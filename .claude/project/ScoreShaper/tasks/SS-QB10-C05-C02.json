@@ -1,0 +1,309 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C05-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1211600085,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C03-A03",
+      "SS-QB-C06-B14",
+      "SS-QB9-C05-B01",
+      "SS-QB-C06-B25"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:29Z",
+      "updated_at": "2026-12-23T13:35:29Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R10-L01-006: Transpose, a new tuning, a capo and Refret put bent notes on open strings, where a finger cannot bend them, and nothing says so",
+    "objective": "R10-L01-006: One helper says whether a sounding note needs a finger: it has a bend that rises or note vibrato, and it did not stand on fret 0 before. Use it in the three places that choose a string. MovePlanner.PlanBeat: such a note that would land on fret 0 first looks for a free lower string with the same pitch. StringPlacer.PlaceAll (batch, tuning, capo, Change instrument): for a chain with such a note first a free string where it has a fret above 0, only when the stretch of the beat stays at most four frets or does not grow. TabPlanner for Refret (PlaceChord, and PlaceVoice of R6-U08-001): an open string costs such a note more than any fret, so it is the last choice. When there is no other place, keep the open string as now. A note joined to others by a tie, hammer-on or slide moves only with its whole group. Build it after R1-U06-001, R1-U06-004, R9-K03-001 and R2-B15-002, which change the same methods. Tests: fret 2 on string 2 with a bend, two down, goes to fret 4 on string 3 with its bend, without a bend it stays on fret 0; a bend on fret 1 of string 2 with every string half a step up goes to string 3; on the lowest string it stays on the open string; a bend on fret 4 of string 3 with the first settings of Refret does not go to the open string 2.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L01-006)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RemapCommands.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-L01-006 (low, functional): A note on fret 2 with a bend, moved down by two half steps, becomes an open string with the same bend. An open string cannot be bent with the finger, and hardly be given vibrato. The same pitch is often free on the next lower string. In the real songs one half step down does this to 2,071 bent notes, two to 2,708 and five to 2,598. A capo on fret 1 with Keep the sound does it to 517 bends in 36 songs, and Refret, which even prefers open strings, to 346 bends in every tenth bar. ScoreShaper gives no hint. Fix: One helper says whether a sounding note needs a finger: it has a bend that rises or note vibrato, and it did not stand on fret 0 before. Use it in the three places that choose a string. MovePlanner.PlanBeat: such a note that would land on fret 0 first looks for a free lower string with the same pitch. StringPlacer.PlaceAll (batch, tuning, capo, Change instrument): for a chain with such a note first a free string where it has a fret above 0, only when the stretch of the beat stays at most four frets or does not grow. TabPlanner for Refret (PlaceChord, and PlaceVoice of R6-U08-001): an open string costs such a note more than any fret, so it is the last choice. When there is no other place, keep the open string as now. A note joined to others by a tie, hammer-on or slide moves only with its whole group. Build it after R1-U06-001, R1-U06-004, R9-K03-001 and R2-B15-002, which change the same methods. Tests: fret 2 on string 2 with a bend, two down, goes to fret 4 on string 3 with its bend, without a bend it stays on fret 0; a bend on fret 1 of string 2 with every string half a step up goes to string 3; on the lowest string it stays on the open string; a bend on fret 4 of string 3 with the first settings of Refret does not go to the open string 2."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-L01-006: One helper says whether a sounding note needs a finger: it has a bend that rises or note vibrato, and it did not stand on fret 0 before. Use it in the three places that choose a string. MovePlanner.PlanBeat: such a note that would land on fret 0 first looks for a free lower string with the same pitch. StringPlacer.PlaceAll (batch, tuning, capo, Change instrument): for a chain with such a note first a free string where it has a fret above 0, only when the stretch of the beat stays at most four frets or does not grow. TabPlanner for Refret (PlaceChord, and PlaceVoice of R6-U08-001): an open string costs such a note more than any fret, so it is the last choice. When there is no other place, keep the open string as now. A note joined to others by a tie, hammer-on or slide moves only with its whole group. Build it after R1-U06-001, R1-U06-004, R9-K03-001 and R2-B15-002, which change the same methods. Tests: fret 2 on string 2 with a bend, two down, goes to fret 4 on string 3 with its bend, without a bend it stays on fret 0; a bend on fret 1 of string 2 with every string half a step up goes to string 3; on the lowest string it stays on the open string; a bend on fret 4 of string 3 with the first settings of Refret does not go to the open string 2."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C03-A03, SS-QB-C06-B14, SS-QB9-C05-B01, SS-QB-C06-B25: this fix stands on it.",
+      "Root cause R10-L01-006: The choice of the string knows only frets, not what the hand does with the note; the rule is missing in each of the three places that choose a string.",
+      "Proof R10-L01-006: src/GuitarProWizard.Core/Editing/PitchCommands.cs:534 (MovePlanner.PlanBeat): a note keeps its string as soon as StaffPitch.FretFits (:26) says that the new fret is 0 or more; bends and vibrato are not looked at. Reached from src/GuitarProWizard.Core/Editing/RemapCommands.cs:168. Counted over all guitar and bass tracks without ties, harmonics and muted notes; at five half steps down 3,868 of the 4,790 bent or shaken notes have a place on the next lower string that no other note of the beat uses. R9-K03-001 chooses other strings only when a chord becomes too wide, so a single bent note stays on the open string.",
+      "The same fault, seen at another place (R10-L02-004); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: A new tuning, a capo and Refret put bent notes on open strings, where a finger cannot bend them. src/GuitarProWizard.Core/Pitch/StringPlacer.cs:67 (PlaceAll) keeps the string of a note whenever its fret fits, and :378 (FitsFrets) looks at the fret and the trill only; no line there reads the bend or the vibrato. Used by src/GuitarProWizard.Core/Editing/TuningCommands.cs:156 (PlaceAll) for tuning, capo and Change instrument and by the batch. Worked through for 'Meshuggah-Corridor of Chameleons.gp3', track 2, bar 61, beat 8: bend on fret 1 of string 7 (34 + 1 = 35), half a step up: 35 - 35 = fret 0. Refret: src/GuitarProWizard.Core/Midi/TabPlanner.cs:134 (FretCost) gives an open string the cost 0; 'Black Sabbath - Warning.gp5', track 2, bar 210, beat 2, a bend on fret 4 of string 3 (59), hand on fret 2: string 3 costs 2, the open string 2 costs 0 and is taken. R10-L01-006 repairs MovePlanner.PlanBeat only, which none of these uses; the search of R1-U06-001 leaves open strings out of the stretch and would choose them even more often. Its older plan: Put the rule of R10-L01-006 in one helper (a sounding note with a bend that rises or with note vibrato, that was not on fret 0, wants a fret above 0) and use it in StringPlacer.PlaceAll (first a free string where every such note of the chain has a fret above 0, then its own string as now) and in RefretCommand (an open string counts as a place of last choice for such a note, also with the default area). Tests in RepitchTests: a bend on fret 1 of string 2, half a step up, goes to string 3 with the same pitch; on the lowest string it stays on the open string; without a bend it stays on its string. In TrackToolsRefretTests: a bend on fret 4 of string 3 with the default settings does not go to the open string 2. Checker: True (StringPlacer.cs:67 and :378, TabPlanner.FretCost), but one cause and one helper with R10-L01-006. That finding now names all three places, with the numbers for the capo and for Refret and the tests of this one.",
+      "Other findings named here: R6-U08-001 = task SS-QB6-C01-A05 (Tab made from a recording or a MIDI file climbs up the thick strings: a simple riff ends at fret 17 to 23 of the low E string, and the same riff gets other frets each time it comes back); R1-U06-001 = task SS-QB-C03-A03 (Retune, Transpose and a capo change can turn an ordinary chord into one no hand can play, such as fret 18 next to fret 1); R1-U06-004 = task SS-QB-C06-B14 (Refret, and moving notes by semitones, drop hammer-ons, pull-offs and slides without a word); R9-K03-001 = task SS-QB9-C05-B01 (Moving a chord in the Editor can write one no hand can play: an open C one semitone down becomes frets 14, 2, 1, 8 and 0); R2-B15-002 = task SS-QB-C06-B25 (Refret says no note can move when open strings are played together, although the notes fit in the chosen fret area).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-L01-006: (R11-U06-001) The helper that says whether a note needs a finger also says yes for a note from which a shift or legato slide starts, for a note with a slide in from below and for a note with a slide out up or down, when the note did not stand on fret 0 before. It does not say yes for the note a slide comes down to, nor for a slide in from above: a slide down to the open string is normal and stands 1,883 times in the real songs. The two notes of a slide go to the other string together, as the group they are already in StringPlacer. In MovePlanner the joined slides come only after R1-U06-004, which keeps such pairs together; slides in and out can be done at once. Tests: a slide 1 to 3 on the A string of a bass becomes 5 to 7 on the E string with capo 1; the same slide on the E string has no lower string and becomes 0 to 2; a slide 3 to 1 on the A string becomes 2 to 0 on the A string; a slide in from below on fret 2, moved two half steps down, goes to fret 5 of the next lower string; a slide that began on an open string stays where the placer puts it now; Undo gives the old bytes."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-L01-006 no longer happens. How to see it: Write fret 2 on string 2 with a full bend and transpose it by -2 semitones: the tab shows a bend on 0. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PitchCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

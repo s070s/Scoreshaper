@@ -1,0 +1,122 @@
+{
+ "id": "EXTRA",
+ "round": "r14",
+ "verdicts": {
+  "R14-VQ03-001": {
+   "verdict": "confirmed",
+   "why": "Read again: NoteEntry.Enter moves on with cursor.NextBeat, which goes to the next written beat, and after a note longer than its bar that is the held part; the next entry then takes it as typing over a note (isOnNote) and keeps the length of the held part."
+  },
+  "R14-VQ04-001": {
+   "verdict": "confirmed",
+   "why": "Read again: NoteOnsets collects the played starts of all voices of the staff and the search takes the first one that is later, however little."
+  },
+  "R14-VQ05-001": {
+   "verdict": "confirmed",
+   "why": "Read again: Enter replaces a note in two steps and the first step finishes the bar while the beat is empty, so the second note of the hammer-on is not found; a fret typed on the tab changes the note in place."
+  },
+  "R14-VQ08-001": {
+   "verdict": "confirmed",
+   "why": "Read again: the window and the longest period grow with the rate, so the work of each search grows with its square, and MicrophoneListener searches at the rate of the microphone. How slow it is in C# was not measured: likely, look at it live."
+  },
+  "R14-VQ09-001": {
+   "verdict": "confirmed",
+   "why": "Read again: RunOnce asks the question after the tool window has closed, and on No it takes the trial back and returns before the values are saved."
+  },
+  "R14-VQ12-001": {
+   "verdict": "confirmed",
+   "why": "Read again: alphaTab takes the two view switches from the file, switches the tab off for drums, both staff makers then refuse the staff, and a line without any staff takes the first of an empty list and fails."
+  },
+  "R14-VQ10-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R7-H09-004",
+   "why": "True: the pitch step comes before the harmonics are taken out, so the planned repair has to move before it. It is a correction of the repair of R7-H09-004 and gets no task of its own."
+  },
+  "R14-VQ13-001": {
+   "verdict": "confirmed",
+   "why": "Read again: the rule for the sound of the results is asked only when the area changes, and opening All settings does not change the area but hides the bar with Pause and Stop."
+  },
+  "R14-VQ16-001": {
+   "verdict": "confirmed",
+   "why": "The key and the places in the guide are right in the code. That Windows can keep this key is known from Excel; it was not tried here, so it stays likely and needs one press on a PC with two keyboard languages."
+  },
+  "R14-VQ18-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R13-VU01-002",
+   "why": "True: the Stop texts and the Result lines do not ask for Catalogue only. It is the other half of R13-VU01-002 and goes into its task as words."
+  },
+  "R14-VQ18-002": {
+   "verdict": "confirmed",
+   "why": "Read again: Check returns the first problem of the first bar and looks at the number of beats only after the loop; CheckBar names the marker before the key."
+  },
+  "R14-VQ19-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R4-E15-004",
+   "why": "True: the same tool, and the planned repair would keep it. It goes into that task as words."
+  },
+  "R14-VQ20-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R1-C14-013",
+   "why": "True as far as reading goes: the plan gives the keyboard back only at Esc. It goes into that task as words and needs a live look with it."
+  },
+  "R14-VQ20-002": {
+   "verdict": "duplicate",
+   "duplicate_of": "R9-K13-008",
+   "why": "True: one more unused value, deleted in the task that deletes the others."
+  },
+  "R14-VQ22-001": {
+   "verdict": "confirmed",
+   "why": "Read again: alphaTab stores whether a voice is empty, adding a beat can only set it to not empty, and only Finish sets it back; the cleaner puts an empty beat into the hidden voice and then still counts that voice."
+  },
+  "R14-VQ22-002": {
+   "verdict": "confirmed",
+   "why": "The name of a copy never looks at the names that are there; Add track has the rule already."
+  },
+  "R14-VQ25-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R13-P02-002",
+   "why": "True: the same root cause in two neighbour commands; the words go into that task."
+  },
+  "R14-VQ25-002": {
+   "verdict": "duplicate",
+   "duplicate_of": "R4-E08-002",
+   "why": "True: a correction of the planned repair; the words go into that task."
+  },
+  "R14-VU04-001": {
+   "verdict": "confirmed",
+   "why": "Read again: every name that begins with the typed text gets the same rank, so an equal name is not first when another such line stands earlier or was used lately."
+  },
+  "R14-VQ28-001": {
+   "verdict": "confirmed",
+   "why": "Read again: TimeChange is set for every bar whose time signature differs from the bar before it, and the first of two equal scores wins, so a single odd bar takes the cut."
+  },
+  "R14-VU07-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R3-U05-001",
+   "why": "True: a correction of the planned repair; the words go into that task."
+  },
+  "R14-VU10-001": {
+   "verdict": "confirmed",
+   "why": "Counted again with the shared song reader: the same 11 tracks in 9 songs (places 99, 103, 105, 346, 388, 498, 504, 507, 688) have a seventh string at 0, and four songs have an unmarked drum track with all strings at 0."
+  },
+  "R14-VU09-001": {
+   "verdict": "confirmed",
+   "why": "Read again: the own length is read (two bytes, or the share DurationPercent) and nothing in alphaTab or the app uses it. What Guitar Pro plays must be heard first."
+  },
+  "R14-VU09-002": {
+   "verdict": "confirmed",
+   "why": "Read again: Gp3To5Importer skips the four bytes of the beam groups."
+  },
+  "R14-VU09-003": {
+   "verdict": "confirmed",
+   "why": "Read again: the vibrato value of each bend point is read and thrown away."
+  },
+  "R14-VU09-004": {
+   "verdict": "confirmed",
+   "why": "True: the word goes into MixTableChange.TempoName, which nothing reads."
+  },
+  "R14-VU09-005": {
+   "verdict": "confirmed",
+   "why": "Read again: GpifParser does not know the attribute dispatched. That Guitar Pro shows no words there follows from the file only."
+  }
+ }
+}

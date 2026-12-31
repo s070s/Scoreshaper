@@ -1,0 +1,314 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB13-C12-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.518352989,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB5-C12-B02",
+      "SS-QB9-C12-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T08:15:08Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "a803f56c",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T22:40:27Z",
+      "updated_at": "2026-12-27T08:30:47Z",
+      "completed_at": "2026-12-27T08:30:47Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "a803f56c"
+  },
+  "task": {
+    "title": "Fix R13-P11-002: A plain line of even eighth notes from a recording is written as dotted 16th notes with a 32nd rest after nearly each one",
+    "objective": "R13-P11-002: Only for songs from recordings of single notes (Guitar, Bass and Voice), with the optional value on MidiImporter.ToScore that R5-U08-001 adds. 1) Before rounding, let a note last until the next one starts when the gap between them is shorter than 0.08 s or an eighth of a beat, whichever is longer; a longer gap stays a rest. 2) Choose the grid of each straight beat by the times that were heard: 16ths when every start in the beat lies at most 0.045 s from a 16th place and no two starts, the first one of the next beat included, fall on the same 16th place; otherwise 32nds as today. Triplet beats stay as they are. Do not use 32nds only when two notes of that beat meet on one place: a 32nd just before the next beat, or a single 32nd at a slow tempo, would then be moved although it was heard clearly. Build it with R5-U08-001 (its 'one place back' works on the grid chosen here), after R9-VK07-001, and leave MIDI files, chords, piano and drums as they are. Tests in AudioSongBuilderTests: eighth notes at tempo 120 found 0.04 s short give eight plain eighth notes in the bar and no rest; the same line at 160 with starts 0.04 s late; an eighth note followed by a real pause of 0.125 s keeps its rest; at tempo 60 an eighth, a dotted 16th and a 32nd before the next beat stay as played; a run of 32nd notes stays 32nds; a triplet beat stays a triplet; the marks of the unsure notes are still found (MarkNotes allows 81 ticks, so look as far as half a 16th). Run the accuracy gate once and look at one real recording before and after.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-P11-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.AudioAddon/NoteCutter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/VoiceBuilder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/RhythmGrid.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R13-P11-002 (medium, functional): You record a simple melody in even eighth notes and choose One instrument. Between two notes the pitch cannot be heard for a few hundredths of a second, so the note finder ends each note a little early. The song builder takes that end as the written length. From a middle tempo on, most eighth notes become a dotted 16th note and a 32nd rest, and some notes start a 32nd too early or too late. The song sounds nearly right, but the page is hard to read, and every note has to be made longer by hand. The known repair for MIDI files (R10-U08-002) leaves recordings out on purpose, so it does not help here. Fix: Only for songs from recordings of single notes (Guitar, Bass and Voice), with the optional value on MidiImporter.ToScore that R5-U08-001 adds. 1) Before rounding, let a note last until the next one starts when the gap between them is shorter than 0.08 s or an eighth of a beat, whichever is longer; a longer gap stays a rest. 2) Choose the grid of each straight beat by the times that were heard: 16ths when every start in the beat lies at most 0.045 s from a 16th place and no two starts, the first one of the next beat included, fall on the same 16th place; otherwise 32nds as today. Triplet beats stay as they are. Do not use 32nds only when two notes of that beat meet on one place: a 32nd just before the next beat, or a single 32nd at a slow tempo, would then be moved although it was heard clearly. Build it with R5-U08-001 (its 'one place back' works on the grid chosen here), after R9-VK07-001, and leave MIDI files, chords, piano and drums as they are. Tests in AudioSongBuilderTests: eighth notes at tempo 120 found 0.04 s short give eight plain eighth notes in the bar and no rest; the same line at 160 with starts 0.04 s late; an eighth note followed by a real pause of 0.125 s keeps its rest; at tempo 60 an eighth, a dotted 16th and a 32nd before the next beat stay as played; a run of 32nd notes stays 32nds; a triplet beat stays a triplet; the marks of the unsure notes are still found (MarkNotes allows 81 ticks, so look as far as half a 16th). Run the accuracy gate once and look at one real recording before and after."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R13-P11-002: Only for songs from recordings of single notes (Guitar, Bass and Voice), with the optional value on MidiImporter.ToScore that R5-U08-001 adds. 1) Before rounding, let a note last until the next one starts when the gap between them is shorter than 0.08 s or an eighth of a beat, whichever is longer; a longer gap stays a rest. 2) Choose the grid of each straight beat by the times that were heard: 16ths when every start in the beat lies at most 0.045 s from a 16th place and no two starts, the first one of the next beat included, fall on the same 16th place; otherwise 32nds as today. Triplet beats stay as they are. Do not use 32nds only when two notes of that beat meet on one place: a 32nd just before the next beat, or a single 32nd at a slow tempo, would then be moved although it was heard clearly. Build it with R5-U08-001 (its 'one place back' works on the grid chosen here), after R9-VK07-001, and leave MIDI files, chords, piano and drums as they are. Tests in AudioSongBuilderTests: eighth notes at tempo 120 found 0.04 s short give eight plain eighth notes in the bar and no rest; the same line at 160 with starts 0.04 s late; an eighth note followed by a real pause of 0.125 s keeps its rest; at tempo 60 an eighth, a dotted 16th and a 32nd before the next beat stay as played; a run of 32nd notes stays 32nds; a triplet beat stays a triplet; the marks of the unsure notes are still found (MarkNotes allows 81 ticks, so look as far as half a 16th). Run the accuracy gate once and look at one real recording before and after."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB5-C12-B02, SS-QB9-C12-B01: this fix stands on it.",
+      "R13-P11-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R13-P11-002: The end of a found note is known only to about 0.03 to 0.07 s, but it is written on a grid that is as fine as that.",
+      "Proof R13-P11-002: src/GuitarProWizard.AudioAddon/NoteCutter.cs:49-69 (Cut) ends a note at the first frame without its pitch. src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:45-46 (PitchedChords) rounds that end to the nearest grid step, and a straight beat has steps of a 32nd (src/GuitarProWizard.Core/Midi/RhythmGrid.cs:19, StraightStep). MidiToAlphaTex.AppendBar (src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:190) fills what is left with rests. Worked example: at 120 beats a minute an eighth note lasts 0.250 s = 12 steps. Found 0.040 s short, it ends at 10.08 steps, which is rounded to 9 = a dotted 16th, and a 32nd rest follows. Everything that is more than 0.031 s short falls there. Made sound: a line of 24 even eighth notes with six overtones, in which each note lasts until the next one, was sent through copies of the pitch finder, NoteCutter and the song builder, with the beats at their right places. The notes ended 0.035 to 0.070 s before the next one. Plain eighth notes among the first 23: 20 at tempo 90, 11 at 120, 2 at 140, 1 at 150, 0 at 190. With CrossCheck in between, and the right starts in place of the model, it was 19 of 24 at tempo 100, 12 at 120, 2 at 140 and 4 at 160. Starts on a wrong 32nd place: 7 of 24 at tempo 140 and 9 at 180, none when the same starts were rounded to 16ths. Likely and not confirmed, because the sound was made and no real recording was used.",
+      "Other findings named here: R5-U08-001 = task SS-QB5-C12-B02 (In a recording of one instrument a quick ornament and the note after it can be written on top of each other, as if both were played at once); R9-VK07-001 = task SS-QB9-C12-B01 (In a recording of single notes, about every third note that comes after a rest is written twice: a very short copy stands in front of it).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R13-P11-002 no longer happens. How to see it: Record or make a line of even eighth notes at about 140 beats a minute, choose Guitar and One instrument, and open the song in the Editor: small rests stand between notes that were played without a pause. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioSongBuilderTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

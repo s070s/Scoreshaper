@@ -1,0 +1,102 @@
+{
+  "id": "C02",
+  "round": "r1",
+  "verdicts": {
+    "R1-C02-001": {
+      "verdict": "changed",
+      "area": "functional",
+      "severity": "high",
+      "title": "\"Skip same music\" leaves out a song although the song it is compared with was never saved",
+      "problem": "Two song files hold the same music and Skip same music is on. The first one by name fails, is stopped, or is left out by the tuning filter or the Keep tracks rule. ScoreShaper still treats it as the one that was kept, so it deletes the files it just made for the second song (or never makes them) and says \"Same music as ...\". The save folder then holds neither song. The song files themselves are safe and both songs have a line in the report, but no line says that this music was not saved anywhere.",
+      "fix": "In LibraryChecks.MarkSameMusic only a report with saved files may be the original: Status Success in this run (or left out because its files already exist); in a watch batch only earlier songs whose files are on disk. With no such song in the group, nobody is skipped. In BatchProcessor, after ProcessSongs and unless the run was cancelled, process again each song (and part) that was skipped before writing because of an owner that saved nothing; in the Demo these songs count towards the 10. Among several such twins only the first is written. Seed the songs for comparison in the watch session only from a real run, not from a Preview. Tests: twin songs where the first is refused by the tuning filter or fails: the second must be written; a cancelled run starts no second pass; a Preview followed by Watch folder must not skip the new song; two songs sharing a riff where the first part fails: the second part must be written.",
+      "why": "True: SongProcessor.cs:308 sets Facts before the filter at 309, LibraryChecks.cs:113-122 never looks at the status of the first report, and 146-155 deletes the twin's written files; the claim at SongProcessor.cs:316 comes before ChangePitch (331) and Keep tracks (130), so a song that fails later still owns the music. Not critical: only outputs that can be made again are missing, the source songs stay and each has a report line, so this is a feature that does not do what it says."
+    },
+    "R1-C02-002": {
+      "verdict": "confirmed",
+      "severity": "high",
+      "why": "Followed A,B,C to X,A,B,C: X has no entry and is written over 'bar 001' (the riff preset names files by bar, BuiltInPresets.cs:15; in the watch folder the file is the song's own, FileNamer.cs:276), A is now Part 2, so PartRegister.cs:70 returns the entry of Part 1 and SongProcessor.cs:658 skips it as 'saved as ... bar 001', and Save (PartRegister.cs:91) keeps that entry. The saved riff is really gone from the library while the report says it is there, so data-loss is right; it stays high and not critical because the riff is still in the user's song and it needs Overwrite or the watch folder plus a moved bar."
+    },
+    "R1-C02-003": {
+      "verdict": "confirmed",
+      "severity": "high",
+      "fix": "In MusicReader: mark a note that is tied to a note before it in the same bar, in both compare modes (it is rhythm). A note held over from the bar before gets the mark too, except in the first bar of a part, where the cut part strikes it (PartFixer.DropTiesWithoutTheirNote). In Exact add the bend points, the whammy points, the trill note and speed, the tremolo speed, and tap, slap and pop as different marks. In SongFacts.FingerprintText add repeat start, repeat count and endings per bar. The same note list also finds the repeats that decide cut points, so compare the parts of the test songs before and after and accept only changes caused by a tie or a technique. The riff index then holds old keys: put a version in its first line and start a new list when it is older. Tests: pairs that differ in only one of these must not be the same; the same pair written twice must stay the same.",
+      "why": "MusicReader.cs:70 writes start, length, pitch and technique of a tied note with no sign of the tie (alphaTab gives it the fret of its first note, Note.Finish), and line 118 writes only the bend type, so a 1/2-tone and a full bend give the same text in PartFingerprint.cs:65 and PatternMatcher.cs:211; guide.md:152 and 2202 promise exactly the same notes, rhythm and techniques. No riff is destroyed: it is left out with a 'Same music as' line, so functional and high, not data-loss."
+    },
+    "R1-C02-004": {
+      "verdict": "changed",
+      "severity": "medium",
+      "title": "With \"Which repeats = Last\", a second run with Overwrite can delete every copy of a riff",
+      "problem": "The user builds a riff library with Also across songs and keeps the last copy. The first run is right. When the songs are processed again with Overwrite, all copies of some riffs are deleted, also the one that should stay, and the report names a file that no longer exists. It happens with Last and 2 or more copies to keep when the same songs are run again, with Last and 1 copy when a song with the riff was added at the end, and with First and 2 or more copies when a song with the riff was added at the start.",
+      "fix": "In MarkSamePartsAcrossSongs count the listed part as an earlier run only when it is not one of this run's written parts of the group (compare with all of them, not with the first). Never delete a file the list names as the kept one unless another copy is kept in this run, and let PartRegister.Save replace the entry when this run kept another part (TryAdd keeps the old entry today). Tests: run twice with Overwrite for Last with 2 copies: the same files must exist after both runs; run, add a song with the riff at the end (Last, 1 copy) or at the start (First, 2 copies), run again: the wanted number of copies exists and the list names one of them.",
+      "why": "The Last with 2 copies example is right (Save stores B at PartRegister.cs:98, the next run asks with C at LibraryChecks.cs:222 and deletes all three at 233-236). But First with 2 copies on unchanged songs is safe (the stored part is again the first written one), and Last with 1 copy fails only when a new last song was added. The next run makes the files again because Load forgets missing files, so medium stays."
+    },
+    "R1-C02-005": {
+      "verdict": "confirmed",
+      "severity": "high",
+      "why": "FolderWatcher.cs:42 asks for LastWrite, 45 sends Changed to Notice, and 70-72 takes every song of any existing folder; nothing between Changed and NoticeFolderContent tells a moved-in folder from a touched one. Files of the run before are owned (MainViewModel.Watch.cs:84, WatchSession.Seed) and are written over even with Skip (FileNamer.cs:276), so edits made in them are lost. Only the Windows event for the subfolder needs the running app; FolderWatcher tests use no subfolder with old songs. Dropping folders on Changed is safe because Created and Renamed cover a folder that moves in."
+    },
+    "R1-C02-006": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "In FileNamer.ResolveConflicts give parts of the same song their number from the names planned in this run (remember a name also when it is skipped), then apply Skip, Overwrite or Add number to that numbered name; only Add number looks for a free number on the disk. For two different songs that end up with one name (song.gp and song.mid in one folder) the number must not depend on which song finishes first, because songs run at the same time: give the numbers by song order, or with Skip a second run could save a song again under the other's number. Tests: two parts with one name, run twice with Overwrite: the same two files; with Skip and only the first file there: the second is written; two songs with one name, run twice with Skip: no new file.",
+      "why": "True: FileNamer.cs:277-281 numbers a used name in every mode and 301-302 refuses a number that is on the disk, so each Overwrite run adds one; 283-289 does not remember a skipped name. The built-in names are safe (they hold {part}, or {track} with a unique group name and the bar), so medium. The proposed fix would make the result depend on the song order for two songs with one name, so the fix is extended."
+    },
+    "R1-C02-007": {
+      "verdict": "changed",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A PDF that is read-only or open in a viewer makes the part or the whole song \"Failed\" instead of only leaving out the PDF",
+      "problem": "The user looks at a practice sheet and presses Process again with Overwrite. The program that shows the PDF does not let ScoreShaper replace it (a read-only PDF does the same). Only the PDF should be missing, with a warning. Instead the part and its song are marked Failed although the part's Guitar Pro and MIDI files were saved; the reason does say that the PDF is read-only or open. For the one PDF of the whole song it is worse: the song is Failed with \"unexpected problem\" and the advice to send a file to support.",
+      "why": "PartWriter.cs:305-308 throws SafeFile.Denied (UnauthorizedAccessException), which neither filter lists (PartWriter.cs:241, SongProcessor.cs:220). The part PDF ends at SongProcessor.cs:621-624 with the clear 'read-only or open in another program' sentence, not with 'unexpected problem'; only the song PDF reaches the last catch at SongProcessor.cs:90. A read-only PDF shows it by the code alone, so confirmed and no live check needed."
+    },
+    "R1-C02-008": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "In PartWriter delete the temporary file on every error and, when a part fails while writing, delete its files already written (the existing Fail rule). In SongProcessor catch IOException next to UnauthorizedAccessException and use ErrorText.Describe. When the error is a full disk or a missing drive, stop the run and give one notice. Load and save the riff list inside their own try that adds a notice, and save it with SafeFile. The same try is needed for the checks after the run: LibraryChecks deletes left-out files with a plain File.Delete (SkipAsSameMusic, SkipAsSamePart, the song PDF in MarkSamePartsAcrossSongs), so one file held by another program also ends the run without table and report; keep that file, add a warning and go on. Tests: a writer that throws disk full leaves no .partial file and gives the disk-full sentence; a locked part-index.tsv still gives a result and a report; a locked file of a left-out part still gives a result and a report.",
+      "why": "True: PartWriter.cs:289 has no clean-up, SongProcessor.cs:627-631 turns a full disk into 'unexpected problem', and BatchProcessor.cs:140 and 153 are outside the try at 492, so the error reaches MainViewModel.Run.cs:724 and no result is shown. LibraryChecks.cs:154, 259 and 296 have the same gap, which the fix did not cover. Medium: it needs a full disk or a locked file."
+    },
+    "R1-C02-009": {
+      "verdict": "confirmed",
+      "severity": "medium",
+      "why": "FolderWatcher.cs:49 only sets rescanNeeded; .NET's FileSystemWatcher switches its events off after an error other than an overflow, and no line sets EnableRaisingEvents again or tells the window. NoticeFilesChangedSinceStart (150) trusts the last-write time and its search ends at the first folder that cannot be opened (148, 156). The unplugged drive itself needs the running app, so likely stays."
+    },
+    "R1-C02-010": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "Pass the token to SourceScanner.Scan and through LibraryChecks.MarkExactCopies to ExactCopies.Find, look at it between files, and never ask or move anything once it is set. SourceScanner.Scan throws when the token is set, so BatchRun.Run must catch that and return a cancelled result; otherwise the window gets no result at all. When the stop comes during the copy check, all songs are marked as stopped and the report is written as usual. Test: a token cancelled during the copy check moves nothing, asks nothing and marks all songs as stopped.",
+      "why": "True: BatchProcessor.cs:108 passes CancellationToken.None and 130 passes no token, the first look at the token is at 295, and MayMoveCopies (LibraryChecks.cs:61-74) asks whatever the token says. The fix must also handle the exception Scan throws (SourceScanner.cs:32)."
+    },
+    "R1-C02-011": {
+      "verdict": "confirmed",
+      "severity": "medium",
+      "why": "SourceScanner.cs:98-100 accepts .rmi with .mid, FolderWatcher.cs:65 looks only in the ticked endings, and .rmi is in neither list (WizardSettings.cs:117 and 120), while guide.md:64 and 252 promise it. The file type is rare, but it is a rule written twice that already differs, which RUBRIC.md names as medium."
+    },
+    "R1-C02-012": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "why": "MainViewModel.Watch.cs:153-156 empties the waiting list, then RunBatchAsync shows the disk message and returns (MainViewModel.Run.cs:650-655); nothing puts the songs back. The user does get a message, and less than 100 MB free is rare, so low."
+    },
+    "R1-C02-013": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "why": "ReportWriter.cs:93 only doubles quote marks, while CatalogWriter.cs:98-102 also protects a text that starts with = + - @; Section, Tracks and the file names come from the song file and go through the first one (ReportWriter.cs:62-78). The old finding QA-L06-011 names only catalog.csv."
+    },
+    "R1-C02-014": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "why": "Program.cs:110-114 and AddKeyChoice (286-298) never check the file, and BatchProcessor.cs:114 compares it with a path written with a backslash. In a full run the 'Unclear key' line for that song is the only hint; with --only-chosen-keys the result is 'no songs' and exit code 0. Only the maker uses the tool."
+    },
+    "R1-C02-015": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "why": "Nothing in the tests folder names GuitarProWizard.Cli, CommandLineOptions or ConsoleProgress, and the test project has no reference to it, while MAINTAINING.md:57 uses the tool for the release check. The option reading in Program.cs:219-298 is public and can be tested directly."
+    },
+    "R1-C02-016": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "why": "BatchProcessor.cs:211-213 counts only saved songs and songs whose files exist; a song skipped at SongProcessor.cs:316-321 has no parts and is not counted, against guide.md:2340. Only a twin written before its original was known (songs run at the same time) uses up a place."
+    }
+  },
+  "extra": []
+}

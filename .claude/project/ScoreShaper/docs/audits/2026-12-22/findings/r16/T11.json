@@ -1,0 +1,97 @@
+{
+  "id": "T11",
+  "round": "r16",
+  "checked": [
+    "A table of 131 rows with no empty cell (options that work alike share a row): every option of the piano roll, the run settings, playing, tuner, metronome, audio export and the Audio page, with its values and an answer to each question: does it do what label and tooltip say, does it differ from its neighbour, what switches it off, is it greyed then, is there a value that never works, is the value used the one shown. The 62 fields of the piano roll's tool windows were listed by a script; the other options were listed by hand from the pages and the settings class",
+    "Piano roll: the seven tools, the tool bar, grid steps and tuplets, Snap on and off, scales, scale lock, folding, off scale notes, stamp, curves, lanes, colours, side buttons, clipboard, mouse gestures, keys, keyboard piano, step entry, MIDI input, recording, ruler and loop, MIDI files in and out, and the code that writes the notes into the bars",
+    "Run settings: Songs and files, Split, Repeats, Tracks with the seven track changes, Pitch with tunings and practice speeds, Notation, Output, Library, Look, from the page through the settings to the code that reads each value (planner, splitter, repeat remover, part writer, whole song, library checks, song filter)",
+    "Playing and sound: Loop, Metronome, Count-in, speeds, volume, click sounds, Play repeats, Play line later, Speed trainer, the choice of sound and sound bank, Export as audio, and the tuner",
+    "Audio page: the kinds of music, half and double tempo, time signature, key, Check the notes, and the files that are written"
+  ],
+  "already_known": [
+    "R1-C10-011", "R1-C10-012", "R1-C10-009", "R1-C10-015", "R1-C08-006", "R1-C12-012", "R1-C11-006", "R1-U08-005", "R1-U08-007", "R1-C02-004",
+    "R2-B18-001", "R2-B17-001", "R2-B10-010", "R2-B09-001", "R2-B09-008", "R2-B09-010", "R2-U07-004", "R2-B18-002",
+    "R3-D19-001", "R3-D19-003", "R3-D19-004", "R3-D03-006", "R3-D03-011", "R3-D04-012", "R3-D04-013", "R3-D14-006",
+    "R4-E11-014", "R4-U05-002", "R5-F04-001", "R5-F04-002", "R5-F04-005", "R5-F02-003", "R5-U07-003",
+    "R6-G15-005", "R6-G15-011", "R6-G10-002", "R7-H07-003", "R7-H12-007", "R9-K03-002", "R9-K03-003", "R10-U07-001", "R11-M19-001", "R11-M19-002", "R11-M04-001",
+    "R13-U06-002", "R14-Q06-002", "R15-U01-003", "R16-T09-002", "R16-T08-001"
+  ],
+  "not_checked": [
+    "Nothing was seen or heard in the running app: all answers come from the code",
+    "The inside of the two sound engines, the Windows MIDI output and the MIDI device layer were only looked through",
+    "How each sheet option looks on the printed page, and the row of every option in the MusicXML and text tab writers",
+    "The words of the built-in presets' summaries"
+  ],
+  "findings": [
+    {
+      "id": "R16-T11-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Legato in the piano roll leaves notes that only sound short, such as recorded notes, and says they already reach the next note",
+      "problem": "Legato should stretch each note to the start of the next one. It looks at the length written in the score and not only at the length you hear and see in the piano roll. A note played short on a MIDI keyboard, or shortened with Fixed length percent, is still written with its full length, so Legato leaves it alone. The bars in the roll show clear gaps, but the message says 'Nothing to lengthen. The selected notes already reach the next note.' When only some of the selected notes are like that, the others are stretched and these stay short without a word. Joining up recorded notes is what most people want Legato for.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:149 (Legato) leaves a note out when the way to the next note is not longer than RollOperationSupport.ReachTicks, and src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:155 (ReachTicks) is the larger of the written and the sounding length. Worked through: four quarter notes, each written 960 and starting 960 apart. Fixed length percent 50 (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:153-176) keeps the written 960 and sets the sound to 480. Legato then compares 960 with max(960, 480), skips the note, and with all of them skipped returns the refusal at the end of the method. A recorded take does the same: src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs (ToRecordedNote) writes at least one whole grid step, and src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs (ChangeOf) keeps the exact shorter sound. The roll draws the sounding length: src/GuitarProWizard.Core/Editing/PianoRoll/RollHitTest.cs:138, so the person sees the gap that the message denies. The guide promises that it 'stretches each note to the start of the next' (docs/manual/guide.md:1980). The test Legato_ANoteThatAlreadyReachesTheNextNote_IsRefused (PianoRollOperationsTests) uses plain notes without an own sounding length only. R4-E15-004 is another fault of the same tool: the written length of notes that start early or late.",
+      "how_to_see": "Piano roll, a bar of four quarter notes. Select all, Fixed length percent, 50, OK: the bars are half as long. Now Legato: 'Nothing to lengthen. The selected notes already reach the next note.'",
+      "root_cause": "The longer of written and sounding length is the right measure for 'where does the music end', but not for 'does this note sound until the next one'.",
+      "fix": "In RollOperations.Legato leave a note out only when its sounding end already reaches the next note's start. Set the sounding length to that start, and lengthen the written length only when it does not reach that far yet; never make it shorter. Build it with R4-E15-004, which corrects the written length in the same place. Tests in PianoRollOperationsTests: four quarters with a sound of 50 percent sound 960 ticks after Legato and are still written as plain quarters; a mix of short-sounding notes and notes before rests lengthens both; plain notes that touch are still refused.",
+      "open_task": null
+    },
+    {
+      "id": "R16-T11-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With Snap off and a triplet grid, notes entered with a keyboard, drum pads or Record are written as crooked short notes instead of triplets",
+      "problem": "Step entry, the pads of the Percussion pane and Record always put notes on the steps of the grid, whether Snap is on or off. With a triplet or another tuplet grid and Snap off, the notes do land on the triplet steps, but the score does not get triplets. Three triplet eighths become a sixteenth tied to a 64th, a dotted sixteenth, and again a sixteenth tied to a 64th, each with a small hidden timing shift. The sheet cannot be read, and a Guitar Pro save rounds the shifts. Paste, Split at grid and Move to track write real triplets with the same two settings. Snap stays off until you switch it on again, and nothing says that it matters here.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:146 (KeyContext) always hands over the length of the grid step, but the tuplet only when SnapsToGrid is on. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:82 does the same for a take. All of these still count in grid steps: src/GuitarProWizard.Core/Editing/PianoRoll/RollStepEntry.cs:34 (StepTicks) and :59-62 (EnterChord), src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:100 (Insert on a drum track, called for the pads at src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Drums.cs:72), and src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs (RoundToGrid). Without a tuplet src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:503-513 (GridTupletIsWritable, GridCells) finds no group, and :330 (OnGrid) rounds to 64ths of 60 ticks. Worked through with 1/8 and 3:2, a step of 320: the notes at 0, 320 and 640 are written at 0, 300 and 660 with lengths of 300, 360 and 300. Paste gives the tuplet always: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs (PasteNotes, step.Tuplet). With the mouse a drum hit always snaps and gets the tuplet too: src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:7 and :133. The guide says of step entry 'each key you play becomes a note of the grid step at the cursor' and of a take that 'the score shows the rounded values on the grid' (docs/manual/guide.md, MIDI keyboard). R1-C10-011 is about 7:4 and similar grids with Snap on, where the step is rounded; its repair does not touch this.",
+      "how_to_see": "Piano roll, grid 1/8, tuplet 3:2, Snap off. Switch on Keyboard entry and play three notes. Look at the score: no triplet, but tied sixteenths and 64ths. Undo, switch Snap on, play the same: a triplet.",
+      "root_cause": "One switch for the mouse, 'notes may lie beside the grid', also decides how notes are written that never leave the grid.",
+      "fix": "Hand over the tuplet of the grid, whatever Snap says, for every edit that places notes on grid steps: step entry, Insert on a drum track, moving in time by a step, adding a MIDI file, and Record. Moves in pitch and Delete stay as they are. Make the choice in Core, in one function of RollKeyContext that gets the grid step and the switch, so that it can be tested without a window. Do it together with R1-C10-011. Tests in PianoRollMidiStepEntryTests and PianoRollRecordTakeTests: three notes on a 1/8 triplet grid with Snap off give one triplet group with no timing shift; the same for a drum pad; with a plain grid nothing changes.",
+      "open_task": null
+    },
+    {
+      "id": "R16-T11-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "All settings: several switches that do nothing with the other settings are not greyed, although the guide says they are",
+      "problem": "The guide says that a setting that does not apply is greyed, with the reason under it. Four cases are missing. (1) Match octaves changes nothing while Match transposed is on, because 'any number of semitones' holds the octaves already; the ready-made choice 'Whole songs, repeats left out in any key' switches both on, so switching Match octaves off there has no effect. (2) Keep repeats whole changes nothing while Write out repeats is on, because no repeat signs are left; the method By repeats is greyed for this very reason. (3) With Save as MIDI and no PDF sheets, Lyrics, Chords and Section markers change nothing, and the Result line still says that the new files keep them; a MIDI file of ScoreShaper holds none of the three. (4) With Save as Catalogue only the pages Split, Repeats, Tracks, Pitch and Notation have no effect at all, but every row can be changed and the Result line says for example 'every song is cut into parts of 4 bars'. People change such a switch, see the same result, and think the program ignores them.",
+      "proof": "The promise: docs/manual/guide.md:2183. (1) src/GuitarProWizard.App/SettingsPage.xaml:384 has no IsEnabled. src/GuitarProWizard.Core/Analysis/PatternMatcher.cs:278-286 (IsAllowedShift) allows every shift as soon as TransposedCopiesMatch is on, :335 (ComputeBarKey) asks for the octave only when it is off, and src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs:47 (PitchBase) returns before the octave is looked at. The preset: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:137-138. (2) src/GuitarProWizard.App/SettingsPage.xaml:349-350 greys Keep repeats whole only by the method. src/GuitarProWizard.Core/Building/RepeatWriter.cs:30 (WriteOut) builds the song with removeRepeatSigns, so src/GuitarProWizard.Core/Batch/SongPlanner.cs:126 finds no repeat blocks and src/GuitarProWizard.Core/Splitting/SplitRules.cs:39 (KeepRepeatBlocksWhole) never moves a cut. The reason for By repeats is at src/GuitarProWizard.App/ViewModels/SettingsTexts.cs:54. (3) src/GuitarProWizard.App/SettingsPage.xaml:677-685 have no IsEnabled; src/GuitarProWizard.Core/Settings/ResultSentences.cs:149 (Notation) does not know the file type. That the MIDI writer writes no lyrics, chord names or section names was found in R3-U07-001 for the Editor's save. (4) src/GuitarProWizard.Core/Batch/SongProcessor.cs:324-329 ends the work on a song before pitch, repeats and parts are looked at; WritesSongFiles (src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:221) greys only rows of the Output page. Not the same: R2-B09-010 (Write catalogue), R13-VU01-002 (texts during a catalogue run) and R4-U09-004 (what the Result lines leave out).",
+      "how_to_see": "All settings, Output, Save as: MIDI, PDF sheets off. Go to Notation: Lyrics, Chords and Section markers can be switched, and the Result line says the new files keep them. Then choose Catalogue only and go to Split: everything can be changed, and the Result line speaks of parts.",
+      "root_cause": "The rule 'greyed when it does not apply' was written row by row, mostly for settings on the same page; no test asks which settings switch another one off.",
+      "fix": "Add the missing rules beside the ones that exist, each with a reason. Match octaves: 'Match transposed is on, which includes octaves.' Keep repeats whole: 'Not used while \"Write out repeats\" is on.' Lyrics, Chords and Section markers: 'A MIDI file does not hold them.' when Save as is MIDI and PDF sheets is off, and leave them out of the Result line then. For Catalogue only show 'No song files are written while Save as is Catalogue only.' as the Result line of the five pages and grey their rows. Put the rules into SettingRules in Core. Tests: one per rule in a new SettingRulesTests, and the Notation and Split sentences for MIDI and for Catalogue only in ResultSentencesTests.",
+      "open_task": null
+    },
+    {
+      "id": "R16-T11-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Export selection MIDI: with The time selection, 'The tracks of the selection' writes all tracks",
+      "problem": "The window asks what to write and for which tracks. With The time selection the choices 'The tracks of the selection' and 'All tracks' do exactly the same: every track that has a note in that time goes into the file. Someone who has selected notes in the guitar and the bass, marks two bars on the ruler and chooses The tracks of the selection gets drums, keys and vocals as well. Nothing in the window says so, and the guide explains only All tracks.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:90 (NotesInTime) takes the active track for ActiveTrack and every track of the song for both other values; it does not even get the selected notes from Build (:48-53). With The selected notes the three values differ (NotesOfSelection, :98-117). The comment of the value SelectionTracks says 'with a time range: every track that has a note in it', which is what All tracks already means, because a track without notes adds nothing. The window: src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs:31-32, no hint and no hidden choice. The guide: docs/manual/guide.md, Export selection MIDI, 'Tracks'. No test covers the pair: PianoRollMidiExportTests tests TheTracksOfTheSelection only with selected notes. R1-C10-009 is about missing staves and voices in the same place.",
+      "how_to_see": "A song with four tracks. Select a note in two of them, mark a bar on the ruler of the piano roll, Export selection MIDI, Write: The time selection, Tracks: The tracks of the selection. The file holds four tracks.",
+      "root_cause": "The track choice was made for selected notes and got no meaning of its own for a stretch of time.",
+      "fix": "In NotesInTime take for SelectionTracks the tracks that have a selected note or beat, and all their notes that start inside the time. With nothing selected refuse with one sentence: 'No notes are selected. Choose \"The active track\" or \"All tracks\".' Say it in the guide. Do it together with R1-C10-009. Tests in PianoRollMidiExportTests: three tracks, notes selected in two, time selection: two tracks in the file; no selection: refused.",
+      "open_task": null
+    },
+    {
+      "id": "R16-T11-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Split at grid does not cut a note that crosses a grid line when it is no longer than one step, and says that it crosses none",
+      "problem": "The button promises to split the selected notes at the grid lines. A syncopated note is the usual case: with a 1/4 grid, a quarter note that starts between beat 1 and beat 2 lies across beat 2. Split at grid refuses it with 'Nothing to split. No selected note is longer than one grid step or crosses a grid line.', although the grid line can be seen in the middle of the note. When longer notes are selected with it, they are cut and this one is left whole without a word.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:107 (SplitAtGrid) looks only at notes with SoundTicks greater than the step; the grid lines inside a note are worked out afterwards (CutPoints, at the end of the file). Worked through, grid 1/4 with a step of 960: a note from 480 to 1440 is 960 long, so it is left out before the line at 960 is seen, and the refusal at the end of the method says that no note crosses a line. The promise: src/GuitarProWizard.Core/Editing/PianoRoll/RollSideBar.cs:24, 'Split the selected notes at the grid lines'. The Cut tool has no such limit for a note that lies across a line. The test SplitAtGrid_ANoteNotLongerThanTheStep_IsRefused uses a note that stands on the grid, where nothing is to be cut. R11-M04-001 changes only which lines count as cuts, not this filter before it.",
+      "how_to_see": "Piano roll, grid 1/8. Draw a quarter note on the second eighth of the bar, set the grid to 1/4, select the note and press Split.",
+      "root_cause": "A quick test for the length stands in front of the real question, whether a grid line lies inside the note.",
+      "fix": "Take out the length test: CutPoints already gives fewer than three points when no line lies inside the note. Shorten the sentence to 'Nothing to split. No selected note crosses a grid line.' Build it after R11-M04-001, so that notes a few ticks beside the grid do not get stray pieces. Tests in PianoRollOperationsTests: the note from 480 to 1440 on a 1/4 grid gives two eighths; a quarter on the beat is still refused.",
+      "open_task": null
+    }
+  ]
+}

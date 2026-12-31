@@ -1,0 +1,353 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C09-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.166060697714,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB14-C14-C03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:29Z",
+      "updated_at": "2026-12-24T04:34:29Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R15-S04-003 + R15-S04-007: In the score a selection box loses its first notes when you turn the mouse wheel while you draw it, and takes others instead",
+    "objective": "R15-S04-003: Give EditorMouse one method that is called when the lines on screen change while a box is being drawn (from ScrollLines, from the scroll bar and from the scrolling while the song plays; it does nothing without a box). It does two things. First, it keeps what the box took so far: the present choice becomes the choice the box adds to, and from then on the box joins (Replace becomes Add; Add and Subtract stay). Second, it moves the first corner with the music: by the number of pixels that a line seen before and after the change has moved. When no line is on screen both times, the corner goes to the top edge after scrolling down and to the bottom edge after scrolling up. Zooming with Ctrl and the wheel is ignored while a mouse button holds a drag on the score. Making the box smaller afterwards does not give back notes that were kept at a scroll; Esc or a new box does. Tests in EditorClickTests: a box over two lines, one line scrolled down, a small move: the notes of both lines are chosen and none that the box never touched; the same with Subtract; scrolled up; scrolled past all lines; no box: the choice does not change. R15-S04-007: Give EditorMouse a method Cancel: when a press is under way it puts the choice and the anchor from before the press back, forgets the press and the box, and returns true. The same for SongOverview (the choice from before the press) and for the notes strip. Where Esc is caught: in EditorView, at the start of the key handling for the music and also when the roll has the keyboard, ask first whether a drag on the score or on the overview strip is under way; if so call Cancel, only then let the mouse go, and do nothing else. A handler on the strip itself would never see the key, because OnOverviewPress gives the keyboard to the music. Cancel must run before the mouse is let go: R14-Q15-002 answers the loss of the mouse by ending the click with the choice kept. Notes strip: PartPreview.OnKeyDown takes Esc also while markDrag is set; it puts back the mark AND the marker from before the press (ShowMark changes both), clears markDrag, and only then lets the mouse go, so OnLostMouseCapture writes nothing. The cursor stays where the press put it. Tests in Core: a choice, press, drag, Cancel: the old choice is back, DragBox is null, a further Drag changes nothing; without a drag Cancel returns false and Esc clears the choice as today; the same for the strip.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S04-003, R15-S04-007)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMouse.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongOverview.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PartPreview.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PianoRollView.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-S04-003 (low, functional): You hold Alt and draw a box round notes, and the passage goes on below the window. The score does not scroll by itself at the edge, so you turn the wheel with the button still down. The music moves, but the box stays at its place in the window. With the next move of the mouse, the notes that have gone out of the window are no longer selected, and the notes that now lie under the start of the box are, although you never drew over them. What you do next, for example Delete, then changes other notes than you meant. The same happens when the score moves on by itself while the song plays. With Ctrl held for the box, the wheel zooms, with the same result. In the piano roll the box stays on the music, as it should. Fix: Give EditorMouse one method that is called when the lines on screen change while a box is being drawn (from ScrollLines, from the scroll bar and from the scrolling while the song plays; it does nothing without a box). It does two things. First, it keeps what the box took so far: the present choice becomes the choice the box adds to, and from then on the box joins (Replace becomes Add; Add and Subtract stay). Second, it moves the first corner with the music: by the number of pixels that a line seen before and after the change has moved. When no line is on screen both times, the corner goes to the top edge after scrolling down and to the bottom edge after scrolling up. Zooming with Ctrl and the wheel is ignored while a mouse button holds a drag on the score. Making the box smaller afterwards does not give back notes that were kept at a scroll; Esc or a new box does. Tests in EditorClickTests: a box over two lines, one line scrolled down, a small move: the notes of both lines are chosen and none that the box never touched; the same with Subtract; scrolled up; scrolled past all lines; no box: the choice does not change."
+      },
+      {
+        "id": "FR-002",
+        "description": "R15-S04-007 (low, ux): While you drag over the score and press Esc because you began at the wrong place, the selection goes away, but with the next small move of the mouse it is back. A box you are drawing stays on the music as well. The selection you had before the drag cannot be brought back. The overview strip above the music behaves the same. On the notes strip of the Start page Esc does nothing during the first drag, and letting go marks the bars, so Loop then plays only these. In the piano roll Esc ends every drag and puts everything back. Fix: Give EditorMouse a method Cancel: when a press is under way it puts the choice and the anchor from before the press back, forgets the press and the box, and returns true. The same for SongOverview (the choice from before the press) and for the notes strip. Where Esc is caught: in EditorView, at the start of the key handling for the music and also when the roll has the keyboard, ask first whether a drag on the score or on the overview strip is under way; if so call Cancel, only then let the mouse go, and do nothing else. A handler on the strip itself would never see the key, because OnOverviewPress gives the keyboard to the music. Cancel must run before the mouse is let go: R14-Q15-002 answers the loss of the mouse by ending the click with the choice kept. Notes strip: PartPreview.OnKeyDown takes Esc also while markDrag is set; it puts back the mark AND the marker from before the press (ShowMark changes both), clears markDrag, and only then lets the mouse go, so OnLostMouseCapture writes nothing. The cursor stays where the press put it. Tests in Core: a choice, press, drag, Cancel: the old choice is back, DragBox is null, a further Drag changes nothing; without a drag Cancel returns false and Esc clears the choice as today; the same for the strip."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-S04-003: Give EditorMouse one method that is called when the lines on screen change while a box is being drawn (from ScrollLines, from the scroll bar and from the scrolling while the song plays; it does nothing without a box). It does two things. First, it keeps what the box took so far: the present choice becomes the choice the box adds to, and from then on the box joins (Replace becomes Add; Add and Subtract stay). Second, it moves the first corner with the music: by the number of pixels that a line seen before and after the change has moved. When no line is on screen both times, the corner goes to the top edge after scrolling down and to the bottom edge after scrolling up. Zooming with Ctrl and the wheel is ignored while a mouse button holds a drag on the score. Making the box smaller afterwards does not give back notes that were kept at a scroll; Esc or a new box does. Tests in EditorClickTests: a box over two lines, one line scrolled down, a small move: the notes of both lines are chosen and none that the box never touched; the same with Subtract; scrolled up; scrolled past all lines; no box: the choice does not change. R15-S04-007: Give EditorMouse a method Cancel: when a press is under way it puts the choice and the anchor from before the press back, forgets the press and the box, and returns true. The same for SongOverview (the choice from before the press) and for the notes strip. Where Esc is caught: in EditorView, at the start of the key handling for the music and also when the roll has the keyboard, ask first whether a drag on the score or on the overview strip is under way; if so call Cancel, only then let the mouse go, and do nothing else. A handler on the strip itself would never see the key, because OnOverviewPress gives the keyboard to the music. Cancel must run before the mouse is let go: R14-Q15-002 answers the loss of the mouse by ending the click with the choice kept. Notes strip: PartPreview.OnKeyDown takes Esc also while markDrag is set; it puts back the mark AND the marker from before the press (ShowMark changes both), clears markDrag, and only then lets the mouse go, so OnLostMouseCapture writes nothing. The cursor stays where the press put it. Tests in Core: a choice, press, drag, Cancel: the old choice is back, DragBox is null, a further Drag changes nothing; without a drag Cancel returns false and Esc clears the choice as today; the same for the strip."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB14-C14-C03: this fix stands on it.",
+      "Root cause R15-S04-003: The first corner of the box is kept as a place in the window, not as a place in the music.",
+      "Root cause R15-S04-007: Only the piano roll asks whether a drag is under way when a key comes.",
+      "Proof R15-S04-003: src/GuitarProWizard.Core/Editing/EditorMouse.cs:87-109 (Drag) builds the box from pressPoint, which holds pixels of the window, and from the present place of the mouse. NotesInside (:167-178) looks only at screen.Placed, the lines that are drawn now, and SelectBox (:143-157) replaces the choice with these notes, or puts back the old choice and adds them. Example: press at y 150 in the first line, mouse at y 400 in the second. One notch of the wheel calls ScrollLines (src/GuitarProWizard.App/EditorView.xaml.cs:849-866, no question whether a button is down; src/GuitarProWizard.Core/Editing/EditorScreen.cs:463), the second line is now drawn at the top. The next move gives a box from y 150 to y 400 again: lines two and three, and the notes of line one are gone from the choice. While playing, src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2566 (OnPlayTick) scrolls in the same way. The drag without a box is right, because it starts from the pressed beat (SelectDraggedRange, :127). The roll keeps its corner as a time and a pitch (src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:83, boxAnchor). R14-Q15-002 is about a box that stays on screen after the drag was broken off.",
+      "Proof R15-S04-007: Score: Esc runs ClearSelection (src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:236-240), which only empties the selection. Nothing tells EditorMouse: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs calls only Press (:601), Drag (:630) and Release (:636) of it. pressed and isDragging stay, so the next move in src/GuitarProWizard.Core/Editing/EditorMouse.cs:87 (Drag) calls SelectDraggedRange or SelectBox again, and DragBox (:105) is still drawn. The selection from before the press is there (selectedBefore, set in Press) but is not used for this. Overview strip: src/GuitarProWizard.Core/Editing/SongOverview.cs:232 (Drag) goes on from anchor, which only Release takes away. Notes strip: src/GuitarProWizard.App/PartPreview.cs:318 (OnKeyDown) looks at Esc only when MarkedBars is set; during the first drag the mark is in markDrag and MarkedBars is null, so the key does nothing, and :287 (OnMouseLeftButtonUp) writes the mark. The roll: src/GuitarProWizard.App/PianoRollView.xaml.cs:232-241 (HandleKeyDuringDrag) and BR-GE44 'Can a drag be cancelled with Esc or a right-click? Yes, both'. The guide promises it for the roll only (docs/manual/guide.md:1669). R14-Q15-002 is about a lost mouse, not about Esc, and keeps the selection made so far.",
+      "Other findings named here: R14-Q15-002 = task SS-QB14-C14-C03 (When a selection box on the score is broken off (another program, the lock screen, or a right-click while you draw it), the box stays on the music until the next click).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R15-S04-003: (R16-T27-002; goes before the plan where the two differ) Keep two memories: the choice and the anchor from before the press, which only Press writes and only Cancel (R15-S04-007) reads, and the choice that the box adds to, which starts as the same and is renewed at each scroll. The change from Replace to Add at a scroll also belongs to this one drag only: it ends with Release, Cancel and the next Press, and never changes Selection.Mode. Test in EditorClickTests: one note chosen, a box drawn over two others, one line scrolled, a small move, Cancel: only the first note is chosen and the anchor is the old one; after that a box without a scroll replaces the choice as usual."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R15-S04-003 no longer happens. How to see it: Open a song with several lines, hold Alt, draw a box from the first line into the second, turn the wheel one notch down with the button held, move the mouse a little: the first line is no longer selected (turn back to see it). A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R15-S04-007 no longer happens. How to see it: In the score select two bars, then drag over other notes, press Esc with the button held and move the mouse by a few pixels: the new selection is back, the two bars are not. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorClickTests|FullyQualifiedName~EditorKeysTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

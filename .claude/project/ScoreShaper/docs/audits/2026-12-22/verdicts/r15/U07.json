@@ -1,0 +1,21 @@
+{
+  "id": "U07",
+  "round": "r15",
+  "verdicts": {},
+  "extra": [
+    {
+      "id": "R15-VU07-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Export selection MIDI with The time selection leaves out silent bars at the start and the end of the chosen stretch, so a loop of four bars comes out shorter or starts too early",
+      "problem": "A home producer marks four bars on the ruler and exports each instrument as a MIDI loop, to put them under each other in a music program. When an instrument is silent in the first of the four bars, its file begins only at the second bar and plays one bar too early beside the others. When it is silent in the last bar, its file is three bars long and goes round too soon. The app only says that the file was saved. In 'Chop Suey', bars 93 to 96, the file of Guitar 3 begins at bar 94; in bars 89 to 92 the file of Guitar 2 has one bar instead of four. The sound files of Export as audio, Selected bars, keep all four bars, so sound and MIDI of the same loop do not fit. Counted over the folder in stretches of four bars from bar 1: 35,491 of 207,037 stretches in which a track plays begin or end with a silent bar, in 1,144 of 1,162 songs.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:81 (NotesInTime) turns the stretch into a list of notes and forgets the stretch itself; src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:64 gives only this list to src/GuitarProWizard.Core/Editing/NewPart.cs:41 (Build), and src/GuitarProWizard.Core/Editing/NewPart.cs:80-81 (KeepSelectedMusic) takes the first and the last bar from the notes and deletes all others. src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs:74 shows only the line that the file was saved. docs/manual/guide.md:1861 describes it for all choices ('starts at the first bar that holds a chosen note and ends with the last one') and says in the same sentence that the music stays in time; for The selected notes that is right, for a chosen stretch of time it is not. Song at place 1043: 'System Of A Down - Chop Suey (ver 6 by Benzie101).gp5', third track without a note in bar 93, second track with notes only in bar 89 of 89 to 92. The other faults of this window do not cover it: R1-C10-009 (staves and voices), R4-E17-001 (held notes), R5-U07-002 (early notes), R11-M10-002 (emptied bars), R6-G17-001 (repeats). R15-U02-002 is the same wish for loops in the results, R10-U08-004 the end of a MIDI file that is opened.",
+      "how_to_see": "Open that song, show the piano roll of the third track, drag over bars 93 to 96 on the ruler, choose Export selection MIDI with The time selection and The active track, and open the file: it has three bars and begins with the music of bar 94.",
+      "root_cause": "The export is built on New part, which knows only selected notes; the chosen stretch of time is thrown away before the bars are cut.",
+      "fix": "Give NewPart.Build an optional pair of bars to keep (first and last); without it, everything stays as today. RollMidiExport.Build sets it for The time selection: from the bar in which the stretch begins to the bar in which it ends; an end exactly on a bar line does not take the next bar, and a stretch past the end of the song ends with the last bar. KeepSelectedMusic uses these bars instead of those of the notes, also for the repeat signs. The selected notes stays as it is. A stretch without any note is still refused. Build it after SS-QB-C10-A06 (R1-C10-009), SS-QB-C10-A10 (R4-E17-001) and SS-QB5-C11-B02 (R5-U07-002), which change the same method; a held note that goes on past the stretch adds its bars after it, as R4-E17-001 plans. Change docs/manual/guide.md:1861: with The time selection the file holds the whole bars of the chosen stretch, silent ones too, so files of several tracks fit under each other. Tests in PianoRollMidiExportTests: a stretch of four bars with notes only in bars 2 and 3 gives a file in which the first note starts after one bar and the end mark of the track stands at the end of bar 4; two tracks exported one after the other have the same length; a stretch inside one bar gives this one bar as today; The selected notes in bars 2 and 3 still gives two bars.",
+      "open_task": null
+    }
+  ]
+}

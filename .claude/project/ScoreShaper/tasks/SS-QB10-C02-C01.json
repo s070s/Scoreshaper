@@ -1,0 +1,337 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C02-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1175972262001,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C05-C15"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T13:04:26Z",
+      "last_error": null,
+      "resume_note": "Most counts of one are right since lane b group 36. Still open: \"+1 cents\", \"bars 1 to 1\", \"1 points\" and \"1 beat that are not\", all in files of the Editor tools (lanes c and e)."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:25Z",
+      "updated_at": "2026-12-27T13:41:15Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R10-L15-002: More texts say 'bars 5' for one bar or '1 songs', among them the heading of every printed one-bar part",
+    "objective": "R10-L15-002: Give PartReport its bars once in words, made with BarRanges.Describe plus the pickup or beats label ('bar 5', 'bars 5-8', 'bar 1 (beats 3-4)'), and use it in the heading, the report and the row name. In the other places use the shared helper Counts.Of (src/GuitarProWizard.Core/Music/Counts.cs), with its two verb forms where a verb follows. NoSuchBar says 'The song has only bar 1.' for a song of one bar. In WhatOf write words that fit one and many: 'not on a drum track', 'with no whammy bar just before that ends away from the pitch to continue', 'with no bent note tied just before to release or hold'. For the repeats to keep write 'the first 2 stay in'. RunSizeNotices.LeftOutCutsPattern finds the warning again by the number and the words in BeatChunker.LeftOutCutsText: let BeatChunker keep the words after 'cut' for one and for many and let the pattern accept both, in the same change, or the note about held notes loses the songs with one cut. Tests with 1 and 2 for each text, and HeldNoteLine with one song of 1 cut and one of 2 cuts (3 cuts); the existing tests with 'bars 1-8' stay as they are.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L15-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/ReportWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Music/BarRanges.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SongLookups.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorOverview.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/BeatChunker.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/TunerWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-L15-002 (low, language): A part of one bar is called 'bars 5' in the heading of its PDF sheet, in report.csv and in what a screen reader says for its row. With the preset for 1-bar riffs that is every part. Other places say 'Tunings and keys found in 1 songs.', '1 cells selected', '1 cuts were left out', '+1 cents', 'The song has bars 1 to 1.', 'a part may have at most 1 bars', '5 notes get 1 points louder', '1 beat that are not on a drum track', '1 file could not be deleted and stay in the save folder' or 'the first 2 stays in'. Fix: Give PartReport its bars once in words, made with BarRanges.Describe plus the pickup or beats label ('bar 5', 'bars 5-8', 'bar 1 (beats 3-4)'), and use it in the heading, the report and the row name. In the other places use the shared helper Counts.Of (src/GuitarProWizard.Core/Music/Counts.cs), with its two verb forms where a verb follows. NoSuchBar says 'The song has only bar 1.' for a song of one bar. In WhatOf write words that fit one and many: 'not on a drum track', 'with no whammy bar just before that ends away from the pitch to continue', 'with no bent note tied just before to release or hold'. For the repeats to keep write 'the first 2 stay in'. RunSizeNotices.LeftOutCutsPattern finds the warning again by the number and the words in BeatChunker.LeftOutCutsText: let BeatChunker keep the words after 'cut' for one and for many and let the pattern accept both, in the same change, or the note about held notes loses the songs with one cut. Tests with 1 and 2 for each text, and HeldNoteLine with one song of 1 cut and one of 2 cuts (3 cuts); the existing tests with 'bars 1-8' stay as they are."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-L15-002: Give PartReport its bars once in words, made with BarRanges.Describe plus the pickup or beats label ('bar 5', 'bars 5-8', 'bar 1 (beats 3-4)'), and use it in the heading, the report and the row name. In the other places use the shared helper Counts.Of (src/GuitarProWizard.Core/Music/Counts.cs), with its two verb forms where a verb follows. NoSuchBar says 'The song has only bar 1.' for a song of one bar. In WhatOf write words that fit one and many: 'not on a drum track', 'with no whammy bar just before that ends away from the pitch to continue', 'with no bent note tied just before to release or hold'. For the repeats to keep write 'the first 2 stay in'. RunSizeNotices.LeftOutCutsPattern finds the warning again by the number and the words in BeatChunker.LeftOutCutsText: let BeatChunker keep the words after 'cut' for one and for many and let the pattern accept both, in the same change, or the note about held notes loses the songs with one cut. Tests with 1 and 2 for each text, and HeldNoteLine with one song of 1 cut and one of 2 cuts (3 cuts); the existing tests with 'bars 1-8' stay as they are."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C05-C15: this fix stands on it.",
+      "Root cause R10-L15-002: Each text writes its own word after the number, although Counts.Of and BarRanges.Describe exist.",
+      "Proof R10-L15-002: Fixed 'bars': src/GuitarProWizard.Core/Batch/SongProcessor.cs:724 (SheetHeadingFor), src/GuitarProWizard.Core/Batch/ReportWriter.cs:88 (BarsText), src/GuitarProWizard.App/ViewModels/ResultRow.cs:207 (ToString), although src/GuitarProWizard.Core/Music/BarRanges.cs:28 (Describe) knows 'bar 5'. With beats the same places say 'bars 1 (beats 3-4)' (src/GuitarProWizard.Core/Batch/SongProcessor.cs:694). Fixed plural: src/GuitarProWizard.App/ViewModels/SongLookups.cs:339, src/GuitarProWizard.App/EditorOverview.cs:160 (help text for screen readers), src/GuitarProWizard.Core/Building/BeatChunker.cs:46 with :106, src/GuitarProWizard.App/TunerWindow.xaml.cs:107, src/GuitarProWizard.Core/Editing/BarCommands.cs:23 (NoSuchBar), src/GuitarProWizard.Core/Batch/BatchProcessor.cs:278 ('and 1 more songs skipped', with 101 skipped songs) and the log lines :117 and :228, src/GuitarProWizard.Core/Splitting/SplitRules.cs:229-230 ('at most 1 bars': Longest part 1 with a repeated passage of 2 bars; 1 is allowed by src/GuitarProWizard.Core/Settings/SettingsValidator.cs:280), src/GuitarProWizard.Core/Editing/ChangeVelocityTool.cs:42 ('1 points'), src/GuitarProWizard.Core/Editing/BendTool.cs:149 and src/GuitarProWizard.Core/Editing/BendRampTool.cs:43 ('1 cents'). Wrong verb or pronoun: src/GuitarProWizard.Core/Editing/SkipRules.cs:198, :200 and :202 (WhatOf, always 'are' and 'them' after '1 beat' of :108), src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:529 ('and stay'), src/GuitarProWizard.Core/Settings/ResultSentences.cs:82 with :85 ('the first 2 stays in'). R3-D09-005 names ChangeVelocityTool.cs:43 for the verb only; none of the other places is in R3-D09-005, R3-D04-012, R2-B16-005, R1-C15-013 or R6-G15-012.",
+      "Other findings named here: R3-D09-005 = task SS-QB-C05-C15 (More sentences with wrong singular or plural: '1 note get 10 points louder', '2 syllables ... so it was left out', '1 folder(s)'); R3-D04-012 = task SS-QB-C08-C10 (Wrong grammar in the sentences of Fill drum row, Lyrics and Grace notes); R2-B16-005 = task SS-QB-C02-C15 (The catalogue page of one song says '1 songs.'); R1-C15-013 = task SS-QB-C15-C12 (With 1 empty bar the Split page says 'where 1 empty bar come in a row'); R6-G15-012 = task SS-QB6-C08-C02 (Vibrato settings says '1 swings in a beat' at the lowest speed).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-L15-002: (R13-P23-005; goes before the plan where the two differ) Run RunSizeNoticesTests, BeatChunkerTests and BatchProcessorTests besides the classes of the new tests."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-L15-002 no longer happens. How to see it: Run the preset '1-bar riffs from all songs, repeats left out' with PDF sheets on and read the heading of a sheet, or the column with the bars in report.csv. (text checked against the code)",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioFileTests|FullyQualifiedName~RunSizeNoticesTests|FullyQualifiedName~BeatChunkerTests|FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

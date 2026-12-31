@@ -1,0 +1,322 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C07-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.13945415,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB10-C07-B01",
+      "SS-QB10-C07-B02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T14:30:02Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "34f0c9b4",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:31Z",
+      "updated_at": "2026-12-27T14:58:44Z",
+      "completed_at": "2026-12-27T14:58:44Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "34f0c9b4"
+  },
+  "task": {
+    "title": "Fix R11-U04-001: A note that is held first and bent later cannot be written with the Bend window, and the advice it gives bends the wrong part of the note",
+    "objective": "R11-U04-001: One helper in GuitarBendCommand gives the height at which a held note begins: walk back over the tied parts before it, past every part without bend points, to the nearest part that has points; its last point is the height, or 0 when no part has any. Use it in HeightFor for Bend, Bend and release and a Custom curve on a held note: allowed when the curve starts at that height (so at 0 after unbent parts; after a bent part only a drawn curve fits, which also gives the way back part of the way and the push further up). Use the same helper for Release and Hold, which today look only at the note directly before. A pre-bend and a curve that starts at another height stay skipped with a new sentence in SkipRules: 'A held note is not struck again, so its bend starts where the note before it ends: choose Bend or Release, or draw a curve that starts there.' When an earlier note of the same tie is selected too, keep today's skip and today's sentence for the later one, so a whole selected tie is bent once (E2-0470 stays). Work out the heights in song order while planning, so a note planned before counts with its new curve. The unison bend starts at 0 and follows the same rule. The limit of the track (E2-0038) stays. Write the points in the two-point form of R1-U04-002 and clear or set the exact curve as R1-C07-002 says. Build it after R10-L06-003 (SS-QB10-C07-B01) and R10-L22-001 (SS-QB10-C07-B02), with R5-F17-002 (SS-QB5-C07-C02) and R4-E10-002 (SS-QB-C07-B13), all in the same method. Correct the comment at src/GuitarProWizard.Core/Editing/SkipRules.cs:56, add a sentence to the Bend line of the guide, and write beside E2-0039 in C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/questionnaire/2026-12-plan/DECISIONS.md that this fix replaces it and why. Tests: replace the first half of ABendOnATiedNote_IsSkippedAndNamed_ButTheFirstNoteOfTheTieTakesIt; a bend, a bend and release and a drawn curve on a held note after an unbent one; the same after a bend and release; a drawn curve from 4 to 1 and from 2 to 4 on a held bend; Release, Hold and a drawn curve after bend, plain held part; Bend after that refused; a pre-bend refused with the new sentence; both notes of the tie selected; each with a Guitar Pro save, a reopen and one Undo.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-U04-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SkipRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/GuitarBendMenuTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-U04-001 (low, functional): A common figure in solos: strike a note, let it stand, then push it up. In Guitar Pro it is written as two tied notes with the bend on the second one. In ScoreShaper select that second note, press B, choose Bend and OK: 'Skipped 1 beat with a note tied to the note before it: bar 92 beat 2. Select the first note of the tie: only that note carries the bend, and a release or hold goes on the note tied after it.' Who follows this gets other music: the note goes up at once and not after it has stood. A curve drawn on the bend graph is refused the same way, and so is another height for such a bend that came with the song. Release and Hold are refused too when a plain held part lies between them and the bent note ('no bent note tied before them'). There is a way round, but nothing names it: take the tie off (L), bend the note, tie it again (L). The guide lists what the Bend window refuses and does not name held notes. Of the 1,162 real songs, 238 hold a bend that rises from 0 on a held note, 1,538 notes in all, 932 of them after parts with no bend at all. In 22 songs a held bend comes only part of the way back (72 notes) and in 26 it is pushed further up from the height it had (58 notes). Fix: One helper in GuitarBendCommand gives the height at which a held note begins: walk back over the tied parts before it, past every part without bend points, to the nearest part that has points; its last point is the height, or 0 when no part has any. Use it in HeightFor for Bend, Bend and release and a Custom curve on a held note: allowed when the curve starts at that height (so at 0 after unbent parts; after a bent part only a drawn curve fits, which also gives the way back part of the way and the push further up). Use the same helper for Release and Hold, which today look only at the note directly before. A pre-bend and a curve that starts at another height stay skipped with a new sentence in SkipRules: 'A held note is not struck again, so its bend starts where the note before it ends: choose Bend or Release, or draw a curve that starts there.' When an earlier note of the same tie is selected too, keep today's skip and today's sentence for the later one, so a whole selected tie is bent once (E2-0470 stays). Work out the heights in song order while planning, so a note planned before counts with its new curve. The unison bend starts at 0 and follows the same rule. The limit of the track (E2-0038) stays. Write the points in the two-point form of R1-U04-002 and clear or set the exact curve as R1-C07-002 says. Build it after R10-L06-003 (SS-QB10-C07-B01) and R10-L22-001 (SS-QB10-C07-B02), with R5-F17-002 (SS-QB5-C07-C02) and R4-E10-002 (SS-QB-C07-B13), all in the same method. Correct the comment at src/GuitarProWizard.Core/Editing/SkipRules.cs:56, add a sentence to the Bend line of the guide, and write beside E2-0039 in C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/questionnaire/2026-12-plan/DECISIONS.md that this fix replaces it and why. Tests: replace the first half of ABendOnATiedNote_IsSkippedAndNamed_ButTheFirstNoteOfTheTieTakesIt; a bend, a bend and release and a drawn curve on a held note after an unbent one; the same after a bend and release; a drawn curve from 4 to 1 and from 2 to 4 on a held bend; Release, Hold and a drawn curve after bend, plain held part; Bend after that refused; a pre-bend refused with the new sentence; both notes of the tie selected; each with a Guitar Pro save, a reopen and one Undo."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-U04-001: One helper in GuitarBendCommand gives the height at which a held note begins: walk back over the tied parts before it, past every part without bend points, to the nearest part that has points; its last point is the height, or 0 when no part has any. Use it in HeightFor for Bend, Bend and release and a Custom curve on a held note: allowed when the curve starts at that height (so at 0 after unbent parts; after a bent part only a drawn curve fits, which also gives the way back part of the way and the push further up). Use the same helper for Release and Hold, which today look only at the note directly before. A pre-bend and a curve that starts at another height stay skipped with a new sentence in SkipRules: 'A held note is not struck again, so its bend starts where the note before it ends: choose Bend or Release, or draw a curve that starts there.' When an earlier note of the same tie is selected too, keep today's skip and today's sentence for the later one, so a whole selected tie is bent once (E2-0470 stays). Work out the heights in song order while planning, so a note planned before counts with its new curve. The unison bend starts at 0 and follows the same rule. The limit of the track (E2-0038) stays. Write the points in the two-point form of R1-U04-002 and clear or set the exact curve as R1-C07-002 says. Build it after R10-L06-003 (SS-QB10-C07-B01) and R10-L22-001 (SS-QB10-C07-B02), with R5-F17-002 (SS-QB5-C07-C02) and R4-E10-002 (SS-QB-C07-B13), all in the same method. Correct the comment at src/GuitarProWizard.Core/Editing/SkipRules.cs:56, add a sentence to the Bend line of the guide, and write beside E2-0039 in C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/questionnaire/2026-12-plan/DECISIONS.md that this fix replaces it and why. Tests: replace the first half of ABendOnATiedNote_IsSkippedAndNamed_ButTheFirstNoteOfTheTieTakesIt; a bend, a bend and release and a drawn curve on a held note after an unbent one; the same after a bend and release; a drawn curve from 4 to 1 and from 2 to 4 on a held bend; Release, Hold and a drawn curve after bend, plain held part; Bend after that refused; a pre-bend refused with the new sentence; both notes of the tie selected; each with a Guitar Pro save, a reopen and one Undo."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB10-C07-B01, SS-QB10-C07-B02: this fix stands on it.",
+      "Root cause R11-U04-001: The rule for bends on tied notes was made from a wrong belief about alphaTab, and the refusal sentence passes it on as a fact.",
+      "Proof R11-U04-001: src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:216 (HeightFor) gives null for every note with IsTieDestination unless the kind is Release or Hold, so Plan (:127) skips the beat, SkipReasonFor (:142) gives BendOnTiedNote, and src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs:86 refuses with the sentence of src/GuitarProWizard.Core/Editing/SkipRules.cs:201 and :227. The Custom curve of the graph is not a continuation either, so it takes the same way. The rule is the plan answer E2-0039 ('Only on the first note of the tie. alphaTab keeps the bend on the origin note of a tie.'), and that reason does not hold: alphaTab's Note.Finish treats a tied note after an unbent one as a bend of its own (IsContinuedBend is false), MidiFileGenerator._generateNote calls _generateBend for it, only without a new note-on, and GpifWriter._writeBend writes the bend of every note that has one. The way round works because src/GuitarProWizard.Core/Editing/RhythmCommands.cs:975-978 (TieCommand.Tie) sets only the fret and the tie mark and leaves the bend points. Worked through with AC_DC-Hells Bells-03-20-2026.gp, track 'Angus Young | 1971 Gibson SG C.R | Lead Guitar', bar 92: beat 1 is a held half note, fret 7 on two strings, without a bend; beat 2 is a quarter tied to it with the points 0:0 and 60:4 (4 = a whole tone). No choice of the Bend window writes beat 2. tests/GuitarProWizard.Tests/Editing/Stage2/GuitarBendMenuTests.cs:95 fixes the refusal. docs/manual/guide.md:451-456 names the bend limit, notes shorter than 1/16, drums and piano as refused, nothing about held notes. R4-E10-002 mentions the refusal, but its fix only makes No bend work on such a note; R10-L06-003 and R11-M07-002 deal with bends that are left over, and both keep a held note's own bend from 0 as a normal thing.",
+      "Settled (R11-U04-001): Should the Bend window also bend a note that is held by a tie, although the plan said only the first note of a tie? -> Yes, when the bend starts where the note before it ends (The plan's reason was a technical one and it does not hold: Guitar Pro files, the page, Play and the save all keep such a bend, and 241 of the real songs use it.)",
+      "Other findings named here: R1-U04-002 = task SS-QB-C07-A03 (A bend that goes up quickly and is then held becomes a slow bend over the whole note); R1-C07-002 = task SS-QB-C10-A01 (A note can keep an old bend and a new curve together: both sound, and the save can keep the older one); R10-L06-003 = task SS-QB10-C07-B01 (A new bend, or a slide that replaces a bend, leaves the bend on the held part of the note, so the pitch jumps in the middle of the note); R10-L22-001 = task SS-QB10-C07-B02 (Release on two held notes after a bend ends in the box for unexpected problems and leaves a change that Undo cannot take back); R5-F17-002 = task SS-QB5-C07-C02 (Whammy bar 'Continue' on several selected notes changes only the first one and says that the others have no whammy bar before them); R4-E10-002 = task SS-QB-C07-B13 ('No bend' cannot take a bend off a held (tied) note or a grace note, and with a Release it removes the bend of the note before too); R11-M07-002 = task SS-QB11-C05-B03 (A fret typed over the held part of a bent note plays up to a whole tone or more too high, because the new note starts with the old bend).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-U04-001 no longer happens. How to see it: Write a half note on fret 7 and a quarter after it, tie the quarter to it with L, keep the quarter selected, press B, choose Bend, 1 tone and OK: refused. Press L, B, OK, L: now the held quarter has the bend. Or open AC_DC-Hells Bells-03-20-2026.gp, Lead Guitar, bar 92, beat 2, and try to change the height of its bend. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GuitarBendMenuTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

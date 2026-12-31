@@ -1,0 +1,102 @@
+{
+  "id": "U06",
+  "round": "r6",
+  "checked": [
+    "The four songs at the places 603, 894, 23 and 314, read from their bytes with own scripts: Marty Friedman - Night.gp4, Rage Against The Machine-Killing in the Name-06-11-2026.gp, Aborted-The Shape of Hate (real tab)-03-22-2025.gp, Disturbed - Liberate.gp5 (tracks, tunings, capo, number of frets, meters, voices, sections, repeats, tempo marks, bar lengths, ties, slides, hammer-ons, bends, harmonics, dead notes, highest frets)",
+    "Real tunings met: 6-string standard, Drop D, Drop C# (C#2 G#2 C#3 F#3 A#3 D#4), Drop A (A1 E2 A2 D3 F#3 B3), basses B0 E1 A1 D2 G2, D1 A1 D2 G2 and G#0 C#1 G#1 C#2 F#2, and a 6-string 'Bass Fuzz Effect' with a guitar sound (D1 A1 D2 G2 B2 E3)",
+    "New tuning in the Editor (Details, Tuning, Change, and Ctrl+F7) with Keep the sound: a copy of StringPlacer run over the lead and rhythm guitars and the basses of the four songs, to 8 strings (low F#), 7 strings, 7 strings with a low A, 6-string standard, Drop A and B standard, basses to 4 strings, 5 strings with low B, B E A D and low A, each without a capo and with a capo on fret 2",
+    "Pitches compared note by note before and after for every retune that is accepted (harmonics and ties included): no difference",
+    "The question 'Keep the frets instead?', its count and its list of places, the answer Yes and the check that follows (BarRules)",
+    "Natural harmonics of Liberate (fret 7) and The Shape of Hate (fret 4), artificial and pinch harmonics of the RATM and Aborted guitars after each retune",
+    "Chords before and after: open strings, stretch between the fretted notes, whether another place on the neck could be played",
+    "The same songs in the batch: preset 'Songs retuned to Drop D', custom tuning, Retune tracks 'Guitars, Bass', messages for a failed song",
+    "Playable range (red notes, Song check, warning) of every guitar and bass track of the four songs, then counted over all .gp, .gp4 and .gp5 songs of the input folder that the scripts could read (966 songs)",
+    "Code read for paste between tracks with other strings, Refret, fretboard spots, tuning names and tuner limits; nothing new beyond the list of known findings"
+  ],
+  "already_known": [
+    "R1-C06-010 (8 strings on Night, Clean: average fret 2.4 becomes 11.9 and 177 open strings become none)",
+    "R1-U06-010 (Killing in the Name, Rhythm Guitar: '1 note cannot keep its sound' without a bar, in truth 12 linked groups with 141 notes)",
+    "R1-U06-001",
+    "R1-U06-004",
+    "R1-U06-006",
+    "R1-U06-007 (low G#0 of the Liberate bass is 26 Hz)",
+    "R1-U02-007",
+    "R2-U06-003",
+    "R2-B15-009",
+    "R3-U06-001",
+    "R4-E12-002",
+    "R6-G03-005"
+  ],
+  "not_checked": [
+    "How the red notes and the question look on the screen",
+    "How a retuned riff sounds and feels under the hand; stretches were judged by the distance in frets only",
+    ".gp3, MIDI and MusicXML songs are not in the counts over the input folder"
+  ],
+  "findings": [
+    {
+      "id": "R6-U06-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A track with a note above fret 24 cannot get a new tuning in the Editor, neither with Keep the sound nor with Keep the frets, although the batch retunes it",
+      "problem": "Guitar 4 of 'Aborted - The Shape of Hate' has four notes on frets 25 and 27. You only want the lowest string from A up to B; no note of the track is on that string. With Keep the sound the Editor says that notes cannot keep their sound, although not one note would have to move. You answer Yes to 'Keep the frets instead?' and get 'Bar 74: fret 25 cannot be played; frets go from 0 to 24.' Nothing was changed, and there is no third way. The Rhythm Guitar of 'Killing in the Name' (fret 26) cannot be made a 7- or 8-string part for the same reason. The batch does the same change without trouble. In the input folder 48 of 966 songs have such notes on a guitar or bass track.",
+      "proof": "src/GuitarProWizard.Core/Editing/TuningCommands.cs:156 (PlaceAll) gives StringPlacer the limit of src/GuitarProWizard.Core/Editing/TuningCommands.cs:184 (HighestFret, 24 less the capo). The batch gives it Repitcher.FretLimit (src/GuitarProWizard.Core/Pitch/Repitcher.cs:61 and :103), which is the highest fret the track already uses when that is higher. Worked through with a copy of the placer. Guitar 4 (A1 E2 A2 D3 F#3 B3) to B1 E2 A2 D3 F#3 B3: with limit 24 three groups fail (bars 74, 192, 193), with limit 27 all notes stay exactly where they are. Killing in the Name, Rhythm Guitar to F#1 B1 E2 A2 D3 G3 B3 E4: with limit 24 twelve groups with 141 notes fail (bars 46 to 49 and 78), with limit 26 none. The answer Yes (src/GuitarProWizard.Core/Editing/TuningWindowState.cs:175) runs Keep the frets, which ends in src/GuitarProWizard.Core/Editing/BarRules.cs:249 (NoteProblem) and is refused. R2-B15-009 repairs only that second refusal (old high frets in BarRules); the limit handed to the placer stays 24, so Keep the sound would still fail, also after R1-C06-010. A new capo (SetCapoCommand) and Change instrument (src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:70) use the same command. No test in tests/GuitarProWizard.Tests/Editing/TuningCommandTests.cs has a note above fret 24.",
+      "how_to_see": "Open 'Aborted-The Shape of Hate (real tab)-03-22-2025.gp', click in Guitar 4, Details, Tuning, Change, type B1 for String 6, keep 'Keep the sound', Apply. Answer Yes to the question.",
+      "root_cause": "The rule for the highest usable fret is written twice; only the batch copy respects notes that are higher already.",
+      "fix": "In SetTuningCommand use one shared rule: without a change of the capo the limit for PlaceAll and QuestionFor is Repitcher.FretLimit(staff); with a new capo it is the higher of 24 less the new capo and the highest used fret less the added capo frets. Let the check at the end accept notes above the limit that were above it before (R2-B15-009, build together). Tests in TuningCommandTests: a track with fret 27 takes another low string with Keep the sound (every fret unchanged) and with Keep the frets, takes an added low string, and undo gives the same file; a tuning that would put a note above both limits is still refused."
+    },
+    {
+      "id": "R6-U06-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a new tuning a riff with an open low string becomes a seven-fret stretch, although the same notes can be played with a small one",
+      "problem": "The pre-chorus riff of 'Killing in the Name' is an open low D with frets 5 and 7 on two higher strings: one finger is free, the hand spans two frets. The player has his guitar in Drop A and retunes the lead track to it. Every note stays on its string, so the riff becomes fret 5 on the lowest string with frets 10 and 12: a stretch of seven frets, too wide for nearly every hand. The same three notes also lie at fret 5 on the lowest string, the open D string and fret 3 on the highest string. 218 chords of this track become wider than four frets, and for 198 of them a place with at most four frets exists. The change is reported as done. The planned repair for unplayable chords leaves exactly such chords alone.",
+      "proof": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs:67 (PlaceAll): each note first tries its own string, and one that fits there is never looked at again; nothing compares the frets of a beat. An open string counts as fret 0, so when all strings go down by five it becomes fret 5 while 5 and 7 become 10 and 12. Worked through with a copy of the rule over the real file: Lead Guitar, D2 A2 D3 G3 B3 E4 to A1 E2 A2 D3 F#3 B3, bar 38: 0-5-(x)-7 on strings 6, 5, 4 and 3 becomes 5-10-(x)-12; 198 chords like this and 20 with frets 17 and 19. In all 218 every note kept its string. The same place is used by the batch (src/GuitarProWizard.Core/Pitch/Repitcher.cs:103) and the Editor (src/GuitarProWizard.Core/Editing/TuningCommands.cs:156). R1-U06-001 describes chords in which one note has to leave its string; its fix says 'Notes of beats where nothing has to move stay as now', so this case would stay. release/STORE-LISTING.md:492 promises 'nothing comes out unplayable'.",
+      "how_to_see": "Open 'Rage Against The Machine-Killing in the Name-06-11-2026.gp', click in the Lead Guitar track, Details, Tuning, Change, type A1 E2 A2 D3 F#3 B3 from String 6 to String 1, Keep the sound, Apply, go to bar 38.",
+      "root_cause": "A chord is looked at again only when a note does not fit on its string, not when the stretch between its notes has grown.",
+      "fix": "Build it into the fix of R1-U06-001: after the first pass compare, beat by beat, the stretch between the fretted notes (open and dead notes left out) before and after. When it was at most four frets and is more now, place the whole beat again with the same search for the smallest stretch, also when every note fits on its own string; keep the present place when the search finds nothing with a smaller stretch, and use the same choice for the same chord so that a riff looks alike each time. Tests in RepitchTests: 0-5-7 on strings 6, 5 and 3 from Drop D to Drop A has a stretch of at most four frets and the same pitches; a power chord 5-7-7 and a chord that is still small keep their strings."
+    },
+    {
+      "id": "R6-U06-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "High harmonics on a guitar are marked red as out of range, although their frets are easy to play",
+      "problem": "The solo of 'Killing in the Name' has artificial harmonics on frets 10 to 17. Each of these frets can be played, but the harmonic sounds one or two octaves higher. The Editor compares that sounding pitch with the range E6, the note on fret 24 of the highest string. So 59 notes in bars 90 to 97 are drawn red ('C7 is above the range of this track'), fill the Song check with lines, and a harmonic you add yourself brings a warning. The guide says that red tells you that an instrument cannot play the note. In the input folder at least 98 of 966 songs have such red harmonics.",
+      "proof": "src/GuitarProWizard.Core/Editing/TrackRanges.cs:168 (OutsideNotesOf) and :187 (IsOutside) and src/GuitarProWizard.Core/Editing/EditorOverlay.cs:172 (OutOfRange) compare Note.RealValue, which holds the pitch of the harmonic (alphaTab Note.CalculateRealValue adds 12 to 36 semitones). The guitar range ends at 88 (src/GuitarProWizard.Core/Editing/TrackRanges.cs:36). First note of bar 90: string 2, fret 13, artificial harmonic with value 5: 59 + 13 + 24 = 96 (C7). Fret 13 alone is C5, far inside. Users: red notes, Song check (src/GuitarProWizard.Core/Editing/SongCheck.cs:248), the warning after an edit (src/GuitarProWizard.Core/Editing/EditHistory.cs:89-91) and the piano roll (src/GuitarProWizard.Core/Editing/PianoRoll/RollPaintInput.cs:160). docs/manual/guide.md:1167-1168: 'the red only tells you that an instrument cannot play the note'. R1-U06-006 raises the top only to the highest string plus 24 frets, which is 88 again for a guitar in standard tuning. No test in PitchRangeTests, RangeWarningTests or SongCheckTests has a harmonic.",
+      "how_to_see": "Open 'Rage Against The Machine-Killing in the Name-06-11-2026.gp', Lead Guitar, bar 90; then Check, Check song.",
+      "root_cause": "The range asks what the instrument can play, but is compared with the sounding pitch of a harmonic instead of the fretted note.",
+      "fix": "One method in TrackRanges gives the pitch to compare: for a harmonic on a track with strings and the default range the pitch without the harmonic (RealValueWithoutHarmonic), else RealValue. Use it in OutsideNotesOf, IsOutside, EditorOverlay.OutOfRange and the piano roll. A range that the user typed himself keeps the sounding pitch. Tests: an artificial harmonic on fret 13 of the B string is not outside the default range and gives no warning and no line in the Song check; with an own range up to E6 it is outside."
+    },
+    {
+      "id": "R6-U06-004",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A song that is in Drop D already fails in 'Songs retuned to Drop D' when it has a bass-like guitar track one octave lower",
+      "problem": "Every guitar and bass of 'Killing in the Name' is in Drop D. With the preset 'Songs retuned to Drop D' nothing should have to change, but the whole song fails: 'Bar 22, track \"Tim Commerford | Music Man Stingray | Bass Fuzz Effect\": the note D1 cannot be played after this change (it is lower than the lowest string).' This track has six strings, a guitar sound and Drop D one octave lower, and ScoreShaper itself shows its tuning as Drop D. The retune would pull its strings up a whole octave. The advice 'Try another tuning' leads the wrong way. In the Tuning window the same thing happens when you choose another named tuning for such a track and then Drop D again: the strings are an octave higher than before. 8 of 966 songs in the input folder have such a track.",
+      "proof": "The track in the file: strings D1 A1 D2 G2 B2 E3 (26 33 38 43 47 52), program 30, 42 notes from bar 22 on. src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:84-86 gives it the family Guitars by its sound, and the rule 'Guitars, Bass' (src/GuitarProWizard.Core/Settings/WizardSettings.cs:255) takes it. src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:137 asks Tunings.TargetFor, which always answers with the usual guitar octave (src/GuitarProWizard.Core/Pitch/Tunings.cs:164 and :182: 38 45 50 55 59 64). That differs from the track's strings, so the 'Already in' note of src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:144 is not reached, and StringPlacer cannot place D1 (src/GuitarProWizard.Core/Pitch/StringPlacer.cs:410). src/GuitarProWizard.Core/Batch/SongProcessor.cs:396-399 fails the whole song. The naming rule does not mind the octave: Tunings.NameOf (src/GuitarProWizard.Core/Pitch/Tunings.cs:115, StandardOrDropName, offset -12) calls the same strings 'Drop D'. The named tunings of the window come from the same table (src/GuitarProWizard.Core/Pitch/Tunings.cs:137, used at src/GuitarProWizard.Core/Editing/TuningWindowState.cs:132). Preset: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:217-221. Other songs with such tracks: Metallica - Sad But True, Alpha Wolf - Nail Biter, Spastic Ink - See And Its Sharp.",
+      "how_to_see": "Put 'Rage Against The Machine-Killing in the Name-06-11-2026.gp' in a folder, choose the preset 'Songs retuned to Drop D', press Process and read the reason in the row of the song.",
+      "root_cause": "The name of a tuning is found without regard to the octave, but the strings for a name are always given in one fixed octave.",
+      "fix": "Give Tunings.TargetFor and NamedFor the highest string of the track: when it is more than 10 semitones below the highest string of the target, move the whole target down by one octave. Normal low tunings (down to F# standard) keep the usual octave. The song above then gets 'Already in Drop D tuning' for each track and is written. Add track has no strings yet and keeps the table as it is. Tests in RepitchTests: 26 33 38 43 47 52 with a guitar sound and target Drop D stays as it is; target Eb standard gives 27 32 37 42 46 51; B standard on six strings to Standard still gives 40 to 64; ChooseNamed('Drop D') in the tuning window keeps the low octave."
+    },
+    {
+      "id": "R6-U06-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The question after a new tuning names harmonics that fit and leaves out the bars that really do not fit",
+      "problem": "When a new tuning cannot keep every sound, the question counts the notes and lists their bars. For Guitar 4 of 'The Shape of Hate' it says '4 notes cannot keep their sound (bar 74 beat 1, bar 176 beat 1, bar 177 beat 2, bar 177 beat 3)'. The three places in bars 176 and 177 are artificial harmonics on frets 11 and 12 that fit without any change, while the chords in bars 192 and 193, which really do not fit, are not named. In 'Killing in the Name' (Lead Guitar to 8 strings with a capo on fret 2) the question says that 67 notes do not fit and names bar 90 and the bars after it, but the only two places that do not fit are in bars 49 and 81. The player goes to the wrong bars and changes notes for nothing.",
+      "proof": "src/GuitarProWizard.Core/Editing/TuningCommands.cs:169-172 (QuestionFor, Fits) takes RealValue, the sounding pitch with the harmonic, and asks whether that pitch is a fret from 0 to 24 on a string. A harmonic does not lie on the fret of its sounding pitch: src/GuitarProWizard.Core/Pitch/StringPlacer.cs:326 (PlacementOn) first takes the 12 to 36 semitones of the harmonic off. Bar 176: fret 11 on the D string is 50 + 11 = 61, the artificial harmonic sounds 24 semitones higher, 85; the highest string reaches only 59 + 24 = 83, so the note is counted. Bar 192: fret 27 on the F# string is 81, which would be fret 22 on the highest string, so it is not counted, although that string is taken by the other note of the chord. Worked through with a copy of both rules: 4 and 67 as above; the groups the placer refuses are in bars 74, 192, 193 and in bars 49, 81. The other way round a natural harmonic that has no place is taken for a fitting note when its pitch happens to be a normal fret. R1-U06-010 adds the bar only 'when no single note is unfit'; with such harmonics in the song the wrong list stays and hides that sentence. No test asks the question for a song with harmonics.",
+      "how_to_see": "Open 'Aborted-The Shape of Hate (real tab)-03-22-2025.gp', Guitar 4, Details, Tuning, Change, type B1 for String 6, Keep the sound, Apply; compare the list with bars 176 and 177.",
+      "root_cause": "The question decides with its own simpler rule which notes fit, not with the placer that refused the change.",
+      "fix": "Let StringPlacer tell which chains it could not place (it knows them in PlaceAll) and build the count and the places from their first notes; drop the own rule Fits. This also gives R1-U06-010 its bar. Tests: a song with an artificial harmonic on fret 12 of the D string and one note that is too low names only the low note; a clash of a chord names its bar; a natural harmonic without a place is named."
+    }
+  ]
+}

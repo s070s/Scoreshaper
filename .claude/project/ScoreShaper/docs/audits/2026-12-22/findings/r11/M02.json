@@ -1,0 +1,73 @@
+{
+  "id": "M02",
+  "round": "r11",
+  "checked": [
+    "Working copy of the Editor for lengths, rhythm and bars (rules10/bar-engine.mjs, new), written from the C# of RhythmCommands, NoteEntry, VoiceFlow, DisplaceCommand, BarCommands, JoinSplitBarCommands, PickupTool, FixBarLengthsCommand, FillBarCommand, ClipboardCommands and BarRules, each file read completely.",
+    "The copy was held against the shared song reader (2,000 made songs, 130,035 beats, no difference in timing and ties), against worked cases of the app's own tests including undo, and against the older copies length-rules, displace-rules and bar-tools (about 180,000 comparisons; about 120 differences, all in songs with a bar that was too long from the start, where the older copies do not look at the neighbour bar as the C# does).",
+    "Laws after every step on about 45,000 to 60,000 made songs per run, one tool alone and chains of 3 to 6 tools: no note lost, none struck again, full bars stay full, tie partners exist, undo gives the start, redo gives the same, a refused command changes nothing, no endless push.",
+    "Rules run: length, dots, longer and shorter, rests, delete, split and join of notes, tuplets on and off, clear bar, map to a grid, insert mode, tie, shift notes with wrap and with cut, legato, close gaps, half and double time, arrange into bars, repeat selection, split notes over a grid, fill with rests, fix bar lengths, insert, delete, join, split and duplicate bars, time signature, pickup, repeats and endings, copy and paste of beats.",
+    "One tool, then a fret, then two undos on 95,569 made songs.",
+    "All 1,162 real songs: a new time signature on the first full bar with undo, Fix bar lengths with undo, and typing a note on every whole-bar rest of a guitar or bass track that stands in a bar of another length than 4/4.",
+    "Join of a rest and the note after it takes the note out: pinned by tests/GuitarProWizard.Tests/Editing/LengthActionTests.cs:31, so not reported.",
+    "A double-dotted 1/64 that is pushed over a bar line can turn into a held copy of the note before it, so the note itself is lost: only with this length, which the planned repair of R9-K01-002 refuses, so not reported again.",
+    "Typing, length keys, Rest, Split and Tie on one whole-bar rest outside 4/4: found here too (346 places on guitar and bass tracks in 25 real songs: 175 refused, 171 bars too short), but R11-M03-001 reports it completely, so it is not repeated."
+  ],
+  "already_known": [
+    "R1-C05-001",
+    "R1-C05-005",
+    "R1-C06-005",
+    "R1-C06-008",
+    "R1-C06-013",
+    "R1-C06-018",
+    "R1-C06-021",
+    "R2-B02-002",
+    "R2-B03-001",
+    "R2-B03-005",
+    "R2-B03-006",
+    "R2-B03-010",
+    "R2-B03-012",
+    "R2-B03-013",
+    "R2-B05-002",
+    "R2-U04-001",
+    "R3-D01-003",
+    "R4-E07-002",
+    "R4-E07-004",
+    "R4-E09-002",
+    "R4-U08-001",
+    "R5-F01-003",
+    "R5-F06-002",
+    "R5-F06-003",
+    "R5-VF03-001",
+    "R6-G18-003",
+    "R6-U09-001",
+    "R7-H11-001",
+    "R7-H11-002",
+    "R9-K01-002",
+    "R10-L04-003"
+  ],
+  "not_checked": [
+    "No run of the real program: everything was read in the C# and worked out in the copy.",
+    "Texts, chord names, lyrics and automations on moved beats: the made songs do not hold them.",
+    "Delete with pull has no button in the app (only tests use it), so it was not run.",
+    "The written moves of Quantize were not run again; round 10 did them with timing-rules.",
+    "Pasting drums or notes from a track with another tuning, and slurs of left-hand taps.",
+    "Exact sound lengths and the bar lengths that MusicXML files give by themselves.",
+    "Repeats and endings were checked for undo and refusals only, not for the order in which the bars are played."
+  ],
+  "findings": [
+    {
+      "id": "R11-M02-001",
+      "area": "data-loss",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When a longer time signature leaves the notes in place, every note held over a bar line loses its tie, and Undo does not bring the ties back",
+      "problem": "One triplet or grace note is enough that a new time signature leaves the notes where they were and only adds rests at the end of each bar. The added rest then stands between the two halves of every note that is held over a bar line, so the app takes the tie off: the second half is struck as a new note, while the first half still sounds over it. Undo takes the rests away, but all these ties stay lost. The song looks almost as before, sounds different, and is saved that way. No message speaks of the ties. Going one beat up on the first full bar does this in 554 of the 1,162 real songs, with 59,714 ties in all.",
+      "proof": "src/GuitarProWizard.Core/Editing/BarCommands.cs:478 (TimeSignatureCommand.Apply) tries ArrangeRun; when that is refused, :488-493 takes no voice as laid out and calls FitVoice (:642-656) on every voice, which adds a rest at the end of each bar. :495 calls BarLayout.Settle, which finishes the bars (src/GuitarProWizard.Core/Editing/BarCommands.cs:45-58). src/GuitarProWizard.Core/Editing/BarRules.cs:107-113 (LinkTies): TieOriginOf (:123-133) looks only at the beat directly before, finds the new rest, and sets note.IsTieDestination = false. The TieDestination of the note before is not cleared, so alphaTab still counts it as the start of a tie (Note.cs:391) and lets it sound to the end of the second note (MidiFileGenerator.cs:1229-1239). src/GuitarProWizard.Core/Editing/BarCommands.cs:489 remembers only the list of beats, not what is in them; Undo (:512-523) puts the same beats back and calls Settle, and LinkTies (src/GuitarProWizard.Core/Editing/BarRules.cs:103-104) looks only at notes that still have the tie mark, so nothing gives it back. Real song 'Firewind - Steal Them Blind.gp4', track Lead, bars 1 and 2 in 4/4: fret 6 on string 6 as a whole note, held through bar 2. 5/4 on bar 1 is answered with 'The notes stay where they were: A tuplet ...'; bar 1 is now the whole note and a quarter rest, bar 2 strikes fret 6 again. Undo gives two whole notes without the tie; of 8 ties in the song 2 are left. Smallest case: 3/4, bar 1 half + quarter, bar 2 starts with the held quarter, bar 3 holds one triplet; set 4/4 on bar 1, undo. The same loss after Undo comes from src/GuitarProWizard.Core/Editing/PickupTool.cs:88 and :95-111 when bar 1 is too short, and from Fix bar lengths, src/GuitarProWizard.Core/Editing/FixBarLengthsCommand.cs:97-108 (3 real songs, 12 ties, for example 'Marty Friedman - Self Pollution.gp5', Lead Guitar, bar 101). The test tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs:399 has one bar and no tie, and the undo tests there have no song that keeps its notes in place. R4-U08-001 is about the layout being refused and says that Undo brings the song back, which is not so for ties. R1-C06-008 is the same gap in Remove voice and Copy voice.",
+      "how_to_see": "Open 'Firewind - Steal Them Blind.gp4', track Lead. Bars 1 and 2 are one held note. Set the time signature 5/4 on bar 1, then press Ctrl+Z. The tie between bar 1 and bar 2 is gone, and Play strikes the note twice.",
+      "root_cause": "Finishing the bars drops the mark of a tie that has no partner at that moment, and commands that put the old beats back do not remember what the marks were.",
+      "fix": "Do it with R4-U08-001 and the helper that R1-C06-008 asks for. (1) Before the first change, TimeSignatureCommand, PickupBarCommand and FixBarLengthsCommand remember the ties (note, its origin) of the changed bars and of the first beats of the bar after them; Undo sets the marks and both links again after the beats are back and before the bars are finished. (2) That the first note rings on after its tie was dropped is the leftover link of R11-M03-002; its repair in BarRules.LinkTies covers this place too. (3) Whenever rests still have to be added behind a note that is held into the next bar (after R4-U08-001 only voices that cannot be laid out), the message says how many held notes are struck again. Tests in BarCommandTests: two bars with a tie over the bar line and a third bar with a triplet, 3/4 to 4/4 and 4/4 to 5/4, on guitar and on piano: after Undo the same bytes; the first note has no tie partner after the change; the same for a pickup on a short first bar and for Fix bar lengths.",
+      "open_task": null
+    }
+  ]
+}

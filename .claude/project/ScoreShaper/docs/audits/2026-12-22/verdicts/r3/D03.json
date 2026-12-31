@@ -1,0 +1,70 @@
+{
+  "id": "D03",
+  "round": "r3",
+  "verdicts": {
+    "R3-D03-001": {
+      "verdict": "changed",
+      "problem": "Record a drum track or a piano with a MIDI keyboard while the grid is 1/8, and play something faster on one key: a snare roll, sixteenths on the hi-hat, a fast repeated note. Two hits are rounded to the same place, the app calls them two notes of one chord with the same pitch, and refuses the complete take. Everything that was played is gone because of two quick hits. On a guitar track the second hit lands on another string as a double note that nobody played, or the take is refused as well. Record in the score has the same fault, and there the grid is the note length chosen on the toolbar: with a quarter chosen, two eighths on one key already lose the take.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:295 (RollTakeRecorder.ToRecordedNote): every note gets its written start rounded to the grid (half a step goes up, :322). Worked through: grid 1/8 = 480 ticks, sixteenths at 0, 240, 480 and 720 are written at 0, 480, 480 and 960, so two hits share 480. NotesOf (src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:168-184) does not look for two notes of the same pitch with the same written start. src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:59 (Apply) makes one addition of each. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:311 (GroupByStart) puts them in one beat. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:796-799 (ResolveUnstringed) refuses two equal pitches of one beat on tracks without strings; with strings src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:748 (ChooseFreeStrings) looks for a second string. src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:62 returns the refusal and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:180-183 (WriteTake) only returns. Record in the score writes its take through the same command: src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:247 (WriteScoreTake), with the length button's step as the grid (src/GuitarProWizard.Core/Editing/MidiKeyEntry.cs:24-27; docs/manual/guide.md:528-531). The MIDI file import has the missing step: src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiImport.cs:80 (ClipNotes) keeps one note per start and pitch. Different from R1-C10-005: keeping the refused take, as its fix says, does not make this take writable, because the cause is in the take itself.",
+      "fix": "In RollTakeRecorder.NotesOf, when notes of one pitch share a written start, round those notes on the next finer step (half the grid, then half of that, down to 1/64) until their places differ, with the exact playing time kept in the offset; two hits that still share a place at 1/64 become one, the louder. Never refuse the take for it. Both Record in the piano roll and Record in the score then get it, because they share the recorder. Tests in the recorder and take tests: sixteenths on one drum with a 1/8 grid, two eighths on one piano key with a quarter as the score's length, a guitar track, and two hits 5 ms apart.",
+      "why": "True step by step: the rounding at RollTakeRecorder.cs:295 gives two equal places, nothing before LayoutPlanner.cs:796-799 merges or moves them, and the refusal ends the take. Added the same loss in Record of the score and a simpler fix. High stays: a normal recording is lost."
+    },
+    "R3-D03-002": {
+      "verdict": "changed",
+      "fix": "In RollChangeCommand.PlanAddition and in LayoutPlanner.AddBeatNote settle the curve in one helper beside RollCurves.Stretch: a note that got shorter keeps the part of the curve inside its new length, with a last point at the end that has the curve's value there; a piece of a cut note gets its own part of the curve, counted from the piece's start. As a second guard let NotePerformanceMidi.AddWheel leave out points after the note's end, but only when the note's end was found (its length is 0 when no note-off was found, src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:205, and then all points must stay). Tests: resize, Set length, a note drawn into a bent note, Cut, Split at grid and Chop with a curve; the wheel is at the centre when the next note starts; undo brings the old curve back.",
+      "why": "True: LayoutPlanner.cs:829-831 leaves PitchWheel as it was and NotePerformanceMidi.cs:234-248 sends every point, also after the note's end. Only the second guard of the fix needed a condition, or a note without a found end would lose its whole curve."
+    },
+    "R3-D03-003": {
+      "verdict": "confirmed",
+      "why": "RollModel.NotesIn needs a start before the end of the asked tick, so HasHitOn (RollOperations.Drums.cs:79-80) and HasHitAt (RollGestures.Drums.cs:68-69) never see a hit with a positive offset, and LayoutPlanner.cs:799 then refuses the whole command. Step entry is refused on drum tracks, so that one place matters for pitched tracks without strings only."
+    },
+    "R3-D03-004": {
+      "verdict": "confirmed",
+      "why": "Recalculated for x32010 one semitone down: frets 14, 2, 1, 8, 0, because StringFor (RollGestureResults.cs:191) fixes each note that still fits. The capo case is true too: StringFor allows 24, LayoutPlanner.cs:722 allows 24 less the capo. R1-U06-001 is repaired in StringPlacer, which this path does not use."
+    },
+    "R3-D03-005": {
+      "verdict": "confirmed",
+      "why": "SetGate (RollOperations.Retime.cs:172-176) asks for the longer sound, CutOverlaps and CutAt (LayoutPlanner.cs:234, :298) cut it back at the next note, and EditHistory still records a step because the command succeeds. The only test has rests after the note."
+    },
+    "R3-D03-006": {
+      "verdict": "confirmed",
+      "why": "MoveResult and CopyResult (RollOperations.Tracks.cs:92, :95) have no field for the names although the summary at :141 promises them, RollTrackTools.cs:101 counts all selected notes, and ChangeOutOfScale and MoveInPitch drop made.Skipped."
+    },
+    "R3-D03-007": {
+      "verdict": "changed",
+      "problem": "In a song marked mf or p, draw or move a note to a place where no written beat starts, for example beat 2 of a bar that has one whole rest, with a length that needs two written notes and a tie (five sixteenths, or over a bar line). The first written note gets the right loudness, the tied part is marked f. The score then shows an f under the tie and the old mark again under the next note. The marks are printed and saved in the Guitar Pro file. A note drawn where a beat or a rest starts already is right.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:236-251 (StyleFor): when an old beat, also a rest, starts at the note's first place, the tied piece takes over that beat's dynamic; only when no old beat starts there the tied piece is made from a new Beat, whose dynamic in alphaTab is forte. src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:427-440 (SetPlacedAndDynamics) sets the dynamic only on the beat where the note starts. alphaTab draws a mark at every beat with notes whose dynamic differs from the one before (DynamicsEffectInfo._internalShouldCreateGlyph). The project knows this trap: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:332 (InsertRest) says a new beat 'would draw a stray f' and takes the neighbour's dynamic.",
+      "how_to_see": "Song with one mark mf and an empty bar 2. In the roll draw a note of five sixteenths that starts on beat 2 of that bar. In the score the tied sixteenth has an f, and the next note has mf again.",
+      "why": "True, but only for a note whose first place had no old beat: LayoutWriter.cs:236-251 copies the old beat's dynamic otherwise. The original example (a note at the start of the empty bar) may show nothing, so the place was corrected. The fix covers it."
+    },
+    "R3-D03-008": {
+      "verdict": "confirmed",
+      "why": "AddMark (RollSustainPedals.cs:169) appends, GpifWriter writes in list order, and alphaTab's Bar.Finish drops marks that are not later than a 'down' before them. The example [down 0.75, down 0, up 0.25] keeps only the first after opening."
+    },
+    "R3-D03-009": {
+      "verdict": "confirmed",
+      "why": "BeatEffects.cs:11-22 has no Golpe, Rasgueado, WahPedal, BarreFret or BarreShape, and HasTickMarks (LayoutWriter.cs:200-201) does not name them either. R1-C10-007 carries today's list to other commands and would still leave these out."
+    },
+    "R3-D03-010": {
+      "verdict": "changed",
+      "problem": "Choose Merge MIDI for a track that cannot play one of the notes of the file, or whose bars the roll cannot change. Nothing is added, and the reason is wiped away at once. The same file dropped with the mouse does show the reason. After a merge that works, the sentence with the number of added notes is wiped in the same way.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:288-292 (AddMidiFile): ApplyToEditor shows the refusal, then the method returns a successful result without text because nothing was placed; :300-301 shows the 'Added ... notes from ...' sentence and then also returns a result without text. The menu's way ends in src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:959-960, which shows that empty result (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:213-217, ShowResult) over what was written before, for a refusal by src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:161. The drop shows only failed results (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:263), so its texts stay. R2-B11-008 is the same loss for Paste; its fix changes the line in PasteNotes and does not cover this method.",
+      "fix": "Let AddMidiFile return its sentence instead of showing it: EditResult.Refused with the reason when ApplyToEditor did not do the edit (see the fix of R2-B11-008), and a done result with the 'Added ... notes' sentence as its Message after a merge. The drop shows the Message of the result too, so both ways show the text once. Tests: a refused merge leaves its reason and a good merge its count in the Editor's message.",
+      "why": "True, and the success sentence at PianoRollViewModel.Input.cs:300-301 is lost by the same empty result, so proof and fix now cover both."
+    },
+    "R3-D03-011": {
+      "verdict": "confirmed",
+      "why": "RollTension.Make (RollTension.cs:31-40) checks only the count, the order and that the pitches differ; no line looks for a note between the two, and Apply sets the full sound length again."
+    },
+    "R3-D03-012": {
+      "verdict": "confirmed",
+      "why": "OnGrid (RollMidiImport.cs:99-107) and RoundUpToGrid (RollOperationSupport.cs:143-151) take the step as a whole number, while RollGrid.Snap (RollGrid.cs:120) accepts the exact one. R1-C10-011 names other places."
+    },
+    "R3-D03-013": {
+      "verdict": "duplicate",
+      "duplicate_of": "R3-D04-012",
+      "why": "Same sentence at src/GuitarProWizard.Core/Editing/RollDrumTools.cs:52, found by both auditors. The second sentence named here (RollOperations.Drums.cs:46) was added to R3-D04-012."
+    }
+  },
+  "extra": []
+}

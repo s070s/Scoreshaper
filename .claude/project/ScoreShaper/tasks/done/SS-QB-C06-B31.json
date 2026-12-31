@@ -1,0 +1,303 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C06-B31",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.8041367943422,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T10:22:55Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "3ca377b1",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:41Z",
+      "updated_at": "2026-12-25T11:17:01Z",
+      "completed_at": "2026-12-25T11:17:01Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "3ca377b1"
+  },
+  "task": {
+    "title": "Fix R3-D15-010: Deleting the last bars of a song can leave a slur that points past the end, and the last bar can no longer be drawn, also after saving",
+    "objective": "R3-D15-010: In DeleteBarsCommand take IsLegatoOrigin off the last beat of each voice before the deleted bars when no beat follows it any more, and put it back in Undo; use the rule SlurFollowsDelete that the clipboard commands have. Take such a mark off when a song is opened, too, so songs saved with it draw again. Tests: the song above, drawn, printed, saved, reopened and undone.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D15-010)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/PartFixer.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R3-D15-010 (medium, reliability): When a slur goes from the last beat of a bar into the next bar and you delete every bar after it, the slur mark stays on the beat that is now the last one of the song. The Editor and the PDF sheets can then not draw that bar with the standard staff. The mark is saved in the song, so opening it again does not help; taking the slur off does. Fix: In DeleteBarsCommand take IsLegatoOrigin off the last beat of each voice before the deleted bars when no beat follows it any more, and put it back in Undo; use the rule SlurFollowsDelete that the clipboard commands have. Take such a mark off when a song is opened, too, so songs saved with it draw again. Tests: the song above, drawn, printed, saved, reopened and undone."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R3-D15-010: In DeleteBarsCommand take IsLegatoOrigin off the last beat of each voice before the deleted bars when no beat follows it any more, and put it back in Undo; use the rule SlurFollowsDelete that the clipboard commands have. Take such a mark off when a song is opened, too, so songs saved with it draw again. Tests: the song above, drawn, printed, saved, reopened and undone."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R3-D15-010: Deleting bars cuts the links between beats but leaves a slur whose end is gone.",
+      "Proof R3-D15-010: src/GuitarProWizard.Core/Editing/BarCommands.cs:255 (DeleteBarsCommand.Apply) never looks at IsLegatoOrigin; only the batch does, at src/GuitarProWizard.Core/Building/PartFixer.cs:170. ScoreBeatContainerGlyph.cs 151-156 reads Beat.NextBeat of a beat with IsLegatoOrigin and then nextBeat.NextBeat without asking whether there is a next beat, so the last beat of a song fails. The mark is a normal part of the Guitar Pro file (the legato of a beat), so it is there again after reopening. R3-D15-007 is about arcs that are not saved; its repair does not touch this mark.",
+      "Other findings named here: R3-D15-007 = task SS-QB-C09-A16 (After deleting the first note of a hammer-on, pull-off or legato slide, the sheet cannot be drawn until you undo, and taken-off marks leave their arc behind); R5-F01-002 = task SS-QB5-C09-B01 (Deleting, moving or drawing a slurred note in the piano roll, the Rest button and Join leave the slur ending on a rest, on a wrong note, or gone from the page); R6-G09-002 = task SS-QB6-C09-B02 (Copying, moving, removing or turning round part of a slur leaves a slur to a wrong note or a rest, and at the end of the song the bars can no longer be drawn, also after saving); R16-T06-001 = task SS-QB16-C13-A01 (Moving a note with the arrow keys in the piano roll shortens it, or the long note it passes, at every step, and the lengths do not come back).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R3-D15-010: One shared step for three tasks (this one, R5-F01-002 and R6-G09-002): the first of them that is worked on builds it as the fix of R6-G09-002 describes (in EditHistory.Do, never in BarRules.Finish), the others only use it. No own step in DeleteBarsCommand for a slur that ends on nothing or on a rest: the shared step does it; the changed bar it names can be the one after the last, so look at the bar before it. Here only: when the bars after the gap stay, the last beat before it loses its mark unless the last deleted beat of that voice had one too (then the slur went on past the gap). Taking the mark off when a song is opened stays here and also mends songs saved with a pasted slur. The sentence that taking the slur off helps is wrong: the Slur line never clears the last selected beat; deleting the note does.",
+      "R3-D15-010: (R18-X21-003; goes before the plan where the two differ) SS-QB16-C13-A01 (R16-T06-001) is not there yet, it comes much later. Build here only the small command that holds the user command and the slur step, as a class of its own: Apply runs the command and then works out the slur step anew, Undo takes the slur step back first and then the command; where EditHistory asks for the kind of a command (IKeepsPlaying, carries music along) it asks the one inside; a command that is of this class already is not put into a second one. Leave out the run of arrow presses and ReplaceLastStepCommand. Test: three quarters on three strings with a slur from the first to the second, the second one moved with Right once: no slur leads to a rest, and Undo gives the old bytes with the slur."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R3-D15-010 no longer happens. How to see it: Select the last note of bar 3 and the first of bar 4 in a four-bar song and add a slur. Delete bar 4: the last bars cannot be drawn. Save, open again: the same. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarCommandTests|FullyQualifiedName~PianoRollKeyEditTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,306 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB18-C10-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5361458454001,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C04-A06",
+      "SS-QB-C10-A02",
+      "SS-QB16-C13-A01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T00:34:10Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "2fa2daa4",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T12:42:48Z",
+      "updated_at": "2026-12-27T00:50:37Z",
+      "completed_at": "2026-12-27T00:50:37Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "2fa2daa4"
+  },
+  "task": {
+    "title": "Fix R18-VU07-002: Exact timing nudge to a later time makes palm-muted, dead and staccato notes ring out, and shortens every other note that has a note right af…",
+    "objective": "R18-VU07-002: Two changes in LayoutPlanner. (1) CutAt gets two limits: the written place of the next group for the written length, as now, and the earliest sounding start of the next group for the sound. On drums the end of the bar stays the limit. (2) When a mark decides how long the note sounds (the question R3-VU07-002 adds to NoteLength: palm mute, dead note, staccato, let ring or a legato slide, and no exact length stored), the cut changes only the written length and no LengthTicks is stored. Build it after R3-VU07-002, R1-C10-003 and R16-T06-001. Tests in PianoRollEditCommandTests: quarters nudged by +24 and by +7 have no exact length and by -24 again no values at all; palm-muted, dead, staccato and let-ring eighths on one string nudged by +24 sound as long in the MIDI bytes as before; a humanized palm-muted note moved a semitone up in the roll keeps its short sound; a note whose next note is moved into it is still cut there.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R18-VU07-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R18-VU07-002 (medium, sound): Select a palm-muted riff in the piano roll and move it 10 milliseconds later. Each note then gets an exact length of its own, up to the place where the next note is written. This length wins over the palm mute: a note that was a short chug of 80 milliseconds now sounds nearly to the next stroke. The page still shows P.M. and nothing says that the sound changed. In 'Hacksaw Surgery' this happens to 1,382 of the 1,396 palm-muted notes of the first guitar. Plain notes become a little shorter than before, by the size of the move, so there are small gaps between them; let-ring notes stop ringing. Moving the notes back does not bring the lengths back. Moving to an earlier time does no harm. Fix: Two changes in LayoutPlanner. (1) CutAt gets two limits: the written place of the next group for the written length, as now, and the earliest sounding start of the next group for the sound. On drums the end of the bar stays the limit. (2) When a mark decides how long the note sounds (the question R3-VU07-002 adds to NoteLength: palm mute, dead note, staccato, let ring or a legato slide, and no exact length stored), the cut changes only the written length and no LengthTicks is stored. Build it after R3-VU07-002, R1-C10-003 and R16-T06-001. Tests in PianoRollEditCommandTests: quarters nudged by +24 and by +7 have no exact length and by -24 again no values at all; palm-muted, dead, staccato and let-ring eighths on one string nudged by +24 sound as long in the MIDI bytes as before; a humanized palm-muted note moved a semitone up in the roll keeps its short sound; a note whose next note is moved into it is still cut there."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R18-VU07-002: Two changes in LayoutPlanner. (1) CutAt gets two limits: the written place of the next group for the written length, as now, and the earliest sounding start of the next group for the sound. On drums the end of the bar stays the limit. (2) When a mark decides how long the note sounds (the question R3-VU07-002 adds to NoteLength: palm mute, dead note, staccato, let ring or a legato slide, and no exact length stored), the cut changes only the written length and no LengthTicks is stored. Build it after R3-VU07-002, R1-C10-003 and R16-T06-001. Tests in PianoRollEditCommandTests: quarters nudged by +24 and by +7 have no exact length and by -24 again no values at all; palm-muted, dead, staccato and let-ring eighths on one string nudged by +24 sound as long in the MIDI bytes as before; a humanized palm-muted note moved a semitone up in the roll keeps its short sound; a note whose next note is moved into it is still cut there."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C04-A06, SS-QB-C10-A02, SS-QB16-C13-A01: this fix stands on it.",
+      "Root cause R18-VU07-002: The cut compares two kinds of time: the sounding start of the note with the written start of the next one. And it writes an exact length without asking whether a playing mark decides the length.",
+      "Proof R18-VU07-002: 1. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:289-299 (CutAt) measures the room for the sound from the note's new sounding start to the written place of the next note (called at :233-234 with groups[index + 1].Slot), although the next note sounds later too. Quarters moved by 24 ticks: room 960 - 24 = 936, so the sound is cut to 936. 2. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:824-830 (AddBeatNote) stores a length that differs from the written one as LengthTicks. 3. src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:205 (Change) takes LengthTicks in place of the length alphaTab has written, and a palm mute (80 ms), a dead note (30 ms), staccato (half) and let ring live only in that length. 4. Own count with a copy of the layout, 10 ms later: place 482 track 1: 1,382 of 1,396 palm-muted notes get an exact length (eighths of 480 ticks: 451), track 2: 1,322 of 1,342. In 32 songs spread over the list (125 tracks): 22,133 of 23,532 palm-muted, dead and staccato notes and 1,861 of 1,908 let-ring notes. 5. Not covered: R3-VU07-002 is the same damage by Humanize, Randomize, Quantize and Change durations and names only those; R1-C10-003 frees notes that move together only on another pitch and string, so a riff on one string stays cut; R16-T06-001 is the arrow keys; R7-H03-004 sets a mark on a note that has an exact length already. 6. The damage also comes back after R3-VU07-002: a humanized palm-muted note that starts 24 ticks late and is moved one semitone up in the piano roll goes through the same cut.",
+      "Other findings named here: R3-VU07-002 = task SS-QB-C04-A06 (Humanize and Randomize take the short sound off palm-muted, dead and staccato notes and stop let-ring notes from ringing); R1-C10-003 = task SS-QB-C10-A02 (A held note is cut short when only its pitch, string or fret is changed, or when the passage is moved, pasted or recorded); R16-T06-001 = task SS-QB16-C13-A01 (Moving a note with the arrow keys in the piano roll shortens it, or the long note it passes, at every step, and the lengths do not come back); R7-H03-004 = task SS-QB7-C01-B02 (Palm mute, staccato, dead note and let ring are drawn but not heard on notes from a MIDI file).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R18-VU07-002 no longer happens. How to see it: New song, a guitar with a bar of eighth notes on the low E string, Palm mute on all of them, a second bar empty. Save as MIDI. In the piano roll select all, Shift+A, Unit Milliseconds, Amount 10, OK, and save as MIDI again: the notes last about 240 milliseconds in place of 80. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollEditCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,300 @@
+[
+ {
+  "id": "SS-PERF-FRZ-PAGE",
+  "title": "Freeze: build the first Editor page on idle",
+  "objective": "Build the Editor page on idle after the window shows, so the first visit (250-400 ms) does not block.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0021, 0210)",
+  "fr": [
+   "No cover for the first visit."
+  ],
+  "ac": [
+   {
+    "description": "The heartbeat shows no freeze over 100 ms at the first Editor visit",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0021: How should the first Editor page visit (250-400 ms) be handled? → Build the page on idle after the window shows",
+   "Settled PF-0210: Should the cover also show for the first Editor page visit? → No: build the page on idle instead"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App",
+    "purpose": "Editor page creation"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorPage\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2"
+  ],
+  "order": 1229.957
+ },
+ {
+  "id": "SS-PERF-FRZ-COLLECT",
+  "title": "Freeze: the compacting collection after a big open",
+  "objective": "Run the forced compacting collection on a pool thread after the cover is gone, when idle for 2 seconds, and skip to the next idle moment if the user edits.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0111-0113)",
+  "fr": [
+   "Songs read by the reader skip it (set in SS-PERF-RDR-LIMITS)."
+  ],
+  "ac": [
+   {
+    "description": "No freeze over 100 ms at the collection moment",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0111: Is the forced compacting collection after a big open (250-420 ms) kept? → Run it on a pool thread after the cover is gone, so the UI does not wait",
+   "Settled PF-0112: When should that collection run? → Idle for 2 seconds after the open",
+   "Settled PF-0113: Should the collection be skipped if the user starts editing immediately? → Yes, run it at the next idle moment"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading/BigLoadMemory.cs",
+    "purpose": "collection timing"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BigLoad\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2"
+  ],
+  "order": 1229.958285714
+ },
+ {
+  "id": "SS-PERF-FRZ-OPEN",
+  "title": "Freeze: reads off the window thread and the cover rules",
+  "objective": "Read every file over 100 KB on a pool thread with the Opening… cover, shown only after 150 ms; clicks are ignored under the cover; a second open and dropped files wait in order.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0081, 0082, 0114, 0115, 0207-0209, 0211, 0212)",
+  "fr": [
+   "Cover wording stays Opening… with the one … sign; no cancel; no percentage; the whole song is read before it shows."
+  ],
+  "ac": [
+   {
+    "description": "Library opens of 100-300 ms leave no freeze over 100 ms at p95",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0081: How is progress shown while a big song reads? → The \"Opening…\" cover stays; no percentage",
+   "Settled PF-0082: Is the reader allowed to read a song in the background and show the first bars first? → No: the whole song is read, then shown",
+   "Settled PF-0114: How do library opens of 100-300 ms get fixed? → Read on a pool thread with the cover, as the big song does, for every file over 100 KB",
+   "Settled PF-0115: Should a small cover show for opens under 300 ms? → No, show it only after 150 ms",
+   "Settled PF-0207: Should the \"Opening…\" cover be redesigned? → No: keep the word and the one \"…\" sign",
+   "Settled PF-0208: What happens to the user's clicks while the cover shows? → Ignored, with the cover blocking them",
+   "Settled PF-0209: Can the user cancel a big open? → No: it is short, and there is no cancel",
+   "Settled PF-0211: Should opening a second big song while one loads be allowed? → No: the second waits for the first",
+   "Settled PF-0212: Should dropping many files into the window load them one at a time? → Yes, in order, each with the cover"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App",
+    "purpose": "open path and cover"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~OpenCover\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2"
+  ],
+  "order": 1229.959571429
+ },
+ {
+  "id": "SS-PERF-FRZ-DRAW",
+  "title": "Freeze: first draw of a big song",
+  "objective": "Draw the visible bars first and the rest after; move alphaTab layout to a pool thread only if it is thread-safe (checked first).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0116, 0117)",
+  "fr": [
+   "The thread-safety check is the first step; if not safe the layout stays on its thread."
+  ],
+  "ac": [
+   {
+    "description": "First draw of the 1000-bar song leaves no freeze over 150 ms",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0116: Is the first draw of a big song split into parts? → Draw the visible bars first, the rest after",
+   "Settled PF-0117: Should the layout work of alphaTab for a big song run on a pool thread? → Only if alphaTab's layout is thread-safe (checked first); otherwise keep it"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App",
+    "purpose": "score view draw"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreView\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2"
+  ],
+  "order": 1229.960857143
+ },
+ {
+  "id": "SS-PERF-FRZ-SAVE",
+  "title": "Freeze: save and backup of a big song",
+  "objective": "Keep the save of the 1000-bar song under 100 ms on the window thread with the write on a pool thread; the 5-minute backup waits for 3 seconds without input and stays under 3 s.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0281-0284)",
+  "fr": [
+   "The fallback to the window thread after 3 spoiled copies stays."
+  ],
+  "ac": [
+   {
+    "description": "Save and backup figures are listed and the window thread stays under 100 ms",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0281: Is the save of the 1000-bar song a freeze case? → Measure it and keep it under 100 ms on the window thread, the write on a pool thread",
+   "Settled PF-0282: Is the 5-minute backup (made on a pool thread) kept? → Yes, with the fallback to the window thread after 3 spoiled copies",
+   "Settled PF-0283: Should the backup skip big songs while the user is typing? → Yes, wait for 3 seconds without input",
+   "Settled PF-0284: How long may a backup take on the 1000-bar song? → Under 3 s on the pool thread, listed"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorBackups.cs",
+    "purpose": "backup timing"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorBackups\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2"
+  ],
+  "order": 1229.962142857
+ },
+ {
+  "id": "SS-PERF-FRZ-PLAYOPEN",
+  "title": "Freeze: no glitch while a song opens during play",
+  "objective": "Test that opening a big song while another plays gives no dropped notes and no playback freeze over 50 ms.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0383)",
+  "fr": [
+   "Dropped notes are counted in the Core test."
+  ],
+  "ac": [
+   {
+    "description": "Zero dropped notes and no freeze over 50 ms while playing",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0383: Do freezes during playback count in the budget? → Yes, any freeze over 50 ms while playing is a miss, as sound needs steady timing"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Tests/Budgets/PlayBudgetTests.cs",
+    "purpose": "open-while-playing test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PlayBudgetTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2"
+  ],
+  "order": 1229.963428571
+ },
+ {
+  "id": "SS-PERF-FRZ-GUARD",
+  "title": "Freeze: guard tests at the figure of the outcome",
+  "objective": "Set the freeze guards: the worst-case edit (note length at bar 1 of a 1000-bar song) under 250 ms accepted, all other edits under 100 ms, and the open at the outcome's figure (accepted 500 ms).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0023, 0340)",
+  "fr": [
+   "The heartbeat probe in perf.log is the measure."
+  ],
+  "ac": [
+   {
+    "description": "The freeze guard tests pass with SCORESHAPER_BUDGETS=1",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0023: What should happen with the note-length change at bar 1 of a 1000-bar song (170 ms now)? → Accept it as the worst-case edit under 250 ms",
+   "Settled PF-0340: What is the new accepted freeze guard if accepted? → 500 ms for an open and 100 ms for all edits"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Tests/Budgets/EditBudgetTests.cs",
+    "purpose": "edit guards"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditBudgetTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-DECIDE",
+   "SS-PERF-FRZ-OPEN"
+  ],
+  "order": 1229.964714286
+ }
+]

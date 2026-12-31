@@ -1,0 +1,118 @@
+{
+  "id": "D10",
+  "round": "r3",
+  "checked": [
+    "A table of all 890 public properties, bound fields and commands of the view models (who sets it, where the change is announced, when the command may run, where the page binds it) was made first and worked through file by file",
+    "src/GuitarProWizard.App/ViewModels/MainViewModel.cs and its parts .FrontPage, .Run, .RunSize, .Watch, .Preview, .Play, .Practice, .Drag, .RowMenu, .GetStarted, .Help, .SettingsFile: every command's condition and every hint after a run, a Preview, Watch folder, Delete results, a preset and a reset",
+    "src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs, .More, .Library, .Sheets, SettingsTexts.cs, SettingsPages.cs, FieldErrors.cs, SongLookups.cs, TechniqueMarkViewModel.cs, TrackOperationViewModel.cs: every setting, the greyed reasons, the Result sentences, loading of a preset",
+    "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs and its parts .Actions, .BackingAudio, .Backups, .Compare, .Export, .Files, .MidiKeyboard, .Panes, .Parts, .PianoRoll, .PianoRollCurve, .PianoRollRecording, .Print, .Review, .SongCheck, .ToolFinder: after another song, closing, renaming, Undo, a view change, a settings reset",
+    "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs and all its parts (.Bend, .Clipboard, .Colours, .Drums, .Extras, .Guitar, .Input, .Keys, .KeysAndScales, .Lane, .MidiInput, .Mouse, .Placing, .Play, .Recording, .Ruler, .RulerBars, .Scale, .Tracks), PianoRollHost.cs, RollTrackItem.cs",
+    "src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs, PercussionPaneViewModel.cs, EditorSidePanelViewModel.cs, PanelFieldViewModel.cs, EditorFilesViewModel.cs, FileNodes.cs, EditorKeysViewModel.cs, ToolbarChoice.cs, TrackChoice.cs, Choices.cs",
+    "src/GuitarProWizard.App/ViewModels/AudioViewModel.cs, .Job, .Result, SoundViewModel.cs, MidiInputViewModel.cs",
+    "src/GuitarProWizard.App/ViewModels/ResultRow.cs, KeyChoiceRow.cs, NoticeItem.cs, PresetChip.cs, ReasonChip.cs, GetStartedRow.cs, RowBuildingProgress.cs",
+    "Where they are shown or fed: src/GuitarProWizard.App/MainWindow.xaml and .cs, EditorView.xaml, AudioView.xaml and .cs, SettingsPage.xaml (the bindings concerned), AppLook.cs, FretboardControl.cs, src/GuitarProWizard.Core/Settings/SettingsReset.cs, src/GuitarProWizard.Core/Pitch/DiatonicStep.cs"
+  ],
+  "already_known": [
+    "R1-C09-005",
+    "R1-C13-002",
+    "R1-C13-004",
+    "R1-C13-005",
+    "R1-C13-007",
+    "R1-C13-008",
+    "R1-C15-007",
+    "R1-C17-007",
+    "R1-C17-008",
+    "R1-C17-011",
+    "R1-C17-018",
+    "R1-C18-001",
+    "R2-B09-006",
+    "R2-B13-001",
+    "R2-B13-006",
+    "R2-U07-001"
+  ],
+  "not_checked": [
+    "Nothing was seen in the running app: every answer comes from the code",
+    "The tempo beside the counter right after switching from the piano roll back to the score: read only in part, no fault proved",
+    "Check the notes and Later on the audio result page do nothing while a Half or Double change is being worked out; how long that takes was not measured, so it is not reported"
+  ],
+  "findings": [
+    {
+      "id": "R3-D10-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Song key' in the Fretboard pane stays on the old key after the song is transposed or gets its first notes",
+      "problem": "The user has the Fretboard pane open with Scale on 'Song key' and transposes the whole song from C to D. The pane goes on marking the notes of C major, the line under it goes on naming the notes of C major, and Hear plays C major. In a new song it stays on C major while the song is written in another key. Undo has the same fault the other way round. It is right again only after the pane is closed and opened, or another scale is chosen and then Song key again. Nothing tells the user this, so he may practise the wrong scale.",
+      "proof": "src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:207 (RebuildHighlight) reads the song's key only when songKeyRead is another song than the open one. An edit or an Undo changes the same song object, so songScale stays. songKeyRead is cleared only when the pane is shown (src/GuitarProWizard.App/ViewModels/EditorViewModel.Panes.cs:45) and when another scale is chosen (src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:190). The marks, the description (line 214) and Hear (line 163) all use that kept scale. The guide promises the scale of the key the notes suggest, with no limit (docs/manual/guide.md:364). The comment at src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:13 shows it was left out on purpose to save time, because the whole song is read; the user is never told. R1-C17-018 is about the strings and frets of the same pane; its fix compares tuning, capo and staff and does not touch the key.",
+      "how_to_see": "Open a song in C major, press Ctrl+F6, choose Song key under Scale. Select all, transpose 2 semitones up. The marks and the note names still show C major. Close the pane and open it again: D major.",
+      "root_cause": "The kept scale is tied to the song object, not to the state of the song.",
+      "fix": "In EditorViewModel (Panes part), when the song changed (edit, tool, Undo, Redo) and the pane shows Song key, clear the kept key and read it again once after a short pause, as the waveform and the prepared sound already do with a timer; a cursor move must not read it. Best keep the scale together with the number of the last change, in a small Core class. Test there: same song after a transpose gives the new scale, after its undo the old one, and a cursor move does not read the song again."
+    },
+    {
+      "id": "R3-D10-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After 'Reset all settings' the open score keeps its old zoom, layout and View choices, while the menu ticks and Print already use the new ones",
+      "problem": "A song is open with Concert pitch on. The user resets all settings. The View menu no longer has the tick at Concert pitch, but the score is still drawn at concert pitch, and a print now comes out at written pitch: screen and paper differ. The same holds for Colour voices, Edit one voice, Hide empty rests and Multi-bar rests. Hide empty staves, the zoom, Fit width and the page layout also stay as they were, and the switch 'show the change in the music' of the tool windows keeps its old state until the app is started again. The score is right again when the song is opened again.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:37 (ResetAllSettings) swaps the settings; SettingsReset.Fresh gives a new Editor part (src/GuitarProWizard.Core/Settings/SettingsReset.cs:13). The score gets these choices only in ShowSavedView (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:540-553), which runs when a song is shown, or in the setter of each choice (for Concert pitch src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:504-520). The menu tick reads the new settings (src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:212), and so does the print (src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs:25) and the export (src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:39). The tool window's switch is read once, when the Editor is made (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:91). R1-C13-008 has the same start, but its fix announces the properties and refreshes only the piano roll and the play choices: an announcement does not change the drawn score, nor HideEmptyStaves, which is a value of its own (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:332). So these places would stay wrong after that fix.",
+      "how_to_see": "Open a song with a transposing track, switch View > Concert pitch on, then All settings > Reset all settings. Back in the Editor the tick is gone and the notes have not moved. Open the song again: the notes move.",
+      "root_cause": "The Editor copies saved view choices into the score only at opening; swapping the settings has no way to say 'copy them again'.",
+      "fix": "Extend the method SettingsReplaced planned in R1-C13-008: when a song is open it also runs ShowSavedView and one Redraw, and it sets toolRunner.ShowsChange again. No new way is needed. Test: a small Core check that every view choice of EditorSettings is one that ShowSavedView hands to EditorScreen, plus a short live look (Concert pitch on, reset, tick and notes agree)."
+    },
+    {
+      "id": "R3-D10-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Show the 5' failed songs does nothing you can see while the key choices are open",
+      "problem": "After a run with failed songs and songs with an unclear key, two notices stand above the table: 'Show the 5' and 'Choose keys (3)'. If the user first presses Choose keys and then Show the 5, nothing happens on screen: the key choices stay open and cover the table. The filter was set behind them. Only the small Back arrow shows the failed songs.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:968-972 (ShowFailedSongs) empties the search and chooses the Failed view but leaves IsKeysViewOpen on. While that is on, the whole table with its search box and views is hidden (src/GuitarProWizard.App/MainWindow.xaml:640). The notices stay above it and usable (src/GuitarProWizard.App/MainWindow.xaml:501-513). One run adds both notices when it has both kinds of songs (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:555 and :571). The other places that change what the table shows do close the key choices (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:463 and :760). R1-C17-010 is about the Failed view staying on for the next run, not about this.",
+      "how_to_see": "Process a folder with one broken song file and one song that fits several keys, with a target key set. Press Choose keys, then Show it.",
+      "root_cause": "The command changes the table without making sure the table is on screen.",
+      "fix": "Set IsKeysViewOpen to false in ShowFailedSongs. The picked keys are kept in KeyChoiceRows, so nothing is lost. A short live look is enough."
+    },
+    {
+      "id": "R3-D10-004",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Demo: 'Demo: 6 of 10 songs saved' and its bar come back while Delete results is moving files",
+      "problem": "In the Demo, the count of saved songs is hidden when a run ends, but not forgotten. When the user then presses Delete results, the card says that the files are being moved to the Recycle Bin and at the same time 'Demo: 6 of 10 songs saved' with its bar. It looks as if a run were going on that saves songs.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:114 (ShowDemoRun) is true when IsRunning is true and the text is not empty. The text is written only by the progress of a run (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:824-835, ShowDemoCount) and is emptied neither at the end of the run nor in PrepareForRun (line 753). MoveResultsAsync sets IsRunning for Delete results (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:471-480), so the old text shows again (src/GuitarProWizard.App/MainWindow.xaml:555). The card's title already leaves Delete results out by asking IsMovingResults (src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:46); this line does not.",
+      "how_to_see": "Demo build: Process a folder with several songs and many parts, then Delete results; look at the card while the files are moved.",
+      "root_cause": "IsRunning stands for two kinds of work, and the count of the last run is never cleared.",
+      "fix": "Empty DemoRunText and DemoRunPercent in PrepareForRun and when a run ends. A short live look in the Demo build is enough."
+    },
+    {
+      "id": "R3-D10-005",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Fretboard pane: the red line 'Choose a scale first' stays after a scale was chosen",
+      "problem": "The user presses Hear in the Fretboard pane with Scale on Off and reads in red: 'Choose a scale first: there is nothing to play.' He chooses a scale. The notes are marked and the line with the intervals appears, but the red sentence stays under it, as if the choice had not worked. The sentence that the strings cannot play a scale also stays after another scale, another track or another song is chosen. It goes away only at the next press of Hear.",
+      "proof": "src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:162-171 (HearScale) is the only place that writes HearProblem. OnScaleNameChanged (line 180), OnScaleRootChanged (line 194) and Refresh with another staff or no song leave it. The page shows it whenever it is not empty (src/GuitarProWizard.App/EditorView.xaml:540), right below the scale's own line (src/GuitarProWizard.App/EditorView.xaml:538).",
+      "how_to_see": "Ctrl+F6, Scale on Off, press Hear, then choose any scale: the red line is still there.",
+      "root_cause": "The answer to a button press is not taken back when the choice it speaks about changes.",
+      "fix": "Set HearProblem to empty in OnScaleNameChanged and OnScaleRootChanged, and in Refresh when the staff changes or the song is closed. A short live look is enough."
+    },
+    {
+      "id": "R3-D10-006",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "All settings, Look: the Result line still says 'light now' after Windows went dark",
+      "problem": "With the theme set to follow Windows, the Look page says 'the window follows Windows: light now, dark when Windows switches'. When Windows then switches to dark, by hand or by itself in the evening, the window turns dark at once, but the sentence goes on saying 'light now'. The parts about the Windows animations and about high contrast stay old in the same way. The line is right again only after any setting is changed or the app is started again.",
+      "proof": "src/GuitarProWizard.App/ViewModels/SettingsTexts.cs:44 (ResultLook) reads the state of Windows at that moment, but SettingsTexts tells the page only when a setting changes (src/GuitarProWizard.App/ViewModels/SettingsTexts.cs:18). A change in Windows runs only AppLook.Refresh (src/GuitarProWizard.App/App.xaml.cs:63), which raises ScoreColoursChanged (src/GuitarProWizard.App/AppLook.cs:87); only the Editor and the piano roll listen to it (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:90, src/GuitarProWizard.App/PianoRollOverlay.cs:46). Opening All settings again raises nothing either (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:216). The words come from src/GuitarProWizard.Core/Settings/ResultSentences.cs:218.",
+      "how_to_see": "Open All settings, Look, with the theme on Windows. Switch Windows to dark: the window changes, the sentence does not.",
+      "root_cause": "The sentence depends on Windows, but only changes of ScoreShaper's own settings are announced.",
+      "fix": "Let SettingsTexts also listen to AppLook.ScoreColoursChanged (both live as long as the app) and announce ResultLook then. A short live look is enough; the words themselves are already made in Core."
+    }
+  ]
+}

@@ -1,0 +1,323 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB16-C07-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.529107203,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C07-B04",
+      "SS-QB14-C07-C02",
+      "SS-QB10-C07-A01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T06:05:38Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "f63244fa",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T07:30:33Z",
+      "updated_at": "2026-12-27T07:11:24Z",
+      "completed_at": "2026-12-27T07:11:24Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "f63244fa"
+  },
+  "task": {
+    "title": "Fix R16-U01-001: Clear techniques turns muted hits (x) into real ringing notes, although the run setting that leaves out playing techniques keeps them muted",
+    "objective": "R16-U01-001: Build it after R1-C07-007 (SS-QB-C07-B04), which changes the same class. Take note.IsDead = false out of ClearTechniquesCommand.Write, and leave NoteTechnique.Dead out in HasATechnique, as Tie is left out now. Dead note (Note menu, Technique, Touch, or Ctrl+H) and the Technique list in Details stay the way to change an x. When dead notes are the only marks in the selection, refuse with 'Dead notes (x) stay as they are. Use Dead note in the Note menu to change them.' in place of 'The selected notes have no technique marks.' NoteFilter.TechniquesOf keeps the x, so Select by criteria still finds it. The summary of the class and docs/manual/guide.md:442 say: the notes, dead notes (x), texts and lyrics stay. Use the name Dead note, as the menu does, not 'muted', which means a silent track elsewhere in the program. Tests in SelectAndClearTechniqueTests: take the dead note out of the cases of the clear test only, not of the select test; also out of the case for each mark of the group Touch that SS-QB-C07-B04 adds; an x with palm mute loses the palm mute and stays an x; a selection with an x and a bent note clears the bend and keeps the x; only x selected gives the sentence and no undo step; Undo gives the same song.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-U01-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteFilter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/OptionalContentFilter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Building/OptionalContentFilterTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/SelectAndClearTechniqueTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R16-U01-001 (medium, functional): A beginner who wants an easier piece selects the track and chooses Edit, Clear techniques. Slides, bends and vibrato go, as hoped. But every x, a muted 'chk' of the strings without a pitch, becomes a normal note on the fret that happens to be stored behind the x. In the Rhythm Guitar of Savatage - When The Crowds Are Gone the muted strokes in bars 16 and 36 become a ringing chord of the open strings A, D and G between the real chords, so the piece sounds wrong and has more notes to play than before. No message says that muted hits changed. In a run ScoreShaper does the opposite: with Playing techniques switched off, muted notes stay muted. Of the 1,162 real songs 672 have such hits on their guitars and basses, 86,861 in all, and 385 songs have twenty or more. Undo brings them back, if the user hears it in time. Fix: Build it after R1-C07-007 (SS-QB-C07-B04), which changes the same class. Take note.IsDead = false out of ClearTechniquesCommand.Write, and leave NoteTechnique.Dead out in HasATechnique, as Tie is left out now. Dead note (Note menu, Technique, Touch, or Ctrl+H) and the Technique list in Details stay the way to change an x. When dead notes are the only marks in the selection, refuse with 'Dead notes (x) stay as they are. Use Dead note in the Note menu to change them.' in place of 'The selected notes have no technique marks.' NoteFilter.TechniquesOf keeps the x, so Select by criteria still finds it. The summary of the class and docs/manual/guide.md:442 say: the notes, dead notes (x), texts and lyrics stay. Use the name Dead note, as the menu does, not 'muted', which means a silent track elsewhere in the program. Tests in SelectAndClearTechniqueTests: take the dead note out of the cases of the clear test only, not of the select test; also out of the case for each mark of the group Touch that SS-QB-C07-B04 adds; an x with palm mute loses the palm mute and stays an x; a selection with an x and a bent note clears the bend and keeps the x; only x selected gives the sentence and no undo step; Undo gives the same song."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R16-U01-001: Build it after R1-C07-007 (SS-QB-C07-B04), which changes the same class. Take note.IsDead = false out of ClearTechniquesCommand.Write, and leave NoteTechnique.Dead out in HasATechnique, as Tie is left out now. Dead note (Note menu, Technique, Touch, or Ctrl+H) and the Technique list in Details stay the way to change an x. When dead notes are the only marks in the selection, refuse with 'Dead notes (x) stay as they are. Use Dead note in the Note menu to change them.' in place of 'The selected notes have no technique marks.' NoteFilter.TechniquesOf keeps the x, so Select by criteria still finds it. The summary of the class and docs/manual/guide.md:442 say: the notes, dead notes (x), texts and lyrics stay. Use the name Dead note, as the menu does, not 'muted', which means a silent track elsewhere in the program. Tests in SelectAndClearTechniqueTests: take the dead note out of the cases of the clear test only, not of the select test; also out of the case for each mark of the group Touch that SS-QB-C07-B04 adds; an x with palm mute loses the palm mute and stays an x; a selection with an x and a bent note clears the bend and keeps the x; only x selected gives the sentence and no undo step; Undo gives the same song."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C07-B04, SS-QB14-C07-C02, SS-QB10-C07-A01: this fix stands on it.",
+      "Root cause R16-U01-001: The tool takes off everything that Select by criteria calls a technique. An x is in that list because one must be able to look for it, but it says what is played (no pitch), not how a pitch is played.",
+      "Proof R16-U01-001: src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs:20 (Write) goes through the selected notes and sets note.IsDead = false at src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs:34; string and fret stay, so the note is then an ordinary note. src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs:43 (HasATechnique) counts an x as a technique through src/GuitarProWizard.Core/Editing/NoteFilter.cs:308. Sound: alphaTab 1.8.4, AlphaTab.Midi/MidiFileGenerator.cs:1208 (_getNoteDuration) cuts a dead note to a short fixed length; without the mark the note gets the length of its beat. The other way in the same program: src/GuitarProWizard.Core/Building/OptionalContentFilter.cs:109 (ClearNoteTechniques) takes the same marks off and leaves IsDead alone; app commit 4342bce1 (14 December 2026, 'turning Playing techniques off keeps muted notes muted') took that line out on purpose, and tests/GuitarProWizard.Tests/Building/OptionalContentFilterTests.cs:26 holds it. Clear techniques was built one day later (27e024f3) with the line in it. Its own summary says 'the notes themselves stay' (src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs:6). The test at tests/GuitarProWizard.Tests/Editing/Stage2/SelectAndClearTechniqueTests.cs:57 runs through all marks of the filter, the dead note at line 24 among them, so the present behaviour is tested, but only as one entry of a list. The owner's decision E2-0419 asks for a line that removes all technique marks and does not name muted notes. Real values: Savatage, Rhythm Guitar, bar 16, two chords of 1/8 with x on strings 4, 3 and 2 (counted from the lowest), stored fret 0, pitches 55, 50 and 45; the same in bar 36, and three muted grace notes each in bars 14 and 34: 18 in all. Counted over the folder with the shared song reader (notes of string tracks, held parts left out): 51,030 of the 86,861 have fret 0 behind the x, the others another fret; 'Rage Against The Machine-Killing in the Name.gp' alone has 4,144. R1-C07-007 is about marks that the tool leaves on and compares it with the same list of the run, but does not see this difference; R8-U05-001 and R11-VM18-003 are the same harm in the Pattern library and in MusicXML.",
+      "Other findings named here: R1-C07-007 = task SS-QB-C07-B04 (Clear techniques leaves trills, tremolo picking, tapping, slap, pop, strums and pick strokes on the notes); R8-U05-001 = task SS-QB8-C05-B01 (Music saved in the Pattern library loses its ghost notes, accents, loud and soft hits, and a muted guitar note comes back as a ringing note, without a word); R11-VM18-003 = task SS-QB11-C01-B09 (Muted strings (x) in a tab from MusicXML come in as normal ringing notes).",
+      "Settled (R16-U01-001): What should Clear techniques do with a muted hit (x)? -> Leave it muted, as a run does when Playing techniques is off (The program has already settled the same question this way for runs. The fret behind an x is often 0 and was never meant to be heard, and the Dead note line is there for who wants to change it.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R16-U01-001 no longer happens. How to see it: 1. Open 'Savatage - When The Crowds Are Gone.gp5' in the Editor and go to the track Rhythm Guitar, bar 16. The third and the eighth stroke of the bar are three x each. 2. Select the bar and choose Edit, Clear techniques. 3. The x are now 0 0 0, and Play sounds the open strings. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SelectAndClearTechniqueTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

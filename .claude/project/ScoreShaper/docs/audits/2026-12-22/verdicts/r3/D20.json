@@ -1,0 +1,57 @@
+{
+  "id": "D20",
+  "round": "r3",
+  "verdicts": {
+    "R3-D20-001": {
+      "verdict": "changed",
+      "severity": "critical",
+      "title": "Any piano roll edit in a bar with empty space moves notes that were not touched",
+      "problem": "When you press Delete on a rest, the rest becomes empty space and the later notes of the bar keep their place, as the guide says. If you then change one note of that bar in the piano roll, the empty space is not counted any more: the other notes after it slide earlier by its length. Notes you did not touch now play at the wrong time, can land in one chord with the note you changed or cut it short, and nothing tells you. The same happens in bars that came with empty space: older Guitar Pro files (.gp3 to .gp5), MusicXML files with gaps, and bars filled up by Join bars.",
+      "fix": "In VoiceLayout.BeatStarts go over all beats of the voice: give every beat its true start and add TupletTime.ExactDuration of every beat, empty or not. Skip only a voice whose beats are all empty (the placeholder of an unused voice). Do not leave the empty beat out of the list: a text, chord name, tempo or sound change that stands on it would be lost when the bar is written again; LayoutWriter.WithoutNotes already turns its copy into a normal rest. Tests in PianoRollVoiceLayoutTests: empty space at the start and in the middle of a bar, one note raised, moved and resized, all other notes keep their start and length; a sound change on the empty beat stays; an unused voice stays unused; one undo gives the old bar back.",
+      "why": "Worked through in ticks. 4/4 with an empty quarter at 0, C 960, E 1920, G 2880: src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs:237 skips the empty beat, so C, E, G are read at 0, 960 and 1920. Raising C puts C sharp at 960, in one chord with E (1920 to 960), G goes from 2880 to 1920 and a rest fills the end. With C 0, E 960, empty 1920, G 2880, raising C moves G from 2880 to 1920. Only the changed bar is rewritten, but whole (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:157); BarRules finds nothing and no message comes. Critical by the rubric: a tool changes notes it was not given, in silence. Undo brings them back, but that does not lower it; it is the class of the kept Criticals R1-C10-001 and R1-C10-002, neither of which covers it. Not on purpose: docs/manual/guide.md:418 says the later notes of the bar keep their start, and commit a238283c did not look at the roll. The fix is changed so that marks on the empty beat are not lost."
+    },
+    "R3-D20-002": {
+      "verdict": "changed",
+      "title": "Adding vibrato a second time makes a full bend a quarter tone too low, and with the square shape takes the bend off",
+      "problem": "With a full bend (two semitones) and the usual bend limit, the first vibrato is right: the note stays at the top of the bend and dips below it. If you press L again, or change the vibrato settings and press OK, the bend under the vibrato drops from 200 to 150 cents, so the note is a quarter tone flat, without a word. With the shape Square it is worse and happens at any height: the second time the bend is gone, and the vibrato swings around the plain note.",
+      "proof": "RollVibratoCommand.CurveFor adds the swing to the bend and cuts it at the bend limit (src/GuitarProWizard.Core/Editing/PianoRoll/RollVibrato.cs:92); RollCurveLimit.Guitar is 2 semitones up (src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:67), so with a bend of 1024 every upper half swing becomes a flat line at 1024. On the second run BendUnderSwing works the bend out again and takes as turning points only points where 'before * after < 0' (src/GuitarProWizard.Core/Editing/PianoRoll/RollVibrato.cs:106). On a flat top one difference is 0, so only the troughs are found and the bend is taken as 768, which is 150 cents. Worked out with a script of the same formulas, sine, triangle and saw: the held part goes from 150 to 200 cents after the first press and from 100 to 200 after the second. Bends of 100 and 150 cents stay right with these three shapes. A square wave (offered at src/GuitarProWizard.Core/Editing/RollCurveTools.cs:71) has only flat tops, so no turning point is found at all and src/GuitarProWizard.Core/Editing/PianoRoll/RollVibrato.cs:118 returns no bend: a held bend of 100 cents goes from 50 to 150 down to -50 to 50, one of 200 cents from 150 to 200 down to -50 to 50. Commit 72f51bf1 promised that 'pressing vibrato again on a bent note keeps the bend and replaces only the swing'. The test, tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollCurveCommandTests.cs:222, uses a bend of one semitone, which never touches the limit.",
+      "root_cause": "The bend under a vibrato is guessed back from the finished curve, and the guess finds no turning point where the curve is flat: at the bend limit, and everywhere in a square wave.",
+      "fix": "In BendUnderSwing count a flat stretch between a rise and a fall as one turning point at its middle, and take the middle of peak and trough as the bend. When the peak or the trough lies on the bend limit, it was cut: then use the uncut end plus or minus the depth of the vibrato that is on the note, kept inside the limit. Do not take the limit itself as the bend, because a bend of 1.75 semitones with a depth of 50 cents is cut only partly. Tests: bends of 1, 1.75 and 2 semitones with the guitar limit, all four shapes, vibrato pressed twice and three times: the held part keeps its height each time.",
+      "why": "The numbers were worked out again with a script of the same formulas and are right for the full bend. The finding is widened: with the shape Square the bend is lost at every height. The auditor's fix is corrected, because taking the limit as the height is wrong for a bend that is only partly cut. Medium stays: it needs a second press on a full bend or the square shape, and the curve shows it."
+    },
+    "R3-D20-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/StrumCommand.cs:91 sets every offset of the chord to 0, and :86 writes the spread as an absolute value, while src/GuitarProWizard.Core/Editing/SwingCommand.cs:109 keeps the swing in the same value. Commit 16386bbb meant only the spread of an older string order, so the loss is not on purpose. One nuance: Apply swing with the same amount is refused afterwards and the chords stay straight; with a smaller amount (67 to 60) they start 67 ticks early. The fix is right; with a strum rhythm every stroke must keep the shared delay too. R1-C05-002 and R3-D05-003 do not cover it."
+    }
+  },
+  "extra": [
+    {
+      "id": "R3-VD20-001",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On a drum track the piano roll's right-click menu greys some guitar techniques but not others",
+      "problem": "Right-click a drum hit in the piano roll and open Tools, Piano roll, Guitar techniques. Natural harmonic, Tapping, Pick stroke and Slap and pop are grey, but Hammer-on/pull-off, Palm mute, Let ring, Dead note, Trill and the string tools look usable. Choosing one gives only a refusal.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumMenu.cs:9 lists the lines to grey: the pitch-curve tools and five techniques. RollTrill is missing, although src/GuitarProWizard.Core/Editing/RollMarkTools.cs:128 wants strings, and so are HammerPullOff, PalmMute, LetRing and DeadNote, which src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:82 refuses on drums, and ChangeStringUp, ChangeStringDown, MoveToString and SetFret. The Guitar submenu is hidden on a drum track, but the Tools submenu of the same menu holds all these lines (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:498, src/GuitarProWizard.Core/Editing/EditorTools.cs:841), and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:150 greys only what the list names. Commit d6434e67 says that the menu greys the pitch-curve and string-only lines. R2-B13-007 repairs the state that EditorMenu gives; EditorMenu gives none for these lines, so its fix does not reach them.",
+      "how_to_see": "Open a drum track in the piano roll, right-click a hit, Tools, Piano roll, Guitar techniques: Palm mute and Trill are black, Tapping is grey.",
+      "root_cause": "The list of string-only lines was typed by hand and only covers the techniques that were lines of the note menu itself.",
+      "fix": "Add RollTrill, HammerPullOff, PalmMute, LetRing, DeadNote, ChangeStringUp, ChangeStringDown, MoveToString and SetFret to GreyedOnDrums, and also RollTremoloPicking, RollAccent and RollStaccato, which a drum track refuses in the same way. Test in RollDrumMenuTests: every action of the Guitar techniques group that RollMarkTools or RollGuitarTools refuses on a drum track is greyed there.",
+      "open_task": null
+    },
+    {
+      "id": "R3-VD20-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Ctrl+click in the score does nothing when the mouse moves a tiny bit during the click",
+      "problem": "Ctrl+click adds one note to the selection or takes it away. If the mouse moves only two pixels to the side and two down while the button is pressed, the click is taken back and a tiny selection box begins instead. The box is too small to hold a note, so nothing is added or taken away. On a screen set to 200 % even half that movement is enough. A plain click has a guard against such small moves; Ctrl+click has none.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorMouse.cs:89 starts a drag as soon as the sideways and the up-down movement together reach 4 pixels (:14), and with Ctrl :95-100 turns it at once into a box and restores the selection from before the press. src/GuitarProWizard.Core/Editing/HitTest.cs:142 takes a note into the box only when the centre of its head lies inside. The guard 'A small move inside the pressed beat is still a click' (src/GuitarProWizard.Core/Editing/EditorMouse.cs:110) comes after the box has returned. The points are screen pixels, not scaled units (src/GuitarProWizard.App/EditorView.xaml.cs:1188), so the distance shrinks on a scaled screen. The piano roll asks for the distance in one direction (src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:411). The box with Ctrl came with commit 481d563f; before it, a small move did not take the toggle back.",
+      "how_to_see": "In the score select one note, hold Ctrl, press on the edge of another note head, move the mouse three pixels right and two down, and let go: the second note is not selected.",
+      "root_cause": "The Ctrl box begins at the general drag distance, without the guard for a small move that the plain drag has.",
+      "fix": "With Ctrl begin the box only when the pointer has moved at least the Windows drag distance in one direction, in scaled units (the window passes its scale), and has left the reach of the pressed note; until then the toggle of the press stays. Tests for EditorMouse: Ctrl and a press on a note with a move of 2 and 2 pixels keeps the note added; a longer drag still draws the box and takes the toggle back.",
+      "open_task": null
+    }
+  ]
+}

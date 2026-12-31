@@ -1,0 +1,321 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB17-C05-B04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.532632649,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C06-B34",
+      "SS-QB7-C06-B03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T02:54:12Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "8b7b2f50",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T10:12:50Z",
+      "updated_at": "2026-12-27T03:38:21Z",
+      "completed_at": "2026-12-27T03:38:21Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "8b7b2f50"
+  },
+  "task": {
+    "title": "Fix R17-W18-001: Half time says there is no room although the bars behind the passage are empty, and the empty bars it tells you to add 'after them' with Ctrl+…",
+    "objective": "R17-W18-001: In HalfDoubleCommand, Half time only. (1) Let the range go on into the empty bars behind it, only as many as the longer notes need. Such a bar counts as a bar of rests: fill it with the helper of R4-E08-003 before the layout, give it its empty voice back when only rests are left in it, and let Undo do the same. When the empty bars there are too few, go on through the music behind them up to the next empty bar or the end of the song. Double time stays as it is. (2) The refusal then only comes when the song is full to its end. It stays (nothing is added on its own, as settled for this tool) and says so with the right key: 'The longer notes need more room than the song has after them, so nothing was changed: select fewer notes, or add empty bars at the end of the song first (go to the last bar, Alt+Insert).' Take the key from EditorAction.InsertBarAfter and not from InsertBar. Correct the summary of the class and docs/manual/guide.md:1000. Build it after R4-E08-003 (SS-QB-C06-B34) and R7-H11-003 (SS-QB7-C06-B03), whose rule for triplets and grace notes then also holds for the longer range, and before R17-W07-001, whose voice that goes along must end at the same bar. Tests in HalfDoubleCommandTests: a full bar with an empty bar behind it and music after that runs, and the later music keeps its place; two selected bars with one empty bar behind them, where the later music moves; the same in voice 2; two full bars are refused with the new sentence (the test at line 47 changes), and after InsertBarsCommand behind the last bar the same change runs; Undo gives the same bytes.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-W18-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HalfDoubleCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/HalfDoubleCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R17-W18-001 (low, functional): You select a verse and choose Half time. The tool often answers that the longer notes need more room than the bars after the selection have, and that you should add empty bars after them first (Ctrl+Insert). Follow this advice and you get the same answer again, however many bars you add. Added bars hold rests, and the tool pushes these rests along with the later music, so they give no room. Ctrl+Insert also puts the bar before the cursor's bar, not after it. Room comes only from bars at the very end of the music that is pushed, which the message does not say. The other half of the problem: when the bar behind the passage is really empty, as in many older Guitar Pro songs, the tool stops in front of it and refuses, although the longer notes would fit right in there. Fix: In HalfDoubleCommand, Half time only. (1) Let the range go on into the empty bars behind it, only as many as the longer notes need. Such a bar counts as a bar of rests: fill it with the helper of R4-E08-003 before the layout, give it its empty voice back when only rests are left in it, and let Undo do the same. When the empty bars there are too few, go on through the music behind them up to the next empty bar or the end of the song. Double time stays as it is. (2) The refusal then only comes when the song is full to its end. It stays (nothing is added on its own, as settled for this tool) and says so with the right key: 'The longer notes need more room than the song has after them, so nothing was changed: select fewer notes, or add empty bars at the end of the song first (go to the last bar, Alt+Insert).' Take the key from EditorAction.InsertBarAfter and not from InsertBar. Correct the summary of the class and docs/manual/guide.md:1000. Build it after R4-E08-003 (SS-QB-C06-B34) and R7-H11-003 (SS-QB7-C06-B03), whose rule for triplets and grace notes then also holds for the longer range, and before R17-W07-001, whose voice that goes along must end at the same bar. Tests in HalfDoubleCommandTests: a full bar with an empty bar behind it and music after that runs, and the later music keeps its place; two selected bars with one empty bar behind them, where the later music moves; the same in voice 2; two full bars are refused with the new sentence (the test at line 47 changes), and after InsertBarsCommand behind the last bar the same change runs; Undo gives the same bytes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R17-W18-001: In HalfDoubleCommand, Half time only. (1) Let the range go on into the empty bars behind it, only as many as the longer notes need. Such a bar counts as a bar of rests: fill it with the helper of R4-E08-003 before the layout, give it its empty voice back when only rests are left in it, and let Undo do the same. When the empty bars there are too few, go on through the music behind them up to the next empty bar or the end of the song. Double time stays as it is. (2) The refusal then only comes when the song is full to its end. It stays (nothing is added on its own, as settled for this tool) and says so with the right key: 'The longer notes need more room than the song has after them, so nothing was changed: select fewer notes, or add empty bars at the end of the song first (go to the last bar, Alt+Insert).' Take the key from EditorAction.InsertBarAfter and not from InsertBar. Correct the summary of the class and docs/manual/guide.md:1000. Build it after R4-E08-003 (SS-QB-C06-B34) and R7-H11-003 (SS-QB7-C06-B03), whose rule for triplets and grace notes then also holds for the longer range, and before R17-W07-001, whose voice that goes along must end at the same bar. Tests in HalfDoubleCommandTests: a full bar with an empty bar behind it and music after that runs, and the later music keeps its place; two selected bars with one empty bar behind them, where the later music moves; the same in voice 2; two full bars are refused with the new sentence (the test at line 47 changes), and after InsertBarsCommand behind the last bar the same change runs; Undo gives the same bytes."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C06-B34, SS-QB7-C06-B03: this fix stands on it.",
+      "Root cause R17-W18-001: The range that is laid out again ends before an empty bar instead of using it as room, and the advice was written as if added rests stayed where they are.",
+      "Proof R17-W18-001: src/GuitarProWizard.Core/Editing/HalfDoubleCommand.cs:26-37 (LastBeatOf): the range goes on while the next bar's voice is not IsEmpty, so it ends before the first empty bar and never uses it. :39-71 (Spans): only selected beats are doubled, every other beat of the range, rests too, keeps its length and moves on. :74-95 (FitToRange): a beat with notes that ends behind the total of the range refuses with the sentence at :83, which names EditorAction.InsertBar. src/GuitarProWizard.Core/Editing/EditorKeys.cs:490 gives that key as 'Insert a bar before this one'; Alt+Insert (:491) is 'Insert bars after this one'. src/GuitarProWizard.Core/Editing/BarCommands.cs:203-229 (FillWithRests) fills voice 1 of an added bar with written rests and leaves the other voices empty. Values, 4/4, bars A and B both full, A selected: total 7,680 ticks, B would end at 11,520, refused. With n bars added right behind A the total is (2 + n) x 3,840 and B ends at (3 + n) x 3,840: refused for every n. In voice 2 the added bars are empty, so the range ends at A as before: refused too. Only a bar behind B helps. Real place: 'After Forever-Discord.gp5', track Bass guitar, bar 9 is one whole note and bar 10 is empty (the 'empty' bit of the file, alphaTab Gp3To5Importer.cs:579): total 3,840, the note needs 7,680, refused. Counted over the 1,162 songs, one whole bar at a time, every fourth bar of each voice that no tuplet, grace note or tie refuses first: 99,188 bars, 74,717 refused for room in 1,040 songs. One bar added in front of the selected bar helps in none of them, eight bars added right behind it in 1,905. In 34,696 of them the range ends before an empty bar inside the song, so bars added at the end of the song do not help there either; in 1,629 of them, in 351 songs, the very next bar is the empty one. The sister tool Repeat selected adds missing bars at the right place itself (src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs:46). tests/GuitarProWizard.Tests/Editing/HalfDoubleCommandTests.cs:47 pins the sentence, and no test follows it. Neighbours that do not cover it: R7-H11-003 and R4-E08-008 are about the refusal for tuplets and its words; R4-E08-003 fills empty bars inside a range, but the range of this tool ends before them; R15-VS15-002 says for this refusal that 'the message already names the way out'.",
+      "Other findings named here: R4-E08-003 = task SS-QB-C06-B34 (Repeat selected, Rhythmic displacement, Retrograde and Arrange into bars refuse everything when the second voice is missing in some bars); R7-H11-003 = task SS-QB7-C06-B03 (Repeat selected and Half/double time refuse in about half of all bars of real songs, because of a triplet or grace note somewhere later); R17-W07-001 = task SS-QB17-C05-B05 (Repeat selected, Half/double time and Close gaps leave the second voice behind when it rests in the selected bars, so the two hands of a piano no longer play together); R4-E08-008 = task SS-QB-C05-C15 (Half/double time and Repeat selected tell you to leave a tuplet out of the selection that is not selected); R15-VS15-002 = task SS-QB15-C15-C01 (Double time on some bars of one instrument makes the rest of that instrument play too early against the band, and nothing says how to put it right).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R17-W18-001 no longer happens. How to see it: New song, bars 1 and 2 full of quarter notes, no other bars. Select bar 1, Tools, Half/double time, Half time: refused. Put the cursor on bar 2 and press Ctrl+Insert, so that an empty bar stands behind bar 1, and run it again: the same refusal. Second case: open 'After Forever-Discord.gp5', track Bass guitar, select the whole note of bar 9 and choose Half time: refused, with bar 10 empty. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~HalfDoubleCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

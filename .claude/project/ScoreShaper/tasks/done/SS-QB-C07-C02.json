@@ -1,0 +1,389 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C07-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.229064233422,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T02:39:44Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "3c31f10d",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:02Z",
+      "updated_at": "2026-12-27T02:53:31Z",
+      "completed_at": "2026-12-27T02:53:31Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "3c31f10d"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: Chord to strum: the String order is ignored with 'No brush' or 'Keep the brush', but the sentence says it is used; The notes of…",
+    "objective": "R3-D04-008: Show the String order row under the same condition as Speed (a rhythm, or a down or up stroke) and let the preview add the order only then and only when a selected chord is on a staff with strings. Tests: no order words for No brush, Keep the brush and a piano chord; the words stay for a downstroke. R3-D14-004: For a scale of seven notes on a white key, spell each note with its own letter, using the degrees ScaleText already works out (1 b2 b3 ...), when that needs at most one sharp or flat for each note; otherwise, and for other scales, pick the side with fewer clashes of the same letter. Give ChordFit the same names for its roots, but only when the name is in ChordToken.NoteNames; for Cb, Fb, E# and B# it keeps B, E, F and C, because the chord list cannot read the others. Black-key roots stay as they are. Tests: C Mixolydian has Bb, A Phrygian Bb, D harmonic and melodic minor C#, G harmonic minor Bb Eb F#, C Phrygian Dominant Db Ab Bb; major and natural minor unchanged; the chords that fit D harmonic minor include C#dim7; every chord offered for every scale and root is read back by ChordToken.Parse. The test at tests/GuitarProWizard.Tests/Editing/FretboardScaleTextTests.cs:95 must learn the four new names. R3-U06-003: ScaleFinder.SelectedPitches leaves out notes with IsDead. A selection with only dead notes then gets the present sentence 'Select some notes first'. Test beside SelectedPitches_AreTheSoundingPitchesOfTheSelectedNotes_LowestFirst in FretboardScaleTextTests: dead notes are not in the list. R4-E11-013: When the typed name is empty, let every beat with notes count that has a chord with a name or a diagram (ChordWriting.HasDiagram). Keep the refusal for the others. Test in ChordBoxTests: a chord with an empty name and frets is taken off and comes back with undo.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D04-008, R3-D14-004, R3-U06-003, R4-E11-013)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/StrumCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/StrumTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordFit.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ScaleText.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ToolDialog.Chords.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/FretboardScaleTextTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ScaleFinder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/KeyFinder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyGuess.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R3-D04-008 (low, functional): In Chord to strum you can type a string order. With the directions No brush or Keep the brush, and on tracks without strings, the order has no effect. The row still shows and the sentence says for example '4 chords get no brush, strings in the order 6 5 4 3 2 1.' You hear and see no such order after OK. Fix: Show the String order row under the same condition as Speed (a rhythm, or a down or up stroke) and let the preview add the order only then and only when a selected chord is on a staff with strings. Tests: no order words for No brush, Keep the brush and a piano chord; the words stay for a downstroke."
+      },
+      {
+        "id": "FR-002",
+        "description": "R3-D14-004 (low, functional): The Fretboard pane writes the notes of the chosen scale in words, and the chord list of the Chord progression window offers the chords that fit it. Both choose sharps or flats by a simple rule that only suits plain major and minor. C Mixolydian is shown as C D E F G A A#, A Phrygian as A A# C D E F G, and D melodic minor as D E F G A B Db. The same line gives the intervals correctly ('b7'), so the two halves contradict each other, and the chord list offers 'A#' or 'Dbdim7' where every book has Bb and C#dim7. Of the 189 combinations of a seven-note scale and a white-key root, 31 have fewer wrong names with the other choice. Fix: For a scale of seven notes on a white key, spell each note with its own letter, using the degrees ScaleText already works out (1 b2 b3 ...), when that needs at most one sharp or flat for each note; otherwise, and for other scales, pick the side with fewer clashes of the same letter. Give ChordFit the same names for its roots, but only when the name is in ChordToken.NoteNames; for Cb, Fb, E# and B# it keeps B, E, F and C, because the chord list cannot read the others. Black-key roots stay as they are. Tests: C Mixolydian has Bb, A Phrygian Bb, D harmonic and melodic minor C#, G harmonic minor Bb Eb F#, C Phrygian Dominant Db Ab Bb; major and natural minor unchanged; the chords that fit D harmonic minor include C#dim7; every chord offered for every scale and root is read back by ChordToken.Parse. The test at tests/GuitarProWizard.Tests/Editing/FretboardScaleTextTests.cs:95 must learn the four new names."
+      },
+      {
+        "id": "FR-003",
+        "description": "R3-U06-003 (low, functional): A muted hit, written as x, has no tone. The scale finder still counts each x as the note of the fret it was written on. In a riff with many muted hits between few real notes, the list can put a wrong scale or a wrong root first, and the percentage is not true for what is heard. 'Selected notes' in the Fretboard pane marks a note that is never played. The key guess of the piano roll and the key finder leave muted hits out, so two places in the program can give different answers for the same riff. Fix: ScaleFinder.SelectedPitches leaves out notes with IsDead. A selection with only dead notes then gets the present sentence 'Select some notes first'. Test beside SelectedPitches_AreTheSoundingPitchesOfTheSelectedNotes_LowestFirst in FretboardScaleTextTests: dead notes are not in the list."
+      },
+      {
+        "id": "FR-004",
+        "description": "R4-E11-013 (low, functional): Guitar Pro songs can hold a chord diagram without a name. In the Editor there is no way to take it off: an empty Chord name is refused with 'These beats have no chord name to delete', and the Chord box window has no delete and asks for a name. You must first give the diagram a name and then delete that name. Fix: When the typed name is empty, let every beat with notes count that has a chord with a name or a diagram (ChordWriting.HasDiagram). Keep the refusal for the others. Test in ChordBoxTests: a chord with an empty name and frets is taken off and comes back with undo."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R3-D04-008: Show the String order row under the same condition as Speed (a rhythm, or a down or up stroke) and let the preview add the order only then and only when a selected chord is on a staff with strings. Tests: no order words for No brush, Keep the brush and a piano chord; the words stay for a downstroke. R3-D14-004: For a scale of seven notes on a white key, spell each note with its own letter, using the degrees ScaleText already works out (1 b2 b3 ...), when that needs at most one sharp or flat for each note; otherwise, and for other scales, pick the side with fewer clashes of the same letter. Give ChordFit the same names for its roots, but only when the name is in ChordToken.NoteNames; for Cb, Fb, E# and B# it keeps B, E, F and C, because the chord list cannot read the others. Black-key roots stay as they are. Tests: C Mixolydian has Bb, A Phrygian Bb, D harmonic and melodic minor C#, G harmonic minor Bb Eb F#, C Phrygian Dominant Db Ab Bb; major and natural minor unchanged; the chords that fit D harmonic minor include C#dim7; every chord offered for every scale and root is read back by ChordToken.Parse. The test at tests/GuitarProWizard.Tests/Editing/FretboardScaleTextTests.cs:95 must learn the four new names. R3-U06-003: ScaleFinder.SelectedPitches leaves out notes with IsDead. A selection with only dead notes then gets the present sentence 'Select some notes first'. Test beside SelectedPitches_AreTheSoundingPitchesOfTheSelectedNotes_LowestFirst in FretboardScaleTextTests: dead notes are not in the list. R4-E11-013: When the typed name is empty, let every beat with notes count that has a chord with a name or a diagram (ChordWriting.HasDiagram). Keep the refusal for the others. Test in ChordBoxTests: a chord with an empty name and frets is taken off and comes back with undo."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R3-D04-008: The preview and the row do not know the rule that the command follows.",
+      "Root cause R3-D14-004: The spelling is chosen from the root's major or minor key, not from the notes of the scale.",
+      "Root cause R3-U06-003: The list of selected pitches was built without the rule for dead notes that the key finder has.",
+      "Root cause R4-E11-013: The test for 'has a chord' looks at the name and forgets the diagram.",
+      "Proof R3-D04-008: src/GuitarProWizard.Core/Editing/StrumCommand.cs:49-50 (StrumSettings.Write) uses the order only for a down or up stroke on a staff with strings. The preview adds the words whenever the row is filled (src/GuitarProWizard.Core/Editing/StrumTool.cs:109-111), and the row has no ShownOnlyWhen (src/GuitarProWizard.Core/Editing/StrumTool.cs:50), unlike the Speed row (:46-47).",
+      "Proof R3-D14-004: src/GuitarProWizard.Core/Editing/ChordFit.cs:69 to :73 (UsesFlats) takes the major key of the root itself, or of the note a minor third above when the scale has a minor third only. The usual signature belongs to the mode: C Mixolydian has the notes of F major (one flat), A Phrygian those of F major, E Locrian too. D and G harmonic or melodic minor need C# or F# beside a flat key, which this rule cannot give. Used by src/GuitarProWizard.Core/Editing/ScaleText.cs:45 (shown in src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:214, 'Intervals: ... Notes: ...') and src/GuitarProWizard.Core/Editing/ChordFit.cs:21 (the menu in src/GuitarProWizard.App/ToolDialog.Chords.cs:141). tests/GuitarProWizard.Tests/Editing/FretboardScaleTextTests.cs:80 to :85 pin only major, natural minor and one pentatonic scale; line 95 checks the pitches of all scales, not their spelling. The sharps on a black-key root are pinned there at line 84 and are not part of this finding.",
+      "Proof R3-U06-003: src/GuitarProWizard.Core/Editing/ScaleFinder.cs:33 (SelectedPitches): leaves out drum notes only, not dead notes; Best counts every pitch once (:63) and sorts by the share and then by the most-used root (:77). src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:222 uses the same list for 'Selected notes'. In contrast src/GuitarProWizard.Core/Pitch/KeyFinder.cs:179 (AddBeat) skips dead notes, and the piano roll's guess is built on it (src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyGuess.cs:39).",
+      "Proof R4-E11-013: src/GuitarProWizard.Core/Editing/ChordNameTool.cs:78 (SetChordNameCommand.Apply) compares only the names; a chord without a name equals the empty text, so nothing counts as changing and line 81 refuses. The class comment at src/GuitarProWizard.Core/Editing/ChordNameTool.cs:50 says that an empty name deletes the name and its box together. src/GuitarProWizard.Core/Editing/ChordCommands.cs:288 (ChordBox.Problem) refuses a box without a name. alphaTab's GpifParser._parseDiagramItemForChord takes over an empty name attribute together with the diagram.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R4-E11-013: With 'Then go to the next beat with notes' ticked, an empty name that was empty when the window opened only goes on: it does not take off a chord diagram without a name (R6-G08-002). Without the tick, or when a name was deleted from the box, it is taken off as described.",
+      "R3-D14-004: (R10-L22-010; goes before the plan where the two differ) When both sides have the same number of clashes, keep the choice of today (ChordFit.UsesFlats). Tests: C minor pentatonic is C Eb F G Bb, G minor pentatonic is G Bb C D F, C Blues is C Eb F Gb G Bb.",
+      "R3-D04-008: (R17-W22-004) The sentence of Chord to strum also promises too much when a strum rhythm is typed, Let ring is set and only single notes are selected: it says Let ring is set on 3 notes, but OK refuses with Left 3 beats that are not chords (src/GuitarProWizard.Core/Editing/StrumTool.cs, Preview, against BeatSplitter). With a rhythm and no chord selected say No chord is selected: a strum needs a beat with two or more notes. Test: three single notes, rhythm D-DU, Let ring on."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D04-008 no longer happens. How to see it: Select chords, Chord to strum, Direction: No brush, String order 6 5 4 3 2 1: read the sentence, press OK. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D14-004 no longer happens. How to see it: Fretboard pane: Scale 'Mixolydian', Root note C. The line under the list says 'Intervals: 1 2 3 4 5 6 b7. Notes: C D E F G A A#.' A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-U06-003 no longer happens. How to see it: On the A string write 0, 3, 5 and six hits on fret 1, and make the six hits dead with Ctrl+H. Select everything and choose Tools, Harmony, Find scale of selection. The list prefers scales on A#, the note of the muted hits. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R4-E11-013 no longer happens. How to see it: Open a .gp song that has a diagram without a name, put the cursor on the beat, Chord name, leave the box empty, OK. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~StrumToolTests|FullyQualifiedName~FretboardScaleTextTests|FullyQualifiedName~ChordBoxTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

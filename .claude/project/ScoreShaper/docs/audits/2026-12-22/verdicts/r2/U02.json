@@ -1,0 +1,45 @@
+{
+  "id": "U02",
+  "round": "r2",
+  "verdicts": {
+    "R2-U02-001": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:590 hands the guard all planned paths; which of them exist is found out only at src/GuitarProWizard.Core/Batch/PartWriter.cs:134. After a Preview that plans 2,000 files or fewer, src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:37 leaves askedBeforeRun false, so the guard starts, and its question and StoppedLine state the planned number as written files. No test or decision wants this; the rule is about files that are written (src/GuitarProWizard.Core/Batch/RunSizeNotices.cs:13). R1-C17-014 changes only the comparison of the settings. If R2-U02-006 is built too, one step that settles the names first serves both."
+    },
+    "R2-U02-002": {
+      "verdict": "changed",
+      "why": "True: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:153 saves the list only after all songs, and src/GuitarProWizard.Core/Batch/PartRegister.cs:93 takes only parts with Success, so parts found as existing never get in; a watch batch with only the new song (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:114) then writes the riff again. A stopped run does save the list; only a run that is cut off does not. The proposed repair has to guess whether an existing file holds the same music (the trap of R1-C02-002); writing the list during the run needs no guess.",
+      "root_cause": "The list of saved riffs is written only when the run reaches its end.",
+      "fix": "Let PartRegister add one line to _reports/part-index.tsv as soon as a part with a music key has been written (under one lock, not in a Preview), and write the whole list again at the end as today. Load already drops lines whose file is gone and lines without four columns, so a cut-off last line does no harm. An error while adding a line must not fail the part (as R1-C02-008 asks for the list). Do it together with R1-C02-002, which decides which old lines stay valid. Test in AcrossSongsTests: write song A's part through the register without calling Save (the cut-off run), then run only song B with the same riff: B is skipped as the same music as A."
+    },
+    "R2-U02-003": {
+      "verdict": "changed",
+      "why": "True: src/GuitarProWizard.App/ViewModels/ResultRow.cs:179 gives the search only the number (with the instrument) and the section, and src/GuitarProWizard.Core/Batch/ResultFilter.cs:74 looks for the whole typed text in one of the two names. The page itself says 'Part 3' (src/GuitarProWizard.App/ViewModels/ResultRow.cs:173) and names files in 'saved as'; the guide promises a search by part name (docs/manual/guide.md:111). But with the proposed splitting into words 'part 3' would find every part with a 3 anywhere in its file name.",
+      "fix": "Give ResultLine for a part the text 'Part 3' (with its instrument), the section and the names of its files. In ResultFilter.FitsSearch show a row when the whole typed text is found in the song's name or the part's text as today, or when every word of it is found in the two together; in that second way a word made only of digits must be a whole number of the text, with leading zeros ignored, so 'part 3' does not find part 13. Tests in ResultFilterTests: 'part 2' finds part 2 and not part 12; a part's file name, 'bar 012' and 'song intro' find the part; a word that is nowhere finds nothing."
+    },
+    "R2-U02-004": {
+      "verdict": "confirmed",
+      "why": "SongsKey (src/GuitarProWizard.App/ViewModels/SongLookups.cs:134-138) holds only the folder, the subfolder switch and the file types; foundKey and tracksKey stay after a finished reading, so lines 158 and 163 read nothing again, and line 308 gives back the old reading even after a change of folder. The owner asked for lists of the values found in the songs (docs/audits/SUMMARY.md of the handoffs, Q16); nothing says they may be old. R1-C13-002 clears the keys only after a stop. In the fix, reading the whole folder again when something changed is enough; reading only the new files is not needed."
+    },
+    "R2-U02-005": {
+      "verdict": "changed",
+      "title": "While a folder is watched, a song that was moved away before its turn brings the notice 'No songs found in this folder'",
+      "problem": "The watch folder has been on for days and the table is full of songs. A song arrives while others are being made and waits for its turn. The user renames it or moves it to another folder before it is reached. If no other song waits, ScoreShaper starts a batch with no song and shows the notice 'No songs found in this folder. ScoreShaper reads Guitar Pro ... files' above a table full of songs. The notices of the batch before it are gone.",
+      "root_cause": "A batch of chosen songs that turns out empty is treated like an empty songs folder.",
+      "fix": "In ProcessWaitingSongsAsync drop songs that do not exist any more and start no batch when none is left. In BatchProcessor.AddNotices give the 'No songs found' notice only when onlyFiles is null. Test in BatchProcessorTests: a run with onlyFiles that no longer exist has no such notice. The hidden files are repaired by R1-C02-011.",
+      "why": "The moved song is real: the watcher forgets only songs it has not handed over (src/GuitarProWizard.Core/Watching/FolderWatcher.cs:109), waitingSongs (src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:145) is never cleaned, and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:545 does not ask whether onlyFiles was given. The hidden file is already known: the proof of R1-C02-011 names it with the same 'no songs' result, and its fix uses the scanner's rule in the watcher. So that half is left out here."
+    },
+    "R2-U02-006": {
+      "verdict": "changed",
+      "needs_live": true,
+      "why": "The order is as described: src/GuitarProWizard.Core/Batch/PartWriter.cs:59-88 builds, changes and checks the part before src/GuitarProWizard.Core/Batch/PartWriter.cs:134 asks whether its files exist. How much time that costs can only be measured, since reading the song is needed anyway and the bytes of a skipped part are not made. No SS-PERF-BATCH task names a second run. The proposed test 'the same report rows as today' cannot hold: warnings of the building and of track changes after splitting are added at lines 60 and 66 and would no longer appear on skipped parts.",
+      "fix": "First measure a second run with Skip against a Preview of the same folder; build this only when the difference is worth it. Then in PartWriter.Write settle the final names of all variants first; when every one is skipped and the song's PDF does not want the part, add the 'exists, skipped' notes, set Skipped with ExistsReason and return before ScoreBuilder.Build. When only some exist, build as today with the names already settled. The count for the guard of R2-U02-001 can come from the same names. Skipped parts then show what a Preview shows, without the warnings of a part that was never used. Tests: a second run gives the status, reason and file notes of today; with a song PDF switched on later the PDF is still made (tests/GuitarProWizard.Tests/Sheets/SongPdfTests.cs:214)."
+    },
+    "R2-U02-007": {
+      "verdict": "changed",
+      "why": "The code is as described: the run's clock is a Stopwatch (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:97), AverageSpeed divides by all of it (src/GuitarProWizard.Core/Batch/TimeEstimator.cs:134), and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:850 keeps the value until the app closes. Nothing in src asks Windows to stay awake during a run. That the Stopwatch goes on during sleep is Windows' behaviour, so 'likely' is right. R1-U02-009 has another root cause. One gap in the fix: after Stop the estimator is not asked any more (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:636), so finishing a long part would be taken for sleep.",
+      "fix": "Give TimeEstimator one method that is called at every look of the run's timer, also while the run is stopping. It adds up the time since the last look and leaves out a gap of more than 30 seconds (a look comes every second). Use this sum for AverageSpeed and for the total time. Do it together with R1-U02-009. Tests with the given clock of TimeEstimator: a jump of 8 hours between two looks changes neither the average speed nor the total time; looks every second add up to the full time, also after Stop."
+    }
+  },
+  "extra": []
+}

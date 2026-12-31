@@ -1,0 +1,389 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C08-C05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.62342129625,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T16:06:36Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "c878e3ec",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:03Z",
+      "updated_at": "2026-12-27T16:26:48Z",
+      "completed_at": "2026-12-27T16:26:48Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "c878e3ec"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: Patterns saved in version 2.5 or older load with the wrong note length and root note, and the window says they were loaded; Sele…",
+    "objective": "R1-C08-005: In ToolLibrary save field.SavedTextOf(value) and load field.ShownTextOf(saved). Let ShownTextOf also know the old words: a small list of old word to key in ToolField (Quarter, Eighth, Sixteenth, Thirty-second, the triplets, the twelve single root names). When a saved setting still does not fit, say so in the message (\"Loaded X. Its note length is not known any more and was left as it is.\"). Tests: a pattern file as 2.5.0 wrote it loads every setting; a round trip stores keys; an unknown word gives the sentence. R1-C08-010: In NoteFilter.TechniquesOf count a pitch curve too: read it with RollCurves.Of (a curve that swings is Vibrato, any other is Bend; the Guitar Pro save already makes this choice when it rounds a curve, so use that rule), and let RollMarks use the same test. Check that Clear techniques, which also uses TechniquesOf, still behaves. Tests in NoteFilterTests for a bend curve, a vibrato curve and a note with no curve. R1-C08-011: Test only drop-down fields (fields with choices) in CanTry, or better let the tools with saving actions say it themselves (ChangesSong already does this for the Pattern library). Test: a text field with \"Move on\" is tried; the Pattern library's Delete is not. R1-U06-008: Give the built-in check the string count and refuse only the built-in names of that count (guitar and bass), plus Standard. Do it in every place that asks: Save, Rename, Delete and reading the file (the saved pitches tell the count there). With Save alone, a saved six-string Drop A would be gone at the next start and could not be deleted. Tests: Drop A can be saved with six strings, is there after a new start, can be renamed and deleted, and is refused with seven strings.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C08-005, R1-C08-010, R1-C08-011, R1-U06-008)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ToolLibrary.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ToolDialog.Saved.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ToolValues.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RandomRhythm.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ArpeggioTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ToolField.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteFilter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BendCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/KeyswitchMap.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMarks.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C08-005 (low, functional): Chord to arpeggio, Random pattern, Euclidean pattern, Polymeter and Ostinato can save their settings under a name. The file keeps the words of the drop-downs. Since version 2.6 some of these words are different (Sixteenth became 1/16, the root notes with a sharp got both names). A pattern saved before that is loaded without those settings: the note length stays on whatever the window showed, and the message says \"Loaded the pattern ...\". The musician gets another rhythm or key than the one saved. The next change of any drop-down word would break saved patterns again. Fix: In ToolLibrary save field.SavedTextOf(value) and load field.ShownTextOf(saved). Let ShownTextOf also know the old words: a small list of old word to key in ToolField (Quarter, Eighth, Sixteenth, Thirty-second, the triplets, the twelve single root names). When a saved setting still does not fit, say so in the message (\"Loaded X. Its note length is not known any more and was left as it is.\"). Tests: a pattern file as 2.5.0 wrote it loads every setting; a round trip stores keys; an unknown word gives the sentence."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-C08-010 (low, functional): Give some notes a vibrato with the Bend and vibrato tool or the roll's vibrato, then use Select by criteria with Technique set to Vibrato: these notes are not found. The same goes for Bend, for a saved keyswitch map with a line for Bend or Vibrato, and for Show technique only in the roll. Only bends and vibrato written as Guitar Pro marks are found. The window does not say so. Fix: In NoteFilter.TechniquesOf count a pitch curve too: read it with RollCurves.Of (a curve that swings is Vibrato, any other is Bend; the Guitar Pro save already makes this choice when it rounds a curve, so use that rule), and let RollMarks use the same test. Check that Clear techniques, which also uses TechniquesOf, still behaves. Tests in NoteFilterTests for a bend curve, a vibrato curve and a note with no curve."
+      },
+      {
+        "id": "FR-003",
+        "description": "R1-C08-011 (low, functional): In windows with free text (Song information, Lyrics, Beat text, the name of a Section) the change is not shown in the music while the typed text starts with one of these four words, for example the title \"Move Over\" or the lyric \"Save me\". The check box stays ticked and nothing explains it. OK works as usual. Fix: Test only drop-down fields (fields with choices) in CanTry, or better let the tools with saving actions say it themselves (ChangesSong already does this for the Pattern library). Test: a text field with \"Move on\" is tried; the Pattern library's Delete is not."
+      },
+      {
+        "id": "FR-004",
+        "description": "R1-U06-008 (low, functional): Someone who tunes six strings to Drop A types that name and presses Save as my tuning. The answer is that Drop A is a built-in tuning that cannot be changed. But the list for six strings has no Drop A, so he can neither pick it nor save it and must invent another name. Fix: Give the built-in check the string count and refuse only the built-in names of that count (guitar and bass), plus Standard. Do it in every place that asks: Save, Rename, Delete and reading the file (the saved pitches tell the count there). With Save alone, a saved six-string Drop A would be gone at the next start and could not be deleted. Tests: Drop A can be saved with six strings, is there after a new start, can be renamed and deleted, and is refused with seven strings."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C08-005: In ToolLibrary save field.SavedTextOf(value) and load field.ShownTextOf(saved). Let ShownTextOf also know the old words: a small list of old word to key in ToolField (Quarter, Eighth, Sixteenth, Thirty-second, the triplets, the twelve single root names). When a saved setting still does not fit, say so in the message (\"Loaded X. Its note length is not known any more and was left as it is.\"). Tests: a pattern file as 2.5.0 wrote it loads every setting; a round trip stores keys; an unknown word gives the sentence. R1-C08-010: In NoteFilter.TechniquesOf count a pitch curve too: read it with RollCurves.Of (a curve that swings is Vibrato, any other is Bend; the Guitar Pro save already makes this choice when it rounds a curve, so use that rule), and let RollMarks use the same test. Check that Clear techniques, which also uses TechniquesOf, still behaves. Tests in NoteFilterTests for a bend curve, a vibrato curve and a note with no curve. R1-C08-011: Test only drop-down fields (fields with choices) in CanTry, or better let the tools with saving actions say it themselves (ChangesSong already does this for the Pattern library). Test: a text field with \"Move on\" is tried; the Pattern library's Delete is not. R1-U06-008: Give the built-in check the string count and refuse only the built-in names of that count (guitar and bass), plus Standard. Do it in every place that asks: Save, Rename, Delete and reading the file (the saved pitches tell the count there). With Save alone, a saved six-string Drop A would be gone at the next start and could not be deleted. Tests: Drop A can be saved with six strings, is there after a new start, can be renamed and deleted, and is refused with seven strings."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-C08-005: The fixed keys for drop-downs were added to the tool settings file but not to the pattern library.",
+      "Root cause R1-C08-010: There are two ways to keep a pitch curve and the technique test knows only the older one.",
+      "Root cause R1-C08-011: Whether a run writes a file is guessed from the English words of the settings.",
+      "Root cause R1-U06-008: A name counts as taken without regard to the string count it belongs to.",
+      "Proof R1-C08-005: ToolLibrary saves the shown words (src/GuitarProWizard.Core/Editing/ToolLibrary.cs:35) and on Load skips a value that is not one of the words of today, without a sentence (src/GuitarProWizard.Core/Editing/ToolLibrary.cs:57, src/GuitarProWizard.Core/Editing/ToolLibrary.cs:63); the window then says it was loaded (src/GuitarProWizard.App/ToolDialog.Saved.cs:53). The tool settings file uses fixed keys instead (src/GuitarProWizard.Core/Editing/ToolValues.cs:26, src/GuitarProWizard.Core/Editing/ToolValues.cs:40), the library does not. In tag v2.5.0 RandomRhythm.Grids was Quarter, Eighth, Sixteenth, Thirty-second and ArpeggioTool.Subdivisions was Eighth, Sixteenth and so on; now they are src/GuitarProWizard.Core/Editing/RandomRhythm.cs:16 and src/GuitarProWizard.Core/Editing/ArpeggioTool.cs:36. ScaleRemapTool.RootChoices changed the same way. The old words are not accepted by ShownTextOf either, which compares with the lower-case keys (src/GuitarProWizard.Core/Editing/ToolField.cs:237).",
+      "Proof R1-C08-010: TechniquesOf looks at the marks of the note only (src/GuitarProWizard.Core/Editing/NoteFilter.cs:301, src/GuitarProWizard.Core/Editing/NoteFilter.cs:302), while Bend and vibrato writes an exact curve in the note's MIDI values (src/GuitarProWizard.Core/Editing/BendCommand.cs:39). The keyswitch map uses the same list (src/GuitarProWizard.Core/Editing/KeyswitchMap.cs:52), and the roll's highlight looks only at the bend mark (src/GuitarProWizard.Core/Editing/PianoRoll/RollMarks.cs:147).",
+      "Proof R1-C08-011: CanTry looks at the text of every setting, not only at the drop-downs that hold an action (src/GuitarProWizard.Core/Editing/ToolTrial.cs:11, src/GuitarProWizard.Core/Editing/ToolTrial.cs:31). Free text fields are, for example, src/GuitarProWizard.Core/Editing/BeatTextTool.cs:88, src/GuitarProWizard.Core/Editing/SongInformationTool.cs:85 and src/GuitarProWizard.Core/Editing/SectionTool.cs:228.",
+      "Proof R1-U06-008: src/GuitarProWizard.Core/Editing/TuningStore.cs:114 (CheckName) refuses every name of src/GuitarProWizard.Core/Editing/TuningStore.cs:117 (BuiltInNames), which collects the names for all string counts, guitars and basses. The list in the window shows only the named tunings of the same string count (src/GuitarProWizard.Core/Pitch/Tunings.cs:137, NamedFor); for six guitar strings none is called Drop A or Drop E, while seven strings give Drop A and eight give Drop E. The app even calls the six strings A1 E2 A2 D3 F#3 B3 'Drop A' itself when it names a track's tuning (Tunings.NameOf). The same name check is used by Rename and Delete (src/GuitarProWizard.Core/Editing/TuningStore.cs:66-69 and :89-94) and when the file is read at the next start (:132).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C08-010: A vibrato written on the beat (vibrato with the whammy bar) counts for each of its notes, in RollMarks.Of and in NoteFilter.TechniquesOf. RollCurves.Of already reads it, so use that and no test of the note's own mark beside it (R6-G13-014).",
+      "R1-C08-010: (R10-L23-001; goes before the plan where the two differ) This takes the place of the hint that says to use RollCurves.Of and no test of the marks beside it. Keep the tests of the marks in TechniquesOf and RollMarks.Of and add to them, never replace them: Bend when the note has a Guitar Pro bend; Vibrato when the note or its beat has the vibrato mark; and from the exact curve of the note (RollCurves.Of with source Wheel) Vibrato when it swings, Bend for any other kind except Flat. A note can have both. The whammy bar alone is no Bend. Tests: a note with a bend and a vibrato mark is found under both and lit for both; a bend on a grace note is still found; a note with only a whammy bar dip is not found under Bend and gets no Bend keyswitch; a flat exact curve is nothing.",
+      "R1-C08-005: (R12-U10-002) The same old words stand in tool-settings.json of 2.5.0, so ShownTextOf must read them for every tool, not only for the pattern library. Full list, tool id and field, old word = key of today. arpeggio subdivision: Eighth = eighth, Sixteenth = sixteenth, Thirty-second = thirty-second, Eighth triplet = eighth-triplet, Sixteenth triplet = sixteenth-triplet. random-pattern, euclid-pattern, polymeter grid: Quarter = quarter, Eighth = eighth, Sixteenth = sixteenth, Thirty-second = thirty-second. select-odd-even and select-with-offset grid: Eighth = eighth, Sixteenth = sixteenth, Eighth triplet = eighth-triplet, Sixteenth triplet = sixteenth-triplet. select-with-offset offsetBy: Eighths = eighths, Sixteenths = sixteenths, Eighth triplets = eighth-triplets, Sixteenth triplets = sixteenth-triplets. swing and groove-and-swing unit: Eighth notes = eighths, Sixteenth notes = sixteenths. tremolo speed: Eighth = eighth, Sixteenth = sixteenth, Thirty-second = thirty-second. roll-tremolo-picking speed: Eighth notes = eighth, Sixteenth notes = sixteenth, Thirty-second notes = thirty-second. trill and roll-trill speed: Sixteenth = sixteenth, Thirty-second = thirty-second, Sixty-fourth = sixty-fourth. bend-vibrato cycle: Whole note = whole, Half note = half, Quarter note = quarter, Eighth note = eighth, Sixteenth note = sixteenth, Thirty-second note = thirty-second. split-notes pieces: Attack again = attack. Root notes C#, D#, F#, G#, A# = pitch-class-1, 3, 6, 8, 10 in remap-scale (both roots), transpose-diatonically, invert-intervals, retrograde-inversion, chord-builder (root and bass), harmonize, randomize, trill, random-pattern, ostinato, chord-progression and pattern-library; the seven plain names did not change. One old word has different keys in different fields (Sixteenth notes is sixteenths in swing and sixteenth in roll-tremolo-picking), so the table gives for each old word the possible keys and ShownTextOf takes the one this field has; it looks there only when the text is neither a key nor a choice of the field. Correct the comment in ToolValues.Merge, which says an old text already is the shown text. Test: a tool-settings.json as 2.5.0 wrote it, with one choice that is not the default for every line of this list, loads each of them with the real tools of today; the present test in ToolSettingsStoreTests uses an invented tool and cannot find this."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C08-005 no longer happens. How to see it: Put a pattern of kind Arpeggio with \"Sixteenth\" as its note length in pattern-library.json (as 2.5.0 wrote it), open Chord to arpeggio with 1/8 chosen and press Load: the note length stays 1/8. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C08-010 no longer happens. How to see it: Select two notes, run Bend and vibrato, clear the selection, open Select by criteria (Ctrl+Shift+H), set Technique to Bend or Vibrato, OK: the notes are not selected. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C08-011 no longer happens. How to see it: Open Beat text on a note and type Hello: it appears in the score. Type Move on: it does not. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-U06-008 no longer happens. How to see it: Six-string guitar, Details, Change next to Tuning, set A1 E2 A2 D3 F#3 B3, type Drop A, Save as my tuning. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PatternLibraryToolTests|FullyQualifiedName~NoteFilterTests|FullyQualifiedName~ToolTrialTests|FullyQualifiedName~TuningStoreTests|FullyQualifiedName~ToolSettingsStoreTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

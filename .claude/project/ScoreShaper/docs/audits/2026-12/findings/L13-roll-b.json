@@ -1,0 +1,546 @@
+{
+  "lane": "L13-roll-b",
+  "checked_rows": [
+    "tool:duplicate-after",
+    "tool:join-notes",
+    "tool:split-at-grid",
+    "tool:legato",
+    "tool:shorten-overlaps",
+    "tool:set-length",
+    "tool:duplicate-before",
+    "tool:duplicate-into-time",
+    "tool:flip-back-to-front",
+    "tool:stretch-to-tempo",
+    "tool:exact-nudge",
+    "tool:fixed-length-percent",
+    "tool:change-string-up",
+    "tool:change-string-down",
+    "tool:move-to-string",
+    "tool:hammer-pull-off",
+    "tool:palm-mute",
+    "tool:let-ring",
+    "tool:dead-note",
+    "tool:roll-slide",
+    "tool:tie-to-next",
+    "tool:untie",
+    "tool:chop-notes",
+    "tool:groove-and-swing",
+    "tool:record-while-playing",
+    "tool:natural-harmonic",
+    "tool:other-harmonics",
+    "tool:roll-tapping",
+    "tool:roll-tremolo-picking",
+    "tool:roll-trill",
+    "tool:roll-accent",
+    "tool:roll-staccato",
+    "tool:pick-stroke",
+    "tool:slap-and-pop",
+    "tool:arpeggio-last",
+    "field:duplicate-before/Source tempo",
+    "field:duplicate-before/Unit",
+    "field:duplicate-before/Amount (minus moves earlier)",
+    "field:duplicate-before/Place (bar.beat.tick)",
+    "field:duplicate-before/What moves",
+    "field:duplicate-before/Percent",
+    "field:change-string-up/String",
+    "field:change-string-up/Fret",
+    "field:natural-harmonic/Harmonic",
+    "field:natural-harmonic/Accent",
+    "field:natural-harmonic/Pick stroke",
+    "field:natural-harmonic/Slap or pop",
+    "field:natural-harmonic/Tremolo picking",
+    "field:natural-harmonic/Second note",
+    "field:natural-harmonic/Fret (for the chosen fret)",
+    "field:natural-harmonic/Speed",
+    "field:natural-harmonic/Technique",
+    "field:duplicate-after/Pitch",
+    "field:duplicate-after/Chord",
+    "field:duplicate-after/Inversion",
+    "field:duplicate-after/Voicing",
+    "field:duplicate-after/Length",
+    "field:chop-notes/Parts",
+    "field:chop-notes/Swing (percent, 0 = straight)",
+    "field:chop-notes/Swing the off-beat",
+    "field:chop-notes/Accent on the beat (velocity added)",
+    "field:chop-notes/Feel"
+  ],
+  "added_rows": [
+    {
+      "id": "menu-item:roll-note-guitar-submenu",
+      "kind": "menu-item",
+      "component": "roll-guitar-techniques",
+      "name": "Guitar submenu of the note menu (string tools, Hammer-on/pull-off, Palm mute, Let ring, Dead note, Slide, Tie to next, Untie)",
+      "where": "Piano roll > right-click a note > Guitar (tracks with strings only)",
+      "source": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Guitar.cs:37"
+    },
+    {
+      "id": "menu-item:roll-note-arpeggiate",
+      "kind": "menu-item",
+      "component": "roll-strum-and-trill",
+      "name": "Arpeggiate a chord...",
+      "where": "Piano roll > right-click a note",
+      "source": "src/GuitarProWizard.Core/Editing/EditorMenu.cs:162"
+    },
+    {
+      "id": "control:roll-side-arpeggio",
+      "kind": "control",
+      "component": "roll-strum-and-trill",
+      "name": "Arpeggio (side tool bar button)",
+      "where": "Piano roll > side tool bar",
+      "source": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSideBar.cs:20"
+    },
+    {
+      "id": "control:roll-record-button",
+      "kind": "control",
+      "component": "roll-rhythm-and-timing",
+      "name": "Record / Stop button",
+      "where": "Piano roll > tool bar",
+      "source": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:35"
+    },
+    {
+      "id": "message:roll-technique-skipped",
+      "kind": "control",
+      "component": "roll-guitar-techniques",
+      "name": "Sentence about skipped notes after Hammer-on/pull-off",
+      "where": "Status line",
+      "source": "src/GuitarProWizard.Core/Editing/SkipRules.cs:170"
+    },
+    {
+      "id": "message:roll-timing-previews",
+      "kind": "control",
+      "component": "roll-rhythm-and-timing",
+      "name": "Preview sentence under the settings of the rhythm tools",
+      "where": "Set length, Stretch to tempo, Exact timing nudge, Fixed length percent, Chop notes, Groove and swing, Slide dialogs",
+      "source": "src/GuitarProWizard.Core/Editing/RollEditTools.cs:92"
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-L13-001",
+      "rows": [
+        "tool:tie-to-next"
+      ],
+      "area": "functional",
+      "severity": "critical",
+      "confidence": "confirmed",
+      "title": "Tie to next with two or more notes selected ties every note of the next chord and silently changes the pitch of notes that were not selected",
+      "problem": "With one note selected, Tie to next ties only that string. With two or more notes selected it ties every note of each next beat, and a tied note takes the fret of the note before it on its string. So a note of the next chord that was not selected, and has a different pitch than the note before it on that string, is turned into a tied copy of that earlier note: its pitch changes without any message. Example: a chord whose top two notes are held while the bass moves from A to G; select the two top notes and choose Tie to next: the bass G becomes a tied A. In other cases the same rule refuses a correct request with 'There is no note on this string before it to tie to.'",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:144 (RollTies.TieToNext): onlyString is set only when notes.Count == 1, else null. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:843-853 (TieCommand.Tie): with onlyString null every note of the beat is taken and note.Fret = before.GetNoteOnString(note.String).Fret; note.IsTieDestination = true. No test covers two selected notes (tests/GuitarProWizard.Tests/Editing/RollGuitarToolsTests.cs:225 and PianoRollGuitarTests.cs:407 use one note).",
+      "how_to_see": "Guitar track, bar with beat 1 = A on string 6 fret 5 + E on string 5 fret 7 + A on string 4 fret 7, beat 2 = G on string 6 fret 3 + E on string 5 fret 7 + A on string 4 fret 7. In the roll select the E and the A of beat 1 (Ctrl+click), right-click > Guitar > Tie to next. The G of beat 2 now reads fret 5 (an A) and is tied.",
+      "fix": "In RollTies.TieToNext tie exactly the target notes found for the selected notes: pass the set of strings per target beat (for example a TieCommand overload that takes the target note keys or a string list per beat) instead of null, so unselected notes of the next beat are never touched. Add a test with two selected notes of a chord."
+    },
+    {
+      "id": "QA-L13-002",
+      "rows": [
+        "tool:set-length",
+        "field:duplicate-after/Length",
+        "tool:chop-notes",
+        "field:chop-notes/Parts"
+      ],
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "title": "Set length with a triplet length, and Chop notes into 3 parts, never write triplets",
+      "problem": "The Length list of Set length offers '1/8 triplet' and the other triplet steps, and 'The grid step' can be a triplet step, but the score never gets a triplet: the notes keep the exact triplet length only as hidden MIDI timing and are written as plain notes on the 64th grid. Chop notes into 3 (or 6, 12) parts, the usual way to turn a quarter into an eighth-note triplet, gives the same. The score and the tab look wrong, and a Guitar Pro save rounds the notes to the plain grid (with the one warning), so the saved triplets play unevenly. The roll's own drawing and Duplicate or Split at grid on a triplet grid do write triplets, so the results differ by tool.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:222 (RollOperations.SetLength) and RollOperations.Rhythm.cs:41 (RollOperations.Chop) call RollOperationSupport.Make without stepTicks and tripletGrid, so RollChangeCommand gets gridStepTicks 0 and tripletGrid false; src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs:91 then plans with TripletStepTicks = 0, which writes no tuplet (RollChangeCommand.cs:34-35: 'The default (0, false) writes no tuplet'). Compare RollOperations.cs:35 and :124, which pass them. RollNoteTools.cs:145-149 (LengthTicks) drops the IsTriplet flag of the chosen step. The test PianoRollRhythmGraceTests.cs:166 checks only the sound starts of a 3-part chop, not the written notes.",
+      "how_to_see": "Select a quarter note, Tools > Rhythm and timing > Set length..., choose '1/8 triplet', OK: the score shows plain short notes and rests, no '3' bracket. Or select a quarter and press K with Parts 3.",
+      "fix": "Set length: pass the chosen step's ticks and IsTriplet (for 'The grid step' the roll's grid choice) to RollOperationSupport.Make. Chop notes: when each part is a triplet step (the note is a plain value and parts is 3, 6 or 12), pass stepTicks = part length and tripletGrid = true so the layout writes a 3:2 tuplet; else keep today's exact lengths.",
+      "question": {
+        "text": "Should Chop notes write triplets when the parts are a triplet length?",
+        "options": [
+          "Yes, write a triplet when 3, 6 or 12 parts fill a plain note value",
+          "Only when the roll's grid step is a triplet step",
+          "No, keep exact lengths as now"
+        ],
+        "chosen": "Yes, write a triplet when 3, 6 or 12 parts fill a plain note value",
+        "why": "Chopping a quarter into 3 is how a player asks for a triplet; it should not depend on an unrelated grid setting."
+      }
+    },
+    {
+      "id": "QA-L13-003",
+      "rows": [
+        "tool:hammer-pull-off",
+        "message:roll-technique-skipped"
+      ],
+      "area": "language",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Hammer-on/pull-off tells the user to 'write the note to slide to' or 'choose a slide in or out'",
+      "problem": "When a selected note has no next note on its string, Hammer-on/pull-off skips it and the status line explains the skip with the Slide tool's words: it was skipped 'with no next note on the same string to slide to', and the advice is to 'choose a slide in or out', a choice this tool does not have. The user is sent to the wrong tool.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:54-55 (RollTechniqueCommand.SkipReasonFor) returns SkipReason.NoNoteAfter; src/GuitarProWizard.Core/Editing/SkipRules.cs:170 (WhatOf) 'with no next note on the same string to slide to' and :181 (FixFor) 'Write the note to slide to after it, or choose a slide in or out.'",
+      "how_to_see": "Select the last note of a guitar track in the roll, right-click > Guitar > Hammer-on/pull-off; read the status line.",
+      "fix": "Add a SkipReason for hammer-ons (for example NoNoteToHammerTo) with the words 'with no next note on the same string to hammer on or pull off to' and the advice 'Write the note it goes to after it on the same string.', and return it from RollTechniqueCommand.SkipReasonFor."
+    },
+    {
+      "id": "QA-L13-004",
+      "rows": [
+        "tool:hammer-pull-off"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Selecting both notes of a hammer-on marks the second note too, linking it to whatever comes next on that string",
+      "problem": "A roll user thinks of a hammer-on as two notes and selects both. The tool marks every selected note as the start of a hammer-on, so the second note also starts one, to the next note on its string (maybe bars later), or is skipped with the wrong slide message. A run of three notes (5h7p5) gets a fourth, unwanted link. Taking the mark off the same pair can then fail, because the toggle looks for the mark on every selected note.",
+      "proof": "src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:94 (Toggle): isOn = !notes.All(Has), Has = IsHammerPullOrigin for every selected note; src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:45 and :98 set IsHammerPullOrigin on each selected note that has a NextNoteOnSameLine.",
+      "how_to_see": "Guitar track: three notes on one string, fret 5, 7, then fret 9 a bar later. Select the first two, right-click > Guitar > Hammer-on/pull-off: the tab shows H from 5 to 7 and also from 7 to 9.",
+      "fix": "In RollGuitarTools.HammerPullOff, when several selected notes lie on one string in a row, mark only the notes that have another selected note after them on that string (the last of each run is left), and base the on/off test on those notes only. A single selected note keeps today's behaviour.",
+      "question": {
+        "text": "What should Hammer-on/pull-off do when several notes in a row on one string are selected?",
+        "options": [
+          "Link only the selected notes to each other; the last one of the run gets no mark",
+          "Mark every selected note, as now",
+          "Refuse and ask to select only the first note"
+        ],
+        "chosen": "Link only the selected notes to each other; the last one of the run gets no mark",
+        "why": "It matches how a player reads 5h7p5 and keeps the one-note case unchanged."
+      }
+    },
+    {
+      "id": "QA-L13-005",
+      "rows": [
+        "tool:groove-and-swing",
+        "field:chop-notes/Accent on the beat (velocity added)"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Groove and swing puts the 'accent on the beat' on the wrong notes in 6/8, 9/8 and 12/8",
+      "problem": "The accent goes on every note that starts on a quarter-note line of its bar. In 4/4 and 3/4 that is the beat, but in 6/8 the beats are dotted quarters: the 1st and 4th eighths should be louder, and instead the 1st, 3rd and 5th eighths are. The setting is called 'Accent on the beat', so 6/8 and 12/8 grooves (a common guitar feel) come out wrong. Rated medium because the change is only loudness and one undo takes it back.",
+      "proof": "src/GuitarProWizard.Core/Editing/GrooveCommand.cs:82 (IsOnBeat): note.Beat.PlaybackStart % QuarterTicks (960) < 0.5, with PlaybackStart counted from the bar start; the bar's time signature is not read. The roll already knows the beat length of each bar (RollTimeMap.BeatTicks, used in RollEditTools.cs:191).",
+      "how_to_see": "A 6/8 song with eighth notes; select a bar, Tools > Rhythm and timing > Groove and swing..., Accent 40, OK; the velocity lane shows eighths 1, 3 and 5 raised instead of 1 and 4. Nobody listened; judged from the code.",
+      "fix": "In GrooveCommand.IsOnBeat use the beat of the bar's time signature: a dotted quarter (1440 ticks) when the denominator is 8 and the numerator is 6, 9 or 12, else the denominator's note value, counted from the bar start."
+    },
+    {
+      "id": "QA-L13-006",
+      "rows": [
+        "tool:legato"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Legato stretches the last selected note across long rests, up to the end of the song",
+      "problem": "Legato stretches each selected note to the start of the next note of the track, wherever that is. The last note of an intro riff, before the guitar rests for a 16-bar verse, becomes a note held through the whole verse, written as a chain of tied whole notes; the last note of a track is stretched to the end of the song. The user asked to join the notes of the riff, not to fill the verse.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:144-145 (RollOperations.Legato): next = FirstInLaterBeat(all notes of the voice); reachesTo = next?.Start ?? model.Time.SongEnd, with no limit taken from the selection.",
+      "how_to_see": "Select the notes of bar 1 of a track that is silent in bars 2 to 20, choose Legato (side button or Tools > Rhythm and timing): the last note of bar 1 now lasts until bar 21.",
+      "fix": "In RollOperations.Legato limit reachesTo for each note to the end of the bar that holds the last selected note (or the next note, whichever comes first).",
+      "question": {
+        "text": "How far may Legato stretch the last selected note?",
+        "options": [
+          "To the next note, but never past the end of the bar of the last selected note",
+          "Leave the last selected note as it is",
+          "To the next note however far, as now"
+        ],
+        "chosen": "To the next note, but never past the end of the bar of the last selected note",
+        "why": "It still works on a single selected note and stops the multi-bar holds nobody asks for."
+      }
+    },
+    {
+      "id": "QA-L13-007",
+      "rows": [
+        "tool:duplicate-after",
+        "tool:duplicate-before"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Duplicate after (Ctrl+D) puts the copy of a one-bar riff that ends in a rest in the middle of the next bar",
+      "problem": "The copy starts at the first grid line after the last selected note ends, not after the bar the riff fills. A riff of three quarter notes and a quarter rest is copied to start on beat 4, so every repeat drifts a beat earlier against the bar lines. Duplicate before has the same rule. Guitarists duplicate whole-bar riffs all the time, and the copy no longer lines up with the drums.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:26-27 (RollOperations.DuplicateAfter): shift = RoundUpToGrid(selectionEnd, gridStep) - selectionStart; src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Copy.cs:137-142 (RoundedSpan) for Duplicate before and the repeat button.",
+      "how_to_see": "Draw three quarter notes in bar 1 (beats 1 to 3), select them, Ctrl+D: the copies start on beat 4 of bar 1.",
+      "fix": "In RollOperations.DuplicateAfter and RoundedSpan: when the selection starts on a bar line, round the copy distance up to whole bars (the bar length of the selection's first bar); otherwise keep today's rule.",
+      "question": {
+        "text": "Where should Duplicate after put the copy of notes that start on a bar line?",
+        "options": [
+          "At the next bar line after the notes end",
+          "Right after the last note, as now",
+          "At the end of the time selected on the ruler, if there is one"
+        ],
+        "chosen": "At the next bar line after the notes end",
+        "why": "A riff that starts on beat 1 is a bar-long idea; its copy belongs on the next beat 1."
+      }
+    },
+    {
+      "id": "QA-L13-008",
+      "rows": [
+        "menu-item:roll-note-guitar-submenu",
+        "tool:natural-harmonic",
+        "tool:other-harmonics",
+        "tool:roll-tapping",
+        "tool:roll-tremolo-picking",
+        "tool:roll-trill",
+        "tool:roll-accent",
+        "tool:roll-staccato",
+        "tool:pick-stroke",
+        "tool:slap-and-pop",
+        "tool:hammer-pull-off",
+        "tool:palm-mute",
+        "tool:let-ring",
+        "tool:dead-note",
+        "tool:roll-slide",
+        "tool:tie-to-next",
+        "tool:untie"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The guitar techniques are split between the note menu's Guitar submenu and a long flat list",
+      "problem": "Right-click a note: Hammer-on/pull-off, Palm mute, Let ring, Dead note and Slide are in the Guitar submenu, but Natural harmonic, Other harmonics, Tapping, Tremolo picking, Trill, Accent, Staccato, Pick stroke and Slap and pop are separate lines of the main menu, among about 40 other tool lines (the note menu has roughly 70 lines in all, taller than a 1080-pixel screen). The guitar-only lines also show on a piano or drum track, where they are refused, while the Guitar submenu hides there. Tie to next and Untie are under Guitar here but under Rhythm and timing in the Tools menu. The guide (Guitar and bass) lists only seven of the eleven Guitar submenu lines.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:20-33 (RollNoteMenuTools, 46 actions as top-level lines) and :452; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Guitar.cs:22-27 (GuitarMenuTools) and :39 (submenu only with strings); PianoRollViewModel.Mouse.cs:580-592 (ShowNoteMenu adds view lines, Zoom, Curve points, Play). docs/manual/guide.md:1498-1499.",
+      "how_to_see": "Open a guitar song in the roll, right-click a note; compare the Guitar submenu with the lines above it. Do the same on the drum track.",
+      "fix": "Move the nine technique tools of RollNoteMenuTools into GuitarMenuTools (Accent and Staccato may stay visible on tracks without strings), and group the rest of the note tools into the same submenus as the Tools menu (Rhythm and timing, Pitch, Pitch Bend). Update the guide's Guitar and bass list."
+    },
+    {
+      "id": "QA-L13-009",
+      "rows": [
+        "tool:legato",
+        "tool:shorten-overlaps",
+        "tool:fixed-length-percent",
+        "tool:split-at-grid",
+        "tool:chop-notes",
+        "tool:duplicate-after",
+        "tool:join-notes"
+      ],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The Tools menu has two sets of near-twin rhythm tools with different names, groups and rules",
+      "problem": "The Tools menu has a Timing group and a Note Length group (score tools) next to a Rhythm and timing group (roll tools), and several jobs are there twice: Legato and Lengthen into Gaps, Shorten overlaps and Remove Overlap, Fixed length percent and Change Durations, Split at grid or Chop notes and Split Notes, Duplicate after and Repeat Selected, Join notes (J in the roll) and Join (J in the score). Each twin has its own name style and its own rules, and nothing tells the user which to pick. It reads as two products glued together.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTools.cs:455, 463, 467, 483, 499 (Change Durations, Remove Overlap, Lengthen into Gaps, Split Notes, Repeat Selected) against :520, 527, 534, 541, 548, 643, 730 (the roll twins, group RollNoteTools.TimingGroup 'Rhythm and timing'); EditorKeys.cs:330 (score J). Picture: release/images/guide-2.5.0-tools-menu.png shows 'Timing', 'Note Length' and 'Rhythm and timing' in one menu.",
+      "how_to_see": "Tools menu: open Timing, Note Length and Rhythm and timing one after the other.",
+      "fix": "Keep both sets, but name the twin in each tooltip and in the guide (for example Legato: 'Like Lengthen into Gaps, for the roll's selected notes'), and rename the roll group to 'Roll rhythm' so it reads as the roll's own group.",
+      "question": {
+        "text": "What should happen to the score and roll twins of the rhythm tools?",
+        "options": [
+          "Keep both and point each to its twin in the tooltip and the guide",
+          "Merge each pair into one tool",
+          "Hide the roll's twins when the score is shown"
+        ],
+        "chosen": "Keep both and point each to its twin in the tooltip and the guide",
+        "why": "It removes the confusion now with text changes only; merging rules that differ is a larger job."
+      }
+    },
+    {
+      "id": "QA-L13-010",
+      "rows": [
+        "tool:arpeggio-last",
+        "menu-item:roll-note-arpeggiate",
+        "control:roll-side-arpeggio"
+      ],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "One arpeggio tool has four names, and the note menu shows two of them",
+      "problem": "The same Chord to Arpeggio tool is called 'Arpeggio' on the side tool bar, 'Quick arpeggio' in the note menu and the Tools menu (with no dialog), 'Arpeggiate a chord...' in the same note menu (with the dialog) and 'Chord to Arpeggio' in Tools > Strum and trill, right next to 'Quick arpeggio'. Quantize and Strum use one pattern instead ('Quantize selected notes' and 'Quantize settings...', 'Strum a chord' and 'Strum settings...').",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTools.cs:1188 ('Quick arpeggio'); src/GuitarProWizard.Core/Editing/EditorMenu.cs:158-162 ('Arpeggiate a chord...' beside the Quantize and Strum pairs); src/GuitarProWizard.Core/Editing/PianoRoll/RollSideBar.cs:20 ('Arpeggio'); EditorTools.cs:267 ('Chord to Arpeggio'); note menu lists both: src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:32 and :41-44.",
+      "how_to_see": "Right-click a chord in the roll: 'Quick arpeggio' and 'Arpeggiate a chord...' are both there.",
+      "fix": "Follow the Strum pattern: label the at-once line 'Arpeggiate a chord' (tool label of arpeggio-last) and the dialog line 'Arpeggio settings...'; keep 'Arpeggio' on the side button; update the guide's Draw, move, resize and erase notes section."
+    },
+    {
+      "id": "QA-L13-011",
+      "rows": [
+        "tool:split-at-grid",
+        "tool:legato",
+        "tool:shorten-overlaps",
+        "tool:set-length",
+        "tool:duplicate-before",
+        "tool:duplicate-into-time",
+        "tool:flip-back-to-front",
+        "tool:stretch-to-tempo",
+        "tool:fixed-length-percent",
+        "tool:change-string-up",
+        "tool:change-string-down",
+        "tool:move-to-string",
+        "tool:hammer-pull-off",
+        "tool:palm-mute",
+        "tool:let-ring",
+        "tool:dead-note",
+        "tool:roll-slide",
+        "tool:tie-to-next",
+        "tool:untie",
+        "tool:groove-and-swing",
+        "tool:record-while-playing",
+        "tool:natural-harmonic",
+        "tool:other-harmonics",
+        "tool:roll-tapping",
+        "tool:roll-tremolo-picking",
+        "tool:roll-trill",
+        "tool:roll-accent",
+        "tool:roll-staccato",
+        "tool:pick-stroke",
+        "tool:slap-and-pop",
+        "tool:arpeggio-last"
+      ],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The key list shows dozens of 'No key' rows without the tool's name",
+      "problem": "The Piano roll table of 'All the keys' in the guide has 81 rows whose key column says 'No key' and whose text is a tooltip such as 'Turn palm mute on or off for the selected notes'. A key list full of rows without a key is noise, and the tool's name is missing, so the reader cannot tell which tool the row means or find it. The in-app key list is built from the same rows.",
+      "proof": "docs/manual/guide.md:1095 onward (81 lines with 'No key'); src/GuitarProWizard.Core/Editing/EditorKeys.cs:513 (Shortcut prints 'No key' for NoKey rows) and :499 (the list text includes every row); src/GuitarProWizard.Core/Editing/EditorTools.cs:52 (RollNoKey makes a key row for every roll tool without a key).",
+      "how_to_see": "Guide > All the keys > Piano roll; or the Editor's key list.",
+      "fix": "Leave rows whose key starts with EditorKeys.NoKey out of the key list and of the generated guide table (the guide already says tools without a key are found with Find a tool), then regenerate the guide table."
+    },
+    {
+      "id": "QA-L13-012",
+      "rows": [
+        "message:roll-timing-previews",
+        "tool:set-length",
+        "tool:stretch-to-tempo",
+        "tool:exact-nudge",
+        "tool:fixed-length-percent",
+        "tool:chop-notes",
+        "tool:groove-and-swing",
+        "tool:roll-slide"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "With one note selected, the dialog previews say '1 note are cut', '1 note get', '1 note move'",
+      "problem": "The sentence under the settings joins '1 note' with a plural verb: '1 note are cut into 2 even parts each.', '1 note get the length 1/8.', '1 note move by 1 grid steps (whole note).', '1 note sound 80% of their written length.', '1 note are re-timed...', '1 note of the selection get...', '1 note get the shift slide'. One selected note is a common case, and other parts of the app already say '1 note is'.",
+      "proof": "src/GuitarProWizard.Core/Editing/RollRhythmTools.cs:79 and :89; RollEditTools.cs:102, :116, :124; RollNoteTools.cs:140; SlideTool.cs:43; RollOperationSupport.Plural returns only the noun. Correct pattern: src/GuitarProWizard.Core/Editing/TuningCommands.cs:137 and Validation/OutputValidator.cs:57. The same pattern is in the other roll previews (RollNoteTools.cs:99, :132, RollCurveTools.cs:133-165, RollLaneTools.cs:50-54, RollTrackTools.cs:54).",
+      "how_to_see": "Select one note in the roll, press K: the dialog says '1 note are cut into 2 even parts each.'",
+      "fix": "Add a helper next to RollOperationSupport.Plural that also gives the verb ('1 note is'/'2 notes are', '1 note gets'/'2 notes get', '1 note moves'/'2 notes move', '1 note sounds ... its'/'2 notes sound ... their') and use it in every preview; '1 grid steps' should read '1 grid step'."
+    },
+    {
+      "id": "QA-L13-013",
+      "rows": [
+        "tool:change-string-up",
+        "tool:change-string-down",
+        "tool:move-to-string",
+        "tool:tie-to-next",
+        "tool:untie",
+        "tool:duplicate-into-time",
+        "tool:palm-mute",
+        "tool:let-ring",
+        "tool:dead-note",
+        "tool:hammer-pull-off"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The same refusal is worded in several ways across the roll's tools",
+      "problem": "With nothing selected most roll tools say 'Select notes first' (no full stop), but the string tools and Tie to next and Untie say 'Select a note first.'. A missing time selection is 'Select a stretch of time on the ruler first.' in Duplicate into time and 'Drag on the ruler to choose a stretch of time first.' in Loop selection. On a drum track Palm mute, Let ring, Dead note and Hammer-on/pull-off say 'This track has no strings.' while Accent and the other marks say 'A drum hit takes no guitar techniques, accents or trills.'.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:22; RollStrings.cs:52; RollTechniques.cs:116; RollOperations.Copy.cs:10; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Guitar.cs:14; src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:21 and :82-85; RollMarkTools.cs:23.",
+      "how_to_see": "With nothing selected, run Set length, then Change string up; on a drum track run Palm mute, then Accent.",
+      "fix": "Use one constant per refusal: 'Select notes first.' (with a full stop, also in the guide), one time-selection sentence, and the drum sentence of RollMarkTools for every guitar technique on a drum track (check IsPercussion before IsStringed in RollGuitarTools.Toggle)."
+    },
+    {
+      "id": "QA-L13-014",
+      "rows": [
+        "tool:duplicate-after",
+        "tool:join-notes",
+        "tool:split-at-grid",
+        "tool:legato",
+        "tool:shorten-overlaps",
+        "tool:set-length",
+        "tool:duplicate-before",
+        "tool:duplicate-into-time",
+        "tool:flip-back-to-front",
+        "tool:stretch-to-tempo",
+        "tool:exact-nudge",
+        "tool:fixed-length-percent",
+        "tool:change-string-up",
+        "tool:change-string-down",
+        "tool:move-to-string",
+        "tool:palm-mute",
+        "tool:let-ring",
+        "tool:dead-note",
+        "tool:tie-to-next",
+        "tool:chop-notes",
+        "tool:groove-and-swing",
+        "tool:record-while-playing",
+        "tool:natural-harmonic",
+        "tool:other-harmonics",
+        "tool:roll-tremolo-picking",
+        "tool:pick-stroke",
+        "tool:slap-and-pop",
+        "tool:arpeggio-last"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Roll tool names are in sentence case while the score tools use Title Case",
+      "problem": "Score tools are named in Title Case ('Chord to Arpeggio', 'Remove Overlap', 'Split Notes'), the roll's tools in sentence case ('Quick arpeggio', 'Shorten overlaps', 'Split at grid', 'Exact timing nudge'). In Tools > Strum and trill 'Quick arpeggio' sits next to 'Chord to Arpeggio'; Find a tool mixes both styles in one list.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTools.cs:520-1028 (roll tool labels) against :267, 455-499 (score tool labels); EditorTools.cs:1188 'Quick arpeggio' in ArpeggioTool.Group.",
+      "how_to_see": "Ctrl+Q, type 'split': 'Split Notes' and 'Split at grid' are listed together.",
+      "fix": "Write the roll tool labels in Title Case like the score tools ('Duplicate After', 'Shorten Overlaps', 'Hammer-On/Pull-Off', ...), and the matching names in the guide.",
+      "question": {
+        "text": "Which capital letters should the roll's tool names use?",
+        "options": [
+          "Title Case, like the score tools",
+          "Sentence case for every tool, score tools too",
+          "Keep the two styles"
+        ],
+        "chosen": "Title Case, like the score tools",
+        "why": "Tool names are Title Case across the app; changing the smaller set keeps one rule with the least text to change."
+      }
+    },
+    {
+      "id": "QA-L13-015",
+      "rows": [
+        "tool:roll-tremolo-picking",
+        "tool:roll-trill",
+        "tool:stretch-to-tempo",
+        "field:natural-harmonic/Tremolo picking",
+        "field:natural-harmonic/Speed",
+        "field:natural-harmonic/Fret (for the chosen fret)",
+        "field:duplicate-before/Source tempo"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Field labels of Tremolo picking, Trill and Stretch to tempo are uneven",
+      "problem": "In Tremolo picking the speed list is labelled 'Tremolo picking' (the tool's own name) and offers 'Sixteenth notes'; in Trill the same kind of list is labelled 'Speed' and offers 'Sixteenth'. Trill's fret box reads 'Fret (for the chosen fret)', which repeats itself. Stretch to tempo's 'Source tempo' gives no unit, while its preview says bpm.",
+      "proof": "src/GuitarProWizard.Core/Editing/RollMarkTools.cs:57-63, 73-78, 88, 94-95; src/GuitarProWizard.Core/Editing/RollEditTools.cs:40.",
+      "how_to_see": "Open Tools > Guitar techniques > Tremolo picking..., then Trill..., then Rhythm and timing > Stretch to tempo....",
+      "fix": "Label the tremolo list 'Speed' with the off choice 'No tremolo picking' kept; use the same speed words in both ('Sixteenth notes', 'Thirty-second notes', 'Sixty-fourth notes'); rename 'Fret (for the chosen fret)' to 'Fret'; rename 'Source tempo' to 'Source tempo (bpm)'."
+    },
+    {
+      "id": "QA-L13-016",
+      "rows": [
+        "tool:exact-nudge",
+        "field:duplicate-before/Unit",
+        "field:duplicate-before/Place (bar.beat.tick)",
+        "tool:change-string-up",
+        "tool:change-string-down"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Exact timing nudge uses 'ticks' and Change string up uses 'up' without saying what they mean",
+      "problem": "Exact timing nudge offers the unit 'Ticks' and a 'Place (bar.beat.tick)', but neither the dialog nor the guide says how long a tick is (a quarter note is 960). 'Change string up' moves a note to the next higher-sounding (thinner) string at a lower fret, the string drawn above it in the tab; neither the tooltip nor the guide says so, and a guitarist can read 'up' either way.",
+      "proof": "src/GuitarProWizard.Core/Editing/RollEditTools.cs:29-31, 45-47; docs/manual/guide.md:1550-1551 and :1496-1497; src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs:117-150 (direction +1 = alphaTab's next higher string).",
+      "how_to_see": "Shift+A in the roll: the Unit list shows 'Ticks' with no hint.",
+      "fix": "Add to the Amount label or the preview 'a quarter note is 960 ticks', and in the guide's note tools list; make the tooltips 'Move the selected notes to the next higher string (as in the tab), same pitch' and '... next lower string ...', and say the same in the guide's Guitar and bass section."
+    },
+    {
+      "id": "QA-L13-017",
+      "rows": [
+        "tool:exact-nudge",
+        "field:duplicate-before/Place (bar.beat.tick)"
+      ],
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Exact timing nudge to a place measures from a grace or tuplet note it then leaves behind",
+      "problem": "With 'Exact position', the move is measured from the earliest selected note, counting grace notes and tuplet notes, but those notes are not moved. When the selection starts with a grace note or a tuplet, the first moved note does not land on the typed place.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:126-134 (NudgeTo uses SelectedNotes, all notes) and :88 (NudgeBy then uses Choose, which leaves grace and tuplet notes).",
+      "how_to_see": "Select a grace note and the notes after it, Shift+A, Exact position 2.1.0: the main notes land later than beat 1 of bar 2.",
+      "fix": "In RollOperations.NudgeTo take the reference from RollOperationSupport.Choose(...).Notes (the notes that will move) instead of SelectedNotes."
+    },
+    {
+      "id": "QA-L13-018",
+      "rows": [
+        "tool:untie",
+        "tool:tie-to-next"
+      ],
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Untie says 'Select a note first.' when the selected note is the second half of a tie",
+      "problem": "In the score, selecting the tied (second) note and choosing Tools > Rhythm and timing > Untie is refused with 'Select a note first.' although a note is selected. The other roll tools find the tie through its later notes; these two do not.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:176-177 (RollTies.SelectedNotes uses model.Find only); RollModel.cs:83-92 (Find matches only the first note of a tie chain); compare RollOperationSupport.cs:79 and :89-100 (FindThroughTie).",
+      "how_to_see": "Score view: tie two notes, click the second one, Tools > Rhythm and timing > Untie.",
+      "fix": "Use RollOperationSupport.SelectedNotes (which goes through FindThroughTie) in RollTies.SelectedNotes."
+    }
+  ]
+}

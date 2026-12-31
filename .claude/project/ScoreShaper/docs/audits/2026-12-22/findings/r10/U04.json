@@ -1,0 +1,84 @@
+{
+ "id": "U04",
+ "round": "r10",
+ "checked": [
+  "The four songs with their real values, bar by bar where the walk needs it: 631 'Megadeth - The Conjuring' (gp5, 202 bars, 148 BPM, two guitars that play nearly the same, long chains of ties), 922 'Rhapsody - Power Of The Dragonflame' (gp5, 169 bars, 2/4 and 3/4 bars, four repeats, held chords written as ties), 51 'Acid Drinkers - Swallow The Needle' (gp, 91 bars, many 1/16 rests, tremolo, first endings) and 342 'Dream Theater - Forsaken' (gp5, 211 bars, 27 bars in 7/4, let ring on 441 piano notes)",
+  "The walk: wrong rhythm with too many rests (length keys, Lengthen into gaps, Close gaps, Arrange into bars, Half and Double time), too many ties (Join, Tie), notes on impossible strings (Refret, move to string), let ring over everything (Select by criteria, the let ring button), grace notes instead of hammer-ons, bends written as text, a second voice for no reason (Merge voices, Move to voice, delete the voice), bar lines at wrong places (Join bars, Split bar, Bar time signature), doubled tracks (Merge tracks, Compare), and Compare with the start at the end",
+  "Read completely for it, all in src/GuitarProWizard.Core/Editing: LengthenIntoGapsCommand, CloseGapsCommand, DisplaceCommand, RhythmCommands, ArrangeIntoBarsCommand, HalfDoubleCommand, JoinSplitBarCommands, BarRules, TieRelease, VoiceFlow, RefretCommand, RefretTool, GraceNoteCommand, NoteEffectCommand, TechniqueRangeTool, MergeVoicesCommand, MoveToVoiceCommand, VoiceTools, VoiceCommands, VoiceRests, TrackVoiceTools, SongCompare, SongCheck, BeatSnapshot; and the guide, lines 383-483, 534-583, 632-675 and 714-1206",
+  "Counted over all 1,162 songs: a note or chord that is followed only by silent bars, by format; Lengthen into gaps over the end of a repeat; bars in which one instrument has an unused first voice while another plays; tremolo by note length",
+  "Split bar in the 27 bars in 7/4 of Forsaken after the fourth beat: 21 go through, in 6 (bars 75-77 and 80-82) a note of guitar and bass crosses the place, and Split bar refuses. 27 single steps",
+  "Refret of several badly placed beats with the default settings: each beat is planned from the old place of the beat before (RefretCommand.cs, PlanBeats, HandPosition). The planned repair of R6-U08-001 replaces exactly this, so it is not a new finding",
+  "Half and Double time with tremolo: the strokes follow the note's length in Play and MIDI, as R3-D15-005 describes; nothing new",
+  "The findings in findings/r10 (L01-L27, U01-U03) were searched for the two tools named below; R10-L03 counted where Lengthen into gaps goes through, R10-L04 where Split bar goes through; neither names these two results"
+ ],
+ "already_known": [
+  "R6-G18-003 (Join drops or cuts ties)",
+  "R2-B03-006 (Join with a grace note)",
+  "R7-H12-008 (Join drops a later slide)",
+  "R5-F01-003 (Join deletes texts)",
+  "R1-C05-005 and R2-B03-004 (length keys on a grace note; a grace note cannot be deleted)",
+  "R1-C05-006 (Lengthen into gaps and Close gaps refuse everything when one voice has no rest)",
+  "R1-C05-011 (tied pieces repeat text, bend and slide)",
+  "R5-U03-001 (texts on rests are lost)",
+  "R6-G12-001 and R10-L03-003 (slides and hammer-ons lost by the gap tools)",
+  "R1-C06-013 (a tie over a beat in between, as in Forsaken bar 9)",
+  "R2-B05-003 and R2-B05-005 (Move to voice, Ensure voice)",
+  "R3-D02-004, R5-F07-002, R1-C06-015 and R10-L15-005 (Merge voices)",
+  "R7-H20-001 (an unused second voice is saved as rests)",
+  "R2-U08-003, R3-U03-004, R7-H16-005 and R7-H18-004 (Compare)",
+  "R7-H11-003, R8-U07-001 and R4-E08-008 (Half and Double time)",
+  "R2-B15-002, R10-L02-002, R10-L02-005, R10-L01-002, R1-U06-004, R9-K13-004 and R6-U08-001 (Refret)",
+  "R3-D02-003 and R5-F01-004 (let ring still shown; techniques on tied notes)",
+  "R6-G08-003 (Select by criteria)",
+  "R1-C06-011, R7-H20-002 and R10-L04-003 (marks and rests at Join and Split bar)",
+  "R1-C06-005 (a new time signature leaves repeats behind)",
+  "R7-H09-003 (merging doubled guitars)",
+  "R1-C09-008 (the Song check counts strings from the wrong side)",
+  "R7-H16-003 and R10-L14-007 (the hammer-on lines of the Song check)",
+  "R3-D15-005 (speed of tremolo)"
+ ],
+ "not_checked": [
+  "Nothing was run and no window was seen; the results are worked out from the code and the songs",
+  "None of the four songs has grace notes, a used second voice or bends written as text. These steps were judged from the code and the known findings, not with a real bar of these songs",
+  "Quantize was not followed on the four songs",
+  "How a printed book or Guitar Pro 8 itself writes the repaired bars was not looked up"
+ ],
+ "findings": [
+  {
+   "id": "R10-U04-001",
+   "area": "functional",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Lengthen into gaps holds the last note of a part over all silent bars to the end of the song, and holds notes across repeat signs, without a word",
+   "problem": "The tool is made for a tab with too many rests: each note is made longer until the next note starts. When no note follows, there is nothing to reach, but the tool goes on over every rest bar to the end of the song. In 'Hells Bells' the bell plays its last stroke in bar 29. Select the bell track, press Shift+F5, and this stroke becomes a note held to bar 137, the last one, written as a chain of ties on the screen, on the sheet and in the file. The tool also holds a note over the end of a repeat. The music then jumps back, but the long note goes on sounding over the start of the repeated part. No message names either of the two, and the end of the song is far away from where the user looks. In songs from old Guitar Pro files the same step often stops earlier, because their silent bars are stored in another way, so it cannot be foreseen. Of 3,375 voices without tuplets and grace notes in the input folder, 1,077 in 413 songs end with silent bars that the last note would fill, half of them with 17 bars or more; in 173 voices of 83 songs a note would go over the end of a repeat.",
+   "proof": "src/GuitarProWizard.Core/Editing/LengthenIntoGapsCommand.cs:23-32 (LengthenIntoGapsCommand.LastBeatOf) goes on as long as the next beat is a plain rest, with no other limit; :42-57 (Spans) adds every such rest to the note, also between two selected notes, and never looks at the master bar. src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:184 (CollectRange) takes that last beat as the end of the range, and Layout in the same file cuts the length into tied pieces for each bar. Neither file reads RepeatCount, IsRepeatStart or AlternateEndings, and LengthenIntoGapsCommand never sets a Note, so the result has no message about it (DisplaceCommand.cs, Apply). Followed for 'AC_DC-Hells Bells-03-20-2026.gp', track 6 (Hell's Bell): bar 29 is a 1/4 rest and a dotted half, bar 30 the same notes tied, bars 31 to 137 only rests. CheckRange finds no tuplet, grace note or tie out of the range, and the note grows by 107 bars of 3840 ticks. Repeat: 'Aborted-Vespertine Decay-10-19-2024.gp', track 1, bars 162 to 167 are played four times; the last chord is held to the end of bar 167, bars 168 and 169 are rests, bar 170 has the next note. The chord is then tied to the end of bar 169. In Play and MIDI alphaTab gives a tied note its length in the written order (see R7-H15-007), so on each of the three jumps back it sounds over the start of bar 162. The different result by format: src/GuitarProWizard.Core/Editing/LengthenIntoGapsCommand.cs:67-68 (IsPlainRest) does not count empty places; silent bars are often stored as empty places in .gp3 to .gp5 files (135,024 bars in .gp5, against 94,746 with real rests) and nearly always as real rests in .gp files (98,132 against 7,521). The twin tool in the piano roll has the limit: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:132-145 (Legato) never goes past the end of the bar of the last selected note. docs/manual/guide.md:1026 promises only 'as long as it takes to reach the next note of its voice, over bar lines too'; the owner's rule for the tool is 'each note lasts until the next note starts'. tests/GuitarProWizard.Tests/Editing/LengthenIntoGapsCommandTests.cs:42 has a next note after one silent bar; :15 ends inside its own bar; no test there has silent bars at the end or a repeat. R7-H15-007 repairs only the playing of tied notes in songs; R1-C05-006 and R10-L03-003 are about refusals and slides.",
+   "how_to_see": "Open 'Hells Bells', click in the bell track, select the whole track and choose Tools > Note length > Lengthen into gaps (Shift+F5). Go to the last bar: the stroke of bar 29 is still held there.",
+   "root_cause": "The tool looks for the next rest that it can use, not for the next note that the player really reaches.",
+   "fix": "In LengthenIntoGapsCommand work out for each selected note where it may end, in one helper used by LastBeatOf and Spans: walk over the plain rests to the next note of the voice. If a note is reached and no repeat end, repeat start, ending bracket or jump lies between, hold to it as today. In every other case (no note left, an empty place, or such a sign first) hold only to the end of the note's own bar and leave the rests after it. If nothing is filled then, the refusal of today stays. Set Note to a sentence that names the bars, for example 'Bar 30: no note follows, so the note was held to the end of its bar only.' or 'Bar 167: held to the repeat sign only.' (at most three bars named, then the number of the others). Add the rule to docs/manual/guide.md:1026. Build it with R1-C05-006 and R10-L03-003, which change the same tool. Tests in LengthenIntoGapsCommandTests: a note, two rests and three silent bars at the end of the song gives a held note in the first bar and three rest bars; the same with a note in the last bar holds to it as today; a note before a repeat end with a silent bar after it stops at the sign; a first ending stops too; two selected notes with a repeat sign between them; Undo gives the same bytes.",
+   "question": {
+    "text": "How long should a note be held by Lengthen into gaps when no note follows, or when a repeat sign comes first?",
+    "options": [
+     "To the end of its own bar, as Legato in the piano roll does, with a sentence that says so",
+     "As today: over all silent bars, but with a sentence that says how far"
+    ],
+    "chosen": "To the end of its own bar, as Legato in the piano roll does, with a sentence that says so",
+    "why": "There is no next note to reach, so the owner's rule does not ask for more, and both tools then do the same.",
+    "owner_question": false
+   }
+  },
+  {
+   "id": "R10-U04-002",
+   "area": "ux",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Split bar leaves a silent instrument with one blank bar and one bar with a rest",
+   "problem": "Split bar cuts the bar of every instrument. An instrument that is silent there is often stored with nothing in the bar, and the bar looks blank. After the split its first half is still blank, but its second half shows a rest. In 'Forsaken', bar 22 (7/4), cut after four beats, this happens in four silent tracks at once. Nothing sounds wrong, but two silent bars side by side look different, and the user cleans up by hand or wonders what was changed. In the input folder 616 of the 1,162 songs have bars in which one instrument is stored like this while another plays.",
+   "proof": "src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:594-627 (SplitVoice): for an unused voice (BarRebuild.IsUnused, :32-34) the first bar is left as it is, and voice 1 of the second bar gets rests from BarChunkRests (:623). The comment at :620 says 'Voice 1 is never unused in a song of this editor'; that is not so: nothing found in src/GuitarProWizard.Core/Loading or src/GuitarProWizard.Core/Editing fills the voice when a song is opened, and alphaTab keeps the empty place of the file. Followed for 'Dream Theater - Forsaken' (.gp5), bar 22, Lead Guitar: its only beat is an empty half, 1920 ticks in a bar of 6720, so IsUnused is true. After the cut the first bar (4/4) keeps the empty half and the second (3/4) gets a dotted half rest. alphaTab draws nothing for an empty beat and a sign for a rest (AlphaTab.Rendering.Glyphs/ScoreBeatGlyph.cs:210). The bars are also not stored alike afterwards: Lengthen into gaps counts one and not the other (src/GuitarProWizard.Core/Editing/LengthenIntoGapsCommand.cs:67-68). No test in tests/GuitarProWizard.Tests/Editing/BarToolsJoinSplitTests.cs has such a voice; the test at :155 has empty space that fills the bar, which stays empty in both halves. R7-H20-002 is about a rest that the cut goes through, R10-L04-003 about Join bars.",
+   "how_to_see": "Open 'Dream Theater - Forsaken', go to bar 22, put the cursor on the ninth note of the piano (the fifth beat), choose Tools > Bars and repeats > Split bar and look at Lead Guitar.",
+   "root_cause": "The code takes for granted that the first voice always holds beats, but songs from old files have bars where it holds none.",
+   "fix": "In SplitVoice, for an unused voice 1, give the second bar the same kind of empty place that the first one keeps (an empty beat, as BarPool.AddEmptyBeat makes it) instead of rests, so both halves stay unused; correct the comment. When the empty place is exactly as long as one of the new bars, IsUnused would take it for deleted space; then use BarRebuild.EmptySpace for both halves. Tests in BarToolsJoinSplitTests: a second track whose bar holds only an empty beat, in 7/4 and in 4/4, cut after one and after four beats (4/4: after one and after two): no rest in either half; Join bars afterwards gives a silent bar again; Undo gives the same bytes."
+  }
+ ]
+}

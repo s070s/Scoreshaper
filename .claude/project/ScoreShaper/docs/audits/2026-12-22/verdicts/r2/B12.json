@@ -1,0 +1,28 @@
+{
+  "id": "B12",
+  "round": "r2",
+  "verdicts": {
+    "R2-B12-001": {
+      "verdict": "confirmed",
+      "why": "PartFixer.Apply (src/GuitarProWizard.Core/Building/PartFixer.cs:36-40) takes the pickup mark off every bar but the first and leaves 4/4, and alphaTab then counts the bar as 4 quarters instead of 1. In the speed-up file (src/GuitarProWizard.Core/Batch/PartWriter.cs:118) the pickup stands again at the start of rounds 2 and 3, so each time 3 beats of silence follow it; the player gives the original a short bar on every pass. No warning, and neither the guide nor the README describes it."
+    },
+    "R2-B12-002": {
+      "verdict": "confirmed",
+      "why": "Worked out with alphaTab's repeat rules: a 4-bar part with a repeat end x2 and no start sign, at three speeds, plays 56 bars; with start signs on bars 5 and 9 it plays 24. The part 17-32 of the second example plays 32 bars instead of 24. CloseBrokenRepeats (src/GuitarProWizard.Core/Building/PartFixer.cs:269-279) finds the right start but never writes it. The README says that such an end repeats from just after the previous repeat everywhere in the app, so this is not the described limit. R1-VC01-001 keeps today's rule for an end without a start, so it is no duplicate."
+    },
+    "R2-B12-003": {
+      "verdict": "confirmed",
+      "why": "The code path holds: PrepareSourceIfBarsRepeat (src/GuitarProWizard.Core/Batch/SongProcessor.cs:271-279) counts only the parts' own bars, and SimileWriter (src/GuitarProWizard.Core/Building/SimileWriter.cs:69) asks for a second copy in the middle of the building. In the example of two tracks and 8 bars, bar id 7 then stands for bar 8 of track 1 and bar 4 of track 2, and alphaTab's GpifParser keeps one bar per id and adds its voices and beats once per use, so the notes come doubled. The added notes also go into the expected count, so the count check can pass. Whether the part fails or is written wrong needs the app, so 'likely' stays. R1-C01-004 and R1-C03-002 have another cause, and their fixes do not cover written-out repeats or repaired tempos."
+    },
+    "R2-B12-004": {
+      "verdict": "changed",
+      "why": "True: nothing in PartFixer reads MasterBar.Directions, and by alphaTab's rules 8 bars with a D.C. al Fine on the last and no Fine in the part play 1-8 1-8. The decision to leave jumps alone (commit 1535803b, src/GuitarProWizard.Core/Validation/OutputValidator.cs:27) is about not refusing a song in a run; the README limit (README.md:170) is about writing repeats out. Only the fix is changed: it must also cover the speed-up file, where every round goes back to round 1.",
+      "fix": "In PartFixer.Apply, when the bars are not the whole song once in its own order: take out each jump whose way back or target is not in the part as in the song (a D.C. when bar 1 of the song is not the part's first bar; a D.S., To Coda, al Fine or al Coda when its sign is missing or bars between them are missing) and the signs that then have no jump, and add one warning in the words of the repeat warnings: 'D.C. al Fine at bar 16 left out: its place is not in this part.' In the speed-up file, where the same bars come once per speed, take out every jump and its signs, because a jump would go back to the slowest round; one warning. JumpCheck already has the places each jump needs. A whole song keeps its jumps. Correct the comment in OutputValidator. Tests: the second half of the example has no jump, one warning and 8 bars of MIDI; a part that holds the whole jump keeps it; Whole song keeps it; the speed-up file of a part with a jump plays each round once."
+    },
+    "R2-B12-005": {
+      "verdict": "confirmed",
+      "why": "Worked out: a sixteenth is 240 ticks, in a septuplet 137 after rounding down, and 7 x 137 = 959, so the quarter notes stand at 959-1919, 1919-2879 and 2879-3839 and each crosses a cut (960, 1920, 2880). VoiceAllowsCut (src/GuitarProWizard.Core/Building/BeatChunker.cs:179-184) refuses all three and the warning blames held notes. R1-C07-005 has the same rounding in the place of a fermata, and its fix does not touch BeatSpans, so it is no duplicate."
+    }
+  },
+  "extra": []
+}

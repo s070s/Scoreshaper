@@ -1,0 +1,36 @@
+{
+  "id": "K06",
+  "round": "r9",
+  "verdicts": {
+    "R9-K06-001": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "Only for Last with How alike below 100%: form the groups again from the side that stays. Go through the copies of a group from the last to the first; each copy joins the first new group whose last copy it is like (the same comparison and How alike as before), else it starts a new group. 'Repeats to keep' then holds for each new group, and each left-out copy names the kept copy of its own group. Do it in one helper used by AddLeftOutCopies (blocks of bars) and MarkDroppedCopies (parts). First, and Last at 100%, stay as they are. Tests with the pitches 40 43 45 47 (A), 41 43 45 47 (B) and 40 44 45 47 (C) at 75%: A, B, C with Last leaves out A only; A, B, B, C leaves out A and the first B and keeps the second B and C; the same for whole parts; with two repeats to keep each group keeps its last two; First and 100% give the results of today.",
+      "why": "True and a real promise: docs/manual/guide.md:2201-2202 says How alike is how many of the notes must match, and src/GuitarProWizard.Core/Duplicates/RepeatScanner.cs:92-112 and src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs:173-186 compare with the first copy but keep the last. Medium, because on real songs it is no rare case: in 97 of the 1,162 songs (every twelfth), How alike 75% and Last, 152 of 2,420 left-out blocks are less than 75% like the kept one, in 56 songs; at 90% 39 of 1,647, in 25 songs (own rebuild over notes and rhythm of all tracks). Those versions are in no new file and the report calls them repeats. The auditor's fix is not enough: in 34 groups at 75% several left-over copies are unlike the kept one, and equal ones among them would all stay (A, B, B, C keeps both B)."
+    },
+    "R9-K06-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Music/MusicReader.cs:52-54 sorts by start and pitch only, so two notes with the same start and pitch keep the order of the voices. Counted over all 791,411 bars with notes: 198 bars in 14 songs have such a pair of two lengths, and no bar of a track has a twin with the voices the other way round. So it shows only after Swap voices or between two files; low stands. The fix is right. ADD TO SS-QB-C03-A01 (R1-C02-003): 'Sort the notes of a bar by start, pitch, length and then technique (ordinal), so that two voices with the same note give the same list whichever comes first (R9-K06-002). Same new version of the riff list.'"
+    },
+    "R9-K06-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Library/SongFacts.cs:110 writes the tracks in song order, while src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs:25-33 sorts them. No owner decision asks for the order: AC-0074 and AC-0125 (docs/questionnaire/2026-12-plan/DECISIONS.md:2393 and :2444 of the handoffs folder) say that the same music in different files gives one value; E4-0448 to E4-0453 are about Compare, which pairs tracks by name. AC-0126 says a changed fingerprint counts as a step back, so change it only once, together with R1-C02-003, which must change it anyway. Counted: no two of the 1,162 songs differ only in the order of their tracks, so low stands. ADD TO SS-QB-C03-A01 (R1-C02-003): 'In SongFacts.FingerprintText build one text per track and join them in ordinal order, as PartFingerprint.MusicKey does, so that a song with its tracks in another order is the same music (R9-K06-003). Test: the same song with two tracks changed round is the same music, with one other note it is not.'"
+    }
+  },
+  "extra": [
+    {
+      "id": "R9-VK06-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With Shortest part and Longest part close together, a long section is cut into parts that end in a crumb, although even parts would fit",
+      "problem": "You set Shortest part to 4 and Longest part to 6. A section of 15 bars is then cut into 4, 4, 4 and 3 bars, although 5, 5 and 5 would keep both limits. With 8 and 12, a section of 26 bars becomes 12, 12 and 2 bars. This also happens in the middle of a song, where a part shorter than the shortest part should not exist at all. No note says so. When the longest part is at least twice the shortest, as in the starting values 4 and 32, it does not happen.",
+      "proof": "src/GuitarProWizard.Core/Splitting/SplitRules.cs:249-271 (FindBestCutInside) takes the latest place on the 4-bar grid (:320) and does not ask whether the rest can still be cut into parts between the two limits. The guard at :252-255 only helps when the rest is one part. The short parts are joined before the long ones are cut (src/GuitarProWizard.Core/Splitting/Splitter.cs, ApplyRules), so nothing repairs the crumb. The way without a grid place is right: src/GuitarProWizard.Core/Analysis/CutRules.cs:20 (EvenCutLength) has the aim 'so no piece ends up shorter than the minimum when that can be avoided'. src/GuitarProWizard.Core/Analysis/SectionFinder.cs:117-135 (FindBestCandidate) does the same with songs without section names: 15 bars at 4 and 6 are cut at 4, 8 and 12. Worked out with an own rebuild for stretches without marks inside: for limits up to 16 and 32 bars it happens in 96 of 392 pairs, all of them with a longest part under twice the shortest less one. In the 553 .gp3, .gp4 and .gp5 songs with section names, counted by section length alone, 349 sections in 225 songs get such a crumb with 4 and 6, and 184 sections in 141 songs with 8 and 12. The guide (docs/manual/guide.md:2191-2193) says that a part shorter than the shortest part joins the part before it and that a long part is cut at the best place inside it.",
+      "how_to_see": "Cut By sections with Shortest part 4 and Longest part 6 a song that has a 15-bar section without repeat signs: its last part has 3 bars.",
+      "root_cause": "The 4-bar grid is preferred without looking whether the rest can still be cut within both limits.",
+      "fix": "A small helper in CutRules says whether a length can be cut into parts between the shortest and the longest: length divided by longest, rounded up, is not more than length divided by shortest, rounded down. In CutPriority a place that is only on the 4-bar grid counts only when the rest passes this test, or when the whole stretch does not pass it either; section names and repeat signs keep their priority. When no place is left, the even cut is taken as now. In SectionFinder a place that has only grid points obeys the same rule. Tests: 15 bars at 4 and 6 give 4, 6, 5; 26 bars at 8 and 12 give 8, 8, 10; 10 bars at 4 and 5 give 5 and 5; 5 bars at 4 and 4, which cannot be cut cleanly, stay as today; 40 bars at 4 and 32 stay as today.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "id": "S26",
+  "round": "r15",
+  "checked": [
+    "All 1,948 task files SS-QB*.json: every sentence of four words or more that a task tells the builder to show, speak, write into a report or write into the guide (1,047 sentences) was taken out with a script and read",
+    "Every button, menu, setting and page name inside these sentences was compared by script with the names in the program and the guide of today",
+    "Groups compared with each other and with the program's sentences of today: dead notes, slides and hammer-ons that lose their next note, harmonics, copy and paste to tracks, track names with numbers, text tab and MIDI opening notices, files left out of a run, cut repeats and jumps in parts, sound bank, MIDI keyboard, audio add-on, song PDF, tempo and pickup messages, tuning and capo, the spoken cursor and its additions, file names with bars, words for ticking a box and for unzipping",
+    "Build order of the tasks named below, to see which sentence is written last"
+  ],
+  "already_known": [
+    "R14-Q14-004 corrects 'Settings, Sound' and 'Settings, MIDI input' in the planned sentences",
+    "R14-Q14-001, R14-Q14-002 and R14-Q14-003 correct renamed choices and the word 'check' in the program's texts of today",
+    "R8-J09-003 settles the form of a track name with its number when two tracks have one name",
+    "R6-U02-001 and R14-Q20-003 already keep the notices about cut repeats from standing twice",
+    "R12-N04-006, R12-U06-001 and R11-VU02-001 fit the names and neighbours they will have when they are built"
+  ],
+  "not_checked": [
+    "How a screen reader really pronounces a note name such as C#4 (needs the running app and a screen reader)",
+    "How the long sentences break in their windows (needs the running app)"
+  ],
+  "findings": [
+    {
+      "id": "R15-S26-001",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned message for a selection of dead notes calls them 'muted notes', a name that no button or menu has",
+      "problem": "R10-L01-002 and R12-N14-001 plan the message 'Muted notes have no pitch, so nothing was changed.' The program calls such a note a 'Dead note' on its button, in the menus, in the key list and in the guide. 'Muted' is used for a track that is switched off, and 'Palm mute' is another mark. A beginner who selected some x notes looks for a mute that does not exist.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTools.cs:859 (EditorTool dead-note): the name is 'Dead note'. src/GuitarProWizard.Core/Editing/NoteMarkCommand.cs:15 (DeadNote): 'Dead note'. src/GuitarProWizard.App/Sound/AudioExportJob.cs:25 (NothingToHearSentence): 'every track is muted' means the track switch. docs/manual/guide.md:466: 'Palm mute, Let ring, Dead note (written as an x)' are separate marks. The words 'Muted notes have no pitch, so nothing was changed.' stand in the plans SS-QB10-C05-B02 (R10-L01-002) and SS-QB12-C11-B02 (R12-N14-001). The spoken cursor of R4-U09-003 says 'dead note'.",
+      "how_to_see": "Read the two plans beside the Technique menu and the guide line on Touch.",
+      "root_cause": "The plans use the word of the code comments ('dead (muted) notes') in place of the name on the button.",
+      "fix": "ADD TO SS-QB10-C05-B02 (R10-L01-002): 'The message is: Dead notes have no pitch, so nothing was changed. The program calls these notes Dead note everywhere; muted is the word for a track that is switched off. Keep the sentence in one constant that the piano roll uses too.' ADD TO SS-QB12-C11-B02 (R12-N14-001): 'Up and Down use the constant of SS-QB10-C05-B02: Dead notes have no pitch, so nothing was changed. Do not write a second sentence with Muted notes.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S26-002",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Five planned tasks write the message about lost slides and hammer-ons in three wordings, and the Displace tools, named as the model, keep wrong English",
+      "problem": "R10-L05-002, R13-P10-002, R13-VP07-001, R6-G08-005 and R14-VQ05-001 each add a message that slides or hammer-ons lost their next note. They write it in three ways: '3 hammer-ons or slides', '1 slide or hammer-on' and '1 hammer-on'. Two of them say that these are the words of the Displace tools, but those tools say 'slides and hammer-ons', and for one mark they say '1 slide or hammer-on that lost their next note', which is wrong English. No task corrects that.",
+      "proof": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:107 (Apply): $\"Dropped {droppedLinks} {(droppedLinks == 1 ? \"slide or hammer-on\" : \"slides and hammer-ons\")} that lost their next note.\" gives 'Dropped 1 slide or hammer-on that lost their next note.' Plans: SS-QB13-C03-A01 (R13-P10-002) and SS-QB10-C06-B05 (R10-L05-002): 'Dropped 3 hammer-ons or slides that lost their next note.'; SS-QB13-C06-C06 (R13-VP07-001): 'the sentence the Displace tools have: Dropped 1 slide or hammer-on that lost its next note.'; SS-QB6-C09-C04 (R6-G08-005), 'in the words of the Displace tools', and SS-QB14-C05-C06 (R14-VQ05-001): 'Dropped 1 hammer-on that lost its next note.' SS-QB13-C03-A01 is built first of the five.",
+      "how_to_see": "Use Rhythmic displacement so that exactly one slide loses its next note and read the message; then compare the sentences in the five plans.",
+      "root_cause": "The sentence is built inside one command, so every plan writes it again from memory.",
+      "fix": "ADD TO SS-QB13-C03-A01 (R13-P10-002): 'Make the sentence in one small Core method that gets the number: Dropped 1 slide or hammer-on that lost its next note. For more than one: Dropped 3 slides or hammer-ons that lost their next note. Use it in DisplaceCommand.Apply too, whose text for one mark says their in place of its. Test the method with 1 and 3.' ADD TO SS-QB10-C06-B05 (R10-L05-002): 'Take the sentence from the method of SS-QB13-C03-A01 (slides or hammer-ons, in this order).' ADD TO SS-QB6-C09-C04 (R6-G08-005): 'Take the sentence from the method of SS-QB13-C03-A01: Dropped 1 slide or hammer-on that lost its next note.' ADD TO SS-QB13-C06-C06 (R13-VP07-001): 'Take the sentence from the method of SS-QB13-C03-A01.' ADD TO SS-QB14-C05-C06 (R14-VQ05-001): 'Take the sentence from the method of SS-QB13-C03-A01: Dropped 1 slide or hammer-on that lost its next note.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S26-003",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The notice after opening a text tab gets two planned sentences about the same rows, and with two instruments they contradict each other",
+      "problem": "R3-U01-002 adds '10 rows without bar numbers were read as one track, one after the other.' to the notice, and R12-N04-003 later adds '20 rows were read as 2 tracks.' to the same notice for the same step. Neither plan says that the second takes the place of the first. A tab for guitar and bass would then say that its rows are one track and, in the next sentence, that they are two tracks.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorSongs.cs:139-153 (TextTabNotice) puts all sentences one after the other into one notice. SS-QB-C01-B21 (R3-U01-002): 'let TextTabNotice add one sentence, for example 10 rows without bar numbers were read as one track, one after the other.' SS-QB12-C01-B09 (R12-N04-003), built later: 'so the notice says what was done: 20 rows were read as 2 tracks.' Both count the rows that JoinRows put together.",
+      "how_to_see": "Read the two plans one after the other for a text tab with ten rows of guitar and ten rows of bass by turns.",
+      "root_cause": "The second plan was written for its own case and does not name the sentence that is there by then.",
+      "fix": "ADD TO SS-QB12-C01-B09 (R12-N04-003): 'This sentence takes the place of the one from SS-QB-C01-B21 (10 rows without bar numbers were read as one track, one after the other); the notice never has both. It is made from the number of rows and of tracks and stands only when rows without bar numbers were joined: 10 rows were read as one track. or 20 rows were read as 2 tracks. Test: ten rows of guitar and ten of bass by turns give one sentence with 20 and 2; ten rows of one guitar give one sentence with 10 and one track.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S26-004",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In Move to track the planned sentences write a track as '2: Bass', while the sentence beside them writes 'track 2 (Bass)'",
+      "problem": "R5-F09-004 plans 'This song has no track 2: Bass. Use Move to track to choose one.' and '4 notes are copied to 2: Bass and 3: Piano' for the Move to track window. The same line of that window says today '4 notes move to track 2 (Bass).' So the line changes its style when the box Copy instead of move is ticked, and 'copied to 2: Bass' lacks the word track. The form with the colon belongs to the lists only.",
+      "proof": "src/GuitarProWizard.Core/Editing/RollTrackTools.cs:98-116 (PreviewMove): the copy branch gives the planned sentence, the other branch gives $\"... to track {target + FirstTrackNumber} ({screen.Score.Tracks[target].Name}).\" SS-QB5-C08-C01 (R5-F09-004) holds both planned sentences. The other planned sentences with a number and a name also write 'track 3 (Piano)' (SS-QB7-C09-B08, R7-U07-001) and 'Track 5 (Bass)' (SS-QB12-C06-C04, R12-N07-002).",
+      "how_to_see": "Read the two branches of PreviewMove with the plan's sentence in the copy branch.",
+      "root_cause": "The plan took the text of the drop-down list for the sentence.",
+      "fix": "ADD TO SS-QB5-C08-C01 (R5-F09-004): 'In sentences a track is written as PreviewMove writes it today: This song has no track 2 (Bass). Use Move to track to choose one. And: 4 notes are copied to track 2 (Bass) and track 3 (Piano). The form 2: Bass stays in the lists and tick boxes only.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S26-005",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The new message about a damaged sound bank tells people to 'install ScoreShaper again', although an earlier repair takes this wrong advice away",
+      "problem": "R10-U07-001 plans '... Put the Sounds folder back next to ScoreShaper.exe, or install ScoreShaper again.' R1-U01-003 found that nothing can be installed, because ScoreShaper is a zip, and changes exactly these words to 'or unzip ScoreShaper again (right-click the zip, Extract All)'. The task of R10-U07-001 is built later and would write the wrong advice back.",
+      "proof": "src/GuitarProWizard.App/Sound/AudioExportJob.cs:23 (BuiltInMissingSentence) is the sentence that both plans change. SS-QB-C16-B03 (R1-U01-003, execution order 1227.96): 'replace or install ScoreShaper again with or unzip ScoreShaper again (right-click the zip, Extract All)'. SS-QB10-C17-C03 (R10-U07-001, execution order 1229.13): the full new sentence ends with 'or install ScoreShaper again.'",
+      "how_to_see": "Read the two plans in the order in which they are built.",
+      "root_cause": "The later plan was written from the program of today and not from the sentence that is there by then.",
+      "fix": "ADD TO SS-QB10-C17-C03 (R10-U07-001): 'In the sentence for the built-in bank only the ending changes: in place of or install ScoreShaper again it says or unzip ScoreShaper again (right-click the zip, Extract All), as SS-QB-C16-B03 has written it by then. Never write install ScoreShaper again: there is no installer.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S26-006",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The new sentence for the last ticked track says 'Check another track first', the word that a later task takes out of the same page",
+      "problem": "R11-VU01-001 plans 'At least one track must stay. Check another track first.' above the track boxes. R14-Q14-003 decides that a box is 'ticked' and that 'check' means to look whether something is right, and it changes the sentence right above to 'Tick the tracks that go into the new files.' Its list of places does not hold the new sentence, so the two lines would use two words for one click, and 'Check another track first' reads like an order to listen to a track.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:463-464: the caption 'Check the tracks that go into the new files.' and directly under it SongTracksText, which will show the new sentence. SS-QB11-C13-C04 (R11-VU01-001) holds the sentence; SS-QB14-C18-C04 (R14-Q14-003) lists its places and does not name it. SS-QB11-C13-C04 is built first.",
+      "how_to_see": "All settings, Tracks: read the caption with the words of R14-Q14-003 and the line under it with the words of R11-VU01-001.",
+      "root_cause": "The list of places in R14-Q14-003 was made from the program of today, without the sentences that other tasks add.",
+      "fix": "ADD TO SS-QB11-C13-C04 (R11-VU01-001): 'The sentence is: At least one track must stay. Tick another track first.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S26-007",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The same tick box is called 'MusicXML as .xml' in one planned sentence and '.xml' in the other",
+      "problem": "R9-K18-002 plans that the front page names the tick box with the name it has on the page, 'MusicXML as .xml'. R14-Q14-003, which is built later and works on the same sentence, writes 'tick .xml under File types to read them'. No box is called '.xml'; the names on the page and in the guide are 'MusicXML as .xml'. The front page and the line after a run would then name one box in two ways.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:142: CheckBox Content=\"MusicXML as .xml\". docs/manual/guide.md:66 and :2372: 'tick MusicXML as .xml under File types'. src/GuitarProWizard.Core/Loading/SourceScanner.cs:175 (SkippedFiles.Describe) puts only the ending into the sentence. SS-QB9-C17-C03 (R9-K18-002): 'with the name the box has on the page (MusicXML as .xml under File types)'. SS-QB14-C18-C04 (R14-Q14-003): '(tick .xml under File types to read them)'.",
+      "how_to_see": "Read the two plans beside the tick boxes under File types.",
+      "root_cause": "R14-Q14-003 changes only the verb in the sentence of today and does not take over the box name that R9-K18-002 asks for.",
+      "fix": "ADD TO SS-QB14-C18-C04 (R14-Q14-003): 'The sentence in SkippedFiles.Describe names the box as it stands on the page: 2 .xml files (tick MusicXML as .xml under File types to read them). For the other endings it is the box of that ending, for example Guitar Pro 5 (.gp5). The front page sentence of SS-QB9-C17-C03 takes the same words from the same small list of ending and box name.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S26-008",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "The new spoken note names with an octave would say sharps as the sign '#', while the same sentence says 'C sharp' in words",
+      "problem": "R1-U09-001, R11-VU09-001, R11-VU09-002 and R4-U09-002 add note names with the octave to what a screen reader says, such as 'C4', 'the beat has D4' and 'lowest E2'. Their examples have no sharp or flat. The spoken cursor of today turns the signs into words ('C sharp', 'B flat'), because a screen reader reads or skips the sign '#', but this works only for names without an octave. The usual name with an octave is written 'C#4', so one sentence could hold 'C#4' at its start and 'C sharp' at its end.",
+      "proof": "src/GuitarProWizard.Core/Editing/SpokenCursor.cs:89-91 (NameWords): 'The note name as it is said, spelled for the bar's key: C sharp, B flat, A' replaces # and b by words in KeySpelling.NameOf, which has no octave. The plans SS-QB-C09-A06 (R1-U09-001: 'the note name with its octave (from Cursor.Pitch)'), SS-QB11-C09-B03 (R11-VU09-001), SS-QB11-C13-C03 (R11-VU09-002) and SS-QB-C13-B22 (R4-U09-002: 'lowest E2') name no way to say a sharp or flat. SS-QB10-C09-C05 (R10-L19-003) adds a name with octave for the eye, 'Bb4' and 'A#4'.",
+      "how_to_see": "Follow the plan of R1-U09-001 for a piano staff with the cursor on C sharp and compare it with the last word of the sentence of today.",
+      "root_cause": "The planned examples use only natural notes, so the words for sharps and flats were not settled.",
+      "fix": "ADD TO SS-QB-C09-A06 (R1-U09-001): 'Every spoken note name with an octave is made by one method beside NameWords in SpokenCursor, with the spelling of the bar and the signs as words: C sharp 4, B flat 3, D 4. Test: the cursor on a sharp of a piano staff gives a sentence with C sharp 4 and without the sign #.' ADD TO SS-QB11-C09-B03 (R11-VU09-001): 'The notes of the beat are named with the method of SS-QB-C09-A06, so a chord says D 4 and F sharp 4.' ADD TO SS-QB11-C13-C03 (R11-VU09-002): 'The entered note is named with the method of SS-QB-C09-A06: C sharp 4. Bar 1, beat 2, quarter rest.' ADD TO SS-QB-C13-B22 (R4-U09-002): 'The lowest note is named with the method of SS-QB-C09-A06: lowest F sharp 2.'",
+      "open_task": null
+    }
+  ]
+}

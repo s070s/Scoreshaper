@@ -1,0 +1,112 @@
+{
+  "id": "U06",
+  "round": "r9",
+  "checked": [
+    "Journey 'ninth' on paper with the songs at places 855, 1146, 275 and 566 of the sorted input folder (1,162 files), read from their bytes: 'Psychotic Waltz-Faded-10-24-2016.gp' (197 bars, tuned a half step down), 'Yngwie Malmsteen - I Am A Viking.gp3' (108 bars, a half step down, many slides and hammer-ons), 'Death - Zero Tolerance (ver 2).gp5' (192 bars, D standard, up to fret 24, harmonics) and 'King Diamond - At The Graves.gp3' (205 bars, seven keyboard parts written as tab, two tracks tuned very high)",
+    "Chains of changes there and back, note by note, with a copy of the placing rules (StringPlacer): guitar 6 to 9 to 6 strings, bass 4 to 6 to 4, a whole step up and back, a whole step down and back, capo on fret 2 and off. In the four songs every note has its old pitch at the end; many stand on another string (known, see already_known); no track that took the first step was refused on the way back",
+    "The same five chains over the whole folder (6,278 stringed tracks): no healthy note ends on another pitch. The only differences are notes that have no fret in the file. 35 track runs are refused on the way back, nearly all keyboard parts or notes at the very top of the neck, and the sentence they get is true",
+    "Read completely for the chains: Tunings, TuningWindowState, TuningTool, TuningCommands (with the chord boxes), TuningStore, ChangeInstrumentTool, ChangeInstrumentCommand, Repitcher, NoteRefretter, RefretTool, RefretCommand, HarmonicPitches, PitchCommands, BarRules, BeatSnapshot, DuplicateTrackCommand, NewTrackCommand; an octave up and down with Transpose",
+    "Scale and chord book for an own 9-string tuning (C#1 F#1 B1 E2 A2 D3 G3 B3 E4) and a 6-string bass: ScaleFinder, ScaleFinderTool, ChordLibrary, ChordLibraryState, ChordShapes, ChordVoicings, ChordPlacement, ChordBoxWindowState, ChordCommands; the search for chord shapes counted for 6, 7, 8, 9 and 10 strings",
+    "Fretboard pane and piano keyboard: Fretboard, FretboardControl, FretboardPaneViewModel, PaneHighlight, PaneNotes, PaneEntry, PaneSound, PianoKeyboard",
+    "Tuner with every string of the 9-string and the bass: TunerTool, TunerPitch, TunerWindow",
+    "Playable range warnings: TrackRanges, TechniqueRangeTool",
+    "A tab for a friend: TextTabWriter and TextTabReader with 3 to 10 strings, and the guide's chapters on tuning, capo, fretboard, chord library, chord box and text tab"
+  ],
+  "already_known": [
+    "R1-C06-010 (strings are counted from the low end, so notes move to other strings and do not come back: guitar 6 to 9 to 6 moves 1,772 notes in the four songs)",
+    "R3-U06-001 (capo on and off does not bring the song back)",
+    "R2-U06-003 and R6-U06-001 (notes that stand elsewhere after a change; high frets stop a new tuning)",
+    "R6-U06-002, R6-U06-003, R6-U06-005 (range warnings and the question after a new tuning)",
+    "R7-U06-002 (natural harmonics become artificial on the way out)",
+    "R6-G03-002 (notes without a fret number)",
+    "R1-U06-001, R2-U06-002, R2-U06-004, R2-U06-005, R1-C14-001 (Tuning window)",
+    "R1-C06-013 (held notes over a beat in between)",
+    "R2-B15-001 (trills)",
+    "R1-U06-006 (range of a 6-string bass)",
+    "R1-C17-018 (Fretboard pane keeps the old strings after a new tuning)",
+    "R3-D12-003, R5-U06-002, R9-K08-004, R6-G10-001 (Fretboard pane and keyboard)",
+    "R3-D12-008 (Chord box window with 9 or 10 strings)",
+    "R1-C12-009, R1-U06-007 (Tuner with many or very low strings)",
+    "R4-VE12-001, R9-K03-002 (chord shapes whose lowest note is not the promised one)",
+    "R1-C01-012, R5-U06-001, R3-U01-001 (text tabs that are read wrongly)",
+    "R2-B15-009, R7-H12-002 (notes above fret 24 lock their bars)"
+  ],
+  "not_checked": [
+    "Nothing was seen or heard in the running app: the look of the fretboard pane, the printed pages, the tuner with a real instrument",
+    "How long the chord library really takes on a 9- or 10-string track; the times below come from a copy of the search in JavaScript on this computer",
+    "My copy of the placing rules treats a harmonic as a plain note; harmonics were followed in the C# by hand and counted on their own, only in .gp3, .gp4 and .gp5 files",
+    "Pictures for a left-handed player are not promised anywhere in the app or the guide, so their absence is not reported"
+  ],
+  "findings": [
+    {
+      "id": "R9-U06-001",
+      "area": "performance",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Chord library makes the window stand still for a moment at each choice on tracks with 9 or 10 strings, most with big chords",
+      "problem": "You build a chord book for a 9-string guitar. Each time you choose another root, chord or inversion, the app looks for every possible shape before it shows thirty of them. For a major 13 chord on nine strings these are about 50,000 shapes, on ten strings about 200,000. Meanwhile the window does not react. With six or seven strings nothing is noticed.",
+      "proof": "src/GuitarProWizard.App/ChordLibraryWindow.xaml.cs:71 (OnChordChanged) calls state.Refresh on the window's thread, and src/GuitarProWizard.Core/Editing/ChordLibraryState.cs:25 does it once more when the window opens. src/GuitarProWizard.Core/Editing/ChordLibraryState.cs:74 asks src/GuitarProWizard.Core/Editing/ChordLibrary.cs:56 (Fingerings) for all shapes and line 58 keeps 30. src/GuitarProWizard.Core/Pitch/ChordShapes.cs:43-56 (FindAll) stores every shape and sorts them all, and builds a text of every shape for the last sorting rule (line 56). Each fret that is tried makes a new list (src/GuitarProWizard.Core/Pitch/ChordShapes.cs:106), each one that fits another (line 112) and a second pass over all strings for every tone (line 113). src/GuitarProWizard.Core/Pitch/Tunings.cs:240 allows 10 strings. Counted with a copy of the search, major 13, the worst root: 6 strings up to 122 shapes, 7 strings 799, 8 strings 9,628, 9 strings (C#1 F#1 B1 E2 A2 D3 G3 B3 E4) 50,826, 10 strings 175,333 and more. The copy in JavaScript, which makes the same lists, took on this computer at most 9 ms for 6 strings, 97 ms for 8, 377 ms for 9 and 1,283 ms for 10 (minor 13); the C# was not timed. The tests of the library use 4 and 6 strings (tests/GuitarProWizard.Tests/Editing/ChordFitLibraryTests.cs:65-73).",
+      "how_to_see": "Give a guitar track ten strings in the Tuning window, open Tools, Harmony, Chord library, choose Major 13 or Minor 13 and go through the roots with the arrow keys.",
+      "root_cause": "The search was written for six strings: it keeps and sorts everything, although only thirty lines and a number are shown.",
+      "fix": "In ChordShapes.Search hand the lowest and highest fretted fret and the tones found so far (one bit for each tone) down from string to string, so that neither FitsTheHand nor Consider makes a list. Let FindAll take the number of shapes that is wanted: count every shape, but keep only the best ones in the present order, and compare the frets themselves in place of a text. Fingerings asks for 30 and gets the total with them. Find uses the same search and gets faster too. Build it together with R9-K03-002 and R4-VE12-001, which change the rule for the lowest tone in the same lines. Tests: for 4, 6, 7 and 8 strings and every chord kind the first 30 shapes and the total are the same as those of a simple search in the test; for 10 strings and Minor 13 the list that is kept never holds more than 30 shapes.",
+      "open_task": null
+    },
+    {
+      "id": "R9-U06-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Natural harmonics do not come back when the old tuning is set again: they end as artificial harmonics on fret 0",
+      "problem": "You retune a song a whole step down with Keep the sound and later set the old tuning again. All pitches are right, but a natural harmonic on fret 5 or 12 is now an artificial harmonic on fret 0. An open string has no fretted note for that, so the tab shows something nobody plays, and the fret where you touch the string is gone from the number. The same happens when a run moves a song down and another run moves it up again.",
+      "proof": "On the way out src/GuitarProWizard.Core/Pitch/StringPlacer.cs:375 (NaturalHarmonicPlacement) writes an artificial harmonic when the open string has no natural place for the pitch; that is R7-U06-002. On the way back the note is artificial, so src/GuitarProWizard.Core/Pitch/StringPlacer.cs:343-346 (PlacementOn) only works out a fret and never asks whether the note is a natural harmonic again; HarmonicPitches.TryNaturalNode is asked for natural ones only (line 370). FitsFrets (line 380) accepts fret 0. Worked through with 'A Dark Halo - Burn It All.gp5', Guitar1, bar 134, a harmonic on fret 5: it sounds 24 above the open string. A whole step down: 26 above the string is no natural place (src/GuitarProWizard.Core/Pitch/HarmonicPitches.cs:12-18 knows 12, 19, 24 and 28), so it becomes artificial on fret 26 - 24 = 2. Back again: 24 - 24 = fret 0, still artificial. src/GuitarProWizard.Core/Pitch/Repitcher.cs:135-136 writes it, for the Tuning window, the capo and a run alike. In the .gp3, .gp4 and .gp5 songs of the input folder all 4,136 natural harmonics in 174 songs would end like this, because a whole step more never meets a natural place. The planned repair of R7-U06-002 looks for another string on the way out and does not touch the way back. No test in tests/GuitarProWizard.Tests/Pitch/RepitchTests.cs sets a tuning back.",
+      "how_to_see": "Open 'A Dark Halo - Burn It All.gp5', track Guitar1. Tuning, a whole step down on every string, Keep the sound, Apply; then set the old tuning the same way. Go to bar 134: the harmonic on fret 5 of the highest string is an artificial one on fret 0.",
+      "root_cause": "The change from natural to artificial is a one-way step: the rule that finds natural places looks only at notes that are still natural.",
+      "fix": "In PlacementOn, for an artificial harmonic whose new fret is 0: write a natural harmonic. Its fret is the place given by TryNaturalNode for the pitch above the open string, else the harmonic's own place (HarmonicValue, rounded to a fret); the sound stays the same, because both kinds add the same amount to the open string. Every other artificial harmonic stays as it is, also when a natural one with the same sound exists, because the player may want it. Build it with R7-U06-002 and count these notes in its sentence too. Tests in RepitchTests: natural harmonics on frets 4, 5, 7 and 12, a whole step down and back, have the same kind, string, fret and pitch as before; a harmonic that was artificial on fret 3 keeps its kind; a held harmonic keeps one string over its tie.",
+      "open_task": null
+    },
+    {
+      "id": "R9-U06-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Chord box window goes on saying 'Tuning changed: this box was drawn for other strings' after the old tuning is set again",
+      "problem": "You try a capo or another tuning and then set the old one again by hand. The chord boxes fit their strings again, but the Chord box window still says that they were drawn for other strings. The sentence is even saved with the song. It goes away only when you open each box and press OK.",
+      "proof": "src/GuitarProWizard.Core/Editing/TuningCommands.cs:264-274 (ChordBoxTuning.Write) gives every box that is kept as a drawing an id that ends in ':tuning'. The id does not say for which strings the box was drawn, and at the next change line 264 leaves out the boxes that have the ending already, so nothing ever takes it away except Undo (line 277). src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:41 shows the sentence of src/GuitarProWizard.App/ChordBoxWindow.xaml:44 for that ending alone. A Guitar Pro file keeps the id, because alphaTab writes and reads it as the id of the diagram. Capo and Change instrument use the same command (src/GuitarProWizard.Core/Editing/TuningCommands.cs:313, src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:70). In the .gp3, .gp4 and .gp5 songs of the input folder 382 of 2,283 chord boxes, in 25 of 36 songs, are such drawings, for example the G5 in bar 21 of 'Alice in Chains - Would (ver 2).gp4'. tests/GuitarProWizard.Tests/Editing/ChordBoxTuningTests.cs:46-81 covers one change, an edit and an undo, not the way back.",
+      "how_to_see": "Open 'Alice in Chains - Would (ver 2).gp4', track Rhythm Guitar 1. In the Tuning window set every string a whole step down, Keep the sound, Apply, and then set the old tuning the same way. Open Chord box on the G5 in bar 21: the sentence about the changed tuning is there, although the strings are as before.",
+      "root_cause": "The box remembers only that the tuning changed, not which strings it was drawn for.",
+      "fix": "Write the strings the box was drawn for into the ending, for example ':tuning=40.45.50.55.59.64' (the open pitches with the capo, taken before the change). In ChordBoxTuning.Write a flagged box whose strings are the strings of the track again gets an id without the ending; a flagged box keeps its first strings when the tuning changes once more. ChordBoxWindowState.TuningChanged compares these strings with the track's own; the old ending without strings goes on counting as changed. Tests in ChordBoxTuningTests: another tuning and back takes the sentence away, also for a capo and also after saving and opening in between; two different changes keep it; undo of the way back brings it again.",
+      "open_task": null
+    },
+    {
+      "id": "R9-U06-004",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Fretboard pane: a note above fret 24 is drawn beside the fretboard, where you cannot see it or where it covers something else",
+      "problem": "Lead guitars and keyboard parts written as tab often have notes on frets 25 to 30. When the cursor stands on such a note, the Fretboard pane draws its circle to the right of the last fret, outside the picture. The board looks empty, as if there were no note. The piano keyboard below ends at fret 24 too and marks no key.",
+      "proof": "src/GuitarProWizard.Core/Editing/Fretboard.cs:46 fixes the board at 24 frets less the capo, however high the track goes. src/GuitarProWizard.Core/Editing/Fretboard.cs:116-121 (CentreOf) puts fret 27 at (27 + 0.5) columns of a board that has 25 columns, so the middle is two and a half columns behind its right end. src/GuitarProWizard.App/FretboardControl.cs:145-153 (DrawNotes) draws every spot of src/GuitarProWizard.Core/Editing/PaneNotes.cs:10 without a check, and the control does not cut its picture off (no ClipToBounds at src/GuitarProWizard.App/EditorView.xaml:541), while the board fills the whole width of the pane (src/GuitarProWizard.App/FretboardControl.cs:72). src/GuitarProWizard.Core/Editing/PianoKeyboard.cs:73 ends the keys at the same highest fret. In the input folder 1,578 notes on 80 guitar and bass tracks of 59 songs are above fret 24, and 16,342 on tracks with other sounds; together with capos 219 songs have a note that the board has no column for. Examples: 'Dream Theater - Lines In The Sand (ver 4 by dreamworld4321).gp5', John Petrucci Gtr. Solo, bar 34, fret 28; 'King Diamond - At The Graves.gp3', a keyboard part up to fret 27. What is seen beside the board was not looked at.",
+      "how_to_see": "Open 'Dream Theater - Lines In The Sand (ver 4 by dreamworld4321).gp5', track John Petrucci Gtr. Solo, show the Fretboard pane (Ctrl+F6) and put the cursor on the note with fret 28 in bar 34.",
+      "root_cause": "The board is as long as what may be typed, not as long as what the song already holds, and the drawing trusts that no note lies beyond it.",
+      "fix": "Give Fretboard a second number for the drawing: the higher of the present highest fret and the highest fret used on the track. ColumnCount, CentreOf, SpotAt, MarksIn and PianoKeyboard.ForStaff use it, so the note stands in a column of its own; the drawing gets the numbers 27 and 30 below the board. A click on a column above the highest fret that may be typed is refused with the sentence that typing gives. Rebuild the board after an edit as R1-C17-018 asks, because the highest used fret can change. Tests: a track with fret 28 has 29 columns, the centre of every spot at the cursor lies inside the picture, and the keyboard has a key for the note; a track without high frets has 25 columns as today; capo 5 with a note on fret 22 shows it.",
+      "open_task": null
+    },
+    {
+      "id": "R9-U06-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A text tab of a 3-, 9- or 10-string track is written, but opened again ScoreShaper says 'There is no tab in this file'",
+      "problem": "A track can have 3 to 10 strings, and Export as text tab writes all of them. ScoreShaper itself reads only tabs of four to eight lines. When the owner of a 9-string opens his own exported tab, he is told that the file holds no tab at all, although it is right there. In a file with several tracks such a track is left out without its name.",
+      "proof": "src/GuitarProWizard.Core/Pitch/Tunings.cs:240 (MostStrings 10; the fewest are 3, docs/manual/guide.md:564) sets what a track can have. src/GuitarProWizard.Core/Export/TextTabWriter.cs writes one line for each string without a limit, and its summary says that TextTabReader reads the text back. src/GuitarProWizard.Core/Loading/TextTabReader.cs:26-27 has FewestLines 4 and MostLines 8, and line 116 skips every other block of tab lines like ordinary text; with no block left the answer is NoTab (line 24). Even a longer list would not be enough alone: StandardTunings (lines 36-43) has tunings for four to eight lines only, and TuningOf (line 392) takes one by the number of lines. docs/manual/guide.md:686 does say 'four to eight lines', but the list of what a text tab cannot carry (docs/manual/guide.md:682) does not say that such a text cannot be opened, and the sentence of the app is not true. tests/GuitarProWizard.Tests/Export/TextTabRoundTripTests.cs:90 goes there and back with 4 and 7 strings.",
+      "how_to_see": "Give a guitar track nine strings in the Tuning window, choose File, Export as text tab, then open the .txt file with Open song.",
+      "root_cause": "The writer follows the strings of the track, the reader has limits of its own.",
+      "fix": "Let the reader take the limits from Tunings.MinimumStrings and Tunings.MostStrings, and add standard tunings for 9 lines (E B G D A E B F# C#) and 10 lines (with G# below) and, for 3 lines, the three high strings of the guitar's row in Tunings if it has one, else D B G. Three lines count as a tab only when every line begins with a string letter, so that three ruled lines in a text are not taken for music. When a block of tab lines still has too few or too many lines, say so in place of NoTab: 'The tab in line 5 has 11 lines; ScoreShaper reads 3 to 10.' Keep the order of checks of R5-U06-001 and R1-C01-012. Correct docs/manual/guide.md:686. Tests: a 9-string, a 10-string and a 3-string track written by TextTabWriter and read back have the same strings, frets and tuning; eleven lines give the new sentence; three lines without letters are ignored as today.",
+      "open_task": null
+    }
+  ]
+}

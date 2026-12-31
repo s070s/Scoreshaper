@@ -1,0 +1,81 @@
+{
+  "id": "Q10",
+  "round": "r14",
+  "checked": [
+    "2,065 pairs of 66 note tools (pitch, technique marks, loudness, timing, lengths, ties, tuplets, grace notes, texts, mirror and harmony tools) in both orders on 60 pieces of 60 real songs chosen by chance (seed 1024); 995 pairs always gave the same song",
+    "About 1,100 pairs of 47 bar, voice and track tools (insert, delete, copy, split and join bars, time and key signature, repeats, sections, tempo, tuning, capo, instrument, voices, merge, move and copy tracks) on 60 pieces, once at two places far apart and once at the same bar",
+    "105 pairs of 13 piano roll edits and a transpose of the score on 60 pieces, judged by start, length and pitch of the sounding notes",
+    "Run of the batch by reading and with a small copy of the rules: transpose and retune, transpose and split, keep tracks and track changes, pairs of track changes before and after the split, notation switches, practice speeds, one run against two runs",
+    "By reading: loop, speed, count-in and marked bars of the results; filter and search of the results; split method and 'Write out repeats'; loading a preset and changing a setting; mixer, track colours, pitch ranges and parts against moving, copying and saving tracks",
+    "Differences that must come from the order (length before swing, marks before added notes, tools that go by place, a set fret before a new tuning, copy a track and then edit it) were left out"
+  ],
+  "already_known": [
+    "R1-C05-002",
+    "R1-C05-004",
+    "R1-C06-013",
+    "R1-C09-014",
+    "R2-U04-004",
+    "R2-U06-004",
+    "R3-D05-003",
+    "R3-D20-003",
+    "R5-F04-001",
+    "R5-F04-003",
+    "R5-F04-004",
+    "R5-F08-001",
+    "R8-U07-001",
+    "R9-U03-003",
+    "R11-M07-001",
+    "R11-M11-003",
+    "R12-N09-003"
+  ],
+  "not_checked": [
+    "Nothing was run in the app; the results come from the rule copies and from reading the code",
+    "The rule copies leave some pairs open: Arpeggio on 24 of the 60 pieces and Join or Double followed by a text or chord name stopped in the copy, not in the app's code, and were not followed further",
+    "Differences between bar tools at the same bar (364 of 1,081 pairs) were looked at by kind and by a sample, not one by one",
+    "Piano roll edits were paired with one another and with transposing in the score only; loudness, curves and marks of roll edits in two orders were not run",
+    "Playing techniques switched off together with a transposition or a new tuning (harmonics) was read but not worked through with values",
+    "Whether a saved run differs in more than names and numbers between one run and two runs in a row was judged by reading only",
+    "The real songs hold no MIDI files, so how many held notes of MIDI songs are concerned by R14-Q10-002 is not counted"
+  ],
+  "findings": [
+    {
+      "id": "R14-Q10-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With two track changes after the split, a track number can also mean a copied, merged or split track, so the wrong track is removed or a part is not saved at all",
+      "problem": "In Track changes a number such as #2 means the song's second track, also in the parts. A track that an earlier change after the split has made (a copy, a merged track, the halves of Split by pitch) has no number of its own, so the program takes its place in the list as its number. That place is often the number of another track. Example: copy track #1, then remove track #2, both after the split: the bass goes and the new copy of the guitar goes too. With the two rows the other way round the copy stays. Nothing says that a second track was hit; the results only list the tracks that are left.",
+      "proof": "src/GuitarProWizard.Core/Building/ScoreBuilder.cs:33 (Build) remembers the song's number on each track of a part. src/GuitarProWizard.Core/Music/SongTrackNumbers.cs:16 (Of) takes the remembered number, else Index + 1. The new tracks come from a reloaded song (src/GuitarProWizard.Core/Loading/ScoreReader.cs:176-184, ScoreCopier.DeepCopy, which carries only the Keep tracks marks), so they have no number: src/GuitarProWizard.Core/Tracks/DuplicateOperation.cs:55-63 (CopiesOf), src/GuitarProWizard.Core/Tracks/MergeOperation.cs:38-40 (Apply), src/GuitarProWizard.Core/Tracks/SplitByPitchOperation.cs (Apply, BuildRangeTrack). src/GuitarProWizard.Core/Tracks/TrackListEditor.cs:87 (SetTracks) gives them their place, and src/GuitarProWizard.Core/Music/TrackRule.cs:71-72 (Matches) compares it with the rule. Worked through, all rows after split. (1) Guitar, Bass, Drums; Copy #1, Remove #2: after row 1 the list is Guitar [1], Guitar (copy) [no number, place 2], Bass [2], Drums [3]; #2 fits two tracks; left are Guitar and Drums. Remove #2 first, then Copy #1: Guitar, Guitar (copy), Drums. (2) Voice, Bass, Guitar 1, Guitar 2 with Keep tracks #2-4; Merge #3-4, then Remove #2: the part holds Bass [2] and the merged track [place 2]; both go, SetTracks throws 'no tracks would be left in the song' (:79), and src/GuitarProWizard.Core/Batch/SongProcessor.cs:603 skips every part with 'Nothing to save for this part.'. The other order saves the merged guitars. Before the split this cannot happen, because there no track has a remembered number and every number is one track (tests/GuitarProWizard.Tests/Tracks/TrackOperationTests.cs, OperationsRunInListOrder). The only test of numbers after the split has a single row (tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs:99). R5-F04-003 is about the box These tracks and R5-F04-004 about families; neither gives a new track a number.",
+      "how_to_see": "A song with Guitar, Bass and Drums, split every 8 bars. Tracks page, Track changes: 1. Copy tracks #1, When = After split; 2. Remove tracks #2, When = After split. Process: the parts hold Guitar and Drums; the copy is missing. Move row 2 up with the arrow and run again with Overwrite: Guitar, Guitar (copy) and Drums.",
+      "root_cause": "A track without a remembered number falls back to its place, also in a part whose other tracks have numbers of the song.",
+      "fix": "Let the changes hand the number on, in the three operations, with one small helper in SongTrackNumbers (Has and CopyFrom): a merged track takes the remembered number of the first merged track, each half of Split by pitch that of its source track, and a copy made by Duplicate gets the number 0, which no rule can name (it is reached by its name). Do this only when the source track has a remembered number, so the changes before the split stay as they are. The family table planned in R5-F04-004 is lost at the same reload: hand it on in the same helper. Tests in TrackOperationTests with remembered numbers: Copy #1 then Remove #2 keeps the copy; Merge #3-4 then Remove #2 in a part that holds the tracks 2 to 4 keeps the merged track; Split by pitch #1 then Remove #2 keeps both halves; the before-split test OperationsRunInListOrder stays green. Worked cases: check-q10.mjs in the audit's rule copies."
+    },
+    {
+      "id": "R14-Q10-002",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When a tie is taken off, the held part is struck at another loudness than the note it belonged to",
+      "problem": "A loudness that you set, or that came with a MIDI file, is kept only on the first part of a held note. When the tie goes, the second part becomes a note of its own and plays at the loudness of the mark in the score, mostly f. In a soft passage it jumps out. This happens with Remove tie and with every edit that takes a tie off by itself: typing another fret, deleting the first part, or a shorter length. If you take the tie off first and set the loudness afterwards, both notes are soft. The person edits one note and hears the next one get loud; nothing says so.",
+      "proof": "src/GuitarProWizard.Core/Editing/VelocityCommands.cs:33 (VelocityNotes.Collect) replaces every selected tied note by the first note of its tie (src/GuitarProWizard.Core/Editing/SkipRules.cs:160, FirstOfTie), so src/GuitarProWizard.Core/Editing/VelocityCommands.cs:76 (VelocityCommand.Apply) writes the exact velocity on that note only and leaves the loudness mark as it is. A MIDI file is read the same way: src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:34-36 gives the values to the beat where the note starts, and no code in src/GuitarProWizard.Core/Midi writes a loudness mark, so all marks are f. src/GuitarProWizard.Core/Editing/TieRelease.cs:48-70 (ReleaseFromBefore, ReleaseToAfter) changes the links and the tie flag only, although its comment (:7) says a released note 'sounds the same, only no longer held'. The released note then has no value, and src/GuitarProWizard.Core/Editing/NoteFilter.cs:290 (VelocityOf) and alphaTab's DynamicToVelocity give 15 + 5 x 16 = 95 for f. Worked through: a quarter note tied to a half note, both f; Set velocity 40 on both writes 40 on the quarter; Remove tie on the half note gives 40 and 95; the other order gives 40 and 40. Callers: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1092 (UntieCommand), :43 and :57 (ReleaseTies, ReleaseTiesOfShorterBeat), src/GuitarProWizard.Core/Editing/NoteCommands.cs:46 (NoteCommand.Apply, a typed fret), src/GuitarProWizard.Core/Editing/PitchCommands.cs:383. In 27 of 60 pieces of three bars from real songs the two orders of Set velocity and Remove tie left different values. R11-M11-003 has the same cause for Retrograde only, and its repair works inside RetrogradeCommand; R1-C05-004 is about the length of the first note; R11-M01-001 about the harmonic sign. No test looks at the loudness after a tie is taken off.",
+      "how_to_see": "Write a quarter note tied to a half note. Select both, Set velocity 40. Put the cursor on the half note, take the tie off and play: the first note is soft, the second one loud. Or open a soft MIDI song and type another fret on a note that is held over a bar line: the part after the bar line is struck loudly.",
+      "root_cause": "TieRelease cuts the links without giving the released note the loudness that was kept for the whole held note.",
+      "fix": "In TieRelease, before the links are cut: when the note that becomes a note of its own has no exact velocity and the first note of its tie (SkipRules.FirstOfTie) has one, give it that velocity; for ReleaseToAfter the same for the note after. Copy the velocity only: the start shift and the exact length belong to the first attack, and the accent stays there too. The beats of both partners are already in the undo snapshots of the callers (UntieCommand takes the beat before and the beat itself, the others TieRelease.Partners), and a snapshot copies the values. Use the same helper in the repair of R11-M11-003. Tests: velocity 40 on a tied pair, then Remove tie, a typed fret on the first part, delete of the first part and a shorter length each leave 40 on the second part; a tie of three parts cut in the middle; a held note without an exact velocity gets none; Undo gives the old state."
+    },
+    {
+      "id": "R14-Q10-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Changes are done from top to bottom' is not true when one track change is set to after the split, and with Whole song nothing on the page shows it",
+      "problem": "The Tracks page says that the track changes are done from top to bottom, and the rows are numbered. In fact all rows set to Before split run first and all rows set to After split later, wherever they stand. A copy or a new name in one row then finds other track names than the list promises, and a change does nothing or changes another track. With Whole song the box When is hidden, but a row that was set to After split earlier still runs last, so the person cannot see why row 1 comes after row 2.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:504 shows the sentence. src/GuitarProWizard.Core/Tracks/TrackOperationRunner.cs:20-25 (Apply) goes through the list once per timing and skips the rows of the other one; src/GuitarProWizard.Core/Batch/SongProcessor.cs:479 (ApplyBeforeSplitOperations) runs first, src/GuitarProWizard.Core/Batch/PartWriter.cs:66 (Write) later, also for a whole song. src/GuitarProWizard.App/SettingsPage.xaml:549 hides When for Whole song, and src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:169 says that such a song has no before or after, but the saved value stays in the row and is used. Worked through: tracks Lead and Bass; row 1 Copy \"Lead\", After split; row 2 Rename \"Lead\", Lead to Solo, Before split. From top to bottom gives Solo, Solo (copy), Bass. The run renames first; row 1 finds no \"Lead\" and the result is Solo, Bass with a note 'no tracks match'. The tooltip of When explains what the cut sees, not that the order of the rows changes; the guide (docs/manual/guide.md:2217) says only when When is shown.",
+      "how_to_see": "Split every 8 bars. Track changes: 1. Copy \"Lead\", When = After split. 2. Rename \"Lead\", replace Lead with Solo, When = Before split. Then choose Whole song: both boxes When disappear. Process: there is no copy.",
+      "root_cause": "The sentence was written for one list, while the rows run in two rounds; the hidden value is still used.",
+      "fix": "Let the sentence follow the rows: 'Changes are done from top to bottom.' while all rows have the same When, and 'Changes are done from top to bottom: first the ones before the split, then the ones after it.' when they differ and the song is cut. For a song that is not cut run all rows in one round in list order: when Split method is Whole song, ApplyBeforeSplitOperations takes every row and PartWriter none; the saved value stays for the day the song is cut again. The planned change of R5-F04-001 works on the same rows and should take the timing from the same small function. Add one sentence to the guide next to When. Tests: the two rows above with Whole song give Solo, Solo (copy), Bass; with Every N bars the order of the rounds stays; the sentence for equal and for mixed rows."
+    }
+  ]
+}

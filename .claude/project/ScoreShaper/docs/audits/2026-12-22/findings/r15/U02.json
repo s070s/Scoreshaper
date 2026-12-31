@@ -1,0 +1,102 @@
+{
+  "id": "U02",
+  "round": "r15",
+  "checked": [
+    "Walk 'a riff a day' with the songs at places 478 (Guns N' Roses - November Rain (ver 2).gp5), 769 (Nightwish-Gethsemane.gp5), 1060 (Testament - Sins Of Omission (ver 2 by jokplaza).gp5) and 189 (Black Sabbath - Sweet Leaf (ver 5).gp5), read by code, guide and visible texts",
+    "Making the riffs: preset '1-bar riffs from all songs, repeats left out' with Bars per part 1, 2 and 4 and Tracks = Guitars; worked out with the rules in rules10: 380, 311 and 220 different riffs from the four songs",
+    "No riff twice: the fingerprint of a part (meter, start, length, pitch, technique, loudness), claims inside a run, the list _reports/part-index.tsv between runs, the check after the run",
+    "Other songs next month: which of the 380 riffs stand in the other songs of the folder too (54 riffs; 945 songs hold at least one of them)",
+    "One tuning a week and harder and faster by week: {tuning}, {bpm} and {level} in the file name, the tempo, level and tuning filters, retuning of the parts",
+    "Cutting: tempo carried into a part, ties at both ends, repeat signs, endings, D.S. and Coda signs left in a part (songs 769 and 1060)",
+    "A sheet and a sound file for each day: PDF sheet of a part, Export as audio, its name, the metronome in it",
+    "Marks for learned riffs: pins, Recent and search in the files panel, search and chips in the results, the Pattern library with folders and search",
+    "Practice: notes strip, marked bars, Loop, Speed and Count-in in the results; Loop these bars, Loop and Speed trainer in the Editor",
+    "Counts over the whole folder (1,161 songs that can be read as plain data): tempo of each guitar part against the song's {bpm}, guitar parts of 2, 4 and 16 bars that end in silent bars"
+  ],
+  "already_known": [
+    "R1-C02-002",
+    "R1-C02-003",
+    "R1-C03-004",
+    "R1-C12-005",
+    "R1-C12-012",
+    "R1-U01-001",
+    "R1-U02-002",
+    "R1-U02-003",
+    "R2-B10-001",
+    "R2-B12-004",
+    "R2-B17-001",
+    "R2-U02-003",
+    "R3-D18-001",
+    "R4-U02-001",
+    "R5-U02-003",
+    "R6-U02-001",
+    "R6-U02-002",
+    "R8-U05-001",
+    "R10-U01-003",
+    "R15-VS14-001"
+  ],
+  "not_checked": [
+    "Nothing was run or heard: all statements come from reading the code, the texts and the songs, and the counts from the copied rules in rules10",
+    "How the sheets of 1-bar to 4-bar riffs really look on paper",
+    "The retuning of the riffs to a tuning a week was followed only as far as names, filters and the riff list; frets after a retune were not worked out for these songs",
+    "The command line program and the Audio page"
+  ],
+  "findings": [
+    {
+      "id": "R15-U02-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "{bpm} in the file name of a part is the main tempo of the song, also when the part itself is played at another tempo",
+      "problem": "A guitarist cuts his songs into riffs and puts {bpm} in the file name, to sort them from slow to fast. In a song with more than one tempo every file gets the same number. In 'Black Sabbath - Sweet Leaf (ver 5)' the bridge and the solo are played at 173 BPM, but their riffs are named 74 like all the others, so the fastest riffs of the song land among the slowest. The tempo inside the file is right, only the name is wrong. All settings says only '{bpm} tempo'. In the folder 35,089 of 367,470 one-bar guitar riffs, in 396 songs, are played at least 10% faster or slower than the number would say.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:849 (PlanOutputPaths) calls AddSongValues for each part, and src/GuitarProWizard.Core/Batch/SongProcessor.cs:899 sets values.Bpm = facts.MainTempo, the one number of the song; src/GuitarProWizard.Core/Export/FileNamer.cs:162 writes it. The bars of the part are not looked at. The part itself gets the right tempo in src/GuitarProWizard.Core/Building/PartFixer.cs (CarryTempo) from BarInfo.Tempo (src/GuitarProWizard.Core/Music/BarInfo.cs:17). The results page already avoids the same mistake: src/GuitarProWizard.App/ViewModels/ResultRow.cs:285-287 (TempoOf) names no tempo when the song's tempo changes, because it 'would then only be right for part of it'. The text on the page: src/GuitarProWizard.App/SettingsPage.xaml:806. Song 189: tempo marks 74 in bar 1, 173 at the end of bar 46 and 74 at the end of bar 83, so bars 47 to 83 start at 173. Song 478: {bpm} is 80, but the guitar parts from bar 137 on start at 92. R5-U02-003 is the same kind of fault for {tuning}, and R4-U02-001 only changes which tempo is the song's main one; neither gives a part its own tempo.",
+      "how_to_see": "Choose a folder with 'Black Sabbath - Sweet Leaf (ver 5).gp5', the preset '1-bar riffs from all songs, repeats left out' and the file name '{bpm} - {song} - {track} - bar {start:000}'. Press Preview and look at the names of the riffs from bar 47 on: they begin with 74. Open one in the Editor: its tempo is 173.",
+      "root_cause": "The tempo for the file name is taken from the facts of the whole song, although the name belongs to one part.",
+      "fix": "In PlanOutputPaths, after AddSongValues, set values.Bpm for a part to the tempo that lasts the longest inside the part's own bars, using the same rule and helper as SongLevel (after R4-U02-001: by seconds), rounded in the same way. For a whole song the number stays the main tempo of the song. Use one name for all practice speeds of a part, because the ending (70%) already says the speed. In SettingsPage.xaml:806 write '{bpm} tempo of the part'. Build it together with R1-U02-002 and R5-U02-003, which change the same values. Tests: a song with 74 and 173 BPM gives parts named 74 and 173; a part with both tempos gets the one that lasts longer; Whole song keeps the main tempo.",
+      "open_task": null
+    },
+    {
+      "id": "R15-U02-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the results, silent bars at the end of a part cannot be marked or looped, so a riff of four bars goes round after three bars or fewer",
+      "problem": "A riff often ends with a rest: three bars of music and one silent bar, then it begins again. In the results the notes strip ends at the last note, and the silent bars after it do not exist for the app. They cannot be marked, and Loop starts the riff again too early, so the player loses the four-bar feel and has no time to get back to the first position. In 'Nightwish-Gethsemane' the part of Guitar 1 from bar 77 to 80 has notes in bar 77 only: its loop is one bar long instead of four. In the folder 4,087 of 97,147 guitar parts of four bars end like this, in 855 of 1,161 songs. The Editor loops the same part at its full length.",
+      "proof": "src/GuitarProWizard.Core/Midi/NotePreview.cs:182 takes the end of the last note as the end of the part; src/GuitarProWizard.Core/Midi/NotePreview.cs:212 (BarBeatAt) and :216 (BarCount) therefore stop at the bar that holds the last note. The drag (StripBars.BarAtX, src/GuitarProWizard.Core/Playback/PracticeMarking.cs) and Shift+Right (src/GuitarProWizard.App/PartPreview.cs:336) use only these two. src/GuitarProWizard.Core/Playback/PracticePlayback.cs:115 and :123-128 (Make) count the bars in the same way and would refuse a longer loop with 'This part has 1 bars'. The MIDI file does know the length: src/GuitarProWizard.Core/Export/MidiJoiner.cs:109-112 says that alphaTab ends each track at the end of the part's last bar, and reads that end mark (:66), so dragged parts keep their silent bars. src/GuitarProWizard.Core/Midi/MidiFileReader.cs:20 (TolerantReading) does not keep the end marks. Silent bars inside a run of N bars stay in the part; only those before the first and after the last note of the track are taken off (Splitter.LeaveOutEmptyBars, src/GuitarProWizard.Core/Splitting/Splitter.cs:81). Other examples: song 478, Guitar 1 (Slash), bars 108 to 111 (bar 111 silent). Parts of 2 bars: 3,681; parts of 16 bars: 3,223. R10-U08-004 is about opening a MIDI file as a song and keeps the end mark for the import only; R7-VU08-002 is Play selection in the Editor; R2-B10-001 is a loop that stops by itself in a long rest.",
+      "how_to_see": "Make parts of 4 bars from the guitars of 'Nightwish-Gethsemane.gp5', one file per track. Select the part of Guitar 1 with bars 77-80, mark all bars in the notes strip and switch Loop on: only one bar can be marked, and the loop goes round after one bar. Open the same part in the Editor and loop it: it plays four bars.",
+      "root_cause": "The strip and the practice loop measure a part by its last note and not by its last bar.",
+      "fix": "Give MidiSong the EndTick that R10-U08-004 plans, and fill it for the practice playback too. As in MidiJoiner.LengthOf, take the shortest end mark of the tracks with notes, cut to whole bars, but never less than the bar of the last note; put this rule into one helper that MidiJoiner and the practice use. In NotePreview let BarCount, BarBeatAt, BarEndSeconds and DurationSeconds go to that end, so the silent bars are drawn as empty space and can be marked. In PracticePlayback.Make use the same number of bars. A file without a usable end mark is treated as today. The loop then ends in a rest, so build it after R2-B10-001, which keeps a loop going there. Tests: a part of four bars with notes in the first one has 4 bars and its loop lasts four bars; a last note that rings on past the last bar adds none; a MIDI file whose end mark stands at the last note is as today.",
+      "open_task": null
+    },
+    {
+      "id": "R15-U02-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Riff library: a riff file that you move into a folder of its own or rename is forgotten, and the next run saves the same riff again without a word",
+      "problem": "ScoreShaper has no mark for a riff that is learned, so a player sorts the files himself: he makes a folder 'Learned' in the save folder and moves the finished riffs there, or writes 'ok' in front of the name. The guide says that later runs into the same save folder remember the riffs already saved. But the list remembers only the exact place of each file. In the next month the moved riffs count as deleted: when they stand in the new songs too, they are saved once more, and when the old songs are still in the songs folder, every moved riff comes back as a new file. Nothing in the app or the guide says that the files must stay where they are. Of the 380 one-bar guitar riffs of the four songs, 54 also stand in other songs of the folder; 945 songs hold at least one of them.",
+      "proof": "src/GuitarProWizard.Core/Batch/PartRegister.cs:56-60 (Load) keeps a line only when a file lies at exactly the path in its fourth column; no other place is looked at. src/GuitarProWizard.Core/Batch/PartRegister.cs:69 (EarlierRunOwner) then finds no owner, so src/GuitarProWizard.Core/Batch/SongProcessor.cs:658-665 (SamePartElsewhere) lets the part be written. src/GuitarProWizard.Core/Batch/PartRegister.cs:91 and :105 (Save) write the list again without the lost line, so putting the file back later does not help either. The promise: docs/manual/guide.md:148. The known findings on this list look at other cases: R13-VU10-001 and R15-S19-001 at files that are only out of reach, R1-C02-002 at files written over, R9-U02-001 at corrected songs; with the repair of R15-S19-001 the line stays in the list but still does not hold a riff back.",
+      "how_to_see": "Run the preset '1-bar riffs from all songs, repeats left out' on a small folder. In the save folder make a folder 'Learned' and move some riff files into it. Press Process again: the moved riffs are written again, and the lines in _reports/part-index.tsv name the new files.",
+      "root_cause": "The list of saved riffs takes a file that is not at its old place for a file that was deleted on purpose.",
+      "fix": "In PartRegister.Load, when some files of the list are not at their place and the save folder can be reached, read the file names of the save folder once (all subfolders, not _reports and not 'MIDI for dragging') and look for each missing name. Found at exactly one place: keep the line with the new place. Not found, or found twice: as today. The search runs only when files are missing, so a normal run is not slower. A riff that was deleted is still saved again. A renamed file cannot be found this way, so add one sentence to docs/manual/guide.md:148: 'You can sort the riff files into other folders inside the save folder; a riff that you delete, rename or move out of it is saved again.' Build it with R13-VU10-001 and the repair of R15-S19-001, which change the same method. Tests in AcrossSongsTests: a riff moved into a subfolder is not written again and the list names the new place; a deleted one is written again; two files with the same name in two folders count as not found.",
+      "open_task": null
+    },
+    {
+      "id": "R15-U02-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Riff library: after a change of Match by, Match transposed or Match octaves no saved riff is recognised any more, and nothing says so",
+      "problem": "After the first month the player finds riffs that differ only in loudness or in one palm mute. The guide tells him how to change the recipe: Match by = Notes and rhythm, or Match transposed off. He does it and adds the songs of the next month to the same save folder. From then on ScoreShaper does not know a single riff of the first month: riffs that he has already learned are saved again from the new songs, although the page says that Also across songs works with earlier runs too. No notice tells him. With the four songs of this walk none of the 380 saved riffs keeps its sign in the list after either change.",
+      "proof": "The list holds only a finished hash for each riff, not the settings it was made with: src/GuitarProWizard.Core/Batch/PartRegister.cs:32 (IndexEntry) and :104 (Save). The text behind the hash depends on the settings: src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs:65 writes the technique of every note, which is empty with Notes and rhythm (src/GuitarProWizard.Core/Music/MusicReader.cs:69) and always holds at least the loudness with Exact (:134); :36-53 (PitchBase) counts the pitches from the lowest note, from its octave or from 0. src/GuitarProWizard.Core/Batch/PartRegister.cs:67-71 (EarlierRunOwner) compares hashes only, so no old riff is found; src/GuitarProWizard.Core/Batch/BatchProcessor.cs:140 loads the list without looking at the settings. The guide advises the change at docs/manual/guide.md:157-159, right after it says that later runs remember the saved riffs (:148), and docs/manual/guide.md:2208 says that Also across songs works with an earlier run. Worked out for songs 189, 478, 769 and 1060: 380 riffs with Exact and Match transposed, 356 with Notes and rhythm, 406 without Match transposed, and no text in common with the first set. R1-U02-003 is about old and new files of the same song side by side, not about the list; R1-C02-003 plans a version number for the list, which does not name the settings.",
+      "how_to_see": "Run the preset '1-bar riffs from all songs, repeats left out' on one song. Set Match by to Notes and rhythm on the Repeats page, put a second song that holds one of the same riffs into the songs folder in place of the first, and press Process with the same save folder: the riff is saved again, and no notice appears.",
+      "root_cause": "The list of saved riffs does not say with which compare settings its signs were made.",
+      "fix": "Put a short mark of the three settings in front of the hash in the second column (for example 'exact+transposed:' and the hash), so the number of columns stays four. The register looks up only entries with the mark of this run and keeps the others in the file, so going back to the old settings finds the old riffs again. When the list holds entries with another mark, add one notice to the run and to Preview: 'The riffs saved before were compared with other settings (Match by, Match transposed, Match octaves), so they can be saved again.' Say the same in one sentence after docs/manual/guide.md:159. Build it in the change that gives the list a new version (R1-C02-003). Tests in AcrossSongsTests: Exact, then Notes and rhythm gives the notice and keeps the old lines; back to Exact finds the first riffs again; the same settings twice give no notice.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,337 @@
+[
+ {
+  "id": "SS-QA-FIX-L09-C1",
+  "title": "Fix 2 ai-feel findings: QA-L09-011, QA-L09-022",
+  "objective": "QA-L09-011: Keep Select Odd/Even Beats and Select with Offset; take Select Alternating out of the menus and let Ctrl+Shift+L open Select with Offset with Pick set to Every Nth and Offset 0. Update the guide table and the Shortcuts words. QA-L09-022: Drop \"Selection\" from the three names (Transpose, Retrograde, Rotate Pitches), keeping the keys; rename Invert Intervals to \"Mirror Pitches\" or keep it and give it a key away from Ctrl+I. Update the guide tables and the Shortcuts words.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-011, QA-L09-022)",
+  "fr": [
+   "QA-L09-011 (low, ai-feel): Three Select tools pick grid points. Select Alternating is the same as Select with Offset with Pick Every Nth and Offset 0 (the tests say so). Select Odd/Even Beats counts from each bar start, while Odd in Select with Offset counts from the selection start. Near-identical tools that differ in small ways read as generated rather than designed. Low because each works as its own guide text says. Fix: Keep Select Odd/Even Beats and Select with Offset; take Select Alternating out of the menus and let Ctrl+Shift+L open Select with Offset with Pick set to Every Nth and Offset 0. Update the guide table and the Shortcuts words.",
+   "QA-L09-022 (low, ai-feel): Transpose Selection, Retrograde Selection and Rotate Selection end in \"Selection\"; Retrograde Inversion, Reverse Pitch Only and Invert Intervals do not, though they also work on the selection. \"Invert Selection\" (Ctrl+I, changes what is selected) and \"Invert Intervals\" (Ctrl+Shift+I, changes the notes) sit in neighbouring groups with almost the same key, which invites a mix-up. Fix: Drop \"Selection\" from the three names (Transpose, Retrograde, Rotate Pitches), keeping the keys; rename Invert Intervals to \"Mirror Pitches\" or keep it and give it a key away from Ctrl+I. Update the guide tables and the Shortcuts words."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-011 no longer happens: Compare Select Alternating (Every 2) with Select with Offset (Every Nth, Every 2, Offset 0) on the same bars: same notes. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L09-022 no longer happens: Open Tools > Melodic and Tools > Pitch. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-011: src/GuitarProWizard.Core/Editing/EditorTools.cs:110-134; GridSelect.cs:204-205 (RunAlternating = RunEvery with offset 0); tests/GuitarProWizard.Tests/Editing/GridSelectTests.cs:248 \"No offset is the same as Select Alternating.\"",
+   "Proof QA-L09-022: src/GuitarProWizard.Core/Editing/EditorTools.cs:60, 163, 171, 179, 183, 187, 195 (labels and keys).",
+   "Settled (QA-L09-011): Should the near-duplicate Select tools be merged? -> Fold Select Alternating into Select with Offset (It removes the exact duplicate without changing what any user can do, and the key keeps working.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/GridSelectTests.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GridSelectTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L09-C2",
+  "title": "Fix 4 language findings: QA-L09-012, QA-L09-013, QA-L09-014, QA-L09-018",
+  "objective": "QA-L09-012: Call the row \"Pick\" in both tools (and in the guide, which says Steps); write the lengths as words in Select by Criteria: Sixty-fourth, Thirty-second, Sixteenth. QA-L09-013: Show black keys as \"C#/Db\", \"D#/Eb\" ... in these lists (one entry each, so saved settings still read), or spell them by the song's key signature as the Details panel does. QA-L09-014: Reuse the wording of PitchCommands.cs:263-270 (\"Move up a semitone\", \"Move down 3 semitones\", octaves) in TransposeNotesCommand.Description. Rotate sentence: \"The pitches of 8 beats move 1 place later.\" (\"earlier\" for a negative number). QA-L09-018: Label the row \"Notes\" (or show no heading) when it is drawn as rows, keep the syntax example only for the typed box; drop the \"Saved tables:\" part of the sentence.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-012, QA-L09-013, QA-L09-014, QA-L09-018)",
+  "fr": [
+   "QA-L09-012 (low, language): The Odd/Even row is called \"Steps\" in Select Odd/Even Beats and \"Pick\" in Select with Offset. Select by Criteria names lengths \"64th, 32nd, 16th, Eighth\" while the grid tools in the same group say \"Sixteenth, Eighth\". Fix: Call the row \"Pick\" in both tools (and in the guide, which says Steps); write the lengths as words in Select by Criteria: Sixty-fourth, Thirty-second, Sixteenth.",
+   "QA-L09-013 (low, language): Root note, Bass note, Note name and every note picker list C#, D#, F#, G#, A# only. A guitarist in F or Bb looks for Bb and Eb. The Details panel spells notes by the key (Bb in F major), and key pickers elsewhere list both spellings, so the dialogs disagree with the rest of the app. Chord Builder even writes \"Bb\" above a chord whose root was picked as \"A#\". Fix: Show black keys as \"C#/Db\", \"D#/Eb\" ... in these lists (one entry each, so saved settings still read), or spell them by the song's key signature as the Details panel does.",
+   "QA-L09-014 (low, language): Transpose Selection's undo text is \"Move by 1 semitones\" and \"Move by -3 semitones\", while the arrow-key move of the same notes says \"Move up a semitone\". Rotate Selection's sentence says beats \"turn round ... forward\", but beats do not move: their pitches do. Fix: Reuse the wording of PitchCommands.cs:263-270 (\"Move up a semitone\", \"Move down 3 semitones\", octaves) in TransposeNotesCommand.Description. Rotate sentence: \"The pitches of 8 beats move 1 place later.\" (\"earlier\" for a negative number).",
+   "QA-L09-018 (low, language): When notes are selected (always, since the tool needs a selection), the rules are shown as rows \"D2 becomes [note] [octave]\", but the heading above them still reads \"Rules (D>G, D2>G2, M3>P4)\", a typing syntax the user never types here. The sentence under the settings also ends with \"Saved tables: a, b, c.\", which the Saved tables list right above already shows. Fix: Label the row \"Notes\" (or show no heading) when it is drawn as rows, keep the syntax example only for the typed box; drop the \"Saved tables:\" part of the sentence."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-012 no longer happens: Open Select Odd/Even Beats and Select with Offset side by side; then Select by Criteria's Shortest length list. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L09-013 no longer happens: Open Harmonize and drop down Root note: A# but no Bb. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L09-014 no longer happens: Transpose Selection with Semitones 1, hover the Undo arrow. Open Rotate Selection and read the sentence. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L09-018 no longer happens: Select a bar and open Remap Pitches. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-012: src/GuitarProWizard.Core/Editing/GridSelect.cs:234 (\"Steps\") and GridSelect.cs:144 (\"Pick\"); SelectBy.cs:128 (\"64th\", \"32nd\", \"16th\") and GridSelect.cs:221-225 (\"Eighth\", \"Sixteenth\").",
+   "Proof QA-L09-013: src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs:32 (KeyNames.PitchClassName(root, false)); SelectBy.cs NoteLetters; src/GuitarProWizard.App/ToolDialog.xaml.cs:27 (PitchClassNames); Pitch/KeyPick.cs Roots lists both spellings; ChordBuilderTool.cs:68 spells the label by the key.",
+   "Proof QA-L09-014: src/GuitarProWizard.Core/Editing/RemapCommands.cs:218 (TransposeNotesCommand.Description) versus PitchCommands.cs:263-270; RotateTool.cs:36.",
+   "Proof QA-L09-018: src/GuitarProWizard.Core/Editing/PitchRemapTool.cs:45 (label) and :86 (Saved tables in the preview); src/GuitarProWizard.App/ToolDialog.xaml.cs:107 (the label is always written above the rows).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/GridSelect.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RemapCommands.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PitchRemapTool.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GridSelectTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScaleRemapToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RemapCommandsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PitchRemapToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L09-021",
+  "title": "Fix QA-L09-021: Note pickers are two drop-downs, but the error says \"type a note name\"",
+  "objective": "QA-L09-021: Say \"pick a note from C-1 to G9\" for a pitch row, or leave the notes above G in octave 9 out of the picker.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-021)",
+  "fr": [
+   "QA-L09-021 (low, language): A note row is a note drop-down and an octave drop-down. Picking a note above G9 (for example A9, which the lists offer) gives \"Highest pitch: type a note name such as E3 or C#4.\", though nothing can be typed. Fix: Say \"pick a note from C-1 to G9\" for a pitch row, or leave the notes above G in octave 9 out of the picker."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-021 no longer happens: Select by Criteria, set Highest pitch to A and 9, press OK. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-021: src/GuitarProWizard.Core/Editing/ToolField.cs:176 (Pitch problem text); src/GuitarProWizard.App/ToolDialog.xaml.cs:169-191 (MakePitch: octaves -1 to 9 with all 12 names; NoteNames.TryParse refuses above MIDI 127).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ToolField.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolFieldTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L09-C4",
+  "title": "Fix 4 ux findings: QA-L09-015, QA-L09-016, QA-L09-017, QA-L09-020",
+  "objective": "QA-L09-015: When the inverted list is empty, keep the selection and return the sentence \"Every note of the selected range is selected, so there is nothing to invert. Select some of its notes first.\" QA-L09-016: Take the earliest selected note in time (lowest track, bar, beat) in SelectedNotePitch, and say in the guide that a chord gives its highest note. QA-L09-017: Return the voicing used from ChordPlacement.Place and add \"(as Guitar shape: Drop 3 cannot be played here)\" to the sentence and the result message when it differs. QA-L09-020: Let the previews return the same sentence as the run: the offset sentence in PreviewOffset, and NoteFilter.Problem() (\"A lowest value is above its highest value.\") in SelectBy.Preview, naming the rows.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-015, QA-L09-016, QA-L09-017, QA-L09-020)",
+  "fr": [
+   "QA-L09-015 (low, ux): Invert works inside the selected range. When every note of the range is selected (a bar or a drag over beats, the usual way to select), the result is empty: the selection disappears and no message says why. The other Select tools keep the selection and say \"Nothing matches\". Fix: When the inverted list is empty, keep the selection and return the sentence \"Every note of the selected range is selected, so there is nothing to invert. Select some of its notes first.\"",
+   "QA-L09-016 (low, ux): The axis of Invert Intervals and the reference of Select by Pitch come from the first item in the selection list. After Ctrl+clicks or a Select tool in Add mode that is the note picked first, which may sit later in the music; for a chord it is the highest note. Neither is said in the dialog or the guide. Fix: Take the earliest selected note in time (lowest track, bar, beat) in SelectedNotePitch, and say in the guide that a chord gives its highest note.",
+   "QA-L09-017 (low, ux): When the chosen voicing cannot be played on the track (for example Drop 3 of a triad, or a stretch too wide), another voicing is used in a fixed order, starting with Guitar shape. The sentence and the message do not say so, so the user sees a different chord shape than chosen. Fix: Return the voicing used from ChordPlacement.Place and add \"(as Guitar shape: Drop 3 cannot be played here)\" to the sentence and the result message when it differs.",
+   "QA-L09-020 (low, ux): Select with Offset with an offset longer than the selection shows \"0 notes match.\" but OK then refuses with the clear sentence about the offset. Select by Criteria with a lowest value above a highest (pitch, velocity, step, length) also shows \"0 notes match.\" with no hint that the two rows contradict each other. Fix: Let the previews return the same sentence as the run: the offset sentence in PreviewOffset, and NoteFilter.Problem() (\"A lowest value is above its highest value.\") in SelectBy.Preview, naming the rows."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-015 no longer happens: Click a bar number to select the bar, press Ctrl+I: nothing is selected and nothing is said. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L09-016 no longer happens: Ctrl+click a note in bar 3, then one in bar 1, run Invert Intervals with First selected note: it mirrors around the bar 3 note. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L09-017 no longer happens: Chord Builder with Voicing Drop 3 on a plain triad: a guitar shape is written and nothing says Drop 3 was not possible. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L09-020 no longer happens: Select one bar, Select with Offset with Offset 9 beats: \"0 notes match.\". Select by Criteria with Lowest velocity 100 and Highest velocity 50: \"0 notes match.\" A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-015: src/GuitarProWizard.Core/Editing/Selection.cs:207-216 (Invert restores the empty inverted list); EditorTools.cs:62-66 returns Done with no message.",
+   "Proof QA-L09-016: src/GuitarProWizard.Core/Editing/PitchSelect.cs:122-135 (SelectedNotePitch walks selection.Items in their stored order and takes the highest note of the beat); InvertTool.cs:75-77.",
+   "Proof QA-L09-017: src/GuitarProWizard.Core/Editing/ChordPlacement.cs:28-41 (Place tries VoicingOrder and returns the first that fits); ChordBuilderTool.Preview names only the chord.",
+   "Proof QA-L09-020: src/GuitarProWizard.Core/Editing/GridSelect.cs:185-191 (PreviewOffset ignores the offsetTooLong check of RunEvery, GridSelect.cs:109-112); SelectBy.cs:96 (Find returns nothing when the filter has a problem, and the preview never shows NoteFilter.Problem()).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/Selection.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PitchSelect.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ChordPlacement.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/GridSelect.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SelectionTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PitchSelectTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ChordPlacementTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GridSelectTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L09-019",
+  "title": "Fix QA-L09-019: Chord Builder's Roman numeral counts from the relative major in a minor song",
+  "objective": "QA-L09-019: Count the numeral from DiatonicStep.SongRoot and use minor-key numerals when the song is written in minor; the Progression tool (ProgressionTool.cs:180) should follow the same rule.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-019)",
+  "fr": [
+   "QA-L09-019 (low, functional): In a song written in A minor, Roman numerals count from C major (Am is \"vi\", E is \"III\"), while \"Song key\" as root in the same dialog means A. A musician reading a minor song expects Am to be \"i\". Fix: Count the numeral from DiatonicStep.SongRoot and use minor-key numerals when the song is written in minor; the Progression tool (ProgressionTool.cs:180) should follow the same rule."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-019 no longer happens: In an A minor song, build Am on a beat with Write above the beat: Roman numeral: \"vi\" is written. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-019: src/GuitarProWizard.Core/Editing/ChordBuilderTool.cs:118-123 (SongKey gives the major key's note) and :69 (Roman uses it); DiatonicStep.cs:74-75 (SongRoot uses the minor root).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ChordBuilderTool.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ChordBuilderToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L09-023",
+  "title": "Fix QA-L09-023: \"Saved the table ...\" and \"Loaded the table ...\" are shown in the red error colour",
+  "objective": "QA-L09-023: Show success sentences in the preview's caption style (a second TextBlock, or swap the style for success), keep red for problems.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-023)",
+  "fr": [
+   "QA-L09-023 (low, ui): The saved-table buttons report success in the dialog's problem line, which uses the critical (red) colour, so a good result looks like an error. Fix: Show success sentences in the preview's caption style (a second TextBlock, or swap the style for success), keep red for problems."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-023 no longer happens: Remap Pitches, type a name, press Save: \"Saved the table ...\" appears in red. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-023: src/GuitarProWizard.App/ToolDialog.Saved.cs:53 and :90 (success text into ProblemText); ToolDialog.xaml (ProblemText uses ErrorText); App.xaml:110 (ErrorText foreground SystemFillColorCriticalBrush).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.Saved.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolDialogTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

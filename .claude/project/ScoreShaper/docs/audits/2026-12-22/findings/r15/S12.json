@@ -1,0 +1,56 @@
+{
+  "id": "S12",
+  "round": "r15",
+  "checked": [
+    "Every value of every field of notes and beats in the 1,162 real songs was counted (183 values, 5,755 pairs on one note); the forty rarest values and forty rarest pairs were taken as the list",
+    "Rarest values: double sharp and double flat signs, right-hand little finger, 15mb lines, 1/128 rests, tenuto, pick scrapes up and down, volume swells and fade outs, trill speeds 1/16 to 1/64, harmonics at 21.7, 14.7, 5.8 and 2.7, uneven groups 6:2, 15:4, 5:3, 4:4, 5:6, 10:4, 4:6, 9:4, 8:8, 4:3, 6:5, 14:10, 7:8 and 2:3, timers, third voices, whammy pre-dives, left and right fingers, arpeggio up, rasgueado, sound bank changes inside a bar, more than six notes in a beat",
+    "Rarest pairs: a tie together with left-hand tapping, trill, tapped harmonic, staccato, accent, every slide in and out and every pick scrape; slap or pop with grace notes and slides; timer with bend or tie; wah-wah with tremolo picking",
+    "Playing and MIDI file: alphaTab's MidiFileGenerator (note lengths over ties, slides, trills, tremolo, fades, rasgueado, vibrato) and the app's own steps in ScoreWriters",
+    "Saving as .gp: alphaTab's GpifWriter for slides, spelling, trill, fingers and harmonics, and the reading back in GpifParser",
+    "MusicXML: MusicXmlNotes, MusicXmlTiming, MusicXmlPitch and the notice of what is left out; text tab: TextTabWriter",
+    "Changes in the Editor: slides, trill, fingering, tremolo, accidental, harmonic, clear techniques, length and split commands, clipboard, retrograde, set pitch and transpose, the click on the staff under octave lines",
+    "Piano roll: reading (VoiceLayout), planning (LayoutPlanner), writing (LayoutWriter, NoteCopies, BeatEffects, RollTechniqueKeeper) and its copy and paste",
+    "Transpose and retune of a run (Repitcher), bend repair on loading (BendSimplifier), OptionalContentFilter, the techniques of the level (SongLevel) and the Song check"
+  ],
+  "already_known": [
+    "R1-U07-001 (silence after a fade out or volume swell)",
+    "R1-C01-014 (Playing techniques off leaves fades, wah-wah, rasgueado and others)",
+    "R3-D03-009 (rasgueado, wah-wah, golpe and barre stay behind in the piano roll)",
+    "R3-U03-005 (MusicXML notice names no fingerings, barre and later marks)",
+    "R1-C05-011 (marks repeated on the pieces of a cut note)",
+    "R1-C07-007 (Clear techniques leaves trills, tapping, slap and others)",
+    "R6-G03-002 and R7-H14-012 (muted notes at fret -1)",
+    "R9-VK18-001 with the addition of the check of R11-M10-001 (note names written into .gp files, also for notes with a forced sign)",
+    "R2-B15-006 (old sharp or flat stays on a moved note)",
+    "R11-M12-001 (a click on the staff under 8va and 15ma)",
+    "R7-H13-003 (trill speed)",
+    "R7-H15-006 (trill and tremolo picking over a tie)",
+    "R1-C09-008 (the Song check counts strings from the wrong side)",
+    "R6-G08-003 (Select by criteria knows few techniques)",
+    "R12-N05-001 (time marks)",
+    "R13-VP02-001 (stems of voice 3)",
+    "R7-H12-005 and R1-C10-002 (a piano roll edit writes untouched tied notes anew; the finding below is a mark that their repairs do not cover)"
+  ],
+  "not_checked": [
+    "How Guitar Pro itself plays and draws the rarest values, because no file was opened there",
+    "The look of the rarest marks on the page and in print, because nothing could be started; only alphaTab's code was read",
+    "Move to voice, Join bars, Split bar, Merge tracks as voices and the piano roll's painting were not read line by line for each rare value",
+    "Making easier versions of the rare places was followed only through the shared steps of a run, not value by value"
+  ],
+  "findings": [
+    {
+      "id": "R15-S12-001",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A piano roll edit removes the fall (slide out) from an untouched held note of the same bar when the mark stands on the first part of the tie",
+      "problem": "A held chord often ends with a fall: the fingers slide down off the strings. Some songs carry this mark on the last part of the held note, others on its first part. ScoreShaper plays both the same way, at the end of the whole note (a pick scrape is only drawn). But change any other note of that bar in the piano roll, and a fall or rise that stands on the first part is gone from the page, from the sound and from the saved file, although nobody touched that note. No message says so. Moving, copying and pasting the held note itself in the piano roll loses the mark too. In the real songs 411 notes in 86 songs have a fall, a rise or a pick scrape on such a first part.",
+      "proof": "Reading: src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs:204 (ReadNote) makes the note's copy with NoteCopies.Detach(first, chain[^1]), and src/GuitarProWizard.Core/Editing/PianoRoll/NoteCopies.cs:30 overwrites the slide out of the first part with that of the last part, here none. Writing: any changed note makes the whole bar be written again (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:148, ChangedBars, then LayoutWriter.BuildBar for the bar). src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:338 (MakeNote) takes that copy for the first part, and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:348-352 clears the slide out once more on every part that is not the last. So the mark is lost in both cases: when the parts become one note and when they stay two. No message: src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniqueKeeper.cs:15 (Linked) looks at the notes only after they were made, and only at shift and legato slides. Copy goes through the same Detach (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Paste.cs:38). That the mark is heard before: alphaTab's MidiFileGenerator._generateSlide (AlphaTab.Midi/MidiFileGenerator.cs:1418) bends the end of UntilTieOrSlideEnd, which for the first part of a tie reaches to the end of the whole held note. Worked through with 'Absu-Pillars of Mercy-11-10-2024.gp', Rhythm Gtr, bar 81: a chord on frets 10, 8 and 8 for a half note, with a slide out down on all three notes, tied to a quarter, then two chords in eighths; the bar has no grace note and no tuplet, so the roll accepts the edit. Moving the last chord writes the held chord again with no slide on either part. Counted over the 1,162 songs, notes that go on tied: slide out down 369 in 78 songs, up 30 in 9, pick scrape down 12 in 5. Another 1,013 such notes have a shift slide, a legato slide or a hammer-on to their own held part; they are lost too but are not heard, so they are not counted. R1-C10-002 is the same rewriting for bends, vibrato and beat effects, and R7-H12-005 for the written values; their repairs keep where the parts begin and how long they are, but MakeNote would still clear this mark. R10-L06-002 and R7-U06-001 are about setting the mark and about the text tab. Tests: Split_OfAChainThatEndsInASlideOut (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollReviewFixTests.cs:729) has the slide on the last part only.",
+      "how_to_see": "Open 'Absu-Pillars of Mercy-11-10-2024.gp', track Rhythm Gtr, bar 81. The first chord has the sign for a slide down. Open the piano roll, move one note of the last chord of that bar up by one, and look at the first chord again: its slides are gone. With Undo they come back.",
+      "root_cause": "The piano roll assumes that only the last part of a held note can have a slide out, so it takes the mark from there and clears it everywhere else.",
+      "fix": "Build it with R1-C10-002 and R7-H12-005. For an unchanged note that keeps its old parts, let every part keep its own slide out and hammer-on in LayoutWriter.MakeNote. For a note that is moved, resized, copied or written with other parts, let NoteCopies.Detach take the slide out from the last part that has one, not always from the very last, so the mark ends up on the last part, where it is played at the same moment. A shift or legato slide or a hammer-on that only led to the note's own held part may go. Tests: a half note tied to a quarter with a slide out down on the first part, another note of the bar moved: the slide is still there and the MIDI bytes of the held note are the same; the same over a bar line; the held note itself moved by a beat and pasted: one slide out, on its last part; a slide on the last part stays as today; Undo gives the same bytes.",
+      "open_task": null
+    }
+  ]
+}

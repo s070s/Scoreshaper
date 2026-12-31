@@ -1,0 +1,346 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C12-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.6706494338823,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T00:04:45Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "f3d2dac1",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:08Z",
+      "updated_at": "2026-12-27T00:33:21Z",
+      "completed_at": "2026-12-27T00:33:21Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "f3d2dac1"
+  },
+  "task": {
+    "title": "Fix R1-C12-017 + R2-B08-007 + R3-D08-002: The song starts again by itself when an added audio file has been read, although the message says the audio plays fro…",
+    "objective": "R1-C12-017: Call RestartIfPlaying in UseBackingAudio only when isNew is true (the person has just added the file). Then both sentences and the comment are true as they are, nothing starts by itself and a recording goes on. Add a test, with the decision in a small function if the view model cannot be tested: a file that is read again while the song plays does not start it again, a new one does. R2-B08-007: In UseBackingAudio, when isNew is false and backingEntry is there with the same path, keep its OffsetSeconds and replace only the data. Do it together with R1-C12-017, which changes the same method. Test the choice of the start time in a small function: a new file takes the time typed, a file read again keeps the present one. R3-D08-002: Keep the read that is running in a field of its own (path, start, and whether the file is new), set when LoadBackingAudioAsync starts and cleared when it ends, fails or is stopped (ForgetBackingAudio). RestoreBackingAudio shows 'Reading …' as for a new file. PrepareBackingAudio, when no data is there and a read runs: for the file of an opened song show StillReading; for a file just added show 'Reading …' again, because that one still starts the song again with the audio when it is ready. When a read for other speakers already runs, a second Play must not start it again from the beginning (EditorViewModel.BackingAudio.cs:325 does so today): keep the running one and show its message. KeepBackingAudioFor also saves the entry being read, but only for the file of an opened song: a new file is remembered only when it could be read, and UseBackingAudio then saves it under the new name by itself. Together with R1-C12-017 and R2-B08-007 (same method, one change): R1-C12-017 starts the song again only for a new file, which makes StillReading true for an opened song; R2-B08-007 keeps a start time changed meanwhile. Put the choice of the message in a small function in Core and test the cases nothing added, opened song being read, new file being read, ready; and test that the entry being read is kept for a new file name.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C12-017, R2-B08-007, R3-D08-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/Sound/BackingAudioPlayer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BackingAudioText.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C12-017 (low, functional): When the speakers have changed since the audio file was read, the status line says the file is read again and plays from the next Play. A few seconds later the playing song stops and starts again on its own with the audio, with a new count-in when that is on. The same happens when you open a song that has an audio file and press Play before it is read: the message says the song plays without it this time, and then the song starts again. A recording you are making at that moment is ended by it. Fix: Call RestartIfPlaying in UseBackingAudio only when isNew is true (the person has just added the file). Then both sentences and the comment are true as they are, nothing starts by itself and a recording goes on. Add a test, with the decision in a small function if the view model cannot be tested: a file that is read again while the song plays does not start it again, a new one does."
+      },
+      {
+        "id": "FR-002",
+        "description": "R2-B08-007 (low, functional): When the speakers have another rate than before, the added audio file is read again at the next Play, which takes some seconds for a long file. If you correct the start time of the audio in those seconds, the old time comes back as soon as the reading ends, and the audio plays at the wrong place. The new time was saved, so it appears again only after the song is opened again. Fix: In UseBackingAudio, when isNew is false and backingEntry is there with the same path, keep its OffsetSeconds and replace only the data. Do it together with R1-C12-017, which changes the same method. Test the choice of the start time in a small function: a new file takes the time typed, a file read again keeps the present one."
+      },
+      {
+        "id": "FR-003",
+        "description": "R3-D08-002 (low, functional): When you open a song that has an audio file, ScoreShaper reads the file again, which takes a while for a long recording. In that time no Audio card, no strip and no message shows, so it looks as if the song had lost its recording. If you press Play then, the song plays alone without a word, and today it starts again by itself with the audio when the reading ends (R1-C12-017). The program has a sentence for this ('The audio file is still being read, so the song plays without it this time.'), but it can never be shown. If you add a file yourself and press Play while it is read, the note 'Reading …' is even wiped away. If you save the song under a new name while the file of an opened song is being read, the new song file does not remember the audio. Fix: Keep the read that is running in a field of its own (path, start, and whether the file is new), set when LoadBackingAudioAsync starts and cleared when it ends, fails or is stopped (ForgetBackingAudio). RestoreBackingAudio shows 'Reading …' as for a new file. PrepareBackingAudio, when no data is there and a read runs: for the file of an opened song show StillReading; for a file just added show 'Reading …' again, because that one still starts the song again with the audio when it is ready. When a read for other speakers already runs, a second Play must not start it again from the beginning (EditorViewModel.BackingAudio.cs:325 does so today): keep the running one and show its message. KeepBackingAudioFor also saves the entry being read, but only for the file of an opened song: a new file is remembered only when it could be read, and UseBackingAudio then saves it under the new name by itself. Together with R1-C12-017 and R2-B08-007 (same method, one change): R1-C12-017 starts the song again only for a new file, which makes StillReading true for an opened song; R2-B08-007 keeps a start time changed meanwhile. Put the choice of the message in a small function in Core and test the cases nothing added, opened song being read, new file being read, ready; and test that the entry being read is kept for a new file name."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C12-017: Call RestartIfPlaying in UseBackingAudio only when isNew is true (the person has just added the file). Then both sentences and the comment are true as they are, nothing starts by itself and a recording goes on. Add a test, with the decision in a small function if the view model cannot be tested: a file that is read again while the song plays does not start it again, a new one does. R2-B08-007: In UseBackingAudio, when isNew is false and backingEntry is there with the same path, keep its OffsetSeconds and replace only the data. Do it together with R1-C12-017, which changes the same method. Test the choice of the start time in a small function: a new file takes the time typed, a file read again keeps the present one. R3-D08-002: Keep the read that is running in a field of its own (path, start, and whether the file is new), set when LoadBackingAudioAsync starts and cleared when it ends, fails or is stopped (ForgetBackingAudio). RestoreBackingAudio shows 'Reading …' as for a new file. PrepareBackingAudio, when no data is there and a read runs: for the file of an opened song show StillReading; for a file just added show 'Reading …' again, because that one still starts the song again with the audio when it is ready. When a read for other speakers already runs, a second Play must not start it again from the beginning (EditorViewModel.BackingAudio.cs:325 does so today): keep the running one and show its message. KeepBackingAudioFor also saves the entry being read, but only for the file of an opened song: a new file is remembered only when it could be read, and UseBackingAudio then saves it under the new name by itself. Together with R1-C12-017 and R2-B08-007 (same method, one change): R1-C12-017 starts the song again only for a new file, which makes StillReading true for an opened song; R2-B08-007 keeps a start time changed meanwhile. Put the choice of the message in a small function in Core and test the cases nothing added, opened song being read, new file being read, ready; and test that the entry being read is kept for a new file name."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-C12-017: Reading the file again, or for a song that was just opened, uses the same path as adding a new one, and that path starts the song again.",
+      "Root cause R2-B08-007: Reading the file again for the speakers carries the start time along, although only the sound data is new.",
+      "Root cause R3-D08-002: The code has no state for 'an audio file belongs to the song but is not read yet': the entry is set only together with the data, while the message and the saving expect it earlier.",
+      "Proof R1-C12-017: src/GuitarProWizard.App/Sound/BackingAudioPlayer.cs:64 (DifferentRate) is the text. src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:321 (PrepareBackingAudio) shows it and reads the file again; when that is done UseBackingAudio calls RestartIfPlaying (src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:235), also when the file is not new, and that plays the song again when it is still playing. The comment next to line 321 also says 'plays from the next Play'. Second place: the text StillReading, 'so the song plays without it this time' (src/GuitarProWizard.Core/Editing/BackingAudioText.cs:9, shown at src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:311), while the read started by opening the song ends in the same restart. A play that is not the start of a recording ends the take (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2412).",
+      "Proof R2-B08-007: Order of events: (1) Play: src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:325 (PrepareBackingAudio) starts LoadBackingAudioAsync with the start time of now. (2) The audio row stays usable: src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:130 (ChangeBackingOffset) sets the new time and line 131 saves it, without stopping the read. (3) The read ends: src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:224 (UseBackingAudio) writes the entry with the time that was handed over in step 1, and line 232 moves the waveform back. Line 207 looks only for a cancelled read and a closed song, not for a changed start time.",
+      "Proof R3-D08-002: src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:311 (PrepareBackingAudio) shows BackingAudioText.StillReading only when backingEntry is there and backingData is not. That never happens: src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:223-224 (UseBackingAudio) sets both when the read is over, line 245 (ForgetBackingAudio) clears both, and line 130 only changes the start time. During a first read backingEntry is null, so line 304 goes back without a word. src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:166 (RestoreBackingAudio) starts the read of an opened song without a message (line 179 shows 'Reading …' only for a new file), and HasBackingAudio at line 57 is false, so the card and the strip are hidden. Play clears the message line at src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2421. Saving under a new name: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2089 calls KeepBackingAudioFor, which does nothing while backingEntry is null (line 265), and the end of the read saves only a new file (line 225). Not the same as R1-C12-017, which is about the song starting again by itself when the read ends; its text says that this sentence is shown after opening a song, but the lines above show that it is not. After that fix the audio is simply missing for the whole play, so the sentence is needed even more. No test covers the state of reading.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C12-017: (R10-L25-002; goes before the plan where the two differ) While a song goes on that was started without the audio file, PlaySpeedPercent stays the speed it was started with, for the list, the counter and a recording. It becomes 100 when that play ends or the next Play starts with the audio. Remember for each play whether it was started with the audio, and raise the property change when the play ends. Test in a small function: started at 75 without audio, audio ready during the play gives 75; after Stop 100.",
+      "R3-D08-002: (R10-L25-005; goes before the plan where the two differ) For the file of an opened song show Reading … only when the message line is empty, and take it away when the reading is done or stopped, but only when the line still shows exactly this sentence; a failed reading replaces it with its own sentence as today. Test in the small function: the line is empty after the reading, a sentence written meanwhile stays, and the sentence of the opening is not covered.",
+      "R3-D08-002: (R16-T18-001) When a newly added file could not be read and no audio file is in use (backingEntry is null), read the file remembered for this song once more: backingAudioStore.Load(SongFilePath), when that file exists, with isNew false. The red line about the new file stays, so this second reading writes no Reading line (the message line is not empty). Do not call RestoreBackingAudio for it, because its sentence about a missing file would cover the red line. While it is read, saving under a new name keeps its entry as for any opened song. Put the choice of what is read after a failed reading into the small Core function and test: new file failed and nothing in use gives the remembered file; new file failed and a file in use gives nothing; the remembered file itself failed gives nothing, so there is no endless round; no remembered file gives nothing."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R1-C12-017 no longer happens. How to see it: Add an audio file, change the sample rate of the speakers in Windows (for example from 48000 to 44100), press Play and wait. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R2-B08-007 no longer happens. How to see it: Add a long audio file, change the rate of the speakers in Windows, press Play, and at once click the name of the audio file and type another start time. After a few seconds the strip jumps back to the old time. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R3-D08-002 no longer happens. How to see it: Add a long audio file (an hour, for example) to a saved song and close the song. Open it again and press Play at once: the song plays alone, and there is neither an Audio card nor a message. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BackingAudioMenuTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

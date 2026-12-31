@@ -1,0 +1,80 @@
+{
+  "id": "U09",
+  "round": "r7",
+  "checked": [
+    "The four songs at places 1000, 129, 420 and 711 (counted from 1, plain character order): Stratovarius - My Eternal Dream.gp5, Annihilator - Stonewall.gp4, Firewind - Into The Fire.gp5, Metallica - The Call Of Ktulu (ver 11 by fguzramm).gp. Their bytes were read with scripts: tracks, tunings, sounds, MIDI channels, tempos, time signatures, section names of the three older files, and the notes, bends, ties, slides and playing marks of the bars used in the walk",
+    "Opening a song with the keyboard, the files panel, the parts F6 goes to, the names, roles and live texts of the Editor window",
+    "Finding the part: Go to with each section name of the songs, previous and next section, moving to another track, the track strip and what is spoken",
+    "Writing four bars of a second guitar in thirds, by three ways: Add track with copy, paste and Transpose diatonically; New track from selection; Harmonize. Worked through with the solo bars 159 to 162 of My Eternal Dream, bars 43 to 46 of Into The Fire, bars 110 to 113 of Stonewall and bar 256 of Ktulu",
+    "Tempo and Section windows, the one frame of all tool windows, note entry and the short sound after a typed fret, changing a fret of a chord in bar 12 of My Eternal Dream",
+    "Print, Export and the notices after them, and the file names an export gives",
+    "The code for high contrast colours and for the Windows text size",
+    "Counted over all 1,162 songs: free MIDI channels for a new track before and after the renumbering at opening, bent notes whose third needs another bend, tracks with the same name, section names that are hidden behind a longer one"
+  ],
+  "already_known": [
+    "R1-C09-012: 'too many tracks (16 at most)' although there are fewer. The Call Of Ktulu (10 tracks), My Eternal Dream (10) and Into The Fire (14) refuse the second guitar for this reason; only Stonewall takes one. After the renumbering at opening, 297 of 1,162 songs refuse a new pitched track, 286 of them with fewer than 16 tracks; R7-U05 counted 193 with the numbers in the files",
+    "R4-U07-001: tracks get channel numbers above 15 at opening. In Into The Fire both tracks 'Harmony,slides,etc......' have 17 and 19, so a typed fret there shows the problem window. 106 songs have a pitched track whose first channel is above 15",
+    "R2-U04-001 and R2-U04-002: copied held notes are struck again; bar 160 of My Eternal Dream begins with a held note",
+    "R6-U09-005: Go to finds only the first section of a name. 'Main Riff' stands at 27 and 35 in Into The Fire, Chorus three times",
+    "R1-U09-001, R1-U09-003, R4-U09-003, R6-U09-002, R6-U09-003 and R6-U09-004: string moves, track moves, held notes, chords, playing marks, sections, tempo and uneven groups are not spoken",
+    "R1-C08-007: messages about skipped beats count beats in another way than the spoken place",
+    "R1-C14-007, R1-C14-008 and R1-U09-008: the preview sentence, the refusals of the windows and Find a tool are not read out",
+    "R1-C14-023: the sounds of the Add track window can be heard only with the mouse",
+    "R3-U06-002 and R4-E08-005: Harmonize on dead hits and on held notes",
+    "R1-C04-016 and R1-C15-009: the guide says the Editor has no print button",
+    "R1-U03-002, R1-C18-010, R1-C18-012 and R6-U03-001: the Print window and printing only some bars",
+    "R3-U09-006: the order of the Tab key in Export",
+    "R1-U09-015 and R1-C14-014: the Windows text size has no effect, and the focus is hard to see",
+    "R6-G04-001 and R5-F09-001: frets that are typed quickly or held are joined"
+  ],
+  "not_checked": [
+    "Nothing was started, heard, printed or exported. All steps come from the code and the guide",
+    "No screen reader was run. What is read out was taken from the names, roles and live texts in the code; the order and the pauses of a real reader were not judged",
+    "200 percent text size and high contrast were judged only from the code that sets sizes and colours. Whether something is cut off or hard to see in the Editor was not seen",
+    "The sound of the bends in thirds was worked out from alphaTab's code and not heard",
+    "The section names of the newer .gp and .gpx songs were not counted for Go to, only the 556 older songs that have names",
+    "In the count of the bends the song key was worked out with an own script by the same rule as the app (the key that holds the most note time, always as a major scale); songs written in minor use the same seven notes",
+    "The Windows windows for opening, saving and printing, and the sending of the file itself, are not part of the app"
+  ],
+  "findings": [
+    {
+      "id": "R7-U09-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A second guitar in thirds goes out of key on bent notes: the tools move the note but not the height of its bend, and nothing says so",
+      "problem": "Guitar solos are full of bends. Transpose diatonically (two scale steps are a third) moves the fret of a bent note into the scale but leaves the bend as high as it was. In Firewind - Into The Fire, bar 43, the first guitar plays F and bends it a whole tone up to G. The tool writes A with the same whole-tone bend, so the second guitar ends on B, which is not in the key. The song's own second guitar plays the same A in this bar with a half-tone bend, up to B flat. In My Eternal Dream bar 161 the third of G, bent a half tone, ends on B in a song with B flat, and in Ktulu bar 256 on G sharp instead of G. Harmonize is no way out: the added note gets no bend at all, so while the melody goes from F up to G, the added A stays and the third becomes a second. The windows only say how many notes change or get a third. A blind user, who is not told about bends, hears a sour harmony and does not learn which notes are the reason. Counted over all 1,162 songs: of the 23,811 bends that start and end in the song's key, 14,607 need another height for the third above; 828 songs have at least one.",
+      "proof": "src/GuitarProWizard.Core/Editing/RemapCommands.cs:250-251 (TransposeDiatonicallyCommand.NewPitches) works out only the pitch of the fretted note. :91 writes it through MovePlanner.Write (src/GuitarProWizard.Core/Editing/PitchCommands.cs:577), which sets string and fret and checks only RealValue; no line of these files looks at BendPoints. Worked through for bar 43 of 'Firewind - Into The Fire.gp5' (song key B flat): track 5 'Dist Lead 1' string 6 fret 15 = F5, bend 0 to 2 semitones = G5; two steps up = A5, fret 19, with the bend of 2 = B5. Track 6 'Dist Lead 2' has in the same bar fret 19 = A5 with a bend of 1 = B flat 5. The same command base serves Remap to another scale (:237), so a bend there keeps its height too. Harmonize: src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:83-84 takes the fretted pitch, and src/GuitarProWizard.Core/Editing/ChordCommands.cs:86 gives the new note its marks with CopySound (src/GuitarProWizard.Core/Editing/NoteCommands.cs:115-124), which copies no bend. In playback the bent note goes on the track's second channel and the added one on the first (alphaTab MidiFileGenerator.cs:1002-1035, _needsSecondaryChannel and _determineChannel), so the added note really stays at its pitch. The preview sentences: src/GuitarProWizard.Core/Editing/DiatonicTransposeTool.cs:39-52 and src/GuitarProWizard.Core/Editing/HarmonizeTool.cs:59-76. The guide says of Harmonize 'The notes are in the scale' (docs/manual/guide.md:897) and does not name bends at either tool. The tests of these commands (tests/GuitarProWizard.Tests/Editing/HarmonizeTests.cs and PitchCommandTests.cs) have no bent note. R3-U06-002 is about dead hits in Harmonize only.",
+      "how_to_see": "Open 'Firewind - Into The Fire.gp5', choose the track 'Dist Lead 1', go to bar 43, press Ctrl+B, then Ctrl+Shift+T with 2 scale steps, Song key. The note becomes fret 19 and its bend still says 'full'. The track 'Dist Lead 2' has fret 19 with a bend of 1/2 in the same bar.",
+      "root_cause": "A bent note has two pitches, the fretted one and the one it reaches. The scale tools work out only the first one.",
+      "fix": "One helper beside DiatonicStep: the bend heights of a note after a scale move. For every bend point that lies a whole number of semitones above the fretted note and on a scale note, the new height is the moved target pitch minus the moved fretted pitch (F to G, a third up, becomes A to B flat, so 1 instead of 2). Quarter-tone bends, and targets outside the scale, keep their height. Transpose diatonically and Remap to another scale use it for every moved note; Transpose by semitones stays as it is. Harmonize gives the added note the bend worked out in the same way. The two notes then need different bends at the same time, which one MIDI channel cannot play: when the heights differ, the result sentence names the bars and says that the harmony sounds right only on a track of its own. The undo snapshot already holds the bends; check it. Say it in one sentence in the guide at both tools. Tests: F bent by a whole tone in B flat, two steps up, gives A with a half-tone bend; A bent by a half tone gives C with a whole-tone bend; a quarter-tone bend stays; a pre-bend with release keeps its shape; a bend held over a tie; Undo gives the old bend back."
+    },
+    {
+      "id": "R7-U09-002",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Tracks with the same name cannot be told apart by a blind user: four buttons are all called 'Mute Jens Johansson'",
+      "problem": "My Eternal Dream has four tracks called 'Jens Johansson' (brass, harpsichord, choir and strings) and two called 'Matias Kupiainen'; Into The Fire has two called 'Harmony,slides,etc......'. In the track strip each of them has the same spoken name for its name button, for Show, Mute and Solo, for volume and pan and for its menu. Someone who sees the strip can count the rows and knows the sounds from the tooltips; a screen reader says the same words four times. It is easy to mute, change or write into the wrong track, and the homework then goes to the wrong guitar. The columns and lists that name a track by its name alone, such as Song check, have the same gap for everybody. 150 of the 1,162 songs have such tracks, up to seven with one name.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:592-593 (name button), :597-600 (Show, Mute, Solo), :605 and :609 (volume, pan) and :614 (menu) build the spoken name only from TrackChoice.Name; the sound is only in the tooltip (src/GuitarProWizard.App/ViewModels/TrackChoice.cs, NameTip), and ToString, which lists read out, gives the name alone. src/GuitarProWizard.App/SongCheckWindow.xaml:25 and src/GuitarProWizard.Core/Editing/SongOverview.cs (the tip '[track], bar N') also show the bare name. Other places do have the number: src/GuitarProWizard.Core/Editing/RollTrackTools.cs:38 writes '2: Bass'. Counted with an own script; in 144 of the 150 songs the tracks are not only drums. QA-L08-011 (fixed) gave the buttons the track's name, but not its number. R1-U09-003 plans to speak a track change with a number, but does not touch the buttons; R1-U09-011 is only about the active mark; R7-H16-008 is about tracks without any name.",
+      "how_to_see": "Open 'Stratovarius - My Eternal Dream.gp5', press F6 until the track strip has the keyboard and go through the buttons with Tab: 'Mute Jens Johansson' comes four times.",
+      "root_cause": "The strip uses the track's name as if it were unique in the song.",
+      "fix": "Extend the one method for the shown name of a track planned in R7-H16-008: when another track of the song has the same name, the shown name is 'N: name' with the track's number (as '2: Bass' in the roll's track tools), else the name alone. TrackChoice uses it for the spoken names of all its buttons and for ToString, and refreshes it when a track is renamed, added, moved or deleted. Song check and the tip of the overview strip use it too. Tests: a song with two equal names gives 'Mute 3: Matias Kupiainen' and 'Mute 4: Matias Kupiainen'; a name that stands once stays without a number; after a rename both follow."
+    },
+    {
+      "id": "R7-U09-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Go to 'chorus' stops at the pre-chorus when the song writes its section names in brackets or with a colon",
+      "problem": "Some songs write their sections as '[Chorus]' or 'Chorus:'. In Into The Fire the choruses are at bars 83, 143 and 247. Go to with 'chorus' goes to bar 67, which is '[Pre-Chorus]'. The box closes as if the section was found, and the new place is spoken only as a bar and a beat, so a blind player practises or writes in the wrong part. Without the brackets the same words would find the right bar. In the 556 older songs with section names this happens in five: Into The Fire, 'Virgin Steele - Victory Is Mine.gp4', 'Dio - Dream Evil.gp4', 'Buckethead - Soothsayer (ver 3 by emmerhoofd).gp5' and 'Whitesnake - Blindman.gp5'.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorGoTo.cs:54-57 (FindSection) looks first for a letter, then for a name that is exactly the text, then for the first name that has the text in it. '[Chorus]' is not exactly 'chorus', so the third rule decides, and '[Pre-Chorus]' at bar 67 comes before '[Chorus]' at 83. GoToBar gives no sentence. Section names of 'Firewind - Into The Fire.gp5' read from the file: 51 [Verse 1], 67 [Pre-Chorus], 83 [Chorus], 127 [Pre-Chorus], 143 [Chorus], 231 [Pre-Chorus], 247 [Chorus]. R6-U09-005 repairs equal names (the next one after the cursor); its fix keeps 'whole name before part of a name', so here it would still stop at the pre-chorus first, and at every second press again. tests/GuitarProWizard.Tests/Editing/Stage2/SectionGoToTests.cs has no name in brackets.",
+      "how_to_see": "Open 'Firewind - Into The Fire.gp5', press Ctrl+G, type chorus and press Enter: the cursor goes to bar 67, the pre-chorus.",
+      "root_cause": "The whole-name rule compares every sign, also brackets and colons that are only decoration.",
+      "fix": "Build it together with R6-U09-005: for the whole-name rule, compare the names and the typed text without brackets, colons, dots, dashes and spaces at their start and end. The part-of-a-name rule stays last. Tests: '[Pre-Chorus]' before '[Chorus]': 'chorus' goes to [Chorus]; 'Chorus:' is found by 'chorus'; 'pre' still finds [Pre-Chorus]; typing '[Chorus]' with its brackets works too."
+    }
+  ]
+}

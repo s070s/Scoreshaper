@@ -1,0 +1,33 @@
+{
+  "id": "G02",
+  "round": "r6",
+  "verdicts": {
+    "R6-G02-001": {
+      "verdict": "changed",
+      "fix": "In FermataHold.DurationAt take the time from the fermata to the next struck note of any track in the same bar (a note that is not tied on, no grace note), but no longer than the longest note that starts at the fermata. When no note starts there, go up to the next struck note or the end of the bar. Leave out the empty beats of unused voices (IsEmpty). Correct the summary comment. Do it together with R4-E17-007, which changes the same class. Tests in Stage3FermataTests: Medium on beat 1 with a second track that rests the bar, and with a whole note in the second track, both add one quarter; an eighth on beat 1 after a Guitar Pro save and reopen adds one eighth; a last bar with a whole chord in the guitar and one drum eighth followed by rests holds the whole chord; a fermata on a rest that all tracks have still holds the rest.",
+      "question": {
+        "text": "When two tracks start notes of different length under one fermata, how long is the stretch that is held?",
+        "options": [
+          "Up to the next struck note of any track, at most the longest note that starts there",
+          "The shortest note that starts there",
+          "The longest note that starts there"
+        ],
+        "chosen": "Up to the next struck note of any track, at most the longest note that starts there",
+        "why": "The song stands still on this beat and then goes on. With the longest note the other tracks' next notes are slowed too; with the shortest a last whole chord is hardly held when the drums hit only an eighth.",
+        "owner_question": false
+      },
+      "why": "Ticks worked through and right: src/GuitarProWizard.Core/Export/FermataHold.cs:67-75 takes the largest PlaybackDuration of all beats that start there, rests and empty beats too. 4/4 at 120: the bass rest is 3840 ticks, so the bar lasts 4.0 s instead of 2.5 s with Medium, and 6.0 s instead of 3.0 s with Long. After a Guitar Pro reopen the empty quarter beat of an unused voice (AlphaTab.Importer/GpifParser.cs:2996-3003) makes 960 of an eighth's 480. No decision of the owner asks for the longest beat; only a code comment describes it. Changed is only the fix: 'the shortest note' would spoil the most common fermata, the last chord, when another track has a short hit there. Not R4-E17-007 (tempo change inside the note). Medium is right."
+    },
+    "R6-G02-002": {
+      "verdict": "changed",
+      "severity": "high",
+      "fix": "In DrumKitFixer.Fix, PointSoundlessNotesAtFirstDrum and GiveStandardKit go only over the beats of the staves with IsPercussion; the drum list stays on the track. GiveStandardKit is also called for a new drum track (src/GuitarProWizard.Core/Editing/TrackCommands.cs:136), which has one drum staff, so nothing changes there. Run the repair of R2-B04-003 before this step, and let it work on the normal staff of a track that also has a drum staff. Test in the reader tests with a small MusicXML text (staff 1 clef G with C5 D5 E5 F5, staff 2 clef percussion): the pitches of staff 1 are right after opening and after a Guitar Pro save and reopen, staff 2 still plays its drums; the same with alphaTex. A normal drum track gives the same result as now. Known rest, to be named in the task: Transpose, the key search and the pitch plan still take such a part for drums as a whole (src/GuitarProWizard.Core/Pitch/Repitcher.cs:31, src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:129), so its tune does not move with Transpose.",
+      "why": "Confirmed: src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:47 asks track.IsPercussion, which is true with any drum staff (AlphaTab.Model/Track.cs:76), and :66-71 and :75-108 then go over ScoreFacts.AllBeats of the whole track, so each note without a string that is no drum hit becomes a drum. No duplicate of R2-B04-003: that repair resets the drum number on normal staves, and this step would set it again, so both are needed, in that order. Raised to high: the whole tune of a staff is gone on opening, without a message, in the Editor and in a run, the same loss as in R2-B04-003, which is high. Not critical, because a part with a drum staff and a normal staff is rare."
+    },
+    "R6-G02-003": {
+      "verdict": "confirmed",
+      "why": "The path holds: Gp3To5Importer.ReadVoice (:553-566) adds no voice for 0 beats, src/GuitarProWizard.Core/Editing/EditorCursor.cs:336 reads Voices[0], and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1411 sets openSong before :1413 builds the new screen, so after the error Save (:1939) names the new song and Write (:2072) holds the old music. The old screen's transport and sound are closed by then too. alphaTab itself fails when such a bar follows a bar with beats, so only bars at the start of a track matter. No real file was found: of 879 .gp3 to .gp5 songs in the input folder, read with a small reader, none has a bar without a voice or with an empty voice 1. So low and likely stay; the order in Show is the more useful half of the fix, because it covers any error while the screen is built."
+    }
+  },
+  "extra": []
+}

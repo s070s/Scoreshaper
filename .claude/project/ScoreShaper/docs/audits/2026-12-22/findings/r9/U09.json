@@ -1,0 +1,72 @@
+{
+  "id": "U09",
+  "round": "r9",
+  "checked": [
+    "Journey 'ninth' on paper with the songs at places 32, 323, 614 and 905 of the sorted input folder, read from their bytes: 'Accept-Blood Of The Nations-10-18-2014.gp' (147 bars, sections, solo at bar 97 with groups of 13 and 5), 'Dokken - Kiss Of Death (ver 2 by AllJudasPriest).gp5' (210 bars, two tracks 'Vocals' and two tracks 'Guitar'), 'Megadeth - Elysian Fields.gp3' (124 bars, no section names, a track 'Solo', tuned to E flat) and 'Rammstein - Engel (ver 4 by Lordbeelzeeboss).gp4' (105 bars, 9 tracks, tracks with 5 and 7 strings, harmonics and dead notes)",
+    "Opening and finding the solo: EditorViewModel.OpenPath and Show, EditorFilesViewModel, EditorView key routing and F6 round, EditorGoTo, SpokenCursor, EditorToolbar.Status, EditorCursor",
+    "Loop and speed: EditorTransport (counter, loop, start place), EditorScreen loop, RollTimeMap.BarBeatText, EditorViewModel play settings",
+    "Fill and copies: NoteEntry, RhythmCommands, ClipboardContent and PasteCommand, RepeatSelectedCommand",
+    "Tuning: TuningWindow, TuningWindowState, SetTuningCommand; the 87 notes of 'Guitar I' in Elysian Fields that do not fit standard E were listed with their places",
+    "Export and finding the file: ExportWindow, AudioExportWindow, PrintWindow, EditorExport, EditorPrint, SongParts.PrintedSheet, EditorViewModel.Export",
+    "Closing without saving and the copy saved by itself: EditorSaving, ConfirmLeave, EditorBackups, the guide's chapter on backups (a song closed on purpose loses its copies, as the guide says)",
+    "A key and a setting back: EditorKeysViewModel, EditorKeyBindings, EditorKeyOverrides, EditorKeys, the Editor keys page of SettingsPage.xaml",
+    "Spoken words against visible words: every AutomationProperties.Name in all XAML files of the app was listed beside the text that is shown (own script), and the names set in code",
+    "Counted over the 1,080 Guitar Pro songs that could be read: 124 songs have notes whose spoken beat number is one too low after an uneven group (881 notes; R7-H16-007), and 25 titles are used by 52 songs"
+  ],
+  "already_known": [
+    "R7-H16-007: after the group of 13 in bar 104 of Blood Of The Nations the note on beat 4 is called beat 3 in the status line, in the counter and by the screen reader",
+    "R1-C08-007: 'bar 4 beat 6' in the tuning question of Elysian Fields counts notes, while the status line says beat 4 (4/4)",
+    "R4-U09-003 and R6-U09-004: held and dead notes, sextuplets and groups of 5 and 13 are read as plain notes",
+    "R6-U09-002 and R6-U09-003: playing marks, sections, tempo and repeats are never spoken",
+    "R2-B05-009: the voice is never spoken",
+    "R1-U09-001, R1-U09-002 and R1-U09-003: moving to another string or through equal notes, the track, the selection, copy and undo are silent",
+    "R7-U10-005: the two 'Vocals' and the two 'Guitar' tracks of Kiss Of Death cannot be told apart",
+    "R6-U09-005: Go to 'Chorus' finds only the first of the three choruses of Engel",
+    "R1-C14-007: tuning name, tempo and preview lines are heard as a label without the value",
+    "R1-C14-008 and R1-C18-006: refusals in windows and the answers on the settings pages, the Editor keys page too, are not announced",
+    "R5-U09-005: 'Details' is spoken as 'Side panel', 'OK' as 'Dismiss save notice'",
+    "R3-U09-006: Browse, Save as my tuning and other buttons come before their box",
+    "R1-C14-001: Enter in the Tuning window throws the typed string away",
+    "R2-U04-002: a paste over a bar with a held note is refused",
+    "R2-U04-001: held notes are struck again in the copies",
+    "R7-H10-005: a harmonic stops the paste on a track with another tuning (Engel)",
+    "R2-B13-008: resetting one key can take away another own key",
+    "R2-B13-005: Go to, sections and other keys do nothing in the piano roll"
+  ],
+  "not_checked": [
+    "What NVDA and Windows Narrator really say, and in which order: only the names, texts and events in the code were followed, no screen reader was run",
+    "The piano roll was followed only where the journey touches it (loop, counter); the fill was not written there",
+    "The .mid, .txt and other songs of the input folder that the two own readers cannot open (82 files) are not in the counts",
+    "Whether the copies of the fill sound right: nothing was played"
+  ],
+  "findings": [
+    {
+      "id": "R9-U09-001",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In Print and Export, walking past the bar boxes with Tab or Shift+Tab changes 'The selection' or 'All bars' into 'Bars'",
+      "problem": "In the windows Print and Export (PDF and PNG) you choose All bars, Bars from-to, or The selection. As soon as the keyboard only passes one of the two number boxes, the choice jumps to 'Bars', and the screen reader does not say so. Someone who chose The selection and goes back with Shift+Tab, for example to tick another part, gets the whole song on paper or in the PDF instead of the few marked bars, because the boxes hold bar 1 to the last bar. With the mouse this does not happen: there, a click into a box means that you want to use it.",
+      "proof": "src/GuitarProWizard.App/ExportWindow.xaml:40 and :42 (FirstBarBox, LastBarBox): both have GotFocus=\"OnBarBoxFocus\"; src/GuitarProWizard.App/ExportWindow.xaml.cs:71 (OnBarBoxFocus): BarRangeButton.IsChecked = true. The same in src/GuitarProWizard.App/PrintWindow.xaml:27 and :29 and src/GuitarProWizard.App/PrintWindow.xaml.cs:37. GotFocus also comes when Tab or Shift+Tab moves the keyboard into the box. Order in the file, so also the order of Tab (no TabIndex in either file): All bars, Bars, first box, last box, The selection (ExportWindow.xaml:36-45, PrintWindow.xaml:23-31). Shift+Tab from The selection therefore lands in LastBarBox, and the group 'ExportRange' (or 'PrintRange') unticks SelectionButton. The boxes start with 1 and score.MasterBars.Count (ExportWindow.xaml.cs:33, PrintWindow.xaml.cs:28). OnExportClick and OnNextClick then send ExportRange.BarRange with 1 to the last bar, and src/GuitarProWizard.Core/Editing/EditorExport.cs:150 (CheckBars) returns the whole song. Walked with Blood Of The Nations: bars 97 to 120 marked, The selection chosen, back to the parts: the PDF has bars 1 to 147. Going forward from All bars also changes the choice to Bars, there with the same sheet as result. No test looks at it: a search for BarBox in tests finds nothing.",
+      "how_to_see": "Open a song, select a few bars, File > Print…. Tab to 'The selection' and press Space. Press Shift+Tab until you are at the parts again: the dot now stands at 'Bars', and Next prints the whole song.",
+      "root_cause": "Reaching a box with the keyboard is treated like using it. The choice should change when a number is typed, or when the box is clicked.",
+      "fix": "In ExportWindow and PrintWindow replace GotFocus by TextChanged on both boxes (attach it, or ignore it, until the window has filled the boxes itself), and add PreviewMouseLeftButtonDown so that a click still chooses Bars. Test: beside Stage2WindowRulesTests, check that no box of the two XAML files has GotFocus=\"OnBarBoxFocus\" and that both have the TextChanged handler.",
+      "open_task": null
+    },
+    {
+      "id": "R9-U09-002",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On a small screen the file list stays over the music when the song you open has the same title as the one before",
+      "problem": "In a window under 1,400 units wide the file list of the Editor lies over the left side of the music and goes away by itself when you open a song. It goes away only when the title changes. If you open another version of the same song, the copy you just saved or exported, or another song with the same name, the list stays and covers the first bars. In your test folder 25 titles are used by 52 of the 1,080 songs that could be read, for example three times 'Bleed' and three times 'Time'.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:179-182 (OnEditorPropertyChanged): the floating panel is closed only when a change of EditorViewModel.SongTitle is reported. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:184-187 (songTitle) is an ObservableProperty, whose setter reports nothing when the new text equals the old one. Opening from the list goes Files.Open (EditorView.xaml.cs:521 and :536) > OpenPath (EditorViewModel.cs:1156) > ReadAndShow > Show (EditorViewModel.cs:1391), and Show sets SongTitle = TitleOf(result.Song) at :1446 without emptying it before; only closing the song sets it to \"\" (:1059). TitleOf (:1879-1887) takes the title inside the file, not the file name, and Save a copy, Save as and Export keep that title. Other places that switch IsFilesPanelShown: only the key and the button (EditorViewModel.Actions.cs:20) and a change of the window width (EditorView.xaml.cs:125). The panel floats below 1,400 units (src/GuitarProWizard.Core/Layout/WindowLayout.cs:20 and :78) and is 260 wide (EditorView.xaml:96).",
+      "how_to_see": "Make the window narrower than 1,400 units. Open a song, then File > Save a copy…. Press Ctrl+Shift+F and double-click the copy in the list: the copy opens, but the list stays over the music. With a song of another title the list goes away.",
+      "root_cause": "The view uses 'the title changed' as the sign for 'another song was opened'.",
+      "fix": "Use a sign that comes with every opened song: in OnEditorPropertyChanged react to nameof(EditorViewModel.Overview) while it is not null (Show makes a new SongOverview for each song, :1440-1441), or let Show raise an own event SongShown. Test: a source rule beside the other tests of the Editor's window that the condition for closing the floating files panel does not name SongTitle; or a view model test that opens two songs with the same title and expects the sign twice.",
+      "open_task": null
+    }
+  ]
+}

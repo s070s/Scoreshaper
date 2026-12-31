@@ -1,0 +1,2 @@
+// node ss-merge.mjs R10-VL04-001=R9-U04-001 ...   joins a finding with the known one whose task repairs it (review.json merged); run from the handoffs root
+import fs from 'node:fs';const f='ScoreShaper/docs/audits/2026-12-22/review.json';const r=JSON.parse(fs.readFileSync(f,'utf8'));for(const p of process.argv.slice(2)){const[a,b]=p.split('=');r.merged[a]=b}fs.writeFileSync(f,JSON.stringify(r,null,1)+'\n');

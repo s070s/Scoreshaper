@@ -1,0 +1,330 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C17-C10",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.7313665886275,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T03:25:04Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "b8840449",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:14Z",
+      "updated_at": "2026-12-27T03:36:46Z",
+      "completed_at": "2026-12-27T03:36:46Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "b8840449"
+  },
+  "task": {
+    "title": "Fix 2 small functional issues: 'Song key' in the Fretboard pane stays on the old key after the song is transposed or gets its first notes; After 'Save mine fir…",
+    "objective": "R3-D10-001: In EditorViewModel (Panes part), when the song changed (edit, tool, Undo, Redo) and the pane shows Song key, clear the kept key and read it again once after a short pause, as the waveform and the prepared sound already do with a timer; a cursor move must not read it. Best keep the scale together with the number of the last change, in a small Core class. Test there: same song after a transpose gives the new scale, after its undo the old one, and a cursor move does not read the song again. R4-E20-003: In KeepCustomSelected also set Settings.PresetName to Custom, best with one small method that sets both and that MarkAsCustom uses as well. Test: put the two values into a small class without a window, or test the view model with a fake dialog: pick a preset, save first, delete another preset, cancel; both names are Custom.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D10-001, R4-E20-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Panes.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R3-D10-001 (low, functional): The user has the Fretboard pane open with Scale on 'Song key' and transposes the whole song from C to D. The pane goes on marking the notes of C major, the line under it goes on naming the notes of C major, and Hear plays C major. In a new song it stays on C major while the song is written in another key. Undo has the same fault the other way round. It is right again only after the pane is closed and opened, or another scale is chosen and then Song key again. Nothing tells the user this, so he may practise the wrong scale. Fix: In EditorViewModel (Panes part), when the song changed (edit, tool, Undo, Redo) and the pane shows Song key, clear the kept key and read it again once after a short pause, as the waveform and the prepared sound already do with a timer; a cursor move must not read it. Best keep the scale together with the number of the last change, in a small Core class. Test there: same song after a transpose gives the new scale, after its undo the old one, and a cursor move does not read the song again."
+      },
+      {
+        "id": "FR-002",
+        "description": "R4-E20-003 (low, functional): Your settings are your own ('Custom') and you pick another preset. The app asks, and you press 'Save mine first'. In the window you first delete or rename an old saved preset, and then press Cancel. The front page goes back to 'Custom', which is right, but inside the settings the name of the other preset stays. At the next start the front page shows that preset as chosen, with its description, although your own values are in use. A run then does something else than the preset on screen says. When you pick another preset next, the question 'Replace your settings?' does not come, and your own values are lost without a word. Fix: In KeepCustomSelected also set Settings.PresetName to Custom, best with one small method that sets both and that MarkAsCustom uses as well. Test: put the two values into a small class without a window, or test the view model with a fake dialog: pick a preset, save first, delete another preset, cancel; both names are Custom."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R3-D10-001: In EditorViewModel (Panes part), when the song changed (edit, tool, Undo, Redo) and the pane shows Song key, clear the kept key and read it again once after a short pause, as the waveform and the prepared sound already do with a timer; a cursor move must not read it. Best keep the scale together with the number of the last change, in a small Core class. Test there: same song after a transpose gives the new scale, after its undo the old one, and a cursor move does not read the song again. R4-E20-003: In KeepCustomSelected also set Settings.PresetName to Custom, best with one small method that sets both and that MarkAsCustom uses as well. Test: put the two values into a small class without a window, or test the view model with a fake dialog: pick a preset, save first, delete another preset, cancel; both names are Custom."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R3-D10-001: The kept scale is tied to the song object, not to the state of the song.",
+      "Root cause R4-E20-003: The chosen preset is kept in two places (the list and the settings), and going back to Custom puts back only one of them.",
+      "Proof R3-D10-001: src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:207 (RebuildHighlight) reads the song's key only when songKeyRead is another song than the open one. An edit or an Undo changes the same song object, so songScale stays. songKeyRead is cleared only when the pane is shown (src/GuitarProWizard.App/ViewModels/EditorViewModel.Panes.cs:45) and when another scale is chosen (src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:190). The marks, the description (line 214) and Hear (line 163) all use that kept scale. The guide promises the scale of the key the notes suggest, with no limit (docs/manual/guide.md:364). The comment at src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:13 shows it was left out on purpose to save time, because the whole song is read; the user is never told. R1-C17-018 is about the strings and frets of the same pane; its fix compares tuning, capo and staff and does not touch the key.",
+      "Proof R4-E20-003: src/GuitarProWizard.App/ViewModels/MainViewModel.cs:189-197 (MayReplaceOwnSettings) opens the window while SelectedPreset already is the picked preset. Rename and Delete in that window call src/GuitarProWizard.App/ViewModels/MainViewModel.cs:334-349 (ChangeSavedPresets) with SelectedPreset, and src/GuitarProWizard.App/ViewModels/MainViewModel.cs:384 (RefreshPresetNames) writes this name into the settings. After Cancel src/GuitarProWizard.App/ViewModels/MainViewModel.cs:208-216 (KeepCustomSelected) puts back only SelectedPreset, not Settings.PresetName, while MarkAsCustom at src/GuitarProWizard.App/ViewModels/MainViewModel.cs:512-513 sets both. SaveLastSettings (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:155) writes the wrong name to settings.json, and the next start selects it (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:130). From then on hasOwnChanges at src/GuitarProWizard.App/ViewModels/MainViewModel.cs:178 is false, so nothing is asked. The log of a run names the wrong preset too (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:106).",
+      "Other findings named here: R1-C17-018 = task SS-QB-C17-B06 (The fretboard pane keeps the old strings after a tuning change, and with fewer strings it runs into an error each time it is drawn).",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R3-D10-001 no longer happens. How to see it: Open a song in C major, press Ctrl+F6, choose Song key under Scale. Select all, transpose 2 semitones up. The marks and the note names still show C major. Close the pane and open it again: D major. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R4-E20-003 no longer happens. How to see it: Have one saved preset. Change a setting (Custom), pick 'Practice parts of 8 bars', press 'Save mine first…', delete the saved preset in the list, press Cancel. The button says Custom. Close and start the app: it says 'Practice parts of 8 bars', but All settings still has your values. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "U06",
+  "round": "r14",
+  "checked": [
+    "Journey 'fourteenth' walked with the real songs 924 (Rhapsody of Fire - Reign of Terror), 53 (After Forever - Discord), 344 (Dream Theater - Hollow Years) and 635 (Megadeth - Washington Is Next!), through the guide, the visible texts and the code.",
+    "List of which song needs what: src/GuitarProWizard.Core/Library/SongFacts.cs, SongFilter.cs, FoundValues.cs, CatalogWriter.cs, src/GuitarProWizard.Core/Loading/SourceScanner.cs, src/GuitarProWizard.Core/Editing/EditorFiles.cs, src/GuitarProWizard.App/ViewModels/FileNodes.cs, EditorFilesViewModel.cs.",
+    "New tuning and 5 strings: src/GuitarProWizard.Core/Editing/TuningCommands.cs, TuningWindowState.cs, TuningTool.cs, TuningStore.cs, ListMerge.cs, src/GuitarProWizard.Core/Pitch/Tunings.cs, src/GuitarProWizard.App/TuningWindow.xaml and .xaml.cs, src/GuitarProWizard.Core/Editing/EditorSidePanel.cs. Counted with the rule copies: to 5 strings B-E-A-D-G with Keep the sound no tie, slide or hammer-on breaks in the four bass tracks, but the open strings go from 783 to 0, 204 to 0 and 755 to 0 in 924, 53 and 635 (known: R1-C06-010).",
+    "Refret of the whole bass part afterwards (strings 1 to 5, frets 0-24, 0-5 and 0-12): the open strings come back (924: 875, 635: 794, 344: 160, 53: 11 of 620 because 53 is in D). Slides and hammer-ons that end on another string: 53 has 4 to 22, 344 has 12 to 26, 635 has 8 (known: R1-U06-004).",
+    "Whole songs a half step down or up in a run: src/GuitarProWizard.Core/Pitch/PitchPlanner.cs, PitchPlan.cs, Repitcher.cs, PitchVerifier.cs, StringPlacer.cs, src/GuitarProWizard.Core/Batch/SongProcessor.cs (ChangePitch, OtherWay, DescribePitchChange), src/GuitarProWizard.Core/Settings/ResultSentences.cs, src/GuitarProWizard.Core/Batch/RunInfoTexts.cs. One half step down and up again gives the usual key signatures back for the keys of these songs.",
+    "Fretboard and Song check: src/GuitarProWizard.Core/Editing/Fretboard.cs, SongCheck.cs, SongCheckWindowState.cs, src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs, EditorViewModel.SongCheck.cs. The Song check rules run on the four songs: 2, 0, 65 and 8 lines, none on a bass track; the '4 of 4 quarter notes (too short)' lines of song 344 come from groups of seven and nine notes (known: R4-E07-002).",
+    "Positions and fingers in the hard bars: src/GuitarProWizard.Core/Editing/FingeringCommand.cs, BeatTextTool.cs, RefretCommand.cs, RefretTool.cs, TrackRanges.cs, TrackRangeStore.cs, PitchRangeTool.cs, PitchRangeCommand.cs, TransposeTool.cs, PitchCommands.cs.",
+    "Print, save, rename and compare: src/GuitarProWizard.Core/Editing/EditorPrint.cs, EditorFileActions.cs, src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs, EditorViewModel.Compare.cs.",
+    "The guide chapters on Retune, Library, practice sheets, Strings and tuning, Pitch tools, marks on notes, Song check, printing, saving and what a Guitar Pro save keeps."
+  ],
+  "already_known": [
+    "R1-C06-010", "R1-C14-001", "R1-C17-018", "R1-U06-004", "R1-C09-008", "R10-L14-007", "R7-H06-002", "R4-U03-002", "R1-C09-005", "R7-VU04-001",
+    "R6-U03-001", "R1-U06-007", "R3-U03-004", "R4-U06-003", "R9-U08-001", "R10-L02-002", "R10-L02-005", "R1-U02-002", "R3-U06-001", "R7-U06-003",
+    "R2-U06-002", "R4-E05-002", "R10-VL19-001", "R12-U06-002", "R1-U06-005", "R1-U06-001", "R7-H16-002", "R4-E07-002", "R1-U10-010"
+  ],
+  "not_checked": [
+    "Nothing was started: how the windows look, how the sheets look on paper and how the songs sound was not checked.",
+    "No new count over the whole folder for steps that were refused or went wrong, because each of them on this journey is already in the list of findings."
+  ],
+  "findings": [
+    {
+      "id": "R14-U06-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Songs numbered for a set list stand as 1, 10, 11, 2 in every list, not as 1, 2, 10, 11 like in the Windows folder window",
+      "problem": "A band numbers its songs to keep them in playing order: '1 - Reign of Terror', '2 - Discord' and so on. Windows shows them in counting order. ScoreShaper compares the names letter by letter, so from ten songs on number 10 comes right after number 1 and before number 2. This is so in the Editor's files, in the results, in the report and in the catalogue page. The order in the program is then not the order of the set, and not the order the user sees in the folder.",
+      "proof": "src/GuitarProWizard.Core/Loading/SourceScanner.cs:59 (Scan): files.Sort(StringComparer.OrdinalIgnoreCase). With '1 - A.gp', '2 - B.gp' and '10 - C.gp' the first characters put both names with '1' before '2', and the space (code 32) before the '0' (code 48), so the order is 1, 10, 2. src/GuitarProWizard.Core/Editing/EditorFiles.cs:47 (Find) takes this order for the Editor's files. The same comparison sorts the results after a second run (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:865, MergeWithLastRun) and the catalogue page (src/GuitarProWizard.Core/Library/CatalogWriter.cs:32); a click on a heading of that page uses localeCompare without the 'numeric' option (src/GuitarProWizard.Core/Library/CatalogWriter.cs:169). R1-U10-010 is about the same line, but for accented names; its planned comparer ignores capitals and accents and says nothing about numbers. None of the 1,162 songs of the test folder has a name that begins with a number, so the test songs do not show it.",
+      "how_to_see": "Put copies of ten songs named '1 - ...' to '10 - ...' in the songs folder and open the Editor's files: 10 stands between 1 and 2. The Windows folder window shows 10 at the end.",
+      "root_cause": "Names meant for people are compared by letter code (as in R1-U10-010).",
+      "fix": "Build it with R1-U10-010: the comparer for the order of the shown lists also gets CompareOptions.NumericOrdering (.NET 10), and falls back to the ordinal comparison when two names count as equal, so the order stays fixed. Use it in SourceScanner.Scan, MainViewModel.MergeWithLastRun, CatalogWriter and the report, and for the Demo's 'first songs by name' (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:178), so all lists agree. In the page add numeric: true to localeCompare. Comparing paths for equality stays as it is. Tests: '1 - A', '2 - B' and '10 - C' come out in this order from Scan and in the catalogue; '01 - A' and '1 - A' always come out in the same order."
+    }
+  ]
+}

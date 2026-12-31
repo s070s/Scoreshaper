@@ -1,0 +1,56 @@
+{
+  "id": "U03",
+  "round": "r5",
+  "checked": [
+    "Fewer notes: select every second note, Delete, then make the notes that stay longer with the length buttons, Lengthen into gaps or Close gaps; what happens to the texts, chord names and lyrics that stood on the deleted notes",
+    "Fewer notes in chords: Soloize, selecting by pitch and by criteria",
+    "Lower position and one string: Refret with a fret area and with highest string equal to lowest string, on guitar and on ukulele",
+    "Slower: Tempo window, practice speeds of a run",
+    "Big notes and paper Letter: Printed sheets settings against Print and Export of the Editor, own presets",
+    "Finger numbers: Fingering window, the numbers after Transpose, capo and Refret; colours: track colours, voice colours, what is kept in the file",
+    "One sheet with four exercises: New song, copy and paste from other songs, sections, bars per line, bar numbers, song information, New part",
+    "A different key for the singer: Transpose on guitar and on a track without strings, key signature, chord names and chord boxes, written pitch",
+    "Ukulele beside guitar: Add track, Change instrument, the staff's octave, tab on paper, Chord library and Chord builder on ukulele strings, paste from guitar to ukulele",
+    "Every child's own part from one score: eight tracks, Duplicate track, New track, Parts window, Print and Export with parts, file names",
+    "Last-minute corrections: change a note after Parts were made, move tracks, print again",
+    "The same term next year: Save as template, New song from a template, Save as of last year's file with parts and colours, saved presets"
+  ],
+  "already_known": [
+    "R1-U03-001",
+    "R1-U03-004",
+    "R1-U03-005",
+    "R1-U03-006",
+    "R1-C04-016",
+    "R1-C09-012",
+    "R1-C09-014",
+    "R2-U10-001",
+    "R2-B11-001",
+    "R2-B15-002",
+    "R3-D04-002",
+    "R3-D14-007",
+    "R4-E12-001",
+    "R4-VE12-001",
+    "R4-U03-001",
+    "R4-U03-002"
+  ],
+  "not_checked": [
+    "How large and how clear the notes, finger numbers and ukulele tab look on real Letter paper (paper walk only, nothing was printed)",
+    "How the printed page changes over with a real printer driver set to Letter"
+  ],
+  "findings": [
+    {
+      "id": "R5-U03-001",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Making a note longer over a rest deletes the text, chord name and lyrics that stand on the rest, without a word; Lengthen into gaps and Close gaps do the same",
+      "problem": "A teacher makes an easy version of a song: she deletes every second note and makes the notes that stay longer. After Delete, the chord names, texts and lyric syllables of the deleted notes still stand above and below the rests, so all looks well. As soon as the note before is made longer with a length button, the dot or +, the rest is used up, and its chord name, text and syllable are gone from the song. Lengthen into gaps and Close gaps do this for a whole selection at once. No message says so, and the guide only says that the rests disappear. The piano roll keeps these things when it makes a note longer.",
+      "proof": "Deleting a beat takes out only its notes, so text, chord name and lyrics stay on the rest: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:244-250 (RhythmCommand.Resize). A longer beat then calls src/GuitarProWizard.Core/Editing/RhythmCommands.cs:269-285 (RhythmCommand.UseRestsAfter), which removes the rest with voice.Beats.RemoveAt and puts plain new rests in for the time left; nothing is read from the old rest. When the music has to move on, src/GuitarProWizard.Core/Editing/VoiceFlow.cs:328-335 (VoiceFlow.GiveNewLengths) drops the rest in the same way. src/GuitarProWizard.Core/Editing/LengthenIntoGapsCommand.cs:45-49 (Spans) adds the rest's time to the note and leaves the rest out, and src/GuitarProWizard.Core/Editing/CloseGapsCommand.cs:71-75 (Spans) skips it; src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:343-398 (Commit) writes only what is in the spans, and its message names only lost slides and hammer-ons (src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:107). IsPlainRest looks at notes and tuplets only (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:327, src/GuitarProWizard.Core/Editing/LengthenIntoGapsCommand.cs:67). The piano roll keeps such marks on purpose: src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:182-201 (TickMarkOffsets, HasTickMarks). docs/manual/guide.md:404 and docs/manual/guide.md:1026-1028 speak of the rests only. The tests of these commands (tests/GuitarProWizard.Tests/Editing/LengthenIntoGapsCommandTests.cs:12, tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs) use songs without texts, chord names or lyrics. R5-F01-003 is the same loss in Join only; its fix is inside JoinCommand.Join and does not reach these places. R3-D02-002 speaks of sound changes and of other commands.",
+      "how_to_see": "Editor, a bar with four 1/4 notes, chord name G and a lyric syllable on the second note. Select the second note, Delete: G and the syllable still stand at the rest. Put the cursor on the first note and press the length button 1/2: G and the syllable are gone, with no message. Undo, select the first note, Tools > Note length > Lengthen into gaps: the same.",
+      "root_cause": "The commands that use up a rest treat it as empty time, although a rest can carry things that belong to its place in the bar.",
+      "fix": "Use the one helper that the fix of R5-F01-003 needs (hand over text, chord name, lyrics and automations of a beat that goes away) also in RhythmCommand.UseRestsAfter, VoiceFlow.GiveNewLengths, LengthenIntoGapsCommand and CloseGapsCommand: to the tied piece or the rest that starts at that place now, else to the note that took the time when it has none of that kind (for Close gaps: to the beat that now starts there), else name what was removed in the message, for example 'The chord name \"G\" was removed with the rest.' Do it in one task with R5-F01-003. Tests, for a length button with rests enough, a length button that pushes the music on, Lengthen into gaps and Close gaps: a rest with a text, a chord name and a lyric keeps each of them once or the message names it; Undo gives the same bytes.",
+      "open_task": null
+    }
+  ]
+}

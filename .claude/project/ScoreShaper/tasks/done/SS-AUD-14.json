@@ -1,0 +1,394 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-AUD-14",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1008.131,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": "Report docs/audits/SS-AUD-14.md; owner checks: itch.io app route (itch.io 429), Store individual paid-app question"
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-11-16T09:38:37Z",
+      "updated_at": "2026-11-20T03:19:10Z",
+      "completed_at": "2026-11-20T03:19:10Z"
+    },
+    "done_date": "2026-11-20",
+    "done_commit": null
+  },
+  "task": {
+    "title": "Audit: the Windows warning and every free way to remove or soften it",
+    "objective": "Record exactly what a buyer meets between the download and the first start (browser warnings, 'Windows protected your PC', antivirus), judge every route that removes or softens it at no cost at all, and write the findings and one recommended route to C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-14.md.",
+    "source": {
+      "type": "user_request",
+      "reference": "Owner request 2026-11-16: audits for the points that justify USD 17, above all the Windows warning, which the owner will not pay anything to remove"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. It sells for USD 17 one-time on Gumroad (s070s.gumroad.com/l/scoreshaper) and itch.io (s070s.itch.io/scoreshaper), with a free Demo edition (Process saves 10 songs per run, no limit on runs). By 2026-11-16 it had no sale and no visitor from outside itch.io. The features already justify the price; what a buyer lacks is trust, proof and a clear reason to pay instead of staying on the demo. The exe is not signed, so Windows shows 'Windows protected your PC' on first start. The owner decided on 2026-11-16 to pay nothing to remove that warning: only routes that cost no money count. Community posts wait until every audit finding is fixed and version 1.2.2 is on the stores. Tasks, specification and the sales plan are in C:/Users/GS/Desktop/handoffs/ScoreShaper.",
+    "relevant_files": [
+      {
+        "path": "release/out/ScoreShaper-Demo-1.2.1-win-x64.zip",
+        "purpose": "The demo build to compare with the copy downloaded from the stores (read only)"
+      },
+      {
+        "path": "release/QUICK-START.txt",
+        "purpose": "Lines 16-17: today's explanation of the warning"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "Lines 13-14 and 214: today's explanation in the guide"
+      },
+      {
+        "path": "release/STORE-LISTING.md",
+        "purpose": "Section 1 point 4 (signing decision), section 3 FAQ, section 5 install text, section 7 (Microsoft Store row)"
+      },
+      {
+        "path": "release/make-release.ps1",
+        "purpose": "How the zip is packed (what the buyer unpacks)"
+      },
+      {
+        "path": "C:/Users/GS/Desktop/handoffs/ScoreShaper/tasks/SS-MSIX-SCRIPT.json",
+        "purpose": "Blocked task for the Microsoft Store package: the audit says whether to open it again"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "The report shows, step by step with screenshots, what a buyer meets today: downloading the demo from itch.io and from Gumroad in Edge, Chrome and Firefox (each browser's own download warning), unzipping with Explorer, the first start (the exact dialog text, the publisher shown, the two clicks needed), the antivirus reaction, and the second start. It counts the clicks and names the most frightening wording."
+      },
+      {
+        "id": "FR-002",
+        "description": "Every route that costs no money is judged from current official sources (link and the date read): does it remove the warning fully or partly, on which download paths, what share of each sale it takes, the work for the agent and for the owner, how long until it takes effect, what changes for the buyer and for future updates, and the risks."
+      },
+      {
+        "id": "FR-003",
+        "description": "Routes to judge at least: the Microsoft Store (MSIX package signed by the Store; blocked tasks SS-MSIX-SCRIPT and SS-MSIX-SUBMIT), the Windows package manager's community repository, installing through the itch.io desktop app, the reputation an unsigned file earns from downloads and what resets it with each new version, Microsoft's file submission for analysis, free signing programmes and whether a closed-source paid app qualifies, and packaging choices (zip or installer, one large exe or several files) that change which warning appears."
+      },
+      {
+        "id": "FR-004",
+        "description": "Routes that cost money are listed in one line each with their current price and the words 'excluded: the owner pays nothing (2026-11-16)'; none is recommended."
+      },
+      {
+        "id": "FR-005",
+        "description": "For whatever warning stays: an audit of today's explanation in every place a buyer could see it before and after the download (store description, install instructions, FAQ, QUICK-START.txt, the guide, the first screen), with proposed wording and an annotated picture of the two clicks placed before the download button, and the free trust signs to add (SHA-256, a file-scan result the buyer can check, 'no installer, no administrator rights, works offline')."
+      },
+      {
+        "id": "FR-006",
+        "description": "The report ends with one recommendation: the route or combination to take, its steps in order, who does each, and which tasks to add or open again; findings carry IDs (SS-AUD-14-01 ...) and severities."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Severity scale: Critical = the buyer gets no result or a wrong result, loses data, or cannot get through the first run; High = likely refund or abandoned demo or abandoned purchase; Medium = confusion or friction; Low = polish; Info = noted, no change needed."
+      },
+      {
+        "id": "BR-002",
+        "description": "An audit task changes no code, text, setting file or store page; it only writes its report."
+      },
+      {
+        "id": "BR-003",
+        "description": "Zero cost is a hard limit: no fee, subscription, certificate purchase or hardware key, now or yearly. A share of each sale taken by a store is not a payment but must be stated."
+      },
+      {
+        "id": "BR-004",
+        "description": "Nothing may ask a buyer to switch off or weaken Windows security or antivirus, and nothing may hide what the file is; no false publisher or signature claims."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Record exactly what a buyer meets between the download and the first start (browser warnings, 'Windows protected your PC', antivirus), judge every route that removes or softens it at no cost at all, and write the findings and one recommended route to C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-14.md."
+      ],
+      "out_of_scope": [
+        "Building a package or changing the release (a fix task does that after the owner's yes)",
+        "Paid code signing"
+      ]
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 19, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "The warning only appears on a file that came from the internet: download the demo from the public store pages with a real browser instead of using the local zip. The full build behaves the same, so the demo is enough.",
+      "This PC runs Windows 11 Home (no Windows Sandbox) with ESET: say in the report that the observations are from one PC, and do not change any Windows security setting to test.",
+      "Ask the owner before uploading a build to any file-scanning or analysis service: it sends the product to a third party.",
+      "Earlier notes (SPEC.md section 9, 2026-11-06) say that Microsoft Store registration is free for individuals and that the Store keeps 15 % of each sale; the owner put the Store on hold believing it costs money. Check today's terms on Microsoft's own pages before repeating either number.",
+      "The app is one self-contained exe of about 140 MB in a zip, with no installer and no administrator rights needed; any route must keep 'unzip and run' working for buyers who already have it.",
+      "Use the skill microsoft-docs for Microsoft's own documentation and quote the page for every claim about SmartScreen, the Store and signing.",
+      "Checked on Microsoft Learn on 2026-11-16 (re-read before relying on them): (1) an MSIX package submitted to the Microsoft Store is re-signed by Microsoft for free and Store installs never show a SmartScreen warning (learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options and .../smartscreen-reputation); (2) an MSI or EXE installer submitted to the Store is not re-signed and needs a bought certificate, so only the MSIX path is free; (3) registration is free for individual and company accounts when started at storedeveloper.microsoft.com, with an identity check by ID and selfie (learn.microsoft.com/windows/apps/publish/whats-new-individual-developer); (4) with Microsoft's payment system the Store keeps 15 % of app sales (learn.microsoft.com/windows/apps/publish/get-started).",
+      "Also from those pages: an unsigned file has to earn SmartScreen reputation again with every new version, there is no way to ask for a review for consumer PCs, a self-signed certificate behaves like no signature, and the free signing of the SignPath Foundation is for open-source projects only. On Windows 11 PCs with Smart App Control on, an unsigned file can be blocked with no 'Run anyway' at all: check how that shows for the demo.",
+      "The Store route removes the warning only for Store installs: the zip from itch.io and Gumroad keeps it, so the explanation texts are needed in any case. The Store also offers free trials, which could carry the Demo there.",
+      "Account type, read on 2026-11-16 (learn.microsoft.com/windows/apps/publish/partner-center/open-a-developer-account): the individual account is described for distribution 'not in relation to their business, trade, or profession' (hobby, school, personal projects); the company account is for 'independent developers and freelancers whose distribution of apps through the Store is in relation to their business, trade, or profession'. Both are free. The company account needs business verification (a D-U-N-S number, or an official document such as a government business registration or tax filing; manual review 2-5 business days) and a work email on the business's own domain (Gmail and similar are not accepted, or domain ownership papers are asked for). An individual account cannot be changed into a company account later. The page does not say outright that an individual account may not sell a paid app: only Microsoft support can confirm that, so the report must say which account the owner should open and what the company route costs him (a registered business in Greece, task SS-1D, and a domain).",
+      "Certification takes up to three business days per submission, and the listing shows about 15 minutes after it passes (learn.microsoft.com/windows/apps/publish/publish-your-app/msix/app-certification-process). Every update is a new submission.",
+      "Privacy policy: Store policy 10.5.1 says Desktop Bridge and Win32 products must always have a privacy policy, entered as a URL in Partner Center (learn.microsoft.com/windows/apps/publish/store-policies). ScoreShaper collects nothing, so the page is short, but it must be a public web page.",
+      "Taxes and payouts (learn.microsoft.com/partner-center/marketplace-offers/tax-details-marketplace and .../payment-thresholds-methods-timeframes): Greece and the other EU countries, the UK and the USA are on the list of Microsoft-managed countries, where Microsoft calculates, collects and remits the VAT or sales tax on each sale; in the remaining countries the seller is responsible. Sales to US customers have 30 % withheld unless a W-8BEN treaty claim is filed in Partner Center. Payouts are monthly once USD 50 is reached; Greece is supported for the Store, including PayPal. Income tax stays the owner's.",
+      "Trial against Demo (learn.microsoft.com/windows/apps/publish/publish-your-app/msix/price-and-availability): a time-limited Store trial (1, 7, 15 or 30 days) gives the full app with no code; a trial without time limit that restricts features, like 10 songs per run, needs code that reads the Store license. A separate free 'ScoreShaper Demo' listing needs no code.",
+      "Settings (learn.microsoft.com/windows/msix/desktop/desktop-to-uwp-behind-the-scenes): on Windows 10 version 1903 and later a packaged desktop app reads existing files from the real AppData folder and changes them in place, and only newly created files go to a private per-app place. So a Store install picks up the settings of the zip version on the same PC; test it, together with Watch folder, the Recycle Bin option and the problem logs.",
+      "License key route: Store policy 10.8.1 lets non-game PC products use 'a secure third-party purchase API' for in-app purchases and says a payment step must start inside the app, after which the user may be sent to a browser. Whether unlocking with a key bought on Gumroad or itch.io meets this is decided only at certification; with own payment the developer keeps 100 % (learn.microsoft.com/windows/apps/publish/get-started)."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-14.md shows the buyer's path per store and browser with screenshots, click counts and the dialog texts",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "Every listed route has a verdict with a source link and date, its cost stated as zero or excluded, and the sale share where one applies",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-005",
+        "FR-006"
+      ],
+      "description": "The report holds the proposed explanation text and picture for each place, and ends with one recommendation with steps, owners and tasks",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "`git status -sb` in the ScoreShaper repo shows no change and no Windows security setting was changed",
+      "verification_method": "manual_verification"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

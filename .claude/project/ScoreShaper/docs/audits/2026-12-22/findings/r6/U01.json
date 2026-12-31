@@ -1,0 +1,100 @@
+{
+  "id": "U01",
+  "round": "r6",
+  "checked": [
+    "Songs taken from the input folder: place 38 Accept-Losers And Winners-11-02-2016.gp, 329 Dragonforce - Through the Fire and Flames.gp, 620 Megadeth - I Thought I Knew It All (ver 2 by Asterix_13).gp5, 911 Rammstein-Engel-04-10-2026.gp; the three .gp songs read with an own script (tracks, tunings, meters, tempos, sections, bar lengths, texts)",
+    "Find the song: Start page folder step, the Editor's files panel with Recent, Your songs and Made by ScoreShaper, the box Find a song, typed names tried against all 1162 file names",
+    "Look at it: opening in the Editor, what the opening says and does not say, track strip with 11 and 13 tracks, seven tracks with one name (Engel), names with quotes, commas and slashes",
+    "Hear it: where Play starts, count-in and metronome in Dragonforce (first bar 1/4), speed list, loop, hidden tracks",
+    "Take only the own part: Parts window, View > Part, ticks on the Tracks page (names with quotes or commas fall back to track numbers, the page says so), Every track in its own file with equal names, whole songs with guitars only",
+    "Make it slower: Speeds 85 in a run (all tempo marks of Dragonforce are scaled and put back), speed list in the Editor, Tempo tool and Tempo changes window",
+    "Print it: Print window, pages, headings, a bar that is too short (Accept, Guitar 2, bar 175) through the sheet cleaner and its check, long empty stretches (Accept, Solo)",
+    "Next day: Recent list, reopening, parts and colours kept beside the song, renaming the file",
+    "Correct one bar (Accept, Guitar 2, bar 175), save over the .gp, save the .gp5 as .gp, print again",
+    "Throw away: Delete song, Delete results, Recycle Bin texts",
+    "Compare and Export as audio with seven tracks of the same name: pairs and file names are right"
+  ],
+  "already_known": [
+    "R1-C04-016",
+    "R1-C15-009",
+    "R1-C09-005",
+    "R1-C17-009",
+    "R1-C18-010",
+    "R1-U02-001",
+    "R1-U03-001",
+    "R1-U03-004",
+    "R2-U01-002",
+    "R3-D15-004",
+    "R4-E09-009",
+    "R6-G03-005"
+  ],
+  "not_checked": [
+    "Tracks and tunings of the Megadeth .gp5 song: only its heading, tempo, bar count and markers were read, there is no own reader for that format",
+    "How the count-in and the songs really sound, and how the printed pages look: only the code was followed",
+    "Whether one of the 1162 songs gives an opening warning in the Editor: the reading was followed in code, not run"
+  ],
+  "findings": [
+    {
+      "id": "R6-U01-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Editor opens a song with notes left out or with its end missing and never says so, although it knows",
+      "problem": "When a run reads a song, its row in the results says what went wrong while reading: '12 notes could not be written and were left out of bars 4-9', 'This MIDI file ends early: the end of the song and 2 tracks may be missing', 'Bar 30: a tempo of 0 BPM was ignored', 'notes overlapped more than the voices allow and were shortened'. The Editor reads the same file with the same code, gets the same sentences, and throws them away. The beginner sees a normal score, corrects one bar, presses Save, and the file in the folder is now the version without those notes. For a song from audio whose list of unsure notes cannot be read, the Editor also has a sentence ready ('so the song opens as an ordinary song') that nobody ever sees.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorSongs.cs:125 (Open) collects the warnings of SongProcessor.ReadScore, :165 (ReadAudioCheck) adds one of its own, and :135 puts them into EditorSong.Warnings, which :20 describes as 'what the opening warned about'. No code in the app or in Core/Editing reads that property: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1470 (Show) shows only Notice, which is filled for text tabs alone. The sentences come from src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:69 (notes left out), src/GuitarProWizard.Core/Midi/MidiFileReader.cs:64 (file ends early), src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:111 (notes shortened), src/GuitarProWizard.Core/Midi/BarLayout.cs:40 (bars rounded) and src/GuitarProWizard.Core/Loading/TempoFixer.cs:24 (tempo ignored). A run does show them: src/GuitarProWizard.App/ViewModels/ResultRow.cs:292. Saving over a .mid is allowed: src/GuitarProWizard.Core/Editing/EditorSaving.cs:31. R1-C01-005 is about things for which no sentence exists; its fix adds one more warning that the Editor would drop in the same way.",
+      "how_to_see": "Take a MIDI file and cut off its last third, or one with a drum sound outside the drum list. Process it: the row names what is missing. Open the same file with Open song… in the Editor: it opens without any message.",
+      "root_cause": "The opening collects the warnings of the reader, but the window was only wired to the separate Notice text.",
+      "fix": "In EditorSongs.Open build Notice from both: the text tab sentence (when there is one) and the warnings, at most three sentences and then 'and N more', so Show needs no change. If the fix of R6-G03-005 keeps the sentence about high frets, leave that one out here. Tests in the EditorSongs tests: a cut-off MIDI file, a MIDI file with an unknown drum sound and a song with a tempo of 0 give a Notice with the sentence; a clean song gives an empty Notice."
+    },
+    {
+      "id": "R6-U01-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Find a song in the Editor finds nothing when artist and title are typed with a space between them",
+      "problem": "The beginner types what he knows: 'rammstein engel', 'accept losers', 'megadeth i thought' or 'dragonforce through the fire'. Each time the list says 'No songs found.', although all four songs are in the folder. The files are called 'Rammstein-Engel-04-10-2026.gp' or 'Megadeth - I Thought I Knew It All (ver 2 by Asterix_13).gp5': there is a dash between artist and title, and the box only finds the typed letters exactly as they stand in the name. In this folder of 1162 songs 936 names have ' - ' in them and about 200 more a dash without spaces, so typing artist and title together fails for nearly every song. The sentence makes him think that the song is not there.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorFiles.cs:41 (Filter) keeps a file only when its name contains the whole typed text as one piece; callers src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:127 (Recent) and :196 (the other groups). src/GuitarProWizard.App/EditorView.xaml:165 then shows 'No songs found.'. Counted over the file names of the input folder: the four searches above give 0 hits each, a search by single words gives 2, 1, 1 and 1. The test tests/GuitarProWizard.Tests/Editing/EditorFilesTests.cs:48 covers one word only. R2-U02-003 brings a word by word search to the box above the results (ResultFilter), not to this one; R1-U10-010 changes only how accents compare.",
+      "how_to_see": "Open the Editor with the songs folder set to a folder that holds 'Rammstein-Engel-04-10-2026.gp' and type 'rammstein engel' into Find a song.",
+      "root_cause": "The typed text is taken as one string instead of as words.",
+      "fix": "In EditorFiles.Filter keep a file when its name contains the whole text as today, or every word of the text (split at spaces). Use the same small Core helper that R2-U02-003 and R1-U10-010 need for ResultFilter, so both boxes search alike. Tests: 'rammstein engel' and 'engel rammstein' find 'Rammstein-Engel-04-10-2026.gp'; 'rammstein sonne' does not; one word and an empty text work as before."
+    },
+    {
+      "id": "R6-U01-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Print and Export offer the whole band although only your own part is on the screen",
+      "problem": "The beginner makes a part 'My guitar', picks it in View > Part and now sees only his own staff. He presses Ctrl+P. The Print window does not tick 'My guitar' but 'All tracks' (or what was ticked last time, perhaps in another song), and says nothing about it. When he presses Next, Engel comes out as a score with 13 tracks and Dragonforce with 11 tracks and 360 bars. The same happens when he hides the other tracks with the check boxes under the music, and in the Export window.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs:18 (OpenPrint) hands the window the score, the selection and the remembered choice, not the shown tracks. src/GuitarProWizard.App/PrintWindow.xaml.cs:22 ticks what EditorPrint.Recall gives, and without a remembered part of this song that is 'All tracks'. src/GuitarProWizard.App/ExportWindow.xaml.cs:46 always ticks 'All tracks' alone. The app does know which part is on the screen: src/GuitarProWizard.Core/Editing/SongParts.cs:136 (PartShowing), used only for the tick in the View menu (src/GuitarProWizard.App/ViewModels/EditorViewModel.Parts.cs:17). The guide's chapter on parts and its line on Print… do not say that the choice in the View menu does not count. R2-U01-002 is about 'All tracks' staying ticked after another tick; with its fix the window still opens on the whole band.",
+      "how_to_see": "Open a song with several tracks, File > Parts…, New, untick all tracks but one, close, View > Part > the new part, then Ctrl+P: 'All tracks' is ticked and the shown part is not.",
+      "root_cause": "The Print and Export windows are opened without the part that is on the screen.",
+      "fix": "Give AskPrint and AskExport the result of SongParts.PartShowing. When a part is on the screen, open with only that part ticked; otherwise as today. Put the choice of the first ticks into the small Core class that R2-U01-002 plans for both windows. When tracks are hidden without a part, add one line to the window: 'Hidden tracks are printed too. To print only some tracks, make a part in File > Parts….' Tests: part on the screen gives only that tick, also over a remembered 'All tracks'; all tracks shown keeps the remembered choice; hidden tracks without a part give the line.",
+      "question": {
+        "text": "What should Print offer first when one part is on the screen?",
+        "options": [
+          "The part on the screen",
+          "What was ticked last time, as today"
+        ],
+        "chosen": "The part on the screen",
+        "why": "People expect to print what they see, and the other choice stays one click away.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R6-U01-004",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In songs that begin with a short bar the count-in is one single click",
+      "problem": "Through the Fire and Flames begins with a bar of 1/4 that holds only a rest, and goes on in 4/4. With Count-in on, the beginner expects 'one, two, three, four'. He hears one click, a third of a second long, then the rest, and the music starts: too short to get ready or to feel the tempo. '2 bars' gives two clicks. Of the 201 songs with the ending .gp in the root of the input folder that could be read, 15 begin with a bar shorter than the next one, and 5 of them with a bar of 1/4 or 1/8, for example Bark at the Moon.",
+      "proof": "src/GuitarProWizard.Core/Playback/ClickTrack.cs:70 (CountInBefore) takes the bar where playing starts as the meter; :71 makes the count-in as long as that bar's own time signature and :90 keeps only as many clicks as its upper number, so 1/4 gives one click and 300 ms at tempo 200. Caller src/GuitarProWizard.Core/Editing/EditorTransport.cs:411 (CountInAt), from Begin at bar 1. The file marks the bar as Time 1/4 without the pickup sign, so the rule for pickups (docs/manual/guide.md:1227, 'one full bar of the pickup's own time signature') gives the same single click. R4-U05-001 moves the clicks of bars with the pickup sign and leaves this case as it is.",
+      "how_to_see": "Open a song whose first bar is 1/4 and whose second bar is 4/4, switch on Count-in (F11) and press Play at bar 1: one click.",
+      "root_cause": "The length of the count-in comes only from the bar where playing starts, also when that bar is a short written upbeat.",
+      "fix": "In CountInBefore, when playing starts in the first bar and that bar is shorter than the second one, take the length and the beats of the second bar's time signature for the count-in, at the tempo of the start; the clicks end where bar 1 begins. Do it together with R4-U05-001, which changes the same method. Tests: 1/4 then 4/4 gives four clicks of 300 ms at tempo 200; 2 bars gives eight; a song in 3/4 throughout and a start in the middle stay as they are. Add half a sentence to the guide."
+    }
+  ]
+}

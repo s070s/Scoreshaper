@@ -1,0 +1,457 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-AUD-REL",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1008.15,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-AUD-SUM",
+      "SS-FEAT-PLAY",
+      "SS-FEAT-PREVIEW",
+      "SS-FIX-AUD-01",
+      "SS-FIX-AUD-02",
+      "SS-FIX-AUD-03",
+      "SS-FIX-AUD-04",
+      "SS-FIX-AUD-05",
+      "SS-FIX-AUD-06",
+      "SS-FIX-AUD-07",
+      "SS-FIX-AUD-08",
+      "SS-FIX-AUD-09",
+      "SS-FIX-AUD-10",
+      "SS-FIX-AUD-11",
+      "SS-FIX-AUD-12",
+      "SS-FIX-AUD-13",
+      "SS-FIX-AUD-14",
+      "SS-FIX-AUD-15",
+      "SS-FIX-AUD-16",
+      "SS-FIX-AUD-17",
+      "SS-FIX-AUD-18",
+      "SS-FIX-AUD-19",
+      "SS-FIX-AUD-20",
+      "SS-FIX-AUD-21",
+      "SS-FIX-AUD-22",
+      "SS-FIX-AUD-23",
+      "SS-FIX-AUD-24",
+      "SS-FIX-AUD-25",
+      "SS-FIX-AUD-26",
+      "SS-FIX-AUD-27",
+      "SS-FIX-AUD-28",
+      "SS-FIX-AUD-29",
+      "SS-FIX-AUD-30"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": "1.2.2 zips (Full A1696E08…, Demo ADDEB113…), pictures, SHA texts, site images, SUMMARY statuses; owner songs run 1162 done / 1 failed (Mind Storm damaged); itch.io windows + windows-demo at 1.2.2 via butler; Gumroad files and store texts are the owner's"
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "333ce79",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-11-16T09:13:23Z",
+      "updated_at": "2026-11-20T15:53:04Z",
+      "completed_at": "2026-11-20T15:53:04Z"
+    },
+    "done_date": "2026-11-20",
+    "done_commit": "333ce79"
+  },
+  "task": {
+    "title": "Release 1.2.2 with every audit finding fixed",
+    "objective": "Make sure every Critical, High, Medium and Low finding in C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SUMMARY.md is fixed and proven (the fix batches SS-FIX-AUD-* do the work), then build version 1.2.2 with both zips, checksums, changelog, guide, store images and store texts in step with the changed app.",
+    "source": {
+      "type": "user_request",
+      "reference": "Owner request 2026-11-16 (itch.io analytics: 13 views since 2026-10-01, 0 payments); C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md section 0"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 1.2.1 is live on Gumroad (s070s.gumroad.com/l/scoreshaper) and itch.io (s070s.itch.io/scoreshaper) at USD 17, with a free Demo edition (Process saves 10 songs per run). On 2026-11-16 itch.io showed 13 views since 2026-10-01, 0 payments and not one visit from outside itch.io. The owner asked that day for a consumer-side audit of the whole app first and then sales work; community posts, the launch discount and the directory listings wait until every audit finding is fixed and version 1.2.2 is on the stores. The owner does every store step himself. Tasks, specification and the sales plan are in C:/Users/GS/Desktop/handoffs/ScoreShaper.",
+    "relevant_files": [
+      {
+        "path": "Directory.Build.props",
+        "purpose": "Version 1.2.1 -> 1.2.2"
+      },
+      {
+        "path": "release/CHANGELOG.txt",
+        "purpose": "What changed for the buyer"
+      },
+      {
+        "path": "release/make-release.ps1",
+        "purpose": "Builds both zips and checksums"
+      },
+      {
+        "path": "release/make-manual.ps1",
+        "purpose": "Rebuilds the guide when its texts or pictures changed"
+      },
+      {
+        "path": "release/make-images.ps1",
+        "purpose": "Rebuilds covers after new screenshots"
+      },
+      {
+        "path": "release/STORE-LISTING.md",
+        "purpose": "Version, checksum, preset count and paste-ready texts (sections 3, 4, 6, 9)"
+      },
+      {
+        "path": "release/gumroad-description.html",
+        "purpose": "Paste-ready Gumroad description"
+      },
+      {
+        "path": "README.md",
+        "purpose": "Product manual"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "Every finding in SUMMARY.md has a status: fixed (with commit), or not changed (with the owner's decision); none is open."
+      },
+      {
+        "id": "FR-002",
+        "description": "Every fixed behaviour has a passing test or, for the window, a recorded check in the running app; `dotnet build` and `dotnet test` pass."
+      },
+      {
+        "id": "FR-003",
+        "description": "Version 1.2.2: Directory.Build.props, release/CHANGELOG.txt, both zips and their SHA-256 files in release/out, started once each."
+      },
+      {
+        "id": "FR-004",
+        "description": "The user guide, QUICK-START.txt, the seven store screenshots, the covers and the GIF show the app as it now looks; every number and text in release/STORE-LISTING.md and release/gumroad-description.html matches 1.2.2 (version, checksum, preset count, renamed labels)."
+      },
+      {
+        "id": "FR-005",
+        "description": "Screenshots and promotion material show generated demo songs only."
+      },
+      {
+        "id": "FR-006",
+        "description": "New pictures after the redesign (SS-FIX-AUD-25 to SS-FIX-AUD-30): the seven store screenshots, the covers, the GIF and the guide pictures are taken again from the finished 1.2.2 window with generated demo songs only; no picture shows the old tab strip."
+      },
+      {
+        "id": "FR-007",
+        "description": "Preset names (owner answer Q08): every preset name in release/STORE-LISTING.md, release/gumroad-description.html, docs/manual/guide.md, release/QUICK-START.txt, README.md and the video texts uses the new names of SS-FIX-AUD-24, and the three \"Split ... separately\" presets appear as one; the preset count is the new count."
+      },
+      {
+        "id": "FR-008",
+        "description": "Demo-or-Full table (owner answer Q17, option A): a short paste-ready table in release/STORE-LISTING.md for itch.io and both Gumroad pages, the same table in release/gumroad-description.html and in release/QUICK-START-Demo.txt: the Demo saves 10 songs per run, the Full version has no limit; presets, Preview, Play, sheets and exact copies are the same in both; one run, one catalog and one riff library for a whole library is what the Full version adds."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Pitch changes stay 100 % correct and verified note by note; no fix may weaken a check."
+      },
+      {
+        "id": "BR-002",
+        "description": "Owner rules stay: Start tab with 3 steps, settings labels of 1-3 plain musician words, no code signing, no license check, name ScoreShaper only."
+      },
+      {
+        "id": "BR-003",
+        "description": "No sample pack and no sample songs in the zips, the guide or the store texts (owner answer Q18, 2026-11-20); an empty songs folder only gets the plain \"no songs found\" sentence of SS-FIX-AUD-07."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Make sure every Critical, High, Medium and Low finding in C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SUMMARY.md is fixed and proven (the fix batches SS-FIX-AUD-* do the work), then build version 1.2.2 with both zips, checksums, changelog, guide, store images and store texts in step with the changed app.",
+        "New screenshots, covers, GIF and guide pictures after the redesign; the new preset names in every store text; the Demo-or-Full table (owner answers 2026-11-20: Q08, Q17, Q18; SUMMARY.md section 7a)."
+      ],
+      "out_of_scope": [
+        "Uploading to the stores (owner task SS-AUD-UPLOAD)",
+        "New features that no finding asks for",
+        "Translations (SS-2)"
+      ]
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 19, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Release build only when the PC is idle and no CLI run uses bin/Release: `node ~/.claude/scripts/heavy.mjs --pwsh -- pwsh release/make-release.ps1`.",
+      "If a reader, writer or the splitting changed, run the library check in MAINTAINING.md before the release and compare with its baseline.",
+      "After a visible change redo the demo video only if a shown screen changed (pipeline: release/STORE-LISTING.md section 6b); note it for SS-SALE-07, which makes new videos from 1.2.2 anyway.",
+      "Commit each logical change to main in the repo's style and push when the release is built and tested."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "SUMMARY.md shows a status for every finding and none is open",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-002"
+      ],
+      "description": "`dotnet build` and `dotnet test` pass on the release commit",
+      "verification_method": "build"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-003"
+      ],
+      "description": "release/out holds ScoreShaper-1.2.2-win-x64.zip and ScoreShaper-Demo-1.2.2-win-x64.zip with .sha256.txt files, and each unzipped exe starts and processes 3 demo songs",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-004",
+        "FR-005"
+      ],
+      "description": "`rg -n '1\\.2\\.1' release/STORE-LISTING.md release/gumroad-description.html release/QUICK-START.txt` finds only history lines; guide pictures match the running app",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-005",
+      "requirement_ids": [
+        "FR-006"
+      ],
+      "description": "Every picture in release/images and the guide was taken from the 1.2.2 build after SS-FIX-AUD-30; each matches the running window.",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-006",
+      "requirement_ids": [
+        "FR-007"
+      ],
+      "description": "A search (rg -n -F) for each of the three old names \"Split guitar, bass and drums separately\", \"Split every track separately\" and \"Split every instrument separately\" in release/STORE-LISTING.md, release/gumroad-description.html, docs/manual/guide.md, release/QUICK-START.txt and README.md finds only history lines, and every preset name in those files exists in BuiltInPresets.cs.",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-007",
+      "requirement_ids": [
+        "FR-008"
+      ],
+      "description": "The Demo-or-Full table is in STORE-LISTING.md, gumroad-description.html and QUICK-START-Demo.txt with the same rows; `rg -n -i \"sample (song|pack)\" release docs/manual` finds nothing.",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "pwsh release/make-release.ps1",
+        "purpose": "Tests, publish, both zips and checksums (run through heavy.mjs, PC idle)",
+        "required": true
+      },
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

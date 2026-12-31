@@ -1,0 +1,72 @@
+{
+ "id": "G12",
+ "round": "r6",
+ "verdicts": {
+  "R6-G12-001": {
+   "verdict": "changed",
+   "fix": "In DisplaceCommand let DropLostLinks and DropOutsideLinks remove and count only Shift and Legato slides and hammer-ons or pull-offs; keep every slide without a target (OutDown, OutUp, PickSlideDown, PickSlideUp). Use one shared rule for 'this slide leads to a next note' with RollTechniqueKeeper.IsSlide. Do it in one change with R1-C05-013 and after R1-C05-011. Words to add to the task of R1-C05-013: 'The comparison with the next beat (afterRange for the last placed piece) decides only about Shift and Legato slides and hammer-ons or pull-offs. A slide without a target (OutDown, OutUp, PickSlideDown, PickSlideUp) is never taken off and never counted, on a note inside the range and on the note before it, whatever comes next. When the note is cut into tied pieces such a slide stands on the last piece only (the shared helper of R1-C05-011).' Tests in LengthenIntoGapsCommandTests, CloseGapsCommandTests, ArrangeIntoBarsCommandTests and DisplaceCommandTests: a note with OutDown before a rest keeps it and no 'Dropped' sentence comes; the unselected note before the range keeps it; the same note lengthened over a bar line has it once, on the last tied piece; a Shift slide whose next note changed still goes.",
+   "why": "True: DisplaceCommand.cs:445 and :458 clear SlideOutType whatever its kind, and SlideCommand.cs:98 shows that only Shift and Legato have a target. Followed for quarter with OutDown, quarter rest, quarter with Lengthen into gaps: the old follower is the rest and the next piece is null, so the slide goes. It is no duplicate of R1-C05-013: with that fix the next beat is the note after the range, still not the rest, so the slide is lost all the same. Retrograde is not touched: it turns the music round on purpose, and its DropOutsideLinks looks at the real target (Retrograde.cs:353). The fix needed one more point: DropLostLinks returns early while the same beat goes on (DisplaceCommand.cs:436-440), so on a note cut at a bar line the first piece keeps the slide too; without the helper of R1-C05-011 a kept OutDown would stand on every piece. Low, like R1-C05-013: the message tells that a mark went, and Undo brings it back."
+  },
+  "R6-G12-002": {
+   "verdict": "changed",
+   "severity": "medium",
+   "proof": "The decision: section 6 of the ScoreShaper SPEC.md, line 103: 'Vocals: by name, voice sound 85 or sung lyrics; \"Choir\" and sound-layer names (Background, Pad, Ambient, FX) are not vocals.' README.md:63 and docs/manual/guide.md:2220-2222 also name only the voice sound. The code: src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:51 (ProgramGroups) gives programs 52 to 54 to Vocals, and line 84 (Of) returns that family before the name is of any use. The comment at line 18 of the same file says a 'Choir' is nearly always a keyboard choir pad. Used by the track rules (src/GuitarProWizard.Core/Music/TrackRule.cs:83), the order of tracks (src/GuitarProWizard.Core/Tracks/ReorderOperation.cs:49) and the files per family (src/GuitarProWizard.Core/Tracks/OutputFileGroups.cs:55). The test VocalTracksAreFoundByNameVoiceSoundAndLyrics in tests/GuitarProWizard.Tests/Tracks/MusicNamingTests.cs tries 'Keyboard' and 'background' with sound 85 only. Counted with a small script over the 1,162 songs of the input folder (1,160 read, 7,349 tracks; first sound of each track): 133 tracks in 111 songs use sounds 52 to 54. 56 of them have a vocal word in the name and are right. 27 tracks in 26 songs name an instrument or a sound layer and still count as Vocals, for example 'Keyboard' (Rhapsody of Fire, Knightrider Of Doom), 'Keyboards' (Whitesnake, Still Of The Night), 'FX' (Lamb of God, Walk With Me In Hell), 'synth guitar' (Animals as Leaders, On Impulse) and 'Mr. Hahn - Effects 3' (Linkin Park, Papercut). 22 more are called Choir, for example in Rammstein, Feuer Frei and Pink Floyd, Time. Of the 24 with another name about half are keyboard players or plain numbers ('Jens Johansson', 'Yuhki', 'Track 6') and the rest singers or backing singers ('Timo Kotipelto', 'James LaBrie', 'Coros'). No track with sound 85 has 'choir' in its name.",
+   "fix": "In InstrumentFamilies let the names rule come first for programs 52 to 54 too, and count 'choir' also for program 85: a name that names an instrument or a sound layer, or has the word 'choir', gives Synth unless a vocal word or sung lyrics say it is a singer. Program 52 (Choir Aahs) itself becomes Synth in ProgramGroups, so that a MIDI track named after its sound still agrees with OfProgram (tests/GuitarProWizard.Tests/Midi/MidiImportTests.cs:303); Voice Oohs and Synth Voice stay Vocals. So that real backing singers on sound 52 are not lost with it, add the vocal words 'coros' (whole word) and 'vokal' and 'vokál' (name parts); 'coro' and 'вокал' are there already. A singer on sound 52 under his own name and without lyrics is then no longer Vocals; that is what the SPEC says, and in the real songs a neutral name on sound 52 is a keyboard more often than a singer. Tests in MusicNamingTests: 'Choir', 'Pad' and 'Keyboard' with sounds 52, 53 and 54 are Synth; 'Backing Vocals' and 'Coros' with 52 are Vocals; 'Timo Kotipelto' with 52 and lyrics is Vocals; 'Voice (from audio)' with 54 stays Vocals. Add one sentence on the choir sounds to the guide and the README. R5-F04-004 needs no change: it only remembers the family this rule gives.",
+   "why": "True in the code and against SPEC.md:103 word for word, and not rare: 49 tracks of the owner's own songs, about one song in 24, have a keyboard, effect or choir pad that 'Remove Vocals' takes out and 'Keep only Vocals' leaves in, without a word. That is a partly wrong result in a less common case, so medium by the rubric and like R5-F04-004, which has another cause (the family is decided again in each part). The fix gets the vocal words that the count showed to be missing."
+  }
+ },
+ "extra": [
+  {
+   "id": "R6-VG12-001",
+   "area": "functional",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "In the results the count-in is silent when Play starts at the line's place, for example after Pause",
+   "problem": "You practise a part in the Now playing bar with Count-in on. You click in the notes strip at the place you want to practise, or press Pause and then Play again. The music starts at once, without the clicks. The count-in is heard only from the very start of the part or before a loop. The guide says that Count-in gives one or two bars of clicks before the music from the next Play, and that Play then starts from the line; nothing says that the two do not go together. The Editor counts in from every place.",
+   "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Practice.cs:71 (PracticeStart) starts at PracticeTimeMap.ToPractice of the line's place when there is no loop. src/GuitarProWizard.Core/Playback/PracticeMarking.cs:102-103 (ToPractice) gives 0 only for the very start; for every other place it adds the length of the count-in, so the clicks at the start of the practice file are jumped over. Real values: 120 BPM in 4/4, one bar of count-in (2 s), line at 10 s: the sound starts at 12 s of the practice file, and the clicks lie at 0 to 2 s. Pause leaves the line where it is (src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:170-174), so the next Play has no clicks either (line 228 takes the line's place). The Editor makes the clicks for the place where playing starts: src/GuitarProWizard.Core/Playback/ClickTrack.cs:61 (CountInBefore). Guide: docs/manual/guide.md:109-110 ('Count-in (one or two bars of clicks before the music ...) applies from the next Play') and docs/manual/guide.md:103-104 (Play starts from the line). The test at tests/GuitarProWizard.Tests/Playback/PracticeMarkingTests.cs:134 holds only the very start. Known R1-C12-005 is about the tempo of the clicks before a loop, and R2-B10-007 about the jump after them; both need a loop.",
+   "how_to_see": "Start area, choose a part, switch Count-in on, click in the middle of the notes strip, press Play: no clicks. Press Stop and Play: the clicks are there.",
+   "root_cause": "The count-in was built into the front of the practice file, so it exists only at the start of the file; starting anywhere else has to jump past it.",
+   "fix": "Do it together with R2-B10-007 and R1-C12-005. Words to add to the task of R2-B10-007: 'The count-in is given to SongPlayer.Play for every Play the user presses, not only before a later loop: also when the sound starts at the line's place. Its clicks have the time signature and the tempo (at the chosen speed) of the bar where playing starts, on that bar's beats, as ClickTrack.CountInBefore makes them for the Editor. The practice file itself has no clicks any more, so PracticeTimeMap needs no CountInLength. A restart after a change of speed goes on without clicks, as now.' Tests: Play from bar 5 of a part gives one bar of clicks that end where bar 5 starts; from the middle of a bar the clicks stand on the beats; bar 5 in 3/4 at another tempo gives three clicks at that tempo; a change of speed while playing gives none; the time map without a count-in gives the line the right place while the clicks sound (it stands still).",
+   "open_task": null,
+   "question": {
+    "text": "Should Count-in in the results also click when Play goes on after Pause?",
+    "options": [
+     "Yes, before every Play, as in the Editor",
+     "No, only when the line was moved or the part starts"
+    ],
+    "chosen": "Yes, before every Play, as in the Editor",
+    "why": "The switch then means the same in both places, and whoever does not want the clicks has the switch right there.",
+    "owner_question": false
+   }
+  },
+  {
+   "id": "R6-VG12-002",
+   "area": "help",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The guide says that the tempo beside the play row follows the speed list, but it always shows the song's own tempo",
+   "problem": "In the Editor a small text shows the bar, the beat and the time, and next to it the tempo, for example 120 BPM. The guide says 'Both follow the speed list.' At 50 percent the time does, but the tempo still says 120 BPM although the song plays at 60. A player who reads the tempo to know how fast he practises is told the wrong number.",
+   "proof": "docs/manual/guide.md:1219: 'In the score the tempo of that bar (120 BPM) shows next to it. Both follow the speed list.' src/GuitarProWizard.Core/Editing/EditorTransport.cs:328-336 (CounterOf) divides the time by the speed, but takes the tempo from RollPlayLine.TempoText(score, bar), which knows no speed. src/GuitarProWizard.App/EditorView.xaml:329 calls it 'The tempo of this bar'. The decisions ask only for the clock to follow: E4-0113 'It shows real time at the chosen speed'; E4-0115 asks for the current tempo as text and says nothing of the speed. tests/GuitarProWizard.Tests/Editing/EditorTransportTests.cs:436 checks the tempo at 100 percent only.",
+   "how_to_see": "Open a song at 120 BPM in the Editor, choose 50 percent and press Play: the time runs half as fast, the text beside it says 120 BPM.",
+   "root_cause": "The sentence in the guide was taken from the plan's line about the counter and stretched to the tempo text.",
+   "fix": "Text only: in the guide 'The time follows the speed list; the tempo is the song's own, as written, also when you play slower or faster.' in place of 'Both follow the speed list.', and build the HTML guide again. Add to the test at EditorTransportTests.cs:436 that the tempo at 50 percent is still '60 BPM', so the rule is on purpose.",
+   "open_task": null
+  },
+  {
+   "id": "R6-VG12-003",
+   "area": "ux",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The note that high notes may be missing is shown only while the notes are looked for and is gone from the result page",
+   "problem": "For a sound file recorded at a low rate, such as an old phone memo, ScoreShaper says 'recorded at 8 kHz, so high notes may be missing'. This stands in small grey letters under the first step while the program works. When the search is done the page changes by itself and the note is gone. Whoever did not look at that moment checks the notes without knowing that high ones can be missing, although the page has its own lines for an uncertain tempo and for notes that were left out.",
+   "proof": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:197-202 (DescribeReading) puts the note only into the text of the step 'Reading the file'. The steps are drawn only on the working page (src/GuitarProWizard.App/AudioView.xaml:242), and src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:172 (FindNotesAsync) leaves that page as soon as the job is done. AudioJobResult (src/GuitarProWizard.Core/Audio/AudioContract.cs:33) has no field for it, so src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:92 can say something about the tempo and :136 about the bars, but nothing about the recording. Decision AU-0271: 'Resampled as now; a plain note when under 16 kHz that high notes may be missing'. The guide promises the note too (docs/manual/guide.md, 'Long files'). R3-D13-003 changes the words for drums, but not where they are shown.",
+   "how_to_see": "Audio > One instrument with an 8 kHz WAV file of one minute, Find the notes, wait for the result: the page says nothing of the low rate.",
+   "root_cause": "The note was written as a remark of a step, and the result of the job has no place for it.",
+   "fix": "Add the rate of the file to AudioJobResult (SourceSampleRate, last, 0 = not known) and let AudioResultScreen give one line from AudioFailures.LowSampleRate, shown above the tempo like LeftOutNotice; the step keeps its text. The contract changes with it, so do it in one change with R6-G11-001, which raises AudioContract.Version anyway, and use the words of R3-D13-003 for drums. Tests: a job result with 8000 gives the line, with 44100 and with 0 none.",
+   "open_task": null
+  }
+ ]
+}

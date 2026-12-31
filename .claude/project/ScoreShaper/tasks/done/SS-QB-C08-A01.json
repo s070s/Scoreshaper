@@ -1,0 +1,373 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C08-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.966006702,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T20:39:50Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "46c9ecc5",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:30Z",
+      "updated_at": "2026-12-24T21:45:15Z",
+      "completed_at": "2026-12-24T21:45:15Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "46c9ecc5"
+  },
+  "task": {
+    "title": "Fix R1-C08-001 + R1-VC11-001 + R1-VC10-002: Palm mute, let ring, dead note, ghost note, harmonics and other technique marks do not work on notes of voice 2, 3…",
+    "objective": "R1-C08-001: Give these mark tools one shared way to pick the notes, used always for marks that do not change timing: the selected notes from Selection.Atoms (every voice, staff and track), with a note that is tied from an earlier one replaced by the first note of its tie, as the roll's picking does today. Work out on or off from those notes themselves instead of from the roll's model. Hammer-on/pull-off must group its notes by track, staff, voice and string, because it leaves out the last note of each run. Drum tracks and tracks without strings are skipped and named when other selected tracks can take the mark, and refused as today when none can. Keep the roll-only picking for tools that move, cut or retime notes. Tests, one row per tool: a selected voice 2 note gets the mark; a selected bar with two voices marks both; two selected guitar tracks are both marked; a tied note marks its chain as before; one Undo takes all of it back. R1-VC11-001: Let RollNoteTools.ModelOf build the model for the cursor's active voice (screen.Cursor.ActiveVoice), and use the same voice in RollGuitarTools instead of its constant; the commands already take the voice from the model (RollOperationSupport.cs:186). R1-C08-001 has the same fixed voice behind it, but its fix covers only the technique marks and leaves these tools as they are; do the two together, and the staff of R1-C11-001 in the same place. Correct the guide line that says the roll edits voice 1 (R1-VC10-002). Tests, one row per tool: with voice 2 active a selected note of voice 2 is changed, voice 1 stays as it was, and one Undo takes it back. R1-VC10-002: Write in the guide: 'It edits one voice at a time: the active voice of the Voice menu. Notes of the other voices are drawn faintly and are not edited.' Name in the Voices part that the roll follows the choice.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C08-001, R1-VC11-001, R1-VC10-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TechniqueMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollNoteTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollGuitarTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollMarkTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollLaneTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TechniqueRangeTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C08-001 (high, functional): Click a note of voice 2 in the score (the bass line of a fingerstyle guitar part, for example) and press P, Ctrl+U, Ctrl+H or Ctrl+Shift+F1. Nothing changes and the message says \"Select notes first.\", although a note is selected. With whole bars selected the same tools mark only voice 1 of the cursor's track, leave the other voices and the other selected tracks as they were, and say nothing about it. The neighbouring lines of the same Technique menu (Accent, Slide, Bend) work on every voice, and so does the Technique list in Details, so the same mark works in one place and not in the other. The guide says these keys work on the selected notes in the score; only its piano roll chapter says the roll edits voice 1. Fix: Give these mark tools one shared way to pick the notes, used always for marks that do not change timing: the selected notes from Selection.Atoms (every voice, staff and track), with a note that is tied from an earlier one replaced by the first note of its tie, as the roll's picking does today. Work out on or off from those notes themselves instead of from the roll's model. Hammer-on/pull-off must group its notes by track, staff, voice and string, because it leaves out the last note of each run. Drum tracks and tracks without strings are skipped and named when other selected tracks can take the mark, and refused as today when none can. Keep the roll-only picking for tools that move, cut or retime notes. Tests, one row per tool: a selected voice 2 note gets the mark; a selected bar with two voices marks both; two selected guitar tracks are both marked; a tied note marks its chain as before; one Undo takes all of it back."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-VC11-001 (high, functional): The piano roll edits the active voice: with voice 2 chosen you can draw, drag and move its notes. But the tools of the roll's right-click menu and of the Tools menu always look at voice 1. Select notes of voice 2 in the roll and choose Duplicate after, Join, Legato, Set pitch, Chop notes or Add grace note: nothing changes and the message says 'Select notes first.', with the selected notes in plain sight. With notes of both voices selected (whole bars chosen in the score, for example) only the notes of voice 1 change, which are the faint ones in the roll. Fix: Let RollNoteTools.ModelOf build the model for the cursor's active voice (screen.Cursor.ActiveVoice), and use the same voice in RollGuitarTools instead of its constant; the commands already take the voice from the model (RollOperationSupport.cs:186). R1-C08-001 has the same fixed voice behind it, but its fix covers only the technique marks and leaves these tools as they are; do the two together, and the staff of R1-C11-001 in the same place. Correct the guide line that says the roll edits voice 1 (R1-VC10-002). Tests, one row per tool: with voice 2 active a selected note of voice 2 is changed, voice 1 stays as it was, and one Undo takes it back."
+      },
+      {
+        "id": "FR-003",
+        "description": "R1-VC10-002 (low, help): The guide's list of what the roll cannot do says that it edits voice 1 and that notes of other voices are only drawn faintly. Since the Editor has a voice choice, the roll follows it: with voice 2 active, voice 2 is edited and voice 1 is the faint one. A reader thinks voices 2 to 4 cannot be edited in the roll, or wonders why the notes of voice 1 cannot be clicked. Fix: Write in the guide: 'It edits one voice at a time: the active voice of the Voice menu. Notes of the other voices are drawn faintly and are not edited.' Name in the Voices part that the roll follows the choice."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C08-001: Give these mark tools one shared way to pick the notes, used always for marks that do not change timing: the selected notes from Selection.Atoms (every voice, staff and track), with a note that is tied from an earlier one replaced by the first note of its tie, as the roll's picking does today. Work out on or off from those notes themselves instead of from the roll's model. Hammer-on/pull-off must group its notes by track, staff, voice and string, because it leaves out the last note of each run. Drum tracks and tracks without strings are skipped and named when other selected tracks can take the mark, and refused as today when none can. Keep the roll-only picking for tools that move, cut or retime notes. Tests, one row per tool: a selected voice 2 note gets the mark; a selected bar with two voices marks both; two selected guitar tracks are both marked; a tied note marks its chain as before; one Undo takes all of it back. R1-VC11-001: Let RollNoteTools.ModelOf build the model for the cursor's active voice (screen.Cursor.ActiveVoice), and use the same voice in RollGuitarTools instead of its constant; the commands already take the voice from the model (RollOperationSupport.cs:186). R1-C08-001 has the same fixed voice behind it, but its fix covers only the technique marks and leaves these tools as they are; do the two together, and the staff of R1-C11-001 in the same place. Correct the guide line that says the roll edits voice 1 (R1-VC10-002). Tests, one row per tool: with voice 2 active a selected note of voice 2 is changed, voice 1 stays as it was, and one Undo takes it back. R1-VC10-002: Write in the guide: 'It edits one voice at a time: the active voice of the Voice menu. Notes of the other voices are drawn faintly and are not edited.' Name in the Voices part that the roll follows the choice."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Which plan counts: One sentence, in the words of the requirement.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "R1-C08-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R1-C08-001: The tools were written for the piano roll, which edits one voice, and were then put on score keys and in the score's Technique menu without their note picking being changed.",
+      "Root cause R1-VC11-001: When the roll was changed to follow the active voice, its tools kept the fixed voice 1.",
+      "Root cause R1-VC10-002: The guide line was written before the Editor had a voice choice and was not changed with it.",
+      "Proof R1-C08-001: The Technique menu of the score lists these tools (src/GuitarProWizard.Core/Editing/TechniqueMenu.cs:18, src/GuitarProWizard.Core/Editing/TechniqueMenu.cs:20, src/GuitarProWizard.Core/Editing/TechniqueMenu.cs:21) and palm mute, let ring and dead note have score keys (src/GuitarProWizard.Core/Editing/EditorTools.cs:848, src/GuitarProWizard.Core/Editing/EditorTools.cs:854, src/GuitarProWizard.Core/Editing/EditorTools.cs:860). Their run builds the piano roll's model of the cursor's track, staff 0, voice 0 (src/GuitarProWizard.Core/Editing/RollNoteTools.cs:174) and takes only the selected notes that are not faint (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:81); every note of another voice is faint (src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs:19). None left gives \"Select notes first.\" (src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:94, src/GuitarProWizard.Core/Editing/RollMarkTools.cs:174, src/GuitarProWizard.Core/Editing/RollLaneTools.cs:25). Affected: Hammer-on/pull-off, Palm mute, Let ring, Dead note (RollGuitarTools.Toggle), Natural harmonic, Other harmonics, Tapping, Pick stroke, Slap and pop, Tremolo picking last speed (RollMarkTools.Apply), Vibrato settings (RollCurveTools.Apply) and Ghost note (RollLaneTools.GhostNote). The commands themselves have no such limit: TechniqueRangeTool gives RollTechniqueCommand notes of all voices (src/GuitarProWizard.Core/Editing/TechniqueRangeTool.cs:87), and Details changes the note under the cursor whatever its voice (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:236). The tests of these tools use only voice 0 (tests/GuitarProWizard.Tests/Editing/RollGuitarToolsTests.cs:28).",
+      "Proof R1-VC11-001: The roll follows the active voice (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:187, src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:99), and a test pins that its edits go to that voice (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceLockTests.cs:246). The tools build a model of their own with a fixed voice 0 (src/GuitarProWizard.Core/Editing/RollNoteTools.cs:55, src/GuitarProWizard.Core/Editing/RollNoteTools.cs:174). In that model every note of voice 2 is faint, and SelectedNotes leaves faint notes out (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:81), so the list is empty and the builder refuses with NoneSelected (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:23). RollNoteTools.Run hands that refusal on (src/GuitarProWizard.Core/Editing/RollNoteTools.cs:209). The roll's own note menu lists these tools (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:509), and they are registered with these runs (src/GuitarProWizard.Core/Editing/EditorTools.cs:663, src/GuitarProWizard.Core/Editing/EditorTools.cs:670, src/GuitarProWizard.Core/Editing/EditorTools.cs:707). The same model is used in RollRhythmTools, RollEditTools, RollTrackTools, RollDrumTools, RollCurveTools and RollLaneTools; RollGuitarTools has a fixed voice of its own for the string and fret tools (src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:20, src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:140).",
+      "Proof R1-VC10-002: docs/manual/guide.md:2045 says 'It edits one voice of a track: voice 1.' src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:187 turns on FollowsActiveVoice, and src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:99 (VoiceIndex) then gives the cursor's active voice. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:146 and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:444 edit that voice. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceLockTests.cs:246 covers it on purpose.",
+      "The same fault, seen at another place (R1-C15-008); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: The guide says the piano roll edits only voice 1, but it edits the active voice. docs/manual/guide.md:2045 says 'It edits one voice of a track: voice 1'. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:187 creates the roll with FollowsActiveVoice = true, src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:99 then takes the cursor's active voice, and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:444 gives that voice to the mouse edits. Its older plan: Write 'It edits one voice at a time: the active voice (Voice menu). Notes of the other voices are drawn faintly.' Checker: The same guide line (guide.md:2045), the same proof (PianoRollViewModel.cs:187, RollSync.cs:99) and the same fix are already kept as R1-VC10-002.",
+      "Other findings named here: R1-C11-001 = task SS-QB-C13-A03 (The piano roll never shows the left-hand staff of a piano track); R6-G13-001 = task SS-QB6-C10-A01 (In a song whose track has one voice, the piano roll refuses every note in voice 2, 3 or 4, and a recording into such a voice is lost).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C08-001: The rule that a tied note is replaced by the first note of its tie does not hold for hammer-on and pull-off, which work from the last part (R10-L06-002), and not for the marks of a whole beat (tapping, slap, pop, pick stroke, tremolo picking), which go on the beat of the selected note itself (R10-VL06-001).",
+      "R1-VC11-001: (R16-U04-002) CopyToTracks and MoveToTrack in RollOperations.Tracks.cs write into voice 0 of the other track whatever voice the notes come from. Build the target model with the voice of the source: RollModel.Build(score, track, 0, model.EditedVoice). Do not make a missing voice here: RollChangeCommand refuses with its own sentence until R6-G13-001, a later task, gives it the empty voice places. Correct the summaries that say first voice (MoveNotesToTrackCommand, CopyNotesToTracksCommand, CopyToTracks, MoveToTrack). Say in docs/manual/guide.md:1093 and docs/manual/guide.md:1906: The notes keep their voice. Tests in PianoRollTracksTests: with voice 2 active the notes go to voice 2 of a track that has one, and voice 1 of that track stays as it was; the same with Copy to two tracks; a target without voice 2 is refused and the song is unchanged; notes of voice 1 go to voice 1 as today; one Undo takes it back."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R1-C08-001 no longer happens. How to see it: Open a guitar song with two voices. Click a note of voice 2 in the score, press P: \"Select notes first.\" Then select a whole bar that has both voices and press P: only the voice 1 notes get P.M. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R1-VC11-001 no longer happens. How to see it: Open a song with two voices, choose voice 2 in the Voice menu, press F3, click a note of voice 2 in the roll, right-click it and choose Duplicate after: 'Select notes first.' A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R1-VC10-002 no longer happens. How to see it: Choose voice 2 in the Voice menu, press F3 and draw a note: it is in voice 2. Read the last part of the piano roll chapter. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollGuitarToolsTests|FullyQualifiedName~Stage3VoiceLockTests|FullyQualifiedName~PianoRollTracksTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

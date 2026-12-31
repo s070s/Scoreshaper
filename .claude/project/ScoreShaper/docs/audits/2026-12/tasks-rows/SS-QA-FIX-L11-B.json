@@ -1,0 +1,609 @@
+[
+ {
+  "id": "SS-QA-FIX-L11-002",
+  "title": "Fix QA-L11-002: Saving, renaming, moving or deleting a library pattern shows no sign that it worked",
+  "objective": "QA-L11-002: Return a message from PatternLibraryTool.Run for these actions, such as \"Saved the pattern Riff 1 in the folder Rock.\", \"Renamed ...\", \"Moved ...\", \"Deleted ...\" (the same sentences the saved row of the other dialogs uses).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-002)",
+  "fr": [
+   "QA-L11-002 (medium, ux): After OK with Save, Rename, Move or Delete the dialog closes and nothing is said: the message line stays empty and the song does not change, so the user cannot tell whether the pattern was saved. Fix: Return a message from PatternLibraryTool.Run for these actions, such as \"Saved the pattern Riff 1 in the folder Rock.\", \"Renamed ...\", \"Moved ...\", \"Deleted ...\" (the same sentences the saved row of the other dialogs uses)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-002 no longer happens: Select notes, Pattern Library, Action Save the selection as the pattern, type a name, OK: the window looks exactly as before. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-002: src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:76 (EditResult.Done([]) with no message); src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:712 (Message = result.Message, empty) and :719-724 (only redraws).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PatternLibraryToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-003",
+  "title": "Fix QA-L11-003: Polymeter and Polyrhythm save their settings a different way from the other generators, and the guide says they work like the others",
+  "objective": "QA-L11-003: Give both tools SavedItems = ToolLibrary.Saved(PatternKinds.Polymeter / Polyrhythm, LibraryFolder, Fields, SettingKeys), as EuclidTool.Saved does; the dialog then hides the two old rows by itself.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-003)",
+  "fr": [
+   "QA-L11-003 (medium, ai-feel): Random Pattern, Euclidean Pattern, Ostinato and Chord progression have the row \"Saved patterns\" with Load, Save, Rename… and Delete that act at once. Polymeter and Polyrhythm instead show two older rows, \"Pattern library\" (Use the settings / Load the library pattern / Save the settings to the library) and a typed \"Library pattern name\"; their save happens only on OK, together with writing notes, and they cannot rename or delete. Because the choice is remembered, the next OK saves again over the same name. The guide says all generators except the Pattern Library have Saved patterns. Fix: Give both tools SavedItems = ToolLibrary.Saved(PatternKinds.Polymeter / Polyrhythm, LibraryFolder, Fields, SettingKeys), as EuclidTool.Saved does; the dialog then hides the two old rows by itself."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-003 no longer happens: Open Euclidean Pattern, then Polymeter: the bottom of the two dialogs differs. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-003: src/GuitarProWizard.Core/Editing/EditorTools.cs:402-416 (polymeter and polyrhythm have no SavedItems, unlike :380, :389, :398, :423); PolymeterTool.cs:53 and PolyrhythmTool.cs:58 (ToolLibrary.Fields shown); ToolLibrary.cs:68-69; docs/manual/guide.md:753.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-004",
+  "title": "Fix QA-L11-004: Pitch Range shows \"Show the change in the music\", but the box never shows anything",
+  "objective": "QA-L11-004: Set NoTrial = true on the Pitch Range tool so the box is hidden (or drop it from NeverTried so the red notes show live).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-004)",
+  "fr": [
+   "QA-L11-004 (medium, functional): The Pitch Range dialog has the tick box, ticked, yet the music never shows the new red notes while the dialog is open, because the tool is on the never-tried list. The box does nothing in this dialog. Rated Medium, not High, because OK still works and the preview sentence counts the notes outside the range. Fix: Set NoTrial = true on the Pitch Range tool so the box is hidden (or drop it from NeverTried so the red notes show live)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-004 no longer happens: Ctrl+F8, change the lowest note so notes fall outside: nothing turns red until OK. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-004: src/GuitarProWizard.Core/Editing/ToolTrial.cs:156 (NeverTried holds \"pitch-range\"); EditorTools.cs:437-444 (no NoTrial, so ToolRunner.cs:83 hands the dialog a trial and ToolDialog.xaml.cs:51 shows the box).",
+   "Settled (QA-L11-004): Hide the box for Pitch Range, or make it show the red notes live? -> Hide the box (NoTrial = true) (One line, and it keeps whatever reason the tool was excluded from trying.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ToolTrial.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolTrialTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-005",
+  "title": "Fix QA-L11-005: Pitch Range opens with the last range typed for any track, not the range this track has now",
+  "objective": "QA-L11-005: Open the dialog with the active track's range (TrackRanges.Of(track)), e.g. through ToolRunner.StartNextRunWith for the low and high keys, and start the preview with \"Now: E1-G4.\"",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-005)",
+  "fr": [
+   "QA-L11-005 (medium, ux): The dialog starts with E2 to E6 or the numbers last used on another track. On a bass track the user sees a guitar range and cannot tell what range the bass has now; the preview only describes the new range. Fix: Open the dialog with the active track's range (TrackRanges.Of(track)), e.g. through ToolRunner.StartNextRunWith for the low and high keys, and start the preview with \"Now: E1-G4.\""
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-005 no longer happens: Set a range on the guitar track, move the cursor to the bass, Ctrl+F8: the guitar's range is shown. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-005: src/GuitarProWizard.Core/Editing/PitchRangeTool.cs:19-20 (fixed defaults E2, E6); ToolRunner.cs:73 and :112-113 (values come from the tool's saved settings, one set for all tracks); PitchRangeTool.cs:45 (preview names only the new range).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PitchRangeTool.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PitchRangeToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-006",
+  "title": "Fix QA-L11-006: Keyswitch needs selected notes, though the guide says the Instrument tools need only an open song",
+  "objective": "QA-L11-006: Give Keyswitch Needs = ToolNeeds.Song (Add and Remove already refuse with a sentence when no note is selected) and add Keyswitch to the list at guide line 416.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-006)",
+  "fr": [
+   "QA-L11-006 (medium, help): The guide's Instrument section says these tools change the track under the cursor and need only an open song, but Keyswitch is greyed until notes are selected, even for \"Only set the track's map\", which touches no note. The guide also contradicts itself: the Score tools intro lists only Tuning and Pitch Range as song-only. Fix: Give Keyswitch Needs = ToolNeeds.Song (Add and Remove already refuse with a sentence when no note is selected) and add Keyswitch to the list at guide line 416."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-006 no longer happens: Open a song, select nothing, open Tools > Instrument: Keyswitch... is greyed. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-006: src/GuitarProWizard.Core/Editing/EditorTools.cs:446-453 (no Needs = ToolNeeds.Song); EditorTools.cs:55-56 (IsEnabled needs a selection); docs/manual/guide.md:785 versus :416.",
+   "Settled (QA-L11-006): Make Keyswitch work without a selection, or change the guide? -> Needs = Song, so Only set the track's map works without a selection (Setting a track's map has nothing to do with selected notes.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-007",
+  "title": "Fix QA-L11-007: Euclidean Pattern does not restart at each bar, so with its own defaults it drifts in 3/4, 6/8 and 12/8 and does the same as Polymeter",
+  "objective": "QA-L11-007: Restart the step count at every bar start in EuclidTool.HitNotes (step = 0 per bar), and say in the guide that Polymeter is the tool for a pattern that runs across bar lines.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-007)",
+  "fr": [
+   "QA-L11-007 (medium, functional): The step counter runs on across bar lines. The defaults (8 steps of an eighth) fill a 4/4 bar, but in a 3/4 or 6/8 song the pattern falls on different beats in every bar, although the tool says it fills the bars and the guide says the pattern repeats over the bars. Running on across bar lines is exactly what Polymeter (Euclidean rhythm) does, so the two tools give the same notes. Fix: Restart the step count at every bar start in EuclidTool.HitNotes (step = 0 per bar), and say in the guide that Polymeter is the tool for a pattern that runs across bar lines."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-007 no longer happens: In a 3/4 song select 4 bars, Euclidean Pattern with 3 hits, 8 steps: bar 1 is x..x.., bar 2 is x.x..x. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-007: src/GuitarProWizard.Core/Editing/EuclidTool.cs:168-187 (HitNotes: step keeps counting over barTicks); defaults at :71-72 and :94; same loop as PolymeterTool.cs:197-216; docs/manual/guide.md:764-765.",
+   "Settled (QA-L11-007): Should Euclidean Pattern restart at each bar line? -> Restart at each bar line (\"Fill the selected bars\" reads as per bar, and Polymeter already covers the drifting case.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EuclidTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EuclidToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-008",
+  "title": "Fix QA-L11-008: Polyrhythm refuses \"Line A only\" because of line B's settings",
+  "objective": "QA-L11-008: In Plan, only build and check the lines the Write choice uses (A for Line A only, B for Line B only, both otherwise).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-008)",
+  "fr": [
+   "QA-L11-008 (medium, functional): With Write = Line A only, the tool still checks line B: an unwritable line B count (such as 11) or a line B pitch the track cannot play refuses the whole run with a sentence about line B, although line B is not written. Fix: In Plan, only build and check the lines the Write choice uses (A for Line A only, B for Line B only, both otherwise)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-008 no longer happens: Polyrhythm, Line A notes 3, Line B notes 11, Write Line A only: the preview says Line B cannot be written and OK writes nothing. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-008: src/GuitarProWizard.Core/Editing/PolyrhythmTool.cs:125-130 (Plan builds soundB and stepsB whatever the Write choice; a null stops everything).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PolyrhythmTool.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PolyrhythmToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-009",
+  "title": "Fix QA-L11-009: \"New track\" from a 7-string, 5-string bass or drop-tuned track drops the low notes the generator chose",
+  "objective": "QA-L11-009: Pass the source staff's tuning (low to high) as lowToHigh to AddTrackCommand in WritePatternCommand.Apply, like New Track does, and update guide line 740.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-009)",
+  "fr": [
+   "QA-L11-009 (medium, functional): The generators choose pitches that the selected track can play, then write them into a new track with the usual 6-string or 4-string tuning. Low notes of a 7-string, a 5-string bass or a lowered tuning then cannot be played and are left out, so Random Pattern's promise that it never picks an unplayable pitch does not hold. New Track (Ctrl+7) copies the strings, so the two kinds of new track also differ. The guide states the default tuning on purpose; this finding is about the notes that get lost because of it. Fix: Pass the source staff's tuning (low to high) as lowToHigh to AddTrackCommand in WritePatternCommand.Apply, like New Track does, and update guide line 740."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-009 no longer happens: On a 7-string track select bars, Random Pattern with Lowest pitch B1, Write into New track: the message lists left-out notes. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-009: src/GuitarProWizard.Core/Editing/WritePatternCommand.cs:93 (new AddTrackCommand(family, program, name) without the source tuning); TrackCommands.cs:118-119 (null tuning = usual tuning); RandomPatternTool.cs:133 and GeneratorSpan.cs:43 (playability checked on the source staff); docs/manual/guide.md:740.",
+   "Settled (QA-L11-009): Which tuning should a generator's new track get? -> The selected track's tuning (The pitches were chosen for it, and New Track already works this way.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/WritePatternCommand.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WritePatternCommandTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-010",
+  "title": "Fix QA-L11-010: Chord progression refuses one chord per bar in 5/4 or 7/4, and \"Each beat\" writes quarter notes in 6/8",
+  "objective": "QA-L11-010: Check only the step length for Each beat and Each half beat, and write a Held chord whose length is no single value as tied pieces; take the beat from the time signature (a dotted quarter in 6/8, 9/8, 12/8).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-010)",
+  "fr": [
+   "QA-L11-010 (medium, functional): Each chord's time in the bar must be one written note value, even when the rhythm is Each beat, so a 5/4 bar with 1 chord per bar is refused for every rhythm (\"cannot be shared by 1 chords\"). A beat is always a quarter note, so in 6/8 or 12/8 Each beat strikes three or six quarter-note chords that cut across the dotted-quarter beats. Fix: Check only the step length for Each beat and Each half beat, and write a Held chord whose length is no single value as tied pieces; take the beat from the time signature (a dotted quarter in 6/8, 9/8, 12/8)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-010 no longer happens: In a 5/4 bar run Chord progression with 1 chord per bar and Each beat: refused. In a 6/8 song with Each beat: three chords per bar. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-010: src/GuitarProWizard.Core/Editing/ProgressionTool.cs:132-137 (IsWritten(slotTicks) is required whatever the rhythm); :33 and :171 (BeatTicks = 960 for every time signature).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ProgressionTool.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ProgressionToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-011",
+  "title": "Fix QA-L11-011: Close Gaps moves each selected voice and track by its own rests, so tracks fall out of time with each other",
+  "objective": "QA-L11-011: When the selected voices move by different amounts, say so in the result message (\"Lead Guitar moved 1 beat earlier, Bass did not move\") and add one guide sentence; or refuse in that case.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-011)",
+  "fr": [
+   "QA-L11-011 (medium, ux): Each voice drops its own rests and pulls its own later music earlier up to its next empty bar (usually the song end). When several tracks or two voices are selected and their rests differ, they are shifted by different amounts and no longer line up. The guide does not warn about this, and the message does not say it happened. Undo puts it back, so Medium. Fix: When the selected voices move by different amounts, say so in the result message (\"Lead Guitar moved 1 beat earlier, Bass did not move\") and add one guide sentence; or refuse in that case."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-011 no longer happens: Select bars 4-6 of guitar and bass where only the guitar has a rest, Shift+F6: from bar 6 on the guitar is earlier than the bass. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-011: src/GuitarProWizard.Core/Editing/CloseGapsCommand.cs:75-79 (each voice on its own) and :92-103 (LastBeatOf runs on to the next empty bar); docs/manual/guide.md:687-688.",
+   "Settled (QA-L11-011): What should Close Gaps do when the selected voices have different rests? -> Do it and say it in the message and the guide (Keeps the tool useful for one voice and two-voice staves; one undo step takes it back.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/CloseGapsCommand.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~CloseGapsCommandTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-012",
+  "title": "Fix QA-L11-012: \"Copy to track\" in the same submenu does what New Track does, under another name",
+  "objective": "QA-L11-012: Show one line: let New Track use the roll's selection when the roll has the keyboard, and drop Copy to track from the Tools menu (keep it in the roll's own menu if needed).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-012)",
+  "fr": [
+   "QA-L11-012 (medium, ai-feel): Tools > Drums and tracks lists New Track (\"Copy the selection into a new track\") and, a few lines below, Copy to track (\"Copy the selected notes into a new track\"), which is New Track for the roll's selection. Two lines, two names and two capitalisations for one job; \"to track\" also hides that it makes a new track. Fix: Show one line: let New Track use the roll's selection when the roll has the keyboard, and drop Copy to track from the Tools menu (keep it in the roll's own menu if needed)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-012 no longer happens: Open Tools > Drums and tracks. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-012: src/GuitarProWizard.Core/Editing/EditorTools.cs:510-513 and :1071-1077 (both in TrackTools.Group); EditorMenuBar.cs:299 (every tool of a group is listed).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-013",
+  "title": "Fix QA-L11-013: The generator dialogs name the same setting two or three ways",
+  "objective": "QA-L11-013: Use one label per idea in every generator: \"Write into\" (keeping each tool's choices), \"Scale\" and \"Root note\", \"Step length\", \"Lowest note\" / \"Highest note\"; update guide lines 761-775.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-013)",
+  "fr": [
+   "QA-L11-013 (medium, ai-feel): Where the notes go is \"Write into\" (Selected bars (replace) / New track) in four tools, \"Tracks\" (One track (replace the selected bars) / Two tracks (cycle on a new track)) in Polymeter and \"Write\" in Polyrhythm. The key is \"Scale\" + \"Root note\" in Random Pattern, \"Scale of the key\" + \"Root note of the key\" in Ostinato and Chord progression, \"Move into the key\" + \"Scale of that key\" in the Pattern Library. The step size is \"Note grid\", \"Step length\" or \"Step length (quarter = one beat)\". Pitches are \"Lowest pitch\" here and \"Lowest note\" in Pitch Range. Fix: Use one label per idea in every generator: \"Write into\" (keeping each tool's choices), \"Scale\" and \"Root note\", \"Step length\", \"Lowest note\" / \"Highest note\"; update guide lines 761-775."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-013 no longer happens: Open Euclidean Pattern, Polymeter and Polyrhythm one after the other. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-013: src/GuitarProWizard.Core/Editing/GeneratorSpan.cs:13-19; PolymeterTool.cs:29-30, :44, :51; PolyrhythmTool.cs:53; RandomPatternTool.cs:41, :44-48; OstinatoTool.cs:42-43; ProgressionTool.cs:43-44; PatternLibraryTool.cs:48-49; EuclidTool.cs:94; PitchRangeTool.cs:19-20.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/GeneratorSpan.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GeneratorSpanTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-015",
+  "title": "Fix QA-L11-015: Messages tell the user to type into rows that are drop-downs and tick boxes",
+  "objective": "QA-L11-015: Reword for the pickers: \"Pick a note up to G9.\", \"Add a chord with + Chord.\", \"Add the strings with + first, then save.\", \"Tick a technique under Map first, then save.\"; keep the typed wording only where a box takes typing (a chord list shown as text).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-015)",
+  "fr": [
+   "QA-L11-015 (medium, language): Notes, chords, tunings and keyswitch maps are now picked with drop-downs, + buttons and tick boxes, but the messages still talk about typing: \"Highest note: type a note name such as E3 or C#4.\" (after picking B9, which is above the MIDI range), \"Type the chords of the progression, such as I-vi-IV-V.\" (after taking every chord row off), \"Type the tuning's notes first (lowest string first), then save it.\", \"Type the map first, such as Palm Mute=C1, Staccato=D1, then save it.\" and \"Write 3 to 10 notes with octave numbers ...\". Fix: Reword for the pickers: \"Pick a note up to G9.\", \"Add a chord with + Chord.\", \"Add the strings with + first, then save.\", \"Tick a technique under Map first, then save.\"; keep the typed wording only where a box takes typing (a chord list shown as text)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-015 no longer happens: Chord progression: press x on every chord, then OK. Tuning: press Save in the saved row with no strings listed. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-015: src/GuitarProWizard.Core/Editing/ToolField.cs:176; ChordProgression.cs:55; TuningTool.cs:97; KeyswitchTool.cs:126; src/GuitarProWizard.Core/Pitch/Tunings.cs:219; the pickers: src/GuitarProWizard.App/ToolDialog.xaml.cs:169, ToolDialog.Chords.cs:114, ToolDialog.Slots.cs:72, ToolDialog.Pairs.cs:241.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ToolField.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/Tunings.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolFieldTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-016",
+  "title": "Fix QA-L11-016: Long setting names are cut off at the dialog's right edge",
+  "objective": "QA-L11-016: Set TextWrapping = Wrap on the row label in ToolDialog.AddRow (and shorten the names, see QA-L11-017).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-016)",
+  "fr": [
+   "QA-L11-016 (medium, ui): The tool dialog is a fixed 400 pixels wide and cannot be resized, and the name above each row does not wrap. The longest names (about 55 to 75 letters, such as the Keyswitch \"Map (tick a technique and pick its keyswitch note; none = the track's map)\") are wider than the 356 pixels left, so their ends, where the explanation is, are cut off. No picture of these dialogs exists, so this is judged from the code. Fix: Set TextWrapping = Wrap on the row label in ToolDialog.AddRow (and shorten the names, see QA-L11-017)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-016 no longer happens: Open Keyswitch or Tuning (Ctrl+F10, Ctrl+F7) and read the row names. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-016: src/GuitarProWizard.App/ToolDialog.xaml:5-6 (Width 400, NoResize), :19 (horizontal scrolling off); ToolDialog.xaml.cs:107 (label TextBlock without TextWrapping).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolDialogTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-018",
+  "title": "Fix QA-L11-018: \"Saved the pattern ...\" and \"Loaded ...\" show in red, like an error",
+  "objective": "QA-L11-018: Show success sentences in a normal-coloured line (for example the preview line's Caption style) and keep red for problems.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-018)",
+  "fr": [
+   "QA-L11-018 (medium, ui): The saved row's success sentences go into the dialog's problem line, which uses the red error style, so a good save looks like a failure. Fix: Show success sentences in a normal-coloured line (for example the preview line's Caption style) and keep red for problems."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-018 no longer happens: Random Pattern, type a name in Saved patterns, Save. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-018: src/GuitarProWizard.App/ToolDialog.Saved.cs:53, :56, :69, :83, :90 (success text into ProblemText); ToolDialog.xaml:26 (Style ErrorText); App.xaml:109-110 (critical colour).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.Saved.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolDialogTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

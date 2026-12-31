@@ -1,0 +1,90 @@
+{
+  "id": "K12",
+  "round": "r9",
+  "checked": [
+    "The list was made with rg over src and the release scripts: every File, Directory, Path.GetFullPath, FileStream, FileInfo, DriveInfo, FileSystemWatcher, ZipFile, SafeFile and Process call; each was held against the cases of the journey. Nothing was run.",
+    "Writing files (read whole): Export/SafeFile, DiskSpace, FileNamer, OutputCleaner, DragMidi, DragSelection; Batch/PartWriter, PartRegister, LibraryChecks, ReportWriter, SongProcessor, BatchProcessor, ResultRowActions; Library/CatalogWriter, ExactCopies with RecycleBin, RecycleBinRestore; Audio/AudioSongSaver, AudioCheckFile, AddonLocator; App/Sound/AudioExportJob and App/RecycleBinShell.",
+    "Finding and reading files (read whole): Loading/SourceScanner, ReadFailures, ScoreReader, FileSignatures; Watching/FolderWatcher, WatchBatch, WatchSession, WatchedFiles; Editing/EditorFiles, EditorSongs, SongCompare (its file part); App/Sound/BackingAudioFile.",
+    "Folder settings: Settings/FolderPaths, SettingsValidator, DefaultSaveFolder, SaveFolderMaker, SettingsStore, CrashLog, WindowPlacementStore, SoundBankFile; every use of the songs folder and the save folder in the view models, MainWindow.xaml and SettingsPage.xaml; Cli/Program.cs whole.",
+    "The Editor's files: SongSaver, SongFiles, EditorFileActions, EditorBackups, EditorExport, EditorAudioExport, RecentSongs, RollSongViews, and the stores for parts, colours, ranges, backing audio, tunings, kits, templates and tool settings; EditorViewModel.Files, .Export, .Backups, .Compare and the save part of EditorViewModel.cs.",
+    "Known and still true in the code, so left out: a disk that gets full, a held file of a left-out part, a song that is removed right after the scan, folder links read twice, long paths, a locked .gp file, cloud files, two copies of the app, stores overwritten after one failed read, the watch folder (subfolder event, dead watcher, clock), one of several sound files that cannot be replaced, a template on a full disk, a drive as songs or save folder."
+  ],
+  "already_known": [
+    "R1-C02-005",
+    "R1-C02-008",
+    "R1-C02-009",
+    "R1-C02-011",
+    "R1-C08-004",
+    "R1-C09-009",
+    "R1-C09-010",
+    "R1-C12-014",
+    "R1-C17-001",
+    "R1-U01-001",
+    "R1-U02-001",
+    "R1-U10-004",
+    "R1-U10-005",
+    "R1-U10-006",
+    "R1-U10-011",
+    "R2-B07-001",
+    "R2-B07-002",
+    "R2-B07-005",
+    "R3-D07-001",
+    "R4-E04-001",
+    "R5-U02-005",
+    "R5-U10-002",
+    "R6-U10-001",
+    "R6-VU10-001",
+    "R8-U10-001"
+  ],
+  "not_checked": [
+    "Nothing was run: what Windows does with a link, a mapped drive, a name in the 8.3 form or a share that goes away is taken from the code and Microsoft's pages, not tried.",
+    "Release scripts: make-release.ps1 was read in its packing part; of make-addon.ps1, make-manual.ps1, make-images.ps1 and convert-beat-this.py only the lines with file calls were read.",
+    "The small stores for bend presets, keyswitch maps, patterns, remap tables and own scales, and OnnxModel.cs and AudioFile.cs of the add-on: only their file lines were read, not the whole files.",
+    "A folder with 50,000 files was only followed in the code; no times were measured.",
+    "Inside alphaTab, MeltySynth, the zip reader of .NET and Windows' own file windows nothing was looked at. Whether an open or save window changes the program's current folder was not settled."
+  ],
+  "findings": [
+    {
+      "id": "R9-K12-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A save folder typed as a name only, such as 'My riffs', is accepted, and the files land in a place nobody chose",
+      "problem": "In step 3 you can type into the save folder box. If you type only a name (My riffs) instead of a whole path (C:\\Music\\My riffs), no red text comes, and Process runs and says Done. The new folder is made in the program's current folder, which is normally the folder ScoreShaper itself lies in, not next to your songs. The page never says where that is, and when the program is started in another way, the same name means another folder: the results seem to be gone, and Delete results does not find them.",
+      "proof": "1) src/GuitarProWizard.App/MainWindow.xaml:374 and src/GuitarProWizard.App/SettingsPage.xaml:157 are plain text boxes bound to OutputFolder, so any text goes in. 2) src/GuitarProWizard.Core/Settings/FolderPaths.cs:9 (Clean) takes off spaces and quotes and fills in %VARIABLES%; it does not look whether the path is complete. 3) src/GuitarProWizard.Core/Settings/SettingsValidator.cs:125 (SaveFolderProblem) completes the text itself with Path.GetFullPath, which puts the program's current folder in front. From then on it judges that made-up path: the root at line 136 is a real drive letter, line 162 finds the drive, and FileInsideThePath (line 167) finds no file in the way, so the answer is \"\" and no problem is shown. 'C:Riffs' and '\\Riffs' pass in the same way. 4) src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:658 (RunBatchAsync) gives the bare name to src/GuitarProWizard.Core/Settings/SaveFolderMaker.cs:13 (TryCreate), and Directory.CreateDirectory makes it in the current folder. 5) src/GuitarProWizard.Core/Batch/SongProcessor.cs:919 (OutputFolderFor) builds every file's path on the same bare name, and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:687 keeps it for the results table. 6) The bare name is what is saved in the settings and used again at the next start, by Open folder (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:609) and Delete results (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:642), each time against the current folder of that start. No line in src sets the current folder. The rule that a name is not a path is already known elsewhere: src/GuitarProWizard.Core/Settings/DefaultSaveFolder.cs:20 (For) refuses a songs folder that is 'not a full path yet', and src/GuitarProWizard.Cli/Program.cs:109 (LoadSettings) completes the path once, at the start. The tests in tests/GuitarProWizard.Tests/Settings/SettingsValidatorTests.cs use complete paths only.",
+      "how_to_see": "Choose a songs folder, then replace the text in step 3 by: My riffs. No red text comes. Press Process: the card says Done. Look next to your songs: nothing is there. The folder My riffs lies in the folder ScoreShaper.exe was started in.",
+      "root_cause": "The check of the save folder completes an incomplete path by itself and then approves the result, instead of asking for a whole path.",
+      "fix": "In SettingsValidator.SaveFolderProblem, before Path.GetFullPath: when Path.IsPathFullyQualified(folder) is false, return a reason such as 'type the whole path with its drive, such as C:\\Music\\My riffs, or press Change…'. The red text under step 3 and the greyed Process button then follow by themselves, and Watch folder uses the same check. Do the same in CheckInputFolder, so that a bare name of a songs folder gives this sentence too. Do not put the songs folder in front of the name: that would be a guess. The command line is not touched, it completes both paths before the check. Tests in SettingsValidatorTests: 'My riffs', 'C:Riffs' and '\\Riffs' as save folder each give one problem for Output.OutputFolder with this sentence; a path with a drive, a network path, a path in quotes and %TEMP% stay fine.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K12-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "With a folder path typed with forward slashes (C:/Music/Songs), Undo of Delete results finds none of the files and says the Recycle Bin may have been emptied",
+      "problem": "Some programs write folder paths with forward slashes, and such a path can be pasted into step 1 or step 3. Runs work with it. But after Delete results, Undo compares the path as you typed it with the path as Windows writes it. They never look the same, so not one file comes back, and the message says that the files are no longer in the Recycle Bin, although they are. It is enough to paste the songs folder that way, because the app makes the save folder from it. The same happens with a path that has '..' in it.",
+      "proof": "1) src/GuitarProWizard.Core/Settings/FolderPaths.cs:9 (Clean) leaves the slashes as they are; src/GuitarProWizard.Core/Settings/DefaultSaveFolder.cs:26 and :28 (For) cut the end off and add ' - ScoreShaper', so C:/Music/Songs gives C:/Music/Songs - ScoreShaper. src/GuitarProWizard.Core/Settings/SettingsValidator.cs:125 accepts it. 2) src/GuitarProWizard.App/ViewModels/MainViewModel.cs:642 (AskAndCleanOutputFolderAsync) gives this text to OutputCleaner.Plan. src/GuitarProWizard.Core/Export/OutputCleaner.cs:128 (Plan) lists the files with Directory.EnumerateFiles, which puts the given text unchanged in front of each name (Microsoft's page: the returned names are prefixed with the value given as path), so a file is called C:/Music/Songs - ScoreShaper\\Song\\Song - 01.gp. 3) Moving works, because src/GuitarProWizard.Core/Library/ExactCopies.cs:181 (RecycleBin.MoveMany) and :149 (Move) complete each path with Path.GetFullPath, which also turns the slashes. But src/GuitarProWizard.Core/Export/OutputCleaner.cs:225 (NoteMoved) notes the path as it was listed, with the slashes. 4) src/GuitarProWizard.App/RecycleBinShell.cs:98 (FindOriginalPath) reads the folder from Windows, which writes it with backslashes. 5) src/GuitarProWizard.Core/Library/RecycleBinRestore.cs:74 (FindNearest) compares the two texts letter by letter, only without regard to capitals, finds nothing, and line 54 gives 'It is no longer in the Recycle Bin (it may have been emptied).' for every file. R4-E04-001 is another cause with the same message (the clock); its fix changes only the times, so this one stays. The fake paths in tests/GuitarProWizard.Tests/Library/RecycleBinRestoreTests.cs:9 all have backslashes. The same typed text goes to Explorer at src/GuitarProWizard.App/Dialogs.cs:542 (OpenFolder), and Explorer usually opens another folder for a path with forward slashes; that was not tried.",
+      "how_to_see": "Only with files made for this: paste a songs folder with forward slashes, for example C:/Temp/Songs, into step 1 and run Process. More, Delete results…, then Undo in the message at the bottom (once R4-E04-001 is fixed): no file comes back, and the notice says they are no longer in the Recycle Bin.",
+      "root_cause": "The folder text is used as it was typed; it is never brought to the one form Windows uses, but later compared with Windows' own form.",
+      "fix": "In FolderPaths.Clean, after the variables are filled in: when Path.IsPathFullyQualified(path) is true, return Path.GetFullPath(path), and the text as it is when that throws an ArgumentException. All folder uses go through Clean, so the run, the reports, Open folder, Delete results and Undo then share one form; the text in the box stays as typed. A half-typed text ('Songs', 'E:') stays as it is, so DefaultSaveFolder and its tests do not change. Tests: Clean turns C:/Music/Songs and C:\\Music\\X\\..\\Songs into C:\\Music\\Songs and leaves 'Songs', 'E:', a network path and a path with a sign Windows does not allow as they are; OutputCleaner with a folder given with forward slashes and a fake mover: after Plan of the cleaned folder every MovedFile.Path equals its Path.GetFullPath.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K12-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When the save folder is a link to another drive, Process is refused because drive C: is full, although the drive the files go to has room",
+      "problem": "People with a small drive C: sometimes move a music folder to a bigger drive and leave a folder link in its old place, so that every program still finds it. If the save folder lies behind such a link and C: has less than 100 MB left, ScoreShaper refuses to run and says that the drive of the save folder is nearly full. That is not true, because the files would go to the other drive. The other way round, a full target drive is not noticed before the run.",
+      "proof": "src/GuitarProWizard.Core/Export/DiskSpace.cs:28 (FreeBytes) takes the drive letter from the written path with Path.GetPathRoot, and line 35 asks that drive for its free space. For C:\\Users\\Ann\\Music\\Riffs, where Music is a folder link (junction) to D:\\Music, this is C:, while Windows writes to D:. A drive that is hung into a folder instead of having a letter gives the same wrong answer. Below 100 MB line 19 (ProblemFor) says 'The drive of the save folder is nearly full' and advises to free up space. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:650 (RunBatchAsync) then shows the message and returns without a run; src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:64 refuses Watch folder and src/GuitarProWizard.Cli/Program.cs:70 the command line for the same reason. There is no way to go on in spite of the message. R3-D07-001 makes the scan follow links, not this check. The only test, tests/GuitarProWizard.Tests/RobustnessTests.cs:237, asks for a drive with room and a network path.",
+      "how_to_see": "Needs a PC with less than 100 MB free on C: and a folder link from C: to another drive. Choose a save folder behind the link and press Process: the message says the drive of the save folder is nearly full, and no run starts.",
+      "root_cause": "The drive is taken from the letters of the path, not from the place the folder really leads to.",
+      "fix": "In DiskSpace.FreeBytes work out the real path of the save folder first (from its nearest folder that exists, links followed at every step) and take the drive from that; use the RealPath helper that R3-D07-001 adds to the scanner, no second one. When the real path is on the network, answer null as today; when the links cannot be read, take the written path as today. Build it after R3-D07-001. To test it without a full drive, let a small internal function give the drive to ask for a folder, with the way links are followed handed in by the test: a folder whose link leads to D:\\Music gives D:, one that leads to a network share gives null and so no message, a normal folder gives its own drive, and a save folder that does not exist yet gives the drive of its nearest parent. A drive hung into a folder stays as it is; it is much rarer and needs another Windows call.",
+      "open_task": null
+    }
+  ]
+}

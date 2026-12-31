@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    SS-EDITOR-RESEARCH probe: how fast alphaTab redraws a long song after one changed note, and how a click is
+    mapped to a note. Uses the app's own Core (alphaTab 1.8.4 and the sheet drawing surface) without changing it.
+    Build output goes to the temp folder (see README.md); nothing is written into the app repo.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ScoreShaperRepo Condition="'$(ScoreShaperRepo)' == ''">C:\Users\GS\Desktop\Dev\ScoreShaper\ScoreShaper</ScoreShaperRepo>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(ScoreShaperRepo)\src\GuitarProWizard.Core\GuitarProWizard.Core.csproj" />
+  </ItemGroup>
+
+</Project>

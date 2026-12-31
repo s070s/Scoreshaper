@@ -1,0 +1,68 @@
+{
+  "id": "U03",
+  "round": "r12",
+  "checked": [
+    "The walk on paper with the songs at places 524, 815, 1106 and 235: open the song, add or duplicate a track for each pupil, choose sound, strings, clef and written pitch, bring the notes over, make the rhythm easier, add words and chord names, set markers, print and export the parts and the teacher's score",
+    "Add track, Duplicate track, New track, Change instrument, Sound in Details and Sound… in the track menu, Written pitch, Track clef, Double staff, Tuning, Pitch range: command, window and refusal texts",
+    "Copy and paste in the score, Move to track and Copy to tracks in the piano roll, for a target with and without strings",
+    "Key signature of a B flat clarinet and an E flat alto saxophone through save, open and print (alphaTab's GpifWriter, GpifParser and key table, ConcertKeyFixer, WrittenKeySignature): a part with only that track is right in every key that stands in alphaTab's table",
+    "Print and Export from the Editor: one part per track and the whole score, short names, clef, tab, multi-bar rests, section names",
+    "Words under a part: Lyrics window, and what the app then thinks the track is (InstrumentFamilies.Of) in print, track rules, folders and pitch range",
+    "Counted over all 1,162 songs: 306 songs already have 7 or more pitched tracks, so none of the pupils' parts can be added there (R1-C09-012); 1,656 guitar tracks in 796 songs and 632 bass tracks in 613 songs have a note outside the fixed ranges that Sound in Details and Change instrument use (R1-U06-003); 635 single-line guitar tracks in 361 songs, 312 bass tracks in 308 songs and 62 wind tracks in 54 songs have a name in which the app finds no instrument; 10 tracks in 9 songs count as a singer only because of their words, and all 10 are the singer"
+  ],
+  "already_known": [
+    "R1-C09-012",
+    "R1-U06-003",
+    "R3-D14-007",
+    "R4-U06-002",
+    "R1-C06-004",
+    "R1-C06-006",
+    "R3-D14-002",
+    "R1-U03-005",
+    "R5-U05-001",
+    "R2-B11-002",
+    "R6-U05-001",
+    "R5-F05-002",
+    "R4-E01-001",
+    "R1-VC01-002",
+    "R12-N06-002",
+    "R12-N06-003",
+    "R7-H04-004",
+    "R10-U01-002",
+    "R9-VK03-001",
+    "R1-C10-014"
+  ],
+  "not_checked": [
+    "Nothing was run: how the pages look, whether a part fits on one page and what is heard were not seen",
+    "Whether the notes of these four songs, moved to another octave, can really be played on a ukulele or a 7-string was not worked out note by note",
+    "A left-handed view of chord boxes and the fretboard does not exist and is not promised, so its absence was not reported"
+  ],
+  "findings": [
+    {
+      "id": "R12-U03-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With words under the notes, a clarinet, saxophone, violin or ukulele part counts as a singer: the score calls it 'Voc.', and a run treats it as vocals and leaves out the tab",
+      "problem": "A teacher often writes the words under the tune for every pupil. ScoreShaper then takes the clarinet, the alto saxophone, the violin or the ukulele for the singer, although the track is called 'Clarinet' or 'Ukulele'. On the printed score these lines are called 'Voc. 1', 'Voc. 2' and so on. In a run the ukulele and a track called '7-string' get no tab on their sheets, the parts go into the folder 'Vocals', and a rule such as 'Remove Vocals' takes the clarinet away. The guide says that words make a singer only 'when its name names no instrument', but the app knows only the words guitar, bass, drum, piano, keyboard, synth, rhythm and a few short forms.",
+      "proof": "src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:25 (InstrumentNameParts) and :28 (InstrumentNameWords) hold no wind, brass or bowed instrument and no ukulele, banjo, mandolin or 'string'. src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:84 (Of) therefore finds no instrument in 'Clarinet', and :90-91 asks SingsLyrics (:231-257): words under at least half of the beats with notes and at most one beat in ten with a chord give Vocals. Worked through: 'Clarinet', sound 71, 100 single notes, words under 60: Vocals; 'Lead Guitar' with the same words stays Guitars. src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:173 (FamiliesOf) uses this, :183 (PrepareForPrint) gives tab only to Guitars and Bass, and :270 (GiveShortNames) writes 'Voc.' with a number at :277. Other users: src/GuitarProWizard.Core/Music/TrackRule.cs:83 (track rules), src/GuitarProWizard.Core/Tracks/OutputFileGroups.cs:55 (files by family), src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs:21 (family folders). The guide: docs/manual/guide.md:2220-2222. tests/GuitarProWizard.Tests/Tracks/MusicNamingTests.cs:69-80 (VocalTracksAreFoundByNameVoiceSoundAndLyrics) tests words with a person's name and with 'Lead Guitar', no other instrument. In the 1,162 real songs 10 tracks count as a singer because of their words, and all carry a person's name, so today none of them is wrong; it hits parts made in the Editor and MusicXML songs. R1-U03-005 names the lost tab for a name without an instrument and repairs it for Print and Export in the Editor; its repair for a run covers only a banjo sound. R5-U05-001 keeps 'Voc.' for everything that counts as vocals. Both leave this list as it is.",
+      "how_to_see": "Open a song with a single-line tune, rename its track to 'Clarinet', give it the clarinet sound and type words under most notes with the Lyrics window. Print the whole score: the line is called 'Voc.'.",
+      "root_cause": "The list of words that name an instrument holds only the instruments of a rock band.",
+      "fix": "Add to InstrumentNameWords, as whole words: clarinet, sax, saxophone, flute, piccolo, oboe, bassoon, recorder, trumpet, cornet, trombone, tuba, horn, harmonica, violin, fiddle, viola, cello, contrabass, strings, string, harp, accordion, ukulele, uke, banjo, mandolin, each also with a plural s. Leave 'lead', 'melody' and 'solo voice' words out, because singers' tracks carry them. The words for vocals are still looked at first. The family then comes from the sound, as the guide says. Because a banjo sound is 'Other', keep the tab rule of R1-U03-005. Tests in MusicNamingTests with SungLine: 'Clarinet' with sound 71 and 'Alto Sax 1' with sound 65 are Winds, 'Violin' with sound 40 is Strings, 'Ukulele' and '7-string' with sound 24 are Guitars, 'Timo Kotipelto' stays Vocals, 'Violin Voice' stays Vocals; in SheetTests: a ukulele part with words prints with its tab and is not called 'Voc.'."
+    },
+    {
+      "id": "R12-U03-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After words are typed under a tune, its pitch range stays the old one until the song is opened again; then notes turn red that were fine before",
+      "problem": "ScoreShaper marks notes red that an instrument cannot play. The range depends on the kind of instrument, and words under the notes can make a track the singer's. While you type or delete the words the range does not change, but after closing and opening the song it does. So a guitar tune that goes above C6 is black when you save it, and red the next time you open it, with new lines in Song check, although nobody changed a note. When the words are deleted again, the narrower range of the singer stays in the same way until the song is opened once more.",
+      "proof": "src/GuitarProWizard.Core/Editing/TrackRanges.cs:98-101 (DefaultOf) keeps the range as long as the track's name, sound and lowest string are the same. The comment at :95 says why: finding the family reads the whole track 'a sung line'. But the family also depends on the words and on the number of chords (src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:90 and :231-257, SingsLyrics), and these are not in the key at :98. Nothing else empties the store Defaults. Worked through: track 'David', guitar sound, strings from E2, single notes up to E6 (88). First drawing: Guitars, 40 to 88, no red note. Words under most notes with src/GuitarProWizard.Core/Editing/Lyrics.cs:198 (SetLyricsCommand): the key is the same, still 40 to 88. After opening the saved file the track is a new object: Vocals 48 to 84 (:39), lowered to 40 by the strings (:105), so every note above C6 is outside. Users: src/GuitarProWizard.Core/Editing/EditorOverlay.cs:85 (red notes), src/GuitarProWizard.Core/Editing/SongCheck.cs:248, src/GuitarProWizard.Core/Editing/EditHistory.cs:75 (warning after an edit) and src/GuitarProWizard.Core/Editing/PitchRangeTool.cs:36 ('Use the instrument's default'). Counted: 228 single-line guitar tracks in 173 of the 1,162 songs have a name without an instrument and a note above C6, so words under them would do this. tests/GuitarProWizard.Tests/Editing/PitchRangeTests.cs:55 tests the default range only without words. R3-D14-002 and R1-U06-006 change the numbers of the ranges, not when they are worked out.",
+      "how_to_see": "Rename a single-line guitar track that goes above C6 to 'David', type words under most of its notes, save, close and open the song: the notes above C6 are now red.",
+      "root_cause": "The stored range is kept by name, sound and lowest string, but the kind of instrument it comes from also depends on the words and the chords.",
+      "fix": "For a track with strings, or with a sound that is not a voice, take the range from the sound and not from the words: add InstrumentFamilies.OfNameAndSound(track) (the rules of Of without SingsLyrics) and use it in TrackRanges.DefaultOf. Words do not change what an instrument can play, the range then never depends on anything outside the key, and the reading of the whole track falls away. A singer's track with the singer's name and a saxophone sound then gets the range of the winds, which holds the voice range once R3-D14-002 has set the limits (26 to 108). Build it with or after R3-D14-002. Tests in PitchRangeTests: a guitar track 'David' has the same default range without words, with words, after Undo and after a save and reopen; 'Lead Vocals' keeps the range of a voice."
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "id": "B03",
+  "round": "r2",
+  "verdicts": {
+    "R2-B03-001": {
+      "verdict": "changed",
+      "fix": "Add one helper in BarRules that gives the written length of a voice: the sum of DisplayDuration of its beats (0 for grace beats). Use it in LengthProblems, SongCheck.BarLengthOf, FixBarLengthsCommand, VoiceSlots.CheckLengths and TimeSignatureCommand.FitVoice instead of voice.CalculateDuration(). The expected length needs the same helper for a pickup bar: MasterBar.CalculateDuration of a pickup is made from the same playback times, so a pickup of one quarter that opens with a grace note is expected to be 1080 and not 960 ticks, and would be called too short when only the voice side changes. Tests: a song with a full bar that opens with a grace note before the beat: set a fret, delete a note, move to voice 2 and split the bar succeed, in that bar and in the bar before it; Check song finds nothing in both bars; the same for a pickup bar that opens with a grace note; a really too long bar and a really too short bar are still found.",
+      "why": "Followed with numbers: the grace beat starts at -120 and the last beat ends at 3840, so the voice is 3960 long, src/GuitarProWizard.Core/Editing/BarRules.cs:204 compares it with 3840 and :215 refuses; opened songs are not changed on load, and only grace notes the app makes itself avoid it (src/GuitarProWizard.Core/Editing/GraceNoteCommand.cs:189). The bar before is wrong too: its last beat plays 120 ticks less, so it counts as 3720 and src/GuitarProWizard.Core/Editing/SongCheck.cs:108 calls it too short. R1-U07-004 found such bars in 40 of 201 real songs but its fix does not touch this check; only the fix here is completed for pickup bars."
+    },
+    "R2-B03-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/BarCommands.cs:68-72 refuses on any IsTieDestination in the range, in any track, without looking where the tie begins. Example: insert before bar 2 of '0.6 2.6 3.6 0.6 | 0.6 -.6 3.6 0.6': the tie runs from beat 1 to beat 2 inside bar 2 and nothing would be cut, yet :146 refuses; delete (:366) also looks at the bar after. The guide names no such limit, and the refusal itself speaks of a note that 'reaches into or out of these bars'. The test at tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs:107 uses exactly this example, so it holds the wrong case and must change with the fix."
+    },
+    "R2-B03-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/BarCommands.cs:92 adds 0 for a pickup, while alphaTab's MasterBar.Finish adds its real length. Example: a pickup of one quarter is 0-960, then bar 2 gets start 0 instead of 960 and every later bar is 960 too early for src/GuitarProWizard.Core/Editing/PianoRoll/RollTimeMap.cs:38 and src/GuitarProWizard.Core/Editing/EditorPlayback.cs:304. No test reads the starts after the command. Note for the fix: Settle calls Relink before BarRules.Finish, so the starts must be set after the finish, when new rests have their times."
+    },
+    "R2-B03-004": {
+      "verdict": "changed",
+      "problem": "When you delete a grace note, only its note goes. An empty grace beat stays in the bar. It still takes its short time from the main note, so that note keeps sounding late or the note before it short, and the bar still counts as a bar with a grace note. The piano roll and Close gaps, Displace, Retrograde, Arrange into bars and others go on refusing that bar. Their message even says 'delete the grace note first', which was just done. Besides Undo, no command says that it takes the grace beat out; only Flam on a drum track does, and pasting other beats over the place happens to.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:597 (DeleteSelectionCommand) turns the beat into a rest with DeleteBeatsCommand.LeaveRests; src/GuitarProWizard.Core/Editing/RhythmCommands.cs:861 keeps the beat, and nothing sets GraceType back (it is written only where a grace beat is made: src/GuitarProWizard.Core/Editing/GraceNoteCommand.cs:168 and src/GuitarProWizard.Core/Editing/FlamCommand.cs:161). A second Delete marks it as empty space (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:867), still a grace beat. src/GuitarProWizard.Core/Editing/FlamCommand.cs:98 removes grace beats, but only on drum staves. The refusals: src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:219 ('delete the grace note first') and src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs:153, which test GraceType and not whether a note is there. The right rule exists for one tool: src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:27 (DropEmptyGraceBeats): 'A grace note that lost all its notes has nothing left to show: its beat goes'. R1-C05-005 asks this only of the rest command.",
+      "fix": "In DeleteBeatsCommand (LeaveRests and LeaveSpace), RemoveNoteCommand, CutCommand and DeleteSelectionCommand take a grace beat out of its voice when it has no note left, with undo. Use one shared helper, made from TrackSplitting.DropEmptyGraceBeats, and correct the places of the other selected beats when a beat before them goes. Songs saved with such an empty grace beat still have it, so Delete on an empty grace beat must take it out too. Tests: delete a grace note by beat and by note, with two grace notes, on the beat and before the beat: the beat is gone, every other start is as without a grace note, undo brings it back, and Close gaps works after it; Delete on an empty grace beat takes it out.",
+      "why": "True and High: example, a grace note before beat 3 of a guitar bar: after Delete the beat has 0 notes and GraceType is still set, so src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:217-219 and src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs:153 refuse the bar as before. Corrected: the part about deleting with the gap closed cannot happen, because DeleteBeatsCommand.CloseGap (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:842) is called only by tests."
+    },
+    "R2-B03-005": {
+      "verdict": "changed",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "problem": "A grace note before the first beat of a bar takes a little time from the last note of the bar before. Every time the Editor works on that bar it takes this time again, without giving back the earlier part. After a few edits, or refused edits, the last note of the bar before is cut off early in playback, and after about four tries on a quarter note it is silent. A MIDI file saved or exported then has the same short note. A Guitar Pro file is right, and opening the song again repairs the sound.",
+      "why": "alphaTab's Voice.Finish takes 120 ticks from the beat before without setting it back, and src/GuitarProWizard.Core/Editing/BarRules.cs:20 finishes only the changed bars; a refused edit finishes twice (:142 and :150), so 840 becomes 600, 360, 120 and -120 after four tries. Playback uses the open song as it is (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:183). Corrected: a MIDI save is written from the same open song (src/GuitarProWizard.Core/Editing/SongSaver.cs:240, src/GuitarProWizard.Core/Editing/EditorExport.cs:251), so that file is wrong as well."
+    },
+    "R2-B03-006": {
+      "verdict": "confirmed",
+      "why": "JoinCommand.Join in src/GuitarProWizard.Core/Editing/RhythmCommands.cs keeps the first beat of the run and removes the others, and its check stops only tuplets and empty beats. With a grace beat first and two quarters after it, the grace beat (time 0) takes the length and both main notes go, so the bar loses 1920 ticks, which passes because a short bar is allowed. R1-C05-005 has a related cause, but its fix list does not include Join."
+    },
+    "R2-B03-007": {
+      "verdict": "confirmed",
+      "why": "RemoveTupletCommand in src/GuitarProWizard.Core/Editing/RhythmCommands.cs works out the growth from the last beat only, as if all three were equal: eighth + quarter in a triplet needs 480 ticks more, but 960 are taken from the rests, so a 4/4 bar ends at 3360 of 3840. A short bar is not refused, so nothing tells the user."
+    },
+    "R2-B03-008": {
+      "verdict": "confirmed",
+      "why": "In 6/8 a duplet of eighths needs 480 ticks more, but TupletCommand in src/GuitarProWizard.Core/Editing/RhythmCommands.cs cuts a negative gap to 0 and never uses the rests behind, so the bar becomes 3360 of 2880 and is refused. Removing a duplet has a growth of -480 and adds no rest, so the later music moves 480 ticks earlier. The existing duplet test (tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:253) covers only a bar where notes follow."
+    },
+    "R2-B03-009": {
+      "verdict": "confirmed",
+      "why": "NoteEntry.Enter (src/GuitarProWizard.Core/Editing/NoteEntry.cs) first turns the old note into a rest with RestCommand, whose base check refuses every tuplet beat with the sentence about its length. The guide (docs/manual/guide.md:400) promises that typing over a note keeps that note's length, so this is not on purpose, and DeleteBeatsCommand.LeaveRests already allows tuplets."
+    },
+    "R2-B03-010": {
+      "verdict": "confirmed",
+      "why": "PasteCommand.Write in src/GuitarProWizard.Core/Editing/ClipboardCommands.cs: one triplet eighth is 320 ticks, over a quarter 640 ticks are left, and BeatChunker.RestPieces can write only 480 + 120 + 30 = 630, so 10 ticks are lost and the bar is short without a word. R1-C05-012 is about another function (RestGrouping.Pieces)."
+    },
+    "R2-B03-011": {
+      "verdict": "confirmed",
+      "why": "The main note after a grace note on the beat has PlaybackStart 120 but DisplayStart 0, and these tools read PlaybackStart: Quantize to sixteenths sees 120 of 240, rounds the half up and moves the note 120 ticks later, and Split notes cuts at 960 into 840 + 120. The kept findings R1-C05-002, R1-C05-004, R1-C05-018 and R1-U07-003 name other causes."
+    },
+    "R2-B03-012": {
+      "verdict": "confirmed",
+      "why": "JoinStaff (src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:270) puts the beats of the bars after each other and gives empty space only to unused voices, and CheckBar (:211) does not look at the length. A 4/4 bar with 2880 of 3840 ticks therefore pulls the next bar's music 960 ticks earlier. R1-C06-011 is about double lines, jumps and swing only."
+    },
+    "R2-B03-013": {
+      "verdict": "confirmed",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "src/GuitarProWizard.Core/Editing/PickupTool.cs:75 refuses on any cut note with IsTieOrigin, also when its tie ends inside the cut part. CutAfter (:137) leaves TieDestination of the kept note, and alphaTab's _getNoteDuration adds the length of that removed note, so the kept quarter sounds 2880 instead of 960 ticks. Both parts can be followed in the code without a live run."
+    },
+    "R2-B03-014": {
+      "verdict": "confirmed",
+      "why": "CollectRange in src/GuitarProWizard.Core/Editing/Retrograde.cs refuses grace notes only; the one tuplet test (:220) is about a group across a barline. A selection that starts or ends inside a triplet is turned round, so parts of the group end up away from the rest of it."
+    },
+    "R2-B03-015": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:283 (SourceBeats) keeps grace beats in the old voice, and :195 refuses a selected grace note, so there is no way to take it along. Low fits: the note itself moves correctly and the grace note can be made again."
+    },
+    "R2-B03-016": {
+      "verdict": "confirmed",
+      "why": "BarRules.LinkTies (src/GuitarProWizard.Core/Editing/BarRules.cs) covers the changed bars and the one after them only. With whole notes tied over bars 1 to 4 and a tie added into bar 2, bars 2 and 3 get the new fret and bar 4 keeps the old one. The play length is not touched, so low and a live look are right."
+    }
+  },
+  "extra": [
+    {
+      "id": "R2-VB03-001",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Delete and close the gap is written and tested but no menu, key or button can reach it",
+      "problem": "The code for deleting notes has a third way, 'Delete and close the gap', that no part of the program uses. Its tests keep it alive, so a person who reads or changes Delete must keep a behaviour that no user can ever see. It also has a mistake with grace notes that nobody could notice.",
+      "proof": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs:842 (DeleteBeatsCommand.CloseGap) has no caller in src; the only calls are in tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:276-294 and tests/GuitarProWizard.Tests/Editing/UndoTests.cs:133. Delete uses LeaveRests and LeaveSpace (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:597-608, src/GuitarProWizard.Core/Editing/EditorToolbar.cs:144). Its own branch is src/GuitarProWizard.Core/Editing/RhythmCommands.cs:877-885. Users close gaps with the separate Close gaps tool.",
+      "how_to_see": "Search the src folder for 'DeleteBeatsCommand.CloseGap': no line uses it.",
+      "root_cause": "The way was built with the first delete command, and the program later got the Close gaps tool instead; the old way was not taken out.",
+      "fix": "Remove CloseGap, the closeGap field and its branches in Description, Check and Change from DeleteBeatsCommand, correct the class comment, and remove its cases from RhythmCommandTests and UndoTests. The other delete tests must pass unchanged."
+    }
+  ]
+}

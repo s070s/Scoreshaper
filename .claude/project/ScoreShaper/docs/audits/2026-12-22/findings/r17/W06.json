@@ -1,0 +1,68 @@
+{
+  "id": "W06",
+  "round": "r17",
+  "checked": [
+    "Table made with a script: 65 rows (commands, tools, windows, run settings, readers and writers) with 25 columns (name, short name, colour, sound, bank, two channels, volume, pan, mute, solo, tuning, capo, partial capo, two transpositions, staves, staves shown, kit, chord list, lyrics, own range, own part list, layout breaks, hidden); 1,625 cells, none empty (scratch file w06-table.tsv). Each wrong or partly wrong cell was held against the titles of rounds 1 to 16 and the findings of round 17",
+    "Track commands of the Editor: AddTrack, DeleteTrack, MoveTrack, SetTrackName, SetInstrument, ChangeSound, SetSoundChange, RemoveSoundChange, SetStaffView, volume, pan and Reset mixer (TrackCommands, TrackMixer), DuplicateTrack, NewTrack, SplitVoicesIntoTracks, SplitChordIntoTracks, MergeTracksAsVoices, SetStaves, ChangeInstrument, tuning and capo, WrittenPitch, PitchRange, KitMap, WritePattern, StaffNames, SongTemplates, TemplateStore, NewPart, Paste, Move to track and Copy to tracks of the piano roll, MoveToVoice, EditHistory",
+    "What is kept beside the song: SongParts, PartStore, TrackColours, TrackColourStore, TrackRanges, TrackRangeStore, SongSaver, EditorBackups, the Parts window, EditorScreen",
+    "Batch run: all track changes (Remove, Keep only, Rename, Reorder, Duplicate, Merge, Split by pitch), OutputFileGroups, TrackListEditor, ScoreBuilder with TrackCopier, SoundCarrier, PartFixer, PartWriter, SongProcessor, Repitcher",
+    "Readers and writers: MidiFileReader, MidiImporter, MidiToAlphaTex, MidiNoteValues, DrumKitFixer, ConcertKeyFixer, ScoreWriters, MusicXmlWriter, MusicXmlPart, TextTabWriter, SheetRenderer, RollMidiExport, EditorExport, SongCompare, EditorPlayback",
+    "alphaTab: Track, Staff, PlaybackInformation, Beat.Finish, GpifWriter and GpifParser (track, sounds, automations, channel strip, transposition), PartConfiguration, LayoutConfiguration, MidiFileGenerator (channel start, program, bank, volume and pan)",
+    "Counted in 1,162 real songs with 7,362 tracks: other volume than 15 in 7,039 tracks, different volumes inside one song in 817 songs, pan not in the centre in 1,764 tracks (610 songs), other written pitch than the usual one of the sound in 305 tracks with notes (128 songs), later sound change in 1,048 tracks (458 songs), guitars with different sounds in 521 songs, hidden 305 tracks (71 songs), two or more staves 41 tracks (15 songs), muted 16, solo 5, capo 12, sound variation (bank) 8, tracks without notes 16, such a track before one with notes in 8 songs"
+  ],
+  "already_known": [
+    "R7-H03-001",
+    "R7-H03-005",
+    "R3-D02-001",
+    "R2-B02-004",
+    "R1-C09-014",
+    "R1-C09-012",
+    "R1-C06-004",
+    "R1-C06-006",
+    "R9-VK03-001",
+    "R12-N10-001",
+    "R7-H03-002",
+    "R7-H04-004",
+    "R4-E09-004",
+    "R7-VH03-002",
+    "R1-U04-006",
+    "R2-U10-001",
+    "R2-U05-001",
+    "R2-B11-001",
+    "R1-U06-003",
+    "R3-D14-007",
+    "R12-U04-003",
+    "R5-F08-001",
+    "R4-U07-001",
+    "R6-G01-002",
+    "R4-U05-003",
+    "R1-C01-005",
+    "R7-U04-004",
+    "R13-P01-004",
+    "R7-H04-005",
+    "R11-U06-002",
+    "R7-H13-005"
+  ],
+  "not_checked": [
+    "Only searched, not read line by line: TextTabReader, AudioSongBuilder, VoiceBuilder and TabPlanner, TrackRule and TrackRuleBuilder, SimileWriter, WrittenKeySignature, EditorTransport, the command line, and the alphaTab readers for Guitar Pro 3 to 6",
+    "Slash and number staves: the shared song reader does not give them, so the real songs with such staves were not counted",
+    "What Guitar Pro 8 itself shows for the files was not looked at; nothing was heard or seen in the running app",
+    "The real songs are all Guitar Pro files, so no MIDI file from outside was counted; the values of the finding were worked through by hand"
+  ],
+  "findings": [
+    {
+      "id": "R17-W06-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Opening a MIDI file throws away the volume and pan of every track, and the next Save writes the file back with all tracks equally loud and in the middle, without a word",
+      "problem": "A MIDI file says for each track how loud it is and whether it sits left or right. ScoreShaper never reads this. Every track of an opened MIDI file gets the same volume and stands in the middle, so quiet strings are as loud as the lead guitar and two guitars that were left and right sit on top of each other. Correct one note and press Save, and the MIDI file itself has lost its mix; its old version is only in the Recycle Bin, or gone on a drive without one. The same happens to files that ScoreShaper wrote: set the sliders in the track strip, save as MIDI and open it again, and all your settings are gone. A run that turns a folder of MIDI files into Guitar Pro files writes all tracks at the same volume too. No message says so. The guide says that a .mid file gets the volume and pan, but not that opening one drops them. The planned repair for things that are lost from MIDI files (R1-C01-005) names bends, sound changes, key and pedal, not the volume and pan.",
+      "proof": "Reading: src/GuitarProWizard.Core/Midi/MidiFileReader.cs:239 (AddParts) makes a MidiPart from the notes, the track name and the first program change (:334, FirstProgram); no line of the Midi and Loading folders of the Core project reads a control change (searched for all names of it). The record in src/GuitarProWizard.Core/Midi/MidiSong.cs:11-21 (MidiPart) has no place for a volume or a pan. src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:72-77 (AppendTrack) writes only name, instrument and tuning, and src/GuitarProWizard.Core/Midi/MidiImporter.cs:14-22 (ToScore) adds only note values and tempos. So each track keeps alphaTab's start values, PlaybackInformation.Volume 15 and Balance 8 (AlphaTexImporter sets only program and channels). The Editor and every run read through this one way: src/GuitarProWizard.Core/Batch/SongProcessor.cs:518-523 (ReadScore), called by src/GuitarProWizard.Core/Editing/EditorSongs.cs:125 (Open); no warning is added. Writing: alphaTab's MidiFileGenerator._generateChannel writes controller 7 = Volume x 8 and controller 10 = Balance x 8 for each track, and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1939 (Save) writes over the song's own .mid file. Values: a track with volume 5 and pan 12 is saved as controller 7 = 40 and controller 10 = 96; opened again it has 15 and 8; the next save writes 120 and 64. In the 1,162 real songs 817 have tracks with different volumes, 7,039 of 7,362 tracks have another volume than 15 and 1,764 tracks in 610 songs are not in the middle: each of them comes back changed after a MIDI save. docs/manual/guide.md:339 promises 'a .mid file gets them as controller 7 (volume) and 10 (pan)'; docs/manual/guide.md:228 says 'MIDI files are read like Guitar Pro files'. No test in tests/GuitarProWizard.Tests/Midi/MidiImportTests.cs looks at volume or pan. Neighbours: R1-C01-005 (bends, later instrument changes, pedal, key), R4-U05-003 (drum kit number), R7-U04-004 (mixer and MusicXML), R6-U01-001 (reading warnings not shown in the Editor); none names the volume or pan of a MIDI file.",
+      "how_to_see": "Open a song with two guitars, pull the volume of the first to 40 and its pan to Left 100, choose Save as and give the name a .mid ending. Close the song and open the .mid file: the pan shows C, the first guitar is as loud as the second.",
+      "root_cause": "The MIDI reader takes from a channel only its notes and its first instrument; the two controllers that the app itself writes for its mixer have no counterpart in the reader.",
+      "fix": "Give MidiPart a Volume and a Balance (each empty when the file sets none). In MidiFileReader.AddParts fill them from the channel of the part: the last controller 7 and the last controller 10 at or before the part's first note, in its own track, else in any track of the file, because a controller belongs to the channel. When a part joins several channels, take the channel with the most notes. In MidiImporter.ToScore set PlaybackInfo.Volume and PlaybackInfo.Balance of each track from its part (the tracks are in the order of the parts that have notes): the value divided by 8, rounded, from 0 to 16; without a controller keep 15 and 8 as today. Later volume and pan changes inside the song are not written; the warning planned in R1-C01-005 names them when the file has any. Build it with R4-U05-003, which sets the drum program at the same place, and after R4-U07-001, which gives the tracks their channels. Tests in MidiImportTests: controller 7 = 40 and controller 10 = 96 give 5 and 12; a file without them gives 15 and 8; a controller in another track of the same channel counts; one after the first note does not; a song with three tracks at different volumes and pans, saved as MIDI, opened and saved again has the same controllers 7 and 10, also with a track without notes in front; a run to Guitar Pro files keeps both.",
+      "open_task": null
+    }
+  ]
+}

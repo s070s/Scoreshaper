@@ -1,0 +1,333 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C13-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.1553081891666,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T15:45:56Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "54b8fdd6",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:27:53Z",
+      "updated_at": "2026-12-26T16:51:16Z",
+      "completed_at": "2026-12-26T16:51:16Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "54b8fdd6"
+  },
+  "task": {
+    "title": "Fix R5-U09-004: In the piano roll a stretch of time, taller rows and the height of the velocity lane can be set only by dragging or with the wheel",
+    "objective": "R5-U09-004: Add small commands to the roll's tools, so that the menus and Find a tool have them, without new keys: 'Time selection starts here' and 'Time selection ends here' (the beat of the cursor; the end takes that beat in; with only one of them given, the stretch is that beat; both call the existing SelectTime), 'Taller rows' and 'Lower rows' (ZoomPitchAt around the middle, then RememberZoom), 'Taller velocity lane' and 'Lower velocity lane' (ResizeLane, then save). Name them in the guide beside the drags, and let the refusal say both ways: 'Drag along the ruler, or use Time selection starts here and ends here.' Tests: start at bar 2, end at the last beat of bar 4 gives the time of bars 2 to 4, also when the bars are empty; then a note of bar 1 is selected and Duplicate into time fills bars 2 to 4; the row and lane commands change the height and keep to their limits.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-U09-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Copy.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Guitar.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollDrumTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-U09-004 (medium, accessibility): A person who cannot drag, or who works with the keyboard, cannot choose a stretch of time on the ruler. Duplicate into time and Loop selection then always answer 'Select a stretch of time on the ruler first.', Fill drum row can only fill the whole song, and Likeliest keys cannot look at some bars alone. Playing, looping and exporting still work with selected notes instead. Taller rows, which help to see and hit the notes, exist only as Alt and the wheel; Ctrl+Plus and Ctrl+Minus change only the time, and Z makes the notes fit but does not let you choose. The height of the velocity lane changes only by dragging its upper edge. Fix: Add small commands to the roll's tools, so that the menus and Find a tool have them, without new keys: 'Time selection starts here' and 'Time selection ends here' (the beat of the cursor; the end takes that beat in; with only one of them given, the stretch is that beat; both call the existing SelectTime), 'Taller rows' and 'Lower rows' (ZoomPitchAt around the middle, then RememberZoom), 'Taller velocity lane' and 'Lower velocity lane' (ResizeLane, then save). Name them in the guide beside the drags, and let the refusal say both ways: 'Drag along the ruler, or use Time selection starts here and ends here.' Tests: start at bar 2, end at the last beat of bar 4 gives the time of bars 2 to 4, also when the bars are empty; then a note of bar 1 is selected and Duplicate into time fills bars 2 to 4; the row and lane commands change the height and keep to their limits."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-U09-004: Add small commands to the roll's tools, so that the menus and Find a tool have them, without new keys: 'Time selection starts here' and 'Time selection ends here' (the beat of the cursor; the end takes that beat in; with only one of them given, the stretch is that beat; both call the existing SelectTime), 'Taller rows' and 'Lower rows' (ZoomPitchAt around the middle, then RememberZoom), 'Taller velocity lane' and 'Lower velocity lane' (ResizeLane, then save). Name them in the guide beside the drags, and let the refusal say both ways: 'Drag along the ruler, or use Time selection starts here and ends here.' Tests: start at bar 2, end at the last beat of bar 4 gives the time of bars 2 to 4, also when the bars are empty; then a note of bar 1 is selected and Duplicate into time fills bars 2 to 4; the row and lane commands change the height and keep to their limits."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R5-U09-004: These three were built as mouse gestures only, without a command behind them that a key or a menu line could run.",
+      "Proof R5-U09-004: The stretch of time is set in two places, both mouse drags: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs:114 (SelectTime, called at line 75 for a drag on the ruler) and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:126 (its arrows); every other use only clears or keeps it (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:138 and :210, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:241). The ruler's right-click menu has only loop lines (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs:142, :145, :146). What needs it: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Copy.cs:51 (Duplicate into time), src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Guitar.cs:67 (Loop selection), src/GuitarProWizard.Core/Editing/RollDrumTools.cs:51 (Fill drum row: the stretch or the whole song), src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:137 (Likeliest keys) and src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:86 (which also offers the selected notes). The rows: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:358 (Wheel, with Alt) is the only caller of ZoomPitchAt, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:391 (ZoomTime) is for the time only; docs/manual/guide.md:1598 names only the wheel. The lane: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Lane.cs:63 and :88. No row of EditorKeys, no line of EditorMenuBar and no tool of EditorTools does one of the three.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-U09-004: (R8-J06-004; goes before the plan where the two differ) In place of both call the existing SelectTime: both commands set only the stretch of time (SetTimeSelection) and clear the selection of notes (host.ClearSelectionFromRoll), so that the arrow keys go on moving the cursor; SelectTime with its selection of the notes stays for the mouse drag. The status line says the stretch: Time selection: bar.beat 2.1 to 5.1. Tests: starts here on a beat with a note, then Right moves the cursor one beat, no undo step is made and the time selection is still there; ends here leaves no note selected; a drag along the ruler selects the notes as today."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R5-U09-004 no longer happens. How to see it: Without dragging, try to use Tools > Duplicate into time in the piano roll: it is refused, and no key or menu line makes the stretch it asks for. Look in the View menu and in Find a tool for a way to make the rows taller. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollOperationsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

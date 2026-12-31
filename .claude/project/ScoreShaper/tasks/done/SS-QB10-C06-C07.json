@@ -1,0 +1,392 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C06-C07",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1229446446666,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB11-C05-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T08:32:58Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "f751e604",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:31Z",
+      "updated_at": "2026-12-27T09:24:31Z",
+      "completed_at": "2026-12-27T09:24:31Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "f751e604"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: Join bars counts the rest of a silent bar as four beats: it says that the bar is full in 3/4, and leaves the bar too short in lo…",
+    "objective": "R10-L04-003: In JoinStaff, together with R2-B03-012: a part whose only beat is a full-bar rest (Beat.IsFullBarRest) and whose bar is not 3840 ticks long gives rests of the bar's length (BeatChunker.RestPieces), as an unused voice gives EmptySpace; the first rest keeps the text, chord name, lyrics and automations of the old one. Tests in BarToolsJoinSplitTests: two 3/4 bars with a whole-bar rest in both, in the first and in the second; 4/2 and 6/4 with notes after the rest, which keep their place; a text on the rest stays; Undo gives the same bytes; 4/4 as today. R10-L04-004: In DuplicateSectionCommand.Apply take the first free number from 2 on: name + ' 2', and when a section of the song has this name (without regard to capitals) ' 3', ' 4' and on. The length check uses the text that is really added. Guide docs/manual/guide.md:621: 'the name with \" 2\" added, or the next free number'. Tests in DuplicateSectionTests: Verse duplicated twice gives Verse 2 and Verse 3; a song that has Verse and verse 2 gives Verse 3; Undo and Redo give the same names. R10-L07-003: Give FlamBefore the selected hits: a flam is a grace beat before the hit that holds the same drum (same place in the drum list), and look back over all grace beats that stand directly before the hit. TurnOff removes only the grace notes of the selected drums and the beat when it is empty after that. TurnOn adds the drum to a grace beat that already stands there with other drums. Tests in PianoRollTracksTests: snare with a kick as grace hit gets a flam and keeps the kick; Flam again takes the snare's grace note away and keeps the kick; three grace hits of the snare all go; Undo gives the same bytes. R10-VL06-003: In OctaveLineCommand, and in OctaveTools.Run for the question on or off, widen each range over ties before the line is set or taken off: go on while every note of the next beat is held, and go back while every note of the first beat is held. A beat in which another note is struck anew stops it, so no chord that was not selected gets the line. Put it into one method next to the one of SlurCommand. Hairpins stay as they are. Tests: a half note tied over the bar line gets the line on both parts from either part and loses it on both; a chord with one held and one struck note after it stays out; Undo gives the same song.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L04-003, R10-L04-004, R10-L07-003, R10-VL06-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SectionDuplicate.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/questionnaire/2026-12-plan/DECISIONS.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/DuplicateSectionTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/FlamCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollDrumTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollTracksTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-L04-003 (low, functional): A bar in which an instrument rests is often written with one whole-bar rest, which fills any bar, short or long. When two such bars are joined, the sign stands beside other notes or rests and then means exactly four beats. In 3/4, 2/4 or 6/8 the joined bar becomes too long, and Join bars is refused with 'Bar 144 is full: shorten a note first.', although all bars are right and there is no note to shorten. In bars longer than four beats nothing is refused, but the bar of this instrument then ends too early, and a note that follows the rest would come too early. Few songs are written like this: 8 of the real songs are refused, at 75 places, and one gets bars that are too short, at 46 places. Songs from MusicXML files will join them when the planned repair of R5-F03-001 leaves these rests as one whole rest. Fix: In JoinStaff, together with R2-B03-012: a part whose only beat is a full-bar rest (Beat.IsFullBarRest) and whose bar is not 3840 ticks long gives rests of the bar's length (BeatChunker.RestPieces), as an unused voice gives EmptySpace; the first rest keeps the text, chord name, lyrics and automations of the old one. Tests in BarToolsJoinSplitTests: two 3/4 bars with a whole-bar rest in both, in the first and in the second; 4/2 and 6/4 with notes after the rest, which keep their place; a text on the rest stays; Undo gives the same bytes; 4/4 as today."
+      },
+      {
+        "id": "FR-002",
+        "description": "R10-L04-004 (low, functional): Duplicate section adds ' 2' to the name of the copy, so that every section has a name of its own. It does not look whether 'Verse 2' is there already. Duplicate 'Verse' twice and the song has 'Verse', 'Verse 2' and 'Verse 2'. In real songs it already happens at the first copy for 79 sections in 54 songs, for example a 'Verse' in a song that has a 'Verse 2' further on. Go to then always finds only the first of the two, and the names of the cut parts no longer tell them apart. The letter of the copy is looked for correctly. Fix: In DuplicateSectionCommand.Apply take the first free number from 2 on: name + ' 2', and when a section of the song has this name (without regard to capitals) ' 3', ' 4' and on. The length check uses the text that is really added. Guide docs/manual/guide.md:621: 'the name with \" 2\" added, or the next free number'. Tests in DuplicateSectionTests: Verse duplicated twice gives Verse 2 and Verse 3; a song that has Verse and verse 2 gives Verse 3; Undo and Redo give the same names."
+      },
+      {
+        "id": "FR-003",
+        "description": "R10-L07-003 (low, functional): A flam is a short extra hit of the same drum. The Flam command takes any short extra hit before the note for one, also when it is another drum. Choose Flam on a snare that has a small kick before it: no flam is added, the kick is deleted, and nothing says so. When other hits are selected too, the snare is passed over without a word. In the real songs 603 hits in 101 songs have such a hit of another drum before them. When two or three short hits stand before the note (a drag or a ruff, 173 hits in 16 songs), Flam takes away only the last one and the others stay. Fix: Give FlamBefore the selected hits: a flam is a grace beat before the hit that holds the same drum (same place in the drum list), and look back over all grace beats that stand directly before the hit. TurnOff removes only the grace notes of the selected drums and the beat when it is empty after that. TurnOn adds the drum to a grace beat that already stands there with other drums. Tests in PianoRollTracksTests: snare with a kick as grace hit gets a flam and keeps the kick; Flam again takes the snare's grace note away and keeps the kick; three grace hits of the snare all go; Undo gives the same bytes."
+      },
+      {
+        "id": "FR-004",
+        "description": "R10-VL06-003 (low, functional): Select a long high note that is held over the bar line and choose 8va. Only the part you clicked gets the line. The held part keeps its old height, so the same note is written once low under the line and once an octave higher without it, with a tie between the two. In the piano roll a held note is one single note, so there you cannot even select the second part. Taking the line off has the same fault: from the piano roll it goes off the first part and stays on the others. The slur in the same menu does it right and goes on to the end of a tie. The sound does not change. In the real songs 67 have octave lines that run over a tie, 2,591 tied notes in all; a line changes inside a tie at only 44 notes in 17 songs. Fix: In OctaveLineCommand, and in OctaveTools.Run for the question on or off, widen each range over ties before the line is set or taken off: go on while every note of the next beat is held, and go back while every note of the first beat is held. A beat in which another note is struck anew stops it, so no chord that was not selected gets the line. Put it into one method next to the one of SlurCommand. Hairpins stay as they are. Tests: a half note tied over the bar line gets the line on both parts from either part and loses it on both; a chord with one held and one struck note after it stays out; Undo gives the same song."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-L04-003: In JoinStaff, together with R2-B03-012: a part whose only beat is a full-bar rest (Beat.IsFullBarRest) and whose bar is not 3840 ticks long gives rests of the bar's length (BeatChunker.RestPieces), as an unused voice gives EmptySpace; the first rest keeps the text, chord name, lyrics and automations of the old one. Tests in BarToolsJoinSplitTests: two 3/4 bars with a whole-bar rest in both, in the first and in the second; 4/2 and 6/4 with notes after the rest, which keep their place; a text on the rest stays; Undo gives the same bytes; 4/4 as today. R10-L04-004: In DuplicateSectionCommand.Apply take the first free number from 2 on: name + ' 2', and when a section of the song has this name (without regard to capitals) ' 3', ' 4' and on. The length check uses the text that is really added. Guide docs/manual/guide.md:621: 'the name with \" 2\" added, or the next free number'. Tests in DuplicateSectionTests: Verse duplicated twice gives Verse 2 and Verse 3; a song that has Verse and verse 2 gives Verse 3; Undo and Redo give the same names. R10-L07-003: Give FlamBefore the selected hits: a flam is a grace beat before the hit that holds the same drum (same place in the drum list), and look back over all grace beats that stand directly before the hit. TurnOff removes only the grace notes of the selected drums and the beat when it is empty after that. TurnOn adds the drum to a grace beat that already stands there with other drums. Tests in PianoRollTracksTests: snare with a kick as grace hit gets a flam and keeps the kick; Flam again takes the snare's grace note away and keeps the kick; three grace hits of the snare all go; Undo gives the same bytes. R10-VL06-003: In OctaveLineCommand, and in OctaveTools.Run for the question on or off, widen each range over ties before the line is set or taken off: go on while every note of the next beat is held, and go back while every note of the first beat is held. A beat in which another note is struck anew stops it, so no chord that was not selected gets the line. Put it into one method next to the one of SlurCommand. Hairpins stay as they are. Tests: a half note tied over the bar line gets the line on both parts from either part and loses it on both; a chord with one held and one struck note after it stays out; Undo gives the same song."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R10-L04-003: The whole rest means 'the whole bar' only as long as it is alone, and Join bars does not write its real length when it gets neighbours.",
+      "Root cause R10-L04-004: The addition is a fixed text, while the letter beside it looks for a free place.",
+      "Root cause R10-L07-003: The command asks whether there is a grace beat before the hit, not whether it is a flam of that drum.",
+      "Root cause R10-VL06-003: The range of an octave line ends at the selected beat and does not know that a tied note is one note.",
+      "Proof R10-L04-003: src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:256 (JoinBarsCommand.JoinStaff) puts the beats of the bars one after the other as they are. alphaTab Beat.cs:140 (IsFullBarRest): a whole rest that is the only beat of its voice lasts as long as the bar; Beat.cs:640 (_calculateDuration) gives it 3840 ticks as soon as it has a neighbour. 'Nightwish-Ghost Love Score.gp5', bars 144 and 145 in 3/4: Choir has a whole rest in both, 3840 + 3840 = 7680 ticks in a bar of 5760, so src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:162-167 (Apply) refuses. 'Aborted-The Necrotic Manifesto-10-17-2024.gp', bars 39 and 40 in 4/2: the track Solo has a whole rest in both, 7680 ticks in a joined bar of 15360, so half of the bar is missing in this track; src/GuitarProWizard.Core/Editing/BarRules.cs:213 (CheckLength) refuses only bars that are too long. Many files write a dotted whole or dotted half rest instead, and those join rightly. Caller: src/GuitarProWizard.Core/Editing/BarTools.cs:13 (JoinRun). R2-B03-012 fills the missing time of bars that are too short; a whole-bar rest is as long as its bar until it is joined, so that repair does not see it. No test in tests/GuitarProWizard.Tests/Editing joins such a rest in another time signature than 4/4.",
+      "Proof R10-L04-004: src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:45 (DuplicateSectionCommand.Apply) builds the marker: the letter with SectionLetters.NextFree(score), the name always as marker.Name + NameAddition, which is the fixed ' 2' of :12. The decision E2-0271 in C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/questionnaire/2026-12-plan/DECISIONS.md of the handoffs folder is: \"Appends ' 2' to the text and takes the next free letter. Keeps names unique.\" Caller: SectionDuplicateTool.DuplicateRun in the same file. tests/GuitarProWizard.Tests/Editing/Stage2/DuplicateSectionTests.cs has no song in which the name is taken. R6-U09-005 is about Go to and equal names in opened songs.",
+      "Proof R10-L07-003: src/GuitarProWizard.Core/Editing/FlamCommand.cs:180-186 (FlamBefore) returns the beat before when it is a grace beat; it never compares its drums with those of the hit. src/GuitarProWizard.Core/Editing/RollDrumTools.cs:65 (Flam) uses it to choose: when every selected hit 'has a flam', isOn is false and FlamCommand.TurnOff runs (src/GuitarProWizard.Core/Editing/FlamCommand.cs:104 and :120), which removes that grace beat with all its notes. With isOn true the hit is left out of the plan at src/GuitarProWizard.Core/Editing/FlamCommand.cs:76 without an entry in the skip report. TurnOff looks one beat back only, so of several grace beats only the last goes. The guide (docs/manual/guide.md:1876) and the class text (FlamCommand.cs:7) both say 'of the same drum'. Example: 'Angra - Spread Your Fire (ver 2).gp4', Aquiles Priester, bar 22: a kick (36) as grace beat 5 before the snare (40) of beat 6. Three small hits: 'Dream Theater - New Millenium.gp', track 19, bar 22, beat 4. The tests in tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollTracksTests.cs:214-285 use one drum only.",
+      "Proof R10-VL06-003: src/GuitarProWizard.Core/Editing/OctaveLineCommand.cs:20 (Apply) and :65 (OctaveTools.Run) take the range from src/GuitarProWizard.Core/Editing/HairpinCommand.cs:64-84 (Ranges), from the first to the last selected beat, and set Beat.Ottava on these beats only. With one held note selected this is one beat. src/GuitarProWizard.Core/Editing/SlurCommand.cs:73-84 (Slurs) widens the same range to whole ties. A held note of the piano roll is addressed by its first beat only (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:69-88). alphaTab writes each beat at the height of its own Ottava. Worked through for a half note tied to a half note in the next bar: Ottava is set on the first beat and Regular stays on the second. The test OneSelectedNote_GetsTheLine_AndASecondVoiceHasItsOwn (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3OctaveTests.cs:55) has no tied note. R4-E14-004 is about beats that the piano roll makes new under an existing line.",
+      "Other findings named here: R5-F03-001 = task SS-QB5-FIRST-01 (Songs from MusicXML: notes that come after a pause in a second voice jump to the start of the bar in the Guitar Pro file); R2-B03-012 = task SS-QB-C06-B20 (Join bars moves music earlier when one of the bars is too short); R6-U09-005 = task SS-QB6-C09-C11 (Go to always finds only the first section of a name); R4-E14-004 = task SS-QB-C10-A11 (A note drawn or moved in the piano roll under a crescendo or an 8va line cuts the line in two); R11-M03-001 = task SS-QB11-C05-B01 (In a bar of 3/4, 2/4 or 5/8 that shows one whole-bar rest, no note can be typed: 'Bar 32 is full: shorten a note first'; in 5/4 or 6/4 the bar gets too short); R14-Q19-001 = task SS-QB14-C06-B02 (Flam and Grace notes add the small note much louder than the note it leads to, when that note is a ghost note or has its own loudness, as nearly every note of a MIDI song has).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-L04-003: (R11-M22-005) This goes before the plan where the two differ. The test is not whether the bar is 3840 ticks long, but whether the written length of the whole rest with its dots is another one than the length of the bar: a dotted whole rest of 5760 ticks stands in 4/4 bars too (108 of them in 3 real songs). Call the helper of R11-M03-001 for it and do not write the rests here a second time. Test in addition: Join two 4/4 bars, one of them with a dotted whole rest.",
+      "R10-L07-003: A drum that joins a grace beat that already stands there takes the exact loudness, the start shift and the ghost mark of its own main hit, with the helper of R14-Q19-001.",
+      "R10-L07-003: (R17-W05-002) TurnOff takes the empty grace beat out with the shared helper of SS-QB-C09-A07, so that a text or a sound change on it goes to the hit behind it."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R10-L04-003 no longer happens. How to see it: Open 'Nightwish-Ghost Love Score.gp5', select bars 144 and 145, Tools, Bars and repeats, Join bars: 'Bar 144 is full: shorten a note first.' A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R10-L04-004 no longer happens. How to see it: Song with a section 'Verse'. Cursor in it, Bar menu, Duplicate section, twice. The overview strip shows 'Verse 2' two times. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R10-L07-003 no longer happens. How to see it: Open 'Angra - Spread Your Fire (ver 2).gp4', the drum track, bar 22, click the last snare hit and choose Tools, Drums and tracks, Flam: the small kick before it is gone and the snare has no flam. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R10-VL06-003 no longer happens. How to see it: Write a half note on fret 17, tie it to the next bar, click the first half note and choose Technique, Marks, 8va: the held note in the next bar stands an octave higher than the first and has no line. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarToolsJoinSplitTests|FullyQualifiedName~DuplicateSectionTests|FullyQualifiedName~PianoRollTracksTests|FullyQualifiedName~Stage3OctaveTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

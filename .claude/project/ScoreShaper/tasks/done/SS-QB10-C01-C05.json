@@ -1,0 +1,368 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C01-C05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1171689135,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T12:08:50Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "c894cb87",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:23Z",
+      "updated_at": "2026-12-27T13:03:40Z",
+      "completed_at": "2026-12-27T13:03:40Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "c894cb87"
+  },
+  "task": {
+    "title": "Fix 3 small functional issues: In old Guitar Pro songs with right-hand fingers, the Editor draws a finger number 0 beside every fretted note; A text tab with a…",
+    "objective": "R10-U06-002: In ScoreReader.Import, one small step next to DrumKitFixer: when a note has NoOrDead for a hand, set that hand to Unknown. Do it for every file that is no MusicXML file (only the old Guitar Pro reader gives this value there; .gp and .gpx never do), because a fingering 0 in MusicXML is really written as 0. The 39 notes on open strings lose their 0 too, as they already do on paper. Tests: a .gp5 with left -1 and right 1 on fret 4 opens with no left finger and the index finger of the right hand; left 2 and right -1 keeps the left one; a MusicXML note with fingering 0 keeps it. R10-VL11-002: In NoteAt do not count a repeated '~' as a second mark (isRepeated stays false in that case): any number of waves is one vibrato. Everything else stays strict. Tests: '7~~~~' is one note with vibrato and the note behind it keeps its column; '5hh' and '5//' are still refused. R10-VU08-001: In BarLayout.Build, when a time signature with another value begins inside the bar that is being laid out, at least one 32nd after its start and before its end, end the bar there, rounded to the 32nd grid, and give it the signature of its real length (for example 1/4, made as BeatChunker.TimeSignatureFor does it). The next bar starts with the new signature. A change less than a 32nd away from a bar line counts as on it. Same rule as TempoClock. Tests in MidiImportTests: the numbers above give bars in 4/4 at 0, 4, 8 and 12, 1/4 at 16, 2/4 at 17, and 4/4 at 19 and 23, with every bar full; a change on a bar line gives the same as today; a change 5 ticks after a bar line adds no short bar.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-U06-002, R10-VL11-002, R10-VU08-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Stage2Marks.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/FingeringDialogTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/TextTabReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Loading/TextTabReaderTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/BarLayout.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/NotePreview.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiImporter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Midi/MidiImportTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-U06-002 (low, functional): Some .gp4 and .gp5 songs hold only right-hand fingers (p i m a). The Editor's score then draws a 0 beside each of these notes too. 0 is the sign for an open string, but the notes are on frets such as 4, 11 or 20, so the reader gets a wrong hint at every note. Animals as Leaders, The Brain Dance has 517 of them. The zeros are on the screen only: PDF sheets, printed pages, pictures and a saved Guitar Pro file do not have them, so the page on the screen and the page on paper differ. 9 of the 1,162 songs have it, 700 fretted notes in all. Fix: In ScoreReader.Import, one small step next to DrumKitFixer: when a note has NoOrDead for a hand, set that hand to Unknown. Do it for every file that is no MusicXML file (only the old Guitar Pro reader gives this value there; .gp and .gpx never do), because a fingering 0 in MusicXML is really written as 0. The 39 notes on open strings lose their 0 too, as they already do on paper. Tests: a .gp5 with left -1 and right 1 on fret 4 opens with no left finger and the index finger of the right hand; left 2 and right -1 keeps the left one; a MusicXML note with fingering 0 keeps it."
+      },
+      {
+        "id": "FR-002",
+        "description": "R10-VL11-002 (low, functional): In tabs from the web a vibrato is mostly drawn as a row of waves, as long as the note is held: 7~~~~. ScoreShaper opens nothing then and says that a note has two marks of one kind. The sign is one that it knows, and its meaning is plain. A tab with twenty such places has to be changed by hand twenty times, and each try names only the next line. Fix: In NoteAt do not count a repeated '~' as a second mark (isRepeated stays false in that case): any number of waves is one vibrato. Everything else stays strict. Tests: '7~~~~' is one note with vibrato and the note behind it keeps its column; '5hh' and '5//' are still refused."
+      },
+      {
+        "id": "FR-003",
+        "description": "R10-VU08-001 (low, functional): Some MIDI files start with an upbeat but do not say so: they name only 4/4. When the time signature changes later in the song, the change then falls inside a bar as ScoreShaper counts it. ScoreShaper goes on with the old bar to its end and uses the new signature only from there. A short change is skipped completely. Example: an upbeat of one beat, four bars of 4/4, one bar of 2/4, then 4/4 again. The bar of 2/4 is missing in the opened song, and the bar lines after it stay wrong, although the file says exactly where they are. The README says that time signatures are kept, and no message comes. ScoreShaper's own MIDI files are hit too, until the pickup is written into them: 17 of the 1,162 songs have a pickup, and in 6 of them the time signature changes later. Fix: In BarLayout.Build, when a time signature with another value begins inside the bar that is being laid out, at least one 32nd after its start and before its end, end the bar there, rounded to the 32nd grid, and give it the signature of its real length (for example 1/4, made as BeatChunker.TimeSignatureFor does it). The next bar starts with the new signature. A change less than a 32nd away from a bar line counts as on it. Same rule as TempoClock. Tests in MidiImportTests: the numbers above give bars in 4/4 at 0, 4, 8 and 12, 1/4 at 16, 2/4 at 17, and 4/4 at 19 and 23, with every bar full; a change on a bar line gives the same as today; a change 5 ticks after a bar line adds no short bar."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-U06-002: In ScoreReader.Import, one small step next to DrumKitFixer: when a note has NoOrDead for a hand, set that hand to Unknown. Do it for every file that is no MusicXML file (only the old Guitar Pro reader gives this value there; .gp and .gpx never do), because a fingering 0 in MusicXML is really written as 0. The 39 notes on open strings lose their 0 too, as they already do on paper. Tests: a .gp5 with left -1 and right 1 on fret 4 opens with no left finger and the index finger of the right hand; left 2 and right -1 keeps the left one; a MusicXML note with fingering 0 keeps it. R10-VL11-002: In NoteAt do not count a repeated '~' as a second mark (isRepeated stays false in that case): any number of waves is one vibrato. Everything else stays strict. Tests: '7~~~~' is one note with vibrato and the note behind it keeps its column; '5hh' and '5//' are still refused. R10-VU08-001: In BarLayout.Build, when a time signature with another value begins inside the bar that is being laid out, at least one 32nd after its start and before its end, end the bar there, rounded to the 32nd grid, and give it the signature of its real length (for example 1/4, made as BeatChunker.TimeSignatureFor does it). The next bar starts with the new signature. A change less than a 32nd away from a bar line counts as on it. Same rule as TempoClock. Tests in MidiImportTests: the numbers above give bars in 4/4 at 0, 4, 8 and 12, 1/4 at 16, 2/4 at 17, and 4/4 at 19 and 23, with every bar full; a change on a bar line gives the same as today; a change 5 ticks after a bar line adds no short bar."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R10-U06-002: The value 'no finger given' of the old files is taken over as the mark for an open string.",
+      "Root cause R10-VL11-002: The rule against two marks of one kind is also used for the one sign whose length is only a matter of drawing.",
+      "Root cause R10-VU08-001: The bars are laid out from the start of each bar only, so a signature that begins inside a bar cannot end that bar.",
+      "Proof R10-U06-002: The old formats store both hands as soon as one is given, and -1 for the hand that is not: AlphaTab.Importer/Gp3To5Importer.cs:1199-1200 casts the byte to Fingers, so -1 becomes NoOrDead, not Unknown. AlphaTab.Rendering.Glyphs/FingeringGroupGlyph.cs:66 draws NoOrDead of the left hand as Fingering0 for every sound that is no piano; for the right hand it draws nothing. Nothing in src changes this after loading (src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112). That -1 means 'not given' is seen in the songs: in the whole folder 739 notes have -1 for the left hand, all 739 have a right-hand finger, none has -1 for both, and 700 of them are on a fret above 0. The other way round 250 notes with a left-hand finger have -1 for the right hand. Examples: 'Tony MacAlpine - Freedom To Fly.gp4', track Lead, bar 34, beat 1, fret 11; 'Arch Enemy - Machtkampf.gp4', bar 53, beat 3, fret 20; 'Animals as Leaders - The Brain Dance.gp5', bar 206, beat 2, fret 4. The app itself treats this value as none: src/GuitarProWizard.Core/Editing/Stage2Marks.cs:292 (FingerText) leaves it out of Compare, and the test AnOpenStringMark_IsNotOffered_BecauseAGuitarProSaveDoesNotKeepIt (tests/GuitarProWizard.Tests/Editing/Stage2/FingeringDialogTests.cs:96) names that a save drops it.",
+      "Proof R10-VL11-002: src/GuitarProWizard.Core/Loading/TextTabReader.cs:269-272 (NoteAt): the second '~' finds isVibrato already true, and :279-282 throws Problem('a note has two marks of one kind (the ~)'), which Read (:88-91) turns into 'Nothing was opened.' Worked through with '-7~~~~--5---': 'Line 1 of the text cannot be read as a tab: a note has two marks of one kind (the ~). Nothing was opened.' The test Read_AMarkWithoutANote_OrTwoOfAKind_IsRefusedWithTheLine (tests/GuitarProWizard.Tests/Loading/TextTabReaderTests.cs:240-252) wants the refusal for 'hh' only. The owner decision E4-0276 names ~ among the signs that the reader understands; nothing in docs/manual/guide.md:686 says that it may stand only once.",
+      "Proof R10-VU08-001: src/GuitarProWizard.Core/Midi/BarLayout.cs:31-54 (Build): each bar takes the last signature at or before its own start and always gets its full length; a change after the start is not looked at. Values in quarters: signatures 4/4 at 0, 2/4 at 17, 4/4 at 19, notes up to 27: the bars start at 0, 4, 8, 12, 16, 20 and 24, all in 4/4; at 20 the last signature is 4/4 again, so the 2/4 never appears. Right from the change on would be 17, 19, 23. The other copy of this rule in the app does it: src/GuitarProWizard.Core/Midi/NotePreview.cs:68-71 (TempoClock) says 'A signature that changes in the middle of a bar ends that bar early; the part of a bar still counts as a bar.', so the bar numbers of the results player and the opened song differ for the same file. README.md:138 says 'time signatures and tempo changes are kept'; only a tempo inside a bar is handled (src/GuitarProWizard.Core/Midi/MidiImporter.cs:28-55). The only signature tests, tests/GuitarProWizard.Tests/Midi/MidiImportTests.cs:115 and the band file at :447, use changes on bar lines. R1-C04-001 repairs the pickup in files ScoreShaper writes, not the reading of files from other programs or older ones.",
+      "Other findings named here: R1-C04-001 = task SS-QB-C04-A01 (Dragging several parts of a song with a pickup bar squeezes the end of the first part and starts the next part too early).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-U06-002: The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this stands at the end of block (B), after the joined grace notes; it changes only finger numbers."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R10-U06-002 no longer happens. How to see it: Open 'Tony MacAlpine - Freedom To Fly.gp4' in the Editor, track Lead, bar 34, with notes and tab shown: look for a 0 beside the notes, next to the letters of the right hand. Save as .gp and open that file: the zeros are gone. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R10-VL11-002 no longer happens. How to see it: Open a text file with the six lines of a tab and '-7~~~~--5---|' on the highest line. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R10-VU08-001 no longer happens. How to see it: Save a 4/4 song with a pickup of one beat and one bar of 2/4 later on as a MIDI file and open that file: the 2/4 bar is not there and the bar lines stand one beat off. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~FingeringDialogTests|FullyQualifiedName~TextTabReaderTests|FullyQualifiedName~MidiImportTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

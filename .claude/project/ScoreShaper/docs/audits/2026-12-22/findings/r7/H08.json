@@ -1,0 +1,111 @@
+{
+  "id": "H08",
+  "round": "r7",
+  "checked": [
+    "The whole layout code of the sheets: SheetWriter, SheetRenderer, SheetPdfWriter, PagePlanner, SheetText, SheetCanvas, SheetFonts, SheetMusicText, SheetCleaner, MeterGrid, SongSheetBook, and what Print, PDF and PNG of the Editor add (EditorPrint, EditorExport, SongParts, TitleFrame, StaffNamesTool, MultiBarRestRuns)",
+    "alphaTab 1.8.4 for the same pages: lines and bar widths, hidden staves, joined rests, tempo, jump, ending and swing marks, texts, lyrics, chord boxes, tuning box, header and footer",
+    "All 1,162 songs of the input folder were read with own readers (7,362 tracks, none failed) and every item was counted on them",
+    "Short song (10 bars): Allan Holdsworth - Metal Fatigue.gp; long song (804 bars, 16 tracks): Symphony X - The Odyssey.gp3; eight strings: Rings of Saturn - Harvest.gpx; tempo marks in 286 bars: Nightwish-Ghost Love Score.gp5; 2,879 texts and names wider than their chord box: Death - Scavenger Of Human Sorrow (ver 2).gp4",
+    "Longest title: Rhapsody of Fire - Triumph For My Magic Steel.gp4 (381 of 510 points, one line); longest section name: Jeff Loomis - Miles Of Machines (ver 4 by dtpetru).gp5 (293 points); lyrics and a very wide text: Queensryche - Operation Mindcrime (ver 2 by bparks1986).gp; odd meters: Dream Theater - The Dance Of Eternity (ver 2 by MusicGodFromMSB).gp5; 20 tracks and piano: Dream Theater - Peruvian Skies (ver 5 by Khashoggi).gp; silent first track: Aborted-Dreadbringer (fully)-03-16-2026.gp and Pink Floyd - High Hopes.gp3",
+    "Fine: no title of the 1,162 songs needs a second line on the sheet or runs off the Editor's page; no line breaks or tabs in titles, section names or track names; no letter that the sheet's fonts lack apart from the known question-mark boxes of old files",
+    "Fine: lyrics. On 148 tracks with words in 120 songs only about 1 in 85 neighbouring syllables touch in an estimate of the bar widths, so this is no finding",
+    "Fine: no song of the folder counts as 'track names chosen in the Editor' by accident; empty section names draw no empty box; only 7 songs have a tempo with decimals, and it is printed as written"
+  ],
+  "already_known": [
+    "R4-E05-001",
+    "R4-E05-002",
+    "R1-C04-006",
+    "R1-C04-007",
+    "R1-C04-014",
+    "R1-C04-016",
+    "R1-C01-002",
+    "R3-U03-001",
+    "R1-U03-001",
+    "R1-U03-003",
+    "R1-U03-004",
+    "R1-U03-005",
+    "R1-U03-008",
+    "R5-U05-001",
+    "R5-F03-006",
+    "R6-U03-001"
+  ],
+  "not_checked": [
+    "No page was really drawn (no app and no dotnet allowed). What is on the pages comes from the code, the font files and the songs; bar widths are an estimate from alphaTab's own formula",
+    "The exact height of a line with 14 to 20 tracks (24 songs), so how small a whole-band page gets when one line is taller than the page",
+    "Where the lines break in songs that carry their own line breaks, after bars or tracks are taken out",
+    "Chord names wider than their box (22 songs, nearly all marks in Death - Scavenger Of Human Sorrow): seen, but alphaTab gives the app no way to widen the box, so not reported",
+    "Greek titles on real songs: the folder has none; only the fonts were checked"
+  ],
+  "findings": [
+    {
+      "id": "R7-H08-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The sheet of a player who rests at the start of the song shows no tempo at all, and tempo changes during his longer rests are missing too",
+      "problem": "A singer, a second guitar or a drummer often waits two or more bars before he plays. His sheet joins these bars into one long rest with a number, and the tempo mark that stands above the first of them is not printed. If the tempo never changes later, the whole sheet has no tempo. The same happens in the middle of a song: when a new tempo begins on the first bar of a longer rest, the player does not see it, counts the rest at the old speed and comes in at the wrong moment. The word for swing gets lost in the same way. Nothing says so. Joined rests are on by default, also for Print, PDF and PNG from the Editor. In the 1,162 songs of the input folder 1,609 of 7,362 tracks, in 414 songs, would be printed alone without their starting tempo; 2,247 later tempo marks are lost in 261 songs.",
+      "proof": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:197-198 (PrepareForPrint) switches alphaTab's multi-bar rests on for every sheet; the setting is on by default (src/GuitarProWizard.Core/Settings/WizardSettings.cs:337), and Print and Export build their sheets with the same default. alphaTab 1.8.4 ends a run of rests before a bar with a new tempo, but lets the next run begin on that very bar: AlphaTab.Model/ModelUtils.cs:606 (BuildMultiBarRestInfo) asks 'masterBar.Index != num4' together with the tempo flag, and at the first drawn bar nothing is asked. For a joined run AlphaTab.Rendering/BarRendererBase.cs:555-572 (CreateBeatGlyphs) makes only the long rest and never calls CreateVoiceGlyphs, the one place that makes the marks above the notes. The tempo is such a mark: AlphaTab.Rendering.Effects/TempoEffectInfo.cs:21 (ShouldCreateGlyph) hangs it on the first beat of the bar, and TripletFeelEffectInfo.cs does the same for swing. The heading of the sheet holds title, part, bars and key but no tempo (src/GuitarProWizard.Core/Batch/SongProcessor.cs:712, SheetHeadingFor), so it stands nowhere else. The app copied the rule: src/GuitarProWizard.Core/Editing/MultiBarRestRuns.cs:95 ('masterBar.Index != runStart && tempoChanged'). A bar with a section name is always drawn alone, so parts that start with one keep their tempo. No test looks for a tempo beside a joined rest: tests/GuitarProWizard.Tests/Editing/Stage3/Stage3MultiBarRestTests.cs. R4-E05-001 (time signature) and R4-E05-002 (texts and chord names) have the same cause, but neither names the tempo, and a repair that follows their fix texts would still lose it. Counted by running alphaTab's own rule for runs over every track of every song.",
+      "how_to_see": "Make a song at 90 bpm with two tracks and no section names. The second track rests in bars 1 to 4 and plays from bar 5. Export the second track as PDF: the sheet starts with a rest of 4 bars and no '= 90' stands anywhere. The first track's PDF shows it.",
+      "root_cause": "alphaTab draws no marks at all above a joined rest, and the app does not keep a bar with a tempo or swing mark out of the joining.",
+      "fix": "Widen the shared helper of R4-E05-001 and R4-E05-002 (mark a bar as a pickup bar for the drawing only and put it back afterwards): also mark a rest bar that has a visible tempo mark or another swing setting than the bar before it, and the first drawn bar when it has either. alphaTab then draws that bar on its own with its mark and joins the bars after it. Use the same rule in MultiBarRestRuns (BreaksRun), so the Editor's page with View > Multi-bar rests does the same. Do the three findings in one task. Tests: a track that rests in bars 1 to 4 of a song with 90 bpm shows ' = 90' and then a rest of 3 bars; a tempo change on the first bar of a later rest is drawn; a swing sign on a rest bar is drawn; four plain rest bars later in the song are still one rest; the song is unchanged after the drawing.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H08-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On sheets with several tracks, tempo changes, 1st and 2nd ending brackets and D.S. or Coda signs are missing on every line where the first track has nothing to play",
+      "problem": "A sheet with several tracks leaves a track out of a line when it only rests there. The tempo marks, the ending brackets, the jump signs and the swing sign of the whole band are drawn only above the first track. When the first track rests on a line, they leave together with it. The other players then read a line without the new tempo or without the 1. and 2. of the endings, although the repeat signs are still there. A text written above a rest of a left-out track is lost in the same way. Nothing says so. In many songs the first track is an intro guitar, an effect or a singer that is silent most of the time. In the 1,162 songs of the input folder this hits at least 132 songs with 556 such bars when the whole band is printed: tempo marks in 119 songs, ending brackets in 22, jump signs in 3. On a sheet with only the guitars it hits 81 songs. Texts are lost in 25 songs. Examples: Dream Theater - Metropolis Part 1 The Miracle And The Sleeper (ver 8 by AmasiaKevin).gp5 loses 52 tempo marks, Aborted-Dreadbringer (fully)-03-16-2026.gp loses 20 bars of ending brackets.",
+      "proof": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:195 (PrepareForPrint) switches the hiding on for every sheet, on by default (src/GuitarProWizard.Core/Settings/WizardSettings.cs:339); line 196 keeps only the first line complete. alphaTab 1.8.4 hides a staff when all its bars on the line hold only rests: AlphaTab.Rendering.Staves/RenderStaff.cs:154-165 (_updateVisibility), and AlphaTab.Rendering.Staves/StaffSystem.cs:903 skips it when it paints. The marks of the whole band are made only for the track with the index 0, visible or not: AlphaTab.Rendering/EffectBand.cs:73-85 (ShouldCreateGlyph, 'renderer.Staff.TrackIndex == 0.0' for HideOnMultiTrack); this is set in AlphaTab.Rendering.Effects for TempoEffectInfo, AlternateEndingsEffectInfo, DirectionsEffectInfo, TripletFeelEffectInfo and MarkerEffectInfo. Nothing moves them to the first visible staff. The app already draws one of the five itself above the line, the section names (src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:234, WithSectionLabels, and lines 46-52), so only those survive. The guide promises just 'a track with nothing to play on a line leaves that line' (docs/manual/guide.md:185). The Editor's page does the same with 'Hide empty staves' on, there also on the first line (src/GuitarProWizard.Core/Editing/EditorPage.cs:288-289). Tests look only at which tracks are left out: tests/GuitarProWizard.Tests/Editing/EditorPageTests.cs:136. The fix of R4-E05-002 is about joined rests and does not help here, because the staff still counts as empty. Counted: bars from bar 6 on with a new tempo, an ending, a jump sign or a new swing setting, where the first track has only rests in this bar and in the four bars before and after it while another track plays; lines hold up to five bars, so the real number is higher.",
+      "how_to_see": "Make a song with two tracks and about 16 bars. Track 1 plays in bars 1 to 4 and rests after that, track 2 plays all the time. Set another tempo at bar 13. Export the whole song as one PDF: the line with bar 13 shows only track 2 and no new tempo. Switch 'Hide empty staves' off under Printed sheets, process the song with PDF sheets: now the tempo is there.",
+      "root_cause": "alphaTab ties the marks of the whole band to the first track, and the app lets that track disappear from a line without carrying its marks over.",
+      "fix": "Let the sheet draw these marks itself where they would be lost, as it does with the section names. In WithSectionLabels find the lines after the first one on which the first track has only rests while Hide empty staves is on, and add the marks of their bars as labels at the bar's place: the new tempo with its word, '1.' or '2.' for an ending, the jump word (Segno, Coda, Fine, D.S. al Coda) and the swing word. For each other left-out track add its texts with the track's short name in front. Lines on which the first track is visible stay as they are. On the Editor's page keep the hiding, but give the same labels from one shared Core function that lists the marks of a line. Add to the guide at 'Hide empty staves' that the marks of the song stay. Tests: the song above shows the new tempo on a line without track 1; an ending and a D.S. on such a line are shown; a line with track 1 shows each mark once; with Hide empty staves off nothing is added.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H08-003",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "A long text above the notes runs off the right side of the paper or over the next text",
+      "problem": "Many tabs carry playing hints as a text above a note, often a whole sentence. The sheet prints it in one piece from its note to the right. Near the end of a line the rest of the sentence leaves the page and cannot be read, and when the next text comes soon after, both are printed over each other. In the songs of the input folder 224 songs have a text longer than about one bar. By an estimate of the bar widths 59 texts in 36 songs run off the paper and 173 texts in 41 songs run into the next one. In Deftones-My Own Summer (Shove It)-05-21-2026.gp five texts are longer than a whole line, so they are cut wherever they stand.",
+      "proof": "alphaTab hands the text over as it is: AlphaTab.Rendering.Effects/TextEffectInfo.cs:31 (CreateNewGlyph), and AlphaTab.Rendering.Glyphs/TextGlyph.cs:27 breaks it only where it holds a line break; the width of a text plays no part in the width of the beats (AlphaTab.Rendering.Glyphs/BeatContainerGlyph.cs, RegisterLayoutingInfo, knows only notes and ties). The app does not look at beat texts anywhere before a sheet is drawn: src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:178-226 (PrepareForPrint) has no step for them. The picture of the line is placed at the left margin with no width check (src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:330-338). R1-C04-014 is the same fault for section names, which the app draws itself; its fix in DrawBandText does not touch beat texts. Counted with the widths of Georgia italic 12 from the font file and alphaTab's own formula for the bar widths, each track printed alone; the exact place on a real page was not seen.",
+      "how_to_see": "Write a sentence of about 100 letters as a text on the last note of a line (Note > Text) and export the track as PDF: the end of the sentence is missing at the right edge.",
+      "root_cause": "Neither alphaTab nor the app compares the length of a beat text with the room on the line.",
+      "fix": "alphaTab can draw a text in several lines when it holds line breaks, so wrap long texts on the drawing's own copy of the song. After the first drawing the place of each beat is known (BoundsLookup, as WithSectionLabels uses it): for a text whose end passes the right margin or the start of the next text of the same track, break it at word gaps to the room that is there, but not narrower than about 25 mm, and draw once more. Songs without such a text are drawn once as today. The song itself is not changed. Tests: a text of 100 letters on the last beat of a line ends on the paper; two long texts on neighbouring bars do not overlap; a short text stays on one line; the song's texts are the same after the drawing.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H08-004",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Tempo marks that follow each other quickly inside a bar are printed on top of each other, so none can be read",
+      "problem": "A song can slow down step by step inside one bar, mostly at the end or before a new part. The sheet and the Editor's page print every step as its own tempo mark at its place in the bar. When the steps are closer together than the mark is wide, the numbers lie over each other as a black heap. In the songs of the input folder this happens in 52 bars of 38 songs; in 7 songs three to nine marks lie on one heap, for example at bar 167 of Blotted Science - Ingesting Blattaria (ver 2 by Omega Cluster).gp5.",
+      "proof": "alphaTab 1.8.4 paints all visible tempo marks of a bar in one loop, each at its share of the bar's width, and never compares a mark with the one before it: AlphaTab.Rendering.Glyphs/BarTempoGlyph.cs:30-60 (Paint). A mark such as '= 120' is about 55 drawing units wide, a bar on a line with two to four bars 200 to 440 units, so two marks closer than an eighth of the bar always overlap. The app hands the marks over unchanged: src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:178-226 (PrepareForPrint) has no step for them. alphaTab does have a switch for a single mark, Automation.IsVisible, which the drawing obeys (AlphaTab.Rendering.Effects/TempoEffectInfo.cs:35). R1-C11-006 is the same fault in the ruler of the piano roll, with its own drawing code; its fix does not reach the page. Counted: neighbouring tempo marks with different values less than an eighth of the bar apart, without bar 1.",
+      "how_to_see": "Open Blotted Science - Ingesting Blattaria (ver 2 by Omega Cluster).gp5 from the input folder, go to bar 167 and look at the tempo marks above the first staff, then export it as PDF.",
+      "root_cause": "Every step of a slow-down is drawn as a full mark, and nobody checks whether there is room for it.",
+      "fix": "For the drawing only, hide the marks that have no room: go through the marks of a bar from left to right, keep the first and the last, and set IsVisible to false on a mark in between that stands closer than a quarter of the bar to the kept one before it or to the last one; when the first and the last are that close themselves, keep the last. Put the flags back afterwards, as the drawing does with its other changes. Use one Core function for SheetRenderer.Draw and the Editor's page. Playback and saving keep every step. Tests: nine marks in one bar give two drawn marks, the first and the last; two marks at the first and the third quarter both stay; the marks are all visible again after the drawing.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H08-005",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Some songs print an extra line 'Tabbed by ...' between the sheet's own heading and the music",
+      "problem": "The sheet has its own heading with title and part, and leaves the other names of the song out on purpose. In some Guitar Pro 6 to 8 songs one line slips through: at the right side below the heading stands 'Tabbed by' and a name. It appears in Print, PDF and PNG from the Editor when the maker of the tab had switched this line on in Guitar Pro, while composer and artist stay away. The user cannot switch it off in ScoreShaper. In the input folder it hits 11 of the 283 newer songs, for example Fates Warning - Firefly.gpx.",
+      "proof": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:46-52 (ElementsOnOurHeader) lists the title texts that are switched off for the sheet, and line 150 applies them. The transcriber has no such switch in alphaTab: AlphaTab.Rendering.Layout/ScoreLayout.cs:65 (HeaderElements) gives it no notation element, so _createHeaderFooterGlyph takes the visibility from the song's own style. That is off by default (AlphaTab.Model/ScoreStyle.cs:29), but a Guitar Pro file can switch it on: AlphaTab.Importer/BinaryStylesheet.cs:337 ('Header/drawTabber'). A save by the app writes the flag again (AlphaTab.Importer/BinaryStylesheet.cs:598), so it survives the copy that Print and Export make (src/GuitarProWizard.Core/Editing/SongParts.cs:177, PrintableBytes). KeepMusicPieces (src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:128) drops only what stands after the last line. The app's own comment assumes the opposite: src/GuitarProWizard.Core/Editing/TitleFrame.cs:27 ('hidden by alphaTab's default style'). Parts made by Process do not have it, because src/GuitarProWizard.Core/Building/ScoreBuilder.cs:65 (CopySongInfo) does not copy the song's style. Counted: songs whose stylesheet has Header/drawTabber on and whose transcriber field is filled.",
+      "how_to_see": "Open Fates Warning - Firefly.gpx from the input folder and export the whole song as PDF: below the title, at the right, stands a line that begins with 'Tabbed by'.",
+      "root_cause": "The list of alphaTab texts to switch off covers only texts that have a switch, and the one without a switch follows the song's file.",
+      "fix": "In SheetRenderer.Draw set the visibility of ScoreSubElement.Transcriber in the score's header style to false for the drawing, and put the old value back in the finally block beside the other display rules. Correct the comment in TitleFrame.cs. The Editor's page keeps showing the line, because it shows the song's own title frame. Test in SheetTests: a song with a transcriber and the style switched on draws no text with 'Tabbed by', and its style is unchanged afterwards.",
+      "open_task": null
+    }
+  ]
+}

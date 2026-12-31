@@ -1,0 +1,68 @@
+{
+  "id": "U04",
+  "round": "r11",
+  "checked": [
+    "Writing a new song from nothing on paper, with the real values of songs 634 (Megadeth - Wake Up Dead (ver 2).gp5), 925 (Rhapsody - The Last Angels Call.gp4), 54 (After Forever - Equally Destructive.gp5) and 345 (Dream Theater - Honor Thy Father (ver 2).gp4) as the model to write down",
+    "New song and Add track (NewSongChoices.cs, SongTemplates.cs, AddTrackChoices.cs, NewTrackCommand.cs, EditorSongs.cs) for two guitars, bass, drums and a voice",
+    "Typing notes, lengths, dots, triplets, ties, split and join, chords, letters on a track without strings, new bars at the end (NoteEntry.cs, EditorCursor.cs, EditorKeyActions.cs, EditorKeys.cs, RhythmCommands.cs, NoteCommands.cs, PitchCommands.cs, PitchInput.cs, VoiceFlow.cs, BarRules.cs)",
+    "Where a hand that knows Guitar Pro 8 goes to a key that does something else: the whole key table against the guide",
+    "Drum hits by key, pane and kit (PaneEntry.cs, DrumHitCommands.cs, DrumKit.cs): no drum beat of the 1,162 songs has more than the 6 hits the Editor allows",
+    "Odd bars, tempo and key changes, repeats, endings, sections, signs and jumps, double bars, pickup (BarCommands.cs, TempoTool.cs, TempoRamp.cs, SectionTool.cs, JumpTool.cs, BarlineTool.cs, PickupTool.cs, EditorMenu.cs, EditorSidePanel.cs, ToolRunner.cs). Endings other than a plain first one stand in 142 songs, repeats of three times and more in 135",
+    "The solo: bends, whammy bar, tapping, slides, tremolo picking, trills, harmonics, vibrato, grace notes, slur, hairpin, dynamics, fermata, octave lines (GuitarBendCommand.cs, GuitarBendTool.cs, WhammyCommand.cs, SlideCommand.cs, TremoloCommand.cs, TrillCommand.cs, HarmonicCommand.cs, RollMarkTools.cs, VibratoMarkCommand.cs, GraceNoteCommand.cs, SlurCommand.cs, HairpinCommand.cs, DynamicCommand.cs, FermataCommand.cs, OctaveLineCommand.cs), with counts of the refused cases over all 1,162 songs",
+    "Words, chord names, texts, title fields and title page (Lyrics.cs, LyricsTool.cs, ChordNameTool.cs, BeatTextTool.cs, SongInformationTool.cs, TitleFrame.cs); section names over 40 letters in 10 songs, none over the limit of 100; texts over 100 letters in 9 songs, letters over 4 in 2 songs",
+    "The time signatures of all songs against what the Bar time signature window accepts: every one of them can be written"
+  ],
+  "already_known": [
+    "R3-D04-001 (Section, Jump, Barline and Change clef at the end of the song, where the cursor stands after typing)",
+    "R5-U04-002 and R5-VU04-001 (no second ending, no third time; songs 634 and 54 need both)",
+    "R7-H10-001 (a triplet of a quarter and an eighth cannot be written)",
+    "R7-H10-002 and R7-H10-007 (one note stops the whole selection)",
+    "R7-H10-004 (harmonic and trill on a held note)",
+    "R1-U04-004 (H, S, T and Insert do something else than in Guitar Pro)",
+    "R4-E07-001 (new notes in a soft song are loud and print an f)",
+    "R2-U04-004 and R1-C06-005 (one bar with another time signature: empty bars at the end, repeats and tempos stay on their bar numbers; songs 634, 925 and 345)",
+    "R4-E09-009 and R2-B14-007 (a new tempo drops the word beside it, song 54 'Moderate'; the Tempo window drops decimals)",
+    "R1-C08-009 (Kit map on a piano track)",
+    "R1-C05-008 (letters in voice 2 to 4)",
+    "R7-U04-003 (tie on a track without strings)",
+    "R11-M03-001 (a bar with one whole-bar rest takes no note)",
+    "R4-E10-002, R10-L06-003, R11-M07-002 and R11-M16-003 (leftover or changed bends on the held part of a note)",
+    "R10-L06-002 (hammer-on and slide on a note that is held by a tie)",
+    "R3-D15-005 (speed of tremolo picking; song 634)",
+    "R10-L14-004 (long texts and letters of the song block the Text and Section windows)",
+    "R7-U10-005 (tracks with the same name; all four songs but 925)",
+    "Settled, no finding: no fade in, fade out or volume swell (E4-0135), a bend above the track's limit is refused with the limit (E2-0038), a grace note at the start of a bar goes on the beat and the message says so"
+  ],
+  "not_checked": [
+    "How the written song looks on the screen, on paper and as PDF beside the page of Guitar Pro 8: only the running apps can show it",
+    "How the solo sounds, and how fast the typing is",
+    "The save window and the check after the save were read only for the marks above, not walked step by step",
+    "The page settings, the printed parts of each player and the piano roll as another way to write were not walked again",
+    "The exact behaviour of Guitar Pro 8 was taken from the profile, the project's own key table and the real files, not from the program"
+  ],
+  "findings": [
+    {
+      "id": "R11-U04-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A note that is held first and bent later cannot be written with the Bend window, and the advice it gives bends the wrong part of the note",
+      "problem": "A common figure in solos: strike a note, let it stand, then push it up. In Guitar Pro it is written as two tied notes with the bend on the second one. In ScoreShaper select that second note, press B, choose Bend and OK: 'Skipped 1 beat with a note tied to the note before it: bar 92 beat 2. Select the first note of the tie: only that note carries the bend, and a release or hold goes on the note tied after it.' Who follows this gets other music: the note goes up at once and not after it has stood. A curve drawn on the bend graph is refused the same way, and so is another height for such a bend that came with the song. There is a way round, but nothing names it: take the tie off (L), bend the note, tie it again (L). The app then has just the bend it said a held note cannot carry. The guide lists what the Bend window refuses and does not name held notes. Of the 1,162 real songs, 241 hold such bends, 1,552 notes in all, 946 of them after a first part with no bend at all. In 21 songs a held bend comes only part of the way back (70 notes) and in 39 it is pushed further up (81 notes); Release always goes down to the pitch, so these too need the way round and a drawn curve.",
+      "proof": "src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:216 (HeightFor) gives null for every note with IsTieDestination unless the kind is Release or Hold, so Plan (:127) skips the beat, SkipReasonFor (:142) gives BendOnTiedNote, and src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs:86 refuses with the sentence of src/GuitarProWizard.Core/Editing/SkipRules.cs:201 and :227. The Custom curve of the graph is not a continuation either, so it takes the same way. The rule is the plan answer E2-0039 ('Only on the first note of the tie. alphaTab keeps the bend on the origin note of a tie.'), and that reason does not hold: alphaTab's Note.Finish treats a tied note after an unbent one as a bend of its own (IsContinuedBend is false), MidiFileGenerator._generateNote calls _generateBend for it, only without a new note-on, and GpifWriter._writeBend writes the bend of every note that has one. The way round works because src/GuitarProWizard.Core/Editing/RhythmCommands.cs:975-978 (TieCommand.Tie) sets only the fret and the tie mark and leaves the bend points. Worked through with AC_DC-Hells Bells-03-20-2026.gp, track 'Angus Young | 1971 Gibson SG C.R | Lead Guitar', bar 92: beat 1 is a held half note, fret 7 on two strings, without a bend; beat 2 is a quarter tied to it with the points 0:0 and 60:4 (4 = a whole tone). No choice of the Bend window writes beat 2. tests/GuitarProWizard.Tests/Editing/Stage2/GuitarBendMenuTests.cs:95 fixes the refusal. docs/manual/guide.md:451-456 names the bend limit, notes shorter than 1/16, drums and piano as refused, nothing about held notes. R4-E10-002 mentions the refusal, but its fix only makes No bend work on such a note; R10-L06-003 and R11-M07-002 deal with bends that are left over, and both keep a held note's own bend from 0 as a normal thing.",
+      "how_to_see": "Write a half note on fret 7 and a quarter after it, tie the quarter to it with L, keep the quarter selected, press B, choose Bend, 1 tone and OK: refused. Press L, B, OK, L: now the held quarter has the bend. Or open AC_DC-Hells Bells-03-20-2026.gp, Lead Guitar, bar 92, beat 2, and try to change the height of its bend.",
+      "root_cause": "The rule for bends on tied notes was made from a wrong belief about alphaTab, and the refusal sentence passes it on as a fact.",
+      "fix": "In GuitarBendCommand.HeightFor allow Bend, Bend and release and a Custom curve on a held note when the curve starts where the part before it ends: at 0 when the note before has no bend or its last point is 0, else at that last point (then only a drawn curve can fit, which also gives the way back part of the way and the push further up). A pre-bend and a curve that starts at another height stay skipped, with a new sentence in SkipRules: 'A held note is not struck again, so its bend starts where the note before it ends: choose Bend or Release, or draw a curve that starts there.' When two or more notes of one tie are selected, keep today's rule: the bend goes on the first one and the others are named, so a selected whole tie is not bent twice. Do this with or after R4-E10-002 and R10-L06-003, which share the helper for the parts of a tie. Correct the comment at SkipRules.cs:56 and add a sentence to the Bend line of the guide. Tests: replace the first half of ABendOnATiedNote_IsSkippedAndNamed_ButTheFirstNoteOfTheTieTakesIt; a bend, a bend and release and a drawn curve on a held note after an unbent one; the same after a bend and release; a drawn curve from 4 to 1 and from 2 to 4 on a held bend; a pre-bend refused with the new sentence; both notes of the tie selected; each with a Guitar Pro save and reopen and one Undo.",
+      "question": {
+        "text": "Should the Bend window also bend a note that is held by a tie, although the plan said only the first note of a tie?",
+        "options": [
+          "Yes, when the bend starts where the note before it ends",
+          "No, keep the rule, but name the way round in the message and say it in the guide"
+        ],
+        "chosen": "Yes, when the bend starts where the note before it ends",
+        "why": "The plan's reason was a technical one and it does not hold: Guitar Pro files, the page, Play and the save all keep such a bend, and 241 of the real songs use it.",
+        "owner_question": false
+      }
+    }
+  ]
+}

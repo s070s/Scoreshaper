@@ -1,0 +1,130 @@
+{
+  "id": "M22",
+  "round": "r11",
+  "checked": [
+    "All 1,699 valid planned repairs (1,620 of the task list and 79 of round 11) collected by the methods, classes and guide lines they name, put in the order in which the tasks are built (lowest execution_order whose dependencies are done)",
+    "All 181 groups of three or more repairs, at the level of the sentences that name the shared method; full texts where two sentences did not fit together",
+    "All 135 pairs of repairs in one method with a repair of round 8 or later",
+    "All 11 guide lines that more than one repair changes",
+    "All 316 sentences in which a repair names another one that is built later and has no order to it, and all sentences that name a repair of round 11",
+    "All valid repairs of round 11 in full against the older repairs of the same methods",
+    "The orders written down for round 11 (round-scripts/ss-links11.mjs) together with the dependencies of all tasks: no circle, also not with the orders proposed here"
+  ],
+  "already_known": [
+    "R11-VM16-002 (the order of the steps in ScoreReader.Import; left out here as asked)",
+    "R3-D15-010, R5-F01-002 and R6-G09-002 (one slur step, the first task builds it; agrees)",
+    "R2-B03-007, R7-H12-001, R7-H10-001 and R7-H16-004 (one rule for complete tuplets; agrees)",
+    "R4-E05-001, R4-E05-002, R7-H08-001, R10-L12-001 and R11-M13-001 (bars that must stay out of the joined rest; agrees)",
+    "R1-U06-010, R6-U06-005 and R10-U01-002 (the question after a new tuning; agrees)",
+    "R2-B14-005, R4-U05-002 and R5-U04-001 (one light view of the song for playing; the first task builds it)",
+    "R4-E07-002 and R9-K19-001 (one helper for the written span; agrees)",
+    "R9-U03-002, R10-U01-003 and R10-U03-001 (one method for names of files; agrees)",
+    "R4-E10-002, R10-L06-003, R11-M21-002 and R11-M07-002 (bends left on held notes; agrees)"
+  ],
+  "not_checked": [
+    "Pairs whose two repairs both came before round 8 were not read one by one; the journey did not ask for them",
+    "Repairs that meet in one method without naming it in their text are not in the groups",
+    "Findings of U03 to U10 of round 11 were not there yet, and M19 had no verdict yet",
+    "Nothing was built or run: whether two repairs fit in the code can only be judged from their words and the present code"
+  ],
+  "findings": [
+    {
+      "id": "R11-M22-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repairs of R11-M08-002 and R7-H13-005 mean two different sounds by 'the track's own sound', so in 13 songs Change instrument would no longer be heard",
+      "problem": "The planned repair of R11-M08-002 (a new sound reaches only the first notes) gives the new sound to all marks from the start up to the first mark with another number than the track's own sound. It does not say which number that is. R7-H13-005 shows that in 16 tracks of 13 real songs the number kept with the track is not the sound the track starts with: Dream Theater - Pull Me Under keeps 30, but its first mark is 27. Read with the kept number, the very first mark already ends the list, so the list is empty. Change instrument would then change the number of the track only, and the song would go on playing the old sound from the first note. Today this works. R7-H13-005 in turn says that FirstSounds already finds the starting sound, and R11-M08-002 replaces just this method by the list.",
+      "proof": "src/GuitarProWizard.Core/Editing/TrackCommands.cs:400 (FirstSounds) gives today every Instrument mark on the first beat of bar 1, whatever its number. src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:84-86 (Apply) sets PlaybackInfo.Program and then the value of these marks. With Program 30, first mark 27 and new sound 48 the present code gives 48 and 48. With a list that ends at the first mark with a number other than 30 the list is empty, so the mark stays 27; alphaTab sends the mark of the first beat to the player, so 27 is heard. Change sound (src/GuitarProWizard.Core/Editing/TrackCommands.cs:448-459) finds no mark either and puts a second one beside the 27 on the same beat. The tracks were counted by R7-H13-005 from the score.gpif of the real songs.",
+      "how_to_see": "After both repairs: open Dream Theater - Pull Me Under, choose another instrument for the main guitar and press Play: the old clean guitar would still be heard.",
+      "root_cause": "Two repairs use the words 'own sound' for two numbers, and one takes away the method the other one leans on.",
+      "fix": "Build R7-H13-005 first and let R11-M08-002 use its function. ORDER R11-M08-002 after SS-QB7-C09-B02. ADD TO R11-M08-002 (R11-M08-002): 'The own sound of the track is the sound the track starts with, from the small function of R7-H13-005 (first beat first, else PlaybackInfo.Program), and never PlaybackInfo.Program alone. The marks on the first beat of bar 1 are always in the list, whatever their number, as FirstSounds gives them today; the list then goes on up to the first later mark with another number than the starting sound. Test in addition: Program 30, first mark 27, a second mark 27 at bar 9 and 30 at bar 17: a new instrument and a new sound change the first two marks and not the third, no beat has two sound marks, and Undo gives the same bytes.' ADD TO SS-QB7-C09-B02 (R7-H13-005): 'Make the function for the starting sound a method of its own beside SetInstrumentCommand and do not hand out FirstSounds for it, because R11-M08-002 replaces FirstSounds by a longer list and asks this function where that list begins.'",
+      "open_task": null
+    },
+    {
+      "id": "R11-M22-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R5-F12-002 takes the cursor moves away from the method in which R11-U01-001 wants to stop the jump to the first note",
+      "problem": "The planned repair of R11-U01-001 (Play jumps over the opening in the piano roll) ends the jump during playing only in RestartIfPlaying. The planned repair of R5-F12-002 sends every move of the cursor (click, overview strip, Go to bar, cursor keys, another track, step buttons, ruler, next unsure note) through a new method PlayFromNewPlace, which calls a plain Play(). A plain Play() has the jump switched on in the split view and in the piano roll. So after both repairs a click in bar 3 of a soloed track that comes in at bar 10 is still thrown to bar 10, which R11-U01-001 promises to end.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2453 (BeginPlay) hands on fromFirstNote: ShowsRoll && !atCursor, and Play has atCursor = false when it is not named (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2398). The moves call RestartIfPlaying today (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:603, :680, :759, :880, :1346, :2305); R5-F12-002 lists the same lines for PlayFromNewPlace. R11-U01-001 says 'skip the rule when the call comes from RestartIfPlaying (pass atCursor: true there)'. src/GuitarProWizard.Core/Editing/EditorTransport.cs:249-255 (StartPlace) then moves a cursor before the first note. The first half of R11-U01-001 (the first note of all heard tracks) makes the case rarer, but it stays with one soloed track and with a song of one track. A set loop is taken before that line, so atCursor does it no harm. No order or word links the two repairs.",
+      "how_to_see": "After both repairs: split view, solo a track that begins in bar 10, press Play from bar 12, click in bar 3: the music starts in bar 10.",
+      "root_cause": "The two repairs were written for the same calls without knowing of each other.",
+      "fix": "ORDER R11-U01-001 after SS-QB5-C13-C01. ADD TO SS-QB5-C13-C01 (R5-F12-002): 'PlayFromNewPlace calls Play(atCursor: true) and not a plain Play(), so that in the piano roll and the split view the music starts at the place that was chosen and does not jump to the first note (R11-U01-001). A set loop is still played, because BeginPlay asks for it first.' ADD TO R11-U01-001 (R11-U01-001): 'Pass atCursor: true in both functions of R5-F12-002, RestartIfPlaying and PlayFromNewPlace. Test in addition, through the small method of EditorTransport that R5-F12-002 makes: one soloed track from bar 10, playing, a move to bar 3: the next start is bar 3.'",
+      "open_task": null
+    },
+    {
+      "id": "R11-M22-003",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R11-M07-001 (swing after an edit) does not use the off-beat rule of R4-E08-001, so an edit gives fast notes the delay that rule keeps away from them",
+      "problem": "The planned repair of R11-M07-001 gives a missing swing delay to every struck note on an off-beat of a swung bar. The planned repair of R4-E08-001 says that a short note or a tuplet on an off-beat must stay straight, because with the delay it sounds together with the next note or after it. R11-M07-001 names the repairs for pickup bars and grace notes, but not this one and not R7-H07-004 (the place after a group of seven). So after Apply swing at 1/8 a fast run is straight, and after any edit in that bar, for example a dot on another note, the first note of the run becomes late. The other way round, a bar with swung eighths and one fast run counts as 'swung only in part', and then a new eighth in it gets no swing.",
+      "proof": "src/GuitarProWizard.Core/Editing/SwingCommand.cs:138-142 (IsOffBeat) asks only for the place in the pair. R4-E08-001 adds that the beat has no tuplet and is at least as long as the unit. R11-M07-001 step (2) reads 'in a bar that swung before, a struck note on an off-beat without SwingTicks gets them', and its test of the bar reads 'when all its struck notes on the off-beats of the unit carry the same SwingTicks'. With values at 1/8 and 66%: the delay is 153 ticks. A 1/32 note on the off-beat lasts 120 ticks, so it would start 33 ticks after the note that follows it.",
+      "how_to_see": "After both repairs: a bar with eighths and four 1/32 notes on an off-beat, Apply swing 1/8 at 66%, then put a dot on another note of the bar: the first 1/32 note sounds after the second.",
+      "root_cause": "The off-beat rule is described again in words instead of naming the one method that holds it.",
+      "fix": "ORDER R11-M07-001 after SS-QB-C05-B25. ORDER R11-M07-001 after SS-QB7-C05-C01. ADD TO R11-M07-001 (R11-M07-001): 'An off-beat is only what SwingCommand.IsOffBeat says after R4-E08-001, R4-E08-002 and R7-H07-004: a beat without a tuplet, at least as long as the unit with the notes tied after it, at its written place. Make that method internal and use it in Take and in Settle, for the question whether a bar swings as well as for giving and taking the delay; do not write the rule a second time. A swung note that becomes shorter than the unit loses its delay. Test in addition: a bar with swung eighths and four 1/32 notes on an off-beat, then a dot on another note: the 1/32 notes stay straight and a new eighth on an off-beat gets 153.'",
+      "open_task": null
+    },
+    {
+      "id": "R11-M22-004",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repairs of R2-VB01-001 and R6-G16-002 use the helper SoundPlace.HeardBeat, which only R11-M17-001 makes, long after them",
+      "problem": "The planned repairs of R2-VB01-001 (sound change in the middle of a bar) and R6-G16-002 (sound lost after Delete bars) were told to use SoundPlace.HeardBeat, the first beat that is really heard. The helper is made by R11-M17-001, and that one must wait for R2-VB01-001 and three other repairs. So R2-VB01-001 needs something that can only come after it. R6-G16-002, a repair of high severity, has no order to it at all, and R3-D02-002 has been told to wait for R11-M17-001 and so for the repairs of the volume changes that come hundreds of places later. The helper itself is a few lines and needs nothing.",
+      "proof": "links.json, notes of R2-VB01-001 ('SoundPlace.HeardBeat of R11-M17-001 for a place at the start of the bar') and of R6-G16-002. round-scripts/ss-links11.mjs:22 builds R11-M17-001 after R7-VU08-001, R2-VB01-001, R7-H13-001 and R7-VH03-001; :59 lets only R3-D02-002 wait for it, although the verdict on R11-M17-001 also asks this for SS-QB6-C06-A01. In the simulated work order R2-VB01-001 (SS-QB-C04-B17) is number 256, R6-G16-002 (SS-QB6-C06-A01) 310 and R3-D02-002 (SS-QB-C06-B27) 327, while R7-VH03-001 is number 722. In the app today no such helper exists: src/GuitarProWizard.Core/Building/SoundCarrier.cs:45 (AddMissingChanges) and src/GuitarProWizard.Core/Editing/TrackCommands.cs:500 (SoundChangeSpot.Find) take the first beat of the first voice.",
+      "how_to_see": "Only in the plan: whoever builds SS-QB-C04-B17 or SS-QB6-C06-A01 looks for SoundPlace.HeardBeat and does not find it.",
+      "root_cause": "The helper was given to the last of the tasks that need it, not to the first.",
+      "fix": "Let the first task make the helper; then nobody has to wait for R11-M17-001. ORDER SS-QB6-C06-A01 after SS-QB-C04-B17. ORDER SS-QB-C06-B27 after SS-QB-C04-B17, in place of the order after R11-M17-001. ADD TO SS-QB-C04-B17 (R2-VB01-001): 'Make the helper SoundPlace.HeardBeat(Bar) here, beside SoundCarrier: the first beat of the first voice that is not empty; when all voices are empty, the first beat of voice 1. R6-G16-002, R3-D02-002 and R11-M17-001 use it and do not write it again. Test: a bar with an empty voice 1 and notes in voice 2, a bar that is empty in all voices, and a normal bar.' ADD TO R11-M17-001 (R11-M17-001): 'SoundPlace.HeardBeat is there already from SS-QB-C04-B17 (R2-VB01-001): use it and do not make a second one.'",
+      "open_task": null
+    },
+    {
+      "id": "R11-M22-005",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R10-L04-003 keeps the wrong test for a whole-bar rest, and its place in the order holds back a critical repair",
+      "problem": "The planned repair of R10-L04-003 (Join bars counts the rest of a silent bar as four beats) acts only when the bar is not 3840 ticks long. R11-M03-001 shows that this test is wrong, because it misses a dotted whole rest in a 4/4 bar, and wants one shared helper with the right test. The orders written for round 11 build R10-L04-003 first, with the wrong test, and R11-M03-001 after it. They also put R11-M03-001 before R5-F03-001 (critical: notes of a MusicXML song jump to the start of the bar) and R6-U09-001 (high). R10-L04-003 is low and stands almost at the end of the list, so both would wait for it. The helper does not need R10-L04-003 at all.",
+      "proof": "round-scripts/ss-links11.mjs:48 ('R11-M03-001' after 'R10-L04-003' and 'R1-C06-015') and :64 (R11-M03-001 before 'R5-F03-001' and 'R6-U09-001'). In the simulated work order R5-F03-001 (SS-QB5-FIRST-01) is number 19 and R6-U09-001 (SS-QB6-C01-A06) number 82, while R10-L04-003 (SS-QB10-C06-C07) is number 1,445. The place in the app: src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:258-282 (JoinStaff) takes the beats of each part as they are. alphaTab's Beat.IsFullBarRest (Beat.cs:140) asks only for a rest of a whole note that is alone in its voice, so a dotted one is also a full-bar rest: 5,760 ticks in a bar of 3,840. The verdict on R11-M03-001 counts 108 of them in 3 real songs.",
+      "how_to_see": "Only in the plan; after R10-L04-003 alone: join two 4/4 bars of which one holds a dotted whole rest, as in 'Absu-Apzu-09-12-2024.gp', bar 86: the bar still counts as too full.",
+      "root_cause": "The shared helper was tied to the older of the two repairs instead of the one that describes it fully.",
+      "fix": "Turn the order round: take 'R10-L04-003' out of the list that R11-M03-001 waits for. ORDER SS-QB10-C06-C07 after R11-M03-001. ADD TO SS-QB10-C06-C07 (R10-L04-003), in place of the words 'and whose bar is not 3840 ticks long': 'and whose written length with its dots is not the length of the bar. Use the helper of R11-M03-001 for it and do not write the rests here a second time. Test in addition: two 4/4 bars, one with a dotted whole rest.' ADD TO R11-M03-001 (R11-M03-001): 'Make the helper here; R10-L04-003 comes later and only calls it.'",
+      "open_task": null
+    },
+    {
+      "id": "R11-M22-006",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R7-H17-002 keeps two kinds of song bytes apart that are the same after R11-M10-002",
+      "problem": "The planned repairs of R7-H17-002 and R1-C18-010 (the whole song is written and read again for every part) make the bytes of the song once and say that the bytes for part files and for printing must be kept apart, because only the part files fill empty space with rests. R11-M10-002 gives printing the same writer, so after it both kinds are equal. If nobody says so, an export of files and pages goes on writing the whole song twice, and the reason given in the code is no longer true. R11-M10-002 also names a copy in SongParts.PrintableBytes that is not made there any more once R7-H17-002 is built.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorExport.cs:263 (PartScore) writes with EmptySpaceFile.Write, src/GuitarProWizard.Core/Editing/SongParts.cs:179 (PrintableBytes) with GuitarProWriter.ToBytes alone; this is the only difference between the two. R7-H17-002 is built first and lets both take the bytes instead of making them. R11-M10-002 says 'Use the same writer for the copy in SongParts.PrintableBytes'.",
+      "how_to_see": "Only in the plan and later in the code.",
+      "root_cause": "The later repair removes the reason for a rule of the earlier one without naming it.",
+      "fix": "SS-QB7-C09-B04 (R7-H17-002) is built first; both ways then share one set of bytes. ORDER R11-M10-002 after SS-QB7-C09-B04. ADD TO R11-M10-002 (R11-M10-002): 'After R7-H17-002 PrintableBytes gets the bytes of the whole song from its caller. Give it the bytes that PartScore gets, written with EmptySpaceFile.Write, so there is one set of bytes for each export or print and not two, and take out the comment that keeps them apart. The counter test of R7-H17-002 then says: an export of three parts as files and as PDF writes the whole song once.'",
+      "open_task": null
+    },
+    {
+      "id": "R11-M22-007",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Four planned repairs (R6-G03-005, R1-C05-007, R7-VU04-002, R8-U09-001) say that they come after another one, but the tasks are ordered the other way round",
+      "problem": "The planned repair of R6-G03-005 (warning about frets above 24) needs the helper InstrumentFamilies.PlaysOnStrings and says to build it after R6-U05-004, but stands four places before it. R1-C05-007 (patterns with triplets) needs the shared rule for complete groups of SS-QB-C05-B11 and stands seven places before it. R7-VU04-002 (a reason that helps for notes on piano parts) says to build R9-K13-001 first or together, and stands 122 places before it. R8-U09-001 (the catalogue page by keyboard) says to build it after R2-B16-002, R1-U10-010 and R2-B16-005, but stands more than a hundred places before all three, and the task of R2-B16-005 even waits for it. Whoever builds in the order of the list finds a helper missing or writes it a second time.",
+      "proof": "The files in ScoreShaper/tasks: SS-QB6-C01-B03, SS-QB-C05-B04 and SS-QB8-C02-B02 have an empty depends_on; SS-QB7-C07-C04 depends on SS-QB7-C09-B06 and SS-QB6-C04-B02 only; SS-QB-C02-C15 depends on SS-QB8-C02-B02. Places in the simulated work order: 618 before 622; 267 before 274; 1,245 before 1,367; 726 before 830 and 834. links.json has no entry in after for R6-G03-005, R1-C05-007 and R8-U09-001. In the app the helper PlaysOnStrings does not exist; the warning stands at src/GuitarProWizard.Core/Validation/OutputValidator.cs:44, the sentence of the piano roll at src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:748-766 (ChooseFreeStrings), the count of songs at src/GuitarProWizard.Core/Library/CatalogWriter.cs:111. The three orders proposed below make no circle with the present ones; an order of SS-QB8-C02-B02 after SS-QB-C02-C15 would make one, so there the words must change and not the order.",
+      "how_to_see": "Only in the plan.",
+      "root_cause": "The words were added to the tasks without the dependency that goes with them.",
+      "fix": "ORDER SS-QB6-C01-B03 after SS-QB6-C04-B02. ORDER SS-QB-C05-B04 after SS-QB-C05-B11. ORDER SS-QB7-C07-C04 after SS-QB9-C10-C07. ADD TO SS-QB8-C02-B02 (R8-U09-001), in place of the sentence that begins with Build it after R2-B16-002: 'This task comes before R2-B16-002, R1-U10-010 and R2-B16-005, which touch the same lines later. Write the count itself with one song and with many songs already, in one small method for the page and for the script. R2-B16-005 then only checks it and R1-U10-010 puts its search without accents into the same script.' ADD TO SS-QB-C02-C15 (R2-B16-005): 'The count of songs has its words for one and for many from SS-QB8-C02-B02 already: keep that method, and only add the test with one and with two songs if it is missing.'",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "id": "U01",
+  "round": "r15",
+  "checked": [
+    "Walk with the songs at places 365 (Dream Theater - The Count Of Tuscany (ver 5 by GusG).gp5, 566 bars, 7 tracks), 656 (Meshuggah - Ritual.gp4), 947 (Ron Jarzombek - Back And Forth.gp5) and 76 (Amon Amarth - Guardians Of Asgaard.gp5)",
+    "Save folder inside the songs folder, save folder changed afterwards, old results read as songs",
+    "Wrong preset first, right preset after it into the same save folder, Run again and replace",
+    "Run stopped in the middle and started again; closing the window during a run",
+    "Results deleted with the menu, with Undo, and by hand in Windows; Play, Open and Show in folder on a row whose file is gone",
+    "Older song corrected and saved in the Editor, then the next run; Save as, Save a copy, question before a song is left",
+    "The keys of the Editor that switch something without a word, which of them are remembered, Reset all settings",
+    "Files panel, side panel, mixer, fretboard, percussion and full screen gone and brought back",
+    "All tracks muted, one track soloed that has almost no notes, hidden tracks muted; Export as audio in the same state",
+    "Speed 50 percent in the Editor and in the Now playing bar, next song, restart, export",
+    "Line view and page view, Fit width",
+    "Help windows, the guide in the browser, F1 pressed again and again and held",
+    "File saved somewhere: notice, Recent, Your songs, Show in folder, Other folder",
+    "docs/manual/guide.md for these steps (First start, The three steps, The results, Editor with Play and Save, Presets, Demo and Full, Questions, Support, key lists) and QUICK-START.txt",
+    "Counted over all 1,162 songs: file kinds, songs of the same name, songs with one track, tracks without a note"
+  ],
+  "already_known": [
+    "R1-U01-001", "R1-U02-001", "R1-U02-003", "R1-U02-010", "R1-C01-002", "R1-C12-012", "R1-C13-008", "R1-C17-003", "R1-C17-016", "R1-C18-001",
+    "R1-U04-006", "R1-C09-009", "R2-B08-004", "R3-D10-002", "R3-D12-001", "R4-E04-001", "R5-F09-001", "R6-VG12-002", "R9-U02-001", "R9-U03-001",
+    "R13-P20-002", "R13-VP09-001", "R13-VP09-002", "R14-Q12-001", "R14-Q26-001"
+  ],
+  "not_checked": [
+    "Nothing was run or heard: all statements come from reading the code, the texts and the songs",
+    "How many browser tabs really open while F1 is held (R15-U01-004) depends on how fast the browser takes the keyboard",
+    "The Audio page, the piano roll's own switches and the inside of the many tool windows were only looked at where this journey touches them",
+    "How long the runs of these four songs take was not measured"
+  ],
+  "findings": [
+    {
+      "id": "R15-U01-001",
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After an older Guitar Pro song was corrected in the Editor, the next run cuts the uncorrected song as well as the corrected one, and nothing says so",
+      "problem": "A beginner cuts Meshuggah - Ritual.gp4, finds a wrong note, opens the song in the Editor, corrects it and presses Save. ScoreShaper cannot save the old kind of file, so it makes Meshuggah - Ritual.gp beside it, in the songs folder. The message says only 'Saved Meshuggah - Ritual.gp.' The beginner believes that his song is corrected and presses Process again. Now both files are cut: the results hold 'Meshuggah - Ritual (gp)' with the correction and 'Meshuggah - Ritual (gp4)' with the wrong note, and the folder 'Meshuggah - Ritual' of the first run is still there. That is three sets of parts, two of them with the mistake. No text at the save or after the run says that the old file still counts as a song, and the guide says only that a song of another kind asks for a name. 961 of the 1,162 songs are of the older kinds, so nearly every correction ends like this.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorSaving.cs:44 (StepFor) answers ChooseFile for every file that is not .gp or .mid; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2059-2061 (ChooseFileAndSave) offers the same name with .gp in the folder of the open song; :2066-2099 (Write) saves it and shows EditorSaving.SavedLine (src/GuitarProWizard.Core/Editing/EditorSaving.cs:106), 'Saved Meshuggah - Ritual.gp.', without a word about the .gp4. The next run: src/GuitarProWizard.Core/Loading/SourceScanner.cs:35 (Scan) returns both files, because all kinds are ticked at the start. src/GuitarProWizard.Core/Batch/SongProcessor.cs:907-913 (SongNameOf) sees the other kind beside each of them and names them '(gp)' and '(gp4)', so 'If file exists: Skip' finds none of the parts of the first run and writes both songs in full. Skip same music does not help, because the corrected music is another music. docs/manual/guide.md:1233-1236 tells of the new name only. Counted over the folder: 582 .gp5, 185 .gp4, 112 .gp3 and 82 .gpx are 961 songs; only 4 of them have a .gp of the same name already. Not covered by known repairs: R1-U02-010 keeps the old folder name when a file of the same name comes or goes, but still cuts both; R9-U02-001 is about the riff library after the user has deleted the old file himself, and says that nothing changes while both files are there.",
+      "how_to_see": "Put one .gp4 song into a folder and press Process. Open it in the Editor, change a note, press Save, keep the offered name, go back to Start and press Process: the table has two songs and the save folder three song folders.",
+      "root_cause": "Saving an older song makes a second song in the songs folder, but neither the save nor the run connects the two files or tells the user that the old one still counts.",
+      "fix": "Say it at the moment of the save. When the open song came from a file of another kind that runs read (.gp3, .gp4, .gp5, .gpx, MusicXML and so on), Save or Save as (not Save a copy) wrote a file, both lie in the songs folder and the old file is still there, the notice becomes: 'Saved Meshuggah - Ritual.gp. The old Meshuggah - Ritual.gp4 is still in your songs folder, so the next run cuts both.' with a button 'Move the old file to the Recycle Bin…', which uses the existing question and method of Delete song for the old path and then says what was moved. Without a press nothing is moved. Put the decision and the sentence into EditorSaving in Core (old path, new path, songs folder, old file there or not), so they can be tested. The button is off while a run or the watch folder works. One sentence in the guide under Save: the old file stays and counts as a song until you delete it. Build it after R1-U02-010 (SS-QB-C02-C02). Tests in EditorSavingTests: a .gp4 saved as .gp in the songs folder gives the sentence with both names; a .gp saved over itself, Save a copy, a new song, a file outside the songs folder and a song whose old file is gone do not.",
+      "open_task": null,
+      "question": {
+        "text": "What should happen to the old Guitar Pro file after you corrected the song and saved it as a new file?",
+        "options": [
+          "Only say that both files are there and where the old one can be deleted",
+          "Leave the old file out of runs by itself when a .gp with the same name lies beside it",
+          "Leave it as it is"
+        ],
+        "chosen": "Only say that both files are there and where the old one can be deleted",
+        "why": "The user sees at once why the song is there twice and decides himself. Leaving a file out by itself would hide songs in collections where both kinds were kept on purpose.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R15-U01-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After Save as and Save a copy nothing says in which folder the file went, and a copy or an exported song appears neither under Recent nor under Your songs",
+      "problem": "In the window of Save a copy a beginner clicks into some folder and presses Save. The Editor says 'Saved a copy as Meshuggah - Ritual copy.gp.' and nothing else. An export shows an Open folder button beside the same kind of message, a save does not. For a copy the Editor offers no other way to find it: it is not put under Recent, the title above the music and Show in folder still belong to the first song, and even when it was saved into the songs folder it is missing under Your songs, and Find a song does not find it. The user thinks the copy was not made, or searches the whole PC for it. After Save as, Show in folder in the File menu does help, but the message does not name it. This can happen with every song.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorSaving.cs:106 (SavedLine) names only the file. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2103-2107 (ShowSaveNotice) empties SaveNoticeFolder, and :2099 (Write) does not set it again; the four exports do (src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:55, 89, 123 and 165), and only then does src/GuitarProWizard.App/EditorView.xaml:412 show 'Open folder'. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2079-2095 (Write) puts the path into Recent and reads the folders again only when it is no copy. The exports of src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs never call Files.RefreshAsync, although a Guitar Pro or MIDI export starts in the folder of the song. R13-P20-002 is about files that come from outside; its repair reads the list when ScoreShaper's window becomes active again and leaves out a second reading within a few seconds. The save window gives the main window back before the file is written, so a copy could still be missing. R14-Q26-001 shows the path of the open song only, not of a copy.",
+      "how_to_see": "Open a song, press Ctrl+Shift+C, choose any folder and press Save. Read the message and look for the copy in the files panel, then do the same with the songs folder.",
+      "root_cause": "The Open folder button was made for the exports only, and a copy is treated as if the files panel did not need to know it.",
+      "fix": "In Write set SaveNoticeFolder after ShowSaveNotice when the file window was used (Save as, Save a copy, the first save of a new or older song), not for a plain Save over the song's own file, whose place is known. Name the button for a screen reader 'Open the folder of the saved file' in all cases. Let SavedLine name the folder too: 'Saved a copy as Song copy.gp in Practice.' Call Files.RefreshAsync after every song file the Editor has written into the songs folder or the save folder: a copy, a Guitar Pro or MIDI export and a MusicXML export. This call comes after the file is written and is not held back by the pause of R13-P20-002 (SS-QB13-C13-C04), so build it with that task. Do not put copies into Recent, because the Editor stays on the first song. Tests: SavedLine with the folder for both kinds and with a drive as folder (E:\\); a small Core rule 'does this path belong to one of the two folders' for the reading.",
+      "open_task": null
+    },
+    {
+      "id": "R15-U01-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Play with every track muted runs without any sound and without a word, although Export as audio has a sentence for it",
+      "problem": "A beginner clicks the M of all tracks one after another, or solos a track and then hides it while 'Mute hidden tracks' is on. Later he presses Play: the line moves, the button says Pause, the counter runs, but nothing is heard. No message says that every track is silent. He looks for the fault at his headphones, at Windows or in the sound settings. In the 20 songs that have only one track a single click on M is enough. Export as audio knows this case and says 'There is no sound to export: every track is muted or has no notes there.'",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTransport.cs:146-149 (SilentChunks) collects muted, not soloed and hidden tracks; :157-186 (Begin) and :296 (BeginTicks) put them into the start and return an empty sentence, whatever their number. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2420-2433 (Play) shows that empty sentence and starts the player. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1625-1629 (UpdateSilentTracks) hands on a new mute while the song plays, also without a word. The export has the check at src/GuitarProWizard.App/Sound/AudioExportJob.cs:25 (NothingToHearSentence). docs/manual/guide.md:328 says that a muted track is silent, but not what to look at when nothing is heard. The four songs of this walk have 5 to 7 tracks; 20 of the 1,162 songs have one track. R1-C12-012 is about the export and its clicks, R1-U04-006 about mutes stored in the file, R2-B08-004 about switches used while the sounds load.",
+      "how_to_see": "Open a song with one track, click M in the track strip and press Space: the line runs in silence.",
+      "root_cause": "The rule 'nothing can be heard' was written for the export only.",
+      "fix": "Give EditorTransport one small question, for example NothingIsHeard: true when every track is among the silent ones. When it is true at the start of Play, and when a mute, solo or hidden track makes it true while the song plays, show a line in the place of the other messages (kind Info): 'Every track is muted, so you hear no notes. Press M in the track strip to hear a track again.' When hidden tracks are the reason, say 'Every track is muted or hidden, and Mute hidden tracks is on.' Play goes on as today, because the metronome may be wanted alone; with an added audio file that is heard, show no line. The line goes away when a track is heard again. Tests in the EditorTransport tests: one track muted of one; all of three muted; one soloed (no line); the soloed track hidden with Mute hidden tracks on, and with it off (no line).",
+      "open_task": null
+    },
+    {
+      "id": "R15-U01-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Holding F1 a little too long can open the guide several times in the browser, and holding Ctrl+comma opens and closes All settings again and again; the planned repair of held keys does not reach these keys",
+      "problem": "A beginner who looks for help keeps F1 pressed. Windows sends the key again and again after about half a second, and each time ScoreShaper writes the guide and hands it to the browser, which can open another tab, until the browser has taken the keyboard. With a slow or closed browser this takes longest. Ctrl and comma, held, open and close All settings many times in a second, and it is chance which page is there at the end. F5 and Ctrl+Enter already look at whether the key is held.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml.cs:470-478 (BindEverywhereKeys) binds F1, Ctrl+F1, Ctrl+comma and Ctrl+1 to 3 as KeyBinding of the window. WPF runs such a binding for every key message, also a repeated one, and nothing here looks at IsRepeat; OnPreviewKeyDown looks at it at :511 only for F5 and Ctrl+Enter. src/GuitarProWizard.App/ViewModels/MainViewModel.Help.cs:19 (OpenGuideHere) calls HelpTexts.OpenGuide each time, which writes the file and starts the browser (src/GuitarProWizard.App/HelpTexts.cs, OpenGuide and OpenWithWindows); nothing asks whether the guide was opened a moment ago. R5-F09-001 (SS-QB5-C14-C02) is the same mistake in the Editor, but its repair names only OnMusicKeyDown, RunWindowKey and the key handlers of the piano roll; the keys of the main window do not go through them. How many tabs open was not tried.",
+      "how_to_see": "Close the browser, hold F1 in ScoreShaper until the browser is there and count the tabs. Then hold Ctrl+comma for two seconds.",
+      "root_cause": "The keys of the main window are bound without a rule for held keys.",
+      "fix": "ADD TO R5-F09-001 (SS-QB5-C14-C02): 'The keys of the group Everywhere of AppKeys (F1, Ctrl+F1, Ctrl+comma, Ctrl+1 to 3), Ctrl+/ and Ctrl+O and Ctrl+S of the main window act once per press. In MainWindow.OnPreviewKeyDown mark a repeated message (IsRepeat) of one of these keys as handled, before the binding sees it, through the same function in Core that holds the list.' Test: every key of the group Everywhere is in the list of keys that act once per press, so a new one cannot be forgotten.",
+      "open_task": null
+    }
+  ]
+}

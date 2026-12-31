@@ -1,0 +1,60 @@
+{
+  "id": "Q01",
+  "round": "r14",
+  "checked": [
+    "Read whole, line by line, in src/GuitarProWizard.Core/Editing/PianoRoll: RollRecordingSession, RollTakeRecorder, RollPlayOrder, RollRecordTakeCommand, RollTempoMap, RollStepEntry, RollMidiStepEntry, RollChangeCommand, VoiceLayout, LayoutPlanner, LayoutWriter, LayoutPieces, RollTimeMap, RollModel, RollNote, TupletTime, RollSustainPedals, RollDrumRows, RollChoices.",
+    "Read whole: src/GuitarProWizard.Core/Editing/MidiKeyEntry.cs, EnterPlayedKeysCommand.cs and EditorPlayback.cs, src/GuitarProWizard.Core/Playback/MidiInput.cs and SoundTimeline.cs, src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs, src/GuitarProWizard.App/Sound/MidiInputHub.cs, src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRollRecording.cs, EditorViewModel.MidiKeyboard.cs, PianoRollViewModel.Recording.cs and PianoRollViewModel.MidiInput.cs. Read in part: PlaybackEngine, EditorTransport, NoteEntry, NotePreview (the tempo clock), EditorViewModel, and docs/manual/guide.md on recording and step entry.",
+    "New rule copy rules10/q01-take-rules.mjs (tempo clock, written place of a time, order and runs of the bars, the recorder with count-in, offset, speed, tidying and pedal, the take command with added bars) on top of roll-layout.mjs, roll-edits.mjs and v-play-order.mjs, with worked cases in rules10/check-q01-take.mjs, all green. The three used copies were compared with the C# by reading.",
+    "12,000 takes by chance on made songs (piano, guitar and drums; repeats, first and second ending, D.C. al Fine, bars of 2/4, 3/4, 6/8 and 7/8, tempo changes inside, tempos from 50 to 200, empty bars, old notes that sound early; keys early, late, held over the bar line and over a jump; start in every bar and between beats, stop in every place, speeds 50, 100 and 150): no note is written twice, no bar is left short, no crash. The broken rows go back to the finding below or to the known ones listed.",
+    "About 7,300 takes on the real songs: a stretch of up to four bars of every part with eight or more notes, played again exactly as it sounds and recorded over itself with the 1/32 grid. The written takes gave the same notes at the same places, except notes shorter than 20 ms, which the recorder leaves out on purpose. The refusals are grace notes, tuplets that are not whole groups, notes that no fret gives, the same drum twice in one beat, and bars that are too long in the file, all known.",
+    "An instrument that sounds an octave lower than written, a capo and a transposing staff: the recorder, the step entry and the roll all work with the sounding pitch and take the transposition off when they write.",
+    "Two keyboards or layered channels on one key, note-on with loudness 0, a stop with keys and pedal still down, a key held before the start, the 50 ms early window at the start and the 20 ms rule: the notes come out once, as the comments and the guide say.",
+    "Undo of a take: pedals, then notes, then added bars go back in this order."
+  ],
+  "already_known": [
+    "R1-C10-003",
+    "R1-C10-005",
+    "R1-C10-011",
+    "R1-C10-012",
+    "R1-U07-011",
+    "R2-B08-002",
+    "R2-B10-001",
+    "R3-D03-001",
+    "R4-E17-002",
+    "R4-E17-003",
+    "R4-E17-005",
+    "R6-G13-001",
+    "R6-U05-002",
+    "R6-U07-001",
+    "R7-H12-002",
+    "R7-H12-004",
+    "R7-U05-002",
+    "R7-U05-003",
+    "R12-N12-001",
+    "R13-U05-001",
+    "R13-U05-002"
+  ],
+  "not_checked": [
+    "Step entry (score and roll) was followed by reading only, not run by chance in a script.",
+    "Two staves of a piano and second voices were recorded one at a time; the drawing of the finished bars was not looked at.",
+    "No real MIDI keyboard, no sound, no app start: how late the driver gives the keys, and how the finding looks on the screen, were not seen.",
+    "The known plans for R13-U05-001, R13-U05-002 and R4-E17-005 were not built into the script, so their effect together was only judged by reading.",
+    "The pitch wheel and other controllers: the recorder does not keep them, and the guide promises nothing about them."
+  ],
+  "findings": [
+    {
+      "id": "R14-Q01-001",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a slow song with a repeat or a jump (62 beats per minute or slower) a take mixes both rounds or is refused, and can delete notes of bars you never played",
+      "problem": "You record into a slow song, 62 beats per minute or slower, and the music passes a repeat sign or a jump. In faster songs ScoreShaper keeps the last round of a bar that was played twice. In a slow song it does not notice the repeat. When you play the same part in both rounds on a piano or drum track, every note is there twice and the whole take is refused with 'Two notes of one chord would have the same pitch'. When the two rounds differ, both are written on top of each other as chords. With a jump ahead, such as 'To Coda', it is worse: the bars that were jumped over count as recorded, so their old notes are deleted, and what you played in the bar before the jump back is thrown away. Nothing says so; only Undo brings the old notes back. In the input folder 78 of 1,162 songs have a passage this slow, and in two of them a jump comes in it: 'Cardiology' by Daniele Gottardo (56 beats per minute) and 'Dreamer Deceiver' by Judas Priest.",
+      "proof": "1) src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayOrder.cs:59 (RunsBetween) finds the end of a bar by asking for the written place 0.5 ms before the bar ends (:22, JustBeforeBarEndMilliseconds) and adds 1. 2) src/GuitarProWizard.Core/Midi/NotePreview.cs:122 (TempoClock.TickAt) rounds to the nearest tick. 0.5 ms is 0.008 ticks for each beat per minute: 0.96 at 120, 0.504 at 63, but 0.496 at 62 and 0.48 at 60. From 62 down the answer is the end of the bar itself. 3) src/GuitarProWizard.Core/Editing/EditorPlayback.cs:296 (WrittenTickAt) gives that tick to the bar that is played next (midiTick < EndTick), so the run of the last bar before a jump 'ends' one tick after the place the music jumps to. 4) RollPlayOrder.cs:60-63: the next bar starts there, the two differ by 1 (allowed: 2, :25), so it joins the run and no new run begins. Worked through at 60, bars 1 and 2 repeated, take from bar 1 to the end: bar 2 gives UntilTick 0 + 1 = 1, bar 1 of round two starts at 0 and joins. Runs: one, 0 to 7671. At 63 and at 120: two, 0 to 7680 twice. 5) src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:177-178 (NotesOf) then finds no later run and keeps the notes of both rounds. The key 36 on the first beat of each bar gives 36 twice at 0 and twice at 3840, and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:796-799 (ResolveUnstringed) refuses the take. Keys 60, 61 in round one and 62, 63 in round two are written as the chords 60+62 and 61+63; at 120 only 62 and 63 stay. 6) Jump ahead: six bars, 'To Coda' at bar 2, 'D.C. al Coda' at bar 4, Coda at bar 5, one old note in each bar, played order 1 2 3 4 1 2 5 6. Cursor in bar 4, Record, one key in each of the bars 4, 1, 2, 5. At 60 bar 4 gives the run 11520 to 1; bar 1 starts a run at 0; bar 2 ends at 15360 + 1 and bar 5 joins: 0 to 19152. src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayOrder.cs:77 (SpansOf) drops the first run and gives one stretch 0 to 19152, and src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:125-127 (RemovalsIn) removes the old notes of all bars in it, also of bar 3, which this take never played. The new note of bar 4 (11520) lies in the 'later' run and is left out by RollTakeRecorder.cs:178. Result: bars 3 and 4 are empty. At 120 bar 3 keeps its old note and bar 4 has the new one. The same happens to a first ending when Record is pressed while round two is already playing (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRollRecording.cs:42 and :56). 7) Both ways of recording use this list (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRollRecording.cs:56). The practice speed changes nothing, because the song's own time is asked. 8) tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRecordingRepeatTests.cs:23-24 has only songs at 120. 9) Not the known ones: R13-U05-001 (a key pressed early at a jump), R13-U05-002 (a silent second round) and R4-E17-005 (a key held over a jump) all start from correct runs, and their plans read the runs that are wrong here; with the plan of R3-D03-001 the refused take would be written with each note twice, close together. Counted with the shared song reader and the copied play order: places 250 and 529 of the song list.",
+      "how_to_see": "Make a new song with a piano track, tempo 60, two bars, a repeat around both. Put the cursor at the start, press Record and play the same key on the first beat of all four bars you hear, then stop. The take is refused. With tempo 63 the same take is written.",
+      "root_cause": "The end of a played bar is worked out by asking the clock half a millisecond before it, and the clock rounds to the nearest tick. The exact written start and end of each played bar are known in EditorPlayback but are not handed over.",
+      "fix": "Do not ask the clock for the edges of whole bars. Give src/GuitarProWizard.Core/Playback/ClickTrack.cs (PlayedBar) the written start and end tick of the bar, filled in EditorPlayback.PlayedBarOf from played.Bar.Start and CalculateDuration(). In RollPlayOrder.RunsBetween a bar that is played from its start begins at its written start, a bar that is played to its end ends at its written end, and only the edges of the take itself are asked with TickAt. Two bars join only when the written end of one equals the written start of the next; JustBeforeBarEndMilliseconds and JoinToleranceTicks go away. This also makes the last run of a take that goes to the end of the song end there, and not up to 10 ms before. Build it before R13-U05-001, R13-U05-002 and R4-E17-005, because their plans use the runs; the remark in R13-U05-001 that UntilTick can be 1 to 3 ticks short is then no longer true. Tests in PianoRollRecordingRepeatTests, each at the tempos 40, 60, 62, 63, 120 and 300: RunsBetween gives the same runs at every tempo; a bar played twice keeps only the later round; the same key in both rounds is written once and the take is not refused; with 'To Coda' and 'D.C. al Coda' a take from bar 4 leaves the old note of bar 3 and writes the new one of bar 4; with two endings a take that begins in round two leaves the first ending alone; a song that gets slow only in the last bar of the repeat; Undo gives the old song.",
+      "open_task": null
+    }
+  ]
+}

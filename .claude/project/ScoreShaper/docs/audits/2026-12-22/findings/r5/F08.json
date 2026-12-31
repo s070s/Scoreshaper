@@ -1,0 +1,100 @@
+{
+  "id": "F08",
+  "round": "r5",
+  "checked": [
+    "Cursor in bar 1, in the last bar and after the last note; next and previous beat and bar from each end; cursor kept after a delete or an undo",
+    "Insert a bar before bar 1, before a pickup and after the last bar; delete bar 1, a range from bar 1, the last bar, the only bar and every bar; tempo, key and time signature of the bar that is left",
+    "Time signature with 1 and 32 beats, repeat count 2 and 99, endings 1 and 8, tempo ramp over 2 and 64 bars and up to the end of the song",
+    "Tempo 20 and 400 and one step outside, tempo marks at the start of a bar and inside it, tap tempo at its limits",
+    "Fret 0 and 24, with capo 0, 2 and 12; first and last string; 3 to 10 strings; tuning pitch 0 and 127; chord box first fret at both ends",
+    "Pitch 0 and 127 and octave 0 to 9 in transpose, piano roll moves, MusicXML, note names and note preview",
+    "Velocity 1 and 127 in typed values, percent, compress, ramp over one note, the velocity lane and its line drag, humanize and recording",
+    "Mixer volume 0, 5, 50 and 100 with own volume 0, 1, 5, 13 and 16, and after save and open again; pan at both ends; metronome volume 0 and 100",
+    "Playing speed 50 and 150 percent, loop shorter than 50 ms, count-in before bar 1, speed trainer from first to last step",
+    "Tick 0 in the piano roll: moves, notes that sound before the song starts, recorded takes and their early window, MIDI import and drop at the start and past the end",
+    "Song end in the piano roll: drag, paste, take and import that need new bars; Legato in the last bar",
+    "Zoom 0.3 and 2 on the page, zoom and scroll limits of the piano roll, lane height 40 and 240",
+    "Pitch curve points: first, last, between, on the same tick, on a note of 1 tick, limits of bend up and down, ramp and vibrato on very short notes",
+    "Repeat 1 and 64 copies, displace 1 and 64 steps, duplicate 1 and 10 copies, chop 2 and 256 parts, fill 1 and 64 steps",
+    "Euclid 1 and 64 hits and steps with rotation at both ends, polymeter 1 and 64, polyrhythm 1 and 12, random density 0, 1 and 100, longest note at the end of a bar",
+    "Random pattern, chord progression, arpeggio and strum with the selection starting at bar 1 and at bar 5; the bar number each names",
+    "Tuplets 3:2 to 13:8, quantize strength 0 and 100, swing 50, grace note on the first beat of the song",
+    "Splits: equal parts more than bars, every N bars with a pickup, empty bars at the start and the end, one bar",
+    "Section letter of 4 and name of 100 characters, more than 26 sections, beat text of 100 and 101 characters and empty, lyrics from the first and the last bar and with syllables left over",
+    "File names: empty, 60 characters and one more, reserved names, deep folders",
+    "Run size at 2,000 files and one more; time texts at 0, 59 and 60 seconds and 60 minutes; one song and many songs in the estimate",
+    "Overview strip with 1 and 30 tracks and 1 and 2,000 bars; a click left, right, above and below it",
+    "Page window near bar 1 and near the last bar, bars per step with 1 and 30 tracks",
+    "Joined MIDI of parts with a short first bar, a ringing last note, no notes at the end and gap 0",
+    "Counter beside the play row at the first beat, in a later bar and after the last note",
+    "Window placement with no screen and a screen that is too small; settings at and outside their ranges"
+  ],
+  "already_known": ["R1-C06-002", "R1-C06-021", "R1-C05-018", "R1-C09-011", "R1-C11-006", "R2-B15-009", "R2-U06-004", "R3-D03-004", "R3-U04-002", "R2-B10-003", "R1-C04-001", "R3-D04-012"],
+  "not_checked": [
+    "Drawing at the limits in the running program (very long names, 30 tracks, 2,000 bars): only the code was read",
+    "Memory and time for 1,000 songs and 2,000 bars: nothing was run",
+    "The PDF writer, the bend graph drawing, the song lookup lists and the part preview at their limits",
+    "How Guitar Pro itself shows a track saved with volume 0"
+  ],
+  "findings": [
+    {
+      "id": "R5-F08-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A track turned down in the mixer and saved can never be turned up again: after opening the song, a silent track shows volume 100",
+      "problem": "The mixer's volume is saved in the song. When the song is opened again, the saved volume counts as the track's own volume, and the slider shows 100 for it. The slider cannot go above 100. So a track saved at volume 0 shows 100, makes no sound, and no position of the slider brings it back. A track saved at 40 percent also shows 100 and can only be made quieter. Reset mixer does not help, because it goes back to the volume at opening. A track copied with Duplicate track while it is turned down has the same problem at once.",
+      "proof": "src/GuitarProWizard.Core/Editing/TrackMixer.cs:129-138 (OwnOf) takes the track's volume when the mixer first sees it, and src/GuitarProWizard.Core/Editing/EditorScreen.cs:64 makes a new mixer for each opened song. :49 (VolumePercent) returns 100 when that volume is 0. :64-66 (SetVolume) works out own volume x percent / 100, so with own volume 0 the result is 0 at every percent, and with own volume 5 it is never above 5. Guitar Pro's scale goes to 16. Worked through: own volume 13, slider 0 writes level 0; the .gp file keeps it (tests/GuitarProWizard.Tests/Editing/TrackMixerTests.cs:145 pins that volume and pan are kept); opened again: own 0, slider 100, level 0. Slider 40: 13 x 0.4 = 5.2, so level 5; opened again: slider 100, level 5, and 13 cannot be reached. src/GuitarProWizard.Core/Editing/TrackCommands.cs:695 (TrackMixCommand.Apply) then answers 'The track sounds like that already.' src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs:73 copies the lowered volume, which becomes the copy's own. The guide (docs/manual/guide.md:333-339) says 100 is the volume the track has in the song and that the volume is saved; it names no way back. R3-U04-002 is about the step size of the arrow keys and changes nothing here.",
+      "how_to_see": "Open a song, show the mixer, set the volume of one track to 0 and save as .gp. Open the file again and press Play: the track is silent and its slider stands at 100. Move the slider down and up again: it stays silent.",
+      "root_cause": "The volume at opening is used as the upper limit of the slider, but the mixer itself writes lower volumes into the song.",
+      "fix": "Keep 100 as the volume the song has, as decided, but let the slider go on above it up to Guitar Pro's highest level (16 of 16), so own volume 13 ends at 123 and own volume 5 at 320. For a track with own volume 0 there is no percent, so use level 16 as 100 and show 0. VolumePercent, SetVolume, the check in SetTrackVolumeCommand, the slider's Maximum and the sentence in the guide change together; the next-level steps of R3-U04-002 use the same scale. Tests in TrackMixerTests: a mixer on a track with volume 0 shows 0 and can reach 16; volume 5 can reach 13; an untouched song still shows 100; save and open again after volume 0 and turn it up.",
+      "question": {
+        "text": "How can a track that was saved quieter be made loud again?",
+        "options": ["The slider goes above 100, up to the loudest level Guitar Pro has", "The slider shows Guitar Pro's whole range, so an untouched track may stand at 80 instead of 100", "Only a track saved at volume 0 can be turned up again"],
+        "chosen": "The slider goes above 100, up to the loudest level Guitar Pro has",
+        "why": "It keeps the earlier decision that 100 is the volume written in the song (E4-0003), and it brings back every track, not only silent ones.",
+        "owner_question": true
+      }
+    },
+    {
+      "id": "R5-F08-002",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With the cursor after the last note, the time beside the play row always says 0:00",
+      "problem": "When you move past the last beat of the song, or type a note on it so that the cursor moves on, the text beside the play row reads for example 'Bar 8 beat 1  0:00'. One step back it reads 0:15. The time is wrong also after the song has been played, when the program knows all the times.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTransport.cs:317-319 (CounterAtCursor): when the cursor is at the end, the time given to CounterOf is the fixed value 0. src/GuitarProWizard.Core/Editing/EditorCursor.cs:111-115 (NextBeat) puts the cursor at the end after the last beat. For the same place src/GuitarProWizard.Core/Editing/EditorTransport.cs:243-246 (StartPlace) lets Play start at the last bar, so its time is known. Worked through: 8 bars of 4/4 at 120; the last bar starts at 14 seconds, its last beat at 15.5 seconds, and the end shows 0:00. The comment at :312 allows 0:00 only while the sound is not made yet. R2-B10-003 covers that case, and its fix does not reach this line. tests/GuitarProWizard.Tests/Editing/EditorTransportTests.cs:453 tests only a cursor on a beat.",
+      "how_to_see": "Open a song, press Play and stop. Press End of song, then the right arrow key once: the time jumps from the end of the song to 0:00.",
+      "root_cause": "The place after the last note is treated like a song whose times are not known.",
+      "fix": "In CounterAtCursor use the start of the last bar for a cursor at the end, the same place StartPlace uses: ask StartsInMilliseconds for the last bar, beat 0, and take 0 only when nothing is prepared. Test in EditorTransportTests: prepare the song, move the cursor past the last beat, and the counter shows the time at which the last bar starts."
+    },
+    {
+      "id": "R5-F08-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Random pattern names the wrong bar when no note fits: it counts from the start of the selection",
+      "problem": "When a chord has no note between the lowest and the highest pitch, Random pattern says 'No note between the lowest and the highest pitch fits bar 1'. The number counts inside the selected bars. With bars 5 to 8 selected, 'bar 1' means bar 5 of the song, so you look at the wrong chord.",
+      "proof": "src/GuitarProWizard.Core/Editing/RandomPitches.cs:51 and :55 (Assign) work out the bar from the lengths of the selected bars and print bar + 1. src/GuitarProWizard.Core/Editing/RandomPatternTool.cs:135 (Plan) calls it without the first bar and passes the sentence on unchanged, although span.Start.Bar is at hand and is used four lines above for the chords (:131). The sister tools add it: src/GuitarProWizard.Core/Editing/ProgressionTool.cs:153, src/GuitarProWizard.Core/Editing/BarChords.cs:159 and src/GuitarProWizard.Core/Editing/PatternInsertCommand.cs:102. The test tests/GuitarProWizard.Tests/Editing/RandomPitchesTests.cs:60 calls Assign alone, where bar 1 is right.",
+      "how_to_see": "Select bars 5 to 8 of a guitar track. Open Random pattern, Notes allowed: the chord tones, chord C, Lowest note D4 and Highest note D#4. The message says bar 1 instead of bar 5.",
+      "root_cause": "Assign knows only the selection and not where it starts in the song.",
+      "fix": "Give Assign the first bar of the selection and print firstBar + bar + 1, as ProgressionTool does. Test in the Random pattern tests: with bars 5 to 8 selected and a range without a fitting note, the sentence names bar 5."
+    },
+    {
+      "id": "R5-F08-004",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The piano roll tools miss a short first note that sounds well before the song starts, because a limit meant to be huge is only 256 ticks",
+      "problem": "Humanize can make a note on the first beat sound early. Several piano roll tools ask for 'all notes of the voice' from far before the start of the song. That limit is written in a way that gives 256 ticks, about a quarter of a beat. A very short first note that ends earlier than that is not found by a double-click on its piano key (which selects all notes of that pitch), by the search for notes outside the scale and by the tools for the whole track.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:26: MostTicksBeforeSong is an int written as 1 << 40. C# uses only the lower five bits of the shift for an int, so this is 1 << 8 = 256. :29-30 (EditedNotes) asks NotesIn from -256, and src/GuitarProWizard.Core/Editing/PianoRoll/RollModel.cs:73 (NotesIn) keeps a note only when it ends after that tick. Reachable: src/GuitarProWizard.Core/Editing/HumanizeTool.cs:18 allows 250 ms, which is 480 ticks at tempo 120, and src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:114 sets no limit at the start of the song. A 1/32 note (120 ticks) moved by -480 ends at -360 and is left out. The list with the same name in src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:49 has no such limit and finds it, so Select all takes the note and the double-click on the piano key (src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:256) does not.",
+      "how_to_see": "Best in a test: a song whose first note is a 1/32 with a timing offset of -480. RollKeyEdits.EditedNotes returns it, RollOperationSupport.EditedNotes does not.",
+      "root_cause": "The number does not fit the type it is written in, and the two lists of edited notes are made in two ways.",
+      "fix": "Let RollOperationSupport.EditedNotes return the notes of RollKeyEdits.EditedNotes in its own order, and take MostTicksBeforeSong away. Test: the note from above is in both lists, and the double-click on its piano key (NotesOfPitch) selects it."
+    }
+  ]
+}

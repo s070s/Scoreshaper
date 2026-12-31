@@ -1,0 +1,39 @@
+{
+  "id": "W23",
+  "round": "r17",
+  "checked": [
+    "The open points of all files in findings/r16 and verdicts/r16 collected; those that reading or a small script can settle worked through in part (what is still open stands under not_checked)",
+    "T02, far ties in the piano roll: RollModel.BarsWithEarlierTieOrigins, RollSync and RollOtherTracks held against all 1,162 songs with a scratch script (w23-fartie.mjs): 233 held notes start two or more bars earlier, for 165 of them in 57 songs (all .gp3, .gp4, .gp5) the walk back stops too early, because the bars in between hold no tied note. The planned repair of R12-U04-001 fills exactly these gaps when the song is opened, so the walk then reaches the first note; the let-ring line is R11-M09-004. No finding",
+    "T05 and T08, tuning, capo and kit: SetTuningCommand, SetCapoCommand, SetNotationAtCapoCommand, ChordBoxTuning, TuningTool, TuningWindowState, KitMap, SetKitMapCommand, KitMapWindowState, KitStore. Every doubt was a known finding",
+    "T11, text tab: TextTabWriter read whole (columns of fast notes, two voices on one string, chord names, tied marks): every doubt was a known finding",
+    "T17, command line: Program.cs sets the console to UTF-8 and does not set it back. Tried with a stand-in program (Python, same Windows call) in a batch file saved in code page 737: after the call a folder with a Greek name is not found any more. Not written as a finding: the way the README documents is 'dotnet run', and the dotnet programs on this PC contain a part named AutomaticEncodingRestorer, which by its name and by my knowledge sets the encoding back; the release script and the guide do not name the command line tool. The dotnet run way itself was not tried",
+    "T17, command line without a console window: from my knowledge of .NET an error of the encoding setter is ignored there; not tried",
+    "T18: Cqt.cs and Fft.cs of the Audio Add-on read line by line against the librosa steps they name, from knowledge of librosa and not with its source beside it: nothing found",
+    "T19: SheetPdfWriter, PagePlanner, MeterGrid read whole: a long heading line, a long section name at the paper's edge and a line taller than the page are known; nothing new",
+    "T20: EditorPlayback, EditorTransport, FixBarLengthsCommand and FillBarCommand read whole. The time that Fix all needs was estimated from the number of short bars and voices in all songs, not measured: about a second at most in the worst song, so no finding",
+    "T24: SettingsStore and EditHistory read whole: nothing new",
+    "Also read: Selection, BarRules, BeatSnapshot, the velocity, bend, whammy, dynamics, hairpin, fermata, staves, accidental, fingering, octave line, humanize, written pitch, pattern, keyswitch, drum roll, drum variant, subdivision and pitch range commands, SongCheck, SongCompare, SpokenCursor, EditorToolbar, the first 330 lines of RhythmCommands; Splitter with all split methods, SplitBoundaries, PartPlan, RepeatBlockFinder, EmptyBarFinder, CutRules, DuplicateRemover, RepeatScanner, PartFingerprint; SongLevel, SongFacts, CatalogWriter; presets and setting rules; OutputCleaner, FileNamer, BeatChunker, ScoreBuilder, Tunings, PitchPlanner; SongProcessor lines 690 to 850",
+    "Doubt that turned out known: Delete results leaves MusicXML and text tab files (R1-C04-003, and the fix of R1-U02-001 names it)"
+  ],
+  "already_known": [
+    "R1-C04-003", "R1-C04-007", "R1-C04-014", "R1-C05-001", "R1-C06-003", "R1-C06-007", "R1-C06-013", "R1-U02-001", "R1-U02-005",
+    "R2-B10-004", "R2-B16-002", "R3-D18-003", "R3-U02-004", "R4-E02-001", "R4-E07-006", "R4-E20-001",
+    "R6-G06-004", "R6-U09-004", "R7-H03-006", "R7-H16-004", "R9-VU10-001", "R10-L11-003", "R10-VL02-001",
+    "R11-M09-004", "R12-U04-001", "R13-P18-002", "R13-U04-001", "R14-U03-001", "R16-T05-002"
+  ],
+  "not_checked": [
+    "T02: Lyrics, SongOverview, entry with a MIDI keyboard, LayoutPlanner and LayoutWriter for ties",
+    "T03, T04, T07, T10, T14, T16: the tables were not filled row by row; Strum, Arpeggio, Rasgueado, Harmonize and Soloize on rests, polyrhythm and the drawing gestures were not worked through",
+    "T05: the lane's copy tools, recording of played keys, saved keyswitch maps",
+    "T06: the four songs saved in another format and opened again, and moving a track that has parts and colours",
+    "T08: easier versions, chord names and the practice list before and after a capo move",
+    "T11: the option rows in the MusicXML writer",
+    "T21 and T23: the selection after a tuplet is replaced in one step was only followed in part",
+    "T26: Copy, Cut and Paste at a tied edge in real songs, the cursor after each tool, the lane grid with the mouse wheel",
+    "T27: the about 3,560 looser pairs of findings of round 15 with their neighbours",
+    "U03: the four songs moved to one key in a run, the 28 tempo changes of 'Apzu' with tempo ramp and practice speeds, guide lines 266 to 382 and 900 to 1035",
+    "U06 and U09: the guide chapters on the piano roll and on retuning in a run; the counts of the Song check were not rebuilt",
+    "Everything that needs the running app, sound or a screen"
+  ],
+  "findings": []
+}

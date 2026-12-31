@@ -1,0 +1,37 @@
+{
+  "id": "B08",
+  "round": "r2",
+  "verdicts": {
+    "R2-B08-001": {
+      "verdict": "changed",
+      "fix": "Before a window that shows its change opens, finish what is waiting: the Editor calls PianoRoll.FinishRecordingNow and FinishScoreTakeNow and sets or drops the waiting taps, so the take is an undo step of its own under the shown change. One Action on ToolRunner, set by the Editor and called just before 'new ToolTrial', but only when the tool can show a change (tool.NoTrial is false): Metronome volume and the other tools that change nothing in the song must not end a take. The Kit map window needs the same call, because it takes its shown change back by number too (KitMapWindowState.TakeBack). As a guard let ToolTrial and KitMapWindowState keep the last command they made and take back only while that command is still the last one in the history. Tests: ToolTrialTests, a step added after Try is not withdrawn by Cancel, and the same for the Kit map; ToolRunner, the action runs before the trial begins and does not run for a tool without a trial.",
+      "why": "Order checked, all on the window's thread: the dialog's timer runs ToolTrial.Try, the edit raises Changed, src/GuitarProWizard.Core/Editing/EditorTransport.cs:552 pauses and calls StopSound, ShowPlayState ends the take and queues its write (src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:231), ShowDialog's message loop runs the write, and Cancel then withdraws one step, which is the take. Nothing ends the take earlier: only ConfirmLeave calls the two Finish...Now methods (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1956). R1-VC13-002 has the same number of steps in its proof, but its fix keeps feeding a running take and does not guard the end of one. The Kit map (src/GuitarProWizard.Core/Editing/KitMapWindowState.cs:206) has the same fault, and the action must leave tools without a trial alone, so the fix is made exact."
+    },
+    "R2-B08-002": {
+      "verdict": "confirmed",
+      "why": "Order checked, all on the window's thread: SongPlayer.Play sets hasSound and returns while the bank loads (src/GuitarProWizard.App/Sound/SongPlayer.cs:91 and :101), HeardMilliseconds is 0 because isOwner is false (:59), PlayForRecording passes its check (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRollRecording.cs:37) and hands on that 0, so RollRecordingSession.Start sets startClock = now + start / speed; with a start at 40 seconds Feed drops 40 seconds of playing, with a start at 0 the load and the count-in are counted as music. Nothing corrects startClock later. It does not happen when any sound or a key of the MIDI keyboard loaded the bank before (src/GuitarProWizard.App/Sound/SoundDevice.cs:77), so it is once per session at most; a whole take can be lost, so high stays. Same property as R2-B08-003, but that fix alone would not repair the take: keep both and build them in one task."
+    },
+    "R2-B08-003": {
+      "verdict": "confirmed",
+      "why": "Order checked: Play starts the 40 ms timer (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2435) while StartWhenLoaded still waits; OnPlayTick asks only IsPlaying and HasSound (:2545), Position is zero without the engine (src/GuitarProWizard.App/Sound/SongPlayer.cs:56), and Tick(0) moves the cursor to the first beat (src/GuitarProWizard.Core/Editing/EditorTransport.cs:445). PlayPause then ends the sound without going back (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2281), and a changed loop or a click starts again from that cursor. No guard looks at whether the sound has begun."
+    },
+    "R2-B08-004": {
+      "verdict": "confirmed",
+      "why": "Begin keeps the values of the moment Play was pressed (src/GuitarProWizard.App/Sound/SongPlayer.cs:94 and :96), and SetSpeed, SetSilentChunks, ChangeTimeline and Seek do nothing while isOwner is false (:147, :165, :156, :183); nothing sends them again after the load. SetChannelController (:174, the mixer's volume and pan) is lost in the same way and belongs in the waiting record too. The window is the short load of the first Play, so low is right."
+    },
+    "R2-B08-005": {
+      "verdict": "changed",
+      "problem": "Tap tempo waits until you have stopped tapping and then sets the tempo on the bar where the cursor is at that moment. While the song or an added audio file plays, the cursor moves along. So if you start at bar 1 of a 4/4 song and tap for eight beats, the new tempo is written at about bar 3 and the bars before it keep the old one; the longer you tap, the later it lands. When nothing plays, a click on another bar right after the last tap moves the tempo there too.",
+      "why": "True: TapTempo keeps only the tempo (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:327), and SetTappedTempo reads the cursor's bar when the timer fires, 1.2 to 2 seconds after the last tap (:354), while Tick moves the cursor with the sound (src/GuitarProWizard.Core/Editing/EditorTransport.cs:445). No guard for playing, no test or owner decision about the bar. Only the example is corrected: eight taps and the wait are about ten beats, which is bar 3. The bar must be kept apart from the list of taps, because the list drops its first tap after eight."
+    },
+    "R2-B08-006": {
+      "verdict": "confirmed",
+      "why": "SoundViewModel is made with the main window and listens from then on (src/GuitarProWizard.App/ViewModels/SoundViewModel.cs:28); 'Loading sounds…' goes into Message, the empty sentence that ends it (src/GuitarProWizard.App/Sound/SampledSound.cs:126) is thrown away at src/GuitarProWizard.App/ViewModels/SoundViewModel.cs:121, and ShowChoice does not clear Message. The toast handles the same empty sentence rightly (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:543)."
+    },
+    "R2-B08-007": {
+      "verdict": "confirmed",
+      "why": "Order checked: PrepareBackingAudio starts the read with the present start time (src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:325) and backingEntry stays set, so the row can be changed; ChangeBackingOffset sets and saves the new time without cancelling the read (:130, :131); the end of the read writes the old time back into backingEntry (:224) and the strip (:232). Removing the file does cancel the read, a new time does not. R1-C12-017 changes only the restart in the same method, so it does not cover this."
+    }
+  },
+  "extra": []
+}

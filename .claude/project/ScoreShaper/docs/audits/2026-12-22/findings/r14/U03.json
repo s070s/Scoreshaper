@@ -1,0 +1,60 @@
+{
+  "id": "U03",
+  "round": "r14",
+  "checked": [
+    "Songs: places 585 (Linkin Park - Faint ver 2), 876 (Queensryche - The Needle Lies ver 3), 5 (AC_DC - Hells Bells) and 296 (DevilDriver - Hold Back The Day ver 5), read with the shared song reader: bars, tracks, families, sections, texts, lyrics, tempo changes, chord boxes, fingerings",
+    "Making the lesson book: Editor parts, All tracks, Print window, Export window, one PDF with all the parts, bar range and selection, and a run with the two printable sheet presets (EditorPrint, EditorExport, SongParts, SongSheetBook, PartWriter, SongProcessor, BuiltInPresets)",
+    "Margins, paper, heading, page numbers over the whole file, bookmarks and page tree for 40 pages (SheetPdfWriter, PdfBookmarks)",
+    "Fonts inside the file and black only: texts are drawn as outlines, the music font is embedded, all colours of the sheet are black (SheetText, SheetMusicText, SheetFonts, SheetCanvas, SheetRenderer.PrintSettings)",
+    "Bars that stay together, one exercise on a page: PagePlanner, bars per line, Fit at least 2 bars per line, joined rests, empty staves; the height of a printed line of the whole band estimated from below for all 1,162 songs",
+    "Chord boxes in one row, fingerings on notes and tab, texts and lyrics on the printed page",
+    "Correcting the wrong fingering: FingeringCommand, saving an old format as .gp, exporting and printing again, names of the second files",
+    "Guide sections for these steps (printed sheets, Export, Print, parts, fingerings, chord boxes, what a Guitar Pro save keeps) against the code"
+  ],
+  "already_known": [
+    "R1-C04-007",
+    "R1-C04-016",
+    "R1-C09-017",
+    "R1-U02-010",
+    "R1-U03-001",
+    "R1-U03-002",
+    "R1-U03-003",
+    "R1-U03-004",
+    "R1-U03-005",
+    "R1-U03-007",
+    "R2-U01-002",
+    "R2-U03-001",
+    "R2-U03-002",
+    "R3-D06-001",
+    "R3-D15-004",
+    "R3-U03-002",
+    "R4-E05-002",
+    "R5-U05-001",
+    "R6-U03-001",
+    "R9-U02-001",
+    "R11-M10-002",
+    "R13-U03-002"
+  ],
+  "not_checked": [
+    "How the finished pages look on paper and in a print shop's own check program (needs a drawn PDF)",
+    "The real height of each printed line: stems, clefs, bends, lyrics and texts above the staff were not added, so the counts of the finding are lower limits",
+    "Whether a page 23 of a 40 page book stays the same after the correction, bar by bar (needs two drawn PDFs; by the code a finger number can make a line a little taller and so move the lines after it)",
+    "Left and right pages with a wider inner margin: neither the program nor the guide offers them, so this is no fault; wishes were not reported"
+  ],
+  "findings": [
+    {
+      "id": "R14-U03-001",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On a sheet of a large band a line that is taller than the page is only made smaller as a picture: the right side of the page stays empty and the notes can get smaller than the guide promises",
+      "problem": "A sheet with the whole band puts all tracks under each other. When such a line is taller than the page, the program shrinks the finished line until it fits. That makes it narrower too, so the music ends well before the right margin, and the next pages have another note size. It hits the first line most, because that line always shows every track, also those that do not play yet. In 'Dream Theater - Peruvian Skies (ver 5 by Khashoggi)' with 20 tracks the first line gets about 62 percent of the chosen size or less. The guide says the notes never get smaller than about two thirds. In the folder of 1,162 songs at least 15 songs have a first line that is too tall on A4 with normal notes, and at least 41 on Letter with large notes. The four songs of this walk fit.",
+      "proof": "src/GuitarProWizard.Core/Sheets/PagePlanner.cs:38 (Plan) gives a line that does not fit the factor (space - used) / height, without a lower limit. src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:331-336 (DrawPieces) scales the whole picture with it from the left margin, so the width shrinks by the same factor, although the music was laid out to exactly the music width (src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:57-58, MusicWidth). When the program draws smaller on purpose it does it right: src/GuitarProWizard.Core/Sheets/SheetWriter.cs:165-168 (TryDrawSmaller) lays the music out wider, so it fills the paper. But that size is chosen only by the number of bars in a line (src/GuitarProWizard.Core/Sheets/SheetWriter.cs:129, FindFewestOneBarLines), never by the height. src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:196 (PrepareForPrint) sets HideEmptyStavesInFirstSystem to false, so the first line draws every staff. Callers: src/GuitarProWizard.Core/Editing/SongParts.cs:231 (PrintedSheet) for Print, PDF and PNG of All tracks, and a run with the preset for the whole band on one sheet (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:124). Worked through for Peruvian Skies: 20 tracks need at least 2,087 drawing units (36 for each staff with notes, 78 for a tab of six strings, 5 between tracks); one unit is 7 mm / 36 = 0.551 points, so the line is at least 1,150 points high. Page 1 of A4 has about 708 points for music (841.9 less 68 for the margins, 17 for the page number and 49 for the heading). That gives 0.62, and less when the tuning list stands above. If the program had already chosen 0.65 for more bars in a line, the final size is still 0.62 of the chosen one. The guide's promise is docs/manual/guide.md:178-179. Counted with the same lower limit over the 1,162 songs: first line too tall in 15 songs (A4, normal notes), 17 (Letter, normal), 30 (A4, large), 41 (Letter, large); below 0.65 in 2, 2, 3 and 4 of them. Without the resting tracks only 3 songs have a later line that is too tall on A4 with normal notes. tests/GuitarProWizard.Tests/Sheets/SheetTests.cs:157 (PagePlanner_LineTallerThanAPage_IsShrunkToFit) checks the factor only; no test looks at the width.",
+      "how_to_see": "Open 'Dream Theater - Peruvian Skies (ver 5 by Khashoggi).gp' in the Editor, choose Export, PDF, All tracks, and look at page 1: the first line ends far before the right margin, or its notes are clearly smaller than those of the following pages.",
+      "root_cause": "The size of the music is chosen by the bars in a line only; the height of the page comes in later, when the lines are finished pictures that can only be scaled as a whole.",
+      "fix": "Do it in SheetWriter.Draw, after the step for two bars in a line, with the page heights from SheetPdfWriter. (1) When the first line is taller than the room on page 1, draw again with HideEmptyStavesInFirstSystem on, so only the tracks that play are shown there; this alone cures all but a few songs. If Hide empty staves is off, skip this step. (2) When a line is still taller than a page, draw the whole part again with TryDrawSmaller at the size that fits, not below 0.65, so it fills the width and all pages have one note size. (3) PagePlanner keeps its shrinking as the last way out for the rare line that is still too tall. Say in the guide's paragraph on Fit at least 2 bars per line that a very large band can still get smaller, and that one sheet per instrument family is the better choice then. Tests: a song with 20 guitar tracks of which 3 play in the first line shows only those staves there and no line is shrunk; a song with 12 playing guitars gets one size for all lines and the drawn line reaches the right margin; a song of 5 tracks gives the same pages as today.",
+      "open_task": null
+    }
+  ]
+}

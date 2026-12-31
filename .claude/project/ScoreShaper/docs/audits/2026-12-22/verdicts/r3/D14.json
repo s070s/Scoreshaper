@@ -1,0 +1,44 @@
+{
+  "id": "D14",
+  "round": "r3",
+  "verdicts": {
+    "R3-D14-001": {
+      "verdict": "changed",
+      "why": "Worked out again from src/GuitarProWizard.Core/Pitch/ScaleTable.cs: in both pentatonic scales the fourth gives 7 or 8 semitones, the fifth 9 or 10 and the sixth always 12, on every note; a third in Chromatic gives 2 (src/GuitarProWizard.Core/Pitch/Harmonize.cs:28-30, :49-50 and :63). No decision wants this. Only the fix is made exact: it needs a rule for ties and must admit that some notes have no fourth.",
+      "fix": "In a scale that does not have seven notes, choose the scale note by its real size, as RealThird does: for a fourth the scale note nearest to 5 semitones, for a fifth nearest to 7, for a sixth nearest to 8 or 9, above or below. When two are equally near take the wider one, as for thirds, and never the note itself or its octave. Use the same for thirds in scales with more than seven notes. Say in the guide that this holds for all four intervals and that the nearest scale note is taken where the scale has no such interval (C major pentatonic has no fourth above C, so E is added). Tests: A minor pentatonic, fourth, fifth and sixth above and below on every scale note, never an octave, and a true fourth or fifth wherever the scale has one; one eight-note scale; C major unchanged."
+    },
+    "R3-D14-002": {
+      "verdict": "changed",
+      "why": "Both tables are as described (src/GuitarProWizard.Core/Editing/TrackRanges.cs:39-41 against src/GuitarProWizard.Core/Editing/TrackCommands.cs:29-31) and a male voice (E2 = 40), a double bass (E1 = 28), a bassoon (34) and a tuba (below 30) are normal notes outside the first one. No decision on the numbers was found and no test pins them. Not covered by R1-U06-006 (high end of tracks with guitar strings). The fix is completed because the two tables also differ for synth sounds.",
+      "fix": "Keep one table of family ranges in one place and let TrackRanges.DefaultOf and TrackLayout.CheckRange both read it, with limits that hold every instrument of the family: voices from 36 to 84, strings 28 to 103, winds 26 (tuba) to 108 (piccolo). Where the tables differ in another family take the wider limits (synth: 0 to 127), so that no change of sound is refused that works today. Do it together with R1-U06-003 and R1-U06-006, which touch the same ranges. Tests: a vocal track with A2, a contrabass track with E1 and a tuba with F1 have no red note; both users give the same range for every family; guitar, bass and piano as pinned now."
+    },
+    "R3-D14-003": {
+      "verdict": "confirmed",
+      "why": "I put all 23 chord endings of src/GuitarProWizard.Core/Pitch/ChordSpec.cs through the pattern of src/GuitarProWizard.Core/Pitch/ChordNames.cs:14: only CmMaj7 is refused, and CMaj7, CMin7 and CSus4 too. With the proposed pattern all 23 match and 'Bridge', 'N.C.', 'Dim lights' and 'Add bass' still do not. R1-C03-006 is the same pattern with another cause (the slash in C6/9); its fix does not help here, but both belong in one change."
+    },
+    "R3-D14-004": {
+      "verdict": "changed",
+      "why": "Counted again: 27 seven-note scales on 7 white keys are 189, and 31 have fewer wrong names with the other choice; all named examples are right (src/GuitarProWizard.Core/Editing/ChordFit.cs:69-73). The fix needs a limit: 19 of the combinations with at most one sign per note need Cb, Fb, E# or B#, which src/GuitarProWizard.Core/Editing/ChordToken.cs cannot read as a root.",
+      "fix": "For a scale of seven notes on a white key, spell each note with its own letter, using the degrees ScaleText already works out (1 b2 b3 ...), when that needs at most one sharp or flat for each note; otherwise, and for other scales, pick the side with fewer clashes of the same letter. Give ChordFit the same names for its roots, but only when the name is in ChordToken.NoteNames; for Cb, Fb, E# and B# it keeps B, E, F and C, because the chord list cannot read the others. Black-key roots stay as they are. Tests: C Mixolydian has Bb, A Phrygian Bb, D harmonic and melodic minor C#, G harmonic minor Bb Eb F#, C Phrygian Dominant Db Ab Bb; major and natural minor unchanged; the chords that fit D harmonic minor include C#dim7; every chord offered for every scale and root is read back by ChordToken.Parse. The test at tests/GuitarProWizard.Tests/Editing/FretboardScaleTextTests.cs:95 must learn the four new names."
+    },
+    "R3-D14-005": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/EuclidTool.cs:39 names 55 'Hi-hat splash', while src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumRows.cs:63 and alphaTab call it a splash cymbal and the shipped bank plays a sample of that name on this key; the other names were checked and are right. Planning answer E2-0149 rests on a mistake of fact, so the new name should be shown to the owner in the report."
+    },
+    "R3-D14-006": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Playback/ClickSound.cs:23 and :30 label key 75 'Wood block'; in the shipped bank 75 is a claves sample, and the keys 76 and 77 of 'Click' are the wood block samples. Answers E4-0077 and E4-0079 wanted the name to describe the sound, so the new name keeps their sense; show it to the owner in the report. The two label tests are tests/GuitarProWizard.Tests/Playback/SoundTimelineTests.cs:277 and the menu test EditorMenuBarTests.cs (line 351); the old entry in CHANGELOG.txt stays."
+    },
+    "R3-D14-007": {
+      "verdict": "changed",
+      "why": "The code does what is described (src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:20-22 and :83, src/GuitarProWizard.Core/Editing/TrackCommands.cs:88): ukulele and mandolin get minus 12, banjo 0, against normal notation; no test or decision covers it. The fix is changed because ChangeSoundCommand (src/GuitarProWizard.Core/Editing/TrackCommands.cs:450) adds the difference of two sounds, so a banjo at minus 12 that gets a guitar sound would end at minus 24.",
+      "fix": "Give each InstrumentSetup its own written octave (guitar, bass and banjo minus 12, ukulele and mandolin 0) and use it in ChangeInstrumentCommand in place of DisplayShift(setup.Program), minus the capo as now. In ChangeSoundCommand and SetInstrumentCommand work the octave out from the sound only when the staff still has the octave that belongs to its old sound; otherwise keep the staff's octave. In TuningCommands (lines 200 and 340) keep the staff's present octave in the same way. Tests: the written octave of all five instruments; a banjo that gets a guitar sound stays one octave up, not two; a guitar that gets a piano sound changes as today; undo gives the old one back; writing at the capo and back keeps it."
+    },
+    "R3-D14-008": {
+      "verdict": "changed",
+      "why": "True: src/GuitarProWizard.Core/Pitch/KeyPick.cs:22 has no 'Cb', Parse (:68) returns nothing, and src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:453-457 refuses. The proposed fix has a trap: KeyNames.PitchClassOf does not know Cb, Fb, E# and B# and answers -1 for all of them, so accepting every letter with a sign would read 'E# minor' or 'Fb major' as the key of B.",
+      "fix": "In Parse accept the offered roots and also the roots that KeyNames uses for its 15 signatures, which adds only 'Cb'; the offered list stays as it is. Work out the note of 'Cb' in KeyPick.Key properly (11), not from the 'not found' value -1. Tests: 'Cb Major' reads back as seven flats; 'Cb Minor' gives the key of B minor; for all 15 signatures KeyPick.Of(...).Text read by Parse gives the same signature; 'E# Minor' and 'H Major' are still refused."
+    }
+  },
+  "extra": []
+}

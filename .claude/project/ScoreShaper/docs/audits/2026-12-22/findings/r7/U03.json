@@ -1,0 +1,58 @@
+{
+  "id": "U03",
+  "round": "r7",
+  "checked": [
+    "Songs of the journey, read from their bytes (places 322, 613, 904, 33 by name): Dokken - Its Not Love (ver 2 by j.nash1975).gpx, Megadeth - Devils Island (ver 4 by MetalFrancis).gp5, Rammstein - Du Hast (ver 5 by ljoekelsoey4).gp5, Accept-Breaker-04-23-2025.gp; the whole folder of 1162 songs was read for the counts, no read errors",
+    "Parts of the own level: Duplicate track, New track, Soloize, Map to subdivision, the limit of MIDI channels (Du Hast has eight pitched tracks), parts of the song and the Parts store",
+    "Easier key: Transpose of the whole song in the Editor (ties, harmonics, drums, frets above 24, key signature, skip messages) and the planning part of the batch transpose",
+    "Shorter song: Delete bars, Insert bars, Duplicate section, repeats and endings, what happens to tempo and ties. Counted with the songs' own sections, or 8-bar blocks where a song has none: 13741 of 17641 such ranges cannot be deleted because of a tie, in 1153 of 1162 songs; in 9966 of them no tie crosses an edge (R2-B03-002). In 1060 songs deleting bars 1 to 4 leaves the song at tempo 120 instead of its own (R1-C06-002)",
+    "Lyrics: placing, left-over words, preview line, undo, a track without notes at the chosen bar",
+    "Chord names: Chord name, Name from notes, counted over the folder",
+    "Print, PDF and PNG of all parts and the score, with all bars and with a range of bars; Guitar Pro and MIDI files of a part",
+    "Sound file: Export as audio (whole song, selected bars, each track), the messages it renders, file names, Tempo changes for a slow version"
+  ],
+  "already_known": ["R2-B03-002", "R1-C06-002", "R6-U03-001", "R1-C09-012", "R4-U07-001", "R6-U06-001", "R7-H12-002", "R4-U03-001", "R2-B15-008", "R7-H06-001", "R5-U04-002", "R6-G17-001", "R6-G16-002", "R5-F07-006", "R2-U01-002", "R7-H17-002", "R6-G08-002"],
+  "not_checked": [
+    "The app was not run; the results come from reading the code and from own scripts, so nothing was seen on a printed page or heard in a sound file",
+    "How crowded the repeated chord names look on paper, and whether they touch each other in fast bars",
+    "Transpose was not calculated note by note for the four songs, and songs that would be moved only in part were not counted",
+    "The clipboard (copying a verse to another place), the text of the Print, Parts and Export windows and the drawing of a score with eight tracks were not read again in this round",
+    "The guide was read up to line 1249; the later chapters (all keys, piano roll, settings reference, questions) were only searched",
+    "Making a slow sound file by first running the song at a practice speed and exporting that file from the Editor was not walked through"
+  ],
+  "findings": [
+    {
+      "id": "R7-U03-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Name from notes writes the same chord name again above every repeated strum and every held chord",
+      "problem": "A chord name is normally written where the chord changes. Select a verse of strummed chords and choose Name from notes: every strum gets the name, also when the chord is the same as just before, and a chord that is only held over (tied) gets it again too. A pupil's sheet then shows the same name many times in one bar, and the teacher must take the extra names off by hand. Counted over the first voice of all pitched tracks in the 1162 songs: 94519 beats would get a name, and 46137 of them (49 percent) directly follow a beat with the same name. 116 songs have 100 or more such repeats, and 3809 bars hold four or more. An example is the track 'High-Strung Acoustic' in 'Pink Floyd - Comfortably Numb.gp3'.",
+      "proof": "src/GuitarProWizard.Core/Editing/ChordNameTool.cs:341-343 (NameFromNotesCommand.Apply) goes over every selected beat with notes and asks ChordFit.NameOf for its notes. It never looks at the beat before and never asks whether the notes are tied. Line 358 leaves out only a beat that has this name itself already, and line 366 writes the name on all the others. alphaTab 1.8.4 draws a name for every beat that has one: ChordsEffectInfo.ShouldCreateGlyph returns beat.HasChord and CanExpand returns false, so equal names are not joined on the page. The run (ChordNameTool.RunNameFromNotes, line 268) has no setting. The guide (docs/manual/guide.md:695) says only that it names the selected beats, and the test at tests/GuitarProWizard.Tests/Editing/ChordNameFromNotesTests.cs:48 has no two equal chords in a row, so the case was not decided there. The counts come from an own script with the 23 chord kinds of ChordQualities and the same order of roots.",
+      "how_to_see": "New song, one bar with the chord E minor (022000) on eight eighth notes. Select the bar and choose Note, Name from notes: Em stands eight times above the bar.",
+      "root_cause": "The command names each beat on its own and does not know the chord that is sounding already.",
+      "fix": "In NameFromNotesCommand.Apply, when more than one beat is selected, leave out a beat whose name equals the name worked out for the selected beat with notes directly before it in the same voice, and a beat whose notes are all tied. The first selected beat always gets its name, and one single selected beat works as today. A left-out beat keeps the name it may have. Count these beats in a sentence of their own ('7 beats repeat the chord before them and got no name.') and not with the beats that fit no chord. Add half a sentence to the guide. Tests: eight equal strums give one name; Em Em C C Em gives three; a tied chord over the bar line gets no second name; a single selected strum still gets its name; undo.",
+      "question": {
+        "text": "Should Name from notes name every selected strum or only the places where the chord changes?",
+        "options": ["Only where the chord changes; a single selected beat always gets its name", "Every selected beat, as today"],
+        "chosen": "Only where the chord changes; a single selected beat always gets its name",
+        "why": "Song sheets are written that way, half of all names it writes in real songs are repeats, and a wanted extra name is still one click away.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R7-U03-002",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Lyrics window says it takes a verse off when the typed words find no note, and OK then adds an undo step that changes nothing",
+      "problem": "In 'Du Hast' the keyboard track Flake II has its last note in bar 48. Put the cursor on bar 50 of this track and type a verse of twelve words. The window says 'Takes verse 1 off from bar 50 to the end of the song. 12 syllables are left over: no note is left for them.' There is no verse to take off, and the teacher wanted to write one. OK then works as if something was done: the song counts as changed and Undo has a step 'Add lyrics' that does nothing. This is easy to meet: 2189 of the 6320 pitched tracks in the folder, in 844 of 1162 songs, have no struck note in the first voice in the last eight bars of their song or longer.",
+      "proof": "src/GuitarProWizard.Core/Editing/LyricsTool.cs:55-57 (LyricsTool.Preview) shows the sentence 'Takes verse N off' whenever plan.Placed is empty, without asking whether the text box is empty or whether the track has this verse from the bar; line 58 then adds the left-over count. src/GuitarProWizard.Core/Editing/Lyrics.cs:232-235 (SetLyricsCommand.Apply) refuses only when there are no typed syllables and no old lyrics. With typed syllables and no note it goes on, places nothing and answers with success at line 252, with no changed bar. src/GuitarProWizard.Core/Editing/EditHistory.cs:95-96 (Do) puts every successful command on the undo list and empties the redo list. The tests at tests/GuitarProWizard.Tests/Editing/Stage2/LyricsVersesTests.cs:76 and LyricsWindowTests.cs:80-82 know the sentence only for an emptied box, and left-over words only when at least two found a note. R6-G07-001 lists the commands that add an empty undo step; Lyrics is not among them.",
+      "how_to_see": "New song with two bars, notes in bar 1 only. Put the cursor in bar 2, choose Note, Lyrics, and type 'la la' in Verse 1: the line says that verse 1 is taken off. Press OK, then look at Undo: it has the step 'Add lyrics'.",
+      "root_cause": "The preview takes 'no syllable was placed' for 'the box is empty', and the command checks for missing text but not for missing notes.",
+      "fix": "In SetLyricsCommand.Apply refuse when syllables were typed, none was placed and the verse has no lyrics from the bar: 'This track has no notes from bar 50 on, so the words have nowhere to go. Choose an earlier bar or another track.' In LyricsTool.Preview show the same sentence when syllables were typed and none was placed; keep 'Takes verse N off' for an emptied box. Do it together with R4-E11-002, which changes the same plan. Tests: words after the last note give this sentence in the preview and as a refusal, with no undo step; an emptied box keeps today's sentence."
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "C15",
+  "round": "r1",
+  "verdicts": {
+    "R1-C15-001": {
+      "verdict": "changed",
+      "fix": "In BuiltInPresets.SetWholeSong set Split.LeaveOutEmptyBars to false and Split.LeaveOutSilentParts to true. The second switch is needed: today a file whose tracks have no note at all is skipped with 'Nothing to save: the chosen tracks have no notes in this song.' (SongProcessor.cs:978) only because trimming leaves no bars; without it, 'one file per track' and 'drums only' would start writing silent files. Saved settings under one of these preset names must then open as Custom or take the new values. Tests: Convert only and a backing track keep a silent first and last bar; a track without notes still writes no file; Preset_ChangesNothing also checks LeaveOutEmptyBars.",
+      "why": "True: LeaveOutEmptyBars is on by default (WizardSettings.cs:173), SetWholeSong (BuiltInPresets.cs:333) leaves it on, and Splitter.cs:26 and 81 trim for every method without a warning, against 'nothing left out' in guide.md:231. For a backing track the removed drums count as silent, because the tracks are taken out before the split (BuiltInPresets.cs:356), so a drum count-in is cut. Only the fix is corrected: alone it would break the skip of silent tracks."
+    },
+    "R1-C15-002": {
+      "verdict": "confirmed",
+      "why": "SettingsStore.cs:276-287 returns null for a locked file as for a missing one, LoadLast (line 49) then gives new settings before any KeepCopy, and closing writes them with SaveLast (MainWindow.xaml.cs:1032). R1-C08-004 and R1-C09-015 are the same weakness in other files and say this file is safe, so this one stays a finding of its own; medium fits because the lock must fall exactly on the start."
+    },
+    "R1-C15-003": {
+      "verdict": "changed",
+      "proof": "src/GuitarProWizard.Core/Help/ErrorText.cs:12 (TryAgainOrSupport) holds the sentence; the same words are typed again at src/GuitarProWizard.Core/Building/BarPool.cs:191, src/GuitarProWizard.Core/Export/ScoreWriters.cs:18, src/GuitarProWizard.Core/Export/ScoreWriters.cs:28, src/GuitarProWizard.Core/Export/ScoreWriters.cs:93 and src/GuitarProWizard.Core/Sheets/SheetWriter.cs:74. Outside a run it is used at src/GuitarProWizard.Core/Editing/EditorPlayback.cs:83, src/GuitarProWizard.Core/Editing/EditorPage.cs:327, src/GuitarProWizard.Core/Playback/PracticePlayback.cs:62, src/GuitarProWizard.Core/Playback/PartPlayback.cs:64, src/GuitarProWizard.Core/Export/DragMidi.cs:71, src/GuitarProWizard.Core/Export/DragSelection.cs:139, src/GuitarProWizard.Core/Export/DragSelection.cs:193, src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs:108 and src/GuitarProWizard.Core/Audio/AudioSongSaver.cs:90. Only src/GuitarProWizard.Core/Batch/ReportWriter.cs:37 writes log.txt, into the report folder of a run. src/GuitarProWizard.App/SupportPage.cs:13 says 'do not paste log files or folder names' and that the log is asked for when it is needed. The guide has both: docs/manual/guide.md:2385 and docs/manual/guide.md:2388 say to send the log, docs/manual/guide.md:2403 says not to paste it.",
+      "why": "True as described: the sentence sends a log to a page that only offers a public comment and asks not to paste logs (SupportPage.cs:13), and log.txt is written only by a run (ReportWriter.cs:37). The proof gets four more places so that the fix misses none."
+    },
+    "R1-C15-004": {
+      "verdict": "confirmed",
+      "why": "ReadSettings (SettingsStore.cs:188) and LoadUserPresets (lines 80 and 99) make a copy and drop values without telling the caller, and MainViewModel.cs:666 and 678 show nothing. It needs a damaged or newer file and the old file is kept, so low fits."
+    },
+    "R1-C15-005": {
+      "verdict": "confirmed",
+      "why": "ParseObject (SettingsStore.cs:317) calls JsonNode.Parse without options, so a comment or trailing comma throws and LoadUserPresets returns an empty list (lines 77-82), while SettingsJsonContext and SalvageOptions allow both. Only a hand-edited file is affected and a copy is kept."
+    },
+    "R1-C15-006": {
+      "verdict": "confirmed",
+      "why": "HasAllParts (WizardSettings.cs:66) checks the other Editor lists but not SongViews and RollSideBarButtons. Opening a song calls RollSongViews.ViewOf (EditorViewModel.PianoRoll.cs:66), and SideButtons (PianoRollViewModel.Placing.cs:42) calls ids.ToHashSet(); both throw on null."
+    },
+    "R1-C15-007": {
+      "verdict": "confirmed",
+      "why": "SoundSettings.cs:13 has ScoreShaper's sound as the default and SongPlayer.cs:98 prepares it for every player, also the one of the results (MainViewModel.Play.cs:24). The guide lines 96, 1211 and 2050, the tooltip (MainViewModel.Play.cs:22), README.md:102 and STORE-LISTING.md:238 still name Windows' sound, against guide.md:2249."
+    },
+    "R1-C15-008": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-VC10-002",
+      "why": "The same guide line (guide.md:2045), the same proof (PianoRollViewModel.cs:187, RollSync.cs:99) and the same fix are already kept as R1-VC10-002."
+    },
+    "R1-C15-009": {
+      "verdict": "confirmed",
+      "why": "guide.md:604 says the Editor has no print or PDF button yet, while guide.md:680 and 687 describe Export and Print, and the File menu has both lines (EditorMenuBar.cs:316 and 321)."
+    },
+    "R1-C15-010": {
+      "verdict": "changed",
+      "title": "The guide names a menu list, a button's use, a column and an old preset that do not match the window",
+      "problem": "Some steps of the guide use names that the user cannot find in the window. The list of the Editor's menus leaves out Voice and says that More has three switches, while it has four. The Tracks button is said to choose the shown and the active track, and a few lines later the guide says correctly that it does not. The riff tutorial sends the reader to a 'Same as' column; the results table has no such column, 'Same as' is a line in the details of the selected row. A section text names the old preset 'Each section once'.",
+      "proof": "Menus: docs/manual/guide.md:298 against src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:408 (Voice menu); docs/manual/guide.md:301 against docs/manual/guide.md:1212 and the four lines at src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:511. Tracks button: docs/manual/guide.md:319 against docs/manual/guide.md:347 and src/GuitarProWizard.App/EditorView.xaml:348. Column: docs/manual/guide.md:146, while the results table has only Song / part, Bars, Section, Status, Key and Level (src/GuitarProWizard.App/MainWindow.xaml:831 to src/GuitarProWizard.App/MainWindow.xaml:889) and 'Same as' is a line of the details strip (src/GuitarProWizard.App/ViewModels/ResultRow.cs:190, src/GuitarProWizard.App/MainWindow.xaml:1042). Old preset name: docs/manual/guide.md:614 against src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:38. Small one: docs/manual/guide.md:862 writes 'Pitch Only' for Reverse pitch only.",
+      "fix": "Correct the places above; for the riff tutorial write 'select a skipped row: Same as in its details says which riff it repeats'. Add a test that the guide's menu sentence names every title of EditorMenuBar.Menus and that old preset names stand only in the rename table.",
+      "why": "The menu list, Tracks button, column and old preset name are wrong as described. 'Transpose: To key' and 'Same frets under Retune' are taken out: Transpose and Retune are the group titles on the Pitch page (SettingsPage.xaml:615 and 634) and To key and Same frets are choices in them (Choices.cs:157), so a reader finds them. 'Same as' does exist, in the details strip (ResultRow.cs:190)."
+    },
+    "R1-C15-011": {
+      "verdict": "confirmed",
+      "why": "The Settings reference (guide.md:2177-2249) has no Editor keys entry and its Songs and files entry (line 2185) leaves out Transcriber, Copyright and Velocity step, which are explained only in the Editor chapters. The Result line stands on nine pages of SettingsPage.xaml, the last at line 899 (Look), and the list at guide.md:2180 is shorter than IsKeptAcrossPresets and IsPersonalProperty."
+    },
+    "R1-C15-012": {
+      "verdict": "changed",
+      "problem": "Under 'Where are my settings and logs?' the guide says that settings and presets are in the ScoreShaper folder and then lists the small files of the Editor, so a user can back them up or delete one. Own scales, drum kits, song parts, track colours, backing audio, window places and the song templates are not named, and neither is the file name of the saved presets. Somebody who copies only the named files to a new PC loses the others.",
+      "proof": "docs/manual/guide.md:2393 names settings.json and seven files of the Editor. Not named: src/GuitarProWizard.Core/Settings/SettingsStore.cs:15 (presets.json), src/GuitarProWizard.Core/Pitch/CustomScaleStore.cs:19 (custom-scales.json), src/GuitarProWizard.Core/Editing/KitStore.cs:16 (kits.json), src/GuitarProWizard.Core/Editing/PartStore.cs:18 (song-parts.json), src/GuitarProWizard.Core/Editing/TrackColourStore.cs:18 (track-colours.json), src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:23 (backing-audio.json), src/GuitarProWizard.Core/Settings/WindowPlacementStore.cs:13 (window.json), src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:22 (chord-box-window.json), src/GuitarProWizard.App/KitMapWindow.xaml.cs:13 (kit-map-window.json) and the templates folder (src/GuitarProWizard.Core/Editing/TemplateStore.cs:9).",
+      "why": "The list is incomplete as described. The text is corrected in one point: the guide does say that the presets are in this folder, only the file name is missing; two more window files and the templates folder are missing too."
+    },
+    "R1-C15-013": {
+      "verdict": "confirmed",
+      "why": "ResultSentences.cs:48 puts '1 empty bar' (Counts.Of) before the fixed 'come in a row', and Splitter.cs:130 always writes 'empty bars'; 1 is allowed (SettingsValidator.cs:278). The tests use only 2 and 3."
+    },
+    "R1-C15-014": {
+      "verdict": "changed",
+      "fix": "Change PresetSummary to 'catalogue only' and rename the preset to 'Catalogue of all songs, no new song files' in BuiltInPresets and PresetGuide. Add the present name to the rename table and let the older name 'Library catalog only' point to the new one as well (the table is looked up only once). Change the name in the guide (line 78 and the rename table), both quick starts and the tests of the names. The file names catalog.csv and catalog.html stay.",
+      "why": "Choices.cs:95, SettingsPage.xaml:851 and ResultSentences.cs:168 say catalogue; BuiltInPresets.cs:229 and PresetSummary.cs:88 say catalog. No decision to keep the preset's spelling was found (HANDOFF.md, SPEC.md). The fix gets the second old name (BuiltInPresets.cs:75), which would otherwise lead to a preset that no longer exists, and the other places of the name."
+    },
+    "R1-C15-015": {
+      "verdict": "confirmed",
+      "why": "SettingsPage.xaml:934 names only the piano roll, while the score has step entry and recording from the same keyboards (EditorViewModel.MidiKeyboard.cs:9, guide.md:511). SettingsPage.xaml:139 says 1/32 notes, while RhythmGrid.cs:13 also keeps 16th-note triplets beat by beat."
+    },
+    "R1-C15-016": {
+      "verdict": "confirmed",
+      "why": "SoundBankFile.cs:42 turns every IOException and UnauthorizedAccessException into NotABankSentence, and the page shows it (SoundViewModel.cs:96). It happens only when the other program does not share the file for reading, so low fits."
+    },
+    "R1-C15-017": {
+      "verdict": "changed",
+      "problem": "The README lists the presets 'Whole songs, one file per instrument', 'Practice parts of about 16 bars, repeats left out, one set of files per instrument', 'Printable practice sheets, one per instrument' and 'Practice loops of 4 bars at 70, 85 and 100 percent speed'. The program calls the first three '... per family' and the last one 'Practice parts of 4 bars …'. It also puts the practice speeds on the Output page, where they no longer are. The old names still work on the command line, but they are not in the list of the window.",
+      "proof": "README.md:51, README.md:54 and README.md:57 use names that are only in the rename table (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:57, src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:58, src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:59 and src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:74) against the present names (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:9, src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:10, src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:162 and src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:222). README.md:116 says 'Output tab', while the rows are on the Pitch page (src/GuitarProWizard.App/SettingsPage.xaml:651) and docs/manual/guide.md:2234 says so too.",
+      "fix": "Correct the four preset names and the settings place, name the family preset the same way in the paragraph under the table, and write each preset name in full. Add a test that every name of BuiltInPresets.Names stands in the README.",
+      "why": "True; two more old preset names stand in the same table (README.md:51 'Printable practice sheets, one per instrument' and the second name in README.md:54), so problem, proof and fix name them too."
+    }
+  },
+  "extra": []
+}

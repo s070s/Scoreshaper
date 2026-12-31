@@ -1,0 +1,661 @@
+[
+ {
+  "id": "SS-QA-FIX-L08-002",
+  "title": "Fix QA-L08-002: Keyboard users cannot reach the fretboard pane, the percussion pane, the track strip or the check bar with F6",
+  "objective": "QA-L08-002: Add the fretboard pane, the percussion pane (when shown), the track strip and the check bar (when a song has notes to check) to allAreas, each focusing its first control.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-002)",
+  "fr": [
+   "QA-L08-002 (medium, ux): F6 is the Editor's way to move the keyboard between its parts (Tab inside the music switches tab and staff, so Tab cannot leave the music). F6 visits only the files panel, the toolbar, the score, the piano roll, the overview strip and the side panel. The fretboard and percussion panes, the track strip (Show, M, S, ...) and the check bar of a song made from audio are left out; they can only be reached by Shift+Tab from an unrelated place, which nobody would guess. Fix: Add the fretboard pane, the percussion pane (when shown), the track strip and the check bar (when a song has notes to check) to allAreas, each focusing its first control."
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-002 no longer happens: Open a song, show the Fretboard pane, put the keyboard in the music and press F6 repeatedly: the pane's Previous step, Scale and Chord boxes and the track strip buttons are never reached. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-002: src/GuitarProWizard.App/EditorView.xaml.cs:1078-1086 (allAreas in OnEditorKeyDown) lists FilesPanel, ToolbarFile/ToolbarOptions/MenuBar, ScorePane, RollView, Overview and SidePanel only; FretboardPanel, PercussionPanel, the track strip ItemsControl (EditorView.xaml:479) and the check bar InfoBar (EditorView.xaml:320) are not in it. The comment at line 1059 says F6 lets 'the keyboard reach every part'.",
+   "Settled (QA-L08-002): Should each pane be its own F6 stop, or should the panes, track strip and status line be one stop that Tab walks through? -> Each shown pane, the track strip and the check bar are their own F6 stop (It matches how the files panel and side panel already work, and each stop is short.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L08-003",
+  "title": "Fix QA-L08-003: The three play switches have two sets of names: More menu and Play menu say different things",
+  "objective": "QA-L08-003: Use one set of words in both places (EditorView.xaml:200-202 and EditorMenuBar.cs:265-267) and in the guide (lines 826-827, 1365, 1375).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-003)",
+  "fr": [
+   "QA-L08-003 (medium, ai-feel): The same three switches read 'Play line as a bar', 'Hear notes as I enter them' and 'Mute tracks I hide' under More, but 'Line as bar', 'Hear entered notes' and 'Mute hidden tracks' in the Play menu. The guide calls the place 'the More list of Play'. A user cannot tell they are the same switches; the 'I' wording is also unlike every other line of the app. Fix: Use one set of words in both places (EditorView.xaml:200-202 and EditorMenuBar.cs:265-267) and in the guide (lines 826-827, 1365, 1375)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-003 no longer happens: Open a song, open More (the ... button) and then the Play menu, and compare the three lines. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-003: src/GuitarProWizard.App/EditorView.xaml:200-202 (More menu) and src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:265-267 (Play menu); docs/manual/guide.md:1365 and :1375 ('the More list of Play').",
+   "Settled (QA-L08-003): Which words should both places use? -> One clear set in both: Play line as a bar, Hear notes as you type, Mute hidden tracks ('Line as bar' is too short to understand and 'I' sounds odd in a menu; these three say plainly what each does.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L08-004",
+  "title": "Fix QA-L08-004: The file actions have different names in the File menu, the More menu and the files panel",
+  "objective": "QA-L08-004: Pick one name per action and use it in EditorMenuBar.cs, EditorView.xaml and the guide (for example 'Rename file…', 'Delete song…', 'Close song', 'Save as…', 'Save a copy…', 'Open song…'). A line that asks something before it acts ends in '…' everywhere.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-004)",
+  "fr": [
+   "QA-L08-004 (medium, ai-feel): One action, several names: 'Rename file...' (File menu) vs 'Rename…' (More menu and files panel); 'Delete song' vs 'Delete…'; 'Close song' vs 'Close'; 'Save as' and 'Save a copy' (no dots, though both open a file box) vs 'Save as…' and 'Save a copy…'; 'Open song' vs the button 'Open song…'. It looks unplanned and makes users wonder whether they are different actions. Fix: Pick one name per action and use it in EditorMenuBar.cs, EditorView.xaml and the guide (for example 'Rename file…', 'Delete song…', 'Close song', 'Save as…', 'Save a copy…', 'Open song…'). A line that asks something before it acts ends in '…' everywhere."
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-004 no longer happens: Open a song; compare the File menu with the More (...) menu and with a right-click on a song in the files panel. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-004: src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:139-149 (File menu lines) against src/GuitarProWizard.App/EditorView.xaml:195-203 (More menu), :112-113 (files panel right-click) and :230 (Open song… button).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorMenuBarTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L08-006",
+  "title": "Fix QA-L08-006: The same cursor moves have three or four names: Previous beat, Previous step, Beat before, Back one bar",
+  "objective": "QA-L08-006: Use 'Previous beat' / 'Next beat' and 'Previous bar' / 'Next bar' everywhere (pane buttons, View and Play menu lines, tooltips), and fix the guide line 300-301 that names 'Previous step' and 'Next step'.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-006)",
+  "fr": [
+   "QA-L08-006 (medium, ai-feel): Moving one beat back is 'Previous beat' in the toolbar, 'Previous step' in the fretboard and percussion panes and 'Beat before' in the View menu. Moving one bar is 'Previous bar' / 'Next bar' in the toolbar and in the Details panel but 'Back one bar' / 'Forward one bar' in the Play menu. The tooltips also differ ('Go back one beat' vs 'Move the cursor to the beat before'). Same thing, different words: the 'generated' feel the audit looks for. Fix: Use 'Previous beat' / 'Next beat' and 'Previous bar' / 'Next bar' everywhere (pane buttons, View and Play menu lines, tooltips), and fix the guide line 300-301 that names 'Previous step' and 'Next step'."
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-006 no longer happens: Show the Fretboard pane and compare its two buttons with the toolbar's Previous beat and Next beat, then open the View and Play menus. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-006: src/GuitarProWizard.App/EditorView.xaml:246-251 (toolbar), :425-428 and :461-464 (pane buttons 'Previous step', 'Next step'), :555-556 (Details 'Previous bar', 'Next bar'); src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:236-237 ('Beat before', 'Next beat') and :261-262 ('Back one bar', 'Forward one bar').",
+   "Settled (QA-L08-006): The panes repeat the toolbar's beat buttons. Rename them, or remove them from the panes? -> Keep them in the panes, named Previous beat and Next beat (When stepping through a riff with the mouse on the fretboard the buttons are close at hand; only the names need to match.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L08-007",
+  "title": "Fix QA-L08-007: The speed drop-down has no label: it shows only '100 %', right above the zoom's '100 %'",
+  "objective": "QA-L08-007: Show the word in the box itself, for example ItemStringFormat 'Speed {0} %', or put a 'Speed' text before it.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-007)",
+  "fr": [
+   "QA-L08-007 (medium, ux): The play speed list shows a bare '100 %' after Count-in, and the zoom shows another '100 %' one row lower. Without hovering for the tooltip a user cannot tell which one is the speed, and may change the wrong one when practising slower. Fix: Show the word in the box itself, for example ItemStringFormat 'Speed {0} %', or put a 'Speed' text before it."
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-007 no longer happens: Open a song and look at the two toolbar rows. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-007: src/GuitarProWizard.App/EditorView.xaml:257-258 (ComboBox with ItemStringFormat '{0} %' and no label); the zoom text at :300 (ZoomText '100 %', EditorViewModel.cs:1285). Picture release/images/guide-2.5.0-editor.png: '100 %' at the end of the play row and '− 100 % +' below it.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L08-008",
+  "title": "Fix QA-L08-008: 'Line +0 ms' in the toolbar is technical shorthand a guitarist does not understand",
+  "objective": "QA-L08-008: Move the choice out of the toolbar to the More (...) menu as a submenu 'Play line later' with plain items ('No delay', '25 ms later', ...); update guide line 832-833.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-008)",
+  "fr": [
+   "QA-L08-008 (medium, language): A drop-down reading 'Line +0 ms' sits in the main play row. It moves the play line later for wireless headphones, but nothing on screen says so: 'Line', '+' and 'ms' mean nothing to a non-technical user, and it takes room in a crowded row for a choice made once per sound setup. Fix: Move the choice out of the toolbar to the More (...) menu as a submenu 'Play line later' with plain items ('No delay', '25 ms later', ...); update guide line 832-833."
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-008 no longer happens: Open a song and read the play row of the toolbar. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-008: src/GuitarProWizard.App/EditorView.xaml:259-260 (ItemStringFormat 'Line +{0} ms'); tooltip src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1715; picture release/images/guide-2.5.0-editor.png ('Line +0 ms' after the speed).",
+   "Settled (QA-L08-008): Where should the play line delay live? -> Move to the More menu as a 'Play line later' list (It is set once per headphones or sound card; More already holds the other play-line switch, and the toolbar row gets shorter.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L08-009",
+  "title": "Fix QA-L08-009: Moving a track up or down while some tracks are hidden hides the wrong track",
+  "objective": "QA-L08-009: When the track order changes, move the shown flags with their tracks: keep the shown set as Track objects (like TrackMixer) or remap shownTracks in EditorScreen after MoveTrackCommand and its undo, then rebuild TrackChoices from it.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-009)",
+  "fr": [
+   "QA-L08-009 (medium, functional): Which tracks are shown is kept by position (1st, 2nd, 3rd track), not by track. After Track > Move up or Move down the hidden state stays at the old position, so a different track disappears and the hidden one comes back; the cursor can even end up in a track that is now hidden. Mute and Solo, by contrast, stay with their track, so the strip shows a mix. Fix: When the track order changes, move the shown flags with their tracks: keep the shown set as Track objects (like TrackMixer) or remap shownTracks in EditorScreen after MoveTrackCommand and its undo, then rebuild TrackChoices from it."
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-009 no longer happens: Open a song with three tracks, untick track 2 in Tracks, put the cursor in track 3 and choose Track > Move up: track 3 is now hidden and the old track 2 is shown again. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-009: src/GuitarProWizard.Core/Editing/EditorScreen.cs:34 and :166-171 (shownTracks is a list of track numbers); src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1381-1389 (RefreshTrackChoices: with the same track count it only renames the check boxes, IsShown stays per position); src/GuitarProWizard.Core/Editing/EditorMenu.cs:237-238 (Move up / Move down apply MoveTrackCommand and nothing updates the shown list). TrackMixer.cs:12-13 keeps Mute and Solo per Track object.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorScreenTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L08-010",
+  "title": "Fix QA-L08-010: The cursor can go into a hidden track, and typing then changes notes nobody can see",
+  "objective": "QA-L08-010: When the cursor goes to a hidden track, show that track again (tick its box and SetTracks), in ActiveTrack, ChooseTrack and the next/previous track keys.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-010)",
+  "fr": [
+   "QA-L08-010 (medium, functional): Active track, a click on a hidden track's name in the track strip, and Next/Previous track put the cursor in a track even when it is hidden. The score does not show that track and nothing shows it again, so frets typed next change music the user cannot see. The piano roll already counts the active track as shown; the score does not. Fix: When the cursor goes to a hidden track, show that track again (tick its box and SetTracks), in ActiveTrack, ChooseTrack and the next/previous track keys."
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-010 no longer happens: Untick Bass in Tracks, then click 'Bass' in the track strip and type 5: the status line says Bass, nothing changes on screen, and the bass part has a new note. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-010: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1062-1073 (OnActiveTrackIndexChanged) and :1219-1229 (ChooseTrack) set screen.ActiveTrack with no look at the shown tracks; src/GuitarProWizard.Core/Editing/EditorScreen.cs:95-108 (ActiveTrack setter: Cursor.GoToTrack only). Compare src/GuitarProWizard.Core/Editing/PianoRoll/RollTrackList.cs:18 ('shownTracks.Contains(index) || index == activeTrack').",
+   "Settled (QA-L08-010): What should happen when the cursor is sent to a hidden track? -> Show the track again (The user asked to work in that track; showing it is what the piano roll already does and needs no extra step.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTrackList.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L08-011",
+  "title": "Fix QA-L08-011: Screen readers hear 'Show', 'Mute', 'Solo' and 'Track menu' for every track, without the track's name",
+  "objective": "QA-L08-011: Bind the names with the track: AutomationProperties.Name=\"{Binding Name, StringFormat='Show {0}'}\" and likewise 'Mute {0}', 'Solo {0}', 'Menu of {0}'.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-011)",
+  "fr": [
+   "QA-L08-011 (medium, ux): In the track strip each card's buttons have fixed names. A screen reader user tabbing through a song with five tracks hears 'Mute, toggle button' five times and cannot tell which track it belongs to. Fix: Bind the names with the track: AutomationProperties.Name=\"{Binding Name, StringFormat='Show {0}'}\" and likewise 'Mute {0}', 'Solo {0}', 'Menu of {0}'."
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-011 no longer happens: Turn on Narrator, open a song with several tracks and Tab through the track strip. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-011: src/GuitarProWizard.App/EditorView.xaml:492 (AutomationProperties.Name='Show'), :493 ('Mute'), :495 ('Solo'), :497 ('Track menu').",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L08-012",
+  "title": "Fix QA-L08-012: Opening or pinning a song rebuilds the files tree: the user loses their place, and closed groups open again",
+  "objective": "QA-L08-012: Update only the Recent group in place on ShowRecent (and only the pin icon on TogglePin); keep each group's IsExpanded by name across rebuilds; after a rebuild select and bring into view the row of the song that was selected.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-012)",
+  "fr": [
+   "QA-L08-012 (medium, ux): After a song is opened (double-click or Enter in the tree), pinned or unpinned, the whole tree is thrown away and built again. The list jumps back to the top, the selected row and keyboard focus are gone, and any group the user had collapsed ('Made by ScoreShaper', 'From audio') is open again. Going through a folder song by song with the keyboard means finding the place again every time. Fix: Update only the Recent group in place on ShowRecent (and only the pin icon on TogglePin); keep each group's IsExpanded by name across rebuilds; after a rebuild select and bring into view the row of the song that was selected."
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-012 no longer happens: Collapse 'Made by ScoreShaper', scroll down 'Your songs', select a song with the arrow keys and press Enter: when it opens, the tree is back at the top, every group is open and nothing is selected. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-012: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1127-1130 (Show calls Files.ShowRecent after every open); src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:53 and :74-97 (Rebuild: Groups.Clear() and new FileGroup objects); src/GuitarProWizard.App/ViewModels/FileNodes.cs:11 (every new group starts with isExpanded = true).",
+   "Settled (QA-L08-012): How much of the tree should survive an open? -> Update only the Recent group; leave the other groups, selection and scroll alone (Only Recent changes when a song opens; not touching the rest is simpler and cannot flicker.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/FileNodes.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L08-013",
+  "title": "Fix QA-L08-013: Every letter typed in 'Find a song' re-opens song files on the window's thread",
+  "objective": "QA-L08-013: Read the 'to check' counts and the file list once in RefreshAsync (on the pool thread, as the folder scan already is) and keep them; the search then only filters those lists. Also wait about 150 ms after the last key before filtering.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-013)",
+  "fr": [
+   "QA-L08-013 (medium, performance): Each key in the search box rebuilds the whole tree on the window's thread. For every recent and pinned song it checks the file exists and opens the .gp file as a zip to count 'notes to check'; for every song in 'From audio' it opens the zip again. With twelve recent songs, a few dozen songs from audio, the antivirus scanning each open, or a recent song on a network drive that is not connected, typing stutters or hangs. This was not measured in SS-PERF; the code shows the repeated work. Fix: Read the 'to check' counts and the file list once in RefreshAsync (on the pool thread, as the folder scan already is) and keep them; the search then only filters those lists. Also wait about 150 ms after the last key before filtering."
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-013 no longer happens: Make about 30 songs from audio, open 12 songs so Recent is full, then type a word letter by letter in Find a song and watch the typing lag (or set ScoreShaper's perf log on and look for long input frames). A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-013: src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:72 (OnSearchTextChanged runs Rebuild), :78 (File.Exists per recent song), :80 and :107 (AudioCheckFile.CountToCheck per song); src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:45-67 (Read opens the file with ZipFile.OpenRead). Not in handoffs/ScoreShaper/docs/perf/RESULT-SS-PERF.md.",
+   "Settled (QA-L08-013): How should the counts be kept fresh once cached? -> Read them again on RefreshAsync only (Editor shown, save, rename, delete) (Those are already the moments the folder is scanned again; no second cache rule is needed.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioCheckFile.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/perf/RESULT-SS-PERF.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorFilesViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L08-014",
+  "title": "Fix QA-L08-014: Renaming the open song reloads it: the window freezes on a big song, the cursor goes back to bar 1 and Undo is empty",
+  "objective": "QA-L08-014: Rename in place: after a successful rename only change the open song's path and place (as Write does with SongSaver.MovedTo after Save as), keep the screen, history and cursor, move the backups, and rename the SongViews entry in EditorFileActions.UpdateLists (add RollSongViews.Rename).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-014)",
+  "fr": [
+   "QA-L08-014 (medium, ux): After Rename… (F2) on the open song, ScoreShaper closes the song and opens the renamed file again, on the window's thread and without the 'Opening...' cover. A big song freezes the window for one to two seconds, the cursor and scroll position are lost, and every earlier change can no longer be undone. The remembered view (score, roll or split) is also lost, because the view memory still points at the old file name. Fix: Rename in place: after a successful rename only change the open song's path and place (as Write does with SongSaver.MovedTo after Save as), keep the screen, history and cursor, move the backups, and rename the SongViews entry in EditorFileActions.UpdateLists (add RollSongViews.Rename)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-014 no longer happens: Open a long song, make an edit and save, move to bar 200, press F2 and rename: the window stops for a moment, the cursor is on bar 1 and Ctrl+Z does nothing. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-014: src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs:81-87 (CloseWithoutAsking, then Show(EditorSongs.Open(...)) on the window's thread, not OpenPath's background read); src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1139 (Show makes a new EditorScreen, so a new History). src/GuitarProWizard.Core/Editing/EditorFileActions.cs:147-157 (UpdateLists renames Recent and Pinned only, not SongViews). Open time of a 1000-bar song: 1.3 s (RESULT-SS-PERF.md).",
+   "Settled (QA-L08-014): Keep the open song as it is after a rename, or reopen it from the file? -> Keep it: only the path changes (The music did not change, only the name; Save as already works this way, and Undo stays.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorFileActions.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L08-015",
+  "title": "Fix QA-L08-015: The guide says Go to can jump to a page in the page view; it only takes bar numbers",
+  "objective": "QA-L08-015: Change guide line 282-283 to '... and Go to (Ctrl+G) to jump to a bar.'",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-015)",
+  "fr": [
+   "QA-L08-015 (medium, help): The guide promises 'Go to (Ctrl+G) to jump to a bar or, in the page view, to a page'. The box always asks for a bar number; typing 3 to reach page 3 goes to bar 3. Rated medium, not high: the user still lands somewhere sensible and the box says 'Bar number'. Fix: Change guide line 282-283 to '... and Go to (Ctrl+G) to jump to a bar.'"
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-015 no longer happens: In the page view press Ctrl+G: the box reads 'Bar number'. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-015: docs/manual/guide.md:282-283; src/GuitarProWizard.Core/Editing/EditorGoTo.cs:5-12 ('takes a bar number, in the one-line view and in the page view alike', Prompt 'Bar number'); src/GuitarProWizard.App/EditorView.xaml:172 (comment: always a bar number).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorGoTo.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorGoToTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L08-016",
+  "title": "Fix QA-L08-016: The menu bar titles show underlined letters when Alt is pressed, against the owner's no-underline rule",
+  "objective": "QA-L08-016: Use the plain title as Header and RecognizesAccessKey=\"False\" in MenuBarTopItem; open the menu for Alt+letter in EditorView's key handler (EditorMenuBar.AccessLetter already knows the letters). Update the test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-016)",
+  "fr": [
+   "QA-L08-016 (medium, language): The owner's rule is: no underlined access-key letters, also not with Alt. The Editor's menu titles are built as '_File', '_Edit', 'T_rack' ... with access keys switched on, so holding Alt underlines F, E, N, B, R, V, P, C and T. The menu lines themselves already have access keys switched off. Fix: Use the plain title as Header and RecognizesAccessKey=\"False\" in MenuBarTopItem; open the menu for Alt+letter in EditorView's key handler (EditorMenuBar.AccessLetter already knows the letters). Update the test."
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-016 no longer happens: Open the Editor and hold Alt: the first letters of the menu titles are underlined. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-016: src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:69-94 (AccessTitle puts '_' before the letter); src/GuitarProWizard.App/EditorView.xaml.cs:617 (Header = menuModel.AccessTitle); src/GuitarProWizard.App/App.xaml:746 (MenuBarTopItem: RecognizesAccessKey=\"True\") against :659 (IconMenuItem: RecognizesAccessKey=\"False\"). tests/GuitarProWizard.Tests/Editing/EditorMenuBarTests.cs:52 pins the underscores.",
+   "Settled (QA-L08-016): Keep Alt+letter for the menus (without underlines) or drop it? -> Keep Alt+letter, handled in code, with no underline (The piano roll requirements keep Alt+letter for the menu bar (BR-GE7) and keyboard users rely on it; only the underline breaks the rule.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/App.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/EditorMenuBarTests.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorMenuBarTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L08-017",
+  "title": "Fix QA-L08-017: Esc does not close the Go to box or the Tracks list",
+  "objective": "QA-L08-017: Handle Esc in OnGoToKeyDown (IsGoToOpen = false) and add a PreviewKeyDown on the Tracks popup's border that closes it on Esc (TracksButton.IsChecked = false) and gives the keyboard back to the music.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-017)",
+  "fr": [
+   "QA-L08-017 (medium, ux): The Go to box and the Tracks list are pop-ups that close only on a click elsewhere or, for Go to, on a valid number with Enter. Esc in the Go to box does nothing (the Find a tool box and the Active track list do handle Esc), so a keyboard user who changed their mind is stuck in the box. Fix: Handle Esc in OnGoToKeyDown (IsGoToOpen = false) and add a PreviewKeyDown on the Tracks popup's border that closes it on Esc (TracksButton.IsChecked = false) and gives the keyboard back to the music."
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-017 no longer happens: Press Ctrl+G, then Esc: the box stays open. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-017: src/GuitarProWizard.App/EditorView.xaml.cs:898-905 (OnGoToKeyDown handles Enter only); :875-877 (the tool finder handles Escape); :324-332 (only the Active track drop-down handles Esc in the Tracks list); RunWindowKey (:1042) skips keys while a text box has the keyboard. A WPF Popup has no Esc handling of its own.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

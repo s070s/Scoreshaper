@@ -1,0 +1,345 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB9-C05-C08",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.009621216333,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T09:16:28Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "976ae1fc",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T09:41:04Z",
+      "updated_at": "2026-12-27T11:09:32Z",
+      "completed_at": "2026-12-27T11:09:32Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "976ae1fc"
+  },
+  "task": {
+    "title": "Fix 2 small functional issues: Map to subdivision gives a wrong reason for the drum hits and tied notes it leaves: 'on a drum track' or 'with a tied note', whi…",
+    "objective": "R9-K18-001: Add one small function to SkipRules that names only a tuplet or a grace note of a beat (tuplet numbers first, then the grace note) and nothing for drums and ties. Use it in MapSubdivisionCommand.SkippedSentence with NoEvenSplit as the last answer, and in QuantizeCommand.SkippedSentence (src/GuitarProWizard.Core/Editing/QuantizeCommand.cs:241) with NoWrittenLength as the last answer. Do not copy the present line of Quantize: it asks CutReasonFor, which answers 'drum' before it looks at the tuplet, so a drum hit in a triplet and a drum grace note get the wrong reason 'whose new length cannot be written as one note' there. Correct the three comments: a tied beat is untied and mapped. Add to the Map to subdivision line of the guide that a tied note is untied first. Tests: a drum bar with a 1/4 and two 1/8 hits at 1/8 changes the first and says of the others 'whose length does not divide that way'; a tied 1/8 at 1/8 gives the same sentence; a tied 1/4 at 1/8 is mapped and no longer tied; a triplet and a grace note keep their own reasons on a guitar and on a drum track, in Map to subdivision and in Quantize. R9-K19-004: In PitchRangeTool.Preview answer 'A drum track has no pitch range.' first when the cursor's track is a drum track, from one method that SetPitchRangeCommand uses too. Test: on a drum track the preview is this sentence for both choices of Range.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-K18-001, R9-K19-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/MapSubdivisionCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SkipRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/QuantizeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/MapSubdivisionCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PitchRangeTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PitchRangeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PitchRangeTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R9-K18-001 (low, functional): Map to subdivision works on drum tracks and on tied notes: a drum hit is shortened, and a tied note is untied and shortened. Only a note that the chosen length does not fit is left. When that note is a drum hit, the message says 'Skipped 1 beat on a drum track ... Drum notes are drum sounds, so this tool leaves them', although the other hits of the same track were changed by the same click. When it is a tied note, the message says 'with a tied note' and tells you to untie it. If you do that and try again, the note is left again, now with the true reason: its length does not divide that way. Fix: Add one small function to SkipRules that names only a tuplet or a grace note of a beat (tuplet numbers first, then the grace note) and nothing for drums and ties. Use it in MapSubdivisionCommand.SkippedSentence with NoEvenSplit as the last answer, and in QuantizeCommand.SkippedSentence (src/GuitarProWizard.Core/Editing/QuantizeCommand.cs:241) with NoWrittenLength as the last answer. Do not copy the present line of Quantize: it asks CutReasonFor, which answers 'drum' before it looks at the tuplet, so a drum hit in a triplet and a drum grace note get the wrong reason 'whose new length cannot be written as one note' there. Correct the three comments: a tied beat is untied and mapped. Add to the Map to subdivision line of the guide that a tied note is untied first. Tests: a drum bar with a 1/4 and two 1/8 hits at 1/8 changes the first and says of the others 'whose length does not divide that way'; a tied 1/8 at 1/8 gives the same sentence; a tied 1/4 at 1/8 is mapped and no longer tied; a triplet and a grace note keep their own reasons on a guitar and on a drum track, in Map to subdivision and in Quantize."
+      },
+      {
+        "id": "FR-002",
+        "description": "R9-K19-004 (low, functional): With the cursor in a drum track the Pitch range window opens as for any other track. It shows a sentence such as 'Drums: E2 to E6. 12 notes are outside it (drawn red).' The user chooses notes and presses OK, and only then reads 'A drum track has no pitch range.' The same window does say so before OK, but only after Use the instrument's default is chosen. Fix: In PitchRangeTool.Preview answer 'A drum track has no pitch range.' first when the cursor's track is a drum track, from one method that SetPitchRangeCommand uses too. Test: on a drum track the preview is this sentence for both choices of Range."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R9-K18-001: Add one small function to SkipRules that names only a tuplet or a grace note of a beat (tuplet numbers first, then the grace note) and nothing for drums and ties. Use it in MapSubdivisionCommand.SkippedSentence with NoEvenSplit as the last answer, and in QuantizeCommand.SkippedSentence (src/GuitarProWizard.Core/Editing/QuantizeCommand.cs:241) with NoWrittenLength as the last answer. Do not copy the present line of Quantize: it asks CutReasonFor, which answers 'drum' before it looks at the tuplet, so a drum hit in a triplet and a drum grace note get the wrong reason 'whose new length cannot be written as one note' there. Correct the three comments: a tied beat is untied and mapped. Add to the Map to subdivision line of the guide that a tied note is untied first. Tests: a drum bar with a 1/4 and two 1/8 hits at 1/8 changes the first and says of the others 'whose length does not divide that way'; a tied 1/8 at 1/8 gives the same sentence; a tied 1/4 at 1/8 is mapped and no longer tied; a triplet and a grace note keep their own reasons on a guitar and on a drum track, in Map to subdivision and in Quantize. R9-K19-004: In PitchRangeTool.Preview answer 'A drum track has no pitch range.' first when the cursor's track is a drum track, from one method that SetPitchRangeCommand uses too. Test: on a drum track the preview is this sentence for both choices of Range."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R9-K18-001: The tool decides with one set of rules which beats it can change, and names the reason with the rules of another tool.",
+      "Root cause R9-K19-004: The preview tests the range that was typed, not the track.",
+      "Proof R9-K18-001: src/GuitarProWizard.Core/Editing/MapSubdivisionCommand.cs:102-113 (CanMap) decides by the grid, a grace note and Check. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:204-218 (Check) refuses only an empty bar and a tuplet, not a tie and not a drum track; the ties of the changed beats are taken off at src/GuitarProWizard.Core/Editing/RhythmCommands.cs:81-87 (Apply), with the comment at :39 that a tie never blocks the change. The reason of a left beat is asked elsewhere: src/GuitarProWizard.Core/Editing/MapSubdivisionCommand.cs:118 (SkippedSentence) takes SkipRules.CutReasonFor first and 'does not divide' only when that gives nothing. src/GuitarProWizard.Core/Editing/SkipRules.cs:139-157 (CutReasonFor) gives Drum for every beat of a drum track and Tied for every tied note, rules of Split notes that this tool does not have. Worked through: drum bar with a 1/4 and two 1/8 hits, subdivision 1/8. The 1/4 has 960 ticks, 480 fits, it is changed. For the 1/8 hits 480 >= 480, so they are left, and CutReasonFor gives Drum for both. The same with a tied 1/8 on a guitar gives Tied. The sentences are at src/GuitarProWizard.Core/Editing/SkipRules.cs:186-189 (WhatOf) and :212-215 (FixFor). src/GuitarProWizard.Core/Editing/QuantizeCommand.cs:241 shows the right way: it takes from CutReasonFor only the reasons that are its own. Three comments still say that a tied beat is left: src/GuitarProWizard.Core/Editing/MapSubdivisionCommand.cs:9-10 and :99-100, and src/GuitarProWizard.Core/Editing/EditorTools.cs:399. The tests try the message only with plain guitar notes (tests/GuitarProWizard.Tests/Editing/MapSubdivisionCommandTests.cs:75-86). R7-H10-003 is about the advice after the reason and takes for granted that this tool always leaves ties; its fix changes the words of the advice and keeps the wrong reason.",
+      "Proof R9-K19-004: src/GuitarProWizard.Core/Editing/PitchRangeTool.cs:36 (Preview) asks for the track's own range only with 'Use the instrument's default'. With 'Set the range', the first choice, it takes the two typed notes, so the test at :37 never finds the drum track, and :52 builds the normal sentence. The refusal is in src/GuitarProWizard.Core/Editing/PitchRangeCommand.cs:23 (Apply). src/GuitarProWizard.Core/Editing/EditorTools.cs:553 lets the tool run on every open song. The count at :48 compares the drums' numbers with the range as if they were notes. The test at tests/GuitarProWizard.Tests/Editing/PitchRangeTests.cs:167 checks only that the two fields get no start value on a drum track. R5-F05-004 is the same kind of promise in Change instrument and Refret; its repair does not touch this window.",
+      "Other findings named here: R7-H10-003 = task SS-QB7-C08-C01 ('Select both notes of the tie' and 'Select the whole tuplet' are wrong advice in most tools that say them); R5-F05-004 = task SS-QB5-C06-C04 (On piano, flute and drum tracks the windows of Change instrument and Refret promise a result and then refuse, Refret with a wrong reason).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R9-K18-001 no longer happens. How to see it: On a drum track write a 1/4 hit and two 1/8 hits, select the bar and choose Map to subdivision (Shift+F2) with 1/8. The first hit becomes a 1/8 with a rest, and the message says that the other two were skipped because they are on a drum track. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R9-K19-004 no longer happens. How to see it: Put the cursor in a drum track, press Ctrl+F8, read the sentence under the settings, press OK. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MapSubdivisionCommandTests|FullyQualifiedName~PitchRangeTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

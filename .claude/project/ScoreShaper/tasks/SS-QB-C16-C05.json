@@ -1,0 +1,384 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C16-C05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.7201161409523,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:13Z",
+      "updated_at": "2026-12-22T19:37:13Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix 4 small test-health issues: The accuracy gate of the add-on can run on old test sounds; No script or test checks that the packed Demo is really the Demo; T…",
+    "objective": "R1-C16-011: After a complete render write a file set.sha256 with the hashes of make-test-set.mjs and render-test-set.mjs; delete it before a render starts; render again when it is missing or differs. R1-C16-012: Write the edition into the file details of the exe from the same constant as IsDemo (an assembly attribute inside #if DEMO), check it in New-ReleaseZip on the published ScoreShaper.exe, and name the try of both zips in MAINTAINING.md. R1-C16-013: In the constructor of AddonLocatorTests delete the addon-locator-tests-* folders of earlier runs (older than one hour, errors ignored). R1-C16-014: Skip the preview and the two probes with a reason through an attribute like BudgetFactAttribute (tests/GuitarProWizard.Tests/Budgets/BudgetSupport.cs:13-24). In Stage3WriterProbeTests compare the verdict of each row with the expected one. Use Path.GetTempPath() instead of the fixed path.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C16-011, R1-C16-012, R1-C16-013, R1-C16-014)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "release/make-addon.ps1",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/audio-set/make-test-set.mjs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/audio-set/render-test-set.mjs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/ProductInfo.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/make-release.ps1",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Audio/AddonLocatorTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Sheets/SheetPreviewTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Budgets/BudgetSupport.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C16-011 (low, test-health): Before the add-on is packed, its note finder is measured on generated sounds. The script makes these sounds only when a file is missing from the temp folder. After a change to the test songs or to the way they are rendered it goes on measuring the old files, so the gate says nothing about the new ones. Fix: After a complete render write a file set.sha256 with the hashes of make-test-set.mjs and render-test-set.mjs; delete it before a render starts; render again when it is missing or differs."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-C16-012 (low, test-health): The free Demo is the full program with one switch set while building. The release script never checks the result. If the switch stopped working, for example after a rename, the full version would be packed as the Demo and only a try by hand would show it. Fix: Write the edition into the file details of the exe from the same constant as IsDemo (an assembly attribute inside #if DEMO), check it in New-ReleaseZip on the published ScoreShaper.exe, and name the try of both zips in MAINTAINING.md."
+      },
+      {
+        "id": "FR-003",
+        "description": "R1-C16-013 (low, test-health): One group of tests copies the add-on with its sound library into the temp folder. A copy that was loaded cannot be deleted while the tests run, so it stays. On this PC 18 such folders hold 331 MB. Fix: In the constructor of AddonLocatorTests delete the addon-locator-tests-* folders of earlier runs (older than one hour, errors ignored)."
+      },
+      {
+        "id": "FR-004",
+        "description": "R1-C16-014 (low, test-health): Four tests are listed as passed although they judge nothing about the program's result: one ends at once unless a special setting is made, two only measure times, and one writes a report of what a save loses but checks only the number of lines. Another writes its result to a folder that exists only for the user GS. They make the number of passed tests look better than it is. Fix: Skip the preview and the two probes with a reason through an attribute like BudgetFactAttribute (tests/GuitarProWizard.Tests/Budgets/BudgetSupport.cs:13-24). In Stage3WriterProbeTests compare the verdict of each row with the expected one. Use Path.GetTempPath() instead of the fixed path."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C16-011: After a complete render write a file set.sha256 with the hashes of make-test-set.mjs and render-test-set.mjs; delete it before a render starts; render again when it is missing or differs. R1-C16-012: Write the edition into the file details of the exe from the same constant as IsDemo (an assembly attribute inside #if DEMO), check it in New-ReleaseZip on the published ScoreShaper.exe, and name the try of both zips in MAINTAINING.md. R1-C16-013: In the constructor of AddonLocatorTests delete the addon-locator-tests-* folders of earlier runs (older than one hour, errors ignored). R1-C16-014: Skip the preview and the two probes with a reason through an attribute like BudgetFactAttribute (tests/GuitarProWizard.Tests/Budgets/BudgetSupport.cs:13-24). In Stage3WriterProbeTests compare the verdict of each row with the expected one. Use Path.GetTempPath() instead of the fixed path."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Which plan counts: Do the requirement, and from the older plan: Stage2WriterProbeTests.cs:601-630 compares each row with the result it expects, and the time limits of EditTestHelperTests.cs:37-53 and HitTestTests.cs:338-361 move to the budget group with their targets; they are not deleted.",
+      "Root cause R1-C16-011: The cache has no mark that says from which generator it was made.",
+      "Root cause R1-C16-012: The edition is a build switch and the build result is not looked at.",
+      "Root cause R1-C16-013: The comment relies on a clean-up that does not exist.",
+      "Root cause R1-C16-014: Tools for measuring and looking were written as normal tests.",
+      "Proof R1-C16-011: release/make-addon.ps1:22-23 only tests that <case>\\mix.wav exists in %TEMP%\\claude\\ss-audio-set for the 11 case names; the generator (tests/audio-set/make-test-set.mjs) and the renderer run only inside that block (:46-49). A new case name does trigger a new render, a changed case does not. tests/audio-set/render-test-set.mjs:28 writes mix.wav directly under its final name, so a render cut off in its last case, or while old files were being replaced, also leaves a broken file that counts as ready.",
+      "Proof R1-C16-012: Directory.Build.props:18-19 sets DEMO when Edition is Demo; src/GuitarProWizard.Core/Settings/ProductInfo.cs:29-34 (IsDemo) depends on it. release/make-release.ps1:41-44 runs the tests once without Edition, and :59-62 publishes with -p:Edition=$edition and looks only at the exit code. The tests assert the full build (tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs:336, Assert.False(ProductInfo.IsDemo)); the Demo rules are tested with an isDemo parameter, not with the Demo build. The 2.10.0 zips were tried by hand (task note SS-AU2-RELEASE: Full 22, Demo 10), but the steps under \"Make a release\" in MAINTAINING.md do not name that try.",
+      "Proof R1-C16-013: tests/GuitarProWizard.Tests/Audio/AddonLocatorTests.cs:22 makes a folder with a new random name for each test; Dispose (:27-37) swallows the UnauthorizedAccessException for the loaded onnxruntime.dll and says the folder is \"left for the next clean-up\", but the tests contain no such clean-up. Found in %TEMP%\\claude: 18 folders addon-locator-tests-*, 331 MB.",
+      "Proof R1-C16-014: tests/GuitarProWizard.Tests/Sheets/SheetPreviewTests.cs:21-27 (Preview_SongsInFolder_WritesPagePictures returns when SCORESHAPER_SHEET_PREVIEW is not set, so it counts as passed, not skipped); Editing/EditorPageTests.cs:164-198 (Probe_ChangedLineRedrawAndPixelTimes) and Editing/EditorScreenTests.cs:411 (Probe_EditToChangedPixelsOnFourCores) have no assertion; Editing/Stage3/Stage3WriterProbeTests.cs:1040-1057 writes a report of what a save keeps or loses but asserts only the numbers of probes and rows; Editing/Stage2/Stage2LibrarySaveCompareTests.cs:32 has the fixed path C:\\Users\\GS\\AppData\\Local\\Temp\\claude\\ss-ed2-library-compare.md.",
+      "The same fault, seen at another place (R3-D16-004); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: Three more tests measure or list something but judge nothing. tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WriterProbeTests.cs:619-629 (writes the report to the temp folder, then checks only the number of rows, that each verdict is one of the allowed words and that every group is present); tests/GuitarProWizard.Tests/Editing/EditTestHelperTests.cs:35-52 ('speed target under 1 ms median', printed at :52, never compared); tests/GuitarProWizard.Tests/Editing/HitTestTests.cs:338-360 (:349 says 'target 0.01 ms each; no assert, the number is printed'). Its older plan: Do it together with R1-C16-014: keep the expected verdict of each row beside the probe and compare it, as proposed there for the Stage 3 probe. Move the two timing tests to the budget group with their target, or delete them. Checker: True, but it has the same root cause (tools for measuring written as normal tests) and the same repair as R1-C16-014. The kept finding must also cover: tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WriterProbeTests.cs:601-630 (checks that every mark is there before saving, but any verdict after it passes: compare each row with its expected verdict, as for the Stage 3 probe), tests/GuitarProWizard.Tests/Editing/EditTestHelperTests.cs:37-53 (prints the median, target 1 ms) and tests/GuitarProWizard.Tests/Editing/HitTestTests.cs:338-361 (prints the time, target 0.01 ms). Move the last two to the budget group with their target or delete them.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C16-011 no longer happens. How to see it: Change a note in tests/audio-set/make-test-set.mjs and run the script on a PC that has the set: the gate still uses the old sounds. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C16-012 no longer happens. How to see it: Rename the condition in Directory.Build.props:18: nothing in the tests or the script looks at it, and the Demo zip has no limits. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C16-013 no longer happens. How to see it: Look in %TEMP%\\claude for folders named addon-locator-tests-*. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C16-014 no longer happens. How to see it: Run the suite without any setting: the preview test shows as passed. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests|FullyQualifiedName~AddonLocatorTests|FullyQualifiedName~SheetPreviewTests|FullyQualifiedName~EditorPageTests|FullyQualifiedName~EditorScreenTests|FullyQualifiedName~Stage3WriterProbeTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

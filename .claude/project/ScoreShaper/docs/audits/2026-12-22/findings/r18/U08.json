@@ -1,0 +1,49 @@
+{
+  "id": "U08",
+  "round": "r18",
+  "checked": [
+    "The four songs, read with the shared reader: 304 Dio, Rainbow In The Dark (116 BPM, 100 bars); 595 Living Colour, Cult Of Personality (3/4 and 2/4 bars, solo with 1/32 notes and whammy); 886 Racer X, Technical Difficulties (gliding tempo marks, 774 triplet beats); 15 Aborted, Death cult fully (320 BPM, four low-tuned guitars, no drums)",
+    "Audio page: choosing the recording and the kind, the job, the result page with tempo, Half, Double, time signature, key and the sentence about an unsure tempo (320 BPM is halved to 160)",
+    "How a wandering tempo, applause and a cut become beats, tempo changes and bars (AudioTimeline, AudioMidiWriter, AudioSongBuilder, BeatThisTempo)",
+    "A recording a quarter tone too low: what the notes and the tuning become and what the guide says",
+    "Two guitars at once: the kinds One instrument and Chords, voices and track names",
+    "Check the notes: next and previous, Keep note, Delete note, the reasons, the count, the file with the check list, the state after saving",
+    "Setting bar lines by hand: Pickup bar, Bar time signature, Split bar, Join bars, Insert and Delete bars, Arrange into bars, Fix bar lengths, Tempo, Tempo ramp, Tempo changes",
+    "Adding the recording to its song: start time, waveform strip, volume, mute, save under a new name, opening again, speed list off",
+    "Slowing down and leaving out the voice: speed list, speed trainer, mute and solo of tracks beside the added recording",
+    "Compare songs against the album version: which tracks are put side by side and which bars are called different",
+    "Writing the solo: Bend window, slides, hammer-ons, triplets and short notes, with the bends of the four songs",
+    "Giving it to the band: Text on a beat, Song information, title frame, print, PDF, PNG, MIDI, MusicXML and Guitar Pro export, and whether the unsure notes travel along",
+    "The guide chapters for all these steps, and the findings of the other files in findings/r18"
+  ],
+  "already_known": [
+    "R1-C09-008",
+    "R1-C12-017",
+    "R1-U03-004",
+    "R1-U08-001",
+    "R1-U08-002",
+    "R1-U08-003",
+    "R1-U08-006",
+    "R2-U08-001",
+    "R2-U08-002",
+    "R2-U08-005",
+    "R3-D08-002",
+    "R3-D09-006",
+    "R4-E18-006",
+    "R4-U08-003",
+    "R4-U08-004",
+    "R4-U08-005",
+    "R6-U08-003",
+    "R7-H10-007",
+    "R7-U08-002",
+    "R13-U07-002",
+    "R14-Q08-002"
+  ],
+  "not_checked": [
+    "What the sound and beat models really hear in a live recording: no recording, app, sound or model was run, only the code after them was followed",
+    "How the windows, the waveform strip and the printed page look: read in the code, not seen",
+    "Whether a hole of more than about a minute without any beat makes a tempo that a MIDI file cannot hold; the planned repair of R1-U08-006 fills such holes",
+    "No new count over the whole folder was made: every step that went wrong was already known"
+  ],
+  "findings": []
+}

@@ -1,0 +1,27 @@
+{
+  "id": "U09",
+  "round": "r17",
+  "verdicts": {
+    "R17-U09-001": {
+      "verdict": "duplicate",
+      "duplicate_of": "R14-U09-002",
+      "why": "True: ResultRow.ToString gives a part's row the song, the number, the bars and the status, and the section stands only in its column. But it is the same method and the same cause as R14-U09-002 (shown columns are missing in the spoken name), and the text of that task even fixes the part rows as they are. So these are words for that task, not a task of its own. The findings of R15-U09, R12-U09-004, R12-U09-005 and R1-U09-019 do not name the section. ADD TO SS-QB14-C17-C05 (R14-U09-002): 'The part rows change too: when a part has a section, ToString says it after the number of the part: Song.gp, part 6, Breakdown, bars 37-44, Done. A part without a section stays as it is. PlayName and the names of the play buttons stay. This replaces the sentence that the part rows stay as they are, and its test. Make the spoken sentence in a small function in Core beside ResultWords, so that it can be tested. Tests: a part with a section, a part without one, a part of an instrument (Guitar, 3), a part left out as a repeat, a failed part.' Second job (c), all lists of the App project by script: the other shown columns that are not spoken are known (key and level R14-U09-002, notes of a row R12-U09-005, pin and notes to check in the song tree R1-U09-007, tool rows R1-U09-008 and R1-U09-012, track lists R1-U09-010 and R1-U09-011, steps of the Audio page R9-K15-005), except the second line of three lists of choices: extra R17-VU09-001. Second job (d), the pattern {section} alone with songs 380, 91 and 558 (40 parts), worked through with the shared copy of the naming rules: nothing is overwritten in one run, neither with a folder for each song nor with one folder for all. The second part of the same name gets '(2)': 'Breakdown (2).gp', 'Ponte (2).gp', 'Verse (3).gp'. A part without a section is called 'Part 02'. The results and report.csv show the real file names, so the part can be found. In a second run Overwrite leaves old files and makes 'Verse (4)' and so on, and in one folder for all songs 7 of 40 names depend on which song is ready first. Both are R1-C02-006, with its repair."
+    }
+  },
+  "extra": [
+    {
+      "id": "R17-VU09-001",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "title": "In the preset list, the 'Remove' list and the three cards of the Audio page a screen reader says only the name of a choice, not the line that explains it",
+      "problem": "Each preset shows one sentence below its name that says what it does, and the guide promises this sentence. A blind user who opens the list and goes down with the arrow keys hears only names such as 'Practice parts by section, repeats left out'. He hears the sentence only after he has chosen the preset and looks for the text under the button. The same is so in All settings for 'Remove', where the line says what each choice leaves out, and on the Audio page for One instrument, Chords and Drums, where the lines say what is found and what is not.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:284 (PresetList) sets no help text on its rows; the row shows Name and Description, and the tooltip with the description is on the StackPanel inside the row, which has no entry for a screen reader. The spoken name is PresetInfo.ToString, the name only (src/GuitarProWizard.Core/Settings/PresetGuide.cs:4). src/GuitarProWizard.App/SettingsPageStyles.xaml:134 (RadioRow) sets the spoken name to Label, while :152 shows Meaning below it; it is used at src/GuitarProWizard.App/SettingsPage.xaml:416. src/GuitarProWizard.App/AudioView.xaml:173, :179 and :186 give the cards a fixed spoken name, and the explanations at :176, :182, :183 and :189 are not part of it. A search for HelpText finds it in the App project only on the preview strip, the MIDI light and the overview. Known beside it, but not covering it: R1-C18-005 (repair in SettingRow, which none of the three uses), R9-K15-003 (tool windows and track changes), R1-U09-012 (rows whose name is wrong).",
+      "how_to_see": "Turn on Narrator, open the preset list on the first page and go down with the arrow keys: only the names are read.",
+      "root_cause": "The lists give the screen reader the name of the choice, and the explaining line was made only as text inside the row.",
+      "fix": "Set AutomationProperties.HelpText and leave the names as they are: in the ItemContainerStyle of PresetList to {Binding Description}, in the style RadioRow to {Binding Meaning}, and on the three cards of the Audio page to the same AudioChoice texts that they show (Chords has two sentences: join them in one property of AudioChoice). Nothing on the screen changes. Live check with Narrator: going down the preset list says the name and then the sentence, each once; the same for Remove and for the three cards.",
+      "open_task": null
+    }
+  ]
+}

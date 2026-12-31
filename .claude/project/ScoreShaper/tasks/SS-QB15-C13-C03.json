@@ -1,0 +1,317 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C13-C03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1666553245,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C13-B17",
+      "SS-QB17-C13-B02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:36Z",
+      "updated_at": "2026-12-24T04:34:36Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R15-S04-004: The piano roll does not scroll at the edge when you drag on the ruler, a handle of the selection box, the repeat button or in the velocity lane",
+    "objective": "R15-S04-004: Let the timer serve every drag. Work out in one Core function whether a place is at an edge and in which direction a drag may scroll: ruler, arrows, flags, repeat button and lane only sideways, handles as notes do. MouseMove starts or stops the timer from it for all drags. The tick scrolls and then calls the same move method as MouseMove with the last place of the mouse. RollLaneGestures must first keep the start of a drag as a time instead of a pixel (pressX), and turn it back into a pixel with the view of the moment, both in LinePreview and in CrossedPreview, and work out its list of note places (stems, made once at the press) anew after each scroll; else a line that goes on while the roll scrolls loses its first notes and changes others. For the same reason RollRulerDrag, which already keeps the pressed time, needs no change, but its test for a move of 4 pixels must count as moved once the roll has scrolled. Build in one go with R4-E15-003, which changes the same tick. Tests of the roll: for each of the drags, press, move to the right edge, three ticks: the end of the stretch, the number of copies or the edge of the box is further on; a lane line over three ticks gives the first crossed note the value of the press; back in the middle the scrolling stops; Esc puts everything back; a ruler drag never scrolls up or down.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S04-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Lane.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-S04-004 (low, ux): When you drag a note to the edge of the piano roll, the roll scrolls along and you can go on. The other drags stop at the edge: a stretch of time or a loop flag on the ruler, the arrows of the time selection, the handles that stretch the chosen notes, the repeat button and a line in the velocity lane. In a window 1,200 pixels wide with 60 pixels for a beat, the roll shows about five bars. So the repeat button gives at most one or two copies of a four-bar loop, although up to 64 are meant to be possible, and a stretch of eight bars cannot be drawn without zooming out first. Nothing says that Shift and the wheel would scroll meanwhile. Fix: Let the timer serve every drag. Work out in one Core function whether a place is at an edge and in which direction a drag may scroll: ruler, arrows, flags, repeat button and lane only sideways, handles as notes do. MouseMove starts or stops the timer from it for all drags. The tick scrolls and then calls the same move method as MouseMove with the last place of the mouse. RollLaneGestures must first keep the start of a drag as a time instead of a pixel (pressX), and turn it back into a pixel with the view of the moment, both in LinePreview and in CrossedPreview, and work out its list of note places (stems, made once at the press) anew after each scroll; else a line that goes on while the roll scrolls loses its first notes and changes others. For the same reason RollRulerDrag, which already keeps the pressed time, needs no change, but its test for a move of 4 pixels must count as moved once the roll has scrolled. Build in one go with R4-E15-003, which changes the same tick. Tests of the roll: for each of the drags, press, move to the right edge, three ticks: the end of the stretch, the number of copies or the edge of the box is further on; a lane line over three ticks gives the first crossed note the value of the press; back in the middle the scrolling stops; Esc puts everything back; a ruler drag never scrolls up or down."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-S04-004: Let the timer serve every drag. Work out in one Core function whether a place is at an edge and in which direction a drag may scroll: ruler, arrows, flags, repeat button and lane only sideways, handles as notes do. MouseMove starts or stops the timer from it for all drags. The tick scrolls and then calls the same move method as MouseMove with the last place of the mouse. RollLaneGestures must first keep the start of a drag as a time instead of a pixel (pressX), and turn it back into a pixel with the view of the moment, both in LinePreview and in CrossedPreview, and work out its list of note places (stems, made once at the press) anew after each scroll; else a line that goes on while the roll scrolls loses its first notes and changes others. For the same reason RollRulerDrag, which already keeps the pressed time, needs no change, but its test for a move of 4 pixels must count as moved once the roll has scrolled. Build in one go with R4-E15-003, which changes the same tick. Tests of the roll: for each of the drags, press, move to the right edge, three ticks: the end of the stretch, the number of copies or the edge of the box is further on; a lane line over three ticks gives the first crossed note the value of the press; back in the middle the scrolling stops; Esc puts everything back; a ruler drag never scrolls up or down."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C13-B17: this fix stands on it.",
+      "Root cause R15-S04-004: The scrolling at the edge was built into the drags of notes only; the drags that came later have their own way beside it.",
+      "Proof R15-S04-004: The timer that scrolls is started only in src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:474-477 (ShowFeedback), and only when RollGestures asks for it. Its tick (:532-538, OnAutoScrollTick) stops at once when RollGestures is not active. The other drags do not run through RollGestures: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:118-141 (ExtrasMouseMove: arrows, handles, repeat button), src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs:49 (RulerMouseMove) and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Lane.cs:114 (lane.Move) only turn the place of the mouse into a time. With the window at full size the mouse cannot go further than the edge of the screen. The limit of 64 copies: src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:80 (MostRepeats) and :196 (RepeatCount). The rule makes no exception: BR-GE25 'While dragging, does the roll scroll when the mouse reaches the edge? Yes, auto-scroll' (the list of rules for the piano roll). R4-E15-003 is about gaps of Brush, Erase and Cut, which do scroll.",
+      "Other findings named here: R4-E15-003 = task SS-QB-C13-B17 (Brush, Erase and Cut leave gaps while the piano roll scrolls along during the drag).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R15-S04-004 no longer happens. How to see it: Select four bars in the piano roll, drag the repeat button to the right edge of the window and hold it there: the roll stands still. Do the same with a note: the roll scrolls. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollSelectionExtrasTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

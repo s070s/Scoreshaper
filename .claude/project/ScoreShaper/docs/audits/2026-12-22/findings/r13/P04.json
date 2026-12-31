@@ -1,0 +1,68 @@
+{
+  "id": "P04",
+  "round": "r13",
+  "checked": [
+    "alphaTex: src/GuitarProWizard.Core/Loading/TextTabReader.cs (title), src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs (title, track names), patterns, recordings to song, clipboard, templates and the start song: which parts come from a person or a file and whether they are quoted.",
+    "XML: src/GuitarProWizard.Core/Export/ScoreWriters.cs, src/GuitarProWizard.Core/Export/MusicXmlWriter.cs (Text), src/GuitarProWizard.Core/Validation/OutputValidator.cs, ConcertKeyFixer, and alphaTab's GpifWriter and XmlWriter for every text of a song (titles, track names, sections, beat texts, chord names, lyrics, tempo words, drum names).",
+    "JSON: the stores for bend presets, patterns, tunings, keyswitch maps, remap tables, custom scales, parts, templates and tool settings; all are written by the JSON serializer.",
+    "CSV and TSV: report.csv and src/GuitarProWizard.Core/Batch/PartRegister.cs (part-index.tsv; group names are trimmed track names, and no real track name holds a tab or line break inside).",
+    "Command line: every option of src/GuitarProWizard.Cli/Program.cs and the --key line to copy. A quoted folder ending in a backslash is taken apart by Windows itself before the program sees it; the tool answers with an error, so this is not reported.",
+    "Search patterns and Regex: TextTabReader, PartPlayback, SongFilter, PitchRemap, StrumRhythm, CustomTuplet, BendGraph, PracticeSpeeds, KeyChord, ChordToken, BarChords.",
+    "Typed numbers and lists: tempo with comma or point, time signature, tool fields, pitch ranges.",
+    "File names, paths and addresses: FileNamer, SongFiles, EditorExport, EditorAudioExport, NewPart, DragSelection, DragMidi, EditorBackups, AddonLocator, HelpPage, GuideLink.",
+    "Texts that the app takes apart again for the screen: src/GuitarProWizard.Core/Help/DialogText.cs, src/GuitarProWizard.App/NoticeText.cs, tooltips, menus and access keys, names for the screen reader, PDF bookmarks and print headings.",
+    "All 1,162 real songs as plain data, by script: titles, track names, sections, beat texts, chord names and lyrics searched for forbidden control characters, line breaks and tabs, '. ' and '? '."
+  ],
+  "already_known": [
+    "R6-G05-003",
+    "R1-C01-007",
+    "R1-C01-017",
+    "R1-C02-013",
+    "R9-K04-001",
+    "R1-C14-015",
+    "R9-K10-010",
+    "R1-C02-014",
+    "R1-C07-009",
+    "R8-U10-002",
+    "R3-D05-002",
+    "R9-K11-002",
+    "R9-K11-004",
+    "R1-C01-002",
+    "R10-L14-004"
+  ],
+  "not_checked": [
+    "Whether Guitar Pro itself refuses a .gp file with a forbidden control character in a text: this rests on the XML rules; no program was started.",
+    "Whether Windows' media player, used to measure a sound file's length, opens files with # or % in the name: this cannot be proven by reading the code.",
+    "How a screen reader really speaks odd names (emoji, right-to-left): only the texts handed over were read."
+  ],
+  "findings": [
+    {
+      "id": "R13-P04-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "An invisible control character in a text of an old song goes into the saved Guitar Pro file, which strict programs can then refuse to open",
+      "problem": "Some old songs carry an invisible leftover character inside a text above the notes. ScoreShaper copies it into the new Guitar Pro file, where the rules of that file type forbid it. ScoreShaper is generous when it opens its own file again, finds no fault and says it is saved, but a program that keeps to the rules, such as Guitar Pro, can refuse the whole song. One of the 1,162 real songs has this: 'Galneryus - Complicated Crying.gp4', with two such texts.",
+      "proof": "The song file: 'Galneryus - Complicated Crying.gp4', track 'Syu (Main)', beat texts in bar 2 ('Tab made by Red Sky Whisper ...') and bar 131 ('The timing here is not really accurate ...') both end with the character U+0011; found by script over all titles, names, sections, beat texts, chord names and lyrics of 1,162 songs, and the byte 11 (hex) was seen in the file itself. Both beats have a note. Step 1: src/GuitarProWizard.Core/Loading/ScoreReader.cs:100-114 (Import) runs DrumKitFixer, BendSimplifier and ConcertKeyFixer only; no text is cleaned. Step 2: src/GuitarProWizard.Core/Export/ScoreWriters.cs (GuitarProWriter.ToBytes) hands the song to alphaTab 1.8.4, whose GpifWriter.cs:561 writes FreeText with SetCData(beat.Text), and XmlWriter.cs:79 writes CDATA exactly as it is. XML 1.0 forbids U+0011 everywhere, also inside CDATA. Step 3: ToBytes then only packs the entries again (ScoreReader.Repack). Step 4: src/GuitarProWizard.Core/Validation/OutputValidator.cs:63-76 (CheckGuitarPro) reads the file back with alphaTab's own tolerant reader, so nothing is noticed. For MusicXML the app already does it right: src/GuitarProWizard.Core/Export/MusicXmlWriter.cs:201-212 (Text, IsXmlLetter) takes such characters out, and CheckMusicXml (OutputValidator.cs:79-93) uses a strict reader. Known neighbour: R6-G05-003 calls titles and track names safe because of CDATA, and its repair changes only drum names and tempo words; it does not cover this. Its new strict check would even make this song impossible to save. That Guitar Pro refuses the file was not tried.",
+      "how_to_see": "Open 'Galneryus - Complicated Crying.gp4', save it as .gp and open the new file in Guitar Pro. Or unpack the .gp file and load Content/score.gpif in any strict XML program: it stops at the text in bar 2.",
+      "root_cause": "Texts from opened files are never cleaned, alphaTab's writer copies them as they are, and the check after writing uses the same tolerant reader.",
+      "fix": "Do it together with R6-G05-003 and before its strict check is switched on. Move Text and IsXmlLetter out of MusicXmlWriter into one small shared helper, and use it on the text of score.gpif during the repacking in GuitarProWriter.ToBytes, so that every text of a song is covered in one place. Tests: a song whose beat text, track name, section and lyrics hold U+0011 gives a score.gpif that a strict XmlReader loads, and the texts come back without that character; a text with an emoji, a tab and a line break stays the same.",
+      "open_task": null
+    },
+    {
+      "id": "R13-P04-002",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a notice the bold first sentence ends in the middle of a name with a dot, such as 'Gtr. 1' or 'Dist. Guitar'",
+      "problem": "Notices show their first sentence in bold. The app takes the first dot followed by a space as the end of the sentence. When the sentence names a track such as 'Gtr. I - Paul Masvidal', the bold stops after 'Gtr.' and the rest of the name and sentence is in normal letters. In the real songs 168 tracks in 74 songs have such a name.",
+      "proof": "src/GuitarProWizard.App/NoticeText.cs:40-59 (ShowMessage, FirstSentenceEnd): stop = notice.IndexOf(\". \"), and everything up to and including that dot is bold. The Editor's message bar uses it: src/GuitarProWizard.App/EditorView.xaml:407 binds Message, which src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:860 fills with the refusal of a tool. Such refusals hold track names: src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:247 ('Bar 2 has another key, clef or number of voices than bar 1 in {track}: only bars that match join.') and src/GuitarProWizard.Core/Editing/KeyswitchCommands.cs:67 ('Select notes of the track {track}.'). With the track 'Gtr. I - Paul Masvidal (Distortion)' of 'Cynic - Veil Of Maya.gpx' the bold part is 'Select notes of the track Gtr.'. Nothing marks where a name begins or ends, so there is no guard. The words themselves are complete; only the bold is wrong. Counted by script over all 1,162 songs.",
+      "how_to_see": "Open 'Cynic - Veil Of Maya.gpx', use the keyswitch tool for the track 'Gtr. I - Paul Masvidal (Distortion)' with only notes of another track selected and read the notice: the bold ends after 'Gtr.'.",
+      "root_cause": "The end of the first sentence is guessed from the finished text, in which a dot inside a name looks the same as a full stop.",
+      "fix": "Let the sentence-makers protect names: one small helper in Core that puts a name into a sentence and replaces the space after a dot by a no-break space (U+00A0), used where refusals and notices name a track, song or file. FirstSentenceEnd then needs no change, because it looks for a dot with a normal space. Test: the refusals of JoinSplitBarCommands and KeyswitchCommands for a track 'Gtr. 1' contain '. ' only at a real sentence end.",
+      "open_task": null
+    }
+  ]
+}

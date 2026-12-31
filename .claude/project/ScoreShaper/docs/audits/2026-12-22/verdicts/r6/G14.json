@@ -1,0 +1,64 @@
+{
+ "id": "G14",
+ "round": "r6",
+ "verdicts": {
+  "R6-G14-001": {
+   "verdict": "confirmed",
+   "why": "Followed: Right on the last beat puts the cursor after the last bar (src/GuitarProWizard.Core/Editing/EditorCursor.cs:299-304), the play starts again, and with a loop src/GuitarProWizard.Core/Editing/EditorTransport.cs:281 takes that place as it is, finds no bar and answers 'This place cannot be played.' Without a loop StartPlace (:240) handles the end. Not covered by R1-C12-011, which is about a real bar after the loop. Words to add to the task of R1-C12-011: 'BeginTicks takes its place from StartPlace(false), and only then compares it with the end of the loop; test with the cursor at the end of the song.'"
+  },
+  "R6-G14-002": {
+   "verdict": "changed",
+   "confidence": "confirmed",
+   "fix": "Give Selection one property with the items in the order of the music (track, bar, beat, staff, voice, as in PitchSelect, src/GuitarProWizard.Core/Editing/PitchSelect.cs:124) and use it in BeatTextTool.PositionOf, ChordNameTool.Positions and FirstBeat, WhammyTool.StartWith, both places of GuitarBendTool, EditorToolbar.Current, in EditorViewModel where the first note of a new bend is played (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:979), and in PitchSelect itself. The list itself keeps its order. Words to add to the task of R5-F07-005: 'Take the first item in the order of the music, not of the clicks (the new property of Selection, R6-G14-002).' The sort in the task of R4-E08-005 can use the same property. Tests: beats selected in reverse order with Toggle; the text goes to the earlier beat, and Chord box, Chord name, Whammy bar and Bend open with the values of the earlier beat.",
+   "why": "All named places are true: Selection.Toggle (src/GuitarProWizard.Core/Editing/Selection.cs:112) adds in the order of the clicks, and src/GuitarProWizard.Core/Editing/BeatTextTool.cs:102, src/GuitarProWizard.Core/Editing/ChordNameTool.cs:309, src/GuitarProWizard.Core/Editing/WhammyTool.cs:49, src/GuitarProWizard.Core/Editing/GuitarBendTool.cs:41 and :71 and src/GuitarProWizard.Core/Editing/EditorToolbar.cs:33 take the first of the list. One place was missing (EditorViewModel.cs:979) and is added to the fix."
+  },
+  "R6-G14-003": {
+   "verdict": "confirmed",
+   "why": "src/GuitarProWizard.Core/Editing/PaneHighlight.cs:42, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:24 and src/GuitarProWizard.Core/Editing/ScaleFinder.cs:10 name the roots with sharps only, while src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs:33 shows both names. The boxes have a minimum width and grow by themselves, nothing saved holds the name, and the present tests stay valid. Not covered by R3-D14-004, R4-E11-004 or R4-E11-015."
+  }
+ },
+ "extra": [
+  {
+   "id": "R6-VG14-001",
+   "area": "ai-feel",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The same command is called 'Follow' in the Play menu and on its button, but 'Follow playback' in the piano roll's right-click menu",
+   "problem": "After you scrolled away while the song plays, one command brings the view back to the play line. The Play menu and the button in the toolbar call it 'Follow'. The Play lines in the piano roll's right-click menu call it 'Follow playback'. The guide uses both names in two chapters, so a reader may look for two different commands.",
+   "proof": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:509 (Line(\"Follow\", EditorAction.Follow)) and src/GuitarProWizard.App/EditorView.xaml:304 (button 'Follow') against src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:282 (EditorActionLine(\"Follow playback\", EditorAction.Follow)). The guide: docs/manual/guide.md:1212 'Follow', docs/manual/guide.md:1771 'Follow playback'. It is a sibling of the old finding QA-L08-003 (same switches with different names in the More and Play menus), whose repair gave those names one shared constant but did not include this line.",
+   "how_to_see": "Open the Play menu and read the line Follow. Then show the piano roll, right-click an empty place and open Play: the same command is called Follow playback.",
+   "root_cause": "The roll's menu types the name of the command again instead of taking it from the menu bar.",
+   "fix": "Make one constant for the name 'Follow' in EditorMenuBar and use it in the menu bar and in the roll's Play lines; write 'Follow' in docs/manual/guide.md:1771. Test: every Play line of the roll's menu that runs an Editor action has the same name as the line of the menu bar with that action.",
+   "open_task": null
+  },
+  {
+   "id": "R6-VG14-002",
+   "area": "language",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The Chord box window speaks as 'I': 'Looks like: no chord I know'",
+   "problem": "When the dots in the Chord box form no known chord, the line under the grid says 'Looks like: no chord I know'. Nowhere else does the program speak of itself as 'I'; an old finding took such a sentence out for this reason.",
+   "proof": "src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:177 (LooksLike). The test tests/GuitarProWizard.Tests/Editing/ChordBoxWindowTests.cs:156 expects the words. It is a sibling of the old finding QA-L06-013.",
+   "how_to_see": "Note > Chord box…, put dots on two strings a semitone apart and read the line 'Looks like'.",
+   "root_cause": "The earlier repair changed only the sentence that was reported; no search for other sentences with 'I' was made.",
+   "fix": "Write 'Looks like: no known chord' and change the test.",
+   "open_task": null
+  },
+  {
+   "id": "R6-VG14-003",
+   "area": "ux",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Nothing lights up while a file is held over the Audio page or the Editor, although both take a dropped file",
+   "problem": "On the first step the card 'Your songs' gets a coloured border while a folder is held over it, so you see where to let go. The Audio page invites you to drop a recording and the Editor takes a dropped song, but there nothing changes except the mouse pointer. Many people let go only when they see the target react.",
+   "proof": "src/GuitarProWizard.App/AudioView.xaml:148 and src/GuitarProWizard.App/EditorView.xaml:73 have only DragOver and Drop; their handlers (src/GuitarProWizard.App/AudioView.xaml.cs:20, src/GuitarProWizard.App/EditorView.xaml.cs:492) set only the pointer. The card of the first step has the look in ShowSongsFolderDrop in src/GuitarProWizard.App/MainWindow.xaml.cs. The guide names the drop onto the Editor (docs/manual/guide.md:269). It is a sibling of the old finding QA-L02-020, which was repaired for the first step only.",
+   "how_to_see": "Drag a sound file from Explorer over the Audio page, and a song file over the Editor: only the pointer changes.",
+   "root_cause": "The repair of the first step was written into that one card instead of a shared helper for all places that take a file.",
+   "fix": "Move the accent border and hover tint of ShowSongsFolderDrop into one small helper and use it on DragEnter, DragLeave and Drop of the box 'Sound file' on the Audio page and of the Editor's outer border. In the Editor use only the border, so the music does not change colour, and take it off when the pointer moves to the piano roll's own drop place and when the drop is done.",
+   "open_task": null
+  }
+ ]
+}

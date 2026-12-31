@@ -1,0 +1,138 @@
+{
+  "id": "B06",
+  "round": "r2",
+  "checked": [
+    "Editor score view: window drawing, line starts, scrolling, zoom, undo, overlay, song overview, selection, cursor, play line",
+    "Score commands over long selections: lengths, dots, split, join, ties, tuplets, delete, clipboard, voices, bars, new ids",
+    "Piano roll: selection mapping, drawing window, note index, time map, tools, operations, gestures, lane, change command",
+    "Playback: timeline, played bars, selection range, tick handler",
+    "Batch run: progress, counting, result rows, filter, log, report, same-music and exact-copy search, file name claims",
+    "Watch folder: watcher, session, seeding, one run per arrived song, memory clean-up",
+    "Files panel: scan, search, merge of the tree",
+    "Results table: selection, drag and copy preparation",
+    "Kept alive: static events, timers, caches, bitmaps, window timers, log files"
+  ],
+  "already_known": [
+    "R1-C11-004",
+    "R1-C17-004",
+    "R1-C17-006",
+    "SS-PERF-FRZ-COLLECT",
+    "SS-PERF-FRZ-DRAW",
+    "SS-PERF-FRZ-SAVE",
+    "SS-PERF-MEM-UNDO",
+    "SS-PERF-MEM-ROLL",
+    "SS-PERF-MEM-CLOSE"
+  ],
+  "not_checked": [
+    "All times are worked out from the code and from the figures in its comments; nothing was measured",
+    "Memory after a week of use (needs the running app)",
+    "Printing, song compare and the inside of the audio engine were not followed in depth"
+  ],
+  "findings": [
+    {
+      "id": "R2-B06-001",
+      "area": "performance",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Going to a far bar of a long song freezes the Editor, and so does scrolling one line up after an undo or a zoom step",
+      "problem": "In the page view the Editor must know where every line of the song starts. When you jump to a far bar, it draws all bars from the last known line up to that bar, one group after another, while the window stands still. With 1,000 bars and 6 tracks that is about 70 to 90 drawings, by estimate 2 to 4 seconds; with 1 track about half a second. The result is thrown away at every undo, redo, zoom step, new window size and track choice. After that, one line up near bar 900 makes it start again from bar 1.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorScreen.cs:914 (LineStartAtOrBefore) loops until the wanted bar is reached and calls AddLineStartsAfter, which draws at src/GuitarProWizard.Core/Editing/EditorScreen.cs:938. src/GuitarProWizard.Core/Editing/EditorPage.cs:156 (ProbeLines) renders BarsPerStep bars and throws the pictures away; src/GuitarProWizard.Core/Editing/EditorPage.cs:137 gives 40 bars for 1 track, 15 for 6 tracks and 12 for 7 or more. The comment at src/GuitarProWizard.Core/Editing/EditorPage.cs:79 gives 25 to 55 ms for one window. Forget at src/GuitarProWizard.Core/Editing/EditorScreen.cs:974 keeps only the window's own start; a bar above it clears the list and starts from bar 1 (src/GuitarProWizard.Core/Editing/EditorScreen.cs:901), and ScrollLines up asks for exactly that bar (src/GuitarProWizard.Core/Editing/EditorScreen.cs:470). The comment at src/GuitarProWizard.Core/Editing/EditorScreen.cs:981 measured 200 ms for this search on a 300-bar song, so undo itself was freed from it, but not the next step up. Callers on the window's thread: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1364 (scroll bar) and src/GuitarProWizard.Core/Editing/EditorScreen.cs:498 (ShowCursor, after Go to and End of the song). tests/GuitarProWizard.Tests/Budgets/EditBudgetTests.cs scrolls to bar 500 before it starts the clock. SS-PERF-FRZ-DRAW is about the first drawing of the visible bars only.",
+      "how_to_see": "Open a song of about 1,000 bars and 6 or more tracks in the page view and show all tracks. Press Ctrl+End: the window stands still. Press Ctrl+Z after any edit there, then scroll one line up: it stands still again.",
+      "root_cause": "The line starts are found only by full drawings from the last known place, in one go on the window's thread, and every reset forgets all of them.",
+      "fix": "EditorScreen: for a jump farther than a few steps, or upwards past the first known line, do not search from bar 1: start the window at the wanted bar (or a few steps before it) and take that as the new fixed place, as Forget already does. For one line up, probe only a few steps before the window and take the line that ends right before it. The exact starts from bar 1 can then be found in small pieces when the app is idle. Tests: count the ProbeLines calls for a jump to bar 900 of the 1,000-bar song and for one line up after an undo, at most 3 each; and the line-start test in EditorScreenTests stays green for small songs.",
+      "open_task": null,
+      "question": {
+        "text": "After a far jump in a long song, may the lines break a little differently from the lines you get by scrolling there from bar 1?",
+        "options": ["Yes, until the app has worked out the exact lines in the background", "No, wait until the exact lines are known"],
+        "chosen": "Yes, until the app has worked out the exact lines in the background",
+        "why": "The jump is then instant. The app already does the same after an undo or a zoom step.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R2-B06-002",
+      "area": "performance",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Split note, Tie, shorter lengths and a new time signature are very slow on a long selection",
+      "problem": "Each new note or rest needs a free number. These commands look through every note of the whole song for it again for each single new note or rest. Splitting all 8,000 notes of one track in a 1,000-bar song means about 16,000 searches through the whole song, by estimate 2 to 4 seconds; with Ctrl+A on six such tracks it is about 96,000 searches and well over ten seconds. The window stands still all that time. The tools of the Tools menu had the same fault and were repaired; these keys and buttons were left out.",
+      "proof": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs:717 (SplitCommand) calls InsertCopy without an IdSource, so src/GuitarProWizard.Core/Editing/RhythmCommands.cs:302 searches all beats and src/GuitarProWizard.Core/Editing/RhythmCommands.cs:313 through src/GuitarProWizard.Core/Editing/NoteCommands.cs:184 searches all notes, once per split note. The same gap: Resize at src/GuitarProWizard.Core/Editing/RhythmCommands.cs:261 (shorter lengths, dots), Redivide at lines 465, 474 and 479, delete at 581, 631 and 634, clear bars at 678 and 684, join at 810, tuplet at 1037, and TieRestToBefore at 988 (one search per note). Per bar: src/GuitarProWizard.Core/Editing/BarCommands.cs:654 (FitVoice, new time signature over all bars and tracks), src/GuitarProWizard.Core/Editing/VoiceTools.cs:103 and 124, src/GuitarProWizard.Core/Editing/VoiceCommands.cs:42 and 85, src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:186, src/GuitarProWizard.Core/Editing/RemapCommands.cs:390 and 438. IdSource (src/GuitarProWizard.Core/Editing/NoteCommands.cs:365) exists for exactly this and is used by the menu tools; commits 5a2ec5ea and fd6b982f put it there. The keys go to these commands through src/GuitarProWizard.Core/Editing/EditorToolbar.cs:72, 75, 82, 85 and 113. tests/GuitarProWizard.Tests/Budgets/ToolBudgetTests.cs:67 measures only the registered tools, so none of these keys has a time limit test.",
+      "how_to_see": "Open a 1,000-bar song, press Ctrl+A and then S (Split note). Compare with Humanize on the same selection, which takes under a second.",
+      "root_cause": "The shared number source is an optional argument, so every command that does not hand it down falls back to a whole-song search without any sign.",
+      "fix": "Make one IdSource per Apply in RhythmCommand (a protected field set at the start of Apply) and hand it to InsertRest, InsertCopy and RenumberCopiedNotes; do the same in TieCommand, FitVoice, the voice tools and RemapCommands. Then make the argument required, so the compiler finds any place left. Mind that a source reads the song once, so make it after copied beats got the number -1. Tests: a budget test that runs Split, Dot, Shorter, Tie and a new time signature on the whole 1,000-bar song under one second each, and a test that all note and beat numbers stay unique after each.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B06-003",
+      "area": "performance",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "The search box of the Editor's file list freezes the window when the save folder holds tens of thousands of files",
+      "problem": "The group Made by ScoreShaper lists every song file in the save folder with its subfolders. After a run over 5,000 songs that can be 60,000 files. When you type in the search box or clear it, each wanted file is looked up by going through the shown list from the top. Clearing a search that had left 15,000 files is up to 450 million comparisons, by estimate 3 to 5 seconds in which the window stands still. Twice as many files take four times as long.",
+      "proof": "src/GuitarProWizard.Core/Editing/ListMerge.cs:16 calls IndexOfSame for each wanted row, and src/GuitarProWizard.Core/Editing/ListMerge.cs:39 goes through the shown rows one by one; a row that is not shown yet costs a walk to the end of the list. src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:149 (MergeNodes) uses it for the rows of each group, from Rebuild at src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:123, which runs on the window's thread after the typing pause (src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:115). src/GuitarProWizard.Core/Editing/EditorFiles.cs:29 takes the whole save folder and line 46 includes subfolders, without a limit. An unchanged list is quick (each row is found at once), so opening and pinning are not affected.",
+      "how_to_see": "Point the save folder at a folder with 30,000 or more .gp and .mid files, open the Editor's file list, search for a word that fits about a quarter of them, then clear the box and watch how long the window does not react.",
+      "root_cause": "The merge was written for short lists and finds the same row by walking through the list.",
+      "fix": "Give ListMerge.Sync a key function (the group's name or the song's path) instead of the comparison. Put the shown rows into a dictionary by key, first remove the rows that are no longer wanted, then insert the missing ones in order; a walk is then needed only for a row whose place really changed. When more than about half of a group changes, fill a new list and swap it in one go. Add to ListMergeTests: 20,000 rows narrowed to 5,000 and back within a fixed number of key comparisons, with the same row objects kept.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B06-004",
+      "area": "performance",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "While a folder is watched, every new song stops the whole app for a moment to clean up memory",
+      "problem": "After each run ScoreShaper does a full memory clean-up that stops everything, made for runs of thousands of songs. The watch folder starts a run of its own for each song that arrives, so the clean-up also comes after a single song. With a big song open in the Editor this is a pause of a few tenths of a second, in the middle of typing or of listening, each time a song arrives.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:740 calls ReleaseRunMemory in the finally part of every run, on the window's thread, without looking at how many songs were made; src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:750 and 751 ask for a compacting, blocking collection. src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:156 starts such a run for each batch of the watch folder. The owner's list PF-0111 gives 250 to 420 ms for the similar collection after a big song is opened; the open task SS-PERF-FRZ-COLLECT covers only that one (src/GuitarProWizard.Core/Loading/BigLoadMemory.cs).",
+      "how_to_see": "Turn on the log of slow moments, open a 1,000-bar song in the Editor and play it, start Watch folder and copy one song into the songs folder; look for a pause when its row appears.",
+      "root_cause": "The clean-up belongs to the end of a big run but is tied to the end of every run.",
+      "fix": "Call ReleaseRunMemory only after a run that is not from the watch folder and made at least, for example, 200 songs; after watching stops, do it once if the session made that many. Put the rule into a small Core function (songs made, from watching) and test it.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B06-005",
+      "area": "performance",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The longer a folder is watched, the more work each new song makes",
+      "problem": "A watch session keeps one table and one report for everything since it was started. For each new song the whole table is built again and the whole report and log are written again. When 5,000 songs arrive one at a time, about 12.5 million song entries are built and written in place of 5,000. Late in such a session each song costs a short stutter of the window and a rewrite of files of several megabytes. The kept log lines have no limit.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:863 merges and sorts all songs of the session and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:888 makes a new list with new rows for every song and part, on the window's thread, after each batch. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:476 adds the batch to the session and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:486 writes the report with all files and all log lines of the session. src/GuitarProWizard.Core/Watching/WatchSession.cs:46 only ever adds log lines, while the log on the screen is cut to 2,000 lines. The sum 1 + 2 + ... + 5,000 is about 12.5 million.",
+      "how_to_see": "Watch a folder and copy in 2,000 songs with a pause of a few seconds between them; compare the writing to report.csv and the reaction of the window at song 100 and at song 2,000.",
+      "root_cause": "A watch batch goes through the same path as a full run, which always makes the table and the report from the beginning.",
+      "fix": "For a watch batch update only the rows of the songs in the batch (remove their old rows, insert the new ones at their place). Add the new log lines to the end of log.txt and drop them from memory. Write report.csv at most once every half minute and when watching stops or the app closes. Test: after three batches the table, report.csv and log.txt hold the same as today.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B06-006",
+      "area": "performance",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Starting Watch folder after a big run checks every made file on the window's thread",
+      "problem": "When you press Watch folder after a run, ScoreShaper asks the disk about each file that run made, one after another, before the window reacts again. After 5,000 songs with 12 files each these are 60,000 questions, by estimate 1 to 3 seconds on a normal disk and much longer when the save folder is on a network drive.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:84 calls WatchSession.Seed on the window's thread; src/GuitarProWizard.Core/Watching/WatchSession.cs:50 goes through all songs of the last run and src/GuitarProWizard.Core/Watching/WatchSession.cs:87 calls File.Exists for each file. The known finding R1-C17-006 asks for folder checks in the background; its fix does not touch this place.",
+      "how_to_see": "Run a few thousand songs, then press More, Watch folder, and watch how long the button stays pressed; use a save folder on a network drive to see it clearly.",
+      "root_cause": "The check whether a file is still there was written for the few songs of one batch and is used for the whole last run too.",
+      "fix": "Seed the session without asking the disk: take every output that is a full path, but leave out the entries that name files that were not written. Ask File.Exists only for the songs of the current batch, in the run's own thread, where the owned files are used. Tests in WatchTests: seeding does not touch the disk (paths that do not exist are kept until they are used), and a changed song still replaces its own files only.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B06-007",
+      "area": "performance",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Making triplets out of a long selection compares every selected note with every other one",
+      "problem": "For each selected note the Triplet command (and the other tuplets) goes through the whole selection twice to find the notes of its own bar. A song in 6/8 with 1,000 bars has 6,000 eighth notes in one track: that is 72 million steps, by estimate 3 to 5 seconds with the window standing still, and four times as long for a selection twice as big. In most 4/4 songs the command is refused at the first note, so this is met less often.",
+      "proof": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1054 (SelectedIn) runs Distinct, Where and OrderBy over all selected positions; it is called for each beat in the check at src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1018 and again in the change at src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1023. The key T gives it the whole selection (src/GuitarProWizard.Core/Editing/EditorToolbar.cs:133). 6,000 x 6,000 x 2 = 72 million. The number search of R2-B06-002 comes on top but is another cause. No budget test runs this command.",
+      "how_to_see": "Open or make a 1,000-bar song in 6/8 with six eighth notes in each bar, press Ctrl+A and T, and compare with 100 bars.",
+      "root_cause": "The notes of a bar are looked for in the whole selection again for each note.",
+      "fix": "In TupletCommand group the positions once by track, staff, bar and voice into a dictionary of sorted lists at the start of Apply, and let SelectedIn read from it. Test: a tuplet over 6,000 notes under one second, with the same result as before on a small song.",
+      "open_task": null
+    }
+  ]
+}

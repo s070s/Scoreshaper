@@ -1,0 +1,16 @@
+{
+  "id": "U10",
+  "round": "r4",
+  "verdicts": {
+    "R4-U10-001": {
+      "verdict": "confirmed",
+      "why": "Followed with 21 old logs and a read-only oldest one: CrashLog.cs:89 saves the new log, :90 calls RemoveOldLogs, whose first File.Delete (:140) throws UnauthorizedAccessException (IOException for a held file), the catch at :93 returns \"\" and the path at :91 is never reached; the next Write sorts the same way and stops at the same file. Dialogs.cs:494, CrashLog.cs:105, App.xaml.cs:117 and MainViewModel.Run.cs:729 all read the empty path as 'not saved', and so does the song error of a batch run (SongProcessor.cs:114). Low is right: it needs more than 20 logs and a file that cannot be deleted, and the log itself is safe. R4-E21-001 is about which files count as logs. The fix is complete."
+    },
+    "R4-U10-002": {
+      "verdict": "changed",
+      "fix": "After two seconds of zeros keep the microphone and the timer running and show the sentence only as a hint: 'No sound comes from the microphone. Check that it is not muted; if it is not, look in Windows Settings, Privacy & security, Microphone, and turn on Microphone access and Let desktop apps access your microphone.' The big text stays 'Play a string', not 'No microphone'. Show no hint once the microphone has given any sound since the Tuner was opened, and take the hint away with the first sound (also from microphoneProblem, which OnStringClick shows again). Going on listening is not the retry loop that the owner ruled out (E4-0431): nothing is opened again. An error from Start (access denied, no device) stays as it is and belongs to R3-D09-007. Put the rule in a small class in Core (it gets 'all zeros' or 'sound' for each look and says whether to show the hint) and test: silence from the start shows it after two seconds, sound takes it away, silence after sound never shows it. In the Tuner paragraph of docs/manual/guide.md name the mute, and limit 'it does not try again by itself' to a microphone that is missing or cannot be opened.",
+      "why": "True in the code: MicrophoneListener.cs:138 tests only frame.All(sample == 0), the count starts again after every sound, and at 40 looks line 141 raises Blocked; TunerWindow.xaml.cs:76-84 then stops the timer and the capture for good. Nothing asks for the mute. The owner's answer E4-0431 (name the Windows setting, no retry loop) is about a blocked microphone, not a muted one. Whether a mute or a noise gate gives exact zeros depends on the device, so likely and the live check stay. R1-C12-010 and R3-D09-007 do not touch this rule. Low: closing and opening the Tuner is the way out. The fix now fits the owner's answer and the guide."
+    }
+  },
+  "extra": []
+}

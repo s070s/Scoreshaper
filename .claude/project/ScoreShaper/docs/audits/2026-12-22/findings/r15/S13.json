@@ -1,0 +1,49 @@
+{
+  "id": "S13",
+  "round": "r15",
+  "checked": [
+    "Every value of every bar, staff, voice, track and song field of the 1,162 real songs counted (874 different values, 1,947 pairs), and the extra bar and track fields of 283 .gp and .gpx songs; the rarest ones below were followed through the code",
+    "Time signatures: 1/32, 5/32, 9/32, 13/32, 17/32, 21/32, 25/32, 29/32, 4/32, 32/4, 25/16, 27/16, 18/16, 23/8, 14/1, 8/1, 4/1, 3/2, 5/2, 6/2: all fit the limits of the app; bars in the Editor, sheets, MusicXML, MIDI, metronome",
+    "Free time (1 bar), fermatas (5 songs, one with length 0, one long, two in one bar), triplet feel (Triplet16th in 1 song), pickup bars, simile signs (11 songs), double and other bar lines",
+    "Repeats with counts of 10, 11, 12, 14, 16 and 100, endings with up to 8 passes, jumps and signs in 21 songs (To Double Coda, Segno Segno, Fine in the last bar, signs without a jump): checks, window, playback, copying, joining, splitting, writing out",
+    "Keys with 6 and 7 flats or sharps, minor keys, clefs, octave shifts, sections without a name (77 songs), long section letters, sections on bars that a run leaves out",
+    "Tempo: marks of 0, 7, 10, 12, 15, 16 and 18, tempos with decimals, 9 marks in one bar, marks out of order, two marks at one place, marks at the very end of a bar; loading, Tempo window, Tempo changes, Details, ramp, roll, parts, MIDI",
+    "The tempo of 0 in song 93, bar 180: src/GuitarProWizard.Core/Loading/TempoFixer.cs takes it out when the song is opened and says so; no fault",
+    "Tracks: capo -1 and 12, banks 1, 3, 19 and 255, pan 21, volume 0, solo and mute, hidden tracks (71 songs), tracks without a name, two staves (15 songs), odd and doubled tunings, channels up to 38, own drum kits, 3 and more voices, empty voices, line count",
+    "Song texts: longest text of each field, line breaks, notices",
+    "Building of parts, bar commands (time, key, tempo, repeat, ending, insert, delete, join, split, pickup, bar line, clef, jump, section, duplicate section), track commands, copy and paste of bars, section finder and splitting, sheets, .gp, MusicXML, MIDI, text tab, catalogue, against the alphaTab 1.8.4 source for reading, writing and playing"
+  ],
+  "already_known": [
+    "R1-C01-003", "R1-C01-004", "R1-C01-011", "R1-C03-002", "R1-C03-010", "R1-C04-004", "R1-C06-004", "R1-C06-005", "R1-C06-011", "R1-C06-014", "R1-C06-017", "R1-C06-019", "R1-C07-005", "R1-C09-011", "R1-C11-006", "R1-U04-006",
+    "R2-B01-006", "R2-B02-003", "R2-B12-001", "R2-B12-003", "R2-B14-001", "R2-B14-002", "R2-B14-005", "R2-B14-006", "R2-B14-007",
+    "R3-D01-001", "R3-D12-003", "R3-D15-011", "R3-D18-004", "R3-U04-004", "R3-U05-001",
+    "R4-E01-001", "R4-E02-002", "R4-E09-002", "R4-E09-007", "R4-E17-007", "R4-U05-001", "R4-U07-001", "R4-U08-003", "R4-VE12-001",
+    "R5-F02-002", "R5-F03-006", "R5-F04-005", "R5-F06-003", "R5-F06-005", "R5-F08-001", "R5-U04-001", "R5-U04-002", "R5-U04-003", "R5-VU04-001",
+    "R6-G01-002", "R6-G02-001", "R6-G08-009", "R6-G16-002", "R6-G17-001",
+    "R7-H02-001", "R7-H02-006", "R7-H07-005", "R7-H07-006", "R7-H08-004", "R7-H11-005", "R7-H12-004", "R7-H16-001", "R7-H16-008", "R7-U01-002", "R7-U04-004", "R7-U08-002", "R7-VH06-001", "R7-VU08-001",
+    "R9-K10-003", "R9-U07-002", "R9-VK18-001",
+    "R10-L04-004", "R10-L04-005", "R10-L11-004", "R10-L12-001", "R10-L14-004", "R10-L14-005", "R10-L14-006", "R10-L16-001",
+    "R11-M06-001", "R11-M13-001", "R12-N06-001", "R12-N06-003", "R12-N12-001", "R13-P01-001", "R13-P01-004"
+  ],
+  "not_checked": [
+    "Nothing was started: no window was seen and no file was written; everything was proved by reading the code and counting in the plain data of the songs",
+    "Not read in this sweep: key finder, tuning commands, the painter of the roll's ruler, the level of a song, and most of the views of the app",
+    "The repeat that plays 100 times (Devin Townsend - Bastard.gp4, bar 88) is above the 99 that the app can write; no window shows or changes a count today, so nobody meets it yet. The planned box of R5-U04-002 (Plays, 2 to 99) must leave a count of 100 from a song as it is"
+  ],
+  "findings": [
+    {
+      "id": "R15-S13-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Tempo window shows 20 for a bar that plays slower than 20, and OK without a change makes the song faster",
+      "problem": "A Guitar Pro song can have a tempo below 20 beats per minute, for example 12 for a very slow ending. The Tempo window opens with 20 for such a bar, although the tempo button and Details show 12, and it says nothing about it. When the person presses OK without typing anything, the bar really gets 20 and plays much faster than before. In the 1,162 songs this is so for the three bars 802 to 804 of 'Symphony X - The Odyssey.gp3'. Four more songs have such a tempo inside a bar, and there the window shows 20 for one bar each.",
+      "proof": "Values: 'Symphony X - The Odyssey.gp3' has a tempo mark of 12 at the start of bar 802, and bars 803 and 804 have no mark. src/GuitarProWizard.Core/Loading/TempoFixer.cs:20 (RemoveBrokenTempos) takes out only marks below 1, so 12 stays and is played. src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayLine.cs:75 (TempoAt) gives 12 for the three bars, and TempoText in the same file writes it as '12 BPM'. src/GuitarProWizard.Core/Editing/TempoTool.cs:30 (StartWith) puts the same number through Math.Clamp with 20 and 400 (src/GuitarProWizard.Core/Editing/BarCommands.cs:780 and :781, LowestTempo and HighestTempo), so the box gets 20. src/GuitarProWizard.Core/Editing/ToolRunner.cs:156 (Run) hands it to the window. Run in TempoTool.cs then makes TempoCommand(bar, 20) and does not ask whether the number was changed; TempoCommand.Apply takes the mark of 12 away and writes 20. The sentence of the window (Preview) says '20 beats per minute until the next tempo change' and not that the bar plays at 12. Marks inside a bar: 18 in bar 484 of 'Dream Theater - A Nightmare To Remember (ver 5 by novaXire).gp5', 7 in bar 11 of 'Judas Priest - Dreamer Deceiver (ver 4 by BaptizedinFire).gp5', 10 in bar 86 of 'Savatage - When The Crowds Are Gone (ver 3 by MalmsteenRules).gp5', 16 in bar 201 of 'Symphony X - Fallen.gp3'. No song has a tempo above 400. Counted with a script over all songs. R2-B14-007 is about the decimals of the same box; its fix keeps 'the same limits and the same refusal' and does not say what happens to a tempo that came with the song. R10-L14-004 and R3-U04-004 have the same rule for texts, not for the tempo.",
+      "how_to_see": "Open 'Symphony X - The Odyssey.gp3' in the Editor, go to bar 803 and look at the tempo: 12. Press Ctrl+M: the box says 20. Press OK: the bar plays at 20.",
+      "root_cause": "The start value of the box is forced into the limits for typed numbers, and OK writes it although nobody typed it.",
+      "fix": "Build it with R2-B14-007 in TempoTool: StartWith gives the tempo of the bar as it is, without Math.Clamp. In Run, and in the check of the box, a tempo equal to the one the bar plays at now is taken without the limits and leaves the song as it is; every other number must be 20 to 400 as today. Tests to add in tests/GuitarProWizard.Tests/Editing/TempoToolTests.cs: a song with 12 at bar 2 opens the window at bars 2 and 3 with 12; OK without a change leaves the 12 and makes no undo step; typing 14 is refused with the sentence of today; typing 30 gives 30.",
+      "open_task": null
+    }
+  ]
+}

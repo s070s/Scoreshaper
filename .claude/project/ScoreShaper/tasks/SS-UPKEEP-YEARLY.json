@@ -1,0 +1,363 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-UPKEEP-YEARLY",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1270,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-15T06:41:47Z",
+      "updated_at": "2026-12-15T06:41:47Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Yearly check (about 30 minutes, recurring, local)",
+    "objective": "Do the yearly check in December (first one December 2026, after the 2.6.0 release and the last monthly merge): confirm no green pull request waits, run the local build, tests, budget tests and smoke on main, read the .NET dates, and write one dated line in HANDOFF.md State.",
+    "source": {
+      "type": "specification",
+      "reference": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (UP)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "MAINTAINING.md",
+        "purpose": "Yearly check step 1 rewritten with the exact local procedure"
+      },
+      {
+        "path": "global.json",
+        "purpose": "SDK pin"
+      },
+      {
+        "path": "release/itch-install.txt",
+        "purpose": "Windows warning steps and Windows line"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "Confirm only that no green pull request waits (the monthly task does the merging)."
+      },
+      {
+        "id": "FR-002",
+        "description": "Run dotnet test -c Release through heavy.mjs --cache --gate, the budget tests once on a quiet PC, and capture-release-smoke.ps1 on the last released zip; note the result."
+      },
+      {
+        "id": "FR-003",
+        "description": "Fetch the .NET support policy page and note the .NET 10 end (November 2028) and .NET 12 release (November 2027) dates; passed when the move is planned at least 6 months before the end."
+      },
+      {
+        "id": "FR-004",
+        "description": "Review the SDK pin, the itch-install.txt Windows warning steps, the Windows 10 or 11 line, run gitleaks and osv-scanner, open the demo songs saved by 2.0.0, and check the repository side (Dependabot on, repo private)."
+      },
+      {
+        "id": "FR-005",
+        "description": "In December 2027 the check starts SS-NET12, its own release."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Do the yearly check in December (first one December 2026, after the 2.6.0 release and the last monthly merge): confirm no green pull request waits, run the local build, tests, budget tests and smoke on main, read the .NET dates, and write one dated line in HANDOFF.md State."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Settled UP-0062: Is the repository side (Dependabot still on, repo private) checked? → Yes, once a year at the yearly check",
+      "Settled UP-0063: In which month is the yearly check done? → December, after the last monthly merge",
+      "Settled UP-0064: Is the first yearly check this December (2026) or the next? → December 2026, once the monthly merge is done",
+      "Settled UP-0065: Does the yearly check repeat the monthly merge or only confirm no pull request waits? → It only confirms no green pull request waits",
+      "Settled UP-0066: The yearly text says \"confirm the monthly GitHub build is green\". With no build, what replaces it? → A local dotnet build and dotnet test on main with the result noted",
+      "Settled UP-0067: Which command runs the main check? → dotnet test -c Release through heavy.mjs --cache --gate",
+      "Settled UP-0068: Does the yearly check run the budget tests? → Yes, once, on a quiet PC",
+      "Settled UP-0069: Does the yearly check include the live smoke on the last released zip? → Yes, with capture-release-smoke.ps1",
+      "Settled UP-0070: Which .NET dates are read, and what counts as passed? → .NET 10 end (November 2028) and .NET 12 release (November 2027), passed when the move is planned at least 6 months before the end",
+      "Settled UP-0071: How is the support page read? → Fetch the support policy page and note the two dates",
+      "Settled UP-0072: If the support page shows an earlier .NET 10 end date, what happens? → The date is changed in MAINTAINING.md and SS-NET12 moves earlier",
+      "Settled UP-0073: Is the SDK pin (global.json 10.0.100, latestFeature) reviewed yearly? → Yes, check the installed SDK still satisfies it",
+      "Settled UP-0074: Are the Windows warning steps in itch-install.txt re-read each year? → Yes, against the current Windows 11 behaviour",
+      "Settled UP-0075: Is the \"Needs Windows 10 or 11\" line checked against Microsoft support dates each year? → Yes, and it is worded to match",
+      "Settled UP-0076: Is the repo checked yearly for leaked secrets and vulnerable packages? → Yes, gitleaks and osv-scanner once a year",
+      "Settled UP-0077: Does the yearly check open a song saved by the oldest released version to confirm old files still load? → Yes, the demo songs saved by 2.0.0",
+      "Settled UP-0078: Is the yearly result a dated line or a report file? → A dated line in HANDOFF.md State",
+      "Settled UP-0079: What counts as done for the yearly check? → No green pull request waits, build and tests pass on main, both dates are noted",
+      "Settled UP-0080: When does the .NET 12 move start? → The first working week of December 2027, after .NET 12 has had a service update",
+      "Settled UP-0081: Is the .NET 12 move part of upkeep or its own release? → Its own release with its own task",
+      "Settled UP-0082: Does the December 2027 yearly check start the .NET 12 move? → Yes, it starts SS-NET12",
+      "Settled UP-0098: A package version is withdrawn from NuGet after the merge. How is that found? → By the yearly dotnet restore --force-evaluate on a clean cache"
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005"
+      ],
+      "description": "No green pull request waits, build and tests pass on main, both .NET dates are noted",
+      "verification_method": "build"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005"
+      ],
+      "description": "A dated line is written in HANDOFF.md State",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "node ~/.claude/scripts/heavy.mjs --cache --gate -- dotnet test -c Release",
+        "purpose": "main check",
+        "required": true
+      },
+      {
+        "command": "dotnet restore --force-evaluate",
+        "purpose": "withdrawn packages on a clean cache",
+        "required": true
+      },
+      {
+        "command": "gitleaks detect",
+        "purpose": "secret scan",
+        "required": true
+      },
+      {
+        "command": "osv-scanner scan source -r .",
+        "purpose": "vulnerable packages",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,334 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C06-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.902638950793,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T22:50:37Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "9503fa53",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:56:55Z",
+      "updated_at": "2026-12-26T23:45:18Z",
+      "completed_at": "2026-12-26T23:45:18Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "9503fa53"
+  },
+  "task": {
+    "title": "Fix R7-H11-002: One bar that was too long, too short or had a very high fret already stops Copy voice, Move to voice, Paste, Join bars and other tools, also af…",
+    "objective": "R7-H11-002: Do it in SS-QB-C06-C01, together with R2-B15-009 and R2-U06-004, and not in FinishAndCheck alone. Add a small record in BarRules, taken from the bars before the change: for every voice how much it is too long, and for every staff the highest fret in the bars that are touched (for Paste also the highest fret in the clipboard). Give it to BarRules.Check. A length is refused only when the voice is longer than its bar by more than before. For frets there are two rules: commands that type a fret or choose one (typing, tuning, moving to a string, the note entry) refuse a fret above the limit when it is new, as R2-B15-009 says; commands that never choose a fret (Copy voice, Move to voice, Paste on a track with the same tuning, Displace and its family, Retrograde, Quantize, Join and Split bars, New track, Flam, Split) allow up to the highest fret that was there before, because their copies are new Note objects. FinishAndCheck and all callers of Check use it: CopyVoiceCommand, MoveToVoiceCommand, ClipboardCommands, JoinSplitBarCommands, NewTrackCommand, DisplaceCommand, Retrograde, QuantizeCommand, FlamCommand, GraceNoteCommand, BeatSplitting, RhythmCommands, VoiceFlow, NoteEntry, VoiceLayout and RollChangeCommand. RhythmCommand still starts its push because the voice became longer. Join bars: the bars before and after that take no part are forgiven what they had; of the joined bars only the last one may be too long, by what it had before; a joined bar before it that is too long is still refused (R2-B03-012). VoiceSlots.CheckLengths compares with the lengths from before: a copied voice must be as long as its source, a voice that lost or gave notes as long as it was. Tests: a song with one short bar, one long bar and a fret 27: Copy voice, Move to voice, Paste, Join of the two bars next to the faulty one, Quantize, Retrograde and an edit in the piano roll work; an edit that makes a bar longer, a typed fret 27 and Join with a first bar that is too long are still refused.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H11-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/CopyVoiceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NewTrackCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Retrograde.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/QuantizeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/FlamCommand.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-H11-002 (medium, functional): Real songs often have a bar with a beat too much or too little, or a note on a fret above 24 in a keyboard track. 378 of the 1,162 songs (a third) have at least one. Copy voice works on the whole song when nothing is selected, and one such bar refuses it all: on 900 of 7,381 tracks, in 374 songs. The reason given is often not true. For a bar that is only too short it says 'the rests around the notes cannot be written in voice 2', although there are no such rests. Join bars is refused because of the bar before or after the joined ones, which takes no part. Move to voice, Paste, New track, Rhythmic displacement, Retrograde, Quantize and Flam stop at the same check. The tool has nothing to do with the old fault, and the person cannot see why it is refused. Fix: Do it in SS-QB-C06-C01, together with R2-B15-009 and R2-U06-004, and not in FinishAndCheck alone. Add a small record in BarRules, taken from the bars before the change: for every voice how much it is too long, and for every staff the highest fret in the bars that are touched (for Paste also the highest fret in the clipboard). Give it to BarRules.Check. A length is refused only when the voice is longer than its bar by more than before. For frets there are two rules: commands that type a fret or choose one (typing, tuning, moving to a string, the note entry) refuse a fret above the limit when it is new, as R2-B15-009 says; commands that never choose a fret (Copy voice, Move to voice, Paste on a track with the same tuning, Displace and its family, Retrograde, Quantize, Join and Split bars, New track, Flam, Split) allow up to the highest fret that was there before, because their copies are new Note objects. FinishAndCheck and all callers of Check use it: CopyVoiceCommand, MoveToVoiceCommand, ClipboardCommands, JoinSplitBarCommands, NewTrackCommand, DisplaceCommand, Retrograde, QuantizeCommand, FlamCommand, GraceNoteCommand, BeatSplitting, RhythmCommands, VoiceFlow, NoteEntry, VoiceLayout and RollChangeCommand. RhythmCommand still starts its push because the voice became longer. Join bars: the bars before and after that take no part are forgiven what they had; of the joined bars only the last one may be too long, by what it had before; a joined bar before it that is too long is still refused (R2-B03-012). VoiceSlots.CheckLengths compares with the lengths from before: a copied voice must be as long as its source, a voice that lost or gave notes as long as it was. Tests: a song with one short bar, one long bar and a fret 27: Copy voice, Move to voice, Paste, Join of the two bars next to the faulty one, Quantize, Retrograde and an edit in the piano roll work; an edit that makes a bar longer, a typed fret 27 and Join with a first bar that is too long are still refused."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-H11-002: Do it in SS-QB-C06-C01, together with R2-B15-009 and R2-U06-004, and not in FinishAndCheck alone. Add a small record in BarRules, taken from the bars before the change: for every voice how much it is too long, and for every staff the highest fret in the bars that are touched (for Paste also the highest fret in the clipboard). Give it to BarRules.Check. A length is refused only when the voice is longer than its bar by more than before. For frets there are two rules: commands that type a fret or choose one (typing, tuning, moving to a string, the note entry) refuse a fret above the limit when it is new, as R2-B15-009 says; commands that never choose a fret (Copy voice, Move to voice, Paste on a track with the same tuning, Displace and its family, Retrograde, Quantize, Join and Split bars, New track, Flam, Split) allow up to the highest fret that was there before, because their copies are new Note objects. FinishAndCheck and all callers of Check use it: CopyVoiceCommand, MoveToVoiceCommand, ClipboardCommands, JoinSplitBarCommands, NewTrackCommand, DisplaceCommand, Retrograde, QuantizeCommand, FlamCommand, GraceNoteCommand, BeatSplitting, RhythmCommands, VoiceFlow, NoteEntry, VoiceLayout and RollChangeCommand. RhythmCommand still starts its push because the voice became longer. Join bars: the bars before and after that take no part are forgiven what they had; of the joined bars only the last one may be too long, by what it had before; a joined bar before it that is too long is still refused (R2-B03-012). VoiceSlots.CheckLengths compares with the lengths from before: a copied voice must be as long as its source, a voice that lost or gave notes as long as it was. Tests: a song with one short bar, one long bar and a fret 27: Copy voice, Move to voice, Paste, Join of the two bars next to the faulty one, Quantize, Retrograde and an edit in the piano roll work; an edit that makes a bar longer, a typed fret 27 and Join with a first bar that is too long are still refused."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R7-H11-002: The check at the end of a command asks whether the bar is right now, not whether the command made it wrong, and about fifteen commands call it directly.",
+      "Proof R7-H11-002: The planned repair (R2-B15-009 and R2-U06-004, task SS-QB-C06-C01) teaches only src/GuitarProWizard.Core/Editing/BarRules.cs:139 (FinishAndCheck) to forgive what was there before. These commands call src/GuitarProWizard.Core/Editing/BarRules.cs:155 (Check) themselves and stay as they are: src/GuitarProWizard.Core/Editing/CopyVoiceCommand.cs:68, src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:247, src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:263, src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:163 (over the neighbours too, :162) and :410, src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:102, src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:98, src/GuitarProWizard.Core/Editing/Retrograde.cs:74, src/GuitarProWizard.Core/Editing/QuantizeCommand.cs:177, src/GuitarProWizard.Core/Editing/FlamCommand.cs:142, src/GuitarProWizard.Core/Editing/GraceNoteCommand.cs:79, src/GuitarProWizard.Core/Editing/BeatSplitting.cs:95, src/GuitarProWizard.Core/Editing/RhythmCommands.cs:97, src/GuitarProWizard.Core/Editing/VoiceFlow.cs:146. The untrue sentence is at src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:101-104 (VoiceSlots.CheckLengths): it wants every voice to fill its bar to one tick and is called at src/GuitarProWizard.Core/Editing/CopyVoiceCommand.cs:71 and src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:250, although a copy of a short voice is as short as the original. Counted without the bars that only begin with a grace note (R2-B03-001): 89 songs have a bar that is really too long, 142 one that is too short, 223 a fret above 24 less the capo; on 354 tracks in 122 songs only a short bar is in the way of Copy voice. R1-C06-007 covers only Fix all. No test pins the sentence.",
+      "Other findings named here: R2-B15-009 = task SS-QB-C06-C01 (One very high fret that was already in the song blocks changes of other notes in its bar); R2-U06-004 = task SS-QB-C06-C01 (One bar that is too long anywhere in the track blocks a new tuning, a capo and Change instrument); R1-C06-007 = task SS-QB-C06-B02 (Fix all in the Song check fixes nothing when one of the bars also has another fault); R5-F06-001 = task SS-QB5-C06-B02 (A pickup bar grows by itself when you type or paste a longer note in it, and the other tracks then have silence before bar 2); R2-B03-001 = task SS-QB-C06-A05 (A bar that begins with a grace note before the beat counts as too long, so no note in it can be changed); R2-B03-012 = task SS-QB-C06-B20 (Join bars moves music earlier when one of the bars is too short).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-H11-002: (R8-J08-003; goes before the plan where the two differ) Goes before the plan where the two differ. This task runs before SS-QB-C06-C01 and builds the whole memory; do not wait for that task. The record in BarRules is taken from the bars before the change and holds for each voice how much it is too long, for each staff the highest fret, and the notes (id and fret) that were above the highest fret or below fret 0. BeatSnapshot.Take makes this record for its bars and keeps it beside the pickup length of R5-F06-001, so BarRules.FinishAndCheck finds it without a change at its callers; commands that call BarRules.Check themselves take the record at the start of Apply and hand it over. FinishAndCheck uses the rule of the remembered notes; for Check the command says which of the two fret rules it needs."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R7-H11-002 no longer happens. How to see it: Open 'Dokken - The Hunter.gp5', go to the guitar track whose bar 107 is too short, select nothing, choose Voice, Copy voice to…, from 1 to 2. It is refused with 'Bar 107: the rests around the notes cannot be written in voice 2, so nothing was changed.' A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarRulesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

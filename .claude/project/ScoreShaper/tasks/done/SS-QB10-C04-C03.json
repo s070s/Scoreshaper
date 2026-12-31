@@ -1,0 +1,309 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C04-C03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1202169942499,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C04-B03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T07:39:41Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "1f2d572c",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:28Z",
+      "updated_at": "2026-12-27T08:14:19Z",
+      "completed_at": "2026-12-27T08:14:19Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "1f2d572c"
+  },
+  "task": {
+    "title": "Fix R10-L09-006: The notice after a MusicXML export never names a slur, although the guide says it does",
+    "objective": "R10-L09-006: In CountLeftOut (src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:340) also count 'slur' once for each run of beats with IsLegatoOrigin, at its first beat. Write the words of a tempo mark into the file in a direction of their own (one direction-type with 'words') right before the direction with the metronome; do not put both into one direction-type. Write none for a mark the song hides (R8-U03-001). No step in the loader: alphaTab reads such words as text above the next beat, so they are still to be seen when ScoreShaper opens the file. Build it with R1-C04-004 (SS-QB-C04-B03), which rewrites the same count. Tests: a slur over four notes gives 'slur (1)'; two slurs one after the other give 'slur (2)'; a tempo mark 'Moderate' is in the file before its metronome; a hidden one is not.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L09-006)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Export/MusicXmlNotes.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/MusicXmlPart.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-L09-006 (low, functional): The guide lists slurs among the marks that a MusicXML file does not carry, and says that a notice names each of them. When you draw a slur over some notes with the Editor, or open a Guitar Pro song with slurs, and export it, the slurs are gone and the notice does not mention them. When a song has nothing else to report, no notice comes at all. The words at a tempo mark, such as 'Moderate', are lost silently too. Fix: In CountLeftOut (src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:340) also count 'slur' once for each run of beats with IsLegatoOrigin, at its first beat. Write the words of a tempo mark into the file in a direction of their own (one direction-type with 'words') right before the direction with the metronome; do not put both into one direction-type. Write none for a mark the song hides (R8-U03-001). No step in the loader: alphaTab reads such words as text above the next beat, so they are still to be seen when ScoreShaper opens the file. Build it with R1-C04-004 (SS-QB-C04-B03), which rewrites the same count. Tests: a slur over four notes gives 'slur (1)'; two slurs one after the other give 'slur (2)'; a tempo mark 'Moderate' is in the file before its metronome; a hidden one is not."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-L09-006: In CountLeftOut (src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:340) also count 'slur' once for each run of beats with IsLegatoOrigin, at its first beat. Write the words of a tempo mark into the file in a direction of their own (one direction-type with 'words') right before the direction with the metronome; do not put both into one direction-type. Write none for a mark the song hides (R8-U03-001). No step in the loader: alphaTab reads such words as text above the next beat, so they are still to be seen when ScoreShaper opens the file. Build it with R1-C04-004 (SS-QB-C04-B03), which rewrites the same count. Tests: a slur over four notes gives 'slur (1)'; two slurs one after the other give 'slur (2)'; a tempo mark 'Moderate' is in the file before its metronome; a hidden one is not."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C04-B03: this fix stands on it.",
+      "Root cause R10-L09-006: The count looks at the field of MusicXML slurs, not at the one Guitar Pro songs and the Editor use.",
+      "Proof R10-L09-006: src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:340 counts note.IsSlurOrigin, which is true only when Note.SlurDestination is set; of the readers only alphaTab's MusicXML and alphaTex ones set it for a slur of the song. The slur of a Guitar Pro song and of the Editor's Slur line is Beat.IsLegatoOrigin (see R6-G09-002), and no writer in the Export folder reads it. The guide, docs/manual/guide.md:684, names 'slurs' and 'a notice names each of these that the song had, with how many'. In the input folder 11 songs have such slurs, on 550 beats. Tempo words: src/GuitarProWizard.Core/Export/MusicXmlPart.cs:459 (TemposOf) takes place and value of a tempo mark and drops its text; 733 marks in 375 songs have one. R1-C04-004, R3-U03-005 and R7-U04-004 add other names to the notice; neither slurs nor tempo words are among them.",
+      "Other findings named here: R1-C04-004 = task SS-QB-C04-B03 (The MusicXML notice says nothing about lost lyrics, chord names, sections, jumps and dynamics); R6-G09-002 = task SS-QB6-C09-B02 (Copying, moving, removing or turning round part of a slur leaves a slur to a wrong note or a rest, and at the end of the song the bars can no longer be drawn, also after saving); R3-U03-005 = task SS-QB-C04-C03 (Fingerings, barre lines, the sustain pedal and some later marks vanish in a MusicXML file, and neither the notice nor the guide names them); R7-U04-004 = task SS-QB7-C04-C04 (A MusicXML file loses the swing sign, sound changes inside a song, the mixer's volume and pan and double bar lines, and neither the notice nor the guide names them).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-L09-006: (R13-P26-005; goes before the plan where the two differ) Run MusicXmlWriterTests; the new tests stand there."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-L09-006 no longer happens. How to see it: Select three notes, draw a slur, File, Export as MusicXML: the notice does not name the slur. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MusicXmlWriterTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

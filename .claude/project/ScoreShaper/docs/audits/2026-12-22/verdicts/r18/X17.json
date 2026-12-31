@@ -1,0 +1,73 @@
+{
+  "id": "X17",
+  "round": "r18",
+  "verdicts": {
+    "R18-X17-001": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "True in the code: src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:126 (CopyBar) stops at a bar whose first voice is empty, and nothing in the command asks for the repeat sign; src/GuitarProWizard.Core/Editing/PatternCapture.cs:34 takes only beats with notes. Recounted with an own script over .gp and .gpx (older files cannot hold the sign): 11 of the 1,162 songs, 78 tracks, 1,615 bars, the same numbers as the auditor's. No planned task writes these bars out while a song is loading, so this one stays needed: R12-N01-002 only sets the signs for MusicXML songs, R1-C03-002 makes the helper and uses it for merges, R3-D01-001 names Insert bar, Delete bar, Join bars, Duplicate track, Double staff, Duplicate section and New part, R7-U08-001 is about copy and paste, R7-VU08-001 about writing notes into such a bar, and R17-VU02-001 only about what the piano roll shows. New track and the Pattern library are in none of them. Low is right: 11 songs, and the hole is heard at once. The repair can be built as written, after R1-C03-002."
+    },
+    "R18-X17-002": {
+      "verdict": "duplicate",
+      "duplicate_of": "R17-W07-002",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "True: src/GuitarProWizard.Core/Editing/SelectBy.cs, src/GuitarProWizard.Core/Editing/PitchSelect.cs and src/GuitarProWizard.Core/Editing/GridSelect.cs never look at the active voice. But it is the same setting, the same rule and the same cause as R17-W07-002, which gives Selection the rule which voice may be taken; two tasks would write this rule twice. The settled answers fit: with Edit one voice on, the other voices are faded and cannot be clicked, and edits touch the active voice. All other tools that work on a whole track with nothing selected were listed by script: Groove and swing and Remove duplicate notes use the notes of one voice already; Copy voice to asks for the voices by number; Apply technique over range works in all voices, and the guide says so (docs/manual/guide.md:1174); Clean up, tuning and instrument tools are meant for the whole track. So only the selecting tools need the rule. ADD TO SS-QB17-C09-B01 (R17-W07-002): 'The rule which voice may be taken also holds in the tools that select by a rule: SelectBy.Find, PitchSelect.Find and GridSelect.Points leave out the notes and rests of the other voices themselves, with one shared helper of Selection, so that the number in the preview is right too and not only the selection after OK. When a bar has nothing in the active voice, the helper answers as in the rest of this task. When only notes of other voices match, the sentence is: No note of voice 1 matches. It names the active voice. With the setting off everything stays as today. Tests: E4 and G4 in voice 1 and E2 in voice 2, Select by pitch below E3 gives an empty selection and the sentence with the setting on, and E2 with the setting off; odd beats and every third beat take only the active voice; with voice 2 active only its notes are taken.'"
+    },
+    "R18-X17-003": {
+      "verdict": "duplicate",
+      "duplicate_of": "R6-U01-002",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "True for both places: src/GuitarProWizard.Core/Editing/ScaleText.cs:53-57 (Matching) and src/GuitarProWizard.Core/Editing/PatternLibraryStore.cs:74-81 (Search) look for the typed text as one piece. R6-U01-002 repairs the same fault with one shared helper; these are two more callers of one line each, so no own task. All other search boxes were listed by script: Find a tool and both key lists compare word by word already, the box Go to is a jump and no filter, and the preset list is R17-W16-003. ADD TO SS-QB6-C09-C08 (R6-U01-002): 'Use the shared helper in two more places: ScaleText.Matching (Find in the Fretboard pane) and PatternLibraryStore.Search. In the Pattern library each word may stand in the name or in the folder. Both lists keep their order. The sentence for an empty list comes with R16-T12-004, a later task, and is not part of this one. Tests: pentatonic minor finds Minor Pentatonic, minor harmonic finds Harmonic Minor, PENT still finds both pentatonic scales, no such scale finds none; a pattern Slow groove in the folder Funk is found with funk groove.'"
+    }
+  },
+  "extra": [
+    {
+      "id": "R18-VX17-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On a guitar track the same note is written twice into a chord when it is entered again in the piano roll and the old one sounds a little late or early",
+      "problem": "After Humanize, in a recorded take or in a MIDI song a note often sounds a few milliseconds beside its written place. When you enter the same note there again, with the keys, a MIDI keyboard, Insert, Merge MIDI or the Pencil, the piano roll does not see that it is there. On a drum or piano track the whole change is then refused, which is known (R3-D03-003). On a guitar or bass track it is worse, because nothing is refused: the note is put on a second string, so the chord holds it twice, for example the open B string and fret 4 of the G string. No message says so, it sounds louder, and the tab asks for a finger that is not needed.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollStepEntry.cs:53 (EnterChord, for the computer keyboard and the MIDI keyboard), src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:112 (Insert) and src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiImport.cs:58-59 (Add) compare only the moment at which a note sounds. src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:135-146 (AddNoteResult, the Pencil and a double-click on empty space) asks nothing; its only guard is that a click on a note is no click on empty space, and a late note begins to the right of its written place. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:311 (GroupByStart) puts notes with the same written start into one chord. Worked through: open B string (B3) at tick 0, sounding at tick 20; B3 entered at tick 0. 20 is not 0, so the note is not left out. In the chord the old note keeps its string, src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:748-756 (ChooseFreeStrings) counts this string as taken, and B3 goes to the next string with fret 4. Only a pitch that no other string has, such as the low open E, is refused, together with the whole chord. The refusal at src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:799 is for tracks without strings only. R3-D03-003 names Insert, step entry and Merge MIDI, but only for drums, its tests are drum tests, and the Pencil is not among its places. Duplicate into time needs nothing: SS-QB5-C10-B03 already compares its copies by the written place.",
+      "how_to_see": "Guitar track, one open B string on beat 1, Humanize so that it sounds a little late. Open the piano roll, switch on Keyboard entry, put the cursor on beat 1 and play the key for B3. The tab then shows 0 on the B string and 4 on the G string.",
+      "root_cause": "The question whether a note is there already is answered by the sound and not by the written place, and on a track with strings the planner finds a second string instead of refusing.",
+      "fix": "ADD TO SS-QB-C10-B11 (R3-D03-003): 'The fault is not only one of drums. On a track with strings nothing is refused: the same note is put on a second string of the chord, without a message. So HasNoteWrittenAt is used for every kind of track in Insert, in step entry and in Merge MIDI. One more place uses it: RollGestureResults.AddNoteResult for tracks that are not drums. When the note is written there already, the Pencil and the double-click draw nothing and say the sentence of Insert: There is already a note here. Tests with a guitar track and an open B string that sounds 20 ticks late, and one that sounds 20 ticks early: step entry of B3 alone changes nothing and says that the notes are there already; step entry of B3 and E4 adds only E4; Insert is refused; Merge MIDI adds only the notes that are missing; a click with the Pencil just before the late note adds nothing; another pitch on the same beat is added as today.'",
+      "open_task": null
+    },
+    {
+      "id": "R18-VX17-002",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "In the Editor's song list a screen reader does not say that a song from a recording still has notes to check, nor that a song is pinned",
+      "problem": "Beside the name of a song made from a recording the files panel shows, for example, '12 to check'. Such a song is left out of every run until its notes are checked. A blind user who goes through the list hears only the name. The pin sign before a pinned song is not spoken either.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:135 gives every line of the list the spoken name {Binding Name}. The words '12 to check' are a second text in the line (src/GuitarProWizard.App/EditorView.xaml:159, text from src/GuitarProWizard.App/ViewModels/FileNodes.cs:51, ToCheckText) and the pin is a picture (src/GuitarProWizard.App/EditorView.xaml:157); neither belongs to the spoken name, and no help text is set. docs/manual/guide.md:2148 says that a song with notes to check does not enter a run. Found with a script that lists every template of the App project with two or more bound texts: 13 templates. Besides the three places of R17-VU09-001 this is the only one left; the others have a spoken name with the whole text (steps of the Audio page, results), are cells of tables, or are known (R1-U09-008 Find a tool, R9-K15-003 tool windows). Not tried with a screen reader, therefore 'likely'.",
+      "how_to_see": "Make a song from a recording and leave some notes unchecked. In the Editor go to its line in the files panel with the arrow keys while Narrator runs: only the name is spoken.",
+      "root_cause": "The spoken name holds the first text of the line only, as in the preset list.",
+      "fix": "ADD TO SS-QB17-C18-C01 (R17-VU09-001): 'One more list has the same fault: the songs in the files panel of the Editor. SongEntry gets one property with the words for the line: Pinned, when it is pinned, and the text of ToCheckText, when there is one, joined with a comma; it changes together with IsPinned and ToCheck. The style of the list lines in EditorView.xaml sets AutomationProperties.HelpText to it; folders have no such words. The spoken name stays the name. Live check with Narrator: a line says the name and then 12 to check, a plain song says only its name.'",
+      "open_task": null
+    },
+    {
+      "id": "R18-VX17-003",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide's chapter 'Questions and problems' also has no answer when a MIDI keyboard does nothing, and none for songs made from a recording that are left out of a run or count twice as fast",
+      "problem": "Somebody plugs in a MIDI keyboard, presses keys and nothing happens. Or a song made from a recording is skipped by every run, or its bars go by twice as fast as the music. The chapter 'Questions and problems' does not speak of any of these. The answers are in the guide, but in the middle of the chapters about the piano roll and about audio.",
+      "proof": "docs/manual/guide.md:2349-2397 is the whole chapter; none of its questions names a keyboard, a recording or the Audio page. The answers: docs/manual/guide.md:1816-1820 (switch the keyboard on under Settings, MIDI input; the line 'In use by another program'), docs/manual/guide.md:2148 (a song with notes to check does not enter a run) and docs/manual/guide.md:2110 (Half and Double when the tempo is twice as fast or as slow). Searched as a reader would: 'keyboard does not', 'keyboard is not', 'no MIDI', 'too fast', 'wrong tempo' and 'half the tempo' have no place in the guide. R17-W16-005 adds six questions about the Editor and none of these.",
+      "how_to_see": "Open the guide in the browser, go to 'Questions and problems' and look for 'MIDI keyboard' or 'recording'.",
+      "root_cause": "The chapter was written before the Editor, the MIDI keyboard and the Audio page came.",
+      "fix": "ADD TO SS-QB17-C15-C03 (R17-W16-005): 'Two more questions in the same short form, each with a link. My MIDI keyboard does nothing: open Settings, MIDI input, and switch the keyboard on; when its line says In use by another program, close that program; to write notes with it, switch on MIDI keyboard in the Note menu. A song made from a recording is left out of a run, or counts twice as fast: check the notes in the Editor first (F8 goes to the next one) and save the song; on the result page of the Audio area press Half or Double. The test then asks for eight questions.'",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,338 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB6-C04-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.715803797,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C04-C04"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T11:31:10Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "23e3808d",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T23:46:17Z",
+      "updated_at": "2026-12-25T13:14:31Z",
+      "completed_at": "2026-12-25T13:14:31Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "23e3808d"
+  },
+  "task": {
+    "title": "Fix R6-G05-001 + R6-G05-002: After a legato slide the second note plays at the pitch of the first one when it slides on, has vibrato, or another note is picked…",
+    "objective": "R6-G05-001: Add one step to MidiWriter.Draft before NotePerformanceMidi.Apply, for example a class LegatoSlideWheel in Export. Work out for each target of a legato slide the distance in semitones from the note that really sounds (follow the legato slide origins back to the start). (1) The target only slides or has note vibrato, and its channel is that of the sounding note: add distance x 512 to the wheel events the target itself makes (also those of its tied pieces) and put one event with that value at its start. Move only the target's own events: on its first tick lies the end of the glide before it, on its last tick the start event of the next note, and these must stay. The surest place is a thin IMidiFileHandler around alphaTab's handler, because AddNoteBend is given the key of the note that makes the event; it also makes repeats right without a search. (2) In every other case start the target as a note of its own: a note-on with its key, loudness and end on the channel alphaTab chose for it, the sounding note ends there, and the wheel of that channel starts at the target's own first value. That is needed when the target has a bend, a whammy bar or beat vibrato; when the first note has a bend or whammy bar; when another note is picked in the target's beat; when the notes of a chord have different distances; and when the sum leaves the wheel's range (R6-G05-002). A target with a trill or tremolo writes its own strokes already, so there only end the first note and centre the wheel. Tests in ScoreWritersTests: 5-7-9 with two legato slides gives 9216 at the second and 10240 at the third note and no value under 9216 during the second; vibrato, slide out and a tied target with vibrato move around the target's pitch; a target with a bend sounds its bend from its own pitch; 5 to 7 with an open string picked together with the 7 sounds as 7; the same inside a repeat; a single slide to a plain note keeps its bytes. R6-G05-002: Keep the value of every pitch wheel event between 0 and 16383, in the handler or step of R6-G05-001 or directly after generator.Generate() in MidiWriter.Draft. That repairs shift slides (the glide stops at the edge and the next note is picked at its own pitch) and also a legato slide of exactly 16 semitones up (16383 is right to 1/500 of a semitone). For a legato slide, or a run of legato slides, whose sum is more than 16 semitones up or down, also start the target as a note of its own (case 2 of R6-G05-001). Keep the range message at 16, because all exact curves count on it. Tests in ScoreWritersTests: slides 7 to 23, 7 to 24, 22 to 6 and 22 to 0, shift and legato: the wheel never changes direction during the glide, and the second note sounds at its written pitch.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-G05-001, R6-G05-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Export/ScoreWritersTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NotePerformance.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R6-G05-001 (high, sound): A legato slide glides from one note to the next without picking again. When the note it arrives at slides on or has vibrato, the sound jumps back to the first note's pitch. Example: 5 slides to 7 slides to 9 on one string. You hear 5, 7, then 5 again in the middle of the second note, and the last note sounds as 7 instead of 9. A slide from 5 to 7 with vibrato on the 7 shakes around the 5. The same jump back comes when another string is picked together with the second note. When the second note has a bend or a whammy bar move, its pitch is right but the bend or the move is not heard at all; when the first note has one, the glide is missing and the second note keeps the first one's pitch. This is wrong in Play, in the MIDI files of a run and of the Editor, in dragged MIDI and in the WAV. In the 201 .gp songs of the input folder about 2,790 slides in 77 songs jump back because of a slide or vibrato, and about 390 more in 14 songs because of another picked note. Fix: Add one step to MidiWriter.Draft before NotePerformanceMidi.Apply, for example a class LegatoSlideWheel in Export. Work out for each target of a legato slide the distance in semitones from the note that really sounds (follow the legato slide origins back to the start). (1) The target only slides or has note vibrato, and its channel is that of the sounding note: add distance x 512 to the wheel events the target itself makes (also those of its tied pieces) and put one event with that value at its start. Move only the target's own events: on its first tick lies the end of the glide before it, on its last tick the start event of the next note, and these must stay. The surest place is a thin IMidiFileHandler around alphaTab's handler, because AddNoteBend is given the key of the note that makes the event; it also makes repeats right without a search. (2) In every other case start the target as a note of its own: a note-on with its key, loudness and end on the channel alphaTab chose for it, the sounding note ends there, and the wheel of that channel starts at the target's own first value. That is needed when the target has a bend, a whammy bar or beat vibrato; when the first note has a bend or whammy bar; when another note is picked in the target's beat; when the notes of a chord have different distances; and when the sum leaves the wheel's range (R6-G05-002). A target with a trill or tremolo writes its own strokes already, so there only end the first note and centre the wheel. Tests in ScoreWritersTests: 5-7-9 with two legato slides gives 9216 at the second and 10240 at the third note and no value under 9216 during the second; vibrato, slide out and a tied target with vibrato move around the target's pitch; a target with a bend sounds its bend from its own pitch; 5 to 7 with an open string picked together with the 7 sounds as 7; the same inside a repeat; a single slide to a plain note keeps its bytes."
+      },
+      {
+        "id": "FR-002",
+        "description": "R6-G05-002 (medium, sound): A very wide slide goes past what the pitch wheel can hold (16 semitones). The number then starts again at the other end: a slide up from fret 7 to 24 suddenly drops 16 semitones below the 7, and a slide down from 22 to 0 ends with a jump 10 semitones above the first note. With a legato slide the wrong pitch stays for the whole next note, also when it goes up exactly 16 frets, such as 7 to 23. The input folder has 31 slides that sound wrong in 10 of the 201 .gp songs (13 legato, 18 shift), for example in Killing in the Name, Rock You Like A Hurricane, T.N.T. and Raining Blood. Fix: Keep the value of every pitch wheel event between 0 and 16383, in the handler or step of R6-G05-001 or directly after generator.Generate() in MidiWriter.Draft. That repairs shift slides (the glide stops at the edge and the next note is picked at its own pitch) and also a legato slide of exactly 16 semitones up (16383 is right to 1/500 of a semitone). For a legato slide, or a run of legato slides, whose sum is more than 16 semitones up or down, also start the target as a note of its own (case 2 of R6-G05-001). Keep the range message at 16, because all exact curves count on it. Tests in ScoreWritersTests: slides 7 to 23, 7 to 24, 22 to 6 and 22 to 0, shift and legato: the wheel never changes direction during the glide, and the second note sounds at its written pitch."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R6-G05-001: Add one step to MidiWriter.Draft before NotePerformanceMidi.Apply, for example a class LegatoSlideWheel in Export. Work out for each target of a legato slide the distance in semitones from the note that really sounds (follow the legato slide origins back to the start). (1) The target only slides or has note vibrato, and its channel is that of the sounding note: add distance x 512 to the wheel events the target itself makes (also those of its tied pieces) and put one event with that value at its start. Move only the target's own events: on its first tick lies the end of the glide before it, on its last tick the start event of the next note, and these must stay. The surest place is a thin IMidiFileHandler around alphaTab's handler, because AddNoteBend is given the key of the note that makes the event; it also makes repeats right without a search. (2) In every other case start the target as a note of its own: a note-on with its key, loudness and end on the channel alphaTab chose for it, the sounding note ends there, and the wheel of that channel starts at the target's own first value. That is needed when the target has a bend, a whammy bar or beat vibrato; when the first note has a bend or whammy bar; when another note is picked in the target's beat; when the notes of a chord have different distances; and when the sum leaves the wheel's range (R6-G05-002). A target with a trill or tremolo writes its own strokes already, so there only end the first note and centre the wheel. Tests in ScoreWritersTests: 5-7-9 with two legato slides gives 9216 at the second and 10240 at the third note and no value under 9216 during the second; vibrato, slide out and a tied target with vibrato move around the target's pitch; a target with a bend sounds its bend from its own pitch; 5 to 7 with an open string picked together with the 7 sounds as 7; the same inside a repeat; a single slide to a plain note keeps its bytes. R6-G05-002: Keep the value of every pitch wheel event between 0 and 16383, in the handler or step of R6-G05-001 or directly after generator.Generate() in MidiWriter.Draft. That repairs shift slides (the glide stops at the edge and the next note is picked at its own pitch) and also a legato slide of exactly 16 semitones up (16383 is right to 1/500 of a semitone). For a legato slide, or a run of legato slides, whose sum is more than 16 semitones up or down, also start the target as a note of its own (case 2 of R6-G05-001). Keep the range message at 16, because all exact curves count on it. Tests in ScoreWritersTests: slides 7 to 23, 7 to 24, 22 to 6 and 22 to 0, shift and legato: the wheel never changes direction during the glide, and the second note sounds at its written pitch."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C04-C04: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R6-G05-001: In MIDI the target of a legato slide is still the first note with the wheel moved, but alphaTab writes everything that belongs to the target, or is picked with it, as if the target had been picked itself.",
+      "Root cause R6-G05-002: The pitch-wheel value is not kept inside 0 to 16383 before it is written.",
+      "Proof R6-G05-001: src/GuitarProWizard.Core/Export/ScoreWriters.cs:144 (MidiWriter.Draft) takes alphaTab's events as they are; the steps after it at :145-147 do not look at slides. alphaTab 1.8.4, MidiFileGenerator.cs: the target of a legato slide gets no note of its own (:1113), so the first note goes on sounding and only the pitch wheel makes the new pitch; the target sets no wheel value at its start either (:1071 gives -1). But every movement of the target counts from the wheel's centre, the pitch of the FIRST note: _generateSlide starts at value 0 (:1442) and ends at the distance from the target to the next note only (:1443), _generateVibrato has 0 as its base (:1377). Worked through for 5-7-9 in quarters (960 ticks): wheel 8192 at 480, 9216 at 960, no event at 960 from the 7, 8192 again at 1440, 9216 at 1920, and it stays 9216 to 2880 (needed: 10240). With slight vibrato on the 7: 8064 to 8320 every 16 ticks from 960 on, 8192 at 1920 (needed: around 9216). Another note picked in the target's beat writes 8192 at that tick (:1071-1075) on the same channel, after the 9216 of the glide, and MidiTrack.AddEvent keeps that order. A bend, whammy bar or beat vibrato of the target is written on the track's SECOND channel (_needsSecondaryChannel :1005, _determineChannel :1014), while the first note sounds on the first channel: the pitch stays at the target and the movement is silent (only when a track has the same number for both channels does it jump back). When the first note has the bend or whammy bar, :1097-1104 write that and never the slide. Play uses the same events (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:183), the run too (src/GuitarProWizard.Core/Batch/PartWriter.cs:184). The only test of a slide's sound, tests/GuitarProWizard.Tests/Export/ScoreWritersTests.cs:273, has one slide to a plain note. Counted again with a reader written for this check: 9,144 legato slides; without those to the same fret the target slides in 2,620 cases (68 songs), has vibrato in 178 (29 songs), a bend, whammy bar or beat vibrato on the second channel in 23, a trill or tremolo in 10; the first note has a bend or whammy bar in 54 (5 songs); another note is picked with a plain target in 394 (14 songs).",
+      "Proof R6-G05-002: src/GuitarProWizard.Core/Export/ScoreWriters.cs:142 makes the events with alphaTab's handler and nothing after it limits the wheel. alphaTab 1.8.4: GetPitchWheel gives 8192 + 512 for each semitone (MidiFileGenerator.cs:1413-1416) and _generateSlide uses the full distance without a limit (:1443). AlphaSynthMidiFileHandler.AddBend (:127) cuts only at 16384, one too high, and has no lower limit; PitchBendEvent.WriteTo then writes 7 + 7 bits. So +16 semitones = 16384 is written as 0 (16 semitones down), and -22 semitones = -3072 is written as 13312 (10 semitones up). The highest value the file can hold is 16383. The Editor's own curves are checked for this range (src/GuitarProWizard.Core/Editing/NotePerformance.cs:32), slides are not. Play reads the same bytes (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:201). Real cases: 'Rage Against The Machine-Killing in the Name.gp' track 2, bars 98, 99 and 101, legato 7 to 23; 'Scorpions-Rock You Like A Hurricane-05-23-2026.gp' track 2, bar 90, legato 22 to 0; 'Galneryus - A Far Off Distance.gp' track 11, bar 16, shift slide 28 to 0. No bend or whammy bar move in these songs goes past the range.",
+      "Other findings named here: R16-T03-001 = task SS-QB-C04-A06 (Humanize and Randomize take the short sound off palm-muted, dead and staccato notes and stop let-ring notes from ringing); R4-E17-006 = task SS-QB-C04-C04 (With a tied note under a crescendo or diminuendo, the first note after the line gets louder or softer too).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R6-G05-001: The step that builds the pitch line of a note also adds the marks alphaTab leaves out (R7-H15-002): first bend, whammy bar or slide, then vibrato on top of it. Every movement starts at the pitch the sounding note has at that moment (R7-H15-003), and a bend that alphaTab stretches over a held note ends where the slide out of that held note begins, so that two movements never write the wheel in turns. Case (2) also holds when the note the legato slide starts from is palm muted, dead or staccato (R7-H15-005): its sound ends long before the slide, so start the target as a note of its own with its own length (short again when it is muted too). Test: palm-muted 5 legato to a plain 3, to a palm-muted 3, and a dead note to 3 each give a note-on for the second note at its written start.",
+      "R6-G05-001: (R12-N20-002; goes before the plan where the two differ) HasOwnStart is there already from SS-QB-C04-C04 (R4-E17-006), which was built before this task. Extend it here: it is also true for the target of a legato slide that this step starts as a note of its own, so this step runs first and gives the answer. Test: such a target with an exact loudness keeps it, under a crescendo it gets its own share, and the next note of the same pitch is not changed in its place.",
+      "R6-G05-001: (R13-VP26-001; goes before the plan where the two differ) Four commits, each with its tests, in place of one for each finding. First the target of a slide that keeps ringing (case 1). Then the target that starts as a note of its own (case 2, with HasOwnStart). Then the limits of the wheel (R6-G05-002). Last the marks that alphaTab leaves out, with every movement starting at the pitch of that moment.",
+      "R6-G05-001: Case (2) also holds when the note a legato slide starts from has an exact length of its own (LengthTicks: set with Change durations, by dragging the end in the piano roll, or by Humanize in an older version; R16-T03-001). That length is the length of its own written beat or beats, so start the target as a note of its own with its own length and loudness, else it is silent. Tests: a legato pair with LengthTicks 240 and with 475 on the first note has a note-on for the second note at its written start; without an exact length the bytes stay the same.",
+      "R6-G05-001: (R17-W01-003) Case (2) also holds when the note the legato slide starts from is tremolo picked or trilled and the second note is plain: start the second note as a note of its own, with its key, loudness and length, at its written start. That the strokes of the first note end there is the work of SS-QB7-C04-B07, a later task."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R6-G05-001 no longer happens. How to see it: Write 5, 7 and 9 as quarter notes on one string, give the 5 and the 7 a legato slide and press Play: the last note sounds two frets too low. Or open 'Metallica-Sad But True-06-01-2026.gp', third track, bar 76: the 7 after the slide from 5 has vibrato and sounds as a 5. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R6-G05-002 no longer happens. How to see it: Write fret 7 and fret 23 on one string, give the 7 a legato slide and press Play: the second note is far below the first one instead of high above it. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreWritersTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

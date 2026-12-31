@@ -1,0 +1,338 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB6-C09-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.9407972192307,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C09-B05",
+      "SS-QB-C10-C02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T14:30:02Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "34f0c9b4",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T23:47:07Z",
+      "updated_at": "2026-12-27T14:58:44Z",
+      "completed_at": "2026-12-27T14:58:44Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "34f0c9b4"
+  },
+  "task": {
+    "title": "Fix R6-G07-001: Choosing what is there already (same note length, Rest on a rest, Clear bar on an empty bar, same tempo, same view, same sound) adds an empty u…",
+    "objective": "R6-G07-001: Refuse with a true sentence when nothing would change, but ask the question where the person starts the command wherever the same command is also a step of a bigger one: EntryCommand (src/GuitarProWizard.Core/Editing/NoteEntry.cs:10) and TempoRampCommand take everything back when one step is refused, so a refusal inside such a step would break the bigger command. (1) Length, in SetLengthCommand: refuse with 'The selected notes have this length already.' only when every beat has the length and there is no run of two or more plain rests with dots (Redivide writes those anew without dots). NoteEntry.SetLength keeps the length for the next note and answers Done([]) without a step and without a message. (2) Rest, in EditorToolbar.Rest: 'The selected beats are rests already.' when no selected beat has a note; not in DeleteBeatsCommand.LeaveRests, because DeleteSelectionCommand gives it rests of a tuplet together with notes, and a refusal there would stop the whole Delete. (3) Delete, in DeleteSelectionCommand: leave rests of a tuplet out of noteBeats, and refuse when nothing else is selected ('A rest inside a tuplet stays: it keeps the group whole.'). (4) Clear bar, in ClearBarsCommand: 'The bar is empty already.' only when voice 1 has exactly the rests the command would write, none of them carries a text, chord, lyrics, mark or sound change, and the other voices are empty; in every other case it does change something. (5) Spelling, in EditorMenu.Spell: leave out the notes that are spelled so and refuse when none is left; not in SpellingCommand, whose steps run inside one EntryCommand. (6) Arrange into bars, only for the tool (src/GuitarProWizard.Core/Editing/EditorTools.cs:624), for example with a flag of the command: compare the planned pieces with the beats that are there and say 'The music fits its bars already.' Not for the call in TimeSignatureCommand (src/GuitarProWizard.Core/Editing/BarCommands.cs:617): with 3/4 to 6/8 the music fits already, and a refusal would make the time signature say that the notes could not be laid out again. (7) Tempo: one question TempoCommand.IsThere(score, bar, tempo), true for a visible start mark with this value that is not a gradual change, asked by the Tempo window, Tempo changes, Details and the tap of the piano roll, with 'Bar 5 has this tempo already.' Not in TempoCommand.Apply: a new song already has a hidden mark of 120 from alphaTab, so every new song at 120 would fail (src/GuitarProWizard.Core/Editing/EditorSongs.cs:69), and a ramp that meets a bar with the right tempo would be taken back whole (src/GuitarProWizard.Core/Editing/TempoRamp.cs:75). (8) View, in SetStaffViewCommand (one caller): 'The track is shown like that already.' when all its staves have both switches so. (9) Sound: the list keeps the short names and leaves out the General MIDI name of the same program; SetInstrument compares the program before it asks the question. Test: one table in the style of UndoTests that runs each of these from its entry point with the value that is there, and expects EditHistory.UndoSteps 0, IsModified false and an unchanged redo list; and these must still work: a new song at 120, a tempo ramp over a bar that has one of its tempos, 3/4 to 6/8 without a message, Delete over notes and triplet rests together, Clear bar on a rest with a text or in a bar with two voices. Do it together with R4-E12-003.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-G07-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditHistory.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteEntry.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ArrangeIntoBarsCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TempoTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TempoChangesWindowState.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R6-G07-001 (low, functional): Click the 1/4 button while the cursor is on a 1/4 note, which is natural when you want to choose the length for the next note. The song stays exactly as it was, but the app counts it as an edit: the dot for unsaved changes appears, closing asks to save, one Undo seems to do nothing, and whatever could still be redone is gone. The same happens with Rest on selected rests, Delete on a rest inside a triplet, Clear bar on a bar that holds only its plain rest, 'Write as sharp' on a note that is written so already, Arrange into bars on bars that are right already, the tempo the bar has already, and Show with the view the track has already. In the Sound box of Details some sounds stand under two names, such as 'Acoustic guitar' and 'Acoustic Guitar (steel)': choosing the other name even asks 'Change the sound?' first and then changes nothing. Most other commands do it right and say, for example, 'The track sounds like that already.' Fix: Refuse with a true sentence when nothing would change, but ask the question where the person starts the command wherever the same command is also a step of a bigger one: EntryCommand (src/GuitarProWizard.Core/Editing/NoteEntry.cs:10) and TempoRampCommand take everything back when one step is refused, so a refusal inside such a step would break the bigger command. (1) Length, in SetLengthCommand: refuse with 'The selected notes have this length already.' only when every beat has the length and there is no run of two or more plain rests with dots (Redivide writes those anew without dots). NoteEntry.SetLength keeps the length for the next note and answers Done([]) without a step and without a message. (2) Rest, in EditorToolbar.Rest: 'The selected beats are rests already.' when no selected beat has a note; not in DeleteBeatsCommand.LeaveRests, because DeleteSelectionCommand gives it rests of a tuplet together with notes, and a refusal there would stop the whole Delete. (3) Delete, in DeleteSelectionCommand: leave rests of a tuplet out of noteBeats, and refuse when nothing else is selected ('A rest inside a tuplet stays: it keeps the group whole.'). (4) Clear bar, in ClearBarsCommand: 'The bar is empty already.' only when voice 1 has exactly the rests the command would write, none of them carries a text, chord, lyrics, mark or sound change, and the other voices are empty; in every other case it does change something. (5) Spelling, in EditorMenu.Spell: leave out the notes that are spelled so and refuse when none is left; not in SpellingCommand, whose steps run inside one EntryCommand. (6) Arrange into bars, only for the tool (src/GuitarProWizard.Core/Editing/EditorTools.cs:624), for example with a flag of the command: compare the planned pieces with the beats that are there and say 'The music fits its bars already.' Not for the call in TimeSignatureCommand (src/GuitarProWizard.Core/Editing/BarCommands.cs:617): with 3/4 to 6/8 the music fits already, and a refusal would make the time signature say that the notes could not be laid out again. (7) Tempo: one question TempoCommand.IsThere(score, bar, tempo), true for a visible start mark with this value that is not a gradual change, asked by the Tempo window, Tempo changes, Details and the tap of the piano roll, with 'Bar 5 has this tempo already.' Not in TempoCommand.Apply: a new song already has a hidden mark of 120 from alphaTab, so every new song at 120 would fail (src/GuitarProWizard.Core/Editing/EditorSongs.cs:69), and a ramp that meets a bar with the right tempo would be taken back whole (src/GuitarProWizard.Core/Editing/TempoRamp.cs:75). (8) View, in SetStaffViewCommand (one caller): 'The track is shown like that already.' when all its staves have both switches so. (9) Sound: the list keeps the short names and leaves out the General MIDI name of the same program; SetInstrument compares the program before it asks the question. Test: one table in the style of UndoTests that runs each of these from its entry point with the value that is there, and expects EditHistory.UndoSteps 0, IsModified false and an unchanged redo list; and these must still work: a new song at 120, a tempo ramp over a bar that has one of its tempos, 3/4 to 6/8 without a message, Delete over notes and triplet rests together, Clear bar on a rest with a text or in a bar with two voices. Do it together with R4-E12-003."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R6-G07-001: Refuse with a true sentence when nothing would change, but ask the question where the person starts the command wherever the same command is also a step of a bigger one: EntryCommand (src/GuitarProWizard.Core/Editing/NoteEntry.cs:10) and TempoRampCommand take everything back when one step is refused, so a refusal inside such a step would break the bigger command. (1) Length, in SetLengthCommand: refuse with 'The selected notes have this length already.' only when every beat has the length and there is no run of two or more plain rests with dots (Redivide writes those anew without dots). NoteEntry.SetLength keeps the length for the next note and answers Done([]) without a step and without a message. (2) Rest, in EditorToolbar.Rest: 'The selected beats are rests already.' when no selected beat has a note; not in DeleteBeatsCommand.LeaveRests, because DeleteSelectionCommand gives it rests of a tuplet together with notes, and a refusal there would stop the whole Delete. (3) Delete, in DeleteSelectionCommand: leave rests of a tuplet out of noteBeats, and refuse when nothing else is selected ('A rest inside a tuplet stays: it keeps the group whole.'). (4) Clear bar, in ClearBarsCommand: 'The bar is empty already.' only when voice 1 has exactly the rests the command would write, none of them carries a text, chord, lyrics, mark or sound change, and the other voices are empty; in every other case it does change something. (5) Spelling, in EditorMenu.Spell: leave out the notes that are spelled so and refuse when none is left; not in SpellingCommand, whose steps run inside one EntryCommand. (6) Arrange into bars, only for the tool (src/GuitarProWizard.Core/Editing/EditorTools.cs:624), for example with a flag of the command: compare the planned pieces with the beats that are there and say 'The music fits its bars already.' Not for the call in TimeSignatureCommand (src/GuitarProWizard.Core/Editing/BarCommands.cs:617): with 3/4 to 6/8 the music fits already, and a refusal would make the time signature say that the notes could not be laid out again. (7) Tempo: one question TempoCommand.IsThere(score, bar, tempo), true for a visible start mark with this value that is not a gradual change, asked by the Tempo window, Tempo changes, Details and the tap of the piano roll, with 'Bar 5 has this tempo already.' Not in TempoCommand.Apply: a new song already has a hidden mark of 120 from alphaTab, so every new song at 120 would fail (src/GuitarProWizard.Core/Editing/EditorSongs.cs:69), and a ramp that meets a bar with the right tempo would be taken back whole (src/GuitarProWizard.Core/Editing/TempoRamp.cs:75). (8) View, in SetStaffViewCommand (one caller): 'The track is shown like that already.' when all its staves have both switches so. (9) Sound: the list keeps the short names and leaves out the General MIDI name of the same program; SetInstrument compares the program before it asks the question. Test: one table in the style of UndoTests that runs each of these from its entry point with the value that is there, and expects EditHistory.UndoSteps 0, IsModified false and an unchanged redo list; and these must still work: a new song at 120, a tempo ramp over a bar that has one of its tempos, 3/4 to 6/8 without a message, Delete over notes and triplet rests together, Clear bar on a rest with a text or in a bar with two voices. Do it together with R4-E12-003."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C09-B05, SS-QB-C10-C02: this fix stands on it.",
+      "Root cause R6-G07-001: Each command must notice by itself that nothing changes. The rhythm commands, spelling, tempo, view and the sound command of Details were written without that check, and no test asks it of every command.",
+      "Proof R6-G07-001: src/GuitarProWizard.Core/Editing/EditHistory.cs:95 and :96 (Do): every command that answers with success goes on the undo list and the redo list is emptied; line 47 (IsModified) then says the song is changed. So a command must refuse when nothing changes, and these do not. (1) Length: src/GuitarProWizard.Core/Editing/NoteEntry.cs:298 (SetLength) and src/GuitarProWizard.Core/Editing/EditorToolbar.cs:72 run SetLengthCommand without comparing. With a quarter note and Duration.Quarter the beat gets the length and dots it has, the bar check passes, and src/GuitarProWizard.Core/Editing/RhythmCommands.cs:108 (RhythmCommand.Apply) answers Done. (2) Rest with a selection of rests: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:144 runs LeaveRests, whose Check (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:858) refuses only empty space, not rests. (3) Clear bar: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:110 runs ClearBarsCommand (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:647): a bar with one whole rest is cleared and gets one whole rest. (4) Spelling: src/GuitarProWizard.Core/Editing/EditorMenu.cs:422 and src/GuitarProWizard.Core/Editing/PitchCommands.cs:181 (SpellingCommand) write the mode without comparing. (5) Arrange into bars: src/GuitarProWizard.Core/Editing/ArrangeIntoBarsCommand.cs:15 has no 'nothing to do' case; for '0.6 2.6 3.6 5.6' in one 4/4 bar each beat gets the place it has and the command answers Done. (6) Tempo: src/GuitarProWizard.Core/Editing/BarCommands.cs:815 (TempoCommand.Apply) answers Done also when the start mark of the bar has this value. Reached with OK in the Tempo window (src/GuitarProWizard.Core/Editing/TempoTool.cs:35), with Change in Tempo changes (src/GuitarProWizard.Core/Editing/TempoChangesWindowState.cs:52), and from Details with '120.0' over '120', because src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:171 compares only the text. (7) View: src/GuitarProWizard.Core/Editing/EditorMenu.cs:396 and src/GuitarProWizard.Core/Editing/TrackCommands.cs:630 (SetStaffViewCommand) set the two switches without comparing. (8) Sound: the list joins the short names with the 128 General MIDI names (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:63). Program 25 is 'Acoustic guitar' and 'Acoustic Guitar (steel)', and programs 27, 33, 0 and 48 are listed twice as well. The other name differs as text, so the question comes and src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:409 runs SetInstrumentCommand with the same program; src/GuitarProWizard.Core/Editing/TrackCommands.cs:320 has no check, while ChangeSoundCommand has it (src/GuitarProWizard.Core/Editing/TrackCommands.cs:696). No test was found that expects a step in these cases. R4-E12-003, R1-C05-003, R1-C05-012 and R1-C11-010 are the same kind of fault in other commands; their fixes change only those commands.",
+      "Other findings named here: R4-E12-003 = task SS-QB-C10-C02 (Piano roll: Move to string with the string the notes are on already changes nothing but makes an undo step and marks the song as changed); R1-C05-003 = task SS-QB-C05-B01 (A Pitch or Octave change that changes no note makes an undo step that crashes, and Undo stays stuck on it); R1-C05-012 = task SS-QB-C05-C05 (Fill with rests cannot fill a bar with an incomplete triplet but says it worked, and each new run adds an empty undo step); R1-C11-010 = task SS-QB-C11-C02 (Remove sustain pedal does nothing but still makes an undo step when the pedal only touches the chosen time).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R6-G07-001: (R13-P25-001; goes before the plan where the two differ) Point 9 is there already from SS-QB-C09-B05, with the sentence The track sounds like that already. Only put it into the table of the test; that row may be green at once."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R6-G07-001 no longer happens. How to see it: Open a song, type a note, press Ctrl+Z (Redo is offered now). Put the cursor on a 1/4 note and click the lit 1/4 button. The dot for unsaved changes appears, Redo is grey and Undo offers 'Undo Set length 1/4'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~UndoTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

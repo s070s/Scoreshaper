@@ -1,0 +1,150 @@
+{
+ "id": "EXTRA",
+ "round": "r11",
+ "verdicts": {
+  "R11-VM21-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a correction of the planned repair, followed through the code by the checker."
+  },
+  "R11-VM21-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a correction of the planned repair, followed through the code by the checker."
+  },
+  "R11-VM21-003": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a correction of the planned repair, followed through the code by the checker."
+  },
+  "R11-VM21-004": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a correction of the planned repair, followed through the code by the checker."
+  },
+  "R11-VM21-005": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a correction of the planned repair, followed through the code by the checker."
+  },
+  "R11-VM21-006": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a correction of the planned repair, followed through the code by the checker."
+  },
+  "R11-VM21-007": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a correction of the planned repair, followed through the code by the checker."
+  },
+  "R11-VM21-008": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a correction of the planned repair, followed through the code by the checker."
+  },
+  "R11-VM12-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the planned repair must name the fade too."
+  },
+  "R11-VM02-001": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator: DeleteBarsCommand never looks at AlternateEndings of the bars that stay, MidiPlaybackController takes the mark of the last marked bar for bars without one, and JoinBars compares the raw marks."
+  },
+  "R11-VM02-002": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator: InsertBarsCommand looks at no repeat sign, and alphaTab opens the first repeat at bar 1 when no start sign comes before the end sign."
+  },
+  "R11-VM14-001": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator: EditorPage sets both switches only when the choice is on, so the values of the file stay in force when it is off, and the page then counts no joined bars."
+  },
+  "R11-VM15-001": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator: the tool has no StartWith and MapOf takes the map of the track only when the field is empty."
+  },
+  "R11-VM15-002": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator: StartWith sets only the single track, the ticks come back as bare numbers."
+  },
+  "R11-VM04-001": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator: BeatEndOf takes the longest changed note, CarryAcross puts the held note into the whole beat and goes on from its end, also when that lies after the end of the held note."
+  },
+  "R11-VM04-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: only curves drawn by hand can have this shape, because BendSimplifier reduces those of opened songs."
+  },
+  "R11-VM05-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a correction of the planned pairing by number, with its counts over all real songs."
+  },
+  "R11-VM16-001": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator in AlphaTab.Model/Note.cs (Finish): a Custom bend of three points that goes up and whose middle is not above its end becomes Bend and loses the middle point, so 0:0, 30:4, 60:4 opens as 0:0, 60:4. BendSimplifier runs after that. R1-U04-002 leaves old files out on purpose, so this is an issue of its own."
+  },
+  "R11-VM16-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the plans of R7-H07-005 and R6-G03-002 both want to stand straight after alphaTab, and only one order works."
+  },
+  "R11-VM18-001": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator in AlphaTab.Importer/MusicXmlImporter.cs: the notations (with tied) are read inside the loop over the children, the shift to the sounding pitch comes after the loop, so a start already shifted is compared with a stop still as written."
+  },
+  "R11-VM18-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator; stays marked as likely, because what other programs write needs a real file."
+  },
+  "R11-VM18-003": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator; stays marked as likely, because what other programs write needs a real file."
+  },
+  "R11-VM18-004": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator."
+  },
+  "R11-VM18-005": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator; stays marked as likely."
+  },
+  "R11-VM18-006": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator."
+  },
+  "R11-VM18-007": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a correction of the planned repair."
+  },
+  "R11-VM18-008": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator."
+  },
+  "R11-VU01-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator."
+  },
+  "R11-VU02-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator."
+  },
+  "R11-VU04-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator; stays marked as likely, the task looks in the running app first."
+  },
+  "R11-VU06-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator, with its counts over all bass tracks."
+  },
+  "R11-VU08-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a list of unsure notes that is lost makes an unchecked song count as checked."
+  },
+  "R11-VU10-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator; a correction of the planned repair, joined with R1-U10-008."
+  },
+  "R11-VU10-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the length check of Save is missing in these exports."
+  },
+  "R11-VU09-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator, with its count over the staffs without strings."
+  },
+  "R11-VU09-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator; stays marked as likely until a screen reader is tried."
+  }
+ }
+}

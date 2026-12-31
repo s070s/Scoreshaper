@@ -1,0 +1,45 @@
+{
+  "id": "K01",
+  "round": "r9",
+  "verdicts": {
+    "R9-K01-001": {
+      "verdict": "confirmed",
+      "why": "Worked out again with own values from src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:216 and the rounding in src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:330. Written 960 and 38 late, nudge -38: written at 900. 30 late, nudge -30: stays at 960. 40 early, nudge +40: written at 1020. Written 0 and 50 late, nudge -50: -60, refused. It is met in ordinary use: 31 ticks are 16 ms at 120 beats per minute, and players and sound devices are later than that. Whoever moves a recorded take 40 ms (77 ticks) earlier to take the delay out gets every note written a 1/64 early: a note at 1920 that sounds 89 late then sounds at 1932 and is written at 1860. Medium stands. The proposed rule was tried on 13 cases: it gives the beat in all of these, keeps a swung note's 153 when it moves by a quarter, and leaves notes without an offset as today. R4-E15-004 (SS-QB-C10-B20) and R5-F17-003 do not touch the move."
+    },
+    "R9-K01-002": {
+      "verdict": "changed",
+      "why": "The sums are right: 1/32 is 120, less 10 percent is 108, and 105 is nearest (src/GuitarProWizard.Core/Editing/LengthByCommand.cs:77); the 15 that are left have no rest (src/GuitarProWizard.Core/Building/BeatChunker.cs:64). One statement is wrong: after the whole bar is short by 480, Fill with rests does work. src/GuitarProWizard.Core/Editing/NoteEntry.cs:136 puts an eighth rest at the end; the bar is full, but the notes still stand too early. Only a gap under 30 cannot be filled, as after a change of one note. How often: 154 of the 201 real .gp files have 1/32 notes, none has a double-dotted 1/64 and one has a double-dotted 1/32. Low stands, and the fix is right.",
+      "problem": "Very short notes can get two dots. The time that is left over is then so small that the app has no rest for it and simply drops it. The bar is a little too short, gets its red mark, and all notes behind it come a little early against the other tracks. You need not choose this length yourself: Shorten by 10 percent on 1/32 notes picks it for you, and a whole bar of them ends up an eighth note too short. Fill with rests cannot repair the gap of a single note; for the whole bar it adds a rest at the end, but the notes still come too early.",
+      "how_to_see": "New song in 4/4, fill a bar with 1/32 notes, select one of them, Shorten by, Unit Percent, 10. The note becomes a double-dotted 1/64 and the bar gets a red mark; Fill with rests changes nothing. With all 32 notes selected the bar is an eighth note too short and the notes run ahead of the beat."
+    },
+    "R9-K01-003": {
+      "verdict": "changed",
+      "why": "Worked out again with the rule of src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:520: a quarter at 480 in 3 parts is written at 480, 780 and 1140, one at 1440 at 1440, 1740 and 2100, a half note on beat 2 at 960, 1620 and 2220, an eighth at 240 at 240, 420 and 540. But 6 and 12 parts look for shorter groups, so a quarter on an 'and' comes out clean in 6 and in 12 parts; they fail only when the note starts on a shorter value still. The title promised too much. It is no part of R4-E15-004, whose notes have an offset. Low stands: the sound is right and the fault shows only off the beat. The fix is right; its tests for 6 and 12 parts need other starts, because the named ones pass today.",
+      "title": "Chop notes in 3 parts writes a triplet only when the note starts on certain beats, else a crooked rhythm (6 and 12 parts at fewer places)",
+      "fix": "Let RollOperations.Chop hand over the groups: for each cut note one group of three from the note's own start for 3 parts, two for 6, four for 12. RollChangeCommand passes them to LayoutPlanner, and FindTupletCells adds them after the kept groups, when they lie inside one bar and overlap no kept group and NotesFillExactly holds; after that GridCells looks for the grid's groups as today. A note over a bar line stays as today. Tests: a quarter on the second eighth of a 4/4 bar in 3 parts, a quarter on the second 1/16 in 6 parts and on the second 1/32 in 12 parts, a half on beat 2 in 3 parts and on the second eighth in 6 parts, a quarter on the second eighth of a 7/8 bar, two selected notes with different starts, a chord; each time every new beat has 3:2 and the bar is full; the test for beat 1 stays; one undo gives the same bytes."
+    },
+    "R9-K01-004": {
+      "verdict": "confirmed",
+      "why": "Followed in alphaTab: Beat.UpdateDurations gives a grace note 30 ticks (a written 1/32) or 120 (an eighth), and Voice.Finish takes them from the beat before. So src/GuitarProWizard.Core/Editing/PickupTool.cs:114 counts 930 + 30 = 960 and keeps the lone grace note, and with a grace note at the start of the song 120 + 960 = 1080 cuts the first note. Counted in the songs in input: 72 of 201 .gp files have a grace note before the beat in bar 1, in 40 of them on the very first beat; of 296 .gp3 and .gp4 files 5, of 82 .gpx files 1; the .gp5 files were not counted. So the notes are common, but Pickup bar on such a song is rare: low stands. R2-B03-001 (SS-QB-C06-A05) names FitVoice, which the pickup tool calls, but not KeptBeats, and R7-H11-004 changes which end is cut and not how it is counted; build it after both."
+    },
+    "R9-K01-005": {
+      "verdict": "confirmed",
+      "why": "Worked out again: 7 x 137 = 959, so beat 3 starts at 1919 and src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:491 finds no unit for 1919 and 1921. In 1/16 notes 9:8 is 1917, 11:8 is 1914 and 13:8 is 1911 of 1920. The user has a way round only for one group of seven: with the cursor in another track of the bar the split works, because the check of the voices allows 1 tick. How often: in 10 of the 201 real .gp files (21 bars) a plain note or rest follows such a group in the bar, and R7-H07-004 counted 156 of all 1,162 songs. Low stands. R4-E07-002 (SS-QB-C06-B33) and R7-H07-004 have the same rounding, but neither names Split bar. The same rounding also stops Retrograde, see R9-VK01-001."
+    }
+  },
+  "extra": [
+    {
+      "id": "R9-VK01-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Retrograde over several bars is refused when one of them has a group of nine, eleven or thirteen notes, and blames a note at the bar line",
+      "problem": "Select two full bars and choose Retrograde. When one of the bars holds a group of 9, 11 or 13 notes, or a group of seven eighth notes, the tool refuses and says that a note would be cut at a bar line into a length that cannot be written. No note crosses a bar line: both bars are full and equally long. The user looks for a fault that is not there and has to turn each bar round alone and swap the bars by hand.",
+      "proof": "src/GuitarProWizard.Core/Editing/Retrograde.cs:181 (Layout) adds up DisplayDuration for the time of each bar and takes the same value for each beat. alphaTab cuts the length of each note of such a group to whole ticks, so nine 1/16 notes in 9:8 are 9 x 213 = 1917 and not 1920. Worked through: bar 1 has this group and a half note (1917 + 1920 = 3837), bar 2 four quarters (3840). Backwards, the four quarters go into bar 1: after three of them 957 ticks are left, the fourth takes 957, and 3 are left over. src/GuitarProWizard.Core/Editing/Retrograde.cs:18 (TickTolerance) allows 1, so the 3 ticks go into the next bar. The quarter now has two pieces, and src/GuitarProWizard.Core/Editing/Retrograde.cs:232 (AddPieces) refuses, because 957 cannot be written with rests. With the group in bar 2 the same happens the other way round. A group of seven 1/16 notes is 1 tick short and passes; seven eighths (1918 of 1920) or two groups of seven in one bar do not. R4-E07-002, R7-H07-004 and R9-K01-005 have the same rounding in other tools and do not name this one; R2-B03-014 is about a part of a triplet.",
+      "how_to_see": "New song in 4/4. Bar 1: nine 1/16 notes made a group 9:8 (Custom tuplet) and a half note. Bar 2: four quarters. Select both bars, Retrograde: refused with 'A note would be cut at a bar line into a length that cannot be written, so nothing was changed.' With a triplet in place of the group it works.",
+      "root_cause": "The room in the bars and the lengths of the beats are taken from alphaTab's rounded lengths, and the small difference counts as a piece of a note.",
+      "fix": "Build it with R4-E07-002 (SS-QB-C06-B33). In RetrogradeCommand.Layout use TupletTime.ExactDuration instead of DisplayDuration for the time of each bar and for each beat; the tolerance of 1 tick stays. Tests: two bars with 9:8, 11:8 and 13:8 in 1/16 and with 7:4 in 1/8, the group once in the first and once in the second bar, are turned round and every bar stays full; a group that really would cross a bar line is still refused with the tuplet sentence; undo gives the same bytes."
+    }
+  ]
+}

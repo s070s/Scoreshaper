@@ -1,0 +1,323 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C09-C06",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.6400143925,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C12-B18"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T07:41:08Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "bb0cca66",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:04Z",
+      "updated_at": "2026-12-27T08:20:16Z",
+      "completed_at": "2026-12-27T08:20:16Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "bb0cca66"
+  },
+  "task": {
+    "title": "Fix R4-E16-002: Typed notes and other short previews take over the loudness and the left-right place of the song that played before",
+    "objective": "R4-E16-002: Let EditorPlayback.PreviewOf and PreviewRunMidi always write the track's volume and pan before the notes, as the song does (Volume and Balance times 8, at most 127), and drop the withTrackVolume switch. For a track whose volume is 0 use the standard loudness in PreviewOf and PreviewRunMidi, so that typing is still heard; PadMidi keeps the silence it has today. Do the same for played keys: add volume and pan to LiveVoice (set in PianoRollViewModel.PublishLiveVoice and EditorViewModel.MidiKeyboard) and let MidiLiveSound.NoteOn send them with the instrument while no song plays; while a song plays it keeps sending the note only. Sounds on the drum channel follow the rule of R2-B10-005 and R3-U05-001 when that is built (the channel's volume stays full and the track's volume goes into the velocity), so build this after them. Correct the comment in PlaybackEngine.Stop. Tests in EditorPlaybackTests: PreviewMidi, PreviewPitchesMidi and PreviewRunMidi hold the volume and pan of the track before the first note. One in PlaybackEngineTests: a song with volume 16 and pan 0 is played and stopped, then a preview is played, and the last controllers 7 and 10 before its note are those of the preview's track. One for MidiLiveSound: a key struck with no song playing sends instrument, volume, pan and note, and with a song playing only the note.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R4-E16-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/WindowsMidiOutput.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/AddTrackChoices.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R4-E16-002 (low, sound): The Editor plays a short sound when you type a note, listen to a chord, test a string in the Tuning window or choose an instrument in Add track, and it sounds the keys you play on a MIDI keyboard. These sounds do not set the volume and the left-right place of the track, so they use what the last played song left behind. After playing a song whose first track is quiet or far left, the notes you type or play into another song are quiet or far left too, and silent when that track's volume was at 0. Before the first Play they sound at a standard loudness, whatever the mixer says. Fix: Let EditorPlayback.PreviewOf and PreviewRunMidi always write the track's volume and pan before the notes, as the song does (Volume and Balance times 8, at most 127), and drop the withTrackVolume switch. For a track whose volume is 0 use the standard loudness in PreviewOf and PreviewRunMidi, so that typing is still heard; PadMidi keeps the silence it has today. Do the same for played keys: add volume and pan to LiveVoice (set in PianoRollViewModel.PublishLiveVoice and EditorViewModel.MidiKeyboard) and let MidiLiveSound.NoteOn send them with the instrument while no song plays; while a song plays it keeps sending the note only. Sounds on the drum channel follow the rule of R2-B10-005 and R3-U05-001 when that is built (the channel's volume stays full and the track's volume goes into the velocity), so build this after them. Correct the comment in PlaybackEngine.Stop. Tests in EditorPlaybackTests: PreviewMidi, PreviewPitchesMidi and PreviewRunMidi hold the volume and pan of the track before the first note. One in PlaybackEngineTests: a song with volume 16 and pan 0 is played and stopped, then a preview is played, and the last controllers 7 and 10 before its note are those of the preview's track. One for MidiLiveSound: a key struck with no song playing sends instrument, volume, pan and note, and with a song playing only the note."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R4-E16-002: Let EditorPlayback.PreviewOf and PreviewRunMidi always write the track's volume and pan before the notes, as the song does (Volume and Balance times 8, at most 127), and drop the withTrackVolume switch. For a track whose volume is 0 use the standard loudness in PreviewOf and PreviewRunMidi, so that typing is still heard; PadMidi keeps the silence it has today. Do the same for played keys: add volume and pan to LiveVoice (set in PianoRollViewModel.PublishLiveVoice and EditorViewModel.MidiKeyboard) and let MidiLiveSound.NoteOn send them with the instrument while no song plays; while a song plays it keeps sending the note only. Sounds on the drum channel follow the rule of R2-B10-005 and R3-U05-001 when that is built (the channel's volume stays full and the track's volume goes into the velocity), so build this after them. Correct the comment in PlaybackEngine.Stop. Tests in EditorPlaybackTests: PreviewMidi, PreviewPitchesMidi and PreviewRunMidi hold the volume and pan of the track before the first note. One in PlaybackEngineTests: a song with volume 16 and pan 0 is played and stopped, then a preview is played, and the last controllers 7 and 10 before its note are those of the preview's track. One for MidiLiveSound: a key struck with no song playing sends instrument, volume, pan and note, and with a song playing only the note."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C12-B18: this fix stands on it.",
+      "Root cause R4-E16-002: A preview relies on the channel being in its plain state, but the reset message that Stop sends does not reset volume and pan.",
+      "Proof R4-E16-002: src/GuitarProWizard.Core/Editing/EditorPlayback.cs:508 (PreviewOf) writes the instrument and the notes; the channel volume (controller 7) only with withTrackVolume, which only src/GuitarProWizard.Core/Editing/EditorPlayback.cs:499 (PadMidi, the drum pads) sets, and never the pan (controller 10). src/GuitarProWizard.Core/Editing/EditorPlayback.cs:463 (PreviewRunMidi) writes no volume and no pan either. The song sets both at its start: alphaTab, MidiFileGenerator._generateChannel, writes volume and balance times 8. Example: song A, track 1 on channel 1 with volume 2 of 16 and balance 0: Play sends controller 7 = 16 and controller 10 = 0. Stop, src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:240, sends only controller 121 to the channels (src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:608), although its comment says that a short preview should then sound as it should. MeltySynth's Channel.ResetAllControllers sets back modulation, expression, pedal and bend, not volume and pan; src/GuitarProWizard.App/Sound/WindowsMidiOutput.cs:32 says the same of Windows' synth. Song B is opened, its track 1 also on channel 1 with volume 13: typing a fret goes through src/GuitarProWizard.Core/Editing/EditorTransport.cs:499 (EntrySound) and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2594 (HearEntry) to the same engine and synth. The settings sent before a play (src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:437, SendChase) are only those the preview holds, so volume 16 of 127 and hard left stay. src/GuitarProWizard.Core/Editing/AddTrackChoices.cs:78 (PreviewMidi) can use a new track, which then takes over the settings of channel 1. PlaybackEngineTests and EditorPlaybackTests have no test of a preview's volume after a song.",
+      "Other findings named here: R2-B10-005 = task SS-QB-C12-B18 (In the Editor the metronome and the count-in get quieter with the drum track's volume, and silent when it is at 0); R3-U05-001 = task SS-QB-C12-B18 (Two drum tracks share one volume and one pan: the slider of the first does nothing at the next Play, and the slider of the last changes both).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R4-E16-002: (R8-VJ07-001; goes before the plan where the two differ) On a drum track the volume of the track is worked into the velocity of a played key with the same class as in R3-U05-001, also while a song plays, because the drum channel itself is at full then. While a song plays a volume of 0 makes the key silent, as on other tracks; while none plays it counts as the standard loudness. A velocity above 0 never falls to 0 when the volume is above 0. The drum pads (PadMidi) use the same class and write the drum channel at full. The voice of the keys is given anew at every TrackMixer.LevelsChanged, so a slider that is being dragged counts at once, in the score and in the piano roll. Other tracks get the note only while a song plays. Tests for MidiLiveSound: a drum track at 8 of 16 gives half the velocity with and without a playing song; a guitar track gives the played velocity while a song plays; PadMidi holds controller 7 at 127.",
+      "R4-E16-002: A preview or played key that has a place in the song takes the volume and the pan in force at that place and not those kept with the track, from the same method that gives the instrument there (R12-N08-001); the values kept with the track are only for previews without a place: drum pads, tuning window, scale. The rule for a volume of 0 stays as planned and is used on the value in force.",
+      "R4-E16-002: (R15-S28-003; goes before the plan where the two differ) In place of the sentence that begins with A preview or played key that has a place in the song: this method comes only with SS-QB12-C09-C01, which stands on this task. Here every preview and every played key takes the volume and the pan kept with the track. Hand them to PreviewOf, PreviewRunMidi and LiveVoice as values of the call and do not read them inside, so the later task only changes where they come from. The rule for a volume of 0 works on the value that is handed over."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R4-E16-002 no longer happens. How to see it: Open a song, turn its first track almost to nothing in the mixer, press Play and Stop. Make a new song and type notes into its first track with Hear notes while entering them on: they are hardly heard until the new song has been played once. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PlaybackEngineTests|FullyQualifiedName~EditorPlaybackTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

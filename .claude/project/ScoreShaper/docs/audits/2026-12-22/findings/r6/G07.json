@@ -1,0 +1,63 @@
+{
+  "id": "G07",
+  "round": "r6",
+  "checked": [
+    "The rule itself: EditHistory.Do, Undo, Redo, Withdraw, JoinLast, IsModified: every command that answers with success becomes an undo step, sets the unsaved mark and empties the redo list",
+    "Note length: the length already set (key, toolbar button, side panel), dots, longer and shorter, triplet and other tuplets, split, join, tie and untie, Rest on a rest, Clear bar on an empty bar, Fill with rests on a full bar, Length by, Map subdivision",
+    "Notes: same fret, same string, same pitch name, same octave, spelling a note that is spelled so already, transposing by 0, fretboard, keyboard and drum panes",
+    "Loudness and exact playback: velocity commands, dynamics, hairpin, Humanize, Quantize, Swing, Groove, Change durations, Remove overlap, Clear exact playback, Bend ramp with the same values",
+    "Marks: all note effects and note marks, Clear techniques, slur, slide, fingering, barre, harmonic, trill, tremolo, vibrato, whammy, wah, golpe, rasgueado, flam, drum roll, rim shot, hi-hat, played keys: a second run with the same value",
+    "Bars: same time signature, key signature, tempo (side panel, Tempo window, Tempo changes window, tap tempo, ramp), repeat, ending, jump, section, barline, pickup, bar numbers, bars per line, clef, octave line, Clean up, Fix bar lengths, Arrange into bars on bars that are right already",
+    "Tracks: rename, sound in Details and in the track menu, volume, pan, Show (staff, tab, both) with the view the track has, move up and down at the end of the list, tuning, capo, instrument, double staff, Kit map OK without a change, keyswitch map",
+    "Voices and layout tools: copy and swap voices, move to voice, merge voices, Soloize, Half and double time, Close gaps, Lengthen into gaps, Displace, Repeat selected, Retrograde",
+    "Pitch tools: remap scale, diatonic steps, transpose, remap pitches, drum remap, mirror, reverse, rotate, harmonize, refret, each with a result equal to the notes",
+    "Texts: lyrics window with unchanged verses, chord name, chord box, chord builder, beat text, song information, staff names, grace notes",
+    "Clipboard: delete, cut, copy and paste with nothing selected, with rests and with empty space only",
+    "Piano roll: refusals of copy, paste, nudge, gate, length, legato, join, split, scale, stretch, snap, duplicates, tension, vibrato, pedal, step entry, MIDI file import, an empty recorded take",
+    "Tool windows: ToolRunner with OK without a change, Cancel, a refused OK, Repeat last tool with no last tool, tools with no selection",
+    "Notes from audio: Keep, Delete, Accept all, Next and Previous with no unsure note left",
+    "Save without changes, Save as and Save a copy cancelled, closing without changes, backup copies when nothing changed, exports cancelled",
+    "Start page: Preview and Process with no song found, the empty table, chips and search with no hits, Move chosen songs with nothing picked, Delete results and Undo with nothing to move"
+  ],
+  "already_known": [
+    "R1-C05-002",
+    "R1-C05-003",
+    "R1-C05-012",
+    "R1-C05-018",
+    "R1-C06-003",
+    "R1-C08-013",
+    "R1-C11-010",
+    "R1-C13-005",
+    "R2-B14-007",
+    "R2-U04-003",
+    "R2-U07-004",
+    "R3-D01-007",
+    "R3-D01-009",
+    "R4-E09-006",
+    "R4-E12-003",
+    "R5-F15-003"
+  ],
+  "not_checked": [
+    "Piano roll mouse drags back to the starting place, lane drags and the ruler drags: only the refusal sentences of the finished commands were read, not each gesture",
+    "Generators (pattern insert, progression, ostinato, Euclid, arpeggio), Merge tracks, Split into tracks, Duplicate section and Randomize when the result equals the music that is there",
+    "Windows of the stores (presets, scales, tunings, templates, patterns, bend presets): rename to the same name and save without a change",
+    "The command line with nothing chosen, SettingsValidator, the Audio Add-on screens with a recording without notes, Compare of two equal songs, the shortcut window with the same key again",
+    "Nothing was seen on screen (no app start allowed)"
+  ],
+  "findings": [
+    {
+      "id": "R6-G07-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Choosing what is there already (same note length, Rest on a rest, Clear bar on an empty bar, same tempo, same view, same sound) adds an empty undo step, marks the song as changed and throws Redo away",
+      "problem": "Click the 1/4 button while the cursor is on a 1/4 note, which is natural when you want to choose the length for the next note. The song stays exactly as it was, but the app counts it as an edit: the dot for unsaved changes appears, closing asks to save, one Undo seems to do nothing, and whatever could still be redone is gone. The same happens with Rest on selected rests, Clear bar on an empty bar, 'Write as sharp' on a note that is written so already, Arrange into bars on bars that are right already, the tempo the bar has already, and Show with the view the track has already. In the Sound box of Details some sounds stand under two names, such as 'Acoustic guitar' and 'Acoustic Guitar (steel)': choosing the other name even asks 'Change the sound?' first and then changes nothing. Most other commands do it right and say, for example, 'The track sounds like that already.'",
+      "proof": "src/GuitarProWizard.Core/Editing/EditHistory.cs:95 and :96 (Do): every command that answers with success goes on the undo list and the redo list is emptied; line 47 (IsModified) then says the song is changed. So a command must refuse when nothing changes, and these do not. (1) Length: src/GuitarProWizard.Core/Editing/NoteEntry.cs:298 (SetLength) and src/GuitarProWizard.Core/Editing/EditorToolbar.cs:72 run SetLengthCommand without comparing. With a quarter note and Duration.Quarter the beat gets the length and dots it has, the bar check passes, and src/GuitarProWizard.Core/Editing/RhythmCommands.cs:108 (RhythmCommand.Apply) answers Done. (2) Rest with a selection of rests: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:144 runs LeaveRests, whose Check (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:858) refuses only empty space, not rests. (3) Clear bar: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:110 runs ClearBarsCommand (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:647): a bar with one whole rest is cleared and gets one whole rest. (4) Spelling: src/GuitarProWizard.Core/Editing/EditorMenu.cs:422 and src/GuitarProWizard.Core/Editing/PitchCommands.cs:181 (SpellingCommand) write the mode without comparing. (5) Arrange into bars: src/GuitarProWizard.Core/Editing/ArrangeIntoBarsCommand.cs:15 has no 'nothing to do' case; for '0.6 2.6 3.6 5.6' in one 4/4 bar each beat gets the place it has and the command answers Done. (6) Tempo: src/GuitarProWizard.Core/Editing/BarCommands.cs:815 (TempoCommand.Apply) answers Done also when the start mark of the bar has this value. Reached with OK in the Tempo window (src/GuitarProWizard.Core/Editing/TempoTool.cs:35), with Change in Tempo changes (src/GuitarProWizard.Core/Editing/TempoChangesWindowState.cs:52), and from Details with '120.0' over '120', because src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:171 compares only the text. (7) View: src/GuitarProWizard.Core/Editing/EditorMenu.cs:396 and src/GuitarProWizard.Core/Editing/TrackCommands.cs:630 (SetStaffViewCommand) set the two switches without comparing. (8) Sound: the list joins the short names with the 128 General MIDI names (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:63). Program 25 is 'Acoustic guitar' and 'Acoustic Guitar (steel)', and programs 27, 33, 0 and 48 are listed twice as well. The other name differs as text, so the question comes and src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:409 runs SetInstrumentCommand with the same program; src/GuitarProWizard.Core/Editing/TrackCommands.cs:320 has no check, while ChangeSoundCommand has it (src/GuitarProWizard.Core/Editing/TrackCommands.cs:696). No test was found that expects a step in these cases. R4-E12-003, R1-C05-003, R1-C05-012 and R1-C11-010 are the same kind of fault in other commands; their fixes change only those commands.",
+      "how_to_see": "Open a song, type a note, press Ctrl+Z (Redo is offered now). Put the cursor on a 1/4 note and click the lit 1/4 button. The dot for unsaved changes appears, Redo is grey and Undo offers 'Undo Set length 1/4'.",
+      "root_cause": "Each command must notice by itself that nothing changes. The rhythm commands, spelling, tempo, view and the sound command of Details were written without that check, and no test asks it of every command.",
+      "fix": "Refuse with a true sentence when nothing would change, in each command as the others do. SetLengthCommand: when every beat has the length already; NoteEntry.SetLength still takes the length for the next note and answers Done([]) without a step and without a message. DeleteBeatsCommand.LeaveRests: 'The selected beats are rests already.' ClearBarsCommand: 'The bar is empty already.' SpellingCommand: leave out notes that are spelled so and refuse when none is left. ArrangeIntoBarsCommand: 'The music fits its bars already.' TempoCommand: refuse when the bar has one start mark with this value that is not a gradual change. SetStaffViewCommand: 'The track is shown like that already.' SetInstrumentCommand: the program is compared before the question is asked, and the Sound box lists each program once. Test: one table in the style of UndoTests that runs each of these commands with the value that is there, and expects EditHistory.UndoSteps 0, IsModified false and an unchanged redo list. Do it together with R4-E12-003.",
+      "open_task": null
+    }
+  ]
+}

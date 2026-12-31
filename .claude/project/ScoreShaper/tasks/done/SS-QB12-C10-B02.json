@@ -1,0 +1,354 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C10-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5098469593333,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB5-C10-B04",
+      "SS-QB5-C10-B03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T14:29:52Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "22b2ffaa",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:42:50Z",
+      "updated_at": "2026-12-26T15:08:29Z",
+      "completed_at": "2026-12-26T15:08:29Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "22b2ffaa"
+  },
+  "task": {
+    "title": "Fix R12-N15-001 + R12-VN15-001: Reverse order in the piano roll puts notes beside the beat when one of them is held a little longer than it is written",
+    "objective": "R12-N15-001: In FlipBackToFront and MirroredWrittenStart use note.WrittenStart + note.WrittenTicks as the end of a note; MovedWritten keeps the sounding length and the timing offset as it does now. ReachTicks stays for the checks against the end of the song and for overlaps. Tests in PianoRollEditCommandTests: four quarters whose second, and then whose last, sounds 1060 ticks (set with SetGate or a NotePerformance, not cut by a neighbour) give four quarters at 0, 960, 1920 and 2880; the long sound ends where the next note starts, as for every moved note (CutAt), and stays 1060 only when a rest follows it; a chord whose notes sound 960 and 1000 stays one beat; a swung or strummed selection keeps the offset of each note. The present tests stay as they are. R12-VN15-001: Make RollNoteBox.Of go from the earliest WrittenStart to the latest WrittenStart + WrittenTicks. The drawn box, the handles, the faint marks, the repeat button and StretchBox then all use the same written edges, which also fits the written distance of R5-U07-001. StretchedBoxNote stays as it is: the start, the sounding length and the timing offset are multiplied by the same factor. The box is drawn a little beside a note that sounds late or early, which is right, because the box says what is written. Build it after R5-U09-001 (SS-QB5-C10-B04), which changes the drag of the same edges. Tests in PianoRollSelectionExtrasTests: four quarters whose last sounds 1060, and four whose first has an offset of +20 and of -20, pulled from one bar to two bars give four half notes at 0, 1920, 3840 and 5760 with the offset and the sound twice as long; pulled to half a bar they give eighths; the left handle the same; the present tests stay.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-N15-001, R12-VN15-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChangeDurationCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiNoteValues.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/VoiceBuilder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollEditCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-N15-001 (medium, functional): Reverse order turns the order of the selected notes round. In a recorded take, in a MIDI file that somebody played, or after a longer sounding length was set, notes are often held a little longer than the score shows. Reverse order counts this extra ring as if it were written. A note that rings longer lands before the beat, in the score and in the sound, and the note before it is cut shorter. When the last selected note is the one that rings, all the other notes come late instead. Two notes of one chord that are not let go together are torn into two beats. The score is then full of tied pieces and tiny rests, and nothing says so. Notes that are held exactly as written, or shorter, are turned round correctly. Fix: In FlipBackToFront and MirroredWrittenStart use note.WrittenStart + note.WrittenTicks as the end of a note; MovedWritten keeps the sounding length and the timing offset as it does now. ReachTicks stays for the checks against the end of the song and for overlaps. Tests in PianoRollEditCommandTests: four quarters whose second, and then whose last, sounds 1060 ticks (set with SetGate or a NotePerformance, not cut by a neighbour) give four quarters at 0, 960, 1920 and 2880; the long sound ends where the next note starts, as for every moved note (CutAt), and stays 1060 only when a rest follows it; a chord whose notes sound 960 and 1000 stays one beat; a swung or strummed selection keeps the offset of each note. The present tests stay as they are."
+      },
+      {
+        "id": "FR-002",
+        "description": "R12-VN15-001 (medium, functional): Select a few notes in the piano roll and pull the right handle of the box to the grid line that makes them twice as long. In a recorded take, or a MIDI file that somebody played, the last note often rings a little longer than the score shows, and the first one often sounds a little early or late. The box counts from what is heard, so its edge does not lie on the grid. When you let go, the edge lies on the grid line but the notes between do not: they come more and more too early, up to a 1/32 in one bar, and the score fills with tied pieces and tiny rests. Nothing says so. With notes that sound exactly as written it works. Fix: Make RollNoteBox.Of go from the earliest WrittenStart to the latest WrittenStart + WrittenTicks. The drawn box, the handles, the faint marks, the repeat button and StretchBox then all use the same written edges, which also fits the written distance of R5-U07-001. StretchedBoxNote stays as it is: the start, the sounding length and the timing offset are multiplied by the same factor. The box is drawn a little beside a note that sounds late or early, which is right, because the box says what is written. Build it after R5-U09-001 (SS-QB5-C10-B04), which changes the drag of the same edges. Tests in PianoRollSelectionExtrasTests: four quarters whose last sounds 1060, and four whose first has an offset of +20 and of -20, pulled from one bar to two bars give four half notes at 0, 1920, 3840 and 5760 with the offset and the sound twice as long; pulled to half a bar they give eighths; the left handle the same; the present tests stay."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-N15-001: In FlipBackToFront and MirroredWrittenStart use note.WrittenStart + note.WrittenTicks as the end of a note; MovedWritten keeps the sounding length and the timing offset as it does now. ReachTicks stays for the checks against the end of the song and for overlaps. Tests in PianoRollEditCommandTests: four quarters whose second, and then whose last, sounds 1060 ticks (set with SetGate or a NotePerformance, not cut by a neighbour) give four quarters at 0, 960, 1920 and 2880; the long sound ends where the next note starts, as for every moved note (CutAt), and stays 1060 only when a rest follows it; a chord whose notes sound 960 and 1000 stays one beat; a swung or strummed selection keeps the offset of each note. The present tests stay as they are. R12-VN15-001: Make RollNoteBox.Of go from the earliest WrittenStart to the latest WrittenStart + WrittenTicks. The drawn box, the handles, the faint marks, the repeat button and StretchBox then all use the same written edges, which also fits the written distance of R5-U07-001. StretchedBoxNote stays as it is: the start, the sounding length and the timing offset are multiplied by the same factor. The box is drawn a little beside a note that sounds late or early, which is right, because the box says what is written. Build it after R5-U09-001 (SS-QB5-C10-B04), which changes the drag of the same edges. Tests in PianoRollSelectionExtrasTests: four quarters whose last sounds 1060, and four whose first has an offset of +20 and of -20, pulled from one bar to two bars give four half notes at 0, 1920, 3840 and 5760 with the offset and the sound twice as long; pulled to half a bar they give eighths; the left handle the same; the present tests stay."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB5-C10-B04, SS-QB5-C10-B03: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R12-N15-001: The mirror mixes the written place of a note with the length it is heard.",
+      "Root cause R12-VN15-001: The box that is stretched is measured by when the notes sound, but the written places are worked out from it.",
+      "Proof R12-N15-001: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:30 (FlipBackToFront) takes the end of the selection, and src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:185 (MirroredWrittenStart) the new written start of each note, from the written start plus ReachTicks. src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:155 (ReachTicks) is the longer of the written and the sounding length, so a place in the score is worked out from a length that is only heard. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:330 (OnGrid) then writes the note on the nearest 64th, so 30 ticks are enough to be seen. Where such lengths come from: a take keeps the exact length beside the rounded one (src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:117), up to half a grid step more, 120 ticks on the 1/16 grid; Fixed length percent above 100 and Change durations (src/GuitarProWizard.Core/Editing/ChangeDurationCommand.cs:48); a MIDI file (src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:84), where the extra ring is at most 60 ticks, because the end of a note goes to the nearest 1/32 and a longer overlap goes to another voice (src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:46 and :92). Worked out: four quarters written at 0, 960, 1920 and 2880. The second sounds 1060 (Change durations): it goes to 3840 - 2020 = 1820 instead of 1920 and is written at 1800. The last sounds 1060: the other three go to 1060, 2020 and 2980, written at 1080, 2040 and 3000. MIDI, the second sounds 1000: 1880, written at 1860, one 64th early. A chord whose two notes sound 960 and 1000, before a quarter: 960 and 920, written at 960 and 900, so the chord is torn in two. Humanize moves the ends by a few thousandths of a second only: that is heard, not seen, at normal tempos. The tests of the tool (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollEditCommandTests.cs:274 to 330) use only notes that sound as written.",
+      "Proof R12-VN15-001: src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:36 (RollNoteBox.Of) makes the box from the earliest sounding start to the latest sounding start plus ReachTicks. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:131 snaps the pulled edge to the grid, and src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:283 (RollBoxMap) divides the new width by the heard width. src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Scale.cs:129 (StretchedBoxNote) uses this factor for the written start too, and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:330 (OnGrid) writes it on the nearest 64th. Worked out: four quarters written at 0, 960, 1920 and 2880, the last one sounds 1060 ticks with a rest after it, so the box ends at 3940. Pulled to 7680 the factor is 1.949 and not 2: the written starts are 0, 1871, 3743 and 5614, written at 1860, 3720 and 5640, where 1920, 3840 and 5760 are right. Counted with a copy of the importer on 7 MIDI files on this PC: none of them has such notes as it is; made as if played (starts 8 ms, ends 15 ms scatter, a model) 97 of 202 bars get a wrong 64th when doubled. The tests (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollSelectionExtrasTests.cs:216) use notes that sound as written. R5-U09-001 is about the place of the press on a handle; its repair keeps this box. R5-U07-001 and R12-N15-001 are the same mix-up in Duplicate, Repeat and Reverse order and do not name the box.",
+      "Other findings named here: R5-U07-001 = task SS-QB5-C10-B03 (Duplicate after and the repeat button leave an empty bar after a swung or strummed loop, and put a humanized loop beside the beat); R5-U09-001 = task SS-QB5-C10-B04 (In the piano roll a press on the outer half of a handle of the selection box changes pitches, although the mouse was hardly moved or only moved sideways).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R12-N15-001 no longer happens. How to see it: In the piano roll write three quarter notes at the start of a bar with a rest after them. Select only the third and set Fixed length percent to 110. Select all three and choose Reverse order. The third note now starts the bar, but the other two stand two 64ths late and sound about a tenth of a beat late, and the score shows tied pieces and tiny rests. The same happens with a MIDI file whose notes overlap a little. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R12-VN15-001 no longer happens. How to see it: Write four quarter notes in bar 1 of the piano roll and leave bar 2 empty. Select only the last one and set Fixed length percent to 110. Select all four and pull the right handle of the box to the end of bar 2: the notes do not become four half notes; the second, third and fourth start before their beats. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollEditCommandTests|FullyQualifiedName~PianoRollSelectionExtrasTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

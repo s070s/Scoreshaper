@@ -1,0 +1,86 @@
+{
+  "id": "U03",
+  "round": "r9",
+  "checked": [
+    "Journey 'ninth' on paper with the songs at places 516, 807, 1098 and 227 of the sorted input folder (1,162 files), read from their bytes: 'Joe Satriani - Motorcycle Driver.gp3' (198 bars, tempo 166, three guitars, 92 bends, frets up to 24), 'Obscura-Akroasis.gp5' (249 bars, tempo 218, bars in 7/8, 4/4, 3/4, 2/4 and 6/8, seven-string guitars, a repeat start without an end, long section names), 'Unlucky Morpheus - Knight Of Sword (ver 2 by 360shadowsamu).gp' (213 bars, no title and no artist, one seven-string guitar, 1,940 notes, 2 grace notes), 'Cacophony - Images.gp4' (128 bars, 5/4, 15/8, 11/8 and more, tempo 140 at bar 1 and 151 at bar 15, chord names, groups of five)",
+    "Open from a phone or stick: Open song…, the drop on the Editor and on the first step, EditorSongs, RecentSongs, the place name above the music, the save questions, the words on a drive without a Recycle Bin",
+    "Find eight good bars and cut them out: selection, New part (NewPart, DeleteBarsCommand), the bar range of Print and Export, the ties at the edges",
+    "Make them easier: Soloize, Transpose, tempo, and which tools refuse with triplets, ties and grace notes",
+    "The count under the notes: the Lyrics window (LyricsText, LyricsPlan, SetLyricsCommand) with rests, held notes, grace notes, '+' and '&' as words, more words than notes",
+    "Chord boxes (ChordBox, ChordShapes, ChordBoxWindowState) and one line of explanation (BeatTextTool)",
+    "Print and PDF from the Editor (EditorPrint, EditorExport, SongParts, SheetRenderer, SheetWriter, SheetPdfWriter, PagePlanner), and the heading of a song without a title",
+    "Sound file for home (EditorAudioExport, AudioExportJob, the first folder and the first name of the save window)",
+    "The booklet of ten songs: pasting the pieces into one song (ClipboardCommands) and a run with 'One PDF per song'; the second edition with Letter and Large",
+    "Counted over the whole folder: 91 of 1,162 songs have no title (63 of 879 .gp3 to .gp5, 20 of 201 .gp, 8 of 82 .gpx); 519 of the 1,080 .gp3, .gp4, .gp5 and .gp songs have at least one grace note"
+  ],
+  "already_known": [
+    "R1-C06-002 (New part plays at 120: eight later bars of each of the four songs lose 166, 218, 168 and 151)",
+    "R1-C04-014 (long section names such as those of Akroasis run over the paper's edge)",
+    "R1-C18-012 (a wrong bar number closes the Print window)",
+    "R1-U03-001 (Print and PDF of the Editor are always A4 with normal notes, so the large edition cannot be made there)",
+    "R1-U03-003 (a chord box stands in a row above the first line, and not on the Editor's page)",
+    "R1-U03-004 (artist, notice and instructions are not printed, although the guide says so)",
+    "R1-U03-008 (the second, simpler drawing loses Concert pitch)",
+    "R1-C07-009 and R8-U10-002 (editing lyrics moves words)",
+    "R2-U03-003 (a song without a title is printed as 'Untitled')",
+    "R4-E11-002 (words on held notes in the Lyrics window)",
+    "R5-U05-004 (pasting bars of another time signature: holes, or 'Bar is full')",
+    "R1-U02-003 and R2-B16-001 (a second run into the same save folder)",
+    "R6-G16-002 (New part loses an earlier sound change)",
+    "R6-G17-001 (a lonely repeat end after New part)",
+    "R6-U03-001 (printing only some bars fails because of held notes)",
+    "R7-H08-003 (a long text runs off the paper)",
+    "R7-H11-003 (Half/double time refuses because of a triplet or grace note)"
+  ],
+  "not_checked": [
+    "Nothing was run: no start of the program, no sound, no printer. All results come from reading the code and the bytes of the songs.",
+    "That Windows gives a program a copy in a temporary folder when a song is picked on a phone was not seen on this PC. It is taken from reports of other programmers about the same file window; finding R9-U03-001 is therefore 'likely' and needs a live check with a phone.",
+    "Songs dragged out of a zip program: whether its temporary copy still exists when ScoreShaper reads it was not settled and is not reported.",
+    "Grace notes were not counted for the 82 .gpx files.",
+    "titles.tsv was opened before the last steps of the walk (booklet, second edition) were finished; the list of the first steps was complete then."
+  ],
+  "findings": [
+    {
+      "id": "R9-U03-001",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "A song opened straight from a phone is saved into a hidden temporary folder of Windows, and nothing says so",
+      "problem": "A pupil's phone is on the cable. The teacher presses Open song…, picks the song on the phone and works on it. Windows cannot give a program a path on a phone, so it makes a copy in a hidden temporary folder and hands over that one. ScoreShaper takes it for the song's home. With a .gp song Save asks 'Save over …? This song is in another folder.' and then says 'Saved ….gp.'. The work is now neither on the phone nor in the songs folder, but in a folder that Windows empties by itself. The safety copy of the unsaved song is removed at the same moment. With an older song (.gp3, .gp4, .gp5, .gpx) the Save as window opens in that hidden folder, and the windows for text tab, MusicXML and the selection as MIDI begin there too. The song stays in Recent until Windows clears the folder; then it is gone.",
+      "proof": "src/GuitarProWizard.App/Dialogs.cs:45-55 (PickSongFile) uses the normal Windows file window and returns the path it gives. Programmers report for this very window (Microsoft.Win32.OpenFileDialog) that a file picked on a connected device is copied to the Temporary Internet Files folder and that path is returned (forum.codeproject.com/post/1999915; the same place, INetCache, is named in LibreOffice bug 118102). src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1140-1147 (OpenSong) opens the path as it is. A search for INetCache and GetTempPath in the opening and saving code of src finds nothing. Then with a .gp song: src/GuitarProWizard.Core/Editing/EditorSaving.cs:37-51 (StepFor) gives AskSaveOver, because the copy exists; src/GuitarProWizard.Core/Editing/EditorSaving.cs:53-65 (SaveOverQuestion) can only say 'another folder'; the line above the music says 'Other folder' (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1889-1895, PlaceName). src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2066-2090 (Write) writes there, removes the backups (:2082) and puts the path in Recent; src/GuitarProWizard.Core/Editing/EditorSaving.cs:106 (SavedLine) names the file and no folder. With an older song: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2060 (ChooseFileAndSave) starts Save as in the folder of the open file, and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2049-2050 (ExportFolder) does it for the exports. It does not depend on what is in the song: of the 1,162 songs of the input folder the 201 .gp songs would be saved there by Save, the other 961 would be offered the folder. R1-U10-006 is about files that are only in OneDrive's cloud, a real folder.",
+      "how_to_see": "Connect an Android phone by cable (file transfer), Editor, Open song…, This PC, the phone, pick a .gp song. Change a note and press Ctrl+S, then Save over it. Right-click the song under Recent, Show in folder: it opens a folder under AppData.",
+      "root_cause": "The Editor treats every path it gets as the lasting home of the song and never looks whether it lies in a temporary folder.",
+      "fix": "One small check in EditorSongs: a path below Path.GetTempPath() or below the Windows folder for internet files (Environment.SpecialFolder.InternetCache) is a borrowed copy. For such a song: (1) PlaceName says 'Temporary copy'; (2) Save goes to Save as, and Save as, Save a copy and ExportFolder start in the songs folder, else in Documents; (3) after opening one notice line says 'This song was opened from a phone or another program as a temporary copy. Save keeps it in a folder you choose.' (4) it is put in Recent only after it was saved. Tests: StepFor and the start folder with a path in the temp folder, in the internet cache folder and in a normal folder; Recent stays without the temporary copy. First try it once with a phone to see which folder Windows uses.",
+      "open_task": null
+    },
+    {
+      "id": "R9-U03-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "New part and the selection as MIDI call every song without a title 'Untitled', although the Editor shows its file name",
+      "problem": "The Editor shows 'Unlucky Morpheus - Knight Of Sword (ver 2 by 360shadowsamu)' at the top, because this song has no title inside. The teacher selects eight bars and runs New part. The new song in the songs folder is called 'Untitled part.gp', the next one from another pupil's song 'Untitled part 2.gp'. Nobody can tell them apart later. The new song has no title either, so it is 'Untitled part' in the Editor and would also be so on paper after the planned repair of the printed heading. The window for the selection as MIDI offers 'Untitled selection.mid'. In the input folder 91 of 1,162 songs have no title.",
+      "proof": "src/GuitarProWizard.Core/Editing/NewPart.cs:36 (Write) names the file with FreePath(songsFolder, part.Title), and src/GuitarProWizard.Core/Editing/NewPart.cs:57-60 (FreePath) takes 'Untitled' for an empty title. The caller src/GuitarProWizard.Core/Editing/TrackTools.cs:26 (RunNewPart) has only the score, not the file name. src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs:67 passes screen.Score.Title in the same way to src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:74-78 (SuggestedName). The Editor's own title line takes the file name: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1879-1887 (TitleOf), and Export, text tab and MusicXML take it too (src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:38, 74, 107). The guide says the new song is called 'Title part.gp' (docs/manual/guide.md:1101) and nothing about songs without one. Counted from the bytes: 63 of 879 .gp3 to .gp5 songs, 20 of 201 .gp songs, 8 of 82 .gpx songs. R2-U03-003 repairs only the printed heading, the name of the print job and the PDF with all parts; R5-U02-006 only the file names of a run.",
+      "how_to_see": "Editor, open Unlucky Morpheus - Knight Of Sword (ver 2 by 360shadowsamu).gp, select bars 17 to 24, Ctrl+Shift+3. The new song is 'Untitled part.gp'.",
+      "root_cause": "The rule 'the file name when the song has no title' lives in the window's class, and the two tools in the core see only the score.",
+      "fix": "Do it together with R2-U03-003, which makes one shared method for this rule: give NewPartTarget and the target of the MIDI export the name to show (the window has it in SongTitle) and use it in NewPart.Write and in RollMidiExport.SuggestedName instead of the raw title. Leave the title inside the new song empty as it is in the original. Tests in NewPartTests: a song without a title and with the name 'Lesson 3' gives 'Lesson 3 part.gp' and then 'Lesson 3 part 2.gp'; with a title nothing changes; the same for the name of the MIDI file.",
+      "open_task": null
+    },
+    {
+      "id": "R9-U03-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Words typed in the Lyrics window also go on grace notes, so the count or the text after a grace note stands one note too early",
+      "problem": "The teacher writes the count under bar 121 of Knight Of Sword: a half note, a dotted quarter and an eighth, with a small grace note before the half note. He types '1 3 4&'. The 1 lands under the small note, the 3 under the half note that is beat 1, and '4&' under the note of beat 3; the last note gets nothing. Every later word is one note too early as well. A grace note is not sung or counted for itself, and Guitar Pro 5 gives it no word. Neither the window nor the guide says that a small note takes a word: they name rests and held notes as the ones that are skipped. A lone '-' at the right place helps, when one finds the cause.",
+      "proof": "src/GuitarProWizard.Core/Editing/Lyrics.cs:148 (TakesASyllable) asks only for notes that are not all the end of a tie. A grace note is a beat of its own in alphaTab (Beat.GraceType), also in this file: bar 121 holds a beat with GraceNotes OnBeat (string 4, fret 11) before the half note, the dotted quarter and the eighth. src/GuitarProWizard.Core/Editing/Lyrics.cs:72-84 (Targets) therefore lists four beats, and src/GuitarProWizard.Core/Editing/Lyrics.cs:184-190 (LyricsPlan.Make) gives the three words to the first three. The hint of the box ('It goes on the first note from this bar on; each next syllable goes on the next note', src/GuitarProWizard.Core/Editing/LyricsTool.cs:24) and docs/manual/guide.md:707 do not name grace notes. That Guitar Pro 5 skips them was counted for R7-VH02-001 from 13 songs whose words fit exactly without held and grace notes; its repair lays the words of old files again when they are opened and leaves this window as it is, so afterwards opened words would skip grace notes and typed words would not. R4-E11-002 changes the same method, but only for words that are there already. In the input folder 519 of 1,080 songs (.gp3, .gp4, .gp5, .gp) have grace notes. No test in tests/GuitarProWizard.Tests/Editing/Stage2/LyricsTests.cs has one.",
+      "how_to_see": "Editor, open Unlucky Morpheus - Knight Of Sword (ver 2 by 360shadowsamu).gp, go to bar 121, Note menu, Lyrics…, type '1 3 4&' in Verse 1, OK. The 1 stands under the small note.",
+      "root_cause": "The rule which notes take a word knows rests and ties, but not that grace notes are beats of their own.",
+      "fix": "In TakesASyllable leave out beats whose GraceType is not None. Build it with R4-E11-002, whose rule 'a beat that already has a word in this verse takes part' then also keeps words that a .gp song really has on a grace note. Name it in the hint of the box and in the guide: 'rests, held notes and grace notes are skipped'. Tests in LyricsTests: three words on a bar with a grace note before the first of three notes stand under the three main notes; a grace note that has a word already is shown and keeps it after another word is changed.",
+      "open_task": null
+    }
+  ]
+}

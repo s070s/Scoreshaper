@@ -1,0 +1,3 @@
+// node ss-verd.mjs r13 P07 P08 : prints verdicts (why, fix) and extras in full, for the main session's own reading
+import fs from 'node:fs';const [round,...ids]=process.argv.slice(2);const A='ScoreShaper/docs/audits/2026-12-22/verdicts/'+round+'/';
+for(const n of ids){const v=JSON.parse(fs.readFileSync(A+n+'.json','utf8'));for(const [k,x] of Object.entries(v.verdicts))console.log('\n## '+k,x.verdict,x.severity??'',x.duplicate_of??'','\nWHY',(x.why??'').slice(0,2600),'\nFIX',(x.fix??'').slice(0,1500));for(const e of v.extra??[])console.log('\nEXTRA',e.id,e.severity,e.area,e.title,'\nPROBLEM',e.problem,'\nPROOF',e.proof,'\nFIX',e.fix)}

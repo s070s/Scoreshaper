@@ -1,0 +1,345 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QA-FIX-L10-C1",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.9989411768,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "f520c1b7",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-14T13:32:51Z",
+      "updated_at": "2026-12-14T19:23:08Z",
+      "completed_at": "2026-12-14T19:23:08Z"
+    },
+    "done_date": "2026-12-14",
+    "done_commit": "f520c1b7"
+  },
+  "task": {
+    "title": "Fix 3 ux findings: QA-L10-014, QA-L10-016, QA-L10-022",
+    "objective": "QA-L10-014: Use two amount rows shown by mode (points -126 to 126, default 10; percent 1 to 400, default 100). QA-L10-016: Show Speed only when a rhythm is typed or the direction is Downstroke/Upstroke; word the preview per choice ('keep their brush', 'get no brush', 'Let ring is set on N notes'). QA-L10-022: Add .ShownOnlyWhen(PatternKey, \"Random\") to the seed row in ArpeggioTool.Fields.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L10-014, QA-L10-016, QA-L10-022)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChangeVelocityTool.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/StrumTool.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ArpeggioTool.cs",
+        "purpose": "named in the finding's proof"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "QA-L10-014 (low, ux): The Amount row allows -126 to 400 in both modes. In points, 400 means nothing more than 126; in percent, a negative value is accepted and makes every note velocity 1 ('scaled to -50 percent'). Switching to percent keeps the points default 10, so the first preview says the notes are scaled to 10 percent. Low: the preview sentence shows it before OK. Fix: Use two amount rows shown by mode (points -126 to 126, default 10; percent 1 to 400, default 100)."
+      },
+      {
+        "id": "FR-002",
+        "description": "QA-L10-016 (low, ux): Speed stays visible with 'No brush' or 'Keep the brush' and no rhythm, where it changes nothing. The preview lower-cases the choice into the sentence: '3 chords get keep the brush.', and with only Let ring changing on single notes it says '0 chords get downstroke, let ring on.'. Fix: Show Speed only when a rhythm is typed or the direction is Downstroke/Upstroke; word the preview per choice ('keep their brush', 'get no brush', 'Let ring is set on N notes')."
+      },
+      {
+        "id": "FR-003",
+        "description": "QA-L10-022 (low, ux): The Seed row and its Roll button show for every pattern; with Up, Down or Custom, Roll seems to do nothing. Other rows of this dialog already hide when they do not apply. Fix: Add .ShownOnlyWhen(PatternKey, \"Random\") to the seed row in ArpeggioTool.Fields."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "QA-L10-014: Use two amount rows shown by mode (points -126 to 126, default 10; percent 1 to 400, default 100). QA-L10-016: Show Speed only when a rhythm is typed or the direction is Downstroke/Upstroke; word the preview per choice ('keep their brush', 'get no brush', 'Let ring is set on N notes'). QA-L10-022: Add .ShownOnlyWhen(PatternKey, \"Random\") to the seed row in ArpeggioTool.Fields."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Proof QA-L10-014: src/GuitarProWizard.Core/Editing/ChangeVelocityTool.cs:13-21 (one range) and :38 (preview); VelocityCommands.cs:142.",
+      "Proof QA-L10-016: src/GuitarProWizard.Core/Editing/StrumTool.cs:45 (no ShownOnlyWhen) and :93-98 (sentence); StrumCommand.cs:63 (no-brush duration 0).",
+      "Proof QA-L10-022: src/GuitarProWizard.Core/Editing/ArpeggioTool.cs:54 (HumanizeNotes.SeedField without ShownOnlyWhen); ArpeggioCommand.cs:128 (only Random draws).",
+      "Settled (QA-L10-014): How should the amount fit both modes? -> Two rows, one per mode (Each mode gets its own sensible default, and the existing ShownOnlyWhen makes it a two-line change.)",
+      "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+      "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "QA-L10-014 no longer happens: Change Velocity, choose 'Scale by percent', type -50: the preview says 'are scaled to -50 percent'. A test pins the fixed behaviour.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "QA-L10-016 no longer happens: Chord to Strum, Direction 'Keep the brush', read the preview. A test pins the fixed behaviour.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "QA-L10-022 no longer happens: Open Chord to Arpeggio with Pattern Up and press Roll: nothing changes. A test pins the fixed behaviour.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ChangeVelocityToolTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~StrumToolTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ArpeggioToolTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

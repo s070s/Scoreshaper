@@ -1,0 +1,341 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C14-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.716026212,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C14-B02",
+      "SS-QB-C09-A17"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T13:45:18Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "fa15ebcd",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:03Z",
+      "updated_at": "2026-12-26T14:30:22Z",
+      "completed_at": "2026-12-26T14:30:22Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "fa15ebcd"
+  },
+  "task": {
+    "title": "Fix R10-U10-001: On an ordinary laptop the Fretboard pane takes the whole place of the music, and the lines under the pane slide out of the window",
+    "objective": "R10-U10-001: In WindowLayout (Core) add a smallest height for the music (80 units; the same constant serves R1-C14-002) and one function for the parts around it. It gets the height left for overview, waveform, music, panes and track strip (the Editor's own height less menu, tool bar rows, notices and status line), the wanted height of each part and the number of strings, and answers what is shown. Always work with the wanted heights, never with the ActualHeight of a part that may be hidden, or the layout flips to and fro. While the Fretboard pane is open and the music would get less than its smallest height, these give way in this order: 1. the piano keyboard (not on a track without strings, where it is all the pane has); 2. the overview strip with the waveform; 3. the track strip (the track can still be chosen in the status line and the Track menu); 4. the part of the pane below its row of boxes scrolls in a ScrollViewer whose MaxHeight is what is left. String rows stay 22 units high: the marks are 20 wide (NoteRadius 10) and would run into each other in rows of 16. Ask again when the window, the number of tool bar rows, the notices, the track or the panes change. Tests in WindowLayoutTests with a six-string guitar and an overview of 74: 324 units free: no keyboard and no overview, all strings, music 112; 276: also no track strip, all strings, music 88; 388: music 144; 636 (full HD at 100%): everything as today; a track without strings keeps its keyboard; the music never gets less than 80 while the pane has a row of strings to give. Add one sentence to the guide at the Fretboard pane. Check once in the running app at 1366 x 768 and full HD at 150%.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-U10-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/FretboardControl.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PianoControl.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/images/guide-2.10.0-editor.png",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/images/screenshot-11-fretboard.png",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/images/screenshot-1-results.png",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Layout/WindowLayout.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongOverview.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Panes.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-U10-001 (high, ui): The Fretboard button opens a pane under the music with a row of boxes, the strings and a piano keyboard. For a six-string guitar it needs about 290 units of height, and about 325 in a window where its boxes need two rows. The pane always gets its full height and only the music gives way. In the usual settings of a laptop nothing is left: you see the fretboard, but not one staff, and the status line (on full HD at 150% also the track strip) is pushed out at the bottom. Counted over the 1,162 songs of the test folder, the music is gone completely in 1,144 songs on 1366 x 768 and in all songs on full HD at 150%. On full HD at 125%, with Files and Details beside the music as at the first start, it is gone in 857 songs, and in the others a strip of less than 40 units is left. The pane shows the notes at the cursor, and a click in it writes a note at the cursor, so you write without seeing where. Nothing says why the music is gone, and the pane cannot be made smaller. The Fretboard button stays in sight above and closes the pane again. Fix: In WindowLayout (Core) add a smallest height for the music (80 units; the same constant serves R1-C14-002) and one function for the parts around it. It gets the height left for overview, waveform, music, panes and track strip (the Editor's own height less menu, tool bar rows, notices and status line), the wanted height of each part and the number of strings, and answers what is shown. Always work with the wanted heights, never with the ActualHeight of a part that may be hidden, or the layout flips to and fro. While the Fretboard pane is open and the music would get less than its smallest height, these give way in this order: 1. the piano keyboard (not on a track without strings, where it is all the pane has); 2. the overview strip with the waveform; 3. the track strip (the track can still be chosen in the status line and the Track menu); 4. the part of the pane below its row of boxes scrolls in a ScrollViewer whose MaxHeight is what is left. String rows stay 22 units high: the marks are 20 wide (NoteRadius 10) and would run into each other in rows of 16. Ask again when the window, the number of tool bar rows, the notices, the track or the panes change. Tests in WindowLayoutTests with a six-string guitar and an overview of 74: 324 units free: no keyboard and no overview, all strings, music 112; 276: also no track strip, all strings, music 88; 388: music 144; 636 (full HD at 100%): everything as today; a track without strings keeps its keyboard; the music never gets less than 80 while the pane has a row of strings to give. Add one sentence to the guide at the Fretboard pane. Check once in the running app at 1366 x 768 and full HD at 150%."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-U10-001: In WindowLayout (Core) add a smallest height for the music (80 units; the same constant serves R1-C14-002) and one function for the parts around it. It gets the height left for overview, waveform, music, panes and track strip (the Editor's own height less menu, tool bar rows, notices and status line), the wanted height of each part and the number of strings, and answers what is shown. Always work with the wanted heights, never with the ActualHeight of a part that may be hidden, or the layout flips to and fro. While the Fretboard pane is open and the music would get less than its smallest height, these give way in this order: 1. the piano keyboard (not on a track without strings, where it is all the pane has); 2. the overview strip with the waveform; 3. the track strip (the track can still be chosen in the status line and the Track menu); 4. the part of the pane below its row of boxes scrolls in a ScrollViewer whose MaxHeight is what is left. String rows stay 22 units high: the marks are 20 wide (NoteRadius 10) and would run into each other in rows of 16. Ask again when the window, the number of tool bar rows, the notices, the track or the panes change. Tests in WindowLayoutTests with a six-string guitar and an overview of 74: 324 units free: no keyboard and no overview, all strings, music 112; 276: also no track strip, all strings, music 88; 388: music 144; 636 (full HD at 100%): everything as today; a track without strings keeps its keyboard; the music never gets less than 80 while the pane has a row of strings to give. Add one sentence to the guide at the Fretboard pane. Check once in the running app at 1366 x 768 and full HD at 150%."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C14-B02, SS-QB-C09-A17: this fix stands on it.",
+      "R10-U10-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R10-U10-001: The parts around the music have fixed heights in Auto rows and only the music gives way. No smallest height for the music and no order in which the other parts give way exists for low windows.",
+      "Proof R10-U10-001: src/GuitarProWizard.App/EditorView.xaml:81-86: rows 0 to 3 and 5 are Auto, only row 4 (overview and music) is *, with no smallest height; :499 the panes, the track strip and the status line stand in one StackPanel in row 5, so they always get what they ask for. FretboardPanel :501 has margin 8, padding 16, the row of boxes 32 + 6 (a WrapPanel, two rows when there are less than about 1,180 units for it), FretboardView :541 (src/GuitarProWizard.App/FretboardControl.cs RowHeight 22 for each string + NumberRowHeight 18) and PianoView :546 (margin 8 + src/GuitarProWizard.App/PianoControl.cs KeyboardHeight 72). Both controls answer MeasureOverride with a fixed height; nothing is bound to the window and there is no scroll bar. Six strings: 292, or 324 with two rows of boxes; a chosen scale adds about 21. Measured in the pictures: release/images/guide-2.10.0-editor.png (window 768 high) has 356 units for overview and music, release/images/screenshot-11-fretboard.png (1080 high) 356 beside a pane of 313, so overview and music get the height of the window less 412 with two tool bar rows, less about 445 with three. A maximised window is 16 higher than the work area (release/images/screenshot-1-results.png: 1936 x 1168). With a taskbar of 48: 1366 x 768 at 100%: 324; full HD at 150% (1280 x 672): 276; full HD at 125% with both side panels (src/GuitarProWizard.Core/Layout/WindowLayout.cs NarrowBelowWidth 1400, so they stand beside the music and the tool bar has three rows): 388; 1366 x 768 at 125%: 138. The overview (src/GuitarProWizard.Core/Editing/SongOverview.cs RowHeight, TopHeight) takes 26 to 148, in the middle song 74. EditorView.xaml.cs ApplyMusicView and WindowLayout have no rule for this. src/GuitarProWizard.App/ViewModels/EditorViewModel.Panes.cs:18: the pane is closed at the start; :110 (ShowScaleInPane) also opens it after a click in Find scale of selection. No test names it; docs/manual/guide.md:353 and the tooltip promise a pane under the music.",
+      "Other findings named here: R1-C14-002 = task SS-QB-C14-B02 (On a 1366 x 768 screen the split view shows the piano roll without a single row of notes).",
+      "Settled (R10-U10-001): What gives way when the fretboard pane does not fit under the music on a laptop screen? -> The piano keyboard first, then narrower string rows, then the pane scrolls (The fretboard and the music stay visible together, which is the purpose of the pane; a floating pane would cover the very notes it explains.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-U10-001: (R11-VM21-008; goes before the plan where the two differ) The function gets the height left for overview, waveform, music and panes when the track strip is shown (the 324, 276, 388 and 636 of the tests), and the height of the strip as a value of its own, which is added when the strip gives way. The tests use these wanted heights: strip 56, overview 74, keyboard 80, pane 292 with one row of boxes for 324 and 636, and 324 with two rows of boxes for 276 and 388.",
+      "R10-U10-001: (R12-N20-013; goes before the plan where the two differ) The settled answer holds for its aim: the fretboard and the music stay visible together, the piano keyboard goes first and scrolling comes last. Its middle step, narrower string rows, is not built, because the marks would touch each other. In its place first the overview with the waveform and then the track strip give way, as the plan says. The numbers of the tests count."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-U10-001 no longer happens. How to see it: Open Symphony X - Eve Of Seduction (ver 2).gp5 in a maximized window on a 1366 x 768 screen (or full HD at 150%) and press Ctrl+F6. The overview is followed directly by the fretboard; there is no music between them, and the status line at the bottom is missing. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WindowLayoutTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+ "id": "EXTRA",
+ "round": "r13",
+ "verdicts": {
+  "R13-VP02-001": {
+   "verdict": "confirmed",
+   "why": "Read again in the code: the guide says at docs/manual/guide.md:634 that voice 3 has its stems up, and alphaTab's ScoreBarRenderer._calculateBeamDirection returns Down for every voice after the first (helper.Voice.Index > 0). The app sets no direction for a voice. Only the sentence of the guide is wrong, so low."
+  },
+  "R13-VP04-001": {
+   "verdict": "confirmed",
+   "why": "Read again in the code and counted again: two songs (Linkin Park, places 592 and 593) hold track names with line breaks. ScoreReader.Import leaves names as they are, EditorExport.Clean turns each line break into an underscore and does not trim, and the track strip is a plain TextBlock. Only looks and offered names, so low."
+  },
+  "R13-VP05-001": {
+   "verdict": "confirmed",
+   "why": "Read again in the code: MergeTracksAsVoicesCommand.MoveVoices puts an empty voice wherever all beats of the joined voice have no notes, without looking at text, chord name or lyrics, and Apply returns no message for it. One Undo brings it back and the notes are all there, so low."
+  },
+  "R13-VP06-001": {
+   "verdict": "confirmed",
+   "why": "Read again in the code: HiHatStateCommand and RimShotCommand set the drum of the selected hits only, and no line of DrumVariantCommand looks at ties; BarRules.LinkTies then finds no start for the held part. Few songs hold drum hits this way today, so low."
+  },
+  "R13-VP07-001": {
+   "verdict": "confirmed",
+   "why": "Read again in the code: SplitVoice in JoinSplitBarCommands never looks at slides or hammer-ons, and DisplaceCommand.DropLostLinks returns as soon as the next beat is the same one as before. SlideCommand.IsKeptByGuitarPro holds the rule of the file (same bar or first beat of the next bar). Nothing is lost, because the save is refused and Undo works, so low."
+  },
+  "R13-VP08-001": {
+   "verdict": "confirmed",
+   "why": "Read again in the code: editNotice is set at three places and emptied only when a song is set or an edit in the roll replaces it, and ShowIdleStatus returns before the chord text is asked. Only the line under the roll, so low."
+  },
+  "R13-VP09-001": {
+   "verdict": "confirmed",
+   "why": "Read again in the code: AskAndCleanOutputFolderAsync plans with the save folder of now, and ShowCleanResult calls ShowNoRunYet as soon as one file was moved, which empties the table, the key rows and the last report whatever folder they belong to. The files of the other folder are untouched, so low."
+  },
+  "R13-VP09-002": {
+   "verdict": "confirmed",
+   "why": "Read again in the code: LastReportFolder starts empty, is filled only by a run and emptied by ShowNoRunYet, and the hint then says 'No report yet'; nothing looks into the _reports folder. The guide promises the folder of the newest report. Low: the folder can be opened in Explorer."
+  },
+  "R13-VP14-001": {
+   "verdict": "confirmed",
+   "why": "Read again in the code: BarChords.Read asks NameInBar once for each bar, and NameInBar returns at the first beat with a name; the message of both tools names only bars without a chord and names that cannot be read. One chord for each bar is meant, but nobody is told, so low."
+  },
+  "R13-VP15-001": {
+   "verdict": "confirmed",
+   "why": "Read again in the code: AddSubfolders asks File.GetAttributes for each listed subfolder without a catch of its own, so one that cannot be asked ends the loop, the subfolders after it are never put on the stack, and the catch in Scan names the folder above. AddMatchingFiles already takes the attributes from the list. Rare folder names, so low."
+  },
+  "R13-VP21-001": {
+   "verdict": "confirmed",
+   "why": "Read again in the code: BeatSnapshot.Copy calls the BeatCloner of alphaTab, whose NoteCloner copies no NoteStyle, and the head of a MusicXML note stands only there; nothing in the app puts it back. Songs from MusicXML with special heads only, sound unchanged, so low."
+  },
+  "R13-VP21-002": {
+   "verdict": "confirmed",
+   "why": "Read again in the code: IsPlainRest in RhythmCommands and in LengthenIntoGapsCommand and IsRestsOnly in BarCommands ask for the number of notes only, and no line of the Core names DeadSlapped, so a slap counts as a rest that may be used. Undo brings it back and few songs have slaps, so low."
+  },
+  "R13-VU01-001": {
+   "verdict": "confirmed",
+   "why": "Read again: LeaveOutSongs writes one line with the number into log.txt and then calls SendSkippedLines, whose last line names log.txt."
+  },
+  "R13-VU01-002": {
+   "verdict": "confirmed",
+   "why": "Read again: MakingLine knows only 'Making the plan' and 'Making files', and ShowResult uses PartsFromSongs for every kind of output."
+  },
+  "R13-VP26-001": {
+   "verdict": "confirmed",
+   "why": "Read again: none of the six tasks says where it can be cut into commits, and make-tasks.mjs writes that line only for several findings."
+  },
+  "R13-VU06-001": {
+   "verdict": "confirmed",
+   "why": "Read again: both questions stand in the code without the sentence, and the guide (line 736) promises it for a preset."
+  },
+  "R13-VU04-001": {
+   "verdict": "confirmed",
+   "why": "Read again: in Insert mode keepsBeat is false, so NoteEntry.Enter puts in one rest of the chosen length; VoiceFlow.Place cuts this rest at the end of the bar, and the note goes onto the first piece only."
+  },
+  "R13-VU05-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R13-U07-001",
+   "why": "The same fault, found at the same time by user U07 (the last bar of a repeat in the waveform strip)."
+  },
+  "R13-VU08-001": {
+   "verdict": "confirmed",
+   "why": "Read again: the reader ignores wrong sizes and missing end marks, FindCutShort walks by the stated lengths, and EndsWithEndOfTrack only forgives a length that is too large. That the library stops at the stated length stays likely."
+  },
+  "R13-VU08-002": {
+   "verdict": "confirmed",
+   "why": "Read again: EditorSongs.Open hands on ReadFailures.Describe alone, and the sentences Empty, CutShort, Damaged, PasswordProtected and UnsupportedMidi hold no name."
+  },
+  "R13-VU10-001": {
+   "verdict": "confirmed",
+   "why": "Read again: PartRegister.Load keeps a line only when File.Exists finds its file, never asks whether the save folder can be reached, and Save writes the file again from the lines kept."
+  },
+  "R13-VU09-001": {
+   "verdict": "confirmed",
+   "why": "Read again in AppLook.cs and in ThemeManager of PresentationFramework 10.0.16: GetThemeDictionary gives Fluent.HC.xaml first when a contrast theme is on, UseFluentDictionary finds another name than Fluent.xaml and puts the bare file there, GetThemeModeFromSourceUri calls both System, so SyncApplicationThemeMode changes nothing and no colours are added. Likely, because the moment at which WPF loads its table was only read, not seen: look at it live first."
+  },
+  "R13-VU09-002": {
+   "verdict": "confirmed",
+   "why": "Read again: RollNotePainter.FillColour changes only the colour; the sentence stands only in EditorOverlay for the score."
+  }
+ }
+}

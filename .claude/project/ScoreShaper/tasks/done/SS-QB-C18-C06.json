@@ -1,0 +1,386 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C18-C06",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.7422884010589,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T14:57:52Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "a67777e6",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:15Z",
+      "updated_at": "2026-12-27T15:32:32Z",
+      "completed_at": "2026-12-27T15:32:32Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "a67777e6"
+  },
+  "task": {
+    "title": "Fix 4 small ui issues: Dropping song files on the first step takes their whole folder and says \"Several folders were dropped\", or nothing at all; Song names in…",
+    "objective": "R1-C17-009: Work out the different folders of all dropped paths (a file stands for its folder). More than one folder: the present sentence. One or more song files from one folder: \"Using the folder of these songs: every song in it is read.\" (one song: \"of this song\"). Put this into a small Core function and test one folder, two folders, one file, five files of one folder, and files from two folders. R1-C18-017: Give the song column a share of the free width (for example Width 2* with MinWidth 230, Section 3*) and the Key and Level cells a right margin of 12. R3-U10-002: Take the lowered minimum out of WindowPlacement.Resolve as its own small function in Core (screen and wished minimum in, minimum out). Call it from MainWindow at the start and again when the window comes to another screen (DpiChanged, and LocationChanged when the monitor under the window is another one), always starting from the full 900 x 600, so the minimum also grows back on a big screen. Test the function for the big monitor, then the small laptop, then the big monitor again. R4-E21-003: On the way out set WindowState = Normal before the frame is given back, then the saved state, in the same method. Check once in the running app with the taskbar shown; a unit test cannot show it.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C17-009, R1-C18-017, R3-U10-002, R4-E21-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/images/screenshot-1-results.png",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/WindowPlacementKeeper.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/WindowPlacement.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Layout/WindowLayout.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/WindowPlacementTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C17-009 (low, ui): The user marks five songs in Explorer and drops them on \"Your songs\". ScoreShaper takes their whole folder, with its subfolders when those are included, but says \"Several folders were dropped; using C:\\Songs\". No folder was dropped, and nothing says that all songs of that folder will be read, not only the five. With one dropped song no line comes at all. In the Demo the 10 songs of the run may then be other songs than the ones that were dropped. Fix: Work out the different folders of all dropped paths (a file stands for its folder). More than one folder: the present sentence. One or more song files from one folder: \"Using the folder of these songs: every song in it is read.\" (one song: \"of this song\"). Put this into a small Core function and test one folder, two folders, one file, five files of one folder, and files from two folders."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-C18-017 (low, ui): The column with the song names keeps the same width on every screen. On a big screen names like 'Killswitch Engage-Holy Diver-04-…' lose their end while several hundred pixels beside them stay empty. At the right, the longest keys run into the level, so 'Db/Bbm' and '6' read as 'Db/Bbm6'. Fix: Give the song column a share of the free width (for example Width 2* with MinWidth 230, Section 3*) and the Key and Level cells a right margin of 12."
+      },
+      {
+        "id": "FR-003",
+        "description": "R3-U10-002 (low, ui): ScoreShaper lowers its smallest window size to fit the screen, but only at the start and only for the screen it starts on. A user starts it on the big monitor and then moves the window to the laptop, or pulls out the monitor's cable so that Windows moves it. On a 1366 x 768 laptop at 125% or more, or a full HD laptop at 175%, the window may not become lower than 600 units although the screen offers only about 566. The lowest strip of the page, where the Editor's last rows and the action bar are, then lies below the screen edge, also when the window is maximized. A new start on the laptop puts it right, but nothing says so. Fix: Take the lowered minimum out of WindowPlacement.Resolve as its own small function in Core (screen and wished minimum in, minimum out). Call it from MainWindow at the start and again when the window comes to another screen (DpiChanged, and LocationChanged when the monitor under the window is another one), always starting from the full 900 x 600, so the minimum also grows back on a big screen. Test the function for the big monitor, then the small laptop, then the big monitor again."
+      },
+      {
+        "id": "FR-004",
+        "description": "R4-E21-003 (low, ui): Full screen (View menu, Alt+Enter) makes the window cover the taskbar. When you turn it off and the window was maximised before, it gets its frame back but is never told to take its normal maximised size again. Its bottom, with the play bar, can then share the place of the taskbar until you make the window small and big again. Fix: On the way out set WindowState = Normal before the frame is given back, then the saved state, in the same method. Check once in the running app with the taskbar shown; a unit test cannot show it."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C17-009: Work out the different folders of all dropped paths (a file stands for its folder). More than one folder: the present sentence. One or more song files from one folder: \"Using the folder of these songs: every song in it is read.\" (one song: \"of this song\"). Put this into a small Core function and test one folder, two folders, one file, five files of one folder, and files from two folders. R1-C18-017: Give the song column a share of the free width (for example Width 2* with MinWidth 230, Section 3*) and the Key and Level cells a right margin of 12. R3-U10-002: Take the lowered minimum out of WindowPlacement.Resolve as its own small function in Core (screen and wished minimum in, minimum out). Call it from MainWindow at the start and again when the window comes to another screen (DpiChanged, and LocationChanged when the monitor under the window is another one), always starting from the full 900 x 600, so the minimum also grows back on a big screen. Test the function for the big monitor, then the small laptop, then the big monitor again. R4-E21-003: On the way out set WindowState = Normal before the frame is given back, then the saved state, in the same method. Check once in the running app with the taskbar shown; a unit test cannot show it."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Which plan counts: The sentences of the requirement count, and no parameter for the kind of drop is added. Take over two test cases: one song, and the Demo.",
+      "R3-U10-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "R4-E21-003 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R1-C17-009: The number of dropped things is taken for the number of folders.",
+      "Root cause R1-C18-017: The width was chosen for the narrow window and does not grow.",
+      "Root cause R3-U10-002: The smallest size depends on the screen, but it is worked out only once, at the start.",
+      "Root cause R4-E21-003: The step through Normal was made only for the way in.",
+      "Proof R1-C17-009: src/GuitarProWizard.App/MainWindow.xaml.cs:549 passes the number of everything that was dropped, files included; src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:320 (UseDroppedFolder) writes \"Several folders were dropped\" as soon as that number is more than 1. src/GuitarProWizard.App/MainWindow.xaml.cs:546 had already found that the first one is a file and used its folder.",
+      "Proof R1-C18-017: src/GuitarProWizard.App/MainWindow.xaml:831 gives 'Song / part' the fixed Width 230, while Section (line 842) takes all the rest with '*'. Key and Level (lines 888-889) are 'Auto' and nothing puts space between them. Both can be seen in release/images/screenshot-1-results.png: 9 of 12 song names are cut, and the row 'Pantera-Floods' shows 'Db/Bbm6'.",
+      "Proof R3-U10-002: src/GuitarProWizard.App/WindowPlacementKeeper.cs:92 (Restore) sets window.MinWidth and window.MinHeight from the screen of the saved place; its only call for the main window is src/GuitarProWizard.App/MainWindow.xaml.cs:170, at the start. src/GuitarProWizard.Core/Settings/WindowPlacement.cs:51 works out the lowered minimum for that one screen. On a big monitor it stays at the full value of src/GuitarProWizard.App/MainWindow.xaml:9 and src/GuitarProWizard.Core/Layout/WindowLayout.cs (MinimumWidth 900, MinimumHeight 600). Nothing in MainWindow.xaml.cs listens to a change of screen or scaling. The project knows this very screen: tests/GuitarProWizard.Tests/WindowPlacementTests.cs:14 (SmallLaptop, 1366 x 708 at 1.25) and its test Resolve_SmallLaptop_LowersTheMinimumSoTheWindowFitsTheScreen want at most 566.4. WPF lays the content of a window out at no less than its MinHeight, also when it is maximized, so the rest is cut off. R3-D12-004 (the score is not told about new scaling) and R1-C14-010 (place of the tool windows) do not touch the smallest size.",
+      "Proof R4-E21-003: src/GuitarProWizard.App/MainWindow.xaml.cs:106-117 (OnEditorChanged): on the way in, WindowState goes to Normal first, because, as the comment on line 111 says, a window that is already maximised does not take the new size. On the way out, lines 119-121 set WindowStyle, ResizeMode and then WindowState = stateBeforeFullScreen. When that was Maximized the value does not change (it is Maximized since line 115), so WPF does nothing and Windows is not asked to size the window for the work area. src/GuitarProWizard.App/WindowPlacementKeeper.cs:106-109 opens the window maximised when that was saved, so this is an ordinary case.",
+      "The same fault, seen at another place (R1-U01-005); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: Dropping a few songs on step 1 takes their whole folder and calls the songs 'several folders'. src/GuitarProWizard.App/MainWindow.xaml.cs:546-549 (OnSongsFolderDrop) uses the folder of the first path and passes only the number of dropped things. src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:320 (UseDroppedFolder) makes the 'Several folders' sentence from any number above 1 and nothing for one song. Its older plan: Give UseDroppedFolder the kind of drop and choose the sentence in Core: for songs 'ScoreShaper works on a whole folder, so it uses the folder of these songs: ... ', for folders the sentence of today. Test: one song, five songs, one folder, two folders. Checker: The same lines (src/GuitarProWizard.App/MainWindow.xaml.cs:546-549, src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:320) and the same fix. Its extra cases, one dropped song and the Demo, are added to R1-C17-009.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Other findings named here: R3-D12-004 = task SS-QB-C14-C10 (The Editor never listens to a change of the screen's scaling: after a move to another monitor clicks and the cursor box are right only because the window's size changes a little as well); R1-C14-010 = task SS-QB-C14-B09 (Tool windows open on the main screen when ScoreShaper is on a second monitor, and can grow below the screen); R15-S04-001 = task SS-QB15-C18-C04 (A shortcut, a zip or any other file dropped on 'Your songs' makes the folder it lies in the songs folder, for example the whole Desktop).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C18-017: (R10-L27-008; goes before the plan where the two differ) Give the example row in MainWindow.xaml:906-913 the same widths as the table: song column 2* with MinWidth 230, Section 3*, and the right margins of Key and Level. Test beside the other window rules: the star widths of the example row are those of the columns Song / part and Section. Look once at the first start on a wide and on a narrow window.",
+      "R1-C17-009: The rule that a file stands for its folder holds only for files with a song ending (InputFileTypes.All, .rmi) or a text tab. For any other file, such as a shortcut, a zip or a picture, the function gives no sentence about songs. What the program says for those is in R15-S04-001, a later task, which adds its cases to this same function."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C17-009 no longer happens. How to see it: Drop two song files from the same folder on the first card and read the line under the folder box. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C18-017 no longer happens. How to see it: Look at release/images/screenshot-1-results.png, or process a folder of songs with long names in a maximised window. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-U10-002 no longer happens. How to see it: Laptop 1366 x 768 at 125% with an outside monitor at 100%. Close ScoreShaper on the monitor, start it there, then press Windows+Shift+Arrow to send it to the laptop: the bottom of the page is missing. Close it on the laptop and start it again: everything fits. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R4-E21-003 no longer happens. How to see it: Maximise ScoreShaper, open a song in the Editor, press Alt+Enter twice and compare the lower edge with the one before. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WindowPlacementTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

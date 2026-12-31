@@ -1,0 +1,20 @@
+{
+  "id": "U10",
+  "round": "r3",
+  "verdicts": {
+    "R3-U10-001": {
+      "verdict": "changed",
+      "fix": "Leave out names that start with ._ in the one rule for song files that R1-C02-011 asks for (SourceScanner, used by AddMatchingFiles and by FolderWatcher.IsSongFile), next to the ~$ check. A special rule for the folder __MACOSX is not needed, because it holds only ._ files. Count them with the hidden files, so the line 'Not read: ... hidden files' names them. Add them to the sentence in docs/manual/guide.md:70. Tests: a scan with ._Song.gp and __MACOSX/._Song.gp finds only Song.gp and counts the others as hidden; IsSongFile says no to ._Song.gp.",
+      "why": "True: src/GuitarProWizard.Core/Loading/SourceScanner.cs:83-94 leaves out only ~$ names and files with the hidden or system mark, subfolders are read by default (src/GuitarProWizard.Core/Settings/WizardSettings.cs:126), and the bytes 00 05 16 07 match no reader, so ReadFailures ends at NotASong. FolderWatcher.cs:55-65 has the same gap, and nothing in kept.json or HANDOFF.md speaks of Mac files. It needs the outer unpacked folder to be chosen (the inner song folder has no companions) and no real song is lost, but half of the list fails with a misleading text, so medium stands. The fix is made simpler and tied to R1-C02-011, which touches the same rule."
+    },
+    "R3-U10-002": {
+      "verdict": "confirmed",
+      "why": "The lowered minimum is set only in WindowPlacementKeeper.Restore (src/GuitarProWizard.App/WindowPlacementKeeper.cs:98-99), called once from OnSourceInitialized of MainWindow; no DpiChanged, LocationChanged or display handler exists for the main window, and the manifest is PerMonitorV2, so 600 units are 750 pixels on a screen with 708. That WPF measures and arranges a window's content at no less than MinHeight, also when maximized, is known from the WPF source (Window.MeasureOverride and ArrangeOverride), not from a Microsoft page, so 'likely' and the live check stay. About 34 units are cut, partly the empty margin, so low is right. R3-D12-004 and R1-C14-010 do not touch the smallest size."
+    },
+    "R3-U10-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Settings/WizardSettings.cs:147 and :154 compare LastWriteTimeUtc exactly, SongProcessor.cs:465 then gives no key and MainViewModel.Run.cs:1103-1105 deletes the pick. Microsoft's page 'File Times' says that FAT keeps local time and that it is turned into UTC with the daylight saving setting of the moment, so the time of an untouched file moves by an hour; the page describes FindFirstFile and the cached GetFileTime, so the real stick stays for the live check. Not a duplicate of R3-U02-002: its fix allows 2 seconds and wants one minute to count as a change, so an hour would still lose the picks. Comparing the content repairs both and must replace the fix of R3-U02-002, not be added to it; only songs with a saved pick are read for it, so it costs little."
+    }
+  },
+  "extra": []
+}

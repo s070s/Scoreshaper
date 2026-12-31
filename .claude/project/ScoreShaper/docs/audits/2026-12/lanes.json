@@ -1,0 +1,24 @@
+{
+  "note": "Which lane owns which inventory rows. A row belongs to the first lane whose components list its component and whose kinds (when given) list its kind. Cross lanes own no rows: they look across the whole app.",
+  "lanes": [
+    { "id": "L01-app", "title": "Window, settings page frame, Demo and Full, command line", "components": ["app-window", "settings-page", "cli"], "guide": ["First start", "Demo and Full", "Questions and problems", "Support", "How your files stay safe and correct"] },
+    { "id": "L02-start", "title": "Start area: the three steps, presets, action bar", "components": ["start-steps"], "guide": ["The three steps", "Presets", "Tutorials", "Settings reference"] },
+    { "id": "L03-results", "title": "Results card, table, Play, Preview, Details", "components": ["results-play"], "guide": ["The results"] },
+    { "id": "L04-split-repeats", "title": "Split and Repeats", "components": ["split", "repeats"], "guide": ["Settings reference", "Tutorials"] },
+    { "id": "L05-tracks-pitch", "title": "Tracks, Pitch, keys, tunings, speed", "components": ["tracks", "pitch"], "guide": ["Settings reference", "Tutorials"] },
+    { "id": "L06-output", "title": "Notation, PDF sheets, Output, Library and Watch folder", "components": ["notation-pdf", "output", "library-watch"], "guide": ["Settings reference", "Tutorials"] },
+    { "id": "L07-editor-keys", "title": "Editor: every key and menu-bar action", "components": ["editor-basics", "editor-play", "editor-check"], "kinds": ["key"], "guide": ["Editor"] },
+    { "id": "L08-editor-ui", "title": "Editor: screen, panes, dialogs, settings, play and check bars", "components": ["editor-basics", "editor-play", "editor-check"], "guide": ["Editor"] },
+    { "id": "L09-tools-a", "title": "Score tools: Selection, Pitch, Melodic, Harmony", "components": ["tools-selection", "tools-pitch", "tools-melodic", "tools-harmony"], "guide": ["Score tools"] },
+    { "id": "L10-tools-b", "title": "Score tools: Velocity, Strum and trill, Timing, Pitch bend", "components": ["tools-velocity", "tools-strum-and-trill", "tools-timing", "tools-pitch-bend"], "guide": ["Score tools"] },
+    { "id": "L11-tools-c", "title": "Score tools: Generate, Instrument, Note length, Bars, Drums and tracks, the tool dialog", "components": ["tools-generate", "tools-instrument", "tools-note-length", "tools-bars-and-repeats", "tools-drums-and-tracks", "tools", "tools-dialog"], "guide": ["Score tools"] },
+    { "id": "L12-roll-a", "title": "Piano roll: view, tools, mouse, selection, edit, pitch, MIDI keyboard", "components": ["roll-basics", "roll-selection", "roll-edit", "roll-pitch"], "guide": ["Piano roll"] },
+    { "id": "L13-roll-b", "title": "Piano roll: rhythm and timing, guitar techniques", "components": ["roll-rhythm-and-timing", "roll-guitar-techniques", "roll-strum-and-trill"], "guide": ["Piano roll"] },
+    { "id": "L14-roll-c", "title": "Piano roll: playback, view, pitch curves, drums and tracks, bars", "components": ["roll-roll-playback", "roll-roll-view", "roll-pitch-bend", "roll-curves", "roll-drums-and-tracks", "roll-bars-and-repeats"], "guide": ["Piano roll"] },
+    { "id": "L15-audio", "title": "Audio input and the Audio Add-on", "components": ["audio"], "guide": ["Audio input"] },
+    { "id": "L16-help", "title": "Guide, Shortcuts window, About, tooltips", "components": ["help"], "guide": ["*"] },
+    { "id": "X17-language", "title": "Language of every visible text across the app", "cross": true, "areas": ["language", "ai-feel"] },
+    { "id": "X18-sound-performance", "title": "Playback engine and performance across the app", "cross": true, "areas": ["sound", "performance"] },
+    { "id": "X19-consistency", "title": "Look and behaviour consistency across screens (feels hand-made)", "cross": true, "areas": ["ai-feel", "ui", "ux"] }
+  ]
+}

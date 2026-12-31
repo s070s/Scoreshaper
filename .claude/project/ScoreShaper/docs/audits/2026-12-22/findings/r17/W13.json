@@ -1,0 +1,66 @@
+{
+  "id": "W13",
+  "round": "r17",
+  "checked": [
+    "Table of 253 jobs with two or more ways, made by script from the 370 action names, the tools, the menus and the settings and completed by hand for the Details fields, the status line, the results table and the command line; no cell empty (scratch file w13-table.tsv). A cell of an action row states what the shared C# route does; the last column says for each row whether the code of the job itself was read or only searched",
+    "The routes themselves, read in full: score key (PressKey), menu bar and tool finder (RunMenuBarItem, RunAction, RunWindowAction), right-click menu (MenuAt, RunMenu), toolbar (Run), Details (RunPanel, EditorSidePanel), status line (PickStatus), piano roll keys, piano roll right-click and ruler menus, tool windows (ToolRunner)",
+    "Sound of a track: Details, Sound… in the track menus, Change instrument; held against the 1,162 real songs",
+    "Tempo, time signature, key signature, repeat signs, tuning, capo, technique marks, length, voice, typing on staff or tab, active track: every way side by side with its limits, its scope and its message",
+    "Rest by key, menu bar, toolbar button and right-click menu, also with keys held on a MIDI keyboard",
+    "Command line against the run settings of the app (presets, settings file, keys, only chosen keys, trial run)"
+  ],
+  "already_known": [
+    "R2-B13-001",
+    "R16-U05-001",
+    "R2-U04-003",
+    "R1-U08-003",
+    "R4-E19-001",
+    "R2-B13-007",
+    "R2-B13-004",
+    "R11-M08-002",
+    "R11-M09-003",
+    "R1-U06-003",
+    "R5-F11-001",
+    "R5-F19-002",
+    "R1-U01-002",
+    "R2-B05-006",
+    "R14-Q03-003",
+    "R15-VU01-001"
+  ],
+  "not_checked": [
+    "91 of the 253 rows: the ways into the job were followed, but the code of the job itself was only searched, not read line by line. Mainly the commands of the voice tools, song information, text, section numbering, view switches, bars per line, printing, saving under another name, check of unsure notes, speed trainer and the pencil, brush and stamp of the piano roll. All their ways run the same function, so a fault inside it would be the same for every way",
+    "The start of a run in the app (MainViewModel.Run) and the presets on the Start page (SettingsViewModel) were only searched, so the comparison with the command line rests on Program.cs and the settings names",
+    "The bodies of Export, Print, text tab and MusicXML saving, the Audio page, and the scale and MIDI parts of the piano roll",
+    "Greying of the piano roll's own buttons (only their code, not their XAML), and nothing was seen on a running app"
+  ],
+  "findings": [
+    {
+      "id": "R17-W13-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A new sound for a singing part or a wind part moves its notes on the staff by an octave or more: Details forgets how the part is written, and Sound… in the track menu can write it two octaves too high",
+      "problem": "Many Guitar Pro songs write the singing parts, and some other parts, an octave higher than they sound. Two places give such a track another sound, and they do two different things to the page. In 'AC/DC - Back In Black' the lead vocals have a clarinet sound. Choose Flute in the Sound box of Details: the question says that the strings, tuning and staff stay as they are and only the sound changes, but all notes drop by an octave on the page. Choose Distortion Guitar with Sound… in the track menu instead: now all notes jump up by an octave and stand two octaves above their sound, far above the staff, although the guide says that the staff stays. A trumpet or saxophone part for which you set Written pitch loses that setting in Details: its notes and its key signature change back without a word. The music sounds right, but the page, the sheet and the saved Guitar Pro file are wrong. 297 tracks in 124 of the 1,162 real songs are written this way.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:409 (SetInstrument) runs SetInstrumentCommand; its question at :413-414 (InstrumentQuestion) says 'its strings, tuning and staff stay as they are and only its sound becomes ...'. src/GuitarProWizard.Core/Editing/TrackCommands.cs:350 (SetInstrumentCommand.Apply) calls Set(track, program, TrackLayout.DisplayShift(program)), and Set (:404-411) writes that number into DisplayTranspositionPitch of every staff, also when the track has notes. DisplayShift (:88-89) is -12 for guitar and bass and 0 for all others; what the track had before is only kept for Undo. src/GuitarProWizard.Core/Editing/EditorMenu.cs:323 (ChangeSound, the line Sound…) runs ChangeSoundCommand, which counts src/GuitarProWizard.Core/Editing/TrackCommands.cs:450: shift = oldShift + DisplayShift(new) - DisplayShift(old). That is right only when the track had the usual shift of its old sound. Real values, song 2 'AC_DC-Back In Black-04-07-2026.gp', track 1 'Lead Vocals', sound 71, shift -12, notes 62 to 79: Details to Flute (73) gives shift 0, so the highest note is drawn as 79 (G5) and no longer as 91 (G6); 62 to 79 is inside 34 to 96, so nothing is refused. Sound… to Distortion Guitar (30) gives -12 + -12 - 0 = -24, so it is drawn as 103 (G7); Details to the same guitar gives -12, which is right. So for one sound only the menu is right and for the other only Details. With Written pitch +2 (src/GuitarProWizard.Core/Editing/WrittenPitchCommand.cs:50, shift -2) a trumpet set to Muted Trumpet in Details gets 0, and src/GuitarProWizard.Core/Editing/WrittenKeySignature.cs:19-23 (Shown) then draws the key without the two added sharps. alphaTab keeps the shift in the file (GpifWriter._writeTransposeNode writes it as Chromatic and Octave) and reads it back (GpifParser._parseTranspose). Count over the song cache: 297 tracks with notes that are neither guitar, bass nor drums have a shift other than 0, in 124 songs, nearly all -12. The guide: docs/manual/guide.md:325 ('the notes, strings, tuning and staff stay') and :555-556 ('only the sound changes'). tests/GuitarProWizard.Tests/Editing/TrackCommandTests.cs:280-292 tries only a guitar with the usual shift. R1-U06-003 is about the range check of the Sound box; its fix lets Details use ChangeSoundCommand, which cures the first half and brings the two octaves into Details as well.",
+      "how_to_see": "Open 'AC/DC - Back In Black' (04-07-2026), put the cursor in track 1, Lead Vocals. In Details choose Flute under Sound and answer Yes: the notes drop by an octave on the staff. Undo. Now Track, Sound…, Distortion Guitar: the notes jump up by an octave. Undo brings both back.",
+      "root_cause": "The two commands work out the height of the staff in two ways, and neither asks whether the track had the usual height of its old sound or one of its own from the file or from Written pitch.",
+      "fix": "One rule in TrackLayout, for example ShiftAfterSoundChange(staff, oldProgram, newProgram), used by ChangeSoundCommand and by SetInstrumentCommand for a track with notes: when the staff's shift is the usual one of the old sound (DisplayShift(oldProgram), or that minus the capo when it is written at the capo), the new shift moves along with DisplayShift(newProgram) - DisplayShift(oldProgram), as today; every other shift stays as it is. Work it out for each staff of the track, and let Undo put back the old number of each staff. An empty track keeps today's rule. Do it together with the fix of R1-U06-003 (Details uses ChangeSoundCommand for a track with notes), so that only one command is left for it. ChangeInstrumentCommand gives the track new strings and may keep its usual height. Tests in TrackCommandTests: sound 71 with shift -12 set to 73 and to 30 stays at -12 by both ways; sound 56 with shift -2 set to 59 stays at -2; the guitar and flute test at :280 stays as it is; a guitar with capo 2 written at the capo set to a flute gets -2; Undo brings back the old shift of every staff; the shift is the same after save and reopen.",
+      "open_task": null
+    },
+    {
+      "id": "R17-W13-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With keys still held on a MIDI keyboard, the Rest button and Rest in the right-click menu put the rest before the chord, while the R key puts it after the chord",
+      "problem": "With MIDI keyboard entry on, a chord goes into the song when all its keys are up. The guide says for the R key: when keys are still held, the chord played so far is entered first, then the rest. The Rest button of the toolbar and the line Rest of the right-click menu do not do that. Hold a chord with one hand and click Rest with the other: the rest goes in where the chord should stand, and the chord comes one place later when you let go. The two have changed places, and nothing says so.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:851-854 (PressKey) calls EnterHeldMidiChord before it runs the action Rest. That method (src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:113) takes the open chord out of midiKeys with Flush and enters it. It has no other caller. The toolbar button (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:124) goes through Run to EditorToolbar.Rest, and the right-click line (src/GuitarProWizard.Core/Editing/EditorMenu.cs:110) goes through RunMenu to the same EditorToolbar.Rest; neither asks for the held chord. Step by step with a 1/4 length, cursor on beat 1 of an empty bar, C E G held: EditorToolbar.Rest (src/GuitarProWizard.Core/Editing/EditorToolbar.cs:137-142) calls NoteEntry.EnterRest (src/GuitarProWizard.Core/Editing/NoteEntry.cs:302), which writes the rest on beat 1 and moves the cursor to beat 2. The keys go up: RollMidiStepEntry.Accept gives the chord when Held.Count is 0 (src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiStepEntry.cs, NoteOff; the score uses NoWindow, so the chord never closes by itself), and HandleScoreMidiEvent (src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:106-109) enters it on beat 2. With the R key the chord stands on beat 1 and the rest on beat 2. The line Rest of the menu bar is right, because RunAction presses the key (src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:367-368). docs/manual/guide.md:519 tells the rule for R only. R2-B18-001 is about the R key in the piano roll.",
+      "how_to_see": "Connect a MIDI keyboard, choose Note, MIDI keyboard, and put the cursor in an empty bar. Hold C, E and G and click the Rest button, then let go: rest, chord. Do the same with R in place of the button: chord, rest.",
+      "root_cause": "The step 'enter the held chord first' stands in the key route only and not where a rest is entered.",
+      "fix": "Call EnterHeldMidiChord in the two other ways too: in the toolbar's Rest choice before Run, and in RunMenu when entry.Action is EditorAction.Rest. It does nothing when no chord is open. Best is one small method EnterRestAfterHeldChord that the toolbar and the right-click menu share. In the guide, line 519, write 'R, the Rest button and Rest in the menus'. Test beside ScoreMidiStepEntryTests, with the view model as far as the project tests it, else with the order in a small Core function: held C E G, then Rest by key, by button and by menu line gives chord, rest each time, in two undo steps; without held keys only the rest.",
+      "open_task": null
+    }
+  ]
+}

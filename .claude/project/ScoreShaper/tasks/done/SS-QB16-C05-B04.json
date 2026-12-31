@@ -1,0 +1,341 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB16-C05-B04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5283293431428,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB16-C03-B01",
+      "SS-QB-C03-B13",
+      "SS-QB-C05-B20",
+      "SS-QB7-C03-B03",
+      "SS-QB-C17-C10"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T07:12:25Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "af091be9",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T07:30:30Z",
+      "updated_at": "2026-12-27T07:29:49Z",
+      "completed_at": "2026-12-27T07:29:49Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "af091be9"
+  },
+  "task": {
+    "title": "Fix R16-T20-001: In a song that changes key, 'Song key' is one key for the whole song, so a second guitar written over a verse or chorus gets wrong notes, and…",
+    "objective": "R16-T20-001: Give the shared key rule in DiatonicStep (the one that R4-E11-003 puts in one place) the bars the tool works on. 1) Which bars are counted: take the key signatures of the master bars that the selection touches (the cursor's bar when nothing is selected), and count the notes of ALL bars of the song that carry one of these signatures, with KeyFinder's own count (PitchClassTime of these bars, added up). A song with one signature, and a selection over the whole song, so give exactly today's answer. A passage without pitched notes takes its written signature. Minor is taken from the type of the first touched bar and no longer from bar 1. No borders of passages have to be worked out, and a short passage is helped by the other passages in the same key. 2) Who asks it: ScaleRemapTool.ReadChoice (all windows with a Scale row), ToolRunner.SongRoot and SongScaleName, and ChordBuilderTool.SongKey with its callers (Chord builder, Chord library, Progression, Ostinato, pattern tools), each for its selection or the bar it writes into. A Roman numeral that stands above a beat is written and read in the key of that beat's bar. The Fretboard pane works out one scale per different signature once after a change of the song, as planned in R3-D10-001, and moving the cursor only picks one of them. 3) Sharps or flats of a chord name need no count: NameFromNotesCommand and ChordBoxWindowState use KeySpelling.UsesFlats of the beat's own bar when that bar has a signature with sharps or flats, else today's song key. 4) The sentence in the tool window names the key 'Song key' stands for ('in Bb/Gm', the sentence of R16-T09-001). When the selection holds more than one signature it adds: 'The key changes in bar 37. For the key of each part, select the bars before and after it on their own.' Process, the catalogue, the printed key and the Key window stay as they are. One sentence at docs/manual/guide.md:820: in a song that changes key, Song key is the key of the selected passage. Tests: E major for eight bars, then B flat major for eight: a D in the second part gets F as its third above; the whole track selected gives today's answer and the extra sentence; C#m in the first part and Bb in the second keep their spelling; a second passage of two bars with four sharps gets the key of all bars with four sharps; a passage without notes gets its signature; a song with one signature gives the same answers as before. Build it after R4-E11-003, R3-D04-004, R3-D05-001, R7-H06-003, R3-D10-001 and R16-T09-001, which change the same functions.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-T20-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HarmonizeTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/DiatonicStep.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/KeyFinder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/KeyPick.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PaneHighlight.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordNameTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/KeySpelling.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollScale.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R16-T20-001 (medium, functional): Some songs have the verse in one key and the chorus in another. Harmonize, Transpose diatonically, Remap to scale and the other tools with a scale start with 'Song key', and that is one single key for the whole song, taken from all notes together. In Dream Theater's 'Caught In A Web' the verses are in E and the choruses in B flat; the notes of both together give A flat, a key in which no part of the song stands. A third above the melody of the chorus is then a third of A flat: over the D of the steel guitar it writes a G and not an F. No window says which key is used. The chord names have the same fault: in 'Surfing With The Alien' the file itself says C# in the passage with four sharps, and Name from notes writes Db there. The piano roll does it right: with 'Song key' it lights the key of each bar. 108 of the 1,162 songs change their key signature. In 61 of them there are passages whose notes clearly follow the key printed there and not the 'Song key'; in these passages nearly half of the notes (22,611 of 50,145) would get another third. Fix: Give the shared key rule in DiatonicStep (the one that R4-E11-003 puts in one place) the bars the tool works on. 1) Which bars are counted: take the key signatures of the master bars that the selection touches (the cursor's bar when nothing is selected), and count the notes of ALL bars of the song that carry one of these signatures, with KeyFinder's own count (PitchClassTime of these bars, added up). A song with one signature, and a selection over the whole song, so give exactly today's answer. A passage without pitched notes takes its written signature. Minor is taken from the type of the first touched bar and no longer from bar 1. No borders of passages have to be worked out, and a short passage is helped by the other passages in the same key. 2) Who asks it: ScaleRemapTool.ReadChoice (all windows with a Scale row), ToolRunner.SongRoot and SongScaleName, and ChordBuilderTool.SongKey with its callers (Chord builder, Chord library, Progression, Ostinato, pattern tools), each for its selection or the bar it writes into. A Roman numeral that stands above a beat is written and read in the key of that beat's bar. The Fretboard pane works out one scale per different signature once after a change of the song, as planned in R3-D10-001, and moving the cursor only picks one of them. 3) Sharps or flats of a chord name need no count: NameFromNotesCommand and ChordBoxWindowState use KeySpelling.UsesFlats of the beat's own bar when that bar has a signature with sharps or flats, else today's song key. 4) The sentence in the tool window names the key 'Song key' stands for ('in Bb/Gm', the sentence of R16-T09-001). When the selection holds more than one signature it adds: 'The key changes in bar 37. For the key of each part, select the bars before and after it on their own.' Process, the catalogue, the printed key and the Key window stay as they are. One sentence at docs/manual/guide.md:820: in a song that changes key, Song key is the key of the selected passage. Tests: E major for eight bars, then B flat major for eight: a D in the second part gets F as its third above; the whole track selected gives today's answer and the extra sentence; C#m in the first part and Bb in the second keep their spelling; a second passage of two bars with four sharps gets the key of all bars with four sharps; a passage without notes gets its signature; a song with one signature gives the same answers as before. Build it after R4-E11-003, R3-D04-004, R3-D05-001, R7-H06-003, R3-D10-001 and R16-T09-001, which change the same functions."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R16-T20-001: Give the shared key rule in DiatonicStep (the one that R4-E11-003 puts in one place) the bars the tool works on. 1) Which bars are counted: take the key signatures of the master bars that the selection touches (the cursor's bar when nothing is selected), and count the notes of ALL bars of the song that carry one of these signatures, with KeyFinder's own count (PitchClassTime of these bars, added up). A song with one signature, and a selection over the whole song, so give exactly today's answer. A passage without pitched notes takes its written signature. Minor is taken from the type of the first touched bar and no longer from bar 1. No borders of passages have to be worked out, and a short passage is helped by the other passages in the same key. 2) Who asks it: ScaleRemapTool.ReadChoice (all windows with a Scale row), ToolRunner.SongRoot and SongScaleName, and ChordBuilderTool.SongKey with its callers (Chord builder, Chord library, Progression, Ostinato, pattern tools), each for its selection or the bar it writes into. A Roman numeral that stands above a beat is written and read in the key of that beat's bar. The Fretboard pane works out one scale per different signature once after a change of the song, as planned in R3-D10-001, and moving the cursor only picks one of them. 3) Sharps or flats of a chord name need no count: NameFromNotesCommand and ChordBoxWindowState use KeySpelling.UsesFlats of the beat's own bar when that bar has a signature with sharps or flats, else today's song key. 4) The sentence in the tool window names the key 'Song key' stands for ('in Bb/Gm', the sentence of R16-T09-001). When the selection holds more than one signature it adds: 'The key changes in bar 37. For the key of each part, select the bars before and after it on their own.' Process, the catalogue, the printed key and the Key window stay as they are. One sentence at docs/manual/guide.md:820: in a song that changes key, Song key is the key of the selected passage. Tests: E major for eight bars, then B flat major for eight: a D in the second part gets F as its third above; the whole track selected gives today's answer and the extra sentence; C#m in the first part and Bb in the second keep their spelling; a second passage of two bars with four sharps gets the key of all bars with four sharps; a passage without notes gets its signature; a song with one signature gives the same answers as before. Build it after R4-E11-003, R3-D04-004, R3-D05-001, R7-H06-003, R3-D10-001 and R16-T09-001, which change the same functions."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB16-C03-B01, SS-QB-C03-B13, SS-QB-C05-B20, SS-QB7-C03-B03, SS-QB-C17-C10: this fix stands on it.",
+      "Root cause R16-T20-001: The key of a song is worked out as one value for the whole song, although a song can change key and the bar the tool works on is known.",
+      "Proof R16-T20-001: 1) src/GuitarProWizard.Core/Editing/HarmonizeTool.cs:82 (HarmonizeTool.Read) calls src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs:82 (ReadChoice), which hands over DiatonicStep.SongRoot(screen.Score) and SongScaleOf(screen.Score): the whole song, not the selected bars. 2) src/GuitarProWizard.Core/Pitch/DiatonicStep.cs:70 (SongRoot) and :79 (SongScaleOf) use src/GuitarProWizard.Core/Pitch/KeyFinder.cs:69 (Find), which adds up all bars of all tracks, and SongKey.Of (src/GuitarProWizard.Core/Pitch/KeyPick.cs:96), the first bar. 3) The same ReadChoice serves TrillTool.cs:78, DiatonicTransposeTool.cs:54, InvertTool.cs:78, RandomPatternTool.cs:127, RandomizeTool.cs:97, OstinatoTool.cs:98 and ProgressionTool.cs:105 in src/GuitarProWizard.Core/Editing; the Fretboard pane reads it once per song (src/GuitarProWizard.Core/Editing/PaneHighlight.cs:76). 4) Sharps or flats of a chord name: src/GuitarProWizard.Core/Editing/ChordNameTool.cs:339 (NameFromNotesCommand.Apply) and src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:175 take ChordBuilderTool.SongKey(score).UseFlats, one answer for the song, while src/GuitarProWizard.Core/Pitch/KeySpelling.cs:17 (NameOf) spells a single note by the key of its bar. The piano roll: src/GuitarProWizard.Core/Editing/PianoRoll/RollScale.cs:132 (Following) makes one scale per bar. Followed with 'Dream Theater - Caught In A Web (ver 5 by Khashoggi).gp': four sharps from bar 1, two flats from 37, four sharps from 45, two flats from 65 and so on; Find gives Ab/Fm with only 66% of the notes inside; bar 1 is written as E major, so SongRoot stays at A flat. Steel Guitar, bar 37, beat 1: string 5 fret 5 = D3. D is not in A flat major, 'Up' moves it to E flat, two steps on is G; in B flat major two steps from D are F. 'Nightwish-Gethsemane.gp5': song key G/Em, bars 103-120 in two flats, 273 of 569 notes of the strings get another third. Names: 'Surfing With The Alien', Rhythm Gtr. (elec.), bar 43, beat 6, four sharps, name in the file C#, song key one flat, so the app writes Db. The guide says 'the key the notes suggest' and 'starting on its minor note' (docs/manual/guide.md:820-823), and that names are 'spelled with the key's sharps or flats' (docs/manual/guide.md:696); it says that one scale cannot fit every bar only for Fold (docs/manual/guide.md:1752). Neighbours that do not reach this: R16-T09-001 (ties in short pieces), R4-E11-003 (song without notes), R3-D04-004 (minor numerals), R4-E11-004 (chords typed by the user), R2-B15-007 (Transpose), R10-L19-003 (names of single notes). No test of DiatonicStep or of the tools has a song with two key signatures.",
+      "Settled (R16-T20-001): What should 'Song key' use when the selected notes reach over a change of key? -> One key counted over all the passages the selection touches, and a sentence that says where the key changes (With the whole track selected it gives the same result as today. The key of the first bar alone would make this common case worse in the real songs, and the sentence tells the musician how to get the exact key of each part.)",
+      "Other findings named here: R4-E11-003 = task SS-QB-C03-B13 (In a new song written in E flat, 'Song key' means C major until the first notes stand in it); R3-D10-001 = task SS-QB-C17-C10 ('Song key' in the Fretboard pane stays on the old key after the song is transposed or gets its first notes); R16-T09-001 = task SS-QB16-C03-B01 (In a short piece 'Song key' is often the wrong key, and the same riff at another pitch gets another harmony, because a tie between keys goes to the first one counted up from C); R3-D04-004 = task SS-QB-C05-B20 (In a song written in minor, Random pattern and Pattern library count from the major key: 'i' in A minor becomes C minor); R3-D05-001 = task SS-QB-C05-B20 (Roman numerals mean other chords in Ostinato and Random pattern than in Chord progression and in the app's own labels, when the song is in a minor key); R7-H06-003 = task SS-QB7-C03-B03 (A key that wins by a hair counts as certain, so two files of the same song get different keys and 'Move to key' moves them to different pitches); R4-E11-004 = task SS-QB-C05-B28 (Chord progression writes flat chords with sharps: Bb Eb F becomes A# D# F above the notes); R2-B15-007 = task SS-QB-C05-C06 (Transpose in the Editor spells moved chord names without looking at the key: Cm in a song with flats becomes D#m); R10-L19-003 = task SS-QB10-C09-C05 (In keys with flats the piano roll, the Song check and several messages write G# or A#, while Details and the spoken place say Ab or Bb).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R16-T20-001 no longer happens. How to see it: Open 'Dream Theater - Caught In A Web (ver 5 by Khashoggi).gp', select bar 37 of the Steel Guitar (the first bar with two flats), Harmonize, scale and root 'Song key', a third above: over the D stands a G. Choose Major on A#/Bb instead: over the D stands an F. For the names: 'Surfing With The Alien', Rhythm Gtr. (elec.), select the chord of bar 43 beat 6, Name from notes: C# becomes Db. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~HarmonizeTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

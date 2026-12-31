@@ -1,0 +1,140 @@
+{
+  "id": "H18",
+  "round": "r7",
+  "checked": [
+    "All 1,162 songs of the input folder (201 .gp, 82 .gpx, 879 older), read with small read-only Node readers without an error: bytes, notes, ties, bends, techniques, time signatures, tempo marks, drum numbers and drum names",
+    "Which files hold the same music: 1 pair is the same in every detail (AC_DC-Dirty Deeds Done Dirt Cheap-02-20-2026.gp and its '(1)' copy), no two files are byte for byte the same, 38 pairs (76 files) have the same song name after the date, the version and the number in brackets are left out, and 25 of these share at least a third of their different pitched bars",
+    "Skip same music (SongFacts.FingerprintText, SameMusicClaims, LibraryChecks.MarkSameMusic) against these pairs; also with the tracks in any order, without empty tracks and without tempo marks: no further pair would become the same music in every detail",
+    "Exact copies (ExactCopies) and which file stays",
+    "Riff library: the rules of MusicReader, PartFingerprint and PatternMatcher worked out for one-bar parts of each track over the whole folder (791,411 bars with notes, about 217,000 different riffs)",
+    "Compare songs (SongCompare, EditorViewModel.Compare) worked out for all 38 pairs, with bars moved by up to 8 and with drum numbers joined",
+    "Names of results: 33 file names are longer than 60 characters, none of them meets another after shortening; 4 pairs of a .gp and a .gp5 file with the same name",
+    "PartRegister, PartWriter, SongProcessor.SongNameOf and PlanOutputPaths, FileNamer, BatchProcessor (order, Demo, second run), read against the guide",
+    "Tests: SongCompareTests, LibraryTests, AcrossSongsTests, NewFeatureRunTests, PatternMatcherTests; owner answers E4-0448 to E4-0453"
+  ],
+  "already_known": [
+    "R1-C02-001",
+    "R1-C02-002",
+    "R1-C02-003",
+    "R1-C02-004",
+    "R1-C03-003",
+    "R1-C03-004",
+    "R1-U02-010",
+    "R2-B09-001",
+    "R2-U08-003",
+    "R3-U03-004",
+    "R4-E03-001",
+    "R7-H02-002",
+    "R7-H16-005"
+  ],
+  "not_checked": [
+    "Nothing was run in the app. The counts come from my own readers, which follow the app's rules; for one-bar riffs the real numbers can differ a little, because the app cuts the parts first and reads through alphaTab.",
+    "Counts for the known findings R1-C02-003 and R1-C03-004, for whoever builds them: with Match by Exact and one bar per part, 878 riffs in 555 songs are left out although a tie inside the bar differs, 279 riffs in 269 songs although the height of a bend differs, 158 because of the whammy bar, 24 because of trills and 24 because of the speed of a tremolo.",
+    "Count for the known finding R1-C03-003: 786 bars in 157 songs have the same notes as an earlier bar of the track but another time signature.",
+    "Musically similar riffs that are written differently (other fingering, voices, rounding) were not looked at; only what the app's rules call the same.",
+    "Songs in other formats (MIDI, MusicXML, Capella, alphaTex) lie not in the folder, so 'the same music in another file type' was checked for .gp, .gpx and .gp3 to .gp5 only.",
+    "How Guitar Pro itself writes the snare number when it saves a .gp song as .gp5 was not tried; the finding rests on the pairs in the folder."
+  ],
+  "findings": [
+    {
+      "id": "R7-H18-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Compare songs finds nothing to compare for most pairs of real versions of a song, because the tracks have other names",
+      "problem": "A musician has two versions of the same song and wants to see where they differ. Compare looks only at tracks whose names are exactly the same. Two people who write down the same song hardly ever name the tracks alike: 'Guitar 1' in one file is 'Anders Björler (Lead)' in the other. ScoreShaper then says 'The two songs have no track with the same name, so there is nothing to compare.' In the input folder 38 songs exist in two versions. For 24 of them not one track name matches, although the music is often nearly the same: in 14 of these 24 pairs at least 20 bars of one track are note for note the same, in 'At the Gates - Slaughter Of The Soul' 116 of 118 bars.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongCompare.cs:78 (Find) looks for a partner only with SameName, src/GuitarProWizard.Core/Editing/SongCompare.cs:96 (SameName) wants the whole name to be equal apart from capitals. src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs:38-40 (TextOf) shows the sentence about nothing to compare. Counted with a script over the folder, equal bars in the best pair of tracks: At the Gates - Slaughter Of The Soul (ver 2 by rapscallion).gp5 and At the Gates - Slaughter of The Soul.gp5 116 bars; Racer X - Street Lethal (ver 2 by Lafit86).gp5 and Racer X-Street Lethal.gp5 223; Racer X - Technical Difficulties 94; Dio - Holy Diver.gp5 and Dio-Holy Diver-05-27-2026.gp 90; Rammstein - Engel 78; Ozzy Osbourne - Bark At The Moon 76. Pairing by name is a decision (E4-0449, 'Notes per bar of every track with the same name', reason 'A clear rule') and the guide says it (docs/manual/guide.md:275-277); the decision was made without these numbers.",
+      "how_to_see": "Files panel, right-click 'At the Gates - Slaughter Of The Soul (ver 2 by rapscallion).gp5', Compare…, choose 'At the Gates - Slaughter of The Soul.gp5': there is nothing to compare.",
+      "root_cause": "Tracks are matched by their names only, and names are the part of a song that differs most between two versions.",
+      "fix": "In SongCompare.Find keep the pairs by name. After them pair the tracks that are left over: only drums with drums and other tracks with other tracks, by the number of bars with the same notes (BarMusic with notes, SequenceEqual), the highest number first, at equal numbers the first track; a pair needs at least 8 equal bars or a quarter of the shorter track's bars with notes. Tracks without such a partner stay in 'Only in the first song'. Show both names for such a pair ('Guitar 1 / Anders Björler (Lead), bar 12: pitch differs'), change CountSentence to '… in the 5 tracks that belong together' and the guide's Compare paragraph. Tests in SongCompareTests: the same song with other track names gives no difference and all tracks compared; a guitar never pairs with drums; two unlike tracks with other names stay uncompared; equal names win over equal music.",
+      "question": {
+        "text": "How should Compare find the tracks that belong together?",
+        "options": [
+          "By name first, then the remaining tracks by the notes they share",
+          "By name only, as now",
+          "Let the user choose a pair of tracks when no name matches"
+        ],
+        "chosen": "By name first, then the remaining tracks by the notes they share",
+        "why": "It keeps the present rule where it works and makes Compare useful for 14 more of the 38 pairs in the folder, without a new window or question.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R7-H18-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The snare and the kick have two numbers each, so the same drum part in another file counts as different music",
+      "problem": "Drums are stored as numbers, and two numbers stand for a snare (38 and 40) and two for a kick (35 and 36). Which one a file has depends on its writer and its file type, not on the music. ScoreShaper compares the plain numbers. So 'Skip same music', which should also work across file types, cannot recognise such a song, the riff library saves the same groove twice, and Compare lists nearly every drum bar with 'pitch differs'. In four of the 14 song pairs of the input folder that Compare can work on, 598 drum bars are listed only for this reason; that is 30 of every 100 lines it lists for all 14.",
+      "proof": "src/GuitarProWizard.Core/Music/MusicReader.cs:73 (AddVoiceNotes) puts SoundingPitch into the note, for drums the plain MIDI number (line 93). It is compared as it is in src/GuitarProWizard.Core/Library/SongFacts.cs:94 (FingerprintText), src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs:65, src/GuitarProWizard.Core/Analysis/PatternMatcher.cs:198 and src/GuitarProWizard.Core/Editing/SongCompare.cs:112 (WhatDiffers). Counted: Mors Principium Est - The Unborn (ver 2 by rivalitas).gp and .gp5 have the same pitches and lengths in all other tracks; 132 drum bars differ, all only by 38 against 40. The same in Meshuggah - Straws Pulled At Random (.gp5 and .gp) for 156 of 156 drum bars, in Mors Principium Est - Pure (.gp and .gp5) for 122 of 126, and in the two Meshuggah - Bleed .gp5 files for 188 of 189 by 35/36 or 38/40. Of the 743 older songs with drums 318 use only 40 for the snare and 310 only 38. Guitar Pro 7 and 8 files call 35 and 36 both 'Kick (hit)'. In the folder 56,794 different one-bar grooves become 55,630 when the two numbers count as one drum. Promise: docs/manual/guide.md:237-238 ('even in another file type') and docs/manual/guide.md:154 ('the same drums and rhythm'). Honest limit: 'The Unborn' would still not be the same music in Exact, because a few dynamics and three hammer-ons differ too.",
+      "how_to_see": "Compare 'Mors Principium Est - The Unborn (ver 2 by rivalitas).gp' with the .gp5 of the same name: 132 bars differ, all of them drum bars with 'pitch differs', and the drums are the same.",
+      "root_cause": "The comparison takes the MIDI number of a drum for the drum.",
+      "fix": "One small method in src/GuitarProWizard.Core/Tracks/DrumSounds.cs, for example ComparedSound(note): 35 counts as 36 and 40 as 38; a side stick keeps its own value, also in the Guitar Pro kits that give one of the side sticks the sound 40 (articulation Id 31). Let PartFingerprint, SongFacts, PatternMatcher and SongCompare use it for drum tracks; SoundingPitch itself stays, because saving, checking and playing need the real number. Build it together with R1-C02-003, so that _reports/part-index.tsv gets one new version. Tests: two drum songs that differ only in 38 and 40 have the same fingerprint and no difference in Compare; snare against side stick and kick against floor tom still differ; the saved file keeps its numbers.",
+      "question": {
+        "text": "Do the two kick numbers (35, 36) and the two snare numbers (38, 40) count as the same drum when music is compared?",
+        "options": [
+          "Yes, everywhere where music is compared",
+          "Only for whole songs: in Compare songs and in Skip same music",
+          "No, as now"
+        ],
+        "chosen": "Only for whole songs: in Compare songs and in Skip same music",
+        "why": "A drummer plays the same thing, and which number a file has depends on its writer. Repeats and riffs keep the numbers apart, because 84 bars of the songs were written with the other drum on purpose.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R7-H18-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A half-open and an open hi-hat, a rim shot and a normal snare, a choked and a ringing cymbal count as the same groove",
+      "problem": "Drum grooves should count as the same only when they are played in the same way. In Guitar Pro 7 and 8 songs a half-open hi-hat has the same sound number as an open one, a rim shot the same as a normal snare hit and a choked crash the same as a ringing one. ScoreShaper looks only at this number. A groove on the half-open hi-hat is therefore left out as a repeat of the groove on the open one, and the riff library saves only one of them. The app's own tools Hi-hat state and Rim shot make exactly this difference, and it then does not count.",
+      "proof": "src/GuitarProWizard.Core/Music/MusicReader.cs:83-93 (SoundingPitch) gives the OutputMidiNumber of the drum, and src/GuitarProWizard.Core/Music/MusicReader.cs:115 (DescribeTechnique) has no word for the way it is struck. The kits in the files: Hi-Hat (half) and Hi-Hat (open) both have 46, Snare (hit) and Snare (rim shot) both 38, Crash high (hit) and (choke) both 49. src/GuitarProWizard.Core/Editing/HiHatStateCommand.cs:27-33 (Of) tells half open from open by the Id (92 and 46) and the same sound 46. Counted over the 201 .gp songs with everything else in Exact equal: 58 one-bar grooves are left out although they differ in this, 35 of the 56 groups by half-open against open, 18 by a choked crash; in 18 songs it happens inside the song, for example Judas Priest-Electric Eye-05-01-2026.gp, bars 88 and 112 against others, and Alice in Chains-Man In The Box-05-11-2026.gp, drums, bars 3 and 19. Promise: docs/manual/guide.md:153-154 and docs/manual/guide.md:2200 (Exact: also playing techniques). The known R7-H02-002 and R1-C02-003 change the same method but name no drum articulation; R4-E13-005 is the same confusion in saved patterns.",
+      "how_to_see": "Drum track, two equal bars with open hi-hat hits; change the second bar with Tools, Drums and tracks, Hi-hat state until it is half open. Save as Guitar Pro and process the song into 1-bar parts with repeats left out and Match by Exact: the second bar is left out.",
+      "root_cause": "The description of a drum hit holds which sound it has, not how it is struck.",
+      "fix": "In MusicReader.DescribeTechnique, for Exact and drum notes only: when the drum in the track's list has an Id that is not its OutputMidiNumber, add 'hit' and the Id. Leave out Ids that only name another number of a plain hit (34, 40 for the snare). A note without a kit gets nothing. Do it in the same change as R1-C02-003 and R7-H02-002 (one new version of part-index.tsv). Tests: open against half-open hi-hat, snare against rim shot and crash against choked crash do not match in Exact and match in Notes and rhythm; the same groove from a .gp5 and a .gp with plain hits still matches."
+    },
+    {
+      "id": "R7-H18-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "One extra bar near the start of a version makes Compare list all later bars as different",
+      "problem": "Two versions of a song often differ by a count-in bar or a longer intro. Compare puts bar 1 against bar 1, bar 2 against bar 2 and so on. From the extra bar on every bar is compared with its neighbour, so nearly all bars are listed although the music is the same one bar later. The list shows only the first 60 lines, and the real differences drown in it. In the input folder 5 of the 38 songs with two versions are moved against each other by 1 to 6 bars, with 21 to 123 equal bars at that distance.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongCompare.cs:101-103 (CompareTracks) compares first.Bars[bar] with second.Bars[bar] and has no search for a moved place. src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs:11 lists 60 lines at most. Counted: Racer X - Into The Night (ver 2 by himurakenshin66).gp5 (124 bars) and Racer X-Into the Night.gp4 (125 bars): 123 bars of the drum tracks are the same one bar later. Rammstein - Du Hast 55 bars one bar earlier, Judas Priest - Painkiller 40 bars four bars later, Obscura - Incarnated 30 bars two bars earlier, Pink Floyd - Comfortably Numb 21 bars six bars later. In four of the five no track name agrees, so Compare stops before this shows; in Racer X - Into The Night two of the four tracks are compared, and these two also stand a semitone apart. The fault shows most once R7-H18-001 is built: then all five pairs would be listed nearly bar by bar.",
+      "how_to_see": "Open a song, insert an empty bar at the start, save it under another name and compare the two: every bar with other notes than the bar before it is listed as different.",
+      "root_cause": "Bars are matched by their number, and an inserted bar moves all numbers after it.",
+      "fix": "In SongCompare match the bars of the two songs once for the whole song before the tracks are compared: a longest common row of bars, where two bars are equal when all paired tracks have the same notes in them (the usual difference method, as for lines of text). Bars without a partner become 'only the second song has this bar' once for the song and not once for each track; between two matched places bars are compared one by one as now. The link of each song opens its own bar number, so BarDifference needs both numbers. Tests: a bar inserted at the start gives one line; a bar deleted in the middle gives one line; two songs of the same length with one changed bar give the same result as today."
+    },
+    {
+      "id": "R7-H18-005",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Compare says 'No bar differs' although the tempo or the time signature is different",
+      "problem": "Compare looks at the notes of each bar and at nothing else of the song. When two versions have the same notes but another tempo, or a bar is 4/4 in one and 3/4 with a rest less in the other, the window says that no bar differs. The musician then takes the two files for the same. Different tempos are the rule: 22 of the 38 songs that lie in two versions in the input folder have other tempos in the two files.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongCompare.cs:68 (Find) reads only the notes of the tracks; nothing in the class reads the master bars. The test Find_ComparesBarsByTheirOwnNotes_NotByWhereTheyStandInTheSong (tests/GuitarProWizard.Tests/Editing/SongCompareTests.cs) has a 4/4 bar against a 3/4 bar and expects an empty list; its aim is that later bars do not count as changed, not that the time signature is kept quiet. The known R3-U03-004 changes the sentence to 'No bar differs by pitch or length … Strings, playing marks, fingerings and texts are not compared' and names neither tempo nor time signature. For Skip same music both count (src/GuitarProWizard.Core/Library/SongFacts.cs:94, FingerprintText), so the two answers disagree.",
+      "how_to_see": "Save a copy of a song, change only its tempo from 120 to 90 and compare the two files: 'No bar differs in the … tracks that both songs have by name.'",
+      "root_cause": "The comparison knows tracks and notes only, and the sentence does not say so.",
+      "fix": "In SongCompare.Find also compare the master bars and add at most one sentence each to the result: 'The tempo differs from bar 1 on (120 and 90).' and 'The time signature differs in bar 5 (4/4 and 3/4) and 2 more bars.' Put them above the count sentence. The list of bars and the test about the shorter bar stay as they are. Do it with R3-U03-004. Tests: another tempo only, another time signature only, and equal songs give no such sentence."
+    },
+    {
+      "id": "R7-H18-006",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When a song was downloaded twice, Skip same music keeps the file with '(1)' in its name and skips the one with the clean name",
+      "problem": "A browser calls the second download of a file 'Song (1).gp'. Many sites pack the .gp file anew for each download, so the two files differ in the packing time and are not exact copies, although the music is the same. Skip same music finds them, but keeps the first by name, and 'Song (1).gp' comes before 'Song.gp'. All results are then called 'Song (1)', and the file with the proper name is reported as 'Same music as Song (1).gp'. For exact copies the app avoids just this and keeps the shortest name. In the input folder it hits the only song that lies there twice.",
+      "proof": "AC_DC-Dirty Deeds Done Dirt Cheap-02-20-2026.gp and AC_DC-Dirty Deeds Done Dirt Cheap-02-20-2026 (1).gp have the same size (39,961 bytes) and differ in 2 bytes, the packing time of Content/score.gpif; every packed file in them is the same. src/GuitarProWizard.Core/Library/ExactCopies.cs:59 (KeptFile) prefers the shortest name, but such a pair is no exact copy. src/GuitarProWizard.Core/Batch/SameMusicClaims.cs:40 (IsBefore) and src/GuitarProWizard.Core/Batch/LibraryChecks.cs:120-121 (MarkSameMusic) go by the path only; the comment at line 119 shows that the order of a copy was thought of for exact copies ('Alpha copy.gp' sorts before 'Alpha.gp'). The known R4-E03-001 gives both checks one order, but again only exact copies come last in it.",
+      "how_to_see": "Songs folder with these two files, Skip same music on, Process: the parts are called 'AC_DC-Dirty Deeds Done Dirt Cheap-02-20-2026 (1) - …' and the file without '(1)' is Skipped.",
+      "root_cause": "The rule which of two equal songs is the original looks at the bytes for copies and only at the alphabet for songs with the same music.",
+      "fix": "In the one rank per song planned in R4-E03-001 also put a file last when its name is the name of another file in the same folder plus an ending that Windows or a browser adds: ' (1)' to ' (99)', ' - Copy', ' copy'. Only the order changes: such a song is still processed when its music is different ('Necrophagist - Advanced Corpse Tumor (1).gp5' in the folder is another version). Tests: 'Song (1).gp' and 'Song.gp' with the same music and different bytes: 'Song.gp' is written and the other is skipped, also with several songs at once; the same two names with different music: both are written."
+    }
+  ]
+}

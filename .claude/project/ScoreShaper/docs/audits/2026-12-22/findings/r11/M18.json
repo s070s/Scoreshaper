@@ -1,0 +1,164 @@
+{
+  "id": "M18",
+  "round": "r11",
+  "checked": [
+    "The whole reading path for songs of other programs: EditorSongs.Open, SongProcessor.ReadScore, ScoreReader.Import with the drum, bend, key and tempo fixers, TextTabReader, ReadFailures and FileSignatures",
+    "The MIDI reader: MidiImporter, MidiFileReader, RhythmGrid, BarLayout, VoiceBuilder, TabPlanner, MidiToAlphaTex and MidiNoteValues, plus what alphaTab's alphaTex reader sets by itself (tuning, written pitch, clef, channels)",
+    "alphaTab 1.8.4's MusicXmlImporter: every element of a part, a measure, a note, a direction, a harmony and the notations, followed with small bars as MuseScore, Finale, Sibelius and Guitar Pro write them",
+    "alphaTab 1.8.4's CapellaImporter and CapellaParser from the file to the first note, and the order in which the readers try a .capx file",
+    "Which marks these songs bring that the app, playing, MIDI, sheets and a Guitar Pro save then take for granted: jumps, loudness, octave lines, chord names, arpeggios, trills, small notes, the song's display rules",
+    "The menu line Show dynamics, the Dynamics window and the hairpins against the drawing code of alphaTab"
+  ],
+  "already_known": [
+    "R1-C01-005", "R1-C01-008", "R1-U05-001", "R1-U05-002", "R2-B01-002", "R2-B01-003", "R2-B01-004", "R2-B01-006", "R2-B04-003", "R4-E11-005", "R4-E11-006", "R4-U07-001", "R5-F03-001", "R5-F03-002", "R5-F03-005", "R5-F03-008", "R5-VF03-001", "R6-G01-001", "R6-G01-003", "R6-G01-004", "R6-G02-002", "R6-VG01-001", "R7-H13-002", "R9-K11-002", "R10-U06-004", "R10-VL09-001", "R11-M05-001"
+  ],
+  "not_checked": [
+    "No real file of MuseScore, Finale, Sibelius or Capella was at hand: which elements these programs write is from knowledge of their formats, what ScoreShaper makes of them is from the code",
+    "Capella behind the first note: ties, rests of several bars, grace notes, common time and tempo changes were only read, not followed through the app, because no note gets that far today",
+    "Text tabs and MIDI files were read from file to song, but not taken through every single tool again; earlier rounds hold most of that",
+    "The songs were followed on paper; no rule copy was run over a made file, so the piano roll and the Song check were only looked at where a mark of these files reaches them",
+    "The list of known titles was looked into before my own list was complete, for MusicXML, Capella and MIDI"
+  ],
+  "findings": [
+    {
+      "id": "R11-M18-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "title": "Capella songs (.capx) cannot be opened at all: every file with a note or a rest is called damaged, although ScoreShaper names Capella as a format it reads",
+      "problem": "The Start page and Settings have a tick box 'Capella (.capx)', and the guide, the README, the shop texts and the quick start say that Capella songs are read. But no Capella file with a single note or rest can be read. In a run and in the Editor the answer is 'The file is damaged and cannot be read. If you can open it in Guitar Pro, save it again as .gp.' The file is fine, and Guitar Pro cannot open Capella files, so the advice leads nowhere.",
+      "proof": "The app leaves the reading to alphaTab: src/GuitarProWizard.Core/Loading/ScoreReader.cs:107 (Import). In alphaTab 1.8.4, CapellaParser makes a new Beat for each chord and calls beat2.UpdateDurations() (AlphaTab.Importer/CapellaParser.cs, line 628) before _currentVoice.AddBeat(beat2) (line 630); a rest does the same (lines 644 and 646). Beat.Voice has no first value and is only set by Voice.AddBeat and Voice.InsertBeat. UpdateDurations calls _calculateDuration (AlphaTab.Model/Beat.cs, line 643); OverrideDisplayDuration is not set, so it asks IsFullBarRest (line 140), which is 'IsRest && Voice.Beats.Count == 1'. The new beat has no notes yet, so IsRest is true, and Voice is null: a null reference error, for the very first chord or rest. CapellaImporter.ReadScore (line 55) catches it and says 'Failed to parse CapXML' as an unsupported format; ScoreLoader goes on to the next reader, and the last one ends in 'No compatible importer found for file'. A .capx is a zip that holds score.xml, so src/GuitarProWizard.Core/Loading/ReadFailures.cs:155 (ClassifyZip) picks the sentence for a damaged file. The other readers cannot take over: the Guitar Pro 7 reader wants score.gpif, the MusicXML reader META-INF/container.xml. The app claims the format at src/GuitarProWizard.Core/Settings/WizardSettings.cs:111, src/GuitarProWizard.App/MainWindow.xaml:197, src/GuitarProWizard.App/SettingsPage.xaml:144, docs/manual/guide.md:67, README.md:132, release/STORE-LISTING.md:256 and release/QUICK-START.txt:30. No test opens such a file: tests/GuitarProWizard.Tests/RobustnessTests.cs:183 and tests/GuitarProWizard.Tests/Batch/NoSongsNoticeTests.cs:39 only look at the words, and an earlier audit noted that no Capella file was at hand. Known findings that speak of opened Capella songs (R1-VC06-001, R1-VU04-001, R2-B01-004, R2-B01-006, R5-F03-005) took for granted that they open.",
+      "how_to_see": "Save any song in Capella as .capx (or make a zip with a small score.xml that has one chord), then open it in the Editor or run a folder with it.",
+      "root_cause": "alphaTab's Capella reader asks for the length of a beat before the beat belongs to a voice, which fails since the length of a whole-bar rest is looked up there. The app never tried a Capella file with music.",
+      "fix": "First make sure with one real .capx file. Then look whether a newer alphaTab reads it; if so, take that version by the usual upgrade task. If not, take Capella out until it works: the type and its tick boxes, the words in the guide, README, shop texts, quick start and site, and let ReadFailures say for a .capx 'ScoreShaper cannot read Capella files. In Capella export the song as MusicXML and open that file.' Whichever way is taken, add a test with a small .capx text (one staff, two bars, a chord, a rest, a tie) that opens and has the right notes, or that gets this sentence. Before Capella is offered again, also test ties in two voices, rests of several bars, grace notes, common time and tempo changes: the code of the reader looks wrong for all of them. The parts of the known plans that test a .capx song wait for this decision.",
+      "open_task": null,
+      "question": {
+        "text": "What should happen with Capella if no alphaTab version reads its files?",
+        "options": ["Take Capella out of the program and all texts, and tell people to export MusicXML", "Write our own small Capella reader"],
+        "chosen": "Take Capella out of the program and all texts, and tell people to export MusicXML",
+        "why": "Nobody has reported it, so hardly anyone uses it, and Capella can export MusicXML, which ScoreShaper reads.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R11-M18-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "D.C., D.S., To Coda and Fine of a MusicXML song are lost on opening: the words stay on the page, but the song plays straight through",
+      "problem": "In songs from MuseScore, Sibelius and similar programs 'D.S. al Coda' or 'Fine' is a text with a hidden play instruction. ScoreShaper keeps the text and the Segno and Coda signs, but not the instruction. The page looks right, while Play, the WAV, the MIDI file and every file of a run go straight through to the last bar. A Guitar Pro file saved from the song has no jump either. Nothing says so.",
+      "proof": "These programs write one direction element with the words and a sound element inside it, for example words 'D.S. al Fine' and sound with dalsegno (from knowledge of the format). alphaTab 1.8.4, AlphaTab.Importer/MusicXmlImporter.cs: _parseDirection (from line 1876) reads of such an inner sound only the tempo (lines 1901-1906). The jump attributes dacapo, dalsegno, tocoda, fine and coda are read only in _parseSound (lines 1092-1115), which is called only for a sound element that stands directly in the measure (line 826). The words become the text of the next beat (line 2023). The app adds no jumps after reading: src/GuitarProWizard.Core/Loading/ScoreReader.cs:107-112 (Import). Example with four bars: Segno at bar 2, Fine at bar 3, D.S. al Fine at bar 4. It should play 1 2 3 4 2 3 and plays 1 2 3 4, because the player asks the bar's signs only (alphaTab MidiPlaybackController). Even a sound element directly in the measure gives a plain D.C. or D.S.: the words 'al Coda' or 'al Fine' are not looked at, and the player then never goes to the Coda. src/GuitarProWizard.Core/Validation/JumpCheck.cs:25-40 has all these jumps, so the song could hold them. R1-C04-004 is about the MusicXML files that the app writes, not about reading.",
+      "how_to_see": "Open a MuseScore song with 'D.C. al Fine' saved as MusicXML and press Play; look in the Jump window at that bar: no jump is chosen.",
+      "root_cause": "alphaTab reads jumps from only one of the two places where the format allows them, and the more usual place is the other one.",
+      "fix": "In the MusicXML step of ScoreReader.Import (planned with R6-G01-001 and R5-F03-001) go over the directions of each measure of the first part, and of the other parts only for signs that are still missing, because jumps belong to the whole song. For a sound element inside a direction set the sign of the bar: dacapo, dalsegno, tocoda, fine, segno, coda. Choose the kind from the words of the same direction or measure: 'al Coda' and 'al Fine' give those jumps, otherwise the plain one; when a plain jump has no such words but the song has a To Coda or a Fine before it, take the kind that fits. Take the words off the beat when they say only what the sign says, so that it is not drawn twice. Two different Segno or Coda names give the double signs. Do the same for a sound directly in the measure. Tests: D.C. al Fine, D.S. al Coda with To Coda, a plain D.S., the same instruction in every part, and a text 'Fine' without a sound; the order of the played bars and the Guitar Pro save.",
+      "open_task": null
+    },
+    {
+      "id": "R11-M18-003",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In MusicXML songs a loudness mark reaches parts it does not belong to: when the first part ends softly, the next part is soft from its first bar",
+      "problem": "A MusicXML file lists one part after the other. The loudness at the end of one part goes on into the next part, until that part has a mark of its own. If the flute ends with pp, a guitar part without marks is played and saved pp from bar 1 to the end, and a pp that nobody wrote stands at its start. In piano music the last mark of the right hand in a bar counts for the whole bar of the left hand, and an 8va line of the right hand is also drawn over the left hand.",
+      "proof": "alphaTab 1.8.4, AlphaTab.Importer/MusicXmlImporter.cs keeps one _currentDynamics for the whole file (line 32, first value F). It is changed only by a mark (lines 1977 and 3179) and given to every new beat (lines 2456, 2487, 3019); _parsePartwisePart (line 712) starts the next part without setting it back, and _parsePartMeasure (line 797) only sets the place in the bar back. The staff number of a direction (line 1898) is read but not used for loudness. _nextBeatOttavia (lines 2017 and 2516) works in the same way. Example 1: part 1 ends with pp, part 2 has no marks: all its beats get PP, which is velocity 31 (MidiUtils.DynamicToVelocity) in place of 95. Example 2: a piano bar with f on beat 3 of the right hand, then backup, then the left hand: all left-hand beats of the bar get f, also those on beats 1 and 2. src/GuitarProWizard.Core/Loading/ScoreReader.cs:107-112 (Import) does not repair it. Because the beat before the first beat of a part does not exist, the wrong mark is shown (src/GuitarProWizard.Core/Editing/DynamicCommand.cs:79-82, MarkOf and CarriedTo) and a Guitar Pro save keeps it. R2-B01-002 is about marks that Guitar Pro does not have.",
+      "how_to_see": "In MuseScore write two instruments, put pp in the last bar of the first one only, save as MusicXML, open the file: the second instrument starts with pp and is very soft.",
+      "root_cause": "alphaTab's reader remembers loudness and octave lines once for the whole file, in the order of the text, and not for each part and staff at their place in the bar.",
+      "fix": "In the MusicXML step of ScoreReader.Import work the loudness out again from the file: each part starts with f (alphaTab's own first value); a mark counts from its place in the bar, for the staff that its staff element names, else for all staves of the part; a mark inside a note counts from that note. Then set Beat.Dynamics of every beat by its start in the song, in all voices of that staff. Do the same for octave lines (start and stop per staff). Do it together with the step of R2-B01-002, which also needs to know where a mark really stood. Tests: the two examples, a second part with its own mark later on, a piano with marks for one staff only, and an 8va in the right hand that leaves the left hand alone.",
+      "open_task": null
+    },
+    {
+      "id": "R11-M18-004",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Small notes (cue notes) of a MusicXML song disappear and the notes after them move to the front of the bar, without a word",
+      "problem": "Scores often have small notes: a hint of another instrument, or notes that may be played or not. When ScoreShaper opens such a MusicXML song, the small notes are gone. The normal notes after them in the same bar start too early by the length of the small notes, so this instrument is out of time with all others in that bar. The bar ends with an empty space. No message says that notes were left out.",
+      "proof": "alphaTab 1.8.4, AlphaTab.Importer/MusicXmlImporter.cs, _parseNote: 'case \"cue\": return;' (line 2576). In the format the cue element stands before the pitch and the duration, so the note is left at once and _musicalPosition, which only a finished beat moves on (line 2546), stays where it was. The next note is placed at _musicalPosition (lines 2436-2443). Example, 4/4: two small quarter notes and then a half note C5. The half note should start at tick 1920 (beat 3); _musicalPosition is still 0, so it starts at 0 and ends at 1920, and the second half of the bar is empty. A second voice is right again, because backup goes to 0 at the least (_parseBackup, line 2306). Nothing in src/GuitarProWizard.Core/Loading/ScoreReader.cs:107-112 (Import) sees it: the song is only shorter in that voice, and a bar that is too short brings no warning on opening. MuseScore writes the cue element for every note that is marked small (from knowledge of its format, not tried). The text of R6-G01-001 names in passing that cue notes make no note, but no finding covers the loss or the shift.",
+      "how_to_see": "In MuseScore mark the first two quarter notes of a bar as small, save as MusicXML and open the file: the two notes are gone and the third note stands on beat 1.",
+      "root_cause": "alphaTab skips a cue note together with its time.",
+      "fix": "Before the file is given to alphaTab, or in the MusicXML step of ScoreReader.Import, keep the time of cue notes. Simplest: when a file has cue elements, take the cue element out of the text of the song so that the notes come in as normal notes, and add one warning, for example '6 small notes are shown in normal size.' Guitar Pro has no small notes, and score programs play the ones a person marked as small. Notes of a part that are only printed and marked with print-object no stay as R6-G01-003 plans it. Tests: the example keeps all notes at their beats; a small grace note stays a grace note; a chord of small notes; a file without cue elements is given to alphaTab unchanged.",
+      "open_task": null,
+      "question": {
+        "text": "What should happen with small (cue) notes, which Guitar Pro does not have?",
+        "options": ["Read them as normal notes and say how many", "Put rests in their place and say how many were left out"],
+        "chosen": "Read them as normal notes and say how many",
+        "why": "No music is lost, and score programs play them too; a person can delete them, but cannot bring them back.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R11-M18-005",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When two chord names stand over one long note of a MusicXML lead sheet, only the first is kept",
+      "problem": "In a lead sheet the melody often holds a whole note while the chords change, for example C and then G7 over one note. ScoreShaper keeps C and drops G7 without a word. The chord is missing on the page, on the sheets, in the chord tools and in every saved file.",
+      "proof": "Between two notes a MusicXML file can hold several harmony elements, the later ones with an offset that says where they stand (from knowledge of the format; score programs write them this way when no note starts at the chord). alphaTab 1.8.4, AlphaTab.Importer/MusicXmlImporter.cs, _parseHarmony (lines 1257-1301) ends with 'if (_nextBeatChord == null) _nextBeatChord = chord;', so every further chord name before the next beat is thrown away, and the offset element is not read at all: the switch knows root, kind, frame and degree. The next beat takes the one chord and clears it (lines 2501-2510). Example: harmony C, harmony G7 with an offset of two quarters, whole note: the beat gets C, G7 is nowhere in the song. The reader writes no message, and src/GuitarProWizard.Core/Loading/ScoreReader.cs:107-112 (Import) looks at drums, bends and keys only. R4-E11-005 and R4-E11-006 (bass note, special signs) correct the text of the names and keep one harmony per beat.",
+      "how_to_see": "In MuseScore write a whole note, put the chord names C on beat 1 and G7 on beat 3, save as MusicXML and open the file.",
+      "root_cause": "A chord name in alphaTab's song hangs on a beat, and its reader keeps only one name until the next beat comes.",
+      "fix": "In the class that R4-E11-005 plans for the harmony elements, note the place of each chord name (place in the measure plus offset). After reading, put each name on the beat that starts there, in any voice of the staff. When no beat starts there, split the held note at that place into two tied notes and put the name on the second one: the sound stays the same, and a Guitar Pro file needs a beat for a name too. When it cannot be split (inside a triplet), give the names in one warning. Tests: C and G7 over a whole note, three chords over a dotted half note, a chord over a rest, a chord name after the last note of a bar stays in its bar, and a song with one name per note is unchanged.",
+      "open_task": null
+    },
+    {
+      "id": "R11-M18-006",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R7-H13-002 (arpeggio signs play as a plain chord) does not reach MusicXML songs or piano chords, and an arrow up in a MusicXML file is turned round",
+      "problem": "A wavy line before a chord means that its notes are played one after the other. In songs opened from MusicXML the line is drawn, but all notes sound together. On a piano or any other instrument without strings this is so for every kind of file. The planned repair reads the missing time only from Guitar Pro files and works only for strings. In MusicXML songs a line with an arrow up is also shown and saved with the arrow down.",
+      "proof": "alphaTab 1.8.4, _parseArpeggiate (AlphaTab.Importer/MusicXmlImporter.cs, lines 3247-3261) sets only Beat.BrushType; BrushDuration stays 0, and _fillBrushInfo (AlphaTab.Midi/MidiFileGenerator.cs, line 1885) spreads the strings by BrushDuration / (strings - 1) = 0. _generateNote (line 1050) uses the spread only for a note with a string, and _getBrushInfo makes a list as long as the tuning, which is empty for a piano, so there the notes can never be spread, whatever time is set. The fix of R7-H13-002 gives the time 'in the import repair that already opens score.gpif'; a MusicXML file has none, and src/GuitarProWizard.Core/Loading/ScoreReader.cs:107-112 (Import) has no other step for it. Direction: in alphaTab ArpeggioDown is a downstroke, from the lowest string to the highest (_fillBrushInfo with down = true counts from string 1, the lowest), drawn with its arrow at the top (ScoreBrushGlyph). MusicXML names the direction in which the pitch goes, so 'up' is alphaTab's ArpeggioDown. The reader takes 'up' as ArpeggioUp and 'down' as ArpeggioDown; only a sign without a direction comes in right. The app shows and saves what it finds (src/GuitarProWizard.Core/Editing/Stage2Marks.cs:251).",
+      "how_to_see": "Open a MuseScore piano piece with arpeggio signs saved as MusicXML and press Play: the chords sound as blocks. A sign with an arrow up is drawn with its arrow at the bottom.",
+      "root_cause": "The time of an arpeggio is missing after reading, alphaTab spreads chords by string only, and it takes the MusicXML word for the direction of the pitch as the direction of the hand.",
+      "fix": "In the repair of R7-H13-002: give the usual time (120 ticks) to every beat with an arpeggio that has none, in the MusicXML step too. In that MusicXML step turn the direction round for signs that name one. For notes without strings let the app spread the chord itself where it already moves notes in the MIDI (MidiWriter.Draft, next to note timing and fermatas): from the lowest to the highest note, or the other way for the other direction, tied notes left alone. Tests: a guitar and a piano chord from MusicXML with no direction, up and down: the note starts in the MIDI go the right way; a piano chord of a Guitar Pro song is spread; a strum on strings is not spread twice; the arrow on the page fits.",
+      "open_task": null
+    },
+    {
+      "id": "R11-M18-007",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a MusicXML song without loudness marks, a mark set with Dynamics… is not shown on the page or in print, and nothing says why",
+      "problem": "A person opens a MusicXML song that has no loudness marks, selects notes and gives them mf with Dynamics. The notes get softer or louder, but no mark appears, neither on the page nor on the sheets. It looks as if the tool did not work. The reason is that 'Show dynamics' in the View menu came switched off with the song. The same happens in a Guitar Pro song whose own rule hides the marks.",
+      "proof": "alphaTab's MusicXML reader sets Stylesheet.HideDynamics to true for each song and to false only when it meets a dynamics direction (AlphaTab.Importer/MusicXmlImporter.cs, lines 108 and 1978; a mark inside a note, line 3179, does not set it either, so such marks are hidden from the start). DynamicsEffectInfo then draws no mark. src/GuitarProWizard.Core/Editing/DynamicCommand.cs:24-63 (Apply) changes the loudness and neither shows the marks nor says that they are hidden; src/GuitarProWizard.Core/Editing/LoudnessTools.cs:41-47 (RunDynamic) adds nothing. The only place that changes the rule is the menu line (src/GuitarProWizard.Core/Editing/DynamicCommand.cs:134-143, reached from src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:303). tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DynamicsTests.cs:179 starts with a song that shows its marks.",
+      "how_to_see": "Open a MusicXML song without loudness marks, select a note, choose Dynamics… and mf: nothing changes on the page. Then switch on View > Show dynamics.",
+      "root_cause": "The rule that hides the marks comes with the file, and the tool that sets a mark does not look at it.",
+      "fix": "When Dynamics… sets a mark and the song hides its marks, switch them on in the same undo step and say it: 'The song's dynamics are shown now.' Undo puts both back. Taking a mark off leaves the rule alone. In the MusicXML step switch the marks on when the file has a dynamics element inside a note. Tests: a hidden song gets a mark: it is shown, the message is right, undo hides it again; a song that shows its marks gets no message; a MusicXML text with a mark inside a note opens with marks shown.",
+      "open_task": null
+    },
+    {
+      "id": "R11-M18-008",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Show dynamics' switched off hides only the letters (p, mf, f): crescendo and diminuendo lines stay, although the guide says they go too",
+      "problem": "The guide says that Show dynamics in the View menu shows or hides dynamics and hairpins, in print too. When it is switched off, the letters disappear, but the crescendo and diminuendo lines stay on the page and on the sheets.",
+      "proof": "docs/manual/guide.md:472 and the comment at src/GuitarProWizard.Core/Editing/DynamicCommand.cs:129 name both. The command only sets Stylesheet.HideDynamics (src/GuitarProWizard.Core/Editing/DynamicCommand.cs:141). In alphaTab 1.8.4 the drawing code asks for that rule in one place only, DynamicsEffectInfo (AlphaTab.Rendering.Effects/DynamicsEffectInfo.cs, line 28); CrescendoEffectInfo.ShouldCreateGlyph answers 'beat.Crescendo != CrescendoType.None' and does not look at it. The app does not switch the hairpins off anywhere else: the notation elements it sets are at src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:148-152 and src/GuitarProWizard.Core/Editing/EditorPage.cs:227-229, none for hairpins. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DynamicsTests.cs:179 tests the rule itself, not what is drawn.",
+      "how_to_see": "Set a crescendo over four notes and mf on the first one, then switch View > Show dynamics off: the mf goes, the line stays.",
+      "root_cause": "alphaTab's rule for hidden dynamics does not cover hairpins; the app took it for granted.",
+      "fix": "Where the page and the sheets make their alphaTab settings, switch the notation element for the crescendo off when the song hides its dynamics (NotationElement.EffectCrescendo), and on otherwise. Playing keeps the swell. Tests: the drawn page and the sheet of a song with a hairpin have the line when dynamics are shown and none when they are hidden.",
+      "open_task": null
+    },
+    {
+      "id": "R11-M18-009",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Trills of MusicXML songs: on a tab the second note can be two frets above the open string instead of above the note, and a half-step trill is lost",
+      "problem": "A trill on fret 8 should change between fret 8 and fret 10. In a MusicXML song that names the string before the trill, ScoreShaper changes between fret 8 and fret 2, a wrong and much lower note. A trill that the file marks as a half step is dropped without a word, so a plain long note is played.",
+      "proof": "alphaTab 1.8.4, AlphaTab.Importer/MusicXmlImporter.cs, _parseOrnaments (from line 3464): for a note with a string it sets TrillValue to StringTuning + step, without the fret, while the branch for notes without strings takes the pitch of the note + step. TrillFret is TrillValue - StringTuning (AlphaTab.Model/Note.cs, line 420), so it is always 2, and _generateTrill plays string + TrillFret. Example: B string (59), fret 8 (67): the second note is 61 in place of 69. It depends on the order in the file: the string must be read before the trill (the technical element before the ornaments element), else the note has no string yet and the value is right. The step is read with ParseInt from trill-step, whose values in the format are the words unison, half and whole: 'half' gives no number, TrillValue becomes 'not a number', and IsTrill (value >= 0) is false. The app does not look at trills after reading: src/GuitarProWizard.Core/Loading/ScoreReader.cs:107-112 (Import); src/GuitarProWizard.Core/Editing/TrillCommand.cs:84 shows the right value for a string, open string + fret of the second note. R2-B15-001 is about trilled notes that are moved later.",
+      "how_to_see": "Open a small MusicXML tab with string 2, fret 8 in technical and then a trill-mark in ornaments, and press Play. Give the trill-mark trill-step=\"half\": the trill is gone.",
+      "root_cause": "The reader leaves the fret out for notes on strings and expects a number where the format has words.",
+      "fix": "In the MusicXML step of ScoreReader.Import set TrillValue of each note with a trill-mark, and of the notes under its wavy line, from the file: pitch of the note without its harmonic + 1 for half, + 2 for whole or no value; no trill for unison. On a string whose second fret would be above the highest fret keep the trill off and count it in a warning. Tests: string before and after the trill gives the same pitch; half, whole and no value; a trill over a tied note; a flute part without strings.",
+      "open_task": null
+    }
+  ]
+}

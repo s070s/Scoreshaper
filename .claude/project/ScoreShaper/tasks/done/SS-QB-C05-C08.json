@@ -1,0 +1,389 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C05-C08",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5864678081177,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T09:16:28Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "976ae1fc",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:00Z",
+      "updated_at": "2026-12-27T11:09:32Z",
+      "completed_at": "2026-12-27T11:09:32Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "976ae1fc"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: Remap pitches: an interval rule never works on a held note, and the advice given does not help; Harmonize strikes the harmony of…",
+    "objective": "R4-E08-004: In RemapPitchesCommand.PitchesOf give a note that continues a tie the pitch worked out for the first note of the tie (in that note's own beat, from the original pitches). Test: C, E tied to E with M3>P4 becomes C, F tied to F, also over a bar line; a held chord note moves with its first beat; a struck E after an E stays. R4-E08-005: In HarmonizeCommand.Apply go through the beats sorted by track, staff, voice, bar and beat. Test: the present tie test with the two beats selected in reverse order gives the same music. R4-E13-003: In PatternCapture.FromSelection leave out grace beats and say so in the success message ('2 grace notes were left out'); when only grace beats are selected, refuse with a sentence that says it. Tests: a bar with a flam and a bar with a grace note before a guitar note are saved and inserted with the main notes; Ostinato runs on such a bar; Polymeter takes the main note. R4-E13-004: In DrumArticulations keep the drums the kit has and give null only when none is left; collect the missing drums and name them in the message ('The kit has no closed hi-hat: 8 hits were left out.'). When no hit at all could be written, refuse and leave the bars as they were. Tests in PatternInsertTests: a kit without 42 gets the kicks and snares of 'Rock beat' and the message names the drum; a kit with none of the drums is refused and the song is unchanged.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R4-E08-004, R4-E08-005, R4-E13-003, R4-E13-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RemapCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/PitchRemap.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SkipRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Pitch/PitchRemapTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Selection.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/HarmonizeToolTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PatternCapture.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R4-E08-004 (low, functional): A rule such as M3>P4 turns a step of a major third into a fourth. When the note that should move is held over two beats with a tie, it is always left out. The message says 'Select both notes of the tie', although both are selected. Fix: In RemapPitchesCommand.PitchesOf give a note that continues a tie the pitch worked out for the first note of the tie (in that note's own beat, from the original pitches). Test: C, E tied to E with M3>P4 becomes C, F tied to F, also over a bar line; a held chord note moves with its first beat; a struck E after an E stays."
+      },
+      {
+        "id": "FR-002",
+        "description": "R4-E08-005 (low, functional): When a note is held with a tie, Harmonize holds its harmony note with a tie as well. This works only when the beats were selected in the order of the music. If you first click the second beat and then add the first one with Ctrl, or add an earlier bar to the selection, the harmony note is struck again in the middle of the held note. Fix: In HarmonizeCommand.Apply go through the beats sorted by track, staff, voice, bar and beat. Test: the present tie test with the two beats selected in reverse order gives the same music."
+      },
+      {
+        "id": "FR-003",
+        "description": "R4-E13-003 (low, functional): Select a bar with a flam or a grace note and choose 'Save the selection as the pattern': it is refused with a sentence about notes that must start one after the other and numbers from 0 to 127, which says nothing about the grace note. Ostinato with such a first bar is refused with 'A note of the pattern is too short to be written.' Polymeter with 'First selected bar' does run, but takes the grace note and leaves out the main note. Fix: In PatternCapture.FromSelection leave out grace beats and say so in the success message ('2 grace notes were left out'); when only grace beats are selected, refuse with a sentence that says it. Tests: a bar with a flam and a bar with a grace note before a guitar note are saved and inserted with the main notes; Ostinato runs on such a bar; Polymeter takes the main note."
+      },
+      {
+        "id": "FR-004",
+        "description": "R4-E13-004 (low, functional): When the track's kit has no closed hi-hat (it was deleted in the Kit map, or the song came from a MusicXML file that uses only some drums), inserting 'Rock beat' writes nothing at all: each beat of it holds a closed hi-hat, so the kick and the snare of those beats go too. The music that was in the bar is replaced by rests, and the message counts 'pattern notes' without naming the missing drum. Fix: In DrumArticulations keep the drums the kit has and give null only when none is left; collect the missing drums and name them in the message ('The kit has no closed hi-hat: 8 hits were left out.'). When no hit at all could be written, refuse and leave the bars as they were. Tests in PatternInsertTests: a kit without 42 gets the kicks and snares of 'Rock beat' and the message names the drum; a kit with none of the drums is refused and the song is unchanged."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R4-E08-004: In RemapPitchesCommand.PitchesOf give a note that continues a tie the pitch worked out for the first note of the tie (in that note's own beat, from the original pitches). Test: C, E tied to E with M3>P4 becomes C, F tied to F, also over a bar line; a held chord note moves with its first beat; a struck E after an E stays. R4-E08-005: In HarmonizeCommand.Apply go through the beats sorted by track, staff, voice, bar and beat. Test: the present tie test with the two beats selected in reverse order gives the same music. R4-E13-003: In PatternCapture.FromSelection leave out grace beats and say so in the success message ('2 grace notes were left out'); when only grace beats are selected, refuse with a sentence that says it. Tests: a bar with a flam and a bar with a grace note before a guitar note are saved and inserted with the main notes; Ostinato runs on such a bar; Polymeter takes the main note. R4-E13-004: In DrumArticulations keep the drums the kit has and give null only when none is left; collect the missing drums and name them in the message ('The kit has no closed hi-hat: 8 hits were left out.'). When no hit at all could be written, refuse and leave the bars as they were. Tests in PatternInsertTests: a kit without 42 gets the kicks and snares of 'Rock beat' and the message names the drum; a kit with none of the drums is refused and the song is unchanged."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R4-E08-004: The held part of a note is treated as a new step of size 0.",
+      "Root cause R4-E08-005: A plan that needs the beat before it is made in the order of the clicks.",
+      "Root cause R4-E13-003: The capture reads every beat as a note with a length of its own, and a grace beat has none.",
+      "Root cause R4-E13-004: The rule for a chord on strings, all notes or none, is used for drums as well.",
+      "Proof R4-E08-004: The new pitch of a beat comes from the step to the beat before it: src/GuitarProWizard.Core/Editing/RemapCommands.cs:328 (PitchesOf). The second beat of the held note has the same lowest note as the beat before, so src/GuitarProWizard.Core/Pitch/PitchRemap.cs:115 (IntervalShift) gives 0. Example C, then E tied to E, with M3>P4: the first E should become F, the second one stays E. src/GuitarProWizard.Core/Editing/RemapCommands.cs:203 (IsMovable) moves a tie only when all its notes get the same new pitch, so the beat is skipped, and src/GuitarProWizard.Core/Editing/SkipRules.cs:130 (PitchReasonFor) names the tie as the reason. The tests of interval rules use plain numbers without ties (tests/GuitarProWizard.Tests/Pitch/PitchRemapTests.cs:42). The guide explains the rule without this limit (docs/manual/guide.md:837). R2-B15-008 gives the same wrong advice, but for a tie that needs another string; its fix would still find two different pitches here.",
+      "Proof R4-E08-005: src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:34 (Apply) goes through the beats in the order of the selection, and src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:120 (TiedStrings) finds the harmony of the beat before only when that beat was planned already. The order comes unsorted from the selection: src/GuitarProWizard.Core/Editing/Selection.cs:125 (Toggle, Ctrl and click) adds at the end, src/GuitarProWizard.Core/Editing/Selection.cs:176 (Combine with Add) puts the new notes behind the old ones, and src/GuitarProWizard.Core/Editing/PitchCommands.cs:476 (MovePlanner.CollectNotes) keeps that order. The test selects a whole bar, which is in order (tests/GuitarProWizard.Tests/Editing/HarmonizeToolTests.cs:52).",
+      "Proof R4-E13-003: src/GuitarProWizard.Core/Editing/PatternCapture.cs:49-55 (FromSelection) makes a step of every beat with notes and does not look at Beat.GraceType. alphaTab gives a grace beat a shown length of 0 and the same start as the beat after it (Beat.UpdateDurations and Voice.Finish), so PatternCapture.cs:72-82 (AddStep) stores a step of length 0 and a second step with the same start. src/GuitarProWizard.Core/Editing/PatternLibrary.cs:103-108 (NotesProblem) refuses both. src/GuitarProWizard.Core/Editing/OstinatoTool.cs:134 (BarMotif) uses the steps unchecked and src/GuitarProWizard.Core/Editing/PatternInsertCommand.cs:173 (Segment) refuses the length of 0. src/GuitarProWizard.Core/Editing/PolymeterTool.cs:178 (SelectedCycle) keeps the first step of a place (`??=`), which is the grace note. No pattern or ostinato test has a grace note. R1-C05-007 is about triplets and its fix does not touch this.",
+      "Proof R4-E13-004: src/GuitarProWizard.Core/Editing/PatternInsertCommand.cs:145-157 (DrumArticulations) returns null for the whole step as soon as one of its drums is not in the kit, and Segment (:176-178) then writes a rest for the step and counts one left-out note. The built-in 'Rock beat' has the closed hi-hat in all eight steps (src/GuitarProWizard.Core/Editing/BuiltInPatterns.cs:36). For a guitar chord the whole step must go (that is what PatternInsertTests.ANoteThatHasNoPlaceOnTheStrings_... checks), but drums of one beat do not depend on each other. RemapDrumsCommand and the paste between drum tracks name the drum that is missing; this message does not.",
+      "Other findings named here: R2-B15-008 = task SS-QB-C05-C06 (A held note that needs another string is refused with the advice to select both notes of the tie, although both are selected); R1-C05-007 = task SS-QB-C05-B04 (A pattern with triplets can be saved to the Pattern library but never inserted, and an Ostinato with a triplet bar is always refused).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R4-E08-005: (R9-U07-002) TiedStrings also looks at the notes that are already in the beat of source.TieOrigin: a note there with the wanted pitch, on another string than the source, is held by a tie on its string, also when it was not made in this run (Harmonize used on bar 1 and then on bar 2, or a chord that was left as it is). Notes the plan takes out of that beat do not count. Test: A3 held from bar 1 into bar 2, Octave above on bar 1 and then on bar 2: the A4 of bar 2 is tied, and Undo takes back only bar 2.",
+      "R4-E13-003: The refusal for a selection of only grace beats also ends a hang (R10-L07-001): Ostinato on such a selection never comes back today. Let OstinatoPattern.Build throw an ArgumentException for a motif whose LengthTicks is not above 0, and test Preview and Run of Ostinato with one and with two selected grace notes, each with a time limit."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R4-E08-004 no longer happens. How to see it: Write C (1/4), E (1/2) tied to E (1/4). Select all, Remap pitches with the saved rules M3>P4: nothing changes and the message asks to select both notes of the tie. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R4-E08-005 no longer happens. How to see it: Write a quarter G tied to another G. Click the second G, Ctrl+click the first, Harmonize with Third: the second B has no tie. Select them the other way round: it has one. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R4-E13-003 no longer happens. How to see it: In a drum bar add a flam to a snare hit, select the bar, Ctrl+Shift+F9, 'Save the selection as the pattern', give a name, OK. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R4-E13-004 no longer happens. How to see it: A drum track with some kick and snare hits: Kit map, Standard kit, delete Closed hi-hat (no hits), OK. Then Ctrl+Shift+F9, 'Rock beat', OK: the bar has only rests. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PitchRemapTests|FullyQualifiedName~HarmonizeToolTests|FullyQualifiedName~PatternInsertTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

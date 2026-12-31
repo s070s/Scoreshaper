@@ -1,0 +1,353 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C12-B18",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.8962837557779,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T13:15:08Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "4306ba27",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:47Z",
+      "updated_at": "2026-12-25T14:38:11Z",
+      "completed_at": "2026-12-25T14:38:11Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "4306ba27"
+  },
+  "task": {
+    "title": "Fix R2-B10-005 + R3-U05-001: In the Editor the metronome and the count-in get quieter with the drum track's volume, and silent when it is at 0",
+    "objective": "R2-B10-005: While clicks or a count-in are part of the sound, keep the volume of the drum channel (controller 7, the song's own and the live one from the slider) at full in the engine, and work the drum track's volume into the velocity of its notes instead; at 0 leave its notes out. The clicks then depend on the Metronome volume only. Do the same in the export, which uses the same engine path, and use the same rule for the results' count-in in place of VelocityOnChannel, which has the same limit. Tests: with clicks and a drum volume of 100, 50 and 0, set in the song and by a live move, the click's velocity and the channel's volume stay the same, and the drum notes get quieter and are gone at 0. R3-U05-001: Extend the fix of R2-B10-005 so that it always applies to drum tracks, with or without clicks. Put the rule in one small class in Core that both the player (PlaybackEngine: Send, the chase and the live change) and the audio export (AudioRender.MessagesOf, which does not run through the engine) use: the volume of the drum channel stays at full, and each drum track's own volume (the last controller 7 of its MIDI track, or the live value of its slider) is worked into the velocity of its notes; at 0 its notes are left out. The live change must name the MIDI track, not only the channel. Pan: on the drum channel only, use the value of the last drum track that is heard, and send it again when Mute or Solo changes, so that a soloed drum track and each file of 'Each track in its own file' get their own pan. On all other channels the settings of silent tracks must still be sent, else a track that is unmuted while playing has the wrong instrument and volume. The saved .mid file stays as it is. Say in the guide that drum tracks which play together share one pan. Tests, for the player and for AudioRender.MessagesOf: two drum tracks at volume 0 and 100, in both orders: only the notes of the track at 100 are sent, at full strength; a live move of one slider changes only that track's notes; the file of each drum track uses its own volume and pan; a guitar that is unmuted while playing has its instrument and volume.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R2-B10-005, R3-U05-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Playback/ClickTrack.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackMixer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/PracticePlayback.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/TrackCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/SoundTimeline.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/ChannelState.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R2-B10-005 (medium, sound): Metronome volume is said to set how loud the clicks are. In the Editor and in Export as audio their loudness also follows the volume slider of the drum track. Someone who turns the drums down to practise with the click hears the click go down too, and with the drums at 0 there is no click and no count-in at all. Muting the drums does not have this effect, so the two ways of silencing the drums act differently. Fix: While clicks or a count-in are part of the sound, keep the volume of the drum channel (controller 7, the song's own and the live one from the slider) at full in the engine, and work the drum track's volume into the velocity of its notes instead; at 0 leave its notes out. The clicks then depend on the Metronome volume only. Do the same in the export, which uses the same engine path, and use the same rule for the results' count-in in place of VelocityOnChannel, which has the same limit. Tests: with clicks and a drum volume of 100, 50 and 0, set in the song and by a live move, the click's velocity and the channel's volume stay the same, and the drum notes get quieter and are gone at 0."
+      },
+      {
+        "id": "FR-002",
+        "description": "R3-U05-001 (medium, sound): Every track has its own volume and pan slider. With two drum tracks, for example a kit and a percussion part, the two sliders work on the same thing. While the song plays, moving one of them changes both tracks. After a new Play only the values of the last drum track count: turning the first drum track down has no effect any more, and turning the last one down makes both quiet. The sound files of Export as audio have the same fault, also when each track gets its own file: the file of the first drum track has the volume and pan of the last one. A song whose drum tracks already have different volumes plays wrongly without anything being touched. Mute and Solo work for each drum track on its own. Fix: Extend the fix of R2-B10-005 so that it always applies to drum tracks, with or without clicks. Put the rule in one small class in Core that both the player (PlaybackEngine: Send, the chase and the live change) and the audio export (AudioRender.MessagesOf, which does not run through the engine) use: the volume of the drum channel stays at full, and each drum track's own volume (the last controller 7 of its MIDI track, or the live value of its slider) is worked into the velocity of its notes; at 0 its notes are left out. The live change must name the MIDI track, not only the channel. Pan: on the drum channel only, use the value of the last drum track that is heard, and send it again when Mute or Solo changes, so that a soloed drum track and each file of 'Each track in its own file' get their own pan. On all other channels the settings of silent tracks must still be sent, else a track that is unmuted while playing has the wrong instrument and volume. The saved .mid file stays as it is. Say in the guide that drum tracks which play together share one pan. Tests, for the player and for AudioRender.MessagesOf: two drum tracks at volume 0 and 100, in both orders: only the notes of the track at 100 are sent, at full strength; a live move of one slider changes only that track's notes; the file of each drum track uses its own volume and pan; a guitar that is unmuted while playing has its instrument and volume."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R2-B10-005: While clicks or a count-in are part of the sound, keep the volume of the drum channel (controller 7, the song's own and the live one from the slider) at full in the engine, and work the drum track's volume into the velocity of its notes instead; at 0 leave its notes out. The clicks then depend on the Metronome volume only. Do the same in the export, which uses the same engine path, and use the same rule for the results' count-in in place of VelocityOnChannel, which has the same limit. Tests: with clicks and a drum volume of 100, 50 and 0, set in the song and by a live move, the click's velocity and the channel's volume stay the same, and the drum notes get quieter and are gone at 0. R3-U05-001: Extend the fix of R2-B10-005 so that it always applies to drum tracks, with or without clicks. Put the rule in one small class in Core that both the player (PlaybackEngine: Send, the chase and the live change) and the audio export (AudioRender.MessagesOf, which does not run through the engine) use: the volume of the drum channel stays at full, and each drum track's own volume (the last controller 7 of its MIDI track, or the live value of its slider) is worked into the velocity of its notes; at 0 its notes are left out. The live change must name the MIDI track, not only the channel. Pan: on the drum channel only, use the value of the last drum track that is heard, and send it again when Mute or Solo changes, so that a soloed drum track and each file of 'Each track in its own file' get their own pan. On all other channels the settings of silent tracks must still be sent, else a track that is unmuted while playing has the wrong instrument and volume. The saved .mid file stays as it is. Say in the guide that drum tracks which play together share one pan. Tests, for the player and for AudioRender.MessagesOf: two drum tracks at volume 0 and 100, in both orders: only the notes of the track at 100 are sent, at full strength; a live move of one slider changes only that track's notes; the file of each drum track uses its own volume and pan; a guitar that is unmuted while playing has its instrument and volume."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R2-B10-005: The clicks share a channel with the drums, and the earlier correction was made in one of the two players only.",
+      "Root cause R3-U05-001: Volume and pan are sent per MIDI channel, but all drum tracks use the same channel, and nothing keeps their levels apart.",
+      "Proof R2-B10-005: src/GuitarProWizard.Core/Playback/ClickTrack.cs:186 (BarClicks) sends the clicks on the drum channel (src/GuitarProWizard.Core/Playback/ClickTrack.cs:28) with only the Metronome volume worked in. src/GuitarProWizard.Core/Editing/TrackMixer.cs:120 (LiveMessages) sends the slider as controller 7 to the track's channel, which for drums is channel 10 (index 9, src/GuitarProWizard.Core/Editing/TrackCommands.cs:17), and src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:215 (SetChannelController) passes it on, so the clicks are scaled by it. The slider at 50% halves the channel's volume for the clicks too; at 0 it is controller value 0. The old finding X18-010 named this for both places, but its correction, src/GuitarProWizard.Core/Playback/ClickTrack.cs:111 (VelocityOnChannel), is used only by the results' count-in (src/GuitarProWizard.Core/Playback/PracticePlayback.cs:252). docs/manual/guide.md:1229 says Metronome volume sets how loud the metronome and the count-in click.",
+      "Proof R3-U05-001: src/GuitarProWizard.Core/Editing/TrackCommands.cs:104 (TrackLayout.ChannelsFor) puts every drum track on the one drum channel, and tests/GuitarProWizard.Tests/Editing/TrackCommandTests.cs:162 expects it for a duplicated drum track. alphaTab 1.8.4 (MidiFileGenerator._generateTrack, _generateChannel) writes for every track, in track order, controller 7 and 10 on its channel at tick 0; for two drum tracks these are two values for the same channel. src/GuitarProWizard.Core/Playback/SoundTimeline.cs:145 (InPlayOrder) keeps messages of the same time and kind in the order they were read, track after track, so the last drum track's values win; src/GuitarProWizard.Core/Playback/ChannelState.cs:20 (ChaseBefore) keeps only the last value of each channel when playing starts inside the song. A slider that moves while playing: src/GuitarProWizard.Core/Editing/TrackMixer.cs:107 (LiveMessages) sends to the track's channel, src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1497 (SoundTrackLevels) passes it on and src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:208 (SetChannelController) keeps it for the whole channel until the next Play (:174 clears it). Silent tracks lose only their notes: src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:548 (Send) checks only note-ons, so the volume and pan of a silent drum track still count. The audio export has code of its own with the same rule: src/GuitarProWizard.App/Sound/AudioRender.cs:34 (MessagesOf) takes every settings message, also of silent tracks, and leaves out only their notes; one file per track uses it with src/GuitarProWizard.Core/Editing/EditorAudioExport.cs:41 (SilentExcept). docs/manual/guide.md:333 promises 'Each track has a volume and a pan'. No test has two drum tracks with different levels. R1-U07-007 says 20 of the 201 Guitar Pro songs in the input folder have more than one drum track. R2-B10-005 is the same shared channel seen from the metronome; its fix applies only while clicks sound and leaves the pan out.",
+      "Other findings named here: R1-U07-007 = task SS-QB-C04-C08 (In a song with two drum tracks, both MIDI tracks get the name of the first); R6-G01-002 = task SS-QB6-C01-A01 (In a .gp3, .gp4 or .gp5 song, changing the sound, volume or pan of one track also changes every other track on the same MIDI channel); R4-U07-001 = task SS-QB-FIRST-11 (In songs with five or more tracks a later track takes over the instrument of an earlier one, in Play, in the WAV and in the MIDI files of a normal run, and typing a note in such a track shows an error).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R3-U05-001: Needs the step of R6-G01-002 first (own PlaybackInfo object for each track, see R4-U07-001): in a .gp3 to .gp5 song both drum tracks hold the same object, so both sliders write the same value and both MIDI tracks carry the same controller 7; the per-track volume works only after each track has its own copy. Test also with a .gp5 with two drum tracks on channel 10.",
+      "R3-U05-001: (R14-VU07-001) The volume that is worked into a drum hit is the highest value of controller 7 of its MIDI track from the start of the hit up to its end, not only the last value before it; a value at the same moment as the end does not count. So a crash with a fade-in is heard, and a roll with a fade-in still gets louder from stroke to stroke. The hit is left out only when this highest value is 0 or the slider is at 0. Work it out once when the sound is made ready, for the player and the audio export with the same class. Tests: a drum hit with a fade-in at track volume 13 of 16 is sent with the velocity for 13; four strokes with a fade-in rise in velocity; a hit after the fade has the volume of the track; a hit in a stretch where the volume of the song is 0 is not sent.",
+      "R3-U05-001: (R17-VU05-002) The shared class also counts the sounding notes by MIDI track, on every channel and not only on the drum channel: a note-off is sent only when the note-on of the same track, channel and key was sent. So the note-off of a hit that was left out, because its track is silent, its volume is 0 or it came too late, never ends the hit of another drum track. PlaybackEngine.Send with SetSilentChunks and EndNote, and AudioRender.IsLeftOut with the ends at the end of the stretch, use this count. Tests, for the player and for AudioRender.MessagesOf: a whole-note crash in one drum track and a 1/8 crash on beat 2 in another, muted one: one note-off at the end of the whole note; the same with the second track at volume 0; both heard: two note-ons and two note-offs; a mute while a hit of the muted track sounds ends that hit only."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R2-B10-005 no longer happens. How to see it: Open a song with drums, switch the metronome on, play, and pull the drum track's volume to 0: the click disappears. Mute the drums instead with the slider up: the click stays. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R3-U05-001 no longer happens. How to see it: Open a song with a drum track, duplicate that track, set the first drum track's volume to 0 and leave the second at 100. Press Play: both are heard at full volume. Now set the second to 0 and the first to 100: both are silent. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SoundTimelineTests|FullyQualifiedName~TrackCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

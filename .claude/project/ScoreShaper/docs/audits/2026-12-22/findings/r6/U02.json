@@ -1,0 +1,56 @@
+{
+  "id": "U02",
+  "round": "r6",
+  "checked": [
+    "Journey 'sixth' with the songs at places 151, 442, 733 and 1024 of the input folder: Arch Enemy - War Eternal (ver 5 by NSpen1).gp5, Galneryus - Fairy Tale.gp5, Mors Principium Est - Pure.gp, Symphony X - Inferno Unleash The Fire.gp3; their bytes were read with small scripts of my own (tracks, tunings, meters, voices, marks, names, repeats, tempo)",
+    "Expected result of the preset '1-bar riffs from all songs, repeats left out', counted per track and bar with the rules of MusicReader and PartFingerprint: 227 + 28 + 235 + 279 = 769 riff files, silent bars left out, repeats inside a track and between tracks of one family left out; no difference found between this count and the rules in the code",
+    "File names (song, '(gp)' for Pure because Pure.gp5 lies beside it, '/' in 'Lead / Melody Guitar I', family folders, {start:000}, {tuning}, {title}, {pattern}, {section})",
+    "Own tuning C standard for all four songs: War Eternal is already in it, Fairy Tale moves three frets up, Pure (fret 30) and Inferno (fret 23 on the first string) go past the last fret, 4 and 5-string basses are left as they are",
+    "Result words, notes, report rows, catalogue, second run into the same folder, riff list",
+    "All 879 .gp3, .gp4 and .gp5 songs of the input folder: how many have repeat signs that a 1-bar or 4-bar cut takes apart",
+    "Read completely: Core folders Batch, Splitting, Analysis, Duplicates, Pitch (planner, plan, repitcher, placer, tunings, verifier), Building/PartFixer, ScoreBuilder, BarPool, RepeatWriter, SoundCarrier, Music/MusicReader, Export/FileNamer, Library (facts, catalogue, filter, level), Settings/BuiltInPresets; guide chapters about riffs, repeats, file names and retuning; the Repeats, Pitch and Output pages of All settings"
+  ],
+  "already_known": [
+    "R1-C02-003 and R1-C03-004: held and struck notes count as the same riff (real case: Pure, track 'Raita 6', bar 87 ends in a held note and is left out as a copy of bar 85, where it is struck again)",
+    "R1-U02-002 and R5-U02-003: {tuning} in the file name is the old tuning, of all tracks of the song",
+    "R5-U02-006: {title} is empty for Fairy Tale, so its files carry no song name",
+    "R1-C02-006: files with the same name get numbers, and Skip or Overwrite then goes wrong in the next run",
+    "R1-U02-008: a song in which only the guitars got the own tuning says plain Done",
+    "R1-U02-003, R2-U02-001 and R2-U02-006: second run into the same folder",
+    "R6-G03-005: note about frets above 24 (Pure has fret 30)"
+  ],
+  "not_checked": [
+    "Nothing was run: file counts and names come from reading the code and my own reader of the song files, not from a real run",
+    "The .gpx, .gp and MIDI songs of the input folder were not counted for repeat signs"
+  ],
+  "findings": [
+    {
+      "id": "R6-U02-001",
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Cutting into 1-bar riffs or 4-bar parts marks nearly every song with repeat signs 'Done, check', although there is nothing to check",
+      "problem": "A piece of 1 or 4 bars often holds only the start or only the end of a repeat. That is normal for this kind of cut, and ScoreShaper rightly takes the lone sign away. But it then writes a warning such as 'Repeat end at bar 8 had no matching start in this part; repeat sign removed.' and marks the riff and the whole song 'Done, check'. In the test library this hits 237 of the 879 older Guitar Pro songs with 1-bar riffs, and about 200 with 4-bar parts. The user opens hundreds of songs in which nothing is wrong, and the few songs with a real problem are lost among them. War Eternal gets the mark for one drum riff (bar 21), because the song itself has a repeat start that is never closed.",
+      "proof": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:309 (SetEveryNBars) switches KeepRepeatBlocksWhole off on purpose ('Parts of exactly N bars, also in songs with repeat signs'), and src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:279 (SetOneBarRiffs) does it too, so repeats are always cut. src/GuitarProWizard.Core/Batch/PartWriter.cs:59 builds each part, src/GuitarProWizard.Core/Building/PartFixer.cs:274 and src/GuitarProWizard.Core/Building/PartFixer.cs:341 (RepeatFixer) add one warning per sign, and src/GuitarProWizard.Core/Batch/PartWriter.cs:60 puts them on the part. src/GuitarProWizard.Core/Batch/BatchTypes.cs:104 (UnchangedNote.KindOf) makes 'Check' of every note that is not a 'nothing changed' note, src/GuitarProWizard.Core/Batch/BatchTypes.cs:191 does so for the whole song, and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:903 counts these songs in the 'Done, check' chip. The method does not know that the cut was asked for, nor that the song itself never closes the repeat. No test looks at these warnings. Counted with a reader of my own: 237 of 879 .gp3, .gp4 and .gp5 songs in input keep at least one riff whose bar holds only one end of a repeat or an ending; 203 of 879 have one in a plain 4-bar cut.",
+      "how_to_see": "Your songs: a folder with 'Amon Amarth - The Pursuit Of Vikings.gp5' and 'Arch Enemy - War Eternal (ver 5 by NSpen1).gp5'. Preset '1-bar riffs from all songs, repeats left out', Process. Both songs say 'Done, check'; the notes speak only of removed repeat signs.",
+      "root_cause": "Taking away a repeat sign that the chosen cut splits is reported like a fault of the file, and every such note turns the result into 'Done, check'.",
+      "fix": "In RepeatFixer (src/GuitarProWizard.Core/Building/PartFixer.cs) add at most one note per part, in plain words: 'This part is cut inside a repeat, so the repeat sign was taken off.' Add no note for a repeat start that the song itself never closes, because the music stays the same (the song's repeat blocks in pool.RepeatBlocks tell which starts are real). Let that note not count as something to check: give UnchangedNote.KindOf a second list of notes that are only information; they give neither 'check' nor 'unchanged'. Do it together with R1-VC01-001 and R2-B12-002, which change the same method; a repeat that a part should have kept whole (KeepRepeatBlocksWhole on) keeps its own warning from the splitter. Tests: an 8-bar repeat cut into 1-bar and 4-bar parts gives plain Done and one information note on the first and last part; a song with only an unclosed repeat start gives plain Done without a note; a part with a real warning beside the note is still 'Done, check'.",
+      "open_task": null
+    },
+    {
+      "id": "R6-U02-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With 1-bar riffs, {pattern} in the file name and 'Repeats' in the details are empty for most riffs that do come back",
+      "problem": "The page says that {pattern} is the 'main repeat' of a part. With 1-bar riffs only the riff in the first bar of a longer repeated passage gets a name such as P1; the riffs in the other bars of the same passage get none, although they come back just as often. In War Eternal, Rhythm Guitar I gives 41 riff files. 23 of these riffs come back in the song, but only 3 get a P name. With the name pattern '{song} - {track} - {pattern}' the other 38 files all have the same name and differ only by (2), (3) and so on. The page also says 'use 1 for one-bar riffs', but the 1-bar riff preset keeps 2; with 1 it is still only 5 of 41.",
+      "proof": "src/GuitarProWizard.Core/Splitting/Splitter.cs:207 (FindPatternIds) takes only repeats whose first bar lies in the part (pattern.StartBar), not a repeat that covers the part. src/GuitarProWizard.Core/Batch/SongProcessor.cs:847 uses the first of them for {pattern}, and src/GuitarProWizard.Core/Batch/SongProcessor.cs:697 fills 'Repeats' in the details (src/GuitarProWizard.App/ViewModels/ResultRow.cs:188) and in the report. src/GuitarProWizard.Core/Analysis/PatternFinder.cs:101 tries the longest block first, so most bars lie inside a longer repeat. src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:275 (SetOneBarRiffs) does not set the shortest repeat, which starts at 2 (src/GuitarProWizard.Core/Settings/WizardSettings.cs:187), against the hint at src/GuitarProWizard.App/SettingsPage.xaml:394. The hint for {pattern} at src/GuitarProWizard.App/SettingsPage.xaml:806 says only 'main repeat'. The test Parts_GetSectionNameAndPatternIdsInOrderOfAppearance (tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs:211) uses parts that are longer than the repeats, so it does not show this. The numbers come from a script of my own that follows PatternFinder on the song's bars.",
+      "how_to_see": "Your songs: 'Arch Enemy - War Eternal (ver 5 by NSpen1).gp5'. Preset '1-bar riffs from all songs, repeats left out', All settings, Output, File name: {song} - {track} - {pattern}. Preview: nearly all files of Rhythm Guitar I have the same name with a number, and the details of most rows have no 'Repeats' line.",
+      "root_cause": "A part gets the names of the repeats that start in it, but not of a repeat it lies inside.",
+      "fix": "In Splitter.FindPatternIds: when no repeat starts in the part, take the repeat that covers the part's first bar. Set Match.MinimumPatternBars to 1 in SetOneBarRiffs. Say in the hint: '{pattern} main repeat (P1, P2 …), empty for music that does not come back'. Tests in SplitMethodTests: 1-bar parts inside a repeated 4-bar block all get P1, a bar that never comes back gets none, and the existing test for longer parts stays as it is.",
+      "open_task": null
+    }
+  ]
+}

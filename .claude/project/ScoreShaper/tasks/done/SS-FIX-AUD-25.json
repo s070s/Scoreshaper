@@ -1,0 +1,404 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-FIX-AUD-25",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1008.1435,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-FIX-AUD-01",
+      "SS-FIX-AUD-03",
+      "SS-FIX-AUD-05",
+      "SS-FIX-AUD-06",
+      "SS-FIX-AUD-07",
+      "SS-FIX-AUD-09",
+      "SS-FIX-AUD-10",
+      "SS-FIX-AUD-11",
+      "SS-FIX-AUD-13",
+      "SS-FIX-AUD-14",
+      "SS-FIX-AUD-15",
+      "SS-FIX-AUD-16",
+      "SS-FIX-AUD-17",
+      "SS-FIX-AUD-18",
+      "SS-FIX-AUD-20",
+      "SS-FIX-AUD-21",
+      "SS-FIX-AUD-12",
+      "SS-FIX-AUD-22",
+      "SS-FIX-AUD-23",
+      "SS-FIX-AUD-24"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-11-20T10:11:53Z",
+      "last_error": null,
+      "resume_note": "Merged main 98ab019, 938 tests; picture checks pass vs mock 02/03/04; review 1 Medium + 3 Low fixed 736a561; high contrast not run live"
+    },
+    "git": {
+      "base_commit": "b74f0d2",
+      "completion_commit": "98ab019",
+      "branch": "fix/aud-25-tokens"
+    },
+    "timestamps": {
+      "created_at": "2026-11-20T06:29:13Z",
+      "updated_at": "2026-11-20T10:54:37Z",
+      "completed_at": "2026-11-20T10:54:37Z"
+    },
+    "done_date": "2026-11-20",
+    "done_commit": "98ab019"
+  },
+  "task": {
+    "title": "Redesign step 2: design tokens and one notice style",
+    "objective": "Build step 2 of the AUD-12 redesign (owner answers Q01 and Q05, 2026-11-20): one visual system in App.xaml and one notice style with an icon, a sentence and an optional button, including a green strip while the Watch folder runs; no screen moves yet. Findings AUD-12-05 (start), AUD-12-13.",
+    "source": {
+      "type": "specification",
+      "reference": "C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12.md sections 7.2 and 7.6 step 2; C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SUMMARY.md section 7 (Q01, Q05) and 7a"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 1.2.0 is built and live on Gumroad (EUR 15) and itch.io (USD 19), with a free Demo edition (10 saved songs per run). The stores have been live since 2026-10-07 and after three weeks had about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/App.xaml",
+        "purpose": "Design tokens: type ramp, 4-px spacing, radii, control and row heights, icon font, notice, card and dialog styles"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "Replace the ErrorText notices, ProblemPanel and NoticePanel uses with the one notice style; styles only, no control moves"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs",
+        "purpose": "State for the green watching strip"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "Notice kind (info, success, warning, error) and its optional button, as data"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "Design tokens in App.xaml as in AUD-12 7.2: 4-px spacing steps (4, 8, 12, 16, 24), 8-px corners for cards and 4 px for controls, control height 32 px (36 for the main field), table rows 28 px, type ramp Caption 12 / Body 14 / Body Strong 14 semibold / Subtitle 20 (13 and 15 px go), one accent colour for the one main action, secondary text at 4.5:1, icons from Segoe Fluent Icons with Segoe MDL2 Assets as the Windows 10 fallback (no new package)."
+      },
+      {
+        "id": "FR-002",
+        "description": "One notice style (InfoBar): icon, one bold sentence plus one short sentence, an optional button, four kinds (info, success, warning, error). It replaces the pink problem panel, the yellow notice panel and the red notice lines; red text under a field with a typed wrong value stays."
+      },
+      {
+        "id": "FR-003",
+        "description": "While the Watch folder runs, a green success notice says what is watched and has a Stop button (Q05; follow-up of SS-FIX-AUD-11)."
+      },
+      {
+        "id": "FR-004",
+        "description": "The button slot is ready for the notice buttons of SS-FIX-AUD-27; this step wires no new action."
+      },
+      {
+        "id": "FR-005",
+        "description": "No control moves: the tabs, columns and buttons stay where they are; only styles and the notices change."
+      },
+      {
+        "id": "FR-006",
+        "description": "High contrast: the notices use system colours with an outline; dark and light follow Windows."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Owner rules stay (SPEC.md section 6): key rule C/Am, a note that cannot be played fails the song and nothing is written, the Start tab (the front page) has exactly 3 steps, labels of 1 to 3 plain musician words, the Demo stays a separate build with 10 saved songs per run, no code signing, no licence check, no new package."
+      },
+      {
+        "id": "BR-002",
+        "description": "Only the layout changes the owner said yes to on 2026-11-20 (SUMMARY.md sections 7 and 7a) are built; anything else that would move, add or remove a part of the window is written up as a question, not built."
+      },
+      {
+        "id": "BR-003",
+        "description": "The window file MainWindow.xaml is shared by 16 fix batches, so this redesign step starts only after every one of them (SS-FIX-AUD-01, -03, -05, -06, -07, -09, -10, -11, -13, -14, -15, -16, -17, -18, -20, -21) and the earlier redesign step are done; it rebuilds on their texts and behaviour and must keep every fix they made."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Design tokens in App.xaml as in AUD-12 7.2: 4-px spacing steps (4, 8, 12, 16, 24), 8-px corners for cards and 4 px for controls, control height 32 px (36 for the main field), table rows 28 px, type ramp Caption 12 / Body 14 / Body Strong 14 semibold / Subtitle 20 (13 and 15 px go), one accent colour for the one main action, secondary text at 4.5:1, icons from Segoe Fluent Icons with Segoe MDL2 Assets as the Windows 10 fallback (no new package).",
+        "One notice style (InfoBar): icon, one bold sentence plus one short sentence, an optional button, four kinds (info, success, warning, error). It replaces the pink problem panel, the yellow notice panel and the red notice lines; red text under a field with a typed wrong value stays.",
+        "While the Watch folder runs, a green success notice says what is watched and has a Stop button (Q05; follow-up of SS-FIX-AUD-11).",
+        "The button slot is ready for the notice buttons of SS-FIX-AUD-27; this step wires no new action.",
+        "No control moves: the tabs, columns and buttons stay where they are; only styles and the notices change.",
+        "High contrast: the notices use system colours with an outline; dark and light follow Windows."
+      ],
+      "out_of_scope": [
+        "Findings of other batches and other redesign steps (SUMMARY.md sections 6 and 7a)",
+        "Version number, CHANGELOG, zips, store images and store texts (SS-AUD-REL)",
+        "Store pages (owner checklist SS-OWN-STORE-122)"
+      ]
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 17, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Read C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12.md sections 4, 7.2 and 7.6, and the mock-up source C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/mock-source.html for sizes and colours.",
+      "Window changes are checked live on a Debug build through UI Automation (skill terminator-desktop); Demo checks use a Debug build with -p:Edition=Demo. Tests cover the Core library (tests/GuitarProWizard.Tests, xUnit): logic that moves into Core gets its test first and sees it fail.",
+      "New shown texts follow the term table of SS-AUD-12 section 4 (save folder, repeats, copies, Done, US spelling \"practice\") and plain English; a doctor's office is never called a practice.",
+      "Picture check before the next step: screenshots of the Debug build (saved to the temp folder) are compared side by side with the notices in C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/02-mock-results-after-run.png, C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/03-mock-running.png and C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/04-mock-failed-run.png, and the unchanged layout against C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/real-1-first-window-full.png and C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/real-3-window-1366x728.png; every element of the mock-up is there (apart from the sample-songs link, left out by owner answer Q18), each difference is fixed or written into the result with its reason, and the next redesign step starts only after this check passes. The mock-ups are sketches (mock-source.html in the same folder, #p1 to #p7): pixel values may be refined, the parts and their order may not."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-004",
+        "FR-005"
+      ],
+      "description": "Picture check: the Demo-limit, failed-run and running notices of the Debug build match the notice look (icon, bold sentence, button place, colour) of C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/02-mock-results-after-run.png, C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/04-mock-failed-run.png and C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/03-mock-running.png; every other control is where C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/real-3-window-1366x728.png shows it. The next step waits for this check.",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-003"
+      ],
+      "description": "Live check: start and stop the Watch folder: the green notice appears and goes; UI Automation reads its sentence (live region of SS-FIX-AUD-21 kept).",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-006"
+      ],
+      "description": "Source inspection: no FontSize 13 or 15 left in App.xaml and MainWindow.xaml; ProblemPanel and NoticePanel styles removed or unused; secondary text colour measured at 4.5:1 or better on light and dark.",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005",
+        "FR-006"
+      ],
+      "description": "dotnet build passes with no warnings and dotnet test passes; new tests failed before the change.",
+      "verification_method": "build"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

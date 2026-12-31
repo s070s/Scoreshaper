@@ -1,0 +1,351 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C15-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.3617599216666,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T14:25:06Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "10f8e809",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:57:03Z",
+      "updated_at": "2026-12-26T15:16:35Z",
+      "completed_at": "2026-12-26T15:16:35Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "10f8e809"
+  },
+  "task": {
+    "title": "Fix R7-H09-005 + R7-H02-004: The descriptions of the retune, beat and section presets promise results that many songs do not get",
+    "objective": "R7-H09-005: Change the descriptions in PresetGuide: both retune presets: add 'A song with a note lower than the new lowest string fails and is not written; most songs in lower tunings do.'; Songs moved to C Major: add 'A song with a note that cannot be played after the move fails.'; the presets of 1 beat and 2 beats: 'about one part per beat (or two); where a note other than a drum hit is held over the beat, the part is longer'; the presets by section and both sheet presets: 'a section longer than 32 bars is cut into shorter parts', in one sentence with the words of R4-E20-001 about sections shorter than 4 bars (SS-QB-C15-B14), so that the text is changed once. In docs/manual/guide.md:2376 write: 'For a move to another key try Same frets under Retune, or another key; for a retune choose a tuning that is not higher than the song's own.' Update the guide where it lists the presets if it repeats the old words. Add the new sentences to the preset text tests. R7-H02-004: Words only. Caption: 'Cuts bars into pieces of a few beats, for short practice parts. A beat is a quarter note (a dotted quarter in 6/8, 9/8 and 12/8). Beats left over at the end of a bar stay with the piece before them, so a 3/4 bar is not cut into 2 beats. Inside a bar a held note is never cut; at a bar line every part ends.' Result sentence: 'bars are cut into pieces of 2 beats; beats left over stay with the piece before them.' Notice: 'Held notes inside a bar are not cut: ...'. Use the same words in the preset descriptions when R7-H09-005 is built. Tests: ResultSentencesTests with the new sentence; AcrossSongs and run notice tests that hold the old words.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H09-005, R7-H02-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Settings/PresetGuide.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/BeatChunker.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Splitting/SplitRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/ResultSentences.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/RunSizeNotices.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Building/BeatChunkerTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/PartFixer.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-H09-005 (medium, help): Some descriptions leave out the rule that decides the result. 'Songs retuned to standard tuning' says 'Rewrites guitar and bass parts for standard tuning; every note sounds the same.' But a song with a note below the new lowest string fails, and that is nearly every song tuned lower: of the 725 songs in the folder that are not in standard tuning, 680 fail and only 45 are rewritten. With Drop D about 370 of 1,107 songs fail. 'Practice parts of 1 beat' says 'one part per beat', but no cut is made where any track holds a note, so in half of the songs less than half of the beats get their own part. 'Practice parts by section' says 'One part per section', but a section longer than 32 bars is cut in pieces, which happens in 285 of the 787 songs with section names. The user learns this only after the run, from many failed songs or other parts than expected. Fix: Change the descriptions in PresetGuide: both retune presets: add 'A song with a note lower than the new lowest string fails and is not written; most songs in lower tunings do.'; Songs moved to C Major: add 'A song with a note that cannot be played after the move fails.'; the presets of 1 beat and 2 beats: 'about one part per beat (or two); where a note other than a drum hit is held over the beat, the part is longer'; the presets by section and both sheet presets: 'a section longer than 32 bars is cut into shorter parts', in one sentence with the words of R4-E20-001 about sections shorter than 4 bars (SS-QB-C15-B14), so that the text is changed once. In docs/manual/guide.md:2376 write: 'For a move to another key try Same frets under Retune, or another key; for a retune choose a tuning that is not higher than the song's own.' Update the guide where it lists the presets if it repeats the old words. Add the new sentences to the preset text tests."
+      },
+      {
+        "id": "FR-002",
+        "description": "R7-H02-004 (low, help): The page says 'Cut every bar into pieces of a few beats' and 'a held note is never cut', and the Result sentence says 'every bar is cut into pieces of 3 beats.' With 3 beats a normal 4/4 bar is not cut at all, because the fourth beat would be left over: every part is a whole bar. With 2 beats every 3/4 bar stays whole; in the folder that is 8,067 bars in 299 songs. Nothing says so, although other cuts that are left out are reported. The second promise is wrong at the bar line: every part ends there, so a note that is held into the next bar stops, and the next part strikes it again. 1,135 of the 1,162 songs have such notes. Fix: Words only. Caption: 'Cuts bars into pieces of a few beats, for short practice parts. A beat is a quarter note (a dotted quarter in 6/8, 9/8 and 12/8). Beats left over at the end of a bar stay with the piece before them, so a 3/4 bar is not cut into 2 beats. Inside a bar a held note is never cut; at a bar line every part ends.' Result sentence: 'bars are cut into pieces of 2 beats; beats left over stay with the piece before them.' Notice: 'Held notes inside a bar are not cut: ...'. Use the same words in the preset descriptions when R7-H09-005 is built. Tests: ResultSentencesTests with the new sentence; AcrossSongs and run notice tests that hold the old words."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-H09-005: Change the descriptions in PresetGuide: both retune presets: add 'A song with a note lower than the new lowest string fails and is not written; most songs in lower tunings do.'; Songs moved to C Major: add 'A song with a note that cannot be played after the move fails.'; the presets of 1 beat and 2 beats: 'about one part per beat (or two); where a note other than a drum hit is held over the beat, the part is longer'; the presets by section and both sheet presets: 'a section longer than 32 bars is cut into shorter parts', in one sentence with the words of R4-E20-001 about sections shorter than 4 bars (SS-QB-C15-B14), so that the text is changed once. In docs/manual/guide.md:2376 write: 'For a move to another key try Same frets under Retune, or another key; for a retune choose a tuning that is not higher than the song's own.' Update the guide where it lists the presets if it repeats the old words. Add the new sentences to the preset text tests. R7-H02-004: Words only. Caption: 'Cuts bars into pieces of a few beats, for short practice parts. A beat is a quarter note (a dotted quarter in 6/8, 9/8 and 12/8). Beats left over at the end of a bar stay with the piece before them, so a 3/4 bar is not cut into 2 beats. Inside a bar a held note is never cut; at a bar line every part ends.' Result sentence: 'bars are cut into pieces of 2 beats; beats left over stay with the piece before them.' Notice: 'Held notes inside a bar are not cut: ...'. Use the same words in the preset descriptions when R7-H09-005 is built. Tests: ResultSentencesTests with the new sentence; AcrossSongs and run notice tests that hold the old words."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Use the words of R7-H02-004 in the descriptions of the beat presets: beats left over stay with the piece before them, and at a bar line every part ends. (R7-VU04-001) In place of its sentence for Songs moved to C Major: A song with a guitar or bass note that cannot be played after the move fails.",
+      "Root cause R7-H09-005: The descriptions tell the normal case only, and no test compares them with the rules that change the result.",
+      "Root cause R7-H02-004: The sentences describe the wish, not the two rules of the code (no short last piece, every part ends at the bar line).",
+      "Proof R7-H09-005: src/GuitarProWizard.Core/Settings/PresetGuide.cs:77 and src/GuitarProWizard.Core/Settings/PresetGuide.cs:78 (retune), src/GuitarProWizard.Core/Settings/PresetGuide.cs:39 (1 beat), src/GuitarProWizard.Core/Settings/PresetGuide.cs:42 (sections). The rules: src/GuitarProWizard.Core/Pitch/StringPlacer.cs (Problem: 'it is lower than the lowest string') fails the song; src/GuitarProWizard.Core/Building/BeatChunker.cs (ChooseCuts) needs every written track to allow the cut; src/GuitarProWizard.Core/Splitting/SplitRules.cs (CutLongParts) cuts at Longest part, 32 bars by default. That such a song fails is an owner decision and right; the guide explains it only under 'Why does Retune or Move to C/Am refuse so many songs?', and docs/manual/guide.md:2192-2195 names the longest part and the rule for beats. A user of a preset sees only the description. R4-E20-001 already adds the sentence that a short section joins its neighbour; it does not cover long sections, beats or tunings. Counted with a script: lowest notes against the new tuning for each guitar and bass track, cuts per bar as in BeatChunker (median 49 percent of the possible cuts), sections as in SplitRules.",
+      "Proof R7-H02-004: src/GuitarProWizard.App/SettingsPage.xaml:241 (caption), src/GuitarProWizard.Core/Settings/ResultSentences.cs:44 (Split), src/GuitarProWizard.Core/Batch/RunSizeNotices.cs:77 (HeldNoteLine: 'Held notes are never cut'). src/GuitarProWizard.Core/Building/BeatChunker.cs, ChooseCuts: the loop runs only while a whole piece still follows ('barTicks - cut >= chunkTicks'), so 4 beats cut every 3 and 3 beats cut every 2 give no cut; leftOutCuts is not raised, so there is no warning. This is on purpose (commit c3ff58c6; tests/GuitarProWizard.Tests/Building/BeatChunkerTests.cs, Cut_ThreeBeatsInFourFour_LastBeatJoinsThePartBeforeIt), only the words do not say it. Bar line: src/GuitarProWizard.Core/Building/PartFixer.cs:114-150 (DropTiesWithoutTheirNote) takes the tie off the first note of a part, so it becomes a new note. tests/GuitarProWizard.Tests/Settings/ResultSentencesTests.cs:26 pins the sentence for 2 beats. The known R7-H09-005 adds a sentence about notes held over a beat to the preset descriptions; it does not name left-over beats or the bar line, nor these three places.",
+      "Other findings named here: R4-E20-001 = task SS-QB-C15-B14 (The preset 'Practice parts between repeat signs' joins short repeated riffs into one part).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R7-H09-005 no longer happens. How to see it: Read the sentence under 'Songs retuned to standard tuning', then press Preview with a folder of songs in Drop C or D standard: nearly all of them are Failed. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R7-H02-004 no longer happens. How to see it: All settings, Split, 'Every 3 beats', Preview on any song in 4/4: every part is one whole bar, while the Result line says that every bar is cut into pieces of 3 beats. (text checked against the code)",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultSentencesTests|FullyQualifiedName~PresetSearchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

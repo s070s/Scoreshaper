@@ -1,0 +1,297 @@
+[
+ {
+  "id": "SS-QA-FIX-L16-C1",
+  "title": "Fix 2 ux findings: QA-L16-004, QA-L16-012",
+  "objective": "QA-L16-004: Remove IsDefault=\"True\" from the Close button (keep IsCancel so Esc still closes). QA-L16-012: Add GuideLink.SettingsChapter = \"settings-reference\" and return it from ChapterOfSelectedArea while the All settings page is shown.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L16-004, QA-L16-012)",
+  "fr": [
+   "QA-L16-004 (low, ux): The search box has the focus when the window opens, and Close is the default button. A user who types a key name and presses Enter (a common habit after typing a search) closes the window and loses the result. Fix: Remove IsDefault=\"True\" from the Close button (keep IsCancel so Esc still closes).",
+   "QA-L16-012 (low, ux): F1 already opens the Editor, Piano roll and Audio input chapters where they are on screen, but on the All settings page (where help is most needed) it opens the very top of the guide. Fix: Add GuideLink.SettingsChapter = \"settings-reference\" and return it from ChapterOfSelectedArea while the All settings page is shown."
+  ],
+  "ac": [
+   {
+    "description": "QA-L16-004 no longer happens: Press Ctrl+/, type 'loop', press Enter: the window closes. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L16-012 no longer happens: Open All settings (the gear), press F1: the guide opens at its first line. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L16-004: src/GuitarProWizard.App/ShortcutsWindow.xaml:12 (Close has IsDefault=\"True\"); ShortcutsWindow.xaml:21 (SearchBox is a single-line TextBox, so Enter goes to the default button); ShortcutsWindow.xaml.cs:20 focuses the search box on load.",
+   "Proof QA-L16-012: src/GuitarProWizard.App/ViewModels/MainViewModel.Help.cs:21-26 (ChapterOfSelectedArea returns \"\" for the Start area and does not look at the settings page); src/GuitarProWizard.Core/Help/GuideLink.cs:6-15 (no chapter id for settings); the guide has the anchor 'settings-reference'.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ShortcutsWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Help.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Help/GuideLink.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ShortcutsWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L16-C2",
+  "title": "Fix 4 language findings: QA-L16-005, QA-L16-014, QA-L16-015, QA-L16-016",
+  "objective": "QA-L16-005: Add \"Escape\" => \"Esc\" to EditorKeys.DisplayName and regenerate the guide's key table. QA-L16-014: Change the tooltip to 'Help: the user guide, keyboard shortcuts, support and About. F1 opens the guide at what is on screen.' QA-L16-015: Write 'the Editor' in each of these texts (the guide's Editor chapter already does). QA-L16-016: Title 'Drag parts out'. Editor tip: 'Open a song here to change it. Making parts never changes your songs; the Editor changes a song only when you save it.'",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L16-005, QA-L16-014, QA-L16-015, QA-L16-016)",
+  "fr": [
+   "QA-L16-005 (low, language): The roll's Esc key shows as 'Escape' in the Shortcuts window, the roll help and the guide's key table, while the guide's text, the tool dialogs and the roll's own key text say 'Esc'. Two names for one key. Fix: Add \"Escape\" => \"Esc\" to EditorKeys.DisplayName and regenerate the guide's key table.",
+   "QA-L16-014 (low, language): The question-mark button's tooltip reads 'Help: user guide, quick start, keyboard shortcuts, what is new, license, support and About (F1)'. F1 does not open this menu; it opens the guide. The list leaves out Editor guide, Get started, Product page and Third-party notices, and writes 'what is new' where the menu says 'What's new'. Fix: Change the tooltip to 'Help: the user guide, keyboard shortcuts, support and About. F1 opens the guide at what is on screen.'",
+   "QA-L16-015 (low, language): The rail item, the guide's chapter and most texts say 'Editor' with a capital, as the name of a place. The Shortcuts window line 'Open in the editor', the results row menu, the Get started list, the empty results hint, the Editor teaching tip and the Audio page and chapter write 'the editor'. One thing, two spellings. Fix: Write 'the Editor' in each of these texts (the guide's Editor chapter already does).",
+   "QA-L16-016 (low, language): The tip over the results says 'New: drag parts out' to everyone, also to a buyer who has never used an older version, and it stays 'New' in every later version. The Editor tip says 'Runs only read songs', where 'Runs' is the program's own word that a new user does not know yet. Fix: Title 'Drag parts out'. Editor tip: 'Open a song here to change it. Making parts never changes your songs; the Editor changes a song only when you save it.'"
+  ],
+  "ac": [
+   {
+    "description": "QA-L16-005 no longer happens: Press Ctrl+/ and type 'cancel': the key cap reads 'Escape'. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L16-014 no longer happens: Hover the question mark at the top right. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L16-015 no longer happens: Press Ctrl+/: 'Open in the editor'; the left rail says 'Editor'. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L16-016 no longer happens: After the first Process the tip appears above the results; on first start the tip points at the Editor item. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L16-005: src/GuitarProWizard.Core/Editing/EditorKeys.cs:480 (DisplayName maps PageUp, PageDown, Apps and Back but not Escape); EditorKeys.cs Escape row (RollCancel); docs/manual/guide.md:1087 '`Escape`' versus guide.md:426, :1250 and :1328 '**Esc**'.",
+   "Proof QA-L16-014: src/GuitarProWizard.App/MainWindow.xaml:53 (tooltip with App=Guide); MainWindow.xaml:57-71 (the menu lines); src/GuitarProWizard.App/MainWindow.xaml.cs:400 (F1 runs OpenGuideHereCommand).",
+   "Proof QA-L16-015: src/GuitarProWizard.Core/Help/AppKeys.cs:49; src/GuitarProWizard.App/MainWindow.xaml:717 and :1187; src/GuitarProWizard.Core/Batch/GetStartedList.cs:42; src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:343; src/GuitarProWizard.Core/Audio/AudioChoice.cs:28-29; src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:94-95; src/GuitarProWizard.App/AudioView.xaml:261; docs/manual/guide.md:1664, :1667, :1670.",
+   "Proof QA-L16-016: src/GuitarProWizard.App/MainWindow.xaml:1031 (Title=\"New: drag parts out\"); MainWindow.xaml:1187 (Content of EditorTip).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Help/AppKeys.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/GetStartedList.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioChoice.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorKeysTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AppKeysTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L16-007",
+  "title": "Fix QA-L16-007: The guide's title shows below the version line and the contents box",
+  "objective": "QA-L16-007: Change the pattern at make-manual.ps1:105 to '<nav[^>]*>.*?</nav>' and rebuild the guide.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L16-007)",
+  "fr": [
+   "QA-L16-007 (low, ui): The guide opens with 'Version 2.5.0' and the Contents box, and only then the title 'ScoreShaper user guide'. The build script means to move the title to the top, but its pattern never matches. Fix: Change the pattern at make-manual.ps1:105 to '<nav[^>]*>.*?</nav>' and rebuild the guide."
+  ],
+  "ac": [
+   {
+    "description": "QA-L16-007 no longer happens: Press F1: the version and the contents come before the title. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L16-007: release/make-manual.ps1:105 looks for '<nav>', but line 98 writes '<nav id=\"contents\">', so the replace does nothing; release/ScoreShaper-Guide.html:32-34 (version, nav, then h1).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L16-C4",
+  "title": "Fix 3 help findings: QA-L16-011, QA-L16-013, QA-L16-019",
+  "objective": "QA-L16-011: In guide.md:1847 drop 'and the command line option --preset ... which new name to use'; keep that text in README.md, which is for developers. QA-L16-013: Put one sentence in ProductInfo (for example 'Cut, transpose and print many Guitar Pro, MIDI and MusicXML songs at once, and edit them in the score or a piano roll.'), use it in About and the header, and add the piano roll and audio input to the first paragraph of the guide and the Quick start. QA-L16-019: Show the key with the character the current layout gives (ask Windows for the character of the virtual key when building the caption), or bind a layout-independent key as well, for example Ctrl+F1, and name that one in the menu.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L16-011, QA-L16-013, QA-L16-019)",
+  "fr": [
+   "QA-L16-011 (low, help): 'Old preset names' says the command line option --preset still takes the old names and that the command line prints the new name. The zip a buyer gets holds only ScoreShaper.exe and text files; there is no command line program, so the sentence only confuses. Fix: In guide.md:1847 drop 'and the command line option --preset ... which new name to use'; keep that text in README.md, which is for developers.",
+   "QA-L16-013 (low, help): About says 'Cuts, transposes, retunes and converts many Guitar Pro, MIDI and MusicXML songs at once, and prints practice sheets.' The header says 'Cut, transpose, convert and edit Guitar Pro and MIDI songs'. The guide's first paragraph names a basic Editor but not the piano roll or audio input, and the Quick start's first paragraph names none of the three. A buyer reading About or the first lines of the help does not learn about half the program. Fix: Put one sentence in ProductInfo (for example 'Cut, transpose and print many Guitar Pro, MIDI and MusicXML songs at once, and edit them in the score or a piano roll.'), use it in About and the header, and add the piano roll and audio input to the first paragraph of the guide and the Quick start.",
+   "QA-L16-019 (low, help): The key is bound to WPF's OemQuestion, which is the '/' key only on a US layout; on a German keyboard it is the '#' key, on others another key, and '/' there needs Shift. The menu and the Shortcuts window still say 'Ctrl+/', so a buyer outside the US presses Ctrl+Shift+7 and nothing happens. ScoreShaper is sold worldwide on itch.io. Fix: Show the key with the character the current layout gives (ask Windows for the character of the virtual key when building the caption), or bind a layout-independent key as well, for example Ctrl+F1, and name that one in the menu."
+  ],
+  "ac": [
+   {
+    "description": "QA-L16-011 no longer happens: Open the zip: there is no command line program. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L16-013 no longer happens: Help > About ScoreShaper, then compare with the line under the program name at the top of the window. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L16-019 no longer happens: Switch Windows to a German keyboard layout and press Ctrl and the key printed '/': the Shortcuts window does not open; Ctrl+# opens it. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L16-011: docs/manual/guide.md:1847-1849; release/make-release.ps1:52 publishes only src/GuitarProWizard.App and :58 removes every other file from the package folder.",
+   "Proof QA-L16-013: src/GuitarProWizard.App/AboutWindow.xaml:30-31; src/GuitarProWizard.App/MainWindow.xaml:42; docs/manual/guide.md:3-6; release/QUICK-START.txt lines 3-6.",
+   "Proof QA-L16-019: src/GuitarProWizard.Core/Help/AppKeys.cs:45 (\"OemQuestion\") and :60 (Caption maps OemQuestion to '/'); src/GuitarProWizard.App/MainWindow.xaml.cs:390-394 (KeyBinding on that key). Judged from how Windows names keys; not tried on a non-US layout.",
+   "Settled (QA-L16-013): Where should the product description live? -> One sentence in ProductInfo used by About and the header; guide and Quick start updated by hand (One source for the two in-app places stops them drifting apart again.)",
+   "Settled (QA-L16-019): Which key should open the Shortcuts window on every keyboard? -> Add Ctrl+F1 and show it in the menu; keep Ctrl+/ working (F1 keys are the same on every layout and sit next to the help key; no layout code needed.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/AboutWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Help/AppKeys.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AboutWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AppKeysTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L16-017",
+  "title": "Fix QA-L16-017: The problem logs button has two names",
+  "objective": "QA-L16-017: Name the button 'Open problem logs' in Dialogs.ShowUnexpectedProblem and in guide.md:1938.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L16-017)",
+  "fr": [
+   "QA-L16-017 (low, ai-feel): The Support page calls the button 'Open problem logs', the 'ScoreShaper hit a problem' box calls the button for the same folder 'Open log folder', and the guide calls it 'the problem logs folder'. The run's own log folder is a different place, so 'log folder' can mislead. Fix: Name the button 'Open problem logs' in Dialogs.ShowUnexpectedProblem and in guide.md:1938."
+  ],
+  "ac": [
+   {
+    "description": "QA-L16-017 no longer happens: Help > Support shows 'Open problem logs'; the problem box shows 'Open log folder'. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L16-017: src/GuitarProWizard.App/SupportPage.cs:26 ('Open problem logs'); src/GuitarProWizard.App/Dialogs.cs:256 ('Open log folder', opens CrashLog.Folder); docs/manual/guide.md:1923 and :1938.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/SupportPage.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Dialogs.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SupportPageTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

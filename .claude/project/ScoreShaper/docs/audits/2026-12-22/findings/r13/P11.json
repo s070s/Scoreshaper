@@ -1,0 +1,58 @@
+{
+  "id": "P11",
+  "round": "r13",
+  "checked": [
+    "All plain code from the found notes and beats to the finished song was read: AudioAddonJob, BeatThisTempo, ChordGrouper, CrossCheck, OvertoneFilter, PitchRanges, BasicPitchNotes, NoteCutter and the tempo part of BeatTracker in the add-on; AudioTimeline, AudioMidiWriter, AudioSongBuilder, AudioResultScreen, AudioContract, AudioSongSaver, AudioCheckFile, AudioReview, AudioReviewText and AudioChoice in Core; the MIDI import (MidiFileReader, BarLayout, RhythmGrid, VoiceBuilder, TabPlanner, MidiToAlphaTex, MidiNoteValues, MidiImporter); the Audio page and the check bar of the Editor; the guide's chapter on audio.",
+    "The rules were copied into a script (tempo line, pickup bar, Half and Double, bars, grid, voices, strings and frets, chord grouping, cross-check, unsure marks, tempo changes inside bars) and compared with the C# by reading.",
+    "Made-up playing was sent through it: 400 songs with the found, half and double tempo, and 900 more with clear beats. It had loose time, very short and very long notes, doubled octaves, ghost notes, missing beats, a pickup, a slower ending, drift, swing, 3/4, 4/4, 5/4, 6/8 and 7/8, guitar, bass, voice, chords, piano and drums.",
+    "Held in every made-up song: nothing stopped with an error, every bar was full, and the time signature was right when the strong beats were clear. Notes that were lost, second voices, two notes on one string, songs out of step, empty last bars and needless tempo marks did occur; each kind belongs to a known finding listed below.",
+    "Even eighth notes with a made sound were sent through the copies of the note finder for single notes (which needs no model) and the song builder, at tempos from 90 to 200, with notes that touch and notes that stop a little early.",
+    "Four plain quarter notes come back as four plain quarter notes, so the way itself adds nothing."
+  ],
+  "already_known": [
+    "R1-C01-001, R1-C01-016, R1-C11-006, R2-U08-001, R1-U08-006 (tempo changes and songs that run out of step with the recording, also the stop after a very long pause)",
+    "R1-C01-018, R6-U08-004, R7-H07-002, R4-E17-004 (quick or last short notes that are lost or fall together)",
+    "R12-N03-003, R4-E18-002, R2-U08-005 (empty bars at the end or in front, start of the recording)",
+    "R1-U08-004, R1-U08-005, R1-U08-007, R1-U08-008, R1-U08-009, R1-U08-014, R1-C12-018 (Half and Double, choice of the time signature, sentences on the result page)",
+    "R4-E18-001, R5-U08-001, R5-U08-002, R9-VK07-001, R10-L17-001, R10-L17-002, R10-L17-003, R10-L17-004, R10-VL17-001 (single notes in two voices, double notes, hiss, chords of a strum)",
+    "R7-H19-002, R7-H19-003, R6-G11-001, R6-G11-002, R6-G11-003, R6-G11-006 (two notes on one string, loudness, piano voices)",
+    "R1-U08-001, R1-U08-002, R1-U08-003, R1-U08-012, R6-U08-001, R6-U08-002, R6-U08-003, R12-U08-002 (checking the unsure notes)",
+    "R3-D13-001, R3-D13-002, R1-C12-006, R4-E18-003, R4-E18-006, R4-E18-007, R4-U08-002, R6-U01-001, R5-F15-001 (messages and texts of the audio way)",
+    "R10-U08-002 (written lengths of notes that sound short in MIDI files; its fix leaves songs from recordings out, see R13-P11-002)"
+  ],
+  "not_checked": [
+    "What the two models (Basic Pitch and beat_this) really find in a recording: no model was run. The made-up notes and beats only imitate it.",
+    "No real recording was used. How often the two faults below occur in real playing is therefore not measured; the numbers come from made sounds and made-up songs.",
+    "How the outline of an unsure note looks on the screen was read in the code only."
+  ],
+  "findings": [
+    {
+      "id": "R13-P11-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Delete note takes away the right note and leaves the wrong one when both stand on the same string at the same place",
+      "problem": "In a song made from a recording, a quick note and the main note after it can be put on the same place. If they have different lengths, they go to two voices, and each voice chooses its string alone, so both can stand on the same string. If the lower one is unsure, the app looks for it by its string only and finds the other one first. Next unsure note then goes to the main note and the outline is drawn around it. The bar above names the unsure note, for example F1. Delete note removes the main note G1 and says that the unsure note is done. The wrong F1 stays in the song and is no longer marked, so nobody looks at it again.",
+      "proof": "src/GuitarProWizard.Core/Audio/AudioReview.cs:84-88 (FindBeat) goes through the voices in order and takes the first beat at the mark's place that holds 'the marked note'. src/GuitarProWizard.Core/Audio/AudioReview.cs:101-105 (IsMarkedNote) compares only the string for a stringed note, not the pitch, although the mark holds the pitch. The same search is used by Delete note (src/GuitarProWizard.Core/Audio/AudioReview.cs:211-212), by going to the note (src/GuitarProWizard.Core/Editing/EditorScreen.cs:582), by the outline (src/GuitarProWizard.Core/Editing/EditorOverlay.cs:204) and by the piano roll (src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:428). Worked example with a copy of the rules: bass, 70 beats a minute, four beats A1, A1, G1, A1; an unsure F1 sounds from 0.05 s before the third beat to 0.04 s after it, and G1 follows. A 32nd note lasts 0.107 s, so F1 and G1 both start at step 48 of 24 per beat. F1 ends at step 51 and G1 at step 72, so src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:49-53 (PitchedChords) makes two chords with the higher one first, and AssignVoices (src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:86) puts G1 in voice 1 and F1 in voice 2. PlaceOnStrings (src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:106) places each voice alone: G1 is fret 3 and F1 is fret 1, both on string 4, the lowest. The mark is F1, string 4; the search returns G1. In 900 made-up songs with clear beats it occurred in 21 of 117 chord recordings at the found tempo and in 34 of 117 after Half, in 4 of 129 bass recordings after Half, and in 1 of 270 guitar melodies.",
+      "how_to_see": "Bring in a slow bass recording in which a short slide note on the lowest string comes just before the main note. In the Editor press F8 until the bar names the short note, and press Delete note: the main note is gone and the short one is still there, without an outline.",
+      "root_cause": "The search takes a string for a unique address within one place of the bar. That holds inside one voice, but not over several voices.",
+      "fix": "In AudioReview find the note in two steps: first a note at the mark's place, in any voice, that has both the mark's string and its pitch (string and RealValue; without a string as now); only when there is none, the first note on that string as today. The second step keeps the search working for a note whose fret was changed while it is still on the list, until R1-U08-002 is built. FindBeat, FindNote and DeleteUnsureNoteCommand must use this one search, so that beat and note always belong together. R1-U08-001 makes the note under the cursor the current one by its string too: compare the pitch there as well, and build both together. R5-U08-001 and R7-H19-002 make such places rarer in new songs, but not in songs that are already saved. Tests in AudioReviewTests: two voices with G1 and F1 at the same place on string 4, F1 unsure: Delete removes F1 and keeps G1, FindNote and the outline give F1, Undo brings F1 and its mark back; with G1 unsure, G1 goes; a marked note with a changed fret is still found.",
+      "open_task": null
+    },
+    {
+      "id": "R13-P11-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "A plain line of even eighth notes from a recording is written as dotted 16th notes with a 32nd rest after nearly each one",
+      "problem": "You record a simple melody in even eighth notes and choose One instrument. Between two notes the pitch cannot be heard for a few hundredths of a second, so the note finder ends each note a little early. The song builder takes that end as the written length. From a middle tempo on, most eighth notes become a dotted 16th note and a 32nd rest, and some notes start a 32nd too early or too late. The song sounds nearly right, but the page is hard to read, and every note has to be made longer by hand. The known repair for MIDI files (R10-U08-002) leaves recordings out on purpose, so it does not help here.",
+      "proof": "src/GuitarProWizard.AudioAddon/NoteCutter.cs:49-69 (Cut) ends a note at the first frame without its pitch. src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:45-46 (PitchedChords) rounds that end to the nearest grid step, and a straight beat has steps of a 32nd (src/GuitarProWizard.Core/Midi/RhythmGrid.cs:19, StraightStep). MidiToAlphaTex.AppendBar (src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:190) fills what is left with rests. Worked example: at 120 beats a minute an eighth note lasts 0.250 s = 12 steps. Found 0.040 s short, it ends at 10.08 steps, which is rounded to 9 = a dotted 16th, and a 32nd rest follows. Everything that is more than 0.031 s short falls there. Made sound: a line of 24 even eighth notes with six overtones, in which each note lasts until the next one, was sent through copies of the pitch finder, NoteCutter and the song builder, with the beats at their right places. The notes ended 0.035 to 0.070 s before the next one. Plain eighth notes among the first 23: 20 at tempo 90, 11 at 120, 2 at 140, 1 at 150, 0 at 190. With CrossCheck in between, and the right starts in place of the model, it was 19 of 24 at tempo 100, 12 at 120, 2 at 140 and 4 at 160. Starts on a wrong 32nd place: 7 of 24 at tempo 140 and 9 at 180, none when the same starts were rounded to 16ths. Likely and not confirmed, because the sound was made and no real recording was used.",
+      "how_to_see": "Record or make a line of even eighth notes at about 140 beats a minute, choose Guitar and One instrument, and open the song in the Editor: small rests stand between notes that were played without a pause.",
+      "root_cause": "The end of a found note is known only to about 0.03 to 0.07 s, but it is written on a grid that is as fine as that.",
+      "fix": "Only for songs from recordings of single notes (Guitar, Bass and Voice), with the optional value on MidiImporter.ToScore that R5-U08-001 adds. 1) Before rounding, let a note last until the next one starts when the gap between them is shorter than 0.08 s or an eighth of a beat, whichever is longer; a longer gap stays a rest. 2) In a straight beat round to 16ths, and use 32nds only when two notes of that beat would otherwise fall on one 16th place; triplet beats stay as they are. In the made lines step 1 alone gave 23 of 23 plain eighth notes at tempo 120 but only 12 at 140; both steps together gave all of them at every tempo from 100 to 200. Build it with R5-U08-001, after R9-VK07-001, and leave MIDI files, chords, piano and drums as they are. Tests in AudioSongBuilderTests: eighth notes at tempo 120 found 0.04 s short give eight plain eighth notes in the bar and no rest; an eighth note followed by a real pause of 0.125 s keeps its rest; a run of 32nd notes stays 32nds; a triplet beat stays a triplet; the marks of the unsure notes are still found (MarkNotes allows 81 ticks, so look as far as half a 16th). Run the accuracy gate once and look at one real recording before and after.",
+      "open_task": null
+    }
+  ]
+}

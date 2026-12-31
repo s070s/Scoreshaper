@@ -1,0 +1,308 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C01-B05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.294669990031,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T00:34:10Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "ee46eb3c",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:05Z",
+      "updated_at": "2026-12-27T00:46:19Z",
+      "completed_at": "2026-12-27T00:46:19Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "ee46eb3c"
+  },
+  "task": {
+    "title": "Fix R10-U08-002: Palm-muted, dead and staccato notes, and notes of other programs that end a little early, come back from a MIDI file with a shorter written le…",
+    "objective": "R10-U08-002: In VoiceBuilder, after AssignVoices, give a pitched chord a longer written end when its sound ends off the grid and nothing else is in the way. 1) A chord written shorter than an eighth note (12 steps): when the next chord of its voice starts at most an eighth note after its own start, write it up to there; else up to the next eighth line, never over the next chord; in a triplet beat up to the next chord, at most to the end of the beat. 2) A chord of an eighth note or longer: close a gap of at most a 32nd (in a triplet beat a 16th triplet) to the next chord, or to the next eighth line when no chord comes before it. In both cases leave a chord alone whose sounding length is, within 3%, a real note value: a 16th or dotted 16th in a straight beat, a 16th or eighth triplet in a triplet beat, and in case 2 the written length itself. This guard keeps real short notes with a real rest behind them. The sound does not change: MidiNoteValues.ValuesOf stores the exact length of a note whose written length differs. Use the rule for MIDI files only, not for songs made from recordings (the optional value on MidiImporter.ToScore that R5-U08-001 adds can carry it). Build it after SS-3-M-MIDI has recorded the baseline: the share of right lengths must rise and no other row may fall. Tests in MidiImportTests: the two riffs above with their exact ticks; a 16th that sounds full with a 16th rest behind it stays as it is; quarters that sound for 90% are quarters; a chord held for a quarter keeps its length; a short note before a long pause ends at the next eighth line; the exact length of each note stays the one of the file.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-U08-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Midi/VoiceBuilder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/RhythmGrid.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-U08-002 (medium, functional): In a MIDI file a palm-muted note only sounds for a moment, whatever its written length is. ScoreShaper itself writes a palm mute as 80 thousandths of a second and a dead note as 30. When such a file is opened, the app takes that sounding time as the written length. In song 212 (bar 15, guitar 3) the riff 16th, 16th, eighth rest, 16th rest comes back as 32nd, 32nd rest, 32nd, dotted eighth rest, 32nd rest. In song 503 (bar 33, guitar 5) the palm-muted eighth notes come back as a 16th and a 16th rest each. The notes start at the right time and sound right, but the page is full of tiny notes and rests, and the guide promises that the timing is rounded to clean note values (docs/manual/guide.md:229). The same happens to longer notes of programs that end each note a little early: a quarter note held for 90% becomes a dotted eighth tied to a 32nd and a 32nd rest. Worked out for the whole folder as if the songs were MIDI files made by ScoreShaper: 87.5% of the pitched notes get their written length back, of the palm-muted ones only 33%, of the dead ones 6%. The switch 'Join tiny rests (MIDI files)' helps only printed sheets and is off as the app comes; Lengthen into gaps helps in the Editor, but one voice at a time and not with tuplets. Fix: In VoiceBuilder, after AssignVoices, give a pitched chord a longer written end when its sound ends off the grid and nothing else is in the way. 1) A chord written shorter than an eighth note (12 steps): when the next chord of its voice starts at most an eighth note after its own start, write it up to there; else up to the next eighth line, never over the next chord; in a triplet beat up to the next chord, at most to the end of the beat. 2) A chord of an eighth note or longer: close a gap of at most a 32nd (in a triplet beat a 16th triplet) to the next chord, or to the next eighth line when no chord comes before it. In both cases leave a chord alone whose sounding length is, within 3%, a real note value: a 16th or dotted 16th in a straight beat, a 16th or eighth triplet in a triplet beat, and in case 2 the written length itself. This guard keeps real short notes with a real rest behind them. The sound does not change: MidiNoteValues.ValuesOf stores the exact length of a note whose written length differs. Use the rule for MIDI files only, not for songs made from recordings (the optional value on MidiImporter.ToScore that R5-U08-001 adds can carry it). Build it after SS-3-M-MIDI has recorded the baseline: the share of right lengths must rise and no other row may fall. Tests in MidiImportTests: the two riffs above with their exact ticks; a 16th that sounds full with a 16th rest behind it stays as it is; quarters that sound for 90% are quarters; a chord held for a quarter keeps its length; a short note before a long pause ends at the next eighth line; the exact length of each note stays the one of the file."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-U08-002: In VoiceBuilder, after AssignVoices, give a pitched chord a longer written end when its sound ends off the grid and nothing else is in the way. 1) A chord written shorter than an eighth note (12 steps): when the next chord of its voice starts at most an eighth note after its own start, write it up to there; else up to the next eighth line, never over the next chord; in a triplet beat up to the next chord, at most to the end of the beat. 2) A chord of an eighth note or longer: close a gap of at most a 32nd (in a triplet beat a 16th triplet) to the next chord, or to the next eighth line when no chord comes before it. In both cases leave a chord alone whose sounding length is, within 3%, a real note value: a 16th or dotted 16th in a straight beat, a 16th or eighth triplet in a triplet beat, and in case 2 the written length itself. This guard keeps real short notes with a real rest behind them. The sound does not change: MidiNoteValues.ValuesOf stores the exact length of a note whose written length differs. Use the rule for MIDI files only, not for songs made from recordings (the optional value on MidiImporter.ToScore that R5-U08-001 adds can carry it). Build it after SS-3-M-MIDI has recorded the baseline: the share of right lengths must rise and no other row may fall. Tests in MidiImportTests: the two riffs above with their exact ticks; a 16th that sounds full with a 16th rest behind it stays as it is; quarters that sound for 90% are quarters; a chord held for a quarter keeps its length; a short note before a long pause ends at the next eighth line; the exact length of each note stays the one of the file."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Written lengths of notes that sound short (palm mute, dead note, staccato, notes cut a little early) are part of the rhythm step: the rule of R10-U08-002 with its 3% guard, measured with the length row.",
+      "Root cause R10-U08-002: For pitched notes the sounding end from the file is used as the written end, although the exact sounding length is kept separately anyway.",
+      "Proof R10-U08-002: Out: alphaTab's MidiFileGenerator._getNoteDuration ends a dead note after _applyStaticDuration(30) and a palm mute after _applyStaticDuration(80), which is tempo * milliseconds / 60 ticks, and a staccato note after half its length. Song 212, tempo 84: 84 * 80 / 60 = 112 ticks. In: src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:45-46 (PitchedChords): start = grid.ToStep(StartTick), end = the larger of the next grid step and grid.ToStep(EndTick). 112 ticks are 2.8 of the 24 steps of a quarter, src/GuitarProWizard.Core/Midi/RhythmGrid.cs:88-99 (Snap) rounds it to 3 = a 32nd; the written 16th was 6 steps. src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:190 (AppendRests) fills the time up to the next chord: 3 steps after the first hit, 21 steps (18 + 3) after the second, because the next one starts at step 30. Song 503, tempo 152: 202 ticks are 5.05 steps; a note at step 18 ends at 23.05, rounded to 24, so an eighth (12 steps) becomes a 16th and a 16th rest. src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:57-70 (DrumChords) shows the other way: a hit is written to the next hit, at most a quarter. Tried to disprove: src/GuitarProWizard.Core/Midi/RhythmGrid.cs:59 knows that ends 'are often cut short on purpose (staccato, palm mute) and say little', but uses this only to choose between straight and triplet beats. The tasks SS-3-I-MIDI (triplets and swing) and SS-3-I-MIDI-2 (voices and tuning) do not name note lengths; SS-3-M-MIDI only measures them.",
+      "Other findings named here: R5-U08-001 = task SS-QB5-C12-B02 (In a recording of one instrument a quick ornament and the note after it can be written on top of each other, as if both were played at once).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-U08-002: (R13-P22-005; goes before the plan where the two differ) Since SS-QB7-C01-B03 a quarter has 48 steps, so an eighth note is 24 steps and not 12. Write these lengths as parts of BarLayout.StepsPerQuarter and not as numbers. A 32nd triplet, a 64th and a dotted 32nd are real note values for the guard of 3% too.",
+      "R10-U08-002: (R13-P23-003; goes before the plan where the two differ) In place of the sentence that begins with Build it after SS-3-M-MIDI and of the line that begins with Written lengths of notes that sound short: Do not wait for a measurement and do not build one. The tests named here prove the repair. SS-3-M-MIDI comes later and records its baseline with this rule in place."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-U08-002 no longer happens. How to see it: Open song 212 (Breaking Benjamin, Diary of Jane) in the Editor, save it as a MIDI file, open that MIDI file and go to bar 15 of the third track: 32nd notes and 32nd rests stand where the original has 16th notes. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MidiImportTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

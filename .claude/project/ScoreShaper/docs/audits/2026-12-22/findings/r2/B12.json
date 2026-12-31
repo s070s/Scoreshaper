@@ -1,0 +1,113 @@
+{
+  "id": "B12",
+  "round": "r2",
+  "checked": [
+    "Song 1, by hand: 1 guitar, tempo 96, a pickup of one quarter before 4/4, bars 2-5 riff, repeat end x2 at bar 5 without a start sign (so back to the pickup), then 11 bars with one 7/8 bar; preset 'Practice parts of 4 bars at 70, 85 and 100 percent speed', Every 4 and 8 bars, Whole song with repeats written out",
+    "Song 2, by hand: 32 bars 4/4, two guitars, repeat end x2 at bar 16 and again at bar 32, both without a start sign, one section with first and second endings; Every 4, 12 and 16 bars, equal parts, By repeats, repeats kept whole on and off",
+    "Song 3, by hand: 12 bars, two guitars and drums in a .gp file, bars 5 and 9 marked 'repeat the previous bar', a septuplet on beat 1 of bar 3; Every 1 and 2 beats, Every 4 bars, Keep tracks, one file per track, a rename, remove, merge or duplicate before cutting, repeats written out",
+    "Song 4, by hand: 40 bars in E minor, capo 2, markers Intro, Verse, Chorus, Outro, tempo change inside bar 11, new instrument and volume in bar 14, ties over bars 8-9 and 16-17, Segno at 9, To Coda at 24, D.S. al Coda at 32, Coda at 33, two silent bars at 25-26, one track that plays only at the end; By sections, Every 8 bars, At 2 empty bars, one file per family, silent parts left out",
+    "Song 5, by hand: 24 bars from a MIDI and from a MusicXML file, 3/4 and 4/4 bars with the same notes, triplets, a second voice, the same riff in another song; Remove = each choice, Also across songs, the same music skipped",
+    "Every cut method: each bar of the song is in exactly one part or named as left out (Splitter, SplitRules, PlanChecker)",
+    "Tempo, clef, key signature, capo, tuning, instrument, volume and pan at the first bar of a part; ties cleared on both sides of a cut",
+    "Section names on parts, part numbers and folders, names that are too long, file name conflicts inside one run",
+    "Shortest and longest part, pickup counted with the first part, short last part",
+    "Track changes before and after cutting, Keep tracks with changed names, one file per track and per family, silent tracks",
+    "Practice speeds and the speed-up file, repeats written out",
+    "The rows, reasons and notices of the report and the results table against the parts really written (ReportRows, ReportWriter, LibraryChecks, PartRegister, BatchProcessor), also for stopped and skipped parts"
+  ],
+  "already_known": [
+    "R1-C01-003",
+    "R1-C01-004",
+    "R1-C01-011",
+    "R1-C02-006",
+    "R1-C03-002",
+    "R1-C03-003",
+    "R1-C03-004",
+    "R1-C15-001",
+    "R1-VC01-001",
+    "R1-U02-003"
+  ],
+  "not_checked": [
+    "Nothing was run: every finding comes from reading the code; the play order of repeats and jumps was worked out with a small copy of alphaTab's rules",
+    "How the real Guitar Pro program plays a repeat end without a start sign and a D.C. in a cut part",
+    "Whether a sustain pedal, a hairpin or a hammer-on that is cut through sounds right at the first note of a part",
+    "Bank changes of a MIDI sound at the start of a part"
+  ],
+  "findings": [
+    {
+      "id": "R2-B12-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The speed-up file and Write out repeats turn a repeated pickup into a full bar with silence after it",
+      "problem": "A song starts with a short pickup, for example one quarter note before the first full bar. The speed-up file plays the first part once per speed. In the first round the pickup is short, as it should be, but in the second and third round it lasts a whole 4/4 bar: the note sounds and then three beats of silence follow before the music goes on. Write out repeats does the same when the song repeats back to its very beginning. No message says so. The built-in preset 'Practice parts of 4 bars at 70, 85 and 100 percent speed' makes such a file.",
+      "proof": "src/GuitarProWizard.Core/Building/PartFixer.cs:36-40 (PartFixer.Apply) clears IsAnacrusis on every bar but position 0 and leaves the bar's 4/4 as it is. alphaTab's MasterBar.CalculateDuration measures a bar by its notes only while IsAnacrusis is set, otherwise by its time signature, and the MIDI and the player use that length. src/GuitarProWizard.Core/Batch/PartWriter.cs:118 (BuildSpeedUp) puts the bars 0..n-1 once per speed in one list, so the pickup comes back at position n and 2n. src/GuitarProWizard.Core/Building/RepeatWriter.cs:88 (ExpandOrder) goes back to bar 0 for a repeat without a start sign, so the pickup comes back there too, while the player gives the original song a short bar on every pass. Every N beats does it right: src/GuitarProWizard.Core/Building/BeatChunker.cs:315-326 gives a piece the time signature of its real length. src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:222-228 turns the speed-up file on. The test tests/GuitarProWizard.Tests/Batch/NewFeatureRunTests.cs:474 uses a song without a pickup.",
+      "how_to_see": "In the Editor make a song with a pickup of 4 sixteenths (Bar menu, Pickup bar) and eight more bars and save it. Process it with the preset 'Practice parts of 4 bars at 70, 85 and 100 percent speed' and open the '(speed-up)' file of part 1: bar 6 is a 4/4 bar with one quarter note.",
+      "root_cause": "A pickup can only be marked on the first bar of a file. The fix-up removes the mark from a pickup that is used again, but does not give the bar the time signature of its real length.",
+      "fix": "In PartFixer.Apply, when a bar that was a pickup does not stay the first bar of the file, set its time signature to its real length before the mark is cleared, for example 1/4. Read the length before bars move (BarPool can keep it in its facts, as BeatChunker.Cut does) and share BeatChunker.TimeSignatureFor; when no time signature can show the length, keep today's full bar and add a warning. Tests: the speed-up file of a pickup part has a 1/4 bar at the start of rounds 2 and 3; Write out repeats with a repeat back to the pickup has the same length as the played original."
+    },
+    {
+      "id": "R2-B12-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A repeat without a start sign repeats the wrong bars in a part, and the speed-up file starts again from the slowest speed",
+      "problem": "Many songs have a repeat at the beginning with only an end sign. When the bars before such a repeat are not the same any more in the new file, the repeat goes back too far. In the speed-up file, the repeat in the second round goes back to the very first bar, so the slow round is played again and again: a part of 4 bars at three speeds plays 56 bars instead of 24. In a normal part, a second repeat without its own start sign repeats from the first bar of the part and not from where the repeat begins. No message says so.",
+      "proof": "src/GuitarProWizard.Core/Building/PartFixer.cs:269-279 (RepeatFixer.CloseBrokenRepeats) finds the bar where a repeat end without a start sign really begins (SongBlockStartInPart, :292) and keeps the end sign, but never writes a start sign on that bar. alphaTab (Score._addMasterBarToRepeatGroups and MidiPlaybackController), which plays the part and makes its MIDI file, sends such an end back to the first bar of the file. Speed-up: src/GuitarProWizard.Core/Batch/PartWriter.cs:118-120 (BuildSpeedUp) puts the part's bars down once per speed. With a repeat end x2 at bar 4 and no start sign the play order, worked out with alphaTab's rules, is 1-4 1-4 5-8 1-4 1-4 5-8 9-12 1-4 1-4 5-8 1-4 1-4 5-8 9-12; with a start sign it is 1-4 1-4 5-8 5-8 9-12 9-12. Normal part: end signs at bars 24 and 32 without start signs, cut every 16 bars with 'keep repeats whole' off: in the part 17-32 the sign of bar 24 is removed with a warning and the sign of bar 32 stays, so 17-32 is played twice, although the code itself says that this repeat is 25-32 (src/GuitarProWizard.Core/Analysis/RepeatBlockFinder.cs:38). The test Build_KeepsASecondRepeatWithoutStartSign (tests/GuitarProWizard.Tests/Building/ScoreBuilderTests.cs:350) covers only a part that begins exactly at the repeat. Not covered by R1-VC01-001, whose fix says that an end without an open start 'keeps today's rule'.",
+      "how_to_see": "Make a song of 4 bars with a repeat end (2 times) on bar 4 and no repeat start, then more bars. Process it with 'Practice parts of 4 bars at 70, 85 and 100 percent speed' and play the '(speed-up)' file of part 1: after the first four bars at 85% it goes back to 70%.",
+      "root_cause": "The fix-up decides where the repeat begins but does not write that down in the file, and the player uses another rule for repeats without a start sign.",
+      "fix": "In CloseBrokenRepeats, when a kept repeat has no start sign and does not begin on the first bar of the part, set IsRepeatStart on the bar it begins on. Leave a whole song in its own order as it is, so Convert only changes nothing. Build it together with R1-VC01-001, which changes the same method. Tests: the speed-up file of a part with an end sign only has a start sign at the start of rounds 2 and 3; the part 17-32 of the example has a start sign on bar 25; a whole song gets no new sign."
+    },
+    {
+      "id": "R2-B12-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "A part that begins with a 'repeat the previous bar' sign fails or gets wrong notes when the song was changed before the cut",
+      "problem": "A bar with the sign 'repeat the previous bar' has no notes of its own. When a part begins with such a bar, ScoreShaper writes the notes of the bar before into it. For an unchanged song file this works. When the song was changed before the cut (a track renamed, removed, merged or duplicated, repeats written out, or a broken tempo mark repaired), the notes come from a copy that is made too late, when earlier parts have already taken their bars out of the song. The part is then refused with a message about the number of notes, or the bar can get music twice or music of another track.",
+      "proof": "src/GuitarProWizard.Core/Building/SimileWriter.cs:69 (WriteOutStaff) asks BarPool.TakeCopyFor (src/GuitarProWizard.Core/Building/BarPool.cs:62-70) for the bar before a second time, and that loads a new copy from the source. For a changed song the source is a snapshot that is only made at that moment: src/GuitarProWizard.Core/Batch/SongProcessor.cs:481 (track changes), :494 (Every N beats) and :505 (repaired tempos or MIDI), and src/GuitarProWizard.Core/Building/RepeatWriter.cs:34 (repeats written out). src/GuitarProWizard.Core/Batch/SongProcessor.cs:271-279 (PrepareSourceIfBarsRepeat) should make the snapshot in time, but counts only the bars in the parts' own lists, not the extra copy for the sign. By then the parts written before were numbered again from 0 (src/GuitarProWizard.Core/Tracks/TrackListEditor.cs:99-124, called by ScoreFacts.FinishChanges for every part), while their bars are still listed in the song. A Guitar Pro file links bars, voices, beats and notes by these numbers (comment at src/GuitarProWizard.Core/Tracks/TrackListEditor.cs:94-97). Worked out for two tracks, 8 bars, cut every 4: the song has bars 0-7 for track 1 and 8-15 for track 2; part 1 becomes 0-3 and 4-7, so number 7 is now both bar 8 of track 1 and bar 4 of track 2. alphaTab's GpifParser puts the one bar with number 7 into both tracks and adds its beats twice. If bar 5 of track 2 has the sign, it gets that doubled bar. With one track the same happens from the third part on (parts 1 and 2 both have the numbers 0-3). A rename does not number the song again by itself, so there too it starts with the third part. The expected note count includes what the sign added (src/GuitarProWizard.Core/Batch/PartWriter.cs:62), so the count alone does not show wrong music. The tests of the signs (tests/GuitarProWizard.Tests/Building/ScoreBuilderTests.cs:116-152) use the bytes of the original file.",
+      "how_to_see": "Take a .gp song of 8 bars with two guitars and a bass where bar 5 of the second guitar has the sign 'repeat the previous bar'. Add a track change that removes the bass, choose Every 4 bars, set Remove on the Repeats page to off, and Process. Look at part 2: it is 'Failed', or bar 1 of the second guitar holds other notes than bar 4 of the song. Without the track change the same part is right.",
+      "root_cause": "The check that decides if an early snapshot is needed does not know that a repeat-bar sign at the start of a part uses the bar before it once more.",
+      "fix": "In PrepareSourceIfBarsRepeat also make the snapshot when a part has a bar whose PlayedBars entry is another bar and the bars before it are not the ones it repeats; simplest is to make it whenever any chosen track of the song has such a sign. If the fix of R1-C01-004 and R1-C03-002 writes out every sign of the song before the changes and the cut, this case can no longer happen for those runs, but Write out repeats and repaired tempos still need it. Tests: three tracks, one removed before the cut, the sign on the first bar of parts 2 and 3, and the pitches compared with the bar before; the same with repeats written out."
+    },
+    {
+      "id": "R2-B12-004",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A part that holds a D.C. or D.S. sign plays its bars twice, and nothing says so",
+      "problem": "When a song is cut into parts, broken repeat signs are taken out of the parts with a note in the report. The jump signs D.C. and D.S. stay. In the part, 'D.C. al Fine' no longer goes back to the beginning of the song but to the beginning of the part. A part of 8 bars that ends with a D.C. sign is therefore 16 bars long in its MIDI file and in the player, and a part of one bar plays twice. The report says nothing.",
+      "proof": "src/GuitarProWizard.Core/Building/PartFixer.cs:12-55 (PartFixer.Apply) and the rest of the build never look at MasterBar.Directions; src/GuitarProWizard.Core/Building/BeatChunker.cs:375-388 (MoveJumps) even carries the jump to the last piece of the bar. alphaTab's MidiPlaybackController goes to bar 1 of the score for every D.C.; it ends at Fine or leaves at To Coda only when those signs are in the same score, otherwise it plays to the end. So 8 bars with a D.C. on the last give the play order 1-8 1-8. A D.S. does the same from its Segno when both signs are in the part and the Coda or Fine is not. Repeats get the opposite treatment: PartFixer.cs:249-286 removes every sign that lost its partner and adds a warning. The choice to leave jumps alone (commit 1535803b, the comment at src/GuitarProWizard.Core/Validation/OutputValidator.cs:27, docs/manual/guide.md:629) is about not refusing a song; it does not say that a part should play twice.",
+      "how_to_see": "Make a song of 16 bars, put a Fine on bar 8 and a D.C. al Fine on bar 16 (Bar menu, Jump). Process it with Every 8 bars as Guitar Pro and MIDI. The MIDI file of part 2 is 16 bars long: bars 9 to 16 twice.",
+      "root_cause": "The fix-up after a cut knows repeat signs and endings but not the jump signs, which also need their places in the same file.",
+      "fix": "In PartFixer.Apply, when the part is not the whole song: take out each jump whose way back or target is not in the part as in the song (a D.C. when bar 1 of the song is not the part's first bar; a D.S., To Coda, al Fine or al Coda when its sign is missing or bars between them are missing) and the signs that then have no jump, and add one warning in the words of the repeat warnings: 'D.C. al Fine at bar 16 left out: its place is not in this part.' JumpCheck already has the places each jump needs. A whole song keeps its jumps. Tests: the second half of the example has no jump, one warning and 8 bars of MIDI; a part that holds the whole jump keeps it; Whole song keeps it.",
+      "question": {
+        "text": "What should happen to a D.C. or D.S. sign when the song is cut into parts?",
+        "options": [
+          "Take the sign out of the part and say so in the report, as with broken repeat signs",
+          "Leave the sign in the part and only add a note to the report"
+        ],
+        "chosen": "Take the sign out of the part and say so in the report, as with broken repeat signs",
+        "why": "The part then plays its own bars once, which is what a practice part or a loop is for, and repeats already work this way.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R2-B12-005",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Every N beats leaves a bar uncut after a septuplet and blames held notes",
+      "problem": "With parts of 1 or 2 beats, a bar that has a group of seven sixteenth notes on its first beat is not cut on the beats after it, although every beat starts a new note. The part is the whole bar, and the report says that cuts were left out so held notes stay whole. There is no held note.",
+      "proof": "src/GuitarProWizard.Core/Building/BeatChunker.cs:225 (BeatSpans) adds up the written lengths of the beats as whole ticks. alphaTab rounds each tuplet note down (MidiUtils.ApplyTuplet), so seven sixteenth notes of a septuplet are 7 x 137 = 959 ticks and not 960. The next beat then starts at 959. src/GuitarProWizard.Core/Building/BeatChunker.cs:179-184 (VoiceAllowsCut) sees a note from 959 to 1919 that crosses the cut at 960 and refuses the cut; the same one tick refuses every later cut of the bar in the same voice. For drums CanSplit (:196) refuses too, because 959 is no multiple of 30. Groups of 9 (9 x 106 = 954), 11 and 13 have the same problem; triplets, quintuplets and sextuplets add up exactly. The warning is at src/GuitarProWizard.Core/Building/BeatChunker.cs:46. No test in tests/GuitarProWizard.Tests/Building/BeatChunkerTests.cs uses such a group in the track that is written. R1-C07-005 has the same rounding, but in the place of a fermata when a song is saved.",
+      "how_to_see": "Write a 4/4 bar with seven sixteenth notes in the time of four, then three quarter notes. Process it with 'Practice parts of 1 beat': one part with the whole bar and the warning '3 cuts were left out so held notes stay whole; those parts are longer.'",
+      "root_cause": "The place of a beat in the bar is the sum of lengths that were each rounded down, and it is compared exactly with the cut.",
+      "fix": "In BeatSpans, correct the cursor when a tuplet group is complete: set it to the exact written length of the group (sum of the plain lengths times denominator over numerator, rounded once). AddSpan and SplitVoice use the same spans, so they follow. Use one helper for this and for R1-C07-005. Tests: a septuplet on beat 1 with 1-beat parts gives four parts without a warning, for a guitar and for drums; a 9:8 group; a real held note is still not cut."
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+ "id": "M21",
+ "round": "r11",
+ "verdicts": {
+  "R11-M21-001": {
+   "verdict": "confirmed",
+   "severity": "low",
+   "why": "True. alphaTab clears the mark of the rests before a beat with notes when that beat does not ring, and a rest first takes the mark of the beat before it (Model/Beat.cs:866-892), so the sentence of the plan gives another picture than opening the file. Recounted: a ringing note, rests over a bar line and then a plain note stand at 176 places in 87 songs (the auditor has 210 in 98; the order is the same). ADD TO SS-QB10-C07-A01 (R10-L06-001): 'The rests at both edges of the given bars follow the rule that opening a song gives, for let ring and for palm mute. Do it after voice.Finish, for each voice, for the run of rests that touches or crosses the start of the first given bar and for the one that touches or crosses the end of the last given bar: the rests of a run have the mark when the last beat with notes before the run has it and the first beat with notes after the run has it too, or when no beat with notes follows. In every other case they have none. This takes the place of the sentence that those rests get the mark of the beat before them. Both looks go over bar lines as far as needed and change only rests. Undo needs no record for it, because it finishes the same bars and so works the rule out again. Tests: a ringing note at the end of bar 1, two rests and a plain note in bar 2: an edit of the pitch in bar 1 leaves the rests of bar 2 without the mark, and so does Undo; the same with a ringing note after the rests: they keep the mark; the first note of bar 2 made plain and ringing again: the rests at the end of bar 1 lose the mark and get it back; a last ringing note with only rests after it keeps the mark on them; each time the marks equal those after a save and a new opening.'"
+  },
+  "R11-M21-002": {
+   "verdict": "confirmed",
+   "severity": "low",
+   "why": "True. GuitarBendCommand writes the bend of one note and HeightFor looks at one held part; the plan repairs the next one only. Recounted: a bend that is held over two or more parts stands at 159 places in 55 songs (the auditor: 193 in 61), over one part 1,573 times. Build it together with R4-E10-002, R10-L22-001 and R5-F17-002, which use the same heights. ADD TO SS-QB10-C07-B01 (R10-L06-003): 'Go through all held parts of the tie in order and not only the first one. The height to compare with is always the end height of the part before it as it is now: after a rewritten Hold the same height, after a Release 0. A part without bend points changes nothing and hands the height on. When the height has come to 0, or when one part had another curve and lost it, the later parts that went on from the old height lose their bend too. Stop at the first part that starts a bend of its own from 0. Where parts are selected as well, use the heights that R5-F17-002 and R10-L22-001 remember. AlsoTouched returns the beats of all parts. Tests: a bend of a whole tone with two held parts that hold it, then Bend 1/2: both held parts are at 1/2 tone; the same with hold and then release: the release starts at 1/2 tone; Bend and release on the first part: no held part has a bend; a held part without points between the two; Undo gives the same song.'"
+  },
+  "R11-M21-003": {
+   "verdict": "confirmed",
+   "severity": "low",
+   "why": "True. alphaTab draws a chord name through its chord effect with the box when the switch is on and centred over the beat, a text as plain text from the left of the beat and in a row of another height. The rule for the whole staff is harmless: in the 1,162 songs 1,953 of 13,694 chord names stand on a beat with a sharing mark, on 76 staves in 38 songs, and only 12 places in 5 songs would have two texts that meet. Second job: the planned repairs for recordings (R10-L17, R10-VL17), MIDI import (R10-U08, R10-VU08), windows, keyboard and small screens (R10-U09, R10-U10, R10-VU10, R10-L16) and the run (R10-L13, R10-VL13, R10-U02, R10-VU02, R10-VU01) were each followed through the code. Eight need other words (extra findings). The others can be built as written, among them R10-L13-001 (its test worked by hand: First keeps 0 1 2 3 8, Last keeps 0 4 8 9 10 11; the named tests stay green; the blocks of R9-K06-001 come out right by the turned search) and R10-VL13-001. ADD TO SS-QB10-C04-C09 (R10-VL12-001): 'Step 2 holds only when Stylesheet.GlobalDisplayChordDiagramsInScore is off. When it is on, the chord stays as it is, so its box with the finger dots is not lost. When a line of music has a name that must be drawn as a text, the names of that staff stand differently (a chord name is centred over the beat, a text begins at the beat). So decide for the whole staff that is drawn and not for each beat: when at least one chord name of the staff stands on a beat with one of the sharing marks, give all its chord names as texts. Tests: a song with the switch on draws the same before and after, with a vibrato under a chord box; a staff with two names of which one has a vibrato draws both names in the same way and at the same height; a staff without such a beat is drawn as today.'"
+  }
+ },
+ "extra": [
+  {
+   "id": "R11-VM21-001",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R10-L17-004 (a note after a slide is always unsure) also marks plain notes after a note with vibrato, and on a guitar tuned a little high or low",
+   "problem": "The planned repair of R10-L17-004 counts every frame since the start of the last long note that lies clearly between the two pitches, and seven are enough. Two things go wrong. A held note with a strong vibrato has many such frames itself, long before the next note. And the plan compares with the two rounded half tones: on a recording that is 30 cents sharp or flat, every frame of the held note already lies between them. In both cases a plain hammer-on or a newly struck note counts as a note after a slide, so it is always shown as unsure and the user has to check notes that are right.",
+   "proof": "src/GuitarProWizard.AudioAddon/NoteCutter.cs:47 (Cut) and src/GuitarProWizard.AudioAddon/NoteCutter.cs:109 (CountFramesBetween): the test of today counts only frames that touch each other at the border; the plan (tasks/SS-QB10-C12-C02.json) says at least 7 frames since the start of that piece. Worked out with an own script that follows the pitch reader on made sounds: a clean jump of two half steps after a note with a vibrato of 0.35 to 0.45 half steps gives 10 to 17 frames by the plan and 0 to 6 when only frames without a break are counted; a clean jump of two half steps on a guitar 30 cents sharp gives 52, and 56 without a break, but 4 to 5 when the middle of the real pitch of each piece is used in place of the rounded half tone. Slides of five and seven half steps in 0.06 to 0.15 s still give 8 to 15.",
+   "how_to_see": "After the repair: a recording of a held note with strong vibrato and a hammer-on two frets higher; the second note is marked unsure.",
+   "root_cause": "The plan was tried only with steady notes that are exactly in tune.",
+   "fix": "ADD TO SS-QB10-C12-C02 (R10-L17-004): 'Count only the frames that follow each other without a break back from the start of the new note and forward from it, as CountFramesBetween does today, and not all frames since the start of the last long piece. As the two pitches take the middle value of the real pitch of the frames of each piece and not the rounded half tone. Seven such frames mark the note. A piece that the rule for hiss (R10-L17-001) leaves out is not a last long piece. More tests: a jump of two half steps after a note with a vibrato of 0.45 half steps is not marked; a jump of two half steps on a guitar 30 cents sharp and 30 cents flat is not marked; the slides of five and seven half steps stay marked in both tunings.'",
+   "open_task": null
+  },
+  {
+   "id": "R11-VM21-002",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R10-U08-001 (guitars in a one-track MIDI file) does not know that channel 10 is skipped, so the helper channel for bends beside the drums becomes a second guitar",
+   "problem": "The planned repair of R10-U08-001 joins a helper channel for bends only when it is the next channel, and strings on channels of their own only when the channels stand in a row. Channel 10 belongs to the drums, and programs step over it. So for a guitar on channel 9 the helper is channel 11. By the words of the plan these two stay apart: the bends of this guitar come in as a second guitar, where today they are joined. The same happens to a guitar whose strings stand on the channels 7, 8, 9, 11, 12 and 13.",
+   "proof": "tasks/SS-QB10-C01-B04.json: it is the next channel, and four to eight channels in a row. src/GuitarProWizard.Core/Midi/MidiFileReader.cs:239 (AddParts) joins by program today. alphaTab gives each track two channels and steps over the drum channel (Utils/ModelUtils.cs:738-762). In the real songs 3,648 of 6,320 pitched tracks have a second channel that is not the one after the first; the pair 9 and 11 is one of them, for example in AC_DC, Back In Black (channels 8 and 10 counted from 0).",
+   "how_to_see": "After the repair: open a MIDI file with one track in which a guitar plays on channel 9 with its bends on channel 11.",
+   "root_cause": "The plan counts channels as if the drum channel were a normal one.",
+   "fix": "ADD TO SS-QB10-C01-B04 (R10-U08-001): 'The drum channel 10 is left out when the next channel and the channels in a row are looked for: after channel 9 comes channel 11. More tests: a guitar on channel 9 with bends on channel 11 gives one part; single notes on the channels 7, 8, 9, 11, 12 and 13 with one guitar sound give one part.'",
+   "open_task": null
+  },
+  {
+   "id": "R11-VM21-003",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R10-VU08-002 (a MIDI note without an end) holds the wrong one of two notes to the end of the track, and its own test cannot pass",
+   "problem": "The planned repair of R10-VU08-002 asks the MIDI library for the notes and then gives an end to each start that is left over. When a pitch starts twice and ends once, the library joins the first start with the end, so the second start is left over. The plan then holds the second note up to the end of the track. The note that really ended sounds on through the whole song, and both notes overlap, although the test of the plan asks for two notes one after the other. The message is wrong as well: it says held to the end of the track also for a note that was ended at the next start.",
+   "proof": "src/GuitarProWizard.Core/Midi/MidiFileReader.cs:245 (AddParts) calls GetNotes without settings. The documentation in the package Melanchall.DryWetMidi 8.0.3 (NoteDetectionSettings.NoteStartDetectionPolicy) says that the default is FirstNoteOn, the first start of the pitch and channel. Followed: starts at 0 and 480, end at 960: GetNotes gives 0 to 960; the start at 480 has no later start, so by tasks/SS-QB10-C01-C04.json it goes to the end mark.",
+   "how_to_see": "After the repair: a file with E2 started at beat 1 and beat 2 and ended once at beat 3, with 20 bars of music after it: the second E2 lasts 20 bars.",
+   "root_cause": "The plan takes the start that the library leaves over for the start that has no end.",
+   "fix": "ADD TO SS-QB10-C01-C04 (R10-VU08-002): 'GetNotes joins the first start with the end, so do not take its left-over starts. For each pitch and channel that has more starts than ends, go through its events in order instead: a start that comes while a note of this pitch sounds ends that note there; an end ends the note that sounds; an end without a sounding note is left out; a note that still sounds after the last event goes to the end mark or the last event of the track, whichever is later. All other pitches keep the result of GetNotes. The warning counts only the notes that were held to the end of the track; a note that was ended by the next start of its pitch gets none, because nothing of it is lost. The test with two starts and one end: first note from start to start, second note from the second start to the end, no warning. The test with one start and no end keeps the warning.'",
+   "open_task": null
+  },
+  {
+   "id": "R11-VM21-004",
+   "area": "accessibility",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": true,
+   "title": "The planned repair of R10-U09-003 (greyed buttons lose the keyboard) misses the buttons that vanish when a run starts, and at the end it gives the keyboard back while the button is still grey",
+   "problem": "The planned repair of R10-U09-003 puts the keyboard on Stop run when the pressed button is grey after a run has started. Process in the results card, below the plan of a Preview, and Move chosen songs do not turn grey, they disappear, so nothing happens for them. After the run the plan gives the keyboard back at once. At that moment Process is still grey, because its command counts as running until its method has ended, and Process in the results card never comes back. The keyboard is then on the window again, which is the fault that the repair is for.",
+   "proof": "src/GuitarProWizard.App/MainWindow.xaml:570 (button Process now, inside the grid with HasPlanText), src/GuitarProWizard.App/MainWindow.xaml:984 (Move chosen songs) and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs (PrepareForRun): PlanText is emptied and IsKeysViewOpen set to false before IsRunning becomes true. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:737 (RunBatchAsync, finally): IsRunning becomes false, then ShowExpectedTime and ReleaseRunMemory run inside the same method; the asynchronous command of CommunityToolkit.Mvvm answers CanExecute with no until the method has ended.",
+   "how_to_see": "After the repair: Preview with Enter, then Process in the results card with Enter; press Tab during the run and after it.",
+   "root_cause": "The plan looks only at grey buttons and does not look at the order at the end of a run.",
+   "fix": "ADD TO SS-QB10-C18-C01 (R10-U09-003): 'At the start of a run ask after layout whether the remembered element is grey or no longer visible, because Process in the results card and Move chosen songs disappear. At the end do the return after layout as well (Dispatcher, priority Input): the command of the button counts as running until its method has ended. When the remembered element is then not visible or still grey, put the keyboard on Process in the action bar, or on the results table when Process is grey too. Test in the small Core function: remembered button visible and on, grey, gone.'",
+   "open_task": null
+  },
+  {
+   "id": "R11-VM21-005",
+   "area": "accessibility",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R10-U09-005 (windows that say nothing after their work) names a way to speak the same sentence twice that these windows do not have",
+   "problem": "The planned repair of R10-U09-005 gives each window a line that is spoken, and says that the same sentence twice in a row must be spoken twice through the way of R6-G06-006. That way is a counter in the model of the Editor that only the notices of the Editor listen to. The lines in these windows are plain texts with LiveText, which speaks only when the text changes. Writing the same chord on two beats of one bar or saving the same scale twice would stay silent the second time.",
+   "proof": "tasks/SS-QB6-C13-C01.json (R6-G06-006): EditorViewModel gets one method and a counter property that NoticeText listens to. src/GuitarProWizard.App/LiveText.cs:45 (OnTextChanged): the line speaks after a change of TextBlock.Text; setting the same text changes nothing. The windows named by R10-U09-005 have neither an EditorViewModel line nor a NoticeText (src/GuitarProWizard.App/ChordLibraryWindow.xaml, src/GuitarProWizard.App/PartsWindow.xaml.cs, src/GuitarProWizard.App/MyScalesWindow.xaml.cs).",
+   "how_to_see": "After the repair: Chord library, write C twice on two beats of bar 7: the sentence Wrote C at bar 7 is spoken once.",
+   "root_cause": "The plan points to a helper of another control.",
+   "fix": "ADD TO SS-QB10-C14-C04 (R10-U09-005): 'The counter of R6-G06-006 belongs to EditorViewModel and NoticeText and cannot be used in these windows. Put one method SayAgain(text) into LiveText: it empties the line and then sets the sentence, so the text changes each time. LiveText keeps at most one waiting announcement for a line, or the two changes would be spoken twice. Set the sentence as the last step of the action, because choosing a line again or emptying the name box empties it. Name the beat too when a chord is written: Wrote C at bar 7, beat 2.'",
+   "open_task": null
+  },
+  {
+   "id": "R11-VM21-006",
+   "area": "accessibility",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R10-VU10-001 (hidden header in a low window) leaves the keyboard nowhere when All settings closes over the Editor",
+   "problem": "The planned repair of R10-VU10-001 hides the header with its gear while the Editor is on screen in a low window and shows a second gear at the foot of the left rail. When All settings closes, the app puts the keyboard on the gear of the header. That gear is hidden then, a hidden button cannot take the keyboard, and the next Tab starts at the top of the window. R2-U09-002 names the same gear as the place to fall back to.",
+   "proof": "src/GuitarProWizard.App/MainWindow.xaml.cs:1134 (ReturnKeyboardToSettingsButton) calls Focus on SettingsButton, which is src/GuitarProWizard.App/MainWindow.xaml:75 inside the header. tasks/SS-QB10-C18-B01.json does not name it. The Help button also carries its menu in the header (src/GuitarProWizard.App/MainWindow.xaml, ContextMenu), which would stand twice.",
+   "how_to_see": "After the repair: 1366 x 768 at 125%, Editor, Ctrl+comma, Ctrl+comma, then Tab.",
+   "root_cause": "The plan makes a second button and does not follow who uses the first one.",
+   "fix": "ADD TO SS-QB10-C18-B01 (R10-VU10-001): 'The keyboard goes back to the gear that is in sight: ReturnKeyboardToSettingsButton and the fallback of R2-U09-002 use the gear of the rail while the header is hidden. When the header is hidden or shown while one of its buttons has the keyboard, the same button in the other place gets it. Make the Help menu one shared resource for both Help buttons, so the lines stand in the file only once.'",
+   "open_task": null
+  },
+  {
+   "id": "R11-VM21-007",
+   "area": "ui",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": true,
+   "title": "The planned repair of R10-VU10-002 (notices in a scroll area) stops the page from scrolling while the mouse is over the notices in a narrow window",
+   "problem": "The planned repair of R10-VU10-002 puts the notices of the Start page into a scroll area. In a narrow window that area has no limit and the page itself scrolls. But a scroll area of WPF takes every turn of the wheel, also when it has nothing to scroll. So the page stands still as long as the mouse is over the notices. The code that puts the fixed notices (wrong settings, watching, stopping) closer together in a narrow window also no longer finds them, so they get back their wide gap.",
+   "proof": "tasks/SS-QB10-C18-C02.json: in the narrow page the limit is off, because the page scrolls there. ScrollViewer.OnMouseWheel of WPF marks the wheel as handled whenever it has scroll data, whether or not it can move; no code of src/GuitarProWizard.App/MainWindow.xaml.cs hands the wheel on (no MouseWheel handler there). src/GuitarProWizard.App/MainWindow.xaml.cs:268-272 (ArrangeBars) looks for the notices in RunArea.Children.OfType<Panel>(); after the repair the child is a ScrollViewer, which is not a Panel.",
+   "how_to_see": "After the repair: a window under 1,100 units wide with three notices, turn the wheel over a notice.",
+   "root_cause": "The plan changes what stands around the notices and does not follow who looks for them.",
+   "fix": "ADD TO SS-QB10-C18-C02 (R10-VU10-002): 'In the narrow page the wheel over the notices must still move the page: in PreviewMouseWheel of the new ScrollViewer hand the turn on to ContentScroll while ScrollableHeight is 0. ArrangeBars in MainWindow.xaml.cs finds the fixed notices through the panels in RunArea, and a ScrollViewer is no panel: give the StackPanel of the notices a name and go through its children there. Check both once in the running app in a window under 1,100 units.'",
+   "open_task": null
+  },
+  {
+   "id": "R11-VM21-008",
+   "area": "ui",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R10-U10-001 (Fretboard pane) describes another height than its tests use, so the function built by the text fails them",
+   "problem": "The planned repair of R10-U10-001 says that the new function gets the height left for overview, waveform, music, panes and track strip. The numbers in its tests are the height without the track strip. Built by the text, 324 units take the track strip away although the music has room beside it, and 276 leave the music without its 80 units and make the pane scroll. The tests also use two heights of the pane without saying so.",
+   "proof": "tasks/SS-QB10-C14-A01.json: the values 324, 276, 388 and 636 come from the height of the window less 412 or 445, and in these the strip, which stands with the panes in src/GuitarProWizard.App/EditorView.xaml:499, is already taken off (release/images/screenshot-11-fretboard.png: from the pane to the status line the strip takes 56 units). Worked through: 324 - (292 - 80) = 112. 276 with two rows of boxes: 276 - (324 - 80) = 32, and 88 only together with the 56 of the strip. 388 - 244 = 144. With the strip inside the 324 the music would get 324 - 212 - 56 = 56 and the strip would go.",
+   "how_to_see": "Reading the task: write the function by its text and run its tests.",
+   "root_cause": "The words of the plan and its numbers were made from two different heights.",
+   "fix": "ADD TO SS-QB10-C14-A01 (R10-U10-001): 'The function gets the height left for overview, waveform, music and panes when the track strip is shown (the 324, 276, 388 and 636 of the tests), and the height of the strip as a value of its own, which is added when the strip gives way. The tests use these wanted heights: strip 56, overview 74, keyboard 80, pane 292 with one row of boxes for 324 and 636, and 324 with two rows of boxes for 276 and 388.'",
+   "open_task": null
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "X03",
+  "round": "r18",
+  "verdicts": {
+    "R18-X03-001": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "True and new. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:410 (StartTicks) adds a negative start to the bar, src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:136 (Position) holds exactly that time during the count-in, and :422-429 (PositionAt) then finds the bar before. Recount with an own script: 1,794 bars in 366 songs in the first staff (the auditor has 1,798 with all staves); at 123 bars of songs the time signature changes there (136 when each track counts). KNOWN ONES: R10-L19-002 is the counter at rest, R1-C09-003 the voice of the cursor, R7-H07-001 (built inside SS-QB-C09-B04) the beats of the count-in but with the same choice of the bar in src/GuitarProWizard.Core/Playback/ClickTrack.cs:63, R14-Q22-002 the length of a loop, R1-U07-004 the first bar of a song, R2-B08-003 the first Play of a session. None covers it. The counter and the piano roll go another way (WrittenTickAt), so the counter would go on naming the bar before for the whole count-in; that is added to the fix. Let ring, strums and bends change nothing here: the first string of a strum sounds at the start of the beat.",
+      "fix": "In EditorPlayback.PositionAt let grace notes before the beat belong to their own bar: when the next played bar of the track begins with beats that have a negative PlaybackStart and the tick is at or after the first of them, give that beat of the next bar. CounterAt names beat 1 of that bar during the same stretch, with the tempo and the time as now. Give CountInBefore the played bar of the start place in place of a search by time: Begin takes it from the same entry of playedBars as StartTicks. The clicks stay on the beats of the song. Build it after R1-C09-003, R1-C12-004 and R7-H07-001, which change the same functions. Tests in EditorTransportTests with a bar of 5/4 before a bar of 2/4 that begins with a grace note: after Begin and Tick at the start time the cursor is on the grace note of the second bar and the counter names that bar; Pause then Begin starts at the same time; the count-in has two clicks; the note before the grace note still lights up until the grace note begins; the same in the second round of a repeat."
+    },
+    "R18-X03-002": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "True and new. The range ends at the start of what comes next (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:279), src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:383 (PumpDue) plays on for 1,500 ms and Position is held exactly at the end, so src/GuitarProWizard.Core/Editing/EditorPlayback.cs:429 gives the next beat. LAST NOTE INSIDE A BAR: the same happens; the line, the lit note and the cursor go to the next beat of the same bar, also when that is a rest, only without a page turn. ONE RULE WITH THE END OF THE SONG: yes. R5-F13-004 (SS-QB5-C12-C03, order 1228.842) is older and repairs only CounterAt, where no place is found after the last bar; there the line and the lit note also go out. One small method that gives the time to show, held just before the end of what plays, serves both. The older task stays as planned, this one replaces its special case. A loop has no Until and is not touched.",
+      "fix": "EditorTransport keeps in RememberStart the end of what plays: PlayStart.Until when there is one, else the end of the last played bar. One private method gives the time to show: the heard time, but one millisecond before that end when the time is at or after it and no loop is on. Tick and CounterAt use it, so the last played beat stays shown until the sound has died away; the special case that R5-F13-004 (built before) has put into CounterAt goes, its test stays. BeatDotAt gives None from the end on. The line of the piano roll may stay at the end of the stretch. Tests in EditorTransportTests: play a selected bar once, Tick at its end time: cursor, highlight and counter are on the last beat of that bar, and the dot is dark with the metronome on; the same for a selection that ends in the middle of a bar and for one that ends in front of a rest; at the end of the song the last beat stays lit; a loop still goes to its first beat."
+    },
+    "R18-X03-003": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "True and new. src/GuitarProWizard.Core/Editing/EditorTransport.cs:386 (BeatDotAt) compares song time only, and a loop that was started in its middle comes to the same song time again in each round, while the clicks are gone since the first round (src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:486, StartAt). Worked through with 4/4 at 120 and Play at bar 3: the dot lights at 2000 to 3500 ms in round two. R1-C12-004, R4-U05-001 and R1-U05-006 change which beats are lit, R15-U05-001 what Loop off does; none looks at the round. The fix is the simplest one: the kept count-in is dropped once the start is reached. It is safe when the window is minimised, because the dot is not asked then and is dropped at the next look after the start."
+    },
+    "R18-X03-004": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "True and new. src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:136 takes the delay off and then holds the result at the floor of the new round, which StartAt (:486) sets when the round is sent. Worked through: loop 0 to 2000 ms, delay 200: 1 ms after the wrap the ear is at 1801, the line at 0 for 199 ms. The searches for the setting give only R17-W16-002 (menus) and R17-W16-005 (guide). Not covered by R2-B10-001 or R2-B10-009. Two details are added: a loop can be shorter than the delay (50 ms against 300 ms), then one remembered round is not enough and the line is held at the start of that round; and Pause and Stop must use the same rule, else the cursor jumps to the start of the loop when you pause while its last note is heard. Let ring, strums and bends change nothing.",
+      "fix": "In PlaybackEngine keep the start, the clock, the speed and the floor of the round before when a loop goes round. As long as the clock minus the delay lies before the start of the new round, Position, HeardSongTime and the last position that Stop keeps work with the old round, never past its end and never before its start (a loop can be shorter than the delay; one remembered round is enough). The same rule makes the old speed of a speed trainer hold for the line until the new round is heard. Play and Seek forget the old round. Tests in PlaybackEngineTests: loop 0 to 1000 with a delay of 200: at 1050 on the clock the position is 850, at 1200 it is 0; Stop at 1050 leaves 850; the same with a trainer that goes from 100% to 105%; a loop of 60 ms with a delay of 300 stays inside the loop; with a delay of 0 everything is as today."
+    },
+    "R18-X03-005": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "True and new. Begin (src/GuitarProWizard.Core/Editing/EditorTransport.cs:184) leaves the end out when Loops is on, SetLoop (src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:309) drops a loop below 50 ms, and EndOf (:478) takes the end of the song. One sentence of the problem is wrong: the short note is heard once, at the start of the song that then plays on. REACHABLE BY A NORMAL USER: yes, but rarely: one 1/32 note or one grace note selected alone, Loop on, Ctrl+Space. Recount: 25,746 such beats of 5.97 million in 576 songs (the auditor has 577), 4,830 of them grace notes, which are shorter than 50 ms above 150 beats a minute. No data is lost and Stop ends it, so low. One detail in the fix: R14-Q22-002 (SS-QB14-C09-C06, older) gives a loop its written length, and for a grace note alone that is zero, so the range that plays once must be the one of today.",
+      "problem": "Loop is a switch that stays on. When you select one very short note, for example a 1/32 note in a song at 163 beats a minute or a single grace note, and press Play selection, the note is not repeated and the music does not stop behind it: the song plays on to its end. The guide says that Play selection plays only the selected notes. In 576 of the 1,162 songs there are such short notes. A stretch marked that short on the ruler of the piano roll does the same.",
+      "fix": "In EditorTransport decide it in one place for Begin and BeginTicks: when the loop would be shorter than PlaybackEngine.ShortestLoopMilliseconds, give a PlayStart without Loop and with Until, so it plays once. Until is the end that Play selection has without Loop, not the end of the loop: R14-Q22-002 (built before) gives a loop the written length, which is zero for a grace note alone. The added recording gets the same two values. Tests in EditorTransportTests: Loop on and one selected 1/32 note at 200 beats a minute gives Loop null and Until at the end of the note; one selected grace note plays once and ends; a note of 60 ms still loops; the same cases for BeginTicks."
+    }
+  },
+  "extra": []
+}

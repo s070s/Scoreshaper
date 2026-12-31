@@ -1,0 +1,98 @@
+{
+  "id": "C04",
+  "round": "r1",
+  "verdicts": {
+    "R1-C04-001": {
+      "verdict": "changed",
+      "fix": "Write the pickup into the MIDI file itself: when the first bar is a pickup shorter than its time signature, MidiWriter writes a short time signature at its start (its length in the largest note value that fits exactly, for example 1/4 or 3/8) and the song's own time signature at the start of the next bar, each time the pickup bar is played (the played bars with their ticks are known in src/GuitarProWizard.Core/Export/ScoreWriters.cs:149). MidiJoiner.LengthOf then counts whole bars from the right place and needs no change. Do not guess the length of older files from the end of their tracks: a note that rings past a full last bar looks the same, and tests/GuitarProWizard.Tests/Export/MidiJoinerTests.cs:119 wants it cut; files saved before the fix are right after the next Process. Tests: join a part with a one-beat pickup and a normal part (notes, lengths, start of part 2), a pickup in 3/4 and in 6/8, and the ringing test stays green.",
+      "why": "Followed with values: a pickup of 960 ticks and four 4/4 bars end at 16320; the only time signature stands at 0 (alphaTab's _generateMasterBar writes one only when it changes), so src/GuitarProWizard.Core/Export/MidiJoiner.cs:120 gives 15360 and :54 moves the last beat's notes onto that tick. The second half of the proposed fix (take the end of the tracks when they all end at the same tick) would break the pinned test of a ringing note, so it is taken out."
+    },
+    "R1-C04-002": {
+      "verdict": "changed",
+      "fix": "In TextTabWriter.WriteBar take only voices that are not empty (voice.IsEmpty is false) for the notes, the blanks and the chord names. When every voice is empty, blank the bar only if the first voice's empty beats fill the whole bar (the rule EmptySpaceFile.WholeBarGaps already has, src/GuitarProWizard.Core/Editing/EmptySpaceFile.cs:42); a shorter placeholder gives plain dashes, or the hole stays in empty bars. Blank a stretch only where no other voice has a beat. Tests: one played voice and three unused voices give the same text as one voice; a bar where all voices are unused has only dashes; a real empty beat in voice 1 under notes of voice 2 keeps its dashes; one round trip through a saved Guitar Pro file.",
+      "why": "True: alphaTab's GpifParser adds an empty quarter beat for every voice written as -1, src/GuitarProWizard.Core/Export/TextTabWriter.cs:152-159 blanks columns 1 to 6 for it, and the notes are put back over the blanks. The proposed rule for bars with only empty voices would still blank the first quarter, so the fix is completed."
+    },
+    "R1-C04-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Export/OutputCleaner.cs:116 has only .gp, .mid, .pdf and the unfinished ending, while ScoreWriters.cs:50-57 makes .musicxml and .txt. The first use still offers the reports, so it moves those and leaves every result; the message 'There are no results to delete' comes the next time. The reports name each output file (src/GuitarProWizard.Core/Batch/ReportWriter.cs:72), so the chosen rule for .txt can be built, and tests/GuitarProWizard.Tests/Export/OutputCleanerTests.cs:60 already wants a user's own notes.txt to stay."
+    },
+    "R1-C04-004": {
+      "verdict": "confirmed",
+      "why": "Only src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:328-357 and the grace note at MusicXmlPart.cs:390 add to the list of left-out things; no line counts lyrics, chord names, texts, dynamics, sections, jumps or song information. docs/manual/guide.md:684 lists all of them and promises that a notice names each one the song had."
+    },
+    "R1-C04-005": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Batch/PartWriter.cs:208-212 returns for a text tab without adding a warning, while the MusicXML branch does at :217; TextTabWriter.WriteAll (:49) drops tracks without strings silently. docs/manual/guide.md:231 promises a notice after the run for both file types."
+    },
+    "R1-C04-006": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Sheets/SheetText.cs:50 takes the outline from one typeface and Skia's GetTextPath looks for no other font; SheetFonts.cs:31-45 picks a typeface by family name only, and SheetWriter.cs:77 checks music symbols only. That Segoe UI shows its empty box for these letters needs one look at a real sheet, so 'likely' and the live check stay."
+    },
+    "R1-C04-007": {
+      "verdict": "changed",
+      "severity": "low",
+      "why": "True: src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:276 passes the part line unwrapped and :298 draws it centred. At 9.5 points about 14 or more separate stretches of bars are needed before the line passes the paper's edge; then only a caption is cut, the music and the title are right, and later pages and the file name still name the part. That is the same kind of fault as R1-C04-014, so low. The fix is right (the wrapping stops at 3 lines with an ellipsis, which is enough)."
+    },
+    "R1-C04-008": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-VC01-002",
+      "why": "The same root cause in the same line (src/GuitarProWizard.Core/Export/MusicXmlPart.cs:214 writes the sounding key), with the same fix. R1-C01-008 is the reading side and stays its own finding."
+    },
+    "R1-C04-009": {
+      "verdict": "changed",
+      "title": "In MusicXML files a sliding chord keeps only one slide, and a run of slides loses all but the last",
+      "problem": "When a power chord slides to the next chord, every note's slide gets the same number in the file. Programs match the start and the end of a slide by this number, so only one slide is left. The same happens to a run of slides on one string (5 slides to 7 slides to 9): only the last slide survives when ScoreShaper opens its own file again. Hammer-ons of several notes at once also share one number.",
+      "proof": "src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:222 writes number 1 for every slide and :270 for every hammer-on and pull-off. alphaTab's reader (_parseSlide in MusicXmlImporter) keeps one start for each number, so each chord note replaces the one before it. In a run of slides MusicXmlNotes.cs:187-188 writes the start of the middle note's own slide before the end of the slide that arrives there: the reader then stores the middle note as the start and at once joins it to itself, so the first note never gets its slide. docs/manual/guide.md:683 names a slide between two notes as a mark the file keeps. tests/GuitarProWizard.Tests/Export/MusicXmlWriterTests.cs:450 has separate pairs of single notes only.",
+      "root_cause": "The number that keeps marks apart is a fixed 1, and the start of a slide is written before the end of the one that arrives at the same note.",
+      "fix": "In WriteNotations and TechnicalMarksOf write the 'stop' before the 'start'. Number each slide, hammer-on and pull-off by the string of its starting note (note.String, 1 for the lowest, so the existing tests with number 1 stay valid); on a staff without strings use the starting note's position in its chord plus 1. Use the same number at the end by looking at SlideOrigin or HammerPullOrigin. A number by chord position alone is not enough on strings: when the two chords differ in size, a new start can replace one that still waits for its end. Tests: a sliding power chord reads back with both slides on the right strings; three notes in a run of slides read back with two slides; two hammer-ons at once have different numbers.",
+      "why": "Confirmed for chords against alphaTab's reader. The proposed fix leaves out the run of slides, which the same two lines break too, and its numbers can collide between chords of different sizes."
+    },
+    "R1-C04-010": {
+      "verdict": "changed",
+      "fix": "Keep Latin-1 when every letter fits, so accented Western names give the same bytes as today; else write the name in UTF-8. Cut long names by whole letters. Do it together with the reader of R1-C01-006 and with the joined drag file (src/GuitarProWizard.Core/Export/MidiJoiner.cs:66 and :150, see R1-VC04-001), which would otherwise turn the new names into question marks again. Tests: a Greek name saved and read again is the same; an accented Western name still gives the same bytes; two joined parts keep a Greek name.",
+      "why": "Checked: .NET's Latin-1 gives '??????' for a Greek or Cyrillic name (Polish letters only lose their accents). It is the other side of R1-C01-006, not a duplicate: the letters are lost while writing (src/GuitarProWizard.Core/Export/MidiTrackNamer.cs:62), so no reader can bring them back, and that finding's fix does not touch the writer. The fix also has to cover the joined drag file."
+    },
+    "R1-C04-011": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/AudioExportWindow.xaml.cs:41-48 has no finally, so after any other exception stopExport stays set while its source is disposed; :59-62 then refuses every close, and Cancel on a disposed source throws. AudioExportJob.cs:106 catches file and access errors only. It needs a rare failure, so low is right."
+    },
+    "R1-C04-012": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "After the voices of a bar are written, write each tempo that found no beat at its exact place by moving there: a backup from the end of the last voice, a forward to the tempo's place, the direction, and a forward to the end again. In a bar with nothing written use forwards only. Do not use the offset element for this: alphaTab's reader (_parseDirection) adds the offset without converting it from the file's divisions, so ScoreShaper would read its own file wrong; and do not move before the first note of the bar, because the reader ignores a backup there. A tempo between two beats of the first track needs the same treatment (today it waits for the next beat). Tests: a tempo on beat 3 over a whole-bar rest, several tempos over one whole note, and a tempo between two beats, each read back at its place.",
+      "why": "True: src/GuitarProWizard.Core/Export/MusicXmlPart.cs:412 writes a tempo only before a beat that starts at or after it, and :372 puts the rest at the end of the bar. The usual slow-down over a held last chord loses all its steps this way, and docs/manual/guide.md:684 promises 'a tempo inside a bar is written at its place', so it is a partly wrong result: medium. The first half of the proposed fix (offset) would be read back at a wrong place."
+    },
+    "R1-C04-013": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Batch/SongProcessor.WholeSong.cs:13 builds the name from the 60-character song name, and src/GuitarProWizard.Core/Export/DragSelection.cs:119 returns the file that is there when it is newer than the song and the run, without asking whose it is. It needs two songs in one folder with the same first 60 characters, so low."
+    },
+    "R1-C04-014": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:374-379 takes the larger of the bar's place and the first free place and never compares left + boxWidth with the page; nothing else clips or wraps a label."
+    },
+    "R1-C04-015": {
+      "verdict": "confirmed",
+      "why": "Followed with sixteenths: each note takes 2 columns but wants 1.5, so the note on beat 3 stands in column 16, while src/GuitarProWizard.Core/Export/TextTabWriter.cs:229 puts the chord name at column 12, two notes too early."
+    },
+    "R1-C04-016": {
+      "verdict": "confirmed",
+      "why": "docs/manual/guide.md:604 ends with 'the Editor has no print or PDF button of its own yet', while docs/manual/guide.md:680 (Export… with PDF) and docs/manual/guide.md:687 (Print…, Ctrl+P) describe both in the File menu."
+    }
+  },
+  "extra": [
+    {
+      "id": "R1-VC04-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Dragging several parts together turns accented letters of track names into question marks",
+      "problem": "A track called 'José' keeps its name when one part is dragged into a music program. When several parts are dragged together, the joined file calls it 'Jos?'.",
+      "proof": "src/GuitarProWizard.Core/Export/MidiJoiner.cs:66 (Read) reads the parts with no text encoding set, and src/GuitarProWizard.Core/Export/MidiJoiner.cs:150 (ToBytes) writes the joined file the same way. The MIDI library then uses ASCII for both (its own documentation of ReadingSettings.TextEncoding and WritingSettings.TextEncoding), which gives '?' for every byte above 127. The part files hold the name in Latin-1 (src/GuitarProWizard.Core/Export/MidiTrackNamer.cs:62). src/GuitarProWizard.Core/Export/DragSelection.cs:176 uses the joiner for every drag of two or more parts. tests/GuitarProWizard.Tests/Export/MidiJoinerTests.cs has plain English names only.",
+      "how_to_see": "Name a track 'José', process the song, select two parts in the results, drag them into a folder and open the file in a music program: the track is called 'Jos?'.",
+      "root_cause": "The joiner reads and writes texts with the MIDI library's default encoding, which knows plain English letters only.",
+      "fix": "Give the reading and the writing in MidiJoiner the same one-to-one encoding (Latin-1 for both), so every text byte of a part goes unchanged into the joined file; this also keeps the UTF-8 names that the fix of R1-C04-010 brings. Test: two joined parts with a track 'José' hold the same name bytes as the parts.",
+      "open_task": null
+    }
+  ]
+}

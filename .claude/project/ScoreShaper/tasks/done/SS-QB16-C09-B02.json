@@ -1,0 +1,321 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB16-C09-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5299138725,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB14-C09-C02",
+      "SS-QB-C09-B14"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T02:32:46Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "904600fc",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T07:30:37Z",
+      "updated_at": "2026-12-27T02:47:26Z",
+      "completed_at": "2026-12-27T02:47:26Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "904600fc"
+  },
+  "task": {
+    "title": "Fix R16-U09-002: A passage selected with Shift leaves out the notes of the other voice or track that start while its last note is still sounding",
+    "objective": "R16-U09-002: In Selection.ExtendTo end the range at the end of the later of the two beats: its start + DisplayDuration (when both start together, the longer one), but never after the bar line of that beat's bar, because a bar that is too full would else take the first notes of the next one. Take every beat that starts at or after firstTime and more than half a tick before that end; the target itself and beats that start with it always belong to it, so a grace note as target stays selected. NotesOfRange (Invert selection) uses the same end. Build it after R14-Q04-002 (SS-QB14-C09-C02) and with its written starts: a grace note of the next beat then starts at the end and stays out. The end is taken from the beat the range goes to, also with the second end that R2-B11-005 (SS-QB-C09-B14) remembers. Guide 537: 'Shift and a click select from the cursor to the end of the clicked beat, in all voices and all tracks between them'. Tests in SelectionTests: a half note in voice 1 against four eighths in voice 2, selected from voice 1, takes all four; the same from right to left; sixteenths against a whole note in two tracks takes both bars whole and not the first note of the next bar; the same with a bar that is an eighth too full; a grace note before the next beat stays out; from the first to the last beat of a bar with two voices gives the same notes as 'Select bar'; one voice alone keeps today's ranges (Range_GrowsAndShrinksWithShift stays); a paste of the two-voice passage into another bar gives the same music in both voices.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-U09-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Selection.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMouse.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/SelectionTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R16-U09-002 (medium, functional): Select a passage with Shift and the arrow keys, Shift and a click, or by dragging, and let it end on a long note. The other voice, or another selected track, plays on under that long note, but only its first note at that moment is taken. A whole note of the second guitar at the end of the selection takes one sixteenth of the first guitar's bar instead of sixteen. Copy, Cut, Delete, a new loudness and the tools then work on a passage with a hole at its end, and after Paste the old notes of that voice stay there. The missing notes only lack the selection colour; nothing is said, so without seeing the page it cannot be noticed. Fix: In Selection.ExtendTo end the range at the end of the later of the two beats: its start + DisplayDuration (when both start together, the longer one), but never after the bar line of that beat's bar, because a bar that is too full would else take the first notes of the next one. Take every beat that starts at or after firstTime and more than half a tick before that end; the target itself and beats that start with it always belong to it, so a grace note as target stays selected. NotesOfRange (Invert selection) uses the same end. Build it after R14-Q04-002 (SS-QB14-C09-C02) and with its written starts: a grace note of the next beat then starts at the end and stays out. The end is taken from the beat the range goes to, also with the second end that R2-B11-005 (SS-QB-C09-B14) remembers. Guide 537: 'Shift and a click select from the cursor to the end of the clicked beat, in all voices and all tracks between them'. Tests in SelectionTests: a half note in voice 1 against four eighths in voice 2, selected from voice 1, takes all four; the same from right to left; sixteenths against a whole note in two tracks takes both bars whole and not the first note of the next bar; the same with a bar that is an eighth too full; a grace note before the next beat stays out; from the first to the last beat of a bar with two voices gives the same notes as 'Select bar'; one voice alone keeps today's ranges (Range_GrowsAndShrinksWithShift stays); a paste of the two-voice passage into another bar gives the same music in both voices."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R16-U09-002: In Selection.ExtendTo end the range at the end of the later of the two beats: its start + DisplayDuration (when both start together, the longer one), but never after the bar line of that beat's bar, because a bar that is too full would else take the first notes of the next one. Take every beat that starts at or after firstTime and more than half a tick before that end; the target itself and beats that start with it always belong to it, so a grace note as target stays selected. NotesOfRange (Invert selection) uses the same end. Build it after R14-Q04-002 (SS-QB14-C09-C02) and with its written starts: a grace note of the next beat then starts at the end and stays out. The end is taken from the beat the range goes to, also with the second end that R2-B11-005 (SS-QB-C09-B14) remembers. Guide 537: 'Shift and a click select from the cursor to the end of the clicked beat, in all voices and all tracks between them'. Tests in SelectionTests: a half note in voice 1 against four eighths in voice 2, selected from voice 1, takes all four; the same from right to left; sixteenths against a whole note in two tracks takes both bars whole and not the first note of the next bar; the same with a bar that is an eighth too full; a grace note before the next beat stays out; from the first to the last beat of a bar with two voices gives the same notes as 'Select bar'; one voice alone keeps today's ranges (Range_GrowsAndShrinksWithShift stays); a paste of the two-voice passage into another bar gives the same music in both voices."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB14-C09-C02, SS-QB-C09-B14: this fix stands on it.",
+      "Root cause R16-U09-002: A range of music is described by the starts of its two end beats, although a beat lasts and the other voices and tracks go on during it.",
+      "Proof R16-U09-002: src/GuitarProWizard.Core/Editing/Selection.cs:274-289 (ExtendTo) takes the beats with TimeOf(beat) >= firstTime and TimeOf(beat) <= lastTime, and lastTime is the start of the last beat, not its end; TimeOf (:382) is bar start + DisplayStart. All three ways use it: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:207-227 (Extend), src/GuitarProWizard.Core/Editing/EditorMouse.cs:132 and :164. Worked through with song 121, bars 1 and 2: Guitar1 has sixteen sixteenths in each bar, Guitar2 one whole note. Cursor on Guitar1 bar 1 beat 1, Shift and click on the whole note of Guitar2 in bar 2: firstTime 0, lastTime 3840. Of Guitar1 bar 2 only the sixteenth at 3840 is taken, the fifteen from 4080 to 7440 are not. With two voices in one track: voice 1 a half note on beat 3 (start 1920), voice 2 eighths at 1920, 2400, 2880 and 3360: Shift+Right to the half note in voice 1 takes only the eighth at 1920. ClipboardContent.BuildGroups (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:151-171) then copies 1920 ticks of voice 1 and 480 of voice 2, and PasteCommand.Write (:425-441) replaces only 480 ticks in voice 2. The tests end on beats of equal length only (tests/GuitarProWizard.Tests/Editing/SelectionTests.cs:140 and :160). docs/manual/guide.md:537 promises a selection 'from the cursor to the clicked beat'. Counted over the 1,162 songs, for a selection that ends on the last beat of a bar: in 4,298 of 6,717 bars with notes in two voices, in 75 songs, one voice still has notes after the start of the other's last beat (9,729 notes or chords), for example Dream Theater - The Ministry Of Lost Souls, Rudess Strings, from bar 1 on (voice 2 a whole note, voice 1 five more notes). With tracks: in 131,332 of 195,610 bars, in 1,136 songs, the last beats of the playing tracks do not start together. R14-Q04-002 is a rounding of one tick behind groups of seven and nine in the same method; its planned repair keeps the comparison with the start.",
+      "Other findings named here: R14-Q04-002 = task SS-QB14-C09-C02 (Shift and click over several tracks leaves out notes behind a group of seven, nine, eleven or thirteen); R2-B11-005 = task SS-QB-C09-B14 (Shift with an arrow or a click after selecting with the mouse throws the selection away instead of making it longer).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R16-U09-002 no longer happens. How to see it: Open Phantasmagoria, click the first note of Guitar1, Shift and click the whole note of Guitar2 in bar 2. Bar 2 of Guitar1 has the selection colour on its first note only. Copy, go to an empty part, paste: Guitar1 has one bar and one sixteenth, Guitar2 two bars. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SelectionTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

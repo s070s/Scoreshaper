@@ -1,0 +1,306 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C06-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1656635912,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB11-C06-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T09:25:17Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "08d6d726",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:23Z",
+      "updated_at": "2026-12-27T10:40:16Z",
+      "completed_at": "2026-12-27T10:40:16Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "08d6d726"
+  },
+  "task": {
+    "title": "Fix R15-VS28-001: When a note that is held over more than one bar line is tied to the note before it, the far part keeps the old fret, and Undo gives the far p…",
+    "objective": "R15-VS28-001: In BarRules.LinkTies, after the notes of the bars are linked, go on from every linked note along TieDestination as long as the next note is a held one, and give it Fret, Octave and Tone when they differ. Every command, Undo and Redo use this method. Give back the bars that were changed this way, so TieCommand names them in ChangedBars and they are drawn anew. Do not finish these bars; only the fret changes. Build it after SS-QB11-C06-B01 (R11-M01-001), which hands the harmonic sign on at the same place, and use one walk for both. Tests in RhythmCommandTests: a note through three bars tied to another fret: all parts have the fret of the note before; Undo: all parts have the old fret; Redo gives the same bytes as the first time; after that Remove tie at the last part strikes the right pitch.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-VS28-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-VS28-001 (low, functional): A note is held over several bars: it is struck in bar 1 and goes on through bars 2 and 3. You put the cursor on its first part and press Tie, so that it becomes a part of the note before it, which has another fret. The first part and the part in bar 2 take the fret of the note before; the part in bar 3 keeps the old one. The page then shows a held note that changes its fret on the way. When you take the tie at bar 3 off later, the old pitch is struck there. After Undo it is the other way round: bar 3 can keep the new fret while the note is back on the old one. The rows of keys that gave another song after Redo in round 14 come from this. Fix: In BarRules.LinkTies, after the notes of the bars are linked, go on from every linked note along TieDestination as long as the next note is a held one, and give it Fret, Octave and Tone when they differ. Every command, Undo and Redo use this method. Give back the bars that were changed this way, so TieCommand names them in ChangedBars and they are drawn anew. Do not finish these bars; only the fret changes. Build it after SS-QB11-C06-B01 (R11-M01-001), which hands the harmonic sign on at the same place, and use one walk for both. Tests in RhythmCommandTests: a note through three bars tied to another fret: all parts have the fret of the note before; Undo: all parts have the old fret; Redo gives the same bytes as the first time; after that Remove tie at the last part strikes the right pitch."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-VS28-001: In BarRules.LinkTies, after the notes of the bars are linked, go on from every linked note along TieDestination as long as the next note is a held one, and give it Fret, Octave and Tone when they differ. Every command, Undo and Redo use this method. Give back the bars that were changed this way, so TieCommand names them in ChangedBars and they are drawn anew. Do not finish these bars; only the fret changes. Build it after SS-QB11-C06-B01 (R11-M01-001), which hands the harmonic sign on at the same place, and use one walk for both. Tests in RhythmCommandTests: a note through three bars tied to another fret: all parts have the fret of the note before; Undo: all parts have the old fret; Redo gives the same bytes as the first time; after that Remove tie at the last part strikes the right pitch."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB11-C06-B01: this fix stands on it.",
+      "R15-VS28-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R15-VS28-001: After an edit a change of fret is handed on over one bar line only, although a held note can be longer.",
+      "Proof R15-VS28-001: src/GuitarProWizard.Core/Editing/BarRules.cs:100-120 (LinkTies) hands the fret on only in the changed bars and in the one bar after each; src/GuitarProWizard.Core/Editing/RhythmCommands.cs:896-932 (TieCommand.Apply) changes the bars of the tied beat and of the beat before, and :936 (Undo) finishes the same bars. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1066 (UntieCommand) then takes the flag off a note that has the wrong fret. When alphaTab opens a file it hands the fret on through the whole chain (Note.Chain), so after saving and opening again it is right. Worked through with the rule copy of round 14, not in the running app: in 5/8 a fret 5, then a fret 3 held through three bars, Tie: bars 1 and 2 have fret 5, bar 3 has fret 3; after Undo and Redo the song is another one. In 60,000 rows of keys 5 rows give another song after Redo; with the repair below, the same 60,000 rows give none. 12,377 notes in 772 of the 1,162 songs are held over two bar lines or more. Not known: R1-C06-013 is about a tie over a beat in between, R11-M02-001 about lost ties, R14-Q18-001 about drums.",
+      "Other findings named here: R1-C06-013 = task SS-QB-C06-B06 (A tie that reaches over a beat in between is dropped by any edit in the bar); R11-M02-001 = task SS-QB11-C06-A01 (When a longer time signature leaves the notes in place, every note held over a bar line loses its tie, and Undo does not bring the ties back; the same after Fill bar with rests, Fix bar lengths and a changed pickup bar); R14-Q18-001 = task SS-QB14-C06-C03 (Remap pitches on drums changes only the selected part of a held hit: a crash that rings into the next bar becomes two different drums, and the next edit there makes a second hit of it).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R15-VS28-001: (R16-T27-004; goes before the plan where the two differ) SS-QB-C05-C13 (R2-B03-016) has built this walk in BarRules.LinkTies already, with the changed bars and with Undo. Compare the code with this text and repair only a difference; do not write a second walk. Look above all whether the fret and the harmonic sign of SS-QB11-C06-B01 go along the tie in one and the same walk, and whether a held part of another kind of harmonic keeps its own sign. Add the tests named here that are missing, above all Remove tie at the last part and the same bytes after Redo. They may be green at once; that is right here."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R15-VS28-001 no longer happens. How to see it: New song in 4/4, guitar, one string: bar 1 a half note on fret 5 and a half note on fret 3; bars 2 and 3 a whole note each, both tied, so that fret 3 is held to the end of bar 3. Cursor on the half note on fret 3, Tie: bars 1 and 2 show fret 5, bar 3 still shows fret 3. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RhythmCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,99 @@
+[
+ {
+  "id": "SS-QA-FIX-L01-001",
+  "title": "Fix QA-L01-001: Ctrl+Enter never runs Process",
+  "objective": "QA-L01-001: In MainWindow.OnPreviewKeyDown pass EditorKeys.Normalize(e.Key.ToString()) (or make AppKeys.Find normalise the name the same way). Add a test that AppKeys.Find(System.Windows.Input.Key.Enter.ToString(), true) returns the Process key.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L01-001)",
+  "fr": [
+   "QA-L01-001 (high, functional): The guide, the Shortcuts window and the Process button's tooltip all say Ctrl+Enter runs Process, but pressing it does nothing. The window looks the key up by WPF's name for it, and WPF calls the Enter key \"Return\", while the key list stores \"Enter\", so the lookup never matches. Fix: In MainWindow.OnPreviewKeyDown pass EditorKeys.Normalize(e.Key.ToString()) (or make AppKeys.Find normalise the name the same way). Add a test that AppKeys.Find(System.Windows.Input.Key.Enter.ToString(), true) returns the Process key."
+  ],
+  "ac": [
+   {
+    "description": "QA-L01-001 no longer happens: Choose a songs folder on Start, then press Ctrl+Enter: no run starts. F5 (Preview) works. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L01-001: src/GuitarProWizard.App/MainWindow.xaml.cs:418 (MainWindow.OnPreviewKeyDown) calls AppKeys.Find(e.Key.ToString(), ...); src/GuitarProWizard.Core/Help/AppKeys.cs:47 stores new(\"Enter\", true, AppKeyAction.Process, ...). On .NET 10, Key.Enter.ToString() and Key.Return.ToString() both give \"Return\" (checked with [System.Windows.Input.Key]::Enter.ToString() in PowerShell 7.6 / .NET 10.0.16). The Editor already knows this and maps \"Return\" to \"Enter\" (src/GuitarProWizard.Core/Editing/EditorKeys.cs:454, EditorKeys.Normalize); AppKeys.Find does not. The test tests/GuitarProWizard.Tests/Help/AppKeysTests.cs (EveryAction_HasOneKey_AndFindGivesItBack) only passes the stored name \"Enter\", so it cannot catch this. Guide: docs/manual/guide.md:55; tooltip: MainViewModel.cs:75 (ProcessButtonHint).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Help/AppKeys.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Help/AppKeysTests.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AppKeysTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L01-003",
+  "title": "Fix QA-L01-003: Shutting down Windows with ScoreShaper open skips the save question and the settings save",
+  "objective": "QA-L01-003: Handle Application.SessionEnding in App.xaml.cs: ask the Editor's save question (Cancel = true when the musician presses Cancel), stop a run, and always call SaveLastSettings and WindowPlacementKeeper.Save.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L01-003)",
+  "fr": [
+   "QA-L01-003 (high, functional): When the musician shuts down or logs off Windows with ScoreShaper open, the app is ended without its closing steps: an Editor song with unsaved changes is not asked about (up to 5 minutes of work since the last backup copy is lost), a run is not stopped properly, and the settings and window place changed since the last run are not saved. WPF does not raise Window.Closing when the Windows session ends, and the app has no SessionEnding handler. Fix: Handle Application.SessionEnding in App.xaml.cs: ask the Editor's save question (Cancel = true when the musician presses Cancel), stop a run, and always call SaveLastSettings and WindowPlacementKeeper.Save."
+  ],
+  "ac": [
+   {
+    "description": "QA-L01-003 no longer happens: Open a song in the Editor, change a note, change a setting in All settings, then restart Windows from the Start menu: no question appears; after the restart the setting is back to its old value and the change is only in a backup copy (if one was made). A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L01-003: src/GuitarProWizard.App/MainWindow.xaml.cs:868 (MainWindow.OnClosing) holds the Editor question, the run stop, SaveLastSettings and WindowPlacementKeeper.Save; no file handles Application.SessionEnding (rg SessionEnding finds nothing); App.OnExit (src/GuitarProWizard.App/App.xaml.cs:35) saves nothing. Microsoft docs, Window.Closing remarks: \"If a session ends because a user logs off or shuts down, Closing is not raised; handle SessionEnding\". Settings are otherwise saved only at a run start, a Look change and a few tips (MainViewModel.Run.cs:660, MainViewModel.cs:389).",
+   "Settled (QA-L01-003): What should happen when Windows shuts down while the Editor has unsaved changes? -> Ask the same Save / Don't save / Cancel question as closing the window (It is what closing the window already does, and it is what Windows' own \"this app is preventing shutdown\" screen expects; nothing is lost silently.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/App.xaml.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

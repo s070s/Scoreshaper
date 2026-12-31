@@ -1,0 +1,331 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB16-C01-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.16750171675,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C04-C04",
+      "SS-QB-C04-C06",
+      "SS-QB5-C04-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:38:41Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "32b99a5e",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T07:30:46Z",
+      "updated_at": "2026-12-27T18:03:29Z",
+      "completed_at": "2026-12-27T18:03:29Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "32b99a5e"
+  },
+  "task": {
+    "title": "Fix R16-T07-001: A crescendo or fade that goes over the end of a part starts anew in the next part, so the parts one after another jump in loudness where the s…",
+    "objective": "R16-T07-001: In HairpinSwell add one small side table from beat to share (0 to 1; a ConditionalWeakTable, the way the swing marks and exact loudness are kept beside the song) and one method that fills it from the existing HairpinsOf. BarPool calls it for the song it is given and for every further copy it loads, before any bar is moved; the beats themselves are moved into the part, so the shares go with them. Export selection MIDI calls it on its loaded copy before bars and notes are taken out. Swell uses the remembered shares when every beat of a line has one, and counts by itself otherwise, so a line drawn or changed in the Editor works as today; a line of one single beat is then also played when it has a remembered share. Two lines that only touch because bars between them were left out keep their own shares. A beat that is written out for a percent bar takes the share of the beat it copies. What stays as it is: the Guitar Pro file of a part, New part (it saves a Guitar Pro file), and a MIDI made later from a part that was saved only as Guitar Pro, because that format has no room for the share; say this in one sentence in the README next to the sentence on volume and pan fades, and in the guide where the crescendo is described. Files with practice speeds are made from the part's own Guitar Pro file, so there every part still counts for itself. Build it after R4-E17-006, R4-U07-003 and R5-F02-002, which change the same class. Tests: a crescendo over eight quarters in two bars, cut after bar 1, gives in the MIDI of the two parts the same eight velocities as the MIDI of the song; one beat of a line alone in a part has the loudness it has in the song; a line inside one part is unchanged; Export selection MIDI of the second bar has the last four velocities of the song; a line drawn in the Editor counts as today.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-T07-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Building/ScoreBuilder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/SoundCarrier.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/HairpinSwell.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HairpinCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3HairpinTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3BatchTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R16-T07-001 (low, sound): When a song gets slowly louder or softer over several bars and a run cuts it in the middle, each MIDI part does the whole change by itself. 'Back In Black' ends with a fade over the bars 91 to 100. In parts of 4 bars the rhythm guitar fades from 79 to 47 in the bars 91 and 92, is suddenly back at 79 in bar 93, fades to 47 again up to bar 96, and is back at 79 in bar 97. In the song it goes down once, by about 5 steps up to bar 92. Parts that are dragged together into a music program are heard with these jumps. In the 1,162 real songs, 130 of the 399 crescendos and diminuendos go over the border of a four-bar part, in 41 songs. New part and a MIDI export of some bars of such a line do the same. Fix: In HairpinSwell add one small side table from beat to share (0 to 1; a ConditionalWeakTable, the way the swing marks and exact loudness are kept beside the song) and one method that fills it from the existing HairpinsOf. BarPool calls it for the song it is given and for every further copy it loads, before any bar is moved; the beats themselves are moved into the part, so the shares go with them. Export selection MIDI calls it on its loaded copy before bars and notes are taken out. Swell uses the remembered shares when every beat of a line has one, and counts by itself otherwise, so a line drawn or changed in the Editor works as today; a line of one single beat is then also played when it has a remembered share. Two lines that only touch because bars between them were left out keep their own shares. A beat that is written out for a percent bar takes the share of the beat it copies. What stays as it is: the Guitar Pro file of a part, New part (it saves a Guitar Pro file), and a MIDI made later from a part that was saved only as Guitar Pro, because that format has no room for the share; say this in one sentence in the README next to the sentence on volume and pan fades, and in the guide where the crescendo is described. Files with practice speeds are made from the part's own Guitar Pro file, so there every part still counts for itself. Build it after R4-E17-006, R4-U07-003 and R5-F02-002, which change the same class. Tests: a crescendo over eight quarters in two bars, cut after bar 1, gives in the MIDI of the two parts the same eight velocities as the MIDI of the song; one beat of a line alone in a part has the loudness it has in the song; a line inside one part is unchanged; Export selection MIDI of the second bar has the last four velocities of the song; a line drawn in the Editor counts as today."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R16-T07-001: In HairpinSwell add one small side table from beat to share (0 to 1; a ConditionalWeakTable, the way the swing marks and exact loudness are kept beside the song) and one method that fills it from the existing HairpinsOf. BarPool calls it for the song it is given and for every further copy it loads, before any bar is moved; the beats themselves are moved into the part, so the shares go with them. Export selection MIDI calls it on its loaded copy before bars and notes are taken out. Swell uses the remembered shares when every beat of a line has one, and counts by itself otherwise, so a line drawn or changed in the Editor works as today; a line of one single beat is then also played when it has a remembered share. Two lines that only touch because bars between them were left out keep their own shares. A beat that is written out for a percent bar takes the share of the beat it copies. What stays as it is: the Guitar Pro file of a part, New part (it saves a Guitar Pro file), and a MIDI made later from a part that was saved only as Guitar Pro, because that format has no room for the share; say this in one sentence in the README next to the sentence on volume and pan fades, and in the guide where the crescendo is described. Files with practice speeds are made from the part's own Guitar Pro file, so there every part still counts for itself. Build it after R4-E17-006, R4-U07-003 and R5-F02-002, which change the same class. Tests: a crescendo over eight quarters in two bars, cut after bar 1, gives in the MIDI of the two parts the same eight velocities as the MIDI of the song; one beat of a line alone in a part has the loudness it has in the song; a line inside one part is unchanged; Export selection MIDI of the second bar has the last four velocities of the song; a line drawn in the Editor counts as today."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C04-C04, SS-QB-C04-C06, SS-QB5-C04-B01: this fix stands on it.",
+      "Root cause R16-T07-001: How far a crescendo has come is worked out from the bars that are left in the file, not from the line in the song.",
+      "Proof R16-T07-001: 1) src/GuitarProWizard.Core/Building/ScoreBuilder.cs:49-63 (MoveBar) moves the bars into the part with the crescendo mark on every beat; nothing keeps where in the line a beat stood. SoundCarrier (src/GuitarProWizard.Core/Building/SoundCarrier.cs:11) carries only instrument, volume and pan. 2) src/GuitarProWizard.Core/Batch/PartWriter.cs:184 writes the part with MidiWriter, and src/GuitarProWizard.Core/Export/ScoreWriters.cs:147 (Draft) calls HairpinSwell on it. 3) src/GuitarProWizard.Core/Export/HairpinSwell.cs:38-65 (HairpinsOf) collects the beats with the mark in the part only, and :77-93 (Swell) spreads the full change of 32 (src/GuitarProWizard.Core/Editing/HairpinCommand.cs:15) over them: the first beat gets 0, the last 32. Worked through for 'AC_DC-Back In Black-04-07-2026.gp', Rhythm Guitar, bars 91-100: 78 beats with the diminuendo, 8, 6, 8, 10, 8, 6, 8, 10, 8 and 6 a bar, written loudness 79 up to bar 99. Whole song: the last beat of bar 92 is number 13 of 0 to 77, 32 x 13 / 77 = 5, so 74; the first of bar 93 is 73; the last of bar 96 and the first of bar 97 are both 60. Parts of 4 bars: the bars 91-92 are a line of 14 beats, the last one is 79 - 32 = 47; bar 93 begins at 79 and bar 96 ends at 47 (32 beats); bar 97 begins at 79. When only one beat of the line falls into a part, :69 (AddRun) leaves it out and it has no change at all. The tests look at a line inside one song only (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3HairpinTests.cs:58), and the run's test only checks that the mark is kept (tests/GuitarProWizard.Tests/Editing/Stage3BatchTests.cs:127). R4-E17-006, R4-U07-003, R5-F02-002 and R11-M12-003 are about ties, one long note, percent bars and lines cut by an edit; their fixes do not reach this.",
+      "Other findings named here: R4-E17-006 = task SS-QB-C04-C04 (With a tied note under a crescendo or diminuendo, the first note after the line gets louder or softer too); R4-U07-003 = task SS-QB-C04-C06 (A crescendo over one long held note is drawn but not heard); R5-F02-002 = task SS-QB5-C04-B01 (Swing, humanized timing, exact loudness and crescendos are not heard in the bars marked 'repeat the previous bar'); R11-M12-003 = task SS-QB11-C07-B01 (Making a note shorter, typing in Insert mode or adding a grace note in the score cuts a crescendo or an 8va line in two).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R16-T07-001: (R17-W24-005; goes before the plan where the two differ) R4-U07-003 (SS-QB-C04-C06) is there already: a line over one held note swells with controller 11. Decide in the whole song in which of the two ways a line is played and keep it with the shares, so that a part with one struck note and its tied pieces out of a longer line is not taken for a held note. For a line over one held note remember for every beat the share at its start and at its end, counted in time. In a part or an exported selection the controller goes from the value at the start of the first beat that is there to the value at the end of the last one: 127 minus LoudnessChange times (1 minus the share) for a crescendo, 127 minus LoudnessChange times the share for a diminuendo; at the end of the note it goes back to 127. The note struck at the start of the part keeps its written loudness. A single beat of such a line is played too. Tests: a note held over four bars with a crescendo, in parts of two bars: controller 95 to 111 and 111 to 127, both struck at the written loudness; the same as a diminuendo; Export selection MIDI of bar 3 alone: 111 to 119; four struck quarters and a note held over two bars under one line, cut before the held note: no controller 11 and the loudness of the song; the whole song gives the same bytes as before."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R16-T07-001 no longer happens. How to see it: Run 'AC_DC-Back In Black-04-07-2026.gp' with parts of 4 bars and MIDI files, drag the parts of the Rhythm Guitar for the bars 89 to 100 into a music program and look at the velocities: they fall to 47, jump to 79 at bar 93, fall again and jump again at bar 97. The song row dragged the same way falls once. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3HairpinTests|FullyQualifiedName~Stage3BatchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,314 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB13-C06-C06",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1576793775714,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB6-C07-B03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T08:32:58Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "f751e604",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T22:40:55Z",
+      "updated_at": "2026-12-27T09:24:31Z",
+      "completed_at": "2026-12-27T09:24:31Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "f751e604"
+  },
+  "task": {
+    "title": "Fix R13-VP07-001: Split bar, a new time signature and Arrange into bars can part the two notes of a slide or hammer-on, and then the song cannot be saved as Gu…",
+    "objective": "R13-VP07-001: Use the shared helper of R6-G16-001 (SS-QB6-C07-B03: the second note is in the same bar or on the first beat of the next bar) in SplitBarCommand and at the end of DisplaceCommand.Apply, after the bars are finished: for the notes of the changed bars and of the bar before them whose slide or hammer-on led to a note before the command and is now too far on, take the mark off and count it, and add the sentence the Displace tools have: 'Dropped 1 slide or hammer-on that lost its next note.' TimeSignatureCommand gives the message of the arranging on when it succeeds, which it does not do today. For Undo, Split notes the old mark with rebuild.Remember; Displace has it in its snapshot. Marks that were too far on before the command are left alone. Build it after SS-QB6-C07-B03. Tests in BarToolsJoinSplitTests, ArrangeIntoBarsCommandTests and Stage3TimeSignatureTests: a slide and a hammer-on with a note on another string between the two notes, the bar line put before the middle note: the mark is gone, the message counts it, export and reopening work, and Undo gives the same bytes; the bar line put exactly before the second note: the mark stays.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-VP07-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SlideCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Stage2Marks.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R13-VP07-001 (low, functional): A Guitar Pro file keeps a slide or hammer-on over a bar line only when the second note is the first beat of the next bar. When you split a bar between the two notes and a rest or a note on another string stands between them, the second note is now on a later beat of the new bar. The mark stays, nothing is said, and the next save stops with 'The Guitar Pro file would lose the slide in bar 351, so nothing was saved.' The bar can be in a track you are not looking at. The same happens when a new time signature or Arrange into bars puts a bar line there. In 27 real songs a bar can be split today so that this happens, in 11 of them in the middle of the bar; in up to 34 more the split is refused today, mostly by the tie rule that R2-B03-002 will loosen. Fix: Use the shared helper of R6-G16-001 (SS-QB6-C07-B03: the second note is in the same bar or on the first beat of the next bar) in SplitBarCommand and at the end of DisplaceCommand.Apply, after the bars are finished: for the notes of the changed bars and of the bar before them whose slide or hammer-on led to a note before the command and is now too far on, take the mark off and count it, and add the sentence the Displace tools have: 'Dropped 1 slide or hammer-on that lost its next note.' TimeSignatureCommand gives the message of the arranging on when it succeeds, which it does not do today. For Undo, Split notes the old mark with rebuild.Remember; Displace has it in its snapshot. Marks that were too far on before the command are left alone. Build it after SS-QB6-C07-B03. Tests in BarToolsJoinSplitTests, ArrangeIntoBarsCommandTests and Stage3TimeSignatureTests: a slide and a hammer-on with a note on another string between the two notes, the bar line put before the middle note: the mark is gone, the message counts it, export and reopening work, and Undo gives the same bytes; the bar line put exactly before the second note: the mark stays."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R13-VP07-001: Use the shared helper of R6-G16-001 (SS-QB6-C07-B03: the second note is in the same bar or on the first beat of the next bar) in SplitBarCommand and at the end of DisplaceCommand.Apply, after the bars are finished: for the notes of the changed bars and of the bar before them whose slide or hammer-on led to a note before the command and is now too far on, take the mark off and count it, and add the sentence the Displace tools have: 'Dropped 1 slide or hammer-on that lost its next note.' TimeSignatureCommand gives the message of the arranging on when it succeeds, which it does not do today. For Undo, Split notes the old mark with rebuild.Remember; Displace has it in its snapshot. Marks that were too far on before the command are left alone. Build it after SS-QB6-C07-B03. Tests in BarToolsJoinSplitTests, ArrangeIntoBarsCommandTests and Stage3TimeSignatureTests: a slide and a hammer-on with a note on another string between the two notes, the bar line put before the middle note: the mark is gone, the message counts it, export and reopening work, and Undo gives the same bytes; the bar line put exactly before the second note: the mark stays."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB6-C07-B03: this fix stands on it.",
+      "Root cause R13-VP07-001: The limit of the file format is known only to the Slides tool; the commands that put a bar line into the music do not ask for it.",
+      "Proof R13-VP07-001: src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:594-639 (SplitVoice) moves the beats behind the cut to the new bar, and :408 (BarLayout.Settle) finishes the bars; neither looks at SlideOutType or IsHammerPullOrigin. src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:434-440 (DropLostLinks), used by Arrange into bars and by the time signature, keeps the mark whenever the next beat is the same as before, also when the second note comes only after that beat. alphaTab's Note.NextNoteOnSameLine and FindHammerPullDestination look up to three bars ahead, so the mark survives in the open song. src/GuitarProWizard.Core/Editing/SlideCommand.cs:61-70 (IsKeptByGuitarPro) says what a file keeps: the same bar or the first beat of the next one. src/GuitarProWizard.Core/Editing/Stage2Marks.cs:62 then refuses the save, for slides (:310) and hammer-ons (:311). Worked with a copy of the bar commands on real songs: 'Dragonforce - Through the Fire and Flames.gp', bar 351, track 5, chord on beat 2 and a half slides over a rest to the chord on beat 3 and a half; split at beat 3 leaves 3 such marks, before it 0. 'Savatage - Hounds.gp3', bar 16, track 1, split at beat 3: 2. A small song in 4/4 with a slide from the sixth to the eighth eighth note, set to 3/4: 1 for a slide and 1 for a hammer-on, with no message. Known neighbours do not reach it: R6-G16-001 names the technique command, moves in the piano roll and Insert bars, R3-D15-008 a second note that is deleted or moved, R10-L05-002 other tracks and voices.",
+      "Other findings named here: R2-B03-002 = task SS-QB-C06-A06 (Insert bar and Delete bar are refused for any tie inside a bar, not only for a tie that would be cut); R6-G16-001 = task SS-QB6-C07-B03 (A hammer-on or pull-off to a note later in the next bar, or two bars on, is put in without a word, and then the song cannot be saved as Guitar Pro); R3-D15-008 = task SS-QB-C06-B30 (Deleting or moving the note a hammer-on leads to in the next bar makes the Guitar Pro save fail); R10-L05-002 = task SS-QB10-C06-B05 (After Chord by pitch, Soloize or Move to voice, a hammer-on or slide that lost its second note leads to a wrong note, or the song can no longer be saved as Guitar Pro).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R13-VP07-001: (R14-Q24-001; goes before the plan where the two differ) This goes before the plan where the two differ. The snapshot of Displace is not enough as it is: outside the changed bars it holds only the one beat right before and the one right after the range. Before the change, look in the same voice of the bar before for the notes whose slide target or hammer-on target lies in the range, and take their beats into the BeatSnapshot too, each beat once. After the bars are finished, take the mark off such a note when its second note is too far on now, or when the mark would now lead to another note than before. A mark is taken off only on beats that are in the snapshot. This case comes only from Rhythmic displacement: Arrange into bars leaves the first note of its range where it is. Test in addition, for Rhythmic displacement: a slide on beat 3, a rest on beat 4 and the second note on beat 1 of the next bar; that next bar is moved one eighth later: the mark is gone and counted, and Undo gives the same bytes; the same with a hammer-on; the same bar moved round so that another note of that string comes to beat 1: the mark is gone too.",
+      "R13-VP07-001: (R15-S26-002; goes before the plan where the two differ) Take the sentence from the method in the helper class of SS-QB11-C10-B05. Write no own text."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R13-VP07-001 no longer happens. How to see it: Open 'Dragonforce - Through the Fire and Flames.gp', put the cursor on beat 3 of bar 351 in track 5 and choose Tools > Bars and repeats > Split bar. Then save under a new name as Guitar Pro: the save is refused because of a slide. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarToolsJoinSplitTests|FullyQualifiedName~ArrangeIntoBarsCommandTests|FullyQualifiedName~Stage3TimeSignatureTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,317 @@
+[
+ {
+  "id": "SS-QA-FIX-L09-003",
+  "title": "Fix QA-L09-003: After the first setting change, the sentence under the settings describes the music already changed by the shown change",
+  "objective": "QA-L09-003: Work out the sentence on the music as it was when the dialog opened: in ToolDialog.OnChanged take the shown change back (trial.Cancel without giving back the redo list, as TakeBack does) before calling request.Preview; the change is shown again by the timer a quarter second later.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-003)",
+  "fr": [
+   "QA-L09-003 (medium, ux): With \"Show the change in the music\" on (the default), the dialog applies the change a quarter second after each setting change. The sentence under the settings is worked out at once, on the music that still holds the change shown before. So Harmonize, after any change (for example Third to Fifth), says \"0 beats get a fifth above, 8 chords are left as they are\" because the harmony notes just added made every beat a chord. Select Odd/Even Beats says \"0 notes match\" after Odd is switched to Even, because it now looks inside the odd notes it selected a moment ago. OK still does the right thing, so the sentence contradicts the music. Fix: Work out the sentence on the music as it was when the dialog opened: in ToolDialog.OnChanged take the shown change back (trial.Cancel without giving back the redo list, as TakeBack does) before calling request.Preview; the change is shown again by the timer a quarter second later."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-003 no longer happens: Select a bar of single notes, Harmonize: the sentence says 8 beats get a third. Change Add to Fifth: the sentence says 0 beats get a fifth and 8 chords are left. Or with nothing selected open Select Odd/Even Beats and switch Steps to Even: \"0 notes match\" while the music shows the even notes selected. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-003: src/GuitarProWizard.App/ToolDialog.xaml.cs:236 (OnChanged computes PreviewText before the trial is taken back); the trial is taken back and run again only in ShowChange (ToolDialog.xaml.cs:264, ToolTrial.Try -> TakeBack). HarmonizeTool.cs:66 counts beats with more than one note as left; GridSelect.cs:54 searches inside the current selection.",
+   "Settled (QA-L09-003): How should the sentence be kept true while the change is shown? -> Take the shown change back before working out the sentence (One small change in one place, and every tool's sentence then describes the original music, as OK does.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolDialogTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L09-004",
+  "title": "Fix QA-L09-004: Select Alternating and Select with Offset count notes, not beats, so \"every second beat\" picks every second note",
+  "objective": "QA-L09-004: Number the grid points by time from the start of the range (point = (start - range start) / grid length) and pick an item when its point number leaves the chosen remainder, as NoteFilter.MatchesGrid does from the bar start. Update GridSelectTests and the guide sentence.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-004)",
+  "fr": [
+   "QA-L09-004 (medium, functional): The tooltip says \"Select every second, third ... beat\". The code counts only the notes (or only the rests) that start on a grid point, so held notes and rests do not count. On quarter note, half note, quarter note in 4/4 with Every 2 it picks beats 1 and 4, not 1 and 3. \"Odd\" in Select with Offset therefore means something else than \"Odd\" in Select Odd/Even Beats, which counts the grid from each bar start. Fix: Number the grid points by time from the start of the range (point = (start - range start) / grid length) and pick an item when its point number leaves the chosen remainder, as NoteFilter.MatchesGrid does from the bar start. Update GridSelectTests and the guide sentence."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-004 no longer happens: Write a quarter, a half and a quarter note in a 4/4 bar, select the bar, Select Alternating with Every 2 and Grid Beat: the first and last notes are selected (beats 1 and 4). A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-004: src/GuitarProWizard.Core/Editing/GridSelect.cs:83-99 (FindEvery groups the found items and counts them: for index = first; index < beats.Count; index += every); GridSelect.cs:119 (PointsFrom gives only items of the chosen kind that sit on a point). tests/GuitarProWizard.Tests/Editing/GridSelectTests.cs:185 states \"Notes are counted among notes\". Guide, Score tools > Selection: \"you choose Every (every 2nd, 3rd ...) and the count starts at the first selected point\".",
+   "Settled (QA-L09-004): What should Every N count? -> Grid points by time (beats), so held notes and rests count (The tool names, tooltips and guide all say beats, and Odd/Even then mean the same in the three Select tools.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/GridSelect.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/GridSelectTests.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GridSelectTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L09-005",
+  "title": "Fix QA-L09-005: Notes added by Harmonize, Chord Builder and Remap Pitches (voice 2) play at the default loudness and without the beat's techniques",
+  "objective": "QA-L09-005: Give each new note the loudness and techniques of the note it comes from: in HarmonizeCommand from the source note, in ChordBuilderCommand from the beat's first removed note (or the beat's dynamics on a rest), in SecondVoiceWrite from the moved note. Copy Dynamics, the NotePerformances entry, IsPalmMute, IsLetRing, IsStaccato, accent and ghost. Add a test per tool.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-005)",
+  "fr": [
+   "QA-L09-005 (medium, sound): New notes are made with only a string, a fret and an id. They get the model's default dynamics (forte) and no exact MIDI velocity, palm mute, let ring, staccato, accent or ghost. So harmonizing a soft palm-muted line adds loud open-ringing notes above it, and Chord Builder turns a pp passage into f chords. Pattern tools already copy the dynamics (PatternInsertCommand.cs:215), so these tools are the odd ones out. Fix: Give each new note the loudness and techniques of the note it comes from: in HarmonizeCommand from the source note, in ChordBuilderCommand from the beat's first removed note (or the beat's dynamics on a rest), in SecondVoiceWrite from the moved note. Copy Dynamics, the NotePerformances entry, IsPalmMute, IsLetRing, IsStaccato, accent and ghost. Add a test per tool."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-005 no longer happens: Set a bar of single notes to pp and palm mute, select it, Harmonize with a third: play it; the harmony notes sound louder than the melody and ring. Judged from the code; nobody listened. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-005: src/GuitarProWizard.Core/Editing/NoteCommands.cs:103-107 (AddNote sets String, Fret, Id only), used by ChordCommands.cs:67 (ChordWriting.Write for Chord Builder and Harmonize); RemapCommands.cs:306 (SecondVoiceWrite.Write makes the voice-2 note with String, Fret, Id and AccidentalMode only).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/NoteCommands.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NoteCommandsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L09-006",
+  "title": "Fix QA-L09-006: Harmonize strikes the harmony note again on each tied part of a held note",
+  "objective": "QA-L09-006: In HarmonizeCommand, when the source note is a tie destination and the beat before got the same harmony pitch, mark the new note as a tie destination on the same string; else add it untied. Add a test with a tied note.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-006)",
+  "fr": [
+   "QA-L09-006 (medium, sound): A note tied over a bar line is two beats. Harmonize adds an untied harmony note on each, so the melody holds while the harmony is picked again at the tie. The source note may be tied (only the notes taken out must be untied), and the new notes never get a tie. Fix: In HarmonizeCommand, when the source note is a tie destination and the beat before got the same harmony pitch, mark the new note as a tie destination on the same string; else add it untied. Add a test with a tied note."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-006 no longer happens: Write a whole note tied into the next bar, select both bars, Harmonize with a third: the third shows twice without a tie and is played twice. Judged from the code; nobody listened. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-006: src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:70-96 (Plan: the source note's tie is not looked at; the added ChordPlace notes are written untied by ChordWriting.Write). Chord Builder skips tied beats instead (ChordCommands.cs:43, PlaceOn), so the two Harmony tools differ.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~HarmonizeCommandTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L09-007",
+  "title": "Fix QA-L09-007: Chord Builder with \"No label\" leaves the old chord name above a rebuilt beat",
+  "objective": "QA-L09-007: With No label, clear beat.ChordId on every rebuilt beat (the snapshot already restores it on undo).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-007)",
+  "fr": [
+   "QA-L09-007 (medium, functional): When a beat already shows a chord name (from the file or an earlier Chord Builder run) and is rebuilt with \"Write above the beat: No label\", the old name stays above the new chord. The music then says G over a C chord. Fix: With No label, clear beat.ChordId on every rebuilt beat (the snapshot already restores it on undo)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-007 no longer happens: Build a G chord with Chord name on a beat, then build C with No label on the same beat: \"G\" stays above the C chord. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-007: src/GuitarProWizard.Core/Editing/ChordCommands.cs:146 (WriteLabel is passed only when the label is not empty, so beat.ChordId is never cleared); ChordBuilderTool.cs:66-71.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ChordCommands.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ChordCommandsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L09-008",
+  "title": "Fix QA-L09-008: Remap Pitches opens with the example rule D>G: every D in the selection becomes a G unless the user notices",
+  "objective": "QA-L09-008: Make the default rules empty (CheckRules already accepts empty text); with no row changed, OK says nothing changes.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-008)",
+  "fr": [
+   "QA-L09-008 (medium, functional): The first time, the rules start as \"D>G\" (the example of the label). The rows then show every D already set to G and \"Other rules, kept: D>G\" under them, and the shown change turns all Ds into Gs. A user who only changes the E row also changes every D on OK. Even after setting a D row back to D, the D>G rule is still kept and applies to Ds in other octaves. Fix: Make the default rules empty (CheckRules already accepts empty text); with no row changed, OK says nothing changes."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-008 no longer happens: On a PC without tool-settings.json, select a bar with a D and an E, open Remap Pitches: the D row already says G and \"Other rules, kept: D>G\" is shown. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-008: src/GuitarProWizard.Core/Editing/PitchRemapTool.cs:45 (ToolField.PairList(RulesKey, ..., \"D>G\", ...)); RemapRows.cs Read gives the rows their target from the pitch-class rule and keeps the rule (ClassTarget, kept list); ToolDialog.Pairs.cs:53 shows \"Other rules, kept: ...\".",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PitchRemapTool.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PitchRemapToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L09-009",
+  "title": "Fix QA-L09-009: Remap Pitches lists drum rows for a mixed selection but OK ignores them",
+  "objective": "QA-L09-009: Run both changes in one undo step when both kinds are selected: RemapPitchesCommand on the pitched notes and RemapDrumsCommand on the drum hits, in one command, with one combined message.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-009)",
+  "fr": [
+   "QA-L09-009 (medium, functional): With guitar and drum notes selected (for example whole bars of a song), the dialog shows the pitch rows and the drum rows. On OK only the pitched notes change; the drums are skipped and the message names them as \"on a track without strings\", so a drum row the user set does nothing. Fix: Run both changes in one undo step when both kinds are selected: RemapPitchesCommand on the pitched notes and RemapDrumsCommand on the drum hits, in one command, with one combined message."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-009 no longer happens: Select bar 1 of all tracks of a song with drums, Remap Pitches, set \"Acoustic Snare becomes\" to another drum, OK: the snare hits stay. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-009: src/GuitarProWizard.Core/Editing/PitchRemapTool.cs:77-80 (drums change only when no pitched note is selected); src/GuitarProWizard.App/ToolDialog.Pairs.cs:30 (the drum rows are always added).",
+   "Settled (QA-L09-009): What should a mixed selection do? -> Change both pitched notes and drums in one undo step (The rows on screen promise it, and selecting whole bars of a song is the usual way in.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PitchRemapTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.Pairs.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PitchRemapToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L09-010",
+  "title": "Fix QA-L09-010: Rows that do nothing with the other settings stay on screen, with notes in brackets instead",
+  "objective": "QA-L09-010: Add ShownOnlyWhen to those rows (kind Between; toggle off; interval not Not used; keyswitch This note; Add not Triad or Seventh chord; voicing not Guitar shape) and drop the bracket notes from the labels: \"Second pitch\", \"Interval goes\", \"Scale\", \"Root note\".",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-010)",
+  "fr": [
+   "QA-L09-010 (medium, ux): The guide says a dialog shows only the rows its other settings use, and most tools do that. These rows are always shown: Second pitch while Above or Below is chosen, Reference pitch while it is taken from the selected note, Smallest and Largest step while \"Step from the note before\" is Not used, Keyswitch note unless Keyswitch is This note, \"Interval goes\" for Triad and Seventh chord, and Root octave for the default voicing Guitar shape (which never reads it). The labels carry \"(Between)\" and \"(not for chords)\" to explain this; \"(not for chords)\" can be read as \"not for beats that are chords\". Invert Intervals hides its rows but still adds \"(Diatonic)\" to two labels. Fix: Add ShownOnlyWhen to those rows (kind Between; toggle off; interval not Not used; keyswitch This note; Add not Triad or Seventh chord; voicing not Guitar shape) and drop the bracket notes from the labels: \"Second pitch\", \"Interval goes\", \"Scale\", \"Root note\"."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-010 no longer happens: Open Select by Pitch with Above: Second pitch (Between) is there. Open Harmonize and pick Triad: \"Interval goes (not for chords)\" stays. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-010: src/GuitarProWizard.Core/Editing/PitchSelect.cs:78-80 and SelectBy.cs:161-167 (no ShownOnlyWhen in either file); HarmonizeTool.cs:40; ChordBuilderTool.cs:57 and ChordPlacement.cs:33 (FindShape ignores RootOctave); InvertTool.cs:33-34. Guide, Score tools > Pitch: \"A dialog shows only the rows its other settings use\".",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PitchSelect.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PitchSelectTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

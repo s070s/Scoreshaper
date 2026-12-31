@@ -1,0 +1,71 @@
+{
+ "id": "U04",
+ "round": "r18",
+ "checked": [
+  "Songs 1014 (Symphony X - Church Of The Machine, .gp4), 143 (Arch Enemy - Machtkampf, .gp4), 434 (Galneryus - Arise, .gp5) and 725 (Mick Gordon - Rip And Tear, .gpx): full content read from the song data (voices, marks, tempo, sounds, volume changes, repeats, texts, bends, whammy) and held against what a save writes and a new opening reads",
+  "Guide: What a Guitar Pro save keeps, Save and its question, Compare songs, backups, the settings reference and the text about formats",
+  "Saving: SongSaver, EditorSaving, Stage2Marks, Stage3Mark, NotePerformanceRounding, GuitarProSounds, EmptySpaceFile, OutputValidator, GuitarProWriter",
+  "Opening: ScoreReader, TempoFixer, ConcertKeyFixer, BendSimplifier, DrumKitFixer, SoundCarrier",
+  "What is kept beside a song when the friend's version comes back: TrackColourStore, TrackRangeStore, PartStore, SongFiles, EditorSongs, RecentSongs",
+  "Compare: SongCompare and the Compare part of the Editor's view model",
+  "alphaTab 1.8.4: GpifWriter whole, and in GpifParser the automations, sounds, beats, notes and the building of the model",
+  "Four rounds there and back: what the second to fourth save changes that the first did not",
+  "Counted over the whole folder: the sound names and the required Guitar Pro version in the 201 .gp songs, sound changes inside a bar, and how often the same sound is marked again in all 1,162 songs"
+ ],
+ "already_known": [
+  "R1-U04-001",
+  "R1-VU04-001",
+  "R1-U04-006",
+  "R2-B01-003",
+  "R2-VB01-001",
+  "R2-U04-006",
+  "R2-B15-006",
+  "R2-U10-001",
+  "R1-C09-014",
+  "R3-D15-004",
+  "R4-U04-003",
+  "R7-H13-003",
+  "R7-H13-005",
+  "R7-H13-008",
+  "R7-H14-001",
+  "R7-H20-001",
+  "R7-VH02-001",
+  "R7-U04-002",
+  "R8-U10-001",
+  "R10-L13-002",
+  "R11-VM16-001",
+  "R11-M16-001",
+  "R11-M16-002",
+  "R11-M08-002",
+  "R11-M10-001",
+  "R12-N05-002",
+  "R12-VN18-001",
+  "R12-U04-002",
+  "R12-U04-003",
+  "R12-U04-004",
+  "R15-U04-002",
+  "R17-U03-002"
+ ],
+ "not_checked": [
+  "Nothing was started, and no file was opened in Guitar Pro: what Guitar Pro 7 shows was judged only from the 201 real .gp files of the folder",
+  "Whether the first editions of Guitar Pro 7 refuse a file that asks for revision 12024, as every written file does: two songs of the folder come from an older edition, but nothing here shows what it does with such a file",
+  "The keys known from Guitar Pro were followed in the guide only, not key by key in the code",
+  "Chord boxes: none of the four songs has one"
+ ],
+ "findings": [
+  {
+   "id": "R18-U04-001",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": true,
+   "title": "In every Guitar Pro file that ScoreShaper writes the sounds of a track are called 'Track_0_Initial' and 'ProgramChange_12873', and a sound that comes back is listed again each time",
+   "problem": "Guitar Pro keeps a list of named sounds for each track, such as 'Distortion Guitar' and 'Electric Guitar (clean)', and a change in the song points to one of them. A file saved by ScoreShaper has technical names there: the first sound of a track is 'Track_0_Initial', every later one 'ProgramChange_' and a number. The list also gets one more entry at every change, even when the song only goes back and forth between two sounds. The friend who opens the file in Guitar Pro 7 finds, for the keyboard track of song 1014, 21 sounds with meaningless names instead of two with real ones, and cannot tell which is which when he wants to change one of them. The names of his own songs are lost too, also when only one note was corrected. The notes and the MIDI sounds themselves are right. The names are wrong in every saved song. Sounds are listed more than once in 420 of the 1,162 songs (6,041 needless entries; 491 tracks get a list of five or more). The planned warning of R1-U04-001 speaks of lost effects and sound banks, not of the names.",
+   "proof": "src/GuitarProWizard.Core/Export/ScoreWriters.cs:15-21 (GuitarProWriter.ToBytes) packs alphaTab's file again without changing its content. alphaTab 1.8.4, AlphaTab.Exporter/GpifWriter.cs:1051 names the first sound 'Track_{index}_Initial', line 1073 names every later one 'ProgramChange_{beat.Id}'; _writeSoundAndAutomation (line 1024) writes that text as Name and as Label and adds a new Sound for each change, without looking whether the same program is in the list. Beat.cs:738-740 (Finish) puts a sound mark on the first beat of every track, so each track gets at least 'Track_n_Initial'. The reader (GpifParser.cs:1269-1296, _parseSound) uses the name only as part of a key and does not keep it in the model, so ScoreShaper shows no difference and src/GuitarProWizard.Core/Editing/GuitarProSounds.cs:19 (ChangedParts), which compares programs only, stays silent. Values, song 1014, track 'Keyboard - Leads': sounds 81 and 99 in turn (bars 12, 24, 28, 46, 54 and so on), 21 Sound entries for 2 programs; 'Lead Guitar' 11 for 3; 'Keyboard - Strings' 10 for 1. The track 'Bass 2' of song 204 gets 455 entries for 2 sounds. In the 201 .gp songs made with Guitar Pro no sound has such a name ('Distortion Guitar' 405 times, 'Drumkit' 171, 'Electric Bass (pick)' 89), and 63 tracks have more changes than sounds, so Guitar Pro itself lists a sound once and points to it again. No text in src, tests, README.md or docs names it. That Guitar Pro shows these names in its list of sounds follows from the real files; it was not looked at.",
+   "how_to_see": "Open song 1014 (Symphony X - Church Of The Machine), save it as a Guitar Pro file and open that file in Guitar Pro 7 or 8. Click the track 'Keyboard - Leads' and look at its list of sounds. Without Guitar Pro: unpack the .gp file and look at Sounds in Content/score.gpif.",
+   "root_cause": "alphaTab's writer makes up a name and a new list entry for every sound mark, and the app hands its file on as it is.",
+   "fix": "Correct the sounds in score.gpif while GuitarProWriter.ToBytes packs the file again, in the same small class that R7-H13-008 asks for there. For each track: name each Sound after its MIDI program with InstrumentFamilies.SoundName ('Drumkit' for a drum track), keep only one Sound for each pair of program and bank, in the order of their first use so that the track's own sound stays the first, and point the Value of every Sound automation ('path;name;role') to the kept entry. Path and role are taken from the kept entry. Nothing else in the file changes, and the programs, bars and positions stay as they are. Tests: a track with the sounds 81, 99, 81, 99 at bars 1, 12, 24 and 28 has two Sound entries with the names of the programs and four automations that point to them; a one-sound track has one entry with its name; the file opens with the same programs on the same beats. Look at one such file once in Guitar Pro when R7-H13-008 is looked at.",
+   "open_task": null
+  }
+ ]
+}

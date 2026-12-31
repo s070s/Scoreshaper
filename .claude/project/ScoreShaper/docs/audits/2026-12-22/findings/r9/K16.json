@@ -1,0 +1,53 @@
+{
+  "id": "K16",
+  "round": "r9",
+  "checked": [
+    "Lists made with rg and read line by line: 252 lines with Math.Round, Floor, Ceiling or Truncate, 681 with Min, Max or Clamp, 462 divisions and remainders and 388 casts to whole numbers in Core, and the same kinds of lines in App and AudioAddon",
+    "Exact halves (Math.Round goes to the even number): grid points, columns of a text tab, tempos, percent, MIDI steps, strengths, bend values, roll snapping (away from zero) and recording (half up)",
+    "Time grids: RollGrid, RollTimeMap, RollTimeRange, RollRulerDrag, RollMidiImport, RollTakeRecorder, RollGestures, RoundUpToGrid, LayoutPlanner, TupletCells, Quantize, Swing, Groove, GridSelect, Euclid, polymeter and polyrhythm, with bars of 7/8, 7/16, 3/4, dotted steps, 5:4 and 7:4",
+    "Written lengths: halving, doubling, Shorten by and Lengthen by, rests, pickup bar, sheet cleaning, MusicXML units, fermatas and hairpins, with lengths shorter than a 1/64 and longer than a whole note",
+    "Math.Clamp with a lowest value that can be above the highest: playback range, overview cells, hit test, frets and strings, piano roll zoom and scrolling, key moves, equal cuts, equal parts. Every one has a guard, or its values cannot cross (the settings check refuses a shortest part above the longest)",
+    "Divisors that can be zero: hairpins, tempo line, key guess, velocity lane, played bars, notes per second, page spread, waveform strip, clicks, preview bars, zoom. Each has a guard or a lowest value",
+    "Whole-number size limits: audio render percent (counted as a decimal number), sample counts, MIDI bar steps, ticks",
+    "The peaks of a backing audio file use a whole number of samples for 20 ms; exact at every usual speaker rate, because the file is brought to the speakers' rate first",
+    "Looked at and not written down: the tempo beside a practice file in the results is worked out from the already rounded tempo of the song (92.5 at 70% says 64, the file plays 64.75). All tempos are shown as whole numbers, so the difference is under one beat per minute"
+  ],
+  "already_known": [
+    "R4-E06-004",
+    "R1-C10-012",
+    "R1-C10-011",
+    "R3-D03-012",
+    "R4-E15-008",
+    "R7-H07-004",
+    "R7-H16-007",
+    "R4-E07-002",
+    "R3-D06-004",
+    "R2-B14-007",
+    "R1-C01-016",
+    "R3-D06-002",
+    "R9-K01-002",
+    "R1-C11-006",
+    "R3-D18-003"
+  ],
+  "not_checked": [
+    "Nothing was run: no test, no app, no sound. The values were followed through the code by hand",
+    "The arithmetic of the AudioAddon (beats, pitch curves) was read for halves, edges and zero divisors, but its results were not compared with real recordings",
+    "Rounding inside alphaTab, MeltySynth, DryWetMidi and Windows was looked at only where the app uses the number"
+  ],
+  "findings": [
+    {
+      "id": "R9-K16-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Shorten by makes very short notes longer",
+      "problem": "Shorten by never goes below the length of a 1/64 note. A note that is already shorter than that is therefore made longer, up to a 1/64. In the piano roll this happens to notes that sound very short, such as clipped notes of a MIDI file or of a recording: at 60 BPM every note under about 62 ms. If you shorten a whole phrase by 25 percent, the long notes get shorter and the shortest ones get longer, while the window says that all are made 25% shorter. In the score the same happens to 1/128 notes of an opened file: they become 1/64 notes and push the music after them on.",
+      "proof": "src/GuitarProWizard.Core/Editing/LengthByCommand.cs:58 (TicksAfter): return (int)Math.Max(target, ShortestTicks), with ShortestTicks = 3840 / 64 = 60 at :29; the old length is not looked at. Piano roll: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:246 (LengthBy) calls it with the note's own sound length. An example of 40 ticks less 25 percent: target 30, result 60, which differs from 40, so the note is changed (:247) and written with 60 ticks (:253). Such lengths are normal in the roll: src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs:90 takes the exact sound length (src/GuitarProWizard.Core/Editing/NoteLength.cs:28), which src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:84 keeps from 1 tick up when a MIDI file is read, and a recording keeps every note from 20 ms (src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:51), which is 19 ticks at 60 BPM. Score: src/GuitarProWizard.Core/Editing/LengthByCommand.cs:76-77 (LengthFor): a 1/128 is 30 ticks, the target becomes 60 and the closest length is a 1/64. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:256 (Resize) then takes the time from the rests behind it, and in a full bar src/GuitarProWizard.Core/Editing/RhythmCommands.cs:103 (Apply) tries to push the music on. The previews promise shorter notes (src/GuitarProWizard.Core/Editing/RollLengthByTool.cs:73, src/GuitarProWizard.Core/Editing/LengthByTool.cs:89). docs/manual/guide.md:1014 says 'Makes each selected note shorter by an amount' and docs/manual/guide.md:1023 'never below a 1/64 note', but not that a shorter note is made longer. The tests start only from quarter notes (tests/GuitarProWizard.Tests/Editing/LengthByTests.cs).",
+      "how_to_see": "Open a MIDI file at 60 BPM with a note that sounds 40 ms in a track that is not drums, select it in the piano roll and choose Shorten by (piano roll), Percent, 25. The note is drawn and sounds longer than before.",
+      "root_cause": "The lowest length is applied to the result without asking whether the note was below it already.",
+      "fix": "In LengthByCommand.TicksAfter, when shortening, use the smaller of the old length and 60 ticks as the lowest value: Math.Max(target, Math.Min(oldTicks, ShortestTicks)). In the piano roll such a note is then left out when its sound length stays the same, because LengthBy must not write a new written length for it either: compare the result with the sound length alone when shortening. In LengthFor of the score return the note's own length when it is below a 1/64 already, so IsChanged is false; do this together with R3-D06-002, which changes the same lines for the longest lengths. Add to the guide: a note that is shorter than a 1/64 already stays as it is. Tests in LengthByTests: a roll note with a sound length of 40 ticks keeps 40 with Percent 25 while a quarter beside it becomes 720; alone it is refused with the sentence that no note changes; a 1/128 in the score is not changed.",
+      "open_task": null
+    }
+  ]
+}

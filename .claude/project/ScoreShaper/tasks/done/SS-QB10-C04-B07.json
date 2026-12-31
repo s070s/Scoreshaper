@@ -1,0 +1,325 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C04-B07",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.4687753792223,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C09-B18"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T20:46:36Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "9597aa5f",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:09Z",
+      "updated_at": "2026-12-26T21:21:33Z",
+      "completed_at": "2026-12-26T21:21:33Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "9597aa5f"
+  },
+  "task": {
+    "title": "Fix R10-L12-002: With a fixed number of bars per line, busy bars are pressed together until the fret numbers lie on top of each other, instead of being drawn s…",
+    "objective": "R10-L12-002: In src/GuitarProWizard.Core/Sheets/SheetWriter.cs use the smaller drawing for a fixed number N too. Measure first: draw the tidied copy with the number set to 0, with alphaTab's Display.StretchForce at 0 (then a bar takes only the least width at which its numbers do not touch, MinStretchForce) and with a line break behind every N-th drawn bar (Track.LineBreaks of every drawn track; a joined rest counts as one bar). When every such line holds its N bars, the size is large enough. Try 1, 0.85, 0.75 and 0.65 in this order and take the first that fits; then draw as today with N at that size, and keep the tuning and chord boxes at the normal size as FitTwoBarsPerLine does (WithNormalHeader). When even 0.65 does not fit, draw at 0.65 with N and with line breaks at the ends of the measured lines, so only the full lines get fewer bars and every group of N bars still starts a line. Take the added line breaks out again after the drawing, because the same copy is drawn several times. Do not use SystemsLayoutMode.UseModelLayout: with it alphaTab shares the line by the bars' own scale and not by their content (PageViewLayout.ShouldApplyBarScale), which would change every calm line. Do not measure with the normal distance either: many lines that can be read well today would become smaller for nothing. SheetRules.FitTwoBarsApplies keeps its meaning. Correct the words in the guide (docs/manual/guide.md:176 and 678) and in src/GuitarProWizard.App/SettingsPage.xaml: a busy line is drawn smaller, and when that is not enough it gets fewer bars; the hint above 4 can then go. Tests in SheetTests: a part with four bars of 1/16 notes on fret 12 and BarsPerLine 4 is drawn with MusicSize below 1; the same part with 8 bars per line has fewer than 8 bars on a line at 0.65, and bar 9 starts a line; a calm part with BarsPerLine 4 gives the same file as before; the copy has no line breaks left after the drawing; the test with 1 bar per line stays.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L12-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Sheets/SheetWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Sheets/SheetTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.Sheets.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-L12-002 (medium, functional): A teacher sets Bars per line to 4, so that every line of the sheet holds a phrase. In calm bars this looks good. When a line has fast notes, the bars get no more room and the notes no smaller size: the fret numbers and note heads move into each other and cannot be read any more. The guide and the hint in the settings say something else: 'above 4 the notes get small', 'Many bars on a line make small notes'. In truth they never get smaller, and it happens with 3 or 4 bars too, where no hint is shown. The switch 'Fit at least 2 bars per line', which does draw busy music smaller, is off as soon as a number is chosen. Estimated on one track of each of the 1,162 songs: with 4 bars per line about 3,400 of 40,600 lines in 521 songs have three or more numbers over each other; with 8 bars nearly every second line. Print, PDF and PNG from the Editor do the same with View > Bars per line. Fix: In src/GuitarProWizard.Core/Sheets/SheetWriter.cs use the smaller drawing for a fixed number N too. Measure first: draw the tidied copy with the number set to 0, with alphaTab's Display.StretchForce at 0 (then a bar takes only the least width at which its numbers do not touch, MinStretchForce) and with a line break behind every N-th drawn bar (Track.LineBreaks of every drawn track; a joined rest counts as one bar). When every such line holds its N bars, the size is large enough. Try 1, 0.85, 0.75 and 0.65 in this order and take the first that fits; then draw as today with N at that size, and keep the tuning and chord boxes at the normal size as FitTwoBarsPerLine does (WithNormalHeader). When even 0.65 does not fit, draw at 0.65 with N and with line breaks at the ends of the measured lines, so only the full lines get fewer bars and every group of N bars still starts a line. Take the added line breaks out again after the drawing, because the same copy is drawn several times. Do not use SystemsLayoutMode.UseModelLayout: with it alphaTab shares the line by the bars' own scale and not by their content (PageViewLayout.ShouldApplyBarScale), which would change every calm line. Do not measure with the normal distance either: many lines that can be read well today would become smaller for nothing. SheetRules.FitTwoBarsApplies keeps its meaning. Correct the words in the guide (docs/manual/guide.md:176 and 678) and in src/GuitarProWizard.App/SettingsPage.xaml: a busy line is drawn smaller, and when that is not enough it gets fewer bars; the hint above 4 can then go. Tests in SheetTests: a part with four bars of 1/16 notes on fret 12 and BarsPerLine 4 is drawn with MusicSize below 1; the same part with 8 bars per line has fewer than 8 bars on a line at 0.65, and bar 9 starts a line; a calm part with BarsPerLine 4 gives the same file as before; the copy has no line breaks left after the drawing; the test with 1 bar per line stays."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-L12-002: In src/GuitarProWizard.Core/Sheets/SheetWriter.cs use the smaller drawing for a fixed number N too. Measure first: draw the tidied copy with the number set to 0, with alphaTab's Display.StretchForce at 0 (then a bar takes only the least width at which its numbers do not touch, MinStretchForce) and with a line break behind every N-th drawn bar (Track.LineBreaks of every drawn track; a joined rest counts as one bar). When every such line holds its N bars, the size is large enough. Try 1, 0.85, 0.75 and 0.65 in this order and take the first that fits; then draw as today with N at that size, and keep the tuning and chord boxes at the normal size as FitTwoBarsPerLine does (WithNormalHeader). When even 0.65 does not fit, draw at 0.65 with N and with line breaks at the ends of the measured lines, so only the full lines get fewer bars and every group of N bars still starts a line. Take the added line breaks out again after the drawing, because the same copy is drawn several times. Do not use SystemsLayoutMode.UseModelLayout: with it alphaTab shares the line by the bars' own scale and not by their content (PageViewLayout.ShouldApplyBarScale), which would change every calm line. Do not measure with the normal distance either: many lines that can be read well today would become smaller for nothing. SheetRules.FitTwoBarsApplies keeps its meaning. Correct the words in the guide (docs/manual/guide.md:176 and 678) and in src/GuitarProWizard.App/SettingsPage.xaml: a busy line is drawn smaller, and when that is not enough it gets fewer bars; the hint above 4 can then go. Tests in SheetTests: a part with four bars of 1/16 notes on fret 12 and BarsPerLine 4 is drawn with MusicSize below 1; the same part with 8 bars per line has fewer than 8 bars on a line at 0.65, and bar 9 starts a line; a calm part with BarsPerLine 4 gives the same file as before; the copy has no line breaks left after the drawing; the test with 1 bar per line stays."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C09-B18: this fix stands on it.",
+      "Root cause R10-L12-002: A fixed number of bars is passed on without asking whether the bars have room, and the step that draws busy music smaller works only without a fixed number.",
+      "Proof R10-L12-002: src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:146 (PrintSettings) hands the number to alphaTab. AlphaTab.Rendering.Layout/VerticalLayoutBase.cs (_createStaffSystem) looks at the width of a line only when the number is -1; with a fixed number it adds bars until the number is reached. _scaleToWidth in the same file then shares the width of the page between the bars, and AlphaTab.Rendering.Glyphs/MultiVoiceContainerGlyph.cs:59-63 (ScaleToWidth) turns that width into the distance of the notes with SpaceToForce (AlphaTab.Rendering.Staves/BarLayoutingInfo.cs:370) without comparing it with MinStretchForce, the smallest distance at which the numbers do not touch; only the first layout uses that value (MultiVoiceContainerGlyph.cs:149). The size of the music stays 1: src/GuitarProWizard.Core/Settings/WizardSettings.cs:368 (FitTwoBarsApplies) switches the smaller drawing off when a number is set, src/GuitarProWizard.Core/Sheets/SheetWriter.cs:67 obeys it, and the test tests/GuitarProWizard.Tests/Sheets/SheetTests.cs:436 (SheetWriter_FitTwoBarsPerLineWithFixedBarsPerLine_KeepsTheNoteSize) expects it, with one bar per line, where nothing can be too narrow. The texts that say the opposite: docs/manual/guide.md:176 and src/GuitarProWizard.App/SettingsPage.xaml:720 (shown only above 4: src/GuitarProWizard.App/ViewModels/SettingsViewModel.Sheets.cs:59). Worked out for 'Soundgarden-Spoonman', Lead Guitar, bars 1 to 4 on A4 at normal size: the 92 numbers on one string alone are 965 drawing units wide in Arial 14, the whole width of the music is 926 units, so they must overlap whatever the layout does. R3-D15-004 is why many Guitar Pro songs get four bars without being asked; its repair does not help a user who chooses the number.",
+      "Other findings named here: R3-D15-004 = task SS-QB-C09-B18 (Songs from Guitar Pro 7 and 8 always count as 'four bars per line chosen', so Auto and the Printed sheets setting are ignored for them).",
+      "Settled (R10-L12-002): You ask for 8 bars on every line, but the fast bars of a song cannot be read that way even at the smallest note size. What should the sheet do? -> Draw the notes smaller, and put fewer bars on a line that is still too full (A sheet is made to be read. Calm lines keep the chosen number, and only lines that nobody could read get fewer bars.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-L12-002 no longer happens. How to see it: Open 'Soundgarden-Spoonman-05-24-2026.gp', set View > Bars per line to 4, print the Lead Guitar as PDF and look at the first line. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SheetTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

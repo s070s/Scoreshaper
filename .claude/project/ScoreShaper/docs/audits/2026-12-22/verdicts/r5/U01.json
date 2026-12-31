@@ -1,0 +1,30 @@
+{
+  "id": "U01",
+  "round": "r5",
+  "verdicts": {
+    "R5-U01-001": {
+      "verdict": "changed",
+      "severity": "low",
+      "title": "Printed practice sheets leave out the second verse when every note is the same, although its words are different",
+      "problem": "You print a song for singing together. The two presets for printable sheets make one part per section, 'each once'. When verse 2 has the same notes as verse 1 in every track, drums too, but other words, it counts as a repeat: it gets no sheet and is missing in the PDF for the whole song. The results do list it, as 'Same music as' the first one, but nothing says that other words were left out. It needs a song in which no track changes a single note between the verses, so it is not common, and the original song keeps its words.",
+      "fix": "Look at the words only when they are printed: PDF sheets are on and Lyrics is on under Notation. Then a part, or a block of repeated bars, is left out only when its words on the kept tracks are the same as those of the one that stays, or when it has no words itself (look at the one that is really left out, because Which repeats = Last keeps the later one). Keep this apart from the note comparison: a small Core function that gives the words of a list of bars as one text (all verses, trimmed), asked in DuplicateRemover.MarkSameParts and RepeatScanner.FindEarlierCopy after SameMusic said yes; a group then holds only parts with the same words. Runs without sheets stay as they are: there the point is to practise each riff once, and a guitarist would otherwise get the same riff again for every verse. Leave 'Also across songs', the riff list and Skip same music alone. Add to the Repeats paragraph of the guide: 'Words do not count, except when PDF sheets are made: then a verse with other words stays.' Tests with sheets on: same notes and other words give two parts, both in the song PDF; same words give one; a later part without words is left out; with Keep = Last the part with words is not lost; Lyrics off gives one; sheets off gives one as today.",
+      "why": "True: src/GuitarProWizard.Core/Music/MusicReader.cs:70-74 keeps no words and DuplicateRemover.cs:255 groups by notes only. Low instead of medium: guide.md:2199-2203 says what is compared (notes, rhythm, techniques, dynamics, all tracks together), the left-out part is a row in the results, and all tracks must be identical. The proposed fix for every preset that leaves out repeats would give guitarists the same riff again for each verse, so it is narrowed to runs that print the words; it also lost words with Keep = Last."
+    },
+    "R5-U01-002": {
+      "verdict": "changed",
+      "fix": "Add one line 'Moved keys' to the 2.9.0 block of release/CHANGELOG.txt, in the way of line 199: Time signature Ctrl+T (was Ctrl+M), Tempo Ctrl+M (was Ctrl+T), sharp Ctrl+9 (was Ctrl+Shift+3), flat Ctrl+7 (was Ctrl+Shift+B), natural Ctrl+8 (was Ctrl+Shift+N), Fretboard Ctrl+F6 (was Ctrl+9), New track Ctrl+Shift+N (was Ctrl+7), New part Ctrl+Shift+3 (was Ctrl+8), Double dot Ctrl+. (was Shift+.), Loop F9 (was F4), Keep note Ctrl+F4 (was F9). Take Loop, Keep note and Tempo out of the line 'New keys', where they stand as if they had no key before. End with 'You can choose your own keys under All settings > Editor keys.' Add one step to the release list: compare the default keys with those of the last tag and name each change in the CHANGELOG.",
+      "why": "Compared every key row of the tags v2.8.0 and v2.9.0 (EditorKeys.cs and EditorTools.cs): exactly these eight moved keys are named nowhere in release/CHANGELOG.txt:25-30, and the old keys do run other actions now (EditorTools.cs:643 and :647, EditorKeys.cs:499-501). The fix missed the swap of Tempo and Time signature: Tempo had Ctrl+T, and the list calls Ctrl+M a new key."
+    },
+    "R5-U01-003": {
+      "verdict": "changed",
+      "fix": "Add one question 'How do I remove ScoreShaper?' to 'Questions and problems' in the guide and two lines to both quick starts: 'Close ScoreShaper and delete its files: the folder ScoreShaper-<version> from the zip, or, when you put ScoreShaper.exe into a folder with other things, only the files that came with it. Delete its shortcut too. To remove your settings, presets, templates, logs and backup copies as well, press Windows+R, type %AppData%, press Enter and delete the folder ScoreShaper there; then do the same with %LocalAppData%. Your songs and results are in your own folders and stay. The Demo and the full version share these two folders.' Write it together with R2-U10-002. No new button is needed. Test: the guide and both quick starts contain the question and both folder names.",
+      "why": "Confirmed: no text in docs/manual/guide.md or release speaks of removing the program, and the settings, logs, backup copies and help stay in %AppData%\\ScoreShaper and %LocalAppData%\\ScoreShaper (SettingsStore.cs:39, EditorBackups.cs:67, CrashLog.cs:24, HelpTexts.cs:44). R1-C15-012 and R2-U10-002 do not cover it. The proposed text 'delete its folder' is dangerous: release/QUICK-START.txt:16 tells users to put ScoreShaper.exe 'in any folder', which can be one with their own files."
+    },
+    "R5-U01-004": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-U10-008",
+      "why": "R1-U10-008 has the same title, the same lines (EditorBackups.RestoreQuestion takes only the name; AskRestore) and the same fix: show the time of the copy and say when the song's file is newer."
+    }
+  },
+  "extra": []
+}

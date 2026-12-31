@@ -1,0 +1,1292 @@
+[
+ {
+  "id": "SS-REL-260-FIX-HELPER",
+  "title": "Fix: song opens after a force-stopped run (shared helper)",
+  "objective": "Add one shared helper to the hidden-desktop capture scripts that clears or answers the crash-recovery question, so a song opens even after a force-stopped run. This is the first step of the release.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "A shared helper in editor-lib.ps1 answers the recovery question by pressing the existing Discard choice through UI Automation, as capture-roll-walk.ps1 does.",
+   "session.ps1 removes at the end of every run only the Backups copies that run made (the folder is listed before and after).",
+   "The Claude desktop AppData private-copy rule stays: runs write there and the owner's real settings stay untouched.",
+   "The change is committed first in the .claude/project folder as s070s, because the walk depends on it."
+  ],
+  "ac": [
+   {
+    "description": "Helper exists and capture-roll-walk.ps1 uses it instead of its inline Approve-Dialog block",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "session.ps1 lists Backups before and after a run and removes only the new copies",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "Parse check of the changed scripts passes",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0023: What exactly fails today on the hidden desktop after a force-stopped run? → A crash-recovery copy in %LOCALAPPDATA%\\ScoreShaper\\Backups makes the next start show a recovery question that blocks opening a song",
+   "Settled RL-0024: Where is the fix: in the app, in the media-pipeline scripts, or both? → In the scripts: every capture script clears or answers the recovery copy through a shared helper",
+   "Settled RL-0025: How does the helper answer the recovery question? → Press the existing \"Discard\" choice through UI Automation, as capture-roll-walk.ps1 does",
+   "Settled RL-0026: Is the Backups folder cleaned by session.ps1 at the end of every run? → Yes, only the copies the run made, listed before and after",
+   "Settled RL-0032: Is a hidden-desktop failure that cannot be fixed a release blocker? → Yes, the walk is the proof; fix or find another way before shipping",
+   "Settled RL-0033: Is the AppData copy rule (Claude desktop %APPDATA% is a private copy) kept? → Yes, runs write there and the owner's real settings stay untouched",
+   "Settled RL-0034: Where is the fix committed? → In the .claude/project folder, first, since the walk depends on it"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/media-pipeline/editor-lib.ps1",
+    "purpose": "new shared recovery helper"
+   },
+   {
+    "path": "ScoreShaper/media-pipeline/session.ps1",
+    "purpose": "list Backups before and after, remove only new copies"
+   },
+   {
+    "path": "ScoreShaper/media-pipeline/capture-lib.ps1",
+    "purpose": "Approve-Dialog is used by the helper"
+   },
+   {
+    "path": "ScoreShaper/media-pipeline/capture-roll-walk.ps1",
+    "purpose": "replace the inline Discard block with the helper"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "pwsh -NoProfile -Command \"foreach($f in 'editor-lib','session','capture-roll-walk'){[void][scriptblock]::Create((Get-Content -Raw ScoreShaper/media-pipeline/$f.ps1))}\"",
+    "purpose": "parse check"
+   }
+  ]
+ },
+ {
+  "id": "SS-REL-260-FIX-WIRE",
+  "title": "Fix: every capture script uses the helper and the force-stop proof passes",
+  "objective": "Make capture-menus, capture-editor, capture-shots and capture-release-smoke call the shared helper, then prove it by force-stopping a run and starting the next one.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "capture-menus, capture-editor, capture-shots and capture-release-smoke all call the helper before opening a song.",
+   "Proof: stop the app process by PID mid-run, start the next run, and the song opens in the same script with no human step.",
+   "No changelog line: this is a test-script change."
+  ],
+  "ac": [
+   {
+    "description": "The four scripts call the helper",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "After a PID force-stop the next run opens the song with no human step",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0027: Does the same fix cover capture-menus, capture-editor, capture-shots and capture-release-smoke? → Yes, all of them use the shared helper",
+   "Settled RL-0028: What proves the fix works? → Force-stop a run, start the next one, and the song opens in the same script with no human step",
+   "Settled RL-0029: How is the force stop reproduced? → Stop the app process by PID mid-run, as the earlier failures happened",
+   "Settled RL-0030: Is the fix part of 2.6.0 content (changelog line) or invisible? → Invisible: it is a test script change"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/media-pipeline/capture-menus.ps1",
+    "purpose": "call the helper"
+   },
+   {
+    "path": "ScoreShaper/media-pipeline/capture-editor.ps1",
+    "purpose": "call the helper"
+   },
+   {
+    "path": "ScoreShaper/media-pipeline/capture-shots.ps1",
+    "purpose": "call the helper"
+   },
+   {
+    "path": "ScoreShaper/media-pipeline/capture-release-smoke.ps1",
+    "purpose": "call the helper"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "powershell -File <script>",
+    "purpose": "run the script alone on a quiet PC through heavy.mjs where it is CPU heavy"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-FIX-HELPER"
+  ]
+ },
+ {
+  "id": "SS-REL-260-MERGE",
+  "title": "Merge waiting green Dependabot pull requests",
+  "objective": "Before the walk, merge every green Dependabot pull request that waits, following SS-UPKEEP-MONTHLY, so 2.6.0 carries the merged packages. If none waits, note it and go on.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Run gh pr list; judge each pull request by the local check of SS-UPKEEP-MONTHLY.",
+   "The yearly check (SS-UPKEEP-YEARLY) is not done here: it comes after the release."
+  ],
+  "ac": [
+   {
+    "description": "No green pull request waits and build and tests pass on main",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0009: Do the monthly Dependabot merge and the yearly check come before the 2.6.0 walk? → The merge first when a green pull request waits, the yearly check after the release",
+   "Plain rule: the monthly rules in SS-UPKEEP-MONTHLY decide what is green, how it is merged and what is recorded."
+  ],
+  "files": [
+   {
+    "path": "Directory.Packages.props",
+    "purpose": "package versions"
+   },
+   {
+    "path": "MAINTAINING.md",
+    "purpose": "Upgrade a package"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "gh pr list",
+    "purpose": "list waiting pull requests"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-FIX-WIRE"
+  ]
+ },
+ {
+  "id": "SS-REL-260-COMPAT",
+  "title": "Check settings, presets, notices and rounding against 2.5.0",
+  "objective": "Check that 2.5.0 settings and presets files load in 2.6.0 without a message, saved custom keys keep working, a 2.6.0 settings.json loads in the 2.5.0 build, and the notices and rounding list stay true.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Load a 2.5.0 settings.json and presets.json in the current build: no message, same values.",
+   "Saved custom keys still work; a moved default key is written down for the changelog.",
+   "THIRD-PARTY-NOTICES.txt changes only if the lock files differ from 2.5.0.",
+   "NotePerformanceRounding.cs gets a line only if a fix added a MIDI-only value.",
+   "A 2.6.0 settings.json loads in the 2.5.0 build (the v2.5.0 tag build)."
+  ],
+  "ac": [
+   {
+    "description": "Tests or a probe load the 2.5.0 files without a message",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Lock-file diff against 2.5.0 is empty or the notices are updated",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "2.6.0 settings load in the 2.5.0 build",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0014: Do old settings and presets files from 2.5.0 keep working in 2.6.0 without a message? → Yes, checked by loading a 2.5.0 settings.json and presets.json",
+   "Settled RL-0015: Does a changed key or menu name break saved key settings from 2.5.0? → Saved custom keys keep working; a moved default key is listed in the changelog",
+   "Settled RL-0020: Is the EULA or the third-party notices text changed for 2.6.0? → Only the notices if the lock files differ from 2.5.0",
+   "Settled RL-0022: Does 2.6.0 raise the Guitar Pro rounding warnings or the list of \"MIDI-only values\"? → Not unless a fix added a MIDI-only value; then a line in NotePerformanceRounding.cs",
+   "Settled RL-0146: Do 2.6.0 settings files open in 2.5.0? → Checked in the walk: a 2.6.0 settings.json loads in the 2.5.0 build"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/NotePerformanceRounding.cs",
+    "purpose": "MIDI-only value lines"
+   },
+   {
+    "path": "release/THIRD-PARTY-NOTICES.txt",
+    "purpose": "notices"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Settings\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Preset\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-FIX-WIRE"
+  ]
+ },
+ {
+  "id": "SS-REL-260-TAG-250",
+  "title": "Tag v2.5.0 on the old state",
+  "objective": "Create the local git tag v2.5.0 on commit 0e18af48 so a rollback and the 2.5.0 comparison builds have a fixed point.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Tag v2.5.0 exists on 0e18af48 (pushed with the release push)."
+  ],
+  "ac": [
+   {
+    "description": "git rev-parse v2.5.0 prints a commit starting 0e18af48",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0145: Does the tag v2.5.0 exist for the old state? → Create v2.5.0 on 0e18af48 now"
+  ],
+  "files": [
+   {
+    "path": ".git",
+    "purpose": "tag"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "git tag v2.5.0 0e18af48",
+    "purpose": "create the tag"
+   },
+   {
+    "command": "git rev-parse v2.5.0",
+    "purpose": "verify"
+   }
+  ]
+ },
+ {
+  "id": "SS-REL-260-VERSION",
+  "title": "Set the version to 2.6.0",
+  "objective": "Change the version in Directory.Build.props to 2.6.0.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Directory.Build.props carries 2.6.0 and the app builds."
+  ],
+  "ac": [
+   {
+    "description": "Build passes and the app reports 2.6.0",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0013: Is the version 2.6.0 or does the size of the changes call for 3.0.0? → 2.6.0, as the plan says"
+  ],
+  "files": [
+   {
+    "path": "Directory.Build.props",
+    "purpose": "version"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ]
+ },
+ {
+  "id": "SS-REL-260-CHANGELOG",
+  "title": "Write the 2.6.0 changelog entry",
+  "objective": "Write the 2.6.0 entry in release/CHANGELOG.txt: headline, areas, about 30 lines, plain feature lines only.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Heading 2.6.0 (2026-12) with the one line headline.",
+   "Grouped by area: Start, Editor, Piano roll, Audio, Menus and keys, Speed; about 30 lines.",
+   "Names the visible changes: Play pauses and Stop returns to the start, key moves, removed Select alternating, renamed items, the Tie to next fix, and one brief faster start-up sentence.",
+   "No counts of fix tasks, no numbers for speed, no price, no known limits."
+  ],
+  "ac": [
+   {
+    "description": "CHANGELOG.txt has the entry with the areas and at most about 30 lines",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0007: Does the SS-PERF performance work already on main (cold start 3.1 to 1.15 s, memory 456 MB) count as part of 2.6.0? → Yes, it ships in 2.6.0 and the changelog says so briefly",
+   "Settled RL-0010: Which month does the changelog heading carry? → 2026-12, as it ships this month",
+   "Settled RL-0016: Which audit changes does the owner notice first, and are they listed by name in the changelog? → Yes: Play pauses and Stop returns to the start, key moves, removed Select alternating, renamed items",
+   "Settled RL-0017: Is \"Select alternating\" removal (Ctrl+Shift+L now opens Select with offset) noted as a removal? → Yes, one line in the changelog",
+   "Settled RL-0018: Are the 282 fix subtasks named as a count in the changelog or store texts? → No, plain feature lines only",
+   "Settled RL-0019: Are the performance numbers (start 1.15 s, memory 456 MB) quoted in the store texts? → No numbers, a sentence that start-up and editing are faster",
+   "Settled RL-0086: How is the 2.6.0 entry headed? → 2.6.0 (2026-12) and one line saying what the release is, like the earlier ones",
+   "Settled RL-0087: What is the one-line headline? → \"Tidier menus, fewer rough edges and a faster start.\"",
+   "Settled RL-0088: How are the entries grouped? → By area: Start, Editor, Piano roll, Audio, Menus and keys, Speed",
+   "Settled RL-0089: How many lines at most? → About 30",
+   "Settled RL-0090: Which fixes get their own line? → Visible behaviour changes and anything that changed a song's notes or sound",
+   "Settled RL-0091: Is the Critical (Tie to next with several notes rewrote other notes' pitch) named? → Yes, plainly, since it altered notes",
+   "Settled RL-0092: Are known limits (big-song open 1.34 s with short freezes, library run about 2 GB) in the changelog? → No, they are in the guide's Performance notes if at all",
+   "Settled RL-0093: Is the one … sign and fraction style (1/8) used in the changelog? → Yes, the same style rules as the app"
+  ],
+  "files": [
+   {
+    "path": "release/CHANGELOG.txt",
+    "purpose": "changelog"
+   },
+   {
+    "path": "docs/audits/2026-12",
+    "purpose": "audit findings to name changes (.claude/project folder)"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-COMPAT",
+   "SS-REL-260-VERSION"
+  ]
+ },
+ {
+  "id": "SS-REL-260-GUIDE-TEXT",
+  "title": "Update the guide text for the audit changes",
+  "objective": "Update docs/manual/guide.md for transport, Shortcuts, key moves, renamed tools and error sentences; regenerate the key block.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Guide text matches the audit changes; the generated key block is regenerated, not hand-edited.",
+   "The Shortcuts page comes from the key table.",
+   "The guide is rebuilt by make-release.ps1 (make-manual.ps1)."
+  ],
+  "ac": [
+   {
+    "description": "Key block regenerated and guide tests pass",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0097: Is the change in the key layout also noted in the guide's Shortcuts page? → Yes, regenerated from the key table",
+   "Settled RL-0136: How is the guide HTML rebuilt? → By make-release.ps1 (make-manual.ps1) from docs/manual/guide.md",
+   "Settled RL-0137: Does the guide change for the audit changes? → Yes: transport, Shortcuts, key moves, renamed tools, error sentences",
+   "Settled RL-0138: Is the generated key block regenerated and not hand-edited? → Yes"
+  ],
+  "files": [
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "guide source"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Guide\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-CHANGELOG"
+  ]
+ },
+ {
+  "id": "SS-REL-260-SOUND-PROBE",
+  "title": "Sound proof tool: MIDI capture and rendered levels",
+  "objective": "Build the measuring helper: capture the MIDI events the app sends (note, velocity, length) through a MIDI loopback, replay a MIDI file as fake input, and render the played MIDI with FluidSynth to a WAV to read durations, peak level and silence.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "The helper reads note, velocity and length from the loopback.",
+   "A WAV render gives each note duration, peak level and silence where a Stop was; a note duration passes within 10 ms of the written length.",
+   "The app's MIDI events are the proof; the soundfont render is only for levels. No real keyboard take is needed."
+  ],
+  "ac": [
+   {
+    "description": "Helper run on a sample file reports expected numbers",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0059: What is measured for a played note? → The MIDI events the app sends (note, velocity, length) captured through a MIDI loopback and the rendered audio level",
+   "Settled RL-0060: How is the app's own sound captured without speakers? → Render the MIDI the app played with FluidSynth to a WAV (as the media pipeline does)",
+   "Settled RL-0061: Which numbers are checked in the WAV? → Duration of each note against the written length, peak level, and silence where a Stop was",
+   "Settled RL-0062: What tolerance is accepted for a note duration? → Within 10 ms of the written length",
+   "Settled RL-0068: Is the Windows GS Wavetable synth or a rendered soundfont used for the proof? → The app's MIDI events are the proof; a soundfont render is only for levels",
+   "Settled RL-0069: Is a recorded take of a real keyboard needed? → No, replay a MIDI file as fake input"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/media-pipeline/capture-playback.ps1",
+    "purpose": "existing playback capture to extend or reuse"
+   },
+   {
+    "path": "ScoreShaper/media-pipeline/make-short-sound.ps1",
+    "purpose": "existing FluidSynth render"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "powershell -File <script>",
+    "purpose": "run the script alone on a quiet PC through heavy.mjs where it is CPU heavy"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-FIX-WIRE"
+  ]
+ },
+ {
+  "id": "SS-REL-260-SOUND-A",
+  "title": "Measure sound fixes: tied notes, bend range, keyboard chord",
+  "objective": "Measure the tied-note fix (Randomize, Quantize), the bend range fix (QA-L10-005) and the keyboard-piano chord fix (L12-004, L14-004) with the sound probe.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Every sound fix of the SS-QA-FIX sound set has a measured value.",
+   "Tied note: save MIDI of a half note tied to a whole note after the tool and read the length in ticks.",
+   "Bend range: read pitch bend values and the range message from the MIDI output.",
+   "Chord: press two keys through UI Automation key events and read two overlapping note-ons."
+  ],
+  "ac": [
+   {
+    "description": "Measured values match the written values within tolerance",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0058: Which sound fixes are checked by measuring the output? → Every one in the SS-QA-FIX sound set: tied note lengths, bend range, chord on the keyboard piano, Stop all sound, loop drag, X18 playback findings",
+   "Settled RL-0063: How is the tied-note fix (Randomize, Quantize) measured? → Save MIDI of a half note tied to a whole note after the tool and read the length in ticks",
+   "Settled RL-0064: How is the bend range fix (QA-L10-005) measured? → Send the bend through the MIDI output and read pitch bend values and the range message",
+   "Settled RL-0065: How is the keyboard-piano chord fix (L12-004, L14-004) measured? → Press two keys through UI Automation key events and read two overlapping note-ons"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/media-pipeline/capture-playback.ps1",
+    "purpose": "playback capture"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "powershell -File <script>",
+    "purpose": "run the script alone on a quiet PC through heavy.mjs where it is CPU heavy"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-SOUND-PROBE"
+  ]
+ },
+ {
+  "id": "SS-REL-260-SOUND-B",
+  "title": "Measure sound fixes: Stop all sound, loop drag; record the table",
+  "objective": "Measure Stop all sound and loop drag (L03-006) with the sound probe and the X18 playback findings, then write the table in HANDOFF.md State.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Stop all sound: after a held note, read an all-notes-off or a note-off on every channel.",
+   "Loop drag: count loop restarts in the playback event log while a mark is dragged.",
+   "HANDOFF.md State holds a table of sound fix id and measured value.",
+   "A fix that cannot be measured is fixed or reverted before release, not listed as untested."
+  ],
+  "ac": [
+   {
+    "description": "Table exists with a value for every sound fix",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0066: How is Stop all sound measured? → After a held note, trigger it and read an all-notes-off or note-off on every channel",
+   "Settled RL-0067: How is Loop drag (L03-006) measured? → Count loop restarts in the playback event log while a mark is dragged",
+   "Settled RL-0070: Are the numbers kept after the release? → A table in HANDOFF.md State with the sound fix id and its measured value",
+   "Settled RL-0071: Is a sound fix that cannot be measured listed as untested in the changelog? → No; it is fixed or reverted before release"
+  ],
+  "files": [
+   {
+    "path": "HANDOFF.md",
+    "purpose": "State table (.claude/project folder)"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "powershell -File <script>",
+    "purpose": "run the script alone on a quiet PC through heavy.mjs where it is CPU heavy"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-SOUND-A"
+  ]
+ },
+ {
+  "id": "SS-REL-260-WALK-AUDIT-SCRIPT",
+  "title": "Write capture-audit-walk.ps1",
+  "objective": "Write capture-audit-walk.ps1 with one step per changed behaviour: one step per confirmed High finding and each visible Medium, transport, Shortcuts, renamed tools, Get started and Help.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Every menu in the icon menu style, both More buttons, KeyCap shortcut chips, transport with speed list, Get started tick and Shortcuts get a step with a picture and read text.",
+   "Transport: read the play position through the app's own status and a playback probe in two steps.",
+   "Shortcuts (Ctrl+F1): open it, search a key, compare the list text with the generated guide block.",
+   "Tools menu: read every name through UI Automation and compare to the registry.",
+   "Get started page and Help menu from the Editor are checked."
+  ],
+  "ac": [
+   {
+    "description": "Script parses and each step writes a pass or fail line, a picture and the text found",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0036: Which window and menu changes are build-checked only and need a first look? → Every menu in the icon menu style, both More buttons, KeyCap shortcut chips, transport with speed list, Get started tick, Shortcuts",
+   "Settled RL-0037: How is each window change checked? → A UI Automation walk with a picture of each window plus read text values",
+   "Settled RL-0039: Is a new walk script written for the audit changes (transport, Shortcuts, renamed tools)? → Yes, capture-audit-walk.ps1 with one step per changed behaviour",
+   "Settled RL-0047: Is the audit finding list reread to pick walk steps? → Yes, one step per confirmed High finding and each visible Medium",
+   "Settled RL-0048: How is the transport (Play pauses, Stop returns to the start, speed list 50-150 percent) checked? → Read play position through the app's own status and a playback probe in two steps",
+   "Settled RL-0049: How is the shortcut list (Ctrl+F1) checked? → Open it, search a key, and compare the list text with the generated guide block",
+   "Settled RL-0050: How are the renamed tools (sentence case, one … sign) checked? → Read every Tools menu name through UI Automation and compare to the registry",
+   "Settled RL-0055: Does the walk check the Get started page and the Help menu from the Editor? → Yes, QA-L01-006 fix"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/media-pipeline/capture-audit-walk.ps1",
+    "purpose": "new walk script"
+   },
+   {
+    "path": "docs/audits/2026-12",
+    "purpose": "findings list to pick steps (.claude/project folder)"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "powershell -File <script>",
+    "purpose": "run the script alone on a quiet PC through heavy.mjs where it is CPU heavy"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-FIX-WIRE",
+   "SS-REL-260-SOUND-B"
+  ]
+ },
+ {
+  "id": "SS-REL-260-WALK-EXTRA-SCRIPT",
+  "title": "Walk steps: devices, synth, save and reopen, audio, logs, start-up time",
+  "objective": "Add the remaining walk steps to the walk scripts: device list, GS Wavetable synth, save and reopen per file type, Audio pages, F1 guide, problem logs and start-up time.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "One scripted check that the MIDI device list loads (no real take).",
+   "One step opens the GS Wavetable synth and reports the refusal text; no fix in 2.6.0.",
+   "Save and reopen one song each as gp, mid and musicxml, in the Full only.",
+   "Audio pages: add-on missing shows the install text; installed finishes a check; the 2.0.0 add-on a buyer has is accepted.",
+   "Help > guide (F1) opens and shows 2.6.0.",
+   "No new file may appear in %LocalAppData%\\ScoreShaper\\logs.",
+   "Start-up time re-measured once on the zip with SCORESHAPER_PERF=1 against 1.15 s."
+  ],
+  "ac": [
+   {
+    "description": "Steps run in the walk and write their lines",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0042: Does the walk need the real MIDI keyboard (Focusrite USB MIDI) with an actual take? → No, the Core is tested with fake events; one scripted check that the device list loads",
+   "Settled RL-0043: Is the GS Wavetable synth (winmm 1 refusal) tested? → One step opens it and reports the refusal text; no fix in 2.6.0",
+   "Settled RL-0052: Does the walk save and reopen a song in each file type (gp, mid, musicxml)? → Yes, one save and reopen each, in the Full only",
+   "Settled RL-0054: Does the walk run the Audio pages with the add-on installed and missing? → Both: missing shows the install text, installed finishes a check",
+   "Settled RL-0056: Does the walk watch the problem logs (%LocalAppData%\\ScoreShaper\\logs) for new files? → Yes, none may appear",
+   "Settled RL-0057: Is the startup time re-measured on the zip? → Yes, once, with SCORESHAPER_PERF=1, against 1.15 s",
+   "Settled RL-0131: Does the 2.6.0 app accept the 2.0.0 add-on a buyer already has? → Yes, verified by the walk with the 2.0.0 zip",
+   "Settled RL-0139: Is the Help > guide (F1) opened on the walk to check it loads and shows 2.6.0? → Yes"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/media-pipeline/capture-audit-walk.ps1",
+    "purpose": "add steps"
+   },
+   {
+    "path": "ScoreShaper/media-pipeline/capture-release-audio.ps1",
+    "purpose": "audio pages"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "powershell -File <script>",
+    "purpose": "run the script alone on a quiet PC through heavy.mjs where it is CPU heavy"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-WALK-AUDIT-SCRIPT"
+  ]
+ },
+ {
+  "id": "SS-REL-260-WALK-RESTORE",
+  "title": "Walk step: the real recovery question",
+  "objective": "Add one scripted step that answers the real recovery question with Restore and checks the song comes back, as a buyer would see it.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "The step answers Restore and the edited song is back."
+  ],
+  "ac": [
+   {
+    "description": "Step passes in the walk",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0031: Does the walk also test the real recovery question once, as a buyer would see it? → Yes, one scripted step that answers it with Restore and checks the song comes back"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/media-pipeline/capture-audit-walk.ps1",
+    "purpose": "restore step"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "powershell -File <script>",
+    "purpose": "run the script alone on a quiet PC through heavy.mjs where it is CPU heavy"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-WALK-EXTRA-SCRIPT"
+  ]
+ },
+ {
+  "id": "SS-REL-260-FULLSUITE",
+  "title": "Full suite and budget tests on the release commit",
+  "objective": "Run the full suite once on the release commit and the budget tests once on a quiet PC.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Full suite passes through heavy.mjs --cache --gate.",
+   "Budget tests pass once on a quiet PC (SCORESHAPER_BUDGETS=1, Category=Budget)."
+  ],
+  "ac": [
+   {
+    "description": "Full suite and budget tests pass",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0073: When does the full suite run for release 2.6.0? → Once on the release commit through heavy.mjs --cache --gate",
+   "Settled RL-0075: Are the budget tests run for the release? → Yes, once on a quiet PC"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Tests",
+    "purpose": "all tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs --cache --gate -- dotnet test -c Release",
+    "purpose": "full suite once on the clean release commit"
+   },
+   {
+    "command": "SCORESHAPER_BUDGETS=1 dotnet test -c Release --filter Category=Budget",
+    "purpose": "budget tests, quiet PC"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-GUIDE-TEXT",
+   "SS-REL-260-WALK-RESTORE"
+  ]
+ },
+ {
+  "id": "SS-REL-260-LIBRARY",
+  "title": "Library check against the 2.5.0 build and a new baseline",
+  "objective": "Run the library check for 2.6.0 and for the v2.5.0 build on the same songs and presets, explain every difference, and record the 2.6.0 baseline in MAINTAINING.md.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Six presets over the input songs, run through heavy.mjs at idle priority on a quiet PC.",
+   "Same songs and presets on the 2.5.0 build, so a diff is real; any difference in a buyer's output is explained.",
+   "Fewer failures are fine, more are not.",
+   "The new 2.6.0 baseline replaces the baseline text in MAINTAINING.md."
+  ],
+  "ac": [
+   {
+    "description": "Failed counts per preset and refusal reasons are compared and written",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0021: Is the app's Guitar Pro or MIDI output different from 2.5.0 in a way a buyer's existing songs notice? → Checked by the library check against the 2.5.0 build and any difference is explained",
+   "Settled RL-0076: Is the library check run for 2.6.0? → Yes, six presets over the input songs, against a new 2.6.0 baseline",
+   "Settled RL-0077: Is the library baseline compared to a run of the 2.5.0 build too? → Yes, same songs, same presets, so a diff is real",
+   "Settled UP-0047/UP-0054/UP-0055 (see SS-UPKEEP-MONTHLY): the first new baseline is recorded at the 2.6.0 release walk."
+  ],
+  "files": [
+   {
+    "path": "MAINTAINING.md",
+    "purpose": "baseline text"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- <library check command from MAINTAINING.md>",
+    "purpose": "library run, output to a temp folder"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-FULLSUITE"
+  ]
+ },
+ {
+  "id": "SS-REL-260-REVIEW",
+  "title": "One review of the whole release diff",
+  "objective": "One reviewer pass (Opus) over the whole diff against 2.5.0, then fix every finding.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "The review covers the release scripts and settings files; every finding is fixed in one round.",
+   "Pictures and store text wording are not reviewed (owner's taste)."
+  ],
+  "ac": [
+   {
+    "description": "Review done and findings fixed",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0078: Is a review of the whole release diff done by the reviewer agent? → One Opus review of the whole diff against 2.5.0, focused on files of the release scripts and settings",
+   "Settled RL-0079: What does the review not cover? → Pictures, store text wording (owner's taste)"
+  ],
+  "files": [
+   {
+    "path": ".",
+    "purpose": "git diff v2.5.0..HEAD"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "git diff --stat v2.5.0..HEAD",
+    "purpose": "size of the diff"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-LIBRARY"
+  ]
+ },
+ {
+  "id": "SS-REL-260-BUILD-ZIP",
+  "title": "Build the Full and Demo zips for the walk",
+  "objective": "Build both editions with one make-release.ps1 run and unpack the Full zip for the walk.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "make-release.ps1 -Edition Both -SkipTests after the full-suite pass on the same clean tree.",
+   "The zip holds ScoreShaper-Guide.html built for 2.6.0.",
+   "The Demo QUICK-START changes only if the Start or transport text changed.",
+   "Wait for a quiet PC; no other session builds meanwhile.",
+   "If make-manual.ps1 refuses the guide because the pictures still carry 2.5.0 names, stop and report it to the main session: do not bypass the check."
+  ],
+  "ac": [
+   {
+    "description": "Both zips and checksums exist in release/out",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0074: Does make-release.ps1 run its tests, or -SkipTests since the full suite just passed? → -SkipTests after a pass on the same clean tree",
+   "Settled RL-0085: Does the release script run while another session builds? → No: wait for a quiet PC; heavy.mjs gates it",
+   "Settled RL-0120: Are both Full and Demo built by one make-release.ps1 run? → Yes, Edition Both",
+   "Settled RL-0122: Does the Demo QUICK-START need changes? → No, unless the Start or transport text changed",
+   "Settled RL-0126: Does the zip contain the guide HTML and its version? → Yes, ScoreShaper-Guide.html built for 2.6.0"
+  ],
+  "files": [
+   {
+    "path": "release/make-release.ps1",
+    "purpose": "release build"
+   },
+   {
+    "path": "release/out",
+    "purpose": "zips"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs --gate -- pwsh -File release/make-release.ps1 -Edition Both -SkipTests",
+    "purpose": "build both zips"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-REVIEW"
+  ]
+ },
+ {
+  "id": "SS-REL-260-WALK-RUN",
+  "title": "Run the live walk on the built Full zip",
+  "objective": "Run the walk on the hidden desktop on the built Full zip, alone on a quiet PC, and fix every failed step.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Scripts: capture-release-smoke, capture-release-tools, capture-release-audio, capture-roll-walk, capture-menus, capture-audit-walk.",
+   "The piano-roll walk repeats the 2.5.0 one (30 steps), steps 23 and 27 recorded as the earlier harness limits.",
+   "At most about 30 minutes; wheel and swipe on the hidden desktop and a real MIDI keyboard take are marked not testable.",
+   "Each step records pass or fail, one picture and the text found in a temp folder; a summary goes into HANDOFF.md.",
+   "A failed step is fixed and the walk is rerun from that step; a hidden-desktop failure that cannot be fixed blocks the release.",
+   "The old second-PC zip test is replaced by this smoke on the built zip."
+  ],
+  "ac": [
+   {
+    "description": "All steps pass",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0035: Which build is walked: the built zip, or the development build? → The built Full zip, unpacked from release/out",
+   "Settled RL-0038: Which scripts make up the walk? → capture-release-smoke, capture-release-tools, capture-release-audio, capture-roll-walk, capture-menus",
+   "Settled RL-0040: How many steps may a wall-clock walk take? → At most about 30 minutes, run alone on a quiet PC",
+   "Settled RL-0041: Which steps are marked \"not testable\" and accepted? → Wheel and swipe on the hidden desktop, a real MIDI keyboard take",
+   "Settled RL-0045: What is recorded per step? → A pass or fail line, one picture and the text found, in a temp folder and summarised in HANDOFF",
+   "Settled RL-0046: Does a failed walk step block the release or only the fix list? → A failed step is fixed and the walk is rerun from that step",
+   "Settled RL-0053: Does the walk repeat the old 2.5.0 piano-roll walk (30 steps)? → Yes, unchanged, with 23 and 27 recorded as the earlier harness limits",
+   "Settled RL-0084: Does the \"second PC\" zip test in the release checklist still apply? → No, replaced by the hidden-desktop smoke on the built zip"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/media-pipeline/capture-release-smoke.ps1",
+    "purpose": "smoke"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "powershell -File <script>",
+    "purpose": "run the script alone on a quiet PC through heavy.mjs where it is CPU heavy"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-BUILD-ZIP",
+   "SS-REL-260-WALK-RESTORE"
+  ]
+ },
+ {
+  "id": "SS-REL-260-WALK-DEMO",
+  "title": "Walk the Demo edition",
+  "objective": "Run a shorter walk on the Demo zip: start, open, edit, the limit message, no save, and the smoke on its zip.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Demo walk steps pass; capture-release-smoke.ps1 passes on both zips."
+  ],
+  "ac": [
+   {
+    "description": "Demo walk passes",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0044: Does the walk include the Demo edition? → Yes, a shorter walk: start, open, edit, the limit message, no save",
+   "Settled RL-0121: Is the Demo edition smoke-tested on its zip? → Yes, capture-release-smoke.ps1 on both zips"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/media-pipeline/capture-release-smoke.ps1",
+    "purpose": "smoke on the Demo zip"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "powershell -File <script>",
+    "purpose": "run the script alone on a quiet PC through heavy.mjs where it is CPU heavy"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-WALK-RUN"
+  ]
+ },
+ {
+  "id": "SS-REL-260-ADDON",
+  "title": "Rebuild the Audio Add-on 2.6.0",
+  "objective": "Rebuild the Audio Add-on at 2.6.0 (AudioAddonJob.cs changed), run its accuracy gate and check compatibility.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Add-on version 2.6.0; the add-on keeps following the app version.",
+   "make-addon.ps1 runs the accuracy gate; it must not drop more than 2 points.",
+   "Contract version stays 1 and is checked; it works with 2.5.0 and older apps.",
+   "The line becomes: the add-on works with ScoreShaper 2.0.0 and later.",
+   "The old 2.0.0 add-on is replaced on the channel (newest only)."
+  ],
+  "ac": [
+   {
+    "description": "Gate passes and the zip exists",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0072: Does the audio-to-MIDI add-on accuracy score count as a sound check? → Yes, the gate must not drop more than 2 points",
+   "Settled RL-0128: Which version does the Audio Add-on get? → 2.6.0, rebuilt, because AudioAddonJob.cs changed since 2.5.0",
+   "Settled RL-0129: Is the add-on pushed to windows-audio-addon at 2.6.0? → Yes",
+   "Settled RL-0130: Does the add-on work with the 2.5.0 app and older? → Yes, the contract version stays 1 and is checked",
+   "Settled RL-0132: Is the accuracy gate run for the release? → Yes, make-addon.ps1 runs it, must not drop more than 2 points",
+   "Settled RL-0133: Is the \"same add-on works with ScoreShaper 2.0.0 and later\" line updated? → Yes, the new add-on works with 2.0.0 and later",
+   "Settled RL-0134: Does the old 2.0.0 add-on stay on itch? → No, the channel holds the newest only",
+   "Settled RL-0135: Does Audio stage 2 change the add-on version rule? → No, the add-on keeps following the app version"
+  ],
+  "files": [
+   {
+    "path": "release/make-addon.ps1",
+    "purpose": "add-on build and gate"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs --gate -- pwsh -File release/make-addon.ps1",
+    "purpose": "add-on zip and accuracy gate"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-WALK-DEMO"
+  ]
+ },
+ {
+  "id": "SS-REL-260-PICTURES",
+  "title": "Retake guide pictures and store screenshots",
+  "objective": "After the walk passes, retake the eight guide pictures with the 2.6.0 name and the store screenshots, rebuild images, update the site media and recycle the 2.5.0 pictures.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Guide pictures guide-2.6.0-*.png are retaken on the same built zip with capture-release-tools, capture-release-audio, capture-roll and capture-editor.",
+   "The audio guide needs the generated plucked melody as mix.wav; regenerate it if the temp copy is gone.",
+   "Screenshots 1-7 retaken with capture-shots.ps1; 8 editor menu bar, 9 right-click, 10 tools menu and 11 fretboard are retaken; the covers, banner, thumbnail and avatar are rebuilt with make-images.ps1.",
+   "The demo GIF is redone only if the Start page changed.",
+   "Site media pictures that changed are updated and sizes noted in SITE-MEDIA.md.",
+   "All -2.5.0 names in guide.md become -2.6.0; the 2.5.0 pictures go to the Recycle Bin after the build passes."
+  ],
+  "ac": [
+   {
+    "description": "make-manual.ps1 accepts the pictures",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0107: Which pictures must be retaken for 2.6.0? → The eight guide pictures guide-2.5.0-*.png (the guide build refuses old names) and the store screenshots that show changed menus",
+   "Settled RL-0108: Which store screenshots show changed menus? → screenshot-8-editor-menu-bar, -9 right-click, -10 tools menu, -11 fretboard",
+   "Settled RL-0109: Are the Start page screenshots 1-6 and the sheet 7 retaken? → Yes, the transport and Start changed; script capture-shots.ps1 does it",
+   "Settled RL-0110: Are the covers, banner, thumbnail, avatar rebuilt? → Yes, with make-images.ps1 after new screenshots",
+   "Settled RL-0111: Which scripts retake the guide pictures? → capture-release-tools, capture-release-audio, capture-roll and capture-editor",
+   "Settled RL-0112: Does the audio guide need the generated plucked melody as mix.wav? → Yes, regenerate it if the temp copy is gone",
+   "Settled RL-0114: Is the demo GIF redone? → Only if the Start page changed",
+   "Settled RL-0116: Is the website media (site/media) updated? → Yes, the pictures that changed, sizes updated in SITE-MEDIA.md",
+   "Settled RL-0117: Are old versioned pictures removed? → Yes, the 2.5.0 guide pictures go to the Recycle Bin after the build passes",
+   "Settled RL-0118: When are pictures retaken relative to the live walk? → After the walk passes, on the same built zip",
+   "Settled RL-0140: Are the old picture names removed from guide.md? → Yes, all -2.5.0 names replaced by -2.6.0"
+  ],
+  "files": [
+   {
+    "path": "release/make-images.ps1",
+    "purpose": "covers"
+   },
+   {
+    "path": "release/SITE-MEDIA.md",
+    "purpose": "sizes"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "picture names"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "powershell -File <script>",
+    "purpose": "run the script alone on a quiet PC through heavy.mjs where it is CPU heavy"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-ADDON"
+  ]
+ },
+ {
+  "id": "SS-REL-260-BUILD-FINAL",
+  "title": "Rebuild the zips with the new pictures and smoke them",
+  "objective": "Rebuild Full and Demo with the retaken guide pictures, run the smoke on both and write the checksums.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Guide HTML builds with the 2.6.0 picture names.",
+   "Smoke passes on both rebuilt zips; .sha256.txt files exist for Full, Demo and Audio Add-on."
+  ],
+  "ac": [
+   {
+    "description": "Smoke passes on the rebuilt zips",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Plain rule: -SkipTests is allowed because the full suite passed on the same clean tree."
+  ],
+  "files": [
+   {
+    "path": "release/out",
+    "purpose": "zips and checksums"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs --gate -- pwsh -File release/make-release.ps1 -Edition Both -SkipTests",
+    "purpose": "final build"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-PICTURES"
+  ]
+ },
+ {
+  "id": "SS-REL-260-STORE-TEXT",
+  "title": "Update the store texts",
+  "objective": "Update itch-description.html with a short 'New in 2.6' of about 6 lines, the checksums in itch-install.txt and STORE-LISTING 9a, and the zip's CHANGELOG.txt.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "itch-description.html has the New in 2.6 list; the full changelog is not repeated.",
+   "SHA-256 of Full, Demo and Audio Add-on are updated after the butler push from the .sha256.txt files.",
+   "itch-install.txt keeps the Smart App Control and More info steps unchanged.",
+   "CHANGELOG.txt ships in the zip and its content is in the store description; no price anywhere."
+  ],
+  "ac": [
+   {
+    "description": "Texts changed and checksums match the files",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0094: Is the changelog copied into the store text and the guide? → Store text gets a \"New in 2.6\" short list of 6 lines; the guide stays as is",
+   "Settled RL-0095: Where is the changelog shown to buyers? → In the zip as CHANGELOG.txt and in the store description",
+   "Settled RL-0096: Is a price or discount mentioned? → No price anywhere",
+   "Settled RL-0098: Which store texts change for 2.6.0? → itch-description.html \"New in 2.6\", itch-install.txt checksums, STORE-LISTING 9a",
+   "Settled RL-0099: Does the itch page description repeat the full changelog? → No, a short \"New in 2.6\" of about 6 lines",
+   "Settled RL-0101: Is the SHA-256 of Full, Demo and Audio Add-on updated in itch-install.txt and STORE-LISTING 9a? → Yes, after the butler push, from the .sha256.txt files",
+   "Settled RL-0102: Does itch-install.txt keep the Smart App Control and \"More info\" steps unchanged? → Yes"
+  ],
+  "files": [
+   {
+    "path": "release/itch-description.html",
+    "purpose": "store text"
+   },
+   {
+    "path": "release/itch-install.txt",
+    "purpose": "checksums"
+   },
+   {
+    "path": "release/STORE-LISTING.md",
+    "purpose": "9a"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-BUILD-FINAL"
+  ]
+ },
+ {
+  "id": "SS-REL-260-GIT-PUSH",
+  "title": "Commit, tag and push the app",
+  "objective": "Commit the release as s070s, tag v2.6.0 on the release commit and push main and the tag before any upload.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Tag v2.6.0 on the release commit.",
+   "Push main and the tags (v2.5.0 and v2.6.0) as s070s to the private repo before the butler upload."
+  ],
+  "ac": [
+   {
+    "description": "git ls-remote shows main and v2.6.0",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0080: Is a git tag 2.6.0 made? → Yes, v2.6.0 on the release commit",
+   "Settled RL-0081: Which comes first: the app push to GitHub or the butler upload? → Push the app commit, then upload",
+   "Settled RL-0082: Is the app pushed to the private repo as s070s? → Yes, main and the tag"
+  ],
+  "files": [
+   {
+    "path": ".git",
+    "purpose": "commit, tag, push"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "git status -sb",
+    "purpose": "clean tree"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-STORE-TEXT"
+  ]
+ },
+ {
+  "id": "SS-REL-260-BUTLER",
+  "title": "Push Full, Demo and Audio Add-on with butler",
+  "objective": "Push the three channels with butler, in order, to the same uploads.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Order: windows, windows-demo, windows-audio-addon.",
+   "butler status s070s/scoreshaper shows each channel at 2.6.0.",
+   "Push to the same upload so the download counter is kept."
+  ],
+  "ac": [
+   {
+    "description": "butler status shows 2.6.0 on all three channels",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0123: In which order are the channels pushed? → windows, windows-demo, then windows-audio-addon",
+   "Settled RL-0124: What proves the pushes worked? → butler status shows each channel at 2.6.0",
+   "Settled RL-0125: Is the download counter kept? → Yes, push to the same upload with butler"
+  ],
+  "files": [
+   {
+    "path": "release/out",
+    "purpose": "zips"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "C:/Users/GS/butler/butler.exe push release/out/ScoreShaper-2.6.0-win-x64.zip s070s/scoreshaper:windows --userversion 2.6.0",
+    "purpose": "Full"
+   },
+   {
+    "command": "C:/Users/GS/butler/butler.exe push release/out/ScoreShaper-Demo-2.6.0-win-x64.zip s070s/scoreshaper:windows-demo --userversion 2.6.0",
+    "purpose": "Demo"
+   },
+   {
+    "command": "C:/Users/GS/butler/butler.exe push release/out/ScoreShaper-Audio-Addon-2.6.0-win-x64.zip s070s/scoreshaper:windows-audio-addon --userversion 2.6.0",
+    "purpose": "Add-on"
+   },
+   {
+    "command": "C:/Users/GS/butler/butler.exe status s070s/scoreshaper",
+    "purpose": "verify"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-GIT-PUSH"
+  ]
+ },
+ {
+  "id": "SS-REL-260-STORE-PASTE",
+  "title": "Paste the description on the itch.io page",
+  "objective": "Paste the new description into the itch.io page through the Browser pane signed in as s070s; if not signed in, report it as the one step only the owner can do.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "The page shows the New in 2.6 list."
+  ],
+  "ac": [
+   {
+    "description": "Page text matches itch-description.html",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0100: Who pastes the new description into the itch.io page, given the owner does no hands-on steps? → The agent, through the Browser pane signed in as s070s; if not signed in, report it as the one step only the owner can do"
+  ],
+  "files": [
+   {
+    "path": "release/itch-description.html",
+    "purpose": "text to paste"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [],
+  "depends_on": [
+   "SS-REL-260-BUTLER"
+  ]
+ },
+ {
+  "id": "SS-REL-260-DEVLOG",
+  "title": "Post the short devlog",
+  "objective": "Post a short devlog of type Release from STORE-LISTING 9b through the signed-in Browser pane, or report it as the owner's step.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "Devlog 2.6.0 is posted."
+  ],
+  "ac": [
+   {
+    "description": "Devlog visible on the page",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0103: Is a devlog posted for 2.6.0? → Yes, a short one from STORE-LISTING 9b, type Release",
+   "Settled RL-0104: Who posts the devlog? → The agent, through the signed-in Browser pane, or reported as the owner's step"
+  ],
+  "files": [
+   {
+    "path": "release/STORE-LISTING.md",
+    "purpose": "9b text"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [],
+  "depends_on": [
+   "SS-REL-260-STORE-PASTE"
+  ]
+ },
+ {
+  "id": "SS-REL-260-HANDOFF-COMMIT",
+  "title": "Write the release state and commit the .claude/project folder",
+  "objective": "Record the release in HANDOFF.md State (walk summary, sound table, library numbers, channel check), keep the 2.5.0 zips and checksums, and commit the .claude/project folder once as s070s.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "HANDOFF.md State has the 2.6.0 line.",
+   "The 2.5.0 zips and checksums stay in release/out until 2.6.0 has run one week without a report.",
+   "The .claude/project folder is committed once at the end as s070s."
+  ],
+  "ac": [
+   {
+    "description": "handoffs git log shows the commit",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled RL-0083: Is the .claude/project folder committed after the release as s070s? → Yes, once at the end",
+   "Settled RL-0143: How long are the 2.5.0 zips and checksums kept? → In release/out until 2.6.0 has run one week without a report"
+  ],
+  "files": [
+   {
+    "path": "HANDOFF.md",
+    "purpose": "State"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "git status -sb",
+    "purpose": "review before commit"
+   }
+  ],
+  "depends_on": [
+   "SS-REL-260-DEVLOG"
+  ]
+ }
+]

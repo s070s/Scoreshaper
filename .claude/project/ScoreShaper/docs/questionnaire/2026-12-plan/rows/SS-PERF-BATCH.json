@@ -1,0 +1,181 @@
+[
+ {
+  "id": "SS-PERF-BATCH-MEASURE",
+  "title": "Batch: measure the memory and speed split",
+  "objective": "Measure on the Guitar Pro file preset and the 201-song .gp run where the batch spends memory besides reading, and PDF sheet memory as its own line, before any change.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0120, 0121, 0123)",
+  "fr": [
+   "The allocation trace comes first; the 201-song run isolates the reader's effect; PDF sheet memory is a separate table line."
+  ],
+  "ac": [
+   {
+    "description": "A table with the three lines exists in docs/perf",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0120: Should the library run also be measured with only .gp songs? → Yes, a 201-song run to isolate the reader's effect",
+   "Settled PF-0121: Where does the batch spend memory besides reading? → Measure it with the allocation trace first, before any change",
+   "Settled PF-0123: What happens to PDF sheet rendering memory in a batch? → Measure it as a separate line in the table"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/docs/perf (.claude/project folder)",
+    "purpose": "batch table"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Benchmarks",
+    "purpose": "Benchmarks project run, output to the temp folder"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2"
+  ],
+  "order": 1229.949
+ },
+ {
+  "id": "SS-PERF-BATCH-RELEASE",
+  "title": "Batch: finished songs are released before the next is read",
+  "objective": "Check whether finished songs are released before the next one is read and fix any leak first.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0122)",
+  "fr": [
+   "Finished songs are released; a leak found is fixed in this row."
+  ],
+  "ac": [
+   {
+    "description": "A test or trace shows memory flat across 100 songs",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0122: Is the peak from many songs held at once? → Check whether finished songs are released before the next is read, then fix leaks first"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+    "purpose": "release of finished songs"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Batch\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-BATCH-MEASURE"
+  ],
+  "order": 1229.95125
+ },
+ {
+  "id": "SS-PERF-BATCH-LOWRAM",
+  "title": "Batch: free-RAM scheduling for low-memory PCs",
+  "objective": "Port the memory scheduling of the parked branch perf-memory-budget (725eddf) as an automatic lowering of the parallel count when free RAM is short, with no setting.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0030, 0102-0106, 0335, 0336, 0361)",
+  "fr": [
+   "Automatic by free RAM only; the cap is free RAM minus a 4 GB floor, never over 8 GB; the batch's own parallelism count is otherwise unchanged.",
+   "Throughput on a PC with enough RAM is not slower; the branch is kept for a record and deleted after the release."
+  ],
+  "ac": [
+   {
+    "description": "A test with a fake free-RAM value lowers the parallel count",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "The output of a library run is identical (masked ids and time column) with and without the scheduling",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0030: Should a low-memory PC (8 GB) be a design case? → Yes: the library run lowers its parallel count when free RAM is short",
+   "Settled PF-0102: What happens to the branch perf-memory-budget (725eddf) if the owner accepts? → Keep the branch for a record and delete it after 2.6.0",
+   "Settled PF-0103: What happens to the branch if the reader is planned? → Keep it unmerged until the reader's figures are known, then decide",
+   "Settled PF-0104: Which presets could use the memory scheduling alone? → Only the slowest two (Drop D and one file per instrument) if the slow-down is small there",
+   "Settled PF-0105: Should the scheduling be offered by the batch window as a choice? → No: automatic by free RAM only, no setting",
+   "Settled PF-0106: If a memory cap is used, what is the cap? → Free RAM minus a 4 GB floor, never over 8 GB",
+   "Settled PF-0335: Is the 2 GB library run a problem on a PC with 16 GB? → No, accept it; only 8 GB PCs need the scheduling",
+   "Settled PF-0336: Should the minimum PC memory be stated anywhere? → State 8 GB in the guide if the library run needs scheduling, nothing otherwise",
+   "Settled PF-0361: When is the parked branch decided? → At the end of the reader's first comparison round"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+    "purpose": "parallel count"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchSchedul\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-BATCH-RELEASE"
+  ],
+  "order": 1229.9535
+ },
+ {
+  "id": "SS-PERF-BATCH-GUARD",
+  "title": "Batch: throughput guard and identical-output check",
+  "objective": "Keep the library-run comparison (masked ids and time column) as a test for any later change and guard throughput at the baseline songs per second.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0108)",
+  "fr": [
+   "Throughput is at least the baseline on every preset."
+  ],
+  "ac": [
+   {
+    "description": "The guard test passes with SCORESHAPER_BUDGETS=1",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0108: Does the branch's output identical check (masked ids and time column) stay in the final test? → Yes: kept as the library-run comparison for any later change"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Tests/Budgets",
+    "purpose": "guard test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchBudget\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-BATCH-LOWRAM",
+   "SS-PERF-RDR-DECIDE"
+  ],
+  "order": 1229.95575
+ }
+]

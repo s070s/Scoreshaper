@@ -1,0 +1,352 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C06-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1387619280001,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C06-B06"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T08:32:58Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "f751e604",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:30Z",
+      "updated_at": "2026-12-27T09:24:31Z",
+      "completed_at": "2026-12-27T09:24:31Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "f751e604"
+  },
+  "task": {
+    "title": "Fix 2 small functional issues: New track from a selection takes over the clef only in the selected bars, so a bass clef or alto clef track gets a copy that cha…",
+    "objective": "R11-M13-005: In CopyTrack set clef and octave sign of every bar of the new staff from the same bar of the source staff (the helper of R7-H04-004), before the selected bars get their notes, and take the line out of CopyBar. Test in NewTrackCommandTests: a track in the bass clef with a change to the tenor clef in bar 6, selection in bars 5 to 8 of 12: the clefs of all 12 bars are those of the source, Undo takes the track away. R11-U05-001: Recognise the drum by its id alone: 42 closed, 92 half open, 46 open, 38 snare, 91 rim shot. One exception: a drum with id 91 or 92 whose number is the same as its id is such a hit only when its ElementType is the one of the standard drum with that id, because a piece the person adds with the number 91 or 92 gets that id too (KitMap.Made). When the list lacks the next state, add a copy of the standard drum, never the shared object itself, with the number the track uses: the half-open hi-hat takes the number of the track's open hi-hat, the open one that of the half-open one, the rim shot that of the snare it is made from, and the snare that of the rim shot; without such a drum the standard number stays. Build it after R1-C06-003 (drums with different ids may share a number) and together with R7-U05-001, which changes RimShots.IsSnare in the same lines and adds the snare 40. Tests in HiHatStateTests and beside the tests of Rim shot: hi-hat on 22 and 26 steps closed, half open, open, closed with the numbers 22, 26, 26, 22 and the list gets only the half-open drum; the same with only the open one changed; a snare with id 38 on number 40 becomes a rim shot with number 40 and goes back; a new piece with number 92 is still refused; one Undo gives the old list; the numbers in the MIDI bytes; a second track's list and the standard list are unchanged.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-M13-005, R11-U05-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NewTrackCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/KitMap.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HiHatStateCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SkipRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RimShotCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DrumVariantCommand.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-M13-005 (low, functional): New track promises the same bars, clefs included. In fact only the bars from the first to the last selected one get the clef of the track. Select bars 5 to 8 of a cello part in the bass clef: the new track starts in the treble clef, changes to the bass clef at bar 5 and back to the treble clef at bar 9. What you then write in the other bars stands in the wrong clef, and you have to set the clef again at two places. Duplicate track does not have this. Fix: In CopyTrack set clef and octave sign of every bar of the new staff from the same bar of the source staff (the helper of R7-H04-004), before the selected bars get their notes, and take the line out of CopyBar. Test in NewTrackCommandTests: a track in the bass clef with a change to the tenor clef in bar 6, selection in bars 5 to 8 of 12: the clefs of all 12 bars are those of the source, Undo takes the track away."
+      },
+      {
+        "id": "FR-002",
+        "description": "R11-U05-001 (low, functional): The Kit map lets a drummer give each drum the MIDI number of the pad on his own kit, for example 22 for the closed and 26 for the open hi-hat. The hits stay hi-hat hits and are still called so. But when he then selects them and chooses Hi-hat state, ScoreShaper refuses with 'Skipped 8 beats with no hi-hat hit selected' and 'Select closed, half-open or open hi-hat hits', although only hi-hat hits are selected. Rim shot says the same about a snare with another number. When only the open hi-hat was changed, it is worse: closed hits become half open with the number 46 and then open with the number 46, not with his 26. The kit then has more than one drum called Open hi-hat, and in the MIDI file these hits do not have the number of his pad. Nothing says so. 946 of the 977 drum songs in the folder have hi-hat hits, and 646 have the normal snare. Fix: Recognise the drum by its id alone: 42 closed, 92 half open, 46 open, 38 snare, 91 rim shot. One exception: a drum with id 91 or 92 whose number is the same as its id is such a hit only when its ElementType is the one of the standard drum with that id, because a piece the person adds with the number 91 or 92 gets that id too (KitMap.Made). When the list lacks the next state, add a copy of the standard drum, never the shared object itself, with the number the track uses: the half-open hi-hat takes the number of the track's open hi-hat, the open one that of the half-open one, the rim shot that of the snare it is made from, and the snare that of the rim shot; without such a drum the standard number stays. Build it after R1-C06-003 (drums with different ids may share a number) and together with R7-U05-001, which changes RimShots.IsSnare in the same lines and adds the snare 40. Tests in HiHatStateTests and beside the tests of Rim shot: hi-hat on 22 and 26 steps closed, half open, open, closed with the numbers 22, 26, 26, 22 and the list gets only the half-open drum; the same with only the open one changed; a snare with id 38 on number 40 becomes a rim shot with number 40 and goes back; a new piece with number 92 is still refused; one Undo gives the old list; the numbers in the MIDI bytes; a second track's list and the standard list are unchanged."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-M13-005: In CopyTrack set clef and octave sign of every bar of the new staff from the same bar of the source staff (the helper of R7-H04-004), before the selected bars get their notes, and take the line out of CopyBar. Test in NewTrackCommandTests: a track in the bass clef with a change to the tenor clef in bar 6, selection in bars 5 to 8 of 12: the clefs of all 12 bars are those of the source, Undo takes the track away. R11-U05-001: Recognise the drum by its id alone: 42 closed, 92 half open, 46 open, 38 snare, 91 rim shot. One exception: a drum with id 91 or 92 whose number is the same as its id is such a hit only when its ElementType is the one of the standard drum with that id, because a piece the person adds with the number 91 or 92 gets that id too (KitMap.Made). When the list lacks the next state, add a copy of the standard drum, never the shared object itself, with the number the track uses: the half-open hi-hat takes the number of the track's open hi-hat, the open one that of the half-open one, the rim shot that of the snare it is made from, and the snare that of the rim shot; without such a drum the standard number stays. Build it after R1-C06-003 (drums with different ids may share a number) and together with R7-U05-001, which changes RimShots.IsSnare in the same lines and adds the snare 40. Tests in HiHatStateTests and beside the tests of Rim shot: hi-hat on 22 and 26 steps closed, half open, open, closed with the numbers 22, 26, 26, 22 and the list gets only the half-open drum; the same with only the open one changed; a snare with id 38 on number 40 becomes a rim shot with number 40 and goes back; a new piece with number 92 is still refused; one Undo gives the old list; the numbers in the MIDI bytes; a second track's list and the standard list are unchanged."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R11-M13-005: The clef is copied in the step that copies the notes, and that step runs only over the selected bars.",
+      "Root cause R11-U05-001: The two tools recognise a drum by its id and its usual number together, but the Kit map exists to change the number.",
+      "Proof R11-M13-005: src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:94 (CopyTrack) calls CopyBar only for the bars between the first and the last selected bar, and :128 (CopyBar) is the only line that sets the clef. The other bars keep the clef of src/GuitarProWizard.Core/Editing/TrackCommands.cs:149 (TrackLayout.NewBar), which goes by the kind of instrument: bass clef for a bass, neutral for drums, treble for all others. The comment of the class at :8 says 'the same bars (time signatures, keys and clefs)', and the guide says the same at docs/manual/guide.md:1090. src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs:120 copies the clef of every bar. R7-H04-004 plans a shared helper for clef and octave sign but asks for them only 'in every selected bar', so this stays after that repair.",
+      "Proof R11-U05-001: src/GuitarProWizard.Core/Editing/KitMap.cs:154-157 (Made) keeps the drum's id and writes the new number, so the closed hi-hat (id 42, number 42) becomes (42, 22). src/GuitarProWizard.Core/Editing/HiHatStateCommand.cs:27-33 (HiHatStates.Of) knows only the pairs (42, 42), (92, 46) and (46, 46), so it gives null; Plan (:77-81) finds no hit and skips the beat, SkipReasonFor (:86-87) gives NotHiHat, src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs:86 refuses, with the words of src/GuitarProWizard.Core/Editing/SkipRules.cs:203 and :229. src/GuitarProWizard.Core/Editing/RimShotCommand.cs:18 and :21 ask for number 38 in the same way. Second case, after Standard kit (it drops the half-open drum when it has no hits, src/GuitarProWizard.Core/Editing/KitMap.cs:64) with only the open hi-hat on 26: a closed hit (42, 42) goes to HalfOpen; the list has none, so src/GuitarProWizard.Core/Editing/DrumVariantCommand.cs:54 adds the standard drum (92, 46). The next step looks for (46, 46); the track's own open hi-hat is (46, 26) and does not match, so (46, 46) is added too. The MIDI file takes the drum's number, so these hits go out as 46. The guide promises both things without a limit: docs/manual/guide.md:494-495 (edit the MIDI number) and :501-502 (Hi-hat state, Rim shot). tests/GuitarProWizard.Tests/Editing/Stage2/HiHatStateTests.cs has no case with a changed number. R2-B04-005 is about the lost name and button, R7-U05-001 about songs that use drum 40 as the snare; its rule (id and number 38, or id and number 40) does not reach a snare with id 38 and another number, and nothing there is about the hi-hat. Folder: a script over all 1,162 songs found hits with number 42 or 46 in 946 songs and with 38 in 646; one song (1027) comes with an own half-open hi-hat of number 92, which is not known either.",
+      "Other findings named here: R7-H04-004 = task SS-QB7-C06-C02 (New track from a selection forgets the octave sign of the clef and the choice to show only the tab); R1-C06-003 = task SS-QB-C06-A02 (The Kit map refuses OK on a normal drum track, even with nothing changed); R7-U05-001 = task SS-QB7-C06-B06 (In a third of the drum songs the app does not know the song's snare: Rim shot refuses it, and the Snare button writes a second, different snare); R2-B04-005 = task SS-QB-C06-B21 (A drum that gets another MIDI number in the Kit map but keeps its standard name loses the name and its button).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R11-M13-005: (R13-P23-002; goes before the plan where the two differ) SS-QB7-C06-C02 sets clef and octave sign in every bar of the new staff already. Compare the code with this text, repair only a difference, and add the test if it is missing. It may be green at once. The other finding of this task is new work."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R11-M13-005 no longer happens. How to see it: Open a song with a cello, viola or tuba track in the bass or alto clef, select some notes in bars 5 to 8 and run New track. Look at bars 1, 5 and 9 of the new track. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R11-U05-001 no longer happens. How to see it: Open 'Galneryus - Shiver With Graceless.gp5', put the cursor on the track Drums, open Kit map… in the Track menu, press Standard kit, type 26 as MIDI number of Open hi-hat, OK. Select a bar with open hi-hat hits and choose Technique, Drums, Hi-hat state: refused. Then select one closed hit and choose Hi-hat state twice: the Kit map now has more drums called Open hi-hat, with number 46, and the hit plays one of those. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NewTrackCommandTests|FullyQualifiedName~HiHatStateTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

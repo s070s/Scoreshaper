@@ -1,0 +1,413 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-PERF",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.99,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-AU-STAGE2",
+      "SS-PERF-RDR-CHECK",
+      "SS-PERF-RDR-KIT",
+      "SS-PERF-RDR-CORPUS",
+      "SS-PERF-RDR-TRACE",
+      "SS-PERF-RDR-PREFILTER",
+      "SS-PERF-RDR-COMPARE",
+      "SS-PERF-RDR-TABLES",
+      "SS-PERF-RDR-TRACKS",
+      "SS-PERF-RDR-BARS",
+      "SS-PERF-RDR-NOTES",
+      "SS-PERF-RDR-ROUND1",
+      "SS-PERF-RDR-EFFECTS",
+      "SS-PERF-RDR-DRUMS",
+      "SS-PERF-RDR-FINISH",
+      "SS-PERF-RDR-SWITCH",
+      "SS-PERF-RDR-LIMITS",
+      "SS-PERF-RDR-SAFETY",
+      "SS-PERF-RDR-TESTS",
+      "SS-PERF-RDR-BUDGETS",
+      "SS-PERF-RDR-ROUND2",
+      "SS-PERF-RDR-REVIEW",
+      "SS-PERF-RDR-DECIDE",
+      "SS-PERF-OPEN-GUARD",
+      "SS-PERF-RDR-SOAK",
+      "SS-PERF-REAL",
+      "SS-PERF-SIMPLIFY-2",
+      "SS-PERF-RECHECK",
+      "SS-PERF-FINAL-TABLE",
+      "SS-PERF-DOCS",
+      "SS-PERF-REL-CHANGELOG",
+      "SS-PERF-REL-BUILD",
+      "SS-PERF-REL-WALK",
+      "SS-PERF-REL-PUSH"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-15T06:50:44Z",
+      "updated_at": "2026-12-15T06:50:44Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Perfect ScoreShaper's performance: the own streaming reader and the final table",
+    "objective": "Build the own streaming GPIF reader in steps (comparison tool first, then the reader), merge it only if it passes every comparison and its targets, and otherwise accept today's levels; then the second /simplify, the final before, accepted and after table, and the release.",
+    "source": {
+      "type": "specification",
+      "reference": null
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "Order (PG-0001): this item comes after Audio input stage 2 (depends_on SS-AU-STAGE2), before detection accuracy; it is its own release (after the Audio release 2.10.0, so 2.11.0); monthly merges come before the release."
+      },
+      {
+        "id": "FR-002",
+        "description": "The reader is built on a branch perf-gpif-reader in small steps of under 300 lines each, two writer agents and one reviewer at a time."
+      },
+      {
+        "id": "FR-003",
+        "description": "Stop rule: if the reader fails its comparison on two attempts, stop and accept today's levels (open 2 s, library run 2.2 GB, open freeze 500 ms, edits 100 ms)."
+      },
+      {
+        "id": "FR-004",
+        "description": "Subtasks run scoped tests only; the full suite runs once at the end of the item."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Build the own streaming GPIF reader in steps (comparison tool first, then the reader), merge it only if it passes every comparison and its targets, and otherwise accept today's levels; then the second /simplify, the final before, accepted and after table, and the release."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Conflict note, PG-0001 wins: answers that say the reader ships in 2.6.0 or after Editor stages 2 to 4 only (PF-0018, PF-0174, PF-0177, PF-0306, PF-0355, PF-0356) are read as: 2.6.0 ships the audit fixes alone; this item is its own release after Audio input stage 2.",
+      "Conflict note: PF-0399 names the subtasks SS-PERF-READER-1 to 7; the ids here are SS-PERF-RDR-* by the program's instruction. PF-0400 says SS-PERF closes with the decision: instead SS-PERF stays the integration parent, holds the reader subtasks and closes after the final table; MEMORY, BATCH and FREEZE close after SS-PERF-RDR-DECIDE.",
+      "The three budget parents each carry a guard subtask depending on SS-PERF-RDR-DECIDE: the guard is set to the reader's figure if the reader is on, else to the accepted figure.",
+      "Settled PF-0001: What should the owner's call be on the big-song open time, freezes and library-run memory? → Plan the own streaming reader, built in steps and merged only if it passes every comparison",
+      "Settled PF-0002: Which release should carry the reader decision? → 2.6.0 ships now with the audit fixes; the reader comes in its own later release",
+      "Settled PF-0003: Which of the three misses does the owner treat as a real problem for users? → Library-run memory and big-song open time, not the 0.1-0.4 s freezes alone",
+      "Settled PF-0004: If the reader is planned, should accepting today's levels be the fallback after failed attempts? → Yes: stop after the reader fails its comparison on two attempts and accept today's levels",
+      "Settled PF-0005: Should the answer be recorded as one decision per budget or one for all three? → One decision per budget (open time, freeze, memory), each with its figure",
+      "Settled PF-0006: What do the four blocked tasks become when the owner answers? → BATCH, MEMORY and FREEZE close as done at the accepted figures and SS-PERF closes after the final table",
+      "Settled PF-0007: Should the accepted figures be shown anywhere in the app or guide? → No: only in docs/perf and the budget tests",
+      "Settled PF-0008: How is the owner's call given back to the program? → One reply to this question file, then the agent edits the four task files",
+      "Settled PF-0009: Should any other item wait for the reader decision? → Nothing waits: the other items go ahead in parallel",
+      "Settled PF-0018: When must the open budget be met? → Before 2.6.0 ships, by the reader or by the accepted line",
+      "Settled PF-0174: Where does the reader sit relative to the other items? → After the Editor stages that change the model, so the model is stable",
+      "Settled PF-0175: Does the reader depend on the SS-3 detection pass? → No, they are independent",
+      "Settled PF-0176: When must SS-3 detection-accuracy figures be remeasured? → After the reader goes on, one rerun of its accuracy set",
+      "Settled PF-0177: Which release number carries the reader? → 2.6.0 if done and proven, otherwise 2.7.0 with the switch off",
+      "Settled PF-0221: Which agent kinds do the reader work? → Implementer agents for pieces, the reviewer agent for the review, Opus for comparison failures",
+      "Settled PF-0222: How many writer agents run at once on the reader? → Two, as the heavy-slot limit allows",
+      "Settled PF-0223: How is the reader split into tasks? → Seven tasks under 300 lines each: tables, tracks, bars, notes and effects, drums, comparison, switch",
+      "Settled PF-0224: How is the work committed? → One commit per task after its scoped tests and the review fixes",
+      "Settled PF-0225: Where does the reader branch live? → A branch in the app repo, merged by the main session after the comparison",
+      "Settled PF-0226: Which branch name? → perf-gpif-reader",
+      "Settled PF-0228: Which deadline applies to the reader? → One working day for the checks and plan, then a date from measured steps for the build",
+      "Settled PF-0306: Is the version number set to 2.6.0 for the perf work alone? → No: perf joins 2.6.0 with the other items",
+      "Settled PF-0327: What is the work budget for the reader in agent usage? → Within the usual 60% weekly line, no extra stop",
+      "Settled PF-0328: May the reader work use the strongest model? → Only after a failed Opus pass, per the agent rules",
+      "Settled PF-0329: How many agents work at the same time on the reader? → Two writers and one reviewer",
+      "Settled PF-0330: May the owner accept the freezes and open time but still ask for the memory fix? → Yes: each of the three can be answered alone, memory by the reader or by the scheduling branch",
+      "Settled PF-0331: If only the memory miss is fixed, which fix is chosen? → The reader, since scheduling lost 9-45% in speed",
+      "Settled PF-0332: If only the open time is to be fixed, what is the plan? → The reader again; no other path was found",
+      "Settled PF-0337: What does \"accept\" do to the three budgets in the guard tests? → Change the tests to the accepted figures so the suite stays green and guards them",
+      "Settled PF-0355: Is the reader built before or after the other 2.6.0 Editor stages? → After stages 2 to 4 are finished, to avoid comparing twice",
+      "Settled PF-0360: Which task is closed first after the answer? → SS-PERF-MEMORY, then BATCH, then FREEZE, then SS-PERF",
+      "Settled PF-0396: How does the agent record the hour-by-hour progress of a long task? → A wip.md note in Claude's project memory, never committed",
+      "Settled PF-0397: Who updates the task files after the work? → The main session, once, with status done and the commit id",
+      "Settled PF-0398: Are the done subtasks (SS-PERF-START, OPEN, EDIT, PLAY, TOOLSRUN, STRESS, GUARD, SIMPLIFY) reopened? → No: they stay done; new work gets new subtasks",
+      "Settled PF-0399: What name do the new reader tasks get? → SS-PERF-READER-1 to SS-PERF-READER-7",
+      "Settled PF-0400: Does the SS-PERF parent task stay blocked while the reader runs? → No: it closes with the decision, the reader goes under its own parent",
+      "Settled PF-0167: In which order are the measurable pieces built? → Memory measure of the binary readers first, then comparison tool, then reader, then switch on",
+      "Settled PF-0171: When does the full suite run during the performance work? → Once at the end of the stage, scoped tests per step",
+      "Settled PF-0324: Is the full suite run once after the reader? → Yes, once at the end of the stage",
+      "Settled PF-0388: Is a facts-only read worth planning separately later? → Decide after the first reader's figures",
+      "Out PF-0334: Is a hybrid acceptable: reader for big songs only (over 4 MB unpacked) and alphaTab for the rest? → No: one path for every .gp song so tests stay simple"
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "All SS-PERF-RDR-* and the other SS-PERF-* subtasks are done",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "SS-PERF-MEMORY, SS-PERF-BATCH and SS-PERF-FREEZE are done",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "The full suite passes once at the end (dotnet test -c Release through heavy.mjs --cache --gate)",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "The final table is written and the release steps are done after the owner go",
+      "verification_method": "manual_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

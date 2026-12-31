@@ -1,0 +1,336 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB6-C14-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.263574119,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB5-C14-C04"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T07:26:30Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "2389163f",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T23:46:49Z",
+      "updated_at": "2026-12-27T07:40:36Z",
+      "completed_at": "2026-12-27T07:40:36Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "2389163f"
+  },
+  "task": {
+    "title": "Fix R6-G06-001: A change shown by a tool window moves the cursor: after Cancel you type in another bar, and the Section window can take away the marker of a ba…",
+    "objective": "R6-G06-001: In ToolTrial keep screen.Cursor.Place when it is made and call screen.Cursor.Restore(place) at the end of TakeBack when a step was withdrawn, beside the line that gives back the selection. Each further try then starts from the place where the window was opened, and Cancel leaves the cursor alone. Do the same in KitMapWindowState (its own TakeBack, src/GuitarProWizard.Core/Editing/KitMapWindowState.cs:202-209): its shown change names only the bars with drum hits (src/GuitarProWizard.Core/Editing/KitMap.cs:216), so with the cursor in a bar without hits Cancel moves the cursor to the first bar that has one. Do it together with R5-F11-002, which adds the loop and the shown tracks in the same method. Undo and Redo stay as they are. Tests in ToolTrialTests: cursor in bar 1, a try that changes only bar 3, Cancel: the cursor is in bar 1 at the same beat; SectionTool with a try on a bar that has a marker and then a try on the next bar: the first bar keeps its marker; Kit map with the cursor in a bar without hits, a shown change and Cancel: the cursor stays.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-G06-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditHistory.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SectionTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/JumpTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ToolTrial.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ToolRunner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R6-G06-001 (medium, functional): A tool window shows its change while it is open, and Cancel should leave everything as it was. But when the shown change is in another bar than the cursor, taking it back puts the cursor in that other bar. Open Section, Jump or Lyrics in bar 5, type bar 40, wait a moment and press Cancel: the cursor is now in bar 40, nothing on the screen says so, and the next note you type goes there. In the Section window it also changes the result. With the cursor in a bar without a marker, type bar 9, which has the marker B Chorus, then correct it to 10 and press OK: the marker of bar 9 is gone and the new one is in bar 10, as if you had asked to move it. Fix: In ToolTrial keep screen.Cursor.Place when it is made and call screen.Cursor.Restore(place) at the end of TakeBack when a step was withdrawn, beside the line that gives back the selection. Each further try then starts from the place where the window was opened, and Cancel leaves the cursor alone. Do the same in KitMapWindowState (its own TakeBack, src/GuitarProWizard.Core/Editing/KitMapWindowState.cs:202-209): its shown change names only the bars with drum hits (src/GuitarProWizard.Core/Editing/KitMap.cs:216), so with the cursor in a bar without hits Cancel moves the cursor to the first bar that has one. Do it together with R5-F11-002, which adds the loop and the shown tracks in the same method. Undo and Redo stay as they are. Tests in ToolTrialTests: cursor in bar 1, a try that changes only bar 3, Cancel: the cursor is in bar 1 at the same beat; SectionTool with a try on a bar that has a marker and then a try on the next bar: the first bar keeps its marker; Kit map with the cursor in a bar without hits, a shown change and Cancel: the cursor stays."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R6-G06-001: In ToolTrial keep screen.Cursor.Place when it is made and call screen.Cursor.Restore(place) at the end of TakeBack when a step was withdrawn, beside the line that gives back the selection. Each further try then starts from the place where the window was opened, and Cancel leaves the cursor alone. Do the same in KitMapWindowState (its own TakeBack, src/GuitarProWizard.Core/Editing/KitMapWindowState.cs:202-209): its shown change names only the bars with drum hits (src/GuitarProWizard.Core/Editing/KitMap.cs:216), so with the cursor in a bar without hits Cancel moves the cursor to the first bar that has one. Do it together with R5-F11-002, which adds the loop and the shown tracks in the same method. Undo and Redo stay as they are. Tests in ToolTrialTests: cursor in bar 1, a try that changes only bar 3, Cancel: the cursor is in bar 1 at the same beat; SectionTool with a try on a bar that has a marker and then a try on the next bar: the first bar keeps its marker; Kit map with the cursor in a bar without hits, a shown change and Cancel: the cursor stays."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB5-C14-C04: this fix stands on it.",
+      "Root cause R6-G06-001: The history's rule 'an undo brings the cursor to the change' is also used for taking back a change that was only shown, and ToolTrial does not remember the cursor.",
+      "Proof R6-G06-001: 1) A tool window shows its change 250 ms after the last keystroke: src/GuitarProWizard.App/ToolDialog.xaml.cs:311-312 (OnChanged) and :337 (ShowChange) call ToolTrial.Try. 2) src/GuitarProWizard.Core/Editing/EditHistory.cs:219-227 (Remember) keeps with each step the place of the cursor, but when the changed bars do not contain the cursor's bar it keeps the first changed bar, beat 0. SetSectionCommand names only the typed bar when it is no move (src/GuitarProWizard.Core/Editing/SectionTool.cs:165), SetJumpCommand too (src/GuitarProWizard.Core/Editing/JumpTool.cs:42). 3) Every further keystroke (src/GuitarProWizard.App/ToolDialog.xaml.cs:306) and Cancel go to ToolTrial.TakeBack (src/GuitarProWizard.Core/Editing/ToolTrial.cs:88-99), which calls screen.Withdraw. Withdraw sets LastMovedPlace to that kept place (src/GuitarProWizard.Core/Editing/EditHistory.cs:151), and FinishWholeSong puts the cursor there (src/GuitarProWizard.Core/Editing/EditorScreen.cs:800-802). TakeBack gives back the selection (:98) but not the cursor. Nothing scrolls to it: after Cancel only Redraw runs (src/GuitarProWizard.App/Dialogs.cs:312-316, src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:97). 4) Section with real values, cursor in bar 5 without a marker, B Chorus in bar 9: the try with bar 9 runs SetSectionCommand(8, new marker) with changed bars [8], place kept: bar 9. Typing 10 takes it back: B Chorus is in bar 9 again and the cursor is in bar 9. The next try reads cursorBar = 8 (src/GuitarProWizard.Core/Editing/SectionTool.cs:256), sees a marker there and a typed bar that is not the cursor's, so isMove is true (:263) and SetSectionCommand(9, marker, 8) clears bar 9 (:156). OK keeps this shown change (src/GuitarProWizard.Core/Editing/ToolRunner.cs:198). The tool has no NoTrial (src/GuitarProWizard.Core/Editing/EditorTools.cs:1727-1735) and the switch is on by default (src/GuitarProWizard.Core/Editing/ToolRunner.cs:55). The class says that Cancel puts the selection and the redo list back (src/GuitarProWizard.Core/Editing/ToolTrial.cs:5-6); tests/GuitarProWizard.Tests/Editing/ToolTrialTests.cs:81 never looks at the cursor. R5-F11-002 is about the loop and the shown tracks of the same class; it says that the cursor is remembered, which is not so, and its fix does not touch it. R3-U03-003 would refuse the try on a bar that has a marker, but not the moved cursor, and not a shown Delete marker.",
+      "Other findings named here: R5-F11-002 = task SS-QB5-C14-C04 (Cancel in a tool window can take away or shift your loop and show hidden tracks again); R3-U03-003 = task SS-QB-C06-C08 (A new section typed for another bar replaces the section that is already there without a word).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R6-G06-001 no longer happens. How to see it: Open a song with 40 bars or more, put the cursor in bar 5, choose Bar, Section, type 40 in the box Bar, wait half a second, press Cancel, then type a fret: it is in bar 40. For the second part give bar 9 a marker, put the cursor in bar 5, open Section, type 9, wait until the marker in bar 9 changes, type 10, press OK: bar 9 has no marker any more. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolTrialTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

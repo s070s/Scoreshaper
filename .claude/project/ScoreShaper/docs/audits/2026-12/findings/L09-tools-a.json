@@ -1,0 +1,659 @@
+{
+  "lane": "L09-tools-a",
+  "checked_rows": [
+    "tool:invert-selection",
+    "tool:select-by-pitch",
+    "tool:select-by-criteria",
+    "tool:select-odd-even",
+    "tool:select-alternating",
+    "tool:select-with-offset",
+    "tool:remap-scale",
+    "tool:remap-pitches",
+    "tool:transpose-diatonically",
+    "tool:transpose",
+    "tool:invert-intervals",
+    "tool:reverse-pitch-only",
+    "tool:retrograde",
+    "tool:retrograde-inversion",
+    "tool:rotate",
+    "tool:chord-builder",
+    "tool:harmonize",
+    "field:chord-builder/Root note",
+    "field:chord-builder/Chord",
+    "field:chord-builder/Leave out the root",
+    "field:chord-builder/Leave out the third",
+    "field:chord-builder/Leave out the fifth",
+    "field:chord-builder/Add interval",
+    "field:chord-builder/Bass note",
+    "field:chord-builder/Inversion (0 = root lowest)",
+    "field:chord-builder/Voicing",
+    "field:chord-builder/Root octave (middle C is C4)",
+    "field:chord-builder/Write above the beat",
+    "field:transpose-diatonically/Scale steps (negative = down)",
+    "field:transpose-diatonically/Scale",
+    "field:transpose-diatonically/Root note",
+    "field:transpose-diatonically/Custom notes (the steps above the root)",
+    "field:transpose-diatonically/Notes outside the scale first go",
+    "field:select-odd-even/Pick",
+    "field:select-odd-even/Every",
+    "field:select-odd-even/Offset",
+    "field:select-odd-even/Offset in",
+    "field:select-odd-even/Grid",
+    "field:select-odd-even/Select",
+    "field:select-odd-even/Every#2",
+    "field:select-odd-even/Grid#2",
+    "field:select-odd-even/Select#2",
+    "field:select-odd-even/Steps",
+    "field:select-odd-even/Grid#3",
+    "field:select-odd-even/Select#3",
+    "field:harmonize/Add",
+    "field:harmonize/Interval goes (not for chords)",
+    "field:harmonize/Beats that are chords already",
+    "field:harmonize/Scale",
+    "field:harmonize/Root note",
+    "field:harmonize/Custom notes (the steps above the root)",
+    "field:harmonize/Notes outside the scale first go",
+    "field:invert-intervals/Mirror around",
+    "field:invert-intervals/Typed pitch",
+    "field:invert-intervals/Mirror by",
+    "field:invert-intervals/Scale (Diatonic)",
+    "field:invert-intervals/Root note (Diatonic)",
+    "field:invert-intervals/Custom notes (the steps above the root)",
+    "field:invert-intervals/Notes outside the scale first go",
+    "field:remap-pitches/Rules (D>G, D2>G2, M3>P4)",
+    "field:remap-pitches/Saved tables",
+    "field:remap-pitches/Table name",
+    "field:remap-pitches/New name (to rename)",
+    "field:select-by-pitch/Select notes",
+    "field:select-by-pitch/Reference pitch",
+    "field:select-by-pitch/Take the reference from the selected note",
+    "field:select-by-pitch/Second pitch (Between)",
+    "field:select-by-pitch/Include the reference pitches",
+    "field:select-by-pitch/Look in",
+    "field:rotate/Places (negative = back)",
+    "field:remap-scale/From scale",
+    "field:remap-scale/From root note",
+    "field:remap-scale/From custom notes (the steps above the root)",
+    "field:remap-scale/To scale",
+    "field:remap-scale/To root note",
+    "field:remap-scale/To custom notes (the steps above the root)",
+    "field:remap-scale/Notes outside the scale",
+    "field:remap-scale/Match notes by",
+    "field:select-by-criteria/Select",
+    "field:select-by-criteria/Note name",
+    "field:select-by-criteria/Octave",
+    "field:select-by-criteria/Lowest pitch",
+    "field:select-by-criteria/Highest pitch",
+    "field:select-by-criteria/Lowest velocity",
+    "field:select-by-criteria/Highest velocity",
+    "field:select-by-criteria/Step from the note before",
+    "field:select-by-criteria/Smallest step in semitones",
+    "field:select-by-criteria/Largest step in semitones",
+    "field:select-by-criteria/Shortest length",
+    "field:select-by-criteria/Longest length",
+    "field:select-by-criteria/Technique",
+    "field:select-by-criteria/Keyswitch",
+    "field:select-by-criteria/Keyswitch note",
+    "field:select-by-criteria/Look in",
+    "field:transpose-diatonically/Octaves (negative = down)",
+    "field:transpose-diatonically/Semitones (negative = down)"
+  ],
+  "added_rows": [
+    {
+      "id": "dialog:remap-pitches/pitch-rows",
+      "kind": "tool-setting",
+      "component": "tools-pitch",
+      "name": "\"D2 becomes\" rows (one note and octave per pitch found)",
+      "where": "Remap Pitches dialog",
+      "source": "src/GuitarProWizard.App/ToolDialog.Pairs.cs:11"
+    },
+    {
+      "id": "dialog:remap-pitches/drum-rows",
+      "kind": "tool-setting",
+      "component": "tools-pitch",
+      "name": "\"Snare becomes\" rows (one drum per drum sound found)",
+      "where": "Remap Pitches dialog",
+      "source": "src/GuitarProWizard.App/ToolDialog.Pairs.cs:30"
+    },
+    {
+      "id": "dialog:remap-pitches/saved-tables",
+      "kind": "tool-setting",
+      "component": "tools-pitch",
+      "name": "Saved tables: name box with Load, Save, Rename... and Delete",
+      "where": "Remap Pitches dialog",
+      "source": "src/GuitarProWizard.App/ToolDialog.Saved.cs:12"
+    },
+    {
+      "id": "message:selection-nothing-matches",
+      "kind": "message",
+      "component": "tools-selection",
+      "name": "Nothing matches, so the selection is unchanged.",
+      "where": "Message under the music after any Select tool",
+      "source": "src/GuitarProWizard.Core/Editing/Selection.cs:169"
+    },
+    {
+      "id": "message:select-offset-too-long",
+      "kind": "message",
+      "component": "tools-selection",
+      "name": "The offset is longer than the selection, so no point is left. Use a shorter offset.",
+      "where": "Select with Offset",
+      "source": "src/GuitarProWizard.Core/Editing/GridSelect.cs:112"
+    },
+    {
+      "id": "state:invert-selection-empty-result",
+      "kind": "state",
+      "component": "tools-selection",
+      "name": "Invert Selection when every note of the range is selected",
+      "where": "Editor",
+      "source": "src/GuitarProWizard.Core/Editing/Selection.cs:207"
+    },
+    {
+      "id": "message:melodic-no-selected-note",
+      "kind": "message",
+      "component": "tools-melodic",
+      "name": "Select a note first, or type the axis pitch.",
+      "where": "Invert Intervals and Retrograde Inversion",
+      "source": "src/GuitarProWizard.Core/Editing/InvertTool.cs:25"
+    },
+    {
+      "id": "message:retrograde-refusals",
+      "kind": "message",
+      "component": "tools-melodic",
+      "name": "Retrograde refusals: tie out of the selection, tuplet across a bar line, grace note, empty bar, fewer than two beats",
+      "where": "Retrograde Selection and Retrograde Inversion",
+      "source": "src/GuitarProWizard.Core/Editing/Retrograde.cs:108"
+    },
+    {
+      "id": "message:retrograde-dropped-effects",
+      "kind": "message",
+      "component": "tools-melodic",
+      "name": "Dropped 2 slides, 1 bend: they only work forward.",
+      "where": "Retrograde Selection and Retrograde Inversion",
+      "source": "src/GuitarProWizard.Core/Editing/Retrograde.cs:378"
+    },
+    {
+      "id": "message:harmonize-left-chords",
+      "kind": "message",
+      "component": "tools-harmony",
+      "name": "Left 3 beats that are already chords.",
+      "where": "Harmonize",
+      "source": "src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:109"
+    },
+    {
+      "id": "state:chord-builder-voicing-fallback",
+      "kind": "state",
+      "component": "tools-harmony",
+      "name": "Chosen voicing cannot be played: another voicing is used",
+      "where": "Chord Builder",
+      "source": "src/GuitarProWizard.Core/Editing/ChordPlacement.cs:30"
+    },
+    {
+      "id": "undo-text:pitch-tools",
+      "kind": "message",
+      "component": "tools-pitch",
+      "name": "Undo/Redo tooltip words of the pitch tools (Move by N semitones, Move by N scale steps, Remap pitches ...)",
+      "where": "Undo and Redo arrows",
+      "source": "src/GuitarProWizard.Core/Editing/RemapCommands.cs:218"
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-L09-001",
+      "rows": [
+        "tool:rotate",
+        "tool:reverse-pitch-only",
+        "field:rotate/Places (negative = back)"
+      ],
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "title": "Rotate Selection loses a pitch and doubles another when the selection mixes chords and single notes; Reverse Pitch Only gives a wrong order",
+      "problem": "The guide says a chord moves as one unit. In the code a beat only takes the pitches of its source beat when both hold the same number of notes; otherwise both keep their own pitches. So rotating a riff of single notes and power chords drops one pitch and repeats another, with no message. Reverse Pitch Only does not lose pitches but the single notes come out in a wrong order (C D chord E F reversed gives F D chord E C instead of F E chord D C). Guitar riffs mix single notes and power chords all the time.",
+      "proof": "src/GuitarProWizard.Core/Editing/Melodic.cs:45 (UnitPitchesCommand.Prepare): the copy runs only while source.Count == units[index].Count; Melodic.cs:80 (RotatePitchesCommand.SourceUnit). Example by hand, units C, D, (E G), F, Rotate 1: unit 0 gets F, unit 1 gets C, unit 2 keeps E G (source D has 1 note), unit 3 keeps F (source has 2 notes): result F C (E G) F, the D is gone. Tests cover only equal sizes (tests/GuitarProWizard.Tests/Editing/MelodicTests.cs Rotate_ChordsMoveAsUnits_AcrossBars) and call the reverse case intended (Reverse_ChordsMoveAsUnits_AndBeatsWithADifferentNoteCountKeepTheirPitches).",
+      "how_to_see": "Write quarter notes C, D, a two-note chord, F. Select the bar, Rotate Selection with Places 1: the bar reads F C chord F and the D is gone. Undo, then Reverse Pitch Only on C D chord E F: the singles read F D E C.",
+      "fix": "In UnitPitchesCommand, treat each beat's selected notes as one unit that carries its whole pitch set: the target beat's selected notes are replaced by the source unit's pitches (notes added or taken out as needed, through the same planner Chord Builder uses), so every pitch moves exactly once. Add tests for a rotate and a reverse over a mix of chords and single notes.",
+      "question": {
+        "text": "What should Rotate and Reverse do when a chord meets a single note?",
+        "options": [
+          "Move the whole chord: the beat gets the source's notes, as many as it has",
+          "Move only the top note of each beat",
+          "Refuse with a message naming the beats"
+        ],
+        "chosen": "Move the whole chord: the beat gets the source's notes, as many as it has",
+        "why": "It is what the guide promises (a chord moves as one unit) and keeps every pitch exactly once."
+      }
+    },
+    {
+      "id": "QA-L09-002",
+      "rows": [
+        "tool:harmonize",
+        "tool:transpose-diatonically",
+        "tool:remap-scale",
+        "tool:invert-intervals",
+        "tool:retrograde-inversion",
+        "field:harmonize/Scale",
+        "field:harmonize/Root note",
+        "field:transpose-diatonically/Scale",
+        "field:transpose-diatonically/Root note",
+        "field:remap-scale/From scale",
+        "field:remap-scale/From root note",
+        "field:invert-intervals/Scale (Diatonic)",
+        "field:invert-intervals/Root note (Diatonic)"
+      ],
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "title": "\"Song key\" with the default scale Major gives the parallel major in every song written in a minor key",
+      "problem": "Root note \"Song key\" starts on the minor note when the song is written in a minor key (A for A minor), but every scale row starts on \"Major\". So in an A minor song the defaults mean A major: Harmonize puts C sharp above A instead of C, Transpose Diatonically and Invert (Diatonic) move notes along A major, and Remap to Scale treats the A minor notes as A major. The words \"Song key\" make the user trust the result, and the notes come out wrong. The fretboard pane already knows the song's full scale, so the tools and the pane disagree.",
+      "proof": "src/GuitarProWizard.Core/Pitch/DiatonicStep.cs:74-75 (SongRoot gives the minor root); HarmonizeTool.cs:42, DiatonicTransposeTool.cs:25, ScaleRemapTool.cs:37, InvertTool.cs:33 (default scale \"Major\"); ScaleRemapTool.ReadChoice uses only the root. DiatonicStep.SongScaleOf (major, or natural minor in a minor song) exists and is used only by the fretboard pane (PaneHighlight.cs:64). tests/GuitarProWizard.Tests/Editing/DiatonicTransposeToolTests.cs:73 has to set \"Natural Minor\" by hand to get A minor.",
+      "how_to_see": "Open a song whose first bar has the key A minor. Select an A and run Harmonize with its defaults (Third, Above, Major, Song key): the new note is C# instead of C.",
+      "fix": "Add \"Song key\" as the first choice of every Scale row (From scale too) and make it the default; it means DiatonicStep.SongScaleOf, so the root and the scale both follow the song. Keep \"Song key\" in the root rows for users who pick a scale by hand. Update the guide's Pitch paragraph.",
+      "question": {
+        "text": "How should the scale follow the song's key?",
+        "options": [
+          "Add \"Song key\" as the default Scale choice (major or natural minor, from the song)",
+          "Pick Major or Natural Minor as the default when the dialog opens",
+          "Keep it and explain it in the guide"
+        ],
+        "chosen": "Add \"Song key\" as the default Scale choice (major or natural minor, from the song)",
+        "why": "One choice that always means the song's real key, saved and replayed the same way, as the fretboard pane already does."
+      }
+    },
+    {
+      "id": "QA-L09-003",
+      "rows": [
+        "tool:harmonize",
+        "tool:select-odd-even",
+        "tool:select-alternating",
+        "tool:select-with-offset",
+        "tool:select-by-pitch",
+        "tool:select-by-criteria",
+        "tool:remap-scale",
+        "tool:remap-pitches",
+        "tool:transpose-diatonically",
+        "tool:chord-builder"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "After the first setting change, the sentence under the settings describes the music already changed by the shown change",
+      "problem": "With \"Show the change in the music\" on (the default), the dialog applies the change a quarter second after each setting change. The sentence under the settings is worked out at once, on the music that still holds the change shown before. So Harmonize, after any change (for example Third to Fifth), says \"0 beats get a fifth above, 8 chords are left as they are\" because the harmony notes just added made every beat a chord. Select Odd/Even Beats says \"0 notes match\" after Odd is switched to Even, because it now looks inside the odd notes it selected a moment ago. OK still does the right thing, so the sentence contradicts the music.",
+      "proof": "src/GuitarProWizard.App/ToolDialog.xaml.cs:236 (OnChanged computes PreviewText before the trial is taken back); the trial is taken back and run again only in ShowChange (ToolDialog.xaml.cs:264, ToolTrial.Try -> TakeBack). HarmonizeTool.cs:66 counts beats with more than one note as left; GridSelect.cs:54 searches inside the current selection.",
+      "how_to_see": "Select a bar of single notes, Harmonize: the sentence says 8 beats get a third. Change Add to Fifth: the sentence says 0 beats get a fifth and 8 chords are left. Or with nothing selected open Select Odd/Even Beats and switch Steps to Even: \"0 notes match\" while the music shows the even notes selected.",
+      "fix": "Work out the sentence on the music as it was when the dialog opened: in ToolDialog.OnChanged take the shown change back (trial.Cancel without giving back the redo list, as TakeBack does) before calling request.Preview; the change is shown again by the timer a quarter second later.",
+      "question": {
+        "text": "How should the sentence be kept true while the change is shown?",
+        "options": [
+          "Take the shown change back before working out the sentence",
+          "Work out the sentence on a copy of the song",
+          "Show the trial's own result message instead"
+        ],
+        "chosen": "Take the shown change back before working out the sentence",
+        "why": "One small change in one place, and every tool's sentence then describes the original music, as OK does."
+      }
+    },
+    {
+      "id": "QA-L09-004",
+      "rows": [
+        "tool:select-alternating",
+        "tool:select-with-offset",
+        "field:select-odd-even/Every#2",
+        "field:select-odd-even/Pick"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Select Alternating and Select with Offset count notes, not beats, so \"every second beat\" picks every second note",
+      "problem": "The tooltip says \"Select every second, third ... beat\". The code counts only the notes (or only the rests) that start on a grid point, so held notes and rests do not count. On quarter note, half note, quarter note in 4/4 with Every 2 it picks beats 1 and 4, not 1 and 3. \"Odd\" in Select with Offset therefore means something else than \"Odd\" in Select Odd/Even Beats, which counts the grid from each bar start.",
+      "proof": "src/GuitarProWizard.Core/Editing/GridSelect.cs:83-99 (FindEvery groups the found items and counts them: for index = first; index < beats.Count; index += every); GridSelect.cs:119 (PointsFrom gives only items of the chosen kind that sit on a point). tests/GuitarProWizard.Tests/Editing/GridSelectTests.cs:185 states \"Notes are counted among notes\". Guide, Score tools > Selection: \"you choose Every (every 2nd, 3rd ...) and the count starts at the first selected point\".",
+      "how_to_see": "Write a quarter, a half and a quarter note in a 4/4 bar, select the bar, Select Alternating with Every 2 and Grid Beat: the first and last notes are selected (beats 1 and 4).",
+      "fix": "Number the grid points by time from the start of the range (point = (start - range start) / grid length) and pick an item when its point number leaves the chosen remainder, as NoteFilter.MatchesGrid does from the bar start. Update GridSelectTests and the guide sentence.",
+      "question": {
+        "text": "What should Every N count?",
+        "options": [
+          "Grid points by time (beats), so held notes and rests count",
+          "Notes only, and rename the tools to say notes"
+        ],
+        "chosen": "Grid points by time (beats), so held notes and rests count",
+        "why": "The tool names, tooltips and guide all say beats, and Odd/Even then mean the same in the three Select tools."
+      }
+    },
+    {
+      "id": "QA-L09-005",
+      "rows": [
+        "tool:harmonize",
+        "tool:chord-builder",
+        "tool:remap-pitches"
+      ],
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Notes added by Harmonize, Chord Builder and Remap Pitches (voice 2) play at the default loudness and without the beat's techniques",
+      "problem": "New notes are made with only a string, a fret and an id. They get the model's default dynamics (forte) and no exact MIDI velocity, palm mute, let ring, staccato, accent or ghost. So harmonizing a soft palm-muted line adds loud open-ringing notes above it, and Chord Builder turns a pp passage into f chords. Pattern tools already copy the dynamics (PatternInsertCommand.cs:215), so these tools are the odd ones out.",
+      "proof": "src/GuitarProWizard.Core/Editing/NoteCommands.cs:103-107 (AddNote sets String, Fret, Id only), used by ChordCommands.cs:67 (ChordWriting.Write for Chord Builder and Harmonize); RemapCommands.cs:306 (SecondVoiceWrite.Write makes the voice-2 note with String, Fret, Id and AccidentalMode only).",
+      "how_to_see": "Set a bar of single notes to pp and palm mute, select it, Harmonize with a third: play it; the harmony notes sound louder than the melody and ring. Judged from the code; nobody listened.",
+      "fix": "Give each new note the loudness and techniques of the note it comes from: in HarmonizeCommand from the source note, in ChordBuilderCommand from the beat's first removed note (or the beat's dynamics on a rest), in SecondVoiceWrite from the moved note. Copy Dynamics, the NotePerformances entry, IsPalmMute, IsLetRing, IsStaccato, accent and ghost. Add a test per tool."
+    },
+    {
+      "id": "QA-L09-006",
+      "rows": [
+        "tool:harmonize"
+      ],
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Harmonize strikes the harmony note again on each tied part of a held note",
+      "problem": "A note tied over a bar line is two beats. Harmonize adds an untied harmony note on each, so the melody holds while the harmony is picked again at the tie. The source note may be tied (only the notes taken out must be untied), and the new notes never get a tie.",
+      "proof": "src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:70-96 (Plan: the source note's tie is not looked at; the added ChordPlace notes are written untied by ChordWriting.Write). Chord Builder skips tied beats instead (ChordCommands.cs:43, PlaceOn), so the two Harmony tools differ.",
+      "how_to_see": "Write a whole note tied into the next bar, select both bars, Harmonize with a third: the third shows twice without a tie and is played twice. Judged from the code; nobody listened.",
+      "fix": "In HarmonizeCommand, when the source note is a tie destination and the beat before got the same harmony pitch, mark the new note as a tie destination on the same string; else add it untied. Add a test with a tied note."
+    },
+    {
+      "id": "QA-L09-007",
+      "rows": [
+        "tool:chord-builder",
+        "field:chord-builder/Write above the beat"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Chord Builder with \"No label\" leaves the old chord name above a rebuilt beat",
+      "problem": "When a beat already shows a chord name (from the file or an earlier Chord Builder run) and is rebuilt with \"Write above the beat: No label\", the old name stays above the new chord. The music then says G over a C chord.",
+      "proof": "src/GuitarProWizard.Core/Editing/ChordCommands.cs:146 (WriteLabel is passed only when the label is not empty, so beat.ChordId is never cleared); ChordBuilderTool.cs:66-71.",
+      "how_to_see": "Build a G chord with Chord name on a beat, then build C with No label on the same beat: \"G\" stays above the C chord.",
+      "fix": "With No label, clear beat.ChordId on every rebuilt beat (the snapshot already restores it on undo)."
+    },
+    {
+      "id": "QA-L09-008",
+      "rows": [
+        "tool:remap-pitches",
+        "field:remap-pitches/Rules (D>G, D2>G2, M3>P4)",
+        "dialog:remap-pitches/pitch-rows"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Remap Pitches opens with the example rule D>G: every D in the selection becomes a G unless the user notices",
+      "problem": "The first time, the rules start as \"D>G\" (the example of the label). The rows then show every D already set to G and \"Other rules, kept: D>G\" under them, and the shown change turns all Ds into Gs. A user who only changes the E row also changes every D on OK. Even after setting a D row back to D, the D>G rule is still kept and applies to Ds in other octaves.",
+      "proof": "src/GuitarProWizard.Core/Editing/PitchRemapTool.cs:45 (ToolField.PairList(RulesKey, ..., \"D>G\", ...)); RemapRows.cs Read gives the rows their target from the pitch-class rule and keeps the rule (ClassTarget, kept list); ToolDialog.Pairs.cs:53 shows \"Other rules, kept: ...\".",
+      "how_to_see": "On a PC without tool-settings.json, select a bar with a D and an E, open Remap Pitches: the D row already says G and \"Other rules, kept: D>G\" is shown.",
+      "fix": "Make the default rules empty (CheckRules already accepts empty text); with no row changed, OK says nothing changes."
+    },
+    {
+      "id": "QA-L09-009",
+      "rows": [
+        "tool:remap-pitches",
+        "dialog:remap-pitches/drum-rows"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Remap Pitches lists drum rows for a mixed selection but OK ignores them",
+      "problem": "With guitar and drum notes selected (for example whole bars of a song), the dialog shows the pitch rows and the drum rows. On OK only the pitched notes change; the drums are skipped and the message names them as \"on a track without strings\", so a drum row the user set does nothing.",
+      "proof": "src/GuitarProWizard.Core/Editing/PitchRemapTool.cs:77-80 (drums change only when no pitched note is selected); src/GuitarProWizard.App/ToolDialog.Pairs.cs:30 (the drum rows are always added).",
+      "how_to_see": "Select bar 1 of all tracks of a song with drums, Remap Pitches, set \"Acoustic Snare becomes\" to another drum, OK: the snare hits stay.",
+      "fix": "Run both changes in one undo step when both kinds are selected: RemapPitchesCommand on the pitched notes and RemapDrumsCommand on the drum hits, in one command, with one combined message.",
+      "question": {
+        "text": "What should a mixed selection do?",
+        "options": [
+          "Change both pitched notes and drums in one undo step",
+          "Hide the drum rows when pitched notes are selected",
+          "Refuse and ask to select one kind"
+        ],
+        "chosen": "Change both pitched notes and drums in one undo step",
+        "why": "The rows on screen promise it, and selecting whole bars of a song is the usual way in."
+      }
+    },
+    {
+      "id": "QA-L09-010",
+      "rows": [
+        "field:select-by-pitch/Second pitch (Between)",
+        "field:select-by-pitch/Reference pitch",
+        "field:select-by-criteria/Smallest step in semitones",
+        "field:select-by-criteria/Largest step in semitones",
+        "field:select-by-criteria/Keyswitch note",
+        "field:harmonize/Interval goes (not for chords)",
+        "field:chord-builder/Root octave (middle C is C4)",
+        "field:invert-intervals/Scale (Diatonic)",
+        "field:invert-intervals/Root note (Diatonic)"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Rows that do nothing with the other settings stay on screen, with notes in brackets instead",
+      "problem": "The guide says a dialog shows only the rows its other settings use, and most tools do that. These rows are always shown: Second pitch while Above or Below is chosen, Reference pitch while it is taken from the selected note, Smallest and Largest step while \"Step from the note before\" is Not used, Keyswitch note unless Keyswitch is This note, \"Interval goes\" for Triad and Seventh chord, and Root octave for the default voicing Guitar shape (which never reads it). The labels carry \"(Between)\" and \"(not for chords)\" to explain this; \"(not for chords)\" can be read as \"not for beats that are chords\". Invert Intervals hides its rows but still adds \"(Diatonic)\" to two labels.",
+      "proof": "src/GuitarProWizard.Core/Editing/PitchSelect.cs:78-80 and SelectBy.cs:161-167 (no ShownOnlyWhen in either file); HarmonizeTool.cs:40; ChordBuilderTool.cs:57 and ChordPlacement.cs:33 (FindShape ignores RootOctave); InvertTool.cs:33-34. Guide, Score tools > Pitch: \"A dialog shows only the rows its other settings use\".",
+      "how_to_see": "Open Select by Pitch with Above: Second pitch (Between) is there. Open Harmonize and pick Triad: \"Interval goes (not for chords)\" stays.",
+      "fix": "Add ShownOnlyWhen to those rows (kind Between; toggle off; interval not Not used; keyswitch This note; Add not Triad or Seventh chord; voicing not Guitar shape) and drop the bracket notes from the labels: \"Second pitch\", \"Interval goes\", \"Scale\", \"Root note\"."
+    },
+    {
+      "id": "QA-L09-011",
+      "rows": [
+        "tool:select-alternating",
+        "tool:select-with-offset",
+        "tool:select-odd-even"
+      ],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Select Alternating is Select with Offset with Every Nth and offset 0, and Odd means two things",
+      "problem": "Three Select tools pick grid points. Select Alternating is the same as Select with Offset with Pick Every Nth and Offset 0 (the tests say so). Select Odd/Even Beats counts from each bar start, while Odd in Select with Offset counts from the selection start. Near-identical tools that differ in small ways read as generated rather than designed. Low because each works as its own guide text says.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTools.cs:110-134; GridSelect.cs:204-205 (RunAlternating = RunEvery with offset 0); tests/GuitarProWizard.Tests/Editing/GridSelectTests.cs:248 \"No offset is the same as Select Alternating.\"",
+      "how_to_see": "Compare Select Alternating (Every 2) with Select with Offset (Every Nth, Every 2, Offset 0) on the same bars: same notes.",
+      "fix": "Keep Select Odd/Even Beats and Select with Offset; take Select Alternating out of the menus and let Ctrl+Shift+L open Select with Offset with Pick set to Every Nth and Offset 0. Update the guide table and the Shortcuts words.",
+      "question": {
+        "text": "Should the near-duplicate Select tools be merged?",
+        "options": [
+          "Fold Select Alternating into Select with Offset",
+          "Keep all three as they are",
+          "Merge all three into one Select on Grid tool"
+        ],
+        "chosen": "Fold Select Alternating into Select with Offset",
+        "why": "It removes the exact duplicate without changing what any user can do, and the key keeps working."
+      }
+    },
+    {
+      "id": "QA-L09-012",
+      "rows": [
+        "field:select-odd-even/Steps",
+        "field:select-odd-even/Pick",
+        "field:select-by-criteria/Shortest length",
+        "field:select-by-criteria/Longest length",
+        "field:select-odd-even/Grid"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "One choice, two names: Steps and Pick for Odd/Even; 16th and Sixteenth for one length",
+      "problem": "The Odd/Even row is called \"Steps\" in Select Odd/Even Beats and \"Pick\" in Select with Offset. Select by Criteria names lengths \"64th, 32nd, 16th, Eighth\" while the grid tools in the same group say \"Sixteenth, Eighth\".",
+      "proof": "src/GuitarProWizard.Core/Editing/GridSelect.cs:234 (\"Steps\") and GridSelect.cs:144 (\"Pick\"); SelectBy.cs:128 (\"64th\", \"32nd\", \"16th\") and GridSelect.cs:221-225 (\"Eighth\", \"Sixteenth\").",
+      "how_to_see": "Open Select Odd/Even Beats and Select with Offset side by side; then Select by Criteria's Shortest length list.",
+      "fix": "Call the row \"Pick\" in both tools (and in the guide, which says Steps); write the lengths as words in Select by Criteria: Sixty-fourth, Thirty-second, Sixteenth."
+    },
+    {
+      "id": "QA-L09-013",
+      "rows": [
+        "field:remap-scale/From root note",
+        "field:remap-scale/To root note",
+        "field:transpose-diatonically/Root note",
+        "field:harmonize/Root note",
+        "field:chord-builder/Root note",
+        "field:chord-builder/Bass note",
+        "field:select-by-criteria/Note name",
+        "field:select-by-pitch/Reference pitch",
+        "field:invert-intervals/Typed pitch"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The tool dialogs name every black key with a sharp (A#, D#), also in flat keys",
+      "problem": "Root note, Bass note, Note name and every note picker list C#, D#, F#, G#, A# only. A guitarist in F or Bb looks for Bb and Eb. The Details panel spells notes by the key (Bb in F major), and key pickers elsewhere list both spellings, so the dialogs disagree with the rest of the app. Chord Builder even writes \"Bb\" above a chord whose root was picked as \"A#\".",
+      "proof": "src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs:32 (KeyNames.PitchClassName(root, false)); SelectBy.cs NoteLetters; src/GuitarProWizard.App/ToolDialog.xaml.cs:27 (PitchClassNames); Pitch/KeyPick.cs Roots lists both spellings; ChordBuilderTool.cs:68 spells the label by the key.",
+      "how_to_see": "Open Harmonize and drop down Root note: A# but no Bb.",
+      "fix": "Show black keys as \"C#/Db\", \"D#/Eb\" ... in these lists (one entry each, so saved settings still read), or spell them by the song's key signature as the Details panel does."
+    },
+    {
+      "id": "QA-L09-014",
+      "rows": [
+        "tool:transpose",
+        "tool:rotate",
+        "undo-text:pitch-tools"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "\"Undo Move by 1 semitones\" and \"8 beats turn round by 1 place forward\"",
+      "problem": "Transpose Selection's undo text is \"Move by 1 semitones\" and \"Move by -3 semitones\", while the arrow-key move of the same notes says \"Move up a semitone\". Rotate Selection's sentence says beats \"turn round ... forward\", but beats do not move: their pitches do.",
+      "proof": "src/GuitarProWizard.Core/Editing/RemapCommands.cs:218 (TransposeNotesCommand.Description) versus PitchCommands.cs:263-270; RotateTool.cs:36.",
+      "how_to_see": "Transpose Selection with Semitones 1, hover the Undo arrow. Open Rotate Selection and read the sentence.",
+      "fix": "Reuse the wording of PitchCommands.cs:263-270 (\"Move up a semitone\", \"Move down 3 semitones\", octaves) in TransposeNotesCommand.Description. Rotate sentence: \"The pitches of 8 beats move 1 place later.\" (\"earlier\" for a negative number)."
+    },
+    {
+      "id": "QA-L09-015",
+      "rows": [
+        "tool:invert-selection",
+        "state:invert-selection-empty-result"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Invert Selection silently selects nothing when the whole range is selected",
+      "problem": "Invert works inside the selected range. When every note of the range is selected (a bar or a drag over beats, the usual way to select), the result is empty: the selection disappears and no message says why. The other Select tools keep the selection and say \"Nothing matches\".",
+      "proof": "src/GuitarProWizard.Core/Editing/Selection.cs:207-216 (Invert restores the empty inverted list); EditorTools.cs:62-66 returns Done with no message.",
+      "how_to_see": "Click a bar number to select the bar, press Ctrl+I: nothing is selected and nothing is said.",
+      "fix": "When the inverted list is empty, keep the selection and return the sentence \"Every note of the selected range is selected, so there is nothing to invert. Select some of its notes first.\""
+    },
+    {
+      "id": "QA-L09-016",
+      "rows": [
+        "field:invert-intervals/Mirror around",
+        "field:select-by-pitch/Take the reference from the selected note"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "\"First selected note\" is the first in selection order and the top of a chord, not the first in time",
+      "problem": "The axis of Invert Intervals and the reference of Select by Pitch come from the first item in the selection list. After Ctrl+clicks or a Select tool in Add mode that is the note picked first, which may sit later in the music; for a chord it is the highest note. Neither is said in the dialog or the guide.",
+      "proof": "src/GuitarProWizard.Core/Editing/PitchSelect.cs:122-135 (SelectedNotePitch walks selection.Items in their stored order and takes the highest note of the beat); InvertTool.cs:75-77.",
+      "how_to_see": "Ctrl+click a note in bar 3, then one in bar 1, run Invert Intervals with First selected note: it mirrors around the bar 3 note.",
+      "fix": "Take the earliest selected note in time (lowest track, bar, beat) in SelectedNotePitch, and say in the guide that a chord gives its highest note."
+    },
+    {
+      "id": "QA-L09-017",
+      "rows": [
+        "field:chord-builder/Voicing",
+        "state:chord-builder-voicing-fallback"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Chord Builder switches to another voicing without saying so",
+      "problem": "When the chosen voicing cannot be played on the track (for example Drop 3 of a triad, or a stretch too wide), another voicing is used in a fixed order, starting with Guitar shape. The sentence and the message do not say so, so the user sees a different chord shape than chosen.",
+      "proof": "src/GuitarProWizard.Core/Editing/ChordPlacement.cs:28-41 (Place tries VoicingOrder and returns the first that fits); ChordBuilderTool.Preview names only the chord.",
+      "how_to_see": "Chord Builder with Voicing Drop 3 on a plain triad: a guitar shape is written and nothing says Drop 3 was not possible.",
+      "fix": "Return the voicing used from ChordPlacement.Place and add \"(as Guitar shape: Drop 3 cannot be played here)\" to the sentence and the result message when it differs."
+    },
+    {
+      "id": "QA-L09-018",
+      "rows": [
+        "field:remap-pitches/Rules (D>G, D2>G2, M3>P4)",
+        "dialog:remap-pitches/pitch-rows",
+        "dialog:remap-pitches/saved-tables"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Remap Pitches: a typed-rules heading above note pickers, and the saved names repeated in the sentence",
+      "problem": "When notes are selected (always, since the tool needs a selection), the rules are shown as rows \"D2 becomes [note] [octave]\", but the heading above them still reads \"Rules (D>G, D2>G2, M3>P4)\", a typing syntax the user never types here. The sentence under the settings also ends with \"Saved tables: a, b, c.\", which the Saved tables list right above already shows.",
+      "proof": "src/GuitarProWizard.Core/Editing/PitchRemapTool.cs:45 (label) and :86 (Saved tables in the preview); src/GuitarProWizard.App/ToolDialog.xaml.cs:107 (the label is always written above the rows).",
+      "how_to_see": "Select a bar and open Remap Pitches.",
+      "fix": "Label the row \"Notes\" (or show no heading) when it is drawn as rows, keep the syntax example only for the typed box; drop the \"Saved tables:\" part of the sentence."
+    },
+    {
+      "id": "QA-L09-019",
+      "rows": [
+        "field:chord-builder/Write above the beat",
+        "field:chord-builder/Root note"
+      ],
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Chord Builder's Roman numeral counts from the relative major in a minor song",
+      "problem": "In a song written in A minor, Roman numerals count from C major (Am is \"vi\", E is \"III\"), while \"Song key\" as root in the same dialog means A. A musician reading a minor song expects Am to be \"i\".",
+      "proof": "src/GuitarProWizard.Core/Editing/ChordBuilderTool.cs:118-123 (SongKey gives the major key's note) and :69 (Roman uses it); DiatonicStep.cs:74-75 (SongRoot uses the minor root).",
+      "how_to_see": "In an A minor song, build Am on a beat with Write above the beat: Roman numeral: \"vi\" is written.",
+      "fix": "Count the numeral from DiatonicStep.SongRoot and use minor-key numerals when the song is written in minor; the Progression tool (ProgressionTool.cs:180) should follow the same rule."
+    },
+    {
+      "id": "QA-L09-020",
+      "rows": [
+        "tool:select-with-offset",
+        "field:select-odd-even/Offset",
+        "tool:select-by-criteria",
+        "field:select-by-criteria/Lowest pitch",
+        "field:select-by-criteria/Highest pitch",
+        "field:select-by-criteria/Lowest velocity",
+        "field:select-by-criteria/Highest velocity"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The sentence says \"0 notes match\" where OK would explain the reason",
+      "problem": "Select with Offset with an offset longer than the selection shows \"0 notes match.\" but OK then refuses with the clear sentence about the offset. Select by Criteria with a lowest value above a highest (pitch, velocity, step, length) also shows \"0 notes match.\" with no hint that the two rows contradict each other.",
+      "proof": "src/GuitarProWizard.Core/Editing/GridSelect.cs:185-191 (PreviewOffset ignores the offsetTooLong check of RunEvery, GridSelect.cs:109-112); SelectBy.cs:96 (Find returns nothing when the filter has a problem, and the preview never shows NoteFilter.Problem()).",
+      "how_to_see": "Select one bar, Select with Offset with Offset 9 beats: \"0 notes match.\". Select by Criteria with Lowest velocity 100 and Highest velocity 50: \"0 notes match.\"",
+      "fix": "Let the previews return the same sentence as the run: the offset sentence in PreviewOffset, and NoteFilter.Problem() (\"A lowest value is above its highest value.\") in SelectBy.Preview, naming the rows."
+    },
+    {
+      "id": "QA-L09-021",
+      "rows": [
+        "field:select-by-criteria/Highest pitch",
+        "field:select-by-pitch/Second pitch (Between)",
+        "field:invert-intervals/Typed pitch",
+        "field:select-by-criteria/Keyswitch note"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Note pickers are two drop-downs, but the error says \"type a note name\"",
+      "problem": "A note row is a note drop-down and an octave drop-down. Picking a note above G9 (for example A9, which the lists offer) gives \"Highest pitch: type a note name such as E3 or C#4.\", though nothing can be typed.",
+      "proof": "src/GuitarProWizard.Core/Editing/ToolField.cs:176 (Pitch problem text); src/GuitarProWizard.App/ToolDialog.xaml.cs:169-191 (MakePitch: octaves -1 to 9 with all 12 names; NoteNames.TryParse refuses above MIDI 127).",
+      "how_to_see": "Select by Criteria, set Highest pitch to A and 9, press OK.",
+      "fix": "Say \"pick a note from C-1 to G9\" for a pitch row, or leave the notes above G in octave 9 out of the picker."
+    },
+    {
+      "id": "QA-L09-022",
+      "rows": [
+        "tool:invert-selection",
+        "tool:invert-intervals",
+        "tool:transpose",
+        "tool:retrograde",
+        "tool:rotate",
+        "tool:retrograde-inversion",
+        "tool:reverse-pitch-only"
+      ],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Uneven tool names: some end in \"Selection\", and two different tools are both \"Invert\"",
+      "problem": "Transpose Selection, Retrograde Selection and Rotate Selection end in \"Selection\"; Retrograde Inversion, Reverse Pitch Only and Invert Intervals do not, though they also work on the selection. \"Invert Selection\" (Ctrl+I, changes what is selected) and \"Invert Intervals\" (Ctrl+Shift+I, changes the notes) sit in neighbouring groups with almost the same key, which invites a mix-up.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTools.cs:60, 163, 171, 179, 183, 187, 195 (labels and keys).",
+      "how_to_see": "Open Tools > Melodic and Tools > Pitch.",
+      "fix": "Drop \"Selection\" from the three names (Transpose, Retrograde, Rotate Pitches), keeping the keys; rename Invert Intervals to \"Mirror Pitches\" or keep it and give it a key away from Ctrl+I. Update the guide tables and the Shortcuts words."
+    },
+    {
+      "id": "QA-L09-023",
+      "rows": [
+        "dialog:remap-pitches/saved-tables"
+      ],
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "\"Saved the table ...\" and \"Loaded the table ...\" are shown in the red error colour",
+      "problem": "The saved-table buttons report success in the dialog's problem line, which uses the critical (red) colour, so a good result looks like an error.",
+      "proof": "src/GuitarProWizard.App/ToolDialog.Saved.cs:53 and :90 (success text into ProblemText); ToolDialog.xaml (ProblemText uses ErrorText); App.xaml:110 (ErrorText foreground SystemFillColorCriticalBrush).",
+      "how_to_see": "Remap Pitches, type a name, press Save: \"Saved the table ...\" appears in red.",
+      "fix": "Show success sentences in the preview's caption style (a second TextBlock, or swap the style for success), keep red for problems."
+    }
+  ]
+}

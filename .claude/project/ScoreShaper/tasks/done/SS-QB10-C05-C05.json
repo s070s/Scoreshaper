@@ -1,0 +1,363 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C05-C05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.12159805575,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T11:10:35Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "e1132143",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:29Z",
+      "updated_at": "2026-12-27T13:01:42Z",
+      "completed_at": "2026-12-27T13:01:42Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "e1132143"
+  },
+  "task": {
+    "title": "Fix 3 small functional issues: Retrograde inversion does not say when no note could be mirrored: the music is only played backwards; Lengthen into gaps and Clo…",
+    "objective": "R10-L01-004: In RetrogradeInversionCommand tell the two cases apart: InvertIntervalsCommand says whether it left beats out (a property, not a comparison of texts). When it was refused because every beat was left out, the message is 'No note could be mirrored, so the notes were only played backwards.' followed by the sentence with the left-out beats and then the message of the backwards part; when the mirror changes no pitch, stay silent as now. Let the preview of InvertTool leave out drum hits. Correct the class comment. Tests in MelodicTests: all beats too low, with the sentence; a drum track, with the sentence; an axis that changes nothing, without one; undo in all three. R10-L03-003: In DisplaceCommand.Commit store as follower the next beat that has notes (pass over rests), and in DropLostLinks compare it with the next placed piece that has notes, or with the first beat with notes behind the range. Do the same in DropOutsideLinks for the note before the range. One change with R1-C05-013, R6-G12-001 and R9-VU08-001, which edit the same method; a mark whose note is now too far away for a Guitar Pro file goes by the shared reach test of R6-G16-001. Tests in LengthenIntoGapsCommandTests and CloseGapsCommandTests: note with a Shift slide, rest, note keeps the slide and gives no message; the same with a hammer-on; two such pairs in a row; a slide whose target is really another note now still goes with the message. R10-L18-002: Class: pitch tools and ties (as R4-E08-004). In RandomizePitchCommand draw one amount per sounding note: keep the amounts in a dictionary by SkipRules.FirstOfTie and give every later part of the tie the amount of the first. Notes without a tie keep their draws, so the same pattern number gives the same result as before in music without ties. Test in RandomizeCommandTests: a held note over two beats, over a bar line and inside a chord; for 20 pattern numbers both parts have the same pitch, are still tied, and nothing is skipped as tied; one Undo.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L01-004, R10-L03-003, R10-L18-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Retrograde.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RemapCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/InvertTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/MelodicTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RandomizeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SkipRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/RandomizeCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-L01-004 (low, functional): Retrograde inversion mirrors the notes and plays them backwards. When the mirror cannot be done for any beat, for example because all mirrored notes are lower than the lowest string, only the second half happens and no message says so. The reason is known to the program but thrown away. When only some beats fail, they are named, so the worst case is the silent one. On drum tracks, where nothing can be mirrored, the window even says beforehand how many notes change pitch. Fix: In RetrogradeInversionCommand tell the two cases apart: InvertIntervalsCommand says whether it left beats out (a property, not a comparison of texts). When it was refused because every beat was left out, the message is 'No note could be mirrored, so the notes were only played backwards.' followed by the sentence with the left-out beats and then the message of the backwards part; when the mirror changes no pitch, stay silent as now. Let the preview of InvertTool leave out drum hits. Correct the class comment. Tests in MelodicTests: all beats too low, with the sentence; a drum track, with the sentence; an axis that changes nothing, without one; undo in all three."
+      },
+      {
+        "id": "FR-002",
+        "description": "R10-L03-003 (low, functional): In some songs a note slides or hammers on to the next note although a short rest stands between them. Lengthen into gaps and Close gaps remove that rest, so the two notes now stand side by side, which is just what a slide needs. But the program takes the slide off and says 'Dropped 1 slide or hammer-on that lost their next note', which is not true. In the real songs 290 slides and hammer-ons go over a rest like this, in 97 bars of 25 songs. Fix: In DisplaceCommand.Commit store as follower the next beat that has notes (pass over rests), and in DropLostLinks compare it with the next placed piece that has notes, or with the first beat with notes behind the range. Do the same in DropOutsideLinks for the note before the range. One change with R1-C05-013, R6-G12-001 and R9-VU08-001, which edit the same method; a mark whose note is now too far away for a Guitar Pro file goes by the shared reach test of R6-G16-001. Tests in LengthenIntoGapsCommandTests and CloseGapsCommandTests: note with a Shift slide, rest, note keeps the slide and gives no message; the same with a hammer-on; two such pairs in a row; a slide whose target is really another note now still goes with the message."
+      },
+      {
+        "id": "FR-003",
+        "description": "R10-L18-002 (low, functional): Select some bars and use Randomize with 'Randomize pitch'. A note that is held over into the next beat or bar is written as two tied notes. The tool throws the dice for each of the two on its own, and a held note may only move when both get the same new pitch. With the standard range of 2 semitones that happens in 4 of 25 cases, with a wider range hardly ever. All other held notes are skipped, together with the chord they stand in. The message then says 'Select both notes of the tie', although both are selected. Pressing Roll again does not help either. In the songs folder 1,151 of 1,162 songs have held notes on guitar and bass, 290,905 in all. Fix: Class: pitch tools and ties (as R4-E08-004). In RandomizePitchCommand draw one amount per sounding note: keep the amounts in a dictionary by SkipRules.FirstOfTie and give every later part of the tie the amount of the first. Notes without a tie keep their draws, so the same pattern number gives the same result as before in music without ties. Test in RandomizeCommandTests: a held note over two beats, over a bar line and inside a chord; for 20 pattern numbers both parts have the same pitch, are still tied, and nothing is skipped as tied; one Undo."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-L01-004: In RetrogradeInversionCommand tell the two cases apart: InvertIntervalsCommand says whether it left beats out (a property, not a comparison of texts). When it was refused because every beat was left out, the message is 'No note could be mirrored, so the notes were only played backwards.' followed by the sentence with the left-out beats and then the message of the backwards part; when the mirror changes no pitch, stay silent as now. Let the preview of InvertTool leave out drum hits. Correct the class comment. Tests in MelodicTests: all beats too low, with the sentence; a drum track, with the sentence; an axis that changes nothing, without one; undo in all three. R10-L03-003: In DisplaceCommand.Commit store as follower the next beat that has notes (pass over rests), and in DropLostLinks compare it with the next placed piece that has notes, or with the first beat with notes behind the range. Do the same in DropOutsideLinks for the note before the range. One change with R1-C05-013, R6-G12-001 and R9-VU08-001, which edit the same method; a mark whose note is now too far away for a Guitar Pro file goes by the shared reach test of R6-G16-001. Tests in LengthenIntoGapsCommandTests and CloseGapsCommandTests: note with a Shift slide, rest, note keeps the slide and gives no message; the same with a hammer-on; two such pairs in a row; a slide whose target is really another note now still goes with the message. R10-L18-002: Class: pitch tools and ties (as R4-E08-004). In RandomizePitchCommand draw one amount per sounding note: keep the amounts in a dictionary by SkipRules.FirstOfTie and give every later part of the tie the amount of the first. Notes without a tie keep their draws, so the same pattern number gives the same result as before in music without ties. Test in RandomizeCommandTests: a held note over two beats, over a bar line and inside a chord; for 20 pattern numbers both parts have the same pitch, are still tied, and nothing is skipped as tied; one Undo."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R10-L01-004: The command treats 'nothing changes with this axis' and 'nothing could be moved' as the same case.",
+      "Root cause R10-L03-003: The tools compare the next beat, not the next note the slide or hammer-on leads to.",
+      "Root cause R10-L18-002: The random amount belongs to the written note and not to the note that sounds.",
+      "Proof R10-L01-004: src/GuitarProWizard.Core/Editing/Retrograde.cs:425 (RetrogradeInversionCommand.Apply): 'inverted.Success ? inverted.Message : \"\"' drops the sentence of a refused mirror, and :411-413 go on with the backwards part. The mirror is refused with the skipped beats and their reasons at src/GuitarProWizard.Core/Editing/RemapCommands.cs:88 as soon as no beat can take its new pitch. The class comment (src/GuitarProWizard.Core/Editing/Retrograde.cs:397-399) wants skipped beats to be named and silence only when the mirror changes no pitch. The preview at src/GuitarProWizard.Core/Editing/InvertTool.cs:55 counts drum hits as notes too. In the real songs the mirror of a single bar around its first note is refused this way in 136,464 of 635,152 bars on strings (how many of them can then be played backwards was not counted), and 155,938 bars are drum bars. tests/GuitarProWizard.Tests/Editing/MelodicTests.cs:366 checks only the case where some beats can move. R3-D04-002 names the silent half for piano tracks and makes the mirror work there; its repair leaves drums and unplayable notes as they are.",
+      "Proof R10-L03-003: src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:352 (Commit) remembers for each beat the beat right after it, here the rest. src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:434-449 (DropLostLinks) compares it with the new next beat (line 437); the rest is gone, so the test fails and SlideOutType and IsHammerPullOrigin are cleared, with the sentence of line 107. The real target of a slide or hammer-on is not the next beat but the next note on the string: alphaTab passes over rests when it looks for it (Note.NextNoteOnSameLine and Note.FindHammerPullDestination). Worked through for 'Angra - Rebirth (ver 2).gp4', track 3, bar 91: frets 24, 22, 20, 22 with a 1/16 rest after each note and a hammer-on or pull-off from the first to the second; after Lengthen into gaps the second note follows directly and the mark is gone. R1-C05-013 repairs only the last note of the selection, and R6-G12-001 only slides that lead nowhere; it even says that a Shift slide whose next note changed still goes.",
+      "Proof R10-L18-002: src/GuitarProWizard.Core/Editing/RandomizeCommand.cs:40-41 (NewPitches) calls random.Next once per written note. src/GuitarProWizard.Core/Editing/RemapCommands.cs:203 (IsMovable) lets a tied note move only when every note of its tie is selected and gets the same pitch; otherwise :73 (Apply) skips the beat, and :208 (SkipWholeTies) also skips the other beat of the tie when its own number was fine. src/GuitarProWizard.Core/Editing/SkipRules.cs:132 (PitchReasonFor) then names the tie and :212 (FixFor) gives the advice. Tried in a copy of these rules with one held note and all 25 pairs of numbers from -2 to 2: 4 move, 20 are skipped, in 1 both numbers are 0. The tests of random pitch (tests/GuitarProWizard.Tests/Editing/RandomizeCommandTests.cs:212-285) use a song without ties. docs/manual/guide.md:974 says only that a beat that cannot be played is skipped. R4-E08-004 is the same rule in Remap pitches, R10-L01-001 in Reverse and Rotate; R7-H10-003 changes the sentence but takes the pitch tools for right.",
+      "Other findings named here: R1-C05-013 = task SS-QB-C05-C05 (Displacement tools remove the slide or hammer-on of the last note although its next note is still there); R6-G12-001 = task SS-QB6-C05-C01 (Lengthen into gaps, Close gaps, Arrange into bars and other timing tools delete the slides that fall or rise off a note); R9-VU08-001 = task SS-QB9-C05-C07 (Repeat selected with one single beat: a hammer-on, pull-off or slide stays on every copy and leads into the same fret); R6-G16-001 = task SS-QB6-C07-B03 (A hammer-on or pull-off to a note later in the next bar, or two bars on, is put in without a word, and then the song cannot be saved as Guitar Pro); R4-E08-004 = task SS-QB-C05-C08 (Remap pitches: an interval rule never works on a held note, and the advice given does not help); R3-D04-002 = task SS-QB-C05-B19 (Transpose and the other pitch tools do not work on piano, strings or flute tracks, although their windows say how many notes will move); R10-L01-001 = task SS-QB10-C05-B01 (Reverse pitch only and Rotate pitches lose notes of the melody and write others twice as soon as one beat is skipped, mostly because of a held note); R7-H10-003 = task SS-QB7-C08-C01 ('Select both notes of the tie' and 'Select the whole tuplet' are wrong advice in most tools that say them).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R10-L01-004 no longer happens. How to see it: On a guitar write two quarter notes, fret 1 and fret 3 on the lowest string, select them and run Retrograde inversion with Typed pitch E2. Both mirrored notes are too low; the notes only change places and no message comes. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R10-L03-003 no longer happens. How to see it: Open 'Pink Floyd-Comfortably Numb.gp5', track 2, select bar 9 (note with a slide, rest, note, rest) and choose Lengthen into gaps: the slide between the two notes is gone and the message says it lost its next note. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R10-L18-002 no longer happens. How to see it: A bar with a quarter note tied to the next quarter. Select the bar, Randomize, only 'Randomize pitch' on, OK: mostly 'Skipped 2 beats with a tied note … Select both notes of the tie …'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MelodicTests|FullyQualifiedName~LengthenIntoGapsCommandTests|FullyQualifiedName~CloseGapsCommandTests|FullyQualifiedName~RandomizeCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

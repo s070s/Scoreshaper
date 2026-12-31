@@ -1,0 +1,329 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C12-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7156949425,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C12-A01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T06:56:53Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "b0df03aa",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:27:36Z",
+      "updated_at": "2026-12-25T08:13:09Z",
+      "completed_at": "2026-12-25T08:13:09Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "b0df03aa"
+  },
+  "task": {
+    "title": "Fix R5-U07-003: A loop, Play from a bar and an audio export of selected bars leave out the first hit when it sounds a little early",
+    "objective": "R5-U07-003: When EditorPlayback works out the start and the end of a stretch, let it also list the notes that are written inside the stretch but sound before its start, and the notes that are written at or after its end but sound before it (track, key and time, from the written place plus the offset in NotePerformances, on the pass of the bar that is played). A keyswitch goes with its note. Grace notes before the first beat stay outside, as today. PlayStart carries the two lists. The player (each round of the loop too) and AudioRender.MessagesOf play the notes of the first list exactly at the start, keyswitch first, with their own ends, and leave out those of the second. The length of the loop and of the file stays the same, so stems still fit. Build it right after R1-C12-001. Tests with offsets of -30 on the first beats of bars 2 and 3: a loop of bar 2 sends its kick once per round and never the kick of bar 3; the audio messages of selected bar 2 begin with the kick at 0 and hold one kick; the same for Play selection and Play from bar; a first note with a keyswitch keeps it in the loop; a song without exact values gives the same messages as before.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-U07-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/AudioRender.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/GrooveCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HumanizeTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiNoteValues.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-U07-003 (high, sound): In a humanized, pushed, recorded or imported part, the first note of a bar can sound a few thousandths of a second before the bar line. When you loop these bars, that note is never heard, in no round. In an audio export of selected bars it is missing from the file, so a drum loop for the music program can begin without its kick. At the end the opposite happens: when the note after the loop is early too, a short click of it is heard just before the loop starts again, or at the end of the file. With the feel 'Pushing' this happens to every loop, because all its notes are early. Fix: When EditorPlayback works out the start and the end of a stretch, let it also list the notes that are written inside the stretch but sound before its start, and the notes that are written at or after its end but sound before it (track, key and time, from the written place plus the offset in NotePerformances, on the pass of the bar that is played). A keyswitch goes with its note. Grace notes before the first beat stay outside, as today. PlayStart carries the two lists. The player (each round of the loop too) and AudioRender.MessagesOf play the notes of the first list exactly at the start, keyswitch first, with their own ends, and leave out those of the second. The length of the loop and of the file stays the same, so stems still fit. Build it right after R1-C12-001. Tests with offsets of -30 on the first beats of bars 2 and 3: a loop of bar 2 sends its kick once per round and never the kick of bar 3; the audio messages of selected bar 2 begin with the kick at 0 and hold one kick; the same for Play selection and Play from bar; a first note with a keyswitch keeps it in the loop; a song without exact values gives the same messages as before."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-U07-003: When EditorPlayback works out the start and the end of a stretch, let it also list the notes that are written inside the stretch but sound before its start, and the notes that are written at or after its end but sound before it (track, key and time, from the written place plus the offset in NotePerformances, on the pass of the bar that is played). A keyswitch goes with its note. Grace notes before the first beat stay outside, as today. PlayStart carries the two lists. The player (each round of the loop too) and AudioRender.MessagesOf play the notes of the first list exactly at the start, keyswitch first, with their own ends, and leave out those of the second. The length of the loop and of the file stays the same, so stems still fit. Build it right after R1-C12-001. Tests with offsets of -30 on the first beats of bars 2 and 3: a loop of bar 2 sends its kick once per round and never the kick of bar 3; the audio messages of selected bar 2 begin with the kick at 0 and hold one kick; the same for Play selection and Play from bar; a first note with a keyswitch keeps it in the loop; a song without exact values gives the same messages as before."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C12-A01: this fix stands on it.",
+      "Root cause R5-U07-003: The start and the end of a stretch are cut by the clock, and nothing knows that a note written on the bar line sounds before it.",
+      "Proof R5-U07-003: Player: src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:489 (StartAt) begins with the messages from 1 ms before the start (line 60, EdgeToleranceMilliseconds) and every round of a loop goes through it (:366); NoteOnsBefore (:449) leaves out only notes in the last 1 ms, so an earlier one is sent and ended when the loop turns (:353-354). Export: src/GuitarProWizard.App/Sound/AudioRender.cs:44-52 (MessagesOf) drops every note-on before the start, and :54 keeps every one before the end. The start is the exact bar line: src/GuitarProWizard.Core/Editing/EditorTransport.cs:219-230 (SelectedBarsMilliseconds), :178 and :271 (loops), through src/GuitarProWizard.Core/Editing/EditorPlayback.cs:361-389 (RangeOfLoopTicks); Play selection and Play from the cursor use Beat.PlaybackStart (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:394 and :410). None of them looks at the exact offsets, which src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:206 puts into the sound. Pushing moves every note 30 ticks earlier (src/GuitarProWizard.Core/Editing/GrooveCommand.cs:26 and :96): 16 ms at 120 and 11 ms at 174 beats per minute, both more than 1 ms. Humanize moves starts by up to 8 ms either way (src/GuitarProWizard.Core/Editing/HumanizeTool.cs:16), so 7 of 16 first notes are more than 1 ms early; a MIDI file played by a person keeps its early notes too (src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:77). A keyswitch is lost in the same way also for a note exactly on the bar line: it is written 11 ticks before its note (src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:227-229), 5.7 ms at 120, so the first note of a loop starts without it. The old finding QA-X18-001 settled the 1 ms only for the rounding of note times. No test of the player or of the audio export has a note with an offset at the start of the stretch.",
+      "Other findings named here: R1-C12-001 = task SS-QB-C12-A01 (Export as audio of selected bars can leave out the first notes).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-U07-003: For a loop and for the export of selected bars the first list also takes the notes that were struck before the start and are written on past it: tied into the first beat, or with a written length that reaches over the start, with at least a sixteenth left (R7-U01-001). Decide by the written notes; let ring, pedal and late ends do not count, and drum tracks stay out. Play from a bar and plain Play do not get these notes."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R5-U07-003 no longer happens. How to see it: Drum loop with a kick on every first beat, Groove and swing with the feel Pushing. Select bar 2, Loop these bars: the kick on the first beat is not heard. Export as audio, Selected bars: the file has no kick at its start. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PlaybackEngineTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

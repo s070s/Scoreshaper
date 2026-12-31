@@ -1,0 +1,353 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C01-B14",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.296804963875,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C01-A02",
+      "SS-QB7-C01-B10",
+      "SS-QB-C05-A02",
+      "SS-QB5-C01-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T00:47:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "021cd585",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:56:49Z",
+      "updated_at": "2026-12-27T01:31:10Z",
+      "completed_at": "2026-12-27T01:31:10Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "021cd585"
+  },
+  "task": {
+    "title": "Fix R7-H15-001 + R7-VH15-001: In old Guitar Pro songs all notes and drums struck together get one loudness, so soft and accented hits are lost",
+    "objective": "R7-H15-001: Read the values in the one small reader that R7-VH03-001 needs for the volume changes: it walks the bytes of a .gp3, .gp4 or .gp5 file once and also lists the own loudness of every struck note (alphaTab's ReadNote cannot be replaced from outside, and the finished song has lost the values). When its number of tracks, bars, beats or notes does not match the song alphaTab made, use nothing of it. In ScoreReader.Import, so that LoadFresh and every copy from the original bytes get it too: take the loudness most struck notes of the beat have as the mark of the beat, and give every struck note with another loudness an exact velocity (NotePerformances) on the scale of MidiUtils.DynamicToVelocity (ppp 15 to fff 127), with the steps for ghost note, accent and hammer-on that alphaTab adds. Held notes of a tie get none. Do it after R2-B04-001 (otherwise the value reaches the wrong drum) and together with R7-VH15-001 (otherwise a Guitar Pro save gives the whole beat the loudness of the one other note). When 'Dynamics' is left out under Notation (src/GuitarProWizard.Core/Building/OptionalContentFilter.cs:65-80), take these velocities away as well. Copies that go through Guitar Pro bytes keep them with the repairs of R5-F03-003 and R2-B01-005. A Guitar Pro save keeps the mark of the beat and says with its usual warning that single notes were rounded. The own reader of SS-PERF-RDR-NOTES must keep the values as well. Tests: a .gp5 with a kick at ff and a hi-hat at p in one beat gives 111 and 47 in the MIDI file; a chord with equal values gets no exact values and keeps its bytes; a beat of three notes at f and one at p is saved with the mark f; one file per track and a transposed run keep the values. R7-VH15-001: In RoundBeat let every struck note of the beat count: its exact velocity when it has one, else the velocity of its own mark on the scale of MidiUtils.DynamicToVelocity. When fewer than half of the struck notes have an exact velocity, keep the mark of the beat as it is. Count in the warning the notes whose loudness really differs from the saved mark. Beats in which every note has a value give the same result as today. Add to guide.md:1187 that a beat has one dynamic for all its notes. Tests: kick and hi-hat at f with the hi-hat at 47 is saved as mf; a chord of four notes at f with one note at 20 stays f; the two tests named above keep their results. Needed for R7-H15-001, whose exact values would otherwise turn 105,974 beats of the old songs to the loudness of the one other note.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H15-001, R7-VH15-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NotePerformance.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/OptionalContentFilter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/VelocityCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/ScoreMidiStepEntryTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-H15-001 (medium, sound): In .gp3, .gp4 and .gp5 files every note has its own loudness. When several notes or drums are struck at the same moment, ScoreShaper gives all of them the loudness of one, the note on the lowest string or drum line. A loud tom with a soft hi-hat plays with both soft; a soft hi-hat over a loud kick plays with both loud. This is so in Play, in the WAV, in every MIDI file and in the saved song, and nothing says so. It hits 512 of the 879 old songs of the input folder: about 99,500 drum hits in 411 songs and 31,700 other notes in 318 songs. For 83,500 of them, in 458 songs, the loudness is wrong by two steps or more, for example p instead of mf. Fix: Read the values in the one small reader that R7-VH03-001 needs for the volume changes: it walks the bytes of a .gp3, .gp4 or .gp5 file once and also lists the own loudness of every struck note (alphaTab's ReadNote cannot be replaced from outside, and the finished song has lost the values). When its number of tracks, bars, beats or notes does not match the song alphaTab made, use nothing of it. In ScoreReader.Import, so that LoadFresh and every copy from the original bytes get it too: take the loudness most struck notes of the beat have as the mark of the beat, and give every struck note with another loudness an exact velocity (NotePerformances) on the scale of MidiUtils.DynamicToVelocity (ppp 15 to fff 127), with the steps for ghost note, accent and hammer-on that alphaTab adds. Held notes of a tie get none. Do it after R2-B04-001 (otherwise the value reaches the wrong drum) and together with R7-VH15-001 (otherwise a Guitar Pro save gives the whole beat the loudness of the one other note). When 'Dynamics' is left out under Notation (src/GuitarProWizard.Core/Building/OptionalContentFilter.cs:65-80), take these velocities away as well. Copies that go through Guitar Pro bytes keep them with the repairs of R5-F03-003 and R2-B01-005. A Guitar Pro save keeps the mark of the beat and says with its usual warning that single notes were rounded. The own reader of SS-PERF-RDR-NOTES must keep the values as well. Tests: a .gp5 with a kick at ff and a hi-hat at p in one beat gives 111 and 47 in the MIDI file; a chord with equal values gets no exact values and keeps its bytes; a beat of three notes at f and one at p is saved with the mark f; one file per track and a transposed run keep the values."
+      },
+      {
+        "id": "FR-002",
+        "description": "R7-VH15-001 (medium, functional): In the velocity lane you make the hi-hat softer that is struck together with a kick. In the Editor and in a MIDI file only the hi-hat is softer. After saving as Guitar Pro and opening the song again, the kick is just as soft as the hi-hat. The same happens with one note of a guitar chord. A Guitar Pro file has only one loudness for a beat, but ScoreShaper takes the loudness of the one changed note and does not count the notes you left alone. The warning speaks of one note although all notes of the beat were changed. Fix: In RoundBeat let every struck note of the beat count: its exact velocity when it has one, else the velocity of its own mark on the scale of MidiUtils.DynamicToVelocity. When fewer than half of the struck notes have an exact velocity, keep the mark of the beat as it is. Count in the warning the notes whose loudness really differs from the saved mark. Beats in which every note has a value give the same result as today. Add to guide.md:1187 that a beat has one dynamic for all its notes. Tests: kick and hi-hat at f with the hi-hat at 47 is saved as mf; a chord of four notes at f with one note at 20 stays f; the two tests named above keep their results. Needed for R7-H15-001, whose exact values would otherwise turn 105,974 beats of the old songs to the loudness of the one other note."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-H15-001: Read the values in the one small reader that R7-VH03-001 needs for the volume changes: it walks the bytes of a .gp3, .gp4 or .gp5 file once and also lists the own loudness of every struck note (alphaTab's ReadNote cannot be replaced from outside, and the finished song has lost the values). When its number of tracks, bars, beats or notes does not match the song alphaTab made, use nothing of it. In ScoreReader.Import, so that LoadFresh and every copy from the original bytes get it too: take the loudness most struck notes of the beat have as the mark of the beat, and give every struck note with another loudness an exact velocity (NotePerformances) on the scale of MidiUtils.DynamicToVelocity (ppp 15 to fff 127), with the steps for ghost note, accent and hammer-on that alphaTab adds. Held notes of a tie get none. Do it after R2-B04-001 (otherwise the value reaches the wrong drum) and together with R7-VH15-001 (otherwise a Guitar Pro save gives the whole beat the loudness of the one other note). When 'Dynamics' is left out under Notation (src/GuitarProWizard.Core/Building/OptionalContentFilter.cs:65-80), take these velocities away as well. Copies that go through Guitar Pro bytes keep them with the repairs of R5-F03-003 and R2-B01-005. A Guitar Pro save keeps the mark of the beat and says with its usual warning that single notes were rounded. The own reader of SS-PERF-RDR-NOTES must keep the values as well. Tests: a .gp5 with a kick at ff and a hi-hat at p in one beat gives 111 and 47 in the MIDI file; a chord with equal values gets no exact values and keeps its bytes; a beat of three notes at f and one at p is saved with the mark f; one file per track and a transposed run keep the values. R7-VH15-001: In RoundBeat let every struck note of the beat count: its exact velocity when it has one, else the velocity of its own mark on the scale of MidiUtils.DynamicToVelocity. When fewer than half of the struck notes have an exact velocity, keep the mark of the beat as it is. Count in the warning the notes whose loudness really differs from the saved mark. Beats in which every note has a value give the same result as today. Add to guide.md:1187 that a beat has one dynamic for all its notes. Tests: kick and hi-hat at f with the hi-hat at 47 is saved as mf; a chord of four notes at f with one note at 20 stays f; the two tests named above keep their results. Needed for R7-H15-001, whose exact values would otherwise turn 105,974 beats of the old songs to the loudness of the one other note."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB7-C01-A02, SS-QB7-C01-B10, SS-QB-C05-A02: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Do R7-H14-001 first: in .gp3 and .gp4 songs the heavy accent on dotted notes is not real and must not raise the exact loudness.",
+      "Root cause R7-H15-001: alphaTab keeps one loudness for a beat and overwrites the notes' own values, and the app does not look at the values of the old file.",
+      "Root cause R7-VH15-001: The rounding looks only at the notes that have an exact value and forgets that the mark it writes counts for all notes of the beat.",
+      "Proof R7-H15-001: alphaTab 1.8.4, Gp3To5Importer.cs:1186-1192 (ReadNote): each note's own value goes to note.Dynamics and also to beat.Dynamics, so the note read last (the lowest string line) sets the beat. ReadScore then calls Finish, and Beat.cs:785 (Beat.Finish) writes note.Dynamics = Dynamics for every note, which throws the own values away. MidiFileGenerator.cs (_getNoteVelocity) makes the MIDI loudness from note.Dynamics. src/GuitarProWizard.Core/Loading/ScoreReader.cs:102-116 (Import) takes the song after that and repairs drums, bends and key only; no other code reads the values of the old file. The app can hold a loudness for each note: src/GuitarProWizard.Core/Editing/NotePerformance.cs has an exact velocity and src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs writes it to the MIDI. Counted with a reader of the old formats that keeps each note's value: struck notes whose own value (f when the file gives none) is not the value their beat ends with. Example: 'A Dark Halo - Burn It All.gp5', track Drums, bar 101, beat 5: one hit is f (95) and the hi-hat is p (47); both play at 47. Most hits: 'Rammstein - Du Hast (ver 5 by ljoekelsoey4).gp5' 2,616 notes, 'Meshuggah - Marrow.gp5' 2,394, 'Death - Symbolic (ver 5 by claudiorucio).gp5' 2,090. No test loads an old file with two loudness values in one beat (rg Dynamics in tests/GuitarProWizard.Tests/Loading finds nothing).",
+      "Proof R7-VH15-001: src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:106-112 (RoundBeat) takes the mean of the exact velocities of the notes in 'valued' only. 'valued' holds just the notes with exact values (Apply, the line beat.Notes.Where(NotePerformances.Has)). SetDynamics then writes the result to the beat and all its notes. Example: kick and hi-hat at f (95), hi-hat set to 47: the mean of the valued notes is 47, so the beat is saved as p and the kick opens again with 47. With the kick counted the mean is 71, mf. The warning counts velocities.Count, here 1. docs/manual/guide.md:1187 says only 'Velocity becomes the nearest dynamic (ppp to fff)'. The tests have beats in which every note has a value (tests/GuitarProWizard.Tests/Editing/VelocityCommandTests.cs:119, tests/GuitarProWizard.Tests/Editing/ScoreMidiStepEntryTests.cs:286), so they do not see it. The owner's rule that a Guitar Pro save rounds such values stays; this is about which notes count. R2-B01-002 and R5-F03-004 touch the same class but not this rule.",
+      "Other findings named here: R7-VH03-001 = task SS-QB7-C01-B15 (Fade-outs of old Guitar Pro songs (.gp3, .gp4, .gp5) are played wrongly: the volume jumps at once, and a fade of the whole song silences only one track); R2-B04-001 = task SS-QB-C05-A02 (The exact loudness or timing of one drum in a beat goes to another drum of the same beat); R5-F03-003 = task SS-QB5-C01-A02 (MIDI files made by a run from MIDI songs lose the loudness and timing of the notes, except for the first track or the first use of a bar); R2-B01-005 = task SS-QB-C05-B09 (A part exported on its own, a New part and a song restored after a crash lose their swing sign, trill speed and keyswitch timing); R7-H14-001 = task SS-QB7-C01-A02 (In .gp3 and .gp4 songs every dotted note gets a heavy accent that nobody wrote: it is drawn, played too loud and saved); R2-B01-002 = task SS-QB-C07-B08 (A MusicXML song with sf, sfz, fp, pppp or ffff cannot be saved as a Guitar Pro file, and Convert only makes it wrongly loud without a word); R5-F03-004 = task SS-QB5-C01-B01 (Guitar Pro files that a run makes from MIDI songs have every note equally loud, without a word); R6-U02-001 = task SS-QB6-C15-B02 (Cutting into 1-bar riffs or 4-bar parts marks nearly every song with repeat signs 'Done, check', although there is nothing to check).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-H15-001: (R8-J01-003; goes before the plan where the two differ) Do it after R5-F03-004 (SS-QB5-C01-B01) and R6-U02-001 (SS-QB6-C15-B02). In a run the usual warning is only an information note for a song that came from a Guitar Pro file. Test: a .gp5 with a kick at ff and a hi-hat at p, Convert only to Guitar Pro and MIDI: the row is plain Done with one information note, the .mid has 111 and 47, and the sheet shows the marks of the beats as today.",
+      "R7-H15-001: (R12-N20-014; goes before the plan where the two differ) The shared byte reader is there already from SS-QB7-C01-B10 (R7-H07-005) and hands over the own loudness of each note. Write no reader here.",
+      "R7-H15-001: The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this is block (B), loudness.",
+      "R7-VH15-001: (R18-X02-003) Goes before the plan where the two differ: decision BR-GB16 says that the loudest note of the beat decides, not the average. RoundBeat takes the highest value of the struck notes: the exact velocity where a note has one, else the velocity of its own mark. The rest stays: when fewer than half of the struck notes have an exact velocity, the written mark is kept. When two loudnesses are equally frequent (R7-H15-001), the louder one is the mark. EnterPlayedKeysCommand takes the loudest key of the chord. Guide: at both places that speak of the nearest dynamic (Loudness of notes, and What a Guitar Pro save keeps) say that the loudest note of the beat decides. Tests: hi-hat 47 with a kick at f is saved as f, not mf; kick 110 with hi-hat 40 is ff; one note alone is saved as today; the test in ScoreMidiStepEntryTests with keys of 40 and 120 expects fff in place of mf."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R7-H15-001 no longer happens. How to see it: Open 'A Dark Halo - Burn It All.gp5' in the Editor, go to bar 101 of the track Drums and look at beat 5 in the piano roll's velocity lane: both hits have the same low velocity, although the file has one at f and one at p. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R7-VH15-001 no longer happens. How to see it: Open a song with drums, switch to the velocity lane, pull down only the hi-hat of a beat with kick and hi-hat, save as .gp, open the file and look at the loudness of the kick. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~OptionalContentFilterTests|FullyQualifiedName~VelocityCommandTests|FullyQualifiedName~ScoreMidiStepEntryTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "id": "U06",
+  "round": "r7",
+  "checked": [
+    "Songs at the places 661, 952, 81 and 372 of the sorted input folder (1,162 files), bytes read with own scripts: Meshuggah - Sublevels.gpx, Savatage - Beyond The Doors Of The Dark.gp5, Anacrusis - Sound The Alarm.gpx, Dream Theater - This Dying Soul.gp4",
+    "Bass on five strings: Meshuggah bass (A#0 to F#2) to B standard, Savatage bass from 4 to 5 strings, Dream Theater bass from 6 to 5 strings, with Keep the sound and Keep the frets (a copy of the rule of StringPlacer run over the real notes)",
+    "Guitar on eight strings: all guitar and keyboard tab tracks of the four songs, with a low string added and with the 8-string standard tuning; stretches, frets above 24 and notes under the lowest string counted",
+    "Change instrument (window, planned notes, refusals), Tuning window with named and saved tunings, Capo, Refret, Move to string, moving by semitones: src/GuitarProWizard.Core/Editing and src/GuitarProWizard.Core/Pitch",
+    "Slides and hammer-ons written new and undone, the Song check for them, the fretboard pane, the Tuner (note finding, string names)",
+    "Export as text tab and Copy as text tab of every track of the four songs, then notes and marks that do not reach the text counted over the whole folder",
+    "Natural harmonics after a new tuning, counted over the whole folder for Standard, Eb standard, D standard, Drop D and Drop C",
+    "Guide chapters on tunings, fretboard, tracks, Song check and text tab against what the code does"
+  ],
+  "already_known": [
+    "R3-D18-003 (also grace notes: a grace note takes the column of its main note and the main note is left out; its fix by exact start covers this)",
+    "R1-C04-002", "R1-C04-015", "R3-D18-004",
+    "R1-C06-010 (Meshuggah guitar 3 with a low string added: all 1,584 notes move)",
+    "R1-U06-001", "R6-U06-002", "R7-VU02-001",
+    "R6-U06-001 (Anacrusis solo up to fret 36, Dream Theater keyboard up to fret 28)",
+    "R1-U06-003 (Savatage bass cannot become a bass with Change instrument: D1 is outside E1 to G4)",
+    "R1-U06-004", "R1-U06-005", "R1-U06-006", "R1-U06-007", "R1-C12-009", "R1-C17-018",
+    "R2-U06-002", "R2-U06-003", "R2-U06-004", "R2-U06-005", "R2-B15-001",
+    "R3-D01-002 (after an undo the old slide link also separates the two notes at the next tuning; its fix covers it)",
+    "R6-U06-003", "R6-U06-004", "R6-U06-005", "R6-G08-004", "R1-C09-008", "R4-U06-003", "R7-H16-003"
+  ],
+  "not_checked": [
+    "Nothing was seen or heard in the running app: look of the windows, the fretboard, the sound after each step and the Tuner with a real microphone are open",
+    "The tuning runs used a copy of the string rule in a script, not the app; in it harmonics are simplified for chords, and the counts for harmonics look at each note alone (the notes of the same beat keep their strings)",
+    "The counts over the folder read the song files directly, without the repairs the app makes on opening; a few numbers can differ a little",
+    "How hard an artificial harmonic on a low fret is for a player is a judgment, not a measurement"
+  ],
+  "findings": [
+    {
+      "id": "R7-U06-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A text tab leaves out the slide, hammer-on, bend or vibrato of a held note when the mark stands on the tied part",
+      "problem": "A note is often held with a tie and only then slid, hammered or bent. Guitar Pro songs put the mark on the tied part, where it is played. The text tab writes a held note only once, at its start, and never looks at the marks of the tied parts. In bar 79 of 'Meshuggah - Sublevels' the slide from fret 11 to fret 9 is missing, and in bar 159 of 'Savatage - Beyond The Doors Of The Dark' all guitars and the bass lose the slide at the end of the last held notes. In the input folder about 7,300 slides in 453 songs, 770 hammer-ons and pull-offs in 152 songs and 1,200 bends in 195 songs are lost in this way. The reader of the forum plays two struck notes where a slide belongs, and no message says so.",
+      "proof": "src/GuitarProWizard.Core/Export/TextTabWriter.cs:182 (NoteGroups) takes only notes that are not a tie destination, so src/GuitarProWizard.Core/Export/TextTabWriter.cs:188 calls TokenOf only for the first part of a held note. src/GuitarProWizard.Core/Export/TextTabWriter.cs:238 (hammer-on), :244 (bend), :249 (vibrato) and :258 (SlideOutSign) read the marks of that first note alone; nothing follows the tie to its later parts. In the file of Sublevels, track 1, bar 79, beat 4, string 4: fret 11 is tied, has the legato slide, and the next note on the string is fret 9; its first part has no slide. Savatage, bar 159, beat 4: tied frets 9 and 7 with 'slide out down' on guitars 1 to 3, fret 7 on the bass. The counts leave out bends and vibrato that the first part has too. docs/manual/guide.md:681 promises 'Marks follow a fret: h hammer-on, p pull-off, b bend, ... / slide up and \\ slide down'. docs/manual/guide.md:682 says that a tied note has no text of its own because the note before it lasts, but does not name lost marks among the things a text tab cannot carry. The tests with ties (tests/GuitarProWizard.Tests/Export/TextTabWriterTests.cs:87 and tests/GuitarProWizard.Tests/Export/TextTabRoundTripTests.cs:67) have no mark on the tied part. R3-D18-003 is about left-out notes and its fix does not touch this.",
+      "how_to_see": "Open 'Meshuggah - Sublevels.gpx', track 1, choose File > Copy as text tab and paste it into a text editor. Bar 79 shows 11 and 9 without a slide sign, while the score shows the slide.",
+      "root_cause": "The text of a held note is made from its first part only, although Guitar Pro puts what happens at the end of the note on its last part.",
+      "fix": "In TextTabWriter.TokenOf look at the whole held note: start at the note and follow TieDestination to the last part. Take the hammer-on or pull-off and the slide out from the last part (with that part's HammerPullDestination and SlideTarget for the direction), the bend from the first part that has one, and the vibrato when any part has it. The fret, the slide in, the dead and the ghost sign stay those of the first part. Only one text is written, at the start, as now. Tests in TextTabWriterTests: fret 11 tied and then slid to 9 gives '11\\' and '9'; a tied note with a hammer-on two frets up gives 'h'; a tied note with a slide out down at the end gives '\\'; a tie over the bar line works the same; a held note without marks stays as it is.",
+      "open_task": null
+    },
+    {
+      "id": "R7-U06-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A new tuning turns natural harmonics into artificial ones on low frets without a word, also when another string still has the natural one",
+      "problem": "A natural harmonic is an open string touched lightly; an artificial one needs a fretted note and a second touch, and is much harder. When 'This Dying Soul' is retuned to Eb standard with Keep the sound, the four natural harmonics on fret 4 of string 5 in bar 130 become artificial harmonics on fret 1 of the same string. The next string has the same sound as a natural harmonic on fret 5. When no string has it, as for most of the harmonics in the intro of 'Beyond The Doors Of The Dark', the change cannot be avoided, but nothing tells the player that the way of playing changed. With D standard as the new tuning this meets about 3,500 harmonics in 157 of the 1,162 songs; for about 1,000 of them, in 96 songs, a string that is free in that beat still has the natural harmonic.",
+      "proof": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs:67 (PlaceAll) tries the string of the note first and keeps it when anything fits. src/GuitarProWizard.Core/Pitch/StringPlacer.cs:375 (NaturalHarmonicPlacement) returns an artificial harmonic when the open string has no natural place, and that counts as fitting, so no other string is asked. Worked through: C#5 is 73; string 5 goes from A2 (45, 28 above it is the harmonic of fret 4) to G#2 (44), 29 above it is no natural place, so it becomes fret 1 with the same harmonic; string 4 is C#3 (49) and 73 is 24 above it, the natural harmonic of fret 5 (src/GuitarProWizard.Core/Pitch/HarmonicPitches.cs:52, TryNaturalNode). The new kind is written at src/GuitarProWizard.Core/Pitch/Repitcher.cs:135 without a notice; the only notice there is about chord diagrams (:219). The Tuning window uses the same rule. docs/manual/guide.md:564 says for Keep the sound only that 'frets and strings move, every note sounds the same'. The tests pin the pitch and that the note is still a harmonic of any kind (tests/GuitarProWizard.Tests/Pitch/RepitchTests.cs:203).",
+      "how_to_see": "Open 'Dream Theater - This Dying Soul.gp4', track 1, Details > Tuning, choose Eb standard and Keep the sound. In bar 130 the natural harmonics on fret 4 of string 5 are now artificial harmonics on fret 1.",
+      "root_cause": "The artificial harmonic is treated as an equal place, not as the last way out, and a change of the kind is not counted.",
+      "fix": "In StringPlacer.PlaceAll, when a chain has a natural harmonic that would become artificial on its own string, first try the other strings on which every natural harmonic of the chain stays natural (nearest string first, only free ones), then its own string as now. Do it after the other notes have their strings, so that no plain note is pushed away. Count the harmonics that changed their kind and add one sentence with the track and the number to the notes of a batch run and to the message after the Tuning window, for example '52 natural harmonics became artificial harmonics, because the new strings do not have them'. Tests in RepitchTests: the harmonic of fret 4 on the A string from standard to Eb standard becomes the natural harmonic of fret 5 on the D string; with that string taken in the beat it becomes artificial and the notice says 1; a harmonic that stays natural gives no notice.",
+      "open_task": null
+    },
+    {
+      "id": "R7-U06-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A 4 or 5-string bass with a guitar sound gets no bass tunings, and Retune leaves it out with a reason that is not true",
+      "problem": "Some songs give the bass track a guitar sound. The track 'Bass' of 'Beyond The Doors Of The Dark' has four bass strings (D1 G1 C2 F2) and the sound Acoustic guitar (steel). Its Tuning window offers no Standard, Drop D or any other bass tuning, only what fits a 4-string instrument such as a ukulele. When the song is retuned to Drop D in the batch, the guitars change and the bass does not; the note says 'Bass left as it is: Drop D is for 6-8-string guitars and 4-6-string basses', although it is a 4-string bass. 8 of the 1,162 songs have such a track. The strings can still be set one by one.",
+      "proof": "src/GuitarProWizard.Core/Pitch/Tunings.cs:64 (IsBass) asks only InstrumentFamilies.Of, which goes by the sound (src/GuitarProWizard.Core/Music/InstrumentFamilies.cs, Of: a track name with an instrument word returns the family of the sound). The track's sound is number 25, so it is a guitar. src/GuitarProWizard.Core/Pitch/Tunings.cs:164 (TargetFor) has guitar tunings for 6 to 8 strings only and gives null for 4; src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:134-140 then leaves the track out and takes the sentence from src/GuitarProWizard.Core/Pitch/Tunings.cs:190 (WhyNoTuningFor). src/GuitarProWizard.Core/Editing/TuningWindowState.cs:27 and :44 (NamedTunings) use the same answer. Counted: guitar sound, 4 or 5 strings, highest open string D3 or lower: 8 tracks in 8 songs, among them 'Megadeth - Ashes In Your Mouth (ver 3).gp3', 'Queensrÿche - Roads To Madness.gp4' and 'Avenged Sevenfold - Beast And The Harlot.gpx'. R6-U06-004 is about 6-string tracks one octave lower and its fix changes the octave of a tuning that exists; here there is none. R1-U06-003 is about the refusal to change the sound.",
+      "how_to_see": "Open 'Savatage - Beyond The Doors Of The Dark.gp5', track Bass, Details > Tuning: the list has no Standard. Or run the preset 'Songs retuned to Drop D' on this song and read its notes.",
+      "root_cause": "Whether a track is a bass is decided by its sound alone, also where only its strings matter.",
+      "fix": "Let Tunings.IsBass also say yes for a track of the family Guitars with 4 or 5 strings whose highest open string is D3 (50) or lower. Ukulele, banjo and mandolin have higher strings and stay as they are. All six callers use this method, so the Tuning window, Details, the batch and the file name code follow. InstrumentFamilies.Of stays unchanged, because the sound and the track rules depend on it. Tests: strings D1 G1 C2 F2 with a guitar sound are 'D standard' and get Drop D as D1 A1 D2 G2; a 4-string ukulele and a 5-string banjo still get no bass tuning.",
+      "open_task": null
+    }
+  ]
+}

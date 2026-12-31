@@ -1,0 +1,48 @@
+{
+ "id": "N15",
+ "round": "r12",
+ "checked": [
+  "All 42 files of this lane (list in lanes.json, dives, N15) from the first to the last line, with each method tried on nothing, one, the last, two at once, a tie, a second voice and a drum track",
+  "AudioAddon: BasicPitchNotes, Fft, OnsetDetector, PyinViterbi, YinDifference against the published algorithms they follow (as known, no web search)",
+  "RollOperations.Retime.cs with its callers and with RollOperationSupport, RollChangeCommand and LayoutPlanner: worked through with notes whose sound is longer, shorter, earlier and later than written",
+  "RollRulerDrag, RollLaneGestures, RollTimeRange, RollPainter with the view model files that call them (grid step as whole and as exact number)",
+  "SheetCleaner, PagePlanner, SheetMusicText with MeterGrid, SheetVerifier, SheetWriter and SheetPdfWriter",
+  "BackingAudioCursor with PlaybackEngine: start behind the end of the loop and loops that are too short act the same in both",
+  "PartPreview, KeyPicker, FilterListBox, DialogWindow, EditorWaveform, EditorSidePanelViewModel, WindowsMidiInput, SoundThread with their callers",
+  "PolyrhythmTool, TrillTool, ToolField, SelectBy, KeyswitchMapStore with the tool window and the tool list"
+ ],
+ "already_known": [
+  "R4-E06-004",
+  "R4-E15-008",
+  "R4-E15-001",
+  "R4-E05-003",
+  "R5-F10-004",
+  "R1-C18-007",
+  "R1-C08-004",
+  "R1-C05-010",
+  "R3-D04-013",
+  "R3-D03-005",
+  "R5-F17-003",
+  "R9-K01-001",
+  "R2-B10-003"
+ ],
+ "not_checked": [
+  "Nothing was started: no app, no command line, no sound. The numbers of the finding are worked out from the code.",
+  "The audio addon was compared with the published algorithms from memory, without running the models or their reference programs."
+ ],
+ "findings": [
+  {
+   "id": "R12-N15-001",
+   "area": "functional",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Reverse order in the piano roll puts notes beside the beat when one of them is held a little longer than it is written",
+   "problem": "Reverse order turns the order of the selected notes round. In a song made from a MIDI file, in a recorded take or after Humanize, notes are often held a little longer than the score shows. Reverse order counts this extra ring as if it were written. A note that rings longer lands before the beat, in the score and in the sound, and the note before it is cut shorter. When the last selected note is the one that rings, all the other notes come late instead. The score is then full of tied pieces and tiny rests, and nothing says so. Notes that are held exactly as written, or shorter, are turned round correctly.",
+   "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:30 (FlipBackToFront) takes the end of the selection, and src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:185 (MirroredWrittenStart) the new written start of each note, from the written start plus ReachTicks. src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:155 (ReachTicks) is the longer of the written and the sounding length. So a place in the score is worked out from a length that is only heard. The sounding length is longer than the written one whenever the note has its own exact length: src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:80 (ValuesOf) keeps it for every MIDI note that differs by 1 tick or more. Worked out: four quarters written at 0, 960, 1920 and 2880, the second one sounds 1060 ticks (52 ms longer at 120 beats per minute). The end is 3840. The second note goes to 3840 - (960 + 1060) = 1820 instead of 1920; src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:330 (OnGrid) writes it at 1800, two 64ths early, and it sounds at 1820. The third note goes to 960 and is cut at the next start (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:291, CutAt), so it has 840 ticks instead of 960. When the last note has the 1060 ticks, the end is 3940, and the other three go to 1060, 2020 and 2980 instead of 960, 1920 and 2880. The tests of the tool (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollEditCommandTests.cs:274 to 330) use only notes that sound as written.",
+   "how_to_see": "In the piano roll write three quarter notes at the start of a bar with a rest after them. Select only the third and set Fixed length percent to 110. Select all three and choose Reverse order. The third note now starts the bar, but the other two stand two 64ths late and sound about a tenth of a beat late, and the score shows tied pieces and tiny rests. The same happens with a MIDI file whose notes overlap a little.",
+   "root_cause": "The mirror mixes the written place of a note with the length it is heard.",
+   "fix": "In FlipBackToFront and MirroredWrittenStart use note.WrittenStart + note.WrittenTicks as the end of a note; MovedWritten keeps the sounding length and the timing offset as it does now. ReachTicks stays for the checks against the end of the song and for overlaps. It is the same rule as in the task of R5-U07-001 (written start and written end), whose list of methods does not hold this one. Tests in PianoRollEditCommandTests: four quarters whose second, and then whose last, sounds 1060 ticks give written starts 0, 960, 1920 and 2880 with four quarters, and the long sound stays on its note; the present tests stay as they are."
+  }
+ ]
+}

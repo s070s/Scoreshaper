@@ -1,0 +1,51 @@
+{
+  "id": "N16",
+  "round": "r12",
+  "checked": [
+    "All 49 files of this lane (list in lanes.json, dives, N16) from the first to the last line, each method tried on nothing, one, the last, two at once, a tie, a second voice, a drum track and a value from an old file where that applies",
+    "AudioAddon: BeatThisInput (frame counts and chunk borders worked out), BeatTracker, Cqt and Resampler against the published algorithms they follow (as known, no web search)",
+    "HelpPage: a copy of its rules was run over the quick start, the demo quick start, the changelog, the licence and the third-party notices; and the Compare text, which goes through the same reader, against the track names of all 1,162 songs",
+    "MidiInputHub with both kinds of recording: an unplugged keyboard is reported twice inside one step, but the sentence 'Recording stopped. Recorded ... notes' comes after both, so nothing is lost",
+    "PianoRollOverlay: the start marker has no guard of its own, but its caller gives no place outside the grid",
+    "PitchRemap: a rule that lands above the highest MIDI note is stopped by the command, which skips the beat and names it",
+    "TempoScaler with the practice files, the speed-up file and parts without a tempo mark at their start",
+    "SheetCanvas with SheetText and SheetFonts: measured and drawn width come from the same font",
+    "RollCurvePainter, RollFold, RollVibratoHandle, RollStampChoices, RollOtherTracks, RollLengthByTool with the piano roll files that call them",
+    "The small window files (InfoBar, NumberBoxCheck, StageList, TeachingTip, TextWindow, DetailsWindow, AddTrackWindow, the two style files) with the pages that use them"
+  ],
+  "already_known": [
+    "R4-E21-005",
+    "R4-E21-004",
+    "R5-F19-003",
+    "R2-B13-008",
+    "R1-C04-006",
+    "R9-K11-004",
+    "R11-U07-001",
+    "R5-F04-005",
+    "R4-E15-007",
+    "R1-C14-023",
+    "R4-E08-004"
+  ],
+  "not_checked": [
+    "Nothing was started: no app, no command line, no sound, no beat or note model.",
+    "Whether Windows itself sends a close message when a MIDI keyboard is unplugged; the code was followed as if it does.",
+    "The beat and pitch code was compared with the published algorithms from memory, without running their reference programs.",
+    "A sound file of several hours beside the song: the whole file is kept in memory, and what happens when the memory runs out was not worked out."
+  ],
+  "findings": [
+    {
+      "id": "R12-N16-001",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A comma too many in 'Family order' or 'Note ranges' is answered with '\"\" is not a family', which does not say what is wrong",
+      "problem": "In the track changes Reorder and Split by pitch you type a list with commas. If a comma is left at the end or stands twice, the red line says '\"\" is not a family' or '\"\" is not a note range': two quote marks with nothing between them. Preview and Process stay locked until the comma is found. The Tracks box in the same list of track changes explains the same slip clearly: 'There is an empty part between commas. Remove the extra comma.'",
+      "proof": "src/GuitarProWizard.Core/Tracks/ReorderOperation.cs:67 (TryParseFamilyOrder) splits the text at every comma and keeps empty pieces; an empty piece is no family, so line 71 puts it between the quote marks. src/GuitarProWizard.Core/Tracks/PitchRanges.cs:28 (TryParse) does the same, with the sentence of line 73. Worked out: 'Vocals, Guitars,' gives the pieces 'Vocals', ' Guitars' and '', and the answer is '\"\" is not a family. Use: Guitars, Bass, ...'; 'E1-B2, C3-B4,' gives '\"\" is not a note range. Write ranges like E1-B2, C3-B4, C5-'. src/GuitarProWizard.Core/Settings/SettingsValidator.cs:257 (CheckTracks) makes this the problem of the row, shown at src/GuitarProWizard.App/SettingsPage.xaml:590. The Tracks box has its own sentence for it: src/GuitarProWizard.Core/Music/TrackRule.cs:132 (TrySplitParts). The tests look only at whether there is a message at all: tests/GuitarProWizard.Tests/Tracks/MusicNamingTests.cs:144 (InvalidPitchRangesGiveClearError).",
+      "how_to_see": "All settings, Tracks, Add track change, choose Reorder and type 'Vocals, Guitars,' in Family order. Then choose Split by pitch and type 'E1-B2, C3-B4,' in Note ranges.",
+      "root_cause": "Three boxes read a list with commas, and only one of them thinks of an empty piece.",
+      "fix": "Make the sentence of TrackRule.TrySplitParts one shared constant. In ReorderOperation.TryParseFamilyOrder and PitchRanges.TryParse give this sentence when a trimmed piece is empty. Tests: 'Vocals, Guitars,' and 'Vocals,, Bass' as a family order, and 'E1-B2, C3-B4,' as note ranges, give the sentence about the extra comma.",
+      "open_task": null
+    }
+  ]
+}

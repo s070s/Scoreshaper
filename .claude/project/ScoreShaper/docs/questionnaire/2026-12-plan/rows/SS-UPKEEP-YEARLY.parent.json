@@ -1,0 +1,85 @@
+[
+ {
+  "id": "SS-UPKEEP-YEARLY",
+  "title": "Yearly check (about 30 minutes, recurring, local)",
+  "status": "todo",
+  "objective": "Do the yearly check in December (first one December 2026, after the 2.6.0 release and the last monthly merge): confirm no green pull request waits, run the local build, tests, budget tests and smoke on main, read the .NET dates, and write one dated line in HANDOFF.md State.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (UP)",
+  "fr": [
+   "Confirm only that no green pull request waits (the monthly task does the merging).",
+   "Run dotnet test -c Release through heavy.mjs --cache --gate, the budget tests once on a quiet PC, and capture-release-smoke.ps1 on the last released zip; note the result.",
+   "Fetch the .NET support policy page and note the .NET 10 end (November 2028) and .NET 12 release (November 2027) dates; passed when the move is planned at least 6 months before the end.",
+   "Review the SDK pin, the itch-install.txt Windows warning steps, the Windows 10 or 11 line, run gitleaks and osv-scanner, open the demo songs saved by 2.0.0, and check the repository side (Dependabot on, repo private).",
+   "In December 2027 the check starts SS-NET12, its own release."
+  ],
+  "ac": [
+   {
+    "description": "No green pull request waits, build and tests pass on main, both .NET dates are noted",
+    "verification_method": "build"
+   },
+   {
+    "description": "A dated line is written in HANDOFF.md State",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled UP-0062: Is the repository side (Dependabot still on, repo private) checked? → Yes, once a year at the yearly check",
+   "Settled UP-0063: In which month is the yearly check done? → December, after the last monthly merge",
+   "Settled UP-0064: Is the first yearly check this December (2026) or the next? → December 2026, once the monthly merge is done",
+   "Settled UP-0065: Does the yearly check repeat the monthly merge or only confirm no pull request waits? → It only confirms no green pull request waits",
+   "Settled UP-0066: The yearly text says \"confirm the monthly GitHub build is green\". With no build, what replaces it? → A local dotnet build and dotnet test on main with the result noted",
+   "Settled UP-0067: Which command runs the main check? → dotnet test -c Release through heavy.mjs --cache --gate",
+   "Settled UP-0068: Does the yearly check run the budget tests? → Yes, once, on a quiet PC",
+   "Settled UP-0069: Does the yearly check include the live smoke on the last released zip? → Yes, with capture-release-smoke.ps1",
+   "Settled UP-0070: Which .NET dates are read, and what counts as passed? → .NET 10 end (November 2028) and .NET 12 release (November 2027), passed when the move is planned at least 6 months before the end",
+   "Settled UP-0071: How is the support page read? → Fetch the support policy page and note the two dates",
+   "Settled UP-0072: If the support page shows an earlier .NET 10 end date, what happens? → The date is changed in MAINTAINING.md and SS-NET12 moves earlier",
+   "Settled UP-0073: Is the SDK pin (global.json 10.0.100, latestFeature) reviewed yearly? → Yes, check the installed SDK still satisfies it",
+   "Settled UP-0074: Are the Windows warning steps in itch-install.txt re-read each year? → Yes, against the current Windows 11 behaviour",
+   "Settled UP-0075: Is the \"Needs Windows 10 or 11\" line checked against Microsoft support dates each year? → Yes, and it is worded to match",
+   "Settled UP-0076: Is the repo checked yearly for leaked secrets and vulnerable packages? → Yes, gitleaks and osv-scanner once a year",
+   "Settled UP-0077: Does the yearly check open a song saved by the oldest released version to confirm old files still load? → Yes, the demo songs saved by 2.0.0",
+   "Settled UP-0078: Is the yearly result a dated line or a report file? → A dated line in HANDOFF.md State",
+   "Settled UP-0079: What counts as done for the yearly check? → No green pull request waits, build and tests pass on main, both dates are noted",
+   "Settled UP-0080: When does the .NET 12 move start? → The first working week of December 2027, after .NET 12 has had a service update",
+   "Settled UP-0081: Is the .NET 12 move part of upkeep or its own release? → Its own release with its own task",
+   "Settled UP-0082: Does the December 2027 yearly check start the .NET 12 move? → Yes, it starts SS-NET12",
+   "Settled UP-0098: A package version is withdrawn from NuGet after the merge. How is that found? → By the yearly dotnet restore --force-evaluate on a clean cache"
+  ],
+  "files": [
+   {
+    "path": "MAINTAINING.md",
+    "purpose": "Yearly check step 1 rewritten with the exact local procedure"
+   },
+   {
+    "path": "global.json",
+    "purpose": "SDK pin"
+   },
+   {
+    "path": "release/itch-install.txt",
+    "purpose": "Windows warning steps and Windows line"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs --cache --gate -- dotnet test -c Release",
+    "purpose": "main check"
+   },
+   {
+    "command": "dotnet restore --force-evaluate",
+    "purpose": "withdrawn packages on a clean cache"
+   },
+   {
+    "command": "gitleaks detect",
+    "purpose": "secret scan"
+   },
+   {
+    "command": "osv-scanner scan source -r .",
+    "purpose": "vulnerable packages"
+   }
+  ],
+  "order": 1270
+ }
+]

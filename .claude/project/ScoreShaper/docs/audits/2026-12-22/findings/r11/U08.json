@@ -1,0 +1,88 @@
+{
+  "id": "U08",
+  "round": "r11",
+  "checked": [
+    "Guide chapter Audio input, the parts Tempo, Score tools, Selection, Timing, Bars and repeats, Drums and tracks, Strings and tuning, Play with Add audio file, read as the transcriber reads them",
+    "Songs at the places 1086 (The Raven, 6 tracks, 240 BPM), 215 (Cries In Vain, 1/4 pickup, 4/4 and 3/4, 175 to 165 and back), 506 (Sibylline Origin, 7 strings, 2/4 bar) and 797 (Mortification of the Vulgar Sun, 6/4, 3/4, 4/4, 5/4, 7/4, 6/8 and 7 tempos, bass down to A0): tracks, tunings, bars, tempos and notes from the shared cache",
+    "These songs as recordings with 23.4 seconds of talk in front: two guitars together through the chord grouping, the timeline and the MIDI import (rules10 copies), and the three bass tracks as single notes; what is written, merged, left out, the strings chosen, the empty bars in front",
+    "Audio page step by step: file, length, cards, instrument, Find the notes, progress, Stop, failures, result page (numbers, left-out line, tempo with Half and Double, time signature, key, save line), Later, Check the notes, Start over",
+    "Core/Audio: AudioChoice, AudioContract, AudioAddonScreen, AudioResultScreen, AudioTimeline, AudioMidiWriter, AudioSongBuilder, AudioSongSaver, AudioCheckFile, AudioReview, AudioReviewText, AudioProgress",
+    "Audio Add-on: AudioAddonJob, AudioFile, BeatThisTempo, CrossCheck, ChordGrouper, NoteCutter, SpectrumNotes, BasicPitchNotes, OvertoneFilter, PitchRanges",
+    "Checking in the Editor: first unsure note, next, previous, keep, delete, accept all, the check bar and the side panel, saving after the last note",
+    "The recording beside the notes: Add audio file from the menu and by drop, Audio start, the strip, mute, remove, reading again at the next opening, the player and its cursor",
+    "Moving by bars, a new tempo and key, Move to track, New track and deleting what was never played: which of them ask the check list"
+  ],
+  "already_known": [
+    "R1-U08-002",
+    "R1-U08-003",
+    "R1-U08-004",
+    "R1-U08-005",
+    "R1-U08-006",
+    "R1-U08-007",
+    "R1-U08-009",
+    "R1-C12-006",
+    "R2-U08-001",
+    "R2-U08-002",
+    "R2-U08-005",
+    "R2-B10-003",
+    "R3-D13-001",
+    "R3-U08-001",
+    "R4-U08-002",
+    "R4-U08-004",
+    "R4-U08-005",
+    "R5-U08-002",
+    "R6-U08-001",
+    "R6-U08-002",
+    "R6-U08-003",
+    "R6-U08-004",
+    "R7-U08-002",
+    "R10-L17-001"
+  ],
+  "not_checked": [
+    "What the two models really hear in a live recording with talk, a crowd and two guitars a quarter tone low: no model was run, the note lists were made from the real tabs with perfect hearing",
+    "The four songs were heard with every beat found; a live band's missing or wrong beats were judged only from the known findings",
+    "titles.tsv was opened after the audio and Editor code of the journey was read, but before the walk with the four songs was run and the last places (M4A, the check bar after a save) were followed",
+    "No count over the whole folder: neither finding depends on what is in a song",
+    "Whether phones and the Windows recorder on the user's PC save M4A is general knowledge, not looked up"
+  ],
+  "findings": [
+    {
+      "id": "R11-U08-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "An M4A recording can be turned into a song but not played beside it: the Editor calls it 'not a song ScoreShaper can read'",
+      "problem": "A recording made with a phone is often an M4A file. The Audio page takes it and makes a song of it. To check the notes by ear the user then drops the same recording on the Editor and reads 'That file is not a song ScoreShaper can read.' In the window of Add audio file it is not listed either. The file would play: choosing 'All files' in that window and then the M4A works. Nothing tells this, so the user converts the file with another program or checks without the recording.",
+      "proof": "src/GuitarProWizard.Core/Audio/AudioChoice.cs:31 (SoundEndings) has .wav, .mp3, .flac and .m4a for the Audio page. src/GuitarProWizard.App/Sound/BackingAudioFile.cs:57 (Endings) has only .wav, .mp3 and .flac for the Editor. Drop: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1234 (OpenDropped) asks IsAudioFile, which is false for .m4a, and line 1240 shows NotASong (text at line 35). Menu: src/GuitarProWizard.App/Dialogs.cs:143 (PickBackingAudioFile) builds the file filter from the same three endings and adds All files. After that way nothing looks at the ending: src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:94 (AddBackingAudio) hands the path on, and BackingAudioFile.Open uses the same Windows reader (MediaFoundationReader) as src/GuitarProWizard.AudioAddon/AudioFile.cs, whose test M4a_MadeWithMediaFoundation_ReadsBack (tests/GuitarProWizard.Tests/Audio/AudioFileTests.cs:59) reads an M4A. The settled answer E4-0217 says 'WAV, MP3 and FLAC, like the add-on', but the add-on also takes M4A. tests/GuitarProWizard.Tests/Playback/BackingAudioFileTests.cs:123 pins the refusal. R2-B07-002 names M4A only for the sentence about an unknown kind and wants to take the word out of it; that repair would leave this gap.",
+      "how_to_see": "Turn an M4A recording into a song on the Audio page and press Check the notes. Drop the same M4A on the Editor: the message says it is not a song. Then Play, Add audio file…: the M4A is not in the list; choose All files, pick it, and it plays along.",
+      "root_cause": "The kinds of sound file are listed twice, once for the Audio page and once for the Editor, and the second list was made without M4A.",
+      "fix": "Use one list: let BackingAudioFile use the endings of AudioChoice (made public there), so the drop and the file window take .m4a too. Write 'WAV, MP3, FLAC or M4A' in the guide's paragraph on Add audio file… and in the comments that name three kinds, and build the HTML guide again. In the task of R2-B07-002 leave out the part 'Give the Editor its own sentence for an unknown kind', because the shared sentence with M4A is then right. Tests in BackingAudioFileTests: take.m4a is true, and an M4A made with Media Foundation is read into frames, as the add-on's test does.",
+      "open_task": null,
+      "question": {
+        "text": "Should the Editor also play M4A recordings along with a song?",
+        "options": [
+          "Yes, the same four kinds as the Audio page",
+          "No, keep three kinds and say so in the message after a drop"
+        ],
+        "chosen": "Yes, the same four kinds as the Audio page",
+        "why": "The settled answer wanted the kinds of the add-on, the reader already plays M4A, and only the list is short.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R11-U08-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After the checked song is saved, the check bar still says 'Save the song and runs can use it'",
+      "problem": "When the last unsure note is checked, the yellow bar above the music says 'All notes are checked. Save the song and runs can use it.' The user presses Ctrl+S and reads 'Saved ...'. The yellow bar stays with the same request, so it looks as if the save had not counted. It keeps its place above the music, with three buttons that have nothing left to do, while the user goes on finishing the song by hand. It goes away only when the song is closed and opened again.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Review.cs:13 (HasReview) shows the bar as long as screen.Review is there; the comment at line 12 says 'until the song is saved'. src/GuitarProWizard.Core/Editing/EditorScreen.cs:73 (Review) can only be read and is set once, in the constructor at line 61, so it never becomes empty for an open song. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2069 (Write) hands the finished list to the file, line 2088 marks the song as saved and line 2094 refreshes the screen, but nothing there takes the check list or the bar away. src/GuitarProWizard.Core/Audio/AudioReviewText.cs:27 (BarLine) gives the sentence of line 11 for 0 notes left and does not know about the save. src/GuitarProWizard.App/EditorView.xaml:381 shows the bar as a warning by HasReview alone. Opened again, the song has no list (src/GuitarProWizard.Core/Editing/EditorScreen.cs:593), so the bar is gone. R5-U08-003 is about the Demo, which cannot save; here the save worked.",
+      "how_to_see": "Full version: open a song made from audio, press Accept all unsure notes, then Ctrl+S. The line 'Saved ...' comes, and the bar above it still asks to save the song. Close the song and open it again: no bar.",
+      "root_cause": "The rule for showing the bar looks only at whether the song had a check list when it was opened, not at whether the finished list was saved.",
+      "fix": "Remember in AudioReview that the finished list is in the file: a method Saved(), called in EditorViewModel.Write next to History.MarkSaved (not for a copy), sets IsDone when no note is left. HasReview is then true only when there is a review and it is not (Left == 0 and IsDone). Keep the review itself, so Undo brings the notes back and the bar with their count; a later save writes the list as now. Do not tie it to History.IsModified: the bar would come back at the next edit. Tests in AudioReviewBarTests with a small rule in Core: accept all shows the bar, after Saved it is hidden, a further edit keeps it hidden, Undo of the accept shows it with the count, and saving with notes left keeps it.",
+      "open_task": null
+    }
+  ]
+}

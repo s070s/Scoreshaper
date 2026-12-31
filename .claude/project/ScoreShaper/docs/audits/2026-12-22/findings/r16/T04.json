@@ -1,0 +1,57 @@
+{
+  "id": "T04",
+  "round": "r16",
+  "checked": [
+    "A list made by script of 803 rows (224 tools, 201 commands, 370 key actions, 8 outputs) with an answer for 11 cases: a rest chosen alone, rests between notes, a stretch that begins or ends with a rest, a whole-bar rest, a bar that alphaTab holds as empty, a second voice with rests only, a bar that is too short or too long, a track without a note, a song with one bar, the bar behind the last note, an unfinished bar at the end. No cell is empty; the answers were worked out per kind of command from the code of that kind",
+    "The selection, the shared rhythm base (lengths, dots, tuplets, Rest, Join, Split, Delete, Clear bar, Empty space), and what happens to text, chord name, lyrics, fermata, dynamics and sound changes on a rest that is used up",
+    "Typing, Insert mode and the cursor on rests, on empty space and in empty bars",
+    "Fill with rests, Clean up, Close gaps, Lengthen into gaps, Fix bar lengths, Quantize, Displace, Retrograde, Arrange into bars, Repeat selected, Half and double, Split notes",
+    "Copy, cut, paste, Insert pattern, Save selection as a pattern, Duplicate section, New track from the selection",
+    "Bar commands: insert, delete, join, split, time signature, pickup bar; and the command that trims empty bars at the end",
+    "Voices: add, move, copy, merge, split into voices, Merge tracks as voices",
+    "The piano roll's reading and writing of rests and empty space (VoiceLayout, LayoutWriter, LayoutPieces, RollChangeCommand)",
+    "Text, chord name, lyrics, fermata, dynamics, hairpin and the marks of a beat when a rest is chosen",
+    "Song check, Check bar lengths, Compare, the spoken cursor, multi-bar rests, the text tab, MusicXML and the empty-space rule of the Guitar Pro save",
+    "All 1,162 songs with the shared reader: empty bars, rests with marks on them, bars of a wrong length, tracks without a note, first bars that are empty in every track"
+  ],
+  "already_known": [
+    "R1-C04-002", "R1-C05-006", "R1-C05-012", "R1-C06-015", "R1-C06-021", "R1-C09-004", "R2-B03-003", "R2-B05-001", "R2-B05-002", "R2-B05-005", "R2-B11-003", "R2-U04-004", "R3-D02-002", "R3-D18-001", "R3-D20-001",
+    "R4-E07-001", "R4-E07-005", "R4-E08-002", "R4-E08-003", "R4-E15-007", "R5-F01-003", "R5-F06-002", "R5-F06-005", "R5-U03-001", "R6-U09-001", "R7-H10-006", "R7-H10-008", "R7-H11-001", "R7-H11-002",
+    "R7-H11-004", "R7-H20-001", "R7-H20-002", "R7-U08-001", "R7-VU08-002", "R8-VU06-002", "R10-L04-003", "R10-L08-003", "R10-L14-003", "R11-M03-001", "R11-VM14-001", "R13-P06-001", "R13-P07-001", "R13-P18-002",
+    "R13-VP05-001", "R14-Q12-003", "R14-Q18-003", "R14-VQ22-001", "R15-U04-001"
+  ],
+  "not_checked": [
+    "Nothing was run, drawn or heard: the results follow from the code of ScoreShaper and alphaTab and from the notes in the songs",
+    "The table was filled per kind of command, not by a separate walk through each of the 803 rows",
+    "Strum, Arpeggio, Rasgueado, Harmonize, Soloize and the generators were judged for rests only by the shared code they use",
+    "The batch run and the sheets (cuts, presets, tidying of rests) were only skimmed, and the MIDI and sound files were followed only as far as alphaTab's own writing of rests"
+  ],
+  "findings": [
+    {
+      "id": "R16-T04-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Pickup bar on a song whose first bar is empty in every track gives a bar with no length, whatever number was typed",
+      "problem": "Some Guitar Pro songs begin with a bar that is empty in all tracks. Making it a pickup and then writing the lead-in is a natural way to use it. The Pickup bar window accepts the length and shows no refusal, but the bar then has no time at all: playback goes past it at once, and when the window is opened again it shows 0. The first note typed there sets the length of the bar, a quarter in nearly all these songs, so a pickup of two beats becomes one beat and the second note lands in bar 2. 25 of the 1,162 songs begin with such a bar.",
+      "proof": "src/GuitarProWizard.Core/Editing/PickupTool.cs:74 (PickupBarCommand.Apply) takes only the voices of bar 1 that are not empty. When bar 1 is empty in every track the list has nothing in it, so :84 sets IsAnacrusis and the loop at :85-89 (CutAfter, FitVoice) never runs; :91-92 settles the bars and answers Done. alphaTab's MasterBar.CalculateDuration (AlphaTab.Model/MasterBar.cs:209-228) gives a pickup the length of its longest bar, and Voice.CalculateDuration gives 0 for an empty voice, so the bar is 0 ticks long, not the length that was asked for. CurrentSixteenths (PickupTool.cs:29) then gives 0, and StartWith opens the window with 0. A fret typed there meets the one empty stand-in beat: UseEmptySpaceCommand (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:594, SpaceTicks) knows only the stand-in's length, 960 ticks in 24 of the 25 songs (in the other one the tracks have quarters and wholes), and the pickup becomes that long. The bar without length is also what makes the hang of R10-L08-003 possible. Counted with the shared song reader: bar 1 is empty in every voice of every track in 25 songs, and in 24 of them bar 2 has something in it. R5-F06-002 (Clear bar) and R1-C06-021 (Delete all bars) reach such a bar in another way and repair only their own command; R5-F06-002 names PickupTool.cs:74 only to say that a new pickup does not help there. The helper planned in R6-U09-001 falls back to the stand-in's own length for a pickup in which no track has anything, so it does not bring the asked length back either. Stage3PickupTests has only songs with notes or rests in bar 1.",
+      "how_to_see": "Open 'Blotted Science - Cretaceous Chasm.gp5' (bar 1 is empty in every track). Bar menu, Pickup bar, 8, OK. Open the window again: it shows 0. Choose the length quarter and type 5, Right, 7 in bar 1: the 7 stands in bar 2.",
+      "root_cause": "The command leaves out empty voices because another track normally gives the bar its length, and has no case for a bar in which no track does.",
+      "fix": "In PickupBarCommand.Apply, when no voice of bar 1 has beats, fill voice 1 of every staff with rests of the new length (BeatChunker.RestPieces with newTicks, as InsertBarsCommand.FillWithRests does) in place of the stand-in beats, and keep the old beats for undo. Do the same when the pickup is taken off and nothing in bar 1 has a length. Leave bar 1 as it is today when at least one voice has beats. Tests in Stage3PickupTests: a song whose first bar holds one empty beat in each of two tracks, pickup 8: the bar is 1,920 ticks long, the window opens with 8, two quarters can be typed in it, 0 makes it a full bar of rests again, one Undo gives the same bytes."
+    },
+    {
+      "id": "R16-T04-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Check bar lengths and the Song check pass over a bar that is too short as soon as it holds any empty space",
+      "problem": "Deleting a rest leaves empty space, and a bar with empty space is rightly not a fault when its time is complete. But the check does not look at the time: one deleted rest is enough, and a bar that lacks half its length is no longer listed. F4 takes its minus sign away, Fix all does not repair it, and the check can say that there are no problems, while the bar stays marked red with the tip 'too short'. The same happens when a short note is typed into an empty bar of a Guitar Pro song.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongCheck.cs:101 (BarLengthOf) returns null for a voice with any empty beat, before the length is worked out at :107-109. The red mark comes from another rule, src/GuitarProWizard.Core/Editing/BarRules.cs:199-212 (LengthProblems), which leaves out only a voice that is empty from end to end, so the two disagree. An empty beat keeps its time in alphaTab (Voice.Finish adds the length of every beat, empty or not), so a full bar with empty space already has the right length and would not be listed without this line. Fix all (src/GuitarProWizard.Core/Editing/SongCheckWindowState.cs:61) gets only the listed bars. The guide's words, 'empty space left on purpose is not a wrong length' (docs/manual/guide.md:307), speak of the space, not of time that is missing beside it; the test EmptySpace_IsValid_AndIsNotReportedAsAWrongBarLength (tests/GuitarProWizard.Tests/Editing/SongCheckTests.cs:70) has a complete 4/4 bar. Real songs have 5,495 voices in bars after the first that are too short (243 songs), 4,416 of them with a rest that can be deleted. Second way, today: an eighth typed on the quarter stand-in of an empty bar leaves an eighth and an eighth of empty space in a 4/4 bar (UseEmptySpaceCommand, src/GuitarProWizard.Core/Editing/RhythmCommands.cs:594; R6-U09-001 repairs this way only). R10-L14-003 is about pickups and repeat ends, where the check is right and the red mark is wrong.",
+      "how_to_see": "Open 'AC_DC-Hells Bells-03-20-2026.gp', track 2, bar 15 (two quarter rests in a 4/4 bar). Press F4: the bar is in the list. Close the list, press Delete on one of the two rests and look with F4 again: the bar is no longer in the list, but still red.",
+      "root_cause": "The check takes the presence of empty space as proof that the bar is right, although empty space has a length that can simply be counted.",
+      "fix": "In SongCheck.BarLengthOf leave out only a voice that is empty from end to end, and count the length of all other voices, empty beats included. For a bar that is too long, FixBarLengthsCommand keeps leaving empty space at the end alone, as today. Say in docs/manual/guide.md:307 that a bar with empty space is fine when its time is complete. Tests in SongCheckTests: a 4/4 bar with a quarter note and a quarter of empty space is listed as too short and Fix all adds a half rest; a complete bar with empty space stays unlisted (the present test); an unused voice 2 stays unlisted."
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "id": "U09",
+  "round": "r2",
+  "checked": [
+    "New song and Open song from the empty Editor with the keyboard: the window, its Enter key, where the keyboard is afterwards",
+    "Writing notes, rests, lengths and bars with keys and the spoken cursor sentence for each move",
+    "The menu bar: Alt with a letter, arrows, what a letter does while a menu is open, where the keyboard goes when it closes",
+    "The tool dialog and the small windows (Kit map, Parts, Song check, Tempo changes, Tuning, Scale finder, Chord box and library, Tuner, My scales, Keyboard shortcuts, New song): first focus, Enter, Esc, focus afterwards",
+    "Piano roll by keys: picking, moving and deleting notes, its boxes, its pop-ups, Tab in the split view, F3 and F6",
+    "Mixer and track strip by keys, F6 and Shift+F6 through every part, from every part",
+    "Changing keys: Ctrl+comma from the Editor, the Editor keys page, closing the settings, going on in the Editor",
+    "Batch run, notices, the spoken end of the run, results table, Choose keys and its Back button, back to the Editor with Ctrl+2",
+    "How WPF passes a key on from an open menu, a right-click menu and a drop-down list (read from the installed WPF library)"
+  ],
+  "already_known": [
+    "R1-U09-001", "R1-U09-002", "R1-U09-003", "R1-U09-004", "R1-U09-005", "R1-U09-007", "R1-U09-008", "R1-U09-009", "R1-U09-010", "R1-U09-011", "R1-U09-012", "R1-U09-013", "R1-U09-016", "R1-U09-018", "R1-U09-019", "R1-U09-020",
+    "R1-C14-001", "R1-C14-005", "R1-C14-006", "R1-C14-007", "R1-C14-008", "R1-C14-009", "R1-C14-011", "R1-C14-013", "R1-C14-019",
+    "R1-C18-005", "R1-C18-006", "R1-C18-008", "R1-C18-014", "R1-C18-015", "R1-C08-002",
+    "R2-B05-009", "R2-B13-002", "R2-B13-003", "R2-B13-005", "R2-B18-004"
+  ],
+  "not_checked": [
+    "Nothing was run live: no Narrator, no NVDA, no real key presses; what is said about focus is read from the code and the WPF library",
+    "Guide lines 128-258, 719-1206 and 2053-2323 were not read in full",
+    "The windows Add track, Export, Export audio, Print, Preset name, Details and About, and the report files, were not read in full",
+    "The keys of the song overview strip and of the key picker"
+  ],
+  "findings": [
+    {
+      "id": "R2-U09-001",
+      "area": "accessibility",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "title": "In the piano roll, keys pressed in the Grid, Scale, Bend and Stamp lists change the notes instead of the list",
+      "problem": "When one of the drop-down lists above the piano roll has the keyboard, the arrow keys do not change the list. Up and Down move the selected notes a semitone (or move the cursor), Delete deletes the selected notes, Space plays, and a letter switches the tool. In the split view it is worse: Tab and Shift+Tab jump from anywhere in the roll to the score, so the lists cannot be reached with the keyboard at all. A blind user believes that the scale was changed, while notes were moved. Way round: in the full roll, open the list with Alt+Down first; then the arrows work.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:1230 (RunRollKey): runs before any control sees the key (PreviewKeyDown, :50) and asks only whether the keyboard is somewhere in the roll and not in a text box or pop-up; :1237-1241 sends every Tab in the split view to MusicArea, whatever part of the roll has the keyboard and also with Shift. src/GuitarProWizard.App/PianoRollView.xaml.cs:95 (KeyboardIsInTextOrPopup): knows TextBoxBase and Popup only, so a closed list that is not editable counts as the note area. HandleRollScopeKey (:137) then runs the roll's row, and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:34 and :40 move or delete the selected notes. The lists are src/GuitarProWizard.App/PianoRollView.xaml:45 (Grid step), :50 (Scale), :52 (Scale root), :128 (Bend up), :136 (Stamp chord type) and those after it; none sets Focusable=False. The sister rule for the Editor's window keys already leaves drop-down lists alone (RunWindowKey, src/GuitarProWizard.App/EditorView.xaml.cs:1254, commit 634445f5); the roll was not changed then. No test covers either rule. Not R1-C14-013 (pop-ups) nor R2-B13-005 (keys that do nothing).",
+      "how_to_see": "Open a song, press F3 for the piano roll, select a note, press Tab until Scale has the keyboard, press Down: the note moves a semitone and the scale stays. Then choose Split view in the View menu, click in the roll and press Tab: the keyboard is in the score.",
+      "root_cause": "The roll decides by 'the keyboard is somewhere inside me' instead of 'the keyboard is on my notes', with exceptions listed one by one; drop-down lists are missing from the exceptions.",
+      "fix": "In KeyboardIsInTextOrPopup also return true for a focused ComboBox (the same three types RunWindowKey names; put that check in one shared helper). In RunRollKey let Tab go to the score only when RollView itself has the keyboard and Shift is not held, so Shift+Tab reaches the boxes. Give the keyboard back to the roll when one of its lists closes after a choice (DropDownClosed, as OnPaneChoiceClosed does for the fretboard pane), so mouse users can go on with the arrow keys. Add a WPF view test that a focused, closed ComboBox in the roll leaves Up and Delete unhandled.",
+      "open_task": null
+    },
+    {
+      "id": "R2-U09-002",
+      "area": "accessibility",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "title": "After New song, Ctrl+2 or closing All settings the music does not have the keyboard, and the Editor's keys do nothing",
+      "problem": "Three common moments leave a keyboard user outside the Editor although it is on the screen. (1) Pressing Enter on New song or Open song in the empty Editor: the song appears, the button disappears with the keyboard on it, and nothing takes over. (2) Going to the Editor with Ctrl+2 from the Start page: the page with the keyboard hides and nothing in the Editor gets it. (3) Opening All settings with Ctrl+comma from the Editor, for example to change an Editor key, and closing it: the keyboard goes to the gear button at the top. Typing a note, the arrows, Ctrl+N and even F6, the key made for moving between the parts, then do nothing and nothing is said. The user has to press Tab through the title row and the left bar, or use the mouse.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:50: all Editor keys, F6 included, are handled only when the keyboard is inside EditorView. (1) src/GuitarProWizard.App/EditorView.xaml:482-495: the two buttons sit in a panel that hides as soon as a song is open; OnEditorButtonClick (src/GuitarProWizard.App/EditorView.xaml.cs:374) skips FocusMusic when the button was pressed with Enter or Space; Show (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1391) raises HasSong and SongTitle, and OnEditorPropertyChanged (src/GuitarProWizard.App/EditorView.xaml.cs:170) gives the keyboard to the music only when MusicView changes. (2) ShowArea (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:171) only sets the area; OnVisibleChanged (src/GuitarProWizard.App/EditorView.xaml.cs:473) looks at the files and sets no focus. (3) src/GuitarProWizard.App/MainWindow.xaml.cs:1085-1089 calls ReturnKeyboardToSettingsButton (:1134), which always focuses the gear; it was written when only the front page existed. The same gap: Back to the results in Choose keys hides itself with the keyboard (src/GuitarProWizard.App/MainWindow.xaml:979). R1-C18-015 names the message, the tips and the Get started list only, and praises the settings case; its fix does not cover these.",
+      "how_to_see": "Start ScoreShaper, press Ctrl+2, then F6: nothing happens. Tab to New song, press Enter, press Enter in the window, then press the Right arrow and a digit: no note is written. Click the music, press Ctrl+comma, press Ctrl+comma again, press an arrow: the cursor does not move, the gear has the keyboard.",
+      "root_cause": "Showing a page or a new song never says who gets the keyboard; each place that hides the focused control has to remember it by itself.",
+      "fix": "One small rule in two places. In EditorView: when the page becomes visible, or a song has just been shown while the keyboard is not in a box of the Editor, call FocusMusicView; with no song put it on Open song. In MainWindow: remember the focused element when All settings opens and give it the keyboard again on closing, with the gear as the fallback when that element is gone or not visible. For Choose keys put the keyboard on the button that opened it. Add view tests for: Enter on New song, Ctrl+2, and settings opened from the Editor.",
+      "open_task": null
+    },
+    {
+      "id": "R2-U09-003",
+      "area": "accessibility",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "While an Editor menu is open, a letter still works as a tool key and can change the notes behind the menu",
+      "problem": "In most Windows programs you open a menu and press the first letter of a line. In the Editor that letter goes to the music instead. Alt+F and then P (for Print or Parts) turns palm mute on for the notes at the cursor, and Alt+B and then B opens the Bend window. Other tool keys, such as Shift with an arrow for the loudness, and Ctrl keys also run behind the open menu. The menu stays open and nothing is spoken, so a blind user does not know that the song was changed. Undo takes it back.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:1251 (RunWindowKey): leaves out text boxes, drop-down lists and the song list, but not a MenuItem, and does not ask IsAnyMenuOpen (:750). OnEditorKeyDown (:1274) has no such check either, and OpenMenuOnAltLetter (:731) puts the keyboard on the menu line. The menu bar is inside EditorView (src/GuitarProWizard.App/EditorView.xaml:173), and WPF passes a key from a menu-bar line up through the menu to the view; only right-click menus stop key events. src/GuitarProWizard.Core/Editing/EditorTools.cs:848 (palm mute, P) and :1338 (Bend, B) are plain keys of the Editor scope, so IsRunByWindow (src/GuitarProWizard.Core/Editing/EditorKeys.cs:639) says yes and RunWindowAction (src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:12) runs the tool. The lines a user would aim at are src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:212 (Print) and :244 (Parts). No test covers an open menu.",
+      "how_to_see": "Open a guitar song, put the cursor on a note, press Alt+F, then P. Close the menu with Esc: the note has a palm mute mark, and Undo names it.",
+      "root_cause": "The list of places where window keys must stay quiet was made for boxes and lists; menus were not thought of.",
+      "fix": "In OnEditorKeyDown, after OpenMenuOnAltLetter, return without handling the key while the keyboard is on a MenuItem of the menu bar or IsAnyMenuOpen() is true. Put the 'who owns this key' test in the shared helper of R2-U09-001. Add a view test: with the File menu open, P leaves the song's revision unchanged.",
+      "open_task": null
+    },
+    {
+      "id": "R2-U09-004",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "F6 from the status line or the backing audio card jumps to the start of the round instead of the next part",
+      "problem": "F6 and Shift+F6 go from one part of the Editor to the next or the one before. The status line (Bar, Track and its other buttons) and the backing audio card beside the track strip are in no part. From there F6 goes to the first part, the files panel, and Shift+F6 to the last part but one, not to the neighbours. Someone who cannot see the screen loses the place.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:1298-1310 (OnEditorKeyDown, allAreas) lists TrackStrip and SidePanel but neither AudioCard (src/GuitarProWizard.App/EditorView.xaml:636, beside the TrackStrip list at :583) nor the status line (:659-668, with buttons the keyboard can reach). Then current is -1 at src/GuitarProWizard.App/EditorView.xaml.cs:1312, so step 1 gives index 0 and step -1 gives the last but one.",
+      "how_to_see": "With a song open, press Tab until the Bar button of the status line has the keyboard, then press F6: the files panel's search box gets it. Go back and press Shift+F6: the track strip gets it when Details is shown.",
+      "root_cause": "The round is a hand-kept list of named parts, and a place outside the list is treated as 'before the first part' in both directions.",
+      "fix": "Add AudioCard to the parts of the track strip, and give the status line a name and its own entry after the track strip (first focus: its Bar button). Name the status line in the F6 sentence of the guide. Add a view test that every control the Tab key reaches in the Editor lies in one of the parts.",
+      "open_task": null
+    }
+  ]
+}

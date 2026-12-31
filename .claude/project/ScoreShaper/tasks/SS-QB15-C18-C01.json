@@ -1,0 +1,361 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C18-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.16721634125,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C18-B09",
+      "SS-QB-C14-C07"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:58:31Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:43Z",
+      "updated_at": "2026-12-27T17:59:59Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R15-S01-001 + R15-S01-002 + R15-S04-005: In 'Choose keys' the Delete key takes a song out of the list without a question, and it is then not moved with the…",
+    "objective": "R15-S01-001: Add CanUserDeleteRows=\"False\" to the table at MainWindow.xaml:986. Delete then does nothing there. Add a test that reads every XAML file of the app as text and asks that each DataGrid has CanUserDeleteRows False or IsReadOnly True, so a new table cannot forget it. R15-S01-002, R1-C18-008 and R1-U09-020 change the same few lines of this table. R15-S01-002: Give the TextBlock at MainWindow.xaml:993 ToolTip File, as in the results table. Give the column Width 360 and MinWidth 230 in place of MaxWidth 360: it looks as today, but can be pulled wider. (Not Width *: on a wide window the key box would then stand far away from the name, at the right edge.) No test is needed beyond a look at a small and a wide window; the text check of tables from R15-S01-001 can also ask that a cut song name has a tooltip. R15-S04-005: Set CanUserReorderColumns='False' on both tables. Making a column wider stays possible. Test over the XAML text: every DataGrid in src/GuitarProWizard.App has CanUserReorderColumns='False'.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S01-001, R15-S01-002, R15-S04-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/KitMapWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SongCheckWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/TempoChangesWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-S01-001 (low, functional): After a run with 'Move to key' you open 'Choose keys', where the songs with an unclear key wait. Click a row, or pick a key and want to clear the pick again, and press Delete: the whole song disappears from the list. No question, no message, and Ctrl+Z does not bring it back. 'Move chosen songs' then leaves the song out without a word, while the notice above the results still counts it. The song file and its results are not touched, and the row is back after the next 'Move chosen songs' with another song, or after a new Preview or run. When the last picked song was taken out like this, 'Move chosen songs' still looks usable but does nothing. Fix: Add CanUserDeleteRows=\"False\" to the table at MainWindow.xaml:986. Delete then does nothing there. Add a test that reads every XAML file of the app as text and asks that each DataGrid has CanUserDeleteRows False or IsReadOnly True, so a new table cannot forget it. R15-S01-002, R1-C18-008 and R1-U09-020 change the same few lines of this table."
+      },
+      {
+        "id": "FR-002",
+        "description": "R15-S01-002 (low, ui): The list of songs with an unclear key shows the file with its folders in a column that never gets wider than 360. A long name is cut at its end, and the end is the part that tells two versions apart, such as '(ver 2 by Shadowsong66).gp5'. With songs in subfolders the folder names take the place and the song's own name is cut. Resting the mouse on the name shows nothing, and the column cannot be pulled wider. So you may give the key to a song without being sure which one it is. Fix: Give the TextBlock at MainWindow.xaml:993 ToolTip File, as in the results table. Give the column Width 360 and MinWidth 230 in place of MaxWidth 360: it looks as today, but can be pulled wider. (Not Width *: on a wide window the key box would then stand far away from the name, at the right edge.) No test is needed beyond a look at a small and a wide window; the text check of tables from R15-S01-001 can also ask that a cut song name has a tooltip."
+      },
+      {
+        "id": "FR-003",
+        "description": "R15-S04-005 (low, ui): If you grab the heading 'Section' or 'Song / part' a little beside its edge to make the column wider, you move the whole column to another place instead. The narrow first column with the arrow and the play button can be moved to the end of the table too. Nothing in the program or the guide speaks of it, there is no way to put the order back except closing the program, and an order you wanted is forgotten at the next start. In the tables of Kit map, Song check and Tempo changes this is switched off. Fix: Set CanUserReorderColumns='False' on both tables. Making a column wider stays possible. Test over the XAML text: every DataGrid in src/GuitarProWizard.App has CanUserReorderColumns='False'."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-S01-001: Add CanUserDeleteRows=\"False\" to the table at MainWindow.xaml:986. Delete then does nothing there. Add a test that reads every XAML file of the app as text and asks that each DataGrid has CanUserDeleteRows False or IsReadOnly True, so a new table cannot forget it. R15-S01-002, R1-C18-008 and R1-U09-020 change the same few lines of this table. R15-S01-002: Give the TextBlock at MainWindow.xaml:993 ToolTip File, as in the results table. Give the column Width 360 and MinWidth 230 in place of MaxWidth 360: it looks as today, but can be pulled wider. (Not Width *: on a wide window the key box would then stand far away from the name, at the right edge.) No test is needed beyond a look at a small and a wide window; the text check of tables from R15-S01-001 can also ask that a cut song name has a tooltip. R15-S04-005: Set CanUserReorderColumns='False' on both tables. Making a column wider stays possible. Test over the XAML text: every DataGrid in src/GuitarProWizard.App has CanUserReorderColumns='False'."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C18-B09, SS-QB-C14-C07: this fix stands on it.",
+      "R15-S01-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R15-S01-001: The table was made without switching off the row delete that every WPF table has by itself; the other tables have it switched off.",
+      "Root cause R15-S01-002: The tooltip rule of the results table was not used in the second table.",
+      "Root cause R15-S04-005: The default of the Windows table was left on in the two tables of the main window.",
+      "Proof R15-S01-001: src/GuitarProWizard.App/MainWindow.xaml:986: the table of KeyChoiceRows sets AutoGenerateColumns and CanUserAddRows to False, but neither IsReadOnly nor CanUserDeleteRows. In WPF CanUserDeleteRows is True unless it is set (DataGrid.CanUserDeleteRowsProperty), and the Delete key then removes every selected row from a source that can be changed (DataGrid.OnExecutedDelete). The source can be changed: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:210 is an ObservableCollection. A click anywhere in a row, also on its key box, selects the row, and a drop-down that is not editable leaves Delete to the table. The other four tables all switch this off: src/GuitarProWizard.App/KitMapWindow.xaml:20, src/GuitarProWizard.App/SongCheckWindow.xaml:20 and src/GuitarProWizard.App/TempoChangesWindow.xaml:20 have CanUserDeleteRows False, src/GuitarProWizard.App/MainWindow.xaml:692 (results) has IsReadOnly True. What follows: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:612 (MoveChosenSongsAsync) takes the songs from the rows that are left; :685 (RunBatchAsync) keeps only those rows for the next pass, so the song does not come back; the notice keeps the number written at :956 (NoticeItemsOf); nobody listens to the removal, so MoveChosenSongsCommand and HasKeyChoices are not told (only ShowKeyChoices does it, :1069-1071). Nothing in the comments, the guide (docs/manual/guide.md:217-218), known.tsv or HANDOFF.md speaks of taking songs out of this list. Only the behaviour of the WPF table itself was not tried, therefore likely.",
+      "Proof R15-S01-002: src/GuitarProWizard.App/MainWindow.xaml:989 gives the column Song MaxWidth 360, and :993 shows File with TextTrimming and no ToolTip. File is the path inside the songs folder (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:1092, WaitingKeyRow, file.RelativePath). MaxWidth also limits what the user can pull. The results table beside it has the tooltip for this: src/GuitarProWizard.App/MainWindow.xaml:834 (ToolTip File, with the comment at :830). About 50 letters fit into 360. Of the 1,162 songs in the input folder 167 have a file name of more than 55 letters, without any folder. R1-C18-017 is about the column of the results table only.",
+      "Proof R15-S04-005: src/GuitarProWizard.App/MainWindow.xaml:692 (ResultsGrid) switches off only sorting (CanUserSortColumns='False'), and src/GuitarProWizard.App/MainWindow.xaml:986 (the table of KeyChoiceRows) switches off neither. CanUserReorderColumns is true in WPF when nothing is set, and no style in the app sets it. The other three tables set it to False: src/GuitarProWizard.App/KitMapWindow.xaml:20, src/GuitarProWizard.App/SongCheckWindow.xaml:20, src/GuitarProWizard.App/TempoChangesWindow.xaml:20. No code reads or saves the order of the columns (no DisplayIndex in src). The faint example row before the first run is drawn with the fixed order (src/GuitarProWizard.App/MainWindow.xaml, GettingStartedPanel).",
+      "Other findings named here: R1-C18-008 = task SS-QB-C18-B09 (The key list in 'Choose keys' and the buttons of the track changes have the same name on every row); R1-U09-020 = task SS-QB-C14-C07 (In the Kit map, Song check, Tempo changes and unclear-key tables, Tab stops at every cell); R1-C18-017 = task SS-QB-C18-C06 (Song names in the results are cut off although most of the table is empty, and Key and Level touch each other).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R15-S01-001 no longer happens. How to see it: Run the preset that moves songs to a key over a folder with a song whose key is unclear. Press Choose keys, click the row and press Delete. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R15-S01-002 no longer happens. How to see it: Put a song with a long name and an unclear key into a subfolder, run a preset that moves songs to a key and open Choose keys. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R15-S04-005 no longer happens. How to see it: On the Start page drag the heading 'Bars' to the left of 'Song / part' and let go: the columns change places and stay so until the program is closed. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

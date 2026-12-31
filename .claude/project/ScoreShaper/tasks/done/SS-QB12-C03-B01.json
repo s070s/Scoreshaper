@@ -1,0 +1,331 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C03-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.874696,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T16:31:18Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "6e893429",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:42:43Z",
+      "updated_at": "2026-12-24T17:03:57Z",
+      "completed_at": "2026-12-24T17:03:57Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "6e893429"
+  },
+  "task": {
+    "title": "Fix R12-U05-001 + R12-VU05-001: Merge tracks as voices plays a guitar's harmonics at the wrong height when the first track is a piano, and the planned repair w…",
+    "objective": "R12-U05-001: Build it together with R1-C03-001 (SS-QB-C03-A02), before its check of the heights. Make the shared helper of R2-B11-002 and R7-U04-001 in StaffPitch here, because this task is built first: it takes string and fret off a note and writes a given sounding pitch on a staff without strings; the later tasks use it and do not write a second one. In NoteRefretter, for a target without strings, read the pitch of every note first as MusicReader.TieStart(note).RealValue (with the harmonic, and for a held part that of the note it holds), then write it with the helper and set HarmonicType to None and HarmonicValue to 0. A muted note keeps the pitch it gets today. Do the same for each note of a chord, so the number of notes stays. The editor's message and the note in the results of a run name the count of struck harmonics: '11 harmonics became plain notes at the height they sounded.' (1 harmonic became a plain note at the height it sounded.) In the guide's line on Merge tracks as voices say that harmonics become plain notes on a track without strings. Tests in Stage3VoiceTrackTests: a guitar with an artificial harmonic 12 on fret 3, a natural harmonic on fret 5 and one on fret 12, merged into an empty piano track, sound the same before and after, also after save and reopen, and the message counts three; a harmonic tied over a bar line to a part without the mark stays tied and is struck once; a harmonic with a bend keeps the bend; Undo gives the same bytes. R12-VU05-001: Build it with R12-U05-001 in the same shared helper of StaffPitch (string and fret off, sounding pitch written), so that Merge tracks as voices, the run's Merge, the paste (R7-U04-001), the piano roll (R2-B11-002) and Double staff (R6-U05-001) have one rule: a hammer-on or pull-off, a shift or legato slide and a circled string number come off the note, together with their links on both ends (SlideTarget and SlideOrigin, HammerPullDestination and HammerPullOrigin; the arcs are cleared as in R3-D15-007). Slides in and slides out without a second note, bends, vibrato, whammy bar, mutes, let ring, ties and loudness stay. The second note of a legato slide is then struck, in the open song as in the saved one. The result names the count: '16 slides and 4 hammer-ons were taken off, because a track without strings has none.' Say it in the guide's line on Merge tracks as voices. Tests in Stage3VoiceTrackTests: a guitar with a legato slide, a shift slide, a hammer-on, a circled string number, a bend and a slide out downwards merged into an empty piano track can be saved; the first four are gone and counted, the last two are there after reopening; the MIDI of the open song equals the MIDI after save and reopen; Undo brings every mark and link back; the same merge in TrackOperationTests for a run, with the note in its results.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-U05-001, R12-VU05-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Tracks/NoteRefretter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Stage2Marks.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Tracks/MergeOperation.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-U05-001 (medium, functional): To make a piano part out of a band song you add a piano track and join the guitar to it with 'Merge tracks as voices…'. Every guitar note arrives at its own height, only the harmonics do not. A harmonic sounds higher than the fret it is played on. The piano note gets the height of the fret, so it sounds one octave too low, or for a natural harmonic on fret 5 nineteen half steps too low. No message says so. In Necrophagist - Advanced Corpse Tumor these are 11 notes in each of the two rhythm guitars. 618 of the 1,162 songs have sounding guitar or bass notes of this kind, 15,919 in all. The planned repair of merging (R1-C03-001) does not change the height for a piano track, but it adds a check of the heights that then stops the whole merge, so these tracks could not be joined to a piano at all. Fix: Build it together with R1-C03-001 (SS-QB-C03-A02), before its check of the heights. Make the shared helper of R2-B11-002 and R7-U04-001 in StaffPitch here, because this task is built first: it takes string and fret off a note and writes a given sounding pitch on a staff without strings; the later tasks use it and do not write a second one. In NoteRefretter, for a target without strings, read the pitch of every note first as MusicReader.TieStart(note).RealValue (with the harmonic, and for a held part that of the note it holds), then write it with the helper and set HarmonicType to None and HarmonicValue to 0. A muted note keeps the pitch it gets today. Do the same for each note of a chord, so the number of notes stays. The editor's message and the note in the results of a run name the count of struck harmonics: '11 harmonics became plain notes at the height they sounded.' (1 harmonic became a plain note at the height it sounded.) In the guide's line on Merge tracks as voices say that harmonics become plain notes on a track without strings. Tests in Stage3VoiceTrackTests: a guitar with an artificial harmonic 12 on fret 3, a natural harmonic on fret 5 and one on fret 12, merged into an empty piano track, sound the same before and after, also after save and reopen, and the message counts three; a harmonic tied over a bar line to a part without the mark stays tied and is struck once; a harmonic with a bend keeps the bend; Undo gives the same bytes."
+      },
+      {
+        "id": "FR-002",
+        "description": "R12-VU05-001 (medium, functional): You add a piano track, join a guitar or bass to it with 'Merge tracks as voices…' and save. When the guitar has one slide that leads to another note, the save is stopped: 'The Guitar Pro file would lose the slide in bar 153, so nothing was saved.' Nothing tells you that the merge was the reason, the next slide stops the next try, and you have to find and take off every slide by hand. The same happens with a circled string number. In Avenged Sevenfold - Chapter Four each of the two guitars and the bass has 16 such slides, the first in bar 153. 1,008 of the 1,162 songs have at least one. In a run that merges into a track without strings there is no message at all: the file is written, the slide is gone, and the second note of a legato slide, which was not struck before, is struck. Bends, vibrato, whammy bar moves, mutes, slides from or to nowhere and ties are kept, drawn, played and saved. Fix: Build it with R12-U05-001 in the same shared helper of StaffPitch (string and fret off, sounding pitch written), so that Merge tracks as voices, the run's Merge, the paste (R7-U04-001), the piano roll (R2-B11-002) and Double staff (R6-U05-001) have one rule: a hammer-on or pull-off, a shift or legato slide and a circled string number come off the note, together with their links on both ends (SlideTarget and SlideOrigin, HammerPullDestination and HammerPullOrigin; the arcs are cleared as in R3-D15-007). Slides in and slides out without a second note, bends, vibrato, whammy bar, mutes, let ring, ties and loudness stay. The second note of a legato slide is then struck, in the open song as in the saved one. The result names the count: '16 slides and 4 hammer-ons were taken off, because a track without strings has none.' Say it in the guide's line on Merge tracks as voices. Tests in Stage3VoiceTrackTests: a guitar with a legato slide, a shift slide, a hammer-on, a circled string number, a bend and a slide out downwards merged into an empty piano track can be saved; the first four are gone and counted, the last two are there after reopening; the MIDI of the open song equals the MIDI after save and reopen; Undo brings every mark and link back; the same merge in TrackOperationTests for a run, with the note in its results."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-U05-001: Build it together with R1-C03-001 (SS-QB-C03-A02), before its check of the heights. Make the shared helper of R2-B11-002 and R7-U04-001 in StaffPitch here, because this task is built first: it takes string and fret off a note and writes a given sounding pitch on a staff without strings; the later tasks use it and do not write a second one. In NoteRefretter, for a target without strings, read the pitch of every note first as MusicReader.TieStart(note).RealValue (with the harmonic, and for a held part that of the note it holds), then write it with the helper and set HarmonicType to None and HarmonicValue to 0. A muted note keeps the pitch it gets today. Do the same for each note of a chord, so the number of notes stays. The editor's message and the note in the results of a run name the count of struck harmonics: '11 harmonics became plain notes at the height they sounded.' (1 harmonic became a plain note at the height it sounded.) In the guide's line on Merge tracks as voices say that harmonics become plain notes on a track without strings. Tests in Stage3VoiceTrackTests: a guitar with an artificial harmonic 12 on fret 3, a natural harmonic on fret 5 and one on fret 12, merged into an empty piano track, sound the same before and after, also after save and reopen, and the message counts three; a harmonic tied over a bar line to a part without the mark stays tied and is struck once; a harmonic with a bend keeps the bend; Undo gives the same bytes. R12-VU05-001: Build it with R12-U05-001 in the same shared helper of StaffPitch (string and fret off, sounding pitch written), so that Merge tracks as voices, the run's Merge, the paste (R7-U04-001), the piano roll (R2-B11-002) and Double staff (R6-U05-001) have one rule: a hammer-on or pull-off, a shift or legato slide and a circled string number come off the note, together with their links on both ends (SlideTarget and SlideOrigin, HammerPullDestination and HammerPullOrigin; the arcs are cleared as in R3-D15-007). Slides in and slides out without a second note, bends, vibrato, whammy bar, mutes, let ring, ties and loudness stay. The second note of a legato slide is then struck, in the open song as in the saved one. The result names the count: '16 slides and 4 hammer-ons were taken off, because a track without strings has none.' Say it in the guide's line on Merge tracks as voices. Tests in Stage3VoiceTrackTests: a guitar with a legato slide, a shift slide, a hammer-on, a circled string number, a bend and a slide out downwards merged into an empty piano track can be saved; the first four are gone and counted, the last two are there after reopening; the MIDI of the open song equals the MIDI after save and reopen; Undo brings every mark and link back; the same merge in TrackOperationTests for a run, with the note in its results."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R12-U05-001: The step that carries notes to another staff reads the height of the fret and not the height that sounds, and a staff without strings has no harmonics that could add the difference.",
+      "Root cause R12-VU05-001: The step that takes a note off its strings leaves the marks on it that alphaTab and the Guitar Pro reader can only follow along a string.",
+      "Proof R12-U05-001: src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:75 (SourcePitch) takes fret plus open string for every note with a string, so without the harmonic; src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:85-91 (Place) writes that height as octave and tone on a staff without strings and leaves the harmonic mark on the note. alphaTab 1.8.4 gives a note without strings no harmonic height (Note.HarmonicPitch returns 0 when the note is not IsStringed), so nothing puts it back. Worked through: Guitar I, bar 22, artificial harmonic 12 on fret 3 of the string tuned to 38: it sounds 53 (F3) on the guitar, SourcePitch gives 41, the piano plays 41 (F2). Bars 5, 21 and 33: 64 becomes 52. Bars 23, 25, 27 and 29: 65 becomes 53. The Editor's caller is src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:130 (Refit), and no check of the heights follows. src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:9 promises 'Every note sounds at the same time and pitch'. The plan of R1-C03-001 (task SS-QB-C03-A02) keeps NoteRefretter as it is when the target is a piano-style staff, and adds 'compare the sounding pitch and the tie of every note with those before it and fail with bar and note when one differs': with these values it would fail at the first harmonic. R7-U04-001 settles the same question for the score's paste only.",
+      "Proof R12-VU05-001: src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:82-92 (Place) takes string and fret off for a target without strings and leaves SlideOutType, SlideTarget and ShowStringNumber as they are. alphaTab Note.Finish looks for a new target only when SlideTarget is null, so in the open song the old link stays and the slide is still drawn and played. GpifWriter writes the slide flags (GpifWriter.cs:320-349) also for a note without a string. When the file is opened, SlideTarget is null and Note.NextNoteOnSameLine asks Beat.GetNoteOnString, whose list holds only notes with a string (Beat.cs AddNote), so it finds nothing and SlideOutType becomes None. The save compares exactly this: src/GuitarProWizard.Core/Editing/Stage2Marks.cs (ReadNote, 'slideout') and src/GuitarProWizard.Core/Editing/SongSaver.cs:100-108 return the sentence and write nothing. The circled string number: GpifWriter.cs:244-251 writes it only for a note with a string, Stage2Marks compares it too. A hammer-on is different: Note.Finish takes it off at once, because FindHammerPullDestination searches by string again, so it does not stop the save, but it vanishes without a word. The run does not compare marks (src/GuitarProWizard.Core/Tracks/MergeOperation.cs:120). R10-L05-002 and R6-G16-001 have the same sentence with other causes and other commands; R7-U04-001 settles the rule for the paste of the score only; R1-C03-001 repairs slides only between tracks with strings. Counted over all songs: 73,325 slides that lead to another note.",
+      "Other findings named here: R1-C03-001 = task SS-QB-C03-A02 (Merging tracks with different tunings changes the pitch of natural harmonics and breaks ties, slides and hammer-ons); R2-B11-002 = task SS-QB-C10-A07 (In the piano roll, notes copied from a guitar and pasted into a piano or drum track become wrong notes, and Move to track says it cannot be done); R7-U04-001 = task SS-QB7-C09-B06 (Keyboard, strings and choir parts of Guitar Pro songs cannot be pasted into a piano or strings track made in ScoreShaper); R3-D15-007 = task SS-QB-C09-A16 (After deleting the first note of a hammer-on, pull-off or legato slide, the sheet cannot be drawn until you undo, and taken-off marks leave their arc behind); R10-L05-002 = task SS-QB10-C06-B05 (After Chord by pitch, Soloize or Move to voice, a hammer-on or slide that lost its second note leads to a wrong note, or the song can no longer be saved as Guitar Pro); R6-G16-001 = task SS-QB6-C07-B03 (A hammer-on or pull-off to a note later in the next bar, or two bars on, is put in without a word, and then the song cannot be saved as Guitar Pro).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R12-VU05-001: (R18-VX21-013; goes before the plan where the two differ) R3-D15-007 (SS-QB-C09-A16) is not built yet, so clear the arcs here yourself: on every note that loses its string, and on its beat, set EffectSlurOrigin and EffectSlurDestination to null and HasEffectSlur (note) and IsEffectSlurOrigin (note and beat) to false, before the bars are finished. Test in Stage3VoiceTrackTests: after the merge no note and no beat of the piano track has one of these fields set, and Undo brings the arcs of the guitar back."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R12-U05-001 no longer happens. How to see it: Open the Necrophagist song (Advanced Corpse Tumor), Add track with a piano sound, then Voice, Merge tracks as voices… with the number of the piano first and Guitar I second. Listen to bar 22: the high harmonics are now low piano notes, an octave below the guitar. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R12-VU05-001 no longer happens. How to see it: Open 'Avenged Sevenfold - Chapter Four', add a Piano track, Voice, Merge tracks as voices, the piano first and one of the guitars second, then save as a .gp file. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3VoiceTrackTests|FullyQualifiedName~TrackOperationTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

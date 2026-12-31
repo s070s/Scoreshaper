@@ -1,0 +1,78 @@
+{
+  "id": "P12",
+  "round": "r13",
+  "checked": [
+    "Every choice that reaches a sheet was listed for each output (run with one PDF per part, one PDF per song, Export as PDF, one PDF with all parts, PNG at 72, 150 and 300 dpi, Print, the Editor's page): paper, note size, staff or tab, bars per line, two bars per line, joined rests, empty staves, empty voices, close gaps, concert pitch, track names, tunings, bar numbers, parts, bar range, selection. For each: where it is offered, where it is used and where it is remembered. Page margins, headers, footers and colours cannot be chosen.",
+    "All of Core/Sheets, and in Core/Editing: EditorExport, EditorPrint, EditorPage, SongParts, NewPart (the cut to a bar range), BarsPerLineTool, BarNumberTool, StaffNamesTool, TitleFrame, WrittenKeySignature; in the App: the Export and Print windows, their view model parts, PrintedPages and the call of the Windows print dialog; the guide's chapters on sheets, export and print.",
+    "alphaTab 1.8.4 was read for the lines: how bars are put on lines and taken back, how staves are hidden and names measured, how joined rests, tunings, chord boxes and title lines are made.",
+    "The rule copies in rules10/sheet-rules.mjs were held against SheetPdfWriter, PagePlanner, SheetRenderer and SheetWriter. Only the note under the heading is missing in the copy; it is used only when a part is missing from a song PDF.",
+    "200 sets of settings by chance over 40 real songs each: 8,000 sheets, about 289,000 lines and 146,000 pages, 3,240 of them with a bar range. No bar was missing or stood twice, no line was out of order, none lay over the line before it and none passed the end of its page. PDF, PNG and Print take their pages from the same plan, so their page counts are equal; one PDF with all parts counts its pages through.",
+    "Every kind of broken row was made short and followed through the C#: labels past the paper, part lines wider than the paper, pressed lines, bar numbers, ties at the start of a range, the 'Tabbed by' line, the simpler second drawing. All of these are known (see the list).",
+    "Track names 'Full' with Auto bars per line: by estimate the first line's long name makes about 2 of 100 sheets one step smaller. This follows from the documented two-bars rule and is not reported.",
+    "The instrument family was worked out for every track of all 1,162 songs, once on the whole song and once on each cut of 8 bars, as Print and Export do it (p12-range-family.mjs)."
+  ],
+  "already_known": [
+    "R2-U03-001 (Every bar never reaches a print, PDF or PNG)",
+    "R1-U03-001 (Print and Export always use A4, Normal and notes with tab)",
+    "R1-U03-002 (the page range of the print dialog is ignored)",
+    "R1-U03-008 (the simpler second drawing loses Concert pitch)",
+    "R3-D06-001 (written key shifted again in the smaller drawing)",
+    "R7-H08-005 (the line 'Tabbed by')",
+    "R1-C04-007 and R1-C04-014 (part line and section names over the paper's edge)",
+    "R10-L12-002 (busy bars pressed together with a fixed number of bars per line, also the first line with full names)",
+    "R10-U01-001 (Large drawn no larger than Normal)",
+    "R6-U03-001 (a bar range fails because of held notes)",
+    "R2-U03-002, R3-D15-004 (bars per line forgotten or read as chosen)",
+    "R1-U03-003, R1-U03-004, R1-U03-005, R2-U03-003 (chord boxes, song information, the track's own staves, 'Untitled')",
+    "R5-U05-001 (family words instead of the user's track names)",
+    "R1-C04-016, R1-C15-009 (the guide says there is no print button)",
+    "R7-H08-001, R7-H08-002, R10-L12-001, R4-E05-002 (marks lost with joined rests or a hidden first staff)",
+    "R2-B09-004 (Concert pitch changes the sheets of the next run)",
+    "R13-P03-001 (PNG without its resolution)"
+  ],
+  "not_checked": [
+    "The app was not started: how the pages look, what the Windows print dialog and a real printer do, and how a very low guitar staff looks on the page.",
+    "How many bars alphaTab puts on a line is an estimate (its real letter and sign sizes are not copied). Line and page counts of the 200 sets are therefore close, not exact.",
+    "Bends, beams, slurs and other signs above and below the staff were not measured, so overlaps inside one line of music were not searched for."
+  ],
+  "findings": [
+    {
+      "id": "R13-P12-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "title": "Concert pitch moves every guitar and bass an octave down as well, so their notes hang far below the staff, on the screen and on paper",
+      "problem": "A band has a trumpet or saxophone beside the guitars. The user turns on View > Concert pitch to see the wind parts as they sound. All guitar and bass staves then also drop by an octave. Guitar and bass are always written an octave higher than they sound, and other score programs leave them so in a concert score. Here the low E of a guitar goes from three to seven extra lines below the staff, and the low E of a bass from one extra line to four. The notes can hardly be read, and each line of music needs more room. Print, PDF and PNG come out the same, and so do the PDF sheets of the next run. In the 1,162 songs of the input folder, 47 of 100 guitar notes would then need more than three extra lines (9 of 100 without Concert pitch), and 44 of 100 bass notes (1 of 100 without it). In 1,075 songs at least one guitar or bass has a quarter of its notes there.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorPage.cs:351-357 (ShowAtSoundingPitch) sets DisplayTranspositionPitch to 0 on every shown staff that has a shift. src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:204-208 (PrepareForPrint) does it on every staff that is no drum staff. Nothing asks whether the shift is only an octave. Guitar and bass always have the shift -12: alphaTab's reader sets it for Guitar Pro 3 to 5 (Gp3To5Importer.cs:449), newer files store it, and the app gives it to new tracks (src/GuitarProWizard.Core/Editing/TrackCommands.cs:88, DisplayShift). alphaTab draws a note at its pitch minus this shift (AlphaTab.Model/Note.cs:653), so with 0 the head stands an octave lower. The app's own rules contradict this: SheetRenderer.cs:281-305 (UseBassClefForBass) gives a bass from MIDI the shift -12 because the sounding pitch 'draws a forest of ledger lines', and the Concert pitch branch takes it away again right after (UseBassClefForBass is called at 201, the branch follows at 204). src/GuitarProWizard.Core/Editing/WrittenKeySignature.cs:17-23 (Shown) already treats a whole octave as no transposition. Print and Export pass the choice on: src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs:25 and EditorViewModel.Export.cs:39; the run: src/GuitarProWizard.Core/Batch/PartWriter.cs:238. Example: in Highway To Hell track 4 (Angus Young, 1,556 notes from D sharp 2 to F sharp 4, treble clef, shift -12) 152 notes at G2 or lower get six or seven extra lines. The tests (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3TransposeTests.cs:111 and :162) use a written pitch of 7 semitones only, never an octave. The guide (docs/manual/guide.md:672) speaks of transposing instruments and does not mention guitars.",
+      "how_to_see": "Open any Guitar Pro song with a guitar or bass and show the staff. View > Concert pitch: the notes of the guitars and basses jump an octave down, although neither is a transposing instrument in this sense. Then File > Print or Export as PDF.",
+      "root_cause": "Two things are kept in one number: the usual octave of guitar and bass, and the real transposition of wind instruments. Concert pitch clears the whole number.",
+      "fix": "Put the rule in one place, for example WrittenKeySignature.ConcertShift(Staff staff), which gives the shift a staff keeps at concert pitch: a shift of whole octaves (12 or 24, up or down) stays as it is; a guitar or bass staff written at its capo keeps its octave (TrackLayout.DisplayShift of the track's sound); every other shift becomes 0. Use it in EditorPage.ShowAtSoundingPitch and in SheetRenderer.PrepareForPrint. HitTest.cs:236 must take the same value instead of 0 when StaffSpot.ConcertPitch is on, so that a click on the staff still gives the right pitch, and R5-U05-003 must use it too. Guide line 672: add 'Guitar and bass stay an octave above their sound, as they are always written.' Tests in Stage3TransposeTests: a guitar with shift -12 has the same note heights with Concert pitch on and off, on the page and on the sheet; a trumpet in the same song (written 2 above) moves; a click on the guitar's staff gives the sounding pitch in both views; a guitar with shift -14 at capo 2 goes to -12. The present tests with 7 semitones stay as they are.",
+      "open_task": null,
+      "question": {
+        "text": "What should Concert pitch do with guitar and bass, which are always written an octave higher than they sound?",
+        "options": [
+          "Leave them in their usual octave; only instruments with a real transposition move",
+          "Move them down to the exact sounding octave, as now, and say so in the guide"
+        ],
+        "chosen": "Leave them in their usual octave; only instruments with a real transposition move",
+        "why": "This is how concert scores are written and how other score programs do it, and the notes stay readable.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R13-P12-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The same track has another name in each print: 'Gtr. 3' of the full score is 'Gtr. 1' on the sheet of a part, and a singer turns into 'Wind' when only some bars are printed",
+      "problem": "A teacher prints the whole score and then the part 'Second band' with only guitars 3 and 4. In the full score these two staves are called Gtr. 3 and Gtr. 4, on the part's sheet Gtr. 1 and Gtr. 2. When he says 'Gtr. 1, start at bar 40', two players feel meant. The heading shows only the name of the part, so nothing on the paper tells which guitar it is. One PDF with all the parts holds both ways of counting in the same file. 728 of the 1,162 songs in the input folder have three or more guitar tracks. A second case comes from the same cause: a singer whose track only carries his name is known by the words under his notes. When a bar range without enough words is printed, the sheet calls him 'Wind' or 'Syn.' instead of 'Voc.'. That happens in 8 songs of the folder, for example with Bruce Dickinson in Powerslave (Iron Maiden), bars 17 to 24. (Many bar ranges cannot be printed at all yet because of R6-U03-001; once that is repaired, this shows more often.)",
+      "proof": "src/GuitarProWizard.Core/Editing/SongParts.cs:177-195 (PrintableBytes) first takes the other tracks (181) and the other bars (185) out of the copy. PrintedSheet (227-232) then calls SheetWriter.Make without the families of the song (families stays null). src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:170-174 (FamiliesOf) therefore decides on the cut copy, and GiveShortNames (258-279) counts only the tracks left in it: number = how many tracks of the same family stand before it. The names are drawn because PrepareForPrint (223) shows them on every line of a sheet with several tracks. A run avoids the first half of this on purpose: PartWriter.Write takes 'the family of each of the group's tracks, decided on the whole song' (src/GuitarProWizard.Core/Batch/PartWriter.cs:50-57), and the test SheetWriter_FamiliesFromTheSong_DecideTabEvenWithoutLyrics (tests/GuitarProWizard.Tests/Sheets/SheetTests.cs:477) shows why; the Editor's print does not use it. The singer rule is InstrumentFamilies.SingsLyrics (src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:231-258): words under at least half of the notes and hardly any chords, counted over the bars that are there. In Powerslave the track 'Bruce Dickinson' has a wind sound and is Vocals over the whole song, but not over bars 17 to 24. The tests of parts and print (Stage3PartsTests.cs:179, Stage3PrintTests.cs:43) check tracks and page counts, not the names.",
+      "how_to_see": "Open a song with four guitars. File > Parts: make a part with guitars 3 and 4 only. File > Export, PDF, tick All tracks and this part. Compare the names at the left of the lines in both files.",
+      "root_cause": "The printed names and the kind of instrument are worked out after the tracks and bars were cut away, although they belong to the whole song.",
+      "fix": "In SongParts.PrintedSheet work out both on the open song before the cut: the families with InstrumentFamilies.Of for every track, and the short names with the rule of GiveShortNames. Make that rule a method that returns the names for a list of tracks and families, so both callers use it. Hand SheetWriter.Make the families and names of the kept tracks (SongParts.IndexesOf gives them in order); SheetRenderer uses given names and counts itself only when none are given, as a run does today. Export (PDF, one PDF, PNG) and Print all go through PrintedSheet, so nothing else changes. Build it after R5-U05-001, which changes the rule itself; that repair alone keeps this fault, because it still counts the guitars on the cut copy. Tests in Stage3PartsTests: a song with four guitars and a part with the last two gives Gtr. 3 and Gtr. 4 on the part's sheet; a bar range without words keeps 'Voc.' for a singer known by his words; the song itself is unchanged.",
+      "open_task": null
+    }
+  ]
+}

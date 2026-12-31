@@ -1,0 +1,211 @@
+{
+  "id": "B09",
+  "round": "r2",
+  "checked": [
+    "Every property of WizardSettings (Input, Split, Match, Duplicates, Tracks and all track changes, Keep, Pitch, Practice, Library, Output, Sheets, Run): row on All settings, default, saving and loading, checking, presets, reset, and its reader in Preview, Process, Convert only, whole songs, riff presets, Watch folder and command line",
+    "Every property of the Editor settings (view, piano roll, play, record, export and print choices), Look, Sound, MIDI input and the personal settings (backups, drag gap, cores, tips, recent songs): who reads it, who limits it, who saves it",
+    "SettingsStore, SettingsValidator, SettingRules, SettingsReset, PersonalSettings, BuiltInPresets, PresetGuide, ResultSentences",
+    "The greyed rows and their reasons (SettingsTexts) against what the run and the checker really read",
+    "Pairs that disturb each other: Remove with Also across songs, Shortest with Longest part, Write out repeats with By repeats, PDF sheets with Catalogue only, Folder per track with Family folders, Text tab with practice speeds, Trim empty bars with whole songs",
+    "'Custom' marking, 'Reset to the preset', 'Reset all settings', out-of-date marking of the results",
+    "The guide's settings reference and the README's command line options against the code",
+    "Demo: backups, saving limits and greyed rows"
+  ],
+  "already_known": [
+    "R1-C15-001",
+    "R1-C15-006",
+    "R1-C15-011",
+    "R1-C15-014",
+    "R1-C15-015",
+    "R1-C13-008",
+    "R1-C01-014",
+    "R1-U03-001",
+    "R1-U03-006",
+    "R1-U03-008",
+    "R1-C17-008",
+    "R1-C17-014",
+    "R1-C04-005"
+  ],
+  "not_checked": [
+    "Nothing was run: the Ctrl+click behaviour of the choice lists (R2-B09-007) follows from how Windows list boxes work and needs one live look",
+    "MIDI input with a real keyboard and the sound of a chosen sound bank"
+  ],
+  "findings": [
+    {
+      "id": "R2-B09-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Also across songs' also leaves out repeated parts inside one song, although the page says they stay in",
+      "problem": "With Remove set to Off and Also across songs on, the page says: 'repeated music inside a song stays in. A part with the same music as a part of another song is not written.' In fact a song whose chorus comes back as a part of its own gets that part only once: the second one is not written, with the first part of the same song named as the reason. The user misses files that the page promised.",
+      "proof": "The promise: src/GuitarProWizard.Core/Settings/ResultSentences.cs:73-79 (Duplicates), pinned by tests/GuitarProWizard.Tests/Settings/ResultSentencesTests.cs:58; the row text 'a part in another song' at src/GuitarProWizard.App/SettingsPage.xaml:439; docs/manual/guide.md:2207-2208 names only another song or another track. The run: src/GuitarProWizard.Core/Batch/SongProcessor.cs:645-666 (SamePartElsewhere) asks src/GuitarProWizard.Core/Batch/PartRegister.cs:81-86 (Claim), which compares only the order of the parts and never the song. The check after the run does the same: src/GuitarProWizard.Core/Batch/LibraryChecks.cs:213-242 (MarkSamePartsAcrossSongs) groups by instrument and music only. An earlier run counts too: src/GuitarProWizard.Core/Batch/PartRegister.cs:67-71 (EarlierRunOwner) leaves out only the very same part, not the same song.",
+      "how_to_see": "Remove = Off, Also across songs = on, Every N bars = 4, one song in which bars 1-4 come back as bars 9-12: Preview shows part 3 as skipped, same as part 1 of the same song.",
+      "root_cause": "The register of kept parts knows the music and the order, not which song and track group a part belongs to.",
+      "fix": "Keep the song and track group with every claim and index entry. While Remove is Off, a part of the same song and the same group is never the reason to skip; with a Remove choice that already drops repeated parts nothing changes. Use the one rule in Claim, EarlierRunOwner and MarkSamePartsAcrossSongs. Test: Off with Also across songs, one song with the same part twice and a second song with it once: both parts of song 1 are written, the part of song 2 is not; the same with Which repeats = last, and on a second run into the same save folder.",
+      "question": {
+        "text": "With Remove = Off and Also across songs on: should a part that comes back inside the same song be written again?",
+        "options": [
+          "Yes, write it again, as the page says today",
+          "No, keep it out and change the texts"
+        ],
+        "chosen": "Yes, write it again, as the page says today",
+        "why": "The Result line, the row text and the guide all say so, and the Remove choice is the place to leave out repeats inside a song.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R2-B09-002",
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A wrong number in a greyed box still blocks Preview and Process, and the box cannot be corrected",
+      "problem": "Some boxes are greyed because the current choices do not use them, yet their value still stops every run. Example: with Equal parts chosen, set Shortest part to 20. The app now says 'Longest part must be at least the shortest part', but the Longest part box is greyed with the note 'Not used by Equal parts'. The user must first find and switch on another choice to repair a number that is not used. The command line refuses such a settings file in the same way.",
+      "proof": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs:191 says 'a wrong number left in an unused (greyed) box cannot block a run', but these are always checked: 1) Longest part, SettingsValidator.cs:223-227 (CheckPartRules), greyed for Equal parts at src/GuitarProWizard.App/SettingsPage.xaml:346 (LongestPartIsUsed, src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:196). 2) Repeats to keep, SettingsValidator.cs:242-245, greyed at SettingsPage.xaml:432 when Remove is Off and Also across songs is off. 3) Bars per line, SettingsValidator.cs:39, greyed at SettingsPage.xaml:717 without PDF sheets. 4) File name, SettingsValidator.cs:356-369, greyed at SettingsPage.xaml:802 with Catalogue only. 5) The two Editor numbers, Minutes between backups and Velocity step, SettingsValidator.cs:40-41 (rows at SettingsPage.xaml:162-184): no run reads them, yet 45 minutes stops Preview, Process, Watch folder and the command line; in the Demo the backup row is greyed as well (SettingsPage.xaml:163). src/GuitarProWizard.App/NumberBoxCheck.cs:46-52 puts back only text that is not a number, not a number out of range. The same kind of fault was repaired in 2.6.0 for the split method numbers and Retune tracks only (QA-L04-008, QA-L05-012).",
+      "how_to_see": "Split page: Equal parts, Shortest part 20 with Longest part 16. Or Repeats page: Remove = Both, Repeats to keep 0, then Remove = Off.",
+      "root_cause": "The checker looks at all numbers in the settings; whether a run uses a number is known only to the window (greyed rows), and is repeated in the checker for a few fields.",
+      "fix": "Move the 'is used' rules for these four rows into Core next to DuplicateRules and SettingRules, let both the greyed rows and SettingsValidator read them, and skip the check when the row is not used. The Longest part is still read as a limit by SplitRules.LongestPart (src/GuitarProWizard.Core/Splitting/SplitRules.cs:130-140) for Equal parts; it is already safe for any number there. The two Editor numbers keep their red line on the row, but no longer stop a run or the command line (the Editor limits the backup time itself, src/GuitarProWizard.Core/Editing/EditorBackups.cs:70). Test: one case per greyed row with a wrong value gives no problem, and the same value gives a problem when the row is used. A wrong backup time or velocity step leaves the run allowed."
+    },
+    {
+      "id": "R2-B09-003",
+      "area": "data-loss",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A shorter time between backups starts only after the old waiting time is over",
+      "problem": "A user with a song open changes Minutes between backups from 30 to 1 to be safer. The Editor still waits up to 30 minutes for the next copy, because the new number is read only when the old wait ends. After a crash in that time the changes since the last copy are gone, although the page says a copy is made every minute.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:42 (StartBackups) sets the interval when a song opens and :49 (OnBackupTick) only at the next tick; nothing else reads the setting for the timer (the function is held at src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:42). The promise is at src/GuitarProWizard.App/SettingsPage.xaml:162. Reset all settings has the same delay.",
+      "how_to_see": "Set 30 minutes, open a song, set 1 minute, change a note: no backup file appears after one minute.",
+      "root_cause": "The running timer is not told that the setting changed.",
+      "fix": "When the setting changes (and after Reset all settings) set the timer's interval again when a song is open. Test: changing the minutes with an open song changes the interval at once."
+    },
+    {
+      "id": "R2-B09-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Editor's 'Concert pitch' silently changes the PDF sheets of the next run",
+      "problem": "Concert pitch is a tick in the Editor's View menu. If it is on, every PDF sheet that Process makes for a transposing instrument is written at the sounding pitch too. The Notation page, which lists how printed sheets look, does not mention it, so a saxophone teacher can get a folder of wrong-looking sheets without a hint. Results made before the tick are not marked out of date.",
+      "proof": "src/GuitarProWizard.Core/Batch/PartWriter.cs:238 passes settings.Editor.ConcertPitch into the sheets; this is meant (src/GuitarProWizard.Core/Settings/WizardSettings.cs:342), but src/GuitarProWizard.App/SettingsPage.xaml:693-755 (Printed sheets) says nothing, and docs/manual/guide.md:672 says only 'on the screen and in print'. The tick is set at src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:504-517, away from the run settings.",
+      "how_to_see": "Turn on View, Concert pitch in the Editor, then make PDF sheets of a song with a B flat clarinet: the sheets show the sounding notes.",
+      "root_cause": "A view choice of the Editor is also a run setting, and only the code says so.",
+      "fix": "Keep the behaviour and say it: when Concert pitch is on and PDF sheets are made, add to the Notation page's Result line 'Sheets are written at concert pitch (Editor, View menu).' and name PDF sheets of a run in the guide sentence. Mark results that have sheets as out of date when it changes. Test: the Result sentence with the choice on and off."
+    },
+    {
+      "id": "R2-B09-005",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Reset to the preset' is forgotten when the app closes and then gives a reason that is not true",
+      "problem": "A user starts from a preset, changes one number and closes the app. The next day Reset to the preset is greyed with the words 'These settings were made by hand, so there is no preset to go back to.' That is not true, and the way back is lost.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:227 (presetToResetTo) is a field in memory only, set at src/GuitarProWizard.App/ViewModels/MainViewModel.cs:510 when a change makes the settings Custom; it is not part of the saved settings. The text is at MainViewModel.FrontPage.cs:254-256 (ResetToPresetHint).",
+      "how_to_see": "Choose a preset, change Bars per part, close and open the app, open All settings and point at Reset to the preset.",
+      "root_cause": "The name of the starting preset is not saved with the settings.",
+      "fix": "Save the name with the settings and read it at the start; an unknown or deleted name counts as none, as today. Change the text for the none case to 'There is no preset to go back to. Choose one on the front page.' Test: change a preset, save, load: the name to go back to is kept."
+    },
+    {
+      "id": "R2-B09-006",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Reset to the preset' looks usable during a run or while watching, but a click does nothing",
+      "problem": "While Process or Watch folder is working, all settings are locked, but the button Reset to the preset at the top still looks active. A click has no effect and no words say why.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:258 (CanResetToPreset) needs IsIdle, but ResetToPresetCommand is missing from the commands told about a change at src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:28-29 (isRunning) and src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:32-33 (isWatching). The button at src/GuitarProWizard.App/SettingsPage.xaml:38 is outside the locked area, which starts at SettingsPage.xaml:92. The hint (MainViewModel.FrontPage.cs:254-256) has no text for this case.",
+      "how_to_see": "Choose a preset, change a number, start Watch folder, open All settings: the button is not grey.",
+      "root_cause": "The command's condition uses IsIdle, but the two places that change IsIdle do not name the command.",
+      "fix": "Add ResetToPresetCommand to both NotifyCanExecuteChangedFor lists and ResetToPresetHint to both NotifyPropertyChangedFor lists, with the reason 'Not while songs are processed or a folder is watched.' Test: the command cannot run and tells so when a run starts, and can again when it ends."
+    },
+    {
+      "id": "R2-B09-007",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Ctrl+click on the chosen button of a one-choice row takes the choice away",
+      "problem": "In rows such as Theme, Main colour, Motion, Sound and Tidy takes, and in the list of pages at the left of All settings, Ctrl+click (or Ctrl+Space) on the item that is already chosen leaves nothing chosen. The page list then shows an empty page, and in the other rows no button is lit and a value outside the known choices is saved.",
+      "proof": "The rows are Windows list boxes with one choice (src/GuitarProWizard.App/App.xaml:473-476, SelectionMode Single), which take the choice away on Ctrl+click and give the position -1. The -1 is stored without a check: src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:393-409 (ThemeIndex, MainColourIndex, MotionIndex), src/GuitarProWizard.App/ViewModels/SoundViewModel.cs:36-53 (EngineIndex; the sound bank rows then grey), and SelectedSettingsTab through src/GuitarProWizard.App/SettingsPage.xaml:51, where no page belongs to -1. Tidy takes is at SettingsPage.xaml:959, the Remove list at SettingsPage.xaml:408.",
+      "how_to_see": "All settings, hold Ctrl and click the page name that is already chosen: the right side becomes empty.",
+      "root_cause": "A list box is used as a row of radio buttons, but a list box allows 'nothing chosen'.",
+      "fix": "One small attached behaviour in the SegmentedControl style, also used by the page list and the Remove list, that puts the last choice back when the selection becomes empty. Test: the behaviour restores the choice; loading a settings file with an unknown Theme, Motion, Main colour or Sound value gives the default."
+    },
+    {
+      "id": "R2-B09-008",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Save as row says a text tab is one file per song, but a run writes one per part, per track and per practice speed",
+      "problem": "The text on the Output page is right only for Convert only. With a preset that cuts songs, the user gets one .txt for every part, and with practice speeds one for every speed. A text tab holds no tempo, so the files for the speeds are the same text several times.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:776 ('a text tab is one .txt file per song with every string track'). The run: src/GuitarProWizard.Core/Batch/SongProcessor.cs:807-818 (PlanOutputs) makes a set of files per speed and :831-864 (PlanOutputPaths) per part and track group; src/GuitarProWizard.Core/Batch/PartWriter.cs:208-211 writes the text for each of them. docs/manual/guide.md:682 says that a text tab cannot carry the tempo.",
+      "how_to_see": "Preset with parts of 16 bars, Save as Text tab, Practice speeds 60, 80, 100: every part gives three .txt files with the same text.",
+      "root_cause": "The text was written for Convert only and is shown for every preset.",
+      "fix": "Change the text to 'a text tab is one .txt file with every string track (one for each part when songs are cut)'. Write only the full-speed file for a text tab, and name this in the notes of the part. Test: text tab with three speeds gives one .txt per part."
+    },
+    {
+      "id": "R2-B09-009",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The file name example shows the track name although Family folders leaves it out",
+      "problem": "With one file per family and Family folders on, the example under File name still shows the family in the name, while the run leaves it out because the folder already has that name. The example also does not change when Family folders is switched.",
+      "proof": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:281-285 (FileNameExample) looks only at Folder per track, and the Family folders setter at :229-233 does not refresh the example. The run asks more: src/GuitarProWizard.Core/Batch/SongProcessor.cs:867-880 (FileTemplateFor, GroupHasFolder) also leaves the name out when the family folder names the group (src/GuitarProWizard.Core/Tracks/OutputFileGroups.cs:33, InstrumentFolderNamesGroup).",
+      "how_to_see": "Files: one per family, Folder per track off, Family folders on: compare the example with the names in Preview.",
+      "root_cause": "The rule 'does the file name need the track?' is written twice, and the copy in the window is shorter.",
+      "fix": "Put the rule in one Core method that takes the settings, the group name and the instrument, and use it in both places; refresh the example when Family folders changes. Test: the example equals the name the run plans for all four combinations of the two folder switches."
+    },
+    {
+      "id": "R2-B09-010",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With 'Catalogue only' the switch 'Write catalogue' can be off, but the catalogue is written",
+      "problem": "Save as Catalogue only always writes the catalogue. The Library page still shows Write catalogue as an active switch that is off, and its Result line does not mention the catalogue. The user cannot tell which of the two is right.",
+      "proof": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs:412 (WantsCatalog) is true for either setting. The row at src/GuitarProWizard.App/SettingsPage.xaml:851-853 is never greyed, and src/GuitarProWizard.Core/Settings/ResultSentences.cs:196-209 (Library) reads only WriteCatalog.",
+      "how_to_see": "Output: Save as Catalogue only. Library: Write catalogue off. Process: catalog.csv and catalog.html are in the _reports folder.",
+      "root_cause": "One result has two settings, and only the run knows that one of them includes the other.",
+      "fix": "With Catalogue only show the row greyed and on, with the reason 'Always written with Save as: Catalogue only.', and let the Result line read the same Core rule as WantsCatalog. Test: the Library sentence with Catalogue only names the catalogue although the switch is off."
+    },
+    {
+      "id": "R2-B09-011",
+      "area": "release-docs",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The command line moves exact copies to the Recycle Bin without asking, and no text says so",
+      "problem": "The Library page and the guide say that Process asks first before it moves identical songs to the Recycle Bin. A settings file with that choice, used with the command line, moves them at once. The README's list of options does not warn about it. The songs can be put back from the Recycle Bin.",
+      "proof": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs:61-68 (MayMoveCopies) answers yes when there is no window to ask; only the app sets a question (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:700). The promise is at src/GuitarProWizard.App/SettingsPage.xaml:843 and docs/manual/guide.md:2238; README.md:45 lists --settings without a word about it.",
+      "how_to_see": "Save settings with Exact copies = Recycle Bin and run the command line with --settings on a folder with two identical songs.",
+      "root_cause": "'No question possible' is treated as 'yes'.",
+      "fix": "In the command line leave the copies in place and only skip them, with a line that says so, unless a new option --move-copies is given; name both in the README and in --help. Test: without a question and without the option the copies stay; with the option they move.",
+      "question": {
+        "text": "Should the command line move identical songs to the Recycle Bin when the settings file says so?",
+        "options": [
+          "Only with an extra option, else skip them",
+          "Yes, as today, but say it in the README and --help"
+        ],
+        "chosen": "Only with an extra option, else skip them",
+        "why": "The window never moves songs without a yes, and nobody is there to answer in a script.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R2-B09-012",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The old choice 'Match across tracks' still works from saved settings but can no longer be seen or switched off",
+      "problem": "Settings saved by an old version can hold Match across tracks = on. It still changes which repeats are found, but the row was taken off the page and the guide says that all tracks are always compared together. Such a user gets other results than the guide says and finds no switch for it.",
+      "proof": "src/GuitarProWizard.Core/Analysis/PatternFinder.cs:48-50 reads src/GuitarProWizard.Core/Settings/WizardSettings.cs:186. The window property at src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:40-44 has no row in src/GuitarProWizard.App/SettingsPage.xaml (removed in commit 6017652a). tests/GuitarProWizard.Tests/Settings/RemoveChoiceMappingTests.cs:103-107 keeps the saved value. docs/manual/guide.md:2202 says 'always compares all tracks of a part together'.",
+      "how_to_see": "Put MatchAcrossTracks true into settings.json and open the Repeats page: nothing shows it. Only a preset or a reset removes it.",
+      "root_cause": "The row was removed, but the saved value was kept without a place that shows it, unlike 'After cutting (older setting)'.",
+      "fix": "Show the row only while the saved value is on, with the words '(older setting)', as is done for After cutting, and add half a sentence to the guide. Remove nothing from the run. Test: the row is shown for a loaded value of true and hidden for false."
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+ "id": "U09",
+ "round": "r12",
+ "verdicts": {
+  "R12-U09-001": {
+   "verdict": "confirmed",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": true,
+   "why": "No rule takes this link out of the Tab order: src/GuitarProWizard.App/SettingsPage.xaml:297 hides only the TextBlock, :299 has no Focusable, the panel around it is visible with the Split page, and no style for Hyperlink exists in the app. The command always runs (src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:188). That WPF really stops there rests on the authors' own note at src/GuitarProWizard.App/MainWindow.xaml:1147 and their repair (commit 0ef01cfc), so one live check stays. All links of the app: src/GuitarProWizard.App/MainWindow.xaml:1148 (own hidden TextBlock, already handled with Focusable, switched in src/GuitarProWizard.App/MainWindow.xaml.cs:240 and :258); src/GuitarProWizard.App/MainWindow.xaml:1157 (stands in a border that is hidden as a whole, its TextBlock has no Visibility of its own); src/GuitarProWizard.App/SettingsPage.xaml:299 (this fault); src/GuitarProWizard.App/SettingsPage.xaml:701 (Go to Output, always visible on its page); src/GuitarProWizard.App/AboutWindow.xaml.cs:24 (is only made when its line is shown); src/GuitarProWizard.App/NoticeText.cs:68 (hidden only together with its whole notice); src/GuitarProWizard.App/TextWindow.xaml.cs:177 (always visible). So it is one place only and the proposed test covers it. Not known: R9-K15-002, R1-U09-020 and R2-B18-006 are about other Tab stops."
+  },
+  "R12-U09-002": {
+   "verdict": "confirmed",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "why": "Followed to the end: src/GuitarProWizard.App/MainWindow.xaml.cs:1117-1121 calls AnnounceRunEnd whenever IsRunning becomes false, and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:502 does that after moving files too. With nothing moved HasRun stays true and the old sentence is sent (src/GuitarProWizard.App/MainWindow.xaml.cs:1168-1180). Stopped before the first group, src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:521-524 returns without a word. The proposed condition works, because IsMovingResults is cleared after IsRunning in the same finally block. Related, not the same: R3-D10-004 (SS-QB-C17-C16) has the same cause, one switch for two kinds of work, but only for the demo card; R1-C17-003 (SS-QB-C17-B03) gives Undo the same two switches, so the condition covers it as long as IsRunning goes off first; R1-C17-001 (SS-QB-C17-B01) and R1-C17-019 touch the same method for other reasons. None of them names the spoken sentence. Can be built with SS-QB-C17-C16. ORDER this finding after R1-C17-003."
+  },
+  "R12-U09-003": {
+   "verdict": "duplicate",
+   "duplicate_of": "R1-C17-010",
+   "why": "The case described (Failed view or search still on when Watch folder starts) is already in the task of R1-C17-010: the addition from R10-L26-004 lets ShowEmptySession (src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:97) set the view to All and the search to empty. One rest is not covered: if a word is typed or a view is chosen while watching goes on, the table is empty and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:388 (EmptyTableText) still says 'Waiting for new songs', because it asks IsWatching before FilterHidesEverything (:200). That belongs in the same repair. R9-K17-001 (SS-QB9-C17-C02) works on the same text panel, but for another matter. ADD TO SS-QB-C17-C09 (R1-C17-010): 'EmptyTableText asks FilterHidesEverything before IsWatching, so a search typed or a view chosen while watching over songs that are already in the table says No song or part matches or No failed songs, and Waiting for new songs is only shown while the table has no rows at all. Put the choice of the sentence into a small function in Core beside ResultFilter. Tests: watching without rows, watching with rows that are all hidden, a search without a match, the Failed view without failed songs.'"
+  },
+  "R12-U09-004": {
+   "verdict": "changed",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": true,
+   "title": "Searching the results says nothing to a screen reader, not even when no song is left",
+   "why": "True for the search: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:231 only filters, and the sentence stands in a TextBlock without any mark (src/GuitarProWizard.App/MainWindow.xaml:933-935). Too much was said about the views: the Failed and Skipped buttons carry their number in the spoken name ('Failed 2'), so choosing one already tells how many rows come. The first half of the fix must not be built: that TextBlock also holds the opening text of the page and repeats the text of a notice (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:170), so with LiveText.Announces it would speak at the start of the program and at each return to the page, and twice after Delete results and after a run without songs. Related, not the same: R1-C18-006 (SS-QB-C18-B08) is about lines that already have the mark, R8-U09-001 about the catalogue web page, R2-U02-003 (SS-QB-C17-C12) about what the search finds. ORDER this finding after R1-C14-008 and R1-C18-006, which repair how such lines are spoken.",
+   "problem": "A blind user presses Ctrl+F, types 'Mustaine' and hears only his own letters. Whether 40 songs are left, one or none he has to find out by going to the table. When nothing fits, the sentence 'No song or part matches.' appears in the middle of the empty table, but it is never spoken and Tab does not go there. A person who sees it has the answer after each letter.",
+   "fix": "Leave the text over the empty table as it is, without a spoken mark. Add one short line beside the search box that is visible only while the box has text: '3 of 12 songs', '1 of 12 songs' or 'No song or part matches.'. Song rows are counted, not parts, within the chosen view. This line alone gets app:LiveText.Announces=True. Its text is set half a second after the last letter, or after another view was chosen while a search is on; rows that arrive during a run or while watching change the number on the screen, but are not spoken. Test: a small function in Core beside ResultFilter gives the line for no search, one song, some and none. Live check with Narrator: type 'zzz', hear one sentence; start the program and press Delete results, hear nothing extra."
+  },
+  "R12-U09-005": {
+   "verdict": "changed",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": true,
+   "why": "The gap is real: src/GuitarProWizard.App/ViewModels/ResultRow.cs:195 and :198 build the spoken name without the notes, and the strip has only the fixed name at src/GuitarProWizard.App/MainWindow.xaml:1041. My own count: 157 of the 1,162 songs have a stretch between repeat signs of more than 4 bars, as in the finding; the note can also come for shorter stretches that lie across a cut, counted simply 237 songs. Two corrections for the fix. In this table the keyboard stands on a cell, not on the row, so a help text on the row alone may never be read; a help text on both may be read twice. And failed rows must not be left out: their spoken name does not hold the reason either, it is only the text of one cell. The sentences do not come too often: help text is read only when the row or the strip gets the keyboard, not by itself. The same means is in use at src/GuitarProWizard.App/MainWindow.xaml:1106. Related, not the same: R1-C18-005, R9-K15-003, R2-U01-001; R5-U09-005 is about names only.",
+   "fix": "Give ResultRow a SpokenHelp text: its notes joined with full stops, also for a failed row, and empty when it has none. Bind it to AutomationProperties.HelpText in one place, either the row style (src/GuitarProWizard.App/MainWindow.xaml:761) or the cell style (about :735): first the cell style, because the keyboard stands on the cell; if Narrator then reads it again for every column, move it to the first column only. Leave the row's name as it is. Bind AutomationProperties.HelpText of the strip's ScrollViewer at :1041 to all lines of SelectedDetails joined with full stops. Test: the joining of the lines as a small function in Core for no notes, one, several and a failed row. Live check with Narrator: a 'Done, check' row and a failed row each give the reason once with the arrow keys Up and Down, and Tab to the strip gives it once."
+  }
+ },
+ "extra": []
+}

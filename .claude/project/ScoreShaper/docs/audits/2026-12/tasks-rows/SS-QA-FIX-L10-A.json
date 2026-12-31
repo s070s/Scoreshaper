@@ -1,0 +1,56 @@
+[
+ {
+  "id": "SS-QA-FIX-L10-001",
+  "title": "Fix QA-L10-001: Randomize (length, starts, ends) and Quantize with note ends cut a tied note short",
+  "objective": "QA-L10-001: In RandomizeCommand.SoundLength and in QuantizeCommand (the 'before' length and SoundLength's comparison) use NoteLength.WrittenTicks(note) instead of the first beat's length, and store with NoteLength.StoredTicks. Add a tied-note test to both test files.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L10-001)",
+  "fr": [
+   "QA-L10-001 (high, sound): A note tied over the next beat or bar line sounds as one long note. Randomize with length, note starts or note ends switched on works out the sound length from the first piece of the tie only, so a held note ends near the end of its first piece in playback and in a MIDI file. Quantize with 'Snap note ends too' does the same when the first piece ends off the grid (for example an eighth tied to a quarter, grid 1/4). Fix: In RandomizeCommand.SoundLength and in QuantizeCommand (the 'before' length and SoundLength's comparison) use NoteLength.WrittenTicks(note) instead of the first beat's length, and store with NoteLength.StoredTicks. Add a tied-note test to both test files."
+  ],
+  "ac": [
+   {
+    "description": "QA-L10-001 no longer happens: Write a half note tied to a whole note in the next bar. Select it, Randomize with only 'Randomize note starts' on (30 ticks), OK, play or save a MIDI file: the note stops after about a half note instead of ringing through the next bar. Judged from the code; nobody listened. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L10-001: src/GuitarProWizard.Core/Editing/RandomizeCommand.cs:165 (SoundLength uses note.Beat.PlaybackDuration, the first beat only) and :161 (writes LengthTicks = end - start); src/GuitarProWizard.Core/Editing/QuantizeCommand.cs:76 (Length: note.Beat.DisplayDuration) and :134, :152 (compares with the first beat's length). The MIDI writer uses LengthTicks as the whole sound: src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:205. The right helper exists and is used by Change Durations: src/GuitarProWizard.Core/Editing/NoteLength.cs:16 (WrittenTicks walks the tie) and :31 (StoredTicks). No Randomize or Quantize test has a tie (tests/GuitarProWizard.Tests/Editing/RandomizeCommandTests.cs, QuantizeCommandTests.cs).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RandomizeCommand.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/QuantizeCommand.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/NoteLength.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/RandomizeCommandTests.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RandomizeCommandTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

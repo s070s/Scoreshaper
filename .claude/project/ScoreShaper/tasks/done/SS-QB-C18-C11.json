@@ -1,0 +1,391 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C18-C11",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.7441954019412,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T15:34:09Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "9fe8a052",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:15Z",
+      "updated_at": "2026-12-27T15:57:34Z",
+      "completed_at": "2026-12-27T15:57:34Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "9fe8a052"
+  },
+  "task": {
+    "title": "Fix 4 small ux issues: A wrong bar number, or no part ticked, closes the Print window and you must start again; In 'Save as preset', Enter after typing the new…",
+    "objective": "R1-C18-012: Give PrintWindow a ProblemText line and a check function in its constructor (PrintRequest in, sentence or \"\" out), as ExportWindow gets its run function: PrintWindow knows only whether there is a selection, not the selected items that EditorExport.CheckBars needs. Move the two checks at the start of EditorPrint.Make into EditorPrint.Check, call it from both places, and in OnNextClick stay open with the sentence when it is not empty. Test EditorPrint.Check for no part, bars 30 to 400 of 40, and a good choice. R1-C18-013: While a saved preset is picked and the name differs from it, make Rename the default button. As an alternative, open the small rename question of the app (Dialogs.AskName) from the Rename button and keep the box for Save only. R1-C18-014: Call Focus() only when the main window is the active one (IsActive). R2-U01-002: Keep the name All tracks and give its box the tooltip 'One sheet with every track of the song'. When the window opens with All tracks as the only ticked box (first use or remembered) and the user ticks a part before touching All tracks, take its tick away; a tick the user sets there himself stays, and a remembered choice with parts opens as it was. Use one small Core class with the list and its ticks for the Print and the Export window. Tests: opens with only All tracks; ticking a part clears it; ticking All tracks again keeps both; a remembered 'All tracks and Guitar' stays.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C18-012, R1-C18-013, R1-C18-014, R2-U01-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/PrintWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPrint.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PrintWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ExportWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PresetNameWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PresetNameWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C18-012 (low, ux): The Export window keeps your choices and shows the reason when a bar number does not fit. The Print window closes first and shows the reason in the Editor afterwards. When it is opened again, the bar numbers are back to the whole song. Fix: Give PrintWindow a ProblemText line and a check function in its constructor (PrintRequest in, sentence or \"\" out), as ExportWindow gets its run function: PrintWindow knows only whether there is a selection, not the selected items that EditorExport.CheckBars needs. Move the two checks at the start of EditorPrint.Make into EditorPrint.Check, call it from both places, and in OnNextClick stay open with the sentence when it is not empty. Test EditorPrint.Check for no part, bars 30 to 400 of 40, and a good choice."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-C18-013 (low, ux): To rename a preset you pick it, type the new name and press the Rename button. Pressing Enter, which is what most people do after typing a name, saves the settings now on the front page under the new name and closes the window. The old preset stays, and the new one may hold quite other settings than the preset that was meant to be renamed. Fix: While a saved preset is picked and the name differs from it, make Rename the default button. As an alternative, open the small rename question of the app (Dialogs.AskName) from the Rename button and keep the box for Save only."
+      },
+      {
+        "id": "FR-003",
+        "description": "R1-C18-014 (low, ux): The Log window is made to stay open and follow the runs. While Watch folder is on, a run starts and ends for each new song, and each time the main window takes the keyboard back. Someone who reads or copies lines in the Log with the keyboard is thrown out of it again and again. The Compare window, which also stays open beside the app, has the same trouble. Fix: Call Focus() only when the main window is the active one (IsActive)."
+      },
+      {
+        "id": "FR-004",
+        "description": "R2-U01-002 (low, ux): A guitarist who wants one tab opens Print, sees the list of parts and ticks 'Guitar'. The first line, 'All tracks', was already ticked and stays ticked. It is a sheet of its own with the whole band, not a 'select all' box. So the printer gives the full score first and then the guitar part. Nothing in the window says so or shows how many pages come out. The Export window has the same list and makes an extra file. Fix: Keep the name All tracks and give its box the tooltip 'One sheet with every track of the song'. When the window opens with All tracks as the only ticked box (first use or remembered) and the user ticks a part before touching All tracks, take its tick away; a tick the user sets there himself stays, and a remembered choice with parts opens as it was. Use one small Core class with the list and its ticks for the Print and the Export window. Tests: opens with only All tracks; ticking a part clears it; ticking All tracks again keeps both; a remembered 'All tracks and Guitar' stays."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C18-012: Give PrintWindow a ProblemText line and a check function in its constructor (PrintRequest in, sentence or \"\" out), as ExportWindow gets its run function: PrintWindow knows only whether there is a selection, not the selected items that EditorExport.CheckBars needs. Move the two checks at the start of EditorPrint.Make into EditorPrint.Check, call it from both places, and in OnNextClick stay open with the sentence when it is not empty. Test EditorPrint.Check for no part, bars 30 to 400 of 40, and a good choice. R1-C18-013: While a saved preset is picked and the name differs from it, make Rename the default button. As an alternative, open the small rename question of the app (Dialogs.AskName) from the Rename button and keep the box for Save only. R1-C18-014: Call Focus() only when the main window is the active one (IsActive). R2-U01-002: Keep the name All tracks and give its box the tooltip 'One sheet with every track of the song'. When the window opens with All tracks as the only ticked box (first use or remembered) and the user ticks a part before touching All tracks, take its tick away; a tick the user sets there himself stays, and a remembered choice with parts opens as it was. Use one small Core class with the list and its ticks for the Print and the Export window. Tests: opens with only All tracks; ticking a part clears it; ticking All tracks again keeps both; a remembered 'All tracks and Guitar' stays."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R1-C18-014 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R1-C18-012: The Print window has no line for a problem and no check of its own, unlike the Export window it was copied from.",
+      "Root cause R1-C18-013: One name box serves two jobs, and Enter always belongs to Save.",
+      "Root cause R1-C18-014: The line was written for a button that greys out in the main window, and the case of a second window was not thought of.",
+      "Root cause R2-U01-002: 'All tracks' is one more sheet, but it looks like the usual 'select all' box and starts ticked.",
+      "Proof R1-C18-012: OnNextClick (src/GuitarProWizard.App/PrintWindow.xaml.cs:42-48) sets DialogResult without any check. The check runs later in EditorPrint.Make (src/GuitarProWizard.Core/Editing/EditorPrint.cs:43-52), and OpenPrint shows it as a notice (src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs:26-31). The numbers are not remembered: the constructor writes 1 and the last bar again (src/GuitarProWizard.App/PrintWindow.xaml.cs:28, src/GuitarProWizard.App/PrintWindow.xaml:27). ExportWindow.OnExportClick (src/GuitarProWizard.App/ExportWindow.xaml.cs:102-106) stays open with the reason.",
+      "Proof R1-C18-013: src/GuitarProWizard.App/PresetNameWindow.xaml:37 makes Save the default button also while a saved preset is picked. OnSaveClick (src/GuitarProWizard.App/PresetNameWindow.xaml.cs, OnSaveClick) checks only the name and closes. TrySavePreset (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:274-282) asks only when the name exists already, so a new name is saved without a question.",
+      "Proof R1-C18-014: src/GuitarProWizard.App/MainWindow.xaml.cs:1111-1115 calls Focus() on every change of IsRunning when the main window does not hold the keyboard. It does not ask whether another window of the app is the active one. The Log and the Compare page are shown beside the main window (src/GuitarProWizard.App/Dialogs.cs:463 and 538). IsRunning changes for each watched batch (src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:151-157).",
+      "Proof R2-U01-002: src/GuitarProWizard.App/PrintWindow.xaml.cs:22 (constructor) adds 'All tracks' as an ordinary tick box beside the parts, and src/GuitarProWizard.Core/Editing/EditorPrint.cs:94 (Recall) ticks it when nothing is remembered. No handler takes that tick away when a part is ticked. src/GuitarProWizard.App/PrintWindow.xaml.cs:44 (OnNextClick) hands over every ticked box, and src/GuitarProWizard.Core/Editing/EditorPrint.cs:57 (Make) makes the pages of each one after the other, 'All tracks' as the full score. The window's only explanation is about the next dialog (src/GuitarProWizard.App/PrintWindow.xaml:33). Export: src/GuitarProWizard.App/ExportWindow.xaml.cs:46 and src/GuitarProWizard.App/ExportWindow.xaml.cs:87. Choosing pages in the Windows dialog does not help either (R1-U03-002).",
+      "Other findings named here: R1-U03-002 = task SS-QB-C18-A01 (The page range chosen in the Windows print dialog is ignored: every page is printed).",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R2-U01-002: The first ticks also depend on the part on the screen: when View > Part shows a part (not when all tracks are shown), only that part is ticked in both windows, also over a remembered choice (R6-U01-003).",
+      "R1-C18-013: (R13-P26-003; goes before the plan where the two differ) In place of the sentence that begins with As an alternative: Only the first way is built: Rename is the default button while a saved preset is picked and the name differs from it, else Save is."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C18-012 no longer happens. How to see it: In a song of 40 bars press Ctrl+P, type 30 to 400 and press Next: the window closes and a red line says 'Choose bars from 1 to 40'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C18-013 no longer happens. How to see it: Save two presets, choose a built-in preset, open 'Save as preset', pick the first saved one, type another name and press Enter: there are now three saved presets, and the third holds the built-in settings. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C18-014 no longer happens. How to see it: Switch on Watch folder, open the Log, press the arrow keys in it and copy a song into the songs folder: the main window becomes the active one. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-U01-002 no longer happens. How to see it: Open a song with several tracks in the Editor of the full version, press Ctrl+P for the first time, tick only the guitar part, press Next and choose Microsoft Print to PDF. The PDF starts with the whole score. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3PrintTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

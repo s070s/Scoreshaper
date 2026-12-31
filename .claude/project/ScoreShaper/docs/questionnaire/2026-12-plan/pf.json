@@ -1,0 +1,6003 @@
+[
+ {
+  "id": "PF-0001",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "What should the owner's call be on the big-song open time, freezes and library-run memory?",
+  "options": [
+   "Accept today's levels and close the four tasks as they are",
+   "Plan the own streaming reader, built in steps and merged only if it passes every comparison",
+   "Accept today's levels now, plan the reader for a later release"
+  ],
+  "recommended": 1,
+  "why": "The only real fix for the misses is a lighter reader than alphaTab's XML tree, but it needs a safe stop point.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner); tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0002",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "when",
+  "question": "Which release should carry the reader decision?",
+  "options": [
+   "2.6.0 ships now with the audit fixes; the reader comes in its own later release",
+   "Hold 2.6.0 until the reader is finished",
+   "Ship the reader in 2.6.0 behind a safety switch"
+  ],
+  "recommended": 0,
+  "why": "2.6.0 ships the audit fixes now (RL-0001); the reader is too big to hold it.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note); BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0003",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "Which of the three misses does the owner treat as a real problem for users?",
+  "options": [
+   "All three equally",
+   "Library-run memory and big-song open time, not the 0.1-0.4 s freezes alone",
+   "Only the freezes while using the Editor"
+  ],
+  "recommended": 1,
+  "why": "Real users open one song, rarely 1000 bars, and run a library only for a batch.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0004",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "If the reader is planned, should accepting today's levels be the fallback after failed attempts?",
+  "options": [
+   "Keep going until it works",
+   "Ask the owner after each attempt",
+   "Yes: stop after the reader fails its comparison on two attempts and accept today's levels"
+  ],
+  "recommended": 2,
+  "why": "The task limit is three attempts; a cap prevents an endless program.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0005",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "Should the answer be recorded as one decision per budget or one for all three?",
+  "options": [
+   "One decision per budget (open time, freeze, memory), each with its figure",
+   "One rule for all three",
+   "Only the memory budget changes"
+  ],
+  "recommended": 0,
+  "why": "Each budget has its own numbers and its own measure of done.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0006",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "What do the four blocked tasks become when the owner answers?",
+  "options": [
+   "All four stay open until the reader lands",
+   "Only SS-PERF closes and the three children stay blocked",
+   "BATCH, MEMORY and FREEZE close as done at the accepted figures and SS-PERF closes after the final table"
+  ],
+  "recommended": 2,
+  "why": "A recorded decision is a finished step; leaving them blocked hides the state.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note); tasks/SS-PERF-BATCH.json resume_note; tasks/SS-PERF-MEMORY.json resume_note; tasks/SS-PERF-FREEZE.json resume_note"
+ },
+ {
+  "id": "PF-0007",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "Should the accepted figures be shown anywhere in the app or guide?",
+  "options": [
+   "No: only in docs/perf and the budget tests",
+   "One line in the guide's notes",
+   "One line in the store text"
+  ],
+  "recommended": 0,
+  "why": "Users do not need internal budgets, and store texts avoid unmeasured claims.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner); BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0008",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "how",
+  "question": "How is the owner's call given back to the program?",
+  "options": [
+   "A changed field in each of the four task files",
+   "One reply to this question file, then the agent edits the four task files",
+   "A chat message the agent records"
+  ],
+  "recommended": 1,
+  "why": "The owner does no hands-on steps; one answer set is the simplest input.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note); BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0009",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "when",
+  "question": "Should any other item wait for the reader decision?",
+  "options": [
+   "Nothing waits: the other items go ahead in parallel",
+   "The Editor stage 3 waits",
+   "Release 2.6.0 waits"
+  ],
+  "recommended": 0,
+  "why": "The perf work touches the reader only, which no other item needs (not checked in code).",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0010",
+  "item": "Performance",
+  "topic": "Open budget",
+  "kind": "what",
+  "question": "Is the 1 s open budget for the 1000-bar, 6-track song still the right line?",
+  "options": [
+   "Keep 1 s as a hard limit",
+   "Keep 1 s as the goal, judge the median, and fail only above 1.5 s",
+   "Raise the budget to 1.5 s"
+  ],
+  "recommended": 1,
+  "why": "1.34 s is near the line and real users open such a song rarely.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner); docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0011",
+  "item": "Performance",
+  "topic": "Open budget",
+  "kind": "what",
+  "question": "Should the open budget be judged on the first open after the start or on later opens?",
+  "options": [
+   "Later opens only",
+   "First open only",
+   "Both: first open under 2 s, later opens under 1.5 s"
+  ],
+  "recommended": 2,
+  "why": "The baseline first open was 3.5 s against a 2.0 s median; both matter to a user.",
+  "source": "docs/perf/BASELINE-2.5.0.md; docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0012",
+  "item": "Performance",
+  "topic": "Open budget",
+  "kind": "what",
+  "question": "Which moment ends the open time?",
+  "options": [
+   "The whole song is drawn",
+   "The first screen is drawn and editing works",
+   "The file bytes are read"
+  ],
+  "recommended": 1,
+  "why": "The task says render the first screen first and the rest after.",
+  "source": "tasks/SS-PERF-OPEN.json objective"
+ },
+ {
+  "id": "PF-0013",
+  "item": "Performance",
+  "topic": "Open budget",
+  "kind": "what",
+  "question": "Does the piano roll first draw (F3) stay inside the open budget?",
+  "options": [
+   "F3 counts on its own with 0.1 s",
+   "F3 is not counted",
+   "Yes, open plus F3 first draw stay within 1.5 s"
+  ],
+  "recommended": 2,
+  "why": "The task counts it as part of opening; today F3 takes 47 ms.",
+  "source": "tasks/SS-PERF-OPEN.json; docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0014",
+  "item": "Performance",
+  "topic": "Open budget",
+  "kind": "what",
+  "question": "What open time is the target for a typical library song of about 90 KB?",
+  "options": [
+   "Under 0.3 s, listed in the result",
+   "No target, only the big song",
+   "Under 0.1 s"
+  ],
+  "recommended": 0,
+  "why": "Library opens reached 462 ms at worst, so a typical-song limit shows real feel.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0015",
+  "item": "Performance",
+  "topic": "Open budget",
+  "kind": "what",
+  "question": "What open time is the target for the 5000-bar and the 20-track stress songs?",
+  "options": [
+   "The same 1 s as the 1000-bar song",
+   "No target, only measured",
+   "Under 3 s, listed in the result"
+  ],
+  "recommended": 2,
+  "why": "They are larger than the budget song and took 4.9 s cold on 2026-12-12.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0016",
+  "item": "Performance",
+  "topic": "Open budget",
+  "kind": "what",
+  "question": "Should opening a .mid file get an open budget (wide-20 .mid took 14.8 s once)?",
+  "options": [
+   "Yes: under 5 s for every corpus .mid, fixed separately if over",
+   "No: .mid stays out of this decision",
+   "The same 1 s budget"
+  ],
+  "recommended": 0,
+  "why": "The 14.8 s was one cold run; the reader decision does not touch MIDI.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0017",
+  "item": "Performance",
+  "topic": "Open budget",
+  "kind": "what",
+  "question": "Is the cold-start budget of 1.5 s kept now that it passes at 1.15 s?",
+  "options": [
+   "Tighten to 1.2 s",
+   "Keep 1.5 s and the guard test",
+   "Drop it because it passes"
+  ],
+  "recommended": 1,
+  "why": "It passes with room; keeping it guards against a slow start later.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0018",
+  "item": "Performance",
+  "topic": "Open budget",
+  "kind": "when",
+  "question": "When must the open budget be met?",
+  "options": [
+   "Before 2.6.0 ships, by the reader or by the accepted line",
+   "By 2.7.0",
+   "No fixed date"
+  ],
+  "recommended": 0,
+  "why": "The budget is the goal for the release that closes this task.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0019",
+  "item": "Performance",
+  "topic": "Freeze budget",
+  "kind": "what",
+  "question": "Is the 100 ms limit kept for the open of a big song?",
+  "options": [
+   "Keep strictly 100 ms",
+   "Relax it for the open only: an \"Opening…\" cover may block input up to 500 ms",
+   "Allow up to 1 s"
+  ],
+  "recommended": 1,
+  "why": "The open already runs on a pool thread; the compacting collection (250-420 ms) is the rest.",
+  "source": "tasks/SS-PERF-FREEZE.json resume_note"
+ },
+ {
+  "id": "PF-0020",
+  "item": "Performance",
+  "topic": "Freeze budget",
+  "kind": "what",
+  "question": "Which freezes count as a miss?",
+  "options": [
+   "Any single sample over 100 ms",
+   "Only freezes over 250 ms",
+   "Any over 100 ms at p95 in an edit, an open and the Editor first visit"
+  ],
+  "recommended": 2,
+  "why": "A single 271 ms sample would otherwise fail every run.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0021",
+  "item": "Performance",
+  "topic": "Freeze budget",
+  "kind": "what",
+  "question": "How should the first Editor page visit (250-400 ms) be handled?",
+  "options": [
+   "Accept it, it happens once per run",
+   "Build the page on idle after the window shows",
+   "Show the page in steps"
+  ],
+  "recommended": 1,
+  "why": "It is one lazy build from the cold-start fix; idle build removes it.",
+  "source": "tasks/SS-PERF-FREEZE.json resume_note"
+ },
+ {
+  "id": "PF-0022",
+  "item": "Performance",
+  "topic": "Freeze budget",
+  "kind": "what",
+  "question": "How should the 0.1-0.3 s freezes when opening library songs count?",
+  "options": [
+   "Fixed to 100 ms",
+   "Not counted",
+   "Accepted up to 300 ms while a cover shows"
+  ],
+  "recommended": 2,
+  "why": "A cover tells the user the app is working, and library opens are a small share.",
+  "source": "tasks/SS-PERF-FREEZE.json resume_note; docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0023",
+  "item": "Performance",
+  "topic": "Freeze budget",
+  "kind": "what",
+  "question": "What should happen with the note-length change at bar 1 of a 1000-bar song (170 ms now)?",
+  "options": [
+   "Accept it as the worst-case edit under 250 ms",
+   "Fix it to 100 ms",
+   "Show a wait cursor"
+  ],
+  "recommended": 0,
+  "why": "It is one rare edit on an extreme song and already fell from 336 to 170 ms.",
+  "source": "tasks/SS-PERF-FREEZE.json resume_note"
+ },
+ {
+  "id": "PF-0024",
+  "item": "Performance",
+  "topic": "Freeze budget",
+  "kind": "what",
+  "question": "Which probe measures a freeze?",
+  "options": [
+   "A new probe on the dispatcher",
+   "A frame-time capture",
+   "The existing heartbeat probe in perf.log"
+  ],
+  "recommended": 2,
+  "why": "The probe and script already exist and ran 9.1 minutes with 0 problems.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner); PerfLog.cs"
+ },
+ {
+  "id": "PF-0025",
+  "item": "Performance",
+  "topic": "Freeze budget",
+  "kind": "what",
+  "question": "Over what song size does the freeze budget apply?",
+  "options": [
+   "Songs up to 1000 bars; larger songs list their own figure",
+   "Every song",
+   "Only the library songs"
+  ],
+  "recommended": 0,
+  "why": "The budget song is 1000 bars; the 5000-bar song is a stress case.",
+  "source": "docs/perf/CORPUS.md; docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0026",
+  "item": "Performance",
+  "topic": "Memory budget",
+  "kind": "what",
+  "question": "Is the 500 MB library-run budget kept as written?",
+  "options": [
+   "Keep 500 MB and plan the reader",
+   "Replace it with 1.5 GB peak for the library run",
+   "Drop the library-run budget"
+  ],
+  "recommended": 1,
+  "why": "Scheduling alone reached 0.8-1.45 GB; the reader cannot be proven to reach 500 MB beforehand.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner); tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0027",
+  "item": "Performance",
+  "topic": "Memory budget",
+  "kind": "what",
+  "question": "If the reader is built, what memory figure should hold it?",
+  "options": [
+   "Under 1 GB peak on every preset",
+   "Under 500 MB",
+   "Under 1.5 GB"
+  ],
+  "recommended": 0,
+  "why": "One big song alone peaks 750-940 MB with alphaTab, so a streaming reader should be far below.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0028",
+  "item": "Performance",
+  "topic": "Memory budget",
+  "kind": "what",
+  "question": "Is the memory figure the working set or the managed heap?",
+  "options": [
+   "Managed heap peak",
+   "Working set peak, as in the existing table",
+   "Both, with the working set deciding"
+  ],
+  "recommended": 1,
+  "why": "The baseline table reports working set; changing the measure would hide the change.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0029",
+  "item": "Performance",
+  "topic": "Memory budget",
+  "kind": "what",
+  "question": "Does the library-run budget apply to the command line tool, the app, or both?",
+  "options": [
+   "Only the command line tool",
+   "Only the app",
+   "Both, with the command line tool as the strict one"
+  ],
+  "recommended": 2,
+  "why": "The 2 GB figure came from the CLI while users run batches in the app.",
+  "source": "docs/perf/BASELINE-2.5.0.md; docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0030",
+  "item": "Performance",
+  "topic": "Memory budget",
+  "kind": "what",
+  "question": "Should a low-memory PC (8 GB) be a design case?",
+  "options": [
+   "No, 16 GB or more is assumed",
+   "Yes: the library run lowers its parallel count when free RAM is short",
+   "Show a message when RAM is short"
+  ],
+  "recommended": 1,
+  "why": "The branch perf-memory-budget scheduled by memory; this 32 GB PC hides the risk.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note; rules/machine.md (this PC)"
+ },
+ {
+  "id": "PF-0031",
+  "item": "Performance",
+  "topic": "Memory budget",
+  "kind": "what",
+  "question": "Is the Editor budget of 500 MB with the 1000-bar song kept?",
+  "options": [
+   "Raise it to 750 MB",
+   "Drop it",
+   "Keep it, it passes at 456 MB"
+  ],
+  "recommended": 2,
+  "why": "It passes with only 44 MB spare and is the budget users feel.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0032",
+  "item": "Performance",
+  "topic": "Memory budget",
+  "kind": "what",
+  "question": "What growth limit applies to opening and closing 50 songs (+8% now)?",
+  "options": [
+   "Keep +10% as the limit",
+   "Keep +5%",
+   "Remove the limit"
+  ],
+  "recommended": 0,
+  "why": "Core live heap shows 0% growth; 10% allows noise.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0033",
+  "item": "Performance",
+  "topic": "Memory budget",
+  "kind": "what",
+  "question": "Should memory also be judged on the biggest single song?",
+  "options": [
+   "No, only the library total",
+   "Only in the notes",
+   "Yes: the biggest .gp (379 KB) peaks under 600 MB"
+  ],
+  "recommended": 2,
+  "why": "One biggest song peaks 750-940 MB, so a single-song figure shows the cause.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note; docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0034",
+  "item": "Performance",
+  "topic": "Songs measured",
+  "kind": "what",
+  "question": "Which song is the open-time budget song?",
+  "options": [
+   "long-1000-bars-6-tracks.gp from the corpus, as in the baseline",
+   "A real library song of the biggest size",
+   "Both, the corpus song deciding"
+  ],
+  "recommended": 0,
+  "why": "The baseline and the result table use this song, so the figures stay comparable.",
+  "source": "docs/perf/CORPUS.md; docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0035",
+  "item": "Performance",
+  "topic": "Songs measured",
+  "kind": "what",
+  "question": "Which real songs stand for the big-song case beyond the generated ones?",
+  "options": [
+   "The single biggest .gp song",
+   "The ten biggest .gp songs by unpacked size from the Metal library",
+   "No real songs, generated only"
+  ],
+  "recommended": 1,
+  "why": "One biggest zip song alone peaks 750-940 MB, so real big ones matter; the exact list was not checked.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note; docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0036",
+  "item": "Performance",
+  "topic": "Songs measured",
+  "kind": "what",
+  "question": "Which library is used for every library measure?",
+  "options": [
+   "C:\\Users\\GS\\Desktop\\Metal with its 1,163 files",
+   "The input folder copy with 1,162 songs",
+   "A fixed 200-song sample of it"
+  ],
+  "recommended": 0,
+  "why": "The owner chose the Metal folder on 2026-12-13 and it includes one broken file.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0037",
+  "item": "Performance",
+  "topic": "Songs measured",
+  "kind": "what",
+  "question": "Should a fixed sample of the library be kept as a quick run beside the full 1,163-song run?",
+  "options": [
+   "No, always the full run",
+   "Yes: a fixed 150-song sample for scoped checks, the full run once at the end",
+   "Only the sample"
+  ],
+  "recommended": 1,
+  "why": "The full run takes 71-648 s per preset; a sample keeps scoped checks short.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0038",
+  "item": "Performance",
+  "topic": "Songs measured",
+  "kind": "what",
+  "question": "How is the sample chosen so it stays the same between runs?",
+  "options": [
+   "Random with a fixed seed",
+   "The biggest songs only",
+   "Every eighth file in name order, written to docs/perf as a list"
+  ],
+  "recommended": 2,
+  "why": "A list in name order is reproducible without any tool.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0039",
+  "item": "Performance",
+  "topic": "Songs measured",
+  "kind": "what",
+  "question": "Should the damaged Mind Storm file stay in the library run?",
+  "options": [
+   "Remove it from timing runs",
+   "Yes, it must fail with the same plain message and not change memory or time figures",
+   "Replace it with a generated damaged file"
+  ],
+  "recommended": 1,
+  "why": "It is a real broken file and tests that the reader fails safely.",
+  "source": "docs/perf/CORPUS.md; docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0040",
+  "item": "Performance",
+  "topic": "Songs measured",
+  "kind": "what",
+  "question": "Which file types does the open-time measure cover?",
+  "options": [
+   "Only .gp",
+   "Every type with one combined figure",
+   ".gp (7/8) first, then .gp5, .gp4, .gp3 and MusicXML with their own table lines"
+  ],
+  "recommended": 2,
+  "why": "Only .gp is an XML song in a zip (201 of 1,162); the others use other readers (not all checked).",
+  "source": "docs/perf/CORPUS.md; src/GuitarProWizard.Core/Loading/ScoreReader.cs, BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0041",
+  "item": "Performance",
+  "topic": "Songs measured",
+  "kind": "what",
+  "question": "Should a Guitar Pro 6 (.gpx) song be in the measured set?",
+  "options": [
+   "Yes: one or two generated or owned .gpx songs for the correctness comparison, not for speed",
+   "No",
+   "Yes, for speed too"
+  ],
+  "recommended": 0,
+  "why": "The size guard names .gpx files and the library has none listed; the count was not checked.",
+  "source": "NestingGuard.cs; docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0042",
+  "item": "Performance",
+  "topic": "Songs measured",
+  "kind": "what",
+  "question": "Should the stress corpus be extended for the reader?",
+  "options": [
+   "Keep the 18 files",
+   "Add only a 10,000-bar one",
+   "Add three songs: a 10,000-bar one, a 40-track one and a song with 8 voices per bar"
+  ],
+  "recommended": 2,
+  "why": "The reader should be proven on shapes that break parsers; the present set has 9 cases.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0043",
+  "item": "Performance",
+  "topic": "Songs measured",
+  "kind": "what",
+  "question": "Should songs with unusual text (accents, emoji, very long lyrics) be added to the corpus?",
+  "options": [
+   "Yes: one generated .gp with such text for the comparison",
+   "No",
+   "Only from real library files"
+  ],
+  "recommended": 0,
+  "why": "XML parsing details (encoding, entities) are where a hand reader goes wrong.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0044",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "how",
+  "question": "How many repeats make one measured figure?",
+  "options": [
+   "Three runs",
+   "Seven runs, median and max shown, the first run kept separately",
+   "Twenty runs"
+  ],
+  "recommended": 1,
+  "why": "A busy PC varies; seven runs give a stable median without a long wait.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner); docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0045",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "how",
+  "question": "What counts as cold and what as warm?",
+  "options": [
+   "Cold = first open after starting the app; warm = after the warm-up and one earlier open",
+   "Cold = after a PC restart",
+   "Only warm"
+  ],
+  "recommended": 0,
+  "why": "The result lists both p50 and first open; app start is the user's case.",
+  "source": "docs/perf/BASELINE-2.5.0.md; docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0046",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "how",
+  "question": "On what machine and priority are timings taken?",
+  "options": [
+   "Any PC, normal priority",
+   "This PC through heavy.mjs at below-normal priority, hidden desktop, nothing else running",
+   "A second PC"
+  ],
+  "recommended": 1,
+  "why": "Earlier figures were taken so; a quiet PC removes noise.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0047",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "how",
+  "question": "What counts as a noisy run that is repeated?",
+  "options": [
+   "Never repeat",
+   "Repeat when over 10% from the last run",
+   "A run where another process used over 30% CPU, noted by the script"
+  ],
+  "recommended": 2,
+  "why": "Other sessions sometimes used the PC during the baseline.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0048",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "how",
+  "question": "Which memory tool measures the library run?",
+  "options": [
+   "dotnet-counters in addition",
+   "The existing measure-library-run.ps1 script with working set samples",
+   "dotnet-dump in addition"
+  ],
+  "recommended": 1,
+  "why": "The script produced the baseline table, so before and after match.",
+  "source": "docs/perf/BASELINE-2.5.0.md; measure-library-run.ps1"
+ },
+ {
+  "id": "PF-0049",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "how",
+  "question": "Which tool finds where memory goes inside one big song load?",
+  "options": [
+   "dotnet-dump heap analysis",
+   "PerfView",
+   "dotnet-trace with allocation sampling on the one song, plus dotnet-counters"
+  ],
+  "recommended": 2,
+  "why": "The earlier reports used dotnet-trace and dotnet-counters (installed already); a new tool needs an OK.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0050",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "how",
+  "question": "Is a new profiler package or tool allowed for the reader work?",
+  "options": [
+   "No new tool: use dotnet-trace, dotnet-counters, dotnet-dump and the Benchmarks project",
+   "Allow BenchmarkDotNet as a package",
+   "Allow a paid profiler"
+  ],
+  "recommended": 0,
+  "why": "The owner prefers no new package and no paid service.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0051",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "how",
+  "question": "Where do measuring scripts and raw results live?",
+  "options": [
+   "Everything in the app repo",
+   "Everything in the .claude/project folder",
+   "Scripts in the app repo benchmarks project, raw tables in docs/perf in the .claude/project folder"
+  ],
+  "recommended": 2,
+  "why": "The existing split: Benchmarks project in the app, tables under docs/perf.",
+  "source": "docs/perf/BASELINE-2.5.0.md; docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0052",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "how",
+  "question": "How is one open split into parts (read, parse, build, collect, draw)?",
+  "options": [
+   "Add timing marks to PerfLog around each part, only in the measure runs",
+   "Use the trace only",
+   "Measure only the total"
+  ],
+  "recommended": 0,
+  "why": "The task names the parts and PerfLog already has load kinds.",
+  "source": "BigLoadMemory.cs; PerfLog.cs"
+ },
+ {
+  "id": "PF-0053",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "how",
+  "question": "Should the time to build alphaTab's score be separated from the XML parse?",
+  "options": [
+   "No, one read time",
+   "Yes: parse tree time, score-build time and our model-build time are listed apart",
+   "Only parse time"
+  ],
+  "recommended": 1,
+  "why": "alphaTab builds the tree before it turns it into notes, so the split shows what a reader can save.",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0054",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "how",
+  "question": "Which result file records each run?",
+  "options": [
+   "One new dated file per measure session in docs/perf, never overwriting an older one",
+   "Overwrite RESULT-SS-PERF.md",
+   "Add rows to RESULT-SS-PERF.md"
+  ],
+  "recommended": 0,
+  "why": "The 2.5.0 baseline is kept as history; dated files keep comparisons.",
+  "source": "docs/perf/BASELINE-2.5.0.md; docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0055",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "how",
+  "question": "What is a pass for a budget test in the suite?",
+  "options": [
+   "Always on",
+   "With SCORESHAPER_BUDGETS=1, three runs with tolerance, as the 13 budget tests do",
+   "Only in a manual run"
+  ],
+  "recommended": 1,
+  "why": "The existing pattern is own category, off by default.",
+  "source": "MAINTAINING.md; Budgets"
+ },
+ {
+  "id": "PF-0056",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "how",
+  "question": "How much tolerance does a budget test allow on a busy PC?",
+  "options": [
+   "Fail at the budget",
+   "Fail at twice the budget",
+   "Fail only when the median is over 1.5 times the budget"
+  ],
+  "recommended": 2,
+  "why": "The existing tests carry a tolerance; the exact factor was not checked.",
+  "source": "Budgets/BudgetSupport.cs"
+ },
+ {
+  "id": "PF-0057",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "how",
+  "question": "Where is the time limit checked for the real app open, not only Core?",
+  "options": [
+   "In a test inside the suite",
+   "By the hidden-desktop script capture-perf-baseline.ps1 once per stage",
+   "By hand"
+  ],
+  "recommended": 1,
+  "why": "The script measured the app figures in the result; Core tests cannot see the cover and draw.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0058",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "how",
+  "question": "How long may the full measure take?",
+  "options": [
+   "Under 5 minutes in total",
+   "No limit",
+   "About 10 minutes for the app script plus the library run as separate tasks"
+  ],
+  "recommended": 2,
+  "why": "The app script took 9.1 min; the full library run 71-648 s per preset.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner); docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0059",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "Should the reader replace alphaTab's whole Guitar Pro 7/8 import or only fill alphaTab's model?",
+  "options": [
+   "Read the zip's GPIF XML ourselves and produce alphaTab's own Score model",
+   "Replace alphaTab's Score model as well",
+   "Only a pre-check that avoids the tree"
+  ],
+  "recommended": 0,
+  "why": "Everything else in the app uses alphaTab's Score; replacing it would change thousands of lines.",
+  "source": "src/GuitarProWizard.Core/Loading/ScoreReader.cs, BigLoadMemory.cs; docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0060",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "Which parts of the GPIF file must the reader read?",
+  "options": [
+   "Only tracks, bars and notes",
+   "Only what the app edits",
+   "Every part alphaTab reads and the app uses (tracks, bars, voices, beats, notes, rhythms, automations, drums, repeats)"
+  ],
+  "recommended": 2,
+  "why": "Output must equal alphaTab's; leaving a part out changes saved files.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0061",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "Should things the app never uses (layout hints, sounds data) be read?",
+  "options": [
+   "Read only what alphaTab's model stores and the app needs for saving",
+   "Everything",
+   "Nothing but notes"
+  ],
+  "recommended": 0,
+  "why": "The Guitar Pro writer saves whatever alphaTab can store, so only that matters.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0062",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "Are Guitar Pro 7 and 8 files both in scope?",
+  "options": [
+   "Only 8",
+   "Yes, both through the same GPIF path with a version check",
+   "Only 7"
+  ],
+  "recommended": 1,
+  "why": "Both are .gp in a zip and share the GPIF XML shape; the version split was not checked.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0063",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "Is the older Guitar Pro 6 .gpx format in scope?",
+  "options": [
+   "No: .gpx keeps alphaTab's reader, since the library has none",
+   "Yes, same reader",
+   "Yes, later"
+  ],
+  "recommended": 0,
+  "why": "GPX packs GPIF inside a block file; the library count was not checked.",
+  "source": "NestingGuard.cs"
+ },
+ {
+  "id": "PF-0064",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "Should the reader be written as part of Core or as a separate project?",
+  "options": [
+   "A new project in the solution",
+   "A folder inside Core (Loading), no new project",
+   "Inside the App project"
+  ],
+  "recommended": 1,
+  "why": "Core is where ScoreReader and the tests live; a project adds a package surface.",
+  "source": "src/GuitarProWizard.Core/Loading/ScoreReader.cs, BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0065",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "How many lines may the first version of the reader be?",
+  "options": [
+   "As needed",
+   "Under 800 lines",
+   "About 1,500 lines in files under 300 lines each"
+  ],
+  "recommended": 2,
+  "why": "The result estimated several thousand lines; small files keep it reviewable.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0066",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "Does the reader also read the zip or reuse the current unpacking?",
+  "options": [
+   "New unpacking in the reader",
+   "Reuse the current unpacking and its size guard (NestingGuard)",
+   "Read the zip entry as a stream with no byte copy"
+  ],
+  "recommended": 1,
+  "why": "The guard protects against crafted files; reuse keeps it.",
+  "source": "NestingGuard.cs; ScoreReader.cs"
+ },
+ {
+  "id": "PF-0067",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "Should the reader work on a stream or on the full byte array?",
+  "options": [
+   "Full byte array, forward-only parse",
+   "Memory-mapped file",
+   "Stream the zip entry through an XmlReader, no full text in memory"
+  ],
+  "recommended": 2,
+  "why": "The cost is the DOM tree, not the bytes; a forward-only reader is the point.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note; BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0068",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "Which XML reader is used?",
+  "options": [
+   "System.Xml's XmlReader (forward-only), already part of .NET",
+   "A new package",
+   "A hand-written byte scanner"
+  ],
+  "recommended": 0,
+  "why": "XmlReader needs no package and is the safe, fast option; a hand scanner is the risky one.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0069",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "Should the reader accept XML that alphaTab accepts but is not strictly valid?",
+  "options": [
+   "Strict only",
+   "Whatever the reader finds easiest",
+   "Accept the same set: compare on the whole library and note each difference"
+  ],
+  "recommended": 2,
+  "why": "A mismatch would fail songs that open today.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0070",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "Is a faster alphaTab setting or patched copy of alphaTab an option before a reader?",
+  "options": [
+   "No: alphaTab stays a package at 1.8.4, unmodified",
+   "Patch a local copy of alphaTab",
+   "Update to a newer alphaTab"
+  ],
+  "recommended": 0,
+  "why": "A patched copy blocks upgrades and the licence terms were not checked; GC settings did not help.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0071",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "Should a newer alphaTab version be checked first?",
+  "options": [
+   "Skip it",
+   "Check the latest release notes once for a lighter GPIF reader, no update unless it helps",
+   "Update now"
+  ],
+  "recommended": 1,
+  "why": "The cost is the XML tree of 1.8.4; a newer version could already solve it (not checked).",
+  "source": "tasks/SS-PERF-BATCH.json resume_note; Core.csproj"
+ },
+ {
+  "id": "PF-0072",
+  "item": "Performance",
+  "topic": "Reader design",
+  "kind": "how",
+  "question": "Does the reader fill alphaTab's model with the same ids as alphaTab does?",
+  "options": [
+   "Yes, same id order, so saved files stay byte-equal where alphaTab's would be",
+   "Ids do not matter",
+   "Fresh ids"
+  ],
+  "recommended": 0,
+  "why": "The import lock exists because of the id counters; ids affect saved output.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0073",
+  "item": "Performance",
+  "topic": "Reader design",
+  "kind": "how",
+  "question": "Does the reader keep the import lock?",
+  "options": [
+   "No, the reader is parallel",
+   "Yes: one import at a time, as alphaTab's global counters require",
+   "Lock only around the id counters"
+  ],
+  "recommended": 1,
+  "why": "The lock protects alphaTab's counters if the reader uses alphaTab's own classes.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0074",
+  "item": "Performance",
+  "topic": "Reader design",
+  "kind": "how",
+  "question": "Can the reader run in parallel for a batch?",
+  "options": [
+   "No, one at a time",
+   "Only two at a time",
+   "Yes if it creates the model without alphaTab's global counters"
+  ],
+  "recommended": 2,
+  "why": "Parallel imports are blocked today; parallel reading would speed the batch.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0075",
+  "item": "Performance",
+  "topic": "Reader design",
+  "kind": "how",
+  "question": "How much of the song is held while reading?",
+  "options": [
+   "The whole XML as text",
+   "Only the current track, bar and voice; finished parts go straight into the model",
+   "A page at a time of 1 MB"
+  ],
+  "recommended": 1,
+  "why": "That is the meaning of streaming and what saves the memory.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0076",
+  "item": "Performance",
+  "topic": "Reader design",
+  "kind": "how",
+  "question": "How are the id references in GPIF resolved (notes point to rhythms, bars to voices)?",
+  "options": [
+   "Two full passes",
+   "Keep a tree of only the referenced parts",
+   "Read the lookup lists first into small tables, then build beats and notes in one pass"
+  ],
+  "recommended": 2,
+  "why": "GPIF stores shared parts apart; small tables avoid the tree.",
+  "source": "src/GuitarProWizard.Core/Loading/ScoreReader.cs, BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0077",
+  "item": "Performance",
+  "topic": "Reader design",
+  "kind": "how",
+  "question": "What happens to the memory-region code (BigLoadMemory) if the reader works?",
+  "options": [
+   "Keep it for the other readers and test it still",
+   "Delete it",
+   "Keep it for the .gp only"
+  ],
+  "recommended": 0,
+  "why": "It stays useful for .gpx and other big files; removal needs the figures first.",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0078",
+  "item": "Performance",
+  "topic": "Reader design",
+  "kind": "how",
+  "question": "Should the reader work only on songs over a size, or all .gp songs?",
+  "options": [
+   "Only unpacked songs over 4 MB",
+   "Only when memory is short",
+   "All .gp songs, one code path"
+  ],
+  "recommended": 2,
+  "why": "Two paths double the tests; one path is simpler if it is correct.",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0079",
+  "item": "Performance",
+  "topic": "Reader design",
+  "kind": "how",
+  "question": "Should the old alphaTab path stay selectable?",
+  "options": [
+   "Yes: one internal switch, off in release, used for the comparison test",
+   "No switch, delete the old path",
+   "A user setting"
+  ],
+  "recommended": 0,
+  "why": "A hidden switch lets the comparison run; the owner rules want no extra settings.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0080",
+  "item": "Performance",
+  "topic": "Reader design",
+  "kind": "how",
+  "question": "How are warnings and tolerated damage reported?",
+  "options": [
+   "New messages",
+   "Same plain messages and warning list as today",
+   "Only an error"
+  ],
+  "recommended": 1,
+  "why": "Users know the current messages and tests check them (not all checked).",
+  "source": "ReadFailures.cs"
+ },
+ {
+  "id": "PF-0081",
+  "item": "Performance",
+  "topic": "Reader design",
+  "kind": "how",
+  "question": "How is progress shown while a big song reads?",
+  "options": [
+   "The \"Opening…\" cover stays; no percentage",
+   "A progress bar",
+   "No cover"
+  ],
+  "recommended": 0,
+  "why": "The cover exists and a percentage adds UI.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0082",
+  "item": "Performance",
+  "topic": "Reader design",
+  "kind": "how",
+  "question": "Is the reader allowed to read a song in the background and show the first bars first?",
+  "options": [
+   "Yes: first track and first bars first",
+   "No: the whole song is read, then shown",
+   "Yes, only on big songs"
+  ],
+  "recommended": 1,
+  "why": "Showing a partial song complicates edit and undo; the full read is below 1 s.",
+  "source": "tasks/SS-PERF-OPEN.json"
+ },
+ {
+  "id": "PF-0083",
+  "item": "Performance",
+  "topic": "Correctness",
+  "kind": "what",
+  "question": "What does \"equal to alphaTab\" mean for the comparison?",
+  "options": [
+   "Only the saved .gp",
+   "Only the note list",
+   "The score model matches field by field on every compared property, and the saved .gp equals alphaTab's save"
+  ],
+  "recommended": 2,
+  "why": "Both a model and a saved-file check catch different kinds of drift.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0084",
+  "item": "Performance",
+  "topic": "Correctness",
+  "kind": "what",
+  "question": "On which songs is the comparison run?",
+  "options": [
+   "The 20 biggest",
+   "All 201 .gp songs of the library plus the generated corpus .gp files",
+   "A sample of 50"
+  ],
+  "recommended": 1,
+  "why": "The result named all 1,163 Metal songs; only .gp files use this reader.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner); docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0085",
+  "item": "Performance",
+  "topic": "Correctness",
+  "kind": "what",
+  "question": "Is a difference from alphaTab ever acceptable?",
+  "options": [
+   "Never",
+   "When tests pass",
+   "Only when alphaTab's value is wrong and the owner is told first"
+  ],
+  "recommended": 2,
+  "why": "The owner wants exact output; a deliberate fix needs a report.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0086",
+  "item": "Performance",
+  "topic": "Correctness",
+  "kind": "what",
+  "question": "How are differences found and listed?",
+  "options": [
+   "A comparison command in the Benchmarks project writing a list to temp",
+   "A test in the suite",
+   "Both"
+  ],
+  "recommended": 0,
+  "why": "A 201-song comparison is too big for the normal suite.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0087",
+  "item": "Performance",
+  "topic": "Correctness",
+  "kind": "what",
+  "question": "Where do the comparison results live?",
+  "options": [
+   "Everything in docs/perf",
+   "Nowhere",
+   "A short table in docs/perf, the full list in temp"
+  ],
+  "recommended": 2,
+  "why": "The list can be long; the table records the verdict.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0088",
+  "item": "Performance",
+  "topic": "Correctness",
+  "kind": "what",
+  "question": "Which small songs enter the xUnit tests for the reader?",
+  "options": [
+   "Ten generated .gp songs covering rhythms, ties, bends, drums, repeats and tuplets",
+   "The corpus songs",
+   "Library songs"
+  ],
+  "recommended": 0,
+  "why": "Tests must not depend on the Metal folder; the Core xUnit project is the check.",
+  "source": "BRIEF.md owner rules; Tests"
+ },
+ {
+  "id": "PF-0089",
+  "item": "Performance",
+  "topic": "Correctness",
+  "kind": "what",
+  "question": "Should every Core test that opens a .gp run on both readers?",
+  "options": [
+   "Only new tests",
+   "Yes, with the hidden switch, in a theory with both values",
+   "No"
+  ],
+  "recommended": 1,
+  "why": "It proves no regression without 11,000 duplicate tests (11428 tests exist).",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0090",
+  "item": "Performance",
+  "topic": "Correctness",
+  "kind": "what",
+  "question": "What does the reader do with a song that has fields alphaTab ignores?",
+  "options": [
+   "Ignore them as alphaTab does and list the field names once in the notes",
+   "Keep them for saving",
+   "Fail the open"
+  ],
+  "recommended": 0,
+  "why": "Saving what alphaTab cannot store is out of the brief.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0091",
+  "item": "Performance",
+  "topic": "Correctness",
+  "kind": "what",
+  "question": "Should saved files be compared bytewise or by re-reading?",
+  "options": [
+   "Bytewise only",
+   "Re-read and compare the model, plus a bytewise check on ten songs",
+   "Re-read only"
+  ],
+  "recommended": 1,
+  "why": "Bytes can differ by harmless order; the model matches what the app uses.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0092",
+  "item": "Performance",
+  "topic": "Fallback",
+  "kind": "what",
+  "question": "What happens when the reader fails on a file alphaTab can read?",
+  "options": [
+   "Show an error",
+   "Stop with a message to the owner",
+   "The app silently retries with alphaTab's reader and logs one line to perf.log"
+  ],
+  "recommended": 2,
+  "why": "The user must never lose a song because of an optimisation.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0093",
+  "item": "Performance",
+  "topic": "Fallback",
+  "kind": "what",
+  "question": "Is a silent fallback allowed in the batch run too?",
+  "options": [
+   "No, the song fails",
+   "Yes, and the batch summary counts how many songs fell back",
+   "Only in the Editor"
+  ],
+  "recommended": 1,
+  "why": "A batch must finish; the count shows a reader problem early.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0094",
+  "item": "Performance",
+  "topic": "Fallback",
+  "kind": "what",
+  "question": "When must the reader be switched off in a release?",
+  "options": [
+   "Only if a crash is found",
+   "Never, ship anyway",
+   "When any compared library song differs, the release uses alphaTab's reader only"
+  ],
+  "recommended": 2,
+  "why": "A wrong score is worse than a slow one.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0095",
+  "item": "Performance",
+  "topic": "Fallback",
+  "kind": "what",
+  "question": "What is the stop rule for the reader program?",
+  "options": [
+   "Stop after two failed comparison rounds and report to the owner",
+   "Three rounds",
+   "No stop rule"
+  ],
+  "recommended": 0,
+  "why": "The task has a three-attempt limit; two leaves one for the report.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0096",
+  "item": "Performance",
+  "topic": "Fallback",
+  "kind": "what",
+  "question": "What is the stop rule if the reader is slower than alphaTab?",
+  "options": [
+   "Keep if memory is better",
+   "Keep always",
+   "Keep it only if open time and memory are both better on the big song"
+  ],
+  "recommended": 2,
+  "why": "The parked branch gained memory but lost 9-45% in speed; that must not repeat.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0097",
+  "item": "Performance",
+  "topic": "Fallback",
+  "kind": "what",
+  "question": "Where does the fallback decision live?",
+  "options": [
+   "One small function in ScoreReader that calls the reader, then alphaTab on failure",
+   "In each caller",
+   "In settings"
+  ],
+  "recommended": 0,
+  "why": "One place keeps it testable and avoids copies.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0098",
+  "item": "Performance",
+  "topic": "Fallback",
+  "kind": "what",
+  "question": "How is the fallback tested?",
+  "options": [
+   "Not tested",
+   "A test with a deliberately broken reader input expecting alphaTab's result and a logged line",
+   "By hand"
+  ],
+  "recommended": 1,
+  "why": "Every feature gets tests in the Core xUnit project.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0099",
+  "item": "Performance",
+  "topic": "Fallback",
+  "kind": "what",
+  "question": "What if the reader finds a bar it cannot read in an otherwise good song?",
+  "options": [
+   "Treat the whole song as failed and fall back, not a half song",
+   "Keep the good bars",
+   "Show a warning"
+  ],
+  "recommended": 0,
+  "why": "A half song would save as data loss.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0100",
+  "item": "Performance",
+  "topic": "Fallback",
+  "kind": "what",
+  "question": "What happens if neither reader can open the file?",
+  "options": [
+   "The reader's message",
+   "The same plain message as today, with the error from alphaTab",
+   "A new message"
+  ],
+  "recommended": 1,
+  "why": "The existing messages are known and tested.",
+  "source": "ReadFailures.cs"
+ },
+ {
+  "id": "PF-0101",
+  "item": "Performance",
+  "topic": "Fallback",
+  "kind": "what",
+  "question": "Does a memory-limit failure during a big open fall back to a smaller path?",
+  "options": [
+   "No",
+   "Close other songs first",
+   "Yes: an out-of-memory open retries once after a compacting collection, then shows the plain message"
+  ],
+  "recommended": 2,
+  "why": "The region code refuses sizes; a retry avoids a crash.",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0102",
+  "item": "Performance",
+  "topic": "Parked branch",
+  "kind": "what",
+  "question": "What happens to the branch perf-memory-budget (725eddf) if the owner accepts?",
+  "options": [
+   "Delete it now",
+   "Keep the branch for a record and delete it after 2.6.0",
+   "Merge it"
+  ],
+  "recommended": 1,
+  "why": "It gives 0.8-1.45 GB but 9-45% slower, so it should not be merged without a choice.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0103",
+  "item": "Performance",
+  "topic": "Parked branch",
+  "kind": "what",
+  "question": "What happens to the branch if the reader is planned?",
+  "options": [
+   "Merge it first",
+   "Delete it",
+   "Keep it unmerged until the reader's figures are known, then decide"
+  ],
+  "recommended": 2,
+  "why": "It is a possible fallback for memory if the reader fails.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0104",
+  "item": "Performance",
+  "topic": "Parked branch",
+  "kind": "what",
+  "question": "Which presets could use the memory scheduling alone?",
+  "options": [
+   "Only the slowest two (Drop D and one file per instrument) if the slow-down is small there",
+   "All",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "The slow-down ranged 9-45% per preset; which preset lost the least was not checked.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note; docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0105",
+  "item": "Performance",
+  "topic": "Parked branch",
+  "kind": "what",
+  "question": "Should the scheduling be offered by the batch window as a choice?",
+  "options": [
+   "A \"Use less memory\" setting",
+   "A checkbox on the batch page",
+   "No: automatic by free RAM only, no setting"
+  ],
+  "recommended": 2,
+  "why": "The owner rules say no extra switches unless the task asks.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0106",
+  "item": "Performance",
+  "topic": "Parked branch",
+  "kind": "what",
+  "question": "If a memory cap is used, what is the cap?",
+  "options": [
+   "Free RAM minus a 4 GB floor, never over 8 GB",
+   "Fixed 2 GB",
+   "Fixed 1 GB"
+  ],
+  "recommended": 0,
+  "why": "A cap relative to RAM adapts; the 4 GB floor matches this PC's rule.",
+  "source": "rules/machine.md (this PC)"
+ },
+ {
+  "id": "PF-0107",
+  "item": "Performance",
+  "topic": "Parked branch",
+  "kind": "what",
+  "question": "Is a batch that is 9% slower but uses 1.45 GB better than one that is faster and uses 2 GB?",
+  "options": [
+   "Yes, for the largest libraries",
+   "No: speed stays, memory is accepted at 2 GB",
+   "Yes always"
+  ],
+  "recommended": 1,
+  "why": "A batch is a background job and memory is rarely the limit on a 16 GB PC (not checked).",
+  "source": "tasks/SS-PERF-BATCH.json resume_note; docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0108",
+  "item": "Performance",
+  "topic": "Parked branch",
+  "kind": "what",
+  "question": "Does the branch's output identical check (masked ids and time column) stay in the final test?",
+  "options": [
+   "Yes: kept as the library-run comparison for any later change",
+   "No",
+   "Only once"
+  ],
+  "recommended": 0,
+  "why": "It proved output stayed identical under scheduling.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0109",
+  "item": "Performance",
+  "topic": "Parked branch",
+  "kind": "what",
+  "question": "Should GC settings be tried again (Server GC, concurrent, conserve memory)?",
+  "options": [
+   "Try conserve memory once",
+   "No: the results said they did not help",
+   "Try all"
+  ],
+  "recommended": 1,
+  "why": "Time on a settled finding is waste.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0110",
+  "item": "Performance",
+  "topic": "Parked branch",
+  "kind": "what",
+  "question": "Is the batch's own parallelism count part of this decision?",
+  "options": [
+   "Lower it to 2 for big songs",
+   "Make it a setting",
+   "No, keep the existing count"
+  ],
+  "recommended": 2,
+  "why": "The import lock already serialises reads, so the count changes little.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0111",
+  "item": "Performance",
+  "topic": "Freeze detail",
+  "kind": "what",
+  "question": "Is the forced compacting collection after a big open (250-420 ms) kept?",
+  "options": [
+   "Keep as is",
+   "Run it on a pool thread after the cover is gone, so the UI does not wait",
+   "Remove it"
+  ],
+  "recommended": 1,
+  "why": "It returns about 1 GB and must stay; moving it off the UI thread removes the freeze (if it runs on that thread, not checked).",
+  "source": "tasks/SS-PERF-FREEZE.json resume_note; BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0112",
+  "item": "Performance",
+  "topic": "Freeze detail",
+  "kind": "what",
+  "question": "When should that collection run?",
+  "options": [
+   "Right after the open",
+   "Only when memory is over 1 GB",
+   "Idle for 2 seconds after the open"
+  ],
+  "recommended": 2,
+  "why": "Running it during the first draw would add a freeze.",
+  "source": "tasks/SS-PERF-FREEZE.json resume_note"
+ },
+ {
+  "id": "PF-0113",
+  "item": "Performance",
+  "topic": "Freeze detail",
+  "kind": "what",
+  "question": "Should the collection be skipped if the user starts editing immediately?",
+  "options": [
+   "Yes, run it at the next idle moment",
+   "No, always",
+   "Never run it"
+  ],
+  "recommended": 0,
+  "why": "An edit is more important than a memory return.",
+  "source": "tasks/SS-PERF-FREEZE.json resume_note"
+ },
+ {
+  "id": "PF-0114",
+  "item": "Performance",
+  "topic": "Freeze detail",
+  "kind": "what",
+  "question": "How do library opens of 100-300 ms get fixed?",
+  "options": [
+   "Do nothing",
+   "Only for big songs",
+   "Read on a pool thread with the cover, as the big song does, for every file over 100 KB"
+  ],
+  "recommended": 2,
+  "why": "The cover is already in place; a size gate keeps small songs quick.",
+  "source": "tasks/SS-PERF-FREEZE.json resume_note; docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0115",
+  "item": "Performance",
+  "topic": "Freeze detail",
+  "kind": "what",
+  "question": "Should a small cover show for opens under 300 ms?",
+  "options": [
+   "No, show it only after 150 ms",
+   "Always",
+   "Never"
+  ],
+  "recommended": 0,
+  "why": "A flash for a fast open looks worse than none.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0116",
+  "item": "Performance",
+  "topic": "Freeze detail",
+  "kind": "what",
+  "question": "Is the first draw of a big song split into parts?",
+  "options": [
+   "Draw all",
+   "Draw the visible bars first, the rest after",
+   "Draw only on scroll"
+  ],
+  "recommended": 1,
+  "why": "The task says render the first screen first.",
+  "source": "tasks/SS-PERF-OPEN.json"
+ },
+ {
+  "id": "PF-0117",
+  "item": "Performance",
+  "topic": "Freeze detail",
+  "kind": "what",
+  "question": "Should the layout work of alphaTab for a big song run on a pool thread?",
+  "options": [
+   "Only if alphaTab's layout is thread-safe (checked first); otherwise keep it",
+   "Yes always",
+   "No"
+  ],
+  "recommended": 0,
+  "why": "alphaTab's shared tables were not thread-safe at first use (see warm-up), so a check comes first.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0118",
+  "item": "Performance",
+  "topic": "Batch run",
+  "kind": "what",
+  "question": "Is the batch run throughput changed by the reader?",
+  "options": [
+   "Allowed 5% slower",
+   "It must be at least the baseline in songs per second on every preset",
+   "Not measured"
+  ],
+  "recommended": 1,
+  "why": "The task says batch speed must be at least the baseline.",
+  "source": "docs/perf/BASELINE-2.5.0.md; tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0119",
+  "item": "Performance",
+  "topic": "Batch run",
+  "kind": "what",
+  "question": "Which preset is the main batch benchmark?",
+  "options": [
+   "Practice parts",
+   "All six equally",
+   "Whole songs as Guitar Pro files (507 s, the slowest to read-and-write path)"
+  ],
+  "recommended": 2,
+  "why": "It reads and writes every song with the reader in the path.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0120",
+  "item": "Performance",
+  "topic": "Batch run",
+  "kind": "what",
+  "question": "Should the library run also be measured with only .gp songs?",
+  "options": [
+   "No",
+   "Yes, a 201-song run to isolate the reader's effect",
+   "Only the sample"
+  ],
+  "recommended": 1,
+  "why": "The reader changes only .gp songs, so isolating them shows its effect.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0121",
+  "item": "Performance",
+  "topic": "Batch run",
+  "kind": "what",
+  "question": "Where does the batch spend memory besides reading?",
+  "options": [
+   "Assume it is the reader",
+   "Skip",
+   "Measure it with the allocation trace first, before any change"
+  ],
+  "recommended": 2,
+  "why": "MIDI output peaks 1.29 GB too, so reading may not be the only cost (not checked).",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0122",
+  "item": "Performance",
+  "topic": "Batch run",
+  "kind": "what",
+  "question": "Is the peak from many songs held at once?",
+  "options": [
+   "Check whether finished songs are released before the next is read, then fix leaks first",
+   "Assume released",
+   "Skip"
+  ],
+  "recommended": 0,
+  "why": "A peak of 2 GB with one-at-a-time imports suggests retained songs; no heap check yet.",
+  "source": "docs/perf/BASELINE-2.5.0.md; ScoreReader.cs"
+ },
+ {
+  "id": "PF-0123",
+  "item": "Performance",
+  "topic": "Batch run",
+  "kind": "what",
+  "question": "What happens to PDF sheet rendering memory in a batch?",
+  "options": [
+   "Ignore it",
+   "Cap sheet jobs",
+   "Measure it as a separate line in the table"
+  ],
+  "recommended": 2,
+  "why": "The batch task includes SkiaSharp sheet rendering (BATCH objective).",
+  "source": "tasks/SS-PERF-BATCH.json"
+ },
+ {
+  "id": "PF-0124",
+  "item": "Performance",
+  "topic": "Real devices",
+  "kind": "what",
+  "question": "Is the Windows GS synth check still wanted?",
+  "options": [
+   "Yes: re-run the Play-to-sound probe after a PC restart and record the figure",
+   "No, Core figure is enough",
+   "Use a different synth"
+  ],
+  "recommended": 0,
+  "why": "The synth stopped opening after the probe; the figure is predicted only.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0125",
+  "item": "Performance",
+  "topic": "Real devices",
+  "kind": "what",
+  "question": "Is a real MIDI keyboard needed for the input timing check?",
+  "options": [
+   "Real keyboard",
+   "Use a recorded or loopback MIDI source on the hidden desktop, no hardware",
+   "Skip"
+  ],
+  "recommended": 1,
+  "why": "The owner does no hands-on steps; a loopback source measures the same app path.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner); BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0126",
+  "item": "Performance",
+  "topic": "Real devices",
+  "kind": "what",
+  "question": "What counts as passing when only the Core figure is possible?",
+  "options": [
+   "The Core figure plus a note that the device part is not measured",
+   "A fail",
+   "A guess"
+  ],
+  "recommended": 0,
+  "why": "The result already marks it as not measured.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0127",
+  "item": "Performance",
+  "topic": "Real devices",
+  "kind": "what",
+  "question": "Where is the real-device note kept?",
+  "options": [
+   "In the result file only",
+   "In the release checklist for 2.6.0 with a result line",
+   "Nowhere"
+  ],
+  "recommended": 1,
+  "why": "It is a live check at release, per the check rules.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0128",
+  "item": "Performance",
+  "topic": "Guard tests",
+  "kind": "what",
+  "question": "Which new budget tests does the reader add?",
+  "options": [
+   "Only open time",
+   "None",
+   "Open time of the big song, peak allocated bytes on it and a .gp comparison on ten songs"
+  ],
+  "recommended": 2,
+  "why": "A memory guard prevents a regression back to the XML tree.",
+  "source": "tests/GuitarProWizard.Tests/Budgets, MAINTAINING.md"
+ },
+ {
+  "id": "PF-0129",
+  "item": "Performance",
+  "topic": "Guard tests",
+  "kind": "what",
+  "question": "How is allocated memory measured in a test?",
+  "options": [
+   "Working set",
+   "GC.GetAllocatedBytesForCurrentThread difference around the read",
+   "A trace"
+  ],
+  "recommended": 1,
+  "why": "It is deterministic and needs no tool; the working set is noisy in a test.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0130",
+  "item": "Performance",
+  "topic": "Guard tests",
+  "kind": "what",
+  "question": "What allocation limit is set for the big song read?",
+  "options": [
+   "Under 200 MB",
+   "Under 1 GB",
+   "Under 400 MB allocated for the 1000-bar .gp"
+  ],
+  "recommended": 2,
+  "why": "Alphatab allocates about 32 bytes per unpacked byte; the reader needs far less (the exact figure not measured).",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0131",
+  "item": "Performance",
+  "topic": "Guard tests",
+  "kind": "what",
+  "question": "Do the budget tests run in the normal suite?",
+  "options": [
+   "No: off unless SCORESHAPER_BUDGETS=1, but the comparison tests run always",
+   "Always",
+   "Never"
+  ],
+  "recommended": 0,
+  "why": "It keeps the full suite stable on a busy PC.",
+  "source": "MAINTAINING.md"
+ },
+ {
+  "id": "PF-0132",
+  "item": "Performance",
+  "topic": "Guard tests",
+  "kind": "what",
+  "question": "Is each new budget test proved to fail with a deliberate slowdown?",
+  "options": [
+   "No",
+   "Only the memory test",
+   "Yes, as the first 13 were"
+  ],
+  "recommended": 2,
+  "why": "That proof is the existing quality rule for guards.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0133",
+  "item": "Performance",
+  "topic": "Guard tests",
+  "kind": "what",
+  "question": "Where are the new budget tests kept?",
+  "options": [
+   "In tests/GuitarProWizard.Tests/Budgets with the others",
+   "A new folder",
+   "The Benchmarks project"
+  ],
+  "recommended": 0,
+  "why": "The folder and category exist.",
+  "source": "tests/GuitarProWizard.Tests/Budgets, MAINTAINING.md"
+ },
+ {
+  "id": "PF-0134",
+  "item": "Performance",
+  "topic": "Guard tests",
+  "kind": "what",
+  "question": "What is added to MAINTAINING.md?",
+  "options": [
+   "Nothing",
+   "The reader's switch, the comparison command and the budget command",
+   "A new document"
+  ],
+  "recommended": 1,
+  "why": "The task says document the benchmarks.",
+  "source": "MAINTAINING.md"
+ },
+ {
+  "id": "PF-0135",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle ties between notes across bars?",
+  "options": [
+   "Set the same tie fields alphaTab sets and compare on the tied songs",
+   "Leave ties for alphaTab to repair afterwards",
+   "Skip ties"
+  ],
+  "recommended": 0,
+  "why": "Ties change saved notes and playback; they are the commonest cross-bar link.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0136",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle bends and whammy bars?",
+  "options": [
+   "Skip them",
+   "Read all bend points as alphaTab does, then run BendSimplifier as today",
+   "Read only the simple bends"
+  ],
+  "recommended": 1,
+  "why": "The app runs BendSimplifier after every import and the writer stores bends.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0137",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle drum tracks and their kit tables?",
+  "options": [
+   "Skip drums",
+   "Fall back to alphaTab for any drum song",
+   "Read the percussion mapping and run DrumKitFixer as today"
+  ],
+  "recommended": 2,
+  "why": "Drum tracks use their own lookup tables and the fixer runs after each import.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0138",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle tuplets and unusual rhythms?",
+  "options": [
+   "Support only normal tuplets",
+   "Read every rhythm entry with its tuplet fields and compare on tuplets-300-bars",
+   "Fall back for such songs"
+  ],
+  "recommended": 1,
+  "why": "The corpus has a tuplet song with triplets, quintuplets and septuplets.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0139",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle multiple voices in a bar?",
+  "options": [
+   "Only the first voice",
+   "Fall back to alphaTab",
+   "Read all four voices, not only the first"
+  ],
+  "recommended": 2,
+  "why": "The Editor has voice commands (VoiceCommands.cs); losing voices is data loss.",
+  "source": "Editing/VoiceCommands.cs"
+ },
+ {
+  "id": "PF-0140",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle tempo and key changes?",
+  "options": [
+   "Read every tempo and key automation, compared on changes-200-tempo-and-key",
+   "Only the first",
+   "Fall back"
+  ],
+  "recommended": 0,
+  "why": "The corpus song has 200 of each to prove it.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0141",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle repeats and alternate endings?",
+  "options": [
+   "Expand them",
+   "Fall back",
+   "Read repeat marks and endings exactly, compared on the repeat songs of the library"
+  ],
+  "recommended": 2,
+  "why": "Practice-part presets leave repeats out, so wrong repeats corrupt output.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0142",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle section markers, text and directions?",
+  "options": [
+   "Read them as alphaTab does",
+   "Skip them",
+   "Read only markers"
+  ],
+  "recommended": 0,
+  "why": "Saved files carry them (assumed, not checked in the writer).",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0143",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle lyrics and chord diagrams?",
+  "options": [
+   "Skip them",
+   "Read both and compare",
+   "Only lyrics"
+  ],
+  "recommended": 1,
+  "why": "They are stored in the .gp and the app shows chords (FoundValues.cs not checked).",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0144",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle effects such as slides, hammer-ons, harmonics, vibrato and palm mute?",
+  "options": [
+   "Read every effect alphaTab stores, one comparison list per effect",
+   "The common ones only",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "The Guitar Pro writer saves what alphaTab stores; dropping effects changes a user's song.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0145",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle grace notes, trills and tremolo picking?",
+  "options": [
+   "Skip",
+   "Read them and compare, using the TrillTool and TremoloTool songs as tests",
+   "Fall back for such songs"
+  ],
+  "recommended": 1,
+  "why": "Editing has tools for trill and tremolo, so the reader must keep them.",
+  "source": "Editing/TrillTool.cs; TremoloTool.cs"
+ },
+ {
+  "id": "PF-0146",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle capo, tuning and string count?",
+  "options": [
+   "Read tuning only",
+   "Fall back for non-standard",
+   "Read them exactly, with a test for a 7-string and a drop-tuned song"
+  ],
+  "recommended": 2,
+  "why": "Retune presets in the library run rely on tuning.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0147",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle instrument sounds and MIDI channel and port data?",
+  "options": [
+   "Program only",
+   "Read program, bank, channel and port as alphaTab does",
+   "Skip"
+  ],
+  "recommended": 1,
+  "why": "Playback setup uses them; the play task changed bank handling.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0148",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle track and bar names, colours and visibility flags?",
+  "options": [
+   "Names only",
+   "Skip colours",
+   "Read all and compare"
+  ],
+  "recommended": 2,
+  "why": "The Editor shows names; colours are cheap and equal output is the rule.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0149",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle master-bar data such as time signatures, free time and anacrusis?",
+  "options": [
+   "Read all, with a bar-length check as the corpus does",
+   "Time signatures only",
+   "Fall back"
+  ],
+  "recommended": 0,
+  "why": "The corpus requires no bar length problems.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0150",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle dynamics, accents and staccato?",
+  "options": [
+   "Skip them",
+   "Only dynamics",
+   "Read them"
+  ],
+  "recommended": 2,
+  "why": "Velocity lane and dynamics are Editor features; the owner wants exact output.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0151",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle pick strokes, brush strokes and arpeggio marks?",
+  "options": [
+   "Read them",
+   "Skip them",
+   "Only strokes"
+  ],
+  "recommended": 0,
+  "why": "Compared on the library as part of the field comparison.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0152",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle embedded assets such as a backing track or images?",
+  "options": [
+   "Read them",
+   "Ignore them, keep the zip entries as they are for saving (ScoreSource)",
+   "Fail the open"
+  ],
+  "recommended": 1,
+  "why": "ScoreSource and ScoreCopier already carry zip data around; changes there are not needed.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0153",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader handle elements it does not know?",
+  "options": [
+   "Skip unknown elements and list their names once in perf.log",
+   "Fall back to alphaTab",
+   "Fail the open"
+  ],
+  "recommended": 0,
+  "why": "Newer Guitar Pro versions add elements; the library mix is old.",
+  "source": "src/GuitarProWizard.Core/Loading/ScoreReader.cs, BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0154",
+  "item": "Performance",
+  "topic": "GPIF content",
+  "kind": "what",
+  "question": "How should the reader treat XML special cases (entities, CDATA, namespaces, odd encodings)?",
+  "options": [
+   "A custom treatment",
+   "Use XmlReader's own handling with DTD processing off",
+   "Reject such files"
+  ],
+  "recommended": 1,
+  "why": "DTD processing off avoids entity attacks; the safe default is the framework's.",
+  "source": "NestingGuard.cs"
+ },
+ {
+  "id": "PF-0155",
+  "item": "Performance",
+  "topic": "Safety",
+  "kind": "what",
+  "question": "How is a crafted or damaged .gp (deep nesting, huge text, zip bomb) kept safe with the reader?",
+  "options": [
+   "Rely on the reader",
+   "Remove the guard",
+   "Keep the NestingGuard checks before the reader, and add a depth limit in the reader"
+  ],
+  "recommended": 2,
+  "why": "The guard exists for alphaTab's tree; a stream reader still needs limits.",
+  "source": "NestingGuard.cs"
+ },
+ {
+  "id": "PF-0156",
+  "item": "Performance",
+  "topic": "Safety",
+  "kind": "what",
+  "question": "How many seconds may a read take before it stops?",
+  "options": [
+   "No limit",
+   "60 seconds for any song, then the plain message",
+   "10 seconds"
+  ],
+  "recommended": 1,
+  "why": "The writers have time-limit threads; a hang would freeze a batch (limit not checked in the reader).",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0157",
+  "item": "Performance",
+  "topic": "Safety",
+  "kind": "what",
+  "question": "How is the reader tested against damaged files?",
+  "options": [
+   "Corpus only",
+   "No fuzz",
+   "Reuse the corpus damaged files plus ten fuzzed copies of one song with a fixed seed"
+  ],
+  "recommended": 2,
+  "why": "A hand reader's risk is crashes on odd bytes; the fixed seed keeps runs equal.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0158",
+  "item": "Performance",
+  "topic": "Safety",
+  "kind": "what",
+  "question": "What must a damaged-file read never do?",
+  "options": [
+   "Throw an unhandled exception, hang, or use over 1 GB",
+   "Only never crash",
+   "Nothing special"
+  ],
+  "recommended": 0,
+  "why": "Three failure kinds, each checkable in a test.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0159",
+  "item": "Performance",
+  "topic": "Safety",
+  "kind": "what",
+  "question": "Who reviews the reader code before it is used?",
+  "options": [
+   "The comparison only",
+   "The owner",
+   "The Opus reviewer agent plus a comparison on the whole library"
+  ],
+  "recommended": 2,
+  "why": "The owner does no hands-on steps; the review rules name a reviewer for risky code.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0160",
+  "item": "Performance",
+  "topic": "File types",
+  "kind": "what",
+  "question": "Should the .gp3, .gp4 and .gp5 binary readers be examined for memory and time?",
+  "options": [
+   "Measure them in the same tables, change only if a cost is over 100 ms per song",
+   "Leave them",
+   "Rewrite them too"
+  ],
+  "recommended": 0,
+  "why": "They are 879 of 1,162 songs, so most of the library run goes through them (counts from the corpus).",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0161",
+  "item": "Performance",
+  "topic": "File types",
+  "kind": "what",
+  "question": "Do the binary readers explain any part of the 2 GB peak?",
+  "options": [
+   "Assume no",
+   "Find out with the trace before deciding, one run on .gp5 only",
+   "Assume yes"
+  ],
+  "recommended": 1,
+  "why": "The task blames alphaTab's XML tree but 582 songs are .gp5; this was not separated.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note; docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0162",
+  "item": "Performance",
+  "topic": "File types",
+  "kind": "what",
+  "question": "Should MusicXML files get a reader review?",
+  "options": [
+   "No: out of scope unless the measure shows a miss",
+   "Yes, the same streaming idea",
+   "Yes, only open time"
+  ],
+  "recommended": 0,
+  "why": "MusicXML is also an XML DOM but is not in the library figures (not checked).",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0163",
+  "item": "Performance",
+  "topic": "File types",
+  "kind": "what",
+  "question": "What about MIDI reading speed?",
+  "options": [
+   "Optimise it",
+   "Keep it; only measure and list it",
+   "Rewrite it"
+  ],
+  "recommended": 1,
+  "why": "The MIDI import is a separate path and already has performance tests.",
+  "source": "Midi/MidiImporterPerformanceTests.cs"
+ },
+ {
+  "id": "PF-0164",
+  "item": "Performance",
+  "topic": "File types",
+  "kind": "what",
+  "question": "Which file types does the app save?",
+  "options": [
+   "New writer",
+   "Also stream-writing",
+   "Guitar Pro (.gp) by alphaTab's writer, unchanged by the reader"
+  ],
+  "recommended": 2,
+  "why": "The brief says save in .gp what alphaTab can store; a writer change is not in scope.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0165",
+  "item": "Performance",
+  "topic": "File types",
+  "kind": "what",
+  "question": "Should the writer's memory and time be measured too?",
+  "options": [
+   "No",
+   "Yes, one line for save of the 1000-bar song",
+   "Only if over 1 s"
+  ],
+  "recommended": 1,
+  "why": "Saving is part of opening-and-editing feel and a freeze source.",
+  "source": "tasks/SS-PERF-FREEZE.json resume_note"
+ },
+ {
+  "id": "PF-0166",
+  "item": "Performance",
+  "topic": "File types",
+  "kind": "what",
+  "question": "Is .gp (7/8) written by alphaTab as a normal zip?",
+  "options": [
+   "Change the zip level",
+   "Skip zip",
+   "Yes, keep it; the reader does not change writing"
+  ],
+  "recommended": 2,
+  "why": "The zip entry data is repacked with .NET classes already.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0167",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "what",
+  "question": "In which order are the measurable pieces built?",
+  "options": [
+   "Memory measure of the binary readers first, then comparison tool, then reader, then switch on",
+   "Reader first",
+   "Switch first"
+  ],
+  "recommended": 0,
+  "why": "The first step is cheap and may change the plan.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0168",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "Which step happens first after the owner's answer?",
+  "options": [
+   "Start the reader at once",
+   "Close the tasks at once",
+   "Check the binary readers and a newer alphaTab version (one day), then decide the reader's plan"
+  ],
+  "recommended": 2,
+  "why": "These two cheap checks may remove the need for a reader.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0169",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "What is the first deliverable of the reader plan?",
+  "options": [
+   "The comparison command, working with alphaTab alone, before any reader code",
+   "The reader",
+   "A design note"
+  ],
+  "recommended": 0,
+  "why": "A comparison tool is needed to judge any reader.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0170",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "When does the Opus review run?",
+  "options": [
+   "After every part",
+   "Once, after the reader passes the comparison, before it is switched on",
+   "Never"
+  ],
+  "recommended": 1,
+  "why": "The review rules say one reviewer pass per task.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0171",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "When does the full suite run during the performance work?",
+  "options": [
+   "Once at the end of the stage, scoped tests per step",
+   "After every step",
+   "Only at release"
+  ],
+  "recommended": 0,
+  "why": "These are the owner's check rules.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0172",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "When does the library run comparison happen?",
+  "options": [
+   "After every change",
+   "Once per reader version, in the background with the heavy-job tool",
+   "Only at release"
+  ],
+  "recommended": 1,
+  "why": "The run takes up to 11 minutes per preset.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0173",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "When is the reader switched on by default?",
+  "options": [
+   "After 95% match",
+   "When it is faster",
+   "Only after zero differences on all 201 .gp songs and every budget passes"
+  ],
+  "recommended": 2,
+  "why": "The result must be exact.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0174",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "Where does the reader sit relative to the other items?",
+  "options": [
+   "Before them",
+   "After the Editor stages that change the model, so the model is stable",
+   "In parallel"
+  ],
+  "recommended": 1,
+  "why": "A model change after the reader needs a comparison again (not checked what the stages change).",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0175",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "Does the reader depend on the SS-3 detection pass?",
+  "options": [
+   "Yes, reader first",
+   "Yes, detection first",
+   "No, they are independent"
+  ],
+  "recommended": 2,
+  "why": "The detection pass reads songs through the same reader, so a new reader changes its input (not checked).",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0176",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "When must SS-3 detection-accuracy figures be remeasured?",
+  "options": [
+   "After the reader goes on, one rerun of its accuracy set",
+   "Never",
+   "Only if the model differs"
+  ],
+  "recommended": 0,
+  "why": "The reader supplies its input, so a rerun proves no change.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0177",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "Which release number carries the reader?",
+  "options": [
+   "Always 2.7.0",
+   "Always 2.6.0",
+   "2.6.0 if done and proven, otherwise 2.7.0 with the switch off"
+  ],
+  "recommended": 2,
+  "why": "The release must not wait for it.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0178",
+  "item": "Performance",
+  "topic": "App-wide simplify",
+  "kind": "what",
+  "question": "Is the app-wide /simplify step run again after the decision?",
+  "options": [
+   "Once more only over files changed since ef4fbf3 (including the reader)",
+   "Over the whole app again",
+   "No, the three simplify tasks are done"
+  ],
+  "recommended": 0,
+  "why": "All three simplify tasks are done; only new code needs a pass.",
+  "source": "tasks/SS-PERF-SIMPLIFY-CORE/APP/REST.json (all done)"
+ },
+ {
+  "id": "PF-0179",
+  "item": "Performance",
+  "topic": "App-wide simplify",
+  "kind": "what",
+  "question": "Which folders does the second pass cover?",
+  "options": [
+   "Core and App fully",
+   "Only the folders the reader or the budget tests touched",
+   "Every folder including Cli and AudioAddon"
+  ],
+  "recommended": 1,
+  "why": "Reviewing unchanged code again spends effort without a reason.",
+  "source": "tasks/SS-PERF-SIMPLIFY-CORE/APP/REST.json (all done)"
+ },
+ {
+  "id": "PF-0180",
+  "item": "Performance",
+  "topic": "App-wide simplify",
+  "kind": "how",
+  "question": "How is a simplify change kept safe?",
+  "options": [
+   "Scoped tests of the folder plus the budget tests with SCORESHAPER_BUDGETS=1",
+   "Full suite per folder",
+   "Review only"
+  ],
+  "recommended": 0,
+  "why": "The task rules say behaviour kept and budgets no worse.",
+  "source": "tasks/SS-PERF-SIMPLIFY-CORE/APP/REST.json (all done)"
+ },
+ {
+  "id": "PF-0181",
+  "item": "Performance",
+  "topic": "App-wide simplify",
+  "kind": "how",
+  "question": "How are simplify commits grouped?",
+  "options": [
+   "One commit for all",
+   "One commit per folder with a message naming it",
+   "One per file"
+  ],
+  "recommended": 1,
+  "why": "The earlier tasks committed per folder.",
+  "source": "tasks/SS-PERF-SIMPLIFY-CORE/APP/REST.json (all done)"
+ },
+ {
+  "id": "PF-0182",
+  "item": "Performance",
+  "topic": "App-wide simplify",
+  "kind": "what",
+  "question": "What may /simplify not touch?",
+  "options": [
+   "Nothing special",
+   "Only tests",
+   "Public file formats, saved settings keys, key lists and the guide text"
+  ],
+  "recommended": 2,
+  "why": "A rename of a saved key breaks users' settings.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0183",
+  "item": "Performance",
+  "topic": "App-wide simplify",
+  "kind": "what",
+  "question": "Should /simplify remove the BigLoadMemory code if the reader replaces it?",
+  "options": [
+   "Immediately",
+   "Only after the reader is on for a full release",
+   "Never"
+  ],
+  "recommended": 1,
+  "why": "BigLoadMemory serves other readers and the fallback.",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0184",
+  "item": "Performance",
+  "topic": "App-wide simplify",
+  "kind": "what",
+  "question": "Should the review of simplify changes be self-review or a reviewer pass?",
+  "options": [
+   "Self-review",
+   "None",
+   "A reviewer pass over the whole second pass diff, once"
+  ],
+  "recommended": 2,
+  "why": "A behaviour change hides well in refactors; one pass per task is the rule.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0185",
+  "item": "Performance",
+  "topic": "App-wide simplify",
+  "kind": "when",
+  "question": "When does the second /simplify run?",
+  "options": [
+   "After the reader's switch is on and before the final table",
+   "Before the reader",
+   "At release"
+  ],
+  "recommended": 0,
+  "why": "Simplifying before would be undone by the reader.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0186",
+  "item": "Performance",
+  "topic": "App-wide simplify",
+  "kind": "what",
+  "question": "Does /simplify include the XAML files?",
+  "options": [
+   "No",
+   "Yes with tests",
+   "Yes, but checked with a build and a live look only"
+  ],
+  "recommended": 2,
+  "why": "The owner rules check the App and XAML with a build and a live look.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0187",
+  "item": "Performance",
+  "topic": "App-wide simplify",
+  "kind": "how",
+  "question": "How is \"no behaviour change\" proven for the App folders?",
+  "options": [
+   "A build, the 13 budget tests and the hidden-desktop script with zero problem reports",
+   "Build only",
+   "Manual use"
+  ],
+  "recommended": 0,
+  "why": "The App has no Core-style tests, so the script is the check.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner); BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0188",
+  "item": "Performance",
+  "topic": "Other budgets",
+  "kind": "what",
+  "question": "Is the accepted Repeat Selected time of 1.2 s on the whole song kept?",
+  "options": [
+   "Fix to under 1 s",
+   "Keep it accepted and listed",
+   "Remove the tool"
+  ],
+  "recommended": 1,
+  "why": "The owner accepted it earlier; it passed in the result as accepted.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0189",
+  "item": "Performance",
+  "topic": "Other budgets",
+  "kind": "what",
+  "question": "Should the score tools and Undo budgets be rechecked after the reader?",
+  "options": [
+   "Yes, one run of the 66-tool table on the 1000-bar song",
+   "No",
+   "Only the slowest ten"
+  ],
+  "recommended": 0,
+  "why": "The reader changes the model's construction, which may change tool speed.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0190",
+  "item": "Performance",
+  "topic": "Other budgets",
+  "kind": "what",
+  "question": "What limit applies to a tool on a 5000-bar song?",
+  "options": [
+   "Under 1 s",
+   "Under 5 s, listed, not a budget",
+   "None"
+  ],
+  "recommended": 1,
+  "why": "The 1 s budget is for the 1000-bar song.",
+  "source": "docs/perf/CORPUS.md; docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0191",
+  "item": "Performance",
+  "topic": "Other budgets",
+  "kind": "what",
+  "question": "Should the Editor key-to-screen budget of 50 ms p95 be rechecked?",
+  "options": [
+   "No",
+   "Only the type-a-fret case",
+   "Yes, rerun the hidden-desktop script once at the end"
+  ],
+  "recommended": 2,
+  "why": "It passed at 12-39 ms but was measured before any reader work.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0192",
+  "item": "Performance",
+  "topic": "Other budgets",
+  "kind": "what",
+  "question": "Is the Play budget of 30 ms kept?",
+  "options": [
+   "Remeasure",
+   "Keep and do not remeasure unless Playback code changes",
+   "Drop"
+  ],
+  "recommended": 1,
+  "why": "Playback is not in the reader's path.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0193",
+  "item": "Performance",
+  "topic": "Other budgets",
+  "kind": "what",
+  "question": "Is the MIDI keyboard budget kept?",
+  "options": [
+   "Remeasure",
+   "Drop",
+   "Keep, no remeasure"
+  ],
+  "recommended": 2,
+  "why": "The Core figure is 0.005 ms; unrelated to reading songs.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0194",
+  "item": "Performance",
+  "topic": "Other budgets",
+  "kind": "what",
+  "question": "Should the startup budget be rechecked after the reader?",
+  "options": [
+   "Yes, one cold start run, because a bigger Core can slow JIT",
+   "No",
+   "Only with ReadyToRun off"
+  ],
+  "recommended": 0,
+  "why": "The reader is new code and ReadyToRun was added (+41 MB zip) for start.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0195",
+  "item": "Performance",
+  "topic": "Other budgets",
+  "kind": "what",
+  "question": "Does a bigger release zip size matter?",
+  "options": [
+   "No limit",
+   "Under 100 MB",
+   "Keep the full zip under 150 MB"
+  ],
+  "recommended": 2,
+  "why": "The ReadyToRun change added 41 MB; the current size was not checked.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0196",
+  "item": "Performance",
+  "topic": "Other budgets",
+  "kind": "what",
+  "question": "Should the Demo edition have its own perf figures?",
+  "options": [
+   "No, same code and same budgets",
+   "Yes, a Demo run",
+   "Only the open time"
+  ],
+  "recommended": 0,
+  "why": "The Demo differs by a 10-song save limit.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0197",
+  "item": "Performance",
+  "topic": "Other budgets",
+  "kind": "what",
+  "question": "Should the Audio add-on's run time be part of this decision?",
+  "options": [
+   "A budget of at most baseline",
+   "Only measured and listed, no budget",
+   "Out of scope"
+  ],
+  "recommended": 1,
+  "why": "The add-on stays 2.0.0 and BATCH names its run time.",
+  "source": "tasks/SS-PERF-BATCH.json"
+ },
+ {
+  "id": "PF-0198",
+  "item": "Performance",
+  "topic": "Other budgets",
+  "kind": "what",
+  "question": "How is the watch folder rescan cost judged?",
+  "options": [
+   "Keep as the baseline, listed once",
+   "New budget",
+   "Out of scope"
+  ],
+  "recommended": 0,
+  "why": "BATCH names watch-folder rescans, and no miss was recorded.",
+  "source": "tasks/SS-PERF-BATCH.json"
+ },
+ {
+  "id": "PF-0199",
+  "item": "Performance",
+  "topic": "Other budgets",
+  "kind": "what",
+  "question": "How is the catalog build cost judged?",
+  "options": [
+   "New budget",
+   "Keep as the baseline, listed once",
+   "Out of scope"
+  ],
+  "recommended": 1,
+  "why": "BATCH names the catalog build, and no miss was recorded.",
+  "source": "tasks/SS-PERF-BATCH.json"
+ },
+ {
+  "id": "PF-0200",
+  "item": "Performance",
+  "topic": "Other budgets",
+  "kind": "what",
+  "question": "Is PDF sheet rendering speed a budget?",
+  "options": [
+   "New budget",
+   "Out of scope",
+   "At least the baseline, listed per preset"
+  ],
+  "recommended": 2,
+  "why": "The batch task names it; only \"at least baseline\" exists.",
+  "source": "tasks/SS-PERF-BATCH.json"
+ },
+ {
+  "id": "PF-0201",
+  "item": "Performance",
+  "topic": "Other budgets",
+  "kind": "what",
+  "question": "How is a regression after 2.6.0 caught later?",
+  "options": [
+   "At release only",
+   "The budget tests run in the end-of-stage full suite with the variable on",
+   "Never"
+  ],
+  "recommended": 1,
+  "why": "A guard that is never run does not guard.",
+  "source": "tests/GuitarProWizard.Tests/Budgets, MAINTAINING.md"
+ },
+ {
+  "id": "PF-0202",
+  "item": "Performance",
+  "topic": "Soak",
+  "kind": "how",
+  "question": "Is the one-hour soak repeated after the reader?",
+  "options": [
+   "The full hour",
+   "No",
+   "Yes, a 30-minute soak with the reader on, including 20 big-song opens"
+  ],
+  "recommended": 2,
+  "why": "The earlier soak found a backup freeze; a reader changes the open path.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0203",
+  "item": "Performance",
+  "topic": "Soak",
+  "kind": "how",
+  "question": "What is checked in the soak?",
+  "options": [
+   "Memory growth, freezes over 100 ms, problem reports and crashes",
+   "Crashes only",
+   "Memory only"
+  ],
+  "recommended": 0,
+  "why": "These were the earlier soak's checks.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0204",
+  "item": "Performance",
+  "topic": "Soak",
+  "kind": "how",
+  "question": "Which songs does the soak open?",
+  "options": [
+   "Only the 1000-bar song",
+   "Library songs only",
+   "The ten biggest .gp songs, the stress songs and five damaged files in rotation"
+  ],
+  "recommended": 2,
+  "why": "It must hit the reader's edge cases.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0205",
+  "item": "Performance",
+  "topic": "Soak",
+  "kind": "how",
+  "question": "Where does the soak run?",
+  "options": [
+   "On the hidden desktop through the existing script",
+   "Visible desktop",
+   "In a test"
+  ],
+  "recommended": 0,
+  "why": "The owner does no hands-on steps.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0206",
+  "item": "Performance",
+  "topic": "Soak",
+  "kind": "what",
+  "question": "What pass line does the soak have?",
+  "options": [
+   "0 crashes only",
+   "0 crashes, 0 problem reports, growth under 10%",
+   "Any result"
+  ],
+  "recommended": 1,
+  "why": "It mirrors the 50-song limit.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0207",
+  "item": "Performance",
+  "topic": "Cover",
+  "kind": "what",
+  "question": "Should the \"Opening…\" cover be redesigned?",
+  "options": [
+   "No: keep the word and the one \"…\" sign",
+   "Add a progress bar",
+   "Add the song name"
+  ],
+  "recommended": 0,
+  "why": "The owner wants a lean app; the cover exists.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0208",
+  "item": "Performance",
+  "topic": "Cover",
+  "kind": "what",
+  "question": "What happens to the user's clicks while the cover shows?",
+  "options": [
+   "Queued and run after",
+   "Ignored, with the cover blocking them",
+   "Cancel the open"
+  ],
+  "recommended": 1,
+  "why": "A queue could run edits on the wrong song.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0209",
+  "item": "Performance",
+  "topic": "Cover",
+  "kind": "what",
+  "question": "Can the user cancel a big open?",
+  "options": [
+   "Escape key cancels",
+   "A Cancel button",
+   "No: it is short, and there is no cancel"
+  ],
+  "recommended": 2,
+  "why": "A cancel path for a 1 s step adds code and bugs.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0210",
+  "item": "Performance",
+  "topic": "Cover",
+  "kind": "what",
+  "question": "Should the cover also show for the first Editor page visit?",
+  "options": [
+   "Yes",
+   "No: build the page on idle instead",
+   "Only when over 150 ms"
+  ],
+  "recommended": 1,
+  "why": "A cover would add a visible step to something we can hide.",
+  "source": "tasks/SS-PERF-FREEZE.json resume_note"
+ },
+ {
+  "id": "PF-0211",
+  "item": "Performance",
+  "topic": "Cover",
+  "kind": "what",
+  "question": "Should opening a second big song while one loads be allowed?",
+  "options": [
+   "Yes, parallel",
+   "Cancel the first",
+   "No: the second waits for the first"
+  ],
+  "recommended": 2,
+  "why": "The import lock allows one read at a time.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0212",
+  "item": "Performance",
+  "topic": "Cover",
+  "kind": "what",
+  "question": "Should dropping many files into the window load them one at a time?",
+  "options": [
+   "Yes, in order, each with the cover",
+   "Only the first",
+   "In parallel"
+  ],
+  "recommended": 0,
+  "why": "Same lock; order matches how users drop files.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0213",
+  "item": "Performance",
+  "topic": "Guide",
+  "kind": "what",
+  "question": "Does the guide change for this item?",
+  "options": [
+   "A line on big songs",
+   "A \"Performance\" chapter",
+   "No change: the app looks the same"
+  ],
+  "recommended": 2,
+  "why": "Users should not need to know the reader; the owner wants a lean guide.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0214",
+  "item": "Performance",
+  "topic": "Guide",
+  "kind": "what",
+  "question": "Should the app show a message when it fell back to alphaTab's reader?",
+  "options": [
+   "No, only perf.log",
+   "A status line",
+   "A warning"
+  ],
+  "recommended": 0,
+  "why": "A silent fallback keeps the app calm.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0215",
+  "item": "Performance",
+  "topic": "Guide",
+  "kind": "what",
+  "question": "Is perf.log's location and content documented for users?",
+  "options": [
+   "In the guide",
+   "In MAINTAINING.md only, not the guide",
+   "Not documented"
+  ],
+  "recommended": 1,
+  "why": "It is a developer aid.",
+  "source": "MAINTAINING.md"
+ },
+ {
+  "id": "PF-0216",
+  "item": "Performance",
+  "topic": "Guide",
+  "kind": "what",
+  "question": "Do the release notes mention the reader?",
+  "options": [
+   "One plain line if it is on: \"Big songs open faster and use less memory\"",
+   "No line",
+   "A detailed note"
+  ],
+  "recommended": 0,
+  "why": "Users see speed, not parsers; no figures per the store rules.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0217",
+  "item": "Performance",
+  "topic": "Docs",
+  "kind": "what",
+  "question": "Which doc records the final decision?",
+  "options": [
+   "A new file",
+   "A new section \"Owner decision\" in RESULT-SS-PERF.md with the date",
+   "The task files only"
+  ],
+  "recommended": 1,
+  "why": "One result file with the table keeps the story in one place.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0218",
+  "item": "Performance",
+  "topic": "Docs",
+  "kind": "what",
+  "question": "Are the three tasks' resume_notes rewritten?",
+  "options": [
+   "Kept",
+   "Deleted",
+   "Yes, replaced by the decision and the outcome line"
+  ],
+  "recommended": 2,
+  "why": "Old notes would mislead a reader later.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0219",
+  "item": "Performance",
+  "topic": "Docs",
+  "kind": "what",
+  "question": "Should the docs/perf folder gain a README?",
+  "options": [
+   "Yes",
+   "No: the result and corpus files explain it",
+   "Only a list"
+  ],
+  "recommended": 1,
+  "why": "The rules say no extra docs unless needed.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0220",
+  "item": "Performance",
+  "topic": "Docs",
+  "kind": "what",
+  "question": "Is the BASELINE-2.5.0.md kept after the reader?",
+  "options": [
+   "Deleted",
+   "Archived",
+   "Kept unchanged as the baseline"
+  ],
+  "recommended": 2,
+  "why": "It is the \"before\" of every table.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0221",
+  "item": "Performance",
+  "topic": "Process",
+  "kind": "how",
+  "question": "Which agent kinds do the reader work?",
+  "options": [
+   "Implementer agents for pieces, the reviewer agent for the review, Opus for comparison failures",
+   "The main session alone",
+   "Only implementers"
+  ],
+  "recommended": 0,
+  "why": "The agent rules assign model and effort by task.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0222",
+  "item": "Performance",
+  "topic": "Process",
+  "kind": "how",
+  "question": "How many writer agents run at once on the reader?",
+  "options": [
+   "One",
+   "Four",
+   "Two, as the heavy-slot limit allows"
+  ],
+  "recommended": 2,
+  "why": "This PC has two heavy slots.",
+  "source": "rules/machine.md (this PC)"
+ },
+ {
+  "id": "PF-0223",
+  "item": "Performance",
+  "topic": "Process",
+  "kind": "how",
+  "question": "How is the reader split into tasks?",
+  "options": [
+   "Seven tasks under 300 lines each: tables, tracks, bars, notes and effects, drums, comparison, switch",
+   "One task",
+   "Three tasks"
+  ],
+  "recommended": 0,
+  "why": "The task rules limit size to about 300 changed lines.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0224",
+  "item": "Performance",
+  "topic": "Process",
+  "kind": "how",
+  "question": "How is the work committed?",
+  "options": [
+   "One commit at the end",
+   "One commit per task after its scoped tests and the review fixes",
+   "Each file"
+  ],
+  "recommended": 1,
+  "why": "The git rules ask small atomic commits.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0225",
+  "item": "Performance",
+  "topic": "Process",
+  "kind": "how",
+  "question": "Where does the reader branch live?",
+  "options": [
+   "A branch in the app repo, merged by the main session after the comparison",
+   "On main directly",
+   "A fork"
+  ],
+  "recommended": 0,
+  "why": "Safe to drop if it fails; the parked branch is a precedent.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0226",
+  "item": "Performance",
+  "topic": "Process",
+  "kind": "how",
+  "question": "Which branch name?",
+  "options": [
+   "perf-reader",
+   "perf-gpif-reader",
+   "gpif-streaming"
+  ],
+  "recommended": 1,
+  "why": "A short name with the item prefix.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0227",
+  "item": "Performance",
+  "topic": "Process",
+  "kind": "how",
+  "question": "Is a push needed after the decision?",
+  "options": [
+   "No push",
+   "Push each commit",
+   "Push main after the tasks close, no force push"
+  ],
+  "recommended": 2,
+  "why": "Push is ask-first; the owner can answer once here.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0228",
+  "item": "Performance",
+  "topic": "Process",
+  "kind": "when",
+  "question": "Which deadline applies to the reader?",
+  "options": [
+   "No deadline",
+   "One working day for the checks and plan, then a date from measured steps for the build",
+   "One week"
+  ],
+  "recommended": 1,
+  "why": "The estimate skill uses measured step times.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0229",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "How are numbers and decimals parsed?",
+  "options": [
+   "Current culture",
+   "Whatever XmlReader gives",
+   "Invariant culture everywhere, with a test run under a Greek culture"
+  ],
+  "recommended": 2,
+  "why": "The owner's PC may use Greek settings; wrong culture breaks tempo values.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0230",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "How are text values kept in memory?",
+  "options": [
+   "Interned for repeated names (instrument names, effects), not for lyrics",
+   "Never interned",
+   "Always interned"
+  ],
+  "recommended": 0,
+  "why": "Repeated strings dominate the tree's cost; interning cuts it without a cache.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0231",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "Does the reader use pooled buffers (ArrayPool) or plain arrays?",
+  "options": [
+   "ArrayPool for text buffers",
+   "Spans only",
+   "Plain arrays and small objects, no pooling"
+  ],
+  "recommended": 2,
+  "why": "Simple code first; pooling only if the trace shows a need.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0232",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "Does the reader run as one thread per song or use several threads?",
+  "options": [
+   "One thread per song, many songs in parallel for batches",
+   "Several threads per song",
+   "One at a time"
+  ],
+  "recommended": 0,
+  "why": "Parsing is serial; batches gain from songs in parallel if the model is free of global ids.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0233",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "Are alphaTab's global id counters avoidable?",
+  "options": [
+   "Keep the lock only",
+   "Check alphaTab's source for a reset-free way, else keep the lock",
+   "Patch alphaTab"
+  ],
+  "recommended": 1,
+  "why": "If ids can be set per song the lock goes and batches speed up (not checked).",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0234",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "How does the reader build Score, Track, Staff, Bar, Voice, Beat and Note objects?",
+  "options": [
+   "Through alphaTab's public classes and finish with its own finish step (score.Finish)",
+   "Reflection",
+   "Own classes copied in"
+  ],
+  "recommended": 0,
+  "why": "Public classes keep the writer and the rest of the app working.",
+  "source": "src/GuitarProWizard.Core/Loading/ScoreReader.cs, BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0235",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "Which alphaTab finishing step must run after building the model?",
+  "options": [
+   "None",
+   "The same finish and fix steps as the importer (RenderStyle, ids, ties, bends), compared in a test",
+   "Only ties"
+  ],
+  "recommended": 1,
+  "why": "alphaTab's importer runs them; skipping them gives a different model.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0236",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "How does the reader deal with GPIF properties stored as name/value pairs?",
+  "options": [
+   "Store them all",
+   "A switch statement per element",
+   "Read each property into the model by a table of names, unknown names skipped"
+  ],
+  "recommended": 2,
+  "why": "A name table is easier to review and extend.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0237",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "Does the reader keep a source line number for error messages?",
+  "options": [
+   "No",
+   "Yes, the XmlReader line number in the log only",
+   "In user messages"
+  ],
+  "recommended": 1,
+  "why": "It helps debugging without changing messages the user sees.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0238",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "How is cancellation handled?",
+  "options": [
+   "Pass one through",
+   "Cancel on window close",
+   "No cancellation token; the read is short"
+  ],
+  "recommended": 2,
+  "why": "A token adds a parameter to every method for no user value.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0239",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "Is the reader async?",
+  "options": [
+   "No: synchronous, called on a pool thread by the open",
+   "Async",
+   "Mixed"
+  ],
+  "recommended": 0,
+  "why": "Reading is CPU work; async adds nothing.",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0240",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "How is a very large unpacked file (over 200 MB) refused?",
+  "options": [
+   "New limit",
+   "No limit",
+   "Same NestingGuard limit with the same message"
+  ],
+  "recommended": 2,
+  "why": "The guard is tested and the message known.",
+  "source": "NestingGuard.cs"
+ },
+ {
+  "id": "PF-0241",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "How is memory returned after the open if the reader holds no tree?",
+  "options": [
+   "No forced compacting collect for songs read by the reader",
+   "Keep the forced collect",
+   "Collect only over 500 MB"
+  ],
+  "recommended": 0,
+  "why": "The collect existed to return alphaTab's tree; with no tree it is waste.",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0242",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "Is the no-GC region used with the reader?",
+  "options": [
+   "Yes",
+   "No; the reader allocates little",
+   "Only for songs over 20 MB"
+  ],
+  "recommended": 1,
+  "why": "A region reserves memory; a small allocation needs none.",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0243",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "How is the GC latency mode treated during a read?",
+  "options": [
+   "Left as is (sustained low latency during play)",
+   "Set to batch",
+   "Set to low latency"
+  ],
+  "recommended": 0,
+  "why": "The sound thread holds it; changing it would break playback.",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0244",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "how",
+  "question": "Does the reader need the same warm-up as alphaTab (static constructor in ScoreReader)?",
+  "options": [
+   "None",
+   "Run one tiny .gp through the reader at the warm-up, on the same thread",
+   "Warm up on a pool thread"
+  ],
+  "recommended": 1,
+  "why": "The warm-up exists for first-use tables and JIT; the first open was 3.5 s.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0245",
+  "item": "Performance",
+  "topic": "Reader internals",
+  "kind": "what",
+  "question": "Should the warm-up move after the first window so the start time stays under 1.5 s?",
+  "options": [
+   "Keep it in the static constructor",
+   "Drop it",
+   "Yes, on idle after the window shows, as other warm-ups do"
+  ],
+  "recommended": 2,
+  "why": "Start passed at 1.15 s with warm-ups after the first window.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0246",
+  "item": "Performance",
+  "topic": "Compatibility",
+  "kind": "what",
+  "question": "Which Guitar Pro versions must the comparison include?",
+  "options": [
+   "Library only",
+   "7.0, 7.5, 8.0 and 8.1 files, generated or from the library",
+   "8.x only"
+  ],
+  "recommended": 1,
+  "why": "The version split in the library was not checked; the comparison must find the oldest and newest.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0247",
+  "item": "Performance",
+  "topic": "Compatibility",
+  "kind": "what",
+  "question": "What if the library has no GP 8.1 file?",
+  "options": [
+   "Skip",
+   "Ask the owner for one",
+   "Make one with alphaTab's writer and say so in the result"
+  ],
+  "recommended": 2,
+  "why": "The owner does no hands-on steps; a generated file gives a check.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0248",
+  "item": "Performance",
+  "topic": "Compatibility",
+  "kind": "what",
+  "question": "Does a song saved by ScoreShaper's own writer go through the reader on reopen?",
+  "options": [
+   "Yes: compare every saved-and-reopened song as part of the test",
+   "No",
+   "Only by hand"
+  ],
+  "recommended": 0,
+  "why": "Round trips are the most common real path.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0249",
+  "item": "Performance",
+  "topic": "Compatibility",
+  "kind": "what",
+  "question": "Do .gp files from other tools (TuxGuitar, MuseScore export) matter?",
+  "options": [
+   "No",
+   "Yes, as a goal",
+   "Include two of them in the comparison, if present in the library"
+  ],
+  "recommended": 2,
+  "why": "The library may carry them; the count was not checked.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0250",
+  "item": "Performance",
+  "topic": "Compatibility",
+  "kind": "what",
+  "question": "Is a song with a huge number of tracks (over 40) a case?",
+  "options": [
+   "Yes, a 40-track generated file",
+   "No",
+   "Only 20"
+  ],
+  "recommended": 0,
+  "why": "The corpus has wide-20; the Editor tab list may behave differently.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0251",
+  "item": "Performance",
+  "topic": "Compatibility",
+  "kind": "what",
+  "question": "Is a song with over 10 MB of unpacked text (not 200 MB) a case?",
+  "options": [
+   "No",
+   "Yes, the 10,000-bar generated song",
+   "Only the existing 5000-bar"
+  ],
+  "recommended": 1,
+  "why": "The reader must scale linearly; the biggest real song is smaller.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0252",
+  "item": "Performance",
+  "topic": "Compatibility",
+  "kind": "what",
+  "question": "Does the reader need to handle Windows file locks and read-only files?",
+  "options": [
+   "The same as today: read all bytes first, then parse",
+   "Stream from the file",
+   "Copy to temp"
+  ],
+  "recommended": 0,
+  "why": "Reading all bytes first avoids locking a file for a second; the zip is unpacked from bytes.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0253",
+  "item": "Performance",
+  "topic": "Compatibility",
+  "kind": "what",
+  "question": "Should the reader read from a stream of the file instead of the byte array?",
+  "options": [
+   "Yes, from the file",
+   "No, keep the byte array",
+   "Only above 50 MB"
+  ],
+  "recommended": 1,
+  "why": "Byte arrays are the existing shape of ScoreSource and the fallback.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0254",
+  "item": "Performance",
+  "topic": "Editor memory",
+  "kind": "what",
+  "question": "Where does the 456 MB Editor peak with the 1000-bar song come from?",
+  "options": [
+   "Assume the model",
+   "Skip",
+   "Measure it by category (model, undo, overview, bitmaps, alphaTab renderers) once before the decision is final"
+  ],
+  "recommended": 2,
+  "why": "If the model is small the reader helps little; if renderers dominate, another fix is needed.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0255",
+  "item": "Performance",
+  "topic": "Editor memory",
+  "kind": "what",
+  "question": "How big may the undo history grow?",
+  "options": [
+   "Keep as is",
+   "Measure it on a one-hour soak and limit it by memory, not count, if growth shows",
+   "Fixed 100 steps"
+  ],
+  "recommended": 1,
+  "why": "Undo steps may hold whole bars; no growth found in the soak.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0256",
+  "item": "Performance",
+  "topic": "Editor memory",
+  "kind": "what",
+  "question": "Should unused songs' renderers be freed when switching songs?",
+  "options": [
+   "Keep cached",
+   "Free after 5 minutes",
+   "Free them at song close, tested in the 50-song loop"
+  ],
+  "recommended": 2,
+  "why": "The loop shows 0% live heap growth; no change needed unless it grows.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0257",
+  "item": "Performance",
+  "topic": "Editor memory",
+  "kind": "what",
+  "question": "Are the piano roll bitmaps bounded?",
+  "options": [
+   "Yes, bounded by a fixed number of visible tiles, measured at 10,000 bars",
+   "Unbounded",
+   "Free on page change"
+  ],
+  "recommended": 0,
+  "why": "The task names roll and overlay bitmaps as leak candidates.",
+  "source": "tasks/SS-PERF-MEMORY.json"
+ },
+ {
+  "id": "PF-0258",
+  "item": "Performance",
+  "topic": "Editor memory",
+  "kind": "what",
+  "question": "How long is the recording test for memory?",
+  "options": [
+   "1 minute",
+   "1 hour",
+   "10 minutes from fake MIDI input, as the task says"
+  ],
+  "recommended": 2,
+  "why": "The task names a 10-minute recording.",
+  "source": "tasks/SS-PERF-MEMORY.json"
+ },
+ {
+  "id": "PF-0259",
+  "item": "Performance",
+  "topic": "Editor memory",
+  "kind": "what",
+  "question": "Is the recorded take memory-capped?",
+  "options": [
+   "Yes: a take over 60 minutes is stored on disk in a temp file",
+   "No",
+   "Cap at 10 minutes"
+  ],
+  "recommended": 0,
+  "why": "A long take is rare; a disk store is more work than needed unless the measure shows growth.",
+  "source": "tasks/SS-PERF-MEMORY.json"
+ },
+ {
+  "id": "PF-0260",
+  "item": "Performance",
+  "topic": "Editor memory",
+  "kind": "what",
+  "question": "Does the Editor keep several songs at once (tabs)?",
+  "options": [
+   "Assume one",
+   "Check the tab count in the app and test the memory with 5 big songs open",
+   "Limit to 3"
+  ],
+  "recommended": 1,
+  "why": "The Editor's tab behaviour was not checked here.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0261",
+  "item": "Performance",
+  "topic": "Editor memory",
+  "kind": "what",
+  "question": "Should memory be shown to the user (a status number)?",
+  "options": [
+   "No, never",
+   "In the status bar",
+   "In settings"
+  ],
+  "recommended": 0,
+  "why": "The owner wants a lean app.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0262",
+  "item": "Performance",
+  "topic": "Editor memory",
+  "kind": "what",
+  "question": "Does a low-memory warning exist?",
+  "options": [
+   "A warning at 80% RAM",
+   "No new warning; out-of-memory gives the plain open error",
+   "A setting"
+  ],
+  "recommended": 1,
+  "why": "A warning adds UI for a rare case.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0263",
+  "item": "Performance",
+  "topic": "Library memory",
+  "kind": "what",
+  "question": "Is a library of 1,163 songs held open in the Library window at once?",
+  "options": [
+   "Keep scores",
+   "Page them",
+   "Check whether the Library window keeps the songs; keep only facts (SongFacts) not scores"
+  ],
+  "recommended": 2,
+  "why": "SongFacts exists in Library; keeping only facts bounds memory.",
+  "source": "Library/SongFacts.cs"
+ },
+ {
+  "id": "PF-0264",
+  "item": "Performance",
+  "topic": "Library memory",
+  "kind": "what",
+  "question": "How big is the catalog of facts per song?",
+  "options": [
+   "Not measured",
+   "Measure and list it once in the result",
+   "Limit it"
+  ],
+  "recommended": 1,
+  "why": "Catalog memory scales with library size, unlike open songs.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0265",
+  "item": "Performance",
+  "topic": "Library memory",
+  "kind": "what",
+  "question": "Is the library scan streamed or loaded first?",
+  "options": [
+   "Load all",
+   "In groups of 50",
+   "Streamed: one song at a time, then dropped"
+  ],
+  "recommended": 2,
+  "why": "Streaming keeps memory flat; the library run's 2 GB suggests something is kept (not checked).",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0266",
+  "item": "Performance",
+  "topic": "Library memory",
+  "kind": "what",
+  "question": "Does the Library window freeze when it scans 1,163 songs?",
+  "options": [
+   "It must not: scan on pool threads and update in groups",
+   "Accept",
+   "Scan on start only"
+  ],
+  "recommended": 0,
+  "why": "The freeze budget is for every scenario.",
+  "source": "tasks/SS-PERF-FREEZE.json resume_note"
+ },
+ {
+  "id": "PF-0267",
+  "item": "Performance",
+  "topic": "Library memory",
+  "kind": "what",
+  "question": "Which Library check presets are rerun after changes?",
+  "options": [
+   "Two",
+   "One",
+   "All six, once at the end, plus the sample after each step"
+  ],
+  "recommended": 2,
+  "why": "All six exist in measure-library-run.ps1.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0268",
+  "item": "Performance",
+  "topic": "Library memory",
+  "kind": "what",
+  "question": "Is the library scan result cached on disk to speed later runs?",
+  "options": [
+   "No: a cache can be wrong and adds files",
+   "Yes, a cache file",
+   "Only in the watch folder"
+  ],
+  "recommended": 0,
+  "why": "The owner rules want a lean app and exact results.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0269",
+  "item": "Performance",
+  "topic": "Library memory",
+  "kind": "what",
+  "question": "How are songs with unreadable names or paths over 260 characters handled in the run?",
+  "options": [
+   "Skip them",
+   "The same as today: they fail with the plain message",
+   "Repair the name"
+  ],
+  "recommended": 1,
+  "why": "Windows path limits are existing behaviour (not checked).",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0270",
+  "item": "Performance",
+  "topic": "PerfLog",
+  "kind": "what",
+  "question": "Is perf.log kept in the released app?",
+  "options": [
+   "Yes, off unless a developer switch is set, as now (to be checked)",
+   "Always on",
+   "Removed in release"
+  ],
+  "recommended": 0,
+  "why": "PerfLog.cs exists with load kinds; its release behaviour was not checked.",
+  "source": "PerfLog.cs"
+ },
+ {
+  "id": "PF-0271",
+  "item": "Performance",
+  "topic": "PerfLog",
+  "kind": "what",
+  "question": "Does the reader write its own lines to perf.log?",
+  "options": [
+   "Per-element lines",
+   "Only the read time and a fallback line",
+   "None"
+  ],
+  "recommended": 1,
+  "why": "Per-element lines would cost time and file size.",
+  "source": "PerfLog.cs"
+ },
+ {
+  "id": "PF-0272",
+  "item": "Performance",
+  "topic": "PerfLog",
+  "kind": "what",
+  "question": "How long is perf.log kept?",
+  "options": [
+   "Never cut",
+   "Deleted at close",
+   "Cut to the last 1 MB at start"
+  ],
+  "recommended": 2,
+  "why": "An uncapped log grows forever.",
+  "source": "PerfLog.cs"
+ },
+ {
+  "id": "PF-0273",
+  "item": "Performance",
+  "topic": "PerfLog",
+  "kind": "what",
+  "question": "Does the heartbeat probe stay in release builds?",
+  "options": [
+   "Remove",
+   "Yes, a light timer used only when the log is on",
+   "Always on"
+  ],
+  "recommended": 1,
+  "why": "The hidden-desktop script needs it in the same build as users get.",
+  "source": "PerfProbes.cs"
+ },
+ {
+  "id": "PF-0274",
+  "item": "Performance",
+  "topic": "PerfLog",
+  "kind": "what",
+  "question": "Is any performance data sent anywhere?",
+  "options": [
+   "Anonymous counts",
+   "Only on crash",
+   "No: nothing leaves the PC"
+  ],
+  "recommended": 2,
+  "why": "The owner has no analytics and no account system (store is itch.io only).",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0275",
+  "item": "Performance",
+  "topic": "Review",
+  "kind": "what",
+  "question": "How many findings from the Opus review must be fixed?",
+  "options": [
+   "All of them, every severity, one fix round",
+   "Critical only",
+   "Critical and High"
+  ],
+  "recommended": 0,
+  "why": "The review rules say all findings go into one fix round.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0276",
+  "item": "Performance",
+  "topic": "Review",
+  "kind": "what",
+  "question": "What does the reviewer look at first?",
+  "options": [
+   "Style",
+   "Performance",
+   "Comparison gaps: fields the reader skips that alphaTab reads"
+  ],
+  "recommended": 2,
+  "why": "A missing field is silent data loss.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0277",
+  "item": "Performance",
+  "topic": "Review",
+  "kind": "what",
+  "question": "Does the reviewer run the comparison itself?",
+  "options": [
+   "Yes, on the 201 .gp songs through the heavy-job tool",
+   "No, only reads code",
+   "Only on a sample"
+  ],
+  "recommended": 0,
+  "why": "A review without the check can miss differences.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0278",
+  "item": "Performance",
+  "topic": "Review",
+  "kind": "what",
+  "question": "Is a second review round allowed?",
+  "options": [
+   "Always",
+   "Only if a Critical or High was fixed, at most once",
+   "Never"
+  ],
+  "recommended": 1,
+  "why": "The rule: a re-review runs only after Critical or High fixes.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0279",
+  "item": "Performance",
+  "topic": "Review",
+  "kind": "what",
+  "question": "Does an independent second reader (a different model) check the comparison list?",
+  "options": [
+   "No, the comparison itself is the check",
+   "Yes",
+   "Only for failures"
+  ],
+  "recommended": 0,
+  "why": "The comparison is a program, not a judgement.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0280",
+  "item": "Performance",
+  "topic": "Review",
+  "kind": "what",
+  "question": "Who confirms the final table?",
+  "options": [
+   "The owner",
+   "The main session, from the measure files, no owner step",
+   "The reviewer"
+  ],
+  "recommended": 1,
+  "why": "The owner does no hands-on steps; the table comes from files.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0281",
+  "item": "Performance",
+  "topic": "Save and backup",
+  "kind": "what",
+  "question": "Is the save of the 1000-bar song a freeze case?",
+  "options": [
+   "Accept up to 500 ms",
+   "Not measured",
+   "Measure it and keep it under 100 ms on the window thread, the write on a pool thread"
+  ],
+  "recommended": 2,
+  "why": "The task names saves among the long UI pieces; no save figure is in the result.",
+  "source": "tasks/SS-PERF-FREEZE.json"
+ },
+ {
+  "id": "PF-0282",
+  "item": "Performance",
+  "topic": "Save and backup",
+  "kind": "what",
+  "question": "Is the 5-minute backup (made on a pool thread) kept?",
+  "options": [
+   "Make it every 10 minutes",
+   "Yes, with the fallback to the window thread after 3 spoiled copies",
+   "Remove the fallback"
+  ],
+  "recommended": 1,
+  "why": "The fix was found in the soak and reviewed.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0283",
+  "item": "Performance",
+  "topic": "Save and backup",
+  "kind": "what",
+  "question": "Should the backup skip big songs while the user is typing?",
+  "options": [
+   "No",
+   "Always run",
+   "Yes, wait for 3 seconds without input"
+  ],
+  "recommended": 2,
+  "why": "A copy of 5-7 s on 1000 bars spoils when edits arrive.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0284",
+  "item": "Performance",
+  "topic": "Save and backup",
+  "kind": "what",
+  "question": "How long may a backup take on the 1000-bar song?",
+  "options": [
+   "Under 3 s on the pool thread, listed",
+   "Under 1 s",
+   "No limit"
+  ],
+  "recommended": 0,
+  "why": "It was 5-7 s before the pool thread; the reader may not change it.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0285",
+  "item": "Performance",
+  "topic": "Save and backup",
+  "kind": "what",
+  "question": "Does the reader change the save path?",
+  "options": [
+   "Also stream-writing",
+   "A faster save later",
+   "No, saving stays the alphaTab writer"
+  ],
+  "recommended": 2,
+  "why": "The brief says save what alphaTab can store; writing is separate work.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0286",
+  "item": "Performance",
+  "topic": "Save and backup",
+  "kind": "what",
+  "question": "Should the save also be compared before and after the reader?",
+  "options": [
+   "Yes: saves of ten songs read by both readers are equal",
+   "No",
+   "Only one song"
+  ],
+  "recommended": 0,
+  "why": "The save is the result users keep.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0287",
+  "item": "Performance",
+  "topic": "alphaTab",
+  "kind": "what",
+  "question": "Which version of alphaTab is the base?",
+  "options": [
+   "Update to the newest",
+   "Stay on 1.8.4 for this work",
+   "Update only if it fixes the XML tree"
+  ],
+  "recommended": 1,
+  "why": "An update changes output; the owner needs to approve a package change.",
+  "source": "Core.csproj"
+ },
+ {
+  "id": "PF-0288",
+  "item": "Performance",
+  "topic": "alphaTab",
+  "kind": "what",
+  "question": "Should a newer alphaTab be tested in a separate branch for its speed?",
+  "options": [
+   "Yes, one run of the open and library tables on a branch, no merge unless it wins and is exact",
+   "No",
+   "Merge at once"
+  ],
+  "recommended": 0,
+  "why": "A newer alphaTab might include a streaming reader (not checked).",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0289",
+  "item": "Performance",
+  "topic": "alphaTab",
+  "kind": "what",
+  "question": "Is the licence of alphaTab affected by a reader that fills its model?",
+  "options": [
+   "Copy parts",
+   "Check once: the reader is our own code, with no alphaTab code copied",
+   "Do not check"
+  ],
+  "recommended": 1,
+  "why": "The licence must allow selling; copying alphaTab's parsing code could affect that.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0290",
+  "item": "Performance",
+  "topic": "alphaTab",
+  "kind": "what",
+  "question": "Should the reader be written without reading alphaTab's source code line by line?",
+  "options": [
+   "Port alphaTab's importer",
+   "Any",
+   "It may read the public file format notes and alphaTab's behaviour through tests, no copy"
+  ],
+  "recommended": 2,
+  "why": "A clean approach avoids licence trouble; alphaTab is MPL-2.0 (to be confirmed).",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0291",
+  "item": "Performance",
+  "topic": "alphaTab",
+  "kind": "what",
+  "question": "Is the Guitar Pro file format description available to us?",
+  "options": [
+   "Use outside notes",
+   "Use only what alphaTab writes and reads and test files, no outside documents",
+   "Ask the owner"
+  ],
+  "recommended": 1,
+  "why": "The brief forbids invented facts; test files give the facts.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0292",
+  "item": "Performance",
+  "topic": "alphaTab",
+  "kind": "what",
+  "question": "Can alphaTab's own tree be made cheaper by passing it smaller XML (pre-filter)?",
+  "options": [
+   "No",
+   "Yes as final",
+   "Try once: strip unused elements before alphaTab reads"
+  ],
+  "recommended": 2,
+  "why": "A filter may cut the tree without a full reader; it is also risky (not tried).",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0293",
+  "item": "Performance",
+  "topic": "alphaTab",
+  "kind": "what",
+  "question": "Can the XML be read once into a slim tree, then given to alphaTab's model builder?",
+  "options": [
+   "Check if alphaTab's builder can take a slim tree; if not, no",
+   "Yes",
+   "No"
+  ],
+  "recommended": 0,
+  "why": "The model build and the XML parse may be separable in alphaTab; unknown.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0294",
+  "item": "Performance",
+  "topic": "Measure targets",
+  "kind": "what",
+  "question": "What counts as \"reader worked\" for open time?",
+  "options": [
+   "Under 1 s p50 only",
+   "Any gain",
+   "The 1000-bar song opens in at most 0.9 s p50 and at most 1.2 s max in the app"
+  ],
+  "recommended": 2,
+  "why": "Today 1.34 s p50 and 1.85 s max; the target is a clear step towards the budget.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0295",
+  "item": "Performance",
+  "topic": "Measure targets",
+  "kind": "what",
+  "question": "What counts as \"reader worked\" for memory?",
+  "options": [
+   "The library run peaks at most 1 GB on every preset and the biggest song under 400 MB",
+   "Under 500 MB",
+   "Any gain"
+  ],
+  "recommended": 0,
+  "why": "Targets must be checkable and reachable; 500 MB was judged not reachable.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0296",
+  "item": "Performance",
+  "topic": "Measure targets",
+  "kind": "what",
+  "question": "What counts as \"reader worked\" for freezes?",
+  "options": [
+   "None over 100 ms",
+   "No open freeze over 150 ms on the 1000-bar song and library opens under 100 ms p95",
+   "Any gain"
+  ],
+  "recommended": 1,
+  "why": "The compacting collect is the main part and goes away with no tree.",
+  "source": "tasks/SS-PERF-FREEZE.json resume_note"
+ },
+ {
+  "id": "PF-0297",
+  "item": "Performance",
+  "topic": "Measure targets",
+  "kind": "what",
+  "question": "Is a reader that gains 10% worth its risk?",
+  "options": [
+   "No: it must gain at least 30% in time and 40% in memory",
+   "Yes",
+   "Only memory"
+  ],
+  "recommended": 0,
+  "why": "The reader is several thousand lines; a small gain does not justify it.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0298",
+  "item": "Performance",
+  "topic": "Measure targets",
+  "kind": "what",
+  "question": "Is a smaller gain acceptable if it removes the forced collect?",
+  "options": [
+   "No",
+   "Yes, if freezes drop under 150 ms",
+   "Only if time also drops"
+  ],
+  "recommended": 1,
+  "why": "Freezes are one of the three misses.",
+  "source": "tasks/SS-PERF-FREEZE.json resume_note"
+ },
+ {
+  "id": "PF-0299",
+  "item": "Performance",
+  "topic": "Measure targets",
+  "kind": "what",
+  "question": "What if the reader matches memory but is slower to open?",
+  "options": [
+   "Accept",
+   "Make it a setting",
+   "Not acceptable: both must pass"
+  ],
+  "recommended": 2,
+  "why": "The parked branch's trade-off already failed once.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0300",
+  "item": "Performance",
+  "topic": "Measure targets",
+  "kind": "what",
+  "question": "How is the 1000-bar target scaled to the 5000-bar song?",
+  "options": [
+   "No target",
+   "Linear: five times the 1000-bar time at most",
+   "Same as 1000"
+  ],
+  "recommended": 1,
+  "why": "A streaming reader should scale linearly; the tree does not.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0301",
+  "item": "Performance",
+  "topic": "Measure targets",
+  "kind": "what",
+  "question": "Are all 2.5.0 budgets that passed locked in as guard tests?",
+  "options": [
+   "Add more",
+   "Remove some",
+   "Yes, the 13 budget tests stay and cover the reader too"
+  ],
+  "recommended": 2,
+  "why": "They were proved to fail on a slowdown.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0302",
+  "item": "Performance",
+  "topic": "Release",
+  "kind": "what",
+  "question": "Which store builds carry the reader?",
+  "options": [
+   "Full and Demo, uploaded with butler, same build rules as every release",
+   "Full only",
+   "Demo only"
+  ],
+  "recommended": 0,
+  "why": "The Demo shares the code; both channels are updated at release.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0303",
+  "item": "Performance",
+  "topic": "Release",
+  "kind": "what",
+  "question": "How is the build checked before upload?",
+  "options": [
+   "Build only",
+   "Full suite",
+   "Release build, a one-song open of each type, and the hidden-desktop perf script"
+  ],
+  "recommended": 2,
+  "why": "The owner checks live at release on a hidden desktop.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0304",
+  "item": "Performance",
+  "topic": "Release",
+  "kind": "what",
+  "question": "Which live look is made for the reader?",
+  "options": [
+   "Open five library songs and the 1000-bar song, edit, save, reopen, and compare",
+   "None",
+   "One song"
+  ],
+  "recommended": 0,
+  "why": "A live check at release is a rule.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0305",
+  "item": "Performance",
+  "topic": "Release",
+  "kind": "what",
+  "question": "Does the release zip carry the old alphaTab path?",
+  "options": [
+   "Remove it",
+   "Yes, kept as the fallback",
+   "Hidden"
+  ],
+  "recommended": 1,
+  "why": "The fallback needs it; alphaTab is needed for writing anyway.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0306",
+  "item": "Performance",
+  "topic": "Release",
+  "kind": "what",
+  "question": "Is the version number set to 2.6.0 for the perf work alone?",
+  "options": [
+   "No: perf joins 2.6.0 with the other items",
+   "A 2.5.1 with perf only",
+   "2.6.0 perf only"
+  ],
+  "recommended": 0,
+  "why": "One release for the planned items, as the brief says.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0307",
+  "item": "Performance",
+  "topic": "Release",
+  "kind": "what",
+  "question": "Is the release held if the reader differs on one library song?",
+  "options": [
+   "Hold the release",
+   "Yes, the reader stays off and the release goes out",
+   "Ship it on"
+  ],
+  "recommended": 1,
+  "why": "A wrong score is not acceptable, a slow open is.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0308",
+  "item": "Performance",
+  "topic": "Release",
+  "kind": "what",
+  "question": "Where are the release speeds noted?",
+  "options": [
+   "The store page",
+   "The release notes",
+   "Only in docs/perf, not in the store text"
+  ],
+  "recommended": 2,
+  "why": "No price lines or claims in store texts, and no speed claims are needed.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0309",
+  "item": "Performance",
+  "topic": "Release",
+  "kind": "what",
+  "question": "Is the Audio add-on rebuilt?",
+  "options": [
+   "Rebuild",
+   "No: it stays 2.0.0 unless the reader changes its input",
+   "Rebuild and upload"
+  ],
+  "recommended": 1,
+  "why": "The add-on shares Core only if it reads songs (not checked).",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0310",
+  "item": "Performance",
+  "topic": "Release",
+  "kind": "what",
+  "question": "Does the Audio add-on use ScoreReader?",
+  "options": [
+   "Assume no",
+   "Assume yes",
+   "Check once with a search; if it does, run its tests with the reader"
+  ],
+  "recommended": 2,
+  "why": "AudioAddon is a separate project; its use of the reader was not checked.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0311",
+  "item": "Performance",
+  "topic": "Release",
+  "kind": "what",
+  "question": "How is a failed live check handled?",
+  "options": [
+   "Switch the reader off, release with alphaTab, fix after",
+   "Fix first",
+   "Skip the check"
+  ],
+  "recommended": 0,
+  "why": "The release must not wait.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0312",
+  "item": "Performance",
+  "topic": "Scenarios",
+  "kind": "what",
+  "question": "Which scenarios make up the final rerun?",
+  "options": [
+   "The 9.1-minute hidden-desktop script plus the Core benchmark and the library run",
+   "Only the script",
+   "Only the Core",
+   "The full soak"
+  ],
+  "recommended": 0,
+  "why": "They are the same as the previous table, which keeps it comparable.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0313",
+  "item": "Performance",
+  "topic": "Scenarios",
+  "kind": "what",
+  "question": "Are scenarios added for the reader?",
+  "options": [
+   "Yes: open of a damaged .gp and a fallback open",
+   "No",
+   "Only damaged"
+  ],
+  "recommended": 0,
+  "why": "These paths are new and could freeze.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0314",
+  "item": "Performance",
+  "topic": "Scenarios",
+  "kind": "what",
+  "question": "Should a scenario open a song while another song plays?",
+  "options": [
+   "No",
+   "Yes: the sound thread holds the latency mode, so opening while playing must not glitch",
+   "Only stop first"
+  ],
+  "recommended": 1,
+  "why": "BigLoadMemory checks the latency mode; the case is real.",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0315",
+  "item": "Performance",
+  "topic": "Scenarios",
+  "kind": "what",
+  "question": "Should playback glitches be measured while a big song opens in the background?",
+  "options": [
+   "Yes, as dropped notes in the Core test",
+   "No",
+   "By ear"
+  ],
+  "recommended": 0,
+  "why": "A glitch is a freeze that users hear.",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0316",
+  "item": "Performance",
+  "topic": "Scenarios",
+  "kind": "what",
+  "question": "Is opening via drag and drop timed too?",
+  "options": [
+   "Time it",
+   "Same path, no separate timing",
+   "Skip"
+  ],
+  "recommended": 1,
+  "why": "The open path is the same.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0317",
+  "item": "Performance",
+  "topic": "Scenarios",
+  "kind": "what",
+  "question": "Is opening from Recent files timed?",
+  "options": [
+   "Time it",
+   "Skip",
+   "Same path, no separate timing"
+  ],
+  "recommended": 2,
+  "why": "The same open path.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0318",
+  "item": "Performance",
+  "topic": "Scenarios",
+  "kind": "what",
+  "question": "Is opening a song from the batch results timed?",
+  "options": [
+   "Yes",
+   "No: it is a separate small step",
+   "Only in the app"
+  ],
+  "recommended": 1,
+  "why": "It is not on any budget.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0319",
+  "item": "Performance",
+  "topic": "Tests",
+  "kind": "what",
+  "question": "How many new xUnit tests does the reader need?",
+  "options": [
+   "About 20",
+   "About 150",
+   "About 60: one per feature group, the fallback, the safety limits and the comparison on 10 songs"
+  ],
+  "recommended": 2,
+  "why": "Each feature group needs a check; 11,428 tests exist already.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0320",
+  "item": "Performance",
+  "topic": "Tests",
+  "kind": "what",
+  "question": "Do the comparison tests need the Metal library?",
+  "options": [
+   "No: only generated songs and a few small checked-in test songs",
+   "Yes",
+   "Yes, skipped if missing"
+  ],
+  "recommended": 0,
+  "why": "Tests must run on any PC.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0321",
+  "item": "Performance",
+  "topic": "Tests",
+  "kind": "what",
+  "question": "May small real songs be checked into the test project?",
+  "options": [
+   "Any library song",
+   "None",
+   "Only songs the owner made himself"
+  ],
+  "recommended": 2,
+  "why": "Library songs may carry copyright; owner-made songs are safe (not checked).",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0322",
+  "item": "Performance",
+  "topic": "Tests",
+  "kind": "what",
+  "question": "How long may the reader tests take in total?",
+  "options": [
+   "Under 20 seconds",
+   "Under 5 seconds",
+   "Under 2 minutes"
+  ],
+  "recommended": 0,
+  "why": "The suite has 11,428 tests; keeping the new ones short protects the full run.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0323",
+  "item": "Performance",
+  "topic": "Tests",
+  "kind": "what",
+  "question": "Do the tests pin the culture and time zone?",
+  "options": [
+   "Culture only",
+   "Yes, both pinned",
+   "No"
+  ],
+  "recommended": 1,
+  "why": "The rules say tests pin their time zone.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0324",
+  "item": "Performance",
+  "topic": "Tests",
+  "kind": "what",
+  "question": "Is the full suite run once after the reader?",
+  "options": [
+   "Yes, once at the end of the stage",
+   "After each step",
+   "Never"
+  ],
+  "recommended": 0,
+  "why": "The check rules.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0325",
+  "item": "Performance",
+  "topic": "Tests",
+  "kind": "what",
+  "question": "Is code coverage measured for the reader?",
+  "options": [
+   "No",
+   "Yes, line coverage over 85% for the reader folder",
+   "100%"
+  ],
+  "recommended": 1,
+  "why": "A hand reader needs high coverage to be safe; the coverage tool needs a check first.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0326",
+  "item": "Performance",
+  "topic": "Tests",
+  "kind": "what",
+  "question": "Is mutation testing used?",
+  "options": [
+   "Yes, on the reader",
+   "Only the rhythms",
+   "No"
+  ],
+  "recommended": 2,
+  "why": "It is heavy and would add a tool.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0327",
+  "item": "Performance",
+  "topic": "Costs",
+  "kind": "what",
+  "question": "What is the work budget for the reader in agent usage?",
+  "options": [
+   "Stop at 40%",
+   "Within the usual 60% weekly line, no extra stop",
+   "No limit"
+  ],
+  "recommended": 1,
+  "why": "The owner's line for these runs is the 60% shared usage line.",
+  "source": "owner run rules in memory"
+ },
+ {
+  "id": "PF-0328",
+  "item": "Performance",
+  "topic": "Costs",
+  "kind": "what",
+  "question": "May the reader work use the strongest model?",
+  "options": [
+   "Always",
+   "Never",
+   "Only after a failed Opus pass, per the agent rules"
+  ],
+  "recommended": 2,
+  "why": "The agent rules reserve the top model for a failure.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0329",
+  "item": "Performance",
+  "topic": "Costs",
+  "kind": "what",
+  "question": "How many agents work at the same time on the reader?",
+  "options": [
+   "Two writers and one reviewer",
+   "One",
+   "Four"
+  ],
+  "recommended": 0,
+  "why": "Two heavy slots exist on this PC.",
+  "source": "rules/machine.md (this PC)"
+ },
+ {
+  "id": "PF-0330",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "May the owner accept the freezes and open time but still ask for the memory fix?",
+  "options": [
+   "No, all or nothing",
+   "Only memory counts",
+   "Yes: each of the three can be answered alone, memory by the reader or by the scheduling branch"
+  ],
+  "recommended": 2,
+  "why": "The three misses have different causes and costs.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner); tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0331",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "If only the memory miss is fixed, which fix is chosen?",
+  "options": [
+   "The reader, since scheduling lost 9-45% in speed",
+   "The scheduling branch limited to the slowest presets",
+   "Raise the budget instead"
+  ],
+  "recommended": 0,
+  "why": "The reader is the only fix that keeps speed.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0332",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "If only the open time is to be fixed, what is the plan?",
+  "options": [
+   "Skip the checks and accept",
+   "The reader again; no other path was found",
+   "Use the first-screen-first draw only"
+  ],
+  "recommended": 1,
+  "why": "GC settings did not help and the floor is alphaTab's parse.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0333",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "If only the freezes are to be fixed, what is the plan?",
+  "options": [
+   "Move the forced collect and the first Editor page build off the window thread, no reader",
+   "The reader",
+   "Accept"
+  ],
+  "recommended": 0,
+  "why": "Two of the three named causes are not about the reader.",
+  "source": "tasks/SS-PERF-FREEZE.json resume_note"
+ },
+ {
+  "id": "PF-0334",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "Is a hybrid acceptable: reader for big songs only (over 4 MB unpacked) and alphaTab for the rest?",
+  "options": [
+   "Yes",
+   "No: one path for every .gp song so tests stay simple",
+   "Yes for the first release only"
+  ],
+  "recommended": 1,
+  "why": "BigLoadMemory already gates by size; a hybrid halves the proof, but doubles paths forever.",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0335",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "Is the 2 GB library run a problem on a PC with 16 GB?",
+  "options": [
+   "Yes",
+   "Only for the Demo",
+   "No, accept it; only 8 GB PCs need the scheduling"
+  ],
+  "recommended": 2,
+  "why": "The user base is unknown (no visitors yet); a safe floor is the point.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0336",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "Should the minimum PC memory be stated anywhere?",
+  "options": [
+   "Never",
+   "State 8 GB in the guide if the library run needs scheduling, nothing otherwise",
+   "On the store page"
+  ],
+  "recommended": 1,
+  "why": "The store texts keep to facts and no price lines.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0337",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "What does \"accept\" do to the three budgets in the guard tests?",
+  "options": [
+   "Remove them",
+   "Mark them as known failures",
+   "Change the tests to the accepted figures so the suite stays green and guards them"
+  ],
+  "recommended": 2,
+  "why": "A guard at the accepted level still catches a regression.",
+  "source": "tests/GuitarProWizard.Tests/Budgets, MAINTAINING.md"
+ },
+ {
+  "id": "PF-0338",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "What is the new accepted open-time guard if accepted?",
+  "options": [
+   "2 s for the 1000-bar song with the tolerance as before",
+   "1.5 s",
+   "1.34 s"
+  ],
+  "recommended": 0,
+  "why": "Today 1.34 s p50 and 1.85 s max need room on a busy PC.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0339",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "What is the new accepted memory guard if accepted?",
+  "options": [
+   "2 GB",
+   "3 GB",
+   "2.2 GB for the library run"
+  ],
+  "recommended": 2,
+  "why": "About 2.0 GB measured on every preset needs room.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0340",
+  "item": "Performance",
+  "topic": "Decision",
+  "kind": "what",
+  "question": "What is the new accepted freeze guard if accepted?",
+  "options": [
+   "500 ms for an open and 100 ms for all edits",
+   "250 ms for all",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "Open freezes up to 364 ms (library up to 462 ms) were measured.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0341",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "what",
+  "question": "How is a library run's peak sampled?",
+  "options": [
+   "Every second",
+   "The working set every 250 ms, max shown, by the existing script",
+   "Peak counter only"
+  ],
+  "recommended": 1,
+  "why": "A short interval catches a short peak; the script is existing.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0342",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "what",
+  "question": "Is the peak measured for the process or the whole app including child processes?",
+  "options": [
+   "The process the app runs in; no child processes exist (not checked)",
+   "Whole tree",
+   "Both"
+  ],
+  "recommended": 0,
+  "why": "The measure was by process before.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0343",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "what",
+  "question": "Which Windows setting is fixed for runs (power plan, antivirus)?",
+  "options": [
+   "Turn the antivirus off",
+   "Note them in the result; the antivirus scans stay on (ESET)",
+   "Use an excluded folder"
+  ],
+  "recommended": 1,
+  "why": "ESET causes slow temp churn; a result with it on matches real users.",
+  "source": "rules/machine.md (this PC)"
+ },
+ {
+  "id": "PF-0344",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "what",
+  "question": "Where do measure runs write their files?",
+  "options": [
+   "The repo",
+   "The .claude/project folder",
+   "The temp folder, never the repo or the Metal folder"
+  ],
+  "recommended": 2,
+  "why": "The rule is that scratch output goes to temp.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0345",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "what",
+  "question": "Is the Metal library ever written to by the runs?",
+  "options": [
+   "Yes",
+   "No, the batch writes to a temp output folder",
+   "Only the sample"
+  ],
+  "recommended": 1,
+  "why": "The folder is read-only data.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0346",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "what",
+  "question": "How is the output folder cleaned after a run?",
+  "options": [
+   "Keep for a week",
+   "Never",
+   "The agent deletes only the folder it made, after the results are copied"
+  ],
+  "recommended": 2,
+  "why": "Delete only what the session made.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0347",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "what",
+  "question": "How many presets does each library comparison use?",
+  "options": [
+   "All six for the final, the Guitar Pro file one for scoped",
+   "One",
+   "All six each time"
+  ],
+  "recommended": 0,
+  "why": "The Guitar Pro preset is the one that reads and writes.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0348",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "what",
+  "question": "Is the CLI option for the reader's switch needed?",
+  "options": [
+   "A CLI flag",
+   "None",
+   "No: an environment variable only, for the comparison and the fallback test"
+  ],
+  "recommended": 2,
+  "why": "A hidden switch is enough and adds no user option.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0349",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "what",
+  "question": "Which name has the switch?",
+  "options": [
+   "SCORESHAPER_GPIF_READER with values off or on",
+   "SCORESHAPER_READER",
+   "A settings file key"
+  ],
+  "recommended": 0,
+  "why": "A clear name next to SCORESHAPER_BUDGETS.",
+  "source": "MAINTAINING.md"
+ },
+ {
+  "id": "PF-0350",
+  "item": "Performance",
+  "topic": "Method",
+  "kind": "what",
+  "question": "Does the hidden switch ever ship set to on without the owner's say?",
+  "options": [
+   "Always on",
+   "It ships on only if the comparison has zero differences, as the decision recorded here",
+   "Always off"
+  ],
+  "recommended": 1,
+  "why": "The owner accepts the recommended answers, so this answer is the decision.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0351",
+  "item": "Performance",
+  "topic": "Presentation",
+  "kind": "what",
+  "question": "How is the final result shown to the owner?",
+  "options": [
+   "The same table as before, with before, accepted and after columns, in plain words",
+   "A new format",
+   "A chart"
+  ],
+  "recommended": 0,
+  "why": "The same table lets the owner compare; no graphics tool is needed.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0352",
+  "item": "Performance",
+  "topic": "Presentation",
+  "kind": "what",
+  "question": "How long is the owner report?",
+  "options": [
+   "A full page",
+   "Under 15 lines, figures only for the three budgets",
+   "Only a verdict"
+  ],
+  "recommended": 1,
+  "why": "The report rules ask for fewest characters.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0353",
+  "item": "Performance",
+  "topic": "Presentation",
+  "kind": "what",
+  "question": "Does the report list what was not measured?",
+  "options": [
+   "No",
+   "In an appendix",
+   "Yes, one line (real synth, real MIDI keyboard)"
+  ],
+  "recommended": 2,
+  "why": "The result file lists it already.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0354",
+  "item": "Performance",
+  "topic": "Presentation",
+  "kind": "what",
+  "question": "Is the Open for the owner section removed from the result after the call?",
+  "options": [
+   "Kept",
+   "Replaced by an \"Owner decision\" paragraph",
+   "Deleted"
+  ],
+  "recommended": 1,
+  "why": "The section ends when the question is answered.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0355",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "what",
+  "question": "Is the reader built before or after the other 2.6.0 Editor stages?",
+  "options": [
+   "Before them",
+   "In between",
+   "After stages 2 to 4 are finished, to avoid comparing twice"
+  ],
+  "recommended": 2,
+  "why": "A model change after the reader needs a new comparison.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0356",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "Which perf step must happen before release 2.6.0's build?",
+  "options": [
+   "The final table rerun and the full suite",
+   "The reader",
+   "The soak"
+  ],
+  "recommended": 0,
+  "why": "These are the finish checks.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0357",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "How much time is planned for the reader's comparison and fix loop?",
+  "options": [
+   "One round",
+   "Open ended",
+   "Two rounds, each with a library run of about 10 minutes plus fixes"
+  ],
+  "recommended": 2,
+  "why": "The stop rule is two failed rounds.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0358",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "Do the reader steps run in the background at night?",
+  "options": [
+   "No: the agent works as the steps come, using heavy slots",
+   "Overnight",
+   "Only at weekends"
+  ],
+  "recommended": 0,
+  "why": "The agent runs unattended with the usage line.",
+  "source": "owner run rules in memory"
+ },
+ {
+  "id": "PF-0359",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "Does the reader's first step need the owner to wait?",
+  "options": [
+   "Yes",
+   "No: the owner's answers are all that is needed",
+   "After each step"
+  ],
+  "recommended": 1,
+  "why": "The owner accepts the recommended answers.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0360",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "Which task is closed first after the answer?",
+  "options": [
+   "SS-PERF-MEMORY, then BATCH, then FREEZE, then SS-PERF",
+   "SS-PERF first",
+   "All together"
+  ],
+  "recommended": 0,
+  "why": "The parent closes last because it is the integration step.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0361",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "When is the parked branch decided?",
+  "options": [
+   "Now",
+   "At the end of the reader's first comparison round",
+   "At release"
+  ],
+  "recommended": 1,
+  "why": "The reader's result decides whether the branch is needed.",
+  "source": "tasks/SS-PERF-BATCH.json resume_note"
+ },
+ {
+  "id": "PF-0362",
+  "item": "Performance",
+  "topic": "Order",
+  "kind": "when",
+  "question": "When is the first reader comparison run?",
+  "options": [
+   "Only when finished",
+   "After each task",
+   "As soon as a first version reads tracks and notes, even if effects are missing, to find the big gaps early"
+  ],
+  "recommended": 2,
+  "why": "Early gaps are cheap to fix.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0363",
+  "item": "Performance",
+  "topic": "Tools",
+  "kind": "what",
+  "question": "Which tool compares two Score models?",
+  "options": [
+   "A package such as an object diff library",
+   "A small comparison in the Benchmarks project walking both objects",
+   "JSON dumps compared with a text tool"
+  ],
+  "recommended": 1,
+  "why": "No new package; a walker can name the first differing field.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0364",
+  "item": "Performance",
+  "topic": "Tools",
+  "kind": "what",
+  "question": "How does the comparison name a difference?",
+  "options": [
+   "A count only",
+   "A dump",
+   "Path such as track 2, bar 14, voice 1, beat 3, note 2, field"
+  ],
+  "recommended": 2,
+  "why": "A path points at the cause.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0365",
+  "item": "Performance",
+  "topic": "Tools",
+  "kind": "what",
+  "question": "Is a JSON dump of a Score kept for diffing?",
+  "options": [
+   "Yes, in temp, one per song, deleted after",
+   "No",
+   "Kept in docs"
+  ],
+  "recommended": 0,
+  "why": "It helps debugging; the dumps can be large.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0366",
+  "item": "Performance",
+  "topic": "Tools",
+  "kind": "what",
+  "question": "Which tool finds the hot spots in the reader?",
+  "options": [
+   "A stopwatch only",
+   "BenchmarkDotNet",
+   "dotnet-trace sampling on the 1000-bar song"
+  ],
+  "recommended": 2,
+  "why": "The first is already used; the second is too coarse; the third is a new package.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0367",
+  "item": "Performance",
+  "topic": "Tools",
+  "kind": "what",
+  "question": "Which tool measures allocations in the reader?",
+  "options": [
+   "dotnet-counters and GC.GetAllocatedBytesForCurrentThread",
+   "A paid memory profiler",
+   "dotnet-dump"
+  ],
+  "recommended": 0,
+  "why": "These are free and installed or in .NET.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0368",
+  "item": "Performance",
+  "topic": "Tools",
+  "kind": "what",
+  "question": "Can the heavy-job tool run the comparison in the background?",
+  "options": [
+   "No",
+   "Yes, with its gate and cache flags",
+   "Only the sample"
+  ],
+  "recommended": 1,
+  "why": "It is the rule for heavy jobs and avoids a busy PC.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0369",
+  "item": "Performance",
+  "topic": "Tools",
+  "kind": "what",
+  "question": "Is the comparison result cached?",
+  "options": [
+   "Yes, on a clean tree, as the cache rule allows",
+   "No",
+   "Always"
+  ],
+  "recommended": 0,
+  "why": "A rerun on an unchanged tree is wasted time.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0370",
+  "item": "Performance",
+  "topic": "Tools",
+  "kind": "what",
+  "question": "Does the CLI gain a command for the comparison?",
+  "options": [
+   "A hidden CLI command",
+   "No: it lives in the Benchmarks project",
+   "A user command"
+  ],
+  "recommended": 1,
+  "why": "No new user-visible commands.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0371",
+  "item": "Performance",
+  "topic": "Edge",
+  "kind": "what",
+  "question": "What happens to a song whose unpacked size is between 4 MB and 200 MB with the reader?",
+  "options": [
+   "The old path",
+   "A message",
+   "The reader reads it with no region and no forced collect"
+  ],
+  "recommended": 2,
+  "why": "The old region code was for the tree; the reader should not need it.",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0372",
+  "item": "Performance",
+  "topic": "Edge",
+  "kind": "what",
+  "question": "What does the reader do with a song of 0 bars or 0 tracks?",
+  "options": [
+   "An error",
+   "The same result as alphaTab, with its plain message",
+   "An empty song"
+  ],
+  "recommended": 1,
+  "why": "The corpus damaged files test the plain messages.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0373",
+  "item": "Performance",
+  "topic": "Edge",
+  "kind": "what",
+  "question": "What does the reader do with a file that has the .gp name but is a binary Guitar Pro 5?",
+  "options": [
+   "Fail",
+   "Retry",
+   "Detect by the file signature as today and use the right reader"
+  ],
+  "recommended": 2,
+  "why": "FileSignatures exists for type detection.",
+  "source": "NestingGuard.cs"
+ },
+ {
+  "id": "PF-0374",
+  "item": "Performance",
+  "topic": "Edge",
+  "kind": "what",
+  "question": "What does the reader do with a zip that has two score files?",
+  "options": [
+   "Read the one alphaTab reads, the standard entry name",
+   "Read both",
+   "Fail"
+  ],
+  "recommended": 0,
+  "why": "The same choice keeps output equal.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0375",
+  "item": "Performance",
+  "topic": "Edge",
+  "kind": "what",
+  "question": "What does the reader do with a very long single line of XML?",
+  "options": [
+   "Rejects over 10 MB",
+   "Fails",
+   "It streams it with no line limit"
+  ],
+  "recommended": 2,
+  "why": "XmlReader streams text by default.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0376",
+  "item": "Performance",
+  "topic": "Edge",
+  "kind": "what",
+  "question": "What does the reader do with a byte order mark or a UTF-16 file?",
+  "options": [
+   "Whatever XmlReader detects, compared against alphaTab on a generated pair",
+   "Only UTF-8",
+   "Reject"
+  ],
+  "recommended": 0,
+  "why": "The GPIF file is normally UTF-8; a pair of odd ones keeps the equality.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0377",
+  "item": "Performance",
+  "topic": "Edge",
+  "kind": "what",
+  "question": "How does the reader treat time (title, date) metadata?",
+  "options": [
+   "Skip",
+   "As alphaTab does, same fields",
+   "Rewrite"
+  ],
+  "recommended": 1,
+  "why": "Equal saved files are the goal.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0378",
+  "item": "Performance",
+  "topic": "Edge",
+  "kind": "what",
+  "question": "What happens to a song opened in the Demo edition?",
+  "options": [
+   "The same reader; the Demo only limits saves",
+   "A slower path",
+   "No reader"
+  ],
+  "recommended": 0,
+  "why": "The Demo shares the code.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0379",
+  "item": "Performance",
+  "topic": "Edge",
+  "kind": "what",
+  "question": "Do read results differ by CPU count (parallel batch)?",
+  "options": [
+   "Not tested",
+   "No: a test runs the same ten songs on 1, 2 and 6 threads and compares",
+   "Only 1"
+  ],
+  "recommended": 1,
+  "why": "Parallel reading is new if the lock goes.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0380",
+  "item": "Performance",
+  "topic": "Edge",
+  "kind": "what",
+  "question": "How is thread-safety proven for the reader?",
+  "options": [
+   "Review only",
+   "Not needed",
+   "A stress test of 6 parallel reads of 20 songs, repeated 20 times, with equal results"
+  ],
+  "recommended": 2,
+  "why": "alphaTab's counters made a random failure in parallel; a similar one could return.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0381",
+  "item": "Performance",
+  "topic": "Open budget",
+  "kind": "what",
+  "question": "Should the open budget be tied to the song's byte size instead of bars?",
+  "options": [
+   "Bars as now",
+   "Per bar: 1 ms per bar plus 0.3 s, so the 1000-bar song gets 1.3 s",
+   "Bytes"
+  ],
+  "recommended": 1,
+  "why": "Bars are the measure of the corpus and the owner's wording.",
+  "source": "docs/perf/CORPUS.md; docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0382",
+  "item": "Performance",
+  "topic": "Open budget",
+  "kind": "what",
+  "question": "Which three numbers are shown for each open: first, median and max?",
+  "options": [
+   "Median only",
+   "Max only",
+   "Yes, all three in the table"
+  ],
+  "recommended": 2,
+  "why": "The first open was 3.5 s while the median was 2.0 s, so one number hides it.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0383",
+  "item": "Performance",
+  "topic": "Freeze budget",
+  "kind": "what",
+  "question": "Do freezes during playback count in the budget?",
+  "options": [
+   "Yes, any freeze over 50 ms while playing is a miss, as sound needs steady timing",
+   "Same 100 ms",
+   "Not counted"
+  ],
+  "recommended": 0,
+  "why": "A freeze while playing is heard; Play to first note has 30 ms.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0384",
+  "item": "Performance",
+  "topic": "Freeze budget",
+  "kind": "what",
+  "question": "Should a freeze be reported to the user as a problem report?",
+  "options": [
+   "A dialog",
+   "A status line",
+   "Only in perf.log; no user message"
+  ],
+  "recommended": 2,
+  "why": "The soak counted problem reports; users need no new message.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0385",
+  "item": "Performance",
+  "topic": "Memory budget",
+  "kind": "what",
+  "question": "Does the memory budget include the sound output (synth) memory?",
+  "options": [
+   "Yes, the working set as a whole",
+   "Only managed",
+   "Excluded"
+  ],
+  "recommended": 0,
+  "why": "A user sees the working set in Task Manager.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0386",
+  "item": "Performance",
+  "topic": "Memory budget",
+  "kind": "what",
+  "question": "Is the peak during open (3.7 GB after four opens without compaction) part of the budget?",
+  "options": [
+   "Only the steady state",
+   "Yes: the peak after any number of opens stays under 1.5 GB",
+   "No"
+  ],
+  "recommended": 1,
+  "why": "The region code returned memory after each open; a peak is what crashes small PCs.",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0387",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "Should the reader also feed the Library facts (SongFacts) without making a full Score?",
+  "options": [
+   "No, same Score model; one reader",
+   "Yes, a facts-only fast read",
+   "Later"
+  ],
+  "recommended": 0,
+  "why": "A facts-only read would speed the library scan but is a second reader.",
+  "source": "Library/SongFacts.cs"
+ },
+ {
+  "id": "PF-0388",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "Is a facts-only read worth planning separately later?",
+  "options": [
+   "Plan now",
+   "Decide after the first reader's figures",
+   "Never"
+  ],
+  "recommended": 1,
+  "why": "It could cut the library run most, but it doubles reader code.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0389",
+  "item": "Performance",
+  "topic": "Reader scope",
+  "kind": "what",
+  "question": "Which part of the library run is spent reading and which writing?",
+  "options": [
+   "Assume reading",
+   "Skip",
+   "Measure the split with the trace before the reader starts"
+  ],
+  "recommended": 2,
+  "why": "The Guitar Pro write is the slow preset; the reader may not be the main cost.",
+  "source": "docs/perf/BASELINE-2.5.0.md"
+ },
+ {
+  "id": "PF-0390",
+  "item": "Performance",
+  "topic": "Reader design",
+  "kind": "what",
+  "question": "Should the reader's code be named GpifReader and live in Loading/Gpif?",
+  "options": [
+   "One big file",
+   "Yes, a folder Loading/Gpif with GpifReader, GpifTables and one file per part",
+   "Inside ScoreReader"
+  ],
+  "recommended": 1,
+  "why": "Names follow the existing Loading folder; small files stay reviewable.",
+  "source": "src/GuitarProWizard.Core/Loading/ScoreReader.cs, BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0391",
+  "item": "Performance",
+  "topic": "Reader design",
+  "kind": "what",
+  "question": "Should public types of the reader be internal?",
+  "options": [
+   "Public",
+   "Public static only",
+   "Internal, with InternalsVisibleTo for tests if the project already uses it"
+  ],
+  "recommended": 2,
+  "why": "It keeps the surface small; the existing use of InternalsVisibleTo was not checked.",
+  "source": "judgement; no code or doc fact checked"
+ },
+ {
+  "id": "PF-0392",
+  "item": "Performance",
+  "topic": "Reader design",
+  "kind": "what",
+  "question": "How is the reader documented?",
+  "options": [
+   "Short why-comments and one summary comment per class, as the Loading folder does",
+   "A separate document",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "The existing code carries long summary comments.",
+  "source": "BigLoadMemory.cs"
+ },
+ {
+  "id": "PF-0393",
+  "item": "Performance",
+  "topic": "Review",
+  "kind": "what",
+  "question": "How is the reader's coverage of GPIF elements checked?",
+  "options": [
+   "None",
+   "Manual",
+   "A test that lists every element name alphaTab reads in the library and shows which the reader handles"
+  ],
+  "recommended": 2,
+  "why": "A missing element name is the likeliest bug.",
+  "source": "docs/perf/RESULT-SS-PERF.md (table, Open for the owner)"
+ },
+ {
+  "id": "PF-0394",
+  "item": "Performance",
+  "topic": "Safety",
+  "kind": "what",
+  "question": "Is the reader fuzzed with random byte changes during tests?",
+  "options": [
+   "Fixed-seed fuzz of 100 copies, no crash or hang, runs under 10 s",
+   "None",
+   "1,000 copies"
+  ],
+  "recommended": 0,
+  "why": "A bounded fuzz is a quick safety net.",
+  "source": "docs/perf/CORPUS.md"
+ },
+ {
+  "id": "PF-0395",
+  "item": "Performance",
+  "topic": "Safety",
+  "kind": "what",
+  "question": "Which timeout kills a stuck read?",
+  "options": [
+   "None",
+   "The read runs on a pool thread and the open gives up after 60 s with the plain message",
+   "10 s"
+  ],
+  "recommended": 1,
+  "why": "A stuck read must not freeze a batch.",
+  "source": "ScoreReader.cs"
+ },
+ {
+  "id": "PF-0396",
+  "item": "Performance",
+  "topic": "Process",
+  "kind": "what",
+  "question": "How does the agent record the hour-by-hour progress of a long task?",
+  "options": [
+   "A wip.md note in Claude's project memory, never committed",
+   "The task file",
+   "The result file"
+  ],
+  "recommended": 0,
+  "why": "The global rules use wip.md for tasks over 30 minutes.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "PF-0397",
+  "item": "Performance",
+  "topic": "Process",
+  "kind": "what",
+  "question": "Who updates the task files after the work?",
+  "options": [
+   "Each agent",
+   "The main session, once, with status done and the commit id",
+   "The owner"
+  ],
+  "recommended": 1,
+  "why": "One writer avoids conflicting edits to the task JSON.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0398",
+  "item": "Performance",
+  "topic": "Process",
+  "kind": "what",
+  "question": "Are the done subtasks (SS-PERF-START, OPEN, EDIT, PLAY, TOOLSRUN, STRESS, GUARD, SIMPLIFY) reopened?",
+  "options": [
+   "Reopened",
+   "Merged",
+   "No: they stay done; new work gets new subtasks"
+  ],
+  "recommended": 2,
+  "why": "The history stays true and the new work is separate.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0399",
+  "item": "Performance",
+  "topic": "Process",
+  "kind": "what",
+  "question": "What name do the new reader tasks get?",
+  "options": [
+   "SS-GPIF",
+   "SS-PERF-READER-1 to SS-PERF-READER-7",
+   "SS-PERF-2"
+  ],
+  "recommended": 1,
+  "why": "They hang under SS-PERF, which is still the parent.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ },
+ {
+  "id": "PF-0400",
+  "item": "Performance",
+  "topic": "Process",
+  "kind": "what",
+  "question": "Does the SS-PERF parent task stay blocked while the reader runs?",
+  "options": [
+   "Stay blocked",
+   "Reopen the program",
+   "No: it closes with the decision, the reader goes under its own parent"
+  ],
+  "recommended": 2,
+  "why": "The perf program is done except this call.",
+  "source": "tasks/SS-PERF.json (human_intervention, objective, resume_note)"
+ }
+]

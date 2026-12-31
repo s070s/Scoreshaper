@@ -1,0 +1,381 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-REL-260",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.7,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-REL-260-FIX-HELPER",
+      "SS-REL-260-FIX-WIRE",
+      "SS-REL-260-MERGE",
+      "SS-REL-260-COMPAT",
+      "SS-REL-260-TAG-250",
+      "SS-REL-260-VERSION",
+      "SS-REL-260-CHANGELOG",
+      "SS-REL-260-GUIDE-TEXT",
+      "SS-REL-260-SOUND-PROBE",
+      "SS-REL-260-SOUND-A",
+      "SS-REL-260-SOUND-B",
+      "SS-REL-260-WALK-AUDIT-SCRIPT",
+      "SS-REL-260-WALK-EXTRA-SCRIPT",
+      "SS-REL-260-WALK-RESTORE",
+      "SS-REL-260-FULLSUITE",
+      "SS-REL-260-LIBRARY",
+      "SS-REL-260-REVIEW",
+      "SS-REL-260-BUILD-ZIP",
+      "SS-REL-260-WALK-RUN",
+      "SS-REL-260-WALK-DEMO",
+      "SS-REL-260-ADDON",
+      "SS-REL-260-PICTURES",
+      "SS-REL-260-BUILD-FINAL",
+      "SS-REL-260-STORE-TEXT",
+      "SS-REL-260-GIT-PUSH",
+      "SS-REL-260-BUTLER",
+      "SS-REL-260-STORE-PASTE",
+      "SS-REL-260-DEVLOG",
+      "SS-REL-260-HANDOFF-COMMIT"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": "2.6.0 live on itch.io; store paste and devlog stay with the owner"
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "faab6d76",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-15T06:41:46Z",
+      "updated_at": "2026-12-15T17:44:09Z",
+      "completed_at": "2026-12-15T17:44:09Z"
+    },
+    "done_date": "2026-12-15",
+    "done_commit": "faab6d76"
+  },
+  "task": {
+    "title": "Release 2.6.0: the audit fixes",
+    "objective": "Ship ScoreShaper 2.6.0 now: all of main (the SS-QA-FIX audit fixes plus the SS-PERF work already on main) as one release, before Editor stage 2. First fix the hidden-desktop song-open failure, then merge waiting packages, build, walk the built zips on the hidden desktop, measure the sound fixes, retake pictures, push Full, Demo and Audio Add-on with butler and update the store.",
+    "source": {
+      "type": "user_request",
+      "reference": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "2.6.0 is the audit fixes alone (plus the SS-PERF work on main); Editor stages, audio stage 2, the performance reader and SS-3 come later, each in its own release."
+      },
+      {
+        "id": "FR-002",
+        "description": "Order: fix the walk harness first, monthly merge when a green pull request waits, version and texts, full suite once, library check, one review, build, walk, pictures, git push, butler, store, handoffs commit."
+      },
+      {
+        "id": "FR-003",
+        "description": "The yearly check (SS-UPKEEP-YEARLY) comes after the release."
+      },
+      {
+        "id": "FR-004",
+        "description": "Every check runs locally; the full suite runs once on the release commit through heavy.mjs --cache --gate."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Ship ScoreShaper 2.6.0 now: all of main (the SS-QA-FIX audit fixes plus the SS-PERF work already on main) as one release, before Editor stage 2. First fix the hidden-desktop song-open failure, then merge waiting packages, build, walk the built zips on the hidden desktop, measure the sound fixes, retake pictures, push Full, Demo and Audio Add-on with butler and update the store."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Settled PG-0001: In what order are the items built and released? → Release 2.6.0 (audit fixes), then Editor stage 2 (2.7.0), stage 3 (2.8.0), stage 4 (2.9.0), Audio input stage 2, the performance reader, detection accuracy; each its own release, monthly merges before each release, the yearly check after 2.6.0",
+      "Plain rule: PG-0001 order wins; no RL answer disagrees with it.",
+      "Settled RL-0001: Does 2.6.0 ship now, with only the SS-QA-FIX audit fixes, or wait for other items? → Now: 2.6.0 is the audit fixes alone, before Editor stage 2",
+      "Settled RL-0002: Where does 2.6.0 stand against Editor stage 2 (SS-ED-STAGE2)? → 2.6.0 first, stage 2 becomes 2.7.0",
+      "Settled RL-0003: Where does 2.6.0 stand against Editor stages 3 and 4? → Both come after 2.6.0, each in its own release",
+      "Settled RL-0004: Where does 2.6.0 stand against Audio input stage 2 (Basic Pitch chords, beat_this)? → 2.6.0 first; the add-on gets its next content change in the audio release",
+      "Settled RL-0005: Where does 2.6.0 stand against the performance tasks that wait for the owner (SS-PERF-BATCH, -MEMORY, -FREEZE, SS-PERF)? → 2.6.0 ships without them; their result goes into a later release",
+      "Settled RL-0006: Where does 2.6.0 stand against the detection-accuracy pass SS-3 (22 subtasks)? → 2.6.0 first; SS-3 changes what detection finds, so it gets its own release",
+      "Settled RL-0008: Should the release be split so audit fixes and the performance changes get separate versions? → No, one version 2.6.0 with all of main",
+      "Settled RL-0012: Is the 2.6.0 release done within one session or split over several? → One run, with wip.md notes and resumable steps",
+      "Out: RL-0005/RL-0006: SS-PERF owner items and SS-3 are not part of 2.6.0.",
+      "Settled RL-0011: How much time between the prerequisite start-up fix and the walk? → None: fix, then walk the same day",
+      "Settled RL-0051: Is the walk also run on the 1,234-song folder for the library run (Scoreshaper Input)? → No, the CLI library check covers it",
+      "Settled RL-0105: Do YouTube, TikTok, Instagram posts happen for 2.6.0? → No, outside this release",
+      "Settled RL-0106: Does STORE-GUIDE-2.6.0.md for the owner get written? → No, the agent does the store steps",
+      "Settled RL-0113: Is the 60-second demo video redone? → No, the video of 2.2.0 stays; no new video for 2.6.0",
+      "Settled RL-0115: Are the how-to videos remade? → No",
+      "Settled RL-0119: Is the 2.2.0 video folder kept in release/video? → Yes, it is not in git and still shows the product",
+      "Settled RL-0127: Is the Windows \"protected your PC\" count considered? → Yes, it is the reason for bundling fixes into one release",
+      "Settled RL-0141: What counts as a reason to roll back 2.6.0? → A crash on start, a song written with changed notes, or a failed save and reopen reported after the push",
+      "Settled RL-0142: How is the rollback done on itch.io? → Push the saved 2.5.0 zips again to the same channels with --userversion 2.5.0",
+      "Settled RL-0144: What does the git rollback look like? → A revert commit of the release commit, no history rewrite",
+      "Settled RL-0147: Is a devlog posted when a rollback happens? → Yes, plain and short",
+      "Settled RL-0148: How long is the release watched? → Seven days for buyer reports on the page and the problem logs they send",
+      "Settled RL-0149: Who decides a rollback? → The agent, when one of the three reasons is true, reported to the owner after",
+      "Settled RL-0150: Is the audio add-on rolled back with the app? → Only if its own file caused the fault",
+      "Settled RL-0151: Is a hotfix 2.6.1 prepared the same way? → Yes, same recipe, with the changed files only",
+      "Plain rule: the rollback and hotfix answers above apply after the push; watch the release seven days."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "All subtasks SS-REL-260-* are done",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "The full suite passed once at the end on the release commit",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "butler status shows Full, Demo and Audio Add-on at 2.6.0 and the walk passed on the built zips",
+      "verification_method": "manual_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

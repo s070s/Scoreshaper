@@ -1,0 +1,77 @@
+{
+  "id": "S03",
+  "round": "r15",
+  "checked": [
+    "List of every place with a right-click, answered in a table (scratch s03-table.txt): the score on a note, a rest, an empty spot and left of a bar, the overview strip, the piano roll on notes, empty places, the ruler, the curve points, the key column and the lane, the files panel, the results table, the template list of New song, the bend graph, and the lists that open from buttons",
+    "For each: which thing the menu is for, whether the choice and the cursor move, the menu key and Shift+F10, the words, keys and greying beside the menu bar",
+    "Every double click: files panel, results, Find a tool, Log, Chord library, overview strip, score, piano roll with each tool, the key column, the ruler and the points of the Point tool",
+    "Hints: a script lists 542 controls of the windows, 319 of them with a hint; the texts were read against the code where they promise something, with the hints made in code for the music, the overview strip, the roll's tools, Undo, Redo, Fold and the menu lines",
+    "Which hints show on greyed controls, and whether hints follow a changed key",
+    "The guide's sentences about right-clicks and double clicks and the mouse lines of the shortcuts window"
+  ],
+  "already_known": [
+    "R1-C09-007", "R1-U09-007", "R2-B13-006", "R2-B13-007", "R2-U01-003", "R3-D04-011", "R3-D19-002", "R3-U09-002", "R3-VD20-001", "R4-E15-001", "R4-E19-001", "R5-F09-002", "R5-F09-005", "R5-F11-001", "R5-F17-004", "R5-F20-003", "R6-G08-009", "R6-G13-009", "R9-K05-009", "R11-M09-003", "R13-P09-001", "R13-U09-005", "R14-Q18-002", "R14-Q21-001"
+  ],
+  "not_checked": [
+    "Whether a hint that is open over the music or the overview strip closes at once when the mouse moves on to a place without one; Windows decides it and only the running app shows it",
+    "Whether the list of New song stays open behind the right-click menu of a saved template; that needs the running app"
+  ],
+  "findings": [
+    {
+      "id": "R15-S03-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A right-click on a note in the piano roll does not move the cursor there, so Tempo, Section, Sound change and other bar tools of that menu work on another bar",
+      "problem": "A left click on a note in the piano roll puts the cursor on it, and in the score a right-click does so too. A right-click in the piano roll only selects the note. The menu that opens has all the tools, also the ones that work on the bar of the cursor. The cursor is in bar 1, you right-click a note in bar 5 and choose Tools, Song, Tempo: the new tempo is written into bar 1. Tempo ramp, Section, Barline, Jump, Change clef and Sound change go to the old bar in the same way. The window does name the bar, but nobody expects to have to check it. The Details panel also goes on showing the old note.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:607 (OpenNoteMenu) only calls host.SelectFromRoll for the clicked note, and src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:374 (SelectFromRoll) changes the selection and never the cursor. A left click calls sync.PlaceCursorOn first: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:181 (SelectFromClick, 'clicking a note puts the score's cursor on it'). The score's right-click moves the cursor: src/GuitarProWizard.Core/Editing/EditorMenu.cs:61 (Select). The menu gets the whole Tools submenu: src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:498 (RollMenuEntries). These tools ask the cursor even when notes are selected: src/GuitarProWizard.Core/Editing/TempoTool.cs:55 (BarOf), src/GuitarProWizard.Core/Editing/TrackTools.cs:59 (RunSoundChange), src/GuitarProWizard.Core/Editing/SectionTool.cs:242 (StartWith), src/GuitarProWizard.Core/Editing/BarlineTool.cs:75, src/GuitarProWizard.Core/Editing/JumpTool.cs:133, src/GuitarProWizard.Core/Editing/ClefTool.cs:143. Requirement FR-T04 says a click on a note puts the cursor on it, and docs/manual/guide.md:655 offers Tempo in the right-click menu for the cursor's bar. R1-C09-007 is about voices 2 to 4 in the score's menu and R11-M09-003 only about Paste on an empty place; neither fix reaches this menu.",
+      "how_to_see": "Open a song in the piano roll and put the cursor in bar 1. Right-click a note in bar 5 and choose Tools, Song, Tempo…: the sentence in the window says 'Bar 1'.",
+      "root_cause": "The rule 'the click puts the cursor on the note' is written in the left click's method only, not in the one that opens the menu.",
+      "fix": "In OpenNoteMenu call sync?.PlaceCursorOn(item) before the selection is looked at, also when the note already belongs to the selection (the selection stays, as in the score), and refresh the picture afterwards. Paste keeps its clicked time. Use the shared helper of R1-C09-007 for the voice when it is built. Test with a host stand-in: a right-click on a note in bar 5 with the cursor in bar 1 leaves the cursor in bar 5; a right-click inside a selection of several notes keeps the selection and moves the cursor to the clicked note.",
+      "open_task": null
+    },
+    {
+      "id": "R15-S03-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A click on a section name or mark at the top of the overview strip also switches to the first track",
+      "problem": "Over the track rows of the overview strip lies a band with the marks and the section names. It belongs to no track. A click on 'Chorus' there takes you to the right bar, but it also makes track 1 the active one. Whoever works on the bass and jumps from section to section lands on the first guitar every time: the piano roll shows the guitar, and the next typed fret goes into the guitar. A double click, which opens Section…, switches the track as well, and a right-click on a section name opens the menu of track 1, with Delete track in it.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongOverview.cs:152 (CellAt) works out the track from the height below the band and limits it to 0, so every point in the band (TopHeight, :73, 10 or 20 units high) counts as track 1. :198 (Press) then calls Cursor.GoToBar(cell.Bar, cell.Track), and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:676 (ShowOverviewCursor) makes that track active. DoubleClick (SongOverview.cs:186) uses Press too. The right-click: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:696 (OverviewMenuAt) and TrackMenu with the same track 0. The names are drawn in the band: src/GuitarProWizard.App/EditorOverview.cs:131 (DrawLabels). The guide says only 'Click it to move there' (docs/manual/guide.md:318) and 'A double-click on the strip opens Section… for that bar' (:617). tests/GuitarProWizard.Tests/Editing/SongOverviewTests.cs:120 fixes the limit of CellAt for points outside the rows, not what a click on a name should do. R4-E06-003 is about hidden tracks and would not change this.",
+      "how_to_see": "Open a song with sections and several tracks. Make the bass the active track, then click a section name in the strip above the music. Look at the track strip: track 1 is active now.",
+      "root_cause": "The band was added on top of the rows later, and the function that finds the cell knows only rows; everything above the first row counts as the first row.",
+      "fix": "Let CellAt give the cursor's own track for a point above the first row (y less than TopHeight). Then click, double click, drag and right-click in the band keep the active track, and all callers are right at once. The hint there should leave out the track name and say 'Bar 17 (section Chorus)'. Tests in SongOverviewTests: a press in the band with the cursor in track 2 goes to the bar and stays in track 2; the same for the double click; the present test for points outside the rows gets the new expectation for y 2.",
+      "open_task": null
+    },
+    {
+      "id": "R15-S03-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With several rows chosen in the results, the right-click menu plays and opens the row chosen first, not the one under the mouse",
+      "problem": "Choose three parts with Ctrl, for example to drag them, and right-click the third one. The menu opens at the third row, but Play plays the first one, and Open in the Editor, Show in folder and Open with your default program use the first one too. The guide says 'Right-click a row for Play, Open in the Editor'. Nothing in the menu says which row it means. The lines are also grey or usable by the state of the first row. Only Copy as MIDI is right, because it takes all chosen rows.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml.cs:935-941 (OnResultsRightMouseDown) chooses the clicked row only when it is not selected yet; inside a selection of several rows nothing is remembered. The table is bound with SelectedItem to SelectedResult (src/GuitarProWizard.App/MainWindow.xaml:693), and Windows gives there the row that was selected first. All four commands use only that row: src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:20 (OutputsOfSelectedRow), :34 (SelectedRowHasFile), :48-53 (FileOfSelectedRow) and src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:179 (Play). docs/manual/guide.md:113. R3-D19-002 is about files the menu does not know and keeps the same row.",
+      "how_to_see": "Make parts of a song. Click the first part, hold Ctrl and click the third, then right-click the third and choose Play. The bar at the bottom names the first part.",
+      "root_cause": "The menu keeps the selection for Copy as MIDI, but the lines for one file still ask for 'the' selected row.",
+      "fix": "When the menu opens on a selection of several rows, make the clicked row the first one: select it and add the others again, so SelectedResult is the clicked row and all commands and their greying follow without a change. Put the order into one small function (clicked row first, then the others) and test it; the drag and Copy as MIDI already sort by the table. The menu key takes the row that has the keyboard focus in the same way.",
+      "open_task": null
+    },
+    {
+      "id": "R15-S03-004",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "In the piano roll the menu key opens the menu far away when the first chosen note is scrolled out of sight",
+      "problem": "The menu key and Shift+F10 open the menu at the first chosen note. If that note is not on the screen, for example after Ctrl+A in the middle of a song or after scrolling on, the menu does not open in the piano roll but at the edge of the screen, over the files panel or another window. With nothing chosen the same happens when the cursor is out of sight. The score does it better: there the menu opens in the corner of the music in this case.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:122-124 (OpenMenuByKey) sets MenuAnchor to View.XOf(first.Start) and View.YOf(first.Pitch), or View.XOf(CursorTick()), without a look at what is visible. src/GuitarProWizard.Core/Editing/PianoRoll/RollViewport.cs:223 (XOf) subtracts the scrolled time, so a note 40 bars to the left has a place thousands of units left of the roll. src/GuitarProWizard.App/PianoRollView.xaml.cs:448-452 (ShowMenu) uses the numbers as offsets of the menu; Windows only pushes a menu back onto the screen, not into the roll. The score uses only what is drawn and falls back to its own corner: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:926-935 (MenuAtCursor). Requirement BR-GE37 names the menu, not a place off the screen.",
+      "how_to_see": "Open a long song in the piano roll, scroll to the middle, press Ctrl+A and then Shift+F10. The menu opens at the left edge of the screen.",
+      "root_cause": "The place of the menu is worked out from the note alone; the visible part of the roll is never asked.",
+      "fix": "Limit the anchor to the visible grid: x between KeyColumnWidth and the right edge of the grid, y between the ruler and the bottom of the grid. Better still take the first chosen note that is visible, else the limited point. One small function in Core (view and point in, visible point out), with tests for a note left, right, above and below the view.",
+      "open_task": null
+    }
+  ]
+}

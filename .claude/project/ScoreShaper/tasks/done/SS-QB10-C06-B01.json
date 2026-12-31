@@ -1,0 +1,320 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C06-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.47125460075,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C03-C02",
+      "SS-QB9-C03-C03",
+      "SS-QB-C03-B09",
+      "SS-QB11-C06-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T15:23:24Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "35da995e",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:12Z",
+      "updated_at": "2026-12-27T15:49:08Z",
+      "completed_at": "2026-12-27T15:49:08Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "35da995e"
+  },
+  "task": {
+    "title": "Fix R10-L02-001: A held natural harmonic stops a new tuning, a capo and Change instrument with 'would not sound right', although the change is fine",
+    "objective": "R10-L02-001: In SetTuningCommand.Apply compare what is heard: MusicReader.TieStart(note).RealValue before and after, together with R2-U06-003, which changes the same line. In StringPlacer.PlacementOn a tied note that has a harmonic sign of its own takes the new kind and value of the held note's place, not only its fret; a tied note without a sign stays without one. Build it with R7-U06-002 and R9-U06-002, which change the same methods and also want one kind on every part of a held harmonic. In ChangeInstrumentCommand.Apply add ' Nothing was changed.' only when the inner sentence does not say so already. Tests in TuningCommandTests: a natural harmonic on fret 4 of the G string tied to the next beat and over the bar line, once with and once without a sign on the held part, half a step down, a whole step down and with a capo: it succeeds, the harmonic keeps its pitch, the tie stays, the held part with a sign has the same kind and value as the first, undo gives the same file; one test for Change instrument that the sentence comes once.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L02-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TuningCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/PitchVerifier.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/TuningCommandTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-L02-001 (medium, functional): When a natural harmonic is held with a tie, Keep the sound gives it a new place on the new strings, and it keeps its pitch. The held part follows to the new fret but not to the new kind of harmonic. ScoreShaper then takes the held part for a note of its own, finds another pitch and refuses the whole track: 'A note in bar 71 would not sound right, so nothing was changed.' Nothing would sound wrong, no question offers Keep the frets, and the musician cannot see what is wrong with that bar. In the real songs this happens on 158 tracks for half a step down: on 99 the held part has no harmonic sign of its own in the file, on 58 it has one. For a whole step down it is 146 tracks and for an added low string 179. Process retunes the same tracks without trouble. Change instrument also says 'nothing was changed' twice. Fix: In SetTuningCommand.Apply compare what is heard: MusicReader.TieStart(note).RealValue before and after, together with R2-U06-003, which changes the same line. In StringPlacer.PlacementOn a tied note that has a harmonic sign of its own takes the new kind and value of the held note's place, not only its fret; a tied note without a sign stays without one. Build it with R7-U06-002 and R9-U06-002, which change the same methods and also want one kind on every part of a held harmonic. In ChangeInstrumentCommand.Apply add ' Nothing was changed.' only when the inner sentence does not say so already. Tests in TuningCommandTests: a natural harmonic on fret 4 of the G string tied to the next beat and over the bar line, once with and once without a sign on the held part, half a step down, a whole step down and with a capo: it succeeds, the harmonic keeps its pitch, the tie stays, the held part with a sign has the same kind and value as the first, undo gives the same file; one test for Change instrument that the sentence comes once."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-L02-001: In SetTuningCommand.Apply compare what is heard: MusicReader.TieStart(note).RealValue before and after, together with R2-U06-003, which changes the same line. In StringPlacer.PlacementOn a tied note that has a harmonic sign of its own takes the new kind and value of the held note's place, not only its fret; a tied note without a sign stays without one. Build it with R7-U06-002 and R9-U06-002, which change the same methods and also want one kind on every part of a held harmonic. In ChangeInstrumentCommand.Apply add ' Nothing was changed.' only when the inner sentence does not say so already. Tests in TuningCommandTests: a natural harmonic on fret 4 of the G string tied to the next beat and over the bar line, once with and once without a sign on the held part, half a step down, a whole step down and with a capo: it succeeds, the harmonic keeps its pitch, the tie stays, the held part with a sign has the same kind and value as the first, undo gives the same file; one test for Change instrument that the sentence comes once."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB7-C03-C02, SS-QB9-C03-C03, SS-QB-C03-B09: this fix stands on it.",
+      "Root cause R10-L02-001: The check of the sound asks every written note for its own pitch, but a tied note sounds as the first note of the tie; and the placing gives a held part the new fret of the first note but leaves its old harmonic sign.",
+      "Proof R10-L02-001: src/GuitarProWizard.Core/Editing/TuningCommands.cs:65 (SetTuningCommand.Apply) notes RealValue of every note, and :75 compares it after the change. alphaTab's RealValue of a tied note is its own fret plus the string plus its own harmonic. src/GuitarProWizard.Core/Pitch/StringPlacer.cs:348-351 (PlacementOn) gives the tied note the new fret of the held note but 'keeps its own harmonic marks', which are none. Worked through for 'Joe Satriani - Motorcycle Driver.gp3', track 3, bar 71, half a step down: G string 55, natural harmonic of fret 4 sounds 83; the tied note has fret 4 and RealValue 59. New string 54: 83 is 29 above it, no natural place, so src/GuitarProWizard.Core/Pitch/StringPlacer.cs:375 (NaturalHarmonicPlacement) gives an artificial harmonic on fret 1 (54 + 1 + 28 = 83, right); the tied note gets fret 1, RealValue 55 and not 59, refused at :79. The batch check knows the rule: src/GuitarProWizard.Core/Pitch/PitchVerifier.cs:204-205 (PitchOf) 'A tied note sounds at its tie's first note'. The second sentence comes from src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:75 (Apply), which adds 'Nothing was changed.' to every refusal. R2-U06-003 only takes muted notes out of this comparison. No test in tests/GuitarProWizard.Tests/Editing/TuningCommandTests.cs has a tied note or a harmonic.",
+      "Other findings named here: R2-U06-003 = task SS-QB-C03-B09 (One muted (dead) note on an open string stops a new tuning or a capo with Keep the sound); R7-U06-002 = task SS-QB7-C03-C02 (A new tuning turns natural harmonics into artificial ones on low frets without a word, also when another string still has the natural one); R9-U06-002 = task SS-QB9-C03-C03 (Natural harmonics do not come back when the old tuning is set again: they end as artificial harmonics on fret 0); R11-M01-001 = task SS-QB11-C06-B01 (The held part of a harmonic has no harmonic sign in most old songs, so ScoreShaper draws, names and splits it as another, mostly much lower note, and strikes that wrong note as soon as the tie goes).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-L02-001: After R11-M01-001 every held part of a harmonic has the kind and value of the first note already when the song is loaded. So the half sentence that a tied note without a sign stays without one falls away: PlacementOn gives the held part the new kind and value of the first note whenever the two were equal before; only a held part whose kind or value was another one in the file keeps its own marks. The comparison before and after stays on MusicReader.TieStart(note).RealValue. In the tests the held part has the sign in both cases, also when the file had none."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-L02-001 no longer happens. How to see it: Open 'Joe Satriani - Motorcycle Driver.gp3', put the cursor on track 3, open the tuning window, set every string half a step lower, choose Keep the sound and press Apply. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TuningCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

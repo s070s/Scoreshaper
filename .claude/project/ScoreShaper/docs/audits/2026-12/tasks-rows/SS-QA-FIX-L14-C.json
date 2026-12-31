@@ -1,0 +1,204 @@
+[
+ {
+  "id": "SS-QA-FIX-L14-C1",
+  "title": "Fix 2 ux findings: QA-L14-018, QA-L14-020",
+  "objective": "QA-L14-018: Add to the limit sentence: 'Change it with Bend up and down next to the Point tool (P).' In RollCurveRampCommand, return null when the clamped glide is flat, so the run is refused with that sentence. QA-L14-020: Start these two windows with the setting in force (pass it with StartNextRunWith as the ruler's bar tools do).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-018, QA-L14-020)",
+  "fr": [
+   "QA-L14-018 (low, ux): Tension curve refuses a slide over the limit with 'A pitch curve goes at most 2 semitones up and 1 semitone down.' (a two-fret slide down is refused by default). The Bend up and down boxes are only on screen while the Point tool is chosen, and the sentence does not say so. With Bend down set to 0, Ramp note clamps the whole glide to nothing but still writes a flat curve, makes an undo step and says nothing. Fix: Add to the limit sentence: 'Change it with Bend up and down next to the Point tool (P).' In RollCurveRampCommand, return null when the clamped glide is flat, so the run is refused with that sentence.",
+   "QA-L14-020 (low, ux): Both can also be changed from the roll's right-click menu. Their windows open with the value last confirmed in the window, so after a change in the menu the window shows a choice that is not the one in use. Fix: Start these two windows with the setting in force (pass it with StartNextRunWith as the ruler's bar tools do)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-018 no longer happens: Select a note and the note two semitones lower after it, choose Tension curve: the refusal names the limit but not the Point tool's boxes. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L14-020 no longer happens: Tools > Roll view > Colour notes by: Pitch, OK. Right-click the roll > Colour notes by > Velocity. Open the tool again: it shows Pitch. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-018: src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:78 (Sentence); RollTension.cs:48; PianoRollView.xaml:118 (boxes visible only with IsPointTool); RollCurveCommand.cs:137 (limit.Clamp) and :61 (a flat curve differs from no curve, so it is written).",
+   "Proof QA-L14-020: src/GuitarProWizard.Core/Editing/ToolRunner.cs:73 (values from the saved window settings); the menu sets the setting directly: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Colours.cs:68-74.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ToolRunner.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Colours.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollCurvesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolRunnerTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-C2",
+  "title": "Fix 3 functional findings: QA-L14-019, QA-L14-023, QA-L14-025",
+  "objective": "QA-L14-019: Pass RollBendLimits.OfActiveTrack(screen) to RollVibratoCommand and cap the depth (or clamp the wave) the way the handle does; the preview sentence names the cap when it applies. QA-L14-023: Settle after a gap clearly longer than the last tapped beat (for example 1.5 times the average gap, at least 1.2 s), up to the 2 s forget time. QA-L14-025: Add Editor.RollBendLimits (and every entry's TrackName) to HasAllParts, or skip null entries in RollBendLimits.For and Remember.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-019, QA-L14-023, QA-L14-025)",
+  "fr": [
+   "QA-L14-019 (low, functional): A Whole tone vibrato swings two semitones below the note, past the guitar's default limit of one down. The pull gesture caps its depth at the limit; the window and the L key do not, so the same vibrato is allowed one way and not the other. Fix: Pass RollBendLimits.OfActiveTrack(screen) to RollVibratoCommand and cap the depth (or clamp the wave) the way the handle does; the preview sentence names the cap when it applies.",
+   "QA-L14-023 (low, functional): The tapped tempo is set 1.2 seconds after the last tap. At under 50 bpm the gap between taps is longer than that, so the tempo is set (one undo step) and the count starts over between every two taps. Fix: Settle after a gap clearly longer than the last tapped beat (for example 1.5 times the average gap, at least 1.2 s), up to the 2 s forget time.",
+   "QA-L14-025 (low, functional): The settings check that treats a hand-edited file with missing parts as damaged does not look at the bend-limit list or its track names. 'RollBendLimits': null, or an entry with 'TrackName': null, then fails inside the bend-limit lookup that Ramp note, Tension curve and the Bend up and down boxes use. The code already means to survive hand edits (it brings values outside 0 to 12 back inside). Fix: Add Editor.RollBendLimits (and every entry's TrackName) to HasAllParts, or skip null entries in RollBendLimits.For and Remember."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-019 no longer happens: Shift+L, Depth: Whole tone, OK on a guitar note: the wave goes two rows below the note; pulling the amber line never gets that deep. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L14-023 no longer happens: Tap the Tap button steadily at about 45 bpm: the status line keeps saying 'keep tapping' and the undo list fills with tempo steps. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L14-025 no longer happens: Close the app, set 'RollBendLimits': null in settings.json, start, select a note in the roll and press R. Reasoned from the code, not run. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-019: src/GuitarProWizard.Core/Editing/RollCurveTools.cs:103 (Vibrato: RollVibratoCommand with no limit); RollVibrato.cs:47 (Wave swings both ways by DepthCents); RollVibratoHandle.cs:54 (DepthOf caps by the limit). PianoRollViewModel.Bend.cs:7 says the vibrato handle keeps inside the limit.",
+   "Proof QA-L14-023: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:20 (TapTempoSettleTime 1.2 s) and :334 (the settle timer runs SetTappedTempo, which starts the count over); RollTapTempo.cs (a count is forgotten only after 2 s).",
+   "Proof QA-L14-025: src/GuitarProWizard.Core/Settings/WizardSettings.cs:61-79 (HasAllParts does not list Editor.RollBendLimits); src/GuitarProWizard.Core/Editing/RollBendLimits.cs:26 (LastOrDefault on the list) and :58 (Trim on the name).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RollCurveTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RollBendLimits.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollCurveToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WizardSettingsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-021",
+  "title": "Fix QA-L14-021: Small wording slips in this lane's windows",
+  "objective": "QA-L14-021: Check box 'Leave out bends (notes only)'; Copy curve: 'The curve of this note is copied.' for one note, else 'Select just one note to copy its curve.'; vibrato: 'a quarter-tone sine vibrato, 4 swings in a beat'; Ramp: 'a slow-start glide into the note' / 'out of the note'; bar tools: 'The song has bars 1 to N.'",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-021)",
+  "fr": [
+   "QA-L14-021 (low, language): The export window's check box 'Notes-only MIDI export (no bends)' repeats the window's own name. Copy curve's sentence says 'The curve of the selected note is copied. Select one note.' even when one note is selected. The vibrato sentence gives the depth in cents ('of 50 cents') while the Depth list says 'Quarter tone'. Ramp's sentence reads 'get a slow start glide at the start'. The bar tools answer a bar past the end with 'There is no such bar in this song.', while Play from bar says 'Type a bar from 1 to 80.' Fix: Check box 'Leave out bends (notes only)'; Copy curve: 'The curve of this note is copied.' for one note, else 'Select just one note to copy its curve.'; vibrato: 'a quarter-tone sine vibrato, 4 swings in a beat'; Ramp: 'a slow-start glide into the note' / 'out of the note'; bar tools: 'The song has bars 1 to N.'"
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-021 no longer happens: Open Export selection MIDI, Copy curve with one note selected, and Vibrato settings, and read the sentences under the fields. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-021: src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs:33; RollCurveTools.cs:147, :165 and :133; BarCommands.cs (InsertBarsCommand.Apply, TimeSignatureCommand.Apply, DeleteBarsCommand.NoBarsProblem); PianoRoll/RollPlaybackRules.cs:13.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollMidiExportToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-022",
+  "title": "Fix QA-L14-022: Drum row names are cut to words like 'Closed.'",
+  "objective": "QA-L14-022: Use short kit names made for the column (for example 'Hi-hat', 'Open HH', 'Crash') or widen the key column on a drum track so the Percussion pane's names fit.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-022)",
+  "fr": [
+   "QA-L14-022 (low, ui): The key column is narrow, so drum names are cut and end in a full stop ('Closed.' for the closed hi-hat). The status line names the drum when the mouse is over a row, which softens it. Fix: Use short kit names made for the column (for example 'Hi-hat', 'Open HH', 'Crash') or widen the key column on a drum track so the Percussion pane's names fit."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-022 no longer happens: Open a drum track in the roll: the second row reads 'Closed.'. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-022: src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyColumnPainter.cs:183 (FittedName cuts and adds '.'); picture %TEMP%/claude/ss-media/frames/roll-walk/21-drum-track.png and ruler-menu-open.png.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyColumnPainter.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollKeyColumnPainterTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

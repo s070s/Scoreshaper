@@ -1,0 +1,182 @@
+[
+ {
+  "id": "SS-QA-FIX-X18-C1",
+  "title": "Fix 4 performance findings: QA-X18-004, QA-X18-005, QA-X18-006, QA-X18-008",
+  "objective": "QA-X18-004: Open the output on a pool thread once the window is idle, next to the existing warm-ups in App.StartWarmUps (src/GuitarProWizard.App/App.xaml.cs), with Task.Run(() => SoundDevice.IsAvailable) as MidiInputHub already does. QA-X18-005: Write the sound log only for song plays: give SongPlayer a flag (for example LogsPlays, false for the Editor's entry player and the Tuning window), and append the line on a pool thread, trimming the file to 200 lines only now and then. QA-X18-006: In SoundTimeline.With, merge the clicks (already in play order) into the song's list in one pass instead of sorting everything again; and make the clicked sound in EditorPlayback.PrepareInBackground when the metronome is on. For the results, make the SoundTimeline inside the Task.Run of StartPlayAsync (return it with the PracticeResult) and add a SongPlayer.Play overload that takes it. QA-X18-008: Pass the window's minimised state to the Editor as MainViewModel.SetWindowMinimised already does for the results; in OnPlayTick return early while minimised or while the Editor area is hidden, and call Redraw once when it shows again.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X18-004, QA-X18-005, QA-X18-006, QA-X18-008)",
+  "fr": [
+   "QA-X18-004 (low, performance): Windows' MIDI synth is opened the first time anything sounds: the results' Play, the Editor's Play, a typed note or a string in the Tuning window. The code's own comments say opening takes about 400 ms, and it is done on the window's thread, so the window freezes and the first sound comes about 0.4 s late. Only the piano roll opens it beside the window, when a roll shows a track. The SS-PERF 'Play to first note' result was measured with a silent output and does not include this. Low: it happens once per session. Fix: Open the output on a pool thread once the window is idle, next to the existing warm-ups in App.StartWarmUps (src/GuitarProWizard.App/App.xaml.cs), with Task.Run(() => SoundDevice.IsAvailable) as MidiInputHub already does.",
+   "QA-X18-005 (low, performance): The sound log is meant to get one line per play. But typed-note previews, clicked keys, the computer-keyboard piano, the stamp chord and the Tuning window's strings all go through the same player, so each of them adds a line too. Each line reads the whole log (up to 200 lines) and writes it back, on the window's thread, while the user types. With the antivirus scanning every write this adds disk work to each typed note, and the log fills with one-note lines that push out the lines of real song plays it was made for. Fix: Write the sound log only for song plays: give SongPlayer a flag (for example LogsPlays, false for the Editor's entry player and the Tuning window), and append the line on a pool thread, trimming the file to 200 lines only now and then.",
+   "QA-X18-006 (low, performance): SS-PERF moved the song's sound to a pool thread, but two paths were left out. With the Metronome on, the first Play after any edit, and every switch of the metronome or its volume while playing, adds the clicks by sorting the song's whole sound again on the window's thread (about 190,000 messages on a 1000-bar song); the prepared-ahead sound never includes the clicks. And the results' Play reads the part's MIDI into the sound on the window's thread after the part was made in the background; for a whole long song as one part this is the same reading the baseline measured at about 100 ms. Both delay the first note past the 30 ms Play budget on long songs. Low: not measured, and short songs are not affected. Fix: In SoundTimeline.With, merge the clicks (already in play order) into the song's list in one pass instead of sorting everything again; and make the clicked sound in EditorPlayback.PrepareInBackground when the metronome is on. For the results, make the SoundTimeline inside the Task.Run of StartPlayAsync (return it with the PracticeResult) and add a SongPlayer.Play overload that takes it.",
+   "QA-X18-008 (low, performance): While the Editor plays, a timer moves the cursor every 40 ms, refreshes the tool bar, side panel, panes and overview at each new beat, and draws a whole new page of music each time the play line reaches the end of the page. None of it stops when the window is minimised (or when another area shows, see QA-L08-025), so a song left playing in the background keeps drawing music nobody sees. The results' play line already stops while the window is minimised. Fix: Pass the window's minimised state to the Editor as MainViewModel.SetWindowMinimised already does for the results; in OnPlayTick return early while minimised or while the Editor area is hidden, and call Redraw once when it shows again."
+  ],
+  "ac": [
+   {
+    "description": "QA-X18-004 no longer happens: Nobody listened or measured; judged from the code. Start the app, make results, press Play on a part: the window does not respond for a moment before the first note. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-X18-005 no longer happens: Nobody listened; judged from the code. With 'Hear notes as I enter them' on, type ten frets, then open sound.log in the logs folder: ten new one-note lines. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-X18-006 no longer happens: Nobody listened or measured; judged from the code. Open a long song, turn on the Metronome, change one note and press Space: the window pauses before the sound. Or make a whole long song as one part and press Play in the results. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-X18-008 no longer happens: Judged from the code. Play a long song in the Editor and minimise the window: the sound goes on, and so does the drawing (visible in a CPU monitor). A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X18-004: src/GuitarProWizard.App/Sound/SongPlayer.cs:83 (Play calls SoundDevice.IsAvailable on the caller's thread) -> src/GuitarProWizard.App/Sound/SoundDevice.cs:21 -> src/GuitarProWizard.App/Sound/WindowsMidiOutput.cs:51 (IsAvailable) and :162 (TryOpen: midiOutOpen). Cost: comments at src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:460 and src/GuitarProWizard.App/Sound/MidiInputHub.cs:99 ('opening takes about 400 ms, so it is done beside the window'), done only in MidiInputHub.SetVoice (:94-103). handoffs/ScoreShaper/docs/perf/RESULT-SS-PERF.md: Play to first note measured 'with a silent output', 'GS synth would not open'.",
+   "Proof QA-X18-005: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1966 (HearEntry: entryPlayer.Play) and :95 (entryPlayer.Finished -> Stop); src/GuitarProWizard.App/Sound/SongPlayer.cs:146-150 (Stop -> WriteSoundLog) and :186-191 (OnEngineFinished -> WriteSoundLog), :196-204; src/GuitarProWizard.Core/Settings/SoundLog.cs:32-34 (ReadAllLines, then WriteAllLines of the whole file). Guide docs/manual/guide.md:833 ('Each play adds a line to sound.log').",
+   "Proof QA-X18-006: Metronome: src/GuitarProWizard.Core/Editing/EditorTransport.cs:209 (SoundNow) -> src/GuitarProWizard.Core/Editing/EditorPlayback.cs:184-193 (WithClicks, built on demand) -> src/GuitarProWizard.Core/Playback/SoundTimeline.cs:93-97 (With: a full sort of song plus clicks); EditorPlayback.cs:52 (MarkChanged drops it after every edit) and :113-119 (PrepareInBackground makes only the plain sound); src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1790-1793 (switch while playing). Results: src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:219 (after the await, window's thread) -> src/GuitarProWizard.App/Sound/SongPlayer.cs:59-62 (ReadTimeline -> SoundTimeline.From). Baseline numbers: handoffs/ScoreShaper/docs/perf/baseline-2.5.0/hotspots-ui.md:72 (SoundTimeline.From: parse 97 ms, sort 42 ms on the 1000-bar song).",
+   "Proof QA-X18-008: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1924 (OnPlayTick: Tick, Follow -> Redraw, UpdateOverlay; no minimised or visible check), :1330-1337 (UpdateOverlay -> RefreshToolbar, overview, PianoRoll.Update), :1297-1299 (ShowFrame draws a full page bitmap). Compare src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:236-252 (RefreshLineTimer stops while minimised).",
+   "Settled (QA-X18-004): When should Windows' synth be opened? -> Beside the window at start-up, with the other warm-ups (It is one line next to warm-ups that already exist, and every first sound is then on time.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/Sound/SongPlayer.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Sound/SoundDevice.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Sound/WindowsMidiOutput.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Sound/MidiInputHub.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/perf/RESULT-SS-PERF.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/SoundLog.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongPlayerTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorTransportTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X18-C2",
+  "title": "Fix 3 sound findings: QA-X18-007, QA-X18-009, QA-X18-010",
+  "objective": "QA-X18-007: In OnSelectedAreaChanged, stop the results' sound (StopPlaying(\"\")) when leaving Start and pause the Editor's sound when leaving the Editor (this also fixes QA-L08-025). QA-X18-009: Let WindowsMidiOutput count its openings (an Opened number or event); in PlaybackEngine.PumpDue, when the number changed since the last pump, send the chase for the current place again (as Seek does without silencing). When the output stays closed while playing, stop and show SoundDevice.NoOutputSentence through SongPlayer.Finished. QA-X18-010: Make the results' count-in with ClickTrack's clicks and the same Metronome volume setting (one source for click keys and loudness). To keep the clicks steady, scale each click's velocity by the drum channel's volume at that time (velocity = wanted / (channel volume / 127), at most 127).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X18-007, QA-X18-009, QA-X18-010)",
+  "fr": [
+   "QA-X18-007 (low, sound): No change of area stops or pauses the sound anywhere in the app. QA-L08-025 reports the Editor's half (the Editor's song plays on in Start and Audio). The results' half is the same: a part played from the results keeps sounding after the user moves to the Editor or Audio area, where the Now playing bar and its Stop button are not shown. In the Editor, typing a note or pressing Space then takes the sound over without a word. Both come from one missing rule, so one fix covers both. Fix: In OnSelectedAreaChanged, stop the results' sound (StopPlaying(\"\")) when leaving Start and pause the Editor's sound when leaving the Editor (this also fixes QA-L08-025).",
+   "QA-X18-009 (low, sound): If a message to Windows' MIDI output fails (an external synth or USB MIDI interface is switched off or unplugged), the output closes itself and tries to open again a second later. Meanwhile the play line runs on in silence and nothing tells the user. When the output opens again it starts fresh, but the engine does not send the song's instruments, volumes and pans again, so every track goes on as piano at the default loudness until Play is pressed again. Low: with Windows' built-in synth this failure is rare. Fix: Let WindowsMidiOutput count its openings (an Opened number or event); in PlaybackEngine.PumpDue, when the number changed since the last pump, send the chase for the current place again (as Seek does without silencing). When the output stays closed while playing, stop and show SoundDevice.NoOutputSentence through SongPlayer.Finished.",
+   "QA-X18-010 (low, sound): The app has two count-ins. The Editor's clicks are 110 and 85 loud and follow the Metronome volume; the results' count-in clicks are 120 and 90 and ignore the Metronome volume, so the same setting quiets one count-in and not the other. Both are played on the drum channel, so their real loudness also follows the song's drum track volume: in a song whose drums are quiet, or fade in with a volume change, the clicks are quiet too, and a song without drums clicks louder. Muting the drums in the Editor does not change this, because only the drum notes are left out. Fix: Make the results' count-in with ClickTrack's clicks and the same Metronome volume setting (one source for click keys and loudness). To keep the clicks steady, scale each click's velocity by the drum channel's volume at that time (velocity = wanted / (channel volume / 127), at most 127)."
+  ],
+  "ac": [
+   {
+    "description": "QA-X18-007 no longer happens: Nobody listened; judged from the code. Play a part in the results, then press Ctrl+2: the part keeps sounding in the Editor, and there is no Stop for it on screen. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-X18-009 no longer happens: Nobody listened; judged from the code. With an external MIDI synth as Windows' MIDI output, play a song with a bass and drums, switch the synth off for a moment and on again: the song comes back with every track on piano. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-X18-010 no longer happens: Nobody listened; judged from the code. Set Metronome volume to 30 % in the roll, then play a part with Count-in in the results: its clicks are at full loudness. Play a song with quiet drums in the Editor with the Metronome on: the clicks are quieter than in a song without drums. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X18-007: src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:385-391 (OnSelectedAreaChanged only counts songs again) and :153-162 (ShowArea); the results' sound stops only in StopPlaying (src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:223-231), called from Play, Stop, a loop change, Delete results and Watch. src/GuitarProWizard.App/Sound/SoundDevice.cs:24-34 (Claim: a new player silently takes the sound).",
+   "Proof QA-X18-009: src/GuitarProWizard.App/Sound/WindowsMidiOutput.cs:83-88 (Send: a failed message closes the output and starts the 1 s wait), :162-184 (TryOpen opens again on the next message), :202-213 (Close forgets what the device held); src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:258-313 (Pump goes on sending only what is due; the settings are sent only in StartAt at Play, Seek and loop rounds). No message reaches the window: SoundDevice.NoOutputSentence is shown only at Play (src/GuitarProWizard.App/Sound/SongPlayer.cs:83-86).",
+   "Proof QA-X18-010: src/GuitarProWizard.Core/Playback/ClickTrack.cs:18-19 and :44-45 (Editor clicks 110/85, scaled by the volume); src/GuitarProWizard.Core/Playback/PracticePlayback.cs:30-31 and :210-224 (results clicks 120/90, no volume); both on channel 9 (ClickTrack.cs:15, PracticePlayback.cs:29). The drum channel's volume comes from the song: ChannelState.ChaseBefore (src/GuitarProWizard.Core/Playback/ChannelState.cs:185) sends the channel's last volume, and PlaybackEngine.SetSilentChunks leaves the settings of muted tracks in place.",
+   "Settled (QA-X18-007): What should happen to the sound when the user changes area? -> Stop the results' part and pause the Editor's song (Each sound has its controls in one area only; pausing the Editor keeps its place for Play, as its Pause does.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Sound/SoundDevice.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Sound/WindowsMidiOutput.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Sound/SongPlayer.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Playback/ClickTrack.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Playback/PracticePlayback.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WindowsMidiOutputTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ClickTrackTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

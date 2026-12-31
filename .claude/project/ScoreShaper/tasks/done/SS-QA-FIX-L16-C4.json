@@ -1,0 +1,349 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QA-FIX-L16-C4",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.9995751633332,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "3fc9c428",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-14T13:32:53Z",
+      "updated_at": "2026-12-14T18:22:04Z",
+      "completed_at": "2026-12-14T18:22:04Z"
+    },
+    "done_date": "2026-12-14",
+    "done_commit": "3fc9c428"
+  },
+  "task": {
+    "title": "Fix 3 help findings: QA-L16-011, QA-L16-013, QA-L16-019",
+    "objective": "QA-L16-011: In guide.md:1847 drop 'and the command line option --preset ... which new name to use'; keep that text in README.md, which is for developers. QA-L16-013: Put one sentence in ProductInfo (for example 'Cut, transpose and print many Guitar Pro, MIDI and MusicXML songs at once, and edit them in the score or a piano roll.'), use it in About and the header, and add the piano roll and audio input to the first paragraph of the guide and the Quick start. QA-L16-019: Show the key with the character the current layout gives (ask Windows for the character of the virtual key when building the caption), or bind a layout-independent key as well, for example Ctrl+F1, and name that one in the menu.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L16-011, QA-L16-013, QA-L16-019)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/AboutWindow.xaml",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Help/AppKeys.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "purpose": "named in the finding's proof"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "QA-L16-011 (low, help): 'Old preset names' says the command line option --preset still takes the old names and that the command line prints the new name. The zip a buyer gets holds only ScoreShaper.exe and text files; there is no command line program, so the sentence only confuses. Fix: In guide.md:1847 drop 'and the command line option --preset ... which new name to use'; keep that text in README.md, which is for developers."
+      },
+      {
+        "id": "FR-002",
+        "description": "QA-L16-013 (low, help): About says 'Cuts, transposes, retunes and converts many Guitar Pro, MIDI and MusicXML songs at once, and prints practice sheets.' The header says 'Cut, transpose, convert and edit Guitar Pro and MIDI songs'. The guide's first paragraph names a basic Editor but not the piano roll or audio input, and the Quick start's first paragraph names none of the three. A buyer reading About or the first lines of the help does not learn about half the program. Fix: Put one sentence in ProductInfo (for example 'Cut, transpose and print many Guitar Pro, MIDI and MusicXML songs at once, and edit them in the score or a piano roll.'), use it in About and the header, and add the piano roll and audio input to the first paragraph of the guide and the Quick start."
+      },
+      {
+        "id": "FR-003",
+        "description": "QA-L16-019 (low, help): The key is bound to WPF's OemQuestion, which is the '/' key only on a US layout; on a German keyboard it is the '#' key, on others another key, and '/' there needs Shift. The menu and the Shortcuts window still say 'Ctrl+/', so a buyer outside the US presses Ctrl+Shift+7 and nothing happens. ScoreShaper is sold worldwide on itch.io. Fix: Show the key with the character the current layout gives (ask Windows for the character of the virtual key when building the caption), or bind a layout-independent key as well, for example Ctrl+F1, and name that one in the menu."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "QA-L16-011: In guide.md:1847 drop 'and the command line option --preset ... which new name to use'; keep that text in README.md, which is for developers. QA-L16-013: Put one sentence in ProductInfo (for example 'Cut, transpose and print many Guitar Pro, MIDI and MusicXML songs at once, and edit them in the score or a piano roll.'), use it in About and the header, and add the piano roll and audio input to the first paragraph of the guide and the Quick start. QA-L16-019: Show the key with the character the current layout gives (ask Windows for the character of the virtual key when building the caption), or bind a layout-independent key as well, for example Ctrl+F1, and name that one in the menu."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Proof QA-L16-011: docs/manual/guide.md:1847-1849; release/make-release.ps1:52 publishes only src/GuitarProWizard.App and :58 removes every other file from the package folder.",
+      "Proof QA-L16-013: src/GuitarProWizard.App/AboutWindow.xaml:30-31; src/GuitarProWizard.App/MainWindow.xaml:42; docs/manual/guide.md:3-6; release/QUICK-START.txt lines 3-6.",
+      "Proof QA-L16-019: src/GuitarProWizard.Core/Help/AppKeys.cs:45 (\"OemQuestion\") and :60 (Caption maps OemQuestion to '/'); src/GuitarProWizard.App/MainWindow.xaml.cs:390-394 (KeyBinding on that key). Judged from how Windows names keys; not tried on a non-US layout.",
+      "Settled (QA-L16-013): Where should the product description live? -> One sentence in ProductInfo used by About and the header; guide and Quick start updated by hand (One source for the two in-app places stops them drifting apart again.)",
+      "Settled (QA-L16-019): Which key should open the Shortcuts window on every keyboard? -> Add Ctrl+F1 and show it in the menu; keep Ctrl+/ working (F1 keys are the same on every layout and sit next to the help key; no layout code needed.)",
+      "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+      "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "QA-L16-011 no longer happens: Open the zip: there is no command line program. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "QA-L16-013 no longer happens: Help > About ScoreShaper, then compare with the line under the program name at the top of the window. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "QA-L16-019 no longer happens: Switch Windows to a German keyboard layout and press Ctrl and the key printed '/': the Shortcuts window does not open; Ctrl+# opens it. (text checked against the code)",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AboutWindowTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AppKeysTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

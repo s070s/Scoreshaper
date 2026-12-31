@@ -1,0 +1,137 @@
+{
+  "id": "U04",
+  "round": "r2",
+  "checked": [
+    "New song from a template, 80 bars typed with keys only: typed frets, letters, lengths, rests, the bar added in all tracks at the end of the song, changing track with the keys",
+    "Drums from the Percussion pane and from paste; bass and second guitar beside them",
+    "Copy, cut and paste of bars: same track, other track, other tuning, drum to guitar and guitar to drum, over held notes, past the end of the song",
+    "Insert bars, delete bars, clear bar, duplicate section, repeat selected, with ties, tempo marks, markers and repeats near the change",
+    "Time signature for the whole song and for one bar in the middle, by the Details panel, Ctrl+T and the tool; Undo of it",
+    "Repeat start and end, the Ending line, the rules that check them, and how alphaTab 1.8.4 plays them",
+    "Undo of many steps, the unsaved mark, and Undo of commands that added bars",
+    "Two songs: opening the second, Close song, the copy buffer, Compare",
+    "Crash and restore: timed backup copies, the offer at the next start, restore of a song that has no file yet, clean-up after a save"
+  ],
+  "already_known": [
+    "R1-C06-002",
+    "R1-C06-005",
+    "R1-C06-012",
+    "R1-C06-014",
+    "R1-C06-019",
+    "R1-C09-004",
+    "R1-C09-010",
+    "R1-U10-002",
+    "R2-B03-002",
+    "R2-B05-002",
+    "R2-B11-007"
+  ],
+  "not_checked": [
+    "How the message line looks when a warning stays there while you type on (needs the running app)",
+    "The chord, bend and effect windows: not part of this journey",
+    "The piano roll's own editing of the same song: only its shared copy buffer was followed"
+  ],
+  "findings": [
+    {
+      "id": "R2-U04-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Copy and paste turns held notes into notes that are struck again",
+      "problem": "A note that is held over a bar line, or longer than one written note, is written as two notes with a tie. Copy these bars and paste them somewhere else: the tie is gone, so the held note is struck a second time. The pasted verse no longer sounds like the verse it was copied from, and no message says so. Duplicate section and Duplicate track do keep the ties, so the result depends on which copy command you happen to use.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:129-134 (ClipboardContent.Detach) clears IsTieDestination, TieOrigin and TieDestination of every copied note, also when both notes of the tie are copied; the summary at :67 says 'Ties are not copied: a copied note starts a new sound'. src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:445-464 (PasteCommand.Write) puts nothing back, and :272 returns a message only for chord boxes. Cut uses the same copy (src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:273). In contrast src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:155-160 clears only the links and keeps IsTieDestination, so the finishing of the bars ties the copies again. The guide describes copy and paste at docs/manual/guide.md:541-544 ('A pasted note keeps its sound') and does not name the loss. No test in tests/GuitarProWizard.Tests/Editing/ClipboardTests.cs is about ties. R1-C10-007 is about playing marks lost in a copy, R1-C10-003 about held notes cut short by the piano roll's own paste; their fixes do not touch the ties here.",
+      "how_to_see": "Write the same whole note in bars 1 and 2 and press L (Tie) on the second. Select both bars, Ctrl+C, go to bar 5, Ctrl+V and play: the note in bar 1 sounds for two bars, the one in bar 5 is struck twice.",
+      "root_cause": "The copy removes every tie, because a tie to a note outside the copied music cannot be kept; ties that lie wholly inside the copied music were not told apart.",
+      "fix": "In ClipboardContent.Detach keep IsTieDestination when the note it is tied to is copied too and stands directly before it; clear only the TieOrigin and TieDestination links, as SectionDuplicate does, so BarRules.Finish links the pasted notes again. When the notes go on other strings (PlaceOnStrings), give a tied note the string of the note before it. For a tie whose first note was not copied, keep today's behaviour. Tests in ClipboardTests: a note tied over a bar line and one tied inside a bar keep their tie after paste, also on a track with another tuning; a copy that starts on the second note of a tie is a new note; Undo restores the bytes."
+    },
+    {
+      "id": "R2-U04-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Paste over bars with a held note is refused until every tie there is removed by hand",
+      "problem": "To replace old bars you paste new music over them. As soon as one of the old notes is tied, the paste is refused: 'Bar 12 has a tied note that the paste would cover: remove the tie first.' The old notes are about to be replaced anyway. With ties in many bars, each one must be found and removed first, and the sentence names only one bar at a time. Changing a length at the same place just takes the tie off.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:429-440 (PasteCommand.Write) refuses at the first covered beat with a tied note, also when both notes of the tie are covered. The Editor's own rule elsewhere is the opposite: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:39 says 'A tie never blocks the change' and takes the ties off with TieRelease, together with the note at the other end (:81-87), in the same undo step. R2-B03-002 is about Insert bar and Delete bar (BarLayout.CheckNoTies), which this code does not use.",
+      "how_to_see": "Tie two quarter notes inside bar 3. Copy bar 1, put the cursor on the first beat of bar 3 and press Ctrl+V: refused.",
+      "root_cause": "Paste still guards against a cut tie by refusing, while the shared helper that takes ties off (TieRelease) came later and was not used here.",
+      "fix": "In PasteCommand, before the covered beats are taken out, release their ties with TieRelease.Release and add TieRelease.Partners (notes outside the covered beats) to the BeatSnapshot and to the bars that are finished again, as RhythmCommand.Apply does. Remove the refusal. Tests in ClipboardTests: paste over a tie inside the bar, over the first note and over the second note of a tie across a bar line; the note that stays has no tie left, and Undo restores the bytes."
+    },
+    {
+      "id": "R2-U04-003",
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Warnings of an edit that worked are thrown away when you use a key, a button or the Details panel",
+      "problem": "Some edits succeed but have something to tell: notes are now outside the range of the bass, chord boxes were not pasted because the tuning differs, or the notes could not be laid out again in the new time signature because of a triplet. These sentences appear only when the edit comes from the right-click menu or a tool. With Ctrl+V, a typed note, a toolbar button or the Details panel nothing is said. Even the Time signature line of the menu only opens the panel, so there the sentence about the notes is never shown.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:860 (PressKey), :1085 (RunPanel) and :1111 (Run) all set Message to an empty text when the result is a success. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:960 (RunMenu) shows the sentence of a success with ShowResult. The lost sentences: src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:272 (chord boxes not copied), src/GuitarProWizard.Core/Editing/EditHistory.cs:86-92 (Do: 'Every edit that leaves notes outside the pitch range of their track still works, and says so'), and src/GuitarProWizard.Core/Editing/BarCommands.cs:497 ('The notes stay where they were: ...'). A time signature from the menu goes to the panel box (src/GuitarProWizard.Core/Editing/EditorMenu.cs:237, then src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:955) and from there to RunPanel. The guide promises at docs/manual/guide.md:1167 that 'an edit that leaves notes outside it shows a warning that lists them'. The same line of code stands in src/GuitarProWizard.App/ViewModels/EditorViewModel.Panes.cs:70 and src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:211 and :229. R1-U09-003 is about key presses that say nothing to a screen reader; it does not name these warnings.",
+      "how_to_see": "Write a triplet in bar 1, press Ctrl+T, type 3/4 and press Enter: nothing is said. Undo, then do the same with Tools, Bars and repeats, Bar time signature: 'The notes stay where they were: ...' appears.",
+      "root_cause": "Showing the sentence of a successful edit was added to the menu route only; the other routes still assume that a success has nothing to say.",
+      "fix": "Call ShowResult(result) in PressKey, RunPanel, Run and the pane and roll routes in place of the line that empties the message; it already shows a success as a plain notice and a refusal as an error, and an empty sentence still clears the line. Put the choice of text and kind in one small Core function and test it: a success with a sentence, a success without one, a refusal."
+    },
+    {
+      "id": "R2-U04-004",
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Giving one bar another time signature leaves a long tail of empty bars at the end of the song",
+      "problem": "You want one 2/4 bar in the middle of a 4/4 song of 80 bars. Setting bar 20 to 2/4 changes all bars after it too, and adds 61 bars because the music now needs twice as many. Then you set bar 21 back to 4/4: the music goes back into fewer bars, but the added bars stay. The song now ends with 60 empty bars, which play as silence and print as empty lines. You cannot mark the end of the 2/4 stretch first, because bar 21 'has this time signature already'. The guide says bars are added when the music gets longer, but not that empty ones stay behind when it gets shorter.",
+      "proof": "src/GuitarProWizard.Core/Editing/BarCommands.cs:576-592 (TimeSignatureCommand.FindRun) takes every bar up to the next other signature. src/GuitarProWizard.Core/Editing/ArrangeIntoBarsCommand.cs:124-145 (BarsNeeded) only ever adds bars, and the summary at :11 says 'when it is shorter, the bars at the end are left empty'. src/GuitarProWizard.Core/Editing/BarCommands.cs:461-464 refuses the signature that bar 21 already has. The command that would take the tail off, TrimEmptyEndCommand (src/GuitarProWizard.Core/Editing/BarCommands.cs:371), is used by no menu, key or tool in src, only by tests. docs/manual/guide.md:569 names only the added bars. R1-C06-005 and R2-B05-002 are about marks and voices that stay behind, not about the number of bars.",
+      "how_to_see": "A 4/4 song of 8 bars with notes in every bar. Set bar 3 to 2/4 (14 bars now), then bar 4 to 4/4: the music ends in bar 9 and five empty bars follow.",
+      "root_cause": "The new layout can add bars for longer music but never takes away the bars it no longer needs.",
+      "fix": "In TimeSignatureCommand, after a successful layout, take away the bars at the end of the song that became empty in every track through this change (bars that were empty before the change stay), keep them for Undo, and keep any bar that carries a marker, a repeat sign or a tempo mark. Name it in the guide's paragraph on time signatures. Tests in BarCommandTests: 2/4 on one bar and 4/4 on the next leaves no empty bar after the music; empty bars the person had at the end stay; Undo restores the bytes.",
+      "question": {
+        "text": "When a new time signature needs fewer bars than before, what should happen to the bars that become empty?",
+        "options": [
+          "Take away the bars that became empty through the change",
+          "Leave them and say how many there are",
+          "Let a time signature be set for one bar only"
+        ],
+        "chosen": "Take away the bars that became empty through the change",
+        "why": "It mirrors the bars that are added when the music gets longer, and one Undo brings everything back.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R2-U04-005",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Close song empties the copy buffer, although the guide says it keeps its music for the next song",
+      "problem": "You copy a riff from the old song, close that song with Ctrl+W and open the new one to paste it. Paste answers 'Copy or cut some music first.' If you open the second song without closing the first, the paste works. The guide says that the copy buffer keeps its music while you open another song, so the loss comes as a surprise, and you have to open the old song again.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1048 (CloseWithoutAsking) sets keys to null, and the copy buffer lives only in that object (src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:19). src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1437 hands the buffer on with 'Clipboard = keys?.Clipboard', which is empty after a close. The same happens when the open song is deleted from the Editor (src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs:99). The answer of Paste is at src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:14 and :289. docs/manual/guide.md:541-542 says 'it keeps its music while you open another song'. R1-C13-005, also about CloseWithoutAsking, is about the unsaved mark and Undo.",
+      "how_to_see": "Open a song, select a bar, Ctrl+C, Ctrl+W, open another song, Ctrl+V: 'Copy or cut some music first.'",
+      "root_cause": "The copy buffer belongs to the object of the open song and is handed over only from song to song.",
+      "fix": "Keep the copied music in a field of EditorViewModel that lives as long as the Editor: CloseWithoutAsking stores keys.Clipboard there before it clears keys, and the opening of a song gives it to the new EditorKeyActions. Let EditorClipboard (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:253) read the same place. Test: copy, close, open another song, paste puts the bar in."
+    },
+    {
+      "id": "R2-U04-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Compare leaves out the unsaved changes of the song that is open, without saying so",
+      "problem": "You rebuild an old song and want to see how far the new version is. Compare in the files panel reads the file on the disk, not the song on the screen. Changes you have not saved are missing in the list, and it can say that no bar differs although you see the difference in front of you.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs:14-22 (CompareAsync) passes only the two paths on and never asks whether one of them is the open song with unsaved changes; src/GuitarProWizard.Core/Editing/SongCompare.cs:57 and :63 (Run) read both files again with EditorSongs.Open. src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs:35-63 (TextOf) names the two files and nothing about their state. docs/manual/guide.md:275-277 does not mention it.",
+      "how_to_see": "Save a song, make a copy with Save a copy, change a note without saving, then right-click the song in the files panel, choose Compare… and pick the copy: 'No bar differs'.",
+      "root_cause": "Compare works on files only and does not know which of them is open.",
+      "fix": "In CompareAsync, when the first or the second path is the open song and it has unsaved changes, add a line on top of the text: 'The open song was compared as it was last saved; your unsaved changes are not in this list.' Put the sentence in Core with a test, and add it to the guide's Compare paragraph."
+    },
+    {
+      "id": "R2-U04-007",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Ending can put a '1.' bracket on a bar that is in no repeat",
+      "problem": "After a repeat with a first ending you go to the bar after it and choose Ending, as you would for the second ending. If there is another repeat later in the song, the bar gets a second '1.' bracket that belongs to no repeat. Without a later repeat it is refused. The bracket changes nothing in ScoreShaper's playing, but the score is wrong to read.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorMenu.cs:249-255 (EndingItem) always writes pass 1 on the cursor's bar. src/GuitarProWizard.Core/Editing/BarCommands.cs:925-931 (RepeatSnapshot.CheckEndingRun) accepts the first repeat end anywhere after the bar and never asks whether that repeat has begun by then. docs/manual/guide.md:576-577 says Ending 'makes the bar the first ending of its repeat'. The bar still plays once: alphaTab 1.8.4 has no repeat open there (AlphaTab.Midi/MidiPlaybackController.cs:52-55, ProcessCurrent). R1-C06-012 is about endings left over after a delete; its fix uses this same check, which would let them pass when a later repeat exists.",
+      "how_to_see": "Repeat bars 1 to 4 with Ending on bar 4, and repeat bars 9 to 12 with a repeat start on bar 9. Choose Bar, Ending on bar 5: a '1.' bracket appears over bar 5.",
+      "root_cause": "The check looks for a repeat end after the ending, not for the repeat the ending is in.",
+      "fix": "In EndingCommand.Apply, when the first pass is set and a repeat start stands after the bar and before the next repeat end, refuse with 'Bar 5 is in no repeat, so it cannot be a first ending.' Do it there and not in the shared RepeatSnapshot check, because an opened song may rightly have a second ending in the bar after its repeat end. Tests in BarCommandTests: the case above is refused, an ending inside each of two repeats works, and a repeat can still be added to an opened song with first and second endings."
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+// node ss-link10add.mjs "R10-X: R1-a R1-b; R10-Y: R2-c" ["before: R10-Z: R3-d"]   adds orders to ss-links10.mjs and checks them
+import fs from 'node:fs';import path from 'node:path';const p=path.join(import.meta.dirname,'ss-links10.mjs');let s=fs.readFileSync(p,'utf8');
+for(const arg of process.argv.slice(2)){const isBefore=arg.startsWith('before: ');const name=isBefore?'before':'after';for(const part of arg.replace(/^before: /,'').split(';').map(t=>t.trim()).filter(Boolean)){const[id,list]=part.split(':').map(t=>t.trim());const line=`  '${id}': [${list.split(/\s+/).map(x=>`'${x}'`).join(', ')}],\n`;if(s.includes(`const ${name} = {`)&&!s.split(`const ${name} = {`)[1].split('\n};')[0].includes(`'${id}':`))s=s.replace(`const ${name} = {\n`,()=>`const ${name} = {\n`+line);else console.log('already there, by hand:',id)}}
+fs.writeFileSync(p,s);

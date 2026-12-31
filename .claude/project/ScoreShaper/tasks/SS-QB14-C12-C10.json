@@ -1,0 +1,305 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB14-C12-C10",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1636896261666,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB13-C12-B03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T01:39:47Z",
+      "updated_at": "2026-12-24T01:39:47Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R14-VQ08-001: With a microphone or music interface set to 192 kHz the Tuner does 16 times the work and may lag behind the string",
+    "objective": "R14-VQ08-001: In TunerPitch bring the sound down before the search: the factor is the whole part of rate / 44,100, at least 1 (1 at 44.1 and 48 kHz, 2 at 88.2 and 96, 4 at 176.4 and 192, 8 at 384); each group of that many samples becomes its average, and the search runs at rate / factor. FrameLength gives the length for the lower rate times the factor, so MicrophoneListener needs no change. At 44.1 and 48 kHz nothing changes. Tried with the copy: ten pitches from 30.87 to 988 Hz in three sounds at 88.2, 96, 176.4 and 192 kHz stay within 0.2 cents. Build it in the same change as R13-U06-001 (SS-QB13-C12-B03), which rewrites the search, and with or before R1-U06-007 (SS-QB-C12-B07). Tests in TunerPitchTests: 41.2, 82.41, 329.6 and 988 Hz at 96 and 192 kHz are within 3 cents; FrameLength at 192 kHz is four times that at 48 kHz.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-VQ08-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/Sound/MicrophoneListener.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/TunerPitch.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R14-VQ08-001 (low, performance): Some people who record leave their music interface at 96 or 192 kHz in Windows. The Tuner then looks through far more numbers for the same note, without being any more exact. As long as something is heard that is not a clear note, or a very low string is played, it can keep one whole processor core busy, and on a slower computer the needle would come late. Fix: In TunerPitch bring the sound down before the search: the factor is the whole part of rate / 44,100, at least 1 (1 at 44.1 and 48 kHz, 2 at 88.2 and 96, 4 at 176.4 and 192, 8 at 384); each group of that many samples becomes its average, and the search runs at rate / factor. FrameLength gives the length for the lower rate times the factor, so MicrophoneListener needs no change. At 44.1 and 48 kHz nothing changes. Tried with the copy: ten pitches from 30.87 to 988 Hz in three sounds at 88.2, 96, 176.4 and 192 kHz stay within 0.2 cents. Build it in the same change as R13-U06-001 (SS-QB13-C12-B03), which rewrites the search, and with or before R1-U06-007 (SS-QB-C12-B07). Tests in TunerPitchTests: 41.2, 82.41, 329.6 and 988 Hz at 96 and 192 kHz are within 3 cents; FrameLength at 192 kHz is four times that at 48 kHz."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R14-VQ08-001: In TunerPitch bring the sound down before the search: the factor is the whole part of rate / 44,100, at least 1 (1 at 44.1 and 48 kHz, 2 at 88.2 and 96, 4 at 176.4 and 192, 8 at 384); each group of that many samples becomes its average, and the search runs at rate / factor. FrameLength gives the length for the lower rate times the factor, so MicrophoneListener needs no change. At 44.1 and 48 kHz nothing changes. Tried with the copy: ten pitches from 30.87 to 988 Hz in three sounds at 88.2, 96, 176.4 and 192 kHz stay within 0.2 cents. Build it in the same change as R13-U06-001 (SS-QB13-C12-B03), which rewrites the search, and with or before R1-U06-007 (SS-QB-C12-B07). Tests in TunerPitchTests: 41.2, 82.41, 329.6 and 988 Hz at 96 and 192 kHz are within 3 cents; FrameLength at 192 kHz is four times that at 48 kHz."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB13-C12-B03: this fix stands on it.",
+      "R14-VQ08-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R14-VQ08-001: The search runs at whatever rate the microphone has, although 44.1 to 48 kHz is enough for every pitch it looks for.",
+      "Proof R14-VQ08-001: src/GuitarProWizard.App/Sound/MicrophoneListener.cs:118-132 (Add) runs TunerPitch.Find at the microphone's own rate after every 50 ms of sound, on the thread that takes the sound in. src/GuitarProWizard.Core/Audio/TunerPitch.cs:22 (FrameLength) and :69-76 (NormalisedDifference) make the longest period and the window grow with the rate, so the work grows with its square. Counted for one search without a clear note: 2.56 million steps at 48 kHz, 10.2 at 96, 41 at 192, 164 at 384 kHz; for a low B 39.8 and a low E 14.9 million at 192 kHz. That is up to 820 million steps a second at 192 kHz. The copy in Node needs 126 ms for a search that has 50 ms (8 ms at 48 kHz); the real speed of the C# was not measured. Below the quiet level (:19) nothing is searched. R1-U06-007 (SS-QB-C12-B07) lowers the lowest pitch from 30 to 22 Hz and makes all these numbers 1.9 times as large.",
+      "Other findings named here: R13-U06-001 = task SS-QB13-C12-B03 (With some hiss from the microphone, or while the note dies away, the Tuner shows low strings too high, so they get tuned too low); R1-U06-007 = task SS-QB-C12-B07 (The Tuner never hears the lowest string of a 5 or 6-string bass tuned below B, and does not say why).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R14-VQ08-001 no longer happens. How to see it: Set the recording device to 192000 Hz in Windows' sound settings, open the Tuner, make a steady noise near the microphone and look at ScoreShaper's processor use in Task Manager; then the same at 48000 Hz. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TunerPitchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

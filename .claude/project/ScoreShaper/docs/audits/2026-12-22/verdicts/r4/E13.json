@@ -1,0 +1,31 @@
+{
+  "id": "E13",
+  "round": "r4",
+  "verdicts": {
+    "R4-E13-001": {
+      "verdict": "confirmed",
+      "why": "Followed with guitar D2 (38) and snare 38 selected together: src/GuitarProWizard.App/ToolDialog.Pairs.cs:30 leaves the snare row out, the D2 row writes 'D2>E2', src/GuitarProWizard.Core/Editing/PitchRemapTool.cs:80 takes RemapMixedCommand, and src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs:31 looks 38 up in the same exact rules, so each snare goes to 40 (Electric snare is in the usual list) with an empty message. The guide (docs/manual/guide.md:836) promises both kinds of rows. Old finding QA-L09-009 (drum rows ignored) is another fault, and R2-B04-006 and R3-D04-007 are only about names and the count. Medium stays: it needs a selection over a guitar and a drum track, and the hits were part of the selection."
+    },
+    "R4-E13-002": {
+      "verdict": "confirmed",
+      "why": "alphaTab's PercussionMapper has 92 before 46 and 93 before 51, all with standard names, so src/GuitarProWizard.Core/Editing/KitMap.cs:98 calls both 'Open hi-hat' (or 'Ride') and src/GuitarProWizard.Core/Editing/KitMapWindowState.cs:138 takes the first, which has no hits. The row with the hits is kept at :147 and KitMap.Check refuses the doubled 46. The guide (docs/manual/guide.md:497) says that the hits follow their drums by name. The fix of R1-C06-003 only lets drums with other ids share a number, so the hits would still not follow. Medium and not high, because there is a way round: pressing Standard kit once before Load kit leaves one row per name."
+    },
+    "R4-E13-003": {
+      "verdict": "confirmed",
+      "why": "A grace beat has DisplayDuration 0 and the DisplayStart of the beat after it (alphaTab Beat.UpdateDurations, Voice.Finish). src/GuitarProWizard.Core/Editing/PatternCapture.cs:72-82 makes a step of length 0 from it, src/GuitarProWizard.Core/Editing/PatternLibrary.cs:103 refuses that with the sentence about starts and pitches, and in Ostinato src/GuitarProWizard.Core/Editing/OstinatoPattern.cs:43-46 passes the 0 on to src/GuitarProWizard.Core/Editing/PatternInsertCommand.cs:171. In Polymeter the '??=' at src/GuitarProWizard.Core/Editing/PolymeterTool.cs:192 keeps the grace note. R1-C05-007 (triplets) and R3-D18-001 (long patterns) are other causes in the same class."
+    },
+    "R4-E13-004": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/PatternInsertCommand.cs:151-154 returns null for the whole step at the first missing drum, so with a kit without 42 all eight steps of 'Rock beat' become rests and the message is 'Left 8 pattern notes out that this track cannot play (bar 1).' The class comment (lines 12-13) speaks of one note without a drum sound, not of its neighbours, and no test pins the drums of one beat (tests/GuitarProWizard.Tests/Editing/PatternInsertTests.cs:83 is a guitar chord). Low is right: something is said, one undo takes it back, and the kit must lack a common drum."
+    },
+    "R4-E13-005": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/PatternCapture.cs:73 keeps only SoundingPitch, which is 46 for id 92 and 38 for id 91, and src/GuitarProWizard.Core/Editing/DrumKit.cs:56 then picks the drum whose id is the number, the plain one. Copy and paste keeps the id for exactly this reason (ClipDrum in src/GuitarProWizard.Core/Editing/ClipboardCommands.cs), so it is no decision to drop it."
+    },
+    "R4-E13-006": {
+      "verdict": "confirmed",
+      "why": "Hits 1, steps 16, rotation 13 puts the only hit on step 13; a 3/4 bar has the steps 0 to 11, so HitNotes (src/GuitarProWizard.Core/Editing/EuclidTool.cs:128-146) gives no step. src/GuitarProWizard.Core/Editing/PatternInsertCommand.cs:190 then fills the bar with rests and src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:205 (PasteCommand.Apply) has no check for music without notes. The guide says that a short bar ends the pattern early, not that the music may be deleted. The fix of R1-C05-015 sits in PolymeterTool.Cycle and does not reach this tool; when both are done, the check in WritePatternCommand covers both. All generators write through that class."
+    }
+  },
+  "extra": []
+}

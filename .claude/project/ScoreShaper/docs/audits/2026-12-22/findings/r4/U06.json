@@ -1,0 +1,84 @@
+{
+  "id": "U06",
+  "round": "r4",
+  "checked": [
+    "Five-string bass with a low A, own tuning per song, half-step-down band: TuningTool, TuningWindowState, TuningStore, TuningCommands, TuningWindow, Add track and New song tunings (AddTrackChoices, NewSongChoices, AddTrackWindow), the Tuner (TunerTool, TunerPitch, TunerWindow)",
+    "Fretless sound: Details panel (EditorSidePanel), SetInstrumentCommand, ChangeSoundCommand, TrackLayout.CheckRange, InstrumentFamilies, TrackRanges, PitchRangeTool",
+    "Slides, slaps, tapping and harmonics in the score, in Details and in the piano roll: SlideTool, SlideCommand, BeatMarkTools, BeatMarkCommands, HarmonicTool, HarmonicCommand, HarmonicPitches, RollMarkTools, RollMarkCommand, RollMarks, RollTechniqueKeeper, NoteEffectCommand, TechniqueMenu",
+    "Bass line from a guitar tab: ChangeInstrumentTool, ChangeInstrumentCommand, DuplicateTrackCommand, RollOperations.Tracks, RollStrings, StringPlacer",
+    "A solo moved an octave and fingered again: TransposeTool, PitchCommands, RefretTool, RefretCommand, NoteRefretter, Repitcher, TrillCommand, BarRules, BeatSnapshot",
+    "Check on the fretboard: Fretboard, FretboardPaneViewModel, FretboardControl, PaneEntry, PaneNotes, ScaleFinder; Song check (SongCheck)",
+    "PDF and print: Sheets/SheetRenderer (staves, clefs, names, tuning line), EditorPrint; save check of the marks (Stage2Marks)",
+    "Guide: tracks and Details, tuning, tuner, techniques, transpose and refret, fretboard pane, Song check, piano roll marks (lines 1-330, 353-380, 431-480, 548-682, 834-890, 1094-1180, 1915-1945)"
+  ],
+  "already_known": [
+    "R1-U06-003",
+    "R1-U06-004",
+    "R1-U06-006",
+    "R1-U06-007",
+    "R1-C06-010",
+    "R1-C09-008",
+    "R1-C17-018",
+    "R2-B15-001",
+    "R2-B15-003",
+    "R2-B18-002",
+    "R2-U06-005",
+    "R3-D01-002"
+  ],
+  "not_checked": [
+    "How a fretless bass, slaps, slides and harmonics really sound, and whether the Tuner hears a real bass: nothing may be run",
+    "The look of the finished PDF page of a 5-string bass (only the code that prepares it was read)",
+    "Whether many Guitar Pro songs carry a hammer-on that ends on a left-hand tap on another string (R4-U06-003): only the code that reads and draws it was read"
+  ],
+  "findings": [
+    {
+      "id": "R4-U06-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'No harmonic' says that a semi or feedback harmonic is not there, and the piano roll shows no letters for it",
+      "problem": "The Technique menu has two lines for harmonics that stand next to each other. Harmonic… can set the kinds Semi and Feedback. Other harmonics with the choice No harmonic does not know these two: it answers 'The selected notes have no harmonic.' although the mark stands above the note in the score. In the piano roll such a note has no small letters, and Show technique only does not light it, also not with 'Any technique', so it looks like a plain note that sounds an octave too high. The guide says that No harmonic makes the notes plain.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMarks.cs:169-176 (HarmonicMarkOf) gives None for HarmonicType.Semi and HarmonicType.Feedback, and :35 (AnyHarmonic) holds only four kinds. src/GuitarProWizard.Core/Editing/RollMarkTools.cs:107 and :156 turn 'No harmonic' into RollMarkCommand(AnyHarmonic, off); src/GuitarProWizard.Core/Editing/PianoRoll/RollMarkCommand.cs:76 finds no mark and answers Already, so src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs:86 refuses with the sentence of RollMarkCommand.cs:39; :169-173 (WriteHarmonic) would leave the note alone as well when another note of the selection has a known kind. The two kinds are set by src/GuitarProWizard.Core/Editing/HarmonicTool.cs:19 and :20 and come from Guitar Pro files. Both lines are in the same group: src/GuitarProWizard.Core/Editing/TechniqueMenu.cs:21. Guide: docs/manual/guide.md:467 (Semi, Feedback) and docs/manual/guide.md:1930 ('No harmonic makes the notes plain'). No test gives the roll's tools a Semi or Feedback harmonic. R1-C07-010 and R2-B18-003 change the fret after a harmonic is taken off; they do not reach these two kinds, because the command stops before.",
+      "how_to_see": "Select a note on fret 12 of a guitar track. Technique > Harmonic…, choose Semi, OK. Then Technique > Other harmonics, choose No harmonic: the message says that the notes have no harmonic, and the mark stays. In the piano roll the note has no letters.",
+      "root_cause": "The piano roll's list of marks was made with four kinds of harmonics; the Harmonic window later added Semi and Feedback, and the list was not extended.",
+      "fix": "Add SemiHarmonic and FeedbackHarmonic to RollMark, to AnyHarmonic and Any, to HarmonicMarkOf, to the letters (SH and FH) and to the names of 'Show technique only'. RollMarkCommand needs nothing else: taking off then works for all six kinds. Add the two letters to the sentence of the guide about the small letters. Tests: for every value of HarmonicType except None the roll's mark is not None, and No harmonic takes it off."
+    },
+    {
+      "id": "R4-U06-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Change instrument keeps the old clef: a guitar turned into a bass stays in the treble clef, and a bass turned into a guitar stays in the bass clef, also in the PDF",
+      "problem": "You take the bass line from a guitar tab and turn the copy into a bass with Change instrument. Sound, strings and tuning become those of a bass, but the notes above the tab stay in the treble clef, so low notes hang on many extra lines. The PDF of the same track shows a bass clef, so paper and screen differ. The other way round it is worse: a bass turned into a guitar keeps the bass clef on the screen and on paper, which no guitarist reads. Every other way to a bass track in the app gives a bass clef. Pitches and tab are right, and Track clef… in the Bar menu repairs it by hand.",
+      "proof": "src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:44-88 (Apply) sets the program, the strings (SetTuningCommand), the written octave and the first sounds, and never a clef; SetTuningCommand does not set one either. A new bass track gets F4 (src/GuitarProWizard.Core/Editing/TrackCommands.cs:157), and so does an empty track whose sound becomes a bass (src/GuitarProWizard.Core/Editing/TrackCommands.cs:384, Restring); docs/manual/guide.md:555 says 'bass reads the bass clef'. The sheet changes the clef for the drawing only for the bass family and only from treble (src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:286-299, UseBassClefForBass), so a guitar with a bass clef is printed that way. The guide text of the tool (docs/manual/guide.md:671) does not mention the clef, and no test in tests/GuitarProWizard.Tests/Editing/Stage3/Stage3InstrumentTests.cs looks at it. R3-D14-007 is about the written octave of ukulele, mandolin and banjo in the same command; its fix leaves the clef.",
+      "how_to_see": "A guitar track with a few notes on the low strings, notes and tab shown. Tools > Strings and tuning > Change instrument…, Bass, OK: the staff still has the treble clef. Add a new bass track beside it: that one has the bass clef.",
+      "root_cause": "The command puts together sound, tuning and written octave but leaves out the clef, which belongs to the instrument in the same way.",
+      "fix": "In ChangeInstrumentCommand, when the old and the new instrument have different usual clefs (bass F4, the others G2), change the bars of the staff that have the old usual clef to the new one, and leave bars with any other clef alone. Remember the old clefs for Undo. Do it together with the written octave of R3-D14-007 so that all of this stands in one place. One sentence in the guide. Tests: guitar to bass gives F4 in every bar, bass to guitar gives G2, a bar with a tenor clef keeps it, Undo brings the old clefs back.",
+      "question": {
+        "text": "Should Change instrument also change the clef?",
+        "options": [
+          "Yes, the usual clef of the new instrument, bars with a special clef stay",
+          "No, only say in the guide that the clef stays"
+        ],
+        "chosen": "Yes, the usual clef of the new instrument, bars with a special clef stay",
+        "why": "New bass tracks and empty tracks get the bass clef already, and the PDF of a bass shows it too.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R4-U06-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "The Song check calls a correct hammer-on to a left-hand tap on another string a fault",
+      "problem": "In two-hand tapping the left hand often taps the next note on another string. Guitar Pro joins such a note with the one before it, and ScoreShaper reads, draws and saves the join. The Song check still lists every such place as 'Hammer-on: … has no note on the same string after it'. In a tapping solo that is a list of faults that are none, and real faults are hard to find among them.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongCheck.cs:177-183 (HammerOns) looks only at the next beat and only at the same string. The library that reads, draws and plays the song also accepts a note on another string when it is a left-hand tap (alphaTab Note.FindHammerPullDestination, Note.cs:1040-1077, used in Finish at :785), and it takes the mark off by itself when there is no target; so a mark that is still there on such a note is good. The Guitar Pro reader sets both marks (GpifParser.cs:2683 HopoOrigin and :2689 LeftHandTapped), and the save check keeps them (src/GuitarProWizard.Core/Editing/Stage2Marks.cs:311 and :317). The test HammerOn_IsImpossibleOnTheSameFret_OrAnotherString_ButALowerFretIsAPullOff (tests/GuitarProWizard.Tests/Editing/SongCheckTests.cs:192-202) pins another string as a fault only for a plain note; no test has a left-hand tap. R1-C09-008 is about the string number in the same sentence.",
+      "how_to_see": "Open a Guitar Pro song in which a hammer-on on the B string goes to a note on the G string that is marked as a left-hand tap, and choose Check > Song check: the first note is listed.",
+      "root_cause": "The check was written for one-string hammer-ons and does not know the left-hand tap, which the app reads but cannot set.",
+      "fix": "In HammerOns leave a note out when its HammerPullDestination is in the next beat, is on another string and is a left-hand tap. All other rules stay. Test in SongCheckTests: a hammer-on to a left-hand tap on the neighbour string gives no line; the same without the tap mark still gives one."
+    }
+  ]
+}

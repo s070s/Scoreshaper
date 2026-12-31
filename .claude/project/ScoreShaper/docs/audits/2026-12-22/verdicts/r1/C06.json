@@ -1,0 +1,129 @@
+{
+  "id": "C06",
+  "round": "r1",
+  "verdicts": {
+    "R1-C06-001": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C09-001",
+      "why": "True, and the same root cause as R1-C09-001 (and R1-C05-001): BeatSnapshot.Restore (src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:43-60) replaces the beat objects that other undo records still hold. This finding adds the other direction, which the kept finding must also cover: commands that put the live beats back on undo, so a later change that was undone returns. Places: src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:46 (Join bars, Split bar), src/GuitarProWizard.Core/Editing/CopyVoiceCommand.cs:85, src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:163, src/GuitarProWizard.Core/Editing/BarCommands.cs:512-518 (time signature), src/GuitarProWizard.Core/Editing/FixBarLengthsCommand.cs:136, src/GuitarProWizard.Core/Editing/VoiceFlow.cs:159-162. Looking an object up by its place does not help these: they need copies, as src/GuitarProWizard.Core/Editing/PickupTool.cs:83 and :109 do. Followed for Join bars: the joined voice holds the original beats, a fret edit changes one in place, the first undo swaps in a clean copy, the second undo fills the bars with the changed originals."
+    },
+    "R1-C06-002": {
+      "verdict": "changed",
+      "problem": "The tempo mark sits in the bar where it starts. When that bar is deleted, or left out by New part or a MIDI export of the selection, the new first bar has no tempo mark and the song plays at 120, whatever tempo it had. The music then plays too fast or too slow and nothing says so. An empty bar put in front of bar 1 has the same gap: it plays at 120.",
+      "fix": "Move TempoBefore and KeepTempo from SongParts into BarLayout. DeleteBarsCommand calls them when it takes out bar 1, and InsertBarsCommand when it inserts before bar 1; the mark they add is visible (IsVisible = true, as TempoCommand writes it) and undo takes it off again. NewPart, the MIDI export and the print path then get it from the delete, so SongParts drops its own call. Tests: delete bar 1 of a song with tempo 90; New part of bars after a tempo change; insert before bar 1; each with undo and a byte comparison.",
+      "why": "Confirmed: DeleteBarsCommand.Apply (src/GuitarProWizard.Core/Editing/BarCommands.cs:255-285) and NewPart.BarCuts (src/GuitarProWizard.Core/Editing/NewPart.cs:96-102) add no tempo; only the print path does (src/GuitarProWizard.Core/Editing/SongParts.cs:184-191). Corrected: the fallback is not the song's first tempo. alphaTab 1.8.4 has no stored song tempo: Score.Tempo returns the first mark of bar 1, else 120, and playback starts from it."
+    },
+    "R1-C06-003": {
+      "verdict": "confirmed",
+      "why": "alphaTab's standard list holds id 92 and 46 (both play 46) and id 91 and 38 (both play 38). TrackLayout.NewTrack gives a new drum track that list (src/GuitarProWizard.Core/Editing/TrackCommands.cs:134-137), KitMap.Read makes a row of each entry (src/GuitarProWizard.Core/Editing/KitMap.cs:46), KitMap.Check refuses equal numbers (:124-131), and OnOkClick keeps the window open (src/GuitarProWizard.App/KitMapWindow.xaml.cs:156-161). The tests and the guide picture use a song with a short list of its own. Standard kit is a way out only while no half-open hi-hat or rim shot is used. SetKitMapCommand.Check (src/GuitarProWizard.Core/Editing/KitMap.cs:260) needs the same relaxed rule as the window."
+    },
+    "R1-C06-004": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs:40 copies Staves[0] only; CheckTrack does not refuse two staves, and the menu line runs the command directly (src/GuitarProWizard.Core/Editing/EditorMenu.cs:299). The guide says 'a full copy' (docs/manual/guide.md:327). The original track stays whole, so high and not critical."
+    },
+    "R1-C06-005": {
+      "verdict": "changed",
+      "fix": "One shared step after the new layout, for TimeSignatureCommand and ArrangeIntoBarsCommand: section markers go to the bar that holds the start of their old bar (Arrange into bars does not do this today); tempo marks go to the bar and place of their musical time; repeats, endings, jumps, key changes and double lines move when their place falls on a new bar line. One that falls inside a new bar stays on its bar and the result message names it ('The repeat end of bar 2 no longer falls on a bar line'). All of it is kept for undo. Tests: a repeat, a second ending, a tempo change, a key change and a section marker, for a longer and a shorter time signature and for Arrange into bars, each with undo.",
+      "why": "Confirmed with the example: 4/4 to 3/4 leaves the repeat on bars 1 and 2, which now hold six quarters and not eight. KeepMarkersAtTheirMusic (src/GuitarProWizard.Core/Editing/BarCommands.cs:547-573) moves only section markers and Apply (:440-498) touches no other mark. ArrangeIntoBarsCommand moves no marker at all, which also breaks a promise of the guide (docs/manual/guide.md:623-624). The fix is rewritten so that it does what the chosen answer says and includes the markers."
+    },
+    "R1-C06-006": {
+      "verdict": "changed",
+      "problem": "A piano track whose sound was changed to a guitar keeps its notes without strings. Its duplicate becomes a guitar track with strings (the tab stays hidden), but the copied notes have no string. Ties are dropped in the copy, and every later edit in a bar with notes is refused with 'this track has no string -1'. New track is refused with the same sentence.",
+      "why": "Confirmed: src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs:28-30 and :64-68, src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:113-119, the tie lookup by string at src/GuitarProWizard.Core/Editing/BarRules.cs:131-132 and the refusal at :243-246. Corrected: the copy shows no tab, because ShowTablature is copied from the source (src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs:71)."
+    },
+    "R1-C06-007": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/FixBarLengthsCommand.cs:29-33 takes everything back on the first refusal, and FillBarCommand checks the whole bar (src/GuitarProWizard.Core/Editing/NoteEntry.cs:138-143). It is worse than described: when voice 1 is too short and voice 2 too long with whole rests at its end, both could be fixed, but voice 1 comes first, is refused because of voice 2, and nothing in the song is fixed."
+    },
+    "R1-C06-008": {
+      "verdict": "confirmed",
+      "why": "LinkTies also works on the bar after the changed ones and clears the mark when the start is gone (src/GuitarProWizard.Core/Editing/BarRules.cs:102-108). RemoveVoiceCommand.Undo (src/GuitarProWizard.Core/Editing/VoiceTools.cs:176-191) and CopyVoiceCommand.Undo (src/GuitarProWizard.Core/Editing/CopyVoiceCommand.cs:83-89) restore only the voices of the chosen bars, and linking again only looks at notes that still have the mark."
+    },
+    "R1-C06-009": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C09-012",
+      "why": "The same sentence and the same cause (FreeChannels, src/GuitarProWizard.Core/Editing/TrackCommands.cs:92-97 and :190). The fix proposed here would not work: seven tracks hold 14 of the 15 channels, so one shared channel gives room for one more track, not for 15."
+    },
+    "R1-C06-010": {
+      "verdict": "changed",
+      "fix": "Pass the end at which strings were added or removed to SetTuningCommand (both callers: the tuning window and the Tuning score tool, through TuningWindowState.Apply, also for the 'Keep the frets instead?' answer). For Keep the frets at the low end shift every note's string number by the difference, chord boxes too, and report as lost only the notes on the strings that really go. Change the test KeepFrets_ANoteOnAStringThatIsGone_IsRefusedNamingTheBar, which takes off the low E and expects the notes of the highest string to be named. New tests: 6 to 7 and 7 to 6 strings at both ends, with undo.",
+      "why": "Confirmed: alphaTab's string 1 is the lowest, SetStringCount adds the low string in front (src/GuitarProWizard.Core/Editing/TuningWindowState.cs:84-95), and SetTuningCommand never learns which end it was (:175; src/GuitarProWizard.Core/Editing/TuningCommands.cs:69-74 and :137). The rule is written in the class comment and pinned by tests/GuitarProWizard.Tests/Editing/TuningCommandTests.cs:106-109, but it is no owner decision and goes against the guide (docs/manual/guide.md:564-566)."
+    },
+    "R1-C06-011": {
+      "verdict": "confirmed",
+      "why": "CheckBar tests jumps only for later bars and never the swing (src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:236), JoinMasterBars (:305-344) copies no double line, and SplitMasterBar (:505-540) leaves it on the first bar. In an opened Guitar Pro song the double line is also stored as each bar's right line, which Join copies (:300): the joined bar then looks right on screen, but the save writes only the master bar's flag, so the line is lost on reopening. The fix must set both."
+    },
+    "R1-C06-012": {
+      "verdict": "confirmed",
+      "why": "DeleteBarsCommand checks only repeat starts and ends (src/GuitarProWizard.Core/Editing/BarCommands.cs:264 and :277), and TakeOffLonelyRepeats leaves AlternateEndings of kept bars (src/GuitarProWizard.Core/Editing/NewPart.cs:163-166). The bar still plays (alphaTab ignores an ending when no repeat is open), so the damage is a wrong bracket on the page and in the file."
+    },
+    "R1-C06-013": {
+      "verdict": "changed",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "fix": "In BarRules.TieOriginOf search back through the voice as alphaTab does (up to three bars, the first note on the same string, or of the same pitch without strings). For a note found further back than the beat directly before, accept it only when it has the same fret and pitch, else drop the tie as today: LinkTies copies the start's fret into the tied note, so an older note with another fret would change the pitch after the real start was deleted. Tests: open a file with such a tie, edit another note of the bar, and find the tie after the edit, after undo and after save and reopen; delete the start of a tie when an older note on that string has another fret: the tie goes and the pitch stays.",
+      "why": "Settled in the alphaTab 1.8.4 source: Note.FindTieOrigin walks back over the beats up to three bars, while BarRules.TieOriginOf (src/GuitarProWizard.Core/Editing/BarRules.cs:123-133) looks at one beat and LinkTies (:107-108) clears the mark. alphaTab's own finishing does not link again without a file's shared data. NoteCommand.Undo ends in the same Finish (src/GuitarProWizard.Core/Editing/NoteCommands.cs:57-62), so undo loses the tie too. The simple fix could change pitches, so it is corrected."
+    },
+    "R1-C06-014": {
+      "verdict": "confirmed",
+      "why": "InsertBarsCommand.NewColumn copies only the time signature (src/GuitarProWizard.Core/Editing/BarCommands.cs:184), and alphaTab's playback reads the swing from each bar. The Editor has no tool that sets a bar's triplet feel, so to see it open a Guitar Pro song that has one, and not 'set it on all bars'."
+    },
+    "R1-C06-015": {
+      "verdict": "changed",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "problem": "A place where a rest was deleted is 'empty space', which is neither drawn nor played. Merge voices and One staff can move notes into such a place without taking that mark off. Those notes then vanish from the page and are silent. When voice 1 is empty space for the whole bar, a Guitar Pro save leaves them out of the file too.",
+      "why": "Settled in the alphaTab 1.8.4 source: AddNote does not clear IsEmpty, IsRest is true for an empty beat (so playback writes a rest), the note glyphs are skipped for it, and the Guitar Pro writer leaves out a voice whose beats are all empty. src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:102-106 and src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:138-142 do not clear it, and CanJoin does not leave such beats out. Medium stays: it needs a deleted rest first, the notes vanish in plain sight, and one undo brings them back."
+    },
+    "R1-C06-016": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:162-165 returns from the whole method at the first empty voice the upper staff lacks. It can also be made in the app: in the lower staff Move to voice 3 (which adds voice 2 with rests), then delete the rest of voice 2 so that it is empty space, then One staff. A Guitar Pro file usually gives both staves four voices, so it is rare; medium stays."
+    },
+    "R1-C06-017": {
+      "verdict": "changed",
+      "problem": "A piano track normally has a treble clef above and a bass clef below. Track clef and Change clef at this bar set the same clef on both staves, so it is not possible to give only the left hand a treble clef for some bars. The window shows the clef of the upper staff only, so opening Track clef on a normal piano track and pressing OK without a change turns the left hand's bass clef into a treble clef.",
+      "fix": "Give SetClefCommand a staff number and change only that staff. The staff is that of the selected beat, else the cursor's (the cursor has no staff today, see R1-C09-006; until then add a Staff choice, Upper or Lower, to both windows for a two-staff track). The window opens with that staff's clef. Tests on a two-staff track: the other staff keeps its clef; OK without a change is refused with 'has this clef already'. One sentence in the guide.",
+      "why": "Confirmed: src/GuitarProWizard.Core/Editing/ClefTool.cs:65 goes over all staves and BarOf reads Staves[0] (:170). Plain OK is not harmless, although the comment at :131 promises it: the treble clef is new for the lower staff, so it is written there. No owner decision asks for both staves. The proposed fix used a cursor staff that does not exist (src/GuitarProWizard.Core/Editing/EditorCursor.cs:84)."
+    },
+    "R1-C06-018": {
+      "verdict": "changed",
+      "confidence": "confirmed",
+      "why": "Settled in the alphaTab 1.8.4 source: a pickup bar's length is the length of its longest voice. TimeSignatureCommand.Apply calls FitVoice with the full bar for every voice that was not laid out (src/GuitarProWizard.Core/Editing/BarCommands.cs:489-493), so a pickup of 960 ticks gets 1920 ticks of rest in 3/4. Nothing in the command tests IsAnacrusis. When the notes can be laid out again, the pickup keeps its length."
+    },
+    "R1-C06-019": {
+      "verdict": "changed",
+      "fix": "In DuplicateSectionCommand write the tempo in force at the section's first bar into the first copied bar when that bar has no mark at its start and the tempo at the end of the section is another one; copy IsVisible with every mark. Nothing has to be restored after the copy: it holds the same marks, so it ends at the same tempo as the section. Use the shared tempo helper proposed for deleting bars. Test: a tempo change inside the section, the play times of both halves are equal, with undo.",
+      "why": "Confirmed: CopyMasterBar copies only the marks inside the section and drops IsVisible (src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:110-114), while TempoCommand says that only visible marks are drawn (src/GuitarProWizard.Core/Editing/BarCommands.cs:811-812). One step of the fix was not needed."
+    },
+    "R1-C06-020": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C09-006",
+      "why": "The cursor can never be in the lower staff: EditorCursor.Position always says staff 0 (src/GuitarProWizard.Core/Editing/EditorCursor.cs:84), so 'the cursor's staff' in the fix does not exist, and Copy voice works on the staff where the cursor is drawn. With a beat of the lower staff selected the right staff is used (src/GuitarProWizard.Core/Editing/VoiceMoveTool.cs:44-46). What is left is the missing staff of the cursor, R1-C09-006; its fix must also change the 'first?.Staff ?? 0' at :46."
+    },
+    "R1-C06-021": {
+      "verdict": "changed",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "Settled in the alphaTab 1.8.4 source: a pickup bar's length is that of its voices, and a voice without beats has length 0. ClearFirstBar empties all voices first (src/GuitarProWizard.Core/Editing/BarCommands.cs:297-298), so FillWithRests asks for 0 ticks of rests (:223) and voice 1 stays without a beat. Taking the pickup off afterwards does not help either, because PickupBarCommand skips empty voices (src/GuitarProWizard.Core/Editing/PickupTool.cs:74). Low stays: very rare, and undo repairs it."
+    },
+    "R1-C06-022": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:70-88 handles drums on purpose and tests/GuitarProWizard.Tests/Editing/UndoTests.cs:316 runs it on a drum song, while docs/manual/guide.md:1091-1092 says it is refused. The comment at src/GuitarProWizard.Core/Editing/EditorTools.cs:641 is out of date in the same way."
+    }
+  },
+  "extra": [
+    {
+      "id": "R1-VC06-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Barline 'Normal' does not take away a double line that came with an opened Guitar Pro file",
+      "problem": "In an opened Guitar Pro song a bar ends with a double line. The Barline window shows Double; the person chooses Normal and presses OK. The double line is still drawn. A second try is refused with 'ends with a normal barline already'. After a save and reopening the line is suddenly gone.",
+      "proof": "src/GuitarProWizard.Core/Editing/BarlineTool.cs:42 (SetBarlineCommand.Apply) changes only the master bar's double flag, through SetDouble (:21). alphaTab 1.8.4's Guitar Pro readers store an opened double line twice: as that flag and as BarLineRight = LightLight on the bar of every staff. The drawing (Bar.GetActualBarLineRight) uses the bar's own style first and looks at the flag only when the style is Automatic, so the line stays; the Guitar Pro writer writes only the flag, so the file loses it. The refusal is at src/GuitarProWizard.Core/Editing/BarlineTool.cs:39. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3BarTests.cs:46-61 takes away only a line that the app set itself, where the bar's style is Automatic.",
+      "how_to_see": "New song, Bar menu, Barline, Double on bar 1. Save as .gp, close and open the file. Barline, Normal on bar 1: the double line is still drawn.",
+      "root_cause": "The double line is stored in two places after opening a file, and the command writes only one of them.",
+      "fix": "In SetBarlineCommand also set BarLineRight of the bar in every staff to Automatic, and keep the old values for undo. Test: save and reopen a song with a double line, set Normal, and check the drawn line (GetActualBarLineRight), the file after another save, and undo."
+    }
+  ]
+}

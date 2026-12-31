@@ -1,0 +1,447 @@
+[
+ {
+  "id": "SS-QA-FIX-L12-C1",
+  "title": "Fix 3 ux findings: QA-L12-011, QA-L12-018, QA-L12-022",
+  "objective": "QA-L12-011: When Keyboard piano is switched on with Hear notes off, add 'Hear notes as I enter them is off, so nothing sounds.' to its message; let a click on the key column always sound (it is an explicit request to hear), and say so in the guide. QA-L12-018: Bind the names to the row: 'Show or hide {track name}', 'Snap {note text}', 'Delete {note text}' (a MultiBinding or a Name property on the row items). QA-L12-022: Add a 'My scales…' line to the roll's right-click menu (or to the end of the roll's Scale list), make Save the default button, and say in the guide where My scales is.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L12-011, QA-L12-018, QA-L12-022)",
+  "fr": [
+   "QA-L12-011 (low, ux): The guide says 'Click a key to hear its note' with no condition, and turning Keyboard piano on says to play Z to M. With Hear notes off nothing sounds, and nothing tells the user why. Fix: When Keyboard piano is switched on with Hear notes off, add 'Hear notes as I enter them is off, so nothing sounds.' to its message; let a click on the key column always sound (it is an explicit request to hear), and say so in the guide.",
+   "QA-L12-018 (low, ux): Every eye button in the track list is read as 'Show or hide track', and every row of the off-scale list has 'Snap this note' and 'Delete this note', so a screen-reader user cannot tell which track or note a button belongs to. Fix: Bind the names to the row: 'Show or hide {track name}', 'Snap {note text}', 'Delete {note text}' (a MultiBinding or a Name property on the row items).",
+   "QA-L12-022 (low, ux): The roll's Scale list offers saved scales, but neither the roll nor its guide chapter says where to make one; the only door is a button in the Fretboard pane. In the window, typing a name and pressing Enter does nothing (no default button), and an empty Saved scales list shows no hint. Fix: Add a 'My scales…' line to the roll's right-click menu (or to the end of the roll's Scale list), make Save the default button, and say in the guide where My scales is."
+  ],
+  "ac": [
+   {
+    "description": "QA-L12-011 no longer happens: Turn off Hear notes as I enter them (Play, More), click a key of the roll's keyboard or turn on Keyboard piano and play. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L12-018 no longer happens: Use Narrator over the roll's track list or the Off scale list. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L12-022 no longer happens: Look for My scales in the roll's menus or Tools; open it from the Fretboard pane, type a name and press Enter. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L12-011: src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:418 (HearsEntries must be on); src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Drums.cs:94; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:134-136; guide docs/manual/guide.md:1214.",
+   "Proof QA-L12-018: src/GuitarProWizard.App/PianoRollView.xaml:290 (fixed AutomationProperties.Name), :211 and :214.",
+   "Proof QA-L12-022: src/GuitarProWizard.App/EditorView.xaml:436 (the only My scales button); src/GuitarProWizard.App/MyScalesWindow.xaml:28 (Save has no IsDefault), :13 (no empty text); docs/manual/guide.md:1321.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Drums.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/PianoRollView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MyScalesWindow.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L12-012",
+  "title": "Fix QA-L12-012: On a drum track some tools are greyed out and others stay live but do nothing",
+  "objective": "QA-L12-012: Give the Point button IsEnabled=CanUseStamp (or a shared CanUsePitchTools) with a drum tooltip like the others, bind the Scale root's IsEnabled to CanUseScale, and use the Pencil while a drum track shows when the saved tool cannot work there.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L12-012)",
+  "fr": [
+   "QA-L12-012 (low, ai-feel): Stamp, Cut and Brush are greyed out on a drum track, but the Point tool, which also does nothing there, stays enabled and only shows a stop sign. The Scale root box stays enabled while the Scale box next to it is greyed. When Stamp, Cut or Brush was the chosen tool before switching to a drum track, it stays chosen behind a greyed button and every click shows the stop sign until another tool is picked. Fix: Give the Point button IsEnabled=CanUseStamp (or a shared CanUsePitchTools) with a drum tooltip like the others, bind the Scale root's IsEnabled to CanUseScale, and use the Pencil while a drum track shows when the saved tool cannot work there."
+  ],
+  "ac": [
+   {
+    "description": "QA-L12-012 no longer happens: Choose the Drums track in the roll and look at the tool bar; choose Brush on a guitar track, then click Drums and click the grid. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L12-012: src/GuitarProWizard.App/PianoRollView.xaml:61 (Point button has no IsEnabled) vs :74, :87, :100; src/GuitarProWizard.App/PianoRollView.xaml:162 (Scale root not bound to CanUseScale); src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:53 (the saved tool is used as is). Picture: %TEMP%\\claude\\ss-media\\frames\\roll-walk\\25-help-popup.png (drum track: Point dark, Stamp/Cut/Brush grey, C box enabled).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/PianoRollView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L12-013",
+  "title": "Fix QA-L12-013: The roll's tool bar reflows when the tool changes, so the Scale box and Velocity lane jump between the two rows",
+  "objective": "QA-L12-013: Put the tool's own options (Stamp boxes, Bend up/down) in a second, fixed row or at the end of the bar, so the tools, Snap, grid and scale controls keep their place.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L12-013)",
+  "fr": [
+   "QA-L12-013 (low, ui): The Stamp and Point tools add their own boxes into the same wrapping row, which pushes the scale controls and buttons to the second row. The Scale box sits on the first row with the Pencil, on the second row with the Stamp, and Degrees, Fold and Off scale move with the Point tool, so nothing stays where the hand expects it. Fix: Put the tool's own options (Stamp boxes, Bend up/down) in a second, fixed row or at the end of the bar, so the tools, Snap, grid and scale controls keep their place."
+  ],
+  "ac": [
+   {
+    "description": "QA-L12-013 no longer happens: Switch between the Pencil, Stamp and Point tools and watch the Scale box. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L12-013: src/GuitarProWizard.App/PianoRollView.xaml:21 (one WrapPanel for tools, tool options, scale and the rest). Pictures: %TEMP%\\claude\\ss-media\\frames\\roll-walk\\01-opened.png (Pencil), 10-stamp.png (Stamp), 16-bend-limit.png (Point).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/PianoRollView.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L12-C4",
+  "title": "Fix 4 help findings: QA-L12-015, QA-L12-020, QA-L12-021, QA-L12-024",
+  "objective": "QA-L12-015: Change the key text and the guide to 'Zoom to fit: the selected notes, else all the notes of the track'. QA-L12-020: Add to the guide's Edit line and to the tool's words: 'the selected notes, or the whole track when none is selected'. QA-L12-021: Reword: 'If your recorded notes land late, move this below 0; if they land early, above 0. In milliseconds.' QA-L12-024: Show the key as '=' (and '-' for octave down) in the key lists, keeping the number pad plus as a second key.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L12-015, QA-L12-020, QA-L12-021, QA-L12-024)",
+  "fr": [
+   "QA-L12-015 (low, help): With notes selected, Z zooms to them only. The key list, the help and the guide only mention all the notes, so the result surprises. Fix: Change the key text and the guide to 'Zoom to fit: the selected notes, else all the notes of the track'.",
+   "QA-L12-020 (low, help): The guide says the roll's note tools work on the selected notes and with none selected say 'Select notes first'. Remove duplicate notes instead cleans the whole track, which is useful but unannounced. Fix: Add to the guide's Edit line and to the tool's words: 'the selected notes, or the whole track when none is selected'.",
+   "QA-L12-021 (low, help): The setting says it 'moves a recorded take later (or earlier, below 0) to make up for the delay of your keyboard and sound'. A player whose notes land late does not learn that the answer is a value below 0. Fix: Reword: 'If your recorded notes land late, move this below 0; if they land early, above 0. In milliseconds.'",
+   "QA-L12-024 (low, help): The key lists show '+' for 'play an octave higher', and the words in brackets say Equals. On most keyboards '+' needs Shift, and Shift with that key does not move the octave, so the listed key misleads. Fix: Show the key as '=' (and '-' for octave down) in the key lists, keeping the number pad plus as a second key."
+  ],
+  "ac": [
+   {
+    "description": "QA-L12-015 no longer happens: Select two notes and press Z. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L12-020 no longer happens: Clear the selection and run Remove duplicate notes. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L12-021 no longer happens: Settings, MIDI input, Recording, Timing offset. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L12-024 no longer happens: Open the roll's help, find 'octave higher'. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L12-015: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:186-194 (ZoomToFit); src/GuitarProWizard.Core/Editing/EditorKeys.cs:425; docs/manual/guide.md:1216.",
+   "Proof QA-L12-020: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:232-233 (isWholeTrack when the selection is empty); docs/manual/guide.md:1545 and :1572.",
+   "Proof QA-L12-021: src/GuitarProWizard.App/SettingsPage.xaml:908; src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:83 (a positive offset moves notes later).",
+   "Proof QA-L12-024: src/GuitarProWizard.Core/Editing/EditorKeys.cs:440; src/GuitarProWizard.App/PianoRollView.xaml.cs:140-146 (Shift is matched against the row).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/PianoRollView.xaml.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollOperationsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsPageTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorKeysTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L12-C5",
+  "title": "Fix 2 help findings: QA-L12-026, QA-L12-027",
+  "objective": "QA-L12-026: Either use the bars of the selected notes when there is no time selection, or say 'of the time chosen on the ruler' in the tooltip and guide. QA-L12-027: Say 'with any tool but Cut' in the help line and the guide.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L12-026, QA-L12-027)",
+  "fr": [
+   "QA-L12-026 (low, help): The tooltip and the guide say the keys are guessed from 'the selected bars'. Selecting notes or bars in the score does not count; only a stretch dragged on the roll's ruler does, so a user with notes selected gets the whole track's answer. Fix: Either use the bars of the selected notes when there is no time selection, or say 'of the time chosen on the ruler' in the tooltip and guide.",
+   "QA-L12-027 (low, help): Ctrl on release is the Cut tool's 'delete the part after the cut', so a Ctrl-drag cuts instead of selecting. The help line 'Ctrl + drag with any tool' and the guide do not mention the exception. Fix: Say 'with any tool but Cut' in the help line and the guide."
+  ],
+  "ac": [
+   {
+    "description": "QA-L12-026 no longer happens: Select the notes of two bars, open Keys: the title says 'in the whole track'. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L12-027 no longer happens: Choose the Cut tool, hold Ctrl and drag across notes. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L12-026: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:109-119 (BarsToLookAt uses TimeSelection only); src/GuitarProWizard.App/PianoRollView.xaml:169; docs/manual/guide.md:1486.",
+   "Proof QA-L12-027: src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:284-289 (Cut is chosen before the Ctrl box check); src/GuitarProWizard.Core/Editing/PianoRoll/RollHelp.cs:24; docs/manual/guide.md:1262.",
+   "Settled (QA-L12-026): Which notes should the key guess look at? -> The time selection, else the bars of the selected notes, else the whole track (Selecting notes is the usual way to point at a passage, so it should count.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/PianoRollView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollHelp.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollGesturesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L12-C6",
+  "title": "Fix 4 language findings: QA-L12-017, QA-L12-019, QA-L12-023, QA-L12-025",
+  "objective": "QA-L12-017: Pick the verb from the count ('becomes'/'become', 'gets'/'get'), use 'an' before a vowel (or write 'the root of an Augmented chord' via a small helper), and use Plural(count, \"note\") in the merge message. QA-L12-019: End the roll's tooltips with a full stop like the rest of the app. QA-L12-023: Say 'Alt+wheel: zoom the rows', and leave the long wheel hint out while a notice is shown (or show the notice alone). QA-L12-025: Reword: 'The tempo at the play line (or the cursor). Click to set a new tempo from this bar on.'",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L12-017, QA-L12-019, QA-L12-023, QA-L12-025)",
+  "fr": [
+   "QA-L12-017 (low, language): The preview under Stamp: build chord reads '1 note become the root of a Augmented chord'; Set pitch reads '1 note get the pitch C4'; a merge of one note says 'Added 1 notes from file.mid'. Fix: Pick the verb from the count ('becomes'/'become', 'gets'/'get'), use 'an' before a vowel (or write 'the root of an Augmented chord' via a small helper), and use Plural(count, \"note\") in the merge message.",
+   "QA-L12-019 (low, language): Across the app's XAML, 111 tooltips end with a full stop and 45 do not; nearly all of the 45 are the roll's tool bar ('Notes snap to the grid. Hold Alt while dragging to place a note off the grid'). The My scales window next to it ends its tooltips with a full stop. Fix: End the roll's tooltips with a full stop like the rest of the app.",
+   "QA-L12-023 (low, language): The idle hint reads 'Alt+wheel: zoom pitch' while the help list and the guide say 'zoom the rows'. When the first key guess notice is shown in front, the hint is cut off at 'Middle button drag:...'. Fix: Say 'Alt+wheel: zoom the rows', and leave the long wheel hint out while a notice is shown (or show the notice alone).",
+   "QA-L12-025 (low, language): 'Click to change the tempo of the bar: the song's tempo marks do the rest' does not tell a guitarist what happens to the bars after it. Fix: Reword: 'The tempo at the play line (or the cursor). Click to set a new tempo from this bar on.'"
+  ],
+  "ac": [
+   {
+    "description": "QA-L12-017 no longer happens: Select one note, open Stamp: build chord, choose Augmented. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L12-019 no longer happens: Hover over Snap in the roll, then over Save in My scales. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L12-023 no longer happens: Open a song in the roll for the first time and read the status line. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L12-025 no longer happens: Hover over the bpm button in the roll's tool bar. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L12-017: src/GuitarProWizard.Core/Editing/RollNoteTools.cs:96-99 (PreviewChord) and :128-130 (PreviewPitch) put a plural verb after RollOperationSupport.Plural; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:239 ('Added {count} notes').",
+   "Proof QA-L12-019: src/GuitarProWizard.App/PianoRollView.xaml:114, 116, 166, 251 and the bound tips in src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:88-104; src/GuitarProWizard.App/MyScalesWindow.xaml:28-30.",
+   "Proof QA-L12-023: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:29 (IdleHint) and :692; src/GuitarProWizard.Core/Editing/PianoRoll/RollHelp.cs:37. Picture: %TEMP%\\claude\\ss-media\\frames\\roll-walk\\01-opened.png.",
+   "Proof QA-L12-025: src/GuitarProWizard.App/PianoRollView.xaml:253.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RollNoteTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/PianoRollView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MyScalesWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollHelp.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollNoteToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L12-028",
+  "title": "Fix QA-L12-028: With 'Song key' lit, Fold uses the first bar's key for the whole song",
+  "objective": "QA-L12-028: Fold to the scale of the bar at the left edge of the view (refold when scrolling into another key), or grey out Fold with 'Song key' when the song has key changes and say why in its tooltip.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L12-028)",
+  "fr": [
+   "QA-L12-028 (low, functional): When the song changes key, Fold keeps only the rows of the first bar's scale, so notes that belong to the new key later in the song are hidden. Low: it only hides, the notes stay. Fix: Fold to the scale of the bar at the left edge of the view (refold when scrolling into another key), or grey out Fold with 'Song key' when the song has key changes and say why in its tooltip."
+  ],
+  "ac": [
+   {
+    "description": "QA-L12-028 no longer happens: Choose Song key on a song with a key change, turn Fold on and scroll past the change. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L12-028: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:173 (ScaleAt(0)).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

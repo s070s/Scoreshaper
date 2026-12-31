@@ -1,0 +1,56 @@
+{
+  "round": "r8",
+  "id": "U01",
+  "checked": [
+    "Journey 'eighth' walked on paper with the four songs at places 193, 484, 775 and 1066 of the input folder: Black Sabbath-Electric Funeral (C# Standard).gp, Hatesphere - Sickness Within.gp3, Nightwish-Romanticide.gp5, The Acacia Strain-ACOLYTE OF THE ONE.gp; their tunings, tempos, repeats, ties, chords and last bars were read from the files",
+    "Play along at half speed, loop of the refrain with its first and second ending, count-in, metronome: EditorTransport, EditorPlayback, RollLoopRules, ClickTrack, EditorScreen (loop), EditorViewModel.Play",
+    "New tuning because the own guitar has standard strings: TuningWindow, TuningWindowState, SetTuningCommand, StringPlacer, Repitcher, PitchPlanner, SettingsValidator (Same frets), also what happens to chord names and chord boxes",
+    "Chords of the refrain with their boxes: Name from notes, Chord box, Chord library (ChordNameTool, ChordFit, BarChords, ChordSpec, ChordShapes, ChordCommands)",
+    "Tune the guitar: TunerTool, TunerPitch, TunerWindow; the nearest string worked out for a guitar in standard tuning against every six-string guitar track of the 1,162 songs",
+    "Own riff of eight bars after the last bar, hearing it, the sheet for the teacher: NoteEntry, EditorCursor, BarCommands, NewPart, SongParts, EditorPrint, EditorExport",
+    "Guide: Editor, playing, Details, Export and Print, Score tools, Strings and tuning, Tuner (docs/manual/guide.md lines 28-773 and 1104-1523)"
+  ],
+  "already_known": [
+    "R6-U03-001 (print or export of only some bars refused because of held notes: the sheet of the eight new bars of Electric Funeral, whose first guitar alone has 92 tied notes)",
+    "R1-C06-002 (New part from later bars loses the tempo: the riff at the end of Acolyte Of The One plays at 109 instead of 105)",
+    "R1-C06-010 (from 7 to 6 strings at the low end moves every note to another string: Acolyte Of The One)",
+    "R7-H06-001 (power chords are no chords for the Chord box; the refrains of Romanticide and Sickness Within are nearly only power chords)",
+    "R1-U06-007 (the Tuner does not hear a bass string below 30 Hz: the low F of the bass in Acolyte Of The One is 21.8 Hz)",
+    "R2-B10-004 (a loop plays bars before it when a repeat goes back past it)",
+    "R7-H07-001 (count-in at a bar with a new tempo)"
+  ],
+  "not_checked": [
+    "How the Tuner reacts to a real guitar and microphone; the readings were worked out from TunerState.Read, and the counts take a guitar that starts in standard tuning",
+    "How half speed, count-in and metronome really sound, and how the windows and the printed sheet look",
+    "Mark what is learned: the app and the guide promise no such mark, so a section name or a text was taken for it and nothing more was looked for",
+    "Bars that never play because of odd endings or jumps, chosen as a loop or for an audio export: only the code was read, the songs were not counted",
+    "The Demo on this journey"
+  ],
+  "findings": [
+    {
+      "id": "R8-U01-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When a guitar in standard tuning is tuned down for a low song, the Tuner takes the string for its neighbour and says 'tighten the string'",
+      "problem": "A beginner wants to play along with Electric Funeral, which is in C# standard, three semitones lower than her guitar. She opens the Tuner on the guitar track and plays her thick E string. It must go down to C#. The Tuner shows 'F#2, -50 cents, too low, tighten the string', because the next string's F# is nearer to her E than the C# is. If she follows it, she tightens her thickest string by two semitones, and in Drop C, the most frequent case, by three, up to G; a string can break. In C# standard the wrong advice comes for five of the six strings. The number is wrong as well: it says 50 cents, but the note is 200 or 300 cents away. In B standard it is the other way round: the untouched E, A, D and B strings are shown green, 'in tune', as if nothing had to be done. She cannot tell the Tuner which string she is tuning; the string buttons only play a note. Counted over the input folder: of 1,009 songs with a six-string guitar track, 146 have one for which a guitar in standard tuning gets the advice to tighten a string that must be loosened, in 106 of them by two semitones or more. In 90 songs an untouched string is shown green for the wrong string.",
+      "proof": "src/GuitarProWizard.Core/Editing/TunerTool.cs:52 (TunerState.Read) takes the string with the smallest distance, however far away it is; src/GuitarProWizard.Core/Editing/TunerTool.cs:53 cuts the distance to -50 to +50, so 300 cents become 50. src/GuitarProWizard.App/TunerWindow.xaml.cs:107 (Show) prints that number and src/GuitarProWizard.App/TunerWindow.xaml.cs:115 (Describe) adds 'too low, tighten the string'. src/GuitarProWizard.App/TunerWindow.xaml.cs:133 (OnStringClick) only plays the string and changes nothing in the state. Worked out with the same rule: E2 is MIDI 40; C# standard has 37 and 42, so 42 (F#2) wins with -200 cents; C standard (Sickness Within) has 36 and 41, so F2 wins; Drop C has 36 and 43, so G2 wins with -300 cents; B standard has 35, 40, 45, 50, 54, 59, so E2, A2, D3 and B3 read 0 cents. Count: guitar tracks (sounds 24 to 31) with six strings and a lowest string from MIDI 28 to 41, by a script over all 1,162 songs; Drop C 204 tracks, C standard 111, Drop B 74, C# standard 29. tests/GuitarProWizard.Tests/Editing/TunerToolTests.cs:72 checks only one tone that is far from every string of standard tuning, not a guitar in another tuning than the song. Disproof tried: docs/manual/guide.md:1176 and the decision E4-0427 say 'nearest string', so the choice itself is wanted, but neither says what happens when the nearest string is the wrong one, and the advice shown is false; Free tuning shows the right note, but the window does not point to it.",
+      "how_to_see": "Open 'Black Sabbath-Electric Funeral (C# Standard)-04-22-2025.gp' in the Editor, cursor in the first guitar, Tools, Strings and tuning, Tuner…. Play the thick E string of a guitar in standard tuning (82.4 Hz): F#2, -50 cents, too low, tighten the string. The right advice is: loosen it to C#2. Not tried with a microphone; it follows from the code.",
+      "root_cause": "The Tuner guesses the string only from the pitch and gives its advice also when the pitch is so far from every string that the guess cannot be trusted.",
+      "fix": "Keep the nearest string as the start (decision E4-0427) and add a way to say which string is meant. In TunerState add an aimed string (null = automatic): Read measures against it when it is set. In TunerWindow a click on a button of 'Hear a string' plays the note as today and also aims the Tuner at that string; the button stays marked, and a second click on it, or choosing a mode, goes back to automatic. Let TunerReading also carry the full distance; the needle still stops at its end. Beyond 50 cents write the distance in semitones ('3 semitones too high, loosen the string') instead of 50 cents. In automatic mode beyond 50 cents give no advice to tighten or loosen: show the note heard and 'Not near a string of this track. Click the string you are tuning.' In automatic mode name the string with its number ('E2, string 5'), so a green note on the wrong string can be seen. Update the Tuner paragraph of docs/manual/guide.md:1176 and the tooltip of the string buttons. Build it together with R1-C12-009 (the same row of buttons) and R1-U09-013 (the spoken words). Tests in TunerToolTests: C# standard with 82.41 Hz gives no advice in automatic mode; aimed at C#2 it gives C#2, 300 cents too high; Drop C aimed at C2 gives 400 cents too high; B standard with 82.41 Hz names string 5; standard tuning with a string 30 cents flat reads as today.",
+      "open_task": null,
+      "question": {
+        "text": "How should the Tuner know which string is being tuned when it is far from its note?",
+        "options": [
+          "The nearest string as today, and a click on a string button aims the Tuner at that string",
+          "Always go through the strings one after the other, from the lowest to the highest",
+          "Leave the choice as it is and only take the wrong advice away"
+        ],
+        "chosen": "The nearest string as today, and a click on a string button aims the Tuner at that string",
+        "why": "It keeps the decision for the nearest string and needs no new control, because the string buttons are there already.",
+        "owner_question": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,395 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C17-C09",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.7308965964314,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C17-B10"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T16:20:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "89b3cab0",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:14Z",
+      "updated_at": "2026-12-27T16:51:44Z",
+      "completed_at": "2026-12-27T16:51:44Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "89b3cab0"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: The Watch folder leaves wrong lines on the page: \"Starting…\" after it was stopped, and lines of the earlier run while it watches…",
+    "objective": "R1-C17-007: One method that empties the page (table, counts, notices, plan and size lines, card text), used by PrepareForRun, ShowNoRunYet and ShowEmptySession. StopWatching puts the card to \"No run yet\" when no song was processed, and OnIsWatchingChanged calls ShowExpectedTime. Test: put the card text rule (watching, running, stopped with no song, finished) into RunInfoTexts and check each case. R1-C17-010: In PrepareForRun set ChosenChip to All and ResultSearch to empty for a run the user starts. Leave them alone for a batch of the watch folder, where the same table goes on. A short live check is enough; no test reaches this class today. R1-C17-014: Make the key only from the parts of WizardSettings that a run reads (Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output without backup minutes and drag gap, Sheets), as one method in Core next to PersonalSettings. Test: changing SeenTips, Look, Sound, MidiInput or RecentSongs keeps the key; changing BarsPerPart changes it. R2-U02-005: In ProcessWaitingSongsAsync drop songs that do not exist any more and start no batch when none is left. In BatchProcessor.AddNotices give the 'No songs found' notice only when onlyFiles is null. Test in BatchProcessorTests: a run with onlyFiles that no longer exist has no such notice. The hidden files are repaired by R1-C02-011.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C17-007, R1-C17-010, R1-C17-014, R2-U02-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/ResultWords.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/SourceScanner.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C17-007 (low, functional): The user turns Watch folder on, no new song comes, and turns it off again: the big line of the results card then says \"Starting…\" until the next run, as if something were about to happen. When a Preview ran before, the card also keeps \"Process will write 120 files\" while it watches. The line \"Process takes about 2 minutes…\" stays above the grey buttons while watching. Fix: One method that empties the page (table, counts, notices, plan and size lines, card text), used by PrepareForRun, ShowNoRunYet and ShowEmptySession. StopWatching puts the card to \"No run yet\" when no song was processed, and OnIsWatchingChanged calls ShowExpectedTime. Test: put the card text rule (watching, running, stopped with no song, finished) into RunInfoTexts and check each case."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-C17-010 (low, functional): Five songs failed; the user presses \"Show the 5\", corrects a setting and presses Process again. The table still shows failed songs only. During the whole run it stays empty under the words \"new rows appear here as each song finishes\", and at the end it says \"No failed songs.\" instead of showing the finished parts. The same happens with a search text that was left in the box. Fix: In PrepareForRun set ChosenChip to All and ResultSearch to empty for a run the user starts. Leave them alone for a batch of the watch folder, where the same table goes on. A short live check is enough; no test reaches this class today."
+      },
+      {
+        "id": "FR-003",
+        "description": "R1-C17-014 (low, functional): A Preview shows that Process will write 5,000 files. Normally Process then asks before it starts. But if the user closed a tip, opened a song in the Editor or changed the look in between, the question comes only in the middle of the run, when 2,000 files are already in the save folder. Fix: Make the key only from the parts of WizardSettings that a run reads (Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output without backup minutes and drag gap, Sheets), as one method in Core next to PersonalSettings. Test: changing SeenTips, Look, Sound, MidiInput or RecentSongs keeps the key; changing BarsPerPart changes it."
+      },
+      {
+        "id": "FR-004",
+        "description": "R2-U02-005 (low, functional): The watch folder has been on for days and the table is full of songs. A song arrives while others are being made and waits for its turn. The user renames it or moves it to another folder before it is reached. If no other song waits, ScoreShaper starts a batch with no song and shows the notice 'No songs found in this folder. ScoreShaper reads Guitar Pro ... files' above a table full of songs. The notices of the batch before it are gone. Fix: In ProcessWaitingSongsAsync drop songs that do not exist any more and start no batch when none is left. In BatchProcessor.AddNotices give the 'No songs found' notice only when onlyFiles is null. Test in BatchProcessorTests: a run with onlyFiles that no longer exist has no such notice. The hidden files are repaired by R1-C02-011."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C17-007: One method that empties the page (table, counts, notices, plan and size lines, card text), used by PrepareForRun, ShowNoRunYet and ShowEmptySession. StopWatching puts the card to \"No run yet\" when no song was processed, and OnIsWatchingChanged calls ShowExpectedTime. Test: put the card text rule (watching, running, stopped with no song, finished) into RunInfoTexts and check each case. R1-C17-010: In PrepareForRun set ChosenChip to All and ResultSearch to empty for a run the user starts. Leave them alone for a batch of the watch folder, where the same table goes on. A short live check is enough; no test reaches this class today. R1-C17-014: Make the key only from the parts of WizardSettings that a run reads (Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output without backup minutes and drag gap, Sheets), as one method in Core next to PersonalSettings. Test: changing SeenTips, Look, Sound, MidiInput or RecentSongs keeps the key; changing BarsPerPart changes it. R2-U02-005: In ProcessWaitingSongsAsync drop songs that do not exist any more and start no batch when none is left. In BatchProcessor.AddNotices give the 'No songs found' notice only when onlyFiles is null. Test in BatchProcessorTests: a run with onlyFiles that no longer exist has no such notice. The hidden files are repaired by R1-C02-011."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-C17-007: Three methods empty the results page with three hand-made lists of what to clear, and they do not agree.",
+      "Root cause R1-C17-010: The view of the last results is treated as a setting that also holds for new results.",
+      "Root cause R1-C17-014: The check for \"the same settings\" also compares settings that do not belong to a run.",
+      "Root cause R2-U02-005: A batch of chosen songs that turns out empty is treated like an empty songs folder.",
+      "Proof R1-C17-007: src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:104 (ShowEmptySession) sets the card text to SongProgress(0, 0), which is \"Starting…\" (src/GuitarProWizard.Core/Batch/ResultWords.cs:21); src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:122 (StopWatching) does not change it, and src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:46 shows it as soon as IsWatching is off. ShowEmptySession clears PlanText (line 117) but not RunSizeNotice, unlike src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:458 and 759, and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:164 (ShowSizeLine) shows that notice on its own line exactly when there is no plan text. src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:371 (ShowExpectedTime) has a rule for watching, but neither StartWatching nor StopWatching calls it.",
+      "Proof R1-C17-010: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:968 (ShowFailedSongs) sets the chip to Failed. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:754 (PrepareForRun) empties the table and the counts but leaves ChosenChip and ResultSearch, and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:289 (IsShown) goes on filtering the new rows with them. The promise of new rows is fixed text at src/GuitarProWizard.App/MainWindow.xaml:689, and the empty-table text does not show while a run goes on (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:197).",
+      "Proof R1-C17-014: src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:36 (ConfirmLargeRun) compares the settings of the Preview with those of now through src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:94 (SettingsKey), which writes out all settings. These also hold the tips already seen (src/GuitarProWizard.Core/Settings/WizardSettings.cs:34), the Editor's recent songs (line 378 of the same file), the look, the MIDI input and the sound. Closing the tip about dragging changes the first one (src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:118). A difference means \"no Preview\" (src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:37), and the question is left to the guard in the middle of the run (line 59).",
+      "Proof R2-U02-005: src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:145 collects the waiting songs, and nothing takes one out when it goes away: the watcher forgets only songs it has not handed over yet (src/GuitarProWizard.Core/Watching/FolderWatcher.cs:109). src/GuitarProWizard.Core/Watching/FolderWatcher.cs:55 (IsSongFile) does not look at the hidden mark, while src/GuitarProWizard.Core/Loading/SourceScanner.cs:87 leaves hidden files out. In both cases src/GuitarProWizard.Core/Batch/BatchProcessor.cs:114 is left with an empty list, and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:545 adds the notice about the folder without asking whether this was a run of only some songs. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:863 then puts the earlier songs back into the table, but the notice stays. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:757 has removed the older notices.",
+      "Other findings named here: R1-C02-011 = task SS-QB-C01-B09 (The watch folder never notices .rmi MIDI files, although Process reads them).",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C17-007: (R8-J08-002; goes before the plan where the two differ) Goes before the plan where the two differ. PrepareForRun calls the one method that empties the page only for a run the user starts. For a batch of the watch folder the table, its opened songs, the chosen row, the chips and the log stay as SS-QB-C17-B10 (R2-B06-005) left them; only the lines of the batch that runs now (progress, current file, time, notices, plan and size line) start anew, as today. ShowEmptySession has emptied the page once when watching began, and that takes the lines of the earlier run away. Live check: watch a folder, open a song in the table, add a song: the opened song stays open and the chosen row stays chosen.",
+      "R1-C17-010: (R10-L26-004; goes before the plan where the two differ) ShowEmptySession also sets ChosenChip to All and ResultSearch to an empty text, because watching begins with a new table; only the batches inside a watch session leave them alone. If the one method that empties the page (R1-C17-007) is built first, put it there with a yes or no for the filter. Live check: Failed chosen, start watching, add a good song: its row shows.",
+      "R2-U02-005: (R10-L26-007; goes before the plan where the two differ) In MoveChosenSongsAsync look before the run which picked files are still in the songs folder. Run only those; for the others add a notice after the run, such as: 1 song was not moved, because it is no longer in the songs folder: name.gp. Press Preview or Process to read the folder again. When none is left, start no run and show only the notice. Do not save the key as moved for a song that is gone (movedKeyChoices).",
+      "R1-C17-010: (R12-U09-003) EmptyTableText asks FilterHidesEverything before IsWatching, so a search typed or a view chosen while watching over songs that are already in the table says No song or part matches or No failed songs, and Waiting for new songs is only shown while the table has no rows at all. Put the choice of the sentence into a small function in Core beside ResultFilter. Tests: watching without rows, watching with rows that are all hidden, a search without a match, the Failed view without failed songs.",
+      "R1-C17-007: (R13-P23-005; goes before the plan where the two differ) Run RunInfoTextsTests too, because this class tests the code that changes here."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C17-007 no longer happens. How to see it: Press Preview, then More > Watch folder: the line \"Process will write …\" and the expected time stay. Press Stop: the card says \"Starting…\". A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C17-010 no longer happens. How to see it: Run a folder with one damaged song. Press \"Show it\", take the damaged song out of the folder and press Process. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C17-014 no longer happens. How to see it: Preview a run that plans more than 2,000 files, change the look on the Look page, then press Process: no question at the start, but one after 2,000 files. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-U02-005 no longer happens. How to see it: Turn the watch folder on and let one song be made. Then copy a song file that has the Hidden mark into the folder: after a few seconds the notice 'No songs found in this folder' stands above the table with the first song. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultWordsTests|FullyQualifiedName~ResultSentencesTests|FullyQualifiedName~BatchProcessorTests|FullyQualifiedName~RunInfoTextsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

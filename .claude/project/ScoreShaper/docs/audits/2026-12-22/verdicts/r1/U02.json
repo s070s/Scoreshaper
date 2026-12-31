@@ -1,0 +1,56 @@
+{
+  "id": "U02",
+  "round": "r1",
+  "verdicts": {
+    "R1-U02-001": {
+      "verdict": "changed",
+      "severity": "high",
+      "root_cause": "The clean-up knows results only by their file ending, not by what the runs wrote (the same mistake lets R1-C04-003 leave MusicXML and text tab results behind).",
+      "fix": "In OutputCleaner.Plan move only files that a report.csv in _reports names in its New files column (Guitar Pro, MIDI, PDF, MusicXML and text tab alike, so R1-C04-003 is solved by the same rule and .musicxml needs no rule by ending), the files of the MIDI for dragging folder, unfinished files and the reports. A named file that was changed after its report was written (saved again in the Editor) counts as the user's own. Every other file with one of these endings stays, and the question says how many, for example \"12 other Guitar Pro, MIDI or PDF files are kept: no report names them, or they were changed later\". Say the same when the drive has no Recycle Bin. One small reader of the reports in Core serves this, R1-C04-003, R1-U02-003 and R1-U02-004. Correct docs/manual/guide.md:121, release/QUICK-START.txt:84, release/QUICK-START-Demo.txt:108 and the README. Tests in OutputCleanerTests: a .gp and a .pdf that no report names stay and are counted in the question; named ones from two runs move; a named one changed later stays; a name with '(exists, skipped)' is not read as a path.",
+      "why": "True: src/GuitarProWizard.Core/Export/OutputCleaner.cs:138 goes by the ending only, in all subfolders, and the question at line 41 says that other files are kept. High and not critical by the rubric: it needs a save folder that already holds the user's files (the app itself suggests a new folder, src/GuitarProWizard.Core/Settings/DefaultSaveFolder.cs:28), a red question shows the number and the folder first, and on a normal disk the files are in the Recycle Bin with Undo; only on a USB stick or network drive are they gone for good, and there the question says 'for good'. Unsure between two means the lower one. Compared with R1-C04-003: same root cause, opposite effect (that one takes too little, this one too much), so it is not a duplicate, but both must be fixed in one task; the kept answer there (only files a run wrote) is the same rule. The owner decided only that 'the result files' go to the Recycle Bin (docs/audits/SUMMARY.md, Q25), never that other people's files go too. The question is not one for the owner: tooltip, question and guide already promise the chosen answer. The quick start (release/QUICK-START.txt:84) is the one text that says it by ending."
+    },
+    "R1-U02-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:898 takes facts.TuningNames of the original file, while line 894 uses report.KeyAfter; the names are made after the pitch change (PlanOutputPaths, line 832), so the new tuning is known by then. No test pins it. Use SongFacts.TuningName for the new value as the fix says, not RetuneName, whose text holds a colon that a file name cannot have."
+    },
+    "R1-U02-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Export/FileNamer.cs:281 skips by name only, src/GuitarProWizard.Core/Batch/BatchProcessor.cs:521 leaves partly written songs out on purpose, and AddWatchLines (line 417) returns when nothing is watched. An older audit (docs/audits/SUMMARY.md:197, AUD-08-01) named 'mixes two presets in one folder'; its fix added only the notice, the label Already there and Run again and replace, so this half is still open. The skipped parts do stand on their own rows, therefore medium. Not an owner question: leaving the files and saying so is what the watch folder already does. The report reader is shared with R1-U02-001; compare only names that are real paths and files that still exist."
+    },
+    "R1-U02-004": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "When watching starts, also seed WatchSession with the newest entry of each song in the reports of the save folder (Song and New files columns; the same report reader as in R1-U02-001), so a changed song writes over its own files. Take only files that were not changed after their report was written: a part the user edited in the Editor on an earlier day is not written over, and the song's row says so. Fix R1-C02-005 first or in the same task, or one new song in a subfolder would write over the results of all earlier days. Change WatchBatchTests.cs:86 to: a song made in an earlier sitting replaces its own unchanged files; a file no report names, or one changed later, is not touched. Correct the comment in src/GuitarProWizard.Core/Watching/WatchBatch.cs:9.",
+      "why": "True: src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:84 seeds only lastFiles, which is empty after a start, and FileNamer.cs:281 then skips. No owner decision for the skipping was found: HANDOFF.md, SPEC.md, the task files and the 3000 settled answers say nothing about earlier days. 'The user's rule' in the test means the setting If file exists; the test and the comment in WatchBatch.cs came with the agent's commit 51421437. The task it belongs to (SS-FIX-AUD-11, AUD-09-02) asks the opposite: 'a song that changed replaces its own earlier files', because 'an edited tab never updates'. So it is a real defect, not only a text. Medium, because the row says that the files exist and Overwrite, chosen before watching, gets round it. The question is not one for the owner; the chosen answer is right with the limit for files edited since."
+    },
+    "R1-U02-005": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Library/SongLevel.cs:24 walks score.MasterBars once and src/GuitarProWizard.Core/Library/SongFacts.cs:70 takes the sum; no text or test says that written time is meant. The fix is right (BarInfoReader.Read gives the bars that RepeatWriter.ExpandOrder needs), but ExpandOrder itself leaves out passes and stops early in some songs (R1-C01-003, R1-C01-011), so do it after those. D.C. and D.S. jumps stay uncounted; say so in the guide."
+    },
+    "R1-U02-006": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs:45 fills ExactCopyOf also with Keep, and src/GuitarProWizard.Core/Batch/SkipKinds.cs:28 answers ExactCopy before it looks at the existing files. All real copy reasons (skipped, moved, not moved) begin with ExactCopyReasonStart (LibraryChecks.cs:77), so the fix covers every case."
+    },
+    "R1-U02-007": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "Leave the catalogue, the filter and its list as they are: Drop A is what players of 7-string guitars call this tuning, and songs that were always in it must not be renamed. Let the results name the same word: Tunings.RetuneName gives \"Drop D (7-string: Drop A)\" in place of \"Drop D (7-string: low A)\", which keeps the user's own choice and names what the catalogue and the filter say. Add one sentence to the guide's part about New tuning. Change the expected texts in RepitchTests.cs:104 and 310-321.",
+      "why": "The two names are real (src/GuitarProWizard.Core/Pitch/Tunings.cs:97, src/GuitarProWizard.Core/Library/SongFacts.cs:87). The wording in the results is on purpose: AUD-06-11 (docs/audits/SUMMARY.md:264) asked to keep the buyer's wording and add the low string, and RepitchTests.cs:98 pins it. The proposed fix would call every 7-string song in the library that stands in Drop A 'Drop D (7-string: low A)', which is worse than today."
+    },
+    "R1-U02-008": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Batch/BatchTypes.cs:96 counts 'left as it is' among the notes that say nothing changed, so KindOf (line 109) answers Plain when another track did change. RepitchTests.cs:127 pins only that such a note counts as unchanged, which stays right for a song in which no track fits. Low is right: a retune keeps every pitch, so nothing sounds wrong, and the settings row names the limit (src/GuitarProWizard.App/SettingsPage.xaml:639)."
+    },
+    "R1-U02-009": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:846 refuses any run with a failed song or a skip other than the Demo limit, on purpose (comment at line 841), and the value lives only in memory, while docs/manual/guide.md:75 says without a limit that the measured speed is used. If the measuring over the made songs gets bigger than a few lines, the sentence in the guide is enough for a Low."
+    },
+    "R1-U02-010": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "In SongNameOf look for the twin among all readable file types, not only the ticked ones, so unticking a type changes nothing. For a twin that was deleted or added later, keep the name the song had in the newest report of the save folder (the report reader of R1-U02-001 gives the files of a song by its path in the songs folder); do not guess from folder names, which depend on Folder per song, the instrument folders and the file name pattern. Test: run with both twins, delete one, run again with Skip: the song is Already there and no second folder appears; the same with one type unticked.",
+      "why": "True: src/GuitarProWizard.Core/Batch/SongProcessor.cs:911 looks at the ticked types and the files of this moment. The proposed search for an old folder by its name does not work when Folder per song is off or {song} is not in the file name pattern, so the fix is corrected."
+    }
+  },
+  "extra": []
+}

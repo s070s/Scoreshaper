@@ -1,0 +1,321 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB16-C15-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5315272125,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C15-B02",
+      "SS-QB14-C03-C01",
+      "SS-QB15-C03-C01",
+      "SS-QB9-C02-C04"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T08:31:21Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "1bc6fd37",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T07:30:44Z",
+      "updated_at": "2026-12-27T10:22:54Z",
+      "completed_at": "2026-12-27T10:22:54Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "1bc6fd37"
+  },
+  "task": {
+    "title": "Fix R16-T19-001: In songs without section names, ScoreShaper makes the most cuts exactly where the music gives no sign: a new 'section' every 4 bars, up to 48…",
+    "objective": "R16-T19-001: In SectionFinder.AddMusicStarts treat a best score that is only GridPoints as 'no sign'. A place with any real sign wins as today. Without a sign: (1) no further cut when no more than 16 bars are left, or no more than the longest part when that is shorter (a pickup bar comes on top); (2) otherwise cut after the largest multiple of 4 bars that is not above 16 and not above the longest part (4 for a longest part of 6), counted after a pickup; go back in steps of 4 so that the shortest part remains for the rest, but never below the shortest part; (3) when the shortest part is above 16, or no multiple of 4 fits between the two limits, cut as today. The helper of R9-VK06-001 (can the rest be cut within both limits) must hold for this cut too. Keep BoundaryReason.EveryN, and leave the way for 'no place at all' (CutRules.EvenCutLength) as it is. Name the 16 bars once as a constant. Build it after R7-VH06-001 (same loop), R14-VQ28-001, R15-S14-001 and R9-VK06-001. Tests in SectionFinderTests: Music_GridTie_TakesEarliest (12 plain bars, 4 and 8) now gives starts 0, 8 and gets a name that fits; Music_MarkersAndMusicTogether_FindsBoundariesBeforeTheFirstMarker (8 plain bars before the first marker) needs a real sign, for example a double line at bar 5, to keep 0, 4, 8; Names_SameMusicSharesLetterAndGetsNumber needs double lines at bars 5 and 9 to keep A, B, A 2. New: 40 plain bars at 4 and 32 give 0, 16, 32; 12 plain bars at 4 and 32 give one section; 40 bars with a double line at bar 7 give 0, 6, 22, 34; 15 bars at 4 and 6 give parts of 4, 6 and 5. 15 bars at 5 to 7 (0, 5, 10) and 14 bars at 5 to 7 (0, 7) stay as today. Change the sentence in the design document (2026-10-03-guitarprowizard-design.md:83, 'tie -> earliest; none -> cut at the maximum') to say that the 4-bar count alone is no sign and what happens then.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-T19-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/PresetGuide.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Analysis/SectionFinder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Splitting/SectionFinderTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R16-T19-001 (medium, functional): Many songs have no names such as Verse or Chorus. For these, ScoreShaper looks for signs of a new section: a repeat sign, a double line, a change of key or tempo, a silent bar, a returning pattern. When it sees no sign at all in the next 32 bars, it should leave the music in long pieces. Instead it cuts after the shortest allowed length, 4 bars, then does the same again and again. Rush's 'Animate' (178 bars) becomes 34 sections, and 28 of them follow each other in steps of 4 bars, from 'Section G' on. A musician hears about seven sections there: verse, riff, verse, riff, chorus, bridge, verse. The presets 'Practice parts by section' and the printable sheets promise 'one part per section (intro, verse, chorus ...)' but give many scraps with their own names, files and pages. In the test folder, 375 songs have no section names; in 106 of them five or more such cuts follow each other, and in 78 at least half of the sections are of this kind. Fix: In SectionFinder.AddMusicStarts treat a best score that is only GridPoints as 'no sign'. A place with any real sign wins as today. Without a sign: (1) no further cut when no more than 16 bars are left, or no more than the longest part when that is shorter (a pickup bar comes on top); (2) otherwise cut after the largest multiple of 4 bars that is not above 16 and not above the longest part (4 for a longest part of 6), counted after a pickup; go back in steps of 4 so that the shortest part remains for the rest, but never below the shortest part; (3) when the shortest part is above 16, or no multiple of 4 fits between the two limits, cut as today. The helper of R9-VK06-001 (can the rest be cut within both limits) must hold for this cut too. Keep BoundaryReason.EveryN, and leave the way for 'no place at all' (CutRules.EvenCutLength) as it is. Name the 16 bars once as a constant. Build it after R7-VH06-001 (same loop), R14-VQ28-001, R15-S14-001 and R9-VK06-001. Tests in SectionFinderTests: Music_GridTie_TakesEarliest (12 plain bars, 4 and 8) now gives starts 0, 8 and gets a name that fits; Music_MarkersAndMusicTogether_FindsBoundariesBeforeTheFirstMarker (8 plain bars before the first marker) needs a real sign, for example a double line at bar 5, to keep 0, 4, 8; Names_SameMusicSharesLetterAndGetsNumber needs double lines at bars 5 and 9 to keep A, B, A 2. New: 40 plain bars at 4 and 32 give 0, 16, 32; 12 plain bars at 4 and 32 give one section; 40 bars with a double line at bar 7 give 0, 6, 22, 34; 15 bars at 4 and 6 give parts of 4, 6 and 5. 15 bars at 5 to 7 (0, 5, 10) and 14 bars at 5 to 7 (0, 7) stay as today. Change the sentence in the design document (2026-10-03-guitarprowizard-design.md:83, 'tie -> earliest; none -> cut at the maximum') to say that the 4-bar count alone is no sign and what happens then."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R16-T19-001: In SectionFinder.AddMusicStarts treat a best score that is only GridPoints as 'no sign'. A place with any real sign wins as today. Without a sign: (1) no further cut when no more than 16 bars are left, or no more than the longest part when that is shorter (a pickup bar comes on top); (2) otherwise cut after the largest multiple of 4 bars that is not above 16 and not above the longest part (4 for a longest part of 6), counted after a pickup; go back in steps of 4 so that the shortest part remains for the rest, but never below the shortest part; (3) when the shortest part is above 16, or no multiple of 4 fits between the two limits, cut as today. The helper of R9-VK06-001 (can the rest be cut within both limits) must hold for this cut too. Keep BoundaryReason.EveryN, and leave the way for 'no place at all' (CutRules.EvenCutLength) as it is. Name the 16 bars once as a constant. Build it after R7-VH06-001 (same loop), R14-VQ28-001, R15-S14-001 and R9-VK06-001. Tests in SectionFinderTests: Music_GridTie_TakesEarliest (12 plain bars, 4 and 8) now gives starts 0, 8 and gets a name that fits; Music_MarkersAndMusicTogether_FindsBoundariesBeforeTheFirstMarker (8 plain bars before the first marker) needs a real sign, for example a double line at bar 5, to keep 0, 4, 8; Names_SameMusicSharesLetterAndGetsNumber needs double lines at bars 5 and 9 to keep A, B, A 2. New: 40 plain bars at 4 and 32 give 0, 16, 32; 12 plain bars at 4 and 32 give one section; 40 bars with a double line at bar 7 give 0, 6, 22, 34; 15 bars at 4 and 6 give parts of 4, 6 and 5. 15 bars at 5 to 7 (0, 5, 10) and 14 bars at 5 to 7 (0, 7) stay as today. Change the sentence in the design document (2026-10-03-guitarprowizard-design.md:83, 'tie -> earliest; none -> cut at the maximum') to say that the 4-bar count alone is no sign and what happens then."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB7-C15-B02, SS-QB14-C03-C01, SS-QB15-C03-C01, SS-QB9-C02-C04: this fix stands on it.",
+      "Root cause R16-T19-001: The point for the 4-bar grid is meant to break a tie between real signs, but it also counts as a sign of its own. With no other sign, the earliest grid place always wins, and that is the shortest part.",
+      "Proof R16-T19-001: 1) The preset 'Practice parts by section' (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:105) sets only the method; shortest part 4 and longest part 32 stay (src/GuitarProWizard.Core/Settings/WizardSettings.cs:167-168). src/GuitarProWizard.Core/Settings/PresetGuide.cs:42 promises 'One part per section (intro, verse, chorus …), from the song's markers or found from the music.' 2) src/GuitarProWizard.Core/Analysis/SectionFinder.cs:100-113 (AddMusicStarts) searches from the last start for the next one and begins again there. 3) SectionFinder.cs:152 (ScoreCandidate) gives 1 point (GridPoints, line 13) to every fourth bar counted from the last start, so the bar 4 bars on always has a point. 4) SectionFinder.cs:127 (FindBestCandidate, 'if (score <= bestScore) continue;') keeps the first of equal places. When no real sign stands in the window of 4 to 32 bars, all places have 0 or 1 point, so the bar 4 bars on wins: the shortest part. 5) Line 112 sets this as the new start and the next round has the same result, until a real sign comes within 32 bars. 6) The rule for 'no sign' (line 109-110, CutRules.EvenCutLength: cut near the longest part) works only when best is null, which with the start settings never happens while more than 32 bars are left, because a fourth bar is always there. Worked through for Rush - Animate.gp3 (all tracks): sections start at bars 1, 17, 25, 29, 33, 63, 67, 71, 75 ... 171, 175; the 28 starts from bar 67 on have only the grid point. Counted with a copy of the rules held against the C#: 375 songs without names, 5,999 sections, 1,880 cuts with only the grid point. Most in a row: Yngwie Malmsteen - Far Beyond The Sun (ver 3) 48 of 53 sections, Deep Purple - Pictures Of Home 46 of 47, Accept - Losing More Than You've Ever Had 38 of 40, Steve Vai - For The Love Of God (ver 3) 33 of 36. Judged on songs that have three or more names of their own, with the names hidden (9,105 named places): only 210 of 2,663 such cuts (7.9 percent) stand where a named section begins. Tried to disprove: README.md:172 calls the search 'a rule-based estimate', but nothing says that the shortest length is used when there is no sign; the test Music_GridTie_TakesEarliest (tests/GuitarProWizard.Tests/Splitting/SectionFinderTests.cs:106) and the design text ('tie -> earliest') fix the behaviour for two equal signs, and a run of such cuts was not considered. R7-VH06-001 is the opposite fault (real signs are jumped over), R9-VK06-001 is about crumbs when shortest and longest part are close together.",
+      "Settled (R16-T19-001): How long should a section be when a song has no section names and the music gives no sign? -> 16 bars (or less when the song ends sooner) (In the 9,655 sections that musicians named themselves, 8 bars is the most usual length (27 percent), then 16 (19 percent); 4 bars is rare (9 percent). 8 bars would leave the fault in half of the songs (53 of 106 still have five or more such cuts in a row), 16 leaves 14 and gives more right cuts. 32 bars brings nothing more. Who wants short pieces has the preset for every 4 bars.)",
+      "R16-T19-001 touches open task SS-3-I-SECTIONS: fix only what is broken today.",
+      "Other findings named here: R9-VK06-001 = task SS-QB9-C02-C04 (With Shortest part and Longest part close together, a long section is cut into parts that end in a crumb, although even parts would fit); R7-VH06-001 = task SS-QB7-C15-B02 (In songs without section names, sections run over double bar lines and repeat signs, so verse and chorus end up on one sheet); R14-VQ28-001 = task SS-QB14-C03-C01 (In a song without section names, one odd bar, such as a single 2/4 bar at the end of a verse, counts as the strongest sign of a new section, so the cut stands one bar too early); R15-S14-001 = task SS-QB15-C03-C01 (In a song without section names, a short break of the whole band counts as the start of the next section, so the new part begins with the silent bar instead of the music after it).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R16-T19-001 no longer happens. How to see it: Take Rush - Animate.gp3 (a song without section names), choose the preset 'Practice parts by section' and press Preview: from bar 63 on nearly every part is 4 bars long, 'Section G', 'Section H' and so on up to 'Section AH' (names may repeat a letter where the music is the same). Pictures Of Home by Deep Purple shows it from the first bar. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SectionFinderTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

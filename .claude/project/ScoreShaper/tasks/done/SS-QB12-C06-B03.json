@@ -1,0 +1,318 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C06-B03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5076495684,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C04-B17",
+      "SS-QB-C06-B27",
+      "SS-QB11-C01-B02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T04:45:30Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "9687701f",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:42:47Z",
+      "updated_at": "2026-12-27T05:19:50Z",
+      "completed_at": "2026-12-27T05:19:50Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "9687701f"
+  },
+  "task": {
+    "title": "Fix R12-N10-001: Split voices into tracks loses the later sound, volume and pan changes: the new tracks go on with the first sound of the song",
+    "objective": "R12-N10-001: 1. In SplitVoicesIntoTracksCommand.KeepOnlyVoice collect for every bar the Instrument, Bank, Volume and Balance automations of all its voices with their times before the voices are cleared, and put each that the kept voice does not have itself on the beat of the kept voice that sounds at that time (the first beat for a change at the bar's start, the rest in a silent bar). The sound's name above the bar goes with it when it is only the app's own text (SoundChangeSpot.IsOurText). Undo needs nothing here, because the new tracks are taken out whole. 2. In RemoveVoiceCommand (VoiceTools.cs), which Split voices also uses for the track that stays, hand the same kinds of automations of the removed voice to the beat that SoundPlace.HeardBeat names in the voices that stay, before the voice is cleared; the command's own Undo takes them off again. Use the shared helper of R3-D02-002 and SoundPlace.HeardBeat of R2-VB01-001 and write no second rule, so this is built after both. Tests in Stage3VoiceTrackTests: a track with two voices, a sound change on voice 1 in bar 2, a volume change in bar 3 where voice 2 is silent; after the split SoundCarrier.ReadSoundsAtBarStarts of the new track is the same as that of the old one, also after save and open; the same with a drum track; a sound change on voice 2 stays in the old track after Split voices and after Remove voice, and Undo gives the song back as it was.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-N10-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/VoiceTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackVoiceTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceTrackTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-N10-001 (medium, sound): Edit > Split into tracks, with the choice for voices, makes a new track for each second, third or fourth voice. When the track changes its sound during the song (for example from a synth bass to a pad in bar 26), that change stays only in the old track. The new track plays all its notes with the sound, loudness and side the track had at the start of the song. The guide and the program's own description say that the new tracks sound like the track. In the 1,162 songs of the input folder 107 tracks with pitches can be split this way (160 with the drum tracks); in 12 songs a new track then plays with a wrong instrument, and together with wrong loudness or side it is 19 songs (23 with the drum tracks). Nothing says so. The other way round it happens too, but rarely: a change that stands on the second voice is thrown away from the track that stays, also by Remove voice. Fix: 1. In SplitVoicesIntoTracksCommand.KeepOnlyVoice collect for every bar the Instrument, Bank, Volume and Balance automations of all its voices with their times before the voices are cleared, and put each that the kept voice does not have itself on the beat of the kept voice that sounds at that time (the first beat for a change at the bar's start, the rest in a silent bar). The sound's name above the bar goes with it when it is only the app's own text (SoundChangeSpot.IsOurText). Undo needs nothing here, because the new tracks are taken out whole. 2. In RemoveVoiceCommand (VoiceTools.cs), which Split voices also uses for the track that stays, hand the same kinds of automations of the removed voice to the beat that SoundPlace.HeardBeat names in the voices that stay, before the voice is cleared; the command's own Undo takes them off again. Use the shared helper of R3-D02-002 and SoundPlace.HeardBeat of R2-VB01-001 and write no second rule, so this is built after both. Tests in Stage3VoiceTrackTests: a track with two voices, a sound change on voice 1 in bar 2, a volume change in bar 3 where voice 2 is silent; after the split SoundCarrier.ReadSoundsAtBarStarts of the new track is the same as that of the old one, also after save and open; the same with a drum track; a sound change on voice 2 stays in the old track after Split voices and after Remove voice, and Undo gives the song back as it was."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-N10-001: 1. In SplitVoicesIntoTracksCommand.KeepOnlyVoice collect for every bar the Instrument, Bank, Volume and Balance automations of all its voices with their times before the voices are cleared, and put each that the kept voice does not have itself on the beat of the kept voice that sounds at that time (the first beat for a change at the bar's start, the rest in a silent bar). The sound's name above the bar goes with it when it is only the app's own text (SoundChangeSpot.IsOurText). Undo needs nothing here, because the new tracks are taken out whole. 2. In RemoveVoiceCommand (VoiceTools.cs), which Split voices also uses for the track that stays, hand the same kinds of automations of the removed voice to the beat that SoundPlace.HeardBeat names in the voices that stay, before the voice is cleared; the command's own Undo takes them off again. Use the shared helper of R3-D02-002 and SoundPlace.HeardBeat of R2-VB01-001 and write no second rule, so this is built after both. Tests in Stage3VoiceTrackTests: a track with two voices, a sound change on voice 1 in bar 2, a volume change in bar 3 where voice 2 is silent; after the split SoundCarrier.ReadSoundsAtBarStarts of the new track is the same as that of the old one, also after save and open; the same with a drum track; a sound change on voice 2 stays in the old track after Split voices and after Remove voice, and Undo gives the song back as it was."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C04-B17, SS-QB-C06-B27, SS-QB11-C01-B02: this fix stands on it.",
+      "Root cause R12-N10-001: The changes belong to the track at a time, but they are kept on beats of one voice; the split keeps one voice and hands over only the marks of the first beat of the song.",
+      "Proof R12-N10-001: src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:89 (SplitVoicesIntoTracksCommand.Apply) copies the track and :97 calls KeepOnlyVoice. :128-139 (KeepOnlyVoice) clears the bar's voices and puts back only the chosen one; a bar where that voice is silent gets the beats of voice 1 replaced by rests (src/GuitarProWizard.Core/Editing/VoiceTools.cs:119, AddVoiceCommand.FillWithRests, clears the beats). Sound, volume and pan changes are Automations of a beat, nearly always of the first beat of voice 1, so they go with voice 1. Only the start of the song is handed over: :127 and :141 use VoiceSlots.StartBeat and HandOverStart, and src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:85 (StartBeat) looks at bar 1 only. In the old track all voices share one channel (alphaTab MidiFileGenerator writes a program change of any voice for the whole track), so voice 2 was heard with the change. With real values: 'After Forever - Energize Me.gp5', track Electro Synth, starts with program 38 and has program 90 on voice 1 in bar 26; voice 2 has notes from bar 26 on. After the split the track 'Electro Synth voice 2' has only program 38, so all its 184 beats with notes play the synth bass. 'Dream Theater - Voices (ver 4 by necropersa).gp5', track Synth: changes on voice 1 in bars 5, 11, 33, 81, 100 and later, voice 2 plays from bar 33 (piano, 0) on; the new track stays on 91 for 290 beats. Counted with the shared song reader over all songs, first staff, notes of voices 2 to 4. The caller is src/GuitarProWizard.Core/Editing/TrackVoiceTools.cs:53 (SplitRun). The test SplitVoices_TheNewTrackSoundsAndIsTunedLikeTheTrack_AndIsOneUndoStep (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceTrackTests.cs) looks at the track's own program only. R11-M08-002 names the same loss for Move to voice, Copy voice and Split into voices, but not this command, and its fix would not reach it, because here the voice that carries the change is thrown away.",
+      "Other findings named here: R3-D02-002 = task SS-QB-C06-B27 (Clear bar, typing over a deleted rest, a new length for several rests, Retrograde and Displace lose or move a sound change); R2-VB01-001 = task SS-QB-C04-B17 (A sound change in the middle of a bar of a Guitar Pro 6, 7 or 8 song plays from the start of the bar, and of several changes in one bar only one is saved); R11-M08-002 = task SS-QB11-C06-B03 (A new sound for a track reaches only the first notes when the old sound is marked again later: in 169 real songs right after opening, and after Duplicate section, Repeat selected, a bar put in at the start or a grace note before the first note).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R12-N10-001 no longer happens. How to see it: Open 'After Forever - Energize Me.gp5', put the cursor in the track Electro Synth, choose Edit > Split into tracks… and leave the choice on voices. Play the new track 'Electro Synth voice 2' alone from bar 26: it plays the bass sound of the start and not the pad. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3VoiceTrackTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

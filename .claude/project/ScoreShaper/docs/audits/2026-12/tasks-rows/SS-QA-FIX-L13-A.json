@@ -1,0 +1,91 @@
+[
+ {
+  "id": "SS-QA-FIX-L13-001",
+  "title": "Fix QA-L13-001: Tie to next with two or more notes selected ties every note of the next chord and silently changes the pitch of notes that were not selected",
+  "objective": "QA-L13-001: In RollTies.TieToNext tie exactly the target notes found for the selected notes: pass the set of strings per target beat (for example a TieCommand overload that takes the target note keys or a string list per beat) instead of null, so unselected notes of the next beat are never touched. Add a test with two selected notes of a chord.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L13-001)",
+  "fr": [
+   "QA-L13-001 (critical, functional): With one note selected, Tie to next ties only that string. With two or more notes selected it ties every note of each next beat, and a tied note takes the fret of the note before it on its string. So a note of the next chord that was not selected, and has a different pitch than the note before it on that string, is turned into a tied copy of that earlier note: its pitch changes without any message. Example: a chord whose top two notes are held while the bass moves from A to G; select the two top notes and choose Tie to next: the bass G becomes a tied A. In other cases the same rule refuses a correct request with 'There is no note on this string before it to tie to.' Fix: In RollTies.TieToNext tie exactly the target notes found for the selected notes: pass the set of strings per target beat (for example a TieCommand overload that takes the target note keys or a string list per beat) instead of null, so unselected notes of the next beat are never touched. Add a test with two selected notes of a chord."
+  ],
+  "ac": [
+   {
+    "description": "QA-L13-001 no longer happens: Guitar track, bar with beat 1 = A on string 6 fret 5 + E on string 5 fret 7 + A on string 4 fret 7, beat 2 = G on string 6 fret 3 + E on string 5 fret 7 + A on string 4 fret 7. In the roll select the E and the A of beat 1 (Ctrl+click), right-click > Guitar > Tie to next. The G of beat 2 now reads fret 5 (an A) and is tied. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L13-001: src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:144 (RollTies.TieToNext): onlyString is set only when notes.Count == 1, else null. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:843-853 (TieCommand.Tie): with onlyString null every note of the beat is taken and note.Fret = before.GetNoteOnString(note.String).Fret; note.IsTieDestination = true. No test covers two selected notes (tests/GuitarProWizard.Tests/Editing/RollGuitarToolsTests.cs:225 and PianoRollGuitarTests.cs:407 use one note).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/RollGuitarToolsTests.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollGuitarToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L13-002",
+  "title": "Fix QA-L13-002: Set length with a triplet length, and Chop notes into 3 parts, never write triplets",
+  "objective": "QA-L13-002: Set length: pass the chosen step's ticks and IsTriplet (for 'The grid step' the roll's grid choice) to RollOperationSupport.Make. Chop notes: when each part is a triplet step (the note is a plain value and parts is 3, 6 or 12), pass stepTicks = part length and tripletGrid = true so the layout writes a 3:2 tuplet; else keep today's exact lengths.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L13-002)",
+  "fr": [
+   "QA-L13-002 (high, functional): The Length list of Set length offers '1/8 triplet' and the other triplet steps, and 'The grid step' can be a triplet step, but the score never gets a triplet: the notes keep the exact triplet length only as hidden MIDI timing and are written as plain notes on the 64th grid. Chop notes into 3 (or 6, 12) parts, the usual way to turn a quarter into an eighth-note triplet, gives the same. The score and the tab look wrong, and a Guitar Pro save rounds the notes to the plain grid (with the one warning), so the saved triplets play unevenly. The roll's own drawing and Duplicate or Split at grid on a triplet grid do write triplets, so the results differ by tool. Fix: Set length: pass the chosen step's ticks and IsTriplet (for 'The grid step' the roll's grid choice) to RollOperationSupport.Make. Chop notes: when each part is a triplet step (the note is a plain value and parts is 3, 6 or 12), pass stepTicks = part length and tripletGrid = true so the layout writes a 3:2 tuplet; else keep today's exact lengths."
+  ],
+  "ac": [
+   {
+    "description": "QA-L13-002 no longer happens: Select a quarter note, Tools > Rhythm and timing > Set length..., choose '1/8 triplet', OK: the score shows plain short notes and rests, no '3' bracket. Or select a quarter and press K with Parts 3. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L13-002: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:222 (RollOperations.SetLength) and RollOperations.Rhythm.cs:41 (RollOperations.Chop) call RollOperationSupport.Make without stepTicks and tripletGrid, so RollChangeCommand gets gridStepTicks 0 and tripletGrid false; src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs:91 then plans with TripletStepTicks = 0, which writes no tuplet (RollChangeCommand.cs:34-35: 'The default (0, false) writes no tuplet'). Compare RollOperations.cs:35 and :124, which pass them. RollNoteTools.cs:145-149 (LengthTicks) drops the IsTriplet flag of the chosen step. The test PianoRollRhythmGraceTests.cs:166 checks only the sound starts of a 3-part chop, not the written notes.",
+   "Settled (QA-L13-002): Should Chop notes write triplets when the parts are a triplet length? -> Yes, write a triplet when 3, 6 or 12 parts fill a plain note value (Chopping a quarter into 3 is how a player asks for a triplet; it should not depend on an unrelated grid setting.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollOperationsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

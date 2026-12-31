@@ -1,0 +1,72 @@
+{
+  "id": "U04",
+  "round": "r17",
+  "checked": [
+    "Walk with the songs 977 (Slayer, Angel Of Death), 106 (Animals as Leaders, Tempting Time), 397 (Fates Warning, Firefly) and 688 (Meshuggah, Terminal Illusions); all bars, tempos, sounds, ties and repeats taken from the song reader",
+    "Guide: the whole Editor chapter (docs/manual/guide.md:259-1250), read as a Guitar Pro 8 user",
+    "Last eighth of a bar away, bars shorter, fill kept: src/GuitarProWizard.Core/Editing/BarCommands.cs, JoinSplitBarCommands.cs, VoiceFlow.cs, RepeatTool.cs, BarTools.cs, SectionDuplicate.cs, RepeatSelectedCommand.cs",
+    "Solo an octave higher from the bend on: src/GuitarProWizard.Core/Editing/PitchCommands.cs, TransposeTool.cs, RemapCommands.cs",
+    "Half time in the bridge, drums as they are: src/GuitarProWizard.Core/Editing/HalfDoubleCommand.cs, HalfDoubleTool.cs, DisplaceCommand.cs, TempoTool.cs, TempoChangesWindowState.cs, TempoRamp.cs, TempoCommand",
+    "Other sound for a passage: src/GuitarProWizard.Core/Editing/TrackTools.cs and TrackCommands.cs (Sound, Sound change), GuitarProSounds.cs, TrackMixer.cs, src/GuitarProWizard.Core/Building/SoundCarrier.cs; alphaTab Gp3To5Importer, Beat.FinishTuplet, MidiFileGenerator",
+    "Showing what was changed, going back three days later, old and new version apart: SongCompare.cs, EditHistory.cs, EditorBackups.cs, EditorSaving.cs, SongSaver.cs, EditorFileActions.cs, EditorViewModel.Compare.cs, EditorViewModel.Files.cs, SaveTo and Write in EditorViewModel.cs, and what is kept beside the song (TrackColourStore, TrackRangeStore, PartStore, BackingAudioStore, RollSongViews)",
+    "Counted over all 1,162 songs: real sound changes behind the first beat of a bar (529 bars in 158 songs), later marks that only repeat a sound change (504 in 191 songs), guitars and keyboards with a string tuned to nothing (known)"
+  ],
+  "already_known": [
+    "R1-C06-002",
+    "R1-C06-012",
+    "R1-C09-005",
+    "R1-U06-004",
+    "R1-VU04-001",
+    "R2-B03-002",
+    "R2-B14-001",
+    "R2-U04-001",
+    "R2-U04-002",
+    "R2-U04-006",
+    "R3-U03-004",
+    "R4-E08-008",
+    "R4-U04-003",
+    "R5-F06-003",
+    "R5-U04-002",
+    "R6-G01-002",
+    "R6-G16-002",
+    "R6-G17-001",
+    "R7-H11-003",
+    "R7-H16-005",
+    "R7-H18-004",
+    "R7-U08-002",
+    "R7-U10-005",
+    "R8-U08-002",
+    "R9-VU04-001",
+    "R11-M08-002",
+    "R11-VM02-001",
+    "R12-U04-004",
+    "R14-Q27-001",
+    "R14-VU10-001",
+    "R15-U03-002",
+    "R15-VS15-002",
+    "R16-T20-002",
+    "R17-W18-001"
+  ],
+  "not_checked": [
+    "Nothing was seen on the screen or heard: windows, messages and sound were followed in the code only",
+    "The producer's list is made up; no real second version of the four songs lies in the folder",
+    "Sound changes in .gp and .gpx songs were not counted, because alphaTab puts them all on the first beat of the bar",
+    "The piano roll, the printed sheets and the Audio area were not part of this walk"
+  ],
+  "findings": [
+    {
+      "id": "R17-U04-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A sound change inside a bar cannot be changed or taken off: 'Sound change…' says that the bar has none, and a new sound or 'Back to the track's sound' holds only until an old mark sets the sound again",
+      "problem": "In songs from Guitar Pro 3 to 5 a track often changes its sound in the middle of a bar. In 'Dream Theater - Erotomania.gp3' John Petrucci's guitar goes from distortion to an acoustic guitar on the second beat of bar 166. The producer wants the distortion to stay. 'Sound change…' with 'Back to the track's sound' answers 'Bar 166 has no sound change.', which is not true. Choosing a sound for bar 166 puts it on the first beat only, and the acoustic guitar comes back a beat later, although the window says 'until the next sound change'. No other tool takes such a change off. In 'Slayer - Angel Of Death' the change in bar 84 of the vocal track stands on the first and again on the second beat: 'Back to the track's sound' says it is done, but only the first beat has the old sound. Marks in later bars that only repeat the sound do the same: in 'Dream Theater - Breaking All Illusions' the change of bar 179 is taken off, and from bar 192 on it is back. 158 of the 1,162 songs change a sound inside a bar (529 bars, in 444 of them the app says that there is no change), and 191 songs have a repeated mark behind a change (504 places).",
+      "proof": "src/GuitarProWizard.Core/Editing/TrackCommands.cs:477-508 (SoundChangeSpot.Find) looks only at the first beat of the bar's first voice (:500) and takes the first instrument mark on it (:506). src/GuitarProWizard.Core/Editing/TrackCommands.cs:519 (SetSoundChangeCommand.Apply) changes that mark or adds one there, :586 (RemoveSoundChangeCommand.Apply) takes that one mark off (:610) or refuses with 'This bar has no sound change.' (:600). The words of the window come from the same place: src/GuitarProWizard.Core/Editing/TrackTools.cs:83 and :86 (SoundChangePreview). alphaTab adds the mark to the beat on which it stands in the file, also when it repeats the sound (Gp3To5Importer.cs:1134-1141, ReadMixTableChange), and plays every mark at the start of its beat (MidiFileGenerator.cs:1904, _generateNonTempoAutomation). Values: Erotomania, track 1, own sound 30, bar 166: beat 1 no mark, beat 2 mark 25. Find gives null, so Back is refused; SetSoundChangeCommand(0, 165, 30) puts 30 on beat 1 and beat 2 goes on with 25. Angel Of Death, track 5, own sound 127, bar 84: 23 on beat 1 and 23 on beat 2, bar 85 back to 127; after RemoveSoundChangeCommand(4, 83) beat 2 still sets 23; the same in bar 73. Breaking All Illusions, track 2: 28 at bar 177, 30 at bar 179 and again 30 at bar 192; without the mark of bar 179 the bars 179 to 191 play 28, and bar 192 sets 30. A search for removals of instrument marks finds no other command that takes one off by choice. Splitting the bar in front of the beat makes the mark reachable, but nobody is told, it is refused when a note of any track crosses that place, and Join bars then refuses the two parts when their lengths differ. Neighbours that do not cover it: R7-U08-002 is the same fault for tempo marks, R16-T20-002 the repeated tempo marks; R11-M08-002 (SS-QB11-C06-B03) changes the track's own sound and the marks that repeat it from the start of the song, and leaves the later changes as they are; R11-M17-001 and R11-M08-001 repair which voice and staff Find looks at, still only at the bar's start. R2-VB01-001 (SS-QB-C04-B17) will move the inner changes of .gp and .gpx songs from the first beat to their own beats, so they too go out of reach; that finding counts 16 .gp songs. The tests (tests/GuitarProWizard.Tests/Editing/TrackToolsTests.cs:66-138) have only marks on the first beat.",
+      "how_to_see": "Open 'Dream Theater - Erotomania.gp3', track 1, cursor in bar 166, Tools > Drums and tracks > Sound change…, choose 'Back to the track's sound': 'Bar 166 has no sound change.' Choose 'Distortion guitar' instead, OK, and play bar 166: from the second beat on it is the acoustic guitar. In 'Slayer - Angel Of Death (ver 3).gp3', track 5, bar 84, 'Back to the track's sound' is accepted and the second beat still has the other sound.",
+      "root_cause": "The tool treats the one mark on the first beat of a bar as the whole sound change, but a song file can hold marks on any beat and repeat them.",
+      "fix": "Class: a tool for a mark that knows only the place where the app itself writes it. Let SoundChangeSpot give all instrument marks of the bar with their beat (first staff, the voice of SoundPlace.HeardBeat from R11-M17-001, without the empty ones), and one shared step 'repeats of this sound': the marks after it that have the same number, up to the first mark with another number or a bar that carries the app's own sound name. RemoveSoundChangeCommand takes off all marks of the bar and the repeats of the last one; the sentence says it before OK: 'Lead goes back to the sound it had before bar 166. The change on beat 2 is taken off.' SetSoundChangeCommand writes the sound on the first beat and takes off the marks that only repeated the old change; a real change to another sound inside the bar stays, and the sentence names it in place of 'until the next sound change': 'until beat 2 of this bar, which changes to Acoustic guitar (steel)'. When the bar has only changes inside it, 'has no sound change' is never said. The window opens with the first change of the bar. In bar 1 the start stays with Sound…, but changes on later beats can be taken off. Nothing is added for putting a new change on a beat inside a bar. Both commands keep the removed marks with their beat and place in the list for Undo. Say it in docs/manual/guide.md:1096-1100. Build it after R11-M08-002, R11-M17-001 and R2-VB01-001, which change the same lines. Tests in TrackToolsTests and TrackCommandTests: a change on beat 2 only is taken off, and the MIDI file has no program change there; the same number on beats 1 and 2 goes in one step; a change at bar 3 repeated at bar 5 and another one at bar 7: Back on bar 3 also takes off bar 5 and leaves bar 7; a new sound on a bar with another change on beat 3 leaves that change and names it; bar 1 with a change on beat 3; Undo gives the same bytes.",
+      "open_task": null
+    }
+  ]
+}

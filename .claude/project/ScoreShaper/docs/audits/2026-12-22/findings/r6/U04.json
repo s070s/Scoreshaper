@@ -1,0 +1,50 @@
+{
+  "id": "U04",
+  "round": "r6",
+  "checked": [
+    "Places 377, 668, 959 and 88 of the 1,162 songs in the input folder, read from their bytes with own readers: Dream Theater 'Pull Me Under' (.gp, 210 bars, 13 tracks), Meshuggah 'Acrid Placidity' (.gp5, 52 bars of 5/4, 7 strings, two tracks both named Gitarr), Savatage 'Strange Wings' (.gp4, 103 bars), Angra 'Nothing To Say' (.gp5, 221 bars, 9 tracks)",
+    "Opening each song: what the reader keeps of names, notices, sections, tunings, meters, repeats, tempo, sounds, mix changes, chord boxes, texts, lyrics, drum kit (95 articulations, all note numbers inside the list)",
+    "Every kind of mark in them on paper, from the reader over the song in memory to the writer and back: bends (also with a middle point, with four and five points, pre-bends), slides, hammer-ons (none without a target), ties, let ring, palm mute, vibrato, whammy vibrato, accents, ghost and dead notes, natural, artificial and tapped harmonics, taps, grace notes, tuplets, double dots, 64th and 128th notes, swell signs, fingerings, brush strokes",
+    "Editing a typical bar: move a note to a fret or string, bend, tie, second voice, repeat and ending, tempo; also the bars with frets 25 to 27 in Keyboard I and II, bar 95 that is not full, and the repeats that play 3 and 9 times",
+    "Save as .gp: the parts of score.gpif before and after, element by element, and what the check after the save compares",
+    "Chord boxes with a barre: the save compare was worked through for 775 of them in 573 old songs, none is refused",
+    "Own note lengths in .gp5 files: the short ones are nearly all staccato notes, which are read, so this is no finding",
+    "Tapped harmonics: all 145 in the .gp5 songs that could be read completely (551), and the 2 in the .gp songs",
+    "Compare of two songs with two tracks of the same name: the tracks are paired in order, nothing found"
+  ],
+  "already_known": [
+    "R1-U04-001",
+    "R1-U04-002",
+    "R1-VU04-001",
+    "R2-B01-003",
+    "R2-VB01-001",
+    "R2-B15-009",
+    "R3-D15-008",
+    "R5-F03-006",
+    "R5-U04-002",
+    "R6-G03-001",
+    "R6-G03-005",
+    "R1-C07-004"
+  ],
+  "not_checked": [
+    "How Guitar Pro 8 itself shows and plays the saved files: only what stands in score.gpif was compared",
+    "31 .gp5 files that the own reader could not follow to their last byte were left out of the counts",
+    "The order and look of the beam groups (2 2 2 2 on bars of 11/8, 15/16 and 2/4) after a save"
+  ],
+  "findings": [
+    {
+      "id": "R6-U04-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Tapped harmonics of .gp5 songs get a wrong pitch and a wrong number, and are saved that way",
+      "problem": "In a tapped harmonic the left hand holds one fret and the right hand taps another, for example 16 above 4, which sounds one octave higher. An old Guitar Pro 5 file stores the tapped fret itself (16). ScoreShaper takes this number as the distance above the held fret. The Editor then writes <20> beside the 4 instead of <16>, and Play, MIDI files and the sheet have a much higher note: two octaves and a third above the held note instead of one octave. A save or a run writes the wrong harmonic into the new Guitar Pro file too, and nothing says so. When the held fret is 1, 6 or 8 the usual octave comes out right by luck. It is not common: 11 of 551 .gp5 songs in the input folder have tapped harmonics, 145 in all, and 99 of them in 8 songs get a wrong pitch.",
+      "proof": "Read from the bytes: 'Avenged Sevenfold - Unholy Confessions (ver 6 by Benzie101).gp5', track Synyster Gates, bar 52, beat 5: string 5 (open note 45), fret 4, harmonic kind 3 (tapped) with the number 16. The same in bars 56, 152 and 156; 'Hail To The King (ver 11 by fox0712).gp5', track SOLO, bar 112, beat 2 has fret 5 and 17. That the number is the fret itself: number less held fret is 12 more often than anything else (27 of 145: 13 above 1, 16 above 4, 17 above 5, 18 above 6). alphaTab, AlphaTab.Importer/Gp3To5Importer.cs:1486-1487 (ReadArtificialHarmonic): HarmonicType.Tap, HarmonicValue = DeltaFretToHarmonicValue(the byte), without taking the held fret off; DeltaFretToHarmonicValue(16) is 16. Everywhere else the value is a distance: AlphaTab.Model/Note.cs:708 (CalculateRealValue) adds HarmonicPitch to the held note, AlphaTab.Rendering.Glyphs/NoteNumberGlyph.cs:84 draws held fret + value (4 + 16 = 20), the .gp song 'Humiliative (ver 2 by ChevMP).gp', made by Guitar Pro, stores 12 for its tapped harmonics on fret 8, and docs/manual/guide.md:468 calls it 'a Fret above the note (3 to 24; 12 is the octave)'. HarmonicPitch gives +28 for 16 and +12 for 12, so the note is 45 + 4 + 28 = 77 instead of 61. In the app src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) runs three repairs after reading and none looks at harmonics. src/GuitarProWizard.Core/Editing/Stage2Marks.cs:306 (ReadNote) compares the wrong value of the song in memory with the same wrong value in the saved file, so the save is accepted; AlphaTab.Exporter/GpifWriter.cs:289 writes it as HarmonicFret. No test has a tapped harmonic of a .gp5 file. 'Nothing To Say (ver 2 by phillipe.goz).gp5', Kiko, bar 134, beat 3 (fret 6, number 18) comes out right only because 18 is not a harmonic place and becomes 12.",
+      "how_to_see": "Open 'Avenged Sevenfold - Unholy Confessions (ver 6 by Benzie101).gp5', track Synyster Gates, bar 52, last note. The tab shows 4 <20> (Guitar Pro 5: 4 <16>) and Play gives a far too high note. Save as .gp: the note in score.gpif has HarmonicType Tap and HarmonicFret 16 instead of 12.",
+      "root_cause": "alphaTab's reader for Guitar Pro 5 files treats the tapped fret as a distance from the held fret, and the app does not repair it after reading.",
+      "fix": "Add a small fixer next to BendSimplifier that ScoreReader.Import runs only for Guitar Pro 5 files (told by the version text in the first bytes; .gp3, .gp4, .gpx and .gp files must not be touched, their values are right). For every note with HarmonicType.Tap: when the value alphaTab stored is the one it gives for held fret + 12, set 12 (the octave, by far the usual case); else take the whole part of the value less the held fret, set the harmonic place that belongs to this distance (2 is 2.4, 3 is 3.2, 8 is 8.2, 10 is 9.6, 14 and 15 are 14.7, 21 and 22 are 21.7, a number that is no harmonic place is 12), and 12 when the distance is not above 0. Tried on the real songs this makes 125 of the 145 notes right instead of 46; the rest cannot be told apart, because alphaTab has already changed the number (for example 12 above fret 8 looks like 20 above 8). The values belong in one table, beside HarmonicPitches. Tests in LoadFixTests with .gp5 bytes: 16 above 4, 17 above 5 and 18 above 6 all have the value 12 and sound one octave up; 12 above 5 has the value 7; the value is the same after a save and reopen; a .gp4 song and a .gp song with a tapped harmonic keep their value.",
+      "open_task": null
+    }
+  ]
+}

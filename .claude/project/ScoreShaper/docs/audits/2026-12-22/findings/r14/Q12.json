@@ -1,0 +1,79 @@
+{
+  "id": "Q12",
+  "round": "r14",
+  "checked": [
+    "Read whole: EditorPage, EditorSheet, HitTest, EditorOverlay, EditorCursor, EditorScreen, MultiBarRestRuns, TitleFrame, WrittenKeySignature, EmptySpaceBarNumbers, SlashedBeatSigns, EditorMouse, SongOverview, SpokenCursor, ScoreOverlay, and the parts of EditorViewModel that draw, scroll, zoom, click, hover, edit and restore the view",
+    "alphaTab's layout code for the page and the one-line view: which bars one drawing holds, joined rests, the pieces of a long line, the boxes of bars, staves, beats and notes, the tuning and chord boxes above the first line",
+    "Every bar drawn once: page and line view, 1 to 7 and more tracks, zoom 30 to 200 percent, with and without joined rests (all 7,329 tracks of songs over 40 bars, each shown alone from bar 1)",
+    "Clicks, right-clicks, faint note, cursor box, selection, playing notes, red and amber marks in the line view: each rule worked out for windows of 10, 11 and 40 bars, all six strings and the frets 0 to 9",
+    "Click fields of tempo, key, time, capo, repeat, tuning and title after opening, after an edit in another line, after the second drawing and after scrolling",
+    "What is redrawn after an edit: changed line, cached lines, the second drawing, edits past the window, more than two lines, Undo; scroll bar length and position after added and removed bars (right again at the first scroll)",
+    "Staves with slash or number notation from a file: none of the 201 .gp songs switches one on, so the wrong staff kind such a staff would get was not written down"
+  ],
+  "already_known": [
+    "R11-VM14-001",
+    "R3-D12-001",
+    "R4-E06-001",
+    "R4-E06-002",
+    "R4-E06-003",
+    "R4-E19-001",
+    "R1-C09-006",
+    "R1-C09-007",
+    "R3-D06-001",
+    "R11-U06-002",
+    "R2-B06-001",
+    "R4-E06-008"
+  ],
+  "not_checked": [
+    "The 200 sets of view settings by chance over 40 songs each were not run as one simulation: the rules were followed in the code for each kind of setting, and only the numbers named in the findings were counted over the songs",
+    "Nothing was seen on a real screen. The size of the tuning field in R14-Q12-002 is worked out from the drawing code, not measured in a picture",
+    "In the line view a tie-like mark across the tenth bar can make alphaTab's pieces longer than 10 bars; how often that happens in the real songs was not counted",
+    "What a screen reader says after a change of zoom, layout or view: the code sends no text for it, which was not judged as a fault",
+    "Colours, contrast and high contrast of the marks were read only where they lie on top of each other",
+    "Split view with the piano roll, and the view while a song plays with joined rests, were read only in part"
+  ],
+  "findings": [
+    {
+      "id": "R14-Q12-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the Line view a click on the tab counts as a click on the notes staff, so the fret you type often lands on another string; marks are painted several times and hide the numbers",
+      "problem": "Show the music as one long line (Line) with a guitar that has notes and tab, as almost every song has. Click the low E string in the tab and type 0: the 0 is written on the D string. The cursor box also jumps from the tab up to the notes, and the Up and Down keys no longer move from string to string. When you click a fret number and type another fret, the new number often goes to a neighbouring string, and the old one stays beside it. In the Page view all this is right. The Tab key puts the cursor back on the tab, but only until the next click. In the same view every selection, playing note, red and amber mark is painted four times or more on top of itself, so a selected or playing fret number is nearly covered with colour.",
+      "proof": "1) alphaTab draws a long line in pieces of 10 bars (AlphaTab/DisplaySettings.cs:51, BarCountPerPartial). For each piece AlphaTab.Rendering.Layout/HorizontalScreenLayout.cs calls _system.BuildBoundingsLookup, and AlphaTab.Rendering.Staves/StaffSystem.cs:867-941 then adds the boxes of the WHOLE line again. A window of 40 bars gives four complete copies, at 30 percent zoom 14 (src/GuitarProWizard.Core/Editing/EditorScreen.cs:971). 2) src/GuitarProWizard.Core/Editing/EditorPage.cs:463-481 joins all systems of the same height, so every bar, staff, beat and note is in the line four times; the comment at :452 takes the copies for parts of the line. 3) EditorPage.cs:511-526 (StaffKinds) sorts the boxes of one bar by height and calls only the last one a tab: of 4 staff boxes and 4 tab boxes, three tab boxes become 'Standard'. 4) src/GuitarProWizard.Core/Editing/HitTest.cs:95-107 takes the first box with the smallest distance, which is the first tab copy, so the hit is Standard for a fret number and for an empty string. 5) src/GuitarProWizard.Core/Editing/EditorMouse.cs:52 puts the cursor on the notes staff. HitTest.cs:210 reads the height in the tab as a staff line: the low E string gives half space 8, written E4, sounding 52. 6) src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:127 then lets NoteEntry choose the string (src/GuitarProWizard.Core/Editing/NoteEntry.cs:340-345): fret 0 nearest to 52 is 50, the open D string. Worked out for standard tuning in C: a click on an empty string and a fret from 0 to 9 goes to a wrong string in 40 of 60 cases, a click on a written number and another fret in 288 of 540. With 10 bars or fewer in the window (seven or more tracks from 120 percent zoom, or the last bars of the song) there is one copy and all is right; with 11 it is wrong. 7) src/GuitarProWizard.Core/Editing/EditorOverlay.cs:170, 205, 221, 303 and 353 make one shape for each copy, and src/GuitarProWizard.App/ScoreOverlay.cs:23-29 paints each half transparent: a selected note of 40 percent becomes 87, a playing note of 55 percent 96, a selected beat of 22 percent 63; with 14 copies all are at or near 100. Songs: 6,077 of 6,300 string tracks show notes and tab, in 1,143 of the 1,161 songs with more than 10 bars. The one test of this view with more than 10 bars and a look at the line (tests/GuitarProWizard.Tests/Editing/EditorPageTests.cs:77-89) asks only that there are some notes. R3-D12-001 is about scrolling in this view; its repair leaves the copies.",
+      "how_to_see": "Open any guitar song of more than 10 bars, choose Line, show one track. Click the lowest string of the tab in an empty place and type 0: the number stands on the D string. Click a fret number: it is almost covered by the selection colour; do the same in Page to compare.",
+      "root_cause": "alphaTab hands over the boxes of the whole line once for every 10 bars, and EditorPage joins these copies as if each were a different part of the line.",
+      "fix": "In EditorPage.LinesOf use the boxes of only one system for each row (row.First()), because in the one-line layout every system of a row holds the whole line; in the page layout a row has one system anyway. Correct the comment above the method. Tests: one-line layout, 25 bars, a guitar with notes and tab: every bar index is once in Bars, every note once per staff in Notes, and each bar has exactly one Standard and one Tab staff box; a click on each string in bar 1 and in bar 15 gives StaffKind.Tab and that string; one selected note gives one shape per staff.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q12-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "After you change a note, clicks at the start of the line above it open the Tuning window instead of placing the cursor",
+      "problem": "Type a fret in the second line of the page, then click one of the first notes in the tab of the first line. The Tuning window opens, although no tuning is written there. The Details panel opens too, the selection is gone, and the cursor has moved to the first bar of the line you had changed, so after Cancel the next fret goes to the wrong bar. With several guitars on the page the wrong place is wider and covers more than one bar of the lowest track. Every line you edit adds such a place above itself, and it stays until Undo, a zoom step or another choice of tracks. It happens in songs whose tuning is shown on the page and that have no chord names, most of all when the tuning is not the standard one.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorPage.cs:165-181 (RedrawChangedLine) draws a changed line alone, as a window that starts at its first bar. alphaTab puts the tuning above the first line of every window, also in the middle of the song (the comment at src/GuitarProWizard.Core/Editing/EditorScreen.cs:557 says so). LinesOf (EditorPage.cs:462, 483-484) finds this picture and FieldRegions.Of (:664-667) adds a Tuning field with it. The picture itself is not drawn (it is added only under a title frame, :487-495), but the field stays, and its place is above the line: negative heights. Then UseCachedPicture (:208-218) keeps the line with its fields at every later drawing. A click asks all lines on the page (EditorScreen.cs:787-791); HitTest.FindField (src/GuitarProWizard.Core/Editing/HitTest.cs:74-79) spares only the notes of the line that owns the field, not those of the line above. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:579-602 asks this before the cursor is placed, moves the cursor (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:104-108) and opens the window. Size: for one guitar with a tuning other than standard, AlphaTab.Rendering.Glyphs/TuningGlyph.cs draws the name and three rows of string signs, about 60 units high and 100 wide; the tab above it has six lines 11 units apart, 55 units, and only a few units under it (SystemPadding is 1, src/GuitarProWizard.Core/Editing/EditorSheet.cs:42-45). So the field covers nearly the whole tab from the line's start to its first two or three notes. For standard tuning only the name is drawn, which covers about the lowest string. With several tracks the texts stand side by side (AlphaTab.Rendering.Glyphs/RowContainerGlyph.cs) and one box is made around all of them. Songs: 178 of the 283 .gp and .gpx songs have no chord names and a string track with tab in another tuning. The tests ask for fields only after a first drawing (tests/GuitarProWizard.Tests/Editing/HitTestTests.cs:277-290, tests/GuitarProWizard.Tests/Editing/EditorSidePanelTests.cs:405), and the tests of RedrawChangedLine never look at the fields.",
+      "how_to_see": "Open a Guitar Pro 7 or 8 song in Drop D without chord names, show one guitar, Page view. Change a fret in the second line. Click a fret number in the first bar of the first line, or an empty string beside it.",
+      "root_cause": "The click field of the tuning is made for every window that alphaTab starts, although the tuning is drawn only under the title of the first line.",
+      "fix": "In EditorPage.LinesOf work out the tuning box only when a title frame is drawn (frame is not null), because only then the tuning is on the page; every other line, also a redrawn one and the first line of a window in the middle of the song, gets none. Tests: a song in Drop D over several lines: after RedrawChangedLine of the second line, and after the next DrawWindow, that line has no Tuning field and no field with a negative height, and FindField on the first fret of the line above gives null; the first line under the title keeps its Tuning field; a window that starts at bar 9 has none.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q12-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With 'Multi-bar rests' on, a track with long rests ends after a few lines on the page, and its last rest shows too small a number, such as 4 instead of 16",
+      "problem": "Multi-bar rests in the View menu writes several empty bars as one number, so more of the song should fit on the page. The Editor still takes only the next 40 bars, however few boxes they become. For a solo or keyboard track the page then shows two or three lines and is empty below, as if the song ended there. A rest that goes on past these 40 bars gets the number of bars up to that point only: the solo guitar of 'Highway To Hell' shows 4 where 16 bars of rest are written. The right number comes only when you scroll until that rest is in the first lines. With many tracks shown only 12 bars are taken, so it happens there with shorter rests.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorScreen.cs:964 and :971 ask for BarsPerStep / Zoom bars: 40 for one track, 12 for seven or more (src/GuitarProWizard.Core/Editing/EditorPage.cs:83-85, 137). The choice Multi-bar rests does not change this number. alphaTab joins empty bars only between the first and the last bar it was asked for (AlphaTab.Rendering.Layout/ScoreLayout.cs:100, AlphaTab.Model/ModelUtils.cs:563) and writes the number of bars it joined. CountCollapsedBars (EditorPage.cs:382-383) corrects only the last bar of each line, not the number. Counted with a copy of MultiBarRestRuns over the songs with more than 40 bars, each of the 7,329 tracks shown alone from bar 1 at 100 percent, with the cursor in bar 1: in 539 tracks of 256 songs the 40 bars become at most 9 boxes, about three lines of 150 pixels in a music area of about 680; in 372 of them the last rest is cut and its number too small. Examples: 'Highway To Hell', solo guitar, rest from bar 37 to 52, shown as 4; 'Virga', electric guitar, bar 2 to 74, shown as 39. The tests of Stage3MultiBarRestTests use songs shorter than the window. R11-VM14-001 is about the choice switched off, and its repair does not touch the length of the window.",
+      "how_to_see": "Open a song of more than 40 bars, show only a solo or keyboard track that rests long, View, Multi-bar rests. Look at the last number on the page and at the empty sheet under it, then scroll down one line at a time.",
+      "root_cause": "The number of bars drawn at once is counted in bars of the song, not in what is drawn after empty bars were joined.",
+      "fix": "When Multi-bar rests is on, let EditorPage work out the end of the window (for DrawWindow and ProbeLines alike) from MultiBarRestRuns.Runs: go on until the wanted number of boxes is reached, where a joined rest counts as one box, and never stop inside a rest. The rest under the cursor, which is drawn bar by bar, counts with all its bars. The extra joined bars cost next to nothing to draw. Tests: a track with notes in bar 1, rests in bars 2 to 74 and notes after it, cursor in bar 1: one drawing holds bar 1, one rest that says 73 and the bars after it; a song with short rests still draws about 40 boxes; with the choice off the window is as today.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "id": "L19",
+  "round": "r10",
+  "checked": [
+    "Table made first: about 20 facts of a song (tempo, length, time, key, tuning, title, bar, beat, string, pitch name, sound, track name, counts, volume, pan, section, note length, capo, level, time signature) against the places that show them (Editor title, Details, status line, spoken cursor, counter by the play row, overview, Song information, Song check, Compare, Tempo windows, piano roll, results table, report.csv, catalogue, file name codes, sheet, text tab, MIDI and MusicXML names), with the C# method behind each cell",
+    "Tempo of every bar of all 1,162 songs in Details (EditorSidePanel.TempoInEffect), counter and Tempo window (RollPlayLine.TempoAt), overview (SongOverview.MarksOf) and in playing order: Details and counter differ in 3,549 bars of 156 songs; the causes are all known",
+    "Beat and bar of every note with alphaTab's playing start against the length of its bar, on all 1,162 songs (8,204,780 notes)",
+    "Sound, tuning, capo, name and drum sign of every track, title of every song, pickup and time signature of every bar, on the same songs",
+    "Right today: number of bars and tracks, level, main tempo and section names come from one place each; no song has a track whose first staff and other staves disagree about being drums, and no song has a first staff without strings before one with strings",
+    "Right today: string numbers in Details, status line, spoken cursor, piano roll and Tuning window all count from the highest string (the Song check does not: known)",
+    "MusicXML numbers a pickup bar 0 and marks it as implicit (MusicXmlPart.cs:58 to :62), while the app calls it bar 1: written so on purpose, the usual way of that format, so not listed",
+    "The text tab does not name the capo (12 tracks in 9 songs have one): the guide says so, so not listed",
+    "Every N beats counts quarters in 7/8 and 2/2, the status line eighths and halves: the guide explains the count of that setting, so not listed"
+  ],
+  "already_known": [
+    "R1-C09-011 Details shows the old tempo after a change inside a bar: 3,259 bars in 110 songs show another tempo than the one that plays at their start",
+    "R2-B14-007 decimals dropped by the Tempo window: 197 bars in 7 songs have a tempo with decimals",
+    "R7-H07-006 several tracks change the tempo in the same bar: 8 songs list their marks out of order",
+    "R9-K02-003 and R7-U08-002 tempo that moves inside a bar: no mark in the overview, not listed in the Tempo changes window",
+    "R1-C08-007 and R7-H16-007 beat numbers in messages and after uneven groups",
+    "R1-C09-008 the Song check counts strings from the wrong side",
+    "R7-H04-002 and R4-U05-001 beats of a pickup (19 songs, all .gp)",
+    "R1-C04-001 parts with a pickup: the MIDI file has the time signature from the first note on, so bar and beat in the Now playing bar are off as well; the repair of that finding also puts these right",
+    "R5-F08-002 and R5-F13-004 counter after the last note",
+    "R1-U02-005 and R3-D06-004 length in the catalogue",
+    "R2-U03-003, R9-U03-002 and R5-U02-006 songs without a title: 91 songs",
+    "R7-H16-008 tracks without a name: 15 in 6 songs",
+    "R1-U07-007 and R1-C04-010 track names in MIDI files",
+    "R1-U02-002, R5-U02-003 and R1-U02-007 tuning in file names and Drop D against Drop A",
+    "R10-VL02-001 tracks whose second staff has another tuning: 4 songs",
+    "R4-E11-015 and R6-G14-003 sharps in the Stamp and in the root lists"
+  ],
+  "not_checked": [
+    "Nothing was looked at on the screen: every cell was followed in the code, so cut-off or late texts could not be seen",
+    "The songs were read with the shared reader, before the program's own repairs after opening (tempos of 0, concert key, drum kits), so a few numbers can differ slightly in the program",
+    "The key was compared by its rule only, not counted per song: the key in Details is the one written in the bar, the one in the results is found from the notes, as decided",
+    "The words of the PDF pages were followed only as far as the texts ScoreShaper gives; what alphaTab draws itself (capo and tuning line) was not checked",
+    "What Guitar Pro or other programs show for the same files"
+  ],
+  "findings": [
+    {
+      "id": "R10-L19-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In 6/8, 9/8 and 12/8 the Now playing bar counts six, nine or twelve beats, while the Editor counts two, three or four",
+      "problem": "The Now playing bar on the Start page shows the place in a part, for example 'Bar 3, beat 4'. In 6/8 it counts every eighth note. The Editor calls the same place 'Bar 3 beat 2', in the counter, in the status line and in the spoken place, and the guide says that 6/8 has two beats to a bar. So a place you hear in the results cannot be found by its number in the Editor. The arrow keys on the notes strip move 'one beat', which is an eighth there too. 188 of the 1,162 songs have such bars (6,489 bars), and 15 are written almost only in them.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:288 (BarText) shows NotePreview.BarBeatAt; src/GuitarProWizard.Core/Midi/NotePreview.cs:76 (BarBeatAtTick) divides by BeatTicks (:101), which is a whole note divided by the lower number. The Editor divides by src/GuitarProWizard.Core/Sheets/MeterGrid.cs:39 (BeatTicks), three of the written unit when IsCompound: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:206 (BeatNumber) and src/GuitarProWizard.Core/Editing/PianoRoll/RollTimeMap.cs:77 (BarBeatText). Worked through for 6/8: the fourth eighth is 1,440 ticks after the bar line; 1440 / 480 + 1 = beat 4 in the Now playing bar, 1440 / 1440 + 1 = beat 2 in the Editor. The step of the arrow keys is src/GuitarProWizard.Core/Midi/NotePreview.cs:126 (BeatSecondsAt), used by src/GuitarProWizard.App/PartPreview.cs:206. Guide: 'in 6/8 two beats to a bar' (docs/manual/guide.md:426), 'move one beat' (docs/manual/guide.md:102). tests/GuitarProWizard.Tests/Midi/NotePreviewTests.cs:352 holds the eighths. R1-U05-006 is about the metronome against the counter of the Editor; its repair keeps the clicks, changes only the guide and does not name the Now playing bar.",
+      "how_to_see": "Process 'Accept-Teutonic Terror-06-08-2025.gp' (every bar in a dotted time), choose a part, press Play and watch the text 'Bar, beat' in the Now playing bar. Open the part in the Editor, press Play and compare the counter beside the play row.",
+      "root_cause": "The beat of a time signature is worked out twice; only the Editor's rule knows the dotted beat.",
+      "fix": "Give MeterGrid a BeatTicks that takes the two numbers of the time signature, let the one for a bar call it, and let TempoClock use it for the beat in BarBeatAtTick and for BeatSecondsAt. Leave the bar length (BarBeatAtTick, TickAtBar, BarSecondsAt) and the count-in (FirstBeatTicks, FirstBarBeats) on the lower number of the signature as today; BarSecondsAt then needs its own calculation, because it multiplies BeatSecondsAt. Tests: change NotePreviewTests.BarBeatAt_ThreeFourThenSixEight so that 6/8 counts beats 1 and 2, add 12/8 with four beats and 7/8 with seven, and check that a bar and the count-in stay as long as before.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L19-002",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a bar that is too long the status line and the counter name two different bars: 'Bar 194, Beat 3' and 'Bar 195 beat 1'",
+      "problem": "Some songs have bars with more notes than fit. When the cursor stands on one of the notes too many, the status line, Details and the spoken place name the bar the note is in. The counter beside the play row already names the next bar, and the tempo next to it is that of the next bar. The guide says that the counter shows the cursor's bar and beat while nothing plays. These are just the bars you look at to repair them. 24 of the 1,162 songs have such notes.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTransport.cs:313 (CounterAtCursor) adds the start of the note to the start of its bar and gives only this time to CounterOf (:328), which asks src/GuitarProWizard.Core/Editing/PianoRoll/RollTimeMap.cs:54 (BarAt) which bar holds it; past the bar line that is the next bar. The tempo comes from the same bar number (:336). The status line takes the cursor's own bar: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:162 (Status) with BeatNumber (:206); so do src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:89 (BarText) and src/GuitarProWizard.Core/Editing/SpokenCursor.cs:26 (Sentence). Followed with 'Aborted-Engineering The Dead-07-18-2025.gp', track Distortion Guitar: bar 194 is 2/4 and starts at 762,240 with 1,920 ticks, but notes go on after them. The first of these starts at 764,160, the start of bar 195: 'Beat 3' in the status line, 'Bar 195 beat 1' in the counter. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1725 shows the counter at rest. tests/GuitarProWizard.Tests/Editing/EditorTransportTests.cs:458 tests only a full bar. Guide: docs/manual/guide.md:1219.",
+      "how_to_see": "Open 'Aborted-Engineering The Dead-07-18-2025.gp', track Distortion Guitar, go to bar 194 and move the cursor right until the status line says Beat 3. The counter beside the play row says 'Bar 195 beat 1'.",
+      "root_cause": "The counter works out the bar of the cursor again from the time, although the cursor knows its bar.",
+      "fix": "In CounterAtCursor give the cursor's own bar and EditorToolbar.BeatNumber to the text and to the tempo, and keep the time as it is. CounterAt, for a song that plays, goes on working from the time. Do it with R5-F08-002, which changes the same method, and after R7-H04-002, so that a pickup counts the same in both. Test in EditorTransportTests: a 2/4 bar with three quarters before a 4/4 bar with another tempo, cursor on the third quarter: 'Bar 1 beat 3' with the tempo of bar 1.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L19-003",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In keys with flats the piano roll, the Song check and several messages write G# or A#, while Details and the spoken place say Ab or Bb",
+      "problem": "Details shows the name of a note as the key spells it, for example Bb in F major, and a screen reader hears 'B flat'. The status line and the note names of the piano roll, the tip on a red note, the Song check and the undo steps always write sharps, so the same note is called A#3 there. In the piano roll one line can even say both: 'A#3   bar.beat 2.1' and then the chord 'Bb'. A musician who reads flats has to translate. 86 of the 1,162 songs have such notes in bars with a flat key (81,504 notes).",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:304 (PitchName) and src/GuitarProWizard.Core/Editing/SpokenCursor.cs:90 (NameWords) use src/GuitarProWizard.Core/Pitch/KeySpelling.cs:17 (NameOf), flats when the key signature is below 0. src/GuitarProWizard.Core/Music/NoteNames.cs:50 (ToName) knows only sharps and is used for notes whose bar is known: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:708 (PitchName; the line at :444 joins it with the chord name, which does get the key at :443), src/GuitarProWizard.Core/Editing/PianoRoll/RollNotePainter.cs:433, src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:715, src/GuitarProWizard.Core/Editing/PianoRoll/RollOutOfScale.cs:12, src/GuitarProWizard.Core/Editing/SongCheck.cs:237 and :249, src/GuitarProWizard.Core/Editing/EditorOverlay.cs:179, src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:851. Followed with 'Avenged Sevenfold - Exist.gpx', bar 98, key of one flat, track Organ/String: the Song check says 'G#5 is outside the range of Organ/String', Details shows Ab and 5 for the same note. In all songs 133 lines of the Song check in 14 songs do this. The guide promises the spelling only for Details (docs/manual/guide.md:560). R4-E11-015 is the chord name of the Stamp, R6-G14-003 the lists of root notes, R1-C11-008 the shift for transposing instruments; none of them reaches these names.",
+      "how_to_see": "Open 'Avenged Sevenfold - Exist.gpx', run Check song… and click the line 'G#5 is outside the range of Organ/String' of bar 98: Details shows the pitch Ab.",
+      "root_cause": "The note name with its octave exists only with sharps, so each place that wants an octave loses the spelling of the key.",
+      "fix": "Add to KeySpelling a name with octave for a bar (NameOf plus OctaveOf) and use it in the places above, where the bar of the note is known; the piano roll already has the key signature of a place (KeySignatureAt). Leave ToName where no bar is known: tunings, ranges, settings and files. Do it with R1-C11-008, which changes the same two texts of the piano roll. Tests: in F major pitch 70 is 'Bb4' in the Song check, in the tip of a red note and in the status line of the roll, in C major 'A#4'; the range text beside it stays as it is.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L19-004",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The same sound has two names: Details says 'Electric guitar' or 'Bass', the track list and the Sound window say 'Electric guitar (clean)' or 'Electric bass (finger)'",
+      "problem": "Five common sounds have a short name in the Sound box of Details: Acoustic guitar, Electric guitar, Bass, Piano and Strings. The tip on the track's name, the Sound window of the track, Add track and the messages after a save call the same sounds Acoustic guitar (steel), Electric guitar (clean), Electric bass (finger), Acoustic grand piano and String ensemble 1. The list in Details even has both names for one sound: choose 'Electric Guitar (clean)' and the box shows 'Electric guitar', as if another sound had been taken. The other sounds differ in their capital letters. 768 of the 1,162 songs have a track with one of these five sounds (1,303 tracks).",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:512 (InstrumentName) takes the short name of src/GuitarProWizard.Core/Editing/NewSongChoices.cs:17 (programs 25, 27, 33, 0 and 48; Flute, 73, is the same in both), else the name of src/GuitarProWizard.Core/Midi/MidiFileReader.cs:313 (GeneralMidiInstruments) with capitals; :62 (InstrumentNames) puts the short names before the full list, and Distinct removes only 'Flute'. src/GuitarProWizard.Core/Editing/AddTrackChoices.cs:60 (SoundNameOf) uses src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:122 (SoundName), the full name in sentence case. It is shown by src/GuitarProWizard.App/ViewModels/TrackChoice.cs:24 (NameTip) and used in src/GuitarProWizard.Core/Editing/GuitarProSounds.cs:30 (the notice after a save) and src/GuitarProWizard.Core/Editing/TrackTools.cs:45 (Sound change). Followed for program 27: Details 'Electric guitar', tip 'Sound: Electric guitar (clean)'. tests/GuitarProWizard.Tests/Editing/TrackCommandTests.cs:244 holds the full names for the track list, tests/GuitarProWizard.Tests/Editing/EditorSidePanelTests.cs:29 and :153 hold the short ones for Details. The guide says that Details lists all 128 sounds, the common ones first (docs/manual/guide.md:553), but not that these have other names.",
+      "how_to_see": "Open a song with a clean guitar (program 27). Details, Sound shows 'Electric guitar'; hold the mouse on the track's name: 'Sound: Electric guitar (clean)'. Choose 'Electric Guitar (clean)' in Details: the box shows 'Electric guitar' again.",
+      "root_cause": "The short names were made for the New song window and were then used as names of sounds in Details.",
+      "fix": "Let Details use the names of InstrumentFamilies.SoundNames for the value and the list: the six common sounds first, by their full names, then the rest, each sound once. New song keeps its short names. Accept the short names in Set as well, so that a typed 'Bass' still works. Tests: change the two places in EditorSidePanelTests; programs 0, 25, 27, 33 and 48 have the same name in Details and in SoundNameOf; the list holds 128 different names with the six common ones first.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScoreShaper store texts: questions</title>
+<meta name="claude:search" content="A questionnaire of about eighty questions on how to write the ScoreShaper 2.2 store texts: the itch.io page, the devlog, YouTube, TikTok and Instagram texts, install and in-app texts. Each question has answer chips with a suggested choice and a notes field; the answers are copied to paste back in the chat.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm production sheet, practical, nothing decorative.
+   IDEA: a film shot list: numbered rows, a slate at the top, a running count like a timecode.
+   PICTURE: the slate band with the live answered count and a progress strip.
+   COLOUR and TYPE: white, black, signal red; Archivo wide for numerals and titles, Archivo for text.
+   LAYOUT: sticky section links, big hanging numbers in a left column, one question per row. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mute:light-dark(#666,#9a9a9a);--line:light-dark(#ddd,#2c2c2c);--red:#e4002b;--chip:light-dark(#f3f3f3,#1c1c1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.slate{background:#111;color:#fff;border-top:10px solid var(--red)}
+.slate h1{font-stretch:112%;font-weight:800;font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+.slate p{max-width:68ch;margin:0 0 8px;color:#ccc}
+.count{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:end;margin-top:24px}
+.big{font-stretch:125%;font-weight:800;font-size:clamp(40px,7vw,72px);line-height:1;font-variant-numeric:tabular-nums}
+.big small{font-size:.4em;color:#aaa;font-weight:600}
+.strip{height:8px;background:#333;margin-top:18px}.strip i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+button{font:600 15px Archivo,sans-serif;min-height:44px;padding:0 18px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+button.main{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,textarea:focus-visible,.chip:focus-within{outline:3px solid var(--red);outline-offset:2px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:2px solid var(--ink)}
+nav .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);overflow-x:auto}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 10px;white-space:nowrap}
+nav a:hover{background:var(--chip)}
+h2{font-stretch:112%;font-weight:800;font-size:32px;line-height:1.05;margin:48px 0 6px;scroll-margin-top:64px}
+.lead{color:var(--mute);margin:0 0 16px;max-width:70ch}
+.q{display:grid;grid-template-columns:72px minmax(0,1fr);gap:0 18px;border-top:1px solid var(--line);padding:18px 0}
+.q.done .n{color:var(--red)}
+.n{font-stretch:125%;font-weight:800;font-size:30px;line-height:1;color:var(--mute);font-variant-numeric:tabular-nums}
+.q h3{font-size:17px;font-weight:700;margin:0 0 4px}
+.q .why{color:var(--mute);font-size:14px;margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;background:var(--chip);border:2px solid transparent;cursor:pointer;font-size:15px}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip:has(input:checked){border-color:var(--ink);background:var(--bg);font-weight:700}
+.chip em{font-style:normal;font-size:12px;color:var(--red);font-weight:700}
+textarea{display:block;width:100%;margin-top:10px;min-height:44px;font:16px Archivo,sans-serif;padding:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.hide-done .q.done{display:none}
+#copied{color:#9f9;font-weight:700;align-self:center}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:600px){.q{grid-template-columns:1fr}.n{font-size:22px;margin-bottom:6px}}
+@media(prefers-reduced-motion:reduce){.strip i{transition:none}}
+</style>
+</head>
+<body>
+<header class="band slate"><div class="wrap">
+  <h1>How to write the ScoreShaper 2.2 store texts</h1>
+  <p>Today: an itch.io page that leads with "Before you download", a long feature list and a FAQ; devlogs 1 to 5; YouTube texts for the demo and five how-tos; no TikTok or Instagram texts yet. These questions decide how every 2.2 text reads. No price line, as you set.</p>
+  <p>Pick one chip per question (some take several), add a note where you like, then press <b>Copy answers</b> and paste them in the chat. Red <b>suggested</b> marks my pick; <b>Fill the rest with suggestions</b> answers what you skipped.</p>
+  <div class="count"><div class="big"><span id="done">0</span> <small>of <span id="total">0</span> answered</small></div></div>
+  <div class="strip"><i id="bar"></i></div>
+  <div class="tools">
+    <button class="main" id="copy" type="button">Copy answers</button>
+    <button id="fill" type="button">Fill the rest with suggestions</button>
+    <button id="toggle" type="button">Show unanswered only</button>
+    <button id="reset" type="button">Clear all</button>
+    <span id="copied" aria-live="polite"></span>
+  </div>
+</div></header>
+<nav><div class="scroll" id="links"></div></nav>
+<main class="band"><div class="wrap" id="list"></div>
+<footer class="wrap"><p>Your answers stay in this browser until you copy them; nothing is sent anywhere.</p></footer></main>
+<script>
+{
+const S=[["Goal and reader","What the texts must do and for whom.",[["Main job of the store texts?",["Turn visitors into demo downloads, then buyers","Sell the full version directly","Inform existing owners about 2.2"]],
+["Who reads the itch.io page first?",["Guitarists who practise with tabs","Guitar teachers","Producers who use MIDI","Guitar Pro users with big tab folders"],1],
+["What must a reader understand in the first two lines?",["It turns a whole tab library into practice parts","It is a tab editor","It reads, fixes and plays .gp files"]],
+["Lead with batch processing or the Editor?",["Batch first, Editor second, as in the videos","Editor first","Both side by side"]],
+["What does the reader already know?",["Tabs and Guitar Pro files, not the app","Nothing about tab files","They already own ScoreShaper"]],
+["One page for new buyers and owners?",["Yes; owners get a short \"New in 2.2\" block","Separate texts for owners (devlog only)"]]]],
+["Voice and wording","How the words sound. You said the old videos looked AI-made; these answers keep the texts human.",[["Tone?",["Warm and personal, like the videos","Plain and factual","Fast and punchy"]],
+["Who speaks?",["\"I\" (the maker talks to you)","\"We\"","No speaker; the app is the subject"]],
+["Address the reader as \"you\"?",["Yes","No"]],
+["Sentence length?",["Short: mostly under 15 words","Mixed","Longer, explaining"]],
+["Spelling?",["American (color, practice)","British (colour, practise)"]],
+["Emoji?",["None","A few as list markers","Freely"]],
+["Exclamation marks?",["None","At most one on the page"]],
+["Words to ban (pick any)?",["Unleash, elevate, seamless, effortless, game-changer","Powerful, robust, cutting-edge","Journey, dive in, take it to the next level","Em dashes in sentences"],1],
+["Numbers (1,234 songs, 58 tools, 42 scales)?",["Yes, exact and true","Round them","Leave numbers out"]],
+["Guitar slang (riff, chug, shred)?",["A little, where it fits","None","Lots"]],
+["Humour?",["A light touch at most","None","Yes, where it fits"]],
+["Technical words (MIDI, .gp, alphaTab)?",["MIDI and .gp only; nothing about how it is built","Name the libraries too","Avoid all of them"]]]],
+["itch.io page: the top","Title, short line and first block.",[["Page title?",["ScoreShaper","ScoreShaper: tab editor and practice-part maker","ScoreShaper 2.2"]],
+["Short description under the title (itch's one line)?",["Turn your tab library into practice parts, then edit them","Tab editor and practice-part maker for guitar","You write it"]],
+["What comes first in the description?",["One sentence, then the trailer","The trailer, then text","\"Before you download\" notes, as now"]],
+["Keep the \"Before you download\" block (Windows only, not signed)?",["Yes, shorter and lower on the page","Yes, at the top as now","Move it to the install instructions only"]],
+["The three uses block (practice parts, fix tabs, play)?",["Rewrite as three short lines with a picture each","Keep as now","Drop it"]],
+["\"New in 2.2\" block?",["Yes, 5 to 7 lines near the top","Yes, at the bottom","No, the devlog covers it"]],
+["Name Guitar Pro?",["Only as \"opens and saves .gp files\"","Freely","Not at all"]],
+["Mention the free demo in the first block?",["Yes, one line","No, in its own section"]],
+["Call to action wording?",["Get ScoreShaper","Download the free demo","Try it free"]],
+["Trailer on the page?",["The YouTube link in itch's video field","Embedded in the text too","Both"]]]],
+["itch.io page: the body","What the rest of the page says.",[["How long is the whole description?",["Short: one screen plus a feature list","Medium, as now","Long and complete"]],
+["Feature list style?",["Grouped: Batch, Editor, Playback, Tools, Audio","One flat list","Short paragraphs instead of a list"]],
+["How many features to name?",["About 15, the ones people search for","Every one","Under 10"]],
+["Editor features to name (pick any)?",["Note lengths and rests that just work","One note of a chord","Tracks, drums, mute and solo","Dialogs with live preview","Guitar Pro sized sheet, zoom, dark sheet","Keys and 42 scales","Play selection, loop, metronome, count-in","58 score tools"],1],
+["Batch features to name (pick any)?",["Practice parts of a whole folder","Transpose and move to a key","Retune (Drop D, standard)","Practice speeds","PDF sheets","MIDI to tab","Library catalog and filters"],1],
+["Mention the Audio Add-on (recording to tab)?",["Yes, one short section","One line only","Not on the page"]],
+["Artists' names (songs shown in pictures)?",["Never in the text","Name them as examples"]],
+["Screenshots: captions under each?",["Yes, one short line each","No captions"]],
+["System needs section?",["Yes: Windows 10 or 11, 64-bit, no install of anything else","One line only","Leave out"]],
+["Privacy line (works offline, sends nothing)?",["Yes","No"]],
+["Headings style?",["Plain words (\"What it does\")","Questions (\"What does it do?\")","Catchy lines"]],
+["Use bold for key words?",["A little","None","Often"]]]],
+["Demo, Full and Add-on","How the versions are described. No price line, as you set.",[["Name of the free version?",["Demo","Free version","Lite"]],
+["Say what the Demo cannot do?",["Yes, plainly in one short list","Only \"some limits\"","No"]],
+["Upgrade wording?",["\"The full version saves, renames and processes everything\"","\"Unlock everything\"","You write it"]],
+["Owners of an older version?",["One line: the update is free in your itch.io library","No line"]],
+["Audio Add-on described as?",["Free add-on: turns a recording into a song to check","Beta feature","Leave out"]],
+["Refund or support promise?",["Support email only","Add a refund line","Nothing"]]]],
+["FAQ and support","Questions people ask.",[["Keep a FAQ?",["Yes, 5 to 7 questions","Yes, as now","No"]],
+["FAQ topics (pick any)?",["Does it need Guitar Pro?","Mac or Linux?","Is my library changed?","Which files open?","Windows warning on first start","How do updates work?","Can teachers use it with students?"],1],
+["Support channel to name?",["Email","itch.io comments","Both"]],
+["Reply time promise?",["None","Within a few days"]],
+["Known limits on the page?",["No, in the guide only","A short line"]],
+["Link to the user guide?",["Yes, the guide inside the app is mentioned","An online copy","No"]]]],
+["Devlog for 2.2","The new post with everything since the last devlog.",[["Devlog title?",["ScoreShaper 2.2: a real tab editor","What's new in 2.2","2.2 is out"]],
+["Post type on itch.io?",["Release","Update","Major update"]],
+["Length?",["Medium: a short intro, grouped changes, trailer","Short: the trailer and ten lines","Long: every change"]],
+["Opening?",["Why 2.2 happened (your 12 points), in two lines","Straight into the changes","The trailer first"]],
+["Mention the 12 problems you reported?",["As \"the Editor got a full overhaul\", no list","List them as fixed","No"]],
+["Group the changes by?",["Area: Editing, Playback, Tracks, Tools, Look","Importance","Date"]],
+["Include 2.1.1 changes too (since the last devlog)?",["Yes, briefly at the end","No"]],
+["Pictures in the devlog?",["The trailer plus 2 or 3 screenshots","Trailer only","Many screenshots"]],
+["End of the post?",["Get ScoreShaper link and the free demo","Ask for feedback","Both"]],
+["Sign the post?",["No signature","Your first name","\"ScoreShaper\""]]]],
+["YouTube texts","Titles and descriptions on your existing channel.",[["Description start?",["One line on what it does, then the itch.io link","The link first","A longer paragraph"]],
+["Chapters?",["Yes","No"]],
+["Hashtags in the description?",["3: #guitar #guitartabs #guitarpro","None","Many"]],
+["How-to video titles style?",["\"How to transpose a Guitar Pro file\" (search words)","Short and catchy","Question form"]],
+["Pinned comment?",["The itch.io link and one line","The link only"]],
+["Channel description update?",["Yes, ScoreShaper-focused","Leave it"]],
+["Old demo video: delete as you said (it cannot be undone)?",["Yes, delete after the new one is up","Unlist instead"]]]],
+["TikTok and Instagram","Profiles and captions.",[["Accounts?",["New accounts just for ScoreShaper","Change your existing profiles","Decide later"]],
+["Profile name?",["ScoreShaper","scoreshaper.app","You pick"]],
+["Bio?",["\"Guitar tabs in, practice parts out. Free demo below.\"","\"Tab editor and practice-part maker for guitar\"","You write it"]],
+["Profile link?",["The itch.io page","A link page"]],
+["Caption length per short?",["One line plus 3 to 5 hashtags","Two or three lines","Hashtags only"]],
+["Hashtags (pick any)?",["#guitar #guitartabs","#guitarpractice #guitarteacher","#metalguitar","#guitarpro","#musicproducer #midi"],1],
+["Caption voice?",["The same warm voice as the page","More casual","Short and bold"]],
+["Reply to comments?",["You reply yourself","I draft replies for you to post"]]]],
+["Install text and in-app texts","The smaller texts that ship.",[["Install instructions style?",["Numbered steps, one action each, as now","A short paragraph"]],
+["Keep the SHA-256 lines?",["Yes","No"]],
+["The in-app \"What's new\" (changelog) for 2.2?",["Grouped and short, plain words","Every change, as now"]],
+["Quick start files?",["Updated, same style","Shorter"]],
+["Store guide for you (step by step, as for 2.1.1)?",["Yes","No, I do it in the browser for you"]]]],
+["Review and timing","How the texts get to you and go live.",[["Review first?",["A page with every text to read and note, then I post","Post straight away"]],
+["Who posts on itch.io?",["Me, in the browser, after your OK","You, with a step-by-step guide"]],
+["When?",["With the 2.2 release and the trailer","Texts now, videos later"]],
+["Translations?",["English only","Also Greek"]],
+["Anything that must not be said?",["Nothing","I will write it in the note"]],
+["Anything else for the texts?",["No","Yes, in the note"]]]]];
+const KEY="ss-store-text-q-2.2",list=document.getElementById("list"),links=document.getElementById("links");
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){saved={}}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let n=0;const all=[];
+list.innerHTML=S.map(([title,lead,qs],si)=>{
+  links.insertAdjacentHTML("beforeend",`<a href="#s${si+1}">${esc(title)}</a>`);
+  return `<h2 id="s${si+1}">${esc(title)}</h2><p class="lead">${esc(lead)}</p>`+qs.map(([q,opts,multi])=>{
+    n++;const id="q"+n;all.push({id,n,q,opts,multi:!!multi});
+    const type=multi?"checkbox":"radio";
+    return `<div class="q" id="${id}"><div class="n">${n}</div><div><h3>${esc(q)}${multi?" <span class=\"why\">(pick any)</span>":""}</h3><div class="chips">`+
+      opts.map((o,oi)=>`<label class="chip"><input type="${type}" name="${id}" value="${oi}">${esc(o)}${oi===0&&!multi?" <em>suggested</em>":""}</label>`).join("")+
+      `</div><textarea rows="1" data-note="${id}" placeholder="Note (optional)" aria-label="Note for question ${n}"></textarea></div></div>`}).join("")}).join("");
+document.getElementById("total").textContent=n;
+function read(){const r={};for(const a of all){const v=[...document.querySelectorAll(`input[name=${a.id}]:checked`)].map(i=>+i.value);const t=document.querySelector(`[data-note=${a.id}]`).value;if(v.length||t)r[a.id]={v,t}}return r}
+function paint(){const r=read();let d=0;for(const a of all){const x=r[a.id];const done=!!(x&&(x.v.length||x.t.trim()));document.getElementById(a.id).classList.toggle("done",done);if(done)d++}
+  document.getElementById("done").textContent=d;document.getElementById("bar").style.width=(d/n*100)+"%";try{localStorage.setItem(KEY,JSON.stringify(r))}catch(e){}}
+for(const a of all){const x=saved[a.id];if(!x)continue;for(const v of x.v||[]){const i=document.querySelector(`input[name=${a.id}][value="${v}"]`);if(i)i.checked=true}document.querySelector(`[data-note=${a.id}]`).value=x.t||""}
+list.addEventListener("change",paint);list.addEventListener("input",paint);
+document.getElementById("fill").onclick=()=>{for(const a of all){if(a.multi)continue;if(!document.querySelector(`input[name=${a.id}]:checked`))document.querySelector(`input[name=${a.id}][value="0"]`).checked=true}paint()};
+document.getElementById("toggle").onclick=e=>{const on=list.classList.toggle("hide-done");e.target.textContent=on?"Show all questions":"Show unanswered only"};
+document.getElementById("reset").onclick=()=>{if(!document.getElementById("reset").dataset.sure){document.getElementById("reset").dataset.sure="1";document.getElementById("reset").textContent="Press again to clear";return}
+  for(const i of list.querySelectorAll("input"))i.checked=false;for(const t of list.querySelectorAll("textarea"))t.value="";delete document.getElementById("reset").dataset.sure;document.getElementById("reset").textContent="Clear all";paint()};
+document.getElementById("copy").onclick=async()=>{const r=read();const lines=all.map(a=>{const x=r[a.id];const ans=x&&x.v.length?x.v.map(v=>a.opts[v]).join("; "):"(no answer)";return `T${a.n}. ${a.q} -> ${ans}${x&&x.t.trim()?" | note: "+x.t.trim():""}`});
+  const out=document.getElementById("copied");try{await navigator.clipboard.writeText(lines.join("\n"));out.textContent="Copied. Paste it in the chat."}catch(e){out.textContent="Copy was blocked: select the page text instead."}};
+paint();
+}
+</script>
+</body>
+</html>

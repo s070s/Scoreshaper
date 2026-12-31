@@ -1,0 +1,31 @@
+{
+  "id": "E21",
+  "round": "r4",
+  "verdicts": {
+    "R4-E21-001": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "Give CrashLog a small method HasProblemLogs(folder) that looks for files named FilePrefix + '*.txt' and returns false when the folder is missing or cannot be read; SupportPage.OpenProblemLogs asks it instead of counting every file. In SupportPage and in the Support chapter of docs/manual/guide.md write 'the newest file whose name starts with problem- in the problem logs folder'. Leave last-start.txt and sound.log where they are: the guide names sound.log in that folder. Test in tests/GuitarProWizard.Tests/Help/ProblemLogTextTests.cs: a folder with only last-start.txt and sound.log has no problem logs, one with a problem file has, a missing folder has none.",
+      "why": "True. MainWindow.xaml.cs:158 runs at every start and CrashLog.cs:65-69 rewrites last-start.txt each time, so after a crash the marker is always newer than the log, also at the moment the 'closed because of a problem' box offers Open problem logs (Dialogs.cs:499-507). SupportPage.cs:44 counts any entry, so the sentence of old finding AUD-11-08 is dead. The other writers of the folder are sound.log (SongPlayer.cs:274, EditorViewModel.BackingAudio.cs:349) and, only when switched on, perf.log; the guide's own HTML goes to another folder. Low, not medium: the text only announces what may be asked for later ('I reply with how to send them'), the right files have plain names (problem-date.txt), and the worst outcome is one more message."
+    },
+    "R4-E21-002": {
+      "verdict": "changed",
+      "fix": "One private helper in Dialogs.cs for all file and folder windows: take CurrentOwner() and call dialog.ShowDialog(owner), or dialog.ShowDialog() when it is null. The null case matters: CurrentOwner() returns null when no window is active and the main window is not visible, and WPF's ShowDialog(Window) does not accept null. Use the helper in the eleven places that name Application.Current.MainWindow today (lines 40, 54, 76, 97, 118, 125, 137, 150, 243, 429 and 450 of Dialogs.cs); the windows that name it as Owner on purpose (Compare, Log) stay. Test: the source of Dialogs.cs has no ShowDialog(Application.Current.MainWindow). The try and finally of R1-C04-011 is still needed beside it.",
+      "why": "Not disproved. Learn, 'About Dialog Boxes': a modal system dialog disables only its owner, and here the owner (the main window) is disabled already by the ShowDialog of the Export window, so the Export window itself stays enabled. PickAudioSavePath runs inside OnExportClick before stopExport is set (AudioExportWindow.xaml.cs:34 and :42), so OnClosing (:57) does not stop a close; afterwards line 52 sets DialogResult on a closed window, which WPF refuses with InvalidOperationException, and App.OnUnexpectedError shows the box. ExportWindow.xaml.cs:75 has the same wrong owner but no such damage. R1-C04-011 is about a job that throws, another cause. Severity low and 'likely' with a live look are right; only the fix needed the null case."
+    },
+    "R4-E21-003": {
+      "verdict": "confirmed",
+      "why": "MainWindow.xaml.cs:119-121 sets WindowState to Maximized while it is Maximized since line 115, so the property does not change and no new maximise is asked for. Changing the style alone keeps the rectangle: Learn's SetWindowPos page gives NOMOVE and NOSIZE with FRAMECHANGED for style changes, and nothing in the app handles the size messages. The comment on line 111 shows that the author met the same effect on the way in. The task notes of SS-ED4-VIEW-MISC settle nothing about the way out. Whether the lower edge really stays behind the taskbar needs the running app, as the finding says; the fix (Normal first, then the frame, then the saved state) is right and harmless, because the way in does the same."
+    },
+    "R4-E21-004": {
+      "verdict": "confirmed",
+      "why": "HelpPage.cs:236-241 joins a wrapped line with a space, so the test for a line break at :246 passes for a paragraph of nine long lines. My own copy of the parser's rules, run over release/THIRD-PARTY-NOTICES.txt, gives exactly six long headings, from lines 594, 660, 686, 711, 739 and 765 (460 to 755 characters), and TextWindow.xaml.cs shows a heading in size 16 semi-bold. The file is embedded as it is (GuitarProWizard.App.csproj:39). No test covers it, no kept finding names it, and counting the lines is the simplest correct fix."
+    },
+    "R4-E21-005": {
+      "verdict": "changed",
+      "fix": "Do not send this text through the reader of the help files. Let the text part of Compare return its sentences as blocks (one HelpBlock of kind Paragraph for each sentence) and let Dialogs.ShowTextBeside, which only Compare uses, take the list of blocks instead of a text; TextWindow takes blocks already. The names then stay exactly as they are in the song, with no sign replaced. Move the method that makes the sentences to Core beside SongComparison, because the test project does not reference the App project. Test: a track 'Guitar | left' that only one song has gives only paragraphs, and the name is unchanged in the sentence.",
+      "why": "True: EditorViewModel.Compare.cs:52-60 puts the bare track names into the page text, Dialogs.cs:462 parses it, HelpPage.cs:119-124 makes any line with ' | ' a table and BuildTable splits it at the sign and makes the first row bold. Rare and only a matter of look, so low. The proposed swap of '|' for '/' would show a name the song does not have; giving the window paragraphs removes the cause."
+    }
+  },
+  "extra": []
+}

@@ -1,0 +1,327 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB13-C12-C03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1592616002858,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB13-C12-C02",
+      "SS-QB12-C12-C03",
+      "SS-QB6-C12-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T22:41:16Z",
+      "updated_at": "2026-12-23T22:41:16Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R13-U08-002: A WAV with more than two channels is mixed whole on the Audio page, but the Editor plays only its first two, so the recorded guitar can be sil…",
+    "objective": "R13-U08-002: One rule in words for both: no channel is lost, and silent channels do not make the others quiet. (1) Editor, BackingAudioFile.Decode, only for more than two channels: left is channel 1 plus 0.7 times the sum of channels 3 and up, right is channel 2 plus the same sum. So a stereo pair on 1 and 2 of eight sounds exactly as today, a guitar on channel 5 is heard on both sides, and the voice of 5.1 film sound comes from the middle. When the loudest value is above 1, the file is played divided by it (the second reading of R13-U08-003). One and two channels stay as they are. (2) Audio page, DecodeToMono, only for more than two channels: add up all channels, keep the loudest value of each channel, and at the end divide by the number of channels whose loudest value is above 0.001, at least by 1; so seven empty inputs do not make the guitar 18 dB quieter. One and two channels are averaged as today (AU-0262 and its test). (3) The reading line and the result page say for more than two channels: 'This file has 8 channels; they were mixed into one. For one instrument alone, export its channel as a file of its own.' This needs a field in the result, so build it with R6-VG12-003. (4) One sentence in the guide at What it cannot do and one at Add audio file, and the comment at the top of BackingAudioData. Build it after R12-VN16-001 (SS-QB12-C12-C03), which rewrites Decode. Tests: a WAV with eight channels and a tone on 5 has samples and peaks in the Editor and the full height on the Audio page; one with a pair on 1 and 2 gives the same samples as the same pair in a stereo file, in both; the line names 8 channels and is not there for 1 and 2.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-U08-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.AudioAddon/AudioFile.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/BackingAudioFile.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BackingAudioText.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Playback/BackingAudioFileTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Audio/AudioFileTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R13-U08-002 (low, functional): Small multi-track recorders and music programs write one WAV with four, six or eight channels, for example the room on 1 and 2, the guitar on 5 and the singer on 6. The Audio page mixes all channels into one, so the notes of the singer land in the guitar tab; the page does not say that the file has eight channels. When the same file is then added in the Editor to check the notes by ear, only channels 1 and 2 are played: the guitar is hardly there or not at all, and the waveform strip is flat. The same happens with film sound in 5.1, where the voice is on channel 3. The guide names neither rule. Fix: One rule in words for both: no channel is lost, and silent channels do not make the others quiet. (1) Editor, BackingAudioFile.Decode, only for more than two channels: left is channel 1 plus 0.7 times the sum of channels 3 and up, right is channel 2 plus the same sum. So a stereo pair on 1 and 2 of eight sounds exactly as today, a guitar on channel 5 is heard on both sides, and the voice of 5.1 film sound comes from the middle. When the loudest value is above 1, the file is played divided by it (the second reading of R13-U08-003). One and two channels stay as they are. (2) Audio page, DecodeToMono, only for more than two channels: add up all channels, keep the loudest value of each channel, and at the end divide by the number of channels whose loudest value is above 0.001, at least by 1; so seven empty inputs do not make the guitar 18 dB quieter. One and two channels are averaged as today (AU-0262 and its test). (3) The reading line and the result page say for more than two channels: 'This file has 8 channels; they were mixed into one. For one instrument alone, export its channel as a file of its own.' This needs a field in the result, so build it with R6-VG12-003. (4) One sentence in the guide at What it cannot do and one at Add audio file, and the comment at the top of BackingAudioData. Build it after R12-VN16-001 (SS-QB12-C12-C03), which rewrites Decode. Tests: a WAV with eight channels and a tone on 5 has samples and peaks in the Editor and the full height on the Audio page; one with a pair on 1 and 2 gives the same samples as the same pair in a stereo file, in both; the line names 8 channels and is not there for 1 and 2."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R13-U08-002: One rule in words for both: no channel is lost, and silent channels do not make the others quiet. (1) Editor, BackingAudioFile.Decode, only for more than two channels: left is channel 1 plus 0.7 times the sum of channels 3 and up, right is channel 2 plus the same sum. So a stereo pair on 1 and 2 of eight sounds exactly as today, a guitar on channel 5 is heard on both sides, and the voice of 5.1 film sound comes from the middle. When the loudest value is above 1, the file is played divided by it (the second reading of R13-U08-003). One and two channels stay as they are. (2) Audio page, DecodeToMono, only for more than two channels: add up all channels, keep the loudest value of each channel, and at the end divide by the number of channels whose loudest value is above 0.001, at least by 1; so seven empty inputs do not make the guitar 18 dB quieter. One and two channels are averaged as today (AU-0262 and its test). (3) The reading line and the result page say for more than two channels: 'This file has 8 channels; they were mixed into one. For one instrument alone, export its channel as a file of its own.' This needs a field in the result, so build it with R6-VG12-003. (4) One sentence in the guide at What it cannot do and one at Add audio file, and the comment at the top of BackingAudioData. Build it after R12-VN16-001 (SS-QB12-C12-C03), which rewrites Decode. Tests: a WAV with eight channels and a tone on 5 has samples and peaks in the Editor and the full height on the Audio page; one with a pair on 1 and 2 gives the same samples as the same pair in a stereo file, in both; the line names 8 channels and is not there for 1 and 2."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB13-C12-C02, SS-QB12-C12-C03, SS-QB6-C12-B01: this fix stands on it.",
+      "Root cause R13-U08-002: Two readers of the same file, each with its own rule for more than two channels.",
+      "Proof R13-U08-002: src/GuitarProWizard.AudioAddon/AudioFile.cs:97-106 (DecodeToMono) adds up all channels of a frame and divides by their number. src/GuitarProWizard.App/Sound/BackingAudioFile.cs:140-146 (Decode) takes buffer[frame] and buffer[frame + 1] only; the comment at src/GuitarProWizard.App/Sound/BackingAudioFile.cs:12-13 states it, but no sentence of the app and no line of docs/manual/guide.md (chapters Play and Audio input) does. The waveform is made of the same two channels (src/GuitarProWizard.App/Sound/BackingAudioFile.cs:25), so it is flat as well, and the message is the normal 'plays along with the song' (src/GuitarProWizard.Core/Editing/BackingAudioText.cs:30). The step line on the Audio page says only the length and a low sample rate (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:197-202). tests/GuitarProWizard.Tests/Playback/BackingAudioFileTests.cs tries one and two channels, tests/GuitarProWizard.Tests/Audio/AudioFileTests.cs one and two; none has more.",
+      "Other findings named here: R13-U08-003 = task SS-QB13-C12-C02 (A 32-bit float recording that is louder than full scale is cut flat while it is read, although such files are made to keep loud moments whole); R6-VG12-003 = task SS-QB6-C12-B01 (The note that high notes may be missing is shown only while the notes are looked for and is gone from the result page); R12-VN16-001 = task SS-QB12-C12-C03 (A long recording added to a song is read whole into memory, up to three and a half times its size while reading, and the sentence 'too long' comes only after about six hours).",
+      "Settled (R13-U08-002): What should the Editor play of a sound file with more than two channels? -> Channels 1 and 2 on their sides, all others added on both sides (No instrument is silent, and a file whose first two channels hold a stereo recording sounds as it does today.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R13-U08-002 no longer happens. How to see it: Make a WAV with eight channels and sound only on channel 5. The Audio page finds its notes. Drop it on the Editor with a song open and press Play: the audio is silent and the strip empty. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BackingAudioFileTests|FullyQualifiedName~AudioFileTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

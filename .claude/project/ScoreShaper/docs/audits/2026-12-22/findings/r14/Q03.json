@@ -1,0 +1,68 @@
+{
+  "id": "Q03",
+  "round": "r14",
+  "checked": [
+    "The joint of all commands made of commands: src/GuitarProWizard.Core/Editing/EditHistory.cs (EntryCommand, Do, JoinLast, Withdraw), src/GuitarProWizard.Core/Editing/EditorScreen.cs (Apply, Finish, RunSynced), src/GuitarProWizard.Core/Editing/BarRules.cs. A refused step always takes back the steps before it, so no half change was found there.",
+    "Typing: src/GuitarProWizard.Core/Editing/NoteEntry.cs with a digit, a letter, a rest, a drum hit and played keys, on a note, a rest, empty space, in insert mode, in rhythm mode, in a new voice and at the end of the song; for 4/4, 3/4, 2/4, 6/8, 7/8 and 3/8.",
+    "Lengths, dots, tuplets and ties: src/GuitarProWizard.Core/Editing/RhythmCommands.cs, VoiceFlow.cs, EditorToolbar.cs (dot, triplet, tie, longer and shorter).",
+    "Bars: Insert, Delete, Join, Split, Arrange into bars, time signature, Repeat, endings, pickup (src/GuitarProWizard.Core/Editing/BarCommands.cs, JoinSplitBarCommands.cs, ArrangeIntoBarsCommand.cs, PickupTool.cs, EditorSidePanel.cs).",
+    "Copy, cut, paste, delete (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs), voices (Add, Remove, Copy, Swap, Move to voice), two staves and one staff, retrograde, retrograde inversion, remap of notes and drums together, randomize, kit map, drum variants, slides, slurs, lyrics of several verses, spelling of several notes.",
+    "Writers: Chord builder, Chord library, Chord progression, Ostinato, Polyrhythm, Pattern library (src/GuitarProWizard.Core/Editing/WritePatternCommand.cs, PatternInsertCommand.cs).",
+    "New song, Add track, Save as template and the unsure-note review: each makes one change or one new song.",
+    "Typed notes with the piano roll open: they do not go through src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs (Run), but the roll then reads the whole track again, and new bars come only at the end, so loop and selection stay right.",
+    "Counted with a copy of the split rule over the 1,162 songs: how many bars Split bar refuses because of a held note into the next bar."
+  ],
+  "already_known": [
+    "R1-C05-009", "R1-C05-018", "R1-C06-007", "R1-C06-008", "R1-C08-012", "R1-C08-013", "R2-B03-002", "R2-B03-009", "R2-B03-013", "R2-B04-004", "R2-B15-004", "R2-U04-003", "R2-U07-004", "R3-D01-009",
+    "R4-E07-006", "R4-E07-007", "R4-E09-001", "R4-E13-004", "R6-G07-001", "R7-H11-002", "R9-K19-002", "R9-VU04-001", "R10-L01-004", "R10-L03-002", "R10-L03-004", "R10-L04-001", "R10-L04-002", "R11-M03-001", "R13-U04-001", "R13-U04-002", "R13-VU04-001"
+  ],
+  "not_checked": [
+    "Nothing was run: the three findings come from the code, the tests and worked-out bars, not from the running app.",
+    "The inner steps of Strum, Arpeggio, Split notes, Euclidean rhythm and the drawing tools of the piano roll (marks, curves) were not followed step by step; only that each is one change for Undo.",
+    "Which strings and frets the Chord library and Chord progression choose was not judged here."
+  ],
+  "findings": [
+    {
+      "id": "R14-Q03-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Split bar refuses a bar when any track holds a note into the next bar, although the cut does not touch that note",
+      "problem": "You put the cursor in the middle of a bar and choose Split bar. When any track of the song, also one you do not see, holds a note over the end of that bar, the answer is 'A tied note reaches into or out of these bars: remove the tie first.' The cut is somewhere else, and after the split the held note would still stand right in front of its second half. The sentence names no track and no bar and speaks of 'these bars', because it belongs to Insert bars, a step the user did not ask for. Following the advice changes the music: the note is struck again, and the tie must be put back by hand. The guide lists what Split bar refuses and does not name this.",
+      "proof": "src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:389-394 (SplitBarCommand.Apply) first runs new InsertBarsCommand(position.Bar + 1, 1) and returns its refusal unchanged. src/GuitarProWizard.Core/Editing/BarCommands.cs:146 (InsertBarsCommand.Apply) asks BarLayout.CheckNoTies, and src/GuitarProWizard.Core/Editing/BarCommands.cs:68-73 refuses when any note of any track in the next bar is the second half of a tie; the sentence is at src/GuitarProWizard.Core/Editing/BarCommands.cs:18. That check is right for an empty bar put between the two halves, but Split bar then moves the beats after the cut into the new bar, so at the end the first half stands in the last beat right before the second half again. Example: 4/4, bar 1 four quarters, the last one held into bar 2, cut before the third quarter: result 2/4 and 2/4, the held note is the last beat of the second 2/4, and nothing stands between the halves. The test tests/GuitarProWizard.Tests/Editing/BarToolsJoinSplitTests.cs:173-190 (case tieAcross) fixes the refusal, so it is known in the code, but docs/manual/guide.md:1067-1070 names only a note over the cut, a tuplet, a pickup and an impossible time signature. Known repairs do not reach it: R2-B03-002 lets through only ties inside one bar, and R9-VU04-001 says that for Split bar the check stays. Counted with a copy of the rule over the 1,162 songs: 140,275 bars have a place on an eighth where they can be cut; 52,158 of them are refused today because of a tie in the next bar, and 24,821 (18 of 100, in 1,058 songs) would still be refused after the repair of R2-B03-002, for example bars 1, 3, 5 and 7 of 'AC_DC-Hells Bells'.",
+      "how_to_see": "Open 'AC_DC-Hells Bells', put the cursor on a beat in the middle of bar 1 and choose Tools, Bars and repeats, Split bar. The answer speaks of a tied note, although no note crosses the cut. Or: write four quarters, hold the last one into the next bar, and split before the third.",
+      "root_cause": "Split bar is built on Insert bars and also takes over a check that is only right when the new bar stays empty.",
+      "fix": "Give InsertBarsCommand an internal switch that leaves the tie check out, used by SplitBarCommand only. Split bar notes the pairs of tied notes at the end of the bar in every staff and voice before the insert, and puts the two links back after the beats have moved and before the last Settle and check; Undo puts the same links back. Insert bars and Arrange into bars keep the check. Tests in BarToolsJoinSplitTests: change the case tieAcross so that the split works, the tie is still there and one Undo gives the same song; the same with the tie in voice 2 and in another track; a tie whose halves stand on both sides of the cut stays a tie; a note that is held over the cut itself is refused as before.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q03-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "At the end of the song a note longer than the bar is refused with 'Bar 33 is full', a bar that does not exist yet",
+      "problem": "In a song in 3/4, 2/4, 6/8 or 7/8 you choose the whole note, go behind the last beat and type a fret or a letter. The answer is 'Bar 33 is full: shorten a note first.', although the song has 32 bars and nothing stands there. The guide says that a note typed at the end of the song gets the length you chose. The same key on a rest inside the song works: the note fills the bar and is held into the next one. In 3/8 a half note is refused in the same way, and so is the first note of a new voice.",
+      "proof": "src/GuitarProWizard.Core/Editing/NoteEntry.cs:387-405 (Enter) makes the steps for the end of the song: InsertBarsCommand, then src/GuitarProWizard.Core/Editing/NoteEntry.cs:418 RestCommand.ToRest with the chosen length, then the note. src/GuitarProWizard.Core/Editing/NoteEntry.cs:413 sets keepsBeat to false when a bar is added or a voice is made, so src/GuitarProWizard.Core/Editing/NoteEntry.cs:439-447 never adds EntryLengthSteps, the only steps that carry a long note on into the next bar. In 3/4 a whole rest alone passes, because it counts as a rest of the whole bar; the note step then makes it four quarters long and src/GuitarProWizard.Core/Editing/BarRules.cs:216 (CheckLength) refuses with the number of the bar that was just added. A half note in 3/8 is already refused at the rest step, because rests never push music on (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:103). EntryCommand takes the new bar out again and gives back this inner sentence. Guide: docs/manual/guide.md:401-403. tests/GuitarProWizard.Tests/Editing/NoteEntryTests.cs tests the long note on a rest inside the song, not at its end. R11-M03-001 is about a bar that shows one whole-bar rest and R4-E07-006 about triplets; neither repair changes these steps.",
+      "how_to_see": "Make a new song in 3/4, go behind the last beat, choose length 1 and type 5. Then do the same on a rest inside the song.",
+      "root_cause": "For a new bar or voice the note is written by other steps than on a rest, and these steps cannot carry a note over the end of a bar. The refusal then speaks of a bar the user never made.",
+      "fix": "In NoteEntry.Enter, when a note (not a rest) goes into a new bar or a new voice, leave out the step that makes a rest of the chosen length: put the note on the first rest of the new bar and then use the same length steps as on a rest (dots off, SetLengthCommand). After the change set the cursor by the bar the note was written in, not by one PreviousBar, because two bars may have been added. Tests in NoteEntryTests: a whole note at the end of a 3/4 song gives a dotted half held into a quarter in a second new bar, with one Undo; a half note in 3/8; the first note of voice 2; a fret, a letter, a drum hit and played keys; a quarter at the end of a 4/4 song gives the same bar as today.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q03-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Starts here' in the Repeat box is refused on a bar that already ends a repeat, but works on a bar without repeat signs",
+      "problem": "Bar 5 is a repeat of one bar ('Starts and ends here') and you want to make it longer. You choose 'Starts here' to put the end on a later bar afterwards. The answer is 'A repeat start has no end.' and nothing changes. On a bar without repeat signs the same choice works, because the program then puts the end on the same bar for the time being. The same refusal comes on a bar that says 'Ends here'. The sentence does not say what to do.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:470-509 (SetRepeat). Its comment says that when there is no end at or after the bar 'the bar gets the end too', but the line that does it (wantsEnd = wantsEnd || (wantsStart && !masterBar.IsRepeatStart && !masterBar.IsRepeatEnd && !hasLaterEnd)) leaves out every bar that has a sign already. For such a bar and no later repeat end the first step is RepeatCommand.End(Bar, 0), which takes the only end away. For 'Starts and ends here' src/GuitarProWizard.Core/Editing/BarCommands.cs:869 (RepeatSnapshot.Finish) refuses this step, for 'Ends here' it refuses the next step that puts the start on; the check is src/GuitarProWizard.Core/Validation/OutputValidator.cs:161-177 (CheckRepeatSigns). R10-L04-001 is about the stand-in end that stays, and R10-L04-002 about choosing 'None'; neither changes this line.",
+      "how_to_see": "In a song without repeats choose 'Starts and ends here' for bar 5, then 'Starts here' for the same bar.",
+      "root_cause": "The rule for the missing end asks whether the bar has signs today, not whether the start would be left without an end.",
+      "fix": "In SetRepeat add the end whenever a start is wanted and no later bar ends a repeat, also when the bar has signs already. The end on this bar then stays, is remembered as the stand-in end of R10-L04-001 (so 'Ends here' on a later bar moves it), and the answer says: 'The repeat starts here. Go to its last bar and choose Ends here.' Do it together with R10-L04-001. Tests: from 'Starts and ends here' and from 'Ends here', 'Starts here' works with no later end; 'Ends here' three bars later gives one repeat of four bars; with a later end the end of this bar is taken away as today; one Undo for each choice.",
+      "open_task": null
+    }
+  ]
+}

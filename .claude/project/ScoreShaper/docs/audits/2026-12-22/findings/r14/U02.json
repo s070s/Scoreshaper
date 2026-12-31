@@ -1,0 +1,65 @@
+{
+  "id": "U02",
+  "round": "r14",
+  "checked": [
+    "Songs: places 472 (Guns N' Roses - Breakdown), 763 (Nevermore - Inside Four Walls), 1054 (Testament - Eerie Inhabitants) and 183 (Black Sabbath - Fairies Wear Boots), read with the shared song reader; song information, repeats, texts, hidden tracks and track names also counted over all 1,162 songs",
+    "Checking what is missing: song facts, catalogue as CSV and page (CatalogWriter, SongFacts, SongFilter, ReportWriter)",
+    "Correcting title, artist, copyright and the other fields: Song information window and command, title frame, what a Guitar Pro file keeps (GpifWriter and GpifParser score texts)",
+    "One clean Guitar Pro file, one PDF and one text tab for each song: Convert only and the presets for whole songs, BatchProcessor, SongProcessor, PartWriter, RepeatWriter, OutputFormats, FileNamer, SheetWriter, SheetRenderer, SheetPdfWriter, TextTabWriter, OutputValidator",
+    "The same three files from the Editor: Export window, Export as text tab, Save as, suggested names, printed heading",
+    "Texts, notices and hidden tracks in the new files: beat texts, Notice and Instructions, hidden tracks in Guitar Pro, MIDI and PDF files",
+    "New versions beside old ones: If file exists, numbered names, rename and replace, Compare songs",
+    "The fan's bar 34: Go to, bar numbers on the page, in the PDF, in the text tab of the Editor and of a run, with repeats and endings of places 763 and 1054",
+    "Guide sections for these steps (sheets, whole songs, Convert only, Export, text tab, song information, Compare, catalogue) against the code"
+  ],
+  "already_known": [
+    "R1-C04-002",
+    "R1-C04-003",
+    "R1-C04-005",
+    "R1-C04-007",
+    "R1-C04-016",
+    "R1-U02-003",
+    "R1-U03-001",
+    "R1-U03-004",
+    "R1-U03-005",
+    "R2-B09-008",
+    "R2-U03-003",
+    "R3-D18-003",
+    "R3-D19-003",
+    "R3-U03-004",
+    "R3-U04-004",
+    "R5-U02-006",
+    "R6-U01-003",
+    "R7-H04-005",
+    "R7-H18-001",
+    "R7-U02-001",
+    "R10-L11-003",
+    "R10-L14-005",
+    "R13-P03-002",
+    "R13-U03-001",
+    "R13-U03-002",
+    "R14-Q02-002",
+    "R14-Q09-002"
+  ],
+  "not_checked": [
+    "How the finished PDF pages of the four songs look (needs a drawn page)",
+    "Whether Guitar Pro itself shows every text of the saved file the same way (needs Guitar Pro)",
+    "Other people's rights in the songs offered for download: the program promises nothing about it"
+  ],
+  "findings": [
+    {
+      "id": "R14-U02-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The bar numbers in a text tab made by a run are not the song's bar numbers, so the text tab and the PDF sheet of the same music name different bars",
+      "problem": "A run can make a text tab and a PDF sheet of the same music side by side. The PDF starts each line with the bar number of the song. The text tab counts its own bars from 1. When the repeats are written out, or when a song is cut into parts, the two do not agree. A fan who writes 'bar 34 is wrong' after reading the text tab of Testament - Eerie Inhabitants means bar 22 of the song and of the PDF. The musician looks in bar 34 and finds nothing wrong. Nothing in the text tab or in the guide says that it counts differently.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:600 (WritePart) makes the list of the song's own bar numbers and hands it to the part writer. src/GuitarProWizard.Core/Batch/PartWriter.cs:238 (WriteSheet) gives this list to the PDF, and src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:90 (Draw) prints it at the start of each line. src/GuitarProWizard.Core/Batch/PartWriter.cs:210 (WriteConverted) calls TextTabWriter.WriteAll(score) without the list, and src/GuitarProWizard.Core/Export/TextTabWriter.cs:108 (AppendRow) writes firstBar + index + 1, which is the place in the new file. Worked through with the preset 'Whole songs, repeat signs written out' (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:146), Save as Text tab and PDF sheets on. Testament - Eerie Inhabitants: bars 7 to 10 are played three times and bars 19 to 22 twice, so bar 34 of the text tab is bar 22 of the song, and song bar 34 first stands at 52. Nevermore - Inside Four Walls: bars 1 to 4 repeat with two endings, so bar 34 of the text tab is bar 32 of the song. With written out repeats the numbers move in 294 of the 1,162 songs, in 144 of them by 20 bars or more at some place. With a preset that cuts songs, every part after the first starts at 1 in the text tab in every song. Commit 2be6e537 gave the PDF the song's numbers on purpose ('the same numbers as the heading'); the text tab does not have them. No test in tests/GuitarProWizard.Tests/Export/TextTabWriterTests.cs or tests/GuitarProWizard.Tests/Batch/ConvertOnlyTests.cs looks at the numbers of a part or of written out repeats.",
+      "how_to_see": "Choose the preset 'Whole songs, repeat signs written out', set Save as to Text tab, switch PDF sheets on and process a song with a repeat near the start. Compare the numbers behind the first repeat: the PDF goes back to the song's numbers, the text tab counts on. Or cut a song every 16 bars and open the text tab and the PDF of part 2: the text tab starts with 1, the PDF with 17.",
+      "root_cause": "The list of the song's own bar numbers goes only to the PDF writer, not to the text tab writer.",
+      "fix": "Give TextTabWriter.WriteAll the list that PartWriter keeps in sheetSongBars (null for the Editor, which stays as it is). When the bars follow each other without a gap, start the numbers with the first of them, for example 17, 18, 19. In every other case keep the running numbers, because TextTabReader joins rows by them, and write one line at the top of the file with BarRanges.Format, for example 'Bars of the song: 1-10, 7-10, 7-22'. Written out practice speeds repeat the list, as in SheetRenderer.SongBarsFit. Build it with R1-C04-005, which changes the same method. Say it in the guide at 'Export as text tab…' and 'Convert only'. Tests: part 2 of a song cut every 16 bars starts with 17; a song with a repeat written out keeps running numbers and has the line; a whole song without repeats gives the same text as today; all three open again in TextTabReader with the same number of tracks and bars.",
+      "open_task": null
+    }
+  ]
+}

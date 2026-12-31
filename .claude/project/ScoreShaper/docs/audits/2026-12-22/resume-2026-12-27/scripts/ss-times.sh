@@ -1,0 +1,1 @@
+for l in "$@"; do G=/tmp/claude/ss-group-$l; echo "-- $l"; for f in red-build red build green; do [ -f $G/$f.log ] && echo "$f $(stat -c %y $G/$f.log | cut -c12-19) $(rg -o '(Failed|Passed)! .*Total: +\d+' $G/$f.log | head -1)"; done; done; date +%T

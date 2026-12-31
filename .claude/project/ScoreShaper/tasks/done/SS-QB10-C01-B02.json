@@ -1,0 +1,313 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C01-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.4623491208572,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB5-C01-B04"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T23:04:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "5050e80a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:05Z",
+      "updated_at": "2026-12-26T23:54:18Z",
+      "completed_at": "2026-12-26T23:54:18Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "5050e80a"
+  },
+  "task": {
+    "title": "Fix R10-L11-005: A text tab of a six-string bass opens as a guitar, an octave too high, and a guitar tuned seven half tones down opens an octave too high as we…",
+    "objective": "R10-L11-005: In TextTabReader.TuningOf, after the comparison of R5-U06-001: (1) when a tab of six lines has letters, each of the four upper steps is a fourth and the last one a fourth or a fifth, compare the letters with the guitar and with the bass of six strings (48 43 38 33 28 23, from Tunings.BassStandards): add up how many half tones each string is away from its nearest letter, and take the bass, with the bass sound handed on as R5-U06-001 plans, only when its sum is smaller. Do not decide by the top letter: the usual all-fourths guitar is F C G D A E, not E. (2) Then the rule of R1-C01-012, with one addition: when more than half of the strings lie exactly five half tones above the chosen tuning, the whole tab is tuned down, so these strings take the lower octave. Do not take the lower octave for every single string at five half tones: the tuning C G D A E G has its second string five half tones up. (3) Last, as planned there, each string goes down an octave while it is not lower than the one above it. Tests: the six-string bass, the same with a low A and half a tone and a whole tone down, a guitar 57 52 48 43 38 31 and 57 52 48 43 38 33 come back with the same tuning and sound; standard, D standard, Drop D, Drop A, all fourths F C G D A E and E B F# C# G# D#, G E A D G C from the top, seven and eight strings stay as they are. Say in docs/manual/guide.md:686 that six lines C G D A E B are a bass.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L11-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/TextTabReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/Tunings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Export/TextTabRoundTripTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-L11-005 (medium, functional): ScoreShaper knows the six-string bass and writes its text tab with the right letters: C G D A E B from the top. Opened again, or typed by a bass player, this text becomes an acoustic guitar with all strings an octave too high. A guitar tuned from E down to A, as many metal bands do, also comes back an octave too high, tuned up instead of down. The guide says the string letters give the tuning. In the real songs 60 of 89 six-string tracks with a bass sound come back wrong because of this, in about 57 songs, and 11 guitar tracks in 5 songs. Fix: In TextTabReader.TuningOf, after the comparison of R5-U06-001: (1) when a tab of six lines has letters, each of the four upper steps is a fourth and the last one a fourth or a fifth, compare the letters with the guitar and with the bass of six strings (48 43 38 33 28 23, from Tunings.BassStandards): add up how many half tones each string is away from its nearest letter, and take the bass, with the bass sound handed on as R5-U06-001 plans, only when its sum is smaller. Do not decide by the top letter: the usual all-fourths guitar is F C G D A E, not E. (2) Then the rule of R1-C01-012, with one addition: when more than half of the strings lie exactly five half tones above the chosen tuning, the whole tab is tuned down, so these strings take the lower octave. Do not take the lower octave for every single string at five half tones: the tuning C G D A E G has its second string five half tones up. (3) Last, as planned there, each string goes down an octave while it is not lower than the one above it. Tests: the six-string bass, the same with a low A and half a tone and a whole tone down, a guitar 57 52 48 43 38 31 and 57 52 48 43 38 33 come back with the same tuning and sound; standard, D standard, Drop D, Drop A, all fourths F C G D A E and E B F# C# G# D#, G E A D G C from the top, seven and eight strings stay as they are. Say in docs/manual/guide.md:686 that six lines C G D A E B are a bass."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-L11-005: In TextTabReader.TuningOf, after the comparison of R5-U06-001: (1) when a tab of six lines has letters, each of the four upper steps is a fourth and the last one a fourth or a fifth, compare the letters with the guitar and with the bass of six strings (48 43 38 33 28 23, from Tunings.BassStandards): add up how many half tones each string is away from its nearest letter, and take the bass, with the bass sound handed on as R5-U06-001 plans, only when its sum is smaller. Do not decide by the top letter: the usual all-fourths guitar is F C G D A E, not E. (2) Then the rule of R1-C01-012, with one addition: when more than half of the strings lie exactly five half tones above the chosen tuning, the whole tab is tuned down, so these strings take the lower octave. Do not take the lower octave for every single string at five half tones: the tuning C G D A E G has its second string five half tones up. (3) Last, as planned there, each string goes down an octave while it is not lower than the one above it. Tests: the six-string bass, the same with a low A and half a tone and a whole tone down, a guitar 57 52 48 43 38 31 and 57 52 48 43 38 33 come back with the same tuning and sound; standard, D standard, Drop D, Drop A, all fourths F C G D A E and E B F# C# G# D#, G E A D G C from the top, seven and eight strings stay as they are. Say in docs/manual/guide.md:686 that six lines C G D A E B are a bass."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB5-C01-B04: this fix stands on it.",
+      "Root cause R10-L11-005: The number of lines alone decides which instrument the letters are compared with, and the nearer octave wins although strings are nearly always tuned down.",
+      "Proof R10-L11-005: src/GuitarProWizard.Core/Loading/TextTabReader.cs:392 (TuningOf) takes the standard tuning by the number of lines only; for six lines that is the guitar (:40), and :402-405 puts each letter nearest to it. C G D A E B, written from 48 43 38 33 28 23 ('Annihilator - Refresh The Demon (ver 2 by hellrider_69).gp5', track 5), is read as 60 55 50 45 40 35. :366 (isBass) is true for four and five lines only, so the sound is the acoustic guitar. The app has the tuning in src/GuitarProWizard.Core/Pitch/Tunings.cs:33 (BassStandards, six strings). For the guitar 57 52 48 43 38 31 ('Alpha Wolf - Nail Biter.gp5', track 1): the letter A lies 7 below or 5 above the high E, the nearer one wins (:404), so it is read as 69 64 60 55 50 43. The planned repairs do not reach this: R1-C01-012 only decides the exact half octave and the order of the strings, R5-U06-001 compares with mandolin, ukulele and banjo. tests/GuitarProWizard.Tests/Export/TextTabRoundTripTests.cs:92 goes there and back with a bass of four strings and a guitar of seven. docs/manual/guide.md:686: 'The string letters give the tuning'.",
+      "Other findings named here: R5-U06-001 = task SS-QB5-C01-B04 (A text tab of a mandolin, ukulele or banjo opens as a bass, two to four octaves too low, and the tune itself changes); R1-C01-012 = task SS-QB-C01-B08 (A text tab in Drop A or Drop B flat opens with its lowest string an octave too high).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-L11-005: (R17-U06-001) Step (2) of the plan holds in the form that SS-QB-C01-B08 has built: strings five half tones above the chosen tuning take the lower octave only when every string but the lowest lies there, not when more than half do, and never for a tab that is compared with the five-string bass (C G D A E is a bass with a high C). Do not build a second rule beside it. A guitar with a high A (69 64 59 55 50 45 40 and 69 64 59 55 50 45 40 35) and the basses 48 43 38 33 28 and 49 44 39 34 29 stay as they are. (R17-U06-002) The same choice for a tab of five lines with all its letters, after the comparison with the mandolin, ukulele and banjo and before the octave rules: look at the steps from each line down to the next one. When they are 4 5 5 and then 5 or 7 half tones, the tab is a guitar without its high string: compare with 59 55 50 45 40. When they are 5 4 5 and then 5 or 7, it is a guitar without its low string: compare with 64 59 55 50 45. Take these numbers from the guitar of six strings, no second list. Such a tab gets the guitar sound and the clef of a guitar, handed on as R5-U06-001 plans, so isBass is false for it, and all octave rules of SS-QB-C01-B08 hold for it as for a guitar of six strings. Every other tab of five lines, one without letters and every tab of four lines stay a bass (E C G C is a real bass of four strings). Tests: 59 55 50 45 40, 58 54 49 44 39, 59 55 50 45 38, 52 48 43 38 33 and 64 59 55 50 45, written by TextTabWriter and read back, have the same tuning, pitches and a guitar sound; five lines G D A E B, G D A E A and C G D A E and four lines E C G C stay a bass; D B G D G stays the banjo. Say in docs/manual/guide.md:686 that five lines B G D A E or E B G D A are a guitar with one string less."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-L11-005 no longer happens. How to see it: Add a bass track with six strings, write a few notes, File, Export as text tab, and open the .txt file: Tab 1 is a guitar and sounds an octave higher. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TextTabRoundTripTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

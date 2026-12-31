@@ -1,0 +1,316 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C04-A04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.9008170354286,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T18:15:17Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "70670568",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:27Z",
+      "updated_at": "2026-12-24T18:56:00Z",
+      "completed_at": "2026-12-24T18:56:00Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "70670568"
+  },
+  "task": {
+    "title": "Fix R4-E04-001: Undo after Delete results brings no file back unless the PC's clock runs on world time: it says the files are no longer in the Recycle Bin",
+    "objective": "R4-E04-001: First read one real bin item (a scratch file deleted for this, with the owner's OK) and compare ExtendedProperty('System.Recycle.DateDeleted') with the clock. When it is world time: OutputCleaner.NoteMoved notes DateTime.UtcNow, RecycleBinShell.ShellItem marks the shell's value as UTC (DateTime.SpecifyKind), and the comments of IRecycleBinItem.DeletedAt and MovedFile say UTC. Keep the tolerance of one minute and add no way round it: an older file with the same path in the bin must never be brought back in place of the right one (the test Restore_ItemOutsideTheTolerance_IsNotTaken holds that). Tests: OutputCleaner gives a UTC time for a moved file; the times in RecycleBinRestoreTests are UTC on both sides. Then one live check with generated files: Delete results, Undo, all files are back. That check is needed for R1-C17-003 and R1-C17-020 as well.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R4-E04-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Export/OutputCleaner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/RecycleBinShell.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Library/RecycleBinRestore.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Library/RecycleBinRestoreTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R4-E04-001 (high, functional): After Delete results the message at the bottom offers Undo. ScoreShaper finds each file in the Recycle Bin by its old place and by the time it was deleted, which may differ by one minute at most. Windows hands out that time as world time, but ScoreShaper compares it with the clock on the wall. In Greece the two are two or three hours apart, so no file fits. The user reads 'could not be put back ... It is no longer in the Recycle Bin (it may have been emptied)', although all files are still there. He can only bring them back by hand, or believes they are lost. Fix: First read one real bin item (a scratch file deleted for this, with the owner's OK) and compare ExtendedProperty('System.Recycle.DateDeleted') with the clock. When it is world time: OutputCleaner.NoteMoved notes DateTime.UtcNow, RecycleBinShell.ShellItem marks the shell's value as UTC (DateTime.SpecifyKind), and the comments of IRecycleBinItem.DeletedAt and MovedFile say UTC. Keep the tolerance of one minute and add no way round it: an older file with the same path in the bin must never be brought back in place of the right one (the test Restore_ItemOutsideTheTolerance_IsNotTaken holds that). Tests: OutputCleaner gives a UTC time for a moved file; the times in RecycleBinRestoreTests are UTC on both sides. Then one live check with generated files: Delete results, Undo, all files are back. That check is needed for R1-C17-003 and R1-C17-020 as well."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R4-E04-001: First read one real bin item (a scratch file deleted for this, with the owner's OK) and compare ExtendedProperty('System.Recycle.DateDeleted') with the clock. When it is world time: OutputCleaner.NoteMoved notes DateTime.UtcNow, RecycleBinShell.ShellItem marks the shell's value as UTC (DateTime.SpecifyKind), and the comments of IRecycleBinItem.DeletedAt and MovedFile say UTC. Keep the tolerance of one minute and add no way round it: an older file with the same path in the bin must never be brought back in place of the right one (the test Restore_ItemOutsideTheTolerance_IsNotTaken holds that). Tests: OutputCleaner gives a UTC time for a moved file; the times in RecycleBinRestoreTests are UTC on both sides. Then one live check with generated files: Delete results, Undo, all files are back. That check is needed for R1-C17-003 and R1-C17-020 as well."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R4-E04-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R4-E04-001: The time from the Windows shell is world time without a mark, and the code takes it for local time. The only part that talks to Windows was never tried.",
+      "Proof R4-E04-001: src/GuitarProWizard.Core/Export/OutputCleaner.cs:224-225 (NoteMoved) notes DateTime.Now, local time, for every moved file. src/GuitarProWizard.App/RecycleBinShell.cs:73 (ShellItem) takes ExtendedProperty('System.Recycle.DateDeleted') as it comes, without a conversion, while src/GuitarProWizard.Core/Library/RecycleBinRestore.cs:11 says DeletedAt is local time. src/GuitarProWizard.Core/Library/RecycleBinRestore.cs:73-76 (FindNearest) subtracts the two (.NET subtracts the clock values and ignores the kind) and drops every item further away than Tolerance, one minute (line 33), so line 54 gives the 'no longer in the Recycle Bin' reason for every file, and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:588 (UndoDeleteAsync) shows it. What Windows hands out: Microsoft's page of ShellFolderItem.ExtendedProperty says only that dates come as dates and names no time zone. The pages of the property functions say that a FILETIME counts from 1601 in UTC, that a property value with a time must be in UTC (PropVariantToFileTime), and that PropVariantToVariant turns VT_FILETIME into VT_DATE; none names a change to local time, and VT_DATE has no place for a time zone, so .NET gives DateTimeKind.Unspecified. Measured again on this PC, read only, from PowerShell and from C# with the same late-bound call the app uses: ExtendedProperty('System.DateModified') of the repo's README.md gives 07:01:11, Unspecified, which is the file's UTC time; its local time is 09:01:11, and FolderItem.ModifyDate gives that local time. So ExtendedProperty gives world time for a file's date. The Recycle Bin is another shell folder and was empty, so its own date is not proven; no Microsoft page says it, and that is why this stays 'likely'. Nobody has seen Undo work: the note of the task SS-UX-UNDO-DELETE says 'Unit tests with fake items only; real shell never called (owner's bin)', and the fake items in tests/GuitarProWizard.Tests/Library/RecycleBinRestoreTests.cs:8 use one clock for both times.",
+      "Other findings named here: R1-C17-003 = task SS-QB-C17-B03 (While Undo puts deleted results back, nothing shows it, and a run started meanwhile loses its table); R1-C17-020 = task SS-QB-C18-C08 (An unusual answer of Windows during Undo of Delete results ends in the \"hit a problem\" box or closes the app).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R4-E04-001: (R13-P25-004; goes before the plan where the two differ) In place of the first sentence of the fix, of the words When it is world time, and of the last two sentences about the live check: Do not ask, do not delete a real file and do not wait for a measurement. The plan is right whichever clock the Recycle Bin uses. OutputCleaner.NoteMoved notes DateTime.UtcNow. RecycleBinShell.ShellItem hands the value of the shell on as it comes and marks it with no clock. RecycleBinRestore.FindNearest works out for each item of the path two distances to the moment of the move: once with the moment in world time and once with the moment in local time. The smaller one counts, and the tolerance of one minute stays. Among the items inside the tolerance it takes the one with the newest value, not the nearest, because the file that was just moved is always the newest of its path. The time zone is an optional parameter, TimeZoneInfo.Local as standard, so the tests can fix it. Correct the comments of IRecycleBinItem.DeletedAt (clock not known) and MovedFile (world time). Tests with a fixed zone of 2 hours ahead and one of 5 hours behind: an item in world time and one in local time both come back; an older item of the same path, just as much older as the zone differs, is not taken when the right one is there; an item outside the tolerance in both clocks is not taken; the same name deleted twice as today; NoteMoved gives world time. Run RecycleBinRestoreTests and OutputCleanerTests. The look with generated files belongs to SS-QB-LIVE.",
+      "R4-E04-001: (R14-Q11-001) OutputCleaner notes the world time before the call for a group and again after it, and MovedFile holds both. The distance of an item in the Recycle Bin is 0 when its time lies between the two, else it is counted from the nearer end, and the tolerance of one minute applies to that distance, in world time and in local time as planned. In RemoveOneByOne a file that the failed group call has already moved gets the start of that call as its first time. The clock is an optional TimeProvider, so a test can move it. Tests: a group whose call takes three minutes, with items deleted at its start, in the middle and at its end, comes back whole; an item of the same path from one hour before the start is not taken."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R4-E04-001 no longer happens. How to see it: Process a few made-up songs into a new save folder, choose More, Delete results…, confirm, then press Undo in the message at the bottom. The files stay in the Recycle Bin and a red notice says they could not be put back. To check only the cause: delete one scratch file to the bin and compare ExtendedProperty('System.Recycle.DateDeleted') with the clock. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RecycleBinRestoreTests|FullyQualifiedName~OutputCleanerTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

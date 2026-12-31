@@ -1,0 +1,50 @@
+{
+  "id": "U01",
+  "round": "r14",
+  "checked": [
+    "Songs: places 359 (Dream Theater - Repentance: 239 bars, 10 tracks, 6/8 with 9/8 bars), 650 (Meshuggah - Marrow: no title and artist, 193 bars, 18/8, 14/8, 15/8 and 17/8 from bar 178), 941 (Rise Of The Northstar - The Legacy Of Shi: 51 written bars with many repeats) and 70 (Alpha Wolf - Black Mamba: two tracks both named Guitar), read with the shared song reader",
+    "Choosing the song, part, bars and speed: catalogue level, length and filters (SongFacts, SongLevel, SongFilter, CatalogWriter), presets, practice speeds (TempoScaler, PracticeSpeeds), split boundaries and SongPlanner",
+    "The plan for six weeks: there is no practice list in the program, the guide or the release texts, and none is promised, so this is no finding",
+    "Practising: marked bars, loop and count-in in the results (PracticeMarking, PracticePlayback), Editor transport, pause, repeats, Slower and Faster, SpeedTrainer",
+    "Own part against the band: Parts window and PartStore, View > Part, TrackMixer mute and solo, audio export names and track lists",
+    "One page for the wall: Print window, EditorPrint, SongParts.PrintableBytes, NewPart.KeepBars, SheetWriter with its simpler second drawing, PagePlanner, heading and PDF text",
+    "Another key a week before: PitchPlanner, Repitcher, StringPlacer, KeyFinder in a run; TransposeTool and the remap commands in the Editor, with the muted notes of songs 359 and 650",
+    "Everything as one PDF for the band leader: Export window, EditorExport one PDF with all parts, SongSheetBook, SheetPdfWriter.WriteBook, PartWriter and SongProcessor for the song PDF of a run",
+    "Guide sections for these steps (choosing, practising, parts, print and export, play row, transposing, sheets) against the code"
+  ],
+  "already_known": [
+    "R1-U03-008",
+    "R5-F12-003",
+    "R2-B17-001",
+    "R13-U06-002",
+    "R13-U06-003",
+    "R2-B10-006",
+    "R2-U03-003",
+    "R5-U02-006",
+    "R10-L01-002",
+    "R12-N14-001",
+    "R8-U02-001",
+    "R7-VU04-001",
+    "R14-Q02-002",
+    "R1-C04-014",
+    "R1-U03-001",
+    "R1-U03-004",
+    "R1-C04-016",
+    "R4-U03-001",
+    "R1-U02-005",
+    "R7-H06-006",
+    "R2-B10-004",
+    "R6-U03-001",
+    "R6-U01-003",
+    "R2-U01-002",
+    "R7-U10-005",
+    "R3-U04-004",
+    "R6-G17-001"
+  ],
+  "not_checked": [
+    "How long a sheet of all ten tracks of song 359 takes to draw and whether it stays inside the time limit of the sheet writer (needs the running program)",
+    "How the 250 texts above the beats of the singer's track in song 359 look on paper (needs a drawn page)",
+    "The sound itself (no sound runs allowed)"
+  ],
+  "findings": []
+}

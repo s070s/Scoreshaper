@@ -1,0 +1,76 @@
+{
+  "id": "L20",
+  "round": "r10",
+  "checked": [
+    "96 fixes read against the code of today (numbers 1 to 96 of the list for L20), with their notes and their tasks where they matter, and against each other where two change the same method or the same text.",
+    "4 need a correction: R1-C01-019, R1-C02-013, R5-F04-003, R7-H16-006.",
+    "The other 92 can be built as written and remove their cause; hints that already stand in the tasks were counted as part of the fix.",
+    "Compared among themselves: R7-U02-002 with R9-VK06-001 (both change the choice of the cut in SplitRules; their worked examples agree), R1-C01-019 with R7-H19-003, R5-F04-003 with R5-F04-002, R1-C02-013 with the report reader of R1-U02-001, R1-C01-015 with R3-D15-006, R7-H16-006 with R6-U02-001, R1-U01-007 with R2-U10-002 and R2-U08-006, R1-C16-003 with R1-C16-008 and R4-E23-004.",
+    "The search for the places of a chord was copied into a small script: the planned cut of the notes and a search that remembers its results were compared on the chord of the finding and on 3,000 random chords."
+  ],
+  "already_known": [
+    "R3-D01-011",
+    "R5-F04-002",
+    "R7-H10-009",
+    "R8-J09-001"
+  ],
+  "not_checked": [
+    "No test, app or command line was run; everything is read from the code or worked out by hand.",
+    "The report reader, the information list and the byte reader for old Guitar Pro files do not exist yet, so fixes that use them were checked only against their planned texts.",
+    "R5-U10-003 (ARM) and the release scripts were read, not tried."
+  ],
+  "findings": [
+    {
+      "id": "R10-L20-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-C01-019 (huge chords of a MIDI file) would leave out notes that find a string today",
+      "problem": "The plan keeps only the highest and the lowest notes of a huge chord, up to twice the number of strings, before the strings are chosen. The lowest notes all need the lowest strings and the highest notes all need the highest string or two, so the strings in the middle stay empty. A chord that gets a note on each of the six strings today would then get only four. Nothing is gained by it, because the search can be made fast without leaving out any note.",
+      "proof": "src/GuitarProWizard.Core/Midi/TabPlanner.cs:104 (ChordSearch.Run) places the notes from high to low, each on a string below the last one used, with 24 frets at most (:121). Chord with all 49 notes from 40 (E2) to 88 (E6) on the strings 64 59 55 50 45 40: today six notes are placed, one on each string. After the planned cut the notes 83 to 88 and 40 to 45 are left; 83 to 88 fit only string 1, and 83 also string 2; 40 to 45 fit only strings 6 and 5. A copy of the search in a script gave for these twelve notes four placed notes (84, 83, 45, 40) with the hand at fret 0 and at fret 5. The same script with a memory for each pair of note number and first free string needed 266 states for all 49 notes and placed six; on 3,000 random chords of one to nine notes it gave exactly the places of today's search.",
+      "how_to_see": "After the planned change, read a MIDI file with a guitar track that holds a chord of all notes from E2 to E6: strings 3 and 4 have no note. Today every string has one.",
+      "root_cause": "The fix treats the number of notes as the cause. The cause is that the same rest of the chord is worked out again for every way that leads to it.",
+      "fix": "ADD TO SS-QB-C01-C08 (R1-C01-019): 'Do not cut notes before the search. In ChordSearch the rest of a chord depends only on two numbers, the next note and the first free string, so remember the cheapest result for each pair and work it out once (at most notes x strings + 1 pairs). Try the strings in the same order as today, then leaving the note out, and replace a result only by a strictly cheaper one: the places of every chord then stay the same as today. Tests: a chord of all 49 notes from 40 to 88 on a six-string guitar has a note on all six strings and is done at once; the places of the chords in the present tests do not change.' The sentence in this task about notes cut before the search is then not needed; the rule of R7-H19-003 counts the notes that are left out."
+    },
+    {
+      "id": "R10-L20-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-C02-013 (formulas in report.csv) puts a sign before file names that the planned report reader would take as part of the name",
+      "problem": "The plan writes a ' before every text in report.csv that starts with =, +, - or @. Other planned repairs read the song names and the names of the new files back from this file: Delete results, the file names of a new version of a song, and the notice about old files. For a song whose name starts with such a sign, for example '-Intro-.gp', the report would name the files as '-Intro-\\... with the sign in front. The reader finds no such file. Delete results then keeps all parts of this song and counts them as the user's own files, 'no report names them'.",
+      "proof": "src/GuitarProWizard.Core/Library/CatalogWriter.cs:100 (Quote) puts the ' before a text whose first character is in FormulaStarts (:25: = + - @, tab, return); the plan uses it for src/GuitarProWizard.Core/Batch/ReportWriter.cs:93 (Quote) and so for every cell, also for Song and New files (:66 and :72). InSaveFolder (:82) writes a path inside the save folder, so with a folder for each song the cell starts with the name of the song. Windows allows all four signs at the start of a name. The fix of R1-U02-001 (SS-QB-C04-A02) moves only files 'that a report.csv in _reports names in its New files column', and neither it nor its additions mention the '. The same reader is used by R1-U02-003 (Song and New files columns) and R7-U02-001. SS-QB-C02-C08 is built before SS-QB-C04-A02.",
+      "how_to_see": "After both changes: process a song '-Intro-.gp' with a folder for each song, then More > Delete results…. The parts stay and the question counts them as files that no report names.",
+      "root_cause": "The report becomes a file that the program reads itself, and the two plans do not know of each other.",
+      "fix": "ADD TO SS-QB-C04-A02 (R1-U02-001): 'report.csv puts a single quote before a cell that starts with =, +, -, @, a tab or a return (R1-C02-013). The one report reader takes this quote off again before it uses the Song or New files cell; put the taking off beside the Quote function, so both use the same list of signs. Reports of older versions have no such quote and are read as they are. Test: a song -Intro-.gp and one =1.gp, processed and then Delete results: all their parts are moved, with a report of this version and with one as 2.10.0 writes it.'"
+    },
+    {
+      "id": "R10-L20-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R5-F04-003 (These tracks) does not reach the second and later files of a song with Every N beats",
+      "problem": "The plan marks the tracks of These tracks on the loaded song and says that the marks go on with 'the same copies and merges' as those of Keep tracks. With Every N beats and one file for each track or family, the second and every later file is cut from a copy that is made in another way and carries no marks. There the rule is matched on the changed song again. The first file of the song is then compared by the right track, all others by a wrong one.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:259 (CutAndWriteGroupByGroup) takes song.Score only for the first group and song.Source.LoadFresh() for the others. src/GuitarProWizard.Core/Loading/ScoreReader.cs:159 (LoadFresh) reads the bytes and copies no marks; only DeepCopy (:176) calls CopyMarks (:182). Without marks src/GuitarProWizard.Core/Music/KeptTracks.cs:46 (Select) falls back to the rule on the song it is given. Keep tracks does not suffer from it, because it is read once, before the groups (src/GuitarProWizard.Core/Batch/SongProcessor.cs:126), but src/GuitarProWizard.Core/Batch/SongPlanner.cs:112 (Analyze) reads These tracks for each group on the copy of that group. Values: tracks Drums, Rhythm, Lead, Bass; change Remove #1 before the cut; These tracks #2; Every 2 beats; one file for each track. File Rhythm (first group): marked, compared by Rhythm. Files Lead and Bass: not marked, #2 of the changed song is Lead. R5-F04-002 (SS-QB5-C01-B03) has the music of these tracks read from the song before the cut; for the later groups that song is this copy too, because the first group has already cut song.Score in place.",
+      "how_to_see": "After the planned changes, run the values above: the repeats left out of the file for Bass follow Lead, those of the file for Rhythm follow Rhythm.",
+      "root_cause": "The marks hang on the objects of one loaded song, and LoadFresh makes a new song without them.",
+      "fix": "ADD TO SS-QB5-C02-C04 (R5-F04-003): 'In SongProcessor.CutAndWriteGroupByGroup the copies for the second and later groups come from song.Source.LoadFresh(), which carries no marks: call KeptTracks.CopyMarks(song.Score, copy) for each of them (it must copy the second kind of mark too), before the copy is cut and before the tracks of These tracks are chosen. Test: tracks Drums, Rhythm, Lead, Bass, Remove #1 before the cut, These tracks #2, Every 2 beats and one file for each track: the repeats of all three files are looked for in Rhythm.'"
+    },
+    {
+      "id": "R10-L20-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R7-H16-006 (keyboard with a synthesiser sound) takes away the only sentence that says why such a track is missing with Keep tracks 'Keys'",
+      "problem": "The plan gives no remark any more when a track is called Keyboards and has a synthesiser sound, in every run. With Keep tracks 'Keys', or with one file for each family, this track counts as Synth: it is left out, goes into the file for Synth, or the whole song is skipped with 'No track matches the \"Keep tracks\" rule'. Today the note '\"Keyboards\" has a synth sound, so it counts by its sound, not by its name.' explains it. After the plan nothing does, for 93 tracks in 75 of the real songs. The plan itself keeps the other notes in such runs 'because a track can be missing', and says that the words in the Tracks column stay, but for these tracks they go too.",
+      "proof": "src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:156 (SoundRemark) is the one source of both texts: src/GuitarProWizard.Core/Batch/SongProcessor.cs:794 (SoundRemarkWarnings) makes the note and :787 (TrackNameWithRemark) the '(synth sound)' of the Tracks column. InstrumentFamilies.Of (:69) takes the family from the sound, so sound 81 is Synth, and Keep tracks 'Keys' does not match. Song with Vocals, Guitar and 'Keyboards' (sound 81), Keep tracks 'Keys': src/GuitarProWizard.Core/Batch/SongProcessor.cs:127-131 skips the song; the note of :125 stands beside it today. BassRuleWithOnlyAGuitarSoundTrack_IsSkippedAndExplained (tests/GuitarProWizard.Tests/Batch/NewFeatureRunTests.cs:58) pins this explanation for a bass only, so no test would notice the loss.",
+      "how_to_see": "After the planned change, process such a song with Keep tracks 'Keys': it is skipped, and nothing says that the track Keyboards counts as Synth.",
+      "root_cause": "The fix changes the remark itself, which does not know the settings of the run, instead of the place where the remark becomes a warning.",
+      "fix": "ADD TO SS-QB7-C02-C01 (R7-H16-006), in place of 'In InstrumentFamilies.SoundRemark give no remark when the name says keyboard and the sound is a synthesiser, or the other way round': 'Leave InstrumentFamilies.SoundRemark as it is, so the words in the Tracks column stay. In SongProcessor.SoundRemarkWarnings leave out the note for a keyboard name with a synthesiser sound, or the other way round, only when the run uses no families; when Keep tracks names a family or one file per family is made, it is a warning like the others.' In place of the test that 'Keyboards' with sound 81 has no remark: 'Keyboards with sound 81 and all tracks kept gives plain Done and no note, and the Tracks column still says (synth sound); the same song with Keep tracks Keys is skipped and the note explains it; with one file per family the note stays.'"
+    }
+  ]
+}

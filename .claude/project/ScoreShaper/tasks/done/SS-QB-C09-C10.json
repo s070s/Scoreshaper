@@ -1,0 +1,390 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C09-C10",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.6400239875,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T14:30:02Z",
+      "last_error": null,
+      "resume_note": "Part 4 (chosen drum hit after a new kit order) was there already: KeptSelection follows the note; two tests of lane d group 42 hold it. Parts 1 to 3 come with lane c group 35, then this task closes."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "34f0c9b4",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:04Z",
+      "updated_at": "2026-12-27T14:58:44Z",
+      "completed_at": "2026-12-27T14:58:44Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "34f0c9b4"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: Chords pasted into a drum track leave their chord names above the drum hits, with a message about chord boxes; Pause and Play in…",
+    "objective": "R2-B04-007: In the paste write the chord only when the target staff is not percussion. Test in the clipboard tests: chords with names and boxes pasted into a drum track give hits without ChordId and no message about boxes. R2-B10-006: Remember the song time at Pause; when the next Play starts from the same cursor place and the song did not change, choose the entry of the starts that lies nearest to that time. Any cursor move or edit forgets it. Test: transport with a repeat, tick into round two, Pause, Begin: the start lies in round two; after a cursor move it is the first round. R2-U03-003: Give PrintedSheet, PrintedHeading and EditorPrint.Make the name to show when the title is empty (the Editor's TitleOf already works it out), and use one shared method for the rule in the Editor and in Process. Give the same name to book.Make in EditorExport.MakePdfFiles (src/GuitarProWizard.Core/Editing/EditorExport.cs:188), which passes the raw, empty title for the PDF with all parts. Test: a song without a title and with the name 'Lesson 3' has 'Lesson 3' in PrintedHeading, as PrintJob.Title and in the PDF with all parts; with a title nothing changes. R3-D01-010: In KitMapWindowState, after SetKitMapCommand succeeded, select the same notes again: remember the selected Note objects of the track before the change (the command keeps the objects) and build their SelectedItems anew. Simplest safe choice: turn selected drum hits into their whole beats, or clear the selection. Test: kick and hi-hat on a beat, list in another order than the standard kit, kick selected; after the standard kit the selected note still plays 36 (kick).",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R2-B04-007, R2-B10-006, R2-U03-003, R3-D01-010)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongParts.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPrint.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorExport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R2-B04-007 (low, functional): Copy a guitar rhythm that has chord names and paste it into a drum track: each chord becomes one drum hit, but the names, like Am or G7, stand above the hits. When the chords had boxes, a message says that the tuning differs and asks you to draw the boxes on these strings, on a track that has no strings. Fix: In the paste write the chord only when the target staff is not percussion. Test in the clipboard tests: chords with names and boxes pasted into a drum track give hits without ChordId and no message about boxes."
+      },
+      {
+        "id": "FR-002",
+        "description": "R2-B10-006 (low, functional): The guide says Play plays and pauses again, and the program's own note says the next play goes on from where it paused. When the pause falls in the second time through a repeat, Play starts from the same bar in the first time through. The listener hears the whole repeat again, and an added audio file jumps back with it. Fix: Remember the song time at Pause; when the next Play starts from the same cursor place and the song did not change, choose the entry of the starts that lies nearest to that time. Any cursor move or edit forgets it. Test: transport with a repeat, tick into round two, Pause, Begin: the start lies in round two; after a cursor move it is the first round."
+      },
+      {
+        "id": "FR-003",
+        "description": "R2-U03-003 (low, functional): Some MIDI files, and songs made from a recording, have no title inside. The Editor then shows the file name at the top, for example 'Lesson 3 blues', and Process also puts the file name on its sheets. But a sheet made with Print or with Export (PDF, PNG) has the word 'Untitled' as its heading. A teacher who prints several such songs gets a pile of sheets that all say Untitled, and the print queue says Untitled too. Fix: Give PrintedSheet, PrintedHeading and EditorPrint.Make the name to show when the title is empty (the Editor's TitleOf already works it out), and use one shared method for the rule in the Editor and in Process. Give the same name to book.Make in EditorExport.MakePdfFiles (src/GuitarProWizard.Core/Editing/EditorExport.cs:188), which passes the raw, empty title for the PDF with all parts. Test: a song without a title and with the name 'Lesson 3' has 'Lesson 3' in PrintedHeading, as PrintJob.Title and in the PDF with all parts; with a title nothing changes."
+      },
+      {
+        "id": "FR-004",
+        "description": "R3-D01-010 (low, functional): A selected drum hit is remembered by its place in the track's drum list. Kit map with the standard kit, or with a loaded kit, puts the list in another order. Example: the track's list is hi-hat, kick, both are on one beat, and the hi-hat is selected. In the standard kit the first place is the kick, so now the kick is selected, and Delete takes out the wrong hit. In other cases the selection is simply gone. Fix: In KitMapWindowState, after SetKitMapCommand succeeded, select the same notes again: remember the selected Note objects of the track before the change (the command keeps the objects) and build their SelectedItems anew. Simplest safe choice: turn selected drum hits into their whole beats, or clear the selection. Test: kick and hi-hat on a beat, list in another order than the standard kit, kick selected; after the standard kit the selected note still plays 36 (kick)."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R2-B04-007: In the paste write the chord only when the target staff is not percussion. Test in the clipboard tests: chords with names and boxes pasted into a drum track give hits without ChordId and no message about boxes. R2-B10-006: Remember the song time at Pause; when the next Play starts from the same cursor place and the song did not change, choose the entry of the starts that lies nearest to that time. Any cursor move or edit forgets it. Test: transport with a repeat, tick into round two, Pause, Begin: the start lies in round two; after a cursor move it is the first round. R2-U03-003: Give PrintedSheet, PrintedHeading and EditorPrint.Make the name to show when the title is empty (the Editor's TitleOf already works it out), and use one shared method for the rule in the Editor and in Process. Give the same name to book.Make in EditorExport.MakePdfFiles (src/GuitarProWizard.Core/Editing/EditorExport.cs:188), which passes the raw, empty title for the PDF with all parts. Test: a song without a title and with the name 'Lesson 3' has 'Lesson 3' in PrintedHeading, as PrintJob.Title and in the PDF with all parts; with a title nothing changes. R3-D01-010: In KitMapWindowState, after SetKitMapCommand succeeded, select the same notes again: remember the selected Note objects of the track before the change (the command keeps the objects) and build their SelectedItems anew. Simplest safe choice: turn selected drum hits into their whole beats, or clear the selection. Test: kick and hi-hat on a beat, list in another order than the standard kit, kick selected; after the standard kit the selected note still plays 36 (kick)."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R2-B04-007: The paste turns the notes into drum hits but goes on treating the beat as a chord.",
+      "Root cause R2-B10-006: The cursor holds a written place and the round it was reached in is not remembered.",
+      "Root cause R2-U03-003: The rule 'title, else file name' stands in two places, and the Editor's sheets have a third rule of their own.",
+      "Root cause R3-D01-010: The selection names a drum hit by a number that this command gives to other drums.",
+      "Proof R2-B04-007: src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:448 (ChangeDrums) puts one drum hit in the beat, and :457-459 then writes the chord name because the beat has a note, without asking for a drum staff. src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:512-522 (WriteChord) gives the beat the name (ChordNaming.IdFor) and counts a box as not kept, which leads to the sentence at :524. Same kind of fault as R1-C07-011 (Name from notes), in another place that its fix does not cover.",
+      "Proof R2-B10-006: src/GuitarProWizard.Core/Editing/EditorTransport.cs:414 (Pause) keeps only the written cursor place; its comment says the next play goes on from there. src/GuitarProWizard.Core/Editing/EditorTransport.cs:177 (Begin) and src/GuitarProWizard.Core/Editing/EditorTransport.cs:287 (BeginTicks) always take starts[0], the first time that bar is played, although src/GuitarProWizard.Core/Editing/EditorPlayback.cs:402 (StartTicks) returns every time. Example at 120 BPM, bars 1 to 4 repeated: paused at 0:10 (second round, bar 2), Play starts at 0:02. A change of Play repeats or a click while playing uses the same start. docs/manual/guide.md:1209 describes Play as play and pause.",
+      "Proof R2-U03-003: src/GuitarProWizard.Core/Editing/SongParts.cs:221 (PrintedHeading) writes 'Untitled' when the song has no title; src/GuitarProWizard.Core/Editing/EditorPrint.cs:58 does the same for the name of the print job. Neither gets the file name: OpenPrint in src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs passes only the score, and the export has the file name (src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:38) but uses it only for the names of the files (src/GuitarProWizard.Core/Editing/EditorExport.cs:194). The Editor's own title line uses the file name (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1886), and so does Process (src/GuitarProWizard.Core/Batch/SongProcessor.cs:740). A MIDI file whose first track holds notes gets no title at all (src/GuitarProWizard.Core/Midi/MidiFileReader.cs:347).",
+      "Proof R3-D01-010: src/GuitarProWizard.Core/Editing/Selection.cs:348-349 (NoteKey) uses note.RealValue for a track without strings; for a drum note alphaTab's RealValue is PercussionArticulation, the place in the drum list. src/GuitarProWizard.Core/Editing/KitMap.cs:213 (SetKitMapCommand.Apply) gives the notes their new places and says nothing about the selection. The standard kit (src/GuitarProWizard.Core/Editing/KitMap.cs:53-66, used at src/GuitarProWizard.Core/Editing/KitMapWindowState.cs:96) orders the pieces by its own list, not by the track's. After the change the selection is only tested for a note with the old number (src/GuitarProWizard.Core/Editing/Selection.cs:362, Exists), which another drum of the beat can now have. Undo has the same effect.",
+      "Other findings named here: R1-C07-011 = task SS-QB-C07-C01 (Name from notes can write chord names above drum hits).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R2-B04-007: The message about chord boxes is left out for every target without strings, drums and note staves alike (R7-U04-001).",
+      "R2-B04-007: (round 8; goes before the plan where the two differ) The chord names stay above the drum hits (owner decision E2-0030). Only the chord box is left out, and the message about drawing boxes is not shown for a track without strings.",
+      "R3-D01-010: (R10-L24-006; goes before the plan where the two differ) Do it in EditorScreen for Apply, Undo, Redo and Withdraw, not in KitMapWindowState alone, and only for a step after which the drum list of a track (PercussionArticulations) is another one than before. For such a step remember the selected Note objects of that track before it and build their items anew from the same objects after it. Every other step treats the selection as today, because other commands put back new Note objects. The simple choice, whole beats in place of single hits, must be made at the same place, before the first change is shown. Tests with the kick selected: after Standard kit in the open window, after OK, after Cancel, after OK and Undo, and after Redo the selected note is the same Note object and plays 36; after a deleted note and Undo on a drum track the selection is as today."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-B04-007 no longer happens. How to see it: Copy two guitar chords with names and boxes, go to a drum track, paste and choose Snare. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-B10-006 no longer happens. How to see it: A song with bars 1 to 4 repeated. Let it play into the second round, press Space, press Space again, and let it run: the repeat is played once more before bar 5. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-U03-003 no longer happens. How to see it: Open a MIDI file with only one track in the Editor. The toolbar shows its file name. File > Export, PDF: the heading of the sheet is Untitled. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D01-010 no longer happens. How to see it: Drum track with kick and hi-hat on one beat. Select the kick, open Kit map, choose the standard kit, OK, and look which head is selected; repeat with the hi-hat. It depends on the order of the drum list in the file. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ClipboardTests|FullyQualifiedName~EditorTransportTests|FullyQualifiedName~Stage3AllRowsTests|FullyQualifiedName~SelectionTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

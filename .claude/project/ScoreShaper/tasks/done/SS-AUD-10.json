@@ -1,0 +1,407 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-AUD-10",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1008.1,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-FEAT-PLAY",
+      "SS-FEAT-PREVIEW"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": "docs/audits/SS-AUD-10.md"
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-11-16T09:13:23Z",
+      "updated_at": "2026-11-20T05:02:37Z",
+      "completed_at": "2026-11-20T05:02:37Z"
+    },
+    "done_date": "2026-11-20",
+    "done_commit": null
+  },
+  "task": {
+    "title": "Consumer audit: results area, progress, dialogs and error messages",
+    "objective": "Audit the results area: Parts grid, Log tab, progress, status line, and every dialog and error message from the buyer's side and write every finding, rated Critical, High, Medium, Low or Info, to C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-10.md. Cover every control, feature and text label of this component; change nothing in the app.",
+    "source": {
+      "type": "user_request",
+      "reference": "Owner request 2026-11-16 (itch.io analytics: 13 views since 2026-10-01, 0 payments); C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md section 0"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 1.2.1 is live on Gumroad (s070s.gumroad.com/l/scoreshaper) and itch.io (s070s.itch.io/scoreshaper) at USD 17, with a free Demo edition (Process saves 10 songs per run). On 2026-11-16 itch.io showed 13 views since 2026-10-01, 0 payments and not one visit from outside itch.io. The owner asked that day for a consumer-side audit of the whole app first and then sales work; community posts, the launch discount and the directory listings wait until every audit finding is fixed and version 1.2.2 is on the stores. The owner does every store step himself. Tasks, specification and the sales plan are in C:/Users/GS/Desktop/handoffs/ScoreShaper.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "Every tab, control, label and tooltip of the main window"
+      },
+      {
+        "path": "src/GuitarProWizard.App/HelpTexts.cs",
+        "purpose": "Help and tooltip texts"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels",
+        "purpose": "Texts and messages built in code"
+      },
+      {
+        "path": "release/out/ScoreShaper-Demo-1.2.1-win-x64.zip",
+        "purpose": "The Demo build a buyer downloads (read only)"
+      },
+      {
+        "path": "release/out/ScoreShaper-1.2.1-win-x64.zip",
+        "purpose": "The Full build a buyer gets (read only)"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "purpose": "Dialogs and message boxes"
+      },
+      {
+        "path": "src/GuitarProWizard.App/TextWindow.xaml",
+        "purpose": "Text window"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "purpose": "Rows of the Parts grid"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "Run, progress and status texts"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/CrashLog.cs",
+        "purpose": "Problem log"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "The report C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-10.md (created by this task) has a coverage table with one row for every control, label, tooltip, message and output of the component, each with its source path:line and the verdict \"ok\" or a finding ID; nothing visible to a buyer is left out."
+      },
+      {
+        "id": "FR-002",
+        "description": "Every item was tried in the running Demo build, and in the Full build wherever the two differ, with generated demo songs and with real songs of several formats."
+      },
+      {
+        "id": "FR-003",
+        "description": "Each finding has an ID (SS-AUD-10-01, SS-AUD-10-02 ...), a severity, the place (screen, control, path:line), what the buyer sees, why it costs trust or a sale, and a proposed fix specific enough to implement."
+      },
+      {
+        "id": "FR-004",
+        "description": "The report starts with the count of findings per severity and the three findings that would lose a sale first."
+      },
+      {
+        "id": "FR-005",
+        "description": "The component is also inspected for polish, modern look and effortless use by anyone. Each screen or part gets three verdicts: (a) can a first-time user tell what to do next without reading help, (b) visual polish: alignment, spacing, text sizes, icons, consistent wording and capital letters, and the empty, busy, success and error states, (c) how it looks and behaves next to current Windows 11 apps. Every shortfall is a finding with a concrete proposed change."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Severity scale: Critical = the buyer gets no result or a wrong result, loses data, or cannot get through the first run; High = likely refund or abandoned demo; Medium = confusion or friction; Low = polish; Info = noted, no change needed."
+      },
+      {
+        "id": "BR-002",
+        "description": "An audit task changes no code, text, setting file or store page; it only writes its report."
+      },
+      {
+        "id": "BR-003",
+        "description": "Songs from input/ are used to test behaviour only and never appear in a picture, a quoted example or the report by artist or title."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Parts grid: every column name (Song, Part, Status, Notes, Key, Level, Bars, Section, New files, Cut at, Patterns, Left-out repeats, Same as, Tracks), sorting, widths, long names",
+        "Log tab wording, progress and time left, Stop, what the buyer sees after Preview and after Process, 'open the folder' paths",
+        "Every dialog and message box (Dialogs.cs, TextWindow), every status line text, the 'Something went wrong' message and the problem log",
+        "Results of a failed, a skipped and a partly failed run: does the buyer know what happened and what to do next?",
+        "Playback of a result part (added by SS-FEAT-PLAY): Play and Stop, what is heard, the name of the playing part, rows that cannot be played and their tooltips",
+        "The preview strip of the selected part (added by SS-FEAT-PREVIEW): what the picture tells a buyer, dragging and clicking the playback line, light and dark mode, the hint when nothing can be shown",
+        "Polish, modern look and effortless use of this component (owner request 2026-11-16: perfect polish, a modern interface, and an app anyone understands and uses without effort)"
+      ],
+      "out_of_scope": [
+        "Fixing anything (task SS-AUD-REL and its fix batches)",
+        "Store pages and videos (task SS-SALE-01)",
+        "Components covered by the other SS-AUD tasks, except where a problem shows up here first"
+      ]
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 19, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Judge as a buyer who has never seen the app and has not read the guide: would this make me trust the tool, understand the next click and get a result I would pay USD 17 for?",
+      "Run the real builds: unzip the Demo and Full zips from release/out into the temp folder and drive them through Windows UI Automation (skill terminator-desktop), or start the app with `dotnet run --project src/GuitarProWizard.App`. Stop every app you started by its PID.",
+      "The app saves its settings in %AppData%/ScoreShaper: copy that folder to the temp folder before the first run and put it back at the end.",
+      "Test songs: generate original alphaTex songs as in release/STORE-LISTING.md section 6b (80 varied bars with sections), and use files from input/ only to see behaviour on real, messy songs.",
+      "Take the text of every label, tooltip and message from its source file and give `path:line`, so the fix task finds it at once.",
+      "Owner rules are not findings to fix but may be reported as Info with the buyer's view: Start tab stays at 3 steps, settings labels use 1-3 plain musician words, no code signing, no license check, C/Am key naming.",
+      "Scratch files, unzipped builds, test output and screenshots go to the temp folder, never into the repo; delete them at the end.",
+      "List every message text found in code (`rg` for message and status strings) so none is missed, including the ones that are hard to trigger.",
+      "Effortless means: a person who has never seen the app and reads no help gets what this component offers without a wrong click. Walk through it that way and write down every hesitation, every word that needs explaining, every decision the app could make itself and every step that could be removed.",
+      "Measure the look against Windows 11 design guidance (Fluent: spacing on a 4-pixel grid, the type ramp, standard control sizes, Segoe Fluent icons, the accent colour for one main action per screen) and against WCAG 2.2 AA (contrast 4.5:1, click targets of at least 24 pixels, full keyboard use). The skill microsoft-docs gives the Windows guidance; the skills frontend-design and web-quality-audit give design and readability criteria.",
+      "Take a screenshot of each state into the temp folder and judge the picture, not only the XAML. A proposed change that alters the layout gets a before and after description precise enough to build; SS-AUD-SUM collects those for the owner's yes or no.",
+      "This is an expert inspection, not a test with real users: mark each finding that only a real first-time user could confirm."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-10.md exists with the coverage table, the findings and the counts per severity",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-002"
+      ],
+      "description": "The report names the builds, the songs and the Windows display settings used, so each finding can be reproduced",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "`git status -sb` in the ScoreShaper repo shows no change, and the app settings folder is as it was before the audit",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-005"
+      ],
+      "description": "The report has a section 'Polish and ease of use' with the three verdicts for every screen or part of the component and a finding for every shortfall",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

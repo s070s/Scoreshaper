@@ -1,0 +1,64 @@
+{
+  "id": "L13",
+  "round": "r10",
+  "checked": [
+    "Rules copied into rules10/analysis-rules.mjs and tested with worked cases from the app's own tests (rules10/check-analysis.mjs): sections, repeat blocks, empty bars, riffs (PatternFinder, PatternMatcher), leaving out repeats (RepeatScanner), key, tempo, level, techniques, tuning names, fingerprint of the whole song.",
+    "Leaving out repeats, Repeated bars, first copy kept, repeats of 2 to 16 bars: 1,162 songs, 195,610 bars, 44,538 left out. Law 'no music is lost': 0 broken. Law 'music that was heard and kept is not kept again when it comes back': broken in 672 songs, 3,713 bars (R10-L13-001).",
+    "Whole-song fingerprint (Skip same music): all 879 songs in .gp3, .gp4 and .gp5 hold the first tempo twice in alphaTab, none of the 283 newer files does. In 7 of 7 song pairs with an old and a new file the text of time signatures and tempos differs only for this reason (R10-L13-002). One pair in the folder has equal fingerprints, two exact copies.",
+    "Riffs, all tracks together: 15,649 places under 7,146 names in 1,162 songs. No two places overlap. In 575 songs 2,375 two-bar passages come back but have no name, because their bars lie in a riff that starts or ends elsewhere; 293 songs have a name whose music also lies inside a longer named riff; 471 names are a shorter riff played over and over. All three follow from the rule 'the longest first, and a bar belongs to one riff only', which is on purpose. Track by track: 7,362 tracks, 106,310 places, same picture.",
+    "Sections found from the music against the songs' own markers: 712 songs with 5 or more markers, 9,042 marks, 4,526 hit exactly, 588 one bar beside. 787 songs have markers, 64 songs have markers without a name. In songs without markers 98 lose written signs such as double bar lines and repeat signs (known).",
+    "Repeat blocks: 1,307 blocks in 296 songs. 40 ends with an outer start still open, 4 blocks without a start sign, 298 blocks end in a last ending without an end sign. Looked at by hand: the order of the bars stays right in the cuts.",
+    "Main tempo: in 35 of 1,162 songs the tempo with the most beats is not the one played longest in seconds (known). Two different tempos on the same beat: 37 places in 28 old songs (known).",
+    "Tunings: 1,162 songs; in 73 the name Standard comes only from tracks that are no guitar or bass (known). Every common name looked at by hand against the strings of the track: right.",
+    "Level: 1,162 songs, levels 2 to 10. Counting only the techniques of the busiest track would change the level of 550 songs (known).",
+    "Key: 1,155 decided, 7 unclear, 0 without notes. In 158 songs with a key signature other than C, 82 agree and 38 are a fifth away; the others are mostly tuned down half a step and written as in standard tuning, and there the found key is right in sound. 11 songs are decided by less than 0.05 percent of the notes' time (known)."
+  ],
+  "already_known": [
+    "R4-U02-001 main tempo counted in beats",
+    "R7-H06-002 tunings of singers and keyboards",
+    "R7-H06-006 level and the techniques of all tracks",
+    "R7-H06-003 key that wins by a hair",
+    "R7-VH06-001 sections run over double bar lines and repeat signs",
+    "R7-U01-002 section marks without a name",
+    "R7-H07-006 two tempos in the same bar",
+    "R1-VC01-001 and R2-B12-002 nested repeats and repeats without a start sign",
+    "R6-U02-002 riffs that lie inside a longer repeat have no name in the results",
+    "R7-H18-002, R9-K06-002 and R9-K06-003 other reasons why Skip same music misses a song",
+    "R1-U06-009 names of tunings"
+  ],
+  "not_checked": [
+    "Leaving out repeats with How alike below 100 percent, with Match transposed or with Which repeats = Last was not run over all songs.",
+    "Nothing was run in the app itself; the numbers come from the rebuilt rules, the two findings were followed through the C# by hand.",
+    "The reader of the plain song data does not write out bars marked 'repeat the previous bar'."
+  ],
+  "findings": [
+    {
+      "id": "R10-L13-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Music that repeats stays in the new files when only a piece of an earlier repeat comes back: in 672 of the 1,162 songs bars are kept twice",
+      "problem": "The presets 'Practice parts of about 16 bars, repeats left out' (the one the app starts with) and 'Whole songs, repeats left out' promise that music that repeats is left out. That works when a passage comes back in the same length. When a long passage has come back once and later only a piece of it returns, the piece stays in. Example with one letter per bar: A B C D, A B C D, X, B C D. The second A B C D is left out, but B C D at the end is kept, although the same three bars stand at the start. Without the second A B C D the app would leave B C D out, so the more a song repeats itself, the more copies can stay. In the real songs 3,713 bars in 672 of 1,162 songs are kept a second time like this. In 72 songs it is a tenth or more of all bars that stay, and in 44 songs 8 bars or more in a row. The user practises the same music twice, and nothing says so.",
+      "proof": "src/GuitarProWizard.Core/Duplicates/RepeatScanner.cs:62-63 (FindRepeatGroups) marks the bars of both copies of a repeat as used, the first one that stays and the later one that goes. src/GuitarProWizard.Core/Duplicates/RepeatScanner.cs:139 (OverlapsOtherGroup) then refuses every earlier copy that touches a marked bar, unless it is exactly the start and the length of a repeat found before. src/GuitarProWizard.Core/Duplicates/RepeatScanner.cs:99 (FindEarlierCopy) skips such a place, so no earlier copy is found and the bars stay. The reason in the comment (src/GuitarProWizard.Core/Duplicates/RepeatScanner.cs:21, 'removing one group never takes bars another group keeps') holds for bars that go, not for a first copy: with Which repeats = First the first copy always stays (src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs:179-181, ChooseCopiesToLeaveOut). Followed by hand in 'Accept-Losers And Winners-11-02-2016.gp', default settings: bars 48-62 equal bars 16-30, both are marked; bars 99-112 equal bars 17-30; at bar 99 every length from 14 down to 2 finds bar 17 (or 49), which is marked and is not the start of a repeat with that length, so all 14 bars stay. Callers: src/GuitarProWizard.Core/Batch/SongPlanner.cs:45 for Repeated bars and Both (Both is the start value, src/GuitarProWizard.Core/Settings/WizardSettings.cs:193). Promises: src/GuitarProWizard.Core/Settings/ResultSentences.cs:62 ('Bars that repeat earlier music are left out before the song is cut'), src/GuitarProWizard.Core/Settings/PresetGuide.cs:53, docs/manual/guide.md:2203. The test RemoveRepeats_NeverRemovesBarsAnotherRepeatKeeps (tests/GuitarProWizard.Tests/Duplicates/DuplicateRemoverTests.cs:82) covers only an earlier copy that lies partly in bars that go. Counted with a copy of the rule on all songs; with the repair below no music is lost in any song, 672 songs keep fewer bars and 3 songs keep a few more (3,713 fewer in all).",
+      "how_to_see": "Process 'Accept-Losers And Winners-11-02-2016.gp' with the preset 'Whole songs, repeats left out' and open the new file: the music of bars 17-30 stands in it twice, the second time from bar 99 of the original.",
+      "root_cause": "The list of used bars does not tell bars that stay from bars that are left out, so music that is safely kept cannot serve as the earlier copy a second time.",
+      "fix": "In RepeatScanner.FindRepeatGroups mark the first copy only when it might go: 'if (!earlierCopyIsKept) Array.Fill(inGroup, true, firstCopy, length);'. The later copy is always marked, as today. With Which repeats = Last nothing changes. Correct the class comment and rename the field to what it now holds (bars that may be left out). Nothing else follows: a left-out copy always lies behind every first copy, so no first copy can lose bars, and the results name the bars by number when the riff has no name (RemovedRepeat.BlockName). Practice parts of songs with many repeats get fewer or other numbers; say so in the change list. Tests in DuplicateRemoverTests: frets 1 2 3 4 1 2 3 4 5 2 3 4 with repeats of 2 to 4 bars keep bars 0 1 2 3 8 (today 0 1 2 3 8 9 10 11); the same with Which repeats = Last stays as it is; RemoveRepeats_NeverRemovesBarsAnotherRepeatKeeps and RemoveRepeats_KeepsTwoCopies stay green.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L13-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Skip same music does not recognise a .gp3, .gp4 or .gp5 song and its newer .gp or .gpx file from Guitar Pro as the same, because the first tempo of the old file is counted twice",
+      "problem": "The page and the guide say that Skip same music leaves out a song with the same music 'even in another file type'. The most common case is a song that lies in the folder as an old .gp5 file and as a .gp file saved from it by Guitar Pro. ScoreShaper reads the first tempo of every old file twice and compares the tempo marks one by one. The old file says '92, 92', the new one '92', so the two always count as different music, even when every note is the same. Both songs are processed, and the catalogue does not say that they are the same. All 879 old songs in the folder have the double mark and none of the 283 newer ones.",
+      "proof": "alphaTab adds the tempo of the file to the first bar when it reads that bar (Gp3To5Importer.cs:295, ReadMasterBar) and once more at the end (Gp3To5Importer.cs:145, ReadScore), without looking whether it is there; its reader for .gp and .gpx adds each mark of the file once (GpifParser.cs:3111). The app keeps both: src/GuitarProWizard.Core/Loading/TempoFixer.cs:20 takes away only marks with an impossible tempo. src/GuitarProWizard.Core/Library/SongFacts.cs:101 (FingerprintText) writes every mark into the text, so bar 1 becomes '4/4@0=92@0=92' for the old file and '4/4@0=92' for the new one. src/GuitarProWizard.Core/Library/SongFacts.cs:76 makes the fingerprint from it, and src/GuitarProWizard.Core/Batch/SongProcessor.cs:316 (before writing) and src/GuitarProWizard.Core/Batch/LibraryChecks.cs:115 (MarkSameMusic) look only for equal fingerprints. Seven pairs of an old and a new file in the folder (for example 'Acid Drinkers - Swallow The Needle.gp5' and 'Acid Drinkers-Swallow The Needle-09-23-2019.gp') have the same time signatures and tempos in every bar as soon as the double mark is dropped. These seven also differ in some notes (that one in 4 of 364 track bars), so none of them would be skipped after this repair alone. The promise: src/GuitarProWizard.App/SettingsPage.xaml:846, docs/manual/guide.md:237-238. The test Fingerprint_IsTheSameForTheSameMusicInAnotherFile (tests/GuitarProWizard.Tests/Library/LibraryTests.cs:56) saves and opens a new song and never reads an old file. The known findings R7-H18-002 (two numbers for one drum), R9-K06-002 and R9-K06-003 (order of voices and tracks) are other reasons; their repairs do not help between old and new files as long as the tempo differs.",
+      "how_to_see": "Open a .gp5 song in Guitar Pro 7 or 8, save it as .gp beside the old file, switch on Skip same music and process the folder: both songs are written.",
+      "root_cause": "The fingerprint is made from the list of tempo marks in the file, not from the tempo the music has, and alphaTab lists the first tempo of old files twice.",
+      "fix": "In SongFacts.FingerprintText leave out a tempo mark that has the same place and the same tempo as one already written for this bar. MarkSameMusic and IsSameMusic use the same text and need no change; the fingerprint is not stored between runs. Do it in the same change as R1-C02-003 and R9-K06-003, which work on the same text. Do not remove the double mark from the opened song: the Editor and the export work with these marks today. Tests in LibraryTests: a song whose first bar holds the same tempo mark twice has the same fingerprint as the song with one; two different tempos on the first beat, or the same tempo at another place, still differ.",
+      "open_task": null
+    }
+  ]
+}

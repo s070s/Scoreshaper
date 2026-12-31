@@ -1,0 +1,54 @@
+{
+  "id": "P09",
+  "round": "r13",
+  "verdicts": {
+    "R13-P09-001": {
+      "verdict": "confirmed",
+      "why": "Read again: src/GuitarProWizard.App/NewSongWindow.xaml.cs:107 always fills the list with an empty chosen name after a delete, src/GuitarProWizard.App/NewSongWindow.xaml.cs:95 always chooses the renamed template (after a refused rename the one that was not renamed), and SongTemplates.Choose then falls back to the first entry (src/GuitarProWizard.Core/Editing/SongTemplates.cs:81). Own values: templates 'Band' and 'Trio', 'Trio' chosen, delete 'Band' in the list: the ready template at the top is chosen, and Create makes that song. Own finding: R4-U04-004 (SS-QB-C14-C10) is the remembered name after Cancel, R5-F14-005 (SS-QB5-C08-C04) the name with '.gp'; neither has the wrong choice after an action on another template. Low is right: the chosen line is in sight and nothing is lost. The remark on the Kit map is only likely (src/GuitarProWizard.App/KitMapWindow.xaml.cs:114 sets a new list; what the box then shows was not seen in the app), and the repair does no harm. ADD TO SS-QB5-C08-C04 (R5-F14-005): 'After a rename choose the plain new name (without .gp) only when the renamed template was the chosen one; when another one was renamed, or the rename was refused, the choice stays as it was (R13-P09-001).'"
+    },
+    "R13-P09-002": {
+      "verdict": "confirmed",
+      "why": "Read again: the view is remembered only when it is changed by hand while the song has a path (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:36 to :73); EditorViewModel.Write (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2063 to :2095) sets the new path and writes the settings but does not remember the view for it. The guide promises that each song opens in the view it was left in. No known finding has it; R1-C15-006 names the list only because it can be empty in a broken file. The repair fits in one line before the settings are written and must be left out for a copy, as the finding says. The second half (a song that is only opened falls out of the list after 199 others) is true too by src/GuitarProWizard.Core/Editing/PianoRoll/RollSongViews.cs:26 to :40. Low is right: one key press brings the piano roll back."
+    },
+    "R13-P09-003": {
+      "verdict": "changed",
+      "fix": "1) In the Save of the six stores (own scales, tunings, bend presets, remap tables, keyswitch maps, kits) take the old entry out before the new one is written, as Rename does and as the pattern store already does, so that the typed spelling counts; best in the shared base planned in R1-C08-004. 2) In RefreshScaleChoices of the piano roll and of the Fretboard pane ask ScaleCatalog.Find for the kept name first. When it finds a scale, take over that scale's own spelling in the kept field, then announce the list and then the chosen name, so that the box finds its line. When it finds none, leave the name alone: the pane's own words (Off, Song key, Selected notes) are no scales and must stay. Do it with R5-F14-001 and R3-D18-005, which change the same two methods. Tests: for each store, saving 'riff' over 'Riff' leaves one entry named 'riff', also after the file is read again; a scale renamed to other capitals gives the new spelling for the old name; 'Song key' in the pane stays after a scale was renamed.",
+      "why": "True: the lists compare names without looking at capitals, so writing 'riff' keeps the old key 'Riff', and the two boxes keep the old spelling after a rename (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:42 to :46, src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:46). PatternLibraryStore replaces the whole entry and is right. Changed only in the repair: the auditor's words do not say what happens to the pane's choices that are no scales, for which the search finds nothing, and the order of the two announcements decides whether the box shows its line. Own finding: R5-F14-001 (SS-QB5-C14-C02) is a deleted or renamed scale, R3-D18-005 (SS-QB-C13-C04) the refresh of the lists, R1-C08-004 (SS-QB-C08-A03) the shared way of reading and writing; none speaks of capitals. Build after R1-C08-004. Low."
+    },
+    "R13-P09-004": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C13-008",
+      "why": "The fault is true, but it is known: R1-C17-017 'After Reset all settings the Get started list, the tips and the MIDI input page still show the old values' is joined into R1-C13-008 (task SS-QB-C17-C01, field also) with the same cause and the same repair (call LoadGetStartedRows, announce ShowGetStarted and the tips), and the joined text goes into the task. Only the full list of the tips is more exact here. ADD TO SS-QB-C17-C01 (R1-C13-008): 'After the reset call LoadGetStartedRows and announce ShowGetStarted, ShowDragHint, ShowDragTip, ShowEditorTip and ShowAudioTip; keep these lines in one small method beside LoadGetStartedRows in MainViewModel.RowMenu.cs, so that a later tip is added in one place.'"
+    }
+  },
+  "extra": [
+    {
+      "id": "R13-VP09-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Delete results in another save folder empties the results table of the run before and says that its results were moved, although they are all still there",
+      "problem": "You make files into the folder 'Riffs' and then choose the folder 'Old riffs' as save folder, to clear out what lies there. The table still shows the songs of 'Riffs'. After Delete results the files of 'Old riffs' are in the Recycle Bin, but the table of 'Riffs' is emptied too and says 'The results were moved to the Recycle Bin. Press Preview or Process to make them again.' The files in 'Riffs' are untouched, yet you can no longer play, drag or open them from the page, and the picked keys that wait for 'Move chosen songs' are gone from it. Undo empties the page in the same way.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs:642 (AskAndCleanOutputFolderAsync) deletes in the save folder of now. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:515 (ShowCleanResult) then calls ShowNoRunYet as soon as one file was moved, and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:441 empties the table, the notices, the last report and the key rows. The folder of the results on the page is known (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:687, resultsSaveFolder), but nobody compares it. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:583 does the same after Undo. R4-E04-004 is about two other buttons and the songs folder; R1-C17-003 is about a run that starts during the Undo.",
+      "how_to_see": "Process a few songs into one folder, choose another save folder that holds older results, and use More > Delete results: the table goes empty, while the files of the first folder are all there.",
+      "root_cause": "The page takes for granted that the save folder of now is the folder of the results it shows.",
+      "fix": "In ShowCleanResult call ShowNoRunYet only when the folder that was emptied (CleanPlan.Folder) is the folder of the results on the page (resultsSaveFolder) or when the page shows no results. Otherwise put the card's text and bar back, as is done when nothing was moved, leave the table, and only show the message at the bottom and the log line, which then names the folder. Keep the folder beside the list of moved files, so that Undo decides in the same way. Use the same small Core method for 'same folder' as R4-E04-004. Test in Core: same folder, same folder with other capitals or a closing backslash, another folder. Build it with R1-C17-003 and R12-U09-002, which change the same methods.",
+      "open_task": null
+    },
+    {
+      "id": "R13-VP09-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Open report folder' says 'No report yet' after a restart and after Undo of Delete results, although the reports are in the save folder",
+      "problem": "The guide says that 'Open report folder' opens the folder of the newest report. That only works for a run made since the program was started. The next day the button is grey and says 'No report yet: Process saves one in the save folder's _reports folder', although the folder is full of reports. The same happens after Delete results and Undo, which brings the reports back. Somebody who wants to look up why a song failed yesterday, or who has to send the report for help, is told that there is none.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:1011 (lastReportFolder) starts empty and is filled only at src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:1122, after a run; src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:459 (ShowNoRunYet) empties it after Delete results and again after Undo. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:1014 (OpenLastReportHint) then gives the sentence 'No report yet'. Nothing looks into the folder made by src/GuitarProWizard.Core/Batch/ReportWriter.cs:23 (CreateReportFolder). The guide's promise is in docs/manual/guide.md:119.",
+      "how_to_see": "Process a song, close and start ScoreShaper again, open Log and rest the mouse on 'Open report folder'.",
+      "root_cause": "The newest report is remembered from the last run only and never looked up on the disk.",
+      "fix": "Add to ReportWriter a small method that gives the newest report folder of a save folder (the last one by name whose name is a date and time and that holds report.csv; an empty text when there is none or the folder cannot be read). When the Log page is opened and no report of this session is known, fill LastReportFolder with it, off the window's thread. After an Undo that brought files back do the same. While watching, all stays as it is. Share the search with the report reader that R1-U02-001 plans. Tests in Core: no folder, one report, two reports, a foreign folder inside _reports.",
+      "open_task": null
+    }
+  ]
+}

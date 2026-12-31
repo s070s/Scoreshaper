@@ -1,0 +1,306 @@
+[
+ {
+  "id": "SS-QA-FIX-X19-001",
+  "title": "Fix QA-X19-001: Every Editor message, good news included, shows in a red error box that can cover the roll's tool bar",
+  "objective": "QA-X19-001: Give the Editor message a kind: add a MessageKind beside Message in EditorViewModel, set Error only where result.Success is false, and show the line as an InfoBar (Info for notices, Error for refusals) in the notices row above the music instead of over it. In ToolDialog show success lines (\"Saved ...\", \"Loaded ...\") in the Caption style and keep ErrorText for problems.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X19-001)",
+  "fr": [
+   "QA-X19-001 (medium, ui): The Editor has one message line, drawn as red text on a red background at the top of the music. Refusals use it, but so do plain confirmations: \"The notes are coloured by velocity.\", \"The lane shows ...\", \"Computer keyboard velocity: 80.\", \"Added 12 notes from riff.mid.\", a tool's own notice after it worked, and \"No notes are left to check.\", which is good news. A user reads each of these as an error. With the piano roll shown alone, the red box sits over the roll's tool bar and hides the Grid step and Scale boxes. The app already has a notice with four kinds (Info, Success, Warning, Error) and the Start area uses a toast, so this is the one place where every message looks like a failure. The same pattern shows inside tool dialogs, where \"Saved the table ...\" and \"Saved the pattern ...\" are red (QA-L09-023, QA-L11-018), while other places give no sign at all that something worked (QA-L03-016 Copy, QA-L11-002 Pattern Library). This finding is the app-wide pattern behind those. Fix: Give the Editor message a kind: add a MessageKind beside Message in EditorViewModel, set Error only where result.Success is false, and show the line as an InfoBar (Info for notices, Error for refusals) in the notices row above the music instead of over it. In ToolDialog show success lines (\"Saved ...\", \"Loaded ...\") in the Caption style and keep ErrorText for problems."
+  ],
+  "ac": [
+   {
+    "description": "QA-X19-001 no longer happens: Open a song, show the piano roll, right-click > Colour notes by > Velocity: the confirmation is red. Press Record with no MIDI keyboard: the red box covers the Grid step and Scale boxes. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X19-001: src/GuitarProWizard.App/EditorView.xaml:409-412 (Border with SystemFillColorCriticalBackgroundBrush around TextBlock EditorMessage, Style ErrorText); src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:149 and :170 (Message = command.Notice when result.Success), :239 (ShowMessage, used by the roll for every message); src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Colours.cs:40 and :62 (success sentences); PianoRollViewModel.Input.cs:82, :159, :239; EditorViewModel.Review.cs:67; src/GuitarProWizard.App/App.xaml:120-198 (InfoBar with Kind Info/Success/Warning/Error, unused here). Picture %TEMP%\\claude\\ss-media\\frames\\roll-walk\\30-record-no-device.png (red box over the roll's tool bar).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Colours.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/App.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X19-002",
+  "title": "Fix QA-X19-002: Playing a song works and looks different in the Start area and in the Editor",
+  "objective": "QA-X19-002: Build one transport for both areas: icon buttons (Play/Pause, Stop, previous and next bar) from the IconButton style with the key in the tooltip; Loop and Count-in as the same ToolbarToggle in both; one speed list from one source (50 to 150 in tens plus 85, written \"85%\") used by MainViewModel.Practice and EditorViewModel. Keep the beat and first/last bar steps in the Play menu and the keys.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X19-002)",
+  "fr": [
+   "QA-X19-002 (medium, ai-feel): The Now playing bar under the results has one round icon button that plays and turns into Stop (back to 0:00), an icon switch for Loop, a 70% / 85% / 100% switch for speed and a small Count-in switch. The Editor has eight wide word buttons (Play that turns into Pause, Stop, First bar, Previous bar, Previous beat, Next beat, Next bar, Last bar), word switches for Loop, Metronome and Count-in, and a drop-down of 50 % to 150 % in tens, written with a space. So Space means \"play or stop\" in one area and \"play or pause\" in the other; 85% exists only in Start, and 50, 60, 90 and everything above 100 only in the Editor; and the Editor's play row, the row used most, is the one built from words where Start uses icons. It reads as two products put together. QA-L08-007 (the speed list has no label) and QA-L03-005 (speed while playing) are single-screen parts of this. Fix: Build one transport for both areas: icon buttons (Play/Pause, Stop, previous and next bar) from the IconButton style with the key in the tooltip; Loop and Count-in as the same ToolbarToggle in both; one speed list from one source (50 to 150 in tens plus 85, written \"85%\") used by MainViewModel.Practice and EditorViewModel. Keep the beat and first/last bar steps in the Play menu and the keys."
+  ],
+  "ac": [
+   {
+    "description": "QA-X19-002 no longer happens: Play a part in the results and press Space twice: it starts again from 0:00. Open the same song in the Editor and press Space twice: it goes on where it paused. Compare the two speed lists. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X19-002: src/GuitarProWizard.App/MainWindow.xaml:1065-1078 (IconButton E768 / E71A), :1135-1145 (Loop icon E8EE, SegmentedControl 70%/85%/100%, CountInToggle); src/GuitarProWizard.App/ViewModels/MainViewModel.Practice.cs:14 (SpeedChoices 70, 85, 100); MainViewModel.Play.cs:118-121 and :162-170 (Play becomes Stop and goes back to 0:00); src/GuitarProWizard.App/EditorView.xaml:244-260 (word buttons, ItemStringFormat \"{0} %\"); src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1689 (50 to 150 in tens) and :1725 (Play/Pause); src/GuitarProWizard.Core/Help/AppKeys.cs:48 (Space: Play or stop). Picture release\\images\\guide-2.5.0-editor.png.",
+   "Settled (QA-X19-002): How should Play behave in both areas? -> Play/Pause plus a Stop button in both (Practising needs to go on from the same place, and the Start bar has room for one more icon.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Practice.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Help/AppKeys.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X19-003",
+  "title": "Fix QA-X19-003: The Tools menu mixes the score tools and the roll tools, with many twins under different names",
+  "objective": "QA-X19-003: Put every roll tool under one Tools > Piano roll submenu (with its groups inside), so the score groups hold score tools only. Drop the roll line where it runs the same code as a score tool (Slide, keep Slides), and for each pair that stays, name the twin in the tooltip as QA-L13-009 chose. Update the guide's Score tools and Piano roll chapters.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X19-003)",
+  "fr": [
+   "QA-X19-003 (medium, ai-feel): The Tools menu has 18 groups. The roll's tools are added to the same list: where a roll group has the same name as a score group they are mixed in one submenu (Pitch, Selection, Pitch Bend), and the rest get groups of their own next to near-twins (Timing and Rhythm and timing; Strum and trill and Guitar techniques; an Edit group inside Tools beside the Edit menu). Lanes already reported the rhythm twins (QA-L13-009), the arpeggio names (QA-L13-010), Copy to track and New Track (QA-L11-012), Humanize and Randomize (QA-L10-007), the two Select tools (QA-L09-011), the two ways to retune (QA-L05-011) and the two name styles (QA-L12-016, QA-L13-014, QA-L14-012). Not yet reported: To Trill and Trill; Convert to Tremolo and Tremolo picking; Slides and Slide (the same code twice); Invert Intervals and Flip upside down; Retrograde Selection and Reverse order; Chord Builder and Stamp: build chord; Apply Swing and Groove and swing; Pitch Bend Ramp and Ramp note; Bend and Vibrato and Vibrato settings. A guitarist sees two lines for one job and cannot tell which to pick. Of everything in the app, this is the clearest sign of features added one by one without a look at the whole. Fix: Put every roll tool under one Tools > Piano roll submenu (with its groups inside), so the score groups hold score tools only. Drop the roll line where it runs the same code as a score tool (Slide, keep Slides), and for each pair that stays, name the twin in the tooltip as QA-L13-009 chose. Update the guide's Score tools and Piano roll chapters."
+  ],
+  "ac": [
+   {
+    "description": "QA-X19-003 no longer happens: Editor > Tools: open Strum and trill, then Guitar techniques: trill, tremolo and slide are in both under other names. Open Pitch: Title Case score tools and sentence-case roll tools in one list. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X19-003: src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:298-300 (Tools groups are a GroupBy of the group name, so same-named groups merge); src/GuitarProWizard.Core/Editing/RollNoteTools.cs:16-21 (roll groups Rhythm and timing, Pitch, Edit, Selection, Guitar techniques, and CurveGroup = BendTool.Group 'Pitch Bend'); RollViewTools.cs:95 and :97; EditorTools.cs:285 vs :991 (To Trill / Trill), :293 vs :983 (Convert to Tremolo / Tremolo picking), :301 vs :707 (Slides / Slide, both SlideTool.Run), :171 vs :611, :183 vs :618, :203 vs :573, :317 vs :739, :342 vs :902, :333 vs :935. Picture release\\images\\guide-2.5.0-tools-menu.png (18 groups).",
+   "Settled (QA-X19-003): How should the twin tools be cleaned up? -> One Tools > Piano roll submenu for the roll tools, drop exact duplicates, name the twin in tooltips (It takes the twins out of each other's way at once without rewriting tools; merging every pair is large work, and renaming alone still leaves two lines for one job.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RollNoteTools.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorMenuBarTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X19-004",
+  "title": "Fix QA-X19-004: The same mouse keys mean different things in the score and in the piano roll",
+  "objective": "QA-X19-004: Let Ctrl and a drag draw a box in the score too (keep Alt there as a second way), so the box key is the same in both views, and list the shared mouse keys once in the guide and the Shortcuts window.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X19-004)",
+  "fr": [
+   "QA-X19-004 (medium, ux): In the score, Alt and a drag draws a selection box, Shift+click selects from the cursor to the click, and Ctrl+click adds to the selection. In the piano roll, Ctrl and a drag draws the box, Shift and a drag moves a copy, and Alt while dragging puts a note off the grid. In the split view both are on screen at once, so a user who box-selects with Alt in the score and then Alt-drags in the roll moves notes off the grid instead of selecting them, and Ctrl-drag in the score draws nothing. QA-L07-024 (Esc clears the selection only in the roll) is another case of the same split. Fix: Let Ctrl and a drag draw a box in the score too (keep Alt there as a second way), so the box key is the same in both views, and list the shared mouse keys once in the guide and the Shortcuts window."
+  ],
+  "ac": [
+   {
+    "description": "QA-X19-004 no longer happens: Open a song in the split view (F3). Alt-drag over notes in the score: a box. Alt-drag a note in the roll: the note moves off the grid. Ctrl-drag in the score: no box. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X19-004: src/GuitarProWizard.App/EditorView.xaml.cs:753-760 (OnMusicClick: Ctrl adds, Alt draws the box, Shift extends); src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:616-617 (Ctrl is a box select with every tool but Cut) and :659 (Shift and a drag = copy); src/GuitarProWizard.App/PianoRollView.xaml:113-114 (Snap tooltip: hold Alt to place a note off the grid); src/GuitarProWizard.Core/Editing/PianoRoll/RollHelp.cs:23 and :25.",
+   "Settled (QA-X19-004): Which key should draw a selection box everywhere? -> Ctrl+drag in both (the score keeps Alt too) (Ctrl already means 'add to the selection' in both views, and changing the roll's Alt would break its off-grid drag.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/PianoRollView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollHelp.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X19-005",
+  "title": "Fix QA-X19-005: The Editor screen shows the same controls two or three times, each built differently",
+  "objective": "QA-X19-005: Keep the track strip as the one place for show, mute, solo and the active track. Let the Tracks button keep only Hide empty staves and Add track. In the roll's list use the strip's look and call the eye what it does (\"Show faint notes\"), or drop the list and use the strip. Remove the Details panel's Previous bar / Next bar, which the play row and the keys already have.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X19-005)",
+  "fr": [
+   "QA-X19-005 (medium, ai-feel): With the piano roll open, the tracks are on screen three times: the Tracks button's list (tick boxes and an Active track drop-down), the track strip under the music (name button, Show tick box, M, S, ...) and the roll's track list (an eye and a name button). Show is a tick box in two places and an eye in the third, where it means something else (the track's faint notes in the roll, not hiding the track). Choosing the active track works three ways with three tooltips (\"Put the cursor in this track\", \"Edit this track in the roll\", \"The track that edits go to\"). Previous bar and Next bar are in the play row and again at the bottom of the Details panel, and the Fretboard and Percussion panes add Previous step and Next step. This repetition is a large part of why the Editor looks crowded and assembled from parts on a 1366-px screen. The names of these moves were reported in QA-L08-006, their screen-reader names in QA-L08-011 and QA-L12-018. Fix: Keep the track strip as the one place for show, mute, solo and the active track. Let the Tracks button keep only Hide empty staves and Add track. In the roll's list use the strip's look and call the eye what it does (\"Show faint notes\"), or drop the list and use the strip. Remove the Details panel's Previous bar / Next bar, which the play row and the keys already have."
+  ],
+  "ac": [
+   {
+    "description": "QA-X19-005 no longer happens: Open a song, press F3 for the split view and look at the list right of the roll, the strip under it and the Tracks button. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X19-005: src/GuitarProWizard.App/EditorView.xaml:277-298 (Tracks popup), :479-507 (track strip), :247 and :250 with :555-556 (two Previous bar / Next bar pairs), :425-428 and :461-464 (Previous step / Next step); src/GuitarProWizard.App/PianoRollView.xaml:283-309 (roll track list with the eye). Picture %TEMP%\\claude\\ss-media\\frames\\roll-walk\\22-right-click-menu.png (roll track list, track strip and 'Tracks: all 3' on one screen).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/PianoRollView.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X19-006",
+  "title": "Fix QA-X19-006: Deleting or replacing saved things asks in some places and not in others",
+  "objective": "QA-X19-006: One rule for every saved item (preset, scale, tool setting, pattern): deleting it or saving over it asks with Dialogs.Ask, worded \"Delete <name>?\" / \"Replace <name>?\", with the red Danger button for Delete. Add the question to MyScalesWindow.OnDeleteClick and to the save-over paths of My scales and the tool dialogs; keep the toast with Undo for result files.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X19-006)",
+  "fr": [
+   "QA-X19-006 (medium, ux): Saved things are deleted five different ways: a saved preset asks first (blue \"Delete preset\" button); a saved tool setting asks and says \"This cannot be undone.\" (blue \"Delete\"); a saved scale in My scales is deleted at once, with no question and no undo; a song file asks with a red button; deleting results asks with a red button and then offers Undo in a toast. Saving over a name that exists asks for presets but not for tool settings (QA-L11-025) or for My scales, and the Pattern Library can delete with a plain OK (QA-L11-001). A user cannot learn what is safe to click, and one mis-click in My scales loses a scale for good. Fix: One rule for every saved item (preset, scale, tool setting, pattern): deleting it or saving over it asks with Dialogs.Ask, worded \"Delete <name>?\" / \"Replace <name>?\", with the red Danger button for Delete. Add the question to MyScalesWindow.OnDeleteClick and to the save-over paths of My scales and the tool dialogs; keep the toast with Undo for result files."
+  ],
+  "ac": [
+   {
+    "description": "QA-X19-006 no longer happens: Fretboard pane > My scales…, pick a saved scale, press Delete: it is gone without a question. Then Start > Save as preset, pick a saved preset, press Delete: it asks. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X19-006: src/GuitarProWizard.App/MyScalesWindow.xaml.cs:72-76 (OnDeleteClick calls store.Delete with no question) and src/GuitarProWizard.Core/Pitch/CustomScaleStore.cs:94-103; src/GuitarProWizard.App/PresetNameWindow.xaml.cs:76; src/GuitarProWizard.App/ToolDialog.Saved.cs:81; src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs:101 (removesFiles: true, the red button); src/GuitarProWizard.App/ViewModels/MainViewModel.cs:624 and MainViewModel.Run.cs:510 (results: red question, then a toast with Undo); MainViewModel.cs:271 (preset replace asks); src/GuitarProWizard.App/Dialogs.cs:139-145 (red only when removesFiles).",
+   "Settled (QA-X19-006): Should deleting a saved item ask first, or delete at once and offer Undo? -> Ask first, with a red Delete button, everywhere (The question already exists for presets and tool settings; an Undo would need new code in four stores.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/MyScalesWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/CustomScaleStore.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/PresetNameWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.Saved.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Dialogs.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MyScalesWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

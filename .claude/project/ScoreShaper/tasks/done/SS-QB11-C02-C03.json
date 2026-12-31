@@ -1,0 +1,323 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C02-C03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1361314824999,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C02-A04",
+      "SS-QB-C04-A02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:15:59Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "0bb203ae",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:25Z",
+      "updated_at": "2026-12-27T17:38:17Z",
+      "completed_at": "2026-12-27T17:38:17Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "0bb203ae"
+  },
+  "task": {
+    "title": "Fix R11-U02-001: When a song that is already saved comes in again under a shorter or earlier name, the next run saves it a second time under the new name",
+    "objective": "R11-U02-001: Do it with R4-E03-001 (one rank per song) and the small report reader planned in R1-U02-001. Put a song first in the rank when the newest report of the save folder names files for it that are still there; among such songs, and among songs without results, the order stays as planned (exact copies: shortest name, oldest, path; same music: path). ExactCopies.KeptFile, SameMusicClaims.IsBefore and LibraryChecks.MarkSameMusic use this rank, in Process, Preview and the watch folder. Say it in docs/manual/guide.md:236 and docs/manual/guide.md:2239: 'a song that is already saved stays'. Tests in BatchProcessorTests: save 'Long name (ver 4).gp', add the same bytes as 'Short.gp', run again with Skip: nothing new is written and Short.gp is the copy; the same with Skip same music and a new file that sorts first; without earlier results the shortest name wins as today; after the old results were deleted the shortest name wins.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-U02-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Library/ExactCopies.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SameMusicClaims.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartRegister.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-U02-001 (low, functional): The guitarist adds new songs every week and has Exact copies on Skip and Skip same music on, so that nothing is made twice. Last month 'Metallica - Fade To Black (ver 4).gp5' was cut and saved. This week the same file comes in as 'Fade To Black.gp5' in another folder. ScoreShaper keeps the file with the shorter name, so it makes all parts again under the new name and reports the old song as 'Exact copy of ...'. The parts from last month stay, so the save folder now holds the song twice, and no notice says so. The same happens with Skip same music when the new file comes first by folder and name. A second download is such a case: 'Song (1).gp' comes before 'Song.gp'. The watch folder (for the same music) and the riff list do it right: there the song that was saved first stays. Fix: Do it with R4-E03-001 (one rank per song) and the small report reader planned in R1-U02-001. Put a song first in the rank when the newest report of the save folder names files for it that are still there; among such songs, and among songs without results, the order stays as planned (exact copies: shortest name, oldest, path; same music: path). ExactCopies.KeptFile, SameMusicClaims.IsBefore and LibraryChecks.MarkSameMusic use this rank, in Process, Preview and the watch folder. Say it in docs/manual/guide.md:236 and docs/manual/guide.md:2239: 'a song that is already saved stays'. Tests in BatchProcessorTests: save 'Long name (ver 4).gp', add the same bytes as 'Short.gp', run again with Skip: nothing new is written and Short.gp is the copy; the same with Skip same music and a new file that sorts first; without earlier results the shortest name wins as today; after the old results were deleted the shortest name wins."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-U02-001: Do it with R4-E03-001 (one rank per song) and the small report reader planned in R1-U02-001. Put a song first in the rank when the newest report of the save folder names files for it that are still there; among such songs, and among songs without results, the order stays as planned (exact copies: shortest name, oldest, path; same music: path). ExactCopies.KeptFile, SameMusicClaims.IsBefore and LibraryChecks.MarkSameMusic use this rank, in Process, Preview and the watch folder. Say it in docs/manual/guide.md:236 and docs/manual/guide.md:2239: 'a song that is already saved stays'. Tests in BatchProcessorTests: save 'Long name (ver 4).gp', add the same bytes as 'Short.gp', run again with Skip: nothing new is written and Short.gp is the copy; the same with Skip same music and a new file that sorts first; without earlier results the shortest name wins as today; after the old results were deleted the shortest name wins."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C02-A04, SS-QB-C04-A02: this fix stands on it.",
+      "Root cause R11-U02-001: The choice which of several equal songs is kept is made new in every run and does not look at what earlier runs have saved.",
+      "Proof R11-U02-001: src/GuitarProWizard.Core/Library/ExactCopies.cs:58 (KeptFile) orders by the length of the file name, then by age, then by path; nothing asks whether one of the files has results. src/GuitarProWizard.Core/Batch/LibraryChecks.cs:29 (MarkExactCopies) skips the others, so the old song is not processed and the new one is. src/GuitarProWizard.Core/Batch/SameMusicClaims.cs:32 (IsBefore) and src/GuitarProWizard.Core/Batch/LibraryChecks.cs:120 (MarkSameMusic) take the first path of the run. Values: 'Fade To Black.gp5' has 17 letters and 'Metallica - Fade To Black (ver 4).gp5' has 37, so the new file wins; its folder and file names come from its own path (src/GuitarProWizard.Core/Batch/SongProcessor.cs:907, SongNameOf, and SongProcessor.cs:917, OutputFolderFor), so 'If file exists: Skip' finds nothing. For a new song in the watch folder MarkSameMusic puts the songs of earlier runs first (OrderBy(batch.Contains)), and src/GuitarProWizard.Core/Batch/PartRegister.cs:67 (EarlierRunOwner) lets the earlier run win for riffs. In the input folder the one pair with the same music hits it: 'AC_DC-Dirty Deeds Done Dirt Cheap-02-20-2026 (1).gp' comes before the file without '(1)'. 458 of the 1,162 songs have a '(ver ...)' in their name, so any copy of them with a plain name takes their place. The planned repairs do not cover it: R4-E03-001 and R7-H18-006 make one order out of copies and names only, R1-C02-001 asks only whether the kept song was saved in this run, and the notice of R1-U02-003 looks at songs that were written or failed, not at skipped ones. Promise: docs/manual/guide.md:237 ('leaves out songs whose music equals an earlier song').",
+      "Settled (R11-U02-001): Which of several identical song files should stay when one of them was already saved by an earlier run? -> The one that was already saved, also when copies go to the Recycle Bin (Files, results and reports then keep one name, and nothing is made twice.)",
+      "Other findings named here: R4-E03-001 = task SS-QB-C02-A04 (With 'Also across songs' and 'Skip same music' on, a song that also lies there as 'Song - Copy' can be saved not at all, or without some of its riffs); R1-U02-001 = task SS-QB-C04-A02 (Delete results also takes the user's own Guitar Pro, MIDI and PDF files that lie in the save folder); R7-H18-006 = task SS-QB7-C02-C02 (When a song was downloaded twice, Skip same music keeps the file with '(1)' in its name and skips the one with the clean name); R1-C02-001 = task SS-QB-C02-A01 (\"Skip same music\" leaves out a song although the song it is compared with was never saved); R1-U02-003 = task SS-QB-C04-A02 (A second run into the same save folder with other settings mixes old and new parts, and nothing says so).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R11-U02-001: (R13-P22-001; goes before the plan where the two differ) SS-QB-C02-A04 has made the one rank with its other groups already. New here are the group in front of it (a song for which the newest report of the save folder names files that are still there, read with the report reader of SS-QB-C04-A02), ExactCopies.KeptFile, which takes such a file first, the Preview, the guide sentences and the tests."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-U02-001 no longer happens. How to see it: Folder with 'Metallica/Metallica - Fade To Black (ver 4).gp5', Exact copies = Skip, Process. Copy the file to 'New/Fade To Black.gp5' and press Process again: the new song is Done, the old one says 'Exact copy of New\\Fade To Black.gp5.', and the save folder holds both sets of parts. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

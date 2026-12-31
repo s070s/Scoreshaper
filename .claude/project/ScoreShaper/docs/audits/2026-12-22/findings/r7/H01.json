@@ -1,0 +1,68 @@
+{
+  "id": "H01",
+  "round": "r7",
+  "checked": [
+    "docs/manual/guide.md read from the first to the last line (2,423 lines); 1,215 sentences without a limit listed, 793 of them with the words of this probe",
+    "Runs: the split rules (shortest and longest part, keep repeats whole, Every N bars and Every N beats, joined parts), section names, practice speeds and speed-up file, exact copies, Also across songs, checking of made files, song PDF, watch folder, recent songs and pins, 'Failed' and 'nothing is written'",
+    "Editor: jumps and duplicate section names, tempo ramp and tempo tool, custom tuplets, Select by and Select with offset, remap of pitches and scales, chord voicings, Compare, Song check, text tab out and in, MusicXML and audio export sentences, parts of the All tracks list, Fix bar lengths, tuner, grid; menus against the list of actions",
+    "Transform tools whose guide sentences were laid beside the code: fermata, compress velocity, clear exact playback, remove overlap, lengthen into gaps, retrograde, shorten by and lengthen by",
+    "Counted on the 201 real .gp songs: text tab, hammer-ons to the next note, tuplet lines of the Song check, singer tracks by name (155 staves), beats without a dot; on 879 older songs: singer tracks by name (182). No track that the name rule takes for a singer turned out to be an instrument, except one shared 'Misc./Synth/Voice' track",
+    "Sentences that hold: the exact-copy keep rule, newest 12 recent songs and pins, section letters and the ' 2' of a duplicate, end tempo of a ramp, remap reads the original pitches, 42 scales, the speed list, the key tables of the guide (pinned by a test), 'a run that changes no note is refused' for clear exact playback"
+  ],
+  "already_known": [
+    "R1-C02-001", "R1-C02-003", "R1-C02-004", "R1-C02-007", "R1-C02-011", "R1-C02-016", "R1-C03-003", "R1-C03-004", "R1-C04-001", "R1-C04-002", "R1-C04-004", "R1-C04-016",
+    "R1-C07-007", "R1-C09-008", "R1-C09-015", "R1-C15-001", "R1-C15-007", "R1-C15-009", "R1-C15-010", "R1-C15-011", "R1-C15-012", "R1-U02-001", "R1-U03-006", "R1-VC10-002",
+    "R2-B10-001", "R2-B17-001", "R2-B17-008", "R2-B18-004", "R2-U03-002", "R2-U10-003", "R3-D02-003", "R3-D06-003", "R3-D07-002", "R3-D13-005", "R3-D17-002", "R3-D18-003",
+    "R3-D19-001", "R3-U01-001", "R3-U01-002", "R3-U03-005", "R4-E02-001", "R4-U02-001", "R4-U06-003", "R5-F06-003", "R5-U06-001", "R6-G10-002", "R6-G13-009", "R6-G20-001",
+    "R7-H06-006", "R7-H10-009"
+  ],
+  "not_checked": [
+    "Not every one of the 1,215 listed sentences was taken to a proof: those that only say how something looks (colours, places of buttons, tooltips, what greys out) were read but mostly not followed into the windows' code",
+    "The mouse gestures of the piano roll, the audio input chapter, the add-on for unsure notes, recording and MIDI input: read in the guide, checked only in samples",
+    "'The same song gives the same file every time' and 'under twenty seconds' of Export as audio, and every sentence about what is heard: nothing was run or listened to",
+    "The transform tools not named under checked (velocity ramp, randomize, quantize, displacement, polyrhythm, soloize and others): only their guide sentences and the known findings were read, not each line of code",
+    "Tab, tuplet and hammer-on counts were made on the 201 .gp songs only, not on the .gpx, .gp3, .gp4 and .gp5 songs",
+    "The behaviour of a real browser for the finding about the watch folder"
+  ],
+  "findings": [
+    {
+      "id": "R7-H01-001",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide says nothing is written for a failed song, but the parts that worked stay in the save folder",
+      "problem": "The answer to 'Why does a song say Failed?' promises that nothing is written for the failed song. That is right when a note cannot be played after a change of key or tuning, or when the song cannot be read. When only one part of the song goes wrong, the song also says Failed, but all its other parts are saved and stay. A user who trusts the sentence repairs a setting and runs again, and then has files of two different runs side by side, or finds files he believes cannot exist.",
+      "proof": "docs/manual/guide.md:2366 ('nothing is written for the failed song'). src/GuitarProWizard.Core/Batch/SongProcessor.cs:610-613 (WritePart) marks one part Failed and goes on with the next; the comment at src/GuitarProWizard.Core/Batch/SongProcessor.cs:629 says it is meant so ('One broken part fails the file but never hides the parts that were written fine'). src/GuitarProWizard.Core/Batch/SongProcessor.cs:952 (OverallStatus) then calls the whole song Failed. src/GuitarProWizard.Core/Batch/PartWriter.cs:314-321 (Fail) deletes only the files of the part that failed. A real way there: Merge tracks set to After split. It runs in each part, and src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:97 stops with 'note ... does not fit on any free string of the merged track' only in the part that has such a chord. With 12 parts and one such chord, 11 parts are saved and the song is Failed.",
+      "how_to_see": "Two guitar tracks, a song of several parts, Merge tracks with After split, and one bar in which the two guitars together need more strings than there are. Press Process: the song is red and Failed, its row lists one failed part, and the save folder holds the others.",
+      "root_cause": "The sentence of the guide describes only failures that come before the cutting; the rule for a single failed part was left out.",
+      "fix": "Text only, the behaviour is on purpose. In the guide: 'When the song itself cannot be read or changed, nothing is written for it. When only one part goes wrong, the other parts are saved, and the row names the part that failed.' The sentence at docs/manual/guide.md:2376 about notes that cannot be played after Retune or Move to a key is right and stays."
+    },
+    {
+      "id": "R7-H01-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Watch folder can take the empty placeholder of a running download for a finished song and mark it Failed",
+      "problem": "The guide promises that unfinished downloads are never processed, and its example is the downloads folder. Some browsers, Firefox for example, first make an empty file with the final name and write the music into a second file with the ending .part. ScoreShaper leaves out the .part file, but not the empty one. If the download takes longer than about three seconds, or waits at the 'keep this file?' question, the empty file is processed: a red row 'This file is empty (0 bytes). Download or export it again.' for a song that is still arriving. When the download is done the song is processed properly, so nothing is lost, but the user was told to download it again.",
+      "proof": "docs/manual/guide.md:256 ('unfinished downloads are never processed'). src/GuitarProWizard.Core/Watching/FolderWatcher.cs:55-66 (IsSongFile) knows only temporary endings (.partial, .crdownload, .tmp, .part, .download at line 16). src/GuitarProWizard.Core/Watching/WatchedFiles.cs:44-45 (TakeSettled) takes a file as complete when it was quiet for 2 seconds, has the same size and time on two looks and can be opened; a size of 0 that stays 0 passes. src/GuitarProWizard.Core/Watching/FolderWatcher.cs:174 (CanOpen) succeeds, because the browser writes into the other file. The run then ends in src/GuitarProWizard.Core/Loading/ReadFailures.cs:105 with the sentence of line 14. tests/GuitarProWizard.Tests/Watching/WatchTests.cs:74-77 tests the endings only, no empty file.",
+      "how_to_see": "Start Watch folder on a folder, create an empty file 'song.gp' in it and wait four seconds: a Failed row appears. With Firefox: save a .gp file into the watched folder over a slow connection. The placeholder of the browser is known behaviour of Firefox, but was not tried here.",
+      "root_cause": "The rule for 'complete' has no lower size: an empty file that stays empty counts as settled.",
+      "fix": "In WatchedFiles.TakeSettled do not report a file with size 0; keep it in the list and look again, so it is taken as soon as it has content (a later change notices it anyway). An empty file in the folder still gets its sentence at a normal Process. Tests: an empty file is not ready after the quiet time; after it grows and is quiet it is ready once."
+    },
+    {
+      "id": "R7-H01-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Lengthen by with Percent does nothing at its own starting value of 25, although the window says the notes are made longer",
+      "problem": "The user opens Lengthen by, chooses Percent and leaves the 25 that stands there. The line under it says '4 beats are made 25% longer, written as the closest note value.' Then OK answers 'No selected note changes with this amount.' That is so for every plain note, from a 1/64 to a whole note: 25 percent more lies exactly in the middle between the note and its dotted form, and the program then takes the one without a dot, which is the note itself. In the 201 real Guitar Pro songs of the test folder 97 of 100 beats have no dot. If only a few dotted notes are in the selection, only they change.",
+      "proof": "src/GuitarProWizard.Core/Editing/LengthByTool.cs:22 (DefaultPercent = 25, used for both tools at line 57). src/GuitarProWizard.Core/Editing/LengthByCommand.cs:77 (LengthFor) takes the closest valid length and, at the same distance, the one with fewer dots. A quarter: 960 ticks + 25% = 1200; to the quarter 240, to the dotted quarter (1440) 240, so the quarter wins and src/GuitarProWizard.Core/Editing/LengthByCommand.cs:66 refuses. Worked out for all seven note values with the same rule: 10, 20 and 25 percent change none, 26 percent changes all. src/GuitarProWizard.Core/Editing/LengthByTool.cs:90 (Preview) writes the sentence from the number alone and does not ask whether a beat changes. tests/GuitarProWizard.Tests/Editing/LengthByTests.cs:89 uses 50 percent and line 133 uses 100; no test runs the starting value. Counted: 976,842 of 1,008,263 beats with notes have no dot. The guide (docs/manual/guide.md:1023) says that a result that keeps the written value is refused, but not that the starting value always is.",
+      "how_to_see": "New song, four quarter notes, select them, Tools, Lengthen by, Change by: Percent, OK without changing the 25.",
+      "root_cause": "One starting value serves both tools. It fits Shorten by (a quarter becomes a dotted eighth) but is a tie for Lengthen by, and the preview line does not use the result of the rule.",
+      "fix": "Give Lengthen by its own starting value of 50 percent (a quarter becomes a dotted quarter); Shorten by keeps 25. Let Preview count the beats whose written length really changes, with the same LengthFor rule: '0 of 4 beats change: 25% is too little for another note value.' Tests: the starting values of both tools change a quarter note; the preview of 10 percent says that no beat changes."
+    }
+  ]
+}

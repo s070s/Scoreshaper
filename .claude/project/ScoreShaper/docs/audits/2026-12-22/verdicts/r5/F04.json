@@ -1,0 +1,29 @@
+{
+  "id": "F04",
+  "round": "r5",
+  "verdicts": {
+    "R5-F04-001": {
+      "verdict": "changed",
+      "fix": "Do R5-F04-004 first, so that a track's family is known from the whole song and the planning and every part decide alike. In SongProcessor, only when there is a change with When = After split and its result is needed before writing (Preview, Family folders or Also across songs), apply these changes once per track group to a copy of the song that holds only the group's tracks (after the Every N beats cut when that is used), before the parts are planned as files. Take the track names, the families for the folder and the music for MarkPartMusic from this copy. When the copy is left with no track, mark the group's parts as skipped with today's sentence, in Preview and Process alike. Any other TrackOperationException on the copy marks the group's parts as failed with today's text and does not fail the whole song. Warnings of the copy are not reported, because writing the parts reports them. The search for repeats inside a song stays on the unchanged tracks. Tests in BatchProcessorTests: Files per family with Keep only Guitars after split gives the same parts and files in Preview and Process; Remove Drums after split with Family folders writes to 'Guitars'; two songs with one guitar riff and other drums, Remove Drums after split and Also across songs give one file; a change that fails in one group leaves the other groups as they are.",
+      "why": "Followed: 12 parts times 3 family files are 36 ready parts and 72 files (GP and MIDI) in Preview, while Process skips the 24 parts of bass and drums (LeavesNoTracks) and writes 24 files. PlanOutputPaths, InstrumentKey and MarkPartMusic all read the tracks before the change. The test at BatchProcessorTests.cs:178 pins only Process, and no owner decision was found. Only the fix is changed: errors and warnings of the copy need a rule, and the copy costs time, so make it only when it is needed. Medium stays."
+    },
+    "R5-F04-002": {
+      "verdict": "confirmed",
+      "why": "BeatChunker.Cut empties the tracks outside the group (ClearUnwrittenTracks) before SongPlanner.Analyze looks for repeats, so All tracks sees only the saved ones (8 pieces can become 1 although the other tracks differ) and These tracks = Drums sees only silence. Then DuplicateRemover.cs:250 skips and RepeatScanner.cs:118 leaves empty blocks alone, so no music is lost, only no repeat is found. The default is The saved tracks, so medium and not higher. No kept finding covers it."
+    },
+    "R5-F04-003": {
+      "verdict": "confirmed",
+      "why": "KeptTracks.Mark runs only for the Keep tracks setting, while ChooseAnalysisTracks (SongPlanner.cs:144-146) compares the typed numbers with the changed song, where SongTrackNumbers falls back to Index + 1. After a removed track 1, number 3 means the old track 4 here and the old track 3 in Keep tracks. When nothing matches, the saved tracks are used without a word. It needs three settings together: low is right."
+    },
+    "R5-F04-004": {
+      "verdict": "changed",
+      "fix": "PartWriter.Write already gets the families of the group's tracks as they were decided on the whole song (trackFamilies, from SongJob.TrackFamilies). Right after ScoreBuilder.Build remember them on the tracks of the built song in a small table like SongTrackNumbers, and let TrackRule.Matches and the family order of Reorder use the remembered family when there is one; a renamed or merged track forgets it. Do the same in SongProcessor.WholeSong.cs, where the families must be worked out before Build drops the lyrics. BarPool, ScoreBuilder and SongPlanner need no change. Tests: a singer known only by lyrics, two parts of which one has few syllables, Remove Vocals after split: the track is gone from both, with Lyrics on and off; Keep only Vocals keeps it in both; a whole song with Lyrics off gives the same; a track renamed by an earlier change is matched by its new name.",
+      "why": "True: ScoreBuilder.Build (:44) drops the lyrics before PartWriter.cs:66 applies the changes, and SingsLyrics (InstrumentFamilies.cs:255) counts the beats of the part only: a singer with words on 62 percent of the song's beats has them on 30 percent in one part and is not vocals there. The fix is made simpler, because the right families already reach the place where the change is applied. Medium stays: it needs a singer's track with no telling name and a change set to After split."
+    },
+    "R5-F04-005": {
+      "verdict": "confirmed",
+      "why": "Calculated again: 3.5 bpm is 17,142,857 microseconds a quarter note, the 24 bits of the MIDI field keep 365,641, which is 164.1 bpm; the limit is 3.5763 bpm. TempoScaler.Scaled has no lower limit, and FermataHold divides once more. It needs a very slow song and a very low speed together, so low is right."
+    }
+  },
+  "extra": []
+}

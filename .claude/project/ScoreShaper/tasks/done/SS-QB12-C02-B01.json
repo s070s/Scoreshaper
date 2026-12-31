@@ -1,0 +1,310 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C02-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5032902285002,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB6-C09-A01",
+      "SS-QB11-C01-C02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T02:56:28Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "837be8db",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:42:41Z",
+      "updated_at": "2026-12-27T03:29:15Z",
+      "completed_at": "2026-12-27T03:29:15Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "837be8db"
+  },
+  "task": {
+    "title": "Fix R12-N02-004: Falls, scoops, breath marks, very short notes, quarter tones and other marks of a MusicXML song vanish on opening, and no message ever says so",
+    "objective": "R12-N02-004: Two halves. (1) In block D, by reading order, give the marks that alphaTab's song has a place for: falloff to a slide out downwards, doit to a slide out upwards, scoop to a slide in from below, plop to a slide in from above, staccatissimo and spiccato to staccato, detached-legato to staccato with tenuto; a note that has a slide already keeps it. (2) One class that is given the bytes of the file counts the other marks by kind and returns one sentence, or none; SongProcessor.ReadScore adds it to its warnings, because ScoreReader.Load hands back only the song: 'Not taken over from this MusicXML file: 4 breath marks, 2 snap pizzicatos, 12 quarter tones (played as the nearest plain note).' At most five kinds with their numbers, then 'and N other marks'. One list in this class holds the element names with their plain words; the class also takes the counts of the other repairs of the MusicXML step (cue notes R11-M18-004, tremolos R12-N02-003, trills R11-M18-009, parts that change their instrument R12-VN01-005), so a song never gets several messages of this kind. The Editor shows warnings on opening only after R6-U01-001 (SS-QB6-C09-A01), so build it after that task. A short line in the guide beside the list for writing. Tests: a file with one of each gives the slides, the staccatos and one sentence with the right counts, in the Editor and in a run; a file without such marks gives none; the app's own exported file gives none.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-N02-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSongs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-N02-004 (medium, functional): Scores from other programs hold marks that ScoreShaper does not take over: a fall or doit after a brass note, a scoop into it, the wedge for a very short note, breath marks and pauses, snap pizzicato, stopped and open notes. They are gone after opening, and short notes play at full length. A quarter tone, as in Turkish or Arabic music, becomes the nearest plain note, so the melody is wrong. When a song is exported as MusicXML the app counts what gets lost, but when one is opened it says nothing, neither in the Editor nor in the report of a run, and the guide does not name it either. Fix: Two halves. (1) In block D, by reading order, give the marks that alphaTab's song has a place for: falloff to a slide out downwards, doit to a slide out upwards, scoop to a slide in from below, plop to a slide in from above, staccatissimo and spiccato to staccato, detached-legato to staccato with tenuto; a note that has a slide already keeps it. (2) One class that is given the bytes of the file counts the other marks by kind and returns one sentence, or none; SongProcessor.ReadScore adds it to its warnings, because ScoreReader.Load hands back only the song: 'Not taken over from this MusicXML file: 4 breath marks, 2 snap pizzicatos, 12 quarter tones (played as the nearest plain note).' At most five kinds with their numbers, then 'and N other marks'. One list in this class holds the element names with their plain words; the class also takes the counts of the other repairs of the MusicXML step (cue notes R11-M18-004, tremolos R12-N02-003, trills R11-M18-009, parts that change their instrument R12-VN01-005), so a song never gets several messages of this kind. The Editor shows warnings on opening only after R6-U01-001 (SS-QB6-C09-A01), so build it after that task. A short line in the guide beside the list for writing. Tests: a file with one of each gives the slides, the staccatos and one sentence with the right counts, in the Editor and in a run; a file without such marks gives none; the app's own exported file gives none."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-N02-004: Two halves. (1) In block D, by reading order, give the marks that alphaTab's song has a place for: falloff to a slide out downwards, doit to a slide out upwards, scoop to a slide in from below, plop to a slide in from above, staccatissimo and spiccato to staccato, detached-legato to staccato with tenuto; a note that has a slide already keeps it. (2) One class that is given the bytes of the file counts the other marks by kind and returns one sentence, or none; SongProcessor.ReadScore adds it to its warnings, because ScoreReader.Load hands back only the song: 'Not taken over from this MusicXML file: 4 breath marks, 2 snap pizzicatos, 12 quarter tones (played as the nearest plain note).' At most five kinds with their numbers, then 'and N other marks'. One list in this class holds the element names with their plain words; the class also takes the counts of the other repairs of the MusicXML step (cue notes R11-M18-004, tremolos R12-N02-003, trills R11-M18-009, parts that change their instrument R12-VN01-005), so a song never gets several messages of this kind. The Editor shows warnings on opening only after R6-U01-001 (SS-QB6-C09-A01), so build it after that task. A short line in the guide beside the list for writing. Tests: a file with one of each gives the slides, the staccatos and one sentence with the right counts, in the Editor and in a run; a file without such marks gives none; the app's own exported file gives none."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB6-C09-A01, SS-QB11-C01-C02: this fix stands on it.",
+      "The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): the first half belongs to step 4 of (D).",
+      "Root cause R12-N02-004: The reader skips what it does not know, and the app never compares the file with the song it got.",
+      "Proof R12-N02-004: alphaTab 1.8.4, AlphaTab.Importer/MusicXmlImporter.cs:3276-3296 (_parseArticulations) knows accent, strong-accent, staccato and tenuto; staccatissimo, spiccato, detached-legato, stress, unstress, breath-mark, caesura, scoop, plop, doit and falloff fall through without a trace. _parseTechnical (:3298) has no snap-pizzicato, stopped, open-string, thumb-position, double-tongue or triple-tongue, _parseOrnaments (:3464) no delayed turn, shake or schleifer. _parsePitch (:3694) cuts the alter value to a whole number ('num = (int)num | 0'): alter -0.5 gives 0, so E half-flat (MIDI 63.5) becomes E (64), and 1.5 gives 1. The reader writes nothing about it, not even to its log. In the app src/GuitarProWizard.Core/Batch/SongProcessor.cs:516-533 (ReadScore, used by a run and by src/GuitarProWizard.Core/Editing/EditorSongs.cs:102, Open) adds warnings only for tempos and for notes outside the range. docs/manual/guide.md:684 lists what a written MusicXML file does not carry; nothing lists what is lost when one is read. Known findings name single marks of the reader (R10-L09-001 harmonics, R11-M18-004 cue notes, R4-E11-005 bass notes), none covers these or a common message.",
+      "Other findings named here: R11-M18-004 = task SS-QB11-C01-B05 (Small notes (cue notes) of a MusicXML song disappear and the notes after them move to the front of the bar, without a word); R12-N02-003 = task SS-QB12-C01-B04 (A tremolo between two notes of a MusicXML song plays the first note many times and then the second many times, instead of going to and fro); R11-M18-009 = task SS-QB11-C01-C07 (Trills of MusicXML songs: on a tab the second note can be two frets above the open string instead of above the note, and a half-step trill is lost); R12-VN01-005 = task SS-QB12-C01-B16 (When a player changes to an instrument in another pitch inside a MusicXML part, the notes after a change in the middle of a bar sound in the wrong pitch, and otherwise all earlier bars show wrong notes); R6-U01-001 = task SS-QB6-C09-A01 (The Editor opens a MIDI song with notes left out or with its end missing and never says so, although it knows; Save then makes the loss final); R10-L09-001 = task SS-QB10-C04-B01 (A harmonic comes back from a MusicXML file as a plain note at another pitch, although the guide says the notes stay the same); R4-E11-005 = task SS-QB-C01-B24 (Slash chords of a MusicXML song lose their bass note: C/G opens as C).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R12-N02-004 no longer happens. How to see it: Open a MusicXML file with a falloff, a breath mark, a staccatissimo and a note with alter -0.5: all four marks are missing and no notice comes. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "id": "C11",
+  "round": "r1",
+  "verdicts": {
+    "R1-C11-001": {
+      "verdict": "changed",
+      "severity": "high",
+      "fix": "Do it after or together with R1-C09-006, which gives the Editor's cursor a staff. Let the roll follow the cursor's staff the way it already follows the active voice (RollSync.FollowsActiveVoice), so the staff keys and a click in the lower staff switch the roll too; this is what the requirement BR-GC39 says. Let RollOtherTracks.StavesToShow leave out only the staff being edited, so the other staff of the active track is drawn faintly, and let a click on a faint note of that staff put the cursor there. Go back to the upper staff when the new track has only one: RollSync gives no roll at all for a staff that does not exist (src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:204). The roll's tools must use the same staff: today staff 0 is a fixed number in RollNoteTools, RollGuitarTools and RollMarkTools. Keep the pedal on the first staff, also where the roll reads it to draw it (PianoRollViewModel.PedalSpans uses the edited staff). Say it in the guide. Tests: after SetStavesCommand the lower staff's notes are in RollOtherTracks; with the cursor in the lower staff they are the roll's notes; a drag and a menu tool change staff 1 only, and one Undo takes each back; a change to a track with one staff still shows its notes.",
+      "why": "True: PianoRollViewModel.cs:187 starts on staff 0, SetStaff (:214) has no caller in src or tests, and RollOtherTracks.cs:63 skips the whole active track, so the lower staff is drawn nowhere; guide.md:1682 promises all the notes of the track. The proposed fix would have left every menu tool on staff 0 (RollNoteTools.cs:54, :174; RollGuitarTools.cs:19; RollMarkTools.cs:21) and an empty roll after a change to a one-staff track. R1-VC10-001 is the same finding and can be merged into this one."
+    },
+    "R1-C11-002": {
+      "verdict": "confirmed",
+      "why": "Traced: a click at tick 960 finds beat index 2 in voice 1 (RollPlayLine.cs:49), MoveTo keeps only that number (EditorCursor.cs:183), and Refresh cuts it to index 1 of voice 2 (EditorCursor.cs:308), which is beat 3. MovePlayPosition (EditorViewModel.PianoRoll.cs:312) has no guard, and the tests use one voice. R1-C09-003 is the same kind of mistake in the player, but its fix does not touch this code, so it is no duplicate."
+    },
+    "R1-C11-003": {
+      "verdict": "confirmed",
+      "why": "RollDrumRows.cs:113 drops the faint notes, :117 keeps only the rows of the rest, and RollNotePainter.cs:70 draws nothing for a hit without a row. The requirement FR-R02 says 'only the drum sounds the song uses' and FR-R16 'rows without hits', so hiding a drum with hits is not on purpose. The same line also hides, with all rows shown, a hit of another voice on a drum outside the kit; the proposed fix covers that too."
+    },
+    "R1-C11-004": {
+      "verdict": "changed",
+      "severity": "medium",
+      "needs_live": true,
+      "problem": "Every time the roll is drawn (each step of scrolling or zooming), and every time the mouse moves over the notes, it works out again which notes are selected and compares every selected note with those before it. After Ctrl+A on a track with 5,000 notes that is about 12 million comparisons for each step, by estimate up to a tenth of a second; with 10,000 notes it is four times as much. Scrolling and the mouse pointer then stutter.",
+      "proof": "RollSync.RollItems asks found.Contains on a list for every selected note (src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:331), and RollSync.EditorItems does the same when the selection is made (src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:355). Repaint calls it for every scroll and zoom step (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:620 through src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:576), each update calls it too (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:313), and so does every mouse move over the grid without a drag (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:324 calls ExtrasHoverCursor, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:213). RollOperationSupport.SelectedNotes already uses a set for the same job and says why (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:74). No time budget covers a roll with many selected notes (tests/GuitarProWizard.Tests/Budgets/EditBudgetTests.cs:152).",
+      "why": "The square growth is certain from RollSync.cs:331 and nothing keeps the result between calls; one more caller was found, the mouse move. The time itself is an estimate, so it needs a measurement (the budget test of the fix gives it). Medium at most: it takes a very long track with everything selected."
+    },
+    "R1-C11-005": {
+      "verdict": "changed",
+      "severity": "medium",
+      "problem": "On a light window the names in the notes are white. The notes below middle C of a piano track are orange, and a quieter note is mixed with white. The small white names on them have a contrast of about 2.8 to 1 at the usual loudness and 2.5 to 1 on soft notes; small text needs 4.5 to 1. With Colour voices on, the orange of voice 2 is worse (2.7 and 2.4), and green (voice 3) and some of the pitch colours reach only about 3. On a dark window it is similar for these colours: the left hand has 3.9, green 3.6 and the purple of voice 4 only 2.7.",
+      "fix": "Choose the label colour for each note from the fill that is really painted (loudness, and the see-through look of ghost and dimmed notes, included): black or white, whichever has more contrast; one of the two always reaches 4.5 to 1. Do not choose between the sheet's colour and the ink: on the dark sheet (#2B2B2B) the better of those two is still only 3.9 on left-hand notes at the usual loudness. Make it one function in RollNotePainter, used by PaintLabel, PaintTechniqueMarks and PaintDiamond. Extend the test: the label has at least 4.5 to 1 on every fill (left hand, voices, tracks, pitches, strings, out of range) at loudness 1, 64, 95 and 127, on the light and the dark sheet.",
+      "why": "The numbers were worked out again and are right (left hand 3.19, 2.81, 2.50; voice 2 3.00, 2.69, 2.41): the label is always the sheet's colour (PianoRollColours.cs:43, RollNotePainter.cs:443). The dark window has the same fault, and the proposed fix could not pass its own test there, so both were corrected."
+    },
+    "R1-C11-006": {
+      "verdict": "changed",
+      "severity": "medium",
+      "problem": "A song can slow down in steps inside one bar, as many MIDI files do at the end. The ruler writes all these tempos at the start of the bar, one over the other, so none can be read. The tempo button shows the last tempo of the bar from its first beat on, before the music gets there. A click on that button opens the Tempo window with the same wrong number, although the window sets the tempo from the start of the bar: OK with nothing changed makes the whole bar start at its last tempo. The tools that turn milliseconds into note time use that last tempo for the whole bar too.",
+      "proof": "RollRulerMarks.From keeps only the bar for the text of a tempo, although it works out the exact place two lines later for the tempo line (src/GuitarProWizard.Core/Editing/PianoRoll/RollPaintInput.cs:39, src/GuitarProWizard.Core/Editing/PianoRoll/RollPaintInput.cs:40). PaintMarks draws each with offset 0 (src/GuitarProWizard.Core/Editing/PianoRoll/RollRulerPainter.cs:197) at the start of the bar (src/GuitarProWizard.Core/Editing/PianoRoll/RollRulerPainter.cs:217). RollPlayLine.TempoAt runs through every mark of the bar and keeps the last (src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayLine.cs:75), and ShowTempo asks only once for each bar (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:208). TempoTool.StartWith opens the window with that number (src/GuitarProWizard.Core/Editing/TempoTool.cs:30), and TempoCommand.Apply replaces only the mark at the start of the bar with what is in the box (src/GuitarProWizard.Core/Editing/BarCommands.cs:800, src/GuitarProWizard.Core/Editing/BarCommands.cs:812): 120 at the start and 90 in the middle becomes 90 and 90. MIDI import writes marks inside a bar (src/GuitarProWizard.Core/Midi/MidiImporter.cs:48). The guide says the button shows the tempo at the play line (docs/manual/guide.md:1776).",
+      "fix": "Keep the tick with each tempo text in RollRulerMarks and draw it there; leave out a text that would touch the one before it. Give RollPlayLine a TempoAt for a tick beside the one for a bar, and use it in ShowTempo (ask again when the tick passes the next mark) and in the tools that turn milliseconds into ticks (Humanize, Length by, Nudge, Fixed length). TempoTool.StartWith uses the tempo at the start tick of the bar, the same rule that R1-C09-011 needs for the side panel, so both share one function. Tests: a bar with 120 at 0 and 90 at its middle gives two marks at different ticks; the tempo is 120 before the middle and 90 after it; the Tempo window opens with 120 for that bar, and OK changes nothing you hear.",
+      "why": "Every step is in the code and nothing guards it. Added the Tempo window, which has the same root cause and is the worst part of it: OK without a change alters the song. Medium stays, because it needs a tempo change inside a bar. No duplicate of R1-C09-011: that one is the side panel's own rule."
+    },
+    "R1-C11-007": {
+      "verdict": "confirmed",
+      "why": "Only PianoRollViewModel.cs:592 asks TrackColours; RollOtherTracksPainter.cs:54, :73 and PianoRollViewModel.Tracks.cs:42 take the colour by the track's place, so a pink first track is green (RollTrackColours.cs, first colour) when another track is active. guide.md:344 promises the colour 'in its notes in the piano roll'. The change already repaints the roll (EditorViewModel.cs:1582), so the fix needs only the one shared function. Low: the colour is right for the track you edit."
+    },
+    "R1-C11-008": {
+      "verdict": "confirmed",
+      "why": "PianoRollViewModel.cs:708 and RollGestures.cs:715 name the plain pitch, while RollKeyColumnPainter.cs:174 and RollNotePainter.cs:433 add the shift. It also shows on every guitar and bass track: RollWrittenPitch.ShiftOf gives 12 there, so the key column and the status line differ by an octave."
+    },
+    "R1-C11-009": {
+      "verdict": "confirmed",
+      "why": "At the widest beat the grid shows exactly 960 ticks (RollViewport.cs:406), and RevealTicks puts the left edge 960 ticks before the place (RollFollow.cs:23, :27), so the place is exactly the right edge. FollowPlayLine (:39) has the smaller room already. One more caller has it, pasting (PianoRollViewModel.Clipboard.cs:105); the fix inside RevealTicks covers it."
+    },
+    "R1-C11-010": {
+      "verdict": "confirmed",
+      "why": "Traced: pedal 0 to 3840, chosen time 3840 to 7680: 'touching' has the span (RollSustainPedals.cs:108), 'overlapping' is empty (:114), and Done() reports success with no bars. EditHistory.Do (src/GuitarProWizard.Core/Editing/EditHistory.cs:95) puts every success in the undo list, also one that changed nothing. The tests cover only a real overlap and no pedal at all (PianoRollTracksTests.cs:557, :574)."
+    }
+  },
+  "extra": [
+    {
+      "id": "R1-VC11-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With voice 2, 3 or 4 active, the piano roll's note tools say 'Select notes first.' although notes are selected",
+      "problem": "The piano roll edits the active voice: with voice 2 chosen you can draw, drag and move its notes. But the tools of the roll's right-click menu and of the Tools menu always look at voice 1. Select notes of voice 2 in the roll and choose Duplicate after, Join, Legato, Set pitch, Chop notes or Add grace note: nothing changes and the message says 'Select notes first.', with the selected notes in plain sight. With notes of both voices selected (whole bars chosen in the score, for example) only the notes of voice 1 change, which are the faint ones in the roll.",
+      "proof": "The roll follows the active voice (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:187, src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:99), and a test pins that its edits go to that voice (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceLockTests.cs:246). The tools build a model of their own with a fixed voice 0 (src/GuitarProWizard.Core/Editing/RollNoteTools.cs:55, src/GuitarProWizard.Core/Editing/RollNoteTools.cs:174). In that model every note of voice 2 is faint, and SelectedNotes leaves faint notes out (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:81), so the list is empty and the builder refuses with NoneSelected (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:23). RollNoteTools.Run hands that refusal on (src/GuitarProWizard.Core/Editing/RollNoteTools.cs:209). The roll's own note menu lists these tools (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:509), and they are registered with these runs (src/GuitarProWizard.Core/Editing/EditorTools.cs:663, src/GuitarProWizard.Core/Editing/EditorTools.cs:670, src/GuitarProWizard.Core/Editing/EditorTools.cs:707). The same model is used in RollRhythmTools, RollEditTools, RollTrackTools, RollDrumTools, RollCurveTools and RollLaneTools; RollGuitarTools has a fixed voice of its own for the string and fret tools (src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:20, src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:140).",
+      "how_to_see": "Open a song with two voices, choose voice 2 in the Voice menu, press F3, click a note of voice 2 in the roll, right-click it and choose Duplicate after: 'Select notes first.'",
+      "root_cause": "When the roll was changed to follow the active voice, its tools kept the fixed voice 1.",
+      "fix": "Let RollNoteTools.ModelOf build the model for the cursor's active voice (screen.Cursor.ActiveVoice), and use the same voice in RollGuitarTools instead of its constant; the commands already take the voice from the model (RollOperationSupport.cs:186). R1-C08-001 has the same fixed voice behind it, but its fix covers only the technique marks and leaves these tools as they are; do the two together, and the staff of R1-C11-001 in the same place. Correct the guide line that says the roll edits voice 1 (R1-VC10-002). Tests, one row per tool: with voice 2 active a selected note of voice 2 is changed, voice 1 stays as it was, and one Undo takes it back."
+    }
+  ]
+}

@@ -1,0 +1,298 @@
+== Timings (ms): per phase, kind and action ==
+
+Phase                           Kind       What                                                       Count  p50 ms  p95 ms  max ms Budget p95 ms Verdict
+-----                           ----       ----                                                       -----  ------  ------  ------ ------------- -------
+open: 1000-bar song             input      Editor click                                                  10   33.40 3536.00 3536.00               
+open: 1000-bar song             input+roll (all of the phase)                                            10   33.40 3536.00 3536.00               
+score: move cursor              input      Editor key None Left                                          10    9.00   22.90   22.90 50.00         pass
+score: move cursor              input      Editor key None Right                                         10    8.10   64.40   64.40 50.00         MISS
+score: move cursor              input+roll (all of the phase)                                            20    8.60   22.90   64.40 50.00         pass
+score: type a fret              input      Editor key None D1                                             2   23.10   23.20   23.20 50.00         pass
+score: type a fret              input      Editor key None D2                                             3   30.50   49.70   49.70 50.00         pass
+score: type a fret              input      Editor key None D3                                             2   35.40   73.50   73.50 50.00         MISS
+score: type a fret              input      Editor key None D4                                             2   32.40   33.40   33.40 50.00         pass
+score: type a fret              input      Editor key None D5                                             2   33.60   60.00   60.00 50.00         MISS
+score: type a fret              input      Editor key None D6                                             2   31.50   66.30   66.30 50.00         MISS
+score: type a fret              input      Editor key None D7                                             2   31.90   35.00   35.00 50.00         pass
+score: type a fret              input      Editor key None D8                                             2   34.20   53.40   53.40 50.00         MISS
+score: type a fret              input      Editor key None D9                                             2   29.90   77.10   77.10 50.00         MISS
+score: type a fret              input+roll (all of the phase)                                            19   33.60   77.10   77.10 50.00         MISS
+score: change length            input      Editor key None Add                                            9   10.00   23.60   23.60 50.00         pass
+score: change length            input      Editor key None Subtract                                      10   29.20   40.60   40.60 50.00         pass
+score: change length            input+roll (all of the phase)                                            19   27.70   40.60   40.60 50.00         pass
+score: delete                   input      Editor key None Delete                                        20   29.00   47.00   47.00 50.00         pass
+score: delete                   input+roll (all of the phase)                                            20   29.00   47.00   47.00 50.00         pass
+score: copy and paste           input      Editor key Control C                                          20    5.40   15.70   16.10 50.00         pass
+score: copy and paste           input      Editor key Control V                                          20   34.50   50.60   53.50 50.00         MISS
+score: copy and paste           input+roll (all of the phase)                                            40   16.10   35.00   53.50 50.00         pass
+score: extend selection         input      Editor key Shift Right                                        20   13.00   18.50   24.70 50.00         pass
+score: extend selection         input+roll (all of the phase)                                            20   13.00   18.50   24.70 50.00         pass
+score: move by page or bar      input      Editor key Control Next                                        5   20.30   57.10   57.10 50.00         MISS
+score: move by page or bar      input      Editor key Control PageUp                                      5   20.40   22.20   22.20 50.00         pass
+score: move by page or bar      input      Editor key None Next                                           5   38.90   42.30   42.30 50.00         pass
+score: move by page or bar      input      Editor key None PageUp                                         5   36.20   40.70   40.70 50.00         pass
+score: move by page or bar      input+roll (all of the phase)                                            20   20.40   42.30   57.10 50.00         pass
+roll: first draw (F3)           input      Editor key None F3                                             1  103.00  103.00  103.00 50.00         MISS
+roll: first draw (F3)           roll       Roll open (read and paint)                                     1  454.90  454.90  454.90 50.00         MISS
+roll: first draw (F3)           input+roll (all of the phase)                                             2  103.00  454.90  454.90 50.00         MISS
+roll: pencil draw               input      Editor click                                                  10    4.80    7.40    7.40 50.00         pass
+roll: pencil draw               roll       Roll drag move                                                80    0.10    0.10    3.20 50.00         pass
+roll: pencil draw               roll       Roll edit (apply, read and paint)                             10   42.70  140.00  140.00 50.00         MISS
+roll: pencil draw               roll       Roll scroll or zoom paint                                     82    2.50    3.30    4.60 50.00         pass
+roll: pencil draw               input+roll (all of the phase)                                           182    2.20   38.90  140.00 50.00         pass
+roll: drag move                 input      Editor click                                                   7    4.10    5.20    5.20 50.00         pass
+roll: drag move                 roll       Roll drag move                                                56    0.10    0.20    1.50 50.00         pass
+roll: drag move                 roll       Roll edit (apply, read and paint)                              7   42.00   59.40   59.40 50.00         MISS
+roll: drag move                 roll       Roll scroll or zoom paint                                     11    2.20    2.60    2.60 50.00         pass
+roll: drag move                 input+roll (all of the phase)                                            81    0.10   41.40   59.40 50.00         pass
+roll: box select                input      Editor click                                                  10    4.10    8.50    8.50 50.00         pass
+roll: box select                roll       Roll drag move                                                80    0.10    0.10    0.80 50.00         pass
+roll: box select                input+roll (all of the phase)                                            90    0.10    4.60    8.50 50.00         pass
+roll: erase                     input      Editor click                                                   6    3.80    5.00    5.00 50.00         pass
+roll: erase                     roll       Roll drag move                                                48    0.10    0.20    3.20 50.00         pass
+roll: erase                     roll       Roll edit (apply, read and paint)                              5   40.80   57.50   57.50 50.00         MISS
+roll: erase                     roll       Roll scroll or zoom paint                                     12    2.40    3.00    3.00 50.00         pass
+roll: erase                     input+roll (all of the phase)                                            71    0.10   39.80   57.50 50.00         pass
+roll: velocity lane edit        input      Editor click                                                  10    1.90   16.10   16.10 50.00         pass
+roll: velocity lane edit        roll       Roll scroll or zoom paint                                     68    2.30    8.90   11.60 50.00         pass
+roll: velocity lane edit        roll       Roll velocity edit (apply, read and paint)                     8   24.90   31.60   31.60 50.00         pass
+roll: velocity lane edit        input+roll (all of the phase)                                            86    2.40   24.90   31.60 50.00         pass
+roll: keyboard scroll           input      Editor key Shift Left                                          5    0.80    1.20    1.20 50.00         pass
+roll: keyboard scroll           input      Editor key Shift Right                                         5    0.80    2.10    2.10 50.00         pass
+roll: keyboard scroll           roll       Roll scroll or zoom paint                                     10    4.70   10.60   10.60 50.00         pass
+roll: keyboard scroll           input+roll (all of the phase)                                            20    2.10    9.00   10.60 50.00         pass
+roll: keyboard zoom             input      Editor key Control Add                                         5    0.80    0.80    0.80 50.00         pass
+roll: keyboard zoom             input      Editor key Control Subtract                                    5    0.80    0.90    0.90 50.00         pass
+roll: keyboard zoom             roll       Roll scroll or zoom paint                                     10    4.50    4.90    4.90 50.00         pass
+roll: keyboard zoom             input+roll (all of the phase)                                            20    0.90    4.80    4.90 50.00         pass
+memory: open and close 50 songs input      Editor click                                                 150    4.10  223.80 1085.70               
+memory: open and close 50 songs input      Editor key Control W                                          50    2.80    3.30    4.40               
+memory: open and close 50 songs input+roll (all of the phase)                                           200    3.20  210.20 1085.70               
+memory: open and close 50 songs script     open one library song (double click to the mark)              50  128.80  252.40  972.00               
+memory: open and close 50 songs script     open one library song (double click to the song drawn)        50  154.00  316.00 1085.70               
+open: 1000-bar song             script     double click to the Editor-opened mark                         5 1959.30 3420.80 3420.80 1000.00       MISS
+open: 1000-bar song             script     double click to the song drawn (the app Editor click line)     5 2032.70 3536.00 3536.00 1000.00       MISS
+roll: first draw (F3)           script     F3 to the roll in the UI Automation tree (slow poll)           1  978.50  978.50  978.50
+
+== Freezes over 100 ms ==
+
+Log             When              ms Phase                           What
+---             ----              -- -----                           ----
+editor.perf.log 13:32:21.163 3487.80 open: 1000-bar song             UI thread did not answer, after: Editor click
+editor.perf.log 13:32:22.020  805.70 open: 1000-bar song             UI thread did not answer, after: Editor click
+editor.perf.log 13:32:31.073 2060.60 open: 1000-bar song             UI thread did not answer, after: Editor click
+editor.perf.log 13:32:32.189  807.10 open: 1000-bar song             UI thread did not answer, after: Editor click
+editor.perf.log 13:32:40.910 2001.30 open: 1000-bar song             UI thread did not answer, after: Editor click
+editor.perf.log 13:32:41.531  390.60 open: 1000-bar song             UI thread did not answer, after: Editor click
+editor.perf.log 13:32:50.270 1531.40 open: 1000-bar song             UI thread did not answer, after: Editor click
+editor.perf.log 13:32:50.811  184.30 open: 1000-bar song             UI thread did not answer, after: Editor click
+editor.perf.log 13:32:57.965  152.60 open: 1000-bar song             UI thread did not answer, after: Editor key Control W
+editor.perf.log 13:32:59.944 1740.30 open: 1000-bar song             UI thread did not answer, after: Editor click
+editor.perf.log 13:33:00.497  198.50 open: 1000-bar song             UI thread did not answer, after: Editor click
+editor.perf.log 13:33:15.265  295.10 score: type a fret              UI thread did not answer, after: typed note
+editor.perf.log 13:33:16.240  285.60 score: type a fret              UI thread did not answer, after: typed note
+editor.perf.log 13:33:17.216  247.10 score: type a fret              UI thread did not answer, after: typed note
+editor.perf.log 13:33:18.220  250.30 score: type a fret              UI thread did not answer, after: typed note
+editor.perf.log 13:33:19.206  235.20 score: type a fret              UI thread did not answer, after: typed note
+editor.perf.log 13:33:20.262  253.20 score: type a fret              UI thread did not answer, after: typed note
+editor.perf.log 13:33:21.271  317.80 score: type a fret              UI thread did not answer, after: typed note
+editor.perf.log 13:33:22.282  273.50 score: type a fret              UI thread did not answer, after: typed note
+editor.perf.log 13:33:23.213  195.40 score: type a fret              UI thread did not answer, after: typed note
+editor.perf.log 13:33:24.276  268.30 score: type a fret              UI thread did not answer, after: typed note
+editor.perf.log 13:33:24.868  228.10 -                               UI thread did not answer, after: typed note
+editor.perf.log 13:33:27.845  375.80 score: change length            UI thread did not answer, after: typed note
+editor.perf.log 13:33:28.662  272.20 score: change length            UI thread did not answer, after: Editor key None Add
+editor.perf.log 13:33:29.633  227.10 score: change length            UI thread did not answer, after: Editor key None Add
+editor.perf.log 13:33:30.690  250.00 score: change length            UI thread did not answer, after: Editor key None Add
+editor.perf.log 13:33:31.691  250.50 score: change length            UI thread did not answer, after: Editor key None Add
+editor.perf.log 13:33:32.676  237.80 score: change length            UI thread did not answer, after: Editor key None Add
+editor.perf.log 13:33:33.659  189.50 score: change length            UI thread did not answer, after: Editor key None Add
+editor.perf.log 13:33:34.703  217.00 score: change length            UI thread did not answer, after: Editor key None Add
+editor.perf.log 13:33:35.718  279.60 score: change length            UI thread did not answer, after: Editor key None Add
+editor.perf.log 13:33:36.707  238.40 score: change length            UI thread did not answer, after: Editor key None Add
+editor.perf.log 13:33:37.679  177.00 -                               UI thread did not answer, after: typed note
+editor.perf.log 13:33:41.048  265.40 score: delete                   UI thread did not answer, after: typed note
+editor.perf.log 13:33:42.058  211.50 score: delete                   UI thread did not answer, after: typed note
+editor.perf.log 13:33:43.083  236.60 score: delete                   UI thread did not answer, after: typed note
+editor.perf.log 13:33:44.078  249.90 score: delete                   UI thread did not answer, after: typed note
+editor.perf.log 13:33:45.071  227.10 score: delete                   UI thread did not answer, after: typed note
+editor.perf.log 13:33:46.093  231.30 score: delete                   UI thread did not answer, after: typed note
+editor.perf.log 13:33:47.096  220.20 score: delete                   UI thread did not answer, after: typed note
+editor.perf.log 13:33:48.075  244.50 score: delete                   UI thread did not answer, after: typed note
+editor.perf.log 13:33:49.116  286.20 score: delete                   UI thread did not answer, after: typed note
+editor.perf.log 13:33:50.101  241.20 score: delete                   UI thread did not answer, after: typed note
+editor.perf.log 13:33:50.707  190.60 -                               UI thread did not answer, after: typed note
+editor.perf.log 13:33:54.446  191.60 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:33:55.492  193.10 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:33:56.581  235.30 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:33:57.630  239.20 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:33:58.664  206.20 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:33:59.725  209.20 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:34:00.794  215.90 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:34:01.863  252.60 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:34:02.897  215.70 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:34:03.944  192.50 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:34:05.013  198.50 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:34:06.052  239.70 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:34:07.148  204.50 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:34:08.193  238.90 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:34:09.233  186.50 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:34:10.281  186.00 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:34:11.340  196.50 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:34:12.426  220.50 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:34:13.476  220.80 score: copy and paste           UI thread did not answer, after: typed note
+editor.perf.log 13:34:14.527  198.90 -                               UI thread did not answer, after: typed note
+editor.perf.log 13:34:36.189  517.50 roll: first draw (F3)           UI thread did not answer, after: Editor key None F3
+editor.perf.log 13:34:45.776  102.50 roll: pencil draw               UI thread did not answer, after: Editor click
+editor.perf.log 13:34:46.384  195.50 -                               UI thread did not answer, after: Editor click
+editor.perf.log 13:34:48.071  209.40 roll: pencil draw               UI thread did not answer, after: Editor click
+editor.perf.log 13:34:49.755  205.60 roll: pencil draw               UI thread did not answer, after: Editor click
+editor.perf.log 13:34:51.404  166.50 roll: pencil draw               UI thread did not answer, after: Editor click
+editor.perf.log 13:34:53.075  230.50 roll: pencil draw               UI thread did not answer, after: Editor click
+editor.perf.log 13:34:54.745  180.60 roll: pencil draw               UI thread did not answer, after: Editor click
+editor.perf.log 13:34:56.421  201.90 roll: pencil draw               UI thread did not answer, after: Editor click
+editor.perf.log 13:34:58.068  161.30 roll: pencil draw               UI thread did not answer, after: Editor click
+editor.perf.log 13:34:59.760  212.60 roll: pencil draw               UI thread did not answer, after: Editor click
+editor.perf.log 13:35:01.432  195.40 roll: pencil draw               UI thread did not answer, after: Editor click
+editor.perf.log 13:35:11.140  218.30 roll: drag move                 UI thread did not answer, after: Editor click
+editor.perf.log 13:35:14.419  229.60 roll: drag move                 UI thread did not answer, after: Editor click
+editor.perf.log 13:35:16.092  184.90 roll: drag move                 UI thread did not answer, after: Editor click
+editor.perf.log 13:35:17.793  258.30 roll: drag move                 UI thread did not answer, after: Editor click
+editor.perf.log 13:35:19.503  186.60 roll: drag move                 UI thread did not answer, after: Editor click
+editor.perf.log 13:35:21.177  189.80 roll: drag move                 UI thread did not answer, after: Editor click
+editor.perf.log 13:35:43.145  206.20 roll: erase                     UI thread did not answer, after: Editor click
+editor.perf.log 13:35:46.415  196.40 roll: erase                     UI thread did not answer, after: Editor click
+editor.perf.log 13:35:48.082  190.30 roll: erase                     UI thread did not answer, after: Editor click
+editor.perf.log 13:35:49.733  168.40 roll: erase                     UI thread did not answer, after: Editor click
+editor.perf.log 13:35:51.362  142.10 roll: erase                     UI thread did not answer, after: Editor click
+editor.perf.log 13:35:56.601  240.00 roll: velocity lane edit        UI thread did not answer, after: Editor click
+editor.perf.log 13:35:57.814  218.20 roll: velocity lane edit        UI thread did not answer, after: Editor click
+editor.perf.log 13:35:58.992  255.10 roll: velocity lane edit        UI thread did not answer, after: Editor click
+editor.perf.log 13:36:00.179  210.40 roll: velocity lane edit        UI thread did not answer, after: Editor click
+editor.perf.log 13:36:01.382  207.30 roll: velocity lane edit        UI thread did not answer, after: Editor click
+editor.perf.log 13:36:02.571  210.90 roll: velocity lane edit        UI thread did not answer, after: Editor click
+editor.perf.log 13:36:03.798  235.30 roll: velocity lane edit        UI thread did not answer, after: Editor click
+editor.perf.log 13:36:04.968  184.90 roll: velocity lane edit        UI thread did not answer, after: Editor click
+memory.perf.log 13:36:37.733  136.20 -                               UI thread did not answer, after: 
+memory.perf.log 13:36:48.326 1045.00 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:36:48.574  197.10 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:36:54.264  336.50 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:37:00.141  295.40 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:37:05.978  289.60 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:37:11.729  133.10 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:37:17.525  140.70 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:37:23.334  190.70 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:37:29.139  232.20 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:37:34.998  138.90 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:37:40.746  141.20 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:37:46.512  182.00 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:37:52.370  213.90 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:37:58.282  234.70 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:38:04.235  223.40 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:38:10.140  281.20 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:38:10.636  134.20 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:38:16.098  171.50 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:38:21.846  110.60 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:38:27.200  153.70 memory: open and close 50 songs UI thread did not answer, after: Editor key Control W
+memory.perf.log 13:38:27.579  140.60 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:38:33.389  139.00 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:38:39.173  172.90 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:38:44.575  153.80 memory: open and close 50 songs UI thread did not answer, after: Editor key Control W
+memory.perf.log 13:38:44.943  126.80 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:38:50.651  164.50 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:38:56.414  148.30 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:39:02.153  105.30 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:39:07.932  116.60 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:39:13.713  118.30 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:39:19.530  162.80 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:39:25.321  162.30 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:39:36.818  114.20 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:39:42.632  146.30 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:39:48.012  153.00 memory: open and close 50 songs UI thread did not answer, after: Editor key Control W
+memory.perf.log 13:39:48.418  150.80 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:39:54.271  206.60 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:40:00.083  192.30 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:40:05.906  153.40 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:40:11.656  107.20 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:40:17.390  107.60 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:40:22.794  153.60 memory: open and close 50 songs UI thread did not answer, after: Editor key Control W
+memory.perf.log 13:40:28.878  112.80 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:40:34.668  121.00 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:40:40.043  152.20 memory: open and close 50 songs UI thread did not answer, after: Editor key Control W
+memory.perf.log 13:40:46.191  112.40 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:40:57.727  140.20 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:41:09.275  180.00 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:41:15.006  114.20 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:41:20.418  152.70 memory: open and close 50 songs UI thread did not answer, after: Editor key Control W
+memory.perf.log 13:41:20.825  153.70 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:41:26.184  153.00 memory: open and close 50 songs UI thread did not answer, after: Editor key Control W
+memory.perf.log 13:41:26.556  116.00 memory: open and close 50 songs UI thread did not answer, after: Editor click
+memory.perf.log 13:41:32.339  180.50 memory: open and close 50 songs UI thread did not answer, after: Editor click
+freeze count: 150
+
+Phase                           Freezes  max ms Verdict
+-----                           -------  ------ -------
+open: 1000-bar song                  11 3487.80 MISS
+score: move cursor                    0       0 pass
+score: type a fret                   10  317.80 MISS
+score: change length                 10  375.80 MISS
+score: delete                        10  286.20 MISS
+score: copy and paste                19  252.60 MISS
+score: extend selection               0       0 pass
+score: move by page or bar            0       0 pass
+roll: first draw (F3)                 1  517.50 MISS
+roll: pencil draw                    10  230.50 MISS
+roll: drag move                       6  258.30 MISS
+roll: box select                      0       0 pass
+roll: erase                           5  206.20 MISS
+roll: velocity lane edit              8  255.10 MISS
+roll: keyboard scroll                 0       0 pass
+roll: keyboard zoom                   0       0 pass
+memory: open and close 50 songs      54 1045.00 MISS
+-                                     6  228.10 MISS
+('-' = outside the measured windows: the keys that prepare a step, the start and the close.)
+
+== First window (budget 1500 ms) ==
+
+Log             app starting ms first window ms song count ready ms working set MB Verdict
+---             --------------- --------------- ------------------- -------------- -------
+cold-1.perf.log          387.50         3107.90             3058.80         170.00 MISS
+cold-2.perf.log          313.40         3121.20             3068.60         173.00 MISS
+cold-3.perf.log          342.70         3120.00             3064.10         173.00 MISS
+cold-4.perf.log          315.50         3070.30             3016.60         172.00 MISS
+cold-5.perf.log          348.20         3124.40             3066.00         173.00 MISS
+editor.perf.log          346.40         3131.20             3077.50         172.00 MISS
+memory.perf.log          344.20         3121.70             3064.60         175.00 MISS
+cold starts: n=5  p50=3120 ms  p95=3124.4 ms  max=3124.4 ms  MISS
+
+== Memory (budget 500 MB; after-last within 10 % of after-first-10) ==
+cold-1.perf.log: peak working set 191 MB pass, peak managed heap 36 MB, 4 memory lines
+cold-2.perf.log: peak working set 194 MB pass, peak managed heap 35 MB, 4 memory lines
+cold-3.perf.log: peak working set 194 MB pass, peak managed heap 36 MB, 4 memory lines
+cold-4.perf.log: peak working set 194 MB pass, peak managed heap 35 MB, 4 memory lines
+cold-5.perf.log: peak working set 195 MB pass, peak managed heap 36 MB, 4 memory lines
+editor.perf.log: peak working set 1728 MB MISS, peak managed heap 927 MB, 9 memory lines
+memory.perf.log: peak working set 412 MB pass, peak managed heap 131 MB, 54 memory lines
+
+Songs opened working set MB managed heap MB
+------------ -------------- ---------------
+          10         354.00           65.00
+          20         378.00           76.00
+          30         368.00           72.00
+          40         372.00           67.00
+          50         377.00           62.00
+working set growth from 10 to 50 songs: 6.5 % pass
+
+== Script notes ==
+score: move cursor : 0 undo steps added (about 0 expected)
+score: type a fret : 20 undo steps added (about 20 expected)
+score: change length : 11 undo steps added (about 20 expected)
+score: delete : 20 undo steps added (about 20 expected)
+score: copy and paste : 20 undo steps added (about 20 expected)
+score: extend selection : 0 undo steps added (about 0 expected)
+score: move by page or bar : 0 undo steps added (about 0 expected)
+roll: pencil draw : 10 undo steps added (about 10 expected)
+roll: drag move (3 notes scrolled out of the roll, skipped) : 6 undo steps added (about 7 expected)
+roll: erase (4 notes scrolled out of the roll, skipped) : 5 undo steps added (about 6 expected)
+roll: velocity lane edit : 8 undo steps added (about 10 expected)
+problem reports written by the app during the run: 0

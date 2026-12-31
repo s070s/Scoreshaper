@@ -1,0 +1,314 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C07-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5253669630001,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T21:22:17Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "6509f36a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:04Z",
+      "updated_at": "2026-12-26T21:37:16Z",
+      "completed_at": "2026-12-26T21:37:16Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "6509f36a"
+  },
+  "task": {
+    "title": "Fix R15-S15-001: Find scale of selection names a jazz bebop scale for most rock and metal music, because scales with eight tones hold more notes by themselves",
+    "objective": "R15-S15-001: Class ScaleFinder. In Best sort first by a number worked out in whole numbers: 20 times the notes inside the scale, less the number of tones above seven times the number of all counted notes (this is 5 of 100 for each extra tone; whole numbers, so that rounding never decides between two equal lines). Hold the 5 of 100 in one named constant with a short reason. The rest of the order stays (root, number of tones, order of the table, root note), and the number shown stays the true share. Correct the class comment, the sentence in ScaleFinderState.Heading (src/GuitarProWizard.Core/Editing/ScaleFinderTool.cs:8) and docs/manual/guide.md:879: a scale with more than seven tones stands lower, because it holds more notes by itself, so a line with a smaller number can stand above one with a larger number. Tests in MelodicScaleFinderTests: 98 notes of A natural minor with A played most and 2 notes on G sharp give A Natural Minor first; the notes of a bebop scale with its extra tone played as often as the others still give that scale first; the notes of A minor pentatonic give the same five lines as before; an own scale with eleven tones does not come first for notes that fit A natural minor but for one.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S15-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ScaleFinder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/ScaleTable.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/MelodicScaleFinderTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ScaleFinderTool.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-S15-001 (medium, functional): You select a guitar part and ask which scale it is in. Real parts nearly always have a few passing notes outside their scale. A scale with eight tones holds one tone more than a normal one, so it catches some of these passing notes and wins, however well the normal scale fits. For the rhythm guitar of 'Silent Civilian - Live Again' the first line is 'D# Bebop Major (99% of the notes)', and C Natural Minor with 98% stands below it. For 'Obscura - The Seventh Aeon', which is written in C minor, D# Bebop Major stands above C Harmonic Minor. For 'Skin O My Teeth' of Megadeth all five lines are bebop scales, and A Natural Minor is not in the list at all. A click on the first line then lights the wrong scale on the fretboard. In the 1,162 songs an eight-tone scale stands first for 42 of 100 passages of eight bars and for 79 of 100 whole tracks. In 2,313 of 5,941 whole tracks all five lines are such scales. Fix: Class ScaleFinder. In Best sort first by a number worked out in whole numbers: 20 times the notes inside the scale, less the number of tones above seven times the number of all counted notes (this is 5 of 100 for each extra tone; whole numbers, so that rounding never decides between two equal lines). Hold the 5 of 100 in one named constant with a short reason. The rest of the order stays (root, number of tones, order of the table, root note), and the number shown stays the true share. Correct the class comment, the sentence in ScaleFinderState.Heading (src/GuitarProWizard.Core/Editing/ScaleFinderTool.cs:8) and docs/manual/guide.md:879: a scale with more than seven tones stands lower, because it holds more notes by itself, so a line with a smaller number can stand above one with a larger number. Tests in MelodicScaleFinderTests: 98 notes of A natural minor with A played most and 2 notes on G sharp give A Natural Minor first; the notes of a bebop scale with its extra tone played as often as the others still give that scale first; the notes of A minor pentatonic give the same five lines as before; an own scale with eleven tones does not come first for notes that fit A natural minor but for one."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-S15-001: Class ScaleFinder. In Best sort first by a number worked out in whole numbers: 20 times the notes inside the scale, less the number of tones above seven times the number of all counted notes (this is 5 of 100 for each extra tone; whole numbers, so that rounding never decides between two equal lines). Hold the 5 of 100 in one named constant with a short reason. The rest of the order stays (root, number of tones, order of the table, root note), and the number shown stays the true share. Correct the class comment, the sentence in ScaleFinderState.Heading (src/GuitarProWizard.Core/Editing/ScaleFinderTool.cs:8) and docs/manual/guide.md:879: a scale with more than seven tones stands lower, because it holds more notes by itself, so a line with a smaller number can stand above one with a larger number. Tests in MelodicScaleFinderTests: 98 notes of A natural minor with A played most and 2 notes on G sharp give A Natural Minor first; the notes of a bebop scale with its extra tone played as often as the others still give that scale first; the notes of A minor pentatonic give the same five lines as before; an own scale with eleven tones does not come first for notes that fit A natural minor but for one."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R15-S15-001: The share of the notes inside a scale is compared between scales of different size without any allowance for the size.",
+      "Proof R15-S15-001: src/GuitarProWizard.Core/Editing/ScaleFinder.cs:77 (Best) sorts by the share of the notes first, and src/GuitarProWizard.Core/Editing/ScaleFinder.cs:79 looks at the number of tones only when the share and the root are exactly equal. src/GuitarProWizard.Core/Editing/ScaleFinder.cs:66 leaves out only the scale with all twelve tones, so the five scales with eight tones of src/GuitarProWizard.Core/Pitch/ScaleTable.cs (two Diminished, three Bebop) take part, and so does every own scale with eight to eleven tones. Bebop Major is the major scale plus one tone, so its share can never be lower than that of the major scale and its relative minor. Worked through with a copy of the rule on the real file 'Silent Civilian - Live Again.gp5', track Rythm Guitar 1: of 1,217 notes 99.2 percent are in D# Bebop Major and 98.2 percent in C Natural Minor. 'Megadeth - Skin O My Teeth (ver 3 by buckethead_jr).gp5', Dave Mustaine, 1,464 notes: G Bebop Dominant 98.1, D Bebop Dorian 98.1, C Bebop Major 97.7, G Bebop Dorian 96.6, C Bebop Dominant 96.6; A Natural Minor has 96.5. 'Obscura - The Seventh Aeon.gpx' has the key signature of C minor: D# Bebop Major 100.0, C Harmonic Minor 99.0. Counted over all tracks without drums, passages of eight bars with at least 16 notes and five different tones: 28,275 of 66,738 have an eight-tone scale first, and in 9,012 of these a major or natural minor scale holds at least 95 percent. Whole tracks: 4,699 of 5,941, and 1,472 with at least 95 percent. docs/manual/guide.md:878-880 promises 'the 5 best'. The order by share comes from decision E4-0415, which does not speak of scales of different size. tests/GuitarProWizard.Tests/Editing/MelodicScaleFinderTests.cs tries scales only with their own few notes, never a long passage with passing notes. R9-VK16-001 is about the rounding of the number, R3-U06-003 about muted hits, R13-P05-001 about the key guess of the piano roll, which has no eight-tone scales.",
+      "Other findings named here: R9-VK16-001 = task SS-QB9-C07-C05 (Find scale and the catalogue say 100% although some notes are outside the scale or key); R3-U06-003 = task SS-QB-C07-C02 (Find scale of selection and 'Selected notes' in the Fretboard pane count muted (dead) hits as tones); R13-P05-001 = task SS-QB13-C11-B01 (The piano roll lights another key than the notes and the rest of the app say, because the most-played note counts too much).",
+      "Owner question with a default (R15-S15-001): Find scale of selection puts jazz scales with eight tones first for most rock songs. You accepted earlier: 'Share of notes inside the scale, then the root being the most-used note' (E4-0415). Should scales with more than seven tones stand lower in the list? -> Yes, a scale with more than seven tones must hold clearly more notes (5 of 100 for each extra tone) to stand above a normal one (The rule you accepted stays for all normal scales. A guitarist then reads A minor for a song in A minor, and music that really uses a bebop scale still finds it.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R15-S15-001 no longer happens. How to see it: Open 'Megadeth - Skin O My Teeth (ver 3 by buckethead_jr).gp5' in the Editor, select all bars of the track Dave Mustaine and choose Tools, Harmony, Find scale of selection. All five lines are bebop scales, although the song is in A minor. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MelodicScaleFinderTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,20 @@
+// makes the round 15 versions of the working scripts and adapts check-audit.mjs, fixes.mjs and BRIEF.md; run once from the audit folder, after the tasks of round 14 are written
+import fs from 'node:fs';import path from 'node:path';const T=import.meta.dirname+path.sep;
+const put=(from,to,change)=>{const old=fs.readFileSync(from,'utf8');const next=change(old);if(next===old)throw new Error('nothing changed: '+from);fs.writeFileSync(to,next);console.log('ok',path.basename(to))};
+const must=(s,a,b)=>{if(!s.includes(a))throw new Error('not found: '+a);return s.replaceAll(a,b)};
+const chain=(s,...pairs)=>pairs.reduce((t,[a,b])=>must(t,a,b),s);
+put(T+'ss-addto14.mjs',T+'ss-addto15.mjs',s=>chain(s,["ROUND = 'r14'","ROUND = 'r15'"],["startsWith('R14')","startsWith('R15')"],['.quests.filter((t) => /Q24|Q25/.test(t.id))','.sweeps.filter((t) => /S23|S2[5-8]|S30/.test(t.id))'],["  if (isReview(n)) for","  if (!isReview(n)) for (const [id, x] of Object.entries(v.verdicts)) if (!dead(x) && x.verdict !== 'duplicate' && first[id] && !(x.fix || '').trim()) console.log('JOIN BY HAND?', id, first[id]);\n  if (isReview(n)) for"]));
+put(T+'ss-close14.sh',T+'ss-close15.sh',s=>chain(s,['ss-close14','ss-close15'],['ss-addto14','ss-addto15'],['round 14','round 15'],['ss-step.mjs r14','ss-step.mjs r15'],['/r14/','/r15/']));
+put(T+'ss-ex14.mjs',T+'ss-ex15.mjs',s=>must(s,'verdicts/r14/','verdicts/r15/'));
+put(T+'ss-order14.mjs',T+'ss-order15.mjs',s=>chain(s,['verdicts/r14','verdicts/r15'],['ss-links14','ss-links15']).replaceAll('round 14','round 15'));
+put(T+'ss-link14add.mjs',T+'ss-link15add.mjs',s=>must(s,'ss-links14','ss-links15').replaceAll('ss-link14add','ss-link15add'));
+put(T+'ss-tog14.mjs',T+'ss-tog15.mjs',s=>must(s,'ss-links14','ss-links15').replaceAll('ss-tog14','ss-tog15').replaceAll('R14-','R15-'));
+put(T+'ss-run14.sh',T+'ss-run15.sh',s=>chain(s,['round 14','round 15'],['findings/r14','findings/r15'],['fourteenth round','fifteenth round'],['ss-run14','ss-run15']));
+put(T+'ss-links14.mjs',T+'ss-links15.mjs',s=>must(s,'ss-links14','ss-links15').replaceAll('ss-before14','ss-before15').replaceAll('round 14','round 15').replaceAll("startsWith('R14')","startsWith('R15')").replace(/const after = \{[^]*?\n\};/,'const after = {\n};').replace(/const before = \{[^]*?\n\};/,'const before = {\n};').replace(/const together = \[[^]*?\n\];/,'const together = [\n];'));
+put('check-audit.mjs','check-audit.mjs',s=>must(s,'[CUBDEFGHJKLMNPQ]','[CUBDEFGHJKLMNPQS]'));
+put('fixes.mjs','fixes.mjs',s=>chain(s,['...(plan.quests ?? [])]','...(plan.quests ?? []), ...(plan.sweeps ?? [])]'],['or one of round 11 to 14','or one of round 11 to 15'],['if (!review?.taskLanes && !review?.rounds)','if (!review?.taskLanes && !review?.rounds && !review?.ids)'],['.filter((finding) => (review.rounds\n','.filter((finding) => (review.ids ? review.ids.includes(finding.id) : review.rounds\n']));
+put('BRIEF.md','BRIEF.md',s=>must(s,'or a user with the journey in `users[].fourteenth`.','or a user with the journey in `users[].fourteenth`. In round 15 it is a sweep (`S01`..., `sweeps` in `lanes.json`: the same questions for every list, box, key, job, limit or remembered value, the rarest things in the real songs, whole songs read by a musician, the quietest files, joined findings, or planned repairs) or a user with the journey in `users[].fifteenth`.'));
+const helper=(s)=>s.replaceAll('round 14','round 15').replaceAll('findings\\r14','findings\\r15').replaceAll('findings/r14','findings/r15').replaceAll('verdicts/r14','verdicts/r15').replaceAll('verdicts\\r14','verdicts\\r15').replaceAll('ids R14-','ids R15-');
+const copies=(s)=>must(s,'made by the auditors of rounds 10 to 13 and of this round lie','made by the auditors of rounds 10 to 14 and of this round lie');
+put(T+'r14-auditor.md',T+'r15-auditor.md',s=>copies(chain(helper(s),['`quests` for Q01-Q28, `users[].fourteenth` for U01-U10','`sweeps` for S01-S30, `users[].fifteenth` for U01-U10'],['About 1,900 findings','About 2,000 findings'])));
+put(T+'r14-checker.md',T+'r15-checker.md',s=>copies(helper(s)));

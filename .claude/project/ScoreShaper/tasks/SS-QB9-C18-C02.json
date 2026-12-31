@@ -1,0 +1,317 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB9-C18-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1154167260001,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB5-C08-C05"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T09:41:22Z",
+      "updated_at": "2026-12-23T09:41:22Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R9-U10-001: When Windows restarts or you sign out during a run, the run is cut off without its report and riff list, and the next start says nothing about…",
+    "objective": "R9-U10-001: Give MainViewModel a field RunningBatch with the task that RunBatchAsync starts, and a small method that waits for it with a limit. In OnSessionEnding first save the settings and the window place as today, and as the very last step wait at most 4 seconds for that task (Windows gives a program about 5). The batch writes its report on its own pool thread, and its progress is only posted to the window, so the wait cannot block it; while the question about a very large run or about exact copies is open, the wait simply runs out. No wait for a Preview or for Delete results. The wait helps a normal run; it is not enough when a very big song is just being read (Stop is looked at only between parts) or when the report has hundreds of thousands of lines. What then remains is a run without a report; that its files can still be deleted and renewed is the job of R9-VU10-001, and that its riffs are known that of R2-U02-002. Test in Core: start a run over several songs, cancel it, wait for the task with the limit: the report folder with report.csv and log.txt is there and names the songs that were not started. Look once at a real sign-out. Do it together with R5-F15-003, which changes the same method.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-U10-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/RunLog.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R9-U10-001 (low, reliability): A big folder runs for a long time: the guide names 41 minutes for 1,162 songs. When Windows restarts for an update at night, or you sign out, ScoreShaper tells the run to stop but does not wait for it. The program ends while the last parts are being made. No report, no log and no catalogue is written, and the list of saved riffs stays old. In the morning the save folder is half full, and because the biggest songs are done first, the names do not show which songs are missing. The next start does not say that the run was cut off. The guide promises that a stopped run still writes the report and the riff list for the songs already done. A normal close of the window during a run does wait. Fix: Give MainViewModel a field RunningBatch with the task that RunBatchAsync starts, and a small method that waits for it with a limit. In OnSessionEnding first save the settings and the window place as today, and as the very last step wait at most 4 seconds for that task (Windows gives a program about 5). The batch writes its report on its own pool thread, and its progress is only posted to the window, so the wait cannot block it; while the question about a very large run or about exact copies is open, the wait simply runs out. No wait for a Preview or for Delete results. The wait helps a normal run; it is not enough when a very big song is just being read (Stop is looked at only between parts) or when the report has hundreds of thousands of lines. What then remains is a run without a report; that its files can still be deleted and renewed is the job of R9-VU10-001, and that its riffs are known that of R2-U02-002. Test in Core: start a run over several songs, cancel it, wait for the task with the limit: the report folder with report.csv and log.txt is there and names the songs that were not started. Look once at a real sign-out. Do it together with R5-F15-003, which changes the same method."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R9-U10-001: Give MainViewModel a field RunningBatch with the task that RunBatchAsync starts, and a small method that waits for it with a limit. In OnSessionEnding first save the settings and the window place as today, and as the very last step wait at most 4 seconds for that task (Windows gives a program about 5). The batch writes its report on its own pool thread, and its progress is only posted to the window, so the wait cannot block it; while the question about a very large run or about exact copies is open, the wait simply runs out. No wait for a Preview or for Delete results. The wait helps a normal run; it is not enough when a very big song is just being read (Stop is looked at only between parts) or when the report has hundreds of thousands of lines. What then remains is a run without a report; that its files can still be deleted and renewed is the job of R9-VU10-001, and that its riffs are known that of R2-U02-002. Test in Core: start a run over several songs, cancel it, wait for the task with the limit: the report folder with report.csv and log.txt is there and names the songs that were not started. Look once at a real sign-out. Do it together with R5-F15-003, which changes the same method."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB5-C08-C05: this fix stands on it.",
+      "R9-U10-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R9-U10-001: The shutdown path copies the first half of the normal close (tell the run to stop) but not the second (wait until it has written its report).",
+      "Proof R9-U10-001: src/GuitarProWizard.App/MainWindow.xaml.cs:986 (OnSessionEnding): lines 999-1002 only execute CancelCommand when a run is going, lines 1004-1006 save the settings and the window place, and the method returns; Windows' framework then shuts the application down. The normal close knows the danger: src/GuitarProWizard.App/MainWindow.xaml.cs:1038 says 'Closing in the middle of a run would cut files off and lose the report, so stop properly first', cancels the close and closes only after the run has ended (closeWhenStopped, line 1123). Cancel only sets a sign (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs, Cancel). The run works on pool threads (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:53, Task.Run), which end with the program. Everything that is kept about a run comes after the last song: the riff list at src/GuitarProWizard.Core/Batch/BatchProcessor.cs:153, then Summarize at :159, which calls SaveReport at :408, and only there the report folder is made (:483). The log is only in memory until then (src/GuitarProWizard.Core/Batch/RunLog.cs:7). The biggest files start first (src/GuitarProWizard.Core/Batch/BatchProcessor.cs, ProcessAll). The promise: docs/manual/guide.md:163. If the framework raises the normal close as well, OnClosing asks about the run, but the window closes whatever is answered, because the shutdown cannot be cancelled there. R2-U02-002 is about the riff list only and does not make a report; R5-F15-003 is about the backup copies and the second question; R1-C18-003 is about the audio work.",
+      "Other findings named here: R9-VU10-001 = task SS-QB9-C02-C03 (After the planned repair of Delete results, the files of a run that was cut off (power cut, forced close, Windows restart) count as the user's own: Delete results leaves them all, and the watch folder never renews them); R2-U02-002 = task SS-QB-C02-C03 (Riff library: after a run that was cut off (power, Windows restart, closed by force) the saved riffs never get into the riff list, so later songs save them again); R5-F15-003 = task SS-QB5-C08-C05 (After Windows was shut down with ScoreShaper open, the next start offers to restore changes you had answered 'Don't save' to, or had already undone); R1-C18-003 = task SS-QB-C18-B06 (Closing the app throws away a sound file's notes without a word, while they are being found and before the song is saved).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R9-U10-001 no longer happens. How to see it: Choose the folder with the 1,162 songs, press Process, and after two minutes sign out of Windows. Sign in again: the save folder has files, but _reports has no new folder, and ScoreShaper starts as if nothing had happened. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

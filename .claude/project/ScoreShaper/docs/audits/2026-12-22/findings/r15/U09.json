@@ -1,0 +1,84 @@
+{
+  "id": "U09",
+  "round": "r15",
+  "checked": [
+    "Walk 'two at one PC' with the songs at places 107 (Animals as Leaders - The Brain Dance .gp5), 398 (Fates Warning - Guardian .gp5), 689 (Meshuggah - The Hurt That Finds You First .gp5) and 980 (Slayer - South Of Heaven .gp), read through the guide, the visible texts and the code",
+    "Where the keyboard stands after a mouse click on every part of the Editor: buttons, toggles, lists, sliders, check boxes, menus, overview strip, track strip, panes, the line between score and piano roll (EditorView.xaml, EditorView.xaml.cs, PianoRollView.xaml, PianoRollView.xaml.cs)",
+    "What is spoken after the friend's click, a played stretch, a save, a refused key: the spoken cursor, the live lines and the notices (SpokenCursor.cs, LiveText.cs, NoticeText.cs, EditorToolbar.cs Status)",
+    "What stays behind from the friend's work: selection, selection mode, loop, active track, voice, shown and hidden tracks, mute and solo, layout, open panels (EditorViewModel.cs and its parts, EditorScreen.cs, EditorMouse.cs, Selection.cs, EditorOverlay.cs)",
+    "Every place that moves the cursor, compared with what it does to the selection (EditorKeyActions.cs, EditorTransport.cs, EditorGoTo.cs, SongOverview.cs, SongCheckWindowState.cs, EditorSidePanel.cs, EditorMenu.cs, EditorViewModel.PianoRoll.cs)",
+    "Two numbers for the active track after a click on a note head that stands outside the lines of its staff (EditorScreen.TrackAt, HitTest.cs): a further way into R4-E19-001, healed by its fix",
+    "Ways back: Undo, Esc, Stop, F6 and Shift+F6, the lists that give the keyboard back to the music",
+    "Counted over the folder: all 1,162 songs can be read and have more than one bar, 1,158 have 30 bars or more; neither finding depends on the song"
+  ],
+  "already_known": [
+    "R1-C14-006",
+    "R1-C18-006",
+    "R1-C18-015",
+    "R1-U09-001",
+    "R1-U09-002",
+    "R1-U09-003",
+    "R1-U09-011",
+    "R2-B05-009",
+    "R2-B11-004",
+    "R2-B11-005",
+    "R2-U09-001",
+    "R2-U09-002",
+    "R2-U09-004",
+    "R4-E06-003",
+    "R4-E19-001",
+    "R5-F12-002",
+    "R5-U09-007",
+    "R6-G04-005",
+    "R6-G06-004",
+    "R7-U10-005",
+    "R11-U09-002",
+    "R13-P16-002",
+    "R15-S05-002"
+  ],
+  "not_checked": [
+    "Nothing was run: what Narrator or NVDA really say, and where the keyboard is after a click, is read from the code and from how WPF controls work",
+    "The Start page, the results table and Now playing were not walked again in this round; the journey is about working on songs in the Editor"
+  ],
+  "findings": [
+    {
+      "id": "R15-U09-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a note was clicked and the song played on, Delete, the length keys and Copy still work on the clicked note, not on the place where you paused",
+      "problem": "Click a note in bar 3, press Space, listen, and press Space again when you hear a wrong note in bar 30. The cursor is now in bar 30, and the screen reader names bar 30. But the note in bar 3 is still selected, far out of sight. Delete now removes the note in bar 3, and the length keys, dot, tie, rest, Copy and Cut also work on bar 3. Nothing moves on the screen and no message says it. Shift+Right marks everything from bar 3 to bar 30 instead of two beats, so the next Delete empties all of these bars. Every other move of the cursor ends the selection; only playing does not. Two people at one PC meet it at once: the friend clicks a note, the blind musician plays, pauses and deletes. It can happen in every song.",
+      "proof": "The cursor moves with the music: src/GuitarProWizard.Core/Editing/EditorTransport.cs:445 (Tick) calls Cursor.MoveTo and leaves the selection. src/GuitarProWizard.Core/Editing/EditorTransport.cs:414 (Pause) says 'the cursor stays where it is' and does not touch the selection either; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2468 (EndSound) and :2543 (OnPlayTick) add nothing. A plain click on a note selects it: src/GuitarProWizard.Core/Editing/EditorMouse.cs:82 (Press). The selection wins over the cursor: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:251 (Targets, used by Copy :263, Cut :270 and Delete :305), :154 (ChangeLength) and src/GuitarProWizard.Core/Editing/EditorToolbar.cs:223 (Targets, used by dot, tie, split, join, tuplet and rest) and :28 (Current, which lights the buttons). Shift and an arrow go on from the old start: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:214-223 (Extend) selects the cursor's beat only when nothing is selected, and src/GuitarProWizard.Core/Editing/Selection.cs:274 (ExtendTo) then takes everything between the old anchor and the new beat. The rule is written in the code itself: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:178 (MoveCursor), 'A plain move ends the selection, so the next change goes to the beat under the cursor', and the transport's own steps follow it: src/GuitarProWizard.Core/Editing/EditorTransport.cs:467-471 (Step). Go to, the overview strip, the track change and the Song check clear it too. The spoken sentence and the status line name only the cursor: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:148 (Status). tests/GuitarProWizard.Tests/Editing/EditorTransportTests.cs:246 and :260 check the cursor after Tick, Pause and Stop, none the selection. R5-F12-002 is about a move while a selection plays, R2-B11-005 about Shift and an arrow after a drag or a box, R6-G06-004 about Stop.",
+      "how_to_see": "Open any song in the Editor, click a note in bar 3, press Space, press Space again some bars later and press Delete. Nothing changes where the cursor is; go back to bar 3: the note there is gone. Then the same with Shift+Right in place of Delete: all bars from bar 3 on are marked.",
+      "root_cause": "The clicked note is kept as a selection of its own, and the only move of the cursor that does not end the selection is the one made by playing.",
+      "fix": "Give EditorTransport a method PauseAtCursor for the pause by the person: it calls Pause and, when the selection lies on one single beat and the cursor is no longer on that beat, clears the selection. EndSound in src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2468 calls it when backToStart is false (Play or Pause, and another area opened). Stop, the end of the song and the pauses before an edit or a new song stay as they are, because there the cursor goes back or the selection is needed. Do not clear it in Tick: Delete while the music sounds would then hit the beat that happens to sound. A selection of several beats stays, because people listen to a marked passage and then change it, and Play selection and Loop these bars need it. For such a selection the spoken line of R1-U09-003 gets one more case: after a pause outside it, it adds how much is selected and where, for example '12 notes selected, bars 3 to 4'. Build it together with R2-B11-005, whose second end of the selection would otherwise also stay in bar 3. Tests in EditorTransportTests: click one note in bar 1, Begin, Tick to bar 2, PauseAtCursor: nothing is selected, and Delete through EditorKeyActions changes bar 2 only; Shift+Right then marks two beats; paused on the same beat the note stays selected; a selection of two bars stays; Stop keeps the clicked note and goes back to it.",
+      "open_task": null,
+      "question": {
+        "text": "What should happen to selected notes when you play the song and pause somewhere else?",
+        "options": [
+          "One clicked note is let go, a marked passage of several beats stays marked",
+          "Every selection is let go",
+          "Every selection stays, as today, and only a message says so"
+        ],
+        "chosen": "One clicked note is let go, a marked passage of several beats stays marked",
+        "why": "A single click is mostly meant as 'start here', so the next key should work where the music stopped. A passage marked on purpose is often played first and changed afterwards.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R15-U09-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "After a click on Page or Line the keyboard stays on that switch: Space no longer plays, and the Left and Right keys change the layout instead of moving the cursor",
+      "problem": "Click Page or Line above the music, then go on with the keyboard. Space does not play, typed frets, Delete and Ctrl+Z do nothing, and Left or Right throws the music from the page to one long line and back, which lays the whole song out again. You have to click the music first. The two switches of the same kind in the row below, Tab / Staff and New / Add / Subtract, leave the keyboard in the music. A blind musician whose friend changed the layout is told only 'Page view' and 'One line view' at the arrow keys and does not know why the cursor is gone.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:264-268 (the Layout list) is a normal ListBox with two items that can take the keyboard. The sister switches at src/GuitarProWizard.App/EditorView.xaml:335-340 (Typing goes to) and :341-347 (Selection mode) have Focusable=False on the list and on every item, and PreviewMouseLeftButtonDown=OnUnfocusableChoiceMouseDown, whose comment gives the reason: 'Their choices cannot take the keyboard (the keys stay with the music)' (src/GuitarProWizard.App/EditorView.xaml.cs:427-439). The general care for clicks covers buttons only: src/GuitarProWizard.App/EditorView.xaml.cs:357 (OnEditorMouseDown) and :392 (GiveKeyboardToMusic) look for a ButtonBase, which a ListBoxItem is not. A change of the layout gives the keyboard to nobody: src/GuitarProWizard.App/EditorView.xaml.cs:170 (OnEditorPropertyChanged) does it for MusicView only. In WPF a click on a ListBoxItem focuses and selects it, and the arrow keys then select its neighbour; the style SegmentedControl (src/GuitarProWizard.App/App.xaml:473) even sets DirectionalNavigation to Contained. With the keyboard there, src/GuitarProWizard.App/EditorView.xaml.cs:1251 (RunWindowKey) runs only the window's own actions; Play, Undo, Delete, frets and cursor keys hang on the music alone (src/GuitarProWizard.App/EditorView.xaml:459). R13-P16-002 (the line between score and roll) and R15-S05-002 (the sliders) are the same trouble at other controls, and their fixes name only these; R15-S05-002 leaves lists out on purpose.",
+      "how_to_see": "Open a song in the Editor, click Line above the music, press Space: nothing plays. Press Left: the music goes back to Page. Then click Staff in the row below and press Space: the song plays.",
+      "root_cause": "The Layout switch was moved to the upper row as a plain list and did not get the care that the two switches of the toolbar have.",
+      "fix": "The Layout list must stay reachable by Tab and F6, so do not make it unfocusable for good. Put PreviewMouseLeftButtonDown=OnUnfocusableChoiceMouseDown on it, which selects the choice and marks the press as handled, so a mouse click no longer moves the keyboard; the arrow keys go on to work when somebody has come there with Tab. The item Line is bound OneWay: selecting it unselects Page, and Page writes the value back, as with a click today; check both directions in the app. Widen the comment of OnUnfocusableChoiceMouseDown to the Layout switch. Test over the XAML text of EditorView: every ListBox with the style SegmentedControl has this handler.",
+      "open_task": null
+    }
+  ]
+}

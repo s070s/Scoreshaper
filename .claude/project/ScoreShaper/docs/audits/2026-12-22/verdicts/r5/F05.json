@@ -1,0 +1,32 @@
+{
+  "id": "F05",
+  "round": "r5",
+  "verdicts": {
+    "R5-F05-001": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/BendCommand.cs:25-41 and src/GuitarProWizard.Core/Editing/BendRampCommand.cs:35-49 write the wheel on every collected note; neither VelocityNotes.Collect nor the key route (only src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:635 and src/GuitarProWizard.Core/Editing/EditorMenu.cs:181 ask IsOnForTrack) stops a drum hit, and Shift+click or Ctrl+A selects over several tracks (src/GuitarProWizard.Core/Editing/Selection.cs:274). src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:75 and :242 put the wheel on the hit's channel; alphaTab sets the 16-semitone bend range on the drum channel too, and MeltySynth's Voice.Process adds the channel's bend to every voice, drums included. No owner decision allows it, and R1-C08-009 covers only the greyed lines. Medium stays: the notes were selected by the user and Undo helps."
+    },
+    "R5-F05-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:100 asks IsKeyboard before it looks at isDouble, and IsKeyboard (:28) takes only InstrumentFamily.Keys, programs 0 to 23 (src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:47). ChangeSoundCommand (src/GuitarProWizard.Core/Editing/TrackCommands.cs:418) leaves both staves, so a two-staff track with a strings sound (48) is refused, and Pad 1 (88) is refused although docs/manual/guide.md:586 names synth keys. Low stays: giving the track a piano sound for a moment is a way round. R4-E09-006 (three staves) goes into the same Check but has another cause."
+    },
+    "R5-F05-003": {
+      "verdict": "confirmed",
+      "why": "Details runs SetInstrumentCommand (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:409), which reads and changes only Staves[0] (src/GuitarProWizard.Core/Editing/TrackCommands.cs:352-355). SetStavesCommand.Check has no test for notes, so an empty track can have two staves; afterwards src/GuitarProWizard.Core/Editing/TrackCommands.cs:645 refuses the tab because staff 2 has no strings, and One staff is refused because staff 1 now has strings."
+    },
+    "R5-F05-004": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/ChangeInstrumentTool.cs:39 never looks at the staff and the run refuses at src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:111. In src/GuitarProWizard.Core/Editing/RefretCommand.cs:66-67 every note without a string counts as stayed, so :143 blames the string range and the fret area. R3-D04-002 lists other tools and R2-B15-002 is about open strings, so neither covers it."
+    },
+    "R5-F05-005": {
+      "verdict": "changed",
+      "proof": "src/GuitarProWizard.Core/Editing/GuitarBendTool.cs:56 (Shape in piano roll) and src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:101 (RefusalFor) say this for every staff where IsStringed is false, whatever its sound. The window is reached with Note > Technique > Pitch > Bend or Find a tool, which are on for every track that is no drum track (src/GuitarProWizard.Core/Editing/TechniqueMenu.cs:40); the key B does not open it there, because on a track without strings the letters A to G write notes (src/GuitarProWizard.Core/Editing/EditorKeys.cs:625, src/GuitarProWizard.Core/Editing/EditorScreen.cs:280). src/GuitarProWizard.Core/Editing/BendCommand.cs:25 (Bend and vibrato) has no strings check and writes the curve on such notes. tests/GuitarProWizard.Tests/Editing/Stage2/GuitarBendDetailTests.cs:60 and tests/GuitarProWizard.Tests/Editing/Stage2/BendRollLinkTests.cs:68 hold the sentence for a piano only. Guide: docs/manual/guide.md:456 says only that a drum or piano track is refused.",
+      "why": "The sentence and both places are right (src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:99-101). Only the way to see it was wrong: on a flute track the key B writes the note B, so the window must be opened from the Note menu (Technique, Pitch, Bend) or with Find a tool."
+    },
+    "R5-F05-006": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:55-56 have no drum branch while :104 has one for Up and Down. With the 18 drums of src/GuitarProWizard.Core/Editing/EuclidTool.cs:35-40: 38 to 50 (high tom), 42 to 54 (tambourine), 50 to 62 which is not in the kit, so src/GuitarProWizard.Core/Editing/DrumKit.cs:64 gives the kick (36); one octave down is 24, again the kick. No decision or test asks for this."
+    }
+  },
+  "extra": []
+}

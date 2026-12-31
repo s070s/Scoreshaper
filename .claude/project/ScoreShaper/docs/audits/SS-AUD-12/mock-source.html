@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>ScoreShaper redesign mock-ups</title>
+<style>
+:root{--bg:#f3f3f3;--card:#fff;--line:#e3e3e3;--text:#1b1b1b;--sub:#5c5c5c;--accent:#0067c0;--accentbg:#e8f1fa;--ok:#0f7b0f;--okbg:#dff6dd;--warn:#9d5d00;--warnbg:#fff4ce;--err:#c42b1c;--errbg:#fde7e9;}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI","Segoe UI Variable Text",sans-serif;font-size:14px;color:var(--text);background:#888}
+.ic{font-family:"Segoe Fluent Icons","Segoe MDL2 Assets";font-size:16px;line-height:1;font-weight:400}
+.page{display:none;width:1280px;height:860px;background:var(--bg);position:relative;overflow:hidden}
+.page.narrow{width:1000px;height:660px}
+.page:target{display:block}
+.title{height:32px;display:flex;align-items:center;padding:0 12px;font-size:12px;gap:8px}
+.title .tile{width:16px;height:16px;border-radius:4px;background:var(--accent)}
+.title .wc{margin-left:auto;letter-spacing:28px;font-family:"Segoe Fluent Icons";font-size:10px;padding-right:0}
+.head{height:56px;display:flex;align-items:center;padding:0 24px;gap:12px}
+.logo{width:40px;height:40px;border-radius:9px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px}
+.h-title{font-size:20px;font-weight:600;line-height:1.1}
+.h-sub{font-size:12px;color:var(--sub)}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border:1px solid #d6d6d6;border-bottom-color:#bdbdbd;border-radius:4px;background:#fdfdfd;font:inherit;color:var(--text);white-space:nowrap}
+.btn.acc{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.dis{color:#a0a0a0;background:#f5f5f5;border-color:#e6e6e6}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.icon{width:32px;padding:0;justify-content:center}
+.btn.danger{background:var(--err);border-color:var(--err);color:#fff}
+.body{display:flex;gap:16px;padding:8px 24px 24px;height:calc(100% - 32px - 56px)}
+.left{width:440px;display:flex;flex-direction:column;gap:12px}
+.right{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+.step{display:flex;gap:12px}
+.num{width:24px;height:24px;border-radius:12px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+.num.done{background:var(--ok)} .num.todo{background:#fff;color:var(--sub);border:1px solid #bdbdbd}
+.step h3{margin:0 0 2px;font-size:14px;font-weight:600}
+.step p{margin:0 0 8px;font-size:12px;color:var(--sub)}
+.field{display:flex;align-items:center;gap:8px;height:36px;border:1px solid #d6d6d6;border-bottom:2px solid #8a8a8a;border-radius:4px;padding:0 10px;background:#fff;font-size:14px;overflow:hidden;white-space:nowrap}
+.drop{border:1.5px dashed #9fb6cc;background:var(--accentbg);border-radius:8px;height:64px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--accent);font-weight:600}
+.link{color:var(--accent);font-size:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;background:#efefef}
+.chip.ok{background:var(--okbg)} .chip.err{background:var(--errbg)} .chip.neutral{background:#ececec} .chip.warn{background:var(--warnbg)} .chip.sel{background:var(--accentbg);color:var(--accent);border:1px solid #b9d3ec}
+.dot{width:8px;height:8px;border-radius:4px;display:inline-block}
+.actionbar{margin-top:auto;display:flex;gap:8px;align-items:center;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.cmd{display:flex;align-items:center;gap:4px;margin-bottom:8px}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:var(--sub)}
+.empty .big{font-family:"Segoe Fluent Icons";font-size:48px;color:#9fb6cc}
+.empty h2{margin:0;font-size:20px;font-weight:600;color:var(--text)}
+.infobar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:6px;border:1px solid;font-size:14px}
+.infobar.warn{background:var(--warnbg);border-color:#f0d78c}.infobar.err{background:var(--errbg);border-color:#f1b5ba}.infobar.info{background:var(--accentbg);border-color:#b9d3ec}
+.infobar .ic{font-size:18px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-weight:600;text-align:left;font-size:12px;color:var(--sub);padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:0 8px;height:30px;border-bottom:1px solid #f0f0f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr.grp td{background:#f7f7f7;font-weight:600;height:32px}
+tr.sel td{background:var(--accentbg)}
+tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.play{width:24px;height:24px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;font-family:"Segoe Fluent Icons";font-size:11px}
+.play.ghost{background:transparent;color:#8a8a8a;border:1px solid #cfcfcf}
+.now{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line);background:#fafafa;border-radius:0 0 8px 8px}
+.strip{flex:1;height:36px;border:1px solid #d6d6d6;border-radius:4px;background:#fff;position:relative;overflow:hidden}
+.strip i{position:absolute;height:2px;border-radius:1px}
+.strip b{position:absolute;top:0;bottom:0;width:2px;background:#1b1b1b}
+.prog{height:8px;border-radius:4px;background:#e4e4e4;overflow:hidden}.prog>div{height:100%;background:var(--accent);border-radius:4px}
+.tablecard{flex:1;display:flex;flex-direction:column;padding:0;overflow:hidden;min-height:0}
+.tablecard .inner{padding:12px 16px 0;flex:1;overflow:hidden}
+.note{position:absolute;right:16px;bottom:10px;font-size:11px;color:#fff;background:#6b6b6b;border-radius:4px;padding:3px 8px;opacity:.9}
+.nav{width:210px;display:flex;flex-direction:column;gap:2px}
+.nav div{display:flex;gap:10px;align-items:center;height:36px;padding:0 12px;border-radius:6px}
+.nav .on{background:#e9e9e9;font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+.row{display:flex;align-items:center;gap:16px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:6px;margin-bottom:4px}
+.row .t{flex:1}.row .t b{font-weight:400;display:block}.row .t span{font-size:12px;color:var(--sub)}
+.num-in{width:96px;height:32px;border:1px solid #d6d6d6;border-bottom:2px solid #8a8a8a;border-radius:4px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;background:#fff}
+.sw{width:40px;height:20px;border-radius:10px;background:var(--accent);position:relative}.sw::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:7px;background:#fff}
+.dialog{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;background:#fff;border:1px solid #d0d0d0;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,.25);overflow:hidden}
+.dialog .b{padding:24px}.dialog h2{margin:0 0 12px;font-size:20px;font-weight:600}.dialog .f{display:flex;gap:8px;padding:20px 24px;background:#f3f3f3;justify-content:flex-end}
+.dialog .f .btn{flex:1;justify-content:center}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.18)}
+.label{position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:11px;color:#fff;background:#444;padding:2px 10px;border-radius:3px;z-index:9;white-space:nowrap}
+.btn.ic,.btn.icon{font-family:"Segoe Fluent Icons","Segoe MDL2 Assets"}
+.link{white-space:nowrap}
+h4{margin:0 0 6px;font-size:14px}
+</style></head><body>
+
+<!-- 1. First window -->
+<section class="page" id="p1">
+<div class="title"><span class="tile"></span>ScoreShaper Demo<span class="wc">&#xE921;&#xE922;&#xE8BB;</span></div>
+<div class="head"><div class="logo ic" style="font-size:22px">&#xE8D6;</div><div><div class="h-title">ScoreShaper</div><div class="h-sub">Cut, transpose and convert many songs at once</div></div><div class="sp"></div>
+<span class="btn">Buy the full version</span><span class="btn icon ic" title="Help">&#xE897;</span><span class="btn icon ic" title="All settings">&#xE713;</span></div>
+<div class="body">
+ <div class="left">
+  <div class="card step"><div class="num">1</div><div style="flex:1"><h3>Your songs</h3><p>Guitar Pro, MIDI and MusicXML files. They are only read, never changed.</p>
+   <div class="drop"><span class="ic" style="font-size:20px">&#xE8B7;</span>Choose a folder, or drop one here</div>
+   <div style="margin-top:8px;display:flex;justify-content:space-between"><span class="link">Try the sample songs</span><span class="link" style="color:var(--sub)">Reads .gp, MIDI, MusicXML &#x25BE;</span></div></div></div>
+  <div class="card step"><div class="num todo">2</div><div style="flex:1"><h3>What to do</h3><p>Ready-made jobs. Pick one; change details later if you like.</p>
+   <div class="field"><span class="ic" style="color:var(--sub)">&#xE721;</span>Split + match + remove duplicates<span class="sp"></span><span class="ic">&#xE70D;</span></div>
+   <div style="font-size:12px;color:var(--sub);margin:6px 0 8px">Cuts each song into parts of about 16 bars and leaves out music that repeats.</div>
+   <div class="chips"><span class="chip sel">Practice parts</span><span class="chip">Whole songs</span><span class="chip">Instruments</span><span class="chip">Key and tuning</span></div></div></div>
+  <div class="card step"><div class="num todo">3</div><div style="flex:1"><h3>Where to save</h3><p>New files go in a new folder next to your songs.</p>
+   <div class="field" style="color:#8a8a8a"><span class="ic">&#xE8B7;</span>Pick your songs first, then this fills in<span class="sp"></span><span class="link">Change&#8230;</span></div></div></div>
+  <div class="actionbar"><span class="btn dis">Preview</span><span class="btn acc dis" style="background:#b9cfe6;border-color:#b9cfe6;color:#fff">Process</span><span class="sp"></span><span style="font-size:12px;color:var(--sub)">Step 1 of 3: choose your songs</span></div>
+ </div>
+ <div class="right"><div class="card tablecard"><div class="inner"><div class="cmd"><b style="font-size:14px">Results</b><span class="sp"></span><span class="btn ghost dis"><span class="ic">&#xE838;</span>Open folder</span><span class="btn ghost icon ic dis">&#xE712;</span></div>
+  <div class="empty" style="height:600px"><div class="big">&#xE8D6;</div><h2>Your parts will appear here</h2><div style="max-width:360px">Choose your songs folder on the left. Preview shows the plan without writing anything; Process makes the files. Then select a part and press Play to hear it.</div><span class="btn">Use the sample songs</span></div></div></div></div>
+</div>
+<div class="label">After: first window (no red text, no tab strip, one blue button)</div>
+</section>
+
+<!-- 2. After a run (Demo) -->
+<section class="page" id="p2">
+<div class="title"><span class="tile"></span>ScoreShaper Demo<span class="wc">&#xE921;&#xE922;&#xE8BB;</span></div>
+<div class="head"><div class="logo ic">&#xE8D6;</div><div><div class="h-title">ScoreShaper</div><div class="h-sub">Cut, transpose and convert many songs at once</div></div><div class="sp"></div><span class="btn">Buy the full version</span><span class="btn icon ic">&#xE897;</span><span class="btn icon ic">&#xE713;</span></div>
+<div class="body">
+ <div class="left">
+  <div class="card step"><div class="num done ic" style="font-size:12px">&#xE73E;</div><div style="flex:1"><h3>Your songs</h3><div class="field"><span class="ic">&#xE8B7;</span>...\ss-aud5\songs<span class="sp"></span><span class="link">Change&#8230;</span></div><div style="font-size:12px;color:var(--sub);margin-top:6px">12 songs found</div></div></div>
+  <div class="card step"><div class="num done ic" style="font-size:12px">&#xE73E;</div><div style="flex:1"><h3>What to do</h3><div class="field"><span class="ic" style="color:var(--sub)">&#xE721;</span>Every 8 bars<span class="sp"></span><span class="ic">&#xE70D;</span></div><div style="font-size:12px;color:var(--sub);margin-top:6px">Cuts each song into parts of 8 bars.</div></div></div>
+  <div class="card step"><div class="num done ic" style="font-size:12px">&#xE73E;</div><div style="flex:1"><h3>Where to save</h3><div class="field"><span class="ic">&#xE8B7;</span>...\ss-aud5\songs - ScoreShaper<span class="sp"></span><span class="link">Change&#8230;</span></div></div></div>
+  <div class="actionbar"><span class="btn">Preview</span><span class="btn acc">Process</span><span class="sp"></span><span class="btn ghost"><span class="ic">&#xE712;</span>More</span></div>
+ </div>
+ <div class="right">
+  <div class="infobar warn"><span class="ic" style="color:var(--warn)">&#xE7BA;</span><span style="flex:1"><b>The Demo saved 10 of your 12 songs.</b> Songs 11 and 12 were left out because of the Demo limit.</span><span class="btn acc">Buy the full version &#8211; USD 17</span></div>
+  <div class="card tablecard"><div class="inner">
+   <div class="cmd"><span class="chip ok"><span class="dot" style="background:var(--ok)"></span>Done 10</span><span class="chip neutral"><span class="dot" style="background:#777"></span>Left out 2</span><span class="chip"><span class="dot" style="background:#bbb"></span>Failed 0</span><span style="font-size:12px;color:var(--sub);margin-left:8px">48 parts, 1 s</span><span class="sp"></span><span class="btn"><span class="ic">&#xE838;</span>Open folder</span><span class="btn ghost icon ic">&#xE712;</span></div>
+   <table><tr><th style="width:34px"></th><th>Part</th><th>Bars</th><th>Section</th><th>Status</th><th>Key</th><th>Level</th></tr>
+    <tr class="grp"><td class="ic">&#xE70D;</td><td colspan="2">Demo Song 001</td><td colspan="2" style="font-weight:400;color:var(--sub)">5 parts</td><td style="font-weight:400">G/Em</td><td style="font-weight:400">1</td></tr>
+    <tr><td><span class="play ghost">&#xE768;</span></td><td>1</td><td>1&#8211;8</td><td>Intro</td><td><span style="color:var(--ok)" class="ic">&#xE73E;</span> Done</td><td></td><td></td></tr>
+    <tr><td><span class="play ghost">&#xE768;</span></td><td>2</td><td>9&#8211;16</td><td>Section A</td><td><span style="color:var(--ok)" class="ic">&#xE73E;</span> Done</td><td></td><td></td></tr>
+    <tr class="sel"><td><span class="play" style="background:#c42b1c">&#xE71A;</span></td><td><b>3</b></td><td>17&#8211;24</td><td>Section B</td><td><span style="color:var(--ok)" class="ic">&#xE73E;</span> Done</td><td></td><td></td></tr>
+    <tr><td><span class="play ghost">&#xE768;</span></td><td>4</td><td>25&#8211;32</td><td>Section A 2</td><td><span style="color:var(--ok)" class="ic">&#xE73E;</span> Done</td><td></td><td></td></tr>
+    <tr><td><span class="play ghost">&#xE768;</span></td><td>5</td><td>33&#8211;40</td><td>Chorus</td><td><span style="color:var(--ok)" class="ic">&#xE73E;</span> Done</td><td></td><td></td></tr>
+    <tr class="grp"><td class="ic">&#xE70D;</td><td colspan="2">Demo Song 002</td><td colspan="2" style="font-weight:400;color:var(--sub)">5 parts</td><td style="font-weight:400">G/Em</td><td style="font-weight:400">1</td></tr>
+    <tr class="grp"><td class="ic">&#xE70D;</td><td colspan="2">Demo Song 003</td><td colspan="2" style="font-weight:400;color:var(--sub)">5 parts</td><td style="font-weight:400">G/Em</td><td style="font-weight:400">2</td></tr>
+    <tr class="grp"><td class="ic">&#xE70D;</td><td colspan="2">Demo Song 004</td><td colspan="2" style="font-weight:400;color:var(--sub)">5 parts</td><td style="font-weight:400">G/Em</td><td style="font-weight:400">2</td></tr>
+    <tr class="grp"><td class="ic">&#xE70D;</td><td colspan="2">Demo Song 005</td><td colspan="2" style="font-weight:400;color:var(--sub)">5 parts</td><td style="font-weight:400">G/Em</td><td style="font-weight:400">2</td></tr>
+    <tr class="grp"><td class="ic">&#xE70D;</td><td colspan="2" style="color:var(--sub)">Demo Song 011</td><td colspan="2" style="font-weight:400;color:var(--warn)"><span class="ic">&#xE7BA;</span> Left out: Demo limit</td><td></td><td></td></tr>
+    <tr class="grp"><td class="ic">&#xE70D;</td><td colspan="2" style="color:var(--sub)">Demo Song 012</td><td colspan="2" style="font-weight:400;color:var(--warn)"><span class="ic">&#xE7BA;</span> Left out: Demo limit</td><td></td><td></td></tr>
+   </table></div>
+   <div class="now"><span class="btn acc icon ic" style="background:#c42b1c;border-color:#c42b1c">&#xE71A;</span><div style="width:190px"><b style="font-weight:600">Demo Song 001</b><div style="font-size:12px;color:var(--sub)">Part 3 &#183; Section B</div></div>
+    <div class="strip"><i style="left:6px;top:8px;width:34px;background:#2d82cb"></i><i style="left:48px;top:12px;width:24px;background:#2d82cb"></i><i style="left:84px;top:6px;width:40px;background:#2d82cb"></i><i style="left:140px;top:10px;width:30px;background:#2d82cb"></i><i style="left:190px;top:7px;width:52px;background:#2d82cb"></i><i style="left:260px;top:13px;width:28px;background:#2d82cb"></i><i style="left:320px;top:9px;width:44px;background:#2d82cb"></i><i style="left:6px;top:20px;width:60px;background:#542dcb"></i><i style="left:80px;top:22px;width:56px;background:#542dcb"></i><i style="left:160px;top:19px;width:70px;background:#542dcb"></i><i style="left:250px;top:23px;width:48px;background:#542dcb"></i><i style="left:6px;top:29px;width:90px;background:#d75dd3"></i><i style="left:120px;top:28px;width:80px;background:#d75dd3"></i><i style="left:230px;top:30px;width:70px;background:#d75dd3"></i><b style="left:205px"></b></div>
+    <span style="width:84px;text-align:right;font-variant-numeric:tabular-nums">0:12 / 0:22</span></div>
+  </div>
+ </div>
+</div>
+<div class="label">After: results (grouped by song, one Play per row, now-playing bar, notice with its own button)</div>
+</section>
+
+<!-- 3. Running and stopped -->
+<section class="page" id="p3">
+<div class="title"><span class="tile"></span>ScoreShaper<span class="wc">&#xE921;&#xE922;&#xE8BB;</span></div>
+<div class="head"><div class="logo ic">&#xE8D6;</div><div><div class="h-title">ScoreShaper</div><div class="h-sub">Cut, transpose and convert many songs at once</div></div><div class="sp"></div><span class="btn icon ic dis">&#xE897;</span><span class="btn icon ic dis">&#xE713;</span></div>
+<div class="body">
+ <div class="left">
+  <div class="card step" style="opacity:.55"><div class="num done ic" style="font-size:12px">&#xE73E;</div><div style="flex:1"><h3>Your songs</h3><div class="field"><span class="ic">&#xE8B7;</span>...\songs-many</div></div></div>
+  <div class="card step" style="opacity:.55"><div class="num done ic" style="font-size:12px">&#xE73E;</div><div style="flex:1"><h3>What to do</h3><div class="field">Every beat</div></div></div>
+  <div class="card step" style="opacity:.55"><div class="num done ic" style="font-size:12px">&#xE73E;</div><div style="flex:1"><h3>Where to save</h3><div class="field">...\songs-many - ScoreShaper</div></div></div>
+  <div class="actionbar"><span class="btn dis">Preview</span><span class="btn dis">Process</span><span class="sp"></span><span class="btn"><span class="ic">&#xE71A;</span>Stop after this song</span></div>
+ </div>
+ <div class="right">
+  <div class="card"><div style="display:flex;align-items:baseline;gap:12px"><span style="font-size:20px;font-weight:600">Making files&#8230; song 15 of 40</span><span class="sp"></span><span style="color:var(--sub);font-size:12px">19 s elapsed &#183; about 20 s left</span></div>
+   <div style="font-size:12px;color:var(--sub);margin:4px 0 10px">Now: Long run 09</div><div class="prog"><div style="width:38%"></div></div>
+   <div class="chips" style="margin-top:10px"><span class="chip ok"><span class="dot" style="background:var(--ok)"></span>Done 15</span><span class="chip"><span class="dot" style="background:#bbb"></span>Failed 0</span><span class="chip"><span class="dot" style="background:#bbb"></span>Left out 0</span></div></div>
+  <div class="card tablecard"><div class="inner">
+   <div class="cmd"><b>Finished so far</b><span class="sp"></span><span style="font-size:12px;color:var(--sub)">new rows appear here as each song finishes</span></div>
+   <table><tr><th style="width:34px"></th><th>Song</th><th>Parts</th><th>Status</th><th>Key</th></tr>
+    <tr><td><span class="play ghost">&#xE768;</span></td><td>Long run 14</td><td>160</td><td><span style="color:var(--ok)" class="ic">&#xE73E;</span> Done</td><td>G/Em</td></tr>
+    <tr><td><span class="play ghost">&#xE768;</span></td><td>Long run 13</td><td>160</td><td><span style="color:var(--ok)" class="ic">&#xE73E;</span> Done</td><td>G/Em</td></tr>
+    <tr><td><span class="play ghost">&#xE768;</span></td><td>Long run 12</td><td>160</td><td><span style="color:var(--ok)" class="ic">&#xE73E;</span> Done</td><td>G/Em</td></tr>
+    <tr><td><span class="play ghost">&#xE768;</span></td><td>Long run 11</td><td>160</td><td><span style="color:var(--ok)" class="ic">&#xE73E;</span> Done</td><td>G/Em</td></tr>
+    <tr><td><span class="play ghost">&#xE768;</span></td><td>Long run 10</td><td>160</td><td><span style="color:var(--ok)" class="ic">&#xE73E;</span> Done</td><td>G/Em</td></tr>
+   </table>
+   <div class="infobar info" style="margin-top:16px"><span class="ic" style="color:var(--accent)">&#xE946;</span><span style="flex:1"><b>After you stop:</b> the banner here reads &#8220;Stopped: 25 of 40 songs finished. 5 songs were cut off after some parts.&#8221; with the button &#8220;Run again&#8221;.</span></div>
+  </div></div>
+ </div>
+</div>
+<div class="label">After: while running (live rows, plain progress sentence, one Stop, settings dimmed)</div>
+</section>
+
+<!-- 4. Needs attention -->
+<section class="page" id="p4">
+<div class="title"><span class="tile"></span>ScoreShaper<span class="wc">&#xE921;&#xE922;&#xE8BB;</span></div>
+<div class="head"><div class="logo ic">&#xE8D6;</div><div><div class="h-title">ScoreShaper</div><div class="h-sub">Cut, transpose and convert many songs at once</div></div><div class="sp"></div><span class="btn icon ic">&#xE897;</span><span class="btn icon ic">&#xE713;</span></div>
+<div class="body">
+ <div class="left">
+  <div class="card step"><div class="num done ic" style="font-size:12px">&#xE73E;</div><div style="flex:1"><h3>Your songs</h3><div class="field"><span class="ic">&#xE8B7;</span>...\songs-err<span class="sp"></span><span class="link">Change&#8230;</span></div><div style="font-size:12px;color:var(--sub);margin-top:6px">7 songs found</div></div></div>
+  <div class="card step"><div class="num done ic" style="font-size:12px">&#xE73E;</div><div style="flex:1"><h3>What to do</h3><div class="field">Every 8 bars<span class="sp"></span><span class="ic">&#xE70D;</span></div></div></div>
+  <div class="card step"><div class="num done ic" style="font-size:12px">&#xE73E;</div><div style="flex:1"><h3>Where to save</h3><div class="field">...\songs-err - ScoreShaper<span class="sp"></span><span class="link">Change&#8230;</span></div></div></div>
+  <div class="actionbar"><span class="btn">Preview</span><span class="btn acc">Process</span><span class="sp"></span><span class="btn ghost"><span class="ic">&#xE712;</span>More</span></div>
+ </div>
+ <div class="right">
+  <div class="infobar err"><span class="ic" style="color:var(--err)">&#xEA39;</span><span style="flex:1"><b>5 of 7 songs could not be made.</b> Your original songs were not changed. The 2 that worked are listed below.</span><span class="btn">Show the 5</span></div>
+  <div class="card tablecard"><div class="inner">
+   <div class="cmd"><span class="chip ok"><span class="dot" style="background:var(--ok)"></span>Done 2</span><span class="chip err"><span class="dot" style="background:var(--err)"></span>Failed 5</span><span class="sp"></span><span class="btn"><span class="ic">&#xE838;</span>Open folder</span><span class="btn ghost icon ic">&#xE712;</span></div>
+   <table><tr><th style="width:34px"></th><th>Song</th><th>What happened</th><th></th></tr>
+    <tr class="sel"><td><span class="ic" style="color:var(--err)">&#xEA39;</span></td><td>Damaged file.gp</td><td colspan="2">This file is damaged or is not a song. Try opening it in Guitar Pro.</td></tr>
+    <tr><td><span class="ic" style="color:var(--err)">&#xEA39;</span></td><td>Damaged old file.gp5</td><td colspan="2">This file is damaged or is not a song. Try opening it in Guitar Pro.</td></tr>
+    <tr><td><span class="ic" style="color:var(--err)">&#xEA39;</span></td><td>Empty file.mid</td><td colspan="2">This file is empty. Nothing to read.</td></tr>
+    <tr><td><span class="ic" style="color:var(--err)">&#xEA39;</span></td><td>Locked song.atex</td><td>Another program is using this file. Close it, then press Process again.</td><td><span class="link">Try again</span></td></tr>
+    <tr><td><span class="ic" style="color:var(--err)">&#xEA39;</span></td><td>Not really midi.mid</td><td colspan="2">This file is not a MIDI file.</td></tr>
+    <tr class="grp"><td class="ic">&#xE70D;</td><td colspan="3">Good song A &#183; 5 parts &#183; G/Em</td></tr>
+    <tr class="grp"><td class="ic">&#xE70D;</td><td colspan="3">Good song B &#183; 5 parts &#183; G/Em</td></tr>
+   </table>
+   <div style="margin-top:12px;font-size:12px;color:var(--sub)">Failed songs come first. Technical detail of a row is in the details panel (select the row) and in the log file.</div>
+  </div></div>
+ </div>
+</div>
+<div class="label">After: a run with failures (red notice with a count and a button, plain reasons, failed first)</div>
+</section>
+
+<!-- 5. Narrow window -->
+<section class="page narrow" id="p5">
+<div class="title"><span class="tile"></span>ScoreShaper<span class="wc">&#xE921;&#xE922;&#xE8BB;</span></div>
+<div class="head" style="padding:0 16px"><div class="logo ic">&#xE8D6;</div><div class="h-title">ScoreShaper</div><div class="sp"></div><span class="btn">Buy the full version</span><span class="btn icon ic">&#xE897;</span><span class="btn icon ic">&#xE713;</span></div>
+<div style="padding:4px 16px 16px;display:flex;flex-direction:column;gap:10px;height:calc(100% - 88px)">
+ <div class="card" style="padding:10px 14px;display:flex;flex-direction:column;gap:8px">
+  <div style="display:flex;gap:10px;align-items:center"><span class="num done ic" style="font-size:11px;width:22px;height:22px">&#xE73E;</span><b style="width:110px;font-weight:600">Your songs</b><div class="field" style="flex:1;height:32px"><span class="ic">&#xE8B7;</span>...\ss-aud5\songs<span class="sp"></span><span class="link">Change&#8230;</span></div></div>
+  <div style="display:flex;gap:10px;align-items:center"><span class="num done ic" style="font-size:11px;width:22px;height:22px">&#xE73E;</span><b style="width:110px;font-weight:600">What to do</b><div class="field" style="flex:1;height:32px">Every 8 bars<span class="sp"></span><span class="ic">&#xE70D;</span></div></div>
+  <div style="display:flex;gap:10px;align-items:center"><span class="num done ic" style="font-size:11px;width:22px;height:22px">&#xE73E;</span><b style="width:110px;font-weight:600">Where to save</b><div class="field" style="flex:1;height:32px">...\songs - ScoreShaper<span class="sp"></span><span class="link">Change&#8230;</span></div></div>
+  <div style="display:flex;gap:8px"><span class="btn">Preview</span><span class="btn acc">Process</span><span class="sp"></span><span class="btn ghost"><span class="ic">&#xE838;</span>Open folder</span><span class="btn ghost icon ic">&#xE712;</span></div></div>
+ <div class="card tablecard" style="flex:1"><div class="inner" style="padding-top:8px">
+  <div class="cmd"><span class="chip ok"><span class="dot" style="background:var(--ok)"></span>Done 12</span><span class="chip"><span class="dot" style="background:#bbb"></span>Failed 0</span><span class="sp"></span><span style="font-size:12px;color:var(--sub)">60 parts &#183; 1 s</span></div>
+  <table><tr><th style="width:34px"></th><th>Part</th><th>Bars</th><th>Section</th><th>Status</th></tr>
+   <tr class="grp"><td class="ic">&#xE70D;</td><td colspan="4">Demo Song 001 &#183; 5 parts</td></tr>
+   <tr class="sel"><td><span class="play" style="background:#c42b1c">&#xE71A;</span></td><td>3</td><td>17&#8211;24</td><td>Section B</td><td><span style="color:var(--ok)" class="ic">&#xE73E;</span> Done</td></tr>
+   <tr><td><span class="play ghost">&#xE768;</span></td><td>4</td><td>25&#8211;32</td><td>Section A 2</td><td><span style="color:var(--ok)" class="ic">&#xE73E;</span> Done</td></tr>
+  </table></div>
+  <div class="now"><span class="btn acc icon ic" style="background:#c42b1c;border-color:#c42b1c">&#xE71A;</span><div style="width:150px"><b style="font-weight:600">Demo Song 001</b><div style="font-size:12px;color:var(--sub)">Part 3 &#183; Section B</div></div><div class="strip"><b style="left:150px"></b><i style="left:6px;top:8px;width:60px;background:#2d82cb"></i><i style="left:90px;top:20px;width:80px;background:#542dcb"></i><i style="left:200px;top:29px;width:80px;background:#d75dd3"></i></div><span style="width:84px;text-align:right">0:12 / 0:22</span></div></div>
+</div>
+<div class="label">After: smallest window 1000 x 660 (steps become three lines, nothing is cut off)</div>
+</section>
+
+<!-- 6. All settings page -->
+<section class="page" id="p6">
+<div class="title"><span class="tile"></span>ScoreShaper<span class="wc">&#xE921;&#xE922;&#xE8BB;</span></div>
+<div class="head"><span class="btn ghost icon ic">&#xE72B;</span><div class="h-title">All settings</div><div class="sp"></div><span class="btn">Reset to the preset</span><span class="btn acc">Done</span></div>
+<div class="body" style="gap:24px">
+ <div class="nav"><div><span class="ic">&#xE8B7;</span>Songs and files</div><div class="on"><span class="ic">&#xE8C6;</span>Split</div><div><span class="ic">&#xE8C8;</span>Duplicates</div><div><span class="ic">&#xE8D6;</span>Tracks</div><div><span class="ic">&#xE9E9;</span>Pitch</div><div><span class="ic">&#xE8A5;</span>Notation</div><div><span class="ic">&#xE8E5;</span>Output</div><div><span class="ic">&#xE8F1;</span>Library</div></div>
+ <div style="flex:1;max-width:760px">
+  <div class="infobar info" style="margin-bottom:12px"><span class="ic" style="color:var(--accent)">&#xE946;</span><span><b>Result:</b> every song is cut into parts of 8 bars. A part shorter than 4 bars joins the part before it.</span></div>
+  <h4>How each song is cut</h4>
+  <div class="row"><div class="t"><b>Cut into parts of</b><span>Choose how the cuts are made</span></div><div class="field" style="width:220px;height:32px">Every N bars<span class="sp"></span><span class="ic">&#xE70D;</span></div></div>
+  <div class="row"><div class="t"><b>Bars per part</b><span>How many bars go into each part</span></div><div class="num-in">8<span class="ic" style="font-size:10px">&#xE70E; &#xE70D;</span></div></div>
+  <div class="row"><div class="t"><b>Shortest part (bars)</b><span>A shorter part joins the part before it. Not used when it is the same as Bars per part.</span></div><div class="num-in">4<span class="ic" style="font-size:10px">&#xE70E; &#xE70D;</span></div></div>
+  <div class="row"><div class="t"><b>Keep repeats whole</b><span>Never cut inside a repeat block</span></div><div class="sw"></div></div>
+  <h4 style="margin-top:16px">Section names</h4>
+  <div class="row"><div class="t"><b>Use section markers from the song</b><span>Markers written in Guitar Pro start a new part and name it</span></div><div class="sw"></div></div>
+  <div class="row"><div class="t"><b>Detect sections</b><span>Only where the song has no markers</span></div><div class="sw" style="background:#8a8a8a"></div></div>
+ </div>
+</div>
+<div class="label">After: All settings as one page (same cards, one wording, a live result sentence)</div>
+</section>
+
+<!-- 7. Dialogs -->
+<section class="page" id="p7">
+<div class="title"><span class="tile"></span>ScoreShaper<span class="wc">&#xE921;&#xE922;&#xE8BB;</span></div>
+<div class="head"><div class="logo ic">&#xE8D6;</div><div class="h-title">ScoreShaper</div></div>
+<div class="scrim"></div>
+<div class="dialog" style="top:210px"><div class="b"><h2>Delete 20 results?</h2><div style="color:var(--sub)">These files are in <b style="color:var(--text)">...\songs - ScoreShaper</b>: 10 Guitar Pro, 10 MIDI and the reports. Your original songs and any other files stay. Deleted files cannot be restored.</div></div><div class="f"><span class="btn danger">Delete 20 files</span><span class="btn">Cancel</span></div></div>
+<div class="dialog" style="top:470px"><div class="b"><h2>ScoreShaper hit a problem</h2><div style="color:var(--sub)">Nothing in your songs was changed, and the app is still open. If it happens again, press <b style="color:var(--text)">Copy details</b> and send them with your message to the store page.</div></div><div class="f"><span class="btn">Copy details</span><span class="btn">Open log folder</span><span class="btn acc">Close</span></div></div>
+<div class="dialog" style="top:735px;width:640px"><div class="b" style="padding:16px 24px"><h2 style="font-size:16px;margin-bottom:8px">Quick start <span style="font-weight:400;color:var(--sub);font-size:12px">&#183; formatted page, links work, Esc closes</span></h2><div style="font-size:14px;line-height:1.5">1. <b>Choose your songs folder.</b> &#8230; &#160; <span class="link" style="font-size:14px">Open the full user guide</span></div></div></div>
+<div class="label">After: dialogs (same look as the rest, a clear main button, no raw system text)</div>
+</section>
+</body></html>

@@ -1,0 +1,69 @@
+{
+  "id": "U08",
+  "round": "r17",
+  "checked": [
+    "The songs at the places 267 (Death, Sacred Serenity), 558 (Killswitch Engage, Take This Oath), 849 (Porcupine Tree, Blackest Eyes) and 1140 (Yngwie Malmsteen, Disciples Of Hell): metres (7/4, 12/8, 5/4, 3/8), tempo marks also inside bars, repeats, tunings, voices, tuplets 3:2 and 5:4, bends with their points, ghosts, dynamics, empty bars",
+    "The guide: the whole Editor chapter, the score tools, saving, the piano roll and the audio input",
+    "Entering bar by bar: NoteEntry, EditorKeyActions, EditorToolbar, RhythmCommands (length, dot, tuplet, rest, tie, split, join, clear bar, empty space) and the refusals in empty bars and in bars that are too long",
+    "Rhythm against the click: ClickTrack in 7/4, 12/8 and 3/8, the tempo box, Tempo changes and tempo marks inside a bar",
+    "Bends to a quarter tone: GuitarBendCommand, BendGraph, GuitarBendTool, BendSimplifier, with the real bend points of the four songs",
+    "Which string was played, loudness and ghost notes: MoveToStringCommand, Select by criteria, NoteFilter, the ghost-note tool",
+    "The contest rules: one voice (Merge voices, Delete empty rests), sharps only (SpellingCommand, AccidentalCommand, Clean up, alphaTab's ResolveSpelling and the names GpifWriter writes), repeats written out (Repeat selected, Duplicate section, RepeatWriter and its preset), no hidden rests (Fill with rests, Song check, Select by criteria with Rests, EmptySpaceFile)",
+    "The last mistakes: Song check with all its kinds run on the four songs with the shared copy of the rules (0 to 5 lines each, all of them true), Fix all, Compare, MusicReader",
+    "Handing in: EditorSaving, SongSaver, EmptySpaceFile",
+    "Counts over all 1,162 songs: first voices that hold nothing in a bar (678 songs, 210,556 bars), notes C and F on tracks with strings (1,137 songs, 930,510 of 5,903,912 notes)"
+  ],
+  "already_known": [
+    "R6-U09-001",
+    "R2-B05-001",
+    "R10-L03-002",
+    "R7-H11-002",
+    "R7-H11-003",
+    "R17-W05-003",
+    "R7-H02-006",
+    "R1-C01-003",
+    "R1-C09-011",
+    "R7-U08-002",
+    "R3-D09-006",
+    "R1-C12-004",
+    "R2-U08-003",
+    "R3-U03-004",
+    "R15-U08-001",
+    "R2-B15-004",
+    "R9-VK18-001",
+    "R11-M10-001"
+  ],
+  "not_checked": [
+    "No app was started and nothing was drawn or played: the drawn names follow from alphaTab's code and the shared copy of its rule",
+    "How Guitar Pro itself shows a saved note whose stored name does not fit its string and fret",
+    "Whether spelling a whole song at once is slow: each note is its own small command, but no time was measured",
+    "The Audio page with these four songs as recordings: only the guide was read, no recording was turned into a tab"
+  ],
+  "findings": [
+    {
+      "id": "R17-U08-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Spell sharp on a selection also renames the natural notes: every C becomes B sharp and every F becomes E sharp, and Spell flat turns E into F flat and B into C flat",
+      "problem": "Someone who has to hand in a tab with sharps only selects a bar or a track and chooses Spell sharp. The black keys are then written with sharps, as wanted. But every C in the selection is drawn as B sharp and every F as E sharp, on another line of the staff and with a sharp sign. Spell flat does the same to E and B: they become F flat and C flat. The sound is right, the reading is not, and nothing says so. In 'Killswitch Engage - Take This Oath', tuned down to C, 2,276 of the 5,321 notes on tracks with strings are a C or an F. Of the 1,162 real songs 1,137 have such notes, 930,510 in all, about one note in six. The only way round is to pick the black keys yourself.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorMenu.cs:407-424 (Spell) makes one SpellingCommand for every note of the selection, and src/GuitarProWizard.Core/Editing/PitchCommands.cs:181-203 (SpellingCommand.Check and Change) sets the asked sign on it without looking at the pitch. The menu lines are at src/GuitarProWizard.Core/Editing/EditorMenu.cs:128-129, the keys Ctrl+9 and Ctrl+7 at src/GuitarProWizard.Core/Editing/EditorKeys.cs:499-500. While drawing, alphaTab 1.8.4 (AlphaTab.Model/ModelUtils.cs:1006, ResolveSpelling) takes the spelling that has the forced sign whenever its list has one for this pitch. The list (_spellingCandidates in the same file) has B sharp for C, E sharp for F, F flat for E and C flat for B; D, G and A have none and stay. Worked through with the shared copy of this rule (rules10/file-pitch-names.mjs), without a key signature: 60 with a forced sharp gives B#, 65 gives E#, 64 with a forced flat gives Fb, 71 gives Cb. In song 558, track Adam D., bar 1, the second chord is C and F (fret 5 on the two lowest strings): after Spell sharp it reads B sharp and E sharp. The neighbouring tool Show accidental does look at the pitch (src/GuitarProWizard.Core/Editing/AccidentalCommand.cs:78-87, SignOf: a natural sign for a white key). The tests do not see it: tests/GuitarProWizard.Tests/Editing/Stage3/Stage3RespellTests.cs:18-19 uses only the black keys F#, G#, A# and C#, and tests/GuitarProWizard.Tests/Editing/EditorMenuTests.cs:202 only asks that every note of the bar has the forced sharp. The guide promises only that the selected notes are respelled and the sound does not change (docs/manual/guide.md:664).",
+      "how_to_see": "Open 'Killswitch Engage - Take This Oath', track Adam D., show the staff, right-click bar 1, Bar, Select bar, then Note > Spell sharp. The chord on fret 5 (C and F) is now drawn as B sharp and E sharp.",
+      "root_cause": "The command forces the sign on every selected note and does not ask whether the note is a black key, so alphaTab looks for a name with that sign also for the natural notes.",
+      "fix": "In EditorMenu.Spell, when more than one note is selected and the choice is sharp or flat, change only the notes on black keys. A selected natural note that carries a forced sign of the other kind (an F flat when sharps are asked) goes back to the mode Default; every other natural note stays as it is. When this leaves nothing to change, refuse with a sentence: 'The selected notes are natural notes: they need no sharp.' (or flat). One single note keeps today's behaviour, so an E sharp or a C flat can still be written on purpose. Move the list of black keys out of AccidentalCommand into one small helper that both use. Count by the written pitch (the note's display value), because a staff with a written pitch shows another note than it sounds. Build it after R2-B15-004 (SS-QB-C05-B18), which changes the same command for tracks without strings. Tests: a bar with C, C#, F and Bb spelled sharp draws C, C#, F and A#, and spelled flat C, Db, F and Bb; E and B stay under Spell flat; an F flat in a selection becomes E under Spell sharp; a single C can still become B sharp; the sound is the same and one Undo takes it back; a selection of natural notes only is refused. Correct tests/GuitarProWizard.Tests/Editing/EditorMenuTests.cs:202, which wants the forced sharp on every note. Add to docs/manual/guide.md:664: 'In a selection only the black keys change; on one single note you can also write E sharp, B sharp, F flat or C flat.'",
+      "open_task": null,
+      "question": {
+        "text": "What should Spell sharp and Spell flat do with natural notes such as C and F?",
+        "options": [
+          "Leave them alone in a selection, but still allow E sharp or B sharp on one single note",
+          "Leave them alone always",
+          "Keep it as it is and only say so in the guide"
+        ],
+        "chosen": "Leave them alone in a selection, but still allow E sharp or B sharp on one single note",
+        "why": "Nobody who respells a passage wants its natural notes renamed, and the rare E sharp or C flat that a key needs can still be written by hand.",
+        "owner_question": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "id": "Q09",
+  "round": "r14",
+  "checked": [
+    "All about 160 registered tools were listed with a script from src/GuitarProWizard.Core/Editing/EditorTools.cs and the field lists: start values, StartWith, ForgottenKeys, NoTrial and questions. Each was read for what OK does at once with the first values.",
+    "All places that ask a question (every call of Dialogs.Ask, AskThreeWay, AskName, AskReplaceSettings and the small number windows) with title, body, button words, red or blue, Enter, Escape and X: src/GuitarProWizard.App/Dialogs.cs, src/GuitarProWizard.App/DialogWindow.xaml.cs, src/GuitarProWizard.Core/Help/DialogText.cs.",
+    "Enter is Cancel in every yes/no question and in every three-way question; Escape and the X give Cancel everywhere. This is right.",
+    "Texts of the questions: save over, leave, rename, replace, delete a song, restore a backup copy, delete results, copies to the Recycle Bin, very big run, reset of settings and keys, presets, patterns, scales, kits, tunings, parts, templates, tracks, tuning, capo, sound, pickup bar, audio file, audio export, closing during a run and while watching.",
+    "Windows confirmed at once: New song, Add track, Sound, Export, Export as audio, Print, Tuning, My scales, Kit map, Preset name, Parts, Tempo changes, Song check, Scale finder, Chord library, Tuner and the tool window.",
+    "What happens to a file that is replaced: src/GuitarProWizard.Core/Editing/SongSaver.cs and SongFiles.cs (Recycle Bin, said in the question), src/GuitarProWizard.Core/Batch/PartWriter.cs and src/GuitarProWizard.App/Sound/AudioExportJob.cs (for good, not said)."
+  ],
+  "already_known": [
+    "R1-C08-006", "R1-C08-011", "R1-C14-005", "R1-C14-011", "R1-C18-002", "R1-C18-003", "R1-C18-012", "R1-C18-013", "R1-C18-018", "R1-U06-005", "R1-U06-010", "R1-U10-008", "R2-B17-002", "R3-D04-003", "R4-E09-008", "R5-F14-003", "R6-G07-001", "R6-G15-007", "R9-U07-002", "R10-U01-002", "R11-U02-003", "R12-U06-001", "R13-P18-001", "R13-U06-002", "R13-VU06-001"
+  ],
+  "not_checked": [
+    "Nothing was run: how the questions look (length of a long bold title, line breaks) was judged from the code only.",
+    "The Windows file windows of the MIDI, MusicXML and text tab exports ask about replacing with Windows' own words; those were not seen.",
+    "The Chord box, Text and Details windows and the pages of All settings were not read line by line for their first values; Song information and Text were covered by earlier rounds."
+  ],
+  "findings": [
+    {
+      "id": "R14-Q09-001",
+      "area": "data-loss",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The 'Replace' questions of a run, an audio export and all saved items do not say that the old one is gone for good",
+      "problem": "When the Editor saves over a song, the question says that the old version goes to the Recycle Bin. So the user learns that ScoreShaper keeps what it replaces. 'Run again and replace' only asks 'Make the files again and replace the ones already in the save folder?', and there the old files are deleted for good, also a part that he corrected in the Editor. The same is true for a sound file that is replaced by an export, and for a preset, a scale, a kit or a saved pattern: the question says that the name already exists, not that the old one cannot be brought back. For Delete the same windows do say 'This cannot be undone.'",
+      "proof": "The Editor: src/GuitarProWizard.Core/Editing/EditorSaving.cs:53 (SaveOverQuestion) and src/GuitarProWizard.Core/Editing/EditorFileActions.cs (ReplaceQuestion) always name the fate, 'goes to the Recycle Bin' or 'deleted for good'. The run: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:978 (RunAgainAndReplaceAsync) asks the sentence above with the blue button 'Replace files', then :679 (RunBatchAsync) sets Overwrite; src/GuitarProWizard.Core/Batch/PartWriter.cs:303 (WriteValidated) does File.Move(temporaryPath, finalPath, overwrite: true), so nothing goes to the Recycle Bin and there is no Undo. The parts can be edited: 'Open in the Editor' on a result row (src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:66) and Save over it. Audio: src/GuitarProWizard.Core/Editing/EditorAudioExport.cs:87 (TakenQuestion) and src/GuitarProWizard.App/Sound/AudioExportJob.cs:96 (File.Move with overwrite). Saved items: src/GuitarProWizard.App/ToolDialog.Saved.cs:59, src/GuitarProWizard.App/MyScalesWindow.xaml.cs:69, src/GuitarProWizard.App/KitMapWindow.xaml.cs:107 and src/GuitarProWizard.App/ViewModels/MainViewModel.cs:275 end with '... with this name already exists.'; the stores write the new value over the old one (for example src/GuitarProWizard.Core/Editing/BendPresetStore.cs:49). docs/manual/guide.md:83-85 speaks of Overwrite and does not say it either. R13-VU06-001 is about two Delete questions, R14-Q06-001 about how many songs the button makes again; neither names what becomes of replaced things.",
+      "how_to_see": "Process a song, open a part from the results in the Editor, change a note, Save, Save over it. Press Process again, then 'Run again and replace' and 'Replace files'. The changed part is gone and the Recycle Bin holds only the version from before your change.",
+      "root_cause": "Each Replace question writes its own text; only the two in the Editor's file code have a rule that the fate must be named.",
+      "fix": "Say it in the second paragraph. Run: 'The old files are replaced for good, also parts you changed in the Editor. To keep them, move them away first or use Delete results, which puts them in the Recycle Bin.', with the red button (removesFiles: true) and the save folder's path; put the text into Core beside RunSizeNotices, together with the number that R14-Q06-001 asks for. Audio: 'The old file is replaced for good.' Saved items: '... with this name already exists. The old one cannot be brought back.' in one shared Core method for the four places. Add half a sentence to docs/manual/guide.md:84 at Overwrite and :736 at Replace. Test: every Replace question text of Core contains 'for good', 'Recycle Bin' or 'cannot be brought back'.",
+      "open_task": null,
+      "question": {
+        "text": "What should happen to files that a run replaces?",
+        "options": [
+          "They are replaced for good as today, and the question says so",
+          "They go to the Recycle Bin first"
+        ],
+        "chosen": "They are replaced for good as today, and the question says so",
+        "why": "A run can replace tens of thousands of files that can be made again, and the Recycle Bin needs a few hundredths of a second for each; saying it is enough for the few parts that were edited.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R14-Q09-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Export puts Guitar Pro and MIDI files into the songs folder at the first press, and the next run or the watch folder cuts them up as new songs",
+      "problem": "The Export window opens with Guitar Pro, 'All tracks' and the folder of the open song. Whoever presses Export at once gets 'Song - All tracks.gp' beside 'Song.gp' in the songs folder; with four parts ticked there are four more files. The next Process takes every one of them for a song of its own: it is cut, counted and listed, and the results hold the same riffs two or more times. When Watch folder is on, this happens a few seconds after the export. Nothing in the window or in the line 'Exported Song - All tracks.gp.' says so.",
+      "proof": "src/GuitarProWizard.App/ExportWindow.xaml:19 (Guitar Pro is chosen) and :70 (Export is the default button), src/GuitarProWizard.App/ExportWindow.xaml.cs:46 (All tracks is ticked) and :32 (the folder it is given). src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:42 gives ExportFolder(), which is the folder of the open song (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2049). src/GuitarProWizard.Core/Editing/EditorExport.cs:221-229 (WriteSongFiles) writes 'Song - Part.gp' or '.mid' there. src/GuitarProWizard.Core/Loading/SourceScanner.cs:35 leaves out only the save folder and :93 adds every file with a chosen ending; .gp and .mid are both in the start list (src/GuitarProWizard.Core/Settings/WizardSettings.cs:116). The file is no exact copy of the song, and Skip same music is off at first (src/GuitarProWizard.Core/Settings/WizardSettings.cs:272). Watch: src/GuitarProWizard.Core/Watching/FolderWatcher.cs:44 and :55 (IsSongFile) take it too. Export as audio does it another way: it starts in the save folder (src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:183-184). docs/manual/guide.md:680 names the start folder but not what follows. R2-U08-002 speaks of this folder only for songs with unchecked notes and warns only for those; R1-U01-001 is about old results folders.",
+      "how_to_see": "Open a song of the songs folder in the Editor, File, Export…, press Export. Go to Start: the number of songs is one higher, and Preview lists 'Song - All tracks.gp' as a song.",
+      "root_cause": "The start folder was chosen for PDF and pictures, which a run never reads; for Guitar Pro and MIDI the same folder is the input of the runs.",
+      "fix": "Keep the start folder and say it where the person decides: when Guitar Pro or MIDI is chosen and the folder lies in the songs folder (and not in the save folder), show one grey line under the folder box: 'This is your songs folder: Process reads these files as songs too.' Put the test (format, folder, songs folder, save folder, Include subfolders, file types) into EditorExport as one method that uses SourceScanner.IsSameOrInside; the same method can give the sentence for Export as MusicXML and Export selection MIDI after the export. Add the sentence to docs/manual/guide.md:680. Tests: Guitar Pro in the songs folder gives the line; PDF, another folder, the save folder, and a subfolder with Include subfolders off give none.",
+      "open_task": null,
+      "question": {
+        "text": "Where should the Export window start for Guitar Pro and MIDI files?",
+        "options": [
+          "In the song's folder as now, with a line that says a run reads these files too",
+          "In the folder Made by ScoreShaper, as Export as audio does"
+        ],
+        "chosen": "In the song's folder as now, with a line that says a run reads these files too",
+        "why": "The guide promises the song's folder, people look for the file beside the song, and some want the part to be processed.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R14-Q09-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Deleting the open song asks whether to save its changes first, saves them, and then moves the saved song to the Recycle Bin",
+      "problem": "The song on the screen has changes, and the user chooses Delete song…. He answers 'Move Song.gp to the Recycle Bin?' with the red button. Then comes 'Save changes to Song.gp? If you do not save, the changes are lost.' Whoever presses Save is asked a third time, 'Save over Song.gp?', and after that the song is deleted all the same. He may well think that Save has kept the song. The Recycle Bin then holds two files with the same name and place, the old and the new one. The same questions come when another song is renamed to the name of the open song and replaces it.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorFileActions.cs:114 (Delete) asks DeleteQuestion, then at :133 calls questions.LeaveOpenSong() when the song is open, and at :138 deletes the path whatever the answer was (only Cancel stops it). src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs:79 gives ConfirmLeave for it. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1953 (ConfirmLeave) asks 'Save changes to ...?' with Save, Don't save and Cancel (:1963-1974), and Save runs SaveTo on the same path, which asks 'Save over ...?' (:2020, SaveAfterWarning) and writes the file, the old one going to the Recycle Bin. Back in Delete the file just written goes there too, and src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs:99 closes the song. Rename with Replace: src/GuitarProWizard.Core/Editing/EditorFileActions.cs:96 and :102. The case of renaming the open song itself was already freed from this question (commit 1f2282cc). docs/manual/guide.md:1240-1243 does not mention it, and tests/GuitarProWizard.Tests/Editing/EditorFileActionsTests.cs only answers the question with yes or no.",
+      "how_to_see": "Open a copy of a song, change a note, File, Delete song…, Move to Recycle Bin, Save, Save over it. The song is closed, its file is gone from the folder, and the Recycle Bin holds it twice.",
+      "root_cause": "Delete uses the question for leaving a song, whose text and Save button only make sense when the file stays.",
+      "fix": "Ask once. EditorFileActions gets told whether the open song has unsaved changes; DeleteQuestion and ReplaceQuestion then add 'Your unsaved changes to it are lost.' to their second paragraph, and LeaveOpenSong is not called any more. A take that is being recorded is ended first, as ConfirmLeave does. Whoever wants the changes presses Cancel and saves. Tests in EditorFileActionsTests: deleting the open song with changes asks one question that names the changes, Cancel leaves file and song, yes deletes; the same for Rename with Replace; without changes the text is as today.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q09-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'3 notes cannot keep their sound … Keep the frets instead?' does not say that with Yes every note of the track sounds different",
+      "problem": "The user wants another tuning or a capo and has chosen to keep the sound. When a few notes do not fit, ScoreShaper names them: '3 notes cannot keep their sound (bar 4 beat 1, …). Keep the frets instead?' It reads as if only these three notes kept their frets. In truth all notes of the track stay on their frets and the whole part sounds higher or lower, out of tune with the other tracks. The question does not say this, nor that Undo brings it back. All of it stands in one bold line without a second paragraph, unlike the other questions.",
+      "proof": "src/GuitarProWizard.Core/Editing/TuningCommands.cs:165-178 (QuestionFor) writes the sentence with only the notes that do not fit. After Yes src/GuitarProWizard.Core/Editing/TuningWindowState.cs:170-175 (Apply) and src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:433 (SetCapo) run the change again with TuningKeep.Frets for the whole track (SetCapoCommand hands it to SetTuningCommand, TuningCommands.cs:313); in src/GuitarProWizard.Core/Editing/TuningCommands.cs:58 no note is placed again with that choice, so every note follows the new strings. The guide does say it, but at the choice in the window: docs/manual/guide.md:565 'every note stays where it is and sounds different'; the capo box in Details has no such choice beside it. src/GuitarProWizard.Core/Help/DialogText.cs:12 (Split) finds no '? ' and no second paragraph, so the whole text is the title. The tool window asks the same through src/GuitarProWizard.Core/Editing/ToolRunner.cs:287. Tests fix today's words: tests/GuitarProWizard.Tests/Editing/TuningCommandTests.cs:85, TuningWindowStateTests.cs:264, EditorSidePanelTests.cs:260. R1-U06-010, R6-U06-005 and R10-U01-002 change which notes are named and when the question is asked, R6-G15-007 the colour of the button; none adds what Yes does to the other notes.",
+      "how_to_see": "A guitar track with one low E2: Details, Capo 2. The question names one note. Press Keep the frets: all notes of the track sound a whole tone higher.",
+      "root_cause": "The refusal sentence of the command is used as the question, with a short closing question added; what Yes does was never put into words.",
+      "fix": "Make the question in two paragraphs, title 'Keep the frets instead?' and body '3 notes cannot keep their sound (bar 4 beat 1, …). With the frets kept, every note of this track sounds different. Undo takes it back.' Do it in TuningCommands.QuestionFor so that the tuning window, the Tuning tool and the capo box all get it, and let WithoutQuestion still give the first sentence for the caller that cannot ask. Build it together with the task for R1-U06-010 and R10-U01-002, which rewrite the same sentence. Tests: the three tests above with the new text; DialogText.Split gives the title 'Keep the frets instead?'.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q09-005",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Changing the sound of a track asks a long question in Details and none in the Track menu, although nothing is lost and Undo takes it back",
+      "problem": "Choose another sound for a track with notes in the Details panel, and a box comes: 'The track Guitar has notes, so its strings, tuning and staff stay as they are and only its sound becomes Piano. Change the sound?', all in bold letters. Nothing is lost here and one Undo takes it back, so there is nothing to decide. Do the same with Sound… in the Track menu and it is done without a question. Trying three sounds one after the other in Details means three boxes.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:394-409 (SetInstrument): with notes in the track it calls confirm with InstrumentQuestion (:413) before SetInstrumentCommand; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:84 shows it with 'Change the sound'. src/GuitarProWizard.Core/Editing/EditorMenu.cs:316-323 (ChangeSound) applies ChangeSoundCommand right after the list, without a question. Both commands are one undo step and leave notes, strings and tuning as they are (src/GuitarProWizard.Core/Editing/TrackCommands.cs:320 and :418; only a track without notes gets other strings, and there no question comes). src/GuitarProWizard.Core/Help/DialogText.cs:12 makes the whole text the bold title, because it has one paragraph and no '? ' inside. The question can even be answered with yes and the change then refused (range check in SetInstrumentCommand.Apply, src/GuitarProWizard.Core/Editing/TrackCommands.cs:339; R1-U06-003). docs/manual/guide.md:324-325 describes the line in the Track menu and names no question. The question is pinned by tests/GuitarProWizard.Tests/Editing/EditorSidePanelTests.cs:98; no decision for it was found in HANDOFF.md, SPEC.md or known.tsv.",
+      "how_to_see": "Open a song, Details, Track, Sound: choose another guitar. A box comes. Undo. Track menu, Sound…, choose the same one, Change: no box.",
+      "root_cause": "The two ways to change a sound were built at different times with two commands, and only the older one asks.",
+      "fix": "Take the question away in EditorSidePanel.SetInstrument and say the same after the change in the Editor's grey line: 'Only the sound changed; strings, tuning and staff stay as they are.' Remove InstrumentQuestion and the confirm parameter with its line in EditorViewModel. Build it with R1-U06-003, which makes both ways follow one range rule. Tests: choosing a sound for a track with notes makes one undo step at once and gives the sentence; Undo brings the old sound back.",
+      "open_task": null,
+      "question": {
+        "text": "Should a new sound for a track with notes be confirmed?",
+        "options": [
+          "No question in either place, a short line says what stayed",
+          "The same short question in both places"
+        ],
+        "chosen": "No question in either place, a short line says what stayed",
+        "why": "Undo takes it back in one step, and people try several sounds in a row; questions that never matter teach people to press yes without reading.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R14-Q09-006",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Save as preset and Save as template close their name window before the check whether the name is taken, so the typed name is lost",
+      "problem": "In 'Save as preset' the user types a name that he already has. The window closes, then comes 'Replace the saved preset …?'. When he presses Cancel because he wants to change the name a little, the name window does not come back: nothing is saved, and he must open it and type everything again. With 'Save as template…' it is the same: the window closes, and a red line above the music says 'A template named … is saved already. Type another name', but there is no box any more to type it in. For the names it refuses at once, both windows stay open.",
+      "proof": "Preset: src/GuitarProWizard.App/PresetNameWindow.xaml.cs (OnSaveClick) closes the window when checkName finds nothing, with the comment 'A name that cannot be used keeps the window open with the reason, so nothing has to be typed again'; the replace question comes only after that in src/GuitarProWizard.App/ViewModels/MainViewModel.cs:275 (TrySavePreset), and No returns false with the window gone. Template: src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:220 (SaveAsTemplate) asks the name with TemplateStore.NameProblem, which checks the letters and the four ready names only; the taken name is found after the window has closed, in src/GuitarProWizard.Core/Editing/TemplateStore.cs:72-76 (Save), and shown as a notice (EditorViewModel.Export.cs:228). The tool window, My scales and the Kit map ask while the name still stands in the box (src/GuitarProWizard.App/ToolDialog.Saved.cs:59, src/GuitarProWizard.App/MyScalesWindow.xaml.cs:69, src/GuitarProWizard.App/KitMapWindow.xaml.cs:107). R1-C18-013 (Enter saves a second preset) and R4-E01-002 (the words when a template is renamed) are other faults in these windows.",
+      "how_to_see": "File, Save as template…, type 'Rock', Save. Do it again with 'Rock': the window is gone and the red line asks for another name.",
+      "root_cause": "The check for a taken name is made by the code that saves, not by the check the window runs before it closes.",
+      "fix": "Template: give the window a check that also knows the taken names, one method in TemplateStore that Save and the window both use (the same method R4-E01-002 asks for), so the sentence stands in the window. Preset: ask 'Replace …?' from OnSaveClick of PresetNameWindow before the window closes, through a function given to the window; Cancel keeps the window and the name. Tests: the template check refuses a taken name in any letter case and takes a free one; for the preset a small Core method that says whether a name needs the question.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q09-007",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Tempo changes window always starts on bar 1, so a tempo typed at once changes the beginning of the song, not the place you are at",
+      "problem": "The user is at bar 40, where the chorus starts with a tempo of its own, and opens Tempo changes… to correct it. The window has bar 1 chosen and the keyboard already stands in the tempo box. He types 140 and presses Enter: now the song starts with 140, and bar 40 is as before. The change happens far above the place on the screen, so he may not see it. The Tempo window opens for the bar of the cursor.",
+      "proof": "src/GuitarProWizard.App/TempoChangesWindow.xaml.cs:21 calls ShowRows(null), and :25-34 (ShowRows) then takes the first row; :37 (OnRowPicked) puts its tempo in the box and selects it, :22 gives the box the keyboard, and :46 (OnTempoKeyDown) lets Enter press Change for the chosen row. The first row is always bar 1 (src/GuitarProWizard.Core/Editing/TempoChangesWindowState.cs, ReadRows: 'startMark is not null || bar == 0'). The state has the cursor (its EditorScreen) and does not use it. Compare src/GuitarProWizard.Core/Editing/TempoTool.cs:34 and :55 (BarOf: the bar of the cursor). docs/manual/guide.md:657 says 'Pick a row, type a tempo and press Change' and not where it starts. R4-E09-008 is about the jump to the first row after Remove, R9-U07-002 about the first number of Tempo ramp.",
+      "how_to_see": "Open a song with a tempo change in bar 40, put the cursor in bar 40, Tools, Song, Tempo changes…, type 140, Enter. Go to bar 1: the tempo there is 140.",
+      "root_cause": "The window shows its list like a table and does not take the cursor's place, as the other tempo windows do.",
+      "fix": "TempoChangesWindowState gets a StartBar: the last listed row whose bar is not after the cursor's bar, the tempo that is in force there; the window calls ShowRows(state.StartBar). R4-E09-008 can use the same rule for the row after Remove. Say in docs/manual/guide.md:657 that the list starts on the tempo at the cursor. Tests: tempos in bars 1, 20 and 40 with the cursor in bar 1, 25, 40 and 60 give 1, 20, 40 and 40; with more than 400 tempos and the cursor behind them the last listed row.",
+      "open_task": null
+    }
+  ]
+}

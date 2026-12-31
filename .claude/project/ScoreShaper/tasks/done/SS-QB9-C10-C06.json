@@ -1,0 +1,368 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB9-C10-C06",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1033460977499,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T16:47:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "a2b87a51",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T09:41:11Z",
+      "updated_at": "2026-12-27T17:02:35Z",
+      "completed_at": "2026-12-27T17:02:35Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "a2b87a51"
+  },
+  "task": {
+    "title": "Fix 3 small functional issues: Chop notes in 3 parts writes a triplet only when the note starts on certain beats, else a crooked rhythm (6 and 12 parts at fewe…",
+    "objective": "R9-K01-003: Let RollOperations.Chop hand over the groups: for each cut note one group of three from the note's own start for 3 parts, two for 6, four for 12. RollChangeCommand passes them to LayoutPlanner, and FindTupletCells adds them after the kept groups, when they lie inside one bar and overlap no kept group and NotesFillExactly holds; after that GridCells looks for the grid's groups as today. A note over a bar line stays as today. Tests: a quarter on the second eighth of a 4/4 bar in 3 parts, a quarter on the second 1/16 in 6 parts and on the second 1/32 in 12 parts, a half on beat 2 in 3 parts and on the second eighth in 6 parts, a quarter on the second eighth of a 7/8 bar, two selected notes with different starts, a chord; each time every new beat has 3:2 and the bar is full; the test for beat 1 stays; one undo gives the same bytes. R9-K05-008: In SnappedMoveTicks return the raw distance only when Alt is held and the staff has no drum rows. Test: a hit dragged with Alt by less and by more than half a step lands on the old or the next grid step, and a slanted drag to another row keeps its time. R9-VK05-001: Keep the place of the press. In DraggedTick leave the point's own tick as it is until the mouse has moved sideways by the same small distance as for notes (the lock of SnappedMoveTicks, put into one helper); then take the place on the grid as now. In UpdateCurveDrag count the height from the point's old value plus the rows moved since the press, then snap it to a quarter tone or a semitone as now; a height that has not moved by a step stays as it was. Tests: a point at 320 on the 1/16 grid dragged straight up keeps 320; pressed 5 pixels above its middle and dragged only sideways it keeps its value; dragged sideways by a step it lands on the grid line; the tests of today stay as they are.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-K01-003, R9-K05-008, R9-VK05-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Rhythm.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRhythmGraceTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Drums.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollDrumTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Point.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollCurveTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R9-K01-003 (low, functional): Chop notes cuts a quarter on a beat into a clean triplet. The same quarter that starts on an 'and', or a half note on beat 2, gives three notes with odd tied lengths instead of a triplet. They sound right in the app, but the score cannot be read. In a Guitar Pro file, which does not keep the exact times, they also sound uneven. Fix: Let RollOperations.Chop hand over the groups: for each cut note one group of three from the note's own start for 3 parts, two for 6, four for 12. RollChangeCommand passes them to LayoutPlanner, and FindTupletCells adds them after the kept groups, when they lie inside one bar and overlap no kept group and NotesFillExactly holds; after that GridCells looks for the grid's groups as today. A note over a bar line stays as today. Tests: a quarter on the second eighth of a 4/4 bar in 3 parts, a quarter on the second 1/16 in 6 parts and on the second 1/32 in 12 parts, a half on beat 2 in 3 parts and on the second eighth in 6 parts, a quarter on the second eighth of a 7/8 bar, two selected notes with different starts, a chord; each time every new beat has 3:2 and the bar is full; the test for beat 1 stays; one undo gives the same bytes."
+      },
+      {
+        "id": "FR-002",
+        "description": "R9-K05-008 (low, functional): It was decided that hits on a drum track always snap to the grid. Drawing a hit follows this, also with Alt held. Dragging a hit with Alt held does not: it goes to the exact place of the mouse. Even when you only want another drum and drag it up or down, the hit also moves in time by whatever the mouse moved sideways. Fix: In SnappedMoveTicks return the raw distance only when Alt is held and the staff has no drum rows. Test: a hit dragged with Alt by less and by more than half a step lands on the old or the next grid step, and a slanted drag to another row keeps its time."
+      },
+      {
+        "id": "FR-003",
+        "description": "R9-VK05-001 (low, functional): With the Point tool you drag a point of a bend up to make the bend higher. The mouse goes straight up, but the point also jumps sideways to the nearest line of the grid, so the bend rises earlier or later than before. On the starting grid the jump is up to a 1/32 note, on a coarser grid more, and the point can be pushed right beside the next one. The other way round, a point that is taken a few pixels above or below its middle and dragged only sideways bends a quarter tone more or less. The guide only says that a point snaps to a quarter tone. Points of bends in real songs are seldom on the grid: in the 879 older Guitar Pro songs 31,147 of 50,520 inner points lie beside the 1/16 grid, in 685 songs. The faint curve shows it during the drag, and one Undo takes it back. Fix: Keep the place of the press. In DraggedTick leave the point's own tick as it is until the mouse has moved sideways by the same small distance as for notes (the lock of SnappedMoveTicks, put into one helper); then take the place on the grid as now. In UpdateCurveDrag count the height from the point's old value plus the rows moved since the press, then snap it to a quarter tone or a semitone as now; a height that has not moved by a step stays as it was. Tests: a point at 320 on the 1/16 grid dragged straight up keeps 320; pressed 5 pixels above its middle and dragged only sideways it keeps its value; dragged sideways by a step it lands on the grid line; the tests of today stay as they are."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R9-K01-003: Let RollOperations.Chop hand over the groups: for each cut note one group of three from the note's own start for 3 parts, two for 6, four for 12. RollChangeCommand passes them to LayoutPlanner, and FindTupletCells adds them after the kept groups, when they lie inside one bar and overlap no kept group and NotesFillExactly holds; after that GridCells looks for the grid's groups as today. A note over a bar line stays as today. Tests: a quarter on the second eighth of a 4/4 bar in 3 parts, a quarter on the second 1/16 in 6 parts and on the second 1/32 in 12 parts, a half on beat 2 in 3 parts and on the second eighth in 6 parts, a quarter on the second eighth of a 7/8 bar, two selected notes with different starts, a chord; each time every new beat has 3:2 and the bar is full; the test for beat 1 stays; one undo gives the same bytes. R9-K05-008: In SnappedMoveTicks return the raw distance only when Alt is held and the staff has no drum rows. Test: a hit dragged with Alt by less and by more than half a step lands on the old or the next grid step, and a slanted drag to another row keeps its time. R9-VK05-001: Keep the place of the press. In DraggedTick leave the point's own tick as it is until the mouse has moved sideways by the same small distance as for notes (the lock of SnappedMoveTicks, put into one helper); then take the place on the grid as now. In UpdateCurveDrag count the height from the point's old value plus the rows moved since the press, then snap it to a quarter tone or a semitone as now; a height that has not moved by a step stays as it was. Tests: a point at 320 on the 1/16 grid dragged straight up keeps 320; pressed 5 pixels above its middle and dragged only sideways it keeps its value; dragged sideways by a step it lands on the grid line; the tests of today stay as they are."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R9-K01-003: Chop notes hands the layout only the length of a part, and the layout guesses the groups from the start of the bar, although Chop notes knows exactly where each group begins.",
+      "Root cause R9-K05-008: The check for Alt in the move stands before the shared question whether this staff snaps.",
+      "Root cause R9-VK05-001: The drag of a point puts it where the mouse is, instead of moving it by the distance the mouse has moved.",
+      "Proof R9-K01-003: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Rhythm.cs:46 says of 3, 6 or 12 parts of a plain note value: 'the layout then writes them as a 3:2 tuplet', and TripletPartsOf (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Rhythm.cs:52) looks at the length only, not at the start. The layout looks for groups only at whole multiples of the group's length from the start of the bar: src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:520 (GridCells). Quarter at 480 in 3 parts: starts 480, 800, 1120; the group is 960 long, so the only places looked at are 0 and 960; 480 is no place of the first (0, 320, 640) and 1120 none of the second (960, 1280, 1600), so NotesFillExactly says no to both. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:330 (OnGrid) then writes them at 480, 780 and 1140. Half note at 960 in 3 parts: 960, 1600, 2240 is written at 960, 1620 and 2220. In the script 11 of 25 starts and lengths went wrong. A group that starts at another place is allowed: groups that are read from the song are kept wherever they start (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:485, KeptCells). The one test cuts a quarter on beat 1 (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRhythmGraceTests.cs:180). The old finding QA-L13-002 (Chop notes into 3 parts never writes triplets) was repaired for this place only. R4-E15-004 is about notes with a timing offset; these have none.",
+      "Proof R9-K05-008: The decision: 'Drum tracks: hits use the grid only? Yes, always snapped' (BR-GC15). src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:6-7 (SnapsNow) keeps it: on drum rows Alt and Snap do not matter. src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:519-522 (SnappedMoveTicks) asks for Alt first and returns the raw distance before it looks at SnapsNow (:531). Worked through: a hit at 960, grid 1/16, Alt and a drag of 7 pixels at 60 pixels a beat gives 112 ticks; the hit sounds at 1072 and is written on 1080, instead of 960 or 1200. src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Drums.cs:3-6 says 'hits always snap to the grid'. Tests: drawing with Alt is tested (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollDrumTests.cs:293), dragging with Alt is not (:429 has no Alt).",
+      "Proof R9-VK05-001: src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Point.cs:96 (DraggedTick) always takes the grid line nearest to the mouse, and src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Point.cs:74 (UpdateCurveDrag) always takes the height of the mouse; neither knows how far the mouse moved since the press. Values: a point 320 ticks after the start of a note on the beat, grid 1/16, dragged up by one row with no sideways move goes to 240; with the grid on 1/4 it goes to 0 and is held at tick 1, right beside the first point. A point can be taken up to 6 pixels from its middle (src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:94); with rows of 14 pixels a quarter tone is 7 pixels, so from 4 pixels on the height jumps. Notes have the rule that is missing here: src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:517-543 (SnappedMoveTicks) keeps the start when the drag goes nearly straight up (FR-C02). The points of a written bend are the ones shown and dragged (src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:117-119). The tests of the drag (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollCurveTests.cs:515-575) only use points on the grid that are pressed exactly in the middle. Counted with an own script over the .gp3, .gp4 and .gp5 files; points that alphaTab drops from simple bends were left out.",
+      "Other findings named here: R4-E15-004 = task SS-QB-C10-B20 (Resizing, cutting or Legato on a note that sounds a little early or late writes a crooked rhythm in the score).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R9-K01-003: (R10-L25-009; goes before the plan where the two differ) Hand over groups only for a note that is one plain value without a dot and is written as long as it sounds, judged for each note on its own and no longer for all notes together; the place value of a group must be a plain note value (the test of GridTupletIsWritable). Tests: a dotted quarter in 3 parts gives three plain eighths and a dotted half in 6 parts six plain eighths, without a tuplet; a quarter and a dotted quarter selected together give one triplet and three plain eighths."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R9-K01-003 no longer happens. How to see it: New song in 4/4: an eighth rest, a quarter, an eighth and a half rest. In the piano roll select the quarter, K, Parts 3. The score shows tied 1/64 pieces. With the quarter on beat 1 the same step gives a clean triplet. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R9-K05-008 no longer happens. How to see it: Drum track, Select tool, hold Alt and drag a snare hit one row up with a slightly slanted move: it is on the other drum, but also a little before or after the beat. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R9-VK05-001 no longer happens. How to see it: Open a song with a bend and release, choose the Point tool in the piano roll, and drag a middle point straight up by one row: it also moves left or right to the next grid line. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollRhythmGraceTests|FullyQualifiedName~PianoRollDrumTests|FullyQualifiedName~PianoRollCurveTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

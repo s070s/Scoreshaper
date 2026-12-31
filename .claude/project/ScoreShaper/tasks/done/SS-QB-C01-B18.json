@@ -1,0 +1,312 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C01-B18",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7200770823572,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T08:34:21Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "dc4f7c1e",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:37Z",
+      "updated_at": "2026-12-25T09:09:30Z",
+      "completed_at": "2026-12-25T09:09:30Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "dc4f7c1e"
+  },
+  "task": {
+    "title": "Fix R3-D07-001: When two linked folders lead to the same songs, every song is read twice, and 'exact copies to the Recycle Bin' then moves the only file away",
+    "objective": "R3-D07-001: In SourceScanner compare real folders whose links are followed at every step of the path, not only at the end: a function RealPath that goes through the path from the drive on, folder by folder, and follows each link it meets (also inside the place a link leads to). Scan works it out in full once for the songs folder and for the save folder (for a save folder that does not exist yet, from its nearest existing parent), then carries it along: the real path of a subfolder is that of its parent plus its name, or RealPath of the place its own link leads to. Use it for the visited list and for the check that the save folder is never read; the shown path stays as it is. Starting only with the written name of the songs folder is not enough: when the songs folder itself, or a folder around it, is a link, the same doubling comes back. As a second guard for the user's file, ExactCopies.Find gives no copy when both paths have the same real path. Tests with folder links made in a temporary folder: the two layouts above give each song once; a songs folder that is itself a link and holds a link to one of its own folders gives each song once; a save folder behind a link is not read; with the Recycle Bin choice nothing is moved.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D07-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/SourceScanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Library/ExactCopies.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R3-D07-001 (medium, data-loss): Some people keep links to other folders inside their songs folder (made with mklink or a similar tool). When one link leads to a folder and a second link leads to a folder inside that one, or when a link leads to a folder around the songs folder, ScoreShaper reads the same songs twice under two names. The results then hold every such song twice. With Exact copies set to move them to the Recycle Bin it is worse: a song and itself have the same content, so it counts as its own copy, the only real file goes to the Recycle Bin, and the 'original' that should stay fails because its file is gone. The question before the move says that the originals stay. Fix: In SourceScanner compare real folders whose links are followed at every step of the path, not only at the end: a function RealPath that goes through the path from the drive on, folder by folder, and follows each link it meets (also inside the place a link leads to). Scan works it out in full once for the songs folder and for the save folder (for a save folder that does not exist yet, from its nearest existing parent), then carries it along: the real path of a subfolder is that of its parent plus its name, or RealPath of the place its own link leads to. Use it for the visited list and for the check that the save folder is never read; the shown path stays as it is. Starting only with the written name of the songs folder is not enough: when the songs folder itself, or a folder around it, is a link, the same doubling comes back. As a second guard for the user's file, ExactCopies.Find gives no copy when both paths have the same real path. Tests with folder links made in a temporary folder: the two layouts above give each song once; a songs folder that is itself a link and holds a link to one of its own folders gives each song once; a save folder behind a link is not read; with the Recycle Bin choice nothing is moved."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R3-D07-001: In SourceScanner compare real folders whose links are followed at every step of the path, not only at the end: a function RealPath that goes through the path from the drive on, folder by folder, and follows each link it meets (also inside the place a link leads to). Scan works it out in full once for the songs folder and for the save folder (for a save folder that does not exist yet, from its nearest existing parent), then carries it along: the real path of a subfolder is that of its parent plus its name, or RealPath of the place its own link leads to. Use it for the visited list and for the check that the save folder is never read; the shown path stays as it is. Starting only with the written name of the songs folder is not enough: when the songs folder itself, or a folder around it, is a link, the same doubling comes back. As a second guard for the user's file, ExactCopies.Find gives no copy when both paths have the same real path. Tests with folder links made in a temporary folder: the two layouts above give each song once; a songs folder that is itself a link and holds a link to one of its own folders gives each song once; a save folder behind a link is not read; with the Recycle Bin choice nothing is moved."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R3-D07-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R3-D07-001: The scan compares folder names after following only a link at the end of the path, not links earlier in the path.",
+      "Proof R3-D07-001: src/GuitarProWizard.Core/Loading/SourceScanner.cs:26 (Scan) promises that each real folder is read once, so songs never repeat. But src/GuitarProWizard.Core/Loading/SourceScanner.cs:114-118 (RealFolder) asks only the last folder of a path where it leads; a normal folder below a link keeps its name through the link. Layout 1: Songs\\Guitar leads to D:\\Tabs\\Guitar and Songs\\Tabs leads to D:\\Tabs. The last folder put on the list is taken first, so Songs\\Tabs (noted as D:\\Tabs), then the normal folder Songs\\Tabs\\Guitar (noted under that name), then Songs\\Guitar (noted as D:\\Tabs\\Guitar, a new name): A.gp is added twice at src/GuitarProWizard.Core/Loading/SourceScanner.cs:47. Layout 2: the songs folder is D:\\Music\\Songs and holds a link Up to D:\\Music. Noted are D:\\Music\\Songs, then D:\\Music (for Up), then the normal folder Songs\\Up\\Songs under that name: every song a second time; the next Up inside it is already noted, so the scan does end. The copy check: src/GuitarProWizard.Core/Library/ExactCopies.cs:14 (Find) and src/GuitarProWizard.Core/Library/ExactCopies.cs:90 (SameBytes) compare size, check sum and bytes, never whether two paths are one file; name length and times are equal, so src/GuitarProWizard.Core/Library/ExactCopies.cs:58 (KeptFile) keeps the first path and calls the other its copy. src/GuitarProWizard.Core/Batch/LibraryChecks.cs:73 (MayMoveCopies) asks 'Move 1 identical copy to the Recycle Bin? Kept: A.gp', src/GuitarProWizard.Core/Batch/LibraryChecks.cs:94 (CopyReason) moves the second path, and this happens before any song is processed (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:130), so the kept row then finds no file. src/GuitarProWizard.Core/Library/ExactCopies.cs:133 (RecycleBin.Move) asks only whether the file is there and whether the drive of the written path is a fixed one. The same weak spot is at src/GuitarProWizard.Core/Loading/SourceScanner.cs:35 (Scan): a save folder that is reached through a link is read as songs. No test uses a linked folder. That the songs are read twice is certain from the code; that Windows moves the file through a link like any other file is not tried, so that part is likely.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R3-D07-001: RealPath begins at the drive or share itself without asking for its link: DirectoryInfo.ResolveLinkTarget throws DirectoryNotFoundException for 'E:\\' and '\\\\server\\share' (R6-U10-001). Ask only for the folders below it. Test: the songs folder is the root of a drive.",
+      "R3-D07-001: RealPath asks Windows for the final path in one call (CreateFile with FILE_FLAG_BACKUP_SEMANTICS on the folder or its nearest existing parent, then GetFinalPathNameByHandle, without the prefix for long paths) and does not walk along the links itself; so it also settles network drive letters, letters made with subst and short names, and works for the top of a drive (R12-U02-001). On an error it gives the written full path. SettingsValidator, FolderWatcher and OutputCleaner use it too.",
+      "R3-D07-001: (R13-P25-003; goes before the plan where the two differ) In place of the sentence about a function that goes through the path folder by folder, and of the words that begin with RealPath begins at the drive: RealPath asks Windows once for the final path, as the last words here say, and follows no link itself. Scan still works it out once for both folders and carries it along: the real path of a subfolder is that of its parent plus its name, and only a folder that is a link is asked again. The test with the songs folder at the root of a drive stays."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R3-D07-001 no longer happens. How to see it: Make D:\\Tabs\\Guitar with one song. In an empty songs folder make two links: Guitar to D:\\Tabs\\Guitar and Tabs to D:\\Tabs. Press Preview: the song stands there twice. Set Library, Exact copies to Recycle Bin on a test folder and press Process: the song is in the Recycle Bin and the other row fails. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SourceScannerLimitsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

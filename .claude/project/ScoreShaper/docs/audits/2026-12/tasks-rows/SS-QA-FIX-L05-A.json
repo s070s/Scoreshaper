@@ -1,0 +1,88 @@
+[
+ {
+  "id": "SS-QA-FIX-L05-001",
+  "title": "Fix QA-L05-001: Reorder still obeys a hidden Tracks box left over from the row's earlier choice",
+  "objective": "QA-L05-001: Make Reorder ignore the Tracks rule: in ReorderOperation.Apply select every track (and drop the rule check from its Validate), so what the row shows is what it does.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-001)",
+  "fr": [
+   "QA-L05-001 (high, functional): A Reorder row hides its Tracks box, so it looks like it reorders every track. But the row keeps whatever was typed while it was another change (for example Remove the tracks Drums), and Reorder then moves only those tracks. With Family order \"Vocals, Guitars, Bass, Drums\" only the drums move to the top and the rest stay where they were. If the leftover text is not a valid rule, the row shows a red problem about a box the user cannot see. Fix: Make Reorder ignore the Tracks rule: in ReorderOperation.Apply select every track (and drop the rule check from its Validate), so what the row shows is what it does."
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-001 no longer happens: All settings > Tracks > Add track change. Leave Remove, type Drums. Change Remove to Reorder and type Family order Vocals, Guitars, Bass, Drums. Process a song with vocals, guitars, bass and drums: only the drums track moves. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-001: src/GuitarProWizard.App/ViewModels/TrackOperationViewModel.cs:36 (Kind setter changes only Kind, Rule is kept); src/GuitarProWizard.Core/Settings/SettingEnums.cs:79 (UsesTrackRule is false for Reorder, so SettingsPage.xaml:497 hides the box); src/GuitarProWizard.Core/Tracks/ReorderOperation.cs:28 (Apply calls TrackListEditor.SelectTracks with settings.Rule and only places selected tracks, :52) and :22 (Validate checks the hidden rule).",
+   "Settled (QA-L05-001): How should a Reorder row treat tracks text typed while the row was another change? -> Reorder ignores the Tracks rule and works on every track (The row already shows no Tracks box and the guide says other tracks keep their order, so ignoring the rule matches what the user sees with the smallest change.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/TrackOperationViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/SettingEnums.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Tracks/ReorderOperation.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TrackOperationViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L05-002",
+  "title": "Fix QA-L05-002: Playing techniques off turns muted (x) notes into normal ringing notes",
+  "objective": "QA-L05-002: In ClearNoteTechniques stop clearing IsDead: it decides whether a pitch sounds at all. Add a test to OptionalContentFilterTests that a dead note stays dead.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-002)",
+  "fr": [
+   "QA-L05-002 (high, sound): The switch says it removes marks such as bends, slides and palm mute. It also clears the dead-note flag, so every muted strum (x in the tab) becomes a full fretted note at the fret it was written on. The new files then sound and read differently from the song; a muted note is a kind of note, not a mark, and the description does not list it. The preset Whole songs, plain notes only turns this switch off. Fix: In ClearNoteTechniques stop clearing IsDead: it decides whether a pitch sounds at all. Add a test to OptionalContentFilterTests that a dead note stays dead."
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-002 no longer happens: All settings > Notation > Playing techniques off (or preset Whole songs, plain notes only). Process a song with muted strums and open the result: the x notes now show fret numbers and play as real notes. Judged from the code; nobody listened. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-002: src/GuitarProWizard.Core/Building/OptionalContentFilter.cs:123 (ClearNoteTechniques sets note.IsDead = false); called for every note by FilterBeat when keep.PlayingTechniques is false. SettingsPage.xaml:655 lists bends, slides, hammer-ons, palm mute, harmonics and similar marks; muted notes are not named.",
+   "Settled (QA-L05-002): What should happen to muted notes when playing techniques are removed? -> Keep them as muted notes (They are part of the rhythm, not decoration, and keeping them is the smallest change that keeps the sound right.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Building/OptionalContentFilter.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~OptionalContentFilterTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

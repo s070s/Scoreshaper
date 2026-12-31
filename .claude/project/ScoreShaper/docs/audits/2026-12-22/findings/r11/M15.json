@@ -1,0 +1,27 @@
+{
+  "id": "M15",
+  "round": "r11",
+  "checked": [
+    "A table of 201 remembered values (rows) by 16 columns: every property of WizardSettings and its parts (songs folder, split, repeats, tracks with track changes, pitch, speed, library, output, sheets, Editor and piano roll, run, look, MIDI input, sound), own presets, window places, tool values, own kits, tunings, scales, bends, keyswitch maps, pitch tables, patterns and templates, the lists kept per song (track colours, pitch ranges, parts, backing audio), the results of a run, the watch folder and the backup copies. The table is a scratch file (m15-fields.tsv).",
+    "Each row was looked along for the odd cell. The candidates were followed through the code: null lists and broken files, the place of an error message, greyed boxes, the question before a big run, Reset all settings, choosing a preset, a built-in preset name that an own preset already has, a song that is renamed, moved, deleted, saved over or restored, a second window, and a copy of the settings folder on another PC.",
+    "Compared versions 2.5.0 and 2.8.0 with today: no key action was dropped since own keys exist, no choice of a tool was dropped since 2.6.0, the old swing value is converted, old bend presets (with a range) and old keyswitch maps (with 'Palm Mute') are still read. The old Humanize value 'timing' (ticks) falls back to the new standard in milliseconds once; that is a changed setting, not a lost one.",
+    "Values without a row on the settings page are each shown in a menu, in the piano roll or in the results, or are inner notes of the program. SnapWithinBars is read by nothing on purpose, so that older settings files still load (src/GuitarProWizard.Core/Settings/WizardSettings.cs:169).",
+    "The Chord library keeps nothing of the person's: it is a built-in list. The panes (files, Details, Fretboard, Percussion, Mixer), the watch folder and the mute and volume of a backing audio start fresh each time; the code or the guide says so for the mixer and the backing audio, and no text promises more for the others."
+  ],
+  "already_known": [
+    "R1-C15-006", "R1-C15-005", "R1-C15-004", "R1-C15-002", "R1-C15-007", "R1-C15-011", "R1-C15-012",
+    "R3-D11-002", "R2-B09-002", "R2-B09-003", "R2-B09-004", "R2-B16-006", "R1-C17-014",
+    "R1-C13-008", "R3-D10-002", "R3-D17-002", "R3-D17-003", "R9-K09-002",
+    "R1-U03-001", "R1-U03-006", "R1-U03-008", "R5-F14-006", "R5-F14-008", "R9-K10-009", "R3-D08-001",
+    "R1-C09-005", "R1-C09-014", "R3-U02-001", "R3-U02-002", "R2-U10-001", "R3-D17-001", "R1-U10-011",
+    "R7-U10-001", "R5-F16-001", "R1-C08-004", "R1-C08-005", "R1-C09-010", "R1-C09-015", "R9-K10-013", "R3-D04-009",
+    "R9-VK13-001", "R9-K14-003", "R4-E22-001", "R2-B01-005", "R3-D01-008", "R2-U03-001", "R2-U03-002", "R3-D15-004"
+  ],
+  "not_checked": [
+    "Nothing was run: no real settings file was written, read back, reset or carried to another PC; all of it is read from the code.",
+    "Many cells of the table (shown, changed, used by, named in the guide) were filled by a script that gives the first matching line; only the odd ones and the stores were looked up by hand. A 'no' in the guide column can also mean that the row has another title there.",
+    "Whether every remembered tool value still makes sense in another song was compared only by names, choices and limits, not tool by tool.",
+    "Settings files of versions before 2.5.0."
+  ],
+  "findings": []
+}

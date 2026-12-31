@@ -1,0 +1,98 @@
+{
+  "id": "U06",
+  "round": "r13",
+  "checked": [
+    "Songs at places 866 (Queensryche, 11 tracks), 1157 (Yngwie Malmsteen, 7 tracks), 286 (Deep Purple, 9 tracks, 2/4 bars inside 4/4) and 577 (Kreator, D standard, bass down to D1): tracks, tunings, channels, tempo, meters and sections read from the cache",
+    "Tuner: window, strings of the track, nearest string, free tuning, needle, words, reference notes, microphone thread, pitch finder; the finder copied line by line into a script and tried with low B, low B at A = 432, E flat, E, A and guitar E, three string sounds, with hiss of several strengths, hum, and room noise with less treble, at 48 and 44.1 kHz",
+    "Half a step down and A = 432: what the track's tuning and Free tuning show, the fixed 440 reference, the lower limit of 30 Hz",
+    "Play, Pause, Stop, loop of bars, loop over repeats and at the end of the song, one bar earlier, count-in, metronome, beat dot, counter, speed list, speed trainer: from the button to the messages of the engine",
+    "Own track quiet: mute, solo and the volume slider while playing, with the high channel numbers of 1157 and 286",
+    "Results page: marked bars, loop, speed, count-in, Pause and going on, traced from the buttons to the start place given to the player",
+    "Fingering window, Refret and their order of notes with ties and grace notes",
+    "Print window: parts, bars, the selection, what is remembered, how the bars are cut out",
+    "Going on next week: what the settings keep (speed, loop switch, count-in, last song) and what the guide says about the loop"
+  ],
+  "already_known": [
+    "R1-U06-007",
+    "R1-C12-008",
+    "R1-C12-009",
+    "R8-U01-001",
+    "R4-U10-002",
+    "R2-B10-001",
+    "R2-B10-004",
+    "R2-B10-005",
+    "R2-B10-010",
+    "R2-B17-001",
+    "R4-U07-001",
+    "R7-H07-001",
+    "R1-C12-005",
+    "R6-VG12-001",
+    "R4-U03-002",
+    "R10-L02-002",
+    "R6-U03-001",
+    "R1-U03-002",
+    "R9-U09-001"
+  ],
+  "not_checked": [
+    "How strong the hiss of a real microphone is against a real low string, and how much the needle moves: nobody listened, the numbers come from made tones",
+    "Whether the built-in microphone of a laptop hears the lowest strings at all",
+    "How the loop, the click and the count-in feel to play along with",
+    "Print through a real printer",
+    "Guitar Pro itself: how it shows positions and finger marks written here"
+  ],
+  "findings": [
+    {
+      "id": "R13-U06-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "With some hiss from the microphone, or while the note dies away, the Tuner shows low strings too high, so they get tuned too low",
+      "problem": "A bass player or a player of an 8-string guitar tunes the low E in a room that is not silent, or watches the needle while the note fades. The string is exactly right, but the Tuner says for example '+12 cents, too high, loosen the string'. The error always leans to the same side and grows with the hiss, so the player tunes the low strings flat and the band sounds wrong. High strings are nearly not affected, so the strings do not fit each other either.",
+      "proof": "src/GuitarProWizard.Core/Audio/TunerPitch.cs:85-91 (NormalisedDifference): as soon as the curve is below ClearDip (0.15, line 16), the first value that is larger than the one before it ends the search, and the place before it is taken as the period. For a low string the valley is wide (one period of E1 is 1,165 steps at 48 kHz) and falls very slowly near its bottom, so the small unevenness of any hiss makes one value rise while the curve is still on its way down. The search then stops before the bottom: the period is too short, the pitch too high, never the other way round on average. CurveOffset (line 98) moves the place by at most half a step and cannot repair it. The method's own summary says 'followed down to its bottom', which holds only without noise. Nothing later smooths it: src/GuitarProWizard.App/Sound/MicrophoneListener.cs:132 passes every single finding on, src/GuitarProWizard.App/TunerWindow.xaml.cs:99 and 102-107 show it at once, and src/GuitarProWizard.Core/Editing/TunerTool.cs:22 calls it in tune only within 5 cents. The method copied line by line into a script, 24 made notes per case, even hiss, 48 kHz: E1 with strong overtones 0.0 cents without hiss, +1.5 on average with hiss 20 dB below the note, +6.6 (up to +12.7) at 15 dB, +18 at 12 dB; low B 0.0, +2.1, +11.6 (up to +27.6), +23; a round, soft E1 +11.8 (3.5 to 26) at 20 dB and +39 at 15 dB; guitar E2 with overtones only +1.3 at 15 dB. The same notes with the lowest value of the whole valley: E1 -0.3 and +0.1, low B 0.0 and +0.5, round E1 +0.5 and +1.5. Hiss with less treble gives a smaller error (round E1 at 20 dB: +5.5 with the treble cut at 5.5 kHz, about +1 at 1.7 kHz). A fading note always gets there: the Tuner goes on until the sound is as quiet as 0.003 (line 19), where a hiss of 0.0005 is only 15 dB below the note. tests/GuitarProWizard.Tests/Audio/TunerPitchTests.cs:73 tests low strings only without noise, and :98 tests noise only without a note. 992 of the 1,162 songs of the input folder have a string at E1 or lower. R1-U06-007 (the limit of 30 Hz) is another mistake in the same method.",
+      "how_to_see": "Tools, Strings and tuning, Tuner…, on a bass track, with a microphone turned up so far that its hiss is heard. Play the low E of a bass that another tuner calls right and let it ring out: the cents climb above zero while the note fades.",
+      "root_cause": "The search for the bottom of the valley stops at the first tiny rise instead of at the lowest value of the valley.",
+      "fix": "In TunerPitch.NormalisedDifference, from the first value below ClearDip on, remember the place of the lowest value and go on until the curve is above ClearDip again or the longest period is reached; the period is that lowest place (0 when it is the very last value, or when it lies before the shortest period, as now). Keep the curve through the three neighbours. Build it together with R1-U06-007, which changes the longest period. Test in TunerPitchTests: notes of 30.87, 41.2 and 55 Hz with overtones plus fixed-seed hiss 15 dB below them, 24 notes each: the middle result is within 3 cents; the tests without noise stay as they are.",
+      "open_task": null
+    },
+    {
+      "id": "R13-U06-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With the values it opens with, the Speed trainer never gets faster, and its window does not say why",
+      "problem": "Someone who has never touched the speed list opens Speed trainer… to practise a riff, sees 100 in the box and presses Start. The song plays at 100% and stays there; the line says 'Speed trainer: 100%, the top speed. The loop goes on.' The window does not show that the start speed is 100% too, and it accepts a top speed that is not above the start speed, so the trainer does nothing and the player has to find out that the speed list must be set first.",
+      "proof": "src/GuitarProWizard.Core/Settings/WizardSettings.cs:399 and 401: the speed is 100 and the top speed is SpeedTrainer.DefaultTopPercent, also 100 (src/GuitarProWizard.Core/Playback/SpeedTrainer.cs:15). src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1782 gives the window only the top speed, and :1791 starts new SpeedTrainer(PlaySpeedPercent, top), here (100, 100). SpeedTrainer.cs:18-23 (SpeedAtPass) then gives 100 for every pass; the same holds for a start of 100 and a top of 80, which gives 100 for ever. SpeedTrainer.cs:26 (CheckTop) checks only 50 to 150, not the start speed. The text of the window (src/GuitarProWizard.App/Dialogs.cs:383) says 'The loop plays at the speed in the speed list' without the number. The test in tests/GuitarProWizard.Tests/Playback/SpeedTrainerTests.cs:21 fixes only that a start at or above the top stays at its speed; it does not ask that the window keeps quiet about it. R2-B17-001 (selection and start place) and R5-F12-003 (the Faster key) are other mistakes of the same tool.",
+      "how_to_see": "New install, open a song in the Editor, Play, Speed trainer…, Start: every round plays at 100%.",
+      "root_cause": "The start speed comes from a list outside the window, starts at the same value as the top speed, and the two are never compared.",
+      "fix": "Give Dialogs.AskSpeedTrainerTop and SpeedTrainer.CheckTop the start speed. The window names it ('The loop starts at 100%, the speed in the speed list, …'), and a top speed that is not above it keeps the window open with 'The loop starts at 100%. Type a higher top speed, or choose a slower speed in the speed list first.' Tests: CheckTop with start 100 refuses 100 and 80 and takes 105; with start 70 it takes 100.",
+      "question": {
+        "text": "What should happen when the top speed is not above the speed in the speed list?",
+        "options": [
+          "The window stays open and says what to change",
+          "The trainer starts at a slower speed of its own, for example 70%",
+          "Add a second box for the start speed"
+        ],
+        "chosen": "The window stays open and says what to change",
+        "why": "It is the smallest change, keeps the one speed list as the only place for the speed, and nothing starts that the player did not choose.",
+        "owner_question": false
+      },
+      "open_task": null
+    },
+    {
+      "id": "R13-U06-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the results, Pause and a new speed throw you back to the start of the loop, although the button and the guide say it goes on from the same place",
+      "problem": "A player loops eight marked bars of a part, pauses in the seventh bar to look at the fingering and presses Play again: the loop begins at its first bar, not where he stopped. The same happens when he makes it slower in the middle of the loop, and with Count-in on he also hears the clicks again. The tooltip of the button promises the opposite. Without a loop both work as promised, and in the Editor Play goes on inside the loop.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:20 (PauseText) says 'Pause the sound; Play goes on from the same place', and docs/manual/guide.md:93 and 108-109 say the same of Pause and of a new speed, without an exception for the loop. PlayAsync (MainViewModel.Play.cs, the StopsSound branch) keeps the line on purpose ('the line stays where it is, so Play goes on from there'), and StartPlayAsync hands PreviewSeconds to PracticeStart (:231). src/GuitarProWizard.App/ViewModels/MainViewModel.Practice.cs:67-79 (PracticeStart) uses that place only when there is no loop; with a loop it returns zero or result.Loop.Start and never looks at stripSeconds. OnPracticeSpeedPercentChanged (:82, summary 'starts it again at the same place with that speed') goes the same way through RestartPlaying. The Editor passes fromRangeStart: atLoopStart (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2450), which is false for its normal Play. The tests of PracticePlaybackTests and PracticeMarkingTests check the loop's start and end, none the place after Pause. R6-VG12-001 (no clicks after Pause) covers Play without a loop only.",
+      "how_to_see": "Start page, results: mark bars 5 to 12 of a part in the notes strip, Loop on, Play. Press Pause in bar 11, then Play: the sound begins at bar 5. Change Speed in bar 11: bar 5 again.",
+      "root_cause": "PracticeStart treats every start with a loop as a new start, also the one after Pause or after a change of speed.",
+      "fix": "Move the choice of the start into PracticeLoopCheck (Core), with the line's place and a yes/no 'goes on'. 'Goes on' is set by Pause and by a change of speed, and cleared by Stop, by a change of the mark or of Loop, and by choosing another part. When it is set and the line is inside the loop, the sound starts at the line (ToPractice of the new speed) and the loop goes on from there to its end; otherwise it starts at the loop's start as now. Build it after R6-VG12-001, which decides the clicks: clicks after Pause, none after a change of speed. Tests in PracticeMarkingTests: Pause inside the loop gives the line's place, at 100 and 70 percent; a line outside the loop gives the loop's start; a new mark gives the loop's start.",
+      "open_task": null
+    }
+  ]
+}

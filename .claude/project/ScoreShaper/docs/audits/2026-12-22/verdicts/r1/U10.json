@@ -1,0 +1,71 @@
+{
+  "id": "U10",
+  "round": "r1",
+  "verdicts": {
+    "R1-U10-001": {
+      "verdict": "changed",
+      "severity": "medium",
+      "confidence": "likely",
+      "fix": "In SafeFile.WriteAllBytes write through a FileStream and call Flush(flushToDisk: true) before File.Move. Settings, saved songs, backup copies and the small lists that use SafeFile are then covered at once. In EditorBackups.Write write the .song file only when it is missing or its content differs, so the one file that all three copies depend on is not at risk at every backup. In LeftOver do not pass over a damaged .song file in silence: name the song from the file name in the start message and leave its copies in the folder. They cannot simply be offered as usual, because the path of the song is only in the .song file and Restore and Remove find the copies through it. In a run a flush for every small part would cost time, so let Skip treat an existing file that is empty or starts with zero bytes as not there; every other existing file stays untouched, also one that ScoreShaper cannot read, because it may be the user's own. Tests: a zero-filled .song file gives the message and its copies stay; the .song file is not written again when nothing changed; a zero-filled existing part is written again under Skip, a file with other content is not. The flush itself cannot be tested without a power cut.",
+      "why": "The code is as described: src/GuitarProWizard.Core/Export/SafeFile.cs:21-22 writes and renames, no Flush(true) or WriteThrough exists in src, src/GuitarProWizard.Core/Editing/EditorBackups.cs:183 skips an unreadable .song file without a word, and src/GuitarProWizard.Core/Export/FileNamer.cs:276 looks only at File.Exists. Microsoft Learn agrees: closing a file does not write the system's buffer to the disk ('Flushing System-Buffered I/O Data to Disk'), cached data is lost when the power fails before the flush ('File Caching'), and FileStream.Flush(true) is the call that forces it. How long the gap is and what the file then holds on a real PC is not checked, so likely stays. File.Replace is not used in src. Medium: it needs a power cut within seconds of a save. The fix is corrected for the .song file and for the user's own files under Skip."
+    },
+    "R1-U10-002": {
+      "verdict": "changed",
+      "severity": "medium",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorBackups.cs:135-139 (Write) and src/GuitarProWizard.Core/Editing/EditorBackups.cs:104-108 (MakeCopy) build the sentence \"The backup copy could not be written: ...\". Both callers only look at its length: src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:74 (MakeBackupOnWindowThread) and src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:123 (MakeBackup) set changedSinceBackup and drop the text; no log keeps the reason either (PerfLog writes only the time the copy took). docs/manual/guide.md:2385 promises \"A save, backup or open fails with a short sentence\", docs/manual/guide.md:1245 promises the copy every 5 minutes. A copy fails when the disk is full, the backup folder cannot be written to, or alphaTab cannot write the song (src/GuitarProWizard.Core/Export/ScoreWriters.cs:23, for example a note outside the MIDI range).",
+      "fix": "Show the sentence once in the Editor's message line when a backup fails, from both callers, and again only after a backup has worked in between or another song was opened. Give ErrorText.Describe a next step of its own for backups ('Save the song now.'), because its usual ending 'Try again or choose another folder.' makes no sense for a copy nobody asked for. Write the technical reason to the log. Put the choice whether to show it in a small class in Core and test it: first failure shown, second failure silent, shown again after a success and for another song.",
+      "why": "Confirmed in the code: both callers drop the text and the guide promises it at docs/manual/guide.md:2385. One statement of the proof was wrong and is taken out: songs refused by R1-C07-004 and R1-C07-005 do get backup copies, because the check for lost marks is only in src/GuitarProWizard.Core/Editing/SongSaver.cs:104 and EditorBackups.MakeCopy does not run it."
+    },
+    "R1-U10-003": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C09-010",
+      "why": "True, with the same root cause as R1-C09-010: nothing stops a second start (src/GuitarProWizard.App/App.xaml.cs:43, no Mutex in src). The kept finding must take over two things from here. First the outcome: src/GuitarProWizard.App/MainWindow.xaml.cs:1032 writes all settings from memory at every closing (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:155), so the window closed last wipes folders, keys and pins chosen in the other one; that is data loss. Second the fix: one running copy per Windows user replaces the lock per song proposed in R1-C09-010, which would not save the settings. Full and Demo use the same settings folder (ProductInfo.Name), so both must use the same mutex name; a second start while the first is still closing should wait a moment before it gives up. R1-C08-004 stays a finding of its own, because one failed read also empties those lists with a single window. Question: not the owner's choice. No text promises two windows and no owner decision asks for them, so the chosen answer (the open window comes to the front) can stand."
+    },
+    "R1-U10-004": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "In SongSaver.CheckTarget compare only the full target path with 259, not the path with the endings '.checking' and '.saving'. .NET opens longer paths by itself, so the temporary names may be longer for the moment they exist; no short random name is needed. Use one shared method for this check in Save, Rename and AudioSongSaver (src/GuitarProWizard.Core/Audio/AudioSongSaver.cs:49 also counts '.saving' and then shows the same sentence about 259). Tests: a path of 250 and one of 259 letters are saved, also over an existing file; 260 is refused with the sentence.",
+      "why": "Confirmed: '.checking' and '.saving' are 9 and 7 letters, so src/GuitarProWizard.Core/Editing/SongSaver.cs:145 refuses from 244 letters on, while a run writes up to 250 (src/GuitarProWizard.Core/Export/FileNamer.cs:36) and Rename allows 259 (src/GuitarProWizard.Core/Editing/SongFiles.cs:136). Save as to a shorter folder is a way out and nothing is lost, so medium. A simpler fix is possible: Microsoft Learn ('File path formats on Windows systems') says that .NET Core and .NET 5+ handle long paths implicitly and make no MAX_PATH check."
+    },
+    "R1-U10-005": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Export/FileNamer.cs:128 returns the uncut name when fewer than 12 letters are left, and neither src/GuitarProWizard.Core/Batch/SongProcessor.cs:857 nor :239 looks at the length afterwards. Microsoft Learn confirms both outside facts: .NET 5+ makes no MAX_PATH check, so the expected Windows error never comes, and SHFileOperation has the errors DE_FILENAMETOOLONG and DE_ERROR_MAX for such paths. That Guitar Pro itself cannot open them is not checked, so likely stays. The length must be checked after the ' (2)' numbers are added (src/GuitarProWizard.Core/Export/FileNamer.cs:317), and the comment at :123 must change too."
+    },
+    "R1-U10-006": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "One helper in Core that says whether a file is only in the cloud: FileAttributes.Offline or the bit 0x00400000 (FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, which has no name in .NET's FileAttributes). In ReadFailures.Describe ask it after the 'in use' check and before CannotOpen, and give 'Song.gp is only in the cloud (OneDrive) and could not be downloaded. Connect to the internet, or choose Always keep on this device in Explorer, then try again.' End it with 'then try again', as R1-C01-013 asks for its two neighbours. In the reading for the Library page leave such files out and say how many ('12 songs are only in the cloud and were not read.'); a tuning or key can still be typed, so the filters stay usable. Add one line about OneDrive to the guide. Tests with a file that has the Offline attribute: it gets the new sentence when reading fails, and the Library reading leaves it out and counts it. Look once at a real OneDrive file that was freed up to see which of the two marks it has.",
+      "why": "Confirmed: src/GuitarProWizard.Core/Loading/ReadFailures.cs:63-65 has only 'in use' and CannotOpen, no file in src looks at the cloud marks, and src/GuitarProWizard.App/ViewModels/SongLookups.cs:163-165 starts reading up to 5,000 songs as soon as the Library page is shown. The page shows 'Reading songs…' with a Stop button and docs/manual/guide.md:2240 describes the reading, but neither mentions a download. Microsoft Learn confirms that reading a file with the recall mark fetches it from the remote store, and that a stopped OneDrive gives the error 0x8007016A, not a sharing error. Which marks OneDrive itself sets is not checked."
+    },
+    "R1-U10-007": {
+      "verdict": "changed",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "fix": "Stop the player when nothing has played and no voice has sounded for about 30 seconds, and start it again at the next Play or live key; the bank stays loaded, so this is quick. The start must sit where every message passes (SwitchedOutput / SampledSynth), because a key on a MIDI keyboard goes through SoundDevice.SendLive and not through Play. Do not close the output instead: the first live key would then sound with Windows' sound until the output is open again. Build it together with R1-C12-002 and R1-C12-003 (same classes): at a start after a pause compare the device with Windows' present default and open it anew when it differs. Keep the rule 'idle since' in a small class with a clock that is passed in, and test it: a playing song or a sounding voice keeps the stream, 30 quiet seconds end it, a new note starts it.",
+      "why": "Confirmed in the code: src/GuitarProWizard.App/Sound/SampledOutput.cs:45 starts the stream, nothing in src stops or pauses it, and only src/GuitarProWizard.App/Sound/SampledSound.cs:84 and :167 let it go. Microsoft Learn ('About Power Management') names exactly this as a mistake that drains the battery: even silent streams keep the audio device from powering down, so release it when nothing plays. That the open stream also stops the whole PC from going to sleep is not stated on the pages found, so that part needs powercfg /requests on the running app."
+    },
+    "R1-U10-008": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/EditorBackups.cs:77 takes only the name, src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:199-200 passes nothing else, and no code compares the time of the copy with the time of the song's file. Low is right: it needs Cancel first and a later change outside the app, and the newer file is in the Recycle Bin. It touches the same question as R1-VC13-001, which is another root cause (the copy is deleted after Cancel), so do the two together."
+    },
+    "R1-U10-009": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "Make EditorSidePanel.TryReadTempo public (it is internal, and no project has InternalsVisibleTo, so NewSongWindow cannot call it now) and use it in NewSongWindow. Write the tempo in TempoCommand.Description with TempoFormat and the invariant culture, and use the invariant culture for the counts in SongLookups, MidiFileReader and Midi/BarLayout too. Tests: TryReadTempo takes 120.5 and 120,5 under the culture el-GR; the Undo text is 'Set tempo 120.5' under el-GR.",
+      "why": "Confirmed: src/GuitarProWizard.App/NewSongWindow.xaml.cs:115 reads with the current culture and without thousands signs, so 120.5 is refused on Greek Windows and 120,5 on English Windows, while src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:467 takes both. src/GuitarProWizard.Core/Editing/BarCommands.cs:790 writes the number with the current culture. Only the fix is completed: the shared reader cannot be reached from the App project as it is."
+    },
+    "R1-U10-010": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Batch/ResultFilter.cs:74 and src/GuitarProWizard.Core/Editing/EditorFiles.cs:41 use OrdinalIgnoreCase, which keeps ά and α apart, and src/GuitarProWizard.Core/Loading/SourceScanner.cs:59 sorts by letter code (Ώ is U+038F, Α is U+0391). The Sigma case was run again in node: 'ΟΝΕΙΡΩΣ' becomes 'ονειρως', which is not found in 'ονειρωση'. Low is right. The order of SourceScanner.Scan is also the order of a run, so only the lists on screen may be sorted anew, as the fix says."
+    },
+    "R1-U10-011": {
+      "verdict": "changed",
+      "severity": "low",
+      "area": "reliability",
+      "fix": "Write with SafeFile.WriteAllBytes and tell the error with ErrorText.Describe(error, 'The template could not be saved'). When a file with that name is there but cannot be read as a template (one left by 2.10.0, for example), say so instead of 'is saved already': 'The templates folder has a file named Test.gp that cannot be read. Delete it or type another name.' Do not write over it, because it may only be locked for the moment. Tests: a failing write leaves no file with the template's name, the message has no text from the exception, and an unreadable file with that name gives the new sentence and keeps its content.",
+      "why": "Confirmed: src/GuitarProWizard.Core/Editing/TemplateStore.cs:120 writes straight to the final name, :42 leaves an unreadable file out of the list, :73-75 refuses its name, and :125 shows error.Message. No finished work is lost (the song stays open), so the area is reliability, not data-loss. The proposed fix would not help a user who already has such a file. The other places that show error.Message to the user (MainViewModel) belong to R1-C17-001."
+    }
+  },
+  "extra": []
+}

@@ -1,0 +1,35 @@
+{
+  "id": "X16",
+  "round": "r18",
+  "checked": [
+    "src/GuitarProWizard.App/EditorView.xaml",
+    "src/GuitarProWizard.App/MainWindow.xaml",
+    "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+    "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+    "src/GuitarProWizard.App/SettingsPage.xaml",
+    "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+    "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+    "src/GuitarProWizard.App/ToolDialog.xaml",
+    "src/GuitarProWizard.Core/Midi/MidiNoteValues.cs"
+  ],
+  "already_known": ["R1-C17-002", "R1-C17-003", "R1-C17-007", "R1-C17-008", "R1-C17-015", "R1-C02-001", "R1-C02-008", "R1-C02-010", "R1-C09-003", "R1-C14-007", "R1-C15-006", "R2-B05-007", "R3-U09-002", "R5-U09-007", "R6-G06-004", "R6-G14-001", "R10-VU01-001", "R11-U09-001", "R14-Q06-004", "R16-T11-003"],
+  "not_checked": [
+    "The picture of R18-X16-001 was worked out from the order of the parts in the window and their sizes, not seen in the running app."
+  ],
+  "findings": [
+    {
+      "id": "R18-X16-001",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The tip 'Drag parts out' lies over the song names in 'Choose keys' and points at a table that is not on the screen",
+      "problem": "After the first run the tip 'Drag parts out' stands under the first song of the results table. When that run also has songs with an unclear key and the user presses Choose keys, the table goes away but the tip stays. It lies over the first songs of the key list, so their names cannot be read until 'Got it' is pressed, and it says 'Drag a part from this table' about a list from which nothing can be dragged. The user meets this at the first look at the key list, when it is new to him. Two texts of the table stay in the same way: the text of an empty table (for example when the view Failed holds no song) and the line about results from earlier settings can still be seen through the key list.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:640 hides only the table while IsKeysViewOpen is on. The key list (src/GuitarProWizard.App/MainWindow.xaml:975) and the tip (src/GuitarProWizard.App/MainWindow.xaml:1030) are in the same grid cell, and the tip comes later in the file, so it is drawn on top. Its Visibility asks only ShowDragTip, and src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:105 (ShowDragTip) looks at the settings and at the finished run, not at IsKeysViewOpen; src/GuitarProWizard.Core/Batch/ResultRowActions.cs:52 (ShowTip) does not either. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:1002 (OpenKeysView) changes only IsKeysViewOpen. The tip keeps its place, because src/GuitarProWizard.App/MainWindow.xaml.cs:901 (PlaceDragTip) is called only when the area changes its size (line 85) or ShowDragTip changes (line 1091). It is 300 wide (src/GuitarProWizard.App/App.xaml:616) and stands at the left, where the Song column of the key list is. One run gives both: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:553 adds the notice about unclear keys, and the other songs of the run have parts to drag. The text for an empty table (src/GuitarProWizard.App/MainWindow.xaml:898, with src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:197 ShowGettingStarted) and the line about earlier settings (src/GuitarProWizard.App/MainWindow.xaml:893) do not ask for IsKeysViewOpen either; they lie under the key list, whose fill is the see-through card colour (src/GuitarProWizard.App/PartPreview.cs:663 says so about the same brush).",
+      "how_to_see": "With new settings choose a target key and a folder in which some songs have an unclear key. Press Process, do not press Got it, then press Choose keys in the notice: the tip lies over the first songs. For the second case press Got it, choose the view Failed when no song failed, then press Choose keys.",
+      "root_cause": "Only the table itself knows that the key list takes its place; the three things that belong to the table but stand beside it in the window do not.",
+      "fix": "In MainWindow.xaml put the table, the line about earlier settings, the text for the empty table and the tip into one Grid, and move the trigger of line 640 (hidden while IsKeysViewOpen) from the table to that Grid, so all of them go and come back together. The key list stays outside it. Call PlaceDragTip again when IsKeysViewOpen goes off, because the tip cannot be placed while the table is hidden. The names ResultsGrid, GettingStartedPanel and DragTip stay, so the code behind needs no other change. R3-D10-003 (Show the failed songs closes the key list) is another place and stays as planned. Check with one live look: tip, Choose keys, Back.",
+      "open_task": null
+    }
+  ]
+}

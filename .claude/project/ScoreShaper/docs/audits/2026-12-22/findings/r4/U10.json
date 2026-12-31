@@ -1,0 +1,68 @@
+{
+  "id": "U10",
+  "round": "r4",
+  "checked": [
+    "First start after a Windows update: App.OnStartup, MainWindow.OnFirstRendered, CrashLog.TakeUnseenCloseLog, SettingsStore.LoadLast and LoadUserPresets, EditorBackups.LeftOver and the restore question, WindowPlacementKeeper, OnSessionEnding when Windows restarts",
+    "400 old crash and log files: CrashLog (Write, RemoveOldLogs, ReadForSupport, the start marker), SoundLog, PerfLog, the _reports folders (ReportWriter, PartRegister), Support page, Open problem logs, the 'hit a problem' box, the guide chapters Support and Where are my settings and logs",
+    "Windows account name in Greek: every %AppData%, %LocalAppData% and guide path (HelpTexts.OpenGuide, GuideLink.RedirectPage), the hidden user folder in copied details, the add-on's folder and load context, sound bank path",
+    "Documents moved to a network drive: SettingsValidator folder checks, DefaultSaveFolder, DiskSpace, RecycleBin.HasRecycleBin, Save over, Rename, Delete song and Delete results without a Recycle Bin, SourceScanner, FolderWatcher, the Editor's Recent and pinned songs while the drive is away, the stores that are kept by song path",
+    "A printer that is only a PDF: Print window, EditorPrint.Make, PrintedPages, Dialogs.SendToPrinter, the notice after printing",
+    "Bluetooth headset: SampledSound, SampledOutput, SwitchedOutput, WindowsMidiOutput, BackingAudioPlayer and BackingAudioFile when the default speakers change, Play line later (up to 300 ms) and the play position, the Tuner with the headset's microphone (MicrophoneListener, TunerWindow, TunerPitch)",
+    "Energy saving: PlaybackEngine after a long gap (with and without a loop, with the speed trainer), the sound thread, the backup timer, watching while the PC sleeps",
+    "A virus scanner that keeps files: SafeFile, PartWriter.WriteValidated, SongSaver.WriteAndSwap, SongFiles.Rename, EditorBackups.Newest, the settings stores, AddonLocator file check, RemoveOldLogs",
+    "Greek Windows with English as second keyboard: key handling of the main window, Editor and roll by key name, the keys on signs (comma, slash, plus, minus)"
+  ],
+  "already_known": [
+    "R1-C12-002",
+    "R1-C12-003",
+    "R1-C12-010",
+    "R1-C12-007",
+    "R3-D09-007",
+    "R1-C18-004",
+    "R1-U03-002",
+    "R1-C02-008",
+    "R1-C02-009",
+    "R1-C09-009",
+    "R1-C09-016",
+    "R1-C08-004",
+    "R1-C15-002",
+    "R1-C15-007",
+    "R1-C17-005",
+    "R1-C17-006",
+    "R1-U10-007",
+    "R4-E21-001"
+  ],
+  "not_checked": [
+    "Whether a given Bluetooth headset sends exact zeros while nobody plays or while its call mode starts; this differs from headset to headset.",
+    "How the Windows print dialog looks and behaves when Microsoft Print to PDF is the only printer.",
+    "How long a given virus scanner really holds a new file, and whether it lets the file be renamed meanwhile."
+  ],
+  "findings": [
+    {
+      "id": "R4-U10-001",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "One old problem log that cannot be deleted makes ScoreShaper say that the new log could not be saved, and old logs pile up for good",
+      "problem": "ScoreShaper keeps the newest 20 problem logs and deletes older ones each time it writes a new one. If one old log cannot be deleted (a virus scanner or another program holds it, or it is marked read-only), the clean-up stops at that file. The new log is on the disk, but the 'hit a problem' box greys out 'Open problem logs', and 'Copy details' copies 'The problem log could not be saved.' instead of the details. The clean-up starts with the oldest file each time, so while that file cannot be deleted, no newer log is deleted either and the folder keeps growing.",
+      "proof": "src/GuitarProWizard.Core/Settings/CrashLog.cs:89 (Write) saves the new log, line 90 calls RemoveOldLogs inside the same try, and only line 91 returns the path. RemoveOldLogs (line 134) goes through the old logs from the oldest on and calls a plain File.Delete (line 140); a held file throws IOException and a read-only one UnauthorizedAccessException. The catch at line 93 takes both for a failed save and returns \"\" (line 96). What the empty path does: src/GuitarProWizard.App/Dialogs.cs:494 disables Open problem logs, src/GuitarProWizard.Core/Settings/CrashLog.cs:105 (ReadForSupport) gives 'The problem log could not be saved.' for Copy details, src/GuitarProWizard.App/App.xaml.cs:117 says 'The details could not be saved.' when the app cannot start, src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:729 leaves out the line that names the log. The next Write sorts the same way and stops at the same file. The test at tests/GuitarProWizard.Tests/RobustnessTests.cs:45 uses only logs that can be deleted. R4-E21-001 is about other files in the folder, not about this.",
+      "how_to_see": "Put 21 files named problem-2000-01-01_00-00-00-000.txt to ...-020.txt into %LocalAppData%\\ScoreShaper\\logs and mark the first one read-only. The next unexpected problem writes its log, but the box has a grey 'Open problem logs' button, Copy details has no error text, and none of the old files is gone.",
+      "root_cause": "Saving the log and tidying the old ones share one try, and the tidying has no protection for a single file.",
+      "fix": "In CrashLog.RemoveOldLogs put a try around each File.Delete (IOException and UnauthorizedAccessException) and go on with the next file, and around the listing of the folder, so tidying never throws and Write always returns the path of a log it saved. Add a test next to CrashLog_SavesTheDetailsAndKeepsOnlyTheNewestLogs: the oldest log is read-only; Write returns the path of the new log, the other old logs are gone and only the read-only one is left over."
+    },
+    {
+      "id": "R4-U10-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "A muted microphone, or a headset that sends no sound while you are quiet, is taken for blocked access: after two seconds the Tuner stops listening and sends you to the wrong Windows setting",
+      "problem": "Many headsets and the noise removal of newer laptops send complete silence while nobody plays, and so does a microphone that is muted in Windows. If the Tuner gets two seconds of complete silence, for example because you are still picking up the guitar, it shows 'No microphone' and tells you to turn on microphone access under Privacy & security. That access is already on. The Tuner has also stopped listening, so playing a string or taking the mute off changes nothing until you close it and open it again.",
+      "proof": "src/GuitarProWizard.App/Sound/MicrophoneListener.cs:98 leaves the samples at zero for a part Windows marks as silent; line 138 (CountSilence) counts each look (20 a second) at which every sample is exactly 0, and at the 40th in a row (line 17, two seconds) line 141 raises the sentence Blocked (line 25), which names only the two privacy switches. Nothing looks at whether the microphone is muted or has given sound before: a sound sets the counter back to 0, and the next two silent seconds raise the problem. src/GuitarProWizard.App/TunerWindow.xaml.cs:76 (OnTimerTick) then stops the timer and the microphone (lines 78-79) and shows 'No microphone' (line 81); nothing starts them again. docs/manual/guide.md:1176 also gives only a missing microphone and Windows' permission as reasons. R3-D09-007 is about errors when the microphone is opened and R1-C12-010 about a microphone that is pulled out; neither fix touches this rule. That a muted or noise-gated microphone gives exact zeros depends on the device, so a live check is needed.",
+      "how_to_see": "Windows Settings, System, Sound: mute the microphone (microphone access stays on). Open Tools, Strings and tuning, Tuner… and wait two seconds: 'No microphone' and the advice about Privacy & security appear. Take the mute off and play a string: nothing happens until the Tuner is opened again.",
+      "root_cause": "Two seconds of exact zeros are treated as proof of blocked access, although a mute or a headset's noise gate looks the same.",
+      "fix": "Keep listening after the silence and show the sentence only as a hint: 'No sound comes from the microphone. Check that it is not muted; if it is not, look in Windows Settings, Privacy & security, Microphone.' Show no hint once the microphone has given any sound since the Tuner was opened, and take the hint away with the first sound. Put this rule in a small class in Core (it gets 'all zeros' or 'sound' for each look and says whether to show the hint) and test: silence from the start shows it after two seconds, sound takes it away, silence after sound never shows it. Add the mute to the Tuner paragraph of docs/manual/guide.md."
+    }
+  ]
+}

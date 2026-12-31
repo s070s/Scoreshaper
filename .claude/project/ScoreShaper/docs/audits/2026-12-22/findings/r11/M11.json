@@ -1,0 +1,98 @@
+{
+  "id": "M11",
+  "round": "r11",
+  "checked": [
+    "A table of 50 rows (49 fields of alphaTab's Note and the app's own exact values) and 34 columns, each cell a place in the code or 'no'; kept as C:/Users/GS/AppData/Local/Temp/claude/m11-fields.tsv with a header row",
+    "Read from .gp3 to .gp5, .gpx, .gp, MusicXML and MIDI; what loading and finishing change (Beat.Finish, Note.Finish, BarRules, PartFixer)",
+    "Every command and tool that writes a note field, its undo, and what it leaves on the held part of a tie: Tie, Untie, Join, Split, Delete, new lengths, Displace, Retrograde, push of later music, clipboard, duplicate, new part, new track, move and merge voices, piano roll rewriting",
+    "What a new note gets from the note it stands for (NoteCommand.CopySound): Remap pitches, Chord builder, Harmonize",
+    "What the Guitar Pro save, its loss check, the MusicXML export, the MIDI writer with the exact values, the text tab, Compare, the pitch check, Song check, level, Details, spoken place, page, roll, Select by, Clear techniques and the plain-notes filter do with each field",
+    "Who reads the pitch of a held part itself instead of the pitch of the first note of the tie; counted over the 1,162 real songs: 3,005 held parts have a pitch of their own that is not the sounding one, 2,970 of them behind a harmonic"
+  ],
+  "already_known": [
+    "R1-C01-014", "R1-C03-004", "R1-C05-004", "R1-C05-011", "R1-C05-016", "R1-C07-007", "R2-B01-005", "R2-B04-001", "R2-B15-001", "R2-B15-006",
+    "R3-D02-003", "R3-U03-005", "R4-E17-006", "R4-U03-002", "R4-U09-003", "R6-G08-001", "R6-G08-003", "R6-U09-002", "R7-H02-002", "R7-H10-004",
+    "R7-H13-003", "R7-H15-006", "R7-H16-009", "R10-L02-001", "R10-L06-001", "R10-L09-001", "R10-L09-007", "R10-U06-002"
+  ],
+  "not_checked": [
+    "Nothing was run: how the wrong notes sound is taken from the code of the MIDI writer and of alphaTab, not heard.",
+    "The table was filled by a search over the code; only the odd cells were followed through the code by hand. A field that is handed on under another name can be missing in a cell.",
+    "How the roll and the page paint each mark was looked at only for which fields they read, not for place, size or colour.",
+    "How other programs show or play the saved files was not checked.",
+    "Marks of beats, bars and tracks (crescendo, whammy bar, tremolo, slurs, text) belong to M12 to M14 and were left out."
+  ],
+  "findings": [
+    {
+      "id": "R11-M11-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Splitting a track by pitch tears held harmonics apart: the held half goes to the low track and is struck there as a wrong note",
+      "problem": "A harmonic sounds much higher than its fret. When it is held with a tie, both parts are one sound. Split into tracks (Chord by pitch) and the track change Split by pitch look at the fret of the held part, not at the tone that sounds. So the harmonic goes to the high track without its held part and stops too early, and the held part goes to the low track, where it is struck as a plain low note that was never in the song. No message says so. With the standard split note C4 this hits 1,259 held parts in 155 of the 1,162 real songs.",
+      "proof": "The held part of a harmonic has the fret but as a rule no harmonic of its own, so its own RealValue is the fretted pitch; src/GuitarProWizard.Core/Music/MusicReader.cs:97-110 (TieStart) says so: a tied note 'sounds at the first note's pitch even when a file gives it another fret', and MusicXML, the key finder, the pitch check and the tuning code use it (src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:39, src/GuitarProWizard.Core/Pitch/KeyFinder.cs:185, src/GuitarProWizard.Core/Pitch/PitchVerifier.cs:205). The two splitters do not. Editor: src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:44 (TrackSplitting.KeepNotes) removes a note when 'keeps((int)note.RealValue)' is false, called at :196 for the low and :197 for the high track; then :51 (AddVoiceCommand.Finish) links again: src/GuitarProWizard.Core/Editing/BarRules.cs:100-137 (LinkTies, TieOriginOf) finds no note on the string in the beat before and sets IsTieDestination to false, so the held part is struck. Run: src/GuitarProWizard.Core/Tracks/SplitByPitchOperation.cs:113 (KeepNotesInRange) asks DrumSounds.SoundingPitch(note), which is the note's own RealValue; the tied note stays alone in the low track, and on reading the file alphaTab makes it a struck note or hangs it on an older note of that string up to three bars back and gives it that fret (AlphaTab.Model/Note.cs:1079-1110 FindTieOrigin, :1162-1172 Chain). Worked through for 'A Dark Halo - Burn It All.gp5', Guitar1: bar 134 has the natural harmonic on fret 5 of the lowest string, sounding 60 (C4), held through bars 135 and 136 with fret 5 and own pitch 41 (F2). Split at C4: 60 goes to 'high' and ends with bar 134; 41 stays below, so bar 135 of the low track strikes F2 and holds it. The standard split note is C4 (src/GuitarProWizard.Core/Settings/WizardSettings.cs:227). Counted with the song reader: 1,259 held parts in 155 songs at C4, 793 in 79 songs at E3, 1,514 in 197 songs at E4. The same reading of the note's own pitch gives Details and the spoken place the name of the fretted note for such a held part (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:305, src/GuitarProWizard.Core/Editing/EditorCursor.cs:94).",
+      "how_to_see": "Open 'A Dark Halo - Burn It All.gp5', choose Guitar1, Split into tracks, Chord by pitch, C4. Bar 135 of the low track now begins with a struck note on fret 5, and the harmonic in the high track ends with bar 134.",
+      "root_cause": "The pitch of a held part is read from the part itself in some places, although the shared helper for the sounding pitch of a tie exists.",
+      "fix": "TrackSplitting.KeepNotes, SplitChordByPitchCommand.CheckSides (SplitIntoTracksCommands.cs:224 and :229) and SplitByPitchOperation.KeepNotesInRange ask for the pitch of MusicReader.TieStart(note). The links to the first note still stand while notes are taken out, so the order of the beats does not matter. Let EditorCursor.SoundOf and the pitch name and octave in EditorSidePanel use the same, so the held part has the name of the tone that sounds. Tests: a natural harmonic on fret 5 tied over a bar line, split at a pitch between fret and tone, in the Editor and in a run: both parts are in the high track, still tied, the low track has a rest; the same for a pinch harmonic and for ranges; Undo in the Editor gives the same bytes."
+    },
+    {
+      "id": "R11-M11-002",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In songs with exact note lengths, tying or joining notes does not make the sound longer, and taking a held part away does not make it shorter",
+      "problem": "Notes from a MIDI file or from a recorded take carry their exact sound length. Tie two such notes, or press Join: the page shows one long note, but the sound stops after the first part and the rest is silent. The other way round, delete the second part of a held note, type another fret there or choose Untie: the first note still sounds for the whole old length, over the rest or under the new note. The planned repair for exact lengths names the tools that write a new note value and does not name the tie, Join and delete.",
+      "proof": "The exact length stands on the first note of a tie and wins over the written one: src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:84 (ValuesOf) stores it for every MIDI note that is not exactly on its written length, src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:205 (Change) writes 'values.LengthTicks ?? off - on'. None of these commands reads or clears it: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:974-978 (TieCommand.Tie) sets only fret and IsTieDestination; :792-811 (JoinCommand.Join) gives the first beat its new length directly, not through Resize; :1092 (UntieCommand.Apply), :43 (RhythmCommand.ReleaseTies, used by DeleteBeatsCommand) and src/GuitarProWizard.Core/Editing/NoteCommands.cs:46 (NoteCommand.Apply, a typed fret) end in src/GuitarProWizard.Core/Editing/TieRelease.cs:43-68, which changes the links and flags only. Worked through: two quarters of one pitch, each written 960 and sounding 912 ticks. Tie: alphaTab writes one note from 0 to 1920; the first note's 912 moves its end to 912, so 1,008 ticks are silent; Join gives a half note that also stops at 912. Back: a half note tied to a quarter, written 2880, exact 2800; delete the quarter: the note is written 1920, its end is still put at 2800, 880 ticks into the rest. The piano roll draws the same wrong length, because src/GuitarProWizard.Core/Editing/NoteLength.cs:28 (SoundTicks) prefers the exact value; its Tie to next and Untie run the same commands (src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:146). R1-C05-004 (task SS-QB-C04-A06) lists Resize, InsertCopy, VoiceFlow.Write, DisplaceCommand, BeatSplitter and the arpeggio; the tie is not a new note value of any beat, so its helper would not be called here. R6-G18-003 is about ties that Join cuts needlessly.",
+      "how_to_see": "Open a played MIDI file, select a note that is followed by one of the same pitch and press the tie button. Press Play: the sound ends after the first note. Open the piano roll: the tied note is as short as before.",
+      "root_cause": "The exact length belongs to the whole held note, but the commands that change which parts belong to it do not know the value.",
+      "fix": "Build it with R1-C05-004: the shared helper in NoteLength takes the written length of the whole held note (WrittenTicks of the first note of the tie) before and after the command and clears LengthTicks on the first note when the two differ. Call it also from TieCommand, JoinCommand, UntieCommand, DeleteBeatsCommand and NoteCommand where a tie is released; the beat of the first note must be in the undo snapshot, also when it stands in an earlier bar. When Untie gives two struck notes, both sound as written. Tests in the edit tests with LengthTicks 912 on written quarters: tie, tie of a rest, join, untie, delete of the second part, a typed fret on the second part; the play data ends where the writing ends; Undo brings 912 back."
+    },
+    {
+      "id": "R11-M11-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Retrograde leaves the accent, the exact loudness and the fine timing of a held note on the part that is not struck any more",
+      "problem": "Retrograde turns a held note round: the part that was held is now struck, and the part that was struck is now held. The accent, the staccato dot, the loudness and the exact start and length of the note stay on the old first part. So the struck part has no accent, and the sign stands on the held part, where it does nothing. In a song from a MIDI file the held notes lose their played loudness and timing.",
+      "proof": "src/GuitarProWizard.Core/Editing/Retrograde.cs:286-305 (RetrogradeCommand.MakeBeat) moves the beats as they are and changes only IsTieDestination and the tie links: 'note.IsTieDestination = piece.IsContinuation || endsTie[...]'. src/GuitarProWizard.Core/Editing/Retrograde.cs:308-323 (DropForwardEffects) does not look at the head of a tie either. What belongs to the attack stands on the first part only: Accentuated and IsStaccato, and the exact values, because src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:43-70 (BeatsByStart, AttachToBeat) puts them on the beat where the note starts. The class comment (:15) says 'each keeps its per-note MIDI values', which is meant for the note. Worked through: a quarter with an accent and velocity 40, tied to a half note. After Retrograde the half note comes first, is struck, has no accent and no velocity; the quarter is tied to it and carries both. src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:58-98 (FindEvents) looks for a sound near the quarter: the struck note lies 1920 ticks before it, outside its window of 960, so the value is not used or goes to the next note of that pitch (R4-E17-006). When the parts are of equal length the value reaches the right note only by that fault, and its repair takes this away. In the real songs 16,432 accented notes in 359 songs are held on by a tie. Neighbours: R1-C05-011 (text and slides on cut pieces) and R3-D16-001 (the tests do not look at ties after Retrograde).",
+      "how_to_see": "Write a quarter with an accent, tie it to a half note, add another note, select the bar and press Ctrl+Shift+G. The accent stands on the held quarter; the struck half note has none.",
+      "root_cause": "Only the direction of the tie is turned round, not the marks that belong to the attack of the note.",
+      "fix": "In RetrogradeCommand.Commit, before MakeBeat, exchange the marks of the attack between the first and the last note of each tie inside the range: accent, staccato, exact values (NotePerformances) and the harmonic kind when only the first has it. Do it before the copies for a cut beat are made, so the first new piece has them; later pieces have none. Tests: an accented tied pair of unequal length has its accent on the struck part; velocity 40 and the exact length of a tied note from a MIDI file are heard on the note after Retrograde; twice Retrograde gives the first state; Undo gives the same bytes."
+    },
+    {
+      "id": "R11-M11-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Retrograde takes off bends from the Bend window but keeps bends drawn in the piano roll or made with Bend and vibrato, and does not say so",
+      "problem": "The guide says that bends do not work backwards and are dropped, and the message counts them. That is true only for bends that are written in the score. A bend made with Bend and vibrato, with Pitch bend ramp or as a curve in the piano roll stays on its note and still goes forward. Two notes that sound alike before the command sound different after it.",
+      "proof": "src/GuitarProWizard.Core/Editing/Retrograde.cs:308-323 (RetrogradeCommand.DropForwardEffects) clears BendType, BendStyle, BendPoints and MaxBendPoint and counts only 'note.BendType != BendType.None || note.BendPoints is { Count: > 0 }'. The other kind of bend is NotePerformance.PitchWheel, written by src/GuitarProWizard.Core/Editing/BendCommand.cs:34-41 (Bend and vibrato), src/GuitarProWizard.Core/Editing/BendRampCommand.cs:48 and the curve commands of the piano roll; nothing in Retrograde.cs reads it, and playing uses it (src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:234, AddWheel). src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs:27-28 takes both kinds off. Guide: docs/manual/guide.md:865 'Slides, hammer-ons, pull-offs and bends do not work backwards and are dropped'. Worked through: note 1 with a written bend of a whole tone, note 2 with the same bend from Bend and vibrato; Retrograde says 'Dropped 1 bend', and note 2 still bends up.",
+      "how_to_see": "Select two notes, use Bend and vibrato on one and the Bend window on the other, then press Ctrl+Shift+G and Play.",
+      "root_cause": "The app has two kinds of bends, and this command knows only the first.",
+      "fix": "In DropForwardEffects also take off a pitch curve that RollCurves.Of(note) reports as a wheel curve of another kind than vibrato (the rule of RollCurveClearCommand.ClearVibrato), keep the other exact values with 'values with { PitchWheel = null }', and count it as a bend. Tests: one note of each kind gives 'Dropped 2 bends' and play data without pitch-wheel moves; the exact velocity stays; Undo brings the curve back.",
+      "question": {
+        "text": "What should Retrograde do with a drawn vibrato curve?",
+        "options": ["Take every drawn curve off, as Clear techniques does", "Keep a curve that swings round the note (vibrato), take off bends and ramps"],
+        "chosen": "Keep a curve that swings round the note (vibrato), take off bends and ramps",
+        "why": "A written vibrato stays too, because it sounds the same backwards.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R11-M11-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A note that Remap pitches moves to voice 2 loses its bend, vibrato, slide, hammer-on, trill and finger number, and a muted note becomes a sounding one",
+      "problem": "When the new pitches of a chord do not fit on the strings, Remap pitches puts a note into voice 2 of the bar. The note is the same music, only written in another voice. But it loses its bend, vibrato, slide, hammer-on, trill, tap and finger numbers, and a dead note becomes a clean ringing note. The notes of the same chord that stay in voice 1 keep all their marks. No message says so.",
+      "proof": "src/GuitarProWizard.Core/Editing/RemapCommands.cs:380-394 (SecondVoiceWrite.Write) takes the note out of voice 1 and makes a new one: 'new Note { String, Fret, Id, AccidentalMode }' and then NoteCommand.CopySound. src/GuitarProWizard.Core/Editing/NoteCommands.cs:115-124 (CopySound) copies the dynamics, the exact values, palm mute, let ring, staccato, accent and ghost, and nothing else. It was made for notes that are added to a chord, where a bend must not be doubled; here the old note is gone. Notes that stay are moved as they are (src/GuitarProWizard.Core/Editing/NoteCommands.cs:203-218, PlaceNotes), so they keep every mark. The way there: src/GuitarProWizard.Core/Editing/RemapCommands.cs:174-181 (TryPlan) with CanUseSecondVoice, which is true for RemapPitchesCommand (:318), in a chord without ties and harmonics when voice 2 of the bar is empty; nothing asks for IsDead, BendPoints or Vibrato. The result has only the sentence about skipped beats (:115). R1-C05-016 is the same kind of loss in Reverse and Rotate and is repaired with CopySound itself, so it does not cover this; R1-C05-017 and R6-G18-001 are other faults of the same write.",
+      "how_to_see": "Write a chord of six notes with vibrato on the lowest and highest one, open Remap pitches and send two of its notes to pitches that only one string can play. The note that lands in voice 2 has no vibrato.",
+      "root_cause": "The helper for a note that is added beside another one is used for a note that only moves.",
+      "fix": "SecondVoiceWrite.Write puts the note itself on its new string in voice 2 (a copy from NoteCopies.Clone with its id, new string and fret), so every mark goes along; a slide or hammer-on whose other note stays in voice 1 is taken off and counted in the message, as the piano roll does. A trill moves by the same step as the note (R2-B15-001). Tests: a dead note, a bend, a vibrato and a left-hand finger on the note that goes to voice 2 are still there; one hammer-on into the next beat gives the message; Undo gives the same bytes."
+    }
+  ]
+}

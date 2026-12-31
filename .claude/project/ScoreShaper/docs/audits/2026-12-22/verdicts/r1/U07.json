@@ -1,0 +1,63 @@
+{
+  "id": "U07",
+  "round": "r1",
+  "verdicts": {
+    "R1-U07-001": {
+      "verdict": "confirmed",
+      "severity": "high",
+      "fix": "After the MIDI is generated and the notes have been moved (NotePerformanceMidi, FermataHold), set controller 7 on both channels of the track back to the volume that was in force before the fade (the last volume that a fade did not write), right before the track's next note after a fade-out or swell beat, on each pass of a repeat and with the tick shift. The controller comes before the note at the same tick. Do not set it back at the end of the beat while the faded note still dies away. Add writer tests: fade out then a plain note, a swell then a plain note, two swells in a row, a fade out inside a repeat, and a next note that starts a little early; the volume at the plain note is the track's own.",
+      "why": "Traced by hand. A track volume V is written as 8 x V (15 gives 120). AlphaTab.Midi/MidiFileGenerator.cs:1345-1360 uses 80 percent of the beat, with a step every 120 ticks. Fade out on a quarter note (960 ticks) at volume 120, controller 7 on both channels, ticks after the beat's start: 0:120, 120:101, 240:83, 360:64, 480:45, 600:26, 768:0. Swell on a whole note (3840 ticks): 0:0, 120:9 up to 1536:120, then 1920:120 down to 3456:0. After that nothing writes controller 7 any more (only line 454 at the start of the song and line 1926 for volume changes, which a .gp import never makes), so all later notes sound at volume 0 until a later fade in or swell. src/GuitarProWizard.Core/Export/ScoreWriters.cs:145-147 repairs other things only. Recounted from the 201 songs with an own script: 19 fade-outs and 5 swells in 5 songs, and in 4 songs later notes are silent (up to 118, 85, 72 and 36 bars). E4-0135 declined making a fade mark, not playing songs that have one. High, not critical: a whole track is silent in Play, MIDI and WAV without a word, but the notes are all in the file, about 2 percent of songs are hit, and it is heard at the first listen. The fix is made more exact (volume before the fade, set at the next note)."
+    },
+    "R1-U07-002": {
+      "verdict": "confirmed",
+      "why": "The exact note values are written to one note-on only, while alphaTab writes a tremolo-picked or trilled note as many strokes (src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:58-98 and :201-221, src/GuitarProWizard.Core/Export/HairpinSwell.cs:75-107, AlphaTab.Midi/MidiFileGenerator.cs:1790-1826). For the fix: the second notes of a trill have another key, so the search must take both keys; ornaments and rasgueado are several strokes too."
+    },
+    "R1-U07-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:201-232 moves only the note-on and note-off, while the pitch wheel events stay at the written start (AlphaTab.Midi/MidiFileGenerator.cs:1061-1076). Not a duplicate of R1-C07-001 (steps instead of a glide) or R1-C07-002 (old bend next to a new curve). For the fix: the notes of a chord share the channel and each writes a wheel event at the same tick, so move them once per beat and channel."
+    },
+    "R1-U07-004": {
+      "verdict": "confirmed",
+      "why": "A grace note with nothing before it starts at -120 (Voice.cs:204-213); MidiFileGenerator.cs:387-409 then moves the whole song by that amount, and the bar times do not know it. In src the shift is used only in src/GuitarProWizard.Core/Export/ScoreWriters.cs:145-152 and in no test. Recounted: 40 of 201 songs have a bar that begins with a grace note before the beat, and none begins with one in bar 1 (two begin with a grace note on the beat, which causes no shift). Not a duplicate of R1-C04-001, which is about a pickup bar. For the fix: take the shift out after the three repairs and give StraightThrough a shift of 0."
+    },
+    "R1-U07-005": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "The writer does not know the mixer's percent, because the track's own levels are kept only in TrackMixer. So let TrackMixer (SetVolume, SetPan, and its restore for undo and Reset mixer) remember the own values of the track's volume and pan changes too, and rewrite them: each volume change scaled by the percent, each pan change moved by the mixer's pan change and kept inside the range. Play, saved MIDI, drag and WAV then follow without a change in the writer. Tests: a track at 50% with a volume change in bar 2, a track at 0% stays silent, a moved pan with a pan change in bar 2, and undo and Reset mixer give the exact old values back.",
+      "why": "The fault is as described: src/GuitarProWizard.Core/Editing/TrackMixer.cs:57-80 changes only the starting level, Gp3To5Importer.cs:1116-1131 and MusicXmlImporter.cs:1228-1250 make later volume and pan changes, and MidiFileGenerator.cs:1916-1928 writes them with their own value; Play clears the live value (src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:174). Only the fix is changed: the MIDI writer cannot scale by a percent it does not get, the mixer can."
+    },
+    "R1-U07-006": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "fix": "Write each file as now and remember its peak. When one of them is over full scale, take the smallest gain of all and write all files of the export again with it (or measure all peaks in a first pass). Do not keep all rendered tracks in memory: one track of 4 minutes is about 85 MB. Say in the guide that the tracks together give the song's mix. Add a test with one loud and one quiet track: both files get the same gain.",
+      "why": "True in the code: the gain comes from one file's own peak (src/GuitarProWizard.App/Sound/WavFile.cs:24 and :55) and each file is made alone (src/GuitarProWizard.App/Sound/AudioExportJob.cs:80-91). Whether a single track really goes over the limit with the built-in sounds must be measured live. Only the fix is changed, because holding every rendered track at once needs too much memory."
+    },
+    "R1-U07-007": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Export/ScoreWriters.cs:188-198 keeps the first name per channel, and all drum tracks share one channel, so src/GuitarProWizard.Core/Export/MidiTrackNamer.cs:42-48 gives each the first name. Recounted: 20 of 201 songs have more than one drum track. Not the same as R1-C04-010 (letters in names). For the fix: the conductor track is there only when there are tempo or time signature events (src/GuitarProWizard.Core/Export/ScoreWriters.cs:172), and MidiJoiner joins tracks by name (src/GuitarProWizard.Core/Export/MidiJoiner.cs:77-79), so test a joined drag with two drum tracks too."
+    },
+    "R1-U07-008": {
+      "verdict": "confirmed",
+      "why": "The bend range of 16 semitones is written into the file (AlphaTab.Midi/MidiFileGenerator.cs:51 and :457-460) and pinned by tests/GuitarProWizard.Tests/Export/ScoreWritersTests.cs:109. docs/manual/guide.md:118 (dragging parts) does not mention bends, and :936 only says that the file sets the range itself, which helps nobody whose instrument ignores that message. The owner settled that the range stays as it is (BR-GG7, FR-O07), not that the guide is silent about it."
+    },
+    "R1-U07-009": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:109 and :152-164 behave as described. For the fix: forget the kept offset when another song is opened or the audio file is removed."
+    },
+    "R1-U07-010": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRollRecording.cs:9 and :26-29 are as described, and the guide's parts about recording (docs/manual/guide.md:528-531, :1221 and :1828-1845) do not mention Loop."
+    },
+    "R1-U07-011": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordingSession.cs:90-97 and src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:127-132 are as described; no other place catches the case and no owner decision covers it."
+    },
+    "R1-U07-012": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs:73 saves without the agreement, src/GuitarProWizard.Core/Editing/SongSaver.cs:155-160 then refuses, and src/GuitarProWizard.App/Dialogs.cs:433-450 has already asked whether to replace the file. Save as passes the agreement (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2069) and its question text can be used again (src/GuitarProWizard.Core/Editing/EditorSaving.cs:63)."
+    }
+  },
+  "extra": []
+}

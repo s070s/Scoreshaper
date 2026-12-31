@@ -1,0 +1,71 @@
+{
+  "id": "Q20",
+  "round": "r14",
+  "checked": [
+    "All 265 low findings of rounds 2, 3 and 4 read with proof and planned fix; for each the mistake was named without its place, and the ones listed below were searched for in the rest of the code",
+    "Windows that open on a value that is not the song's own, or on the cursor's bar while another bar can be typed (R3-D01-007, R3-U03-003): every StartWith of the tool windows (clef, jump, barline, bar number, bars per line, track names, written pitch, sound change, lyrics, section, whammy, bend, pickup, tempo, voices, technique range, song information)",
+    "Copies that forget a part of the thing they copy (R4-E09-009): every place in Core that makes a new tempo or sound mark, chord, tuning, fermata, section, drum or bend point",
+    "Wrong 'nothing found' notes (R4-E03-002): all split methods and the note behind them; repeat blocks counted in the 1,162 songs",
+    "Descriptions of all built-in presets against their settings (R4-E20-002)",
+    "Clean-up that stops at one locked file (R4-U10-001): every File.Delete in Core and App",
+    "Renaming that leaves the old name behind (R4-U04-004): scales, tunings, bends, patterns, remap tables, keyswitch maps, presets, templates, songs",
+    "Signs lost in the finished guide page (R4-E23-001): the whole of release/ScoreShaper-Guide.html, also double ids and broken inner links",
+    "Order of the selection, half-played key flags, rounded lengths, notes with sharps in flat keys, text encodings, sleep, long texts from the song, forgotten box values, fixed plurals, sliders without a spoken name, one-choice lists that can lose their choice",
+    "Windows that do not list every kind of slide, fade, grace note, accent, vibrato, wah, triplet feel and drum head that a file can hold (R4-U06-001)"
+  ],
+  "already_known": [
+    "R1-C01-003", "R1-C02-008", "R1-C06-019", "R1-C07-003", "R1-C08-006", "R1-C09-005", "R2-B07-001", "R2-B09-007", "R2-B14-002", "R2-B15-007", "R2-U02-007",
+    "R3-D04-012", "R3-D09-005", "R3-D15-004", "R3-U04-004", "R4-E08-005", "R4-E08-007", "R4-E23-001", "R5-F06-003", "R5-F14-001", "R6-G06-001", "R6-G11-004", "R6-G13-003",
+    "R7-H09-005", "R8-U03-001", "R10-L14-004", "R10-L19-003", "R11-M14-001", "R14-Q14-001", "R14-Q16-001"
+  ],
+  "not_checked": [
+    "Nothing was seen in the running program: all proofs are from reading the code",
+    "Looked at only by name, not followed line by line: lost keyboard focus after a pressed button disappears (R3-U09-003), pictures that keep an old size (R4-E06-005), views that show an old state after a change (R3-D18-005, R3-D10-001), settings read only at the start (R2-B09-003), code and rules without a caller (R2-VB03-001, R4-E07-007)",
+    "Overlaps and loudness bands counted from one beat instead of the whole held note (R3-D06-003, R4-E15-007): only the Song check and the velocity lane were read, not every other tool",
+    "A buzz roll of a MusicXML drum part becomes a plain tremolo when its strokes are set anew (the style is not carried over); it was not found how often this happens, so it is not written as a finding"
+  ],
+  "findings": [
+    {
+      "id": "R14-Q20-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Hiding only the tunings in the Track names window also changes how the track names look, on the page and in print",
+      "problem": "The Track names window opens on 'Short' for nearly every song, although the song has another look: its names stand sideways, and only on the first line. Someone who only sets Tunings to 'Hide' and presses OK gets the names changed too: they now lie across the page, and with several tracks on screen they stand on every line. The print changes as well: a sheet with one track, which had no name at the start of its line, now has one. The window has no way back to the song's own look; only Undo does it, and only until the song is closed. None of the 201 Guitar Pro 7 and 8 songs in the input folder has the look that the window shows as 'Short'.",
+      "proof": "Brother of R3-D01-007 (the clef windows open on Treble when the song's clef is not in their list, and OK writes it); its repair names only the clef windows. src/GuitarProWizard.Core/Editing/StaffNamesTool.cs:133 (StartWith) takes StaffNames.Of(screen.Score) ?? StaffNameChoice.Short, so a song without one of the three looks is shown as Short. src/GuitarProWizard.Core/Editing/StaffNamesTool.cs:145 (Run) always hands a name choice to StaffNamesCommand, and src/GuitarProWizard.Core/Editing/StaffNamesTool.cs:88-97 (Apply) writes the whole StaffNameStyle.For(names, showTunings): six name rules and the tuning switch. Values: alphaTab's start values are first line only, short name, sideways (AlphaTab.Model/RenderStylesheet.cs), and the old Guitar Pro reader leaves them; the class comment at src/GuitarProWizard.Core/Editing/StaffNamesTool.cs:59-61 says that such a song has no choice. Read from the BinaryStylesheet of the 201 .gp songs: 165 have first line only and sideways names on all lines, 34 sideways on the first line, 2 names across the page but on the first line only; StaffNames.Of gives null for all 201. After Hide: MultiTrack policy FirstSystem becomes AllSystems, both orientations Vertical become Horizontal (drawn by AlphaTab.Rendering.Staves/StaffSystem.cs:454-497). Print: src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:216 returns early when StaffNames.Of is not null, so the line SingleTrackTrackNamePolicy = Hidden at src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:222 no longer runs, and a print of one track gets the FirstSystem rule of the choice. The test tests/GuitarProWizard.Tests/Editing/Stage3/Stage3StaffNamesTests.cs:99 holds the wrong start value ('Short' for a song with no choice). R11-M14-001 is about another list that keeps the tuning hidden; its repair does not touch the names.",
+      "how_to_see": "Open a Guitar Pro song with several tracks and an unusual tuning, show two tracks, View > Track names, set Tunings to Hide and leave Track names alone, OK: the names turn from sideways to across and appear on every line. Print one track before and after: only the second print has the track's name on the first line.",
+      "root_cause": "The window has no word for 'the song's own look' and shows one of its three choices instead; the command writes names and tunings together.",
+      "fix": "Add a first choice 'As it is now' (key 'keep'; the same words as in the repair of R3-D01-007) to the Track names list. StartWith picks it when StaffNames.Of gives null. With it, StaffNamesCommand changes only GlobalDisplayTuning and leaves the six name rules alone, so the print rules in SheetRenderer stay as they are too. When the song has one of the three looks, 'As it is now' leaves the names as they are as well. Say in the guide's line about Track names (docs/manual/guide.md:679) what the choice means. Build it with R11-M14-001, which works on the tuning half of the same window. Tests in Stage3StaffNamesTests: a song without a choice opens on 'As it is now'; Hide alone changes only the tuning rule, StaffNames.Of stays null and a one-track print still has no name; Full, Short and None work as today; change the expected start value of the existing window test; Undo gives the old look back.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q20-002",
+      "area": "data-loss",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the Jump window, typing another bar takes away the Segno, Coda or jump that this bar already has, without a word",
+      "problem": "The Jump window shows the jump and the sign of the bar where the cursor stands. When you type another bar number, the two lists stay as they are. If the cursor's bar has nothing, both say 'None'. Someone who types bar 12, chooses 'D.S. al Coda' and presses OK also loses the Segno or Fine that bar 12 had, because 'None' for the sign is carried out as 'take it off'. The other way round, choosing only a sign for another bar takes away the jump of that bar. A message comes only when some jump of the song can no longer be played, so a sign no jump needs yet goes in silence. Undo brings it back.",
+      "proof": "Brother of R3-U03-003 (a section typed for another bar replaces the one that is there) and of R1-C07-003 (the Lyrics window keeps the words of the old bar when From bar changes); the repairs change SectionTool and the verse boxes of the Lyrics window only. src/GuitarProWizard.Core/Editing/JumpTool.cs:131-141 (StartWith) fills Bar, Instruction and Target once, from screen.Cursor.Bar; ChoiceOf (src/GuitarProWizard.Core/Editing/JumpTool.cs:152-161) gives 'None' for a bar without a sign. src/GuitarProWizard.Core/Editing/ToolRunner.cs:156 is the only caller of StartWith, so nothing fills the lists again. src/GuitarProWizard.Core/Editing/JumpTool.cs:147 (Run) passes the typed bar and keepTarget only for the words 'Keep as it is'. Values: cursor in bar 1 without signs, Segno in bar 12; typed Bar 12, Instruction D.S. al Coda, Target untouched 'None': SetJumpCommand(11, JumpDalSegnoAlCoda, null, false, false); Write (src/GuitarProWizard.Core/Editing/JumpTool.cs:67-70) wants no sign and Put (:76-81) deletes TargetSegno. The message (:40-41) names only jumps that became unplayable, and the undo name is 'Add jump D.S. al Coda'. The test tests/GuitarProWizard.Tests/Editing/Stage2/JumpDialogTests.cs:82 types a bar without signs. R2-B14-002 (missing To Coda) and R6-G06-001 (cursor after a shown change) are other faults of the window.",
+      "how_to_see": "Give bar 12 the target Segno. Put the cursor in bar 1, Bar > Jump, type bar 12, choose an instruction, leave Target alone, OK: the Segno of bar 12 is gone and nothing says so.",
+      "root_cause": "The start values belong to the cursor's bar, but the run takes them for the typed bar and cannot tell an untouched 'None' from a chosen one.",
+      "fix": "Use the mechanism that R1-C07-003 (SS-QB-C07-A02) builds: when Bar changes, fill Instruction and Target again from the typed bar as long as the person has not chosen them. If that mechanism is not there yet, the small way: in JumpTool.Run, when the typed bar is not the cursor's bar, a list that still holds the word StartWith gave for the cursor's bar counts as 'Keep as it is'; a run with only such lists is refused with 'Choose an instruction or a target.' Tests in JumpDialogTests: cursor in bar 1, Segno in bar 4, only the instruction chosen for bar 4: the Segno stays; the same with a jump in bar 4 and only the target chosen; 'None' chosen by hand for the typed bar still takes the sign off; the cursor's own bar works as today.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q20-003",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Split by repeats: a song that is one repeated block from start to end is told 'No repeat signs found' and marked 'Done, check'",
+      "problem": "When the repeat signs stand at the very beginning and the very end, as in a short riff or exercise that is played round and round, 'By repeats' has nothing to cut and makes one part, which is right. But the results say 'No repeat signs found: the song stays in one part.' and mark the song 'Done, check', although the signs are there and nothing is wrong. The same sentence comes for a song with a start sign whose end sign is missing. In the input folder three songs of the second kind were found and none of the first; it is common in small practice files, not in whole songs.",
+      "proof": "Brother of R4-E03-002 (the same note for empty bars that stand only at the edges); its repair asks ByEmptyBarsSplit only. src/GuitarProWizard.Core/Splitting/ByRepeatsSplit.cs:12-17 cuts only between two bars of different repeat blocks. For 8 bars with a start sign in bar 1 and an end sign in bar 8, src/GuitarProWizard.Core/Analysis/RepeatBlockFinder.cs:39 gives one block from bar 0 to bar 7, so src/GuitarProWizard.Core/Splitting/SplitBoundaries.cs:25-26 (StartsRepeatBoundary) is false everywhere and FindParts gives one part. src/GuitarProWizard.Core/Splitting/Splitter.cs:134 (AddNothingFoundNote) takes one part for 'nothing found', and :129 has the words 'No repeat signs found'. src/GuitarProWizard.Core/Batch/BatchTypes.cs:104 makes any such note 'check'. The tests of the sentence use songs without any sign (tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs:288 and :297, tests/GuitarProWizard.Tests/Splitting/SplitRunTests.cs:86). Counted in the 1,162 songs: 299 have repeat signs, none is one block as a whole, and 3 have start signs without an end ('Arch Enemy - War Eternal', 'Obscura - Emergent Evolution', 'Obscura-Akroasis').",
+      "how_to_see": "Process a song of 8 bars with a repeat start in bar 1 and a repeat end in bar 8 with the preset 'Practice parts between repeat signs': one part, 'Done, check', and the note 'No repeat signs found: the song stays in one part.'",
+      "root_cause": "The number of parts stands in for the question whether the song has the signs.",
+      "fix": "Do it in the same change as R4-E03-002 (SS-QB-C02-C12). In AddNothingFoundNote, for By repeats, ask the analysis: when one repeat block holds every kept bar, write no note for a song that stays in one part, because the result is what was asked for; when it was cut by the length limit, write 'The whole song is one repeated block: cut by the 32-bar limit.' When there is a start sign and no block, say 'The repeat start has no repeat end' with today's ending. A song without any sign keeps today's sentence. Tests in SplitMethodTests: one block over 8 bars gives one part and no note; over 70 bars the new sentence; a start sign alone the other one; the two existing tests stay.",
+      "open_task": null
+    }
+  ]
+}

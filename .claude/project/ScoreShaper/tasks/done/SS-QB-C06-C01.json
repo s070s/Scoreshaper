@@ -1,0 +1,336 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C06-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.902671937678,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-FIRST-10",
+      "SS-QB7-C06-B02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T23:46:29Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "326f70f4",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:01Z",
+      "updated_at": "2026-12-27T00:29:23Z",
+      "completed_at": "2026-12-27T00:29:23Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "326f70f4"
+  },
+  "task": {
+    "title": "Fix R2-B15-009 + R2-U06-004: One very high fret that was already in the song blocks changes of other notes in its bar",
+    "objective": "R2-B15-009: Let BeatSnapshot.Take remember the notes of its bars that are above the limit already (note id and fret), and let BarRules.FinishAndCheck leave the fret check out for exactly those notes while their fret is unchanged. Do not compare with the saved beats: they hold only the changed beats, not the rest of the bar, and with a new capo and Keep the frets every fret is unchanged, so SetTuningCommand would stop refusing notes that only now lie above the highest fret. Correct the comment at HighestFret. Tests: with capo 2 and an old fret 23, typing fret 5 on another beat works; typing fret 23 is still refused; setting capo 2 with Keep the frets on a song with fret 23 is still refused. R2-U06-004: Repair it in the shared check, in the same way as R2-B15-009: BeatSnapshot.Take remembers which voices of its bars are too long already and by how much, and BarRules.FinishAndCheck refuses a length only when a voice is too long now and longer than it was then. Tuning, capo, Change instrument, moves by semitones, marks and new frets then all work in such a bar, and an edit that makes a bar too long is still refused. Tests: a song with five quarters in one 4/4 bar takes a new tuning, a capo, Change instrument, palm mute and a new fret in that bar; a longer note in it is refused; a longer note in a full bar is refused as now; Check song still lists the bar.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R2-B15-009, R2-U06-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/Repitcher.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/BarRulesTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TuningCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R2-B15-009 (low, functional): With a capo the Editor counts fewer frets: 22 with a capo on fret 2. An opened song can still hold a note on fret 23. Then typing or moving any other note in that bar is refused with 'Bar 1: fret 23 cannot be played; frets go from 0 to 22', although that note was not touched. The batch accepts such songs, because it allows the highest fret that the song already uses. Fix: Let BeatSnapshot.Take remember the notes of its bars that are above the limit already (note id and fret), and let BarRules.FinishAndCheck leave the fret check out for exactly those notes while their fret is unchanged. Do not compare with the saved beats: they hold only the changed beats, not the rest of the bar, and with a new capo and Keep the frets every fret is unchanged, so SetTuningCommand would stop refusing notes that only now lie above the highest fret. Correct the comment at HighestFret. Tests: with capo 2 and an old fret 23, typing fret 5 on another beat works; typing fret 23 is still refused; setting capo 2 with Keep the frets on a song with fret 23 is still refused."
+      },
+      {
+        "id": "FR-002",
+        "description": "R2-U06-004 (low, functional): Opened songs sometimes have a bar with a little too much music in it. Such a song can be opened and played, but a new tuning or a capo on that track is refused with 'Bar 47 is full: shorten a note first.' A tuning does not change the length of anything, and the bar was like that before. The words do not say what a tuning has to do with a full bar. Fix: Repair it in the shared check, in the same way as R2-B15-009: BeatSnapshot.Take remembers which voices of its bars are too long already and by how much, and BarRules.FinishAndCheck refuses a length only when a voice is too long now and longer than it was then. Tuning, capo, Change instrument, moves by semitones, marks and new frets then all work in such a bar, and an edit that makes a bar too long is still refused. Tests: a song with five quarters in one 4/4 bar takes a new tuning, a capo, Change instrument, palm mute and a new fret in that bar; a longer note in it is refused; a longer note in a full bar is refused as now; Check song still lists the bar."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R2-B15-009: Let BeatSnapshot.Take remember the notes of its bars that are above the limit already (note id and fret), and let BarRules.FinishAndCheck leave the fret check out for exactly those notes while their fret is unchanged. Do not compare with the saved beats: they hold only the changed beats, not the rest of the bar, and with a new capo and Keep the frets every fret is unchanged, so SetTuningCommand would stop refusing notes that only now lie above the highest fret. Correct the comment at HighestFret. Tests: with capo 2 and an old fret 23, typing fret 5 on another beat works; typing fret 23 is still refused; setting capo 2 with Keep the frets on a song with fret 23 is still refused. R2-U06-004: Repair it in the shared check, in the same way as R2-B15-009: BeatSnapshot.Take remembers which voices of its bars are too long already and by how much, and BarRules.FinishAndCheck refuses a length only when a voice is too long now and longer than it was then. Tuning, capo, Change instrument, moves by semitones, marks and new frets then all work in such a bar, and an edit that makes a bar too long is still refused. Tests: a song with five quarters in one 4/4 bar takes a new tuning, a capo, Change instrument, palm mute and a new fret in that bar; a longer note in it is refused; a longer note in a full bar is refused as now; Check song still lists the bar."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-FIRST-10: this fix stands on it.",
+      "Root cause R2-B15-009: The same limit is kept twice, and the Editor's copy does not ask whether the note was changed.",
+      "Root cause R2-U06-004: The shared last check refuses a bar that is too long without asking whether the edit made it so.",
+      "Proof R2-B15-009: src/GuitarProWizard.Core/Editing/BarRules.cs:139 (FinishAndCheck) checks all notes of the changed bars (src/GuitarProWizard.Core/Editing/BarRules.cs:219, CheckNotes, and line 249) against src/GuitarProWizard.Core/Editing/BarRules.cs:175 (HighestFret, 24 less the capo). Its comment says 'as Repitcher.FretLimit counts it', but src/GuitarProWizard.Core/Pitch/Repitcher.cs:61 to 66 (FretLimit) takes the higher of that number and the highest fret in use. tests/GuitarProWizard.Tests/Editing/BarRulesTests.cs:49 pins the limit for a new fret, not for a note that was there before.",
+      "Proof R2-U06-004: src/GuitarProWizard.Core/Editing/TuningCommands.cs:67 takes all beats of the track and src/GuitarProWizard.Core/Editing/TuningCommands.cs:82 ends in src/GuitarProWizard.Core/Editing/BarRules.cs:139 (FinishAndCheck), which runs src/GuitarProWizard.Core/Editing/BarRules.cs:213 (CheckLength) on every bar with notes and does not ask whether the bar was too long before. src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:70 goes the same way. For opened songs the app wants only a report (src/GuitarProWizard.Core/Editing/BarRules.cs:184, 'reports only'). R2-B03-001 repairs only the wrong count of grace notes and R2-B15-009 only the check of old high frets; a bar that is really too long still blocks the whole track.",
+      "Other findings named here: R2-B03-001 = task SS-QB-C06-A05 (A bar that begins with a grace note before the beat counts as too long, so no note in it can be changed).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R2-B15-009: BarRules.FinishAndCheck gets an optional highest fret from the caller. SetTuningCommand with Keep the sound gives it the limit it gave to StringPlacer (R6-U06-001), so a note that the placer moved to a fret above 24 but not above the highest fret already used is accepted; for Keep the frets the rule of the remembered notes stays.",
+      "R2-B15-009: LayoutPlanner.UseGivenString asks StaffPitch.FretFits only for a note that does not stay put (R7-H12-002); without this the piano roll refuses before the repaired checks are reached.",
+      "R2-B15-009: (R8-J08-003; goes before the plan where the two differ) Goes before the plan where the two differ, also for R2-U06-004. The memory is there already: the record of BarRules that BeatSnapshot.Take makes (SS-QB7-C06-B02) holds the too high frets and the too long voices. Build no second one. Left for this task: the limit that SetTuningCommand hands over, LayoutPlanner.UseGivenString, the comment at HighestFret, and the tests of both repairs."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R2-B15-009 no longer happens. How to see it: Open a Guitar Pro song with capo 2 and a note on fret 23 and type another fret on a different beat of that bar. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R2-U06-004 no longer happens. How to see it: Open a Guitar Pro file with five quarters in one 4/4 bar. Details, Track, Capo, fret 2, or a new tuning: refused with the bar's number. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarRulesTests|FullyQualifiedName~TuningCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

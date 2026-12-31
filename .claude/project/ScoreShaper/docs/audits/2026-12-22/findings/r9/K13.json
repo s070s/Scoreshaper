@@ -1,0 +1,159 @@
+{
+  "id": "K13",
+  "round": "r9",
+  "checked": [
+    "Every type, method, property, field and event of the Core, App, command line and Audio Add-on, counted from the program code of the built files (read with an own script, with the tests' uses kept apart), then by hand against XAML bindings, reflection, settings files and generated code",
+    "Every constant, enum value, resource key, named control and style by text search in src and tests",
+    "Every setting of WizardSettings.cs: who reads it, and which control sets it",
+    "Every parameter that always gets the same value or is never read",
+    "The packages of Directory.Packages.props against the four project files: all are referenced",
+    "Rules written twice: constants of one name, sentences (equal and nearly equal), lists, and method bodies; the pairs with different values were compared value by value"
+  ],
+  "already_known": [
+    "R1-C05-019",
+    "R1-C11-001",
+    "R1-C18-001",
+    "R1-C18-021",
+    "R2-U04-004",
+    "R2-VB03-001",
+    "R3-D01-011",
+    "R4-E07-007",
+    "R4-E11-016",
+    "R5-F05-004",
+    "R6-G11-001",
+    "R6-G11-007",
+    "R6-U01-001",
+    "R7-H04-005"
+  ],
+  "not_checked": [
+    "Nothing was run. The use counts come from the built files of 2026-12-20, which are newer than the last change in src; one hit that only looked dead (the 'Match notes by' choices of Remap to scale, reached through a number) was found by hand, so a few entries of the long lists could still be used in such a way",
+    "Private parts of records and properties that are written but never read: listed only where the text search agreed with the count; about 30 weaker candidates are left out",
+    "Method bodies that are alike but not equal were compared by hand only for about 40 pairs (stores, tempo, chord copy, tunings, file names, plain rests, harmonics, trill and tremolo speeds, length tools, opening of sound files); the exact score and piano roll twins of other tools were not read line by line",
+    "The names of the colours taken from the Windows look (the Fluent theme) were not checked against the theme itself",
+    "Sentences that exist both in the app and in the guide were not compared; only the app's own texts were"
+  ],
+  "findings": [
+    {
+      "id": "R9-K13-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The piano roll's clear reason why a note cannot be played is written but never shown, and the planned repair of R7-VU04-002 would change this unused sentence",
+      "problem": "Draw a C2 on a normal guitar track in the piano roll. The answer is 'The note C2 cannot be played on a free string of this track.', as if another string only had to be made free. A better answer is written and tested: 'The note C2 is lower than the lowest string of this track (E2).' It also has a sentence for notes above the highest fret. No part of the program asks for it. The planned repair of R7-VU04-002 names exactly this unused function as the place where the piano roll refuses a note. A builder who changes the text there changes nothing for the user.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs:90 (WhyUnplayable) has no caller in src; only tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollGuitarTests.cs:107-111 use it. The sentence the roll really gives is made in src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:764 (ChooseFreeStrings), for every note without a string, whether the strings are taken or the pitch is out of reach. R7-VU04-002 says in its proof that 'the roll does the same through RollStrings.cs:90 (WhyUnplayable)' and quotes a sentence no user can see.",
+      "how_to_see": "Search src for WhyUnplayable: there is only the function itself. In the app: a guitar track in standard tuning, piano roll, Pencil, click on C2 and read the message.",
+      "root_cause": "The sentence was written with the string view of the roll, while the refusal is made in the layout code, and the two were never connected.",
+      "fix": "In LayoutPlanner.ChooseFreeStrings ask RollStrings.WhyUnplayable(RollStrings.ViewOf(staff), pitch) first; only when it gives nothing (some string could play the pitch, but it is taken) keep today's sentence. Keep the advice of SkipRules.FixFor behind both. Build R7-VU04-002 on top of this: its new sentence for piano and strings parts then stands in WhyUnplayable and is really shown. Tests through the roll's edit, not through WhyUnplayable alone: C2 on a guitar names the lowest string, a pitch above fret 24 names the highest string, a seventh note in a chord keeps 'free string'.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K13-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The setting 'Match across tracks' lost its tick box but still works: with an old preset it changes where songs are cut, and nobody can see it or switch it off",
+      "problem": "The first versions had a tick box 'Match across tracks'. It was taken off the settings page, but the value is still kept, saved in every preset and used. Someone who ticked it back then and still uses that preset gets repeated music looked for in each track by itself instead of in the whole song. That changes where 'By sections' cuts and what the report lists as patterns. No page shows it, so he cannot find out why his parts differ from those of another PC, and he cannot untick it; only starting again from a ready-made preset helps. A second leftover, 'Show all settings', is also still saved and carried along, but does nothing at all.",
+      "proof": "src/GuitarProWizard.Core/Settings/WizardSettings.cs:186 (MatchSettings.MatchAcrossTracks) is read in src/GuitarProWizard.Core/Analysis/PatternFinder.cs:48 (PatternSearch), whose result goes through src/GuitarProWizard.Core/Batch/SongPlanner.cs:127 to src/GuitarProWizard.Core/Analysis/SectionFinder.cs:198 (StartsPattern, one of the reasons for a cut) and to src/GuitarProWizard.Core/Splitting/Splitter.cs:167 (PatternIds). The only thing that sets it is src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:40, and no .xaml file names it: commit 6017652a removed the tick box. tests/GuitarProWizard.Tests/Settings/RemoveChoiceMappingTests.cs:103 checks that the old value true is kept. ShowAllSettings: src/GuitarProWizard.Core/Settings/WizardSettings.cs:525, src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:379, src/GuitarProWizard.App/ViewModels/MainViewModel.cs:229 and :498, src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:408; no .xaml file names it.",
+      "how_to_see": "Search the .xaml files for MatchAcrossTracks and ShowAllSettings: no hit. In a test folder: a presets.json with \"MatchAcrossTracks\": true and 'By sections' gives other patterns in the report than the same preset with false.",
+      "root_cause": "When the settings page was rebuilt, two controls were left out, but the values behind them stayed.",
+      "fix": "Treat both like SnapWithinBars (src/GuitarProWizard.Core/Settings/WizardSettings.cs:170, 'not used any more, kept so saved settings still load'): leave the two fields in the settings classes with that comment, take MatchAcrossTracks out of PatternSearch (one lane for all tracks) together with the code for several lanes that then has no use, and remove both properties from SettingsViewModel and the lines that carry ShowAllSettings along. Change the test in RemoveChoiceMappingTests to: a preset with the old value true gives the same parts as one with false. The tests of PatternFinder and PatternMatcher that switch it on go.",
+      "open_task": null,
+      "question": {
+        "text": "Should the old choice 'Match across tracks' come back as a tick box, or stop working?",
+        "options": [
+          "Stop working: every preset looks for repeats in the whole song, as the settings page shows it",
+          "Bring the tick box back on the Repeats page"
+        ],
+        "chosen": "Stop working: every preset looks for repeats in the whole song, as the settings page shows it",
+        "why": "It was taken off the page on purpose to make the page simpler, and no guide text or ready-made preset uses it.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R9-K13-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Join bars refuses two 12/8 bars and says a bar can have at most 16 beats, although Bar time signature takes up to 32",
+      "problem": "Select two 12/8 bars and choose Join bars. The answer is 'The joined bar would have 24 beats. A bar can have at most 16: join fewer bars.' Fewer than two bars cannot be joined, so the advice does not help. The sentence is also not true: Bar time signature makes a bar of 24/8 or 32/8 without trouble. The same limit is written in three places, twice as 32 and once as 16.",
+      "proof": "src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:130 (JoinBarsCommand.MostBeats = 16) with the sentence at src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:208, which counts the top numbers of the time signatures (12 + 12 = 24). src/GuitarProWizard.Core/Editing/BarCommands.cs:406 (TimeSignatureCommand.MostBeats = 32) with 'A time signature has 1 to 32 beats' at :457, and src/GuitarProWizard.Core/Editing/RollBarTools.cs:21 (32). docs/manual/guide.md:1065 repeats the 16 for Join bars.",
+      "how_to_see": "A song in 12/8, select bars 1 and 2, Tools, Bars and repeats, Join bars. Then Bar time signature with 24 beats of 1/8 on another bar: it is accepted.",
+      "root_cause": "The most beats a bar may have is typed again in each command.",
+      "fix": "One constant for the most beats of a time signature (TimeSignatureCommand.MostBeats made public, 32), used by Join bars and by the row of Bar time signature. Change the number in the guide at line 1065. Test in the Join bars tests: two 12/8 bars become one 24/8 bar with all notes in place, three are refused with 'at most 32', and the joined bar can be saved as .gp and opened again.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K13-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Refret and other string tools offer strings 11 and 12, which no track can have, and Refret starts with 'strings 1 to 12' on a six-string guitar",
+      "problem": "Open Refret selected notes on an ordinary guitar. 'Lowest string to use' stands at 12, and the sentence under the settings says 'The notes keep their pitch and use strings 1 to 12'. A track can have 10 strings at most, and this one has 6. To keep the notes off the two thickest strings you must first notice that the 12 only means 'all'. 'Apply technique over range' does it right: it opens with the real number of strings.",
+      "proof": "src/GuitarProWizard.Core/Pitch/Tunings.cs:240 (MostStrings = 10) is the rule for tracks. Own copies with 12: src/GuitarProWizard.Core/Editing/RefretTool.cs:19 (start value at :25, sentence at :42), src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:18 (Move to string), src/GuitarProWizard.Core/Editing/StrumCommand.cs:127 (string order of the strum, with the sentence 'type string numbers from 1 to 12' at :148) and src/GuitarProWizard.Core/Editing/TechniqueRangeTool.cs:28. The right way is src/GuitarProWizard.Core/Editing/TechniqueRangeTool.cs:44 (StartWith), which src/GuitarProWizard.Core/Editing/EditorTools.cs:511 does not have for Refret. R5-F05-004 quotes the same sentence, but only for tracks without strings; its repair leaves this one as it is.",
+      "how_to_see": "A guitar track, select a few notes, Find a tool, Refret selected notes: the row shows 12 and the sentence says 'strings 1 to 12'.",
+      "root_cause": "The number of strings is typed again in four tools, with another value than the rule for tracks.",
+      "fix": "Use Tunings.MostStrings in all four places. Give Refret a StartWith and ForgottenKeys for the two string rows, as TechniqueRangeTool has them, so it opens with 1 to the number of strings of the cursor's track (taking the same StringsOf helper). Tests: Refret on a guitar opens with 6 and its sentence says 'strings 1 to 6', on a five-string bass with 5; no tool field for a string goes above Tunings.MostStrings.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K13-005",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The same scale step has three names: 'b5' in the Fretboard pane, '#4' on the Custom notes buttons and '#4 / b5' in My scales",
+      "problem": "The Fretboard pane says that the Blues scale is 1 b3 4 b5 5 b7. To type this scale under Custom notes in Remap to scale, Harmonize, Invert or another tool, you look for a button b5, but there is none: it is called #4. My scales shows the same step as '#4 / b5', and calls the first one 'Root' where the buttons say '1'. A beginner cannot know that these are the same.",
+      "proof": "Three lists of the twelve steps: src/GuitarProWizard.Core/Editing/ScaleText.cs:24 (PlainDegrees: 'b5', and '#4' only for a scale without a fourth and a fifth), src/GuitarProWizard.App/ToolDialog.Slots.cs:136 (MakeNoteSet: '1' and '#4') and src/GuitarProWizard.App/MyScalesWindow.xaml.cs:12 (StepNames: 'Root' and '#4 / b5'). The Blues scale has the step 6: src/GuitarProWizard.Core/Pitch/ScaleTable.cs:69. R3-D04-011 is about the hint text of the same buttons, not about their names.",
+      "how_to_see": "Side panel, Fretboard, scale Blues: read the steps. Then Remap to scale with 'To scale' on Custom, and Tools, My scales: compare the seventh name.",
+      "root_cause": "The names of the steps are typed again in three places.",
+      "fix": "One list for choosing steps in Core, beside ScaleText.PlainDegrees: '1', 'b2', '2', 'b3', '3', '4', '#4/b5', '5', 'b6', '6', 'b7', '7', used by the Custom notes buttons and by My scales. The Fretboard pane keeps its own choice between #4 and b5, because it knows the whole scale. Test: both windows take the list from Core, and every name the Fretboard pane gives for the step 6 is part of the button's name.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K13-006",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Score editor: twenty small parts are used by nothing or only by tests",
+      "problem": "These parts of the Editor's code are started from nowhere in the program. Some are the older way of doing something, such as the bar arrows of the side panel or choosing a box of tracks and bars. Their tests stay green and give the impression that these things work in the app. A person who changes the Editor has to read and keep them.",
+      "proof": "Not used by src or tests: src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs:25 (HighestCustomMask), src/GuitarProWizard.Core/Editing/ChordCommands.cs:248 (ShownFretsAfterFirst) and :47 (the short PlaceOn), src/GuitarProWizard.Core/Editing/RandomizeCommand.cs:23 (IsAnyOn), src/GuitarProWizard.Core/Editing/TrackRanges.cs:187 (IsOutside), src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1295 and :1298 (the commands PageUp and PageDown). Used only by tests: src/GuitarProWizard.Core/Pitch/ChordLabel.cs:6 (ChordLabelStyle; one test asks for its first value), src/GuitarProWizard.Core/Editing/EditorTransport.cs:23 (PlayStep.LastBar), src/GuitarProWizard.Core/Editing/EditorCursor.cs:157 and :167 (NextLine, PreviousLine), src/GuitarProWizard.Core/Editing/EditorKeys.cs:675 (HelpText), src/GuitarProWizard.Core/Editing/EditorPage.cs:184 (ToBitmap), src/GuitarProWizard.Core/Editing/EditorSheet.cs:34 (BarsWidthUnits), src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:91, :93 and :112 (HasPreviousBar, HasNextBar, StepBar), src/GuitarProWizard.Core/Editing/EditorTools.cs:46 (IsRollTool), src/GuitarProWizard.Core/Editing/NoteCommands.cs:284 (ByFrets), src/GuitarProWizard.Core/Editing/Selection.cs:132 and :290 (SelectRectangle, SelectTrack), src/GuitarProWizard.Core/Editing/SongOverview.cs:129 and :131 (IsFilled, MarksAt), src/GuitarProWizard.Core/Editing/TunerTool.cs:58 (HertzOf), src/GuitarProWizard.Core/Editing/BendGraph.cs:45 (Peak), src/GuitarProWizard.Core/Editing/AccidentalCommand.cs:8 (AccidentalShow.Shown, which the dialog stopped offering). R1-C05-019, R2-VB03-001, R3-D01-011, R4-E07-007 and R7-H04-005 name other parts of this kind; none of these is among them.",
+      "how_to_see": "Search src for each name: only its own line comes up (for PlaceOn the callers all take the longer form).",
+      "root_cause": "When a feature was built in another way, the older part stayed because its tests still used it.",
+      "fix": "Delete the parts that nothing uses. For the parts only tests use: delete those whose tests check nothing else (ChordLabelStyle, PlayStep.LastBar, NextLine, PreviousLine, HelpText, BarsWidthUnits, StepBar with its two properties, IsRollTool, SelectRectangle with SelectionRectangle, SelectTrack, HertzOf, Peak, AccidentalShow.Shown), and move into the test project those that only help tests to look at a result (ToBitmap, IsFilled, MarksAt, ByFrets). Do it after R2-B05-001 and R6-U06-003, which name SelectTrack and IsOutside among the places to repair; those two need no repair then.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K13-007",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Piano roll: a hint for the Stamp tool and fifteen other parts are written but used by nothing in the program",
+      "problem": "The line 'Click to place the chord. Enter places it at the mouse, Esc cancels' was written for the Stamp tool and is shown nowhere. The button's tooltip says the first half; that Enter places the chord stands only in the list of keys. The other parts are values that are worked out and never looked at, or functions that only tests call. For every note, for example, the roll notes down whether a hammer-on ends there, and nobody reads it.",
+      "proof": "Not used by any other line of src: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:22 (StampHint), src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:226 (SetVoice; the roll follows the Editor's voice), src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:120 (GridSteps), src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:295 with src/GuitarProWizard.App/ViewModels/PianoRollHost.cs:89 (LoopChanged; the loop goes through OnLoopChanged), src/GuitarProWizard.Core/Editing/PianoRoll/RollChordStamp.cs:115 (NameOn), src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs:41 (PlacesOf). Used only by tests: src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs:74 (LabelFor), src/GuitarProWizard.Core/Editing/PianoRoll/RollLane.cs:96 (TypedVelocity), src/GuitarProWizard.Core/Editing/PianoRoll/RollComputerKeyboard.cs:37 and :43 (HasHeldKeys, PianoKeys), src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumRows.cs:9 (HasHits), src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs:55 (IsHammerPullDestination, filled at :117), src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:12 (IsRefused), src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:22 and :25 (StartOffsetTicks, LengthOffsetTicks), src/GuitarProWizard.Core/Editing/PianoRoll/RollTapTempo.cs:22 (TapCount). R4-E11-016 names the second chord progression; WhyUnplayable is R9-K13-001. SetStaff beside SetVoice is unused too, but the repair of R1-C11-001 needs it.",
+      "how_to_see": "Search src for each name. In the app: choose the Stamp and read the status line; it never says how to place the chord with the keyboard.",
+      "root_cause": "The parts were built one by one with their own tests, and nobody checked at the end which of them the roll really uses.",
+      "fix": "Delete the parts and the tests that check nothing else; where a test only uses a value to look at a result (HasHits, IsHammerPullDestination, the two offsets), let it read the song instead. StampHint: delete the line and add 'Enter places it at the mouse' to StampToolTip (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:234), so the information is not lost. Test: the tooltip names Enter.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K13-008",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Runs, Audio page, playback and help: about twenty-five parts are used by nothing or only by tests",
+      "problem": "The same as in the Editor, in the rest of the program: words for buttons that the page writes itself, counts nobody shows, and functions that only tests call. One of them is filled for every song of a run and never read.",
+      "proof": "Not used by any other line of src or tests: src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:33 and :34 (LaterButton, BringInAnotherButton; src/GuitarProWizard.App/AudioView.xaml:250 writes 'Later' itself) and :179 (KeyIsChosen), src/GuitarProWizard.Core/Audio/AudioReview.cs:41 and :54 (PositionOf, Change), src/GuitarProWizard.App/ViewModels/ResultRow.cs:129 with :247 and :279 (NeedsAttention), src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:78 (RemovesDuplicates), src/GuitarProWizard.App/Sound/BackingAudioPlayer.cs:25 (IsPrepared), src/GuitarProWizard.App/Sound/WindowsMidiOutput.cs:156 (Reset), src/GuitarProWizard.App/Sound/WavFile.cs:27 (LengthOf), src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:25 (the short Write), src/GuitarProWizard.Core/Playback/ClickTrack.cs:16 (PlayedBar.IsShort), src/GuitarProWizard.AudioAddon/OnnxModel.cs:94 (InputNames). Written but never read: src/GuitarProWizard.Core/Analysis/AnalysisTypes.cs:60 (OutputMusic, filled in src/GuitarProWizard.Core/Batch/SongPlanner.cs:121). Used only by tests: src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:133 (FoundTimeSignatureIndex), src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs:47 (StageNames), src/GuitarProWizard.Core/Building/BarPool.cs:59 (CopiesLoaded), src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs:66 (Descriptions), src/GuitarProWizard.Core/Export/DragMidi.cs:25 (LeftOutCount), src/GuitarProWizard.Core/Playback/BackingAudioCursor.cs:31 (FileSecondsAt), src/GuitarProWizard.Core/Playback/ClickTrack.cs:50 (CountInFor), src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:38 (OnNames), src/GuitarProWizard.Core/Playback/MidiInput.cs:29 and :33 (SustainOn, SustainOff), src/GuitarProWizard.Core/Settings/CrashLog.cs:30 (FolderForSupport; the support details stopped naming the folder in commit 65c6b552), src/GuitarProWizard.Core/Settings/PresetGuide.cs:114 (DescribesEveryBuiltInPreset), src/GuitarProWizard.Core/Settings/ContrastColours.cs:10 (MinimumTextContrast), src/GuitarProWizard.App/Sound/SampledSynth.cs:122 (RenderSong), src/GuitarProWizard.App/Sound/WavFile.cs:29 (ToBytes).",
+      "how_to_see": "Search src for each name together with its class: only its own line comes up, or only lines that fill it.",
+      "root_cause": "Parts stayed behind when a page or a rule was changed, and their own tests kept them alive.",
+      "fix": "Delete what nothing uses, and OutputMusic with the lines that fill it (three test files set it: tests/GuitarProWizard.Tests/Splitting/SplitTestData.cs:46, tests/GuitarProWizard.Tests/Duplicates/DuplicateTestHelpers.cs:52 and tests/GuitarProWizard.Tests/Duplicates/DuplicateRemoverTests.cs:223). Let AudioView.xaml keep its own words. Move pure test helpers into the test project (SustainOn, SustainOff, DescribesEveryBuiltInPreset, MinimumTextContrast, ToBytes, RenderSong); delete the other parts only tests use with those tests. To keep the list short in future, add one test that reads the built Core file and names every public member that no program code uses, with a list of allowed exceptions.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "id": "D04",
+  "round": "r3",
+  "verdicts": {
+    "R3-D04-001": {
+      "verdict": "confirmed",
+      "why": "Step by step: EditorCursor.NextBeat goes one place past the last beat and Refresh (src/GuitarProWizard.Core/Editing/EditorCursor.cs:299-304) sets Bar to the number of bars. The Bar menu line runs ToolRunner.Run, which checks only the selection (src/GuitarProWizard.Core/Editing/ToolRunner.cs:151-156) and calls StartWith; there MasterBars[bar] (SectionTool.cs:243, JumpTool.cs:133-134, BarlineTool.cs:76) or Bars[bar] (ClefTool.cs:170) is one past the end and throws. No value is null and no guard stands before it; the tools need only an open song. High as in the like findings R1-C09-002 and R1-C13-001."
+    },
+    "R3-D04-002": {
+      "verdict": "changed",
+      "problem": "Open a song with a piano, select a few bars and choose Transpose. The window opens and says '12 notes move 1 semitone up.' After OK nothing has moved: a message says the notes are on a track without strings and that you should use Pitch and Octave in Details, which cannot move a passage by a number of semitones. Remap to scale, Remap pitches, Transpose diatonically, Mirror pitches, Reverse pitch only, Rotate pitches, Harmonize and Randomize (pitch) do the same; Retrograde inversion only plays the passage backwards and leaves the mirroring out. The guide names this limit for Chord builder but not for these tools. The Up and Down keys of the piano roll do move such notes. Songs from MIDI and MusicXML often have such tracks.",
+      "proof": "src/GuitarProWizard.Core/Editing/RemapCommands.cs:193 (RemapNotesCommand.IsMovable) returns false for every note of a staff without strings, so TryPlan (:156) skips each beat and Apply refuses. The pitch tools are built on it: src/GuitarProWizard.Core/Editing/RemapCommands.cs:229, :244, :260, :314, src/GuitarProWizard.Core/Editing/Melodic.cs:13, :114, :127, src/GuitarProWizard.Core/Editing/RandomizeCommand.cs:30; src/GuitarProWizard.Core/Editing/Retrograde.cs:401 uses the mirror command (plain Retrograde at :16 is not built on it and works). Two more places ask for strings: src/GuitarProWizard.Core/Editing/Melodic.cs:91 (PlanResize) and src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:78. The refusal and its advice: src/GuitarProWizard.Core/Editing/SkipRules.cs:216. The previews never look at the track: src/GuitarProWizard.Core/Editing/TransposeTool.cs:29-42, src/GuitarProWizard.Core/Editing/DiatonicTransposeTool.cs:39-51, src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs:59-71. Setting a pitch on such a track is already solved: src/GuitarProWizard.Core/Editing/PitchCommands.cs:445 and :457-469 (SetNotePitchCommand.PlanPitchedBeat). Guide: docs/manual/guide.md:842-845 names no exception, docs/manual/guide.md:888 does for Chord builder. R2-B15-004 is the same gap for the spelling lines; its fix (SpellingCommand) does not touch these tools.",
+      "fix": "In RemapNotesCommand write notes of a pitched staff without strings directly (the way SetNotePitchCommand.PlanPitchedBeat does: range 0 to 127, no two equal notes in one beat, whole ties together), and drums stay skipped. Do the same in UnitPitchesCommand.PlanResize (chords of different size in Reverse and Rotate) and in Harmonize, which add and take out notes. Let the previews count only the notes the command can move and name the rest. Tests: Transpose, Remap to scale, Transpose diatonically, Mirror, Reverse and Rotate (also with chords of different size) and Harmonize on a piano track give the right pitches, one undo step and the same notes after a Guitar Pro save; a drum hit is still skipped and the preview says so.",
+      "why": "The code does what the finding says. No decision of the owner limits these tools to strings: the tasks SS-TL-PIT-* and SS-TL-MEL-* only say that a note without a playable string and fret is skipped, task SS-22-TR1 later brought notes to piano, strings and flute tracks, and the guide names no exception. Corrected: plain Retrograde works, Reverse pitch only does not, and Melodic.cs:91 needs the change too. Medium stays: the piano roll is a way round."
+    },
+    "R3-D04-003": {
+      "verdict": "confirmed",
+      "why": "BarRange (src/GuitarProWizard.Core/Editing/VoiceMoveTool.cs:48-51) lets any typed number win over the selection, the registration (EditorTools.cs:1566-1572) has no ForgottenKeys, StartWith or Preview, and ToolRunner.cs:157 fills in the saved numbers. R1-C08-006 names four other tools only."
+    },
+    "R3-D04-004": {
+      "verdict": "changed",
+      "fix": "RandomPatternTool: pass DiatonicStep.SongRoot(screen.Score) to BarChords.Read. PatternLibraryTool: offer 'Song key' as the first scale and as the start, as every other scale row does, and read root and scale with ScaleRemapTool.ReadChoice. Do not only put SongRoot into Target: the window starts with the scale Major, so in an A minor song every plain insert would then move to A major, while today C major keeps the right notes. PatternCapture (src/GuitarProWizard.Core/Editing/PatternCapture.cs:65-67) should save the song's own scale (DiatonicStep.SongScaleOf), and a pattern saved earlier as major of the relative key goes unchanged into such a song when both rows are 'Song key'. Tests: 'i' in an A minor song gives A, C, E; Song key with Natural Minor in that song has root A; a pattern saved from and put back into an A minor song keeps its notes, also one saved before this change; a major song is unchanged.",
+      "why": "True: DefaultFor is left in RandomPatternTool.cs:131, PatternLibraryTool.cs:153 and PatternCapture.cs:65, while commit 036e2995 changed only Chord builder and Chord progression and the guide (guide.md:820-822) promises the minor note. The fix now says how the start setting of the library stays right."
+    },
+    "R3-D04-005": {
+      "verdict": "confirmed",
+      "why": "StartWith fills Name with the beat's own name (src/GuitarProWizard.Core/Editing/ChordNameTool.cs:227-228) and NameOf (:303) reads the list only when Name is empty; the test at ChordNameTests.cs:174 empties Name first."
+    },
+    "R3-D04-006": {
+      "verdict": "confirmed",
+      "why": "RollDrumTools.cs:87-88 turns the roll on only when some hit has none and never compares the speed, so a second run with 1/32 calls the command with 'off' (DrumRollCommand.cs:24-26). The registration (EditorTools.cs:1214-1220) has no Preview."
+    },
+    "R3-D04-007": {
+      "verdict": "confirmed",
+      "why": "alphaTab returns PercussionArticulation as RealValue of a drum note, and NoteFilter.cs:248 and :272, PitchSelect.cs:132 and PitchRemapTool.cs:107 read it, while the run uses MusicReader.SoundingPitch (RemapDrumsCommand.cs:31)."
+    },
+    "R3-D04-008": {
+      "verdict": "confirmed",
+      "why": "StrumSettings.Write uses the order only for a down or up stroke on a staff with strings (StrumCommand.cs:49-50), the preview adds the words whenever the row is filled (StrumTool.cs:109), and the row (:50) has no condition although Speed (:46-47) has."
+    },
+    "R3-D04-009": {
+      "verdict": "confirmed",
+      "why": "SettingKeys at ArpeggioTool.cs:59 holds only pattern, note length and custom order; Velocity, its value and Swing (:51-53) are missing, against guide.md:927 and :1120-1121."
+    },
+    "R3-D04-010": {
+      "verdict": "confirmed",
+      "why": "Preview returns 'Nothing changes' at strength 0 before it looks at the tick (QuantizeTool.cs:41-44), but Apply calls MoveWrittenBeats whenever the tick is on (QuantizeCommand.cs:81) and PlanMoves (:189-224) never reads the strength."
+    },
+    "R3-D04-011": {
+      "verdict": "confirmed",
+      "why": "All nine Custom notes hints and the three Arpeggio and Strum hints read as quoted, and the hint stands as a line under rows drawn as buttons and drop-downs (ToolDialog.Slots.cs:134-146, ToolDialog.xaml.cs:103 and :120-124)."
+    },
+    "R3-D04-012": {
+      "verdict": "changed",
+      "problem": "Three windows build their sentence without looking at the number or the word: 'A open hi-hat hit on every 1 grid steps in the whole song.', 'Writes 1 syllables of verse 1 from bar 3 to bar 3.' and 'Each selected note gets 1 grace note, before the beat; they are written as 1/8 notes.' The refusal of Fill drum row has the same fault: 'Every 1 steps in the song already has a kick.' It looks careless.",
+      "proof": "src/GuitarProWizard.Core/Editing/RollDrumTools.cs:52 (PreviewFill): fixed 'A' and 'steps'; the smallest step is 1 (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Drums.cs:9), and src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Drums.cs:46 (FillDrumRow) has the fixed plural in its refusal. src/GuitarProWizard.Core/Editing/LyricsTool.cs:57: fixed 'syllables'. src/GuitarProWizard.Core/Editing/GraceNoteTool.cs:41: fixed 'they are written as'. The helpers exist: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:168 (Plural) and :177 (WithArticle).",
+      "fix": "Use WithArticle and Plural in the three previews ('An open hi-hat hit on every grid step in the whole song.', 'Writes 1 syllable of verse 1 in bar 3.', 'it is written as a 1/8 note' or the plural). In Fill drum row one helper gives the words 'every grid step' or 'every 2 grid steps' to the preview and to the refusal ('Every grid step in the song already has a kick.'). Extend the wording tests with the number 1 for each of the four sentences.",
+      "why": "True at all three lines. R3-D03-013 is the same Fill drum row sentence; its second sentence (RollOperations.Drums.cs:46) is taken in here."
+    },
+    "R3-D04-013": {
+      "verdict": "confirmed",
+      "why": "Both places write the same setting (EditorViewModel.cs:2162-2166 and PianoRollViewModel.Play.cs:307-309), but the tool's registration (EditorTools.cs:973-980) has no StartWith, so ToolRunner.cs:157 shows the tool's own saved number."
+    }
+  },
+  "extra": []
+}

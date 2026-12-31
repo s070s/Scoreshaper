@@ -1,0 +1,328 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C10-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.1133417731999,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T12:55:09Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "2c5f9e32",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:27:49Z",
+      "updated_at": "2026-12-25T13:43:55Z",
+      "completed_at": "2026-12-25T13:43:55Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "2c5f9e32"
+  },
+  "task": {
+    "title": "Fix R5-F18-001: Adding a point to a whammy dive or a big bend in the piano roll pulls the pitch back to the bend limit",
+    "objective": "R5-F18-001: In CurveAddResult pass the value of the curve as it is, without Clamp. In RollCurveEdits.Add ask the limit only when the value differs from RollCurves.ValueAt(points, tick), so a point on the curve is always allowed and a new height still obeys the limit. Dragging stays limited, as the guide says. Tests beside the one at PianoRollCurveTests.cs:483, with the guitar limit: a bend of 3 semitones with a double-click on the rise and on the held part, a whammy dive of -4 and one of -12: the new point has the value of the curve there, the other points stay, Undo gives the same saved content, and for the bend the Guitar Pro save still holds a bend and no vibrato.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F18-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Point.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/WhammyCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollCurvePointCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollCurveTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F18-001 (medium, functional): With the Point tool of the piano roll, a double-click or Alt+click on a note adds a point on its curve. This should change nothing you hear until you drag the point. But when the curve is beyond the track's bend limit at that place (2 semitones up and 1 down unless you change it), the new point is put on the limit instead of on the curve. The normal whammy dive of one tone, which the Whammy window starts with, then jumps part of the way back up, and a dive of three tones does so much more. A bend of 1 1/2 tones or more in a song from Guitar Pro gets a dent of a semitone or more in the middle, and a Guitar Pro save can then write a wide vibrato on that note. No message says why the sound changed; only Undo helps, or a higher limit chosen before. Fix: In CurveAddResult pass the value of the curve as it is, without Clamp. In RollCurveEdits.Add ask the limit only when the value differs from RollCurves.ValueAt(points, tick), so a point on the curve is always allowed and a new height still obeys the limit. Dragging stays limited, as the guide says. Tests beside the one at PianoRollCurveTests.cs:483, with the guitar limit: a bend of 3 semitones with a double-click on the rise and on the held part, a whammy dive of -4 and one of -12: the new point has the value of the curve there, the other points stay, Undo gives the same saved content, and for the bend the Guitar Pro save still holds a bend and no vibrato."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F18-001: In CurveAddResult pass the value of the curve as it is, without Clamp. In RollCurveEdits.Add ask the limit only when the value differs from RollCurves.ValueAt(points, tick), so a point on the curve is always allowed and a new height still obeys the limit. Dragging stays limited, as the guide says. Tests beside the one at PianoRollCurveTests.cs:483, with the guitar limit: a bend of 3 semitones with a double-click on the rise and on the held part, a whammy dive of -4 and one of -12: the new point has the value of the curve there, the other points stay, Undo gives the same saved content, and for the bend the Guitar Pro save still holds a bend and no vibrato."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R5-F18-001: The bend limit, which is meant for where a person may drag a point, is also used for a point that only marks a place on a curve that is there already.",
+      "Proof R5-F18-001: src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Point.cs:144 (CurveAddResult) works out the height of the curve at the click and then cuts it: CurveLimit.Clamp(RollCurves.ValueAt(points, tick)). The comment at :131-132 says the point lies on the curve as it is, 'so adding it does not change the sound'. The limit is 2 up and 1 down, 1024 and -512 (src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:67-73), unless the track has its own (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:451). The curve is read without that limit from a bend and a whammy bar (RollCurves.cs:117-125 and :335). Whammy: src/GuitarProWizard.Core/Editing/WhammyCommand.cs:96-118 never asks for the bend limit, so every dive below one semitone made in the app is beyond it. The default dive (-4 quarter tones, :78) on a quarter note is (0, 0) to (960, -1024); a point at tick 720 belongs at -768 and is put at -512. A dive to -12 is (0, 0) to (960, -3072); a point in the middle belongs at -1536 and is put at -512, so the pitch is two semitones too high there and falls five semitones in the second half. Bend: a bend of 3 semitones in a song from Guitar Pro is 0, 1536, 1536; a click on the held part writes 0, 1536, 1024, 1536 (src/GuitarProWizard.Core/Editing/PianoRoll/RollCurvePointCommand.cs:57 and :154). The Bend window itself refuses such a bend at the usual limit (src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:115-117), so a big bend comes from an opened song, or was made while the limit was higher. What a save holds: for the bend the curve turns twice, so src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:186-193 writes a wide vibrato beside the old bend, with only the general rounding warning; a point on the curve would have stayed a bend. For a dive nothing of the curve is above the note, so the Guitar Pro file keeps the old whammy bar as it was and the warning says the pitch wheel was dropped (:196-200); the MIDI file and playing send the wrong curve (src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:234-248). The test of the promise, tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollCurveTests.cs:483, uses a bend of exactly 2 semitones, which is on the limit.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R5-F18-001 no longer happens. How to see it: Select a note, open Whammy bar, take the default dive of 1 tone and press OK. Show the piano roll, press P and double-click the note near its end. The line now goes back up to one semitone below the note at that place and then falls again. The same with a 1 1/2 tone bend in a song from Guitar Pro. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollCurveTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

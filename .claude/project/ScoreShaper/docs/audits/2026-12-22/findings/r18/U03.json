@@ -1,0 +1,57 @@
+{
+ "id": "U03",
+ "round": "r18",
+ "checked": [
+  "Songs 901 (Rainbow - Tarot Woman, .gp5), 30 (Abysmal Dawn - Perfecting Slavery, .gp), 321 (Dokken - Into The Fire, .gp4) and 612 (Megadeth - Countdown To Extinction, .gpx): tracks, tunings, ranges, keys, tempo marks, sections, held notes read from the song data and used in every step",
+  "Guide: the parts about sheets, the Editor's print and export, slashes, track names, transpose, tuning, practice speeds",
+  "Sheets: SheetRenderer, SheetWriter, SheetCleaner, SheetVerifier, PagePlanner, SongSheetBook, SheetPdfWriter",
+  "Editor output: EditorExport, EditorPrint, EditorSheet, SongParts, EditorAudioExport, SongSaver, EditorSongs, the Export, Print and audio view models",
+  "Three levels: Soloize, Refret, Duplicate track, New part; other instruments: Change instrument, Sound list, Tuning, Capo, TrackLayout ranges",
+  "Other keys: Transpose in the Editor, PitchPlanner, Repitcher, KeyFinder, WrittenKeySignature with the 13 key signatures of song 901 and the 5 sharps of song 321",
+  "Name and lesson number: Song information and the heading of a sheet; slow and fast files: TempoScaler with the two gliding tempo marks of song 901",
+  "Rhythm only: SlashTool, SlashedBeatSigns, Stage3Mark and alphaTab's TabBeatGlyph, NoteNumberGlyph, TabNoteChordGlyph, ScoreBeatGlyph",
+  "Copies: PartWriter, SongPlanner, FileNamer, SongProcessor, If file exists",
+  "Counted over all 1,162 songs: held notes at a bar line, chords held in part, staves with a written pitch, guitars below low E"
+ ],
+ "already_known": [
+  "R3-D06-001",
+  "R1-U03-008",
+  "R2-U03-001",
+  "R1-U03-004",
+  "R1-U03-001",
+  "R1-U03-005",
+  "R5-U05-001",
+  "R4-U03-001",
+  "R1-U06-003",
+  "R4-U06-002",
+  "R10-VL02-001",
+  "R1-U02-003",
+  "R9-U07-001",
+  "R10-U01-003",
+  "R3-U03-002",
+  "R10-U03-001",
+  "R5-F07-006",
+  "R10-U05-001",
+  "R10-U05-002"
+ ],
+ "not_checked": [
+  "Nothing was started: how the pages look and how the sound files sound was followed in the code only",
+  "Watch folder and the settings pages were not walked again step by step"
+ ],
+ "findings": [
+  {
+   "id": "R18-U03-001",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "On a page with rhythm slashes the tab still shows fret numbers wherever a chord is held over the bar line or only partly struck again",
+   "problem": "A teacher makes a page with the rhythm only: he selects the guitar and chooses Bar > Make slashes. The staff shows slashes everywhere. On the tab below it, a chord that is held from the bar before stands there as fret numbers in brackets, and a chord in which one note is held and the others are struck again shows the numbers of the struck notes. So the row of slashes on the tab is broken by numbers that belong to the hidden notes. The PDF, the PNG and the print of the Editor always show staff and tab for a guitar, so the pupil's page has them too. In 1,111 of the 1,162 songs a guitar or bass holds a note into the next bar (68,936 places), and 558 songs have chords that are only partly held (19,655 places). The rhythm guitar of song 321 has 52 bars that begin this way, that of song 612 has 27. The planned repair of the dots and brackets of a slash (R10-U05-002) leaves these numbers as they are.",
+   "proof": "src/GuitarProWizard.Core/Editing/SlashedBeatSigns.cs:12-21 (Hide): for the drawing of a slashed beat only AccidentalMode is changed; src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:99 and src/GuitarProWizard.Core/Editing/EditorPage.cs:322 call it, nothing else touches the tab. src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:184-186 (PrepareForPrint) shows the tab and the staff of a guitar with the normal sheet settings, line 148 sets NotationMode.GuitarPro. alphaTab 1.8.4, AlphaTab.Rendering.Glyphs/TabBeatGlyph.cs:110 (DoLayout): the slash head is made only when 'Slashed && !Notes.Some(IsTieDestination)'; one held note is enough for the other branch, which makes a number for every visible note. NoteNumberGlyph.cs:50-75 (DoLayout): a note that is not held gets its plain fret; a held note gets '(fret)' when Beat.Index is 0 and the mode is GuitarPro. ScoreBeatGlyph.cs:230 (_createNoteGlyphs) looks at Slashed only, so the staff has a slash in the same place. Values, song 321, George Lynch Rhythm: bar 7 is a whole-note chord (fret 2, 2, 0 on strings 4, 3, 2 counted from the lowest), held into bars 8, 9 and 10. After Make slashes bar 7 has a slash on the tab, bars 8, 9 and 10 have (2) (2) (0). tests/GuitarProWizard.Tests/Editing/Stage3/Stage3SlashTests.cs has no held note and no test that looks at the tab. The task of R10-U05-002 (SS-QB10-C07-B03) names this case only as an exception: 'a beat that is tied to while the tab is shown (the tab prints its numbers)'.",
+   "how_to_see": "Open song 321 (Dokken - Into The Fire), click the track George Lynch Rhythm, select bars 7 to 10, choose Bar > Make slashes. The staff shows four slashes; the tab shows a slash in bar 7 and (2) (2) (0) in bars 8, 9 and 10. File > Print shows the same.",
+   "root_cause": "The music library draws a slash on the tab only for a beat without any held note, and the app's drawing step for slashes does not know this case.",
+   "fix": "In the drawing-only step for slashes (SlashedBeatSigns, renamed by R10-U05-002; build it after that task): on a staff that shows both the notes and the tab, give the notes of a slashed beat with at least one held note a transparent colour for NoteSubElement.GuitarTabFretNumber (Note.Style, as VoiceStyleKeeper does for the voice colours), and put the old Note.Style back in Restore, also when the drawing fails. Do not set IsVisible to false there: TabNoteChordGlyph.DoLayout then has no note to measure and the drawing fails. The staff keeps its slash and its tie. A staff that shows only the tab is left out, because R10-U05-001 shows the fret numbers there on purpose. Tests in Stage3SlashTests, with staff and tab together: a slashed whole-note chord held over a bar line, and a slashed chord with one held and two struck notes, draw no visible fret number on the tab, on the Editor's page and on a sheet; without slashes the numbers are drawn as before; a voice colour is back afterwards; the saved bytes are the same.",
+   "open_task": null
+  }
+ ]
+}

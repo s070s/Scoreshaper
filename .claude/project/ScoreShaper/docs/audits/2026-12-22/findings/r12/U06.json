@@ -1,0 +1,65 @@
+{
+  "id": "U06",
+  "round": "r12",
+  "checked": [
+    "Journey field twelfth of U06, on paper, with the four songs at the places 863 (Queensrÿche - I Dont Believe In Love (ver 3 by Rocinante).gp5), 1154 (Yngwie Malmsteen - Riot In The Dungeons (ver 2).gp5), 283 (Deep Purple - Perfect Strangers.gp3) and 574 (King Diamond - The Puppet Master.gp4). None of the four has a capo or a track with 7 or 8 strings; their odd parts are a 5-string bass, a 6-string bass a half step down, a keyboard and a voice-like lead on strings",
+    "Every track with strings of the four songs into twelve tunings (6, 7 and 8-string guitar, Drop D, Drop C, Drop A, baritone, Eb, 4, 5 and 6-string bass, Drop D bass), each with Keep the sound and Keep the frets, and through Change instrument to Guitar and Bass, with copies of the program's rules: refusals, questions, bars named, highest fret, ties",
+    "Tuning window, Tuning tool, Tuner, Change instrument, Sound… and the Sound box, Refret, Transpose, Pitch select, Pitch range, Fretboard pane with string names and marks, the notes shown in the panes, Compare, and the texts of all of them",
+    "The name of the tuning at every step: Details, Tuning window, above the tab, in print, in the saved Guitar Pro file and after opening it again",
+    "Counts over all 1,162 songs: Change instrument from bass to guitar for all 1,012 bass tracks, from guitar to bass for all 6-string guitars by range (2,246 of 3,068 refused) and in full for every tenth song; the way round over an octave for the same tracks",
+    "A pitch range the person set stays when the track becomes another instrument: not reported, because it is the person's own setting, the window shows it after 'Now:' and 'Use the instrument's default' takes it off"
+  ],
+  "already_known": [
+    "R1-C06-010", "R10-U01-002", "R6-U06-005", "R1-U06-010", "R2-U06-003", "R2-U06-004", "R2-U06-005", "R10-L02-001", "R10-L02-006", "R10-VL02-001",
+    "R6-U06-001", "R6-U06-002", "R4-U06-002", "R3-D14-007", "R3-D14-002", "R2-B15-001", "R2-B15-005", "R4-U03-002", "R1-U06-001", "R1-U06-003",
+    "R1-U06-005", "R1-U06-006", "R1-U06-007", "R1-U06-009", "R10-L01-006", "R11-U06-001", "R3-U06-001", "R5-U06-003", "R5-F05-004", "R10-VL19-001",
+    "R11-M14-001", "R7-H13-008", "R7-U06-002", "R7-U06-003", "R9-U06-002", "R9-U06-004", "R1-C17-018", "R6-G14-003", "R1-C14-001", "R3-U03-004",
+    "R1-C09-008", "R11-U03-001", "R4-U07-001", "R11-M08-002", "R9-VK03-001", "R12-U04-002", "R12-U04-004", "R12-N06-001", "R12-N14-001"
+  ],
+  "not_checked": [
+    "Nothing was started: how the pages, the Tuning window and the fretboard pane look, and how Guitar Pro 8 shows the tuning name of a saved file",
+    "A part with a capo, 7 and 8 strings and a baritone with songs of this journey: the four songs have none, so only their guitar tracks were taken to these tunings and back",
+    "Guitar to bass in full for all songs: every tenth song was worked through, the others only by their lowest and highest note",
+    "Whether a hand can really play the fingerings at speed"
+  ],
+  "findings": [
+    {
+      "id": "R12-U06-001",
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Change instrument refuses nearly every bass line for guitar, and most guitar parts for bass, and does not say how to get there",
+      "problem": "You want to play the bass line of 'I Don't Believe in Love' on a guitar. The Change instrument window says 'Jackson becomes a guitar: 6 strings (E2 A2 D3 G3 B3 E4); the notes keep their pitch.' After OK comes only 'Bar 5: C2 is outside the range of the new sound (E2 to E6).' A bass sounds an octave lower than a guitar, so this happens to nearly every bass line: 1,006 of the 1,012 bass tracks in the folder. The other way round, 2,246 of 3,068 six-string guitar parts are refused for bass because they lie too high. Neither the window nor the refusal nor the guide says that the part has to go to another octave first, or how. There is a way that keeps every fret: raise every string by 12 half steps in the Tuning window with 'Keep the frets', then choose a guitar with 'Sound…'. Nobody finds that by himself, and correcting bar 5 by hand, as the sentence suggests, only leads to the next bar.",
+      "proof": "src/GuitarProWizard.Core/Editing/ChangeInstrumentTool.cs:39 (Preview) promises the change from the chosen instrument and never looks at the notes. After OK, src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:118 (Check) asks TrackLayout.CheckRange, and src/GuitarProWizard.Core/Editing/TrackCommands.cs:75-80 returns at the first note outside 40 to 88 (guitar) or 28 to 67 (bass) (the table at :26 and :27) with the bare sentence; it does not say 'Nothing was changed.' either. docs/manual/guide.md:671 says only 'A note that cannot be played on the new strings refuses the change.' tests/GuitarProWizard.Tests/Editing/Stage3/Stage3InstrumentTests.cs:98 checks only the words 'is outside the range of the new sound'. Worked through with copies of these rules: 863 'Jackson' bar 5, 1154 'Bass' bar 1, 283 'Glover' bar 6 and 574 'Bass' bar 2 are all refused. The way round: with every string 12 higher and Keep the frets (src/GuitarProWizard.Core/Editing/TuningCommands.cs:135, CheckStrings, passes because no string goes) every note keeps its string and fret and sounds an octave higher; after that Change instrument goes through for 'Glover' and 'Bass' of 574, while 'Jackson' (low B string) and the 1154 bass (tuned a half step down) still have notes below E2 and need 'Sound…' (ChangeSoundCommand, TrackCommands.cs:418, has no range). Over all songs an octave alone lets 360 of the 1,006 through Change instrument, so the advice must name 'Sound…'. R5-F05-004 makes the window's preview show a refusal, for tracks without strings; R1-U06-003 and R10-L02-006 change the range and leave out muted notes; none of them says what to do.",
+      "how_to_see": "Open 'Queensrÿche - I Dont Believe In Love (ver 3 by Rocinante).gp5', put the cursor in the track Jackson, Tools, Strings and tuning, Change instrument, Guitar, OK.",
+      "root_cause": "The command keeps every pitch, but guitar and bass lie an octave apart; the refusal was written for one stray note and not for a whole part in another octave.",
+      "fix": "Keep the rule that the pitch stays. Only in ChangeInstrumentCommand.Check, when CheckRange refuses, add to its sentence what to do. When the lowest note is too low for the new instrument: 'This part lies too low for a guitar (bar 5 has C2, a guitar goes from E2 to E6). Nothing was changed. To play it an octave higher with the same frets, open Tuning…, raise every string by 12 half steps, choose Keep the frets and then pick a guitar with Sound….' When only the highest note is too high: the same with 'too high' and 'lower every string'. The name of the instrument, the bar, the note and the range come from the values that are there. For ukulele, banjo and mandolin give only the first two sentences. SetInstrumentCommand keeps the short sentence of CheckRange. Build it with or after R5-F05-004, whose ProblemOf then shows the same sentence in the window before OK, and after R1-U06-003 and R10-L02-006, which change the range check. Write the way into docs/manual/guide.md:671. Tests in Stage3InstrumentTests: a bass with C2 to guitar is refused with 'too low', the bar and 'raise every string'; a guitar with E6 to bass with 'too high' and 'lower every string'; nothing changes in either case; the way of the sentence, taken with SetTuningCommand (every string plus 12, Keep the frets) and ChangeSoundCommand, goes through for a 4 and a 5-string bass with the same strings and frets.",
+      "open_task": null,
+      "question": {
+        "text": "What should Change instrument do with a part that lies in the wrong octave?",
+        "options": [
+          "Refuse as today, but say that the octave is the reason and name the way that works",
+          "Offer to move the whole part by an octave in the same step"
+        ],
+        "chosen": "Refuse as today, but say that the octave is the reason and name the way that works",
+        "why": "The guide and the window promise that every note keeps its pitch. The first answer keeps that promise and adds no new choice.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R12-U06-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a bass track has become a guitar, or a guitar a bass, the name of the tuning above the tab stays the old one: 'E A D G B E' where Details says 'Standard'",
+      "problem": "The same strings have different names on a guitar and on a bass. When the strings are set first and the instrument is changed afterwards, the name printed above the tab stays the one from before. Example: the bass of 'Perfect Strangers' gets six strings E A D G B E in the Tuning window with 'Keep the frets' and is then made a guitar with Change instrument. Details and the Tuning window say 'Standard'; the page, the print and the saved Guitar Pro file say 'E A D G B E'. The other way round, a four-string track in E A D G that gets a bass sound is still called 'E A D G' on the page. Setting the same tuning once more does not help, because the window answers 'The tuning and the capo are already like this.' Strings and notes are right.",
+      "proof": "src/GuitarProWizard.Core/Editing/TuningCommands.cs:188-191 (NewTuning) writes the name with Tunings.NameOf and Tunings.IsBass, so by the sound the track has at that moment. For a bass, 40 45 50 55 59 64 is no shifted bass tuning (src/GuitarProWizard.Core/Pitch/Tunings.cs:33: the highest string would be 16 higher and the next one is 15 higher) and the other names are for guitars only (:84), so the name becomes 'E A D G B E' (:90). Then src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:56 finds the same strings and :68 leaves SetTuningCommand out; only the sound and the written octave are set (:84). The comment at :65 'before the strings move, so the tuning is named for the new instrument' covers only the case in which the strings move. ChangeSoundCommand (src/GuitarProWizard.Core/Editing/TrackCommands.cs:418-463) and SetInstrumentCommand for a track with notes (:350-352) never touch the name. Details works the name out anew (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:129), and so does the Tuning window (src/GuitarProWizard.Core/Editing/TuningWindowState.cs:41). The page prints the stored name (alphaTab 1.8.4 TuningGlyph.cs:63-65), the Guitar Pro file keeps it as the label of the staff (GpifWriter.cs:1159), and opening the file changes only an empty name (Tuning.cs:209). Worked through for 'Glover' (place 283) and 'Bass' (place 574): all frets stay, highest fret 8, all notes from E2 up, so Change instrument goes through. The tests at tests/GuitarProWizard.Tests/Editing/TuningCommandTests.cs:52 and :127 look at the name after a new tuning only. R10-VL19-001 is about songs whose tuning was never set in ScoreShaper and corrects the guide with 'After you set a tuning in the Tuning window or with Retune, its name is printed above the tab', which is not so here; R7-U06-003 cures the cases with four and five low strings, not those with six.",
+      "how_to_see": "Open 'Deep Purple - Perfect Strangers.gp3', track Glover: Tuning, 6 strings E2 A2 D3 G3 B3 E4, Keep the frets, Apply. Then Change instrument, Guitar, OK. Compare the name in Details with the one above the first line of the tab (the old song files hide it until the song was saved as a .gp file and opened again, see R11-M14-001).",
+      "root_cause": "The name depends on the instrument, but it is stored with the strings and written only when the strings change.",
+      "fix": "One small method beside TrackLayout.DisplayShift, used by ChangeInstrumentCommand (when the strings stay), ChangeSoundCommand and SetInstrumentCommand (track with notes): when the stored name is exactly the one Tunings.NameOf gives for these strings with the old sound, put a new Tuning with the name for the new sound and the same strings into the staff, with IsStandard set as in NewTuning. Every other name, such as one from the file, stays, as R10-VL19-001 decided. Keep the old Tuning object for Undo. Build it after R7-U06-003, which changes IsBass. Tests: a bass with E A D G B E that becomes a guitar with Change instrument and with a new sound is called 'Standard'; a six-string guitar track with the bass strings B0 E1 A1 D2 G2 C3 that gets a bass sound is called 'Standard'; a name from the file stays; Undo gives the old name back; a change between two guitar sounds changes nothing; the name is the same after a save.",
+      "open_task": null
+    }
+  ]
+}

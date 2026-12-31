@@ -1,0 +1,317 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C10-A12",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.019120237923,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C10-A11"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T11:53:51Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "f57febd4",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:32Z",
+      "updated_at": "2026-12-25T12:52:51Z",
+      "completed_at": "2026-12-25T12:52:51Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "f57febd4"
+  },
+  "task": {
+    "title": "Fix R4-E14-002: Editing a triplet in the piano roll deletes lyrics, texts and chord names on it, and makes its untouched notes loud in a soft song",
+    "objective": "R4-E14-002: Let the writer look up the old beat by where a planned beat was read from, not only by its new tick: when the slot of an unchanged note is not its old start, use the old beat at the note's old written start. Give marks at a tuplet place to the piece that covers their tick: split the places of a group at a marked place in AddTuplet and AddTupletRest, and when the group is gone put the mark on the nearest 64th and split there. A beat that is really new starts with the dynamic of the beat before it, as the fix of R3-D03-007 says. Tests in a song marked p with text, chord name, lyric and an instrument change on every place of a triplet: take the group apart by a drag and by a drawn straight note, delete places 2 and 3, lengthen place 1 over place 2; every mark is still there once, and the untouched notes keep their dynamic.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R4-E14-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollReviewFixTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/RollTupletUnstickTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R4-E14-002 (high, functional): Drag one note of a triplet to a place on the straight grid inside the same triplet. The group is taken apart, and the other notes are kept, but the second and third place of the triplet lose the lyric syllable, text, chord name and sound change they had. A note you did not touch also falls back to the loudness 'f': in a song marked 'p' or 'mf' it is suddenly loud, and an f is printed. Deleting the second and third note of a triplet, or making the first note longer over a rest on the second place, also deletes the syllable, text or chord name of the later place. With plain eighth notes the same edits keep all of this. No message is shown. Fix: Let the writer look up the old beat by where a planned beat was read from, not only by its new tick: when the slot of an unchanged note is not its old start, use the old beat at the note's old written start. Give marks at a tuplet place to the piece that covers their tick: split the places of a group at a marked place in AddTuplet and AddTupletRest, and when the group is gone put the mark on the nearest 64th and split there. A beat that is really new starts with the dynamic of the beat before it, as the fix of R3-D03-007 says. Tests in a song marked p with text, chord name, lyric and an instrument change on every place of a triplet: take the group apart by a drag and by a drawn straight note, delete places 2 and 3, lengthen place 1 over place 2; every mark is still there once, and the untouched notes keep their dynamic."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R4-E14-002: Let the writer look up the old beat by where a planned beat was read from, not only by its new tick: when the slot of an unchanged note is not its old start, use the old beat at the note's old written start. Give marks at a tuplet place to the piece that covers their tick: split the places of a group at a marked place in AddTuplet and AddTupletRest, and when the group is gone put the mark on the nearest 64th and split there. A beat that is really new starts with the dynamic of the beat before it, as the fix of R3-D03-007 says. Tests in a song marked p with text, chord name, lyric and an instrument change on every place of a triplet: take the group apart by a drag and by a drawn straight note, delete places 2 and 3, lengthen place 1 over place 2; every mark is still there once, and the untouched notes keep their dynamic."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C10-A11: this fix stands on it.",
+      "Root cause R4-E14-002: The things of an old beat are found only by its exact old tick, and are kept without a note only on the 64th grid; places of a tuplet are on neither.",
+      "Proof R4-E14-002: The code promises that these things stay at their time (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:9 and :179). Taken apart: triplet C D E at 0, 320 and 640; E is dragged to 480. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:491 (KeptCells) drops the group, because E touches it and is not on one of its places. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:333 (SlotOf) then writes the untouched D on the nearest 64th, 300. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:37 looks for an old beat at tick 300; the old one was at 320, so none is found, and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:250 (StyleFor) starts from 'new Beat()'. A new alphaTab beat has the dynamic F (Beat.Dynamics), and Beat.Finish gives the beat's dynamic to all its notes. src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:429 (SetPlacedAndDynamics) repairs the dynamic only for the notes of the edit, not for D. Later places: src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:190 (TickMarkOffsets) keeps only marks whose offset is a multiple of 60 ticks, which 320 and 640 are not, and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:207 (AddTuplet) is not given the marks at all; src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:643 (AddTupletRest) writes two free places as one rest, so the beat at 640 with its syllable is not written again. The tests for kept marks (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollReviewFixTests.cs:365 and :720) use straight notes, and tests/GuitarProWizard.Tests/Editing/PianoRoll/RollTupletUnstickTests.cs checks only times and pitches. R3-D03-007 is about the tied part of a note that was drawn or moved; R1-C10-001 is about the rhythm of groups with ties.",
+      "Other findings named here: R3-D03-007 = task SS-QB-C10-A11 (Notes drawn or moved in the piano roll can put a stray 'f' in the score of a song that is not loud); R1-C10-001 = task SS-QB-FIRST-03 (Any piano roll edit in a bar breaks an untouched triplet that has a tie into it or out of it).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R4-E14-002: An unchanged note that is written at another tick keeps the dynamic of its old beat and counts as a kept place there (R6-U07-001)."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R4-E14-002 no longer happens. How to see it: A bar with a triplet of eighths marked p, a syllable under each note. In the piano roll with a 1/8 grid drag the third note back to the second half of the beat. The second note loses its syllable and gets an f. Undo, then delete the second and third note: the third syllable is gone. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollReviewFixTests|FullyQualifiedName~RollTupletUnstickTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

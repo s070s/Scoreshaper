@@ -1,0 +1,14 @@
+{
+ "id": "EXTRA",
+ "round": "r4",
+ "verdicts": {
+  "R4-VE12-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: ChordShapes.cs:87 asks for the bass tone on the first string of the run, openPitches begin with string 1 (ChordPlacement.cs:101), and on the ukulele (67, 60, 64, 69) string 1 is the high G. 0003 therefore never counts as C with its root as bass, while 5433 does."
+  },
+  "R4-VU06-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: neither reader writes a clef (MidiToAlphaTex.cs:73-77, TextTabReader.cs:367-368), alphaTab ApplyPercussionStaff sets no clef, and only SheetRenderer.cs:281-318 repairs the printed copy. alphaTab knows the names bass and neutral for the clef (AlphaTex1EnumMappings.cs:333 and 341), so the fix is possible as written."
+  }
+ }
+}

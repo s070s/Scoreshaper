@@ -1,0 +1,85 @@
+{
+  "id": "U06",
+  "round": "r16",
+  "checked": [
+    "The sixteenth journey, first step to last, with the songs at places 944 (Roadrunner United - In The Fire), 73 (Amaranthe - The Nexus), 364 (Dream Theater - Take The Time) and 655 (Meshuggah - Pineal Gland Optics), with their real tracks, tunings, bars and marks from the shared song reader",
+    "Each of the four bass lines on a four-string bass in E, a five-string in B and a six-string bass, and the guitar parts on an 8-string in F sharp: Tuning with Keep the sound and Keep the frets, the question and the refusals, worked out with the rule copies and followed through SetTuningCommand, StringPlacer and BarRules",
+    "Notes that are too low put up an octave: 257 notes of 364, 724 or 321 of 73, 792 or 746 of 655 and 378 of its guitar, then the new tuning; all moves go through, the notes first stand high on the lowest string and come down with the new tuning or with Refret",
+    "Refret to frets 0-7 and 0-12 on every one of the versions: open strings gained, notes that stay, slides and hammer-ons that part",
+    "Why a new tuning is refused with 'would not sound right', counted for the usual tunings with the same or more strings on every tenth song of the folder: held natural harmonics, muted hits, and bars that are too long",
+    "Tapping, slap, pop, left-hand tap and harmonics: the piano roll commands, the marks in the song files, what a save writes and what is read back (none of the four songs has a slap or pop)",
+    "Bass clef and tab: Track clef, the staff view, two staves, the clef of every guitar track of all 1,162 songs by file type, and for .gp5 also the clef number that stands in the file itself",
+    "Tuner, Fretboard pane, scale finder, pitch range and its red notes, Song check, Compare, export as text tab: the code read and the values of the four songs put in",
+    "Versions in order: Duplicate track and its free sound channels, track names, parts, colours and ranges beside the file, Save as, Save a copy, rename and delete in the files panel",
+    "The guide from 'The Editor' to the strings and tuning tools, held against the code"
+  ],
+  "already_known": [
+    "R1-C06-004",
+    "R1-C09-008",
+    "R1-C09-012",
+    "R1-C12-009",
+    "R1-C17-018",
+    "R1-U06-003",
+    "R1-U06-004",
+    "R1-U06-006",
+    "R1-U06-007",
+    "R2-U06-003",
+    "R2-U06-004",
+    "R3-D06-003",
+    "R4-U06-002",
+    "R4-U06-003",
+    "R6-G03-002",
+    "R6-U06-001",
+    "R6-U06-002",
+    "R7-H16-002",
+    "R7-U06-002",
+    "R9-K03-001",
+    "R9-U06-004",
+    "R9-VK03-001",
+    "R10-L01-002",
+    "R10-L02-001",
+    "R10-L02-002",
+    "R10-L11-005",
+    "R10-L11-007",
+    "R10-U01-002",
+    "R10-VL02-001",
+    "R12-U06-001",
+    "R14-U02-001",
+    "R14-VQ22-002",
+    "R14-VU10-001"
+  ],
+  "not_checked": [
+    "Nothing was started: how the staffs, the Fretboard pane and the Tuner look and sound was worked out from the code only",
+    "Which clef Guitar Pro 5 and Guitar Pro 8 draw for the songs of the finding (no Guitar Pro here); taken from the clef number in the file and from the .gp and .gpx songs of the folder",
+    "The reasons for a refused tuning were counted on every tenth song only, not on the whole folder, because both causes are known already",
+    "The guide chapters on the piano roll and on the batch retune were not read line by line in this round",
+    "The Tuner with real strings, a microphone or made tones"
+  ],
+  "findings": [
+    {
+      "id": "R16-U06-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Guitars tuned below B in old Guitar Pro songs open in the bass clef, also where the file says treble, so lead parts hang far above the staff on the screen and in the PDF",
+      "problem": "You open an old Guitar Pro song (.gp3, .gp4 or .gp5) with a guitar whose lowest string is below B, such as a 7-string in B flat or a 6-string in Drop A sharp, and show the normal notes above the tab. Every such guitar has the bass clef, also the lead guitar, so its solo stands on five to ten extra lines above the staff. In the folder this is so for all 404 guitar tracks with such a tuning, in 134 songs. On 133 of these tracks, in 74 songs, more than half of all notes need four extra lines or more. For 99 of them, in 30 songs, the .gp5 file itself asks for the treble clef. The same kind of guitar in a newer .gp song always has the treble clef (82 of 82 tracks), and a guitar that you tune down in ScoreShaper keeps it too. The sound and the tab are right, and Track clef in the Bar menu repairs one track at a time.",
+      "proof": "alphaTab 1.8.4, Gp3To5Importer.cs:471 (ReadTrack): the clef becomes F4 when the number in the file is 12 OR the lowest string is below B1 (35, :67); the second half overrules a file that holds another number. For .gp3 and .gp4 only the string counts (:492). :521-523 puts that clef on every bar. A guitar sound also gets a written octave up (DisplayTranspositionPitch -12), so its notes stand still higher over the bass staff. src/GuitarProWizard.Core/Loading/ScoreReader.cs:100-115 (Import) repairs drum kits, bends and the concert key after loading, and no clef; no file in that folder names a clef. src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:286-306 (UseBassClefForBass) changes only basses, and only from treble to bass, so a guitar is printed as it was loaded. The app's own rule for guitars is treble: src/GuitarProWizard.Core/Editing/TrackCommands.cs:149-160 (NewBar) and the settled answer E3-0117 'Guitar and bass: treble 8vb and bass'. Counted with the shared song reader over all songs, guitar sounds only, strings tuned to nothing left out: .gp5 361 tracks with a number in the file, 262 with 12 and 99 with 0; .gp3, .gp4 and .gp5 files of the older inside form 43. The numbers were read from the files with a temporary copy of the reader that hands out this one field. Example: song 212, 'Breaking Benjamin-Diary of Jane.gp5', track 4 'Aaron Fink (Lead)', strings C4 G3 D#3 A#2 F2 A#1, number in the file 0, 940 notes, 897 of them on four or more extra lines; on average a note has one extra line in the treble clef and more than six in the bass clef. Also 655 track 2 'Fredrik Lead': 753 of 821 notes, 73 in the treble clef. Tried to disprove: a comment in alphaTab (:65) says that Guitar Pro 3 to 6 changes to the bass clef by itself, but the 99 files that hold the treble number, and the .gpx songs of Guitar Pro 6 (86 of 88 such tracks in the treble clef), speak against a fixed rule. For low riffs the bass clef is the easier one to read (655 track 1: no extra lines, against more than four), so a plain change of all guitars would be worse there. Known neighbours: R14-VU10-001 gives the treble clef back only where an unused string tuned to 0 chose the clef; R4-U06-002 is about Change instrument.",
+      "how_to_see": "Open 'Breaking Benjamin-Diary of Jane.gp5', click the track 'Aaron Fink (Lead)' and show the normal notes with the tab: the staff has the bass clef and the melody hangs high above it. Print the track or make its PDF sheet: the same. Open a newer .gp song with a guitar in the same tuning: treble clef.",
+      "root_cause": "The notation library picks the clef of old songs from the lowest string alone, for the whole track, and ScoreShaper takes that clef over without looking at the instrument or at its notes.",
+      "fix": "Do it in the small loading step that SS-QB14-C04-C04 (R14-VU10-001) puts beside DrumKitFixer, called from ScoreReader.Import, and let this rule take the place of the clef sentence there. Only for .gp3, .gp4 and .gp5 bytes (no zip, no packed or plain .gpx, no other format), after the strings are repaired. For each staff with strings that is no drum staff, whose track is not of the bass family (InstrumentFamilies.Of) and where every bar has the bass clef: count the extra lines that all notes with a tone (no dead notes) need at their written height (sounding pitch minus DisplayTranspositionPitch) in the bass clef and in the treble clef. Give every bar the treble clef when it needs fewer, or when the track has no notes; else leave the bass clef. Nothing else changes and nothing is said on the screen. .gp and .gpx songs are never touched, so a clef that the musician chose and saved stays. One sentence in the guide beside 'bass reads the bass clef'. Tests with a small .gp5 song: a lead guitar in A#1 F2 A#2 D#3 G3 C4 with notes around D#5 gets the treble clef in every bar; a riff on the lowest string of a guitar in F1 keeps the bass clef; a five-string bass keeps the bass clef however high it plays; an empty low tuned guitar gets the treble clef; a .gp song with a guitar in the bass clef stays as it is; tab, frets and tones are the same before and after.",
+      "open_task": null,
+      "question": {
+        "text": "Which clef should a low tuned guitar of an old song get?",
+        "options": [
+          "The one with fewer extra lines for its notes: lead parts treble, low riffs bass",
+          "Always treble, as in newer Guitar Pro songs",
+          "Leave it, the musician sets it with Track clef"
+        ],
+        "chosen": "The one with fewer extra lines for its notes: lead parts treble, low riffs bass",
+        "why": "No track becomes harder to read than today, and it is the same reason why the sheets already move basses to the bass clef.",
+        "owner_question": false
+      }
+    }
+  ]
+}

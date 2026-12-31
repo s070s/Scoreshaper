@@ -1,0 +1,321 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB14-C05-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7160665425,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB6-C05-A01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T05:28:29Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "ac53f64f",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T01:39:08Z",
+      "updated_at": "2026-12-25T05:54:02Z",
+      "completed_at": "2026-12-25T05:54:02Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "ac53f64f"
+  },
+  "task": {
+    "title": "Fix R14-VQ03-001: After a typed note that is held over the bar line the cursor stops on its held part, so the next letter shortens that note and gets the wrong…",
+    "objective": "R14-VQ03-001: In NoteEntry.Enter, after an entry that moves on, go on with NextBeat as long as the beat at the cursor holds only notes that are the held part of the note just written (every note is a tie destination and its chain starts in the entered beat). When the song ends there, the cursor stands at the end of the song. A beat in which another note is struck is never passed over. Typing on a held part that the user went to himself stays as it is. Build it before R13-VU04-001 (Insert mode then makes held parts too and must move on in the same way) and together with R14-Q03-002, which sets the cursor in the same lines. Tests in NoteEntryTests: A and B as above give two half notes; the same with Enter on the staff, a played chord, a drum hit entered with a letter or a key, and a typed rest after A; a whole note over two bars of 2/4 and 3/8 (more than one held part); the held part in the last bar of the song, then the next letter adds a bar; voice 2; one Undo after B gives A back with its whole length, and the cursor is where it was. PendingFret (NoteEntry.cs:193) must keep the place of the cursor before the first digit (track, voice, bar and beat; build it with R6-G04-001, which gives it track, voice and staff kind), and TakeBack (NoteEntry.cs:357-371) puts the cursor back there instead of going one beat back. More tests in NoteEntryTests: C as 1/8, then D E F G A B as 1/4 in empty 4/4 bars: G is a quarter over the bar line, A starts on the second eighth of bar 2; a whole note over two bar lines in 5/8; a note that fits its bar moves on as today; a two-digit fret in Insert mode whose first digit was cut at the bar line; a played chord in ScoreMidiStepEntryTests. The drum test uses a hit played on a MIDI keyboard, because digits and Enter leave the cursor on the beat on a drum track and letters are refused there.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-VQ03-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteEntry.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorCursor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EnterPlayedKeysCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/NoteEntryTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R14-VQ03-001 (high, functional): You write music from left to right with letters, with Enter on the staff or with a MIDI keyboard. Half notes are chosen and one quarter is left in the bar. You type A: it is written rightly, a quarter held into a quarter of the next bar. The cursor should now stand behind the note, but it stands on its held part. You type B: the program takes this as typing over a note. A loses its second half and is only a quarter long, and B becomes a quarter too, not the half note you chose. A typed rest cuts A in the same way. Nothing says so. It happens at every note that is held over a bar line, which is common in syncopated music; the way around it is to press Right after each such note. Fix: In NoteEntry.Enter, after an entry that moves on, go on with NextBeat as long as the beat at the cursor holds only notes that are the held part of the note just written (every note is a tie destination and its chain starts in the entered beat). When the song ends there, the cursor stands at the end of the song. A beat in which another note is struck is never passed over. Typing on a held part that the user went to himself stays as it is. Build it before R13-VU04-001 (Insert mode then makes held parts too and must move on in the same way) and together with R14-Q03-002, which sets the cursor in the same lines. Tests in NoteEntryTests: A and B as above give two half notes; the same with Enter on the staff, a played chord, a drum hit entered with a letter or a key, and a typed rest after A; a whole note over two bars of 2/4 and 3/8 (more than one held part); the held part in the last bar of the song, then the next letter adds a bar; voice 2; one Undo after B gives A back with its whole length, and the cursor is where it was. PendingFret (NoteEntry.cs:193) must keep the place of the cursor before the first digit (track, voice, bar and beat; build it with R6-G04-001, which gives it track, voice and staff kind), and TakeBack (NoteEntry.cs:357-371) puts the cursor back there instead of going one beat back. More tests in NoteEntryTests: C as 1/8, then D E F G A B as 1/4 in empty 4/4 bars: G is a quarter over the bar line, A starts on the second eighth of bar 2; a whole note over two bar lines in 5/8; a note that fits its bar moves on as today; a two-digit fret in Insert mode whose first digit was cut at the bar line; a played chord in ScoreMidiStepEntryTests. The drum test uses a hit played on a MIDI keyboard, because digits and Enter leave the cursor on the beat on a drum track and letters are refused there."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R14-VQ03-001: In NoteEntry.Enter, after an entry that moves on, go on with NextBeat as long as the beat at the cursor holds only notes that are the held part of the note just written (every note is a tie destination and its chain starts in the entered beat). When the song ends there, the cursor stands at the end of the song. A beat in which another note is struck is never passed over. Typing on a held part that the user went to himself stays as it is. Build it before R13-VU04-001 (Insert mode then makes held parts too and must move on in the same way) and together with R14-Q03-002, which sets the cursor in the same lines. Tests in NoteEntryTests: A and B as above give two half notes; the same with Enter on the staff, a played chord, a drum hit entered with a letter or a key, and a typed rest after A; a whole note over two bars of 2/4 and 3/8 (more than one held part); the held part in the last bar of the song, then the next letter adds a bar; voice 2; one Undo after B gives A back with its whole length, and the cursor is where it was. PendingFret (NoteEntry.cs:193) must keep the place of the cursor before the first digit (track, voice, bar and beat; build it with R6-G04-001, which gives it track, voice and staff kind), and TakeBack (NoteEntry.cs:357-371) puts the cursor back there instead of going one beat back. More tests in NoteEntryTests: C as 1/8, then D E F G A B as 1/4 in empty 4/4 bars: G is a quarter over the bar line, A starts on the second eighth of bar 2; a whole note over two bar lines in 5/8; a note that fits its bar moves on as today; a two-digit fret in Insert mode whose first digit was cut at the bar line; a played chord in ScoreMidiStepEntryTests. The drum test uses a hit played on a MIDI keyboard, because digits and Enter leave the cursor on the beat on a drum track and letters are refused there."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB6-C05-A01: this fix stands on it.",
+      "Root cause R14-VQ03-001: After an entry the cursor goes to the next written beat, not to the place where the entered note ends.",
+      "Proof R14-VQ03-001: src/GuitarProWizard.Core/Editing/NoteEntry.cs:464-467 (Enter) moves on with cursor.NextBeat(), and src/GuitarProWizard.Core/Editing/EditorCursor.cs:96-116 (NextBeat) goes to the next written beat. When the note was longer than the rest of its bar, src/GuitarProWizard.Core/Editing/NoteEntry.cs:439-447 (EntryLengthSteps, SetLengthCommand) has just made that next beat: the held part in the next bar. The next entry finds a beat with notes (src/GuitarProWizard.Core/Editing/NoteEntry.cs:411, isOnNote), keeps the length of that beat (:417-418, RestCommand.ToRest with replaced.Duration) and clears it; the tie is released first (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:39-43). Worked through: 4/4, three quarters and a quarter rest, then an empty bar, length 1/2. A on the rest: A quarter, held into a quarter in bar 2, cursor on bar 2 beat 1. B: beat 1 of bar 2 becomes B with a quarter, and A in bar 1 is a plain quarter. Wanted: A half, then B half from beat 2 of bar 2. Letters, Enter on the staff and played keys (src/GuitarProWizard.Core/Editing/EnterPlayedKeysCommand.cs through the same method) all go this way; typed frets do not, because the cursor stays on the beat. The guide says that Enter goes on to the next beat (docs/manual/guide.md:399) and that the note that no longer fits is held over the bar line (docs/manual/guide.md:404-407). tests/GuitarProWizard.Tests/Editing/NoteEntryTests.cs:160-175 and :222-233 test the held note but never where the cursor is afterwards. Not known: R13-VU04-001 is about Insert mode, where no held part is made yet; R10-L03-001 about making a note longer; R11-M07-002 about the bend of a fret typed over a held part. Raised to high after the check of R14-Q05-001: counted in the 1,162 real songs, a note or chord with one plain length is held over a bar line 26,638 times in 878 songs, it meets three of the four ways to enter notes, and nothing says it.",
+      "The same fault, seen at another place (R14-Q05-001); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: After a typed or played note that is held over the bar line, the cursor stops on the held part, and the next note cuts it off: the rest of the melody comes too early. Worked through on a piano track, 4/4, two empty bars: length 1/8, C; length 1/4, D E F G A B. After F the cursor stands on the last eighth of bar 1. G (1/4) goes onto that rest: src/GuitarProWizard.Core/Editing/NoteEntry.cs:439-442 (Enter) adds the length change of EntryLengthSteps (:477), which pushes, and src/GuitarProWizard.Core/Editing/VoiceFlow.cs:204-211 (Place) writes an eighth in bar 1 and a tied eighth in bar 2. Then src/GuitarProWizard.Core/Editing/NoteEntry.cs:464-467 calls cursor.NextBeat() once, and src/GuitarProWizard.Core/Editing/EditorCursor.cs:96-110 (NextBeat) goes to the next written beat, which is the tied eighth in bar 2. A is now typed on a beat with a note: src/GuitarProWizard.Core/Editing/NoteEntry.cs:411 and :417-418 take the length of that part (1/8), and the change to a rest takes the tie off (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:43, ReleaseTies). Result: bar 1 ends with G as an eighth, bar 2 begins with A as an eighth, then B as a quarter on the second eighth. Expected: G a quarter over the bar line, A a quarter from the second eighth, B a quarter from the fourth. The callers that move on: src/GuitarProWizard.Core/Editing/NoteEntry.cs:257 (letter), :261 (Enter on the staff), :250 (played keys, from src/GuitarProWizard.Core/Editing/MidiKeyEntry.cs:17). The guide says that Enter goes on to the next beat (docs/manual/guide.md:399), that a note typed on a rest gets the chosen length (docs/manual/guide.md:400-401) and that a note that does not fit is tied over the bar line (docs/manual/guide.md:406). tests/GuitarProWizard.Tests/Editing/NoteEntryTests.cs:160 and :222 test exactly this note, but not where the cursor stands afterwards; tests/GuitarProWizard.Tests/Editing/ScoreMidiStepEntryTests.cs has no tie. R13-VU04-001 is about Insert mode, where the held part is not written at all; when it is repaired it needs this rule too. Its older plan: In NoteEntry.Enter, when the cursor moves on after a note, go past all beats that only hold the note just written: after NextBeat, go on while the beat under the cursor has notes, all of them are tied, and their chain of ties begins at the beat just written; when the song ends there, stand at its end. The Right key stays as it is, so a held part can still be reached. PendingFret must remember the place of the first digit, because TakeBack goes back by one beat only. Tests in NoteEntryTests: the seven notes above; a whole note over two bar lines in 5/8; Enter on the staff; a played chord in ScoreMidiStepEntryTests; a held note at the end of the song (cursor at the end, the next note adds a bar); a note that fits moves on as today; one Undo per note. Checker: TRUE, AND THE SAME ROOT CAUSE AS R14-VQ03-001: src/GuitarProWizard.Core/Editing/NoteEntry.cs:464-467 goes on with NextBeat, which stops on the held part, and :411-418 then takes the next entry for typing over a note. Joined with it. SEVERITY: HIGH IS RIGHT, SO R14-VQ03-001 MUST BE RAISED FROM MEDIUM TO HIGH. Reasons by the rubric: 1) it is the main job of writing music, in three of the four ways to enter notes (letters, Enter on the staff, a MIDI keyboard, which also moves on for tracks with strings); only a fret typed on the tab stays on its beat. 2) The case is ordinary: counted with my own script in the 1,162 real songs, a note or chord with one plain length (what a person gets from one key) is held over a bar line 26,638 times in 635,086 bars, one bar in 24, in 878 songs (76 percent), a median of 6 per song; with longer chains 1,131 songs (97 percent) have a held note over a bar line. 3) The note that was just written rightly is damaged, the new one gets another length than the lit button says, and all later notes stand too early, with no sentence; the only sign is the cursor box on the held part. 4) docs/manual/guide.md:399-407 and :515-525 promise that the note is held over the bar line and the cursor moves on. That it can be put right with Undo and avoided with the Right key keeps it from critical. WHAT STAYS WHEN A NOTE IS TYPED OVER ANOTHER ONE (second job): the beat stays the same object, so its text, chord name, lyrics, tempo and sound marks, slur ends, strum and grace kind stay; only the marks of the replaced notes go. One loss at the note before is R14-VQ05-001 in this file.",
+      "Other findings named here: R13-VU04-001 = task SS-QB13-C05-B03 (In Insert mode a note that is longer than the rest of its bar becomes shorter without a word, and an extra rest is pushed into the next bar); R14-Q03-002 = task SS-QB14-C05-C01 (At the end of the song a note longer than the bar is refused with 'Bar 33 is full', a bar that does not exist yet); R6-G04-001 = task SS-QB6-C05-A01 (A fret typed quickly after moving to another track, voice or staff line is joined with the fret before it, and the first note disappears); R10-L03-001 = task SS-QB10-C06-B03 (Making a note longer can silence a note many bars later, or change its pitch: it becomes the held part of the note before it); R11-M07-002 = task SS-QB11-C05-B03 (A fret typed over the held part of a bent note plays up to a whole tone or more too high, because the new note starts with the old bend); R14-VQ05-001 = task SS-QB14-C05-C06 (Typing a letter or a MIDI key over the second note of a hammer-on takes the hammer-on off the first note, or joins it to a far note, and nothing says so).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R14-VQ03-001 no longer happens. How to see it: New song in 4/4 with a piano track. Write three quarters, choose the half note, type A and then B. Bar 1 ends with a quarter A that is not held, and bar 2 begins with a quarter B. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NoteEntryTests|FullyQualifiedName~ScoreMidiStepEntryTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

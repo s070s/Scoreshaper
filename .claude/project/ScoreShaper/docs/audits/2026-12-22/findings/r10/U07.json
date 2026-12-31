@@ -1,0 +1,59 @@
+{
+  "id": "U07",
+  "round": "r10",
+  "checked": [
+    "Songs of the walk with their real tracks, sounds, volumes, pans, tempos and repeats: 970 (Sepultura, Roots Bloody Roots), 99 (CAFO), 390 (Falconer, Enter The Glade), 681 (Meshuggah, Perpetual Black Second)",
+    "Choosing a sound: Sound… of a track and the sound at the first beat (ChangeSoundCommand, SetInstrumentCommand.FirstSounds), and the bank numbers written in songs: all 42 songs with a bank change set bank 0, and the 5 songs with a bank of their own on a track are the only others",
+    "Settings > Sound: both sounds, choosing a bank, the built-in bank, what stays when the sound is switched, and which places read the bank (Play, Export as audio)",
+    "Mixer: volume and pan sliders while the song plays, at the next Play, in the export and after Reset mixer; the 16 levels; song 681, Guitar I with its volume changes at bars 88, 92 and 96, worked through with the slider at 25 percent",
+    "Fades: fade in, fade out and volume swell in the sound the reader makes; the app has no tool for volume or pan curves and the guide promises none",
+    "Metronome and count-in with one drum track turned down, in Play and in Export as audio",
+    "Own guitar recording as an added audio file: adding, start time, reading again for other speakers, mute, volume, Remove, and what of it reaches the export; the message of Record without a MIDI keyboard",
+    "Export as audio for the whole song, selected bars and each track in its own file: names (also the title of song 681 with quotation marks), taken names, start and end of the stretch, settings before the start, loudness of the file, 44.1 kHz and 16 bit",
+    "Drums to another song: copy and paste of the drums of 970 into 390 and of 681 into 390, the search for each drum in the other kit, bars of another length, and the messages of a refusal",
+    "The zones of the built-in sound bank for all drums and the usual instruments: the open and closed hi-hat of the standard kit cut each other as they should; two layers with one cut-off group exist only in the Electronic and Dance kits, which the app cannot choose (R4-U05-003)",
+    "The limit of 64 notes at once of ScoreShaper's sound, counted for all 1,162 songs: 154 songs reach it, but only drum hits and notes that are already dying away are taken off, never a held note; the four songs of the walk need at most 44. No finding",
+    "Why the exported file can sound different from Play: every reason found in the code is a known finding or is told in the guide, except the one reported here"
+  ],
+  "already_known": [
+    "R1-U07-005 (the mixer's volume and pan are lost at a volume or pan change inside the song; song 681, bar 88. Counted over the folder: 503 songs have a volume change that differs from the track's own volume, 174 a pan change that differs, and in 80 songs a volume change stands on the first beat of bar 1, so there the slider does nothing from the next Play on)",
+    "R1-U07-001 (after a fade out or volume swell the track is silent: 20 songs with fade out, 2 with volume swell)",
+    "R7-VH03-001 (fade-outs of old songs jump: the end of song 681)",
+    "R1-C12-001, R5-U07-003 and R2-B10-004 (export of selected bars: first notes missing, early notes, bars before the selection)",
+    "R1-C12-012 and R1-C12-013 (files with only clicks; the added audio file is not in the export and nothing says so)",
+    "R1-U07-006 (each track in its own file is made quieter on its own)",
+    "R2-B10-005 (clicks follow the volume of the drum track: 4 songs have drums with volume 0)",
+    "R5-F08-001 (a track with own volume 0 cannot be made louder: 6 songs, 205, 243, 335, 411, 659 and 1010)",
+    "R1-C12-002, R1-C12-003 and R1-C12-017 (speakers that failed or changed; the song starts again after the audio file is read)",
+    "R7-H13-005 (the sound the song starts with is not the one shown; counted over all formats, 87 tracks in 69 songs have another sound on their first beat)",
+    "R1-C15-007 (the guide and a tooltip still name Windows' simple sound)",
+    "R10-U01-003 (suggested names of sound files)",
+    "R3-D13-005 (a last cymbal is cut off)",
+    "R4-U05-003 (only the standard drum kit)",
+    "R1-C09-004, R2-U04-001 and R2-U04-002 (paste and a second voice, held notes: 52 songs have a second voice in the drums, 380 have held drum hits)",
+    "R5-U05-004 (bars of another length after a paste: bar 53 of song 970)",
+    "R6-G03-001 (held drum hits become a drum that does not exist: in song 681 the pasted drums ask for drum 0, so the paste into 390 is refused; such hits are in 273 songs)"
+  ],
+  "not_checked": [
+    "Nothing was run or heard: how the sounds, the mixer and the exported files sound, and whether Windows itself changes a mix that is too loud in Play while the file is made quieter",
+    "How well a real recording stays together with the song on this PC's speakers, and the delay of a real audio device",
+    "What a music program does with the exported files",
+    "How audible the drum hits are that the limit of 64 notes takes off in very full songs (for example place 20)"
+  ],
+  "findings": [
+    {
+      "id": "R10-U07-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "While Windows' sound is chosen, the sound bank cannot be changed although Export as audio uses it, and a bank file that is gone then blocks the export with no way out on the page",
+      "problem": "Export as audio always uses ScoreShaper's own sound with the chosen sound bank, also when Windows (simple) is chosen for Play. But with Windows (simple) the two bank buttons on the Sound page are grey. So a user of Windows' sound cannot choose another bank for his sound files. When the bank he chose earlier was moved or deleted, Export as audio only says 'That sound bank file is not there any more.'. The button that would help, Use the built-in bank, is grey, and nothing says that he must first switch to ScoreShaper (fuller). The export window also says 'The sound is as you hear it at full speed', which is not true with Windows' sound: the file has other instruments. Only the guide tells it. It does not depend on the song, so it can happen with all 1,162 songs of the folder.",
+      "proof": "src/GuitarProWizard.App/ViewModels/SoundViewModel.cs:56 (IsBankUsed) is true only for SoundEngine.ScoreShaper, and its comment says 'The bank rows do nothing while Windows' sound is chosen'. src/GuitarProWizard.App/SettingsPage.xaml:1041 binds IsEnabled of the panel with both buttons to it, so CanUseBuiltIn at :1044 cannot help. SoundViewModel.cs:37 (EngineIndex) changes only Engine; BankPath stays. The export does not look at the engine: src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:141 (ExportAudio) asks AudioExportJob.BankProblem, and src/GuitarProWizard.App/Sound/AudioExportJob.cs:32-38 (BankProblem, BankPathOf) take choice.BankPath. Worked through with Engine = Windows and BankPath = 'D:\\Banks\\big.sf2' that was deleted: UsesBuiltInBank is false, SoundBankFile.Problem gives MissingSentence (src/GuitarProWizard.Core/Settings/SoundBankFile.cs:16), ExportAudio shows it and returns before the window opens. Settings then shows 'big.sf2 (the file is not there any more)' beside two grey buttons. Play does not show the problem, because Windows' sound needs no bank. The sentence in the window is src/GuitarProWizard.App/AudioExportWindow.xaml:26; docs/manual/guide.md:685 says that ScoreShaper's sound and bank are used 'even when Windows' sound plays', and docs/manual/guide.md:2249 does not say that the buttons are off. No test looks at IsBankUsed; tests/GuitarProWizard.Tests/Playback/AudioExportTests.cs:266 tests only the sentence. R9-K10-008 (a broken bank is never named in Play), R1-C15-016 (a bank that is open elsewhere) and R1-C12-013 (the added audio file, same line of the window) are other causes, and their fixes leave the grey buttons as they are.",
+      "how_to_see": "Settings, Sound: choose ScoreShaper (fuller), Choose a sound bank…, take a copy of a .sf2 file. Choose Windows (simple). Delete that copy. Open a song and choose File, Export as audio…: 'That sound bank file is not there any more.'. Go to Settings, Sound: both bank buttons are grey.",
+      "root_cause": "The Sound page was made when only Play used the bank; Export as audio came later and uses the bank with either sound, but the rule that greys the buttons and the sentence in the export window were not changed.",
+      "fix": "Remove SoundViewModel.IsBankUsed and its binding, so the bank can always be chosen, and let the row say while Windows (simple) is chosen: 'Used for Export as audio.' Change the messages after a choice to fit ('… is used from the next Play and for Export as audio.'). Make the missing sentence of the export say where to go: 'That sound bank file is not there any more. Choose another one or the built-in bank in Settings, Sound.' In AudioExportWindow show one more line while Windows' sound is chosen: 'The file is made with ScoreShaper's own sound, not with Windows' sound.' (together with R1-C12-013, which adds a line at the same place). Add the first point to docs/manual/guide.md:2249. Tests: with Engine = Windows the built-in bank can be chosen and BankPath is empty afterwards; the export sentence for a missing own bank names Settings, Sound; the line of the window shows for Windows' sound only.",
+      "open_task": null
+    }
+  ]
+}

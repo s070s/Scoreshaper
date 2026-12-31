@@ -1,0 +1,4 @@
+// every open task must stand behind the tasks it waits for; also circles. run from the handoffs root
+import fs from 'node:fs';const d='ScoreShaper/tasks/';const t=new Map();for(const f of fs.readdirSync(d))if(/^SS-.*json$/.test(f)){const j=JSON.parse(fs.readFileSync(d+f,'utf8'));t.set(j.task_id,j)}
+let bad=0;for(const j of t.values()){if(j.tracking.status==='done')continue;for(const w of j.tracking.depends_on){const o=t.get(w);if(!o){bad++;console.log(j.task_id,'waits for unknown',w);continue}if(o.tracking.status!=='done'&&o.tracking.execution_order>=j.tracking.execution_order){bad++;console.log(j.task_id,j.tracking.execution_order,'before',w,o.tracking.execution_order)}}}
+const orders=[...t.values()].filter(j=>j.tracking.status!=='done').map(j=>j.tracking.execution_order);console.log('tasks',t.size,'open',orders.length,'same order',orders.length-new Set(orders).size,'out of order',bad);

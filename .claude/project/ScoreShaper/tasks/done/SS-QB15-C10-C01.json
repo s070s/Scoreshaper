@@ -1,0 +1,314 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C10-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1662330533334,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C10-A06",
+      "SS-QB-C10-A10",
+      "SS-QB5-C11-B02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T12:39:06Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "457d3bf2",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:30Z",
+      "updated_at": "2026-12-27T13:06:33Z",
+      "completed_at": "2026-12-27T13:06:33Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "457d3bf2"
+  },
+  "task": {
+    "title": "Fix R15-VU07-001: Export selection MIDI with The time selection leaves out silent bars at the start and the end of the chosen stretch, so a loop of four bars c…",
+    "objective": "R15-VU07-001: Give NewPart.Build an optional pair of bars to keep (first and last); without it, everything stays as today. RollMidiExport.Build sets it for The time selection: from the bar in which the stretch begins to the bar in which it ends; an end exactly on a bar line does not take the next bar, and a stretch past the end of the song ends with the last bar. KeepSelectedMusic uses these bars instead of those of the notes, also for the repeat signs. The selected notes stays as it is. A stretch without any note is still refused. Build it after SS-QB-C10-A06 (R1-C10-009), SS-QB-C10-A10 (R4-E17-001) and SS-QB5-C11-B02 (R5-U07-002), which change the same method; a held note that goes on past the stretch adds its bars after it, as R4-E17-001 plans. Change docs/manual/guide.md:1861: with The time selection the file holds the whole bars of the chosen stretch, silent ones too, so files of several tracks fit under each other. Tests in PianoRollMidiExportTests: a stretch of four bars with notes only in bars 2 and 3 gives a file in which the first note starts after one bar and the end mark of the track stands at the end of bar 4; two tracks exported one after the other have the same length; a stretch inside one bar gives this one bar as today; The selected notes in bars 2 and 3 still gives two bars.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-VU07-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NewPart.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-VU07-001 (low, functional): A home producer marks four bars on the ruler and exports each instrument as a MIDI loop, to put them under each other in a music program. When an instrument is silent in the first of the four bars, its file begins only at the second bar and plays one bar too early beside the others. When it is silent in the last bar, its file is three bars long and goes round too soon. The app only says that the file was saved. In 'Chop Suey', bars 93 to 96, the file of Guitar 3 begins at bar 94; in bars 89 to 92 the file of Guitar 2 has one bar instead of four. The sound files of Export as audio, Selected bars, keep all four bars, so sound and MIDI of the same loop do not fit. Counted over the folder in stretches of four bars from bar 1: 35,491 of 207,037 stretches in which a track plays begin or end with a silent bar, in 1,144 of 1,162 songs. Fix: Give NewPart.Build an optional pair of bars to keep (first and last); without it, everything stays as today. RollMidiExport.Build sets it for The time selection: from the bar in which the stretch begins to the bar in which it ends; an end exactly on a bar line does not take the next bar, and a stretch past the end of the song ends with the last bar. KeepSelectedMusic uses these bars instead of those of the notes, also for the repeat signs. The selected notes stays as it is. A stretch without any note is still refused. Build it after SS-QB-C10-A06 (R1-C10-009), SS-QB-C10-A10 (R4-E17-001) and SS-QB5-C11-B02 (R5-U07-002), which change the same method; a held note that goes on past the stretch adds its bars after it, as R4-E17-001 plans. Change docs/manual/guide.md:1861: with The time selection the file holds the whole bars of the chosen stretch, silent ones too, so files of several tracks fit under each other. Tests in PianoRollMidiExportTests: a stretch of four bars with notes only in bars 2 and 3 gives a file in which the first note starts after one bar and the end mark of the track stands at the end of bar 4; two tracks exported one after the other have the same length; a stretch inside one bar gives this one bar as today; The selected notes in bars 2 and 3 still gives two bars."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-VU07-001: Give NewPart.Build an optional pair of bars to keep (first and last); without it, everything stays as today. RollMidiExport.Build sets it for The time selection: from the bar in which the stretch begins to the bar in which it ends; an end exactly on a bar line does not take the next bar, and a stretch past the end of the song ends with the last bar. KeepSelectedMusic uses these bars instead of those of the notes, also for the repeat signs. The selected notes stays as it is. A stretch without any note is still refused. Build it after SS-QB-C10-A06 (R1-C10-009), SS-QB-C10-A10 (R4-E17-001) and SS-QB5-C11-B02 (R5-U07-002), which change the same method; a held note that goes on past the stretch adds its bars after it, as R4-E17-001 plans. Change docs/manual/guide.md:1861: with The time selection the file holds the whole bars of the chosen stretch, silent ones too, so files of several tracks fit under each other. Tests in PianoRollMidiExportTests: a stretch of four bars with notes only in bars 2 and 3 gives a file in which the first note starts after one bar and the end mark of the track stands at the end of bar 4; two tracks exported one after the other have the same length; a stretch inside one bar gives this one bar as today; The selected notes in bars 2 and 3 still gives two bars."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C10-A06, SS-QB-C10-A10, SS-QB5-C11-B02: this fix stands on it.",
+      "Root cause R15-VU07-001: The export is built on New part, which knows only selected notes; the chosen stretch of time is thrown away before the bars are cut.",
+      "Proof R15-VU07-001: src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:81 (NotesInTime) turns the stretch into a list of notes and forgets the stretch itself; src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:64 gives only this list to src/GuitarProWizard.Core/Editing/NewPart.cs:41 (Build), and src/GuitarProWizard.Core/Editing/NewPart.cs:80-81 (KeepSelectedMusic) takes the first and the last bar from the notes and deletes all others. src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs:74 shows only the line that the file was saved. docs/manual/guide.md:1861 describes it for all choices ('starts at the first bar that holds a chosen note and ends with the last one') and says in the same sentence that the music stays in time; for The selected notes that is right, for a chosen stretch of time it is not. Song at place 1043: 'System Of A Down - Chop Suey (ver 6 by Benzie101).gp5', third track without a note in bar 93, second track with notes only in bar 89 of 89 to 92. The other faults of this window do not cover it: R1-C10-009 (staves and voices), R4-E17-001 (held notes), R5-U07-002 (early notes), R11-M10-002 (emptied bars), R6-G17-001 (repeats). R15-U02-002 is the same wish for loops in the results, R10-U08-004 the end of a MIDI file that is opened.",
+      "Other findings named here: R4-E17-001 = task SS-QB-C10-A10 (Export selection MIDI writes only the first piece of a tied note, so notes held over a bar line come out too short); R1-C10-009 = task SS-QB-C10-A06 (Export selection MIDI leaves out the left-hand staff of a piano when it writes a time selection or all tracks); R5-U07-002 = task SS-QB5-C11-B02 (Selecting a bar or a stretch of time on the ruler misses a first note that sounds a little early, and takes the early first note of the next bar); R11-M10-002 = task SS-QB11-C09-C01 (New part and 'Export selection MIDI' refuse a selection with a bar that was emptied with Delete, and give a wrong reason: 'A selected beat is no longer in the song.'); R6-G17-001 = task SS-QB6-C06-A02 (New part, Export selection MIDI and Delete bars leave a repeat end whose start is gone, so other bars are played twice); R15-U02-002 = task SS-QB15-C01-C02 (In the results, silent bars at the end of a part cannot be marked or looped, so a riff of four bars goes round after three bars or fewer); R10-U08-004 = task SS-QB10-C01-C03 (Silent bars at the end of a song are gone after a MIDI file is opened, and nothing says so).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R15-VU07-001 no longer happens. How to see it: Open that song, show the piano roll of the third track, drag over bars 93 to 96 on the ruler, choose Export selection MIDI with The time selection and The active track, and open the file: it has three bars and begins with the music of bar 94. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollMidiExportTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

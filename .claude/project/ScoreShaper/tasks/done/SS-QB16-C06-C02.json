@@ -1,0 +1,322 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB16-C06-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.17034461,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C03-B05",
+      "SS-QB9-C05-B02",
+      "SS-QB7-C09-B03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T10:40:56Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "965b7e60",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T07:30:55Z",
+      "updated_at": "2026-12-27T12:59:25Z",
+      "completed_at": "2026-12-27T12:59:25Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "965b7e60"
+  },
+  "task": {
+    "title": "Fix R16-U04-001: Merge tracks as voices leaves two frets on one string at the same moment, or the same note twice, and neither the merge nor the Song check say…",
+    "objective": "R16-U04-001: No note is moved and nothing is refused; the clashes are only named. 1. Song check gets one more kind at the end of the list, 'Two frets on one string': on a staff with strings, two notes of different voices on the same string with different frets whose written times overlap. Take start and end from the written span (bar start plus TupletTime), as the words of R9-K19-001 in SS-QB-C09-C11 say; leave grace notes out. One line for the later note, at its bar and voice: 'string 4 has fret 0 and fret 2 at the same time', with the string number from StaffPitch.Label. 2. Put the search into one function of Core that takes a staff, and let MergeTracksAsVoicesCommand call it after AddVoiceCommand.Finish. Count only lines that have a note of a joined voice, and count apart the notes of a joined voice that have the same start, string and fret as a note of another voice. Return them as the message of the result, as MergeVoicesCommand does with its Warning: '43 notes share a string with another voice (bars 33, 34, 36, 37, 39, 40, 41, 43 …). Check song lists them.' and '464 notes are played by both tracks.'; at most eight bars, and no message when there is nothing to say. 3. The merge of a run calls the same function and gives the song the same sentence as a note, after equal voices are written once (R7-H09-003). 4. One sentence in docs/manual/guide.md:642 and the new kind in docs/manual/guide.md:305. Tests in SongCheckTests: string 4 fret 0 in voice 1 under string 4 fret 2 in voice 2 gives one line; the same fret, another string, a note that starts where the other ends, and a grace note give none. In Stage3VoiceTrackTests: the merge names number and bars, equal tracks give the second sentence, no overlap gives no message, every note keeps string and fret, one Undo gives the song back.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-U04-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Tracks/NoteRefretter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongCheck.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceTrackTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R16-U04-001 (low, functional): Merge tracks as voices is the way to make one guitar part out of several tracks. The joined notes keep their strings, and nobody looks whether the first track plays another fret on the same string at that moment. No hand can play two frets on one string, and in the tab the two numbers stand on the same line at the same place. In Metallica - Welcome Home Sanitarium the singing voice joined to the clean guitar gives 43 such notes in 26 bars, the first in bar 34: the voice holds fret 2 on string 4 while the guitar plays that string open. Where both tracks play the same, every note stands there twice: 464 of the 465 notes of the second clean guitar in the same song. The program reports the merge as done. The Song check lists only notes of the same pitch, so it never names the two frets on one string. 'Merge voices into chords' leaves all these notes in their voice because of the same string. So the arranger has to look through the whole song for them by eye. Worked out for the first two guitars of every song, where both have the same tuning (1,042 songs): 880 songs get two different frets on one string at once, together 107,289 notes in 24,706 bars, and 893 songs get doubled notes. For about half of the 107,289 notes another free string lies within four frets of the other notes. Fix: No note is moved and nothing is refused; the clashes are only named. 1. Song check gets one more kind at the end of the list, 'Two frets on one string': on a staff with strings, two notes of different voices on the same string with different frets whose written times overlap. Take start and end from the written span (bar start plus TupletTime), as the words of R9-K19-001 in SS-QB-C09-C11 say; leave grace notes out. One line for the later note, at its bar and voice: 'string 4 has fret 0 and fret 2 at the same time', with the string number from StaffPitch.Label. 2. Put the search into one function of Core that takes a staff, and let MergeTracksAsVoicesCommand call it after AddVoiceCommand.Finish. Count only lines that have a note of a joined voice, and count apart the notes of a joined voice that have the same start, string and fret as a note of another voice. Return them as the message of the result, as MergeVoicesCommand does with its Warning: '43 notes share a string with another voice (bars 33, 34, 36, 37, 39, 40, 41, 43 …). Check song lists them.' and '464 notes are played by both tracks.'; at most eight bars, and no message when there is nothing to say. 3. The merge of a run calls the same function and gives the song the same sentence as a note, after equal voices are written once (R7-H09-003). 4. One sentence in docs/manual/guide.md:642 and the new kind in docs/manual/guide.md:305. Tests in SongCheckTests: string 4 fret 0 in voice 1 under string 4 fret 2 in voice 2 gives one line; the same fret, another string, a note that starts where the other ends, and a grace note give none. In Stage3VoiceTrackTests: the merge names number and bars, equal tracks give the second sentence, no overlap gives no message, every note keeps string and fret, one Undo gives the song back."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R16-U04-001: No note is moved and nothing is refused; the clashes are only named. 1. Song check gets one more kind at the end of the list, 'Two frets on one string': on a staff with strings, two notes of different voices on the same string with different frets whose written times overlap. Take start and end from the written span (bar start plus TupletTime), as the words of R9-K19-001 in SS-QB-C09-C11 say; leave grace notes out. One line for the later note, at its bar and voice: 'string 4 has fret 0 and fret 2 at the same time', with the string number from StaffPitch.Label. 2. Put the search into one function of Core that takes a staff, and let MergeTracksAsVoicesCommand call it after AddVoiceCommand.Finish. Count only lines that have a note of a joined voice, and count apart the notes of a joined voice that have the same start, string and fret as a note of another voice. Return them as the message of the result, as MergeVoicesCommand does with its Warning: '43 notes share a string with another voice (bars 33, 34, 36, 37, 39, 40, 41, 43 …). Check song lists them.' and '464 notes are played by both tracks.'; at most eight bars, and no message when there is nothing to say. 3. The merge of a run calls the same function and gives the song the same sentence as a note, after equal voices are written once (R7-H09-003). 4. One sentence in docs/manual/guide.md:642 and the new kind in docs/manual/guide.md:305. Tests in SongCheckTests: string 4 fret 0 in voice 1 under string 4 fret 2 in voice 2 gives one line; the same fret, another string, a note that starts where the other ends, and a grace note give none. In Stage3VoiceTrackTests: the merge names number and bars, equal tracks give the second sentence, no overlap gives no message, every note keeps string and fret, one Undo gives the song back."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB7-C03-B05, SS-QB9-C05-B02, SS-QB7-C09-B03: this fix stands on it.",
+      "Root cause R16-U04-001: The merge treats each joined voice by itself; the rule 'one note on a string at a time' is asked inside one beat only.",
+      "Proof R16-U04-001: src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:122 (Refit) calls src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:17 (FitVoice) for each joined voice alone. With the same tuning, capo and transposition NeedsRefret (src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:36) is false and FitVoice returns at :25, so string and fret stay as they are; with another tuning FitBeat looks for a string that is free in its own beat only (usedStrings), never at the voices of the first track. src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:152 (MoveVoices) then puts the voice into the bar, and :66 answers Done without a message. Real values, song 718, tracks 2 and 10, both tuned 64 59 55 50 45 40, bar 34: the voice has E3 on string 4 fret 2 from tick 2400 to 3360, the guitar strikes D3 on string 4 fret 0 at tick 2880 (let ring). Tracks 2 and 4: 464 notes with the same start, string and fret. Counted without grace notes; two notes count when their written times overlap. src/GuitarProWizard.Core/Editing/SongCheck.cs:213 (OverlappingNotes) groups by pitch (:219), so two frets on one string are never a line. src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:127 (CanJoin) refuses a beat with a note on a string of the partner (SameSpot, :136). The tests MergeTracks_... in tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceTrackTests.cs:48 use tracks on two different strings and compare only time and pitch. Not covered by the planned repairs: R1-C03-005 changes StringPlacer and PitchVerifier (Transpose and Retune), R2-B15-010 the Editor's moves by semitones and Refret, R1-C03-001 only merges with another tuning, R7-H09-003 writes equal voices once in the run (MergeOperation) and not in the Editor.",
+      "Other findings named here: R9-K19-001 = task SS-QB9-C05-B02 (Soloize deletes notes that follow each other, when the first has a grace note on the beat or when they stand in a group of seven, nine, eleven or thirteen); R1-C03-005 = task SS-QB-C03-B04 (Transpose and Retune can put notes of two voices on the same string at the same time); R2-B15-010 = task SS-QB-C05-C03 (Moving notes by semitones in the Editor can put notes of two voices on the same string at the same time); R1-C03-001 = task SS-QB-C03-A02 (Merging tracks with different tunings changes the pitch of natural harmonics and breaks ties, slides and hammer-ons); R7-H09-003 = task SS-QB7-C03-B05 (The preset 'Guitar tracks merged into one track' writes two guitars that play the same riff twice on top of each other, and doubled guitars make whole songs fail).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R16-U04-001 no longer happens. How to see it: Open the song at place 718 (Metallica - Welcome Home Sanitarium), Voice menu, Merge tracks as voices…, type '2 10', OK. No message. In bar 34, beat 4, string 4 holds an open note and fret 2 at the same time. Song check does not name it. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongCheckTests|FullyQualifiedName~Stage3VoiceTrackTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

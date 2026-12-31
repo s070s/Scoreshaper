@@ -1,0 +1,45 @@
+{
+  "id": "T23",
+  "round": "r16",
+  "checked": [
+    "All 14 files of the lane, read from the first line to the last: src/GuitarProWizard.Core/Batch/SongProcessor.cs, src/GuitarProWizard.Core/Batch/PartWriter.cs, src/GuitarProWizard.Core/Analysis/EmptyBarFinder.cs, src/GuitarProWizard.Core/Editing/RhythmCommands.cs, BarCommands.cs, JoinSplitBarCommands.cs, EditorTransport.cs, EditorMouse.cs, EditorExport.cs, EditorToolbar.cs, src/GuitarProWizard.App/Dialogs.cs, PianoRollView.xaml, ToolDialog.xaml and ToolDialog.Saved.cs; for each method what it needs, changes and leaves, who calls it, and the states nothing open, song without tracks, playing, recording, question open, second song, after Undo, after a refusal, selection in another track, old settings value",
+    "Around them, read completely: BarRules.cs, SongSheetBook.cs, SavedToolItems.cs, ToolLibrary.cs, PatternLibraryStore.cs, ToolValues.cs; read in part, where a value was followed: EditorPlayback.cs, EditorViewModel.cs, EditorMenu.cs, EditorCursor.cs, EditHistory.cs, ToolDialog.xaml.cs, ToolDialog.Chords.cs, ToolField.cs, StrumTool.cs, EuclidTool.cs, ProgressionTool.cs, BendTool.cs, BendCurve.cs, TuningTool.cs, KeyswitchTool.cs, PatternLibrary.cs",
+    "alphaTab where the bar commands depend on it: MasterBar.CalculateDuration, Voice.CalculateDuration, Score.Tempo",
+    "Every candidate of the own reading was held against titles.tsv, the full text in kept.json, and the other files of findings/r16 (T01 to T22). All but one were known already"
+  ],
+  "already_known": [
+    "R5-F06-002, R2-B03-008, R2-B03-007, R13-U04-001, R13-U04-002, R13-P18-002 (Clear bar on a pickup, duplets, taking tuplets off or changing them)",
+    "R6-G18-003, R5-F01-003, R2-B03-006, R7-H12-008, R1-C05-005, R2-B03-001, R2-B03-004 (Join notes, grace notes in length changes)",
+    "R4-E07-003, R16-T05-002, R7-U04-003, R5-U03-001, R2-B05-001, R1-C08-012, R4-E07-006 (Tie, selection after a length change, texts on rests, triplet at the end of the song with its leftover Redo steps)",
+    "R2-B03-002, R1-C06-014, R1-C06-002, R3-D01-001, R5-U04-002, R5-U04-003, R1-C06-012, R1-C06-018, R2-B14-006, R13-P06-001 (insert and delete bars, time signature, pickup)",
+    "R1-C06-011, R2-B03-012, R9-K13-003, R14-Q03-001 (Join bars and Split bar)",
+    "R1-C09-017, R11-VU10-002, R2-U03-003, R5-U02-006, R9-U03-002, R1-U03-002 (names of exported files, page range of Print)",
+    "R5-F12-002, R6-G14-001, R2-B10-002, R6-G06-004, R6-G04-004, R11-U09-001, R1-C09-003, R2-B10-004 (playing, Stop, loop, mixer change while playing)",
+    "R1-C02-001, R1-C02-007, R1-C02-008, R4-E03-004, R3-D19-003, R7-H01-001, R2-B16-001 (run: same music, open PDF, full disk, repeated notices, text tab for drums, failed part, song PDF)",
+    "R6-G15-009, R13-P18-001, R16-VT13-004, R15-S02-001, R5-F14-003, R5-F14-004, R1-C08-004, R1-C08-005 (saved items of the tool windows)",
+    "R1-C14-003, R3-U09-002, R15-VS03-001, R15-S04-007, R14-Q15-002 (piano roll view, Esc and broken-off drags)"
+  ],
+  "not_checked": [
+    "Nothing was run: look, focus order, screen reader behaviour and scaling of PianoRollView.xaml and ToolDialog.xaml were judged only from the markup",
+    "How the Windows file, folder and print dialogs opened by Dialogs.cs behave with unusual places (network, cloud, long paths)",
+    "The timing of sound when playing starts again after an edit",
+    "Whether the selection stands on the right beats after a tuplet is changed into another kind in one step: EditorToolbar.Follow moves the selection only for a RhythmCommand, not for the joined step; no case was found in which the beat numbers change, but not every mixture of lengths was worked through",
+    "Tools other than those with saved items were not read for wrong values standing in their rows"
+  ],
+  "findings": [
+    {
+      "id": "R16-T23-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the tool windows Save keeps a pattern with a wrong number in it and says 'Saved the pattern', and Load later leaves that setting out without a word",
+      "problem": "In a tool window with Saved patterns (Euclidean pattern, Polyrhythm, Polymeter, Random pattern, Chord progression and others) you can type a number that the tool does not take, for example 80 steps where 64 is the most, or leave the box empty. OK refuses this and says 'Steps: type a whole number from 1 to 64.' Save does not look at it: it answers 'Saved the pattern Long'. When you load the pattern another day, the window says 'Loaded the pattern Long', but Steps still shows what stood there before. So the pattern is not what you saved, and neither Save nor Load tells you. In Bend and vibrato an emptied box such as Repeats or Delay is saved as 0 in the same quiet way.",
+      "proof": "1) src/GuitarProWizard.App/ToolDialog.Saved.cs:64 (SaveSaved) hands ReadValues() straight to saved.Save; ReadValues (src/GuitarProWizard.App/ToolDialog.xaml.cs:278) only collects the texts. The check of each field is made in OnOkClick alone (src/GuitarProWizard.App/ToolDialog.xaml.cs:370-379). 2) While the wrong number stands there the window shows no sentence: OnChanged empties both the preview and the red line (src/GuitarProWizard.App/ToolDialog.xaml.cs:307-309). 3) src/GuitarProWizard.Core/Editing/ToolLibrary.cs:35 (Saved, the save function) stores values.Text of every setting; src/GuitarProWizard.Core/Editing/PatternLibraryStore.cs:56 (Save) asks LibraryPattern.Problem, which checks name, folder, kind and notes but never the settings (src/GuitarProWizard.Core/Editing/PatternLibrary.cs:68-86). So the answer is \"\" and the window says 'Saved'. 4) Load: src/GuitarProWizard.Core/Editing/ToolLibrary.cs:57 (Resolve) takes a saved text only when field.Problem is empty, leaves the row otherwise, and returns no problem (:63); src/GuitarProWizard.App/ToolDialog.Saved.cs:53 says 'Loaded'. Example fields: src/GuitarProWizard.Core/Editing/EuclidTool.cs:52 (Steps, 1 to 64, default 8), src/GuitarProWizard.Core/Editing/ProgressionTool.cs:44 (Chords per bar, 1 to 8). 5) Bend: src/GuitarProWizard.Core/Editing/BendTool.cs:71 checks BendSettings.Problem, but Typed (:186) reads the boxes with ToolValues.Int, which makes 0 of an empty text (src/GuitarProWizard.Core/Editing/ToolValues.cs:50), and 0 is allowed for Repeats and Delay (src/GuitarProWizard.Core/Editing/BendCurve.cs:72, :77). R1-C08-005 is about words of older versions at Load, not about what Save accepts.",
+      "how_to_see": "Generate, Euclidean pattern: type 80 in Steps, type the name Long under Saved patterns and press Save: 'Saved the pattern Long'. Cancel, open the tool again, set Steps to 8, choose Long and press Load: 'Loaded the pattern Long', and Steps is still 8.",
+      "root_cause": "The check of the settings stands only behind OK, and the second way out of the window, Save, was added without it.",
+      "fix": "Take the check out of OnOkClick into one small method of ToolDialog that finds the first shown row whose text does not suit its field, writes its sentence into the red line, empties the line 'Saved ...', puts the keyboard on that row and says whether all is well. OnOkClick and SaveSaved both call it first; SaveSaved does so before the question about replacing. This covers all tools with saved items, Bend included. The rows that the saved-item buttons replace are not among the rows, so they cannot stop a save. For a hidden row with a wrong text, which OK lets pass, let ToolLibrary.Saved store the default of that field, so no saved pattern holds a text that Load drops. The sentence at Load for a setting that does not fit is planned in R1-C08-005 and also serves patterns saved wrongly until now. Tests: in SavedToolItemsTests a Polymeter pattern saved with a wrong number in Density while that row is hidden holds the default; a rule test on the source that SaveSaved calls the check before saved.Save. Live check: the steps above give 'Steps: type a whole number from 1 to 64.' and nothing is saved.",
+      "open_task": null
+    }
+  ]
+}

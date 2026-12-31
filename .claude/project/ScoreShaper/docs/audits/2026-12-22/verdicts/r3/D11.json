@@ -1,0 +1,37 @@
+{
+  "id": "D11",
+  "round": "r3",
+  "verdicts": {
+    "R3-D11-001": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/PianoRollView.xaml:156-164 gives the ToggleButton a Grid as content and no template of its own; the style's ContentTemplate (src/GuitarProWizard.App/App.xaml:386-392) puts Text={Binding} on an IconText, a TextBlock (src/GuitarProWizard.App/IconText.cs:10), so the Grid is bound to a text and becomes its type name. All other uses of ToolbarToggle have an icon code, only src/GuitarProWizard.App/EditorView.xaml:366 has a drawing and brings its own template. Not in titles.tsv: R1-U09-010 is about the keyboard reach of this button."
+    },
+    "R3-D11-002": {
+      "verdict": "confirmed",
+      "why": "Followed with 45 minutes: src/GuitarProWizard.Core/Settings/SettingsValidator.cs:40 makes the problem Output.BackupMinutes, TabOf gives page 6 (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:576), the open page is 0, so IsOnScreen is false and the sentence is listed although src/GuitarProWizard.App/SettingsPage.xaml:163 shows it too; on page 6 it counts as shown and nothing is red. I compared all 31 Errors[...] keys of SettingsPage.xaml with TabOf: only these two stand on another page. R2-B09-002 stops them from blocking a run, but its fix keeps the red line and leaves TabOf as it is."
+    },
+    "R3-D11-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/SettingsPage.xaml:324-332 opens the group only by a style trigger, and a click on the header writes a local value, which wins. The message then stands neither on the page nor in the list, because src/GuitarProWizard.App/ViewModels/MainViewModel.cs:553 looks only at the page. It stays Low: the wrong number is typed inside the open group, so the red line was seen before the group was closed, and the tooltip of the greyed Preview still says the reason (MainViewModel.cs:90)."
+    },
+    "R3-D11-004": {
+      "verdict": "confirmed",
+      "why": "WPF's ContentControl makes no automation peer, and the badge is a plain ContentControl (src/GuitarProWizard.App/App.xaml:202, src/GuitarProWizard.App/MainWindow.xaml:141, :231, :361), so its Name and ItemStatus have nowhere to go. The number is a TextBlock inside a control template, which WPF keeps out of the normal reading view, so probably not even the number is heard. R1-C18-006 is about announcements, R1-C14-007 about text lines with a fixed name: neither fix covers the badge. When the badge becomes its own class, the TargetType of the style and of its template must change with it."
+    },
+    "R3-D11-005": {
+      "verdict": "changed",
+      "title": "In the Tuning window the choice 'Add/remove at high end' is cut off at the right",
+      "problem": "Beside the number of strings a small list says at which end of the neck a string is added or taken away. The list is about 30 units too narrow for its texts, so the last word is cut off without dots: 'Add/remove at low' and 'Add/remove at hig'. The choice can still be told, but it looks broken.",
+      "proof": "src/GuitarProWizard.App/TuningWindow.xaml:21 (EndBox): Width=170, which leaves about 120 for the text (measured by the auditor in a small test window). Text widths at 14 px Segoe UI, measured again: 'Add/remove at low end' 146, 'Add/remove at low' 119, 'Add/remove at high end' 152, 'Add/remove at high' 124.5. So the word 'end' is lost in both, and a part of the h of 'high'.",
+      "why": "The clipping is true, but the claim that the important word cannot be read and that both choices look almost the same is not: with 120 units 'low' fits completely (119) and 'high' all but the last 4 units. It stays Low."
+    },
+    "R3-D11-006": {
+      "verdict": "changed",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "proof": "A Popup without AllowsTransparency around a Border with round corners: src/GuitarProWizard.App/EditorView.xaml:176 (ToolFinderPopup), src/GuitarProWizard.App/EditorView.xaml:212 (GoToPopup), src/GuitarProWizard.App/EditorView.xaml:349 (Tracks), src/GuitarProWizard.App/PianoRollView.xaml:60 (Keys) and src/GuitarProWizard.App/PianoRollView.xaml:84 (Off scale). The other popups set it: src/GuitarProWizard.App/MainWindow.xaml:259, src/GuitarProWizard.App/FilterListBox.xaml:28, src/GuitarProWizard.App/App.xaml:666 and src/GuitarProWizard.App/App.xaml:758. Seen in the real app: the capture of 2.8.0 with the Off scale box open (ss-media/frames/290-walk/tools-full-20-roll-off-scale-list.png), enlarged, has black pixels along the round corners in the light look; the XAML of this popup is unchanged in this respect.",
+      "why": "True, and settled by a picture of the running app instead of only a test window. The black is a few pixels at each corner, so Low is right. R1-C14-022 is about the second click on the same buttons, another cause."
+    }
+  },
+  "extra": []
+}

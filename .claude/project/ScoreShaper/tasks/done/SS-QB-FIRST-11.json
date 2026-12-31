@@ -1,0 +1,344 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-FIRST-11",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.7706731685714,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C10-B04"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T14:26:10Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "1a83b7f2",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:24Z",
+      "updated_at": "2026-12-24T15:42:58Z",
+      "completed_at": "2026-12-24T15:42:58Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "1a83b7f2"
+  },
+  "task": {
+    "title": "Fix R4-U07-001: In songs with five or more tracks a later track takes over the instrument of an earlier one, in Play, in the WAV and in the MIDI files of a nor…",
+    "objective": "R4-U07-001: Add a small class ChannelFixer in Core/Loading and call it in ScoreReader.Import and ImportAlphaTex after DrumKitFixer. When all channels are 0 to 15, no pitched track has 9 as its second channel only, and no two pitched tracks share one, change nothing. A track whose first channel is exactly 9 in the song stays as it is: the piano roll shows it as drum rows on purpose (BR-GC28, src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumRows.cs:105); a number such as 25, which only becomes 9 when written, is corrected. Else number the pitched tracks again in song order from the channels 0-8 and 10-15: two each when there are at most seven such tracks; with eight to fifteen, one each (primary = secondary, which alphaTab's writer allows), and the channels left over as second channels for the tracks with bends, whammy bar or beat vibrato. With more than fifteen, let tracks of the same instrument, volume and pan share a channel first, and give one plain warning when tracks with different instruments still have to share. Name the MIDI tracks by place, as in the fix of R1-U07-007. FreeChannels must then also offer one single channel, so an eighth track can still be added; write the limit in the sentence of R1-C09-012 to match. Tests: a .gp5 with five tracks on the usual channels, a .gp with eight and with thirteen pitched tracks and empty channel entries, and a MIDI file with 5, 9 and 15 pitched tracks plus drums: every channel is 0 to 15, none but the drums on 9, none shared, each MIDI track starts with its own instrument, also in the MIDI part of a run; saving and opening again gives the same channels; a bend on the fifth track of the MIDI song is not on channel 9; EditorPlayback.PreviewMidi works on the last track; a song with good channels keeps its bytes; a track that is set to MIDI channel 10 in the file still shows drum rows.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R4-U07-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSongs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiImporter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/SoundTimeline.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/AudioRender.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/App.xaml.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R4-U07-001 (critical, sound): MIDI has 16 sound channels, numbered 0 to 15 in the code. When a song is opened, tracks can get channel numbers of 16 and more, and nobody corrects them. In Play, in the WAV and in every MIDI file, channel 16 becomes channel 0, 20 becomes 4, and so on. Two tracks then share one channel, and the later one sets the instrument, the volume and the left-right place for both. In an old Guitar Pro song (.gp3, .gp4, .gp5) this already happens with the usual fifth track: in 'Welcome To The Jungle' of the input folder the first rhythm guitar plays with the bass sound. In a .gp song it starts with about the eighth track and in a MIDI file with the ninth. In a .gp song with 13 or more tracks a bass or keyboard can even land on the drum channel and play as drum hits. Counted again by the checker in the input folder: 398 of 875 old songs and 54 of 201 .gp songs have at least one track that starts with the instrument of another one. It is not only the Editor: a run keeps all tracks and writes MIDI files by default, and those files have the same wrong instruments. Nothing says so, and no setting can put it right. Typing a fret in a track with a number above 15, with the song stopped, shows the 'unexpected problem' window each time; the note is in the song but is not drawn. In a MIDI file with a pitched fifth track, its instrument, volume and pan are also sent to the drums, and a bend you add to it plays as a drum hit. Fix: Add a small class ChannelFixer in Core/Loading and call it in ScoreReader.Import and ImportAlphaTex after DrumKitFixer. When all channels are 0 to 15, no pitched track has 9 as its second channel only, and no two pitched tracks share one, change nothing. A track whose first channel is exactly 9 in the song stays as it is: the piano roll shows it as drum rows on purpose (BR-GC28, src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumRows.cs:105); a number such as 25, which only becomes 9 when written, is corrected. Else number the pitched tracks again in song order from the channels 0-8 and 10-15: two each when there are at most seven such tracks; with eight to fifteen, one each (primary = secondary, which alphaTab's writer allows), and the channels left over as second channels for the tracks with bends, whammy bar or beat vibrato. With more than fifteen, let tracks of the same instrument, volume and pan share a channel first, and give one plain warning when tracks with different instruments still have to share. Name the MIDI tracks by place, as in the fix of R1-U07-007. FreeChannels must then also offer one single channel, so an eighth track can still be added; write the limit in the sentence of R1-C09-012 to match. Tests: a .gp5 with five tracks on the usual channels, a .gp with eight and with thirteen pitched tracks and empty channel entries, and a MIDI file with 5, 9 and 15 pitched tracks plus drums: every channel is 0 to 15, none but the drums on 9, none shared, each MIDI track starts with its own instrument, also in the MIDI part of a run; saving and opening again gives the same channels; a bend on the fifth track of the MIDI song is not on channel 9; EditorPlayback.PreviewMidi works on the last track; a song with good channels keeps its bytes; a track that is set to MIDI channel 10 in the file still shows drum rows."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R4-U07-001: Add a small class ChannelFixer in Core/Loading and call it in ScoreReader.Import and ImportAlphaTex after DrumKitFixer. When all channels are 0 to 15, no pitched track has 9 as its second channel only, and no two pitched tracks share one, change nothing. A track whose first channel is exactly 9 in the song stays as it is: the piano roll shows it as drum rows on purpose (BR-GC28, src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumRows.cs:105); a number such as 25, which only becomes 9 when written, is corrected. Else number the pitched tracks again in song order from the channels 0-8 and 10-15: two each when there are at most seven such tracks; with eight to fifteen, one each (primary = secondary, which alphaTab's writer allows), and the channels left over as second channels for the tracks with bends, whammy bar or beat vibrato. With more than fifteen, let tracks of the same instrument, volume and pan share a channel first, and give one plain warning when tracks with different instruments still have to share. Name the MIDI tracks by place, as in the fix of R1-U07-007. FreeChannels must then also offer one single channel, so an eighth track can still be added; write the limit in the sentence of R1-C09-012 to match. Tests: a .gp5 with five tracks on the usual channels, a .gp with eight and with thirteen pitched tracks and empty channel entries, and a MIDI file with 5, 9 and 15 pitched tracks plus drums: every channel is 0 to 15, none but the drums on 9, none shared, each MIDI track starts with its own instrument, also in the MIDI part of a run; saving and opening again gives the same channels; a bend on the fifth track of the MIDI song is not on channel 9; EditorPlayback.PreviewMidi works on the last track; a song with good channels keeps its bytes; a track that is set to MIDI channel 10 in the file still shows drum rows."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R4-U07-001: alphaTab hands out more than 16 channel numbers because its own player can use them, and the app never fits them to the 16 channels of MIDI after reading a song.",
+      "Proof R4-U07-001: src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (ScoreReader.Import) and :49-50 (ImportAlphaTex) repair drums, bends and the key, but not the channels; a search for PrimaryChannel in src finds only new and added tracks that are given channels (src/GuitarProWizard.Core/Editing/TrackCommands.cs:92-98 FreeChannels, src/GuitarProWizard.Core/Editing/EditorSongs.cs:89-98 GiveFirstChannels, :256-266 AddMidiTracksCommand). alphaTab 1.8.4: Gp3To5Importer.ReadPlaybackInfos gives entry k of the file's channel table the primary channel 2 x k, so the usual pairs 1/2, 3/4, 5/6, 7/8, 9/11 become primary 0, 4, 8, 12, 16; AlphaTexImporter._newTrack (used for every MIDI file through src/GuitarProWizard.Core/Midi/MidiImporter.cs:18) counts 0/1, 2/3 ... 8/9, 10/11 ... 16/17; ModelUtils.Consolidate moves a channel that is taken upwards with no limit at 15 and leaves a second channel of 9 (the drums) as it is. NoteOnEvent, ControlChangeEvent and ProgramChangeEvent.WriteTo write 'Channel & 0xF'. MidiFileGenerator._generateChannel writes instrument, volume and pan of every track at tick 0, and src/GuitarProWizard.Core/Playback/SoundTimeline.cs:145 (InPlayOrder) keeps them in track order, so the last track wins; src/GuitarProWizard.App/Sound/AudioRender.cs:48 (MessagesOf) sends the settings of all tracks, so the separate WAV files are wrong too. MidiFileGenerator._determineChannel puts notes with a bend, whammy bar or beat vibrato on the second channel. The bytes are made in src/GuitarProWizard.Core/Export/ScoreWriters.cs:155 (MidiWriter.Draft). Error when typing: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:877 (after the key) calls HearEntry, then src/GuitarProWizard.Core/Editing/EditorPlayback.cs:510 (PreviewOf) casts the channel to FourBitNumber, which throws ArgumentOutOfRangeException above 15 (DryWetMidi documentation); nothing catches it before src/GuitarProWizard.App/App.xaml.cs:100 (OnUnexpectedError). The same cast is in src/GuitarProWizard.Core/Editing/EditorPlayback.cs:470 (PreviewRunMidi: scales, chords, tuner). Other places that take the number as it is: src/GuitarProWizard.Core/Editing/TrackMixer.cs:117 (LiveMessages: the slider also moves the other track), src/GuitarProWizard.Core/Editing/BendPreview.cs:40 and :59 (the sound after a bend is applied: the same cast), src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:81, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:77, src/GuitarProWizard.Core/Export/ScoreWriters.cs:193-194 (a track on channel 16 gets the name of the track on channel 0 in the MIDI file). R1-C09-012 is only about the sentence when a track is added; R3-U05-001 is only about two drum tracks. Checked by the second reader: Consolidate (AlphaTab.Model/ModelUtils.cs of alphaTab) also hands out 25 in a .gp song, which is 9 (drums) on the wire: 'Dream Theater - New Millenium.gp', track 'Electric Guitar Keys'. In a .gp file with empty channel entries the pairs become 0/1, 2/3, 4/5, 6/7, 8/10, 11/12, 13/14, 15/16, so the eighth track is the first that touches another. The run: src/GuitarProWizard.Core/Building/ScoreBuilder.cs:91 (TrackCopier) keeps the channels, src/GuitarProWizard.Core/Batch/PartWriter.cs:184 writes the part with MidiWriter.ToBytes, and the defaults are all tracks (src/GuitarProWizard.Core/Settings/WizardSettings.cs:206) and Guitar Pro plus MIDI (src/GuitarProWizard.Core/Settings/WizardSettings.cs:293). The whole song dragged from the results: src/GuitarProWizard.Core/Batch/SongProcessor.WholeSong.cs:73; playing a result: src/GuitarProWizard.Core/Playback/PartPlayback.cs:110. Not affected: a file with one track only, and new songs. When typing, the exception leaves PressKey before Finished (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:897), so the edit is made but not drawn; hearing entered notes is on by default (src/GuitarProWizard.Core/Settings/WizardSettings.cs:391).",
+      "Settled (R4-U07-001): What should happen in a song with more than 15 tracks that are not drums, when MIDI has only 15 channels for them? -> Let tracks with the same instrument share a channel, and warn when different instruments must share (The song still plays and can be saved, nothing is wrong in silence, and many programs and Windows' own player do not read a second port.)",
+      "Other findings named here: R1-U07-007 = task SS-QB-C04-C08 (In a song with two drum tracks, both MIDI tracks get the name of the first); R1-C09-012 = task SS-QB-C06-B13 (\"16 at most\" is wrong: the eighth guitar, bass or keyboard track is already refused); R3-U05-001 = task SS-QB-C12-B18 (Two drum tracks share one volume and one pan: the slider of the first does nothing at the next Play, and the slider of the last changes both); R6-G01-002 = task SS-QB6-C01-A01 (In a .gp3, .gp4 or .gp5 song, changing the sound, volume or pan of one track also changes every other track on the same MIDI channel); R7-H16-001 = task SS-QB7-C10-B04 (A drum track that is only marked by its MIDI channel counts as a piano: Play, WAV and MIDI files play it on the piano, moving the song up fails or moving it down changes the drums, and it spoils the key); R11-VM16-002 = task SS-QB11-C01-C02 (The planned repairs on loading contradict each other in their order: in 38 old songs one repair takes notes out and the next one then switches itself off for the whole song).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R4-U07-001: First step, before any channel is looked at: when a track's PlaybackInfo is the same object as an earlier track's (GP3 to GP5 songs with two tracks on one channel, R6-G01-002), give it its own copy (sound, bank, volume, pan, port, channels, mute, solo). Otherwise the number given to the second track also overwrites the first one's, and both stay on one channel. Two pitched tracks with a shared object count as 'two pitched tracks share one'. Test: a .gp5 with two guitars on one channel gets two different channels, and changing sound, volume or pan of one leaves the other.",
+      "R4-U07-001: The sentence that a track whose first channel is exactly 9 stays as it is does not cover the unmarked drum tracks of .gp3, .gp4 and .gp5 songs: alphaTab hands them over with first channel 18 and second channel 9. DrumKitFixer must turn them into drum tracks first (R7-H16-001), otherwise the new numbering gives them a normal channel and they stay a piano for good. Build R7-H16-001 before or together with this task and test one such song.",
+      "R4-U07-001: (R8-J04-005; goes before the plan where the two differ) EditorSongs.GiveFirstChannels takes two channels for every pitched track and stops with a program error at the eighth, so with the single channel offered here Save as template on a song with eight pitched tracks would fail. In the same task let EditorSongs.CreateEmpty call the numbering of ChannelFixer after every track it adds, and take GiveFirstChannels out. Test: a template with eight pitched tracks and drums is saved and makes a song in which no two share a channel.",
+      "R4-U07-001: (R9-U04-001) With eight to fourteen pitched tracks leave one channel free when the second channels for bends are given out, so that one more track can still be added. Without this, 13 old songs of the input folder, for example Metallica - Orion (ver 5).gp4 with nine pitched tracks, six of them with bends, would refuse a new track. Test: a song with nine pitched tracks, six of them with bends, takes a tenth track.",
+      "The one order of all repairs on loading stands in SS-QB11-C01-C02 (R11-VM16-002, blocks A to L). When this task adds or moves a step of ScoreReader.Import, put it into its block there, and never finish the whole song again after block E.",
+      "R4-U07-001: (R13-VP26-001; goes before the plan where the two differ) Two commits. First the own copy of the sound settings for each track and ChannelFixer in the loader. Then the single channel for an added track and EditorSongs.CreateEmpty.",
+      "R4-U07-001: (R13-U06-001) Test in addition, on the last track of the .gp5 song with five tracks: TunerState.ReferenceMidi (Hear a string), EditorPlayback.PreviewRunMidi (Chord library, scales) and BendPreview.Midi give sound bytes and no program error.",
+      "R4-U07-001: (R18-VX21-010; goes before the plan where the two differ) ChannelFixer.Fix stays silent; a second method says whether tracks with different instruments share a channel, and SongProcessor.ReadScore adds the sentence to its warnings beside those of TempoFixer, so a run and the Editor both show it: \"This song has more tracks than MIDI has sound channels, so some tracks share the sound of another one in Play, WAV and MIDI files.\" Naming the MIDI tracks by place is built here (ScoreWriters.TrackNamesByChannel), because shared channels would give wrong names; SS-QB-C04-C08 (R1-U07-007) then only adds its test with two drum tracks. The sentence with 16 at most stays as it is, SS-QB-C06-B13 (R1-C09-012) changes it later. Tests in LoadFixTests, EditorSongsTests, TrackCommandTests, EditorPlaybackTests and ScoreWritersTests."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R4-U07-001 no longer happens. How to see it: Open 'Guns N' Roses - Welcome To The Jungle (ver 3).gp4' from the input folder in the Editor and press Play: rhythm guitar 1 sounds as a bass. Save as MIDI: the tracks 'Rythm Guitar 1' and 'Bass' are both on channel 1. Stop, put the cursor in the bass track and type a fret: the unexpected problem window opens. Or open a MIDI file with nine tracks of different instruments: track 1 plays with the instrument of track 9. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollDrumTests|FullyQualifiedName~LoadFixTests|FullyQualifiedName~EditorSongsTests|FullyQualifiedName~TrackCommandTests|FullyQualifiedName~EditorPlaybackTests|FullyQualifiedName~ScoreWritersTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

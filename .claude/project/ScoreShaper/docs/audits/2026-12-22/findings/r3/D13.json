@@ -1,0 +1,126 @@
+{
+  "id": "D13",
+  "round": "r3",
+  "checked": [
+    "Sound to song, step 1, choosing or dropping a file: WAV, MP3, FLAC and M4A only, the length shown before the job (AudioChoice, AudioViewModel, AudioView.xaml.cs)",
+    "Step 2, length limit: 600 s is read, 600.1 s is refused with a sentence, 0 s is refused as damaged (AudioAddonJob.Run, AudioFile)",
+    "Step 3, decoding and mixing the channels to one: mono, stereo, empty and silent sound (AudioFile)",
+    "Step 4, resampling to 22,050 Hz: 8 kHz (441 phases), 22.05 kHz (copied), 44.1 and 96 kHz (147 phases, about 620 taps), one single sample; ported and run for 8, 11.025, 16 and 22.05 kHz (Resampler)",
+    "Step 5, input of the beat model: 1, 1488 and 1489 frames, 30 s chunks, a sound of one frame (BeatThisInput)",
+    "Step 6, peaks, joining of near peaks, strong beats moved to the nearest beat (BeatThisTempo.PickPeaks); the shipped model was run in Python on about 100 made recordings, 76 to 144 BPM, steady, with pauses, with pickups, in 4/4 and 3/4",
+    "Step 7, second beat tracker: silent sound, 1 to 4 frames, long sound (BeatTracker, OnsetDetector)",
+    "Step 8, tempo and time signature: range 40 to 300, 4 % rule, 75 % rule, 20 ms steps of the model (BeatThisTempo.Find)",
+    "Measured for the known finding R1-U08-006: the shipped beat model leaves out single beats in quite steady music. In 14 of 32 made guitar lines at one fixed tempo the bar lines moved by one to three beats before the last bar, although the strong beats were found at the right places; filling the holes put them right. So this known finding is common, not rare, and weighs more than its text says",
+    "Step 9, single notes: pYIN range, note cutting (58 ms), silent sound, memory at 600 s, about 0.7 GB (Pyin, PyinViterbi, YinDifference, NoteCutter)",
+    "Step 10, second and third way and the comparison: constant-Q levels worked out for notes 28 to 52, Basic Pitch windows, start tolerance 50 ms (Cqt, SpectrumNotes, BasicPitchInput, BasicPitchNotes, OvertoneFilter, CrossCheck)",
+    "Step 11, chords and piano: grouping window, six-note limit, nothing found (ChordGrouper, AudioAddonJob)",
+    "Step 12, drums: three bands, own loudness of each band, silent sound, 8 to 22.05 kHz; ported and run (DrumOnsets)",
+    "Step 13, beats to ticks, pickup, tempos, MIDI file, bars, notes, marks, saving, name taken (AudioTimeline, AudioMidiWriter, AudioSongBuilder, MidiImporter, BarLayout, RhythmGrid, AudioSongSaver, AudioCheckFile)",
+    "Step 14, result page: counts, tempo, Half and Double, time signature, notes to the user (AudioResultScreen, AudioViewModel.Result)",
+    "Song to sound, step 1, what is exported: whole song, selected bars, each track, mixer, repeats, metronome, count-in (AudioExportWindow, EditorAudioExport, EditorTransport.ExportStart)",
+    "Step 2, messages in time order, settings before the start, ends of notes at the end of a selection (AudioRender.MessagesOf)",
+    "Step 3, rendering at 44.1 kHz and the 2 s tail; the ringing time and loudness of the shipped drum and instrument sounds was read from the sound bank (AudioRender.Render, SampledSynth)",
+    "Step 4, level and 16-bit WAV: silent sound, peak below and above 1, header sizes; 1 hour is about 1.3 GB in memory, the header is right up to about 3.4 hours (WavFile)",
+    "Step 5, temporary files, replacing, stop, failures (AudioExportJob)",
+    "MP3, FLAC, stems with tags and dither: there is no such export, and neither the guide nor the window promises it",
+    "Added audio file: reading, offset, speed, waveform, output rate (BackingAudioFile, BackingAudioPlayer, BackingAudioCursor, BackingWaveform)"
+  ],
+  "already_known": [
+    "R1-U08-004",
+    "R1-U08-006",
+    "R1-U08-007",
+    "R1-U08-008",
+    "R1-C12-006",
+    "R1-C12-012",
+    "R1-C04-011",
+    "R1-U07-006"
+  ],
+  "not_checked": [
+    "How often the beat and time signature errors come with recordings of real players: only made sounds were used, and the model was run with a Python copy of its input step, not with the add-on itself",
+    "How Windows decodes damaged or unusual MP3, FLAC and M4A files (wrong length, joined files): needs real files and the add-on",
+    "Whether the hard end of an exported file is heard as a click with other sound banks: needs listening",
+    "Real time and memory of the add-on on a 10-minute file: only worked out from the code"
+  ],
+  "findings": [
+    {
+      "id": "R3-D13-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The lowest notes of a bass can never be marked sure, however clearly they were played",
+      "problem": "A bass player records a clean line. The notes are found, but nearly all are marked 'to check', and the lowest ones always: low E up to about G sharp. Each of them has to be looked at by hand, and the note says that the second check did not hear it. In fact the second check cannot hear it: it asks that the note gets clearly louder within 58 thousandths of a second, but it measures low notes with a window of 0.3 to 0.4 seconds, in which even a note out of complete silence grows too slowly. The low E is not looked at at all.",
+      "proof": "src/GuitarProWizard.AudioAddon/SpectrumNotes.cs:22-24 and :89 (FindPeaks): a pitch counts only when it is more than 6 dB louder 3 frames after the start than 2 frames before it; a frame is 256 samples (:14), so the two places are 58 ms apart for every pitch. src/GuitarProWizard.AudioAddon/Cqt.cs:118 (BuildFilters) makes the window of a pitch longer the lower it is: 0.42 s for E1, 0.32 s for A1, 0.11 s for E3. Worked out with these lengths for one plucked note after complete silence, the rise the code sees is 4.4 dB for note 28, 5.0 for 30, 6.1 for 33, 9.4 for 40 and 20.7 for 52, so notes below about 33 fail even in the best case, and right after another note the next ones fail too. SpectrumNotes.cs:85 also starts the search at bin 1, while the low E (note 28, LowestMidi, :15) is bin 0. src/GuitarProWizard.AudioAddon/CrossCheck.cs:40-41 (Mark) makes a note sure only when every other way found it. The project's own numbers agree: tests/GuitarProWizard.AudioAccuracy/baseline.json, case bass-line, crossCheckStage1: 113 notes found, 10 sure, 103 to check, although 108 of the 113 are right (mono-pyin). The guide says only that 'on guitar and bass many notes are left for you to check' (docs/manual/guide.md:2063-2064).",
+      "how_to_see": "Record or make a bass line with low E, F and G, choose Audio, One instrument, Bass, Find the notes: all of these notes are to check. Or call SpectrumNotes.Transcribe with a plucked tone of 41.2 Hz (E1) between silences: the list has no note 28.",
+      "root_cause": "The second check compares two moments at a fixed distance for all pitches, although its measuring window is four times longer for a low E1 than for an E3, and its loop leaves out the first bin.",
+      "fix": "In SpectrumNotes make the distance depend on the pitch: at least the 2 and 3 frames of today, else a quarter of the pitch's window (quality * sample rate / frequency) on each side of the start. Worked out the same way, the rise is then about 19 dB for note 28 and 21 dB for 33. Compute one more bin below the lowest note, so that the low E has a neighbour on both sides (do this together with R1-C12-006, which lowers the range for a five-string bass; the first bin must stay an extra one). Tests: plucked tones of notes 28, 29, 31 and 33 between silences are found by SpectrumNotes; a held low note is not found again when another note starts. Then run the accuracy gate: the sure notes of all single-line cases must stay as right as now, and the share to check of the bass case must fall.",
+      "open_task": null
+    },
+    {
+      "id": "R3-D13-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "Songs in 3/4 are often written in 4/4, because one extra or missing beat counts as wrong bars",
+      "problem": "A user records a waltz. The program finds most of the strong beats at the right places, but it judges the bar length only by the distance from one strong beat to the next. One strong beat too many inside a bar makes two wrong bars, and one beat left out makes one more. Soon fewer than three quarters of the bars count as three beats, and the whole song is written in 4/4. The page then only says that the bars are not all alike. The user can pick 3/4 in the list, but only if he knows that it is wrong.",
+      "proof": "src/GuitarProWizard.AudioAddon/BeatThisTempo.cs:125 (FindTimeSignature) takes the distance in beats between neighbouring strong beats; :132-135 count how many of these are exactly 3 or 6 and use 4/4 when under 75 % are (SteadyBarShare, :30). With strong beats on beats 0, 3, 6, 7, 9, 12, 13, 15, 18, 21, 24 and 27 the distances are 3 3 1 2 3 1 2 3 3 3 3: 7 of 11 are 3, so 4/4, although 10 of the 12 strong beats lie on the first beat of a 3/4 bar. The shipped beat model was run on made guitar recordings at 76 to 132 BPM with a clear accent on beat 1: of 14 in 3/4 only 5 came out as 3/4; of 14 in 4/4 all came out as 4/4. The known fix of R1-U08-006 fills holes in Core, after the add-on has already chosen the time signature, so it does not help here. The 75 % itself is a settled choice (AU-0050) and is not questioned. R1-U08-008 is only about the wording of the sentence. How often this happens with real players was not measured.",
+      "how_to_see": "Make a sound file of a 3/4 guitar picking pattern of about 10 bars at 76, 84, 100 or 120 BPM (File, New song in 3/4, Export as audio) and bring it in under Audio, One instrument: the page can show 4/4 (found). Or call BeatThisTempo.Find with even beats and the strong beats listed under proof: the answer is 4/4.",
+      "root_cause": "The bar length is judged from single distances between neighbouring strong beats, where one error spoils two bars, instead of from the places the strong beats have in common.",
+      "fix": "In BeatThisTempo.FindTimeSignature first fill holes in the beat list (use one shared helper in Core for this and for R1-U08-006, so the rule is written once), then test 3, 4 and 6 beats by place: number the beats, divide by the bar length and take the share of strong beats that have the same remainder. Use 3/4 or 6/8 when at least 75 % share one place and this share is larger than that for 4 beats (for 6 against 3 beats: 6/8 only when the strong beats are really six apart in most bars). Take the first bar from the place most strong beats share, not from the first strong beat found. With the made recordings above this gives 7 of 14 in 3/4 right instead of 5 and leaves all 4/4 ones right. Keep the existing tests of steady bars, change the one at tests/GuitarProWizard.Tests/Audio/BeatTrackerTests.cs:243 to the new count, and add: the list under proof gives 3/4; a 3/4 song with one beat left out gives 3/4; a 4/4 song with one extra strong beat stays 4/4. Run the tempo gate again.",
+      "open_task": null,
+      "question": {
+        "text": "How sure must the program be before it leaves 4/4?",
+        "options": [
+          "Keep three quarters, but count the strong beats that share one place in the bar",
+          "Take the bar length that fits best, without a limit (11 of the 14 made waltzes right, but a higher risk of a wrong 3/4)"
+        ],
+        "chosen": "Keep three quarters, but count the strong beats that share one place in the bar",
+        "why": "It keeps the settled choice and never turned a 4/4 recording into 3/4 in the check.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R3-D13-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A drum recording with a low sample rate gets a hi-hat on every kick and snare",
+      "problem": "A user brings in a drum recording from an old recorder or a phone memo with 8 or 11 kHz. Such a file has no sound as high as a hi-hat. ScoreShaper still writes a hi-hat hit on every kick and every snare, because it makes the tiny leftovers of the conversion as loud as real hits. The page says only that high notes may be missing, which is the opposite, and the song can go into a run at once.",
+      "proof": "src/GuitarProWizard.AudioAddon/DrumOnsets.cs:27 looks for the hi-hat from 6,000 to 11,000 Hz. A file of 8 kHz holds nothing above 4,000 Hz and one of 11,025 Hz nothing above 5,512 Hz; after the conversion to 22,050 Hz (src/GuitarProWizard.AudioAddon/AudioFile.cs:109) only the leftovers of the converter's filter are there. DrumOnsets.cs:80 (ToDecibels) measures each band against its own loudest point with a floor of 0.00001, and src/GuitarProWizard.AudioAddon/OnsetDetector.cs:46-53 (PickOnsetFrames) stretches the curve to 0..1 again, so the real loudness is lost. Nothing in Transcribe (:33-48) looks at AudioSamples.SourceSampleRate, although AudioAddonJob.cs:200 knows it and writes the note 'high notes may be missing' (src/GuitarProWizard.Core/Audio/AudioContract.cs:120). Both steps were copied into a small script and run with four kicks and four snares and no hi-hat at all: the loudest value of the hi-hat band is 0.00015 at 8 kHz against 214 in the kick band (123 dB lower), still 15 times above the floor, and all 8 hits get a hi-hat; the same at 11,025 Hz. A comment in tests/GuitarProWizard.Tests/Audio/DrumOnsetsTests.cs:70-71 knows that a band without real sound reports such hits; no test covers a low rate.",
+      "how_to_see": "Save a short kick and snare pattern without hi-hat as a WAV of 8,000 Hz (any sound editor), bring it in under Audio, Drums: the song has a closed hi-hat with every hit.",
+      "root_cause": "Each band is judged only against itself, never against the whole sound or against what the file can hold.",
+      "fix": "In DrumOnsets.Transcribe leave a band out when its loudest value is more than 80 dB below the loudest value of all bands (the same 80 dB the code already uses as its range). For Drums let the page's note say 'recorded at 8 kHz, so hi-hats cannot be found' when the rate is under 12 kHz. Tests: kicks and snares made at 8 kHz and at 11,025 Hz, converted with Resampler, give no note 42; the hi-hat test at the full rate stays green. Run the drum accuracy case: its numbers must not change.",
+      "open_task": null
+    },
+    {
+      "id": "R3-D13-004",
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Nothing says that about half of the drum hits found are wrong",
+      "problem": "For single notes the guide gives numbers, and for chords it warns that they are found less well. For drums it says only that kick, snare and hi-hat are found and that toms and cymbals are missed. In the project's own test almost every second hit found was wrong and one of three real hits was missed. The user is not told, there is no check bar for drums, and the page says the song can go into runs straight away. So he puts a drum part into his library that has many extra hits.",
+      "proof": "tests/GuitarProWizard.AudioAccuracy/baseline.json, case drums, drums-bands-whole: 224 real hits, 287 found, 151 of them right (52.6 % right, 67.4 % found), on clean generated sound. docs/manual/guide.md:2062-2065 (Accuracy) speaks only of single lines, :2101 and :2162 only of toms and cymbals, :2104 and :2108-2109 say that the song can go into runs straight away. src/GuitarProWizard.Core/Audio/AudioChoice.cs:26 (DrumsText) and :50 (DrumsCheckLine: 'The drum hits are not checked one by one, so the song can go into runs straight away.') say nothing about wrong hits, and src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:78 (FoundLabel) shows one number without a warning. The chords card has such a line (AudioChoice.cs:23).",
+      "how_to_see": "Audio, card Drums: read the card and the line under it. After a job the page shows only the number of hits. The guide's 'What it cannot do' has no sentence about extra hits.",
+      "root_cause": "The measured numbers of the drum way were never carried into the texts.",
+      "fix": "Text only. DrumsCheckLine: 'The drum hits are not checked. Expect extra and missing hits: listen to the song in the Editor before you use it in a run.' Guide, Accuracy: 'Drums: in the same tests about half of the hits found were right and about two thirds of the real hits were found.' Add the same to the drums line of 'What it cannot do'. Test: the drums line names extra hits, and the present Demo ending stays.",
+      "open_task": null
+    },
+    {
+      "id": "R3-D13-005",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "An exported sound file cuts off a last cymbal or bell that still rings",
+      "problem": "Many songs end with a crash cymbal on the last beat. The sound of the crash lasts almost four seconds, but the file always stops two seconds after the last note, in the middle of the sound and without a fade. The guide says these two seconds are there so the sound can die away.",
+      "proof": "src/GuitarProWizard.App/Sound/AudioRender.cs:18 (TailMilliseconds = 2000) and :125 (Render) make the file exactly the song plus two seconds; :153-154 return the samples as they are, and nothing in src/GuitarProWizard.App/Sound/WavFile.cs fades the end. In the shipped bank release/Sounds/GeneralUser-GS.sf2 the crash (note 49) plays a sample of 3.80 s once, with a release of 48 s, so the end of the note does not shorten it; two seconds in, it is only 34 dB below its loudest point (at 3 s: 47 dB). The ride is 31 dB below. Timpani, tubular bells and glockenspiel have releases of 5 to 9 s. docs/manual/guide.md:685 promises 'so the sound can die away'.",
+      "how_to_see": "New song with a drum track, a crash on the last beat of the last bar, File, Export as audio: play the end of the file loud, or look at it in a sound editor: the wave stops at once.",
+      "root_cause": "The tail is a fixed time and does not look at whether something still sounds.",
+      "fix": "In AudioRender.Render, after the two seconds, go on in blocks while the synth has active voices and the last block is louder than about -60 dB, for at most six more seconds, then fade the last 50 ms to zero. Make the arrays longer only for this part. Correct the guide sentence ('two to eight seconds'). Tests: a crash on the last beat gives a file whose last samples are zero and whose level just before the fade is under -60 dB or whose length is the maximum; a song that ends with a short note is as long as today.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,342 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB18-C18-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.188633966,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:35:04Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "2a67676d",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T12:43:20Z",
+      "updated_at": "2026-12-27T17:57:54Z",
+      "completed_at": "2026-12-27T17:57:54Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "2a67676d"
+  },
+  "task": {
+    "title": "Fix R18-VX16-001 + R18-X16-001: While the tip 'Drag parts out' is showing, choosing a song further down makes the results table jump back to the top, and after…",
+    "objective": "R18-VX16-001: Scroll to the row only when the tip appears (the call at the change of ShowDragTip, and the one after the key list closes from R18-X16-001). At a change of size, and when the table was scrolled or its rows changed (ScrollChanged of the ScrollViewer inside ResultsGrid), only place the tip: under the row when its handle is inside the table, otherwise hide it with Visibility Hidden set in code on a wrapper around it, so that the binding on the tip stays. Do nothing when ShowDragTip is off, so that scrolling costs nothing later. Build it together with R18-X16-001. Check with one live look: choose a song far down, scroll, search for a word without a hit, clear the search. R18-X16-001: In MainWindow.xaml put the table, the line about earlier settings, the text for the empty table and the tip into one Grid, and move the trigger of line 640 (hidden while IsKeysViewOpen) from the table to that Grid, so all of them go and come back together. The key list stays outside it. Call PlaceDragTip again when IsKeysViewOpen goes off, because the tip cannot be placed while the table is hidden. The names ResultsGrid, GettingStartedPanel and DragTip stay, so the code behind needs no other change. R3-D10-003 (Show the failed songs closes the key list) is another place and stays as planned. Check with one live look: tip, Choose keys, Back.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R18-VX16-001, R18-X16-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/ResultRowActions.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/App.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PartPreview.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R18-VX16-001 (low, ui): After the first run the tip stands under the first song. You scroll down and click a song to see its details. The details open below the table, the table gets a little lower, and at once it jumps back to the first song: the song you chose is out of sight. The same happens when you change the size of the window. The other way round, when you only scroll, search, open a song or choose another view such as Failed, the tip stays where it was and its arrow points at another song or at nothing. Both go on until you press Got it or have dragged a part once. Fix: Scroll to the row only when the tip appears (the call at the change of ShowDragTip, and the one after the key list closes from R18-X16-001). At a change of size, and when the table was scrolled or its rows changed (ScrollChanged of the ScrollViewer inside ResultsGrid), only place the tip: under the row when its handle is inside the table, otherwise hide it with Visibility Hidden set in code on a wrapper around it, so that the binding on the tip stays. Do nothing when ShowDragTip is off, so that scrolling costs nothing later. Build it together with R18-X16-001. Check with one live look: choose a song far down, scroll, search for a word without a hit, clear the search."
+      },
+      {
+        "id": "FR-002",
+        "description": "R18-X16-001 (low, ui): After the first run the tip 'Drag parts out' stands under the first song of the results table. When that run also has songs with an unclear key and the user presses Choose keys, the table goes away but the tip stays. It lies over the first songs of the key list, so their names cannot be read until 'Got it' is pressed, and it says 'Drag a part from this table' about a list from which nothing can be dragged. The user meets this at the first look at the key list, when it is new to him. Two texts of the table stay in the same way: the text of an empty table (for example when the view Failed holds no song) and the line about results from earlier settings can still be seen through the key list. Fix: In MainWindow.xaml put the table, the line about earlier settings, the text for the empty table and the tip into one Grid, and move the trigger of line 640 (hidden while IsKeysViewOpen) from the table to that Grid, so all of them go and come back together. The key list stays outside it. Call PlaceDragTip again when IsKeysViewOpen goes off, because the tip cannot be placed while the table is hidden. The names ResultsGrid, GettingStartedPanel and DragTip stay, so the code behind needs no other change. R3-D10-003 (Show the failed songs closes the key list) is another place and stays as planned. Check with one live look: tip, Choose keys, Back."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R18-VX16-001: Scroll to the row only when the tip appears (the call at the change of ShowDragTip, and the one after the key list closes from R18-X16-001). At a change of size, and when the table was scrolled or its rows changed (ScrollChanged of the ScrollViewer inside ResultsGrid), only place the tip: under the row when its handle is inside the table, otherwise hide it with Visibility Hidden set in code on a wrapper around it, so that the binding on the tip stays. Do nothing when ShowDragTip is off, so that scrolling costs nothing later. Build it together with R18-X16-001. Check with one live look: choose a song far down, scroll, search for a word without a hit, clear the search. R18-X16-001: In MainWindow.xaml put the table, the line about earlier settings, the text for the empty table and the tip into one Grid, and move the trigger of line 640 (hidden while IsKeysViewOpen) from the table to that Grid, so all of them go and come back together. The key list stays outside it. Call PlaceDragTip again when IsKeysViewOpen goes off, because the tip cannot be placed while the table is hidden. The names ResultsGrid, GettingStartedPanel and DragTip stay, so the code behind needs no other change. R3-D10-003 (Show the failed songs closes the key list) is another place and stays as planned. Check with one live look: tip, Choose keys, Back."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R18-VX16-001: One method both brings the row into sight, which is right only when the tip appears, and places the tip, which is needed after every change of the table.",
+      "Root cause R18-X16-001: Only the table itself knows that the key list takes its place; the three things that belong to the table but stand beside it in the window do not.",
+      "Proof R18-VX16-001: src/GuitarProWizard.App/MainWindow.xaml.cs:85 calls PlaceDragTip at every change of the size of ResultsArea. PlaceDragTip (:901) calls ResultsGrid.ScrollIntoView with the first row that can be dragged, each time. The details (src/GuitarProWizard.App/MainWindow.xaml:1037, DetailsStrip) stand in the row below the table, show only when a row with details is chosen, and their height goes with their text up to 96, so choosing a row changes the height of ResultsArea. The only other call is at a change of ShowDragTip (:1091): nothing calls it when the table is scrolled, filtered (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:275, ApplyResultFilter) or a song is opened. When no row can be dragged in the present view the method returns early (:918) and the tip, whose Visibility asks only ShowDragTip, stays at its old place.",
+      "Proof R18-X16-001: src/GuitarProWizard.App/MainWindow.xaml:640 hides only the table while IsKeysViewOpen is on. The key list (src/GuitarProWizard.App/MainWindow.xaml:975) and the tip (src/GuitarProWizard.App/MainWindow.xaml:1030) are in the same grid cell, and the tip comes later in the file, so it is drawn on top. Its Visibility asks only ShowDragTip, and src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:105 (ShowDragTip) looks at the settings and at the finished run, not at IsKeysViewOpen; src/GuitarProWizard.Core/Batch/ResultRowActions.cs:52 (ShowTip) does not either. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:1002 (OpenKeysView) changes only IsKeysViewOpen. The tip keeps its place, because src/GuitarProWizard.App/MainWindow.xaml.cs:901 (PlaceDragTip) is called only when the area changes its size (line 85) or ShowDragTip changes (line 1091). It is 300 wide (src/GuitarProWizard.App/App.xaml:616) and stands at the left, where the Song column of the key list is. One run gives both: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:553 adds the notice about unclear keys, and the other songs of the run have parts to drag. The text for an empty table (src/GuitarProWizard.App/MainWindow.xaml:898, with src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:197 ShowGettingStarted) and the line about earlier settings (src/GuitarProWizard.App/MainWindow.xaml:893) do not ask for IsKeysViewOpen either; they lie under the key list, whose fill is the see-through card colour (src/GuitarProWizard.App/PartPreview.cs:663 says so about the same brush).",
+      "Other findings named here: R3-D10-003 = task SS-QB-C17-C12 ('Show the 5' failed songs does nothing you can see while the key choices are open).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R18-VX16-001 no longer happens. How to see it: With new settings run a folder with more songs than fit in the table and do not press Got it. Scroll down and click a song that has a warning: the table jumps to the first song. Then scroll with the wheel: the tip stays and points at another row. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R18-X16-001 no longer happens. How to see it: With new settings choose a target key and a folder in which some songs have an unclear key. Press Process, do not press Got it, then press Choose keys in the notice: the tip lies over the first songs. For the second case press Got it, choose the view Failed when no song failed, then press Choose keys. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultRowActionsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

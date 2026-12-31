@@ -1,0 +1,49 @@
+{
+ "id": "P03",
+ "round": "r13",
+ "checked": [
+  "MusicXML writer (MusicXmlWriter, MusicXmlPart, MusicXmlNotes, MusicXmlTiming, MusicXmlPitch) read completely against the element order, required parts, number ranges and references of MusicXML 4.0. Everything that is wrong is known already (list in already_known); nothing new.",
+  "MIDI: ScoreWriters, NotePerformanceMidi, FermataHold, HairpinSwell, StraightThrough, MidiJoiner, MidiTrackNamer, MidiTrackEndFixer, DragMidi, DragSelection, RollMidiExport, AudioMidiWriter and alphaTab's MIDI writer read. Script p03-conductor.mjs over 1,162 songs for what a sequencer sees: in 44 songs time signatures stand 1 to 7 ticks before their bar line, in 48 songs the tempo track runs early by a tick or more (Tool - Schism (ver 7).gp5: 188 of 191 time signatures one tick early, 15359 for 15360; Fates Warning - The Sorceress.gp5: 56 of 64, up to 4 ticks; Symphony X - Accolade Ii: 51 of 52, 2 ticks). Same root as R5-F13-003 (alphaTab cuts fractions of ticks); its planned rounding of every event of every track cures this too, so it is only noted here.",
+  "Guitar Pro file: GuitarProWriter and alphaTab's GpifWriter (tracks, sounds, staves, tuning, diagrams, lyrics, instrument set, master bars) read as Guitar Pro 8 meets them. Version mark compared with the real .gp files of the input folder (p03-rev.mjs). Letters that XML cannot hold searched in all texts of 1,162 songs (p03-control.mjs): 2 texts in one song (Galneryus - Complicated Crying.gp4); known under R6-G05-003, whose fix takes them out.",
+  "PDF: page size, fonts, bookmarks, title (SheetPdfWriter, PdfBookmarks, SheetText, SheetFonts, SongSheetBook): nothing new.",
+  "PNG: the way from the Export window to the encoder (finding 1).",
+  "WAV: header, sizes and sample format of WavFile, AudioRender and AudioExportJob: right.",
+  "Text tab: TextTabWriter and EditorTextTab: first bytes, line ends, width; everything wrong is known.",
+  "CSV and HTML: ReportWriter, ReportRows, CatalogWriter: quotes, line breaks in cells, first bytes, formula signs, separator and numbers in Excel with German and Greek settings (finding 2).",
+  "Setlists and presets handed on: no setlist files and no export or import of presets were found in the source or the guide; presets stay in presets.json."
+ ],
+ "already_known": ["R5-F13-003", "R4-E02-003", "R1-C04-009", "R10-L09-001", "R10-L09-002", "R10-L09-003", "R10-L09-004", "R10-L09-005", "R10-L09-006", "R10-L09-007", "R10-L09-008", "R10-L09-009", "R10-L09-010", "R1-C04-004", "R1-C04-012", "R6-G05-004", "R1-C04-010", "R1-U07-007", "R4-U07-001", "R6-G05-002", "R5-F03-007", "R1-C02-013", "R1-C04-002", "R1-C04-015", "R3-D18-003", "R1-C04-006", "R1-C04-007", "R1-C04-014", "R9-VK18-001", "R7-H13-007", "R7-H13-008", "R4-E01-001", "R6-G05-003", "R11-VU10-002"],
+ "not_checked": [
+  "No file was made or opened: the app, Guitar Pro 8, MuseScore, a sequencer, Excel, Word and a print shop's program were not started. What they do with a file is worked out from the code and from the rules of the file types.",
+  "Whether Guitar Pro 8 refuses or only repairs the known faults of a .gp file.",
+  "The PNG encoder inside SkiaSharp is a compiled library; that it writes no resolution is knowledge of the library, not read in its source."
+ ],
+ "findings": [
+  {
+   "id": "R13-P03-001",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": true,
+   "title": "A page exported as PNG picture with 300 dpi does not say so in the file, so layout and photo programs open it three to four times too large",
+   "problem": "In the Export window you choose 72, 150 or 300 dpi for a picture, and the window says 300 is for printing. The number only decides how many dots the picture has; the file itself does not hold the dpi. A program that prints or lays out pictures then takes its own usual value of 72 or 96. An A4 page exported with 300 dpi arrives as a page about 66 to 87 cm wide instead of 21 cm, and one with 150 dpi as 33 to 44 cm. The musician or the print shop has to set the size by hand. The picture itself is sharp and complete, and programs that fit a picture to the page show no fault.",
+   "proof": "src/GuitarProWizard.App/ExportWindow.xaml:57 promises 'Dots per inch. 150 is good for the screen, 300 for printing.' src/GuitarProWizard.App/ExportWindow.xaml.cs:35 shows '300 dpi'. src/GuitarProWizard.Core/Editing/EditorExport.cs:212 hands the number to SheetPdfWriter.PreviewPage, which uses it only for the size in dots (src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:240) and then calls image.Encode with PNG and 100 (src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:246), which is given no dpi; the bytes go to the file as they are. A4 at 300: 595.28 x 300 / 72 = 2480 dots; 2480 / 96 = 25.8 inches (65.6 cm), 2480 / 72 = 34.4 inches (87.5 cm). A PNG file holds its resolution in a block called pHYs; Skia's encoder writes none (knowledge of the library, therefore 'likely'). The test checks only the number of dots: tests/GuitarProWizard.Tests/Editing/Stage3/Stage3ExportTests.cs:136.",
+   "how_to_see": "Export a song as PNG with 300 dpi and look for the letters pHYs in the first 100 bytes of the file: they are missing. Place the picture in a layout or photo program: it is far larger than A4.",
+   "root_cause": "The resolution is treated as a picture size only and never written into the file.",
+   "fix": "In SheetPdfWriter.PreviewPage put a pHYs block (9 bytes: dots per metre across and down = round(dpi / 0.0254), then unit 1; with its length and CRC-32) directly after the IHDR block, that is at byte 33 of the PNG; if the encoder has already written a pHYs block, replace it. For 300 dpi the value is 11811. This is one small helper with a short CRC-32 loop; no new package. Printing is not affected: PrintedPages draws the picture over the whole paper whatever its dpi. Test: the block stands at byte 33 with 2835, 5906 and 11811 for 72, 150 and 300, its CRC is right, and SKBitmap.Decode still reads the picture with the same dots."
+  },
+  {
+   "id": "R13-P03-002",
+   "area": "help",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": true,
+   "title": "Who follows the guide and imports the catalogue into a German Excel gets wrong numbers: 3.5 notes per second becomes a date or 35",
+   "problem": "On a PC with German settings a double click shows the catalogue in one column. The guide knows this and says: import the CSV with comma as separator. But the file writes numbers with a decimal point, and a German Excel reads 3.5 as the 3rd of May, or as 35, depending on the kind of import. Greek Excel also expects a comma and can leave the number as text. Sorting and averages of this column are then wrong, and nothing says so. The same holds for the seconds in report.csv, which the guide's advice does not name.",
+   "proof": "docs/manual/guide.md:2390 (and the line after it) gives only the separator as advice. src/GuitarProWizard.Core/Library/CatalogWriter.cs:49 writes Notes per second with ToString(\"0.0\", InvariantCulture). src/GuitarProWizard.Core/Batch/ReportWriter.cs:91 writes seconds as 0.00 in the same way. What Excel makes of it follows from its regional settings (German: decimal comma, point in dates); it was not tried here. The whole numbers (Bars, Tracks, Level, Length (s)) are right in every language, and catalog.html is right too.",
+   "how_to_see": "In Excel with German regional settings import catalog.csv with comma as separator and leave the columns at their usual type. Look at Notes per second.",
+   "root_cause": "The advice in the guide covers the separator but not the decimal point.",
+   "fix": "Only the guide; the file format stays, because scripts and English spreadsheets read it as it is. Replace the paragraph at guide.md:2390 by: '**catalog.csv or report.csv opens in one column in Excel.** Open catalog.html in your browser instead, or import the CSV with comma as separator and a point as decimal sign (in the import, choose English (United States) as the language of the numbers).' Try the steps once in Excel before writing them. Build the HTML guide again."
+  }
+ ]
+}

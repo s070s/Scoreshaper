@@ -1,0 +1,72 @@
+{
+  "id": "U03",
+  "round": "r8",
+  "checked": [
+    "Songs by sorted relative path, counted from 1: 419 = Firewind - I Am The Anger (ver 3).gp5, 710 = Metallica - Seek And Destroy (ver 2).gp5, 1001 = Stratovarius - Speed Of Light (ver 6 by Andrews Viana).gpx, 130 = Annihilator - The Edge.gp4; their tracks, tunings, bars, sections, tempos, texts and song information read from the bytes",
+    "Same look on every page: bars per line, bar numbers, staff names, title frame, sheet heading, section labels, tempo marks, in the Editor's Print and Export and in the sheets of a run",
+    "Title, composer and rights: Song information, its limits, what reaches the page",
+    "Notes only and tab only: the setting of the run, the track's own choice, what the drawing takes",
+    "Finger numbers: the Fingering tool, where they are drawn, what MusicXML does with them",
+    "A level for each piece: SongLevel and where it can be shown or used in a name",
+    "Chosen bars as exercises: New part, Export with a bar range, the Parts list, the file names",
+    "Exchange with MuseScore: MusicXmlWriter, MusicXmlPart, MusicXmlNotes, MusicXmlTiming, the notice after saving, alphaTab's MusicXML reader",
+    "Second edition: Compare songs, exporting again beside the old files",
+    "Counted over all 1,162 songs: repeated and hidden tempo marks, long section names, long notices, overfull bars, the stored number of bars per line"
+  ],
+  "already_known": [
+    "R3-D15-004", "R2-U03-002", "R2-U03-001", "R1-C04-014", "R1-U03-001", "R1-U03-004", "R1-U03-005", "R1-U03-007",
+    "R3-U04-004", "R3-U03-001", "R3-U03-002", "R3-U03-004", "R3-U03-005", "R1-C04-004", "R1-C04-009", "R6-U05-004", "R7-U04-004",
+    "R1-C06-002", "R6-U03-001", "R7-H18-004", "R7-H08-004", "R1-VU04-001"
+  ],
+  "not_checked": [
+    "How the printed pages really look, and how MuseScore shows the files: only read in the code, nothing was started",
+    "That Guitar Pro 5.1 itself hides a tempo mark with the hide byte: known from the file format and from the values in the songs, not seen in Guitar Pro",
+    "The cleaning step of the sheets (SheetCleaner) was read only at its start",
+    "Repeated tempo marks were counted only in the 879 songs of the old Guitar Pro formats for finding 003",
+    "Deleting bars: that a tempo in the middle goes with its bar is reported by U08 in this round (findings/r8/U08.json) and was not followed further here"
+  ],
+  "findings": [
+    {
+      "id": "R8-U03-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Tempo marks that the song hides are written as visible marks in the MusicXML file",
+      "problem": "In Guitar Pro a tempo mark can be hidden: the song plays at that tempo, but nothing is printed. The Editor and the PDF sheets follow this. The MusicXML file does not: the colleague with MuseScore gets every hidden tempo as a printed mark, so his page differs from yours. 45 songs of the input folder have such marks, 108 in all; in 'Accept-Neon Nights-11-20-2016.gp' all 15 are hidden.",
+      "proof": "alphaTab reads the setting of a Guitar Pro 6 to 8 song: AlphaTab.Importer/GpifParser.cs:467-480 puts <Visible>false</Visible> into Automation.IsVisible. The drawing obeys it (AlphaTab.Rendering.Effects/TempoEffectInfo.cs:25 and :35), and so does the Editor's click field (src/GuitarProWizard.Core/Editing/EditorPage.cs:727). src/GuitarProWizard.Core/Export/MusicXmlPart.cs:459 (TemposOf) takes only place and value of each mark, and the queue in WriteVoices (:345) knows nothing else, so WriteTempo (:468-485, called at :374 and :414) always writes a direction with a metronome element that shows. No line of src/GuitarProWizard.Core/Export reads IsVisible. Counted in the files: 44 of 201 .gp songs with 107 hidden tempo marks and 1 of 82 .gpx songs with 1.",
+      "how_to_see": "Open 'Accept-Neon Nights-11-20-2016.gp' from the input folder: no tempo mark stands above the music. Export as MusicXML and open the file as text: 15 metronome entries, none marked as hidden.",
+      "root_cause": "The list of tempos handed to the MusicXML writer drops the 'visible' setting.",
+      "fix": "Let TemposOf also hand over IsVisible, and give the metronome element print-object=\"no\" for a hidden mark; the sound element with the tempo stays, so it plays the same. Test in MusicXmlWriterTests: a song with one hidden and one visible tempo gives two sound tempos, and only the hidden one has print-object no.",
+      "open_task": null
+    },
+    {
+      "id": "R8-U03-002",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "Tempo marks that a Guitar Pro 5 song hides appear in the Editor, on the sheets and in the files made from it",
+      "problem": "A Guitar Pro 5 song can hide a tempo mark too. Tab writers use this for the small changes that follow a recording. ScoreShaper overlooks the setting and prints them all. 'Dream Theater - Metropolis Part 1 The Miracle And The Sleeper (ver 8 by AmasiaKevin).gp5' hides 62 marks such as 105, 104, 105, 107; the sheet shows them. 7 songs of the input folder have hidden changes, and 5 others hide the tempo at the start.",
+      "proof": "In a file of version 5.10 one byte after the length of a tempo change says that the mark is hidden, and one byte after the start tempo says the same for it. alphaTab reads the first and throws it away: AlphaTab.Importer/Gp3To5Importer.cs:1089-1096 (ReadMixTableChange, Data.ReadByte() under _versionNumber >= 510); the second is read and dropped at :101-104 (GpReadBool). The marks made at :1144-1152 and :143-146 keep IsVisible at its default true (AlphaTab.Model/Automation.cs:45). src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) runs three fixers after the reader and none looks at tempo marks, so TempoEffectInfo.cs:25 draws them and GpifWriter.cs:942 saves them as visible. Read from the files: of the 455 songs of this version 7 hold such a byte set to 1 in tempo changes (95 bytes, 76 marks after joining the tracks) and 5 in the start tempo. That the byte means 'hide tempo' is known from the format description, not seen in Guitar Pro itself, hence 'likely'.",
+      "how_to_see": "Open the Dream Theater song named above and go to bars 13 to 69: tempo marks 105 and 104 in turn, which the file marks as hidden.",
+      "root_cause": "alphaTab's reader does not hand over the setting, and the app does not read it itself.",
+      "fix": "ADD TO R7-VH03-001 and R7-H07-005 (the planned shared byte reader): it also hands over the hide byte of each tempo change and of the start tempo (version 5.10 only), and the step that puts the tempo marks right sets IsVisible to false on the matching mark. This must be done for every bar with a hidden change, not only for bars with two or more changes as R7-H07-005 plans. When several tracks set the same tempo at the same place, the mark is hidden only when all of them hide it. When the reader does not fit the song, leave the marks alone. Playback does not change. Tests with small .gp5 bytes: a hidden change plays and is not visible, also after a .gp save; a visible one stays visible; a version 5.00 file, which has no such byte, still reads right.",
+      "open_task": null
+    },
+    {
+      "id": "R8-U03-003",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A song that stores the same tempo again in every bar gets a tempo mark above every bar on sheets and in MusicXML",
+      "problem": "Some tab writers set the tempo again and again although it stays the same. In 'Metallica - Seek And Destroy (ver 2).gp5' each of the bars 113 to 165 carries 208, so the printed page shows '= 208' 53 times in a row, and a pupil looks for a change that is not there. 155 of the 879 songs in the old Guitar Pro formats repeat a tempo that is already in force, 33 of them ten times or more; 'Nightwish-Ghost Love Score.gp5' does it 272 times.",
+      "proof": "alphaTab draws the marks of each bar on their own and never looks at the tempo before: AlphaTab.Rendering.Effects/TempoEffectInfo.cs:21-36. The app hands them over unchanged: src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:178 (PrepareForPrint) has no step for them, and src/GuitarProWizard.Core/Loading/TempoFixer.cs:20 only removes marks below 1. src/GuitarProWizard.Core/Export/MusicXmlPart.cs:459 (TemposOf) writes each of them into the MusicXML file as well. Elsewhere the app itself says that such a mark is no change: src/GuitarProWizard.Core/Music/BarInfo.cs:29-31 ('Only a real change counts: a file that repeats \"120 BPM\" at a bar keeps the same tempo there') and src/GuitarProWizard.Core/Editing/MultiBarRestRuns.cs (TempoChanges). R7-H08-004 hides marks inside one bar that have no room; these stand one to a bar, so its repair does not reach them. Counted per bar after joining equal marks of several tracks, as alphaTab does.",
+      "how_to_see": "Open the Metallica song named above and look at bars 113 to 165, or export these bars as PDF.",
+      "root_cause": "Every stored tempo is taken as a mark to print, also when it changes nothing.",
+      "fix": "ADD TO R7-H08-004: in the same Core function that hides marks for the drawing only, first hide each mark whose tempo is already in force and that has no word of its own (such as Allegro); the first mark of a sheet always stays. Leave the same marks out in MusicXmlPart.TemposOf. The song itself, playback and the Guitar Pro save keep every mark. The Editor's page shows them hidden too, and EditorPage.AddTempoAndCapo must make no click field for them. Tests: tempo 208 in three bars in a row draws one mark and writes one metronome in MusicXML; 208, 140, 208 keeps all three; a repeated tempo with a word stays.",
+      "open_task": null
+    }
+  ]
+}

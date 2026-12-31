@@ -1,0 +1,26 @@
+{
+  "id": "F08",
+  "round": "r5",
+  "verdicts": {
+    "R5-F08-001": {
+      "verdict": "changed",
+      "severity": "high",
+      "problem": "The mixer's volume is saved in the song. When the song is opened again, the saved volume counts as the track's own volume, and the slider shows 100 for it. The slider cannot go above 100. So a track saved at volume 0 shows 100, makes no sound, and no position of the slider brings it back. A track saved at 40 percent also shows 100 and can only be made quieter. Reset mixer does not help, because it goes back to the volume at opening, and Undo is empty after opening. A track copied with Duplicate track while it is turned down has the same problem at once. The only ways out are Guitar Pro itself, an older copy of the file, or copying the notes into a new track, which leaves ties and other voices behind.",
+      "fix": "Keep 100 as the volume the song has, as decided (E4-0003), but let the slider go on above it up to Guitar Pro's highest level (16 of 16), so own volume 13 ends at 123 and own volume 5 at 320. For a track with own volume 0 there is no percent, so use level 16 as 100 and show 0. VolumePercent, SetVolume, the check in SetTrackVolumeCommand (src/GuitarProWizard.Core/Editing/TrackCommands.cs:713), the slider's Maximum (src/GuitarProWizard.App/EditorView.xaml:604, now a fixed 100: give each track its own and set it before the value, else WPF cuts the value) with its tooltip, and the guide sentence 'it cannot be made louder than the song wrote it' (docs/manual/guide.md:334) change together; the next-level steps of R3-U04-002 use the same scale. TrackMixerTests.ValuesOutsideTheRange_AreCut_AndAnUnknownTrackIsLeftAlone pins that 250 is cut to 100: with own volume 12 it becomes 133. New tests in TrackMixerTests: a mixer on a track with volume 0 shows 0 and can reach 16; volume 5 can reach 13; an untouched song still shows 100; save and open again after volume 0 and turn it up; a duplicate of a turned-down track can be turned up.",
+      "why": "Followed through: SetVolume writes the lowered level (src/GuitarProWizard.Core/Editing/TrackMixer.cs:64-66), alphaTab's GpifWriter.cs:1136 and GpifParser.cs:1402 keep it exactly (level / 16), EditorScreen.cs:64 makes a new mixer and OwnOf (:129-138) takes the low level as the new 100. Nothing else in src but Duplicate track sets a track's volume, so no tool of the app raises it again. E4-0003 decided only that 100 is the song's written volume ('an untouched song plays as it does now'), and E4-0005 that the volume is saved; neither says that a saved change is final, so this is a gap between two decisions and not a decision. Severity up: turning a track down and saving is what the mixer is for, the way back is blocked in the user's own song, and a silent track shows 100. Not critical, because the notes are safe and the guide says that 100 is the top."
+    },
+    "R5-F08-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/EditorTransport.cs:317-319 passes the fixed time 0 when the cursor is at the end, also when the sound is prepared; StartPlace (:240-246) uses the start of the last bar for the same place. The fix of R2-B10-003 only fills the prepared times and does not reach this line. Low."
+    },
+    "R5-F08-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/RandomPitches.cs:55 prints the index inside the span plus 1, and src/GuitarProWizard.Core/Editing/RandomPatternTool.cs:135 passes it on unchanged; src/GuitarProWizard.Core/Editing/ProgressionTool.cs:153 adds span.Start.Bar. Low."
+    },
+    "R5-F08-004": {
+      "verdict": "confirmed",
+      "why": "The arithmetic holds: C# masks the shift count of an int with 31, so 1 << 40 is 1 << 8 = 256 (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:26), and no caller widens it before the shift. 250 ms at tempo 120 is 480 ticks, RollNote.cs:91 does not stop the sound start at 0, and a 120 tick note then ends at -360, which is not after -256, so NotesIn (src/GuitarProWizard.Core/Editing/PianoRoll/RollModel.cs:73) leaves it out. It needs a very short first note and a strong Humanize, and only a selection or a check misses it: low."
+    }
+  },
+  "extra": []
+}

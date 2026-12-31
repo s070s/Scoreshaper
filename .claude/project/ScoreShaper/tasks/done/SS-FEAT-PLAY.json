@@ -1,0 +1,452 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-FEAT-PLAY",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1008.005,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-11-20T02:24:57Z",
+      "last_error": null,
+      "resume_note": "Owner check left: hear the part, first note within ~1 s, Space plays/stops"
+    },
+    "git": {
+      "base_commit": "1ffad3d",
+      "completion_commit": "1b7a9ee",
+      "branch": "feat/play"
+    },
+    "timestamps": {
+      "created_at": "2026-11-16T09:24:59Z",
+      "updated_at": "2026-11-20T03:09:48Z",
+      "completed_at": "2026-11-20T03:09:48Z"
+    },
+    "done_date": "2026-11-20",
+    "done_commit": "1b7a9ee"
+  },
+  "task": {
+    "title": "Play any result part inside the app with Windows' built-in MIDI sound",
+    "objective": "Let a buyer listen to any written part straight from the Parts list with one click, without Guitar Pro or any other program, using only the General MIDI synthesizer that Windows ships, with no new package and no bundled sound bank.",
+    "source": {
+      "type": "user_request",
+      "reference": "Owner request 2026-11-16: playback of individual output files with a free solution (General MIDI instruments)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 1.2.1 is live on Gumroad and itch.io at USD 17, with a free Demo edition (Process saves 10 songs per run). Today a buyer cannot hear a result inside the app: .gp results need Guitar Pro 7 or 8 and .mid results need another player, so a demo user without Guitar Pro cannot judge what was made. The owner asked on 2026-11-16 for playback of single output files with a free solution. This task comes before the consumer audit (SS-AUD-01 to SS-AUD-13) so the audit covers it, and it ships in version 1.2.2 (SS-AUD-REL). Tasks, specification and the sales plan are in C:/Users/GS/Desktop/handoffs/ScoreShaper.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "Parts grid (from line 726): one Play/Stop button above the list for the selected row, and the name of the playing part"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "purpose": "Rows hold file names as text only (FileNames, line 23); add the full paths of the written files"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "Where result rows are filled after Preview and Process"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+        "purpose": "Commands and status texts"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+        "purpose": "MidiWriter (line 66): reuse it to make the MIDI of a part that was saved only as Guitar Pro"
+      },
+      {
+        "path": "src/GuitarProWizard.App/HelpTexts.cs",
+        "purpose": "Tooltips for the new controls"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "User guide: a short 'Listen to a part' section; regenerate release/ScoreShaper-Guide.html with release/make-manual.ps1"
+      },
+      {
+        "path": "release/CHANGELOG.txt",
+        "purpose": "1.2.2 entry"
+      },
+      {
+        "path": "release/STORE-LISTING.md",
+        "purpose": "Feature list and long description (section 3): one line for listening inside the app"
+      },
+      {
+        "path": "README.md",
+        "purpose": "Product manual: the new feature and its limits"
+      },
+      {
+        "path": "Directory.Packages.props",
+        "purpose": "Must stay unchanged: no new package"
+      }
+    ],
+    "existing_components": [
+      "MainWindow Parts grid",
+      "ResultRow",
+      "MainViewModel",
+      "MidiWriter"
+    ]
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "One Play button sits next to the Parts list (owner's design, 2026-11-16): the buyer selects an output file in the list and clicks Play to hear it. While it plays the button is Stop and the name of the playing part is shown; selecting another row and clicking Play stops the first and plays the other; Space on the selected row does the same."
+      },
+      {
+        "id": "FR-002",
+        "description": "The sound comes from the General MIDI synthesizer built into Windows (Microsoft GS Wavetable Synth): no new package, no sound bank in the zip, no internet."
+      },
+      {
+        "id": "FR-003",
+        "description": "A part saved as MIDI is played from its .mid file. A part saved only as Guitar Pro is played from a MIDI made of the same part in the temp folder with the existing MidiWriter; that temp file is deleted when playback ends and when the app closes. The output folder and the originals are never changed by playback."
+      },
+      {
+        "id": "FR-004",
+        "description": "Practice-speed files play at their own tempo and a speed-up file plays through all its rounds; each instrument sounds as its General MIDI program and drums as drums."
+      },
+      {
+        "id": "FR-005",
+        "description": "The Play button is off, with a tooltip that says why in plain words, when no row is selected, after Preview (no files yet) and when the selected row failed or was skipped."
+      },
+      {
+        "id": "FR-006",
+        "description": "Playback never freezes the window, works while a later Process run is going, and stops when the app closes or the folder is no longer there; a part that cannot be played gives a short plain message, never a crash."
+      },
+      {
+        "id": "FR-007",
+        "description": "The labels use 1-3 plain words (Play, Stop), each with a tooltip; the user guide, README, CHANGELOG and the store feature list describe the feature and say that the sound is a simple preview, not Guitar Pro's sound."
+      },
+      {
+        "id": "FR-008",
+        "description": "The Demo edition has the same playback."
+      }
+    ],
+    "non_functional": [
+      {
+        "id": "NFR-001",
+        "category": "performance",
+        "description": "Time from pressing Play to the first note of a 4-bar part",
+        "target": "<= 1 second on the owner's PC",
+        "verification_method": "manual_verification"
+      }
+    ],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Packages are locked: no package is added or swapped. A better-sounding solution that needs one is described to the owner, not built."
+      },
+      {
+        "id": "BR-002",
+        "description": "Playback is listen-only: it writes nothing into the output folder and never touches an original."
+      },
+      {
+        "id": "BR-003",
+        "description": "The Start tab keeps its 3 steps; playback lives in the results area."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Let a buyer listen to any written part straight from the Parts list with one click, without Guitar Pro or any other program, using only the General MIDI synthesizer that Windows ships, with no new package and no bundled sound bank."
+      ],
+      "out_of_scope": [
+        "Tempo slider, loop, metronome, a cursor that follows the notes, mixing or muting tracks",
+        "Playing the original input songs",
+        "Exporting audio files (WAV, MP3)",
+        "Realistic guitar sound, SoundFonts, alphaTab's own synthesizer"
+      ]
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 19, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Try first: WPF System.Windows.Media.MediaPlayer opening the .mid file. Windows plays MIDI files through its own sequencer and the GS Wavetable Synth; MediaPlayer gives Open, Play, Stop, Position and the MediaOpened, MediaEnded and MediaFailed events with no new dependency.",
+      "If MediaPlayer does not play .mid on this Windows build (Windows 11 build 26300 has the new MIDI stack), use the winmm MCI sequencer through P/Invoke (mciSendString: open \"file\" type sequencer alias part, play, stop, close): also built in, also no package.",
+      "Not possible without a package change: DryWetMIDI playback needs the full package with native files (the project uses Melanchall.DryWetMidi.Nativeless). alphaTab's synthesizer would need a SoundFont whose license allows shipping it plus an audio output library. Write one paragraph on these in the report for the owner; do not build them.",
+      "ResultRow.FileNames is display text: carry the full path of each written file from the run report into the row instead of guessing it from the text.",
+      "The list is read-only and has no selection use today: make single-row selection clear (highlight) and keep it when the list is sorted. Put the button in the row of 'Show only failed' and 'More columns' above the list.",
+      "A row can have several files (.gp, .mid, several speeds): Play uses the 100 % file of the selected row; if rows per speed already exist, each plays its own.",
+      "The view models have no test project (ask before adding one): put the logic that can be tested (which file to play, the temp MIDI of a Guitar Pro part, cleanup) into the Core library with xUnit tests, and check the window in the running app with UI Automation.",
+      "An automated check can prove that playback opened and the position moves, not that sound is heard: at the end ask the owner to press Play once and confirm the sound; report it under 'Steps only I can do'.",
+      "Keep the release texts in step: 42 presets stays; add playback to the feature list only once it works in the built zip."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-004",
+        "FR-006"
+      ],
+      "description": "In the running app after Process on 5 demo songs: selecting a row and clicking Play starts playback (state playing, position moving), selecting another row and clicking Play switches, Stop stops, the playing part's name is shown",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-003"
+      ],
+      "description": "With 'Save as: Guitar Pro' only, Play still works; afterwards the output folder is byte-for-byte unchanged and the temp folder holds no leftover MIDI after closing the app",
+      "verification_method": "integration_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-002"
+      ],
+      "description": "`git diff -- Directory.Packages.props '*/packages.lock.json'` is empty and the release zip contains no sound bank",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-005",
+        "FR-006"
+      ],
+      "description": "With no row selected, after Preview and on a failed row the Play button is off with a tooltip; a deleted file gives a plain message and the app keeps running",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-005",
+      "requirement_ids": [
+        "FR-007",
+        "FR-008"
+      ],
+      "description": "Guide, README, CHANGELOG and STORE-LISTING section 3 mention the feature and the simple preview sound; the Demo build plays too",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-006",
+      "requirement_ids": [
+        "NFR-001",
+        "FR-002"
+      ],
+      "description": "First note within 1 second of pressing Play on a 4-bar part; the owner confirms hearing the part",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-007",
+      "requirement_ids": [
+        "FR-003"
+      ],
+      "description": "`dotnet build` and `dotnet test` pass, including the new Core tests",
+      "verification_method": "unit_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

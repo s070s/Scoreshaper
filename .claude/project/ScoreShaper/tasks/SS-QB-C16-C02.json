@@ -1,0 +1,391 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C16-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.716046456381,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:13Z",
+      "updated_at": "2026-12-22T19:37:13Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix 4 small release-docs issues: The README names presets and a settings place that were changed; The Demo's texts do not say that Export, Print and other Edit…",
+    "objective": "R1-C15-017: Correct the four preset names and the settings place, name the family preset the same way in the paragraph under the table, and write each preset name in full. Add a test that every name of BuiltInPresets.Names stands in the README. R1-C16-003: Say it once in the same words everywhere: \"The Editor does not save, export or print\" (ProductInfo.DemoLimitsLine, EditorSaving.DemoLine, the Demo row in release/QUICK-START-Demo.txt, the chapter \"Demo and Full\" in the guide, release/itch-description.html:82, both tables in release/STORE-LISTING.md). Give the greyed Export and Print lines the reason \"The Demo does not save, export or print.\" (EditorMenuBar.DemoDoesNotSaveReason). Update ProductInfoTests, and add a test that each of these texts contains \"export\" and \"print\". R1-C16-006: Ask the owner, then use one way everywhere. With both: name the address in release/QUICK-START.txt, release/QUICK-START-Demo.txt, src/GuitarProWizard.App/SupportPage.cs and the guide's support part. With comments only: remove the address from release/itch-description.html:98. In both cases replace \"Write to support\" at release/QUICK-START.txt:24 and docs/manual/guide.md:2361 by the real place. R1-C16-007: Correct the named lines. In MAINTAINING.md replace the rename table by a link to the one in the guide (docs/manual/guide.md:2262-2315), which has the later renames, and write \"in every .csproj file\". The README's preset table and its Play chapter are corrected with R1-C15-017 and R1-C15-007.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C15-017, R1-C16-003, R1-C16-006, R1-C16-007)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/itch-description.html",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/QUICK-START-Demo.txt",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/ProductInfo.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSaving.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/STORE-LISTING.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C15-017 (low, release-docs): The README lists the presets 'Whole songs, one file per instrument', 'Practice parts of about 16 bars, repeats left out, one set of files per instrument', 'Printable practice sheets, one per instrument' and 'Practice loops of 4 bars at 70, 85 and 100 percent speed'. The program calls the first three '... per family' and the last one 'Practice parts of 4 bars …'. It also puts the practice speeds on the Output page, where they no longer are. The old names still work on the command line, but they are not in the list of the window. Fix: Correct the four preset names and the settings place, name the family preset the same way in the paragraph under the table, and write each preset name in full. Add a test that every name of BuiltInPresets.Names stands in the README."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-C16-003 (low, release-docs): The shop page advertises \"Export as audio\", MusicXML, text tab and printing at the top. Lower down it lists what the Demo cannot do and leaves these out; the Demo's quick start even says it has every setting \"with two limits\". Someone who downloads the Demo to try the audio export finds the line greyed in the File menu, with the reason \"The Demo does not save.\" Fix: Say it once in the same words everywhere: \"The Editor does not save, export or print\" (ProductInfo.DemoLimitsLine, EditorSaving.DemoLine, the Demo row in release/QUICK-START-Demo.txt, the chapter \"Demo and Full\" in the guide, release/itch-description.html:82, both tables in release/STORE-LISTING.md). Give the greyed Export and Print lines the reason \"The Demo does not save, export or print.\" (EditorMenuBar.DemoDoesNotSaveReason). Update ProductInfoTests, and add a test that each of these texts contains \"export\" and \"print\"."
+      },
+      {
+        "id": "FR-003",
+        "description": "R1-C16-006 (low, release-docs): The itch.io text invites people to write to an e-mail address or to leave a comment. The quick start, the Support window and the store file name only comments on the itch.io page. The quick start and the guide also say \"Write to support\" for a refund without saying there where that is. Fix: Ask the owner, then use one way everywhere. With both: name the address in release/QUICK-START.txt, release/QUICK-START-Demo.txt, src/GuitarProWizard.App/SupportPage.cs and the guide's support part. With comments only: remove the address from release/itch-description.html:98. In both cases replace \"Write to support\" at release/QUICK-START.txt:24 and docs/manual/guide.md:2361 by the real place."
+      },
+      {
+        "id": "FR-004",
+        "description": "R1-C16-007 (low, release-docs): The two documents for whoever maintains ScoreShaper contain wrong facts for 2.10.0: which libraries are inside, the preset names used for the release check, the table of renamed presets and how many projects must be changed for a new .NET version. Following them costs time or leaves a step out. Fix: Correct the named lines. In MAINTAINING.md replace the rename table by a link to the one in the guide (docs/manual/guide.md:2262-2315), which has the later renames, and write \"in every .csproj file\". The README's preset table and its Play chapter are corrected with R1-C15-017 and R1-C15-007."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C15-017: Correct the four preset names and the settings place, name the family preset the same way in the paragraph under the table, and write each preset name in full. Add a test that every name of BuiltInPresets.Names stands in the README. R1-C16-003: Say it once in the same words everywhere: \"The Editor does not save, export or print\" (ProductInfo.DemoLimitsLine, EditorSaving.DemoLine, the Demo row in release/QUICK-START-Demo.txt, the chapter \"Demo and Full\" in the guide, release/itch-description.html:82, both tables in release/STORE-LISTING.md). Give the greyed Export and Print lines the reason \"The Demo does not save, export or print.\" (EditorMenuBar.DemoDoesNotSaveReason). Update ProductInfoTests, and add a test that each of these texts contains \"export\" and \"print\". R1-C16-006: Ask the owner, then use one way everywhere. With both: name the address in release/QUICK-START.txt, release/QUICK-START-Demo.txt, src/GuitarProWizard.App/SupportPage.cs and the guide's support part. With comments only: remove the address from release/itch-description.html:98. In both cases replace \"Write to support\" at release/QUICK-START.txt:24 and docs/manual/guide.md:2361 by the real place. R1-C16-007: Correct the named lines. In MAINTAINING.md replace the rename table by a link to the one in the guide (docs/manual/guide.md:2262-2315), which has the later renames, and write \"in every .csproj file\". The README's preset table and its Play chapter are corrected with R1-C15-017 and R1-C15-007."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-C15-017: No test compares the README with the preset list.",
+      "Root cause R1-C16-003: Each new output got its own Demo block, but the lists of Demo limits were not extended.",
+      "Root cause R1-C16-006: The support way was decided twice: comments only (HANDOFF.md, 2026-11-22), then e-mail and comments for this page (docs/STORE-TEXT-ANSWERS-2.2.0.md line 23, 2026-12-10). Only the page followed the second answer.",
+      "Root cause R1-C16-007: The same facts are kept by hand in README, MAINTAINING and the guide.",
+      "Proof R1-C15-017: README.md:51, README.md:54 and README.md:57 use names that are only in the rename table (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:57, src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:58, src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:59 and src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:74) against the present names (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:9, src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:10, src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:162 and src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:222). README.md:116 says 'Output tab', while the rows are on the Pitch page (src/GuitarProWizard.App/SettingsPage.xaml:651) and docs/manual/guide.md:2234 says so too.",
+      "Proof R1-C16-003: What is told: release/itch-description.html:78-83 (three limits), release/QUICK-START-Demo.txt:5-18 (\"with two limits\"), docs/manual/guide.md:2336 (\"with two differences\"), src/GuitarProWizard.Core/Settings/ProductInfo.cs:24 (DemoLimitsLine, shown in About and on the Buy button), src/GuitarProWizard.Core/Editing/EditorSaving.cs:28 (DemoLine, the notice in the Demo Editor), release/STORE-LISTING.md:225-233 and 504-512 (these two tables also lack the row \"Editor: save, rename or delete a song\"). What the Demo also switches off: src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:592 (Export, MusicXML, audio, Save as template need CanSave), 597 (text tab) and 642 (Print), with src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1907 (CanSave is false in the Demo); src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs:55 refuses the MIDI of a selection. The features are advertised at release/itch-description.html:6, 14 and 18. The guide names the Demo limit only in the text of each single feature (docs/manual/guide.md:287, 680, 681, 683, 685 and 687).",
+      "Proof R1-C16-006: release/itch-description.html:98 (\"Write to scoreshaper@gmail.com or leave a comment on this page\"); against it release/QUICK-START.txt:97-101, release/QUICK-START-Demo.txt:122, src/GuitarProWizard.App/SupportPage.cs:9 and release/STORE-LISTING.md:314-317 (comments only). \"Write to support\" without a place: release/QUICK-START.txt:24, docs/manual/guide.md:2361.",
+      "Proof R1-C16-007: README.md:204 leaves SkiaSharp, AlphaSkia, MeltySynth, NAudio and the GeneralUser GS sound bank out of the library list (src/GuitarProWizard.Core/GuitarProWizard.Core.csproj:12, src/GuitarProWizard.App/GuitarProWizard.App.csproj:24-25). README.md:87 names \"Printable practice sheets, one per instrument\", an old name (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:59). MAINTAINING.md:31 says \"the four .csproj files\"; GuitarProWizard.sln:8-22 lists seven. MAINTAINING.md:48-49 and 60-61 use \"Songs moved to C/Am\" and \"Whole songs, one file per instrument\", both old names (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:58 and 70). MAINTAINING.md:116 says the table at MAINTAINING.md:66-113 is BuiltInPresets.OldNames, but it gives old names as the new ones (lines 86, 95, 97-99, 109 and 112) and misses the later renames. Outdated comments of the same kind: src/GuitarProWizard.AudioAddon/GuitarProWizard.AudioAddon.csproj:4 (\"NAudio is referenced here only\") and Directory.Build.props:30 (\"The build server refuses\", while MAINTAINING.md:15 says there is none).",
+      "Other findings named here: R1-C15-007 = task SS-QB-C15-C06 (The guide and the Play tooltip still say that Windows' simple sound plays, but ScoreShaper's own sound is the default).",
+      "Settled (R1-C16-003): Should the shop page and the Demo's own texts say that the Demo's Editor also does not export or print? -> Yes, name it everywhere (The app already greys these lines in the Demo; the texts only have to say so.)",
+      "Settled (R1-C16-006): Is support by itch.io comments only, or also by the address scoreshaper@gmail.com? -> Both: name the address in the quick start and the guide too (The owner answered it on 2026-12-10 (docs/STORE-TEXT-ANSWERS-2.2.0.md): e-mail and itch.io comments.)",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C16-006: (R12-VN20-004; goes before the plan where the two differ) In place of the words Ask the owner, then use one way everywhere: The owner has answered: both ways. Name the address and the comments everywhere, as the part With both says; the part With comments only falls away."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C15-017 no longer happens. How to see it: Compare the README's preset table with the drop-down What to do. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C16-003 no longer happens. How to see it: Start the Demo, open a song and open the File menu: Export, Export as text tab, Export as MusicXML, Export as audio and Print are greyed, with \"The Demo does not save.\" The Demo list on the shop page does not mention them. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C16-006 no longer happens. How to see it: Read the end of the shop text, then Help > Quick start, section HELP. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C16-007 no longer happens. How to see it: Compare the table at the end of \"Preset names before 1.2.2\" in MAINTAINING.md with BuiltInPresets.OldNames. (text checked against the code)",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PresetSearchTests|FullyQualifiedName~ProductInfoTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

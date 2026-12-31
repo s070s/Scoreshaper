@@ -1,0 +1,58 @@
+{
+  "id": "L05",
+  "round": "r10",
+  "verdicts": {
+    "R10-L05-001": {
+      "verdict": "confirmed",
+      "why": "Followed line by line: in src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:309-316 a staying grace beat starts at the position and ends there too, so position stays the same and one rest is added per round; nothing ends the loop but full memory. It runs on the window's thread (src/GuitarProWizard.Core/Editing/VoiceMoveTool.cs:26) and only Split into voices shares it (src/GuitarProWizard.Core/Editing/SplitIntoVoicesCommand.cs:97); Copy voice does not. My own count for voice 1 to voice 2 alone finds 5,788 notes in 307 songs. High and not critical: it needs an uneven group and a grace note in one bar, and the backup limits the loss. The fix ends the loop; build it before R2-B03-015 and together with R10-L05-003."
+    },
+    "R10-L05-002": {
+      "verdict": "confirmed",
+      "why": "True: src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:40, src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:244 and src/GuitarProWizard.Core/Editing/SoloizeCommand.cs:44 never touch the marks, and the AC_DC example (D4 to B3 in bar 4) is in the file. My own count for Chord by pitch: 1,029 of 4,510 tracks can no longer be saved, in 634 songs. The shared helper is the one of R6-G08-005 with the reach rule of R6-G16-001; it must look only at hammer-ons and at Shift and Legato slides, because slides without a second note must stay (R6-G12-001). R9-VU08-001, R1-C05-013 and R6-G12-001 are about the comparison inside Displace and are not the same repair. Undo of Move to voice and Soloize is right only with R2-B02-002; Undo of Chord by pitch already gives the marks back."
+    },
+    "R10-L05-003": {
+      "verdict": "changed",
+      "fix": "In MoveToVoiceCommand.TargetBeats build the voice as today. Only when its length then does not add up to the bar, build it a second time without the plain rests of the target voice (rests with a text, chord name, lyrics, fermata or automation stay), and let Rests fill the gaps between what is left. Refuse only when both ways do not fit. Do it together with R10-L05-001, in the same method, and after it. Tests: the 5/4 bar above, each of its seven notes moved alone; a triplet across the middle of a 7/8 bar; a move into a voice that has rests from an earlier move; a move into a voice that holds a triplet with a note and two triplet rests while the staying voice has plain eighths there, which works today and must go on working; a text on a rest of the target voice stays at its place; Undo gives the same bytes.",
+      "why": "True: src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:266 keeps the filling rests as fixed points; in the 5/4 bar 20 ticks are missing. My recount finds 2,652 single notes in 65 songs and all of them fit without the plain rests. The fix had to change: always dropping plain rests would throw away the triplet rests of a target voice that holds triplet notes, and a gap that the staying voice cannot fill would then be refused although it works today."
+    },
+    "R10-L05-004": {
+      "verdict": "changed",
+      "fix": "In PairBeats pair the beats without a grace mark by their start and length as today, and treat the grace beats on their own: take the grace beats before the same main beat in both staves and join them from the last one backwards; a grace beat of the lower staff that has no partner is put before the upper ones as a copy with its notes. For Undo keep a list of the beats of every upper voice, taken before the merge, and put these lists back first and only then run mergedInto.Restore, because that record finds its beats by their place in the voice. Tests in Stage3DoubleStaffTests: a grace note only above, only below, in both staves, two in a row above and one below, and before the first beat of the bar; Two staves, then One staff gives the same notes and starts as before the split; Two staves at another pitch works; Undo and Redo give the same bytes; staves with other lengths are still refused. A high and a low grace note that followed each other before the split come back as one grace chord, because the two staves do not say which came first; write this in the guide in half a sentence.",
+      "why": "True: src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:50 drops the empty grace beat in one staff and src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:163 then compares beat counts. My count gives 19 of 293 keyboard tracks with grace notes, all 19 with one on one side only. The fix was not exact enough: with beats added in the upper voice the undo record would put notes on the wrong beats, and unequal numbers of grace notes had no rule. Neighbours in the same command: R3-U05-002, R1-C06-016, R4-E09-006."
+    },
+    "R10-L05-005": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:203-209 gives one sentence for two reasons. My recount finds 6,701 such bars in 81 songs. Nothing is changed in the song, so low is right, and the fix is small and safe."
+    }
+  },
+  "extra": [
+    {
+      "id": "R10-VL05-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "New track and Paste keep the hammer-on or slide mark of a note whose second note was not copied: it leads to a wrong note, or the song can no longer be saved as Guitar Pro",
+      "problem": "Select only some notes and choose New track, or copy a few notes and paste them. When the last chosen note has a hammer-on, pull-off or slide to a note that you did not choose, the copy keeps the mark. It then leads to whatever note comes next on that string in the new place. When that note is too far away, the next save as Guitar Pro is stopped because the hammer-on would be lost, and nothing tells you that the copy was the reason.",
+      "proof": "src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:150-155 (CopyBar) and src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:129-134 (Detach) take only the ties off the copied notes; IsHammerPullOrigin and SlideOutType stay, and no other line of the two files clears them. alphaTab's Note.Finish then looks for the next note on the string, for a hammer-on up to three bars ahead (Note.cs:783-795). The save stops on the mark lost in the file: src/GuitarProWizard.Core/Editing/Stage2Marks.cs:311 and src/GuitarProWizard.Core/Editing/SongSaver.cs:104. R5-F02-001 is about New part and the MIDI export only, R8-VU06-001 only about pasting onto another tuning, R10-L05-002 about splitting and moving.",
+      "how_to_see": "A guitar bar with fret 5 hammered to 7 on the first two beats and fret 9 on the same string two bars later: select the 5 and the 9, choose New track, and save as Guitar Pro.",
+      "root_cause": "Both copies cut ties at the edge of the selection but forget that hammer-ons and slides join two notes as well.",
+      "fix": "Use the shared helper of R10-L05-002 in NewTrackCommand.CopyBar and in the copy step of ClipboardCommands (Detach, where the original notes are still at hand): a copied note whose hammer-on, pull-off, Shift or Legato slide leads to a note that is not copied too loses the mark, before the bars are finished. Slides without a second note stay. New track names the number in its message in the words of R10-L05-002; Copy says nothing, and Paste names it with its result. Build it after R10-L05-002 and with R8-VU06-001. Tests in NewTrackCommandTests and ClipboardTests: a hammer-on, a pull-off and a legato slide with only the first note chosen, followed by another note on the string in the same bar and two bars later: no mark, the count in the message, and a Guitar Pro save works; both notes chosen keep the mark; a slide out downwards stays; one Undo gives the same bytes.",
+      "open_task": null
+    },
+    {
+      "id": "R10-VL05-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "New part with only some notes chosen keeps empty grace notes and swell signs of the notes that were left out",
+      "problem": "Choose a few notes and make a New part. The notes you did not choose become rests, and their texts, chord names and lyrics go. A grace note that was not chosen leaves an empty grace beat behind, and a swell sign over the left-out notes stays on the rests. The new song shows signs that belong to music that is not there.",
+      "proof": "src/GuitarProWizard.Core/Editing/NewPart.cs:119-148 (ClearUnselected) clears Text, ChordId and Lyrics (:126-128) and removes the notes (:137); it takes no beat out and does not touch Crescendo. New part and the MIDI export of a selection call it at src/GuitarProWizard.Core/Editing/NewPart.cs:77. R5-F07-003 repairs the same for New track only.",
+      "how_to_see": "A bar with a grace note before beat 2 and a swell over beats 1 and 2: select only beats 3 and 4, choose New part and look at the first half of the bar.",
+      "root_cause": "The list of things that go with a beat that was not selected is too short, and grace beats are treated like beats that take time.",
+      "fix": "ADD TO SS-QB5-C06-B01 (R5-F02-001): 'In NewPart.ClearUnselected a beat that is not selected also loses its swell sign (Crescendo), and after the loop every grace beat without notes is taken out with the shared helper of R2-B03-004 (SS-QB-C09-A07). Take them out only after the loop, because the selected places are found by the number of the beat. Tests in NewPartTests: a grace note before beat 2 and a swell on beats 1 and 2 with only beats 3 and 4 selected: no empty grace beat, no swell, the bar keeps its length; a selected grace note stays.'",
+      "open_task": null
+    }
+  ]
+}

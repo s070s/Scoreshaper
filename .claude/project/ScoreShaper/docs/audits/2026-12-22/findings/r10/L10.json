@@ -1,0 +1,82 @@
+{
+  "id": "L10",
+  "round": "r10",
+  "checked": [
+    "Songs: all 1,162, read with the shared song reader; own copy of alphaTab's MIDI generator as the app calls it (played order with repeats, endings and jumps, note lengths, bends, slides, whammy bar, vibrato, trills, tremolo picking, ornaments, strums, fades, sound changes, the cutting of tick distances) and of the app's crescendo step, the straight-through cut and the track names, in rules10/midi-rules.mjs; 13 worked cases right in check-midi.mjs. No song failed: 204,681 played bars, 7,804,134 written notes, 8,113,175 note starts, 299 songs with repeats.",
+    "Law 'every note has its end, none of length zero': 1,012 broken places. End before the start 848 (strums over dead or short notes 835, before a grace note 13), length zero 164. All are R7-H15-004. With Play repeats off the same songs leave a note open in 7 tracks.",
+    "Law 'no two at once on one pitch and channel': 43,632 broken places: drums 22,825 in 264 songs, one pitch on two strings of a chord 13,100 in 296, let ring 4,228 in 197, one note struck twice by strokes 1,132, two voices 622, held notes 598, the rest under 500 each. In 5,338 places the end of the older note comes more than 30 ticks before the end of the newer one, so the newer one would be cut. The counting of sounding keys planned in R4-E16-001 covers both directions; it leaves MIDI files as they are on purpose.",
+    "Law 'every written note is heard': 37,578 notes reached by a legato slide, of which 428 are silent because the first note is short (R7-H15-005); held notes struck again 129 (R7-H15-006). No other note is missing in a bar that is played; bars that are never played exist in 2 songs (R5-U04-001).",
+    "Law 'the wheel is at rest or at the note's own start when a note is struck': apart from slides into the note itself, which are meant, about 1,500 broken places. 1,350 in 116 songs come from another note of the same chord that slides in, the rest from a bend, vibrato or whammy bar of the chord or of the other voice. The guide names this limit: the wheel belongs to the channel, so notes that sound together bend together. Not a finding. In 2,611 chords (256 songs) one note slides while another stays; in 410 (53 songs) two notes have different bends.",
+    "Law 'a note has its own pitch in its middle': 5,649,155 places. Broken for 5,645 notes reached by a legato slide (R6-G05-001) and for held notes after a bend that shake or slide (R7-H15-003). The planned look back through all ties also covers a bend held over two or more ties, 241 places in 83 songs.",
+    "Whammy bar: 4,188 beats in 354 songs. 226 beats in 64 songs also have a bend, a slide in or out or a note vibrato, and only one of the two is played (R10-L10-002). Raised at the very first beat of a song: 1 (R10-L10-001); raised at the first beat of some bar: 59 in 19 songs.",
+    "Law 'channels and sounds are right with many tracks': 1,776 channel numbers above 15 in 576 songs, 1,471 tracks that share a channel with another in 554 songs, 17 that land on the drums, 4 melody tracks on the drum channel, 1,436 wrong track names (R4-U07-001, R1-U07-007, R6-G01-002). A sound number of 255 in a .gp3 song is taken out before writing, as planned.",
+    "Law 'volume is not 0 when a note starts': 36,103 places in 337 songs, from fades (R1-U07-001) and from volume changes of .gp3 to .gp5 songs; the latter are mostly the song's own marks, their missing length is R7-VH03-001.",
+    "Law 'time signature right at every bar line': 204,681 played bars, wrong at 112 in 13 songs (R9-VK02-001); 17 songs start with a pickup bar that the file writes as a full bar (R1-C04-001). With Play repeats off, 23 bars in 2 songs are wrong. The key signature is never written in a MIDI file; the key of the notes is right.",
+    "Law 'all tracks keep together and end together': 1 track is 128 ticks late as a whole (R10-L10-001); 3 tracks drift by up to 64 ticks because of fractions, from tremolo picking on tuplets; the rounding planned in R5-F13-003 covers them. The conductor track is 1 or 2 ticks off in 48 songs, which cannot be heard. 7 songs begin with a grace note and are 120 ticks late (R1-U07-004).",
+    "Crescendo and diminuendo: 10,832 notes in 70 songs. 149 held notes take the change of another note, 143 notes take one of another beat and 396 find none. With the test planned in R4-E17-006 all 9,663 notes with a start of their own get their own change: counted again, 0 wrong.",
+    "Play repeats off, 299 songs: wrong instrument in 17 tracks of 9 songs. 6 of the 7 looked at share a channel; the seventh, 'Marty Friedman - Valley Of Eternity.gp5', track 6, plays bar 32 with the sound of bar 31, because the change was written only in a pass that is cut out. The light view of the song planned in R4-U05-002 repairs it.",
+    "Fermatas: 6 in 5 songs, each on the start of a beat, so FermataHold finds all of them; one stands in a bar that changes its tempo later (R4-E17-007)."
+  ],
+  "already_known": [
+    "R1-C04-001",
+    "R1-U07-001",
+    "R1-U07-002",
+    "R1-U07-004",
+    "R1-U07-007",
+    "R4-E16-001",
+    "R4-E17-006",
+    "R4-E17-007",
+    "R4-U05-002",
+    "R4-U07-001",
+    "R5-F13-001",
+    "R5-F13-003",
+    "R5-U04-001",
+    "R6-G01-002",
+    "R6-G05-001",
+    "R6-G05-002",
+    "R7-H15-002",
+    "R7-H15-003",
+    "R7-H15-004",
+    "R7-H15-005",
+    "R7-H15-006",
+    "R7-H15-008",
+    "R7-VH03-001",
+    "R9-VK02-001"
+  ],
+  "not_checked": [
+    "Exact note values (NotePerformanceMidi: start, length, loudness, drawn pitch curves, keyswitches) were read only: no song file holds them, so nothing could be counted.",
+    "FermataHold, the joining of dragged parts (MidiJoiner) and the moving of the end markers (MidiTrackEndFixer) were read only; only the places of the fermatas and the pickup bars were counted.",
+    "Every song was made as a whole. Parts, dragged selections and joined files were not made for every song; what follows for them comes from bars that have the same first beat.",
+    "Nothing was listened to, and no real MIDI file of the app was held against the copy: the copy was checked with small cases worked out by hand and by reading alphaTab's code."
+  ],
+  "findings": [
+    {
+      "id": "R10-L10-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When the whammy bar is already raised on the first beat of a song or part, that whole track plays a little late",
+      "problem": "If the first beat of a track has a whammy bar move that starts above the note, such as 'Release (down)' or 'Return' in the Whammy bar window, every note of that track comes 128 ticks late, from the first bar to the last. At 120 beats per minute this is 67 thousandths of a second, a clear gap to the drums and the bass. It is so in Play, in the WAV and in every MIDI file, and nothing says so. In the input folder it hits the Synth track of 'Avenged Sevenfold - The Stage.gpx'. In 19 songs 59 more bars begin like this, and each of them can become the start of a part or of a dragged selection.",
+      "proof": "alphaTab 1.8.4, AlphaTab.Midi/MidiFileGenerator.cs:1650-1653 (_generateWhammy) puts the first wheel event one tick before the note when the move starts above 0, also when the note is at tick 0; the same line for bends has the guard 'noteStart > 0' (:1501). So the track's first event is at tick -1. AlphaTab.Midi/MidiTrack.cs (WriteTo) hands the distance -1 to AlphaTab.Midi/MidiFile.cs:106 (WriteVariableInt), which writes (int)value & 0x7F = 127 and stops, because -1 >> 7 is not above 0. The next event at tick 0 has the distance 0 - (-1) = 1. So the file has 127 + 1 = 128 where 0 is meant, and all later distances are added to that. src/GuitarProWizard.Core/Export/ScoreWriters.cs:144-155 (MidiWriter.Draft) does not look for ticks below 0 before ToBinary; src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:206 (Change) does keep the app's own shifts at 0 or later. Worked through for the song: track 12, bar 1, beat 1, whammy from +6 to +6 semitones: the first wheel event is at -1 and the last event of the track ends 128 ticks after the song's end. The presets that start raised are in src/GuitarProWizard.Core/Editing/WhammyTool.cs:30-31. In a part whose first bar comes from the middle of a song, a move that went on from the beat before is a new one (Beat.IsContinuedWhammy looks at the beat before), so it is hit too. R1-U07-004 is about songs that begin with a grace note, R5-F13-003 about fractions of a tick; the rounding planned there keeps -1 as it is.",
+      "how_to_see": "Two guitar tracks with four quarter notes each. On the first note of track 1 choose Whammy bar, 'Release (down)', and press Play: track 1 comes after track 2 all the time. Save as MIDI and open the file in a music program: all notes of track 1 start 128 ticks after the grid.",
+      "root_cause": "alphaTab leaves out a guard against ticks below 0 for the whammy bar, and the app turns the events into bytes without checking them.",
+      "fix": "In MidiWriter.Draft, in the step just before ToBinary that R5-F13-003 plans (SS-QB5-C04-C02), also set every tick below 0 to 0, in the same loop as the rounding and after the shift of R1-U07-004 is taken out. The order of the events stays the same, and a song without such a beat keeps its bytes. Report it to alphaTab. Test in tests/GuitarProWizard.Tests/Export/ScoreWritersTests.cs: a whammy bar from +2 to 0 on the first beat of one of two tracks: the first notes of both tracks start at tick 0 and the second notes at 960; the same move on the first beat of bar 2 changes nothing.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L10-002",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A whammy bar move swallows the slide or vibrato of its note, and a bend swallows the whammy bar move; the planned repair for two marks leaves the whammy bar out",
+      "problem": "A guitarist dives with the whammy bar and shakes the note, bends a note and drops the bar, or dips and slides off. ScoreShaper draws both marks but plays only one: a whammy bar move with vibrato or a slide in or out has no vibrato and no slide, and a bent note never drops with the bar. This is so in Play, in the WAV and in every MIDI file, and nothing says so. In the input folder it hits 226 beats in 64 of the 1,162 songs. R7-H15-002 is the same fault for bend, slide and vibrato; its counts and its repair do not name the whammy bar, so these beats would stay wrong.",
+      "proof": "alphaTab 1.8.4, AlphaTab.Midi/MidiFileGenerator.cs:1097-1112 (_generateNote) is one chain of 'if, else if': bend first, then the whammy bar (only from the first note of the beat), then slide, then vibrato; the first that fits is written and the rest is skipped. src/GuitarProWizard.Core/Export/ScoreWriters.cs:144-147 (MidiWriter.Draft) adds nothing afterwards. A beat vibrato is not skipped, but it is written around the unbent pitch on the same channel (:902-920, base 0.0), so the wheel jumps between the whammy bar's height and the note's own pitch: 28 more beats. Examples: 'Arch Enemy - Nemesis (ver 3 by Mx159Guitar).gp5', Lead, bar 29, beat 2 (whammy from +4 semitones to 0 with vibrato: the wheel only falls); 'After The Burial - Catacombs.gpx', track 1, bar 56, beat 3 (bend of 2.5 semitones with a whammy rise of 8: only the bend is heard); 'Iron Maiden - Run To The Hills (ver 3 by dmxd).gp4', Dave, bar 99, beat 2. Counted without trills and tremolo picking, and without legato slides, which R6-G05-001 repairs: note vibrato on about 150 beats, a slide in or out on about 50, a bend on about 25. The fix text of R7-H15-002 (SS-QB7-C04-B04) builds 'first the bend or slide curve, then the vibrato wave' and has tests for these three marks only.",
+      "how_to_see": "Give a whole note a whammy bar Dive of 1 tone and wide vibrato, and press Play: the pitch falls smoothly without any shaking. Add a bend instead of the vibrato: only the bend is heard, the dive is gone.",
+      "root_cause": "The same as in R7-H15-002: alphaTab plays one pitch mark for each note, and the app's planned step was described for three of the four marks.",
+      "fix": "Add to the task of R7-H15-002: the whammy bar curve of the beat is one more part of the note's pitch line. Add its height at each moment to that of the bend or slide, then put the note's or the beat's vibrato on top, and keep the sum inside the wheel's range. For a chord take the whammy bar once, for the whole channel. Notes with one mark keep their bytes. Tests in tests/GuitarProWizard.Tests/Export/ScoreWritersTests.cs: a dive with note vibrato swings around the falling pitch; a bend of 1 tone with a dive of 1 tone ends at the note's own pitch; a dip with a slide out goes down at its end; a whammy bar alone gives the same bytes as before.",
+      "open_task": null
+    }
+  ]
+}

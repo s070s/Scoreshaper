@@ -1,0 +1,311 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C01-B15",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.902441029483,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C16-B01",
+      "SS-QB7-C01-B10",
+      "SS-QB-C01-A05"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T10:52:36Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "4287b6ef",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:56:49Z",
+      "updated_at": "2026-12-26T11:11:44Z",
+      "completed_at": "2026-12-26T11:11:44Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "4287b6ef"
+  },
+  "task": {
+    "title": "Fix R7-VH03-001: Fade-outs of old Guitar Pro songs (.gp3, .gp4, .gp5) are played wrongly: the volume jumps at once, and a fade of the whole song silences only…",
+    "objective": "R7-VH03-001: A small reader of its own that walks the bytes of a .gp3 to .gp5 file once and lists, for each volume and pan change, track, bar, voice, beat, value, length and the 'all tracks' mark (the format is known; alphaTab's importer shows every step). When its number of tracks, bars and beats does not match the song alphaTab made, use nothing of it. After reading, give each track that a change for all tracks reaches the same change on the beat at or after that time, and turn a change with a length into one step on each beat up to its end, with the same helper that R7-H13-001 needs for its gliding changes. The tempo lengths come from the same walk; use them for real slow-downs after R1-VU04-001. First look in Guitar Pro 5 or later which unit the length has (beats of the bar or written beats of the track). Tests: a .gp5 with volume 0 over 4 for all tracks in the last bar but one gives falling controller 7 values on every track in the MIDI; a change without a length stays one jump on its own track; a damaged file still opens.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-VH03-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-VH03-001 (medium, sound): In Guitar Pro 3 to 5 a volume change can take some time ('to 0 over 16 beats') and can count for all tracks. ScoreShaper reads neither. A slow fade becomes a sudden jump, so the notes that should fade are silent from the first beat of the fade. When the whole song should fade out, only the one track that holds the mark goes silent and all others play on at full loudness to the end. At the end of 'Annihilator - Never Neverland' the bass stops in bar 173 and the six other tracks do not get softer. Play, MIDI files and the WAV are all the same, and nothing says so. In 341 of the 879 old songs of the input folder a volume change has a length (2,244 changes); in 212 songs a track fades to silence over four or more; in 93 songs 231 changes are meant for all tracks. Fix: A small reader of its own that walks the bytes of a .gp3 to .gp5 file once and lists, for each volume and pan change, track, bar, voice, beat, value, length and the 'all tracks' mark (the format is known; alphaTab's importer shows every step). When its number of tracks, bars and beats does not match the song alphaTab made, use nothing of it. After reading, give each track that a change for all tracks reaches the same change on the beat at or after that time, and turn a change with a length into one step on each beat up to its end, with the same helper that R7-H13-001 needs for its gliding changes. The tempo lengths come from the same walk; use them for real slow-downs after R1-VU04-001. First look in Guitar Pro 5 or later which unit the length has (beats of the bar or written beats of the track). Tests: a .gp5 with volume 0 over 4 for all tracks in the last bar but one gives falling controller 7 values on every track in the MIDI; a change without a length stays one jump on its own track; a damaged file still opens."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-VH03-001: A small reader of its own that walks the bytes of a .gp3 to .gp5 file once and lists, for each volume and pan change, track, bar, voice, beat, value, length and the 'all tracks' mark (the format is known; alphaTab's importer shows every step). When its number of tracks, bars and beats does not match the song alphaTab made, use nothing of it. After reading, give each track that a change for all tracks reaches the same change on the beat at or after that time, and turn a change with a length into one step on each beat up to its end, with the same helper that R7-H13-001 needs for its gliding changes. The tempo lengths come from the same walk; use them for real slow-downs after R1-VU04-001. First look in Guitar Pro 5 or later which unit the length has (beats of the bar or written beats of the track). Tests: a .gp5 with volume 0 over 4 for all tracks in the last bar but one gives falling controller 7 values on every track in the MIDI; a change without a length stays one jump on its own track; a damaged file still opens."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB7-C16-B01, SS-QB7-C01-B10, SS-QB-C01-A05: this fix stands on it.",
+      "The same walk over the bytes of a .gp3, .gp4 or .gp5 file also notes the own loudness of every struck note (track, bar, voice, beat, string line) for R7-H15-001; write one reader for both. Write one reader for all repairs that need the bytes of a .gp3, .gp4 or .gp5 file. It runs in ScoreReader.Import straight after alphaTab and before DrumKitFixer, because later the drum notes have lost their string. It hands over: the version; the key number of the song head; mute and solo of each track; and for each bar, track, voice that has beats and beat (alphaTab's grace beats are left out when beats are counted): the mix table change with tempo, volume and pan, their lengths and the mark for all tracks; in version 3 the vibrato bits 1 and 2 and the depth of the whammy bar dive; the last byte of a chord box; and for each note in the order of the file its string line, own loudness, accent bit 0x40, grace note transition and the three bytes of an artificial harmonic. When the number of tracks, bars, beats or notes is not that of alphaTab's song, use nothing of it. Order of work: (0) without the reader R7-H14-001, R7-H14-012 with R6-G03-002 and R6-G03-003, then R7-H14-002, R7-H14-005, R7-H14-009 and R5-F03-006; (1) the reader with R7-H07-005 as its first user, then the sorting of R7-H07-006; (2) R7-H15-001 with the accents under a dot; (3) R7-H14-003 and R7-H14-004; (4) R7-H14-006 with R6-U04-001; (5) R7-H14-010, R7-H14-011 before R1-U03-003, and R7-H14-013; (6) the volume and pan lengths of this finding, after the helper of R7-H13-001.",
+      "R7-VH03-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R7-VH03-001: alphaTab throws away two values of the old files, and the app does not look for them.",
+      "Proof R7-VH03-001: alphaTab's Gp3To5Importer.ReadMixTableChange reads the length byte after the volume and the pan and the byte that says 'for all tracks', and throws them away (Data.ReadByte() without a use); it then puts one plain Volume or Balance change on the beat of its own track. MidiFileGenerator._generateNonTempoAutomation writes one controller value for it on the channels of this one track. src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) runs three repairs and none looks at volume, and src/GuitarProWizard.Core/Export/ScoreWriters.cs:145 (MidiWriter.Draft) makes Play and MIDI files from this. README.md:193 names a fade-out as something that MIDI outputs keep. Counted from the bytes of the files with an own script: 11,123 volume changes, 2,244 of them with a length from 1 to 16, 231 with bit 1 of the 'all tracks' byte where other tracks have no change of their own in that bar. 'Annihilator - Never Neverland (ver 2 by jaul1987).gp5', track 7, bar 173, beat 1: volume 0, length 16, all tracks 1. The same length exists for pan (125 in 21 songs) and tempo (255 in 109 songs). R7-H13-001 is about .gp files only and says that songs of Guitar Pro 3 to 5 play their changes; that is right for plain jumps only. R1-VU04-001 knows that the length of a tempo change is lost.",
+      "Other findings named here: R7-H13-001 = task SS-QB7-C16-B01 (Fades and volume changes of Guitar Pro 7 and 8 songs are not heard in Play, in MIDI files and in the WAV, although the README says that MIDI files keep them); R1-VU04-001 = task SS-QB-C01-A05 (Tempo changes of old Guitar Pro songs (.gp3, .gp4, .gp5) are saved as gradual ones, so Guitar Pro slides from tempo to tempo); R7-H15-001 = task SS-QB7-C01-B14 (In old Guitar Pro songs all notes and drums struck together get one loudness, so soft and accented hits are lost); R7-H14-001 = task SS-QB7-C01-A02 (In .gp3 and .gp4 songs every dotted note gets a heavy accent that nobody wrote: it is drawn, played too loud and saved); R7-H14-012 = task SS-QB7-C06-B04 (Muted grace notes of .gp3 and .gp4 songs become a tone at fret -1, and the planned repair would delete them); R6-G03-002 = task SS-QB6-C01-A04 (One muted note (x) without a fret number blocks every change in its bar: 'fret -1 cannot be played'); R6-G03-003 = task SS-QB6-C01-A04 (A grace note on a string without a main note adds a wrong note '-1' to the chord and locks the bar); R7-H14-002 = task SS-QB7-C01-B06 (Grace notes of a whole chord are played and written one after the other instead of together in old Guitar Pro songs); R7-H14-005 = task SS-QB7-C01-B07 (Artificial harmonics of Guitar Pro 3 songs sound at a wrong pitch that depends on the fret); R7-H14-009 = task SS-QB7-C01-C07 (Third and fourth endings of .gp3 and .gp4 songs show and save the number of an earlier ending as well); R5-F03-006 = task SS-QB5-C01-B02 (A tempo change on the very first beat of a .gp3, .gp4 or .gp5 song is ignored, so the song plays at the wrong tempo); R7-H07-005 = task SS-QB7-C01-B10 (In old Guitar Pro songs a tempo change is lost when the same bar already has that tempo at another beat, so a part of the bar plays at the wrong tempo); R7-H07-006 = task SS-QB7-C11-C02 (When several tracks of an old song change the tempo in the same bar, the app shows and calculates with the wrong one of these tempos); R7-H14-003 = task SS-QB7-C01-B11 (Whammy bar dives of Guitar Pro 3 songs are lost: not drawn, not heard and not saved, without a word); R7-H14-004 = task SS-QB7-C01-B12 (The normal vibrato of Guitar Pro 3 songs becomes a whammy bar vibrato, four times as deep, and is saved that way); R7-H14-006 = task SS-QB7-C01-B13 (High artificial harmonics of .gp5 songs sound as another note or an octave too low); R6-U04-001 = task SS-QB6-C15-B03 (Some tapped harmonics of .gp5 songs get a much too high pitch and a wrong number, and are saved that way); R7-H14-010 = task SS-QB7-C01-C02 (The key signature of a Guitar Pro 3 song that is set for the whole song is ignored, so the song is shown in C); R7-H14-011 = task SS-QB7-C04-C01 (Chord boxes that are switched off in a .gp4 or .gp5 song are switched on: on paper, and in the saved file also as empty boxes); R1-U03-003 = task SS-QB-C09-A05 (A chord box never appears on the Editor's page, only its name does; on paper it stands in a row at the top of page 1); R7-H14-013 = task SS-QB7-C01-C03 (A grace note that is bent into its main note loses the bend in old Guitar Pro songs); R11-VM16-002 = task SS-QB11-C01-C02 (The planned repairs on loading contradict each other in their order: in 38 old songs one repair takes notes out and the next one then switches itself off for the whole song).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-VH03-001: (R8-J09-004; goes before the plan where the two differ) No look in Guitar Pro is needed: the length of a volume, pan or tempo change counts quarter notes from the beat that holds it, not the written beats of the track. Measured in songs that are there as .gp5 and as .gp, all in x/4 time; use quarter notes in every time signature. Example: length 8 on the first beat of a 4/4 bar of twelve triplet eighths ends at the start of the bar after the next one. Test: this example.",
+      "The one order of all repairs on loading stands in SS-QB11-C01-C02 (R11-VM16-002, blocks A to L). When this task adds or moves a step of ScoreReader.Import, put it into its block there, and never finish the whole song again after block E.",
+      "R7-VH03-001: (R12-N20-014; goes before the plan where the two differ) In place of the words a small reader of its own and of the list Order of work: The shared byte reader is there already from SS-QB7-C01-B10 (R7-H07-005) and hands over value, length and the mark for all tracks. Write no reader here; add to it only what is missing. The other repairs that use the reader are tasks of their own; build here only the volume and pan lengths and the changes for all tracks."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R7-VH03-001 no longer happens. How to see it: Open 'Annihilator - Never Neverland (ver 2 by jaul1987).gp5', play from bar 170: the bass is gone from bar 173 on, the guitars and drums stay loud to the end. In Guitar Pro the whole song fades out. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LoadFixTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

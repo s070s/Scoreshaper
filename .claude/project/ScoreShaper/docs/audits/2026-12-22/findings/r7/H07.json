@@ -1,0 +1,139 @@
+{
+  "id": "H07",
+  "round": "r7",
+  "checked": [
+    "Count-in of the Editor (ClickTrack.CountInBefore and its callers in EditorTransport, playing, beat dot and Export as audio): ten worked examples with the same and with other tempos and meters, then a copy of the rule over every bar of the 1,162 songs",
+    "Swing, groove and quantize: the place of a note in the bar worked out by hand after a group of seven, then counted over all songs",
+    "Tap tempo: ten worked examples in 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 2/2 and 7/8, and the rule for slow taps",
+    "Triplet finding and rounding of MIDI times (RhythmGrid, VoiceBuilder, MidiNoteValues): a copy of the rounding run over the written notes of all 1,162 songs; whole beats of triplets are found (1 beat missed, 1 found by mistake)",
+    "Tempo maps: how alphaTab reads tempo marks of .gp3 to .gp5, the order of the marks in a bar, and every place of the app that asks for a tempo (side panel, Tempo window, Tempo changes, roll, overview, song facts, milliseconds tools)",
+    "Tempo ramp, Tempo changes, Stretch to tempo, half and double time, length by milliseconds, humanize, fermata hold, straight-through playing: read and worked through, right or already known",
+    "Bar layout of MIDI files, pickup bars in MIDI and MusicXML files, tie and tuplet splitting of the roll, fixing of bar lengths, polyrhythm",
+    "Speed trainer, recording grid and session, backing audio offset, roll grid lines and play line: read, right or already known",
+    "Every point compared with titles.tsv, known.tsv, the texts in kept.json and the other files of round 7"
+  ],
+  "already_known": [
+    "R1-C04-001: a pickup in a MIDI file has no time signature of its own, so all bar lines after it are shifted; the planned repair writes one and so also covers a single song saved as MIDI and opened again (17 songs have a pickup shorter than its time signature)",
+    "R1-C12-004, R1-C11-006, R1-C09-011: tempo change inside a bar (160 songs; the click is 60 ms or more off in 98 of them, the Tempo window shows another tempo than the bar starts with in 159)",
+    "R1-VU04-001, R5-F03-006, R1-U04-003: tempo marks of old files saved as gradual ones, the tempo on the first beat, gradual changes played as a jump (13 .gp and .gpx songs)",
+    "R2-B14-007, R1-C01-016: tempos with decimals (7 songs)",
+    "R1-C12-005, R4-U05-001, R2-B10-005, R2-B10-007, R2-B10-009, R6-VG12-001: other faults of the count-in",
+    "R4-E08-001, R4-E08-002, R2-B03-011: swing on a fast run, after a pickup and with grace notes",
+    "R4-E07-002, R1-C07-005, R2-B12-005, R1-C10-011, R4-E14-006: other places hit by the rounding of uneven tuplets (129 songs have a full bar that counts as too short)",
+    "R7-H12-001, R7-H10-001, R2-B03-007, R2-B03-008, R4-E02-001, R1-C05-012: tuplet groups of mixed lengths or incomplete ones",
+    "R4-E17-004: hits of the same drum or key that fall on one place of the MIDI grid; counted here: drums 1,053 places in 94 songs, other tracks 490 places in 55 songs",
+    "R2-B08-005: a tempo tapped while the song plays is written some bars too late",
+    "R4-E09-007, R3-D09-006, R5-F06-005: tempo ramp, number of tempo changes, tempo mark in a pickup bar",
+    "R6-G02-001, R4-E17-007: fermatas",
+    "R1-C10-012, R1-C05-010, R7-H04-002: recording grid, polyrhythm, beat lines after a pickup",
+    "Also met and already listed: R4-E09-007, R4-E06-004, R2-U08-001, R1-C05-002, R3-U07-002, R3-D05-003, R6-G16-003, R1-U05-006, R1-U02-005, R1-C01-001, R5-F17-003, R5-F13-001, R3-D03-012"
+  ],
+  "not_checked": [
+    "Nothing was seen or heard in the running app; all numbers come from scripts that follow the code",
+    "The songs were not turned into real MIDI files: the rounding was run on the written note times, so files played by hand (uneven timing) were judged by reading only",
+    "The count-in was counted on the bars in written order; repeats and jumps were not unrolled, so the bar before the start can be another one in a song with repeats",
+    "How the roll joins and splits notes after Stretch to tempo was read, not worked through with ten examples",
+    "Audio to MIDI: the beat finder and the building of bars from a recording (BeatTracker, AudioSongBuilder) were not worked through",
+    "Playing in the results (PracticePlayback, SongPlayer) and the writing of audio files (AudioRender) were read only as far as the count-in",
+    "Not read: Every N beats, the crescendo swell (HairpinSwell), tie release; Displace only in part",
+    "Hand examples were made for count-in, tap tempo, swing, quantize and MIDI rounding; the other rules were compared by reading, with fewer than ten examples each",
+    "Seen but not written as findings: five songs have a tempo under 20, which the Tempo window opens as 20; 15 songs have 6/16, 9/16 or 12/16 bars, where groove and rests do not use the same beat"
+  ],
+  "findings": [
+    {
+      "id": "R7-H07-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When you start at a bar with a new tempo or time signature, the Editor's count-in has too few clicks or counts at the old tempo",
+      "problem": "Count-in should click one bar before the music starts. When playing starts at a bar where the tempo changes, the clicks are taken from the bar before, at its old tempo. If the new tempo is faster there are too few clicks: going from 60 to 180 you hear one click instead of four. If the new tempo is slower, you hear four quick clicks at the old tempo and the music then comes in slower than it was counted, so nobody can come in on time. A change from 4/4 to 7/8 gives three clicks instead of seven. A new tempo is where a new part of a song begins, so it is a usual place to start practising. Of the 1,162 songs, 482 have at least one bar where the count-in is wrong because of a tempo change, and in 407 of them clicks are missing there.",
+      "proof": "src/GuitarProWizard.Core/Playback/ClickTrack.cs:71 (CountInBefore) makes the count-in as long as a bar of the start bar (FullLengthMilliseconds), but src/GuitarProWizard.Core/Playback/ClickTrack.cs:73 and :85-88 fill that time with the clicks of the bars played before it, at their own tempo and meter. src/GuitarProWizard.Core/Playback/ClickTrack.cs:90 only takes away clicks when there are too many, keeping the last ones at the old speed. src/GuitarProWizard.Core/Editing/EditorTransport.cs:411 (CountInAt) uses it for every start, also for Export as audio. Worked through: 60 to 180 in 4/4 gives 1 click at 333 of 1,333 ms; 180 to 60 gives 4 clicks 333 ms apart although the beat is 1,000 ms; 120 to 140 gives 3 clicks; 4/4 to 7/8 at 120 gives 3 of 7; the same tempo and meter gives the right 4 of 4. Real songs: 'Aborted-Engineering The Dead-07-18-2025.gp' bar 95 (200 to 130) counts 300 ms apart for a beat of 462 ms, and bar 111 (130 to 210) has 2 of 4 clicks; 'Animals as Leaders - An Infinite Regression.gp5' bar 97 (3/4 to 7/8) has 3 of 7. docs/manual/guide.md:1226 promises one bar of clicks before the music. The tests of the count-in (tests/GuitarProWizard.Tests/Playback/PlaybackEngineTests.cs:578 and after) use one tempo and one time signature. R1-C12-004 is a change inside a bar, R4-U05-001 a pickup, R1-C12-005 the results; none covers this.",
+      "how_to_see": "Editor, a 4/4 song with 60 in bar 1 and 180 in bar 2, Count-in on, cursor on bar 2, Play: one click instead of four. The other way round (180, then 60) the four clicks are three times too fast.",
+      "root_cause": "The count-in was tied to the clicks of the bars before the start so that it fits when you start in the middle of a bar. At a bar line with a new tempo the bars before no longer tell how the music goes on.",
+      "fix": "In CountInBefore count back from the start with the beat of the start bar: use the clicks of earlier bars only as long as beat length and time signature are the same as in the start bar, and carry the start bar's own beats back from there on. When playing starts inside a bar, the part of that bar before the start stays as now. Do it together with R1-C12-004 and R4-U05-001, which change the same function. Tests in PlaybackEngineTests: 60 to 180 and 180 to 60 give four clicks at the new beat, 4/4 to 7/8 gives seven, 3/4 to 4/4 gives four with the strong click first, two bars of count-in, a start in the middle of the first bar after a change, and the tests of today stay green.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H07-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Opening a MIDI file turns very fast runs into chords, because notes closer than a 32nd note land on the same place, and nothing says so",
+      "problem": "When a MIDI file is opened, each note goes to the nearest 32nd note, or to the nearest sixteenth triplet when the beat fits that better. In faster runs, such as 32nd triplets, 64th notes or nine and more notes in a beat, two notes that follow each other land on the same place. If they also end on the same place they are written as one chord, otherwise they are written on top of each other in two voices. The sheet and the tab then show something nobody played. In the Editor the exact times are kept behind the notes, but a Guitar Pro file made from it holds the chord. No message names the bars. If all 1,162 songs were MIDI files, 207 of them would have such places in tracks other than drums (3,253 places), and 67 songs would have ten or more.",
+      "proof": "src/GuitarProWizard.Core/Midi/RhythmGrid.cs:19 and :20 allow only steps of a 32nd or a sixteenth triplet, and src/GuitarProWizard.Core/Midi/RhythmGrid.cs:98 (Snap) rounds each start alone, without looking at its neighbour. src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:50 (PitchedChords) then joins all notes with the same rounded start and end to a chord. Worked through: six 32nd triplets in half a beat start at steps 0, 2, 4, 6, 8, 10 of 24; the straight grid wins and puts them at 0, 3, 3, 6, 9, 9, so notes 2 and 3 and notes 5 and 6 are two chords. Four 64th notes at 0, 1.5, 3, 4.5 become 0, 0, 3, 6. src/GuitarProWizard.Core/Midi/MidiImporter.cs:15 promises that everything changed or left out is added to the warnings, but the only warning of src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:111 is about too many voices. README.md:139 admits that such notes are rounded to the nearest point, not that they become chords; the guide says only 'rounded to clean note values' (docs/manual/guide.md:229). Most places: 'Dream Theater - Hollow Years (ver 2 by plokijuhh+``).gp5' (189), 'Daniele Gottardo - Cardiology.gpx' (146), 'Arch Enemy - Enter The Machine (ver 4 by jonas3).gp5' (128). R4-E17-004 is about two hits of the same key, of which one is lost; its repair and its warning do not touch notes of different pitch.",
+      "how_to_see": "Make a MIDI file with six even notes of different pitch in half a beat (32nd triplets) and open it: the score shows two single notes and two chords.",
+      "root_cause": "The grid has only two step sizes, and no rule keeps notes that start at clearly different times apart.",
+      "fix": "In RhythmGrid also try a finer grid for a beat, 64th notes and 32nd triplets, but only when notes that start clearly apart would otherwise fall on one place, so that ordinary uneven playing and strummed chords stay as they are. Where notes still fall together, add one warning per track with the bars, together with the one of R4-E17-004. Do it with SS-3-I-MIDI, which works on the same rule, and correct README.md. Tests in MidiImportTests: a run of 32nd triplets, a run of 64th notes and nine notes in a beat keep their order with one note per place or give the warning; a chord strummed within 15 ms stays one chord; the existing triplet and uneven sixteenth tests stay green.",
+      "open_task": "SS-3-I-MIDI"
+    },
+    {
+      "id": "R7-H07-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Tap tempo sets the wrong tempo in 6/8, 9/8, 12/8 and 2/2, because every tap is taken as a quarter note",
+      "problem": "The guide says: tap to the beat to set the tempo. The app takes the time between two taps as one quarter note, whatever the time signature is. In 6/8 most people tap two beats in a bar, each a dotted quarter. A song that runs at 90 then gets 60 and plays a third too slow. Who taps along with the app's own metronome, which clicks every eighth note in 6/8, gets 180, twice too fast. In 2/2 a song at 160 gets 80. The tempo is written into the song. Of the 1,162 songs, 188 have bars in 6/8, 9/8, 12/8 or a similar time, and 21 are mostly in one.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTapTempo.cs:45 (Tap) is 60000 divided by the gap and knows no time signature. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:354 (SetTappedTempo) writes that number as the tempo of the cursor's bar, and a tempo is quarter notes per minute everywhere (src/GuitarProWizard.Core/Editing/TempoTool.cs:21). The notice (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:323) and docs/manual/guide.md:1556 both say 'to the beat'. The rest of the app knows the beat of these meters: src/GuitarProWizard.Core/Sheets/MeterGrid.cs:39 (BeatTicks). Worked through: 4/4, 3/4, 2/4 and 5/4 right; 6/8 at 90 gives 60, 9/8 at 75 gives 50, 12/8 at 60 gives 40, 2/2 at 160 gives 80; 7/8 at 120 tapped in eighths gives 240. Also, src/GuitarProWizard.Core/Editing/PianoRoll/RollTapTempo.cs:9 forgets the taps after 2 seconds, so a tempo under 30 cannot be tapped at all, although 20 is allowed. R2-B08-005 is about the bar the tapped tempo goes to.",
+      "how_to_see": "Editor, piano roll, a song in 6/8 at 90. Play it, tap T on the two beats of each bar, stop: the notice and the bar say about 60.",
+      "root_cause": "The rule was written for a beat of one quarter note; the time signature of the cursor's bar is not handed to it.",
+      "fix": "Multiply the tapped beats per minute by the beat length of the cursor's bar over a quarter note (MeterGrid.BeatTicks / 960) before it is limited to 20 to 400, and name the beat in the notice, for example 'Tap tempo: 60 dotted quarters a minute (90 BPM)'. Let the taps be forgotten only after 3 seconds, the gap of a tempo of 20. Say in the guide which beat to tap. Tests beside the tap tests in PianoRollPlaybackTests: 6/8, 12/8, 2/2, 7/8 and 4/4 with known gaps, and a tempo of 24.",
+      "open_task": null,
+      "question": {
+        "text": "What does one tap stand for in 6/8, 9/8 and 12/8 when you tap a tempo?",
+        "options": [
+          "The beat you feel: a dotted quarter in 6/8, 9/8 and 12/8, a half note in 2/2",
+          "One click of the app's metronome: an eighth note in 6/8",
+          "Always a quarter note, as now, and the notice says so"
+        ],
+        "chosen": "The beat you feel: a dotted quarter in 6/8, 9/8 and 12/8, a half note in 2/2",
+        "why": "People tap their foot to the beat they feel, and the guide already says 'tap to the beat'. The notice names the note value, so nobody has to guess.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R7-H07-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a group of seven, nine, eleven or thirteen notes, swing and the groove accent skip the rest of the bar, and Quantize sees notes on the grid as off it",
+      "problem": "Inside the program such a group ends a tiny bit too early, and every later note of the bar starts that much too early. Swing, Groove and Quantize compare the start of a note with the grid and allow no such difference. After the group, off-beat notes stay straight while the rest of the song swings, and notes on the beat get no accent. Quantize moves notes that already stand on the grid, and with 'Also move written notes' it can report them as notes it could not move. The message says nothing about the skipped notes in Swing and Groove. 156 of the 1,162 songs have notes after such a group in the same bar: 67 have eighth notes that would not be swung, 77 have notes that would get no accent, and 85 have notes that Quantize to 1/16 would take as off the grid.",
+      "proof": "src/GuitarProWizard.Core/Editing/SwingCommand.cs:140 (IsOffBeat), src/GuitarProWizard.Core/Editing/GrooveCommand.cs:83 (IsOnBeat) and src/GuitarProWizard.Core/Editing/QuantizeCommand.cs:131 (QuantizeSound) and :197-199 (PlanMoves) use alphaTab's own start of the beat with a tolerance of half a tick. alphaTab cuts each note of a 7:4 group of sixteenths to 137 ticks, so the group is 959 and not 960 ticks long. Worked through: the notes at 1440, 2400 and 3360 are seen at 1439, 2399 and 3359, so none counts as an off-beat; a note at 1920 is seen at 1919, whose rest against the beat is 959 and not 0, so it gets no accent; Quantize gives all of them a shift of 1 tick. In 'Allan Holdsworth - Metal Fatigue.gp' bar 4 the note at 3360 is seen at 3351, in 'Blotted Science - Bleeding In The Brain.gp5' bar 102 a note at 8160 is seen at 8152. The right start exists already: src/GuitarProWizard.Core/Editing/PianoRoll/TupletTime.cs:20 (StartInBar), used by the piano roll only. R4-E07-002 has the same rounding for the length of bars and R4-E08-002 the same tools after a pickup; neither repair covers these places.",
+      "how_to_see": "Editor: a 4/4 bar with seven sixteenths in the time of four on beat 1 and eighth notes after it. Select the bar, Apply swing at 1/8: no note is moved, although the off-beats of a bar without the group are.",
+      "root_cause": "Three tools take the rounded start of alphaTab, although the app has a helper that counts tuplets exactly.",
+      "fix": "Use TupletTime.StartInBar as the written place of a note in IsOffBeat, IsOnBeat and both halves of Quantize; when Quantize works out the shift of the sound, compare the exact place with the grid and leave a note alone that stands on it. Build it with R4-E08-002 and R2-B03-011, which change the same lines. Tests per tool with a 7:4, a 9:8 and a 13:8 group before the notes: off-beats swing, beats get the accent, Quantize says that no note moves.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H07-005",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In old Guitar Pro songs a tempo change is lost when the same bar already has that tempo at another beat, so a part of the bar plays at the wrong tempo",
+      "problem": "A .gp3, .gp4 or .gp5 song can change the tempo more than once in a bar, for example down for one beat and back again. If the tempo it goes back to was already set earlier in the same bar, the second change is dropped when the song is read, and the slower or faster tempo goes on. 21 of the 1,162 songs lose such a mark. In 10 of them a part of a bar plays at the wrong tempo, in 4 of these up to the end of the bar; today the next bars are right in all of them. But one song, 'Racer X - Street Lethal (ver 2 by Lafit86).gp5', is right only by luck: once the known fault R5-F03-006 is repaired as planned, it plays 249 bars at 240 instead of 280. Files written from such songs have the wrong tempo too, and nothing says so.",
+      "proof": "alphaTab's Gp3To5Importer.ReadMixTableChange (AlphaTab.Importer/Gp3To5Importer.cs:1149) adds a tempo only when the bar has no mark with the same place and the same tempo yet. At that moment the place of every mark is still 0; the real place is set later in Beat.FinishTuplet (AlphaTab.Model/Beat.cs:724-726), which also takes the tempo marks off the beats, so afterwards nothing is left to repair it from. src/GuitarProWizard.Core/Loading/ScoreReader.cs:110 (Import) runs three fixers after the reader and none is about tempos, and src/GuitarProWizard.Core/Loading/TempoFixer.cs:20 only removes marks below 1. More cases: 'Yngwie Malmsteen - Disciples Of Hell.gp3' bar 38 plays 89 for 150 to the end of the bar; 'Annihilator - Stonewall.gp4' bar 109 gets 175 later than written; 'Obscura-Incarnated.gp5' bar 48. R5-F03-006 is about the first beat of the song, where the reader adds its start tempo a second time; its repair takes a mark away and would not bring these back. In the Racer X song the file starts with 280, sets 240 on the first beat and 280 again an eighth later. The last one is dropped, and only the start tempo that the reader adds a second time (AlphaTab.Importer/Gp3To5Importer.cs:141-146) brings 280 back; the planned repair removes exactly that mark.",
+      "how_to_see": "Open 'Yngwie Malmsteen - Disciples Of Hell.gp3' and play bar 38: the last beats stay at 89, although the file goes back to 150 before the bar ends.",
+      "root_cause": "alphaTab looks for double marks (the same change stored in every track) before it knows where in the bar the marks stand.",
+      "fix": "The reader class of alphaTab is internal, so repair it from the file's bytes after the import, as ConcertKeyFixer does for keys: for .gp3 to .gp5 read the tempo changes of the mix tables with their beat and add those that are missing in the bar at that place. Do it before or together with R5-F03-006, never after it, or the Racer X song gets worse. If that needs too much code, give the song a warning with the bar when a beat's tempo is missing. Report the fault to alphaTab. Test with a small .gp5 file made for it: 120 at beat 1, 60 at beat 2, 120 at beat 3 keeps three marks and plays 120 in bar 2; the same change stored in two tracks gives one mark; start tempo 280, 240 on the first beat and 280 an eighth later plays 280 from there on.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H07-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When several tracks of an old song change the tempo in the same bar, the app shows and calculates with the wrong one of these tempos",
+      "problem": "The tempo changes of a bar are kept in the order of the tracks and not in the order of time. Some parts of the app take the last one in the list as the tempo the bar ends with. In 5 of the 1,162 songs that is an earlier one: 'Death - 1000 Eyes (ver 3 by Death's Demise).gp5' plays 100 from the end of bar 86 on, but the tempo button and the Tempo window say 155, in the next bar too. The tools that turn milliseconds into note length use the wrong number as well. What you hear is right.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayLine.cs:75 (TempoAt) goes through the marks in list order and keeps the last one; src/GuitarProWizard.Core/Editing/TempoTool.cs:30, src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:108 and src/GuitarProWizard.Core/Editing/LengthByCommand.cs:75 use it. src/GuitarProWizard.Core/Editing/SongOverview.cs:278 takes the last of the list for the overview, and src/GuitarProWizard.Core/Editing/PianoRoll/RollPaintInput.cs:35 draws the ruler and the tempo line in list order. src/GuitarProWizard.Core/Music/BarInfo.cs:88 (TempoAtEnd) looks for the latest place and is right, so two answers exist for the same question. src/GuitarProWizard.Core/Loading/ScoreReader.cs:107-113 (Import) does not sort the marks. Example 'Black Sabbath - Warning.gp5' bar 177: the list holds 30 at the middle, 127 at the start, 90 at a third; the app shows 90 and plays 30. The others are 'Fates Warning - The Sorceress.gp5' bar 10, 'King Diamond - Black Horsemen (ver 3 by mr.gein).gp4' bar 16 and 'Symphony X - Through The Looking Glass (ver 4).gp4' bar 171. R1-C11-006 gives TempoAt a place in the bar but still goes through the list as it is.",
+      "how_to_see": "Open the Death song named above, put the cursor on bar 87 and open Tempo: 155. The music plays at 100.",
+      "root_cause": "alphaTab adds the marks while it reads track after track, and each part of the app trusts or does not trust the order on its own.",
+      "fix": "Sort the tempo marks of each bar by their place once in ScoreReader.Import, after alphaTab has finished the song (marks at the same place keep their order), together with the repairs of R5-F03-006 and R7-H07-005. Then all readers are right without a change. Test: a song whose bar has marks at 0.5, 0 and 0.33 comes out in the order of time, and TempoAt, TempoAtEnd and the overview give the same tempo.",
+      "open_task": null
+    }
+  ]
+}

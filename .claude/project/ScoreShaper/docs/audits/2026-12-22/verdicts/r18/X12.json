@@ -1,0 +1,26 @@
+{
+  "id": "X12",
+  "round": "r18",
+  "verdicts": {
+    "R18-X12-001": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "problem": "When notes of the same pitch lie on top of each other, each further click on the same place selects the note underneath, and after the lowest it starts at the top again. This is right when all of them overlap each other. In a row of repeated notes that each sound a little into the next one, the third click on the place where the second and third note overlap selects the first note, which has already ended there. The cursor of the score jumps to it too. Delete or a drag then hits a note you did not click. Such rows stand in 15 of the 1,162 real songs without any edit, 135 of them, and Change note durations or Humanize can make more.",
+      "how_to_see": "Open 'All That Remains - Six (ver 7 by Benzie101).gp5', Guitar 1, bar 84 in the piano roll, and click three times, not as a double-click, on the place where the second and the third of the repeated D notes overlap: the first note is selected. Or write three quarter notes of one pitch and use Change note durations with 150 percent and Let the sound overlap the next note.",
+      "fix": "Only the repeated click changes; the menu line Select note underneath and RollOperations.NoteUnderneath stay as they are, because the menu line has no click and goes from a note to the one that overlaps it. A small function in Core beside RollHitTest.TopNoteAt gets the place of the click, the clicked note and the selected note. Its stack is every note of the edited voice and of that pitch whose drawn bar lies under the click (the same rule as TopNoteAt, not a tick: a very short note is drawn wider than it sounds) and that overlaps the clicked note in time, so that neighbours in a zoomed-out view do not take turns. The stack is sorted by start; the step goes to the one before the selected note and after the first back to the last; with fewer than two notes the answer is null. SelectFromClick hands over the place of the mouse, and NoteUnderneathOfRepeatedClick uses the function. Tests: the row a, b, c clicked where only b and c lie gives c, b, c, b; three notes that all overlap give all three and then the top; a note alone gives null; two very short neighbours that do not overlap in time but touch on the screen give null.",
+      "why": "True and new for the click: followed through with a 0-1440, b 960-2400, c 1920-3360 and a click at 2100, the third click gives a. No known finding about clicks on overlapping notes covers it (R2-B11-009, R3-D03-011, R15-VS22-001 and R16-VU01-001 are other faults). Two things change. The menu line is no fault: from b the note underneath is a, and the proposed rule for it would still go back and forth between a and b. And the tick under the mouse is not enough: short notes are drawn wider than they sound, so the clicked note itself could be missing from the stack. Recounted with an own script (same voice, same pitch, ties joined): 135 such rows in 15 songs."
+    },
+    "R18-X12-002": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "problem": "You give a track a colour, or choose Colour notes by String to see which string each note is on. All notes of the piano roll change, only the dead notes, drawn as an x, stay in the plain note colour. So exactly for muted strokes you cannot see the string, and in a coloured track they look as if they belonged to something else. The bar of the same note in the velocity lane below does have the right colour. Dead notes are common on guitar: 672 of the 1,162 real songs have some, 86,861 in all.",
+      "fix": "Split the choice of the base colour out of FillColour into a small method (BaseColour: voice, then the chosen mode, then the track colour, then the usual colour) and use it in PaintDeadNote, without mixing in the loudness, because a thin line of a quiet note would become too pale. The tail of a ringing note (PaintRingTail) uses the same method. The branch for the warning colour in PaintDeadNote goes: RollPaintInput.IsOutOfRange is never true for a dead note, so it cannot run. Build it after R1-C11-005 and R1-C11-007, which change the same painter. Tests beside the other painter tests: a dead note with colour by string, with a track colour and in voice 2 is drawn in that colour, and without any choice in the usual note colour as today.",
+      "why": "True, new, and not on purpose. BR-GC10 in PIANO-ROLL-REQUIREMENTS.md only fixes the shape (a short x on the pitch of the string), FR-Q02 gives each string its own colour without an exception, BR-GF31 wants the bars of the lane in the same colour as the note, and the guide names no exception either (docs/manual/guide.md:344, 643, 1734-1737). The track colour came later (commit c7ff8573) and did not touch PaintDeadNote. One part of the fix could not work: IsOutOfRange (src/GuitarProWizard.Core/Editing/PianoRoll/RollPaintInput.cs:160) leaves dead notes out, so the proposed test for an out-of-range x in the warning colour would never pass; it is taken out. R16-U01-001 is about another colour rule. Recounted: 86,861 x signs in 672 songs (87,102 with held parts; the finding says 87,665)."
+    }
+  },
+  "extra": []
+}

@@ -1,0 +1,310 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C12-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1284607925,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:38Z",
+      "updated_at": "2026-12-23T13:35:38Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R10-L17-004: A note after a slide or a quick bend is not marked as such, and can even be counted as sure, although the guide says it is always unsure",
+    "objective": "R10-L17-004: In NoteCutter.Cut keep today's test and add one more: remember the last piece that was long enough to be a note, as long as the pieces follow each other without a gap, and mark the new note also when at least 7 frames since the start of that piece lie clearly between the two pitches. In the script clean jumps gave at most 5 such frames and slides of five or seven half steps in up to 0.15 s 8 to 15. (In slower slides a step on the way can be long enough to be a note itself; it is then the note after it that is compared, and a few stay unmarked.) A whole step quicker than 0.15 s cannot be told safely from a hammer-on, so say in the guide: 'A note that follows a slow bend or a slide is always unsure; a very quick one can look like a hammer-on.' Use this sentence together with the one of R6-G11-003. Tests: slides of five and seven half steps up and down in 0.06, 0.1 and 0.15 s are marked; jumps of one to five half steps are not; the present glide tests stay green.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L17-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.AudioAddon/NoteCutter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.AudioAddon/CrossCheck.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Audio/NoteCutterTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-L17-004 (low, functional): The guide promises that a note after a bend or a slide is always to be checked, and it was decided so. ScoreShaper notices only slow bends of one or two half steps. Slides of a fourth or a fifth are never noticed, and a whole-step bend done in a tenth of a second is not either. Such a note is then unsure without the right reason, and when the slide is very quick it can count as sure. The user does not look at it and does not learn that a slide belongs there. Fix: In NoteCutter.Cut keep today's test and add one more: remember the last piece that was long enough to be a note, as long as the pieces follow each other without a gap, and mark the new note also when at least 7 frames since the start of that piece lie clearly between the two pitches. In the script clean jumps gave at most 5 such frames and slides of five or seven half steps in up to 0.15 s 8 to 15. (In slower slides a step on the way can be long enough to be a note itself; it is then the note after it that is compared, and a few stay unmarked.) A whole step quicker than 0.15 s cannot be told safely from a hammer-on, so say in the guide: 'A note that follows a slow bend or a slide is always unsure; a very quick one can look like a hammer-on.' Use this sentence together with the one of R6-G11-003. Tests: slides of five and seven half steps up and down in 0.06, 0.1 and 0.15 s are marked; jumps of one to five half steps are not; the present glide tests stay green."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-L17-004: In NoteCutter.Cut keep today's test and add one more: remember the last piece that was long enough to be a note, as long as the pieces follow each other without a gap, and mark the new note also when at least 7 frames since the start of that piece lie clearly between the two pitches. In the script clean jumps gave at most 5 such frames and slides of five or seven half steps in up to 0.15 s 8 to 15. (In slower slides a step on the way can be long enough to be a note itself; it is then the note after it that is compared, and a few stay unmarked.) A whole step quicker than 0.15 s cannot be told safely from a hammer-on, so say in the guide: 'A note that follows a slow bend or a slide is always unsure; a very quick one can look like a hammer-on.' Use this sentence together with the one of R6-G11-003. Tests: slides of five and seven half steps up and down in 0.06, 0.1 and 0.15 s are marked; jumps of one to five half steps are not; the present glide tests stay green."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R10-L17-004: The start of the glide is forgotten as soon as a piece too short for a note comes between.",
+      "Proof R10-L17-004: src/GuitarProWizard.AudioAddon/NoteCutter.cs:51-55 (NoteCutter.Cut) compares each piece with the piece right before it, also when that one is far too short to be a note. In a glide the piece before is a half step on the way, so :54 counts only frames between two neighbouring half steps, two or three in a quick glide, and 4 are needed (:25). The comment at :42-45 promises the opposite ('even when a too short piece lies between them'). Rebuilt and run, four start notes each: whole step in 0.06 and 0.1 s: 0 of 4 marked, in 0.15 s 2 of 4, from 0.2 s on all; five and seven half steps in 0.06 to 0.3 s: 0 of 20 each. With an ideal third check the note after a slide of five half steps in 0.06 s was sure in 4 of 4 cases, after a whole step in 0.06 s in 3 of 4 (src/GuitarProWizard.AudioAddon/CrossCheck.cs:41 holds back only marked notes). tests/GuitarProWizard.Tests/Audio/NoteCutterTests.cs:88 tests only a whole step over 0.3 s. The rule is the decision AU-0192, the promise docs/manual/guide.md:2137. R6-G11-003 is about chords and piano only.",
+      "Other findings named here: R6-G11-003 = task SS-QB6-C15-C01 (The guide says that a note after a bend or slide is always unsure, but for chords and piano nothing looks for bends).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-L17-004: (R11-VM21-001; goes before the plan where the two differ) Count only the frames that follow each other without a break back from the start of the new note and forward from it, as CountFramesBetween does today, and not all frames since the start of the last long piece. As the two pitches take the middle value of the real pitch of the frames of each piece and not the rounded half tone. Seven such frames mark the note. A piece that the rule for hiss (R10-L17-001) leaves out is not a last long piece. More tests: a jump of two half steps after a note with a vibrato of 0.45 half steps is not marked; a jump of two half steps on a guitar 30 cents sharp and 30 cents flat is not marked; the slides of five and seven half steps stay marked in both tunings."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-L17-004 no longer happens. How to see it: Record single notes with quick slides over five frets and look at the notes to check: none says that it follows a bend or slide. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NoteCutterTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

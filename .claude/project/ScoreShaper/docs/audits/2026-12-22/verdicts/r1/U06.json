@@ -1,0 +1,59 @@
+{
+  "id": "U06",
+  "round": "r1",
+  "verdicts": {
+    "R1-U06-001": {
+      "verdict": "changed",
+      "severity": "high",
+      "problem": "When notes must move to other strings, each note is placed alone and nothing looks at the chord as a whole. An open A chord from a song in Eb tuning becomes 4-18-1-1-1-x (low string first) after Retune to standard, although the everyday barre chord 4-6-6-5-4-x has the same notes. The same happens with Transpose down two half steps or a capo with Keep the sound: an open A chord becomes 3-17-0-0-0-x. The song is reported as done, with the right pitches, but the chord cannot be played. The store page says every note is checked, so nothing comes out unplayable.",
+      "proof": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs:61-79 (PlaceAll): every note first stays on its own string when its pitch fits there, the others take the free string with the lowest fret (:193-202 and :217-238). A neighbour is moved only when no string at all is free, so fret 18 on a free string is chosen before moving a neighbour; no line compares the frets of one chord. Worked through with a copy of the rule. Eb tuning to standard: A x02220 gives 4-18-1-1-1-x, Am gives 4-18-1-1-0-x, C gives 14-2-1-8-0-x. Transpose -2, or capo 2 with Keep the sound: A gives 3-17-0-0-0-x, C gives 13-1-0-3-3-x, Am gives 3-13-0-0-3-x; D stays fine, and E, G and Em are refused because they are too low. Used by the batch in src/GuitarProWizard.Core/Pitch/Repitcher.cs:103 and by tuning and capo in the Editor in src/GuitarProWizard.Core/Editing/TuningCommands.cs:156. docs/manual/guide.md:2374 explains 'playable' for single notes only, and README.md:81 describes the per-note rule; the broken promise is on the store page: release/STORE-LISTING.md:492 ('every note is checked, so nothing comes out unplayable') and release/STORE-LISTING.md:714. The tests check only pitches and strings of single notes (tests/GuitarProWizard.Tests/Pitch/RepitchTests.cs:167).",
+      "fix": "In StringPlacer, when a note of a beat has to leave its string, place the whole beat again: try the string choices for the chains that start there and take the one with the smallest stretch between the fretted notes (then the lowest frets), as TabPlanner already searches for MIDI. Chains that are held from earlier beats stay. Notes of beats where nothing has to move stay as now. Update the sentence about the rule in README.md:81. Tests in RepitchTests: open A, Am and C from Eb standard and D standard to standard, with Transpose -1 and -2, and with capo 2 and Keep the sound, have a stretch of at most 4 frets; pitches as before.",
+      "why": "Tried to disprove it by running a copy of the placing rule on open chords: the unplayable results are real and do not depend on the order of the notes. Corrected: the guide defines 'playable' for single notes only, so the promise that is broken is the one on the store page (release/STORE-LISTING.md:492), and the fault also shows with Transpose, not only with Retune and a capo. No owner decision accepts such chords. High stays: a main function gives a wrong tab for everyday chords and reports the song as done; not critical, because all pitches are right."
+    },
+    "R1-U06-002": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C06-010",
+      "severity": "medium",
+      "why": "True in the code: 28 on a 5-string bass goes to the B string fret 5 and 31 to fret 8, and every note up to fret 19 moves (src/GuitarProWizard.Core/Pitch/StringPlacer.cs:67, src/GuitarProWizard.Core/Editing/TuningCommands.cs:156). It has the same root cause as R1-C06-010: strings are known by their number from the low end, and SetTuningCommand never learns at which end strings were added or removed. One repair solves both, so it is a duplicate. IMPORTANT for the kept finding: the fix of R1-C06-010 covers Keep the frets only and must be widened to Keep the sound: hand the shift (or, for a typed tuning, a match of the open pitches) to StringPlacer, which tries the old string plus the shift first; tests 4 to 5, 6 to 8 and 7 to 6 strings at the low end keep string and fret where they fit. Its title should name both choices. Medium, not high: the pitches are right, the result can be played, and docs/manual/guide.md:564-566 says that frets and strings move with Keep the sound. One claim is wrong: taking the low string away again does bring the old places back for notes up to fret 19."
+    },
+    "R1-U06-003": {
+      "verdict": "confirmed",
+      "why": "The question's answer goes through SetInstrumentCommand, which calls TrackLayout.CheckRange (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:394-410, src/GuitarProWizard.Core/Editing/TrackCommands.cs:72-85 and :339), while ChangeSoundCommand from the menu has no such check, and the question itself says only the sound changes (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:413-414). For the fix: tests/GuitarProWizard.Tests/Editing/TrackCommandTests.cs:691 pins the refusal of an E6 for a bass and must change with it."
+    },
+    "R1-U06-004": {
+      "verdict": "confirmed",
+      "why": "RefretCommand plans every beat alone (src/GuitarProWizard.Core/Editing/RefretCommand.cs:61-124). For frets 0 to 5 the middle is 2, so A3 goes to the G string fret 2 and B3 to the open B string, and a hammer-on between them is on two strings; alphaTab then switches the hammer-on off or joins it to a later note of that string (Note.cs:783-793 and :1040-1066). MovePlanner.CheckMovable holds back only ties and harmonics (src/GuitarProWizard.Core/Editing/PitchCommands.cs:513-528). The owner answer E4-0437 is about notes that cannot move and does not cover this. For the fix: when only one note of a joined pair is selected, it must stay on its string."
+    },
+    "R1-U06-005": {
+      "verdict": "confirmed",
+      "why": "The registration in src/GuitarProWizard.Core/Editing/EditorTools.cs:500-509 has neither StartWith nor ForgottenKeys, so the remembered answers win over the track's own tuning (src/GuitarProWizard.Core/Editing/ToolRunner.cs:157 and :196, src/GuitarProWizard.Core/Editing/TuningTool.cs:69 and :191). The same kind of fault was already repaired for Pitch range (QA-L11-005). Not a duplicate of R1-C08-006: other tools, other cause, other fix."
+    },
+    "R1-U06-006": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/TrackRanges.cs:36-37 and :105 lower the low limit for the track's strings but never raise the high one. A bass with a high C string (48) reaches 68 at fret 20 while the limit is 67; a mandolin (top string 76) reaches 89 at fret 13 while the limit is 88. The tests pin standard tracks only (tests/GuitarProWizard.Tests/Editing/PitchRangeTests.cs:36-42). For the fix: highest open string plus 24, at most 127."
+    },
+    "R1-U06-007": {
+      "verdict": "confirmed",
+      "why": "Checked with a copy of the pitch search and six made-up string sounds: 30.87 and 30.05 Hz are found, 29.14, 27.5, 25.96 and 24.5 Hz are not (a sound with almost only even overtones shows the octave above); with a lowest pitch of 22 Hz all are found. The guide names the limit of 30 Hz, but the app itself offers these tunings and shows a button for the string that it then cannot hear. No owner decision sets this limit; E4-0432 is about the accuracy from 70 to 1000 Hz. Medium is right."
+    },
+    "R1-U06-008": {
+      "verdict": "changed",
+      "severity": "low",
+      "proof": "src/GuitarProWizard.Core/Editing/TuningStore.cs:114 (CheckName) refuses every name of src/GuitarProWizard.Core/Editing/TuningStore.cs:117 (BuiltInNames), which collects the names for all string counts, guitars and basses. The list in the window shows only the named tunings of the same string count (src/GuitarProWizard.Core/Pitch/Tunings.cs:137, NamedFor); for six guitar strings none is called Drop A or Drop E, while seven strings give Drop A and eight give Drop E. The app even calls the six strings A1 E2 A2 D3 F#3 B3 'Drop A' itself when it names a track's tuning (Tunings.NameOf). The same name check is used by Rename and Delete (src/GuitarProWizard.Core/Editing/TuningStore.cs:66-69 and :89-94) and when the file is read at the next start (:132).",
+      "fix": "Give the built-in check the string count and refuse only the built-in names of that count (guitar and bass), plus Standard. Do it in every place that asks: Save, Rename, Delete and reading the file (the saved pitches tell the count there). With Save alone, a saved six-string Drop A would be gone at the next start and could not be deleted. Tests: Drop A can be saved with six strings, is there after a new start, can be renamed and deleted, and is refused with seven strings.",
+      "why": "The fault is real, but the proposed fix is too narrow: the same check is used by Rename, Delete and by reading the file (src/GuitarProWizard.Core/Editing/TuningStore.cs:66-69, :89-94, :132), so a name allowed only in Save would vanish at the next start."
+    },
+    "R1-U06-009": {
+      "verdict": "changed",
+      "severity": "low",
+      "how_to_see": "All settings, Filters, Tuning: Drop Bb, with a six-string song tuned A# F A# D# G C (the app calls it Drop A#): the song is left out. Library list: a bass E A D G C is shown as A standard.",
+      "fix": "In MainName turn a flat note name in front of 'standard' or behind 'Drop' into the spelling the app uses, so both spellings match (Eb standard stays the main name; D# standard still leads to it). Add E A D G C as a named bass tuning (for example Standard with high C). Tests for each name.",
+      "why": "Correct in the code: src/GuitarProWizard.Core/Pitch/Tunings.cs:53-59 lists only a few other names, :114-134 builds sharp names, and the filter compares main names (src/GuitarProWizard.Core/Library/SongFilter.cs:21 and :32). A bass 28 33 38 43 48 lies five above the low-B bass and is named A standard. Corrected: A# F A# D# G C are six strings, not seven, and the fix must keep Eb standard as it is, because that is the app's own name. Low is right: the filter's notice lists the tunings it found, so the person can see the sharp name."
+    },
+    "R1-U06-010": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/TuningCommands.cs:151-179 counts every refusal of StringPlacer as a note that is too low or too high, also when only no free string is left, and gives no place; StringPlacer has the exact text (src/GuitarProWizard.Core/Pitch/StringPlacer.cs:398 and following). Example checked: an open G chord 320003 with capo 2 needs 43, 47 and 50 on the two lowest strings only. The comment says such a clash counts as one on purpose, but the sentence the person reads is not true."
+    }
+  },
+  "extra": []
+}

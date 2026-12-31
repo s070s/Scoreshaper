@@ -1,0 +1,326 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C03-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.4664239525,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T20:06:09Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "cd153351",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:08Z",
+      "updated_at": "2026-12-26T20:45:53Z",
+      "completed_at": "2026-12-26T20:45:53Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "cd153351"
+  },
+  "task": {
+    "title": "Fix R10-VL13-001: With How alike below 100%, a bar that is quite different is left out together with a repeat, because only the whole block must be alike enough",
+    "objective": "R10-VL13-001: In PatternMatcher let two blocks match only when each pair of bars reaches the share by itself, all tracks of the pair taken together as today (for one track: the notes of that track); two empty bars are alike, an empty bar and a bar with notes are not. The shift stays one for the whole block. At 100% nothing changes. In a sample of 51 songs the setting still finds much more than 100% does: 2,695 bars at 90% (3,100 today, 2,021 at 100%). Say 'How many of the notes of each bar must match.' in the setting and the same in the guide. Tests in PatternMatcherTests and DuplicateRemoverTests: four equal bars and one other bar behind them at 75%: the four go, the other stays; the same with the other bar in front; a block in which every bar has three of four notes equal still matches at 75%; two whole parts that differ in one whole bar are both written; Find_SimilarityBelowFullFindsNearlySameBlocks stays green.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-VL13-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Analysis/PatternMatcher.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Duplicates/RepeatScanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Duplicates/PatternMatcherTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Duplicates/PatternFinderTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Analysis/SectionFinder.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-VL13-001 (medium, functional): The user sets How alike to 90% so that a riff with one changed note still counts as a repeat. ScoreShaper adds up all notes of the whole block and always takes the longest block that still reaches 90%. So when four bars are exactly the same, it takes the bar before or after them along until the 10% are used up, even when that bar has not one note in common. This bar is then left out as a repeat, and its music may stand in no new file. Example: in 'Angra - Temple Of Hate.gp' bars 88 to 92 are left out as a copy of bars 60 to 64; bars 89 to 92 are the same, but bar 88 has other chords, 0 of 6 notes are equal. In the 1,162 real songs at 90% this happens to 360 bars in 243 songs that share less than half of their notes with the bar they are said to repeat; 104 of them share none, and for 177 no bar that stays is even half alike. At 75% it is 3,524 bars in 871 songs. The report only says that the bars were left out as a copy. Fix: In PatternMatcher let two blocks match only when each pair of bars reaches the share by itself, all tracks of the pair taken together as today (for one track: the notes of that track); two empty bars are alike, an empty bar and a bar with notes are not. The shift stays one for the whole block. At 100% nothing changes. In a sample of 51 songs the setting still finds much more than 100% does: 2,695 bars at 90% (3,100 today, 2,021 at 100%). Say 'How many of the notes of each bar must match.' in the setting and the same in the guide. Tests in PatternMatcherTests and DuplicateRemoverTests: four equal bars and one other bar behind them at 75%: the four go, the other stays; the same with the other bar in front; a block in which every bar has three of four notes equal still matches at 75%; two whole parts that differ in one whole bar are both written; Find_SimilarityBelowFullFindsNearlySameBlocks stays green."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-VL13-001: In PatternMatcher let two blocks match only when each pair of bars reaches the share by itself, all tracks of the pair taken together as today (for one track: the notes of that track); two empty bars are alike, an empty bar and a bar with notes are not. The shift stays one for the whole block. At 100% nothing changes. In a sample of 51 songs the setting still finds much more than 100% does: 2,695 bars at 90% (3,100 today, 2,021 at 100%). Say 'How many of the notes of each bar must match.' in the setting and the same in the guide. Tests in PatternMatcherTests and DuplicateRemoverTests: four equal bars and one other bar behind them at 75%: the four go, the other stays; the same with the other bar in front; a block in which every bar has three of four notes equal still matches at 75%; two whole parts that differ in one whole bar are both written; Find_SimilarityBelowFullFindsNearlySameBlocks stays green."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R10-VL13-001: The share of equal notes is asked for the block as a whole, and the search takes the longest block, so equal bars pay for a bar that is different.",
+      "Proof R10-VL13-001: src/GuitarProWizard.Core/Analysis/PatternMatcher.cs:108-134 (CompareAllTracks) adds the matched notes and all notes over every bar of the block and asks once, at line 134, whether the sum is alike enough (IsSimilarEnough, line 157); line 65 does the same for one track. No bar is looked at alone. src/GuitarProWizard.Core/Duplicates/RepeatScanner.cs:75 (FindLongestRepeatAt) starts with the longest length, so a block grows as far as the share allows. Worked out from the files, equal notes of all notes bar by bar: Angra bars 88-92 against 60-64: 0/6, 18/18, 16/16, 18/18, 16/16, together 68/74 = 91.9%. 'Testament - True American Hate (ver 2 by EvandroJGC).gp5' bars 78-86 against 9-17: together 615/667 = 92.2%, bar 86 alone 0/45 (a solo starts there); at 100% only bars 78-82 go. 'Death - Scavenger Of Human Sorrow (ver 2).gp4' bars 25-30 against 7-12: 93.9%, bar 30 alone 9/29. 306 of the 360 bars stand at the start or the end of their block. The setting (src/GuitarProWizard.App/SettingsPage.xaml:387) and the guide (docs/manual/guide.md:2201) say only 'How many of the notes must match'. The tests (tests/GuitarProWizard.Tests/Duplicates/PatternMatcherTests.cs:107, tests/GuitarProWizard.Tests/Duplicates/PatternFinderTests.cs:104) have only bars that are each alike enough, so nothing holds today's behaviour on purpose. The same sum decides about whole parts (src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs:255) and section names (src/GuitarProWizard.Core/Analysis/SectionFinder.cs:224). R9-K06-001 is about the copy that is compared (first or last), not about the bars inside a block.",
+      "Other findings named here: R9-K06-001 = task SS-QB9-C02-B01 (With Which repeats = Last and How alike below 100%, bars or parts are left out as a repeat of music that is less alike than asked).",
+      "Settled (R10-VL13-001): What must be alike enough when How alike is below 100%? -> Every bar by itself, all tracks together (It is one simple rule that can be said in the setting, and no bar can go that is not alike. The second leaves a different bar in the middle out. The third goes against the guide, which says that all tracks are compared together, and one changed note in a bar of eight would already keep the bar at 90%.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-VL13-001 no longer happens. How to see it: Set How alike to 90%, choose the preset 'Whole songs, repeats left out', process 'Angra - Temple Of Hate.gp' and look for the chords of bar 88 in the new file: they are not there. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PatternMatcherTests|FullyQualifiedName~DuplicateRemoverTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

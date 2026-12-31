@@ -1,0 +1,321 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB14-C09-C09",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1632435269,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB14-C09-C05"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T01:39:43Z",
+      "updated_at": "2026-12-24T01:39:43Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R14-U05-002: With 'Multi-bar rests' on, a long rest unfolds into all its empty bars when the music reaches it, so the number to count is gone and the next…",
+    "objective": "R14-U05-002: While the song plays, keep rests closed. EditorScreen gets a switch (for example KeepsRestsClosed) that EditorTransport sets wherever IsPlaying becomes true and takes back in Pause, which Stop calls too; while it is on, OpenRunStart answers -1 and the function handed to EditorPage gives -1, a bar that lies in no rest. A take from a MIDI keyboard into the score leaves the switch off, because its notes are written there. At Pause the rest under the cursor opens as today; ShowCursor must then be asked again after the new drawing, because the bar can now lie further down. The closed box has only the place of its first bar, so EditorOverlay.Playing takes, for a bar without a box of its own, the last box before it in the same line; the rest ends before the next box of the line or at the line's LastBar, so no second look at MultiBarRestRuns is needed. The play line stands in the box at the part of the rest that has passed (bars done plus the place in the bar, divided by the bars of the rest), or the whole box is coloured with Play line as a bar. EditorTransport.Tick must also answer true when only the bar inside the closed rest changes, as it does today through the beats. ShowCursor needs no change, because a line already counts all bars of a closed rest. Build it after R14-Q12-003, which changes the same window: with this switch on, its words 'the rest under the cursor counts with all its bars' do not apply, and its rule that a window never begins inside a closed rest moves the page to the first bar of the rest when Play starts in the middle of one. Add to the guide's line on Multi-bar rests: 'While the song plays, rests stay closed.' Tests in Stage3MultiBarRestTests: a song with notes in bar 1, rests in bars 2 to 17 and notes after it, playing: ticks in bars 1, 2, 10 and 18 leave the same lines and ask for no new drawing, and the overlay has a play line inside the box in bar 10, further right than in bar 3; after Pause in bar 10 the rest is open and bar 10 is in view; Play from bar 10 closes it again; while recording into the score it opens as today.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-U05-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPage.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3MultiBarRestTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R14-U05-002 (low, ux): A band musician switches on Multi-bar rests, so that a rest of 16 bars is one box with the number 16 and the next entry stands right beside it. During Play the page changes by itself in exactly this place. When the play line reaches the rest, the box is replaced by 16 empty bars, about four lines. The number is gone, and the notes he has to get ready for move down several lines or off the page. When the rest is over, the empty bars fold up again and everything jumps back, just as he starts to play. In The Ninja the bass and the drums rest from bar 1 to 16, so it happens at the very start. Counted in the 1,162 songs with each track shown alone: 4,005 tracks in 977 songs have a rest of 8 bars or more with music after it, and 2,476 tracks in 725 songs one of 16 or more. The choice is off at first. Fix: While the song plays, keep rests closed. EditorScreen gets a switch (for example KeepsRestsClosed) that EditorTransport sets wherever IsPlaying becomes true and takes back in Pause, which Stop calls too; while it is on, OpenRunStart answers -1 and the function handed to EditorPage gives -1, a bar that lies in no rest. A take from a MIDI keyboard into the score leaves the switch off, because its notes are written there. At Pause the rest under the cursor opens as today; ShowCursor must then be asked again after the new drawing, because the bar can now lie further down. The closed box has only the place of its first bar, so EditorOverlay.Playing takes, for a bar without a box of its own, the last box before it in the same line; the rest ends before the next box of the line or at the line's LastBar, so no second look at MultiBarRestRuns is needed. The play line stands in the box at the part of the rest that has passed (bars done plus the place in the bar, divided by the bars of the rest), or the whole box is coloured with Play line as a bar. EditorTransport.Tick must also answer true when only the bar inside the closed rest changes, as it does today through the beats. ShowCursor needs no change, because a line already counts all bars of a closed rest. Build it after R14-Q12-003, which changes the same window: with this switch on, its words 'the rest under the cursor counts with all its bars' do not apply, and its rule that a window never begins inside a closed rest moves the page to the first bar of the rest when Play starts in the middle of one. Add to the guide's line on Multi-bar rests: 'While the song plays, rests stay closed.' Tests in Stage3MultiBarRestTests: a song with notes in bar 1, rests in bars 2 to 17 and notes after it, playing: ticks in bars 1, 2, 10 and 18 leave the same lines and ask for no new drawing, and the overlay has a play line inside the box in bar 10, further right than in bar 3; after Pause in bar 10 the rest is open and bar 10 is in view; Play from bar 10 closes it again; while recording into the score it opens as today."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R14-U05-002: While the song plays, keep rests closed. EditorScreen gets a switch (for example KeepsRestsClosed) that EditorTransport sets wherever IsPlaying becomes true and takes back in Pause, which Stop calls too; while it is on, OpenRunStart answers -1 and the function handed to EditorPage gives -1, a bar that lies in no rest. A take from a MIDI keyboard into the score leaves the switch off, because its notes are written there. At Pause the rest under the cursor opens as today; ShowCursor must then be asked again after the new drawing, because the bar can now lie further down. The closed box has only the place of its first bar, so EditorOverlay.Playing takes, for a bar without a box of its own, the last box before it in the same line; the rest ends before the next box of the line or at the line's LastBar, so no second look at MultiBarRestRuns is needed. The play line stands in the box at the part of the rest that has passed (bars done plus the place in the bar, divided by the bars of the rest), or the whole box is coloured with Play line as a bar. EditorTransport.Tick must also answer true when only the bar inside the closed rest changes, as it does today through the beats. ShowCursor needs no change, because a line already counts all bars of a closed rest. Build it after R14-Q12-003, which changes the same window: with this switch on, its words 'the rest under the cursor counts with all its bars' do not apply, and its rule that a window never begins inside a closed rest moves the page to the first bar of the rest when Play starts in the middle of one. Add to the guide's line on Multi-bar rests: 'While the song plays, rests stay closed.' Tests in Stage3MultiBarRestTests: a song with notes in bar 1, rests in bars 2 to 17 and notes after it, playing: ticks in bars 1, 2, 10 and 18 leave the same lines and ask for no new drawing, and the overlay has a play line inside the box in bar 10, further right than in bar 3; after Pause in bar 10 the rest is open and bar 10 is in view; Play from bar 10 closes it again; while recording into the score it opens as today."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB14-C09-C05: this fix stands on it.",
+      "R14-U05-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R14-U05-002: The rest opens for the cursor so that it can be edited, and the play line moves the same cursor.",
+      "Proof R14-U05-002: src/GuitarProWizard.Core/Editing/EditorTransport.cs:436-445 (Tick) moves the cursor with the sound, so it enters the rest. src/GuitarProWizard.Core/Editing/EditorScreen.cs:364-377 (OpenRunChanged, OpenRunStart) looks only at the cursor's bar and does not know whether the song plays. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1701-1707 (UpdateOverlay) sees IsRedrawDue and draws the music again; src/GuitarProWizard.Core/Editing/EditorScreen.cs:538-542 (Draw) forgets the page, and src/GuitarProWizard.Core/Editing/EditorPage.cs draws the run of the cursor's bar bar by bar. With The Ninja, bass alone: in bar 1 OpenRunStart is 0, so bars 1 to 16 are drawn one by one; at bar 17 it is -1, so they become one box. The guide says that the bars under the cursor open (docs/manual/guide.md:666), which is needed for typing and says nothing about playing. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3MultiBarRestTests.cs:78 opens and closes a rest by moving the cursor only; no test plays. R14-Q12-003 is about the number of bars taken for the page and its number at the page's edge; its repair keeps the opening.",
+      "Other findings named here: R14-Q12-003 = task SS-QB14-C09-C05 (With 'Multi-bar rests' on, a track with long rests ends after a few lines on the page, and its last rest shows too small a number, such as 4 instead of 16).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R14-U05-002 no longer happens. How to see it: Open The Ninja, show only the bass, switch on View > Multi-bar rests, put the cursor in bar 17 and note that bars 1 to 16 are one box. Press Play from bar 1: the box unfolds into 16 empty bars, and at bar 17 it folds up again. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3MultiBarRestTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

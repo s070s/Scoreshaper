@@ -1,0 +1,68 @@
+{
+  "id": "U01",
+  "round": "r16",
+  "checked": [
+    "The birthday journey, first step to last, with the songs at places 379 (Emmure - Demons With Ryu.gp5), 670 (Meshuggah - Bleed.gp5), 961 (Savatage - When The Crowds Are Gone.gp5) and 90 (Angra - Rebirth (ver 2).gp4), with their real bars, tempos, repeats, sections, tracks, frets and ties from the shared song reader",
+    "Which song can be managed: the level rule of SongLevel.cs worked out for each whole song and for each track alone; the easiest to manage is the Rhythm Guitar of Savatage (frets 0 to 12, normal tuning, level 2 alone, the whole song about 5)",
+    "One track: Delete track, the Parts window, New part, Export with parts, and the track rule of the settings pages (guide)",
+    "Easier: Clear techniques, Soloize and Grace notes read with their commands; the muted notes of the four songs and of all 1,162 songs counted",
+    "Slower: Tempo, Tempo changes, Tempo ramp and the practice speeds of a run (TempoScaler.cs), held against the tempo marks of Savatage in bars 80 to 87",
+    "Shorter and another ending: Delete bars, Trim empty end, Insert bars, Repeat, Ending, Fermata, Barline and Duplicate section, with the ties over the bar lines of Savatage and its repeat in bars 59 to 75",
+    "The friend's name in the title: Song information, the heading of the Editor, the heading of the sheet and the file names that each export suggests",
+    "One page in large notes: the Print and Export windows and the sheet code behind them (SheetWriter, PagePlanner, SheetRenderer)",
+    "The sound file: Export as audio, its window, its file name and folder, what it plays (EditorTransport.ExportStart) and how a fermata is held (FermataHold.cs)",
+    "Sending the song and the last evening: Save, Save as, Save a copy, Export a second time, Undo",
+    "The guide's quick starts, the chapters on the Editor's songs, tracks, marks on notes, bars, printing and exports, the settings reference and the presets"
+  ],
+  "already_known": [
+    "R1-C13-004: after the friend's name is written into the title, the Editor's heading and the suggested name of the sound file still have the old title (Export as audio reads the same SongTitle)",
+    "R1-U03-001 and R10-U01-001: large notes cannot be had from Print or Export, and Large often prints no larger",
+    "R1-U03-004: artist, words and music are not on the printed page",
+    "R1-C04-006: some letters in a title print as empty boxes",
+    "R6-U03-001, R2-B03-002 and R9-VU04-001: printing some bars, or deleting bars, is refused because of a held note of another track",
+    "R1-C06-002: deleting the empty bars 1 to 12 in front of the Rhythm Guitar loses the tempo 66",
+    "R7-U08-002, R3-D09-006 and R4-E09-007: the tempo changes inside bars 80 to 86 of Savatage cannot be taken off, are not counted, and break a tempo ramp",
+    "R2-B14-007: the Tempo window opens with a changed number (rounded, and never under 20 although Savatage has a mark of 10)",
+    "R5-U04-002, R1-C06-012 and R11-VM02-001: first and second endings while bars are deleted or written",
+    "R10-L04-004: Duplicate section of 'Chorus' in Savatage makes a second 'Chorus 2'",
+    "R5-F06-003: Duplicate section leaves out the fermata",
+    "R2-B03-004, R16-T01-001 and R1-C07-006: grace notes that cannot be taken off cleanly, and their two names the wrong way round",
+    "R1-C07-007, R10-L06-001 and R14-Q19-004: other faults of Clear techniques",
+    "R7-H06-006: the level counts the techniques of all tracks",
+    "R10-U01-003, R14-Q09-002 and R15-U03-002: names and folders of a second export and of Save as",
+    "R7-U10-005: two tracks called 'Guitarra' in Angra cannot be told apart",
+    "R1-C01-002: 'Introdu??o' in Angra",
+    "R3-U04-004: a long notice of the song blocks a new title"
+  ],
+  "not_checked": [
+    "Whether the page really comes out as one page, and how large the notes look on paper: only the running app shows it",
+    "The sound of the exported file and whether a certain phone plays it",
+    "The windows as they look on the screen, and how long each step takes",
+    "The guide's chapters on the piano roll, the score tools and the audio add-on were not read line by line, because the journey does not go through them"
+  ],
+  "findings": [
+    {
+      "id": "R16-U01-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Clear techniques turns muted hits (x) into real ringing notes, although the run setting that leaves out playing techniques keeps them muted",
+      "problem": "A beginner who wants an easier piece selects the track and chooses Edit, Clear techniques. Slides, bends and vibrato go, as hoped. But every x, a muted 'chk' of the strings without a pitch, becomes a normal note on the fret that happens to be stored behind the x. In the Rhythm Guitar of Savatage - When The Crowds Are Gone the muted strokes in bars 16 and 36 become a ringing chord of the open strings A, D and G between the real chords, so the piece sounds wrong and has more notes to play than before. No message says that muted hits changed. In a run ScoreShaper does the opposite: with Playing techniques switched off, muted notes stay muted. Of the 1,162 real songs 672 have such hits on their guitars and basses, 86,861 in all, and 385 songs have twenty or more. Undo brings them back, if the user hears it in time.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs:20 (Write) goes through the selected notes and sets note.IsDead = false at src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs:34; string and fret stay, so the note is then an ordinary note. src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs:43 (HasATechnique) counts an x as a technique through src/GuitarProWizard.Core/Editing/NoteFilter.cs:308. Sound: alphaTab 1.8.4, AlphaTab.Midi/MidiFileGenerator.cs:1208 (_getNoteDuration) cuts a dead note to a short fixed length; without the mark the note gets the length of its beat. The other way in the same program: src/GuitarProWizard.Core/Building/OptionalContentFilter.cs:109 (ClearNoteTechniques) takes the same marks off and leaves IsDead alone; app commit 4342bce1 (14 December 2026, 'turning Playing techniques off keeps muted notes muted') took that line out on purpose, and tests/GuitarProWizard.Tests/Building/OptionalContentFilterTests.cs:26 holds it. Clear techniques was built one day later (27e024f3) with the line in it. Its own summary says 'the notes themselves stay' (src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs:6). The test at tests/GuitarProWizard.Tests/Editing/Stage2/SelectAndClearTechniqueTests.cs:57 runs through all marks of the filter, the dead note at line 24 among them, so the present behaviour is tested, but only as one entry of a list. The owner's decision E2-0419 asks for a line that removes all technique marks and does not name muted notes. Real values: Savatage, Rhythm Guitar, bar 16, two chords of 1/8 with x on strings 4, 3 and 2 (counted from the lowest), stored fret 0, pitches 55, 50 and 45; the same in bar 36, and three muted grace notes each in bars 14 and 34: 18 in all. Counted over the folder with the shared song reader (notes of string tracks, held parts left out): 51,030 of the 86,861 have fret 0 behind the x, the others another fret; 'Rage Against The Machine-Killing in the Name.gp' alone has 4,144. R1-C07-007 is about marks that the tool leaves on and compares it with the same list of the run, but does not see this difference; R8-U05-001 and R11-VM18-003 are the same harm in the Pattern library and in MusicXML.",
+      "how_to_see": "1. Open 'Savatage - When The Crowds Are Gone.gp5' in the Editor and go to the track Rhythm Guitar, bar 16. The third and the eighth stroke of the bar are three x each. 2. Select the bar and choose Edit, Clear techniques. 3. The x are now 0 0 0, and Play sounds the open strings.",
+      "root_cause": "The tool takes off everything that Select by criteria calls a technique. An x is in that list because one must be able to look for it, but it says what is played (no pitch), not how a pitch is played.",
+      "fix": "Build it with R1-C07-007 (SS-QB-C07-B04). Take note.IsDead = false out of ClearTechniquesCommand.Write, and leave NoteTechnique.Dead out in HasATechnique, as Tie is left out now. Dead note (Ctrl+H) and the Technique list in Details stay the way to change an x. When all selected notes are x without another mark, refuse with 'Muted hits (x) stay as they are. Use Dead note in the Note menu to change them.' in place of 'The selected notes have no technique marks.' NoteFilter.TechniquesOf keeps the x, so Select by criteria still finds it. Guide, docs/manual/guide.md:442: 'the notes, muted hits (x), texts and lyrics stay'. Tests in SelectAndClearTechniqueTests: take the dead note out of the cases of the clear test only, not of the select test; an x with palm mute loses the palm mute and stays an x; a selection with an x and a bent note clears the bend and keeps the x; only x selected gives the sentence and no undo step; Undo gives the same song.",
+      "question": {
+        "text": "What should Clear techniques do with a muted hit (x)?",
+        "options": [
+          "Leave it muted, as a run does when Playing techniques is off",
+          "Turn it into a normal note, as now, and say in the message how many"
+        ],
+        "chosen": "Leave it muted, as a run does when Playing techniques is off",
+        "why": "The program has already settled the same question this way for runs. The fret behind an x is often 0 and was never meant to be heard, and the Dead note line is there for who wants to change it.",
+        "owner_question": false
+      }
+    }
+  ]
+}

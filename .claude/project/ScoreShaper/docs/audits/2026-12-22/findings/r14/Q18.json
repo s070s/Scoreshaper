@@ -1,0 +1,73 @@
+{
+  "id": "Q18",
+  "round": "r14",
+  "checked": [
+    "All 87 findings of round 13 read with proof and planned fix; for most of them the mistake was named and searched for in the rest of the code (see not_checked for the ones left)",
+    "Endless loops (R13-P20-001): the while loops found in the bar, rhythm, rest, layout, simile, chunk, text tab, PDF and piano roll code; no further one can hang",
+    "Marks lost with rests (R13-VP05-001, R13-P06-001, R13-P07-001, R13-P18-002): Half/double time, Displace, Delete empty rests, Merge voices, Double staff and One staff, New track, Join, Clear bars, tidying of the sheets",
+    "Dead slaps taken for a rest (R13-VP21-002): every place in Core that asks whether a beat has notes",
+    "Held notes: Flam, Grace note, Remap pitches on drums, Paste, Hi-hat state and Rim shot; Flam goes to the first part of a held hit and is right",
+    "Loose slides, hammer-ons and let ring after notes are taken out (R13-P10-001, R13-P10-002): every place that calls RemoveNote",
+    "File.Exists and Directory.Exists on a drive that is away (R13-U10-001, R13-VU10-001); one folder that cannot be opened (R13-P14-001, R13-VP15-001); lists of file endings (R13-P18-003)",
+    "Names that differ only in capitals (R13-P09-003, R13-P17-001), Enter in name boxes (R13-P18-001), questions before a delete (R13-VU06-001), the choice in lists after save, rename and delete (R13-P09-001): Parts, Tuning, saved presets and the saved items of the tool windows",
+    "Copies of beats and notes that miss a field (R13-VP21-001); work beside the window that shows nothing (R13-P13-003); errors of a busy file called damage (R13-U10-003): sound bank and Audio page result",
+    "Tooltips over a surface one clicks on (R13-U09-005) and fixed colours in the controls that draw themselves (R13-U09-004)"
+  ],
+  "already_known": [
+    "R1-C02-009", "R1-C03-001", "R1-C06-013", "R1-C06-016", "R1-C08-004", "R1-C14-011", "R1-C15-016", "R1-C17-001", "R1-C18-013",
+    "R2-B04-004", "R2-B17-002", "R3-D02-001", "R3-D02-002", "R3-D02-004", "R3-U05-002", "R4-E05-002", "R4-E14-005", "R4-U03-002",
+    "R5-F01-003", "R5-F07-003", "R5-U03-001", "R6-G16-001", "R6-G16-002", "R7-H20-002", "R9-K09-002", "R10-L05-002", "R10-VL05-001",
+    "R11-M02-001", "R11-M07-004", "R11-U08-001", "R12-N09-005", "R12-VU05-001"
+  ],
+  "not_checked": [
+    "Nothing was seen in the running program: all proofs are from reading the code",
+    "The findings about recording over repeats, the Tuner, the length and loudness of sound files and the Speed trainer (R13-U05, R13-U06, R13-U08) were read, but their brothers were looked for only by name in the code, not followed line by line",
+    "The wording of the Demo and of 'Catalogue only' (R13-U01, R13-VU01) was not searched again in every text",
+    "Chosen but not followed to the end: a text such as 'Fade out' on the last rest is dropped when Half time pushes music to the end of the song; it needs music without triplets up to the end and was found possible in 3 of 1,162 songs only, so it is not written as a finding",
+    "Wrong reasons in refusals (R13-P19-001) and checks between two steps of one command (R13-U04-001) were looked at only in the commands named above"
+  ],
+  "findings": [
+    {
+      "id": "R14-Q18-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Remap pitches on drums changes only the selected part of a held hit: a crash that rings into the next bar becomes two different drums, and the next edit there makes a second hit of it",
+      "problem": "In many drum tracks a cymbal is held into the next bar with a tie. Select one bar and let Remap pitches turn the crash into another cymbal. Only the part in the selected bar changes. The held part in the next bar stays the old crash, tied to another drum. At first you hear one hit, but as soon as a note is added, deleted or changed in one of the two bars, the tie is dropped and the old crash is struck there: one hit has become two. No message says so. In the .gp and .gpx songs of the input folder 547 drum hits in 39 songs are held over a bar line; in older files there are more.",
+      "proof": "Brother of R13-VP06-001 (Hi-hat state and Rim shot); its repair is made in DrumVariantCommand and does not reach this command. src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs:72-75 (DrumNotes) takes the notes from src/GuitarProWizard.Core/Editing/PitchCommands.cs:479-510 (MovePlanner.CollectNotes), which gives exactly the selected notes and does not look for the other parts of a tie. src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs:44 (Apply) then writes PercussionArticulation on these notes only; ties are not looked at and nothing is said. The bars are not finished there, so IsTieDestination of the held part stays and playback still gives one hit. The next edit of the notes in one of the two bars ends in src/GuitarProWizard.Core/Editing/BarRules.cs:100-133 (LinkTies, TieOriginOf): a drum staff has no strings, so the start of the tie is looked for by RealValue, which for a drum is its place in the drum list; the beat before now has another place, no start is found and IsTieDestination becomes false: the old drum is struck. Real place: 'AC_DC-T.N.T.-03-28-2026.gp', drum track, crash 57 on the fifth beat of bar 27, held into bar 28; remap bar 27 only. The tools for loudness do it right: src/GuitarProWizard.Core/Editing/VelocityCommands.cs:33 (VelocityNotes.Collect) goes to the first part of the tie. R2-B04-004 plans to let the Pitch box of Details use this command or one like it, so it would get the same fault. R4-E08-004 is about interval rules on held notes of pitched tracks.",
+      "how_to_see": "Open AC_DC-T.N.T., go to the drum track, select bar 27, Tools > Remap pitches, let the crash (57) become another cymbal of the kit. Bar 28 still shows the old crash, tied. Add or delete a hit in bar 27 or 28: the tie is gone and the old crash is struck in bar 28.",
+      "root_cause": "The command treats each written note as a hit of its own, although a held hit is written as several notes.",
+      "fix": "In RemapDrumsCommand work on whole held hits, with the same helper that the repair of R13-VP06-001 makes for DrumVariantCommand: from each selected note take all parts of its tie, work out the new drum once from the first part, and write it on every part. When one part cannot change (the drum is missing in the kit, or its beat would have the drum twice), leave the whole hit and name it, as today for a single hit. The rows of the window count the parts of one hit as today. Use the same helper for the new drum command of Details (R2-B04-004). Tests: a crash held over a bar line with only the first bar selected, with only the second and with both: both parts are the new drum, the tie is there, one hit is played, also after another edit in the second bar; Undo gives the same bytes; a held part whose beat already has the new drum leaves both parts and names the bar.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q18-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The tooltip of the Chord box grid lies over the cells you want to click",
+      "problem": "In the Chord box window you draw a chord by clicking the cells of a small grid. When the mouse rests on the grid for a moment while you look for the right cell, a box with three sentences opens right under the pointer. It is wider than the whole grid of a six-string guitar and as high as more than two of its five fret rows, so it hides the cells below, and it stays while you go on over the grid. You must leave the grid to get rid of it.",
+      "proof": "Brother of R13-U09-005 (fretboard, keyboard, bend and whammy graph); its repair sets the place of the tooltip on FretboardView, PianoView and BendGraphControl only. src/GuitarProWizard.App/ChordBoxWindow.xaml:31-32 sets one ToolTip for the whole ChordBoxGrid: 'Click a cell to set a dot, and again to remove it. Click above the nut for an open or a muted string. Arrow keys move, Space clicks.' No ToolTipService.Placement is set there or in ChordBoxWindow.xaml.cs, so WPF opens it at the mouse and keeps it until the mouse leaves the control. Size: the tooltip of the theme is at most 320 wide and wraps (numbers in R13-U09-005: 84 letters are two lines, about 50 units); this text has more than 130 letters, so three or four lines, about 65 to 80 units. The grid: src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:155-157, cells of 36 by 30, a row of 28 above the nut and 40 at the left (MeasureOverride), so for six strings 256 wide and 178 high. The chord box grid is the only other surface with a sentence of its own that one clicks point by point; the strip of notes in the results is only 40 high and stands at the lower edge.",
+      "how_to_see": "Put the cursor on a guitar beat, open the Chord box window and rest the mouse on the second fret row for a second.",
+      "root_cause": "One tooltip for the whole drawing surface, at the default place under the mouse.",
+      "fix": "Do it together with R13-U09-005: set ToolTipService.Placement to Top (or Right) on BoxGrid in ChordBoxWindow.xaml, so the sentences stand beside the grid. No unit test; look at it once in the running app with the largest mouse pointer.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q18-003",
+      "area": "data-loss",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Delete empty rests also takes out second voices that hold texts, chord names, sound changes or slapped strings, without a word",
+      "problem": "Delete empty rests promises to take out voices 2 to 4 that hold nothing but rests. It looks only for notes. A second voice of rests goes even when a text, a chord name, a syllable, or a change of sound, volume or pan stands on one of its rests, and so does a voice in which the player only slaps the strings, which is heard. All of it is gone, and nothing says so; Undo brings it back. It is rare: in the 1,162 songs of the input folder two songs have such marks on a second voice of rests, 'Nevermore - The River Dragon Has Come' (42 texts, which also stand in the first voice) and 'Blotted Science - Vermicular Asphyxiation' (sound and pan changes in bar 134).",
+      "proof": "Brother of R13-VP05-001 (Merge tracks as voices drops the texts on bars of rest) and R13-VP21-002 (a dead slap taken for a rest); neither repair reaches it: the list of places in R13-VP21-002 does not name VoiceRests, and the shared helper of R3-D02-002 and R5-U03-001 is called in other commands. src/GuitarProWizard.Core/Editing/VoiceRests.cs:9 (IsRestOnly) is true when every beat of the voice has Notes.Count == 0; Text, ChordId, Lyrics, Automations and DeadSlapped are not asked. src/GuitarProWizard.Core/Editing/VoiceRests.cs:41-44 (DeleteEmptyRestsCommand.Apply) removes that voice with its beats, and :58 returns the result without a message. The Editor lets the person write a text on such a rest: src/GuitarProWizard.Core/Editing/BeatTextTool.cs (SetBeatTextCommand) asks only for a beat at the cursor. alphaTab does not count a slapped beat as a rest (Beat.IsRest asks for DeadSlapped) and plays it. The same function decides what View > Hide empty rests hides (src/GuitarProWizard.Core/Editing/EditorPage.cs:303), so there a slap in a second voice is played but not seen. Merge tracks as voices asks the same question for a whole bar in src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:165 (MoveVoices), so a joined bar of only slaps is replaced by an empty voice there. R4-E09-001 (ties of later voices) and R5-F17-001 (only the first track) are about other faults of the command. The tests (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceLockTests.cs:203-234) have plain rests only.",
+      "how_to_see": "Add voice on a bar, put the cursor on the rest of voice 2, write a text there, then Voice > Delete empty rests: the text is gone and nothing says so.",
+      "root_cause": "The question 'is this voice empty?' is answered by the notes alone.",
+      "fix": "Split the question. A voice counts as empty for Delete empty rests only when no beat has a note, a dead slap (the shared question of R13-VP21-002), a text, a chord name, a syllable or an automation of its own. A voice that is kept for such a mark is named: 'Bar 5 keeps voice 2: a text or a sound change stands on its rests.' Hide empty rests and MergeTracksAsVoicesCommand.MoveVoices only need the part about the dead slap; the marks there are covered by R13-VP05-001. Build it with R4-E09-001 and R5-F17-001, which change the same method. Tests: a voice 2 of rests with a text, one with a sound change and one with a dead slap stay and the bar is named; a plain one goes; Undo gives the same bytes.",
+      "open_task": null
+    }
+  ]
+}

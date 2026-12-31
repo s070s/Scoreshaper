@@ -1,0 +1,93 @@
+{
+  "id": "U01",
+  "round": "r10",
+  "checked": [
+    "Songs of the walk: 292 (Deftones, My Own Summer), 583 (Limp Bizkit, Take A Look Around), 874 (Queensryche, The Killing Words), 3 (AC/DC, Dirty Deeds Done Dirt Cheap), with their real tracks, tunings, sections, tempos and repeats",
+    "First start and front page in the Demo and in the full version: texts of the drop zone, preset list, count line, notices after Preview and Process, results, quick starts, guide chapters First start, Demo and Full, Questions and answers",
+    "Own part for each friend: presets with one file per track or family, tick boxes on the Tracks page and the rule they write, file and folder names of the real track names",
+    "The refrain only: section presets, how the four songs are cut, repeats left out before and after the cut, parts of instruments that rest in the refrain, selected bars in Export, Print and Export as audio",
+    "A slower version: Speeds (%), names, sheet heading and tempo of the slow files, slow files opened in the Editor again",
+    "A sheet with big numbers: Printed sheets > Note size Large, Tab only, Fit at least 2 bars per line, followed through SheetWriter, SheetRenderer and PagePlanner; staff height of Normal and Large worked out for all 4,705 guitar and bass tracks of the 1,162 songs and for their 41,486 named sections",
+    "A sound file for the car: Export as audio, its window, names, folder, solo and mute, selected bars, taken names, and the greyed line with its reason in the Demo",
+    "The friend's other tuning: Retune in a run (Standard for guitar and bass worked out for all songs) and the Tuning window with fewer strings and with both answers for all 293 basses with more than 4 strings and all 607 guitars with more than 6 strings",
+    "Every place where the program asks whether it is the Demo, with the sentence each one shows"
+  ],
+  "already_known": [
+    "R1-C16-003 (Demo texts do not name Export, Print and audio as missing)",
+    "R1-U01-007 (from the Demo to the full version)",
+    "R1-U03-001 (Editor print and PDF ignore Large, Letter and Tab only)",
+    "R1-U02-003 (second run with other settings into the same save folder)",
+    "R1-C06-010 (a low string added or removed moves every note to another string)",
+    "R2-U06-003 (a dead note stops a new tuning: the bass of song 583, bar 36)",
+    "R7-H09-005 (most songs in lower tunings fail at Retune; counted again here: 685 of 1,162 with Standard for guitar and bass)",
+    "R8-U02-001 (a song fails because of a track that is taken out anyway)",
+    "R8-U02-002 (tracks chosen with the boxes are missing in songs that name them differently)",
+    "R5-U02-001 (ticking Guitar 1 also keeps Guitar 10)",
+    "R7-H09-002 (parts and sheets that hold only rests; song 583 synthesiser, song 292 FX tracks)",
+    "R7-U01-002 and R7-H09-001 (names of stretches without a section name)",
+    "R10-L13-001 (repeats kept twice)",
+    "R6-U03-001 (printing or exporting only some bars fails for held notes elsewhere)",
+    "R6-U01-003 and R2-U01-002 (Print and Export offer the whole band)",
+    "R7-U01-001 (audio of selected bars that begins on a held note)",
+    "R9-U01-001 (Find a tool does not know pdf or wav)",
+    "R9-K04-002 (tempo shown for a song whose name ends in a speed)",
+    "R1-C16-005 (shop page and guide speak of Windows' simple sound)"
+  ],
+  "not_checked": [
+    "Nothing was run: no window was seen, no sheet was drawn and no sound was heard",
+    "The line breaks behind R10-U01-001 come from the shared estimate of alphaTab's layout (rules10/sheet-rules.mjs), so its counts are about right and a single song can differ",
+    "How a sheet or a WAV file looks and plays on a real phone or in a car radio",
+    "The Audio page (songs made from a recording) and Watch folder, which this journey does not touch"
+  ],
+  "findings": [
+    {
+      "id": "R10-U01-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "Note size Large often prints no larger than Normal, and sometimes smaller, because of 'Fit at least 2 bars per line'",
+      "problem": "A player who cannot read small tab numbers chooses Note size: Large; the setting says it is easier to read from a music stand. The switch 'Fit at least 2 bars per line' is on from the start and makes the music smaller again when one line would hold only one bar. Because Large needs more room, this happens much sooner than with Normal, and the steps go below Normal's size: Large can end at 6.4 or 5.5 mm for a staff while Normal stays at 7 mm. In the refrain of 'My Own Summer' both guitars and the bass get 7.2 mm with Large and 7 mm with Normal, which nobody can see. By an estimate over the guitar and bass tracks of all 1,162 songs, a sheet of the whole song is smaller with Large than with Normal for about 450 of 4,705 tracks (in about 340 songs), and practically the same for about 600 more. Nothing tells the user, and he does not connect it with the other switch.",
+      "proof": "src/GuitarProWizard.Core/Sheets/SheetWriter.cs:17 (LargeStaffMillimetres) is 8.5 and Normal is 7.0 at line 16; :41 (DrawingScale) turns the chosen size into the drawing scale, and the width for the layout is the paper divided by this scale, so Large has 18 percent less room for bars. :67 calls FitTwoBarsPerLine whenever SheetRules.FitTwoBarsApplies says so (src/GuitarProWizard.Core/Settings/WizardSettings.cs:368: the switch is on, which is the start value at :330, and Bars per line is 0, also the start value). :129 (FindFewestOneBarLines) then tries SmallerMusicSizes 0.85, 0.75 and 0.65 (:24) as a share of the CHOSEN size and keeps the one with the fewest one-bar lines; one such line anywhere in the part is enough to start. 8.5 x 0.85 = 7.2 mm, 8.5 x 0.75 = 6.4 mm, 8.5 x 0.65 = 5.5 mm, while a part that fits two bars on every line at Normal stays at 7.0 mm (:135 returns at once). Nothing compares the result with Normal. Estimated values: song 292 bars 26-31, Lead Guitar, Rhythm Guitar and Bass: Normal 7.0, Large 7.2; 'Accept-Fast As A Shark-02-23-2026.gp' both guitars, whole song: Normal 7.0, Large 6.4; 'Metallica - The Frayed Ends Of Sanity (ver 3).gp4' Guitar 3: Normal 7.0, Large 5.5. Over the folder: 453 of 4,705 tracks smaller, 615 at 7.2 against 7.0; of 41,486 named sections 749 smaller. The texts promise more: src/GuitarProWizard.App/SettingsPage.xaml:712 ('Large is easier to read from a music stand') and docs/manual/guide.md:173. The guide's line 178 says only that notes never get smaller than about two thirds of the chosen size. No test draws a part with Large: tests/GuitarProWizard.Tests/Sheets/SheetTests.cs:400 and :415 use Normal.",
+      "how_to_see": "All settings > Output: PDF sheets on, one file per track. Notation > Printed sheets: Note size Normal, Process 'Accept-Fast As A Shark-02-23-2026.gp' as a whole song. Then Note size Large into another save folder. Measure the height of the staff on the guitar sheets.",
+      "root_cause": "The smaller sizes were chosen for Normal and are taken as a share of the chosen size, so Large loses its purpose first; the two settings were never looked at together.",
+      "fix": "In FindFewestOneBarLines skip every size at which the staff would be lower than Normal's 7.0 mm when Note size is Large (that leaves 0.85, which is 7.2 mm), and take a smaller size for Large only when it leaves no one-bar line at all; otherwise the full Large size stays, with one busy bar on a line where needed. Normal works as today. Put the limit beside the two staff heights as one named constant. Guide lines 177-179: add 'With Note size Large the music never gets smaller than Normal; busy bars may then stand alone on a line.' The setting's text gets the same half sentence. R1-U03-001 brings Large to Print and Export in the Editor and uses the same method, so nothing else is needed there. Tests in SheetTests: a dense part that Normal draws at 0.75 is drawn with Large at 7.2 mm or more; a part that fits two bars at Normal is never lower with Large than with Normal; the present tests for Normal stay as they are.",
+      "question": {
+        "text": "What should win for a busy part when Note size is Large: big notes or two bars on a line?",
+        "options": [
+          "Big notes: never below Normal's size, busy bars may stand alone on a line",
+          "Two bars on a line: as today, but say it beside the setting"
+        ],
+        "chosen": "Big notes: never below Normal's size, busy bars may stand alone on a line",
+        "why": "Large is chosen on purpose, the other switch is only on by default, and a sheet with a few more pages can still be read.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R10-U01-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Fewer strings in the Tuning window: 'Keep the frets instead?' is offered although it cannot work either",
+      "problem": "A friend with a 4-string bass wants the part of a 5-string bass. He takes the low string off in the Tuning window and keeps the sound. When some notes are lower than his lowest string, the program asks 'Keep the frets instead?'. But notes that were played on the string he took off have no string to stay on, so the answer Yes ends in a second refusal: 'notes are on a string the new tuning does not have'. In the Tuning tool the advice is even firmer: 'choose Keep the frets to write them anyway'. Nobody tells him the way that works: move these notes up an octave first. Today the Yes can also go through, but then every note lands on the wrong string (known as R1-C06-010); after that repair the Yes will always be refused. In the folder this meets 257 of 293 basses with more than four strings and 397 of 607 guitars with more than six strings, in 322 songs.",
+      "proof": "src/GuitarProWizard.Core/Editing/TuningCommands.cs:59-62 (SetTuningCommand.Apply) sets IsQuestion for every failure of PlaceAll, without looking whether Keep the frets would pass; :165 (QuestionFor) always ends with 'Keep the frets instead?'. src/GuitarProWizard.Core/Editing/TuningWindowState.cs:170-175 (Apply) runs the command again with TuningKeep.Frets after Yes, and :182 (ApplyWithoutQuestion) writes '… Nothing was changed; choose Keep the frets to write them anyway.' That second run goes through TuningCommands.cs:135 (CheckStrings), which refuses every note whose string is not there any more. Real values: 'Fates Warning - The Road Goes On Forever.gpx', Fretless Bass 23 28 33 38 43 to 28 33 38 43: '8 notes cannot keep their sound (bar 3 beat 1, bar 5 beat 1, …). Keep the frets instead?', then Yes: '24 notes are on a string the new tuning does not have (bar 60 beat 4, …)'. 'Nine Inch Nails-Hurt-04-27-2026.gp', Electric Bass (pick), same strings: 6 notes in bars 92 to 96 are on the low B; Yes writes them on another string today and is refused after the repair of R1-C06-010, whose fix reports 'as lost only the notes on the strings that really go'. That fix and those of R1-U06-010 and R6-U06-005 change the count and the bars in the question, not whether it is asked.",
+      "how_to_see": "Open 'Fates Warning - The Road Goes On Forever.gpx', put the cursor on the Fretless Bass, open the Tuning window from Details, choose 4 strings with 'Add/remove at low end' and Keep the sound, press Apply, answer Yes.",
+      "root_cause": "The question was written for tunings with the same number of strings, where Keep the frets always has a place for each note.",
+      "fix": "Build it with SS-QB-C06-C06 (R1-U06-010, R6-U06-005), after R1-C06-010. When Keep the sound cannot place all notes, run CheckStrings for the new strings (with the shift of R1-C06-010) before asking. When notes would lose their string, do not ask: refuse with one sentence, '6 notes are lower than the new lowest string (bar 92 beat 2, …). Move them up an octave first, or keep the low string.' (for a string taken off at the high end, when a note is too high for the frets: 'higher than the new strings can play … Move them down an octave first, or keep the high string.'). ApplyWithoutQuestion gives the same sentence without 'choose Keep the frets'. With the same number of strings, or when no note is on the string taken off, the question stays as it is. Tests in TuningCommandTests: 5 to 4 strings with one note on the low B is refused with this sentence and IsQuestion is false; the same with no note on the low B but one that does not fit still asks; standard to a higher tuning with 4 strings still asks; the tool gives no advice that is refused afterwards."
+    },
+    {
+      "id": "R10-U01-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Export as audio suggests the same name for the whole song, the slow version and every part, and then asks to replace the sound file made before",
+      "problem": "The user makes slow parts of a song, opens 'Take A Look Around - 04 - Chorus 1 (70%).gp' in the Editor and makes a sound file for the car. The suggested name is only 'Take A Look Around.wav'. The next part, the friend's bass part and the whole song get the same suggestion, so from the second file on the program asks 'Replace Take A Look Around.wav?'. Who answers Replace loses the sound file made before; who answers Keep both gets 'Take A Look Around 2.wav', '… 3.wav' and cannot tell the refrain from the whole song. Export, Export as text tab and Export as MusicXML in the same menu suggest the name of the open file. It meets every made part of the 1,071 of 1,162 songs that carry a title.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:150 (ExportAudio) takes songName = SongTitle, and :184 suggests EditorAudioExport.SuggestedName(songName). SongTitle comes from src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1879 (TitleOf): the title written inside the song, and the file name only when there is none. Every made file keeps the title of the whole song: src/GuitarProWizard.Core/Building/ScoreBuilder.cs:67 (CopySongInfo) copies Title unchanged; the part, the section and the speed stand only in the file name (src/GuitarProWizard.Core/Settings/WizardSettings.cs:298, FileNameTemplate '{song} - {part:00} - {section}', and src/GuitarProWizard.Core/Batch/PartWriter.cs:27, NameSuffix ' (70%)'). The other three exports use Path.GetFileNameWithoutExtension(file.FilePath): EditorViewModel.Export.cs:38, :74 and :107. src/GuitarProWizard.Core/Editing/EditorAudioExport.cs:71 (Taken) and :87 (TakenQuestion) then ask about the older file. Selected bars get no word of their own either (EditorViewModel.Export.cs:171 and :184). docs/manual/guide.md:685 describes the title as the start of the name, but not why it differs from the other exports.",
+      "how_to_see": "Full version: Process a song with a title as practice parts by section with speeds 70. Open the file of the first refrain from the results in the Editor, File > Export as audio…, Export…: the suggested name has no part, section or speed. Export it, open the second part and do the same: the program asks to replace the first.",
+      "root_cause": "The audio export was written with the title shown at the top of the Editor instead of the rule the other exports share.",
+      "fix": "Use one small shared method for the four exports: the name of the open file without its ending, else SongTitle, and call it at lines 38, 74, 107 and 150. For Selected bars add ' bars 45-52' to the suggested audio name. Change guide line 685 to 'the name starts as the name of the open file (with the bars when only selected bars are exported)'. R1-C13-004 changes SongTitle itself and does not touch this. Tests: an open file 'Song - 04 - Chorus 1 (70%).gp' with the title 'Song' suggests 'Song - 04 - Chorus 1 (70%).wav'; a new song without a file suggests its title; bars 45 to 52 give 'Song bars 45-52.wav'."
+    }
+  ]
+}

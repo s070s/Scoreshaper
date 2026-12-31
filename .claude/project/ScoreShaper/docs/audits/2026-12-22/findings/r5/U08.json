@@ -1,0 +1,89 @@
+{
+  "id": "U08",
+  "round": "r5",
+  "checked": [
+    "Guide: Audio input, Play (loop, speed trainer, Add audio file), Tempo, Rhythm and notation, Lyrics and chord names, Timing (swing), Double staff, Structure, Export, What a Guitar Pro save keeps, Demo and Full",
+    "Choosing the sound file and what is in it, the job with its steps, Stop, Start over and doing the same recording again with other choices",
+    "From the found notes to the song: note cutting, the agreement of the three ways, chords of two guitars, beats, first bar, tempos of a rubato intro, time signature, the MIDI made from them, the rhythm grid, voices, strings and frets",
+    "The result page: Half, Double, time signature, key, the notices, Later and Check the notes, the file name of a second attempt",
+    "Checking by ear: check bar, F8, Keep, Delete, Accept all, the words at each note, the outline, undo, saving and reopening",
+    "Swing: triplets against straight notes, Apply swing, its sign in a Guitar Pro file, and the way back after reopening (read in alphaTab too)",
+    "Slow loops: loop, speed list, speed trainer, count-in, the recording that plays along and its start time",
+    "Rubato and a new key: tempo changes on and inside bars, Tempo ramp, the Tempo changes window, key signature from a bar on",
+    "Ornaments and a singer: grace notes, trill, the Voice track without strings",
+    "Two guitars in one recording: Split voices into tracks, Split chord by pitch, Merge voices into chords, Soloize",
+    "Chords over the tab: Chord name window, names already used, Next beat, chord boxes",
+    "Handing the tab over: what is inside the .gp file and what stays on this PC, and what the Demo can and cannot do with it"
+  ],
+  "already_known": [
+    "R1-C09-011",
+    "R1-C12-006",
+    "R1-U08-002",
+    "R1-U08-003",
+    "R1-U08-004",
+    "R1-U08-006",
+    "R1-U08-008",
+    "R2-U08-001",
+    "R2-U08-002",
+    "R2-U08-005",
+    "R3-D09-006",
+    "R3-D13-001",
+    "R3-D13-002",
+    "R3-U07-002",
+    "R4-E09-007",
+    "R4-E18-001",
+    "R4-E18-002",
+    "R4-U03-001",
+    "R4-U08-002",
+    "R4-U08-003"
+  ],
+  "not_checked": [
+    "How well real old jazz and folk recordings are heard: no sound or beat model was run and no recording was used",
+    "How often ornaments of real players fall on one place of the rhythm grid: only worked out from the code with example times",
+    "How the windows look and what a screen reader says: nothing was started"
+  ],
+  "findings": [
+    {
+      "id": "R5-U08-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a recording of one instrument a quick ornament and the note after it can be written on top of each other, as if both were played at once",
+      "problem": "You choose 'One instrument', which stands for single notes only. A fiddle tune or a sung line has short ornaments just before the main note, and a bend or slide leaves short extra notes too. The finest place the song has is a 32nd note. At a slow or middle tempo, or after you press Half, an ornament and its main note can both be rounded to the same place. The song then has two notes at the same moment, which one voice or one bow never played. Because the two have different lengths, the ornament stays in voice 1 and the real melody note goes to voice 2, with rests around it. If both notes were heard clearly, both count as sure, so nothing points to the place.",
+      "proof": "src/GuitarProWizard.AudioAddon/NoteCutter.cs:11 (MinNoteSeconds) keeps notes from 0.058 s. src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs:58-59 (Build) hands all of them to the normal MIDI import and does not tell it that the line is one note at a time. src/GuitarProWizard.Core/Midi/RhythmGrid.cs:19 and :85 (ToStep) round each start on its own to a 32nd note (or a 16th triplet, :20). src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:45-46 (PitchedChords) does not look whether the note before got the same place. With the same rounded end the two become a chord (:50-51), with another end the second one goes to a new voice (:92-102, AssignVoices). Worked through at 80 BPM, beats every 0.75 s, a 32nd is 0.094 s: ornament E5 from 2.97 to 3.04 s, main note D5 from 3.04 to 3.70 s, beat at 3.00 s. The starts are 0.32 of a step before and 0.43 of a step after the beat, so both round to the beat; the ends round to one step and seven steps. Result: E5 as a 32nd in voice 1 and D5 in voice 2, both on the beat. The marks (AudioSongBuilder.cs:109, MarkNotes) are matched by pitch, so two sure notes stay sure. The guide promises single notes (docs/manual/guide.md:2096) and names no such limit under 'What it cannot do' (docs/manual/guide.md:2158 says only that bends and slides become extra notes). R4-E18-001 is another cause: there the ends overlap because a start was moved; its fix (the note before ends at the new start) changes nothing here, where the notes touch exactly. R4-E17-004 is about two hits of the same pitch.",
+      "how_to_see": "In a test: AudioSongBuilder.Build with AudioKind.Voice, beats every 0.75 s from 0 s, and the found notes E5 2.97-3.04 s and D5 3.04-3.70 s, both sure. The bar has two voices, and both notes start on the same beat. In the app: a slow fiddle or singing recording with short ornaments, One instrument, Find the notes, Check the notes.",
+      "root_cause": "The rounding works note by note and is made for MIDI files, where notes may sound together. That a recording of one instrument has only one note at a time is known on the Audio page but is not passed on.",
+      "fix": "Build it with R4-E18-001. Tell the import that the part is a single line (an optional value on MidiImporter.ToScore, set by AudioSongBuilder for Guitar, Bass and Voice; MIDI files stay as they are). For such a part VoiceBuilder places the rounded notes in time order: when a note gets the same place as the note before it, move the shorter one to the free place beside it, before or after, wherever it was played; when neither place is free, leave the shorter one out and count it. Every note ends at the latest where the next one starts, so the line is always one voice. AudioSongBuilder.MarkNotes must then find a note that was moved by one place (today it looks only half a place around, MatchToleranceTicks), or it would count as left out. The sentence about left-out notes says 'N very short notes had no room beside their neighbour and were left out.' Tests in AudioSongBuilderTests: the numbers above give one voice with E5 one 32nd before D5, and both marks are found; three quick notes in one 32nd give one voice and the sentence; the same notes as Chords and as a MIDI file give the same result as before; the accuracy gate does not get worse.",
+      "open_task": null
+    },
+    {
+      "id": "R5-U08-002",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "An unsure note says 'the second check did not hear it' although a check did hear that note",
+      "problem": "While you check the notes, the side panel tells you why a note is unsure. Often the reason is wrong. A second check may have heard exactly this note, only a little earlier or later, which is common with a singer or a bow that starts softly. Then the pitch is fine and only the start needs a look, but the text says that nobody else heard it. For one instrument there are also three checks, not two: when one of the two others agrees and the last one is silent, the text says the same. The result page and the guide speak of 'both checks' as well. You may delete good notes because of it.",
+      "proof": "src/GuitarProWizard.AudioAddon/CrossCheck.cs:18 lets a note agree only when it starts within 0.05 s, and :40 (Mark) asks this of every other way. :91-113 (HeardAs) then takes the closest note within 0.1 s (:24), so the same pitch 0.06 to 0.1 s away gives HeardAsPitch equal to Pitch. When one way agrees and the other heard nothing near, its own note is left out as used (:105) and HeardAsPitch is the pitch too. src/GuitarProWizard.Core/Audio/AudioReviewText.cs:41 and :52 (HeardLine) read 'the same pitch' as 'did not hear it'. For single notes three ways are compared: src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:152-154. Texts with two checks: src/GuitarProWizard.App/AudioView.xaml:276 ('sure: both checks agree'), docs/manual/guide.md:2107 and docs/manual/guide.md:2136. tests/GuitarProWizard.Tests/Audio/AudioReviewBarTests.cs:74 pins the sentence. R3-D13-001 names the sentence only for low bass notes that the check can never hear.",
+      "how_to_see": "CrossCheck.Mark with a note C4 at 1.00 s and one other way that has C4 at 1.07 s: the note is unsure with HeardAsPitch C4, and HeardLine answers 'Heard as C4, but the second check did not hear it'.",
+      "root_cause": "The add-on hands over only one pitch for 'heard as', and the text takes 'no other pitch' for 'not heard'. The words were written when there were two checks.",
+      "fix": "Change the words, not the add-on's contract: when the pitch is the same say 'Heard as C4, but not all checks heard it at this moment. Keep it, change it or delete it.', and when it differs 'Heard as C4, but another check heard E4. ...'. Say 'sure: all checks agree' on the result page and '(all checks agree)' in the guide, and correct the example at guide.md:2136. Tests: change the expected sentences in AudioReviewBarTests.",
+      "open_task": null
+    },
+    {
+      "id": "R5-U08-003",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Demo: the check bar tells you to save the checked song, which the Demo cannot do",
+      "problem": "Someone with the Demo opens a song made from audio and checks its notes, which can take an hour. When the last note is done, the bar above the music says 'All notes are checked. Save the song and runs can use it.' Save is grey in the Demo, and the line right below says that the Demo Editor does not save. While notes are left, the bar also says that the song stays out of runs 'until all are checked', but in the Demo it stays out for good. The Audio page has its own Demo sentence about this; the check bar was forgotten, and a song that somebody else sent never passes the Audio page.",
+      "proof": "src/GuitarProWizard.Core/Audio/AudioReviewText.cs:9 (BarExplanation), :11 (AllCheckedLine) and :27 (BarLine) know no Demo. src/GuitarProWizard.App/ViewModels/EditorViewModel.Review.cs:16 (ReviewLine) shows them in both editions. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1907 (CanSave) is false in the Demo, and src/GuitarProWizard.App/EditorView.xaml:381 and :398 show the check bar and the Demo line one below the other. The Audio page is right: src/GuitarProWizard.Core/Audio/AudioChoice.cs:42 (DemoCheckLine). That one came with the old finding QA-L15-017, which named only that page.",
+      "how_to_see": "In the Demo Editor open a song made from audio with notes to check and choose Check, Accept all unsure notes: the bar asks you to save, and Save is off.",
+      "root_cause": "The words of the check bar have no Demo version, unlike those of the Audio page.",
+      "fix": "Give AudioReviewText.BarLine a second value isDemo (ReviewLine passes ProductInfo.IsDemo). In the Demo the end of the explanation is 'Saving your checks needs the full version.' and the last line is 'All notes are checked. Saving them needs the full version.' Test in AudioReviewBarTests: both sentences for the Demo, today's sentences for the full version.",
+      "open_task": null
+    }
+  ]
+}

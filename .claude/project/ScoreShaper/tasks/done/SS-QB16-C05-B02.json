@@ -1,0 +1,321 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB16-C05-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5282141045714,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C05-B25",
+      "SS-QB-C05-B26",
+      "SS-QB-C05-C06",
+      "SS-QB7-C05-C01",
+      "SS-QB-C05-B14"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T13:02:58Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "dbacad8a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T07:30:30Z",
+      "updated_at": "2026-12-27T13:46:12Z",
+      "completed_at": "2026-12-27T13:46:12Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "dbacad8a"
+  },
+  "task": {
+    "title": "Fix R16-T09-002: In 6/8, 9/8 and 12/8 Apply swing and Groove and swing with 1/8 make the second beat of the bar late, and in 12/16 and 6/16 even 1/16 does",
+    "objective": "R16-T09-002: In SwingCommand leave a bar alone when its beat is a dotted note and does not hold a whole number of pairs of the chosen unit. That is 1/8 in 6/8, 9/8 and 12/8, and 1/8 and 1/16 in 6/16, 9/16 and 12/16. The rule for the beat stands already in src/GuitarProWizard.Core/Sheets/MeterGrid.cs:39 (BeatTicks), which the status line, the piano roll and R6-G16-003 use; take it for 6, 9 and 12 in the upper number only and leave 15/8, 15/16 and all other bars as they are today. Do not make another copy. Such a bar gets no swing mark either, so a Guitar Pro file does not swing it. When all chosen bars are such bars, refuse with the reason: 'In 6/8, 9/8 and 12/8 a beat has three eighths, so 1/8 swing does not fit. Choose 1/16.' and for bars in sixteenths 'Bar 12 is in 12/16: this swing does not fit its beats.' When some of the chosen bars are, swing the others and say how many bars were left. Groove and swing passes the same sentence on and still does the accent and the feel. One sentence at docs/manual/guide.md:994-996. Tests: 6/8 with 1/8 moves nothing and is refused with the reason, 6/8 with 1/16 swings as today, 12/16 with 1/16 moves nothing, 15/16 and 5/8 are as today, a selection of 4/4 and 6/8 bars swings only the 4/4 bars and only they get the mark, Groove still gives the accent to the second beat. Build it after R4-E08-001, R4-E08-002, R3-D01-009, R7-H07-004 and R2-B03-011, which change the same lines.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-T09-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SwingCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/GrooveCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/SwingCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Sheets/MeterGrid.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R16-T09-002 (medium, sound): In 6/8 a bar has two beats of three eighths each. The swing with 1/8 counts the eighths in pairs all the same, so it delays the 2nd, 4th and 6th eighth. The 4th eighth is the second beat of the bar: it comes late, while the notes around it stay, and the bar limps. Groove and swing contradicts itself here: it makes the same note late as a note between the beats and louder as a note on the beat. It is met most easily in a song that has some 6/8 bars among 4/4 bars, when the whole track is swung at once. 163 of the 1,162 real songs have such bars, and 153 of them mix them with other time signatures. Nothing in the window, the message or the guide says it. Fix: In SwingCommand leave a bar alone when its beat is a dotted note and does not hold a whole number of pairs of the chosen unit. That is 1/8 in 6/8, 9/8 and 12/8, and 1/8 and 1/16 in 6/16, 9/16 and 12/16. The rule for the beat stands already in src/GuitarProWizard.Core/Sheets/MeterGrid.cs:39 (BeatTicks), which the status line, the piano roll and R6-G16-003 use; take it for 6, 9 and 12 in the upper number only and leave 15/8, 15/16 and all other bars as they are today. Do not make another copy. Such a bar gets no swing mark either, so a Guitar Pro file does not swing it. When all chosen bars are such bars, refuse with the reason: 'In 6/8, 9/8 and 12/8 a beat has three eighths, so 1/8 swing does not fit. Choose 1/16.' and for bars in sixteenths 'Bar 12 is in 12/16: this swing does not fit its beats.' When some of the chosen bars are, swing the others and say how many bars were left. Groove and swing passes the same sentence on and still does the accent and the feel. One sentence at docs/manual/guide.md:994-996. Tests: 6/8 with 1/8 moves nothing and is refused with the reason, 6/8 with 1/16 swings as today, 12/16 with 1/16 moves nothing, 15/16 and 5/8 are as today, a selection of 4/4 and 6/8 bars swings only the 4/4 bars and only they get the mark, Groove still gives the accent to the second beat. Build it after R4-E08-001, R4-E08-002, R3-D01-009, R7-H07-004 and R2-B03-011, which change the same lines."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R16-T09-002: In SwingCommand leave a bar alone when its beat is a dotted note and does not hold a whole number of pairs of the chosen unit. That is 1/8 in 6/8, 9/8 and 12/8, and 1/8 and 1/16 in 6/16, 9/16 and 12/16. The rule for the beat stands already in src/GuitarProWizard.Core/Sheets/MeterGrid.cs:39 (BeatTicks), which the status line, the piano roll and R6-G16-003 use; take it for 6, 9 and 12 in the upper number only and leave 15/8, 15/16 and all other bars as they are today. Do not make another copy. Such a bar gets no swing mark either, so a Guitar Pro file does not swing it. When all chosen bars are such bars, refuse with the reason: 'In 6/8, 9/8 and 12/8 a beat has three eighths, so 1/8 swing does not fit. Choose 1/16.' and for bars in sixteenths 'Bar 12 is in 12/16: this swing does not fit its beats.' When some of the chosen bars are, swing the others and say how many bars were left. Groove and swing passes the same sentence on and still does the accent and the feel. One sentence at docs/manual/guide.md:994-996. Tests: 6/8 with 1/8 moves nothing and is refused with the reason, 6/8 with 1/16 swings as today, 12/16 with 1/16 moves nothing, 15/16 and 5/8 are as today, a selection of 4/4 and 6/8 bars swings only the 4/4 bars and only they get the mark, Groove still gives the accent to the second beat. Build it after R4-E08-001, R4-E08-002, R3-D01-009, R7-H07-004 and R2-B03-011, which change the same lines."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C05-B25, SS-QB-C05-B26, SS-QB-C05-C06, SS-QB7-C05-C01, SS-QB-C05-B14: this fix stands on it.",
+      "Root cause R16-T09-002: SwingCommand takes for granted that a beat has two eighths; the rule for the real beat stands only in GrooveCommand.",
+      "Proof R16-T09-002: src/GuitarProWizard.Core/Editing/SwingCommand.cs:138-142 (IsOffBeat): PlaybackStart % (unitTicks * 2) compared with unitTicks, with no look at the time signature. Worked through for 6/8 with six eighths at 0, 480, 960, 1440, 1920 and 2400: 480, 1440 and 2400 count as off-beat; at 66% each gets 153 ticks (DelayTicks). 1440 is the second beat. The same feature knows better in src/GuitarProWizard.Core/Editing/GrooveCommand.cs:83-91 (IsOnBeat, BeatTicks): the beat of 6/8, 9/8 and 12/8 is a dotted quarter of 1440 ticks, so the accent goes to the note at 1440, and Groove runs SwingCommand on the same notes first. In the songs, 37,967 of the 257,782 notes in the 6,012 full bars of these time signatures stand on such a beat and would be made late. The 1/16 setting is right, as its pairs fit into the dotted quarter. No test in tests/GuitarProWizard.Tests/Editing/SwingCommandTests.cs uses 6/8, and the guide (docs/manual/guide.md:994-996 and :1986) says that off-beat notes start later. Against the finding: alphaTab's own swing sign also pairs the eighths from the start of the bar; but the tool promises off-beat notes, and its own accent rule calls this note the beat. R4-E08-002 (pickup bar) and R7-H07-004 (after a group of seven) are other causes in the same lines; their fixes do not help here.",
+      "Other findings named here: R6-G16-003 = task SS-QB6-C05-C03 (Split notes 'At every beat' cuts at every eighth note in 6/8, 9/8 and 12/8, where a beat is a dotted quarter); R4-E08-001 = task SS-QB-C05-B25 (Apply swing at 1/8 makes one note of a fast run late: it sounds together with the next note, or even after it); R4-E08-002 = task SS-QB-C05-B26 (Apply swing, Groove and swing and Quantize put the beats of a pickup bar in the wrong place); R3-D01-009 = task SS-QB-C05-C06 (Groove and swing does not say when the swing part could not be applied); R7-H07-004 = task SS-QB7-C05-C01 (After a group of seven, nine, eleven or thirteen notes, swing and the groove accent skip the rest of the bar, and Quantize sees notes on the grid as off it); R2-B03-011 = task SS-QB-C05-B14 (Split notes, Quantize, Swing and Groove treat the note after a grace note as if it started late); R11-M07-001 = task SS-QB11-C05-B02 (After Apply swing, a longer note, an inserted note or a shift by an eighth turns the swing round: notes on the beat play late and the notes between the beats play straight); R3-U07-002 = task SS-QB-C09-B23 (The swing of a reopened Guitar Pro song cannot be changed or taken away, and Apply swing adds a second swing on top).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R16-T09-002: (R17-W24-004; goes before the plan where the two differ) Put the rule for these bars into SwingCommand.IsOffBeat: in such a bar no note is an off-beat of that unit. The commands that ask it too (Take and Settle of R11-M07-001, Chord to arpeggio) then leave notes in 6/8 straight, also in an empty 6/8 bar behind swung 4/4 bars. A bar is refused or counted as left alone only above 50 percent; a sign or SwingTicks it still has then stay. With 50 percent it is not refused: the sign goes as R3-U07-002 says, and every chosen note in it loses its SwingTicks, whatever its place. Tests: a 6/8 .gp with the sign Triplet8th, 1/8 at 50: no sign, the notes start at 0, 480, 960, 1440, 1920 and 2400 in the MIDI, one Undo brings the sign back; the same at 66 is refused; two swung 4/4 bars and an empty 6/8 bar: six typed eighths have no delay; a dotted quarter chord in 6/8 made an arpeggio with swing 66 has no delay."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R16-T09-002 no longer happens. How to see it: A 6/8 bar of six eighths, select it, Apply swing with 1/8 and 66%. Play it with the metronome or open the exact values of the 4th note: it starts 153 ticks late, although it stands on the second beat. Groove and swing with an accent also makes this late note louder. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SwingCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

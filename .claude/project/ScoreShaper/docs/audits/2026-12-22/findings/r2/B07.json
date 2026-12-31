@@ -1,0 +1,96 @@
+{
+  "id": "B07",
+  "round": "r2",
+  "checked": [
+    "Every catch block in src, listed with rg and read one by one (Core, App, AudioAddon, Cli)",
+    "Reading songs: ReadFailures, ScoreReader, SourceScanner, SongProcessor.LoadSong, EditorSongs, RollMidiImport, AudioCheckFile",
+    "Writing files: SafeFile, PartWriter, SheetWriter, ReportWriter, CatalogWriter, PartRegister, AudioExportJob, DragMidi, DragSelection, AudioSongSaver, SongSaver",
+    "Before and after a run: DiskSpace, SaveFolderMaker, LibraryChecks, Delete results and its Undo, Recycle Bin, Open folder, Watch folder, cancel",
+    "Settings and named stores: settings, presets, templates, backups, parts, track colours, track ranges, audio of a song",
+    "Editor: opening, saving, save over, save copy, backups, closing the window, Windows shutting down, EditHistory Do, Undo, Redo and Withdraw",
+    "Sound: SongPlayer, SampledOutput, BackingAudioFile, BackingAudioPlayer, MicrophoneListener, Tuner, AudioExportWindow, MIDI in and out",
+    "Audio Add-on: AddonLocator, AudioFile, AudioAddonJob, OnnxModel, ModelFiles",
+    "Printer, clipboard, Explorer and web links: PrintWindow, Dialogs.CopyText, Dialogs.OpenFolder, SupportPage",
+    "Last safety nets: App.xaml.cs, CrashLog, the 'hit a problem' box, Cli/Program.cs and its exit codes",
+    "Parsing of numbers and stored files: int.Parse, double.Parse, Enum.Parse and JsonSerializer places",
+    "Guide: Save, rename and delete; Sound; Questions and problems; Support",
+    "Microsoft's documentation: FileSystemWatcher.Error, printing cancelled, how Windows error codes become .NET exceptions"
+  ],
+  "already_known": [
+    "R1-C01-013", "R1-C02-007", "R1-C02-008", "R1-C02-009", "R1-C02-010", "R1-C02-012", "R1-C04-011", "R1-C05-003", "R1-C08-004",
+    "R1-C09-002", "R1-C09-009", "R1-C09-015", "R1-C09-016", "R1-C12-002", "R1-C12-007", "R1-C12-010", "R1-C12-014", "R1-C13-001",
+    "R1-C15-002", "R1-C15-003", "R1-C15-004", "R1-C15-016", "R1-C17-001", "R1-C17-020", "R1-C18-002", "R1-C18-004", "R1-U07-012",
+    "R1-U10-001", "R1-U10-002", "R1-U10-006", "R1-U10-011"
+  ],
+  "not_checked": [
+    "Nothing was run: every result comes from reading the code. Real devices (a printer, a microphone, speakers pulled out while playing) were not tried.",
+    "The exact Windows error code that Media Foundation gives for a sound file held by another program was not measured (see R2-B07-002)."
+  ],
+  "findings": [
+    {
+      "id": "R2-B07-001",
+      "area": "reliability",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A Guitar Pro song that another program holds open is skipped as 'needs checking' instead of failing with the true reason",
+      "problem": "When a .gp song cannot be opened during Preview or Process because another program is using it, the row says 'needs checking: the check list in this file cannot be read.' and the song counts as skipped. That sentence belongs to songs made from audio; an ordinary song has no check list, so the user looks for something that does not exist. The song is not made, no failure is counted, and the command line ends as a success. A .gp file that Windows does not let you open at all is called an 'unexpected problem', and the user is asked to send a log.",
+      "proof": "1) src/GuitarProWizard.Core/Batch/SongProcessor.cs:285 (LoadSong) calls AudioCheckFile.SkipReason before the song is read and outside the try that starts at src/GuitarProWizard.Core/Batch/SongProcessor.cs:293. 2) SkipReason looks into every .gp file: src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:55 (Read) opens it with ZipFile.OpenRead, which throws IOException when another program holds the file. Only InvalidDataException is caught there. 3) src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:114 (SkipReason) catches IOException together with InvalidDataException and gives the check-list sentence. 4) src/GuitarProWizard.Core/Batch/SongProcessor.cs:288 marks the song Skipped; src/GuitarProWizard.Core/Batch/SkipKinds.cs:23 puts it under 'Needs checking'. 5) The right sentence, '... is being used by another program', is at src/GuitarProWizard.Core/Loading/ReadFailures.cs:38 and is reached only from src/GuitarProWizard.Core/Batch/SongProcessor.cs:303, so a .gp file held from the start never gets it, while .gpx, .gp5 and .mid files do (Read returns null for them at src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:47). 6) src/GuitarProWizard.Cli/Program.cs:152 ends with success because Failed is 0. 7) UnauthorizedAccessException is not named in SkipReason, so it goes to src/GuitarProWizard.Core/Batch/SongProcessor.cs:90, the 'unexpected problem' with a log, instead of CannotOpen. The same missing exception in the two sister places: src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:91 (CountToCheck) lets it out into src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:62 (RefreshAsync), so one forbidden file in Recent or From audio keeps the whole file list of the Editor from being refreshed, and from src/GuitarProWizard.App/EditorView.xaml.cs:489 it reaches the 'hit a problem' box. src/GuitarProWizard.Core/Editing/EditorSongs.cs:163 (ReadAudioCheck) has the same gap. The tests hold only a damaged entry, a missing entry and a file that is no zip (tests/GuitarProWizard.Tests/Audio/AudioCheckFileTests.cs:142 and tests/GuitarProWizard.Tests/Audio/AudioCheckFileTests.cs:166); none holds a file in use. R1-U10-006 (songs only in OneDrive's cloud) changes the sentence in ReadFailures; for .gp files that new sentence would not be reached either without this fix.",
+      "how_to_see": "Put two songs in the songs folder, one .gp and one .gp5. Let another program hold both files so that nobody else may read them (a small script that opens them without sharing does it), then press Preview. The .gp5 row fails with 'is being used by another program'; the .gp row is skipped with 'needs checking: the check list in this file cannot be read.'",
+      "root_cause": "The look for the check list treats 'the file cannot be opened' the same as 'the check list is damaged', and it comes before the normal reading that knows the right sentences.",
+      "fix": "In AudioCheckFile.SkipReason catch only InvalidDataException for the check-list sentence; for IOException and UnauthorizedAccessException return \"\", so the normal reading that follows reports the file in its own words and as Failed. Keep an audio song from slipping through: if the file could not be opened for the check but can be opened a moment later by the normal reading, ask SkipReason once more after reading. Add UnauthorizedAccessException to the catch in CountToCheck and in EditorSongs.ReadAudioCheck. Tests: a .gp file held open gives Failed with the 'being used by another program' sentence and not 'Needs checking'; a damaged check list is still skipped; CountToCheck gives 0 for a file it may not open."
+    },
+    {
+      "id": "R2-B07-002",
+      "area": "language",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "A sound file that another program is still using is called 'damaged or empty' in the Editor, and 'Something went wrong' in Audio input",
+      "problem": "If you add a recording to a song while a recorder or converter still has it open, or when you have no right to read it, the Editor says 'This sound file is damaged or empty and cannot be read. Export or download it again.' The file is fine; closing the other program is all that is needed. The Audio area says 'Something went wrong while listening to this sound file' for the same case. The Editor's sentence for an unknown kind of file also offers M4A, which the Editor's file window and drop do not take.",
+      "proof": "Editor: src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:202 (LoadBackingAudioAsync) turns every IOException and UnauthorizedAccessException into AudioFailures.Damaged, and src/GuitarProWizard.App/Sound/BackingAudioFile.cs:118 (Open) does the same with every other Windows error that is not 'unknown format'. Both lead to the sentence at src/GuitarProWizard.Core/Audio/AudioContract.cs:92. Audio Add-on: src/GuitarProWizard.AudioAddon/AudioFile.cs:75 and src/GuitarProWizard.AudioAddon/AudioFile.cs:79 catch neither of the two kinds, so src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:82 replaces them by AudioFailures.Unexpected (src/GuitarProWizard.Core/Audio/AudioContract.cs:96). M4A: the sentence at src/GuitarProWizard.Core/Audio/AudioContract.cs:94 is shared, while src/GuitarProWizard.App/Sound/BackingAudioFile.cs:57 (Endings) has only .wav, .mp3 and .flac. The tests hold the 'damaged' sentence for an empty and for a missing file (tests/GuitarProWizard.Tests/Playback/BackingAudioFileTests.cs:100), not for a file in use. Sure from the code: no path gives a sentence about a file in use. Likely: which of the two wrong sentences comes, because that depends on the error Windows' sound reader gives for a held file. R1-C01-013 changes only the end of the sentence for a missing file in the add-on.",
+      "how_to_see": "Let another program hold a good WAV file so that nobody else may read it, then choose Play, Add audio file in the Editor and pick it. The status line says the file is damaged or empty. Choose the same file in the Audio area: 'Something went wrong while listening to this sound file.'",
+      "root_cause": "Both sound readers have only two answers, damaged or unknown kind, and file and access errors are put into the first or into the general one.",
+      "fix": "In both Open methods first open the file once for reading (File.OpenRead, closed at once) and turn IOException and UnauthorizedAccessException into InvalidDataException with the sentences ReadFailures already has for a file in use and for a file that cannot be opened (with 'then try again' at the end, as R1-C01-013 asks). In LoadBackingAudioAsync use the same helper for the two exceptions instead of Damaged. Give the Editor its own sentence for an unknown kind: 'Use a WAV, MP3 or FLAC file.' Tests: a good WAV that is held open gives the 'being used by another program' sentence in both readers; an empty file still gives 'damaged or empty'."
+    },
+    {
+      "id": "R2-B07-003",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The 'hit a problem' box always says 'Nothing in your songs was changed', also when the change was made in the open song",
+      "problem": "The box for an unexpected problem gives a promise the program does not check. When an edit was made and the failure came just after it, the song in the Editor is changed although the box says it is not. A user who believes it does the step again, for example deletes one more track, or closes the song without looking.",
+      "proof": "The sentence is fixed text at src/GuitarProWizard.App/Dialogs.cs:492 (ShowUnexpectedProblem), src/GuitarProWizard.App/Dialogs.cs:503 (ShowClosedLastTime) and src/GuitarProWizard.App/App.xaml.cs:132 (ShowProblemDialog), and the guide says it too at docs/manual/guide.md:2408. src/GuitarProWizard.App/App.xaml.cs:100 (OnUnexpectedError) shows it for every error of the window and asks nothing about the open song. But src/GuitarProWizard.Core/Editing/EditHistory.cs:78 (Do) changes the song and src/GuitarProWizard.Core/Editing/EditHistory.cs:95 records the step before src/GuitarProWizard.Core/Editing/EditHistory.cs:97 tells the window; an error in any listener leaves the change in place and then shows the box. Undo does the same at src/GuitarProWizard.Core/Editing/EditHistory.cs:179 and src/GuitarProWizard.Core/Editing/EditHistory.cs:185. Two real cases of this kind are R1-C09-002 (the track is deleted, then the box comes) and R1-C13-001 (the added track is taken away, then the box comes). Their fixes remove those two causes; the wrong sentence stays for every other one. An error in the middle of a command would be worse: nothing in Do, Withdraw (src/GuitarProWizard.Core/Editing/EditHistory.cs:148), Undo or Redo (src/GuitarProWizard.Core/Editing/EditHistory.cs:198) marks the song as changed then, so src/GuitarProWizard.Core/Editing/EditHistory.cs:47 (IsModified) can still say 'not changed'. No command that fails half-way was found in this audit, so this last part is only a missing safety net.",
+      "how_to_see": "In 2.10.0: add a track to a song and press Ctrl+Z. The track is taken away and the box says 'Nothing in your songs was changed' (the cause itself is R1-C13-001).",
+      "root_cause": "The text was written for files on the disk, which are indeed not touched, but it says 'your songs' and is used for the open song in the Editor too.",
+      "fix": "Say what is true: 'Your song files were not changed, and the app is still open.' When a song is open in the Editor add 'Look at the song in the Editor before you save it: your last step may be done or not.' Use one constant in the three places and correct the guide line; keep the sentence about files only as long as no save was running. In EditHistory, when Apply or Undo throws, call MarkUnsaved before passing the error on, so that the program asks before closing and keeps a backup copy. Tests: a command that throws in Apply leaves IsModified true; the box text for an open song has the second sentence."
+    },
+    {
+      "id": "R2-B07-004",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When ScoreShaper itself fails while the Editor opens a song, or memory runs out, the song file is blamed and no problem log is written",
+      "problem": "A run tells a mistake of the program apart from a bad file: it says 'unexpected problem' and saves a log. The Editor, Add MIDI tracks and the MIDI import of the piano roll do not. The same mistake there says the file is damaged, and nothing is saved that would help to find it. When the PC has too little memory for a big song, the file is called damaged everywhere, also in a run.",
+      "proof": "The rule is written at src/GuitarProWizard.Core/Loading/ReadFailures.cs:53 (IsFromScoreShaper: such an error 'must not be blamed on the musician's file') and is used in one place only for this, src/GuitarProWizard.Core/Batch/SongProcessor.cs:300 (LoadSong). The other four callers give any exception straight to ReadFailures.Describe and write no log: src/GuitarProWizard.Core/Editing/EditorSongs.cs:130 (Open), src/GuitarProWizard.Core/Editing/EditorSongs.cs:186 (AddMidiTracks), src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1183 (ReadAndShow) and src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiImport.cs:37. Describe ends at src/GuitarProWizard.Core/Loading/ReadFailures.cs:85 with Classify, which looks only at the file: a good .gp gives Damaged at src/GuitarProWizard.Core/Loading/ReadFailures.cs:155 and a good MIDI file gives Damaged at src/GuitarProWizard.Core/Loading/ReadFailures.cs:118. ScoreShaper's own steps after alphaTab's reading run inside the same try (src/GuitarProWizard.Core/Loading/ScoreReader.cs:110 to src/GuitarProWizard.Core/Loading/ScoreReader.cs:112). OutOfMemoryException has no line of its own in Describe, so it is classified in the same way, and in a run too, because it does not come from ScoreShaper's own assembly. Commit 92bbdfae brought the rule for runs; the Editor was not changed with it.",
+      "how_to_see": "By reading, or with a test: a reader step that throws InvalidOperationException for a good .gp gives 'unexpected problem' and a log in a run, and 'The file is damaged' without a log in the Editor.",
+      "root_cause": "The decision 'our mistake or the file's' stands in one caller instead of in the shared method that makes the sentence.",
+      "fix": "Move the decision into one shared method next to ReadFailures.Describe that also writes the problem log (as SongProcessor.SaveProblemLog does) and gives the Unexpected sentence, and let all five callers use it. Before that, give OutOfMemoryException its own sentence: 'There is not enough memory to open this song. Close other programs, then try again.' Tests: an own error in EditorSongs.Open for a good file gives the unexpected-problem sentence and a log; OutOfMemoryException gives the memory sentence for a run and for the Editor."
+    },
+    {
+      "id": "R2-B07-005",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A save folder you have no right to write in is not noticed before the run; every part then fails with 'open in another program'",
+      "problem": "If the chosen save folder exists but Windows does not let you write in it (a folder of another user, a shared folder you may only read, a folder under Program Files), Process starts anyway. It works through all songs, and every part fails with 'it is read-only or open in another program. Close it in the other program, then try again.' No other program has anything to do with it, and the report cannot be saved either. With a big library this can be a long run for nothing.",
+      "proof": "The check before the run promises to stop at 'a place that cannot be written to' (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:657 and the summary at src/GuitarProWizard.Core/Settings/SaveFolderMaker.cs:3), but src/GuitarProWizard.Core/Settings/SaveFolderMaker.cs:13 (TryCreate) only calls Directory.CreateDirectory, which does nothing and gives no error when the folder is there. The free-space check before it (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:650) does not write either. In the run the first write (src/GuitarProWizard.Core/Batch/PartWriter.cs:287 or src/GuitarProWizard.Core/Batch/PartWriter.cs:289) throws UnauthorizedAccessException; src/GuitarProWizard.Core/Batch/SongProcessor.cs:621 fails the part and goes on with the next one, and src/GuitarProWizard.Core/Help/ErrorText.cs:41 always gives the sentence about another program. The report fails in the same way at src/GuitarProWizard.Core/Batch/BatchProcessor.cs:492. The tests of SaveFolderMaker have a new folder, a folder that is there, a file in the way and a bad name (tests/GuitarProWizard.Tests/Settings/SaveFolderMakerTests.cs:45), but no folder without write rights. R1-C02-008 covers a disk that gets full during a run, not this.",
+      "how_to_see": "Make a folder, open its Properties, Security, and deny Write for your user. Choose it as the save folder and press Process: the run starts and each part fails with the sentence about another program.",
+      "root_cause": "The check asks whether the folder can be made, not whether a file can be written in it.",
+      "fix": "In SaveFolderMaker.TryCreate, after the folder is made, write and delete one small file with a name of its own (File.Create with FileOptions.DeleteOnClose). On UnauthorizedAccessException or IOException return a sentence such as 'Windows does not let ScoreShaper write in this save folder; choose another with Change... in step 3.' Tests: a folder with a deny-write rule gives that sentence, and a normal folder gives \"\" and is left empty."
+    }
+  ]
+}

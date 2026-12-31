@@ -1,0 +1,151 @@
+{
+  "lane": "X18-sound-performance",
+  "checked_rows": [],
+  "added_rows": [],
+  "findings": [
+    {
+      "id": "QA-X18-001",
+      "rows": ["key:PlayPause", "key:PlaySelection", "ui:EditorView:Play", "ui:EditorView:Loop", "key:ToggleLoop", "tool:loop-time-selection", "tool:play-from-bar"],
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Play from the cursor, Play selection and a loop can leave out their own first note",
+      "problem": "The Editor works out where to start with its own exact clock, but the sound's notes carry times rounded to the nearest microsecond. When a note's exact time is a fraction of a microsecond later than its rounded time, the start lands just after the note, and the engine treats the note as already past: it is never played. This hits notes whose time is not a whole microsecond, for example the third note of an eighth-note triplet at 120 bpm, or the last sixteenth of each beat at 90 or 140 bpm. Pressing Play on such a note, playing a selection that starts there, or looping it, starts with silence where the first note or chord should be, and a loop leaves it out on every round. Medium, not High: starting on a downbeat or a plain eighth at a round tempo is not affected.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs:180-181 (StartsInMilliseconds) and :309 (MillisecondsAt) use TempoClock.SecondsAt (src/GuitarProWizard.Core/Midi/NotePreview.cs:103-112), an exact double. src/GuitarProWizard.Core/Playback/SoundTimeline.cs:82 (From) takes each event time from DryWetMidi's TimeConverter, whose MetricTimeSpanConverter.TicksToMicroseconds rounds to a whole microsecond (MathUtilities.RoundToLong, Math.Round AwayFromZero; DryWetMidi 8.0.3). src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1851 passes the start through TimeSpan.FromMilliseconds (kept to 0.1 microsecond). src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:344 (StartAt: next = song.IndexAt(from)) and SoundTimeline.cs:131 (IndexAt: first event not earlier than the time) skip an event a fraction of a microsecond before the start; ChannelState.ChaseBefore never chases notes. Example at 120 bpm (500000 microseconds a quarter, 960 ticks): tick 640 is exactly 333333.33 microseconds, the note-on is stored at 333333, the start is 333333.3, so the note is skipped. The loop round uses the same start (PlaybackEngine.cs:288).",
+      "how_to_see": "Nobody listened; judged from the code and the rounding. In a 120 bpm song with eighth-note triplets, put the cursor on the third note of a triplet and press Space: the sound starts with the following note. Select from that note and press Ctrl+Space with Loop on: the selected first note is missing on every round. A test can show it: build a timeline from such a MIDI file and call PlaybackEngine.Play with the time from EditorPlayback.StartsInMilliseconds; the first note-on is not sent.",
+      "fix": "In PlaybackEngine.StartAt (and the loop round), start the index a little earlier: next = song.IndexAt(from - StartToleranceMilliseconds) with a named constant of 1 ms, so a note within 1 ms of the start belongs to the start. Add an engine test with a start a fraction of a microsecond after a note-on.",
+      "question": {
+        "text": "How should the start and the sound's note times be made to agree?",
+        "options": ["A 1 ms tolerance in the engine at every start and loop round", "Round the Editor's times to whole microseconds like the MIDI reader", "Both"],
+        "chosen": "A 1 ms tolerance in the engine at every start and loop round",
+        "why": "One place covers the Editor, the roll and the results, and 1 ms is far below what anyone hears."
+      }
+    },
+    {
+      "id": "QA-X18-002",
+      "rows": ["key:PlaySelection", "tool:loop-time-selection", "ui:EditorView:Loop"],
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "At the end of Play selection the first note after the selection is struck and cut at once",
+      "problem": "When a selection (or a stretch of the roll's ruler) is played once, playing ends where the last selected note ends, which is usually exactly where the next note starts. The engine sends every message up to and including that end time, so the next note's start goes out too, and in the same moment the engine ends all notes. The synth plays the attack of a note that is not in the selection: a short pluck of the next note or chord at the end of every such play. The same happens at each round of a loop whenever the next note's rounded time falls a fraction of a microsecond before the loop end (see QA-X18-001 for the rounding).",
+      "proof": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:292 (PumpDue: SendUpTo(Math.Min(songTime, endAt), ...) with includesLimit left at true), :380 (SendUpTo sends events whose time equals the limit), :298-303 (at endAt: SilenceNotes, so the note just started is ended at once). The range end comes from src/GuitarProWizard.Core/Editing/EditorTransport.cs:146 (range?.End, the end of the last selected beat) and :198 (span.Until). The loop round (PlaybackEngine.cs:283, includesLimit: false) excludes only an exactly equal time. tests/GuitarProWizard.Tests/Playback/PlaybackEngineTests.cs (ARange_StopsItsNotesAtItsEnd_AndEndsATailLater) uses an end of 700 ms, between notes, so it does not catch this.",
+      "how_to_see": "Nobody listened; judged from the code. At 120 bpm, select two plain eighth notes that are followed by another note and press Ctrl+Space with Loop off. The MIDI sent at the end is: note-on of the next note, then its note-off in the same millisecond; how loud the pluck is depends on the synth's release.",
+      "fix": "In PumpDue, when a played range has an end (rangeEnd not null) and songTime has reached it, send with includesLimit: false and leave out note-ons that start within 1 ms before the end (the same tolerance constant as QA-X18-001); do the same for note-ons within 1 ms before a loop end. Add an engine test with until exactly at a note's start."
+    },
+    {
+      "id": "QA-X18-003",
+      "rows": ["key:ToggleCountIn", "ui:EditorView:Count-in", "setting:EditorSettings.CountIn", "key:ToggleMetronome", "tool:record-while-playing"],
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The Editor's count-in clicks are lined up with the cursor, not with the song's beats",
+      "problem": "The count-in is one bar of clicks that ends exactly where playing starts, with the high click first. That is right only when playing starts on the first beat of a bar. Started on beat 3, the high 'one' click falls on beat 3. Started on an off-beat note (an upbeat, a pickup note, or the first note the roll starts from), every click falls between the song's beats, so the guitarist counts in on the wrong pulse; with the metronome on, its clicks then jump to the real beats as the music starts. Record while playing uses the same count-in, so a take started this way is counted in off the beat. A short first bar also counts in with its own length: a 1/4 pickup bar gives a single click, and a bar alphaTab marks as a pickup (anacrusis) squeezes all its clicks into the short bar (four clicks within one beat).",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTransport.cs:212-216 (CountInAt: the played bar that contains the start) -> src/GuitarProWizard.Core/Playback/ClickTrack.cs:34-38 (CountInFor: that bar's clicks moved to start at 0) -> src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:160 (countInStart = start - length), so the clicks sit at start - length + k * beat, spaced from the cursor. ClickTrack.cs:54-55 (BarClicks: beat length = bar length / numerator, so a shortened bar squeezes its clicks). Guide docs/manual/guide.md:830 ('Count-in clicks one bar before the music') and :1404 (Record uses the count-in).",
+      "how_to_see": "Nobody listened; judged from the code. Turn on Count-in and Metronome, put the cursor on the 'and' of beat 2 in a 4/4 bar and press Space: the four count-in clicks fall half a beat off the metronome clicks that follow.",
+      "fix": "Make the count-in from the song's beat grid: take the clicks of the start bar and of the bar before it (ClickTrack.For on the played bars, or the start bar moved back one bar length), keep those that fall in the one bar before the start, and play them shifted to the count-in's time. In BarClicks use the time signature's beat length (the lower number), not bar length divided by the upper number, so a short bar clicks its real beats; for a start in a pickup bar, use the next full bar's meter.",
+      "question": {
+        "text": "How should the count-in sound when playing starts in the middle of a bar?",
+        "options": ["One bar of clicks before the start, on the song's real beats, the high click on the real first beats", "Count in from the first beat of the start's bar, so the count-in is longer than a bar", "Move the start back to the bar's first beat"],
+        "chosen": "One bar of clicks before the start, on the song's real beats, the high click on the real first beats",
+        "why": "It keeps the 'one bar' the guide promises, and the clicks match the music and the metronome."
+      }
+    },
+    {
+      "id": "QA-X18-004",
+      "rows": ["ui:MainWindow:Play", "appkey:PlayOrStop", "ui:EditorView:Play", "key:PlayPause", "setting:EditorSettings.HearEnteredNotes"],
+      "area": "performance",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The first sound of a session opens Windows' synth on the window's thread",
+      "problem": "Windows' MIDI synth is opened the first time anything sounds: the results' Play, the Editor's Play, a typed note or a string in the Tuning window. The code's own comments say opening takes about 400 ms, and it is done on the window's thread, so the window freezes and the first sound comes about 0.4 s late. Only the piano roll opens it beside the window, when a roll shows a track. The SS-PERF 'Play to first note' result was measured with a silent output and does not include this. Low: it happens once per session.",
+      "proof": "src/GuitarProWizard.App/Sound/SongPlayer.cs:83 (Play calls SoundDevice.IsAvailable on the caller's thread) -> src/GuitarProWizard.App/Sound/SoundDevice.cs:21 -> src/GuitarProWizard.App/Sound/WindowsMidiOutput.cs:51 (IsAvailable) and :162 (TryOpen: midiOutOpen). Cost: comments at src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:460 and src/GuitarProWizard.App/Sound/MidiInputHub.cs:99 ('opening takes about 400 ms, so it is done beside the window'), done only in MidiInputHub.SetVoice (:94-103). handoffs/ScoreShaper/docs/perf/RESULT-SS-PERF.md: Play to first note measured 'with a silent output', 'GS synth would not open'.",
+      "how_to_see": "Nobody listened or measured; judged from the code. Start the app, make results, press Play on a part: the window does not respond for a moment before the first note.",
+      "fix": "Open the output on a pool thread once the window is idle, next to the existing warm-ups in App.StartWarmUps (src/GuitarProWizard.App/App.xaml.cs), with Task.Run(() => SoundDevice.IsAvailable) as MidiInputHub already does.",
+      "question": {
+        "text": "When should Windows' synth be opened?",
+        "options": ["Beside the window at start-up, with the other warm-ups", "On a pool thread at the first Play, with the sound starting when it is open", "Leave it on the first Play"],
+        "chosen": "Beside the window at start-up, with the other warm-ups",
+        "why": "It is one line next to warm-ups that already exist, and every first sound is then on time."
+      }
+    },
+    {
+      "id": "QA-X18-005",
+      "rows": ["setting:EditorSettings.HearEnteredNotes", "ui:EditorView:Hear notes as I enter them", "tool:computer-keyboard-piano", "tool:hear-stamp-chord"],
+      "area": "performance",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Every heard note rewrites the whole sound log file on the window's thread",
+      "problem": "The sound log is meant to get one line per play. But typed-note previews, clicked keys, the computer-keyboard piano, the stamp chord and the Tuning window's strings all go through the same player, so each of them adds a line too. Each line reads the whole log (up to 200 lines) and writes it back, on the window's thread, while the user types. With the antivirus scanning every write this adds disk work to each typed note, and the log fills with one-note lines that push out the lines of real song plays it was made for.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1966 (HearEntry: entryPlayer.Play) and :95 (entryPlayer.Finished -> Stop); src/GuitarProWizard.App/Sound/SongPlayer.cs:146-150 (Stop -> WriteSoundLog) and :186-191 (OnEngineFinished -> WriteSoundLog), :196-204; src/GuitarProWizard.Core/Settings/SoundLog.cs:32-34 (ReadAllLines, then WriteAllLines of the whole file). Guide docs/manual/guide.md:833 ('Each play adds a line to sound.log').",
+      "how_to_see": "Nobody listened; judged from the code. With 'Hear notes as I enter them' on, type ten frets, then open sound.log in the logs folder: ten new one-note lines.",
+      "fix": "Write the sound log only for song plays: give SongPlayer a flag (for example LogsPlays, false for the Editor's entry player and the Tuning window), and append the line on a pool thread, trimming the file to 200 lines only now and then."
+    },
+    {
+      "id": "QA-X18-006",
+      "rows": ["key:ToggleMetronome", "setting:EditorSettings.Metronome", "tool:metronome-volume", "ui:MainWindow:Play"],
+      "area": "performance",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "Two Play paths still build the whole song's sound on the window's thread",
+      "problem": "SS-PERF moved the song's sound to a pool thread, but two paths were left out. With the Metronome on, the first Play after any edit, and every switch of the metronome or its volume while playing, adds the clicks by sorting the song's whole sound again on the window's thread (about 190,000 messages on a 1000-bar song); the prepared-ahead sound never includes the clicks. And the results' Play reads the part's MIDI into the sound on the window's thread after the part was made in the background; for a whole long song as one part this is the same reading the baseline measured at about 100 ms. Both delay the first note past the 30 ms Play budget on long songs. Low: not measured, and short songs are not affected.",
+      "proof": "Metronome: src/GuitarProWizard.Core/Editing/EditorTransport.cs:209 (SoundNow) -> src/GuitarProWizard.Core/Editing/EditorPlayback.cs:184-193 (WithClicks, built on demand) -> src/GuitarProWizard.Core/Playback/SoundTimeline.cs:93-97 (With: a full sort of song plus clicks); EditorPlayback.cs:52 (MarkChanged drops it after every edit) and :113-119 (PrepareInBackground makes only the plain sound); src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1790-1793 (switch while playing). Results: src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:219 (after the await, window's thread) -> src/GuitarProWizard.App/Sound/SongPlayer.cs:59-62 (ReadTimeline -> SoundTimeline.From). Baseline numbers: handoffs/ScoreShaper/docs/perf/baseline-2.5.0/hotspots-ui.md:72 (SoundTimeline.From: parse 97 ms, sort 42 ms on the 1000-bar song).",
+      "how_to_see": "Nobody listened or measured; judged from the code. Open a long song, turn on the Metronome, change one note and press Space: the window pauses before the sound. Or make a whole long song as one part and press Play in the results.",
+      "fix": "In SoundTimeline.With, merge the clicks (already in play order) into the song's list in one pass instead of sorting everything again; and make the clicked sound in EditorPlayback.PrepareInBackground when the metronome is on. For the results, make the SoundTimeline inside the Task.Run of StartPlayAsync (return it with the PracticeResult) and add a SongPlayer.Play overload that takes it."
+    },
+    {
+      "id": "QA-X18-007",
+      "rows": ["ui:MainWindow:(bound: PlayButtonText)", "appkey:PlayOrStop", "ui:MainWindow:Play"],
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "A part playing from the results keeps playing in the Editor and Audio areas, where its Stop is not shown",
+      "problem": "No change of area stops or pauses the sound anywhere in the app. QA-L08-025 reports the Editor's half (the Editor's song plays on in Start and Audio). The results' half is the same: a part played from the results keeps sounding after the user moves to the Editor or Audio area, where the Now playing bar and its Stop button are not shown. In the Editor, typing a note or pressing Space then takes the sound over without a word. Both come from one missing rule, so one fix covers both.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:385-391 (OnSelectedAreaChanged only counts songs again) and :153-162 (ShowArea); the results' sound stops only in StopPlaying (src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:223-231), called from Play, Stop, a loop change, Delete results and Watch. src/GuitarProWizard.App/Sound/SoundDevice.cs:24-34 (Claim: a new player silently takes the sound).",
+      "how_to_see": "Nobody listened; judged from the code. Play a part in the results, then press Ctrl+2: the part keeps sounding in the Editor, and there is no Stop for it on screen.",
+      "fix": "In OnSelectedAreaChanged, stop the results' sound (StopPlaying(\"\")) when leaving Start and pause the Editor's sound when leaving the Editor (this also fixes QA-L08-025).",
+      "question": {
+        "text": "What should happen to the sound when the user changes area?",
+        "options": ["Stop the results' part and pause the Editor's song", "Keep playing and show a small Stop in every area", "Stop everything"],
+        "chosen": "Stop the results' part and pause the Editor's song",
+        "why": "Each sound has its controls in one area only; pausing the Editor keeps its place for Play, as its Pause does."
+      }
+    },
+    {
+      "id": "QA-X18-008",
+      "rows": ["ui:EditorView:Play", "ui:EditorView:Follow the play line"],
+      "area": "performance",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The Editor keeps drawing the play line, panels and whole pages while the window is minimised",
+      "problem": "While the Editor plays, a timer moves the cursor every 40 ms, refreshes the tool bar, side panel, panes and overview at each new beat, and draws a whole new page of music each time the play line reaches the end of the page. None of it stops when the window is minimised (or when another area shows, see QA-L08-025), so a song left playing in the background keeps drawing music nobody sees. The results' play line already stops while the window is minimised.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1924 (OnPlayTick: Tick, Follow -> Redraw, UpdateOverlay; no minimised or visible check), :1330-1337 (UpdateOverlay -> RefreshToolbar, overview, PianoRoll.Update), :1297-1299 (ShowFrame draws a full page bitmap). Compare src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:236-252 (RefreshLineTimer stops while minimised).",
+      "how_to_see": "Judged from the code. Play a long song in the Editor and minimise the window: the sound goes on, and so does the drawing (visible in a CPU monitor).",
+      "fix": "Pass the window's minimised state to the Editor as MainViewModel.SetWindowMinimised already does for the results; in OnPlayTick return early while minimised or while the Editor area is hidden, and call Redraw once when it shows again."
+    },
+    {
+      "id": "QA-X18-009",
+      "rows": [],
+      "area": "sound",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "When the sound output fails while playing, the song goes on silently, then comes back with the wrong instruments",
+      "problem": "If a message to Windows' MIDI output fails (an external synth or USB MIDI interface is switched off or unplugged), the output closes itself and tries to open again a second later. Meanwhile the play line runs on in silence and nothing tells the user. When the output opens again it starts fresh, but the engine does not send the song's instruments, volumes and pans again, so every track goes on as piano at the default loudness until Play is pressed again. Low: with Windows' built-in synth this failure is rare.",
+      "proof": "src/GuitarProWizard.App/Sound/WindowsMidiOutput.cs:83-88 (Send: a failed message closes the output and starts the 1 s wait), :162-184 (TryOpen opens again on the next message), :202-213 (Close forgets what the device held); src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:258-313 (Pump goes on sending only what is due; the settings are sent only in StartAt at Play, Seek and loop rounds). No message reaches the window: SoundDevice.NoOutputSentence is shown only at Play (src/GuitarProWizard.App/Sound/SongPlayer.cs:83-86).",
+      "how_to_see": "Nobody listened; judged from the code. With an external MIDI synth as Windows' MIDI output, play a song with a bass and drums, switch the synth off for a moment and on again: the song comes back with every track on piano.",
+      "fix": "Let WindowsMidiOutput count its openings (an Opened number or event); in PlaybackEngine.PumpDue, when the number changed since the last pump, send the chase for the current place again (as Seek does without silencing). When the output stays closed while playing, stop and show SoundDevice.NoOutputSentence through SongPlayer.Finished."
+    },
+    {
+      "id": "QA-X18-010",
+      "rows": ["ui:MainWindow:Count-in", "tool:metronome-volume", "setting:EditorSettings.MetronomeVolumePercent", "ui:EditorView:Metronome"],
+      "area": "sound",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "Click loudness differs between the results and the Editor and follows the song's drum track",
+      "problem": "The app has two count-ins. The Editor's clicks are 110 and 85 loud and follow the Metronome volume; the results' count-in clicks are 120 and 90 and ignore the Metronome volume, so the same setting quiets one count-in and not the other. Both are played on the drum channel, so their real loudness also follows the song's drum track volume: in a song whose drums are quiet, or fade in with a volume change, the clicks are quiet too, and a song without drums clicks louder. Muting the drums in the Editor does not change this, because only the drum notes are left out.",
+      "proof": "src/GuitarProWizard.Core/Playback/ClickTrack.cs:18-19 and :44-45 (Editor clicks 110/85, scaled by the volume); src/GuitarProWizard.Core/Playback/PracticePlayback.cs:30-31 and :210-224 (results clicks 120/90, no volume); both on channel 9 (ClickTrack.cs:15, PracticePlayback.cs:29). The drum channel's volume comes from the song: ChannelState.ChaseBefore (src/GuitarProWizard.Core/Playback/ChannelState.cs:185) sends the channel's last volume, and PlaybackEngine.SetSilentChunks leaves the settings of muted tracks in place.",
+      "how_to_see": "Nobody listened; judged from the code. Set Metronome volume to 30 % in the roll, then play a part with Count-in in the results: its clicks are at full loudness. Play a song with quiet drums in the Editor with the Metronome on: the clicks are quieter than in a song without drums.",
+      "fix": "Make the results' count-in with ClickTrack's clicks and the same Metronome volume setting (one source for click keys and loudness). To keep the clicks steady, scale each click's velocity by the drum channel's volume at that time (velocity = wanted / (channel volume / 127), at most 127)."
+    }
+  ]
+}

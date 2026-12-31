@@ -1,0 +1,329 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB17-C06-B03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5328996715,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C06-B12",
+      "SS-QB-C09-A08",
+      "SS-QB7-C06-B03",
+      "SS-QB17-C06-B02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T06:00:54Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "03251a94",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T10:12:52Z",
+      "updated_at": "2026-12-27T07:08:31Z",
+      "completed_at": "2026-12-27T07:08:31Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "03251a94"
+  },
+  "task": {
+    "title": "Fix R17-W05-003: Repeat selected for the whole band moves all later music on, but tempo changes, section names, repeat signs and time signatures stay on the ol…",
+    "objective": "R17-W05-003: In RepeatSelectedCommand: when the selection is made of whole bars in all tracks of the song (every beat of the first to the last selected bar is selected; voices that are unused in a bar do not count), do not push beats. Put copies times the number of selected bars of new bars in directly behind the selection with InsertBarsCommand, and fill each like DuplicateSectionCommand does: the bar's time signature, key, clef, swing and double line, and the beats of every voice with its CopyVoice. Move these two copying steps into one internal helper that both commands use. Everything that hangs on the bars behind the selection then stays with its music, and tuplets and grace notes behind the selection are no reason to refuse. Of the marks of the selected bars copy only the tempo changes, not section names, repeat signs, endings and jumps. The first bar of each copy starts with the tempo, sound, volume and pan of the first selected bar, with the steps that R1-C06-019 builds for Duplicate section. A tie into the first selected bar or over the end of the selection is refused as Duplicate section and InsertBarsCommand refuse it. All other cases stay as they are and get words only: for Repeat selected on a part of a bar in all tracks, and for Half/double time and Close gaps on all tracks, add one sentence to the message when a tempo change, section name, repeat sign or time signature stands behind the selection: 'Tempo changes, sections, repeat signs and time signatures stayed on their bars.' A selection of some tracks needs nothing: the other tracks stay too. Say both in docs/manual/guide.md:1059. Build it after SS-QB-C06-B12 (R1-C06-019), SS-QB-C09-A08 (R2-B05-001) and SS-QB7-C06-B03 (R7-H11-003). Tests in RepeatSelectedCommandTests: two tracks, a tempo change, a section and a repeat in bar 3, bars 1 and 2 repeated twice: the three marks stand on bar 7 with the old music of bar 3; one track only: the marks stay on bar 3 and there is no message; a 3/4 bar and a triplet behind the selection keep their music; a tempo change inside the selection: each copy plays at the same tempos as the original; a part of a bar in both tracks gives the sentence; Undo gives the same bytes.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-W05-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RepeatTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SectionDuplicate.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongOverview.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R17-W05-003 (medium, functional): Select a chorus in all tracks and use Repeat selected to play it twice. The copy goes in and all later music moves on, but the marks that belong to the bars stay where they were. In 'Accept - Teutonic Terror' the last chorus is bars 140 to 155 at tempo 90, and the slower ending at 84 starts in bar 156. After Repeat selected with one copy, the second chorus stands in bars 156 to 171 and plays at 84. A section name behind the selection then stands over the wrong music, a repeat sign repeats other bars, and a later time signature cuts the music in other places. The window says only that the music after the selection moves on, and no message follows. Half/double time and Close gaps on all tracks leave the marks behind in the same way. Fix: In RepeatSelectedCommand: when the selection is made of whole bars in all tracks of the song (every beat of the first to the last selected bar is selected; voices that are unused in a bar do not count), do not push beats. Put copies times the number of selected bars of new bars in directly behind the selection with InsertBarsCommand, and fill each like DuplicateSectionCommand does: the bar's time signature, key, clef, swing and double line, and the beats of every voice with its CopyVoice. Move these two copying steps into one internal helper that both commands use. Everything that hangs on the bars behind the selection then stays with its music, and tuplets and grace notes behind the selection are no reason to refuse. Of the marks of the selected bars copy only the tempo changes, not section names, repeat signs, endings and jumps. The first bar of each copy starts with the tempo, sound, volume and pan of the first selected bar, with the steps that R1-C06-019 builds for Duplicate section. A tie into the first selected bar or over the end of the selection is refused as Duplicate section and InsertBarsCommand refuse it. All other cases stay as they are and get words only: for Repeat selected on a part of a bar in all tracks, and for Half/double time and Close gaps on all tracks, add one sentence to the message when a tempo change, section name, repeat sign or time signature stands behind the selection: 'Tempo changes, sections, repeat signs and time signatures stayed on their bars.' A selection of some tracks needs nothing: the other tracks stay too. Say both in docs/manual/guide.md:1059. Build it after SS-QB-C06-B12 (R1-C06-019), SS-QB-C09-A08 (R2-B05-001) and SS-QB7-C06-B03 (R7-H11-003). Tests in RepeatSelectedCommandTests: two tracks, a tempo change, a section and a repeat in bar 3, bars 1 and 2 repeated twice: the three marks stand on bar 7 with the old music of bar 3; one track only: the marks stay on bar 3 and there is no message; a 3/4 bar and a triplet behind the selection keep their music; a tempo change inside the selection: each copy plays at the same tempos as the original; a part of a bar in both tracks gives the sentence; Undo gives the same bytes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R17-W05-003: In RepeatSelectedCommand: when the selection is made of whole bars in all tracks of the song (every beat of the first to the last selected bar is selected; voices that are unused in a bar do not count), do not push beats. Put copies times the number of selected bars of new bars in directly behind the selection with InsertBarsCommand, and fill each like DuplicateSectionCommand does: the bar's time signature, key, clef, swing and double line, and the beats of every voice with its CopyVoice. Move these two copying steps into one internal helper that both commands use. Everything that hangs on the bars behind the selection then stays with its music, and tuplets and grace notes behind the selection are no reason to refuse. Of the marks of the selected bars copy only the tempo changes, not section names, repeat signs, endings and jumps. The first bar of each copy starts with the tempo, sound, volume and pan of the first selected bar, with the steps that R1-C06-019 builds for Duplicate section. A tie into the first selected bar or over the end of the selection is refused as Duplicate section and InsertBarsCommand refuse it. All other cases stay as they are and get words only: for Repeat selected on a part of a bar in all tracks, and for Half/double time and Close gaps on all tracks, add one sentence to the message when a tempo change, section name, repeat sign or time signature stands behind the selection: 'Tempo changes, sections, repeat signs and time signatures stayed on their bars.' A selection of some tracks needs nothing: the other tracks stay too. Say both in docs/manual/guide.md:1059. Build it after SS-QB-C06-B12 (R1-C06-019), SS-QB-C09-A08 (R2-B05-001) and SS-QB7-C06-B03 (R7-H11-003). Tests in RepeatSelectedCommandTests: two tracks, a tempo change, a section and a repeat in bar 3, bars 1 and 2 repeated twice: the three marks stand on bar 7 with the old music of bar 3; one track only: the marks stay on bar 3 and there is no message; a 3/4 bar and a triplet behind the selection keep their music; a tempo change inside the selection: each copy plays at the same tempos as the original; a part of a bar in both tracks gives the sentence; Undo gives the same bytes."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C06-B12, SS-QB-C09-A08, SS-QB7-C06-B03: this fix stands on it.",
+      "Root cause R17-W05-003: The tool sees only beats. It pushes them over the bars that are there and adds the new bars at the end of the song, also when whole bars of the whole band are repeated.",
+      "Proof R17-W05-003: src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs:77 (LastBeatOf) takes the beats up to the end of the song, :92 (Spans) puts the copies behind the selection and all later beats behind them, and :46 (Apply) adds the new bars at the END of the song: new InsertBarsCommand(score.MasterBars.Count, barsNeeded). src/GuitarProWizard.Core/Editing/DisplaceCommand.cs (Apply, Commit) writes beats into the voices of the bars that are there; a search in the file for MasterBars, SectionMarker and TempoAutomations finds nothing. The only step that moves a mark with its music is src/GuitarProWizard.Core/Editing/BarCommands.cs:547 (TimeSignatureCommand.KeepMarkersAtTheirMusic). The text of the window (src/GuitarProWizard.Core/Editing/RepeatTool.cs:30) and docs/manual/guide.md:1059-1062 say nothing of marks. Values for 'Accept-Teutonic Terror-06-08-2025.gp', 160 bars, 6 tracks, all 6/8: tempo 90 in bar 1 and 84 in bar 156. From bar 140 on there is no tuplet, grace note or second voice, and no tie into bar 140, so the tool runs. The selected 16 bars once more give 176 bars; the mark of bar 156 stays on index 155, where bar 1 of the copy now stands, and the old bar 156 stands in bar 172. The same selection with Duplicate section keeps the tempo of the ending on its bar, because it puts new bars in at the place (src/GuitarProWizard.Core/Editing/SectionDuplicate.cs). The selection over all tracks is one drag in the overview (src/GuitarProWizard.Core/Editing/SongOverview.cs:245). Counted in 1,162 songs with a copy of the refusal rules: the tool runs today on whole bars of all tracks in 388 songs (9,835 bars), and in 208 of them (5,590 bars) a tempo change, section name or repeat sign behind the selection is left on the wrong bar; in 65 songs it is a tempo change. With the planned repair of R7-H11-003, which lets tuplets and grace notes through, it will be most songs. Known neighbour: R1-C06-005 is the same mistake for a new time signature and Arrange into bars; its fix names only these two.",
+      "Other findings named here: R1-C06-019 = task SS-QB-C06-B12 (Duplicate section can play the copy at another tempo than the section); R7-H11-003 = task SS-QB7-C06-B03 (Repeat selected and Half/double time refuse in about half of all bars of real songs, because of a triplet or grace note somewhere later); R1-C06-005 = task SS-QB-C06-A04 (A new time signature moves the music but leaves repeats, endings, tempo and key changes on the old bar numbers); R5-F06-003 = task SS-QB5-C06-B03 (Duplicate section turns a pickup into a full bar with silence after it, and leaves out fermatas and sustain pedals).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R17-W05-003: (R18-X07-003) Every new bar also gets the fermatas of the bar it is copied from and, staff by staff, its sustain pedal marks, with the copy step that R5-F06-003 builds for Duplicate section: they are part of the music and not of the marks that stay behind. A pedal that is still down at the end of the repeated bars comes up at the end of each copy. Test: a fermata and a pedal in the repeated bars stand in every copy, and Undo gives the same bytes.",
+      "R17-W05-003: (R18-X19-001; goes before the plan where the two differ) Build it after SS-QB17-C06-B02 (R17-W01-001) too. The sentence that a tie into the first selected bar or over the end of the selection is refused does not hold: SS-QB9-C06-B03 (R9-VU04-001) and SS-QB15-C05-B01 (R15-S22-002) have taken that refusal out of Duplicate section and out of Repeat selected. Held notes, slides and hammer-ons over the edges go as in Duplicate section, with the same methods, the same Undo and the same sentences (the height of a held bend too, SS-QB17-C01-B02); only the number of copies is new. The first selected bar keeps its tie from the bar before, and every copy strikes that note at its start. A note behind the selection that was held from it is held from the last copy. In the original and in every copy but the last such a note ends at its bar line and loses its LengthTicks, and a slide or hammer-on over the end stays only when the first beat of the next bar has the same fret on that string. The last copy keeps its mark, because the same music as before follows it. Tests in RepeatSelectedCommandTests, whole bars of two tracks repeated twice: a note held into the first bar and one held out of the last bar: no refusal, the tie at the start of the original and the one behind the last copy are there, every copy strikes its first note; a hammer-on and a legato slide at the end of a passage of one bar and of four bars stay on the last copy only and the message counts two dropped marks for each; when bar 1 begins with the fret the mark led to all marks stay; a Guitar Pro save works, and Undo gives the same bytes."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R17-W05-003 no longer happens. How to see it: Open 'Accept-Teutonic Terror-06-08-2025.gp', drag in the overview over bars 140 to 155 of all tracks, use Repeat selected with one copy and press Play from bar 150: the second chorus starts at 84 BPM instead of 90. Or: four bars, a section 'Chorus' with tempo 140 in bar 3, repeat bars 1 and 2 in all tracks: 'Chorus' and 140 stand over the copy. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RepeatSelectedCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

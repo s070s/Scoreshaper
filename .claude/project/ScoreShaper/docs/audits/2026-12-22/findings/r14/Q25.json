@@ -1,0 +1,68 @@
+{
+  "id": "Q25",
+  "round": "r14",
+  "checked": [
+    "A script over kept.json, links.json and task-map.json listed all pairs that name the same method or lines within 40 of each other and do not name each other, without the ten largest groups and the pairs R11-M22, R12-N21, R13-P24 and their V ids speak of: 10,960 pairs, 1,869 of them with a finding of round 13",
+    "All 87 repairs of round 13 read in full, each with the repairs it meets, in the order of the tasks",
+    "All helpers that two or more tasks build or use, all tests that two tasks name, and all members one task deletes and a later one uses (lists by script, read completely)",
+    "4,316 pairs of older findings that neither R12-N21 nor R13-P24 had in their reading lists: the 509 pairs where both fixes name the same method were read with the sentences that name it; the 1,137 pairs whose lines lie within 3 of each other were read by title and place, and about 60 repairs of them in full",
+    "The C# behind the pairs that did not fit: MoveToVoiceCommand, StemTool, SetStavesCommand (Merge, PairBeats, Split), TrackSplitting.KeepNotes, TrackLayout.DisplayShift, InstrumentSetup, TuningCommands.SetStaff, EditorPage.ShowAtSoundingPitch, SheetRenderer.PrepareForPrint, and alphaTab's ScoreBarRenderer, BeamingHelper and MidiFileGenerator"
+  ],
+  "already_known": [
+    "R13-P13-002 with R13-P20-002 and R9-K09-001 (the pause between two readings of the songs folder): R14-Q24-006",
+    "R13-P10-001 on notes that are held already and on drum tracks: R14-Q24-002 and R14-Q24-003",
+    "R13-U05-001 with R4-E17-005, R13-U05-002 with R4-E17-003, R13-P16-002 with R5-U09-007, R13-VU01-002 with R14-VQ18-001: settled by the hints in links.json",
+    "R11-U01-001 with R4-U09-002 (where Play goes on after an edit): settled by the hints of R12-N19-004 and R13-P26-006",
+    "R5-F05-002 with R6-U05-001 (Double staff on tracks with strings): settled by the hint of R13-P22-001"
+  ],
+  "not_checked": [
+    "About 2,670 of the 4,316 older pairs, whose lines lie 4 to 40 apart and whose fixes do not both name the method, were only counted, not read",
+    "Of the 1,137 older pairs with lines within 3 of each other only the ones whose titles looked as if they meet were read in full",
+    "The ten largest groups of findings on one method were left out, as the journey says",
+    "Nothing was run: the new tests in the fixes are worked out from the code"
+  ],
+  "findings": [
+    {
+      "id": "R14-Q25-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "Planned repair of let ring at Split by pitch: after Two staves and then One staff, or a second split pitch, piano music with let ring stays full of tied notes that were not there before",
+      "problem": "The planned repair R13-P10-001 also works for Two staves: a let-ring note is written on as held notes over the beats that became empty in its staff. The command One staff, which also runs first when you choose another split pitch, puts all notes of both staves into the same chords. Nothing takes the added held notes away again, so a broken chord of single notes comes back as chords with tied notes. The planned repair R10-L05-004 promises that Two staves and then One staff gives the same notes.",
+      "proof": "src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:219-220 (Split) calls TrackSplitting.KeepNotes for both staves, the method that R13-P10-001 (SS-QB13-C03-B01) lets write the held notes. src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:117-141 (Merge) copies every note of the lower beat into the upper beat with target.AddNote and leaves out none. src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:42-55 (Apply) runs Merge also before a new split. None of the repairs of this command (R10-L05-004, R3-U05-002, R1-C06-016, R6-U05-001, R5-F05-002) speaks of held notes. Values, Avenged Sevenfold - I Wont See You Tonight Part 1.gp5, track Piano Right, bar 21, single let-ring sixteenths: Bb4 at 0, D4 at 240, Bb3 at 480, G3 at 720. Split at C4 the beats at 480 and 720 are empty in the upper staff, so Bb4 and D4 are held there; after One staff the beat at 480 holds three notes (Bb3 and two tied ones) and not one. By a count over the test songs a split at C4 fills at least 5,496 such places in 32 piano and organ tracks. These tracks have strings and are accepted from SS-QB6-C06-A03 (R6-U05-001) on.",
+      "how_to_see": "After both repairs are built: open a piano track with let ring, choose Double staff with Two staves at C4 and then One staff. Compare the bar with the song before: single notes have become chords with tied notes.",
+      "root_cause": "The repair of the split adds notes, and the way back joins the staves as if nothing had been added.",
+      "fix": "ADD TO SS-QB13-C03-B01 (R13-P10-001): 'SetStavesCommand.Merge takes the added held notes away again. After the notes of both staves stand together, ask the shared helper for each struck let-ring note how long it rings on the joined beats, at most to the end of its bar. When all its held parts in this bar are let-ring notes, end at that same place, and at least one of them stands on a beat where every note of its staff was such a held note while the other staff had another note, take these held parts off: the first note rings by itself again. A held note that ends earlier or goes on over the bar line stays. Do this for both staves, and let the snapshot for Undo hold every beat that loses a note. Tests in Stage3DoubleStaffTests: a bar of single let-ring sixteenths above and below C4, Two staves at C4 and then One staff gives the same notes and the same MIDI bytes as before; Two staves at C4 and then at another pitch gives the same as the split at that pitch alone; a held note that ends before the ring would end stays; Undo gives the old bytes after each step.'",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q25-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned repair of Concert pitch draws a banjo an octave too low and a ukulele or mandolin an octave too high when the staff is written at its capo",
+      "problem": "The planned repair R13-P12-001 gives every staff with strings whose shift is no whole octave the octave of its sound. That is right for guitar and bass. For a banjo the octave of its sound is 0, and for ukulele and mandolin it is an octave up, while the planned repair R3-D14-007 writes the banjo an octave up and the ukulele and mandolin as they sound. So with a capo and the shapes of the hand on the staff, Concert pitch moves these three by an octave, the fault the repair is meant to end.",
+      "proof": "src/GuitarProWizard.Core/Editing/TrackCommands.cs:88 (DisplayShift) gives -12 only for sounds of the guitar and bass families, else 0. src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:20-22 (InstrumentSetup): ukulele has sound 24 and mandolin sound 25, both guitar sounds, so DisplayShift gives -12; banjo has sound 105, so it gives 0. R3-D14-007 (SS-QB-C06-C03, built earlier) sets the written octave to minus 12 for the banjo and 0 for ukulele and mandolin. R5-U06-003 keeps staves whose shift is that octave plus the capo. R13-P12-001 (SS-QB13-C09-C04) then takes DisplayShift(program) for every shift that is no whole octave and says that no rule for the capo is needed. Values: banjo, capo 3, Written pitch 9: shift -9, concert shift 0 in place of -12, so the heads stand an octave lower than without the capo. Ukulele, capo 2, shift 2: concert shift -12 in place of 0, an octave higher.",
+      "how_to_see": "After the repairs are built: New track, Change instrument to Banjo, capo on fret 3 and Written pitch 9, then switch Concert pitch in the View menu on: the notes stand an octave lower than on the same banjo without a capo.",
+      "root_cause": "The octave is taken from the sound although three of the five instruments have another written octave than their sound says.",
+      "fix": "ADD TO SS-QB13-C09-C04 (R13-P12-001): 'This goes before the plan where the two differ. ConcertShift needs two more rules for a staff with strings whose shift is no whole number of octaves, before DisplayShift(program) is taken. First, with a capo on fret 1 to 11: when the shift minus the capo is a whole number of octaves, that is the concert shift; else when the shift plus the capo is one, that is it. Second, when the open strings are those of one of the instruments in InstrumentSetup, take its own written octave, as SS-QB-C06-C03 (R3-D14-007) keeps it there. Tests in addition: a banjo with capo 3 and shift -9 goes to -12; a ukulele with capo 2 and shift 2, and a mandolin with capo 2 and shift -2, go to 0; a mandolin without a capo and with shift -2 goes to 0; a guitar with capo 2 and shift -10 or -14 goes to -12; a tenor saxophone with strings and shift -14 goes to 0.'",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q25-003",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned repair of stems after Move to voice forgets the turned stems of Guitar Pro 6 songs: such a note goes to voice 2 with its stem still on the side of voice 1",
+      "problem": "The planned repair R13-P02-002 takes the stem direction off beats that are moved to another voice, so the page chooses the side for the new voice. Guitar Pro 6 songs keep a stem that a person turned over in a second mark, turned over from the usual side. The repair does not name it, so a beat with this mark gets its stem up in voice 2, on the side of voice 1, and turns all notes under the same beam with it. After the planned repair R12-VN18-001 the mark is also saved.",
+      "proof": "alphaTab: GpifParser.cs:2098 reads the mark into Beat.InvertBeamDirection; BeamingHelper.cs:149 (CheckBeat) hands it on to the whole beam group; ScoreBarRenderer.cs:307-310 (_calculateBeamDirection) gives voice 2 to 4 the side Down and _invertBeamDirection makes Up of it. src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:119 (Move, TargetBeats) puts the same beats into the new voice and changes no mark. R13-P02-002 (SS-QB13-C07-B01, position 1625) sets only the direction to null, that is PreferredBeamDirection; R12-VN18-001 (SS-QB12-C07-C04, position 1718) is built later and names StemTool, CleanUpCommand and the writer, not Move to voice. The mark stands on 26 beats of three test songs (counted for R12-VN18-001).",
+      "how_to_see": "After both repairs are built: open Cynic - Veil Of Maya.gpx, select a beat with a turned stem and choose Move to voice 2: its stem points up like those of voice 1.",
+      "root_cause": "There are two marks for the side of a stem, and only one is taken off.",
+      "fix": "ADD TO SS-QB12-C07-C04 (R12-VN18-001): 'MoveToVoiceCommand takes InvertBeamDirection off the moved beats too, in the same place where SS-QB13-C07-B01 (R13-P02-002) sets their direction to null, and Undo brings it back. Test: a beat with InvertBeamDirection that is moved to voice 2 has the mark no longer, the beats that stay keep theirs, and Undo gives the old bytes.'",
+      "open_task": null
+    }
+  ]
+}

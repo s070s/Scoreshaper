@@ -1,0 +1,328 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C01-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.902737911448,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB11-C01-A01",
+      "SS-QB11-C01-B02",
+      "SS-QB11-C06-B01",
+      "SS-QB7-C01-B10",
+      "SS-QB6-C01-A04",
+      "SS-QB6-C01-C01",
+      "SS-QB5-FIRST-01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T02:06:44Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "d5e693cc",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:24Z",
+      "updated_at": "2026-12-27T02:35:59Z",
+      "completed_at": "2026-12-27T02:35:59Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "d5e693cc"
+  },
+  "task": {
+    "title": "Fix R11-VM16-002: The planned repairs on loading contradict each other in their order: in 38 old songs one repair takes notes out and the next one then switche…",
+    "objective": "R11-VM16-002: Write the order once as the comment of ScoreReader.Import and call the steps in this order. The byte reader compares its counts first and hands its values over tied to the note and beat objects, not to their numbers; then notes can be taken out or joined afterwards without harm. (A) Before alphaTab reads: the text of a MusicXML file (encoding, cue notes, chord names). (B) Straight after alphaTab, .gp3 to .gp5: second reading with the right letters (R1-C01-002), because it makes a new song; then the byte reader matches the song; own sound settings per track (R6-G01-002); lyrics (R7-VH02-001); accents (R7-H14-001); loudness, vibrato, whammy dips, artificial harmonics, key number, grace note bends; tempo marks (R7-H07-005 or, when the reader does not fit, R5-F03-006 with R11-M06-001; R1-VU04-001; then the sorting of R7-H07-006); volume and pan lengths (R7-VH03-001); then muted and false notes (R7-H14-012, R6-G03-002, R6-G03-003), then joined grace notes (R7-H14-002). (C) .gp and .gpx, from score.gpif: sound changes to their beats (R2-VB01-001), volume fades (R7-H13-001), arpeggio and trill times, chord boxes, .gpx drum number 127 (R7-H14-007). (D) MusicXML and Capella: real rest lengths first, while the beats still stand as in the file (R5-F03-001), then strings, ties, hidden notes and the other marks, then unused voices, with one Score.Finish at the end of this block. (E) Bars without a voice (R6-G02-003), with its finish. After this point no step finishes the whole song again. (F) Drums: false drum numbers (R2-B04-003) and drum staves only (R6-G02-002), unmarked drum tracks (R7-H16-001), DrumKitFixer, heads and soundless hits. (G) Strings for notes without one (R7-H19-001). (H) Bends and whammy: raw points of the byte reader or of score.gpif, then BendSimplifier. (I) ChannelFixer (R4-U07-001), which must know the drum tracks and which tracks bend. (J) Sound, volume and pan marks to a beat that is heard (R11-M17-001), after all steps that add marks. (K) ConcertKeyFixer with the keys and key marks, then the staff view settings. (L) Pitch repairs of harmonics, then HeldNoteFixer.HandOn as the last step. ImportAlphaTex runs F to J and L. TempoFixer stays in SongProcessor.ReadScore, after all of this. Tests: a .gp5 with a false note at fret -1 and a chord with two loudness values keeps both values and loses the false note; a song with an empty first bar and a reduced bend keeps the bend; a test that finishes the opened song a second time and finds notes, bends, whammy points and ties unchanged, for one small file of every kind.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-VM16-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/BendSimplifier.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-VM16-002 (low, reliability): About fifty planned repairs add a step to the place where a song is read, and each says only what stands before or after it. Built that way, some work against each other. In old Guitar Pro songs one repair takes out false notes, and the shared reader of the file's bytes stops working for a song as soon as its notes are not as many as in the file. So 38 of the 879 old songs of the input folder (144 false notes), for example 'Savatage - Unholy.gp5', would get none of the repairs that need this reader: loudness of single notes, lost tempo changes, whammy dips, vibrato, volume slides and bends. Fix: Write the order once as the comment of ScoreReader.Import and call the steps in this order. The byte reader compares its counts first and hands its values over tied to the note and beat objects, not to their numbers; then notes can be taken out or joined afterwards without harm. (A) Before alphaTab reads: the text of a MusicXML file (encoding, cue notes, chord names). (B) Straight after alphaTab, .gp3 to .gp5: second reading with the right letters (R1-C01-002), because it makes a new song; then the byte reader matches the song; own sound settings per track (R6-G01-002); lyrics (R7-VH02-001); accents (R7-H14-001); loudness, vibrato, whammy dips, artificial harmonics, key number, grace note bends; tempo marks (R7-H07-005 or, when the reader does not fit, R5-F03-006 with R11-M06-001; R1-VU04-001; then the sorting of R7-H07-006); volume and pan lengths (R7-VH03-001); then muted and false notes (R7-H14-012, R6-G03-002, R6-G03-003), then joined grace notes (R7-H14-002). (C) .gp and .gpx, from score.gpif: sound changes to their beats (R2-VB01-001), volume fades (R7-H13-001), arpeggio and trill times, chord boxes, .gpx drum number 127 (R7-H14-007). (D) MusicXML and Capella: real rest lengths first, while the beats still stand as in the file (R5-F03-001), then strings, ties, hidden notes and the other marks, then unused voices, with one Score.Finish at the end of this block. (E) Bars without a voice (R6-G02-003), with its finish. After this point no step finishes the whole song again. (F) Drums: false drum numbers (R2-B04-003) and drum staves only (R6-G02-002), unmarked drum tracks (R7-H16-001), DrumKitFixer, heads and soundless hits. (G) Strings for notes without one (R7-H19-001). (H) Bends and whammy: raw points of the byte reader or of score.gpif, then BendSimplifier. (I) ChannelFixer (R4-U07-001), which must know the drum tracks and which tracks bend. (J) Sound, volume and pan marks to a beat that is heard (R11-M17-001), after all steps that add marks. (K) ConcertKeyFixer with the keys and key marks, then the staff view settings. (L) Pitch repairs of harmonics, then HeldNoteFixer.HandOn as the last step. ImportAlphaTex runs F to J and L. TempoFixer stays in SongProcessor.ReadScore, after all of this. Tests: a .gp5 with a false note at fret -1 and a chord with two loudness values keeps both values and loses the false note; a song with an empty first bar and a reduced bend keeps the bend; a test that finishes the opened song a second time and finds notes, bends, whammy points and ties unchanged, for one small file of every kind."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-VM16-002: Write the order once as the comment of ScoreReader.Import and call the steps in this order. The byte reader compares its counts first and hands its values over tied to the note and beat objects, not to their numbers; then notes can be taken out or joined afterwards without harm. (A) Before alphaTab reads: the text of a MusicXML file (encoding, cue notes, chord names). (B) Straight after alphaTab, .gp3 to .gp5: second reading with the right letters (R1-C01-002), because it makes a new song; then the byte reader matches the song; own sound settings per track (R6-G01-002); lyrics (R7-VH02-001); accents (R7-H14-001); loudness, vibrato, whammy dips, artificial harmonics, key number, grace note bends; tempo marks (R7-H07-005 or, when the reader does not fit, R5-F03-006 with R11-M06-001; R1-VU04-001; then the sorting of R7-H07-006); volume and pan lengths (R7-VH03-001); then muted and false notes (R7-H14-012, R6-G03-002, R6-G03-003), then joined grace notes (R7-H14-002). (C) .gp and .gpx, from score.gpif: sound changes to their beats (R2-VB01-001), volume fades (R7-H13-001), arpeggio and trill times, chord boxes, .gpx drum number 127 (R7-H14-007). (D) MusicXML and Capella: real rest lengths first, while the beats still stand as in the file (R5-F03-001), then strings, ties, hidden notes and the other marks, then unused voices, with one Score.Finish at the end of this block. (E) Bars without a voice (R6-G02-003), with its finish. After this point no step finishes the whole song again. (F) Drums: false drum numbers (R2-B04-003) and drum staves only (R6-G02-002), unmarked drum tracks (R7-H16-001), DrumKitFixer, heads and soundless hits. (G) Strings for notes without one (R7-H19-001). (H) Bends and whammy: raw points of the byte reader or of score.gpif, then BendSimplifier. (I) ChannelFixer (R4-U07-001), which must know the drum tracks and which tracks bend. (J) Sound, volume and pan marks to a beat that is heard (R11-M17-001), after all steps that add marks. (K) ConcertKeyFixer with the keys and key marks, then the staff view settings. (L) Pitch repairs of harmonics, then HeldNoteFixer.HandOn as the last step. ImportAlphaTex runs F to J and L. TempoFixer stays in SongProcessor.ReadScore, after all of this. Tests: a .gp5 with a false note at fret -1 and a chord with two loudness values keeps both values and loses the false note; a song with an empty first bar and a reduced bend keeps the bend; a test that finishes the opened song a second time and finds notes, bends, whammy points and ties unchanged, for one small file of every kind."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB11-C01-A01, SS-QB11-C01-B02, SS-QB11-C06-B01, SS-QB7-C01-B10, SS-QB6-C01-A04, SS-QB6-C01-C01, SS-QB5-FIRST-01: this fix stands on it.",
+      "Root cause R11-VM16-002: Each repair was planned alone, and no place in the plan holds the whole order.",
+      "Proof R11-VM16-002: Today src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) has three steps. The plan of R7-VH03-001 and R7-H07-005 says of the byte reader 'When the number of tracks, bars, beats or notes is not that of alphaTab's song, use nothing of it' and lets it run 'straight after alphaTab'; the plan of R6-G03-002, R6-G03-003 and R7-H14-012 (SS-QB6-C01-A04) also runs 'directly after alphaTab' and takes notes out, and the order of work in R7-VH03-001 names that step first. R7-H14-002 (SS-QB7-C01-B06) then joins grace notes, so places counted by beat move too. Second: R6-G02-003 (SS-QB6-C01-C01) gives bars without a voice a voice 'after the other repairs', but src/GuitarProWizard.Core/Loading/BendSimplifier.cs:19 and the planned steps before it go through the voices, some by Voices[0], and it finishes the score, which cuts every bend that is still of type Custom at that time (src/GuitarProWizard.Core/Loading/BendSimplifier.cs:72, KeyPoints leaves such bends). Third: R5-F03-001 (SS-QB5-FIRST-01) finishes the whole song too and is only said to stand 'next to BendSimplifier'. The other pairs have been looked at and agree: R7-H16-001 before R4-U07-001 (their notes say so), R2-B04-003 before DrumKitFixer, R11-M01-001 last.",
+      "Other findings named here: R7-H07-005 = task SS-QB7-C01-B10 (In old Guitar Pro songs a tempo change is lost when the same bar already has that tempo at another beat, so a part of the bar plays at the wrong tempo); R5-F03-006 = task SS-QB5-C01-B02 (A tempo change on the very first beat of a .gp3, .gp4 or .gp5 song is ignored, so the song plays at the wrong tempo); R11-M06-001 = task SS-QB11-C03-B01 (Parts of some older Guitar Pro songs get the wrong tempo: where two tracks change the tempo on the same beat, the song plays one number and the parts after it the other); R1-VU04-001 = task SS-QB-C01-A05 (Tempo changes of old Guitar Pro songs (.gp3, .gp4, .gp5) are saved as gradual ones, so Guitar Pro slides from tempo to tempo); R7-H07-006 = task SS-QB7-C11-C02 (When several tracks of an old song change the tempo in the same bar, the app shows and calculates with the wrong one of these tempos); R7-H14-012 = task SS-QB7-C06-B04 (Muted grace notes of .gp3 and .gp4 songs become a tone at fret -1, and the planned repair would delete them); R6-G03-002 = task SS-QB6-C01-A04 (One muted note (x) without a fret number blocks every change in its bar: 'fret -1 cannot be played'); R6-G03-003 = task SS-QB6-C01-A04 (A grace note on a string without a main note adds a wrong note '-1' to the chord and locks the bar); R7-VH03-001 = task SS-QB7-C01-B15 (Fade-outs of old Guitar Pro songs (.gp3, .gp4, .gp5) are played wrongly: the volume jumps at once, and a fade of the whole song silences only one track); R7-H14-002 = task SS-QB7-C01-B06 (Grace notes of a whole chord are played and written one after the other instead of together in old Guitar Pro songs); R6-G02-003 = task SS-QB6-C01-C01 (An old Guitar Pro song whose first bars hold nothing at all cannot be opened, and the Editor then shows the old song under the new song's name); R5-F03-001 = task SS-QB5-FIRST-01 (Songs from MusicXML: notes that come after a pause in a second voice jump to the start of the bar in the Guitar Pro file); R7-H16-001 = task SS-QB7-C10-B04 (A drum track that is only marked by its MIDI channel counts as a piano: Play, WAV and MIDI files play it on the piano, moving the song up fails or moving it down changes the drums, and it spoils the key); R4-U07-001 = task SS-QB-FIRST-11 (In songs with five or more tracks a later track takes over the instrument of an earlier one, in Play, in the WAV and in the MIDI files of a normal run, and typing a note in such a track shows an error); R2-B04-003 = task SS-QB-C01-A06 (A MusicXML part that changes instruments (flute and piccolo) loses all its pitches); R11-M01-001 = task SS-QB11-C06-B01 (The held part of a harmonic has no harmonic sign in most old songs, so ScoreShaper draws, names and splits it as another, mostly much lower note, and strikes that wrong note as soon as the tie goes); R12-VN01-001 = task SS-QB12-C01-B14 (A bar of a MusicXML song that is shorter or longer than its time signature is played with the length of the signature: a split bar gets silence, a long bar runs into the next one); R12-N01-009 = task SS-QB12-C01-B14 (MusicXML bars with a time signature of two parts (2/4 + 3/8) are read as the first part only, so each bar runs into the next one); R5-F03-005 = task SS-QB5-C09-B02 (Short bars in the middle of a MusicXML or Capella song become full bars with silence when the Editor saves the song); R5-F03-002 = task SS-QB5-C01-A01 (MusicXML songs in 6/8, 9/8 or 12/8 with a dotted quarter tempo mark play a third too slow); R12-N01-001 = task SS-QB5-C01-A01 (MusicXML songs in 6/8, 9/8 or 12/8 with a dotted quarter tempo mark play a third too slow); R12-N01-011 = task SS-QB5-C01-A01 (MusicXML songs in 6/8, 9/8 or 12/8 with a dotted quarter tempo mark play a third too slow); R11-M18-003 = task SS-QB11-C01-B04 (In MusicXML songs a loudness mark reaches parts it does not belong to: when the first part ends softly, the next part is soft from its first bar); R12-N01-003 = task SS-QB11-C01-B04 (In MusicXML songs a loudness mark reaches parts it does not belong to: when the first part ends softly, the next part is soft from its first bar); R11-VM18-006 = task SS-QB11-C01-C04 (A clef change inside a bar of a MusicXML song is dropped, so the music after it hangs far above or below the staff until the next clef change); R12-N01-012 = task SS-QB12-C01-C03 (The treble clef 'two octaves up' of a MusicXML song becomes 'two octaves down', so glockenspiel parts hang four octaves above the staff); R12-VN01-004 = task SS-QB12-C01-C03 (In MusicXML songs a new clef keeps the small 8 of the clef before it, and a new key signature is missing or comes bars too early on a staff that has no notes there); R12-VN01-005 = task SS-QB12-C01-B16 (When a player changes to an instrument in another pitch inside a MusicXML part, the notes after a change in the middle of a bar sound in the wrong pitch, and otherwise all earlier bars show wrong notes); R13-P15-001 = task SS-QB13-C01-C05 (A few bends in Guitar Pro 7 and 8 songs have their end before their middle: they never come down in playback, and changing or copying them in the piano roll ends in the box for unexpected problems); R11-M16-001 = task SS-QB11-C01-A01 (In older Guitar Pro songs, changing one note slows down the bends of other notes in the same bar, Undo does not bring them back, and every converted or saved file has the slow bends without any edit); R14-VU10-001 = task SS-QB14-C04-C04 (Some old songs hold a guitar with a seventh string that is tuned to nothing: its normal notes stand in the bass clef, and Chord builder puts the lowest note of a chord on that string, where nobody hears it); R14-U09-001 = task SS-QB14-C01-B02 (More than half of the old Guitar Pro songs that hold the words of the song open without them, because the words are not assigned to a track; nothing says so, and every new file is made without them); R15-S28-006 = task SS-QB-C09-A04 (The left-hand staff of a piano cannot be typed in: a click there puts the cursor in the right-hand staff); R12-VN02-003 = task SS-QB12-C01-C08 (Whammy bar dips in MusicXML songs are read as string bends upwards, and a bend whose release is written as 0 never comes down); R10-VL09-001 = task SS-QB10-C04-C08 (Guitar parts of a song saved as MusicXML come back with their music staff an octave too low); R11-M13-004 = task SS-QB11-C09-C04 (In a song opened from MusicXML the Bar numbers window does not reach the bars that carry a rule of their own: with 'Never' the first bar keeps its number); R9-K10-001 = task SS-QB9-C01-B01 (A tiny made-up .gpx file stops ScoreShaper for good: every later song waits, and Stop does not help); R16-U06-001 = task SS-QB16-C01-C02 (Guitars tuned below B in old Guitar Pro songs always open in the bass clef, so lead parts hang far above the staff on the screen and in the PDF); R17-W03-001 = task SS-QB17-C01-B03 (In songs whose file sets the beams, which is every MusicXML song with beams, cut notes get single flags instead of beams, and a note made longer leaves its neighbour with a beam stub); R13-P02-002 = task SS-QB13-C07-B01 (Songs from MusicXML and from newer Guitar Pro files have every stem fixed: when you move the notes to another height or voice, the stems stay on the old side, on the screen, in the PDF and in the saved file); R17-W04-001 = task SS-QB17-C01-C02 (The end of a repeat that also has a double line in the file is drawn with two thin lines instead of the thin and thick repeat line); R2-B01-006 = task SS-QB-C06-B16 (Double bar lines of MusicXML and Capella songs vanish in every Guitar Pro file made from them); R17-VW22-001 = task SS-QB17-C01-B01 (In most older Guitar Pro songs the rests are marked f: a note typed on a rest in a softer passage is suddenly loud, and a loudness set with Dynamics… stops at the next rest); R7-H15-001 = task SS-QB7-C01-B14 (In old Guitar Pro songs all notes and drums struck together get one loudness, so soft and accented hits are lost); R18-VX09-001 = task SS-QB18-C09-C02 (The part of an instrument that rests in the pickup opens with a first bar of no length, so it starts one bar too early against the other parts); R7-H13-001 = task SS-QB7-C16-B01 (Fades and volume changes of Guitar Pro 7 and 8 songs are not heard in Play, in MIDI files and in the WAV, although the README says that MIDI files keep them).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R11-VM16-002: (A) runs in this order: right letters (R9-K11-002), a score-timewise file made partwise (R12-N01-013), cue notes (R11-M18-004), the moves before the first note of a measure (R12-N01-006), chord names (R4-E11-005). One class then takes the text that alphaTab gets apart once: for every part, staff and measure the elements with their place in ticks, and for notes their reading order; all steps of (D) use it. (D) runs in this order: 1. lengths and time signatures of the bars (R12-VN01-001, R12-N01-009, R5-F03-005), endings and jumps; 2. tempo marks (R5-F03-002, R12-N01-001, R12-N01-011), because their place is a part of the bar length; 3. real rest lengths (R5-F03-001); 4. what finds notes by reading order: strings, ties, hidden notes, lyrics, instrument ids and sound changes (R12-N01-005); 5. what goes by staff and place: loudness, octave lines, hairpins and slashes (R11-M18-003, R12-N01-003), pedals, texts, section names (R12-N01-004), clefs, keys and transposition (R11-VM18-006, R12-N01-012, R12-VN01-004, R12-VN01-005); 6. the signs for repeated bars (R12-N01-002), because this step takes notes away; then unused voices and the one Score.Finish. The sound of a part that names no MIDI number (R12-VN01-002) is set before (F).",
+      "R11-VM16-002: First step of (G): a capo below 0 goes into the open strings and becomes 0 (R12-N06-001), before notes without a string get one.",
+      "R11-VM16-002: In block B, .gp3 to .gp5: LinkHeldNotes (R12-U04-001) comes straight after the byte reader has matched the song and before the lyrics; FillHeldNotes (R12-U04-001) comes after volume and pan lengths and before the muted and false notes. Between the two no step may finish the whole song.",
+      "R11-VM16-002: (R12, the steps that came later) (A): the two-note tremolos written out (R12-N02-003) come after the moves before the first note of a measure and before the chord names, because the class that takes the text apart must see the notes that alphaTab gets. (C): the time marks of beats (R12-N05-001) stand here, for .gp and .gpx. (D) 4 also holds the marks found by reading order: slides and staccato (R12-N02-004), whammy instead of bend (R12-VN02-003), note heads (R12-VN02-002); the lyric lines are sorted by their numbers (R12-N01-010) when all lyrics of the song are laid. (D) 5 also holds the pedal marks (R12-N02-002). Composer and arranger (R12-N01-008) may stand anywhere in (D). (H): the whammy moves of a quarter tone from score.gpif (R12-N05-002) stand directly before BendSimplifier. After (L), when nothing changes the song any more: the first pedal mark of a pressed stretch becomes Down (R12-N02-007), then the marks of a recording that no round reaches are set aside (R12-N10-002). The check for a file of zeros or blanks (R12-U01-001) stands in ScoreReader.Load, before all of this.",
+      "R11-VM16-002: (A): notations and lyric elements that stand too early in a note are moved to its end (R13-P02-001) after a score-timewise file was made partwise (R12-N01-013) and before the cue notes (R11-M18-004), because every later step and the class that takes the text apart read the notes in the order of the format. (C) for .gp files and (D) 5 for MusicXML: stem directions that no person chose are taken off (R13-P02-002).",
+      "R11-VM16-002: In block (H) the first step inside BendSimplifier is the order repair of R13-P15-001: a last point that stands before the one in front of it goes to 60, and no point stands before its predecessor. The reduction of R11-M16-001 comes after it.",
+      "R11-VM16-002: (R13-VP26-001; goes before the plan where the two differ) Commit in pieces, each with the tests of loading green. First the order as a comment and the steps moved block by block, without a change inside a step. Then the class that takes the MusicXML text apart once, with the steps of (D) that are there already moved over to it one after another. The steps that come later are built by their own tasks.",
+      "R11-VM16-002: R14-VU10-001, a later task, adds one more step at the start of block (G), before the capo below 0: an unused lowest string tuned to 0 gets a normal tuning.",
+      "R11-VM16-002: R14-U09-001, a later task, puts the words that belong to no track into the Notice, in block (B) directly after the lyrics (R7-VH02-001). It touches only the Notice, no notes, so no other step depends on it.",
+      "R11-VM16-002: (R14, steps that came later) (B), after what stands there, each reads the bytes of old files through the one shared reader: the beam groups of .gp5 bars (R14-VU09-002); the vibrato inside bends, with the other vibrato marks (R14-VU09-003); the words of tempo marks, where the tempo marks are set (R14-VU09-004); the own sounding length of notes, directly after loudness (R14-VU09-001). (C): words that a Guitar Pro 6 to 8 song does not lay under notes (R14-VU09-005). (K): a staff for which the file switches on no view at all gets its notes shown (R14-VQ12-001); it stands with the staff view settings, when it is known which tracks are drums and which staves have strings.",
+      "R11-VM16-002: (R15-S28-006, steps of later tasks that had no place yet) (B): the tempo marks that a song hides are hidden here too (R8-U03-002), after all other tempo mark steps, also the sorting; the numbers of the endings (R7-H14-009) anywhere; finger numbers (R10-U06-002) at the end of (B), after the joined grace notes. (D) 4: the harmonics of MusicXML files by the pitch as the file writes it (R10-L09-001) after strings and ties and before the transposition of (D) 5; the bends that are only held over a tie (R10-L09-004) after strings, ties and R12-VN02-003. (D), before the sound of a part is chosen by its name (R12-VN01-002): the names of the parts (R6-G01-004); directly after it, at the end of (D): the finger numbers of guitars and basses (R10-U06-004), because it asks for the sound of the track. (E), first, or anywhere after (D): the limit for huge repeat counts (R9-K10-003). (G), at its end and before (H): the transposition of Capella and alphaTex songs (R2-B01-004). (K): the staff view settings of R10-VL09-001 and R11-M13-004. No step of Import: R9-K10-001 stands in NestingGuard, before the first read.",
+      "R11-VM16-002: R16-U06-001, a later task, adds one step to block (K), beside the staff view settings and after all steps that change strings, notes or the written octave: the clef of low tuned guitars in .gp3, .gp4 and .gp5 songs.",
+      "R11-VM16-002: R17-W03-001, a later task, adds one step to (D) 5, directly beside the stem step of R13-P02-002: it takes the beam break off every beat of a quarter or longer and off every rest. It needs the written lengths of (D) 3 and stands before the one Score.Finish.",
+      "R11-VM16-002: R17-W04-001, a later task, adds one step for bar lines. It stands directly after the step of R2-B01-006 that turns the double style of MusicXML songs into the flag, after every step that adds, joins or cuts bars, and beside the steps that only set how a staff is shown. No other step reads what it changes. It also runs for a song read with ImportAlphaTex.",
+      "R11-VM16-002: R17-VW22-001, a later task, adds one step to (B), only for .gp3 to .gp5: each beat without notes takes the loudness of the last beat with notes before it. It stands after every step that changes the loudness of notes (the values of the byte reader and R7-H15-001) and changes no beat that has notes.",
+      "R11-VM16-002: R18-VX09-001, a later task, adds one step to (E): the pickup mark is taken off a first bar whose music fills the whole time signature, or that has no length because every track there has only a whole-bar rest. It stands directly after the step for bars without a voice (R6-G02-003) and before the finish of (E), which then also runs when only this step changed something; so the lengths are right for all steps from (F) on, and no step after (E) finishes the whole song.",
+      "R11-VM16-002: (R18-VU01-001) The step for a start volume of 0 (R5-F08-001) comes right after the volume and pan changes of R7-H13-001.",
+      "Seen while building SS-QB6-C01-A02 (app 5f3f649e): a .gp drum track with two drum staves reads back with a second staff whose notes have no drum and no pitch, because alphaTab marks only the first staff of a drum track as drums. MixedDrumTrackSplitter, the last step on opening, splits tune and drum staves only. When such a track can be made in the app or comes from a MusicXML or alphaTex file, give the second drum staff a track of its own in the same step, with a test through a .gp save and reopen."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-VM16-002 no longer happens. How to see it: Only after the tasks are built: open 'Savatage - Unholy.gp5' and look whether chords with different loudness of the single notes keep them. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LoadFixTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

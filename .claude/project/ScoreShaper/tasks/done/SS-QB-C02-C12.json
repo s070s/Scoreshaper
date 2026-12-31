@@ -1,0 +1,389 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C02-C12",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5559427751111,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T13:42:20Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "7aaefd2d",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:57Z",
+      "updated_at": "2026-12-27T14:23:28Z",
+      "completed_at": "2026-12-27T14:23:28Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "7aaefd2d"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: Command line: exit code 0 means 'all fine' also when no songs were found or the report could not be saved; The catalogue shows 0…",
+    "objective": "R2-B16-007: Return a code of its own, for example '5 no songs found, or something was left out (see the text above)', when no songs were found, a folder could not be opened, or the report of a real run could not be saved, and add it to the help. Test together with R1-C02-015. R3-D06-004: Use one shared rule for both: let SongFacts.LengthText call AudioChoice.LengthText (moved to a neutral place). Test in LibraryTests with 59.6, 3599.4, 3599.6 and 3600 seconds: 1:00, 59:59, 1:00:00 and 1:00:00. R3-D19-001: Do not cut parts of Equal parts again: in ApplyRules skip CutLongParts for SplitMethod.EqualParts, and let IsTooLong keep its present limit so that a very long repeat is still cut where the equal cut falls. The note about the kept repeat already names the part's length. Test in SplitMethodTests: 140 bars, 4 parts, a repeat over bars 31 to 38 gives 30, 40, 35, 35; a 40-bar song with Longest part 8 and a repeat over bars 9 to 12 gives 4 parts too. R4-E03-002: In Splitter.AddNothingFoundNote ask ByEmptyBarsSplit whether a long run exists (make FindLongEmptyRuns usable there). When there is one, but only at the edges, say 'Empty bars were found only at the start or end' with the same ending as today. Tests in SplitMethodTests: ten bars of which the first four are empty, the same with the last four, and a song without empty bars, which keeps today's sentence.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R2-B16-007, R3-D06-004, R3-D19-001, R4-E03-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Cli/Program.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Library/SongFacts.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Library/CatalogWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioChoice.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Splitting/Splitter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Splitting/SplitRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SettingsTexts.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Splitting/ByEmptyBarsSplit.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R2-B16-007 (low, functional): This tool is used only by the maker, among other things for the check before a release. The help says that exit code 0 means all fine. The program also ends with 0 when the folder holds no songs, when folders could not be opened and their songs were left out, and when the report could not be saved. A script that looks at the code takes such a run for a good one. Fix: Return a code of its own, for example '5 no songs found, or something was left out (see the text above)', when no songs were found, a folder could not be opened, or the report of a real run could not be saved, and add it to the help. Test together with R1-C02-015."
+      },
+      {
+        "id": "FR-002",
+        "description": "R3-D06-004 (low, functional): A song or practice file whose length lies within the last half second before a full hour is listed with the length 0:00 in the catalogue. The seconds column beside it is right. This is rare, but the shown length is plainly wrong. Fix: Use one shared rule for both: let SongFacts.LengthText call AudioChoice.LengthText (moved to a neutral place). Test in LibraryTests with 59.6, 3599.4, 3599.6 and 3600 seconds: 1:00, 59:59, 1:00:00 and 1:00:00."
+      },
+      {
+        "id": "FR-003",
+        "description": "R3-D19-001 (low, functional): Ask for 4 equal parts of a 140-bar song that has a repeated passage from bar 31 to bar 38. The cut after bar 35 is moved so that the repeat stays whole. The second part is then a little longer than its share, and the app cuts it again: 5 parts are written, one of them only 8 bars long. Nothing says that a part was added, while the settings page promises that Equal parts makes the number of parts asked for. Fix: Do not cut parts of Equal parts again: in ApplyRules skip CutLongParts for SplitMethod.EqualParts, and let IsTooLong keep its present limit so that a very long repeat is still cut where the equal cut falls. The note about the kept repeat already names the part's length. Test in SplitMethodTests: 140 bars, 4 parts, a repeat over bars 31 to 38 gives 30, 40, 35, 35; a 40-bar song with Longest part 8 and a repeat over bars 9 to 12 gives 4 parts too."
+      },
+      {
+        "id": "FR-004",
+        "description": "R4-E03-002 (low, functional): With 'At [2] empty bars in a row' a song starts with four empty bars and has no other pause. The app finds these four bars and leaves them out, but the note of the song says 'No stretch of 2 empty bars found: the song stays in one part.' The user sees the empty bars in his song and thinks that the search does not work. The note also turns the status into 'Done, check'. Fix: In Splitter.AddNothingFoundNote ask ByEmptyBarsSplit whether a long run exists (make FindLongEmptyRuns usable there). When there is one, but only at the edges, say 'Empty bars were found only at the start or end' with the same ending as today. Tests in SplitMethodTests: ten bars of which the first four are empty, the same with the last four, and a song without empty bars, which keeps today's sentence."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R2-B16-007: Return a code of its own, for example '5 no songs found, or something was left out (see the text above)', when no songs were found, a folder could not be opened, or the report of a real run could not be saved, and add it to the help. Test together with R1-C02-015. R3-D06-004: Use one shared rule for both: let SongFacts.LengthText call AudioChoice.LengthText (moved to a neutral place). Test in LibraryTests with 59.6, 3599.4, 3599.6 and 3600 seconds: 1:00, 59:59, 1:00:00 and 1:00:00. R3-D19-001: Do not cut parts of Equal parts again: in ApplyRules skip CutLongParts for SplitMethod.EqualParts, and let IsTooLong keep its present limit so that a very long repeat is still cut where the equal cut falls. The note about the kept repeat already names the part's length. Test in SplitMethodTests: 140 bars, 4 parts, a repeat over bars 31 to 38 gives 30, 40, 35, 35; a 40-bar song with Longest part 8 and a repeat over bars 9 to 12 gives 4 parts too. R4-E03-002: In Splitter.AddNothingFoundNote ask ByEmptyBarsSplit whether a long run exists (make FindLongEmptyRuns usable there). When there is one, but only at the edges, say 'Empty bars were found only at the start or end' with the same ending as today. Tests in SplitMethodTests: ten bars of which the first four are empty, the same with the last four, and a song without empty bars, which keeps today's sentence."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R2-B16-007: The exit code is made from the failed songs only; the other problems of a run are kept as text.",
+      "Root cause R3-D06-004: The choice of the form uses the value before the rounding.",
+      "Root cause R3-D19-001: The repair raised the length limit to the plain share of a part and did not count the bars that 'Keep repeats whole' moves into it.",
+      "Root cause R4-E03-002: The sentence is chosen by the number of parts, not by whether a stretch of empty bars was found.",
+      "Proof R2-B16-007: src/GuitarProWizard.Cli/Program.cs:152 looks only at the number of failed songs. The three cases are only notices: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:547 (no songs), src/GuitarProWizard.Core/Batch/BatchProcessor.cs:518 (folders that could not be opened) and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:496 (report not saved). The meaning of the codes is at src/GuitarProWizard.Cli/Program.cs:201.",
+      "Proof R3-D06-004: src/GuitarProWizard.Core/Library/SongFacts.cs:51 (SongFacts.LengthText) rounds the seconds first and then chooses the form with hours by the length that is not rounded. 3599.6 seconds: rounded 3600, that is 1 hour 0 minutes 0 seconds, but 3599.6 is less than 3600, so the form without hours is used and only the minutes and seconds, 0:00, are written. src/GuitarProWizard.Core/Library/CatalogWriter.cs:48 writes this text. src/GuitarProWizard.Core/Audio/AudioChoice.cs:64 (LengthText) does the same job rightly: it rounds first and then looks at the rounded time.",
+      "Proof R3-D19-001: src/GuitarProWizard.Core/Splitting/Splitter.cs:105 (ApplyRules) first calls KeepRepeatBlocksWhole and then CutLongParts. src/GuitarProWizard.Core/Splitting/SplitRules.cs:237 (MoveBlockBarsForward) makes the next part longer, but src/GuitarProWizard.Core/Splitting/SplitRules.cs:130 (LongestPart) allows an equal part only its plain share (kept bars divided by the number of parts) when that share is above Longest part, so src/GuitarProWizard.Core/Splitting/SplitRules.cs:181 (CutLongParts) cuts the grown part. Worked out for 140 bars, 4 parts, Longest part 32, Shortest part 4 (all but the song are the defaults): plain cuts give 35, 35, 35, 35; the moved cut gives 30, 40, 35, 35; the limit is 35; the best cut in the 40 bars is the end of the repeat; result 30, 8, 32, 35, 35. It happens whenever a part's share is near or above Longest part, so also in short songs when a small Longest part was left from another choice, although that box is greyed then with the words of src/GuitarProWizard.App/ViewModels/SettingsTexts.cs:52. src/GuitarProWizard.Core/Splitting/Splitter.cs:144 (AddTooShortNote) speaks only when there are fewer parts than asked. The rule came with commit 63bc4dd8 (QA-L04-001). tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs:94 covers a long song without repeats only. R2-B09-002 is about the greyed box stopping a run, not about its value cutting parts.",
+      "Proof R4-E03-002: src/GuitarProWizard.Core/Splitting/ByEmptyBarsSplit.cs:15 marks every long run of empty bars, also one at the start or the end, and line 27 leaves its bars out. A run at the start closes no part, because nothing was collected yet (line 41), and a run at the end only closes the one part, so FindParts gives one part. src/GuitarProWizard.Core/Splitting/Splitter.cs:134 (AddNothingFoundNote) looks only at the number of parts: one part is taken for 'nothing found', and line 130 writes 'No stretch of 2 empty bars found'. The note goes into the song's warnings (src/GuitarProWizard.Core/Batch/SongPlanner.cs:53, src/GuitarProWizard.Core/Batch/SongProcessor.cs:546), and any such note makes the song 'check' (src/GuitarProWizard.Core/Batch/BatchTypes.cs:104). The only test of the sentence uses a song without any empty bar (tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs:311).",
+      "Other findings named here: R1-C02-015 = task SS-QB-C02-C10 (No test covers the command line's options and exit codes); R2-B09-002 = task SS-QB-C15-B09 (A wrong number in a greyed box still blocks Preview and Process, and the box cannot be corrected); R6-U02-001 = task SS-QB6-C15-B02 (Cutting into 1-bar riffs or 4-bar parts marks nearly every song with repeat signs 'Done, check', although there is nothing to check).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R4-E03-002: (R10-VL20-003; goes before the plan where the two differ) Put the new sentence about the start or end on the information list of R6-U02-001 (SS-QB6-C15-B02), so it gives neither check nor unchanged. Test: a song silent only at its start is plain Done and has the sentence in its notes; a song without empty bars stays Done, check.",
+      "R2-B16-007: (R16-T17-002) The code for something left out is also given when PDF sheets were asked for and not made (SheetsMissing above 0). Songs that wait for a key or were left out by a filter or as copies stay with 0. The order is: 3 when the run was stopped with Ctrl+C, then 1 when a song failed, then 5. Name the new code also in README.md:45."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-B16-007 no longer happens. How to see it: Start the command line tool with an empty input folder and look at the exit code. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D06-004 no longer happens. How to see it: Make the text for LengthSeconds 3599.6: it reads 0:00 and not 1:00:00. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D19-001 no longer happens. How to see it: Split page: Equal parts, 4 parts, Keep repeats whole on. Preview a 140-bar song with repeat signs around bars 31 to 38: it shows 5 parts. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R4-E03-002 no longer happens. How to see it: Take a song with four empty bars before the first note and no other pause, choose By empty bars with 2 bars and press Preview: read the note of the song. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests|FullyQualifiedName~LibraryTests|FullyQualifiedName~SplitMethodTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

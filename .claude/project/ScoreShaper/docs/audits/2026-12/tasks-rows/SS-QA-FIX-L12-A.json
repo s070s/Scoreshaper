@@ -1,0 +1,57 @@
+[
+ {
+  "id": "SS-QA-FIX-L12-001",
+  "title": "Fix QA-L12-001: Holding Ctrl does not place a note off the scale with Scale Lock on",
+  "objective": "QA-L12-001: In RollGestures.Locked and MovedPitch, return the raw pitch while Ctrl is held during the drag (the current modifiers, not the press modifiers), and say 'Hold Ctrl while you drag' in the tooltip and the guide.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L12-001)",
+  "fr": [
+   "QA-L12-001 (high, functional): The Scale Lock tooltip and the guide both say: hold Ctrl to place a note off the scale. Nothing in the roll reads Ctrl for the lock. Ctrl at the press starts a box selection instead, and Ctrl during a drag changes nothing, so with Scale Lock on a chromatic passing note can only be placed by switching the lock off first. Fix: In RollGestures.Locked and MovedPitch, return the raw pitch while Ctrl is held during the drag (the current modifiers, not the press modifiers), and say 'Hold Ctrl while you drag' in the tooltip and the guide."
+  ],
+  "ac": [
+   {
+    "description": "QA-L12-001 no longer happens: Light a scale, turn Scale Lock on, hold Ctrl and click an empty off-scale row with the Pencil: a selection box starts and no note is placed. Draw a note, then hold Ctrl while dragging it up a semitone: it still jumps to a scale note. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L12-001: src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Stamp.cs:75 (Locked): snaps to the scale whenever ScaleLock is set, no modifier check. src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:291 (ChooseGesture): Ctrl at the press makes a box drag. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:139 (ScaleLockAt) only reads the switch. Tooltip: src/GuitarProWizard.App/PianoRollView.xaml:166. Guide: docs/manual/guide.md:1322. No test covers Ctrl with the lock.",
+   "Settled (QA-L12-001): How should a note be placed off the scale while Scale Lock is on? -> Ctrl held during the drag frees the pitch (Ctrl at the press stays box select) (It keeps the promised key, needs no new key to learn and keeps Ctrl+drag box select working.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Stamp.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/PianoRollView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollGesturesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

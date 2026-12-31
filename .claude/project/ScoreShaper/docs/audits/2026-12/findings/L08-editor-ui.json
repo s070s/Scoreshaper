@@ -1,0 +1,885 @@
+{
+  "lane": "L08-editor-ui",
+  "checked_rows": [
+    "setting:EditorSettings.RecentSongs",
+    "setting:EditorSettings.PinnedSongs",
+    "setting:EditorSettings.PlayLineIsBar",
+    "setting:EditorSettings.HearEnteredNotes",
+    "setting:EditorSettings.MuteHiddenTracks",
+    "setting:EditorSettings.PlaySpeedPercent",
+    "setting:EditorSettings.PlayLoops",
+    "setting:EditorSettings.Metronome",
+    "setting:EditorSettings.MetronomeVolumePercent",
+    "setting:EditorSettings.CountIn",
+    "setting:EditorSettings.LineDelayMilliseconds",
+    "setting:EditorSettings.ToolShowsChange",
+    "setting:EditorSettings.ZoomPercent",
+    "setting:EditorSettings.FitsWidth",
+    "setting:EditorSettings.UsesLineLayout",
+    "setting:EditorSettings.MusicView",
+    "setting:EditorSettings.SongViews",
+    "setting:EditorSettings.RollSplitShare",
+    "setting:EditorSettings.RollBeatWidth",
+    "setting:EditorSettings.RollRowHeight",
+    "setting:EditorSettings.RollTool",
+    "setting:EditorSettings.RollGridStep",
+    "setting:EditorSettings.RollBendLimits",
+    "setting:EditorSettings.RollSnaps",
+    "setting:EditorSettings.RollHideEmptyDrumRows",
+    "setting:EditorSettings.RollLaneShown",
+    "setting:EditorSettings.RollLaneHeight",
+    "setting:EditorSettings.RollLaneKind",
+    "setting:EditorSettings.RollNoteColourMode",
+    "setting:EditorSettings.RollScaleMode",
+    "setting:EditorSettings.RollScaleRoot",
+    "setting:EditorSettings.RollScaleName",
+    "setting:EditorSettings.RollScaleLock",
+    "setting:EditorSettings.RollKeyGuessed",
+    "setting:EditorSettings.RollShowDegrees",
+    "setting:EditorSettings.RollFoldToScale",
+    "setting:EditorSettings.RollShowsWrittenPitch",
+    "setting:EditorSettings.RollStampChord",
+    "setting:EditorSettings.RollStampInversion",
+    "setting:EditorSettings.RollStampVoicing",
+    "setting:EditorSettings.RollStampBass",
+    "setting:EditorSettings.RollStampPreview",
+    "setting:EditorSettings.RollSideBarButtons",
+    "setting:EditorSettings.RollTipShown",
+    "setting:SongViewEntry.Path",
+    "setting:SongViewEntry.View",
+    "ui:AddTrackWindow:Instrument",
+    "ui:AddTrackWindow:Name",
+    "ui:AddTrackWindow:Tuning",
+    "ui:AddTrackWindow:Add",
+    "ui:AddTrackWindow:Cancel",
+    "dialog:AddTrackWindow",
+    "ui:EditorView:(bound: Name)",
+    "ui:EditorView:(bound: Label)",
+    "ui:EditorView:(bound: Label)#2",
+    "ui:EditorView:Change tuning",
+    "ui:EditorView:New song",
+    "ui:EditorView:Find a song",
+    "ui:EditorView:Open",
+    "ui:EditorView:Open in the piano roll",
+    "ui:EditorView:(bound: PinText)",
+    "ui:EditorView:Rename…",
+    "ui:EditorView:Delete…",
+    "ui:EditorView:Show in folder",
+    "ui:EditorView:Clear recent",
+    "ui:EditorView:Tool name",
+    "ui:EditorView:Tools found",
+    "ui:EditorView:(no name)",
+    "ui:EditorView:Go to",
+    "ui:EditorView:Go",
+    "ui:EditorView:Go to number",
+    "ui:EditorView:Undo",
+    "ui:EditorView:Redo",
+    "ui:EditorView:Save",
+    "ui:EditorView:More",
+    "ui:EditorView:(no name)#2",
+    "ui:EditorView:Save as…",
+    "ui:EditorView:Save a copy…",
+    "ui:EditorView:Rename…#2",
+    "ui:EditorView:Delete…#2",
+    "ui:EditorView:Show in folder#2",
+    "ui:EditorView:Play line as a bar",
+    "ui:EditorView:Hear notes as I enter them",
+    "ui:EditorView:Mute tracks I hide",
+    "ui:EditorView:Close",
+    "ui:EditorView:Files panel",
+    "ui:EditorView:Fretboard pane",
+    "ui:EditorView:Percussion pane",
+    "ui:EditorView:Side panel",
+    "ui:EditorView:Layout",
+    "ui:EditorView:Files folder",
+    "ui:EditorView:Open song",
+    "ui:EditorView:Play",
+    "ui:EditorView:Stop playing",
+    "ui:EditorView:Transport first bar",
+    "ui:EditorView:Transport previous bar",
+    "ui:EditorView:Transport previous beat",
+    "ui:EditorView:Transport next beat",
+    "ui:EditorView:Transport next bar",
+    "ui:EditorView:Transport last bar",
+    "ui:EditorView:Follow the play line",
+    "ui:EditorView:Loop",
+    "ui:EditorView:Metronome",
+    "ui:EditorView:Count-in",
+    "ui:EditorView:Speed",
+    "ui:EditorView:Play line timing",
+    "ui:EditorView:Typing goes to",
+    "ui:EditorView:Selection mode",
+    "ui:EditorView:Tracks",
+    "ui:EditorView:(bound: Name)#2",
+    "ui:EditorView:Hide empty staves",
+    "ui:EditorView:Add track",
+    "ui:EditorView:Active track",
+    "ui:EditorView:Zoom out",
+    "ui:EditorView:Zoom in",
+    "ui:EditorView:Fit width",
+    "ui:EditorView:Piano roll",
+    "ui:EditorView:(no name)#3",
+    "ui:EditorView:Previous to check",
+    "ui:EditorView:Next to check",
+    "ui:EditorView:Accept all unsure notes",
+    "ui:EditorView:Buy the full version",
+    "ui:EditorView:Dismiss save notice",
+    "ui:EditorView:Fretboard previous step",
+    "ui:EditorView:Fretboard next step",
+    "ui:EditorView:Fretboard scale",
+    "ui:EditorView:Fretboard scale root",
+    "ui:EditorView:My scales",
+    "ui:EditorView:Fretboard chord",
+    "ui:EditorView:Fretboard chord root",
+    "ui:EditorView:Percussion previous step",
+    "ui:EditorView:Percussion next step",
+    "ui:EditorView:(bound: Name)#3",
+    "ui:EditorView:Show",
+    "ui:EditorView:Mute",
+    "ui:EditorView:Solo",
+    "ui:EditorView:Track menu",
+    "ui:EditorView:Keep",
+    "ui:EditorView:Delete unsure note",
+    "ui:EditorView:Previous bar",
+    "ui:EditorView:Next bar",
+    "ui:NewSongWindow:Title",
+    "ui:NewSongWindow:Instrument",
+    "ui:NewSongWindow:Time",
+    "ui:NewSongWindow:Tempo",
+    "ui:NewSongWindow:Create",
+    "ui:NewSongWindow:Cancel",
+    "dialog:NewSongWindow"
+  ],
+  "added_rows": [
+    {
+      "id": "ui:EditorView:MenuBar",
+      "kind": "control",
+      "component": "editor-basics",
+      "name": "Menu bar titles (File, Edit, Note, Bar, Track, View, Play, Check, Tools)",
+      "where": "Editor, above the toolbars",
+      "source": "src/GuitarProWizard.App/EditorView.xaml.cs:611"
+    },
+    {
+      "id": "menu:editor-play-switch-lines",
+      "kind": "menu-item",
+      "component": "editor-basics",
+      "name": "Play menu: Line as bar, Hear entered notes, Mute hidden tracks",
+      "where": "Editor > Play menu",
+      "source": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:265"
+    },
+    {
+      "id": "menu:editor-view-fit-width",
+      "kind": "menu-item",
+      "component": "editor-basics",
+      "name": "View menu: Fit width",
+      "where": "Editor > View menu",
+      "source": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:230"
+    },
+    {
+      "id": "ui:NewSongWindow:Key",
+      "kind": "control",
+      "component": "editor-basics",
+      "name": "Key (root and Major or Minor)",
+      "where": "NewSongWindow",
+      "source": "src/GuitarProWizard.App/NewSongWindow.xaml:17"
+    },
+    {
+      "id": "gesture:editor-f6-areas",
+      "kind": "keyboard-focus",
+      "component": "editor-basics",
+      "name": "F6 and Shift+F6 move the keyboard between the Editor's parts",
+      "where": "Editor",
+      "source": "src/GuitarProWizard.App/EditorView.xaml.cs:1062"
+    },
+    {
+      "id": "ui:EditorView:Overview",
+      "kind": "control",
+      "component": "editor-basics",
+      "name": "Song overview strip (click, drag, right-click, menu key)",
+      "where": "Editor, above the music",
+      "source": "src/GuitarProWizard.App/EditorView.xaml:363"
+    },
+    {
+      "id": "ui:EditorView:StatusLine",
+      "kind": "control",
+      "component": "editor-basics",
+      "name": "Status line and hover hint",
+      "where": "Editor, under the music",
+      "source": "src/GuitarProWizard.App/EditorView.xaml:510"
+    },
+    {
+      "id": "ui:EditorView:TrackStrip",
+      "kind": "control",
+      "component": "editor-basics",
+      "name": "Track strip (one card per track)",
+      "where": "Editor, under the music",
+      "source": "src/GuitarProWizard.App/EditorView.xaml:479"
+    },
+    {
+      "id": "ui:EditorView:PercussionDrums",
+      "kind": "control",
+      "component": "editor-basics",
+      "name": "Percussion pane drum buttons",
+      "where": "Editor > Percussion pane",
+      "source": "src/GuitarProWizard.App/ViewModels/PercussionPaneViewModel.cs:50"
+    },
+    {
+      "id": "ui:EditorView:RollSplitter",
+      "kind": "mouse-gesture",
+      "component": "editor-basics",
+      "name": "Drag the bar between score and piano roll (Split view)",
+      "where": "Editor music area",
+      "source": "src/GuitarProWizard.App/EditorView.xaml:402"
+    },
+    {
+      "id": "gesture:editor-drop-song",
+      "kind": "mouse-gesture",
+      "component": "editor-basics",
+      "name": "Drop a song file onto the Editor",
+      "where": "Editor",
+      "source": "src/GuitarProWizard.App/EditorView.xaml.cs:473"
+    },
+    {
+      "id": "state:editor-no-song",
+      "kind": "state",
+      "component": "editor-basics",
+      "name": "Editor with no song open",
+      "where": "Editor",
+      "source": "src/GuitarProWizard.App/EditorView.xaml:406"
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-L08-001",
+      "rows": [
+        "gesture:editor-f6-areas",
+        "tool:close-gaps",
+        "tool:slides"
+      ],
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "title": "Shift+F6 (Close Gaps) and Ctrl+Shift+F6 (Slides) never run: the Editor uses every F6 to move between its parts",
+      "problem": "The Tools menu, the right-click menu, the Shortcuts window and the guide show Shift+F6 for Close Gaps and Ctrl+Shift+F6 for Slides. Pressing them does not run the tool: the keyboard jumps to the previous part of the Editor instead (files panel, toolbar, music, side panel). A key shown in the menu that does something else is a broken promise.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:1072 (EditorView.OnEditorKeyDown, the window-wide PreviewKeyDown): any key that is F6 is taken, whatever Ctrl or Shift is held, Shift turns it into 'step back' (line 1089) and eventArgs.Handled = true (line 1091), so OnMusicKeyDown and RunWindowKey never see it. src/GuitarProWizard.Core/Editing/EditorTools.cs:302 (Slides: F6 with Ctrl and Shift) and :472 (CloseGaps: F6 with Shift). tests/GuitarProWizard.Tests/Editing/CloseGapsToolTests.cs:43 checks that the menu shows Shift+F6, but nothing checks the key reaches the tool.",
+      "how_to_see": "Open a song, select some bars with rests, press Shift+F6: the keyboard moves to another part and the rests stay. Tools > Note Length > Close Gaps (the same line) works.",
+      "fix": "In OnEditorKeyDown only treat F6 with no Ctrl as the part switch, and give Close Gaps and Slides keys that are free (change EditorTools.cs:302 and :472; the menus, Shortcuts window and guide tables follow from the key table). Add a test that no EditorKeys entry uses F6, so the clash cannot come back.",
+      "question": {
+        "text": "Shift+F6 cannot mean both 'previous part' and Close Gaps. Which one keeps it?",
+        "options": [
+          "F6 and Shift+F6 stay for moving between parts; Close Gaps and Slides get new keys",
+          "F6 only goes forward; Close Gaps keeps Shift+F6 and Slides keeps Ctrl+Shift+F6"
+        ],
+        "chosen": "F6 and Shift+F6 stay for moving between parts; Close Gaps and Slides get new keys",
+        "why": "F6 and Shift+F6 for panes is the Windows habit keyboard users expect; two tool keys are easy to move."
+      }
+    },
+    {
+      "id": "QA-L08-002",
+      "rows": [
+        "gesture:editor-f6-areas",
+        "ui:EditorView:Fretboard previous step",
+        "ui:EditorView:Percussion previous step",
+        "ui:EditorView:Track menu",
+        "ui:EditorView:Next to check"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "likely",
+      "title": "Keyboard users cannot reach the fretboard pane, the percussion pane, the track strip or the check bar with F6",
+      "problem": "F6 is the Editor's way to move the keyboard between its parts (Tab inside the music switches tab and staff, so Tab cannot leave the music). F6 visits only the files panel, the toolbar, the score, the piano roll, the overview strip and the side panel. The fretboard and percussion panes, the track strip (Show, M, S, ...) and the check bar of a song made from audio are left out; they can only be reached by Shift+Tab from an unrelated place, which nobody would guess.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:1078-1086 (allAreas in OnEditorKeyDown) lists FilesPanel, ToolbarFile/ToolbarOptions/MenuBar, ScorePane, RollView, Overview and SidePanel only; FretboardPanel, PercussionPanel, the track strip ItemsControl (EditorView.xaml:479) and the check bar InfoBar (EditorView.xaml:320) are not in it. The comment at line 1059 says F6 lets 'the keyboard reach every part'.",
+      "how_to_see": "Open a song, show the Fretboard pane, put the keyboard in the music and press F6 repeatedly: the pane's Previous step, Scale and Chord boxes and the track strip buttons are never reached.",
+      "fix": "Add the fretboard pane, the percussion pane (when shown), the track strip and the check bar (when a song has notes to check) to allAreas, each focusing its first control.",
+      "question": {
+        "text": "Should each pane be its own F6 stop, or should the panes, track strip and status line be one stop that Tab walks through?",
+        "options": [
+          "Each shown pane, the track strip and the check bar are their own F6 stop",
+          "One 'under the music' stop; Tab goes through the panes and the track strip"
+        ],
+        "chosen": "Each shown pane, the track strip and the check bar are their own F6 stop",
+        "why": "It matches how the files panel and side panel already work, and each stop is short."
+      }
+    },
+    {
+      "id": "QA-L08-003",
+      "rows": [
+        "ui:EditorView:Play line as a bar",
+        "ui:EditorView:Hear notes as I enter them",
+        "ui:EditorView:Mute tracks I hide",
+        "menu:editor-play-switch-lines"
+      ],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The three play switches have two sets of names: More menu and Play menu say different things",
+      "problem": "The same three switches read 'Play line as a bar', 'Hear notes as I enter them' and 'Mute tracks I hide' under More, but 'Line as bar', 'Hear entered notes' and 'Mute hidden tracks' in the Play menu. The guide calls the place 'the More list of Play'. A user cannot tell they are the same switches; the 'I' wording is also unlike every other line of the app.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:200-202 (More menu) and src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:265-267 (Play menu); docs/manual/guide.md:1365 and :1375 ('the More list of Play').",
+      "how_to_see": "Open a song, open More (the ... button) and then the Play menu, and compare the three lines.",
+      "fix": "Use one set of words in both places (EditorView.xaml:200-202 and EditorMenuBar.cs:265-267) and in the guide (lines 826-827, 1365, 1375).",
+      "question": {
+        "text": "Which words should both places use?",
+        "options": [
+          "The More menu's words in both places",
+          "The Play menu's words in both places",
+          "One clear set in both: Play line as a bar, Hear notes as you type, Mute hidden tracks"
+        ],
+        "chosen": "One clear set in both: Play line as a bar, Hear notes as you type, Mute hidden tracks",
+        "why": "'Line as bar' is too short to understand and 'I' sounds odd in a menu; these three say plainly what each does."
+      }
+    },
+    {
+      "id": "QA-L08-004",
+      "rows": [
+        "ui:EditorView:Rename…#2",
+        "ui:EditorView:Delete…#2",
+        "ui:EditorView:Close",
+        "ui:EditorView:Save as…",
+        "ui:EditorView:Rename…",
+        "ui:EditorView:Delete…",
+        "ui:EditorView:MenuBar"
+      ],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The file actions have different names in the File menu, the More menu and the files panel",
+      "problem": "One action, several names: 'Rename file...' (File menu) vs 'Rename…' (More menu and files panel); 'Delete song' vs 'Delete…'; 'Close song' vs 'Close'; 'Save as' and 'Save a copy' (no dots, though both open a file box) vs 'Save as…' and 'Save a copy…'; 'Open song' vs the button 'Open song…'. It looks unplanned and makes users wonder whether they are different actions.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:139-149 (File menu lines) against src/GuitarProWizard.App/EditorView.xaml:195-203 (More menu), :112-113 (files panel right-click) and :230 (Open song… button).",
+      "how_to_see": "Open a song; compare the File menu with the More (...) menu and with a right-click on a song in the files panel.",
+      "fix": "Pick one name per action and use it in EditorMenuBar.cs, EditorView.xaml and the guide (for example 'Rename file…', 'Delete song…', 'Close song', 'Save as…', 'Save a copy…', 'Open song…'). A line that asks something before it acts ends in '…' everywhere."
+    },
+    {
+      "id": "QA-L08-005",
+      "rows": [
+        "ui:EditorView:Add track",
+        "ui:EditorView:MenuBar",
+        "ui:EditorView:My scales",
+        "ui:EditorView:Open song"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Three dots and the ellipsis sign are mixed in the Editor's labels",
+      "problem": "Some lines end in three full stops ('+ Add track...', 'Find a tool...', 'Rename file...', 'Rename track...', 'Time signature...', 'Tempo...'), others in the single ellipsis sign ('Open song…', 'Rename…', 'Delete…', 'Save as…', 'My scales…'). Side by side they look slightly different and careless.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:291 ('+ Add track...'); src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:122, 133, 145, 199-202, 209 ('...'); against EditorView.xaml:112-113, 195-198, 230, 436 ('…').",
+      "how_to_see": "Open the Track menu and the More menu one after the other and look at the line ends.",
+      "fix": "Use the ellipsis sign '…' in every label (EditorMenuBar.cs and EditorView.xaml) and in the guide's quotes of them (for example guide.md:287 and :404); tests that compare these labels follow the constants."
+    },
+    {
+      "id": "QA-L08-006",
+      "rows": [
+        "ui:EditorView:Transport previous beat",
+        "ui:EditorView:Transport next beat",
+        "ui:EditorView:Fretboard previous step",
+        "ui:EditorView:Fretboard next step",
+        "ui:EditorView:Percussion previous step",
+        "ui:EditorView:Percussion next step",
+        "ui:EditorView:Transport previous bar",
+        "ui:EditorView:Transport next bar",
+        "ui:EditorView:Previous bar",
+        "ui:EditorView:Next bar"
+      ],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The same cursor moves have three or four names: Previous beat, Previous step, Beat before, Back one bar",
+      "problem": "Moving one beat back is 'Previous beat' in the toolbar, 'Previous step' in the fretboard and percussion panes and 'Beat before' in the View menu. Moving one bar is 'Previous bar' / 'Next bar' in the toolbar and in the Details panel but 'Back one bar' / 'Forward one bar' in the Play menu. The tooltips also differ ('Go back one beat' vs 'Move the cursor to the beat before'). Same thing, different words: the 'generated' feel the audit looks for.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:246-251 (toolbar), :425-428 and :461-464 (pane buttons 'Previous step', 'Next step'), :555-556 (Details 'Previous bar', 'Next bar'); src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:236-237 ('Beat before', 'Next beat') and :261-262 ('Back one bar', 'Forward one bar').",
+      "how_to_see": "Show the Fretboard pane and compare its two buttons with the toolbar's Previous beat and Next beat, then open the View and Play menus.",
+      "fix": "Use 'Previous beat' / 'Next beat' and 'Previous bar' / 'Next bar' everywhere (pane buttons, View and Play menu lines, tooltips), and fix the guide line 300-301 that names 'Previous step' and 'Next step'.",
+      "question": {
+        "text": "The panes repeat the toolbar's beat buttons. Rename them, or remove them from the panes?",
+        "options": [
+          "Keep them in the panes, named Previous beat and Next beat",
+          "Remove them from the panes; the toolbar and the arrow keys do it"
+        ],
+        "chosen": "Keep them in the panes, named Previous beat and Next beat",
+        "why": "When stepping through a riff with the mouse on the fretboard the buttons are close at hand; only the names need to match."
+      }
+    },
+    {
+      "id": "QA-L08-007",
+      "rows": [
+        "ui:EditorView:Speed",
+        "setting:EditorSettings.PlaySpeedPercent"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The speed drop-down has no label: it shows only '100 %', right above the zoom's '100 %'",
+      "problem": "The play speed list shows a bare '100 %' after Count-in, and the zoom shows another '100 %' one row lower. Without hovering for the tooltip a user cannot tell which one is the speed, and may change the wrong one when practising slower.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:257-258 (ComboBox with ItemStringFormat '{0} %' and no label); the zoom text at :300 (ZoomText '100 %', EditorViewModel.cs:1285). Picture release/images/guide-2.5.0-editor.png: '100 %' at the end of the play row and '− 100 % +' below it.",
+      "how_to_see": "Open a song and look at the two toolbar rows.",
+      "fix": "Show the word in the box itself, for example ItemStringFormat 'Speed {0} %', or put a 'Speed' text before it."
+    },
+    {
+      "id": "QA-L08-008",
+      "rows": [
+        "ui:EditorView:Play line timing",
+        "setting:EditorSettings.LineDelayMilliseconds"
+      ],
+      "area": "language",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "'Line +0 ms' in the toolbar is technical shorthand a guitarist does not understand",
+      "problem": "A drop-down reading 'Line +0 ms' sits in the main play row. It moves the play line later for wireless headphones, but nothing on screen says so: 'Line', '+' and 'ms' mean nothing to a non-technical user, and it takes room in a crowded row for a choice made once per sound setup.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:259-260 (ItemStringFormat 'Line +{0} ms'); tooltip src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1715; picture release/images/guide-2.5.0-editor.png ('Line +0 ms' after the speed).",
+      "how_to_see": "Open a song and read the play row of the toolbar.",
+      "fix": "Move the choice out of the toolbar to the More (...) menu as a submenu 'Play line later' with plain items ('No delay', '25 ms later', ...); update guide line 832-833.",
+      "question": {
+        "text": "Where should the play line delay live?",
+        "options": [
+          "Stay in the toolbar with clearer words, e.g. 'Play line later: 0 ms'",
+          "Move to the More menu as a 'Play line later' list",
+          "Move to All settings"
+        ],
+        "chosen": "Move to the More menu as a 'Play line later' list",
+        "why": "It is set once per headphones or sound card; More already holds the other play-line switch, and the toolbar row gets shorter."
+      }
+    },
+    {
+      "id": "QA-L08-009",
+      "rows": [
+        "ui:EditorView:(bound: Name)#2",
+        "ui:EditorView:Show",
+        "ui:EditorView:Track menu"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Moving a track up or down while some tracks are hidden hides the wrong track",
+      "problem": "Which tracks are shown is kept by position (1st, 2nd, 3rd track), not by track. After Track > Move up or Move down the hidden state stays at the old position, so a different track disappears and the hidden one comes back; the cursor can even end up in a track that is now hidden. Mute and Solo, by contrast, stay with their track, so the strip shows a mix.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorScreen.cs:34 and :166-171 (shownTracks is a list of track numbers); src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1381-1389 (RefreshTrackChoices: with the same track count it only renames the check boxes, IsShown stays per position); src/GuitarProWizard.Core/Editing/EditorMenu.cs:237-238 (Move up / Move down apply MoveTrackCommand and nothing updates the shown list). TrackMixer.cs:12-13 keeps Mute and Solo per Track object.",
+      "how_to_see": "Open a song with three tracks, untick track 2 in Tracks, put the cursor in track 3 and choose Track > Move up: track 3 is now hidden and the old track 2 is shown again.",
+      "fix": "When the track order changes, move the shown flags with their tracks: keep the shown set as Track objects (like TrackMixer) or remap shownTracks in EditorScreen after MoveTrackCommand and its undo, then rebuild TrackChoices from it."
+    },
+    {
+      "id": "QA-L08-010",
+      "rows": [
+        "ui:EditorView:Active track",
+        "ui:EditorView:(bound: Name)#3",
+        "ui:EditorView:(bound: Name)#2"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The cursor can go into a hidden track, and typing then changes notes nobody can see",
+      "problem": "Active track, a click on a hidden track's name in the track strip, and Next/Previous track put the cursor in a track even when it is hidden. The score does not show that track and nothing shows it again, so frets typed next change music the user cannot see. The piano roll already counts the active track as shown; the score does not.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1062-1073 (OnActiveTrackIndexChanged) and :1219-1229 (ChooseTrack) set screen.ActiveTrack with no look at the shown tracks; src/GuitarProWizard.Core/Editing/EditorScreen.cs:95-108 (ActiveTrack setter: Cursor.GoToTrack only). Compare src/GuitarProWizard.Core/Editing/PianoRoll/RollTrackList.cs:18 ('shownTracks.Contains(index) || index == activeTrack').",
+      "how_to_see": "Untick Bass in Tracks, then click 'Bass' in the track strip and type 5: the status line says Bass, nothing changes on screen, and the bass part has a new note.",
+      "fix": "When the cursor goes to a hidden track, show that track again (tick its box and SetTracks), in ActiveTrack, ChooseTrack and the next/previous track keys.",
+      "question": {
+        "text": "What should happen when the cursor is sent to a hidden track?",
+        "options": [
+          "Show the track again",
+          "Refuse with a sentence: 'Show this track first.'",
+          "Leave hidden tracks out of the Active track list and the next/previous track keys"
+        ],
+        "chosen": "Show the track again",
+        "why": "The user asked to work in that track; showing it is what the piano roll already does and needs no extra step."
+      }
+    },
+    {
+      "id": "QA-L08-011",
+      "rows": [
+        "ui:EditorView:Show",
+        "ui:EditorView:Mute",
+        "ui:EditorView:Solo",
+        "ui:EditorView:Track menu",
+        "ui:EditorView:TrackStrip"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Screen readers hear 'Show', 'Mute', 'Solo' and 'Track menu' for every track, without the track's name",
+      "problem": "In the track strip each card's buttons have fixed names. A screen reader user tabbing through a song with five tracks hears 'Mute, toggle button' five times and cannot tell which track it belongs to.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:492 (AutomationProperties.Name='Show'), :493 ('Mute'), :495 ('Solo'), :497 ('Track menu').",
+      "how_to_see": "Turn on Narrator, open a song with several tracks and Tab through the track strip.",
+      "fix": "Bind the names with the track: AutomationProperties.Name=\"{Binding Name, StringFormat='Show {0}'}\" and likewise 'Mute {0}', 'Solo {0}', 'Menu of {0}'."
+    },
+    {
+      "id": "QA-L08-012",
+      "rows": [
+        "ui:EditorView:Open",
+        "ui:EditorView:Files panel",
+        "setting:EditorSettings.RecentSongs",
+        "setting:EditorSettings.PinnedSongs"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Opening or pinning a song rebuilds the files tree: the user loses their place, and closed groups open again",
+      "problem": "After a song is opened (double-click or Enter in the tree), pinned or unpinned, the whole tree is thrown away and built again. The list jumps back to the top, the selected row and keyboard focus are gone, and any group the user had collapsed ('Made by ScoreShaper', 'From audio') is open again. Going through a folder song by song with the keyboard means finding the place again every time.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1127-1130 (Show calls Files.ShowRecent after every open); src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:53 and :74-97 (Rebuild: Groups.Clear() and new FileGroup objects); src/GuitarProWizard.App/ViewModels/FileNodes.cs:11 (every new group starts with isExpanded = true).",
+      "how_to_see": "Collapse 'Made by ScoreShaper', scroll down 'Your songs', select a song with the arrow keys and press Enter: when it opens, the tree is back at the top, every group is open and nothing is selected.",
+      "fix": "Update only the Recent group in place on ShowRecent (and only the pin icon on TogglePin); keep each group's IsExpanded by name across rebuilds; after a rebuild select and bring into view the row of the song that was selected.",
+      "question": {
+        "text": "How much of the tree should survive an open?",
+        "options": [
+          "Update only the Recent group; leave the other groups, selection and scroll alone",
+          "Rebuild everything but restore collapsed groups, selection and scroll afterwards"
+        ],
+        "chosen": "Update only the Recent group; leave the other groups, selection and scroll alone",
+        "why": "Only Recent changes when a song opens; not touching the rest is simpler and cannot flicker."
+      }
+    },
+    {
+      "id": "QA-L08-013",
+      "rows": [
+        "ui:EditorView:Find a song",
+        "setting:EditorSettings.RecentSongs",
+        "setting:EditorSettings.PinnedSongs"
+      ],
+      "area": "performance",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Every letter typed in 'Find a song' re-opens song files on the window's thread",
+      "problem": "Each key in the search box rebuilds the whole tree on the window's thread. For every recent and pinned song it checks the file exists and opens the .gp file as a zip to count 'notes to check'; for every song in 'From audio' it opens the zip again. With twelve recent songs, a few dozen songs from audio, the antivirus scanning each open, or a recent song on a network drive that is not connected, typing stutters or hangs. This was not measured in SS-PERF; the code shows the repeated work.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:72 (OnSearchTextChanged runs Rebuild), :78 (File.Exists per recent song), :80 and :107 (AudioCheckFile.CountToCheck per song); src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:45-67 (Read opens the file with ZipFile.OpenRead). Not in handoffs/ScoreShaper/docs/perf/RESULT-SS-PERF.md.",
+      "how_to_see": "Make about 30 songs from audio, open 12 songs so Recent is full, then type a word letter by letter in Find a song and watch the typing lag (or set ScoreShaper's perf log on and look for long input frames).",
+      "fix": "Read the 'to check' counts and the file list once in RefreshAsync (on the pool thread, as the folder scan already is) and keep them; the search then only filters those lists. Also wait about 150 ms after the last key before filtering.",
+      "question": {
+        "text": "How should the counts be kept fresh once cached?",
+        "options": [
+          "Read them again on RefreshAsync only (Editor shown, save, rename, delete)",
+          "Cache per file with its last-write time and re-read when it changed"
+        ],
+        "chosen": "Read them again on RefreshAsync only (Editor shown, save, rename, delete)",
+        "why": "Those are already the moments the folder is scanned again; no second cache rule is needed."
+      }
+    },
+    {
+      "id": "QA-L08-014",
+      "rows": [
+        "ui:EditorView:Rename…#2",
+        "ui:EditorView:Rename…",
+        "setting:EditorSettings.SongViews",
+        "setting:SongViewEntry.Path"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Renaming the open song reloads it: the window freezes on a big song, the cursor goes back to bar 1 and Undo is empty",
+      "problem": "After Rename… (F2) on the open song, ScoreShaper closes the song and opens the renamed file again, on the window's thread and without the 'Opening...' cover. A big song freezes the window for one to two seconds, the cursor and scroll position are lost, and every earlier change can no longer be undone. The remembered view (score, roll or split) is also lost, because the view memory still points at the old file name.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs:81-87 (CloseWithoutAsking, then Show(EditorSongs.Open(...)) on the window's thread, not OpenPath's background read); src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1139 (Show makes a new EditorScreen, so a new History). src/GuitarProWizard.Core/Editing/EditorFileActions.cs:147-157 (UpdateLists renames Recent and Pinned only, not SongViews). Open time of a 1000-bar song: 1.3 s (RESULT-SS-PERF.md).",
+      "how_to_see": "Open a long song, make an edit and save, move to bar 200, press F2 and rename: the window stops for a moment, the cursor is on bar 1 and Ctrl+Z does nothing.",
+      "fix": "Rename in place: after a successful rename only change the open song's path and place (as Write does with SongSaver.MovedTo after Save as), keep the screen, history and cursor, move the backups, and rename the SongViews entry in EditorFileActions.UpdateLists (add RollSongViews.Rename).",
+      "question": {
+        "text": "Keep the open song as it is after a rename, or reopen it from the file?",
+        "options": [
+          "Keep it: only the path changes",
+          "Reopen it in the background and put the cursor back"
+        ],
+        "chosen": "Keep it: only the path changes",
+        "why": "The music did not change, only the name; Save as already works this way, and Undo stays."
+      }
+    },
+    {
+      "id": "QA-L08-015",
+      "rows": [
+        "ui:EditorView:Go to",
+        "ui:EditorView:Go",
+        "ui:EditorView:Go to number"
+      ],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The guide says Go to can jump to a page in the page view; it only takes bar numbers",
+      "problem": "The guide promises 'Go to (Ctrl+G) to jump to a bar or, in the page view, to a page'. The box always asks for a bar number; typing 3 to reach page 3 goes to bar 3. Rated medium, not high: the user still lands somewhere sensible and the box says 'Bar number'.",
+      "proof": "docs/manual/guide.md:282-283; src/GuitarProWizard.Core/Editing/EditorGoTo.cs:5-12 ('takes a bar number, in the one-line view and in the page view alike', Prompt 'Bar number'); src/GuitarProWizard.App/EditorView.xaml:172 (comment: always a bar number).",
+      "how_to_see": "In the page view press Ctrl+G: the box reads 'Bar number'.",
+      "fix": "Change guide line 282-283 to '... and Go to (Ctrl+G) to jump to a bar.'"
+    },
+    {
+      "id": "QA-L08-016",
+      "rows": [
+        "ui:EditorView:MenuBar"
+      ],
+      "area": "language",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The menu bar titles show underlined letters when Alt is pressed, against the owner's no-underline rule",
+      "problem": "The owner's rule is: no underlined access-key letters, also not with Alt. The Editor's menu titles are built as '_File', '_Edit', 'T_rack' ... with access keys switched on, so holding Alt underlines F, E, N, B, R, V, P, C and T. The menu lines themselves already have access keys switched off.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:69-94 (AccessTitle puts '_' before the letter); src/GuitarProWizard.App/EditorView.xaml.cs:617 (Header = menuModel.AccessTitle); src/GuitarProWizard.App/App.xaml:746 (MenuBarTopItem: RecognizesAccessKey=\"True\") against :659 (IconMenuItem: RecognizesAccessKey=\"False\"). tests/GuitarProWizard.Tests/Editing/EditorMenuBarTests.cs:52 pins the underscores.",
+      "how_to_see": "Open the Editor and hold Alt: the first letters of the menu titles are underlined.",
+      "fix": "Use the plain title as Header and RecognizesAccessKey=\"False\" in MenuBarTopItem; open the menu for Alt+letter in EditorView's key handler (EditorMenuBar.AccessLetter already knows the letters). Update the test.",
+      "question": {
+        "text": "Keep Alt+letter for the menus (without underlines) or drop it?",
+        "options": [
+          "Keep Alt+letter, handled in code, with no underline",
+          "Drop Alt+letter; F10 and the mouse open the menus"
+        ],
+        "chosen": "Keep Alt+letter, handled in code, with no underline",
+        "why": "The piano roll requirements keep Alt+letter for the menu bar (BR-GE7) and keyboard users rely on it; only the underline breaks the rule."
+      }
+    },
+    {
+      "id": "QA-L08-017",
+      "rows": [
+        "ui:EditorView:Go to number",
+        "ui:EditorView:Go to",
+        "ui:EditorView:Tracks"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "likely",
+      "title": "Esc does not close the Go to box or the Tracks list",
+      "problem": "The Go to box and the Tracks list are pop-ups that close only on a click elsewhere or, for Go to, on a valid number with Enter. Esc in the Go to box does nothing (the Find a tool box and the Active track list do handle Esc), so a keyboard user who changed their mind is stuck in the box.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:898-905 (OnGoToKeyDown handles Enter only); :875-877 (the tool finder handles Escape); :324-332 (only the Active track drop-down handles Esc in the Tracks list); RunWindowKey (:1042) skips keys while a text box has the keyboard. A WPF Popup has no Esc handling of its own.",
+      "how_to_see": "Press Ctrl+G, then Esc: the box stays open.",
+      "fix": "Handle Esc in OnGoToKeyDown (IsGoToOpen = false) and add a PreviewKeyDown on the Tracks popup's border that closes it on Esc (TracksButton.IsChecked = false) and gives the keyboard back to the music."
+    },
+    {
+      "id": "QA-L08-018",
+      "rows": [
+        "ui:EditorView:Files panel",
+        "ui:EditorView:Fretboard pane",
+        "ui:EditorView:Percussion pane",
+        "ui:EditorView:Side panel",
+        "ui:EditorView:Loop",
+        "ui:EditorView:Metronome",
+        "ui:EditorView:Count-in"
+      ],
+      "area": "ui",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "Fretboard, Percussion and Details look like plain text, not buttons; the toolbar has four toggle styles",
+      "problem": "'Fretboard' and 'Percussion' (and 'Details' when off) are drawn as flat words with no border, next to bordered buttons like 'Go to'. They read as labels, so users may not find the panes. The same toolbar uses four looks for on/off switches: flat text (panes, lengths), bordered toggle buttons (Loop, Metronome, Count-in, Fit width), a segmented control (Page/Line, Tab/Staff) and an icon toggle (Piano roll).",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:210-217 (Style TextToggle) against :254-256 and :302 (default ToggleButton) and :305 (ToolbarToggle); picture release/images/guide-2.5.0-editor.png ('Fretboard  Percussion' as plain text beside 'Go to').",
+      "how_to_see": "Open a song and look at the top toolbar row.",
+      "fix": "Give the pane toggles (Files, Fretboard, Percussion, Details) the same bordered toggle style as Loop and Metronome, so every on/off button in the toolbar has a visible edge."
+    },
+    {
+      "id": "QA-L08-019",
+      "rows": [
+        "menu:editor-view-fit-width",
+        "ui:EditorView:Fit width",
+        "setting:EditorSettings.FitsWidth"
+      ],
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "View > Fit width stays clickable in the Line view and with no song, where it does nothing",
+      "problem": "The toolbar's Fit width button is greyed in the one-line view, but the View menu line stays on: it toggles its tick and nothing changes. With no song open it is also on and does nothing.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:312-315 (every line with a Setting is always enabled) and :230 (Fit width is such a line); src/GuitarProWizard.App/EditorView.xaml:302 (button IsEnabled bound to IsPageLayout); src/GuitarProWizard.Core/Editing/EditorScreen.cs:225 (Fit width works only in the page layout).",
+      "how_to_see": "Switch to Line, open the View menu and choose Fit width.",
+      "fix": "In EditorMenuBar.IsEnabled, make MenuSetting.FitWidth follow the song and the layout (add IsPageLayout to EditorMenuState), like the toolbar button."
+    },
+    {
+      "id": "QA-L08-020",
+      "rows": [
+        "ui:EditorView:Hide empty staves"
+      ],
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Hide empty staves switches itself off at every song open",
+      "problem": "The Tracks list's 'Hide empty staves' is set back to off whenever a song opens, so a user who prefers it on must tick it again for every song. Zoom, layout and Fit width are remembered; this one is not.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1180 (Show sets HideEmptyStaves = false); no field for it in EditorSettings (src/GuitarProWizard.Core/Settings/WizardSettings.cs:343-431).",
+      "how_to_see": "Tick Hide empty staves, open another song, open Tracks: it is off again.",
+      "fix": "Keep it in EditorSettings (for example HideEmptyStaves) and apply it in Show, the way ZoomPercent and UsesLineLayout are applied in ShowSavedView.",
+      "question": {
+        "text": "Where should the Editor take 'Hide empty staves' from?",
+        "options": [
+          "Its own remembered Editor setting",
+          "The PDF sheet setting of the same name",
+          "Off for every song (as now)"
+        ],
+        "chosen": "Its own remembered Editor setting",
+        "why": "Screen and paper are different uses, and it matches how zoom and layout are remembered."
+      }
+    },
+    {
+      "id": "QA-L08-021",
+      "rows": [
+        "ui:EditorView:Overview"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The overview strip tells screen readers how many milliseconds it took to draw",
+      "problem": "Each time the strip is drawn it sets its accessible status to 'Drawn in 0.4 ms'. A screen reader user hears a developer measurement instead of something useful such as the bar the cursor is in.",
+      "proof": "src/GuitarProWizard.App/EditorOverview.cs:90 (AutomationProperties.SetItemStatus(this, $\"Drawn in ... ms\")).",
+      "how_to_see": "With Narrator on, move the keyboard to the overview strip (F6) and listen to the item status.",
+      "fix": "Remove the SetItemStatus call (keep the timing in the perf log if needed), or set the status to 'Bar N of M'."
+    },
+    {
+      "id": "QA-L08-022",
+      "rows": [
+        "ui:EditorView:Overview",
+        "gesture:editor-f6-areas"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The overview strip takes the keyboard with F6 but the arrow keys do nothing there",
+      "problem": "F6 stops on the overview strip, yet only the menu key and Ctrl+G work there; Left, Right, Home and End do not move the cursor bar by bar. A keyboard user lands on a part that looks usable but is not.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:823-839 (OnOverviewKeyDown handles only GoToBar and ContextMenu); :1084 (the strip is an F6 stop).",
+      "how_to_see": "Press F6 until the strip has the keyboard, then press Right.",
+      "fix": "In OnOverviewKeyDown, let Left/Right move the cursor one bar, Home/End to the first/last bar and Up/Down to the track above/below (the same calls as OverviewPress)."
+    },
+    {
+      "id": "QA-L08-023",
+      "rows": [
+        "ui:EditorView:Fit width",
+        "ui:EditorView:Open in the piano roll",
+        "ui:EditorView:Fretboard scale",
+        "ui:EditorView:(bound: Label)"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Guide and tooltips miss or misdescribe small parts of the Editor screen",
+      "problem": "The guide never mentions the Fit width button. The Editor chapter's list of the files panel's right-click lines leaves out 'Open in the piano roll'. 'This note' in Details is listed as String, Fret, Pitch, Octave and Length, but the panel also has Velocity. The Scale tooltip of the fretboard pane says 'Song key marks the major scale', while for a song written in minor it marks the natural minor scale (as the guide says).",
+      "proof": "docs/manual/guide.md (no 'Fit width' anywhere); guide.md:263 (right-click list) against src/GuitarProWizard.App/EditorView.xaml:110; guide.md:385 against src/GuitarProWizard.App/ViewModels/EditorSidePanelViewModel.cs:36 (Velocity field); EditorView.xaml:433 against src/GuitarProWizard.Core/Pitch/DiatonicStep.cs:79-84.",
+      "how_to_see": "Compare the guide's 'The screen' and 'Tracks, bars and repeats' with the toolbar and the Details panel.",
+      "fix": "Add one line on Fit width to 'The screen'; add 'Open in the piano roll' to guide line 263; add Velocity to guide line 385; change the tooltip to 'Song key marks the scale of the key the notes suggest (major, or natural minor for a minor song).'"
+    },
+    {
+      "id": "QA-L08-024",
+      "rows": [
+        "setting:EditorSettings.MetronomeVolumePercent",
+        "ui:EditorView:Metronome",
+        "ui:EditorView:Count-in"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The metronome volume can only be changed from a piano roll tool",
+      "problem": "The volume of the metronome and count-in also applies to playing in the score, but the only control for it is the 'Metronome volume' tool inside the piano roll. The Play part of the guide does not say where it is, so a user who finds the clicks too loud in the score has no visible way to change it.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1676-1680 and :1812 (the score's transport uses MetronomeVolumePercent); the only setter path is src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:312-314 (IRollViewHost.SetMetronomeVolume); docs/manual/guide.md:821-834 (Play) does not mention it, :1575 (roll chapter) does.",
+      "how_to_see": "Open a song in the score only and look for a way to make the metronome quieter.",
+      "fix": "Add a 'Metronome volume' list to the Play menu (or the More menu) next to Metronome and Count-in, and one sentence in the guide's Play section."
+    },
+    {
+      "id": "QA-L08-025",
+      "rows": [
+        "ui:EditorView:Play",
+        "ui:EditorView:Stop playing"
+      ],
+      "area": "sound",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "The Editor keeps playing after the user switches to Start or Audio, where no Stop is shown",
+      "problem": "Leaving the Editor for another area only asks about unsaved changes; it does not stop the sound. The song keeps playing while the Start or Audio page is shown and the only way to stop it is to go back to the Editor (or start another sound). Judged from the code; nobody listened.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:96 (CanLeaveEditorFor calls only Editor.ConfirmLeave); src/GuitarProWizard.App/EditorView.xaml.cs:450-465 (OnVisibleChanged only refreshes the files panel); StopSound is called only on song change and close (EditorViewModel.cs:781, :1134).",
+      "how_to_see": "Press Play in the Editor, then click Start on the left rail: the song goes on.",
+      "fix": "When the Editor stops being visible (OnVisibleChanged with IsVisible false), pause the sound (the same as the Play/Pause button)."
+    },
+    {
+      "id": "QA-L08-026",
+      "rows": [
+        "ui:EditorView:Previous to check",
+        "ui:EditorView:Next to check",
+        "ui:EditorView:Keep",
+        "ui:EditorView:Delete unsure note",
+        "ui:EditorView:Accept all unsure notes"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The check actions are named differently in the check bar, the Check menu and Details; one tooltip ends in 'Your choice'",
+      "problem": "'Previous' (check bar) vs 'Previous to check' (Check menu); 'Keep' and 'Delete' (Details) vs 'Keep note' and 'Delete note' (menu); 'Accept all unsure notes' (bar) vs 'Accept all' (menu). The Accept tooltip reads 'Make every unsure note sure without checking it. Your choice', an odd fragment.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:323, :331-332, :542-545 against src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:277-281.",
+      "how_to_see": "Open a song made from audio; compare the check bar, the Check menu and the Keep/Delete buttons in Details.",
+      "fix": "Use 'Previous to check', 'Next to check', 'Keep note', 'Delete note' and 'Accept all unsure notes' in all three places; tooltip: 'Make every unsure note sure without checking it. Undo takes it back.'"
+    },
+    {
+      "id": "QA-L08-027",
+      "rows": [
+        "dialog:NewSongWindow",
+        "ui:EditorView:New song"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "New song asks about the open song's unsaved changes only after the New song box is filled in",
+      "problem": "New song first shows its box (title, instrument, key, time, tempo) and only then asks whether to save the open song. Cancel there throws away what was just typed. Opening a song asks first, so the two flows behave differently.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1017-1028 (NewSong: Dialogs.AskNewSong, then ConfirmLeave) against :914-919 (OpenPath: ConfirmLeave first).",
+      "how_to_see": "Change a note, click the + of the files panel, fill in a title, press Create, then Cancel in the save question: the new song's details are gone.",
+      "fix": "Call ConfirmLeave before Dialogs.AskNewSong in NewSong."
+    },
+    {
+      "id": "QA-L08-028",
+      "rows": [
+        "ui:EditorView:TrackStrip",
+        "ui:EditorView:(bound: Name)#3"
+      ],
+      "area": "ui",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "A song with many tracks fills several rows of the track strip and squeezes the music",
+      "problem": "The track strip is a wrapping row of cards with no scroll and no limit. A MIDI file with 12 to 16 tracks makes four or five rows of cards on a 1366-pixel window, about 150-200 pixels taken from the music, more with the fretboard pane open.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:479-507 (ItemsControl with a WrapPanel, in an Auto-height row at :417); each card is up to about 300 px wide (name button MaxWidth 160 plus check box, M, S and ...).",
+      "how_to_see": "Open a General MIDI file with 16 tracks on a 1366 x 768 screen.",
+      "fix": "Keep the strip to one row with a horizontal scroll bar (ScrollViewer with HorizontalScrollBarVisibility Auto around a horizontal StackPanel).",
+      "question": {
+        "text": "How should many tracks fit in the strip?",
+        "options": [
+          "One row that scrolls sideways",
+          "At most two rows, then a scroll bar",
+          "Smaller cards (name only, buttons on hover)"
+        ],
+        "chosen": "One row that scrolls sideways",
+        "why": "The music keeps a fixed height and the cards keep all their buttons."
+      }
+    },
+    {
+      "id": "QA-L08-029",
+      "rows": [
+        "ui:EditorView:StatusLine"
+      ],
+      "area": "ui",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "The status line's hint is cut off or hidden on a narrow window",
+      "problem": "The status line is one row of texts with no wrapping or shortening. On a 1366-pixel window the hover hint 'Click puts the cursor here, then type a fret or a letter A-G.' comes after about 600 pixels of other texts and runs past the edge or under the floating Details panel, exactly where it would help a new user.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:512-520 (horizontal StackPanel, HoverHint last); src/GuitarProWizard.Core/Editing/EditorOverlay.cs:46 (the hint text); picture release/images/guide-2.5.0-editor.png (status texts end near x=717 of a line that ends at x=1090 under the Details panel).",
+      "how_to_see": "On a 1366 x 768 screen with Details shown, move the pointer over an empty string of the tab and read the status line.",
+      "fix": "Use a DockPanel or WrapPanel so the hint gets its own space (or wraps to a second line), with TextTrimming on the long parts."
+    },
+    {
+      "id": "QA-L08-030",
+      "rows": [
+        "ui:EditorView:(bound: Label)#2"
+      ],
+      "area": "ui",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "Long instrument names are cut off in Details with no way to read them",
+      "problem": "Details' Instrument box shows 'Overdriven Guit…' or just 'Overdriven'; the closed list has no tooltip, so the full name is only visible by opening the list.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:23 (ComboBox in PanelFieldTemplate, no ToolTip; panel width 268 with a 92-pixel label, :19 and :526); pictures release/images/screenshot-11-fretboard.png ('Overdriven Guit') and guide-2.5.0-editor.png ('Overdriven').",
+      "how_to_see": "Open a song with an 'Overdriven Guitar' track and look at Details > Track > Instrument.",
+      "fix": "Add ToolTip=\"{Binding Text}\" to the panel's ComboBox (as the read-only tuning text already has)."
+    },
+    {
+      "id": "QA-L08-031",
+      "rows": [
+        "ui:EditorView:More",
+        "ui:EditorView:Close"
+      ],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The More button's tooltip only repeats 'More', and Close is the one line of its menu with no tooltip",
+      "problem": "The ... button says 'More' when hovered, which tells nothing. In its menu every line has a tooltip except Close.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:192 (ToolTip=\"More\") and :203 (Close, no ToolTip).",
+      "how_to_see": "Hover the ... button next to Save, then open it and hover each line.",
+      "fix": "Tooltip 'Save as, rename, delete, close and play options'; Close: 'Close this song. Asks about unsaved changes.'"
+    },
+    {
+      "id": "QA-L08-032",
+      "rows": [
+        "ui:EditorView:PercussionDrums"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Screen readers hear 'Crash drum', 'Hand clap drum', 'Ride drum' in the percussion pane",
+      "problem": "Each drum button's accessible name adds ' drum' to the piece's name, which gives wrong or clumsy names for cymbals, hi-hats and the hand clap.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PercussionPaneViewModel.cs:52 ($\"{piece.Name} drum\"); names from src/GuitarProWizard.Core/Editing/EuclidTool.cs:30-31.",
+      "how_to_see": "With Narrator on, Tab through the Percussion pane of a drum track.",
+      "fix": "Use the piece name alone as the accessible name; the pane is already named 'Percussion'."
+    }
+  ]
+}

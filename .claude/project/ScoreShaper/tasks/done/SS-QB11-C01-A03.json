@@ -1,0 +1,307 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C01-A03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7160335344001,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB11-C01-A01",
+      "SS-QB7-C01-B10",
+      "SS-QB-C07-A03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T01:33:41Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "1a3eeda2",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:03Z",
+      "updated_at": "2026-12-27T02:21:03Z",
+      "completed_at": "2026-12-27T02:21:03Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "1a3eeda2"
+  },
+  "task": {
+    "title": "Fix R11-VM16-001: Half of all bends in older Guitar Pro songs open as slow bends: a string that is up after half of the note is only up at its end",
+    "objective": "R11-VM16-001: Let the shared byte reader of old files (SS-QB7-C01-B10, R7-H07-005) also hand over the bend points of each note as they stand in the file. In the bend step of ScoreReader.Import take these points in place of the points of the note for every note with a bend, not only for type Custom, and send them through the one reduction of R11-M16-001: 0:0, 30:4, 60:4 becomes 0:0, 30:4, and 0:0, 15:4, 60:4 becomes 0:0, 15:4. alphaTab never moves the first and last point, plays the last height to the end of the note and stores both places, so the bend stays right after an edit, a run and a save. Heights and places are turned into alphaTab's units by the same rule as in its reader (place x 1, height in quarter tones). A note that is not a match for the file, or a song the reader does not fit, keeps the bend it has. The own .gp reader (SS-PERF-RDR) is not concerned. Build it after SS-QB7-C01-B10, SS-QB-C07-A03 and R11-M16-001. Then the guide line of SS-QB-C07-A03 speaks only of curves with more turns than Guitar Pro 7 can hold. Tests with small .gp3, .gp4 and .gp5 bytes: the four curves above open with two points that end at 30 or 15; the wheel in the MIDI file is at the top at the half or the quarter; the same after an edit in the bar, after a run and after a save and reopen; a bend on a tied note; a straight bend 0:0, 60:4 is unchanged.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-VM16-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/BendSimplifier.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-VM16-001 (high, sound): In Guitar Pro 3, 4 and 5 most bends go up quickly and are then held. When ScoreShaper opens such a song, about half of them become a slow slide over the whole note. You hear it in Play, and every file the app makes from the song has it, also the Guitar Pro file. No message says so. In the input folder it is 15,978 of 33,192 bends, in 696 of 879 old songs; 14,217 of them are a quarter tone or more off at some place. The planned repair R1-U04-002 names 647 bends of newer files and says that bends of old files stay simplified; it did not know that this is half of all bends in these songs. Fix: Let the shared byte reader of old files (SS-QB7-C01-B10, R7-H07-005) also hand over the bend points of each note as they stand in the file. In the bend step of ScoreReader.Import take these points in place of the points of the note for every note with a bend, not only for type Custom, and send them through the one reduction of R11-M16-001: 0:0, 30:4, 60:4 becomes 0:0, 30:4, and 0:0, 15:4, 60:4 becomes 0:0, 15:4. alphaTab never moves the first and last point, plays the last height to the end of the note and stores both places, so the bend stays right after an edit, a run and a save. Heights and places are turned into alphaTab's units by the same rule as in its reader (place x 1, height in quarter tones). A note that is not a match for the file, or a song the reader does not fit, keeps the bend it has. The own .gp reader (SS-PERF-RDR) is not concerned. Build it after SS-QB7-C01-B10, SS-QB-C07-A03 and R11-M16-001. Then the guide line of SS-QB-C07-A03 speaks only of curves with more turns than Guitar Pro 7 can hold. Tests with small .gp3, .gp4 and .gp5 bytes: the four curves above open with two points that end at 30 or 15; the wheel in the MIDI file is at the top at the half or the quarter; the same after an edit in the bar, after a run and after a save and reopen; a bend on a tied note; a straight bend 0:0, 60:4 is unchanged."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-VM16-001: Let the shared byte reader of old files (SS-QB7-C01-B10, R7-H07-005) also hand over the bend points of each note as they stand in the file. In the bend step of ScoreReader.Import take these points in place of the points of the note for every note with a bend, not only for type Custom, and send them through the one reduction of R11-M16-001: 0:0, 30:4, 60:4 becomes 0:0, 30:4, and 0:0, 15:4, 60:4 becomes 0:0, 15:4. alphaTab never moves the first and last point, plays the last height to the end of the note and stores both places, so the bend stays right after an edit, a run and a save. Heights and places are turned into alphaTab's units by the same rule as in its reader (place x 1, height in quarter tones). A note that is not a match for the file, or a song the reader does not fit, keeps the bend it has. The own .gp reader (SS-PERF-RDR) is not concerned. Build it after SS-QB7-C01-B10, SS-QB-C07-A03 and R11-M16-001. Then the guide line of SS-QB-C07-A03 speaks only of curves with more turns than Guitar Pro 7 can hold. Tests with small .gp3, .gp4 and .gp5 bytes: the four curves above open with two points that end at 30 or 15; the wheel in the MIDI file is at the top at the half or the quarter; the same after an edit in the bar, after a run and after a save and reopen; a bend on a tied note; a straight bend 0:0, 60:4 is unchanged."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB11-C01-A01, SS-QB7-C01-B10, SS-QB-C07-A03: this fix stands on it.",
+      "Root cause R11-VM16-001: alphaTab cuts the curve while it reads the file, and the app repairs bends only from what alphaTab left over.",
+      "Proof R11-VM16-001: A .gp3 to .gp5 file stores a bend as a list of points. alphaTab's reader hands them over as type Custom, and Note.Finish (AlphaTab.Model/Note.cs, in the import itself) cuts every bend whose middle heights are the same and that goes up or down only once to its first and last point. The most common curve is 0:0, 30:4, 60:4 (place 0 to 60, height in quarter tones: a whole tone up at the half, then held); it is there 3,444 times and becomes 0:0, 60:4, so at the half of the note it is a semitone too low. Next come 0:0, 15:4, 60:4 (2,483 times), 0:0, 15:2, 60:2 (2,131) and 0:0, 30:2, 60:2 (1,687). src/GuitarProWizard.Core/Loading/ScoreReader.cs:111 (Import) calls src/GuitarProWizard.Core/Loading/BendSimplifier.cs:19 (Fix) only after that, when the middle point is gone, so neither BendSimplifier nor its planned repair in R11-M16-001 can bring it back. Counted by reading the raw points of all 879 old files with the song reader of the audit, before and after a copy of alphaTab's rule. R1-U04-002 (SS-QB-C07-A03) reads the middle values from score.gpif, which old files do not have. The shared byte reader of old files (R7-H07-005) lists what it hands over, and bends are not in the list.",
+      "Other findings named here: R1-U04-002 = task SS-QB-C07-A03 (A bend that goes up quickly and is then held becomes a slow bend over the whole note); R7-H07-005 = task SS-QB7-C01-B10 (In old Guitar Pro songs a tempo change is lost when the same bar already has that tempo at another beat, so a part of the bar plays at the wrong tempo); R11-M16-001 = task SS-QB11-C01-A01 (In older Guitar Pro songs, changing one note slows down the bends of other notes in the same bar, Undo does not bring them back, and every converted or saved file has the slow bends without any edit); R11-VM16-002 = task SS-QB11-C01-C02 (The planned repairs on loading contradict each other in their order: in 38 old songs one repair takes notes out and the next one then switches itself off for the whole song).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "The one order of all repairs on loading stands in SS-QB11-C01-C02 (R11-VM16-002, blocks A to L). When this task adds or moves a step of ScoreReader.Import, put it into its block there, and never finish the whole song again after block E."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-VM16-001 no longer happens. How to see it: In Guitar Pro 5 write a whole note with the standard bend 'Full' and save it as .gp5. Open it in ScoreShaper and play it: the note climbs over its whole length, where Guitar Pro is up at the half. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LoadFixTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

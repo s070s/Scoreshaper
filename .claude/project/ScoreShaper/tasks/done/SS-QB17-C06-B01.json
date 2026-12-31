@@ -1,0 +1,315 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB17-C06-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5327764305,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C04-B17",
+      "SS-QB11-C01-B02",
+      "SS-QB11-C06-B02",
+      "SS-QB11-C06-B03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T04:45:30Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "9687701f",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T10:12:52Z",
+      "updated_at": "2026-12-27T05:19:50Z",
+      "completed_at": "2026-12-27T05:19:50Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "9687701f"
+  },
+  "task": {
+    "title": "Fix R17-U04-001: A sound change inside a bar cannot be changed or taken off: 'Sound change…' says that the bar has none, and a new sound or 'Back to the track'…",
+    "objective": "R17-U04-001: Class: a tool for a mark that knows only the place where the app itself writes it. (1) SoundChangeSpot gives all real instrument marks of the bar, from all voices and staves in order of time, as SoundCarrier.ApplyChanges reads them; a new mark goes on the beat of SoundPlace.HeardBeat (R11-M17-001). (2) One shared rule with R11-M08-002 for repeats: later marks with the same number as the sound in force at that place are only repeats, up to the first mark with another number or with the app's own sound name. (3) RemoveSoundChangeCommand takes off all marks of the bar and the repeats of the last one. (4) SetSoundChangeCommand writes the sound at the start of the bar. The repeats of the sound that was in force there, in this bar and later, get the new number, also when the bar had no change of its own before; else the old sound comes back at the first repeat. A real change to another sound inside the bar stays. (5) The sentence of the window names the real end: 'until beat 2 of this bar, which changes to Acoustic guitar (steel)' or 'until bar 192', and for taking off: 'The change on beat 2 is taken off.' 'Has no sound change' is said only when no beat of the bar has one. In bar 1 the start stays with 'Sound…', but changes on later beats can be taken off. Nothing is added for putting a new change on a beat inside a bar. Both commands keep the old marks with their beat and place in the list for Undo. Say it in docs/manual/guide.md:1096-1100. Build it after R2-VB01-001, R11-M17-001, R11-M08-001 and R11-M08-002, which change the same lines. Tests in TrackToolsTests and TrackCommandTests: a change on beat 2 only is taken off, and the MIDI file has no program change there; the same number on beats 1 and 2 goes in one step; a change at bar 3 repeated at bar 5 and another one at bar 7: Back on bar 3 also takes off bar 5 and leaves bar 7; a new sound on bar 4, which has no change, also holds behind the repeat in bar 5 and ends at bar 7; a new sound on a bar with another change on beat 3 leaves that change and names it; bar 1 with a change on beat 3; a change in voice 2; Undo gives the same bytes.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-U04-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/TrackToolsTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R17-U04-001 (medium, functional): In songs from Guitar Pro 3 to 5 a track often changes its sound in the middle of a bar. In 'Dream Theater - Erotomania.gp3' John Petrucci's guitar goes from distortion to an acoustic guitar on the second beat of bar 166. The producer wants the distortion to stay. 'Sound change…' with 'Back to the track's sound' answers 'Bar 166 has no sound change.', which is not true. Choosing a sound for bar 166 puts it on the first beat only, and the acoustic guitar comes back a beat later, although the window says 'until the next sound change'. No other tool takes such a change off. In 'Slayer - Angel Of Death' the change in bar 84 of the vocal track stands on the first and again on the second beat: 'Back to the track's sound' says it is done, but only the first beat has the old sound. Marks in later bars that only repeat the sound do the same: in 'Dream Theater - Breaking All Illusions' the change of bar 179 is taken off, and from bar 192 on it is back. 158 of the 1,162 songs change a sound inside a bar (529 bars, in 444 of them the app says that there is no change), and 191 songs have a repeated mark behind a change (504 places). Fix: Class: a tool for a mark that knows only the place where the app itself writes it. (1) SoundChangeSpot gives all real instrument marks of the bar, from all voices and staves in order of time, as SoundCarrier.ApplyChanges reads them; a new mark goes on the beat of SoundPlace.HeardBeat (R11-M17-001). (2) One shared rule with R11-M08-002 for repeats: later marks with the same number as the sound in force at that place are only repeats, up to the first mark with another number or with the app's own sound name. (3) RemoveSoundChangeCommand takes off all marks of the bar and the repeats of the last one. (4) SetSoundChangeCommand writes the sound at the start of the bar. The repeats of the sound that was in force there, in this bar and later, get the new number, also when the bar had no change of its own before; else the old sound comes back at the first repeat. A real change to another sound inside the bar stays. (5) The sentence of the window names the real end: 'until beat 2 of this bar, which changes to Acoustic guitar (steel)' or 'until bar 192', and for taking off: 'The change on beat 2 is taken off.' 'Has no sound change' is said only when no beat of the bar has one. In bar 1 the start stays with 'Sound…', but changes on later beats can be taken off. Nothing is added for putting a new change on a beat inside a bar. Both commands keep the old marks with their beat and place in the list for Undo. Say it in docs/manual/guide.md:1096-1100. Build it after R2-VB01-001, R11-M17-001, R11-M08-001 and R11-M08-002, which change the same lines. Tests in TrackToolsTests and TrackCommandTests: a change on beat 2 only is taken off, and the MIDI file has no program change there; the same number on beats 1 and 2 goes in one step; a change at bar 3 repeated at bar 5 and another one at bar 7: Back on bar 3 also takes off bar 5 and leaves bar 7; a new sound on bar 4, which has no change, also holds behind the repeat in bar 5 and ends at bar 7; a new sound on a bar with another change on beat 3 leaves that change and names it; bar 1 with a change on beat 3; a change in voice 2; Undo gives the same bytes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R17-U04-001: Class: a tool for a mark that knows only the place where the app itself writes it. (1) SoundChangeSpot gives all real instrument marks of the bar, from all voices and staves in order of time, as SoundCarrier.ApplyChanges reads them; a new mark goes on the beat of SoundPlace.HeardBeat (R11-M17-001). (2) One shared rule with R11-M08-002 for repeats: later marks with the same number as the sound in force at that place are only repeats, up to the first mark with another number or with the app's own sound name. (3) RemoveSoundChangeCommand takes off all marks of the bar and the repeats of the last one. (4) SetSoundChangeCommand writes the sound at the start of the bar. The repeats of the sound that was in force there, in this bar and later, get the new number, also when the bar had no change of its own before; else the old sound comes back at the first repeat. A real change to another sound inside the bar stays. (5) The sentence of the window names the real end: 'until beat 2 of this bar, which changes to Acoustic guitar (steel)' or 'until bar 192', and for taking off: 'The change on beat 2 is taken off.' 'Has no sound change' is said only when no beat of the bar has one. In bar 1 the start stays with 'Sound…', but changes on later beats can be taken off. Nothing is added for putting a new change on a beat inside a bar. Both commands keep the old marks with their beat and place in the list for Undo. Say it in docs/manual/guide.md:1096-1100. Build it after R2-VB01-001, R11-M17-001, R11-M08-001 and R11-M08-002, which change the same lines. Tests in TrackToolsTests and TrackCommandTests: a change on beat 2 only is taken off, and the MIDI file has no program change there; the same number on beats 1 and 2 goes in one step; a change at bar 3 repeated at bar 5 and another one at bar 7: Back on bar 3 also takes off bar 5 and leaves bar 7; a new sound on bar 4, which has no change, also holds behind the repeat in bar 5 and ends at bar 7; a new sound on a bar with another change on beat 3 leaves that change and names it; bar 1 with a change on beat 3; a change in voice 2; Undo gives the same bytes."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C04-B17, SS-QB11-C01-B02, SS-QB11-C06-B02, SS-QB11-C06-B03: this fix stands on it.",
+      "Root cause R17-U04-001: The tool treats the one mark on the first beat of a bar as the whole sound change, but a song file can hold marks on any beat and repeat them.",
+      "Proof R17-U04-001: src/GuitarProWizard.Core/Editing/TrackCommands.cs:477-508 (SoundChangeSpot.Find) looks only at the first beat of the bar's first voice (:500) and takes the first instrument mark on it (:506). src/GuitarProWizard.Core/Editing/TrackCommands.cs:519 (SetSoundChangeCommand.Apply) changes that mark or adds one there, :586 (RemoveSoundChangeCommand.Apply) takes that one mark off (:610) or refuses with 'This bar has no sound change.' (:600). The words of the window come from the same place: src/GuitarProWizard.Core/Editing/TrackTools.cs:83 and :86 (SoundChangePreview). alphaTab adds the mark to the beat on which it stands in the file, also when it repeats the sound (Gp3To5Importer.cs:1134-1141, ReadMixTableChange), and plays every mark at the start of its beat (MidiFileGenerator.cs:1904, _generateNonTempoAutomation). Values: Erotomania, track 1, own sound 30, bar 166: beat 1 no mark, beat 2 mark 25. Find gives null, so Back is refused; SetSoundChangeCommand(0, 165, 30) puts 30 on beat 1 and beat 2 goes on with 25. Angel Of Death, track 5, own sound 127, bar 84: 23 on beat 1 and 23 on beat 2, bar 85 back to 127; after RemoveSoundChangeCommand(4, 83) beat 2 still sets 23; the same in bar 73. Breaking All Illusions, track 2: 28 at bar 177, 30 at bar 179 and again 30 at bar 192; without the mark of bar 179 the bars 179 to 191 play 28, and bar 192 sets 30. A search for removals of instrument marks finds no other command that takes one off by choice. Splitting the bar in front of the beat makes the mark reachable, but nobody is told, it is refused when a note of any track crosses that place, and Join bars then refuses the two parts when their lengths differ. Neighbours that do not cover it: R7-U08-002 is the same fault for tempo marks, R16-T20-002 the repeated tempo marks; R11-M08-002 (SS-QB11-C06-B03) changes the track's own sound and the marks that repeat it from the start of the song, and leaves the later changes as they are; R11-M17-001 and R11-M08-001 repair which voice and staff Find looks at, still only at the bar's start. R2-VB01-001 (SS-QB-C04-B17) will move the inner changes of .gp and .gpx songs from the first beat to their own beats, so they too go out of reach; that finding counts 16 .gp songs. The tests (tests/GuitarProWizard.Tests/Editing/TrackToolsTests.cs:66-138) have only marks on the first beat.",
+      "Other findings named here: R11-M08-002 = task SS-QB11-C06-B03 (A new sound for a track reaches only the first notes when the old sound is marked again later: in 169 real songs right after opening, and after Duplicate section, Repeat selected, a bar put in at the start or a grace note before the first note); R2-VB01-001 = task SS-QB-C04-B17 (A sound change in the middle of a bar of a Guitar Pro 6, 7 or 8 song plays from the start of the bar, and of several changes in one bar only one is saved); R11-M17-001 = task SS-QB11-C01-B02 (A sound, volume or pan change that stands in a bar whose first voice is unused is never heard: a guitar stays very quiet for 155 bars, and a cut part plays the wrong instrument); R11-M08-001 = task SS-QB11-C06-B02 (After Double staff, a new sound for the piano track is not heard: it goes on playing the old sound, also in the saved file); R7-U08-002 = task SS-QB7-C09-B09 (A tempo change in the middle of a bar cannot be changed or taken off, and the Tempo window says that such a bar has none); R16-T20-002 = task SS-QB16-C06-C01 (In songs that write the same tempo again in every bar, a new tempo or a slow-down lasts only until the next bar line, although the Tempo ramp window says that the music goes on at the end tempo).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R17-U04-001 no longer happens. How to see it: Open 'Dream Theater - Erotomania.gp3', track 1, cursor in bar 166, Tools > Drums and tracks > Sound change…, choose 'Back to the track's sound': 'Bar 166 has no sound change.' Choose 'Distortion guitar' instead, OK, and play bar 166: from the second beat on it is the acoustic guitar. In 'Slayer - Angel Of Death (ver 3).gp3', track 5, bar 84, 'Back to the track's sound' is accepted and the second beat still has the other sound. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TrackToolsTests|FullyQualifiedName~TrackCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

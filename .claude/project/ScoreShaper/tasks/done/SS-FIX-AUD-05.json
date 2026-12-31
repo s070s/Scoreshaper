@@ -1,0 +1,477 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-FIX-AUD-05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1008.1415,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-11-20T06:33:28Z",
+      "last_error": null,
+      "resume_note": "review 2 Medium + 7 Low fixed b3acf7c, checked by main session; XAML results-table conflict with 17 resolved (song name + status colours); 693 tests"
+    },
+    "git": {
+      "base_commit": "4e4e78c",
+      "completion_commit": "3047b3f",
+      "branch": "fix/aud-05-results"
+    },
+    "timestamps": {
+      "created_at": "2026-11-20T05:35:25Z",
+      "updated_at": "2026-11-20T07:24:14Z",
+      "completed_at": "2026-11-20T07:24:14Z"
+    },
+    "done_date": "2026-11-20",
+    "done_commit": "3047b3f"
+  },
+  "task": {
+    "title": "Results tell the truth: status words, failed-run notice, Log tab crash",
+    "objective": "Fix the 9 audit findings about song status, count chips, notices after a run, the Log tab listed in C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SUMMARY.md (batch SS-FIX-AUD-05): AUD-02-04; AUD-04-02; AUD-07-01; AUD-09-01, AUD-10-09, AUD-13-02; AUD-10-01; AUD-13-06; AUD-02-20, AUD-05-06, AUD-06-07; AUD-06-03, AUD-13-04; AUD-10-05. Each is proven by its test or live check.",
+    "source": {
+      "type": "specification",
+      "reference": "C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SUMMARY.md section 6 (SS-FIX-AUD-05); reports SS-AUD-02, SS-AUD-04, SS-AUD-05, SS-AUD-06, SS-AUD-07, SS-AUD-09, SS-AUD-10, SS-AUD-13 in the same folder"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 1.2.0 is built and live on Gumroad (EUR 15) and itch.io (USD 19), with a free Demo edition (10 saved songs per run). The stores have been live since 2026-10-07 and after three weeks had about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "purpose": "Log scroll after the change (crash fix)"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "Results table cells, chips and Log list only"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "purpose": "Status words, Notes wrapping, (song) part cell"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "Failed-run notice, failed rows first, Log lines"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "purpose": "Skipped rule for preview and process, stopped songs"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchTypes.cs",
+        "purpose": "Stopped, sheet missing, check and unchanged states"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "Sheet missing state"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "Stopped-after text only"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Tracks/TrackListEditor.cs",
+        "purpose": "Unchanged notes"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Tracks/MergeOperation.cs",
+        "purpose": "Unchanged notes"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/PitchPlanner.cs",
+        "purpose": "Ukulele sentence only"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs",
+        "purpose": "Red-first status tests"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "AUD-02-04 (High, reports: Medium): Cancel stops inside songs; songs that were only half written show \"Done\" and the screen never says \"Stopped\". Fix: A song stopped part-way gets the status \"Stopped\" (\"155 of 320 parts written\") and its own chip; the notice says \"Stopped by you: 5 songs are only partly written\"; the Cancel tooltip says what really happens."
+      },
+      {
+        "id": "FR-002",
+        "description": "AUD-04-02 (High): The run summary disagrees with Preview and with the files: the riff library on 20 songs says \"Done 17 / Skipped 3\" while only 8 songs saved a file; an exact copy is \"Skipped\" in Preview and \"Done\" after Process. Fix: A song none of whose parts was written counts as Skipped (with its reason) in Preview and in Process, by one rule; a note under the counts says \"12 songs added no new riffs\"."
+      },
+      {
+        "id": "FR-003",
+        "description": "AUD-07-01 (High, reports: Medium): A PDF sheet that cannot be made is only a warning: the part still says \"Done\" and only Notes mentions it. Fix: When PDF sheets were asked for and one is missing, the part shows \"Done, sheet missing\" with an amber chip \"Sheets missing N\" and one line in the notice."
+      },
+      {
+        "id": "FR-004",
+        "description": "AUD-09-01, AUD-10-09, AUD-13-02 (High, reports: High/Medium): With the Log tab open, a new log line can end the program with \"An ItemsControl is inconsistent with its items source\" and a stack of \"Something went wrong\" boxes. Seen in three audits. Fix: Scroll the Log list only after it has taken the change (Dispatcher.BeginInvoke at Background priority) and keep at most the last 2,000 lines."
+      },
+      {
+        "id": "FR-005",
+        "description": "AUD-10-01 (High): A run with unreadable songs shows only a red \"Failed 5\": no sentence, no next step, and the failed rows are scattered among the good ones, some below the fold. Fix: One red notice after such a run: \"5 of 7 songs could not be made. Your original songs were not changed.\"; failed rows first; a red cross in the Status cell; plain reasons from SS-FIX-AUD-02. The \"Show the 5\" button is built in SS-FIX-AUD-27 (owner yes to Q05, 2026-11-20)."
+      },
+      {
+        "id": "FR-006",
+        "description": "AUD-13-06 (High, reports: Medium): MIDI notes outside the guitar's range are left out (12 of 20 in the test) and the song still shows a green \"Done\"; the warning is only in Notes. Fix: Every song with warnings shows an amber \"Done, check\" status and chip with the count; the MIDI warning names the bars. Owner answer Q24 (2026-11-20): such songs are saved with the amber \"Done, check\" status and the plain warning; they do not fail."
+      },
+      {
+        "id": "FR-007",
+        "description": "AUD-02-20, AUD-05-06, AUD-06-07 (Medium, reports: Low/Medium): Runs that changed nothing still say a green \"Done\": no drums to remove, one track to merge, a ukulele the tuning cannot fit (\"no 4-string guitar form\"). Fix: Status \"Done, unchanged\" with a grey chip when the only notes say nothing changed; the retune note in plain words (\"Ukulele left as it is: Drop D is for 6-string guitars and 4-5-string basses\")."
+      },
+      {
+        "id": "FR-008",
+        "description": "AUD-06-03, AUD-13-04 (Medium): The reason a song failed is cut off in the table (only a hover tooltip shows it) and Log lines run out at the window edge. Fix: Notes wrap to two lines (failed rows in full), Log lines wrap, and the Part cell of a failed song says \"(song)\"."
+      },
+      {
+        "id": "FR-009",
+        "description": "AUD-10-05 (Medium): The Log tab opens at the top, cuts long lines, has two summary lines, says \"Success\" where the screen says \"Done\", and leaves out the songs skipped by the Demo limit. Fix: Scroll to the end when the tab opens and after each run, wrap lines, one summary line, skipped songs with their reason, the report folder as the last line."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Owner rules stay (SPEC.md section 6): key rule C/Am, a note that cannot be played fails the song and nothing is written, the Start tab stays at 3 steps, the Demo stays a separate build with 10 saved songs per run, no code signing, no licence check."
+      },
+      {
+        "id": "BR-002",
+        "description": "No layout change (moving, adding or removing an area, tab, column or window part): those wait for SS-OWN-AUD-QUESTIONS."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "AUD-02-04: A song stopped part-way gets the status \"Stopped\" (\"155 of 320 parts written\") and its own chip; the notice says \"Stopped by you: 5 songs are only partly written\"; the Cancel tooltip says what really happens.",
+        "AUD-04-02: A song none of whose parts was written counts as Skipped (with its reason) in Preview and in Process, by one rule; a note under the counts says \"12 songs added no new riffs\".",
+        "AUD-07-01: When PDF sheets were asked for and one is missing, the part shows \"Done, sheet missing\" with an amber chip \"Sheets missing N\" and one line in the notice.",
+        "AUD-09-01, AUD-10-09, AUD-13-02: Scroll the Log list only after it has taken the change (Dispatcher.BeginInvoke at Background priority) and keep at most the last 2,000 lines.",
+        "AUD-10-01: One red notice after such a run: \"5 of 7 songs could not be made. Your original songs were not changed.\"; failed rows first; a red cross in the Status cell; plain reasons from SS-FIX-AUD-02. The \"Show the 5\" button is built in SS-FIX-AUD-27 (owner yes to Q05, 2026-11-20).",
+        "AUD-13-06: Every song with warnings shows an amber \"Done, check\" status and chip with the count; the MIDI warning names the bars. Owner answer Q24 (2026-11-20): such songs are saved with the amber \"Done, check\" status and the plain warning; they do not fail.",
+        "AUD-02-20, AUD-05-06, AUD-06-07: Status \"Done, unchanged\" with a grey chip when the only notes say nothing changed; the retune note in plain words (\"Ukulele left as it is: Drop D is for 6-string guitars and 4-5-string basses\").",
+        "AUD-06-03, AUD-13-04: Notes wrap to two lines (failed rows in full), Log lines wrap, and the Part cell of a failed song says \"(song)\".",
+        "AUD-10-05: Scroll to the end when the tab opens and after each run, wrap lines, one summary line, skipped songs with their reason, the report folder as the last line."
+      ],
+      "out_of_scope": [
+        "Findings of other batches and the owner questions (SUMMARY.md section 7)",
+        "Version number, CHANGELOG, zips and store images (SS-AUD-REL)",
+        "Store pages (owner checklist)"
+      ]
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 17, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Read each finding's row in SUMMARY.md section 5 and its section in the report (SS-AUD-02, SS-AUD-04, SS-AUD-05, SS-AUD-06, SS-AUD-07, SS-AUD-09, SS-AUD-10, SS-AUD-13, C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/); the reports give steps to reproduce and the code lines.",
+      "Tests cover the Core library (tests/GuitarProWizard.Tests, xUnit): write the test first and see it fail, then fix. Window changes are checked live on a Debug build through UI Automation (skill terminator-desktop); Demo checks use a Debug build with -p:Edition=Demo.",
+      "New shown texts follow the term table of SS-AUD-12 section 4 (save folder, repeats, copies, Done, US spelling \"practice\") and plain English; a doctor's office is never called a practice.",
+      "Shared files: change only the part named in Files. src/GuitarProWizard.App/MainWindow.xaml.cs (also SS-FIX-AUD-11, SS-FIX-AUD-16, SS-FIX-AUD-21); src/GuitarProWizard.App/MainWindow.xaml (also SS-FIX-AUD-01, SS-FIX-AUD-03, SS-FIX-AUD-06, SS-FIX-AUD-07, SS-FIX-AUD-09, SS-FIX-AUD-10, SS-FIX-AUD-11, SS-FIX-AUD-13, SS-FIX-AUD-14, SS-FIX-AUD-15, SS-FIX-AUD-16, SS-FIX-AUD-17, SS-FIX-AUD-18, SS-FIX-AUD-20, SS-FIX-AUD-21); src/GuitarProWizard.App/ViewModels/ResultRow.cs (also SS-FIX-AUD-01, SS-FIX-AUD-08, SS-FIX-AUD-10, SS-FIX-AUD-13, SS-FIX-AUD-15, SS-FIX-AUD-17); src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs (also SS-FIX-AUD-06, SS-FIX-AUD-09, SS-FIX-AUD-10, SS-FIX-AUD-11, SS-FIX-AUD-12); src/GuitarProWizard.Core/Batch/BatchProcessor.cs (also SS-FIX-AUD-02, SS-FIX-AUD-06, SS-FIX-AUD-10, SS-FIX-AUD-20); src/GuitarProWizard.Core/Batch/PartWriter.cs (also SS-FIX-AUD-10, SS-FIX-AUD-11, SS-FIX-AUD-15); src/GuitarProWizard.Core/Batch/SongProcessor.cs (also SS-FIX-AUD-01, SS-FIX-AUD-02, SS-FIX-AUD-08, SS-FIX-AUD-20); src/GuitarProWizard.Core/Pitch/PitchPlanner.cs (also SS-FIX-AUD-01). Batches run one after another in task order."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "AUD-02-04: xUnit (Batch/BatchProcessorTests.cs): a cancelled run reports songs cut part-way as Stopped, not as successful.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-002"
+      ],
+      "description": "AUD-04-02: xUnit, red first (Batch/BatchProcessorTests.cs): a song whose parts are all skipped as same music is reported Skipped by both a preview and a process run.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-003"
+      ],
+      "description": "AUD-07-01: xUnit, red first (Batch/BatchProcessorTests.cs): a part whose sheet cannot be drawn is reported with the sheet-missing state.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-004"
+      ],
+      "description": "AUD-09-01, AUD-10-09, AUD-13-02: Live check: with the Log tab open, Preview twice on 1-3 songs, Delete results, then Process of 40 songs: no new problem file in %LocalAppData%\\ScoreShaper\\logs (the owner may repeat it by hand, AUD-13-02).",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-005",
+      "requirement_ids": [
+        "FR-005"
+      ],
+      "description": "AUD-10-01: Live check: a folder with 5 damaged and 2 good songs shows the notice and the 5 failed rows on top.",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-006",
+      "requirement_ids": [
+        "FR-006"
+      ],
+      "description": "AUD-13-06: xUnit (Midi/MidiImportTests.cs): the left-out warning names the bars; live check: a song with a warning shows the amber status.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-007",
+      "requirement_ids": [
+        "FR-007"
+      ],
+      "description": "AUD-02-20, AUD-05-06, AUD-06-07: xUnit (Batch/BatchProcessorTests.cs): a remove-drums run on a song without drums reports the unchanged state.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-008",
+      "requirement_ids": [
+        "FR-008"
+      ],
+      "description": "AUD-06-03, AUD-13-04: Live check: a failed row shows its whole reason; a long Log line wraps.",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-009",
+      "requirement_ids": [
+        "FR-009"
+      ],
+      "description": "AUD-10-05: Live check: after a 40-song run the Log tab opens at the summary line.",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-010",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "FR-008",
+        "FR-009"
+      ],
+      "description": "dotnet build passes with no warnings and dotnet test passes; the new tests failed before the fix.",
+      "verification_method": "build"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests --filter \"FullyQualifiedName~GuitarProWizard.Tests.Batch|FullyQualifiedName~GuitarProWizard.Tests.Midi\"",
+        "purpose": "Scoped tests of this batch: the new tests fail before the fix and pass after it",
+        "required": true
+      },
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

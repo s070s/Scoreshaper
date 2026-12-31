@@ -1,0 +1,75 @@
+{
+  "id": "G17",
+  "round": "r6",
+  "checked": [
+    "src/GuitarProWizard.App/App.xaml.cs",
+    "src/GuitarProWizard.App/Dialogs.cs",
+    "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+    "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs",
+    "src/GuitarProWizard.Core/Batch/PartRegister.cs",
+    "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+    "src/GuitarProWizard.Core/Editing/BarRules.cs",
+    "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+    "src/GuitarProWizard.Core/Editing/EditHistory.cs",
+    "src/GuitarProWizard.Core/Editing/EditorCursor.cs",
+    "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs",
+    "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+    "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+    "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+    "src/GuitarProWizard.Core/Editing/EditorToolbar.cs",
+    "src/GuitarProWizard.Core/Editing/NewPart.cs",
+    "src/GuitarProWizard.Core/Editing/NoteEntry.cs",
+    "src/GuitarProWizard.Core/Editing/RefretCommand.cs",
+    "src/GuitarProWizard.Core/Editing/SetStavesCommand.cs",
+    "src/GuitarProWizard.Core/Editing/ToolTrial.cs",
+    "src/GuitarProWizard.Core/Validation/OutputValidator.cs"
+  ],
+  "already_known": [
+    "R1-C09-003", "R1-C05-008", "R6-G06-005", "R1-C09-004", "R1-C09-007", "R1-C11-002", "R1-C08-012", "R4-E07-003", "R4-E07-006", "R4-E07-007",
+    "R1-C08-011", "R1-C08-013", "R1-C06-012", "R1-C06-016", "R1-C09-011", "R1-C02-001", "R1-C02-002", "R1-C02-007", "R1-U02-002", "R5-U02-003",
+    "R1-U03-002", "R2-B02-001", "R2-B11-003", "R2-B03-010", "R2-B11-005", "R2-B15-002", "R2-B03-016", "R3-D06-002", "R6-G04-001", "R1-C17-005",
+    "R1-C08-009", "R2-U06-004", "R6-G07-001", "R2-B09-001", "R2-B14-003", "R2-B10-004"
+  ],
+  "not_checked": [],
+  "findings": [
+    {
+      "id": "R6-G17-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "New part, Export selection MIDI and Delete bars leave a repeat end whose start is gone, so other bars are played twice",
+      "problem": "A repeat runs from bar 1 to bar 8. Select bars 5 to 8 and make a New part, or export the selection as MIDI: the four chosen bars are played twice, because the repeat end came along and the repeat start did not. The Editor has the same fault the other way round: when a repeat runs from bar 9 to bar 16 and you delete bar 9, the repeat goes back to bar 1 and bars 1 to 15 are played twice. There is no message. When the end of a repeat would be lost, the app does refuse and explains it.",
+      "proof": "src/GuitarProWizard.Core/Editing/NewPart.cs:151-168 (TakeOffLonelyRepeats) takes off a repeat start in the kept bars that has no end after it, but keeps the RepeatCount of a kept bar whose start lies before the first kept bar; the class comment (src/GuitarProWizard.Core/Editing/NewPart.cs:10-11) says that signs left without their partner are taken off. Callers: src/GuitarProWizard.Core/Editing/NewPart.cs:82 (KeepSelectedMusic, for New part through src/GuitarProWizard.Core/Editing/TrackTools.cs:26 and for the MIDI export through src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:64). Delete bars: src/GuitarProWizard.Core/Editing/BarCommands.cs:264 and :277 (DeleteBarsCommand.Apply) ask only src/GuitarProWizard.Core/Validation/OutputValidator.cs:161 (CheckRepeatSigns), which finds a start without an end and never an end without a start. alphaTab (Score._addMasterBarToRepeatGroups) opens the first group at bar 1 of the song when no start sign came before, and MidiPlaybackController repeats from there. The parts of a run do take such an end off (src/GuitarProWizard.Core/Building/PartFixer.cs:269-279, RepeatFixer.CloseBrokenRepeats), so the two ways to make a part differ. No test in tests/GuitarProWizard.Tests/Editing/NewPartTests.cs has a repeat; tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs:226 deletes only the end and the whole repeat. R1-C06-012 is about endings only, R2-B14-003 about jumps only, and R2-B12-002 repairs PartFixer, which these places do not use.",
+      "how_to_see": "Song of 8 bars, repeat start on bar 1, repeat end on bar 8. Select bars 5 to 8, New part, Play the new song: 5 6 7 8 5 6 7 8. Song of 20 bars, repeat start on bar 9, end on bar 16: delete bar 9 and press Play: the music goes from bar 15 back to bar 1.",
+      "root_cause": "The check for complete repeats knows only a start without an end. An end without a start is taken as 'readable', which is true for a song that was opened that way but not after a cut that took the start away.",
+      "fix": "New part: in KeepSelectedMusic find each kept repeat end's own start before the cut (the start sign, or the block start of RepeatBlockFinder when it has no sign). When that start lies before the first kept bar, set RepeatCount to 0 on the end; when it lies inside but has no sign and is not the first kept bar, set the sign there, as R2-B12-002 does. Do it in the same step as the endings of R1-C06-012. Leave KeepBars for Print and PDF as it is, as R2-B14-003 says. Delete bars: when the deleted bars hold the start of a repeat whose end stays, put the start sign on the first bar after the cut, so the repeat only gets shorter, and keep the old value for undo. Tests: New part of bars 5 to 8 of a repeat 1 to 8 has no repeat sign and plays 4 bars; the MIDI export of the same selection has 4 bars; a selection that holds the whole repeat keeps both signs; deleting bar 9 of a repeat 9 to 16 gives a repeat from 9 to 15; undo gives the same saved bytes; deleting the whole repeat leaves no sign; a song opened with only an end sign keeps it when a later bar is deleted."
+    },
+    {
+      "id": "R6-G17-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Shift+Left does nothing when the cursor stands after the last note, so the end of the song cannot be selected backwards",
+      "problem": "Press Right on the last note of the song, or type notes with letters up to the end of the last bar: the cursor then stands after the last note. Shift+Left should now select the last note, as in every text program. Instead the app says 'Place the cursor on a note or rest first.' and selects nothing. It also happens in the middle of selecting: one Shift+Right too many at the end, and Shift+Left no longer makes the selection smaller.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:206-212 (Extend) reads screen.Cursor.CurrentBeat before it moves and refuses when it is null. src/GuitarProWizard.Core/Editing/EditorCursor.cs:96-115 (NextBeat) goes to the place after the last beat (isAtEnd), and src/GuitarProWizard.Core/Editing/EditorCursor.cs:84-87 (Position, CurrentBeat) is null there. src/GuitarProWizard.Core/Editing/EditorCursor.cs:118-123 (PreviousBeat) does know the way back from there to the last beat, but Extend never gets to it. In Extend itself the step to the right past the end counts as done (src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:219-226), so the next Shift+Left meets the refusal. Callers: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:67-68. The test ShiftArrowsGrowTheSelection_AndAPlainArrowEndsIt (tests/GuitarProWizard.Tests/Editing/EditorKeysTests.cs:443) stays in the first beats. R2-B11-005 changes Extend for a selection made with the mouse; with nothing selected its fix has no second end to go on from, so the refusal stays.",
+      "how_to_see": "Open any song, Ctrl+End, Right, then Shift+Left: the message appears and nothing is selected. Or Ctrl+End, Shift+Left, Shift+Right, Shift+Right, Shift+Left: the last press is refused.",
+      "root_cause": "Extend treats the place after the last note as 'no place', although the cursor may stand there and the plain Left key works from there.",
+      "fix": "In Extend: when the cursor is at the end and nothing is selected, Shift+Left moves to the last beat and selects it, and that beat is the anchor. When there is a selection, go on from its second end (R2-B11-005), and do not move the cursor past the last beat with Shift+Right. Build it together with R2-B11-005. Tests: at the end with nothing selected Shift+Left selects the last beat, a second one selects two; Shift+Right on the last beat changes nothing and Shift+Left after it takes one beat away; Shift+Right at the end with nothing selected still gives the sentence."
+    },
+    {
+      "id": "R6-G17-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the split view the Piano roll button closes the roll, while F3, shown as its key, opens the roll alone",
+      "problem": "The guide and the button's own hint say that F3 and the Piano roll button do the same. In the split view they do the opposite: F3 shows the roll alone, the button takes the roll away and shows only the score.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:366-367 (PianoRollButton) is bound to IsRollShown and shows the key of SwitchPianoRoll in its hint. src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:127-131 (IsRollShown) is on in the split view, so a click sets it to off, and that is always the score. F3 runs src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:527 (SwitchPianoRoll), which goes from every view but the roll alone to the roll alone. docs/manual/guide.md:1614-1616: 'F3 (or the Piano roll button in the toolbar) switches the music area ... F3 then goes to the roll alone, and a second F3 brings the score back.' No test names IsRollShown or the button. R1-C13-008 is about the same button after a reset of the settings only.",
+      "how_to_see": "View, Split view. Press F3: the roll alone. Choose Split view again and click the Piano roll button: the score alone.",
+      "root_cause": "The button has its own rule for the next view instead of using the one of the key.",
+      "fix": "Let a click on the button run SwitchPianoRoll, and let IsRollShown only say whether the button looks pressed; after the click announce IsRollShown also when its value did not change, so the button stays pressed when the split view becomes the roll alone. The guide stays as it is. Tests: from the score, the split view and the roll alone the button and F3 lead to the same view, and the button is pressed in the split view and with the roll alone."
+    }
+  ]
+}

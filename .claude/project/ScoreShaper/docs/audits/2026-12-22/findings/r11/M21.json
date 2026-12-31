@@ -1,0 +1,64 @@
+{
+  "id": "M21",
+  "round": "r11",
+  "checked": [
+    "All 136 planned repairs of round 10 (fixes.mjs M21, 1 to 136) read in full with their notes, none skipped. Three of them need more words: R10-L06-001, R10-L06-003, R10-VL12-001.",
+    "Compared with the code by reading: the pitch, tuning, refret, retrograde and displace commands, note entry and insert mode, join and split bars, bends, slides, hammer-ons, hairpins, octave lines, let ring and palm mute, vibrato and exact curves, the text tab reader and writer, the MusicXML writer with alphaTab's reader for it, the search for repeats with the pattern matcher, the sheet writer with its sizes, and the beat clock of the Now playing bar.",
+    "Compared with alphaTab 1.8.4: how it finishes a beat (let ring and palm mute on rests), how it plays bends, slides and ties, where it breaks lines, what it draws for a chord name and for a text above a beat.",
+    "Thought through with values: the search for repeats turned round for Last (R10-L13-001), the tuning sums of R10-L11-005, the start of a note in a crowded text tab bar (R10-L11-001), line breaks together with a fixed number of bars (R10-L12-002).",
+    "Counted with scripts over the 1,162 real songs: let ring before rests at a bar line, bends held over two or more parts, songs that draw chord boxes inside the music."
+  ],
+  "already_known": [
+    "R7-H15-003: a slide on the held part of a bent note starts at the pitch without the bend. Its repair also covers the slides that R10-L06-002 puts on the last part of a tie, so nothing has to be added there.",
+    "R10-L22-001: a hold or release behind a released note is left over"
+  ],
+  "not_checked": [
+    "Nothing was run: no build, no test, no app, no sound, no recording. Whether the planned tests pass was not tried.",
+    "Read for sense and against other plans only, not line by line in the code: the repairs for recordings (R10-L17-001 to -005, R10-VL17-001), for MIDI files (R10-U08-001 to -004, R10-VU08-001 and -002), for the windows and the keyboard (R10-U09-001 to -005), for small screens (R10-U10-001, R10-VU10-001 and -002), for the run, its report and its texts (R10-L15-001 to -007, R10-U02-001 to -003, R10-VU01-001, R10-VU02-002, R10-VL26-003) and most of R10-L14, R10-L16, R10-L19, R10-U03 and R10-U07.",
+    "What only the running app shows: looks of sheets and windows, what a screen reader says, how a repaired bend sounds, and how other programs read the MusicXML files."
+  ],
+  "findings": [
+    {
+      "id": "R11-M21-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R10-L06-001 (let ring on the wrong note) draws the let ring line over the silent start of the next bar after any edit",
+      "problem": "The planned repair of R10-L06-001 gives the rests behind an edited bar the let ring mark of the note before them. When a song is opened, such rests have the mark only if the next note after them rings too; before a plain note the line stops at the ringing note. The plan leaves out this second half. So after any edit in a bar that ends with a ringing note, also one that has nothing to do with let ring, the line runs on over the rests of the next bar, up to a plain note. Undo does not take it away, only saving and opening does. The other way round is missing too: rests before the edited bar lose the line when the first note is made plain and do not get it back when it rings again. In the 1,162 real songs a ringing note is followed by rests at a bar line and then by a plain note at 210 places in 98 songs.",
+      "proof": "alphaTab Beat.cs:866-892 (Finish): a beat with notes that has no let ring takes the mark off all rests directly before it, also over a bar line; a rest takes the mark of the beat before it. Both together give the rule 'the note before and the note after ring'. src/GuitarProWizard.Core/Editing/BarRules.cs:20 (Finish) finishes only the given bars, so the plain note in the next bar is not finished again and does not clear the rests that step 2 of the plan has just marked. LetRingEffectInfo.cs:22 draws the line from the mark of the beat, also for a rest. Undo runs the same Finish, so it marks the same rests again.",
+      "how_to_see": "After the repair: open Blotted Science - Vermicular Asphyxiation.gp5, track 4, and change any note of bar 41, whose last notes ring. The let ring line then goes on over the rest at the start of bar 42; before the edit it did not.",
+      "root_cause": "The plan copies only one of the two halves of alphaTab's rule for rests, and the second half needs the next note, which can stand in a bar that is not finished again.",
+      "fix": "ADD TO SS-QB10-C07-A01 (R10-L06-001): 'The rests at both edges of the given bars follow the rule that opening a song gives, for let ring and for palm mute. Do it after voice.Finish, for each voice, for the run of rests that touches or crosses the start of the first given bar and for the one that touches or crosses the end of the last given bar: the rests of a run have the mark when the last beat with notes before the run has it and the first beat with notes after the run has it too, or when no beat with notes follows. In every other case they have none. This takes the place of the sentence that those rests get the mark of the beat before them. Both looks go over bar lines as far as needed and change only rests. Undo needs no record for it, because it finishes the same bars and so works the rule out again. Tests: a ringing note at the end of bar 1, two rests and a plain note in bar 2: an edit of the pitch in bar 1 leaves the rests of bar 2 without the mark, and so does Undo; the same with a ringing note after the rests: they keep the mark; the first note of bar 2 made plain and ringing again: the rests at the end of bar 1 lose the mark and get it back; a last ringing note with only rests after it keeps the mark on them; each time the marks equal those after a save and a new opening.'",
+      "open_task": null
+    },
+    {
+      "id": "R11-M21-002",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R10-L06-003 (a new bend leaves the old one on the held part) speaks of one held part, so on a longer held note the jump only moves one part further",
+      "problem": "The planned repair of R10-L06-003 changes the bend of 'the held part' when the note gets another bend. Many bent notes are held over two or more parts, for example over two bar lines, and each part carries the height on. If only the first held part gets the new height, the next one keeps the old height, and the pitch jumps there. In the 1,162 real songs a bend goes on in this way over at least two held parts at 193 places in 61 songs.",
+      "proof": "src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:145 (Write) writes one note and never looks at the notes tied to it. Each held part has bend points of its own, and alphaTab plays them as they stand (MidiFileGenerator.cs:1097-1100, _generateBend). Example: bend of a whole tone, points up to 4, then two held parts at 4. A new bend of a half tone ends at 2. The plan compares the first height of the held part, 4, with the new end, 2, and writes Hold at 2. The third part still starts at 4, so the note jumps up by a half tone in the middle.",
+      "how_to_see": "After the repair, if it is built as written: Aborted-Condemned to rot (fully)-03-18-2025.gp, Guitar 4, bar 86: give the bent note a bend of another height and listen to the end of the held note.",
+      "root_cause": "The plan and its tests know only a note with one held part.",
+      "fix": "ADD TO SS-QB10-C07-B01 (R10-L06-003): 'Go through all held parts of the tie in order and not only the first one. The height to compare with is always the end height of the part before it as it is now: after a rewritten Hold the same height, after a Release 0. A part without bend points changes nothing and hands the height on. When the height has come to 0, or when one part had another curve and lost it, the later parts that went on from the old height lose their bend too. Stop at the first part that starts a bend of its own from 0. Where parts are selected as well, use the heights that R5-F17-002 and R10-L22-001 remember. AlsoTouched returns the beats of all parts. Tests: a bend of a whole tone with two held parts that hold it, then Bend 1/2: both held parts are at 1/2 tone; the same with hold and then release: the release starts at 1/2 tone; Bend and release on the first part: no held part has a bend; a held part without points between the two; Undo gives the same song.'",
+      "open_task": null
+    },
+    {
+      "id": "R11-M21-003",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R10-VL12-001 (names printed over each other) takes away the chord box above some beats of MusicXML songs and moves the other names to the side",
+      "problem": "The planned repair of R10-VL12-001 draws a chord name as a plain text when the beat also has a vibrato, 8va or palm mute sign. Two things get lost. Songs from MusicXML files with chord boxes show the box with its finger dots above the music; on exactly these beats the box would be gone and only the name left. And a chord name stands with its middle above the note, while a text begins at the note, so names in one line would stand differently from beat to beat.",
+      "proof": "alphaTab ChordsEffectInfo.cs, CreateNewGlyph: with Stylesheet.GlobalDisplayChordDiagramsInScore it draws a ChordDiagramGlyph, else a TextGlyph with TextAlign.Center. TextEffectInfo.cs, CreateNewGlyph: always a TextGlyph with the default TextAlign.Left. MusicXmlImporter.cs:1291 switches the boxes on for every MusicXML song that has one, and BinaryStylesheet.cs:157 and :507 keep the switch in a Guitar Pro file, so it is on for the sheet too. src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:348 (RemoveUnusedChordBoxes) shows that the program keeps the boxes that are used. Among the 201 .gp files of the real songs one has the switch on, and it has no chords, so this concerns MusicXML songs.",
+      "how_to_see": "After the repair: open a MusicXML song with chord boxes, put a vibrato on a note under one of them. The box disappears and the name stands a little further right than its neighbours.",
+      "root_cause": "The plan treats a chord above a beat as its name only.",
+      "fix": "ADD TO SS-QB10-C04-C09 (R10-VL12-001): 'Step 2 holds only when Stylesheet.GlobalDisplayChordDiagramsInScore is off. When it is on, the chord stays as it is, so its box with the finger dots is not lost. When a line of music has a name that must be drawn as a text, the names of that staff stand differently (a chord name is centred over the beat, a text begins at the beat). So decide for the whole staff that is drawn and not for each beat: when at least one chord name of the staff stands on a beat with one of the sharing marks, give all its chord names as texts. Tests: a song with the switch on draws the same before and after, with a vibrato under a chord box; a staff with two names of which one has a vibrato draws both names in the same way and at the same height; a staff without such a beat is drawn as today.'",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+SS-QB-C16-B01 | R1-C16-001: The licence texts of the parts inside the drawing library are not shipped | GuitarProWizard.Core.csproj THIRD-PARTY-NOTICES.txt make-release.ps1 ThirdPartyNoticesTests.cs packages.lock.json
+SS-QB7-C03-B07 | R7-U10-005 + R7-H16-008: Tracks with the same name cannot be told apart: messages, lists and the spoken names  | StringPlacer.cs Repitcher.cs PitchVerifier.cs PitchPlanner.cs SongProcessor.cs
+SS-QB8-C02-B01 | R8-U02-001: A song fails at Retune or Transpose because of a note in a track that is taken out anyway | SongProcessor.cs Repitcher.cs StringPlacer.cs PitchPlanner.cs TrackRule.cs
+SS-QB-C02-C11 | 4 small functional issues: Search does not find Greek and French names when the accent is left out, and accent | ResultFilter.cs EditorFiles.cs SourceScanner.cs CatalogWriter.cs SongProcessor.cs
+SS-QB-C02-C16 | R2-U02-006: A second run builds and checks every part again before it sees that the files are already there | PartWriter.cs SongProcessor.cs SongPdfTests.cs
+SS-QB-C05-C11 | 2 small maintainability issues: Four edit commands are used by tests only; Rhythm mode, choosing the string by | NoteCommands.cs PitchCommands.cs RemapCommands.cs TuningCommands.cs NoteEntry.cs
+SS-QB-C09-C01 | R1-C09-014: A colour or part set after an unsaved track change ends up on another track when the change is not | EditorScreen.cs EditorViewModel.Parts.cs PartStore.cs EditorViewModel.cs
+SS-QB-C09-C07 | 4 small ux issues: The hint on a piano or a note staff says "then type a fret"; The question about restoring u | EditorOverlay.cs EditorViewModel.cs EditorScreen.cs NoteCommands.cs EditorBackups.cs
+SS-QB-C12-C06 | R2-B07-002: A sound file that another program is still using is called 'damaged or empty' in the Editor, and ' | EditorViewModel.BackingAudio.cs BackingAudioFile.cs AudioContract.cs AudioFile.cs AudioAddonJob.cs
+SS-QB-C12-C16 | 2 small ui issues: After the first Play the Sound page of All settings says 'Loading sounds…' for the rest of  | SampledSound.cs SoundViewModel.cs SettingsPage.xaml MainViewModel.Run.cs MicrophoneListener.cs
+SS-QB-C14-C03 | 4 small ui issues: The music keeps showing the old change in a tool window after you choose an action that can | ToolDialog.xaml.cs ToolTrial.cs KitMapWindow.xaml guide-2.10.0-kit-map.png SongCheckWindow.xaml
+SS-QB-C14-C06 | 4 small accessibility issues: Ticks of the Editor's menus are only pictures: screen readers are not told which | EditorView.xaml.cs IconText.cs PianoRollView.xaml.cs App.xaml ToolDialog.Pairs.cs
+SS-QB-C14-C10 | 3 small functional issues: On Greek Windows the New song window refuses a tempo with a point, although every o | NewSongWindow.xaml.cs EditorSidePanel.cs TempoChangesWindowState.cs BarCommands.cs SongLookups.cs
+SS-QB-C15-C07 | 4 small help issues: The guide names a menu list, a button's use, a column and an old preset that do not match | guide.md EditorMenuBar.cs EditorView.xaml MainWindow.xaml ResultRow.cs
+SS-QB-C15-C09 | 4 small help issues: The guide describes ties wrongly: a tied note is not always untied by a new length, and t | guide.md RhythmCommands.cs ExportWindow.xaml.cs EditorExport.cs SkipKinds.cs
+SS-QB-C15-C14 | R1-U09-015: The Windows setting for larger text has no effect, and some texts are very small | LookSettings.cs EditorOverview.cs EditorView.xaml SongOverview.cs
+SS-QB-C15-C16 | 2 small ui issues: An unexpected error while a sheet is drawn, a song is written, a preset is saved or a file  | ErrorText.cs EditorPrint.cs EditorExport.cs SongSaver.cs MainViewModel.cs
+SS-QB-C16-C02 | 4 small release-docs issues: The README names presets and a settings place that were changed; The Demo's texts | BuiltInPresets.cs SettingsPage.xaml guide.md itch-description.html QUICK-START-Demo.txt
+SS-QB-C16-C05 | 4 small test-health issues: The accuracy gate of the add-on can run on old test sounds; No script or test chec | make-addon.ps1 make-test-set.mjs render-test-set.mjs ProductInfo.cs make-release.ps1
+SS-QB-C17-C01 | R1-C13-008 + R3-D10-002: After "Reset all settings" the open Editor keeps the old view, and the Piano roll but | MainViewModel.SettingsFile.cs SettingsReset.cs WizardSettings.cs EditorViewModel.PianoRoll.cs EditorViewModel.cs
+SS-QB-C17-C12 | 3 small ux issues: After the save folder was renamed or moved, the tooltips of Open folder and Delete results  | MainViewModel.cs SettingsValidator.cs MainViewModel.Run.cs PartRegister.cs ResultRow.cs
+SS-QB5-C08-C05 | R5-F15-002 + R5-F15-003: When Windows restarts or a backup copy is made while a tool window or the Kit map is  | ToolTrial.cs KitMapWindowState.cs EditHistory.cs MainWindow.xaml.cs EditorViewModel.cs
+SS-QB5-C15-C02 | R5-U01-003: Nothing says how to remove ScoreShaper, and deleting its folder leaves settings, song copies and l | guide.md QUICK-START.txt itch-install.txt itch-description.html SettingsStore.cs
+SS-QB5-C15-C04 | R5-F20-003: The guide's list of the Editor's right-click menu leaves out about a dozen of its lines | guide.md EditorMenu.cs
+SS-QB5-C16-C01 | 2 small release-docs issues: 'What's new' leaves out eight keys that moved in 2.9.0, and some of the old keys  | CHANGELOG.txt EditorKeys.cs EditorTools.cs keys-guitar-pro.md MainViewModel.Help.cs
+SS-QB6-C07-C02 | R6-G08-008: The Lyrics window shows no bar numbers beside the lines of a verse | LyricsTool.cs ToolDialog.xaml.cs
+SS-QB6-C13-C04 | R6-U01-003: Print and Export offer the whole band although only your own part is on the screen | EditorViewModel.Print.cs PrintWindow.xaml.cs ExportWindow.xaml.cs SongParts.cs EditorViewModel.Parts.cs
+SS-QB6-C14-C01 | R6-G10-001: The picture of the fretboard with its scale cannot be copied, although that was decided | EditorView.xaml FretboardControl.cs guide.md Dialogs.cs
+SS-QB6-C15-C01 | 3 small help issues: The guide says that a note after a bend or slide is always unsure, but for chords and pia | guide.md NoteCutter.cs BasicPitchNotes.cs CrossCheck.cs AudioReviewText.cs
+SS-QB7-C01-C01 | R7-H02-003: 'Whole songs, plain notes only' leaves every text above the notes in the new files, and no switch  | OptionalContentFilter.cs WizardSettings.cs BuiltInPresets.cs PresetGuide.cs ResultSentences.cs
+SS-QB7-C04-C02 | R7-H15-007: A note held into the first bar of a repeat or into a second ending is silent when the music comes  | ScoreWriters.cs StraightThrough.cs
+SS-QB7-C09-C06 | R7-H04-005: Saving a MIDI file without the hidden tracks is written and tested, but nothing in the app can swi | SongSaver.cs SongSaverTests.cs EmptySpaceSavingTests.cs
+SS-QB7-C15-C03 | 2 small help issues: The preset 'Whole songs, repeat signs written out' says the song then plays straight thro | PresetGuide.cs RepeatWriter.cs SettingsPage.xaml guide.md SongLevel.cs
+SS-QB7-C17-C04 | R7-H19-004: The Get started list ticks 'Open a part in the Editor' although nothing was opened | MainViewModel.RowMenu.cs EditorViewModel.cs GetStartedList.cs guide.md MainViewModel.GetStarted.cs
+SS-QB8-C09-C02 | R8-U09-002: The sentence 'The part … had no track left, so it was deleted' can come long after the event, and  | EditorScreen.cs EditorViewModel.cs TrackCommands.cs ToolTrial.cs Stage3PartsTests.cs
+SS-QB9-C04-C01 | R9-K11-004: Hebrew titles, section names and lyrics stand backwards on the sheets and in the piano roll | SheetText.cs SheetCanvas.cs RollDrawing.cs SheetPdfWriter.cs
+SS-QB10-C13-C02 | R10-U01-003: Export as audio suggests the same name for the whole song, the slow version and every part, and t | EditorViewModel.Export.cs EditorViewModel.cs ScoreBuilder.cs WizardSettings.cs PartWriter.cs
+SS-QB9-C07-C01 | R9-K13-006: Score editor: twenty small parts are used by nothing or only by tests | ScaleRemapTool.cs ChordCommands.cs RandomizeCommand.cs TrackRanges.cs EditorViewModel.cs
+SS-QB9-C08-C07 | R9-VK13-001: Tests of 'Find a tool' and of dragging results check an older copy of the code that the program d | ToolSearch.cs ToolSearchTests.cs TechniqueMenuTests.cs SlideMenuTests.cs EditorViewModel.ToolFinder.cs
+SS-QB9-C12-C01 | R9-K13-008: Runs, Audio page, playback and help: about twenty-five parts are used by nothing or only by tests | AudioResultScreen.cs AudioView.xaml AudioReview.cs ResultRow.cs SettingsViewModel.More.cs
+SS-QB9-C14-C01 | R9-K15-003: In the tool windows and in the track changes a screen reader does not say the explanation of a set | ToolDialog.xaml.cs SettingsPage.xaml FieldLabels.cs MainWindow.xaml PianoRollView.xaml
+SS-QB9-C14-C05 | 3 small ui issues: Fretboard pane: fret numbers on the coloured dots, and dots on the black piano keys, are ha | FretboardControl.cs PaneDrawing.cs App.xaml LookSettings.cs PianoControl.cs
+SS-QB9-C15-C04 | R9-U01-003: The key list calls the Details panel 'side panel', a name that stands nowhere else on the screen | AppKeys.cs EditorView.xaml EditorMenuBar.cs EditorKeys.cs guide.md
+SS-QB9-C16-C01 | R9-VK12-001: The script that makes the beat model says 'nothing was kept' when a check fails, but it has alrea | convert-beat-this.py beat_this_small0.onnx ModelFilesTests.cs
+SS-QB9-C18-C01 | R9-U09-001: In Print and Export, walking past the bar boxes with Tab or Shift+Tab changes 'The selection' or ' | ExportWindow.xaml ExportWindow.xaml.cs PrintWindow.xaml PrintWindow.xaml.cs EditorExport.cs
+SS-QB9-C18-C03 | 2 small ui issues: Preview strip on the Start page: the notes that sound hardly light up, and the test checks  | MainWindow.xaml AppLook.cs PartPreview.cs ContrastColours.cs ContrastTests.cs
+SS-QB10-C02-C01 | R10-L15-002: More texts say 'bars 5' for one bar or '1 songs', among them the heading of every printed one-bar | SongProcessor.cs ReportWriter.cs ResultRow.cs BarRanges.cs SongLookups.cs
+SS-QB10-C04-C09 | R10-VL12-001: Section names and chord names are printed over each other on the Editor's page, and chord names  | SheetRenderer.cs EditorPage.cs
+SS-QB10-C05-C02 | R10-L01-006: Transpose, a new tuning, a capo and Refret put bent notes on open strings, where a finger cannot  | PitchCommands.cs RemapCommands.cs
+SS-QB10-C12-C02 | R10-L17-004: A note after a slide or a quick bend is not marked as such, and can even be counted as sure, alth | NoteCutter.cs CrossCheck.cs NoteCutterTests.cs guide.md
+SS-QB10-C12-C03 | R10-L17-005: The rule which check names the other pitch says the opposite of what the code does when both hear | CrossCheck.cs BasicPitchInput.cs CrossCheckTests.cs
+SS-QB10-C13-C03 | R10-VU02-002: When the first song of the folder cannot be read, the Tracks page shows no tracks to tick for th | SongLookups.cs guide.md FoundValues.cs
+SS-QB10-C14-C05 | R10-U10-002: While the next song is being read, the old song plays on, and neither the mouse nor the Pause key | EditorViewModel.cs EditorView.xaml EditorView.xaml.cs
+SS-QB10-C15-C01 | R10-U02-002: Riff library with One PDF per song: the song PDF still shows riffs that the run left out as repea | guide.md BatchProcessor.cs SongProcessor.cs PartWriter.cs LibraryChecks.cs
+SS-QB10-C17-C02 | R10-L19-001: In 6/8, 9/8 and 12/8 the Now playing bar counts six, nine or twelve beats, while the Editor count | MainViewModel.Preview.cs NotePreview.cs MeterGrid.cs EditorToolbar.cs RollTimeMap.cs
+SS-QB11-C09-C03 | R11-VU10-002: Export as PDF, PNG or one audio file per track writes files whose path is too long for other pro | EditorExport.cs SongSaver.cs EditorViewModel.cs EditorAudioExport.cs EditorViewModel.Export.cs
+SS-QB11-C12-C01 | R11-U07-001: With two equal MIDI keyboards, unplugging one can switch the other off, end its recording and nam | WindowsMidiInput.cs MidiInputDeviceList.cs MidiInputHub.cs PianoRollViewModel.Recording.cs MidiInputTests.cs
+SS-QB11-C12-C02 | R11-U08-001: An M4A recording can be turned into a song but not played beside it: the Editor calls it 'not a s | AudioChoice.cs BackingAudioFile.cs EditorViewModel.cs Dialogs.cs EditorViewModel.BackingAudio.cs
+SS-QB11-C15-C01 | R11-M18-008: 'Show dynamics' switched off hides only the letters (p, mf, f): crescendo and diminuendo lines st | guide.md DynamicCommand.cs SheetRenderer.cs EditorPage.cs Stage3DynamicsTests.cs
+SS-QB12-C01-C07 | R12-N06-002: Chord names of a trumpet, clarinet or saxophone part from MusicXML are taken as sounding chords:  | ScoreReader.cs BarChords.cs OstinatoTool.cs RandomPatternTool.cs ChordNameTool.cs
+SS-QB12-C04-C02 | R12-VN02-001: Turns and mordents are played with wrong neighbour notes: always a half step below, and above by | ScoreWriters.cs MusicXmlNotes.cs
+SS-QB12-C05-C01 | R12-VN02-002: In songs opened from MusicXML the note heads of ghost notes, x notes and diamonds keep their old | RhythmCommands.cs VoiceFlow.cs VoiceStyleKeeper.cs ScoreReader.cs
+SS-QB12-C06-C04 | 2 small ux issues: Merge tracks as voices asks for track numbers 'in the track list', but no track list in the | TrackVoiceTools.cs guide.md EditorView.xaml TrackChoice.cs PianoRollView.xaml
+SS-QB12-C07-C04 | R12-VN18-001: Stems that were turned over in a Guitar Pro 6 song point the other way again after a save, and S | StemTool.cs Stage3Mark.cs CleanUpCommand.cs Stage3WriterProbeTests.cs guide.md
+SS-QB12-C09-C02 | R12-U08-003: When the folder 'From audio' itself is chosen as the songs folder, the files panel no longer show | EditorFiles.cs EditorFilesViewModel.cs AudioSongSaver.cs guide.md SongProcessor.cs
+SS-QB12-C12-C01 | R12-U08-001: The song of a recording with a long name loses the end of that name, so two takes can only be tol | AudioSongSaver.cs AudioResultScreen.cs FileNamer.cs SongProcessor.cs ResultRow.cs
+SS-QB12-C13-C02 | R12-U04-004: Compare of two versions with the same file name does not say which is which: both names and both  | EditorViewModel.Compare.cs
+SS-QB12-C15-C02 | R12-N03-006: The guide says a MIDI file is never split into voices by itself, but opening one does exactly tha | guide.md VoiceBuilder.cs MidiToAlphaTex.cs MidiImporter.cs
+SS-QB13-C01-C07 | R13-VP15-001: One subfolder with a name that ends in a dot, or that vanishes during the search, makes a run le | SourceScanner.cs BatchProcessor.cs
+SS-QB13-C02-C01 | R13-U01-002: Demo with 'Catalog of all songs, no new song files': one notice says '10 new songs saved', the ne | SongProcessor.cs BatchProcessor.cs MainViewModel.Run.cs RunInfoTexts.cs BatchProcessorTests.cs
+SS-QB13-C02-C04 | R13-VU10-001: When the save folder on a server or stick is away for a moment at the start of a run, saved riff | PartRegister.cs BatchProcessor.cs guide.md
+SS-QB13-C07-C01 | R13-P01-001: A track with two staves that is written higher or lower than it sounds opens with only its upper  | WrittenPitchCommand.cs SetStavesCommand.cs ConcertKeyFixer.cs SheetWriter.cs Stage3WrittenKeyFileTests.cs
+SS-QB13-C09-C01 | R13-P02-003: The Editor keeps the line breaks of the program that wrote a MusicXML song: 'Bars per line' canno | EditorPage.cs EditorExport.cs SheetWriter.cs guide.md
+SS-QB13-C09-C04 | R13-P12-001: Concert pitch moves every guitar and bass an octave down as well, so their notes hang far below t | EditorPage.cs SheetRenderer.cs TrackCommands.cs WrittenKeySignature.cs EditorViewModel.Print.cs
+SS-QB13-C09-C05 | R13-P12-002: The same track has another name in each print: 'Gtr. 3' of the full score is 'Gtr. 1' on the shee | SongParts.cs SheetRenderer.cs PartWriter.cs SheetTests.cs InstrumentFamilies.cs
+SS-QB13-C12-C02 | R13-U08-003: A 32-bit float recording that is louder than full scale is cut flat while it is read, although su | AudioFile.cs BackingAudioFile.cs AudioFileTests.cs
+SS-QB13-C12-C05 | R13-U10-003: An Audio Add-on file that is only held by another program for a moment is called damaged, with th | AddonLocator.cs AudioAddonScreen.cs guide.md AddonLocatorTests.cs itch-install.txt
+SS-QB13-C12-C06 | R13-U08-001: The Audio page believes the length written in the head of a sound file: a wrong one gets a short  | AudioAddonJob.cs AudioFile.cs AudioProgress.cs AudioResultScreen.cs SoundLength.cs
+SS-QB13-C13-C04 | R13-P20-002: A song that is put into the songs folder while the Editor is open does not appear in the files pa | EditorFilesViewModel.cs EditorView.xaml.cs EditorViewModel.cs EditorViewModel.Files.cs GuitarProWizard.App
+SS-QB13-C14-C04 | R13-U09-003: With a contrast theme the second text of the chosen line in Find a tool and in the preset list ca | EditorView.xaml MainWindow.xaml App.xaml
+SS-QB13-C15-C02 | R13-VP02-001: The guide says that voice 3 has its stems up, but the page draws them down like those of voice 2 | guide.md StemTool.cs CleanUpCommand.cs
+SS-QB13-C18-C01 | R13-P03-001: A page exported as PNG picture with 300 dpi does not say so in the file, so layout and photo prog | ExportWindow.xaml EditorExport.cs SheetPdfWriter.cs Stage3ExportTests.cs
+SS-QB14-C01-C01 | R14-VU09-001: In 130 old Guitar Pro songs notes have a sounding length of their own, longer or shorter than wr | ScoreReader.cs
+SS-QB14-C02-C02 | R14-Q06-005: After a Preview the song rows say 'Done, check' although nothing was made, while their parts and  | SongProcessor.cs ResultRow.cs BatchTypes.cs MainViewModel.Run.cs MainWindow.xaml
+SS-QB14-C04-C02 | R14-U03-001: On a sheet of a large band a line that is taller than the page is only made smaller as a picture: | PagePlanner.cs SheetPdfWriter.cs SheetWriter.cs SheetRenderer.cs SongParts.cs
+SS-QB14-C04-C04 | R14-VU10-001: Some old songs hold a guitar with a seventh string that is tuned to nothing: its normal notes st | SheetRenderer.cs ChordPlacement.cs ChordShapes.cs ChordLibrary.cs MusicXmlPart.cs
+SS-QB14-C09-C05 | R14-Q12-003: With 'Multi-bar rests' on, a track with long rests ends after a few lines on the page, and its la | EditorScreen.cs EditorPage.cs
+SS-QB14-C12-C01 | R14-Q07-001: In full arrangements ScoreShaper's sound cuts off bass notes, chords and voices that still ring,  | SampledSynth.cs AudioRender.cs SampledOutput.cs SampledEngineTests.cs AudioExportBudgetTests.cs
+SS-QB14-C12-C02 | R14-Q07-002: When Windows runs the speakers at more than 192 kHz or less than 16 kHz, ScoreShaper's own sound  | SampledOutput.cs SampledSound.cs
+SS-QB14-C12-C03 | R14-Q08-002: At some steady tempos, such as 133 or 147, the page says 'The two ways of finding the tempo disag | BeatTracker.cs BeatThisInput.cs BeatThisTempo.cs AudioResultScreen.cs AudioAddonJob.cs
+SS-QB14-C12-C04 | R14-Q08-003: The Tuner shows notes above D sharp 6 one octave too low, in green and 'in tune' | TunerPitch.cs TunerTool.cs TunerPitchTests.cs guide.md
+SS-QB14-C12-C06 | R14-Q08-005: The waveform strip of a quiet recording is a flat line or empty, so it does not help to line the  | BackingWaveform.cs EditorWaveform.cs EditorViewModel.BackingAudio.cs
+SS-QB14-C12-C07 | R14-Q11-001: When the laptop slept while the Audio page looks for notes, it says 'About 7 hours left' for work | AudioAddonJob.cs AudioProgress.cs TimeEstimator.cs AudioViewModel.Job.cs AudioViewModel.Result.cs
+SS-QB14-C12-C09 | R14-Q14-004: Messages and the quick starts send you to 'Settings, MIDI input', 'Settings, Sound' and the 'fron | MidiInputHub.cs EditorViewModel.MidiKeyboard.cs PianoRollViewModel.MidiInput.cs PianoRollViewModel.Recording.cs SampledSound.cs
+SS-QB14-C12-C10 | R14-VQ08-001: With a microphone or music interface set to 192 kHz the Tuner does 16 times the work and may lag | MicrophoneListener.cs TunerPitch.cs
+SS-QB14-C12-C11 | R14-VQ13-001: A part that plays on the Start page goes on when you open All settings, where no Pause or Stop c | AreaSound.cs MainViewModel.FrontPage.cs MainWindow.xaml EditorView.xaml.cs EditorViewModel.cs
+SS-QB14-C14-C03 | R14-Q15-002: When a selection box on the score is broken off (another program, the lock screen, or a right-cli | EditorView.xaml EditorMouse.cs EditorView.xaml.cs EditorViewModel.cs EditorOverlay.cs
+SS-QB14-C15-C01 | R14-Q14-006: Two texts call the songs folder 'input folder', a name that stands nowhere else on the screen | ResultSentences.cs BatchProcessor.cs RunInfoTexts.cs MainViewModel.Run.cs MainWindow.xaml
+SS-QB14-C17-C04 | R14-Q09-006: Save as preset, Save as template and three Rename questions close their name window before the ch | MainViewModel.cs EditorViewModel.Export.cs EditorFileActions.cs NewSongWindow.xaml.cs ToolDialog.Saved.cs
+SS-QB14-C18-C01 | R14-Q09-002: Export puts Guitar Pro and MIDI files into the songs folder at the first press, and the next run  | ExportWindow.xaml ExportWindow.xaml.cs EditorViewModel.Export.cs EditorViewModel.cs EditorExport.cs
+SS-QB14-C18-C05 | R14-Q15-001: On a touchscreen a finger cannot scroll the pages of All settings, the three steps, the text wind | SettingsPage.xaml MainWindow.xaml TextWindow.xaml ShortcutsWindow.xaml ToolDialog.xaml
+SS-QB15-C01-C01 | R15-S15-002: A chord played on a MIDI keyboard or pasted onto a guitar in another tuning can get frets no hand | TabPlanner.cs PitchCommands.cs EnterPlayedKeysCommand.cs ClipboardCommands.cs RefretCommand.cs
+SS-QB15-C01-C02 | R15-U02-002: In the results, silent bars at the end of a part cannot be marked or looped, so a riff of four ba | NotePreview.cs PracticeMarking.cs PartPreview.cs PracticePlayback.cs MidiJoiner.cs
+SS-QB15-C02-C04 | R15-U10-002: Watch folder: a new song that cannot be read at its turn, for example because OneDrive has not fe | FolderWatcher.cs WatchedFiles.cs MainViewModel.Watch.cs SongProcessor.cs ReadFailures.cs
+SS-QB15-C09-C02 | R15-U04-002: 'Bars per line' changes only one of the four line settings in a Guitar Pro file, so a page with o | BarsPerLineTool.cs guide.md Stage3BarsPerLineTests.cs
+SS-QB15-C12-C01 | R15-VS11-001: Audio page: a long name of the sound file runs into the time that is left, and into 'Took 95 s'  | AudioView.xaml AudioViewModel.Job.cs
+SS-QB15-C13-C01 | R15-S01-003: Find a song in the Editor hides the songs it found when their group is closed, and opens closed g | EditorFilesViewModel.cs FileNodes.cs EditorView.xaml ListMerge.cs guide.md
+SS-QB15-C13-C03 | R15-S04-004: The piano roll does not scroll at the edge when you drag on the ruler, a handle of the selection  | PianoRollViewModel.Mouse.cs PianoRollViewModel.Extras.cs PianoRollViewModel.Ruler.cs PianoRollViewModel.Lane.cs RollSelectionExtras.cs
+SS-QB15-C13-C06 | R15-S29-002: All settings, Library: while the songs are being read, the open list of tunings or keys is emptie | SongLookups.cs FilterListBox.xaml FilterListBox.xaml.cs ListMerge.cs
+SS-QB15-C13-C09 | R15-S03-004: In the piano roll the menu key opens the menu far away when the first chosen note is scrolled out | PianoRollViewModel.Clipboard.cs RollViewport.cs PianoRollView.xaml.cs EditorViewModel.cs
+SS-QB15-C14-C04 | R15-S05-003: While a song is being opened in the Editor, Alt+F4, F1, F6 and Ctrl+1 to Ctrl+3 do nothing, so wi | EditorView.xaml.cs MainWindow.xaml.cs AppKeys.cs guide.md EditorView.xaml
+SS-QB15-C14-C09 | R15-S05-004: With an own key that has Shift, the piano roll's Erase tool stays on after you let the key go, an | PianoRollView.xaml.cs PianoRollViewModel.Keys.cs EditorKeys.cs PianoRollViewModel.Mouse.cs EditorKeyOverrides.cs
+SS-QB15-C17-C03 | R15-S06-002: The question that comes up in the middle of a big run is answered by the key you just press in th | MainViewModel.RunSize.cs Dialogs.cs DialogWindow.xaml.cs RunSizeGuard.cs EditorKeys.cs
+SS-QB15-C18-C01 | R15-S01-001 + R15-S01-002 + R15-S04-005: In 'Choose keys' the Delete key takes a song out of the list without  | MainWindow.xaml MainViewModel.Run.cs KitMapWindow.xaml SongCheckWindow.xaml TempoChangesWindow.xaml
+SS-QB15-C18-C07 | R15-VU09-003: Start page: with the keyboard on the notes strip a screen reader gets a bare number for every se | PartPreview.cs MainWindow.xaml guide.md
+SS-QB16-C01-C01 | R16-T07-001: A crescendo or fade that goes over the end of a part starts anew in the next part, so the parts o | ScoreBuilder.cs SoundCarrier.cs PartWriter.cs ScoreWriters.cs HairpinSwell.cs
+SS-QB16-C02-C01 | R16-T16-003: Watch folder: after a song or its folder is renamed or moved, all its parts are made again and th | FolderWatcher.cs WatchSession.cs BatchProcessor.cs MainViewModel.Run.cs LibraryChecks.cs
+SS-QB16-C02-C02 | R16-T17-001 + R16-T17-002 + R16-T17-004 + R16-T17-005: Command line: --dry-run promises to show what would be  | Program.cs BatchProcessor.cs RunSizeNotices.cs MainViewModel.RunSize.cs SettingsViewModel.Library.cs
+SS-QB16-C09-C03 | R16-T24-001: A click on many tempo marks does not open the Tempo box: not on the number after a word such as ' | EditorPage.cs EditorViewModel.cs HitTest.cs EditorSidePanel.cs CHANGELOG.txt
+SS-QB16-C12-C04 | R16-VU10-001: The Audio page, the guide and the shop text tell you to click 'Run anyway' for the Audio Add-on, | AudioAddonScreen.cs AudioView.xaml guide.md itch-install.txt make-addon.ps1
+SS-QB16-C13-C06 | R16-T12-004: Two search boxes say nothing when nothing fits: the Editor keys page is blank, and Find in the Fr | EditorKeysViewModel.cs SettingsPage.xaml FretboardPaneViewModel.cs EditorView.xaml ShortcutsWindow.xaml.cs
+SS-QB16-C14-C04 | 2 small ux issues: The Follow button pushes Loop, Metronome and Count-in to the side when it comes and goes, s | EditorView.xaml EditorViewModel.cs ToolDialog.xaml.cs ToolDialog.xaml
+SS-QB16-C17-C02 | R16-VT16-001: Watch folder: when a song is changed, songs and riffs that were left out as the same music as it | MainViewModel.Watch.cs LibraryChecks.cs BatchProcessor.cs FileNamer.cs MainViewModel.Run.cs
+SS-QB16-C18-C02 | R16-T14-001: The second press of a double click on a button reaches whatever stands there afterwards: the gear | MainWindow.xaml App.xaml SettingsPage.xaml MainViewModel.FrontPage.cs LazyArea.cs
+SS-QB17-C01-C01 | R17-VU10-001: Songs that were deleted on a phone, a Mac or a Linux PC come back as songs, because ScoreShaper  | SourceScanner.cs MainViewModel.FrontPage.cs BatchProcessor.cs EditorFiles.cs FolderWatcher.cs
+SS-QB17-C07-C01 | R17-U03-002: Chord names and boxes that were deleted, or belong to bars that were left out, stay in the chord  | ChordNameTool.cs ChordCommands.cs NewPart.cs RhythmCommands.cs VoiceFlow.cs
+SS-QB17-C09-C02 | R17-VW11-001: In the piano roll, Quantize, Join, palm mute and every other quick tool stop the playing song, w | EditorTransport.cs EditorViewModel.cs EditorViewModel.PianoRoll.cs EditorViewModel.PianoRollCurve.cs PianoRollViewModel.Keys.cs
+SS-QB17-C13-C01 | R17-W13-002: With keys still held on a MIDI keyboard, the Rest button puts the rest before the chord, while th | EditorViewModel.cs EditorViewModel.MidiKeyboard.cs EditorToolbar.cs EditorViewModel.Actions.cs EditorMenu.cs
+SS-QB17-C14-C01 | R17-W16-002: 'Play line later', 'Metronome sound' and 'Count-in length' are in no menu of the menu bar, and Fi | EditorView.xaml EditorMenuBar.cs ToolSearch.cs guide.md EditorView.xaml.cs
+SS-QB17-C15-C01 | R17-W15-002: When a folder with results is chosen as songs folder, every part is counted and made twice, once  | WizardSettings.cs SourceScanner.cs DefaultSaveFolder.cs DragMidi.cs SongProcessor.cs
+SS-QB17-C15-C03 | R17-W16-005: The guide's chapter 'Questions and problems' has no answer for the most common troubles in the Ed | guide.md
+SS-QB17-C18-C01 | R17-VU09-001: In the preset list, the 'Remove' list and the three cards of the Audio page a screen reader says | MainWindow.xaml PresetGuide.cs SettingsPageStyles.xaml SettingsPage.xaml AudioView.xaml
+SS-QB18-C02-C01 | R18-X18-003: A run says nothing about bars with more notes than their time signature allows: their end sounds  | SongProcessor.cs OutputValidator.cs BarRules.cs EditorSongs.cs EditorScreen.cs
+SS-QB18-C09-C01 | R18-U09-001: On a clarinet, trumpet or saxophone track with a written pitch the screen reader and the Pitch bo | SpokenCursor.cs EditorCursor.cs EditorToolbar.cs EditorView.xaml EditorSidePanel.cs
+SS-QB18-C09-C02 | R18-VX09-001: The part of an instrument that rests in the pickup opens with a first bar of no length, so it st | EditorExport.cs NewPart.cs PartFixer.cs ScoreReader.cs
+SS-QB18-C09-C07 | R18-X09-002: Parts exported as separate MIDI files hold a fermata for different times, so they run apart from  | EditorExport.cs SongSaver.cs ScoreWriters.cs FermataHold.cs PartWriter.cs
+SS-QB18-C12-C02 | R18-X11-002: Audio page: after you choose the key yourself, the line below it still says 'From the notes found | AudioResultScreen.cs AudioViewModel.Result.cs AudioView.xaml AudioResultScreenTests.cs
+SS-PERF-BATCH-MEASURE | Batch: measure the memory and speed split | perf (.claude/project folder)
+SS-PERF-MEM-EDITOR | Memory: where the Editor's 456 MB goes | perf (.claude/project folder)
+SS-PERF-FRZ-PAGE | Freeze: build the first Editor page on idle | GuitarProWizard.App
+SS-PERF-FRZ-COLLECT | Freeze: the compacting collection after a big open | BigLoadMemory.cs
+SS-PERF-FRZ-OPEN | Freeze: reads off the window thread and the cover rules | GuitarProWizard.App
+SS-PERF-FRZ-DRAW | Freeze: first draw of a big song | GuitarProWizard.App
+SS-PERF-FRZ-SAVE | Freeze: save and backup of a big song | EditorBackups.cs
+SS-PERF-FRZ-PLAYOPEN | Freeze: no glitch while a song opens during play | PlayBudgetTests.cs
+SS-PERF-RDR-CHECK | Reader step 0: paper checks (newer alphaTab, licence, add-on use, id counters) | RESULT-SS-PERF.md GuitarProWizard.AudioAddon
+SS-PERF-RDR-KIT | Reader step 1: the measuring kit (repeats, cold and warm, timing marks, perf.log limits) | PerfLog.cs GuitarProWizard.Benchmarks measure-library-run.ps1
+SS-UPKEEP-MONTHLY | Monthly: merge green Dependabot PRs (recurring, local check) | MAINTAINING.md Directory.Packages.props dependabot.yml THIRD-PARTY-NOTICES.txt
+SS-UPKEEP-YEARLY | Yearly check (about 30 minutes, recurring, local) | MAINTAINING.md global.json itch-install.txt

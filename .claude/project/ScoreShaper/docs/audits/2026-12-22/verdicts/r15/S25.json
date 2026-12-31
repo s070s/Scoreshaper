@@ -1,0 +1,63 @@
+{
+  "id": "S25",
+  "round": "r15",
+  "verdicts": {
+    "R15-S25-001": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "",
+      "question": {
+        "text": "To which staff should a note go that you draw in the piano roll on a piano track with two staves?",
+        "options": [
+          "From middle C up to the upper staff, below it to the lower staff, as accepted earlier (BR-GC21)",
+          "Always to the staff that is being edited"
+        ],
+        "chosen": "From middle C up to the upper staff, below it to the lower staff, as accepted earlier (BR-GC21)",
+        "why": "It is the rule that was accepted for the roll, it fits the two hand colours, and it needs no new switch. Only new notes follow it; every other edit stays in the staff that is edited.",
+        "owner_question": false
+      },
+      "why": "The correction is right. BR-GC21 (docs/PIANO-ROLL-REQUIREMENTS.md of the handoffs, line 139) stands beside BR-GC39 (line 157), both were accepted, and no kept finding or task names BR-GC21. The code agrees: src/GuitarProWizard.Core/Editing/PianoRoll/RollHands.cs:19 knows the left hand, but src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:110 and src/GuitarProWizard.Core/Editing/PianoRoll/RollChordStamp.cs:133 write to the one staff they are given. The accepted rule holds, so the owner has nothing new to decide. Severity low, not medium: pitch and sound are right in both cases, only the staff differs, and the user can change over first. The words of the auditor left out Enter with the Pencil and who changes the staff. ADD TO SS-QB-C13-A03 (R1-C11-001): 'BR-GC21 holds for new notes. On a keyboard track with two staves (RollHands.IsKeyboard) a note that is drawn with the Pencil (mouse or Enter), by a double click or with the Brush goes to the upper staff when it is middle C (60) or higher, and to the lower staff when it is lower (RollHands.IsLeftHand). The pitch at the press decides. When that is the other staff, the roll first changes over to it, exactly as a click on a faint note does, together with the staff of the Editor cursor, and only then hands the press to the drawing code; a stroke stays in the staff where it began. A stamped chord goes as a whole by the pitch that was clicked. One Undo takes the note away. Moving, stretching, pasting, the menu tools and recording stay in the staff that is edited, and so does everything on other tracks with two staves. The answer that every edit stays in one staff means every edit except a new note. Guide: one sentence, a note you draw on a piano with two staves goes to the staff of its hand, split at middle C. Tests: with the upper staff edited, a drawn C3 is in the lower staff and the roll then edits the lower staff; a drawn C4 is in the upper staff; a note dragged from C4 to B3 stays in its staff; a guitar track with two staves draws in the edited staff; a piano with one staff is as today.'"
+    },
+    "R15-S25-002": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "fix": "",
+      "question": {
+        "text": "Windows has a setting that makes only the texts larger. You accepted earlier: 'Follow Windows' text size, no setting' (E4-0462). ScoreShaper does not do this in all its texts today. Is the display scale of Windows, which makes the whole program larger, enough?",
+        "options": [
+          "Yes, name the display scale in the guide and enlarge the smallest texts",
+          "No, follow the Windows text size in all windows, as I accepted"
+        ],
+        "chosen": "Yes, name the display scale in the guide and enlarge the smallest texts",
+        "why": "The display scale already makes everything larger. Following the text size means checking the layout of every window at up to 225 percent.",
+        "owner_question": true
+      },
+      "why": "The correction is right: E4-0462 (DECISIONS.md of the questionnaire, line 1562) was accepted with the reason 'Windows has it', and the answer chosen in R1-U09-015 turns it round without asking. No file in src reads the Windows text size, and src/GuitarProWizard.App/App.xaml:34 to :36 hold the fixed sizes 12, 14 and 20. One statement goes too far: that no text of the program grows. The window style sets no text size, so texts without a size of their own take the size of the Windows message font; whether the Windows setting enlarges that cannot be settled by reading. Therefore confidence is likely and a look at the running program is needed. ADD TO SS-QB-C15-C14 (R1-U09-015): 'This answer changes the accepted decision E4-0462 (follow the Windows text size, no setting) and needs the yes of the owner. First look at the program with the Windows text size at 150 percent and write down what was seen: texts without a size of their own take the size of the Windows message font and may grow, the fixed 12, 14 and 20 do not. The two small texts, the label row of the overview and the guide sentence about the display scale are built in any case. With the yes, note at E4-0462 that the display scale takes its place. With a no, following the Windows text size becomes a task of its own, because every window has to be checked at up to 225 percent.'"
+    },
+    "R15-S25-003": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "",
+      "question": {
+        "text": "Your rule says: 'an unplayable note fails the song and nothing is written'. Should this still hold for a note in a track that you told ScoreShaper to leave out of the new file?",
+        "options": [
+          "No, only the tracks that are saved must be playable",
+          "Yes, every track of the song must be playable, and the guide says so"
+        ],
+        "chosen": "No, only the tracks that are saved must be playable",
+        "why": "The rule protects the new file, and the track that is left out is not in it. Every saved note is still checked.",
+        "owner_question": true
+      },
+      "why": "The correction is right. HANDOFF.md:92 and SPEC.md:95 of the handoffs hold the rule without an exception, the limits of tasks/SS-QB8-C02-B01.json repeat it, and src/GuitarProWizard.Core/Batch/SongProcessor.cs:331 checks the whole song before the tracks are taken out at src/GuitarProWizard.Core/Batch/SongProcessor.cs:345. The same promise stands in two more files for buyers that the auditor did not name: release/QUICK-START.txt:94 and release/QUICK-START-Demo.txt:118. The shop text release/STORE-LISTING.md:156 stays true and stays as it is. ADD TO SS-QB8-C02-B01 (R8-U02-001): 'This narrows an owner rule and needs the yes of the owner. With the yes the rule reads: a note that cannot be played in a track that is saved fails the song and nothing is written; the line about it among the limits of this task is meant in the same way. Change the sentence in HANDOFF.md, in SPEC.md, in README.md:83, in release/QUICK-START.txt:94 and in release/QUICK-START-Demo.txt:118 together with the guide. With a no, only the guide is changed: it says that tracks which are taken out count too.'"
+    },
+    "R15-S25-004": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "fix": "",
+      "why": "The correction is right. src/GuitarProWizard.Core/Editing/TrackCommands.cs:418 (ChangeSoundCommand) sets the sound and the written octave only, the tuning commands never touch a clef, and a clef is written only at src/GuitarProWizard.Core/Editing/TrackCommands.cs:155 and :384. R4-U06-002 repairs Change instrument only. The user can set the clef by hand, so it stays low; the count of 997 of 1,016 bass tracks was not repeated. Two details are added to the words of the auditor: a treble clef with an octave sign, and that Track clef works only up to the first clef change. ADD TO SS-QB12-C06-B04 (R12-U06-001): 'When the first bar of the staff still has the usual clef of the old kind (bass clef for a bass; treble clef, with or without an octave sign, for the others), the sentence gets one more step at its end: Last, set Track clef… in the Bar menu to Treble. For a part that becomes a bass: to Bass. Use plain Treble, not Treble 8vb, because the written octave of a guitar is already in the staff. The same step goes into the guide, with the words that Track clef sets the clef up to the first clef change in the part. ChangeSoundCommand itself stays as it is: it promises to change only the sound. Test: after the whole way, with SetClefCommand as the last step, a bass that became a guitar has the clef G2 without an octave sign in every bar, and a guitar that became a bass has F4; a guitar that starts with Treble 8vb gets the clef step too; with a tenor clef in the first bar the sentence has no clef step.'"
+    }
+  },
+  "extra": []
+}

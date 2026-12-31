@@ -1,0 +1,63 @@
+{
+  "id": "N11",
+  "round": "r12",
+  "checked": [
+    "Rows of 3 to 8 piano roll tools chosen by chance (fixed seeds) on 6,000 made songs: 13,046 steps, on a copy of the app's rules that writes every change back into the song with its marks, dynamics, exact velocities, pitch curves and timing offsets",
+    "The same rows on 3,477 cut pieces of 1,162 real songs: 7,627 steps",
+    "Laws after each step: bars stay full, no note lost or doubled, untouched notes keep place, length, loudness and marks, moved notes keep loudness, length, curve and marks, ties and held pieces, lyrics, texts and chord names, undo and redo",
+    "The same rows once more with the planned repairs of R6-U07-001, R3-D03-007, R4-E14-002 and R4-E14-006 built into the copy, to see what stays wrong behind them",
+    "Every kind of broken row was made short or read through and sorted into app fault, known finding, promised behaviour or fault of the copy; the app faults were followed through the C# with values",
+    "RollChangeCommand, LayoutPlanner, LayoutWriter, VoiceLayout, NoteCopies, RollKeyEdits, RollStrings, RollChordStamp, RollCurves, RollGestureResults, VelocityCommands and NotePerformanceRounding, with the guide chapter, the spec, the requirements and the tests of these places"
+  ],
+  "already_known": [
+    "R6-U07-001",
+    "R3-D03-007",
+    "R4-E14-002",
+    "R4-E14-006",
+    "R3-D03-002",
+    "R7-H12-003",
+    "R11-M04-003",
+    "R11-M19-002",
+    "R10-L18-001",
+    "R1-C10-015",
+    "R1-C05-001",
+    "R7-VH15-001",
+    "R5-F08-004",
+    "R12-VN09-001"
+  ],
+  "not_checked": [
+    "Nothing was run in the app and nothing was listened to; the rows ran on a copy of the rules in JavaScript, only the reported cases were followed through the C# by hand",
+    "Rows on drum tracks with ties: the copy finds the first note of a held drum hit in another way than the app, so these cases were not counted",
+    "Moving notes to another track, recording a take and importing MIDI into the roll were not part of the rows"
+  ],
+  "findings": [
+    {
+      "id": "R12-N11-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Moving, copying or splitting a chord in the piano roll changes the loudness of all its notes when one of them has its own height in the velocity lane, and the planned repair would not cure it",
+      "problem": "In the velocity lane you make the top note of a chord louder, so that the melody stands out. Then you move, duplicate or split the chord. The top note keeps its loudness, but the other notes of the chord jump to almost the same loudness: a chord at mf with one note at 120 comes out with every other note at 127. With a softened top note the others become soft. On drums, a kick that is struck together with a softened hi-hat becomes soft when the groove is moved or copied to an empty place. You did not touch the loudness of these notes, and no message is shown. It is heard and it is saved.",
+      "proof": "src/GuitarProWizard.Core/Editing/VelocityCommands.cs:76 (VelocityCommand.Apply): the velocity lane gives the note an exact velocity and leaves the dynamic of the beat as it is, so the other notes of the chord sound by that dynamic. src/GuitarProWizard.Core/Editing/NoteFilter.cs:290-291 (VelocityOf): the exact value when there is one, else 15 + 16 for each step of the dynamic. src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:353 (PlanAddition) and :393 (PlanFromTemplate) remember this number for each moved or copied note, and no longer know whether it was exact or came from the dynamic. src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:427-441 (SetPlacedAndDynamics) sets the dynamic of a new beat once for each of its notes, from the remembered number; the last one stays. The notes come in the order of their pitch (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:308, GroupByStart), so the highest note decides. Its own exact velocity needs no dynamic; the notes without one get their loudness from it. Worked through: a quarter chord with the pitches 40, 46 and 50 at mf (79, 79, 79), pitch 50 set to 120, all moved one quarter on to an empty beat: the beat is set to mf, mf and then fff (NearestDynamics(120): (120 - 15) / 16 = 6.6, step 7), so 40 and 46 sound at 127. With 30 instead of 120 they sound at 31. Split at 1/8: the first half stays 79, 79, 120, the second half is 127, 127, 120. This is not the fault of R6-U07-001 (old places that no longer hold a note): here the place is really empty, and copy and duplicate, which R6-U07-001 names as not affected, do it too. The planned repair of R6-U07-001 says 'the loudest one counts and not the last one in the list'. With that rule built into the copy the softened note is cured, but the louder one still gives 127, 127, 120, and a louder lowest note, which does no harm today, then does it as well. R7-VH15-001 is the same mix in the Guitar Pro save, in another method. In 13,046 steps on made songs, 155 moved notes on new beats still had a wrong loudness with the known repairs built in, and 38 with the rule below.",
+      "how_to_see": "Piano roll on a guitar or piano track, velocity lane on. Take a chord of three notes marked mf with an empty beat after it. Drag the bar of the highest note up to about 120. Select the chord and press the Right key until it stands on the empty beat: the velocity bars of the other two notes have jumped to the top. Undo, and use Split at grid on the chord: the second half shows the same.",
+      "root_cause": "A note with its own exact loudness has a say in the dynamic of its beat, although it does not need it; the notes that live by the dynamic are overruled.",
+      "fix": "Do it together with R6-U07-001, in the same method. Keep in Plan whether the velocity was exact. For a beat that takes its loudness from the notes that arrive, look first only at the notes without an exact velocity: the beat gets their dynamic (the loudest one when they differ). Only when every arriving note has an exact velocity is the dynamic worked out from these, as now. This replaces the words 'the loudest one counts' in the task of R6-U07-001. Tests in PianoRollChangeCommandTests: a chord at mf with one note at exactly 120 and one with 30, each as the highest and as the lowest note, moved, duplicated, pasted, split at the grid and chopped: the other notes keep 79 and the beat stays mf; a drum beat at f with the hi-hat at 40 moved to an empty beat keeps the kick at 95; a chord in which every note has an exact velocity gets the same dynamic as today; Add_ANoteWithAVelocity_GetsThatExactVelocityAndTheNearestDynamic stays green.",
+      "open_task": null
+    },
+    {
+      "id": "R12-N11-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A note drawn in the piano roll does not take the loudness of the last note you touched, as the guide says, but of whatever note stands before it",
+      "problem": "The guide says of the piano roll: 'A new note takes the loudness of the last note you touched.' This was also your decision when the roll was planned. In truth the last touched note plays no part. The new note copies the note that stands before it in the song. If you make a note soft and then draw more notes elsewhere, they come out as loud as their neighbours there. If you draw a second note above a soft one to make a chord, it gets the loudness of the beat before, not that of the soft note. Before the first note of the part nothing is copied at all.",
+      "proof": "docs/manual/guide.md:1725 holds the sentence; the decision D-vel ('The velocity of the last note you touched') stands in the requirements of the piano roll and in section 2.6 of its spec. src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:146 (AddNoteResult, Pencil), src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Drums.cs:79 and :93 (painted and clicked hits) and src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.CutBrush.cs:232 (Brush) make the new note without a velocity. src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:363 (PlanAddition) then takes 'notesNow.Where(note => note.Start < change.Start)', the latest note with an earlier start, and :370-375 copies its velocity; :364-367 copies nothing when there is none. No class of the roll keeps the last touched note or its velocity. Worked through: bar 1 has a note with 40, bar 5 one with 110. Click the note in bar 1 or drag its velocity bar, then draw a note in bar 6: it gets 110, the guide says 40. Second case: a quarter with 110 and after it a quarter with 45; draw a note above the second one: its start is not later than that of the note below it, so the first quarter is taken and the new chord note has 110 beside 45. The tests hold the present way only for a note that stands before (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollChangeCommandTests.cs:304, Add_ANoteAfterANoteWithAnExactVelocity_TakesThatVelocityAndTheNearestDynamic); in them this is also the only note there is. R11-M19-002 is about the tool that builds a chord and leaves the Pencil out.",
+      "how_to_see": "Piano roll, velocity lane on, a part with a few notes. Drag the velocity bar of the first note far down and that of the last note far up. Click the first note, then draw a note after the last one with the Pencil: its bar is high. Draw another note above the first one's neighbour: it has the loudness of the note before that neighbour.",
+      "root_cause": "The rule was built as 'the note written before it' inside the edit command, which does not know what was clicked or changed last, and the guide was written from the decision.",
+      "fix": "Let the piano roll remember the loudness of the last note that was clicked, drawn, moved or changed in the velocity lane (cleared when another song or track is shown), and hand it to the Pencil, the Brush, the drum hits and the key that inserts a note as their loudness when the note has none of its own. When nothing was touched yet, take a note that starts at the same place, and only then the note before. A note that joins a chord keeps the chord's dynamic, as now. A remembered loudness that came from a dynamic is handed on as a dynamic, so that no needless exact values are written. Leave typed and played notes with their own velocity as they are. Tests: touch a note with 40 in bar 1, draw in bar 6 behind a note with 110: 40; draw above a note with 45 without touching anything: 45; no touched note and an empty chord place: the note before, so the present tests stay green; after a change of track nothing is remembered.",
+      "open_task": null
+    }
+  ]
+}

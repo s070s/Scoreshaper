@@ -1,0 +1,340 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB16-C08-B03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.52961137125,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C09-A03",
+      "SS-QB-C08-B08",
+      "SS-QB12-C08-C02",
+      "SS-QB-C15-C05",
+      "SS-QB-C04-A02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 2,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T07:41:08Z",
+      "last_error": null,
+      "resume_note": "Left out of lane d group 31 for its size (2026-12-27): it needs one new class that finds the old place of a moved song, four stores, the key content stamp, the copy step and the App wiring. Give it a group of its own; the helper notes are in ss-next-d.md."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "bb0cca66",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T07:30:35Z",
+      "updated_at": "2026-12-27T08:20:16Z",
+      "completed_at": "2026-12-27T08:20:16Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "bb0cca66"
+  },
+  "task": {
+    "title": "Fix R16-U02-001: When you sort your songs into new folders, their parts, track colours, pitch ranges, recording, pin and picked key are gone, also after the pl…",
+    "objective": "R16-U02-001: Build it after R1-C09-005, R3-U02-001, R12-U04-003 and R3-U10-003, in the shared base of the per-song lists. When a song is opened and none of the lists has an entry for its path, look once for the old place of the song: a path in the lists with the same file name (with its ending, any case), whose file is not there any more although its drive or network folder is there. A song in the save folder never takes the entries of a song from the songs folder, and the other way round. When there is exactly one such path, take it. When there are several, take the only one below the present songs folder; when that does not decide either, do nothing. Then move all entries of that path to the new one with the Rename of R1-C09-005 (parts, colours, ranges, recording, pin, recent list, view), and show the line 'The parts, colours and recording of this song were taken over from its old place.' when one of these three was there. When the drive of the old path is not there, do nothing: choosing the new songs folder (R3-U02-001) is the way for that. When the recording lay in the song's old folder or below it, is missing there and stands at the same place beside the song now, the moved entry gets the new path. In the copy step of R3-U02-001 take the old entry away when its drive is there and the old song file is not, so a library that was moved first and sorted later does not leave two old places for each song. The picked key needs no old place: one small function in Core, used by SongProcessor.KeyChoiceFor and MainViewModel.EarlierKeyChoice, takes the choice for the path when it is current, else any choice whose content stamp (size first, then SHA-256, from R3-U10-003) equals the file; the same content always has the same key. Nothing is read when no choice has the size of the file. In docs/manual/guide.md:344 and :604 say that parts, track colours, pitch ranges and the recording follow a song that is moved in Windows under the same name, and that for a new name Rename file in the files panel is the way. In the sentence about old results planned with R1-U02-003 write: A song that you rename or move to another folder counts as a new song. Tests in Core: a song moved into a subfolder has parts, colours, ranges, recording, pin and view, and the old path has none; the old file still exists: nothing is taken; two missing songs of the same name below the songs folder: nothing; one below it and one elsewhere: the one below it; a file of the same name in the save folder takes nothing from the original; the old drive is missing: nothing changes; parts and colours that were taken off at the new place do not come back at the next opening; a recording that was moved along plays; a picked key is found after the move and for an exact copy, and not when the content has changed.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-U02-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PartStore.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackColourStore.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackRangeStore.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BackingAudioStore.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RecentSongs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollSongViews.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R16-U02-001 (medium, functional): You have all songs in one folder and sort them in Windows into folders by tuning or by band: 'Noumena - Misanthropolis.gp5' goes into 'Drop D'. When you open the song again, the parts you made, the track colours, the pitch ranges, the added recording, the pin and the remembered view are missing, and nothing says so. If you had picked a key for a song whose key is unclear, a run asks for it again. ScoreShaper can only rename a song, not move it, so moving has to be done in Windows. Two repairs are planned for things that get lost, but neither helps here: one works only for Rename file inside ScoreShaper, the other only when another songs folder is chosen and the song has the same place inside it. The entries are still in ScoreShaper's lists, but you cannot reach them. Sorting the 1,162 real songs by guitar tuning would give 42 folders, and every song would get a new place. The key is unclear in 7 of them, for example 'Fates Warning - One.gp3'. Fix: Build it after R1-C09-005, R3-U02-001, R12-U04-003 and R3-U10-003, in the shared base of the per-song lists. When a song is opened and none of the lists has an entry for its path, look once for the old place of the song: a path in the lists with the same file name (with its ending, any case), whose file is not there any more although its drive or network folder is there. A song in the save folder never takes the entries of a song from the songs folder, and the other way round. When there is exactly one such path, take it. When there are several, take the only one below the present songs folder; when that does not decide either, do nothing. Then move all entries of that path to the new one with the Rename of R1-C09-005 (parts, colours, ranges, recording, pin, recent list, view), and show the line 'The parts, colours and recording of this song were taken over from its old place.' when one of these three was there. When the drive of the old path is not there, do nothing: choosing the new songs folder (R3-U02-001) is the way for that. When the recording lay in the song's old folder or below it, is missing there and stands at the same place beside the song now, the moved entry gets the new path. In the copy step of R3-U02-001 take the old entry away when its drive is there and the old song file is not, so a library that was moved first and sorted later does not leave two old places for each song. The picked key needs no old place: one small function in Core, used by SongProcessor.KeyChoiceFor and MainViewModel.EarlierKeyChoice, takes the choice for the path when it is current, else any choice whose content stamp (size first, then SHA-256, from R3-U10-003) equals the file; the same content always has the same key. Nothing is read when no choice has the size of the file. In docs/manual/guide.md:344 and :604 say that parts, track colours, pitch ranges and the recording follow a song that is moved in Windows under the same name, and that for a new name Rename file in the files panel is the way. In the sentence about old results planned with R1-U02-003 write: A song that you rename or move to another folder counts as a new song. Tests in Core: a song moved into a subfolder has parts, colours, ranges, recording, pin and view, and the old path has none; the old file still exists: nothing is taken; two missing songs of the same name below the songs folder: nothing; one below it and one elsewhere: the one below it; a file of the same name in the save folder takes nothing from the original; the old drive is missing: nothing changes; parts and colours that were taken off at the new place do not come back at the next opening; a recording that was moved along plays; a picked key is found after the move and for an exact copy, and not when the content has changed."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R16-U02-001: Build it after R1-C09-005, R3-U02-001, R12-U04-003 and R3-U10-003, in the shared base of the per-song lists. When a song is opened and none of the lists has an entry for its path, look once for the old place of the song: a path in the lists with the same file name (with its ending, any case), whose file is not there any more although its drive or network folder is there. A song in the save folder never takes the entries of a song from the songs folder, and the other way round. When there is exactly one such path, take it. When there are several, take the only one below the present songs folder; when that does not decide either, do nothing. Then move all entries of that path to the new one with the Rename of R1-C09-005 (parts, colours, ranges, recording, pin, recent list, view), and show the line 'The parts, colours and recording of this song were taken over from its old place.' when one of these three was there. When the drive of the old path is not there, do nothing: choosing the new songs folder (R3-U02-001) is the way for that. When the recording lay in the song's old folder or below it, is missing there and stands at the same place beside the song now, the moved entry gets the new path. In the copy step of R3-U02-001 take the old entry away when its drive is there and the old song file is not, so a library that was moved first and sorted later does not leave two old places for each song. The picked key needs no old place: one small function in Core, used by SongProcessor.KeyChoiceFor and MainViewModel.EarlierKeyChoice, takes the choice for the path when it is current, else any choice whose content stamp (size first, then SHA-256, from R3-U10-003) equals the file; the same content always has the same key. Nothing is read when no choice has the size of the file. In docs/manual/guide.md:344 and :604 say that parts, track colours, pitch ranges and the recording follow a song that is moved in Windows under the same name, and that for a new name Rename file in the files panel is the way. In the sentence about old results planned with R1-U02-003 write: A song that you rename or move to another folder counts as a new song. Tests in Core: a song moved into a subfolder has parts, colours, ranges, recording, pin and view, and the old path has none; the old file still exists: nothing is taken; two missing songs of the same name below the songs folder: nothing; one below it and one elsewhere: the one below it; a file of the same name in the save folder takes nothing from the original; the old drive is missing: nothing changes; parts and colours that were taken off at the new place do not come back at the next opening; a recording that was moved along plays; a picked key is found after the move and for an exact copy, and not when the content has changed."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C09-A03, SS-QB-C08-B08, SS-QB12-C08-C02, SS-QB-C15-C05, SS-QB-C04-A02: this fix stands on it.",
+      "Root cause R16-U02-001: The things kept for a song are tied to its path, and nobody looks for a song that is at another place now, although its old file is missing and its name is the same.",
+      "Proof R16-U02-001: The four lists find a song only by its full path: src/GuitarProWizard.Core/Editing/PartStore.cs:46 (Load) and :64 (KeyOf), src/GuitarProWizard.Core/Editing/TrackColourStore.cs:62, src/GuitarProWizard.Core/Editing/TrackRangeStore.cs:63 and src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:85 (KeyOf). src/GuitarProWizard.Core/Editing/EditorScreen.cs:52-54 asks three of them with the new path and gets nothing; src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:155 (RestoreBackingAudio) returns without a word when there is no entry. Pins compare full paths too: src/GuitarProWizard.Core/Editing/RecentSongs.cs:80 (IsSame); the view: src/GuitarProWizard.Core/Editing/RollSongViews.cs:22 (ViewOf). The picked key hangs on the place inside the songs folder: src/GuitarProWizard.Core/Batch/SongProcessor.cs:461-466 (KeyChoiceFor) and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:1097 (EarlierKeyChoice). Not covered by the plans: R1-C09-005 (SS-QB-C09-A03) is called from EditorFileActions.UpdateLists, so only for Rename file and Delete in the app; R3-U02-001 (SS-QB-C08-B08) copies an entry only when another songs folder is chosen and 'whose same relative path exists below the new folder'. In a new folder order the relative path is another one, and the songs folder is often the same. R3-U10-003 changes only the stamp of a picked key; the search still goes by the path. Tried to disprove: no other code reads these lists by name; the files panel has Open, Compare, Pin, Rename and Delete, but no move (docs/manual/guide.md:272); no test and no task in known.tsv speaks of a song moved inside the songs folder.",
+      "Other findings named here: R1-C09-005 = task SS-QB-C09-A03 (Renaming a song file loses its parts, track colours, pitch ranges and backing audio); R3-U02-001 = task SS-QB-C08-B08 (After the songs are moved to another drive or folder, their parts, track colours, pitch ranges, backing audio and pins are gone without a word); R12-U04-003 = task SS-QB12-C08-C02 (When a friend's new version is put in place of your song file and its tracks have another order, your track colours, parts and pitch ranges sit on the wrong tracks); R3-U10-003 = task SS-QB-C15-C05 (After each summer time change the keys picked for unclear songs on a FAT32 USB stick are forgotten); R1-U02-003 = task SS-QB-C04-A02 (A second run into the same save folder with other settings mixes old and new parts, and nothing says so).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R16-U02-001 no longer happens. How to see it: Open a song in the Editor, give a track a colour and make a part. Close the song. In Windows make a folder 'Drop D' inside the songs folder and move the song into it. Open it again from the files panel: the colour and the part are gone. For the key: pick a key in Choose keys, move the song into the folder and run Move to key again: the key is asked for once more. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NoteEntryTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

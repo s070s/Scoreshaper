@@ -1,0 +1,33 @@
+{
+ "id": "U02",
+ "round": "r18",
+ "verdicts": {},
+ "extra": [
+  {
+   "id": "R18-VU02-001",
+   "area": "data-loss",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "A MusicXML file that was not copied or downloaded completely often opens and runs as a whole song: bars and whole instruments are missing, and nothing says so",
+   "problem": "You clean up old folders in which some song files are cut off. For a Guitar Pro file ScoreShaper says that it ends too early, and for a MIDI file it warns that the end of the song may be missing. A cut MusicXML file (.musicxml or .xml) gets no word in about half of all cases. Such a file holds one instrument after the other, so more than the end is missing: a file cut at a third of its length has half of the guitar and no bass at all. The song opens in the Editor, a run makes parts from it and counts it as done, and the empty instruments look as if they had nothing to play.",
+   "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:526-531 (ReadScore), which the run and the Editor share, warns only about broken tempos and about notes out of range. alphaTab's XmlParser returns without an error when the text ends between two tags or inside a text, also when the tags around it were never closed; only an end inside a tag throws. MusicXmlImporter then reads the parts that are there, and ModelUtils.Consolidate fills the missing bars with empty ones. src/GuitarProWizard.Core/Loading/NestingGuard.cs:72 (CheckXmlText) counts the open tags and never looks whether all of them were closed. The sentence for a cut file at src/GuitarProWizard.Core/Loading/ReadFailures.cs:129 comes only after a reading that failed. The MIDI reader has the warning: src/GuitarProWizard.Core/Midi/MidiFileReader.cs:143. Tried with a copy of the XmlParser steps: a real .musicxml file from ScoreShaper cut at each of 7,389 places after bar 1 begins opens without an error at 3,641 of them (49 percent). A made score with a guitar and a bass of 80 bars each, cut at 30, 60 and 80 percent, gives 48 and 0, 80 and 16, 80 and 48 bars. A cut .mxl file is a zip without its end and gets the right sentence.",
+   "how_to_see": "Export a song with two tracks as .musicxml, open the file in a text editor, delete everything behind the middle of the first part up to the end of a line, save it and open it in the Editor: the song opens without a message, and the second track is empty.",
+   "root_cause": "Whether the file is complete is asked only after the reader has failed, and the reader does not fail when a MusicXML text simply stops.",
+   "fix": "Treat it as a cut MIDI file is treated: read what is there and say so. In SongProcessor.ReadScore, after a plain XML file was read, look whether the text holds the closing tag of its main element (score-partwise or score-timewise). When it does not, add the warning 'This MusicXML file ends early: the end of the song and whole instruments may be missing. Download or export it again.' Run and Editor then show it in the place where the warning of a cut MIDI file stands. Read the text with the encoding the import uses, so that a UTF-16 file is not accused. Tests: a two-part score cut between two tags of the first part gives the warning in a run and in EditorSongs.Open; the whole file, one with blanks or a comment after the last tag and a UTF-16 file give none; a file cut inside a tag still fails with 'This file ends too early'."
+  },
+  {
+   "id": "R18-VU02-002",
+   "area": "language",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "A Guitar Pro 6 file (.gpx) that was not copied completely is called damaged, with the advice to save it again in Guitar Pro, which cannot open it either",
+   "problem": "A .gpx file of which only a part was copied or downloaded gets the sentence 'The file is damaged and cannot be read. If you can open it in Guitar Pro, save it again as .gp.' All other cut Guitar Pro files get the helpful one: 'This file ends too early; it was probably not downloaded completely. Download or export it again.' So for these files you look for a repair in place of a new copy.",
+   "proof": "src/GuitarProWizard.Core/Loading/ReadFailures.cs:132-135 (Classify) says CutShort for a .gpx only when the error speaks of the end of the data. alphaTab's GpxFileSystem ends its unpacking quietly at the end of a cut file, so the error that arrives is only 'No compatible importer found for file'. Before that src/GuitarProWizard.Core/Loading/NestingGuard.cs:141 can throw the sentence for damaged files itself, when a copy step runs into the end of the file. The expected unpacked length stands in bytes 4 to 7 and is read by src/GuitarProWizard.Core/Loading/NestingGuard.cs:100 (UnpackGpx). Tried with all 82 .gpx songs of the folder: cut at 30 percent the score text is cut in 82, at 60 percent in 80, at 90 percent in 38; in the others the score is still whole. tests/GuitarProWizard.Tests/RobustnessTests.cs:106 tests a cut .gp and a cut .mid, no .gpx.",
+   "how_to_see": "Copy the first half of any .gpx file into a new file with the ending .gpx and open it in the Editor.",
+   "root_cause": "The sentence is chosen by the words of the error, and the reader of .gpx files hides that the data ended.",
+   "fix": "In NestingGuard.UnpackGpx let a copy step that reaches the end of the file end the loop, as the other steps do, in place of throwing; a wrong step inside the file still throws. In ReadFailures.Classify answer CutShort for a packed .gpx when it unpacks to fewer bytes than its header says, else Damaged; a .gpx whose score is whole although its tail is missing goes on opening as today. Tests in RobustnessTests: a small .gpx cut in the middle gives 'This file ends too early', and one with the full length and a broken score stays 'damaged'."
+  }
+ ]
+}

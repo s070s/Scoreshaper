@@ -1,0 +1,336 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB9-C01-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.4283096420002,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T17:37:46Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "c206612b",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T09:40:42Z",
+      "updated_at": "2026-12-26T20:51:11Z",
+      "completed_at": "2026-12-26T20:51:11Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "c206612b"
+  },
+  "task": {
+    "title": "Fix R9-K10-001 + R9-K10-002: A tiny made-up .gpx file stops ScoreShaper for good: every later song waits, and Stop does not help",
+    "objective": "R9-K10-001: In NestingGuard, for BCFS files and for unpacked BCFZ files, walk the blocks once in the same steps as alphaTab. Refuse the file with the plain 'damaged' sentence when a block number is listed a second time, when the walk comes back to an entry it has seen, or when an entry says that it is longer than the unpacked data. A block number behind the end of the file only ends the walk, as in alphaTab, so a cut-off .gpx that opens today still opens. No time limit here: a limit of 60 seconds for reading is already planned with SS-PERF-RDR-LIMITS, and that task must leave the warm-up in ScoreReader on the direct way. Tests: a list that goes back, a list that names one block many times and an entry with a huge length are refused at once; a list that leaves the file is read as today; a real .gpx still opens. R9-K10-002: Extend the check before reading (NestingGuard, together with R9-K10-001). In the text, in the same single pass that counts the tags: staves, frame-strings, stringCount, the content of staff, and the number of clef and staff-details above 20 give the plain 'damaged' sentence, and so does the content of voice above 100 (some programs number four voices for each staff). In the entry PartConfiguration of a .gp file: a number of views, or of track groups in a view, that is larger than the bytes that are left. The time limit for reading is no replacement, because memory can fill in less than a minute. Tests: one small made text for each number is refused; a piano with 2 staves and voices 1 to 8, a chord diagram with 7 strings and a real .gp still open.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-K10-001, R9-K10-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/NestingGuard.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSongs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongParts.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R9-K10-001 (medium, reliability): A .gpx file of about 8 KB can send the reader round in a circle without end. Only one song is read at a time, so every other song then waits for ever, in a run and in the Editor, and a song that is open in the Editor cannot be saved any more. Stop has no effect, the window does not close while the run waits, and only Task Manager ends the app. With the watch folder on, the file only has to be put there. Such a file is made on purpose; a file that is only broken does this very rarely. Fix: In NestingGuard, for BCFS files and for unpacked BCFZ files, walk the blocks once in the same steps as alphaTab. Refuse the file with the plain 'damaged' sentence when a block number is listed a second time, when the walk comes back to an entry it has seen, or when an entry says that it is longer than the unpacked data. A block number behind the end of the file only ends the walk, as in alphaTab, so a cut-off .gpx that opens today still opens. No time limit here: a limit of 60 seconds for reading is already planned with SS-PERF-RDR-LIMITS, and that task must leave the warm-up in ScoreReader on the direct way. Tests: a list that goes back, a list that names one block many times and an entry with a huge length are refused at once; a list that leaves the file is read as today; a real .gpx still opens."
+      },
+      {
+        "id": "FR-002",
+        "description": "R9-K10-002 (medium, reliability): Some numbers in a song file say how many things follow, or which staff or voice a note is in. ScoreShaper believes them: a small file with a number of two billion makes the app create objects until the memory is full. The PC becomes very slow, the app may close, and unsaved work since the last backup copy is lost. Such a file is made on purpose; a damaged one hardly ever has such a number. Fix: Extend the check before reading (NestingGuard, together with R9-K10-001). In the text, in the same single pass that counts the tags: staves, frame-strings, stringCount, the content of staff, and the number of clef and staff-details above 20 give the plain 'damaged' sentence, and so does the content of voice above 100 (some programs number four voices for each staff). In the entry PartConfiguration of a .gp file: a number of views, or of track groups in a view, that is larger than the bytes that are left. The time limit for reading is no replacement, because memory can fill in less than a minute. Tests: one small made text for each number is refused; a piano with 2 staves and voices 1 to 8, a chord diagram with 7 strings and a real .gp still open."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R9-K10-001: In NestingGuard, for BCFS files and for unpacked BCFZ files, walk the blocks once in the same steps as alphaTab. Refuse the file with the plain 'damaged' sentence when a block number is listed a second time, when the walk comes back to an entry it has seen, or when an entry says that it is longer than the unpacked data. A block number behind the end of the file only ends the walk, as in alphaTab, so a cut-off .gpx that opens today still opens. No time limit here: a limit of 60 seconds for reading is already planned with SS-PERF-RDR-LIMITS, and that task must leave the warm-up in ScoreReader on the direct way. Tests: a list that goes back, a list that names one block many times and an entry with a huge length are refused at once; a list that leaves the file is read as today; a real .gpx still opens. R9-K10-002: Extend the check before reading (NestingGuard, together with R9-K10-001). In the text, in the same single pass that counts the tags: staves, frame-strings, stringCount, the content of staff, and the number of clef and staff-details above 20 give the plain 'damaged' sentence, and so does the content of voice above 100 (some programs number four voices for each staff). In the entry PartConfiguration of a .gp file: a number of views, or of track groups in a view, that is larger than the bytes that are left. The time limit for reading is no replacement, because memory can fill in less than a minute. Tests: one small made text for each number is refused; a piano with 2 staves and voices 1 to 8, a chord diagram with 7 strings and a real .gp still open."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "R9-K10-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R9-K10-001: Reading a song trusts alphaTab to come to an end. Only writing has a time limit.",
+      "Root cause R9-K10-002: The check before reading knows two dangers, nesting and unpacked size, and not a count that is far larger than the file.",
+      "Proof R9-K10-001: alphaTab's GpxFileSystem._readUncompressedBlock (decompiled) walks the file in blocks of 4,096 bytes. For a block that starts with the number 2 it follows a list of block numbers and sets its place to number x 4,096, forwards or backwards, with no memory of where it was. A block at 8,192 whose list is '1, 0' sets the place back to 4,096; the walk then adds 4,096 and stands on the same block again, for ever. src/GuitarProWizard.Core/Loading/NestingGuard.cs:35 (Check) only counts tags in such a file. src/GuitarProWizard.Core/Loading/ScoreReader.cs:102 (Import) holds ImportLock (src/GuitarProWizard.Core/Loading/ScoreReader.cs:36) while alphaTab reads, without a time limit and without a cancel token. The writers have a limit for this very reason: src/GuitarProWizard.Core/Export/ScoreWriters.cs:218 (TimeLimit) says 'alphaTab can loop forever on rare content'. A run gets there from src/GuitarProWizard.Core/Batch/SongProcessor.cs:527, the Editor from src/GuitarProWizard.Core/Editing/EditorSongs.cs:125. The app's own copies go through the same lock, for example src/GuitarProWizard.Core/Editing/SongParts.cs:179 (PrintableBytes).",
+      "Proof R9-K10-002: Four counts in alphaTab (decompiled) have no upper limit. PartConfiguration: the first four bytes of the entry PartConfiguration in a .gp are the number of views; bytes 7F FF FF FF give 2,147,483,647 rounds, and reading past the end returns -1 and does not fail. GpifParser: stringCount of a chord diagram adds one entry per string. MusicXmlImporter: frame-strings does the same, and staves calls Track.EnsureStaveCount, which makes that many staves. In the app nothing looks at these numbers before: src/GuitarProWizard.Core/Loading/NestingGuard.cs:21 (Check) counts only nesting, src/GuitarProWizard.Core/Loading/ScoreReader.cs:92 (ReadSongFile) only the file size, and src/GuitarProWizard.Core/Loading/ScoreReader.cs:107 (Import) hands the bytes over inside the lock without a time limit. R1-C01-010 is about packed files that unpack to too much; its repair does not see this, because the file stays small.",
+      "Other findings named here: R1-C01-010 = task SS-QB-C01-B06 (A small zip file that unpacks to many gigabytes can fill the memory).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R9-K10-001: The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this is no step of Import; the check stands in NestingGuard, before the first read."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R9-K10-001 no longer happens. How to see it: In words: the letters BCFS, then zeros; the block that starts 8,192 bytes after these four letters begins with the number 2 and has, 148 bytes further on, the block list 1, 0. Run a folder that holds this file and one good song: the run never ends, and Stop does not end it. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R9-K10-002 no longer happens. How to see it: A small .musicxml with '<staves>2000000000</staves>' in its first bar, or a .gp whose entry PartConfiguration holds only the bytes 7F FF FF FF. Open it and watch the memory in Task Manager. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NestingGuardTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

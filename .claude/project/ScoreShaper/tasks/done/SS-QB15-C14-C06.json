@@ -1,0 +1,324 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C14-C06",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1668428783635,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB15-C09-A01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T14:30:02Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "c1478a10",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:38Z",
+      "updated_at": "2026-12-27T14:56:41Z",
+      "completed_at": "2026-12-27T14:56:41Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "c1478a10"
+  },
+  "task": {
+    "title": "Fix R15-S18-003: With only the piano roll shown, the hidden score is still drawn after every edit and at every turn of its page",
+    "objective": "R15-S18-003: Give EditorViewModel one question ShowsScore (MusicView is not Roll). While it is false: (1) OnPlayTick does not call transport.Follow and never calls Redraw; it only updates the play line, the counter and the roll. (2) ShowFrame leaves out screen.Draw and the copying of the pixels and does the rest (strip of the whole song, UpdateOverlay); SettleWindow does nothing. (3) EditorScreen is told not to draw either: NoteChanged only forgets the changed lines and does not draw the changed line at once. (4) A flag scoreIsDue is set, and callers that bring the cursor into view set only this flag. When the score comes back (MusicView setter, src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:36) and the flag is set, bring the cursor, or while playing the played bar, into view once and call Redraw once. Tests: with the view Roll an edit and a page turn draw no line and no window; 100 ticks of Play draw nothing; switching to Split draws exactly one window, with the edit and the played bar in it.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S18-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPage.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/perf/baseline-2.5.0/hotspots-ui.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-S18-003 (low, performance): When the view is set to Piano roll only, the score cannot be seen. ScoreShaper still draws it: after each note added, moved or deleted in the roll it draws the changed line and then all lines of the window again, and while the song plays it draws a whole new window each time the invisible page would turn. By the times noted in the code that is about 20 to 55 ms on the window's thread each time. At a page turn it can make the moving play line of the roll jerk a little, and it uses battery for a picture nobody sees. Fix: Give EditorViewModel one question ShowsScore (MusicView is not Roll). While it is false: (1) OnPlayTick does not call transport.Follow and never calls Redraw; it only updates the play line, the counter and the roll. (2) ShowFrame leaves out screen.Draw and the copying of the pixels and does the rest (strip of the whole song, UpdateOverlay); SettleWindow does nothing. (3) EditorScreen is told not to draw either: NoteChanged only forgets the changed lines and does not draw the changed line at once. (4) A flag scoreIsDue is set, and callers that bring the cursor into view set only this flag. When the score comes back (MusicView setter, src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:36) and the flag is set, bring the cursor, or while playing the played bar, into view once and call Redraw once. Tests: with the view Roll an edit and a page turn draw no line and no window; 100 ticks of Play draw nothing; switching to Split draws exactly one window, with the edit and the played bar in it."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-S18-003: Give EditorViewModel one question ShowsScore (MusicView is not Roll). While it is false: (1) OnPlayTick does not call transport.Follow and never calls Redraw; it only updates the play line, the counter and the roll. (2) ShowFrame leaves out screen.Draw and the copying of the pixels and does the rest (strip of the whole song, UpdateOverlay); SettleWindow does nothing. (3) EditorScreen is told not to draw either: NoteChanged only forgets the changed lines and does not draw the changed line at once. (4) A flag scoreIsDue is set, and callers that bring the cursor into view set only this flag. When the score comes back (MusicView setter, src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:36) and the flag is set, bring the cursor, or while playing the played bar, into view once and call Redraw once. Tests: with the view Roll an edit and a page turn draw no line and no window; 100 ticks of Play draw nothing; switching to Split draws exactly one window, with the edit and the played bar in it."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB15-C09-A01: this fix stands on it.",
+      "Root cause R15-S18-003: The view model does not know that the score pane is hidden; the choice of the view reaches only the visibility of the pane.",
+      "Proof R15-S18-003: src/GuitarProWizard.App/EditorView.xaml.cs:198 hides ScorePane in the view Roll, but nothing tells the drawing side. A roll edit ends in Finished (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:169), which calls ShowFrame and later SettleWindow (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1132 and :1133): ShowFrame draws the bitmap and copies all its pixels (:1670 and :1679), SettleWindow draws the whole window (src/GuitarProWizard.Core/Editing/EditorScreen.cs:743) and then ShowFrame runs a second time (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1644). While playing, OnPlayTick moves the roll's play line (:2561 to :2564) and then asks transport.Follow (:2566), which looks at the lines of the hidden score (src/GuitarProWizard.Core/Editing/EditorTransport.cs:460, src/GuitarProWizard.Core/Editing/EditorScreen.cs:489) and draws a new window when the bar has left them (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2568). The size is the last size of the hidden pane, or 1000 by 600 when the score was never shown (:70), because the empty pane sends no size (:370). The only question about visibility is for the whole page or a minimised window (:2528), not for the view. The times: 25 to 55 ms for one window (src/GuitarProWizard.Core/Editing/EditorPage.cs:79), 17 to 24 ms for the settling after an edit (docs/perf/baseline-2.5.0/hotspots-ui.md of the handoffs).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R15-S18-003: (R16-T27-001; goes before the plan where the two differ) UpdateOverlay asks IsRedrawDue first and then calls Redraw, Redraw calls ShowFrame, and ShowFrame calls UpdateOverlay again. Only EditorScreen.Draw sets IsRedrawDue back, so without Draw this runs in an endless circle and the app closes. So put the switch into EditorScreen itself (the same one that NoteChanged asks): while the score is hidden, IsRedrawDue answers false, also for the open multi-bar rest, but the wish is kept. UpdateOverlay then goes on with the overlay, the toolbar and the roll as always. When the score is shown again, first tell EditorScreen, then redraw once when the flag of point (4) is set or IsRedrawDue now answers true: a changed voice sets only the second one. Each opened song gets a new EditorScreen, so set the switch right after it is made too, for a song that opens in the piano roll. Tests in EditorScreenTests, because no test can create EditorViewModel: score hidden, Edit one voice on, SetVoice(2): IsRedrawDue is false; shown again it is true, and the next Draw shows voice 1 faded and sets it back; score hidden, Multi-bar rests on, the cursor moved into a rest of four bars: IsRedrawDue is false, and after showing again the rest is open. Look once at the running app: only the piano roll shown, both settings on, Alt+2, back to the score: voice 1 is faded and the cursor is there; Alt+1, the cursor into a long rest and out again; then open a song that was last shown in the piano roll and do the same."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R15-S18-003 no longer happens. How to see it: In the code: with the view Roll, count the calls of EditorPage.DrawWindow while a note is added and while the song plays past the last bar of the window. In the app: set the view to Piano roll only, let a big song play and compare the processor time in the Task Manager at the page turns. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorScreenTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

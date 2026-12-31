@@ -1,0 +1,163 @@
+{
+ "id": "L22",
+ "round": "r10",
+ "checked": [
+  "All 89 planned repairs of the low findings of parts C05 and C07 (fixes.mjs L22, 1 to 89) read against the code of today (d56aaf70); none skipped.",
+  "12 of the 89 need a correction: R5-F17-002, R7-H07-004, R9-K19-003, R1-C05-012, R7-U03-002, R7-H01-003, R9-K16-001, R9-K01-002, R3-D06-002, R7-H10-006, R4-E11-014, R3-D14-004.",
+  "Compared among themselves, because they change the same method or text: R1-C05-018, R2-U07-004, R3-D01-009, R7-H07-004 (swing, groove); R6-G16-003, R9-K19-003 (split notes); R4-E10-003, R7-H04-001 (bend preview); R5-F17-002, R7-H10-007, R5-F05-005 (bend command); R3-D04-009, R6-G13-012, R6-G15-003 (arpeggio); R3-D04-008, R3-D04-011 (strum); R6-G08-008, R7-U03-002, R9-U03-003 (lyrics); R1-C05-013, R6-G12-001, R9-VU08-001 (moving a range); R7-H01-003, R9-K16-001, R3-D06-002, R9-K01-002 (lengths); R7-H10-006, R4-E11-013 (chord names); R3-D01-004, R1-VC07-001; R3-D14-004, R9-K13-005, R9-K03-004 (names of scales and chords).",
+  "Two cases counted over the real songs with the shared song reader: held bends that make Release fail, and grace notes with a tuplet."
+ ],
+ "already_known": [
+  "R1-C06-007: one refused bar stops Fix all (the same loop as in Fill with rests, other tool)",
+  "R4-E11-002: lyrics plan, built together with R7-U03-002",
+  "R2-B03-011: Split notes, Quantize, Swing and Groove after a grace note (start of the sound, not the tuplet length)",
+  "R1-C10-004: a grace note blocks edits of its bar in the piano roll"
+ ],
+ "not_checked": [
+  "Nothing was run: no app, no tests, no sound. All results come from reading the code and from the two counts.",
+  "Whether repairs that change only looks or sound please the eye and the ear.",
+  "The shared song reader was never held against a running alphaTab; the grace length 0 and the tuplet of grace notes were checked in the alphaTab source."
+ ],
+ "findings": [
+  {
+   "id": "R10-L22-001",
+   "area": "functional",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R5-F17-002 (Continue and Hold on several notes) leaves out Release: Release on two held notes after a bend ends in the box for unexpected problems and leaves a change that Undo cannot take back",
+   "problem": "Take a bent note that is held over two more tied notes, select both held notes, choose Bend and then Release. The first note is released, then the app stops with its box for unexpected problems. The half-made change stays in the song and is no undo step. The planned repair covers only Continue and Hold and says that the writing stays as it is, so this would remain.",
+   "proof": "1) src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:120-132 (Plan) looks at every note before anything is written: with note A bent to 4, note B held at 4 and note C tied to B, HeightFor gives 4 for B and 4 for C, so both are to be written. 2) src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs:91 (Apply) writes them one after the other. B gets the points 0:4 and 60:0. 3) src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:152 (Write) asks HeightFor(C) again. src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:219-220 (HeightFor) now finds the end value 0 at B and gives null, and '.Value' on it throws InvalidOperationException. 4) src/GuitarProWizard.Core/Editing/EditHistory.cs:78 (Do) does not catch it, and undoList.Add stands only at :95, so B stays changed without an undo step. 5) src/GuitarProWizard.App/App.xaml.cs:100 (OnUnexpectedError) shows the box. The Bend window tries the change on the music while it is open (src/GuitarProWizard.Core/Editing/ToolTrial.cs:46), so it can happen before OK. Continue and Hold do not throw, because they keep the end value. Counted with the shared song reader: 342 places in 91 real songs have such a chain, for example 'AC_DC-Back In Black-04-07-2026.gp', Lead Guitar, bar 49 (bend to 4, hold at 4, one more tied note).",
+   "how_to_see": "In that song select the held note and the tied note after it, choose Bend, kind Release. Or follow the five steps in the code.",
+   "root_cause": "The height is worked out twice, before and during the writing, and the first written note changes what the second one reads.",
+   "fix": "ADD TO SS-QB5-C07-C02 (R5-F17-002): 'The same for Release. Remember the height of each note while planning, and let Write use the remembered height; it never works it out from the song again. After a released note the pitch is back at the fretted note, so a later selected note tied to it has nothing to release: it is skipped and named with the sentence for no bend to continue, and an old hold or release that is left on it is taken off in the same step. Tests: a bend, a held note and one more tied note, Release on the last two in both orders of selection: no error, the first is released, the second is named and has no bend points, one Undo gives the old bytes; the same with a hold on both; the same in the trial of the open Bend window.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L22-002",
+   "area": "functional",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repairs of R7-H07-004, R9-K19-003 and others take the start of a note from TupletTime.StartInBar, which is wrong after a grace note written as a triplet; the piano roll already shows such bars too late",
+   "problem": "In some files a grace note carries the mark of a triplet. A grace note takes no time in the bar, but the helper that the piano roll uses counts it as a full triplet note. So the roll draws all notes after it a third of a beat too late, some even in the next bar. The planned repairs bring the same helper to Swing, Groove, Quantize, Split notes and other tools. There the notes after such a grace note would then be missed or cut at the wrong place.",
+   "proof": "1) src/GuitarProWizard.Core/Editing/PianoRoll/TupletTime.cs:13-17 (ExactDuration) gives a beat with a tuplet its written length without asking whether it is a grace note: an eighth in 3:2 gives 320. 2) alphaTab gives every grace beat the length 0 (AlphaTab.Model/Beat.cs, UpdateDurations), so TupletTime.cs:30 (StartInBar) adds 320 - 0 for it to every later note. 3) src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs:87 (Of) and src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs:240 (BeatStarts) use it today. 4) 'Black Sabbath - Fairies Wear Boots (ver 5 by amx360).gpx', Guitar, bar 115 in 4/4: grace notes with 3:2 stand before the notes at 0 and at 2880. The note at 480 is drawn at 800, and the last eighth at 3360 is drawn at 4000, behind the bar line at 3840. 5) With the planned repair, src/GuitarProWizard.Core/Editing/SwingCommand.cs:138 (IsOffBeat) would see the off-beat at 480 as 800 and not swing it; Groove and Quantize likewise. R9-K19-001, R9-K01-005, R7-H16-007, R9-VK19-001 and R4-E14-006 plan the same helper. Counted with the shared song reader: 34 such grace notes in 26 bars of 14 songs (.gp and .gpx), with 158 beats with notes after them in their bars. R1-C10-004 will open bars with grace notes for edits in the roll; the wrong starts would then be written into the song.",
+   "how_to_see": "Open that song, go to bar 115 of the guitar and compare the score with the piano roll: the notes of the roll stand to the right of their place.",
+   "root_cause": "The exact length of a tuplet beat was written for normal notes only; a grace note with a tuplet was not thought of.",
+   "fix": "ADD TO SS-QB7-C05-C01 (R7-H07-004): 'First repair the helper that all these tasks use: TupletTime.ExactDuration gives the tuplet length only when the beat is no grace note (GraceType None); a grace beat keeps its DisplayDuration, which is 0. Do this before R9-K19-001, R9-K19-003, R9-K01-005, R7-H16-007, R9-VK19-001, R4-E14-006 and R1-C10-004 use the helper. Tests: a bar with a grace eighth in 3:2 before the first note and another before beat 4: StartInBar and the piano roll give every note its DisplayStart, no note lies behind the bar line, the off-beat eighths swing, and Quantize says that no note moves; the groups 7:4, 9:8 and 13:8 stay as planned.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L22-003",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R1-C05-012 (Fill with rests) would let one bar with an incomplete triplet stop the filling of all other selected bars",
+   "problem": "The repair makes the filling of one bar refuse when an incomplete triplet stands in the middle of it. Fill with rests works through all selected bars and takes everything back as soon as one bar refuses. Today the other bars are filled; after the repair nothing would be filled when one such bar is in the selection.",
+   "proof": "src/GuitarProWizard.Core/Editing/FillRestsCommand.cs:34-42 (Apply) runs one FillBarCommand per short bar and calls Undo and returns at the first refusal. Example: bars 1 to 8 selected, bar 3 has two of three triplet eighths on beat 1 and three quarters behind them (320 ticks short), bar 6 lacks a quarter. Today bar 6 gets its rest. With the planned refusal for bar 3 the command takes back what it did and bar 6 stays short. The neighbour with the same loop, src/GuitarProWizard.Core/Editing/FixBarLengthsCommand.cs:100, is covered by R1-C06-007; Fill with rests is not named there.",
+   "how_to_see": "Read the loop of FillRestsCommand.Apply with a refusal for the first of two short bars.",
+   "root_cause": "The plan looks at the command for one bar and not at the tool that runs it for many bars.",
+   "fix": "ADD TO SS-QB-C05-C05 (R1-C05-012): 'In FillRestsCommand.Apply a bar whose FillBarCommand refuses is left as it is, the other bars are filled, and the message names the bars that were left out and why. Refuse only when no bar was filled. Test: two short bars, the first with an incomplete triplet in the middle, the second one quarter short: the second is filled, the first is named, one Undo.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L22-004",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R7-U03-002 (Lyrics) would throw away the new words of one verse when another verse in the same window changes nothing",
+   "problem": "The Lyrics window can write several verses at once. With the repair a verse whose words change nothing is refused, and one refusal takes back all verses. The window does not remember what was typed, so the new words of the other verse would be gone. Today they are written.",
+   "proof": "1) src/GuitarProWizard.Core/Editing/LyricsTool.cs:85-86 (ChangedVerses) calls a verse changed when its typed syllables differ from the song, also when only skips at the end or words without a note differ. 2) src/GuitarProWizard.Core/Editing/LyricsTool.cs:74-76 (Run) puts one SetLyricsCommand per verse into one EntryCommand. 3) src/GuitarProWizard.Core/Editing/NoteEntry.cs:21-25 (EntryCommand.Apply) takes back all steps when one is refused. 4) src/GuitarProWizard.Core/Editing/LyricsTool.cs:30 (ForgottenKeys): the text is never kept. Example: verse 1 gets new words, verse 2 changes from 'la la' to 'la la -'. Verse 2 changes no bar, so the planned 'These words change nothing.' refuses the whole run. The same happens when verse 2 only got more words than there are notes; then also the sentence that names the left-over words would be lost.",
+   "how_to_see": "Follow LyricsTool.Run with two changed verses, the second with one more lone hyphen at the end.",
+   "root_cause": "The new refusal is planned inside the command for one verse, but the window runs several of them as one step.",
+   "fix": "ADD TO SS-QB7-C07-C03 (R7-U03-002): 'LyricsTool.Run leaves out a verse whose words change nothing and writes the others; it refuses only when no verse changes anything. When words were left over because no note is left for them, the message or the refusal still names them. Tests: verse 1 with new words and verse 2 with one more lone hyphen at the end: verse 1 is written in one undo step; verse 2 alone with more words than notes: the sentence names the words left over.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L22-005",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R7-H01-003 (Lengthen by, Shorten by) asks for a test that contradicts its own rule: a half note shortened by 1/16 is exactly a double-dotted quarter",
+   "problem": "The repair changes only the case where two note values are equally close. One of its tests wants a half note shortened by 1/16 to become a dotted quarter. But the exact result is a double-dotted quarter, and the app gives that today. The test can pass only if a right result is made wrong.",
+   "proof": "src/GuitarProWizard.Core/Editing/LengthByCommand.cs:33 and :36-39 (ValidLengths) hold the lengths with two dots too. A half is 1920 ticks, less 240 is 1680, and a quarter with two dots is 960 + 480 + 240 = 1680. src/GuitarProWizard.Core/Editing/LengthByCommand.cs:77 (LengthFor) finds it with the distance 0, so there is no tie; the dotted quarter (1440) is 240 away. A real tie when shortening is a quarter less 1/64: 900 lies 60 from 960 and 60 from 840 (an eighth with two dots). Today the quarter wins because it has fewer dots.",
+   "how_to_see": "Work out 1920 - 240 and look for the value in ValidLengths.",
+   "root_cause": "The lengths with two dots were forgotten when the test was written.",
+   "fix": "ADD TO SS-QB7-C05-C02 (R7-H01-003): 'Replace the test for the half note. A half shortened by 1/16 stays a quarter with two dots, as today, because that is exact. The test for a tie when shortening is a quarter shortened by 1/64: it becomes an eighth with two dots.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L22-006",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R9-K16-001 (Shorten by on very short notes) would also stop Lengthen by on a 1/128 note",
+   "problem": "The repair says that a note shorter than 1/64 keeps its own length. It does not limit this to shortening. Then Lengthen by would do nothing on such notes, although it works today.",
+   "proof": "src/GuitarProWizard.Core/Editing/LengthByCommand.cs:72-79 (LengthFor) serves both directions. A 1/128 note (30 ticks) lengthened by 1/8 gives 30 + 480 = 510, and the closest value is an eighth (480); that is written today. With 'return the note's own length when it is below a 1/64 already', IsChanged at :83 is false and :64-66 (Apply) refuses with 'No selected note changes with this amount.'",
+   "how_to_see": "Follow LengthFor for a 1/128 note with longer = true and the planned line.",
+   "root_cause": "The sentence for the score leaves out the words \"when shortening\", which the sentence for the piano roll has.",
+   "fix": "ADD TO SS-QB9-C05-C04 (R9-K16-001): 'In LengthFor of the score this holds only when shortening. Test: a 1/128 note lengthened by 1/8 still becomes an eighth.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L22-007",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repairs of R9-K01-002 and R3-D06-002 (very short and very long notes) would end in a wrong sentence in Shorten notes, and one refusal stands where nothing can refuse",
+   "problem": "Shorten notes replaces every reason by the sentence 'This note is already a 1/64 note, the shortest length.' After the repairs a double-dotted 1/32 note would get this sentence, which is not true. A note of four whole notes would get it too and could not be made shorter. A third planned refusal is put into a step that cannot refuse.",
+   "proof": "1) src/GuitarProWizard.Core/Editing/RhythmCommands.cs:526-532 (ScaleLengthsCommand.Check) throws away the words of CheckLength. The planned new sentence for two dots on a 1/64 is therefore never shown for Halve on a double-dotted 1/32. 2) R3-D06-002 lets 'one length shorter' go from 4 wholes to 2 wholes. The value for 2 wholes is -2, and src/GuitarProWizard.Core/Editing/RhythmCommands.cs:229 (CheckLength) refuses everything below a whole note, so :531 says that the note is already a 1/64. 3) R9-K01-002 says 'Resize refuses': src/GuitarProWizard.Core/Editing/RhythmCommands.cs:239 (Resize) returns nothing and runs while the beats are being changed, after the checks.",
+   "how_to_see": "Follow ScaleLengthsCommand.Check for a 1/32 with two dots and for a note with the duration -4, both with longer = false.",
+   "root_cause": "The two plans change the rule but not the caller that turns every refusal into one fixed sentence.",
+   "fix": "ADD TO SS-QB9-C05-C01 (R9-K01-002): 'ScaleLengthsCommand.Check hands on the new sentence about two dots on a 1/64 instead of its fixed one. The refusal for freed time that cannot be written stands in Check, before any beat is changed, not in Resize. Test: Halve on a 1/32 with two dots gives the sentence about the dots.' ADD TO SS-QB-C05-C07 (R3-D06-002): 'ScaleLengthsCommand.Check accepts two whole notes as the result of one length shorter. Test: a note of four wholes in 16/4 becomes two wholes and leaves two wholes of rest, with undo.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L22-008",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R7-H10-006 (chord box above a rest) opens the window on a rest, but OK would still be refused",
+   "problem": "The repair lets the Chord box window open on a written rest. The command behind OK still takes only beats with notes. The user would fill in the whole box and then read that a chord box goes on a beat with notes.",
+   "proof": "src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:208 is the only place the plan names for the box. OK runs SetChordBoxCommand: src/GuitarProWizard.Core/Editing/ChordCommands.cs:353 (Apply) keeps only beats with notes, and :390-392 (CheckBeats) refuses with 'A chord box goes on a beat with notes. Select a beat with notes.' Two tests hold today's rule and are not named in the plan: tests/GuitarProWizard.Tests/Editing/ChordBoxTests.cs:133 (ABeatWithNoNotes_IsRefused_AndOtherBeatsOfTheSelectionGetTheBox) and the end of Cancel_WritesNothing_AndARestIsRefusedWithASentence in tests/GuitarProWizard.Tests/Editing/ChordBoxWindowTests.cs:206. R4-E11-013 (SS-QB-C07-C02) changes the same SetChordNameCommand and speaks of 'every beat with notes', which would shut rests out again.",
+   "how_to_see": "Follow OK of the window for a selected quarter rest into SetChordBoxCommand.Apply.",
+   "root_cause": "The plan names the window and forgets the command that it runs.",
+   "fix": "ADD TO SS-QB7-C07-C05 (R7-H10-006): 'SetChordBoxCommand takes the same beats as the window: every beat that is not empty space. Its sentences become: A chord box goes on a note or a rest; and for skipped beats: N beats are empty space and got no chord box. Change the two tests that hold the old rule (ChordBoxTests.ABeatWithNoNotes and the last step of ChordBoxWindowTests.Cancel_WritesNothing) and add: a box on a rest is written, survives a round trip and goes with Undo. R4-E11-013 changes the same command for names: there too it is every beat that is not empty space, not every beat with notes.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L22-009",
+   "area": "language",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R4-E11-014 (Chord progression, voicing that cannot be played) would say the same sentence once more, because OK already says it for every chord",
+   "problem": "The plan says that Chord progression never tells the user that another voicing was used. That is true for the preview only. After OK the sentence is shown already, once for every chord. The repair would add it one more time.",
+   "proof": "src/GuitarProWizard.Core/Editing/ChordCommands.cs:166-171 and :195 (ChordBuilderCommand.Apply) put the sentence of FallbackNote into the message. src/GuitarProWizard.Core/Editing/ProgressionCommand.cs:46-59 (Apply) joins the messages of all chords with spaces. Drop 3 needs four notes (src/GuitarProWizard.Core/Pitch/ChordVoicings.cs:73), so I-vi-IV-V in triads gives '(as Guitar shape: Drop 3 cannot be played here)' four times. src/GuitarProWizard.Core/Editing/ProgressionTool.cs:72 (Run) puts the notes of the plan in front, which would make five.",
+   "how_to_see": "Follow ProgressionTool.Run with four triads and the voicing Drop 3.",
+   "root_cause": "The messages of the single chords were overlooked.",
+   "fix": "ADD TO SS-QB-C05-C16 (R4-E11-014): 'The note goes into the preview only, not into what Run adds. ProgressionCommand keeps each different message once. Test: four triads with Drop 3 say the sentence once in the preview and once after OK.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L22-010",
+   "area": "language",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R3-D14-004 (note names of scales) leaves open what happens when both spellings are equally good, as in C minor pentatonic, which is right today",
+   "problem": "For scales that do not have seven notes the plan picks the side with fewer clashes of the same letter. For the most used guitar scales both sides are equal. Then it is left to chance whether C minor pentatonic keeps its right names or becomes C D# F G A#.",
+   "proof": "C minor pentatonic (src/GuitarProWizard.Core/Pitch/ScaleTable.cs:68) is C Eb F G Bb or C D# F G A#: no letter twice on either side. G minor pentatonic is the same. C Blues (:69) is C Eb F Gb G Bb or C D# F F# G A#: one clash on each side. src/GuitarProWizard.Core/Editing/ChordFit.cs:69 (UsesFlats) chooses the flats for all three today, which is right, and src/GuitarProWizard.Core/Editing/ScaleText.cs:42-46 (NoteNames) uses it. The planned rule has no word about equal sides, and none of its tests has such a scale.",
+   "how_to_see": "Write down both spellings of C minor pentatonic and count the letters that stand twice.",
+   "root_cause": "The rule was made from scales in which one side is better.",
+   "fix": "ADD TO SS-QB-C07-C02 (R3-D14-004): 'When both sides have the same number of clashes, keep today's choice (ChordFit.UsesFlats). Tests: C minor pentatonic is C Eb F G Bb, G minor pentatonic is G Bb C D F, C Blues is C Eb F Gb G Bb.'",
+   "open_task": null
+  }
+ ]
+}

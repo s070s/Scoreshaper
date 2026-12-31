@@ -1,0 +1,166 @@
+{
+  "id": "H10",
+  "round": "r7",
+  "checked": [
+    "Full list of the refusal and 'Skipped' sentences in src/GuitarProWizard.Core/Editing about notes, rhythm, strings, playing marks, chords, texts and lyrics: RhythmCommands, VoiceFlow, NoteEntry, NoteCommands, PitchCommands, TuningCommands, ClipboardCommands, SkipRules, NoteEffectCommand, Bend, Slide, Hammer-on, Harmonic, Trill, Tremolo, Whammy, grace notes, beat marks, fingering, drum marks, Refret, Remap, Chord builder, Chord name, Chord box, Lyrics, Text, Arpeggio, Strum, Split notes, Map to subdivision, Quantize, Humanize, Swing, Displace family, Melodic, Harmonize, Details panel, and the roll's versions of the same marks",
+    "Counted with small scripts over all 1,162 songs of the input folder (201 .gp, 82 .gpx, 879 older), none unreadable: bends (1,002 songs), bends on held notes (351), bends on notes under 1/16 (102), slides (898), slides and hammer-ons without a target in reach, harmonics (591), held harmonics (339), trills (83), held trills (38), tremolo (116), grace notes (677), ties (1,151), ties inside chords (1,107), tuplets (1,014), unequal tuplets (518), incomplete tuplets (186), 1/128 notes (13), overfull bars (56), short bars (133), chord names on rests (17), texts on rests (220), drum ties (380), frets above 24 (225)",
+    "Slides too far on for a Guitar Pro file (77 songs) and slides with no next note (90 songs): the sentence is true, names a way out and follows E2-0070 and E2-0483; no finding",
+    "Tremolo, whammy, grace note, fingering, text and lyrics refusals: the words fit the cases found in the songs, apart from what is listed under already_known",
+    "Refret leaves held notes and harmonics where they are: written in the guide, so not a finding",
+    "Bend only on the first note of a tie (E2-0039), no bend under 1/16 (E2-0464), hammer-on only on one string (E2-0489): owner decisions, not reported"
+  ],
+  "already_known": [
+    "R1-C05-005", "R1-C05-006", "R1-C05-017", "R1-C06-013", "R1-C08-012", "R1-C09-004", "R1-C10-004", "R1-C10-014",
+    "R2-B03-001", "R2-B03-002", "R2-B03-004", "R2-B03-006", "R2-B03-007", "R2-B03-008", "R2-B03-009", "R2-B03-014", "R2-B03-015",
+    "R2-B05-001", "R2-B11-006", "R2-B15-008", "R2-B15-009", "R2-U04-002", "R2-U06-004", "R3-D06-002", "R3-D15-005",
+    "R4-E07-002", "R4-E08-003", "R4-E08-004", "R4-E08-008", "R4-E10-002", "R4-E11-013", "R5-F01-001", "R5-F01-004", "R5-F05-004", "R5-F05-005",
+    "R5-VF03-001", "R6-G03-001", "R6-G03-003", "R6-G08-004", "R6-G16-001", "R6-U06-001", "R6-U09-001"
+  ],
+  "not_checked": [
+    "Nothing was run: each sentence was matched to the songs by reading the command and counting the notes that meet its condition, not by pressing the command in the app",
+    "The counts come from own small readers of the song files; a few places may be counted differently by alphaTab (grace notes and tuplets with rests above all)",
+    "Refusals that depend on the hand position or a free string (chord builder, Refret, transposing on an existing string) were judged from the code; how often they appear in real songs was not counted",
+    "Whether a quarter and eighth triplet drawn in the piano roll looks right on the page: read in LayoutWriter and TupletCells only",
+    "Refusals of tools for tracks, bars, tempo, structure and files: outside this probe"
+  ],
+  "findings": [
+    {
+      "id": "R7-H10-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A triplet of a quarter and an eighth, the shuffle rhythm, cannot be written with the score tools",
+      "problem": "Shuffle and swing riffs are often written as a long and a short note under one triplet bracket: a quarter and an eighth. In the score there is no direct way to write it. Select a quarter and an eighth and press the triplet button: 'Select whole groups of 3 notes in a row with the same length'. Make three equal triplet notes first and join two of them: 'This beat is part of a tuplet, so its length cannot be changed here.' Changing one of them to a quarter gives the same answer. No sentence names a way out. What remains is the piano roll with a triplet grid, copying such a group from elsewhere, or two tied eighths that only sound the same. Of the 1,162 real songs, 518 hold tuplets with unequal lengths; 373 hold this very long and short triplet with both notes sounding, 18,024 times (for example Metallica - The Four Horsemen (ver 4 by darkdays420).gp5, 1,414 times).",
+      "proof": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1041-1047 (TupletCommand.CheckGroups): oneLength asks that every selected beat has the same Duration and Dots, and the count must be a multiple of the tuplet number, so a quarter and an eighth are refused. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:211-215 (RhythmCommand.Check) refuses every beat with a tuplet; src/GuitarProWizard.Core/Editing/RhythmCommands.cs:726 (JoinCommand) does not override Check, and SetLengthCommand (:485-488), DotCommand (:508-511) and ScaleLengthsCommand (:526-534) call it. src/GuitarProWizard.Core/Editing/EditorToolbar.cs:97-106 (TupletStep) offers nothing else. The rest of the app knows such groups: src/GuitarProWizard.Core/Editing/PianoRoll/TupletCells.cs:45-46 names 'three eighths, or a quarter and an eighth, in 3:2' as one group, and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:207-218 (AddTuplet) writes a note over two places as one quarter. docs/manual/guide.md:411-412 says that Join makes the selected notes in a row one note, without this limit.",
+      "how_to_see": "New 4/4 song: write three eighths, press the triplet button, select the first two and choose Join. Or write a quarter and an eighth, select both and press the triplet button. Both are refused.",
+      "root_cause": "Making a tuplet counts beats instead of adding up their lengths, and the length commands treat every tuplet beat as fixed.",
+      "fix": "In TupletCommand.CheckGroups take the selected beats one after the other until their written lengths add up to the tuplet number times the shortest one (the rule of TupletCells.TryClose) and accept such groups; in Change work out the gap from the sum of the group. In JoinCommand allow beats of one tuplet group when the sum of their written lengths is one written value; the joined beat keeps the tuplet numbers. Use the shared group rule that the fix of R2-B03-007 asks for. When nothing is selected, keep today's three equal notes. Tests in RhythmCommandTests: quarter and eighth, eighth and quarter, and two such groups in a row become triplets with a full bar; Join of the first two of three triplet eighths gives a quarter and an eighth; undo; a Guitar Pro round trip."
+    },
+    {
+      "id": "R7-H10-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "One tuplet note in the selection stops a length change for all selected notes, and the sentence does not say where it is",
+      "problem": "Select a riff, a few bars or a whole track and choose a length, a dot, Halve or Double lengths, Split or Join. When one selected note is part of a triplet, nothing at all changes, and the sentence reads 'This beat is part of a tuplet, so its length cannot be changed here.' It speaks of 'this beat', but many are selected, and it names no bar. The user has to search for the triplet, take it out of the selection and try again until the next one is met. The same happens with a single 1/64 note when lengths are halved and a single 1/1 note when they are doubled. Most other tools change what they can and list the rest with bar and beat. 1,014 of the 1,162 real songs have tuplets, and nearly half of all tracks with notes (3,431 of 7,378); 1/64 notes stand in 224 songs.",
+      "proof": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs:71-78 (RhythmCommand.Apply): the first beat whose Check gives a sentence ends the whole command. :211-215 (Check) gives the tuplet sentence without a bar. :526-534 (ScaleLengthsCommand.Check) gives 'This note is already a 1/64 note, the shortest length.' or the 1/1 sentence, also without a place, and says 1/64 for a 1/128 note too (13 songs). :697-705 (SplitCommand.Check) does the same. src/GuitarProWizard.Core/Editing/EditorToolbar.cs:88 (ScaleLengths) hands over the whole selection. The usual way is src/GuitarProWizard.Core/Editing/SkipRules.cs:101-109 (SkipReport.Sentence), which names bar and beat of what was left.",
+      "how_to_see": "Open a song with a triplet in bar 3. Select bars 1 to 4 and choose the Note menu line that halves the lengths. Nothing changes and the message names no bar.",
+      "root_cause": "The rhythm commands refuse as a whole; the shared skip report came later and was not used for them.",
+      "fix": "In RhythmCommand.Apply collect the beats that Check refuses when more than one beat is selected. For SetLength, Dot, ScaleLengths and Split change the others and add a SkipReport sentence with bar and beat (reasons Tuplet, and a new 'already the shortest or longest length'). When every beat is refused, give only the report. For Join refuse as today, but name bar and beat. A single beat under the cursor keeps today's sentence. Tests: four bars with a triplet in bar 3 are halved except the triplet and the message names bar 3; one 1/64 note among eighths; all beats in a triplet: refused, no undo step.",
+      "question": {
+        "text": "What should a length change do with a selection that holds a tuplet?",
+        "options": ["Change the other notes and name the tuplets it left", "Refuse as today, but name the bars"],
+        "chosen": "Change the other notes and name the tuplets it left",
+        "why": "The note and mark tools work that way already, so users know it, and one Undo takes it back.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R7-H10-003",
+      "area": "language",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Select both notes of the tie' and 'Select the whole tuplet' are wrong advice in most tools that say them",
+      "problem": "When a tool leaves out a held (tied) note, the message ends with 'Select both notes of the tie, or untie them first (L).' For a tuplet it says 'Select the whole tuplet, or make its notes plain first'. In Chord builder, To trill, Harmonic, Chord to arpeggio, Chord to strum with a rhythm, Split notes and Map to subdivision it does not matter whether both notes or the whole tuplet are selected: these tools always leave them out. Whoever follows the advice gets the same message again. A test even holds this: a whole bar is selected, both notes of the tie are in it, and the expected text still says 'Select both notes of the tie'. Ties inside chords are in 1,107 of the 1,162 real songs, tuplets in 1,014. For single tools the same wrong advice was found before (R2-B15-008, R4-E08-004, R4-E08-008); their repairs do not touch these.",
+      "proof": "src/GuitarProWizard.Core/Editing/SkipRules.cs:212-213 (FixFor) has one fixed sentence per reason for every tool. Tie: src/GuitarProWizard.Core/Editing/ChordCommands.cs:57 (CanTakeChord) refuses every beat with a tied note, selected or not; src/GuitarProWizard.Core/Editing/HarmonicCommand.cs:62-65 (WhyNot); src/GuitarProWizard.Core/Editing/TrillCommand.cs:44 with src/GuitarProWizard.Core/Editing/PitchCommands.cs:521-525 (MovePlanner.CheckMovable); src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:78 (Plan) for the notes it takes out; src/GuitarProWizard.Core/Editing/PianoRoll/RollChordStamp.cs:249-252 and src/GuitarProWizard.Core/Editing/PianoRoll/RollMarkCommand.cs:126-129. Tie and tuplet: src/GuitarProWizard.Core/Editing/SkipRules.cs:139-157 (CutReasonFor), used by src/GuitarProWizard.Core/Editing/BeatSplitting.cs:122 (CanCut) and :209, and by src/GuitarProWizard.Core/Editing/MapSubdivisionCommand.cs:118. Tuplet: src/GuitarProWizard.Core/Editing/QuantizeCommand.cs:226 (IsPlain) and :241. Only src/GuitarProWizard.Core/Editing/RemapCommands.cs:203 (IsMovable) really takes a tie when all its notes are selected. The test: tests/GuitarProWizard.Tests/Editing/ChordPlacementTests.cs:117-127 (TiedBeats_AreSkippedAndListed_WhileTheOtherBeatsAreBuilt).",
+      "how_to_see": "Tie two notes, select both, open Chord builder and press OK. The message tells you to select both notes of the tie.",
+      "root_cause": "The advice was written for the pitch tools and is given out by reason alone, without a look at which tool speaks.",
+      "fix": "In SkipRules.FixFor give the short advice that is true everywhere: 'Untie them first (L).' and 'Make its notes plain first (the tuplet button again).' Let the callers of the pitch tools (SkipReport.ForPitchChanges) add 'Select every note of the tie' only when a note of that tie is not selected. Change the expected texts in ChordPlacementTests, SkipRulesTests and PitchCommandTests. New test: for each of the tools above a fully selected tie and a fully selected triplet; the message must not ask to select more."
+    },
+    {
+      "id": "R7-H10-004",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A held (tied) note cannot get a harmonic or a trill, and a held harmonic cannot be changed or taken off",
+      "problem": "A harmonic that rings on over the bar line, or a trill over two tied notes, is common guitar writing. ScoreShaper leaves such notes out, also when all notes of the tie are selected: 'Skipped 2 beats with a tied note'. None in the Harmonic window does not take a harmonic off a held note either. The way round is to take every tie off, set the mark and tie the notes again. 339 of the 1,162 real songs have harmonics held by a tie, 3,162 notes in all (Pearl Jam-Jeremy-04-27-2026.gp has 139), and 38 songs have held trills. The guide names no such limit for harmonics or trills.",
+      "proof": "src/GuitarProWizard.Core/Editing/HarmonicCommand.cs:61-65 (WhyNot): any note with a tie before or after it gives SkipReason.Tied, whatever is selected and also for the kind None; src/GuitarProWizard.Core/Editing/PianoRoll/RollMarkCommand.cs:125-129 (WhyNot) has the same rule in the piano roll. src/GuitarProWizard.Core/Editing/TrillCommand.cs:44 (Plan) asks MovePlanner.CheckMovable, src/GuitarProWizard.Core/Editing/PitchCommands.cs:521-525, which refuses tied notes; a trill does not even change the fret or the string (src/GuitarProWizard.Core/Editing/TrillCommand.cs:53-59, Write). The comment in HarmonicCommand gives the reason: 'changing one piece would break the tie'. That holds for one piece, not for the whole tie, which src/GuitarProWizard.Core/Editing/SkipRules.cs:172 (TieOf) can find and src/GuitarProWizard.Core/Editing/RemapCommands.cs:203 (IsMovable) already handles.",
+      "how_to_see": "Write a note on fret 12, tie the next one to it, select both and choose Technique, Harmonic..., Natural. Both beats are skipped.",
+      "root_cause": "The rule 'never change one part of a tie' was built as 'never touch a tied note'.",
+      "fix": "HarmonicCommand and RollMarkCommand: when a selected note is part of a tie, take the whole tie (SkipRules.TieOf), work out one place for its first note and write the same fret, kind and value on every note of the tie; return their beats from AlsoTouched so Undo brings them back. TrillCommand: drop the tie from the check and write the second note and the speed on every note of the tie. Tests: natural harmonic on and off for a tie of two and of three notes, also over a bar line, from the first and from the second note; a trill on a tied pair; the tie is still there after a Guitar Pro round trip; Undo gives the same bytes."
+    },
+    {
+      "id": "R7-H10-005",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "One harmonic in the copied music stops the whole paste on a track with another tuning or capo",
+      "problem": "Copy a few bars from one guitar and paste them on a guitar in another tuning, with another capo or with seven strings. If one of the copied notes is a harmonic, nothing is pasted: 'Bar 5 has a harmonic, which cannot go to a track with other strings.' That is not true as a rule: a harmonic at fret 12, 7 or 5 can often be played on the other track, on the same or a neighbouring string, and otherwise the note could be pasted as a plain one. No way out is named. 527 of the 1,162 real songs have harmonics and tracks with more than one tuning. The owner decided for the neighbouring case (E2-0502, another string) that a harmonic stays when there is a place for it and is otherwise dropped and named.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:479 (PasteCommand.Write) calls PlaceOnStrings when tuning, capo or string count differ. src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:540-543 (PlaceOnStrings): the first beat with a note that is not plain (src/GuitarProWizard.Core/Editing/PitchCommands.cs:37, StaffPitch.IsPlain: any harmonic) ends with the sentence, without a look at the strings, and :254-258 (Apply) undoes the whole paste. The sounding pitch of each note is in the copy (:15, ClipBeat.Pitches), and src/GuitarProWizard.Core/Editing/HarmonicCommand.cs:71-92 (PlaceOf) can work out a harmonic place for a sounding pitch. docs/manual/guide.md:543-544 says that a pasted note goes on a string that plays the same note and that the paste is refused when that is not possible.",
+      "how_to_see": "Two guitar tracks, the second in drop D. Write a natural harmonic at fret 12 on the G string of the first (the G string is the same on both), copy the bar and paste it on the second track. It is refused.",
+      "root_cause": "The string search works with plain frets only, and harmonics were shut out instead of being given a place.",
+      "fix": "In PlaceOnStrings handle harmonics first: when the note's own string has the same open pitch on the target, keep string, fret and harmonic; else look for a free string where a harmonic of that kind sounds the copied pitch (the search of HarmonicCommand.PlaceOf in one shared helper); else make it a plain note at the copied pitch and count it. Say it after the paste, as the chord boxes do: '1 harmonic became a plain note: bar 5'. Refuse only when the plain note has no string either. Tests in ClipboardTests: harmonic on an unchanged string, on a string tuned lower, one with no place; the sounding pitches are the same as in the copy; Undo."
+    },
+    {
+      "id": "R7-H10-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A chord name above a rest cannot be changed or deleted",
+      "problem": "In Guitar Pro songs a chord name can stand above a rest, for example where the band stops. ScoreShaper shows it, but Chord name answers 'A chord name goes on a beat with notes. Select a beat with notes.', also when you only want to correct or delete the name. There is no other tool for it. The code gives as reason that a save would drop the name, but the guide says the opposite, and the writer keeps it. 17 of the 1,162 real songs have 90 such names (Pink Floyd - Time (ver 4 by Rock Glenn).gp5 has 21, Dream Theater - Voices (ver 4 by necropersa).gp5 has 15).",
+      "proof": "src/GuitarProWizard.Core/Editing/ChordNameTool.cs:72-76 (SetChordNameCommand.Apply) keeps only beats with notes and refuses when none is left, also for an empty name (delete). Its comment at :50-51 says 'the writer would drop their name'. alphaTab's GpifWriter writes the chord of any beat that has one, without asking for notes (ss-audit/alphatab/AlphaTab.Exporter/GpifWriter.cs:542-544), and docs/manual/guide.md:711 and :1195 say that chord names on a written rest are kept. src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:208-212 refuses the chord box in the same way. The window is even filled with the name it will not change (src/GuitarProWizard.Core/Editing/ChordNameTool.cs, StartWith).",
+      "how_to_see": "Open Pink Floyd - Time (ver 4 by Rock Glenn).gp5, put the cursor on a rest with a chord name above it, choose Note, Chord name..., empty the box and press OK.",
+      "root_cause": "The tool treats a written rest like empty space, which really loses its name in a save.",
+      "fix": "In SetChordNameCommand take every beat that is not empty space (beat.IsEmpty false) for writing and deleting, and skip only empty space; correct the comment and the sentence ('A chord name goes on a note or a rest'). Let ChordNameTool.Preview count the same beats. In ChordBoxWindowState allow a written rest too. 'From notes' and 'Then go to the next beat with notes' stay as they are. Change ChordNameTests.ABeatWithOnlyARest_IsRefused: a written rest takes, changes and loses a name and keeps it in a round trip; empty space is still refused. Add the words to the guide's line about Chord name.",
+      "question": {
+        "text": "Should a new chord name be allowed on a rest, or only changing and deleting one that is there?",
+        "options": ["Allow all three", "Only change and delete"],
+        "chosen": "Allow all three",
+        "why": "Guitar Pro allows it, the save keeps it, and one rule is easier to understand.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R7-H10-007",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "One 1/32 note or grace note in the selection stops Bend for all selected notes",
+      "problem": "Select a lick and choose a bend. When one selected note is shorter than 1/16, no note gets the bend: 'A bend needs a note of 1/16 or longer; the note in bar 7 beat 3 is a 1/32 note.' Only the first such note is named, so after taking it out the next one may be reported. A grace note is called a 1/32 note, although nobody wrote one. All other reasons in the same tool leave out only the notes that do not fit and list them. That a short note takes no bend is decided (E2-0464); that the rest of the selection gets nothing is not, and the general rule is to apply a mark where it works and name the rest (E2-0017). 102 of the 1,162 real songs have bends on notes under 1/16, and 677 have grace notes, which lie in many selections.",
+      "proof": "src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:104-108 (RefusalFor): the first beat with a Duration above Sixteenth gives a sentence; src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs:63-67 (Apply) then refuses the whole run before anything is planned. A grace note is a beat of its own with a length of 1/32, so it is caught too, although src/GuitarProWizard.Core/Editing/SkipRules.cs:214 has a sentence for grace notes. Notes after a tie are skipped one by one in the same class (:127-130, Plan).",
+      "how_to_see": "Write two quarters and a 1/32 note, select all three, choose Bend, Full and OK. The quarters stay without a bend.",
+      "root_cause": "The length limit was put into the check for the whole run, where only track kinds belong.",
+      "fix": "Move the length check from RefusalFor to Plan and SkipReasonFor: a new reason 'shorter than 1/16' with the advice 'Make the note 1/16 or longer', and SkipReason.Grace for grace notes. When every selected note is too short the report is the refusal. Tests: two quarters and a 1/32 note give two bends and a message naming the third; a grace note before a quarter; only short notes: refused, no undo step. The open task about bends on grace notes is not touched."
+    },
+    {
+      "id": "R7-H10-008",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A longer note is refused with 'switch insert mode off' although insert mode is off",
+      "problem": "A half note is tied into a quarter-note triplet that fills the rest of a 4/4 bar. Give the half note a dot. The triplet no longer fits, it may not be cut, and the note tied to it has to stay beside it, so the change is refused. The message is 'A tied note cannot be pushed here without a tie over the bar line: switch insert mode off.' Insert mode is not on, so the advice cannot be followed, and nothing names the bar or the triplet. In the 1,162 real songs a held note that starts the bar and is tied into a tuplet occurs in 164 songs, 947 times; the sentence comes when that note is made so long that the tuplet does not fit any more.",
+      "proof": "src/GuitarProWizard.Core/Editing/VoiceFlow.cs:18 (TieDoesNotFit) is one sentence for both users of the class: typing in insert mode (src/GuitarProWizard.Core/Editing/NoteEntry.cs:75, VoiceFlow.For) and every longer length or dot (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:103 and :162, Push, VoiceFlow.ForLengths), which does not look at insert mode. Worked through: the dotted half takes 2,880 of 3,840 ticks, the triplet group needs 1,920; VoiceFlow.cs:218 (Place) takes the tied note back into the queue, placed is empty, :221 returns TieDoesNotFitBar and :97 (Plan) gives the sentence. RhythmCommand.Push does not untie first, because only a shorter note releases its tie.",
+      "how_to_see": "4/4 bar with insert mode off: a half note, then a quarter-note triplet whose first note is tied to it. Put the cursor on the half note and press the dot button.",
+      "root_cause": "The sentence was written for insert mode and stayed when length changes began to use the same push.",
+      "fix": "Let VoiceFlow build the sentence from cutsNotes (true for a length change): 'Bar 3: the note is tied into a tuplet that no longer fits the bar. Untie it first (L).' Keep the insert mode sentence for typing, with the bar in front. NotPushable stays, it is reached only from typing. Test in the push tests of RhythmCommandTests: the example above gives the new sentence and changes nothing."
+    },
+    {
+      "id": "R7-H10-009",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Slides and hammer-ons to a later note of the next bar are gone as soon as a song is opened, and nothing says so",
+      "problem": "The Slides tool explains that a Guitar Pro file keeps a slide only to a note in the same bar or on the first beat of the next bar. The same limit works on songs you open: a slide or hammer-on at the end of a bar whose next note on that string comes later in the next bar is dropped while the song is read. It is not drawn, not played, and a save writes the song without it. The check after a save cannot notice it, because it compares with the song as it was read. The guide lists what a Guitar Pro save does not keep, but not this. In the 1,162 real songs this takes 573 marks with a next note in reach out of 118 songs (for example Black Sabbath - Iron Man (ver 3 by jessew).gp4, bar 18).",
+      "proof": "ss-audit/alphatab/AlphaTab.Model/Note.cs:783-790 (Finish) clears IsHammerPullOrigin and :797-806 sets SlideOutType to None when no next note is found; :1025-1037 (NextNoteOnSameLine) follows Beat.NextBeat. ss-audit/alphatab/AlphaTab.Model/Voice.cs (Finish and _chain) links the beats of a bar only when that bar is finished, bar by bar, so from the last beats of a bar only the first beat of the next bar can be reached. The app knows it: src/GuitarProWizard.Core/Editing/SlideCommand.cs:57-60 (IsKeptByGuitarPro) describes the reader that way. src/GuitarProWizard.Core/Loading/ScoreReader.cs (Import) runs drum, bend and key repairs after reading, none for these marks, and gives no notice. docs/manual/guide.md:1180-1198 (What a Guitar Pro save keeps) does not mention it.",
+      "how_to_see": "Open Black Sabbath - Iron Man (ver 3 by jessew).gp4 in Guitar Pro and in ScoreShaper and compare the slide on the tenth beat of bar 18 of the Tony Iommi track (fret 7; the next note on that string is on the third beat of bar 19).",
+      "root_cause": "alphaTab looks for the target note before the next bar is linked, and the app tells the limit only when you set a slide, not when you open a song.",
+      "fix": "Add one line to 'What a Guitar Pro save keeps' in the guide: slides, hammer-ons and pull-offs go only to a note in the same bar or on the first beat of the next bar; others in a song you open are left out. Test: a guide test that looks for the line, beside the ones for the other limits. The app's own reader of .gp files (open tasks SS-PERF-RDR) should not try to be better here on its own, because the next read of the saved file would drop the mark again.",
+      "question": {
+        "text": "Should ScoreShaper only explain this limit, or bring the marks back when it opens a song?",
+        "options": ["Explain it in the guide", "Read the marks again from the file and put them back"],
+        "chosen": "Explain it in the guide",
+        "why": "The mark would be lost again at the next save and open, because the same reader is used, and the older file formats would need a reader of their own.",
+        "owner_question": false
+      }
+    }
+  ]
+}

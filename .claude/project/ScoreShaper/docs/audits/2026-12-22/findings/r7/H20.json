@@ -1,0 +1,97 @@
+{
+  "id": "H20",
+  "round": "r7",
+  "checked": [
+    "All 19 files of the list read from the first to the last line: EmptySpaceFile, TempoTool, EditorExport, EditorPrint, SongParts, HumanizeTool, TechniqueMenu, GeneratorSpan, CleanUpCommand, SetStavesCommand, FillRestsCommand, JoinSplitBarCommands, SpokenCursor, RollMidiExport, RollNote, RollChangeCommand, RollLaneGestures, EditorView.xaml, PianoRollView.xaml",
+    "The parts of the code they lean on: BarRules, BeatSnapshot, BarCommands, RhythmCommands, BeatChunker.RestPieces, TrackCommands (delete and undo), EditorScreen (tracks that left), SongSaver, EditorBackups, RollModel, RollOutOfScale, and alphaTab's readers, its Guitar Pro writer, Voice, Bar and the drawing of second voices",
+    "Counted on the 1,162 songs of the input folder with a reader of the files: unused second voices that are as long as the bar, short and overfull bars, gaps that no rest length fits, tracks with two staves, rests with a text, chord name or sound change that a bar split would cut, notes outside the best fitting scale per track, grace notes before the first beat",
+    "All 54 technique ids of TechniqueMenu exist in EditorTools",
+    "Undo of Split bar, Join bars, Two staves and Delete track followed by reading"
+  ],
+  "already_known": [
+    "R1-C06-011",
+    "R1-C06-015",
+    "R1-C06-016",
+    "R1-C05-012",
+    "R1-C09-017",
+    "R1-C10-009",
+    "R1-C14-003",
+    "R1-C14-007",
+    "R1-C14-022",
+    "R2-B03-012",
+    "R2-B05-009",
+    "R2-B14-007",
+    "R4-E09-006",
+    "R4-E07-002",
+    "R5-F02-003",
+    "R5-F17-001",
+    "R6-U09-004",
+    "R7-H11-002"
+  ],
+  "not_checked": [
+    "No program was started: that the extra rests are drawn and that the off-scale list is slow comes from reading the code and alphaTab's drawing code, not from a screen",
+    "The counts come from a reader of the files, not from the app's own save",
+    "In Guitar Pro 6 to 8 files the sound changes that stand on a rest were not counted for Split bar, only texts and chord names; the sound count covers .gp3, .gp4 and .gp5",
+    "What Guitar Pro itself shows for the saved rests in voices 2 to 4 was not looked at",
+    "Guitar Pro 8 sync points of joined bars and the beam rules of bars whose time signature changes by Join or Split were read but not followed to the end",
+    "The three gesture and XAML files were only read; dragging in the velocity lane while the view scrolls was not tried"
+  ],
+  "findings": [
+    {
+      "id": "R7-H20-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Saving an old Guitar Pro song in the Editor fills its unused second voice with rests, in 30 songs in every bar of every track",
+      "problem": "A Guitar Pro 5 file always has a second voice. When nobody used it, some files hold invisible empty beats there that are as long as the bar. ScoreShaper takes them for empty space that you made with Delete and writes them as real rests. After saving and opening again, every such bar shows a row of rests for a second voice, and the stems of the first voice all point one way. Selecting whole bars then also selects these rests. The same happens in the backup and in a part exported as Guitar Pro. In newer files it happens to voices 2 to 4 of every 1/4 bar. It hits 94 of the 1,162 songs of the input folder. The sound does not change.",
+      "proof": "src/GuitarProWizard.Core/Editing/EmptySpaceFile.cs:35-38 (WholeBarGaps) takes every voice of every bar whose empty beats add up to the bar, although its summary at :18 speaks of the first voice only. The comment at :34 says that an unused voice 2 to 4 is shorter than the bar; that is not so in two cases. (1) alphaTab's reader of old files (Gp3To5Importer.cs:553-580, ReadVoice and ReadBeat) keeps the beats of the unused voice as they are in the file and marks them IsEmpty, for example four quarters in 4/4. (2) alphaTab's reader of newer files (GpifParser.cs:2998-3003) and the app (src/GuitarProWizard.Core/Building/BarPool.cs:126, AddEmptyBeat) use one empty quarter, which is exactly a 1/4 bar. Write then sets the voice's empty mark to false (src/GuitarProWizard.Core/Editing/EmptySpaceFile.cs:22), so alphaTab's GpifWriter (:1705 and :1719) writes the voice with its beats instead of -1. A beat without notes in the file is a rest when it is read again. Bar.Finish then counts the voice as filled, so Bar.IsMultiVoice is true, and ScoreBeatGlyph and ScoreBarRenderer draw its rests and turn the stems of voice 1. Callers: src/GuitarProWizard.Core/Editing/SongSaver.cs:237, src/GuitarProWizard.Core/Editing/EditorBackups.cs:100, src/GuitarProWizard.Core/Editing/EditorExport.cs:263. Counted: 81 of the 582 .gp5 songs, with 33,663 bars of single staves; in 30 of them (nearly) every bar of every track. 'Pink Floyd-Comfortably Numb.gp5': all 107 bars of all 10 tracks (four empty quarters each). 'Tony MacAlpine - Empire In The Sky.gp5': 3,393 bars. In 13 newer songs 391 voices of 1/4 bars, for example 'Dragonforce - Through the Fire and Flames.gp'. The setting Hide empty rests is off by default (src/GuitarProWizard.Core/Settings/WizardSettings.cs:433). tests/GuitarProWizard.Tests/Editing/EmptySpaceSavingTests.cs uses songs with one voice only. R2-B05-001 is about the unused voices in a selection, not about saving.",
+      "how_to_see": "Open 'Pink Floyd-Comfortably Numb.gp5' in the Editor, change one note, save it as a .gp file and open that file: every bar has quarter rests of a second voice that were not there before.",
+      "root_cause": "Whether a voice is unused or a gap made by the user is guessed from the length of its empty beats, and voices 2 to 4 are not left out.",
+      "fix": "In WholeBarGaps take only the first voice of a bar (voice.Index == 0): an empty voice 2 to 4 may stay unused in the file, because it holds nothing. Correct the two comments, and those at src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:28-34 (BarRebuild.IsUnused), which makes the same guess; there a voice 2 to 4 with only empty beats counts as unused too. Tests in EmptySpaceSavingTests: a bar whose voice 2 holds four empty quarters, and a 1/4 bar with the usual placeholder in voices 2 to 4: after a save, a backup and a part export these voices are still empty when the file is read again; a whole-bar gap in voice 1 is still written as rests.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H20-002",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Split bar deletes the text, chord name, lyrics and sound change that stand on a rest which the split cuts, in any track, without a word",
+      "problem": "Split bar cuts the bar in every track. A track that rests there often has one long rest, and the rest is cut in two. Both pieces are new, plain rests: a text, a chord name, lyrics, and a change of sound, volume or pan on the old rest are gone. You usually do not see it, because it happens in another track than the one you work in. After a lost sound change that track goes on with the wrong instrument, often for many bars. Undo brings all back.",
+      "proof": "src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:611-615 (SplitVoice) replaces a rest across the cut by Pieces, and :641-642 (Pieces) makes new beats with only the length, the empty mark, an id and the loudness. Text, ChordId, Lyrics and Automations of the old beat are not read, and the old beat leaves the voice at :629. CheckVoice (:461-486) refuses only notes and tuplets across the cut and says nothing about marks. alphaTab puts the sound, volume and pan of an old file on the beat (Gp3To5Importer.cs:1120-1140), rests included, and plays them from there. Counted in the input folder, for cuts on an eighth-note place where no track has a note or tuplet in the way: 316 bars in 153 old songs would lose a sound, volume or pan change (in 78 of them a change of instrument), and 220 bars in 124 songs a text or chord name. Example: 'Joe Satriani - Satch Boogie.gp3', bar 4, track Guitar II: a half rest carries the change from sound 29 to 34, and the drums have a beat on count 2. Split there, and Guitar II keeps its old sound until its next change in bar 29. docs/manual/guide.md:1067 says that both bars keep the other bar marks and names no loss. No test in tests/GuitarProWizard.Tests/Editing/BarToolsJoinSplitTests.cs has a text, chord name or sound change on a rest. R3-D02-002 and R5-U03-001 name the same loss in other commands; their fixes do not reach this place.",
+      "how_to_see": "Open 'Joe Satriani - Satch Boogie.gp3', put the cursor on the second drum beat of bar 4, choose Split bar and play: Guitar II comes in with its old sound.",
+      "root_cause": "Pieces builds new rests instead of keeping the old beat for the first piece.",
+      "fix": "In SplitVoice give the first piece everything the old rest carried at its start: text, chord name, lyrics and automations, with the one helper planned for R3-D02-002, R5-F01-003 and R5-U03-001. The second bar gets plain rests. Undo works through the kept beats as today. Tests in BarToolsJoinSplitTests: a second track with a whole rest that holds a text, a chord name, a lyric and a sound change; after a split on beat 3 the first bar's first rest has each of them once, SoundCarrier.ReadSoundsAtBarStarts of the second bar gives the new sound, and Undo gives the same bytes.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H20-003",
+      "area": "data-loss",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Undo of Delete track throws away the parts you made or changed after the delete",
+      "problem": "Named parts, such as Guitars or Rhythm section, are not steps of Undo. When you delete a track, then make a new part or tick other tracks in the Parts window, and later undo back past the delete, the list of parts goes back to what it was before the delete. The new part is gone, the ticks you changed are the old ones, and a part you deleted is there again. Nothing says so, and Redo does not bring the new part back.",
+      "proof": "src/GuitarProWizard.Core/Editing/TrackCommands.cs:231 (DeleteTrackCommand.Apply) keeps the parts with src/GuitarProWizard.Core/Editing/SongParts.cs:160 (Snapshot), and :242 (Undo) calls src/GuitarProWizard.Core/Editing/SongParts.cs:164-174 (Restore). Restore clears the whole list and fills it from the snapshot, whatever happened to the parts since. Making, ticking and deleting parts (src/GuitarProWizard.Core/Editing/SongParts.cs:65, :91, :105 and :108) change the list directly and are no commands, so the undo history cannot put them back, and Redo of the delete only takes the track out again. At the next save, or when the Parts window closes, the shorter list is written beside the song (src/GuitarProWizard.Core/Editing/SongSaver.cs:121, src/GuitarProWizard.App/ViewModels/EditorViewModel.Parts.cs:50). The planned repair of R2-B02-004 would use the same Restore for Merge tracks as voices, so it would get the same fault.",
+      "how_to_see": "Delete a track, open File > Parts…, add a part 'Solo', close the window and press Ctrl+Z: 'Solo' is no longer in the list.",
+      "root_cause": "Undo restores the whole list of parts instead of only what the delete changed.",
+      "fix": "Let Restore put back only what the delete took: add the returned track to each part of the snapshot that held it and still exists, and bring back a part only when it was deleted because its last track went (DropGoneTracks can note this). Parts made since stay, and other ticks stay. Use it for R2-B02-004 as well. Tests: delete a track, add a part, untick a track in another part, undo: the new part and the tick are kept, and the track is back in its parts; a part that held only this track comes back.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H20-004",
+      "area": "performance",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "The Off scale list builds a row with two buttons for every note at once, up to about 2,000 rows, so it opens slowly and each Snap or Delete waits again",
+      "problem": "The Off scale box of the piano roll lists every note outside the scale. It shows about ten lines, but builds all of them, each with a Snap and a Delete button. In long or chromatic songs that is a thousand lines and more. The window is likely to stand still when the box opens, and again after each Snap or Delete in the list, because the whole list is made anew.",
+      "proof": "src/GuitarProWizard.App/PianoRollView.xaml:94-110: a plain ItemsControl inside a ScrollViewer with MaxHeight 260. A plain ItemsControl puts its rows in a StackPanel, which builds every row; the app's virtualizing styles (src/GuitarProWizard.App/App.xaml:791 and :882) are for other lists. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:240-250 (RefreshOutOfScale) makes a new list after each read of the song, so all rows are built again while the box is open. Counted in voice 1 against the best fitting seven-note scale of each track (the lit scale can only give as many or more when it has seven notes): 177 tracks have 500 or more notes outside, 19 tracks in 13 songs have 1,000 or more, for example 'Vektor-Charging the Void.gp5' (2,113) and 'Symphony X - The Odyssey.gp3' (1,588). The time was not measured.",
+      "how_to_see": "Open 'Vektor-Charging the Void.gp5', track Erik Nelson, in the piano roll, light the scale that fits, click Off scale, then Snap on one line, and watch how long the window does not answer.",
+      "root_cause": "The list is not virtualized and is always replaced as a whole.",
+      "fix": "Give the ItemsControl a VirtualizingStackPanel as its panel and a template with its own ScrollViewer (CanContentScroll and IsVirtualizing on), so only the lines in view are built. Measure the opening with 2,000 rows before and after. Test: a view test that loads the template with 2,000 rows in a box of 260 points and finds fewer than 100 built rows.",
+      "open_task": null
+    }
+  ]
+}

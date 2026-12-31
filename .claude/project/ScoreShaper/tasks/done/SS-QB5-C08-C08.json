@@ -1,0 +1,346 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C08-C08",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.8164618122223,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T02:06:44Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "ea4ba23b",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:28:03Z",
+      "updated_at": "2026-12-27T02:32:26Z",
+      "completed_at": "2026-12-27T02:32:26Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "ea4ba23b"
+  },
+  "task": {
+    "title": "Fix 2 small ux issues: Repeat last tool is greyed with 'Select some music first.' although the last tool needs no selection and Ctrl+6 works; On a piano or dru…",
+    "objective": "R5-F09-003: Put into EditorMenuState what the last tool needs in place of the plain HasLastTool (null when none has run) and let EditorTools.IsEnabled use that for Repeat last tool; OffReason then says the right sentence by itself. Change the test to two cases: the last tool needs a selection (line off) and the last tool needs only a song (line on). R5-F19-002: Let EditorCursor say whether the track shows both staves, and let SwitchStaff return an EditResult: when the track shows only one, store nothing and refuse with 'This track has no tab, so typing goes to the staff.' or 'This track shows only the tab, so typing goes there.' Pick, TypingIndex and the Tab key show that sentence and leave the selection as it is. Tests: a piano track, a drum track and a tab-only guitar are refused with their sentence, and the choice made on the guitar is still there when the cursor comes back.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F09-003, R5-F19-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ToolRunner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/StatusPicks.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorCursor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/StatusPickTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F09-003 (low, ux): Some tools need only an open song, for example Select by pitch, Select by criteria, Tuning and Change instrument. After such a tool, with nothing selected, the line Repeat last tool in the Tools menu and in Find a tool is grey and says 'Select some music first.'. The key Ctrl+6 runs the tool all the same at that moment. A person who works with the menus believes that the repeat is not possible, for example when the same choice of notes is wanted on the next track. Fix: Put into EditorMenuState what the last tool needs in place of the plain HasLastTool (null when none has run) and let EditorTools.IsEnabled use that for Repeat last tool; OffReason then says the right sentence by itself. Change the test to two cases: the last tool needs a selection (line off) and the last tool needs only a song (line on)."
+      },
+      {
+        "id": "FR-002",
+        "description": "R5-F19-002 (low, ux): The status line item for typing offers 'Typing goes to the tab' and 'Typing goes to the staff' on every track. On a track without a tab (piano, flute, drums, or a guitar shown as staff only) choosing the tab does nothing and gives no message; on a track shown as tab only the staff line does nothing. The Tab / Staff switch in the toolbar, the Tab key and the menu line 'Tab or staff' are just as silent. Out of sight the choice does change: after typing on the staff of a guitar, one press of Tab on the piano track makes typing go to the tab when you come back to the guitar. Fix: Let EditorCursor say whether the track shows both staves, and let SwitchStaff return an EditResult: when the track shows only one, store nothing and refuse with 'This track has no tab, so typing goes to the staff.' or 'This track shows only the tab, so typing goes there.' Pick, TypingIndex and the Tab key show that sentence and leave the selection as it is. Tests: a piano track, a drum track and a tab-only guitar are refused with their sentence, and the choice made on the guitar is still there when the cursor comes back."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F09-003: Put into EditorMenuState what the last tool needs in place of the plain HasLastTool (null when none has run) and let EditorTools.IsEnabled use that for Repeat last tool; OffReason then says the right sentence by itself. Change the test to two cases: the last tool needs a selection (line off) and the last tool needs only a song (line on). R5-F19-002: Let EditorCursor say whether the track shows both staves, and let SwitchStaff return an EditResult: when the track shows only one, store nothing and refuse with 'This track has no tab, so typing goes to the staff.' or 'This track shows only the tab, so typing goes there.' Pick, TypingIndex and the Tab key show that sentence and leave the selection as it is. Tests: a piano track, a drum track and a tab-only guitar are refused with their sentence, and the choice made on the guitar is still there when the cursor comes back."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R5-F09-003: The menu asks what Repeat last tool needs, not what the tool that it repeats needs.",
+      "Root cause R5-F19-002: The cursor corrects the wish silently, and none of the four ways asks whether the track shows the other staff.",
+      "Proof R5-F09-003: src/GuitarProWizard.Core/Editing/EditorTools.cs:638 registers Repeat last tool without Needs, so src/GuitarProWizard.Core/Editing/EditorTool.cs:25 gives it Selection, and src/GuitarProWizard.Core/Editing/EditorTools.cs:85 (IsEnabled) switches it off when nothing is selected. The run itself asks what the last tool needs: src/GuitarProWizard.Core/Editing/ToolRunner.cs:120 (RunOnce) goes to RepeatLast before the check at :151, and src/GuitarProWizard.Core/Editing/ToolRunner.cs:223 (RepeatLast) refuses only when that tool needs a selection. Select by pitch has Needs = Song at src/GuitarProWizard.Core/Editing/EditorTools.cs:115. RepeatLastToolTests.RepeatLast_IsOffWithATooltipUntilAToolHasRun_AndOnAfterwards pins the grey line for no selection, but does not say which tool ran before. R1-C08-009 is the opposite case (usable lines that only refuse).",
+      "Proof R5-F19-002: src/GuitarProWizard.Core/Editing/StatusPicks.cs:32-36 (Choices) always gives both lines. :58-65 (Pick) calls Cursor.SwitchStaff() and returns Done with no message. src/GuitarProWizard.Core/Editing/EditorCursor.cs:263 (SwitchStaff) stores the other staff, but reading Kind goes through :265-275 (ShownKind), which gives Standard for a track without a tab whatever is stored, and Tab when no standard staff is shown. So on a piano track Kind is Standard before and after, and only the stored value became Tab, which the next track with both staves then uses. The other ways have the same end: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:341-351 (TypingIndex) and src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:57 with :179-185 (MoveCursor), which also clears the selection. src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:649 (IsEnabled) keeps the menu line on with any song. tests/GuitarProWizard.Tests/Editing/StatusPickTests.cs uses only tracks with a tab.",
+      "Other findings named here: R1-C08-009 = task SS-QB-C08-C01 (Lines that cannot work are shown as usable: guitar techniques on a drum track in Find a tool, and Kit map on a piano track); R13-P08-001 = task SS-QB13-C09-C03 (After a visit to another track the cursor comes back on another string, and sometimes on the staff instead of the tab, so the next fret goes to the wrong string).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-F19-002: The same question (does this track show both staff and tab) also guards a click: EditorCursor.MoveTo stores the staff only when the answer is yes, so a click in a piano or drum track does not change the choice made on the guitar. Build it together with R13-P08-001, which works on the same fields."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R5-F09-003 no longer happens. How to see it: Open a song, run Select by pitch, press Esc so that nothing is selected, and open Tools: Repeat last tool is grey with 'Select some music first.'. Press Ctrl+6: the notes are selected again. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R5-F19-002 no longer happens. How to see it: Open a song with a piano track, click a note of the piano, click 'Typing goes to the staff' in the status line and choose 'Typing goes to the tab'. The list closes, the text stays, and no sentence appears. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RepeatLastToolTests|FullyQualifiedName~StatusPickTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

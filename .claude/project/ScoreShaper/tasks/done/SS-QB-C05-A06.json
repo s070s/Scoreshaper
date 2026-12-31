@@ -1,0 +1,329 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C05-A06",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.916332171,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T17:05:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "14af1e16",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:28Z",
+      "updated_at": "2026-12-24T17:36:04Z",
+      "completed_at": "2026-12-24T17:36:04Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "14af1e16"
+  },
+  "task": {
+    "title": "Fix R3-U04-001: After a tapped note is deleted, the song can no longer be saved as a Guitar Pro file",
+    "objective": "R3-U04-001: Two small steps. First, Stage2Marks.PutBeatMarks records tapping only for a beat that has notes: a rest cannot be tapped, so nothing is lost, and songs that already hold such a rest (also from a GP3 to GP5 file) can be saved again. Second, take the mark off when the last note of a beat goes, so no T stands over the rest and a note written there later is not tapped by surprise: in BarRules.Finish, which every edit passes, a beat without notes gets Tap = false. Undo puts the copy of the beat (with notes and Tap) back before it finishes the bar, so the mark returns; a command that undoes without a BeatSnapshot must be checked for this. Tests: delete a tapped note, cut it, delete a tapped chord as a whole and note by note, make it a rest: the song saves and the rest has no mark; Undo brings note and tapping back; deleting one note of a tapped chord keeps the tapping; a song opened with a tapped rest saves. Same kind of refused save as R3-D15-008 (hammer-on) and R1-C07-005 (fermata), but neither fix touches this.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-U04-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Stage2Marks.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/RightHandMenuTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R3-U04-001 (high, functional): You delete or cut a tapped note, or turn it into a rest. The rest keeps the tapping mark: its small T still stands above the rest. From then on every Guitar Pro save stops with 'The Guitar Pro file would lose the tapping in bar 12, so nothing was saved.' The Tapping tool cannot take the mark off, because it only works on notes. Undo helps only when the delete was a moment ago; later it would take back all the work since. The other ways out are not named anywhere: Clear bar, Delete and close the gap, or writing a note there again, taking Tapping off and deleting it once more, for every such rest. A MIDI save still works but loses most marks. Of the 201 real Guitar Pro songs in the songs folder, 37 use tapping. Fix: Two small steps. First, Stage2Marks.PutBeatMarks records tapping only for a beat that has notes: a rest cannot be tapped, so nothing is lost, and songs that already hold such a rest (also from a GP3 to GP5 file) can be saved again. Second, take the mark off when the last note of a beat goes, so no T stands over the rest and a note written there later is not tapped by surprise: in BarRules.Finish, which every edit passes, a beat without notes gets Tap = false. Undo puts the copy of the beat (with notes and Tap) back before it finishes the bar, so the mark returns; a command that undoes without a BeatSnapshot must be checked for this. Tests: delete a tapped note, cut it, delete a tapped chord as a whole and note by note, make it a rest: the song saves and the rest has no mark; Undo brings note and tapping back; deleting one note of a tapped chord keeps the tapping; a song opened with a tapped rest saves. Same kind of refused save as R3-D15-008 (hammer-on) and R1-C07-005 (fermata), but neither fix touches this."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R3-U04-001: Two small steps. First, Stage2Marks.PutBeatMarks records tapping only for a beat that has notes: a rest cannot be tapped, so nothing is lost, and songs that already hold such a rest (also from a GP3 to GP5 file) can be saved again. Second, take the mark off when the last note of a beat goes, so no T stands over the rest and a note written there later is not tapped by surprise: in BarRules.Finish, which every edit passes, a beat without notes gets Tap = false. Undo puts the copy of the beat (with notes and Tap) back before it finishes the bar, so the mark returns; a command that undoes without a BeatSnapshot must be checked for this. Tests: delete a tapped note, cut it, delete a tapped chord as a whole and note by note, make it a rest: the song saves and the rest has no mark; Undo brings note and tapping back; deleting one note of a tapped chord keeps the tapping; a song opened with a tapped rest saves. Same kind of refused save as R3-D15-008 (hammer-on) and R1-C07-005 (fermata), but neither fix touches this."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R3-U04-001: alphaTab keeps tapping on the beat in memory but on the notes in the file, and deleting the notes does not take the beat's mark away.",
+      "Proof R3-U04-001: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:244 (RhythmCommand.Resize) makes a rest by removing the notes only; src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:597 (DeleteSelectionCommand.Apply) uses it through DeleteBeatsCommand.LeaveRests, and src/GuitarProWizard.Core/Editing/NoteCommands.cs:339 (RemoveNoteCommand.Change) also takes out only the note. Finishing the bar (src/GuitarProWizard.Core/Editing/BarRules.cs:20) does not touch beat.Tap either; only the Tapping, slap and pop tools and the piano roll's BeatEffects write it. A second Delete on the rest only sets IsEmpty (DeleteBeatsCommand.Change), so the mark stays. alphaTab 1.8.4 has no tapping on a beat in the file: GpifWriter.cs 260 writes 'Tapped' on each note of the beat and GpifParser.cs 2988 sets beat.Tap from the notes, so a rest comes back without it. src/GuitarProWizard.Core/Editing/Stage2Marks.cs:238 (PutBeatMarks) records the tapping for every beat, also one without notes; tapping is not one of the rounded names, so src/GuitarProWizard.Core/Editing/Stage2Marks.cs:51 (LostSentence) returns the sentence and src/GuitarProWizard.Core/Editing/SongSaver.cs:104 returns it before anything is written. src/GuitarProWizard.Core/Editing/PitchCommands.cs:509 (CollectNotes) refuses a selection without notes, so the Tapping tool cannot help. The T is still drawn: alphaTab's TapEffectInfo.ShouldCreateGlyph asks only beat.Tap, never whether the beat has notes. Clear bar gives new beats (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:647) and is a way out. GP3 to GP5 files can bring such a rest along: Gp3To5Importer.cs 899 and 921 set beat.Tap before the notes are read. tests/GuitarProWizard.Tests/Editing/Stage2/RightHandMenuTests.cs:37 saves tapped notes only, never a deleted one.",
+      "Other findings named here: R3-D15-008 = task SS-QB-C06-B30 (Deleting or moving the note a hammer-on leads to in the next bar makes the Guitar Pro save fail); R1-C07-005 = task SS-QB-C07-B02 (A fermata after a septuplet, or on some 1/32 triplet and 1/64 places, stops the song from being saved).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R3-U04-001: (R10-VU05-001) In BarRules.Finish a beat without notes also gets Slashed = false, beside Tap = false. Tests: delete a slashed note and type a new one: it is drawn as a note; Undo brings the note and its slash back; deleting one note of a slashed chord keeps the slash.",
+      "R3-U04-001: The same edit also clears the other marks a beat has because of its notes (R11-M12-004), but not in BarRules.Finish: opened songs hold such marks on rests, and those stay. Clear them where an edit takes the last note of a beat away: RhythmCommand.Resize when the beat becomes a rest, RemoveNoteCommand, the remove step of DrumHitCommands, and the move to voice 2 in RemapCommands; not in steps that take notes out only to put them back. One shared list beside BeatEffects, also used by the piano roll (R3-D03-009): whammy bar through WhammyCommand.Clear, tremolo picking, beat vibrato, brush, pick stroke, slap, pop, fade, golpe, rasgueado, wah and barre. Text, chord name, lyrics, loudness, crescendo and octave line stay. Tests for each mark: Delete, Cut, the Rest button and a chord taken away note by note leave a plain rest; a note typed there is plain; deleting one note of a chord keeps the mark; Undo gives the same bytes; a rest with a wah mark from an opened file keeps it when another beat of the bar is edited.",
+      "R3-U04-001: (R12-N09-002) ChordWriting.Write is one more place: when it leaves a beat without any note (Soloize), it clears the same marks through the same helper. The same helper also sets DeadSlapped to false (R12-N09-005). Test: Soloize that empties a beat with tremolo picking leaves a plain rest; Undo brings notes and mark back.",
+      "R3-U04-001: (R17-W02-003) Two more places take the last note out of a beat: TrackSplitting.KeepNotes, which also serves the split into two staves, and SplitByPitchOperation.KeepNotesInRange in a run. Each clears the same marks through the same helper when a beat that had notes has none left; the helper must also set Tap to false, because the run does not pass BarRules.Finish. Rests that were rests before keep what they have. Tests: a tapped low note and a tremolo-picked high note split by pitch, in the Editor and in a run, leave plain rests in the other track."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R3-U04-001 no longer happens. How to see it: Open a Guitar Pro song with a tapped single note (or type a note and choose Note > Technique > Right hand > Tapping), select it, press Delete, then Ctrl+S. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RightHandMenuTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

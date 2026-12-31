@@ -1,0 +1,94 @@
+{
+ "id": "EXTRA",
+ "round": "r8",
+ "verdicts": {
+  "R8-VJ01-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: the two plans choose the letter table by different rules, so an accented name written in Latin-1 is read with another code page on a Greek or Polish Windows."
+  },
+  "R8-VJ01-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: PitchedChords joins notes with one start and one end to one Chord with one End, so ending 'the ringing note' ends the whole chord."
+  },
+  "R8-VJ04-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: alphaTab's XmlNode.InnerText gives back only the last CDATA child, so a split text loses its first part."
+  },
+  "R8-VJ04-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: DisplaceCommand.CapacityOf adds up the rounded DisplayDuration of each beat."
+  },
+  "R8-VJ04-003": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: EditorBackups.MakeCopy calls GuitarProWriter.ToBytes and may only read the song."
+  },
+  "R8-VJ04-004": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: ShortNameOf keeps the first seven letters and dots, so a number at the end is always cut."
+  },
+  "R8-VJ06-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: PrepareForPrint sets all four kinds of staff, and the planned text keeps only two of them."
+  },
+  "R8-VJ06-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: LayoutWriter uses the place of an old beat only when it stands on the 64th grid."
+  },
+  "R8-VJ02-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: OwnedBy hands out paths only, ResolveConflicts counts them as free, and the part is moved over the old file; nothing looks whether the person edited it since."
+  },
+  "R8-VJ02-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: the plan makes the report the only proof that a file is ScoreShaper's own, and Delete results moves the reports even when a part stays."
+  },
+  "R8-VJ02-003": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: both plans write a tempo at the start of a repeated bar, and TempoAtEnd knows only the last mark."
+  },
+  "R8-VJ03-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: BendCommand writes PitchWheel into NotePerformance, and the plan for bends that stay in the key names BendPoints only."
+  },
+  "R8-VJ03-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: alphaTab's MusicXML reader gives _currentDynamics to every new beat, so a carried mark and a real one look the same afterwards."
+  },
+  "R8-VJ07-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: MidiLiveSound.NoteOn sends the velocity as played, and the planned rule for drum tracks sits in PlaybackEngine, which live keys do not pass."
+  },
+  "R8-VU07-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: PartScore writes the song as a Guitar Pro file and reads it again, and that file cannot hold volume and pan changes; the whole song goes to the MIDI writer directly."
+  },
+  "R8-VU06-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: PlaceOnStrings chooses strings beat by beat with ChooseStrings and never looks at the old string or at the marks that join notes."
+  },
+  "R8-VU06-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: PasteCommand.Write puts the name back only when the beat has notes, against owner decision E2-0027."
+  },
+  "R8-VU05-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: MoveVoices moves voices only, the joined tracks then leave the song with their bars, and neither merge file names SustainPedals."
+  },
+  "R8-VU04-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: BendGraph.Load sets the first point to 0 and the last to the end of the beat, and IsAsAsked compares the places exactly, so OK writes the stretched move."
+  },
+  "R8-VU04-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: both commands clamp the sum of the old curve and the new swing or glide to the bend limit, so an old deeper value is cut as well."
+  },
+  "R8-VU03-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: RangeOfLoopTicks wants a pass of the last bar that is not followed by a bar inside the loop, which a first ending never has, and ExportStart turns every null into the sentence about selecting bars. Same function and same repair as R2-B10-004, so it is joined with it."
+  },
+  "R8-VJ09-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: alphaTab's own reader calls this value the ratio position of the bar and uses it so for tempo changes, and in the songs only sound changes ever go above 1."
+  }
+ }
+}

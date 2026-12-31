@@ -1,0 +1,390 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C15-C07",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.7042785536112,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:12Z",
+      "updated_at": "2026-12-22T19:37:12Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix 4 small help issues: The guide names a menu list, a button's use, a column and an old preset that do not match the window; The settings part of the guide l…",
+    "objective": "R1-C15-010: Correct the places above; for the riff tutorial write 'select a skipped row: Same as in its details says which riff it repeats'. Add a test that the guide's menu sentence names every title of EditorMenuBar.Menus and that old preset names stand only in the rename table. R1-C15-011: Add the page, the rows and the missing names, and write 'Every page that changes the result starts with a Result: sentence'. Add a test that every page name and every row title of SettingsPage.xaml stands in the Settings reference. R1-C15-012: Add the files, and start with 'To move everything to another PC, copy the whole folder'. Test: every file name constant of the stores stands in the guide. R1-C15-016: In the catch return ErrorText.Describe(error, \"The sound bank could not be opened\"). Test: a locked .sf2 file gives the sentence about the other program.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C15-010, R1-C15-011, R1-C15-012, R1-C15-016)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SettingsStore.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C15-010 (low, help): Some steps of the guide use names that the user cannot find in the window. The list of the Editor's menus leaves out Voice and says that More has three switches, while it has four. The Tracks button is said to choose the shown and the active track, and a few lines later the guide says correctly that it does not. The riff tutorial sends the reader to a 'Same as' column; the results table has no such column, 'Same as' is a line in the details of the selected row. A section text names the old preset 'Each section once'. Fix: Correct the places above; for the riff tutorial write 'select a skipped row: Same as in its details says which riff it repeats'. Add a test that the guide's menu sentence names every title of EditorMenuBar.Menus and that old preset names stand only in the rename table."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-C15-011 (low, help): The guide says that it shows every group of settings. The page Editor keys is missing there, and so are the rows Transcriber, Copyright and Velocity step on Songs and files. It says that every page starts with a Result sentence, but MIDI input, Editor keys and Sound have none. The list of settings that do not turn a preset into Custom is also not complete: the save folder, Reopen last song, the texts for new songs, Velocity step and the Look page belong to it. Fix: Add the page, the rows and the missing names, and write 'Every page that changes the result starts with a Result: sentence'. Add a test that every page name and every row title of SettingsPage.xaml stands in the Settings reference."
+      },
+      {
+        "id": "FR-003",
+        "description": "R1-C15-012 (low, help): Under 'Where are my settings and logs?' the guide says that settings and presets are in the ScoreShaper folder and then lists the small files of the Editor, so a user can back them up or delete one. Own scales, drum kits, song parts, track colours, backing audio, window places and the song templates are not named, and neither is the file name of the saved presets. Somebody who copies only the named files to a new PC loses the others. Fix: Add the files, and start with 'To move everything to another PC, copy the whole folder'. Test: every file name constant of the stores stands in the guide."
+      },
+      {
+        "id": "FR-004",
+        "description": "R1-C15-016 (low, help): When the chosen .sf2 file cannot be opened because another music program uses it or Windows refuses access, the page says that the file is not a sound bank and asks for a file that ends in .sf2. The file is fine; the user should close the other program. Fix: In the catch return ErrorText.Describe(error, \"The sound bank could not be opened\"). Test: a locked .sf2 file gives the sentence about the other program."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C15-010: Correct the places above; for the riff tutorial write 'select a skipped row: Same as in its details says which riff it repeats'. Add a test that the guide's menu sentence names every title of EditorMenuBar.Menus and that old preset names stand only in the rename table. R1-C15-011: Add the page, the rows and the missing names, and write 'Every page that changes the result starts with a Result: sentence'. Add a test that every page name and every row title of SettingsPage.xaml stands in the Settings reference. R1-C15-012: Add the files, and start with 'To move everything to another PC, copy the whole folder'. Test: every file name constant of the stores stands in the guide. R1-C15-016: In the catch return ErrorText.Describe(error, \"The sound bank could not be opened\"). Test: a locked .sf2 file gives the sentence about the other program."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-C15-010: Names in running text are not checked by a test; tests/GuitarProWizard.Tests/Help/EditorGuideTests.cs checks key tables and tool names only.",
+      "Root cause R1-C15-011: Pages and rows were added later without a line in the reference, and no test compares them.",
+      "Root cause R1-C15-012: The list is written by hand and was not extended with new files.",
+      "Root cause R1-C15-016: The read error and the wrong file type share one sentence.",
+      "Proof R1-C15-010: Menus: docs/manual/guide.md:298 against src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:408 (Voice menu); docs/manual/guide.md:301 against docs/manual/guide.md:1212 and the four lines at src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:511. Tracks button: docs/manual/guide.md:319 against docs/manual/guide.md:347 and src/GuitarProWizard.App/EditorView.xaml:348. Column: docs/manual/guide.md:146, while the results table has only Song / part, Bars, Section, Status, Key and Level (src/GuitarProWizard.App/MainWindow.xaml:831 to src/GuitarProWizard.App/MainWindow.xaml:889) and 'Same as' is a line of the details strip (src/GuitarProWizard.App/ViewModels/ResultRow.cs:190, src/GuitarProWizard.App/MainWindow.xaml:1042). Old preset name: docs/manual/guide.md:614 against src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:38. Small one: docs/manual/guide.md:862 writes 'Pitch Only' for Reverse pitch only.",
+      "Proof R1-C15-011: docs/manual/guide.md:2177 to docs/manual/guide.md:2249 has no Editor keys entry; the page is at src/GuitarProWizard.App/SettingsPage.xaml:83. The missing rows are at src/GuitarProWizard.App/SettingsPage.xaml:168, src/GuitarProWizard.App/SettingsPage.xaml:171 and src/GuitarProWizard.App/SettingsPage.xaml:181. docs/manual/guide.md:2182 promises the Result sentence on every page; the last one in the window is on the Look page (src/GuitarProWizard.App/SettingsPage.xaml:899). The Custom list at docs/manual/guide.md:2180 differs from src/GuitarProWizard.App/ViewModels/MainViewModel.cs:496 (IsKeptAcrossPresets) and src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:415 (IsPersonalProperty).",
+      "Proof R1-C15-012: docs/manual/guide.md:2393 names settings.json and seven files of the Editor. Not named: src/GuitarProWizard.Core/Settings/SettingsStore.cs:15 (presets.json), src/GuitarProWizard.Core/Pitch/CustomScaleStore.cs:19 (custom-scales.json), src/GuitarProWizard.Core/Editing/KitStore.cs:16 (kits.json), src/GuitarProWizard.Core/Editing/PartStore.cs:18 (song-parts.json), src/GuitarProWizard.Core/Editing/TrackColourStore.cs:18 (track-colours.json), src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:23 (backing-audio.json), src/GuitarProWizard.Core/Settings/WindowPlacementStore.cs:13 (window.json), src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:22 (chord-box-window.json), src/GuitarProWizard.App/KitMapWindow.xaml.cs:13 (kit-map-window.json) and the templates folder (src/GuitarProWizard.Core/Editing/TemplateStore.cs:9).",
+      "Proof R1-C15-016: src/GuitarProWizard.Core/Settings/SoundBankFile.cs:42 (Problem) turns every IOException and UnauthorizedAccessException into NotABankSentence (src/GuitarProWizard.Core/Settings/SoundBankFile.cs:14).",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C15-012: Write the sentence about the new PC like this (R7-U10-001): Close ScoreShaper on both computers first. Then copy the whole folder %AppData%\\ScoreShaper to the same place on the new PC and start ScoreShaper there. If ScoreShaper is open while you copy, it writes its own settings over yours when it closes. After a crash, start the old ScoreShaper once and save the restored song before you copy, because backup copies are in another folder (%LocalAppData%\\ScoreShaper).",
+      "R1-C15-016: SampledSound.Load says why the chosen bank is not used instead of \"could not be read\" in every case (R7-U10-004): \"The sound bank Rock.sf2 is not there any more, so Windows' sound plays. Choose another bank or the built-in one in Settings, Sound.\", and the sentence about the other program when the file is locked. That Windows' sound plays then stays as decided.",
+      "R1-C15-016: (R14-Q14-004) The sentence of R7-U10-004 ends with Choose another bank or the built-in one in All settings, Sound."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C15-010 no longer happens. How to see it: Follow the tutorial 'A library of 1-bar riffs' up to step 5 and look for the Same as column. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C15-011 no longer happens. How to see it: Open All settings beside the guide's Settings reference and compare the list of pages. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C15-012 no longer happens. How to see it: Press Show settings folder and compare the files with the guide. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C15-016 no longer happens. How to see it: Open an .sf2 file in a program that locks it, then choose it under All settings > Sound. (text checked against the code)",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorMenuBarTests|FullyQualifiedName~SettingsFromVersion250Tests|FullyQualifiedName~SampledEngineTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

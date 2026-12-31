@@ -1,0 +1,83 @@
+{
+  "id": "C07",
+  "round": "r1",
+  "verdicts": {
+    "R1-C07-001": {
+      "verdict": "changed",
+      "fix": "In NotePerformanceMidi.AddWheel add wheel events along the straight line between two neighbouring points, for example one every 10 ticks or for every 32 wheel steps, whichever is fewer, using RollCurves.ValueAt so there is one rule. Points one tick apart stay a jump, so Square keeps its shape. Tests: a two-point curve writes rising values between the points, and the middle event has half the height. Two tests list the exact events and must then expect the filled line: PianoRollMidiExportTests.ADrawnBendThatStopsEarly_HoldsItsLastPitchUpToTheNoteEnd and PianoRollSaveRulesTests.MidiSave_OfOverlappingBentNotes_LetsTheNewestNoteHaveTheWheel.",
+      "why": "Confirmed: src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:242 writes one event per stored point, and ScoreWriters.cs:145 is its only caller, so playing, preview and MIDI save all get the jumps. Every tool that writes a curve means straight lines (the roll reads them with RollCurves.ValueAt), and no import stores ready-made wheel events, so filling in is safe. Only the fix is corrected: a second exact test (PianoRollSaveRulesTests.cs:247) also has to change."
+    },
+    "R1-C07-002": {
+      "verdict": "changed",
+      "fix": "One rule: the exact curve wins, and the newest edit replaces the older one. (1) In NotePerformanceMidi.ChangeTrack, take out the pitch-wheel events alphaTab made on that channel between the start and the end of a note that has an exact curve, before the curve's own events are added; this covers a Guitar Pro bend, a whammy bar and a vibrato mark. (2) GuitarBendCommand and SlideCommand also take the exact curve off the note (in BendSlideExclusion.ClearBend; NoteEffectCommand's snapshot copies the exact values, so undo works), and IsAsAsked returns false when an exact curve is there. (3) When an exact curve is written on a note with a Guitar Pro bend, set that bend to the rounded curve (the rule of NotePerformanceRounding.BendPointsOf), with undo, so the page keeps a bend sign that matches. Do not just remove the Guitar Pro bend: the page draws only that one, so the bend sign would vanish after a drag in the roll, and a whammy bar belongs to the whole beat. Tests: bend, drag a point, the MIDI holds only the dragged curve; ramp, then Bend window, a .gp save reopens with the Bend window's bend; undo of each puts both values back.",
+      "why": "Confirmed. PerformanceChanges.Write (src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:49) touches only the exact values; alphaTab writes its own bend events on the same channel (AddNoteBend becomes a pitch-wheel event in SMF1 mode) and ChangeTrack (src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:168) keeps them. The other way, BendSlideExclusion.cs:22 leaves the exact curve and NotePerformanceRounding.cs:207 writes it over the new bend. The proposed fix would make the bend sign disappear from the page, so it is replaced."
+    },
+    "R1-C07-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/LyricsTool.cs:33 fills the boxes once and :85 compares them with the text from the newly chosen bar, so every verse with words counts as changed and SetLyricsCommand clears and rewrites it to the end of the song (Lyrics.cs:241-249). Nothing refills the boxes: only a curve field can follow other settings (ToolDialog.Graph.cs:88). The line under the boxes does say 'Writes N syllables of verse 1 from bar 9', and undo works, so it is not critical. The existing tests call the tool directly and stay valid when the refill is done in the window."
+    },
+    "R1-C07-004": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "In ChordBox.Problem add: a barre needs at least two strings with a dot on its fret, with a sentence that says so, for example 'The barre on fret 1 needs a dot on fret 1 on at least two strings.' It then shows in the window and the command refuses it too. Opened Guitar Pro 3 to 5 and MusicXML songs can bring such a barre as well (alphaTab reads it from the file), so Stage2Marks should count a barre with fewer than two dots as a rounded mark named in the save warning, not as a lost one that refuses the save. Tests: a barre with no dot and with one dot is refused with that sentence, with two dots it survives a save; a song that already has a one-dot barre saves with the warning.",
+      "why": "The chain is right: ChordBoxWindowState.cs:141 and :153 do not look at the dots, alphaTab's writer skips a barre with one dot or none, and Stage2Marks.cs:287 then refuses the save. Medium, not high: it needs an unusual box, nothing is lost, and the message names the chord diagram and the bar, so taking the barre off gets the user out. That is the same outcome as R1-C07-005."
+    },
+    "R1-C07-005": {
+      "verdict": "changed",
+      "fix": "In FermataCommand skip a beat whose place the file cannot hold (same rule as the writer: place / 960 times 1 to 9 is a whole number) and name it in the message, for example 'Bar 3: a Guitar Pro file cannot keep a fermata at this place.' Refuse when no beat is left. Taking a fermata off (None) must still work at every place, or a song that has one already could not be repaired. Tests: the beat after a 1/16 septuplet is refused with that sentence, a triplet place is accepted and survives a save, None takes a fermata off a place the file cannot hold.",
+      "why": "Confirmed: the arithmetic was run again (7 times 137 = 959, no fraction from 1 to 9 fits; second 1/64 places and some 1/32 triplet places fail too, 1/8 and 1/16 triplets and quintuplets pass). src/GuitarProWizard.Core/Editing/FermataCommand.cs:40 has no check, and the fermata mark has no rounding rule, so SongSaver.cs:104 refuses. Only the fix is completed: None must stay allowed."
+    },
+    "R1-C07-006": {
+      "verdict": "changed",
+      "fix": "Swap the names, not the behaviour: 'Acciaccatura (before the beat)' for BeforeBeat and 'Appoggiatura (on the beat)' for OnBeat, in GraceKind, the comments, the tooltip comment in EditorTools, guide line 473 and the tests. GraceSettings.Default (Add grace note) must then name the Acciaccatura, so it stays before the beat. The Grace notes window keeps opening on Acciaccatura, which now means before the beat, the usual grace note. Swap the two saved keys in GraceNoteTool as well, so a remembered choice keeps its timing. Test: the kind named Acciaccatura writes BeforeBeat.",
+      "why": "Confirmed: src/GuitarProWizard.Core/Editing/GraceNoteCommand.cs:223 and :225, and alphaTab draws the stroke only for BeforeBeat (LineBarRenderer.cs:552 and :717). The names come from the answered plan question E2-0132, where they were the suggested answer with an unchecked source; that is a mistake of fact, not a taste of the owner, but he should see the change in the report. The timing in brackets on each line is right, so a careful user can still choose; medium is the upper limit. The fix is completed for the default and the saved keys."
+    },
+    "R1-C07-007": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs:20-37 and HasATechnique at :43 know only the marks of NoteFilter.TechniquesOf (NoteFilter.cs:296). The class comment names that short list, but guide line 442 ('every playing mark'), the tooltip and the answered question E2-0419 ('all technique marks') promise more, and tapping, slap, pop, pick strokes, strums, golpe, rasgueado, tremolo picking and wah-wah are lines of the Technique menu (TechniqueMenu.cs:20-21). Small correction: the trill is set by To trill in the Tools menu and by the roll, not by the Technique menu; it stays all the same."
+    },
+    "R1-C07-008": {
+      "verdict": "changed",
+      "fix": "In BendCurve.Points, after the last of a limited number of repeats, add a point at the centre at the end of that cycle when it lies inside the note. This also covers Square with Up and down, which now stays at the low side. Change two expected lists in BendCurveTests: RateAndRepeats ends with (800,0) and Delay_HoldsTheCentreForAShareOfTheNote ends with (900,0). Add a sine, a saw and a two-way square case.",
+      "why": "Confirmed: src/GuitarProWizard.Core/Editing/BendCurve.cs:148-163 has no closing point for Triangle, Saw up and Sine, and NotePerformanceMidi.cs:245 brings the wheel back only one tick before the note's end. Square with both directions has the same fault (its last points are at -1). The guide says 0 repeats runs to the end of the note, so a number means it stops. Only the fix is completed: a second test expects the open end."
+    },
+    "R1-C07-009": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/Lyrics.cs:101 puts the stored text in the box unchanged and :43 splits at every space, so 'te a' comes back as two syllables and SetLyricsCommand gives them two notes. alphaTab makes such a syllable from '+' (Lyrics.cs, _prepareChunk) and stores it on the beat. An unedited verse is safe because both sides are split the same way, as the finding says."
+    },
+    "R1-C07-010": {
+      "verdict": "changed",
+      "severity": "medium",
+      "title": "A harmonic on fret 3, 4 or 9, or a high pinch harmonic, cannot be taken off with the Harmonic window or with Natural harmonic",
+      "problem": "Taking a harmonic off keeps the sounding pitch by moving the note to a higher fret. A natural harmonic on fret 4 sounds 28 frets above the open string, and a pinch harmonic on fret 15 sounds as fret 27. Those frets do not exist, so the note is skipped and the harmonic stays. The app sets the natural harmonic on fret 4 without a word, but the same line, which should turn it on or off, then refuses to take it off. The message explains where harmonics ring, which has nothing to do with taking one off. Clear techniques does take it off.",
+      "proof": "src/GuitarProWizard.Core/Editing/HarmonicCommand.cs:71 (PlaceOf): for None the new fret is the fret plus the height of the harmonic; when StaffPitch.FretFits says no (line 91; the limit is 24 less the capo, src/GuitarProWizard.Core/Editing/BarRules.cs:175) it asks KeepFret, which returns null for None (lines 98 to 103), so the beat is skipped with SkipReason.NoHarmonicPlace. The roll's harmonic tools, which are the lines Natural harmonic and Other harmonics of the Technique menu, have a copy of the same code: src/GuitarProWizard.Core/Editing/PianoRoll/RollMarkCommand.cs:182 (HarmonicPlaceOf) and its KeepFret, null when turning off. Heights from src/GuitarProWizard.Core/Pitch/HarmonicPitches.cs:21 (Above): fret 3 gives 31, frets 4 and 9 give 28, all above 24. HarmonicOnFifthFretTests sets natural harmonics on frets 3, 4 and 9 and never takes them off. The message text in src/GuitarProWizard.Core/Editing/SkipRules.cs:223 is about setting a harmonic.",
+      "fix": "In KeepFret return the note's own fret with no harmonic when a harmonic is taken off, in HarmonicCommand and in RollMarkCommand (better: one shared method for both), so the mark goes and the note keeps its fret, as Clear techniques does. Tests: natural harmonic on fret 4 set and taken off again with each tool gives a plain fret 4; a pinch harmonic on fret 15 with None becomes a plain fret 15.",
+      "why": "True, and wider than reported: it also hits everyday natural harmonics on frets 3, 4 and 9 that the app has just set, and the two harmonic lines of the Technique menu, not only the window. A tool that cannot undo its own mark and gives a wrong reason is medium."
+    },
+    "R1-C07-011": {
+      "verdict": "changed",
+      "problem": "Name from notes also runs on a drum track. The place of each drum in the track's drum list is read as if it were a pitch, so three or more drums hit together can get a chord name that means nothing.",
+      "why": "Confirmed: NameFromNotesCommand.Apply (src/GuitarProWizard.Core/Editing/ChordNameTool.cs:330-345) names every beat with notes and has no drum check. Corrected: for a drum note RealValue is PercussionArticulation, which on a track with a drum list is the index in that list (src/GuitarProWizard.Core/Editing/DrumKit.cs:46), not the drum's MIDI number, so the name has even less meaning. The proposed fix is right; its test must choose drums whose list places form a chord. Undo works, so low."
+    },
+    "R1-C07-012": {
+      "verdict": "changed",
+      "fix": "Change the refusal to 'A pre-bend is 1/2, 1 or 1 1/2 tones. For another height choose the type Custom curve and shape it on the graph.' Only 'draw other heights on the graph' would not help: the graph already shows the 2-tone pre-bend, and OK keeps refusing until the type is Custom curve or a point is moved. Add a test for the sentence and one that the type Custom curve with that graph is accepted; no test holds the sentence today.",
+      "why": "Confirmed: src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:87 against the hint in GuitarBendTool.cs:26. The Point tool does work, so it is only a detour. The fix is corrected: choosing Pre-bend and 2 tones redraws the graph to that curve (CurveFor), while Read still sends the Pre-bend kind, and Custom curve keeps the graph as it is."
+    }
+  },
+  "extra": [
+    {
+      "id": "R1-VC07-001",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide and the tooltip of Grace notes promise a length setting that the window does not have",
+      "problem": "The guide says you choose the length of the grace notes (1/8, 1/16 or 1/32), and the tooltip says 'with their pitches and length'. The Grace notes window has only Kind and Semitones from the note. The length follows from how many grace notes there are and cannot be chosen, so a user looks for a setting that is not there.",
+      "proof": "docs/manual/guide.md:474: 'the length (1/8, 1/16 or 1/32)' in the list of things to choose. src/GuitarProWizard.Core/Editing/EditorTools.cs:1320: the tooltip 'acciaccatura or appoggiatura, with their pitches and length'. src/GuitarProWizard.Core/Editing/GraceNoteTool.cs:17 (Fields) has only the kind and the steps, and GraceNoteTool.cs:44 (comment of LengthWords) says the length follows the count 'and cannot be chosen'.",
+      "how_to_see": "Read the Grace notes line of the guide, then open Note, Technique, Grace notes: there is no length setting.",
+      "root_cause": "The length setting was planned and left out, but the guide and the tooltip kept it.",
+      "fix": "Guide: replace the length in the list with 'one grace note is written as 1/8, two as 1/16, three or four as 1/32'. Tooltip: 'Give the selected notes up to four grace notes: the kind and the pitch of each'. Correct the comment above the tool in EditorTools too. Do it together with R1-C07-006, which changes the same lines."
+    }
+  ]
+}

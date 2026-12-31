@@ -1,0 +1,98 @@
+{
+  "id": "T05",
+  "round": "r16",
+  "checked": [
+    "A list made by script of 832 rows (236 tools, 198 commands, 28 roll operations, 370 key actions) with 18 answers each: what the tool works on, whether its text says so, one note of a chord, the top one, the lowest one, two of three, a chord with one bent, muted, tied, harmonic, sliding or hammered string, two notes on one string, a finger number or ghost note, a note outside the chord name, hand and foot drums, the marks of the beat, lost or doubled notes, and the twin in score or piano roll. No cell is empty; the answers were worked out per kind of command, with own answers where a command differs",
+    "How a click, the box and the select tools choose one note, a chord or several notes, and what stays chosen after each kind of command",
+    "The shared bases: collecting the chosen notes, collecting whole beats, the technique base with its skipped beats, and the length base",
+    "Pitch tools: Transpose, Remap, Set pitch, Set fret, Change string, Invert, Mirror, Refret, Reverse and Rotate, and the reasons they give for a skipped beat",
+    "Technique, touch, accent, slide, harmonic, trill, tremolo, grace note, flam, drum roll, hi-hat and rim shot tools",
+    "Bends, vibrato, whammy bar and exact curves on one note of a chord, down to the MIDI channel a bent note is played on",
+    "Loudness, humanize, randomize, quantize, swing, length and keyswitch values on one note of a chord",
+    "Length keys, dots, tuplets, split, join, tie, Rest, Delete, Shorten by and Lengthen by",
+    "Copy, cut and paste in the score and in the piano roll; Move to track and Move to voice",
+    "Piano roll: move, copy by dragging, resize, cut, join, chop, strum, stamp, paste, legato, set length and the shared writer of the new beats",
+    "Chord tools, chord name, chord box, text, lyrics, dynamics, fermata, stems, beams and slashes on a beat of which only one note is chosen",
+    "All 1,162 songs with the shared reader: drums struck together, rolls and tremolo on beats with several notes, bent notes beside plain and beside other bent notes, chord names, texts and lyrics on chords"
+  ],
+  "already_known": [
+    "R1-C05-016", "R1-C05-017", "R1-C07-002", "R1-C10-007", "R1-C10-008", "R1-C10-017", "R2-B04-001", "R2-B04-004", "R2-B05-003", "R2-U06-002", "R3-D02-004", "R3-D03-009", "R3-U04-003", "R4-E07-003", "R4-U03-002",
+    "R5-F05-001", "R7-VH15-001", "R9-K19-001", "R9-K19-002", "R9-U05-001", "R10-L01-001", "R10-L01-002", "R10-L02-002", "R10-L07-003", "R10-VL06-001", "R11-M11-005", "R11-M19-002", "R14-Q19-004", "R15-S24-001"
+  ],
+  "not_checked": [
+    "Nothing was run, drawn or heard: the results follow from the code of ScoreShaper and alphaTab and from the notes in the songs",
+    "The table was filled per kind of command, not by a separate walk through each of the 832 rows",
+    "Only skimmed: the lane copy tools, the recording of played keys, the kit and keyswitch maps, the tuning commands and the wiring of the menu bar",
+    "The counts were made on the songs as they are in the files, before the app's own repairs at opening",
+    "Two notes of one chord with different bends share one pitch wheel (412 beats in 59 songs); the guide names this limit for MIDI files (guide.md, exact playback), so it is not a finding here"
+  ],
+  "findings": [
+    {
+      "id": "R16-T05-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Drum roll on the snare also rolls the kick and the cymbal struck with it, and nothing says so",
+      "problem": "A drummer selects one snare hit and chooses Drum roll. When a kick, hi-hat or crash is struck at the same moment, that drum is rolled too: the kick becomes a fast run of kicks. The menu text says 'Add or remove a roll on the selected drum hits' and the guide says it 'gives each selected hit a roll', so nobody expects it, and no message comes. In the songs folder 37,457 of 40,810 struck snare beats of a quarter or longer (92%) hold another drum as well. Tremolo picking on one note of a guitar chord does the same: the whole chord repeats, while the text speaks of the selected notes.",
+      "proof": "src/GuitarProWizard.Core/Editing/RollDrumTools.cs:79-88 (DrumRoll) hands the selected hits to DrumRollCommand; src/GuitarProWizard.Core/Editing/DrumRollCommand.cs:42 (Write) sets TremoloPicking on the beat, and its own comment (:7) says that a selected hit sets it for the whole beat. src/GuitarProWizard.Core/Editing/TremoloCommand.cs:35 (Write) does the same, comment :7-8 'a selected note sets it for the whole chord'. alphaTab's MidiFileGenerator (AlphaTab.Midi/MidiFileGenerator.cs:1092-1095) plays the tremolo for every note of a beat with the mark, and the app's Play, MIDI and WAV all use it. The texts: src/GuitarProWizard.Core/Editing/EditorTools.cs:1215 (drum-roll) 'on the selected drum hits', :332 (tremolo), :1143 (roll-tremolo-picking) and :1299 (tremolo-picking-last) 'the selected notes'; docs/manual/guide.md:1878 'gives each selected hit a roll' and :1932 'repeats the notes'. For Tapping, Pick stroke, Slap and pop (docs/manual/guide.md:1931) and Golpe and Rasgueado (docs/manual/guide.md:465) the guide does say that the whole chord or beat takes them. Drum roll has no preview sentence. The tests (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollTracksTests.cs:353-443) use a hit that stands alone. R3-U04-003 (one tapped note) and R2-B05-003 (Move to voice) are other tools; their fixes do not touch this one.",
+      "how_to_see": "Open a song with drums, click a snare note that has a kick on the same beat (a quarter or longer), right-click, Technique, Drum roll, OK. Press Play: snare and kick both roll.",
+      "root_cause": "Guitar Pro keeps a roll as a mark of the beat, and the tools take single hits without saying that the other notes of the beat come along.",
+      "fix": "Class: marks of the beat set from one note. Keep the mark and say it. After Drum roll, when a changed beat holds hits that were not selected, give the message 'The roll is for the whole beat: the kick in bar 5 rolls too.' (names from the drum kit, at most three places, then the count). The tooltips of Drum roll, Convert to tremolo, Tremolo picking and Tremolo picking, last speed say 'the whole beat' or 'the whole chord', and guide.md:923, :1878 and :1932 say the same. Name no way round over voice 2 before R2-B05-003 is fixed, because Move to voice 2 takes the whole beat along today. Tests: a snare with a kick gives the message with the kick's name, a lone snare gives none, taking the roll away gives none; a chord with one selected note gives the tremolo message.",
+      "open_task": null,
+      "question": {
+        "text": "A roll in a Guitar Pro file belongs to the beat, not to one drum. What should Drum roll do when other drums are struck at the same time?",
+        "options": [
+          "Roll the whole beat as today and say which other drums roll too",
+          "Move the other drums of the beat to voice 2 by itself, so only the chosen drum rolls",
+          "Refuse the beat and say why"
+        ],
+        "chosen": "Roll the whole beat as today and say which other drums roll too",
+        "why": "The song stays as the musician wrote it, nothing moves to another voice without being asked, and the message shows the surprise at once so that one Undo puts it right.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R16-T05-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a new length, a dot, a tuplet, Split or Tie the whole chord is selected instead of the one note, so the next Delete takes all its notes",
+      "problem": "Click one note of a chord: only that note is selected. Now make the beat shorter, add a dot, make a triplet, split it or tie it. The length changes as it should, but the selection has silently grown to the whole chord. Press Delete to take out the one note that was chosen, and the whole chord becomes a rest; Transpose, a loudness step or palm mute then also change all notes. The guide says that Delete takes out the selected single notes of a chord. In the piano roll the chosen note stays the only chosen one.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs:254 (Follow) puts new SelectedItem(position, null) into the selection for every changed beat, and null means the whole beat; the note that was chosen is not kept. It is used by SetLength (:72) and through OnTargets (:241-245) by ToggleDot (:75), ToggleDoubleDot (:79), Split (:82), Join (:85), ScaleLengths (:88), Tuplet (:91 and :94), ClearBar (:110), Tie (:113) and Triplet (:133). src/GuitarProWizard.Core/Editing/LengthByTool.cs:68 (Run) does the same for Shorten by and Lengthen by. A first click chooses one note only: src/GuitarProWizard.Core/Editing/Selection.cs:96-106 (ClickNote); docs/manual/guide.md:417, :536 and :545 promise that Delete takes the chosen single notes. The tests of the followed selection (tests/GuitarProWizard.Tests/Editing/EditorToolbarTests.cs:195-218) select whole beats and ranges only. R2-U06-002 is about a note that loses its selection when it changes its string, and R4-E07-003 about what the tie button ties; neither fix changes these two places.",
+      "how_to_see": "In a guitar chord of three notes click the top note once (one note is marked). Press the key for a shorter note. All three notes are marked now. Press Delete: the whole chord is a rest.",
+      "root_cause": "The selection follows a length change by beat position only and forgets which notes of the beat were chosen.",
+      "fix": "Class: selection after a command. One helper used by EditorToolbar.Follow and LengthByTool.Run: before the command remember for each selected beat the chosen notes (string, or drum) or 'whole beat'. After it, on the changed beats that come from that beat, select the same notes again when they are there, else the whole beat; a beat that was chosen as a whole stays so. Split gives the chosen note in both pieces. Tests in EditorToolbarTests with one chosen note of a chord: shorter, dot, Triplet, Split, Tie and Shorten by each leave only that string selected, and Delete afterwards leaves the other notes of the chord; the present tests with whole beats stay as they are.",
+      "open_task": null
+    },
+    {
+      "id": "R16-T05-003",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When one chosen note of a chord cannot be changed, the message can blame another note of the chord that was not chosen",
+      "problem": "Choose only the open low E of a chord and transpose it down. It cannot go lower, so the beat is skipped, which is right. But when another note of the same chord is held over, the message says 'with a tied note' and advises to select both notes of the tie or to untie them. That does not help, because the chosen note is not tied; untying only damages the held note. A harmonic elsewhere in the chord gives the same kind of wrong advice ('Take the harmonic off the note first').",
+      "proof": "src/GuitarProWizard.Core/Editing/SkipRules.cs:130 and :135 (PitchReasonFor) look at beat.Notes, all notes of the beat, for a tie or a harmonic. The tools judge only the chosen notes: src/GuitarProWizard.Core/Editing/RemapCommands.cs:154-184 (TryPlan) and :190-205 (IsMovable) for Transpose, Remap and the other pitch tools, and src/GuitarProWizard.Core/Editing/TrillCommand.cs:44 (Plan) for trills. The reason is then asked for the beat alone: RemapCommands.cs:225 (SkippedSentence), SkipRules.cs:91 (SkipReport.ForPitchChanges) and src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs:41 (SkipReasonFor), although that method is given the chosen notes. R4-E08-004, R10-L18-002 and R2-B15-008 are about wrong advice for a chosen note that is itself tied; their fixes leave this untouched.",
+      "how_to_see": "In standard tuning write a chord with the open low E and a note on another string, and tie that other note to the next beat. Select only the open low E and use Transpose with -2: the message speaks of a tied note instead of a note that cannot be played there.",
+      "root_cause": "The reason is worked out from the whole beat, while the tool decided on the chosen notes.",
+      "fix": "Give PitchReasonFor and ForPitchChanges the chosen notes of each beat and test only those for a tie or a harmonic. NoteEffectCommand has them already; RemapNotesCommand passes them from notesByBeat. A beat that is skipped because it hangs on a tie to a skipped beat keeps the tie reason. Tests: a chosen open low E beside a tied note and beside a harmonic gives 'cannot be played there' for Transpose and for a trill with a fret that does not fit; a chosen tied note still gives the tie reason.",
+      "open_task": null
+    },
+    {
+      "id": "R16-T05-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Cut or Copy of one note of a chord takes the chord's name, text and lyric syllable along, so they stand in the song twice",
+      "problem": "Click one note of a chord with 'Am' and a sung syllable above and below it, press Cut and paste the note a beat later. The chord stays where it is with its name and its syllable, and the single note now also has 'Am' and the same syllable. For a whole chord this is wanted; for one note it puts a wrong chord name above a single note and a word twice into the lyrics. In the songs folder 17,884 chords in 426 songs have a name, a text or a syllable. In the piano roll a copied note travels without them.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:86-94 (Copy) knows whether the whole beat or only some notes are chosen, but :118-139 (Detach) gets only the kept notes: it copies the whole beat (:120), takes the other notes out (:121-127) and keeps beat.Chord?.Name and the chord box (:138); text and lyrics stay on the copied beat (alphaTab's BeatCloner copies Text and Lyrics). :457-460 (Paste) writes the name again. CutCommand (:647-664) deletes only the chosen note, so the first chord keeps its own. The roll copies the note alone: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Paste.cs:19-43 (Copy). The owner's decision E2-0027 ('they travel with the beat', line 33 of DECISIONS in the 2026-12-plan questionnaire) and docs/manual/guide.md:697 speak of beats, not of one note of a chord. R8-VU06-002 is about names above rests and R1-C10-007 about the roll; their fixes do not change this.",
+      "how_to_see": "Give a three-note chord the name Am. Click one of its notes once, press Ctrl+X, go to a later beat and press Ctrl+V: 'Am' stands above both beats.",
+      "root_cause": "The copy treats a beat with some chosen notes like a beat that is chosen as a whole.",
+      "fix": "Pass isWhole to Detach. When only some notes of a beat are chosen and others stay behind, clear the chord name, chord box, text and lyrics of the copy; when all its notes are chosen one by one, treat it as the whole beat. Everything else stays as it is. Tests in ClipboardTests: one note of a named chord with text and lyrics cut and pasted leaves them only on the old chord; the whole chord, by beat and by all its notes, still carries them (E2-0027).",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "M07",
+  "round": "r11",
+  "checked": [
+    "All pairs of the named tools, first tool down and second tool across: typing notes and frets, moving, lengths, dots, tuplets, ties, rests, playing marks, bends, chords and texts, transpose, retune, Refret, Humanize, quantise. For each first tool: what it leaves on the note, the beat and the bar; for each second tool: what it takes for granted. Every command file of these tools was read in the C#.",
+    "Pairs left out, because the two touch nothing in common: texts and lyrics with the pitch tools; loudness with lengths, dots and tuplets (the value stays on the note); chord boxes with the pitch tools (decided: a box never changes unless it is edited); fingerings with lengths, ties and timing.",
+    "Undo and Redo between the two tools: which steps remember notes as objects and which remember places, what an undo puts back as a copy, and which links between notes (tie, slide, hammer-on) that breaks.",
+    "What each tool leaves in the selection, the cursor and the two-digit fret entry, and whether the next tool then works on the same notes.",
+    "Swing, then a longer note, a dot, an eighth put in, and a shift by an eighth, run in the working copy of the Editor with undo; then the longer note in 100 real songs (every sixth song that has a full bar of eighths): 11 refused, 89 changed.",
+    "Counted over the 1,162 real songs: held notes that carry a bend or whammy bar move that does not start at zero, muted hits, and notes with a grace note before them on the same string."
+  ],
+  "already_known": [
+    "R1-C05-001", "R1-C05-002", "R1-C05-004", "R1-C05-005", "R1-C05-011", "R1-C06-013", "R1-C07-007", "R1-U06-004",
+    "R2-B02-002", "R2-B03-006", "R2-B03-011", "R2-B15-001", "R2-B15-003", "R2-B15-005", "R2-B15-006", "R2-U06-001", "R2-U06-002",
+    "R3-D01-002", "R3-D15-005", "R3-D15-007", "R3-D20-003", "R3-U07-002", "R4-E07-003", "R4-E07-004", "R4-E10-002", "R4-U03-002",
+    "R5-U03-001", "R5-U07-004", "R6-G04-001", "R6-G08-005", "R6-G16-001", "R6-G18-003", "R7-H10-004", "R7-H10-007", "R8-U07-001",
+    "R10-L01-002", "R10-L01-003", "R10-L01-006", "R10-L02-002", "R10-L06-002", "R10-L06-003", "R10-L22-001",
+    "R11-M01-001", "R11-M02-001", "R11-M11-002", "R11-M12-003", "R11-M12-004"
+  ],
+  "not_checked": [
+    "No run of the real program: everything was read in the C# and worked out in the copies of the rules.",
+    "Most pairs were worked off by reading, not by a run: only the pairs with swing were run. Chains of three and more tools for lengths and bars were run by M02 and not again here.",
+    "Quantize with 'Also move written notes' followed by other tools was only read.",
+    "The piano roll's own ways of moving and changing notes after these tools (M04 did the roll).",
+    "How Guitar Pro itself behaves when a fret is typed over a muted hit was not checked."
+  ],
+  "findings": [
+    {
+      "id": "R11-M07-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After Apply swing, a longer note, an inserted note or a shift by an eighth turns the swing round: notes on the beat play late and the notes between the beats play straight",
+      "problem": "You swing a part and then go on writing. You make one eighth note a quarter, so the music after it moves on by an eighth. Each note takes its old swing delay along: notes that were between the beats are now on the beat and still sound late, and the notes that are now between the beats sound straight. This goes on until a rest takes up the extra time, often to the end of the part. The page looks right and nothing says so. An eighth put in with Insert mode and a shift by an eighth do the same, and a new note typed between the beats of a swung bar is straight. In Guitar Pro swing belongs to the place in the bar, so there it stays right.",
+      "proof": "src/GuitarProWizard.Core/Editing/SwingCommand.cs:109 (SwingCommand.Apply): the delay is written once into OffsetTicks of the notes that stand on an off-beat at that moment (:138-142, IsOffBeat); 66 % of eighths gives 153 ticks (:128). No tool that moves beats looks at it again: OffsetTicks does not occur in RhythmCommands.cs, VoiceFlow.cs, NoteEntry.cs or DisplaceCommand.cs. src/GuitarProWizard.Core/Editing/VoiceFlow.cs:398 (VoiceFlow.Write) puts the same beat objects at their new places; src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:409 (MakeBeat) does too. Values worked through: two bars of eighths swung at 66, the first eighth made a quarter: beats 2, 3 and 4 of bar 1 and all four beats of bar 2 play 153 ticks late, and all seven off-beats play straight. An eighth put in at the start gives the same. A shift by an eighth with wrap leaves 4 late notes on the beat and 4 straight ones. Real songs, first string track swung at 66, first eighth of the first full bar of eighths made a quarter: 89 of 100 songs were changed, with 18,373 notes on a beat now late and 22,744 off-beat notes now straight, for example Accept-Neon Nights-11-20-2016.gp, Clean Guitar, bar 4: 48 late and 56 straight, before none. The repair of R1-C05-002 (SwingTicks on the note) and its addition R7-H05-005 only keep such a note out of the swing sign of a save; the sound stays wrong, and the saved file then differs from what is heard. R8-U07-001 only scales the delay in Half/double time. docs/manual/guide.md:994-996 names no limit of this kind. Copy of the rules: rules10/chain-rules.mjs, check-chains.mjs.",
+      "how_to_see": "Write two bars of eighth notes on one string, select them, Apply swing 1/8 at 66. Put the cursor on the first note and make it a quarter. Play: beats 2, 3 and 4 come late, the notes between them are straight.",
+      "root_cause": "Swing belongs to a place in the bar, but it is kept as a fixed delay of the note, and the tools that move beats do not work it out again.",
+      "fix": "Build it after R1-C05-002, when each note keeps its swing as SwingTicks. One helper in SwingMarks, called by RhythmCommand.Apply (also after a push), InsertBeatCommand, DisplaceCommand and the typing of a new note, after the bars are finished: (1) a struck note with SwingTicks that no longer stands on an off-beat of that unit loses them, and the same number of ticks from OffsetTicks; (2) a struck note that stands on an off-beat now, in a voice bar whose notes were swung before the command or that got swung notes from the bar before, gets the delay these notes had. A small shift from Humanize stays, because only the swing part changes. The old values belong to the undo step. Half/double time keeps its own rule (R8-U07-001); its sentence 'a later note that only moves keeps its delay' then holds only for a note that is still off the beat. Notes moved by hand in the piano roll stay as R7-H05-005 says. Tests in SwingCommandTests: the two bars of the example with a longer first note, with a dot, with an inserted eighth and with Displace by 1/8: every off-beat has 153 and no beat has a delay; a humanized note keeps its small shift; a typed note on an off-beat of a swung bar gets 153, in a straight bar 0; Undo and Redo give the same MIDI bytes.",
+      "open_task": null
+    },
+    {
+      "id": "R11-M07-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A fret typed over the held part of a bent note plays up to a whole tone or more too high, because the new note starts with the old bend",
+      "problem": "A bent note is often held over a tie: the second part keeps the bend up, or lets it down. Put the cursor on that held part and type another fret, or move it with the keys. The tie goes and the note is struck as a new one, which is right. But the bend of the held part stays on it, and that bend does not start at zero: it starts where the first note had arrived. So a 12 typed over a held 14 with a whole-tone bend sounds like fret 14. No message says so. A held note under a whammy bar dive does the same: the new note starts at the bottom of the dive.",
+      "proof": "src/GuitarProWizard.Core/Editing/NoteCommands.cs:43-47 (NoteCommand.Apply) releases the tie with TieRelease.Release and then calls Change; :256 (SetFretCommand.Change) and :313 (MoveNoteCommand.Change) set only the fret. src/GuitarProWizard.Core/Editing/TieRelease.cs:43-68 changes the tie links and the flag only; its comment says that the note then 'sounds the same', which holds for a tie that is cut but not for a note that gets another fret. The bend points stay. alphaTab's Note.Finish keeps a curve that has points and only takes it as a new one, and MidiFileGenerator._generateBend plays a Hold from its own points (case BendType.Hold: list = bendPoints), now with a note-on in front. Worked through with AC_DC-Back In Black-04-07-2026.gp, Lead Guitar, bar 49, beat 4: a held 14 with the points 0:4 and 60:4 (4 = a whole tone). Type 12: the note says 12 and sounds two half tones higher from its start to its end. With a Release (4 to 0), as in Led Zeppelin-Black Dog-05-10-2026.gp, Jimmy Page, bar 197, beat 10, the typed note starts two half tones too high and falls. The real songs have 2,363 such held notes in 247 songs, and 355 under a whammy bar move in 46 songs. R4-E10-002 and R10-L06-003 repair the leftover only for the Bend window and the slides, R11-M01-001 does it for harmonics. No test in tests/GuitarProWizard.Tests/Editing types a fret on a held note with a bend.",
+      "how_to_see": "Write 14 twice on the G string, tie the second to the first, give the first one Bend 1 tone and the second one Hold. Put the cursor on the second note and type 12. Play: it sounds as fret 14.",
+      "root_cause": "A bend on a held part is the rest of a movement that began on the note before, but the note commands treat it as a mark of the note itself when they cut the tie.",
+      "fix": "In NoteCommand.Apply, after the ties are released and before Change: for every changed note that was held from the note before and whose first bend point is not 0, take the bend off with BendSlideExclusion.ClearBend; when the beat has a whammy bar curve whose first point is not 0 and no other note of the beat is still held, WhammyCommand.Clear(beat). Do it only in commands that give the note another fret, string or pitch (SetFretCommand, MoveNoteCommand, SetPitchCommand, and SetNotePitchCommand where it cuts the tie, see R10-L01-003), not when a tie is only cut: there the note keeps its old sound. A held note whose own bend starts at 0 keeps it, like any bent note that gets a new fret. Use the same small method as R4-E10-002 and R10-L06-003 for leftovers. The beat is in the snapshot already, so Undo works. Tests in NoteCommandTests: a whole-tone bend tied to a Hold and to a Release, then a typed fret, an arrow move and a new Pitch in Details: no bend points on the new note, the first bend stays, one Undo gives both back; a held note with a bend from 0 keeps it; the same with a dive over two tied beats.",
+      "open_task": null
+    },
+    {
+      "id": "R11-M07-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A fret typed over a muted hit (x) seems to do nothing: the x stays and the note stays silent",
+      "problem": "Riffs are full of muted hits, written as x. To turn one into a real note you put the cursor on it and type a fret. The page still shows the x and you hear the same short click, but the change counts as done: it is an undo step and the song is marked as changed. Nothing says that the note is still muted. You have to know that Dead note must be switched off as well, or delete the hit first.",
+      "proof": "src/GuitarProWizard.Core/Editing/NoteCommands.cs:247-257 (SetFretCommand.Change) finds the note on the string and sets only Fret; IsDead is not named in NoteCommands.cs or NoteEntry.cs. src/GuitarProWizard.Core/Editing/NoteEntry.cs:225 (TypeFret) and :233 (EnterFret, the Fretboard pane) use this command. alphaTab draws a dead note as 'x' whatever its fret is (NoteNumberGlyph: note.IsDead ? \"x\") and plays it for a very short time (MidiFileGenerator: if (note.IsDead) ... _applyStaticDuration(30, ...)). Worked through: an x on fret 0, type 7: Fret is 7, IsDead is still true, the page shows x. The real songs have 86,861 muted hits on string tracks in 672 songs. It is the same kind of fault as R2-B15-003 (a new fret on a natural harmonic changes nothing you can see), whose repair names only harmonics. No test types a fret on a dead note.",
+      "how_to_see": "Put the cursor on a note, press Ctrl+H (Dead note), then type 7. The x stays; Edit > Undo names 'Set fret 7'.",
+      "root_cause": "Typing a fret changes the number of the note, but a muted hit does not show or play its number.",
+      "fix": "In SetFretCommand.Change (typed frets and the Fretboard pane): when the note is dead, make it a sounding note (IsDead = false) with the new fret. The arrow keys and the other move tools keep the x. Build it with R2-B15-003, which changes the same place. Say it in the Dead note line of the guide. Tests in NoteCommandTests: x on fret 0, type 7: fret 7, not dead; a second digit within a second (1, then 2) gives a sounding 12; palm mute and ghost stay; Undo gives the x back.",
+      "open_task": null,
+      "question": {
+        "text": "What should happen when you type a fret over a muted hit (x)?",
+        "options": [
+          "The hit becomes a sounding note with that fret",
+          "The hit stays muted and the line under the music says so"
+        ],
+        "chosen": "The hit becomes a sounding note with that fret",
+        "why": "The number of a muted hit is never shown or heard, so who types one wants a real note.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R11-M07-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Tie on a note that has a grace note changes its fret to the fret of the grace note",
+      "problem": "A note has a small grace note in front of it. You select the note and press Tie to hold it on from the note before. ScoreShaper takes the grace note for the note before: the main note gets the fret of the grace note, mostly a half tone or a whole tone away, and is tied to it. The pitch of the music changes and nothing says so. When the grace note is on another string, the answer is that there is no note on this string to tie to, although the last main note is there.",
+      "proof": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs:954 (TieCommand.Tie) asks BarRules.BeatBefore for the beat before; src/GuitarProWizard.Core/Editing/BarRules.cs:83-93 gives the beat with the next lower number, and a grace note is a beat of its own (src/GuitarProWizard.Core/Editing/GraceNoteCommand.cs:174 inserts it right before the main beat). RhythmCommands.cs:976 then writes the fret of that beat into the note. Worked through: 7, then 7 with the grace note the app makes (6, on the same string): Tie on the second 7 makes it a 6, held from the grace note. The Grace notes tool always writes another fret on the string, so it always goes wrong there. In the real songs 8,148 notes in 504 songs have a grace note with another fret on their string; for 976 of them, in 121 songs, the main note before has the same fret, so a tie would be right, for example AC_DC-Hells Bells-03-20-2026.gp, Lead Guitar, bar 90, beat 11 (fret 7, grace note 5). R1-C06-013 is about ties that an edit drops; its repair looks further back only when the beat directly before has no note on the string. The same rule bites in the Grace notes tool: GraceNoteCommand.cs:152 (StringFor) may take the string of a note of the chord that is held and not selected, because 'taken' (:119, :134) lists only the grace notes; the held note is then tied to the grace note and gets its fret (BarRules.cs:116, LinkTies).",
+      "how_to_see": "Write 7 and 7 on one string. Select the second one, choose Grace notes and OK (a 6 is put before it). Select the main note again and press Tie: it becomes a 6.",
+      "root_cause": "The search for the note before counts a grace note as an ordinary beat.",
+      "fix": "In TieCommand.Tie and TieRestToBefore: when the beat to tie is not a grace beat, go back over grace beats to the last main beat. When that beat has no note on the string, refuse as today. A note that is held from the beat before has no use for its own grace note, so the grace note stays and is played before the bar goes on; BarRules.TieOriginOf needs the same step back, together with R1-C06-013, else the next edit ties the note to the grace note again; only a tie whose start in the file is the grace note itself (same fret) keeps it. In GraceNoteCommand.StringFor put the strings of the held notes of the main beat into 'taken'. The snapshot of the tie must hold the beat it is tied to. Tests: 7, grace 6, 7 and Tie: the second 7 stays 7 and is held from the first; another edit in the bar keeps it; a grace note on another string; a song file with a note tied to its own grace note keeps that tie; a grace note for an open string next to a held string does not change the held note; Undo.",
+      "open_task": null
+    }
+  ]
+}

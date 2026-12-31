@@ -1,0 +1,88 @@
+{
+ "id": "G13",
+ "round": "r6",
+ "verdicts": {
+  "R6-G13-001": {
+   "verdict": "changed",
+   "severity": "high",
+   "title": "In a song whose track has one voice, the piano roll refuses every note in voice 2, 3 or 4, and a recording into such a voice is lost",
+   "problem": "Choose voice 2 in a new song, show the piano roll and draw a note: the note goes away and a message says the bar has no voice 2. The same happens with step entry, paste, the chord stamp, a chord progression and a recorded take. The take is thrown away after the refusal, so a left hand recorded into voice 2 is gone. The score makes the voice by itself when you type a fret, and the guide promises that a voice is made with rests. It concerns new songs, songs opened from MIDI, MusicXML, audio, text tab or old Guitar Pro files with one voice, and songs that ScoreShaper itself saved with one voice. Songs saved by Guitar Pro 6 to 8 work, because their file has empty places for all four voices.",
+   "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs:247-254 (Rewrite) refuses when a bar has fewer voices than the active one: 'Bar 1 has no voice 2, so notes cannot be written there.' src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:150-167 (ApplyNotes) goes straight to VoiceLayout.Read and never makes a voice. Every way uses this command with the active voice: drawn src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:133, stepped src/GuitarProWizard.Core/Editing/PianoRoll/RollStepEntry.cs:61, recorded src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:60, stamped src/GuitarProWizard.Core/Editing/PianoRoll/RollChordStamp.cs:133, progression src/GuitarProWizard.Core/Editing/PianoRoll/RollChordStamp.cs:238, and paste in src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Paste.cs. A recording in the score view takes the same way (src/GuitarProWizard.Core/Editing/MidiKeyEntry.cs:27). src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:174 (ApplyRollTake) only shows the message; the take is not kept (R1-C10-005). Decision E3-0048: the roll edits voices 2 to 4 too and follows the active voice. docs/manual/guide.md:638 describes the voices and their rests. No test expects the refusal.",
+   "root_cause": "The step that makes a missing voice belongs to the score's typing only. The roll's one writing command takes a missing voice for an error.",
+   "fix": "In RollChangeCommand, after the missing bars were added and before VoiceLayout.Read, give the bars of the staff empty voice places up to the active voice, as AddVoiceCommand.PadToSameCount does (src/GuitarProWizard.Core/Editing/VoiceTools.cs:91). An empty place holds no beats, so only the bars that get a note receive beats and rests. Take the places away again when the change is refused, and in Undo in the reverse order: notes, voice places, added bars. Do not use VoiceSlots.Ensure (src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:7) for it: with voice 3 chosen it would also write a voice 2 full of rests. So this task does not wait for R2-B05-005. Paste, stamp, step entry and takes run the same command and need no change of their own. Words to add to the task of R1-C10-005: 'A missing voice is no longer a reason to refuse a take (R6-G13-001).' Tests: a song with one voice and voice 2, then voice 3, for a drawn, a stepped, a stamped and a pasted note and for a take over several bars; a note after the end of the song; a note held into the next bar; bars without a new note get no rests; voice 1 is unchanged; one Undo gives the same saved song as before.",
+   "why": "True for every way of writing, followed step by step in a new song (one voice, refused) and in opened ones (refused, except files of Guitar Pro 6 to 8, which carry empty voice places). High: a named, decided feature does not work at all in every new song, and a recorded take is lost with it; R1-VC11-001 and R1-C09-004 were weighed the same way. None of the kept findings R2-B05-005, R2-B05-004, R1-VC11-001 or R1-C09-004 covers it. The fix is changed, because the helper it named writes rests into voices nobody chose."
+  },
+  "R6-G13-002": {
+   "verdict": "changed",
+   "fix": "Add a list Endings (first bar, last bar, text such as '1.' or '1. 2.') to RollRulerMarks, filled from the runs of bars with the same AlternateEndings. Draw it on the upper row beside the bar number as a thin line with the text at its start, not on the lower row, where tempo and time signature stand already. Leave the text out when it would touch the bar number or run past the end of the run, as the other ruler texts do. Test: a song with endings on bars 4 and 5 gives two entries with the right bars and texts; a song without endings gives none.",
+   "why": "True: src/GuitarProWizard.Core/Editing/PianoRoll/RollPaintInput.cs:23-71 never reads the endings, and besides BR-GL9 also FR-S20 of the requirements (accepted, not dropped later) says that repeat signs and endings show in the ruler. Only the place in the fix is changed: the lower row is full."
+  },
+  "R6-G13-003": {
+   "verdict": "confirmed",
+   "why": "src/GuitarProWizard.Core/Editing/PianoRoll/RollNotePainter.cs:292 (PaintSlides) sends both pick scrapes to the general line, and with no later note on the string the comparison is false, so an upward scrape is drawn downwards. BR-GC32 was not replaced, and no kept finding names pick scrapes."
+  },
+  "R6-G13-004": {
+   "verdict": "confirmed",
+   "why": "Nothing in the roll compares a note with the others and nothing is hatched. Besides BR-GL14 and BR-GL60 also FR-C15 asks for it ('A note hidden under another is drawn hatched; a click picks the top one'), and no later decision drops it."
+  },
+  "R6-G13-005": {
+   "verdict": "confirmed",
+   "why": "No file of the roll reads the slash beats, the keyswitches or the list of bars with a wrong length; src/GuitarProWizard.Core/Editing/EditorOverlay.cs:253 draws the warning for the score only. BR-GL7, BR-GC38 and BR-GB39 were not replaced."
+  },
+  "R6-G13-006": {
+   "verdict": "changed",
+   "problem": "It was decided that the piano roll draws the notes of a bar with a swing sign where they sound. The roll draws them at their written, even places, and nothing says so. Notes made uneven with Apply swing are drawn uneven, but after a save as Guitar Pro and opening again the song has a swing sign instead, and the same notes are then drawn evenly.",
+   "fix": "Say it in words instead of drawing: add one line to the guide's list of what the roll does not do (docs/manual/guide.md, chapter on the piano roll): 'A swing sign is heard but not drawn: the notes stand at their written place.' Change BR-GB36 in PIANO-ROLL-REQUIREMENTS.md in the same way. Add no 'Swing' mark to the ruler: a later decision (E4-0133) said no to it. No code changes.",
+   "why": "True against BR-GB36, and the fix of R2-B10-008 does not touch the drawing. The auditor's way to see it does not work, because no tool sets a swing sign: open a Guitar Pro song that has one, or save and open again after Apply swing (src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:76). The proposed mark in the ruler goes against decision E4-0133, so it is left out.",
+   "question": {
+    "text": "Should the roll draw the notes swung, or show the written places?",
+    "options": [
+     "Draw the notes at the swung places",
+     "Keep the written places and say so in the guide"
+    ],
+    "chosen": "Keep the written places and say so in the guide",
+    "why": "Drawn at the swung places, the notes would no longer stand on the grid. A mark in the ruler is not built, because decision E4-0133 says no to it.",
+    "owner_question": false
+   }
+  },
+  "R6-G13-007": {
+   "verdict": "confirmed",
+   "why": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:343 (Wheel) never asks whether the pointer is on the ruler, and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Drums.cs:79 (HearKeyAt) does not get the Ctrl key. BR-GE15 and BR-GE39 were accepted and not replaced."
+  },
+  "R6-G13-008": {
+   "verdict": "confirmed",
+   "why": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:677 (ShowIdleStatus) never counts the selection, and the text while pointing holds only pitch and place. FR-D14 and BR-GF21 were not replaced."
+  },
+  "R6-G13-009": {
+   "verdict": "changed",
+   "title": "Snap to grid is missing from the menus and Find a tool, and Scale lock from the right-click menu of an empty place in the roll",
+   "fix": "Do it in one change with R1-U09-010, which already gives Scale lock, Degrees, the chord preview and the eyes a line in the View menu and in Find a tool. Words to add to the task of R1-U09-010: 'Also Snap to grid as a line with a tick, so it is in the menu and in Find a tool; and Scale lock as a line with a tick in the right-click menu of an empty place, under Snap to grid, greyed without a chosen scale and on a drum track.' Tests: the tool list has the snap switch and running it changes the setting once without an undo step; the empty menu has both lines with the right tick.",
+   "why": "Partly covered: R1-U09-010 brings Scale lock into the View menu and Find a tool. Not covered are Snap to grid, and Scale lock in the empty menu (BR-GA20): src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:640-651 and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:355-361 add every other line but not this one."
+  },
+  "R6-G13-010": {
+   "verdict": "confirmed",
+   "why": "docs/manual/guide.md:1643 says 'The key of each is shown on its button', but the seven buttons in src/GuitarProWizard.App/PianoRollView.xaml:20-42 have one picture each and the key only in the tooltip."
+  },
+  "R6-G13-011": {
+   "verdict": "duplicate",
+   "duplicate_of": "R1-C11-006",
+   "why": "The fix of R1-C11-006 already says 'leave out a text that would touch the one before it' for the same texts in the same function. Words to add to its task: 'Draw the time signatures first. A tempo text gives way to a time signature and to any text before it on the row, also one from an earlier bar (BR-GL58). Test: with 20 tempo changes and bars 10 pixels wide no two drawn texts overlap.'"
+  },
+  "R6-G13-012": {
+   "verdict": "changed",
+   "fix": "Add 'Gate (%)' (1 to 100, start 80) and 'Octaves' (1 to 4, start 1) to ArpeggioTool.Fields, the saved settings and ArpeggioCommand. The gate shortens the sounding length only; octaves repeat the chord's notes an octave higher in the pattern, and a note the strings cannot play is left out and named. Start Note length with 1/8. Settings and patterns saved before keep what they did: a missing gate is read as 100, missing octaves as 1. Mind three things: a gate below 100 writes exact lengths, so a Guitar Pro save says that lengths were rounded, and the tool's explanation must name that; with 1/8 a chord shorter than a quarter cannot be split, so the sentence for a skipped chord must name the note length to choose; docs/manual/guide.md:914 lists the settings and must name the two new ones. Do it with R3-D04-009. Tests: a quarter chord with the start settings gives two eighths that sound 80 percent; two octaves on a three-note chord give six different pitches; an old saved pattern gives the same notes as before.",
+   "why": "True: src/GuitarProWizard.Core/Editing/ArpeggioTool.cs:47-57 has neither setting and starts with 1/16, while FR-J01 names both with their start values and no later decision drops them. The fix needed the side effects named."
+  },
+  "R6-G13-013": {
+   "verdict": "changed",
+   "fix": "In HandleKeyDuringDrag return true for every key that is not a lone Shift, Ctrl, Alt or Windows key and not pressed together with Alt, so that no command runs until the button is let go, while Alt+F4 and the menu letters still work. As a second guard cancel the gesture when the song changed under it: where the roll reads the song again after a change that is not its own. Tests: during a drag Ctrl+Delete and Ctrl+Insert are taken and the number of bars stays the same; the modifier keys and Alt+F4 are let through; a song change from elsewhere ends the drag without moving a note.",
+   "why": "True by reading: src/GuitarProWizard.App/PianoRollView.xaml.cs:232-248 lets all keys but Esc, Ctrl+Z and Space through, and the window then runs Insert bar or Delete bar. The proposed 'every other key' would also swallow Alt+F4, so the fix is narrower there and gets a second guard. Stays likely: only a live drag shows which note moves."
+  },
+  "R6-G13-014": {
+   "verdict": "changed",
+   "fix": "Do it in one change with R1-C08-010, which rewrites the same line of RollMarks. Words to add to the task of R1-C08-010: 'A vibrato written on the beat (vibrato with the whammy bar) counts for each of its notes, in RollMarks.Of and in NoteFilter.TechniquesOf. RollCurves.Of already reads it, so use that and no test of the note's own mark beside it.' Test: a note without its own vibrato on a beat with vibrato is lit when Vibrato is chosen in Show technique only and is found by Select by criteria; a note without either is not.",
+   "why": "True: src/GuitarProWizard.Core/Editing/PianoRoll/RollMarks.cs:148 asks only the note, while src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:127 and src/GuitarProWizard.Core/Editing/PianoRoll/RollVibrato.cs:207 also ask the beat. The text of R1-C08-010 speaks only of exact curves, so a fixer could repair it and leave this open; one change does both."
+  }
+ },
+ "extra": []
+}

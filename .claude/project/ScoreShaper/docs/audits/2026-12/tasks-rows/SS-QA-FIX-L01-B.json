@@ -1,0 +1,262 @@
+[
+ {
+  "id": "SS-QA-FIX-L01-002",
+  "title": "Fix QA-L01-002: F5 starts a Start-area Preview from the Editor, the Audio area and All settings",
+  "objective": "QA-L01-002: In OnPreviewKeyDown return early (without setting Handled) unless viewModel.ShowStartArea is true.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L01-002)",
+  "fr": [
+   "QA-L01-002 (medium, functional): The Shortcuts window lists F5 and Ctrl+Enter under \"Start and results\", but the window acts on them everywhere. Pressing F5 while editing a song or on the Audio page quietly starts a Preview of the whole songs folder on the hidden Start page (busy PC, a run the musician did not ask for), and F5 can never be used by the Editor. Once QA-L01-001 is fixed, Ctrl+Enter would start a real Process run the same way. Medium, not High: Preview writes nothing. Fix: In OnPreviewKeyDown return early (without setting Handled) unless viewModel.ShowStartArea is true."
+  ],
+  "ac": [
+   {
+    "description": "QA-L01-002 no longer happens: Choose a songs folder, go to Editor (Ctrl+2), press F5, then go back to Start (Ctrl+1): a Preview has run. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L01-002: src/GuitarProWizard.App/MainWindow.xaml.cs:413-430 (MainWindow.OnPreviewKeyDown) runs PreviewCommand/ProcessCommand without checking the area and marks the key handled even when nothing runs; CanRun (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:226) only checks IsRunning, IsWatching and HasProblems. AppKeys.cs:36 names the group \"Start and results\".",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L01-004",
+  "title": "Fix QA-L01-004: A problem on a background thread closes the app without a word",
+  "objective": "QA-L01-004: At start, when the newest problem log says \"the app had to close\" and is newer than the last start, show one notice: \"ScoreShaper closed because of a problem last time. Nothing in your songs was changed.\" with Support and Open log folder. Add one sentence to the guide's problem paragraph.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L01-004)",
+  "fr": [
+   "QA-L01-004 (medium, ux): When an unexpected problem happens in background work, the app writes a log and then simply disappears; no message is shown, and the next start does not mention it either. The guide promises that the app shows \"ScoreShaper hit a problem\" and stays open, so the musician has no idea what happened or that a log exists to send. Fix: At start, when the newest problem log says \"the app had to close\" and is newer than the last start, show one notice: \"ScoreShaper closed because of a problem last time. Nothing in your songs was changed.\" with Support and Open log folder. Add one sentence to the guide's problem paragraph."
+  ],
+  "ac": [
+   {
+    "description": "QA-L01-004 no longer happens: Only by forcing an error in background work (not reproducible by a normal user on purpose); read the two code places. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L01-004: src/GuitarProWizard.App/App.xaml.cs:50-51 (AppDomain.CurrentDomain.UnhandledException only calls CrashLog.Write with \"background work (the app had to close)\"); nothing at start looks for such a log (MainWindow.OnFirstRendered, MainWindow.xaml.cs, only offers editor backups). Guide: docs/manual/guide.md Support section, \"ScoreShaper hit a problem\" paragraph.",
+   "Settled (QA-L01-004): How should the musician learn about a background crash? -> A notice at the next start (A message box from a dying background thread is unreliable; the next start always has a window to show it.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/App.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AppTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L01-005",
+  "title": "Fix QA-L01-005: \"Copy details\" copies folder paths, and the box sends the musician to public comments without the warning",
+  "objective": "QA-L01-005: Add to the box text: \"Please do not paste the details into the public comment; I reply with how to send them.\" and replace the user's profile folder in the copied text with %UserProfile% (the same idea as FolderForSupport).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L01-005)",
+  "fr": [
+   "QA-L01-005 (medium, ux): The \"ScoreShaper hit a problem\" box offers Copy details and tells the musician to write a comment on the itch.io page. The copied text is the whole problem log, whose error text often holds full paths such as C:\\Users\\<Windows name>\\Music\\... The Support page and the guide warn \"do not paste log files or folder names\" into the public comments, but this box does not, so the natural next step (paste what was just copied) publishes the person's Windows user name and folder names. Fix: Add to the box text: \"Please do not paste the details into the public comment; I reply with how to send them.\" and replace the user's profile folder in the copied text with %UserProfile% (the same idea as FolderForSupport)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L01-005 no longer happens: Read the box text and the copied text after any unexpected problem (Help > Support > Open problem logs shows earlier logs with their paths). A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L01-005: src/GuitarProWizard.App/Dialogs.cs:251-257 (Dialogs.ShowUnexpectedProblem: supportDetails = SupportDetails + CrashLog.ReadForSupport(logPath); body text points to itch.io comments); src/GuitarProWizard.Core/Settings/CrashLog.cs:120 (Describe writes problem.ToString() unchanged); CrashLog.FolderForSupport (CrashLog.cs:62) masks only the logs folder line. Warning exists only in src/GuitarProWizard.App/SupportPage.cs:114 and the guide's Support section.",
+   "Settled (QA-L01-005): How should the problem box protect people who paste the details publicly? -> Both (The sentence guides most people; hiding the user folder protects those who paste anyway, at no cost to support.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/Dialogs.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/CrashLog.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/SupportPage.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~DialogsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L01-006",
+  "title": "Fix QA-L01-006: Help > Get started seems to do nothing from the Editor or Audio area",
+  "objective": "QA-L01-006: In ShowGetStartedAgain call ShowArea(AppArea.Start) first, and add the notice only when RunNotices does not already hold it.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L01-006)",
+  "fr": [
+   "QA-L01-006 (medium, ux): The Help button is in the header of every area. Choosing Get started brings the list back on the Start page's empty results area, but the app stays in the Editor or Audio area, so nothing visible happens. The code even says the item must \"never seem to do nothing\". Choosing it again while results are on screen adds the same notice a second and third time. Fix: In ShowGetStartedAgain call ShowArea(AppArea.Start) first, and add the notice only when RunNotices does not already hold it."
+  ],
+  "ac": [
+   {
+    "description": "QA-L01-006 no longer happens: Go to Editor (Ctrl+2), open Help (the ? button), choose Get started: nothing changes on screen. On Start with results, choose it three times: three identical notices. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L01-006: src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs:59-71 (ShowGetStartedAgain: reopens the list and adds GetStartedBackText to RunNotices, never changes SelectedArea and never checks whether the notice is already there).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L01-007",
+  "title": "Fix QA-L01-007: All settings is fully locked while Watch folder is on, even Look and MIDI input",
+  "objective": "QA-L01-007: Leave the page list, Look and MIDI input enabled; put IsEnabled=\"{Binding IsIdle}\" only on the eight run pages (Songs and files to Library), keeping their tooltip.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L01-007)",
+  "fr": [
+   "QA-L01-007 (medium, ux): While a run goes on or Watch folder is on, the whole All settings page is greyed, including the list of pages. Watch folder is meant to stay on for hours, so during that time the musician cannot even read a setting, change the theme, or switch on a MIDI keyboard for the piano roll, although none of these affect a run. Fix: Leave the page list, Look and MIDI input enabled; put IsEnabled=\"{Binding IsIdle}\" only on the eight run pages (Songs and files to Library), keeping their tooltip."
+  ],
+  "ac": [
+   {
+    "description": "QA-L01-007 no longer happens: Start, More > Watch folder, then the gear: every page and the page list are grey with \"Settings are locked during a run.\". A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L01-007: src/GuitarProWizard.App/SettingsPage.xaml:44 (<Grid Grid.Row=\"1\" IsEnabled=\"{Binding IsIdle}\"> wraps the navigation list and all pages); src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:201 (IsIdle => !IsRunning && !IsWatching).",
+   "Settled (QA-L01-007): What should stay usable in All settings during a run or Watch folder? -> Page list, Look and MIDI input usable; run pages locked (Run settings must not change under a running run, but the look and the keyboard have nothing to do with it.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsPageTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L01-009",
+  "title": "Fix QA-L01-009: The Look page ignores Windows high contrast",
+  "objective": "QA-L01-009: In AppLook.Refresh, when SystemParameters.HighContrast is true: load Fluent.xaml whatever the Theme choice, remove the accent overrides (as for the Windows colour), and take the score colours from SystemColors. Add one line on the Look page: \"High contrast is on, so Windows' colours are used.\"",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L01-009)",
+  "fr": [
+   "QA-L01-009 (medium, ui): With Windows high contrast on, the app still paints its own colours: the default \"ScoreShaper blue\" replaces the accent colours of the high-contrast theme (accent text #0067C0 on a black high-contrast window is about 3.6:1, under the 4.5:1 minimum), Light or Dark on the Look page replaces the high-contrast theme completely, and the Editor's score uses the fixed light or dark colours. The Result line even says \"light now\". The piano roll and the notices already follow high contrast, so the app is uneven. Likely, not confirmed: no high-contrast picture exists. Fix: In AppLook.Refresh, when SystemParameters.HighContrast is true: load Fluent.xaml whatever the Theme choice, remove the accent overrides (as for the Windows colour), and take the score colours from SystemColors. Add one line on the Look page: \"High contrast is on, so Windows' colours are used.\""
+  ],
+  "ac": [
+   {
+    "description": "QA-L01-009 no longer happens: Windows Settings > Accessibility > Contrast themes > Night sky, then look at the Process button, the About links and an open song; then choose Look > Light. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L01-009: src/GuitarProWizard.App/AppLook.cs:66-78 (AppLook.Refresh: no SystemParameters.HighContrast check; UseFluentDictionary forces Fluent.Light/Dark.xaml; UseAccentBrushes writes ScoreShaper blue over the theme keys; UseScoreColours picks the Light/Dark pair); src/GuitarProWizard.Core/Settings/LookSettings.cs:45-62; compare src/GuitarProWizard.App/PianoRollColours.cs:26 and InfoBar.cs:33, which do check high contrast.",
+   "Settled (QA-L01-009): How should Look behave under Windows high contrast? -> Follow high contrast automatically and say so on the Look page (People who switch on high contrast need it everywhere without a second setting; the piano roll already works this way.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/AppLook.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/LookSettings.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/PianoRollColours.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AppLookTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

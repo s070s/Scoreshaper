@@ -1,0 +1,222 @@
+[
+ {
+  "id": "SS-QA-FIX-L06-001",
+  "title": "Fix QA-L06-001: While watching, Exact copies and Skip same music only compare the new songs with each other, never with the songs already in the folder",
+  "objective": "QA-L06-001: In BatchProcessor.Run, when onlyFiles is set, run ExactCopies.Find on the full scanned list (before the onlyFiles filter) and mark only the batch's files that are copies of another file. For Skip same music, compare the batch's music fingerprints also with the songs of the watch session (WatchSession.Files, which Seed fills with the run before watching).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L06-001)",
+  "fr": [
+   "QA-L06-001 (medium, functional): With Exact copies = Skip (or Recycle Bin, which watching turns into Skip) and Skip same music on, a song that is dropped into the watched folder and is an exact copy, or has the same music, as a song that is already there gets processed and written again as if it were new. The check only looks inside the small batch of songs that just arrived, which is usually one file. The guide says copies are only never moved while watching, so a user expects them to still be skipped. Rated Medium: nothing is lost, but the save folder fills with duplicate files the user asked to avoid. Fix: In BatchProcessor.Run, when onlyFiles is set, run ExactCopies.Find on the full scanned list (before the onlyFiles filter) and mark only the batch's files that are copies of another file. For Skip same music, compare the batch's music fingerprints also with the songs of the watch session (WatchSession.Files, which Seed fills with the run before watching)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L06-001 no longer happens: Library: Exact copies = Skip, Skip same music on. Process a folder that holds Song.gp. Press More > Watch folder, then copy Song.gp to 'Song - Copy.gp' inside the songs folder. The new row is Done and new files are written for the copy instead of 'Exact copy of Song.gp'. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L06-001: src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:150-155 (ProcessWaitingSongsAsync) runs each batch with onlyFiles = the new songs; src/GuitarProWizard.Core/Batch/BatchProcessor.cs:111 drops every other file before the reports are made (:117), so LibraryChecks.MarkExactCopies (:127) and LibraryChecks.MarkSameMusic (:144) only see the batch. src/GuitarProWizard.Core/Watching/WatchBatch.cs:15-18 says copies are 'only skipped' while watching. docs/manual/guide.md:205-206.",
+   "Settled (QA-L06-001): What should a new song in a watch batch be compared with? -> Exact copies: every song in the songs folder; same music: the songs processed in this watch session (File size and hash make the copy check cheap for the whole folder, while the music check needs songs already read, which the session has.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Watching/WatchBatch.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L06-002",
+  "title": "Fix QA-L06-002: Watch folder misses the songs inside a folder that is moved into the songs folder",
+  "objective": "QA-L06-002: In FolderWatcher.Notice (and Renamed), when the path is a folder and includeSubfolders is on, list its song files (Directory.EnumerateFiles with IsSongFile) and Notice each one, without the last-write-time check.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L06-002)",
+  "fr": [
+   "QA-L06-002 (medium, functional): When a whole folder of songs is moved (not copied) into the watched folder on the same drive, Windows reports only the new folder, not the files in it. The watcher ignores anything that is not a song file, so none of those songs is processed and nothing says so. Copying, downloading or unzipping works because each file is reported. Rated Medium: a common way to add an album of tabs silently does nothing. Fix: In FolderWatcher.Notice (and Renamed), when the path is a folder and includeSubfolders is on, list its song files (Directory.EnumerateFiles with IsSongFile) and Notice each one, without the last-write-time check."
+  ],
+  "ac": [
+   {
+    "description": "QA-L06-002 no longer happens: Turn on Include subfolders and start Watch folder. In Explorer, cut a folder with three .gp files from elsewhere on the same drive and paste it into the songs folder. No row appears; copying the same folder instead gives three rows. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L06-002: src/GuitarProWizard.Core/Watching/FolderWatcher.cs:44 and :46 (Created and Renamed call Notice with the event path); :55-66 (IsSongFile) rejects a folder path because it has no song file ending; nothing lists the files of a new folder. The rescan at :115-128 only runs after the event buffer overflows and also skips files whose last-write time is older than the start of watching (:122), which is the case for moved files. Confidence likely: based on how Windows reports a folder move, not run here.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~FolderWatcherTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L06-003",
+  "title": "Fix QA-L06-003: Printed sheets number the bars 1, 3, 5 … while the heading says 'bars 31-40'",
+  "objective": "QA-L06-003: Pass the song bar number of every part bar (SongProcessor knows song.OriginalBars for part.Bars) into SheetWriter.Draw. In SheetRenderer, turn off alphaTab's own bar numbers and draw the song's number of each line's first bar at the same place. This also works when repeated bars were left out (the numbers then jump, as the heading's bar list does).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L06-003)",
+  "fr": [
+   "QA-L06-003 (medium, ux): A part's PDF counts its bars from 1, but the heading right above names the bars of the original song. On the sample sheet the heading says 'bars 31-40' and the first line starts with bar 1, the next lines with 3, 5, 7 and 9. A teacher who says 'play from bar 33' and a pupil reading this sheet look at different places, and a guitarist comparing the sheet with the full song in Guitar Pro has to add 30 in their head. Fix: Pass the song bar number of every part bar (SongProcessor knows song.OriginalBars for part.Bars) into SheetWriter.Draw. In SheetRenderer, turn off alphaTab's own bar numbers and draw the song's number of each line's first bar at the same place. This also works when repeated bars were left out (the numbers then jump, as the heading's bar list does)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L06-003 no longer happens: Preset 'Printable practice sheets, one per instrument', Process a song, open the PDF of part 2 or later: the heading names the song's bars, the line starts say 1, 3, 5 … A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L06-003: release/images/sample-sheet.pdf and release/images/screenshot-7-sheet.png (heading 'Part 4 of 8 · Chorus · bars 31-40 · Guitars', bar numbers 1, 3, 5, 7, 9). src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:168 (BarNumberDisplay.FirstOfSystem on the part's own bars); src/GuitarProWizard.Core/Batch/SongProcessor.cs:707-731 (SheetHeadingFor uses partReport.OriginalBars for the heading only).",
+   "Settled (QA-L06-003): Which bar numbers should a part's sheet show? -> The song's own bar number at the start of each line (Musicians talk in the song's bar numbers, and the heading already uses them, so one numbering on the page removes the confusion.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SheetRendererTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L06-004",
+  "title": "Fix QA-L06-004: With Save as = Catalog only, PDF sheets, the folder switches, File name, If file exists and Verify files stay active although nothing is written",
+  "objective": "QA-L06-004: Add WritesSongFiles => Format != OutputFormat.CatalogOnly to SettingsViewModel (raise it in the Format setter) and a SettingsTexts reason 'No song files are written while Save as is Catalog only.'. Bind IsEnabled and Reason on PDF sheets, Folder per song, Instrument folders, File name, If file exists and Verify files; let Folder per track use both conditions.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L06-004)",
+  "fr": [
+   "QA-L06-004 (medium, ux): Catalog only writes no song files, so none of these settings can do anything. The app's own rule (guide: 'A setting that does not apply is greyed, with the reason under it') is followed on the same page for One PDF per song and Folder per track, and on the Notation page for every sheet setting, but not here. A user can switch PDF sheets on, pick folders and type a file name, and then gets no files at all. Fix: Add WritesSongFiles => Format != OutputFormat.CatalogOnly to SettingsViewModel (raise it in the Format setter) and a SettingsTexts reason 'No song files are written while Save as is Catalog only.'. Bind IsEnabled and Reason on PDF sheets, Folder per song, Instrument folders, File name, If file exists and Verify files; let Folder per track use both conditions."
+  ],
+  "ac": [
+   {
+    "description": "QA-L06-004 no longer happens: All settings > Output > Save as = Catalog only. PDF sheets, Folder per song, Instrument folders, File name, If file exists and Verify files can all still be changed; Process writes only the catalog. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L06-004: src/GuitarProWizard.App/SettingsPage.xaml:746-783: the rows Save as > PDF sheets (:746), Folder per song (:752), Instrument folders (:759), File name (:764), If file exists (:769) and Verify files (:782) have no IsEnabled, while One PDF per song (:749-750) and the Notation sheet rows (:671-679) are greyed through UsesSheets, which already knows Catalog only (src/GuitarProWizard.App/ViewModels/SettingsViewModel.Sheets.cs:22). docs/manual/guide.md:1730.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.Sheets.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsPageTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L06-005",
+  "title": "Fix QA-L06-005: The Result lines of the Output and Library pages leave out what several of their settings do, and one reads 'the new files are no song files'",
+  "objective": "QA-L06-005: Output: for Catalog only write 'no song files are written; only the catalog is made.'; otherwise name the format, add ', each part with a PDF sheet' and ' and one PDF per song' when on, and describe the folders from the same switches OutputFolderFor uses (for example 'in a folder per instrument, then per song'). Library: add 'A song with the same music as an earlier one is skipped.' and 'A catalog of all songs is written to _reports.' when those are on. Add tests next to the existing ResultSentences tests.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L06-005)",
+  "fr": [
+   "QA-L06-005 (medium, language): The Result line is meant to say in plain words what the page's settings will do. On Output it never mentions PDF sheets, One PDF per song, track folders or instrument folders; with Folder per song off it says 'all in the save folder' although instrument folders, track folders and the songs folder's own subfolders are still made; with Catalog only it reads 'the new files are no song files (only the catalog), all in the save folder. If a file is already there: it is skipped.' On Library it says 'every song is processed.' with Skip same music on and never mentions the catalog, which is on by default. Fix: Output: for Catalog only write 'no song files are written; only the catalog is made.'; otherwise name the format, add ', each part with a PDF sheet' and ' and one PDF per song' when on, and describe the folders from the same switches OutputFolderFor uses (for example 'in a folder per instrument, then per song'). Library: add 'A song with the same music as an earlier one is skipped.' and 'A catalog of all songs is written to _reports.' when those are on. Add tests next to the existing ResultSentences tests."
+  ],
+  "ac": [
+   {
+    "description": "QA-L06-005 no longer happens: All settings > Output: set Save as = Catalog only and read the Result line. Then switch Save as back, turn Folder per song off and Instrument folders on: it still says 'all in the save folder'. On Library, switch Skip same music on: the line does not change. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L06-005: src/GuitarProWizard.Core/Settings/ResultSentences.cs:133-144 (Output: only Format, FolderPerSong and IfFileExists), :146-156 (Library: only the filters and ExactCopies). src/GuitarProWizard.Core/Batch/SongProcessor.cs:912-934 (OutputFolderFor: instrument folder, the input's subfolders (:921) and the track folder are added whether Folder per song is on or not).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/ResultSentences.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultSentencesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

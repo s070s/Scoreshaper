@@ -1,0 +1,3 @@
+cd /c/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper || exit 1
+P=GuitarProWizard.Tests
+dotnet test tests/GuitarProWizard.Tests -c Debug --no-build --filter "FullyQualifiedName!~$P.Editing&(FullyQualifiedName~$P.Playback|FullyQualifiedName~$P.Export|FullyQualifiedName~$P.Batch|FullyQualifiedName~$P.Library|FullyQualifiedName~$P.Building|FullyQualifiedName~$P.Sheets|FullyQualifiedName~$P.Loading|FullyQualifiedName~$P.Midi|FullyQualifiedName~$P.Pitch|FullyQualifiedName~$P.Music|FullyQualifiedName~$P.Tracks|FullyQualifiedName~$P.Validation|FullyQualifiedName~Settings|FullyQualifiedName~Guide|FullyQualifiedName~WindowRules)"; code=$?; echo "TEST B exit $code"; exit $code

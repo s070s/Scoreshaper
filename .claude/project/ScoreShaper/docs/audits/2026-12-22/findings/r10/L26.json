@@ -1,0 +1,175 @@
+{
+  "id": "L26",
+  "round": "r10",
+  "checked": [
+    "All 109 planned repairs of the low findings of parts C14 and C17 (fixes.mjs L26, 1 to 109) read with their hints against the code of today (d56aaf70); none skipped.",
+    "12 of the 109 need a correction: R4-E11-009, R1-C02-012, R2-B07-005, R1-C17-010, R2-U02-003, R2-U02-007, R2-U02-005, R1-C14-017, R1-U09-010, R3-D19-002, R5-F18-004, R5-F09-005.",
+    "Compared among themselves, because they change the same method or text: the watch folder and the start of a run (R1-C02-012, R2-B07-005, R1-C17-007, R1-C17-010, R2-U02-005); results table, search and chips (R2-U02-003, R7-VH17-001, R1-C17-010); right-click menu of the results (R3-D19-002 with R1-U01-002); Reset all settings (R1-C13-008, R3-D10-002, R3-D17-002, R3-D17-003, R9-K09-002); resizable windows (R1-C14-017 with R5-U10-001 and R1-C14-004); rows of the tool window (R6-G15-006, R9-K15-001, R9-K15-003, R9-K15-006); My scales, New song and Chord library; keys and drags of the piano roll (R5-F09-001, R6-G13-013, R9-K05-003); the Piano roll button (R6-G17-003 with R1-C13-008); typed values in the side panel (R4-E02-004 with R4-E19-002).",
+    "Looked harmless, tried to break, found buildable: R9-K08-006 (all eight track colours worked out against the empty cell itself: 3.29 to 5.05 light, 4.51 to 8.63 dark), R4-E02-004 (an open menu can hold the keyboard, but R4-E19-002 already reads the focus of the window), R5-F14-007 (a saved preset named 'custom' is kept as 'custom (saved)' by SettingsStore), R9-K17-001 (the panel at MainWindow.xaml:937 holds only the list, so the headline stays), R9-K15-002 (the seven lists are all of them, checked by script), R5-U09-005 (the named buttons are all with a differing fixed name, checked by script; buttons with a changing text belong to R1-C14-007)."
+  ],
+  "already_known": [
+    "R1-C13-008: the parts of the Editor it does not name are covered by R3-D10-002.",
+    "R5-F09-001: the keys of the piano roll that run a tool are covered by its hint from R5-U09-006."
+  ],
+  "not_checked": [
+    "Nothing was started: how WPF measures the three resizable windows and hands on the mouse press of a list row is known behaviour of WPF, not seen in the running app (R1-C14-017, R5-F09-005)."
+  ],
+  "findings": [
+    {
+      "id": "R10-L26-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R4-E11-009 (Chord box, barre outside the frets shown) lets OK accept the wrong barre, and the next pick in the list sets another fret or ends in an error",
+      "problem": "The plan adds the present barre to the list of barre choices, so that it can be seen and taken off. But OK uses the same list to decide whether the barre is allowed, so after the repair OK no longer refuses a barre that lies outside the frets shown. And the list on screen keeps the extra line after 'No barre' was chosen, while the list behind it has lost it. The next pick is then one line off: 'Barre on fret 5' sets fret 6, and the last line ends in the error window.",
+      "proof": "src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:139 (BarreChoices) is worked out new at each reading, and src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:168 (Problem) refuses only through '!BarreChoices.Contains(barre)'; with the barre added to the list this is never true, so the test the plan itself names ('Problem names it') fails. src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:68 (Refresh) fills the drop-down once, and src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:98-107 (OnBarreChanged) reads state.BarreChoices[SelectedIndex - 1] after each pick without filling it again. Barre 3, first fret 5: on screen No barre, 3, 5, 6, 7, 8, 9. 'No barre' chosen: the state's list is 5 to 9. 'Barre on fret 5' is line 2, so choices[1] = 6 is set; 'Barre on fret 9' is line 6, so choices[5] is outside the list of five and throws.",
+      "how_to_see": "After the planned repair: Chord box, barre on fret 3, first fret 5: press OK, it closes. Again, choose 'No barre' and then 'Barre on fret 9'.",
+      "root_cause": "One list serves three purposes: the lines on screen, the lookup of the picked line and the rule of what is allowed.",
+      "fix": "ADD TO SS-QB-C14-C09 (R4-E11-009): 'Problem must not ask BarreChoices any more: it refuses a barre below FirstFret or above FirstFret + ShownFrets - 1, so a barre that is only listed to be taken off is still refused. OnBarreChanged must look the fret up in the very list that is on screen (keep the list the drop-down was filled with in a field) and call Refresh afterwards, so the extra line goes away as soon as another line is chosen. More tests: barre 3, first fret 5: Problem names fret 3; after SetBarre(null) the choices are 5 to 9. Live: No barre, then each other line of the list; the grid shows the fret that was picked.'"
+    },
+    {
+      "id": "R10-L26-002",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-C02-012 (watch folder and a nearly full disk) never tries again after space was freed, and can hang the window",
+      "problem": "The plan keeps the songs waiting and says 'try again on the next look'. The look belongs to the watcher in Core and calls the app only when a new song is complete. After the user has freed space nothing happens until another song comes in, so the songs still are not made. Put into the present loop, 'keep the songs waiting' would also turn for ever, because the loop goes on as long as a song waits. And the sentence of the disk check ends with 'then press Process again', which is greyed while watching.",
+      "proof": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs:123-141 (LookForCompleteFiles) calls onReady only when ready.Count > 0. That is the only way to src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:138 (ProcessWaitingSongsAsync), and its loop at src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:151 runs while waitingSongs.Count > 0; src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:650-655 (RunBatchAsync) returns at the disk check without waiting for anything, so a loop whose songs stay never gives the window back. The sentence: src/GuitarProWizard.Core/Export/DiskSpace.cs:19-20 (ProblemFor); Process is off while watching (src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:32).",
+      "how_to_see": "After the planned repair: watch a folder with less than 100 MB free on the drive of the save folder, copy one song in, free space and wait.",
+      "root_cause": "The plan counts on a look that does not reach the place where the songs wait.",
+      "fix": "ADD TO SS-QB-C17-C07 (R1-C02-012): 'The look of FolderWatcher reaches the app only with new songs, so the view model needs its own second try: when the disk check refuses, leave the loop of ProcessWaitingSongsAsync (return, the songs stay in waitingSongs) and start a DispatcherTimer of 10 seconds that calls ProcessWaitingSongsAsync with no new songs; stop the timer when the songs are taken, in StopWatching and in Dispose. The notice has words of its own, not those of DiskSpace.ProblemFor: The drive of the save folder is nearly full (40 MB free). Free up at least 100 MB: the 3 waiting songs are then made by themselves. It is there once, its number follows, and it goes away when the songs are made. Put the decision (enough room or not, songs waiting) into a small Core class and test: refused keeps the songs and asks for a second try; room again gives all of them once; stopped gives none.'"
+    },
+    {
+      "id": "R10-L26-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R2-B07-005 (save folder without the right to write) does not reach Watch folder",
+      "problem": "The new check stands in the method that makes the save folder before Process. A watch batch skips this method, and Watch folder itself looks only at the free space. So with such a save folder watching starts, and every song that comes in still fails with 'open in another program'.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:658 (RunBatchAsync) calls SaveFolderMaker.TryCreate only when the run is neither a preview nor a watch batch. src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:62-69 (StartWatching) calls only DiskSpace.ProblemFor. A search finds no other call of TryCreate. The part then fails with the sentence made at src/GuitarProWizard.Core/Help/ErrorText.cs:41.",
+      "how_to_see": "After the planned repair: choose a save folder you may only read, press Watch folder and copy a song into the songs folder.",
+      "root_cause": "The check before a run has two doors, and the plan names one.",
+      "fix": "ADD TO SS-QB-C17-C07 (R2-B07-005): 'StartWatching calls SaveFolderMaker.TryCreate with the cleaned save folder right after the disk check, shows its sentence with Dialogs.ShowProblem and does not start watching when it is not empty. The sentence must fit both ways, so it does not name Process.'"
+    },
+    {
+      "id": "R10-L26-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-C17-010 (Failed view and search text stay on) forgets the start of Watch folder, so the whole watch session shows an empty table",
+      "problem": "The plan clears the chosen view and the search text for a run the user starts and leaves them alone for a batch of the watch folder. But when watching starts the table is emptied as well, and there nothing clears them. After 'Show the 5' and then Watch folder, each new song is made, but the table shows only failed songs; it stays empty and says 'Waiting for new songs' although songs were made.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:97-120 (ShowEmptySession) sets Results to an empty list and resets the counts, but not ChosenChip and ResultSearch; src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:156 then runs each batch as a watch batch, which the plan leaves alone. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:289 (IsShown) goes on filtering with them, and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:388 (EmptyTableText) shows the waiting text while watching, not the reason of the filter.",
+      "how_to_see": "After the planned repair: let a song fail, press 'Show it', then Watch folder and copy a good song in.",
+      "root_cause": "The table is emptied in two places, the plan names one.",
+      "fix": "ADD TO SS-QB-C17-C09 (R1-C17-010): 'ShowEmptySession also sets ChosenChip to All and ResultSearch to an empty text, because watching begins with a new table; only the batches inside a watch session leave them alone. If the one method that empties the page (R1-C17-007) is built first, put it there with a yes or no for the filter. Live check: Failed chosen, start watching, add a good song: its row shows.'"
+    },
+    {
+      "id": "R10-L26-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R2-U02-003 (search 'part 3' in the results) shows every part of each song that has a 3 anywhere in its file name",
+      "problem": "In the planned word by word search the number may stand anywhere in the song name and the part together. Many real song files have a number in the name, such as 'ver 2 by' or a date. For 'Dokken - Tooth And Nail (ver 2 by GibsonEXP).gp5' the search 'part 2' then lists all parts, because each part has the word 'Part' and the song name has the 2. Among the 1,162 real songs 234 have the whole number 2 in the name, 127 the 3 and 102 the 4. The first way of the plan, the whole text as today, also makes 'part 2' find parts 20 to 29.",
+      "proof": "The plan gives a part the text 'Part 3' with its file names and lets every word be found 'in the two together' (song name and part). src/GuitarProWizard.Core/Batch/ResultFilter.cs:66-76 (FitsSearch) gets the song's file name from src/GuitarProWizard.App/ViewModels/ResultRow.cs:179 (ToLine) for part rows too. '(ver 2 by' holds 2 as a whole number, '-04-07-2026' holds 4 and 7 with the leading zero ignored. The names of the new files begin with the song name as well, so they bring the same number again. The whole-text way: 'Part 25'.Contains('part 2') is true, against the sentence of the plan that 'part 3' must not find part 13. Counted with a script over the file names of the song folder.",
+      "how_to_see": "After the planned repair: process the real songs as riffs and type 'part 2' in the search box above the results.",
+      "root_cause": "A bare number is looked for in texts that are full of other numbers.",
+      "fix": "ADD TO SS-QB-C17-C12 (R2-U02-003): 'When the typed words hold part followed by a number, this pair is one condition of its own: it fits only a part row whose own number (ResultRow.PartNumber, handed over in ResultLine) is that number, never a number in the song name, the section or a file name, and the whole-text way is not used for it. The other words are searched as planned, so song name and part 3 together finds one part. More tests: part 2 does not find part 20 to 29; for the song Dokken - Tooth And Nail (ver 2 by GibsonEXP) part 2 finds only its part 2; dokken part 2 finds the same one; bar 012 still finds the part by its file name.'"
+    },
+    {
+      "id": "R10-L26-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R2-U02-007 (sleep counted as work) loses the last second of every run, and a run under one second has no time and no speed",
+      "problem": "The plan adds up the time between the looks of the run's timer and uses only this sum. The looks come once a second and none is made at the end. A run of 0.8 seconds then has the total time 0 and no speed; one of 3.9 seconds counts as 3 and looks 30 percent faster than it is. The expected time on the Start page is worked out from this speed.",
+      "proof": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs:16 (ProgressInterval) is one second, and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:141 starts the timer with it, so the first look comes after a whole second. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:387-388 fills Elapsed and WorkPerSecond after the timer has gone. src/GuitarProWizard.Core/Batch/TimeEstimator.cs:129-137 (AverageSpeed) gives null when the seconds are 0. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:844 (RememberSpeed) keeps the speed from three songs on, so short runs do count. The tests the plan names ('looks every second add up to the full time') do not see it.",
+      "how_to_see": "After the planned repair: process three short songs; the card says 'Total time' with 0 seconds and the expected time of the next run does not change.",
+      "root_cause": "The time since the last look is never added.",
+      "fix": "ADD TO SS-QB-C17-C04 (R2-U02-007): 'Make one last look before Elapsed and WorkPerSecond are read (at the start of the summary, after the timer has stopped), so the time since the last look is in the sum; the rule of 30 seconds holds for it too. The time left and the log go on with the clock as today. More tests: a run of 0.8 seconds without a single look of the timer has 0.8 seconds and a speed; 3.9 seconds with three looks give 3.9.'"
+    },
+    {
+      "id": "R10-L26-007",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R2-U02-005 (false 'No songs found' while watching) leaves 'Move chosen songs' without any answer when the songs are gone",
+      "problem": "The notice is to come only for runs over the whole folder. 'Move chosen songs' is also a run of only some songs. When the user has renamed or moved the picked songs meanwhile, the run finds none. After the repair the table looks as before, the songs still wait for a key, and not a word is said; today there is at least a notice, though a wrong one.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:610-622 (MoveChosenSongsAsync) calls RunBatchAsync with the picked files, so onlyFiles is not null. The planned condition in src/GuitarProWizard.Core/Batch/BatchProcessor.cs:545-548 then drops the only notice. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:858 (MergeWithLastRun) puts the old rows back, so FoundNoSongs is false as well. Only the watch folder gets its own check in the plan (ProcessWaitingSongsAsync).",
+      "how_to_see": "After the planned repair: 'Move to key' with an unclear song, pick a key, rename the song file in the Explorer, press 'Move chosen songs'.",
+      "root_cause": "Two callers share onlyFiles, the plan looks at one.",
+      "fix": "ADD TO SS-QB-C17-C09 (R2-U02-005): 'In MoveChosenSongsAsync look before the run which picked files are still in the songs folder. Run only those; for the others add a notice after the run, such as: 1 song was not moved, because it is no longer in the songs folder: name.gp. Press Preview or Process to read the folder again. When none is left, start no run and show only the notice. Do not save the key as moved for a song that is gone (movedKeyChoices).'"
+    },
+    {
+      "id": "R10-L26-008",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "The planned repair of R1-C14-017 (list grows with the window) opens Song check and Tempo changes as tall as the screen when the list is long",
+      "problem": "These windows take their height from their content. Today the list has a fixed height, so the window stays small. With the list in a growing row and only a smallest height, the list asks for the height of all its rows: up to 500 lines in Song check and 400 in Tempo changes. The window then opens over the whole height of the screen or more, over the music it is about, and its buttons can lie below the screen edge.",
+      "proof": "src/GuitarProWizard.App/KitMapWindow.xaml:6, src/GuitarProWizard.App/SongCheckWindow.xaml:6 and src/GuitarProWizard.App/TempoChangesWindow.xaml:6 have SizeToContent=\"Height\"; the lists have Height 260, 280 and 240 at line 21 of each. While a window sizes itself to its content, WPF measures a '*' row without a limit, as an Auto row, so a DataGrid without a height asks for all rows (and builds them). Up to 400 rows: src/GuitarProWizard.Core/Editing/TempoChangesWindowState.cs:23 (MostRows); up to 500 lines: src/GuitarProWizard.Core/Editing/SongCheck.cs:42 (MostLines). Only the Kit map switches this off, and only once a place was saved (src/GuitarProWizard.App/WindowPlacementKeeper.cs:131, called at src/GuitarProWizard.App/KitMapWindow.xaml.cs:35).",
+      "how_to_see": "After the planned repair: open Tempo changes in a song with 100 tempo changes.",
+      "root_cause": "The plan changes the list but not the window that measures it.",
+      "fix": "ADD TO SS-QB-C14-C03 (R1-C14-017): 'In all three windows take SizeToContent away and give the window a starting Height of about what it has today (Kit map 600, Song check and Tempo changes as measured in the running app), so the list has a limit from the start and fills what is left. The size a musician gave the Kit map still comes back through RestoreDialog. Together with R1-C14-004 the button row stays outside of what scrolls. Live check: a song with more than 100 tempo changes and one with more than 100 problems; the window opens at its small size and the list scrolls.'"
+    },
+    {
+      "id": "R10-L26-009",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-U09-010 (four roll buttons without a key) cannot make the track eyes a line of the View menu",
+      "problem": "Scale lock, Degrees and the chord preview are one switch each, but there is one eye for every track. One menu line with one tick cannot say which track it means, and for the active track the eye does nothing at all. The planned test that every such button of the roll has a command in the tool list cannot pass either, because the track names in the same list are also buttons that skip the keyboard.",
+      "proof": "src/GuitarProWizard.App/PianoRollView.xaml:196 (eye) hands its own row to src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Tracks.cs:50 (ToggleTrackEye), which needs the number of the track. src/GuitarProWizard.Core/Editing/PianoRoll/RollTrackList.cs:24-36 (Toggled) always keeps the active track shown. src/GuitarProWizard.App/PianoRollView.xaml:201 (NameButton) is Focusable=False too. The same switch can be reached by keyboard already: the box 'Show [track]' of the track strip, src/GuitarProWizard.App/EditorView.xaml:597, changes the same value (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:393, ToggleTrackShownFromRoll).",
+      "how_to_see": "Read the plan beside the track list of the roll with three tracks: there is no track the line 'eyes' could stand for.",
+      "root_cause": "The plan counts the eyes as one command.",
+      "fix": "ADD TO SS-QB-C14-C06 (R1-U09-010): 'Three lines, not four: Scale lock, Degrees and the chord preview (with Snap to grid as in the hint). The eyes get no line, because there is one for each track and the box Show of the track strip does the same by keyboard. The eye becomes a toggle button bound to IsShown one way, still with its command, so a screen reader says on or off. The test leaves out buttons inside the track list, by name (eye and track name).'"
+    },
+    {
+      "id": "R10-L26-010",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R3-D19-002 (right-click menu of the results) lights 'Open in the Editor' on failed and skipped songs, but a click then says that the file is gone",
+      "problem": "The plan lights the two Open lines for a song row whenever the original file is on the disk. A song that failed, was skipped or was only catalogued has no parts, and for such a row the app still looks for a new file. The user who wants to look at the failed song presses 'Open in the Editor' or Enter and reads 'Nothing was opened: the file of this part is not there any more', although the song lies in the folder. Today the line is at least greyed.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:48-56 (FileOfSelectedRow) uses the original only when SelectedResult is { HasParts: true }; src/GuitarProWizard.App/ViewModels/ResultRow.cs:45 (HasParts) needs PartCount above 0. A failed song has none, so src/GuitarProWizard.Core/Batch/ResultRowActions.cs:20 (TargetFile) gets an empty list and gives null, and FileGoneText is shown (src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:12). The plan changes HasFile and the list of file types only. R1-U01-002 in the same task speaks of one part and of several parts, not of none. SelectedRowHasFile (src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:34) also switches 'Show in folder', which has nothing to show there.",
+      "how_to_see": "After the planned repair: process a folder with one broken song, choose its red row and press Enter.",
+      "root_cause": "Whether a line is on and which file it takes are decided by two different rules.",
+      "fix": "ADD TO SS-QB-C17-B07 (R3-D19-002): 'FileOfSelectedRow must follow the same rule as HasFile: with wholeSong a song row without parts (failed, skipped, stopped, catalogue only) gives the original song too, so it asks IsSongRow and not HasParts. Put it into the choice in ResultRowActions together with R1-U01-002: no part gives the original, one part its output, several the original. Show in folder gets a condition of its own and stays greyed when the row wrote no file. Tests: a failed song row gives the source path for the two open commands and nothing for Show in folder; with the source gone too all three are off.'"
+    },
+    {
+      "id": "R10-L26-011",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R5-F18-004 (curve list of Bend and Whammy) still lets the Down key replace a curve you drew yourself",
+      "problem": "After the repair the list shows the name of the curve when it is one of the ready ones, and nothing when it is your own. From 'nothing' the Down key goes to the first line, as today, and loads it. So the very case of the finding stays for the keyboard: choose a curve in the list, change it in the graph (the list keeps the keyboard), press Down, and your curve is replaced by 'Bend' or 'Dive' with no Undo. Only the mouse wheel is repaired for it.",
+      "proof": "src/GuitarProWizard.App/ToolDialog.Graph.cs:27-34 (MakeCurve) loads the preset at every SelectionChanged with an index of 0 or more. The plan sets the list to nothing (-1) for a curve that no preset makes; a closed WPF drop-down goes from -1 to line 0 on Down, on Home and on a typed first letter. src/GuitarProWizard.Core/Editing/BendGraph.cs:305-310 (LoadPreset) then replaces all points. The plan marks only PreviewMouseWheel as handled.",
+      "how_to_see": "After the planned repair: Bend window, choose a curve from the list, drag one point, press Down.",
+      "root_cause": "The plan makes the arrows right for a known curve and forgets the drawn one.",
+      "fix": "ADD TO SS-QB5-C14-C05 (R5-F18-004): 'While the list shows nothing (a curve of your own) and is closed, a key that would choose a line (Up, Down, Page Up, Page Down, Home, End, a letter) opens the list instead and chooses nothing: handle PreviewKeyDown, set IsDropDownOpen to true and mark the key as handled. In the open list the arrows only move, and Enter takes the line, so a drawn curve is replaced only on purpose; Esc closes the list and keeps the curve. Live check: draw a curve, press Down, then Esc: the curve is unchanged.'"
+    },
+    {
+      "id": "R10-L26-012",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "The planned repair of R5-F09-005 (double click in the Chord library) names an event that never reaches the row, so a click would write nothing at all",
+      "problem": "The plan says to write 'on MouseLeftButtonDown on the row'. In a list of WPF the row takes this press for itself to choose the line and marks it as handled before a handler on the row is called. Built like this, no click on a fingering writes a chord any more. The nearby way out, the Preview event on the row, would also write when 'Hear' in the line is pressed.",
+      "proof": "src/GuitarProWizard.App/ChordLibraryWindow.xaml:38 has the handler on the text of the line today, on MouseLeftButtonUp, not on the row. A ListBoxItem handles MouseLeftButtonDown in its own class code (it chooses the line and sets Handled), which runs before handlers set by a style; for this reason the other two lists of the app use Preview events on the row (src/GuitarProWizard.App/ScaleFinderWindow.xaml:27, src/GuitarProWizard.App/AddTrackWindow.xaml:49). The button 'Hear' lies inside the same row (src/GuitarProWizard.App/ChordLibraryWindow.xaml:37) and would get a Preview press of the row too.",
+      "how_to_see": "After the planned repair with an EventSetter on the rows: click a fingering; no chord is written.",
+      "root_cause": "The word 'row' in the plan stands for the text inside the row.",
+      "fix": "ADD TO SS-QB5-C14-C02 (R5-F09-005): 'Keep the handler on the TextBlock inside the line and only change its event from MouseLeftButtonUp to MouseLeftButtonDown with ClickCount 1; there the press arrives before the row takes it, and Hear stays apart. Do not put it on the ListBoxItem (it handles the press itself) and do not use the Preview event of the row (Hear would write too). Live check also: a click on Hear only plays.'"
+    }
+  ]
+}

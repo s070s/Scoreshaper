@@ -1,0 +1,50 @@
+{
+  "id": "L23",
+  "round": "r10",
+  "verdicts": {
+    "R10-L23-001": {
+      "verdict": "confirmed",
+      "why": "RollCurves.Of (src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:103-129) returns at the first source, so a bend hides the vibrato, a grace note gives nothing and a whammy bar would count as Bend, while NoteFilter.cs:301-302 tests both marks one by one today. Recount: 3,607 notes in 538 songs, of them 3,384 with a bend and 223 with the whammy bar; 17 bends on grace notes; the whammy bar alone about 5,440 notes in 347 songs. Clear techniques already asks RollCurves.Of itself (ClearTechniquesCommand.cs:48) and is not touched. ADD TO SS-QB-C08-C05 (R1-C08-010): 'This takes the place of the hint that says to use RollCurves.Of and no test of the marks beside it. Keep the tests of the marks in TechniquesOf and RollMarks.Of and add to them, never replace them: Bend when the note has a Guitar Pro bend; Vibrato when the note or its beat has the vibrato mark; and from the exact curve of the note (RollCurves.Of with source Wheel) Vibrato when it swings, Bend for any other kind except Flat. A note can have both. The whammy bar alone is no Bend. Tests: a note with a bend and a vibrato mark is found under both and lit for both; a bend on a grace note is still found; a note with only a whammy bar dip is not found under Bend and gets no Bend keyswitch; a flat exact curve is nothing.'"
+    },
+    "R10-L23-002": {
+      "verdict": "confirmed",
+      "why": "BarCommands.cs:925-943 (CheckEndingRun) names the first wrong bar of a run only. For the pass above the count the words all problems would lead to one entry per bar, but an ending without a repeat end is named only at the start of its run, and the start moves when the first bar loses its mark, so the removal is refused. Recount with the rule of the app: 5 endings in 3 songs. R5-U04-002 is built earlier and lets several selected bars lose the ending in one go, so there is a way round then; it stays low. ADD TO SS-QB7-C06-C02 (R7-H11-005): 'For endings the list holds one entry for every marked bar that is wrong, not only for the first bar of its run: each bar of a run without a repeat end, and each bar whose highest pass is above the count. The sentence shown stays the one of the first entry that is new. Test: bars 4 and 5 marked as ending 1 and 3 with a repeat that plays 2 times: Remove ending on bar 4 works, then on bar 5; the same for two marked bars with no repeat end after them.'"
+    },
+    "R10-L23-003": {
+      "verdict": "changed",
+      "fix": "ADD TO SS-QB-C06-C03 (R3-D14-007): 'In SetInstrumentCommand the staff keeps its own octave only when its strings stay: the track has notes, or it is empty and Restring keeps the strings because the new sound is of the same family. An empty track that gets other strings or none takes DisplayShift(program), as today. Tests, each with undo: an empty banjo track that becomes a piano is written with 0; an empty ukulele track that becomes a bass with minus 12; an empty ukulele track that gets the steel guitar sound keeps the ukulele strings and stays at 0; the changes on tracks with notes keep the octave of the staff.'",
+      "why": "True: TrackCommands.cs:350 sets DisplayShift(program) and :355 (Restring) builds a new staff for an empty track. But the fix of the auditor goes too far: Restring keeps the strings when the family stays the same (TrackCommands.cs:382), so an empty ukulele track (sound 24) that gets the steel guitar sound (25) still has ukulele strings and would be written an octave too high. ADD TO SS-QB-C06-C03 (R3-D14-007): 'In SetInstrumentCommand the staff keeps its own octave only when its strings stay: the track has notes, or it is empty and Restring keeps the strings because the new sound is of the same family. An empty track that gets other strings or none takes DisplayShift(program), as today. Tests, each with undo: an empty banjo track that becomes a piano is written with 0; an empty ukulele track that becomes a bass with minus 12; an empty ukulele track that gets the steel guitar sound keeps the ukulele strings and stays at 0; the changes on tracks with notes keep the octave of the staff.'"
+    },
+    "R10-L23-004": {
+      "verdict": "confirmed",
+      "why": "EditorMenuBar.cs:417-423 has the short labels in the submenu, :409-413 the same words for choosing the voice, and EditorTools.cs:90 the clear names that ActionName shows today; the planned test would pin the short ones. ADD TO SS-QB-C08-C10 (R2-B13-010): 'The four actions MoveToVoice1 to MoveToVoice4 keep the label of the tool, Move to voice 1 to Move to voice 4, because their menu lines are short for the submenu they stand in. The test reads: every other action with a menu line has the name of that line; no name on the page is the name of a menu line that does something else.'"
+    },
+    "R10-L23-005": {
+      "verdict": "changed",
+      "proof": "1) src/GuitarProWizard.Core/Editing/EditorKeys.cs:435-438: Rest has R, Dot has the full stop, Tie has L. Own keys given one after the other: Rest Ctrl+Alt+F9, Dot R, Tie full stop; each was free when it was given (src/GuitarProWizard.Core/Editing/EditorKeyBindings.cs:81-109, TrySet). 2) Reset at Rest with the plan takes out the entries of Rest and Dot. 3) src/GuitarProWizard.Core/Editing/EditorKeyOverrides.cs:61-80 (Apply) then finds that the own key of Tie, the full stop, clashes with the default of Dot and leaves it out. The entry of Tie stays in the settings and the message names only Dot. 4) The plan also does not say that the same key in the piano roll is no clash: src/GuitarProWizard.Core/Editing/EditorKeyOverrides.cs:93 (FindProblem) compares the scope as well.",
+      "fix": "ADD TO SS-QB-C08-C06 (R2-B13-008): 'Repeat the look until no own key is the default key of an action that went back in this Reset; compare the scope too (a key of the piano roll does not clash with one of the Editor). The message names all of them: \"Rest\" has its own key again, so \"Dot\" and \"Tie\" went back to their own keys too. Test: Rest on a key that nothing uses, Dot on R, Tie on the full stop; Reset at Rest leaves no entry and names both. An own key R in the piano roll stays.'",
+      "why": "The chain is real: Reset looks at one key only and Apply (EditorKeyOverrides.cs:69-79) drops the third key without a word. The example of the auditor cannot be made: T is the key of Triplet (EditorKeys.cs, BaseRows), so TrySet refuses Rest on T; any key that nothing uses does it. ADD TO SS-QB-C08-C06 (R2-B13-008): 'Repeat the look until no own key is the default key of an action that went back in this Reset; compare the scope too (a key of the piano roll does not clash with one of the Editor). The message names all of them: \"Rest\" has its own key again, so \"Dot\" and \"Tie\" went back to their own keys too. Test: Rest on a key that nothing uses, Dot on R, Tie on the full stop; Reset at Rest leaves no entry and names both. An own key R in the piano roll stays.'"
+    },
+    "R10-L23-006": {
+      "verdict": "confirmed",
+      "confidence": "confirmed",
+      "why": "TremoloCommand.StrokesFor gives null for an eighth at 1/8 (log2 of 1 is 0, at least 1 is needed). The planned rule read word for word is true when no hit can take the speed, and DrumRollCommand.cs:24-27 then takes the roll off without looking at the speed. With the switch on, the hit is skipped and the run refused with the reason about the length, which is right. ADD TO SS-QB-C08-C06 (R3-D04-006): 'Switch off only when at least one selected hit can take the chosen speed and all that can have it already. When none can, set it: the command then says that the length does not fit, and the roll stays. The preview says the same: No selected hit is long enough for a roll of 1/8. Test: an eighth-note hit with a 1/16 roll and the speed 1/8 keeps its roll and gets the sentence.'"
+    }
+  },
+  "extra": [
+    {
+      "id": "R10-VL23-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R7-H04-004 (octave sign of the clef) would take the 8 off the clef when an empty guitar track only gets another guitar sound",
+      "problem": "An empty guitar track can have a treble clef with an 8 below it, as guitar music is often written. The repair sets the clef of an empty track to one without an octave sign at every change of the sound, so that a bass does not get a clef with an 8. But then also a change from nylon to steel guitar, where the strings and the clef stay, loses the 8, and the notes typed afterwards stand without it. Today the sign stays.",
+      "proof": "src/GuitarProWizard.Core/Editing/TrackCommands.cs:352-356 (SetInstrumentCommand.Apply) calls Restring for every empty track, also within one family; :382 keeps the strings there and :384 gives the treble clef again. src/GuitarProWizard.Core/Editing/TrackCommands.cs:394-397 (SetLook) writes only Clef today, so ClefOttava stays. The plan of R7-H04-004 says of StaffLook: 'set it to Regular in Restring', without a condition; its test covers only guitar to bass.",
+      "how_to_see": "Follow the planned Restring for an empty track with sound 24 in treble 8vb that gets sound 25.",
+      "root_cause": "The plan was made for a change to another kind of instrument, but the same step runs for a change inside one kind.",
+      "fix": "ADD TO SS-QB7-C06-C02 (R7-H04-004): 'Restring sets the octave sign to Regular only when the clef it gives is another one than the bar has or when the strings change; when an empty track keeps its strings and its clef, it keeps the octave sign too. Test in addition: an empty treble 8vb guitar track that gets another guitar sound still has treble 8vb in every bar, with undo.'",
+      "open_task": null
+    }
+  ]
+}

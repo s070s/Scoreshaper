@@ -1,0 +1,61 @@
+{
+ "id": "U07",
+ "round": "r11",
+ "checked": [
+  "The code behind the MIDI input page of the settings, line by line: src/GuitarProWizard.App/ViewModels/MidiInputViewModel.cs, src/GuitarProWizard.App/Sound/MidiInputHub.cs and WindowsMidiInput.cs, src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs, MidiInput.cs, MidiLiveSound.cs and LiveKeyPlayer.cs, src/GuitarProWizard.Core/Settings/MidiInputSettings.cs, the page in src/GuitarProWizard.App/SettingsPage.xaml, and how it is saved, reset and kept when a preset is chosen",
+  "The code behind the Sound page of the settings, line by line: src/GuitarProWizard.App/ViewModels/SoundViewModel.cs, src/GuitarProWizard.App/Sound/SoundDevice.cs, SwitchedOutput.cs, SampledSound.cs, SampledOutput.cs, SampledSynth.cs, WindowsMidiOutput.cs and SoundThread.cs, src/GuitarProWizard.Core/Settings/SoundSettings.cs and SoundBankFile.cs, the page in SettingsPage.xaml",
+  "Fixed length on paper with the real values of songs 973 (Shawn Lane - Gray Pianos Flying, 110 BPM, 85 bars = 3:05.5), 102 (Animals as Leaders - Kascade), 393 (Fates Warning - Epitaph, five tempos) and 684 (Meshuggah - Shed): 49 bars of 973 at 110 last 106.91 seconds; 109.91 in the Tempo box of Details gives 107.00 seconds. The box takes two decimals, the Tempo window does not (known)",
+  "Fermatas (src/GuitarProWizard.Core/Editing/FermataCommand.cs, src/GuitarProWizard.Core/Export/FermataHold.cs) with other tracks, tempo changes, metronome, count-in, clock and recording; counted over all 1,162 songs: 5 songs hold 6 fermatas, 2 of them last longer than the shortest note there",
+  "Record over the running song in the score and in the piano roll: start, count-in, joining a song that plays, offset, tempo changes, fermatas and repeats (RollRecordingSession.cs, RollTakeRecorder.cs, RollPlayOrder.cs, RollTempoMap.cs, EditorViewModel.MidiKeyboard.cs, EditorViewModel.PianoRollRecording.cs, PianoRollViewModel.Recording.cs). The place of a recorded note comes from the made sound itself, so tempo changes and fermatas are right",
+  "Loops, clock and play line (EditorPlayback.cs, EditorTransport.cs, PlaybackEngine.cs, ClickTrack.cs)",
+  "The length of the sound files (AudioRender.cs, AudioExportJob.cs, EditorAudioExport.cs): whole song, selected bars and one file per track. The two seconds after the end are said in the guide and are a settled choice",
+  "Dragging parts into a music program and back (DragSelection.cs, DragMidi.cs, MidiJoiner.cs, RollMidiExport.cs, RollMidiImport.cs)"
+ ],
+ "already_known": [
+  "R2-B08-002 (the first recording of the session lands in the wrong place or is lost while the sounds load); worked through again for a start at 1:15 and at bar 1",
+  "R6-G02-001 (a fermata holds as long as the longest note or rest of any track). In 1,139 of 1,162 songs the first track has beats where a fermata would hold too long (257,604 of 1,123,926 beats with notes); in song 973 that is 85 of 830 beats, 43 of them for the whole bar",
+  "R4-E17-007 (a tempo change inside the note ends the hold)",
+  "R1-C12-004 and R7-H07-001 (metronome, count-in and light in bars with a tempo change or a fermata)",
+  "R2-B14-007 (the Tempo window drops the decimals), R9-U07-002 and R4-E09-007 (Tempo ramp)",
+  "R5-F18-002 (a note rings on when the keyboard is switched off in Settings), R1-VC13-003 (a key counts as held after unplugging), R2-U07-003 (keyboard used by the music program), R3-D17-003 (Reset all settings and the MIDI input page), R1-C15-015 (help line of the MIDI input page)",
+  "R1-C12-002 (own sound does not come back after the speakers failed), R2-B08-006 ('Loading sounds…' stays on the Sound page), R9-K09-002 (bank choice during a check), R10-U07-001 (grey bank buttons)",
+  "R1-C12-001, R5-U07-003 and R3-D13-005 (start and end of sound files), R2-B10-001 (recording and loops end at empty bars), R1-U07-010 (Record while Loop is on), R5-F08-002 (0:00 at the end), R1-U07-004 (a song that begins with a grace note; 7 of the 1,162 songs)"
+ ],
+ "not_checked": [
+  "How the sound files and the held notes sound: this needs the running app",
+  "Real MIDI keyboards: which of two equal ones Windows lists first, and whether Windows sends its closing message when one is pulled out",
+  "What a music program does with the dragged MIDI files",
+  "Drawing pitch curves, stretching bars, repeats and section markers were followed only in the guide and in the checks of earlier rounds, not again in the code; no songs were counted for them",
+  "The code of the added audio file (BackingAudioPlayer.cs, BackingAudioCursor.cs) and of the settings check (SettingsValidator.cs) was not read line by line in this round"
+ ],
+ "findings": [
+  {
+   "id": "R11-U07-001",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": true,
+   "title": "With two equal MIDI keyboards, unplugging one can switch the other off, end its recording and name the wrong keyboard",
+   "problem": "Two keyboards of the same model stand in the MIDI input page as for example 'Keys' and 'Keys (2)'. The number is given again by the order in which Windows lists them. When the first one is pulled out, the second one becomes 'Keys' and takes over the switch of the one that is gone. If 'Keys' was switched off and 'Keys (2)' was the one you play, the keyboard you still have is now off and gives no sound. A recording you play on it ends, and the sentence says that 'Keys (2)' was unplugged, although it is still connected. The same exchange happens when ScoreShaper is started with only one of the two connected.",
+   "proof": "src/GuitarProWizard.App/Sound/WindowsMidiInput.cs:60-72 (ListDevices) reads the plain names in Windows' order and src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:41-52 (UniqueNames) numbers them again at every look, so the number belongs to the place in the list and not to a keyboard. Example: 'Keys' is off, 'Keys (2)' is on and is being recorded; the first is unplugged. Windows now lists one 'Keys'. src/GuitarProWizard.App/Sound/MidiInputHub.cs:139-142 (Rescan) finds that the name 'Keys (2)' is gone and calls Lose, which closes the keyboard that is still there (:204) and, because it was on, calls ReportLost (:212-217) with 'MIDI keyboard Keys (2) was unplugged or switched off, so MIDI input from it stopped.' (src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:30). DeviceLost ends the take in src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:130-134 (OnDeviceLostWhileRecording) and in src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs (OnMidiKeyboardLost). The entry 'Keys' stays in the list with IsOn = false (Refresh, src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:71-101), so Reconcile (src/GuitarProWizard.App/Sound/MidiInputHub.cs:176-191) closes and never opens it. The settings also remember only the numbered names (Remember, src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:156-161). The exchange of the names is known to the code and tested (tests/GuitarProWizard.Tests/Playback/MidiInputTests.cs, MustReopen_IsTrue_WhenTheNameNowStandsAtAnotherNumber: 'the first was unplugged, so \"A (2)\" became \"A\"'), but only the dead connection is repaired there, not the switch, the sentence or the take. Not seen on real keyboards: the order in which Windows lists them is its own.",
+   "how_to_see": "Connect two keyboards of the same model. In All settings, MIDI input switch the first off and leave the second on. Start Record with the second, play, and pull out the first. The recording ends, the line names the second, and the page shows one keyboard that is off.",
+   "root_cause": "A keyboard is known only by its name and its place in Windows' list, and the place changes when another one of the same name goes.",
+   "fix": "Let WindowsMidiInput.ListDevices give for each device also the interface name that Windows has for it (midiInMessage with DRV_QUERYDEVICEINTERFACESIZE and DRV_QUERYDEVICEINTERFACE), which is different for two equal keyboards. MidiInputDeviceList keeps a small map from interface name to the shown name as long as the app runs: a device that is known keeps its shown name, a new one gets the first free number. So 'Keys (2)' stays 'Keys (2)' when 'Keys' goes, and Lose, the switch and the take follow the right keyboard. When Windows gives no interface name, number as today. The settings stay by name, as decided (BR-GH29). Pass the pairs in as plain texts, so it can be tested without Windows. Tests in MidiInputTests: two equal devices, the first off and the second on; the first goes: 'Keys (2)' is still listed and on, only 'Keys' is reported as gone; it comes back: it is 'Keys' and off again; without interface names the result is as today. MustReopen still compares the numbers of Windows' list, so the connection of 'Keys (2)' must be compared by its interface name first, or it is closed and opened again without need. One short live look with two equal keyboards if there are any.",
+   "open_task": null
+  },
+  {
+   "id": "R11-U07-002",
+   "area": "ui",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The line on the Sound page still says that your sound bank 'is used from the next Play' after you have switched to Windows (simple), and a switch while a song plays says nothing",
+   "problem": "In All settings, Sound, choose a sound bank: the line under the buttons says 'big.sf2 is used from the next Play.' Now click Windows (simple). The line stays, but it is no longer true: the next Play uses Windows' sound. A refusal such as 'That file is not a sound bank ScoreShaper can use.' stays in the same way, also when you leave the page and come back. The other way round, when you switch the sound while a song plays, nothing changes until the next Play, and here no line says so, although the bank buttons do say it.",
+   "proof": "src/GuitarProWizard.App/ViewModels/SoundViewModel.cs:33 (message) is written only by ChooseBank (:94, :99, :106), UseBuiltInBank (:115) and ShowNotice (:123). The setter of EngineIndex (:39-52) saves the choice and does not touch Message, and ShowChoice (:78-84), which runs when the page comes on screen (src/GuitarProWizard.App/ViewModels/MainViewModel.cs, OnSelectedSettingsTabChanged), does not either. ShowNotice leaves out empty sentences, so nothing else clears it. The page shows Message without a condition (src/GuitarProWizard.App/SettingsPage.xaml:1048). With Windows chosen the next Play uses Windows' sound: src/GuitarProWizard.App/Sound/SampledSound.cs:54-59 (Prepare). A switch during a song: src/GuitarProWizard.App/Sound/SoundDevice.cs:44-50 (ChoiceChanged) does nothing while the engine plays. The repair of R2-B08-006 clears only the sentence 'Loading sounds…' and says to leave every other sentence; R10-U07-001 changes the texts after a bank choice, not what happens to them when the sound is switched.",
+   "how_to_see": "All settings, Sound: choose any .sf2 file, wait for '... is used from the next Play.', then click Windows (simple) and read the line. Then play a song in the Editor, open the page and click the other sound: the song goes on as before and no line explains it.",
+   "root_cause": "The line belongs to the last bank choice, but the switch above it, which can make the line untrue, does not know about it.",
+   "fix": "In the setter of SoundViewModel.EngineIndex set Message: while a song plays to 'The new sound is used from the next Play.', else to an empty text. In ShowChoice take away a sentence that came from a bank choice or a refusal, but keep a sentence that came from ShowNotice (no speakers, bank missing), because it explains what is heard now; one small field that remembers where the sentence came from is enough. ChooseBank and UseBuiltInBank call ShowChoice before they write their own sentence, so that order stays. Build it together with R2-B08-006 and R10-U07-001, which change the same class; put the choice of the sentence into one function without a window. Tests: bank sentence, then Windows, gives an empty line; a switch while a song plays gives the new sentence; the sentence about missing speakers is still there after leaving the page and coming back; a refusal is not.",
+   "open_task": null
+  }
+ ]
+}

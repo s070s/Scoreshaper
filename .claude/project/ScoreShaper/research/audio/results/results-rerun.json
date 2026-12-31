@@ -1,0 +1,306 @@
+{
+ "mono-clean": {
+  "kind": "single-note line, clean guitar",
+  "rightBpm": 100,
+  "methods": {
+   "mono-pesto": {
+    "pitched": {
+     "right": 128,
+     "found": 185,
+     "matched": 123,
+     "precision": 0.6648648648648648,
+     "recall": 0.9609375,
+     "f1": 0.7859424920127797
+    },
+    "key": {
+     "found": {
+      "tonic": 7,
+      "mode": "major"
+     },
+     "right": false
+    },
+    "seconds": 13.99,
+    "peakMB": 1013
+   },
+   "mono-pyin": {
+    "pitched": {
+     "right": 128,
+     "found": 130,
+     "matched": 128,
+     "precision": 0.9846153846153847,
+     "recall": 1,
+     "f1": 0.9922480620155039
+    },
+    "key": {
+     "found": {
+      "tonic": 7,
+      "mode": "major"
+     },
+     "right": false
+    },
+    "seconds": 9.14,
+    "peakMB": 365
+   },
+   "raw-whole-basicpitch": {
+    "pitched": {
+     "right": 128,
+     "found": 243,
+     "matched": 128,
+     "precision": 0.5267489711934157,
+     "recall": 1,
+     "f1": 0.6900269541778976
+    },
+    "key": {
+     "found": {
+      "tonic": 7,
+      "mode": "major"
+     },
+     "right": false
+    },
+    "seconds": 6.13,
+    "peakMB": 209
+   },
+   "second-cqt": {
+    "pitched": {
+     "right": 128,
+     "found": 446,
+     "matched": 81,
+     "precision": 0.18161434977578475,
+     "recall": 0.6328125,
+     "f1": 0.28222996515679444
+    },
+    "key": {
+     "found": {
+      "tonic": 0,
+      "mode": "major"
+     },
+     "right": true
+    },
+    "seconds": 5.46,
+    "peakMB": 218
+   },
+   "stems-basicpitch": {
+    "pitched": {
+     "right": 128,
+     "found": 370,
+     "matched": 128,
+     "precision": 0.34594594594594597,
+     "recall": 1,
+     "f1": 0.5140562248995985
+    },
+    "drums": {
+     "right": 0,
+     "found": 384,
+     "matched": 0,
+     "precision": 0,
+     "recall": 0,
+     "f1": 0
+    },
+    "key": {
+     "found": {
+      "tonic": 7,
+      "mode": "major"
+     },
+     "right": false
+    },
+    "seconds": 54.29,
+    "peakMB": 1157
+   },
+   "tempo-beatthis": {
+    "tempo": {
+     "found": 65.21739130434777,
+     "right": false,
+     "halfOrDouble": false
+    },
+    "seconds": 6.81,
+    "peakMB": 390
+   },
+   "tempo-librosa": {
+    "tempo": {
+     "found": 99.38401442307693,
+     "right": true,
+     "halfOrDouble": false
+    },
+    "seconds": 6.7,
+    "peakMB": 224
+   },
+   "whole-basicpitch": {
+    "pitched": {
+     "right": 128,
+     "found": 137,
+     "matched": 128,
+     "precision": 0.9343065693430657,
+     "recall": 1,
+     "f1": 0.9660377358490566
+    },
+    "key": {
+     "found": {
+      "tonic": 7,
+      "mode": "major"
+     },
+     "right": false
+    },
+    "seconds": 5.97,
+    "peakMB": 210
+   }
+  },
+  "crossCheck": {
+   "found": 137,
+   "sure": 82,
+   "sureRight": 81,
+   "surePrecision": 0.9878048780487805,
+   "unsure": 55,
+   "unsureShare": 0.40145985401459855,
+   "unsureRight": 47,
+   "rightNotesCoveredBySure": 0.6328125
+  },
+  "crossCheckTwoWays": {
+   "found": 137,
+   "sure": 133,
+   "sureRight": 128,
+   "surePrecision": 0.9624060150375939,
+   "unsure": 4,
+   "unsureShare": 0.029197080291970802,
+   "unsureRight": 0,
+   "rightNotesCoveredBySure": 1
+  },
+  "crossCheckPyin": {
+   "found": 137,
+   "sure": 128,
+   "sureRight": 128,
+   "surePrecision": 1,
+   "unsure": 9,
+   "unsureShare": 0.06569343065693431,
+   "unsureRight": 0,
+   "rightNotesCoveredBySure": 1
+  }
+ },
+ "two-note": {
+  "kind": "two-note chords (thirds), clean guitar",
+  "rightBpm": 100,
+  "methods": {
+   "raw-whole-basicpitch": {
+    "pitched": {
+     "right": 128,
+     "found": 272,
+     "matched": 128,
+     "precision": 0.47058823529411764,
+     "recall": 1,
+     "f1": 0.6399999999999999
+    },
+    "key": {
+     "found": {
+      "tonic": 9,
+      "mode": "minor"
+     },
+     "right": true
+    },
+    "seconds": 6.04,
+    "peakMB": 210
+   },
+   "second-cqt": {
+    "pitched": {
+     "right": 128,
+     "found": 351,
+     "matched": 77,
+     "precision": 0.21937321937321938,
+     "recall": 0.6015625,
+     "f1": 0.3215031315240084
+    },
+    "key": {
+     "found": {
+      "tonic": 5,
+      "mode": "major"
+     },
+     "right": false
+    },
+    "seconds": 5.49,
+    "peakMB": 218
+   },
+   "stems-basicpitch": {
+    "pitched": {
+     "right": 128,
+     "found": 342,
+     "matched": 128,
+     "precision": 0.3742690058479532,
+     "recall": 1,
+     "f1": 0.5446808510638298
+    },
+    "drums": {
+     "right": 0,
+     "found": 224,
+     "matched": 0,
+     "precision": 0,
+     "recall": 0,
+     "f1": 0
+    },
+    "key": {
+     "found": {
+      "tonic": 5,
+      "mode": "major"
+     },
+     "right": false
+    },
+    "seconds": 55.48,
+    "peakMB": 1168
+   },
+   "tempo-beatthis": {
+    "tempo": {
+     "found": 99.99999999999976,
+     "right": true,
+     "halfOrDouble": false
+    },
+    "seconds": 6.74,
+    "peakMB": 390
+   },
+   "tempo-librosa": {
+    "tempo": {
+     "found": 99.38401442307693,
+     "right": true,
+     "halfOrDouble": false
+    },
+    "seconds": 6.69,
+    "peakMB": 226
+   },
+   "whole-basicpitch": {
+    "pitched": {
+     "right": 128,
+     "found": 149,
+     "matched": 128,
+     "precision": 0.8590604026845637,
+     "recall": 1,
+     "f1": 0.9241877256317689
+    },
+    "key": {
+     "found": {
+      "tonic": 5,
+      "mode": "major"
+     },
+     "right": false
+    },
+    "seconds": 5.97,
+    "peakMB": 209
+   }
+  },
+  "crossCheck": {
+   "found": 149,
+   "sure": 81,
+   "sureRight": 77,
+   "surePrecision": 0.9506172839506173,
+   "unsure": 68,
+   "unsureShare": 0.4563758389261745,
+   "unsureRight": 51,
+   "rightNotesCoveredBySure": 0.6015625
+  },
+  "crossCheckTwoWays": {
+   "found": 149,
+   "sure": 146,
+   "sureRight": 128,
+   "surePrecision": 0.8767123287671232,
+   "unsure": 3,
+   "unsureShare": 0.020134228187919462,
+   "unsureRight": 0,
+   "rightNotesCoveredBySure": 1
+  }
+ }
+}

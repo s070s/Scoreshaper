@@ -1,0 +1,57 @@
+{
+  "id": "N14",
+  "round": "r12",
+  "checked": [
+    "All critical and high findings of rounds 6 to 11 and all medium findings of rounds 10 and 11 in kept.json (122): each mistake named in one sentence, then looked for in Core, App, Cli and AudioAddon",
+    "Loops that trust that time moves on (R10-L05-001, R10-L08-003): every while loop and every for loop with a step in src, among them Retrograde, Displace, LayoutPlanner, RhythmGrid, MeterGrid, VoiceFlow, PolymeterTool, EuclidTool",
+    "Muted strings (x) taken as notes (R10-L01-002): every use of RealValue in Core, against every use of IsDead",
+    "Written start against heard start, and grace notes (R11-M04, R10-L05-001): tools that use PlaybackStart",
+    "Warnings that are collected and not shown (R6-U01-001): all callers of the readers and importers",
+    "Track asked in place of staff for drums (R6-G02-002): all uses of Track.IsPercussion",
+    "A drive or share without a folder name (R6-U10-001): path steps of the watch folder, the file list, the settings check and the save folder",
+    "First voice or first beat taken for the whole bar (R11-M17-001): all uses of Voices[0] in the play line, transport, note entry, tempo ramp, lyrics and remap",
+    "Repeat and ending signs left without their partner (R6-G17-001, R11-VM02-001): Join bars, Split bar, Duplicate section, New part, PartFixer, RepeatBlockFinder, SectionFinder, MusicXML writer",
+    "Objects shared between tracks and copies (R6-G01-002): chords, drum lists, track sound settings, bend points in Duplicate track, ScoreBuilder, BarPool, Repitcher",
+    "Beats per minute against quarters (R10-L17-002): all uses of BeatsPerMinute in Core and AudioAddon",
+    "Marks that run through a line (R11-M12-003) and swing signs: all uses of Ottava and TripletFeel"
+  ],
+  "already_known": [
+    "R10-L01-002",
+    "R10-L02-003",
+    "R3-U06-002",
+    "R3-U06-003",
+    "R4-E11-007",
+    "R3-D03-004",
+    "R11-VU06-001",
+    "R8-VU06-001",
+    "R7-H07-003",
+    "R11-M08-002",
+    "R2-VB01-001",
+    "R1-C09-003",
+    "R1-C05-008",
+    "R1-C06-012",
+    "R2-B03-011",
+    "R9-K19-001"
+  ],
+  "not_checked": [
+    "Nothing was started: no app, no command line, no sound. The counts come from the song cache and not from the app.",
+    "Retrograde.Layout (src/GuitarProWizard.Core/Editing/Retrograde.cs:187) would not end if ticks were left over after the last bar; no real notes were found that lead there, so it is not reported.",
+    "Split by pitch sends a muted hit to the track of its unseen pitch; whether that is wrong is a matter of taste, so it is not reported."
+  ],
+  "findings": [
+    {
+      "id": "R12-N14-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "One muted hit (x) on the open lowest string stops the whole selection from moving down in the piano roll, and can stop a paste onto a guitar in another tuning",
+      "problem": "Heavy riffs are full of muted hits, written as x, that have no pitch. Select such a riff in the piano roll and press Down: nothing moves, and the message says that a note 'cannot be played on a free string of this track'. All real notes would fit; only the x on the open lowest string has no lower place. The player sees no such note, only an x. In the real songs this is so in 2,307 bars of 223 songs. An x on another open string jumps to a lower string instead. Paste on the page does the same: riffs from a guitar with a lower string refuse the whole paste onto a normally tuned guitar because of an x (558 bars in 78 songs hold only an x that is too low). Soloize with 'Lowest note' keeps the silent x and deletes the real note above it in the same chord.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:140 (Move) makes a change for every selected note and never looks at IsDead; the drag does the same in src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:168 (MoveResult). src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:191 (StringFor) gives null for fret -1, then src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:748 (ChooseFreeStrings) finds no string and returns the sentence at :764, and src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs (ApplyNotes) refuses the whole change. Worked through for 'Accept-Winter Dreams-11-20-2016.gp', track 3 (standard tuning), bar 41: a power chord 7 7 5 (57, 52, 45) and then x x x on the open strings D, A and E (50, 45, 40). One half step down the chords want 56, 51 and 44, which all fit; the x on the low E wants 39, which no string has, so the bar stays. With Scale lock on, src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:319 (ReasonNotToSetPitch) leaves only that x out, but it then keeps the E string, the x on the open A string wants a scale note below 45, which only the E string has, and the change is refused as well. Paste: src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:138 (Detach) keeps the RealValue of an x as a pitch, and src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:536 (PlaceOnStrings) asks ChooseStrings for it: an x on the open low string of a Drop D guitar is 38, the lowest string of the target is 40, so the paste ends with 'the note D2 cannot be played on the strings of this track'. Paste, Copy to tracks and Move to track in the roll go through src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:397 (StringKept) to the same ChooseFreeStrings. Soloize: src/GuitarProWizard.Core/Editing/SoloizeCommand.cs:57 (NotesToRemove) takes every note that is not tied on, because src/GuitarProWizard.Core/Editing/NoteLength.cs:34 (StartsSound) asks only for ties, and Compare (:86) orders by RealValue. The batch has the right rule: src/GuitarProWizard.Core/Pitch/StringPlacer.cs:354, 'A dead note has no pitch; it stays on its string'. This is the mistake of R10-L01-002, whose repair is in MovePlanner and RefretCommand; the piano roll, the paste and Soloize use neither. R3-D03-004, R11-VU06-001, R8-VU06-001 and R7-H10-005 change the same methods and do not name muted notes. Dead_SurvivesAMoveInTimeAndStaysDead in tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollGuitarTests.cs:393 moves an x only in time. The counts are from the song cache: bars with muted and sounding notes in which every sounding note can go one half step down and a muted one cannot; for the paste, six-string tracks with a string below E.",
+      "how_to_see": "Open 'Accept-Winter Dreams-11-20-2016.gp', track 3, show the piano roll, select all notes of bar 41 and press Down. Expected: the chords go one fret down and the x marks stay. Seen: a refusal and nothing moves. For the paste: write a bar with one x on the open sixth string of a Drop D guitar, copy it and paste it into a guitar in standard tuning.",
+      "root_cause": "The rule that a muted note has no pitch stands only in the batch's planner; the piano roll, the paste and Soloize were written without it.",
+      "fix": "Use the rule and the helper of R10-L01-002 here too, and build this after it. (1) Piano roll: in RollKeyEdits.Move, RollGestureResults.MoveResult and RollOperations (Transpose, Flip upside down, Stretch, Snap to scale) a muted note takes only the move in time; its pitch, string and fret stay, and the limits of the move are counted from the sounding notes. In LayoutPlanner.ResolveStringed the sounding notes choose first; an x whose string they need goes to a free string on fret 0. When only muted notes are selected, Up and Down say 'Muted notes have no pitch, so nothing was changed.' (2) Paste (PasteCommand.PlaceOnStrings, and StringKept with ChooseFreeStrings for the roll and the track tools): an x keeps its string, counted from the highest one as in R8-VU06-001, at the nearest fret that exists; when the target has no such string or a sounding note needs it, it takes a free one on fret 0. The checks CheckPitches and RollOperations.PitchProblem leave muted notes out. Onto a track without strings it goes as today. (3) SoloizeCommand.NotesToRemove picks the note to keep among the sounding notes; muted notes in the same span go, and a beat with muted notes only stays as it is. Tests: in PianoRollGuitarTests the bar above, by key, by drag and with Scale lock: the chords move and the x marks stay, one Undo gives the same bytes; in ClipboardTests an x on the open low string from Drop D to standard, and a chord with an x; in PianoRollTracksTests the same with Copy to tracks; for Soloize a chord with an x on the lowest string and 'Lowest note' keeps the real note.",
+      "open_task": null
+    }
+  ]
+}

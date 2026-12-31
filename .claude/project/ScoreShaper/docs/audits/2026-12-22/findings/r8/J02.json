@@ -1,0 +1,109 @@
+{
+  "id": "J02",
+  "round": "r8",
+  "checked": [
+    "R1-C01-004", "R1-C02-004", "R1-C02-006", "R1-C02-007", "R1-C02-008", "R1-C02-009", "R1-C04-002", "R1-C04-004",
+    "R1-C04-005", "R1-C04-006", "R1-C04-009", "R1-C04-012", "R1-C05-004", "R1-U02-002", "R1-U02-003", "R1-U02-004",
+    "R1-U02-005", "R1-U03-004", "R1-U04-003", "R1-U05-003", "R1-U07-002", "R1-U07-003", "R1-U07-004", "R1-U10-001",
+    "R1-U10-004", "R1-U10-005", "R2-VB01-001", "R2-B07-001", "R2-B14-004", "R2-B14-005", "R2-B16-001", "R2-U02-001",
+    "R3-D06-001", "R3-D19-003", "R3-U03-001", "R4-E02-003", "R4-E04-002", "R4-E05-001", "R4-E05-002", "R4-U02-001",
+    "R4-U07-002", "R5-F02-002", "R5-F04-001", "R5-F04-004", "R5-F13-001", "R5-U02-002", "R5-U04-001", "R5-VU04-001",
+    "R5-U05-001", "R6-G02-001", "R6-G05-002", "R6-U05-004", "R7-H02-001", "R7-H06-002", "R7-H08-001", "R7-H08-002",
+    "R7-H09-001", "R7-H09-002", "R7-H15-002", "R7-H15-003", "R7-H15-005", "R7-H15-006", "R7-U02-001", "R7-U06-001"
+  ],
+  "already_known": ["R1-U02-001", "R4-E04-003", "R6-G05-001", "R7-H15-008", "R7-H08-005", "R3-VU07-001"],
+  "not_checked": [
+    "Nothing was run: every repair was worked through by reading the code of the app and of alphaTab. What needs ears or eyes stays open: how the vibrato on a bend of R7-H15-002 and R7-H15-003 sounds, and how the sheets of R3-U03-001, R5-U05-001 and R7-H08-002 look when several names and marks stand close together",
+    "What Guitar Pro itself does could not be looked at: the order of bars after a D.C. or D.S. (R2-B14-005, R5-U04-001, R7-H02-001) and the unit of a sound change in 6/8 and in .gpx files (R2-VB01-001; the repair asks for that check itself). Also not looked at: whether other score programs show the drum heads of R1-U05-003",
+    "The light view of the song in R5-U04-001 and R4-U05-002 was followed through alphaTab's playing order and its bar and beat code only; whether every rare mark plays the same through it, only the planned comparison of bytes can show",
+    "R1-U04-003 with R5-F13-001: when a repeat goes back into the middle of a gradual tempo change, both repairs write a tempo at the same time. Not reported, because at most one beat is wrong and a builder who does the gradual change first and then asks it for the value has no conflict",
+    "R1-U10-001: the loss after a power cut and the cost of the flush cannot be judged by reading",
+    "The songs of the input folder were not counted again; the numbers in the known findings were taken as they are"
+  ],
+  "findings": [
+    {
+      "id": "R8-J02-001",
+      "area": "data-loss",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-U02-004 (watch folder after a restart) would write over a part the user has edited, when a later song of the same watch session came after the edit",
+      "problem": "The repair lets the watch folder write over a song's old files on a later day, but not files 'that were changed after their report was written'. A watch session has only one report, and it is written again after every new song. So the report is often newer than the user's edit. Example: at 10:00 song A arrives and its parts are saved; at 10:30 the user corrects one part in the Editor; at 11:00 song B arrives and the report, which still names the parts of A, is written again. The next day song A changes: the edited part is older than the report, counts as untouched and is written over, for good. Delete results (R1-U02-001) is planned with the same rule and would move the edited part to the Recycle Bin. A long normal run has the same gap, because its report is written at the very end. The report also does not say from which songs folder a song came, although the repair of R4-E04-003 wants to ask exactly that before it uses a report.",
+      "proof": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs:467-487 (SaveReport): in a watch session every batch calls watchSession.Add, takes watchSession.Files (all songs of the session) and writes them to the one folder of EnsureReportFolder (src/GuitarProWizard.Core/Watching/WatchSession.cs:27). src/GuitarProWizard.Core/Batch/ReportWriter.cs:17-21 (Header) lists the columns: there is no time of writing and no songs folder; src/GuitarProWizard.Core/Batch/ReportWriter.cs:66 and src/GuitarProWizard.Core/Batch/ReportWriter.cs:72 (AppendRow) write only RelativePath. The songs folder stands only in the first log line (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:106, 'started. Preset: ... Input: ...'), while the fix of R4-E04-003 compares SourcePath and says that 'the seeding from the reports planned in R1-U02-004 uses the same method'. An own file is written over without the Recycle Bin: src/GuitarProWizard.Core/Batch/PartWriter.cs:303 (WriteValidated, File.Move with overwrite). The fixes of R1-U02-004 ('Take only files that were not changed after their report was written') and R1-U02-001 ('A named file that was changed after its report was written') both use the time of the report. Worked through: file time 10:30, report time 11:00, so 'not changed later'.",
+      "how_to_see": "After the planned repair: watch a folder, add song A, edit one of its parts in the Editor, add song B, close the app. Start watching again and change song A: the edited part is replaced.",
+      "root_cause": "The rule compares the time of a file with the time of the report, and one report can be written long after the files it names.",
+      "fix": "ADD TO R1-U02-004 AND R1-U02-001: 'Do not compare with the time of the report. When a file of a run is finished, remember its own time and size, and write a small list beside report.csv with one line for each written file: path inside the save folder, full path of the song, songs folder, time of the last change in UTC, size. A file counts as untouched only when its time and size are still those of the list (allow two seconds for USB drives). The songs folder check of R4-E04-003 reads this list too. For a report without the list (made by an older version) use the time of the report only when its log.txt has exactly one line with \"started. Preset:\"; when it has more (a watch session), count its files as the user's own. Tests: a watch session with song A, an edit of a part of A and then song B: the next session and Delete results both leave the edited part alone; an untouched part of A is replaced; a report of another songs folder with a song of the same name gives no own files.'",
+      "open_task": null
+    },
+    {
+      "id": "R8-J02-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-U02-003 (old files in the save folder) would call good files old, for every song, when a second run only adds MIDI or PDF",
+      "problem": "The repair compares the files that earlier reports name with 'the files of this run' and then says: 'Old files of 214 songs are still in the save folder, from a run with other settings.' With 'If file exists' on Skip, which is the start value, files that are already there are not written again and are not listed as files of this run. Example: the first run makes Guitar Pro files; the second run, with the same cut, makes Guitar Pro and MIDI. Every song gets new .mid files, so it counts as written, and its .gp files, which belong to the very same parts, are reported as old files from other settings. A user who trusts the notice deletes the good files.",
+      "proof": "src/GuitarProWizard.Core/Batch/PartWriter.cs:143 (WriteFiles) notes a skipped file only as SkippedOutputText, and src/GuitarProWizard.Core/Batch/PartWriter.cs:282 makes that from the bare file name plus ' (exists, skipped)', without the folder. src/GuitarProWizard.Core/Watching/WatchSession.cs:63 (OldFilesNotWritten), the existing search that R1-U02-003 names, takes RealOutputs, and src/GuitarProWizard.Core/Watching/WatchSession.cs:87 leaves these texts out on purpose; in the watch folder that is right, because there a song's own files are written over and not skipped. src/GuitarProWizard.Core/Settings/WizardSettings.cs:299: Skip is the start value. The planned tests use Overwrite, the same settings twice, and Skip with some taken names where only the other notice is asked for, so none of them sees this case.",
+      "how_to_see": "After the planned repair: run a song folder with Guitar Pro, then again with Guitar Pro + MIDI and Skip. The notice counts all songs.",
+      "root_cause": "A skipped file is known to the report only as a text, so it looks as if this run had not planned it.",
+      "fix": "ADD TO R1-U02-003: 'The files of this run are all paths it planned for the song, also those it left alone because they exist. Keep the full path of a skipped file in PartReport and FileReport (a list beside Outputs; the text in the report stays) and take both lists off the old files. Test in BatchProcessorTests: a run with Guitar Pro and then with Guitar Pro + MIDI under Skip gives no notice about old files; 4-bar parts and then 16-bar parts under Skip give the notice, and it names only files whose names the second run did not plan.'",
+      "open_task": null
+    },
+    {
+      "id": "R8-J02-003",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-U07-003 (bends move with the note) would move the bend of a chord once for every note, so a swung or strummed chord bends far too late",
+      "problem": "The repair says: move the pitch-wheel events of the note's channel, from its written start to its end, by the note's shift. The bent notes of a chord share that channel. With swing each note of the chord has the same shift, so the same events are moved two, three or six times. Two bent strings on an off-beat at 67 percent swing: the notes start 163 ticks late, the bend 326 ticks late. A six-string chord with a whammy bar dive: the dive comes 978 ticks late, more than a quarter note. The same happens to a melody that slides while a long bass note of the same track rings: shifting the bass note also shifts the slide of the melody. Today the bend stays at its written place, which is nearer to right than this.",
+      "proof": "src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:157-164 (ChangeTrack) calls Change once for each note with exact values, so each note of a chord would do the move. src/GuitarProWizard.Core/Editing/SwingCommand.cs:106-109 (Apply) gives every note of an off-beat chord the same OffsetTicks; src/GuitarProWizard.Core/Editing/StrumCommand.cs:86 (WriteOrder) gives every string another one. alphaTab MidiFileGenerator.cs:1002-1037 (_needsSecondaryChannel, _determineChannel) puts all bent notes and all notes of a beat with a whammy bar or beat vibrato on the one second channel of the track, and slides on the first channel with all other notes; line 1075 writes one start event per note, lines 1656 and 919 write the whammy bar and the beat vibrato for the beat. In the finished MIDI a wheel event has only a channel and a time, not the note it belongs to (AlphaSynthMidiFileHandler.cs:136-146, AddNoteBend in the mode for MIDI files). The fix of R1-U07-003 has no rule for this, its three tests do not name a chord, and no hint or later finding names it. Worked through: 67 percent gives a shift of 163 ticks; two notes give 326, six give 978.",
+      "how_to_see": "After the planned repair: two notes on one off-beat, both with a Guitar Pro bend, Apply swing 67 percent, save as MIDI: the bend starts 326 ticks after the written place and the notes 163.",
+      "root_cause": "The wheel belongs to a channel, not to a note; the repair picks its events by channel and time only.",
+      "fix": "ADD TO R1-U07-003: 'Every wheel event moves at most once. Note for each event whose it is at the moment alphaTab makes it: in the own handler planned for R6-G05-001, AddNoteBend is given the key of the note, and AddBend belongs to the beat (whammy bar, beat vibrato). A note's own events move by its shift. Events of the beat move by the shift of the first note that sounds in the chord. When several notes of a chord bend on one channel, only the events of the note that starts first are moved and kept, because the channel has one wheel; the start event of another note goes when it would fall inside that bend. Events at the tick where the note ends belong to the next note and stay. Tests: two bent notes with one swing delay: the bend is exactly the delay later, not twice; a strummed chord of six notes with a dive: the dive starts with the first string; a shifted long bass note under a sliding melody leaves the slide where it is.'",
+      "open_task": null
+    },
+    {
+      "id": "R8-J02-004",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-C05-004 (exact length after a length change) would also wipe the exact length of notes that are only moved over a bar line",
+      "problem": "In songs from MIDI files many notes have an exact sound length, for example a quarter note that sounds only a quarter of its time. The repair clears this length whenever a tool writes a new written length. Rhythmic displacement and the push after Set length also write new lengths when they only cut a note at a bar line into two tied pieces; the note is as long as before. After the repair these notes would lose their short sound: shift a track of short notes by an eighth, and in every bar the one note that now crosses the bar line rings four times as long as its neighbours. Today they keep their sound, which is right.",
+      "proof": "The fix says 'One shared helper in NoteLength that every write of a new written length calls', and the proof of R1-C05-004 names src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:410 (MakeBeat) and src/GuitarProWizard.Core/Editing/VoiceFlow.cs:399 (Write) as such places. src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:401-418 (MakeBeat) gives each piece of a moved beat its share of the old time, and src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:421 (SetLinks) ties the pieces of a beat cut at a bar line. src/GuitarProWizard.Core/Editing/VoiceFlow.cs:204-211 (Place) cuts a pushed note at the bar end into NotePieces, also one that gets no new length, and Write then sets the length of the song's own beat to the first piece. The sum of the pieces is the old length in both cases, so NoteLength.WrittenTicks of the whole tie (src/GuitarProWizard.Core/Editing/NoteLength.cs:16) does not change, and the stored length on the first note still fits. src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:84 stores a length for each MIDI note that does not sound exactly as written. Worked through: a quarter (960) with LengthTicks 240, moved half a beat over the bar line, becomes two tied eighths; cleared, it sounds 960 ticks instead of 240. The planned test 'SetLengthCommand (with and without a push)' does not ask for the sound of the pushed notes, and DisplaceCommand has no planned test.",
+      "how_to_see": "After the planned repair: open a MIDI file with short notes, select a track, Rhythmic displacement later by one eighth, play: the note over each bar line is long.",
+      "root_cause": "The repair ties the clearing to the write of a beat's length, but one note can be several beats, and cutting it does not change how long it is.",
+      "fix": "CHANGE IN R1-C05-004: 'Clear LengthTicks only when the written length of the whole held note has really changed: take NoteLength.WrittenTicks of the first note of the tie before the command and again after the bars are finished, and clear only when the two differ. A note that is only pushed or moved and cut at a bar line keeps its exact length on the first piece, and the later pieces carry none. In DisplaceCommand this leaves only the note that is cut in two because it wraps round the end of the selection. Tests: a quarter with LengthTicks 240 moved half a beat over the bar line still sounds 240 ticks; Set length on beat 1 that pushes such a quarter over the bar line keeps its 240 and clears only the note that got the new length; undo brings all values back.'",
+      "open_task": null
+    },
+    {
+      "id": "R8-J02-005",
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-U03-004 would write a new wrong sentence into the guide: it says the sheet prints the artist, but no sheet does",
+      "problem": "The guide promises that the sheet header prints all words of Song information. The repair corrects this sentence to 'title and artist, as the sheet header prints today'. The artist is not printed anywhere: a sheet from Process has the title, the line with the part and the key; Print and Export have the title and the name of the part. A user who reads the corrected guide would still look for the artist on paper in vain.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongParts.cs:220-221 (PrintedHeading) builds the heading from the title and the part's name. src/GuitarProWizard.Core/Batch/SongProcessor.cs:712-736 (SheetHeadingFor) builds it from the title, the part line and the key text. src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:46-52 (ElementsOnOurHeader) switches alphaTab's own artist line off (NotationElement.ScoreArtist). src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:7 (SheetHeading) has no field for it, and no code under src/GuitarProWizard.Core/Sheets reads the artist of the song. The title of R1-U03-004 itself names the artist among the words that are never printed; only its fix says otherwise. The sentence in question is docs/manual/guide.md:608-610.",
+      "how_to_see": "Song information with title and artist, File > Print or Export > PDF: the first page shows the title and the part's name, no artist.",
+      "root_cause": "The text of the repair took over the artist by mistake.",
+      "fix": "CHANGE IN R1-U03-004: 'The guide says: A Guitar Pro file keeps all of them. The Editor's page shows title, subtitle, artist, album, words and music at the top. A print, a PDF and a PNG show only the title and under it the part's name; a sheet made by Process also shows the bars and the key. Artist, subtitle, album, words, music, copyright, notice, instructions and transcriber are not printed.' (For the transcriber the hint about R7-H08-005 stays.) Nothing changes on paper.",
+      "open_task": null
+    },
+    {
+      "id": "R8-J02-006",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-U07-004 (song that begins with a grace note) would move the tempo changes of the first bar too early, because alphaTab never moved them",
+      "problem": "When a song begins with a grace note or a flam, alphaTab writes most of the MIDI a 32nd note late. The repair says: move every event back by that shift. But alphaTab finds the shift only after it has written the time signature and all tempo changes of the first bar and the start settings of every track. These are not late. Moved back as well, a tempo change on beat 3 of bar 1 comes a 32nd note before its beat, and the first signature, the first tempo and the start sounds get a time before the start of the file.",
+      "proof": "alphaTab MidiFileGenerator.cs:352-364 (Generate): _generateTrack (line 354) writes volume, pan, sound and bend range of each track at tick 0 first; then for bar 1 _generateMasterBar (line 360) writes the signature and every tempo mark of the bar, and only after that _detectTickShift (line 363, method at 387-409) calls AddTickShift. AlphaSynthMidiFileHandler.cs adds TickShift at the moment an event is made, so all these events carry a shift of 0. R1-U07-004 says in its own proof that alphaTab moves 'everything after bar 1's own signature and tempo', but its fix says 'move every event back by the shift', and the hint repeats 'everything else ... by the shift once'. Its tests look at beats, at a later time signature and at the metronome, not at a tempo change inside bar 1. Worked through for one grace note (shift 120): a tempo change at beat 3 stands at 1920; moved back it is at 1800, while the note of beat 3 goes from 2040 to 1920. src/GuitarProWizard.Core/Export/ScoreWriters.cs:137-157 (MidiWriter.Draft) is the place of the repair.",
+      "how_to_see": "After the planned repair: a bar that begins with one grace note and has a tempo change on beat 3, saved as MIDI: the tempo event stands at 1800 instead of 1920.",
+      "root_cause": "The shift starts in the middle of the writing, so a list of finished events does not show which of them were moved.",
+      "fix": "CHANGE IN R1-U07-004: 'Do not move finished events back. Use the app's own handler (the one planned for R6-G05-001 and named in R7-H15-008): its AddTickShift does nothing, so no event is shifted, not once and not twice. Then only the opening grace notes stand before 0; give them times from 0 on and let the first real note of their voice, with its wheel events, start after them. Tests in addition: a tempo change on beat 3 of bar 1 stands at 1920, the first signature, tempo, sound and volume at 0, and no event has a time below 0; a song without a grace note at the start gives the same bytes as before.'",
+      "open_task": null
+    }
+  ]
+}

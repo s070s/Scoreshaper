@@ -1,0 +1,69 @@
+{
+  "id": "U02",
+  "round": "r8",
+  "checked": [
+    "Journey 'eighth' walked on paper with the four songs at places 306, 597, 888 and 17 of the input folder: Dio - Stand Up And Shout.gp5, Machine Head-From This Day.gp, Racer X - Yro (ver 2 by Lafit86).gp5, Aborted-Engineering The Dead-07-18-2025.gp",
+    "Everything in one tuning: each ready-made tuning worked out for every guitar and bass track of the four songs and counted over all 1,162 songs",
+    "A copy without the lead guitar: Keep tracks boxes, the Remove track change, the backing track presets, alone and together with New tuning and Transpose",
+    "List for the crew: catalogue values (length, tempo, tuning) and the file name codes",
+    "Two presets one after the other into the same save folder, and a song replaced on the last day: file names, If file exists, the notices, Run again and replace",
+    "The same by the command line: --settings, --preset, exit codes",
+    "src/GuitarProWizard.Core/Batch (SongProcessor, SongPlanner, PartWriter, BatchProcessor, reports), src/GuitarProWizard.Core/Pitch (PitchPlanner, Repitcher, StringPlacer, PitchVerifier, Tunings), src/GuitarProWizard.Core/Music (TrackRule, TrackRuleBuilder, KeptTracks), src/GuitarProWizard.Core/Tracks (runner, Remove, Keep only, output files), src/GuitarProWizard.Cli/Program.cs, src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs"
+  ],
+  "already_known": [
+    "R1-U02-002 ({tuning} writes the old tuning after a retune)",
+    "R1-U02-003 (two runs with other settings mix their parts in one save folder)",
+    "R1-U02-005 (length in the catalogue too short with repeat signs; none of the four songs has any, 296 songs of the folder have)",
+    "R1-C15-001 (backing tracks lose the silent bars at the start: From This Day loses bars 1-3, Stand Up And Shout bars 1-4)",
+    "R7-U02-001 and R1-C02-006 (a new version of a song and Skip)",
+    "R5-U02-006 ({title} empty: From This Day has neither title nor artist inside)",
+    "R2-B16-006 (command line takes presets.json as settings and runs the defaults)",
+    "R1-C02-013 (report.csv and formulas)"
+  ],
+  "not_checked": [
+    "The string choice was worked out with a copy of the placing rules in a script, not with the app; only notes that fit on no string at all were counted, so the numbers are 'about'",
+    "What Delete results does after two presets into one save folder",
+    "How the replaced song behaves when old and new version have different endings and both stay in the folder (only the naming code was read)",
+    "How long the runs take, and everything that needs the app on the screen"
+  ],
+  "findings": [
+    {
+      "id": "R8-U02-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A song fails at Retune or Transpose because of a note in a track that is taken out anyway",
+      "problem": "A guitarist makes a home copy of his set in D standard without the lead guitar. Stand Up And Shout fails: its Lead track has one high E on fret 24 in bar 95 that D standard cannot play. But the Lead track is exactly the one he takes out; the guitar, the bass and the drums that he wants all fit. Nothing is written for the song. The same happens with Keep tracks and with the presets 'MIDI backing track without guitars' or 'Whole songs, drums only' when a new tuning or a transpose is switched on. Counted over the 1,162 songs of the input folder: of 528 songs with a lead or solo guitar about 58 fail in D standard only because of the lead that is taken out. For backing tracks without guitars 2 semitones up, about 179 of 1,042 songs fail only because of the guitars. With drums only and 1 semitone down, about 912 of 977 songs fail although a drum track never moves.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:331 (LoadSong) calls ChangePitch on the whole song; only src/GuitarProWizard.Core/Batch/SongProcessor.cs:345 then runs ApplyBeforeSplitOperations, where Remove and Keep only take tracks out, and Keep tracks is used later still at src/GuitarProWizard.Core/Batch/SongProcessor.cs:126 (ProcessSong). src/GuitarProWizard.Core/Pitch/Repitcher.cs:28 (Apply) plans every track that is not drums, src/GuitarProWizard.Core/Pitch/StringPlacer.cs:213 throws at the first note without a string, and src/GuitarProWizard.Core/Batch/SongProcessor.cs:399 turns that into a failed song ('Nothing was written for this song. Try another tuning.'). Neither src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:119 (PlanRetune) nor Repitcher looks at Keep tracks or at the track changes. Values: Lead of Stand Up And Shout, bar 95, sounds MIDI 88 on fret 24 of the high E string; the highest string of D standard is 62, so fret 26 would be needed. Retune tracks cannot help over a folder, because a track rule has no 'all but' (src/GuitarProWizard.Core/Music/TrackRule.cs:64, Matches), and a transpose has no choice of tracks at all. The guide says at docs/manual/guide.md:218 that a song where any note cannot be played fails; the reason, that a saved song must be playable, does not hold for a track that is not saved. tests/GuitarProWizard.Tests/Batch/NewFeatureRunTests.cs:209 checks the failure with one track only. No title of the known findings speaks of tracks that are left out.",
+      "how_to_see": "Songs folder with 'Dio - Stand Up And Shout.gp5'. Preset 'Convert only', New tuning D standard, Tracks: change Remove, \"Lead\". Process: the song is Failed and the reason names track \"Lead\". Without the new tuning the same settings give the song without its lead. Or: preset 'Whole songs, drums only' with Transpose 1 semitone down and any song that uses the open low E.",
+      "root_cause": "The pitch change works on all tracks of the song and does not know which of them are going to be saved.",
+      "fix": "Before ChangePitch work out which tracks can reach a saved file: the tracks Keep tracks chooses, less those that Remove or Keep only takes out before the split. When another change that builds tracks from others (Merge, Copy, Split by pitch, Reorder, Rename) stands before such a Remove, or when a Merge could draw in a track that is not kept, count all tracks as needed, as today. Give the indexes of the tracks that are not needed to Repitcher.Apply and PitchVerifier.Before: Repitcher leaves these tracks as they are and PitchVerifier expects their old pitches. Keep them in the song, because 'Look for repeats in: All tracks' still reads them; their repeats are the same at the old pitch. Do not change the order of the two steps: track changes such as Merge need the retuned tracks. For 'Nearest' the way to the key is then also chosen by the saved tracks only. Change docs/manual/guide.md:218 and the answer about Retune further down to 'any note of the saved tracks'. Tests in NewFeatureRunTests: a lead that does not fit and is removed, not kept, or lost to Keep only gives a written song whose other tracks are retuned; the same lead without Remove still fails; drums only with a transpose writes the drums; Merge of both guitars still fails.",
+      "open_task": null,
+      "question": {
+        "text": "Should a note in a track that is not saved still stop the song?",
+        "options": [
+          "No, only the saved tracks must be playable",
+          "Yes, every track of the song must be playable, and the guide says so"
+        ],
+        "chosen": "No, only the saved tracks must be playable",
+        "why": "The rule that a note which cannot be played fails the song protects the new file, and the removed track is not in it.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R8-U02-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Tracks chosen with the boxes go missing without a word in songs that name them differently: the song says Done, but its bass or drums are not in the file",
+      "problem": "For the home copy the guitarist unticks the guitar on the Tracks page. The boxes show the first song of the folder, Engineering The Dead, so the rule becomes \"Electric Bass (finger)\", \"Drums\". The page says that this applies by name to every song. In Stand Up And Shout and in Y.R.O the bass is called 'Bass' and '(Bass)', so both copies hold only the drums, and both songs say plain Done. Only From This Day, where no name fits, is skipped with a reason. With this rule 461 of the 1,162 songs in the input folder would lose their bass this way. With the boxes set in Stand Up And Shout (Guitar, Bass, Drums) 251 songs would lose drums or bass, for example From This Day, whose drums are called 'Drumkit'. The user hears it only when he plays the copy. The track change Remove does say when it found no track.",
+      "proof": "src/GuitarProWizard.Core/Music/TrackRuleBuilder.cs:42 (ByNames) writes the names of the first song in quotes; src/GuitarProWizard.Core/Music/TrackRule.cs:78 (Matches) takes only tracks whose name contains one of them. src/GuitarProWizard.Core/Batch/SongProcessor.cs:126 selects the tracks and src/GuitarProWizard.Core/Batch/SongProcessor.cs:130 speaks only when no track at all is left; a name that found nothing leaves no note. For Remove and the other changes src/GuitarProWizard.Core/Tracks/TrackListEditor.cs:25 adds 'no tracks match'. The page promises 'it applies by name to every song' (src/GuitarProWizard.App/SettingsPage.xaml:477, docs/manual/guide.md:2213). The only trace is the list of track names in the details of a part (src/GuitarProWizard.App/ViewModels/ResultRow.cs:191). R5-U02-001 is the opposite case (too many tracks, 'nothing he wanted is missing'); its repair keeps 'contains' and does not tell of a name that found nothing. R5-F18-003 is about a missing comma.",
+      "how_to_see": "Songs folder with 'Aborted-Engineering The Dead-07-18-2025.gp' and 'Dio - Stand Up And Shout.gp5'. Preset 'Convert only', Tracks page: untick Distortion Guitar, Process. Both songs are Done; the new file of Stand Up And Shout has one track, Drums.",
+      "root_cause": "Keep tracks is checked only as a whole: that one of its names found no track in a song is not noticed.",
+      "fix": "Let TrackRule tell which of its quoted names match no track of a score. In SongProcessor, after the tracks are chosen and at least one is left, add one note to the song: 'Keep tracks: no track of this song is called \"Electric Bass (finger)\", so only Drums was saved.' It is a note to look at, because something the user chose is missing in the file, so the song says 'Done, check'. Say nothing for families and track numbers, which are meant for songs with and without them. Add to the hint under the boxes and to docs/manual/guide.md: 'When your songs name their tracks differently, type the families instead, for example Bass, Drums.' Do it with R5-U02-001. Tests in BatchProcessorTests: a rule with two names of which one matches gives the note and the file; both match: no note; Guitars, Bass on a song without bass: no note.",
+      "open_task": null
+    }
+  ]
+}

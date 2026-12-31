@@ -1,0 +1,17 @@
+{
+  "id": "P17",
+  "round": "r13",
+  "verdicts": {
+    "R13-P17-001": {
+      "verdict": "changed",
+      "severity": "low",
+      "why": "True: src/GuitarProWizard.Core/Editing/RollSongViews.cs:51 takes out every entry that is the new path without looking at capitals, and with riff.gp to Riff.gp that is the found entry itself, so :52 changes an object that is no longer in the list. EditorFileActions.cs:62 (Rename) lets such a rename through. Lists that follow a rename: recent songs and pinned songs (RecentSongs.Rename has the right condition) and the remembered view, which fails only here. Lists that do not follow: parts, pitch ranges, track colours and the added audio file, which is R1-C09-005 (SS-QB-C09-A03); its repair covers those four stores and names neither this list nor its fault. R13-P09-002 (Save as over another song) is in the same class but has another cause, R13-P09-003 is about names of scales; build this one together with R13-P09-002. The fix is made a little wider: the comment of Rename says that the view of a replaced song goes, but the early return at :46-49 keeps it when the renamed song has none of its own, and the renamed song then opens in the view of the replaced one.",
+      "fix": "In RollSongViews.Rename first take out the entries of the new path that are not the found entry (entry != remembered and the same path), also when the renamed song has no entry of its own, and then, when there is one, give it the new path. Tests in EditorFileActionsTests: riff.gp with Roll renamed to Riff.gp keeps Roll and there is one entry with the new spelling; a song without a remembered view renamed over a song with Roll has no remembered view; the test of an ordinary rename stays as it is."
+    },
+    "R13-P17-002": {
+      "verdict": "refuted",
+      "why": "The order of events is the other way round. src/GuitarProWizard.App/KitMapWindow.xaml.cs:105 (OnSaveClick) calls CommitEdit for the row. Read as data from the installed PresentationFramework 10.0.16: DataGrid.OnExecutedCommitEdit first raises CellEditEnding (:59 queues ShowKit with normal priority), then ends the cell, and because the row is being edited and has a binding group it calls Dispatcher.Invoke with an empty action at DataBind priority on the same thread. That waits in a loop which takes the higher priority first, so the queued ShowKit runs inside CommitEdit, before SaveAs refuses and before :113 writes the sentence. Nothing is left in the queue, and 'Give the kit a name' stays. R9-VK09-001 does not exist in the lists; R1-C14-001 is the Tuning window. One case is left and belongs to R1-C14-005: with letters typed as a number the cell is refused, CommitEdit returns before that wait, and the queued ShowKit runs later and empties the line. ADD TO SS-QB-C14-B05 (R1-C14-005): 'CellEditEnding comes before the typed text is checked. When CommitEdit returns false in OnSaveClick or OnOkClick of the Kit map, the ShowKit that OnCellEditEnding queued (KitMapWindow.xaml.cs:59) still runs afterwards and would empty the new sentence about the number at once. Keep the operation that BeginInvoke gives back and abort it when CommitEdit returned false, then write the sentence. Look in the app: type abc as MIDI number and press Save as my kit, and the same with OK: the window stays and the sentence stays (R13-P17-002).'"
+    }
+  },
+  "extra": []
+}

@@ -1,0 +1,341 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C06-C05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5989449531667,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T13:15:08Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "4306ba27",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:01Z",
+      "updated_at": "2026-12-25T14:38:11Z",
+      "completed_at": "2026-12-25T14:38:11Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "4306ba27"
+  },
+  "task": {
+    "title": "Fix 2 small sound issues: A track that is muted or soloed in the Guitar Pro file plays here as if it were not; Duplicate track does not copy the track's keyswi…",
+    "objective": "R1-U04-006: Let TrackMixer start with the tracks the file has muted or soloed, so M and S show it and what plays is what Guitar Pro plays. Let PadMidi ask the mixer instead of the file. Add to the guide that a mute or solo from the file is shown at the start and stays in the file as it was. Tests: a score with one muted track opens with that track muted in the mixer; the pad of a drum track sounds after Unmute. R3-D01-008: In DuplicateTrackCommand.CopyTrackSettings add KeyswitchMaps.Set(copy, KeyswitchMaps.Of(source)), or call the shared method of R2-B01-005 (EditorExtras.CopyAll) if it is there by then. Test in TrackCommandTests: a track with a map of lead 100 is duplicated; LeadTicksOf(copy) is 100, and changing the copy's map leaves the original's as it was.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-U04-006, R3-D01-008)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackMixer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BeatSnapshot.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/KeyswitchMap.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/KeyswitchCommands.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-U04-006 (low, sound): When a track was muted or soloed in Guitar Pro, the file keeps that. In the Editor the M and S buttons are off and all tracks sound. After a save the track is still muted in Guitar Pro, although the user heard it here and there is no button that shows or changes it. On a drum track muted in the file, the song plays the drums but a click on a drum pad stays silent. The guide says Mute and Solo are not saved, so nobody expects an old one in the file. Fix: Let TrackMixer start with the tracks the file has muted or soloed, so M and S show it and what plays is what Guitar Pro plays. Let PadMidi ask the mixer instead of the file. Add to the guide that a mute or solo from the file is shown at the start and stays in the file as it was. Tests: a score with one muted track opens with that track muted in the mixer; the pad of a drum track sounds after Unmute."
+      },
+      {
+        "id": "FR-002",
+        "description": "R3-D01-008 (low, sound): You set a lead time for the keyswitches of a track because your sample library needs it. Duplicate track copies the notes with their keyswitches, but not the track's map. In a MIDI file the copy's keyswitches come at the standard time again and can miss their note, and the Keyswitch window has no map for the copy. The guide calls it a full copy. Fix: In DuplicateTrackCommand.CopyTrackSettings add KeyswitchMaps.Set(copy, KeyswitchMaps.Of(source)), or call the shared method of R2-B01-005 (EditorExtras.CopyAll) if it is there by then. Test in TrackCommandTests: a track with a map of lead 100 is duplicated; LeadTicksOf(copy) is 100, and changing the copy's map leaves the original's as it was."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-U04-006: Let TrackMixer start with the tracks the file has muted or soloed, so M and S show it and what plays is what Guitar Pro plays. Let PadMidi ask the mixer instead of the file. Add to the guide that a mute or solo from the file is shown at the start and stays in the file as it was. Tests: a score with one muted track opens with that track muted in the mixer; the pad of a drum track sounds after Unmute. R3-D01-008: In DuplicateTrackCommand.CopyTrackSettings add KeyswitchMaps.Set(copy, KeyswitchMaps.Of(source)), or call the shared method of R2-B01-005 (EditorExtras.CopyAll) if it is there by then. Test in TrackCommandTests: a track with a map of lead 100 is duplicated; LeadTicksOf(copy) is 100, and changing the copy's map leaves the original's as it was."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-U04-006: The Editor has its own mute and solo, and the state in the file is neither taken over nor cleared.",
+      "Root cause R3-D01-008: The map is kept beside the track in its own table, and the copy command does not know that table.",
+      "Proof R1-U04-006: src/GuitarProWizard.Core/Editing/TrackMixer.cs:30 and :31 start with no muted and no soloed track, and src/GuitarProWizard.Core/Editing/TrackMixer.cs:140 (IsMuted) looks only there; PlaybackInfo.IsMute and IsSolo of the file are never read into it. src/GuitarProWizard.Core/Editing/EditorScreen.cs:64 makes the mixer. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:501 (PadMidi) is the only place that looks at the file's mute, so the pad is silent while the song sounds. alphaTab reads the state (GpifParser.cs:645) and writes it back (GpifWriter.cs:1006). docs/manual/guide.md:329 says Mute and Solo are not saved.",
+      "Proof R3-D01-008: src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs:60-92 (CopyTrackSettings) copies tuning, staves, volume, pan, drum list and chords, not KeyswitchMaps. The notes keep their keyswitch, because src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:66 copies the exact MIDI values. Without a map src/GuitarProWizard.Core/Editing/KeyswitchMap.cs:133 (LeadTicksOf) gives DefaultLeadTicks. A search for KeyswitchMaps.Set finds only src/GuitarProWizard.Core/Editing/KeyswitchCommands.cs:35, :39, :96 and :109. docs/manual/guide.md:327: 'Duplicate track (a full copy right after the track)'. R2-B01-005 names the lost map for exports, New part and backup copies, not for Duplicate track; R1-C06-004 names the lower staff, pedals and colour.",
+      "Other findings named here: R2-B01-005 = task SS-QB-C05-B09 (A part exported on its own, a New part and a song restored after a crash lose their swing sign, trill speed and keyswitch timing); R1-C06-004 = task SS-QB-C06-A03 (Duplicate track leaves out the lower staff of a piano track).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R1-U04-006 no longer happens. How to see it: Open 'Marty Friedman - Horrors.gp' from the input folder, which has one muted track: its M button is off and it sounds. Save it as a new file and open that in Guitar Pro: the track is muted. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R3-D01-008 no longer happens. How to see it: Set a keyswitch map with lead time 100 on a track with keyswitches, use Duplicate track and save as MIDI: the keyswitch notes of the copy start 11 ticks (the standard) before their notes, those of the original 100. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TrackMixerTests|FullyQualifiedName~TrackCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

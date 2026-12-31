@@ -1,0 +1,49 @@
+[
+ {
+  "id": "SS-QA-FIX-X17-003",
+  "title": "Fix QA-X17-003: Tool dialogs use their shown words as the saved values, so every wording fix quietly resets the user's last settings",
+  "objective": "QA-X17-003: Give every tool choice a fixed key and a separate shown label (as Choices.cs does for the main settings): ToolField.Choice takes (key, label) pairs, ToolValues saves and compares keys, previews read the label. When that lands, translate old saved texts once: a saved text that equals an old label maps to its key. Do this before or together with the lane wording fixes listed above.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X17-003)",
+  "fr": [
+   "QA-X17-003 (high, language): In the tool dialogs a drop-down's shown text is also the value the code compares and the value saved for next time (for example the word 'Milliseconds' or 'Sixteenth notes'). When a word in such a list is changed, a saved setting no longer matches any choice and the dialog silently goes back to its default. Many lane findings ask exactly for such word changes (QA-L09-012 Steps/Pick and 16th/Sixteenth, QA-L09-013 and QA-L11-023 note names, QA-L10-021, QA-L11-013, QA-L13-015, QA-X17-010 note values), so fixing the wording would reset users' tool settings after the update. It also makes the texts impossible to translate. The main settings do it the right way: each choice has a fixed internal value and a separate label (Choices.cs). The roll's grid choice is also saved by its shown name ('1/16', '1/8 triplet'). Fix: Give every tool choice a fixed key and a separate shown label (as Choices.cs does for the main settings): ToolField.Choice takes (key, label) pairs, ToolValues saves and compares keys, previews read the label. When that lands, translate old saved texts once: a saved text that equals an old label maps to its key. Do this before or together with the lane wording fixes listed above."
+  ],
+  "ac": [
+   {
+    "description": "QA-X17-003 no longer happens: Not visible today. After any future release that rewords a drop-down choice (for example 'Sixteenth notes' to '1/16'), the tool dialog opens with its default instead of the user's last choice. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X17-003: src/GuitarProWizard.Core/Editing/ToolValues.cs:20-29 (Merge: a saved text that no longer fits gets the field's default); ToolSettingsStore.cs:27-32 (saves values.Texts per tool id). 145 ToolField.Choice fields take display texts as values; 94 places compare or show rows by those texts, e.g. RollEditTools.cs:46-48 and :115 (ExactPositionUnit), DisplaceTool.cs:29, :46, SwingTool.cs:39, TrillTool.cs:41-45 and :69-70 (Array.Find by Words), BendTool.cs:86-87 ('Envelope'), ArpeggioTool.cs:50 ('Custom'). 19 previews splice the lower-cased shown word into a sentence, e.g. TrillTool.cs:62-64, SoloizeTool.cs:33, RollCurveTools.cs:133, :165, PolyrhythmTool.cs:106; enum names are shown the same way in BendTool.cs:144 (settings.Shape.ToString()), SongOverview.cs:134 and TrackCommands.cs:68 ({family}). Grid name saved: src/GuitarProWizard.Core/Settings/WizardSettings.cs:385. Right pattern: src/GuitarProWizard.App/ViewModels/Choices.cs:55-60 (Choice<OutputFilesMode> with a label). Counts: rg -c 'ToolField\\.Choice\\(' and rg -n 'values\\.Text\\(\\w+\\)\\s*(==|!=)|ShownOnlyWhen\\(\\w+, ' in src/GuitarProWizard.Core.",
+   "Settled (QA-X17-003): How should saved tool settings survive the wording fixes? -> Fixed keys with separate labels, old texts mapped once (One change makes every later wording fix safe; a rename list must be kept up to date for ever.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ToolValues.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/Choices.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolValuesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

@@ -1,0 +1,374 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C15-C08",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.7048897755556,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T15:45:56Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "1d7083a1",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:12Z",
+      "updated_at": "2026-12-26T16:48:25Z",
+      "completed_at": "2026-12-26T16:48:25Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "1d7083a1"
+  },
+  "task": {
+    "title": "Fix 4 small help issues: The guide does not say that dragged bends need a bend range of 16 semitones in the music program; The guide says fewer technique group…",
+    "objective": "R1-U07-008: Add one sentence to the drag part and to Export: if bends sound too small, set the pitch bend range of the instrument to 16 semitones, up and down. Change the sentence at line 936 to fit. No test needed beyond the guide's own checks. R2-B04-008: Change the sentence at docs/manual/guide.md:440 to: only the Accents, Grace notes, Loudness, Marks and Drums groups work. Let a guide test compare the sentence with the groups of TechniqueMenu that are on for drums. R2-B13-012: Write in the guide: 'each with its key, also one you chose yourself in All settings, Editor keys'. No test needed. R2-B17-004: Write: 'The Load, Save, Rename and Delete buttons of a saved list act at once, also when you then press Cancel; in Pattern library these actions happen on OK.' Take New part out of the sentence. No test needed.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-U07-008, R2-B04-008, R2-B13-012, R2-B17-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "tests/GuitarProWizard.Tests/Export/ScoreWritersTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TechniqueMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Help/AppKeys.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ToolDialog.Saved.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-U07-008 (low, help): The MIDI files set a pitch bend range of 16 semitones. Many plug-in instruments ignore that setting and stay at 2 semitones; there a full-tone bend is hardly heard, an eighth of its size. The user thinks the bends are lost. The part about dragging into a music program does not mention it, and the only sentence about it says that the file sets the range itself. Fix: Add one sentence to the drag part and to Export: if bends sound too small, set the pitch bend range of the instrument to 16 semitones, up and down. Change the sentence at line 936 to fit. No test needed beyond the guide's own checks."
+      },
+      {
+        "id": "FR-002",
+        "description": "R2-B04-008 (low, help): The guide says that on a drum track only Accents, Grace notes and Drums work. Loudness (dynamics, crescendo, diminuendo) and Marks (slur, fermata, stems, beams) work there too, so a drummer who reads the guide does not look for them. Fix: Change the sentence at docs/manual/guide.md:440 to: only the Accents, Grace notes, Loudness, Marks and Drums groups work. Let a guide test compare the sentence with the groups of TechniqueMenu that are on for drums."
+      },
+      {
+        "id": "FR-003",
+        "description": "R2-B13-012 (low, help): The part about Find a tool says that each line shows its key as you set it in Keyboard shortcuts. That window can only be read and searched. Keys are changed in All settings, Editor keys, as another chapter of the guide says correctly. Fix: Write in the guide: 'each with its key, also one you chose yourself in All settings, Editor keys'. No test needed."
+      },
+      {
+        "id": "FR-004",
+        "description": "R2-B17-004 (low, help): The general part about tool windows says that saving, renaming, moving or deleting a saved item happens only on OK. The parts about the single tools say the opposite, and they are right: a deleted preset stays deleted when you then press Cancel. The same sentence names New part, which has no window and no OK at all. Fix: Write: 'The Load, Save, Rename and Delete buttons of a saved list act at once, also when you then press Cancel; in Pattern library these actions happen on OK.' Take New part out of the sentence. No test needed."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-U07-008: Add one sentence to the drag part and to Export: if bends sound too small, set the pitch bend range of the instrument to 16 semitones, up and down. Change the sentence at line 936 to fit. No test needed beyond the guide's own checks. R2-B04-008: Change the sentence at docs/manual/guide.md:440 to: only the Accents, Grace notes, Loudness, Marks and Drums groups work. Let a guide test compare the sentence with the groups of TechniqueMenu that are on for drums. R2-B13-012: Write in the guide: 'each with its key, also one you chose yourself in All settings, Editor keys'. No test needed. R2-B17-004: Write: 'The Load, Save, Rename and Delete buttons of a saved list act at once, also when you then press Cancel; in Pattern library these actions happen on OK.' Take New part out of the sentence. No test needed."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-U07-008: The guide takes for granted that every instrument follows the bend range in the file.",
+      "Root cause R2-B04-008: The two groups were added to the menu later and the sentence was not changed.",
+      "Root cause R2-B13-012: The sentence names the wrong window.",
+      "Root cause R2-B17-004: The sentence is older than the Saved row with its own buttons.",
+      "Proof R1-U07-008: alphaTab MidiFileGenerator.cs:457-460 writes the bend range of 16 semitones as controllers 101, 100 and 6, and tests/GuitarProWizard.Tests/Export/ScoreWritersTests.cs:109 pins it. docs/manual/guide.md:118 (Drag parts into your music program) says nothing about bends; docs/manual/guide.md:936 says 'the MIDI file sets the bend range itself'. No other line of the guide names the 16 semitones as something to set.",
+      "Proof R2-B04-008: docs/manual/guide.md:440 names only three groups. src/GuitarProWizard.Core/Editing/TechniqueMenu.cs:22-25 (Groups) has IsOnDrumsToo for Accents, Grace notes, Loudness and Marks, and :40-41 (IsOnForTrack) turns their lines on for a drum track.",
+      "Proof R2-B13-012: docs/manual/guide.md:728 (the wrong place) and docs/manual/guide.md:1264 (the right one). The window only shows the rows of src/GuitarProWizard.Core/Help/AppKeys.cs:114 (Rows); the page that changes keys is in src/GuitarProWizard.App/SettingsPage.xaml:980.",
+      "Proof R2-B17-004: Wrong: docs/manual/guide.md:746-747. Right: docs/manual/guide.md:840, docs/manual/guide.md:1121 and docs/manual/guide.md:1178 ('act at once'), and docs/manual/guide.md:1087 (New part has no dialog). src/GuitarProWizard.App/ToolDialog.Saved.cs:22 gives Load, Save, Rename and Delete their own buttons, whose click runs the action (line 26). Only Pattern library does these things on OK, as choices of its Action list (src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:67 and src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:71).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-U07-008 no longer happens. How to see it: Read the two places in the guide; drag a part with bends onto an instrument whose bend range is fixed at 2. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-B04-008 no longer happens. How to see it: Put the cursor in a drum track and open Technique: Loudness and Marks are not grey. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-B13-012 no longer happens. How to see it: Read the paragraph Find a tool in the guide, then open Help, Keyboard shortcuts, and look for a way to change a key. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-B17-004 no longer happens. How to see it: Open Remap pitches, save a preset, then press Cancel and open the tool again: the preset is there. (text checked against the code)",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreWritersTests|FullyQualifiedName~TechniqueMenuTests|FullyQualifiedName~AppKeysTests|FullyQualifiedName~PatternLibraryToolTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

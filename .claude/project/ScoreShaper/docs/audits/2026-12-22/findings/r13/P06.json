@@ -1,0 +1,67 @@
+{
+ "id": "P06",
+ "round": "r13",
+ "checked": [
+  "Rows of note tools with the tools round 12 left out added to a copy of its rules: text, chord name, chord box, lyrics, sound change, whammy bar (Dive, Dip, Slack, Continue, off), fades, pick stroke, slap and pop, vibrato, fingering, Humanize with fixed values, Pitch bend ramp, Bend and vibrato (six shapes), grace notes in groups before and on the beat, Retrograde, Invert, Retrograde inversion, Chord builder, Harmonize, Soloize, Repeat selected; the older tools stayed in. Each rule was held against its C# first.",
+  "About 82,000 rows with 450,000 steps of 3 to 8 tools: 73,800 rows on made songs (grace notes, tuplets, ties, dots, short bars) and 8,000 on pieces of 2 to 4 bars cut out of the 1,162 real songs. After each step: full bars, ties with a start that is the beat before, struck notes and their times unchanged for tools that must not touch them, text, chord name, syllable and sound change once and on the same notes, no exact values on a held piece, no whammy bar or fade on a rest. At the end every row was taken back step by step, compared with each earlier state, and done again.",
+  "Each kind of broken row was made as short as possible (one to four tools) and followed through the C# with its values. All but two causes are known findings; they are listed under already_known. Undo and redo were run twice: as the code is (one single tool always gives the song back) and with the planned repair of R1-C05-001 in the rules, to see what stays wrong behind it: only the lost hammer-on and slide marks of R2-B02-002 and steps that remember inserted beats, which the planned repair names.",
+  "Read in the C#, not run in rows: Drum roll, Rim shot, Hi-hat state, Kit map, Remap drums, Ostinato, Random pattern, Pattern library, tempo changes, volume. Ostinato, Random pattern and Pattern library write through the same command as Paste, which the rows do cover. The kit map step remembers note objects for undo, which the repair of R1-C05-001 names.",
+  "Time signature, pickup bar, Arrange into bars and Repeat selected: what happens to a rest that carries a text, a chord name, a syllable or a change of sound; counted in all 1,162 songs."
+ ],
+ "already_known": [
+  "R1-C05-001",
+  "R1-C05-004",
+  "R1-C05-011",
+  "R1-C06-013",
+  "R2-B02-002",
+  "R2-U04-001",
+  "R3-D02-002",
+  "R3-D18-002",
+  "R4-E17-006",
+  "R5-F01-003",
+  "R5-F17-002",
+  "R5-U03-001",
+  "R6-G03-001",
+  "R9-VU08-001",
+  "R10-L05-002",
+  "R11-M07-004",
+  "R11-M11-003",
+  "R11-M12-002"
+ ],
+ "not_checked": [
+  "Nothing was seen or heard in the running program; all results come from the code and from rule copies.",
+  "Drum tools, kit map and tempo changes were not part of the rows of chance, only read.",
+  "Nested tuplets: the Editor cannot make them, so they come only from files; the rows have no such notes.",
+  "Rows on several tracks, two voices or a piano with two staves at once: every row works in one voice of one track."
+ ],
+ "findings": [
+  {
+   "id": "R13-P06-001",
+   "area": "sound",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "A new time signature deletes the sound changes and texts that stand on bars of rest, so a guitar can stay clean for the rest of the song",
+   "problem": "Many songs switch a guitar from clean to distorted, or write a text such as 'Fade out', on a bar where the track rests. When you set another time signature, or remove one, every bar that holds only rests is made new in every track, up to the next time signature. The sound change, volume change, text, chord name or syllable on it is gone, and the notes after it play with the old sound. It happens mostly in tracks you are not looking at, and nothing says so; Undo brings it back. A pickup bar does the same to bar 1. Arrange into bars does it to the rests after the last note of the selected bars, and Repeat selected to the texts on the rests after the last note of the track.",
+   "proof": "`src/GuitarProWizard.Core/Editing/BarCommands.cs:642-656 (TimeSignatureCommand.FitVoice)`: when a voice holds only rests, :646 clears its beats and new rests are put in. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:330-343 (InsertRest) gives them only a length, an id and a loudness; Text, ChordId, Lyrics and Automations of the old rest are not read. `src/GuitarProWizard.Core/Editing/BarCommands.cs:488-493 (Apply)` calls this for every voice of every track in the run (FindRun, :576: from the bar to the next other time signature) that was not laid out again. When the layout is refused, for example for one tuplet anywhere, that is every voice; the only message (:497) is 'The notes stay where they were: ...'. When the layout is not refused the same loss has a second way: `src/GuitarProWizard.Core/Editing/ArrangeIntoBarsCommand.cs:104-119 (Spans)` takes the beats only up to the last one that is not a plain rest, and AddRest fills the rest of the bars with new ones (src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:403-406, MakeBeat: only length and dots). LengthenIntoGapsCommand.IsPlainRest (src/GuitarProWizard.Core/Editing/LengthenIntoGapsCommand.cs:67) looks at notes and tuplets, not at marks. A track that only rests loses all of them. src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs:138-141 (LastMusicIndex) and :116 do it at the end of the song. Also src/GuitarProWizard.Core/Editing/PickupTool.cs:88 (PickupBarCommand.Apply) calls FitVoice for bar 1 of every track. Callers of the time signature: src/GuitarProWizard.Core/Editing/RollBarTools.cs:58, src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:450, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.RulerBars.cs:61. The sound of a bar is heard and saved from the change on its first beat (src/GuitarProWizard.Core/Editing/TrackCommands.cs:478-506, SoundChangeSpot.Find; also R3-D02-002). Worked through with 'Annihilator - The Edge.gp4', track Rhythm Guitar: 4/4 from bar 1 to 124; sound 25 (acoustic) from bar 53, and the change back to 30 (distortion) stands on the whole rest of bar 76. Any new time signature at a bar up to 76: a grace note of the drums in bar 123 (and more before) makes the layout refuse, bar 76 is remade, and 329 beats with notes up to bar 124 play sound 25. Counted in 1,162 songs: 45 places in 38 songs where a bar of rests holds a change to another sound that later notes need; volume changes on such bars in 92 songs, texts or chord names in 133 songs. R3-D02-002, R5-U03-001 and R7-H20-002 are the same kind of loss in other commands; their repairs do not name FitVoice, Arrange into bars or Repeat selected, and R4-U08-001 keeps FitVoice for the voices of rests. No test of these four commands has a text, chord name or sound change on a rest.",
+   "how_to_see": "Open 'Annihilator - The Edge.gp4' and play the rhythm guitar from bar 75: it is distorted from bar 77 on. Set the time signature of bar 75 to 2/4. The change in bar 76 is gone and the guitar plays its acoustic sound from bar 77 on. Undo brings it back.",
+   "root_cause": "Rests are treated as empty time that can be thrown away and written again, although alphaTab keeps texts, chord names, lyrics and changes of sound, volume and pan on them.",
+   "fix": "Use the shared helper planned for R3-D02-002 and R5-U03-001 (collect text, chord name, lyrics and automations with their start in the bar, put them on the beat that starts there now, else on the nearest earlier beat of the bar) in TimeSignatureCommand.FitVoice; the pickup bar is covered by that. A mark past the end of a shorter bar goes on the last beat of the bar. In ArrangeIntoBarsCommand.Spans and RepeatSelectedCommand.LastMusicIndex count a rest that carries any of these as music, so it keeps its place in the order; plain rests at the end are made new as today. After a layout a sound change can stand inside a bar: put it where R2-VB01-001 expects it. Build it with R4-U08-001 (SS-QB-C06-A08), which changes the same methods. Undo stays as it is. Tests in Stage3TimeSignatureTests, Stage3PickupTests, ArrangeIntoBarsCommandTests and RepeatSelectedCommandTests: a second track whose bar 3 is one whole rest with a sound change, a volume change, a text and a chord name; a longer and a shorter time signature at bar 1, once with a triplet elsewhere and once without; each mark is there once, SoundCarrier.ReadSoundsAtBarStarts gives the new sound for the notes after it, and Undo gives the same bytes.",
+   "open_task": null
+  },
+  {
+   "id": "R13-P06-002",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "A copied grace note pasted on a held note changes the pitch of the held note, or makes it sound again",
+   "problem": "You copy one small grace note and paste it on another note, to have the same ornament there. When that note is held on from the note before, the paste goes between the two. If both are on the same string, the held note takes the fret of the grace note, so its pitch changes. On another string the tie is lost and the note is struck again. No message says so, although a normal paste over a held note is refused with a clear sentence.",
+   "proof": "`src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:421-438 (PasteCommand.Write)`: the check for tied notes stands inside the loop that takes away the covered beats, which runs while covered < group.Ticks - 1. A grace beat has DisplayDuration 0 in alphaTab (Beat.UpdateDurations), so group.Ticks is 0 (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:172, BuildGroups), the loop does not run and no tie is looked at. :452 puts the grace beat right before the beat at the cursor (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:410-411, FindTargets, takes the first beat that starts there). `src/GuitarProWizard.Core/Editing/BarRules.cs:100-133 (LinkTies, TieOriginOf)` then looks for the start of the tie in the beat directly before, which is now the grace note: on the same string note.Fret = origin.Fret (:116); on another string there is no start and IsTieDestination is taken off. CheckPitches (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:562) tests only the pasted notes. Worked through: string 3, fret 7 as an eighth, held into a quarter on fret 7; copied grace note fret 5 on string 3, pasted on the quarter: grace note 5, then the quarter is fret 5 tied to the grace note, a whole tone too low. With the grace note on string 2 the quarter is struck again. R11-M07-004 is the same result from the tools Tie and Grace note; its repair changes TieCommand and GraceNoteCommand.PlacesFor and does not reach Paste. After R1-C06-013 the case on another string is cured, the case on the same string is not.",
+   "how_to_see": "On one string write 7 as an eighth and 7 as a quarter tied to it. Add a grace note to another note on that string, click only the grace note, Ctrl+C, click the held quarter, Ctrl+V: the quarter shows and plays the fret of the grace note.",
+   "root_cause": "Paste looks for ties only in the beats it replaces, not at the place where it puts beats in between.",
+   "fix": "In PasteCommand.Write, after the loop: when the copy ends in a grace note and the beat that now follows holds a note tied from the note before, refuse with the sentence of R11-M07-004 ('a held note has no grace note'), with the bar number. Fail puts everything back as today. Tests in ClipboardTests: a grace note pasted on a held note, same string and another string: refused, same bytes; pasted on a struck note: works as today.",
+   "open_task": null
+  }
+ ]
+}

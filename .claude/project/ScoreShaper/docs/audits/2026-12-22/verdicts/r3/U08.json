@@ -1,0 +1,11 @@
+{
+  "id": "U08",
+  "round": "r3",
+  "verdicts": {
+    "R3-U08-001": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:40 refuses -1500 and src/GuitarProWizard.App/Dialogs.cs:157 is the only way to set the start, so a song 25 minutes into a file cannot be lined up; a loop or a later play position does not help, because the start is counted from bar 1. No reason for 600 is given in the commit, the guide (docs/manual/guide.md:1223) or the owner's answers E4-0222 to E4-0229. Nothing behind it needs the limit: src/GuitarProWizard.Core/Playback/BackingAudioCursor.cs:28 counts frames in a long, and an hour of sound (about 600 MB by the guide) is read. The clamp in Load (:82) must use the new limits too, as the fix says. Not in titles.tsv: R1-U07-009, R2-U08-005 and R1-C18-007 are other faults of the same window. Low: the refusal says the limit, and cutting the file in another program is a way out."
+    }
+  },
+  "extra": []
+}

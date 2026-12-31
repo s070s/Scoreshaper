@@ -1,0 +1,107 @@
+{
+ "id": "L23",
+ "round": "r10",
+ "checked": [
+  "All 100 planned repairs of the low findings of parts C06 and C08 (fixes.mjs L23, 1 to 100) were read against the code of today (d56aaf70); none skipped.",
+  "6 of the 100 need a correction: R7-H11-005, R3-D14-007, R2-B13-010, R1-C08-010, R2-B13-008, R3-D04-006.",
+  "Compared among themselves, because they change the same method or text: R7-H11-005 with R5-U04-002 and R2-U04-007 (endings); R1-C08-012 with R4-E07-006 (triplet at the end of the song); R4-E08-007, R5-F09-003 and R5-F09-004 (Repeat last tool); R1-C08-011, R1-C08-013, R5-F15-002 and R5-F15-003 (the change shown while a window is open); R2-B13-007 with R3-VD20-001 (greyed lines); R2-B13-010, R2-B13-011, R6-G08-007, R6-G09-005 and R6-VG14-001 (names of menu lines); R1-C09-015 with R9-K10-013 (four small files); R1-U10-011, R5-F14-005 and R9-K10-014 (templates); R1-C08-005 with R5-F14-004 (saved patterns); R1-C08-010, R3-D04-007 and R9-VK19-001 (note filter); R5-F06-004, R5-F06-005 and R7-H11-004 (pickup bar); R7-H16-007 with R9-VK19-001 (exact start of a beat). The parts that R9-VK13-001 takes out were looked up in every other planned repair: none needs them.",
+  "Counted over the real songs with the shared song reader: notes with a vibrato and a bend or whammy bar, bends on grace notes, faulty endings over several bars, and first bars with more than one tempo mark behind the start (none).",
+  "The names of all lines and tools were compared by script for the new rule that no two rows of one key list have the same name: it can hold."
+ ],
+ "already_known": [
+  "R10-L22-002: the exact start of a beat (TupletTime.StartInBar) is wrong after a grace note with a triplet mark; it also touches R7-H16-007 and R9-VK19-001 of this list.",
+  "R6-G13-014: vibrato written on the beat; its words stand as a hint at R1-C08-010 and are corrected here.",
+  "R5-F20-001: Ghost note on drum hits, stands as a hint at R2-B13-007."
+ ],
+ "not_checked": [
+  "Nothing was run: no app, no tests, no sound. All results come from reading the code and from the counts.",
+  "Whether repairs that only change looks or the width of boxes please the eye.",
+  "The shared song reader was never held against a running alphaTab; the counts of bends are therefore close, not exact."
+ ],
+ "findings": [
+  {
+   "id": "R10-L23-001",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R1-C08-010 (Select by criteria and pitch curves) would lose the vibrato of every note that also has a bend, and call every use of the whammy bar a bend",
+   "problem": "Many notes are bent and then shaken: they have a bend and a vibrato. Today Select by criteria finds them under both names. The added words of the plan say to read only the one curve the piano roll draws, and to drop the look at the note's own marks. That reader stops at the first thing it finds, so a bent note with vibrato counts as a bend only. A saved keyswitch map with a line for Vibrato no longer gives these notes their key. The other way round, a note that is only moved with the whammy bar would now be selected as a bend and get the keyswitch of a bend.",
+   "proof": "1) The hint at R1-C08-010 says: 'RollCurves.Of already reads it, so use that and no test of the note's own mark beside it'. 2) src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:103-129 (Of) returns one curve: the exact curve, else the bend, else the whammy bar, and the vibrato mark only when none of these is there. 3) src/GuitarProWizard.Core/Editing/NoteFilter.cs:296-302 (TechniquesOf) tests bend and vibrato one by one today and gives both; src/GuitarProWizard.Core/Editing/PianoRoll/RollMarks.cs:147-148 (Of) does the same for Show technique only. 4) RollCurves.cs:105 gives nothing for a grace note, so its bend, found today, would be lost too. 5) The plan says 'a curve that swings is Vibrato, any other is Bend'; the curve of the whammy bar (RollCurves.cs:122) and a flat exact curve (kind Flat, RollCurves.cs, KindOf) are 'any other'. 6) src/GuitarProWizard.Core/Editing/KeyswitchMap.cs:50-60 (PitchFor) uses TechniquesOf. Counted with the shared song reader: 3,607 notes in 538 of the 1,162 songs have a vibrato together with a bend or the whammy bar, 17 grace notes have a bend, and 5,432 notes in 347 songs have only the whammy bar. Example: 'AC_DC-Back In Black-04-07-2026.gp', Lead Guitar, bar 47: a full bend with a wide vibrato.",
+   "how_to_see": "In that song, bar 47 of the lead guitar: Select by criteria with Technique Vibrato finds the note today. Follow RollCurves.Of for the same note: it returns at the bend and never reads the vibrato.",
+   "root_cause": "The reader was written to draw one curve per note. The plan uses it to list all techniques of a note.",
+   "fix": "ADD TO SS-QB-C08-C05 (R1-C08-010), in place of the hint 'RollCurves.Of already reads it, so use that and no test of the note's own mark beside it': 'Keep the tests of the marks in TechniquesOf and RollMarks.Of and add to them, never replace them: Bend when the note has a Guitar Pro bend; Vibrato when the note or its beat has the vibrato mark; and from the note's exact curve (source Wheel) Vibrato when it swings, Bend for any other kind except Flat. A note can have both. The whammy bar alone is no Bend. Tests: a note with a bend and a vibrato mark is found under both and lit for both; a bend on a grace note is still found; a note with only a whammy bar dip is not found under Bend and gets no Bend keyswitch; a flat exact curve is nothing.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L23-002",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R7-H11-005 (faulty repeats) would still refuse to take away a faulty ending that is longer than one bar",
+   "problem": "The plan lets you put a faulty repeat right as long as no new problem comes. But the check names an ending of several bars only by its first faulty bar. When you remove the ending from that bar, the next bar of the same ending is named for the first time. The program takes this for a new problem and refuses, although you only took something wrong away. The right-click menu removes an ending one bar at a time, so there is no other way.",
+   "proof": "1) src/GuitarProWizard.Core/Editing/BarCommands.cs:910-942 (CheckEndings, CheckEndingRun) goes from run to run and returns at the first bar of a run that is wrong, for 'needs a repeat end after it' as well as for 'plays on pass'. 2) src/GuitarProWizard.Core/Editing/EditorMenu.cs:253 runs EndingCommand(bar, bar, 0), always for one bar. 3) Song 'Obscura - Mortification Of The Vulgar Sun.gpx': bars 94, 95 and 96 are marked as ending 1 and 3, and the repeat end on bar 96 plays 2 times. List before: 'pass 3' at bar 94. After Remove ending on bar 94 the run begins at bar 95: 'The ending at bar 95 plays on pass 3, but the repeat plays only 2 times.' Kind and bar were not in the list, so it is refused. 'Firewind - Firewind Raging.gp4' has the same at bars 87 and 88. Counted with the shared song reader: 5 endings in 3 songs have more than one faulty bar.",
+   "how_to_see": "Right-click bar 94 of that song, Bar, Remove ending, and follow the two lists of the planned check.",
+   "root_cause": "One problem is reported for a run of bars, but the plan compares bar by bar.",
+   "fix": "ADD TO SS-QB7-C06-C02 (R7-H11-005): 'For endings the list holds one entry for every marked bar that is wrong, not only for the first bar of its run: each bar of a run without a repeat end, and each bar whose highest pass is above the count. The sentence shown stays the one of the first entry that is new. Test: bars 4 and 5 marked as ending 1 and 3 with a repeat that plays 2 times: Remove ending on bar 4 works, then on bar 5; the same for two marked bars with no repeat end after them.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L23-003",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R3-D14-007 (written octave of ukulele, banjo and mandolin) would write an empty track in the wrong octave after its sound is changed",
+   "problem": "The plan keeps the octave of the staff when it does not belong to the old sound. That is right for a track with notes, because its strings stay. But an empty track gets a completely new staff when you choose another sound in the Details panel. An empty banjo track that becomes a piano would then write every note one octave too high, and an empty ukulele track that becomes a bass would write the notes one octave too low. Today both are right.",
+   "proof": "1) src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:20-22: banjo has sound 105, ukulele sound 24. With the plan the written octave of the banjo is minus 12 and that of the ukulele 0. 2) src/GuitarProWizard.Core/Editing/TrackCommands.cs:88 (DisplayShift) gives 0 for sound 105 and minus 12 for sound 24, so both staffs do not have 'the octave that belongs to the old sound' and the plan keeps theirs. 3) src/GuitarProWizard.Core/Editing/TrackCommands.cs:350 (SetInstrumentCommand.Apply) sets DisplayShift(program) today, and :355 (Restring) gives an empty track the strings, tab and clef of the new sound. The Details panel uses this command: src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:395-409 (SetInstrument). 4) Banjo to piano: minus 12 stays, where 0 is right. Ukulele to bass (sound 33): 0 stays, where minus 12 is right.",
+   "how_to_see": "Work it out for an empty track: Change instrument to banjo, then Sound: piano in the Details panel.",
+   "root_cause": "The plan treats the command that only changes the sound and the command that can build a new staff alike.",
+   "fix": "ADD TO SS-QB-C06-C03 (R3-D14-007): 'In SetInstrumentCommand the staff keeps its own octave only when the track has notes. An empty track gets a new staff (Restring), so it always takes DisplayShift(program), as today. Tests: an empty banjo track that becomes a piano is written with 0, an empty ukulele track that becomes a bass with minus 12, each with undo; the same two changes on tracks with notes keep the octave of the staff.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L23-004",
+   "area": "ux",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R2-B13-010 (names on the Editor keys page) would call Move to voice 1 to 4 just 'Voice 1' to 'Voice 4', the name of another command",
+   "problem": "The plan takes the name of each action from its line in the menu. Four lines have a short name because they stand inside the submenu Move to voice: Voice 1, Voice 2, Voice 3 and Voice 4. Outside this submenu the names say something else: the Voice menu itself begins with four lines of the same names, which choose the voice you type in. The page and its messages would then say, for example, that a key is already the key of 'Voice 2', and nobody could tell that this key moves the selected notes. Today the page says 'Move to voice 2', which is clear.",
+   "proof": "1) src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:417-423: the submenu lines 'Voice 1' to 'Voice 4' with the actions MoveToVoice1 to MoveToVoice4. 2) src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:409-413 and :734 (VoiceChoice): the lines 'Voice 1' to 'Voice 4' that choose the voice. 3) src/GuitarProWizard.Core/Editing/EditorTools.cs:89-92 (MoveToVoiceTool) gives the names 'Move to voice 1' to 'Move to voice 4', which src/GuitarProWizard.Core/Editing/EditorKeyBindings.cs:23-28 (ActionName) uses today. 4) The planned test 'every action with a menu line has that line's name' would hold the short names. A script over all lines and tools found no other line whose name means something else outside its submenu.",
+   "how_to_see": "Compare the names of the four lines in the submenu Move to voice with the first four lines of the Voice menu.",
+   "root_cause": "A line inside a submenu gets part of its meaning from the submenu's title; the plan takes the line alone.",
+   "fix": "ADD TO SS-QB-C08-C10 (R2-B13-010): 'The four actions MoveToVoice1 to MoveToVoice4 keep the tool's Label, \"Move to voice 1\" to \"Move to voice 4\", because their menu lines are short for the submenu they stand in. The test reads: every other action with a menu line has that line's name; no name on the page is the name of a menu line that does something else.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L23-005",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R2-B13-008 (Reset of one key) looks one step far only: a third action can still lose its key without a word",
+   "problem": "The plan gives Rest its key R back, sends Dot back to its old key and says so. But when you gave Dot's old key to a third action in the meantime, for example the full stop to Tie, Dot takes it back and Tie silently loses it. This is the same fault again, one action further. People who move several keys round in a circle meet it at once.",
+   "proof": "1) src/GuitarProWizard.Core/Editing/EditorKeys.cs:435-438: Rest has R, Dot has the full stop, Tie has L. Own keys: Rest T, Dot R, Tie full stop; each was free when it was given (src/GuitarProWizard.Core/Editing/EditorKeyBindings.cs:79-109, TrySet). 2) Reset at Rest with the plan takes out the entries of Rest and Dot. 3) src/GuitarProWizard.Core/Editing/EditorKeyOverrides.cs:55-80 (Apply) then finds that Tie's own key, the full stop, clashes with Dot's default and leaves it out. The entry of Tie stays in the settings, the message names only Dot, and the planned promise 'leaves no entry behind' is broken. 4) The plan also does not say that the same key in the piano roll is no clash: src/GuitarProWizard.Core/Editing/EditorKeyOverrides.cs:93 (FindProblem) compares the scope as well.",
+   "how_to_see": "Go through the three own keys above with the planned Reset and then with EditorKeyOverrides.Apply.",
+   "root_cause": "The key that the second action takes back is not checked in turn.",
+   "fix": "ADD TO SS-QB-C08-C06 (R2-B13-008): 'Repeat the look until no own key is the default key of an action that went back in this Reset; compare the scope too (a key of the piano roll does not clash with one of the Editor). The message names all of them: \"Rest\" has its own key again, so \"Dot\" and \"Tie\" went back to their own keys too. Test: Rest on T, Dot on R, Tie on the full stop; Reset at Rest leaves no entry and names both. An own key R in the piano roll stays.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L23-006",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": false,
+   "title": "The planned repair of R3-D04-006 (Drum roll with another speed) would still remove the roll when no selected hit can take the chosen speed",
+   "problem": "An eighth-note snare hit has a roll of 1/16. You run Drum roll again and choose 1/8. An eighth note cannot be rolled in eighths, so no selected hit can take this speed. The planned rule says: switch off when every hit that can take the speed has it already. With no such hit the rule is true for nothing at all, and the roll is taken away. That is the fault the finding describes.",
+   "proof": "1) Planned words: 'switch off only when every selected hit that can take the chosen speed already has a roll of that speed (TremoloCommand.StrokesFor)'. 2) src/GuitarProWizard.Core/Editing/TremoloCommand.cs (StrokesFor) gives null for an eighth note at 1/8, because it needs at least one stroke; the same for a sixteenth note at 1/8 or 1/16. 3) A test of all members of an empty list is true in C#, so the switch goes to off. 4) src/GuitarProWizard.Core/Editing/DrumRollCommand.cs:24-27 (Plan) then removes the roll without looking at the speed. With the switch on, :29-33 would skip the hit and the tool would say that its length does not fit, which is the right answer.",
+   "how_to_see": "Go through src/GuitarProWizard.Core/Editing/RollDrumTools.cs:79-89 (DrumRoll) with the planned rule for one eighth-note hit with a 1/16 roll and the speed 1/8.",
+   "root_cause": "The planned rule does not say what happens when no hit can take the speed.",
+   "fix": "ADD TO SS-QB-C08-C06 (R3-D04-006): 'Switch off only when at least one selected hit can take the chosen speed and all that can have it already. When none can, set it: the command then says that the length does not fit, and the roll stays. The preview says the same: No selected hit is long enough for a roll of 1/8. Test: an eighth-note hit with a 1/16 roll and the speed 1/8 keeps its roll and gets the sentence.'",
+   "open_task": null
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+[
+ {
+  "id": "SS-QA-FIX-L08-001",
+  "title": "Fix QA-L08-001: Shift+F6 (Close Gaps) and Ctrl+Shift+F6 (Slides) never run: the Editor uses every F6 to move between its parts",
+  "objective": "QA-L08-001: In OnEditorKeyDown only treat F6 with no Ctrl as the part switch, and give Close Gaps and Slides keys that are free (change EditorTools.cs:302 and :472; the menus, Shortcuts window and guide tables follow from the key table). Add a test that no EditorKeys entry uses F6, so the clash cannot come back.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L08-001)",
+  "fr": [
+   "QA-L08-001 (high, functional): The Tools menu, the right-click menu, the Shortcuts window and the guide show Shift+F6 for Close Gaps and Ctrl+Shift+F6 for Slides. Pressing them does not run the tool: the keyboard jumps to the previous part of the Editor instead (files panel, toolbar, music, side panel). A key shown in the menu that does something else is a broken promise. Fix: In OnEditorKeyDown only treat F6 with no Ctrl as the part switch, and give Close Gaps and Slides keys that are free (change EditorTools.cs:302 and :472; the menus, Shortcuts window and guide tables follow from the key table). Add a test that no EditorKeys entry uses F6, so the clash cannot come back."
+  ],
+  "ac": [
+   {
+    "description": "QA-L08-001 no longer happens: Open a song, select some bars with rests, press Shift+F6: the keyboard moves to another part and the rests stay. Tools > Note Length > Close Gaps (the same line) works. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L08-001: src/GuitarProWizard.App/EditorView.xaml.cs:1072 (EditorView.OnEditorKeyDown, the window-wide PreviewKeyDown): any key that is F6 is taken, whatever Ctrl or Shift is held, Shift turns it into 'step back' (line 1089) and eventArgs.Handled = true (line 1091), so OnMusicKeyDown and RunWindowKey never see it. src/GuitarProWizard.Core/Editing/EditorTools.cs:302 (Slides: F6 with Ctrl and Shift) and :472 (CloseGaps: F6 with Shift). tests/GuitarProWizard.Tests/Editing/CloseGapsToolTests.cs:43 checks that the menu shows Shift+F6, but nothing checks the key reaches the tool.",
+   "Settled (QA-L08-001): Shift+F6 cannot mean both 'previous part' and Close Gaps. Which one keeps it? -> F6 and Shift+F6 stay for moving between parts; Close Gaps and Slides get new keys (F6 and Shift+F6 for panes is the Windows habit keyboard users expect; two tool keys are easy to move.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/CloseGapsToolTests.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~CloseGapsToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

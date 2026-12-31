@@ -1,0 +1,317 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB8-C09-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.4124817215,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T12:39:51Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "a1faad6b",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T04:59:56Z",
+      "updated_at": "2026-12-26T13:44:28Z",
+      "completed_at": "2026-12-26T13:44:28Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "a1faad6b"
+  },
+  "task": {
+    "title": "Fix R8-U10-001: Save writes over a song that was changed on another computer or in Guitar Pro since you opened it, and the question calls the newer file 'the o…",
+    "objective": "R8-U10-001: Keep a small stamp of the file in EditorSong: its size, its last change and a hash of the bytes that were read (EditorSongs.Open has them) or written (after a save that worked). SongSaver.MovedTo and a rename take the stamp along. In SaveAfterWarning, before the question and only when the target is the song's own file, compare size and time with the file on the disk; when they differ, compare the hash as well, because a sync program can touch the time without changing the content. A file that cannot be read for the comparison counts as changed. When the content differs, SaveOverQuestion says so: 'Test.gp was changed by another program or another computer after you opened it (23 Dec, 14:05). If you save over it, that newer version goes to the Recycle Bin.' (or 'is deleted for good'), with the same three answers. 'Save as a new song' is then the default button: Dialogs.AskThreeWay makes the first button the default, so it is handed over first for this question. The question before leaving a song goes through the same method and is covered. A backup copy keeps the stamp in its .song file (BackupInfo, an optional value), so a song restored after a crash is compared too; a .song file without a stamp asks as today. Add one sentence to the guide at Save. Tests in EditorSavingTests with a temporary folder: an unchanged file gives today's question; a file with other content gives the new one, with and without a Recycle Bin; a file whose time changed but not its content gives today's question; after the Editor's own save the next save gives today's question; Save as onto another song's file gives today's question.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R8-U10-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSongs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSaving.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorBackups.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R8-U10-001 (medium, data-loss): A song folder is synced by OneDrive between a laptop and a desktop PC. The song is open in the Editor on the laptop. On the desktop PC you add a verse and save, and OneDrive brings the new file to the laptop. The Editor on the laptop does not notice. When you press Save there, it asks the same question as always: 'Save over ...? The old version goes to the Recycle Bin'. So you say yes, the added verse is gone from the song, and OneDrive carries the loss back to the desktop PC. The same happens on one PC when a song is open in ScoreShaper and is corrected and saved in Guitar Pro meanwhile. The newer file lies in the Recycle Bin of the PC that saved last, but nobody tells you to look for it. On a drive without a Recycle Bin (USB stick, network drive) it is deleted for good. Fix: Keep a small stamp of the file in EditorSong: its size, its last change and a hash of the bytes that were read (EditorSongs.Open has them) or written (after a save that worked). SongSaver.MovedTo and a rename take the stamp along. In SaveAfterWarning, before the question and only when the target is the song's own file, compare size and time with the file on the disk; when they differ, compare the hash as well, because a sync program can touch the time without changing the content. A file that cannot be read for the comparison counts as changed. When the content differs, SaveOverQuestion says so: 'Test.gp was changed by another program or another computer after you opened it (23 Dec, 14:05). If you save over it, that newer version goes to the Recycle Bin.' (or 'is deleted for good'), with the same three answers. 'Save as a new song' is then the default button: Dialogs.AskThreeWay makes the first button the default, so it is handed over first for this question. The question before leaving a song goes through the same method and is covered. A backup copy keeps the stamp in its .song file (BackupInfo, an optional value), so a song restored after a crash is compared too; a .song file without a stamp asks as today. Add one sentence to the guide at Save. Tests in EditorSavingTests with a temporary folder: an unchanged file gives today's question; a file with other content gives the new one, with and without a Recycle Bin; a file whose time changed but not its content gives today's question; after the Editor's own save the next save gives today's question; Save as onto another song's file gives today's question."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R8-U10-001: Keep a small stamp of the file in EditorSong: its size, its last change and a hash of the bytes that were read (EditorSongs.Open has them) or written (after a save that worked). SongSaver.MovedTo and a rename take the stamp along. In SaveAfterWarning, before the question and only when the target is the song's own file, compare size and time with the file on the disk; when they differ, compare the hash as well, because a sync program can touch the time without changing the content. A file that cannot be read for the comparison counts as changed. When the content differs, SaveOverQuestion says so: 'Test.gp was changed by another program or another computer after you opened it (23 Dec, 14:05). If you save over it, that newer version goes to the Recycle Bin.' (or 'is deleted for good'), with the same three answers. 'Save as a new song' is then the default button: Dialogs.AskThreeWay makes the first button the default, so it is handed over first for this question. The question before leaving a song goes through the same method and is covered. A backup copy keeps the stamp in its .song file (BackupInfo, an optional value), so a song restored after a crash is compared too; a .song file without a stamp asks as today. Add one sentence to the guide at Save. Tests in EditorSavingTests with a temporary folder: an unchanged file gives today's question; a file with other content gives the new one, with and without a Recycle Bin; a file whose time changed but not its content gives today's question; after the Editor's own save the next save gives today's question; Save as onto another song's file gives today's question."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R8-U10-001: The Editor remembers where a song came from, but not what the file looked like, so it cannot know that somebody else has saved it since.",
+      "Proof R8-U10-001: Opening keeps the path only: src/GuitarProWizard.Core/Editing/EditorSongs.cs:104 (Open) reads the bytes and closes the file, and the record EditorSong (src/GuitarProWizard.Core/Editing/EditorSongs.cs:20) has no time, size or fingerprint of the file. Every way to save meets in src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1991 (SaveTo) and :2020 (SaveAfterWarning): Save (:1939), Save as and Save a copy onto the same file (ChooseFileAndSave, :2052), and Save in the question before a song is left (ConfirmLeave, :1953). src/GuitarProWizard.Core/Editing/EditorSaving.cs:49 (StepFor) only asks whether a file is there, and src/GuitarProWizard.Core/Editing/EditorSaving.cs:53-64 (SaveOverQuestion) always says 'The old version goes to the Recycle Bin' or 'the old version is deleted for good'. src/GuitarProWizard.Core/Editing/SongSaver.cs:155 (CheckOldFile) checks only the Recycle Bin and whether another program holds the file at this moment; then src/GuitarProWizard.Core/Editing/SongSaver.cs:181-206 (WriteAndSwap) moves the newer file away. The backup every five minutes never touches the song's file: it writes the song on the screen into its own folder (src/GuitarProWizard.Core/Editing/EditorBackups.cs:112), so it holds no copy of the newer file either. A search for LastWriteTime and FileSystemWatcher over src finds nothing that looks at the open song's file. A run of ScoreShaper itself with 'If a file exists' on Overwrite can be the other writer too, when one of its parts is open in the Editor. The app itself offers 'Open with your default program' for the same file (docs/manual/guide.md:114). The guide's text about Save (docs/manual/guide.md:1234) does not mention it.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R8-U10-001: (R15-S19-002) The own file can also be gone (renamed, moved or deleted on the other PC or in Windows). When the target is the open song own file, it is not a copy, the folder is there and the file is not, ask first: Idea.gp is not in its folder any more. It was renamed, moved or deleted after you opened it. If you save it here again, a new Idea.gp is made; a renamed or moved file stays as it is. Answers: Save it here again, Save as a new song, Cancel. Put decision and text into EditorSaving (a step of its own next to AskSaveOver, StepFor gets the path of the open song), so that they can be tested. Save as, Save a copy and new songs ask nothing more than today; a missing folder or drive keeps its message of today; a song restored after a crash whose file is gone gets the same question. Tests: own file there gives the question of today; own file gone gives the new step; another path without a file gives Write; a song without a file gives ChooseFile; the Demo stays Blocked."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R8-U10-001 no longer happens. How to see it: Open Test.gp in the Editor and change a note. Copy another version of Test.gp over the file in Explorer (this is what OneDrive does), or save it in Guitar Pro. Press Ctrl+S: the question does not say that the file has changed. Choose Save over it: the other version is in the Recycle Bin. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorSavingTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

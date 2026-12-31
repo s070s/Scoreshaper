@@ -1,0 +1,317 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C10-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.4961374306665,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C10-B20"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T13:14:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "58aa1291",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:18Z",
+      "updated_at": "2026-12-26T14:29:33Z",
+      "completed_at": "2026-12-26T14:29:33Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "58aa1291"
+  },
+  "task": {
+    "title": "Fix R11-M04-001: Split at grid is refused, or adds a stray short note, when a note sounds a few thousandths of a second early or late",
+    "objective": "R11-M04-001: Build it in the same change as R4-E15-004 (SS-QB-C10-B20). In RollOperations.CutPoints take the grid lines that lie inside the written note: line > WrittenStart and line < WrittenStart + WrittenTicks, each at least a 64th away from both written ends when the note itself does not stand on the grid. The first point stays the sounding start and the last one the sounding end, so the sound begins and ends as before; when the sound ends before a line, the pieces after it are left out and the piece before it gets the written end of that place. In EvenCutPoints divide the written note, and put the sounding start and end back on the first and the last piece. Tests in PianoRollOperationsTests: a quarter with a start of -10 and +10 and with an end of -10 and +10 gives two eighths on the 1/8 grid, with a note on the same string right after and with a rest after; four humanized quarters give eight eighths; a quarter that sounds 40 late chopped in two is written as two eighths; exact notes as today.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-M04-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollNoteTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Rhythm.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-M04-001 (medium, functional): Split at grid cuts a note into pieces of the grid step. After Humanize, and in recorded takes and in many MIDI files, notes start and end a tiny bit beside the beat. The tool then cuts such a note at the beat it stands on as well, because the sound begins just before it or ends just after it. A tiny extra piece is left over. Mostly it falls on the same place as another note, and the whole step is refused with 'Two notes of one chord would be on string 3: move one to another string', although there is no chord. One early note in the selection is enough to stop the step for all selected notes. When the place after the note is free, the extra piece is written as an additional 1/64 note on the next beat. Fix: Build it in the same change as R4-E15-004 (SS-QB-C10-B20). In RollOperations.CutPoints take the grid lines that lie inside the written note: line > WrittenStart and line < WrittenStart + WrittenTicks, each at least a 64th away from both written ends when the note itself does not stand on the grid. The first point stays the sounding start and the last one the sounding end, so the sound begins and ends as before; when the sound ends before a line, the pieces after it are left out and the piece before it gets the written end of that place. In EvenCutPoints divide the written note, and put the sounding start and end back on the first and the last piece. Tests in PianoRollOperationsTests: a quarter with a start of -10 and +10 and with an end of -10 and +10 gives two eighths on the 1/8 grid, with a note on the same string right after and with a rest after; four humanized quarters give eight eighths; a quarter that sounds 40 late chopped in two is written as two eighths; exact notes as today."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-M04-001: Build it in the same change as R4-E15-004 (SS-QB-C10-B20). In RollOperations.CutPoints take the grid lines that lie inside the written note: line > WrittenStart and line < WrittenStart + WrittenTicks, each at least a 64th away from both written ends when the note itself does not stand on the grid. The first point stays the sounding start and the last one the sounding end, so the sound begins and ends as before; when the sound ends before a line, the pieces after it are left out and the piece before it gets the written end of that place. In EvenCutPoints divide the written note, and put the sounding start and end back on the first and the last piece. Tests in PianoRollOperationsTests: a quarter with a start of -10 and +10 and with an end of -10 and +10 gives two eighths on the 1/8 grid, with a note on the same string right after and with a rest after; four humanized quarters give eight eighths; a quarter that sounds 40 late chopped in two is written as two eighths; exact notes as today."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C10-B20: this fix stands on it.",
+      "Root cause R11-M04-001: The places where a note is cut are found with its sounding start and end and not with its written ones.",
+      "Proof R11-M04-001: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:383-393 (CutPoints): the cuts are all grid lines with 'line > note.Start && line < end', where Start and end are the sounding ones, so the note's own written start is a cut when it sounds early, and its own written end is a cut when it sounds late. Worked through, 4/4, grid 1/8, a quarter written 2880 to 3840. Ten ticks early: points 2870, 2880, 3360, 3830. PiecesOf (:369-379) gives the first piece the written start 2880 and a length of 10, and the second piece also starts at 2880 on the same string, so src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:744 refuses. Ten ticks late: points 2890, 3360, 3840, 3850. The third piece of 10 ticks is written at 3840, the first beat of the next bar: with a note on that string there the whole step is refused, else a 1/64 note is added there. Tried with a copy of the rules on quarters in a small riff, one selected note, 2,000 tries each: starts and ends exact: always two pieces; starts up to 15 ticks off (Humanize's 8 ms at 120): 961 refused and 65 with an extra note; ends up to 19 ticks off (its 10 ms) as well: 1,398 refused and 108 with one or two extra notes. Called at src/GuitarProWizard.Core/Editing/RollNoteTools.cs:88-89. Chop notes has the same source of trouble from 30 ticks on: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Rhythm.cs:58-59 (EvenCutPoints) divides the sound, so a quarter that sounds 40 late gets its second half written a 1/64 late. The planned repair of R4-E15-004 (SS-QB-C10-B20) names PiecesOf and gives the last piece the note's own written end, but not the choice of the cuts: the last piece then runs from 3840 to 3840, is made at least a 1/64 long and is still there, and the early note still has two pieces on 2880. The promise: docs/manual/guide.md:1980, 'cuts a note into pieces of the grid step'.",
+      "Other findings named here: R4-E15-004 = task SS-QB-C10-B20 (Resizing, cutting or Legato on a note that sounds a little early or late writes a crooked rhythm in the score).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R11-M04-001: (R13-P25-001; goes before the plan where the two differ) SS-QB-C10-B20 has built this already. Compare the code with this text, repair only a difference, and add the tests named here that are missing. They may be green at once; that is right here."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-M04-001 no longer happens. How to see it: Write four quarters on one string, select them and use Humanize with its standard settings. Then, in the piano roll with the grid at 1/8, select all and choose Split at grid: a message about two notes of one chord. Without Humanize the same step gives eight eighths. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollOperationsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

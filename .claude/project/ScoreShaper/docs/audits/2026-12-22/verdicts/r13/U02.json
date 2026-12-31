@@ -1,0 +1,27 @@
+{
+  "id": "U02",
+  "round": "r13",
+  "verdicts": {
+    "R13-U02-001": {
+      "verdict": "changed",
+      "area": "help",
+      "title": "The guide does not say that a renamed song counts as a new song and that the files under its old name stay",
+      "why": "What the auditor saw is true: a song is known by its file name (src/GuitarProWizard.Core/Batch/SongProcessor.cs:907 and :917), so a renamed song gets a new folder and the old one stays. It is a case of its own: R1-U02-003 is about old parts of the same song, R9-U02-001 about the same name with another ending. But only the missing sentence in the guide is a fault. The notice is a wish: nothing promises it, no file is lost or wrong, and leaving the results of songs that are gone is what most people want, because they move finished songs out (the Demo even tells them to). The rule for the notice would also be wrong or silent in ordinary cases. The newest earlier run may be a run of chosen songs, a watch session or a run in which all files existed; then it names few or no songs, and the once-only rule misses the renamed ones. When a drive goes away in the middle of a run, every song on it looks gone. A songs folder that was renamed is another folder, so nothing is said there, although it is the same trouble. Two songs folders with one save folder, a chosen file type and online-only cloud files would be all right when the disk is asked, and the cost would be small when only songs missing from this run are asked. So many conditions for a low fault are not worth it. ADD TO SS-QB-C04-A02 (R1-U02-003): 'In the same guide paragraph say also: A song that you rename counts as a new song; the files made under its old name stay until you delete them (R13-U02-001). No notice is made for songs that were renamed or taken out.'",
+      "problem": "A band puts numbers in front of its song names. After one song goes out, the songs after it get new numbers. After the next run the save folder holds the folders with the old names beside the new ones. That is meant to be so, because nothing is ever deleted, but the guide's part about a second run speaks only of songs that keep their name. Nobody is told that the old folders have to be deleted by hand.",
+      "root_cause": "The guide describes a second run only for songs whose file is still there under the same name.",
+      "fix": "Add one sentence to the guide after docs/manual/guide.md:83: 'A song that you rename counts as a new song; the files made under its old name stay until you delete them.' Do it in the same edit as the guide change of SS-QB-C04-A02 (R1-U02-003). No notice and no change in the program.",
+      "question": {
+        "text": "What should a run do about results of songs that were renamed or taken out of the songs folder?",
+        "options": [
+          "Leave them and say so once in a notice, with the names in the log",
+          "Only explain it in the guide",
+          "Move them to the Recycle Bin"
+        ],
+        "chosen": "Only explain it in the guide",
+        "why": "Nothing is lost or wrong, many people move finished songs out on purpose, and a notice would be wrong or missing in several ordinary cases.",
+        "owner_question": false
+      }
+    }
+  },
+  "extra": []
+}

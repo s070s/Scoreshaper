@@ -1,0 +1,16 @@
+{
+ "id": "K17",
+ "round": "r9",
+ "verdicts": {
+  "R9-K17-001": {
+   "verdict": "confirmed",
+   "why": "True in all three cases: src/GuitarProWizard.App/MainWindow.xaml:937 shows the panel only when the text has a headline, and only the first text has a blank line (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:344); after Delete results (:515), without songs (:897) and while watching (:388, the table is emptied at src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:103) Results.Count is 0, so src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs:75 gives no message either. A filter that hides every row is no fourth case: there Results.Count is above 0 and the message comes. Low is right: a list of hints is missing, nothing is blocked. Not a duplicate of R7-H19-004 (SS-QB7-C17-C04), which ticks a step too early in the same list; but its way to see the fault ('after the results are cleared the list shows') works only once this is repaired. ORDER: SS-QB7-C17-C04 after this one. The present message says that the list shows when the results table is empty, which is not true while watching, so it needs its own words there, as the fix says. The page is fitted again by itself when the list appears (src/GuitarProWizard.App/MainWindow.xaml.cs:89)."
+  },
+  "R9-K17-002": {
+   "verdict": "changed",
+   "fix": "In both OnListKeyDown methods (src/GuitarProWizard.App/ScaleFinderWindow.xaml.cs:36 and src/GuitarProWizard.App/ChordLibraryWindow.xaml.cs:85) take the line that has the keyboard: when Enter comes from a ListBoxItem (OriginalSource), use its DataContext, else the SelectedItem as today, and mark the key as handled. Nothing is needed for the Hear button inside a line: a button handles Enter itself, so that key never reaches this method. Do it together with R9-K15-004, which opens Find scale on its first line and touches the same two windows. The results table has its own repair (R1-U09-019). Test: extend Stage2WindowRulesTests so that both handlers look at the source of the key and not at SelectedItem alone, plus a short live check with Tab and Enter in both windows.",
+   "why": "True, and it follows from documented WPF behaviour: Button.IsDefault makes Enter press the button, and Button.IsDefaulted says when, namely while the control with the keyboard does not take Enter itself. A ListBox does not, a button does. Both Close buttons are default buttons (src/GuitarProWizard.App/ScaleFinderWindow.xaml:34, src/GuitarProWizard.App/ChordLibraryWindow.xaml:47). That Tab focuses the first line without choosing it is written in the app itself (src/GuitarProWizard.App/MainWindow.xaml.cs:694) and is the confirmed R1-U09-019 for the results table. It stays 'likely' until tried live. Not a duplicate of R9-K15-004: that one chooses the first line when Find scale opens, but Chord library opens on the root box and clears the choice at every new chord, so there the fault stays. The other lists are fine: Song check is a table that acts on choosing, the preset list handles Enter in src/GuitarProWizard.App/MainWindow.xaml.cs:670 and stands in no window with a default button. Only the fix is made a little simpler."
+  }
+ },
+ "extra": []
+}

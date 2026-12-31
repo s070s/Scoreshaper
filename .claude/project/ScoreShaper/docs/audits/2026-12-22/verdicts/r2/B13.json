@@ -1,0 +1,61 @@
+{
+  "id": "B13",
+  "round": "r2",
+  "verdicts": {
+    "R2-B13-001": {
+      "verdict": "confirmed",
+      "why": "Traced: RunMenuBarItem calls RunAction (src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:235), neither action is in RunByWindow or a tool, so :368 calls PressKey(\"Left\", ctrl, no shift) and the three-value overload (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:808) sets Alt to false. The only Ctrl+Left and Ctrl+Right rows have Alt (src/GuitarProWizard.Core/Editing/EditorKeys.cs:465), Find compares Alt exactly, so nothing is found and false is ignored. A menu line that does nothing is the rubric's own example of High."
+    },
+    "R2-B13-002": {
+      "verdict": "changed",
+      "fix": "Run OpenSong and Save by a lookup in EditorKeys in the Editor's OnEditorKeyDown, through the same commands as their menu lines, and let the two fixed window keys work only while the Editor is not the page on show. Do this lookup before the guard for text boxes when the key has Ctrl or Alt or is a function key, because Ctrl+S and Ctrl+O work from the side panel's boxes, the drop-down lists and the files panel today and must go on doing so; a plain own key such as W stays off in a text box and in the files panel. In HandleControlKey look the pressed key up in EditorKeys and switch on the action (ZoomIn, ZoomOut, SelectAll, Copy, Cut, Paste) instead of on the key, also for an own key without Ctrl that no roll row has; Ctrl+Up and Ctrl+Down stay the roll's own. Let RollHelp take the key words of these six from the table. Put the choice in a small Core function and test it with changed keys, and test that Ctrl+S is still taken while a text box has the keyboard.",
+      "why": "True: src/GuitarProWizard.App/MainWindow.xaml:14-15 are fixed, PressKey refuses both actions (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:816) and IsRunByWindow is false for them; HandleControlKey (src/GuitarProWizard.App/PianoRollView.xaml.cs:149) switches on fixed keys. R1-C08-002 only refuses keys with modifiers and F6, so it does not cover this. The fix was wrong in one point: RunWindowKey returns early in a text box, a list and the files panel (src/GuitarProWizard.App/EditorView.xaml.cs:1254), so Ctrl+S would have stopped working there. A new zoom key pressed in the roll does not do nothing: it zooms the score."
+    },
+    "R2-B13-003": {
+      "verdict": "confirmed",
+      "why": "MoveByOctave (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:111) presses Ctrl+Up, which is PreviousTrack now (src/GuitarProWizard.Core/Editing/EditorKeys.cs:456), against its own comment. MoveNotesOrCursor, PasteNotes and StepPane press fixed key names that PressKey looks up in the live table, so an own key for the arrows or Paste leaves them without a row. No test covers it."
+    },
+    "R2-B13-004": {
+      "verdict": "confirmed",
+      "why": "The menu line reaches SelectSong for every track (src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:229) whatever MusicView is, while Ctrl+A in the roll and the roll's own menu line select only the notes of the shown track (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:119). Edit, Delete and the tools then work on the whole selection; the Delete key of the roll takes only the shown notes. ChangeZoom is always the score's. Undo brings everything back, so medium is right."
+    },
+    "R2-B13-005": {
+      "verdict": "changed",
+      "fix": "Add to EditorKeysInRoll the actions GoToBar, BarStart, BarEnd, SongStart, SongEnd, PreviousBar, NextBar, PreviousSection, NextSection, ActiveVoice, SelectionMode, ClearBar and RenameSong, let HandleEditorKey look up and pass on Alt too, and scroll the roll to the cursor after a move (RevealCursor). Rename goes to RenameOpenSong as in the score. Page Up and Page Down must not be passed on: they only scroll the score and never move the cursor, so give the roll its own two rows that scroll it by the width it shows. Move the list to Core and test that every Editor row that has a menu line either works in the roll or has a roll row of the same key.",
+      "why": "True: OnMusicKeyDown sits only on MusicArea (src/GuitarProWizard.App/EditorView.xaml:459), RunByWindow has none of these actions, and EditorKeysInRoll has seven others (src/GuitarProWizard.App/PianoRollView.xaml.cs:65). The fix was incomplete for the page keys: Scroll calls screen.ScrollLines and leaves the cursor (src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:199), so in the full roll nothing would be seen. The menu lines for start and end of song do work from the roll."
+    },
+    "R2-B13-006": {
+      "verdict": "confirmed",
+      "why": "InputGestureText is set only in AddMenuBarLines (src/GuitarProWizard.App/EditorView.xaml.cs:714), which the constructor runs once; RefreshMenuBar (:753) does not touch it. KeyTextExtension returns plain text, and LazyArea keeps the page (src/GuitarProWizard.App/LazyArea.cs:32). UseOverrides only swaps the list (src/GuitarProWizard.Core/Editing/EditorKeys.cs:575)."
+    },
+    "R2-B13-007": {
+      "verdict": "confirmed",
+      "why": "MenuItemOf (src/GuitarProWizard.App/EditorView.xaml.cs:1173) never reads entry.IsEnabled, and DrumAwareLine (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:150) overwrites the state that RollMenuLine.From had taken over; Paste lane values is off in EditorMenu.ToolEntry until something was copied. The fix of R1-C08-009 is in ToolSearch and the Kit map line only."
+    },
+    "R2-B13-008": {
+      "verdict": "confirmed",
+      "why": "Reset (src/GuitarProWizard.Core/Editing/EditorKeyBindings.cs:113) only removes the entry. With Dot on R, Apply then finds that Rest has R again and leaves Dot's own key out (src/GuitarProWizard.Core/Editing/EditorKeyOverrides.cs:72), while the entry stays in the settings; the message names only Rest. X and R are free in the Editor's scope, so the example works."
+    },
+    "R2-B13-009": {
+      "verdict": "confirmed",
+      "why": "SettingsPage passes key.ToString() on (src/GuitarProWizard.App/SettingsPage.xaml.cs:28), KeyChord.Parse accepts any name of letters and digits, and DisplayName returns unknown names unchanged (src/GuitarProWizard.Core/Editing/EditorKeys.cs:653). DeadCharProcessed is handled nowhere in the App. Which name Windows gives for a real dead key needs the running app, so likely and needs_live stay."
+    },
+    "R2-B13-010": {
+      "verdict": "confirmed",
+      "why": "ActionName (src/GuitarProWizard.Core/Editing/EditorKeyBindings.cs:23) splits the enum name for every action that is no tool, and FindProblem puts that name into the refusal. On the page the line under the name does carry the plain words ('Check: Next unsure note') and the search reads them too, so it is a naming fault only: low."
+    },
+    "R2-B13-011": {
+      "verdict": "changed",
+      "title": "New song, Insert bar after, Delete track and Tuning open a window but do not end in …",
+      "problem": "In the menus a line that opens a window or asks first ends in …, such as Delete song… and Add track…. Four lines break the rule: New song opens the New song window, Insert bar after asks how many bars, Delete track asks if you are sure, and Tuning opens the Tuning window. A person expects them to act at once.",
+      "proof": "The rule is written at src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:202. The lines without the sign: src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:312, src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:387, src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:443, src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:454, src/GuitarProWizard.Core/Editing/EditorMenu.cs:276 and src/GuitarProWizard.Core/Editing/EditorMenu.cs:298. What they open: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1266 (NewSong), src/GuitarProWizard.App/Dialogs.cs:368 (AskBarCount), src/GuitarProWizard.Core/Editing/EditorMenu.cs:354 (DeleteTrack asks) and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:949 (RunMenu opens the tuning window). The test tests/GuitarProWizard.Tests/Editing/EditorMenuBarTests.cs:387 checks only the tools.",
+      "fix": "Make the four labels constants with the sign (New song…, Insert bar after…, Delete track…, Tuning…) and use them in EditorMenuBar (also in StringedTrackLines and as the TrackLine names, which find the entry by its label) and in EditorMenu; change the two New song buttons and the names in the guide with them. Tests that look the lines up by label change too. Add the four to the test of the rule.",
+      "why": "The three lines are right; Tuning is a fourth of the same kind, because its field is changed in a window (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:73)."
+    },
+    "R2-B13-012": {
+      "verdict": "confirmed",
+      "why": "docs/manual/guide.md:728 says 'as you set it in Keyboard shortcuts', while :1264 and the window itself put it in All settings, Editor keys. R1-C15-010 and R1-C15-011 list other places of the guide and do not name this one."
+    }
+  },
+  "extra": []
+}

@@ -1,0 +1,30 @@
+{
+  "id": "U08",
+  "round": "r4",
+  "verdicts": {
+    "R4-U08-001": {
+      "verdict": "changed",
+      "severity": "high",
+      "fix": "Let the layout carry a complete tuplet as one block: in the pieces that DisplaceCommand moves, treat a whole tuplet group (and a grace note with its main note) like one note that cannot be cut, and refuse only when a new bar line would fall inside a group or the group is not complete. Do this check for all voices before the time signature is changed; when it fails, refuse with nothing changed and name the track and the bar, instead of filling all bars with rests. FitVoice stays for voices that hold only rests; a second voice that is empty in some bars is the matter of R2-B05-002, so build the two together. Then correct the guide in both places: the time signature (docs/manual/guide.md:569) and Arrange into bars (docs/manual/guide.md:1054), which uses the same layout. With this R1-C06-018 can no longer happen for a tuplet. Tests: 4/4 to 7/4 with a triplet on beat 1 of bar 3 of eight bars gives full 7/4 bars and keeps the triplet; the same with a grace note and with the triplet in another track; a quarter-note triplet that would lie over a new bar line gives a refusal that names the bar, and the song is byte for byte the same; the existing test at tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs:399 (a triplet at the start of one 4/4 bar, to 3/4) now gives a full 3/4 bar.",
+      "why": "True. Eight bars of 4/4, one triplet in bar 3, 7/4 on bar 1: ArrangeRun (src/GuitarProWizard.Core/Editing/BarCommands.cs:598) hands all voices to one command, CheckRange (src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:212) refuses it, and Apply (:488-493) then adds three beats of rests to each of the eight bars and reports success. The guide says that only a bar with a tuplet stays as it was. The task SS-TL-BAR-ARRANGE-b asks for 'time signature changes keep the music' and notes only a fallback that keeps the notes, no owner decision for the whole song. Most real songs hold a triplet or grace note in some track, so the feature does not do what the guide says in the usual case: high, as R1-C10-004 and R2-B05-002."
+    },
+    "R4-U08-002": {
+      "verdict": "changed",
+      "fix": "In FindTimeSignature also report the most common bar length when it is none of 3, 4 and 6 (the field with the most common number of beats that R1-U08-005 already asks for is enough). Only a length of 5 or more that is no multiple of 3 or 4 (5, 7, 10, 11) counts as another time signature: 8 or 12 beats are 4/4 in which every second or third strong beat was missed, 9 is 3/4 in the same way, and there 4/4 and the other sentences stay as they are. In the case that counts, AudioResultScreen leaves out '(found)' and TimeSignatureNote says: 'Most bars seem to have 7 beats. ScoreShaper writes a recording in 4/4, 3/4 or 6/8 only, so set the time signature in the Editor.' Until R1-U08-003 and R4-U08-001 are done, setting it in the Editor moves the unsure marks to other notes and stops at a triplet, so build this after them. Do not add new time signatures to the list (settled: AU-0049). The caption of the page says 'if the song is in another one': let it say 'if another one of these fits'. Tests: strong beats on every seventh and every fifth beat give the note and no '(found)'; on every eighth beat and in steady 4/4 neither; the test at tests/GuitarProWizard.Tests/Audio/BeatTrackerTests.cs:259 keeps 4/4 and 'not mixed'.",
+      "why": "True: with 7 beats between all strong beats barLengths is all 7, both shares are 0, so FindTimeSignature (src/GuitarProWizard.AudioAddon/BeatThisTempo.cs:131-136) returns 4/4 and mixed = false, and the page prints '4/4 (found)' (src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:127) with an empty note (:136). That only three time signatures are written is settled (AU-0049) and the guide names the limit, so not more than medium; but the word 'found' is not covered by that. The fix would have warned in steady 4/4 songs whose strong beats were found only every second bar, and it sent the user into R1-U08-003."
+    },
+    "R4-U08-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/PickupTool.cs:28 looks only at the pickup mark, AudioMidiWriter.cs:82 writes the short bar as its own time signature, and typing 4 in a 1/4 bar gives newTicks 960 >= fullTicks 960, so the refusal 'type 1 to 3 sixteenths' (:66), while src/GuitarProWizard.Core/Music/BarInfo.cs:58 and the guide (docs/manual/guide.md:2114) call the bar a pickup. The proposed guide sentence is right only once R1-U08-003 is fixed, else the unsure marks move."
+    },
+    "R4-U08-004": {
+      "verdict": "confirmed",
+      "why": "One start time for the song (src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:11), and InsertBarsCommand, DeleteBarsCommand and their menu lines (src/GuitarProWizard.Core/Editing/EditorMenu.cs:232 and :384) never look at it; no text in BackingAudioText and no sentence in the guide says so. Low: nothing is lost and a new start time or Undo helps."
+    },
+    "R4-U08-005": {
+      "verdict": "confirmed",
+      "why": "Both finders use fixed pitches (src/GuitarProWizard.AudioAddon/NoteCutter.cs:16 and :138, src/GuitarProWizard.AudioAddon/SpectrumNotes.cs:17), nothing in the add-on or in Core/Audio measures how far a recording is off, and the list at docs/manual/guide.md:2153 does not name it. How many notes go wrong needs a run, so 'likely' is right; one line in the guide is the right size of fix."
+    }
+  },
+  "extra": []
+}

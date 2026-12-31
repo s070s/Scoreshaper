@@ -1,0 +1,394 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C18-C08",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.7430512014118,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:14:27Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "12d226f5",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:15Z",
+      "updated_at": "2026-12-27T17:34:38Z",
+      "completed_at": "2026-12-27T17:34:38Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "12d226f5"
+  },
+  "task": {
+    "title": "Fix 4 small reliability issues: An unusual answer of Windows during Undo of Delete results ends in the \"hit a problem\" box or closes the app; The 'hit a proble…",
+    "objective": "R1-C17-020: In RecycleBinShell catch every Exception on that thread and pass it on (nothing else can catch it there), and in UndoDeleteAsync show the present sentence for every Exception. Test in Core: RecycleBinRestore with an item that throws names the file and goes on with the others. R2-B07-003: Say what is true: 'Your song files were not changed, and the app is still open.' When a song is open in the Editor add 'Look at the song in the Editor before you save it: your last step may be done or not.' Use one constant in the three places and correct the guide line. In EditHistory, when Apply or Undo throws, set the two saved-state fields as MarkUnsaved does but without raising Changed, then pass the error on: the listeners would draw a half-changed song and could throw a second error that hides the first, and Changed would also make a new backup copy due that replaces the last good one. Tests: a command that throws in Apply leaves IsModified true and raises no Changed; the box text for an open song has the second sentence. R2-B09-007: One small attached behaviour in the SegmentedControl style, also used by the page list and the Remove list, that puts the last choice back when the selection becomes empty. Test: the behaviour restores the choice; loading a settings file with an unknown Theme, Motion, Main colour or Sound value gives the default. R4-E21-002: One private helper in Dialogs.cs for all file and folder windows: take CurrentOwner() and call dialog.ShowDialog(owner), or dialog.ShowDialog() when it is null. The null case matters: CurrentOwner() returns null when no window is active and the main window is not visible, and WPF's ShowDialog(Window) does not accept null. Use the helper in the eleven places that name Application.Current.MainWindow today (lines 40, 54, 76, 97, 118, 125, 137, 150, 243, 429 and 450 of Dialogs.cs); the windows that name it as Owner on purpose (Compare, Log) stay. Test: the source of Dialogs.cs has no ShowDialog(Application.Current.MainWindow). The try and finally of R1-C04-011 is still needed beside it.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C17-020, R2-B07-003, R2-B09-007, R4-E21-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/RecycleBinShell.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/App.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditHistory.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/App.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SoundViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C17-020 (low, reliability): When Windows does not hand out its Recycle Bin (for example on a PC managed by a company) or refuses access to it, the user gets a general problem box, or the app closes, instead of the sentence that the files can be restored from the Recycle Bin by hand. Fix: In RecycleBinShell catch every Exception on that thread and pass it on (nothing else can catch it there), and in UndoDeleteAsync show the present sentence for every Exception. Test in Core: RecycleBinRestore with an item that throws names the file and goes on with the others."
+      },
+      {
+        "id": "FR-002",
+        "description": "R2-B07-003 (low, reliability): The box for an unexpected problem gives a promise the program does not check. When an edit was made and the failure came just after it, the song in the Editor is changed although the box says it is not. A user who believes it does the step again, for example deletes one more track, or closes the song without looking. Fix: Say what is true: 'Your song files were not changed, and the app is still open.' When a song is open in the Editor add 'Look at the song in the Editor before you save it: your last step may be done or not.' Use one constant in the three places and correct the guide line. In EditHistory, when Apply or Undo throws, set the two saved-state fields as MarkUnsaved does but without raising Changed, then pass the error on: the listeners would draw a half-changed song and could throw a second error that hides the first, and Changed would also make a new backup copy due that replaces the last good one. Tests: a command that throws in Apply leaves IsModified true and raises no Changed; the box text for an open song has the second sentence."
+      },
+      {
+        "id": "FR-003",
+        "description": "R2-B09-007 (low, reliability): In rows such as Theme, Main colour, Motion, Sound and Tidy takes, and in the list of pages at the left of All settings, Ctrl+click (or Ctrl+Space) on the item that is already chosen leaves nothing chosen. The page list then shows an empty page, and in the other rows no button is lit and a value outside the known choices is saved. Fix: One small attached behaviour in the SegmentedControl style, also used by the page list and the Remove list, that puts the last choice back when the selection becomes empty. Test: the behaviour restores the choice; loading a settings file with an unknown Theme, Motion, Main colour or Sound value gives the default."
+      },
+      {
+        "id": "FR-004",
+        "description": "R4-E21-002 (low, reliability): When you press Export in 'Export as audio' (or Browse in 'Export'), the window that asks where to save is tied to the main window and not to the small window you pressed the button in. The small window therefore stays alive: you can press Export a second time, or close it. If you close it and then choose a file, the sound is still made without any sign, and at the end the 'hit a problem' box appears. Fix: One private helper in Dialogs.cs for all file and folder windows: take CurrentOwner() and call dialog.ShowDialog(owner), or dialog.ShowDialog() when it is null. The null case matters: CurrentOwner() returns null when no window is active and the main window is not visible, and WPF's ShowDialog(Window) does not accept null. Use the helper in the eleven places that name Application.Current.MainWindow today (lines 40, 54, 76, 97, 118, 125, 137, 150, 243, 429 and 450 of Dialogs.cs); the windows that name it as Owner on purpose (Compare, Log) stay. Test: the source of Dialogs.cs has no ShowDialog(Application.Current.MainWindow). The try and finally of R1-C04-011 is still needed beside it."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C17-020: In RecycleBinShell catch every Exception on that thread and pass it on (nothing else can catch it there), and in UndoDeleteAsync show the present sentence for every Exception. Test in Core: RecycleBinRestore with an item that throws names the file and goes on with the others. R2-B07-003: Say what is true: 'Your song files were not changed, and the app is still open.' When a song is open in the Editor add 'Look at the song in the Editor before you save it: your last step may be done or not.' Use one constant in the three places and correct the guide line. In EditHistory, when Apply or Undo throws, set the two saved-state fields as MarkUnsaved does but without raising Changed, then pass the error on: the listeners would draw a half-changed song and could throw a second error that hides the first, and Changed would also make a new backup copy due that replaces the last good one. Tests: a command that throws in Apply leaves IsModified true and raises no Changed; the box text for an open song has the second sentence. R2-B09-007: One small attached behaviour in the SegmentedControl style, also used by the page list and the Remove list, that puts the last choice back when the selection becomes empty. Test: the behaviour restores the choice; loading a settings file with an unknown Theme, Motion, Main colour or Sound value gives the default. R4-E21-002: One private helper in Dialogs.cs for all file and folder windows: take CurrentOwner() and call dialog.ShowDialog(owner), or dialog.ShowDialog() when it is null. The null case matters: CurrentOwner() returns null when no window is active and the main window is not visible, and WPF's ShowDialog(Window) does not accept null. Use the helper in the eleven places that name Application.Current.MainWindow today (lines 40, 54, 76, 97, 118, 125, 137, 150, 243, 429 and 450 of Dialogs.cs); the windows that name it as Owner on purpose (Compare, Log) stay. Test: the source of Dialogs.cs has no ShowDialog(Application.Current.MainWindow). The try and finally of R1-C04-011 is still needed beside it."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R1-C17-020 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "R2-B09-007 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "R4-E21-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R1-C17-020: The two sides each have their own list of errors, and the lists differ.",
+      "Root cause R2-B07-003: The text was written for files on the disk, which are indeed not touched, but it says 'your songs' and is used for the open song in the Editor too.",
+      "Root cause R2-B09-007: A list box is used as a row of radio buttons, but a list box allows 'nothing chosen'.",
+      "Root cause R4-E21-002: The file windows were written when they were opened only from the main window; the helper that finds the right owner came later and was not used for them.",
+      "Proof R1-C17-020: src/GuitarProWizard.App/RecycleBinShell.cs:34 passes on four kinds of errors, RuntimeBinderException among them (this comes when Windows returns no folder at line 51), but src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:574 (UndoDeleteAsync) catches only three, so the fourth leaves the command and reaches the general problem box (src/GuitarProWizard.App/App.xaml.cs:48). Any other kind, for example no access rights while reading an item (src/GuitarProWizard.App/RecycleBinShell.cs:98), is not caught on that thread at all, and an error that nobody catches on a thread of its own closes the app (src/GuitarProWizard.App/App.xaml.cs:50 can only write the log).",
+      "Proof R2-B07-003: The sentence is fixed text at src/GuitarProWizard.App/Dialogs.cs:492 (ShowUnexpectedProblem), src/GuitarProWizard.App/Dialogs.cs:503 (ShowClosedLastTime) and src/GuitarProWizard.App/App.xaml.cs:132 (ShowProblemDialog), and the guide says it too at docs/manual/guide.md:2408. src/GuitarProWizard.App/App.xaml.cs:100 (OnUnexpectedError) shows it for every error of the window and asks nothing about the open song. But src/GuitarProWizard.Core/Editing/EditHistory.cs:78 (Do) changes the song and src/GuitarProWizard.Core/Editing/EditHistory.cs:95 records the step before src/GuitarProWizard.Core/Editing/EditHistory.cs:97 tells the window; an error in any listener leaves the change in place and then shows the box. Undo does the same at src/GuitarProWizard.Core/Editing/EditHistory.cs:179 and src/GuitarProWizard.Core/Editing/EditHistory.cs:185. Two real cases of this kind are R1-C09-002 (the track is deleted, then the box comes) and R1-C13-001 (the added track is taken away, then the box comes). Their fixes remove those two causes; the wrong sentence stays for every other one. An error in the middle of a command would be worse: nothing in Do, Withdraw (src/GuitarProWizard.Core/Editing/EditHistory.cs:148), Undo or Redo (src/GuitarProWizard.Core/Editing/EditHistory.cs:198) marks the song as changed then, so src/GuitarProWizard.Core/Editing/EditHistory.cs:47 (IsModified) can still say 'not changed'. No command that fails half-way was found in this audit, so this last part is only a missing safety net.",
+      "Proof R2-B09-007: The rows are Windows list boxes with one choice (src/GuitarProWizard.App/App.xaml:473-476, SelectionMode Single), which take the choice away on Ctrl+click and give the position -1. The -1 is stored without a check: src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:393-409 (ThemeIndex, MainColourIndex, MotionIndex), src/GuitarProWizard.App/ViewModels/SoundViewModel.cs:36-53 (EngineIndex; the sound bank rows then grey), and SelectedSettingsTab through src/GuitarProWizard.App/SettingsPage.xaml:51, where no page belongs to -1. Tidy takes is at SettingsPage.xaml:959, the Remove list at SettingsPage.xaml:408.",
+      "Proof R4-E21-002: src/GuitarProWizard.App/Dialogs.cs:40 (PickFolder) and :243 (PickAudioSavePath) call ShowDialog(Application.Current.MainWindow), as all file windows there do (54, 76, 97, 118, 125, 137, 150, 429, 450), while every other window uses CurrentOwner() (577-579), the active window. PickFolder is called by src/GuitarProWizard.App/ExportWindow.xaml.cs:75; PickAudioSavePath by src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:184, which runs inside src/GuitarProWizard.App/AudioExportWindow.xaml.cs:34. A Windows file window locks only its owner. During it AudioExportWindow.IsRunning is still false (line 30), so OnClosing (57-66) lets the window close; the click handler then goes on at line 41, starts the job at line 46 and sets DialogResult on a closed window at line 52, which raises InvalidOperationException in an async void method and ends in App.OnUnexpectedError. A second Export press overwrites stopExport (line 42), so Stop reaches only one of the two jobs. The fix of R1-C04-011 (try and finally around the job) does not cover this.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Other findings named here: R1-C04-011 = task SS-QB-C12-C10 (The Export as audio window can never be closed again after an unexpected failure); R1-C09-002 = task SS-QB-C13-A01 (Deleting the last track of the list while the song plays ends in the \"unexpected problem\" box, and the Editor keeps failing after it); R1-C13-001 = task SS-QB-C13-A04 (Ctrl+Z after adding or duplicating a track shows the \"unexpected problem\" box).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R2-B07-003: (R10-L27-007; goes before the plan where the two differ) The shared constant is only: Your song files were not changed. The words that the app is still open, and the sentence about the song in the Editor, stand only in the two boxes that come while the app runs (Dialogs.ShowUnexpectedProblem and App.ShowProblemDialog). ShowClosedLastTime uses the constant alone. Test: the text of ShowClosedLastTime does not contain still open.",
+      "R2-B07-003: Two commands that fail half-way are known now: Release on two held notes (R10-L22-001) and Retrograde over two whammy bar notes in a row (R11-M12-002). Both leave changed music without an undo step, so the song must count as changed after such a failure, and the box must not say that nothing was changed.",
+      "R1-C17-020: (R13-P23-005; goes before the plan where the two differ) Run RecycleBinRestoreTests too, because this class tests the code that changes here."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C17-020 no longer happens. How to see it: Not to be made by hand on a normal PC; it shows in the two lists of errors in the code. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-B07-003 no longer happens. How to see it: In 2.10.0: add a track to a song and press Ctrl+Z. The track is taken away and the box says 'Nothing in your songs was changed' (the cause itself is R1-C13-001). A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-B09-007 no longer happens. How to see it: All settings, hold Ctrl and click the page name that is already chosen: the right side becomes empty. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R4-E21-002 no longer happens. How to see it: File > Export as audio, Export; while the save window is open, click the x of the small window behind it, then choose a name and save. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~UndoTests|FullyQualifiedName~RecycleBinRestoreTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

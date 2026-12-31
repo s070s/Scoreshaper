@@ -1,0 +1,61 @@
+{
+  "id": "T10",
+  "round": "r16",
+  "checked": [
+    "A list made by script of 348 options (rows, boxes, lists and switches) in 85 files of the Editor's score tools, each with its label, kind, values, tooltip and the rule that hides it, and a table with an answer for every one and no empty cell: does it do what label and tooltip say, is there a value that is always refused, is the preview the same as the result, is it hidden when it has no effect, is the value shown the right one at the next opening. The answers were worked out from the code, tool by tool",
+    "The tools behind them: the select tools, transpose, remap, invert, rotate, harmonize, chord builder and chord name, velocity, humanize and randomize, arpeggio, strum, trill, tremolo, slide, bend, whammy bar, harmonic, grace notes, quantize, swing, displace, lengths, split, soloize, repeat, the generators (pattern library, random pattern, Euclidean pattern, ostinato, polymeter, polyrhythm, chord progression), refret, pitch range, keyswitch, instrument, tuning, voices, staves, texts, lyrics, fingering, dynamics, fermata, sections, jumps, clefs, barlines, tempo, pickup, bar numbers, bars per line, track names",
+    "The windows that are not tool dialogs: Print, Export, Add track, Chord box, Chord library, Kit map, Tuning, Tempo changes, Song check, Compare, Go to, Find scale, My scales",
+    "Note entry (length, dot, tie, tuplet, rest, insert mode, rhythm mode, two-digit frets) and the boxes of the Details panel with their lists and refusals",
+    "ToolRunner, ToolTrial, ToolSettingsStore and the tool dialog: which values are remembered, forgotten or taken from the song, what a hidden row does, what the shown change and OK do after a refusal"
+  ],
+  "already_known": [
+    "R1-C05-002", "R1-C05-010", "R1-C05-014", "R1-C05-018", "R1-C07-003", "R1-C07-008", "R1-C07-010", "R1-C08-006", "R1-C08-011", "R1-U06-005", "R2-B03-011", "R2-B14-002", "R2-B14-007", "R2-B15-002", "R2-B18-002", "R2-U03-001", "R2-U03-002",
+    "R3-D01-004", "R3-D01-007", "R3-D04-003", "R3-D04-004", "R3-D04-005", "R3-D04-007", "R3-D04-008", "R3-D04-009", "R3-D04-010", "R3-D04-011", "R3-D06-003", "R3-D09-005", "R3-D14-001", "R3-U03-003", "R4-E11-009", "R4-E11-011", "R4-E11-014",
+    "R5-F05-004", "R6-G15-011", "R6-G16-003", "R7-H01-003", "R9-K03-003", "R9-K07-001", "R9-K13-004", "R9-K19-003", "R9-U07-002", "R10-L02-002", "R10-L07-005", "R10-L15-006", "R10-VL18-002", "R11-VM15-001", "R14-Q03-003", "R14-Q14-005", "R14-Q20-002"
+  ],
+  "not_checked": [
+    "Nothing was seen in the running app: the answers about previews and refusals come from the code",
+    "The piano roll's own tools, the run settings, playing, tuner, metronome, sound export and the Audio page belong to T11",
+    "The pictures of the print and export pages themselves; only which option reaches the page maker was followed"
+  ],
+  "findings": [
+    {
+      "id": "R16-T10-001",
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Split notes opens with 'At the cursor', a choice that cannot cut any note of the voice the cursor is in, so OK is refused in ordinary use",
+      "problem": "Until you have used another choice, Split notes opens with 'Split at: At the cursor', and the line below promises 'The selected notes are cut at the cursor; the pieces are attacked again.' The cursor always stands at the beginning of a note or rest, never inside one. So a note of the same voice either begins or ends there, or lies elsewhere, and there is nothing to cut. OK answers 'No selected note lasts over a split point, so nothing was changed.' It can only work on a long note of another voice, staff or track, while the cursor stands on a shorter note beside it. Neither the window nor the guide says so. In a song with one voice for each track, most people who open the tool and press OK get a refusal they cannot understand.",
+      "proof": "src/GuitarProWizard.Core/Editing/SplitNotesTool.cs:21 (Fields): 'At the cursor' is the first and default choice of 'Split at'. src/GuitarProWizard.Core/Editing/SplitNotesTool.cs:66 (CursorTick) gives the start of the beat under the cursor (bar start plus beat.PlaybackStart); the cursor has no place inside a beat, and a click puts it on the clicked beat (src/GuitarProWizard.Core/Editing/EditorMouse.cs:52, Press). src/GuitarProWizard.Core/Editing/SplitNotesCommand.cs:69 (CutPoints) cuts only when that tick is after the note's start and before its end. The beats of one voice follow each other without a gap, so the start of one of them is never strictly inside another. With values: a half note on beat 1 and a half note on beat 3, both selected. Cursor on the first: tick 0, the notes are 0 to 1920 and 1920 to 3840, no cut. Cursor on the second: tick 1920, again an edge, no cut. The list of notes to cut is empty and src/GuitarProWizard.Core/Editing/SplitNotesCommand.cs:51 (Apply) refuses. The sentence in the window comes from src/GuitarProWizard.Core/Editing/SplitNotesTool.cs:41 (Preview), which does not look whether a note is cut. The tests know it: tests/GuitarProWizard.Tests/Editing/SplitNotesToolTests.cs:56 expects the default settings to fail on a selected bar, while tests/GuitarProWizard.Tests/Editing/SplitNotesToolTests.cs:39 fixes the promise for the same bar; the command's own tests pass a tick by hand that no cursor can have in those songs (tests/GuitarProWizard.Tests/Editing/SplitNotesCommandTests.cs:19). docs/manual/guide.md:1033 names the choice without a condition. R9-K19-003 is about the cut landing a little late when it does work, with two voices; its repair does not change this.",
+      "how_to_see": "New song, one guitar, type two half notes, drag over both to select them, press Shift+F11 and then OK without changing anything: 'No selected note lasts over a split point, so nothing was changed.' Put the cursor on any other note of that track and try again: the same.",
+      "root_cause": "The cursor stands on beats and not on times, so a cut at the cursor needs music in a second voice, staff or track; it was made the first choice all the same, and the sentence in the window does not work out the cut.",
+      "fix": "In SplitNotesTool put 'At every beat' first and make it the default (the saved keys stay as they are), and keep the cursor choice as the last one under the name 'At the cursor (over another voice)'. Let Preview use CutPoints: say how many of the selected notes are cut, and when none is, the reason: for the cursor 'The cursor stands at the edge of the selected notes. Put it on a note of another voice, or choose At every beat.' The refusal of the command uses the same words for the cursor. Correct the Split notes line of the guide. Tests: the default settings cut a selected bar with a long note; one voice with the cursor on each beat gives the new sentence; a whole note in voice 1 with the cursor on beat 2 of voice 2 is still cut there.",
+      "open_task": null,
+      "question": {
+        "text": "What should Split notes do about 'At the cursor', which only works on a long note of another voice?",
+        "options": [
+          "Keep it as the last choice with a clear name, and open with 'At every beat'",
+          "Take the choice away"
+        ],
+        "chosen": "Keep it as the last choice with a clear name, and open with 'At every beat'",
+        "why": "It is useful for two voices and costs nothing to keep, and the tool then works at once for everybody else.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R16-T10-002",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Five tool windows still show rows that have no effect with the chosen setting, and in Select by criteria such a leftover row makes every search for rests find nothing",
+      "problem": "The tool windows are meant to show only the rows that the chosen settings use. Five of them do not. Select by criteria with 'Select: Rests' goes on showing note name, octave, pitch, velocity, step, technique and keyswitch. A rest has none of these, and the window remembers the last search: if you looked for the note E yesterday, a search for rests says '0 rests match' and does not say why. Polyrhythm opens with 'Line A only' and shows the number of notes, the pitch and the drum sound of line B, which are then not used, and the other way round with 'Line B only'. Chord progression shows 'Root octave' for the guitar shape it opens with, where Chord builder hides it. Pattern library shows 'Scale' when the root note is 'Leave as saved'. Section shows the letter, the name and the signs while 'Delete marker' is ticked. People change these rows and nothing happens.",
+      "proof": "The means exists: src/GuitarProWizard.Core/Editing/ToolField.cs:192 (ShownOnlyWhen), and release/CHANGELOG.txt:287 promises 'only the rows the settings use'. Select by criteria: src/GuitarProWizard.Core/Editing/SelectBy.cs:191 to :204 have no such rule for the kind chosen at :190; src/GuitarProWizard.Core/Editing/NoteFilter.cs:216 (Matches) turns every rest away as soon as one note rule is set (:222, HasNoteRule), and src/GuitarProWizard.Core/Editing/SelectBy.cs:271 (Preview) only gives the number. The tool has no ForgottenKeys (src/GuitarProWizard.Core/Editing/EditorTools.cs:120), so the rows of the last search come back; docs/manual/guide.md:793 does not name the case. Polyrhythm: src/GuitarProWizard.Core/Editing/PolyrhythmTool.cs:50, :51 and :54 to :57 always show, while Plan at :130 to :135 reads only the line that is written; the default of 'Write into' is 'Line A only' (:53). Chord progression: src/GuitarProWizard.Core/Editing/ProgressionTool.cs:47 has no rule; the octave is read only in src/GuitarProWizard.Core/Pitch/ChordVoicings.cs:36, which the guitar shape does not use (src/GuitarProWizard.Core/Editing/ChordPlacement.cs, FindShape); it counts only when no guitar shape can be played and another voicing is taken. The twin row in src/GuitarProWizard.Core/Editing/ChordBuilderTool.cs:61 has the rule. Pattern library: src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:49 is tied to the action only, while Target at :148 returns before the scale is read. Section: src/GuitarProWizard.Core/Editing/SectionTool.cs:258 (Run) reads only the bar when Delete marker is ticked. The same fault in Chord to strum is R3-D04-008, and its repair changes that tool only; in Polymeter it was the old finding QA-L11-019. The pitch and drum rows of the pattern tools are another matter: a tooltip says which kind of track uses them.",
+      "how_to_see": "Ctrl+Shift+H, Note name E, OK. Open it again, choose Select: Rests: '0 rests match.', in a track full of rests. Then open Polyrhythm (Ctrl+F3) on a selected bar and change 'Pitch of line B': nothing changes in the music.",
+      "root_cause": "The rule that hides a row was added to the tools one by one, and no test asks of every row whether it has an effect.",
+      "fix": "Add the missing ShownOnlyWhen rules with the function that exists: the note rows of Select by criteria only for Notes (with their second rule kept), the line A and line B rows of Polyrhythm by 'Write into', Root octave of Chord progression as in Chord builder, Scale of Pattern library not with 'Leave as saved', the rows of Section not with Delete marker. ReadCriteria must also leave out the note rows when Rests is chosen, because a hidden row keeps its value. Add to the guide that for Rests only the lengths and Look in count. Do it together with R3-D04-008. Test: extend RowsThatMatterOnlyForSomeSettings_AreShownOnlyThen_InTheRealTools (ToolRunnerTests) with these five tools, and one test that Rests with a leftover note name finds the rests.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,3027 @@
+# Settled answers (SS-PLAN-Q, 2026-12-15)
+
+3000 questions; the owner accepted every recommended answer.
+
+## Editor stage 2
+
+- **E2-0001** (EF-STAGE2 Scope of stage 2, what) Which features count as stage 2 work now that 18 features were built by 2.2.0 and five guitar rows moved to the SS-TL score tools? → **Only the stage 2 rows not built and not moved; built or moved rows get a check and a guide line only**. The owner moved those rows on 2026-12-09 and 2.2.0 already ships the tools.
+- **E2-0002** (EF-STAGE2 Scope of stage 2, what) For the features that stay as score tools (slides, tremolo picking, strum, arpeggio, let ring), does stage 2 add anything beyond a menu entry on the staff and tab? → **Only a menu entry and a drawn symbol; the tools stay as they are**. The tools already work and are tested; the gap is reaching them from the music.
+- **E2-0003** (EF-STAGE2 Scope of stage 2, what) Which part of the checklist is the 'done' line for stage 2, where 93 features are named but some are display or batch only? → **Each feature has a save-and-reopen test or, for display-only items, a drawn-symbol check in a build and a live look**. FR-001 asks a save-and-reopen test per feature; display-only items need another check.
+- **E2-0004** (EF-STAGE2 Scope of stage 2, what) How do we report a stage 2 feature that alphaTab 1.8.4's Guitar Pro writer cannot store? → **Build a one-page list for the owner before that feature is built, and skip the feature until the owner says**. FR-001 and the owner rule: report a feature the writer cannot store before building it.
+- **E2-0005** (EF-STAGE2 Scope of stage 2, how) When is the writer check done, before any build task or feature by feature? → **Once at the start with one probe song holding every stage 2 mark, then per feature as it is built**. A single probe finds all gaps at once so the owner sees one list early.
+- **E2-0006** (EF-STAGE2 Scope of stage 2, when) In which order are the stage 2 groups built? → **Entry way for techniques, guitar techniques, drums, song information, sections and jumps, chord names and boxes, lyrics and texts**. Guitarists use techniques most and the entry way is shared by all later parts.
+- **E2-0007** (EF-STAGE2 Scope of stage 2, when) Do the five groups ship in separate releases or together in one? → **One release after all groups pass the stage-end full suite**. A stage is usable on its own only when complete, and releases carry the full suite and live look.
+- **E2-0008** (EF-STAGE2 Scope of stage 2, when) Which release number carries stage 2? → **2.7.0 after 2.6.0, which the brief lists as a separate item**. 2.6.0 is its own item; stage 2 is large enough to carry its own number.
+- **E2-0009** (EF-STAGE2 Scope of stage 2, what) Is the stage 2 label 'Editor stage 2' shown in the app or the store text? → **No; the guide just describes what the Editor can do**. A lean, hand-made app does not label its own build stages.
+- **E2-0010** (EF-STAGE2 Scope of stage 2, what) Does the guide's sentence 'It does not yet have everything a full notation program has' change when stage 2 ships? → **Keep it; stage 3 and 4 are still open**. Notation layout, voices and print are still not in the Editor.
+- **E2-0011** (NOT-024 / EXP-002 / VIE-012 Way to add marks, what) Where do technique marks live in the main notation view today, and where should they live after stage 2? → **A 'Technique' submenu in the Note menu and the right-click menu, using the existing roll tools**. Today the right-click menu has Tools, Bar and Track but no technique lines; a submenu reuses the menu code.
+- **E2-0012** (NOT-024 / EXP-002 / VIE-012 Way to add marks, what) Is a symbol palette (VIE-012) built in stage 2? → **No; the menu and Find a tool (Ctrl+Q) are the way to reach marks**. The owner wants a lean app that reuses menus and the key list.
+- **E2-0013** (NOT-024 / EXP-002 / VIE-012 Way to add marks, what) Does the Details panel get technique fields for the note under the cursor? → **Yes, one 'Technique' drop-down listing every mark**. A single drop-down is the leanest way to show and change the note's marks.
+- **E2-0014** (NOT-024 / EXP-002 / VIE-012 Way to add marks, how) Which keys do technique marks get by default? → **No default keys except toggles for palm mute, let ring and dead note; the rest through the menu**. A short key list stays learnable and keeps keys free for later stages.
+- **E2-0015** (NOT-024 / EXP-002 / VIE-012 Way to add marks, how) How are the Technique submenu lines named? → **The existing tool names (Palm mute, Let ring, Dead note, Natural harmonic, Tapping, Slide…)**. Reusing names keeps the guide, Find a tool and the menu in agreement.
+- **E2-0016** (NOT-024 / EXP-002 / VIE-012 Way to add marks, how) Does applying a mark to a selection of beats work as one undo step? → **Yes, always one undo step for the whole selection**. Every tool is already one undo step.
+- **E2-0017** (NOT-024 / EXP-002 / VIE-012 Way to add marks, how) What happens when a mark cannot be applied to part of the selection? → **Apply it where it works, skip the rest and name the skipped beats in the message**. This is how the existing tools behave.
+- **E2-0018** (NOT-024 / EXP-002 / VIE-012 Way to add marks, how) How does a mark that needs fine settings (a bend, a harmonic) open its settings? → **One tool dialog with '…' on the menu line, like the existing tools**. The tool dialog already previews the change and is the app's one way to do this.
+- **E2-0019** (NOT-024 / EXP-002 / VIE-012 Way to add marks, what) Does the Editor's Find a tool (Ctrl+Q) list the new stage 2 entries? → **Yes, every stage 2 line is searchable there**. Find a tool is the app's one search for actions.
+- **E2-0020** (NOT-024 / EXP-002 / VIE-012 Way to add marks, how) How is each mark shown on the staff and tab after it is applied? → **alphaTab's own drawing, as in the PDF sheets, repainted after each change**. The Editor page is drawn by the same alphaTab layout as the sheets, which already draw the marks.
+- **E2-0021** (NOT-024 / EXP-002 / VIE-012 Way to add marks, how) Does every stage 2 command refuse on a drum track where it makes no sense? → **Yes, with a plain sentence naming the track kind**. The existing technique tools are refused on drum tracks.
+- **E2-0022** (EDT-009 / TOL-006 / TOL-009 Apply to a selection, what) Is the 'apply to a whole selection' feature (EDT-009) a new command or just the existing selection behaviour of each technique? → **The existing selection behaviour; add a test per technique that it works over bars and tracks**. The score tools already work on the selected notes.
+- **E2-0023** (EDT-009 / TOL-006 / TOL-009 Apply to a selection, what) Is TOL-006 (let ring or palm mute over a chosen range on chosen strings with strength) built in stage 2? → **No; stage 4 tools; stage 2 keeps the plain toggle**. The row says it is a bulk helper on top of the single techniques; the 'strength' needs playback.
+- **E2-0024** (EDT-009 / TOL-006 / TOL-009 Apply to a selection, what) Is the typed-command idea (TOL-009: short commands that toggle techniques or fill beats with patterns) built in stage 2? → **No; it is stage 4 and the Pattern library already fills patterns**. The owner wants a lean app; the existing Pattern library fills beats.
+- **E2-0025** (EDT-009 / TOL-006 / TOL-009 Apply to a selection, what) Should the filter for 'select by technique' be part of stage 2? → **Yes, add technique choices to Select by criteria**. Select by criteria already exists and fits a technique choice.
+- **E2-0026** (EDT-009 / TOL-006 / TOL-009 Apply to a selection, how) How are techniques already on selected notes treated when a new technique is applied? → **Marks that exclude each other replace each other, others stay**. This is how Tapping and Slap and pop already replace each other.
+- **E2-0027** (EDT-016 / EDT-027 / CUS-018 Copy markings and chords, what) When texts, chord names and chord boxes exist, does an ordinary Copy and Paste carry them? → **Yes, they travel with the beat**. A copy that drops the chord name would surprise a guitarist.
+- **E2-0028** (EDT-016 / EDT-027 / CUS-018 Copy markings and chords, how) Does Paste special exist in stage 2 for choosing which markings to paste? → **No; one Paste carries everything and 'Delete' can strip it**. A dialog with ticks adds a new piece the owner has not asked for.
+- **E2-0029** (EDT-016 / EDT-027 / CUS-018 Copy markings and chords, what) Should chord names transpose with the music on paste or on a transpose tool (EDT-027)? → **Always together; no switch**. The owner wants no extra switches and a chord name that disagrees with the notes is wrong.
+- **E2-0030** (EDT-016 / EDT-027 / CUS-018 Copy markings and chords, what) Does copying a bar to a different instrument keep texts and chord names? → **Yes, they stay; the notes follow the existing paste rules**. Chord names belong to the bar, not to the instrument.
+- **E2-0031** (EDT-016 / EDT-027 / CUS-018 Copy markings and chords, how) What does copy-paste do for a drum track pasted into a guitar track and the reverse (EDT-015)? → **Pasted as rests of the same length, so only the rhythm is kept**. EDT-015 asks for rhythm as rests; the paste is a deliberate choice.
+- **E2-0032** (GTR-001 Bends and releases, what) Which named bend kinds does the Editor's bend menu offer for a note on the tab? → **Bend, Bend and release, Pre-bend, Pre-bend and release, Release, Hold**. These are the kinds alphaTab draws and writes; 'Slight bend' is a size, not a kind.
+- **E2-0033** (GTR-001 Bends and releases, what) Which bend heights are offered in the menu? → **1/4, 1/2, 3/4, 1, 1 1/2, 2, 2 1/2 and 3 tones as a list, plus the Point tool for others**. The roll already snaps to quarter tones and the checklist names up to three tones.
+- **E2-0034** (GTR-001 Bends and releases, what) What does a 'Slight bend' mean in the app? → **A bend of 1/4 tone, named 'Slight bend' in the list**. A named quarter-tone bend is simple and Guitar Pro stores it as a bend point.
+- **E2-0035** (GTR-001 Bends and releases, how) How is the bend height unit written in the Editor? → **In tones as fractions (1/2, 1, 1 1/2), as the roll's labels do**. The owner wants fractions and the roll already uses +1/2, +full, +1 1/2.
+- **E2-0036** (GTR-001 Bends and releases, how) How does the user apply a bend to a note on the tab? → **Right-click the note, Technique, Bend, then pick kind and height from one tool dialog**. The one tool dialog already has a preview and can show the choice at once.
+- **E2-0037** (GTR-001 Bends and releases, how) What does a bend do to the note's written fret? → **Nothing; the fret stays and the bend is drawn above it**. On the tab the fret shown is the picked fret.
+- **E2-0038** (GTR-001 Bends and releases, how) What happens with a bend on a string that cannot bend that far on the track's bend limit? → **Refused with the sentence naming the limit; the limit is the track's Bend up (2 as now)**. The roll already refuses beyond the track's limit; the same rule applies.
+- **E2-0039** (GTR-001 Bends and releases, how) Is a bend on a tied note allowed? → **Only on the first note of the tie**. alphaTab keeps the bend on the origin note of a tie. (Replaced 2026-12-27 by task SS-QB11-C07-C02, finding R11-U04-001: a held note may also carry a bend when the bend starts at the height the note has there. The reason above does not hold: alphaTab plays and saves a bend on a tied note after an unbent one.)
+- **E2-0040** (GTR-001 Bends and releases, how) What happens to a bend when the note is moved to another string or fret? → **It stays and is dropped with a status line message when it no longer fits the limit**. The roll's technique keeper already behaves like this.
+- **E2-0041** (GTR-001 Bends and releases, how) What is checked after saving a bend to .gp? → **Reopen and compare the bend kind and points to the same song, with the existing CheckGuitarPro compare**. FR-001 wants a save-and-reopen test per feature.
+- **E2-0042** (GTR-001 Bends and releases, how) How many bend test cases are written? → **One per kind and per height class: 6 kinds x 3 heights, plus the refused cases**. Bend kinds differ in point layout, so each kind needs its own reopen check.
+- **E2-0043** (GTR-001 Bends and releases, when) Do bends ship before the other guitar techniques? → **Yes, first, because they are the most used guitar mark**. Bends are the largest guitar marking and the existing roll curves are the base.
+- **E2-0044** (GTR-002 Grace-note bend, what) Is the grace-note bend (a bend with no length of its own) editable in stage 2? → **Yes, as a bend kind 'Grace bend' on a grace note**. The row says it is read but not edited; a named kind is the simplest entry.
+- **E2-0045** (GTR-002 Grace-note bend, how) Which note carries a grace-note bend? → **The grace note before the main note; the main note is not changed**. alphaTab writes the grace bend on the grace note.
+- **E2-0046** (GTR-002 Grace-note bend, how) What does the existing 'Add grace note' tool do beside a grace bend? → **It stays as is; the grace bend is chosen on an existing grace note**. A semitone-below grace note already exists; do not change it.
+- **E2-0047** (GTR-002 Grace-note bend, how) How is a grace-note bend drawn? → **As alphaTab draws it; no ScoreShaper own drawing**. Drawing is alphaTab's.
+- **E2-0048** (GTR-003 Bend graph, what) Is a bend graph (pitch against time, drag points) built in the main notation view? → **No; the Point tool in the piano roll is that graph**. The roll already has the Point tool with undo; a second graph would be a duplicate.
+- **E2-0049** (GTR-003 Bend graph, what) Does the Editor open the roll from a bend for fine shaping? → **Yes, the bend menu has 'Shape in piano roll' that opens the roll on that note**. One way to jump to the existing graph keeps the app lean.
+- **E2-0050** (GTR-003 Bend graph, how) Does moving a bend point in the roll update the staff and tab at once? → **Yes, after each drag the page repaints the changed bar**. The Editor already repaints changed bars within the 100 ms target.
+- **E2-0051** (GTR-003 Bend graph, how) What does a Guitar Pro save do with a point shape that Guitar Pro cannot hold (for example a bend that only goes below the note)? → **Keep the existing warning that names the rounded notes**. Existing behaviour; a feature that cannot be stored is reported once at save.
+- **E2-0052** (GTR-004 Bend several notes, what) When a chord is selected and a bend is applied, which notes bend? → **Only the selected notes of the chord; a unison bend needs two selected notes**. The user selects what bends; alphaTab stores a bend per note.
+- **E2-0053** (GTR-004 Bend several notes, what) What is a unison bend in the app? → **Two selected notes on neighbouring strings, one bends up to the pitch of the other**. It is the only bend that needs two notes together.
+- **E2-0054** (GTR-004 Bend several notes, how) Does bending a chord at once also bend notes on other strings that the user did not select? → **No**. A bend with unselected notes would surprise.
+- **E2-0055** (GTR-004 Bend several notes, how) How many notes may bend in one chord? → **Any number the user selected, each with the same height**. Guitar Pro allows each note its own bend; one height is the simple dialog.
+- **E2-0056** (GTR-005 Bend display, what) Are the settings 'Show or hide the hold line and arrival fret' and 'Move the dive line above the tab' built? → **No; the sheets' look stays alphaTab's default**. Layout style is stage 3 and the owner wants no extra switches.
+- **E2-0057** (GTR-005 Bend display, when) If stage 3 later adds these as a text style, where does it live? → **With the Sheets settings (one page of looks)**. The sheets already hold the look settings.
+- **E2-0058** (GTR-006 Whammy bar, what) Which whammy-bar marks are offered? → **Dive, Dip, Rise, Scoop and Slack, each in a height in 1/4 tones up to 3 tones**. These are the Guitar Pro whammy types alphaTab stores.
+- **E2-0059** (GTR-006 Whammy bar, what) Is the whammy bar on the beat or on a note? → **On the beat, so a chord takes it together, as Guitar Pro does**. alphaTab stores whammy points on the beat (BeatEffects.whammyPoints).
+- **E2-0060** (GTR-006 Whammy bar, what) What heights can a dip or dive reach? → **Down to -3 tones and up to +1 tone**. Guitar Pro limits a whammy range; the checklist says quarter tones.
+- **E2-0061** (GTR-006 Whammy bar, how) How does the user apply a whammy mark? → **Technique, Whammy bar…, a tool dialog with Type and Height**. The one tool dialog is the app's way.
+- **E2-0062** (GTR-006 Whammy bar, how) Can a whammy mark be removed? → **Yes, through the same dialog's 'None' choice and by the existing Remove bends tool for curves**. A tool has an off choice, as Trill and Tremolo already do.
+- **E2-0063** (GTR-006 Whammy bar, how) How does the whammy bar interact with the roll's pitch curve? → **The roll already draws it; editing there stays**. Existing roll behaviour reads and draws whammy dips.
+- **E2-0064** (GTR-006 Whammy bar, how) What does a MIDI save do with a whammy mark? → **Writes a pitch-wheel curve as the existing roll does**. The roll already exports pitch curves.
+- **E2-0065** (GTR-006 Whammy bar, how) What test shows the whammy mark survives? → **Save as .gp, reopen, compare type and points**. Per-feature round trip.
+- **E2-0066** (GTR-007 Whammy curve editor, what) Are the whammy-bar presets and curve editor built? → **No; the fixed types with a height cover stage 2**. Detail features; the lean answer is a few fixed types.
+- **E2-0067** (GTR-007 Whammy curve editor, what) Is the line showing bar use over several notes (GTR-007) built? → **No, alphaTab draws what Guitar Pro stores**. Display detail.
+- **E2-0068** (GTR-008 / GTR-009 / GTR-010 Slides, what) Is the Slides tool (shift, legato, in from below or above, out down or up) built into the notation view's Technique menu? → **Yes, the same tool, listed in the Technique menu**. The five SS-TL rows are built in 2.2.0; only reaching them changes.
+- **E2-0069** (GTR-008 / GTR-009 / GTR-010 Slides, what) Does stage 2 build GTR-010 (slide look and its playback off switch)? → **No; the look is alphaTab's and playback stays as written**. The owner wants no extra switches.
+- **E2-0070** (GTR-008 / GTR-009 / GTR-010 Slides, how) Does a slide drawn between notes on different strings work? → **Refused with a sentence; a slide stays on one string as the tool already says**. The Slides tool needs a note after it on the string.
+- **E2-0071** (GTR-011 Fall, doit, plop, scoop, what) Which pitch effects are built: fall, doit, plop and scoop? → **Only the ones alphaTab's writer stores; probe first and build those**. Brief owner rule: save what the writer stores; report the rest first.
+- **E2-0072** (GTR-011 Fall, doit, plop, scoop, how) If the writer stores a doit or fall only as a slide-out, how are they named? → **Doit is 'Slide out up' and fall is 'Slide out down', as the Slides tool names them**. The Slides tool already has those two outs.
+- **E2-0073** (GTR-011 Fall, doit, plop, scoop, how) Are the silent decorative wavy slide symbols built? → **No; they cannot be stored in Guitar Pro**. A mark that does not save would be lost on reopen.
+- **E2-0074** (GTR-012 Hammer-ons and pull-offs, what) Does stage 2 change the existing Hammer-on/pull-off tool? → **Only add it to the Technique menu and the right-click menu in the notation view**. It already links rows of notes on one string.
+- **E2-0075** (GTR-012 Hammer-ons and pull-offs, how) Does the tool find the direction itself (hammer-on when going up, pull-off when going down)? → **Yes, from the pitches, as now and as the checklist asks**. Existing behaviour matches GTR-012.
+- **E2-0076** (GTR-012 Hammer-ons and pull-offs, how) How is a legato run on a chord (several strings) handled? → **Each note is linked to its own string's next note; refused when a string has no next note**. alphaTab links per note.
+- **E2-0077** (GTR-012 Hammer-ons and pull-offs, how) What happens to the link when a note between is deleted? → **The link of the earlier note is dropped and named in the status line**. Existing rule: a hammer-on that no longer fits is dropped and named.
+- **E2-0078** (GTR-012 Hammer-ons and pull-offs, how) Is a hammer-on across a bar line allowed? → **Yes, same string and next beat**. Guitar Pro allows it and the model links beats.
+- **E2-0079** (GTR-013 Tapping, what) Does stage 2 add left-hand tapping and classical tapping beside the existing Tap? → **No; the existing Tapping covers it, and left-hand tapping is only kept if the file has it**. alphaTab stores one tap flag on the beat; the other kinds are a look.
+- **E2-0080** (GTR-013 Tapping, how) Does tapping apply to the beat so a whole chord takes it? → **Yes, as it does now**. Existing behaviour.
+- **E2-0081** (GTR-013 Tapping, how) How is a tapped note drawn on the tab in the Editor? → **alphaTab's 'T' over the note**. The page is drawn by alphaTab.
+- **E2-0082** (GTR-014 Vibrato, what) Which vibrato kinds are offered on the fretting hand and at the bridge? → **Slight and Wide, with 'Vibrato bar' as a whammy slight dip kept separate**. alphaTab stores Slight and Wide as a note's vibrato.
+- **E2-0083** (GTR-014 Vibrato, how) Does the notation view reuse the roll's vibrato quick key L? → **No, L belongs to the roll; the notation menu line Technique, Vibrato toggles Slight/Wide/None**. The roll's keys are only live there.
+- **E2-0084** (GTR-014 Vibrato, how) What does the vibrato mark do in a .mid save? → **Writes the pitch-wheel wave as now**. Existing behaviour.
+- **E2-0085** (GTR-014 Vibrato, how) What does 'Slight' set as depth in the roll's vibrato? → **The roll's current settings (a quarter tone) as now**. Both views change the same note field.
+- **E2-0086** (GTR-015 Palm mute, what) Does palm mute have an adjustable intensity? → **No; on and off only, because Guitar Pro stores a flag**. alphaTab stores a flag and a strength has no file place.
+- **E2-0087** (GTR-015 Palm mute, what) Is palm mute a note mark or a line over several notes? → **A note mark; the line over notes is drawn by alphaTab**. A range is a drawing of consecutive marks.
+- **E2-0088** (GTR-015 Palm mute, how) Does the key toggle palm mute on the selection and switch back with a second press? → **Yes, a key (no conflict with the key list) toggles it**. Toggles are the app's existing style.
+- **E2-0089** (GTR-015 Palm mute, how) How are mixed selections (some with, some without) handled by the toggle? → **Any note without sets all; all with takes all off**. The usual toggle rule.
+- **E2-0090** (GTR-016 Let ring, what) Does the 'switch on let ring for a whole track' option exist in stage 2? → **No; the Let ring tool on a selected track range covers it**. Moved to SS-TL by the owner on 2026-12-09.
+- **E2-0091** (GTR-016 Let ring, how) What does the let-ring tie from the checklist do? → **Nothing in stage 2; it is a score tool row moved away**. The row is moved.
+- **E2-0092** (GTR-016 Let ring, how) Is a let-ring mark drawn on the roll as a tail and on the staff as 'let ring'? → **Yes, as now in the roll and by alphaTab on the staff**. Existing roll drawing; alphaTab draws the staff mark.
+- **E2-0093** (GTR-017 / GTR-018 / GTR-019 Harmonics, what) Which harmonic types does the menu offer? → **Natural, Artificial, Pinch, Tapped, Semi, Feedback and None**. alphaTab HarmonicType has these kinds; the writer is to be probed.
+- **E2-0094** (GTR-017 / GTR-018 / GTR-019 Harmonics, what) Is the harmonic editor (GTR-019: pick type, sounding pitch and fret positions) built? → **Yes, as one tool dialog 'Harmonic…' with Type and Fret**. One dialog replaces both existing tools and holds the choice.
+- **E2-0095** (GTR-017 / GTR-018 / GTR-019 Harmonics, how) How does a natural harmonic choose its fret? → **The 12th, 7th, 5th or 4th as the roll does, from the note's pitch**. Existing behaviour.
+- **E2-0096** (GTR-017 / GTR-018 / GTR-019 Harmonics, how) How does an artificial harmonic get its fret? → **The dialog's Fret box (touch point) with the note's own fret as base**. alphaTab stores a harmonic value per note.
+- **E2-0097** (GTR-017 / GTR-018 / GTR-019 Harmonics, how) What does a harmonic do to the sounding pitch the Editor shows in Details? → **It shows the sounding pitch after the mark**. Pitch in Details is the sound.
+- **E2-0098** (GTR-017 / GTR-018 / GTR-019 Harmonics, how) Is a harmonic refused on a track where the pitch has no place to ring? → **Yes, skipped and named as the roll does**. Existing rule.
+- **E2-0099** (GTR-017 / GTR-018 / GTR-019 Harmonics, how) How is the diamond head drawn? → **By alphaTab in standard notation and the tab**. alphaTab already draws it.
+- **E2-0100** (GTR-020 Dead notes, what) Does the dead note stay a note mark drawn as x in the tab? → **Yes, as the existing Dead note tool**. alphaTab handles it.
+- **E2-0101** (GTR-020 Dead notes, how) Does Dead note have a key? → **Yes, a toggle key; see key list conflicts checked**. Existing action DeadNote.
+- **E2-0102** (GTR-020 Dead notes, how) What does typing the letter x on the tab cursor do? → **Nothing new; keys 0 to 9 only, the user uses the toggle**. Keeps the entry keys small.
+- **E2-0103** (GTR-021 Ghost notes, what) Does Ghost note work on guitar tracks as well as drums? → **Yes, the same existing tool**. The tool is in Drums and tracks group and has no dialog.
+- **E2-0104** (GTR-021 Ghost notes, how) Does the ghost mark show as parentheses in the tab? → **Yes, drawn by alphaTab**. alphaTab.
+- **E2-0105** (GTR-021 Ghost notes, how) Does a ghost note change the velocity? → **No; it is a mark only**. A mark keeps the note's loudness the user set.
+- **E2-0106** (GTR-022 Tremolo picking, what) What does stage 2 add for tremolo picking? → **A Technique menu line for the existing tool with 1/8, 1/16, 1/32**. Moved to SS-TL, already built.
+- **E2-0107** (GTR-022 Tremolo picking, how) Does the tremolo picking menu line take the last speed without a dialog? → **Yes, like the existing 'runs at once' entries**. Menu lines with last settings exist.
+- **E2-0108** (GTR-023 Slap, pop and golpe, what) Which slap marks are offered? → **Slap, Pop and None; golpe and dead slap only if the writer stores them**. Existing tool has Slap and Pop; alphaTab has Slap/Pop on the beat only.
+- **E2-0109** (GTR-023 Slap, pop and golpe, what) Does golpe (guitar body tap) need a probe first? → **Yes, as part of the single writer probe**. BRIEF rule on unstorable features.
+- **E2-0110** (GTR-023 Slap, pop and golpe, how) Do slap and pop replace tapping on the same beat? → **Yes, as now**. Existing rule.
+- **E2-0111** (GTR-024 Pick strokes, what) Are pick scrapes (up or down) built? → **Only if the writer stores them (probe first)**. alphaTab stores Down/Up pick strokes; scrapes are unclear.
+- **E2-0112** (GTR-024 Pick strokes, how) How are down and up strokes shown? → **alphaTab's symbol over the note; the tool names Down and Up**. Same as other marks.
+- **E2-0113** (GTR-024 Pick strokes, how) Does a pick stroke apply to the whole beat? → **Yes, as now**. Existing behaviour.
+- **E2-0114** (GTR-025 / GTR-026 / GTR-027 Strums and brushes, what) Does stage 2 add an arpeggio-or-brush mark apart from the existing Chord to strum tool? → **No; menu entries only for the existing tools**. The five rows moved to SS-TL.
+- **E2-0115** (GTR-025 / GTR-026 / GTR-027 Strums and brushes, what) Is GTR-026 (automatic brush on every chord of a track) built? → **No; a fixed settings step in the strum tool covers a track by selecting it**. No extra switches.
+- **E2-0116** (GTR-025 / GTR-026 / GTR-027 Strums and brushes, what) Is the rasgueado (GTR-027) built? → **Only if the writer stores a rasgueado pattern; probe first**. alphaTab reads a rasgueado; storing is unchecked.
+- **E2-0117** (GTR-025 / GTR-026 / GTR-027 Strums and brushes, how) If rasgueado is stored, how is it applied? → **Beat Technique, Rasgueado…, a dialog with pattern names**. One dialog.
+- **E2-0118** (GTR-028 Barre, what) Is the barre line over part of the staff built? → **No; Guitar Pro 7 files do not hold it and it is a display line (probe the writer first)**. A mark that cannot be saved is reported, not built.
+- **E2-0119** (GTR-028 Barre, how) If the writer does store it, which barre kinds exist? → **Full and half barre with a fret number**. Matches the checklist.
+- **E2-0120** (GTR-029 / TXT-026 / TXT-027 Fingering, what) Which finger marks are offered? → **Left-hand 1 to 4 and T, right-hand p i m a c, and 'Open' string mark**. These are alphaTab's Fingers model; circled string numbers need a probe.
+- **E2-0121** (GTR-029 / TXT-026 / TXT-027 Fingering, what) Are circled string numbers (GTR-029) built? → **Only if the writer stores them**. BRIEF rule.
+- **E2-0122** (GTR-029 / TXT-026 / TXT-027 Fingering, what) Does fingering also apply to keyboard notes (TXT-026)? → **Left-hand 1 to 5 on any track with a Fingering line, same dialog**. The same marks suit piano notes.
+- **E2-0123** (GTR-029 / TXT-026 / TXT-027 Fingering, how) How are finger numbers typed quickly note by note (TXT-027)? → **A 'Fingering…' dialog that takes digits for the selected notes in order**. A dialog is lean and fits many notes at once.
+- **E2-0124** (GTR-029 / TXT-026 / TXT-027 Fingering, how) Can finger numbers be flipped to the other side (TXT-027)? → **No; alphaTab places them**. Placement is a stage 3 look.
+- **E2-0125** (GTR-029 / TXT-026 / TXT-027 Fingering, how) Does a fingering mark show on the tab as well as the staff? → **Staff only, as alphaTab draws it**. alphaTab's behaviour.
+- **E2-0126** (GTR-030 Effects list, what) Is a grouped effects list (touch, dynamics, ornaments, harmonics, accessories) built? → **The Technique submenu with these groups as sub-lists**. The menu is the lean list.
+- **E2-0127** (GTR-030 Effects list, how) Which groups does the Technique menu hold? → **Pitch (Bend, Whammy, Slide, Vibrato), Right hand (Tapping, Slap, Pop, Pick stroke, Strum), Touch (Palm mute, Let ring, Dead, Ghost, Harmonic), Accents**. Matches the roll's Guitar group and the checklist.
+- **E2-0128** (EXP-009 Accents and staccato, what) Which articulations are built? → **Accent, Heavy accent, Staccato, Tenuto and Marcato, as far as the writer stores them**. alphaTab Accentuation has Normal, Heavy and Tenuto; marcato is the heavy accent.
+- **E2-0129** (EXP-009 Accents and staccato, what) Does Marcato equal Heavy accent? → **Yes; the menu names Heavy accent only**. No duplicate lines.
+- **E2-0130** (EXP-009 Accents and staccato, what) Are Accent and Staccato on the staff above or below the note? → **Placed by alphaTab; no user choice**. No switches.
+- **E2-0131** (EXP-009 Accents and staccato, how) Do Accent and Staccato show in Technique and also in the Details panel? → **Technique menu only**. Single place.
+- **E2-0132** (EXP-020 / EXP-021 / RHY-004 Grace notes, what) Which grace kinds are offered besides the existing 'Add grace note' (semitone below)? → **Acciaccatura (on the beat) and Appoggiatura (before the beat), pitch chosen in a dialog**. alphaTab GraceType has OnBeat and BeforeBeat.
+- **E2-0133** (EXP-020 / EXP-021 / RHY-004 Grace notes, what) Is the 'after-note' (a grace after the main note) built? → **No; Guitar Pro has no such grace type**. alphaTab has no after type.
+- **E2-0134** (EXP-020 / EXP-021 / RHY-004 Grace notes, what) Can one note carry several grace notes (EXP-021)? → **Yes, up to 4, in order, from the same dialog**. Guitar Pro allows chains of graces.
+- **E2-0135** (EXP-020 / EXP-021 / RHY-004 Grace notes, what) Can a grace chord be written (EXP-021)? → **No; graces are single notes**. Keeps the dialog small.
+- **E2-0136** (EXP-020 / EXP-021 / RHY-004 Grace notes, how) How is a grace note's length chosen? → **One of 1/8, 1/16 and 1/32 in the dialog**. Fractions as the app does.
+- **E2-0137** (EXP-020 / EXP-021 / RHY-004 Grace notes, how) Is a grace note on a drum track allowed? → **Yes, as the flam does**. Flam is a grace hit already.
+- **E2-0138** (EXP-020 / EXP-021 / RHY-004 Grace notes, how) When a bar with a grace note is edited in time, what happens? → **Allowed in the notation view; the roll still refuses as it states**. The roll's limit is stated in the guide; the main view works on beats.
+- **E2-0139** (EXP-020 / EXP-021 / RHY-004 Grace notes, how) Is the key to enter a grace note typed in the staff (RHY-004 'entered the same way as rests')? → **No; the dialog and the menu line only**. RHY-004 says the entry style; the toolbar keeps its lengths only.
+- **E2-0140** (EXP-028 Wah-wah, what) Is the open and closed wah mark built? → **Only if the writer stores a wah mark; probe first**. A mark that cannot be stored is reported.
+- **E2-0141** (GTR-all Per-technique checks, how) Is there one test file per technique group in the existing xUnit project? → **Yes: Pitch, Right hand, Touch, Accents**. Readable and scoped test runs.
+- **E2-0142** (GTR-all Per-technique checks, how) What does each test check beyond the reopen? → **Undo returns the same Guitar Pro bytes**. Existing proposal rule: undo test per command.
+- **E2-0143** (GTR-all Per-technique checks, how) Is a technique that survives MIDI also tested for .mid? → **Only where the existing roll export writes it (bends, vibrato, whammy)**. MIDI has no place for most marks.
+- **E2-0144** (GTR-all Per-technique checks, how) Which test song holds all marks together? → **One generated song in the test project**. Generated songs avoid real music.
+- **E2-0145** (DRM-001 Drum tracks, what) Which drum track kinds can the Editor add (DRM-001)? → **One kind: a drum kit track (General MIDI percussion); the Add track dialog already has 'Drums'**. Guitar Pro stores a percussion track with a sound list; one kind is lean.
+- **E2-0146** (DRM-001 Drum tracks, what) Is a 'custom set of sounds' track built? → **No; a track's list is the standard kit and the Kit map (DRM-012) edits which sounds show**. A custom set is the same as editing the kit map.
+- **E2-0147** (DRM-001 Drum tracks, what) Is mixed percussion (several instruments on one staff such as congas, bongos, shakers) built? → **Yes, as the same drum track with more pieces in the kit map**. One track, one list.
+- **E2-0148** (DRM-001 Drum tracks, what) Does a new drum track start with the 12 pieces of the Percussion pane? → **Yes: Kick, Side stick, Snare, Hand clap, Closed hi-hat, Pedal hi-hat, Low tom, Open hi-hat, Mid tom, Crash, High tom, Ride**. The existing 12 pieces are the common kit the app already enters and tests.
+- **E2-0149** (DRM-001 Drum tracks, what) Which pieces are missing from today's 12 and added to the kit? → **Crash 2, Ride bell, Floor tom, Cowbell, Tambourine, Hi-hat splash**. These are the common kit pieces a drummer needs and have GM numbers.
+- **E2-0150** (DRM-001 Drum tracks, how) How many drum pieces does the Percussion pane show without scrolling? → **Up to 18 buttons in two rows**. Keep the pane small.
+- **E2-0151** (DRM-001 Drum tracks, how) Does the Add track dialog's 'Drums' keep its meaning for a kit with 18 pieces? → **Yes**. No extra choices.
+- **E2-0152** (DRM-001 Drum tracks, how) What does a drum track show: staff, tab or both? → **Drum staff only, as Guitar Pro; the tab line is hidden**. Drum tab is not a Guitar Pro default.
+- **E2-0153** (DRM-001 Drum tracks, how) How many drum tracks may a song hold? → **As many as the song has, no limit**. Guitar Pro has no limit.
+- **E2-0154** (DRM-002 / DRM-003 Entry by kit piece, what) Does the existing Percussion pane (Ctrl+0) fulfil 'enter by clicking pads' for DRM-002? → **Yes; stage 2 only adds what is missing: the new pieces, hear-before-click and shortcuts**. 2.2.0 built the pane.
+- **E2-0155** (DRM-002 / DRM-003 Entry by kit piece, what) Does a click on a pad play its sound (DRM-003)? → **Yes, before and while entering, with the existing preview sound setting**. Today a pane click does not play the note.
+- **E2-0156** (DRM-002 / DRM-003 Entry by kit piece, what) Is the label shown when hovering over a drum row on the staff? → **Yes, a tooltip with the piece name**. Tooltips are the app's way.
+- **E2-0157** (DRM-002 / DRM-003 Entry by kit piece, how) Where is the preview sound played from: the main Windows MIDI sound? → **Yes, the same as playback**. No new package.
+- **E2-0158** (DRM-002 / DRM-003 Entry by kit piece, how) Does the preview respect the track's volume and mute? → **Yes, track volume; mute makes it silent**. Same as playback.
+- **E2-0159** (DRM-002 / DRM-003 Entry by kit piece, how) How loud is the preview when the cursor beat has a velocity? → **The beat's velocity**. No extra setting.
+- **E2-0160** (DRM-004 Entry on the staff, what) Can the user enter drum notes on the drum staff with the mouse? → **Yes, a click on the staff line puts the hit of that piece, using the existing Up/Down line choice**. The cursor already sits on a drum line.
+- **E2-0161** (DRM-004 Entry on the staff, what) Can several drum pieces sit on one staff line (DRM-004: several drum elements on one line)? → **Yes; two pieces share a line only if the kit map says so (hi-hat closed and open, for example)**. The kit map decides lines.
+- **E2-0162** (DRM-004 Entry on the staff, how) Which keys enter drum hits on the staff? → **Number keys put and remove a hit as now; letters are not used**. Keeps the existing behaviour.
+- **E2-0163** (DRM-004 Entry on the staff, how) How does a drum chord of two hits at one beat get entered? → **Put the first hit, move Up or Down to the next piece's line, press a number key again**. Same as the guitar chord entry.
+- **E2-0164** (DRM-004 Entry on the staff, how) What does the number key choose on a drum line: the hit's length? → **The existing note length buttons set the length; the number key adds the hit**. Drum notes use lengths like others.
+- **E2-0165** (DRM-004 Entry on the staff, how) How are voices handled in drum notation: all pieces in one voice? → **One voice; stems up for all, as alphaTab draws it**. Voices are stage 3.
+- **E2-0166** (DRM-005 Pad shortcuts, what) Does each pad get its own key (DRM-005)? → **No; the pane's number keys cover entry and stage 2 keeps the key list short**. A key list for drums is a settings page the owner has not asked for.
+- **E2-0167** (DRM-005 Pad shortcuts, how) Does the MIDI keyboard enter drum pieces by key (MID-010)? → **Yes, the GM drum notes of the key map to the pieces; stage 4 shows which key is which**. Existing MIDI input; the visual map waits.
+- **E2-0168** (DRM-005 Pad shortcuts, when) Which stage holds the drum entry from a MIDI keyboard? → **Stage 4, with MIDI input; stage 2 only keeps the existing key mapping**. The row says needs both stages.
+- **E2-0169** (DRM-006 On-screen drum piano keyboard, what) Is entering drums from the on-screen piano keyboard built? → **No; the fretboard pane's piano is for pitched tracks and the Percussion pane is the drum entry**. A second entry way adds no new capability.
+- **E2-0170** (DRM-007 Hi-hat states, what) How does the user switch the hi-hat between open, half-open and closed? → **Three pieces: Closed hi-hat, Half-open hi-hat, Open hi-hat; Pedal stays**. A hi-hat state is a piece in General MIDI and Guitar Pro.
+- **E2-0171** (DRM-007 Hi-hat states, what) Is the half-open hi-hat a General MIDI piece? → **No; it is stored as a Guitar Pro articulation (not verified for alphaTab's writer)**. Probe first.
+- **E2-0172** (DRM-007 Hi-hat states, how) How are open and half-open hi-hat drawn in the drum staff? → **alphaTab's circle and half-circle over x**. alphaTab draws articulation heads.
+- **E2-0173** (DRM-007 Hi-hat states, how) Is a toggle key present that cycles closed, half-open, open on the selected hits? → **Yes, 'Hi-hat state' in the Technique group of drum tracks**. Fast for real use.
+- **E2-0174** (DRM-008 Stick and brush strokes, what) Is a stick or brush stroke type (articulation) built? → **Only the articulations the kit map lists (Snare rim shot, side stick, rim click); no brush swish**. Guitar Pro lists articulations as pieces.
+- **E2-0175** (DRM-008 Stick and brush strokes, how) Does the Editor show 'Snare (rim shot)' as its own pad? → **Yes, as a piece in the extended kit**. One list.
+- **E2-0176** (DRM-009 Drum view options, what) Which drum view modes exist? → **Staff only; names and MIDI numbers show in the Details panel and in the pane tooltips**. A second view means a second editor.
+- **E2-0177** (DRM-009 Drum view options, what) Are voice colours for drums shown? → **No; the Percussion pane colours by piece as now**. No extra settings.
+- **E2-0178** (DRM-009 Drum view options, what) Is the text size of drum labels settable? → **No; it follows the app's text size**. No extra settings.
+- **E2-0179** (DRM-010 Pad panel layout, what) Can the Percussion pane's pads be renamed, rearranged or deleted (DRM-010)? → **No; the order follows the kit map list**. The kit map is the one place to edit pieces.
+- **E2-0180** (DRM-010 Pad panel layout, what) Can the pane be undocked and resized (VIE-026)? → **No; panes keep their place under the music and the height follows the content**. Docking is stage 4; the owner wants no new layout parts.
+- **E2-0181** (DRM-011 Save and load kit setup, what) Can a drum kit setup be saved to a file and loaded into another song (DRM-011)? → **Yes, as 'Save as my kit' and 'Load kit' in the Kit map window, like My scales and My tunings**. The same save-and-reuse pattern exists for tunings.
+- **E2-0182** (DRM-011 Save and load kit setup, how) Where are saved kits kept? → **With the other saved items in the app's data folder, one file for kits**. As tunings.
+- **E2-0183** (DRM-011 Save and load kit setup, how) Does Delete of a saved kit ask first? → **Yes, with the existing 'Delete the kit Name?' rule**. Existing rule.
+- **E2-0184** (DRM-011 Save and load kit setup, how) Does saving over an existing kit name ask the existing Replace question? → **Yes**. Existing rule.
+- **E2-0185** (DRM-011 Save and load kit setup, how) Does a loaded kit change notes already in the track? → **It remaps the sounds by name, notes without a place are listed and kept as they are**. Never lose notes.
+- **E2-0186** (DRM-012 Kit map list, what) Is the Kit map a window or part of the Details panel? → **A window 'Kit map…' from the Track menu on a drum track**. A list of 12 to 47 rows is too big for Details.
+- **E2-0187** (DRM-012 Kit map list, what) Which columns does the Kit map list? → **Name, MIDI number, Staff line, Head, Voice and Stem**. These are the columns DRM-013 asks.
+- **E2-0188** (DRM-012 Kit map list, what) Can a piece be renamed? → **Yes; the name is shown in the pane, the staff tooltip and Details**. DRM-012 asks for rename.
+- **E2-0189** (DRM-012 Kit map list, how) Sort order of the list? → **As the pane order by default, with a click on the header to sort by name or number**. Matches the checklist.
+- **E2-0190** (DRM-012 Kit map list, how) Are names stored in the song? → **Yes, as Guitar Pro stores articulation names, if the writer keeps them (probe)**. A saved name that disappears on reopen would mislead.
+- **E2-0191** (DRM-012 Kit map list, how) Does the Kit map have its own OK and Cancel? → **Yes, one undo step on OK**. The tool dialog model.
+- **E2-0192** (DRM-012 Kit map list, how) How is a clash between two pieces on the same MIDI number handled? → **Refused with a plain sentence naming both**. Two pieces on one sound make a notes ambiguous.
+- **E2-0193** (DRM-013 Notation of each drum, what) Which note heads can a piece have? → **Normal, x, Circled x, Diamond, Triangle**. These are the heads Guitar Pro drums use.
+- **E2-0194** (DRM-013 Notation of each drum, what) Can the staff line of a piece be set? → **Yes, by half-space from the Kit map, from 0 (above top line) to 12**. DRM-013.
+- **E2-0195** (DRM-013 Notation of each drum, what) Can the stem direction of a piece be set? → **No; alphaTab chooses (all stems up for drums in one voice)**. Voices are stage 3.
+- **E2-0196** (DRM-013 Notation of each drum, what) Does the preview show the change on the staff while the Kit map is open? → **Yes, as the tool dialogs preview**. Existing rule.
+- **E2-0197** (DRM-014 MIDI numbers and General MIDI map, what) What is the base map? → **The General MIDI percussion map, notes 35 to 81**. DRM-014 asks GM.
+- **E2-0198** (DRM-014 MIDI numbers and General MIDI map, what) Does a MIDI save write the kit's numbers as chosen? → **Yes, channel 10 notes use the Kit map numbers**. A MIDI file keeps the numbers.
+- **E2-0199** (DRM-014 MIDI numbers and General MIDI map, how) What happens when a song is opened that has a piece with no GM number? → **The piece keeps its number and shows as 'Drum N' as the app does**. Existing rule.
+- **E2-0200** (DRM-016 Drum rolls, what) Are drum rolls, diddles and buzz rolls separate marks from the existing Drum roll tool (tremolo marks)? → **No; the existing Drum roll tool with Speed covers it, the menu lists it**. Already built; saved in .gp.
+- **E2-0201** (DRM-016 Drum rolls, how) How is the Drum roll tool reached on the staff? → **The right-click menu on a drum hit, Technique, Drum roll**. Same as other techniques.
+- **E2-0202** (DRM-017 Sticking, what) Is sticking (R, L) built? → **Yes, as the fingering marks of a hit, shown as R and L above the staff, if the writer stores them (probe)**. Guitar Pro stores sticking as text on a beat; the mark the writer keeps is not checked.
+- **E2-0203** (DRM-017 Sticking, how) Is sticking typed note by note? → **The Fingering dialog accepts R and L characters in sequence**. Same as GTR-029 entry.
+- **E2-0204** (EDT-015 Copy between drum and melodic tracks, what) When a melodic bar is pasted into a drum track, what comes? → **The rhythm as hits of the selected piece, chosen in a small dialog 'Piece'**. The row says rhythm kept; a piece choice is needed.
+- **E2-0205** (EDT-015 Copy between drum and melodic tracks, how) Does pasting a drum track bar into a guitar track keep the rhythm as rests? → **Yes, rests with the same lengths**. The row says rests.
+- **E2-0206** (PLY-040 Drum sound library, what) Are the technique flags (snare off, sticks, brushes) built in stage 2? → **No; stage 4 sound work, with the kit map only holding pieces**. The row says library choice is stage 4.
+- **E2-0207** (Drum checks, how) What does the drum save-and-reopen test check? → **Each piece, its head, line and number, the hits and their lengths**. Per feature.
+- **E2-0208** (Drum checks, how) What is the drum test song? → **A generated 4-bar groove with every piece used once**. Generated.
+- **E2-0209** (Drum checks, how) Does a drum track open from any format keep its kit exactly? → **Yes; a test opens a .mid, .gp and MusicXML drum track and compares**. A reading check is cheap.
+- **E2-0210** (SET-006 Song information, what) Which song information fields does the Editor edit? → **Title, Subtitle, Artist, Album, Words (lyricist), Music (composer), Arranger, Copyright and Transcriber**. These are alphaTab's Score fields and the checklist's SET-006 list.
+- **E2-0211** (SET-006 Song information, what) Where does the user edit song information? → **A window 'Song information…' in the File menu**. Nine fields need a window; Details is per cursor.
+- **E2-0212** (SET-006 Song information, what) Does the 'New song' window keep only the Title? → **Yes; it stays as is and the Song information window holds the rest**. The new-song window is short on purpose.
+- **E2-0213** (SET-006 Song information, how) Is there a key for Song information? → **No key, a menu line only**. Rarely used, and the key list stays short.
+- **E2-0214** (SET-006 Song information, how) Does the window open with OK and Cancel and one undo step? → **Yes, one undo step named 'Song information'**. Same as tools.
+- **E2-0215** (SET-006 Song information, how) What does an empty field do on save? → **Writes an empty value, as alphaTab does**. Title may be empty; sheets use the file name.
+- **E2-0216** (SET-006 Song information, how) What is the limit of each field's length? → **200 characters, with a plain sentence beyond**. A limit avoids broken file names and sheets.
+- **E2-0217** (SET-006 Song information, how) Do changed Title and Artist update the sheet header and file name suggestions? → **Yes, both read the Score fields**. Sheets already print Score fields.
+- **E2-0218** (SET-006 Song information, how) Does the Details panel show the song's title when the cursor is in no bar? → **No; Details shows note, track and bar only**. Keeps Details lean.
+- **E2-0219** (SET-006 Song information, how) Does the song information window warn about characters a file name cannot hold? → **No; file names are handled by Rename file…**. Title is not the file name.
+- **E2-0220** (SET-007 Dates, links and custom tags, what) Are creation date, source link and custom tags built? → **No; Guitar Pro files hold no such fields**. BRIEF: save what alphaTab stores; these are not Guitar Pro fields.
+- **E2-0221** (SET-008 Notice and instructions, what) Are the Notice and Instructions fields built? → **Yes, one text box each with line breaks, if the writer stores them (probe)**. Guitar Pro has Notices and Instructions.
+- **E2-0222** (SET-008 Notice and instructions, how) How are line breaks typed in a field? → **Enter in a multi-line box; the single-line fields refuse Enter**. Plain.
+- **E2-0223** (SET-009 Click title to edit, what) Does a click on the title or artist on the page open the Song information window? → **No; the page has no clickable text**. Not worth a hit test.
+- **E2-0224** (SET-010 Prefilled defaults, what) Are Artist, Composer, Copyright and Transcriber prefilled into every new song? → **Yes, four fields on the Settings page 'New song', Transcriber and Copyright only**. A transcriber and copyright repeat; artist does not.
+- **E2-0225** (SET-010 Prefilled defaults, what) Are these defaults also given to opened songs? → **No, new songs only**. Do not change existing songs.
+- **E2-0226** (SET-010 Prefilled defaults, how) Where is the setting kept? → **In the user's settings file with the other settings**. Existing.
+- **E2-0227** (REP-007 Jumps (D.C., D.S.), what) Which jump instructions are offered? → **D.C., D.C. al Coda, D.C. al Double Coda, D.C. al Fine, D.S., D.S. al Coda, D.S. al Double Coda, D.S. al Fine**. These eight are Guitar Pro's jump directions.
+- **E2-0228** (REP-007 Jumps (D.C., D.S.), what) Which target markers are offered? → **Segno, Segno Segno, Coda, Double Coda, Fine**. Guitar Pro's marker list.
+- **E2-0229** (REP-007 Jumps (D.C., D.S.), what) Does a jump instruction also write the text printed on the page? → **Yes, alphaTab prints the standard words**. alphaTab handles text.
+- **E2-0230** (REP-007 Jumps (D.C., D.S.), how) Where does the user add a jump? → **Bar menu, Jump…, one dialog with Instruction and Target as drop-downs**. The Bar menu already holds repeats and endings.
+- **E2-0231** (REP-007 Jumps (D.C., D.S.), how) How many jumps can one bar carry? → **One instruction and one target**. Guitar Pro allows few per bar.
+- **E2-0232** (REP-007 Jumps (D.C., D.S.), how) What is checked when the jump has no target? → **A refused sentence 'D.S. needs a Segno earlier in the song'**. Playback needs it.
+- **E2-0233** (REP-007 Jumps (D.C., D.S.), how) Is the existing check CheckRepeats extended to jumps? → **Yes, same function, new rules**. Repeats and jumps interlock.
+- **E2-0234** (REP-007 Jumps (D.C., D.S.), how) Does MIDI save and playback follow jumps? → **Yes, both unfold D.C., D.S., coda and fine**. A MIDI file writes the repeats out.
+- **E2-0235** (REP-007 Jumps (D.C., D.S.), how) Does a drum track follow a jump the same? → **Yes, all tracks**. Bar-level.
+- **E2-0236** (REP-007 Jumps (D.C., D.S.), how) What does 'forced jump' mean? → **An instruction that is taken even without a repeat; offered as 'Always'**. The checklist says forced jumps.
+- **E2-0237** (REP-007 Jumps (D.C., D.S.), how) How many times is a jump taken? → **Once; D.C. and D.S. are not repeated again**. Standard.
+- **E2-0238** (REP-007 Jumps (D.C., D.S.), how) Does 'repeat behaviour' (take repeats on the jump) have a setting? → **No; repeats are taken on the first pass only, as Guitar Pro plays them**. No extra switches.
+- **E2-0239** (REP-007 Jumps (D.C., D.S.), when) Do jumps wait for the repeats check to be extended? → **Yes, extend the check first, then the dialog**. Order.
+- **E2-0240** (REP-008 Segno, coda, fine, what) Are the markers placed on a bar in the same dialog as jumps? → **Yes, 'Jump…' has a 'Target' section for Segno, Coda, Fine, Double Coda**. One dialog.
+- **E2-0241** (REP-008 Segno, coda, fine, what) Are labels (a named coda) supported? → **No; the standard words only**. Guitar Pro has no labels.
+- **E2-0242** (REP-008 Segno, coda, fine, how) How many markers can a bar hold? → **One of each kind**. Keep it simple.
+- **E2-0243** (REP-008 Segno, coda, fine, how) What happens when a bar with a marker is deleted? → **The marker goes with it and a plain message names dependent jumps that now fail**. A data check at delete.
+- **E2-0244** (REP-008 Segno, coda, fine, how) What happens when bars are inserted before a marker? → **The marker stays with its bar**. Bar-bound.
+- **E2-0245** (REP-008 Segno, coda, fine, how) What happens to markers when a bar is copied and pasted? → **Markers are copied with the bar except Fine and Segno which would repeat**. A second Segno would confuse.
+- **E2-0246** (REP-009 / REP-010 Repeats and endings today, what) Does stage 2 change repeat signs or endings? → **No; stage 1 built them and only jumps are new here**. Not in the stage 2 list.
+- **E2-0247** (REP-009 / REP-010 Repeats and endings today, how) Does the Bar menu get its new lines in a fixed order? → **Repeat…, Ending, Jump…, Marker…, Section…, Rehearsal mark…**. Logical order.
+- **E2-0248** (REP-011 Rehearsal marks, what) How do rehearsal marks and section markers relate in the app? → **They are the same thing: a section marker's letter is the rehearsal mark and its text is the name**. alphaTab's Section has Marker and Text; Guitar Pro shows them as one marker.
+- **E2-0249** (REP-011 Rehearsal marks, what) Does a new marker get its letter automatically? → **Yes, the next free A, B, C … Z, then AA, AB**. Matches 'automatic sequence'.
+- **E2-0250** (REP-011 Rehearsal marks, what) Can the marker style be changed between letters and numbers (REP-011)? → **No; letters only**. No extra switch.
+- **E2-0251** (REP-011 Rehearsal marks, how) Does 'renumber marks' exist? → **Yes, a single line 'Renumber markers' in the Bar menu**. A named action is lean.
+- **E2-0252** (REP-011 Rehearsal marks, how) What if a typed letter is already used? → **Allowed; duplicates are only a warning on save**. Players reuse letters.
+- **E2-0253** (REP-011 Rehearsal marks, how) How long may a marker letter be? → **Up to 4 characters**. Rehearsal letters are short.
+- **E2-0254** (REP-012 / VIE-007 / VIE-024 Jump to section, what) Does Go to (Ctrl+G) accept a marker name or a bar number? → **Both: a number goes to the bar, a name or letter to its marker**. One box, one key.
+- **E2-0255** (REP-012 / VIE-007 / VIE-024 Jump to section, what) Does Go to accept a page number? → **No; the Editor has no page numbers**. Page breaks move while typing.
+- **E2-0256** (REP-012 / VIE-007 / VIE-024 Jump to section, what) Are keys for previous and next section built (VIE-024)? → **Yes, Ctrl+Alt+Left and Ctrl+Alt+Right, if free in the key list**. Keyboard navigation is the point.
+- **E2-0257** (REP-012 / VIE-007 / VIE-024 Jump to section, how) Does the jump put the cursor on the first beat of the marker's bar and scroll to it? → **Yes**. Existing Go to does so.
+- **E2-0258** (REP-012 / VIE-007 / VIE-024 Jump to section, how) What happens with no markers: does the key say so? → **A plain sentence 'The song has no section markers.'**. Clear feedback.
+- **E2-0259** (REP-013 / REP-014 Section markers, what) Does the Editor edit the same section names that the splitter reads? → **Yes, the marker text on the bar; Splitting uses it as before**. ScoreShaper already reads these names to split songs.
+- **E2-0260** (REP-013 / REP-014 Section markers, what) Does an added marker apply to all tracks? → **Yes, it belongs to the bar (the master bar)**. Guitar Pro's marker is a master-bar item.
+- **E2-0261** (REP-013 / REP-014 Section markers, what) Are framed labels (REP-013 'a framed label') built? → **No; alphaTab frames markers its own way**. Display detail.
+- **E2-0262** (REP-013 / REP-014 Section markers, how) How does the user add a section marker? → **Bar menu, 'Section…', a dialog with Letter and Name**. One dialog.
+- **E2-0263** (REP-013 / REP-014 Section markers, how) Can a marker be edited by a click on it in the overview strip? → **Yes, a double-click opens the Section dialog**. REP-014 asks for it.
+- **E2-0264** (REP-013 / REP-014 Section markers, how) Does the overview strip show marker names? → **Yes, a small label at the bar's block**. Direct navigation.
+- **E2-0265** (REP-013 / REP-014 Section markers, how) Is the marker dialog the same for add and edit? → **Yes, with 'Delete marker' on edit**. One.
+- **E2-0266** (REP-013 / REP-014 Section markers, how) Does the undo step name the marker? → **Yes, 'Add section Verse'**. The existing step names are plain words.
+- **E2-0267** (REP-013 / REP-014 Section markers, how) Do markers survive 'Arrange into bars' and time signature changes that rebuild bars? → **Yes, they stay at the same musical position**. A marker is the song structure.
+- **E2-0268** (REP-013 / REP-014 Section markers, how) Does the sheet print show markers? → **Yes, alphaTab already draws them**. Existing sheet behaviour.
+- **E2-0269** (REP-015 Duplicate sections, what) Is 'Duplicate section' a command? → **Yes, 'Duplicate section' in the Bar menu copies the marked bars after the section, marker included**. The row asks 'special paste' but a named command is leaner.
+- **E2-0270** (REP-015 Duplicate sections, how) Which bars belong to a section? → **From its marker to the bar before the next marker**. Natural.
+- **E2-0271** (REP-015 Duplicate sections, how) What does Duplicate section do to the marker name? → **Appends ' 2' to the text and takes the next free letter**. Keeps names unique.
+- **E2-0272** (REP-015 Duplicate sections, how) Does it duplicate all tracks? → **Yes; tracks follow bars**. A section is a bar range.
+- **E2-0273** (REP-015 Duplicate sections, how) Is it one undo step? → **Yes**. Standard.
+- **E2-0274** (REP-016 Section breaks, what) Is a section break (between songs or movements) built? → **No; a Guitar Pro file is one song, so a new part is a new song**. Guitar Pro stores one song per file.
+- **E2-0275** (VIE-009 Overview rows, what) Does the overview strip get rows for rehearsal marks and jumps? → **Marks and jumps appear as small marks like key and tempo changes already do; no extra rows**. The strip already has marks.
+- **E2-0276** (VIE-009 Overview rows, what) Can overview rows be reordered or collapsed? → **No**. No extra settings.
+- **E2-0277** (PLY-013 Pause between sections, what) Is a playback pause between sections built? → **No; playback is stage 4**. The row is a playback option.
+- **E2-0278** (TRK-025 Tuning label, what) Is a custom tuning label shown in the score built? → **Yes, the tuning name from the Tuning window is printed as alphaTab's tuning text**. The name already exists in the window.
+- **E2-0279** (TRK-025 Tuning label, what) Can the single string labels be shown or hidden? → **No**. A look setting for stage 3.
+- **E2-0280** (TRK-030 Capo text and capo changes, what) Can the capo change later in the song? → **No; the capo is a track value, a free text can say it**. Guitar Pro stores the capo per track.
+- **E2-0281** (TRK-030 Capo text and capo changes, what) Is custom text below the staff for the capo built? → **Through a free text on the first beat (TXT-001)**. No new object.
+- **E2-0282** (TRK-043 Capo chord shape, what) Is the bracketed capo-shape chord next to each chord name built? → **No; alphaTab prints the chord name only**. Display detail without a file place.
+- **E2-0283** (Structure checks, how) What does the save-and-reopen test for jumps compare? → **Instruction, target, bar position and the unfolded bar list from CheckRepeats**. FR-001.
+- **E2-0284** (Structure checks, how) What test shows a marker survives a Guitar Pro save and reopen? → **Letter, name and bar**. FR-001.
+- **E2-0285** (Structure checks, how) Are the unfolded repeat lists tested for the MIDI file? → **Yes, a test counts bars after unfolding with jumps**. CheckMidi.
+- **E2-0286** (Structure checks, how) Does the guide get a chapter for Structure? → **Yes, 'Song structure and information' under Tracks, bars and repeats**. The guide must cover every action.
+- **E2-0287** (Structure checks, how) Is the jump check run on every Editor save? → **Yes, the same as repeat check**. Every save is checked.
+- **E2-0288** (Structure checks, how) Does the Check menu list jumps without targets before saving? → **No; the save refuses with a sentence**. Keep Check for audio.
+- **E2-0289** (TXT-001 Free text, what) Is the free text one text per beat? → **Yes, one text per beat, as Guitar Pro stores it**. alphaTab Beat.Text is one string.
+- **E2-0290** (TXT-001 Free text, what) How does the user add a text? → **Note menu, 'Text…' (and the right-click menu), a small dialog with one line**. In-place editing needs the click layer to change; a dialog is lean.
+- **E2-0291** (TXT-001 Free text, what) Does the text field allow several lines? → **No, one line, as Guitar Pro beat text is**. One string, one line.
+- **E2-0292** (TXT-001 Free text, what) What length may a text have? → **Up to 100 characters**. A longer text would break the page.
+- **E2-0293** (TXT-001 Free text, how) How does the user edit or remove a text? → **Select the beat, 'Text…' shows the text, empty text deletes it**. One entry.
+- **E2-0294** (TXT-001 Free text, how) Does a click on the text on the page open the dialog? → **No; the page has no clickable text**. Text sits above the staff and hit testing is for notes.
+- **E2-0295** (TXT-001 Free text, how) Does the status line show the beat's text? → **Yes, shortened to 30 characters**. Visible feedback for a hidden mark.
+- **E2-0296** (TXT-001 Free text, how) Does the Details panel show the text of the beat under the cursor? → **Yes, as a read-only line 'Text'**. Details shows the note, the track and the bar only today.
+- **E2-0297** (TXT-001 Free text, how) What does Undo name the step? → **'Add text', 'Change text' and 'Delete text'**. Plain step names.
+- **E2-0298** (TXT-001 Free text, how) Does copying a beat copy its text? → **Yes**. EDT-016.
+- **E2-0299** (TXT-001 Free text, how) What happens to a text when a beat is split or joined? → **The text stays on the first beat**. The existing split code clears lyrics but copies Text only if told.
+- **E2-0300** (TXT-001 Free text, how) What does 'New part' do with texts? → **Keeps those in the selected beats**. NewPart.cs keeps the selected music.
+- **E2-0301** (TXT-002 Special characters, what) Are music symbols (sharp, flat, notes) insertable into a text? → **No; plain Unicode typing only**. Fonts and a picker are new pieces.
+- **E2-0302** (TXT-002 Special characters, how) Which characters does a text refuse? → **Control characters**. Accents must work for names.
+- **E2-0303** (TXT-004 Text on one note or the whole score, what) Can a text be attached to the whole score across all staves? → **No; texts belong to a beat of one track; a section marker names a whole bar**. alphaTab has no score-wide text objects besides markers.
+- **E2-0304** (TXT-004 Text on one note or the whole score, what) Can a text attach to one note? → **No; to the beat, which is where Guitar Pro puts it**. alphaTab stores Text per beat.
+- **E2-0305** (TXT-006 Lyrics typing, what) How are lyrics typed? → **A 'Lyrics…' window with a text box; the text is split into syllables and put on the notes from the chosen bar on**. A box is the leanest and covers pasting too (TXT-008).
+- **E2-0306** (TXT-006 Lyrics typing, what) Which separators split syllables? → **A space splits words, a hyphen splits syllables inside a word, as typed**. Natural writing.
+- **E2-0307** (TXT-006 Lyrics typing, what) How are rests, skips and extension lines typed? → **An underscore means an extension; a lone minus sign means skip this note**. Typed signs avoid a mode.
+- **E2-0308** (TXT-006 Lyrics typing, what) Are elision slurs built? → **No; not in Guitar Pro 7**. Not stored.
+- **E2-0309** (TXT-006 Lyrics typing, what) Which notes receive syllables? → **Each beat with notes in the chosen track and voice 1; rests and tied continuations are skipped**. Natural reading.
+- **E2-0310** (TXT-006 Lyrics typing, what) Which track receives the lyrics? → **The active track**. Existing rule: edits go to the active track.
+- **E2-0311** (TXT-006 Lyrics typing, how) How many lines of lyrics can a beat hold? → **Up to 5 lines, as alphaTab's Lyrics list is**. TXT-007.
+- **E2-0312** (TXT-006 Lyrics typing, how) What does 'Apply' do when the track has fewer notes than syllables? → **The extra syllables are listed in a plain sentence and left out**. Never lose data silently.
+- **E2-0313** (TXT-006 Lyrics typing, how) Is the typing window non-modal? → **No, a normal tool-style window with OK and Cancel**. Same as tool dialogs.
+- **E2-0314** (TXT-006 Lyrics typing, how) Does the window show the current lyrics of the track as text? → **Yes, the existing lyrics from the start bar**. Edits must start from what is there.
+- **E2-0315** (TXT-006 Lyrics typing, how) Does the page show lyrics in the Editor view? → **Yes, alphaTab draws them under the staff**. alphaTab draws lyrics.
+- **E2-0316** (TXT-006 Lyrics typing, how) Is each syllable's length limited? → **200 characters per syllable**. Safe.
+- **E2-0317** (TXT-006 Lyrics typing, how) Do lyrics survive 'Arrange into bars' and a time signature change? → **Yes, they stay on their notes**. Data on notes should follow.
+- **E2-0318** (TXT-007 Several verses, what) Can the song hold several verses on one track? → **Yes, up to 5 lines (verses), picked in the Lyrics window**. Same as alphaTab's list.
+- **E2-0319** (TXT-007 Several verses, what) Can a verse start at its own bar? → **Yes, the 'From bar' box**. TXT-007.
+- **E2-0320** (TXT-007 Several verses, how) How are verses named in the window? → **'Verse 1' to 'Verse 5'**. Names are not stored.
+- **E2-0321** (TXT-007 Several verses, how) Which verse shows in the Editor when there are several? → **All lines under the staff, as alphaTab draws them**. alphaTab.
+- **E2-0322** (TXT-008 Edit, delete, copy and paste lyrics, what) Does pasting plain text from outside work in the Lyrics window? → **Yes, the box takes any pasted text**. The box is a text box.
+- **E2-0323** (TXT-008 Edit, delete, copy and paste lyrics, what) Does the Editor copy of notes (Ctrl+C) carry their lyrics? → **Yes, with their beats**. Lyrics belong to the beat.
+- **E2-0324** (TXT-008 Edit, delete, copy and paste lyrics, what) Can bracketed comments be hidden (TXT-008)? → **No**. No extra switch.
+- **E2-0325** (TXT-008 Edit, delete, copy and paste lyrics, how) How are lyrics deleted? → **A 'Clear lyrics' button in the window for the chosen verse**. A window button is lean.
+- **E2-0326** (TXT-008 Edit, delete, copy and paste lyrics, how) Is deleting the lyrics of a track one undo step? → **Yes**. Standard.
+- **E2-0327** (TXT-008 Edit, delete, copy and paste lyrics, how) How is the text typed there shown when it contains a character Guitar Pro refuses? → **Stored as typed if the writer keeps it; the reopen test shows any loss**. Check by reopen.
+- **E2-0328** (TXT-009 Lyric placement, what) Can lyrics be placed above or below the staff? → **No; alphaTab puts them below**. A look setting; stage 3.
+- **E2-0329** (TXT-009 Lyric placement, what) Can a line start or end at a repeat or jump? → **No; verses are bar-bound**. Rare.
+- **E2-0330** (TXT-011 Chord names, what) How is a chord name entered on a beat? → **A 'Chord name…' line in the Note menu and right-click menu: one dialog with a typed name and a preview**. BarChords already parses typed names; a dialog reuses it.
+- **E2-0331** (TXT-011 Chord names, what) Which chord names does the dialog accept? → **Those BarChords parses today: root, quality, extensions and a bass note, plus slash chords**. Reuse the parser so names mean something to the tools.
+- **E2-0332** (TXT-011 Chord names, what) Is a name that BarChords cannot read refused? → **It is stored as typed with a warning that tools will ignore it**. Guitar Pro allows free names.
+- **E2-0333** (TXT-011 Chord names, what) Does the chord name belong to the beat or the bar? → **The beat (Beat.ChordId and the track's chord list)**. That is how Guitar Pro stores it.
+- **E2-0334** (TXT-011 Chord names, how) Can the user step through bars typing names one after another (TXT-011)? → **Yes, 'Next' in the dialog saves and moves to the next beat that has notes**. The checklist says step by step.
+- **E2-0335** (TXT-011 Chord names, how) What are the length limits of a name? → **24 characters**. Chord names are short.
+- **E2-0336** (TXT-011 Chord names, how) Does a changed chord name update the Progression tool and Harmonize? → **They read names above beats as they already do**. BarChords reads them.
+- **E2-0337** (TXT-011 Chord names, how) How does the page show names: above the staff in alphaTab's style? → **Yes**. alphaTab draws chords.
+- **E2-0338** (TXT-011 Chord names, how) What does the chord name do to playback? → **Nothing in stage 2**. PLY-021 is stage 4.
+- **E2-0339** (TXT-011 Chord names, how) Does the chord name transpose when the song is transposed in the Editor? → **Yes, by the Transpose tool and the batch runs**. A chord name that disagrees is wrong.
+- **E2-0340** (TXT-011 Chord names, how) Does the Transpose tool already transpose chord names in the batch runs? → **Not checked here; a probe in the test project**. Source not checked.
+- **E2-0341** (TXT-012 Spelling and style, what) Are the chord spelling styles (jazz, German, solfege, French) built? → **No; names appear as typed**. Another language-like table and not stored in the file.
+- **E2-0342** (TXT-012 Spelling and style, what) Is the automatic capital letter built? → **Yes, the first letter of the root is made a capital when typed**. Small and helpful.
+- **E2-0343** (TXT-014 No-chord marking, what) Is a 'No chord' marking built? → **Yes, the name 'N.C.' stored as a text-only chord name**. BarChords reads '-' as no chord today.
+- **E2-0344** (TXT-014 No-chord marking, how) Is N.C. written as the typed word 'N.C.' or as '-' in the file? → **'N.C.' in the file; '-' is accepted in typing and turned into N.C.**. Readable on the page.
+- **E2-0345** (TXT-015 Roman numerals and Nashville, what) Is Roman numeral or Nashville writing built as a display? → **No; BarChords reads typed numerals but the page shows names**. Display style; not stored.
+- **E2-0346** (TXT-016 Chord boxes, what) How does a chord box attach to a beat? → **With 'Chord box…' in the Note menu; it follows the beat's chord name**. alphaTab stores a box per chord id of the track.
+- **E2-0347** (TXT-016 Chord boxes, what) Is a chord box built from the beat's notes? → **Yes, 'From notes' fills dots from the beat's strings and frets**. TXT-016.
+- **E2-0348** (TXT-016 Chord boxes, what) Is a chord box built from the chord name? → **Yes, from a small table of common shapes of the track's tuning; unknown names stay empty**. TXT-017 'chord name suggestions'.
+- **E2-0349** (TXT-016 Chord boxes, what) Is the box 'locked' so it does not change when notes change? → **Always; a box never changes unless edited**. No extra switches.
+- **E2-0350** (TXT-016 Chord boxes, how) Does deleting the chord name delete its box? → **Yes, together**. A box belongs to a name.
+- **E2-0351** (TXT-016 Chord boxes, how) Do the sheets keep drawing their own boxes next to the Editor's? → **The sheet draws what the song holds, the Editor adds to the song**. One source.
+- **E2-0352** (TXT-016 Chord boxes, how) How many boxes per track? → **As many as the track's chord list holds**. No limit needed.
+- **E2-0353** (TXT-016 Chord boxes, how) Does copying a beat copy its chord box? → **Yes with the chord name**. Paste correctness.
+- **E2-0354** (TXT-016 Chord boxes, how) Does a 'New part' keep chord boxes of selected beats? → **Yes**. Part keeps what it uses.
+- **E2-0355** (TXT-017 Edit a chord box, what) How is a chord box edited? → **A 'Chord box' window with a grid of strings and frets: click to set a dot, again to remove, click above the nut for open or muted**. A grid is the direct way.
+- **E2-0356** (TXT-017 Edit a chord box, what) Are chord name suggestions listed when dots change? → **Yes, one line 'Looks like: Am'**. TXT-017.
+- **E2-0357** (TXT-017 Edit a chord box, what) Is the window one undo step? → **Yes**. Standard.
+- **E2-0358** (TXT-017 Edit a chord box, how) How many frets does the grid show? → **5 frets with a start-fret box**. A normal diagram.
+- **E2-0359** (TXT-017 Edit a chord box, how) Does the number of strings follow the track? → **Yes (4 to 8)**. TXT-021.
+- **E2-0360** (TXT-017 Edit a chord box, how) Does the grid play a click? → **No; 'Hear' plays the shape with the preview sound**. A chord box is a drawing; hearing helps.
+- **E2-0361** (TXT-018 / TXT-019 / TXT-020 Chord box details, what) Can barres be drawn in the chord box? → **Yes, one barre per box (fret and string range)**. Guitar Pro stores one barre per chord diagram.
+- **E2-0362** (TXT-018 / TXT-019 / TXT-020 Chord box details, what) Can several barres be drawn? → **No, one**. Match the model.
+- **E2-0363** (TXT-018 / TXT-019 / TXT-020 Chord box details, what) Are finger numbers shown in the box? → **No; stage 2 keeps dots only**. The model has no such field (not verified).
+- **E2-0364** (TXT-018 / TXT-019 / TXT-020 Chord box details, what) Are dot shapes and optional-note marks built? → **No**. Display options.
+- **E2-0365** (TXT-018 / TXT-019 / TXT-020 Chord box details, what) Is the root highlighted? → **No**. Display.
+- **E2-0366** (TXT-018 / TXT-019 / TXT-020 Chord box details, what) Is a delayed chord change shown in one box? → **No**. Display.
+- **E2-0367** (TXT-021 Box geometry and tuning, what) Can the start fret and nut be set? → **Start fret only, 1 to 24**. The model has first fret.
+- **E2-0368** (TXT-021 Box geometry and tuning, what) Is the box adapted when the track's tuning changes? → **The box is kept as a drawing and flagged 'Tuning changed' in its window**. Auto adaptation can mislead.
+- **E2-0369** (TXT-021 Box geometry and tuning, how) Does the 'Keep the sound' tuning change update chord boxes? → **Yes, dots move with the notes if they came from notes**. Consistency.
+- **E2-0370** (TXT-023 Legend of chord boxes, what) Is a legend of all chord boxes built? → **No; the sheets' existing chord box page covers it**. A sheet feature.
+- **E2-0371** (TXT-023 Legend of chord boxes, when) If a legend is wanted later, in which stage? → **Stage 3 with the page layout**. Print layout.
+- **E2-0372** (EDT-028 / EDT-029 Heads and brackets, what) Is a free note head (crossed, diamond) per note built? → **No; dead notes and harmonics already give x and diamond heads**. The row says free head choice is detail.
+- **E2-0373** (EDT-028 / EDT-029 Heads and brackets, what) Are brackets or parentheses around notes built? → **Only the ghost note's parentheses (GTR-021)**. Used for ghost notes.
+- **E2-0374** (LAY-026 / LAY-031 / LAY-035 Looks, what) Are lyric, hammer-on slide and fingering styles built in stage 2? → **No; they are stage 3 looks**. The rows say stage 3.
+- **E2-0375** (TOL-016 Chord symbols to notes, what) Is 'turn chord symbols into notes' built as a new tool? → **No; the existing Chord progression tool already writes notes from chord names**. A guide line is enough.
+- **E2-0376** (TOL-016 Chord symbols to notes, how) Does the Chord progression tool read chord names from beats? → **Yes, BarChords reads the names above the beats when nothing is typed**. Existing.
+- **E2-0377** (PLY-021 Chord backing, what) Is chord backing (sound for the chord names) built in stage 2? → **No; stage 4**. Needs a sound choice.
+- **E2-0378** (PLY-015 / PLY-018 Playback of techniques, what) Do techniques sound on playback in stage 2 (palm mute, let ring, slides, bends)? → **Only what the MIDI writer writes today (bends and vibrato as pitch wheel, let ring as length)**. The sound engine is stage 4.
+- **E2-0379** (PLY-015 / PLY-018 Playback of techniques, what) Is the arpeggio and glissando playback option built? → **No**. Stage 4.
+- **E2-0380** (CUS-018 Diagrams on copy, what) Does Copy include chord diagrams? → **Yes, as chord boxes ride with their beats**. Same as TXT-016 copy.
+- **E2-0381** (FIL-026 ASCII tab, what) Is the ASCII tab export built in stage 2? → **No; stage 4 with the other exports**. The row says stage 4 names it.
+- **E2-0382** (FIL-026 ASCII tab, when) If built in stage 4, does it print technique letters? → **Yes, h, p, b, / and similar letters then**. Row asks letter symbols.
+- **E2-0383** (Texts and chords checks, how) What does the text test compare? → **Beat, text and bar after save and reopen**. FR-001.
+- **E2-0384** (Texts and chords checks, how) What does the lyrics test compare? → **Every syllable and its beat, over two verses**. FR-001.
+- **E2-0385** (Texts and chords checks, how) What does the chord box test compare? → **Name, strings, frets, first fret and barre**. FR-001.
+- **E2-0386** (Texts and chords checks, how) What does the song information test compare? → **All nine fields**. FR-001.
+- **E2-0387** (Texts and chords checks, how) Are the new windows (Song information, Lyrics, Chord name, Chord box, Text) checked live? → **A live look on the hidden desktop at the release**. The owner does no hands-on steps.
+- **E2-0388** (Texts and chords checks, how) Do the new windows use the app's existing dialog base (DialogWindow)? → **Yes**. Reuse.
+- **E2-0389** (Texts and chords checks, how) Are menu lines that open a window written with one '…'? → **Yes**. Owner rule.
+- **E2-0390** (Build plan: tasks of at most 300 lines, what) Into how many build tasks is stage 2 cut? → **About 40, each at most 300 changed lines, split with node tools/tasks.mjs split**. Stage 1 was about 15 tasks; stage 2 is 2-3 times as large.
+- **E2-0391** (Build plan: tasks of at most 300 lines, what) What is the first build task? → **The writer probe: one generated song with every stage 2 mark saved to .gp and reopened, with the list for the owner**. FR-001 asks for the writer report before building.
+- **E2-0392** (Build plan: tasks of at most 300 lines, what) Which shared parts come first? → **The Technique submenu shell, the mark command base (undo, refusal, status text), and the reopen-compare helper**. The task says shared parts first.
+- **E2-0393** (Build plan: tasks of at most 300 lines, what) Is there a new folder in Core for stage 2 commands? → **No; they join Core/Editing next to the existing commands**. Match existing structure.
+- **E2-0394** (Build plan: tasks of at most 300 lines, how) Which test project folder holds the stage 2 tests? → **tests/GuitarProWizard.Tests, one file per group, named like existing files**. BRIEF owner rule.
+- **E2-0395** (Build plan: tasks of at most 300 lines, how) When does the full suite run? → **Once at the end of stage 2; scoped tests per task**. The owner's checks rule.
+- **E2-0396** (Build plan: tasks of at most 300 lines, how) Is each task reviewed on its own? → **Yes, one reviewer pass per task as the flow says**. Global flow per-task.
+- **E2-0397** (Build plan: tasks of at most 300 lines, how) Do build tasks need the owner's go again after the stage's go? → **No; one go starts the whole stage**. The owner wants no hands-on steps.
+- **E2-0398** (Build plan: tasks of at most 300 lines, when) When can stage 2 start? → **After release 2.6.0 and the owner's go in HANDOFF.md**. The task depends on SS-V2-REL and the go.
+- **E2-0399** (Build plan: tasks of at most 300 lines, when) Does stage 2 run before or after Audio input stage 2? → **Before: the Editor stages come first**. See PG-0001: 2.6.0 ships the audit fixes alone; each later item gets its own release.
+- **E2-0400** (Build plan: tasks of at most 300 lines, when) Do the four performance tasks run before stage 2? → **Yes, so large songs with many marks stay inside the 100 ms target**. The marks add drawing weight.
+- **E2-0401** (Build plan: tasks of at most 300 lines, when) Is the guide chapter written per task or at the end? → **Per task, so each task's guide lines go in with it**. Docs rule: in the same change.
+- **E2-0402** (Build plan: tasks of at most 300 lines, when) Which release tag ships the first group? → **None; the groups wait for the whole stage**. One release per stage.
+- **E2-0403** (Save and reopen, what) What does the existing save compare after a Guitar Pro write? → **It reopens and compares the notes; stage 2 extends the comparison to every new mark and field**. A mark not compared can be lost silently.
+- **E2-0404** (Save and reopen, what) What happens on save when the reopen compare finds a lost mark? → **The save is refused with a sentence naming the mark and the bar; nothing is written**. Pitch-class safety rule: no wrong file written.
+- **E2-0405** (Save and reopen, what) Which warning wording does the 'What a Guitar Pro save keeps' list get for a mark that is rounded? → **One more bullet per rounded mark in the existing single warning**. One warning rule.
+- **E2-0406** (Save and reopen, what) Which formats must hold stage 2 marks? → **Guitar Pro (.gp) fully; MIDI only what MIDI can hold**. Owner rule: save in .gp what alphaTab stores.
+- **E2-0407** (Save and reopen, what) Does a MusicXML export exist for stage 2 marks? → **No; MusicXML export is stage 4**. Stage 4 names it.
+- **E2-0408** (Save and reopen, how) How is a mark that is lost by a probe listed to the owner? → **One short plain list: mark, what is lost, what we would do instead, in the report**. Owner reports are short.
+- **E2-0409** (Save and reopen, how) What does an old Guitar Pro 5 file do when opened and saved with a stage 2 mark? → **Saved as .gp (7); the save-as name offers .gp only, as stage 1 does**. The writer is GP7.
+- **E2-0410** (Save and reopen, how) Is the existing crash backup (EditorBackups) extended to the new marks? → **Yes, it saves the song; marks are part of the song**. The song is the unit.
+- **E2-0411** (Save and reopen, how) Do the saved marks round-trip across Save as MIDI then reopen? → **No; MIDI is a different format and the guide says so**. MIDI has no places.
+- **E2-0412** (Save and reopen, how) Is a marked song opened in an older ScoreShaper version safe? → **Not promised; the file is standard Guitar Pro and opens in Guitar Pro**. No version coupling.
+- **E2-0413** (Save and reopen, how) Does the safe-write helper (no half files) cover the larger files? → **Yes, unchanged**. SafeFile.WriteAllBytes.
+- **E2-0414** (Undo, redo and selection, what) Does every stage 2 command name its undo step in plain words? → **Yes ('Add bend', 'Set drum head', 'Edit lyrics')**. Existing rule.
+- **E2-0415** (Undo, redo and selection, what) What does Undo of a lyrics apply restore? → **The lyrics of the whole verse, in one step**. One user action.
+- **E2-0416** (Undo, redo and selection, how) Where does the cursor go after an undo of a mark? → **To the place of the change, scrolled into view, as now**. Existing rule.
+- **E2-0417** (Undo, redo and selection, how) Does Select by criteria get a 'with technique' choice? → **Yes, listing every mark as one drop-down**. Existing filter.
+- **E2-0418** (Undo, redo and selection, how) Is 'Select all notes with this mark' built? → **No; Select by criteria does it**. No duplicate.
+- **E2-0419** (Undo, redo and selection, how) Does the Edit menu get a 'Clear marks' line that removes all technique marks of the selection? → **Yes, 'Clear techniques', one undo step**. Fast clean up.
+- **E2-0420** (Undo, redo and selection, how) Does 'Clear techniques' also clear texts and lyrics? → **No; texts and lyrics have their own windows**. Different things.
+- **E2-0421** (Undo, redo and selection, what) Do Select and Subtract mode work with marks? → **Yes, unchanged**. Selection is separate.
+- **E2-0422** (Drawing, speed and view, what) What is the speed target after a mark is applied? → **The same: 100 ms median and 150 ms worst for the redraw, on a 4-core office laptop**. The owner's low-spec PC rule holds.
+- **E2-0423** (Drawing, speed and view, how) How is the speed of the extra drawing (marks, lyrics, chord boxes) checked? → **On the existing large band song with all marks, in the 4-core limited run, before the stage closes**. Marks add layout work.
+- **E2-0424** (Drawing, speed and view, how) What if lyrics make the redraw miss the target? → **Draw fewer bars per step, as the proposal says**. Proposal's fallback.
+- **E2-0425** (Drawing, speed and view, what) Do chord boxes draw above the staff in the Editor page at all times? → **Yes, as the sheets do**. What you see is the song.
+- **E2-0426** (Drawing, speed and view, what) Does the Editor view have a switch to hide techniques, texts or lyrics? → **No; keep it simple**. No extra switches.
+- **E2-0427** (Drawing, speed and view, how) How are the new marks distinguished from the music for a colour-blind user? → **Same colours as alphaTab draws; the current selection colour rules stay**. No new look.
+- **E2-0428** (Drawing, speed and view, how) How are the marks shown in the tab-only view? → **As alphaTab draws them in tab**. alphaTab.
+- **E2-0429** (Drawing, speed and view, how) How are the marks shown for a track with Staff only? → **As alphaTab draws them on the staff**. alphaTab.
+- **E2-0430** (Drawing, speed and view, how) Does the Details panel get its width extended for lyrics text? → **No; lyrics are in their window**. Keep it narrow.
+- **E2-0431** (Drawing, speed and view, how) Does the overview strip show lyrics or texts? → **No**. Too small.
+- **E2-0432** (Keys, menus and Help, what) Which new menu lines does the Note menu get? → **Technique (submenu), Text…, Chord name…, Chord box…, Lyrics…, Fingering…**. Marks of notes belong in Note.
+- **E2-0433** (Keys, menus and Help, what) Which new menu lines does the Bar menu get? → **Jump…, Marker…, Duplicate section, Renumber markers**. Per earlier answers.
+- **E2-0434** (Keys, menus and Help, what) Which new line does the Track menu get on a drum track? → **Kit map…**. Per DRM-012.
+- **E2-0435** (Keys, menus and Help, what) Which new line does the File menu get? → **Song information…**. Per SET-006.
+- **E2-0436** (Keys, menus and Help, how) Which default keys are added in total? → **Four: Palm mute, Let ring, Dead note, Ghost note toggles, if no conflict**. A short key list.
+- **E2-0437** (Keys, menus and Help, how) Does the key list in the Shortcuts window show them? → **Yes, from the same table (one source)**. Existing generator.
+- **E2-0438** (Keys, menus and Help, how) Is the guide's key table generated from the code or typed? → **Check what exists: generated, regenerate it**. Never hand-edit generated docs.
+- **E2-0439** (Keys, menus and Help, how) Do the new windows' fields have the same tab order and Enter and Esc as tool dialogs? → **Yes**. Same.
+- **E2-0440** (Keys, menus and Help, how) Does F1 in the Editor still open the Editor chapter? → **Yes; the guide gets new sections inside it**. Existing.
+- **E2-0441** (Keys, menus and Help, how) Does Find a tool (Ctrl+Q) show menu lines that open windows such as Lyrics…? → **Yes**. One search.
+- **E2-0442** (Keys, menus and Help, how) Are the new texts in HelpTexts.cs and the tooltips written with British spelling and sentence case? → **Yes**. Owner rule.
+- **E2-0443** (Keys, menus and Help, how) Does a screen reader get names for the new windows' fields? → **Yes, every field has an accessible name as the other windows do**. Existing accessibility section.
+- **E2-0444** (Reading other formats, what) Which marks are shown when a MIDI file is opened? → **None; MIDI has no technique marks (pitch bends become curves as now)**. No guessing.
+- **E2-0445** (Reading other formats, what) Are MusicXML technique marks (bends, harmonics) read into the song? → **As far as alphaTab reads them; stage 2 adds no reader**. alphaTab reads.
+- **E2-0446** (Reading other formats, what) Are older Guitar Pro 3 to 5 files read with all their marks? → **As alphaTab reads them**. No reader work.
+- **E2-0447** (Reading other formats, how) What does the Editor do with a mark it cannot show (unknown from file)? → **Keeps it in the song and saves it back as read**. No loss on open and save.
+- **E2-0448** (Reading other formats, how) Is a probe added with songs from the input folder to measure loss of marks on open then save? → **Yes, a test over generated songs only**. Generated songs only.
+- **E2-0449** (Reading other formats, how) Do the batch runs (split, transpose, retune) keep stage 2 marks? → **Yes, as today; a test runs a split and transpose over the probe song**. Batch runs must not lose marks.
+- **E2-0450** (Reading other formats, how) Does Transpose keep harmonics at a correct fret? → **Yes, the harmonic is recomputed or refused with the note's sentence**. Pitch changes must be exact.
+- **E2-0451** (Reading other formats, how) Does Retune keep bends within the track's bend limit? → **Yes, or refuses the song**. A note that cannot be played fails the song.
+- **E2-0452** (Demo edition, what) Can the Demo edit stage 2 marks? → **Yes, the same as Full; the Demo's saving limit is unchanged**. Demo limits are about saved songs.
+- **E2-0453** (Demo edition, how) Does the Demo add a limit for the new windows? → **No**. None.
+- **E2-0454** (Release, store and docs, what) Which texts change in the release? → **Guide chapters, in-app help, changelog and store text; no price lines**. Per BRIEF store line.
+- **E2-0455** (Release, store and docs, how) Is the store text 'basic editor' wording changed? → **Yes, after stage 2: 'an editor for guitar techniques, drums, song structure and text'**. EDITOR-PROPOSAL 7 says 'basic editor' until later stages exist.
+- **E2-0456** (Release, store and docs, how) Are new screenshots made on the hidden desktop? → **Yes, by the agent**. Owner does no hands-on.
+- **E2-0457** (Release, store and docs, how) How many new guide screenshots? → **Four: Technique menu, Kit map, Lyrics window, Chord box window**. Guide stays readable.
+- **E2-0458** (Release, store and docs, how) Is the changelog written per task or at the end? → **At the end of the stage from the task list**. One text.
+- **E2-0459** (Release, store and docs, how) Are the tests count figures in docs updated? → **Only where docs name them**. SS-ED-STAGE2 names 495 tests; counts drift.
+- **E2-0460** (Release, store and docs, how) What is the live look at release? → **Open the probe song, apply each group's marks, save, reopen, look at the page, on the hidden desktop**. BRIEF live look rule.
+- **E2-0461** (GTR-001 Bends in detail, how) How high is a pre-bend offered? → **1/2, 1 and 1 1/2 tones (the common ones), others by the Point tool**. Common values keep the list short.
+- **E2-0462** (GTR-001 Bends in detail, how) On a 'Bend and release' what is the peak position inside the note? → **Half way through the note's length, fixed**. No extra slider.
+- **E2-0463** (GTR-001 Bends in detail, how) How long is the hold in 'Bend' (reaching the height and holding)? → **The bend rises in the first quarter of the note then holds**. Matches alphaTab's default bend points.
+- **E2-0464** (GTR-001 Bends in detail, how) Does a bend on a note shorter than 1/16 get refused? → **Yes, with the note length in the sentence**. A bend needs time to show and play.
+- **E2-0465** (GTR-001 Bends in detail, how) Does a bend work on a bass track? → **Yes, same limit rule**. Strings are strings.
+- **E2-0466** (GTR-001 Bends in detail, how) Does a bend work on a piano track? → **Refused with a sentence; no strings**. Existing technique tools need strings.
+- **E2-0467** (GTR-001 Bends in detail, how) Is the bend limit per track shown on the page? → **No, only in the roll's tool bar**. No extra display.
+- **E2-0468** (GTR-001 Bends in detail, how) Do bends and a slide on the same note exclude each other? → **Yes; the second replaces the first with a status line message**. Guitar Pro cannot play both clearly.
+- **E2-0469** (GTR-001 Bends in detail, how) Does a bend plus vibrato on the same note work? → **Yes**. Common: bend then vibrato.
+- **E2-0470** (GTR-001 Bends in detail, how) Is a bend written with a tie across a bar line kept on the tied notes? → **Only the first note carries the points; the tied notes show none**. Guitar Pro model.
+- **E2-0471** (GTR-001 Bends in detail, how) Which string numbers can a Technique menu bend be applied to? → **Any string of the track**. No restriction.
+- **E2-0472** (GTR-001 Bends in detail, how) Does the tab show the bend's target as text ('full') under the staff? → **As alphaTab draws it**. alphaTab.
+- **E2-0473** (GTR-001 Bends in detail, how) How does the existing 'Bend and vibrato' score tool relate to the new Bend menu line? → **They stay; the menu line is the guitar-named entry, the tool is the curve entry; the guide names both twins**. Existing twin rule in the guide.
+- **E2-0474** (GTR-001 Bends in detail, how) Is 'Remove bends' reachable from the Technique menu? → **Yes, as 'No bend'**. A mark with a clear off line.
+- **E2-0475** (GTR-001 Bends in detail, how) Is the live pitch of a bend heard when applied? → **The note plays once with the bend, if the preview setting is on**. Existing preview setting.
+- **E2-0476** (GTR-006 Whammy in detail, how) Which default height does 'Dive' have? → **Down 1 tone**. Common dive.
+- **E2-0477** (GTR-006 Whammy in detail, how) Does a whammy mark apply to the beat's length? → **Yes, the curve covers the whole beat, as the point list does**. Beat-level.
+- **E2-0478** (GTR-006 Whammy in detail, how) Does a whammy on the last beat of a bar continue into the next bar (continued whammy)? → **Yes, one 'Continue' choice, if the writer keeps it (probe)**. BeatEffects has IsContinuedWhammy.
+- **E2-0479** (GTR-006 Whammy in detail, how) What happens to a whammy mark when the beat is split? → **The first half keeps it; the second is plain**. Predictable.
+- **E2-0480** (GTR-006 Whammy in detail, how) Is the whammy shown in the roll as a pitch curve? → **Yes, as it is now**. Existing.
+- **E2-0481** (GTR-006 Whammy in detail, how) Does the whammy mark go to the MIDI file? → **Yes, as pitch wheel on the whole channel, with the existing channel warning**. Existing.
+- **E2-0482** (GTR-006 Whammy in detail, how) Is a 'Slackened string' offered? → **As 'Slack': a dip below pitch with no return**. GTR-006 names it.
+- **E2-0483** (GTR-008 / GTR-009 Slides in detail, how) Does a slide on the last note of a song or a track end work? → **Refused for shift and legato (no next note); allowed for out and in**. The tool's rule.
+- **E2-0484** (GTR-008 / GTR-009 Slides in detail, how) Is a slide from a note to the next bar's note allowed? → **Yes, same string**. Natural.
+- **E2-0485** (GTR-008 / GTR-009 Slides in detail, how) Does the slide's playback speed change? → **No; it is as written**. No extra switch.
+- **E2-0486** (GTR-008 / GTR-009 Slides in detail, how) Does the Technique menu show slide kinds as a sub-list? → **Yes: Shift slide, Legato slide, Slide in from below, Slide in from above, Slide out down, Slide out up, No slide**. Direct, matches the tool.
+- **E2-0487** (GTR-008 / GTR-009 Slides in detail, how) Does the menu line run at once with its own kind (no dialog)? → **Yes**. Each kind is a full choice.
+- **E2-0488** (GTR-012 Hammer-ons in detail, how) What is the menu line for hammer-on and pull-off called? → **Hammer-on/pull-off, as the tool is**. Same name.
+- **E2-0489** (GTR-012 Hammer-ons in detail, how) Does the tool also link a note to a note on a different string? → **Refused; one string only**. The guide says one string.
+- **E2-0490** (GTR-012 Hammer-ons in detail, how) Does the legato slur drawn by alphaTab show over the tab and staff? → **Yes**. alphaTab.
+- **E2-0491** (GTR-012 Hammer-ons in detail, how) Does 'Remove' exist for the link on a selection? → **Yes, running the tool again on a linked run takes it off**. As the other toggles.
+- **E2-0492** (GTR-013 / GTR-023 / GTR-024 Right-hand in detail, how) May tapping and a hammer-on be on the same beat? → **Yes**. Common technique.
+- **E2-0493** (GTR-013 / GTR-023 / GTR-024 Right-hand in detail, how) May a pick stroke and a strum on the same beat? → **Yes, strum direction and a pick stroke are separate fields**. alphaTab stores both.
+- **E2-0494** (GTR-013 / GTR-023 / GTR-024 Right-hand in detail, how) Does slap apply to a drum track? → **Refused**. Existing rule.
+- **E2-0495** (GTR-013 / GTR-023 / GTR-024 Right-hand in detail, how) How does the menu show a toggle state (a tick or a different wording)? → **The existing way: the line changes to its off wording, as 'Untie' does**. No new look.
+- **E2-0496** (GTR-013 / GTR-023 / GTR-024 Right-hand in detail, how) Is the whole technique menu greyed on a drum track except drum lines? → **Yes, drum lines show instead**. Context.
+- **E2-0497** (GTR-017 Harmonics in detail, how) What is the 'Pinch' harmonic's fret? → **The note's fret; the harmonic touch point is derived (12 above)**. Simplest.
+- **E2-0498** (GTR-017 Harmonics in detail, how) What does 'Tapped' harmonic ask? → **The tapped fret (touch point) in the dialog's Fret box**. Needs a number.
+- **E2-0499** (GTR-017 Harmonics in detail, how) What does 'Semi' harmonic do? → **Same as artificial with the touch point at the note's fret plus 12, if the writer stores it**. Probe first.
+- **E2-0500** (GTR-017 Harmonics in detail, how) Is 'Feedback' offered? → **Only if the writer stores it**. Probe.
+- **E2-0501** (GTR-017 Harmonics in detail, how) What does a harmonic do to the note's string and fret in Details? → **It shows the fretted position and says 'harmonic'**. Clear.
+- **E2-0502** (GTR-017 Harmonics in detail, how) Does changing the string of a harmonic note keep the harmonic? → **Yes if a place exists, else dropped and named**. Same as roll.
+- **E2-0503** (GTR-029 Fingering in detail, how) How is a fingering typed for a chord of three notes? → **Three digits in string order low to high in the dialog**. Quick.
+- **E2-0504** (GTR-029 Fingering in detail, how) May a fingering text be longer than one character? → **No; one character: 1 to 4, T, p, i, m, a, c, 0 or O**. Guitar Pro's finger set.
+- **E2-0505** (GTR-029 Fingering in detail, how) Does the fingering show in tab and the staff? → **As alphaTab draws it**. alphaTab.
+- **E2-0506** (Drums in detail, how) How is a drum hit's length chosen in the pane? → **By the same length buttons as notes (1/4 default); the staff shows the hit and the rest**. Existing.
+- **E2-0507** (Drums in detail, how) How is a drum hit's loudness chosen? → **By Velocity in Details and the existing velocity tools**. Existing.
+- **E2-0508** (Drums in detail, how) Does an accent on a drum hit work? → **Yes, the Accent line of the Technique menu works on drums**. Existing rule: Accent works on any track.
+- **E2-0509** (Drums in detail, how) Does Ghost note on a drum hit also lower the velocity? → **No; mark only**. As for guitar.
+- **E2-0510** (Drums in detail, how) Does Flam stay as a tool with a menu line on drum tracks? → **Yes**. Existing.
+- **E2-0511** (Drums in detail, how) How many hits may share one beat in a drum track? → **Up to 6, one per piece**. Realistic chord of hits.
+- **E2-0512** (Drums in detail, how) Can a hit sit on a tied note? → **No; drums do not tie; the tie button is refused on a drum track**. Drum hits are short.
+- **E2-0513** (Drums in detail, how) How are drum rests entered? → **The Rest button as for other tracks**. Same.
+- **E2-0514** (Drums in detail, how) Does Copy of drum bars to another drum track keep the pieces by name? → **Yes, by MIDI number then by name**. Safe.
+- **E2-0515** (Drums in detail, how) What happens when the target kit lacks a piece in a paste? → **Refused and the missing pieces are named**. Never lose music.
+- **E2-0516** (Drums in detail, how) Does the existing 'Remap pitches' tool work with the new kit pieces? → **Yes, their numbers join the list**. Same.
+- **E2-0517** (Drums in detail, how) Does 'Fill drum row' list the new pieces? → **Yes**. Same list.
+- **E2-0518** (Drums in detail, how) Does the Euclidean pattern's drum list list the new pieces? → **Yes, from the same list**. One source: DrumSounds.
+- **E2-0519** (Drums in detail, how) Does the Random pattern generator use the new pieces? → **Only the base 12; new pieces are chosen by hand**. Keeps old results the same for the same seed.
+- **E2-0520** (Drums in detail, how) How does the kit map show a piece used by notes? → **A 'used' count column**. Helpful before delete.
+- **E2-0521** (Drums in detail, how) Can a piece with hits in the song be deleted from the kit? → **Refused with the count**. No silent loss.
+- **E2-0522** (Drums in detail, how) Is the kit map reset to the default kit by one button? → **Yes, 'Standard kit'**. Safe return.
+- **E2-0523** (Drums in detail, how) Does the kit map change playback sound numbers immediately? → **Yes after OK**. Via the same MIDI writer.
+- **E2-0524** (Drums in detail, how) Does a song opened with a kit of 47 pieces show all pieces in the pane? → **Yes, in a scrolling pane**. No loss.
+- **E2-0525** (Drums in detail, how) Which kit pieces does the new drum track from the Add track dialog hold? → **The standard kit of 18 pieces**. Per earlier choice.
+- **E2-0526** (Lyrics in detail, how) How are accents on syllables (é) saved? → **As typed, tested in the reopen**. Names need accents.
+- **E2-0527** (Lyrics in detail, how) Does a hyphen at the end of a syllable join to the next in the page? → **As alphaTab draws a dash line**. alphaTab.
+- **E2-0528** (Lyrics in detail, how) Does the window show line numbers per bar? → **Yes, a 'bar' number on each typed line when typed with line breaks**. Helps start placement.
+- **E2-0529** (Lyrics in detail, how) Does a line break in the box mean a new bar? → **No; line breaks are only spaces**. Simple.
+- **E2-0530** (Lyrics in detail, how) What does 'From bar' default to? → **The bar at the cursor**. Natural.
+- **E2-0531** (Lyrics in detail, how) Does the window warn if the typed syllables exceed the notes until the end of the song? → **Yes, listing how many syllables are left over**. No silent loss.
+- **E2-0532** (Lyrics in detail, how) Does it matter if the selected track has two voices? → **Voice 1 only**. Voices are stage 3.
+- **E2-0533** (Lyrics in detail, how) Does clearing a verse reset only the chosen verse? → **Yes**. Clear.
+- **E2-0534** (Chord names and boxes in detail, how) How are slash chords (C/G) typed? → **As typed; BarChords reads them**. Existing parser.
+- **E2-0535** (Chord names and boxes in detail, how) What does the chord name list show in the dialog? → **A drop-down of the names already used in the song**. Quick reuse.
+- **E2-0536** (Chord names and boxes in detail, how) Does one chord name apply to several selected beats? → **Yes, the same name on each selected beat with notes**. Bulk.
+- **E2-0537** (Chord names and boxes in detail, how) Does 'Name from notes' exist (a name filled from the beat's notes)? → **Yes, one line, using the existing chord fit**. ChordFit exists.
+- **E2-0538** (Chord names and boxes in detail, how) How does 'Name from notes' behave when no chord fits? → **A plain sentence; nothing changes**. No guessing.
+- **E2-0539** (Chord names and boxes in detail, how) Is the box editor's grid limited by the instrument (bass 4 strings)? → **Yes, follows the track**. Same as TXT-021.
+- **E2-0540** (Chord names and boxes in detail, how) How are muted and open strings marked in the grid? → **Click above the nut cycles: none, open, muted**. TXT-017.
+- **E2-0541** (Chord names and boxes in detail, how) Does the chord box have its own 'Hear'? → **Yes**. Already answered shape; sound.
+- **E2-0542** (Chord names and boxes in detail, how) Where is a chord box's name taken from when the beat has no chord name? → **The window asks for a name first; empty is refused**. Guitar Pro boxes have names.
+- **E2-0543** (Chord names and boxes in detail, how) Does copying a chord box between tracks of different tunings keep dots? → **No, the box asks 'Tuning differs' and offers From notes only**. Wrong shapes mislead.
+- **E2-0544** (Chord names and boxes in detail, how) Does a chord box update when the same chord name's shape is edited elsewhere? → **No; each beat has its own box**. Simple.
+- **E2-0545** (Structure in detail, how) How are marker letters sorted in the Go to list? → **In song order**. Natural.
+- **E2-0546** (Structure in detail, how) Does the overview strip colour sections? → **No**. No new look.
+- **E2-0547** (Structure in detail, how) Can a marker be moved to another bar? → **Yes, 'Move marker' by editing its bar number in the dialog**. Simple.
+- **E2-0548** (Structure in detail, how) Can a jump be removed? → **Yes, 'None' in the dialog**. Same as ending.
+- **E2-0549** (Structure in detail, how) Does 'Insert bar before' on a bar with a jump keep the jump on its bar? → **Yes, it stays with the original bar**. Bar-bound.
+- **E2-0550** (Structure in detail, how) What do the sheets print for a jump? → **alphaTab's words**. Existing.
+- **E2-0551** (Structure in detail, how) Is a repeat plus jump in the same bar checked by CheckRepeats for loops? → **Yes, a loop that never ends is refused**. Unfolding must end.
+- **E2-0552** (Structure in detail, how) Does the Editor play with jumps from the cursor? → **Yes, playback follows jumps**. Playback unfolds.
+- **E2-0553** (Structure in detail, how) What does 'Play from bar' do with jumps? → **Starts at the bar and follows later jumps**. Natural.
+- **E2-0554** (Structure in detail, how) Is the splitter's section detection affected by edited markers? → **Yes, runs read the markers as before**. One source.
+- **E2-0555** (Structure in detail, how) Does the Details panel show the marker of the bar under the cursor? → **Yes, a read-only line 'Section'**. Context.
+- **E2-0556** (Structure in detail, how) Is a marker allowed on a bar inside an ending? → **Yes**. Allowed.
+- **E2-0557** (Order inside the groups, when) In the guitar group, which marks are built first? → **Bends and releases, then vibrato, harmonics, hammer-ons, then the touch marks, then whammy, then fingering**. Most used and most complex first so the writer probe tests the hard ones early.
+- **E2-0558** (Order inside the groups, when) In the drum group, which part comes first? → **The kit map and its saved kits, then entry on the staff, then the hi-hat states, then sticking**. Entry depends on the kit map's lines.
+- **E2-0559** (Order inside the groups, when) In the structure group, which part comes first? → **Section markers, then jumps, then rehearsal renumbering and Duplicate section**. Jumps need markers as targets.
+- **E2-0560** (Order inside the groups, when) In the text group, which part comes first? → **Free text, chord names, chord boxes, then lyrics**. Boxes build on names; lyrics are the largest.
+- **E2-0561** (Order inside the groups, when) Does song information come before or after the other groups? → **First among the non-guitar groups; it is small and the sheets use it**. Small and independent.
+- **E2-0562** (Order inside the groups, when) Which guitar mark is the last built? → **Whammy bar, because its writer fit is least sure**. Time for the writer probe to show results.
+- **E2-0563** (Order inside the groups, when) Is the chord box editor built before lyrics even though lyrics are used more? → **Yes; the owner's order in EDITOR-FEATURES names chord names and boxes before lyrics**. Order as the row list.
+- **E2-0564** (Order inside the groups, when) May two groups be built in parallel by two agents? → **Yes, up to the PC's 2 heavy slots, if they touch different files**. Machine rule.
+- **E2-0565** (Settings and saved items, what) Does stage 2 add a page or section in the Settings window? → **One small 'New song' group for the SET-010 prefill; nothing else**. Lean.
+- **E2-0566** (Settings and saved items, what) Is the last Technique tool dialog's choice remembered? → **Yes, in tool-settings.json like all tools**. Existing rule.
+- **E2-0567** (Settings and saved items, what) Are saved kits and chord box shapes listed in the Settings page's saved items? → **Kits yes, with My scales and My tunings; boxes are per song**. Kits are reusable, boxes follow the song.
+- **E2-0568** (Settings and saved items, what) Are saved lyrics texts kept after the window closes? → **No; the song holds them**. Song data.
+- **E2-0569** (Settings and saved items, how) Is there a user-visible list of chord shapes the box editor suggests? → **No; it is a fixed built-in table**. Lean.
+- **E2-0570** (Quality and checks, how) Does every new command refuse a song with an unplayable note after the mark? → **Yes, through the existing bar rules before accepting**. The song never holds an invalid bar.
+- **E2-0571** (Quality and checks, how) Are pitch results of transpose and retune checked note by note after marks exist? → **Yes, in the existing 'every pitch change verified' tests, with the probe song**. Pitch must stay 100% correct.
+- **E2-0572** (Quality and checks, how) Does a test cover a harmonic after Retune to Drop D? → **Yes**. Edge case.
+- **E2-0573** (Quality and checks, how) Does a test cover Transpose with a bend on the highest string? → **Yes**. Edge case.
+- **E2-0574** (Quality and checks, how) What is the timing test budget for the new tests? → **Each test file under 2 seconds on this PC**. Suite stays fast (Find_LargeSongIsFast noted).
+- **E2-0575** (Quality and checks, how) Do tests pin the time zone and culture? → **Yes, as existing tests do**. Global rule.
+- **E2-0576** (Quality and checks, how) Are warnings treated as errors for new code? → **Yes**. Directory.Build.props.
+- **E2-0577** (Quality and checks, how) Do packages stay locked with no additions? → **Yes, no new package**. BRIEF owner rule.
+- **E2-0578** (Quality and checks, how) Is any new font needed for symbols? → **No; alphaTab's own music font is already used**. No package.
+- **E2-0579** (Accessibility and text, what) Can every stage 2 action be done with the keyboard only? → **Yes, through the menus and the Find a tool box**. Existing rule: every action is in a menu.
+- **E2-0580** (Accessibility and text, what) Can the chord box grid be used with the keyboard? → **Yes, arrow keys move the cell and Space toggles a dot**. Accessible.
+- **E2-0581** (Accessibility and text, what) Does the Kit map list work with the keyboard? → **Yes, as a normal list with editable cells**. Accessible.
+- **E2-0582** (Accessibility and text, how) Do the new windows remember their size and place? → **Yes, as WindowPlacementKeeper does for the others**. Existing.
+- **E2-0583** (What is out of stage 2, what) Are multi-voice drum notation, stems and beaming in stage 2? → **No; stage 3**. Voices and beaming are stage 3.
+- **E2-0584** (What is out of stage 2, what) Are dynamics marks (pp, ff, hairpins) in stage 2? → **No; stage 3; velocity tools stay**. Expression rows are stage 3.
+- **E2-0585** (What is out of stage 2, what) Are ornaments (trills as marks, mordents, turns) in stage 2? → **Only the trill tool that exists; others stage 3**. Expression stage 3.
+- **E2-0586** (What is out of stage 2, what) Are fermatas in stage 2? → **No; stage 3**. Per checklist.
+- **E2-0587** (What is out of stage 2, what) Are tablature-only symbols for a 7 or 8 string guitar changed? → **No; they are drawn as for 6 strings**. Existing tunings window handles strings.
+- **E2-0588** (What is out of stage 2, when) Which later stage picks up the display detail rows that stage 2 skips (GTR-005, GTR-010, LAY-026, LAY-031, LAY-035)? → **Stage 3, as the checklist says for the LAY rows; the GTR display rows are not built**. Layout is stage 3.
+- **E2-0589** (Guide and in-app help, how) Where does the guide describe the Technique menu? → **In 'Enter notes' as a new part 'Marks on notes', and the roll chapter points to it**. Marks are note entry.
+- **E2-0590** (Guide and in-app help, how) Where does the guide describe drums? → **In the Percussion pane bullet and a new 'Drums' part after Enter notes**. Editor-first.
+- **E2-0591** (Guide and in-app help, how) Where does the guide describe lyrics and chords? → **A new part 'Lyrics, chord names and texts' after Tracks, bars and repeats**. Editor-first.
+- **E2-0592** (Guide and in-app help, how) Are the existing roll chapter sentences ('Accent and Staccato stay lines of the right-click menu') updated? → **Yes, they follow the new Technique submenu**. Docs follow change.
+- **E2-0593** (Guide and in-app help, how) Is the in-app help (F1) the same text as the guide? → **Yes, one source**. Existing.
+- **E2-0594** (Guide and in-app help, how) Does the 'What a Guitar Pro save keeps' list name any stage 2 mark? → **Only those the probe shows rounded**. Honest limits.
+
+## Editor stage 3
+
+- **E3-0001** (Stage 3 scope, what) Which of the 182 stage 3 rows are built, given that EXP-018 moved to the SS-TL tools? → **All 181 left rows, in the order of the build tasks**. The owner asked for every stage 3 feature; the task says all 182 less the moved row.
+- **E3-0002** (Stage 3 split, when) How is stage 3 cut into build tasks of at most 300 changed lines? → **By area: voices, marks, bars and clefs, rhythm, tracks and parts, page layout, text and styles, files and print**. Areas share code and tests, so each task stays testable alone.
+- **E3-0003** (Stage 3 order, when) In which order are the areas built? → **Voices, marks, bars and clefs, rhythm and beams, tracks and parts, layout, text and styles, export and print**. Layout and print show every earlier notation, so they come last.
+- **E3-0004** (Stage 3 release, when) Which release carries stage 3? → **Its own release after stage 2 (2.8.0)**. See PG-0001: 2.6.0 ships the audit fixes alone; each later item gets its own release.
+- **E3-0005** (Stage 3 writer gaps, how) What happens when alphaTab's writer cannot store a stage 3 feature in a .gp file? → **It is reported to the owner before building and the row waits**. The owner rule: report before building.
+- **E3-0006** (Stage 3 writer check, how) When is each row checked for whether the writer stores it? → **First, by a save-and-reopen test written before the feature**. A reopen test is the only proof that the file really keeps it.
+- **E3-0007** (Stage 3 tests, how) What is the minimum test of every row? → **Make the change, save as .gp, reopen, compare, plus undo and redo**. FR-001 asks for a save-and-reopen test for every row.
+- **E3-0008** (Stage 3 full suite, when) When does the full suite run during Editor stage 3? → **Once at the end of stage 3**. Owner rule: scoped tests per task, full suite once at the end of a stage.
+- **E3-0009** (Stage 3 live look, when) When is the live look on a hidden desktop done? → **Once per area after its tasks, and again at release**. Layout and print bugs show only on screen; one look per area catches them early.
+- **E3-0010** (Stage 3 guide, how) When does the user guide get the new sections? → **In the same task that builds the feature**. Global rule: docs change with the code.
+- **E3-0011** (Stage 3 menus, how) Where do new commands go in the Editor? → **Into the existing File, Edit, Bar, Track and View menus; no new menu**. Lean app: reuse the menus the Editor has (EditorMenuBar).
+- **E3-0012** (Stage 3 keys, how) How are keys given to the new commands? → **Only the few used every day get a key; the key list and guide show them**. Most stage 3 commands are set once, so menu access is enough.
+- **E3-0013** (Stage 3 rows needing a dialog, how) How does a command with several settings open? → **In the existing tool dialog style with one … line in the menu**. The tool dialog already shows changes live and cancels cleanly.
+- **E3-0014** (Stage 3 saved settings, how) Where are layout choices of a song kept? → **In the .gp file wherever alphaTab stores them; the rest in the settings file as defaults**. Save in .gp whatever the writer can store.
+- **E3-0015** (Stage 3 effort per row, what) Does every row get a menu line, or are rows with no real use skipped? → **Rows with no use for guitar songs are reported to the owner and skipped**. A skipped row must be reported, not hidden.
+- **E3-0016** (Stage 3 stage 2 overlap, what) How are stage 3 rows that need a stage 2 feature handled (for example hairpins with let ring lines)? → **They wait until the stage 2 feature is built**. Stage 2 comes first; no duplicated code.
+- **E3-0017** (Stage 3 demo edition, what) Does the free Demo edition get stage 3 features? → **Yes, the Demo has the same editor; only saved songs per run are limited**. The Demo differs only by its song limit today.
+- **E3-0018** (Stage 3 performance, how) What is the speed limit for a page redraw after any stage 3 change on a 100-bar song? → **The same as today's redraw; no row may make it slower than 10 percent**. The SS-PERF tasks protect the Editor's speed; stage 3 must not undo them.
+- **E3-0019** (Stage 3 old files, how) How do songs saved before stage 3 open after it? → **Unchanged and note by note the same**. Pitch correctness is a hard rule.
+- **E3-0020** (Stage 3 pitch safety, how) How is pitch kept right when clef, octave line, concert pitch or enharmonic spelling changes? → **A test checks every sounding note before and after, as the batch tools do**. A changed display must never change sound; the batch verifier already does this note by note.
+- **E3-0021** (VOI-001 Four voices, what) How many voices per staff does the Editor allow? → **Four, as in the research**. The row says four; alphaTab stores four voices per bar.
+- **E3-0022** (VOI-001 Voice stems, how) How are the stems of voices shown together? → **Voices 1 and 3 up, 2 and 4 down, as alphaTab draws them**. alphaTab's layout does this without extra work.
+- **E3-0023** (VOI-001 Voice entry first step, how) How does a second voice start in a bar today? → **The existing second-voice command is kept and gets a menu line and a key**. AddSecondVoiceCommand exists but only the polyrhythm tool calls it.
+- **E3-0024** (VOI-001 Add voice scope, what) Where does Add voice work? → **On the selected bars of one track**. The command already works on a start position and a bar count.
+- **E3-0025** (VOI-001 New voice content, what) What does a new voice contain? → **Rests for the whole bar**. The command fills the new voice with rests today.
+- **E3-0026** (VOI-001 Voice limit message, how) What does the Editor say when a fifth voice is asked for? → **A plain line saying a staff has at most four voices**. Refusals use plain sentences in the existing tools.
+- **E3-0027** (VOI-001 Voice per bar, what) May a bar have fewer voices than its neighbour? → **Yes, each bar has what it needs**. The Bar model allows different voice counts.
+- **E3-0028** (VOI-002 Voice colours, what) Are notes of different voices drawn in different colours? → **Yes, four fixed colours that suit both themes**. A look is one named choice, not four colour pickers.
+- **E3-0029** (VOI-002 Voice colour switch, how) Can the voice colours be switched off? → **One View menu line, Colour voices, on by default**. One switch only, since the row asks for colours, not for four.
+- **E3-0030** (VOI-002 Voice colour print, how) Do voice colours print in the PDF sheets? → **No, print stays black**. Practice sheets are printed black.
+- **E3-0031** (VOI-002 Voice buttons 3 and 4, what) Does the Editor show buttons for voices three and four? → **One voice box in the toolbar showing voices 1 to 4 when the bar has them**. Hiding unused voices keeps the bar lean.
+- **E3-0032** (VOI-002 Colour list advanced, what) Does CUS-016 (advanced options for voice colours) get its own settings page? → **No, the colours are fixed**. Lean rule: no extra sliders or switches unless asked.
+- **E3-0033** (VOI-003 Active voice, how) How is the active voice chosen during note entry? → **Keys Ctrl+Alt+1 to 4, shown in the toolbar voice box**. The voice box needs one key set; the choice is checked against the existing key list first.
+- **E3-0034** (VOI-003 Cursor colour, how) Does the entry cursor take the voice's colour? → **Yes**. The row asks for it and it costs one line.
+- **E3-0035** (VOI-003 Voice on tab, how) How does voice choice work when entering on the tab staff? → **The same active voice as on the staff**. Staff and tab are equals in stage 1.
+- **E3-0036** (VOI-003 Voice kept, how) Is the active voice kept when the cursor moves to another bar? → **Yes, until another voice is chosen**. Less retyping for the user.
+- **E3-0037** (VOI-003 Entry into empty voice, what) What happens when a note is entered in a voice the bar does not have yet? → **The voice is created with rests, then the note is entered**. Matches the second-voice command and saves a step.
+- **E3-0038** (VOI-004 Move to voice, how) How are selected notes moved to another voice? → **Edit menu: Move to voice, then 1 to 4**. Menu plus keys, with no new mouse gesture.
+- **E3-0039** (VOI-004 Move rests, what) When notes move, what happens to the beat they left? → **A rest of the same length stays**. Keeps each voice's bar length full.
+- **E3-0040** (VOI-004 Move collision, what) What happens when the target voice already has notes at that time? → **The move is refused with a plain sentence**. No silent loss of notes.
+- **E3-0041** (VOI-004 Cursor to voice, how) Does the cursor-to-voice command exist apart from the entry voice choice? → **No, it is the same as choosing the active voice**. Both rows end in the same state, so one command.
+- **E3-0042** (VOI-004 Move with tie, what) How are tied notes moved to another voice? → **The whole tie chain moves together**. A cut tie would change the sound.
+- **E3-0043** (VOI-005 Copy voice, how) How does copying one voice into another over a range work? → **One Edit line: Copy voice to… with from, to, first bar and last bar in a dialog**. The tool dialog style handles four plain fields.
+- **E3-0044** (VOI-005 Swap voices, how) Is swap a separate command? → **A choice in the same dialog: Copy or Swap**. One dialog, one new look.
+- **E3-0045** (VOI-005 Copy replaces, what) Does Copy voice replace what the target already holds? → **Yes, after one undo-able step**. Undo already makes it safe.
+- **E3-0046** (VOI-006 Voice lock, how) How is one voice edited with the others faded? → **View menu line, Edit one voice: the active voice is drawn full, the others faded and not clickable**. The piano roll already draws other voices faintly; the score gets the same.
+- **E3-0047** (VOI-006 Default edit scope, what) Which voices do edits touch when no lock is on? → **The voice that is active**. Selection and voice are then predictable.
+- **E3-0048** (VOI-006 Roll and voices, what) Should the piano roll also edit voices 2 to 4? → **Yes, it follows the active voice**. The guide says the roll edits voice 1 only; the active voice removes the limit.
+- **E3-0049** (VOI-007 Hide empty rests, what) Which rests of other voices can be hidden? → **Rests that fill a whole bar in voices 2 to 4**. Matches the sheets' Hide extra voice option.
+- **E3-0050** (VOI-007 Delete versus hide, how) Does the row hide or delete those rests? → **Both are offered: Hide stays in the file, Delete removes the voice**. Hidden rests can come back, deleted voices cannot but are cleaner.
+- **E3-0051** (VOI-007 Hide on screen and print, what) Is the Editor's hiding the same switch as the sheets' Hide extra voice? → **Separate: Editor on in View, sheets keep their own setting**. EditorSettings and SheetSettings are already separate for empty staves.
+- **E3-0052** (VOI-008 Rest positions, what) How are rests of different voices placed? → **By alphaTab's automatic rule; no hand moves**. Hand offsets belong with the design mode of LAY-059.
+- **E3-0053** (VOI-008 Merge matching rests, what) When both voices rest together, is one rest drawn? → **Yes, by default**. Standard engraving; LAY-050 asks the same.
+- **E3-0054** (VOI-009 Shared stems, what) How are simultaneous voices that share a stem direction shown? → **Combined when the rhythm matches, as alphaTab does**. No extra switch; alphaTab decides.
+- **E3-0055** (VOI-010 Shared notehead, what) Can notes of two voices share one notehead? → **Only when pitch and length match, automatically**. Automatic keeps the menus lean.
+- **E3-0056** (VOI-011 Voice dynamics, what) Can voices on one beat carry different dynamics? → **Yes, a dynamic belongs to the beat of its own voice**. alphaTab beats keep their own dynamics.
+- **E3-0057** (VOI-011 Dynamic scope, how) How is the scope chosen (one voice, all voices, whole staff)? → **One word choice in the dynamics dialog: This voice, All voices of the staff**. A simple two-way choice is enough.
+- **E3-0058** (FIL-024 Split overlapping notes, how) When a MIDI or MusicXML file is opened, are overlapping notes split into voices automatically? → **Never automatically; an Edit command Split into voices does it on the selection**. Opening must stay note by note the same as today.
+- **E3-0059** (FIL-024 Split rule, what) By which rule does the split put notes in voices? → **By time: notes that overlap but do not start together go to a new voice**. Time overlap is the one reading that keeps sound the same.
+- **E3-0060** (EDT-023 Merge tracks to voices, what) Which stage 3 command merges tracks into voices of one staff? → **Track menu: Merge as voices… for chosen tracks into the first one**. The existing merge operation joins tracks; this puts them in voices.
+- **E3-0061** (EDT-023 Merge voices, what) How are several voices merged into one? → **Notes of the same time become chords, longer notes stay; a warning shows what could not be joined**. Chords keep every note sounding.
+- **E3-0062** (EDT-024 Split to staves, how) How are voices or chords split into separate staves? → **A dialog: Split voices into tracks or Split chord by pitch into two tracks**. SplitByPitchOperation exists; this adds a split by voice.
+- **E3-0063** (EDT-024 Target staves, what) Who picks the target staves? → **The program counts them and names the new tracks; the owner renames them**. The row allows counting; fewer choices.
+- **E3-0064** (EXP-010 Dynamics set, what) Which dynamic marks can be set? → **ppp, pp, p, mp, mf, f, ff, fff**. The row names triple piano to triple forte; alphaTab stores these eight.
+- **E3-0065** (EXP-010 Dynamics entry, how) How is a dynamic put on a note? → **Edit menu: Dynamics with a list of eight, plus keys for the common ones**. A menu list is the lean way.
+- **E3-0066** (EXP-010 Dynamics and sound, what) Does a dynamic mark change the sound of the notes? → **Yes, as Guitar Pro does: it sets the velocity until the next mark**. The reader already turns dynamics into velocity (VelocityCommands).
+- **E3-0067** (EXP-010 Dynamics with velocity, what) What happens when a note already has an exact velocity? → **The exact velocity wins; the mark is shown but does not override**. Existing tools keep exact velocities; no silent change.
+- **E3-0068** (EXP-010 Replace or remove, how) How is a mark changed or removed? → **Choosing another mark replaces it; None removes it**. One list does both.
+- **E3-0069** (EXP-010 Custom dynamic text, what) Does the row's custom text get built? → **No; the writer stores the eight marks only**. Custom wording would not survive saving as .gp, so the owner is told.
+- **E3-0070** (EXP-011 Hairpins, how) How is a crescendo or diminuendo hairpin added? → **Select notes, Edit menu: Crescendo or Diminuendo**. Selection plus menu fits the existing tools.
+- **E3-0071** (EXP-011 Hairpin storage, what) Can the .gp file keep a hairpin? → **Yes as crescendo and decrescendo beat marks, from beat to beat**. alphaTab beats carry a crescendo kind; the writer is to be tested first.
+- **E3-0072** (EXP-011 Hairpin sound, what) Does a hairpin change loudness while playing? → **Yes, a smooth change over its beats**. Matches what players expect.
+- **E3-0073** (EXP-011 Hairpin chain, what) May hairpins be chained one after another? → **Yes**. The row asks for chaining.
+- **E3-0074** (EXP-011 Hairpin shape, what) Does the row's shape editing (handles) get built? → **No; hairpins are drawn by the layout**. The writer cannot keep hand shapes; avoid sliders.
+- **E3-0075** (EXP-012 Dynamic placement, what) Where are dynamics drawn? → **Below the staff by default, kept clear of barlines by the layout**. Standard; no extra setting.
+- **E3-0076** (EXP-012 Expression text, what) Does expression text (for example dolce) get built? → **As text on a beat, using the free text of stage 2**. Stage 2 builds free text; reuse it.
+- **E3-0077** (EXP-003 Anchors, what) Are hooks to rhythm anchor points built? → **No; marks attach to beats**. Guitar Pro attaches marks to beats; extra anchors add UI for no saved result.
+- **E3-0078** (EXP-004 Line ends, what) Do the row's line ends (diagonal, staff attachment) get built? → **No; lines are drawn by the layout**. The writer stores no line geometry.
+- **E3-0079** (EXP-005 Custom lines, what) Is a custom line with arrows and bracket text built? → **No, only the lines of this stage (octave, hairpin)**. The writer has no free line type.
+- **E3-0080** (EXP-007 Octave lines, how) How are 8va and 8vb lines added? → **Select notes, Edit menu: 8va above or 8vb below, plus 15ma and 15mb**. Four lines cover the row.
+- **E3-0081** (EXP-007 Octave sound, what) Does an octave line change the sound? → **No; it changes the written height only, as in Guitar Pro**. Notes store their real pitch, so the line only changes the display.
+- **E3-0082** (EXP-007 Octave pitch safety, how) How is the staff height shown under an octave line? → **Notes are drawn an octave lower or higher under the line; a test checks the sound is unchanged**. Display changes must not change sound.
+- **E3-0083** (EXP-008 Range symbol, what) Is the lowest and highest note range symbol built? → **No; the track's info line shows the range as text**. The piano roll already shows ranges; no new drawing for a rare mark.
+- **E3-0084** (EXP-013 Slurs, how) How are slurs added? → **Select two or more notes, Edit menu: Slur, same line to remove**. One toggle line.
+- **E3-0085** (EXP-013 Slur storage, what) How does a slur reach the .gp file? → **As a slur on its first and last beat, which alphaTab stores**. alphaTab has beat slurs; writer test first.
+- **E3-0086** (EXP-013 Slur existing, what) What happens to slurs already read from songs? → **They are shown and kept when saving**. The row says the app reads slurs; saving must keep them.
+- **E3-0087** (EXP-013 Slur flip, what) Can a slur be flipped over or under? → **No, the layout decides**. Hand shaping is not stored.
+- **E3-0088** (EXP-013 Slur across voices, what) Can a slur join notes of different voices or staves? → **No, one voice only**. alphaTab slurs run between beats of one voice.
+- **E3-0089** (EXP-013 Slur sound, what) Do slurs change playing? → **No, only drawing**. Guitar Pro plays hammer-ons only with the technique, not with a slur.
+- **E3-0090** (EXP-014 Tie ends, what) Is the tie end placement built? → **No; the layout places them**. Layout detail with no saved result.
+- **E3-0091** (EXP-015 Ties across repeats, what) Can ties and slurs cross a repeat or jump? → **Ties across repeats yes, as the format allows; partial ties no**. The file carries real ties only.
+- **E3-0092** (EXP-016 Fermata, how) How is a fermata set? → **Edit menu: Fermata, with short, medium, long**. alphaTab stores three lengths.
+- **E3-0093** (EXP-016 Fermata target, what) Where can a fermata sit? → **On a beat (note or rest), not on a barline**. alphaTab stores fermatas on beats; a barline fermata would not save.
+- **E3-0094** (EXP-016 Fermata sound, what) Does a fermata hold the time while playing? → **Yes, by the length chosen**. Guitar Pro does; alphaTab plays it.
+- **E3-0095** (EXP-017 Breath mark, what) Is a breath mark or caesura built? → **No; the writer has no such mark**. Report to the owner before building if the writer has none.
+- **E3-0096** (EXP-019 Ornaments, what) Which ornaments are built: turn, inverted turn, upper and lower mordent? → **None until the owner is told the writer cannot store them**. Not stored by the writer as far as known; the owner is told first.
+- **E3-0097** (EXP-019 Ornament options, what) Are interval and accidental choices for ornaments built? → **No**. No stored result.
+- **E3-0098** (EXP-022 Tremolo, what) Is a tremolo between two notes built? → **Not as a pair; tremolo picking from stage 2 covers single notes**. The writer stores tremolo picking per note.
+- **E3-0099** (EXP-023 Symbol library, what) Is a library of music symbols built? → **No, only the named marks of stages 2 and 3**. The writer cannot store free symbols.
+- **E3-0100** (EXP-024 Pedal lines, what) Are sustain and sostenuto pedal lines built? → **No; guitar and bass songs have no pedal**. Not in the writer; none of this app's targets need it.
+- **E3-0101** (EXP-001 Courtesy accidentals, how) How are courtesy accidentals added? → **Per note: Edit menu, Show accidental**. One toggle covers EXP-001 and RHY-021.
+- **E3-0102** (EXP-001 Brackets, what) Are brackets around accidentals built? → **Yes, as a third state of the same line: none, shown, in brackets**. Three states in one line is lean.
+- **E3-0103** (EXP-001 RHY-021 same, what) Is RHY-021 courtesy accidentals built apart from EXP-001? → **No, one command serves both rows**. Same feature in two lists.
+- **E3-0104** (Dynamics print, how) Do dynamics and hairpins print in the PDF sheets? → **Yes, always**. LAY-033 is a show-hide choice; printing marks is the default.
+- **E3-0105** (Dynamics on tab, what) Do dynamics show on the tab staff? → **On the standard staff only**. The usual look.
+- **E3-0106** (Marks undo, how) Do all stage 3 mark commands undo and redo in one step each? → **Yes, one step each, whatever the range**. Stage 1 set one undo step per command.
+- **E3-0107** (Marks copy, what) Are dynamics, slurs and fermatas copied with the notes? → **Yes, they are part of the beat and note**. Matches how notes are copied today.
+- **E3-0108** (Marks delete, what) What happens to a slur when one of its notes is deleted? → **The slur end moves to the nearest note; no slur points to nothing**. A slur must never point to nothing; the ends are checked.
+- **E3-0109** (Marks selection, how) How is a mark removed? → **Select the notes; the same menu line clears marks of that kind in the selection**. The Editor selects notes and beats; marks are not selection targets today.
+- **E3-0110** (Marks hover, how) Does a mark show its name on hover? → **Yes, one short tip**. The Editor already shows tips.
+- **E3-0111** (EDT-022 Duplicate by drag, what) Is duplicating hairpins by modifier drag built? → **No; copy and paste do it**. No mouse drag for marks in this stage.
+- **E3-0112** (Marks guide, how) Where does the guide explain the marks? → **One new section, Marks, with a table of all of them**. One place to find them.
+- **E3-0113** (Marks tests, how) What does the mark test check besides reopening? → **Each mark on the first, a middle and the last note, and on a note in a second voice**. Edges are where bugs hide.
+- **E3-0114** (Marks test songs, how) Which songs are test material? → **Small generated songs in the test project, never a real song**. input/ stays untouched.
+- **E3-0115** (BAR-021 Start clef, how) How is a track's starting clef chosen? → **Track menu: Clef with treble, bass, alto, tenor**. Bar objects already carry Clef and ClefOttava (BarCommands copies them).
+- **E3-0116** (BAR-021 Clef octave shift, what) Which octave shifts go with a clef? → **None, 8vb or 8va only for treble, as guitar uses**. alphaTab stores ClefOttava; guitar music needs the treble 8vb only.
+- **E3-0117** (BAR-021 Default clef, what) What clef does a new track get? → **Guitar and bass: treble 8vb and bass; keyboard: treble; drums: neutral**. Matches how the instruments are written.
+- **E3-0118** (BAR-021 Clef and pitch, how) Does changing a clef change the sound? → **Never; only the staff drawing changes**. Pitch safety.
+- **E3-0119** (BAR-022 Clef change in song, how) How is a clef change added in the middle of a song? → **Bar menu: Change clef at this bar; Same line to remove**. alphaTab stores clefs per bar, not per note.
+- **E3-0120** (BAR-022 Clef at note, what) Does the row's change at a note, not only a bar, get built? → **No, only at a bar start**. The file keeps clefs per bar.
+- **E3-0121** (BAR-022 Keep sounding pitch, what) Does a clef change keep the sounding pitch? → **Always; notes move on the staff but not in sound**. The only choice that leaves songs correct.
+- **E3-0122** (BAR-023 Clef repeats, what) Are clefs repeated at each line start? → **Yes, always, as Guitar Pro shows it**. No new switch.
+- **E3-0123** (BAR-023 Courtesy clefs, what) Are courtesy clefs built? → **No, not stored by the writer**. Would not survive saving.
+- **E3-0124** (BAR-020 Key mode, what) Which key modes can be set? → **Major and minor only, as .gp stores**. alphaTab key signature type is major or minor.
+- **E3-0125** (BAR-020 Key mode and C/Am rule, how) How does the key rule C/Am apply to a mode choice? → **Unchanged: the key stays C or Am, modes are not built**. The owner rule (key rule C/Am) stays.
+- **E3-0126** (BAR-017 Local key, what) Is a key signature for a single staff built? → **No; keys are for the whole track from the bar they start**. alphaTab keys belong to the bar, not to a staff.
+- **E3-0127** (BAR-018 Open key, what) Is an atonal or open key built? → **No**. The writer stores no atonal key.
+- **E3-0128** (BAR-019 Key and transposing, what) Are key signatures entered at sounding pitch for transposing instruments? → **Written key shown from the track's transposition; entry is always written key**. One way avoids a second mode.
+- **E3-0129** (BAR-016 Key visibility, what) Can key signatures be hidden on a staff? → **No; key shows on every line start**. Saves a setting with no stored result.
+- **E3-0130** (BAR-013 Courtesy signatures, what) Are courtesy time and key signatures and cancelling signs built? → **No; layout decides**. Not stored.
+- **E3-0131** (BAR-010 Custom signatures, what) Does the Editor offer custom time signatures with any numerator and denominator? → **Yes: numerator 1 to 32, denominator 1, 2, 4, 8, 16, 32**. The row says create custom signatures; ranges follow alphaTab.
+- **E3-0132** (BAR-010 Save for reuse, what) Are custom signatures saved for reuse? → **No; the time signature box remembers the last five**. A saved list adds a store file for a small gain.
+- **E3-0133** (BAR-011 Local time signature, what) Is a time signature for one staff only built? → **No; it is for all tracks of a bar**. alphaTab time signatures belong to the master bar.
+- **E3-0134** (BAR-011 Grouping, what) Is beam grouping saved with a time signature? → **Not stored by the writer, so no**. Would be lost on saving.
+- **E3-0135** (BAR-012 Common and cut time, how) Are common and cut time symbols built? → **Shown automatically for 4/4 and 2/2**. alphaTab shows a common-time symbol through a style, not per bar.
+- **E3-0136** (BAR-012 Custom time text, what) Are custom texts instead of numbers built? → **No**. Not stored.
+- **E3-0137** (BAR-014 Change position, what) Can clef, key or time changes go before or after a repeat sign? → **No; they follow the bar they belong to**. Not stored.
+- **E3-0138** (BAR-025 Pickup, how) How is a pickup bar made? → **Bar menu: Pickup bar sets the first bar's length in beats**. The model has an anacrusis flag (IsAnacrusis); one command serves a new or an existing song.
+- **E3-0139** (BAR-025 Pickup length, what) What lengths does a pickup bar allow? → **Any length shorter than the time signature, in 1/16 steps**. Real pickups are often 1/8 or 1/16.
+- **E3-0140** (BAR-025 Pickup from a full bar, what) When a full bar is made a pickup, what happens to the notes after its length? → **They are cut off after a plain question showing what is lost**. Never cut notes silently.
+- **E3-0141** (BAR-025 Pickup in New song, how) Does the New song window get a pickup field? → **Yes, one field under Time signature: Pickup in 1/16, 0 for none**. The row says when creating a song.
+- **E3-0142** (BAR-025 Pickup and repeats, what) Does a pickup bar count as bar 1? → **No, bar numbering starts at the first full bar**. Matches Guitar Pro.
+- **E3-0143** (BAR-025 Pickup undo, how) Does removing a pickup bar restore the full bar? → **Yes, it is a mark; the bar's rests are completed**. Predictable.
+- **E3-0144** (BAR-026 Bar length free, what) Is a free bar length built? → **No, but a bar may have any time signature**. The writer stores no free time.
+- **E3-0145** (BAR-026 Hide time signature, what) Can a time signature be hidden? → **No, the writer cannot keep it**. Not stored.
+- **E3-0146** (BAR-028 Hide bar, what) Is hiding one bar on a chosen staff built? → **No; use Hide empty staves for whole lines**. The writer has no hidden bar.
+- **E3-0147** (BAR-029 Bar numbers, how) Are bar numbers shown? → **On every bar, small, above the staff; View menu line to hide**. The most useful for practice; one switch.
+- **E3-0148** (BAR-029 Number offset, what) Can bars be left out of the count or numbering offset? → **No, bar numbers are always 1 to N (pickup excluded)**. Not stored.
+- **E3-0149** (BAR-029 Bar numbers print, what) Do bar numbers print on the sheets? → **Yes, same setting as the Editor**. Fewer settings.
+- **E3-0150** (BAR-030 Barline types, what) Which barline types can be set? → **Normal, double, final, as the format stores**. Writer stores only these.
+- **E3-0151** (BAR-030 Barline entry, how) How is a barline type set? → **Bar menu: Barline: Normal, Double, Final**. The same menu.
+- **E3-0152** (BAR-030 Barline key change, what) Is a double barline added at key changes? → **No; the Editor leaves bars as set**. No hidden changes.
+- **E3-0153** (BAR-031 Visual barline, what) Is a barline in the middle of a bar built? → **No**. Not stored.
+- **E3-0154** (BAR-032 Barline spans, what) Are barline spans over staves built? → **No, the layout joins them**. Not stored.
+- **E3-0155** (BAR-033 Hide barlines, what) Can barlines be hidden? → **No**. Not stored.
+- **E3-0156** (BAR-007 Tempo symbols, what) Can symbols and dots be inserted into the tempo text? → **No; tempo text is a number and one note value**. Writer stores tempo number and text.
+- **E3-0157** (BAR-008 Tempo on other staves, what) Are tempo marks shown on other staves? → **No, only above the top staff**. Standard.
+- **E3-0158** (REP-002 Repeat count text, what) Is the repeat count text built? → **Yes, shown as x2 above the end sign**. Shown by the layout.
+- **E3-0159** (REP-002 Winged signs, what) Are winged repeat signs built? → **No**. Not stored.
+- **E3-0160** (REP-003 Nested repeats, what) Are nested repeats built? → **Yes, as the format keeps them, with a check for crossed ones**. alphaTab master bars hold start and end counts.
+- **E3-0161** (REP-003 Many ends to one start, what) Can several repeat ends point to one start? → **Yes as the format does (the next start before it)**. Matches Guitar Pro.
+- **E3-0162** (REP-004 Split repeat sign, what) Is a split joined end-start sign built? → **No**. Same as inserting a bar; no extra command.
+- **E3-0163** (REP-006 Ending text, what) Can an ending's text and line be edited? → **The text can (1., 2.); the line style cannot**. The writer stores which endings a bar belongs to.
+- **E3-0164** (REP-009 Jump text, what) Can jump and marker text be edited? → **Text yes, symbol size and alignment no**. Sizes are not stored.
+- **E3-0165** (REP-010 Bar repeat signs, what) Are one, two and four bar repeat signs built? → **Not built; Guitar Pro stores them as copied bars**. The writer has no bar repeat sign type.
+- **E3-0166** (BAR Bar tests, how) What do the bar and clef tests check? → **Each command, save, reopen, undo, redo, and the sound of every note**. Sound must not change.
+- **E3-0167** (BAR Bar menu size, how) How many new lines does the Bar menu get? → **At most six: Clef, Pickup bar, Barline, Key, Time signature, Bar numbers**. Lean menus.
+- **E3-0168** (BAR Order inside area, when) In what order are the bar tasks built? → **Clef, pickup, barline, key and time, repeats**. Clef and pickup carry the most use.
+- **E3-0169** (BAR Clef display in tab, what) Does a clef change also change the tab staff? → **No, tab keeps its tab clef**. Tab has no clef change.
+- **E3-0170** (BAR Time signature entry window, how) Does the time signature window keep its stage 1 form? → **Yes; only the new limits and common time are added**. Reuse before adding.
+- **E3-0171** (RHY-007 Custom tuplet, what) Which tuplet ratios does the custom tuplet allow? → **The ratios the writer stores: 3:2 to 13:8**. alphaTab stores a numerator and denominator; the stage 1 set stays and the dialog adds the rest.
+- **E3-0172** (RHY-007 Tuplet dialog, how) Where is the custom tuplet entered? → **In the existing tuplet menu line, last item: Other…**. Reuse the stage 1 tuplet menu.
+- **E3-0173** (RHY-007 Tuplet bad input, how) What happens with a ratio that cannot be written? → **The dialog explains why and keeps the OK button off**. No guessing.
+- **E3-0174** (RHY-008 Nested tuplets, what) Are nested tuplets built? → **No; the writer keeps one tuplet per beat**. Not stored.
+- **E3-0175** (RHY-009 Tuplet series, what) Is repeating a tuplet in a series built? → **Copy and paste does it; no new command**. Avoids a duplicate feature.
+- **E3-0176** (RHY-010 Tuplet look, what) Are tuplet direction, number and bracket choices built? → **One song-level choice: number only, or number with bracket**. The sheets already draw them; one named choice per the owner rule.
+- **E3-0177** (RHY-010 Tuplet default, what) Which tuplet look is the default? → **Automatic**. alphaTab chooses by beaming; automatic matches Guitar Pro.
+- **E3-0178** (RHY-011 Beam groups, how) How are the default beam groups of a time signature edited? → **Not built; beams follow the time signature**. The writer has no beam grouping per time signature.
+- **E3-0179** (RHY-012 Break beam, how) How is a beam broken or joined at a note? → **Edit menu: Break beam here and Join beam here**. alphaTab stores a beaming mode per beat.
+- **E3-0180** (RHY-012 Reset beams, how) Is there a command to reset beams? → **Yes, Edit menu: Reset beams on the selection**. Needed to clean imported songs (EDT-036).
+- **E3-0181** (RHY-012 Secondary beams, what) Are secondary beam breaks built? → **No; one break kind**. Not stored.
+- **E3-0182** (RHY-013 Beam shape, what) Are beams over rests, feathered beams, angle and height built? → **No, the layout decides**. Not stored.
+- **E3-0183** (RHY-015 Stem direction, how) How is a stem direction set? → **Edit menu: Stems: Auto, Up, Down**. alphaTab beats store a beam direction.
+- **E3-0184** (RHY-015 Stem scope, what) Does Stems apply to notes or beats? → **To the selected beats**. Stems belong to beats.
+- **E3-0185** (RHY-016 Stem length, what) Are stem length, thickness and offset built? → **No**. Not stored.
+- **E3-0186** (RHY-017 Hide stems, what) Are hidden stems built? → **Yes on the tab staff rhythm line only (see TRK-038)**. The tab rhythm display has a stored mode.
+- **E3-0187** (RHY-018 Flags, what) Are straight flags built? → **No**. A look only; not stored.
+- **E3-0188** (RHY-020 Multi-bar rests, how) How do multi-bar rests work in the Editor? → **A View menu line, Multi-bar rests, on or off; the sheets keep their setting**. SheetSettings.MultiBarRests exists for print; the Editor needs its own switch like Hide empty staves.
+- **E3-0189** (RHY-020 Multi-bar threshold, what) How many empty bars trigger a multi-bar rest? → **Two or more**. No new setting; sheets use the same today.
+- **E3-0190** (RHY-020 Multi-bar break, what) Can a multi-bar rest be broken at a bar by hand? → **It breaks at a bar with a marker, section name or time change; no hand break**. Common sense; fewer commands.
+- **E3-0191** (RHY-020 Editing in a multi-bar rest, how) How is a bar inside a multi-bar rest edited? → **The rest opens as separate bars while the cursor is in it**. Needed for entering notes.
+- **E3-0192** (LAY-051 Multi-bar rest, what) Is LAY-051 the same as RHY-020? → **Yes, one build**. Same feature.
+- **E3-0193** (LAY-052 Multi-bar style, what) Which multi-bar rest looks are built? → **One: the number over a thick bar**. The writer has no style choice.
+- **E3-0194** (EDT-028 Notehead shape, what) Which head shapes can be chosen? → **Normal, crossed, diamond, triangle, square**. Drums use crossed and diamond heads; guitars use harmonic diamonds.
+- **E3-0195** (EDT-028 Head shape entry, how) How is a head shape set? → **Edit menu: Notehead, a list, per selected note**. One list.
+- **E3-0196** (EDT-030 Written length, what) Is showing a note's length differently from how it plays built? → **No**. Not stored.
+- **E3-0197** (EDT-031 Notehead tuning, what) Are flip, hide and offset of noteheads built? → **No**. Not stored.
+- **E3-0198** (EDT-032 Enharmonic, how) How is a note respelled enharmonically? → **Edit menu: Respell: sharp, flat**. alphaTab notes store an accidental mode.
+- **E3-0199** (EDT-032 Respell pitch, how) How is a respell shown to be pitch-safe? → **A test that the sounding pitch is the same**. Pitch correctness.
+- **E3-0200** (EDT-032 Respell default, what) What is the default spelling of a new note? → **By the key: sharps for sharp keys, flats for flat keys**. The same rule as the app's pitch tools.
+- **E3-0201** (EDT-036 Clean-up, what) What does Clean up an imported song reset? → **Beams, stems, and the extra marks the Editor can reset; one undo step**. Only things this stage can set.
+- **E3-0202** (NOT-025 Numbered notation, what) Is numbered notation built? → **No**. A separate notation system; not stored.
+- **E3-0203** (NOT-026 Slash notation, what) Is slash notation (beat slashes) built? → **Yes: Edit menu: Make slashes, turning selected beats to slashes, and Back to notes**. alphaTab has a slash beat mode; TXT-028 asks the same.
+- **E3-0204** (NOT-026 Slash and sound, what) Do slashes still play the notes under them? → **Yes, the data stays**. TXT-028 says keeping their data.
+- **E3-0205** (NOT-026 Slashes above and below, what) Is a slash row above or below the staff built? → **No**. Not stored.
+- **E3-0206** (TXT-028 Slash row, what) Is TXT-028 the same build as NOT-026? → **Yes, one build**. The same feature.
+- **E3-0207** (LAY-049 Notehead scheme, what) Are note-name, solfege and shape-note head schemes built? → **No**. The writer stores none of them.
+- **E3-0208** (TRK-040 Head scheme, what) Is TRK-040 the same build as LAY-049? → **Yes, one build, so skipped with it**. The same feature twice.
+- **E3-0209** (LAY-049 Stemless, what) Can notes be made stemless? → **With the tab rhythm line choice only (RHY-017)**. Not stored for the staff.
+- **E3-0210** (LAY-062 Cue notes, what) Are cue-size notes built? → **No**. Not stored.
+- **E3-0211** (RHY Rhythm when, when) What is built first in rhythm and beams? → **Stems, beam break, noteheads and respell; multi-bar rests last**. The most common needs first.
+- **E3-0212** (RHY Rhythm tests, how) What does the rhythm test check? → **Save, reopen, the bar length and each note's start time and length unchanged**. Timing must stay exact.
+- **E3-0213** (RHY Beaming on import, what) Do imported songs keep their beams? → **Yes, exactly**. Opening is note-by-note the same.
+- **E3-0214** (RHY Beam undo, how) Is Join beams the same line as Break beams, toggled? → **Yes, one line that changes name**. Fewer lines.
+- **E3-0215** (TRK-009 Tab styles, what) Which tab styles of fretted instruments are built? → **Guitar, bass, ukulele, banjo and mandolin as the tuning list already offers**. The add-track window already has instruments and tunings.
+- **E3-0216** (TRK-009 Switch style, how) How does a track switch to another instrument style? → **Track menu: Change instrument…, strings and tuning follow, notes keep their pitch**. Pitch must stay: notes re-fret (NoteRefretter exists).
+- **E3-0217** (TRK-009 Style reset, what) Is a reset to the instrument's defaults built? → **Yes, one line in the same window**. Row says reset.
+- **E3-0218** (TRK-011 Double staff, what) Is a double staff (piano style) built? → **Yes for keyboard tracks, with a split point; the writer keeps two staves**. alphaTab tracks hold several staves.
+- **E3-0219** (TRK-011 Split point, how) How does the Editor split notes between the two staves? → **By one pitch (middle C by default), set in the track window**. One setting; hand assigning is not stored.
+- **E3-0220** (TRK-011 Add and reorder staves, what) Can a track get a third staff or reorder staves? → **No; one or two staves**. Not needed for guitar songs.
+- **E3-0221** (TRK-012 Small staff, what) Is a cue-size staff built? → **No**. Not stored.
+- **E3-0222** (TRK-013 Staff look change, what) Is changing a staff's look at a chosen bar built? → **No**. Not stored.
+- **E3-0223** (TRK-014 Staff templates, what) Are staff templates and custom staves built? → **No**. Not stored.
+- **E3-0224** (TRK-016 Parts, what) What is a part in the Editor? → **A saved choice of tracks (and a name) for printing and playing, kept in the .gp file if the writer has it, else in a ScoreShaper side file**. The row differs from the existing split meaning; a part is a view.
+- **E3-0225** (TRK-016 Part storage, how) Where is a part's list stored? → **In the song's .gp file as a track group if alphaTab stores it; otherwise reported to the owner**. Save in .gp what it stores; report first.
+- **E3-0226** (TRK-016 Part create, how) How are parts made and renamed? → **File menu: Parts… window with New, Rename, Duplicate, Delete and a track list**. One window for the four verbs.
+- **E3-0227** (TRK-016 Part voices, what) Can a part pick single voices of a track? → **No, whole tracks only**. Simpler; the writer has no per-voice part.
+- **E3-0228** (TRK-016 Default parts, what) Does a new song have parts? → **One part, All tracks, which cannot be deleted**. The full score is the base.
+- **E3-0229** (TRK-017 Open parts, how) How are parts opened in the Editor? → **Choosing a part in the View menu shows only its tracks; All tracks returns**. Stage 1 has one open song and a track filter; a part is a named filter.
+- **E3-0230** (TRK-017 Parts together, what) Can several parts be open at once? → **No**. One open song at a time.
+- **E3-0231** (TRK-018 Part linking, what) Is linking settings and text between score and parts built? → **No; parts share everything**. A part is a view, not a copy.
+- **E3-0232** (TRK-023 Banjo drone, what) Is the banjo drone string built? → **Yes, as a short fifth string on the banjo preset, if the writer stores it**. Report first if not stored.
+- **E3-0233** (TRK-028 Partial capo, what) Is a partial capo built? → **No, one capo for the whole track**. alphaTab stores one capo number.
+- **E3-0234** (TRK-029 Capo notation, what) Which capo display is built? → **Notes at the sounding pitch as today; fret numbers count from the capo**. No extra choice; display never changes sound.
+- **E3-0235** (TRK-031 Tuning change, what) Is a tuning change at a bar built? → **No; one tuning per track, per the format**. Not stored; the app retunes whole songs.
+- **E3-0236** (TRK-032 Concert pitch staff, what) Is a staff at sounding pitch with unusual tabs built? → **Through the transposition of TRK-033**. alphaTab has DisplayTranspositionPitch on the staff.
+- **E3-0237** (TRK-033 Transposing instrument, what) How is a transposing instrument set? → **Track window: Written pitch is lower or higher by a number of semitones, a list of common ones**. The staff stores semitones, not intervals.
+- **E3-0238** (TRK-033 Written pitch note, how) Does the transposition change the notes themselves? → **Never; only the staff drawing**. The sound never changes.
+- **E3-0239** (TRK-033 Octave offset, what) Is the octave offset kept? → **Part of the same semitone number**. One field is leaner.
+- **E3-0240** (VIE-023 Concert pitch, how) How is concert pitch switched? → **View menu: Concert pitch, a song-wide switch, off by default**. The row says switch the song.
+- **E3-0241** (VIE-023 Concert pitch print, what) Do the sheets follow the Editor's concert pitch? → **Yes, one setting for screen and print**. Fewer settings.
+- **E3-0242** (TRK-036 Flip tab, what) Is flipping the tab strings built? → **No**. Not stored.
+- **E3-0243** (TRK-037 Fret numbers, what) Are fret number look settings built? → **No**. Not stored.
+- **E3-0244** (TRK-038 Tab rhythm, what) Which tab rhythm display is built? → **None, Note symbols, Stems and beams**. The tab rhythm mode is stored by alphaTab.
+- **E3-0245** (TRK-038 Tab rhythm default, what) What is the default tab rhythm display? → **None for a new song; a read song keeps its own**. Opening unchanged.
+- **E3-0246** (TRK-038 Tab rhythm entry, how) Where is the tab rhythm set? → **View menu line: Tab rhythm, per track**. The setting is per track.
+- **E3-0247** (TRK-039 Hide repeat tab, what) Is hiding tab numbers that repeat the staff built? → **No**. Not stored.
+- **E3-0248** (TRK Part print, how) How do parts print? → **The print dialog lists parts; one PDF per part or all parts in one file**. The sheets already have 'One PDF per song'; same idea.
+- **E3-0249** (TRK Part names in file, what) Do part names appear in the PDF? → **On the first page heading, as the sheets show the part today**. SheetHeading has a part line.
+- **E3-0250** (TRK Parts when, when) When are parts built? → **After voices, before layout**. Print needs parts.
+- **E3-0251** (TRK Part delete safety, how) What happens to a part when its last track is deleted? → **The part is deleted, with a plain note**. Predictable.
+- **E3-0252** (EDT Track merge tests, how) What does the merge-as-voices test check? → **Every note of both tracks sounds at the same time and pitch after the merge**. Pitch-safety.
+- **E3-0253** (TRK Instrument change tests, how) What does the Change instrument test check? → **Every note keeps pitch, and plays in tune on the new strings; unplayable notes refuse the change**. Rule: a note that cannot be played fails.
+- **E3-0254** (TRK Piano staff in sheets, what) Do sheets print a double staff? → **Yes, both staves joined by a brace**. SheetRenderer draws staves per track.
+- **E3-0255** (TRK Staff count limits, what) How many tracks may stage 3 handle? → **As many as the file allows; tested with 12**. The sheets already handle whole bands.
+- **E3-0256** (TRK Part guide, how) Does the guide have a Parts section? → **Yes, with the print steps**. Docs with the code.
+- **E3-0257** (LAY-001 Page size, what) Which page sizes are offered? → **A4 and Letter only**. The sheets offer A4 and Letter (PaperSize); the Editor's page view follows them.
+- **E3-0258** (LAY-001 Custom page size, what) Is a custom page size built? → **No**. No extra fields; sizes come from the list.
+- **E3-0259** (LAY-001 Orientation, how) How is portrait or landscape set? → **A Page setup window, File menu: Page setup…, with Portrait and Landscape**. One window for the whole page (LAY-001 to 003).
+- **E3-0260** (LAY-001 Page setup storage, how) Where is the page setup kept? → **In the song file if the writer stores it, else in the settings as the new default**. Save in .gp whatever it stores.
+- **E3-0261** (LAY-001 Print layout, what) What is the print page layout choice of the row? → **One page layout: lines wrapped at the page width, as the Editor's Page layout**. EditorLayout has Page and HorizontalLine already.
+- **E3-0262** (LAY-002 Margins, what) Which margins can be set? → **A named choice: Narrow, Normal, Wide**. A named choice is leaner than four boxes; the sheets use fixed 15/12/12 mm now.
+- **E3-0263** (LAY-002 Margin values, what) What do Narrow, Normal and Wide mean? → **10 mm, 15 mm, 20 mm on all sides**. Normal is today's 15 mm sides.
+- **E3-0264** (LAY-002 Odd and even, what) Are separate margins for odd and even pages built? → **No**. The PDF is for printing single-sided or on screen.
+- **E3-0265** (LAY-003 First page number, what) Can the first page number be set? → **No, pages start at 1**. No stored result.
+- **E3-0266** (LAY-003 Unit, what) Which measurement unit shows in the window? → **Millimetres or inches by the Windows region**. The app's users are mixed; the Windows region decides without a setting.
+- **E3-0267** (LAY-003 Reset page setup, how) Is there a reset of the page setup? → **Yes, a Defaults button**. Row says reset.
+- **E3-0268** (LAY-004 Music scale, how) How is the whole music scaled? → **One percentage box in Page setup, 50 to 200**. The Editor zoom is already a percent; same words.
+- **E3-0269** (LAY-004 Scale and zoom, what) Is page scale the same as the Editor's zoom? → **No, zoom is the screen view; scale is the printed size**. Printing and screen differ.
+- **E3-0270** (LAY-004 Scale fonts, what) Does scale include fonts and diagrams? → **Yes, everything**. No extra switch.
+- **E3-0271** (LAY-005 Staff spacing, what) Are staff distance and system distance built? → **One named choice: Tight, Normal, Loose**. A named choice per the owner rule.
+- **E3-0272** (LAY-005 Staff line thickness, what) Is staff line thickness built? → **No**. Not stored.
+- **E3-0273** (LAY-006 Stretch, what) Do staves stretch to fill the page? → **No, the last page is not stretched**. The sheets pack systems at their size (PagePlanner).
+- **E3-0274** (LAY-007 Spacers, what) Are spacers (extra space above or between lines) built? → **No**. Not stored.
+- **E3-0275** (LAY-008 Bar density, what) Are bar density, minimum width and long-note widening built? → **Bars per line, as the sheets have it (0 to 8)**. BarsPerLine exists; the Editor gets the same choice.
+- **E3-0276** (LAY-008 Bars per line in Editor, how) Where does the Editor set bars per line? → **Page setup window: Bars per line, Auto or 1 to 8, same as the sheets' setting**. Reuse the sheet words.
+- **E3-0277** (LAY-008 Bars per line storage, how) Is bars per line kept per song or as a default? → **As a default for new songs; a song keeps its own once chosen if the writer stores it**. Writer first.
+- **E3-0278** (LAY-009 Signature sizes, what) Are clef, key and time signature spacing choices built? → **No**. Not stored.
+- **E3-0279** (LAY-010 Barline look, what) Are barline thickness and spacing choices built? → **No**. Not stored.
+- **E3-0280** (LAY-011 First indent, what) Is an indent of the first system built? → **Yes, one named choice: None or Indented**. alphaTab has a first-system indent through the track name area.
+- **E3-0281** (LAY-012 Line break, how) How is a line or page break forced at a bar? → **Bar menu: Line break before this bar; Page break before this bar**. alphaTab master bars store a line break flag.
+- **E3-0282** (LAY-012 Break marks, how) Are break marks shown in the Editor? → **Yes, a small mark at the bar start, when View menu: Show layout marks is on**. VIE-015 asks for formatting marks.
+- **E3-0283** (LAY-012 Keep bars together, what) Is keeping bars together built? → **No**. Not stored.
+- **E3-0284** (LAY-012 Strip breaks, how) How are imported breaks removed? → **Edit menu: Remove all breaks**. A one-time command beats a permanent switch.
+- **E3-0285** (LAY-013 Lock lines, what) Is locking lines built? → **No; line breaks (LAY-012) do it**. The same result by a different row.
+- **E3-0286** (LAY-013 Move bar to next line, how) How is a bar moved to the next line? → **By Line break before this bar on the next bar**. Same command.
+- **E3-0287** (LAY-014 Bar widths, what) Are single bar widths built? → **No**. The writer has a bar width but no UI today; not worth a window.
+- **E3-0288** (LAY-015 Beat spacing, what) Is the design mode for beat spacing built? → **No**. Not stored.
+- **E3-0289** (LAY-016 Frames, what) Are frames between lines or bars built? → **Only the title frame at the top (SET-012)**. The writer has title fields only.
+- **E3-0290** (LAY-017 Images, what) Are images in a song built? → **No**. Not stored by Guitar Pro 7 files.
+- **E3-0291** (FIL-040 Insert pictures, what) Is FIL-040 built? → **No, same as LAY-017**. The same missing storage.
+- **E3-0292** (LAY-059 Offsets, what) Are hand offsets and a snap grid built? → **No**. The writer stores few offsets.
+- **E3-0293** (LAY-060 Collision, what) Is collision avoidance switched? → **Always on, no switch**. alphaTab always does it.
+- **E3-0294** (LAY-061 Print hiding, what) Is hiding elements from print, colouring and stacking built? → **No**. Not stored.
+- **E3-0295** (LAY-066 Divider marks, what) Are small divider marks built? → **No**. Not stored.
+- **E3-0296** (VIE-015 Invisible items, how) What does Show layout marks show? → **Line and page breaks, page margins and short bars (pickups)**. Only things this stage has.
+- **E3-0297** (VIE-027 Page navigator, what) Is a page thumbnail navigator built? → **No, the scroll bar and page numbers do it**. The side panels exist; a navigator would add a pane for little use.
+- **E3-0298** (Page setup window, how) How is the Page setup window arranged? → **One window, one page, no tabs: Paper, Orientation, Margins, Scale, Bars per line**. Lean.
+- **E3-0299** (Page setup preview, how) Does the window show its change live? → **Yes, in the music behind it; Cancel puts it back (like the tool dialogs)**. EditorSettings.ToolShowsChange.
+- **E3-0300** (Page setup when, when) Which task builds Page setup? → **The first layout task**. Later layout tasks use it.
+- **E3-0301** (Page setup Editor vs print, what) Does the Editor's page view use the printed page? → **A choice (Fit width)**. FitsWidth already exists; the print page is the default shape.
+- **E3-0302** (Page setup tests, how) How is the page setup tested? → **Core test for the page plan and a live look at A4, Letter, landscape**. Owner rule: Core is tested, XAML by a live look.
+- **E3-0303** (Page layout old settings, how) What do existing users' sheet settings do after stage 3? → **Stay as they are; Page setup shows them**. The sheet settings are saved in old files and keep meaning.
+- **E3-0304** (Page layout one source, what) Is there one page setup for Editor and sheets? → **Yes, the sheet settings of All settings and the Editor's window write the same values**. One source per rule.
+- **E3-0305** (Page layout limits, what) What limits do numbers in Page setup have? → **The box refuses outside values and explains**. The settings already clamp quietly; a message is clearer.
+- **E3-0306** (Page layout bar count, what) Is a very long song (500 bars) laid out in pages? → **Yes, only the visible pages are drawn**. SS-PERF tasks protect big songs.
+- **E3-0307** (SET-012 Title frame, what) Which fields does the title frame at the top hold? → **Title, subtitle, artist, album, words, music, copyright, as the file stores them**. alphaTab Score has these fields; the sheets header uses a subset.
+- **E3-0308** (SET-012 Title edit, how) How are the title fields edited? → **Both**. The page click uses the field regions the Editor already has (FieldKind in EditorPage).
+- **E3-0309** (SET-012 Title click, how) What does a click on the title do? → **Opens Song information with that box active**. Reuse of the window; no in-place editor.
+- **E3-0310** (SET-012 Title position, what) Can the title be moved or aligned? → **No**. Fewer choices; the writer stores the layout of the header fields only through the style, so no choice may be lost.
+- **E3-0311** (TXT-005 Text blocks between lines, what) Are text blocks between music lines built? → **No**. Not stored.
+- **E3-0312** (TXT-003 Text format, what) Can the font, size, style, alignment of a text be set? → **No; text uses the song's text styles of LAY-024**. Not stored per text.
+- **E3-0313** (LAY-018 Header and footer, how) How are header and footer set? → **One line each in the Page setup window, with fields chosen from a list: title, artist, page number and others**. Words with fields keep it small.
+- **E3-0314** (LAY-018 Fields, what) Which fields exist? → **Title, subtitle, artist, album, words, music, copyright, page, page count, date**. Page count and date help print.
+- **E3-0315** (LAY-018 Positions, what) Which positions have a header and footer? → **Left, centre, right**. Odd and even are not built.
+- **E3-0316** (LAY-018 Default header, what) What is the default header? → **As the sheets look today**. The sheets have a header today; defaults must not change what users print.
+- **E3-0317** (LAY-019 Header text, what) Can the header font, size or margins be edited? → **No; one size per text style**. Not stored.
+- **E3-0318** (LAY-020 First page, what) Are different first page headers built? → **Yes, one choice: Same on all pages or First page different**. Common need; one switch.
+- **E3-0319** (LAY-020 Header per part, what) Can one part have its own header? → **No**. A part name goes into the first-page heading already.
+- **E3-0320** (LAY-021 Style window, what) Is a one-window style editor built? → **No; Page setup holds page choices and the song gets one named look**. The writer stores little of a style.
+- **E3-0321** (LAY-022 Style files, what) Can a style be saved and loaded? → **As a named look in the settings, not a file**. A file format adds a new support area.
+- **E3-0322** (LAY-022 Predefined looks, what) Are predefined looks built? → **Two: Classic and Jazz (see LAY-036)**. Row names classic and jazz; alphaTab has two music fonts.
+- **E3-0323** (LAY-022 Copy part style, what) Is copying a part's style to all parts built? → **No; parts share one style**. A part is a view.
+- **E3-0324** (LAY-023 Reset to default, how) Is there a command that resets a setting to the song default? → **One line, Reset layout, in Page setup**. One reset button, not per setting.
+- **E3-0325** (LAY-023 Save as default, how) Can changes be saved as the new default for new songs? → **Yes, a button in Page setup: Use for new songs**. The row asks for it.
+- **E3-0326** (LAY-024 Fonts, what) Can fonts be chosen? → **One font for text: a list of three safe fonts bundled with the app**. SheetFonts bundles fonts; an installed-font list would break on other PCs.
+- **E3-0327** (LAY-024 Fonts size, what) Can text sizes be set? → **One named size: Small, Normal, Large**. The sheets have a Note size Normal or Large; same words.
+- **E3-0328** (LAY-063 Music font, what) Is the music symbol font choice built? → **One**. Check alphaTab's own font set first; licences must allow selling.
+- **E3-0329** (LAY-063 Font licence, how) How is the font licence checked? → **Open-font licence read before bundling and listed in About**. Licences must allow selling.
+- **E3-0330** (LAY-025 Bar numbers look, what) How can bar numbers look? → **One choice: Every bar, First bar of each line, Never**. Row asks for three; one list.
+- **E3-0331** (LAY-025 Lyrics place, what) Can lyrics go above or below? → **Below only**. Standard.
+- **E3-0332** (LAY-026 Lyric look, what) Are lyric spacing and dash choices built? → **No**. Not stored.
+- **E3-0333** (LAY-027 Tempo look, what) Are tempo text and decimal choices built? → **No**. Not stored.
+- **E3-0334** (LAY-028 Marker look, what) Is the look of rehearsal and jump marks built? → **No, one look**. Not stored.
+- **E3-0335** (LAY-029 Tab look, what) Which tab looks are built? → **Common, simple, full as alphaTab names them, one list**. alphaTab's rhythm display options; ties to TRK-038.
+- **E3-0336** (LAY-029 Tab clef, what) Is the tab clef style built? → **No**. Not stored.
+- **E3-0337** (LAY-033 Hide dynamics, what) Can dynamics be hidden in print? → **Yes, one View line: Show dynamics**. The row asks for show or hide; one line.
+- **E3-0338** (LAY-034 Tab details, what) Are voice colours on fret numbers and tuplet brackets built? → **Voice colours follow VOI-002; others no**. One colour switch only.
+- **E3-0339** (LAY-035 Fingering style, what) Are fingering label looks built? → **No, one look**. Not stored.
+- **E3-0340** (LAY-036 Classic or jazz, how) How is the classic or jazz look chosen? → **Page setup window: Look, Classic or Jazz**. The same window as page.
+- **E3-0341** (LAY-036 Technique symbols, what) Is the look of let ring and palm mute lines built? → **No, one look**. The two looks cover it.
+- **E3-0342** (LAY-037 Chord diagrams, what) Which chord diagram choices are built? → **On or off above the staff, one size**. The sheets show chord boxes today; stage 2 builds the boxes.
+- **E3-0343** (LAY-038 Chord legend, what) Is the diagram legend layout built? → **No**. Not stored.
+- **E3-0344** (LAY-039 Chord text, what) Is chord name spacing built? → **No**. Not stored.
+- **E3-0345** (TXT-003 Text styles, what) How many text styles does a song have? → **Three**. A coarse set is leaner; owner picks Small, Normal, Large only.
+- **E3-0346** (Text styles when, when) When is text styling built? → **After Page setup, before print**. Print uses it.
+- **E3-0347** (Text styles tests, how) How are text styles tested? → **Save, reopen, then compare the text style in the file**. FR-001.
+- **E3-0348** (Header and footer print only, what) Do the header and footer show on screen? → **Yes, in the page layout; not in the line layout**. A page is a page.
+- **E3-0349** (Header and footer date, what) Does the date field use the print date or the file date? → **Print date**. Simple.
+- **E3-0350** (Header and footer language, what) Which language are field names in? → **English only; no translations**. Translations are dropped.
+- **E3-0351** (LAY-040 Track names, what) How are track names shown? → **A choice of full, short, none**. One named choice of three keeps the look lean.
+- **E3-0352** (LAY-040 Vertical names, what) Are vertical track names built? → **No**. Not stored.
+- **E3-0353** (LAY-041 Tunings shown, what) Are non-standard tunings shown at the top? → **Yes, as a line under the track name; one choice: Show or Hide**. Guitar Pro shows tunings; the writer stores the flag.
+- **E3-0354** (LAY-042 Brackets, what) Are brackets and braces built? → **Automatic: a brace for double staves, a bracket for a family of tracks**. No hand editing; alphaTab does it.
+- **E3-0355** (LAY-042 Bracket rules, what) Are bracket display rules built? → **No**. Not stored.
+- **E3-0356** (LAY-043 System markings, what) Are tempo marks at chosen system positions built? → **No, only at the bar they belong to**. Not stored.
+- **E3-0357** (LAY-044 Hide empty staves, what) Is hiding empty staves built? → **Already built: the Editor's View line and the sheets' setting**. EditorSettings.HideEmptyStaves and SheetSettings.HideEmptyStaves exist; no new work.
+- **E3-0358** (LAY-044 Hide first system, what) Is the first system kept when staves hide? → **Staves hide in the first system too, as the Editor sets**. EditorPage turns HideEmptyStavesInFirstSystem with the setting; the sheets keep the first line.
+- **E3-0359** (LAY-045 Hide bars, what) Is LAY-045 built apart from BAR-028? → **No, one row**. The same feature.
+- **E3-0360** (LAY-047 Ossia, what) Is an ossia built? → **No**. Not stored.
+- **E3-0361** (LAY-048 Staff lines, what) Are hidden staff lines and recoloured lines built? → **No**. Not stored.
+- **E3-0362** (LAY-050 Rests merge, what) Is a choice for merging rests built? → **No; always merge when the same**. The same as VOI-008.
+- **E3-0363** (LAY-053 Tuplet defaults, what) Is the tuplet default look built? → **With RHY-010; no second place**. One source.
+- **E3-0364** (LAY-054 Slur and tie look, what) Is the default look of slurs and ties built? → **No**. Not stored.
+- **E3-0365** (LAY-055 Mark looks, what) Is the default look of dynamics, fermatas, ornaments built? → **No**. The look is one choice.
+- **E3-0366** (LAY-056 Line looks, what) Are line looks built? → **No**. Same.
+- **E3-0367** (LAY-057 Bend look, what) Is the look of bends built? → **No, but real bend pitch in the staff is a choice (LAY-032)**. alphaTab shows a bend on the staff by setting.
+- **E3-0368** (LAY-058 Repeat look, what) Is the look of repeats and courtesy marks built? → **No**. Not stored.
+- **E3-0369** (LAY-030 Beam look, what) Are horizontal beams forced for staff and drums? → **A View line: Straight beams**. alphaTab has a force-horizontal option.
+- **E3-0370** (LAY-031 Tab marks, what) Is the look of hammer-on and slide marks in tab built? → **No**. Stage 2 builds them; their look is not stored.
+- **E3-0371** (LAY-032 Notation details, what) Which details can be switched? → **Real bend pitch in the staff; harmonic marks; arpeggio arrows**. The ones alphaTab has display options for.
+- **E3-0372** (LAY-032 Details entry, how) Where are the notation details switched? → **In Page setup: Notation details, three tick boxes**. With the other song looks.
+- **E3-0373** (VIE-015 Show layout marks, what) Are irregular-bar marks shown? → **Yes plus overfull bars**. A bar with the wrong length is the useful one; stage 1 already tests bar length.
+- **E3-0374** (FIL-014 Export dialog, what) Does File menu get one Export… window? → **Yes: Guitar Pro, MIDI, PDF, PNG, with the choices of each**. The row asks for one dialog; stage 1 has save lines.
+- **E3-0375** (FIL-014 Export parts, what) Does the export dialog choose parts? → **Yes, a part list; all by default**. Parts are built in TRK-016.
+- **E3-0376** (FIL-028 PDF export, what) What does PDF export write? → **The song as the Editor shows it, using the sheet drawing (SheetPdfWriter)**. The sheets already draw PDF; the Editor reuses them.
+- **E3-0377** (FIL-028 PDF range, what) Which ranges does the PDF export allow? → **All, a bar range, the selection**. The row names range and selection; bars are the unit users know.
+- **E3-0378** (FIL-028 PDF resolution, what) Does PDF export have a resolution choice? → **No; PDF is vector**. The sheets write vector PDF.
+- **E3-0379** (FIL-028 PDF bookmarks, what) Does PDF keep part bookmarks? → **Yes, as the song PDF does (PdfBookmarks)**. Exists.
+- **E3-0380** (FIL-029 Picture export, what) Which picture formats are built? → **PNG only**. SkiaSharp draws PNG without a new package; SVG would need more tests.
+- **E3-0381** (FIL-029 Picture options, what) Which options does PNG have? → **Resolution only**. Keep to the usual need.
+- **E3-0382** (FIL-029 Picture pages, what) What is one PNG? → **One file per page, numbered**. Simple.
+- **E3-0383** (FIL-030 File naming, what) How are export files named? → **Song name, then the part, then the page (Song - Part - 1.png); no pattern editor**. FileNamer exists for the batch; the song-and-part names match.
+- **E3-0384** (FIL-030 Open folder, how) Does the export open the folder afterwards? → **Yes, a toast with an Open folder link**. The app uses toasts.
+- **E3-0385** (FIL-031 Export options, what) Are MP3 quality and a style file built? → **No; audio export is stage 4, style files are not built**. Moves to the stage with sound.
+- **E3-0386** (FIL-032 Parts in one file, what) Can parts be exported together or separately? → **A choice in the dialog: One PDF with all, one PDF per part**. The batch already does both (OnePdfPerSong).
+- **E3-0387** (FIL-033 Print view, what) Is a print-only view built? → **The page layout is the print view; no extra view**. The page layout draws the sheet.
+- **E3-0388** (FIL-034 Printing, how) How does the Editor print directly? → **File menu: Print… sends the PDF to the Windows print dialog**. The row names printer options; Windows has them.
+- **E3-0389** (FIL-034 Printing pages, what) Which print options does the Editor offer? → **Part, page range, copies in the Windows dialog; orientation from Page setup**. Do not rebuild what Windows does.
+- **E3-0390** (FIL-034 Printing how, how) How does the agent test printing? → **With Microsoft Print to PDF; no paper**. The owner does no hands-on steps and no paper is used.
+- **E3-0391** (FIL-017 Imported layout, what) Are imported MusicXML layout and fonts kept or dropped? → **Dropped; the song takes the app's look (reading is unchanged)**. No new reading rules; see LAY-012 for breaks.
+- **E3-0392** (Export when, when) When is export built? → **After layout and parts**. Needs both.
+- **E3-0393** (Export tests, how) How is PNG export tested? → **Core test draws a small song and compares sizes and one pixel; a live look for the look**. Owner rule: Core is tested.
+- **E3-0394** (Export errors, how) What does the Editor say when a PDF cannot be written (disk full, file open)? → **One plain sentence with the folder; no partial file left**. SafeFile exists for clean writes.
+- **E3-0395** (Export file exists, what) What if the export name exists? → **Number the new file**. Numbering never loses a file and asks nothing.
+- **E3-0396** (Export folder, how) Where does the export open to? → **The song's folder**. Predictable.
+- **E3-0397** (VOI-001 Voice key to add, how) Which key adds a second voice to the selected bars? → **No key, menu only**. Rarely used; the key list stays short.
+- **E3-0398** (VOI-001 Voice menu place, how) Where is the Add voice line? → **Bar menu**. It changes bars.
+- **E3-0399** (VOI-001 Voice removal, how) How is a voice removed? → **Bar menu: Remove voice, with the voice number; undo restores it**. Voices must be removable.
+- **E3-0400** (VOI-001 Voice removal with notes, what) What happens when a voice with notes is removed? → **It goes at once; undo restores**. Undo exists for every command; asking each time is slow.
+- **E3-0401** (VOI-001 Voice and ties, what) May a tie join notes of the same voice across bars only? → **Yes, the same voice only**. Ties belong to a voice.
+- **E3-0402** (VOI-001 Voice playing, what) Do all voices play? → **Yes, together**. Needed for the sound to match the notes.
+- **E3-0403** (VOI-001 Voice in piano roll, what) Does the roll draw voices in their colours? → **Yes, the same four colours**. One look across the views.
+- **E3-0404** (VOI-001 Voice in sheets, what) Do the PDF sheets draw all voices? → **Yes, all voices; Hide extra voice still hides rests-only ones**. SheetSettings.HideEmptyVoices.
+- **E3-0405** (VOI-001 Voice limit on import, what) What happens to a file with more than four voices? → **The extra voices are opened as read and the Editor says it keeps them**. Pitch safety; nothing is lost.
+- **E3-0406** (VOI-003 Voice status, how) Where does the active voice show? → **A small box in the Editor's status line, Voice 1 to 4**. The Editor has a status area; the toolbar is crowded.
+- **E3-0407** (VOI-003 Voice key set, how) What keys switch the voice? → **Ctrl+Alt+1 to 4**. Alt letters often hold menus; check the key list for clashes first.
+- **E3-0408** (VOI-004 Move key, how) Which key moves the selection to another voice? → **No keys, menu only**. Menu is enough for a rare move.
+- **E3-0409** (VOI-005 Voice copy limits, what) Can Copy voice run on a part of the song? → **On the selected bars, or the whole song if none**. The row says over a range.
+- **E3-0410** (VOI-006 Edit one voice default, what) Is Edit one voice on or off by default? → **Off**. Predictable.
+- **E3-0411** (VOI-007 Delete rests tests, how) What does the hide-rests test check? → **Only whole-bar rests of other voices go, and the bar length stays full**. Timing safety.
+- **E3-0412** (VOI-011 Dynamics key, how) Which keys set dynamics? → **None, a menu list**. The keys 1 to 9 are for lengths already.
+- **E3-0413** (VOI Voice tests, how) What does the voices test check? → **Notes of two voices at the same time sound after save and reopen, and each voice's bar length is full**. Both timing and sound are checked.
+- **E3-0414** (VOI Voice when, when) Are voices built before any other stage 3 area? → **Yes**. Many rows need voices.
+- **E3-0415** (VOI Voice performance, how) Is a four-voice 200-bar song redrawn as fast as one voice? → **Within 20 percent**. The speed rule applies.
+- **E3-0416** (EXP Marks when, when) In which order are the marks built? → **Dynamics, slurs, fermatas, hairpins, octave lines**. The marks players use first.
+- **E3-0417** (EXP Marks key list, how) Do the marks get keys? → **Slur only (S) and none for the rest**. Slurs are the one used constantly.
+- **E3-0418** (EXP Marks palette, how) Is there a marks panel? → **No, menus only**. The Editor has side panels for files and tools only.
+- **E3-0419** (EXP-010 Dynamic on a rest, what) Can a dynamic sit on a rest? → **Yes, on the beat**. alphaTab marks beats.
+- **E3-0420** (EXP-010 Dynamic default velocity, what) What velocity does each mark give? → **As alphaTab**. alphaTab's playback already maps them; no table.
+- **E3-0421** (EXP-011 Hairpin ends, what) Where does a hairpin end? → **On the last selected note**. What the user selects.
+- **E3-0422** (EXP-011 Hairpin selection less than two notes, what) What happens with a single note selected? → **A plain line asks for at least two notes**. No guessing.
+- **E3-0423** (EXP-013 Slur key, how) Which key toggles a slur? → **S**. S is free in the key list as far as the guide shows; check the list.
+- **E3-0424** (EXP-013 Slur onto a rest, what) May a slur end on a rest? → **No, the ends move to notes**. alphaTab needs note beats.
+- **E3-0425** (EXP-013 Slur and tie, what) Does a slur over tied notes join the whole tie? → **Yes**. No half ties.
+- **E3-0426** (EXP-016 Fermata keys, how) Which key sets a fermata? → **None**. Rare.
+- **E3-0427** (EXP-007 Octave line scope, what) How long may an octave line be? → **From the first to the last selected note, over bar lines too**. The row says over notes.
+- **E3-0428** (EXP-007 Octave line print, what) Does the octave line print on the sheets? → **Yes, as drawn in the Editor**. The sheets use the same drawing.
+- **E3-0429** (EXP Marks and tab, what) Which marks show on the tab staff? → **Dynamics no, slurs no, fermatas yes, octave lines no**. alphaTab draws tab fermatas and not the others.
+- **E3-0430** (EXP Marks from import, what) Do marks read from songs show and save? → **Yes, all the marks of this stage**. No loss when saving.
+- **E3-0431** (EXP Marks quiet failure, what) What does the Editor do when the writer would drop a mark on saving? → **It tells the owner at build time and the row waits; no run-time loss is allowed**. The writer rule.
+- **E3-0432** (BAR-025 Pickup key, how) Which key makes a pickup bar? → **None**. Rare.
+- **E3-0433** (BAR-021 Clef tests, how) What does the clef test check? → **Notes keep pitch when the clef changes in bar 1 and in bar 50**. Pitch safety.
+- **E3-0434** (BAR-022 Clef change and tab, what) Does a clef change affect tab numbers? → **No**. Tab shows frets.
+- **E3-0435** (BAR-029 Bar numbers default, what) Are bar numbers on by default for new songs? → **First of each line**. Guitar Pro style; fewer marks.
+- **E3-0436** (BAR-030 Barline keys, how) Do barlines have keys? → **No**. Rare.
+- **E3-0437** (REP Repeat entry, how) How are repeat counts set? → **With the stage 1 repeat lines; no new window**. Reuse of stage 1.
+- **E3-0438** (RHY-015 Stem key, how) Which key flips the stem? → **None**. X is in use in many editors for cut; keep to the menu.
+- **E3-0439** (RHY-012 Beam key, how) Which key breaks the beam? → **None**. Rare.
+- **E3-0440** (EDT-028 Head shape tests, how) What does the head shape test check? → **The shape survives save and reopen, and the pitch is unchanged**. The sound stays.
+- **E3-0441** (EDT-028 Head shape and drums, what) Do drum notes keep their shapes when edited? → **Yes, the drum kit sets the shape; no override**. Stage 2 drums set shapes.
+- **E3-0442** (NOT-026 Slash tests, how) What does the slash test check? → **Notes under slashes still sound after save and reopen**. TXT-028 says data stays.
+- **E3-0443** (TRK-016 Part test, how) What does the part test check? → **A part lists its tracks, survives reopen, and printing it shows only its tracks**. Both stored and printed.
+- **E3-0444** (TRK-033 Transposing test, how) What does the transposing test check? → **Sounding pitch is unchanged for 12 semitone values, in both display modes**. Pitch safety.
+- **E3-0445** (TRK-033 Common instruments, what) Which transposing instruments are listed? → **A semitone number only**. Fewer names; a number fits all.
+- **E3-0446** (VIE-023 Concert tests, how) What does the concert pitch test check? → **The notes on file are identical with the switch on or off**. The switch is a view.
+- **E3-0447** (LAY-001 Page setup keys, how) Does Page setup have a key? → **No**. Rare.
+- **E3-0448** (LAY-001 Page setup name, how) What is the menu line named? → **Page setup…**. The usual Windows word.
+- **E3-0449** (LAY-001 Print key, how) Which key prints? → **Ctrl+P**. Windows standard; the key list is checked first.
+- **E3-0450** (LAY-002 Margins check, how) How does the window warn that margins leave no room? → **The OK button stays off with a plain sentence**. No hidden changes.
+- **E3-0451** (LAY-008 Bars per line effect, what) What does Bars per line do on a song with 12 bars in a line already read? → **The layout wraps by the setting; the file's own break marks win**. The writer keeps line breaks; the setting decides in between.
+- **E3-0452** (LAY-012 Break rows, what) How many break types are there? → **Line and page**. alphaTab stores line breaks only; page breaks are checked first.
+- **E3-0453** (LAY-018 Footer default, what) Does a new song show page numbers in print? → **Yes, centred at the bottom**. Standard.
+- **E3-0454** (LAY-018 Page number text, what) What does the page number look like? → **1 / 3**. Short and plain.
+- **E3-0455** (LAY-024 Font bundle, what) Which three fonts are bundled? → **The fonts the sheets already use (SheetFonts) plus no new ones**. No new package or licence work.
+- **E3-0456** (SET-012 Song information keys, how) Does Song information have a key? → **No**. The menu is enough.
+- **E3-0457** (FIL-028 Export key, how) Which key opens Export…? → **None**. Rare.
+- **E3-0458** (FIL-029 Export transparency, what) Is the transparent background the default? → **No, white**. White works in all documents.
+- **E3-0459** (FIL-029 Dark theme export, what) Does a dark theme change exported pictures and PDFs? → **No, always black on white**. Export is for paper and documents.
+- **E3-0460** (FIL-034 Print to file, how) Does printing offer a PDF file? → **Yes via Microsoft Print to PDF in the Windows dialog; plus our Export PDF**. Reuse.
+- **E3-0461** (FIL-034 Print setting, how) Is the last print choice remembered? → **Yes, in the settings**. Convenience.
+- **E3-0462** (Stage 3 hidden desktop check, how) Which pages does the live look check? → **A4 portrait, A4 landscape, Letter, 4 and 40 bars, one voice and four voices**. A matrix that finds the usual breakage.
+- **E3-0463** (Stage 3 live look screenshots, how) Where do live look pictures go? → **The temp folder; never the repo**. Global rule.
+- **E3-0464** (Stage 3 defect budget, how) What is the rule for a bug found during stage 3? → **Fixed in the same task, with a test**. Global rule.
+- **E3-0465** (Stage 3 release notes, how) How are stage 3 features listed in release notes? → **Grouped by area, one plain sentence each, no technical terms**. Honest and short.
+- **E3-0466** (Stage 3 store text, what) Does the store page change for stage 3? → **One new screenshot and one line, no price line**. Store rule: no price lines.
+- **E3-0467** (Stage 3 guide pictures, how) Does the guide get new pictures? → **No, text only**. The guide has text.
+- **E3-0468** (Stage 3 automated screenshot test, how) Is there an automated page picture test? → **No; live look by the agent**. Golden pictures break with every font change.
+- **E3-0469** (Stage 3 check at end, when) What runs once at the end of stage 3? → **Full suite, a full live look, a save-and-reopen of every row in one large test song**. The owner rule: once at stage end.
+- **E3-0470** (Stage 3 test song, what) Is there one big test song with every row used? → **Yes, generated in the test project**. A single reopen test finds writer gaps early.
+- **E3-0471** (Stage 3 writer gap report, how) How is a writer gap reported? → **A list in the task result: row, what the writer drops, a proposal**. The owner reads one list.
+- **E3-0472** (Stage 3 gap decision, when) When is the owner asked about writer gaps? → **Once, after all rows are checked, before any task builds a gap row**. One batch of questions.
+- **E3-0473** (Stage 3 gap default, what) What is built for a gap row if the owner says nothing? → **Nothing, the row is skipped**. The owner rule: report before building.
+- **E3-0474** (Stage 3 gap list size, what) How many of the 182 rows are expected to be writer gaps? → **The check after the first task gives the real number**. Not measured.
+- **E3-0475** (Stage 3 first writer check, when) Is the writer check one task at the very start? → **Yes, one probe task over all 182 rows before building**. One probe settles every area.
+- **E3-0476** (Stage 3 probe output, how) What does the probe produce? → **A table: row, stored yes or no, how it reads back**. Easy to read.
+- **E3-0477** (Stage 3 alphaTab version, what) Does stage 3 stay on alphaTab 1.8.4? → **Yes, no upgrade inside stage 3**. Packages need the owner's OK.
+- **E3-0478** (Stage 3 SkiaSharp, what) Does stage 3 add any package? → **No**. Prefer no new package.
+- **E3-0479** (Stage 3 test project, how) Where do the stage 3 tests go? → **In the existing Tests project, one file per area**. The existing xUnit project.
+- **E3-0480** (Stage 3 naming, how) What are new names in the app called? → **Sentence case, British spelling, one … on lines that open a window**. Owner rules.
+- **E3-0481** (Stage 3 note lengths, how) How are lengths shown in the new windows? → **As fractions (1/8)**. Owner rule.
+- **E3-0482** (Stage 3 access keys, how) Do new menu lines have underlined letters? → **No**. Owner rule.
+- **E3-0483** (Stage 3 help texts, how) Do new windows have help texts? → **One short line under each box, as the tool dialogs**. HelpTexts and the tool dialogs.
+- **E3-0484** (Stage 3 undo limit, how) Do layout changes (Page setup) go into undo? → **Yes, one step per window close**. The undo is unlimited in stage 1.
+- **E3-0485** (Stage 3 dirty mark, how) Does a layout change mark the song as changed? → **Yes**. The song would differ on saving.
+- **E3-0486** (Stage 3 autosave, how) Are stage 3 changes in the Editor's recovery files? → **Yes**. EditorBackups.
+- **E3-0487** (Stage 3 layout cache, how) Is a layout change redrawn at once? → **Only the visible lines**. SS-PERF.
+- **E3-0488** (Stage 3 settings migration, how) Do new settings load from old files? → **Yes, with defaults; old files keep meaning**. SheetSettings comment.
+- **E3-0489** (Stage 3 CLI, what) Does the CLI get stage 3 options? → **No; the editor is for the window**. The CLI is for batch runs.
+- **E3-0490** (Stage 3 batch PDF, what) Do the batch PDF sheets use the new page setup? → **Yes, paper and margins; the other choices stay batch settings**. One source.
+- **E3-0491** (Stage 3 batch voices, what) Do batch tools handle four voices? → **Yes, tested, since songs already have them**. The batch must stay safe.
+- **E3-0492** (Stage 3 batch pitch, how) Does a batch transpose keep clefs, octave lines and ornaments right? → **Yes, with a test for each**. Pitch changes must be exact.
+- **E3-0493** (Stage 3 cleanup, how) Are old unused stage 1 code paths removed? → **No, outside the task**. Task scope.
+- **E3-0494** (Stage 3 stage 4 hook, what) Do stage 3 tasks leave hooks for stage 4 (mixer, playing)? → **Yes**. Dynamics sound is already in stage 3.
+
+## Editor stage 4
+
+- **E4-0001** (PLY-025 Mixer: where, how) Where does the mixer with each track's volume and pan live? → **In the track strip under the music: a small volume and pan control next to M and S**. The strip already holds M and S, so volume and pan there add no new panel.
+- **E4-0002** (PLY-025 Mixer: volume control, how) How is a track's volume set? → **A slider from 0 to 100 percent with the number shown**. One control, same look as the metronome volume list, nothing extra.
+- **E4-0003** (PLY-025 Mixer: volume scale, what) What does 100 percent volume mean for a track? → **The track's own written volume in the song (no change)**. 100 keeps today's sound, so an untouched song plays as it does now.
+- **E4-0004** (PLY-025 Mixer: pan range, what) How is pan shown and limited? → **Left 100 to Right 100 with Centre at 0**. Plain words and a symmetrical range are easy to read.
+- **E4-0005** (PLY-025 Mixer: stored where, how) Where is a track's volume and pan stored? → **In the song's track (saved in .gp and .mid) and used by playback**. A mix that is lost on closing would annoy; Guitar Pro files store volume and balance.
+- **E4-0006** (PLY-025 Mixer: GP storage check, what) Does alphaTab's writer keep a track's volume and balance in a .gp save? → **Check it with a save test first; build the saved mix only if it does**. The rule is to report to the owner what alphaTab cannot store before building; a test settles it.
+- **E4-0007** (PLY-025 Mixer: MIDI save, how) How do volume and pan go into a saved .mid file? → **As controller 7 and 10 at the start of the track's channel**. Controllers 7 and 10 are the MIDI way and do not change notes.
+- **E4-0008** (PLY-025 Mixer: Reset, how) How does a track get back to the song's own volume and pan? → **A Reset line in the track's menu (…)**. Reuses the existing track menu; one line.
+- **E4-0009** (PLY-025 Mixer: undo, how) Is a volume or pan change an undo step? → **Yes, one step for a whole drag**. It changes the song, so Undo must undo it, as every other edit.
+- **E4-0010** (PLY-025 Mixer: master volume, what) Does the mixer have a master volume for the whole song? → **No, only tracks and the metronome volume**. Windows' own volume is the master; a new slider is extra.
+- **E4-0011** (PLY-025 Mixer: live change, how) What happens when volume or pan is moved while the song plays? → **The sound changes at once**. A mixer that reacts live is what it is for; it only sends controller messages, not a song change.
+- **E4-0012** (PLY-025 Mixer: Mute and Solo saving, how) Are Mute and Solo saved in the song when the mixer arrives? → **No, they stay session only as today**. The owner's earlier choice keeps them session only; mixing and muting differ.
+- **E4-0013** (PLY-025 Mixer: Mute with volume, what) What does Mute do to the volume slider? → **The slider keeps its value; Mute just silences the track**. Unmuting must bring back the same level.
+- **E4-0014** (PLY-025 Mixer: strip width, how) How does the track strip fit volume and pan on a 1366-pixel window? → **A narrow slider pair that shows full controls on hover or focus**. The guide names 1366 as the smallest window; a compact control keeps one row.
+- **E4-0015** (PLY-025 Mixer: keys, how) Which keys change the active track's volume and pan? → **None; the mouse and the arrow keys on a focused slider only**. Sliders already take arrow keys; new global keys need conflict checks.
+- **E4-0016** (PLY-025 Mixer: test measure, how) How is the mixer's sound checked? → **Core tests on the controller messages the playback sends, plus a live look**. Owner does no hands-on steps; messages in the timeline can be tested in xUnit.
+- **E4-0017** (DRM-018 Drum pieces mixer, what) Does each drum piece get its own volume, pan, mute and solo? → **No; the drum track has one volume and pan**. Per-piece mixing needs one channel per piece; keep the drum track as one line.
+- **E4-0018** (DRM-018 Drum mono/stereo, what) Is a mono or stereo kit sound choice offered? → **No, the Windows synth has no such choice**. The built-in synth cannot switch it; it would be a dead control.
+- **E4-0019** (VIE-025 Mixer show/hide, how) How is the mixer shown or hidden? → **A Mixer line in the View menu that shows or hides the volume and pan controls in the strip, with its key in All the keys**. The View menu holds every other panel switch and the key list.
+- **E4-0020** (VIE-025 Mixer sections, what) Does the mixer have hideable sections? → **No, one row per track**. Lean app: no extra switches.
+- **E4-0021** (PLY-027 Focus on a track, what) Is a track focus control (push one track forward) built? → **No; Solo and volume do the job**. Focus is the same as lowering the other tracks, which the mixer already allows.
+- **E4-0022** (PLY-025 Mixer: Demo, what) Does the Demo have the mixer? → **Yes, only saving is off in the Demo**. The Demo plays and records too; only saving is off.
+- **E4-0023** (PLY-025 Mixer: Start area, what) Does the Start area's Now playing bar use the mixer values? → **No, it plays song files as they are**. It plays files, not the Editor's state; keep it simple.
+- **E4-0024** (TRK-042 Change a track's sound, how) Where does a person change the sound of an existing track? → **A Sound… line in the track's menu (…) that opens the same Sound list as Add track**. Reuses the Add track sound list; no new window design.
+- **E4-0025** (TRK-042 Sound list, what) How many sounds does the list offer? → **All 128 General MIDI sounds grouped in their 16 families, plus Drums**. It matches Add track today and the Windows synth plays exactly these.
+- **E4-0026** (TRK-042 Sound change undo, how) Is changing a track's sound one undo step? → **Yes**. Every song change is an undo step.
+- **E4-0027** (TRK-042 Sound and tuning, what) Does changing the sound change the tuning or the staff type? → **No, only the sound; a guitar stays a guitar**. Sound is separate from notation; tuning changes already have their own window.
+- **E4-0028** (TRK-042 Drums switch, what) May a pitched track be switched to Drums or back? → **No; the Sound list of an existing track hides that switch**. Notes mean different things on a drum track; a switch would silently corrupt pitches.
+- **E4-0029** (TRK-042 Sound in .gp, how) How is a track's sound stored in Guitar Pro and MIDI saves? → **As the track's program number, in both formats**. Both store a program; no new data.
+- **E4-0030** (PLY-029 Sound hover preview, how) Does the Sound list play a sound when the mouse is over it? → **A click on a line plays a short chord on that sound; no hover sound**. A click is deliberate; hover sound surprises people.
+- **E4-0031** (PLY-029 Sound preview chord, what) What does the preview play? → **The track's middle note in a short chord**. Using the track's range sounds right for a bass or a flute.
+- **E4-0032** (PLY-029 Sound search, how) Is the sound list searchable? → **Yes, a Find box above the list as in Find a song**. Reuses the Find box pattern already used in the app.
+- **E4-0033** (PLY-029 Starting tone for a new track, what) Does a new track start with a default tone by instrument kind? → **Yes: the Sound chosen in Add track is the start sound; nothing more**. Add track already has the Sound choice.
+- **E4-0034** (TRK-041 Sound change in the song, what) Can a track change its sound at a bar mid-song (clean to distorted)? → **Yes, as an instrument change at a bar, using a Sound change… tool**. SoundCarrier already reads and keeps instrument changes; a tool to write them completes it.
+- **E4-0035** (TRK-041 Sound change position, how) At which positions can a sound change be put? → **At the start of a bar**. Bar starts match what SoundCarrier carries and keep the display simple.
+- **E4-0036** (TRK-041 Sound change label, what) Does a sound change have its own label text on the score? → **No, the sound name is shown above the bar**. A name is enough and needs no text field.
+- **E4-0037** (TRK-041 Sound change in alphaTab, how) Does alphaTab's writer keep mid-song instrument changes in .gp? → **Verify with a save test; build only if kept, else report to the owner**. Rule: report a feature the writer cannot store before building it.
+- **E4-0038** (TRK-041 Sound change remove, how) How is a sound change removed? → **The same tool with 'Back to the track's sound'**. One tool does both; no new key.
+- **E4-0039** (PLY-036 Sound flags, what) Are sound flags that technique text can trigger built? → **No, only plain instrument changes**. Flags are a second system; instrument changes already give the effect.
+- **E4-0040** (MID-004 Bank and program, what) Are MIDI bank and program numbers editable by hand? → **No; the Sound list is the only way**. The Windows synth ignores banks beyond GM; numbers add nothing.
+- **E4-0041** (MID-004 One channel per string, what) Is a channel per string for simultaneous bends built? → **No; pitch bends of one track share a channel**. The Windows synth has 16 channels; a per-string split would run out with several tracks.
+- **E4-0042** (MID-004 Port and channel, what) Can the MIDI channel of a track be set? → **No, assigned automatically as today**. Channel assignment is an internal detail of the export.
+- **E4-0043** (FIL-023 Sound on MIDI import, what) Does opening a MIDI file offer a sound choice per imported track? → **No; the file's own programs are used and each can be changed afterwards in the track menu**. No import window was planned for stage 1; the track menu covers it.
+- **E4-0044** (TRK-042 Sound name display, what) Where is a track's sound name shown? → **In the track strip's tooltip and in Details**. The strip is full; the tooltip and Details are already there.
+- **E4-0045** (TRK-042 Sound in tests, how) How is changing a sound checked? → **Core test: program changes in the track and in the written file, undo and redo**. Matches how other track commands are tested.
+- **E4-0046** (TRK-042 Sound names text, what) Which spelling are the sound names shown in? → **The General MIDI names in sentence case (Acoustic guitar (steel))**. Owner's sentence-case rule.
+- **E4-0047** (TRK-042 Sound change when, when) In which stage-4 task does Sound per track come? → **First after the mixer: it is a small change and the mixer shares the strip**. It needs no new engine, so it ships early.
+- **E4-0048** (TRK-042 Sound change for several tracks, what) Can one sound be applied to several selected tracks at once? → **No, one track at a time**. The strip has no multi-select; no need.
+- **E4-0049** (PLY-034 Own sound engine, what) Does stage 4 replace Windows' built-in MIDI sound with a sound engine of its own? → **Not by default: keep Windows' sound; add a sampled engine only as the last task, after the owner's OK for the package**. Packages need the owner's OK; the stage must stand without one.
+- **E4-0050** (PLY-034 Engine package, what) Which package would run a sound bank if the owner allows one? → **MeltySynth (MIT, pure C#, no native files)**. A pure C# MIT synth adds no native DLLs; licence text still to be checked before use.
+- **E4-0051** (PLY-034 Sound bank, what) Which sound bank is bundled with such an engine? → **GeneralUser GS (free, may be used in commercial products; check the licence text first)**. A small free bank gives a known sound for everyone.
+- **E4-0052** (PLY-034 Bank size, what) How large may the bundled bank be? → **About 30 MB, shipped with the app**. itch.io builds handle that size; one download keeps the install simple.
+- **E4-0053** (PLY-034 Per-track choice, what) Can a track pick between the sampled sound and the Windows sound? → **No; one setting for all tracks**. Lean: one global choice, no per-track switch.
+- **E4-0054** (PLY-034 Setting name, what) How is the choice named in Settings? → **Sound: Windows (simple) or ScoreShaper (fuller)**. Plain words without brand terms of other programs.
+- **E4-0055** (PLY-034 Setting place, how) Where is the sound choice set? → **Settings, a new Sound page**. Settings pages hold choices that last; More holds switches of the Play row.
+- **E4-0056** (PLY-034 Default, what) Which sound is the default after the change? → **ScoreShaper's sound when its engine exists, else Windows**. The better sound for new users; one fallback keeps old PCs working.
+- **E4-0057** (PLY-034 Fallback, how) What happens if the bundled bank cannot be loaded? → **Play with Windows' sound and say so once in a notice**. Sound must always work.
+- **E4-0058** (PLY-034 Speed of start, how) What start time may the engine add when the Editor opens? → **Load the bank only at the first Play, with a short 'Loading sounds' note; no change to start time**. Keeps the startup budgets of the performance tasks.
+- **E4-0059** (PLY-034 Memory, how) What memory limit applies to the loaded bank? → **Under 150 MB extra, checked by a Core test with a timing/size probe**. A fixed limit makes it measurable.
+- **E4-0060** (PLY-034 Output device, how) How does the engine reach the speakers? → **Through WASAPI via NAudio, shared with the add-on**. NAudio is already approved for the add-on; the Core must not use it, so output sits in the App.
+- **E4-0061** (PLY-034 Where code lives, how) Where does the engine code live? → **App/Sound behind the existing ISoundOutput interface, so Core playback code does not change**. ISoundOutput already separates playback from the device.
+- **E4-0062** (PLY-034 Live keys, what) Do MIDI keyboard and computer-keyboard notes use the same engine? → **Yes, via the same output**. One output keeps tests and behaviour the same.
+- **E4-0063** (PLY-037 Own SoundFont, what) Can a person add their own SoundFont file? → **Yes: Settings, Sound, Choose a sound bank… (one file), and Use the built-in bank**. One file picker is lean; drop zones are more code and error cases.
+- **E4-0064** (PLY-037 SoundFont formats, what) Which sound bank formats are accepted? → **SF2 only**. SF2 is what the chosen engine reads.
+- **E4-0065** (PLY-038 Per-track bank, what) Can a sound bank be assigned to a single track? → **No, one bank for all**. Per-track banks double the memory and code.
+- **E4-0066** (PLY-039 Sounds in the song, what) Are chosen sounds saved with the song? → **Only the program numbers (as in Sound per track); the bank is app-wide**. Songs stay small and readable by other programs.
+- **E4-0067** (PLY-040 Drum libraries, what) Can a drum kit variation (brushes, sticks, snare off) be chosen? → **No; the kit of the sound bank, with the 128 GM drum keys**. GM has one kit; extras are outside the lean scope.
+- **E4-0068** (MID-001 Output device choice, what) Can the sound output device and buffer size be chosen? → **Device: no, Windows' default; buffer: automatic, with a Play line later delay as today**. Windows picks the device; the existing delay setting handles lag.
+- **E4-0069** (MID-002 MIDI output ports, what) Can playback go to external MIDI output ports? → **No**. External hardware is rare for the buyer group, and the owner can do no live hardware tests.
+- **E4-0070** (MID-003 Latency adjust, what) Is a latency adjustment for mixed sound sources built? → **No; the existing Play line later setting stays the only one**. One delay setting exists already.
+- **E4-0071** (CUS-011 Folders, what) Does the person choose a folder for sound banks? → **No; the chosen bank file's path is saved**. One file is enough.
+- **E4-0072** (PLY-034 Licence note, what) How are third-party licences for the bank and engine shown? → **In the About window's Third-party notices, as for NAudio**. Matches how the add-on's notices are handled.
+- **E4-0073** (PLY-034 When, when) When does the sound engine task run? → **Last in stage 4 of the sound group, after mixer, metronome and practice features, and only with the owner's OK for the package**. Every other feature works with Windows' sound; the engine is the one risk.
+- **E4-0074** (PLY-034 Package OK, when) When is the owner's OK for the package asked? → **Before the engine task starts, in one question with licence texts and size attached**. Ask-first rule and the brief's packages rule.
+- **E4-0075** (PLY-034 Tests, how) How is the engine checked without hearing it? → **Core-style test renders a short song to samples with the bank and checks the length, non-silence and no clipping; a hidden-desktop live look for Play**. Rendering gives a measurable result.
+- **E4-0076** (PLY-008 Metronome exists, what) What of the metronome is still missing? → **A sound choice, a count-in length and showing it in audio export; on, off and volume exist**. Metronome F12, Count-in F11 and volume already exist.
+- **E4-0077** (PLY-008 Click sound, what) How many click sounds are offered? → **Two: Click (the current one) and Wood block**. Two choices cover taste without a library; sounds are General MIDI drum keys.
+- **E4-0078** (PLY-008 Click sound where, how) Where is the click sound chosen? → **More menu, a Metronome sound list next to Metronome volume**. Next to the volume list, same pattern.
+- **E4-0079** (PLY-008 Click names, what) How are the two sounds named? → **Click and Wood block**. Describes what they are.
+- **E4-0080** (PLY-008 Count-in length, what) How long can the count-in be? → **One bar, as today, or two bars**. Two covers the common wish; no number box needed.
+- **E4-0081** (PLY-008 Count-in choice place, how) Where is the two-bar choice set? → **More menu: Count-in length with 1 bar and 2 bars**. Same pattern as the other More choices.
+- **E4-0082** (PLY-008 Count-in on first bar, what) If the song starts with a pickup bar, how long is the count-in? → **One full bar of the pickup's own signature**. ClickTrack already counts a full bar in the signature.
+- **E4-0083** (PLY-008 Metronome in exports, what) Is the metronome added when the song is exported to audio? → **Only if the metronome is on at that moment**. Same wish as playback; no extra switch.
+- **E4-0084** (PLY-008 Subdivision click, what) Can the metronome click on eighths or sixteenths? → **No, only beats**. Not in the manuals' basic flows; keep the beat click.
+- **E4-0085** (PLY-008 Compound time, what) In 6/8 and similar, which pulse does the click follow? → **Every eighth, as today**. Already built and documented; no change.
+- **E4-0086** (PLY-008 Metronome when speed changes, what) At 50 percent speed, does the click slow too? → **Yes, as today**. Practice speed means slower music with slower beats.
+- **E4-0087** (PLY-009 Visual metronome, what) Is a flashing visual metronome built? → **Yes, one small dot in the play row that lights on each beat and is brighter on beat 1**. A small dot is cheap and helps people with sound off; no big flashes.
+- **E4-0088** (PLY-009 Visual metronome switch, how) How is the visual dot switched? → **It shows while the Metronome or Count-in is on; no own switch**. No new switches.
+- **E4-0089** (PLY-009 Visual with no sound, what) Can the dot flash while the click is silent (volume Off)? → **Yes, volume Off silences only the click, the dot keeps going when the Metronome is on**. That is the visual-only metronome without an extra setting.
+- **E4-0090** (PLY-009 Flash reduce motion, what) Does the dot respect Windows' reduce animation setting? → **Yes: it changes colour without fading**. Keeps an accessible look.
+- **E4-0091** (NOT-013 Note entry with metronome, what) What does real-time entry with the metronome mean in the score? → **Record while playing already uses the Editor's count-in and metronome in the roll; the score Editor gets the same Record in the MIDI keyboard group**. Reuses the roll's recording.
+- **E4-0092** (PLY-008 Click on the drum channel, what) Does the click stay on the drum channel? → **Yes**. Works with Windows' sound; the new engine maps GM drums too.
+- **E4-0093** (PLY-008 Click and drum track mute, what) Does muting the drum track silence the click? → **No, as today (chunk number of clicks)**. Already built and tested.
+- **E4-0094** (PLY-008 Tests, how) How are click sound and count-in length tested? → **Core tests on the SoundEvents (keys, velocities, times) for both sounds and both lengths**. ClickTrack returns plain events that can be asserted.
+- **E4-0095** (PLY-008 Metronome volume range, what) Are the volume steps changed? → **No, Off and 25 to 100%**. Exists, documented and tested.
+- **E4-0096** (PLY-003 Loop of a range in the score, what) What of the loop is missing in the score Editor? → **Hand-set loop markers on the bar ruler of the score; loop of the selection and of the whole song exist**. The roll has loop lines; the score Editor only loops the selection or all.
+- **E4-0097** (PLY-003 Loop markers how, how) How are the loop markers set in the score? → **Select bars, then a Loop these bars line in the Play menu and the right-click menu; the loop shows as a band above the music**. Selection plus a menu line reuses the existing selection.
+- **E4-0098** (PLY-003 One loop, what) How many loops may be set at once? → **One**. One loop is enough for practice.
+- **E4-0099** (PLY-003 Loop saved, what) Is the loop saved with the song? → **No, session only**. Not storable in .gp; a per-song setting adds a store.
+- **E4-0100** (PLY-003 Loop clear, how) How is the loop cleared? → **Clear the loop line in the same menu, and Esc while the band is focused**. Same words as in the roll.
+- **E4-0101** (PLY-003 Loop F4, what) What does F4 do when a loop is set? → **Plays the set loop; without one it loops the selection or the whole song as today**. Keeps old behaviour when no loop is set.
+- **E4-0102** (PLY-003 Loop and roll, what) Are the score loop and the roll loop the same thing? → **Yes, one loop shared between both views**. A person sees one song.
+- **E4-0103** (PLY-003 Loop edit while looping, how) What if the song changes while the loop plays? → **The sound stops as with any change**. Matches today's A change to the song stops the sound.
+- **E4-0104** (PLY-003 Loop and repeats, what) How does a loop behave over a repeated bar? → **It plays the repeat as written inside the loop**. Music as written; PlayedBar already knows repeats.
+- **E4-0105** (PLY-006 Fixed tempo, what) Is a play-at-one-fixed-tempo override built? → **No; the speed list already scales every tempo change**. A fixed tempo is rarely wanted and the speed list serves practice.
+- **E4-0106** (PLY-007 Speed trainer, what) Is a speed trainer built (loop that gets faster each pass)? → **Yes, as a small part of Loop: Speed up each pass by 5 percent to a top speed**. A well-known practice feature; two numbers only.
+- **E4-0107** (PLY-007 Trainer settings, what) Which settings does the trainer have? → **Step (5% fixed) and top speed (100% default), set in one small window**. Two fixed choices keep it lean; the speed list stays the list from 50 to 150.
+- **E4-0108** (PLY-007 Trainer start speed, what) At which speed does the trainer start? → **The speed shown in the speed list**. The person's current speed is the start.
+- **E4-0109** (PLY-007 Trainer place, how) Where is the trainer switched on? → **A Speed trainer… line in the Play menu that opens the small window**. The play row is full; Play menu lines hold more.
+- **E4-0110** (PLY-007 Trainer end, what) What happens at the top speed? → **The loop goes on at that speed**. Simplest.
+- **E4-0111** (PLY-010 Position counters, what) Which counters are shown? → **Bar and beat as in the Now playing bar, and elapsed time minutes:seconds**. Bar and beat exist; a clock is the missing piece.
+- **E4-0112** (PLY-010 Counter place, how) Where is the counter? → **Right of the play row, one small text**. Near the buttons that cause it.
+- **E4-0113** (PLY-010 Time with speed, what) Does the clock follow the speed list? → **It shows real time at the chosen speed**. What the person will experience.
+- **E4-0114** (PLY-010 Jump to time, what) Can a person jump to a time? → **No; Go to jumps to a bar (existing)**. Practice happens by bar.
+- **E4-0115** (PLY-010 Current tempo display, what) Is the current tempo shown during play? → **Yes, in the existing tempo button of the roll and as text next to the counter in the score**. A tempo that changes in the song should be visible.
+- **E4-0116** (TXT-029 Timer in the score, what) Is the automatic timer printed on the score? → **No; it is the counter above, not a score element**. A printed timer is a layout feature of stage 3.
+- **E4-0117** (PLY-011 Playback switches, what) Which playback switches are added to More? → **Repeat playback of the song (Loop exists), note preview exists, chord symbols playback not built, auto-scroll exists as Follow: add none**. Three of four already exist; adding more would double the controls.
+- **E4-0118** (PLY-012 Repeats off, what) Is playing the song straight through (repeats and jumps off) built? → **Yes, a Play repeats switch under More that is on by default**. A practice need, easy with PlayedBar; as a switch with the others.
+- **E4-0119** (PLY-012 Repeats off saved, what) Is the switch remembered? → **Yes, like the other More switches**. Same as the existing switches.
+- **E4-0120** (PLY-013 Pause between sections, what) Is a pause between sections built? → **No; needs a pause in the PlayedBar timeline and has little use**. Low value for the extra code.
+- **E4-0121** (PLY-007 Tests, how) How is the speed trainer tested? → **Core test of the pass sequence of speeds with the top speed reached**. A pure list of speeds is easy to assert.
+- **E4-0122** (PLY-003 Loop test, how) How is the score loop checked? → **Core test for the loop's start and end times with repeats, speed and count-in; a live look at the band**. PracticeLoopCheck and PracticeTimeMap are already testable.
+- **E4-0123** (PLY-003 When, when) In which order do practice features come? → **Loop markers, speed trainer, repeats switch, counters, in that order, after the metronome**. Each builds on the one before.
+- **E4-0124** (PLY-014 Note playback adjust, what) Does playback of single notes get length, offset, volume, cents and silence settings? → **Volume and silence only: Velocity tools and Mute exist; length and offset are the NotePerformance fields already; no cents**. NotePerformance already keeps exact timing and loudness; cents are out of reach for GM synth.
+- **E4-0125** (PLY-014 Pitch in cents, what) Is pitch in cents for a note built? → **No**. Windows' synth has only a channel pitch bend; a per-note cent value would need new channels.
+- **E4-0126** (PLY-014 Silence a note, what) Can a note be set to not sound but stay in the score? → **No**. A silent note has no storage in .gp; skip it.
+- **E4-0127** (PLY-015 Arpeggio and glissando playback, what) Is a playback option for arpeggios and glissandi built? → **No; the symbols are not in the score yet and the roll tools write real notes**. Nothing to switch off.
+- **E4-0128** (PLY-016 Fermata playback, what) Is the length of a fermata in playback set? → **No; fermata symbols belong to stage 3**. No fermata exists in the editor yet.
+- **E4-0129** (PLY-017 Dynamics playback, what) Is playback of dynamics and lines per voice set? → **No; dynamics play as written via velocity**. Nothing to configure.
+- **E4-0130** (PLY-018 Playing style, what) Is a track playing style (pick or fingers, palm mute strength, strum delay, string behaviour) built? → **No; palm mute, let ring and strum are written in the notes and play as notes**. Style sets add many settings; techniques written in the score already sound.
+- **E4-0131** (PLY-019 Slash and ossia playback, what) Is playback for slash passages and ossia bars built? → **No; neither exists in the editor**. Nothing to play.
+- **E4-0132** (PLY-020 Swing playback, what) Is swing built as a playback setting? → **No; the Swing tool (SS-TL-TIM-SWING) already changes the notes, and a playback-only swing would hide the sound from the score**. Owner moved swing to the score tools on 2026-12-09.
+- **E4-0133** (EXP-029 Swing marking, what) Is a swing text shown next to the tempo? → **No**. Goes with PLY-020, which is not built.
+- **E4-0134** (PLY-021 Chord symbols as backing, what) Is chord-symbol backing played? → **No; chord names are text; the tools Harmonize and Progression write real notes**. No new sound path.
+- **E4-0135** (EXP-027 Fade and swell, what) Is fade-in, fade-out and volume swell on a note built? → **No**. Ramp velocity covers the wish; a stored fade gives little.
+- **E4-0136** (PLY-014 Reset note playback, what) Is there a reset for changed note playback values? → **Yes, a Clear exact playback values tool**. Exact timing from recording can be dropped to the grid; one tool.
+- **E4-0137** (PLY-014 Exact values and .gp, what) Are exact playback values kept in .gp saves? → **No, rounded as the guide says; kept in .mid**. Matches the guide's What a Guitar Pro save keeps.
+- **E4-0138** (PLY-014 When, when) When do playback shaping features come? → **Only Clear exact playback in the tools task of stage 4**. Most items are dropped or exist.
+- **E4-0139** (PLY-018 Strum delay, what) Is a strum delay setting for playback built? → **No; the Strum tool writes the delays**. Tool exists.
+- **E4-0140** (PLY-014 Test, how) How is Clear exact playback values tested? → **Core test: timing and velocity restored to grid values, one undo step**. Same as other tools.
+- **E4-0141** (PLY-014 Name, what) What is the tool called? → **Clear exact playback**. Plain words.
+- **E4-0142** (PLY-014 Tool group, what) In which Tools group does it sit? → **Timing**. It is about timing.
+- **E4-0143** (PLY-015 Playback glide, what) Is a glide between notes on a track set in playback? → **No**. Slides already play via the synth's bend.
+- **E4-0144** (BAR-005 Tempo change in the score, what) Which tempo changes can be put in the score Editor? → **At the start of any bar, with a number of beats per minute; a Tempo… line in the Bar menu and the right-click menu**. The roll already sets tempo per bar; the score gets the same at bar starts.
+- **E4-0145** (BAR-005 Tempo beat unit, what) Which beat unit does the tempo use? → **Quarter note only**. A fractional unit is rare; one unit keeps the window small.
+- **E4-0146** (BAR-005 Tempo text, what) Is a tempo word (Allegro) shown with the number? → **No, the number only**. The tempo text is a stage 3 text feature.
+- **E4-0147** (BAR-005 Tempo remove, how) How is a tempo change removed? → **Set it to Same as the bar before, like the key and time lines**. Same pattern as the other bar settings.
+- **E4-0148** (BAR-005 Tempo shown, how) How is a tempo change drawn on the sheet? → **alphaTab's tempo mark above the bar**. alphaTab draws it already.
+- **E4-0149** (BAR-005 Tempo range, what) What tempo range is allowed? → **20 to 400 per minute**. TempoFixer already drops values below a low limit; this is a wide and sane range (limit to be checked in code).
+- **E4-0150** (BAR-005 Tempo with speed, what) How does the speed list combine with tempo changes? → **It scales all of them**. Already how PracticePlayback works.
+- **E4-0151** (BAR-005 Tempo undo, how) Is a tempo change an undo step? → **Yes, one per change**. Every edit is undoable.
+- **E4-0152** (BAR-006 Gradual tempo change, what) Are gradual tempo changes (ritardando, accelerando) built? → **Yes, as a Tempo ramp… tool: from this bar to a later bar, going from one tempo to another in steps per bar**. A ramp written as stepped per-bar tempos stores in every format.
+- **E4-0153** (BAR-006 Ramp step, what) How smooth is the ramp? → **One tempo per bar**. A per-bar step is saved in .gp and MIDI without a new structure.
+- **E4-0154** (BAR-006 Tempo curve window, what) Is a drawn tempo curve window built? → **No; the Tempo ramp tool covers it**. A graph is a new window and a second way for one job.
+- **E4-0155** (EXP-006 Tempo lines, what) Is a rit. or accel. line drawn on the score? → **Text rit. or accel. above the ramp's first bar, written with the Tempo ramp tool**. alphaTab draws text; a dashed line would need layout work.
+- **E4-0156** (EXP-006 Text storage, how) Does alphaTab's writer keep a text above a bar in .gp? → **Check with a save test; if it cannot, the text is dropped and the owner told**. Rule for what alphaTab cannot store.
+- **E4-0157** (PLY-022 Where tempo lives, what) Is there one place to see and edit all tempo changes? → **Yes, a Tempo changes… list window with bar and tempo, edit and remove**. A song with many changes needs a list.
+- **E4-0158** (PLY-023 Automation editor, what) Is a drawn automation editor for tempo, volume and pan built? → **No; the Mixer and the Tempo tools set values per bar; a drawn editor is not built**. A graph editor is a large piece for an edit few need.
+- **E4-0159** (PLY-024 Volume or pan change at a point, what) Can volume or pan change at a bar mid-song? → **Yes, a Volume at this bar… and Pan at this bar… line in the Track menu, writing a track automation**. SoundCarrier already reads these automations; a writer completes them.
+- **E4-0160** (PLY-024 Automation storage check, how) Is a volume or pan automation stored in .gp by alphaTab's writer? → **Verify with a save test; report to the owner if not**. Rule.
+- **E4-0161** (PLY-024 Automation display, how) How is an automation shown on the score? → **A small tag above the bar with Vol 80 or Pan L20**. Visible so nobody wonders why a track is quiet.
+- **E4-0162** (PLY-024 Automation removal, how) How is it removed? → **Same line with Back to the track's value**. Same pattern as sound change.
+- **E4-0163** (PLY-024 Master automation, what) Is a master volume automation built? → **No, tracks only**. There is no master volume.
+- **E4-0164** (EDT-017 Paste automations separately, what) Is paste of automations without notes built? → **No; copying a bar copies its automations with it**. Not worth a special paste.
+- **E4-0165** (BAR-005 Tempo in MIDI save, how) How does a tempo change go into a .mid save? → **As tempo events (already done by the writer)**. Existing MIDI export.
+- **E4-0166** (PLY-022 Tests, how) How are tempo changes tested? → **Core tests for set, remove, ramp, undo and the written .gp and .mid**. Same as other bar commands.
+- **E4-0167** (BAR-005 Roll and score sync, what) Do tempo edits in the roll and the score use one command? → **Yes, the same command**. One source for a rule.
+- **E4-0168** (BAR-005 Tempo in repeats, what) How does a tempo at a repeated bar play? → **As written each pass**. Same as the notes.
+- **E4-0169** (PLY-022 Tempo list size, what) How many tempo changes are allowed? → **No limit but 400 shown with a scroll bar**. Natural.
+- **E4-0170** (PLY-022 When, when) In which order are tempo and automation tasks built? → **Tempo change, then Tempo ramp, then the list window, then volume and pan at a bar**. Each task <= 300 lines.
+- **E4-0171** (PLY-022 Release, when) Which release ships tempo features? → **With the rest of stage 4**. Stage-by-stage.
+- **E4-0172** (BAR-005 Tempo key, how) Does Tempo… get a key? → **No, menu and right-click only**. Few use it; avoid conflicts.
+- **E4-0173** (BAR-006 Ramp limits, what) What limits does the ramp have? → **Start and end tempo each 20 to 400, 2 to 64 bars**. Prevents silly results.
+- **E4-0174** (BAR-006 Ramp name, what) What are the ramp's two directions called? → **Slow down (ritardando) and Speed up (accelerando) as the one tool's title Tempo ramp**. Plain words with the usual name shown.
+- **E4-0175** (EXP-006 Return to tempo, what) Is an a tempo text added after a ramp? → **The tool's last bar gets the end tempo and the text a tempo is not written**. Lean.
+- **E4-0176** (PLY-025 Volume at bar tag text, what) How are volume values shown? → **Percent, 0 to 100**. Percent matches the mixer.
+- **E4-0177** (NOT-012 Score entry by MIDI keyboard, what) What is missing for the MIDI keyboard? → **Step entry and recording in the score Editor (staff and tab); the piano roll has both**. MidiInputHub is used by the roll only.
+- **E4-0178** (NOT-012 Step entry in the score, how) How does a played key become a note in the score? → **Into the cursor's beat with the length of the length box (same as typing), then the cursor moves on**. Same as the keyboard entry of the roll; reuse the score's note entry.
+- **E4-0179** (NOT-012 Switch, how) How is MIDI entry turned on in the score Editor? → **A MIDI keyboard line in the Note menu, remembered, with a tick; same switch as the roll's Keyboard entry**. One switch for both views.
+- **E4-0180** (NOT-012 Chord from keys, what) What do keys held together become? → **One chord in one beat**. As in the roll.
+- **E4-0181** (NOT-012 Chord window, what) How close in time must keys be to count as one chord? → **The beat is entered when all keys are up, as the roll does; no time window**. Already how the roll behaves; no number to explain.
+- **E4-0182** (MID-006 Chord time setting, what) Is a chord timing setting in Settings? → **No**. No new setting.
+- **E4-0183** (NOT-012 Strings for guitar, how) On a guitar or bass track, which string and fret does a key get? → **The same TabPlanner choice as for recording; when no string can play it, the key is refused with a status note**. Same planner means the same correct result; notes that cannot be played fail.
+- **E4-0184** (MID-007 String mapping, what) Is a mapping from MIDI channels or key order to strings built? → **No; guitar-synth input is not a target**. Not needed for keyboards.
+- **E4-0185** (NOT-012 MIDI guitar, what) Is MIDI guitar input supported? → **Only as a keyboard (notes), no string information**. Without a string map, notes arrive as pitches.
+- **E4-0186** (NOT-012 Rests, how) How is a rest entered from the MIDI keyboard? → **The computer keyboard's R key, as in the roll**. Same as today.
+- **E4-0187** (NOT-012 Length, how) How is the note length set while playing? → **By the length keys of the Editor (the keyboard stays on the music), as when typing**. Step entry means no rhythm detection.
+- **E4-0188** (MID-005 Beat by beat, what) What does beat by beat entry mean here? → **Same as step entry above; no separate feature**. Avoid two names.
+- **E4-0189** (NOT-012 Velocity, what) Is the played velocity kept as the note's dynamic? → **Yes in MIDI saves and as rounded dynamics in .gp, as the roll does**. Consistent with the roll's rule in the guide.
+- **E4-0190** (NOT-012 Sustain pedal, what) Does the sustain pedal do anything in score entry? → **Ignored, as in the roll's step entry**. Same.
+- **E4-0191** (NOT-012 Drum tracks, what) Can a MIDI keyboard enter drum hits? → **Yes: keys are GM drum numbers, entered into the drum track's lines**. MID-010; the roll already uses GM keys for recording.
+- **E4-0192** (MID-010 Drum key hints, what) Does the Percussion pane show which key plays which drum? → **Yes, a small key number or note name next to each button**. The pane already has the buttons.
+- **E4-0193** (NOT-012 Record in the score, what) Can a take be recorded live in the score Editor? → **Yes: a Record line in the Play menu that does the same as the roll's Record while playing**. One RollRecordingSession shared; it writes notes via the same commands.
+- **E4-0194** (NOT-012 Record in the score view, how) Where does the take show? → **Notes appear after Stop; the score is not redrawn while playing**. Redrawing the sheet while playing is slow; the roll already shows live.
+- **E4-0195** (MID-011 Written or sounding pitch, what) Is a choice between written and sounding pitch for transposing instruments built? → **No; transposing instruments are stage 3**. Not yet in the Editor.
+- **E4-0196** (MID-011 MIDI on or off, what) Is there a MIDI input on/off switch in the Editor? → **It is the keyboard's switch in Settings, MIDI input; no second one**. One source.
+- **E4-0197** (MID-008 Controller mapping, what) Can controls of the keyboard be mapped to actions? → **No**. Low value and untestable without hardware.
+- **E4-0198** (MID-009 Foot pedal pace, what) Is a foot pedal or MIDI key for tapping the pace built? → **No; the roll's tap tempo exists**. RollTapTempo exists.
+- **E4-0199** (NOT-012 Demo, what) Does the Demo have MIDI entry in the score? → **Yes**. As in the roll.
+- **E4-0200** (NOT-012 Unplug, what) What if the keyboard is unplugged while keys are held? → **Release every held note (ReleaseAll) and say it in the status line**. The roll does it already.
+- **E4-0201** (NOT-012 Keyboard in use, what) What if another program uses the keyboard? → **The line in Settings says In use by another program (as now)**. Already built.
+- **E4-0202** (NOT-012 Sound while entering, what) Does a played key sound through the active track's sound? → **Yes, via MidiLiveSound**. A person playing wants to hear it; the live sound exists.
+- **E4-0203** (NOT-012 Tests, how) How is score MIDI entry tested? → **Core tests with fed MidiInputEvent lists for chord, rests, drums, strings refused and undo; a live look on a hidden desktop with a virtual keyboard if one is installed, else a note to the owner**. The owner does no hands-on steps; there is no hardware.
+- **E4-0204** (NOT-012 Virtual MIDI, how) How is real input tested without hardware? → **Core tests only; the device code (WindowsMidiInput) stays tested as it is**. No installs for a live test; ask-first.
+- **E4-0205** (NOT-012 When, when) When does score MIDI entry come? → **After the mixer and sound, before audio files**. It uses the same core as the roll and needs no sound change.
+- **E4-0206** (MID-005 Record with a count-in, what) Does score Record use the count-in and metronome switches? → **Yes, as the roll does**. Consistency.
+- **E4-0207** (NOT-012 Take cleanup, what) Does score Record use the existing Tidy takes setting? → **Yes**. One setting.
+- **E4-0208** (NOT-012 Take rounding, what) What does Record round to in the score? → **The grid step of the Editor's note length box, as the roll does with its grid**. Reuse.
+- **E4-0209** (NOT-012 Overwrite, what) Does Record replace notes in the time it records? → **Yes, of the active track only, as in the roll**. Same as the guide says.
+- **E4-0210** (NOT-012 Key names, what) Does the status line name the held chord as in the roll? → **Yes**. Reuse.
+- **E4-0211** (NOT-012 Octave shift, what) Is there an octave shift for the keyboard? → **No; the keyboard plays the pitches it sends**. A keyboard has its own octave buttons.
+- **E4-0212** (NOT-012 Hold-to-length, what) Can the held time of a key set the note length? → **No**. Real-time detection is the roll's job.
+- **E4-0213** (NOT-012 MIDI keyboard names, what) How are keyboards named in the Editor? → **By Windows device name as in Settings**. Same.
+- **E4-0214** (MID-012 Backing audio, what) Is playing a recording together with the score built? → **Yes, one audio file per song as a play-along track, played by the app (NAudio from the add-on's package set, only after the owner's OK to use it in the main app)**. A common practice need; one file keeps the mixer simple.
+- **E4-0215** (MID-012 Package, what) Where does the audio reading code live? → **App project, using the same NAudio version as the add-on, shipped with the app**. Core stays free of packages; NAudio is MIT.
+- **E4-0216** (MID-012 Package approval, when) When is the owner asked to allow NAudio in the main app? → **Before the audio-file task, with the licence text and the size**. Ask-first rule.
+- **E4-0217** (MID-012 Formats, what) Which audio formats open? → **WAV, MP3 and FLAC, like the add-on**. The add-on's tested set.
+- **E4-0218** (MID-012 Add how, how) How is the audio added? → **Track menu or Play menu: Add audio file…, plus a drop of the file on the Editor**. Open song already takes drops.
+- **E4-0219** (MID-012 Embed, what) Is the audio embedded in the .gp? → **No; the song keeps the path (and a note that the file is needed) in a sidecar settings entry**. FIL-035; embedding makes big files and needs alphaTab writer support.
+- **E4-0220** (MID-012 Where path kept, how) Where is the path kept? → **In the settings file keyed by the song's file path**. No change to song files; one store.
+- **E4-0221** (MID-012 Missing file, what) What if the audio file is missing when the song opens? → **The song opens; the status line says the audio was not found and the line Add audio file… is offered**. Never block opening.
+- **E4-0222** (MID-012 One start offset, what) How is the audio lined up with bar 1? → **A start offset in seconds, set in a small window, with a Tap to align… button in no case: numeric only**. Offset only; sync points are a big editor.
+- **E4-0223** (MID-013 Waveform, what) Is the waveform drawn? → **Yes, one thin strip under the overview strip, with bar lines, only while an audio file is added**. It helps align it; thin and rare.
+- **E4-0224** (MID-013 Waveform zoom, what) Does the waveform zoom on its own? → **No; it follows the score's zoom**. No extra control.
+- **E4-0225** (MID-014 Audio zone, what) Is the audio limited to a zone? → **No**. The loop already limits playback.
+- **E4-0226** (MID-015 Sync points, what) Are sync points built? → **No; the person sets the offset and the song's tempo**. A recording with a drifting tempo needs it, but the editor is a large task.
+- **E4-0227** (MID-015 Tempo from audio, what) Can the song's tempo be taken from the audio? → **No; the Audio input stage 2 task handles tempo from audio**. Avoid two ways.
+- **E4-0228** (MID-016 Audio pitch and filters, what) Are audio pitch change and filters built? → **No**. Needs processing code; listed as last and lowest.
+- **E4-0229** (MID-012 Speed with audio, what) What does the speed list do to the audio? → **The audio plays at 100% only; the speed list is off while an audio file is on, with a tooltip saying so**. Stretching needs an algorithm; honest limit.
+- **E4-0230** (MID-012 Loop with audio, what) Does the loop work with audio? → **Yes, the loop's time range plays from the audio**. Natural.
+- **E4-0231** (MID-012 Audio volume, what) How is the audio's loudness set? → **A row in the mixer strip named Audio with volume and Mute**. Mixer exists in the task before.
+- **E4-0232** (MID-012 Count-in with audio, what) Does the count-in come before the audio? → **Yes, the audio starts after the count-in**. Simple.
+- **E4-0233** (MID-012 Output, what) How is audio file sound mixed with the MIDI sound? → **Two outputs at once: Windows' MIDI and NAudio; the offset corrects their delay**. Works without the new sound engine.
+- **E4-0234** (MID-012 Latency, what) How is the sync between the two sounds checked? → **A test that the audio starts at the same time stamp as the first note, within 20 ms, with a note in sound.log**. A measure of done.
+- **E4-0235** (MID-012 Tests, how) How is the audio track tested? → **Core tests of the offset and loop time maths; App code live-looked on a hidden desktop**. Rules.
+- **E4-0236** (MID-012 Demo, what) Does the Demo get audio play-along? → **Yes**. Only saving is off.
+- **E4-0237** (MID-012 When, when) Where does audio play-along come in stage 4? → **After the sound engine and MIDI entry; it is the largest and needs a package**. Needs the owner's OK; keeps the rest free.
+- **E4-0238** (MID-012 Not in stage 4, what) Should audio play-along be left to a later stage if the owner declines NAudio? → **Yes, the task then stays blocked_owner and the rest of stage 4 ships**. Do not hold the stage.
+- **E4-0239** (MID-012 Other readers, what) Is an own WAV-only reader written to avoid a package? → **No**. WAV only would be too narrow for most recordings.
+- **E4-0240** (MID-012 Files near, what) Are recordings copied into ScoreShaper's folder? → **No, used where they are**. Avoids big copies and disk use.
+- **E4-0241** (MID-018 Audio export, what) Is a song exported as an audio file? → **Yes, as WAV, only after the sound engine task exists (the Windows synth cannot be recorded)**. A WAV is the one format needing no encoder; it needs the sampled engine.
+- **E4-0242** (MID-018 Formats, what) Which audio formats are offered? → **WAV only**. Encoders are packages; the owner prefers none.
+- **E4-0243** (MID-018 Quality, what) What sample rate and depth does the WAV use? → **44.1 kHz, 16 bit, stereo**. A fixed, universal format; no setting.
+- **E4-0244** (MID-018 Loudness, what) Is loudness set or normalised? → **No; the song's mix as it plays, without clipping (peak limited to 0 dB)**. No new setting.
+- **E4-0245** (MID-018 Where in menu, how) Where is the export? → **File menu: Export as audio…**. Menu line that opens a window ends with ….
+- **E4-0246** (MID-018 File name, how) What is the default file name? → **The song's title, in the Made by ScoreShaper save folder**. Same as other exports.
+- **E4-0247** (MID-018 Speed and loop, what) Is the export made at the chosen speed or loop? → **No, always the whole song at 100 percent**. An export is of the song, not of a practice mode.
+- **E4-0248** (MID-018 Repeats, what) Does the export play repeats as written? → **Yes**. Matches playback.
+- **E4-0249** (MID-018 Time, how) How is a long export run? → **In the background with a progress line and a Stop button, off the window thread**. UI must stay alive; existing progress patterns.
+- **E4-0250** (MID-018 Time limit, how) What is the export's speed target? → **A 4-minute song renders in under 20 seconds on this PC; measured once and noted**. A measure of done.
+- **E4-0251** (MID-018 Mixer and mute, what) Does the export use mixer volume, mute and solo? → **Yes, as heard**. What you hear is what you export.
+- **E4-0252** (MID-019 Selected bars, what) Can only selected bars be exported? → **Yes, if bars are selected the window offers Selected bars or Whole song**. A common need for practice clips.
+- **E4-0253** (MID-019 Each track as its own file, what) Is each track exported separately? → **Yes, a tick in the window: Each track as its own file, named song – track**. Backing tracks without the guitar are an advertised use (guide: Backing track without guitar).
+- **E4-0254** (MID-019 Metronome in export, what) Is the metronome and count-in in the audio file? → **Count-in and metronome follow their switches**. PLY-008 says exports include them if on.
+- **E4-0255** (MID-018 Tail, what) Does the file end right after the last note? → **It adds a 2-second tail for ringing sound**. Avoids cut-off sound.
+- **E4-0256** (MID-018 Existing file, what) What if the file exists? → **Ask Replace or keep both, as other exports**. The app's existing rule for the Recycle Bin and no overwrite.
+- **E4-0257** (MID-018 Licence of bank, what) May audio exports be sold or shared? → **Yes, the bank licence must allow it; checked and written in the About notices**. Licence must allow selling.
+- **E4-0258** (MID-018 Tests, how) How is the audio export tested? → **Core-style test renders a short song: file header, length, not silent, peak under 0 dB; the same song twice gives the same bytes**. A repeatable measure.
+- **E4-0259** (FIL-035 Audio in the song file, what) Is audio embedded in or extracted from the song? → **No**. See audio file question; keeps songs small.
+- **E4-0260** (MID-018 Demo, what) Does the Demo export audio? → **No, Full only, saving being a Full feature**. Demo can't save songs; same for audio.
+- **E4-0261** (MID-018 When, when) When does audio export come? → **Directly after the sound engine task**. It depends on the engine.
+- **E4-0262** (MID-018 Without engine, what) What if the owner does not allow the package? → **Audio export is not built; stage 4 ships without it and the guide says nothing about it**. Do not promise an unbuilt feature.
+- **E4-0263** (MID-018 Stop, how) Can an export be stopped? → **Yes, with no file left behind**. SafeFile exists.
+- **E4-0264** (FIL-026 ASCII export, what) Is exporting the active track as an ASCII tab built? → **Yes: File, Export as text tab…**. Named in stage 4; useful for sharing as plain text.
+- **E4-0265** (FIL-026 Line width, what) How wide are the lines? → **80 characters, then the next row**. A usual width; no setting.
+- **E4-0266** (FIL-026 Layout, what) How are the bars drawn? → **Six or more lines of dashes with fret numbers and bar lines with |**. The common text-tab style, with the tuning letters at left.
+- **E4-0267** (FIL-026 Techniques, what) Which technique marks are written? → **h, p, b, r, /, \, ~, x and ( ) for ghost notes**. The usual symbols; the stage-2 techniques exist.
+- **E4-0268** (FIL-026 Rhythm line, what) Is the rhythm shown? → **No; spacing shows time only roughly, with the bar number above**. ASCII tabs mostly skip rhythm.
+- **E4-0269** (FIL-026 Bar numbers, what) Are bar numbers written? → **Yes, above each row**. Helpful.
+- **E4-0270** (FIL-026 Chords and lyrics, what) Are chord names and lyrics written above and below? → **Chord names yes (above), lyrics no**. Chord names are in the score; lyrics are stage 2.
+- **E4-0271** (FIL-026 Staff tracks, what) What about piano and drum tracks? → **Only tracks with strings export; the line is greyed for others**. A drum tab is a different format.
+- **E4-0272** (FIL-026 Output, how) Where does the text go? → **A .txt file in the save folder, and a Copy line that puts it on the clipboard**. Two plain choices.
+- **E4-0273** (FIL-026 Encoding, what) What encoding does the text file use? → **UTF-8 without BOM, CRLF line ends**. Windows-friendly; owner's file rule.
+- **E4-0274** (FIL-026 Tests, how) How is the text tab tested? → **Core tests with exact expected text of a small song and for every technique mark**. Exact text is easy to assert.
+- **E4-0275** (FIL-025 ASCII import, what) Is importing an ASCII tab built? → **Yes: open a .txt file as a song with the strict reader below**. Named in stage 4.
+- **E4-0276** (FIL-025 Import limits, what) What does the reader understand? → **Six-line tabs with numbers, bar lines, h p b / \ ~ x and tuning letters; no rhythm, every note an eighth with spacing by column**. Rhythm cannot be read exactly; every guess would be hidden.
+- **E4-0277** (FIL-025 Rhythm guess, what) How are note lengths set on import? → **By column spacing, rounded to the nearest eighth, and the song marked Check rhythm in a notice**. A visible approximation is honest.
+- **E4-0278** (FIL-025 Comment text, what) How are non-tab lines treated? → **Ignored, with a count in the notice**. Matches the feature.
+- **E4-0279** (FIL-025 Several tabs in one file, what) What if the file has several tabs? → **Without bar numbers, rows with the same strings go on in the same track and the notice says so; instrument names above the rows and bar numbers that start again keep tracks apart**. (Changed 2026-12-25 by SS-QB-C01-B21, default of audit question R3-U01-002; before: the first is track 1, the next track 2, and so on.)
+- **E4-0280** (FIL-025 Open how, how) How is the file opened? → **Open song… accepts .txt; a drop works too**. Open song is one place; the reader decides.
+- **E4-0281** (FIL-025 Not a tab, what) What if the text has no tab? → **Say There is no tab in this file and open nothing**. Plain notice.
+- **E4-0282** (FIL-025 Safe, what) Must a note that cannot be played fail the song? → **Yes, the rule for pitch changes applies; frets are exact so nothing changes**. Pitch stays right.
+- **E4-0283** (FIL-025 Tuning, what) How is the tuning found? → **From the string letters when written, else standard guitar**. Reasonable default.
+- **E4-0284** (FIL-025 Tests, how) How is the importer tested? → **Core tests from a few sample texts made for the tests (no real artists' tabs)**. No tab scraping; made-up samples.
+- **E4-0285** (FIL-025 Release, when) When does ASCII work come? → **Export first, import after the checks task**. Export is simple; import needs the checks.
+- **E4-0286** (FIL-027 Writer source, how) Where does the MusicXML writer come from? → **Check if alphaTab 1.8.4 has one; else write one in Core for notes, rests, ties, bars, key, time and tempo only**. No new package; keep what is needed.
+- **E4-0287** (FIL-027 Scope, what) What does the export keep? → **Notes, rests, ties, tuplets, bars, repeats, key, time, tempo, track names and tuning**. A clear, testable list.
+- **E4-0288** (FIL-027 Techniques, what) Do bends, slides, hammer-ons, palm mute and so on go in? → **Hammer-on, pull-off, slide, bend and harmonic as technical marks; others dropped with a notice**. MusicXML has fixed marks for those; an honest notice for the rest.
+- **E4-0289** (FIL-027 Compressed, what) Is .mxl (compressed) offered? → **Yes, as a second choice in the save list**. Zip is part of .NET; no package.
+- **E4-0290** (FIL-027 Version, what) Which MusicXML version is written? → **4.0**. Current standard; check importer reading in other programs is not possible here.
+- **E4-0291** (FIL-027 Where, how) Where is it saved from? → **File, Export as MusicXML…**. Exports are File lines.
+- **E4-0292** (FIL-027 Drums, what) How are drum tracks written? → **As a percussion part with unpitched notes and the GM key as the instrument id**. MusicXML has unpitched notes.
+- **E4-0293** (FIL-027 Check the file, how) How is the output checked without other programs? → **Core test reads it back with the app's own MusicXML reader and compares notes bar by bar; and validates against the XSD if it can be had free**. A round trip is a real check.
+- **E4-0294** (FIL-027 XSD, what) May the MusicXML schema be downloaded for tests? → **Not needed; the round trip is enough**. Avoids a download.
+- **E4-0295** (FIL-027 Round trip loss, what) What if the reader loses a technique on the round trip? → **The test lists known losses; any other loss fails it**. Prevents silent damage.
+- **E4-0296** (FIL-027 Breaks, what) Are manual line and page breaks written? → **No**. Layout is stage 3.
+- **E4-0297** (FIL-027 Batch, what) Can batch runs write MusicXML? → **Yes, as one more output format in the run's format list**. FIL-036 shares the writer.
+- **E4-0298** (FIL-027 Release, when) When does MusicXML export ship? → **With ASCII tab export, in the exports task of stage 4**. Two writers, one task group.
+- **E4-0299** (FIL-036 Batch conversion, what) What is missing from batch runs for converting? → **A Convert only choice that saves each song in other formats without splitting or changing it; runs and Output formats exist**. Runs split, change and save; a plain convert is the missing mode.
+- **E4-0300** (FIL-036 Where, how) Where is the plain conversion? → **The existing Process step with all Change options off (a preset named Convert only)**. Start tab stays at three steps (owner rule); presets exist.
+- **E4-0301** (FIL-036 Preset name, what) How is the preset named? → **Convert only**. Says what it does.
+- **E4-0302** (FIL-036 Result report, what) Does a run give a report? → **Yes, the existing results list and report file**. Exists.
+- **E4-0303** (FIL-036 Subfolders, what) Does the run include subfolders? → **Yes, as today**. Already built.
+- **E4-0304** (FIL-037 Terminal run, what) Is a terminal run with a job file built? → **The CLI project exists; add no job file: its options stay as they are**. CLI exists; a job file is extra.
+- **E4-0305** (FIL-016 PowerTab and TablEdit, what) Are .ptb and TablEdit files opened? → **No; alphaTab 1.8.4 has no readers for them and writing own is large**. A reader is a big, risky task for rare files.
+- **E4-0306** (FIL-019 MIDI import choices, what) Does opening a MIDI file offer choices of tracks? → **No; Open, then use Delete track or Keep only**. The track tools do the job.
+- **E4-0307** (FIL-020 MIDI import tuning, what) Can MIDI import settings (shortest note, grid) be tuned? → **No; built-in detection**. No need yet.
+- **E4-0308** (FIL-021 Piano two staves, what) Is a piano track split in two staves on import? → **No**. Staves are a stage 3 matter.
+- **E4-0309** (FIL-022 MIDI import options, what) Can time, key and tempo changes be left out on MIDI import? → **No; always imported**. Delete tools exist for any edit.
+- **E4-0310** (FIL-036 Output folder, what) Where do converted files go? → **The run's save folder, as today**. Exists.
+- **E4-0311** (FIL-036 Formats, what) Which formats can a run write in stage 4? → **The current ones plus MusicXML and a text tab**. The new writers are stage 4's.
+- **E4-0312** (FIL-036 Text tab in a run, what) Does a run write ASCII tabs of every track? → **Yes, one file per song with each string track in turn**. No active track in a run.
+- **E4-0313** (FIL-036 Audio in a run, what) Do batch runs make audio files? → **No**. Needs the engine and takes long; heavy.
+- **E4-0314** (FIL-036 Tests, how) How is the Convert only mode tested? → **Core tests that the notes of every output match the input (pitch checked note by note)**. Pitch rules apply.
+- **E4-0315** (FIL-036 Name collisions, what) What if two songs convert to the same name? → **Existing numbering rule**. Exists in FileNamer.
+- **E4-0316** (FIL-036 Release, when) When does Convert only ship? → **With the exports task**. Uses the new writers.
+- **E4-0317** (SET-001 Templates, what) Are song templates built? → **Yes, as a Start from list in New song with a few ready choices: Guitar and bass, Band, Piano, Drums**. New song has one instrument; a few starts save work.
+- **E4-0318** (SET-001 Template list size, what) How many templates ship? → **Four**. Small and hand-made.
+- **E4-0319** (SET-001 Template content, what) What does a template hold? → **Tracks with sound and tuning; a key, time and tempo come from the New song boxes**. Reuses the boxes.
+- **E4-0320** (SET-001 Template search, what) Is the template list searchable? → **No, four lines**. Not needed.
+- **E4-0321** (SET-005 Own template, what) Can a person save a song as a template? → **Yes: File, Save as template… keeps the tracks only, listed after the four**. Covers repeated set-ups.
+- **E4-0322** (SET-005 Template storage, how) Where are own templates stored? → **A folder next to the settings file, one file each (.gp)**. Plain files can be deleted.
+- **E4-0323** (SET-005 Template manage, how) How are templates renamed or deleted? → **Right-click in the list: Rename, Delete (to the Recycle Bin)**. Reuse the files panel pattern.
+- **E4-0324** (CUS-014 Default instrument order, what) Is a default start template chosen? → **Yes, the last one used is the default**. No setting.
+- **E4-0325** (FIL-005 Example songs, what) Are example songs bundled? → **No**. Rights-free songs mean writing them; not worth it.
+- **E4-0326** (FIL-006 Several songs open, what) Can several songs be open at once? → **No, one at a time**. Undo, mixer and loop all belong to one song; tabs multiply state.
+- **E4-0327** (FIL-004 Preview on hover, what) Does hovering a song in the files panel play a sample? → **No**. Needs per-track sound code and hover sound surprises.
+- **E4-0328** (CUS-015 Forced settings, what) Are fixed settings forced when opening a song? → **No**. Not needed.
+- **E4-0329** (CUS-020 Reopen last songs, what) Does the Editor reopen the last song at start? → **Yes, the last open song, if its file still exists, with a setting Reopen last song on the Editor's page**. A frequent want; one setting.
+- **E4-0330** (CUS-020 Setting default, what) What is that setting's default? → **Off**. Startup stays quick.
+- **E4-0331** (SET-001 Template tests, how) How are templates tested? → **Core tests for each template's tracks, tunings, sounds and written file**. Same as New song tests.
+- **E4-0332** (SET-001 When, when) When do templates come? → **After Sound per track, in the tools task**. They use sound choices.
+- **E4-0333** (TRK-006 Track colour, what) Can a track's colour be chosen? → **Yes, from the eight colours the roll already uses, one line Colour in the track menu**. The roll and strip already colour tracks; a picked colour is a small addition.
+- **E4-0334** (TRK-006 Colour stored, what) Is the colour saved in the song? → **No, in the settings by song file path (not storable in .gp)**. Track colours are not part of Guitar Pro's score data in alphaTab's writer (not checked).
+- **E4-0335** (TRK-006 Track icon, what) Is a track icon chosen? → **No**. Sound name tells enough.
+- **E4-0336** (TRK-022 Hear the tuning, what) Can the strings of a tuning be heard? → **Yes, a Hear button per string in the Tuning window**. Same job as the tuner for the track's tuning.
+- **E4-0337** (TRK-022 Hear sound, what) Which sound is used for hearing strings? → **The track's own sound**. Reuses live sound.
+- **E4-0338** (TRK-035 Highest fret, what) Can a highest fret be set for a track? → **Yes, a number box in the Tuning window (default 24), used by entry and checks**. Guitars have 21 to 24 frets.
+- **E4-0339** (TRK-035 Fret limit saved, what) Where is it saved? → **With the track in the song if alphaTab keeps it; otherwise in settings by file path**. Rule for what the writer cannot store.
+- **E4-0340** (TRK-035 Open-only strings, what) Is a bass string marked open only? → **No**. Rare.
+- **E4-0341** (TRK-035 What a limit does, what) What happens to an entered fret above the limit? → **The entry is refused with a status line**. A note that cannot be played fails.
+- **E4-0342** (TRK-035 Limit and existing notes, what) What if the new limit is below existing notes? → **Refuse the change and name the first bar that has one**. Pitch rules: no silent change.
+- **E4-0343** (TRK-022 Tests, how) How are these tested? → **Core tests of the limit refusal and of the notes sent for each string**. Rule.
+- **E4-0344** (TRK-006 Colour in strip, what) Where is the colour used? → **Strip name box, overview strip row and roll note colour**. These already use per-track colours.
+- **E4-0345** (TRK-035 When, when) When do these small track items come? → **With the checks task**. Fret limit is a check.
+- **E4-0346** (EDT-007 Filter in selections, what) Is a filter that leaves element types out of a selection built? → **No; Select by (SS-TL-SEL-BY) covers it**. The owner moved selection tools into the score tools.
+- **E4-0347** (EDT-013 Swap with neighbour, what) Is Swap a note with its neighbour built? → **No**. Rare; move and paste do the job.
+- **E4-0348** (EDT-018 Move a passage, what) Is Move selection earlier or later built? → **Yes, the existing Displace tool covers it; no new tool**. DisplaceTool exists.
+- **E4-0349** (EDT-018 Move to another track, what) Can a passage be moved to another track? → **Yes, Cut and Paste already; add a Move to track… line in the right-click menu that does both as one undo step**. A frequent job; one line reusing two commands.
+- **E4-0350** (EDT-019 Swap with clipboard, what) Is Swap with clipboard built? → **No**. Small and rare.
+- **E4-0351** (EDT-021 Copy onto several staves, what) Is Copy onto several tracks at once built? → **Yes, in the Move to track… window: Copy instead of move, with tick boxes for tracks**. One window for two jobs; reuses the track list.
+- **E4-0352** (EDT-021 Different tuning, what) What happens when the target track has another tuning? → **The notes keep their pitch and get the TabPlanner's string and fret; any note that cannot be played refuses the whole copy**. Pitch rules.
+- **E4-0353** (EDT-021 Drum tracks, what) Can notes be copied between a drum track and a pitched one? → **No, refused with a notice**. Different meaning.
+- **E4-0354** (EDT-025 Transpose in the editor, what) What of transposition is left? → **Nothing; EDT-025 is a score tool (SS-TL-PIT-TRANSPOSE)**. Owner's resume note.
+- **E4-0355** (EDT-037 Join and split bars, what) Are Join bars and Split bar built? → **Yes, as two tools in Bars and repeats: Join bars (selected, same time signature) and Split bar before the cursor**. Needed for fixing imported songs; the checks task depends on them.
+- **E4-0356** (EDT-037 Join rule, what) What if bars cannot be joined? → **Refuse: different repeats, time or key at the inner bars, or the result is over 16 beats**. A correct result or nothing.
+- **E4-0357** (EDT-037 Split position, what) Where can a bar be split? → **Before any beat of the cursor's bar, on every track; the second bar keeps the signature**. Beat boundaries are exact.
+- **E4-0358** (EDT-037 Undo, how) Are both tools one undo step? → **Yes**. Rule.
+- **E4-0359** (RHY-014 Regroup rhythm, what) Is automatic regrouping into standard note groups built? → **No; the Rest grouping tool (RestGrouping) and the Fill rests tool exist**. Partly exists.
+- **E4-0360** (RHY-023 Paste at half or double, what) Is Paste at half or double values built? → **No; the Half and double tool does it on notes already in the song**. HalfDoubleTool exists.
+- **E4-0361** (EDT-018 Tests, how) How are the new edit tools checked? → **Core tests with exact note lists before and after, undo and redo, and a refusal case each**. Rule.
+- **E4-0362** (EDT-018 When, when) Where do edit tools come in the order? → **After checks, because Join, Split and Move are the repair tools**. They fix what checks find.
+- **E4-0363** (EDT-018 Keys, how) Do these tools get keys? → **No, menu and Find a tool only**. No key conflicts; All the keys stays small.
+- **E4-0364** (EDT-018 Menu place, how) Where do they show in menus? → **Tools menu groups and Edit menu for Move to track…**. Matches existing placement.
+- **E4-0365** (EDT-013 When swapped, what) Is a Swap line asked for by the owner at all? → **Not built (see above)**. Dropped.
+- **E4-0366** (TOL-002 Bar length check, what) Is a check for bars that do not fill their time signature built? → **Yes, as a line Check bar lengths in the Check menu that lists track, bar and voice**. Named in stage 4; Check menu exists.
+- **E4-0367** (TOL-002 Result list, how) How does the result show? → **A list window with each problem; a click goes to the bar**. A list is what a person fixes from.
+- **E4-0368** (TOL-002 Pickup bars, what) Is a first short bar an error? → **No, a short first bar is a pickup; a short last bar before a repeat end is also allowed**. Real songs have them.
+- **E4-0369** (BAR-024 Plus and minus marks, what) Are bars of the wrong length marked in the score? → **Yes, a small + or - above the bar's number while the Check is on**. Cheap and visible.
+- **E4-0370** (TOL-003 Fix bar lengths, what) Which fixes are offered? → **Add rests to a short bar and remove trailing rests of a long bar; never remove notes**. Notes must stay.
+- **E4-0371** (TOL-003 Fix when notes in the way, what) What if a long bar has notes at the end? → **Leave it, the list says why it was not fixed**. No loss.
+- **E4-0372** (TOL-004 Range check, what) Is the out-of-range check separate from the red notes? → **No, same rule; the list adds them**. One rule.
+- **E4-0373** (TOL-004 Invalid tuplets, what) Is a check for invalid tuplets built? → **Yes**. Part of notation checks.
+- **E4-0374** (TOL-004 Impossible hammer-ons, what) What is an impossible hammer-on? → **One whose next note is on another string or at a lower fret, or whose two notes are the same fret**. A rule that can be tested exactly.
+- **E4-0375** (TOL-004 Unreachable bars, what) Is a check for unreachable bars (after a jump) built? → **No; no jumps exist until stage 2's D.S. and D.C. are in**. Needs jumps.
+- **E4-0376** (TOL-004 Switches per check, what) Can each check be switched off? → **No, all run together and each line in the list names its kind**. Lean.
+- **E4-0377** (TOL-004 Fret over limit, what) Is a fret above the track's highest fret listed? → **Yes**. Linked to TRK-035.
+- **E4-0378** (TOL-004 Same-pitch overlaps, what) Are overlapping notes of the same pitch listed? → **Yes**. A real problem in imported MIDI.
+- **E4-0379** (TOL-002 After a text import, what) Does a text tab import run the check at once? → **Yes, and a notice says how many problems were found**. The feature says so.
+- **E4-0380** (TOL-002 Check on save, what) Does saving run the checks? → **No**. Not to nag.
+- **E4-0381** (TOL-002 Where Check menu, how) Where is the Check lines placement? → **Check menu: Check song…, it now also shows without audio**. The menu exists but only for audio songs; show Check song… for all songs.
+- **E4-0382** (TOL-002 List and undo, how) Is Fix all one undo step? → **Yes**. Rule.
+- **E4-0383** (TOL-006 Ring and mute in bulk, what) Is the bulk let ring or palm mute tool built? → **Yes, as one tool Apply a technique over a range: let ring or palm mute, chosen strings, bars**. Saves clicks and the techniques exist.
+- **E4-0384** (TOL-006 Strength, what) Does it set palm mute strength? → **No, on or off**. alphaTab has on/off.
+- **E4-0385** (TOL-004 Tests, how) How are the checks tested? → **Core tests with songs that have one fault each, plus a clean song giving none**. Rule.
+- **E4-0386** (TOL-004 When, when) When do the checks come? → **Before edit tools and before ASCII import**. Those depend on them.
+- **E4-0387** (TOL-004 Check name, what) How is the result named? → **Song check**. Plain.
+- **E4-0388** (TOL-004 Speed, how) What is the time limit? → **Under 2 seconds for a 300-bar, 6-track song**. A number.
+- **E4-0389** (TOL-004 Check on big songs, what) Does the list cap its lines? → **Yes, 500 then Showing the first 500**. Keeps the window quick.
+- **E4-0390** (TOL-015 Chord tool, what) What is missing from the chord tools? → **A chord library window that shows the fingerings of a chord on the active track's strings; Chord builder and chord names in the roll exist**. The library is the new part.
+- **E4-0391** (TOL-015 Library size, what) How are fingerings made? → **Computed from the tuning by a search of frets within a 4-fret span, never stored by hand**. Works for any tuning.
+- **E4-0392** (TOL-015 Chord types, what) Which chord types does it cover? → **The ones the Chord builder has**. One list.
+- **E4-0393** (TXT-022 Sorting, what) How are fingerings sorted? → **By lowest span, then by lowest fret**. Simple and testable.
+- **E4-0394** (TXT-022 Insert, how) How does a person put a fingering into the song? → **Click a fingering to write its notes at the cursor as one chord**. Reuses entry.
+- **E4-0395** (TXT-022 Chord box in the score, what) Does it add a chord box diagram? → **No; diagram boxes are a stage 2 text feature**. Not in the editor yet.
+- **E4-0396** (TXT-022 Per-track library, what) Is a chord library kept per track? → **No; the computed list serves all**. Lean.
+- **E4-0397** (TXT-013 Build chord detail, what) Does the builder add extensions, alterations, inversions and omitted notes? → **No more than the Chord builder has; check what it offers and add only inversion**. Not verified which parts exist; inversion is the common gap.
+- **E4-0398** (TXT-013 Custom names, what) Is a typed custom chord name kept? → **Yes, as the chord name text**. Chord names text exists in the roll.
+- **E4-0399** (TOL-016 Chord symbols to notes, what) Is Turn chord names into notes built? → **Yes, as the Chord progression tool does for typed names; no new tool**. ProgressionTool exists.
+- **E4-0400** (TOL-015 Where, how) Where is the library opened? → **Tools, Harmony, Chord library… and Find a tool**. Matches tool groups.
+- **E4-0401** (TOL-015 Hear, what) Can a chord be heard in the library? → **Yes, a Hear button strums it with the track's sound**. Natural.
+- **E4-0402** (TOL-015 Left-handed, what) Is a left-handed view offered? → **No**. No switch.
+- **E4-0403** (TOL-015 Tests, how) How is the library tested? → **Core tests of the computed fingerings for standard guitar, drop D, bass and 7-string; every note's pitch checked**. Rule.
+- **E4-0404** (TOL-015 When, when) When does the chord library come? → **After scales, one task of tools**. Shares fretboard code.
+- **E4-0405** (TXT-022 Chord name display, what) How are chords named? → **As the Chord builder does, sharps and flats by the key**. One rule.
+- **E4-0406** (TOL-011 Scale library, what) What of the scale library is missing? → **Showing the intervals and notes of a scale in text, and hearing it; the list, My scales and Song key exist**. Pane lists scales but not intervals.
+- **E4-0407** (TOL-011 Hear a scale, what) How is a scale heard? → **A Hear button that plays it up one octave with the active track's sound**. One short sound.
+- **E4-0408** (TOL-011 Search by keyword, what) Is the scale list searchable? → **Yes, a Find box above the list**. The list is long.
+- **E4-0409** (TOL-011 Intervals text, what) How are intervals shown? → **As degrees 1 b2 2 and so on, next to the note names**. Musicians read degrees.
+- **E4-0410** (TXT-024 Scale diagram, what) Is a printed or saved scale diagram built? → **No; the Fretboard pane shows it live, a picture can be copied with a Copy picture line**. Reuses the pane.
+- **E4-0411** (TXT-024 Strings and frets, what) Can the strings or frets be limited? → **Fret range yes (from 0 to 24, two boxes), strings no**. A box pair is small.
+- **E4-0412** (TXT-025 Click to add scale notes, what) Is clicking frets to add scale notes with symbols and labels built? → **No**. Fretboard click already writes notes.
+- **E4-0413** (TOL-014 Fretboard from selection, what) Is a fretboard diagram of a scale from selected notes built? → **Yes, the pane shows the selected notes' scale when Scale is Selected notes**. One new choice in the pane's list.
+- **E4-0414** (TOL-013 Analyse a selection, what) Is finding likely keys and scales for selected bars built? → **Yes, a tool Find the scale of the selection, with the best 5 by fit, using the roll's RollKeyGuess**. It extends the key detection ScoreShaper already has to a selection.
+- **E4-0415** (TOL-013 Ranking measure, what) How is fit measured? → **Share of notes inside the scale, then the root being the most-used note**. A testable rule.
+- **E4-0416** (TOL-013 Result use, how) What can a person do with a result? → **Click it to set the Fretboard pane's Scale and root**. Both exist as the same scale; choose one: the pane.
+- **E4-0417** (TOL-011 Library names, what) Which scales are in the list? → **The current catalog**. Enough.
+- **E4-0418** (TOL-011 Tests, how) How is the scale text and Hear button tested? → **Core tests of interval text and the scale found for notes of a known scale**. Rule.
+- **E4-0419** (TOL-011 Where, how) Where is the tool? → **Tools, Harmony, plus the pane**. Same.
+- **E4-0420** (TOL-011 When, when) When do scale tools come? → **Before chords**. Chords use the same code.
+- **E4-0421** (TOL-014 Arpeggio, what) Is an arpeggio diagram offered? → **Yes, as Chord in the pane exists; no more**. Chord tones show.
+- **E4-0422** (TOL-018 Tuner, what) Is a tuner built? → **Yes, as a Tuner… window that listens to the microphone and shows the note and cents**. Named in stage 4; reference tones come from the tuning sound.
+- **E4-0423** (TOL-018 Pitch code, how) Where does the pitch finding come from? → **Own YIN-style code in Core (a plain function on a buffer, about 150 lines, no package)**. Testable with sine files; no package.
+- **E4-0424** (TOL-018 Microphone, how) How does the app reach the microphone? → **Through NAudio's WASAPI capture, after the owner OKs NAudio in the main app (same OK as audio play-along)**. NAudio is already approved for the add-on.
+- **E4-0425** (TOL-018 Without package, what) What if the owner declines NAudio? → **Build the tuner as reference tones only (hear each string)**. A part still works.
+- **E4-0426** (TOL-018 Cents display, what) How are cents shown? → **A needle bar from -50 to +50 and the number, green within 5 cents**. Plain.
+- **E4-0427** (TOL-018 Strings, what) Which notes does it tune to? → **The active track's tuning, nearest string, plus a Free tuning mode for any note**. Matches the track.
+- **E4-0428** (TOL-018 Reference tone, what) Is a reference tone played on a click? → **Yes, each string name is a button**. Part of it.
+- **E4-0429** (TOL-018 A4, what) Can the reference pitch (440) be changed? → **No, fixed at 440**. No setting.
+- **E4-0430** (TOL-018 Window, how) Where is it opened? → **Tools menu, Tuner…**. A tool.
+- **E4-0431** (TOL-018 Microphone permission, how) What if Windows blocks the microphone? → **Say it plainly with the Windows setting's name, no retry loop**. Plain notice.
+- **E4-0432** (TOL-018 Accuracy, how) What accuracy is required? → **Within 3 cents for steady tones from 70 to 1000 Hz in tests**. A test target.
+- **E4-0433** (TOL-018 Tests, how) How is the tuner tested? → **Core tests with made sine and guitar-like waves**. No microphone in tests.
+- **E4-0434** (TOL-018 Live look, how) How is the live tuner checked on a hidden desktop? → **Only that the window opens and shows No microphone or a note; no sound input is assumed**. The owner does no hands-on steps.
+- **E4-0435** (TOL-018 When, when) When does the tuner come? → **After audio play-along, as it shares capture**. Same package.
+- **E4-0436** (TOL-007 Move notes to other strings, what) Is Refret selected notes (keep the pitch, change string and fret) built? → **Yes, a tool: choose a string range or a fret area, notes move only where every note fits**. A fingering help; NoteRefretter exists.
+- **E4-0437** (TOL-007 Rule, what) How is the new fingering picked? → **TabPlanner's choice within the given area; a note that cannot move stays and the tool says how many**. No change of pitch.
+- **E4-0438** (TOL-008 Command box, what) Is a box that runs any action by typing built? → **Extend Find a tool (Ctrl+Q) so it also lists menu actions, not only tools**. One search box, not two.
+- **E4-0439** (TOL-008 Command ranking, what) How are matches ordered? → **Name starts with, then contains, then recent**. Easy to explain.
+- **E4-0440** (TOL-008 Actions listed, what) Which actions are in it? → **Every action that has a menu line, with its key shown**. EditorMenuBar has all actions.
+- **E4-0441** (TOL-009 Typed technique commands, what) Are typed short commands for techniques built? → **No; the key list and menus cover them**. A second language to learn.
+- **E4-0442** (TOL-010 Typed score commands, what) Are typed short commands for score text and signatures built? → **No**. Same.
+- **E4-0443** (TOL-008 Tests, how) How is the extended search tested? → **Core tests for matches and ranking over the real action list**. ToolSearch is Core.
+- **E4-0444** (TOL-008 Disabled actions, what) Are actions that cannot run now shown? → **Yes, greyed with the reason**. App-wide rule: greyed with a tooltip.
+- **E4-0445** (TOL-007 Tests, how) How is Refret tested? → **Core tests of pitch equality note by note and of refusal**. Rule.
+- **E4-0446** (TOL-007 When, when) When does Refret come? → **In the edit tools task**. Same as other edit tools.
+- **E4-0447** (TOL-008 Release, when) When does the extended search come? → **With the first Stage 4 build as it helps find new lines**. Small.
+- **E4-0448** (TOL-020 Compare two songs, what) Is a compare two songs view built? → **Yes, a Compare… window in the files panel's right-click menu for two chosen songs, listing bars that differ**. Builds on the duplicate finder.
+- **E4-0449** (TOL-020 Compare level, what) What is compared? → **Notes per bar of every track with the same name, by pitch and length**. A clear rule.
+- **E4-0450** (TOL-020 Result, how) How is the difference shown? → **A list: track, bar, what differs; a click opens both in the roll**. A list is simplest.
+- **E4-0451** (TOL-020 Tests, how) How is the song comparison tested? → **Core tests with songs changed in known bars**. Rule.
+- **E4-0452** (TOL-020 Transposed copies, what) Does it treat a transposed copy as the same? → **No, it lists them as different**. Keep to exact.
+- **E4-0453** (TOL-020 When, when) When does the song comparison come? → **Last of the tool tasks, optional**. Rarely needed.
+- **E4-0454** (VIE-021 Virtual fretboard, what) What of the virtual fretboard is left? → **Nothing; the Fretboard and Percussion panes exist and VIE-021 moved to the score tools**. Owner's resume note.
+- **E4-0455** (VIE-003 Zoom settings, what) Are mouse zoom precision and scroll direction settings built? → **No**. No extra sliders.
+- **E4-0456** (VIE-019 Full screen, what) Is a full screen mode built? → **Yes, a View menu line Full screen with a free key picked from the key list when built**. A small win; F11 is Count-in.
+- **E4-0457** (VIE-028 Undock panels, what) Can panels be undocked? → **No**. Not planned for a lean app.
+- **E4-0458** (CUS-001 Theme, what) What of the look is missing? → **High contrast and an accent colour; Light, Dark and Windows exist**. Two parts missing; high contrast helps readability.
+- **E4-0459** (CUS-001 High contrast, what) Does a High contrast option follow Windows' high contrast mode? → **Yes, automatic when Windows is in it (ContrastColours exists), no new switch**. ContrastColours exists in Core.
+- **E4-0460** (CUS-001 Accent colour, what) Is an accent colour chosen? → **No; the blue stays**. Look is one hand-made design.
+- **E4-0461** (CUS-002 Background picture, what) Are work area colours or pictures set? → **No**. Cosmetic.
+- **E4-0462** (CUS-003 Interface font and size, what) Is interface text size set? → **Follow Windows' text size, no setting**. Windows has it.
+- **E4-0463** (CUS-004 Language, what) Is an interface language set? → **No; English only (no translations)**. Translations dropped.
+- **E4-0464** (CUS-006 Custom shortcuts, what) Can shortcuts be changed? → **No; the key list stays fixed and searchable**. Needs a conflict system; the owner wants lean.
+- **E4-0465** (CUS-010 Helper tools, what) Which helper tools (note names, courtesy accidentals, reverse a melody, mirror intervals) are built? → **Reverse (Retrograde) and Invert exist; add none**. Retrograde and invert are in Core.
+- **E4-0466** (CUS-017 Entry preferences, what) Are entry mode and key swap settings built? → **No**. No.
+- **E4-0467** (ACC-003 Screen reader, what) Does the music read aloud as the cursor moves? → **Yes, the status line text is announced as a live region (bar, beat, string, fret)**. Status line exists and the guide says controls are named.
+- **E4-0468** (ACC-003 Spoken note text, what) What does it say for a note? → **Bar 3, beat 2, string 4, fret 5, quarter note, C sharp**. A fixed sentence.
+- **E4-0469** (ACC-003 Test, how) How is the spoken cursor text checked? → **Core test of the sentence; a live look at the UI Automation name**. The owner has no hands-on steps.
+- **E4-0470** (INS-005 Reset settings, what) Is Reset all settings built? → **Yes, a Settings page line with a confirm; keeps songs and the folders**. Support helper.
+- **E4-0471** (INS-005 Where files live, what) Is a Show settings folder line added? → **Yes, same page**. Support.
+- **E4-0472** (VIE-019 Full screen test, how) How is the full screen mode checked? → **Core test that the key and menu line are listed; live look**. Rule.
+- **E4-0473** (Stage order, when) In which order are the stage 4 groups built? → **Mixer, Sound per track, tempo and automation, practice and loop, checks, edit tools, exports, MIDI entry, scales and chords, templates, sound engine, audio, tuner**. Cheap and sure first; the packages last.
+- **E4-0474** (Stage release, when) How is stage 4 released? → **Stage 4 ships after stage 3 without the package group; the package group follows once the owner has said yes**. The package OK may come late, so the rest must not wait for it.
+- **E4-0475** (Stage task size, how) What is the largest build task? → **300 changed lines, as the owner's rule says**. Rule.
+- **E4-0476** (Stage test full suite, how) When does the full test suite run? → **Once at the end of stage 4 and again at release**. Brief rule.
+- **E4-0477** (Stage live look, how) How is the live look done? → **At release, on a hidden desktop by the agent, with a list of every new screen**. Brief rule.
+- **E4-0478** (Stage guide, how) When are guide.md and the key list updated? → **In the same task as the feature**. Docs rule.
+- **E4-0479** (Stage package asks, when) How many package questions are asked? → **One, before the first task that needs it, covering the sound engine, NAudio in the app and the sound bank**. One ask is easier for the owner.
+- **E4-0480** (Stage Demo, what) Which stage 4 features does the Demo lack? → **Only saving, saving as audio and as exports**. As in the guide: Demo records; saving is off.
+- **E4-0481** (Stage settings, what) Does stage 4 add settings pages? → **One: Sound (engine and bank), the rest in More and Play**. Lean.
+- **E4-0482** (Stage not planned, what) Are the not planned groups kept out? → **Yes, no accounts, plugins, video, VST**. Brief and features list.
+- **E4-0483** (Stage task ids, how) How are the build tasks named? → **SS-ED-S4- then a short word (SS-ED-S4-MIXER)**. Readable like earlier SS-ED tasks.
+- **E4-0484** (Stage numbers shown to people, what) Is the stage number shown in the app? → **No**. Not meaningful to buyers.
+- **E4-0485** (Stage 126 features, what) How many of the 126 stage 4 features are built? → **Those answered Yes in this list; the rest are recorded as not built in EDITOR-FEATURES with the reason**. Honest record.
+- **E4-0486** (Stage EDITOR-FEATURES update, how) How is the feature list kept true? → **Update notes and rebuild with make-features.mjs**. The file says do not edit by hand.
+- **E4-0487** (Stage tests count, how) Is there a test target per feature? → **Yes, each build task lists its tests and they run scoped**. Rule.
+- **E4-0488** (Stage performance, how) What speed budget do new screens keep? → **No change to start time; Editor open and play start within the budgets of the performance tasks**. Do not undo the performance work.
+- **E4-0489** (Stage pitch correctness, how) How is pitch safety checked for tools that move notes? → **Each such tool has a test comparing sounding pitches before and after, note by note**. Rule.
+- **E4-0490** (PLY-025 Mixer: Mute hidden tracks, what) Does More, Mute hidden tracks keep working with the mixer? → **Yes, unchanged: hidden tracks are silent and the mixer values stay**. No reason to touch a working switch.
+- **E4-0491** (PLY-007 Speed trainer count-in, what) Does each pass of the speed trainer have a count-in? → **Only the first pass; the loop then runs on**. A count-in each pass breaks the flow of practice.
+- **E4-0492** (PLY-034 Stop all sound, what) Does Stop all sound also silence the new sound engine? → **Yes, the same line stops every sound source**. One panic button for every sound.
+- **E4-0493** (PLY-034 Sound log, what) Does the sound.log still get a line per play with the new engine? → **Yes, same line plus the engine's name**. Keeps the way problems are found.
+- **E4-0494** (MID-001 Play line delay with the engine, what) Does the Play line later setting stay with the new engine? → **Yes, unchanged; the engine's own delay is measured once and added automatically**. People with wireless headphones still need it.
+- **E4-0495** (BAR-005 Tempo at song start, what) How is the song's first tempo edited? → **With the same Tempo… line at bar 1**. One way to change a tempo.
+- **E4-0496** (PLY-024 Automations when bars are copied, what) Are volume, pan and tempo marks copied with a bar? → **Yes, they travel with the bar in copy, cut and paste**. A bar should stay itself.
+- **E4-0497** (EXP-006 Ramp in the roll, what) Does the roll's tempo line show a written ramp without extra work? → **Yes, it reads the same bar tempos**. The roll has a tempo line from bar tempos.
+- **E4-0498** (FIL-027 MusicXML extension, what) Which extension does the plain export use? → **.musicxml (the app already lists it) and .mxl for compressed**. Matches the types ScoreShaper reads.
+- **E4-0499** (FIL-026 ASCII tab extension, what) Which extension does the text tab use? → **.txt**. Opens everywhere.
+- **E4-0500** (Stage guide screenshots, how) How are the guide's pictures updated for new screens? → **Taken on the hidden desktop at release, only for the new mixer, tempo list, check list and sound page**. Keeps the guide true at a small cost.
+- **E4-0501** (PLY-003 Loop band look, what) How does the loop band look above the music? → **One thin coloured band on the bar numbers with the start and end bars, in the accent blue**. Visible and not heavy.
+- **E4-0502** (PLY-010 Counter text form, what) How does the counter read? → **Bar 12 beat 3  1:42**. Plain words, as the Now playing bar says bar and beat.
+- **E4-0503** (TOL-015 Chord library and the roll, what) Does the chord library also write into the roll? → **Yes, the same command writes at the roll's play line when the roll has the keyboard**. One tool for both views.
+
+## Audio input stage 2
+
+- **AU-0001** (AU-GATE Owner go for stage 2, when) Which of the three allowed reasons do we record as the go for stage 2? → **The owner accepts the training-music doubt**. It is free, immediate and one of the three reasons the 2026-12-06 decision allows.
+- **AU-0002** (AU-GATE Owner go for stage 2, how) Where is the go and its reason written so the task can be cut? → **HANDOFF.md and SPEC.md section 6, as the task says**. The task names exactly those two places as the resume condition.
+- **AU-0003** (AU-GATE Owner go for stage 2, how) Who writes the recorded reason sentence? → **The agent, from the owner's answer, in plain words**. The owner does no hands-on steps.
+- **AU-0004** (AU-GATE Owner go for stage 2, when) Does stage 2 start only after release 2.6.0 is shipped, or inside it? → **After the Editor stages, in its own release (app and add-on)**. See PG-0001: 2.6.0 ships the audit fixes alone; each later item gets its own release.
+- **AU-0005** (AU-GATE Owner go for stage 2, when) Which part is built first inside stage 2? → **ONNX Runtime and Basic Pitch notes (AU-ONNX), then chords, then beat_this**. Chords need Basic Pitch running first, and stage 1 already has a tempo finder to fall back on.
+- **AU-0006** (AU-GATE Owner go for stage 2, when) Is AU-STEMS cut into build tasks now or only recorded as waiting? → **Recorded as waiting with its condition, no build task**. No sellable splitter exists yet, so a build task would be a guess.
+- **AU-0007** (AU-GATE Owner go for stage 2, how) What does the stage 2 split look like in size? → **About 12 build tasks of 100 to 300 changed lines, shared parts first**. Matches how SS-V2-PLAN cut stage 1 (21 tasks of 150 to 290 lines).
+- **AU-0008** (AU-GATE Owner go for stage 2, when) Should the stage 2 build tasks depend on the editor stages 2 to 4? → **No, only on the stage 1 audio tasks that exist**. The review step it uses is already built and shipped.
+- **AU-0009** (AU-GATE Owner go for stage 2, how) Where is the owner's go checked in the build tasks? → **The first task refuses to start until the go sentence exists**. A written, checkable gate stops stage 2 being built by accident.
+- **AU-0010** (AU-GATE Owner go for stage 2, what) What does the app say about the training-music doubt to users? → **Nothing in the app; one honest line in the add-on notices file and the itch.io page**. A dialog would worry buyers about a doubt that has no legal finding; the notices file stays honest.
+- **AU-0011** (AU-GATE Owner go for stage 2, what) If Spotify or JKU later object in writing, what happens? → **Ship an add-on update that removes that model and falls back to stage 1 methods**. Stage 1 methods stay licence-clean, so a fallback exists with no app change.
+- **AU-0012** (AU-GATE Owner go for stage 2, when) Is a lawyer's opinion still wanted before the first public stage 2 add-on? → **No, the owner accepted the doubt and it costs money**. The owner chose the free route; the research says the opinion costs money.
+- **AU-0013** (AU-ONNX Basic Pitch model, what) Which Basic Pitch model file do we ship? → **The ONNX file from the Apache-2.0 repository (0.23 MB), unchanged**. The research measured this file and its licence covers it.
+- **AU-0014** (AU-ONNX Basic Pitch model, how) How do we pin the exact model version? → **Record its SHA-256 in the add-on file list and in a test**. The add-on already hashes every file, and a test catches an accidental swap.
+- **AU-0015** (AU-ONNX Basic Pitch model, how) Where does the model file live inside the add-on folder? → **A models subfolder of Audio Add-on**. Keeps models separate from code and listed in files.sha256.
+- **AU-0016** (AU-ONNX Basic Pitch model, how) How does the add-on turn audio into the model input? → **Resample to the model's own rate and window as Basic Pitch does, in C#**. No Python is allowed in the add-on and the research numbers came from the model's own preprocessing.
+- **AU-0017** (AU-ONNX Basic Pitch model, what) Which sample rate and mono mix feed the model? → **The rate the model file asks for, mono, from the existing AudioFile reader and Resampler**. The reader and resampler exist and already give mono at a chosen rate.
+- **AU-0018** (AU-ONNX Basic Pitch model, how) Is the model input split into windows for long songs? → **Yes, fixed windows with an overlap, results joined**. Whole-song tensors would break the 2 GB memory limit on long files.
+- **AU-0019** (AU-ONNX Basic Pitch model, what) How long is the overlap between windows? → **A fixed short overlap such as 1 second, with notes cut at the join merged**. A small overlap loses no note at a join and costs little time.
+- **AU-0020** (AU-ONNX Basic Pitch model, how) How are the model's note, onset and contour outputs turned into notes? → **Port Basic Pitch's own note-creation rules to C# and test against the research notes**. The research numbers came from Basic Pitch's own post-processing.
+- **AU-0021** (AU-ONNX Basic Pitch model, what) What note threshold, onset threshold and shortest note do we use? → **Basic Pitch's own defaults, changed only if the accuracy test needs it**. The measured figures used the defaults; a change would need a new measurement.
+- **AU-0022** (AU-ONNX Basic Pitch model, what) Do we keep the overtone filter (a quiet note 12, 19 or 24 semitones above a louder note starting with it)? → **Yes for single notes, off for chords**. Research: it lifts single lines (53 to 93 precision) but hurts full chords (75/94 raw against 68/53 filtered).
+- **AU-0023** (AU-ONNX Basic Pitch model, how) Where does the overtone filter code live? → **A small class in the add-on, next to NoteCutter**. It works on found notes and the add-on already holds the note code.
+- **AU-0024** (AU-ONNX Basic Pitch model, what) Is Basic Pitch used for the Guitar, Bass and Voice choices too, or only for chords? → **Only as an extra way in the cross-check for those; pYIN stays the main finder**. pYIN beats it on bass (96/84 against 41/66), voice and distorted guitar.
+- **AU-0025** (AU-ONNX Basic Pitch model, what) Does Basic Pitch replace the spectrum method as the second way of the cross-check? → **No, add it as a third way and keep the spectrum method**. Research: Basic Pitch does not raise coverage over stage 1, so replacing would lose nothing but gain nothing; a third vote only adds sure notes where all agree.
+- **AU-0026** (AU-ONNX Basic Pitch model, how) How is the third way combined into the sure mark? → **Sure when any two of the three agree**. Two of three is the common voting rule and keeps the sure share higher than all-three.
+- **AU-0027** (AU-ONNX Basic Pitch model, what) Which sure-note target must the three-way check keep on single lines? → **At least 94 percent right, as the sentence the app may state**. That is the number the app is allowed to claim (BR-002).
+- **AU-0028** (AU-ONNX Basic Pitch model, what) How many notes may Basic Pitch return per song before the add-on stops? → **No fixed cap; stop only on the time and memory limits**. A cap would silently drop notes; the limits already protect the PC.
+- **AU-0029** (AU-ONNX Basic Pitch model, how) How do we run the model: one session reused for the whole job? → **One session per job, disposed at the end**. Frees memory after each job and avoids reload cost per window.
+- **AU-0030** (AU-ONNX Basic Pitch model, what) How many CPU threads may the model use? → **4 at most, as measured**. The research measured with 4 threads on a 4-core reference PC.
+- **AU-0031** (AU-ONNX Basic Pitch model, what) Is a graphics card ever used? → **No, CPU only**. One path to test and no extra package; the owner's rule is no extra switches.
+- **AU-0032** (AU-ONNX Basic Pitch model, how) What does the add-on do when the model file fails to load? → **Fall back to the stage 1 methods and say so in the progress line**. The user still gets a result and the list of files already names a damaged file.
+- **AU-0033** (AU-ONNX Basic Pitch model, what) Is the model output cached next to the sound file? → **No, nothing is written beside the user's files**. Job says nothing is written to disk and the owner's files stay clean.
+- **AU-0034** (AU-ONNX Basic Pitch model, how) How is the progress of the model step shown? → **The existing step list gets one line with a fraction of windows done**. The step runner already reports time left per step.
+- **AU-0035** (AU-ONNX Basic Pitch model, what) What is the cost figure for the model step in the time-left estimate? → **Measured in a Release build on the test set and entered like the other costs**. The other steps use seconds of work per second of sound measured on the test set.
+- **AU-0036** (AU-ONNX Basic Pitch model, how) Can the user stop the model step quickly? → **Yes, checked between windows**. Stop exists today and a window is a short unit of work.
+- **AU-0037** (AU-ONNX Basic Pitch model, what) What happens to very quiet files (almost silence)? → **Say plainly that no notes were found**. Boosting changes accuracy and an error is not helpful.
+- **AU-0038** (AU-ONNX Basic Pitch model, how) Do we normalise the loudness before the model? → **No, the model was trained on normal levels and the research gave no gain**. No measured reason to change the research setup.
+- **AU-0039** (AU-ONNX Basic Pitch model, what) Are pitch bends from the contour output used for bends and slides? → **No, a bent note stays an extra unsure note**. Research says bends become extra notes and must stay unsure; the writer cannot place a bend from audio reliably.
+- **AU-0040** (AU-ONNX Basic Pitch model, what) Is velocity taken from the model's note strength? → **Yes, scaled to MIDI velocity so loud and soft notes differ**. The MIDI writer can carry it and it makes the played-back song closer to the audio; not measured for accuracy.
+- **AU-0041** (AU-ONNX beat_this tempo and bars, what) Which beat_this model do we ship? → **The small model (8 MB, MIT weights) converted to ONNX**. The research measured the small one and it fits the 150 MB limit.
+- **AU-0042** (AU-ONNX beat_this tempo and bars, how) Who converts beat_this to ONNX and how is it kept reproducible? → **A script in release/ run by the agent, with the output hash recorded**. The agent does the work and a hash catches a changed result.
+- **AU-0043** (AU-ONNX beat_this tempo and bars, what) Is the original PyTorch checkpoint file kept in the repo? → **No, only the conversion script and the ONNX file hash**. Large binaries stay out of Git; the script can fetch it.
+- **AU-0044** (AU-ONNX beat_this tempo and bars, what) Does beat_this replace the librosa-style tracker for tempo? → **Yes as the main tempo finder, keeping stage 1 tracker as the fallback**. It scored equal or better on every case with a pulse (96.8, 120.0, 130.4, 100.0).
+- **AU-0045** (AU-ONNX beat_this tempo and bars, what) What happens when beat_this and the stage 1 tracker disagree by more than 4 percent? → **Use beat_this and offer the other as the Half or Double choice**. The Half and Double choice already exists for such cases.
+- **AU-0046** (AU-ONNX beat_this tempo and bars, what) How do we handle the cases where beat_this was wrong (mono-clean 65 and 200, fast-run 375)? → **Check the result against the stage 1 tracker and flag a big mismatch as unsure tempo**. Research: both finders were wrong on a fast run and half or double is common without drums; the user fix exists.
+- **AU-0047** (AU-ONNX beat_this tempo and bars, what) Is there a "tempo unsure" mark in the result screen? → **Yes, one plain line next to the tempo number when the two finders disagree**. Cheap, honest, and reuses the result screen's tempo line.
+- **AU-0048** (AU-ONNX beat_this tempo and bars, what) Are downbeats used to write 3/4 or 6/8? → **Yes, when beat_this reports a steady 3 or 6 beat bar over the song**. The research says the writer should use 3/4 or 6/8 when downbeats say so; today the writer only has 4/4.
+- **AU-0049** (AU-ONNX beat_this tempo and bars, what) Which time signatures are allowed? → **4/4, 3/4, 6/8 only**. Those are the three the research names; others stay a guess.
+- **AU-0050** (AU-ONNX beat_this tempo and bars, how) How many bars of steady downbeats are needed to leave 4/4? → **At least 75 percent of bars agree**. Tolerates a few wrong bars without flipping the whole song.
+- **AU-0051** (AU-ONNX beat_this tempo and bars, what) What if the time signature changes during the song? → **Use the most common one for the whole song and say so**. Per-bar changes are a feature the research did not measure.
+- **AU-0052** (AU-ONNX beat_this tempo and bars, how) Where does the first bar start: at the first downbeat or at time zero? → **At the first downbeat, notes before it go into a pickup bar**. Matches how a musician reads a song; pickup handling is not built yet.
+- **AU-0053** (AU-ONNX beat_this tempo and bars, what) How are tempo changes written? → **As today: one tempo, or a change on a beat that drifts more than 4 percent**. AudioTimeline already has this rule with DriftShare = 0.04. Replaced on 2026-12-26 by fix SS-QB-C12-B20: a new tempo starts on a bar line when a found beat lies more than 60 ms from evenly spaced beats, because the 4 percent rule let long songs run away from their recording.
+- **AU-0054** (AU-ONNX beat_this tempo and bars, how) Does beat_this need its own window handling for a 3-minute song? → **Yes, overlapping windows joined like Basic Pitch**. Memory and time must stay inside the limits for long files.
+- **AU-0055** (AU-ONNX beat_this tempo and bars, what) Are beat positions used to snap note start times? → **No, the existing rhythm grid rounds them**. The grid already rounds to written lengths per beat, including triplets.
+- **AU-0056** (AU-ONNX beat_this tempo and bars, how) Which frame rate and input features does beat_this want? → **Taken from the converted model's own description and tested against the Python output**. Not guessable; a test with the same audio must match the Python result.
+- **AU-0057** (AU-ONNX beat_this tempo and bars, what) Is the beat_this spectrogram computed in C# or inside the ONNX model? → **In C# using the existing Fft**. The add-on already has an FFT and a new package needs an ask.
+- **AU-0058** (AU-ONNX beat_this tempo and bars, what) Do drum-only files use beat_this too? → **Yes, same path as other audio**. It was right on the drums case (100.0) and one path is simpler.
+- **AU-0059** (AU-ONNX beat_this tempo and bars, what) What does the Beats step say in the progress list after beat_this? → **The tempo and the time signature, such as 96 BPM, 4/4**. The step result text is where this is shown today; the research example reads 96 bpm, 4/4.
+- **AU-0060** (AU-ONNX beat_this tempo and bars, what) Is the step name Finding the beat and tempo changed? → **No, it stays**. Same step, no reason to rename text users know.
+- **AU-0061** (AU-ONNX beat_this tempo and bars, what) Is the old tracker kept in the add-on after beat_this ships? → **Yes, as the fallback and as the second opinion**. Needed when the model file is damaged and for the disagreement check.
+- **AU-0062** (AU-ONNX beat_this tempo and bars, what) How is the swing or shuffle feel handled? → **Not handled, the rhythm grid decides**. Not part of the research; the grid already handles triplets.
+- **AU-0063** (AU-PKG ONNX Runtime package, what) Do we ask the owner for the package Microsoft.ML.OnnxRuntime? → **Yes, one ask for the CPU package only**. The task says ONNX Runtime is an ask-first package; writing a runtime is not realistic.
+- **AU-0064** (AU-PKG ONNX Runtime package, what) Which exact package id do we ask for? → **Microsoft.ML.OnnxRuntime (CPU)**. Smallest set that runs models on CPU, with no graphics card.
+- **AU-0065** (AU-PKG ONNX Runtime package, what) Which version is pinned? → **The 1.32.x line the research tested, locked in packages.lock.json**. Same version as the measured numbers; locked files are required.
+- **AU-0066** (AU-PKG ONNX Runtime package, how) Which project references the package? → **Only GuitarProWizard.AudioAddon**. Keeps the main zip unchanged and Core free of native parts, as with NAudio.
+- **AU-0067** (AU-PKG ONNX Runtime package, how) How is the version added to central package management? → **One PackageVersion line in Directory.Packages.props**. Follows how NAudio.Wasapi is pinned today.
+- **AU-0068** (AU-PKG ONNX Runtime package, what) Which native files from the package do we ship? → **Only the win-x64 onnxruntime.dll and its provider-free parts**. The app targets Windows desktop on x64; extra platforms add size.
+- **AU-0069** (AU-PKG ONNX Runtime package, what) Is Windows on Arm supported by the add-on? → **No, x64 only, the Audio screen says so if it cannot load**. One native build to test; Arm is not a stated target.
+- **AU-0070** (AU-PKG ONNX Runtime package, how) How is the size of the native part checked? → **A release check fails when the add-on zip passes the size budget**. The estimate of 15 to 20 MB is unmeasured.
+- **AU-0071** (AU-PKG ONNX Runtime package, what) What is the size budget for the stage 2 zip? → **Warn at 40 MB, fail at 150 MB**. The estimate is about 30 MB and the hard limit is 150 MB.
+- **AU-0072** (AU-PKG ONNX Runtime package, how) What if the package's native DLL is flagged by ESET or Windows SmartScreen? → **Test the zip on a clean hidden desktop and keep the install note about the Windows warning**. Code signing is an owner rule against; the install text already covers the warning.
+- **AU-0073** (AU-PKG ONNX Runtime package, what) Is the package loaded only when the add-on starts a job? → **Yes, loaded on first use, so the Audio screen opens fast**. A broken native file must not stop the app or the stage 1 methods.
+- **AU-0074** (AU-PKG ONNX Runtime package, how) How does a missing or blocked native DLL show to the user? → **One plain sentence on the Audio Add-on problem screen, with Download again**. The locator already turns problems into one sentence.
+- **AU-0075** (AU-PKG ONNX Runtime package, what) Do we add the package to the Demo build as well? → **The add-on is the same for Full and Demo, so yes**. The research says audio works in the Demo with its usual limit.
+- **AU-0076** (AU-PKG ONNX Runtime package, how) Does the package change the packages.lock.json of other projects? → **No, only the add-on's lock file**. Only the add-on references it.
+- **AU-0077** (AU-PKG ONNX Runtime package, what) Is the ONNX Runtime GitHub licence page rechecked before shipping? → **Yes, once, because the research could not reach it on 2026-12-06**. The research used the NuGet nuspec; one more read is cheap.
+- **AU-0078** (AU-PKG ONNX Runtime package, what) Which other new packages are allowed for stage 2? → **None**. Prefer no new package; only ONNX Runtime is needed.
+- **AU-0079** (AU-PKG ONNX Runtime package, how) How is the package ask worded to the owner? → **One short plain question with the size, licence and why, asked once**. Owner rule: plain words, one decision each, recommendation first.
+- **AU-0080** (AU-LIC Licences and notices, what) Which licence texts go into the add-on notices file? → **Apache-2.0 (Basic Pitch with its NOTICE), MIT (beat_this, ONNX Runtime, NAudio), ISC (librosa)**. The research lists exactly these.
+- **AU-0081** (AU-LIC Licences and notices, how) Do we reuse release/THIRD-PARTY-NOTICES.txt or make an add-on file? → **A separate notices file inside the add-on, built by make-addon.ps1**. The add-on is its own download and must carry its notices.
+- **AU-0082** (AU-LIC Licences and notices, what) Is the Basic Pitch NOTICE text copied word for word? → **Yes, unchanged**. Apache-2.0 requires the NOTICE content to be kept.
+- **AU-0083** (AU-LIC Licences and notices, what) Do we show the model names to the user? → **Yes, in one About line of the add-on screen: Basic Pitch and beat_this**. Honest credit; a lean line, no new window.
+- **AU-0084** (AU-LIC Licences and notices, how) Do we check each model's licence again at the day of release? → **Yes, read each project's page and record the date in the notices**. Licences can change; the research read them on 2026-12-06 only.
+- **AU-0085** (AU-LIC Licences and notices, what) Does the itch.io page state the training-music doubt? → **One honest sentence in the add-on description**. The owner's honesty rule for marketing; no overclaiming.
+- **AU-0086** (AU-LIC Licences and notices, what) Do the store texts claim the add-on is legally cleared? → **No, never**. The doubt is accepted, not settled.
+- **AU-0087** (AU-LIC Licences and notices, what) Are the model files described as ours? → **No, each with its author and licence**. They are Spotify and JKU work.
+- **AU-0088** (AU-LIC Licences and notices, what) Which Basic Pitch training sets are named in the notices? → **None beyond what its NOTICE says**. The NOTICE is the legal requirement; the extra list is the doubt and lives in the research.
+- **AU-0089** (AU-LIC Licences and notices, what) Does the EULA need a new line for the add-on? → **Yes, one line that the add-on carries third-party models under their licences**. Keeps legal text in the one EULA that exists.
+- **AU-0090** (AU-LIC Licences and notices, what) Is the add-on described as free for Full and Demo, with no price line? → **Yes, as for stage 1**. The owner rule forbids price lines in store texts, and the research says free for both.
+- **AU-0091** (AU-LIC Licences and notices, how) Who checks that the notices match the files that ship? → **A test compares the notice names with the file list**. Every feature gets a test; missing credit is a licence breach.
+- **AU-0092** (AU-LIC Licences and notices, what) If a model changes licence in a later version, do we update it? → **Not without the owner's go; stay on the shipped version**. Upkeep rules stay with the owner for anything touching licences.
+- **AU-0093** (AU-LIC Licences and notices, what) Is the NAudio MIT notice already in the stage 1 notices? → **Yes, and stage 2 only adds to it**. Stage 1 ships NAudio, so its notice is already required.
+- **AU-0094** (AU-LIC Licences and notices, what) Do we record the model download sources and dates in the repo? → **Yes, in a short sources file next to the conversion script**. A later reader can redo the conversion and prove where files came from.
+- **AU-0095** (AU-LIC Licences and notices, what) Do we make any claim about copyright of the notes the add-on finds? → **No claim; songs made from audio are the user's work**. The owner's rule about no tab scraping and honest marketing covers it; legal advice is out of scope.
+- **AU-0096** (AU-CHORDS Chords, what) What new choice does the audio screen get for chords? → **A third card named Chords next to One instrument and Drums**. Cards are how the screen offers kinds today and the text already says chords are not found yet.
+- **AU-0097** (AU-CHORDS Chords, what) What is the new card's title and sentence? → **Chords: Guitar or piano playing chords. Notes are found together; you check them.**. Plain words, sentence case.
+- **AU-0098** (AU-CHORDS Chords, what) Is the Guitar, Bass, Voice instrument box also shown for Chords? → **Guitar and Piano only**. Bass and voice are single lines, so chords do not apply.
+- **AU-0099** (AU-CHORDS Chords, how) Is a new AudioKind needed in the contract? → **Yes, add Chords (and Piano) as new values, and raise the contract version**. The job needs to know which path to run, and the contract version rule says to raise it.
+- **AU-0100** (AU-CHORDS Chords, what) Is Piano a separate instrument choice? → **Yes, with its own track name Piano (from audio)**. Research tested piano and names the track.
+- **AU-0101** (AU-CHORDS Chords, what) Which instruments does AU-CHORDS cover? → **Guitar and piano**. Both were measured: clean chords 75/94 and piano 66/95 without the filter.
+- **AU-0102** (AU-CHORDS Chords, what) What is the highest number of notes at once we write? → **6 for guitar, no limit for piano up to 10**. A guitar has 6 strings so more cannot be played; piano needs two hands.
+- **AU-0103** (AU-CHORDS Chords, how) How are chord notes assigned to strings and frets? → **By TabPlanner PlaceChord, as for MIDI input**. The research says to reuse it.
+- **AU-0104** (AU-CHORDS Chords, what) What happens when found chord notes cannot be played on six strings? → **The unplayable note is left out and told, as the builder does now**. AudioSongBuilder already leaves out notes with no place and says so.
+- **AU-0105** (AU-CHORDS Chords, what) Do we write chord names such as Am or G7? → **No, only notes; the editor's own chord naming applies later**. Naming is a separate recognition problem and the task says chords from Basic Pitch, meaning notes.
+- **AU-0106** (AU-CHORDS Chords, what) Is a chord-symbol track or text written above the bars? → **No**. Out of the task; lean app.
+- **AU-0107** (AU-CHORDS Chords, what) How close in time must notes start to count as one chord? → **Within the rhythm grid's tolerance, one beat position**. The grid already puts simultaneous starts into one beat.
+- **AU-0108** (AU-CHORDS Chords, what) How do we treat the overtone filter for the Chords card? → **Off, as measured 75/94 against 68/53**. Research: it hurts full chords; no extra switch allowed.
+- **AU-0109** (AU-CHORDS Chords, what) Are all chord notes marked unsure, or only some? → **Only notes the cross-check does not confirm**. The research: two-way sure notes on chords were only 86 percent right, so marking by agreement is better than all sure.
+- **AU-0110** (AU-CHORDS Chords, what) Is the 94 percent sure-note sentence allowed for chords? → **No, the app makes no accuracy claim for chords**. Research: for chords no such sentence.
+- **AU-0111** (AU-CHORDS Chords, what) What does the Chords card say about distorted guitar? → **Clean guitar works best; distorted chords find only about a third**. Honest limit: distorted chords best 35 precision and 67 recall.
+- **AU-0112** (AU-CHORDS Chords, how) Does the add-on try to detect distortion? → **No**. No detector is researched; the card text covers it.
+- **AU-0113** (AU-CHORDS Chords, what) What does the result screen show for chord jobs? → **The same three large numbers and a count of notes to check**. Reuse the result screen.
+- **AU-0114** (AU-CHORDS Chords, what) Are the notes written as one track or one track per voice? → **One track Guitar (from audio) or Piano (from audio) with chords in one voice**. Matches the research track names and keeps bars simple.
+- **AU-0115** (AU-CHORDS Chords, what) Is a piano result one staff or a grand staff? → **One track as the writer builds today**. Two staves is a new feature outside the task.
+- **AU-0116** (AU-CHORDS Chords, what) Does piano use Guitar Pro tab or standard notation? → **Standard notation track with a piano sound**. Tab for piano makes no sense; alphaTab writes either.
+- **AU-0117** (AU-CHORDS Chords, how) Is the strings-and-frets planner skipped for piano? → **Yes**. Piano has no strings.
+- **AU-0118** (AU-CHORDS Chords, what) How are very short notes below a minimum length handled? → **Dropped when under the stage 1 minimum length**. Consistent with NoteCutter's rule; exact value not checked.
+- **AU-0119** (AU-CHORDS Chords, what) Are repeated notes of a sustained chord merged into one long note? → **Yes when same pitch and no gap larger than the grid**. Prevents noisy re-triggers.
+- **AU-0120** (AU-CHORDS Chords, how) Which accuracy cases test chords? → **chords-clean, chords-distorted, two-note and piano from the test set**. They exist and have right answers.
+- **AU-0121** (AU-CHORDS Chords, what) What is the pass line for chords-clean? → **Within 2 points of 75/94**. The task says matching the research within 2 points.
+- **AU-0122** (AU-CHORDS Chords, what) What is the pass line for two-note chords? → **Within 2 points of 86/100**. Same rule.
+- **AU-0123** (AU-CHORDS Chords, what) What is the pass line for piano? → **Within 2 points of 66/95 (raw)**. Same rule; raw is what chords use.
+- **AU-0124** (AU-CHORDS Chords, what) Is the fast-run case (86/100) a gate case? → **Yes, it is named in the task**. The task names it.
+- **AU-0125** (AU-CHORDS Chords, how) Are chords used inside the cross-check with pYIN? → **No, pYIN cannot do chords; the spectrum method and Basic Pitch cross-check**. pYIN finds one pitch at a time.
+- **AU-0126** (AU-CHORDS Chords, what) How good is the cross-check on chords, and do we ship it? → **Ship it: 86 and 91 percent of sure notes right, with a lot unsure**. It is still better than all unsure and goes through the review step.
+- **AU-0127** (AU-CHORDS Chords, what) Is there a note limit per bar to protect the song builder? → **No, the builder already refuses an overfull bar**. Existing safeguard.
+- **AU-0128** (AU-CHORDS Chords, what) If a song is refused for an overfull bar, what does the user see? → **One plain sentence and the chords can be tried at half the length**. Uses the existing refusal text; plain words.
+- **AU-0129** (AU-CHORDS Chords, how) Do chord jobs keep the Drums card path unchanged? → **Yes**. Drums have their own path with no cross-check.
+- **AU-0130** (AU-CHORDS Chords, what) Is mixed input (chords plus drums in one file) offered? → **No, one thing per run until a splitter exists**. Without stems mixes stay out per the research.
+- **AU-0131** (AU-CHORDS Chords, what) What does the app say if a user picks Chords for a full band file? → **Nothing special; the Chords card text says one instrument playing chords**. Detecting a band is not researched.
+- **AU-0132** (AU-CHORDS Chords, how) Is the Chords job time-limited? → **Same 6 minutes for 3 minutes of sound**. One limit for all.
+- **AU-0133** (AU-CHORDS Chords, what) Is a capo or alternate tuning detected for chords? → **No, the planner picks standard or a lower tuning from the lowest note**. As the research states.
+- **AU-0134** (AU-CHORDS Chords, what) Does the Chords card save to the same From audio folder? → **Yes**. One place for audio-made songs.
+- **AU-0135** (AU-STEMS Stems and mixes, what) What counts as a sellable stem splitter? → **Weights with a licence that explicitly allows commercial use and shipping, read from the project's own page**. Demucs weights have no licence, so code licence alone is not enough.
+- **AU-0136** (AU-STEMS Stems and mixes, when) How often is the market checked for such a splitter? → **At each yearly upkeep, not between**. Yearly upkeep is in the plan and the search is cheap there.
+- **AU-0137** (AU-STEMS Stems and mixes, what) Who decides a splitter is acceptable? → **The agent checks licence and size; the owner says go**. A new licence doubt is the owner's decision.
+- **AU-0138** (AU-STEMS Stems and mixes, what) Does a candidate need to match Demucs-like quality? → **At least the 41-53 / 84-90 mix scores the research measured with Demucs**. A worse splitter gives drafts not worth shipping.
+- **AU-0139** (AU-STEMS Stems and mixes, what) What size may a splitter add to the add-on? → **Up to the 150 MB limit including everything else**. The stage 2 research estimate was 115 MB with a splitter.
+- **AU-0140** (AU-STEMS Stems and mixes, what) What is the pass line for stem results on the three test tracks? → **Within 2 points of what the chosen splitter gave in its own measurement**. Same gate rule as other methods.
+- **AU-0141** (AU-STEMS Stems and mixes, what) What is the drum gate level? → **-20 dB against the mix, as the task says**. Research: no-drum audio is -27.8 dB or lower and drums are -7 to -8 dB.
+- **AU-0142** (AU-STEMS Stems and mixes, how) What does the gate do when the drum stem is below -20 dB? → **Skip drum transcription and say no drums found**. Avoids the 160-509 false hits.
+- **AU-0143** (AU-STEMS Stems and mixes, what) Which stems get transcribed? → **Drums, bass, other (guitar and keys) and vocals if the splitter has them**. As in the research method.
+- **AU-0144** (AU-STEMS Stems and mixes, what) Do stem results enter the same review step? → **Yes, all notes unsure unless the cross-check agrees**. Stems gave only 41-53 percent right.
+- **AU-0145** (AU-STEMS Stems and mixes, what) Is a new Full mix card added? → **Yes only when AU-STEMS ships, with a plain draft warning**. Without a splitter the card would promise what cannot be done.
+- **AU-0146** (AU-STEMS Stems and mixes, what) What does the Full mix card say about quality? → **A draft: about half of the found notes are right and you check them**. Honest numbers 41-53 percent.
+- **AU-0147** (AU-STEMS Stems and mixes, what) Are the stems saved as separate sound files? → **No, nothing is saved**. Job writes nothing to disk and files stay clean.
+- **AU-0148** (AU-STEMS Stems and mixes, what) How much memory may a splitter use? → **Inside the 2 GB total**. Demucs measured 1.6 GB and fits.
+- **AU-0149** (AU-STEMS Stems and mixes, what) How long may a splitter take on a 3-minute mix? → **Within the 6 minute total, with notes**. Measured 204 s with Demucs, reference PC estimated 4.5 minutes.
+- **AU-0150** (AU-STEMS Stems and mixes, when) Does stage 2 release without AU-STEMS? → **Yes, AU-STEMS waits and may never ship**. The task says stems only with a sellable splitter.
+- **AU-0151** (AU-STEMS Stems and mixes, what) Do we ask Meta for permission to use Demucs weights? → **No**. The owner chose not to chase permissions; the research says it needs Meta's permission and there is no contact path.
+- **AU-0152** (AU-STEMS Stems and mixes, how) Where would a future splitter's model file live? → **The same models folder with its own hash line**. One add-on and one file list.
+- **AU-0153** (AU-STEMS Stems and mixes, what) Does the app tell users that mixes are not supported yet? → **Yes, in the Audio screen help line, no promise**. Honest and no promise.
+- **AU-0154** (AU-PACK Add-on download and versioning, what) Is stage 2 shipped as a new version of the same add-on or a second one? → **The same add-on, one new version number**. One folder, one locator, one file list.
+- **AU-0155** (AU-PACK Add-on download and versioning, what) What happens to users who keep the stage 1 add-on? → **It keeps working; chords and the new tempo show as not available with a Get the update line**. Backward use costs little and the contract version check already handles old and new.
+- **AU-0156** (AU-PACK Add-on download and versioning, how) Is the contract version raised to 2? → **Yes, because AudioKind and the result gain new things**. The locator rejects a mismatch with a plain sentence; a new value in the enum needs it.
+- **AU-0157** (AU-PACK Add-on download and versioning, what) Does the app still accept a contract version 1 add-on? → **No, equality only: it tells the user to download the matching add-on**. The existing check is equality and simple is safer; the message already exists.
+- **AU-0158** (AU-PACK Add-on download and versioning, what) What exact text does the old add-on user see? → **The existing OlderThanApp sentence**. Reuse.
+- **AU-0159** (AU-PACK Add-on download and versioning, how) How is AddonVersion written in files.sha256? → **Same field as stage 1, set by make-addon.ps1 from the add-on build number**. The locator hashes again only when this value changes.
+- **AU-0160** (AU-PACK Add-on download and versioning, what) How are the add-on versions numbered? → **Matches the app version it was built with, such as 2.6.0**. One number to talk about; the contract number guards compatibility.
+- **AU-0161** (AU-PACK Add-on download and versioning, when) When is the add-on built relative to the app? → **Same release run, the add-on after the app build**. Keeps versions together.
+- **AU-0162** (AU-PACK Add-on download and versioning, what) Is the add-on zip name changed for stage 2? → **No, the same name with the version**. One product, no extra naming.
+- **AU-0163** (AU-PACK Add-on download and versioning, what) What butler channel carries the stage 2 add-on? → **The same windows-audio-addon channel**. Existing channel and users who watch it.
+- **AU-0164** (AU-PACK Add-on download and versioning, what) Which itch.io projects get the add-on upload? → **Full and Demo pages, as stage 1**. Store rule: Full and Demo.
+- **AU-0165** (AU-PACK Add-on download and versioning, how) Who runs the butler upload? → **The agent, after the owner's release go**. The owner does no hands-on steps.
+- **AU-0166** (AU-PACK Add-on download and versioning, what) Does the itch.io install text change? → **Yes: size now about 30 MB, what is new, the Windows warning kept**. The old text says under 10 MB, which would be wrong.
+- **AU-0167** (AU-PACK Add-on download and versioning, what) Does the in-app Get the free Audio Add-on text change? → **Yes, the size becomes about 30 MB**. Exact claims must stay true.
+- **AU-0168** (AU-PACK Add-on download and versioning, what) Should the size in the text be a fixed number or measured at build? → **Rounded to the nearest 5 MB from the real zip and checked by a test**. A wrong number is a false claim.
+- **AU-0169** (AU-PACK Add-on download and versioning, what) How does the add-on check show a damaged model? → **Names the file: Download the add-on again**. Existing wording per file.
+- **AU-0170** (AU-PACK Add-on download and versioning, how) Is the hash check slower with a bigger zip? → **Accepted: done once per add-on version**. The locator hashes only after a version change.
+- **AU-0171** (AU-PACK Add-on download and versioning, what) How long may the first-use hash check take? → **Up to 3 seconds for 30 MB**. A short wait on a rare event; hashing 30 MB is fast, not measured here.
+- **AU-0172** (AU-PACK Add-on download and versioning, what) Is the update to the add-on automatic? → **No, the user downloads it; the app only says a newer one exists when the contract differs**. Auto download needs network code and the add-on works offline by design.
+- **AU-0173** (AU-PACK Add-on download and versioning, what) Does the app ever contact the internet for the add-on? → **No**. The research promises nothing is sent.
+- **AU-0174** (AU-PACK Add-on download and versioning, what) What does the app say when the add-on is newer than the app? → **The existing NewerThanApp sentence**. Reuse.
+- **AU-0175** (AU-PACK Add-on download and versioning, what) Are the models stored in a user data folder instead of the install folder? → **No, inside Audio Add-on**. The task forbids writing to those paths and the locator reads one folder.
+- **AU-0176** (AU-PACK Add-on download and versioning, what) What if the user installed ScoreShaper in a folder with no write rights? → **Same instructions as stage 1; unzip where you can write**. Stage 1 already solved placement.
+- **AU-0177** (AU-PACK Add-on download and versioning, how) How is the file list tested? → **A test makes a fake add-on folder and checks every hash line, including the model files**. The locator already has tests with fake folders (onFileHashed hook).
+- **AU-0178** (AU-PACK Add-on download and versioning, how) Is the zip built deterministically? → **Yes, sorted file order and fixed timestamps**. Same input gives the same hash for the accuracy gate and the release check.
+- **AU-0179** (AU-PACK Add-on download and versioning, how) Is a smoke test run on the unzipped add-on? → **Yes, one short sound file through the real add-on in a hidden desktop**. Live check by the agent on a hidden desktop.
+- **AU-0180** (AU-PACK Add-on download and versioning, what) What if the user has both an old and new add-on folder? → **Only the folder named Audio Add-on counts**. One lookup rule.
+- **AU-0181** (AU-PACK Add-on download and versioning, what) Is there a changelog line for the add-on? → **Yes in release/CHANGELOG.txt under 2.6.0**. Docs updated with changes.
+- **AU-0182** (AU-PACK Add-on download and versioning, what) Do old songs made with stage 1 still open? → **Yes, nothing about the song file changes**. Song files are .gp with the audio-check entry.
+- **AU-0183** (AU-REVIEW Review step, what) Do chord notes go into the same unsure list as single notes? → **Yes, same list, counter and keys**. Task says into the same review step.
+- **AU-0184** (AU-REVIEW Review step, what) Is the Accept all unsure notes button changed? → **No, stays always available as the owner chose**. The owner answered 2 on 2026-12-06: always shown.
+- **AU-0185** (AU-REVIEW Review step, what) Is the unsure colour or outline different for chord notes? → **No**. One look.
+- **AU-0186** (AU-REVIEW Review step, what) Does a note from Basic Pitch alone (not confirmed) become unsure? → **Yes**. Only agreement makes sure.
+- **AU-0187** (AU-REVIEW Review step, what) How many unsure notes may a chord song carry before the app warns? → **No warning; the counter shows the number**. The counter already informs.
+- **AU-0188** (AU-REVIEW Review step, what) Is a song with many unsure chords still allowed to be saved? → **Yes, as stage 1**. Unchecked songs stay out of runs.
+- **AU-0189** (AU-REVIEW Review step, what) Does the run rule apply to chord songs? → **Yes, unchecked unsure notes keep the song out of runs**. Same rule as before.
+- **AU-0190** (AU-REVIEW Review step, what) Does the review step show which method heard each note? → **No**. Lean.
+- **AU-0191** (AU-REVIEW Review step, how) Is the HeardAsPitch field used for chords? → **Same meaning: what the first method heard**. Keep the record shape.
+- **AU-0192** (AU-REVIEW Review step, what) Is a bent or slid note still always unsure after Basic Pitch? → **Yes**. Research rule.
+- **AU-0193** (AU-REVIEW Review step, what) Does keep, move, change or delete make a note sure for chords as well? → **Yes**. Same rule.
+- **AU-0194** (AU-REVIEW Review step, how) How do undo and redo work on chord notes in review? → **As today through EditHistory**. Existing.
+- **AU-0195** (AU-REVIEW Review step, what) Is there a button Check next chord? → **No, the same next-unsure key**. Reuse the key list.
+- **AU-0196** (AU-REVIEW Review step, what) Is the Made from audio sentence changed for stage 2? → **Add that chords and tempo come from the models, no change otherwise**. Keep one sentence.
+- **AU-0197** (AU-REVIEW Review step, what) Does a rerun of the same file overwrite the earlier song? → **No, a new file name as stage 1 saves**. Never overwrite the user's checked work.
+- **AU-0198** (AU-REVIEW Review step, what) In the Demo, can chord songs be checked? → **Yes, but saving the checks needs the full version, as stage 1**. Reuse.
+- **AU-0199** (AU-REVIEW Review step, what) Is the tempo choice reviewed in the editor too? → **No, only on the result screen**. Existing screen.
+- **AU-0200** (AU-REVIEW Review step, what) Does the user confirm the time signature before the song is built? → **Yes, as the key is confirmed, one choice on the result screen**. A wrong signature breaks all bars; the key already uses this pattern.
+- **AU-0201** (AU-REVIEW Review step, what) Which choices does the time-signature control offer? → **4/4, 3/4, 6/8, with the found one marked**. Same three the writer supports.
+- **AU-0202** (AU-REVIEW Review step, what) Is the new control a card, a list or a drop-down? → **A small list like the Half and Double choice**. Reuse the existing look.
+- **AU-0203** (AU-REVIEW Review step, how) Is the time signature rebuild tested in Core? → **Yes, with the same tests as tempo**. Core is tested; XAML is looked at.
+- **AU-0204** (AU-ACC Accuracy targets and measurement, what) What is the pass rule for each new method? → **Within 2 points of the research number, as the task says**. Same rule as stage 1 and the gate.
+- **AU-0205** (AU-ACC Accuracy targets and measurement, how) Does the gate extend the existing AccuracyGate or add a new one? → **Extend it with new method names**. Same file and test project.
+- **AU-0206** (AU-ACC Accuracy targets and measurement, how) Which baseline file holds the new numbers? → **The same baseline JSON, new method keys for basic-pitch and beat_this**. LoadBaseline already reads methods by name.
+- **AU-0207** (AU-ACC Accuracy targets and measurement, what) What are the new method key names? → **basicpitch-whole, basicpitch-raw, tempo-beatthis, crossCheckStage2**. Consistent with the research names.
+- **AU-0208** (AU-ACC Accuracy targets and measurement, what) Does the gate still compare the stage 1 methods? → **Yes, all of them**. Stage 2 must not break stage 1.
+- **AU-0209** (AU-ACC Accuracy targets and measurement, how) Is the gate run on every add-on build? → **Yes as in stage 1, and on a model change**. Same rule.
+- **AU-0210** (AU-ACC Accuracy targets and measurement, how) Is the gate part of the normal test run or a separate command? → **The same as stage 1**. One path.
+- **AU-0211** (AU-ACC Accuracy targets and measurement, what) How long may the gate run on the test set? → **About 5 minutes in total**. Owner rule on narrow checks; the research took 31 minutes with Python.
+- **AU-0212** (AU-ACC Accuracy targets and measurement, how) Do the model runs in the gate use the same 4 threads? → **Yes**. Same measurement.
+- **AU-0213** (AU-ACC Accuracy targets and measurement, what) Are the test-set audio files regenerated or kept? → **Kept as generated files outside Git, with a script to regenerate**. Large media stays out of Git.
+- **AU-0214** (AU-ACC Accuracy targets and measurement, what) Is a bit-exact result expected between runs? → **No, a small difference within 1 percent of found notes is allowed**. ONNX CPU output may differ slightly across hardware.
+- **AU-0215** (AU-ACC Accuracy targets and measurement, what) What if the gate passes on this PC but another CPU differs? → **Allow the 2 point band and record the CPU in the report**. The band absorbs small differences.
+- **AU-0216** (AU-ACC Accuracy targets and measurement, what) Do we score real recordings at all? → **No, generated music only, as the owner decided**. Owner answered 1: no own recordings.
+- **AU-0217** (AU-ACC Accuracy targets and measurement, what) What must the app say about the numbers? → **In tests with generated music, and that real recordings score lower**. Honest claim rule BR-002.
+- **AU-0218** (AU-ACC Accuracy targets and measurement, what) Is the 94-100 percent sentence kept for single lines? → **Yes, only for single lines, unchanged**. Stage 2 does not change single-line numbers.
+- **AU-0219** (AU-ACC Accuracy targets and measurement, what) Do we claim any new number about tempo? → **No claim; the app just finds the tempo and offers the fix**. Only 4 cases per method; too few to claim.
+- **AU-0220** (AU-ACC Accuracy targets and measurement, what) What is the tempo pass rule in the gate? → **Same verdict (right within 4 percent) as the research on every case**. Stage 1 uses the verdict approach.
+- **AU-0221** (AU-ACC Accuracy targets and measurement, what) What about fast-run (140 right, found 375 wrong)? → **Gate expects the same wrong verdict, so a change is noticed**. Gate detects change in either direction, as stage 1 does.
+- **AU-0222** (AU-ACC Accuracy targets and measurement, what) Is the key suggestion changed by Basic Pitch notes? → **No**. Key from Basic Pitch notes was right on the mixes but not on single lines; stage 1 key stays.
+- **AU-0223** (AU-ACC Accuracy targets and measurement, what) Is there a new target for the key? → **No, still only a suggestion to confirm**. Same.
+- **AU-0224** (AU-ACC Accuracy targets and measurement, how) Where are the gate results written? → **The temp folder, never the repo**. Owner rule.
+- **AU-0225** (AU-ACC Accuracy targets and measurement, how) How is the cross-check target measured: sure right, left unsure, coverage? → **The three numbers of research section 6, per case**. Comparable to stage 1.
+- **AU-0226** (AU-ACC Accuracy targets and measurement, what) What are the three-way pass numbers for the six single lines? → **Within 2 points of the stage 2 table (100 98 100 100 100 100 sure right)**. They are the stage 2 research.
+- **AU-0227** (AU-ACC Accuracy targets and measurement, what) Are drum numbers part of this task's gate? → **Unchanged from stage 1**. Drums stay band onsets.
+- **AU-0228** (AU-ACC Accuracy targets and measurement, what) Are any new test songs generated for chords? → **No, the existing cases**. The research cases are enough; extra would need a new baseline.
+- **AU-0229** (AU-ACC Accuracy targets and measurement, how) Which tests cover the model wrapper? → **xUnit tests with a tiny known sound whose notes are known, in the existing test project**. Every feature gets tests in the existing project.
+- **AU-0230** (AU-ACC Accuracy targets and measurement, how) How do tests find the model files? → **From the add-on build output folder**. No downloads in tests.
+- **AU-0231** (AU-ACC Accuracy targets and measurement, what) Do tests run without the model files? → **Model tests skip with a clear message when files are missing, never silently pass**. A clone without models must still build; the skip must be visible.
+- **AU-0232** (AU-ACC Accuracy targets and measurement, what) Is the add-on project tested in tests or in AudioAccuracy? → **Wrapper logic in Tests, accuracy in AudioAccuracy**. Follows today's split.
+- **AU-0233** (AU-ACC Accuracy targets and measurement, how) Does the full suite run once at the end of the stage? → **Yes**. Owner rule.
+- **AU-0234** (AU-ACC Accuracy targets and measurement, how) Which checks run per task? → **Scoped tests: new model tests and the accuracy gate for changed methods**. Owner rule.
+- **AU-0235** (AU-ACC Accuracy targets and measurement, what) Is the accuracy table printed in the add-on build log? → **Yes, the gate table**. Readable proof.
+- **AU-0236** (AU-ACC Accuracy targets and measurement, what) What if the gate fails after a model update? → **Block the release; the owner is told in one sentence**. Gate exists to block.
+- **AU-0237** (AU-LIMIT Limits, what) What are the final limits for the stage 2 add-on? → **Download at most 150 MB, memory at most 2 GB, a 3-minute mix in at most 6 minutes**. The task states them.
+- **AU-0238** (AU-LIMIT Limits, what) Which file is the 3-minute test: a mix or a single line? → **The 3.3-minute test-track files and the longest single-line case**. Already measured in the research.
+- **AU-0239** (AU-LIMIT Limits, how) How is peak memory measured in the check? → **The process peak working set from the add-on job, read in a test run**. Automatic and repeatable.
+- **AU-0240** (AU-LIMIT Limits, how) How is time measured? → **A Stopwatch over the whole Transcribe call on the reference-like setting of 4 threads**. Direct.
+- **AU-0241** (AU-LIMIT Limits, what) Which PC counts as the reference? → **This PC with 4 threads and a 1.3 times slower factor applied to the result**. The research estimated 1.3; the owner does no hands-on steps and has no such PC.
+- **AU-0242** (AU-LIMIT Limits, what) What is the pass time on this PC for a 3-minute mix? → **Under 4.6 minutes (6 divided by 1.3)**. Leaves room for a slower PC.
+- **AU-0243** (AU-LIMIT Limits, what) Stage 2 without stems: what time do we expect for 3 minutes? → **About 1 minute, from the research parts**. Basic Pitch 10-12 s, beat_this 9-12 s, pYIN and the rest add some; still estimated.
+- **AU-0244** (AU-LIMIT Limits, what) Is there a longest file length? → **Yes, 10 minutes, with a plain sentence beyond that**. Keeps time and memory in bounds; the task says 3-minute mixes.
+- **AU-0245** (AU-LIMIT Limits, what) What does the app say for a file longer than the limit? → **This sound file is longer than 10 minutes. Cut it into parts and run each.**. Plain and actionable.
+- **AU-0246** (AU-LIMIT Limits, how) Where is the length limit checked? → **In the add-on before reading, using AudioFile.ReadSeconds**. The add-on already reads the length first.
+- **AU-0247** (AU-LIMIT Limits, what) How is memory kept inside 2 GB for a long file? → **Read and process in windows; the sample array is the biggest piece**. The reader returns one sample array; windows keep model tensors small.
+- **AU-0248** (AU-LIMIT Limits, what) What is the sample array's size for a 10 minute mono file? → **About 53 MB (22.05 kHz, 4-byte floats)**. 600 s times 22050 times 4 bytes is about 53 MB, so the sound itself is small and the model windows are what matter.
+- **AU-0249** (AU-LIMIT Limits, what) Is the memory limit tested in a normal test or only at release? → **At release, the long file**. Heavy; owner rule on narrow checks.
+- **AU-0250** (AU-LIMIT Limits, how) Is the job run in the same process as the app or a child process? → **Same process as today; no change**. Changing process model is a big change; today the job loads as a DLL.
+- **AU-0251** (AU-LIMIT Limits, what) What happens to memory after the job ends? → **The model session is disposed and the arrays released**. Avoids growing memory over repeated jobs.
+- **AU-0252** (AU-LIMIT Limits, what) How many jobs run at once? → **One**. One job per screen today.
+- **AU-0253** (AU-LIMIT Limits, what) Does a running job lower its priority? → **Yes, below normal, so the app stays responsive**. The job runs on a background thread; priority is a small cheap gain; not checked in code.
+- **AU-0254** (AU-LIMIT Limits, what) What is the lowest RAM we promise to run on? → **8 GB, the reference PC**. Research reference.
+- **AU-0255** (AU-LIMIT Limits, what) What is the lowest CPU we promise? → **4 cores from about 2017**. Research reference.
+- **AU-0256** (AU-LIMIT Limits, what) Does the app need AVX or another CPU feature for the runtime? → **No requirement stated; the runtime falls back**. ONNX Runtime CPU works without; feature check not done here.
+- **AU-0257** (AU-FAIL Failure cases, what) What if the ONNX runtime DLL is blocked by Windows or ESET? → **One plain sentence: Windows blocked a file of the add-on; allow it and press Check again**. Same style as other add-on problems.
+- **AU-0258** (AU-FAIL Failure cases, what) What if the model run throws an error halfway? → **The existing Unexpected sentence and the stage 1 methods are not run automatically**. Silent fallback hides which method produced the notes.
+- **AU-0259** (AU-FAIL Failure cases, what) Should the job retry with stage 1 when a model fails? → **No, report and stop**. A user who picked Chords needs to know it did not run.
+- **AU-0260** (AU-FAIL Failure cases, what) What if out of memory occurs? → **A plain sentence: the file is too big for this PC; try a shorter part**. Clear.
+- **AU-0261** (AU-FAIL Failure cases, what) What if the file has no notes found? → **Plain sentence: no notes found, try another file; no empty song is saved**. No empty song.
+- **AU-0262** (AU-FAIL Failure cases, what) What if the file is stereo with the instrument on one side only? → **Mix to mono as stage 1 does**. Same path.
+- **AU-0263** (AU-FAIL Failure cases, what) What if the file is a bad MP3 or lacks Media Foundation? → **The existing NoMediaFoundation and Damaged sentences**. Unchanged.
+- **AU-0264** (AU-FAIL Failure cases, what) What if the user stops during the model step? → **Stop within 2 seconds and show nothing saved**. As stage 1.
+- **AU-0265** (AU-FAIL Failure cases, what) What if the add-on folder is deleted while the app runs? → **The next job fails with the Unexpected sentence and Check again finds it missing**. Simple.
+- **AU-0266** (AU-FAIL Failure cases, what) What if two chord notes land on the same string and fret? → **The planner decides as today**. Planner exists.
+- **AU-0267** (AU-FAIL Failure cases, what) What if the song is longer in bars than alphaTab can store? → **Refuse with one sentence; no song is written**. Pitch rule: nothing wrong is written.
+- **AU-0268** (AU-FAIL Failure cases, what) What if beat_this finds no beat? → **Use the stage 1 tracker; if none, 120 BPM and the Tempo line says unknown**. A song is still useful.
+- **AU-0269** (AU-FAIL Failure cases, what) What if the tempo is below 40 or above 300 BPM? → **Offer Half or Double and write the nearest in range**. The Half and Double fix covers it.
+- **AU-0270** (AU-FAIL Failure cases, what) What if the file is not music (speech, noise)? → **The result has few or no notes; no special detector**. No detector researched.
+- **AU-0271** (AU-FAIL Failure cases, what) What if the file sample rate is unusual (8 kHz)? → **Resampled as now; a plain note when under 16 kHz that high notes may be missing**. Honest.
+- **AU-0272** (AU-FAIL Failure cases, what) What if a model file is replaced by a different valid ONNX file? → **The hash check refuses it before first use**. Hash list does this.
+- **AU-0273** (AU-FAIL Failure cases, what) What if Basic Pitch returns thousands of notes in a noisy file? → **Keep all; the review counter shows the count**. No silent loss.
+- **AU-0274** (AU-FAIL Failure cases, what) What does the user see if chords found too many simultaneous notes? → **Notes with no place on the instrument are left out and counted in a sentence**. Existing text.
+- **AU-0275** (AU-FAIL Failure cases, what) What if ONNX Runtime fails because of a missing Visual C++ runtime? → **A plain sentence naming the Microsoft Visual C++ 2015-2022 redistributable**. The native runtime needs it on clean Windows; not verified here, so test on a clean hidden desktop.
+- **AU-0276** (AU-FAIL Failure cases, what) Is the redistributable shipped with the add-on? → **No, told in one line**. Size and licence.
+- **AU-0277** (AU-REL Release order, when) Which release carries stage 2? → **2.6.0**. The brief lists it with release 2.6.0.
+- **AU-0278** (AU-REL Release order, when) Does the add-on ship before the app? → **Together in the same release run**. The contract number can mismatch otherwise.
+- **AU-0279** (AU-REL Release order, when) Order of tasks: what is first? → **1 package ask and owner go, 2 runtime and model loader, 3 Basic Pitch notes, 4 chords card and kind, 5 beat_this, 6 time signature, 7 gate, 8 pack, 9 docs**. Shared parts first, as SS-V2-PLAN did.
+- **AU-0280** (AU-REL Release order, when) Does the accuracy gate come before the UI? → **Yes, gate with each method before showing it**. Do not show features whose numbers are unknown.
+- **AU-0281** (AU-REL Release order, when) Is a contract version change its own early task? → **Yes, first in the code**. All later tasks depend on it.
+- **AU-0282** (AU-REL Release order, when) Is the package ask placed before any task that needs it? → **Yes, the first task**. Ask-first item.
+- **AU-0283** (AU-REL Release order, when) When are the model conversions made? → **Before the loader task, so tests have files**. Tests need the files.
+- **AU-0284** (AU-REL Release order, when) When is the guide updated? → **In the same task as each feature, docs task at the end for the quick start and help**. Docs rule: update in the same change.
+- **AU-0285** (AU-REL Release order, when) When do the live checks on a hidden desktop run? → **Once at the end of the stage with real files, plus a smoke run after pack**. Owner rule.
+- **AU-0286** (AU-REL Release order, when) Is there a separate release check for the add-on at the end? → **Yes: clean-unzip, hash check, one file per card, time and memory**. Covers the limits.
+- **AU-0287** (AU-REL Release order, when) When is the first hand look at the Chords card? → **After its task, by the agent on a hidden desktop**. Owner does no hands-on steps.
+- **AU-0288** (AU-REL Release order, when) When are itch.io texts for the add-on written? → **In the pack task, published at release**. Texts must match the size and features.
+- **AU-0289** (AU-REL Release order, when) Is the Demo add-on checked separately? → **Yes, one live run in the Demo build**. Demo is a separate build.
+- **AU-0290** (AU-REL Release order, when) What waits for editor stages 2 to 4? → **Nothing**. No dependency found in the code.
+- **AU-0291** (AU-REL Release order, when) Does the detection pass (SS-3) run before or after stage 2? → **After, so its numbers include the new methods**. The audio models are part of what it should measure; SS-3 is a separate item.
+- **AU-0292** (AU-REL Release order, when) Does upkeep (yearly) include a model and licence recheck? → **Yes, once a year: licence pages, new versions, sellable splitter**. Keeps the doubt honest.
+- **AU-0293** (AU-REL Release order, when) If a model task slips, does 2.6.0 ship without that model? → **Yes, the add-on ships with what is done and the missing model's card hidden**. Release should not stall on one model; the contract can show only finished features.
+- **AU-0294** (AU-REL Release order, when) Is the stage 2 add-on usable with 2.5.0 app? → **No, 2.6.0 add-on needs 2.6.0 app; message tells to update**. Contract equality.
+- **AU-0295** (AU-REL Release order, when) Do we keep a downgrade path to stage 1 add-on after release? → **The stage 1 zip stays in the build output folder, not on the store**. Safe for a bad release.
+- **AU-0296** (AU-UI Screens and texts, what) What are the exact card names and order? → **One instrument, Chords, Drums**. Keeps the current first and last cards.
+- **AU-0297** (AU-UI Screens and texts, what) Does the One instrument card text still say Chords are not found yet? → **No, change it to Single notes only**. A false line otherwise.
+- **AU-0298** (AU-UI Screens and texts, what) What does the Drums card say after stage 2? → **Unchanged**. Drums do not change.
+- **AU-0299** (AU-UI Screens and texts, what) Is there a chord sentence about distorted guitar? → **One short line under the card**. Honest limit.
+- **AU-0300** (AU-UI Screens and texts, what) What does the stage list show for a chord job? → **Reading the file, Finding the beat and tempo, Finding the notes, Checking the notes a second way**. Same step names.
+- **AU-0301** (AU-UI Screens and texts, what) Are the model names shown in the stage list? → **No**. Lean.
+- **AU-0302** (AU-UI Screens and texts, what) What are the Audio screen's help lines for stage 2? → **One new paragraph in the guide and one line in the quick start**. Reuse the guide.
+- **AU-0303** (AU-UI Screens and texts, what) What is the key (shortcut) for the new card? → **None added**. No access keys.
+- **AU-0304** (AU-UI Screens and texts, what) Are texts British spelling and sentence case? → **Yes**. Owner rule.
+- **AU-0305** (AU-UI Screens and texts, what) Is the add-on missing screen mentioning the new size? → **Yes, about 30 MB**. True claim.
+- **AU-0306** (AU-UI Screens and texts, what) What does the problem screen say for an old add-on? → **The existing OlderThanApp sentence**. Reuse.
+- **AU-0307** (AU-UI Screens and texts, what) How many places hold the add-on size text? → **One constant used by the screen, the install text check and the test**. One source for a rule.
+
+## Performance
+
+- **PF-0001** (Decision, what) What should the owner's call be on the big-song open time, freezes and library-run memory? → **Plan the own streaming reader, built in steps and merged only if it passes every comparison**. The only real fix for the misses is a lighter reader than alphaTab's XML tree, but it needs a safe stop point.
+- **PF-0002** (Decision, when) Which release should carry the reader decision? → **2.6.0 ships now with the audit fixes; the reader comes in its own later release**. 2.6.0 ships the audit fixes now (RL-0001); the reader is too big to hold it.
+- **PF-0003** (Decision, what) Which of the three misses does the owner treat as a real problem for users? → **Library-run memory and big-song open time, not the 0.1-0.4 s freezes alone**. Real users open one song, rarely 1000 bars, and run a library only for a batch.
+- **PF-0004** (Decision, what) If the reader is planned, should accepting today's levels be the fallback after failed attempts? → **Yes: stop after the reader fails its comparison on two attempts and accept today's levels**. The task limit is three attempts; a cap prevents an endless program.
+- **PF-0005** (Decision, what) Should the answer be recorded as one decision per budget or one for all three? → **One decision per budget (open time, freeze, memory), each with its figure**. Each budget has its own numbers and its own measure of done.
+- **PF-0006** (Decision, what) What do the four blocked tasks become when the owner answers? → **BATCH, MEMORY and FREEZE close as done at the accepted figures and SS-PERF closes after the final table**. A recorded decision is a finished step; leaving them blocked hides the state.
+- **PF-0007** (Decision, what) Should the accepted figures be shown anywhere in the app or guide? → **No: only in docs/perf and the budget tests**. Users do not need internal budgets, and store texts avoid unmeasured claims.
+- **PF-0008** (Decision, how) How is the owner's call given back to the program? → **One reply to this question file, then the agent edits the four task files**. The owner does no hands-on steps; one answer set is the simplest input.
+- **PF-0009** (Decision, when) Should any other item wait for the reader decision? → **Nothing waits: the other items go ahead in parallel**. The perf work touches the reader only, which no other item needs (not checked in code).
+- **PF-0010** (Open budget, what) Is the 1 s open budget for the 1000-bar, 6-track song still the right line? → **Keep 1 s as the goal, judge the median, and fail only above 1.5 s**. 1.34 s is near the line and real users open such a song rarely.
+- **PF-0011** (Open budget, what) Should the open budget be judged on the first open after the start or on later opens? → **Both: first open under 2 s, later opens under 1.5 s**. The baseline first open was 3.5 s against a 2.0 s median; both matter to a user.
+- **PF-0012** (Open budget, what) Which moment ends the open time? → **The first screen is drawn and editing works**. The task says render the first screen first and the rest after.
+- **PF-0013** (Open budget, what) Does the piano roll first draw (F3) stay inside the open budget? → **Yes, open plus F3 first draw stay within 1.5 s**. The task counts it as part of opening; today F3 takes 47 ms.
+- **PF-0014** (Open budget, what) What open time is the target for a typical library song of about 90 KB? → **Under 0.3 s, listed in the result**. Library opens reached 462 ms at worst, so a typical-song limit shows real feel.
+- **PF-0015** (Open budget, what) What open time is the target for the 5000-bar and the 20-track stress songs? → **Under 3 s, listed in the result**. They are larger than the budget song and took 4.9 s cold on 2026-12-12.
+- **PF-0016** (Open budget, what) Should opening a .mid file get an open budget (wide-20 .mid took 14.8 s once)? → **Yes: under 5 s for every corpus .mid, fixed separately if over**. The 14.8 s was one cold run; the reader decision does not touch MIDI.
+- **PF-0017** (Open budget, what) Is the cold-start budget of 1.5 s kept now that it passes at 1.15 s? → **Keep 1.5 s and the guard test**. It passes with room; keeping it guards against a slow start later.
+- **PF-0018** (Open budget, when) When must the open budget be met? → **Before 2.6.0 ships, by the reader or by the accepted line**. The budget is the goal for the release that closes this task.
+- **PF-0019** (Freeze budget, what) Is the 100 ms limit kept for the open of a big song? → **Relax it for the open only: an "Opening…" cover may block input up to 500 ms**. The open already runs on a pool thread; the compacting collection (250-420 ms) is the rest.
+- **PF-0020** (Freeze budget, what) Which freezes count as a miss? → **Any over 100 ms at p95 in an edit, an open and the Editor first visit**. A single 271 ms sample would otherwise fail every run.
+- **PF-0021** (Freeze budget, what) How should the first Editor page visit (250-400 ms) be handled? → **Build the page on idle after the window shows**. It is one lazy build from the cold-start fix; idle build removes it.
+- **PF-0022** (Freeze budget, what) How should the 0.1-0.3 s freezes when opening library songs count? → **Accepted up to 300 ms while a cover shows**. A cover tells the user the app is working, and library opens are a small share.
+- **PF-0023** (Freeze budget, what) What should happen with the note-length change at bar 1 of a 1000-bar song (170 ms now)? → **Accept it as the worst-case edit under 250 ms**. It is one rare edit on an extreme song and already fell from 336 to 170 ms.
+- **PF-0024** (Freeze budget, what) Which probe measures a freeze? → **The existing heartbeat probe in perf.log**. The probe and script already exist and ran 9.1 minutes with 0 problems.
+- **PF-0025** (Freeze budget, what) Over what song size does the freeze budget apply? → **Songs up to 1000 bars; larger songs list their own figure**. The budget song is 1000 bars; the 5000-bar song is a stress case.
+- **PF-0026** (Memory budget, what) Is the 500 MB library-run budget kept as written? → **Replace it with 1.5 GB peak for the library run**. Scheduling alone reached 0.8-1.45 GB; the reader cannot be proven to reach 500 MB beforehand.
+- **PF-0027** (Memory budget, what) If the reader is built, what memory figure should hold it? → **Under 1 GB peak on every preset**. One big song alone peaks 750-940 MB with alphaTab, so a streaming reader should be far below.
+- **PF-0028** (Memory budget, what) Is the memory figure the working set or the managed heap? → **Working set peak, as in the existing table**. The baseline table reports working set; changing the measure would hide the change.
+- **PF-0029** (Memory budget, what) Does the library-run budget apply to the command line tool, the app, or both? → **Both, with the command line tool as the strict one**. The 2 GB figure came from the CLI while users run batches in the app.
+- **PF-0030** (Memory budget, what) Should a low-memory PC (8 GB) be a design case? → **Yes: the library run lowers its parallel count when free RAM is short**. The branch perf-memory-budget scheduled by memory; this 32 GB PC hides the risk.
+- **PF-0031** (Memory budget, what) Is the Editor budget of 500 MB with the 1000-bar song kept? → **Keep it, it passes at 456 MB**. It passes with only 44 MB spare and is the budget users feel.
+- **PF-0032** (Memory budget, what) What growth limit applies to opening and closing 50 songs (+8% now)? → **Keep +10% as the limit**. Core live heap shows 0% growth; 10% allows noise.
+- **PF-0033** (Memory budget, what) Should memory also be judged on the biggest single song? → **Yes: the biggest .gp (379 KB) peaks under 600 MB**. One biggest song peaks 750-940 MB, so a single-song figure shows the cause.
+- **PF-0034** (Songs measured, what) Which song is the open-time budget song? → **long-1000-bars-6-tracks.gp from the corpus, as in the baseline**. The baseline and the result table use this song, so the figures stay comparable.
+- **PF-0035** (Songs measured, what) Which real songs stand for the big-song case beyond the generated ones? → **The ten biggest .gp songs by unpacked size from the Metal library**. One biggest zip song alone peaks 750-940 MB, so real big ones matter; the exact list was not checked.
+- **PF-0036** (Songs measured, what) Which library is used for every library measure? → **C:\Users\GS\Desktop\Metal with its 1,163 files**. The owner chose the Metal folder on 2026-12-13 and it includes one broken file.
+- **PF-0037** (Songs measured, what) Should a fixed sample of the library be kept as a quick run beside the full 1,163-song run? → **Yes: a fixed 150-song sample for scoped checks, the full run once at the end**. The full run takes 71-648 s per preset; a sample keeps scoped checks short.
+- **PF-0038** (Songs measured, what) How is the sample chosen so it stays the same between runs? → **Every eighth file in name order, written to docs/perf as a list**. A list in name order is reproducible without any tool.
+- **PF-0039** (Songs measured, what) Should the damaged Mind Storm file stay in the library run? → **Yes, it must fail with the same plain message and not change memory or time figures**. It is a real broken file and tests that the reader fails safely.
+- **PF-0040** (Songs measured, what) Which file types does the open-time measure cover? → **.gp (7/8) first, then .gp5, .gp4, .gp3 and MusicXML with their own table lines**. Only .gp is an XML song in a zip (201 of 1,162); the others use other readers (not all checked).
+- **PF-0041** (Songs measured, what) Should a Guitar Pro 6 (.gpx) song be in the measured set? → **Yes: one or two generated or owned .gpx songs for the correctness comparison, not for speed**. The size guard names .gpx files and the library has none listed; the count was not checked.
+- **PF-0042** (Songs measured, what) Should the stress corpus be extended for the reader? → **Add three songs: a 10,000-bar one, a 40-track one and a song with 8 voices per bar**. The reader should be proven on shapes that break parsers; the present set has 9 cases.
+- **PF-0043** (Songs measured, what) Should songs with unusual text (accents, emoji, very long lyrics) be added to the corpus? → **Yes: one generated .gp with such text for the comparison**. XML parsing details (encoding, entities) are where a hand reader goes wrong.
+- **PF-0044** (Method, how) How many repeats make one measured figure? → **Seven runs, median and max shown, the first run kept separately**. A busy PC varies; seven runs give a stable median without a long wait.
+- **PF-0045** (Method, how) What counts as cold and what as warm? → **Cold = first open after starting the app; warm = after the warm-up and one earlier open**. The result lists both p50 and first open; app start is the user's case.
+- **PF-0046** (Method, how) On what machine and priority are timings taken? → **This PC through heavy.mjs at below-normal priority, hidden desktop, nothing else running**. Earlier figures were taken so; a quiet PC removes noise.
+- **PF-0047** (Method, how) What counts as a noisy run that is repeated? → **A run where another process used over 30% CPU, noted by the script**. Other sessions sometimes used the PC during the baseline.
+- **PF-0048** (Method, how) Which memory tool measures the library run? → **The existing measure-library-run.ps1 script with working set samples**. The script produced the baseline table, so before and after match.
+- **PF-0049** (Method, how) Which tool finds where memory goes inside one big song load? → **dotnet-trace with allocation sampling on the one song, plus dotnet-counters**. The earlier reports used dotnet-trace and dotnet-counters (installed already); a new tool needs an OK.
+- **PF-0050** (Method, how) Is a new profiler package or tool allowed for the reader work? → **No new tool: use dotnet-trace, dotnet-counters, dotnet-dump and the Benchmarks project**. The owner prefers no new package and no paid service.
+- **PF-0051** (Method, how) Where do measuring scripts and raw results live? → **Scripts in the app repo benchmarks project, raw tables in docs/perf in the .claude/project folder**. The existing split: Benchmarks project in the app, tables under docs/perf.
+- **PF-0052** (Method, how) How is one open split into parts (read, parse, build, collect, draw)? → **Add timing marks to PerfLog around each part, only in the measure runs**. The task names the parts and PerfLog already has load kinds.
+- **PF-0053** (Method, how) Should the time to build alphaTab's score be separated from the XML parse? → **Yes: parse tree time, score-build time and our model-build time are listed apart**. alphaTab builds the tree before it turns it into notes, so the split shows what a reader can save.
+- **PF-0054** (Method, how) Which result file records each run? → **One new dated file per measure session in docs/perf, never overwriting an older one**. The 2.5.0 baseline is kept as history; dated files keep comparisons.
+- **PF-0055** (Method, how) What is a pass for a budget test in the suite? → **With SCORESHAPER_BUDGETS=1, three runs with tolerance, as the 13 budget tests do**. The existing pattern is own category, off by default.
+- **PF-0056** (Method, how) How much tolerance does a budget test allow on a busy PC? → **Fail only when the median is over 1.5 times the budget**. The existing tests carry a tolerance; the exact factor was not checked.
+- **PF-0057** (Method, how) Where is the time limit checked for the real app open, not only Core? → **By the hidden-desktop script capture-perf-baseline.ps1 once per stage**. The script measured the app figures in the result; Core tests cannot see the cover and draw.
+- **PF-0058** (Method, how) How long may the full measure take? → **About 10 minutes for the app script plus the library run as separate tasks**. The app script took 9.1 min; the full library run 71-648 s per preset.
+- **PF-0059** (Reader scope, what) Should the reader replace alphaTab's whole Guitar Pro 7/8 import or only fill alphaTab's model? → **Read the zip's GPIF XML ourselves and produce alphaTab's own Score model**. Everything else in the app uses alphaTab's Score; replacing it would change thousands of lines.
+- **PF-0060** (Reader scope, what) Which parts of the GPIF file must the reader read? → **Every part alphaTab reads and the app uses (tracks, bars, voices, beats, notes, rhythms, automations, drums, repeats)**. Output must equal alphaTab's; leaving a part out changes saved files.
+- **PF-0061** (Reader scope, what) Should things the app never uses (layout hints, sounds data) be read? → **Read only what alphaTab's model stores and the app needs for saving**. The Guitar Pro writer saves whatever alphaTab can store, so only that matters.
+- **PF-0062** (Reader scope, what) Are Guitar Pro 7 and 8 files both in scope? → **Yes, both through the same GPIF path with a version check**. Both are .gp in a zip and share the GPIF XML shape; the version split was not checked.
+- **PF-0063** (Reader scope, what) Is the older Guitar Pro 6 .gpx format in scope? → **No: .gpx keeps alphaTab's reader, since the library has none**. GPX packs GPIF inside a block file; the library count was not checked.
+- **PF-0064** (Reader scope, what) Should the reader be written as part of Core or as a separate project? → **A folder inside Core (Loading), no new project**. Core is where ScoreReader and the tests live; a project adds a package surface.
+- **PF-0065** (Reader scope, what) How many lines may the first version of the reader be? → **About 1,500 lines in files under 300 lines each**. The result estimated several thousand lines; small files keep it reviewable.
+- **PF-0066** (Reader scope, what) Does the reader also read the zip or reuse the current unpacking? → **Reuse the current unpacking and its size guard (NestingGuard)**. The guard protects against crafted files; reuse keeps it.
+- **PF-0067** (Reader scope, what) Should the reader work on a stream or on the full byte array? → **Stream the zip entry through an XmlReader, no full text in memory**. The cost is the DOM tree, not the bytes; a forward-only reader is the point.
+- **PF-0068** (Reader scope, what) Which XML reader is used? → **System.Xml's XmlReader (forward-only), already part of .NET**. XmlReader needs no package and is the safe, fast option; a hand scanner is the risky one.
+- **PF-0069** (Reader scope, what) Should the reader accept XML that alphaTab accepts but is not strictly valid? → **Accept the same set: compare on the whole library and note each difference**. A mismatch would fail songs that open today.
+- **PF-0070** (Reader scope, what) Is a faster alphaTab setting or patched copy of alphaTab an option before a reader? → **No: alphaTab stays a package at 1.8.4, unmodified**. A patched copy blocks upgrades and the licence terms were not checked; GC settings did not help.
+- **PF-0071** (Reader scope, what) Should a newer alphaTab version be checked first? → **Check the latest release notes once for a lighter GPIF reader, no update unless it helps**. The cost is the XML tree of 1.8.4; a newer version could already solve it (not checked).
+- **PF-0072** (Reader design, how) Does the reader fill alphaTab's model with the same ids as alphaTab does? → **Yes, same id order, so saved files stay byte-equal where alphaTab's would be**. The import lock exists because of the id counters; ids affect saved output.
+- **PF-0073** (Reader design, how) Does the reader keep the import lock? → **Yes: one import at a time, as alphaTab's global counters require**. The lock protects alphaTab's counters if the reader uses alphaTab's own classes.
+- **PF-0074** (Reader design, how) Can the reader run in parallel for a batch? → **Yes if it creates the model without alphaTab's global counters**. Parallel imports are blocked today; parallel reading would speed the batch.
+- **PF-0075** (Reader design, how) How much of the song is held while reading? → **Only the current track, bar and voice; finished parts go straight into the model**. That is the meaning of streaming and what saves the memory.
+- **PF-0076** (Reader design, how) How are the id references in GPIF resolved (notes point to rhythms, bars to voices)? → **Read the lookup lists first into small tables, then build beats and notes in one pass**. GPIF stores shared parts apart; small tables avoid the tree.
+- **PF-0077** (Reader design, how) What happens to the memory-region code (BigLoadMemory) if the reader works? → **Keep it for the other readers and test it still**. It stays useful for .gpx and other big files; removal needs the figures first.
+- **PF-0078** (Reader design, how) Should the reader work only on songs over a size, or all .gp songs? → **All .gp songs, one code path**. Two paths double the tests; one path is simpler if it is correct.
+- **PF-0079** (Reader design, how) Should the old alphaTab path stay selectable? → **Yes: one internal switch, off in release, used for the comparison test**. A hidden switch lets the comparison run; the owner rules want no extra settings.
+- **PF-0080** (Reader design, how) How are warnings and tolerated damage reported? → **Same plain messages and warning list as today**. Users know the current messages and tests check them (not all checked).
+- **PF-0081** (Reader design, how) How is progress shown while a big song reads? → **The "Opening…" cover stays; no percentage**. The cover exists and a percentage adds UI.
+- **PF-0082** (Reader design, how) Is the reader allowed to read a song in the background and show the first bars first? → **No: the whole song is read, then shown**. Showing a partial song complicates edit and undo; the full read is below 1 s.
+- **PF-0083** (Correctness, what) What does "equal to alphaTab" mean for the comparison? → **The score model matches field by field on every compared property, and the saved .gp equals alphaTab's save**. Both a model and a saved-file check catch different kinds of drift.
+- **PF-0084** (Correctness, what) On which songs is the comparison run? → **All 201 .gp songs of the library plus the generated corpus .gp files**. The result named all 1,163 Metal songs; only .gp files use this reader.
+- **PF-0085** (Correctness, what) Is a difference from alphaTab ever acceptable? → **Only when alphaTab's value is wrong and the owner is told first**. The owner wants exact output; a deliberate fix needs a report.
+- **PF-0086** (Correctness, what) How are differences found and listed? → **A comparison command in the Benchmarks project writing a list to temp**. A 201-song comparison is too big for the normal suite.
+- **PF-0087** (Correctness, what) Where do the comparison results live? → **A short table in docs/perf, the full list in temp**. The list can be long; the table records the verdict.
+- **PF-0088** (Correctness, what) Which small songs enter the xUnit tests for the reader? → **Ten generated .gp songs covering rhythms, ties, bends, drums, repeats and tuplets**. Tests must not depend on the Metal folder; the Core xUnit project is the check.
+- **PF-0089** (Correctness, what) Should every Core test that opens a .gp run on both readers? → **Yes, with the hidden switch, in a theory with both values**. It proves no regression without 11,000 duplicate tests (11428 tests exist).
+- **PF-0090** (Correctness, what) What does the reader do with a song that has fields alphaTab ignores? → **Ignore them as alphaTab does and list the field names once in the notes**. Saving what alphaTab cannot store is out of the brief.
+- **PF-0091** (Correctness, what) Should saved files be compared bytewise or by re-reading? → **Re-read and compare the model, plus a bytewise check on ten songs**. Bytes can differ by harmless order; the model matches what the app uses.
+- **PF-0092** (Fallback, what) What happens when the reader fails on a file alphaTab can read? → **The app silently retries with alphaTab's reader and logs one line to perf.log**. The user must never lose a song because of an optimisation.
+- **PF-0093** (Fallback, what) Is a silent fallback allowed in the batch run too? → **Yes, and the batch summary counts how many songs fell back**. A batch must finish; the count shows a reader problem early.
+- **PF-0094** (Fallback, what) When must the reader be switched off in a release? → **When any compared library song differs, the release uses alphaTab's reader only**. A wrong score is worse than a slow one.
+- **PF-0095** (Fallback, what) What is the stop rule for the reader program? → **Stop after two failed comparison rounds and report to the owner**. The task has a three-attempt limit; two leaves one for the report.
+- **PF-0096** (Fallback, what) What is the stop rule if the reader is slower than alphaTab? → **Keep it only if open time and memory are both better on the big song**. The parked branch gained memory but lost 9-45% in speed; that must not repeat.
+- **PF-0097** (Fallback, what) Where does the fallback decision live? → **One small function in ScoreReader that calls the reader, then alphaTab on failure**. One place keeps it testable and avoids copies.
+- **PF-0098** (Fallback, what) How is the fallback tested? → **A test with a deliberately broken reader input expecting alphaTab's result and a logged line**. Every feature gets tests in the Core xUnit project.
+- **PF-0099** (Fallback, what) What if the reader finds a bar it cannot read in an otherwise good song? → **Treat the whole song as failed and fall back, not a half song**. A half song would save as data loss.
+- **PF-0100** (Fallback, what) What happens if neither reader can open the file? → **The same plain message as today, with the error from alphaTab**. The existing messages are known and tested.
+- **PF-0101** (Fallback, what) Does a memory-limit failure during a big open fall back to a smaller path? → **Yes: an out-of-memory open retries once after a compacting collection, then shows the plain message**. The region code refuses sizes; a retry avoids a crash.
+- **PF-0102** (Parked branch, what) What happens to the branch perf-memory-budget (725eddf) if the owner accepts? → **Keep the branch for a record and delete it after 2.6.0**. It gives 0.8-1.45 GB but 9-45% slower, so it should not be merged without a choice.
+- **PF-0103** (Parked branch, what) What happens to the branch if the reader is planned? → **Keep it unmerged until the reader's figures are known, then decide**. It is a possible fallback for memory if the reader fails.
+- **PF-0104** (Parked branch, what) Which presets could use the memory scheduling alone? → **Only the slowest two (Drop D and one file per instrument) if the slow-down is small there**. The slow-down ranged 9-45% per preset; which preset lost the least was not checked.
+- **PF-0105** (Parked branch, what) Should the scheduling be offered by the batch window as a choice? → **No: automatic by free RAM only, no setting**. The owner rules say no extra switches unless the task asks.
+- **PF-0106** (Parked branch, what) If a memory cap is used, what is the cap? → **Free RAM minus a 4 GB floor, never over 8 GB**. A cap relative to RAM adapts; the 4 GB floor matches this PC's rule.
+- **PF-0107** (Parked branch, what) Is a batch that is 9% slower but uses 1.45 GB better than one that is faster and uses 2 GB? → **No: speed stays, memory is accepted at 2 GB**. A batch is a background job and memory is rarely the limit on a 16 GB PC (not checked).
+- **PF-0108** (Parked branch, what) Does the branch's output identical check (masked ids and time column) stay in the final test? → **Yes: kept as the library-run comparison for any later change**. It proved output stayed identical under scheduling.
+- **PF-0109** (Parked branch, what) Should GC settings be tried again (Server GC, concurrent, conserve memory)? → **No: the results said they did not help**. Time on a settled finding is waste.
+- **PF-0110** (Parked branch, what) Is the batch's own parallelism count part of this decision? → **No, keep the existing count**. The import lock already serialises reads, so the count changes little.
+- **PF-0111** (Freeze detail, what) Is the forced compacting collection after a big open (250-420 ms) kept? → **Run it on a pool thread after the cover is gone, so the UI does not wait**. It returns about 1 GB and must stay; moving it off the UI thread removes the freeze (if it runs on that thread, not checked).
+- **PF-0112** (Freeze detail, what) When should that collection run? → **Idle for 2 seconds after the open**. Running it during the first draw would add a freeze.
+- **PF-0113** (Freeze detail, what) Should the collection be skipped if the user starts editing immediately? → **Yes, run it at the next idle moment**. An edit is more important than a memory return.
+- **PF-0114** (Freeze detail, what) How do library opens of 100-300 ms get fixed? → **Read on a pool thread with the cover, as the big song does, for every file over 100 KB**. The cover is already in place; a size gate keeps small songs quick.
+- **PF-0115** (Freeze detail, what) Should a small cover show for opens under 300 ms? → **No, show it only after 150 ms**. A flash for a fast open looks worse than none.
+- **PF-0116** (Freeze detail, what) Is the first draw of a big song split into parts? → **Draw the visible bars first, the rest after**. The task says render the first screen first.
+- **PF-0117** (Freeze detail, what) Should the layout work of alphaTab for a big song run on a pool thread? → **Only if alphaTab's layout is thread-safe (checked first); otherwise keep it**. alphaTab's shared tables were not thread-safe at first use (see warm-up), so a check comes first.
+- **PF-0118** (Batch run, what) Is the batch run throughput changed by the reader? → **It must be at least the baseline in songs per second on every preset**. The task says batch speed must be at least the baseline.
+- **PF-0119** (Batch run, what) Which preset is the main batch benchmark? → **Whole songs as Guitar Pro files (507 s, the slowest to read-and-write path)**. It reads and writes every song with the reader in the path.
+- **PF-0120** (Batch run, what) Should the library run also be measured with only .gp songs? → **Yes, a 201-song run to isolate the reader's effect**. The reader changes only .gp songs, so isolating them shows its effect.
+- **PF-0121** (Batch run, what) Where does the batch spend memory besides reading? → **Measure it with the allocation trace first, before any change**. MIDI output peaks 1.29 GB too, so reading may not be the only cost (not checked).
+- **PF-0122** (Batch run, what) Is the peak from many songs held at once? → **Check whether finished songs are released before the next is read, then fix leaks first**. A peak of 2 GB with one-at-a-time imports suggests retained songs; no heap check yet.
+- **PF-0123** (Batch run, what) What happens to PDF sheet rendering memory in a batch? → **Measure it as a separate line in the table**. The batch task includes SkiaSharp sheet rendering (BATCH objective).
+- **PF-0124** (Real devices, what) Is the Windows GS synth check still wanted? → **Yes: re-run the Play-to-sound probe after a PC restart and record the figure**. The synth stopped opening after the probe; the figure is predicted only.
+- **PF-0125** (Real devices, what) Is a real MIDI keyboard needed for the input timing check? → **Use a recorded or loopback MIDI source on the hidden desktop, no hardware**. The owner does no hands-on steps; a loopback source measures the same app path.
+- **PF-0126** (Real devices, what) What counts as passing when only the Core figure is possible? → **The Core figure plus a note that the device part is not measured**. The result already marks it as not measured.
+- **PF-0127** (Real devices, what) Where is the real-device note kept? → **In the release checklist for 2.6.0 with a result line**. It is a live check at release, per the check rules.
+- **PF-0128** (Guard tests, what) Which new budget tests does the reader add? → **Open time of the big song, peak allocated bytes on it and a .gp comparison on ten songs**. A memory guard prevents a regression back to the XML tree.
+- **PF-0129** (Guard tests, what) How is allocated memory measured in a test? → **GC.GetAllocatedBytesForCurrentThread difference around the read**. It is deterministic and needs no tool; the working set is noisy in a test.
+- **PF-0130** (Guard tests, what) What allocation limit is set for the big song read? → **Under 400 MB allocated for the 1000-bar .gp**. Alphatab allocates about 32 bytes per unpacked byte; the reader needs far less (the exact figure not measured).
+- **PF-0131** (Guard tests, what) Do the budget tests run in the normal suite? → **No: off unless SCORESHAPER_BUDGETS=1, but the comparison tests run always**. It keeps the full suite stable on a busy PC.
+- **PF-0132** (Guard tests, what) Is each new budget test proved to fail with a deliberate slowdown? → **Yes, as the first 13 were**. That proof is the existing quality rule for guards.
+- **PF-0133** (Guard tests, what) Where are the new budget tests kept? → **In tests/GuitarProWizard.Tests/Budgets with the others**. The folder and category exist.
+- **PF-0134** (Guard tests, what) What is added to MAINTAINING.md? → **The reader's switch, the comparison command and the budget command**. The task says document the benchmarks.
+- **PF-0135** (GPIF content, what) How should the reader handle ties between notes across bars? → **Set the same tie fields alphaTab sets and compare on the tied songs**. Ties change saved notes and playback; they are the commonest cross-bar link.
+- **PF-0136** (GPIF content, what) How should the reader handle bends and whammy bars? → **Read all bend points as alphaTab does, then run BendSimplifier as today**. The app runs BendSimplifier after every import and the writer stores bends.
+- **PF-0137** (GPIF content, what) How should the reader handle drum tracks and their kit tables? → **Read the percussion mapping and run DrumKitFixer as today**. Drum tracks use their own lookup tables and the fixer runs after each import.
+- **PF-0138** (GPIF content, what) How should the reader handle tuplets and unusual rhythms? → **Read every rhythm entry with its tuplet fields and compare on tuplets-300-bars**. The corpus has a tuplet song with triplets, quintuplets and septuplets.
+- **PF-0139** (GPIF content, what) How should the reader handle multiple voices in a bar? → **Read all four voices, not only the first**. The Editor has voice commands (VoiceCommands.cs); losing voices is data loss.
+- **PF-0140** (GPIF content, what) How should the reader handle tempo and key changes? → **Read every tempo and key automation, compared on changes-200-tempo-and-key**. The corpus song has 200 of each to prove it.
+- **PF-0141** (GPIF content, what) How should the reader handle repeats and alternate endings? → **Read repeat marks and endings exactly, compared on the repeat songs of the library**. Practice-part presets leave repeats out, so wrong repeats corrupt output.
+- **PF-0142** (GPIF content, what) How should the reader handle section markers, text and directions? → **Read them as alphaTab does**. Saved files carry them (assumed, not checked in the writer).
+- **PF-0143** (GPIF content, what) How should the reader handle lyrics and chord diagrams? → **Read both and compare**. They are stored in the .gp and the app shows chords (FoundValues.cs not checked).
+- **PF-0144** (GPIF content, what) How should the reader handle effects such as slides, hammer-ons, harmonics, vibrato and palm mute? → **Read every effect alphaTab stores, one comparison list per effect**. The Guitar Pro writer saves what alphaTab stores; dropping effects changes a user's song.
+- **PF-0145** (GPIF content, what) How should the reader handle grace notes, trills and tremolo picking? → **Read them and compare, using the TrillTool and TremoloTool songs as tests**. Editing has tools for trill and tremolo, so the reader must keep them.
+- **PF-0146** (GPIF content, what) How should the reader handle capo, tuning and string count? → **Read them exactly, with a test for a 7-string and a drop-tuned song**. Retune presets in the library run rely on tuning.
+- **PF-0147** (GPIF content, what) How should the reader handle instrument sounds and MIDI channel and port data? → **Read program, bank, channel and port as alphaTab does**. Playback setup uses them; the play task changed bank handling.
+- **PF-0148** (GPIF content, what) How should the reader handle track and bar names, colours and visibility flags? → **Read all and compare**. The Editor shows names; colours are cheap and equal output is the rule.
+- **PF-0149** (GPIF content, what) How should the reader handle master-bar data such as time signatures, free time and anacrusis? → **Read all, with a bar-length check as the corpus does**. The corpus requires no bar length problems.
+- **PF-0150** (GPIF content, what) How should the reader handle dynamics, accents and staccato? → **Read them**. Velocity lane and dynamics are Editor features; the owner wants exact output.
+- **PF-0151** (GPIF content, what) How should the reader handle pick strokes, brush strokes and arpeggio marks? → **Read them**. Compared on the library as part of the field comparison.
+- **PF-0152** (GPIF content, what) How should the reader handle embedded assets such as a backing track or images? → **Ignore them, keep the zip entries as they are for saving (ScoreSource)**. ScoreSource and ScoreCopier already carry zip data around; changes there are not needed.
+- **PF-0153** (GPIF content, what) How should the reader handle elements it does not know? → **Skip unknown elements and list their names once in perf.log**. Newer Guitar Pro versions add elements; the library mix is old.
+- **PF-0154** (GPIF content, what) How should the reader treat XML special cases (entities, CDATA, namespaces, odd encodings)? → **Use XmlReader's own handling with DTD processing off**. DTD processing off avoids entity attacks; the safe default is the framework's.
+- **PF-0155** (Safety, what) How is a crafted or damaged .gp (deep nesting, huge text, zip bomb) kept safe with the reader? → **Keep the NestingGuard checks before the reader, and add a depth limit in the reader**. The guard exists for alphaTab's tree; a stream reader still needs limits.
+- **PF-0156** (Safety, what) How many seconds may a read take before it stops? → **60 seconds for any song, then the plain message**. The writers have time-limit threads; a hang would freeze a batch (limit not checked in the reader).
+- **PF-0157** (Safety, what) How is the reader tested against damaged files? → **Reuse the corpus damaged files plus ten fuzzed copies of one song with a fixed seed**. A hand reader's risk is crashes on odd bytes; the fixed seed keeps runs equal.
+- **PF-0158** (Safety, what) What must a damaged-file read never do? → **Throw an unhandled exception, hang, or use over 1 GB**. Three failure kinds, each checkable in a test.
+- **PF-0159** (Safety, what) Who reviews the reader code before it is used? → **The Opus reviewer agent plus a comparison on the whole library**. The owner does no hands-on steps; the review rules name a reviewer for risky code.
+- **PF-0160** (File types, what) Should the .gp3, .gp4 and .gp5 binary readers be examined for memory and time? → **Measure them in the same tables, change only if a cost is over 100 ms per song**. They are 879 of 1,162 songs, so most of the library run goes through them (counts from the corpus).
+- **PF-0161** (File types, what) Do the binary readers explain any part of the 2 GB peak? → **Find out with the trace before deciding, one run on .gp5 only**. The task blames alphaTab's XML tree but 582 songs are .gp5; this was not separated.
+- **PF-0162** (File types, what) Should MusicXML files get a reader review? → **No: out of scope unless the measure shows a miss**. MusicXML is also an XML DOM but is not in the library figures (not checked).
+- **PF-0163** (File types, what) What about MIDI reading speed? → **Keep it; only measure and list it**. The MIDI import is a separate path and already has performance tests.
+- **PF-0164** (File types, what) Which file types does the app save? → **Guitar Pro (.gp) by alphaTab's writer, unchanged by the reader**. The brief says save in .gp what alphaTab can store; a writer change is not in scope.
+- **PF-0165** (File types, what) Should the writer's memory and time be measured too? → **Yes, one line for save of the 1000-bar song**. Saving is part of opening-and-editing feel and a freeze source.
+- **PF-0166** (File types, what) Is .gp (7/8) written by alphaTab as a normal zip? → **Yes, keep it; the reader does not change writing**. The zip entry data is repacked with .NET classes already.
+- **PF-0167** (Order, what) In which order are the measurable pieces built? → **Memory measure of the binary readers first, then comparison tool, then reader, then switch on**. The first step is cheap and may change the plan.
+- **PF-0168** (Order, when) Which step happens first after the owner's answer? → **Check the binary readers and a newer alphaTab version (one day), then decide the reader's plan**. These two cheap checks may remove the need for a reader.
+- **PF-0169** (Order, when) What is the first deliverable of the reader plan? → **The comparison command, working with alphaTab alone, before any reader code**. A comparison tool is needed to judge any reader.
+- **PF-0170** (Order, when) When does the Opus review run? → **Once, after the reader passes the comparison, before it is switched on**. The review rules say one reviewer pass per task.
+- **PF-0171** (Order, when) When does the full suite run during the performance work? → **Once at the end of the stage, scoped tests per step**. These are the owner's check rules.
+- **PF-0172** (Order, when) When does the library run comparison happen? → **Once per reader version, in the background with the heavy-job tool**. The run takes up to 11 minutes per preset.
+- **PF-0173** (Order, when) When is the reader switched on by default? → **Only after zero differences on all 201 .gp songs and every budget passes**. The result must be exact.
+- **PF-0174** (Order, when) Where does the reader sit relative to the other items? → **After the Editor stages that change the model, so the model is stable**. A model change after the reader needs a comparison again (not checked what the stages change).
+- **PF-0175** (Order, when) Does the reader depend on the SS-3 detection pass? → **No, they are independent**. The detection pass reads songs through the same reader, so a new reader changes its input (not checked).
+- **PF-0176** (Order, when) When must SS-3 detection-accuracy figures be remeasured? → **After the reader goes on, one rerun of its accuracy set**. The reader supplies its input, so a rerun proves no change.
+- **PF-0177** (Order, when) Which release number carries the reader? → **2.6.0 if done and proven, otherwise 2.7.0 with the switch off**. The release must not wait for it.
+- **PF-0178** (App-wide simplify, what) Is the app-wide /simplify step run again after the decision? → **Once more only over files changed since ef4fbf3 (including the reader)**. All three simplify tasks are done; only new code needs a pass.
+- **PF-0179** (App-wide simplify, what) Which folders does the second pass cover? → **Only the folders the reader or the budget tests touched**. Reviewing unchanged code again spends effort without a reason.
+- **PF-0180** (App-wide simplify, how) How is a simplify change kept safe? → **Scoped tests of the folder plus the budget tests with SCORESHAPER_BUDGETS=1**. The task rules say behaviour kept and budgets no worse.
+- **PF-0181** (App-wide simplify, how) How are simplify commits grouped? → **One commit per folder with a message naming it**. The earlier tasks committed per folder.
+- **PF-0182** (App-wide simplify, what) What may /simplify not touch? → **Public file formats, saved settings keys, key lists and the guide text**. A rename of a saved key breaks users' settings.
+- **PF-0183** (App-wide simplify, what) Should /simplify remove the BigLoadMemory code if the reader replaces it? → **Only after the reader is on for a full release**. BigLoadMemory serves other readers and the fallback.
+- **PF-0184** (App-wide simplify, what) Should the review of simplify changes be self-review or a reviewer pass? → **A reviewer pass over the whole second pass diff, once**. A behaviour change hides well in refactors; one pass per task is the rule.
+- **PF-0185** (App-wide simplify, when) When does the second /simplify run? → **After the reader's switch is on and before the final table**. Simplifying before would be undone by the reader.
+- **PF-0186** (App-wide simplify, what) Does /simplify include the XAML files? → **Yes, but checked with a build and a live look only**. The owner rules check the App and XAML with a build and a live look.
+- **PF-0187** (App-wide simplify, how) How is "no behaviour change" proven for the App folders? → **A build, the 13 budget tests and the hidden-desktop script with zero problem reports**. The App has no Core-style tests, so the script is the check.
+- **PF-0188** (Other budgets, what) Is the accepted Repeat Selected time of 1.2 s on the whole song kept? → **Keep it accepted and listed**. The owner accepted it earlier; it passed in the result as accepted.
+- **PF-0189** (Other budgets, what) Should the score tools and Undo budgets be rechecked after the reader? → **Yes, one run of the 66-tool table on the 1000-bar song**. The reader changes the model's construction, which may change tool speed.
+- **PF-0190** (Other budgets, what) What limit applies to a tool on a 5000-bar song? → **Under 5 s, listed, not a budget**. The 1 s budget is for the 1000-bar song.
+- **PF-0191** (Other budgets, what) Should the Editor key-to-screen budget of 50 ms p95 be rechecked? → **Yes, rerun the hidden-desktop script once at the end**. It passed at 12-39 ms but was measured before any reader work.
+- **PF-0192** (Other budgets, what) Is the Play budget of 30 ms kept? → **Keep and do not remeasure unless Playback code changes**. Playback is not in the reader's path.
+- **PF-0193** (Other budgets, what) Is the MIDI keyboard budget kept? → **Keep, no remeasure**. The Core figure is 0.005 ms; unrelated to reading songs.
+- **PF-0194** (Other budgets, what) Should the startup budget be rechecked after the reader? → **Yes, one cold start run, because a bigger Core can slow JIT**. The reader is new code and ReadyToRun was added (+41 MB zip) for start.
+- **PF-0195** (Other budgets, what) Does a bigger release zip size matter? → **Keep the full zip under 150 MB**. The ReadyToRun change added 41 MB; the current size was not checked.
+- **PF-0196** (Other budgets, what) Should the Demo edition have its own perf figures? → **No, same code and same budgets**. The Demo differs by a 10-song save limit.
+- **PF-0197** (Other budgets, what) Should the Audio add-on's run time be part of this decision? → **Only measured and listed, no budget**. The add-on stays 2.0.0 and BATCH names its run time.
+- **PF-0198** (Other budgets, what) How is the watch folder rescan cost judged? → **Keep as the baseline, listed once**. BATCH names watch-folder rescans, and no miss was recorded.
+- **PF-0199** (Other budgets, what) How is the catalog build cost judged? → **Keep as the baseline, listed once**. BATCH names the catalog build, and no miss was recorded.
+- **PF-0200** (Other budgets, what) Is PDF sheet rendering speed a budget? → **At least the baseline, listed per preset**. The batch task names it; only "at least baseline" exists.
+- **PF-0201** (Other budgets, what) How is a regression after 2.6.0 caught later? → **The budget tests run in the end-of-stage full suite with the variable on**. A guard that is never run does not guard.
+- **PF-0202** (Soak, how) Is the one-hour soak repeated after the reader? → **Yes, a 30-minute soak with the reader on, including 20 big-song opens**. The earlier soak found a backup freeze; a reader changes the open path.
+- **PF-0203** (Soak, how) What is checked in the soak? → **Memory growth, freezes over 100 ms, problem reports and crashes**. These were the earlier soak's checks.
+- **PF-0204** (Soak, how) Which songs does the soak open? → **The ten biggest .gp songs, the stress songs and five damaged files in rotation**. It must hit the reader's edge cases.
+- **PF-0205** (Soak, how) Where does the soak run? → **On the hidden desktop through the existing script**. The owner does no hands-on steps.
+- **PF-0206** (Soak, what) What pass line does the soak have? → **0 crashes, 0 problem reports, growth under 10%**. It mirrors the 50-song limit.
+- **PF-0207** (Cover, what) Should the "Opening…" cover be redesigned? → **No: keep the word and the one "…" sign**. The owner wants a lean app; the cover exists.
+- **PF-0208** (Cover, what) What happens to the user's clicks while the cover shows? → **Ignored, with the cover blocking them**. A queue could run edits on the wrong song.
+- **PF-0209** (Cover, what) Can the user cancel a big open? → **No: it is short, and there is no cancel**. A cancel path for a 1 s step adds code and bugs.
+- **PF-0210** (Cover, what) Should the cover also show for the first Editor page visit? → **No: build the page on idle instead**. A cover would add a visible step to something we can hide.
+- **PF-0211** (Cover, what) Should opening a second big song while one loads be allowed? → **No: the second waits for the first**. The import lock allows one read at a time.
+- **PF-0212** (Cover, what) Should dropping many files into the window load them one at a time? → **Yes, in order, each with the cover**. Same lock; order matches how users drop files.
+- **PF-0213** (Guide, what) Does the guide change for this item? → **No change: the app looks the same**. Users should not need to know the reader; the owner wants a lean guide.
+- **PF-0214** (Guide, what) Should the app show a message when it fell back to alphaTab's reader? → **No, only perf.log**. A silent fallback keeps the app calm.
+- **PF-0215** (Guide, what) Is perf.log's location and content documented for users? → **In MAINTAINING.md only, not the guide**. It is a developer aid.
+- **PF-0216** (Guide, what) Do the release notes mention the reader? → **One plain line if it is on: "Big songs open faster and use less memory"**. Users see speed, not parsers; no figures per the store rules.
+- **PF-0217** (Docs, what) Which doc records the final decision? → **A new section "Owner decision" in RESULT-SS-PERF.md with the date**. One result file with the table keeps the story in one place.
+- **PF-0218** (Docs, what) Are the three tasks' resume_notes rewritten? → **Yes, replaced by the decision and the outcome line**. Old notes would mislead a reader later.
+- **PF-0219** (Docs, what) Should the docs/perf folder gain a README? → **No: the result and corpus files explain it**. The rules say no extra docs unless needed.
+- **PF-0220** (Docs, what) Is the BASELINE-2.5.0.md kept after the reader? → **Kept unchanged as the baseline**. It is the "before" of every table.
+- **PF-0221** (Process, how) Which agent kinds do the reader work? → **Implementer agents for pieces, the reviewer agent for the review, Opus for comparison failures**. The agent rules assign model and effort by task.
+- **PF-0222** (Process, how) How many writer agents run at once on the reader? → **Two, as the heavy-slot limit allows**. This PC has two heavy slots.
+- **PF-0223** (Process, how) How is the reader split into tasks? → **Seven tasks under 300 lines each: tables, tracks, bars, notes and effects, drums, comparison, switch**. The task rules limit size to about 300 changed lines.
+- **PF-0224** (Process, how) How is the work committed? → **One commit per task after its scoped tests and the review fixes**. The git rules ask small atomic commits.
+- **PF-0225** (Process, how) Where does the reader branch live? → **A branch in the app repo, merged by the main session after the comparison**. Safe to drop if it fails; the parked branch is a precedent.
+- **PF-0226** (Process, how) Which branch name? → **perf-gpif-reader**. A short name with the item prefix.
+- **PF-0227** (Process, how) Is a push needed after the decision? → **Push main after the tasks close, no force push**. Push is ask-first; the owner can answer once here.
+- **PF-0228** (Process, when) Which deadline applies to the reader? → **One working day for the checks and plan, then a date from measured steps for the build**. The estimate skill uses measured step times.
+- **PF-0229** (Reader internals, how) How are numbers and decimals parsed? → **Invariant culture everywhere, with a test run under a Greek culture**. The owner's PC may use Greek settings; wrong culture breaks tempo values.
+- **PF-0230** (Reader internals, how) How are text values kept in memory? → **Interned for repeated names (instrument names, effects), not for lyrics**. Repeated strings dominate the tree's cost; interning cuts it without a cache.
+- **PF-0231** (Reader internals, how) Does the reader use pooled buffers (ArrayPool) or plain arrays? → **Plain arrays and small objects, no pooling**. Simple code first; pooling only if the trace shows a need.
+- **PF-0232** (Reader internals, how) Does the reader run as one thread per song or use several threads? → **One thread per song, many songs in parallel for batches**. Parsing is serial; batches gain from songs in parallel if the model is free of global ids.
+- **PF-0233** (Reader internals, how) Are alphaTab's global id counters avoidable? → **Check alphaTab's source for a reset-free way, else keep the lock**. If ids can be set per song the lock goes and batches speed up (not checked).
+- **PF-0234** (Reader internals, how) How does the reader build Score, Track, Staff, Bar, Voice, Beat and Note objects? → **Through alphaTab's public classes and finish with its own finish step (score.Finish)**. Public classes keep the writer and the rest of the app working.
+- **PF-0235** (Reader internals, how) Which alphaTab finishing step must run after building the model? → **The same finish and fix steps as the importer (RenderStyle, ids, ties, bends), compared in a test**. alphaTab's importer runs them; skipping them gives a different model.
+- **PF-0236** (Reader internals, how) How does the reader deal with GPIF properties stored as name/value pairs? → **Read each property into the model by a table of names, unknown names skipped**. A name table is easier to review and extend.
+- **PF-0237** (Reader internals, how) Does the reader keep a source line number for error messages? → **Yes, the XmlReader line number in the log only**. It helps debugging without changing messages the user sees.
+- **PF-0238** (Reader internals, how) How is cancellation handled? → **No cancellation token; the read is short**. A token adds a parameter to every method for no user value.
+- **PF-0239** (Reader internals, how) Is the reader async? → **No: synchronous, called on a pool thread by the open**. Reading is CPU work; async adds nothing.
+- **PF-0240** (Reader internals, how) How is a very large unpacked file (over 200 MB) refused? → **Same NestingGuard limit with the same message**. The guard is tested and the message known.
+- **PF-0241** (Reader internals, how) How is memory returned after the open if the reader holds no tree? → **No forced compacting collect for songs read by the reader**. The collect existed to return alphaTab's tree; with no tree it is waste.
+- **PF-0242** (Reader internals, how) Is the no-GC region used with the reader? → **No; the reader allocates little**. A region reserves memory; a small allocation needs none.
+- **PF-0243** (Reader internals, how) How is the GC latency mode treated during a read? → **Left as is (sustained low latency during play)**. The sound thread holds it; changing it would break playback.
+- **PF-0244** (Reader internals, how) Does the reader need the same warm-up as alphaTab (static constructor in ScoreReader)? → **Run one tiny .gp through the reader at the warm-up, on the same thread**. The warm-up exists for first-use tables and JIT; the first open was 3.5 s.
+- **PF-0245** (Reader internals, what) Should the warm-up move after the first window so the start time stays under 1.5 s? → **Yes, on idle after the window shows, as other warm-ups do**. Start passed at 1.15 s with warm-ups after the first window.
+- **PF-0246** (Compatibility, what) Which Guitar Pro versions must the comparison include? → **7.0, 7.5, 8.0 and 8.1 files, generated or from the library**. The version split in the library was not checked; the comparison must find the oldest and newest.
+- **PF-0247** (Compatibility, what) What if the library has no GP 8.1 file? → **Make one with alphaTab's writer and say so in the result**. The owner does no hands-on steps; a generated file gives a check.
+- **PF-0248** (Compatibility, what) Does a song saved by ScoreShaper's own writer go through the reader on reopen? → **Yes: compare every saved-and-reopened song as part of the test**. Round trips are the most common real path.
+- **PF-0249** (Compatibility, what) Do .gp files from other tools (TuxGuitar, MuseScore export) matter? → **Include two of them in the comparison, if present in the library**. The library may carry them; the count was not checked.
+- **PF-0250** (Compatibility, what) Is a song with a huge number of tracks (over 40) a case? → **Yes, a 40-track generated file**. The corpus has wide-20; the Editor tab list may behave differently.
+- **PF-0251** (Compatibility, what) Is a song with over 10 MB of unpacked text (not 200 MB) a case? → **Yes, the 10,000-bar generated song**. The reader must scale linearly; the biggest real song is smaller.
+- **PF-0252** (Compatibility, what) Does the reader need to handle Windows file locks and read-only files? → **The same as today: read all bytes first, then parse**. Reading all bytes first avoids locking a file for a second; the zip is unpacked from bytes.
+- **PF-0253** (Compatibility, what) Should the reader read from a stream of the file instead of the byte array? → **No, keep the byte array**. Byte arrays are the existing shape of ScoreSource and the fallback.
+- **PF-0254** (Editor memory, what) Where does the 456 MB Editor peak with the 1000-bar song come from? → **Measure it by category (model, undo, overview, bitmaps, alphaTab renderers) once before the decision is final**. If the model is small the reader helps little; if renderers dominate, another fix is needed.
+- **PF-0255** (Editor memory, what) How big may the undo history grow? → **Measure it on a one-hour soak and limit it by memory, not count, if growth shows**. Undo steps may hold whole bars; no growth found in the soak.
+- **PF-0256** (Editor memory, what) Should unused songs' renderers be freed when switching songs? → **Free them at song close, tested in the 50-song loop**. The loop shows 0% live heap growth; no change needed unless it grows.
+- **PF-0257** (Editor memory, what) Are the piano roll bitmaps bounded? → **Yes, bounded by a fixed number of visible tiles, measured at 10,000 bars**. The task names roll and overlay bitmaps as leak candidates.
+- **PF-0258** (Editor memory, what) How long is the recording test for memory? → **10 minutes from fake MIDI input, as the task says**. The task names a 10-minute recording.
+- **PF-0259** (Editor memory, what) Is the recorded take memory-capped? → **Yes: a take over 60 minutes is stored on disk in a temp file**. A long take is rare; a disk store is more work than needed unless the measure shows growth.
+- **PF-0260** (Editor memory, what) Does the Editor keep several songs at once (tabs)? → **Check the tab count in the app and test the memory with 5 big songs open**. The Editor's tab behaviour was not checked here.
+- **PF-0261** (Editor memory, what) Should memory be shown to the user (a status number)? → **No, never**. The owner wants a lean app.
+- **PF-0262** (Editor memory, what) Does a low-memory warning exist? → **No new warning; out-of-memory gives the plain open error**. A warning adds UI for a rare case.
+- **PF-0263** (Library memory, what) Is a library of 1,163 songs held open in the Library window at once? → **Check whether the Library window keeps the songs; keep only facts (SongFacts) not scores**. SongFacts exists in Library; keeping only facts bounds memory.
+- **PF-0264** (Library memory, what) How big is the catalog of facts per song? → **Measure and list it once in the result**. Catalog memory scales with library size, unlike open songs.
+- **PF-0265** (Library memory, what) Is the library scan streamed or loaded first? → **Streamed: one song at a time, then dropped**. Streaming keeps memory flat; the library run's 2 GB suggests something is kept (not checked).
+- **PF-0266** (Library memory, what) Does the Library window freeze when it scans 1,163 songs? → **It must not: scan on pool threads and update in groups**. The freeze budget is for every scenario.
+- **PF-0267** (Library memory, what) Which Library check presets are rerun after changes? → **All six, once at the end, plus the sample after each step**. All six exist in measure-library-run.ps1.
+- **PF-0268** (Library memory, what) Is the library scan result cached on disk to speed later runs? → **No: a cache can be wrong and adds files**. The owner rules want a lean app and exact results.
+- **PF-0269** (Library memory, what) How are songs with unreadable names or paths over 260 characters handled in the run? → **The same as today: they fail with the plain message**. Windows path limits are existing behaviour (not checked).
+- **PF-0270** (PerfLog, what) Is perf.log kept in the released app? → **Yes, off unless a developer switch is set, as now (to be checked)**. PerfLog.cs exists with load kinds; its release behaviour was not checked.
+- **PF-0271** (PerfLog, what) Does the reader write its own lines to perf.log? → **Only the read time and a fallback line**. Per-element lines would cost time and file size.
+- **PF-0272** (PerfLog, what) How long is perf.log kept? → **Cut to the last 1 MB at start**. An uncapped log grows forever.
+- **PF-0273** (PerfLog, what) Does the heartbeat probe stay in release builds? → **Yes, a light timer used only when the log is on**. The hidden-desktop script needs it in the same build as users get.
+- **PF-0274** (PerfLog, what) Is any performance data sent anywhere? → **No: nothing leaves the PC**. The owner has no analytics and no account system (store is itch.io only).
+- **PF-0275** (Review, what) How many findings from the Opus review must be fixed? → **All of them, every severity, one fix round**. The review rules say all findings go into one fix round.
+- **PF-0276** (Review, what) What does the reviewer look at first? → **Comparison gaps: fields the reader skips that alphaTab reads**. A missing field is silent data loss.
+- **PF-0277** (Review, what) Does the reviewer run the comparison itself? → **Yes, on the 201 .gp songs through the heavy-job tool**. A review without the check can miss differences.
+- **PF-0278** (Review, what) Is a second review round allowed? → **Only if a Critical or High was fixed, at most once**. The rule: a re-review runs only after Critical or High fixes.
+- **PF-0279** (Review, what) Does an independent second reader (a different model) check the comparison list? → **No, the comparison itself is the check**. The comparison is a program, not a judgement.
+- **PF-0280** (Review, what) Who confirms the final table? → **The main session, from the measure files, no owner step**. The owner does no hands-on steps; the table comes from files.
+- **PF-0281** (Save and backup, what) Is the save of the 1000-bar song a freeze case? → **Measure it and keep it under 100 ms on the window thread, the write on a pool thread**. The task names saves among the long UI pieces; no save figure is in the result.
+- **PF-0282** (Save and backup, what) Is the 5-minute backup (made on a pool thread) kept? → **Yes, with the fallback to the window thread after 3 spoiled copies**. The fix was found in the soak and reviewed.
+- **PF-0283** (Save and backup, what) Should the backup skip big songs while the user is typing? → **Yes, wait for 3 seconds without input**. A copy of 5-7 s on 1000 bars spoils when edits arrive.
+- **PF-0284** (Save and backup, what) How long may a backup take on the 1000-bar song? → **Under 3 s on the pool thread, listed**. It was 5-7 s before the pool thread; the reader may not change it.
+- **PF-0285** (Save and backup, what) Does the reader change the save path? → **No, saving stays the alphaTab writer**. The brief says save what alphaTab can store; writing is separate work.
+- **PF-0286** (Save and backup, what) Should the save also be compared before and after the reader? → **Yes: saves of ten songs read by both readers are equal**. The save is the result users keep.
+- **PF-0287** (alphaTab, what) Which version of alphaTab is the base? → **Stay on 1.8.4 for this work**. An update changes output; the owner needs to approve a package change.
+- **PF-0288** (alphaTab, what) Should a newer alphaTab be tested in a separate branch for its speed? → **Yes, one run of the open and library tables on a branch, no merge unless it wins and is exact**. A newer alphaTab might include a streaming reader (not checked).
+- **PF-0289** (alphaTab, what) Is the licence of alphaTab affected by a reader that fills its model? → **Check once: the reader is our own code, with no alphaTab code copied**. The licence must allow selling; copying alphaTab's parsing code could affect that.
+- **PF-0290** (alphaTab, what) Should the reader be written without reading alphaTab's source code line by line? → **It may read the public file format notes and alphaTab's behaviour through tests, no copy**. A clean approach avoids licence trouble; alphaTab is MPL-2.0 (to be confirmed).
+- **PF-0291** (alphaTab, what) Is the Guitar Pro file format description available to us? → **Use only what alphaTab writes and reads and test files, no outside documents**. The brief forbids invented facts; test files give the facts.
+- **PF-0292** (alphaTab, what) Can alphaTab's own tree be made cheaper by passing it smaller XML (pre-filter)? → **Try once: strip unused elements before alphaTab reads**. A filter may cut the tree without a full reader; it is also risky (not tried).
+- **PF-0293** (alphaTab, what) Can the XML be read once into a slim tree, then given to alphaTab's model builder? → **Check if alphaTab's builder can take a slim tree; if not, no**. The model build and the XML parse may be separable in alphaTab; unknown.
+- **PF-0294** (Measure targets, what) What counts as "reader worked" for open time? → **The 1000-bar song opens in at most 0.9 s p50 and at most 1.2 s max in the app**. Today 1.34 s p50 and 1.85 s max; the target is a clear step towards the budget.
+- **PF-0295** (Measure targets, what) What counts as "reader worked" for memory? → **The library run peaks at most 1 GB on every preset and the biggest song under 400 MB**. Targets must be checkable and reachable; 500 MB was judged not reachable.
+- **PF-0296** (Measure targets, what) What counts as "reader worked" for freezes? → **No open freeze over 150 ms on the 1000-bar song and library opens under 100 ms p95**. The compacting collect is the main part and goes away with no tree.
+- **PF-0297** (Measure targets, what) Is a reader that gains 10% worth its risk? → **No: it must gain at least 30% in time and 40% in memory**. The reader is several thousand lines; a small gain does not justify it.
+- **PF-0298** (Measure targets, what) Is a smaller gain acceptable if it removes the forced collect? → **Yes, if freezes drop under 150 ms**. Freezes are one of the three misses.
+- **PF-0299** (Measure targets, what) What if the reader matches memory but is slower to open? → **Not acceptable: both must pass**. The parked branch's trade-off already failed once.
+- **PF-0300** (Measure targets, what) How is the 1000-bar target scaled to the 5000-bar song? → **Linear: five times the 1000-bar time at most**. A streaming reader should scale linearly; the tree does not.
+- **PF-0301** (Measure targets, what) Are all 2.5.0 budgets that passed locked in as guard tests? → **Yes, the 13 budget tests stay and cover the reader too**. They were proved to fail on a slowdown.
+- **PF-0302** (Release, what) Which store builds carry the reader? → **Full and Demo, uploaded with butler, same build rules as every release**. The Demo shares the code; both channels are updated at release.
+- **PF-0303** (Release, what) How is the build checked before upload? → **Release build, a one-song open of each type, and the hidden-desktop perf script**. The owner checks live at release on a hidden desktop.
+- **PF-0304** (Release, what) Which live look is made for the reader? → **Open five library songs and the 1000-bar song, edit, save, reopen, and compare**. A live check at release is a rule.
+- **PF-0305** (Release, what) Does the release zip carry the old alphaTab path? → **Yes, kept as the fallback**. The fallback needs it; alphaTab is needed for writing anyway.
+- **PF-0306** (Release, what) Is the version number set to 2.6.0 for the perf work alone? → **No: perf joins 2.6.0 with the other items**. One release for the planned items, as the brief says.
+- **PF-0307** (Release, what) Is the release held if the reader differs on one library song? → **Yes, the reader stays off and the release goes out**. A wrong score is not acceptable, a slow open is.
+- **PF-0308** (Release, what) Where are the release speeds noted? → **Only in docs/perf, not in the store text**. No price lines or claims in store texts, and no speed claims are needed.
+- **PF-0309** (Release, what) Is the Audio add-on rebuilt? → **No: it stays 2.0.0 unless the reader changes its input**. The add-on shares Core only if it reads songs (not checked).
+- **PF-0310** (Release, what) Does the Audio add-on use ScoreReader? → **Check once with a search; if it does, run its tests with the reader**. AudioAddon is a separate project; its use of the reader was not checked.
+- **PF-0311** (Release, what) How is a failed live check handled? → **Switch the reader off, release with alphaTab, fix after**. The release must not wait.
+- **PF-0312** (Scenarios, what) Which scenarios make up the final rerun? → **The 9.1-minute hidden-desktop script plus the Core benchmark and the library run**. They are the same as the previous table, which keeps it comparable.
+- **PF-0313** (Scenarios, what) Are scenarios added for the reader? → **Yes: open of a damaged .gp and a fallback open**. These paths are new and could freeze.
+- **PF-0314** (Scenarios, what) Should a scenario open a song while another song plays? → **Yes: the sound thread holds the latency mode, so opening while playing must not glitch**. BigLoadMemory checks the latency mode; the case is real.
+- **PF-0315** (Scenarios, what) Should playback glitches be measured while a big song opens in the background? → **Yes, as dropped notes in the Core test**. A glitch is a freeze that users hear.
+- **PF-0316** (Scenarios, what) Is opening via drag and drop timed too? → **Same path, no separate timing**. The open path is the same.
+- **PF-0317** (Scenarios, what) Is opening from Recent files timed? → **Same path, no separate timing**. The same open path.
+- **PF-0318** (Scenarios, what) Is opening a song from the batch results timed? → **No: it is a separate small step**. It is not on any budget.
+- **PF-0319** (Tests, what) How many new xUnit tests does the reader need? → **About 60: one per feature group, the fallback, the safety limits and the comparison on 10 songs**. Each feature group needs a check; 11,428 tests exist already.
+- **PF-0320** (Tests, what) Do the comparison tests need the Metal library? → **No: only generated songs and a few small checked-in test songs**. Tests must run on any PC.
+- **PF-0321** (Tests, what) May small real songs be checked into the test project? → **Only songs the owner made himself**. Library songs may carry copyright; owner-made songs are safe (not checked).
+- **PF-0322** (Tests, what) How long may the reader tests take in total? → **Under 20 seconds**. The suite has 11,428 tests; keeping the new ones short protects the full run.
+- **PF-0323** (Tests, what) Do the tests pin the culture and time zone? → **Yes, both pinned**. The rules say tests pin their time zone.
+- **PF-0324** (Tests, what) Is the full suite run once after the reader? → **Yes, once at the end of the stage**. The check rules.
+- **PF-0325** (Tests, what) Is code coverage measured for the reader? → **Yes, line coverage over 85% for the reader folder**. A hand reader needs high coverage to be safe; the coverage tool needs a check first.
+- **PF-0326** (Tests, what) Is mutation testing used? → **No**. It is heavy and would add a tool.
+- **PF-0327** (Costs, what) What is the work budget for the reader in agent usage? → **Within the usual 60% weekly line, no extra stop**. The owner's line for these runs is the 60% shared usage line.
+- **PF-0328** (Costs, what) May the reader work use the strongest model? → **Only after a failed Opus pass, per the agent rules**. The agent rules reserve the top model for a failure.
+- **PF-0329** (Costs, what) How many agents work at the same time on the reader? → **Two writers and one reviewer**. Two heavy slots exist on this PC.
+- **PF-0330** (Decision, what) May the owner accept the freezes and open time but still ask for the memory fix? → **Yes: each of the three can be answered alone, memory by the reader or by the scheduling branch**. The three misses have different causes and costs.
+- **PF-0331** (Decision, what) If only the memory miss is fixed, which fix is chosen? → **The reader, since scheduling lost 9-45% in speed**. The reader is the only fix that keeps speed.
+- **PF-0332** (Decision, what) If only the open time is to be fixed, what is the plan? → **The reader again; no other path was found**. GC settings did not help and the floor is alphaTab's parse.
+- **PF-0333** (Decision, what) If only the freezes are to be fixed, what is the plan? → **Move the forced collect and the first Editor page build off the window thread, no reader**. Two of the three named causes are not about the reader.
+- **PF-0334** (Decision, what) Is a hybrid acceptable: reader for big songs only (over 4 MB unpacked) and alphaTab for the rest? → **No: one path for every .gp song so tests stay simple**. BigLoadMemory already gates by size; a hybrid halves the proof, but doubles paths forever.
+- **PF-0335** (Decision, what) Is the 2 GB library run a problem on a PC with 16 GB? → **No, accept it; only 8 GB PCs need the scheduling**. The user base is unknown (no visitors yet); a safe floor is the point.
+- **PF-0336** (Decision, what) Should the minimum PC memory be stated anywhere? → **State 8 GB in the guide if the library run needs scheduling, nothing otherwise**. The store texts keep to facts and no price lines.
+- **PF-0337** (Decision, what) What does "accept" do to the three budgets in the guard tests? → **Change the tests to the accepted figures so the suite stays green and guards them**. A guard at the accepted level still catches a regression.
+- **PF-0338** (Decision, what) What is the new accepted open-time guard if accepted? → **2 s for the 1000-bar song with the tolerance as before**. Today 1.34 s p50 and 1.85 s max need room on a busy PC.
+- **PF-0339** (Decision, what) What is the new accepted memory guard if accepted? → **2.2 GB for the library run**. About 2.0 GB measured on every preset needs room.
+- **PF-0340** (Decision, what) What is the new accepted freeze guard if accepted? → **500 ms for an open and 100 ms for all edits**. Open freezes up to 364 ms (library up to 462 ms) were measured.
+- **PF-0341** (Method, what) How is a library run's peak sampled? → **The working set every 250 ms, max shown, by the existing script**. A short interval catches a short peak; the script is existing.
+- **PF-0342** (Method, what) Is the peak measured for the process or the whole app including child processes? → **The process the app runs in; no child processes exist (not checked)**. The measure was by process before.
+- **PF-0343** (Method, what) Which Windows setting is fixed for runs (power plan, antivirus)? → **Note them in the result; the antivirus scans stay on (ESET)**. ESET causes slow temp churn; a result with it on matches real users.
+- **PF-0344** (Method, what) Where do measure runs write their files? → **The temp folder, never the repo or the Metal folder**. The rule is that scratch output goes to temp.
+- **PF-0345** (Method, what) Is the Metal library ever written to by the runs? → **No, the batch writes to a temp output folder**. The folder is read-only data.
+- **PF-0346** (Method, what) How is the output folder cleaned after a run? → **The agent deletes only the folder it made, after the results are copied**. Delete only what the session made.
+- **PF-0347** (Method, what) How many presets does each library comparison use? → **All six for the final, the Guitar Pro file one for scoped**. The Guitar Pro preset is the one that reads and writes.
+- **PF-0348** (Method, what) Is the CLI option for the reader's switch needed? → **No: an environment variable only, for the comparison and the fallback test**. A hidden switch is enough and adds no user option.
+- **PF-0349** (Method, what) Which name has the switch? → **SCORESHAPER_GPIF_READER with values off or on**. A clear name next to SCORESHAPER_BUDGETS.
+- **PF-0350** (Method, what) Does the hidden switch ever ship set to on without the owner's say? → **It ships on only if the comparison has zero differences, as the decision recorded here**. The owner accepts the recommended answers, so this answer is the decision.
+- **PF-0351** (Presentation, what) How is the final result shown to the owner? → **The same table as before, with before, accepted and after columns, in plain words**. The same table lets the owner compare; no graphics tool is needed.
+- **PF-0352** (Presentation, what) How long is the owner report? → **Under 15 lines, figures only for the three budgets**. The report rules ask for fewest characters.
+- **PF-0353** (Presentation, what) Does the report list what was not measured? → **Yes, one line (real synth, real MIDI keyboard)**. The result file lists it already.
+- **PF-0354** (Presentation, what) Is the Open for the owner section removed from the result after the call? → **Replaced by an "Owner decision" paragraph**. The section ends when the question is answered.
+- **PF-0355** (Order, what) Is the reader built before or after the other 2.6.0 Editor stages? → **After stages 2 to 4 are finished, to avoid comparing twice**. A model change after the reader needs a new comparison.
+- **PF-0356** (Order, when) Which perf step must happen before release 2.6.0's build? → **The final table rerun and the full suite**. These are the finish checks.
+- **PF-0357** (Order, when) How much time is planned for the reader's comparison and fix loop? → **Two rounds, each with a library run of about 10 minutes plus fixes**. The stop rule is two failed rounds.
+- **PF-0358** (Order, when) Do the reader steps run in the background at night? → **No: the agent works as the steps come, using heavy slots**. The agent runs unattended with the usage line.
+- **PF-0359** (Order, when) Does the reader's first step need the owner to wait? → **No: the owner's answers are all that is needed**. The owner accepts the recommended answers.
+- **PF-0360** (Order, when) Which task is closed first after the answer? → **SS-PERF-MEMORY, then BATCH, then FREEZE, then SS-PERF**. The parent closes last because it is the integration step.
+- **PF-0361** (Order, when) When is the parked branch decided? → **At the end of the reader's first comparison round**. The reader's result decides whether the branch is needed.
+- **PF-0362** (Order, when) When is the first reader comparison run? → **As soon as a first version reads tracks and notes, even if effects are missing, to find the big gaps early**. Early gaps are cheap to fix.
+- **PF-0363** (Tools, what) Which tool compares two Score models? → **A small comparison in the Benchmarks project walking both objects**. No new package; a walker can name the first differing field.
+- **PF-0364** (Tools, what) How does the comparison name a difference? → **Path such as track 2, bar 14, voice 1, beat 3, note 2, field**. A path points at the cause.
+- **PF-0365** (Tools, what) Is a JSON dump of a Score kept for diffing? → **Yes, in temp, one per song, deleted after**. It helps debugging; the dumps can be large.
+- **PF-0366** (Tools, what) Which tool finds the hot spots in the reader? → **dotnet-trace sampling on the 1000-bar song**. The first is already used; the second is too coarse; the third is a new package.
+- **PF-0367** (Tools, what) Which tool measures allocations in the reader? → **dotnet-counters and GC.GetAllocatedBytesForCurrentThread**. These are free and installed or in .NET.
+- **PF-0368** (Tools, what) Can the heavy-job tool run the comparison in the background? → **Yes, with its gate and cache flags**. It is the rule for heavy jobs and avoids a busy PC.
+- **PF-0369** (Tools, what) Is the comparison result cached? → **Yes, on a clean tree, as the cache rule allows**. A rerun on an unchanged tree is wasted time.
+- **PF-0370** (Tools, what) Does the CLI gain a command for the comparison? → **No: it lives in the Benchmarks project**. No new user-visible commands.
+- **PF-0371** (Edge, what) What happens to a song whose unpacked size is between 4 MB and 200 MB with the reader? → **The reader reads it with no region and no forced collect**. The old region code was for the tree; the reader should not need it.
+- **PF-0372** (Edge, what) What does the reader do with a song of 0 bars or 0 tracks? → **The same result as alphaTab, with its plain message**. The corpus damaged files test the plain messages.
+- **PF-0373** (Edge, what) What does the reader do with a file that has the .gp name but is a binary Guitar Pro 5? → **Detect by the file signature as today and use the right reader**. FileSignatures exists for type detection.
+- **PF-0374** (Edge, what) What does the reader do with a zip that has two score files? → **Read the one alphaTab reads, the standard entry name**. The same choice keeps output equal.
+- **PF-0375** (Edge, what) What does the reader do with a very long single line of XML? → **It streams it with no line limit**. XmlReader streams text by default.
+- **PF-0376** (Edge, what) What does the reader do with a byte order mark or a UTF-16 file? → **Whatever XmlReader detects, compared against alphaTab on a generated pair**. The GPIF file is normally UTF-8; a pair of odd ones keeps the equality.
+- **PF-0377** (Edge, what) How does the reader treat time (title, date) metadata? → **As alphaTab does, same fields**. Equal saved files are the goal.
+- **PF-0378** (Edge, what) What happens to a song opened in the Demo edition? → **The same reader; the Demo only limits saves**. The Demo shares the code.
+- **PF-0379** (Edge, what) Do read results differ by CPU count (parallel batch)? → **No: a test runs the same ten songs on 1, 2 and 6 threads and compares**. Parallel reading is new if the lock goes.
+- **PF-0380** (Edge, what) How is thread-safety proven for the reader? → **A stress test of 6 parallel reads of 20 songs, repeated 20 times, with equal results**. alphaTab's counters made a random failure in parallel; a similar one could return.
+- **PF-0381** (Open budget, what) Should the open budget be tied to the song's byte size instead of bars? → **Per bar: 1 ms per bar plus 0.3 s, so the 1000-bar song gets 1.3 s**. Bars are the measure of the corpus and the owner's wording.
+- **PF-0382** (Open budget, what) Which three numbers are shown for each open: first, median and max? → **Yes, all three in the table**. The first open was 3.5 s while the median was 2.0 s, so one number hides it.
+- **PF-0383** (Freeze budget, what) Do freezes during playback count in the budget? → **Yes, any freeze over 50 ms while playing is a miss, as sound needs steady timing**. A freeze while playing is heard; Play to first note has 30 ms.
+- **PF-0384** (Freeze budget, what) Should a freeze be reported to the user as a problem report? → **Only in perf.log; no user message**. The soak counted problem reports; users need no new message.
+- **PF-0385** (Memory budget, what) Does the memory budget include the sound output (synth) memory? → **Yes, the working set as a whole**. A user sees the working set in Task Manager.
+- **PF-0386** (Memory budget, what) Is the peak during open (3.7 GB after four opens without compaction) part of the budget? → **Yes: the peak after any number of opens stays under 1.5 GB**. The region code returned memory after each open; a peak is what crashes small PCs.
+- **PF-0387** (Reader scope, what) Should the reader also feed the Library facts (SongFacts) without making a full Score? → **No, same Score model; one reader**. A facts-only read would speed the library scan but is a second reader.
+- **PF-0388** (Reader scope, what) Is a facts-only read worth planning separately later? → **Decide after the first reader's figures**. It could cut the library run most, but it doubles reader code.
+- **PF-0389** (Reader scope, what) Which part of the library run is spent reading and which writing? → **Measure the split with the trace before the reader starts**. The Guitar Pro write is the slow preset; the reader may not be the main cost.
+- **PF-0390** (Reader design, what) Should the reader's code be named GpifReader and live in Loading/Gpif? → **Yes, a folder Loading/Gpif with GpifReader, GpifTables and one file per part**. Names follow the existing Loading folder; small files stay reviewable.
+- **PF-0391** (Reader design, what) Should public types of the reader be internal? → **Internal, with InternalsVisibleTo for tests if the project already uses it**. It keeps the surface small; the existing use of InternalsVisibleTo was not checked.
+- **PF-0392** (Reader design, what) How is the reader documented? → **Short why-comments and one summary comment per class, as the Loading folder does**. The existing code carries long summary comments.
+- **PF-0393** (Review, what) How is the reader's coverage of GPIF elements checked? → **A test that lists every element name alphaTab reads in the library and shows which the reader handles**. A missing element name is the likeliest bug.
+- **PF-0394** (Safety, what) Is the reader fuzzed with random byte changes during tests? → **Fixed-seed fuzz of 100 copies, no crash or hang, runs under 10 s**. A bounded fuzz is a quick safety net.
+- **PF-0395** (Safety, what) Which timeout kills a stuck read? → **The read runs on a pool thread and the open gives up after 60 s with the plain message**. A stuck read must not freeze a batch.
+- **PF-0396** (Process, what) How does the agent record the hour-by-hour progress of a long task? → **A wip.md note in Claude's project memory, never committed**. The global rules use wip.md for tasks over 30 minutes.
+- **PF-0397** (Process, what) Who updates the task files after the work? → **The main session, once, with status done and the commit id**. One writer avoids conflicting edits to the task JSON.
+- **PF-0398** (Process, what) Are the done subtasks (SS-PERF-START, OPEN, EDIT, PLAY, TOOLSRUN, STRESS, GUARD, SIMPLIFY) reopened? → **No: they stay done; new work gets new subtasks**. The history stays true and the new work is separate.
+- **PF-0399** (Process, what) What name do the new reader tasks get? → **SS-PERF-READER-1 to SS-PERF-READER-7**. They hang under SS-PERF, which is still the parent.
+- **PF-0400** (Process, what) Does the SS-PERF parent task stay blocked while the reader runs? → **No: it closes with the decision, the reader goes under its own parent**. The perf program is done except this call.
+
+## Detection accuracy
+
+- **AC-0001** (SS-3-M-KEY Test songs, what) Which test songs does the accuracy check of Key use? → **Library songs whose key signature never changes and agrees with the notes, plus generated alphaTex songs in all 24 keys**. The recommended set has a known truth and needs no hands-on step.
+- **AC-0002** (SS-3-M-KEY Licence, what) How are the test songs for Key kept so that no licence is broken? → **Keep library songs out of Git: store only file hash, label and source note; commit the generated songs**. The library is private and the app is sold, so only own or free-to-sell content may be committed.
+- **AC-0003** (SS-3-M-KEY Label format, how) Which label format holds the right answers for Key? → **One line per song: file hash or generated case name, key text such as "C/Am", and a case kind (plain, modulating, tied, drums-only)**. A plain line per case is easy to diff and needs no package.
+- **AC-0004** (SS-3-M-KEY Who labels, how) Who labels the cases for Key, given that the owner does no hands-on steps? → **The agent: library labels come from files whose key signature agrees with the notes, generated labels from the generator**. The agent can label from the files themselves or from the generator.
+- **AC-0005** (SS-3-M-KEY Metric, what) Which metric measures Key? → **Right, wrong and tied counts per case kind, with "tied" counted right only when the true key is in the tied list**. It must show right, wrong and unclear separately so a regression cannot hide.
+- **AC-0006** (SS-3-M-KEY Target, what) What target must Key reach? → **No wrong answers on certain cases and no fewer right answers than the baseline**. A target tied to the baseline is measurable before any number is known.
+- **AC-0007** (SS-3-M-KEY Improvement approach, how) Which improvement approach is used for Key? → **Weight notes by duration and use bass, first and last notes as tie-breakers only when the answer becomes certain**. Only changes that measurably help are kept, as the prompt says.
+- **AC-0008** (SS-3-M-KEY Regression rule, how) Which numbers of Key count for "no metric worse"? → **Right count, wrong count and tied count per case kind: none may be worse**. Every separate metric is checked so one gain cannot pay for a loss.
+- **AC-0009** (SS-3-M-KEY Run time check, how) How is the "at most +10 percent run time" measured for Key? → **Time KeyFinder.Find over all benchmark songs, median of 5 runs, at most +10 percent**. A median of several runs is stable and the same on every run.
+- **AC-0010** (SS-3-M-KEY Order, when) Where does Key come in the order of improvements? → **First of the improvements: it feeds Transpose, retune and level**. Order follows what each detector reads from the others.
+- **AC-0011** (SS-3-M-KEY Tie output, what) When two keys tie after the improvement, does the song still show every tied key and wait for the second pass? → **Yes, list every tied key as today and never guess**. The owner rule says ties are never guessed.
+- **AC-0012** (SS-3-M-KEY Relative minor, what) Should the benchmark count "C" and "Am" as the same answer? → **Yes, one key shown major first as "C/Am"**. Relative major and minor are one key by owner rule.
+- **AC-0013** (SS-3-M-KEY Modulating songs, what) How should the benchmark label a song that clearly changes key halfway? → **Two labels with the bar where the second key starts, plus the main key**. Songs that change key exist and the plan asks for a plain "then D/Bm from bar 65".
+- **AC-0014** (SS-3-M-KEY Drums-only and single-note songs, what) What answer is right for a drums-only song and for a song with only one pitch? → **Drums-only: no key; single pitch: tied list of every key that holds it**. KeyResult.NoNotes exists and a single note fits several keys.
+- **AC-0015** (SS-3-M-KEY Chromatic notes, what) How many chromatic passing notes may a generated song hold before the label becomes "tied" instead of one key? → **Up to 20 percent of the note time off the key still has one key**. Coverage on the seven notes of the key decides; this fixes the test line.
+- **AC-0016** (SS-3-M-KEY Duration weighting, how) Should a long note count more than a short one when the benchmark compares ways to weigh notes? → **Yes, weight by sounding time as today and compare against count-only**. KeyFinder adds sounding time to each pitch class today.
+- **AC-0017** (SS-3-M-KEY Bass note tie-break, how) May the lowest note of the song break a tie between two keys? → **Only when the result becomes one certain key on the benchmark and no case gets worse**. The plan allows bass, first and last notes only when the answer becomes certain.
+- **AC-0018** (SS-3-M-KEY First and last note tie-break, how) May the first and last notes of the song break a tie? → **Yes, only together with the bass note and only when certain**. Ties must never be guessed.
+- **AC-0019** (SS-3-M-KEY Cadence tie-break, how) Should a final cadence (dominant to tonic) be used as a tie-break? → **Try it in the benchmark and keep it only if wrong answers stay zero**. The plan lists cadences; keep only what measurably helps.
+- **AC-0020** (SS-3-M-KEY Grace notes, how) Should grace notes be left out of the key count? → **Yes, leave them out and measure**. The plan lists ignoring grace notes as an idea to evaluate.
+- **AC-0021** (SS-3-M-KEY Key per section, how) Where is a key change inside a song shown? → **In the catalog key text only, as "C/Am, then D/Bm from bar 65"**. The plan asks for plain words and the app must stay lean.
+- **AC-0022** (SS-3-M-KEY Key change threshold, how) How long must the new key hold before it counts as a change? → **At least 8 bars and a clearly better fit than the main key**. Short passages are borrowed chords, not key changes.
+- **AC-0023** (SS-3-M-KEY Spelling check, what) Does the benchmark also check the spelling (F sharp versus G flat) of the answer? → **Yes, from the file signature when the file really has one, else the common spelling**. KeyFinder chooses spelling from the signature; KeySpelling.cs holds the rules.
+- **AC-0024** (SS-3-M-KEY File signature disagrees, what) What label do songs get whose key signature disagrees with the notes? → **Label by the notes and mark the case "signature wrong"**. The notes actually played decide the key.
+- **AC-0025** (SS-3-M-KEY Pitch-change use, how) Does the benchmark also run Transpose "Move every song to C/Am" and check the resulting key? → **Yes, the new key must be C/Am for every library song that has one key**. The preset "Move every song to C/Am" is named in the prove step.
+- **AC-0026** (SS-3-M-KEY Key before tie list UI, when) Does the second-pass choice window change in this task? → **No, only the finder changes**. The window already lists tied keys; keep the app lean.
+- **AC-0027** (SS-3-M-KEY Key tests, how) Which tests prove the key change in xUnit? → **One alphaTex song per fixed case kind, in TestSongs.cs style, with the exact expected text**. Core xUnit uses alphaTex songs and Core only.
+- **AC-0028** (SS-3-M-SECTIONS Test songs, what) Which test songs does the accuracy check of Section boundaries and naming use? → **Library songs that have section markers, with the markers hidden when measured**. The recommended set has a known truth and needs no hands-on step.
+- **AC-0029** (SS-3-M-SECTIONS Licence, what) How are the test songs for Section boundaries and naming kept so that no licence is broken? → **Keep library songs out of Git: store only file hash and marker bar numbers**. The library is private and the app is sold, so only own or free-to-sell content may be committed.
+- **AC-0030** (SS-3-M-SECTIONS Label format, how) Which label format holds the right answers for Section boundaries and naming? → **One line per song: file hash, and the bar numbers where each marker sits with its name**. A plain line per case is easy to diff and needs no package.
+- **AC-0031** (SS-3-M-SECTIONS Who labels, how) Who labels the cases for Section boundaries and naming, given that the owner does no hands-on steps? → **The agent: the markers in the file are the labels, read by the benchmark**. The agent can label from the files themselves or from the generator.
+- **AC-0032** (SS-3-M-SECTIONS Metric, what) Which metric measures Section boundaries and naming? → **Boundary precision and recall within 1 bar, plus the share of names that match the marker name**. It must show right, wrong and unclear separately so a regression cannot hide.
+- **AC-0033** (SS-3-M-SECTIONS Target, what) What target must Section boundaries and naming reach? → **Precision and recall each no lower than the baseline, and a goal of 5 points higher**. A target tied to the baseline is measurable before any number is known.
+- **AC-0034** (SS-3-M-SECTIONS Improvement approach, how) Which improvement approach is used for Section boundaries and naming? → **Add cues such as tracks entering or leaving, note density and dynamics, and tune the point weights on the marker songs**. Only changes that measurably help are kept, as the prompt says.
+- **AC-0035** (SS-3-M-SECTIONS Regression rule, how) Which numbers of Section boundaries and naming count for "no metric worse"? → **Precision, recall and name match each: none may be worse**. Every separate metric is checked so one gain cannot pay for a loss.
+- **AC-0036** (SS-3-M-SECTIONS Run time check, how) How is the "at most +10 percent run time" measured for Section boundaries and naming? → **Time SectionFinder.Find over the marker songs, median of 5 runs, at most +10 percent**. A median of several runs is stable and the same on every run.
+- **AC-0037** (SS-3-M-SECTIONS Order, when) Where does Section boundaries and naming come in the order of improvements? → **After Key, because naming depends on repeat blocks that Patterns also reads**. Order follows what each detector reads from the others.
+- **AC-0038** (SS-3-M-SECTIONS Tolerance, what) Within how many bars does a found boundary count as right? → **1 bar either side, as the prompt says**. The prompt gives plus or minus 1 bar.
+- **AC-0039** (SS-3-M-SECTIONS Names, what) How is a section name judged right? → **Same letter group as the marker name when markers repeat, otherwise any name that is plain**. SectionFinder names by letter groups of the same music.
+- **AC-0040** (SS-3-M-SECTIONS Marker types, what) Which markers count as labels? → **Section markers and rehearsal text of the file**. Rehearsal text is a named cue in the plan.
+- **AC-0041** (SS-3-M-SECTIONS No-marker songs, what) What do songs without markers do in the benchmark? → **They are only checked for stability (no cut inside a repeat block)**. Only marker songs have a ground truth.
+- **AC-0042** (SS-3-M-SECTIONS Hiding markers, how) How are markers hidden when measuring? → **A copy of the score with markers removed in memory, never saved**. Files must not change; SplitSettings holds the switch.
+- **AC-0043** (SS-3-M-SECTIONS Cue: tracks entering, how) Which new cue is built first? → **Tracks entering or leaving, measured on the marker songs**. It needs the least new data.
+- **AC-0044** (SS-3-M-SECTIONS Cue: note density, how) Should a density jump count as a boundary cue? → **Yes, as a medium cue worth 2 points if it helps the benchmark**. The code has strong 3, medium 2 and grid 1 points.
+- **AC-0045** (SS-3-M-SECTIONS Cue: dynamics, how) Should a dynamics change count? → **Yes as a medium cue if it helps**. The plan lists dynamics change.
+- **AC-0046** (SS-3-M-SECTIONS Cue: lyrics gap, how) Should a lyrics gap count? → **Yes as a medium cue if the song has lyrics**. The plan lists lyrics gaps.
+- **AC-0047** (SS-3-M-SECTIONS Weights tuning, how) How are the point weights tuned? → **Try a small fixed grid of weights on one half of the marker songs and check on the other half**. Prevents fitting to the test songs.
+- **AC-0048** (SS-3-M-SECTIONS Train and check split, what) How are the marker songs split? → **Half for tuning, half held out for the number that is reported, by file hash order**. Random is not allowed; the run must be the same every time.
+- **AC-0049** (SS-3-M-SECTIONS Repeat block rule, what) Is a cut inside a repeat block ever allowed? → **Never, and the benchmark counts it as a failure**. The plan says never cut inside a repeat block.
+- **AC-0050** (SS-3-M-SECTIONS Empty bars, how) Does an empty bar always start a new section? → **No, only after the benchmark shows it helps**. EmptyBarFinder exists; measure its value.
+- **AC-0051** (SS-3-M-SECTIONS Short sections, what) What is the shortest section the finder may return? → **2 bars unless a marker sits there**. Very short sections are noise.
+- **AC-0052** (SS-3-M-SECTIONS Section limit, what) Is there a maximum section count for a song? → **No fixed maximum, but a count far above the marker count is counted as an error**. Over-cutting is a failure mode.
+- **AC-0053** (SS-3-M-SECTIONS Name wording, how) Keep the "Section A" style names? → **Yes, keep them and plain words for the reason**. Guessing Verse or Chorus would be a guess; names must stay explainable.
+- **AC-0054** (SS-3-M-SECTIONS Plain reason, when) Is the reason for each boundary shown in the preview in this task? → **Yes, reuse the existing reason text and add the new cues to it**. The plan asks that every result is explainable in plain words.
+- **AC-0055** (SS-3-M-PATTERNS Test songs, what) Which test songs does the accuracy check of Patterns and duplicates use? → **Generated alphaTex songs with known repeats (exact, transposed, octave, rhythm variation, ghost notes) plus library songs written out from repeat signs**. The recommended set has a known truth and needs no hands-on step.
+- **AC-0056** (SS-3-M-PATTERNS Licence, what) How are the test songs for Patterns and duplicates kept so that no licence is broken? → **Commit generated songs; keep library files out of Git and store only hash and repeat signs**. The library is private and the app is sold, so only own or free-to-sell content may be committed.
+- **AC-0057** (SS-3-M-PATTERNS Label format, how) Which label format holds the right answers for Patterns and duplicates? → **One line per case: song name, list of known repeat pairs as bar ranges, and the match mode that should find them**. A plain line per case is easy to diff and needs no package.
+- **AC-0058** (SS-3-M-PATTERNS Who labels, how) Who labels the cases for Patterns and duplicates, given that the owner does no hands-on steps? → **The generator writes the labels with the song; for repeat-sign songs the sign positions are the labels**. The agent can label from the files themselves or from the generator.
+- **AC-0059** (SS-3-M-PATTERNS Metric, what) Which metric measures Patterns and duplicates? → **Pair precision and recall, and false matches on near-empty or drum-only bars as a separate count**. It must show right, wrong and unclear separately so a regression cannot hide.
+- **AC-0060** (SS-3-M-PATTERNS Target, what) What target must Patterns and duplicates reach? → **Recall up and false matches at zero on the generated cases; exact copies stay byte-identical**. A target tied to the baseline is measurable before any number is known.
+- **AC-0061** (SS-3-M-PATTERNS Improvement approach, how) Which improvement approach is used for Patterns and duplicates? → **Allow ghost notes, small timing offsets and articulation-only differences only where the compare mode permits**. Only changes that measurably help are kept, as the prompt says.
+- **AC-0062** (SS-3-M-PATTERNS Regression rule, how) Which numbers of Patterns and duplicates count for "no metric worse"? → **Precision, recall and false matches per match mode: none may be worse**. Every separate metric is checked so one gain cannot pay for a loss.
+- **AC-0063** (SS-3-M-PATTERNS Run time check, how) How is the "at most +10 percent run time" measured for Patterns and duplicates? → **Time PatternFinder.Find and the duplicate scan on the 50 largest benchmark songs, median of 5, at most +10 percent**. A median of several runs is stable and the same on every run.
+- **AC-0064** (SS-3-M-PATTERNS Order, when) Where does Patterns and duplicates come in the order of improvements? → **After Sections, because duplicate removal reads pattern matches**. Order follows what each detector reads from the others.
+- **AC-0065** (SS-3-M-PATTERNS Match modes, what) Which compare modes does the benchmark cover? → **Every mode the app has today**. MatchSettings holds the modes.
+- **AC-0066** (SS-3-M-PATTERNS Transposed repeats, what) Is a transposed repeat a known repeat in the labels? → **Yes, when the mode allows transposed matches**. The prompt lists transposed and octave repeats.
+- **AC-0067** (SS-3-M-PATTERNS Ghost notes, what) Does a ghost note difference still count as a repeat? → **Yes, when the compare mode allows it**. The plan names ghost-note tolerance.
+- **AC-0068** (SS-3-M-PATTERNS Timing offset, what) How large a timing offset is still a repeat? → **Up to 1/32 note, and only where the mode allows**. Small offsets from hand entry are common.
+- **AC-0069** (SS-3-M-PATTERNS Articulation-only differences, what) Does a bar with only a different articulation match? → **Yes where the mode allows**. The plan names articulation-only differences.
+- **AC-0070** (SS-3-M-PATTERNS Near-empty bars, what) What counts as near-empty? → **A bar with fewer than 2 notes**. These cause false matches.
+- **AC-0071** (SS-3-M-PATTERNS Drum-only bars, what) Are drum-only bars matched with each other? → **Yes, but never as a repeat by themselves in a song with other tracks**. They match each other too easily.
+- **AC-0072** (SS-3-M-PATTERNS Repeat-sign songs, how) How are written-out copies made from repeat signs? → **Unrolled in memory from the repeat signs, never saved**. Files must not change.
+- **AC-0073** (SS-3-M-PATTERNS Exact copies, what) Is the byte-identical exact copy check part of this benchmark? → **Only a guard: it must stay byte-identical, no accuracy number**. The rule says exact copies are byte-identical.
+- **AC-0074** (SS-3-M-PATTERNS Same music in different files, what) Is "same music" (not byte-identical) measured? → **Yes, with the music fingerprint, on pairs the generator makes**. Duplicates cover exact copies and same music.
+- **AC-0075** (SS-3-M-PATTERNS False match list, how) How are false matches counted? → **Pairs the matcher reports that are not in the label list**. It needs a separate count.
+- **AC-0076** (SS-3-M-PATTERNS Pair order, how) Does the order of the pair in the list matter? → **No, a pair is the same either way round**. Keep the label lean.
+- **AC-0077** (SS-3-M-PATTERNS Overlapping repeats, how) How are overlapping repeats labelled? → **As the longest non-overlapping set the generator wrote**. The label must match what the finder may return.
+- **AC-0078** (SS-3-M-PATTERNS Minimum length, what) What is the shortest repeat the benchmark labels? → **2 bars**. PatternFinder searches bar runs.
+- **AC-0079** (SS-3-M-PATTERNS Duplicate removal result, how) Does the benchmark run Remove duplicates and check the saved song? → **Yes, the kept song must play the same music as the original, by note-by-note check**. Duplicates must stay correct.
+- **AC-0080** (SS-3-M-PATTERNS Tolerance setting, how) Where does a new tolerance live in the app? → **In the existing compare mode names, no new slider**. The app must stay lean.
+- **AC-0081** (SS-3-M-PATTERNS Library repeats, what) How many library songs hold repeat signs? → **Count them first and use all of them**. The number is not known yet; the measure step counts.
+- **AC-0082** (SS-3-M-CUTS Test songs, what) Which test songs does the accuracy check of Cut snapping and beat cuts use? → **The same marker songs as Sections plus generated songs with odd time signatures and pickup bars**. The recommended set has a known truth and needs no hands-on step.
+- **AC-0083** (SS-3-M-CUTS Licence, what) How are the test songs for Cut snapping and beat cuts kept so that no licence is broken? → **Keep library files out of Git; store hashes and expected cut bars**. The library is private and the app is sold, so only own or free-to-sell content may be committed.
+- **AC-0084** (SS-3-M-CUTS Label format, how) Which label format holds the right answers for Cut snapping and beat cuts? → **One line per case: song, split mode, and the list of expected cut positions as bar and beat**. A plain line per case is easy to diff and needs no package.
+- **AC-0085** (SS-3-M-CUTS Who labels, how) Who labels the cases for Cut snapping and beat cuts, given that the owner does no hands-on steps? → **The agent derives expected cuts from the written rules in the guide, then re-checks 30 cases by reading the parts**. The agent can label from the files themselves or from the generator.
+- **AC-0086** (SS-3-M-CUTS Metric, what) Which metric measures Cut snapping and beat cuts? → **Share of cuts at the expected bar and beat, plus count of cuts inside a repeat block**. It must show right, wrong and unclear separately so a regression cannot hide.
+- **AC-0087** (SS-3-M-CUTS Target, what) What target must Cut snapping and beat cuts reach? → **Zero cuts inside a repeat block and no fewer correct cuts than the baseline**. A target tied to the baseline is measurable before any number is known.
+- **AC-0088** (SS-3-M-CUTS Improvement approach, how) Which improvement approach is used for Cut snapping and beat cuts? → **Snap to the nearest rule-allowed boundary and prefer section starts over empty bars**. Only changes that measurably help are kept, as the prompt says.
+- **AC-0089** (SS-3-M-CUTS Regression rule, how) Which numbers of Cut snapping and beat cuts count for "no metric worse"? → **Correct-cut share per split mode and the inside-repeat count: none may be worse**. Every separate metric is checked so one gain cannot pay for a loss.
+- **AC-0090** (SS-3-M-CUTS Run time check, how) How is the "at most +10 percent run time" measured for Cut snapping and beat cuts? → **Time one split plan per benchmark song, median of 5, at most +10 percent**. A median of several runs is stable and the same on every run.
+- **AC-0091** (SS-3-M-CUTS Order, when) Where does Cut snapping and beat cuts come in the order of improvements? → **After Patterns, because cuts read repeat blocks and sections**. Order follows what each detector reads from the others.
+- **AC-0092** (SS-3-M-CUTS Split modes covered, what) Which split modes does the benchmark cover? → **Sections, repeats, empty bars, every N bars, every N beats, equal parts**. These are the files in Splitting/.
+- **AC-0093** (SS-3-M-CUTS Cut grid, what) What is the allowed cut unit for beat cuts? → **A beat, with BeatChunker rules for odd time signatures**. Building/BeatChunker.cs cuts by beats.
+- **AC-0094** (SS-3-M-CUTS Odd time signatures, what) Which time signatures are in the generated songs? → **3/4, 6/8, 5/4, 7/8 and a pickup bar**. These are the cases that break snapping.
+- **AC-0095** (SS-3-M-CUTS Pickup bars, what) How is a pickup bar handled in the label? → **It stays with the following bar**. A pickup cut away from its bar sounds wrong.
+- **AC-0096** (SS-3-M-CUTS Tempo changes, what) Do tempo changes affect where a cut is allowed? → **No, a cut keeps the tempo of its bar in the new part**. The Part keeps tempo; the check is in the benchmark.
+- **AC-0097** (SS-3-M-CUTS Repeat block cut, what) What happens when a requested cut falls inside a repeat block? → **Move it to the nearest block edge and say so in the preview reason**. The rule says never cut inside a repeat block.
+- **AC-0098** (SS-3-M-CUTS Snap distance, what) How far may a cut move to snap? → **At most 2 bars**. Farther is a different cut.
+- **AC-0099** (SS-3-M-CUTS Snap priority, what) Which boundary wins when two are near? → **Section start over repeat edge over empty bar**. It must be one fixed order.
+- **AC-0100** (SS-3-M-CUTS Part size check, how) Is a part size limit tested? → **Yes, no part below 2 bars unless the song is shorter**. Tiny parts are bad output.
+- **AC-0101** (SS-3-M-CUTS Bars preserved, how) What is the lossless check? → **The parts together hold every bar once and the notes are the same as the song**. A split must not change music.
+- **AC-0102** (SS-3-M-CUTS Every N bars, how) How is the last short part handled? → **It joins the part before it if under half of N, else stays**. Check what the code does first, then make the label match.
+- **AC-0103** (SS-3-M-CUTS Equal parts, how) How is equal parts judged? → **The part sizes differ by at most 1 bar**. Songs rarely divide evenly.
+- **AC-0104** (SS-3-M-CUTS Empty bars split, what) Do empty bars at the start or end count as cuts? → **No, they are trimmed, not cut**. ByEmptyBarsSplit is defined by empty bars inside the song.
+- **AC-0105** (SS-3-M-CUTS Beat cut chords, how) Can a beat cut fall inside a long note? → **Yes, the note is tied across and the benchmark counts the ties**. BeatChunker has to cut long notes.
+- **AC-0106** (SS-3-M-CUTS Part names, how) Is the part name checked? → **Yes, it must match the section name when cut by sections**. SectionNamesIn gives names.
+- **AC-0107** (SS-3-M-CUTS Speed rule, when) Which release gets cut snapping changes? → **2.6.0 with the rest**. The release is 2.6.0 per the brief.
+- **AC-0108** (SS-3-M-CUTS Combine with Sections, how) If Sections improves, are cut cases re-run automatically? → **Yes, the one benchmark command runs all areas every time**. One command prints one table.
+- **AC-0109** (SS-3-M-FACTS Test songs, what) Which test songs does the accuracy check of Library facts (tempo, length, notes per second, techniques, fingerprint, level) use? → **Generated alphaTex songs with known tempo and length, plus library songs and their easy and hard versions**. The recommended set has a known truth and needs no hands-on step.
+- **AC-0110** (SS-3-M-FACTS Licence, what) How are the test songs for Library facts (tempo, length, notes per second, techniques, fingerprint, level) kept so that no licence is broken? → **Commit generated songs; keep library files out of Git and store hashes**. The library is private and the app is sold, so only own or free-to-sell content may be committed.
+- **AC-0111** (SS-3-M-FACTS Label format, how) Which label format holds the right answers for Library facts (tempo, length, notes per second, techniques, fingerprint, level)? → **One line per case: song, expected tempo, length in seconds, notes per second, technique list, and a level range**. A plain line per case is easy to diff and needs no package.
+- **AC-0112** (SS-3-M-FACTS Who labels, how) Who labels the cases for Library facts (tempo, length, notes per second, techniques, fingerprint, level), given that the owner does no hands-on steps? → **The generator writes tempo, length and technique labels; the agent derives level ranks from known easy-hard pairs**. The agent can label from the files themselves or from the generator.
+- **AC-0113** (SS-3-M-FACTS Metric, what) Which metric measures Library facts (tempo, length, notes per second, techniques, fingerprint, level)? → **Exact tempo and length match, technique list match, fingerprint stability, and rank order agreement for level pairs**. It must show right, wrong and unclear separately so a regression cannot hide.
+- **AC-0114** (SS-3-M-FACTS Target, what) What target must Library facts (tempo, length, notes per second, techniques, fingerprint, level) reach? → **Tempo, length, techniques and fingerprint all exact on generated cases; level orders every known pair correctly**. A target tied to the baseline is measurable before any number is known.
+- **AC-0115** (SS-3-M-FACTS Improvement approach, how) Which improvement approach is used for Library facts (tempo, length, notes per second, techniques, fingerprint, level)? → **Calibrate the level formula on the spread over the library, keep 1 to 10 and the plain explanation**. Only changes that measurably help are kept, as the prompt says.
+- **AC-0116** (SS-3-M-FACTS Regression rule, how) Which numbers of Library facts (tempo, length, notes per second, techniques, fingerprint, level) count for "no metric worse"? → **Each fact's match count and the pair-order count: none may be worse**. Every separate metric is checked so one gain cannot pay for a loss.
+- **AC-0117** (SS-3-M-FACTS Run time check, how) How is the "at most +10 percent run time" measured for Library facts (tempo, length, notes per second, techniques, fingerprint, level)? → **Time SongFacts.Read over all benchmark songs, median of 5, at most +10 percent**. A median of several runs is stable and the same on every run.
+- **AC-0118** (SS-3-M-FACTS Order, when) Where does Library facts (tempo, length, notes per second, techniques, fingerprint, level) come in the order of improvements? → **After Tunings and Key, because the catalog shows all three**. Order follows what each detector reads from the others.
+- **AC-0119** (SS-3-M-FACTS Tempo, what) Which tempo is "the" tempo? → **The tempo held for most time, shown with the lowest and highest as today**. SongFacts has Main, Lowest and Highest.
+- **AC-0120** (SS-3-M-FACTS Length, what) Is the length measured with repeats played through? → **Yes, as SongTiming does today with repeats counted**. SongTiming.BarSeconds drives the length.
+- **AC-0121** (SS-3-M-FACTS Length tolerance, what) How close must the length match? → **Within 1 second**. The label comes from the generator, so the difference is rounding.
+- **AC-0122** (SS-3-M-FACTS Notes per second, what) What counts as a note for notes per second? → **Every pitched note onset; chords count each note, ties and dead notes not**. SongLevel.NotesPerSecond defines it; the label must match.
+- **AC-0123** (SS-3-M-FACTS Technique list, what) Which techniques are checked? → **Every one in SongLevel.TechniqueOrder**. TechniqueOrder is the list.
+- **AC-0124** (SS-3-M-FACTS Technique false alarms, what) How are techniques counted wrong? → **Missing or extra names in the list, both**. Both are bad in the catalog.
+- **AC-0125** (SS-3-M-FACTS Fingerprint, what) Does the fingerprint test mean the same music gives the same value? → **Yes: same music in different files gives one value, different music never the same**. FingerprintText and Hash are defined for this.
+- **AC-0126** (SS-3-M-FACTS Fingerprint changes, what) May improving something change the fingerprint of existing songs? → **No, a changed fingerprint is a regression**. Saved catalogs depend on it.
+- **AC-0127** (SS-3-M-FACTS Level scale, what) Does the level stay 1 to 10? → **Yes, keep 1 to 10 and the plain explanation**. The plan says keep 1 to 10.
+- **AC-0128** (SS-3-M-FACTS Level pairs, how) How are level pairs found? → **The agent builds easy and hard copies with the app (tempo-scaled, notes removed)**. Generated pairs make the truth known.
+- **AC-0129** (SS-3-M-FACTS Level spread, how) What spread is acceptable across the library? → **All ten levels used and no level holding over 30 percent of songs**. A flat spread has no use.
+- **AC-0130** (SS-3-M-FACTS Level change policy, how) May library songs change level after calibration? → **Yes, but pairs and tempo order must stay correct; the change count is reported**. Calibration moves levels by design.
+- **AC-0131** (SS-3-M-FACTS Tempo bad data, how) How are songs with broken tempo handled in the facts? → **TempoFixer repairs first and the fact is read after repair**. Files category and Facts meet here.
+- **AC-0132** (SS-3-M-FACTS Multi-track songs, what) Which tracks go into notes per second? → **Every pitched track, drums left out**. The code must match; check first.
+- **AC-0133** (SS-3-M-FACTS Swing, what) Does swing change the timing facts? → **No, swing is only playback**. Facts are from the notation.
+- **AC-0134** (SS-3-M-FACTS Facts tests, how) Which tests prove the change to Library facts (tempo, length, notes per second, techniques, fingerprint, level)? → **One alphaTex song per fact with the exact value**. xUnit Core.
+- **AC-0135** (SS-3-M-TUNINGS Test songs, what) Which test songs does the accuracy check of Tunings use? → **Every stringed track in the library, listed with the tuning name found, plus generated tracks for 4 to 8 strings**. The recommended set has a known truth and needs no hands-on step.
+- **AC-0136** (SS-3-M-TUNINGS Licence, what) How are the test songs for Tunings kept so that no licence is broken? → **Keep library files out of Git; store hash, track number and expected name**. The library is private and the app is sold, so only own or free-to-sell content may be committed.
+- **AC-0137** (SS-3-M-TUNINGS Label format, how) Which label format holds the right answers for Tunings? → **One line per track: file hash or case name, string pitches low to high, bass flag, capo fret, and expected name**. A plain line per case is easy to diff and needs no package.
+- **AC-0138** (SS-3-M-TUNINGS Who labels, how) Who labels the cases for Tunings, given that the owner does no hands-on steps? → **The agent: pitches come from the file, names from a written table of common tunings checked by the agent**. The agent can label from the files themselves or from the generator.
+- **AC-0139** (SS-3-M-TUNINGS Metric, what) Which metric measures Tunings? → **Share of tracks named as in the table, and count of tuning names that contradict the pitches**. It must show right, wrong and unclear separately so a regression cannot hide.
+- **AC-0140** (SS-3-M-TUNINGS Target, what) What target must Tunings reach? → **No contradicting names and every table tuning named**. A target tied to the baseline is measurable before any number is known.
+- **AC-0141** (SS-3-M-TUNINGS Improvement approach, how) Which improvement approach is used for Tunings? → **Add the missing common names (B standard, Drop A, Drop B, 7-string open tunings) and show the capo separately**. Only changes that measurably help are kept, as the prompt says.
+- **AC-0142** (SS-3-M-TUNINGS Regression rule, how) Which numbers of Tunings count for "no metric worse"? → **Named share and contradiction count per string count: none may be worse**. Every separate metric is checked so one gain cannot pay for a loss.
+- **AC-0143** (SS-3-M-TUNINGS Run time check, how) How is the "at most +10 percent run time" measured for Tunings? → **Time Tunings.NameOf over all benchmark tracks, median of 5, at most +10 percent**. A median of several runs is stable and the same on every run.
+- **AC-0144** (SS-3-M-TUNINGS Order, when) Where does Tunings come in the order of improvements? → **Second: small, table-driven and it feeds Fretting and MIDI import**. Order follows what each detector reads from the others.
+- **AC-0145** (SS-3-M-TUNINGS String counts, what) Which string counts does the benchmark cover? → **4, 5, 6, 7 and 8, guitar and bass**. Tunings.NamedFor takes the count and a bass flag.
+- **AC-0146** (SS-3-M-TUNINGS Names to add, what) Which names are added? → **B standard, Drop A, Drop B, 7 and 8-string standard, common open tunings, bass drop D**. The plan lists these.
+- **AC-0147** (SS-3-M-TUNINGS Unknown tuning, what) What is shown for a tuning with no name? → **The notes low to high, as today**. Check what NameOf does and keep it.
+- **AC-0148** (SS-3-M-TUNINGS Half-step down, what) How is a half-step-down tuning shown? → **"E flat standard" style with the common name from the table**. Common name for players.
+- **AC-0149** (SS-3-M-TUNINGS Capo, what) How is a capo shown? → **Separately: tuning name plus "capo 2"**. The plan says capo shown separately.
+- **AC-0150** (SS-3-M-TUNINGS Capo wrongly in tuning, what) Do songs that put the capo into the tuning pitches exist? → **Count them first, then label the true tuning without capo**. Unknown until the measure step counts.
+- **AC-0151** (SS-3-M-TUNINGS Name conflicts, what) What is the rule when two names fit one tuning? → **The most common name wins and the table lists the other**. One name per tuning keeps catalog filters simple.
+- **AC-0152** (SS-3-M-TUNINGS Bass flag, what) How is a bass told from a guitar? → **By the family and string count, not by the name**. Families affect it; keep one source.
+- **AC-0153** (SS-3-M-TUNINGS Retune names, what) Do Retune presets use the same table? → **Yes, RetuneName reads the same table**. RetuneName exists in Tunings.cs.
+- **AC-0154** (SS-3-M-TUNINGS Drop tunings on 7 strings, what) Which names do 7 and 8-string drops get? → **The same drop name with the string count ("7-string drop A")**. The table needs one rule.
+- **AC-0155** (SS-3-M-TUNINGS Other instruments, what) Are ukulele, banjo and others named? → **Check what the app names today and name nothing new**. Lean scope.
+- **AC-0156** (SS-3-M-TUNINGS Table location, how) Where does the table live? → **In Tunings.cs as today**. No new file or setting.
+- **AC-0157** (SS-3-M-TUNINGS Catalog filter, how) Do saved catalog filters on the old names keep working? → **Yes, old names stay valid and new names are added**. A saved catalog must not break.
+- **AC-0158** (SS-3-M-TUNINGS Name stability, how) Is a tuning name ever changed for existing songs? → **Only when it contradicted the pitches**. The metric counts contradictions.
+- **AC-0159** (SS-3-M-TUNINGS Track name check, how) Does the benchmark compare the tuning with the text in the track name? → **Yes, a track named "Drop D" with other pitches is listed as a contradiction**. The plan flags name contradictions.
+- **AC-0160** (SS-3-M-TUNINGS Release, when) Which release gets the new names? → **2.6.0**. The release is 2.6.0 per the brief.
+- **AC-0161** (SS-3-M-TUNINGS Tests, how) Which tests prove the change to Tunings? → **One unit test per name and string count with the exact pitches**. xUnit Core.
+- **AC-0162** (SS-3-M-FRETTING Test songs, what) Which test songs does the accuracy check of Fretting use? → **Library songs with original tab, repitched by a fixed set of steps and compared with a rebuild from the original tab**. The recommended set has a known truth and needs no hands-on step.
+- **AC-0163** (SS-3-M-FRETTING Licence, what) How are the test songs for Fretting kept so that no licence is broken? → **Keep library files out of Git; store hashes and the step list**. The library is private and the app is sold, so only own or free-to-sell content may be committed.
+- **AC-0164** (SS-3-M-FRETTING Label format, how) Which label format holds the right answers for Fretting? → **One line per case: song or riff, pitch change, and the string and fret for each note as the original player chose**. A plain line per case is easy to diff and needs no package.
+- **AC-0165** (SS-3-M-FRETTING Who labels, how) Who labels the cases for Fretting, given that the owner does no hands-on steps? → **The agent: the original tab in the file is the label, nothing hand-labelled**. The agent can label from the files themselves or from the generator.
+- **AC-0166** (SS-3-M-FRETTING Metric, what) Which metric measures Fretting? → **Share of notes at the same string and fret as the original, plus hand-jump count (fret moves over 4) per song**. It must show right, wrong and unclear separately so a regression cannot hide.
+- **AC-0167** (SS-3-M-FRETTING Target, what) What target must Fretting reach? → **Notes the same do not fall, hand-jump count falls, and failed songs stay at zero**. A target tied to the baseline is measurable before any number is known.
+- **AC-0168** (SS-3-M-FRETTING Improvement approach, how) Which improvement approach is used for Fretting? → **Prefer the previous hand position and the original string when several places fit**. Only changes that measurably help are kept, as the prompt says.
+- **AC-0169** (SS-3-M-FRETTING Regression rule, how) Which numbers of Fretting count for "no metric worse"? → **Same-place share, hand-jump total and failed-song count: none may be worse**. Every separate metric is checked so one gain cannot pay for a loss.
+- **AC-0170** (SS-3-M-FRETTING Run time check, how) How is the "at most +10 percent run time" measured for Fretting? → **Time StringPlacer on a fixed 12-step repitch of every benchmark song, median of 5, at most +10 percent**. A median of several runs is stable and the same on every run.
+- **AC-0171** (SS-3-M-FRETTING Order, when) Where does Fretting come in the order of improvements? → **After Tunings, before MIDI import which reuses TabPlanner**. Order follows what each detector reads from the others.
+- **AC-0172** (SS-3-M-FRETTING Strings, what) Which instruments does the fretting benchmark cover? → **6-string guitar, 7-string guitar and 4-string bass**. The common cases come first.
+- **AC-0173** (SS-3-M-FRETTING Reference choice, what) Is the original player's string and fret the only right answer? → **Yes for the metric, with a second check that every placement is playable**. A different but playable place is no error for the player, but it is a measurable difference.
+- **AC-0174** (SS-3-M-FRETTING Hand jump, what) What counts as a hand jump? → **A move of more than 4 frets between two neighbouring notes**. A fixed line makes the count repeatable.
+- **AC-0175** (SS-3-M-FRETTING Open strings, what) Are open strings preferred when a note could be open or fretted? → **Yes when the song used open strings in that part of the original**. Copy the original habit.
+- **AC-0176** (SS-3-M-FRETTING Highest fret, what) What is the highest fret allowed? → **The track's fret limit as in the file (24 if none)**. The track limit exists in the file.
+- **AC-0177** (SS-3-M-FRETTING Chord shapes, what) Are whole chord shapes kept when a chord moves? → **Yes when the shape still fits, measured by same-place share on chords**. ChordShapes.cs exists.
+- **AC-0178** (SS-3-M-FRETTING Bends and slides, what) Do bends and slides keep their string? → **Yes, they stay on the string of the note they start on**. A technique on the wrong string breaks.
+- **AC-0179** (SS-3-M-FRETTING Failed notes, what) What happens to a note that cannot be placed? → **The song fails and nothing is written, as the owner rule says**. The rule is fixed by the owner.
+- **AC-0180** (SS-3-M-FRETTING Repitch steps, how) Which pitch changes does the benchmark use? → **-12, -7, -5, -2, -1, +1, +2, +5, +7, +12 and Retune to Drop D**. A fixed set makes the run repeatable.
+- **AC-0181** (SS-3-M-FRETTING Rebuild reference, how) How is the reference made for a repitched song? → **Move the original tab by the same number of semitones back; same string and fret where the tuning allows**. A move by the original steps is the least invented truth.
+- **AC-0182** (SS-3-M-FRETTING Hand position, how) Which hand-position rule is tried first? → **Stay near the previous note's position unless the string changes less elsewhere**. TabPlanner has HandPositionAfter.
+- **AC-0183** (SS-3-M-FRETTING Cost function, how) May the cost weights be tuned? → **Yes, on one half of the songs, reported on the other half**. Same method as the other areas.
+- **AC-0184** (SS-3-M-FRETTING Search limit, how) May the placement search take longer? → **No, it must stay inside +10 percent of the time**. The regression rule.
+- **AC-0185** (SS-3-M-FRETTING Drums, how) Are drum tracks left out? → **Yes, they have no strings**. No frets on drums.
+- **AC-0186** (SS-3-M-FRETTING Bass and 7 strings, how) Are bass and 7-string tracks separate rows in the table? → **Yes, one row per string count**. Different ranges behave differently.
+- **AC-0187** (SS-3-M-FRETTING Sample size, how) How many library songs go in? → **All library songs that have at least one 6-string guitar track**. One run on the whole library is already the plan for the proof.
+- **AC-0188** (SS-3-M-FRETTING MIDI link, when) Does Fretting change wait for MIDI import? → **No, Fretting goes first and MIDI import uses the result**. TabPlanner is shared.
+- **AC-0189** (SS-3-M-MIDI Test songs, what) Which test songs does the accuracy check of MIDI import use? → **Library songs exported to MIDI by the app, re-imported and compared with the original tab**. The recommended set has a known truth and needs no hands-on step.
+- **AC-0190** (SS-3-M-MIDI Licence, what) How are the test songs for MIDI import kept so that no licence is broken? → **Keep library files and their MIDI export out of Git; commit only CC0 or self-made MIDI with a source note**. The library is private and the app is sold, so only own or free-to-sell content may be committed.
+- **AC-0191** (SS-3-M-MIDI Label format, how) Which label format holds the right answers for MIDI import? → **The original tab is the label: one line per case with song hash, and the file the MIDI was exported from**. A plain line per case is easy to diff and needs no package.
+- **AC-0192** (SS-3-M-MIDI Who labels, how) Who labels the cases for MIDI import, given that the owner does no hands-on steps? → **The agent: round trip from real tab means no hand labelling**. The agent can label from the files themselves or from the generator.
+- **AC-0193** (SS-3-M-MIDI Metric, what) Which metric measures MIDI import? → **Share of notes with the same start, length and voice, share of triplet and swing bars found, and tuning match**. It must show right, wrong and unclear separately so a regression cannot hide.
+- **AC-0194** (SS-3-M-MIDI Target, what) What target must MIDI import reach? → **No metric lower than the baseline and triplet recall up**. A target tied to the baseline is measurable before any number is known.
+- **AC-0195** (SS-3-M-MIDI Improvement approach, how) Which improvement approach is used for MIDI import? → **Improve triplet and swing detection, tuning choice for 7 and 8 strings and bass, and melody and chord voice splitting**. Only changes that measurably help are kept, as the prompt says.
+- **AC-0196** (SS-3-M-MIDI Regression rule, how) Which numbers of MIDI import count for "no metric worse"? → **Start, length, voice, triplet and tuning match: none may be worse**. Every separate metric is checked so one gain cannot pay for a loss.
+- **AC-0197** (SS-3-M-MIDI Run time check, how) How is the "at most +10 percent run time" measured for MIDI import? → **Time MidiImporter over all benchmark MIDI, median of 5, at most +10 percent**. A median of several runs is stable and the same on every run.
+- **AC-0198** (SS-3-M-MIDI Order, when) Where does MIDI import come in the order of improvements? → **After Fretting and Families, because import uses both**. Order follows what each detector reads from the others.
+- **AC-0199** (SS-3-M-MIDI Test source, what) Where do MIDI test files come from, because the library holds no MIDI? → **Export of library songs by the app (round trip) plus self-made and CC0 files**. The library folder holds only Guitar Pro files.
+- **AC-0200** (SS-3-M-MIDI Round trip, what) Which export is re-imported? → **The app's own MIDI export**. Own export is under our control; other exports have unknown licences.
+- **AC-0201** (SS-3-M-MIDI Licence, what) Which licences are accepted for downloaded MIDI? → **CC0 and public domain only**. The app is sold; licences must allow selling.
+- **AC-0202** (SS-3-M-MIDI Instruments, what) Which instruments does the benchmark import? → **Guitar, bass and drums**. The tab planner covers guitar and bass.
+- **AC-0203** (SS-3-M-MIDI Rhythm types, what) Which rhythm types are labelled? → **Straight, triplet and swing, per bar**. RhythmGrid reads windows with triplet flags.
+- **AC-0204** (SS-3-M-MIDI Swing definition, what) How much delay makes a swing bar? → **The second eighth in a pair lands at 2/3 of the beat, with a tolerance of 1/24 note**. Swing is measured on the grid step size.
+- **AC-0205** (SS-3-M-MIDI Voices, what) What is a right voice split? → **Notes that start together are chords, overlapping melodies split into voices as in the original**. VoiceBuilder splits voices.
+- **AC-0206** (SS-3-M-MIDI Track merging, what) How are tracks and channels merged? → **One track per channel and program, as MidiFileReader does**. A mismatch with the original is counted.
+- **AC-0207** (SS-3-M-MIDI Tuning choice, what) What is right for the tuning of an imported bass or 7-string track? → **The tuning that fits the lowest note with the fewest open strings changed**. ChooseTuning uses family and lowest pitch.
+- **AC-0208** (SS-3-M-MIDI Tempo map, what) Are tempo changes in MIDI checked? → **Yes, the tempo list must match**. MIDI import keeps the tempo map.
+- **AC-0209** (SS-3-M-MIDI Time signatures, what) Are time signature changes checked? → **Yes, bar layout must match the original**. BarLayout matters.
+- **AC-0210** (SS-3-M-MIDI Quantise tolerance, how) How closely must a start match? → **Same grid step as the original (1/48 of a quarter note in steps)**. Matches the app grid.
+- **AC-0211** (SS-3-M-MIDI Length match, how) How close must a note length be? → **Same note value and dotted/triplet flag**. This is what shows in the score.
+- **AC-0212** (SS-3-M-MIDI Voice rule, how) Which voice-splitting idea is tried? → **Melody and chord split by highest note per start**. The plan names melody and chord splitting.
+- **AC-0213** (SS-3-M-MIDI Hand jumps, how) Are fewer hand jumps measured here too? → **Yes with the same count as Fretting**. The plan lists it.
+- **AC-0214** (SS-3-M-MIDI Bad MIDI, how) Are damaged and odd MIDI files part of this? → **The File checks area owns them; this area uses only good files**. No overlap.
+- **AC-0215** (SS-3-M-MIDI Order inside, when) Which sub-problem goes first? → **Rhythm (triplet and swing), then voices, then tuning, then fretting reuse**. Rhythm errors spread into every later step.
+- **AC-0216** (SS-3-M-MIDI Tests, how) Which tests prove the change to MIDI import? → **One MIDI built in the test from numbers per case, imported, with exact notes expected**. No MIDI binary files in Git.
+- **AC-0217** (SS-3-M-FAMILIES Test songs, what) Which test songs does the accuracy check of Instrument families use? → **Every track in the library, with name, program and drum flag, plus generated tracks for edge names**. The recommended set has a known truth and needs no hands-on step.
+- **AC-0218** (SS-3-M-FAMILIES Licence, what) How are the test songs for Instrument families kept so that no licence is broken? → **Keep library files out of Git; store hash, track number, name and label**. The library is private and the app is sold, so only own or free-to-sell content may be committed.
+- **AC-0219** (SS-3-M-FAMILIES Label format, how) Which label format holds the right answers for Instrument families? → **One line per track: file hash or case, track number, track name, program, and the expected family**. A plain line per case is easy to diff and needs no package.
+- **AC-0220** (SS-3-M-FAMILIES Who labels, how) Who labels the cases for Instrument families, given that the owner does no hands-on steps? → **The agent: where name and program agree the label is certain; the agent reads every disagreement and sets the family**. The agent can label from the files themselves or from the generator.
+- **AC-0221** (SS-3-M-FAMILIES Metric, what) Which metric measures Instrument families? → **Share of tracks with the expected family, with a separate count of name-contradicts-family cases**. It must show right, wrong and unclear separately so a regression cannot hide.
+- **AC-0222** (SS-3-M-FAMILIES Target, what) What target must Instrument families reach? → **All name-contradicts-family cases right and no agreeing track changed**. A target tied to the baseline is measurable before any number is known.
+- **AC-0223** (SS-3-M-FAMILIES Improvement approach, how) Which improvement approach is used for Instrument families? → **Let a clear track name win over a program number that disagrees, and keep drum channel 10 as drums**. Only changes that measurably help are kept, as the prompt says.
+- **AC-0224** (SS-3-M-FAMILIES Regression rule, how) Which numbers of Instrument families count for "no metric worse"? → **Family match per family and the contradiction count: none may be worse**. Every separate metric is checked so one gain cannot pay for a loss.
+- **AC-0225** (SS-3-M-FAMILIES Run time check, how) How is the "at most +10 percent run time" measured for Instrument families? → **Time InstrumentFamilies over every benchmark track, median of 5, at most +10 percent**. A median of several runs is stable and the same on every run.
+- **AC-0226** (SS-3-M-FAMILIES Order, when) Where does Instrument families come in the order of improvements? → **Third: small, feeds MIDI import and the catalog**. Order follows what each detector reads from the others.
+- **AC-0227** (SS-3-M-FAMILIES Family list, what) Does the list of families stay the nine of today? → **Yes: Guitars, Bass, Drums, Keys, Vocals, Strings, Winds, Synth, Other**. InstrumentFamily is one enum used in the catalog and filters.
+- **AC-0228** (SS-3-M-FAMILIES Name wins, what) When does the track name beat the program number? → **When the name clearly names an instrument ("Bass", "Kick", "Lead", "Rhythm")**. The plan names these.
+- **AC-0229** (SS-3-M-FAMILIES Name word list, what) Which words count as clear names? → **A written list in code, tested word by word, in English and the existing Greek and Russian vocals words**. VocalNameParts already holds several languages.
+- **AC-0230** (SS-3-M-FAMILIES Drums, what) What makes a track drums? → **Drum channel 10 or the file's drum flag**. The plan names channel 10.
+- **AC-0231** (SS-3-M-FAMILIES Lead guitar names, what) Is "Lead" a guitar or a lead synth? → **Guitar when the track has strings and tab, else by program**. Track data decides.
+- **AC-0232** (SS-3-M-FAMILIES Rhythm names, what) Is "Rhythm" always a guitar? → **Yes unless it is a drum track**. Common naming.
+- **AC-0233** (SS-3-M-FAMILIES Bass vs guitar, what) What if a track named "Bass" has a guitar program? → **Bass (the name wins) and the track is listed as a contradiction**. The plan's example.
+- **AC-0234** (SS-3-M-FAMILIES Vocals, what) Keep the lyric-based vocals rule? → **Yes as it is**. Existing rule is tested.
+- **AC-0235** (SS-3-M-FAMILIES Keys, what) Which programs are Keys? → **The piano and organ blocks of General MIDI**. Check the table in code first.
+- **AC-0236** (SS-3-M-FAMILIES Other, what) When is a track Other? → **Only when nothing else fits, and it is counted in the metric**. Other hides errors.
+- **AC-0237** (SS-3-M-FAMILIES Track name languages, how) Which languages do the benchmark names cover? → **Those found in the library plus the existing ones**. Count from the library.
+- **AC-0238** (SS-3-M-FAMILIES Mixed names, how) How are names like "Guitar + Bass" labelled? → **By the first instrument named**. One answer per track.
+- **AC-0239** (SS-3-M-FAMILIES Number suffixes, how) Are "Guitar 2" and "Gtr. II" the same as "Guitar"? → **Yes, trailing numbers and Roman numerals are ignored**. Names vary a lot.
+- **AC-0240** (SS-3-M-FAMILIES Tests, how) Which tests prove the change to Instrument families? → **One test per name rule and per program range**. xUnit Core.
+- **AC-0241** (SS-3-M-FAMILIES Label review, how) How are disagreements between name and program resolved when labelling? → **The agent reads the track's notes (range, chords, drum map) to decide**. The notes show what plays.
+- **AC-0242** (SS-3-M-FAMILIES Catalog effect, when) Do saved catalogs show new families after an update? → **Yes after the next catalog rebuild, with a plain notice in the release notes**. Changed answers are visible.
+- **AC-0243** (SS-3-M-FAMILIES Instrument filters, what) Do existing family filters keep their names? → **Yes**. Lean app.
+- **AC-0244** (SS-3-M-FILES Test songs, what) Which test songs does the accuracy check of File type and damage checks use? → **Every library file plus generated damaged copies (cut short, bytes flipped, wrong extension, nested archive, broken tempo)**. The recommended set has a known truth and needs no hands-on step.
+- **AC-0245** (SS-3-M-FILES Licence, what) How are the test songs for File type and damage checks kept so that no licence is broken? → **Commit generated damaged files; keep library files out of Git**. The library is private and the app is sold, so only own or free-to-sell content may be committed.
+- **AC-0246** (SS-3-M-FILES Label format, how) Which label format holds the right answers for File type and damage checks? → **One line per file: name, true type, and expected result (opens, opens after repair, refused with reason)**. A plain line per case is easy to diff and needs no package.
+- **AC-0247** (SS-3-M-FILES Who labels, how) Who labels the cases for File type and damage checks, given that the owner does no hands-on steps? → **The generator writes the damage and its label; for library files the label is "opens"**. The agent can label from the files themselves or from the generator.
+- **AC-0248** (SS-3-M-FILES Metric, what) Which metric measures File type and damage checks? → **Share of files with the expected result, with false refusals of good files counted separately**. It must show right, wrong and unclear separately so a regression cannot hide.
+- **AC-0249** (SS-3-M-FILES Target, what) What target must File type and damage checks reach? → **Zero false refusals on the library and every generated damage case handled as labelled**. A target tied to the baseline is measurable before any number is known.
+- **AC-0250** (SS-3-M-FILES Improvement approach, how) Which improvement approach is used for File type and damage checks? → **Check the signature before the extension, repair only what can be repaired exactly, and refuse in plain words otherwise**. Only changes that measurably help are kept, as the prompt says.
+- **AC-0251** (SS-3-M-FILES Regression rule, how) Which numbers of File type and damage checks count for "no metric worse"? → **Expected-result share and false-refusal count: none may be worse**. Every separate metric is checked so one gain cannot pay for a loss.
+- **AC-0252** (SS-3-M-FILES Run time check, how) How is the "at most +10 percent run time" measured for File type and damage checks? → **Time loading all library files, median of 3, at most +10 percent**. A median of several runs is stable and the same on every run.
+- **AC-0253** (SS-3-M-FILES Order, when) Where does File type and damage checks come in the order of improvements? → **Last of the detectors: it changes nothing else**. Order follows what each detector reads from the others.
+- **AC-0254** (SS-3-M-FILES File types, what) Which types does the benchmark cover? → **gp3, gp4, gp5, gpx, gp, MIDI and MusicXML**. The library holds gp, gp3, gp4, gp5, gpx; the app also reads MIDI and MusicXML.
+- **AC-0255** (SS-3-M-FILES Library facts, what) Do MIDI and MusicXML files exist in the library? → **No, only Guitar Pro; those two types use generated files**. The input folder holds 1,162 Guitar Pro files and no MIDI or MusicXML.
+- **AC-0256** (SS-3-M-FILES Damage kinds, what) Which damage cases are generated? → **Cut short, flipped bytes, wrong extension, empty file, zip inside zip, huge packed gpx, broken tempo**. FileSignatures, NestingGuard and TempoFixer.
+- **AC-0257** (SS-3-M-FILES Wrong extension, what) What is right for a gp5 saved as .gp3? → **Open by signature and name the real type**. Signature checks exist.
+- **AC-0258** (SS-3-M-FILES Riff MIDI, what) Is a RIFF-wrapped MIDI file read? → **Yes, as today**. IsRiffMidi exists.
+- **AC-0259** (SS-3-M-FILES Nesting limit, what) What are the packed size limits? → **Keep the limits (LargestUnpackedGpx 200 MB) and test the edge**. It protects the PC.
+- **AC-0260** (SS-3-M-FILES Broken tempo, what) What does TempoFixer repair? → **Impossible tempos, listed in plain words, and only that**. RemoveBrokenTempos returns a list.
+- **AC-0261** (SS-3-M-FILES Repair exactness, what) What does "repair exactly" mean? → **No note changes; only the broken field is replaced and reported**. A song is never changed half-way.
+- **AC-0262** (SS-3-M-FILES False refusal, what) What counts as a false refusal? → **Any library file that opens today and is refused after the change**. Baseline: none fail.
+- **AC-0263** (SS-3-M-FILES Refusal wording, what) How are refusals worded? → **One plain sentence with the reason, as ReadFailures does**. ReadFailures exists.
+- **AC-0264** (SS-3-M-FILES Damaged files made, how) How are the damaged files made? → **A generator in the benchmark from library-free alphaTex songs, never from library files**. Library files stay private and untouched.
+- **AC-0265** (SS-3-M-FILES Generated count, how) How many damaged files per kind? → **10 per kind, fixed seed-free (steps decide the bytes)**. Same input gives the same output.
+- **AC-0266** (SS-3-M-FILES Time check, how) How is load time measured? → **Total time to read all library files, three runs**. Loading is the heavy part.
+- **AC-0267** (SS-3-M-FILES Memory, how) Is memory measured? → **No, only time**. The plan sets only time.
+- **AC-0268** (SS-3-M-FILES Tests, how) Which tests prove the change to File type and damage checks? → **One test per damage kind with the exact expected message**. xUnit Core.
+- **AC-0269** (SS-3-M-FILES Release, when) Which release gets file-check changes? → **2.6.0**. The release is 2.6.0.
+- **AC-0270** (SS-3-M-FILES Password-protected, what) Are password files in scope? → **No, only report them as protected**. Scope.
+- **AC-0271** (SS-3-BENCH Benchmark: Project home, what) Where does the benchmark code live? → **A new project tests/GuitarProWizard.Accuracy next to the Audio accuracy project, never shipped**. The Audio accuracy project is the model: own project, baseline file, gate; BenchmarkDotNet is for timing.
+- **AC-0272** (SS-3-BENCH Benchmark: Packages, what) Does the benchmark need any new package? → **No, only packages the solution already has**. New packages need the owner and the plan says none.
+- **AC-0273** (SS-3-BENCH Benchmark: Command, what) What is the one command? → **dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run**. One command prints one table.
+- **AC-0274** (SS-3-BENCH Benchmark: Command through heavy.mjs, what) Does the command run through the heavy-job wrapper? → **Yes, and the library part waits for a heavy slot**. It is CPU heavy and the PC shares the budget.
+- **AC-0275** (SS-3-BENCH Benchmark: Table columns, what) Which columns does the table have? → **Area, case count, right, wrong, unclear, main metric, run time**. One table is the plan.
+- **AC-0276** (SS-3-BENCH Benchmark: Table format, what) Where does the table go? → **Plain text on screen and the same text in docs/accuracy-baseline.md**. The plan names the markdown file.
+- **AC-0277** (SS-3-BENCH Benchmark: Baseline file, what) Which file does the regression gate read? → **baseline.json in the project folder, one entry per metric (as the Audio accuracy project does)**. A machine file keeps the gate exact.
+- **AC-0278** (SS-3-BENCH Benchmark: Baseline update, what) Who may change baseline.json? → **Only an improvement task, in the same commit as the code that improved it**. Stops silent loosening.
+- **AC-0279** (SS-3-BENCH Benchmark: Gate tolerance, what) How much may a metric drop? → **Zero: no metric may get worse**. The plan says no metric worse; Audio uses 2 points because audio is noisy.
+- **AC-0280** (SS-3-BENCH Benchmark: Run time limit, what) What is the run time check? → **Median of 5 runs per detector, at most +10 percent on the baseline run time on this PC**. One run is noisy.
+- **AC-0281** (SS-3-BENCH Benchmark: Time noise, what) What if a run time differs by under 20 ms? → **It does not count (a floor of 20 ms)**. Tiny detectors vary more than 10 percent from noise.
+- **AC-0282** (SS-3-BENCH Benchmark: Library path, what) How does the benchmark find the library? → **By an argument or the folder input/ of the app repo, never stored in a file**. Paths differ between PCs.
+- **AC-0283** (SS-3-BENCH Benchmark: Missing library, what) What does the run do when input/ is missing? → **Run the generated cases only and print "library skipped"**. It must also run on a clean checkout.
+- **AC-0284** (SS-3-BENCH Benchmark: Library fingerprint, what) How does the baseline know which library it was measured on? → **It stores a hash of the sorted file hashes and the gate refuses a mismatch**. A changed library changes the numbers.
+- **AC-0285** (SS-3-BENCH Benchmark: Case ids, what) How is a case named? → **Area plus file hash or generated name, for example KEY-gen-0001**. File names change; hashes do not.
+- **AC-0286** (SS-3-BENCH Benchmark: Label store, what) Where do label files live? → **In the benchmark project folder, one text file per area**. Small files diff well.
+- **AC-0287** (SS-3-BENCH Benchmark: Label syntax, what) Which syntax do labels use? → **Tab-separated text lines with a header line**. Easy to diff and to write without a package.
+- **AC-0288** (SS-3-BENCH Benchmark: Generated songs, what) Where does the generator code live? → **In the benchmark project, writing alphaTex strings in memory**. The generator is the source of known truth.
+- **AC-0289** (SS-3-BENCH Benchmark: Reuse TestSongs, what) May the benchmark use the xUnit TestSongs helper? → **No, the benchmark has its own small generator; sharing code would tie the two projects**. The test project must not reference an executable project.
+- **AC-0290** (SS-3-BENCH Benchmark: Determinism, what) What makes a run repeatable? → **No random numbers and no clock in any case; cases sorted by id**. The same input must give the same output.
+- **AC-0291** (SS-3-BENCH Benchmark: Culture, what) Which culture does the table use? → **Invariant culture, dot as the decimal sign**. Rules say no culture-dependent output.
+- **AC-0292** (SS-3-BENCH Benchmark: Time zone, what) Do benchmark cases depend on time zones? → **No**. Tests pin time zones.
+- **AC-0293** (SS-3-BENCH Benchmark: Exit code, what) What exit code means a failed gate? → **1 for any worse metric, 2 for a missing baseline**. A script can use it.
+- **AC-0294** (SS-3-BENCH Benchmark: Output size, what) How long may the printed table be? → **One screen: one row per area and one for the total**. The plan wants one table.
+- **AC-0295** (SS-3-BENCH Benchmark: Detail file, what) Where do per-case failures go? → **A text file in the temp folder, with the path printed in the table footer**. Temp files stay out of the repo.
+- **AC-0296** (SS-3-BENCH Benchmark: Order in the table, what) In which order are the areas shown? → **The order of the improvements**. It matches the plan.
+- **AC-0297** (SS-3-BENCH Benchmark: Total row, what) Does the table have a total score? → **No, an average hides regressions**. The gate is per metric.
+- **AC-0298** (SS-3-BENCH Benchmark: Parallel, how) Does the benchmark run areas in parallel? → **No, one after the other so timings are clean**. Timings need a quiet PC.
+- **AC-0299** (SS-3-BENCH Benchmark: Build config, how) Which build does the benchmark use? → **Release**. Timings in Debug mislead.
+- **AC-0300** (SS-3-BENCH Benchmark: Library copy, how) Does the benchmark copy library files? → **No, it reads them in place and never writes**. The library is private.
+- **AC-0301** (SS-3-BENCH Benchmark: Documents, how) Where is the how-to-rerun text? → **MAINTAINING.md, a short section next to Benchmarks**. The plan names MAINTAINING.
+- **AC-0302** (SS-3-BENCH Benchmark: First run time, how) How long may a full benchmark run take? → **Under 10 minutes on this PC**. A bounded run can be repeated often.
+- **AC-0303** (SS-3-BENCH Benchmark: Cache, how) Does the benchmark cache parsed library songs between runs? → **No, no hidden state**. A cache could hide a regression.
+- **AC-0304** (SS-3-BENCH Benchmark: Progress, how) What does the run print while working? → **One line per area when it finishes**. Keep logs small.
+- **AC-0305** (SS-3-BENCH Benchmark: CI, how) Is the benchmark part of the build or CI? → **No, ci is off and it runs locally on request**. Settings ci=off.
+- **AC-0306** (SS-3-BENCH Benchmark: xUnit link, how) Is there an xUnit test for the benchmark code? → **Yes: small tests for the table, the label reader and the gate rule in the existing test project**. Every feature gets tests.
+- **AC-0307** (SS-3-BENCH Benchmark: Gate xUnit, how) How is the gate rule tested? → **Same way as AccuracyGateTests: equal passes, worse fails, better passes**. Copy a proven pattern.
+- **AC-0308** (SS-3-BENCH Benchmark: Label errors, how) What happens when a label line is broken? → **The run stops with the line number**. Silent skips hide errors.
+- **AC-0309** (SS-3-BENCH Benchmark: Hash of a file, how) Which hash names a library file? → **SHA-256 of the file bytes, first 12 characters**. Rename-safe.
+- **AC-0310** (SS-3-BENCH Benchmark: Duplicate library files, how) What about byte-identical library files? → **Counted once**. Duplicates would weight one song more.
+- **AC-0311** (SS-3-BENCH Benchmark: Per-song crash, how) What if one library song crashes a detector? → **Count it as wrong in that area and list it; the run continues**. A crash is an accuracy failure.
+- **AC-0312** (SS-3-BENCH Benchmark: Per-song time limit, how) Is there a time limit for one song? → **30 seconds, then counted wrong**. A hang must not stall the run.
+- **AC-0313** (SS-3-BENCH Benchmark: Seeded library sample, what) Is a smaller library sample used for quick runs? → **Yes: every 10th song by hash order, as "quick"**. Quick runs during work, full run at the end.
+- **AC-0314** (SS-3-BENCH Benchmark: Build order, when) What is built first? → **Harness, label reader and table, then one area at a time**. Small steps are testable.
+- **AC-0315** (SS-3-BENCH Benchmark: Baseline moment, when) When is the baseline taken? → **After all ten M tasks and before any I task changes code**. The plan measures before changing.
+- **AC-0316** (SS-3-BENCH Benchmark: Before and after, when) When is "after" measured? → **In SS-3-PROVE after all I tasks**. The proof task owns it.
+- **AC-0317** (SS-3-BENCH Benchmark: Both columns, what) Does docs/accuracy-baseline.md keep both before and after? → **Yes, both columns for every metric**. The plan says keep both.
+- **AC-0318** (SS-3-BENCH Benchmark: Doc language, what) Is the table page in plain words? → **Yes, a short sentence per area says what the number means**. Reports must be plain.
+- **AC-0319** (SS-3-BENCH Benchmark: Case counts, how) What minimum case count per area counts as measured? → **At least 30 cases, otherwise the area says "too few"**. Small samples mislead.
+- **AC-0320** (SS-3-BENCH Benchmark: Sample doubt, how) Are results shown with a confidence range? → **No, only counts**. Counts are exact.
+- **AC-0321** (SS-3-BENCH Benchmark: Unclear label, what) What happens when the agent cannot decide a label? → **The case is left out and listed in the label file as "undecided"**. The owner does no hands-on steps and guesses poison the baseline.
+- **AC-0322** (SS-3-BENCH Benchmark: Label review, what) Who checks labels? → **A second agent pass on 10 percent of cases per area**. The owner does no steps.
+- **AC-0323** (SS-3-BENCH Benchmark: Label disagreement, how) What if the reviewer disagrees on 5 percent or more? → **Relabel the whole area**. A bad label set is worse than none.
+- **AC-0324** (SS-3-BENCH Benchmark: Songs per area overlap, what) May one song be used for several areas? → **Yes, with one label line per area**. Saves labelling.
+- **AC-0325** (SS-3-BENCH Benchmark: Report text, what) Does the table say which songs failed? → **Counts only; the detail file lists them**. Keeps the table short.
+- **AC-0326** (SS-3-BENCH Benchmark: Windows paths, how) How are paths handled? → **Always quoted, forward slashes in labels**. Paths have spaces.
+- **AC-0327** (SS-3-BENCH Benchmark: Line endings, how) Which line endings do label files use? → **LF in the repository, CRLF on disk as .gitattributes says**. Repo convention.
+- **AC-0328** (SS-3-BENCH Benchmark: Naming, how) What is the project and command called in the guide? → **"Accuracy check" and "accuracy"**. One name.
+- **AC-0329** (SS-3-BENCH Benchmark: Release, when) Does the benchmark ship with 2.6.0? → **No, it is a developer tool and never ships**. It is test code.
+- **AC-0330** (SS-3-PROVE Proof: Presets, what) Which five presets run in the proof? → **Split + match + remove duplicates, Move every song to C/Am, Retune to Drop D, Whole song → Guitar Pro, Library catalog only (by their current names)**. The prompt names five and the task says the names changed.
+- **AC-0331** (SS-3-PROVE Proof: Preset names, what) Which names does the proof use? → **The current names from BuiltInPresets, with the old names noted**. OldNames maps them.
+- **AC-0332** (SS-3-PROVE Proof: Failures, what) What is the pass rule for failures? → **No more failed songs than the baseline, and the baseline is zero of 1,162**. The prompt states none fail.
+- **AC-0333** (SS-3-PROVE Proof: Output folder, what) Where does the CLI write during the proof? → **The temp folder, never the library**. The library must not change.
+- **AC-0334** (SS-3-PROVE Proof: Library untouched, what) How is it shown that the library did not change? → **Hash of every file before and after is equal**. Exact proof.
+- **AC-0335** (SS-3-PROVE Proof: Run time, what) How is the run time compared? → **Total CLI time per preset, median of 3 runs, at most +10 percent**. Matches the task.
+- **AC-0336** (SS-3-PROVE Proof: Run order, what) Which build runs the proof? → **Release build through heavy.mjs**. Timings and slots.
+- **AC-0337** (SS-3-PROVE Proof: Baseline source, what) Where does the baseline run time come from? → **A run of the same presets on the commit before SS-3-BENCH, saved in docs/accuracy-baseline.md**. Needs one fixed reference.
+- **AC-0338** (SS-3-PROVE Proof: Table, what) What does the before-after table show? → **Every benchmark metric, before, after, change**. Plan.
+- **AC-0339** (SS-3-PROVE Proof: Worse metric, what) What if one metric is worse after the improvements? → **The change that caused it is reverted before the proof**. The rule is no metric worse.
+- **AC-0340** (SS-3-PROVE Proof: Unchanged metrics, what) Do unchanged metrics count as a pass? → **Yes**. "Keep only what measurably helps".
+- **AC-0341** (SS-3-PROVE Proof: Pitch checks, what) Are Transpose, retune, key, duplicates and level verified again? → **Yes: PitchVerifier passes on every song of the preset runs**. The rules say 100 percent correct.
+- **AC-0342** (SS-3-PROVE Proof: Determinism check, what) Is the same-input-same-output rule tested? → **Yes: two runs of one preset give byte-equal outputs**. Rule.
+- **AC-0343** (SS-3-PROVE Proof: Full suite, what) Is the full test suite run? → **Yes once at the end of the stage**. Rule of this plan.
+- **AC-0344** (SS-3-PROVE Proof: Test count, what) What do the 431 tests in the prompt mean now? → **A floor: the suite passes in full, and no test is removed or skipped**. The count is old.
+- **AC-0345** (SS-3-PROVE Proof: Live look, how) Which live look happens? → **The agent runs Preview once on a hidden desktop and reads the new texts**. Owner does no hands-on steps.
+- **AC-0346** (SS-3-PROVE Proof: Preview content, how) Which song is used in the live look? → **One library song with sections, a key tie and a non-standard tuning**. Shows the new texts.
+- **AC-0347** (SS-3-PROVE Proof: Docs, how) Which docs change? → **README.md, release/CHANGELOG.txt, MAINTAINING.md, docs/manual/guide.md where texts changed**. Docs in the same change.
+- **AC-0348** (SS-3-PROVE Proof: Changelog wording, how) How are accuracy changes worded in the changelog? → **One plain line per detector that changed, no numbers of cases**. Customer text.
+- **AC-0349** (SS-3-PROVE Proof: Prices, how) Do store texts mention price? → **No price lines**. Owner rule.
+- **AC-0350** (SS-3-PROVE Proof: Release make, how) Does the proof run the release script? → **It is part of release 2.6.0, not this task**. The release has its own task.
+- **AC-0351** (SS-3-PROVE Proof: Commit, how) How many commits? → **One per I task and one for the proof**. Per-task flow.
+- **AC-0352** (SS-3-PROVE Proof: Push, how) When is it pushed? → **At the release after the full suite, not per task**. Push is ask-first and one at the end.
+- **AC-0353** (SS-3-PROVE Proof: Review, how) Which review does the proof get? → **One reviewer pass over the accuracy changes before the release**. Quality gate.
+- **AC-0354** (SS-3-PROVE Proof: Report, how) What does the owner read at the end? → **The before-after table in plain words and the failures count**. Owner rule.
+- **AC-0355** (SS-3-PROVE Proof: Stage order, when) When does the proof run? → **After every I task is committed**. The proof needs the final code.
+- **AC-0356** (SS-3-PROVE Proof: Release link, when) Which release ships SS-3? → **2.6.0**. Brief.
+- **AC-0357** (SS-3-PROVE Proof: Gate on the release, when) Does the release script run the accuracy gate? → **Yes, a quick run on generated cases and the gate**. Same as the Audio add-on gate.
+- **AC-0358** (SS-3-PROVE Proof: Speed, when) Which preset takes longest and is it measured separately? → **Yes, each preset has its own time row**. Slowdowns hide in one preset.
+- **AC-0359** (SS-3-PROVE Proof: Memory, what) Is peak memory part of the proof? → **No, only time**. The plan sets only time.
+- **AC-0360** (SS-3-PROVE Proof: Demo edition, what) Does the Demo edition get the same accuracy? → **Yes, the same code**. One code base.
+- **AC-0361** (SS-3-PROVE Proof: Audio add-on, what) Is the add-on part of this? → **No, it has its own gate**. Add-on baseline is separate.
+- **AC-0362** (SS-3-PROVE Proof: Saved catalog, what) Does an old catalog still load after changes? → **Yes, tested with a catalog written by 2.5.0**. Facts can change.
+- **AC-0363** (SS-3-PROVE Proof: Settings files, how) Do old settings files still load? → **Yes, SettingsCompatibilityTests keeps passing**. Compatibility tests exist.
+- **AC-0364** (SS-3-PROVE Proof: Budgets, what) Do the existing speed budget tests stay? → **Yes, they stay and pass**. Budgets are in tests.
+- **AC-0365** (SS-3-PROVE Proof: Failed song report, how) How is one failed song reported? → **Name and one plain sentence reason, in the temp folder**. Usable and private.
+- **AC-0366** (SS-3-PROVE Proof: Evidence kept, how) What proof is kept in the repo? → **docs/accuracy-baseline.md only**. Lean repo.
+- **AC-0367** (SS-3-PROVE Proof: Stop rule, when) When is the task done? → **The table has no worse metric, failures are not above baseline, time is within +10 percent and docs are updated**. Explicit completion.
+- **AC-0368** (SS-3-PROVE Proof: Time budget, what) What if time is above +10 percent but accuracy is far better? → **The change is changed or dropped; the rule stands**. The owner accepts the rule.
+- **AC-0369** (SS-3-PROVE Proof: Benchmark change, what) May the benchmark itself change after the baseline? → **No, a change restarts the baseline**. The numbers must compare.
+- **AC-0370** (SS-3-PROVE Proof: Label fixes, what) May a wrong label be fixed after the baseline? → **Yes, both columns are recomputed on the fixed labels with the old code**. Honest comparison.
+- **AC-0371** (SS-3-PROVE Proof: Old code run, how) How is the "before" recomputed? → **Check out the baseline commit in a temp worktree and run the same benchmark**. Exact.
+- **AC-0372** (SS-3-PROVE Proof: Machine, how) Do timings only compare on this PC? → **Yes, the table says the PC**. Different PCs differ.
+- **AC-0373** (SS-3 Whole task: Order of areas, what) In which order are the ten areas improved? → **Key, Sections, Patterns, Cuts, Tunings, Fretting, Families, MIDI import, Facts, File checks**. Dependencies decide: later areas read earlier results.
+- **AC-0374** (SS-3 Whole task: Parallel work, what) Do I tasks run in parallel? → **No, one at a time since they share the benchmark and baseline**. Shared files.
+- **AC-0375** (SS-3 Whole task: Stop rule per area, what) When does an area stop improving? → **After the first round of ideas that measurably help, with at most 3 changes per area**. The task must be small.
+- **AC-0376** (SS-3 Whole task: Idea intake, what) Which ideas from the prompt are tried? → **All listed, but only those that help the benchmark are kept**. Prompt says keep only what helps.
+- **AC-0377** (SS-3 Whole task: New ideas, what) May the agent try ideas not in the prompt? → **No, nothing outside the task**. Scope control.
+- **AC-0378** (SS-3 Whole task: Model use, what) Does any detector use a trained model or network call? → **No, plain rules only**. No packages, no runtime downloads.
+- **AC-0379** (SS-3 Whole task: Package, what) Does any area need a new package? → **No**. Packages need the owner and the plan says none.
+- **AC-0380** (SS-3 Whole task: Plain explanations, what) Does every result carry a plain reason? → **Yes where the app shows one today and the new cues extend it**. Prompt goal.
+- **AC-0381** (SS-3 Whole task: New settings, what) Do any improvements add a setting or switch? → **No**. Lean app.
+- **AC-0382** (SS-3 Whole task: Defaults, what) Do the improvements turn on automatically? → **Yes, there is no switch; the new behaviour replaces the old**. Lean; one behaviour.
+- **AC-0383** (SS-3 Whole task: Old output, what) Is old output kept for people who liked it? → **No**. One behaviour.
+- **AC-0384** (SS-3 Whole task: Public notes, what) Is accuracy a store text claim? → **No numbers in store texts; one plain line in the changelog**. Claims need proof and the store lines stay short.
+- **AC-0385** (SS-3 Whole task: Library in Git, what) Do library files ever enter Git? → **Never**. Private and unknown licences.
+- **AC-0386** (SS-3 Whole task: Generated songs in Git, what) Are generated songs committed as files? → **No, they are made in memory by code**. No binary files.
+- **AC-0387** (SS-3 Whole task: Licence of generated, what) Which licence do generated songs have? → **The project's own; no outside content**. Self made.
+- **AC-0388** (SS-3 Whole task: Public-domain pieces, what) May a Bach melody be used? → **Yes, a self-written alphaTex of public-domain music with a source note**. Public domain allows it.
+- **AC-0389** (SS-3 Whole task: Downloads, what) May the agent download songs from the web? → **No, nothing is downloaded**. Downloads are ask-first and a risk.
+- **AC-0390** (SS-3 Whole task: Owner steps, what) Does any area need a hands-on owner step? → **No, the agent labels and checks everything**. Brief.
+- **AC-0391** (SS-3 Whole task: Agent labelling limit, what) What if a label needs hearing the music? → **Leave the case out; no case may depend on hearing**. No owner steps.
+- **AC-0392** (SS-3 Whole task: Doubtful songs, what) How many doubtful songs may an area leave out? → **At most 10 percent**. Too many left out makes the number meaningless.
+- **AC-0393** (SS-3 Whole task: Overfitting, what) How is overfitting to the library avoided? → **Tuning on half the songs and reporting on the other half, plus generated cases**. Honest numbers.
+- **AC-0394** (SS-3 Whole task: Library change, what) What if songs are added to the library later? → **The baseline is retaken and the old one archived in the same commit**. Fresh numbers.
+- **AC-0395** (SS-3 Whole task: Archive, what) Where do old baselines go? → **The git history, nothing extra**. Lean.
+- **AC-0396** (SS-3 Whole task: Task size, how) How big is one I task? → **At most 300 changed lines and one area**. Task rule.
+- **AC-0397** (SS-3 Whole task: Split big areas, how) Which areas are likely to be too big for one task? → **MIDI import and Sections; each splits into two I tasks if needed**. Rhythm and voices differ.
+- **AC-0398** (SS-3 Whole task: Tests per change, how) How many tests does each behaviour change get? → **One per changed rule, plus the area benchmark case**. Rule.
+- **AC-0399** (SS-3 Whole task: Scoped tests, how) Which tests run per task? → **The tests of that area only, plus the benchmark area**. Rules.
+- **AC-0400** (SS-3 Whole task: Review, how) Which review does each I task get? → **Self-review of the diff when small and low risk, else one reviewer pass**. Default sized flow.
+- **AC-0401** (SS-3 Whole task: Commit style, how) What does a commit say? → **SS-3-I-KEY: short plain sentence, in the repo's style**. Repo style.
+- **AC-0402** (SS-3 Whole task: Docs per task, how) When are the guide texts updated? → **In the same task as the change**. Rule.
+- **AC-0403** (SS-3 Whole task: Guide, how) Does docs/manual/guide.md need changes? → **Only where the preview or catalog texts changed**. Guide mirrors the app.
+- **AC-0404** (SS-3 Whole task: Names in the app, how) Do any app texts change? → **Only tuning names and plain reasons for sections and keys**. Visible names.
+- **AC-0405** (SS-3 Whole task: Spelling, how) Which spelling do new texts use? → **British, sentence case, fractions like 1/8, no underlined letters**. Owner rules.
+- **AC-0406** (SS-3 Whole task: Live check, how) What do live checks show? → **Preview and Library catalog on a hidden desktop**. Brief.
+- **AC-0407** (SS-3 Whole task: Tool use, how) Which tools run the benchmark? → **dotnet and the project command only**. Existing tools.
+- **AC-0408** (SS-3 Whole task: Run on release PC, how) Is a second PC needed? → **No**. One PC.
+- **AC-0409** (SS-3 Whole task: Error handling, how) What does a detector do on bad input? → **Return "no result" in plain words and never throw**. Robust.
+- **AC-0410** (SS-3 Whole task: Cancelling, how) Can a user cancel a long analysis? → **As today, no change**. Not in scope.
+- **AC-0411** (SS-3 Whole task: Threading, how) Are detectors run in parallel for a batch? → **As today, no change**. Out of scope.
+- **AC-0412** (SS-3 Whole task: Culture, how) Do detectors use culture-dependent text? → **No, invariant culture everywhere**. Rule.
+- **AC-0413** (SS-3 Whole task: Before Editor stages, when) Does SS-3 wait for the Editor stages? → **No, it is independent and can run in parallel with the Editor tasks if they share no files**. Different files.
+- **AC-0414** (SS-3 Whole task: Before performance tasks, when) Does SS-3 run before or after the four performance tasks? → **After them, so run time is measured on the faster code**. The +10 percent rule uses a stable baseline.
+- **AC-0415** (SS-3 Whole task: Before Audio stage 2, when) Does SS-3 wait for Audio input stage 2? → **No**. The Audio add-on is separate.
+- **AC-0416** (SS-3 Whole task: Before Upkeep, when) Does a waiting monthly Dependabot merge run before SS-3 starts? → **Yes: merge waiting green pull requests first**. SS-3 then measures on the packages that ship.
+- **AC-0417** (SS-3 Whole task: Start gate, when) The old start gate SS-9-DECISION was dropped on 2026-12-11. Does SS-3 start without any gate? → **Yes, it starts at its place in the order**. The task note says the gate was dropped.
+- **AC-0418** (SS-3 Whole task: Release, when) Which release ships all of SS-3? → **2.6.0**. Brief.
+- **AC-0419** (SS-3 Whole task: Partial ship, when) If an area is not finished, does the SS-3 release ship without it? → **Yes, finished areas ship and the rest waits**. Each area is independent.
+- **AC-0420** (SS-3 Whole task: Day of release, when) When is the proof run? → **The day before the release**. Fresh numbers.
+- **AC-0421** (SS-3 Whole task: Yearly upkeep, when) Is the benchmark rerun in monthly or yearly upkeep? → **Yearly, and after any alphaTab upgrade**. alphaTab changes can move numbers.
+- **AC-0422** (SS-3 Whole task: alphaTab upgrade, when) Is the gate run after an alphaTab upgrade? → **Yes, and a worse metric blocks the upgrade**. alphaTab 1.8.4 is pinned.
+- **AC-0423** (SS-3 Whole task: Dependency update, when) Do other package updates trigger the gate? → **Only DryWetMIDI and alphaTab**. Those two feed detectors.
+- **AC-0424** (SS-3 Whole task: Dropped features, what) Which detectors stay out of this task? → **Anything audio-based (the Audio add-on has its own gate) and translations**. Brief.
+- **AC-0425** (SS-3 Whole task: Instrument names UI, what) Are instrument names in the editor changed? → **No**. Scope.
+- **AC-0426** (SS-3 Whole task: Chord detection, what) Is chord naming (ChordNames.cs) in scope? → **No, it is not in the ten detectors**. Not listed in the task.
+- **AC-0427** (SS-3 Whole task: Harmonise, what) Are Harmonize and scale tools in scope? → **No**. Not listed.
+- **AC-0428** (SS-3 Whole task: Key use in tools, what) Do tools using the key (Transpose, scale) get re-tested? → **Yes, their scoped tests run in the proof**. They depend on Key.
+- **AC-0429** (SS-3 Whole task: Audio key, what) Does the Audio add-on also detect a key? → **Not checked here; it has its own gate**. Add-on is separate.
+- **AC-0430** (SS-3 Whole task: Unknown, what) What is reported for things not checked? → **Said plainly in the report with the reason**. Honest report.
+- **AC-0431** (SS-3 Whole task: Sorting of results, what) Are catalog lists sorted differently after changes? → **No**. Scope.
+- **AC-0432** (SS-3 Whole task: User docs, what) Does the manual describe accuracy? → **No claims, only how the tied key choice works**. No promises.
+- **AC-0433** (SS-3 Whole task: Support, what) Is a user-visible way to report wrong detections added? → **No**. Lean app.
+- **AC-0434** (SS-3 Whole task: Sample of wrong results, how) Does the app save wrong cases for the benchmark? → **No, never; no data collection**. Privacy.
+- **AC-0435** (SS-3 Whole task: Telemetry, how) Any telemetry? → **None**. Privacy.
+- **AC-0436** (SS-3 Whole task: Unexpected finds, what) Where do bugs found while measuring go? → **Fixed in the same session in their own commit**. Rule.
+- **AC-0437** (SS-3 Whole task: Success definition, what) How is SS-3 done? → **Every area measured, improved or "no change possible" with proof, table saved, docs updated, nothing worse**. Explicit completion.
+- **AC-0438** (SS-3 Whole task: No change possible, what) What if an area cannot be improved? → **Record the baseline, say so in the table and finish the area**. Honest end.
+- **AC-0439** (SS-3 Whole task: Wait for owner, what) Does any area stop and wait for the owner? → **No, an undecided case is left out and listed in the report**. The owner does no hands-on steps.
+- **AC-0440** (SS-3 Whole task: Agent brief, how) How is each improve task briefed to the agent? → **Files, the area benchmark rows, the baseline numbers and the rules, copied from the task file**. A full brief avoids guessing.
+- **AC-0441** (SS-3 Whole task: Rollback of a change, how) How is a change dropped that made a metric worse? → **Revert that one commit and keep the rest**. Small commits make this simple.
+- **AC-0442** (SS-3 Whole task: Unclear share, what) Is a rising share of unclear (tied) answers a regression? → **Yes, unclear may not rise unless wrong falls by more**. Unclear hides misses.
+- **AC-0443** (SS-3 Whole task: Per-format rows, what) Does the table split results by file type (gp3, gp4, gp5, gpx, gp)? → **Yes for every area, as a detail file only**. Old formats store less data.
+- **AC-0444** (SS-3 Whole task: Songs with no notes, what) How are empty songs treated across areas? → **Each area has one empty-song case with the expected plain result**. Edge case.
+- **AC-0445** (SS-3 Whole task: Huge songs, what) Is there a very large song case? → **Yes, the largest library song and one generated 500-bar song**. Run time rule.
+- **AC-0446** (SS-3 Whole task: Multi-track generated songs, what) Do generated songs include several tracks? → **Yes, guitar, bass, drums and keys**. Families and Facts need them.
+- **AC-0447** (SS-3 Whole task: Names of cases in reports, how) Are song titles printed in reports? → **No, only case ids, since library titles are private**. Privacy.
+- **AC-0448** (SS-3 Whole task: Threshold review, what) When are the targets reviewed? → **After the baseline, before the first improve task, and then fixed**. Targets must not move to fit results.
+
+## Upkeep
+
+- **UP-0001** (FR-001 Green without CI, what) Without a build server, what makes a Dependabot pull request count as green? → **Its changes pass dotnet build and the scoped tests on this PC**. The repo has no build server (Actions off 2026-11-08), so green has to be a local result.
+- **UP-0002** (FR-001 Green without CI, what) Which local command decides green for a package update that touches only test tools such as xunit or BenchmarkDotNet? → **dotnet test -c Release on the whole test project**. MAINTAINING.md names dotnet test -c Release; one command keeps the rule simple.
+- **UP-0003** (FR-001 Green without CI, what) Does a green pull request also need the Demo edition to build, since it shares the code? → **Only when the package is used by the App project**. The Demo differs only by an edition switch, so a build of the App project covers both when a package touches it.
+- **UP-0004** (FR-001 Green without CI, how) Where is the local result of each judged pull request kept? → **One line per pull request in HANDOFF.md State**. HANDOFF.md State is where the owner already reads release facts and nothing goes into the repo.
+- **UP-0005** (FR-001 Green without CI, how) Should the agent test the pull request in the main checkout or in a separate worktree? → **In a temporary worktree made with gh pr checkout**. A worktree leaves the main checkout and any running work untouched and still tests the exact proposal.
+- **UP-0006** (FR-001 Green without CI, what) What happens when the Dependabot pull request fails the local check? → **Split by package and merge only the packages that pass**. MAINTAINING.md sends a failure to "Upgrade a package"; splitting keeps safe updates flowing.
+- **UP-0007** (FR-001 Green without CI, what) Should the local check also run the budget tests after a package bump? → **Only when alphaTab or DryWetMIDI changed**. Budgets need a quiet PC and 3 minutes; only the two song libraries can change speed noticeably.
+- **UP-0008** (FR-001 Green without CI, what) Do the build warnings of a new package version count as red? → **Yes, a warning already stops the build and must be fixed**. Directory.Build.props turns every warning into an error, so a warning is red by design.
+- **UP-0009** (FR-001 Green without CI, how) How is a bump judged when the test run shows a skipped test that was not skipped before? → **Green if only budget tests are skipped**. Budget tests are always listed as skipped; any other new skip would hide a failure.
+- **UP-0010** (FR-001 Green without CI, what) Is a cached test result (heavy.mjs --cache) accepted as the local check of a pull request? → **Yes, when it is the same clean tree as the pull request commit**. The cache is keyed to the same clean tree, so it proves the same result without another long run.
+- **UP-0011** (FR-001 Green without CI, what) Should the monthly task ask GitHub for anything beyond the pull request list, such as check runs? → **No, there are no check runs to read**. ci=off means no workflow exists; asking GitHub for checks would only return nothing.
+- **UP-0012** (SS-UPKEEP-MONTHLY Timing, when) On which day of the month is the Dependabot pull request handled? → **The first working day after the pull request appears**. Dependabot opens it in the first days of the month (pull requests came 2026-10-06, 11-01, 12-01); acting at once keeps it small.
+- **UP-0013** (SS-UPKEEP-MONTHLY Timing, when) How does the agent learn that a new pull request is there? → **The start of a ScoreShaper session runs gh pr list**. gh is installed and logged in; one line at session start needs no extra tool.
+- **UP-0014** (SS-UPKEEP-MONTHLY Timing, when) May the monthly merge wait for the next release, which would ship the packages anyway? → **No, merge each month so a break is found early**. A package break found at release time delays the release; a month of drift is small.
+- **UP-0015** (SS-UPKEEP-MONTHLY Timing, when) If a month has no pull request, what is recorded? → **Nothing: the task stays open as recurring**. No news needs no record; a line each month would only add noise.
+- **UP-0016** (SS-UPKEEP-MONTHLY Timing, when) What happens to a pull request that arrives while a release is being built? → **It waits until the release is landed and pushed**. Changing packages mid-release invalidates tested zips and lock files.
+- **UP-0017** (SS-UPKEEP-MONTHLY Timing, when) How long may a green pull request stay unmerged? → **No longer than the next session on ScoreShaper**. Plain and checkable; Dependabot closes stale ones anyway.
+- **UP-0018** (SS-UPKEEP-MONTHLY Timing, what) Three Dependabot pull requests (#2, #3, #4) were closed unmerged. Does the monthly task look back at why? → **No, a newer group replaces them**. Closed pull requests are replaced by a newer group; only the current proposal matters.
+- **UP-0019** (SS-UPKEEP-MONTHLY Timing, when) How is a recurring month tracked, given the task never ends? → **Each month is one line in HANDOFF.md State and the task stays open**. The recurring task never closes; the State line is the proof for the month.
+- **UP-0020** (FR-001 Handling, what) Dependabot makes one grouped pull request for all packages. Is it merged whole or split? → **Whole when green, split only when one package fails**. The group setting was chosen to cut work; splitting only on failure keeps that.
+- **UP-0021** (FR-001 Handling, what) Which merge style is used for a Dependabot pull request? → **Squash merge into one commit**. One commit per month fits the repo history; the first pull request is one commit.
+- **UP-0022** (FR-001 Handling, what) Is the commit message the Dependabot title or one in the repo style? → **The Dependabot title: it is already in the repo log style**. #1 kept the Dependabot title in the log; nothing needs changing.
+- **UP-0023** (FR-001 Handling, how) Who presses merge, given merging into main is an outside action? → **The agent, after a green local check, as the task says**. The task itself says merge green pull requests; asking each time would be a hands-on step for the owner.
+- **UP-0024** (FR-001 Handling, how) After merging on GitHub, what is done locally? → **Pull main and rerun the build and scoped tests**. A pull plus a quick rebuild shows the merged tree really builds.
+- **UP-0025** (FR-001 Handling, what) Are the lock files (packages.lock.json) regenerated or taken as Dependabot wrote them? → **Run dotnet restore --force-evaluate and commit any difference**. Dependabot may leave them out of date, and the release script refuses a mismatch.
+- **UP-0026** (FR-001 Handling, what) Does a lock file fix get its own commit? → **No, add it to the pull request branch before the merge**. One monthly change is easier to undo.
+- **UP-0027** (FR-001 Handling, how) When a pull request conflicts with main, who resolves it? → **Ask Dependabot to rebase with "@dependabot rebase"**. Only Directory.Packages.props and lock files can conflict; Dependabot handles that cleanly.
+- **UP-0028** (FR-001 Handling, what) Does the rule "never add or change a package without asking the owner" cover Dependabot bumps? → **No: bumps of packages already used are allowed, a new package still needs the owner**. The task asks to merge bumps; new packages are a separate decision.
+- **UP-0029** (FR-001 Handling, what) Which updates wait for a release even when green? → **A new major version of alphaTab, DryWetMIDI, SkiaSharp or NAudio**. A major of the song reader or writer can change files; it should travel with the library check and a release.
+- **UP-0030** (FR-002 alphaTab, what) What extra check does an alphaTab bump get beyond dotnet test? → **The library check on the 1,000+ real songs with the six presets**. MAINTAINING.md says the library check is needed for reader or writer changes.
+- **UP-0031** (FR-002 alphaTab, what) A new alphaTab writes the .gp file differently. Is a changed byte layout allowed? → **Yes, if the songs reload with the same notes and the same rounding warnings**. Byte layout is not the contract; note-by-note correctness is.
+- **UP-0032** (FR-002 alphaTab, what) alphaTab has a static note-id counter that made tests flake. Does a bump need a flake check? → **Run the changed tests twice and compare note by note**. The known flake source is the counter; two runs catch a change cheaply.
+- **UP-0033** (FR-002 alphaTab, how) Where do the alphaTab bump results go? → **One line in HANDOFF.md State with the failed counts against the baseline**. MAINTAINING.md holds the baseline text; State holds the dated result.
+- **UP-0034** (FR-002 DryWetMIDI, what) Which check does a DryWetMIDI bump get? → **Library check plus the MIDI import tests and the roll recording tests**. The roll recorder and MIDI export use it as well as reading songs.
+- **UP-0035** (FR-002 DryWetMIDI, what) The app uses the Nativeless package. May a bump to the package with native code be accepted? → **No, stay Nativeless so no native file ships**. A native part would change the zip and the Windows warnings.
+- **UP-0036** (FR-002 SkiaSharp, what) What does a SkiaSharp bump check beyond the tests? → **The PDF sheets and pictures compared with the last release as images**. Skia draws the printable sheets; a pixel difference shows a drawing change.
+- **UP-0037** (FR-002 SkiaSharp, how) How are the compared sheets chosen? → **The 80-bar demo song sheet pages from the media pipeline, standard and Drop D**. sheet-estandard.png and sheet-dropd.png already exist and are the store pictures.
+- **UP-0038** (FR-002 NAudio, what) What does a NAudio.Wasapi bump check? → **The add-on build and its accuracy gate, plus a MIDI playback check**. NAudio decodes audio for the add-on; the gate stops a drop over 2 points.
+- **UP-0039** (FR-002 NAudio, what) The Audio add-on ships its own copy of NAudio. Does a bump change the add-on zip? → **Yes, a changed file means a new add-on zip**. files.sha256 is built from the files, so any change is a changed add-on.
+- **UP-0040** (FR-002 CommunityToolkit, what) What does a CommunityToolkit.Mvvm bump check? → **Build and tests, then the hidden-desktop smoke on the built app**. Its generators change App code, and tests never load the XAML, so a start of the app is needed.
+- **UP-0041** (FR-002 Test tools, what) Do xunit and Microsoft.NET.Test.Sdk bumps need more than a green suite? → **The test count must equal main**. A runner change can silently drop tests; the count is the cheap guard.
+- **UP-0042** (FR-002 Packages, what) Does each bump get its licence checked against THIRD-PARTY-NOTICES.txt and the right to sell? → **Yes, a changed licence text stops the merge**. The release script checks every package is named; a new licence version could forbid selling.
+- **UP-0043** (FR-002 Packages, what) Is the notices text updated in the same merge when a licence text changes? → **Yes, in the same merge**. The release stops otherwise.
+- **UP-0044** (FR-002 Packages, what) If a package is deprecated or replaced by another name, who decides? → **The owner, as a new package needs the owner**. A new package is outside the monthly task.
+- **UP-0045** (FR-002 Packages, how) When is the lock file against the notices list checked? → **Early in the monthly task, with the release script check**. An early catch avoids a failed release.
+- **UP-0046** (FR-002 Library check, what) Which songs does the library check run on today? → **The 1,162 songs in input/**. MAINTAINING.md names 1,000+ real songs and input/ is the baseline set; it is inside the repo folder tree and stays read-only.
+- **UP-0047** (FR-002 Library check, what) Is the 1.2.0 baseline (723 refused for C/Am, 383 for Drop D) still the comparison? → **No, record a new baseline once for 2.6.0 and compare to it**. Detection and tool changes since 1.2.0 moved the numbers; a fresh baseline is the true comparison.
+- **UP-0048** (FR-002 Library check, what) Does the damaged "Mind Storm" file stay out of the check? → **Yes, it stays removed**. It was removed on purpose in 1.2.0.
+- **UP-0049** (FR-002 Library check, how) What is compared after a run? → **The failed counts per preset and the refusal reasons**. Counts and reasons show a changed reader quickly.
+- **UP-0050** (FR-002 Library check, what) What may change against the baseline? → **Fewer failures are fine, more are not**. More refusals mean a regression, fewer a gain that should be explained.
+- **UP-0051** (FR-002 Library check, how) How is the run started? → **Through heavy.mjs at idle priority on a quiet PC, all six presets in one go**. Heavy jobs follow the PC rule, and a real run took about 10 minutes on 1,234 songs.
+- **UP-0052** (FR-002 Library check, how) Where do the run output folders go? → **A temp folder, emptied after the result is read**. Scratch belongs in the temp folder; the Output folder fills with 1.3 GB.
+- **UP-0053** (FR-002 Library check, what) Is the library check run when SkiaSharp or NAudio change? → **No, only for alphaTab, DryWetMIDI and .NET**. MAINTAINING.md limits it to readers and writers.
+- **UP-0054** (FR-002 Library check, how) Where is the new baseline written so the next month compares to it? → **In MAINTAINING.md, replacing the baseline text**. MAINTAINING.md is the product reference for the baseline.
+- **UP-0055** (FR-002 Library check, when) When is the first new baseline recorded? → **At the 2.6.0 release walk**. The release already needs the library check for the SS-QA-FIX reader and writer changes.
+- **UP-0056** (FR-002 Audio add-on, what) Does the audio accuracy gate run after a monthly merge? → **Only when NAudio or another add-on package changed**. The gate needs a rendered test set and a FluidSynth download, so it should not run for nothing.
+- **UP-0057** (FR-002 Audio add-on, what) The gate stops at a drop of more than 2 points. Is that limit kept for upkeep? → **Yes, 2 points**. It is the existing rule and the baseline is stable.
+- **UP-0058** (FR-002 Audio add-on, what) If the gate fails after a bump, what happens to the package? → **It stays at its old version and the pull request is closed with a note**. Lowering accuracy for a bump would break the product promise.
+- **UP-0059** (FR-002 Audio add-on, what) May a bump add files that push the add-on zip to 10 MB or more? → **No, make-addon.ps1 stops at 10 MB and the bump waits**. The script stops and the page says "under 10 MB".
+- **UP-0060** (Dependabot config, what) Does .github/dependabot.yml stay monthly and grouped? → **Yes, unchanged**. Monthly grouped was chosen for the low effort of a project with no build server.
+- **UP-0061** (Dependabot config, what) Are vulnerable packages checked each month too? → **Yes, dotnet list package --vulnerable each month**. A package pinned by a lock file could carry a known hole without any proposal.
+- **UP-0062** (Dependabot config, how) Is the repository side (Dependabot still on, repo private) checked? → **Yes, once a year at the yearly check**. A yearly check that proposals still arrive is enough.
+- **UP-0063** (SS-UPKEEP-YEARLY Timing, when) In which month is the yearly check done? → **December, after the last monthly merge**. The last monthly merge is fresh and the .NET support dates are read before the new year.
+- **UP-0064** (SS-UPKEEP-YEARLY Timing, when) Is the first yearly check this December (2026) or the next? → **December 2026, once the monthly merge is done**. The task is open and was never done; MAINTAINING.md says to run it.
+- **UP-0065** (SS-UPKEEP-YEARLY Steps, what) Does the yearly check repeat the monthly merge or only confirm no pull request waits? → **It only confirms no green pull request waits**. The monthly task already covers merging.
+- **UP-0066** (SS-UPKEEP-YEARLY Steps, what) The yearly text says "confirm the monthly GitHub build is green". With no build, what replaces it? → **A local dotnet build and dotnet test on main with the result noted**. ci=off forbids new CI; a local run is the same evidence.
+- **UP-0067** (SS-UPKEEP-YEARLY Steps, how) Which command runs the main check? → **dotnet test -c Release through heavy.mjs --cache --gate**. Release is what ships, and heavy.mjs follows the PC rule.
+- **UP-0068** (SS-UPKEEP-YEARLY Steps, what) Does the yearly check run the budget tests? → **Yes, once, on a quiet PC**. Windows and SDK updates are what can slow the app.
+- **UP-0069** (SS-UPKEEP-YEARLY Steps, what) Does the yearly check include the live smoke on the last released zip? → **Yes, with capture-release-smoke.ps1**. It shows a Windows update broke nothing in the running app, not only the tests.
+- **UP-0070** (SS-UPKEEP-YEARLY Steps, what) Which .NET dates are read, and what counts as passed? → **.NET 10 end (November 2028) and .NET 12 release (November 2027), passed when the move is planned at least 6 months before the end**. The move plan is named in MAINTAINING.md.
+- **UP-0071** (SS-UPKEEP-YEARLY Steps, how) How is the support page read? → **Fetch the support policy page and note the two dates**. The page is named in the task and the dates may move.
+- **UP-0072** (SS-UPKEEP-YEARLY Steps, what) If the support page shows an earlier .NET 10 end date, what happens? → **The date is changed in MAINTAINING.md and SS-NET12 moves earlier**. The released exe keeps running, but fixes stop; the plan must follow the dates.
+- **UP-0073** (SS-UPKEEP-YEARLY Steps, what) Is the SDK pin (global.json 10.0.100, latestFeature) reviewed yearly? → **Yes, check the installed SDK still satisfies it**. Rollforward picks up a newer SDK; the check shows nothing broke.
+- **UP-0074** (SS-UPKEEP-YEARLY Steps, what) Are the Windows warning steps in itch-install.txt re-read each year? → **Yes, against the current Windows 11 behaviour**. The install steps are the main buyer help and Windows changes them.
+- **UP-0075** (SS-UPKEEP-YEARLY Steps, what) Is the "Needs Windows 10 or 11" line checked against Microsoft support dates each year? → **Yes, and it is worded to match**. The line is a promise to buyers.
+- **UP-0076** (SS-UPKEEP-YEARLY Steps, what) Is the repo checked yearly for leaked secrets and vulnerable packages? → **Yes, gitleaks and osv-scanner once a year**. Both tools are on this PC and the repo has years of history.
+- **UP-0077** (SS-UPKEEP-YEARLY Steps, what) Does the yearly check open a song saved by the oldest released version to confirm old files still load? → **Yes, the demo songs saved by 2.0.0**. Files from older versions are the buyers' own songs.
+- **UP-0078** (SS-UPKEEP-YEARLY Steps, how) Is the yearly result a dated line or a report file? → **A dated line in HANDOFF.md State**. State is the owner's record.
+- **UP-0079** (SS-UPKEEP-YEARLY Steps, how) What counts as done for the yearly check? → **No green pull request waits, build and tests pass on main, both dates are noted**. Matches the three steps in MAINTAINING.md.
+- **UP-0080** (SS-NET12 Timing, when) When does the .NET 12 move start? → **The first working week of December 2027, after .NET 12 has had a service update**. A first service update is the safe point; the end date is November 2028.
+- **UP-0081** (SS-NET12 Timing, what) Is the .NET 12 move part of upkeep or its own release? → **Its own release with its own task**. It needs the library check and a release build, as MAINTAINING.md lays out.
+- **UP-0082** (SS-NET12 Timing, what) Does the December 2027 yearly check start the .NET 12 move? → **Yes, it starts SS-NET12**. The check is where the dates are read.
+- **UP-0083** (Upkeep vs release, when) Is the monthly merge done before or after the 2.6.0 release? → **Before: 2.6.0 carries the merged packages**. Changing packages after the release walk would void it.
+- **UP-0084** (Upkeep vs release, when) Which comes first: the December 2026 merge or the SS-3 detection pass? → **The merge, so SS-3 numbers are on final packages**. Accuracy numbers can shift with a new alphaTab.
+- **UP-0085** (Upkeep vs release, when) Do monthly merges pause during the Editor stages and the audio stage? → **No, but a pull request is merged only between tasks**. Package changes mid-task confuse test results.
+- **UP-0086** (Upkeep vs release, what) SS-AU-STAGE2 (Basic Pitch and beat_this in ONNX) may add packages. Does upkeep then watch them? → **Yes, they join the monthly list once the owner has approved them**. A new package for the add-on is a package like the others, and it needs the owner first.
+- **UP-0087** (Upkeep vs release, what) Is the add-on version raised in a monthly merge that changes the add-on? → **No, its version follows the app release**. MAINTAINING.md says the add-on version is the app version, set at release.
+- **UP-0088** (Upkeep vs release, what) Do package merges go into the changelog? → **No, unless buyers notice a change**. Buyers read the changelog; package bumps are not features.
+- **UP-0089** (Upkeep vs release, what) May a bump alone cause a release? → **No, unless it fixes a security problem**. The one rule: change the exe only when needed.
+- **UP-0090** (Upkeep vs release, what) What if a security fix needs a package bump? → **Release a small version with only that fix after the library check**. Safety beats the one rule when buyers are exposed.
+- **UP-0091** (Upkeep reports, how) What does the report to the owner say after a monthly merge? → **One sentence: packages merged, tests passed, nothing for the owner to do**. Owner reports are plain and short.
+- **UP-0092** (Upkeep reports, how) How is a failed bump reported? → **A note, and a question only if a new package is needed**. Questions are for real blockers.
+- **UP-0093** (Upkeep reports, what) Do the monthly and yearly task files change after this plan? → **Keep both, with the text changed to say the check is local**. Their objective text still speaks of a GitHub build.
+- **UP-0094** (Upkeep reports, how) Is MAINTAINING.md "Yearly check" step 1 rewritten with the exact local procedure? → **Yes, in the same change as the first monthly run**. Docs follow procedures.
+- **UP-0095** (Upkeep reports, what) Does MAINTAINING.md get a "Monthly check" section? → **Yes, a short section above "Yearly check"**. The monthly steps differ (no library check unless a reader changed).
+- **UP-0096** (Upkeep failures, what) A bump makes a flaky test fail once. What counts? → **Rerun the test once; two failures mean red**. The static alphaTab counter flakes are known.
+- **UP-0097** (Upkeep failures, what) A bump fixes a bug the app worked around. Is the workaround removed in the merge? → **No, remove it later in its own task**. One change per commit keeps undo simple.
+- **UP-0098** (Upkeep failures, what) A package version is withdrawn from NuGet after the merge. How is that found? → **By the yearly dotnet restore --force-evaluate on a clean cache**. A clean-cache restore proves the lock files still resolve.
+- **UP-0099** (Upkeep failures, what) NuGet is unreachable on the day. What happens? → **Retry the next working day**. Another feed would be a new source and needs the owner.
+- **UP-0100** (Upkeep failures, what) The pull request touches only the Audio add-on package. How is it judged? → **Build it and run its accuracy gate**. The gate is the add-on measure.
+- **UP-0101** (Upkeep failures, what) Main is red after a pull request that was green locally. What next? → **Revert the merge commit at once, then find the cause**. A red main blocks every other task.
+- **UP-0102** (Upkeep failures, what) A pull request moves the SDK or target framework indirectly. Allowed? → **No, SDK and framework move only through SS-NET12**. Upkeep scope is packages.
+- **PG-0001** (Program order across all items, when) In what order are the items built and released? → **Release 2.6.0 (audit fixes), then Editor stage 2 (2.7.0), stage 3 (2.8.0), stage 4 (2.9.0), Audio input stage 2, the performance reader, detection accuracy; each its own release, monthly merges before each release, the yearly check after 2.6.0**. It follows the answers: 2.6.0 now (RL-0001), Editor stages before the reader (PF-0174), SS-3 after the reader and the audio work (AC-0414, AU-0291), merges before a release (UP-0083).
+
+## Release 2.6.0
+
+- **RL-0001** (REL-01 When to ship, when) Does 2.6.0 ship now, with only the SS-QA-FIX audit fixes, or wait for other items? → **Now: 2.6.0 is the audit fixes alone, before Editor stage 2**. The fixes are done, tested and unreleased since 2.5.0; the one rule says bundle fixes, and they already are one bundle.
+- **RL-0002** (REL-01 When to ship, when) Where does 2.6.0 stand against Editor stage 2 (SS-ED-STAGE2)? → **2.6.0 first, stage 2 becomes 2.7.0**. Stage 2 is blocked for the owner and large; a release should not wait on it.
+- **RL-0003** (REL-01 When to ship, when) Where does 2.6.0 stand against Editor stages 3 and 4? → **Both come after 2.6.0, each in its own release**. Each stage is a coherent release as piano roll stages were (2.3.0, 2.4.0, 2.5.0).
+- **RL-0004** (REL-01 When to ship, when) Where does 2.6.0 stand against Audio input stage 2 (Basic Pitch chords, beat_this)? → **2.6.0 first; the add-on gets its next content change in the audio release**. The audio stage has an open licence question, and a delay would hold back the fixes.
+- **RL-0005** (REL-01 When to ship, when) Where does 2.6.0 stand against the performance tasks that wait for the owner (SS-PERF-BATCH, -MEMORY, -FREEZE, SS-PERF)? → **2.6.0 ships without them; their result goes into a later release**. Their open question (big-song open 1.34 s, library run about 2 GB) is not a fix and has an answer only from the owner.
+- **RL-0006** (REL-01 When to ship, when) Where does 2.6.0 stand against the detection-accuracy pass SS-3 (22 subtasks)? → **2.6.0 first; SS-3 changes what detection finds, so it gets its own release**. SS-3 changes detector output, which belongs in a release the library check can compare.
+- **RL-0007** (REL-01 When to ship, when) Does the SS-PERF performance work already on main (cold start 3.1 to 1.15 s, memory 456 MB) count as part of 2.6.0? → **Yes, it ships in 2.6.0 and the changelog says so briefly**. It is on main since ef4fbf3, was never released, and buyers will feel the faster start.
+- **RL-0008** (REL-01 When to ship, when) Should the release be split so audit fixes and the performance changes get separate versions? → **No, one version 2.6.0 with all of main**. They are mixed in the same 624 changed files and cannot be cleanly separated.
+- **RL-0009** (REL-01 When to ship, when) Do the monthly Dependabot merge and the yearly check come before the 2.6.0 walk? → **The merge first when a green pull request waits, the yearly check after the release**. A package change after the walk voids it; the yearly check is not needed to ship.
+- **RL-0010** (REL-01 When to ship, when) Which month does the changelog heading carry? → **2026-12, as it ships this month**. Releases carry the month they ship (2.5.0 is "2026-12").
+- **RL-0011** (REL-01 When to ship, when) How much time between the prerequisite start-up fix and the walk? → **None: fix, then walk the same day**. The walk is the proof that the fix works; there is nothing to soak on.
+- **RL-0012** (REL-01 When to ship, when) Is the 2.6.0 release done within one session or split over several? → **One run, with wip.md notes and resumable steps**. The owner wants no hands-on steps; a resumable single run avoids stale builds.
+- **RL-0013** (REL-02 Version and scope, what) Is the version 2.6.0 or does the size of the changes call for 3.0.0? → **2.6.0, as the plan says**. No file format changes and no new product part; "free updates" with no version limit stays simple.
+- **RL-0014** (REL-02 Version and scope, what) Do old settings and presets files from 2.5.0 keep working in 2.6.0 without a message? → **Yes, checked by loading a 2.5.0 settings.json and presets.json**. The audit changed tool names to sentence case and QA-X17-003 was to keep saved tool settings; the walk must prove it.
+- **RL-0015** (REL-02 Version and scope, what) Does a changed key or menu name break saved key settings from 2.5.0? → **Saved custom keys keep working; a moved default key is listed in the changelog**. Close gaps Ctrl+F12, Slides Ctrl+F11 and Ctrl+F1 for Shortcuts changed.
+- **RL-0016** (REL-02 Version and scope, what) Which audit changes does the owner notice first, and are they listed by name in the changelog? → **Yes: Play pauses and Stop returns to the start, key moves, removed Select alternating, renamed items**. These are visible behaviour changes buyers will otherwise report as bugs.
+- **RL-0017** (REL-02 Version and scope, what) Is "Select alternating" removal (Ctrl+Shift+L now opens Select with offset) noted as a removal? → **Yes, one line in the changelog**. A removed menu line is the most likely support question.
+- **RL-0018** (REL-02 Version and scope, what) Are the 282 fix subtasks named as a count in the changelog or store texts? → **No, plain feature lines only**. Buyers read what changed for them; a count adds nothing checkable.
+- **RL-0019** (REL-02 Version and scope, what) Are the performance numbers (start 1.15 s, memory 456 MB) quoted in the store texts? → **No numbers, a sentence that start-up and editing are faster**. The measures are on this PC; a buyer's PC differs, and honest marketing is a stated rule.
+- **RL-0020** (REL-02 Version and scope, what) Is the EULA or the third-party notices text changed for 2.6.0? → **Only the notices if the lock files differ from 2.5.0**. The release script checks notices against lock files; no new package is known.
+- **RL-0021** (REL-02 Version and scope, what) Is the app's Guitar Pro or MIDI output different from 2.5.0 in a way a buyer's existing songs notice? → **Checked by the library check against the 2.5.0 build and any difference is explained**. Pitch changes must stay 100% correct; the audit changed Tie, Randomize and Quantize sound lengths.
+- **RL-0022** (REL-02 Version and scope, what) Does 2.6.0 raise the Guitar Pro rounding warnings or the list of "MIDI-only values"? → **Not unless a fix added a MIDI-only value; then a line in NotePerformanceRounding.cs**. The state notes require a line for each new MIDI-only value.
+- **RL-0023** (REL-03 Start-up fix, what) What exactly fails today on the hidden desktop after a force-stopped run? → **A crash-recovery copy in %LOCALAPPDATA%\ScoreShaper\Backups makes the next start show a recovery question that blocks opening a song**. Memory and HANDOFF both name the Backups restore copy as the blocker; only the roll walk answers it.
+- **RL-0024** (REL-03 Start-up fix, how) Where is the fix: in the app, in the media-pipeline scripts, or both? → **In the scripts: every capture script clears or answers the recovery copy through a shared helper**. The recovery question is a real feature of the app; test harness code must not change product behaviour.
+- **RL-0025** (REL-03 Start-up fix, how) How does the helper answer the recovery question? → **Press the existing "Discard" choice through UI Automation, as capture-roll-walk.ps1 does**. Deleting the folder would erase real buyer-style data; answering keeps one path.
+- **RL-0026** (REL-03 Start-up fix, how) Is the Backups folder cleaned by session.ps1 at the end of every run? → **Yes, only the copies the run made, listed before and after**. The owner's real data must not be touched.
+- **RL-0027** (REL-03 Start-up fix, what) Does the same fix cover capture-menus, capture-editor, capture-shots and capture-release-smoke? → **Yes, all of them use the shared helper**. Any of them may follow a force-stopped run.
+- **RL-0028** (REL-03 Start-up fix, how) What proves the fix works? → **Force-stop a run, start the next one, and the song opens in the same script with no human step**. It is the exact failure reported.
+- **RL-0029** (REL-03 Start-up fix, how) How is the force stop reproduced? → **Stop the app process by PID mid-run, as the earlier failures happened**. Only a process kill leaves the recovery copy.
+- **RL-0030** (REL-03 Start-up fix, what) Is the fix part of 2.6.0 content (changelog line) or invisible? → **Invisible: it is a test script change**. It changes no product behaviour.
+- **RL-0031** (REL-03 Start-up fix, what) Does the walk also test the real recovery question once, as a buyer would see it? → **Yes, one scripted step that answers it with Restore and checks the song comes back**. The recovery question is a product feature the audit touched and the walk should see it work.
+- **RL-0032** (REL-03 Start-up fix, what) Is a hidden-desktop failure that cannot be fixed a release blocker? → **Yes, the walk is the proof; fix or find another way before shipping**. WPF-only changes are build-checked only; nobody has looked at them.
+- **RL-0033** (REL-03 Start-up fix, what) Is the AppData copy rule (Claude desktop %APPDATA% is a private copy) kept? → **Yes, runs write there and the owner's real settings stay untouched**. It is the existing safe behaviour.
+- **RL-0034** (REL-03 Start-up fix, what) Where is the fix committed? → **In the .claude/project folder, first, since the walk depends on it**. The walk script change is not a product change; handoffs commits go last by owner rule, but the walk must run from a saved state.
+- **RL-0035** (REL-04 Live walk, what) Which build is walked: the built zip, or the development build? → **The built Full zip, unpacked from release/out**. The zip is what buyers get, including ReadyToRun and the embedded guide.
+- **RL-0036** (REL-04 Live walk, what) Which window and menu changes are build-checked only and need a first look? → **Every menu in the icon menu style, both More buttons, KeyCap shortcut chips, transport with speed list, Get started tick, Shortcuts**. These changes were not seen in the running app.
+- **RL-0037** (REL-04 Live walk, how) How is each window change checked? → **A UI Automation walk with a picture of each window plus read text values**. A picture shows layout and text shows names; both are cheap on the hidden desktop.
+- **RL-0038** (REL-04 Live walk, what) Which scripts make up the walk? → **capture-release-smoke, capture-release-tools, capture-release-audio, capture-roll-walk, capture-menus**. Together they cover menus, tools, audio pages and the roll.
+- **RL-0039** (REL-04 Live walk, what) Is a new walk script written for the audit changes (transport, Shortcuts, renamed tools)? → **Yes, capture-audit-walk.ps1 with one step per changed behaviour**. The existing scripts do not know the new transport and key moves.
+- **RL-0040** (REL-04 Live walk, what) How many steps may a wall-clock walk take? → **At most about 30 minutes, run alone on a quiet PC**. A parallel build starves the below-normal app; steps must run alone.
+- **RL-0041** (REL-04 Live walk, what) Which steps are marked "not testable" and accepted? → **Wheel and swipe on the hidden desktop, a real MIDI keyboard take**. Posted wheel messages do not reach WPF there, and no real take was played.
+- **RL-0042** (REL-04 Live walk, what) Does the walk need the real MIDI keyboard (Focusrite USB MIDI) with an actual take? → **No, the Core is tested with fake events; one scripted check that the device list loads**. The owner does no hands-on steps and a keyboard needs hands.
+- **RL-0043** (REL-04 Live walk, what) Is the GS Wavetable synth (winmm 1 refusal) tested? → **One step opens it and reports the refusal text; no fix in 2.6.0**. It stopped opening after the setup probe and a restart is the cure; the walk should just show the app copes.
+- **RL-0044** (REL-04 Live walk, what) Does the walk include the Demo edition? → **Yes, a shorter walk: start, open, edit, the limit message, no save**. The Demo is a separate build with different behaviours.
+- **RL-0045** (REL-04 Live walk, how) What is recorded per step? → **A pass or fail line, one picture and the text found, in a temp folder and summarised in HANDOFF**. It lets a later reader see what was checked.
+- **RL-0046** (REL-04 Live walk, what) Does a failed walk step block the release or only the fix list? → **A failed step is fixed and the walk is rerun from that step**. The walk is the gate that WPF-only changes need.
+- **RL-0047** (REL-04 Live walk, what) Is the audit finding list reread to pick walk steps? → **Yes, one step per confirmed High finding and each visible Medium**. The Critical and High findings were confirmed in code, never in the app.
+- **RL-0048** (REL-04 Live walk, what) How is the transport (Play pauses, Stop returns to the start, speed list 50-150 percent) checked? → **Read play position through the app's own status and a playback probe in two steps**. Both the Start and Editor pages share it, so both are visited.
+- **RL-0049** (REL-04 Live walk, what) How is the shortcut list (Ctrl+F1) checked? → **Open it, search a key, and compare the list text with the generated guide block**. The guide key block is generated from the key table; a difference shows a mismatch.
+- **RL-0050** (REL-04 Live walk, what) How are the renamed tools (sentence case, one … sign) checked? → **Read every Tools menu name through UI Automation and compare to the registry**. The names come from one registry, so a full compare is cheap.
+- **RL-0051** (REL-04 Live walk, what) Is the walk also run on the 1,234-song folder for the library run (Scoreshaper Input)? → **No, the CLI library check covers it**. It is a ~10-minute heavy job that adds nothing to window checks.
+- **RL-0052** (REL-04 Live walk, what) Does the walk save and reopen a song in each file type (gp, mid, musicxml)? → **Yes, one save and reopen each, in the Full only**. Smoke already has save and reopen; three types cover the writers.
+- **RL-0053** (REL-04 Live walk, what) Does the walk repeat the old 2.5.0 piano-roll walk (30 steps)? → **Yes, unchanged, with 23 and 27 recorded as the earlier harness limits**. It is the existing check of the roll and covers the audit edits to it.
+- **RL-0054** (REL-04 Live walk, what) Does the walk run the Audio pages with the add-on installed and missing? → **Both: missing shows the install text, installed finishes a check**. Audit fixes L15-010 and L01-017 changed these states.
+- **RL-0055** (REL-04 Live walk, what) Does the walk check the Get started page and the Help menu from the Editor? → **Yes, QA-L01-006 fix**. The fix was build-only.
+- **RL-0056** (REL-04 Live walk, what) Does the walk watch the problem logs (%LocalAppData%\ScoreShaper\logs) for new files? → **Yes, none may appear**. A new problem file is a direct red.
+- **RL-0057** (REL-04 Live walk, what) Is the startup time re-measured on the zip? → **Yes, once, with SCORESHAPER_PERF=1, against 1.15 s**. The budget tests do not measure cold start.
+- **RL-0058** (REL-05 Sound by measuring, what) Which sound fixes are checked by measuring the output? → **Every one in the SS-QA-FIX sound set: tied note lengths, bend range, chord on the keyboard piano, Stop all sound, loop drag, X18 playback findings**. Nobody listened to any of them.
+- **RL-0059** (REL-05 Sound by measuring, how) What is measured for a played note? → **The MIDI events the app sends (note, velocity, length) captured through a MIDI loopback and the rendered audio level**. Events prove the content; levels prove something sounded.
+- **RL-0060** (REL-05 Sound by measuring, how) How is the app's own sound captured without speakers? → **Render the MIDI the app played with FluidSynth to a WAV (as the media pipeline does)**. The media pipeline already renders part.mid with FluidSynth; no hardware needed.
+- **RL-0061** (REL-05 Sound by measuring, what) Which numbers are checked in the WAV? → **Duration of each note against the written length, peak level, and silence where a Stop was**. These show each fixed bug (cut-off, stuck note, tie).
+- **RL-0062** (REL-05 Sound by measuring, what) What tolerance is accepted for a note duration? → **Within 10 ms of the written length**. The earlier budgets were milliseconds; 10 ms is below hearing for sustain.
+- **RL-0063** (REL-05 Sound by measuring, what) How is the tied-note fix (Randomize, Quantize) measured? → **Save MIDI of a half note tied to a whole note after the tool and read the length in ticks**. The finding states the exact repro.
+- **RL-0064** (REL-05 Sound by measuring, what) How is the bend range fix (QA-L10-005) measured? → **Send the bend through the MIDI output and read pitch bend values and the range message**. The finding says the setting changed nothing in the sound.
+- **RL-0065** (REL-05 Sound by measuring, what) How is the keyboard-piano chord fix (L12-004, L14-004) measured? → **Press two keys through UI Automation key events and read two overlapping note-ons**. The bug was a second key cutting the first.
+- **RL-0066** (REL-05 Sound by measuring, what) How is Stop all sound measured? → **After a held note, trigger it and read an all-notes-off or note-off on every channel**. The fix is about messages.
+- **RL-0067** (REL-05 Sound by measuring, what) How is Loop drag (L03-006) measured? → **Count loop restarts in the playback event log while a mark is dragged**. The bug restarted sound per bar passed.
+- **RL-0068** (REL-05 Sound by measuring, what) Is the Windows GS Wavetable synth or a rendered soundfont used for the proof? → **The app's MIDI events are the proof; a soundfont render is only for levels**. The Windows synth can refuse to open.
+- **RL-0069** (REL-05 Sound by measuring, what) Is a recorded take of a real keyboard needed? → **No, replay a MIDI file as fake input**. The owner does no hands-on steps.
+- **RL-0070** (REL-05 Sound by measuring, what) Are the numbers kept after the release? → **A table in HANDOFF.md State with the sound fix id and its measured value**. It helps the next audit.
+- **RL-0071** (REL-05 Sound by measuring, what) Is a sound fix that cannot be measured listed as untested in the changelog? → **No; it is fixed or reverted before release**. Buyers get tested content only.
+- **RL-0072** (REL-05 Sound by measuring, what) Does the audio-to-MIDI add-on accuracy score count as a sound check? → **Yes, the gate must not drop more than 2 points**. It is the sound input side and the gate exists.
+- **RL-0073** (REL-06 Checks and process, what) When does the full suite run for release 2.6.0? → **Once on the release commit through heavy.mjs --cache --gate**. Per the owner's rule, once at the end of a stage.
+- **RL-0074** (REL-06 Checks and process, what) Does make-release.ps1 run its tests, or -SkipTests since the full suite just passed? → **-SkipTests after a pass on the same clean tree**. The cache proves the same tree; a rerun wastes ten minutes.
+- **RL-0075** (REL-06 Checks and process, what) Are the budget tests run for the release? → **Yes, once on a quiet PC**. Many fixes changed speed paths.
+- **RL-0076** (REL-06 Checks and process, what) Is the library check run for 2.6.0? → **Yes, six presets over the input songs, against a new 2.6.0 baseline**. Readers and writers changed in the audit.
+- **RL-0077** (REL-06 Checks and process, what) Is the library baseline compared to a run of the 2.5.0 build too? → **Yes, same songs, same presets, so a diff is real**. Changes since 1.2.0 are many.
+- **RL-0078** (REL-06 Checks and process, what) Is a review of the whole release diff done by the reviewer agent? → **One Opus review of the whole diff against 2.5.0, focused on files of the release scripts and settings**. Review before a push is never below the reviewer.
+- **RL-0079** (REL-06 Checks and process, what) What does the review not cover? → **Pictures, store text wording (owner's taste)**. Taste decisions are the owner's.
+- **RL-0080** (REL-06 Checks and process, what) Is a git tag 2.6.0 made? → **Yes, v2.6.0 on the release commit**. It gives the rollback point; no tags exist today.
+- **RL-0081** (REL-06 Checks and process, when) Which comes first: the app push to GitHub or the butler upload? → **Push the app commit, then upload**. The pushed commit is the proof for what was uploaded.
+- **RL-0082** (REL-06 Checks and process, what) Is the app pushed to the private repo as s070s? → **Yes, main and the tag**. The owner allowed pushes in the last run.
+- **RL-0083** (REL-06 Checks and process, what) Is the .claude/project folder committed after the release as s070s? → **Yes, once at the end**. Owner rule: handoffs commits last.
+- **RL-0084** (REL-06 Checks and process, what) Does the "second PC" zip test in the release checklist still apply? → **No, replaced by the hidden-desktop smoke on the built zip**. The owner does no hands-on steps.
+- **RL-0085** (REL-06 Checks and process, what) Does the release script run while another session builds? → **No: wait for a quiet PC; heavy.mjs gates it**. A Release build fails when bin/Release is in use.
+- **RL-0086** (REL-07 Changelog, what) How is the 2.6.0 entry headed? → **2.6.0 (2026-12) and one line saying what the release is, like the earlier ones**. Matches 2.5.0 format and the script refuses "(unreleased)".
+- **RL-0087** (REL-07 Changelog, what) What is the one-line headline? → **"Tidier menus, fewer rough edges and a faster start."**. Plain words for buyers.
+- **RL-0088** (REL-07 Changelog, what) How are the entries grouped? → **By area: Start, Editor, Piano roll, Audio, Menus and keys, Speed**. Buyers know the areas, not the lanes.
+- **RL-0089** (REL-07 Changelog, what) How many lines at most? → **About 30**. 2.4.0 has about 25; people read the top.
+- **RL-0090** (REL-07 Changelog, what) Which fixes get their own line? → **Visible behaviour changes and anything that changed a song's notes or sound**. The rest is noise.
+- **RL-0091** (REL-07 Changelog, what) Is the Critical (Tie to next with several notes rewrote other notes' pitch) named? → **Yes, plainly, since it altered notes**. Honest marketing; buyers who used it should know.
+- **RL-0092** (REL-07 Changelog, what) Are known limits (big-song open 1.34 s with short freezes, library run about 2 GB) in the changelog? → **No, they are in the guide's Performance notes if at all**. The changelog lists changes, not known limits.
+- **RL-0093** (REL-07 Changelog, what) Is the one … sign and fraction style (1/8) used in the changelog? → **Yes, the same style rules as the app**. Owner style rules.
+- **RL-0094** (REL-07 Changelog, what) Is the changelog copied into the store text and the guide? → **Store text gets a "New in 2.6" short list of 6 lines; the guide stays as is**. 2.5 did "New in 2.5".
+- **RL-0095** (REL-07 Changelog, what) Where is the changelog shown to buyers? → **In the zip as CHANGELOG.txt and in the store description**. The file is already in the zip.
+- **RL-0096** (REL-07 Changelog, what) Is a price or discount mentioned? → **No price anywhere**. No price lines in store texts.
+- **RL-0097** (REL-07 Changelog, what) Is the change in the key layout also noted in the guide's Shortcuts page? → **Yes, regenerated from the key table**. Generated blocks are never edited.
+- **RL-0098** (REL-08 Store texts, what) Which store texts change for 2.6.0? → **itch-description.html "New in 2.6", itch-install.txt checksums, STORE-LISTING 9a**. Same files as 2.5.0.
+- **RL-0099** (REL-08 Store texts, what) Does the itch page description repeat the full changelog? → **No, a short "New in 2.6" of about 6 lines**. The description is a sales page.
+- **RL-0100** (REL-08 Store texts, how) Who pastes the new description into the itch.io page, given the owner does no hands-on steps? → **The agent, through the Browser pane signed in as s070s; if not signed in, report it as the one step only the owner can do**. butler uploads files only; the page text has no API. The Browser pane keeps sign-ins.
+- **RL-0101** (REL-08 Store texts, what) Is the SHA-256 of Full, Demo and Audio Add-on updated in itch-install.txt and STORE-LISTING 9a? → **Yes, after the butler push, from the .sha256.txt files**. The recipe says so.
+- **RL-0102** (REL-08 Store texts, what) Does itch-install.txt keep the Smart App Control and "More info" steps unchanged? → **Yes**. No signing was added.
+- **RL-0103** (REL-08 Store texts, what) Is a devlog posted for 2.6.0? → **Yes, a short one from STORE-LISTING 9b, type Release**. The listing says to post a devlog on each update.
+- **RL-0104** (REL-08 Store texts, what) Who posts the devlog? → **The agent, through the signed-in Browser pane, or reported as the owner's step**. Same as the description.
+- **RL-0105** (REL-08 Store texts, what) Do YouTube, TikTok, Instagram posts happen for 2.6.0? → **No, outside this release**. The owner dropped launch and sales work.
+- **RL-0106** (REL-08 Store texts, what) Does STORE-GUIDE-2.6.0.md for the owner get written? → **No, the agent does the store steps**. The owner does no hands-on steps.
+- **RL-0107** (REL-09 Pictures and videos, what) Which pictures must be retaken for 2.6.0? → **The eight guide pictures guide-2.5.0-*.png (the guide build refuses old names) and the store screenshots that show changed menus**. make-manual.ps1 refuses pictures without the version in the file name, and the menu style changed on screen.
+- **RL-0108** (REL-09 Pictures and videos, what) Which store screenshots show changed menus? → **screenshot-8-editor-menu-bar, -9 right-click, -10 tools menu, -11 fretboard**. Those show the icon menu style and sentence case names.
+- **RL-0109** (REL-09 Pictures and videos, what) Are the Start page screenshots 1-6 and the sheet 7 retaken? → **Yes, the transport and Start changed; script capture-shots.ps1 does it**. Start shares a transport with the Editor.
+- **RL-0110** (REL-09 Pictures and videos, what) Are the covers, banner, thumbnail, avatar rebuilt? → **Yes, with make-images.ps1 after new screenshots**. They are built from the sheet picture.
+- **RL-0111** (REL-09 Pictures and videos, how) Which scripts retake the guide pictures? → **capture-release-tools, capture-release-audio, capture-roll and capture-editor**. The previous releases did this.
+- **RL-0112** (REL-09 Pictures and videos, what) Does the audio guide need the generated plucked melody as mix.wav? → **Yes, regenerate it if the temp copy is gone**. Known workaround.
+- **RL-0113** (REL-09 Pictures and videos, what) Is the 60-second demo video redone? → **No, the video of 2.2.0 stays; no new video for 2.6.0**. No new feature to show; the real run took 10 minutes and needs a quiet PC.
+- **RL-0114** (REL-09 Pictures and videos, what) Is the demo GIF redone? → **Only if the Start page changed**. The Start page changed with the transport.
+- **RL-0115** (REL-09 Pictures and videos, what) Are the how-to videos remade? → **No**. Owner dropped launch work.
+- **RL-0116** (REL-09 Pictures and videos, what) Is the website media (site/media) updated? → **Yes, the pictures that changed, sizes updated in SITE-MEDIA.md**. The site shows the app; stale menus look wrong.
+- **RL-0117** (REL-09 Pictures and videos, what) Are old versioned pictures removed? → **Yes, the 2.5.0 guide pictures go to the Recycle Bin after the build passes**. The recycle practice is named; the Bin allows an undo.
+- **RL-0118** (REL-09 Pictures and videos, when) When are pictures retaken relative to the live walk? → **After the walk passes, on the same built zip**. A picture of a broken window is useless.
+- **RL-0119** (REL-09 Pictures and videos, what) Is the 2.2.0 video folder kept in release/video? → **Yes, it is not in git and still shows the product**. No video remake.
+- **RL-0120** (REL-10 Full and Demo, what) Are both Full and Demo built by one make-release.ps1 run? → **Yes, Edition Both**. The script does it.
+- **RL-0121** (REL-10 Full and Demo, what) Is the Demo edition smoke-tested on its zip? → **Yes, capture-release-smoke.ps1 on both zips**. 2.2.0 did both.
+- **RL-0122** (REL-10 Full and Demo, what) Does the Demo QUICK-START need changes? → **No, unless the Start or transport text changed**. Verify by reading it.
+- **RL-0123** (REL-10 Full and Demo, what) In which order are the channels pushed? → **windows, windows-demo, then windows-audio-addon**. Matches the recipe.
+- **RL-0124** (REL-10 Full and Demo, what) What proves the pushes worked? → **butler status shows each channel at 2.6.0**. Named in the recipe.
+- **RL-0125** (REL-10 Full and Demo, what) Is the download counter kept? → **Yes, push to the same upload with butler**. Rule of section 6.
+- **RL-0126** (REL-10 Full and Demo, what) Does the zip contain the guide HTML and its version? → **Yes, ScoreShaper-Guide.html built for 2.6.0**. The release script builds it.
+- **RL-0127** (REL-10 Full and Demo, what) Is the Windows "protected your PC" count considered? → **Yes, it is the reason for bundling fixes into one release**. A new exe resets the count.
+- **RL-0128** (REL-11 Audio Add-on, what) Which version does the Audio Add-on get? → **2.6.0, rebuilt, because AudioAddonJob.cs changed since 2.5.0**. The add-on version equals the app version in the build, and its file list changed.
+- **RL-0129** (REL-11 Audio Add-on, what) Is the add-on pushed to windows-audio-addon at 2.6.0? → **Yes**. A changed file means buyers need the new files for the app's integrity check.
+- **RL-0130** (REL-11 Audio Add-on, what) Does the add-on work with the 2.5.0 app and older? → **Yes, the contract version stays 1 and is checked**. AudioContract.Version is 1 and the install text says "and later".
+- **RL-0131** (REL-11 Audio Add-on, what) Does the 2.6.0 app accept the 2.0.0 add-on a buyer already has? → **Yes, verified by the walk with the 2.0.0 zip**. Buyers must not need a new download after an app update.
+- **RL-0132** (REL-11 Audio Add-on, what) Is the accuracy gate run for the release? → **Yes, make-addon.ps1 runs it, must not drop more than 2 points**. It is part of the script.
+- **RL-0133** (REL-11 Audio Add-on, what) Is the "same add-on works with ScoreShaper 2.0.0 and later" line updated? → **Yes, the new add-on works with 2.0.0 and later**. The text names the add-on file and a version.
+- **RL-0134** (REL-11 Audio Add-on, what) Does the old 2.0.0 add-on stay on itch? → **No, the channel holds the newest only**. Channels have one latest build.
+- **RL-0135** (REL-11 Audio Add-on, what) Does Audio stage 2 change the add-on version rule? → **No, the add-on keeps following the app version**. MAINTAINING.md says so.
+- **RL-0136** (REL-12 Guide rebuild, what) How is the guide HTML rebuilt? → **By make-release.ps1 (make-manual.ps1) from docs/manual/guide.md**. The build step exists.
+- **RL-0137** (REL-12 Guide rebuild, what) Does the guide change for the audit changes? → **Yes: transport, Shortcuts, key moves, renamed tools, error sentences**. Docs follow changes.
+- **RL-0138** (REL-12 Guide rebuild, what) Is the generated key block regenerated and not hand-edited? → **Yes**. Generated.
+- **RL-0139** (REL-12 Guide rebuild, what) Is the Help > guide (F1) opened on the walk to check it loads and shows 2.6.0? → **Yes**. The guide is embedded.
+- **RL-0140** (REL-12 Guide rebuild, what) Are the old picture names removed from guide.md? → **Yes, all -2.5.0 names replaced by -2.6.0**. Build refuses old names.
+- **RL-0141** (REL-13 Rollback, what) What counts as a reason to roll back 2.6.0? → **A crash on start, a song written with changed notes, or a failed save and reopen reported after the push**. The first three harm songs; a look defect can be fixed forward.
+- **RL-0142** (REL-13 Rollback, how) How is the rollback done on itch.io? → **Push the saved 2.5.0 zips again to the same channels with --userversion 2.5.0**. butler keeps one latest build per channel; pushing the old zip makes it latest.
+- **RL-0143** (REL-13 Rollback, what) How long are the 2.5.0 zips and checksums kept? → **In release/out until 2.6.0 has run one week without a report**. The recycle habit ends only after proof.
+- **RL-0144** (REL-13 Rollback, what) What does the git rollback look like? → **A revert commit of the release commit, no history rewrite**. No history rewrite on pushed commits.
+- **RL-0145** (REL-13 Rollback, what) Does the tag v2.5.0 exist for the old state? → **Create v2.5.0 on 0e18af48 now**. No tags exist; the rollback needs a named point.
+- **RL-0146** (REL-13 Rollback, what) Do 2.6.0 settings files open in 2.5.0? → **Checked in the walk: a 2.6.0 settings.json loads in the 2.5.0 build**. A rollback must not strand buyers' settings.
+- **RL-0147** (REL-13 Rollback, what) Is a devlog posted when a rollback happens? → **Yes, plain and short**. Buyers should be told.
+- **RL-0148** (REL-13 Rollback, what) How long is the release watched? → **Seven days for buyer reports on the page and the problem logs they send**. Few buyers; a week is enough.
+- **RL-0149** (REL-13 Rollback, what) Who decides a rollback? → **The agent, when one of the three reasons is true, reported to the owner after**. The owner does no hands-on steps.
+- **RL-0150** (REL-13 Rollback, what) Is the audio add-on rolled back with the app? → **Only if its own file caused the fault**. Independent channel.
+- **RL-0151** (REL-13 Rollback, what) Is a hotfix 2.6.1 prepared the same way? → **Yes, same recipe, with the changed files only**. Same process.

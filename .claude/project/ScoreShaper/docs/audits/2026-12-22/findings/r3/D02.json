@@ -1,0 +1,95 @@
+{
+  "id": "D02",
+  "round": "r3",
+  "checked": [
+    "Base classes and history: NoteCommand, RhythmCommand, NoteEffectCommand, NoteMarkCommand, UnitPitchesCommand, RemapNotesCommand, VelocityCommand, TrackMixCommand, RollCurveCommand, EntryCommand, EditHistory, BeatSnapshot, BarRules, VoiceFlow, VoiceSlots, PerformanceChanges",
+    "Notes: SetFretCommand, MoveNoteCommand, RemoveNoteCommand, AddChordNoteCommand, InsertBeatCommand, FillBarCommand, SetPitchCommand, SpellingCommand, MoveToStringCommand, TransposeSelectionCommand, SetNotePitchCommand, SetPitchRangeCommand, SetWrittenPitchCommand, RefretCommand",
+    "Lengths: SetLengthCommand, DotCommand, ScaleLengthsCommand, RestCommand, UseEmptySpaceCommand, ClearBarsCommand, SplitCommand, JoinCommand, DeleteBeatsCommand, TieCommand, UntieCommand, TupletCommand, RemoveTupletCommand, SplitNotesCommand, MapSubdivisionCommand",
+    "Pitch tools: InvertIntervalsCommand, ReversePitchesCommand, RotatePitchesCommand, RemapScaleCommand, TransposeDiatonicallyCommand, TransposeNotesCommand, RemapPitchesCommand, RemapDrumsCommand, RemapMixedCommand, RetrogradeCommand, RetrogradeInversionCommand, SoloizeCommand, RandomizePitchCommand",
+    "Playback values: QuantizeCommand, RandomizeCommand, RemoveOverlapCommand, SwingCommand, SetVelocityCommand, SetVelocitiesCommand, ChangeVelocityCommand, RampVelocityCommand, CompressVelocityCommand",
+    "Techniques and marks: PalmMuteCommand, LetRingCommand, DeadNoteCommand, GhostNoteCommand, ArticulationCommand, OctaveLineCommand, SlideCommand, SlurCommand, StrumCommand, TremoloCommand, TrillCommand, VibratoMarkCommand, WhammyCommand, RimShotCommand, Stage3MarkCommand, the slash and stem tools",
+    "Voices: MoveToVoiceCommand, AddVoiceCommand, RemoveVoiceCommand, AddSecondVoiceCommand, DeleteEmptyRestsCommand, MergeVoicesCommand, SplitIntoVoicesCommand",
+    "Tracks and staves: AddTrackCommand, DeleteTrackCommand, MoveTrackCommand, SetTrackNameCommand, SetInstrumentCommand, ChangeSoundCommand, SetSoundChangeCommand, RemoveSoundChangeCommand, SetStaffViewCommand, SetTrackVolumeCommand, SetTrackPanCommand, ResetTrackMixCommand, NewTrackCommand, DuplicateTrackCommand (used by the split commands), MergeTracksAsVoicesCommand, SplitVoicesIntoTracksCommand, SplitChordByPitchCommand, SetStavesCommand, StaffNamesCommand, SetTuningCommand, SetCapoCommand, SetNotationAtCapoCommand",
+    "Bars, sections and song: PickupBarCommand, RepeatSelectedCommand, DuplicateSectionCommand, RenumberMarkersCommand, SetSectionCommand, TempoRampCommand, SongInformationCommand, NewPart",
+    "Generators: InsertPatternCommand, WritePatternCommand, ProgressionCommand, and the Ostinato, Polymeter, Polyrhythm and Random pattern tools that build them; MidiKeyEntry and PaneEntry",
+    "Piano roll: RollChangeCommand with LayoutWriter, RollCurvePasteCommand, RollCurveRampCommand, RollBendPresetCommand, RollCurvePointCommand, PasteLaneValuesCommand, RollGhostNoteCommand, RollMarkCommand, MoveNotesToTrackCommand, CopyNotesToTracksCommand, RollRecordTakeCommand, SustainPedalCommand, RollTechniqueCommand, RollTies, RollTensionCommand, RollVibratoCommand, RollCurveClearCommand, and the edits of RollChordStamp, RollStepEntry and RollMidiImport",
+    "For every command: Apply on a normal and an awkward selection, a refusal half way, Undo, Redo, objects it keeps by reference, the bars and selection it reports, the message"
+  ],
+  "already_known": [
+    "R1-C05-001 (undo steps that keep beats, notes or marks which another undo has replaced by copies)",
+    "R1-C05-002 (the swing mark kept per bar; Duplicate section does not copy it either, and the known fix with the note cures that)",
+    "R1-C05-003 (Pitch or Octave that changes nothing)",
+    "R1-C05-005 (length changes with a grace note)",
+    "R1-C05-011 (lyrics, texts and chord names repeated on cut pieces)",
+    "R1-C06-004 (Duplicate track and section: lower staff, pedals, fermatas)",
+    "R1-C06-008 (undo of Remove voice loses a tie into the next bar)",
+    "R1-C06-015 (Merge voices into a beat marked as empty)",
+    "R2-B05-001 (unused voices in a selection of whole bars)",
+    "R2-B15-001 (the second note of a trill stays when the note moves)",
+    "R3-D01-002 (a slide keeps going to a note that was deleted; found here too, reported by D01 in this round)"
+  ],
+  "not_checked": [
+    "How the page looks in the running app after Merge tracks as voices with chord names, and how the leftover let ring line looks; both follow from the code"
+  ],
+  "findings": [
+    {
+      "id": "R3-D02-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Merge tracks as voices makes the music disappear when a joined track has chord names, or shows wrong chords",
+      "problem": "Merge tracks as voices puts one track into another as a second voice. When the joined track has chord names such as Am or G7 above its notes, the names keep pointing to the chord list of the track that is gone. If the first track does not have those chords, the Editor cannot draw these bars any more and shows only 'These bars could not be drawn'. If the first track has another chord under the same internal number, the wrong chord name stands above the notes. Undo helps, but a song saved in this state cannot be shown after it is opened again either.",
+      "proof": "src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:172 (MergeTracksAsVoicesCommand.MoveVoices) moves the joined voices with their beats into the first track's bars. src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:138-146 (Refit) takes only the sound changes off these beats; the file never touches ChordId or the chord list of a staff. alphaTab 1.8.4 finds a beat's chord in the list of the staff the beat is in now (Beat.Chord calls Voice.Bar.Staff.GetChord), and ChordsEffectInfo.CreateNewGlyph reads beat.Chord.Name for every beat with a chord id, in every voice, so a missing chord stops the drawing. The app knows this trap: src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:354 takes such ids off, but only for printed sheets; the Editor turns the error into the sentence of src/GuitarProWizard.Core/Editing/EditorScreen.cs:32. Other commands that move beats to another track clear the id on purpose: src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:157 ('a chord diagram belongs to the track it was written in') and src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:136. The tests of the command (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceTrackTests.cs:53 and later) have no chord names. R2-U05-001 is the same missing chord made by Double staff; its fix changes SetStavesCommand and the reading of files, so it cures neither the open song after this merge nor the wrong chord names.",
+      "how_to_see": "Open a song with a melody track without chord names and a guitar track with chord names (or add one with Chord name). Voice menu, Merge tracks as voices, type the melody track first and the guitar track second. The bars with chord names are not drawn.",
+      "root_cause": "A chord name is only a link to the chord list of its own staff, and the command moves the beats to another staff without the chords.",
+      "fix": "In MergeTracksAsVoicesCommand, read name and box of each joined beat's chord from its old staff before the voices move. After the move give the beat a chord of the first track's staff: ChordNaming.AddBoxChord when both staves have the same tuning and the chord has a box, else ChordNaming.IdFor with the name alone; clear the id when the chord has no name. Remember the old ids of all these beats (rests too, the snapshot holds only beats with notes) and the added chords, and put both back on Undo, as the paste does. Tests in Stage3VoiceTrackTests: a joined track with chord names on a note and on a rest, once with a first track without chords and once with a first track that has another chord under the same id; every beat's chord has the old name, EditorPage draws the bars, a save and reopen draws too, and Undo gives the same bytes."
+    },
+    {
+      "id": "R3-D02-002",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Clear bar, typing over a deleted rest, a new length for several rests, and Retrograde lose or move a sound change",
+      "problem": "A sound change, for example from clean to distorted guitar, is stored on the first note or rest of its bar. Clear bar throws it away together with the notes, so all later bars play the old sound too. The same happens when the first rest of the bar was deleted and a note is typed there, and when several rests get a new length together. Retrograde (play backwards) carries the change along to the end of the selected music, so the bars before it play the old sound, and 'Back to the track's sound' no longer finds the change in its bar. No message says anything.",
+      "proof": "The change is an automation on the first beat of the bar's first voice (src/GuitarProWizard.Core/Editing/TrackCommands.cs:500-506, SoundChangeSpot.Find), and it is heard and saved from that beat only. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:675 (ClearBarsCommand.Change) clears the voice's beats and puts plain new rests in. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:627-631 (UseEmptySpaceCommand.Change) removes the empty beats and inserts new ones; it runs when a note is entered on empty space (src/GuitarProWizard.Core/Editing/NoteEntry.cs:425), which is what a deleted rest becomes (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:867). src/GuitarProWizard.Core/Editing/RhythmCommands.cs:451-483 (SetLengthCommand.Redivide) does the same for two or more selected rests. None of them looks at Automations; in the whole file only InsertCopy (line 294) does, to clear them on a copy. src/GuitarProWizard.Core/Editing/Retrograde.cs:288 (RetrogradeCommand.MakeBeat) puts the original beat, with its automations and the sound's name as its text, at its new place. Where the app thought of this it keeps the change at its time: src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:87-98 (VoiceSlots.HandOverStart, for the song's first beat) and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:201. No test of these commands has a sound change. R2-B11-001 names the same loss for Paste only, and its fix changes only the clipboard.",
+      "how_to_see": "In a song of eight bars put a Sound change (Violin) at bar 5. Click into bar 5 and choose Clear bar: bars 5 to 8 play the old sound. For Retrograde, select bars 5 and 6 and run it: the violin starts at the last note of bar 6.",
+      "root_cause": "A sound change belongs to a time in the track but is kept on a beat, and commands that replace or reorder beats do not carry it over.",
+      "fix": "One shared helper beside VoiceSlots.HandOverStart: before the change, collect the automations of the beats that go or move, with their start in the bar, and the text when it is only the name the app wrote (SoundChangeSpot.IsOurText); after it, put each on the beat that starts at that time now, or on the nearest earlier beat of the bar. Call it in ClearBarsCommand, UseEmptySpaceCommand, SetLengthCommand.Redivide and RetrogradeCommand, and use it for the paste of R2-B11-001. Undo works through the snapshots as today. Tests: a sound change on bar 2, then each of the four commands; SoundCarrier.ReadSoundsAtBarStarts is the same before and after, the name above the bar stays, and Undo gives the same bytes.",
+      "question": {
+        "text": "Should Clear bar keep a sound change that stands at the start of the bar?",
+        "options": ["Keep it, only the notes go", "Remove it with the notes"],
+        "chosen": "Keep it, only the notes go",
+        "why": "The change is for all bars that follow, and it has its own command to take it off.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R3-D02-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Let ring switched off in Details, or by Remove overlap, still shows on the page and in the piano roll",
+      "problem": "When you switch Let ring off with the Technique list in Details, or with Remove overlap, the note stops ringing, but the 'let ring' line stays above the music and the piano roll goes on showing the mark. It looks as if the command did not work. A second click in Details only switches it on again. The line goes away only after the song is saved and opened again.",
+      "proof": "alphaTab keeps let ring twice, on the note and on the beat. Beat.Finish sets the beat's mark when a note has it and never takes it off, and LetRingEffectInfo.ShouldCreateGlyph draws the line from beat.IsLetRing. src/GuitarProWizard.Core/Editing/NoteMarkCommand.cs:13 (NoteFlag.LetRing) changes only the note; it is used by the Technique list of Details (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:246). src/GuitarProWizard.Core/Editing/RemoveOverlapCommand.cs:39-43 (RemoveOverlapCommand.Apply) also changes only the note. The roll shows note or beat (src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs:115). Three other commands clear the beat's mark too, so the rule is known: src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:64-69 (the key Ctrl+U and the roll), src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs:71-75 and src/GuitarProWizard.Core/Editing/StrumCommand.cs:108. The tests look only at the note: tests/GuitarProWizard.Tests/Editing/RemoveOverlapCommandTests.cs:49.",
+      "how_to_see": "Click a note, open Technique in Details and choose Let ring: the line appears above the note. Choose it again: Details shows it off, the line stays. The same after Remove overlap on notes with let ring.",
+      "root_cause": "The mark is stored in two places and two commands clear only one of them.",
+      "fix": "One small helper, taken from RollTechniqueCommand, that switches let ring off for given notes of a beat: note marks off, beat mark off, and the mark set on the other notes of the beat when it came from the beat. Use it in NoteFlag.LetRing, RemoveOverlapCommand, RollTechniqueCommand and ClearTechniquesCommand. Tests in NoteMarkCommandTests and RemoveOverlapCommandTests: on, then off; note.IsLetRing and note.Beat.IsLetRing are both false; in a chord where another note keeps let ring the beat keeps it; Undo puts both back."
+    },
+    {
+      "id": "R3-D02-004",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Merge voices into chords drops the texts, chord names, lyrics and beat techniques of the joined voice without a word",
+      "problem": "Merge voices into chords moves the notes of voices 2 to 4 onto the notes of voice 1. Whatever belongs to the whole beat of the joined voice is thrown away: its text, chord name and lyrics, tremolo picking, whammy bar, tapping, slap, pop, pick stroke, strum, fade and crescendo. A tremolo-picked second voice becomes plain notes. The message only counts notes that could not be joined, so the loss is not noticed.",
+      "proof": "src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:102-108 (MergeVoicesCommand.JoinBar) moves only the notes to the partner beat and then replaces the joined beat by RestLike (src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:140-150), a new rest with only length, tuplet, id and dynamics. Nothing copies or counts the other marks. CanJoin (src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:117-128) keeps back only grace notes and linked notes, so a beat with such marks is joined. The warning at src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:156-158 speaks only of beats that stay. docs/manual/guide.md:641 says that notes at the same time become chords and that what cannot be joined is named. The tests join plain notes only (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceTrackTests.cs:141). The piano roll carries the marks of a beat with its notes through src/GuitarProWizard.Core/Editing/PianoRoll/BeatEffects.cs:38, so a way to do it exists.",
+      "how_to_see": "Write quarter notes in voice 1 and quarter notes on another string in voice 2. Give a note of voice 2 tremolo picking and a text. Select the bar and run Merge voices into chords: the note is in the chord, the tremolo picking and the text are gone, and no message appears.",
+      "root_cause": "The command treats a beat as its notes only; what belongs to the beat has no place in the join and is not reported.",
+      "fix": "In JoinBar, before the notes move, give the partner beat each of these marks that it does not have itself: text, chord id (same staff, so it stays valid), lyrics, crescendo, and the beat techniques through the roll's BeatEffects. When the partner has a different one of its own, do not join the beat; let it stay in its voice and be named in the existing warning. Tests in Stage3VoiceTrackTests: a voice 2 beat with text, chord name, lyric and tremolo picking joins a plain voice 1 beat and all four are on it after a save; with a different text on voice 1 the beat stays and the message names the bar; Undo gives the same bytes."
+    }
+  ]
+}

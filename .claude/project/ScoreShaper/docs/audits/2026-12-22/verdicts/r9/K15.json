@@ -1,0 +1,34 @@
+{
+ "id": "K15",
+ "round": "r9",
+ "verdicts": {
+  "R9-K15-001": {
+   "verdict": "confirmed",
+   "why": "True in the code: MakePitch names only the octave box, and AddRow gives the row's name only to the first control when it has none, so in the lists the note boxes stay without a name and the first one gets the name of the row. No kept finding names MakePitch. Stays 'likely': that a ComboBox without AutomationProperties.Name is read by its value only is what WPF does by itself. One line repairs all three tools."
+  },
+  "R9-K15-002": {
+   "verdict": "confirmed",
+   "why": "Counted again over all XAML files: exactly these seven (EditorView.xaml:583, TunerWindow.xaml:35, MyScalesWindow.xaml:24, AudioView.xaml:242, FilterListBox.xaml:38, PianoRollView.xaml:65 and :95). In WPF every Control, so also a plain ItemsControl, can take the focus and is a tab stop unless told otherwise; that is documented, the silence of the screen reader has to be heard live. R1-U09-020 is about table cells. F6 (FocusFirstControl) uses MoveFocus(First), so today it lands on the empty frame of the track strip and afterwards on its first button. Build it before or with SS-QB-C14-B12 (R1-C14-013 with R1-U09-006), which moves the keyboard to the first button of the Keys and Off scale boxes: without this it would land on the frame. ADD TO SS-QB7-C14-C01 (R7-H20-004): 'The new list of the Off scale box must not be a Tab stop of its own: IsTabStop False on the ItemsControl and on the ScrollViewer in its new template (R9-K15-002).'"
+  },
+  "R9-K15-003": {
+   "verdict": "confirmed",
+   "why": "True in the code: the tooltip and the grey line are on the row's panel, and a StackPanel or DockPanel has no automation peer. FrameworkElementAutomationPeer takes the help text from AutomationProperties.HelpText of the control itself, else from the control's own ToolTip (documented WPF behaviour), so nothing reaches the box; needs a live check. Not a duplicate: R6-G15-006 sets the help text for tick boxes only, R1-C18-005 is about the rows of the settings page. Build it with SS-QB6-C14-C03 (R6-G15-006), in the same method."
+  },
+  "R9-K15-004": {
+   "verdict": "changed",
+   "title": "Nine windows with fields or lists open without the keyboard in any of them, the other windows put it in the first one",
+   "problem": "New song, Add track, Parts, My scales, Tempo changes, Chord box, Keyboard shortcuts and all tool windows can be used with the keys at once. Tuning, Kit map, Song check, Find scale of selection, Chord library, Tuner, Export, Print and Export as audio give the keyboard to none of their fields when they open. You most likely have to press Tab first, and a screen reader says only the title. In Find scale of selection, Chord library and Song check, which are lists to pick from, picking a line is the first thing one wants to do.",
+   "fix": "On Loaded put the keyboard on the first field or list: the string count or first string in Tuning, the grid in Kit map, the first line in Find scale of selection, the root in Chord library, the chosen mode in Tuner, the first tick box in Print and Export, the first field in Export as audio. Choose the first line of a list only when nothing runs by that; in Song check only move the keyboard to the first row without choosing it, because a chosen row jumps to its bar. Test in Stage2WindowRulesTests: every window with a field or list sets a first focus.",
+   "why": "The nine windows are right: no Focus call and no FocusedElement in any of them; the ones named as good have one. Not in a kept finding. Changed in two words: 'all the others' was too strong (About and the Log window have no first focus either, but no field), and what the arrow keys do when the keyboard rests on the window itself depends on WPF, so that part has to be seen live. In Song check a chosen line jumps to its bar, so the first line there must get the keyboard without being chosen. Found while reading MainWindow.xaml.cs for the second job: ADD TO SS-QB-C18-C01 (R1-C18-015): 'The same check for the preset list on the Start page (OnPresetSearchKeyDown, OnPresetListKeyDown and OnPresetItemClick in src/GuitarProWizard.App/MainWindow.xaml.cs): Esc and choosing a preset close the list while the keyboard is in it and give the keyboard to nothing. Put it back on PresetButton, as FilterListBox does with its Opener; look live first.'"
+  },
+  "R9-K15-005": {
+   "verdict": "confirmed",
+   "why": "True: AudioView.xaml:61 puts the sentence on a Border, which has no automation peer in WPF, so it is never read; the TextBlocks in it are. R3-D11-004 is the same kind of fault elsewhere, and neither its fix nor its test reaches this place. The name is bound and changes with the step, so it does not go against the rule of R1-C14-007 about fixed names. The fix is right as long as the result and the time are taken out of the reader's view, else they are read twice."
+  },
+  "R9-K15-006": {
+   "verdict": "confirmed",
+   "why": "True: the click handlers of + and - in ToolDialog.Slots.cs test the limit and have no else, no tooltip and no IsEnabled. The state must also be set where the boxes are filled from a saved setting (Write), not only after a click. The + is the control of the row that gets the first focus: when it is grey at the limit, give the focus to the first box instead. The focus rule is the one of R3-U09-003."
+  }
+ },
+ "extra": []
+}

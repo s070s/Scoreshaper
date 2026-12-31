@@ -1,0 +1,392 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C13-C03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.68183686425,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 2,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T14:57:52Z",
+      "last_error": null,
+      "resume_note": "All four parts are still open (looked at 2026-12-27): RollOtherTracksPainter uses the automatic colour, EditorViewModel drops the clipboard with the keys at Close, PianoRollViewModel.MidiInput returns without a reset while the roll is hidden, SongLookups.SongsKey ignores what is in the folder."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "a67777e6",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:09Z",
+      "updated_at": "2026-12-27T15:32:32Z",
+      "completed_at": "2026-12-27T15:32:32Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "a67777e6"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: The colour you give a track does not show in the piano roll while another track is active; Copied music is gone when you close t…",
+    "objective": "R1-C11-007: One function that gives a track its colour in the roll (the chosen colour, else the automatic one by its place), used by the paint input, RollOtherTracksPainter and SwatchOf. Test: with a chosen colour for track 1 and track 2 active, the painter's colour for track 1 is the chosen one. R1-C13-006: Keep the clipboard in a field of EditorViewModel that EditorKeyActions reads and writes, so it lives as long as the app. Test: copy, close, show another song, paste. R1-VC13-003: In HandleMidiEvent reset midiEntry and stop chordTimer when the roll is not shown, as the score does, and listen to MidiInputHub.DeviceLost all the time (reset there, then show the idle status). Test: press a key, hide the roll, let go, show it: no key is held; the same after a lost device. R2-U02-004: When the page opens, scan the folder in the background (this is quick, the songs are not opened) and compare the list of paths, sizes and dates with the one of the finished reading; read again only when it differs, best only the new and changed files. The same for the first song of the Tracks page. Put the comparison into a small Core class and test it: same folder gives no new reading; a file added, removed or changed gives one.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C11-007, R1-C13-006, R1-VC13-003, R2-U02-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOtherTracksPainter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Tracks.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C11-007 (low, functional): Colour in the track menu gives a track one of eight colours, and the guide says it shows in the track's notes in the piano roll. The roll uses it only for the active track. The track list beside the roll and the faint notes of the other tracks keep the automatic colours. A track you made pink turns green when you go to another track, and the list never shows pink. An automatic colour can also be the one you gave to another track. Fix: One function that gives a track its colour in the roll (the chosen colour, else the automatic one by its place), used by the paint input, RollOtherTracksPainter and SwatchOf. Test: with a chosen colour for track 1 and track 2 active, the painter's colour for track 1 is the chosen one."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-C13-006 (low, functional): You copy bars in one song, close it and open another song. Paste then says \"Copy or cut some music first.\", although the guide says the copy is kept while you open another song. It works only when you open the second song without closing the first. In the piano roll, Paste can then put in an older copy made in the roll. Fix: Keep the clipboard in a field of EditorViewModel that EditorKeyActions reads and writes, so it lives as long as the app. Test: copy, close, show another song, paste."
+      },
+      {
+        "id": "FR-003",
+        "description": "R1-VC13-003 (low, functional): The status line of the roll names the chord you hold. If the keyboard is unplugged while a key is down, or the roll is hidden (F3) before the key is let go, the roll goes on thinking that key is held. From then on the chord name is wrong: hold only E and G and it says a C chord. It ends only when keyboard entry is switched, a take is started or another song is opened. Fix: In HandleMidiEvent reset midiEntry and stop chordTimer when the roll is not shown, as the score does, and listen to MidiInputHub.DeviceLost all the time (reset there, then show the idle status). Test: press a key, hide the roll, let go, show it: no key is held; the same after a lost device."
+      },
+      {
+        "id": "FR-004",
+        "description": "R2-U02-004 (low, functional): The user opens the filters in All settings and sees 'Tunings and keys found in 1,200 songs.' He copies 200 new songs into the same folder, some in a tuning he did not have before, and opens the page again. It still says 1,200 songs, and the new tuning is not in the list. Nothing says that the list is old and no button reads it again. He thinks that no song has the tuning. The Tracks page goes on showing the tracks of a song that is no longer the first one, or no longer there. Fix: When the page opens, scan the folder in the background (this is quick, the songs are not opened) and compare the list of paths, sizes and dates with the one of the finished reading; read again only when it differs, best only the new and changed files. The same for the first song of the Tracks page. Put the comparison into a small Core class and test it: same folder gives no new reading; a file added, removed or changed gives one."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C11-007: One function that gives a track its colour in the roll (the chosen colour, else the automatic one by its place), used by the paint input, RollOtherTracksPainter and SwatchOf. Test: with a chosen colour for track 1 and track 2 active, the painter's colour for track 1 is the chosen one. R1-C13-006: Keep the clipboard in a field of EditorViewModel that EditorKeyActions reads and writes, so it lives as long as the app. Test: copy, close, show another song, paste. R1-VC13-003: In HandleMidiEvent reset midiEntry and stop chordTimer when the roll is not shown, as the score does, and listen to MidiInputHub.DeviceLost all the time (reset there, then show the idle status). Test: press a key, hide the roll, let go, show it: no key is held; the same after a lost device. R2-U02-004: When the page opens, scan the folder in the background (this is quick, the songs are not opened) and compare the list of paths, sizes and dates with the one of the finished reading; read again only when it differs, best only the new and changed files. The same for the first song of the Tracks page. Put the comparison into a small Core class and test it: same folder gives no new reading; a file added, removed or changed gives one."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-C11-007: The chosen track colour was added to the active track only; the other two places still ask the automatic palette.",
+      "Root cause R1-C13-006: The copy lives in an object that belongs to one open song.",
+      "Root cause R1-VC13-003: The roll's list of held keys misses the two places where a key can be let go unheard.",
+      "Root cause R2-U02-004: A finished reading is kept under the folder's name, not under what is in the folder.",
+      "Proof R1-C11-007: Only the active track's colour comes from TrackColours (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:592). The faint notes take the colour by the track's place (src/GuitarProWizard.Core/Editing/PianoRoll/RollOtherTracksPainter.cs:54, src/GuitarProWizard.Core/Editing/PianoRoll/RollOtherTracksPainter.cs:73), and so does the mark in the track list (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Tracks.cs:42). The guide promises the colour in the track's notes in the roll (docs/manual/guide.md:344) and says that the list shows the track's colour in the roll (docs/manual/guide.md:1901).",
+      "Proof R1-C13-006: Opening a song takes the copy over from the old one (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1437, keys?.Clipboard), but closing sets keys to null (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1048), so there is nothing to take over. Paste is refused at src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:289. The piano roll keeps its own last copy, which it uses when the Editor has none (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:89 and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:96). Guide: docs/manual/guide.md:542.",
+      "Proof R1-VC13-003: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:116 returns while the roll is hidden, before the key let go reaches midiEntry (:123), and does not reset it. For an unplugged keyboard the roll listens only while it records (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:89, :144). midiEntry is reset only at src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:239 and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:87. The name is made from all keys that count as held (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:184). The score does both resets (src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:95 and OnMidiKeyboardLost).",
+      "Proof R2-U02-004: src/GuitarProWizard.App/ViewModels/SongLookups.cs:137 (SongsKey) builds the key from the folder path, the subfolder switch and the file types only. src/GuitarProWizard.App/ViewModels/SongLookups.cs:163 (ReadWhatThePageNeeds) does not read again while this key is the same, and line 308 takes the finished reading from finishedReadings, even after another folder was chosen in between. Line 158 does the same for the tracks of the first song. The comment at line 21 says the values are kept for the session, but nothing compares them with the folder and no text tells the user. R1-C13-002 is about a reading that was stopped; its fix does not make a finished reading start again. No test uses SongLookups.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Other findings named here: R1-C13-002 = task SS-QB-C13-B02 (All settings: once the reading of tunings, keys or tracks was stopped, it never starts again); R1-U10-006 = task SS-QB-C01-B11 (A song that is only in OneDrive's cloud is called missing or protected when there is no internet, and is downloaded without a word when there is).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C11-007: (R10-L24-003; goes before the plan where the two differ) RollPaintInput.TrackColour of the active track stays as it is: the chosen colour, or null when none was chosen, so the note colour and the two colours for the hands stay. The function with the automatic colour is only for the faint notes of the other tracks and for the mark in the track list. RollOtherTracksPainter does not know the tracks of the song, so the paint input gets the chosen colours of all tracks as one more list. Tests: an active piano track without a chosen colour has LeftHand below middle C and Note above it, as today; a chosen colour of the active track covers both, as today.",
+      "R1-C11-007: (R13-P23-005; goes before the plan where the two differ) Run PianoRollOtherTracksTests too, because this class tests the code that changes here.",
+      "R2-U02-004: (R13-U10-001) FoundValuesReader leaves out a song that cannot be read without counting it (FoundValuesReader.AddSong), and the finished text counts all files (SongLookups.cs:339). When the drive goes away during the reading, the page therefore says that tunings and keys were found in all songs, and keeps that short list until the folder changes. Count the songs that could not be read and say it: Tunings and keys found in 900 of 1,200 songs; 300 could not be read. A reading with songs that could not be read is not kept as finished, so the page reads those songs again when it is opened again. Test: a reader that fails for one of three files gives the count 2 of 3.",
+      "R2-U02-004: (R15-U10-001) When the page is opened again, read only the songs that could not be read, the new ones and the changed ones, and add them to the kept answer; one damaged song must not make the page read the whole folder at each opening. Songs that R1-U10-006 leaves out because they are only in the cloud are named in the same sentence, not in a second one: Tunings and keys found in 900 of 1,200 songs; 288 are only in the cloud, 12 could not be read. Build the sentence in one small Core function from the three numbers; it is one sentence without advice, because it also stands in both open lists and is read aloud. Tests: nothing left out gives the sentence of today; 0, 1 and many for each of the two numbers; a second reading opens only the song that failed before, and when it can be read now its key is added."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C11-007 no longer happens. How to see it: Give track 1 the colour Pink, show the roll with tracks 1 and 2 shown, and click track 2 in the list: the notes of track 1 are green, and its mark in the list is green too. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C13-006 no longer happens. How to see it: Copy two bars, choose File, Close, open another song, press Ctrl+V. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-VC13-003 no longer happens. How to see it: Piano roll on screen, MIDI keyboard on: hold C, press F3, let go, press F3 again. Hold E and G: the status line names a C chord. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-U02-004 no longer happens. How to see it: Open All settings on the page with the filters and wait for 'Tunings and keys found in ... songs.' Close it, copy a song with another tuning into the songs folder, open the page again: the number and the list are the same as before. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorKeysTests|FullyQualifiedName~PianoRollOtherTracksTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

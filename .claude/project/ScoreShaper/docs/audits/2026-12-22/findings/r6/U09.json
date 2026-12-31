@@ -1,0 +1,111 @@
+{
+  "id": "U09",
+  "round": "r6",
+  "checked": [
+    "The four songs of the journey were read from their bytes: place 942 Rivers Of Nihil - The Silent Life.gp5, 71 Alpha Wolf - Nail Biter.gp5, 362 Dream Theater - Strange Deja Vu.gp4, 653 Meshuggah - Organic Shadows (ver 2 by raelthelamb).gp5: tracks, tunings, meters, tempo, sections, notes, marks, empty bars",
+    "Every sentence the spoken cursor can make (SpokenCursor.cs), held against the notes and marks of these songs",
+    "Opening, moving by beat and by bar, previous and next section, Go to with names and numbers of these songs",
+    "Typing a note, a length and a rest into the empty bars of old Guitar Pro songs, from the file reader to the note entry, the bar check and Fill with rests",
+    "Saving a .gp4 or .gp5 song from the Editor (a new .gp file is asked for) and what is spoken then",
+    "All 879 .gp3, .gp4 and .gp5 files and all 201 .gp files of the input folder were counted for empty bars; the 879 old files also for uneven tuplets, grace notes, repeated section names and section names that are numbers"
+  ],
+  "already_known": [
+    "R1-U09-001",
+    "R1-U09-002",
+    "R1-U09-003",
+    "R2-B05-009",
+    "R4-U09-003",
+    "R6-G06-006",
+    "R1-C18-006",
+    "R1-C14-007",
+    "R6-G08-001",
+    "R2-B13-001",
+    "R1-C08-007",
+    "R5-F03-006",
+    "R1-VU04-001",
+    "R2-U09-002"
+  ],
+  "not_checked": [
+    "What a real screen reader says and how fast it follows the moves (needs the running app)",
+    "The four songs hold no repeats and no texts on beats, so those were followed in the code only",
+    "The sound of Play from the cursor in these songs"
+  ],
+  "findings": [
+    {
+      "id": "R6-U09-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Typing into an empty bar of a Guitar Pro song puts only one note in each bar: the next note lands in the next bar and the bar stays too short",
+      "problem": "In most Guitar Pro songs, a bar in which an instrument does not play holds nothing, not even a rest. ScoreShaper treats such a bar as one quarter note long. In 'The Silent Life' go to bar 9 of Lead Guitar 1 and type four quarter notes: they land in bars 9, 10, 11 and 12, one in each, and not together in bar 9. Each of these bars is then too short, and no place is left in it for a second note until you use Fill with rests. Nothing is said. A blind user also hears 'quarter of empty space' for a whole empty bar. This is the normal way to add a part to a song: 568 of the 879 old Guitar Pro songs in the input folder have such bars, about 164,000 bars in all, and 25 of the 201 newer .gp songs have them too.",
+      "proof": "The Guitar Pro readers give an empty bar one empty beat, nearly always a quarter: alphaTab GpifParser.cs:2998-3003 (a voice written as -1) and Gp3To5Importer.cs:568-633 (ReadBeat keeps the empty beat with the short length in the file). src/GuitarProWizard.Core/Loading/ScoreReader.cs:100-114 (Import) and src/GuitarProWizard.Core/Editing/EditorScreen.cs:49 (EditorScreen) do not change it. src/GuitarProWizard.Core/Editing/NoteEntry.cs:412-426 (Enter) sees empty space and runs UseEmptySpaceCommand; src/GuitarProWizard.Core/Editing/RhythmCommands.cs:599 (SpaceTicks) and :616 (Change) count only the ticks of the empty beats that are there, 960 of 3840, so after a quarter nothing is left (:632). src/GuitarProWizard.Core/Editing/EditorCursor.cs:103-109 (NextBeat) then goes to the next bar, because the voice has one beat. A half note is made longer by NoteEntry.cs:444-447 and is alone in its bar too. The bar check refuses only bars that are too long (src/GuitarProWizard.Core/Editing/BarRules.cs:213-217, CheckLength). Before the first note no other way helps: Rest and Clear bar are refused with 'This bar is empty: place a note first.' (RhythmCommands.cs:208 and :661), and Fill with rests with 'No selected bar has room for more rests.' (src/GuitarProWizard.Core/Editing/FillRestsCommand.cs:30), because BarRules.cs:202 leaves out empty voices. The spoken words are made at src/GuitarProWizard.Core/Editing/SpokenCursor.cs:28-31. The tests of typing into empty space (tests/GuitarProWizard.Tests/Editing/NoteEntryTests.cs:645-744) use only space made by Delete, which has the full length. The program already tells the two cases apart: src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:32 (BarRebuild.IsUnused). R5-F06-002 is about a pickup bar emptied by Clear bar, and R2-B05-001 about selecting; neither changes this.",
+      "how_to_see": "Open Rivers Of Nihil - The Silent Life.gp5, track Lead Guitar 1, go to bar 9, length quarter, type 5, 7, 5, 7 with a short wait between them. Bars 9 to 12 hold one quarter note each. The same in Alpha Wolf - Nail Biter.gp5, track Lead 2, bar 1.",
+      "root_cause": "The short stand-in beat that the file readers put into an empty bar is taken for real empty space of that length.",
+      "fix": "In UseEmptySpaceCommand (SpaceTicks and Change) use the length of the bar as the space when BarRebuild.IsUnused is true for the voice, so the first note gets its length and the rest of the bar stays empty space that can be typed into. Read the bar length before the beats are taken out, and never use less than the stand-in beat (a pickup bar can give 0). Let Rest on such a bar use the same command and not refuse. In SpokenCursor.Sentence say 'empty bar' for such a voice. Tests in NoteEntryTests with a 4/4 and a 6/8 bar whose voice holds one empty quarter: four quarters stay in the bar; a half note leaves half a bar of empty space; an eighth leaves the rest; a letter and a drum hit do the same; one Undo gives the bar back; save and reopen keep the notes. Test in EditorCursorTests for the sentence."
+    },
+    {
+      "id": "R6-U09-002",
+      "area": "accessibility",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Playing marks are never spoken: palm mute, bend, slide, hammer-on, harmonic, vibrato, slap and all others",
+      "problem": "A blind musician who follows a song with the arrow keys hears bar, beat, string, fret, length and note name, but never how the note is played. In 'The Silent Life', bar 13 of Rhythm Guitar 1 has eight chords: seven are palm muted and the fourth is bent. All eight are read as the same plain note. In that track 1,193 of 3,368 notes have at least one mark that is not spoken, in Lead Guitar 3 it is 82 of 139. After putting a palm mute or a bend on a note, the reader cannot tell whether it is there. Words written above the music and chord names are not spoken either.",
+      "proof": "src/GuitarProWizard.Core/Editing/SpokenCursor.cs:19-65 (Sentence) uses only the place, note.Fret, the length and the note name; it reads no mark of the note or the beat, no beat.Text and no chord name. It is the only text that speaks when the cursor moves (src/GuitarProWizard.App/EditorView.xaml:678). The Details panel is no way out: its Technique row knows four marks (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:225, R6-G08-001). R4-U09-003 adds only held notes, dead notes and the size of a chord. Read from the files: The Silent Life, Bass: 121 hammer-ons or pull-offs, 51 slapped and 39 popped notes, 2 harmonics; Strange Deja Vu, Guitar, bar 68: a whammy bar and three harmonics; Organic Shadows, Guitar Solo, bars 97 to 103: hammer-ons, vibrato and taps. The guide gives the spoken cursor as the way to follow the music (docs/manual/guide.md:380).",
+      "how_to_see": "Open Rivers Of Nihil - The Silent Life.gp5, track Rhythm Guitar 1, bar 13, and press Right with a screen reader on: the bent fourth chord sounds like the palm-muted ones around it.",
+      "root_cause": "The sentence was made for the place and the pitch only.",
+      "fix": "Add the marks at the end of the sentence, after the name and the extras of R4-U09-003, in the words of the Technique menu and only when they are there: 'Bar 13, beat 2, string 5, fret 7, eighth note, C sharp, bend'. Then the text on the beat ('text: slowly') and the chord name. Take the marks from the same list as the fix of R6-G08-001, so the panel and the voice know the same marks. A note without marks stays word for word as now. Tests: one note for each mark of the list, a note with two marks, a beat with a text and one with a chord name. Add one example to the guide.",
+      "question": {
+        "text": "Should the spoken sentence also name the playing marks of a note?",
+        "options": [
+          "Yes, at the end and only when there are any",
+          "Only on a key press",
+          "No, keep the fixed sentence"
+        ],
+        "chosen": "Yes, at the end and only when there are any",
+        "why": "Decision E4-0468 fixed the words for a plain note, and these stay the same. The marks come last, so a user who moves on quickly is not held up.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R6-U09-003",
+      "area": "accessibility",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The screen reader never says the section, a new time signature, a new tempo or a repeat when you enter a bar",
+      "problem": "A blind user moves through 'Strange Deja Vu' and is not told that bar 19 changes from 4/4 to 7/4, although the time signature changes 18 times in this song. The tempo changes and repeat signs are silent too. In 'Organic Shadows' the 19 section names are never spoken: Ctrl+Alt+Right jumps to the next section but says only 'Bar 5, beat 1, ...', and Go to with 'Part 2b' does not say which section was found. Sighted users see all of this above the music. Without it the user does not know where in the song they are, or why a bar is longer.",
+      "proof": "src/GuitarProWizard.Core/Editing/SpokenCursor.cs:26 (Sentence) starts with bar and beat and takes nothing else from the bar. src/GuitarProWizard.Core/Editing/EditorGoTo.cs:79-84 (GoToBar), used by both Run and Step, returns success without a sentence, so the cursor sentence is all that is heard (src/GuitarProWizard.App/EditorView.xaml:678). The section, time signature and tempo are shown in the Details panel and the tempo text, which do not announce themselves, and the Section and Tempo lines read out only their label (src/GuitarProWizard.App/EditorView.xaml:724 and :329, R1-C14-007). R1-U09-003 is about track, voice, modes and selection, not about the bar. Read from the files: Strange Deja Vu has new time signatures at bars 19, 22, 23, 44, 47, 48, 51, 52, 76, 77, 96, 97, 102, 103, 106, 107, 115 and 116; The Silent Life goes to 7/8 at bar 84, 6/8 at 85 and 4/4 at 141.",
+      "how_to_see": "Open Dream Theater - Strange Deja Vu.gp4 with a screen reader on and press Right from bar 18 into bar 19: no word about 7/4. Open Meshuggah - Organic Shadows (ver 2 by raelthelamb).gp5 and press Ctrl+Alt+Right: the section name is not spoken.",
+      "root_cause": "The spoken sentence describes the beat only and leaves out what is written at the bar.",
+      "fix": "In SpokenCursor.Sentence, when the cursor is on the first beat of a bar, add right after the bar number what begins there: the section (SectionMarker letter and name), the time signature when it differs from the bar before, a tempo change, a repeat start, and the number of an ending: 'Bar 19, 7/4, beat 1, ...', 'Bar 37, Chorus, beat 1, ...'. Say a repeat end on the last beat of its bar. The sentence needs no memory for this. Bars without anything new stay word for word as now. Do it together with R1-U09-001 and R6-U09-002. Tests: a bar with each of these, one with a section and a new time signature, a plain bar, and the sentence after Go to and after next section. Add an example to the guide."
+    },
+    {
+      "id": "R6-U09-004",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The spoken cursor reads sextuplets and other uneven groups as plain notes, and a grace note as a real thirty-second note",
+      "problem": "Only triplets are named as such. In bar 20 of the bass of 'The Silent Life' six notes share one beat, and each is read as 'sixteenth note', although only four sixteenths fit into a beat. In bar 8 of the same track the small grace note before the first note is read as 'fret 7, thirty-second note', like a note of its own. A blind user learns a wrong rhythm and cannot make the bar add up. 313 of the 879 old Guitar Pro songs in the input folder have such uneven groups, and 529 have grace notes.",
+      "proof": "src/GuitarProWizard.Core/Editing/SpokenCursor.cs:85-86 (LengthWords) adds a word only for TupletNumerator 3 and TupletDenominator 2; 5:4, 6:4, 7:4 and all others get the plain length word. The method never looks at beat.GraceType; alphaTab makes a grace note a beat of its own with the length thirty-second (Gp3To5Importer.cs:1342-1346, ReadGrace). R1-U09-002 counts the notes inside a beat, which helps to tell neighbours apart, but it does not name the group or the grace note.",
+      "how_to_see": "Open Rivers Of Nihil - The Silent Life.gp5, track Bass, bar 20: the six quick notes on beat 3 are read as 'sixteenth note'. In bar 8 the first thing read is 'fret 7, thirty-second note'.",
+      "root_cause": "LengthWords knows one kind of tuplet and no grace notes.",
+      "fix": "In LengthWords name the groups by their number: 5 'quintuplet', 6 'sextuplet', 7 'septuplet', any other '9 in the time of 8'; 3:2 stays 'triplet'. For a beat with a GraceType other than None say 'grace note' in place of the length and 'note'. Tests in EditorCursorTests for 5:4, 6:4, 7:4, 9:8, a triplet as now, and a grace note before a quarter note."
+    },
+    {
+      "id": "R6-U09-005",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Go to reaches only the first section of a name, and a section whose name is a number cannot be reached at all",
+      "problem": "Most songs have several sections with the same name. In 'Nail Biter' the Chorus stands at bars 45 and 102, but Go to with 'Chorus' always goes to bar 45. If you are there already, nothing moves and nothing is said, as if the key did not work. In 'Organic Shadows' a section is called '5' (bar 130). Go to with 5 goes to bar 5 without a word, although the guide says that the box takes the name of a marker. 328 of the 879 old Guitar Pro songs in the input folder repeat a section name; 4 have a number as a name. Next section reaches these places, one section at a time.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorGoTo.cs:54-57 (FindSection) takes the first match in the song and does not look at the cursor. :36 and :43 (Run) take every text of digits as a bar number and never look for a section with that name. :79-84 (GoToBar) reports success without a sentence, and the spoken text stays the same when the cursor is in that bar already, so nothing is announced. Guide: docs/manual/guide.md:618-619. tests/GuitarProWizard.Tests/Editing/Stage2/SectionGoToTests.cs:28-34 has no repeated name and no name that is a number.",
+      "how_to_see": "Alpha Wolf - Nail Biter.gp5: Ctrl+G, Chorus, Enter, and once more the same: the cursor stays in bar 45. Meshuggah - Organic Shadows (ver 2 by raelthelamb).gp5: Ctrl+G, 5, Enter: bar 5, not bar 130.",
+      "root_cause": "The search always starts at the beginning of the song and gives up on names when the text is a number.",
+      "fix": "In FindSection take the first match after the cursor's bar and go on from the start of the song when there is none, separately for letter, whole name and part of a name, so the same text again goes to the next Chorus. A number stays a bar number (the common case); when a section has exactly that name too, say so after the jump: 'Bar 5. The section 5 is at bar 130.' Tests: the same name twice goes to the first, the second and the first again; a single section stays; a number that is also a section name gives the sentence. One sentence in the guide."
+    }
+  ]
+}

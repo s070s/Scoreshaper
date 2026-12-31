@@ -1,0 +1,60 @@
+{
+  "id": "L02",
+  "round": "r10",
+  "verdicts": {
+    "R10-L02-001": {
+      "verdict": "changed",
+      "severity": "medium",
+      "problem": "When a natural harmonic is held with a tie, Keep the sound gives it a new place on the new strings, and it keeps its pitch. The held part follows to the new fret but not to the new kind of harmonic. ScoreShaper then takes the held part for a note of its own, finds another pitch and refuses the whole track: 'A note in bar 71 would not sound right, so nothing was changed.' Nothing would sound wrong, no question offers Keep the frets, and the musician cannot see what is wrong with that bar. In the real songs this happens on 158 tracks for half a step down: on 99 the held part has no harmonic sign of its own in the file, on 58 it has one. For a whole step down it is 146 tracks and for an added low string 179. Process retunes the same tracks without trouble. Change instrument also says 'nothing was changed' twice.",
+      "root_cause": "The check of the sound asks every written note for its own pitch, but a tied note sounds as the first note of the tie; and the placing gives a held part the new fret of the first note but leaves its old harmonic sign.",
+      "fix": "In SetTuningCommand.Apply compare what is heard: MusicReader.TieStart(note).RealValue before and after, together with R2-U06-003, which changes the same line. In StringPlacer.PlacementOn a tied note that has a harmonic sign of its own takes the new kind and value of the held note's place, not only its fret; a tied note without a sign stays without one. Build it with R7-U06-002 and R9-U06-002, which change the same methods and also want one kind on every part of a held harmonic. In ChangeInstrumentCommand.Apply add ' Nothing was changed.' only when the inner sentence does not say so already. Tests in TuningCommandTests: a natural harmonic on fret 4 of the G string tied to the next beat and over the bar line, once with and once without a sign on the held part, half a step down, a whole step down and with a capo: it succeeds, the harmonic keeps its pitch, the tie stays, the held part with a sign has the same kind and value as the first, undo gives the same file; one test for Change instrument that the sentence comes once.",
+      "why": "True, but only half of the cause was seen. Followed on Motorcycle Driver, track 3, bar 71: G string 55 to 54, 83 is 29 above it, no natural place, so artificial on fret 1 (54 + 1 + 28); the tied note has no sign: 55 instead of 59, refused at TuningCommands.cs:79. Recount: of the 158 tracks 99 (81 songs) have a held part without a sign, 58 (39 songs) one with its own natural sign and 1 a sign only on the held part; 16 more tracks are refused for a muted note (R2-U06-003). For the 58 StringPlacer.cs:351 keeps 'its own harmonic marks', so the held part stays a natural harmonic while the first note becomes an artificial one: the first fix would let the change through, but the tab and the staff would show two kinds and two pitches in one held note. The batch writes that today too, because PitchVerifier asks the start of the tie only. My count from the files alone (held natural harmonic without a sign whose string has no natural place half a step lower) gives 128 tracks in 103 songs, of which some are refused earlier for another reason, which fits the 99. With both parts of the fix no track is left refused for a sound that is right. Medium: the change is refused with an untrue reason and no way out, on 1 of 40 tracks. Undo: Revert and Undo put copies of all beats back and LinkTies joins the held note again; only a tie over a beat in between is lost, also after a refusal, which is R1-C06-013."
+    },
+    "R10-L02-002": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "In RefretCommand.PlanBeats look at the whole beat after its new places are chosen, by whatever search chose them (PlaceChord today, PlaceVoice of R6-U08-001 later). Take the frets of the notes that stay (tied notes, harmonics, notes that are not selected) and of the moved notes, without open strings and muted notes. When the stretch is more than four frets and more than it was before, the beat stays and its notes are counted as staying. Before that try the beat once more with the hand at the middle of the frets that stay, held inside the fret area, and take that place when it passes. Build it after R2-B15-002 and R6-U08-001, in the same method. Add to docs/manual/guide.md:1171 that a chord with a held note or a harmonic moves only when it stays playable. Tests in TrackToolsRefretTests, with one beat and with several beats selected: fret 14 on string 4 beside a tied fret 12 on string 5, area 5 to 9, goes to fret 9 on string 3 and not to fret 5; the same with area 5 to 8 stays and is counted; frets 9 and 7 with the lower one tied, area 5 to 9, stays as it is; a chord with a tied open string still moves; a chord without a held note moves as today; one undo step.",
+      "why": "True. The owner's rule for Refret (E4-0436: notes move only where every note fits; E4-0437: a note that cannot move stays and the tool says how many) does not ask for a torn chord, and the guide says that a beat moves only when all its selected notes fit. Followed on An Infinite Regression, track 1, bar 11, beat 5: 64 on fret 14 beside the held fret 12; open string 1 is outside the area, then fret 5 on string 2 costs 2, the same as fret 9 on string 3, and the first one found wins: frets 5 and 12. RefretCommand.cs:94 takes only the strings of the notes that stay, never their frets. Own recount in every tenth bar with my own search: frets 5 to 9 move a part of a chord 613 times, 166 of these go from at most four frets to more and 91 to more than six; frets 12 to 17 tear 597. R6-U08-001 does not repair it: PlaceVoice gets only the free strings of each beat, so a fix inside PlanBeat alone, as first written, would be passed by as soon as Refret uses PlaceVoice for more than one beat; the check after the search holds for both. The first test of the auditor (area 5 to 9 stays) was wrong by its own rule, because fret 9 on string 3 is free and close to the held fret 12."
+    },
+    "R10-L02-003": {
+      "verdict": "duplicate",
+      "duplicate_of": "R10-L01-002",
+      "why": "True (RefretCommand.cs:104 takes the RealValue of an x as a pitch to place; Winter Dreams, track 3, bar 49, beat 4: x on 7, 7, 5 of strings 4 to 6 with frets 0 to 4 go to strings 3, 4 and 5), but it is the same missing rule in the Editor's second planner. The repair of R10-L01-002 now names Refret, with the rule for the string range and the three tests of this finding."
+    },
+    "R10-L02-004": {
+      "verdict": "duplicate",
+      "duplicate_of": "R10-L01-006",
+      "why": "True (StringPlacer.cs:67 and :378, TabPlanner.FretCost), but one cause and one helper with R10-L01-006. That finding now names all three places, with the numbers for the capo and for Refret and the tests of this one."
+    },
+    "R10-L02-005": {
+      "verdict": "confirmed",
+      "why": "RefretCommand.cs:67 and :76 add to one number, and NothingMoved (:136) says 'inside that string range and fret area' as soon as it is not 0. Real bar followed: You Shook Me All Night Long, track 1, bar 111: fret 5 tied to fret 5, first settings, stayed = 2, moved = 0. Own count: in 6,897 of 64,132 bars (every tenth bar) all notes are held or harmonics, close to the 6,760. The guide names ties and harmonics as notes that stay, the message does not. A beat that stays because it would become too wide (R10-L02-002) counts under 'found no place'. Low is right; R5-F05-004 covers tracks without strings only."
+    },
+    "R10-L02-006": {
+      "verdict": "confirmed",
+      "why": "TrackCommands.cs:75-80 never asks for IsDead, TrackRanges.cs:168 and :187 do. In Waves, track 1, bar 1, beat 2 is an x on the open string tuned to 37, below 40. Own recount: for Guitar the first note outside the range is a muted one on 89 tracks in 69 songs, exactly as reported. With R1-U06-003 built the Sound list no longer asks CheckRange for a track with notes, so the repair then matters for Change instrument; its test for another guitar sound stays right. After it the x on a string that goes away is placed by StringPlacer on the nearest fret (:357) and R2-U06-003 lets it pass. Undo is not touched, because a refused change writes nothing. Low."
+    }
+  },
+  "extra": [
+    {
+      "id": "R10-VL02-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A new tuning, a capo and Change instrument change only the upper staff of a track with two tab staves, without a word",
+      "problem": "Some Guitar Pro songs write a keyboard or strings part on two staves that both have tab. The Tuning window, the capo and Change instrument then work on the upper staff only. The lower staff keeps its old strings and capo, and no message says so. With Keep the frets the upper half sounds in the new tuning and the lower half in the old one, so the two halves no longer fit together. Change instrument gives the whole track the new sound, but half of it stays on the old strings. In the real songs 37 tracks in 12 songs have two tab staves, and on 33 of them both staves hold notes.",
+      "proof": "src/GuitarProWizard.Core/Editing/TuningCommands.cs:56 (SetTuningCommand.Apply), :109 (Check), :97 (Undo) and :312 (SetCapoCommand.Apply) take Staves[0]; src/GuitarProWizard.Core/Editing/TuningWindowState.cs:26 shows the strings of Staves[0]; src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:54 and :70 change Staves[0], while TrackLayout.CheckRange (src/GuitarProWizard.Core/Editing/TrackCommands.cs:75) reads the notes of all staves and the program belongs to the whole track. No result names the other staff. The planned repair of R1-C09-006 gives the cursor a staff number and uses it in Details, but not in these commands: after it, Details would show the tuning of the lower staff, and Change would then change the upper one. R1-C03-011 repairs Retune of the batch only, R5-F05-003 only empty tracks. Worked example: 'Queensrÿche - I Will Remember (ver 2 by Growlnutz).gp', track 9: upper staff E standard with 99 notes, lower staff a five-string bass tuning with 50 notes; capo 2 with Keep the frets raises the 99 notes by two half steps and leaves the 50.",
+      "how_to_see": "Open 'Dream Theater - Scarred (ver 4 by Khashoggi).gp', put the cursor on track 10 (Strings), open the Tuning window, set every string a whole step lower, choose Keep the frets and press Apply: only the upper staff has the new tuning.",
+      "root_cause": "The commands were written for tracks with one staff; tunings belong to a staff.",
+      "fix": "Build it after R1-C09-006, which gives the cursor a staff. SetTuningCommand and SetCapoCommand get a staff number, used in Apply, Check, CheckStrings and Undo; TuningWindowState, the capo field and the tuning tool pass the staff of the cursor, and the window's title says 'upper staff' or 'lower staff' when the track has more than one staff with strings. ChangeInstrumentCommand runs SetTuningCommand for every staff with strings, takes all back when one refuses, and moves the written octave of each. Tests in TuningCommandTests with a track of two tab staves: a new tuning on the lower staff changes that staff only, one undo step; the capo the same; Change instrument changes both staves, and a note on the lower staff that does not fit refuses the whole change and leaves the song as it was.",
+      "question": {
+        "text": "Should a new tuning or capo on a track with two tab staves change both staves or the one with the cursor?",
+        "options": ["Only the staff with the cursor, named in the window", "Both staves"],
+        "chosen": "Only the staff with the cursor, named in the window",
+        "why": "Four of the 37 tracks have a different tuning on each staff, so one tuning for both would be wrong there, and the batch repair (R1-C03-011) also plans per staff.",
+        "owner_question": false
+      }
+    }
+  ]
+}

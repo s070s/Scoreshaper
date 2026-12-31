@@ -1,0 +1,53 @@
+[
+ {
+  "id": "SS-PERF-MEMORY",
+  "title": "Perf: memory budgets and no leaks",
+  "status": "todo",
+  "objective": "Keep memory within its budgets and stop growth: library run peak 1.5 GB (1 GB if the reader is merged, 2.2 GB accepted if not), the Editor 500 MB, the biggest song under 600 MB, and +10% at most over 50 opens.",
+  "fr": [
+   "Release and order follow SS-PERF (PG-0001).",
+   "The full suite runs once at the end of the item in SS-PERF.",
+   "The library-run figure is met by the reader or accepted at 2.2 GB (stop rule in SS-PERF)."
+  ],
+  "ac": [
+   {
+    "description": "All SS-PERF-MEM-* subtasks are done",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Every memory budget is met or accepted, in the final table",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "This parent closes after SS-PERF-RDR-DECIDE",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled by the parent: depends_on SS-AU-STAGE2 (PG-0001); closes first after SS-PERF-RDR-DECIDE (PF-0360).",
+   "Settled PF-0026: Is the 500 MB library-run budget kept as written? → Replace it with 1.5 GB peak for the library run",
+   "Settled PF-0027: If the reader is built, what memory figure should hold it? → Under 1 GB peak on every preset",
+   "Settled PF-0028: Is the memory figure the working set or the managed heap? → Working set peak, as in the existing table",
+   "Settled PF-0029: Does the library-run budget apply to the command line tool, the app, or both? → Both, with the command line tool as the strict one",
+   "Settled PF-0031: Is the Editor budget of 500 MB with the 1000-bar song kept? → Keep it, it passes at 456 MB",
+   "Settled PF-0032: What growth limit applies to opening and closing 50 songs (+8% now)? → Keep +10% as the limit",
+   "Settled PF-0033: Should memory also be judged on the biggest single song? → Yes: the biggest .gp (379 KB) peaks under 600 MB",
+   "Settled PF-0385: Does the memory budget include the sound output (synth) memory? → Yes, the working set as a whole",
+   "Settled PF-0386: Is the peak during open (3.7 GB after four opens without compaction) part of the budget? → Yes: the peak after any number of opens stays under 1.5 GB",
+   "Out PF-0261: Should memory be shown to the user (a status number)? → No, never",
+   "Out PF-0262: Does a low-memory warning exist? → No new warning; out-of-memory gives the plain open error"
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-MEM-EDITOR",
+   "SS-PERF-MEM-UNDO",
+   "SS-PERF-MEM-CLOSE",
+   "SS-PERF-MEM-ROLL",
+   "SS-PERF-MEM-TAKE",
+   "SS-PERF-MEM-LIBRARY",
+   "SS-PERF-MEM-GUARD"
+  ],
+  "order": 1229.962,
+  "owner_required": false
+ }
+]

@@ -1,0 +1,58 @@
+{
+  "id": "U10",
+  "round": "r6",
+  "checked": [
+    "The four songs of the journey, read from their bytes: place 1055 Testament - Electric Crown.gp4 (225 bars, 6 tracks, E flat tuning, tempo 165, meters 2/4, 4/4 and 6/4), 184 Black Sabbath - Hand Of Doom (ver 4 by tiendaonline.ch).gpx (125 bars, 4 tracks, tempo 86 and 135, eight repeats, one with alternate endings), 475 Guns N' Roses - Estranged (ver 2).gp4 (209 bars, 8 tracks, ten sections, two of them named Bridge), 766 Nightwish - Devil And The Deep Dark Ocean.gp4 (200 bars, 6 tracks, 5/4 in bars 125 to 156)",
+    "The songs on a USB stick: the stick itself as songs folder, the save folder made from it, the scan, the song count, the notices of Preview and Process, the files panel, file times on FAT32 and exFAT, drives without a Recycle Bin. What .NET 10.0.16 answers for a drive and for a network share was tried with a small PowerShell call that only reads",
+    "File and folder names: a name with a dot in it (the Hand Of Doom song) at every place in src that takes an ending off or puts one on, names cut to 60 letters, long paths, names made from Greek and accented letters",
+    "A run stopped at the third song, on paper: the order of the songs, parts already written, the words for stopped songs, a second Process with Skip, the register of Also across songs",
+    "An open copy in Guitar Pro: reading a locked file, saving over it, the sentences shown",
+    "A crash in the Editor and the recovery: writing of the backup copies, the question at the next start, Restore of a .gp4, .gpx and a new song, Save after it, and what is kept beside the song (parts, colours, pitch ranges)",
+    "Every place in src that reads a typed number, for a comma and for a point under Greek settings: New song, side panel, Tempo window, Tempo changes, backing audio, tool windows, settings",
+    "The window at 1366 x 768 at 125% (about 1093 x 566 units) and the fixed sizes of all windows in the XAML files"
+  ],
+  "already_known": [
+    "R1-C01-002",
+    "R1-C01-013",
+    "R1-C02-008",
+    "R1-C09-010",
+    "R1-C14-004",
+    "R1-C17-001",
+    "R1-C17-005",
+    "R1-C18-018",
+    "R1-U10-004",
+    "R1-U10-005",
+    "R1-U10-008",
+    "R1-U10-009",
+    "R1-U10-010",
+    "R2-B14-007",
+    "R2-B16-003",
+    "R2-U03-006",
+    "R2-U10-001",
+    "R3-U02-002",
+    "R3-U10-003",
+    "R5-U02-002"
+  ],
+  "not_checked": [
+    "The app was not started: how the windows really look at 1366 x 768 at 125%, and the real speed on a slow laptop, were judged from the XAML and the code only",
+    "No real USB stick and no Greek Windows were used. The answer for a drive was measured on the three fixed drives of this PC and on this PC's own network share; a removable drive goes through the same Windows call",
+    "How the repeats and alternate endings of Hand Of Doom are cut and written out was not followed bar by bar",
+    "The two Bridge sections of Estranged in file names, the families of its piano tracks with a guitar tuning, and the frets above 24 in the pitch changes were not followed to the end"
+  ],
+  "findings": [
+    {
+      "id": "R6-U10-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A whole drive, such as a USB stick E:\\, or a network share as songs folder never finds a song",
+      "problem": "The user keeps the four songs on a USB stick and chooses the stick itself, E:\\, as the songs folder. The guide names this very case and says which save folder it gets. The save folder is filled in correctly, but the card then says 'No songs found in this folder', although the songs lie there. Songs in folders on the stick are not found either. Preview and Process make nothing, and the Editor's files panel shows none of the songs. The same happens with every drive letter, also one given to a network disk, and with the top of a network share. The words send the user to look at the file types, while the real cause is that ScoreShaper cannot read the top of a drive.",
+      "proof": "1) src/GuitarProWizard.Core/Loading/SourceScanner.cs:42 (Scan) asks RealFolder for each folder before it reads any file in it. 2) src/GuitarProWizard.Core/Loading/SourceScanner.cs:116 (RealFolder) calls DirectoryInfo.ResolveLinkTarget. For the top of a drive .NET throws DirectoryNotFoundException. Tried on this PC with .NET 10.0.16: C:\\, D:\\ and E:\\ all exist (Directory.Exists gives True) and all three throw 'Could not find a part of the path'; the share \\\\localhost\\C$ throws too, with and without the last backslash; C:\\Users gives no error. 3) That error is an IOException, so src/GuitarProWizard.Core/Loading/SourceScanner.cs:53-55 only notes the folder as unreadable. AddMatchingFiles (line 47) and AddSubfolders (line 50) are never reached, so the list stays empty. 4) The check before it lets the drive through: src/GuitarProWizard.Core/Settings/SettingsValidator.cs (CheckInputFolder) only asks Directory.Exists. 5) src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:521 passes null for the unreadable folders, so line 525 shows 'No songs found in this folder. ScoreShaper reads ...'. Only after Preview or Process does src/GuitarProWizard.Core/Batch/BatchProcessor.cs:518 add '1 folder(s) could not be opened, so their songs were left out: E:\\', next to the same 'No songs found' notice (line 547). 6) src/GuitarProWizard.Core/Editing/EditorFiles.cs:47 (Find) uses the same scan for the files panel, and so do the tuning and key lists (src/GuitarProWizard.App/ViewModels/SongLookups.cs:238 and :332). 7) It is meant to work: docs/manual/guide.md:43 describes the save folder 'for a whole drive such as E:\\', and tests/GuitarProWizard.Tests/Settings/DefaultSaveFolderTests.cs:23 pins it. No test scans the top of a drive. R3-D07-001 is about the same function but another fault (songs read twice), and its fix, which follows the path 'from the drive on', would meet this error too.",
+      "how_to_see": "Copy some songs to a USB stick, not into a folder. On the Start page choose the stick itself (E:\\) as songs folder. The save folder becomes E:\\ScoreShaper results, and the card says 'No songs found in this folder'. Put the same songs into E:\\Songs and choose that folder: they are found.",
+      "root_cause": "The question where a folder link leads is asked for the top of a drive too, where .NET answers with an error instead of 'no link', and the scan takes that error for a folder that cannot be opened.",
+      "fix": "In SourceScanner.RealFolder do not ask for a link when the folder is the top of a drive or share (its full path equals Path.GetPathRoot, compared without the last backslash): return the folder itself, since it is no link. Build the RealPath of R3-D07-001 on the same rule. Let the song count pass a list for unreadable folders and say 'This folder could not be opened' when the songs folder itself is in it, so a real reading problem is never called 'No songs found'. Tests in Core: RealFolder, made visible to the tests, gives the top of the system drive back without an error; a scan of a drive letter made for the test with 'subst' on a temporary folder finds a song at the top and one in a folder below it, if such a drive shows the error before the fix.",
+      "open_task": null
+    }
+  ]
+}

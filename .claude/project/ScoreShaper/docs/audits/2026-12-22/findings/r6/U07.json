@@ -1,0 +1,72 @@
+{
+  "id": "U07",
+  "round": "r6",
+  "checked": [
+    "The four songs at the places 716, 1007, 136 and 427, read from their bytes: Metallica - To Live Is To Die (ver 3).gp4 (258 bars, 8 tracks, tempo 53, 106 and 114, bars in 4/4, 3/4 and 2/4), Sybreed - Aeon.gp5 (86 bars, 938 thirty-second beats, grace notes with bends, repeats), Arch Enemy - Dead Eyes See No Future.gp3 (152 bars, 11 tracks, tempo 147 and 140) and Foo Fighters-The Pretender-05-17-2026.gp (96 bars, 11 tracks, string quartet, ties)",
+    "Opening them in the piano roll: how the notes, ties, dead notes, grace notes, triplets, tempo marks, meters and sections of these songs are read and shown",
+    "Selecting eight bars with the ruler, a box and Ctrl+A; moving them with the mouse and the arrow keys; copying with Shift and a drag, Ctrl+C and Ctrl+V, also into the other song (RollGestures, RollKeyEdits, RollOperations, RollChangeCommand, VoiceLayout, LayoutPlanner, LayoutWriter)",
+    "How loud each moved note is afterwards, worked out for every stretch of eight bars of all tracks of the four songs",
+    "Quantize and Humanize with their windows, preview lines and refusals, on the 32nds, triplets and grace notes of these songs",
+    "The velocity lane (stems, lines, painting, typed values, copy and paste of lane values) and the velocity tools (set, change, ramp, compress)",
+    "Export selection MIDI: the three choices, the refusals, the song that is built, the bars cut before and after it, and the suggested file name",
+    "Export as audio: the whole song, selected bars with repeats, a file for each track, file names, files that are there already, stop, tail and the level of the mix",
+    "Undo of a roll change, of Quantize, Humanize and velocity changes, and Compare with another song afterwards"
+  ],
+  "already_known": [
+    "R1-C10-001",
+    "R1-C10-003",
+    "R1-C10-004",
+    "R1-C10-006",
+    "R1-C10-007",
+    "R1-C06-002",
+    "R1-C06-013",
+    "R1-C11-004",
+    "R1-C13-006",
+    "R1-U07-001",
+    "R1-U07-005",
+    "R1-U07-006",
+    "R2-B03-011",
+    "R2-B11-008",
+    "R2-U04-006",
+    "R2-U08-003",
+    "R4-E17-001",
+    "R4-U07-001",
+    "R5-F03-006",
+    "R5-U05-004",
+    "R6-G01-002",
+    "R6-G03-001",
+    "R6-G03-002",
+    "R6-G16-002",
+    "R6-G17-001"
+  ],
+  "not_checked": [
+    "How the songs sound and look, and how long the changes take on this PC (nothing was started; read only)",
+    "How a music program reads the exported MIDI and WAV files; only the content of the files was worked out from the code"
+  ],
+  "findings": [
+    {
+      "id": "R6-U07-001",
+      "area": "sound",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Moving a passage in the piano roll mixes up its loudness: soft notes become loud and loud notes soft",
+      "problem": "Select some bars in the piano roll and move them a little to the left or right, for example one grid step with the Right key. A note that lands where another selected note stood before takes over the loudness of that old note, although that note has moved away too. A note that lands on a place that was free keeps its own loudness. So a beat with soft and loud hits comes out with the loudness in the wrong places, and nothing says so. In the drums of 'Dead Eyes See No Future', moving bars 16 to 23 by one sixteenth changes the loudness of 100 of the 144 hits. It is heard in Play and goes into the MIDI, WAV and Guitar Pro files. Notes that have an exact velocity, such as notes changed in the velocity lane, are not affected.",
+      "proof": "1. Right and Shift+Right, or a drag, give each moved note without a velocity: src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:197 (MovedNote) and src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:180 (MovedNote). 2. src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:353 (PlanAddition) remembers the right loudness of the moved note. 3. RollChangeCommand.cs:183 and 260-271 (StartsWithNotes) collect every tick where a beat with notes starts before the change, also the beats whose notes are all in the removals, that is, the ones being moved. 4. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:244-247 (StyleFor) builds the new beat at such a tick from a copy of the old beat, with the old beat's dynamic. 5. RollChangeCommand.cs:437 (SetPlacedAndDynamics) writes the remembered loudness only when the tick is not in that collection, so here it is skipped. 6. src/GuitarProWizard.Core/Editing/BarRules.cs:32 (Finish) runs alphaTab's Beat.Finish, which sets note.Dynamics = beat.Dynamics for every note of the beat. src/GuitarProWizard.Core/Editing/NoteFilter.cs:291 (VelocityOf) and the MIDI writer then read that value. Real values: input/Arch Enemy - Dead Eyes See No Future.gp3, track Daniel Erlandsson, bar 16: tick 480 cymbal and kick mp (63), tick 720 kick f (95), tick 960 cymbal and snare mp (63). One sixteenth later (240 ticks) the cymbal and kick stand on tick 720 and play at 95, and the kick stands on tick 960 and plays at 63. Worked out with a small script over all stretches of eight bars without grace notes or triplets: 100 of 144 hits change in bars 16 to 23. In the guitar track 'Dave Grohl | Gibson DG-335 l Clean Guitar' of Foo Fighters-The Pretender-05-17-2026.gp, bars 44 to 51 moved by one quarter change 89 of 149 notes. The test Move_ANoteOntoABeatWithNotes_LeavesThatBeatsDynamicAlone (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollChangeCommandTests.cs) covers only a beat that keeps notes of its own.",
+      "how_to_see": "Open 'Arch Enemy - Dead Eyes See No Future.gp3', choose the track Daniel Erlandsson and show the piano roll with the velocity lane. Set the grid step to 1/16, drag along the ruler over bars 16 to 23 and press Right once. The heights in the velocity lane no longer belong to the same hits: in bar 16 the kick that was loud is soft, and the cymbal and kick before it are loud.",
+      "root_cause": "The check 'does this place already have a beat with its own loudness' looks at the song before the change and does not leave out the notes that the change takes away.",
+      "fix": "In RollChangeCommand collect only the starts of beats that keep at least one note after the removals, so that a beat whose notes have all gone takes the dynamic of the notes that move there. Every roll tool that goes through this command (move, reverse order, stretch, nudge, snap) is then right too. In LayoutWriter.TickMarkOffsets do not count a change of loudness at a beat whose notes are gone, so that rests and long notes are not cut there. Tests: in a bar with the dynamics p, f, p, f on eighths move all notes by one eighth and by one sixteenth, on a drum track and on a guitar track; every note keeps its velocity, a note moved onto a beat that keeps notes still takes that beat's dynamic, and Undo gives the same bytes as before.",
+      "open_task": null,
+      "question": {
+        "text": "When notes are moved in the piano roll, should their loudness move with them or stay at the place in the bar?",
+        "options": [
+          "The loudness moves with the notes",
+          "The loudness stays at the place in the bar"
+        ],
+        "chosen": "The loudness moves with the notes",
+        "why": "This is what every music program does, and it already happens here for notes with an exact velocity and for notes that land on a free place. The line in PIANO-ROLL-SPEC.md that dynamics stay at their time goes further than the owner's answer BR-GB47, which is only about chord names.",
+        "owner_question": false
+      }
+    }
+  ]
+}

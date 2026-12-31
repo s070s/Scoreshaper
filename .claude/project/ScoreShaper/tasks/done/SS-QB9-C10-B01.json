@@ -1,0 +1,318 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB9-C10-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.4524260665,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T13:14:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "58aa1291",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T09:40:53Z",
+      "updated_at": "2026-12-26T14:29:33Z",
+      "completed_at": "2026-12-26T14:29:33Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "58aa1291"
+  },
+  "task": {
+    "title": "Fix R9-K01-001: Exact timing nudge that puts a late note back on the beat writes it a 1/64 before the beat, and refuses it on the first beat of the song",
+    "objective": "R9-K01-001: One helper in RollOperationSupport that gives the new written start of a moved note, used by NudgedNote (whole note and start only) and by RollGestures.MovedNote when snapping is off. It compares two places: (a) the old written start, (b) the old written start plus the move, rounded to a 64th as LayoutPlanner.OnGrid does. It takes the one that lies nearer to the new sounding start; when both are equally near, the old one. A move of whole 64ths of a note without an offset stays as today, and so does a swung note that moves by a beat, which keeps its swing as an offset. All notes of one beat take the same choice, made for the note of the beat with the smallest offset, so a strummed chord stays one chord. When only the start moves, the written end stays where it was. Build it after R4-E15-004 and beside its helper. Tests in PianoRollEditCommandTests: an offset of +50 nudged by -50 on beat 2 and on beat 1 of the song gives a note on the beat without exact values; -40 nudged by +40 the same; Exact position 2.2.0 for a note that is 40 late is written on 2.2.0; a swung note (offset 153) moved by a quarter keeps 153; a strummed chord nudged by 20 stays one beat; a drag with snapping off by the same amounts; the test with 7 ticks stays.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-K01-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollEditCommandTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R9-K01-001 (medium, functional): A note that was recorded, imported or moved by a small time can sound a little after the beat, while the score shows it on the beat. Exact timing nudge is the tool to put it right. When you nudge it back by just that time, it sounds on the beat again, but the score now shows it one 1/64 note too early, with tied pieces and tiny rests around it. On the first beat of the song the tool refuses, with the words that the note starts outside the bars, although it would sound exactly at the start. The same happens when you type the exact place where the note should be, and when you drag a late note with snapping off. A Guitar Pro save does not keep the exact time, so there the note also plays too early. Fix: One helper in RollOperationSupport that gives the new written start of a moved note, used by NudgedNote (whole note and start only) and by RollGestures.MovedNote when snapping is off. It compares two places: (a) the old written start, (b) the old written start plus the move, rounded to a 64th as LayoutPlanner.OnGrid does. It takes the one that lies nearer to the new sounding start; when both are equally near, the old one. A move of whole 64ths of a note without an offset stays as today, and so does a swung note that moves by a beat, which keeps its swing as an offset. All notes of one beat take the same choice, made for the note of the beat with the smallest offset, so a strummed chord stays one chord. When only the start moves, the written end stays where it was. Build it after R4-E15-004 and beside its helper. Tests in PianoRollEditCommandTests: an offset of +50 nudged by -50 on beat 2 and on beat 1 of the song gives a note on the beat without exact values; -40 nudged by +40 the same; Exact position 2.2.0 for a note that is 40 late is written on 2.2.0; a swung note (offset 153) moved by a quarter keeps 153; a strummed chord nudged by 20 stays one beat; a drag with snapping off by the same amounts; the test with 7 ticks stays."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R9-K01-001: One helper in RollOperationSupport that gives the new written start of a moved note, used by NudgedNote (whole note and start only) and by RollGestures.MovedNote when snapping is off. It compares two places: (a) the old written start, (b) the old written start plus the move, rounded to a 64th as LayoutPlanner.OnGrid does. It takes the one that lies nearer to the new sounding start; when both are equally near, the old one. A move of whole 64ths of a note without an offset stays as today, and so does a swung note that moves by a beat, which keeps its swing as an offset. All notes of one beat take the same choice, made for the note of the beat with the smallest offset, so a strummed chord stays one chord. When only the start moves, the written end stays where it was. Build it after R4-E15-004 and beside its helper. Tests in PianoRollEditCommandTests: an offset of +50 nudged by -50 on beat 2 and on beat 1 of the song gives a note on the beat without exact values; -40 nudged by +40 the same; Exact position 2.2.0 for a note that is 40 late is written on 2.2.0; a swung note (offset 153) moved by a quarter keeps 153; a strummed chord nudged by 20 stays one beat; a drag with snapping off by the same amounts; the test with 7 ticks stays."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R9-K01-001: The written place, which stands on the grid already, is moved by an odd number of ticks and rounded again, without looking at the timing offset the note had.",
+      "Proof R9-K01-001: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:216 (NudgedNote) moves the written start by the same ticks as the sounding start. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:330 (OnGrid) then rounds that written start to the nearest 64th (60 ticks), and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:828 (AddBeatNote) keeps the difference to the sound as a new offset. Worked out: written 960, sounds 1010 (50 late), nudge -50: written start 910, 910 / 60 = 15.17, rounded 900; the sound is at 960. So the note is written at 900 with an offset of +60, instead of at 960 with none. Every offset of 31 ticks (16 ms at 120 beats per minute) or more that is taken back gives this. On the first beat: written 0, sounds 50, nudge -50. src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:106 (NudgeBy) lets it pass, because the sound is at 0, not before the song; the written start -50 is rounded to -60, and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:343 (BuildBeats) refuses: 'The note ... starts outside bars 1 to 2, so it cannot be written there.' Exact position goes the same way: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:142 (NudgeTo) hands over the place minus the sounding start. A note written at 3840 that sounds at 3880 and is sent to 4800 gets the written start 4760, which becomes 4740. A drag with snapping off has the same sum: src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:531 (the free move) and src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:180 (MovedNote). Where such offsets come from: a recorded take keeps the exact start beside the written one (src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:117). The one test of the amount starts from a note without an offset and moves it by 7 ticks, which the rounding hides (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollEditCommandTests.cs:424). R4-E15-004 is the sister fault for lengths and for resize, cut, Legato and Join; its list and its helper do not name the nudge or the move. R5-F17-003 is about Stretch.",
+      "Other findings named here: R4-E15-004 = task SS-QB-C10-B20 (Resizing, cutting or Legato on a note that sounds a little early or late writes a crooked rhythm in the score); R5-F17-003 = task SS-QB5-C10-C01 (Stretch to tempo does not stretch the fine timing of the notes, so humanized or hand-placed notes sound further off, or closer to the beat, than before).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R9-K01-001: (R11-M20-002; goes before the plan where the two differ) Exact position of the whole note or of the start has a rule of its own, because the two places of the plan give 4740 in the example of the test and not 4800. When the chosen place is a whole 64th, as OnGrid counts them, the earliest selected note is written on the chosen place, without an offset. All other selected notes move their written start by the same distance as the written start of this note (the chosen place minus its old written start) and their sound by the move as now, so the notes keep their written distances and a chord stays one beat. When the chosen place is not a whole 64th, the rule with the two places stays. Tests: written 3840, sounds 3880, sent to 4800: written 4800, no exact value; a second selected note written 4800 that sounds 4800 is then written 5760 and sounds 5720; a chord of one late and one exact note stays one beat; a swung note sent to a place that is not a whole 64th keeps its offset."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R9-K01-001 no longer happens. How to see it: New song in 4/4, a quarter note on beat 2, piano roll. Select it, Shift+A, Unit Ticks, Amount 25, OK, and once more: the note sounds 50 ticks late and is still written on beat 2. Now Shift+A with -50. The note sounds on beat 2, but the score shows it a 1/64 before beat 2, tied over the beat. Do the same with a note on beat 1 of bar 1: the last step is refused. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollEditCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

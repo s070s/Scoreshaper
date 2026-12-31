@@ -1,0 +1,68 @@
+{
+  "id": "P20",
+  "round": "r13",
+  "checked": [
+    "All not_checked lines of round 12 and what its checkers left open were collected with a script (131 points). Points that need the running app, Guitar Pro, MuseScore or other programs' files, and points that other lanes of this round do, were set aside. The rest was worked off as far as reading and small scripts over the 1,162 real songs allow.",
+    "N14.62, the loop in Retrograde.Layout that may never end: settled, it is real (R13-P20-001). The layout was copied step by step from the C# and run over all songs, and three real places were followed through the C# by hand. All other loops of this kind in Core, App and the audio add-on were read: none of them can stand still in the same way.",
+    "N18.77, scale names of older versions: the scale table has the same 42 names in all versions from 2.5.0 to 2.10.0, so no stored name was lost. No finding.",
+    "U04.111, songs that arrive while the Editor is open: settled, they are not shown (R13-P20-002).",
+    "N12.52, notes entered one by one from a MIDI keyboard (MidiKeyEntry, EnterPlayedKeysCommand): the length is the one of the length box, and the swing sign is not touched. Nothing new.",
+    "N08.37, code called from the window files: the four converters (CountUnitConverter, ParagraphConverter, ShowWhenPageConverter, StepStateTextConverter) were read. Nothing new.",
+    "N18.78, what the mouse hits in the piano roll and the rows of a drum track (RollHitTest, RollDrumRows). Nothing new.",
+    "N05.22, the window code that was only searched before: chord box, tuning, new track, templates, mixer, overview strip, track colours. Nothing new.",
+    "N07.34, reading and writing the backing audio entries, its waveform and its place in the song. Nothing new.",
+    "N11.49 and N12.53, export of the piano roll as MIDI, move and copy to other tracks, import of a MIDI file: every fault seen there is known.",
+    "Riffs across songs, Skip same music, leaving out repeats, Select by criteria: read in full. Every fault seen is known.",
+    "Unusual values in real songs (tracks up to 20, 4 to 8 strings, capo -1 and 12, odd groups such as 7:4, 9:8, 11:8, 13:8, 14:10, port and bank numbers) were counted and compared with the places that use them. Only known faults."
+  ],
+  "already_known": [
+    "R1-C02-001, R1-C02-002, R1-C06-002, R1-C06-013, R1-C10-007, R1-C10-010, R1-C10-014",
+    "R2-B09-001, R2-B14-003, R2-U07-002, R3-D03-006",
+    "R4-E03-001, R4-E17-001, R4-U07-001 (more than 16 MIDI channels; the number that is cut in the Editor's playback has the same cause)",
+    "R6-G17-001, R7-H07-006, R9-K02-003, R9-K09-001",
+    "R9-VK01-001 (same rounding cause as R13-P20-001, but it knows only the refusal, not the freeze)",
+    "R11-VU06-001, R12-N06-001 (capo -1), R12-VN02-001 (ornaments), R12-VN02-002 (note heads), R12-VN16-001",
+    "R13-P13-002 (the Recent group only; R13-P20-002 is about the folders)"
+  ],
+  "not_checked": [
+    "Nothing was run. The freeze is followed through the code and counted with a copy of the rule; it was not seen in the app. How fast the memory fills was not measured.",
+    "All open points of round 12 that need the running app, a screen reader, the sound, printing, Guitar Pro 5 or 8, MuseScore or files made by other programs.",
+    "N05.22, the rest: the text tab writer, the painting of the piano roll, Repitcher and StringPlacer were not read in full.",
+    "N08.37, the rest: bindings and command parameters in the window files were not checked one by one.",
+    "N11.48: rows of held drum hits in the piano roll were read, but the cases left out in round 12 were not counted again.",
+    "N03.13: whether the MIDI library keeps the running status after a text event was not settled, because its source is not here.",
+    "U05.114: how bends and slides that stay on a piano note are drawn.",
+    "U03.105 and U06.117: whether every note of the four songs can be played on a ukulele or a 7-string, and guitar to bass in full for all songs.",
+    "N19.82: not every caller named in the plans of R11-U02 and R11-U03 was followed."
+  ],
+  "findings": [
+    {
+      "id": "R13-P20-001",
+      "area": "reliability",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Retrograde and Retrograde inversion freeze the Editor when the selected bars hold two or more groups of seven notes",
+      "problem": "Playing a selection backwards can stop ScoreShaper completely. The window no longer answers, there is no Cancel, and the program takes more and more memory until the computer runs short of it. The only way out is to close ScoreShaper by force, and everything since the last automatic copy (every 5 minutes) is gone. It happens when the selection ends with a bar that holds groups of seven notes, such as fast runs in solos, and also contains other bars. In 33 of 1,162 real songs there is at least one stretch of up to six bars where it happens, among them Pantera - Domination, Necrophagist - Seven and Yngwie Malmsteen - Voodoo.",
+      "proof": "src/GuitarProWizard.Core/Editing/Retrograde.cs:189 (Layout) repeats while more than 1 tick of a note is left (TickTolerance = 1, line 18). Line 191 goes on to the next bar only while there is one. When the last bar is full, line 196 takes Math.Min(ticks, 0) = 0, line 197 adds one more empty piece to the list, and nothing changes any more, so the loop has no end and the list grows. AddPieces, which could refuse, is called only after the loop (line 202). How the last bar gets full too early: the room of each bar is the sum of alphaTab's note lengths (line 181), and alphaTab cuts the length of a note in a group to whole ticks (AlphaTab.Midi/MidiUtils.cs:65-68, ApplyTuplet): a sixteenth in 7:4 is 137, so seven of them are 959 and not 960. At each bar line line 191 throws away a rest of up to 1 tick. Worked case, from beat 4 of a bar of quarter notes over two such bars to a 4/4 bar with a group of seven on beat 1 and on beat 4: the rooms are 960, 3840, 3840 and 3838. Backwards, the first bar takes one group (959) and loses 1 tick, the second loses 1 tick, the third fits, the fourth has room for 958 when the last quarter of 960 comes, so 2 ticks are left and no room. Real places: Pantera - Domination (ver 4 by dreamworld4321).gp5, track 4, bars 68 to 71 (rooms 1920, 3840, 3840, 3838); Necrophagist - Seven (ver 3 by TomasVerdugo).gp5, track 2, bar 24 beat 2 to bar 28; Yngwie Malmsteen - Voodoo.gp5, track 3, bar 10 beat 4 to bar 15. Callers: src/GuitarProWizard.Core/Editing/EditorTools.cs:208 (Retrograde, Ctrl+Shift+G) and src/GuitarProWizard.Core/Editing/InvertTool.cs:50 (RunRetrograde); both run in the window's own thread. No test uses a group of seven with these tools.",
+      "how_to_see": "Save your work first. Open Pantera - Domination (ver 4 by dreamworld4321).gp5, go to track 4, select bars 68 to 71 in full and press Ctrl+Shift+G. The window stops answering and the memory of ScoreShaper in the Task Manager goes up all the time.",
+      "root_cause": "The layout works with note lengths cut to whole ticks and lets small rests fall away at bar lines, but has no rule for a remainder that finds no room in the last bar.",
+      "fix": "Two steps in Retrograde.Layout. First, use exact lengths for the room of the bars and for the beats, as planned for R9-VK01-001 (TupletTime.ExactDuration), so that groups of seven add up and nothing is lost at bar lines; do both in one change. Second, make the loop safe by itself: when the last bar has no room left and something is still to be placed, stop and refuse with the sentence that exists already, 'A note would be cut at a bar line into a length that cannot be written, so nothing was changed.' Every pass must place something or leave the loop. Tests, with a time limit: the worked case above (a quarter, two bars of quarters, a bar with two 7:4 groups) for Retrograde and for Retrograde inversion gives the notes in reverse order with full bars, and Undo brings back the song; a range whose last bar is too short is refused and nothing is changed.",
+      "open_task": null
+    },
+    {
+      "id": "R13-P20-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A song that is put into the songs folder while the Editor is open does not appear in the files panel, and nothing there reads the folder again",
+      "problem": "You have the Editor open, a friend sends a song, and you save it in your songs folder. Back in ScoreShaper it is not under Your songs, and Find a song does not find it. A song that was deleted or renamed in Windows stays in the list under its old name. The same goes for files that the watch folder makes while you work in the Editor: they are missing under Made by ScoreShaper. The panel has no command to look again and gives no hint. The list is right again only after you go to another page and back, or save, rename or delete a song.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:52 (RefreshAsync) is the only place that reads the folders. It is called from src/GuitarProWizard.App/EditorView.xaml.cs:90 and :489 (the Editor page is shown), src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2093 (after a save) and src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs:108 (after rename or delete). No code in src/GuitarProWizard.App reacts when the window becomes active again, and the watcher of the folder (src/GuitarProWizard.Core/Watching/FolderWatcher.cs) serves the runs only. The search filters what was read last. The guide (docs/manual/guide.md:270) calls the group 'the songs folder' and does not say when it is read. R13-P13-002 is about the remembered answers for Recent songs; its repair looks only at the song just opened.",
+      "how_to_see": "Open the Editor. In the Explorer copy a song into the songs folder. Go back to ScoreShaper: the song is not under Your songs and Find a song does not find it. Click Start and then Editor: now it is there.",
+      "root_cause": "The folders are read when the page is shown and after the app's own changes, never after changes from outside.",
+      "fix": "Read the folders again when ScoreShaper's window becomes active while the Editor is shown, and after each batch of the watch folder. Use the existing EditorFilesViewModel.RefreshAsync, which reads off the window's thread and keeps the search. Build it after R9-K09-001 (a number for each reading, so an old answer cannot replace a new one), start no second reading while one runs, and leave a few seconds between two readings so that a slow network folder is not read again and again. Add one sentence to the guide. Tests for EditorFilesViewModel: refresh, add a file, refresh by the new call, the file is in Your songs and the typed search stays; two calls shortly after one another read once.",
+      "open_task": null
+    }
+  ]
+}

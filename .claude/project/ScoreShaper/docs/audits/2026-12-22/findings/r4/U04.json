@@ -1,0 +1,86 @@
+{
+  "id": "U04",
+  "round": "r4",
+  "checked": [
+    "Guide: open a song, screen, Song check, tracks and panes, select, tools, templates, compare, save, all keys (lines 259-382, 534-812, 1180-1524)",
+    "Own keys: src/GuitarProWizard.Core/Editing/EditorKeys.cs, EditorKeyBindings.cs, EditorKeyOverrides.cs, EditorKeyActions.cs, the key handlers of src/GuitarProWizard.App/EditorView.xaml.cs and ViewModels/EditorViewModel.Actions.cs",
+    "Menu bar, right-click menu and Find a tool: EditorMenuBar.cs, EditorMenu.cs, ToolSearch.cs, ViewModels/EditorViewModel.ToolFinder.cs",
+    "Saved tool settings and Repeat last tool: ToolRunner.cs, ToolTrial.cs, ToolValues.cs, ToolSettingsStore.cs, SavedToolItems.cs, LastToolStore.cs, RepeatLastTool.cs, SongInformationTool.cs",
+    "Selecting: Selection.cs, SelectBy.cs, NoteFilter.cs, PitchSelect.cs, GridSelect.cs, and what happens to a selection when bars or tracks move (EditorScreen.cs, PianoRoll/RollSync.cs, TrackCommands.cs, DuplicateTrackCommand.cs, BarCommands.cs)",
+    "Song check and Fix all: SongCheck.cs, SongCheckWindowState.cs, FixBarLengthsCommand.cs, SongCheckWindow.xaml.cs, ViewModels/EditorViewModel.SongCheck.cs",
+    "Compare: SongCompare.cs, ViewModels/EditorViewModel.Compare.cs, the opening of a song from a link (ViewModels/EditorViewModel.PianoRoll.cs, EditorViewModel.cs)",
+    "Templates: SongTemplates.cs, TemplateStore.cs, NewSongWindow.xaml.cs, Dialogs.cs, EditorSongs.CreateEmpty",
+    "Switching between songs: EditorFilesViewModel.cs, EditorViewModel.Files.cs, RecentSongs.cs"
+  ],
+  "already_known": [
+    "R1-C08-002",
+    "R1-C08-003",
+    "R1-C08-004",
+    "R2-B13-001",
+    "R2-B13-008",
+    "R2-B13-009",
+    "R2-U04-006",
+    "R3-D06-003",
+    "R3-D17-002",
+    "R4-E06-003",
+    "R4-E19-001"
+  ],
+  "not_checked": [
+    "Real speed of a song of 400 bars with 14 tracks: nothing may be run; the slow places that can be seen in the code are known already (R2-B06-001, R2-B06-002)",
+    "The Slots, Pairs and Graph parts of the tool window and the stores of bend presets, remap tables and keyswitch maps were only read at their edges"
+  ],
+  "findings": [
+    {
+      "id": "R4-U04-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a track is moved or deleted the selection and the cursor are on another track's notes, and the same happens with bars while the piano roll was not opened yet",
+      "problem": "Select some notes in track 3 and choose Track, Move up. The track goes up, but the selection stays at place 3 in the list, so the same bars of the neighbour track are now selected. Delete, Transpose or any other tool then changes that track. The cursor stays at place 3 too: choosing Move up a second time moves the neighbour up, which puts your own track back where it was. After Delete track, the notes at the same place in the next track are selected. In the score alone it is the same with bars: select bars 5 and 6 and press Delete bar, and the two bars that moved into their place are selected, so a second press deletes those as well; after Insert bar before, the selection is one bar too early. Once the piano roll has been on screen for the song, the bar case works and only the track case stays.",
+      "proof": "Selected items and the cursor hold the track and bar as numbers (src/GuitarProWizard.Core/Editing/Selection.cs:5-20). After a change EditorScreen.Finish (src/GuitarProWizard.Core/Editing/EditorScreen.cs:711-720) moves only the shown flags with their tracks; Cursor.Refresh (EditorCursor.cs:295-309) only keeps the numbers inside the song, and Selection.Refresh (Selection.cs:303-311) only drops items that no longer exist. MoveTrackCommand (TrackCommands.cs:271-277) swaps the tracks and tells nobody. Move up in the menu uses the cursor's track number (EditorMenu.cs:266 and 296), so the second Move up takes the other track. The selection is put back on its own notes only in RollSync.Run (PianoRoll/RollSync.cs:145-149), and only when the number of bars changed (252-255); a track change never reaches it. RollSync is made at the first paint of the piano roll (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:180-192), and without it EditorScreen.RunSynced goes straight on (EditorScreen.cs:687-690). RunMenu in the window clears nothing (EditorViewModel.cs:960-975). The tests InsertingABarBeforeTheSelection_KeepsTheSelectionOnTheSameNotes and DeletingABarBeforeTheSelection_KeepsTheSelectionOnTheSameNotes (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollSyncTests.cs:455 and 478) show what is wanted; MovingATrack_MovesItsShownFlagWithIt (tests/GuitarProWizard.Tests/Editing/EditorScreenTests.cs:460) does not look at the cursor or the selection.",
+      "how_to_see": "Open a song with four tracks. Click in track 3 and drag over a bar. Track menu, Move up: the marked notes are now those of the track that was above. Track menu, Move up again: the first track is back in its old place. For the bars: open a song, stay in the score, select bars 5 and 6, choose Bar, Delete bar twice: four bars are gone.",
+      "root_cause": "Only the piano roll's keeper puts the selection back on its notes, only for bars, and only once the roll has been shown; for tracks nobody does it, and the cursor never follows its track.",
+      "fix": "Move the class KeptSelection out of RollSync into Selection's own file and use it in EditorScreen.RunSynced for every change, with or without the roll: capture before the change, and restore when the list of bars or the list of tracks is not the same objects in the same order any more. An item whose track or bar is gone is dropped (IsBarInSong must also check that the staff's track is still in the song). In the same place remember the cursor's Track object and, when it is still in the song at another index, set the cursor to that index; when it was deleted, keep the place as today. Undo and Redo go on restoring the cursor from the history, but Redo of a move must follow the track as well. RollSync.Run then only keeps the changed bars and the bar change. Tests in EditorScreenTests without a roll: a selection in track 3 stays on its notes after Move up, Move down, Duplicate track above it and Delete of an earlier track, and is empty after its own track is deleted; Move up twice moves the track up two places; Insert bar and Delete bar keep the selection as the two RollSync tests ask, also after Undo and Redo."
+    },
+    {
+      "id": "R4-U04-002",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Check bar lengths (F4) says 'Song check: no problems found.' although it only looked at the bar lengths",
+      "problem": "Before a release you press F4, Guitar Pro's key for the check. When every bar is full, the window says 'Song check: no problems found.' That is the same sentence the full check gives, but F4 did not look at tuplets, hammer-ons, frets that are too high, overlapping notes or notes out of range. A song with such faults seems to have passed the Song check, and nothing in the window points to Check song….",
+      "proof": "RunCheckBarLengths opens the window with onlyBarLengths: true (src/GuitarProWizard.App/ViewModels/EditorViewModel.SongCheck.cs:24-25). Refresh then runs only SongCheck.BarLengths (src/GuitarProWizard.Core/Editing/SongCheckWindowState.cs:69), but Heading does not use onlyBarLengths and gives 'Song check: no problems found.', 'Song check: 1 problem.' and so on for both (lines 43-49). The window's title is 'Song check' in both cases (src/GuitarProWizard.App/SongCheckWindow.xaml:4). The test at tests/GuitarProWizard.Tests/Editing/SongCheckTests.cs:85-95 expects this sentence after Fix all of a bar length check; it follows the code and is no decision about the words.",
+      "how_to_see": "Open a song with full bars and one fret above the track's highest fret. Press F4: 'Song check: no problems found.' Choose Check, Check song…: the fret is listed.",
+      "root_cause": "One heading is used for two checks of different size.",
+      "fix": "In SongCheckWindowState.Heading start with 'Bar lengths' when onlyBarLengths is true: 'Bar lengths: every bar is full. Check song… looks for other faults.', 'Bar lengths: 1 problem.' and 'Bar lengths: 7 problems.', and with 'Song check' otherwise. Take the menu name from EditorMenuBar.CheckSongLine. Change the expected sentence in SongCheckTests and add a test with a full bar and a fret that is too high."
+    },
+    {
+      "id": "R4-U04-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Every link of the Compare list opens the song again, also when it is open already, so it asks to save and forgets what Undo could take back",
+      "problem": "Compare lists up to 60 places, and you work through them in your own song. The first link opens it at bar 5 and you correct something. The next link belongs to the same song, but ScoreShaper asks whether to save the changes, reads the file again and shows it from new. The question comes after every correction. After Save, Ctrl+Z can no longer take back the corrections made so far, and Mute, Solo and the loop are gone; with Don't save the correction itself is gone.",
+      "proof": "Both links of a line call OpenPathInRoll (src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs:73-74). OpenPathInRoll always calls OpenPath and never looks whether the path is the open song (EditorViewModel.PianoRoll.cs:80-92). OpenPath asks ConfirmLeave when there are unsaved changes and then reads the file and calls Show, which makes a new EditorScreen (EditorViewModel.cs:1156-1172 and 1201-1222); the undo list, the mixer's Mute and Solo and the loop belong to that object (EditorScreen.cs:55, 64 and 609-610). The guide promises only that a link opens the song at that bar and that the list stays open beside the Editor (docs/manual/guide.md:275-277).",
+      "how_to_see": "Right-click a song in the files panel, Compare…, choose another version. Click a link of the first song, change a note, click the next link of the same song: the question about saving comes. Answer Save, then look at Undo: it is grey.",
+      "root_cause": "A jump to a place in a song and the opening of a song are the same call.",
+      "fix": "In OpenPathInRoll, when a place is given and openSong's full path equals the wanted full path (the comparison that hasOpened makes already), set MusicView to the roll and call MoveCursorTo(place) without OpenPath. A bar or track that the open song no longer has is moved to the last one by the cursor, as today. Keep the files panel's own Open in the piano roll as it is, or let it use the same rule. The comparison of the two paths can be a small Core function with a test (same file with other capitals, another file, a new song without a path)."
+    },
+    {
+      "id": "R4-U04-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Renaming the template used last and then pressing Cancel makes New song start on Guitar and bass",
+      "problem": "The only place to rename a saved template is the list in the New song window. When you tidy your templates there and close the window with Cancel, the rename is kept, but ScoreShaper still remembers the old name as the template used last. The next New song finds no template with that name and starts on 'Guitar and bass' without a word. If you do not look, the song gets the wrong tracks. The guide says the list starts on the template you used last time.",
+      "proof": "OnRenameTemplateClick renames the file at once (src/GuitarProWizard.App/NewSongWindow.xaml.cs:93-95). Dialogs.AskNewSong takes the new name only when a song was created (src/GuitarProWizard.App/Dialogs.cs:183-184), and NewSong saves NewSongTemplate only then (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1274-1281). SongTemplates.Choose falls back to the first ready template when the remembered name is not in the list (src/GuitarProWizard.Core/Editing/SongTemplates.cs:80-81). The guide's promise is at docs/manual/guide.md:286.",
+      "how_to_see": "Save a template 'Band live' and make a new song with it. New song again, right-click 'Band live' in Start from, Rename to 'Band 2027', then Cancel. New song once more: the list starts on Guitar and bass.",
+      "root_cause": "The rename happens at once, but the setting that holds the name is written only when the window is closed with Create.",
+      "fix": "Let NewSongWindow keep the remembered name in a field; when a rename works and the old name equals it (without regard to capitals), put the new name there. AskNewSong hands that name back on Cancel and the template of the new song on Create, and NewSong saves the setting whenever the name has changed. Put the choice of the name in a small Core function beside SongTemplates.Choose and test it: renamed and cancelled, another template renamed, created."
+    }
+  ]
+}

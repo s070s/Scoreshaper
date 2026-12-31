@@ -1,0 +1,61 @@
+{
+  "id": "U10",
+  "round": "r11",
+  "checked": [
+    "Songs, places 150, 441, 732, 1023: Arch Enemy - The Immortal (ver 2).gp4 (134 bars, 4 tracks, B tuning, 7 repeats, 5,417 notes), Galneryus - Everlasting.gp5 (52 bars, 4 tracks, E flat tuning, 184 BPM), Mors Principium Est - Parasites Of Paradise.gp5 (208 bars, 8 tracks, 11 sections, 10,623 notes), Symphony X - Iconoclast (ver 4 by luishenri001).gp (357 bars, 11 tracks, nine time signatures, 36 sections, 13,562 notes). Only the last is a .gp file, so only its first save goes over the old file.",
+    "Greek Windows with a second display language: every place in src that shows an exception's own text, formats or reads numbers with the language of Windows, and the texts of ErrorText; the restore verb of the Recycle Bin, which does not depend on the language.",
+    "User name in Greek letters: settings, logs, backup and help folders, the hidden user folder in problem logs, opening files and folders, loading the Audio Add-on.",
+    "150 percent on one screen and 100 on the other: manifest, keeping the window's place, redraw of score, piano roll, strip and small panes after a move.",
+    "No rights to write into the folder: save folder before and during a run, report, riff list, drag folder, templates, Save, Rename and Delete in the Editor and the sentences they show.",
+    "A virus scanner that holds files: SafeFile, PartWriter, SongSaver, SongFiles, settings, presets, the small lists, backup copies, riff list, report, logs, the files left out by the library checks.",
+    "USB stick pulled out, external drive that sleeps: scan, count, run, watch folder, Delete results, Undo, Play, strip, drag and Copy as MIDI, Save, drives without a Recycle Bin, folder checks on the window's thread.",
+    "Clock wrong by a year, in both directions: every use of DateTime.Now, UtcNow and of a file's date in src, and every planned repair in kept.json that compares dates or cleans up by age.",
+    "High contrast: AppLook, piano roll, overlay, strip, notices, voice and track colours, switching it on while the app is open.",
+    "Windows restarts for an update in the middle of a run and with unsaved changes; what the next start finds.",
+    "Second Windows user with the same songs and the same save folder: settings, lists per song, backup copies, results that exist, riff list, Delete results, the planned rule of one window per user.",
+    "The other files in findings/r11 (M01 to M22, U01 to U08): nothing is reported twice."
+  ],
+  "already_known": [
+    "R1-C02-008", "R1-C02-009", "R1-C02-012", "R1-C08-004", "R1-C09-009", "R1-C09-010", "R1-C09-015", "R1-C09-016", "R1-C15-002", "R1-C17-001", "R1-C17-005",
+    "R1-C17-006", "R1-C17-019", "R1-C17-020", "R1-U02-001", "R1-U02-004", "R1-U09-016", "R1-U10-001", "R1-U10-002", "R1-U10-008", "R1-U10-009", "R1-U10-011",
+    "R2-B07-001", "R2-B07-002", "R2-B07-005", "R2-B13-009", "R3-D09-004", "R3-D10-006", "R3-D12-004", "R3-U02-001", "R3-U02-002", "R3-U10-002", "R3-U10-003",
+    "R4-E04-001", "R4-U10-001", "R5-F10-001", "R5-F15-003", "R5-U02-005", "R5-U10-001", "R5-U10-002", "R6-U10-001", "R7-H01-002", "R7-U10-002", "R8-U10-001",
+    "R9-K08-001", "R9-K08-003", "R9-U10-001", "R9-U10-002", "R9-U10-004", "R9-VU10-001"
+  ],
+  "not_checked": [
+    "Nothing was started: how the four Windows high contrast themes, two screens with different scaling and the Greek keyboard really look and act was read from the code only.",
+    "The one-hour shift of file times on a real FAT32 stick is taken from Microsoft's page 'File Times' and from R3-U10-003; it was not measured.",
+    "How long a real virus scanner holds a new file, and how long a real sleeping drive needs to answer.",
+    "Counts over the folder: the steps that go wrong here do not depend on the music, so each of the 1,162 songs is hit in the same way and no song was singled out."
+  ],
+  "findings": [
+    {
+      "id": "R11-U10-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "The planned repair of R1-U02-004 (which results are ScoreShaper's own) fails on an ordinary USB stick after each summer time change: all results count as edited by the user",
+      "problem": "The save folder is on a USB stick with the old FAT32 format, as most small sticks have. The planned repair notes the date and size of every file it writes, and later takes a file as its own only when both are still the same, with two seconds of difference allowed. Such a stick notes the clock on the wall and not whether it was summer or winter time. After the clocks change, Windows reports every file on it as one hour off, although nobody touched it. Delete results would then keep all files and say that they were changed later, and the watch folder would no longer renew the parts of a corrected song because it takes them for edited ones. A laptop that is set to another time zone on a journey has the same effect. It does not depend on the music: it hits every result of all 1,162 songs, which the guide counts as 215,530 files for one run. Today Delete results still finds them, because it goes by the file ending.",
+      "proof": "The plan is in docs/audits/2026-12-22/links.json, notes for R1-U02-004 (R8-J02-001): 'remember its own time of change (UTC) and size' and 'A file counts as untouched only when its time (two seconds of difference allowed for USB drives) and size are still those of the newest list line that names it'. The note for R1-U02-001 there uses the same list: 'A named file is moved only when it is untouched by the list'. Both are built in task SS-QB-C04-A02. R3-U10-003, a kept finding, shows with Microsoft's page 'File Times' that FAT keeps local time, so LastWriteTimeUtc of an untouched file moves by an hour; it repairs only the picked keys (src/GuitarProWizard.Core/Settings/WizardSettings.cs:147, StampOf). Two seconds do not cover an hour. Today src/GuitarProWizard.Core/Export/OutputCleaner.cs:138 (Plan) looks only at the ending. Tried to disprove: the two seconds are for the rounding of times on such sticks (R3-U02-002), and no note of the task names summer time or time zones. The number of files is in docs/manual/guide.md:162.",
+      "how_to_see": "After the repair: process a few songs into a folder on a FAT32 stick, close ScoreShaper, take the stick out, set the PC's date from winter to summer, put the stick in again and choose Delete results. All files are kept as 'changed later'.",
+      "root_cause": "A date is taken as proof that a file was changed, but on FAT drives the date of an untouched file moves with the clock change.",
+      "fix": "ADD TO SS-QB-C04-A02 (R1-U02-004 and R1-U02-001): 'Each list line also gets a short sum (SHA-256) of the bytes that were written; PartWriter.WriteValidated and the writer of the song PDF have them in memory. A file is untouched when size and time fit as planned. When the size fits but the time does not, read the file and compare the sum: the same content counts as untouched. Only another size or another sum means that the user changed it. The sum is worked out from the disk only in that case, so a normal Delete results reads no file. Use one helper for Delete results and for the watch folder, and the same function for the sum as R3-U10-003 uses for the picked keys. Tests: a listed file whose time was moved by one hour is moved by Delete results and renewed by the watch folder; a file with the same size and another content stays in both; an untouched file is not read.'",
+      "open_task": null
+    },
+    {
+      "id": "R11-U10-002",
+      "area": "data-loss",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "The planned repair of R1-C09-016 (backup copies that cannot be read are kept a few weeks) can still delete such a copy almost at once, after a holiday or when the PC's clock was wrong",
+      "problem": "After a crash, a backup copy that cannot be opened is planned to be set aside and removed only after a few weeks. The plan does not say from when the weeks count. A renamed file keeps its old date. If you open ScoreShaper again only after a long holiday, or if the clock of an old laptop with an empty battery stood a year back while you worked, the copy is already 'older than a few weeks' at the moment it is set aside. The next start then deletes it, although the message has just told you that it was kept. It may be the only copy of the work, for example of the 357 bars of Symphony X - Iconoclast. If the clock stands a year ahead for one start, every copy that was set aside goes at that start.",
+      "proof": "The plan: docs/audits/2026-12-22/kept.json, R1-C09-016, fix 'rename it to .unreadable (removed after a few weeks)', and docs/audits/2026-12-22/links.json, note R10-L24-002 for the same task SS-QB-C09-C08: 'only the clean-up by age takes them away' and 'a set-aside file older than the limit goes at the next start'. Neither says which date gives the age. The copy gets its date when it is written (src/GuitarProWizard.Core/Editing/EditorBackups.cs:112, Write) and the plan only renames it, which does not change the last write time in Windows. The names hold no date, only a number (EditorBackups.Write, 'baseName.000001.gp'), so the file's date is all a clean-up can use. The copies are first looked at in the next start after the crash (src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:154), however long that is. Tried to disprove: today the numbers in the names decide which copy is the newest (EditorBackups.CopiesOf), so a wrong clock does no harm now; only the planned clean-up brings the date in.",
+      "how_to_see": "After the repair: put a damaged backup copy with a date of two months ago into %LocalAppData%\\ScoreShaper\\Backups, start ScoreShaper (the copy is set aside and the message says where), close it and start it again: the copy is gone.",
+      "root_cause": "The plan names a time limit but not its starting point, and the only date at hand is that of the edit, taken from a clock that can be wrong.",
+      "fix": "ADD TO SS-QB-C09-C08 (R1-C09-016; goes before the words 'removed after a few weeks', 'the clean-up by age' and 'older than the limit' in the plan and in the note R10-L24-002): 'No clean-up by age, because the date is that of the edit and the clock may be wrong. Keep the 20 set-aside files that were set aside last, as the problem logs do, and delete only what is beyond them. The order comes from a running number in the name: name-code.000007.0001.unreadable, the next one 0002, one count for the whole folder. Never delete a file in the start that set it aside.' Tests: a copy with a date of a year ago and one with a date in the next year are set aside and are both still there after three more starts; with 21 set-aside files the one with the lowest number goes, whatever the dates say. The test 'a set-aside file older than the limit goes at the next start' is left out.",
+      "open_task": null
+    }
+  ]
+}

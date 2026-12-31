@@ -1,0 +1,50 @@
+[
+  {
+    "Preset": "Practice parts of about 16 bars, repeats left out",
+    "Seconds": 402.1,
+    "SongsPerSecond": 2.9,
+    "PeakMegabytes": 2040.0,
+    "ExitCode": 1,
+    "Summary": "Done 1162 · Failed 1 · Skipped 0 · Stopped 0"
+  },
+  {
+    "Preset": "Whole songs as MIDI files",
+    "Seconds": 71.4,
+    "SongsPerSecond": 16.3,
+    "PeakMegabytes": 1288.0,
+    "ExitCode": 1,
+    "Summary": "Done 1162 · Failed 1 · Skipped 0 · Stopped 0"
+  },
+  {
+    "Preset": "Whole songs as Guitar Pro files",
+    "Seconds": 506.9,
+    "SongsPerSecond": 2.3,
+    "PeakMegabytes": 1993.0,
+    "ExitCode": 1,
+    "Summary": "Done 1162 · Failed 1 · Skipped 0 · Stopped 0"
+  },
+  {
+    "Preset": "Songs moved to C/Am",
+    "Seconds": 314.2,
+    "SongsPerSecond": 3.7,
+    "PeakMegabytes": 2013.0,
+    "ExitCode": 1,
+    "Summary": "Done 432 · Failed 724 · Skipped 7 · Stopped 0"
+  },
+  {
+    "Preset": "Songs retuned to Drop D",
+    "Seconds": 647.9,
+    "SongsPerSecond": 1.8,
+    "PeakMegabytes": 2017.0,
+    "ExitCode": 1,
+    "Summary": "Done 779 · Failed 384 · Skipped 0 · Stopped 0"
+  },
+  {
+    "Preset": "Whole songs, one file per instrument",
+    "Seconds": 561.6,
+    "SongsPerSecond": 2.1,
+    "PeakMegabytes": 1995.0,
+    "ExitCode": 1,
+    "Summary": "Done 1162 · Failed 1 · Skipped 0 · Stopped 0"
+  }
+]

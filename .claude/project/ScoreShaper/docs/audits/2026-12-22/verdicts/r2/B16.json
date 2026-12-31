@@ -1,0 +1,40 @@
+{
+  "id": "B16",
+  "round": "r2",
+  "verdicts": {
+    "R2-B16-001": {
+      "verdict": "changed",
+      "fix": "In OverallStatus count a song PDF as 'wrote something' when it was written in this run (a full path in SongSheet), so the song is Done; the parts keep their own Skipped rows. In a Preview count it only when at least one part is Pending or was skipped because its files exist: WriteSongSheet names a PDF in a Preview also when every part is left out as the same music, and Process then makes none. In RunSizeNotices.PlannedFilesOf(FileReport) add 1 under the same condition, and leave the part count out of the sentence when it is 0, so it does not say '1 file (1 song, 0 parts)'. Tests: in OptionTurnedOnAfterAnEarlierRun check Status Success and no 'already exist' notice; a second run with the PDF there stays Skipped; a Preview of a song whose parts are all left out as the same music stays Skipped; FileCountLine for a song with a planned song PDF counts one file more.",
+      "why": "True: WriteSongSheet stores the new file's path (src/GuitarProWizard.Core/Batch/SongProcessor.cs:231) and OverallStatus on the next line of ProcessSong looks only at the parts (:963), so the song is Skipped with 'The files already exist.' and the notice at src/GuitarProWizard.Core/Batch/BatchProcessor.cs:522-529 offers Run again and replace. The Demo limit does not change, because such a song uses it up either way (UsesUpTheLimit). The fix needed the Preview condition: src/GuitarProWizard.Core/Batch/SongProcessor.cs:189 skips the check for sheets in a Preview."
+    },
+    "R2-B16-002": {
+      "verdict": "confirmed",
+      "why": "The page's compare rule run on sample cells gives 100%, 8%, 88%, 95% and 120 (100-140), 80, 90, 100, 200, 95 (90-100), and another order for another start order. Only the Length column has data-sort (src/GuitarProWizard.Core/Library/CatalogWriter.cs:126). The old finding QA-L06-010 fixed Length only."
+    },
+    "R2-B16-003": {
+      "verdict": "confirmed",
+      "why": "AddResultNotices is static and runs for a Preview too (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:392 and :574), and IsPartlyWritten counts Pending parts (src/GuitarProWizard.Core/Batch/BatchTypes.cs:171), so a stopped Preview says 'only partly written' and 'Finished files are kept'. R1-C17-013 changes the plan line and the file count, not this sentence."
+    },
+    "R2-B16-004": {
+      "verdict": "confirmed",
+      "why": "SkipCause returns an empty text for every reason but a filter, an exact copy and the same music (src/GuitarProWizard.Core/Library/CatalogWriter.cs:67-82), against README.md:124 ('a left-out song says why'). R1-U02-006 shares only the exact-copy test between the two classes, and SkipKinds knows no filter names, so its fix alone does not give these texts; do both together. The test at LibraryTests.cs:292 pins the plain 'Skipped' only to rule out 'exact copy'."
+    },
+    "R2-B16-005": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Library/CatalogWriter.cs:111 writes the row count followed by the fixed word 'songs.'; a run with one song and Write catalogue on reaches it with one row."
+    },
+    "R2-B16-006": {
+      "verdict": "confirmed",
+      "why": "presets.json is an object of preset names, so reading it as WizardSettings ignores all names and gives the defaults; HasAllParts is then true (src/GuitarProWizard.Core/Settings/SettingsStore.cs:174-182) and Program.LoadSettings goes on without a word. R1-C15-002 is about the window's own file that cannot be read once at the start. PresetName must count as a known name in the fix, because SettingsCompatibilityTests loads a file that holds only that."
+    },
+    "R2-B16-007": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Cli/Program.cs:152 returns 0 unless a song failed or the run was stopped; no songs found (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:545), folders that could not be opened (:514) and a report that was not saved (:496) are only notices. The help calls 0 'all fine'. R1-C02-015 is about missing tests only."
+    },
+    "R2-B16-008": {
+      "verdict": "confirmed",
+      "why": "Program.cs prints result.Notices unchanged (src/GuitarProWizard.Cli/Program.cs:135), among them 'the gear, All settings, Output page', 'More > Delete results…' and 'press \"Move chosen songs\"' (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:527 and :555), the disk text with 'press Process again' (:73) and the internal field name (:66). Only the maker sees it, so Low."
+    }
+  },
+  "extra": []
+}

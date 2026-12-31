@@ -1,0 +1,82 @@
+{
+  "id": "X18",
+  "round": "r18",
+  "checked": [
+    "not_checked of all files in findings/r17 with W23, and what the checkers of round 17 left open; everything that reading or a small script can settle and that no other lane of this round has was worked off, first what touches the song, then what a person sees and hears, then texts",
+    "Bars that hold more or less music than their time signature: what the MIDI file, the MusicXML export, the parts of a run, joined parts, the text tab and the Editor do with them; counted over the 1,162 songs with the shared reader. The number 481 of an earlier check was not found in its files, so own counts are used",
+    "src/GuitarProWizard.Core/Export/MusicXmlPart.cs, src/GuitarProWizard.Core/Export/MusicXmlTiming.cs, src/GuitarProWizard.Core/Export/MusicXmlWriter.cs (the measures and the notices), src/GuitarProWizard.Core/Editing/EditorMusicXml.cs",
+    "src/GuitarProWizard.Core/Export/MidiJoiner.cs, src/GuitarProWizard.Core/Export/MidiTrackEndFixer.cs, src/GuitarProWizard.Core/Building/BeatChunker.cs, src/GuitarProWizard.Core/Validation/OutputValidator.cs, src/GuitarProWizard.Core/Export/TextTabWriter.cs (the bars)",
+    "src/GuitarProWizard.Core/Editing/KeyswitchCommands.cs, src/GuitarProWizard.Core/Editing/KeyswitchMap.cs, src/GuitarProWizard.Core/Editing/KeyswitchTool.cs and the place in src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs that writes the switch notes",
+    "Commands and stores left open before: harmonics, trill, strum, arpeggio, Harmonize, Soloize, song templates, and the stores of templates, tunings, patterns, scales, remap tables and keyswitch maps: nothing new",
+    "Lyrics, bend preview, song overview, played keys, copy and paste, the lane tools of the piano roll, the practice player: nothing new"
+  ],
+  "already_known": [
+    "R12-VN01-001",
+    "R12-U05-002",
+    "R1-C09-006",
+    "R18-VX14-002",
+    "R12-N09-004",
+    "R9-K02-003",
+    "R9-U03-003",
+    "R7-VH03-002",
+    "R3-D01-005",
+    "R3-D01-008",
+    "R4-U07-002",
+    "R10-VL18-001",
+    "R11-VM15-001",
+    "R1-C04-012",
+    "R18-VX09-001"
+  ],
+  "not_checked": [
+    "how MuseScore, Finale, Sibelius or Dorico show a measure that is longer or shorter than its time signature; no such program was started, so the finding about it stands on the rule that is already accepted in R12-VN01-001",
+    "how each single sample library reacts to a switch note; that most of them keep the chosen sound until the next switch is from general knowledge",
+    "the running app, the sound, the screen and the speed: everything was followed in the code only",
+    "moving a track that has parts and colours of its own, New track and Duplicate section after other changes, and the tools for voices, which W02 and W23 of round 17 left open: only looked at from the outside",
+    "the guide lines 266-382 and 900-1035 were read only where a checked place pointed to them",
+    "what round 17 left open and only an open window, a printer, a sound device or a second program can settle"
+  ],
+  "findings": [
+    {
+      "id": "R18-X18-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "In a MusicXML file a bar with too much music, even one rest too many, becomes longer in other programs and an unfinished bar becomes shorter, so everything after it stands at another time, and nothing says so",
+      "problem": "Many Guitar Pro songs have bars that do not add up: a rest too many in one track, or a bar where no track is written to the end. In ScoreShaper and in Guitar Pro such a bar still lasts as long as its time signature, and the next bar starts on time. The MusicXML file only lists the notes and rests, and other programs take a measure to be as long as its content. One rest too many in one track then makes that bar longer for the whole band, and a bar that no track finishes becomes shorter. All later bars come too late or too early against the song and its MIDI file. The message after the export lists what the file leaves out, but does not name these bars. Of the 1,162 songs, 72 have such longer bars (331 bars); in 33 songs with 77 bars surplus rests alone are the reason, which nobody hears. 12 songs have bars that are short in every track.",
+      "proof": "src/GuitarProWizard.Core/Export/MusicXmlPart.cs:54 (WriteMeasure) writes the measure through src/GuitarProWizard.Core/Export/MusicXmlPart.cs:343 (WriteVoices). Each voice goes through src/GuitarProWizard.Core/Export/MusicXmlPart.cs:379 (ContentBeatsOf), which takes off grace notes and empty places at the end but no rests, and src/GuitarProWizard.Core/Export/MusicXmlPart.cs:403 (WriteVoice), which writes every beat and adds up the lengths. Neither compares the sum with the length of the bar; between voices only a 'backup' of the length just written follows, and after the last voice nothing. src/GuitarProWizard.Core/Export/MusicXmlWriter.cs:222 (Notices) can only name dropped things. In ScoreShaper the next bar starts after the time signature (alphaTab 1.8.4, AlphaTab.Model/MasterBar.cs:209 CalculateDuration), whatever the bar holds. Worked through: 'All Shall Perish - Royalty Into Exile (ver 2 by LuiyiSixX).gp5', bar 78 in 2/4, track 4 has four quarter rests: the measure gets 4 quarters instead of 2, and all later bars of all parts come two quarters late. 'Meshuggah-Elastic.gp4', bar 6 in 5/16, no track writes more than four sixteenths: the measure gets 4 sixteenths instead of 5; the song has 37 such bars. 'Joe Satriani - Love Thing (ver 3).gp4', bar 125: a whole rest and a dotted whole rest in 4/4. ScoreShaper reads its own file back unchanged, because alphaTab goes by the time signature, so its own check does not notice. That a measure lasts as long as its content in other programs is accepted in R12-VN01-001, which is about reading such files; no known finding is about writing them. Not opened in another program, therefore 'likely'.",
+      "how_to_see": "Open 'All Shall Perish - Royalty Into Exile (ver 2 by LuiyiSixX).gp5', File, Export as MusicXML, and open the file in MuseScore: bar 78 has four quarters in 2/4. Or search the file for measure 78 of the fourth part and add up the durations.",
+      "root_cause": "The writer lists the beats of each voice and never compares them with the length of the bar.",
+      "fix": "In MusicXmlPart give each measure the length of its bar. (1) Rests and empty places that go past the end of the bar are cut: a rest that starts after the end is left out, a rest that crosses it is written up to the end, split into plain lengths with BeatChunker.RestPieces. (2) When the longest voice of the measure is shorter than the bar, write one 'forward' up to the end of the bar after the last voice, also in a bar where nothing is written; bars with the pickup mark stay as they are. Use the units of MusicXmlTiming and leave differences under two ticks alone. (3) Notes that go past the end stay as they are, because nothing may be lost, and MusicXmlDropped gets a second sentence: 'Bars 194 and 200 hold more music than their time signature, so other programs may show them longer.' The Editor and a run show the notices already. Build it with R1-C04-012, which changes the same method, and correct the reason in the plan of R12-VN01-001: own files are left alone because their measures then have the right length. Guide: one sentence at the MusicXML export. Tests in MusicXmlWriterTests: a rest too many in one of two tracks gives a measure of the right length; a one-track song with an unfinished bar gets the 'forward'; a pickup gets none; a note past the end is kept and the bar is named; reading the file back gives the same notes and bars as today.",
+      "open_task": null
+    },
+    {
+      "id": "R18-X18-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "The Keyswitch map has no line for a normal note, so after the first palm-muted note a sample library goes on playing muted",
+      "problem": "Keyswitch writes a short extra note before each note that has a technique, so that a sample library changes its sound, for example 'Palm mute=C1'. Most libraries keep the chosen sound until another switch note comes. The map offers eleven techniques but nothing for a note without one, and such a note gets no switch note. In a riff with two muted notes and one open chord the library gets the switch for 'muted' and never the one for 'normal' again, so the open chord and everything after it is muted too. There is no way to add the missing switch in this window or another tool, except to write the switch notes by hand. The feature is advertised for exactly these libraries. In the 814 songs with palm mutes, 787 have a plain note or chord directly after a muted one, 108,838 times.",
+      "proof": "src/GuitarProWizard.Core/Editing/KeyswitchMap.cs:21 (Techniques) lists Hammer, Slide, Bend, Vibrato, Palm mute, Let ring, Staccato, Accent, Ghost, Dead and Harmonic. src/GuitarProWizard.Core/Editing/KeyswitchMap.cs:50 (PitchFor) returns null when the note has none of the techniques in the map; src/GuitarProWizard.Core/Editing/KeyswitchCommands.cs:78 (SetKeyswitchesCommand.Apply) then leaves the note as it is. TryParse in the same map file refuses every other word with 'write a technique and a note'. src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:225 writes the switch note only for a note that has the value, with a note-off one tick before the note, and nothing that switches back. Worked through with 'Palm mute=C1': two muted notes and an open one give the keys C1, C1 and none. The test Add_GivesEachNoteTheKeyswitchOfItsTechnique_LeavesTheOthers (tests/GuitarProWizard.Tests/Editing/KeyswitchTests.cs:100) expects no value for the plain notes, so the code does what was built; the owner's list asks for switches for 'Techniques, Articulations etc. for VST', and the normal sound is one of these. release/STORE-LISTING.md:208 sells it for sample-library instruments. That most libraries keep the sound until the next switch is general knowledge and was not tried with one, therefore 'likely'. The known findings about keyswitches (R3-D01-005, R3-D01-008, R4-U07-002, R10-VL18-001, R11-VM15-001) are about the lead time, the first note, chords and the window.",
+      "how_to_see": "Editor, a guitar track with two palm-muted notes and one open note after them, select all three, Ctrl+F10, tick Palm mute, C1, OK. The preview says that two notes get a keyswitch. In the saved MIDI file no switch note stands before the open note.",
+      "root_cause": "The map knows only the special techniques; going back to the normal sound was not thought of.",
+      "fix": "Add one more line to the map, 'Normal', for a note that has none of the techniques in the map. KeyswitchMap.Techniques gets (NoteTechnique.None, 'Normal') as the last entry; PitchFor returns its note when no other entry fits; TryParse sorts it to the end, so that the text reads 'Palm mute=C1, Normal=C0'. The line is off at the start, so saved maps and songs stay as they are. Tied notes and drum tracks stay without a switch as today. The tip of the map gets: 'Tick Normal too, so that the instrument goes back to its usual sound.' Change the sentence for 'No selected note has a technique…' only where it no longer fits, and the guide line about Keyswitch. The screen reader name of the new line follows R9-K15-001. Tests: the example above gives C1, C1, C0; a note whose only technique is not in the map gets the Normal note; a map without the line works as before; the text and the saved map come back with it; the MIDI file has the switch note before the open note.",
+      "open_task": null
+    },
+    {
+      "id": "R18-X18-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A run says nothing about bars with more notes than their time signature allows: their end sounds together with the next bar",
+      "problem": "Some songs have a bar with more notes than fit, for example four quarters of guitar in a 2/4 bar. In the MIDI file and in the sound the surplus notes then play on top of the next bar, which sounds like a mistake of the program. The Editor marks such a bar in red and the Song check lists it. A run on the Start tab writes the parts without a word, although it does name notes above the highest fret and broken tempos. When the bar is the last one of a part and parts are dragged out as one joined file, notes that begin after the end of the bar shrink to clicks at the start of the next part. This concerns notes in 254 bars of 47 of the 1,162 songs.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:516 (ReadScore) adds warnings only for tempos and, at lines 522 and 530, from src/GuitarProWizard.Core/Validation/OutputValidator.cs:34 (NoteRangeWarnings), which looks at frets and pitches. CheckBuiltScore in the same file compares the numbers of bars, tracks and notes. The rule for the length exists in src/GuitarProWizard.Core/Editing/BarRules.cs:185 (FindLengthProblems), but only files of the Editor call it (src/GuitarProWizard.Core/Editing/EditorSongs.cs:135, src/GuitarProWizard.Core/Editing/EditorScreen.cs:60). The MIDI file: alphaTab MidiFileGenerator.cs:830-838 places every beat at the start of the bar plus its place in the voice, and the next bar starts after the time signature (MasterBar.cs:209). Worked through: 'Aborted-Engineering The Dead-07-18-2025.gp', bar 194 in 2/4 (1,920 ticks), Distortion Guitar and Electric Bass hold 3,840 ticks: their second half sounds together with bar 195. Joined parts: src/GuitarProWizard.Core/Export/MidiJoiner.cs:54 (Join) puts everything after the end of the part at the end, so the start and the end of such a note fall on the same moment. Nothing else is lost: the notes are all in the files. R12-VN01-001 mentions the silence of a run for MusicXML songs only, and its repair works only there.",
+      "how_to_see": "Process 'Aborted-Engineering The Dead-07-18-2025.gp' on the Start tab and look at the notes of the result: no line names bar 194. Open the same song in the Editor: the bar is marked as too long.",
+      "root_cause": "The check of the bar lengths belongs to the Editor, and the run never asks it.",
+      "fix": "Add OutputValidator.LongBarWarnings(score) next to NoteRangeWarnings and call it in SongProcessor right after line 500, where a run reads its song, and not in ReadScore, because the Editor (src/GuitarProWizard.Core/Editing/EditorSongs.cs:125) uses ReadScore too. It takes the too-long voices of BarRules.FindLengthProblems and keeps only those where a note ends after the end of the bar, so surplus rests give no line. One line for each track: 'Distortion Guitar: bar 194 holds more notes than 2/4 allows, so its end sounds together with the next bar. Open the song in the Editor to repair it.' With more than five bars name the first five and the number of the others. The Editor gets no second message, because it marks the bars already. The music is not changed. Tests: a bar with four quarters in 2/4 gives one line with its number; the same with surplus rests gives none; a short bar gives none; two tracks give two lines.",
+      "open_task": null
+    }
+  ]
+}

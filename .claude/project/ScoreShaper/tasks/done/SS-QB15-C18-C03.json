@@ -1,0 +1,338 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C18-C03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.16725253575,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C17-B07"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:14:27Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "12d226f5",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:43Z",
+      "updated_at": "2026-12-27T17:34:38Z",
+      "completed_at": "2026-12-27T17:34:38Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "12d226f5"
+  },
+  "task": {
+    "title": "Fix R15-S03-003 + R15-S04-002: With several rows chosen in the results, the right-click menu plays and opens the row chosen first, not the one under the mouse",
+    "objective": "R15-S03-003: In OnResultsRightMouseDown, when the clicked row is one of several chosen rows and is not already SelectedItem: choose it first and add the others again, so SelectedResult is the clicked row and all commands and their greying follow without a change. While the rows are put back, a flag keeps OnResultsSelectionChanged quiet, and it is called once at the end; otherwise it runs once per row. When the clicked row is already SelectedItem, do nothing. The order (clicked row first, then the others) is one small function with a test; the drag and Copy as MIDI sort by the table already. For the menu key take the row that has the keyboard focus, in the same function. R15-S04-002: In OnResultsMouseMove mark the move as handled for as long as pressedRow is set and the left button is down, so the table cannot extend the choice before the drag starts. In OnResultsMouseDown hold a press with Ctrl on a chosen row back too, also when it is the only chosen row, remember that Ctrl was down, and take the row out of the choice at the release when no drag followed. Leave Shift exactly as it is. Put the choice 'pass on, hold back and choose alone at the release, hold back and take out at the release' into a small Core function with the inputs is chosen, number of chosen rows, Ctrl, Shift, and test all combinations. Look once at the running program: a slow drag from the edge of a row hands over one part, Ctrl and drag hands over all chosen parts, Ctrl and a click still takes a row out.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S03-003, R15-S04-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/App.xaml",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-S03-003 (low, functional): Choose three parts with Ctrl, for example to drag them, and right-click the third one. The menu opens at the third row, but Play plays the first one, and Open in the Editor, Show in folder and Open with your default program use the first one too. The guide says 'Right-click a row for Play, Open in the Editor'. Nothing in the menu says which row it means. The lines are also grey or usable by the state of the first row. Only Copy as MIDI is right, because it takes all chosen rows. Fix: In OnResultsRightMouseDown, when the clicked row is one of several chosen rows and is not already SelectedItem: choose it first and add the others again, so SelectedResult is the clicked row and all commands and their greying follow without a change. While the rows are put back, a flag keeps OnResultsSelectionChanged quiet, and it is called once at the end; otherwise it runs once per row. When the clicked row is already SelectedItem, do nothing. The order (clicked row first, then the others) is one small function with a test; the drag and Copy as MIDI sort by the table already. For the menu key take the row that has the keyboard focus, in the same function."
+      },
+      {
+        "id": "FR-002",
+        "description": "R15-S04-002 (low, functional): Two ways lead to it. First: you take hold of a part near the upper or lower border of its row and drag slowly. Before the program sees a drag, the mouse is already over the next row, and the table adds that row to your choice. Both parts are then handed over, joined into one MIDI file. Second: you choose several parts with Ctrl held down, as the guide says, and start to drag while Ctrl is still down, from a row that is already chosen. The press takes that very row out of the choice, so all the other parts arrive and the one under your mouse is missing. No line says so; you notice it in your music program, or not at all. Fix: In OnResultsMouseMove mark the move as handled for as long as pressedRow is set and the left button is down, so the table cannot extend the choice before the drag starts. In OnResultsMouseDown hold a press with Ctrl on a chosen row back too, also when it is the only chosen row, remember that Ctrl was down, and take the row out of the choice at the release when no drag followed. Leave Shift exactly as it is. Put the choice 'pass on, hold back and choose alone at the release, hold back and take out at the release' into a small Core function with the inputs is chosen, number of chosen rows, Ctrl, Shift, and test all combinations. Look once at the running program: a slow drag from the edge of a row hands over one part, Ctrl and drag hands over all chosen parts, Ctrl and a click still takes a row out."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-S03-003: In OnResultsRightMouseDown, when the clicked row is one of several chosen rows and is not already SelectedItem: choose it first and add the others again, so SelectedResult is the clicked row and all commands and their greying follow without a change. While the rows are put back, a flag keeps OnResultsSelectionChanged quiet, and it is called once at the end; otherwise it runs once per row. When the clicked row is already SelectedItem, do nothing. The order (clicked row first, then the others) is one small function with a test; the drag and Copy as MIDI sort by the table already. For the menu key take the row that has the keyboard focus, in the same function. R15-S04-002: In OnResultsMouseMove mark the move as handled for as long as pressedRow is set and the left button is down, so the table cannot extend the choice before the drag starts. In OnResultsMouseDown hold a press with Ctrl on a chosen row back too, also when it is the only chosen row, remember that Ctrl was down, and take the row out of the choice at the release when no drag followed. Leave Shift exactly as it is. Put the choice 'pass on, hold back and choose alone at the release, hold back and take out at the release' into a small Core function with the inputs is chosen, number of chosen rows, Ctrl, Shift, and test all combinations. Look once at the running program: a slow drag from the edge of a row hands over one part, Ctrl and drag hands over all chosen parts, Ctrl and a click still takes a row out."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C17-B07: this fix stands on it.",
+      "R15-S04-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R15-S03-003: The menu keeps the selection for Copy as MIDI, but the lines for one file still ask for 'the' selected row.",
+      "Root cause R15-S04-002: The table's own choosing during a press and the drag of the rows run at the same time; only one of the cases is held back.",
+      "Proof R15-S03-003: src/GuitarProWizard.App/MainWindow.xaml.cs:935-941 (OnResultsRightMouseDown) chooses the clicked row only when it is not selected yet; inside a selection of several rows nothing is remembered. The table is bound with SelectedItem to SelectedResult (src/GuitarProWizard.App/MainWindow.xaml:693), and Windows gives there the row that was selected first. All four commands use only that row: src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:20 (OutputsOfSelectedRow), :34 (SelectedRowHasFile), :48-53 (FileOfSelectedRow) and src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:179 (Play). docs/manual/guide.md:113. R3-D19-002 is about files the menu does not know and keeps the same row.",
+      "Proof R15-S04-002: src/GuitarProWizard.App/MainWindow.xaml:692-696 (ResultsGrid) has SelectionMode Extended and SelectionUnit FullRow. src/GuitarProWizard.App/MainWindow.xaml.cs:838 (OnResultsMouseDown) keeps the press away from the table only for a row of a many-row choice and only without Ctrl and Shift (:837); every other press goes on to the WPF table. First way: after a normal press the WPF DataGrid starts its own choosing by dragging, and each mouse move over another row extends the choice to it. OnResultsMouseMove (:856-870) starts the drag only after 4 pixels (SystemParameters.MinimumVerticalDragDistance) and does not mark the smaller moves as handled, so they reach the table. Rows are 28 units high (src/GuitarProWizard.App/App.xaml:32): a press 2 pixels above the lower border and a slow move down gives, at 3 pixels, the next row to the choice, and at 4 pixels StartDrag (:874) asks GetDragList for both rows. Second way: with Ctrl the WPF table takes a chosen row out of the choice at the press, not at the release; StartDrag then hands over the rest. The guide: 'hold Ctrl or Shift to select more, then drag them' (docs/manual/guide.md:118). R4-U02-002 and R6-G04-002 speak of the names and the age of the files, not of the choice.",
+      "Other findings named here: R3-D19-002 = task SS-QB-C17-B07 (Songs saved as MusicXML or text tab have no working right-click menu in the results); R4-U02-002 = task SS-QB-C18-B13 (Picking parts from several songs leaves a joined MIDI file for every step in the drag folder, all with nearly the same name, and after 99 different sets of one size the next one cannot be dragged); R6-G04-002 = task SS-QB6-C17-A01 (Dragging a selected result into a music program can hand over the old music after the song was changed and saved in the Editor).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R15-S03-003 no longer happens. How to see it: Make parts of a song. Click the first part, hold Ctrl and click the third, then right-click the third and choose Play. The bar at the bottom names the first part. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R15-S04-002 no longer happens. How to see it: Choose no row. Press just above the lower border of part 2 and pull down slowly into a folder: 'parts 2-3' arrives. Then choose parts 1, 2 and 3 with Ctrl, keep Ctrl down and drag from part 3: only 1 and 2 arrive. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

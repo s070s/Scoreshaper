@@ -1,0 +1,28 @@
+{
+  "id": "H08",
+  "round": "r7",
+  "verdicts": {
+    "R7-H08-001": {
+      "verdict": "changed",
+      "fix": "Widen the shared helper of R4-E05-001 and R4-E05-002 (mark a bar as a pickup bar for the drawing only and put it back afterwards): also mark a rest bar on which the tempo really changes or that has a visible tempo mark with words, a bar with another swing setting than the bar before it, and the first drawn bar when it has a visible tempo mark or a swing setting, also when it is bar 1 of the song. alphaTab then draws that bar on its own with its mark and joins the bars after it. A tempo mark that only repeats the tempo already valid must not be marked: alphaTab joins over it today, and many old songs repeat the tempo again and again, so long rests would be cut into pieces. Use the same rule in MultiBarRestRuns (BreaksRun), so the Editor's page with View > Multi-bar rests does the same. Do the three findings in one task. Tests: a track that rests in bars 1 to 4 of a song with 90 bpm shows ' = 90' and then a rest of 3 bars; a tempo change on the first bar of a later rest is drawn; a repeated mark with the same tempo does not cut a rest; a swing sign on bar 1 of a resting track is drawn; four plain rest bars later in the song are still one rest; the song is unchanged after the drawing.",
+      "why": "True: AlphaTab.Model/ModelUtils.cs:606 lets a run of rests begin on the bar with the tempo, the joined rest draws no marks, and src/GuitarProWizard.Core/Batch/SongProcessor.cs:712 puts no tempo into the heading. My own rebuild of alphaTab's rule: 1,598 of 7,362 tracks in 412 songs lose the starting tempo, 918 of them have no tempo anywhere on the sheet, and 2,347 later marks are lost in 265 songs. The planned repairs do not cover it: R4-E05-001 marks a bar only for a changed time signature or swing, and the first drawn bar only when a bar stands before it; R4-E05-002 marks only a rest with text, chord, lyrics or swell. All three become one task. Swing is lost only in the rest at the very start; later alphaTab draws such a bar alone. ADD TO SS-QB-C04-B21 (R4-E05-001): 'One task with R4-E05-002 and R7-H08-001. The helper also marks a rest bar on which the tempo changes or that has a tempo mark with words, and it marks the first drawn bar also when it is bar 1 of the song, whenever that bar has a visible tempo mark or a swing setting. A tempo mark that only repeats the valid tempo is not marked, so long rests stay whole. Add the tests of R7-H08-001.' ADD TO SS-QB-C04-B22 (R4-E05-002): 'Build it as one task with SS-QB-C04-B21 and R7-H08-001: one list of reasons that keep a rest bar out of the joining (time signature, swing, tempo change, text, chord name, lyrics, swell), used by SheetRenderer.Draw and by MultiBarRestRuns.'"
+    },
+    "R7-H08-002": {
+      "verdict": "confirmed",
+      "why": "Followed 'Aborted-Dreadbringer (fully)-03-16-2026.gp': track 1 'Lead Additional' rests in bars 1-189 and 206-282, and the endings of bars 44, 46, 54, 56 and so on lie there. From the second line on its staff holds only rests, so RenderStaff.cs:154-165 hides it and StaffSystem.cs:903 does not paint it; for the visible 'Lead Harmony 1' EffectBand.cs:73-85 makes no ending bracket, because its track index is not 0. The hiding is on through src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:195, and only the section names are drawn by the sheet itself (src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:234). In 'Metropolis Part 1 (ver 8)' the first track 'Guitar Clean' rests in bars 83-257, where the tempo changes 40 times. My own count: 574 bars in 133 songs (tempo 120 songs, endings 22, jumps 3). A wrong tempo or ending for the whole band is medium. Not covered by R4-E05-002, which is about joined rests."
+    },
+    "R7-H08-003": {
+      "verdict": "confirmed",
+      "why": "Nothing between src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:178 and the drawing looks at the length of a beat text, and TextGlyph.cs breaks only at a line break. My own rougher count finds 811 texts of 40 letters or more in 203 songs, which fits the 224 songs. R1-C04-014 repairs only section names, which the app draws itself. How many really leave the paper is an estimate, so likely and a look at a real page stay right. The fix needs both checks after the second drawing, because a wrapped text makes the line higher but does not move the bars."
+    },
+    "R7-H08-004": {
+      "verdict": "confirmed",
+      "why": "BarTempoGlyph.cs:30-60 paints every visible mark at its share of the bar and never compares two of them. Checked that marks of .gp5 songs really get a place inside the bar: alphaTab first stores 0 and corrects it in Beat.cs:720-726. My own count: 53 bars in 39 songs, 7 songs with three or more; bar 167 of 'Ingesting Blattaria' has nine marks (176 to 160) a tenth of the bar apart. Only the picture is hurt, so low. R1-C11-006 is the ruler of the piano roll."
+    },
+    "R7-H08-005": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:46-52 cannot switch the transcriber off, because ScoreLayout.cs gives it no notation element, and BinaryStylesheet.cs:337 takes the switch from the file. My own count of the style sheets: 14 newer songs have it on, 11 of them with a filled name. That the sheet leaves such names out is the owner's choice (header task SS-ED3-TXT-HEADER skipped on 2026-12-16, see R1-U03-004). ADD TO SS-QB-C04-B07 (R1-U03-004): 'The guide may say that the transcriber stays in the file only once R7-H08-005 is built: today a Guitar Pro 6 to 8 song whose maker switched the line on still prints Tabbed by and the name. Build R7-H08-005 first or in the same task.'"
+    }
+  },
+  "extra": []
+}

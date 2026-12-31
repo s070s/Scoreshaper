@@ -1,0 +1,80 @@
+{
+  "id": "F16",
+  "round": "r5",
+  "checked": [
+    "Case table: every saved file (settings.json, presets.json, window places, tool settings, the named lists, the per-song lists, templates, backup copies, song files with ScoreShaper entries, run reports, part list, add-on list) against: older version, newer version, Demo and Full, other PC, other drive letter, other language of Windows",
+    "settings.json written by 1.2.1, 1.2.2, 2.5.0, 2.8.0, 2.9.0 and 2.10.0, read by today's version: missing values keep their defaults, no choice was renamed or taken away, sections that are missing are filled",
+    "settings.json written by 2.9 or 2.10, read and saved by 2.8 (new values, new file types MusicXml and TextTab, new sections)",
+    "presets.json from older versions: old preset names (all entries of BuiltInPresets.OldNames), the two old names with other values, own presets with a name that is built in now, one bad preset among good ones",
+    "Preset name stored in settings.json that a newer version uses for a built-in preset (Convert only, new in 2.9)",
+    "Keys picked for unclear songs from 1.2.1 (without a file stamp) and later, and the same songs folder on another drive",
+    "tool-settings.json with words of 2.5 and with the keys of 2.6 and later; old swing values; the remembered print choice",
+    "pattern-library.json with patterns of Chord to arpeggio, Random, Euclidean, Polymeter, Ostinato and Progression written by 2.5, read by 2.6 to 2.10",
+    "tunings, own scales, kits, keyswitch maps, bend presets and remap tables: file version other than 1, unreadable file, names that became built in",
+    "track colours, pitch ranges, parts and backing audio of songs after a move to another drive letter or PC",
+    "Song templates: files of older versions, a ready template's name, the template used last",
+    "Own Editor keys of 2.9 against the keys of 2.10",
+    "Window places on another monitor or PC",
+    "Backup copies: written by the full version, then the Demo opens and closes the same song; copies of a new song; copies made by an older version without the exact MIDI values; copies whose song file is on a drive that is away",
+    "Song files with the entry for notes to check (audio-check.json) from 2.0 to 2.10, and files saved again by Guitar Pro without the entry",
+    "Riff list part-index.tsv of earlier runs: format since 1.2, save folder moved, files deleted since",
+    "Audio Add-on older, newer, same version in a second program folder, one folder too deep, left behind in the old program folder after an update",
+    "Demo beside Full and Full after Demo: shared settings, tips, backup copies, save folder with results of the Demo",
+    "Program run from a USB stick or moved: Sounds folder, guide file, problem logs, add-on folder, a stick that cannot be written",
+    "Sound bank path that is gone on this PC",
+    "Command line with a settings file of an older version and with old preset names",
+    "Other language of Windows: every place in src that reads or writes numbers (minus sign of Swedish, Norwegian, Finnish; decimal comma), upper and lower case (Turkish), and dates (Thai, Arabic, Persian calendar) in saved files, song texts, MusicXML, PDF, CSV and logs"
+  ],
+  "already_known": [
+    "R1-C08-005",
+    "R1-C08-004",
+    "R1-C15-004",
+    "R1-C15-005",
+    "R3-D07-004",
+    "R5-F14-006",
+    "R1-VC13-001",
+    "R1-C09-010",
+    "R1-C09-016",
+    "R1-C12-007",
+    "R1-U08-010",
+    "R2-U08-006",
+    "R2-U10-002",
+    "R1-U01-007",
+    "R3-U02-001",
+    "R3-U02-002",
+    "R3-U10-003",
+    "R2-U10-001"
+  ],
+  "not_checked": [
+    "The windows of older released versions themselves: only their code at the release tags was read, none was started",
+    "How Windows and a stick or network drive behave when the program is started from them (needs a real start on another PC)"
+  ],
+  "findings": [
+    {
+      "id": "R5-F16-001",
+      "area": "data-loss",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Starting an older ScoreShaper once deletes the settings that only the newer one knows, and the safety copy made for this case is never made",
+      "problem": "All copies of ScoreShaper on a PC share one settings file. When somebody has the new version and then starts an older one, for example an old Demo that is still in its folder or behind an old shortcut, the older one leaves out every setting it does not know when it saves on closing. Back in the new version the own Editor keys, the chosen sound, the count-in bars and the metronome sound are at their defaults again, without a word. ScoreShaper has a safety copy for exactly this case ('from-newer-version'), but it depends on a format number that was not raised when settings were added, so no copy is made.",
+      "proof": "src/GuitarProWizard.Core/Settings/SettingsStore.cs:207 (SettingsStore.ReadSettings) keeps a copy only when FormatVersion is higher than its own; src/GuitarProWizard.Core/Settings/WizardSettings.cs:14 (CurrentFormatVersion) is 1 and was still 1 in 2.8.0, 2.9.0 and 2.10.0, although 2.9.0 added among others src/GuitarProWizard.Core/Settings/WizardSettings.cs:46 (Sound), :397 (PlayRepeats) and :455 (KeyOverrides). The same check stands in the 2.8.0 code (SettingsStore.cs:204 at tag v2.8.0), and that version skips unknown values when reading and saves the whole file on closing (MainWindow.xaml.cs:964 at tag v2.8.0; today src/GuitarProWizard.App/MainWindow.xaml.cs:1004). The comment at src/GuitarProWizard.Core/Settings/SettingsStore.cs:219 asks to raise the number only when a value gets a new meaning, so the copy is not made for added settings. The test tests/GuitarProWizard.Tests/SettingsCompatibilityTests.cs:194 uses the made-up number 99 and does not show it.",
+      "how_to_see": "In 2.10 change an Editor key. Close it, start ScoreShaper 2.8 and close it again. Start 2.10: the key is at its default, and the settings folder holds no 'settings.from-newer-version' copy.",
+      "root_cause": "The number that says 'this file comes from a newer version' only changes when an old value gets a new meaning, not when settings are added.",
+      "fix": "Versions that are out cannot be changed, but the next one can protect itself against all later ones. Write the program version into the settings when they are saved (SettingsStore.Stamped, a new text WizardSettings.AppVersion) and in ReadSettings make the 'from newer version' copy also when that version is higher than the running one. Together with R3-D07-004 the same content is kept only once, and the message of R1-C15-004 can name the copy. Tests: a file with a higher program version and one unknown value gives one copy with the value in it; the same or a lower version, or no version, gives none."
+    },
+    {
+      "id": "R5-F16-002",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On Thai, Arabic (Saudi) and Persian Windows the run log and the copies of the settings file carry another year than everything else",
+      "problem": "Windows in these languages counts the years in another calendar. ScoreShaper writes the ordinary year in the name of the report folder and in the problem logs, but the lines of log.txt inside that folder use the calendar of Windows. On Thai Windows the folder is called 2026-12-22_10-00-00 and the lines in it start with 2569-12-22. The safety copies of the settings and presets files get such a date in their names too. Someone who sends the log to support, or looks for the newest copy, reads a date that seems wrong.",
+      "proof": "src/GuitarProWizard.Core/Batch/RunLog.cs:17 (RunLog.Write) and src/GuitarProWizard.Core/Settings/SettingsStore.cs:328 (KeepCopy) format DateTime.Now with yyyy and no fixed culture, so .NET uses the calendar of the Windows language (Thai Buddhist, Um al-Qura, Persian). Nothing in src sets another culture. The neighbours do it right: src/GuitarProWizard.Core/Batch/ReportWriter.cs:25 (report folder) and src/GuitarProWizard.Core/Settings/CrashLog.cs:87 use InvariantCulture. The lines go into the report through src/GuitarProWizard.Core/Batch/ReportWriter.cs:37.",
+      "how_to_see": "Set the Windows region format to Thai (Thailand), run Process and open log.txt in the report folder: the lines start with 2569.",
+      "root_cause": "Two of the places that write a date for a file do not say which calendar.",
+      "fix": "Format both with CultureInfo.InvariantCulture, as ReportWriter and CrashLog do. Tests under the culture th-TH: a line of RunLog starts with the year of DateTime.Now, and the copy of a damaged settings file has that year in its name."
+    }
+  ]
+}

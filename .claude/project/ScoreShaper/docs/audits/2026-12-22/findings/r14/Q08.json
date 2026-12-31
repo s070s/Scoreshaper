@@ -1,0 +1,111 @@
+{
+  "id": "Q08",
+  "round": "r14",
+  "checked": [
+    "TunerPitch.Find, MicrophoneListener, TunerState.Read and TunerWindow: copied; sine, plucked, weak-fundamental and bright sounds from E0 to E7, at 8 to 96 kHz, with hiss 50 to 20 dB below, 50 and 60 Hz hum alone and under a note, a steady offset, strong second harmonic, two strings at once",
+    "YinDifference, Pyin, PyinViterbi and NoteCutter (copies of round 10): repeated notes, sound from second 0, hum, steady offset 0.05 and 0.2, a click, B0 to E1, C7 and above, everything 50 cents high, vibrato of 0.15 to 0.8 semitones, a slide, 16 bit at peak 0.001, clipped ten times, hiss under notes and alone",
+    "OnsetDetector: the same sounds, and one click, bump or plug noise before, after and between the notes, with and without pick noise",
+    "Cqt, SpectrumNotes, OvertoneFilter, CrossCheck and ChordGrouper: read; the first two and CrossCheck run on the same sounds, and with parts 10 to 30 dB softer than the loudest",
+    "DrumOnsets: made kick, snare and hi-hat, first hit at 0, 0.02 and 0.5 s, only one kind of drum, 16 bit, hiss, hum, offset, click, bump, clipped, very quiet, noise alone, silence",
+    "BeatTracker and BeatThisTempo: steady playing from 60 to 240 beats a minute with beat times on the steps of both ways; the tracker itself run on 15 tempos",
+    "AudioFile (channel mix), Resampler, AudioAddonJob, AudioTimeline, AudioMidiWriter, AudioSongBuilder and BasicPitchNotes: read",
+    "RollTapTempo (tap clock, first tap, pause, two and eight taps) and BackingWaveform with EditorWaveform (the level shown): read with values",
+    "Divisions: silence, a silent frame, a file of one value and a file with no start give no division by nothing in any of these methods"
+  ],
+  "already_known": [
+    "R13-U06-001 (low strings too high with hiss)",
+    "R1-U06-007 (nothing below 30 Hz)",
+    "R8-U01-001 (nearest string, 50 cents shown for more; also what hum alone shows in Strings of this track)",
+    "R1-C12-008",
+    "R4-U10-002",
+    "R10-L17-001 (hiss becomes low notes)",
+    "R10-VL17-001 (hum becomes low notes)",
+    "R9-VK07-001 (a short copy before a note)",
+    "R10-L17-003 (first drum hit lost)",
+    "R3-D13-003 and R3-D13-004 (drum hits in a band without sound, extra hits)",
+    "R3-D13-001 (low bass notes never sure)",
+    "R1-C12-006 (below low E an octave too high)",
+    "R4-U08-005 (recording between two notes)",
+    "R2-U08-001 (song tempo against the recording)",
+    "R7-H07-003 and R5-F09-001 (tap tempo)"
+  ],
+  "not_checked": [
+    "What a real microphone, a real room and a real recording give: every number here comes from made sounds and copies of the code",
+    "What Basic Pitch and beat_this say about these sounds: models were not run, so 'sure' was only judged for the two plain-code ways",
+    "Whether the search of the Tuner keeps up at 192 kHz: it is 16 times the work of 48 kHz, and the copy in Node needs 96 ms for the 50 ms it has; the real speed in C# was not measured",
+    "Whether usual laptop microphones bring a quiet string above the Tuner's lowest level of 0.003",
+    "Vibrato that becomes many notes was seen (12 to 20 notes for one held note at 0.5 semitones and more) but is told in the guide, so it is no finding"
+  ],
+  "findings": [
+    {
+      "id": "R14-Q08-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "One knock, switch click or pulled plug in a recording makes softly played repeated notes melt into long ones",
+      "problem": "You record a line in which the same note comes several times in a row, played with the fingers or sung, so without a hard pick sound. Somewhere in the recording there is one sharp noise: a knock on the guitar, the click of the recorder, the plug pulled at the end. ScoreShaper then no longer hears where the repeated notes start, in the whole recording, and writes one long note for several played ones. The same line without the noise gives every note.",
+      "proof": "src/GuitarProWizard.AudioAddon/OnsetDetector.cs:44-54 (OnsetDetector.PickOnsetFrames) divides the strength of every start by the greatest strength of the whole file, and PickPeaks (:231) then keeps only starts that stand 0.07 (Delta, :19) above their surroundings. One noise with all frequencies in it jumps by 25 to 35 dB, a softly plucked note by 3 to 5 dB, so all notes sink below that line at once, before and after the noise. src/GuitarProWizard.AudioAddon/NoteCutter.cs:51 and :77 (Cut, FindSegments) can part two notes of the same pitch only by these starts or by a gap in the sound. SpectrumNotes.Transcribe (src/GuitarProWizard.AudioAddon/SpectrumNotes.cs:35) uses the same starts, so more notes also become 'to check'. Run with the line-by-line copies of round 10 and a made riff of 24 notes (E E E E G G A A, five a second, hiss at 0.0003): 24 notes found; with a 0.1 s noise of the same height as the notes one second after the last note 11, with the same noise before the first note 9, with a 10 ms click 15, with a 50 Hz buzz of a pulled plug 9. With notes at a third of that height 9 in all four cases. With a pick noise of a tenth of the note's height the loud riff keeps all 24 and the soft one 18 to 22; with a pick noise of three tenths nothing is lost, so it concerns fingers, bass, voice and synth, not a hard pick. The drum finder uses the same method and lost no hit in the same trial. No test has a noise beside the notes (tests/GuitarProWizard.Tests/Audio/NoteCutterTests.cs, SpectrumNotesTests.cs).",
+      "how_to_see": "Record or make a bass line of eight equal eighth notes played with the fingers, all on E, then knock once on the body after the last note. Audio, One instrument, Bass, Find the notes: the eighths become a few long notes. Cut the knock off the file and do it again: all eighths are there.",
+      "root_cause": "The loudest single jump of the whole file is the measure for what counts as a note start.",
+      "fix": "In OnsetDetector.FindOnsetFrames (the way of the single notes and the spectrum method; the drums call PickOnsetFrames themselves and stay as they are) limit the strengths before they are picked: take the local tops of the curve, the value that nine of ten of them stay below is the usual start, and nothing counts for more than three times that. Tried with the copies: all 24 notes come back in all cases above, and the riff without a noise stays at 24. A file without such a noise is hardly touched, but the accuracy numbers must be measured again: run the accuracy gate once, no case may get worse. Tests in NoteCutterTests: 24 plucked notes with repeats and soft hiss give 24 notes, and the same with a 0.1 s noise burst one second after the last note and with one before the first note.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q08-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "At some steady tempos, such as 133 or 147, the page says 'The two ways of finding the tempo disagree', although both found the same beats",
+      "problem": "A recording made to a click at 133 beats a minute is as steady as can be, and both ways of finding the beat put it in the same places. The page still warns: 'The two ways of finding the tempo disagree, so check it. Half or Double may be the right one.' A user who follows that and presses Half gets a wrong song. While the notes are being found the line also shows another tempo than the result, for example 130 BPM for a song that then says 128.",
+      "proof": "src/GuitarProWizard.AudioAddon/BeatTracker.cs:59-61 (BeatTracker.Describe) makes the tempo from the middle one of all gaps between beats. The beats of beat_this lie on steps of 20 ms (src/GuitarProWizard.AudioAddon/BeatThisInput.cs:53), those of the second way on steps of 23.2 ms (512 samples), so the middle gap is always a whole number of steps and the tempo jumps: at 133 one way says 130.4 and the other 136.0, at 147 150.0 and 143.6. src/GuitarProWizard.AudioAddon/BeatThisTempo.cs:77-78 calls more than 4 % apart a disagreement, and src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:94 writes the sentence. Worked out for every whole tempo from 60 to 240 with exact beats rounded to the two step sizes: false warnings at 133, 147, 179, 180, 181, 192, 193, 223, 224 and 240; with the copy of the second way really run on made playing, 133 and 147 give the same two pairs of numbers (from about 180 on it finds half the tempo, which is a true disagreement). The shown tempo of the step (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:205, DescribeTempo) is up to 4 % off, 130 for 128, 176 for 180, while the result page takes the tempo of the song (AudioResultScreen.cs:86). R2-U08-001 changes only AudioTimeline, not this.",
+      "how_to_see": "Make a song at 133 BPM, export it as audio with one plucked track, open the file in Audio and find the notes: the warning stands beside the tempo.",
+      "root_cause": "A tempo is read from one single gap that can only be a whole number of steps.",
+      "fix": "In BeatTracker.Describe keep the middle gap only as the guide and take the tempo from the average of all gaps that are at most 20 % away from it. Worked out: no false warning from 60 to 240 and at most 0.2 % off at every tempo. Tests in BeatTrackerTests: 200 even beats at 133, 147 and 180, rounded to 20 ms for beat_this and to 512 samples for the second way, are not unsure and give the tempo within half a beat a minute; the tests at :145 to :222 stay as they are. The accuracy run must show no worse tempo case.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q08-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Tuner shows notes above D sharp 6 one octave too low, in green and 'in tune'",
+      "problem": "In Free tuning somebody plays a very high note, for example the 24th fret or a high harmonic of the thin E string, or tunes another instrument. The Tuner cannot hear that high, but it does not keep quiet: for E6 it shows 'E5, 0 cents, in tune' in green.",
+      "proof": "src/GuitarProWizard.Core/Audio/TunerPitch.cs:35 looks from the period of 1,200 Hz on, and :80-83 (NormalisedDifference) passes over all shorter ones without looking. The line :88-89 is meant to give 'no pitch' for a note above the limit ('A dip that was already falling before the shortest period is a pitch above the highest one looked for'), but it works only when the valley still reaches over the limit. E6 at 48 kHz has its valley at 36.4 samples, the search begins at 40 where the curve is already above 0.15 again, and the next valley at 72.8 wins: 659 Hz. With the copy, sine and plucked sound: D sharp 6 (1,245 Hz) gives nothing, as intended; E6 to G6 and A6 show E5 to G5 and A5, C7 shows C6, D7 shows D6, E7 (2,637 Hz) shows A5. src/GuitarProWizard.Core/Editing/TunerTool.cs:54 (TunerState.Read) then calls it in tune. The test tests/GuitarProWizard.Tests/Audio/TunerPitchTests.cs:117 allows 'no pitch or not that note', so it passes. The guide (docs/manual/guide.md:1176) says 30 to 1200 Hz.",
+      "how_to_see": "Tuner, Free tuning, play the 24th fret of the high E string or a clean tone of 1,319 Hz from a phone: 'E5 ... in tune'.",
+      "root_cause": "The periods that are too short are left out of the search instead of being seen as 'too high'.",
+      "fix": "In TunerPitch.NormalisedDifference take the 'continue' for short shifts away, so the first clear valley ends the search wherever it is; the existing line then gives 0 (no pitch) when its bottom lies before the shortest period. Tried with the copy: every note from E6 to E7 gives no pitch, and 2,016 tones from B0 to C sharp 6 at 8, 16, 44.1 and 48 kHz, with and without hiss, give exactly today's value. Build it in the same change as R13-U06-001, which rewrites this loop. Test: change :117 so that 1,319, 1,480, 1,760 and 2,500 Hz must give null.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q08-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A stereo recording whose two sides are mirror images counts as silence: 'No notes were found', although you hear the guitar",
+      "problem": "When a balanced output of a mixer or an interface goes with a normal cable into the stereo input of a recorder, the right side of the file is the left side turned upside down. In headphones you hear the guitar. ScoreShaper adds the two sides, they cancel, and it says that no notes were found or finds a few wrong ones in what is left. Nothing tells you why.",
+      "proof": "src/GuitarProWizard.AudioAddon/AudioFile.cs:99-105 (DecodeToMono) adds all channels and divides by their number; left 0.3 and right -0.3 give 0 for every sample. Every later step works on this one line: src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:110-115. With exact mirror sides pYIN gets only zeros and finds nothing, and src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs:54 or src/GuitarProWizard.Core/Audio/AudioContract.cs:98 writes 'No notes were found in this sound file'. After MP3 a tiny rest stays, and as pYIN does not look at loudness (R10-L17-001) it can become notes. The Editor plays both sides (src/GuitarProWizard.App/Sound/BackingAudioFile.cs:140-146), so the same file sounds normal there. tests/GuitarProWizard.Tests/Audio/AudioFileTests.cs:152 tests only a tone on one side. How often users have such files is not known.",
+      "how_to_see": "In an audio program copy a mono guitar line to both sides of a stereo track, invert the right side, export as WAV and open it in Audio.",
+      "root_cause": "The mix to one channel takes for granted that the sides do not cancel.",
+      "fix": "In AudioFile.DecodeToMono add up the energy of each channel and of the mix while reading. When the mix holds less than a hundredth (20 dB) of the energy of the loudest channel, use that channel instead of the mix. For that keep the loudest channel as well: for two channels a second list, or read the file a second time only in this rare case, which needs no more memory. Tests in AudioFileTests: a tone with the right side inverted comes back at full level; the one-sided tone and a normal stereo tone stay exactly as they are.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q08-005",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The waveform strip of a quiet recording is a flat line or empty, so it does not help to line the recording up",
+      "problem": "You add a recording that was made at a low level, which is usual when somebody is careful not to overload the input. The strip under the overview should show where the music starts and where the breaks are. With such a file it shows a line one pixel high from beginning to end, or nothing at all, and looks as if the file had not been read.",
+      "proof": "src/GuitarProWizard.Core/Playback/BackingWaveform.cs:30 (Peaks) measures every bin against full scale, and src/GuitarProWizard.App/EditorWaveform.cs:84-86 (OnRender) draws nothing for a bin below 0.01 (QuietLevel, :31) and else the level times 28 pixels (StripHeight, :27), at least 1. A recording whose loudest place is 0.03 of full scale (-30 dB) is therefore 1 pixel high everywhere, its softer places are missing, and one that stays below 0.01 (-40 dB) gives an empty strip, while the image still calls itself 'Waveform of the audio file' (:57). Nothing measures the loudest place of the file; a search for Peaks and WaveformPeaks finds only src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:231, which hands them on unchanged. The decision E4-0223 wants the strip because 'it helps align it'. R2-B10-003 (empty until the first Play) and R13-U07-001 (last bar before a repeat) have other causes.",
+      "how_to_see": "Add a WAV whose loudest sample is at -30 dB with Play, Add audio file, and press Play once: the strip shows only a thin line.",
+      "root_cause": "The strip shows the level against full scale, not the shape of this recording.",
+      "fix": "In EditorWaveform.OnRender divide each level by the loudest bin of the file (worked out once when Peaks is set; nothing is drawn for a file that is wholly silent, below 0.0001). QuietLevel then means a hundredth of the file's own loudest place. The volume of the file is not touched. Put the division into BackingWaveform (a small method that returns the drawn heights) so that it can be tested: a file with peaks 0.03 and 0.015 gives full and half height, silence gives none, a loud file with a peak of 1 looks as today.",
+      "open_task": null
+    }
+  ]
+}

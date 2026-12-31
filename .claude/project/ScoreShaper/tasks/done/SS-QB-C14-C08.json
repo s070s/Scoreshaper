@@ -1,0 +1,386 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C14-C08",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.696672528,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T15:49:55Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "619f6f3b",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:10Z",
+      "updated_at": "2026-12-27T16:06:06Z",
+      "completed_at": "2026-12-27T16:06:06Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "619f6f3b"
+  },
+  "task": {
+    "title": "Fix 4 small ux issues: 'From name' in the Chord box window empties the drawn grid without a word when it does not know the chord; The Tuning window never shows…",
+    "objective": "R1-C14-021: Let ChordBoxWindowState.FillFromName return an EditResult: when the name is not read or no shape is found, keep the drawn grid and say 'No common shape is known for this name on this tuning.' Leave ChordBox.FromName as it is, because the constructor (src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:42) and ChordBoxTests use its empty box. Change the last lines of ChordBoxWindowTests.FromNotesAndFromName_FillTheDots_AndLooksLikeNamesTheChord, which expect the emptied grid for 'Xyz' today. R2-U06-005: Let TuningWindowState remember the name that was chosen or saved last. A new property ListedName gives that name while its strings are still exactly the strings set now, else the built-in name of these strings, else a saved name with these strings, else none; ShowTuning selects it in the list. The line under the strings stays as it is. Selecting the saved name after Save also shows that it was kept. Tests in TuningWindowStateTests: after SaveAs and after ChooseNamed the property gives that name, also when a built-in tuning has the same strings; after a string is changed to an unnamed tuning it gives none; for Drop D typed string by string it gives 'Drop D'. R3-D04-013: Give IRollViewHost the current metronome volume and add a StartWith to the metronome-volume tool that fills the box from it. Test with a fake host at 25: the window starts at 25. R4-E08-006: In MyScalesWindow keep the ticks after a rename: remember them before ShowSaved and set them again when they differ from the saved notes, and show one line such as 'Renamed. The changed notes are not saved yet: press Save.' Check it in the running app; the store needs no change.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C14-021, R2-U06-005, R3-D04-013, R4-E08-006)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ChordBoxWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/TuningWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TuningWindowState.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/Tunings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/TuningWindowStateTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C14-021 (low, ux): You have drawn a diagram and press From name to try the common shape. When the name is not one the chord tools know, or this tuning cannot play it, all your dots disappear and no message says why. The window has no undo; only Cancel brings the saved box back. Fix: Let ChordBoxWindowState.FillFromName return an EditResult: when the name is not read or no shape is found, keep the drawn grid and say 'No common shape is known for this name on this tuning.' Leave ChordBox.FromName as it is, because the constructor (src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:42) and ChordBoxTests use its empty box. Change the last lines of ChordBoxWindowTests.FromNotesAndFromName_FillTheDots_AndLooksLikeNamesTheChord, which expect the emptied grid for 'Xyz' today."
+      },
+      {
+        "id": "FR-002",
+        "description": "R2-U06-005 (low, ux): You choose 'My low riff' in the list of tunings. The strings change, but the list is empty again at once, as if the choice had failed. After Save as my tuning it is the same: the list stays empty, the typed name stays in its box, and no word says that it was saved. The line under the strings shows only the note letters. With three own tunings in one song you cannot see which one is chosen. Fix: Let TuningWindowState remember the name that was chosen or saved last. A new property ListedName gives that name while its strings are still exactly the strings set now, else the built-in name of these strings, else a saved name with these strings, else none; ShowTuning selects it in the list. The line under the strings stays as it is. Selecting the saved name after Save also shows that it was kept. Tests in TuningWindowStateTests: after SaveAs and after ChooseNamed the property gives that name, also when a built-in tuning has the same strings; after a string is changed to an unnamed tuning it gives none; for Drop D typed string by string it gives 'Drop D'."
+      },
+      {
+        "id": "FR-003",
+        "description": "R3-D04-013 (low, ux): You can set the metronome's volume in two places: the list Metronome volume in the Editor's menu and the piano roll tool Metronome volume. After you choose 25% in the list, the tool's window still opens with the number typed there last, or 100. Pressing OK without a change then makes the click loud again. Fix: Give IRollViewHost the current metronome volume and add a StartWith to the metronome-volume tool that fills the box from it. Test with a fake host at 25: the window starts at 25."
+      },
+      {
+        "id": "FR-004",
+        "description": "R4-E08-006 (low, ux): Pick a saved scale, tick another note, type a new name and press Rename. The scale gets the new name, but the boxes jump back to the old notes and the change is gone. No message says so. Fix: In MyScalesWindow keep the ticks after a rename: remember them before ShowSaved and set them again when they differ from the saved notes, and show one line such as 'Renamed. The changed notes are not saved yet: press Save.' Check it in the running app; the store needs no change."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C14-021: Let ChordBoxWindowState.FillFromName return an EditResult: when the name is not read or no shape is found, keep the drawn grid and say 'No common shape is known for this name on this tuning.' Leave ChordBox.FromName as it is, because the constructor (src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:42) and ChordBoxTests use its empty box. Change the last lines of ChordBoxWindowTests.FromNotesAndFromName_FillTheDots_AndLooksLikeNamesTheChord, which expect the emptied grid for 'Xyz' today. R2-U06-005: Let TuningWindowState remember the name that was chosen or saved last. A new property ListedName gives that name while its strings are still exactly the strings set now, else the built-in name of these strings, else a saved name with these strings, else none; ShowTuning selects it in the list. The line under the strings stays as it is. Selecting the saved name after Save also shows that it was kept. Tests in TuningWindowStateTests: after SaveAs and after ChooseNamed the property gives that name, also when a built-in tuning has the same strings; after a string is changed to an unnamed tuning it gives none; for Drop D typed string by string it gives 'Drop D'. R3-D04-013: Give IRollViewHost the current metronome volume and add a StartWith to the metronome-volume tool that fills the box from it. Test with a fake host at 25: the window starts at 25. R4-E08-006: In MyScalesWindow keep the ticks after a rename: remember them before ShowSaved and set them again when they differ from the saved notes, and show one line such as 'Renamed. The changed notes are not saved yet: press Save.' Check it in the running app; the store needs no change."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-C14-021: 'No shape found' and 'an empty box' are the same result.",
+      "Root cause R2-U06-005: The list line is found by the built-in name of the strings, not by the strings themselves.",
+      "Root cause R3-D04-013: The tool window remembers its own last number instead of reading the setting it changes.",
+      "Root cause R4-E08-006: The list is read again after a rename as if only the name had been edited.",
+      "Proof R1-C14-021: src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:116-121 (OnFromNameClick) clears the message, calls state.FillFromName and refreshes. src/GuitarProWizard.Core/Editing/ChordCommands.cs:267-274 (ChordBox.FromName) returns an empty box when the name is not read or no shape is found, and src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:147 shows it. The guide does not mention this.",
+      "Proof R2-U06-005: src/GuitarProWizard.App/TuningWindow.xaml.cs:131-137 (OnNamedChanged) takes the strings and calls ShowTuning, and src/GuitarProWizard.App/TuningWindow.xaml.cs:106 selects the line only when the list holds state.TuningName. src/GuitarProWizard.Core/Editing/TuningWindowState.cs:41 makes that name with Tunings.NameOf, which knows the built-in tunings only and else gives the note letters (src/GuitarProWizard.Core/Pitch/Tunings.cs:90). The saved names are in the list (src/GuitarProWizard.Core/Editing/TuningWindowState.cs:44) but never match. After saving, src/GuitarProWizard.App/TuningWindow.xaml.cs:148-154 clears the error line and calls the same method. tests/GuitarProWizard.Tests/Editing/TuningWindowStateTests.cs:73 checks only that the saved name is in the list.",
+      "Proof R3-D04-013: src/GuitarProWizard.App/EditorView.xaml.cs:45 (MetronomeVolumeMenu) writes the setting through src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2162-2165, and the tool writes the same setting (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:307-309). The tool's registration has no StartWith (src/GuitarProWizard.Core/Editing/EditorTools.cs:973-980), so src/GuitarProWizard.Core/Editing/ToolRunner.cs:157 shows the tool's own saved number. The old finding QA-L08-024 brought the second place; nobody linked the two.",
+      "Proof R4-E08-006: src/GuitarProWizard.App/MyScalesWindow.xaml.cs:77 (OnRenameClick) gives only the names to CustomScaleStore.Rename, which keeps the old notes (src/GuitarProWizard.Core/Pitch/CustomScaleStore.cs:88). After it src/GuitarProWizard.App/MyScalesWindow.xaml.cs:98 (Report) shows the list again with the new name picked, and src/GuitarProWizard.App/MyScalesWindow.xaml.cs:57 (OnSavedScaleSelected) sets every box from the saved scale. Nothing compares the ticks with the saved notes first. The only hint is the general line 'check its notes, then press Save; type a new name and press Rename' (src/GuitarProWizard.App/MyScalesWindow.xaml:32).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C14-021 no longer happens. How to see it: Note > Chord box, type 'My chord', set three dots and press From name. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-U06-005 no longer happens. How to see it: Details, Track, Tuning, Change. Set the lowest string to C2 and the next to F2, type a name, Save as my tuning: the list at the top is empty. Choose the name in the list: it is empty again. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D04-013 no longer happens. How to see it: Piano roll, Metronome volume, 80, OK. Menu list Metronome volume, 25%. Open the tool again: it shows 80. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R4-E08-006 no longer happens. How to see it: Fretboard pane > My scales. Save a scale, tick one more note, type another name, press Rename: the extra note is no longer ticked. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ChordBoxTests|FullyQualifiedName~ChordBoxWindowTests|FullyQualifiedName~TuningWindowStateTests|FullyQualifiedName~EditorMenuBarTests|FullyQualifiedName~CustomScaleStoreTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

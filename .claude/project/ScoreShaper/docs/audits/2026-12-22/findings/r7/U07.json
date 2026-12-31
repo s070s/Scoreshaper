@@ -1,0 +1,65 @@
+{
+  "id": "U07",
+  "round": "r7",
+  "checked": [
+    "The four songs at the places 774, 1065, 194 and 485 (Nightwish - Planet Hell.gp5, The Acacia Strain - A Call Beyond.gp, Black Sabbath - Into the Void.gp, Heaven Shall Burn - Hunters Will Be Hunted.gp5), read from their bytes: tracks, sounds, strings and tunings, channels, meters, tempos, sections, repeats, ties, tuplets, grace notes, mix changes",
+    "Copy the bass and drums of Into the Void and the choir and organ chords of Planet Hell, paste them into a new song (Band template) and into added tracks: refusals, strings, drums, voices, bars added at the end, section markers",
+    "Making tempo and key fit: Half/double time, Transpose, Bar key signature, New song's tempo and key",
+    "Building verse and refrain: Duplicate section, Repeat selected, New part, Insert bar",
+    "Copy and paste in the piano roll and Export selection MIDI",
+    "Add audio file: offset, restore, Save as, Rename file, Export as audio beside it",
+    "Export as audio with each track in its own file, Export of parts as MIDI, file names",
+    "Next week: the whole song in another key in the Editor, and Move to key in a run",
+    "Counts over all 1,162 songs of the input folder with a small reader: 925 have a bass and a drum track, in 679 the drums stand directly under the bass, in 537 guitar, bass and drums stand in this order; 778 songs have named sections and in 650 of them the first bar of some section holds a tied note, where Duplicate section refuses"
+  ],
+  "already_known": [
+    "R1-C06-019",
+    "R1-C09-004",
+    "R1-C09-005",
+    "R1-C09-012",
+    "R1-C12-013",
+    "R1-C12-016",
+    "R1-U07-006",
+    "R2-B03-002",
+    "R2-B11-001",
+    "R2-B11-006",
+    "R2-B11-007",
+    "R2-B15-008",
+    "R2-U04-001",
+    "R3-D04-002",
+    "R4-E08-008",
+    "R4-U03-001",
+    "R4-U07-001",
+    "R5-U05-004",
+    "R6-G01-002",
+    "R6-G16-002",
+    "R7-H10-003",
+    "R7-H10-005",
+    "R7-H11-003",
+    "R7-U04-001",
+    "R7-VU04-001"
+  ],
+  "not_checked": [
+    "Nothing was run: no app start, no sound, no real save or export; everything is read from the code and from the bytes of the songs",
+    "How the chosen parts sound together, and whether the exported WAV and MIDI files line up in a real music program",
+    "The velocity and length tools of the piano roll were followed only through the guide and the known findings, not line by line with these songs",
+    "How a real MP3 or FLAC file is read, and how well it stays together with the song",
+    "The numbers of songs were counted only for the paste order of the tracks and for sections with a tied note in their first bar; for the other refusals the counts of the known findings were taken over, not counted again"
+  ],
+  "findings": [
+    {
+      "id": "R7-U07-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Bass and drums copied together and pasted into a Band song: the drums land on the piano track, empty its bars and are gone, without a word",
+      "problem": "You take the bass and drums of a song for a backing track. In nearly every song the drums stand directly under the bass, so you select both and copy. In a new song from the template Band you put the cursor on the Bass track and paste. The Band template has the order Guitar, Bass, Piano, Drums, so the copied drums go to the track under the bass: the piano. There every drum hit becomes a rest. The Drums track stays empty, and whatever stood in those piano bars is replaced by rests. ScoreShaper reports nothing: the paste counts as done. The guide says that drums pasted into a piano become rests, and the owner chose that because such a paste is 'a deliberate choice'. Here it is not chosen: the user asked for bass on bass and drums. The other direction does ask first (the window Piece), and a drum that is missing in the kit refuses the paste with its name. Of the 1,162 songs of the input folder 925 have bass and drums; in 679 of them the drums are directly under the bass, and in 537 guitar, bass and drums stand in this order, as in Into the Void of this walk.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:338-339 (PasteCommand.CheckTracks) takes the target track only by its place under the cursor, and :345-346 lets every pair with a drum track through. src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:429-440 (PasteCommand.Write) removes the beats that are there, and :498-501 (ChangeDrums) then takes all notes out of the pasted drum beats. src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:272 gives a message only for chord boxes. src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:293 (Paste) asks for a Piece only when melodic music goes into a drum track. The order of the template: src/GuitarProWizard.Core/Editing/SongTemplates.cs:68-73. Selecting two tracks at once: src/GuitarProWizard.Core/Editing/Selection.cs:282-283 (ExtendTo). Guide: docs/manual/guide.md:505, which names the rests but not the paste of several tracks. Decisions E2-0031 and E2-0205 fix the rests, not the silence. The only test pastes a drum track alone into a guitar track (tests/GuitarProWizard.Tests/Editing/Stage2/DrumPasteTests.cs:85). Song: 'Black Sabbath-Into the Void-04-21-2026.gp', bars 34 to 41, bass (46 notes, lowest B1, playable on a standard bass) and drums (85 hits), one voice each, so no other refusal stops the paste. R2-B11-006 and R7-U04-001 are about pastes of several tracks that are refused; neither fix touches this one.",
+      "how_to_see": "Open Into the Void, click the first bass note of bar 34, hold Shift and click the last drum hit of bar 41, Ctrl+C. New song, Start from Band, Create. Cursor on bar 1 of the Bass track, Ctrl+V: the bass is there, the Piano track has rests in the rhythm of the drums, the Drums track is empty, and no message appears.",
+      "root_cause": "The rule 'drums into a melodic track become rests' was made for a paste of one track on purpose. A paste of several tracks goes by position only, uses the same rule and does not report what was lost.",
+      "fix": "Keep the owner's rule for a paste of drums alone. When the copy holds drum and pitched tracks together and a copied drum track would land on a pitched track, refuse before anything changes, as a missing drum does, and name both ways out: 'The copied drums would land on track 3 (Piano) and become rests, so nothing was pasted. Copy and paste the drums on their own, or move the drum track directly under the bass first.' Write the name of the target track into the sentence and leave the advice general ('under the track before it') when the track before is no bass. For drums alone add one sentence to the result: 'The drums became rests, because track 3 is not a drum track.' Do it in PasteCommand.CheckTracks and in the result of Apply, and add half a sentence to docs/manual/guide.md:505. Tests in DrumPasteTests: bass and drums into Guitar, Bass, Piano, Drums are refused and the song is unchanged; into Guitar, Bass, Drums, Piano they keep all notes and hits; drums alone into a piano give rests and the sentence, with undo.",
+      "open_task": null
+    }
+  ]
+}

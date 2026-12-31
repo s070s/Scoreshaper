@@ -1,0 +1,34 @@
+{
+  "id": "T21",
+  "round": "r16",
+  "checked": [
+    "All 17 files src/GuitarProWizard.App/ViewModels/EditorViewModel*.cs, read from the first line to the last (EditorViewModel.cs, Actions, BackingAudio, Backups, Compare, Export, Files, MidiKeyboard, Panes, Parts, PianoRoll, PianoRollCurve, PianoRollRecording, Print, Review, SongCheck, ToolFinder); for the methods that a menu, key, button or timer calls: what must be true before, what changes, what is left for others, and the states nothing open, playing, recording, a question open, a second song, after Undo and Redo, after a refusal, selection or cursor in another track",
+    "What they call, read completely: src/GuitarProWizard.Core/Editing EditorScreen.cs, EditorTransport.cs, EditorKeyActions.cs, TrackMixer.cs, EditorMenu.cs, EditorCursor.cs, EditorMouse.cs, EditHistory.cs, EditorFileActions.cs, BackingAudioStore.cs; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs and src/GuitarProWizard.App/Sound/SongPlayer.cs",
+    "Read in part, only where a value was followed: EditorBackups.cs, EditorOverlay.cs, EditorSidePanel.cs, TrackCommands.cs, DuplicateTrackCommand.cs, SongFiles.cs, EditorKeys.cs, RollSync.cs, TrackChoice.cs, EditorView.xaml, App.xaml.cs",
+    "Values set in one place and read in another: the active track number and the cursor's track, the shown tracks, the track list, the song title, the saved and unsaved state, the two recordings (score and piano roll), the added audio file and its reading, the backup copies, the message line, the sentences about parts, what plays (selection, loop, speed trainer)",
+    "Every candidate of the own reading was held against titles.tsv, the full text in kept.json, and the other files of findings/r16. All that led a person to a wrong result were known already, so the list is empty",
+    "Weighed and not reported: Stop and the bar steps would fail without a song, but their row is hidden then; the end of the scroll bar is set again only when the music is drawn again (nobody sees a wrong end); Save during a recording saves the song without the running take, but the take is written afterwards and asked about when the song is left"
+  ],
+  "already_known": [
+    "R4-E19-001 (the second number of the active track gets old, so a click on a track name does nothing and its menu belongs to another track). One more way to it, not named there: click another track in the strip while the song plays, then press Stop; the cursor goes back to the track where playing began (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2468 EndSound), the number does not. The planned fix, taking the second number away, covers it",
+    "R1-C13-001 (Ctrl+Z after Add track or Duplicate track)",
+    "R1-C09-002 (the last track is deleted while the song plays)",
+    "R4-U04-001 (after Move up the cursor is on another track)",
+    "R1-C09-007 (right-click on a note of voice 2 leaves the cursor)",
+    "R2-B13-001 (Previous section and Next section in the menu; Alt is not handed over)",
+    "R2-U07-001 (a second recording after a change between score and piano roll)",
+    "R1-C09-005 and R3-D17-001 (rename and save over another song: added audio, parts, colours, ranges)",
+    "R1-VC13-001 and R4-E02-005 (backup copy deleted without a word; copy left under the old name)",
+    "R1-C13-003, R1-C13-004 and R1-C13-005 (value being typed at closing; old song name at the top; dot and Undo after Don't save)",
+    "R2-U04-003, R16-T13-001 and R8-U09-002 (sentences thrown away, wiped or shown late)",
+    "R5-F12-002 (Select the notes to play first, while a selection plays)",
+    "R3-D08-002 (the audio file is still being read)",
+    "R6-G19-001 (the line about a running recording goes after the first chord)"
+  ],
+  "not_checked": [
+    "Nothing was run: all answers come from reading the code; the app, sound and MIDI keyboards were not used",
+    "The view model has no tests of its own, so no test could be read as a second proof of its behaviour",
+    "The windows and tools that the view model opens (tool windows, Compare, Export, Print) were followed only up to the call and back"
+  ],
+  "findings": []
+}

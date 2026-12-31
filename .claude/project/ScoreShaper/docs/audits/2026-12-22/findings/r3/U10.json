@@ -1,0 +1,92 @@
+{
+  "id": "U10",
+  "round": "r3",
+  "checked": [
+    "Start on a small laptop with a second screen: where the main window opens, smallest size, place kept on closing, a screen that is no longer there (WindowPlacementKeeper, WindowPlacement, WindowLayout, MainWindow)",
+    "Window moved between two screens of other scale: score picture, clicks, cursor box, piano roll, part preview (EditorView, PianoRollView, ScoreOverlay, PartPreview, EditorScreen.SetViewport)",
+    "Tool windows, menus and full screen while the main window is on the second screen (ToolDialog, MenuSizes, RestoreDialog, MainWindow full screen)",
+    "Editor keys with a Greek keyboard: letters, digits, plus, minus, comma, dot, slash, the accent key, own keys (EditorKeys, EditorKeyOverrides, SettingsPage, RollComputerKeyboard)",
+    "Greek song names: scan, sorting, search in the Editor's files and in the results, new file names, report.csv, catalogue, PDF bookmarks, MIDI track names written and read",
+    "Files from a Mac: accents stored as separate signs in names, companion files that start with ._ and the folder __MACOSX in a zip (SourceScanner, FolderWatcher, ReadFailures)",
+    "USB stick with another letter: songs folder and save folder gone, their messages, track colours, pitch ranges, parts, backing audio, pins, picked keys (SettingsValidator, SaveFolderMaker, the path-keyed stores, KeyChoice)",
+    "USB stick pulled out while the watch folder runs (FolderWatcher, WatchedFiles, MainViewModel.Watch)",
+    "Summer time change: every use of the clock and of file times in Core and App (watch folder, Undo of Delete results, dragged MIDI, backups, crash log, exact copies, picked keys)",
+    "New Windows user and settings copied by hand: first start, copied settings.json, presets, window place, sound bank path that is not there, add-on check (SettingsStore, SoundViewModel, SampledSound, AddonLocator)",
+    "Guide and QUICK-START text on file types, hidden files, main window, settings folder and Choose keys"
+  ],
+  "already_known": [
+    "R1-U10-010",
+    "R1-C14-010",
+    "R1-C14-004",
+    "R3-D12-004",
+    "R3-U02-001",
+    "R3-U02-002",
+    "R1-C04-010",
+    "R1-C01-006",
+    "R1-VC04-001",
+    "R1-C02-009",
+    "R2-B13-009",
+    "R1-C15-012",
+    "R2-B07-005"
+  ],
+  "not_checked": [
+    "How the app really looks after a move between two screens of other scale (needs two monitors and the running app)",
+    "What a Greek keyboard sends for the accent key in the running app (read from the code only)",
+    "How a title with separately stored accents (a file name from a Mac) is drawn on a PDF sheet (needs a rendered sheet)",
+    "The hour shift of file times on a real FAT32 stick (taken from Microsoft's documentation, not measured)"
+  ],
+  "findings": [
+    {
+      "id": "R3-U10-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The hidden companion files of a Mac are taken for songs, so a song pack zipped on a Mac shows up to twice as many songs and half of them fail",
+      "problem": "When a Mac packs a folder into a zip, it often adds a folder called __MACOSX with a small companion file for each song. The companion has the song's name with ._ in front, for example ._Song.gp, and holds no music. On a Mac nobody sees these files, but after unpacking on Windows they are ordinary visible files. ScoreShaper counts them as songs, lists them in the Editor's files panel, and Process reports each one as Failed with 'This is not a Guitar Pro, MIDI or MusicXML file. Check that it is a song file.' The user thinks half of the pack is broken. The guide says that hidden files are not songs and are ignored.",
+      "proof": "src/GuitarProWizard.Core/Loading/SourceScanner.cs:83 (AddMatchingFiles) leaves out only names that start with ~$ and files with the Windows hidden or system mark (:71 and :87); ._Song.gp has the ending .gp and no such mark after unpacking, so it goes into the list. AddSubfolders (:102-106) leaves out only hidden and system folders, so __MACOSX is searched too. The same scan feeds the song count (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:521), the run (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:108) and the Editor's files (src/GuitarProWizard.Core/Editing/EditorFiles.cs:47). The watch folder has its own rule with the same gap (src/GuitarProWizard.Core/Watching/FolderWatcher.cs:55-65, IsSongFile). A companion file starts with the bytes 00 05 16 07, which no reader knows; src/GuitarProWizard.Core/Loading/ReadFailures.cs:137 (Classify) then gives the sentence of NotASong (:44). The promise is in docs/manual/guide.md:70. The words MACOSX and AppleDouble are nowhere in the source, the tests or the history. Damaged songs do not use up the Demo's limit, so the Demo is not affected.",
+      "how_to_see": "Put a folder __MACOSX with a small file ._Song.gp (any bytes that are not a song) next to Song.gp in the songs folder. Step 1 says '2 songs found', and Process shows one song done and one failed.",
+      "root_cause": "The rule for files that are not songs knows the companion files of Windows and Office, but not those of the Mac.",
+      "fix": "One small method in SourceScanner, 'is this a companion file' (name starts with ~$ or with ._), used by AddMatchingFiles and by FolderWatcher.IsSongFile in place of their two separate checks, and leave out folders named __MACOSX. Count these files with the hidden files, so the line 'Not read: ... hidden files' names them. Add them to the sentence in docs/manual/guide.md:70. Tests: a scan with ._Song.gp and __MACOSX/._Song.gp finds only Song.gp and counts the others as hidden; IsSongFile says no to ._Song.gp.",
+      "open_task": null
+    },
+    {
+      "id": "R3-U10-002",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Moved from a big monitor to a small laptop screen with larger scaling, the bottom of the window is cut off until ScoreShaper is started again",
+      "problem": "ScoreShaper lowers its smallest window size to fit the screen, but only at the start and only for the screen it starts on. A user starts it on the big monitor and then moves the window to the laptop, or pulls out the monitor's cable so that Windows moves it. On a 1366 x 768 laptop at 125% or more, or a full HD laptop at 175%, the window may not become lower than 600 units although the screen offers only about 566. The lowest strip of the page, where the Editor's last rows and the action bar are, then lies below the screen edge, also when the window is maximized. A new start on the laptop puts it right, but nothing says so.",
+      "proof": "src/GuitarProWizard.App/WindowPlacementKeeper.cs:92 (Restore) sets window.MinWidth and window.MinHeight from the screen of the saved place; its only call for the main window is src/GuitarProWizard.App/MainWindow.xaml.cs:170, at the start. src/GuitarProWizard.Core/Settings/WindowPlacement.cs:51 works out the lowered minimum for that one screen. On a big monitor it stays at the full value of src/GuitarProWizard.App/MainWindow.xaml:9 and src/GuitarProWizard.Core/Layout/WindowLayout.cs (MinimumWidth 900, MinimumHeight 600). Nothing in MainWindow.xaml.cs listens to a change of screen or scaling. The project knows this very screen: tests/GuitarProWizard.Tests/WindowPlacementTests.cs:14 (SmallLaptop, 1366 x 708 at 1.25) and its test Resolve_SmallLaptop_LowersTheMinimumSoTheWindowFitsTheScreen want at most 566.4. WPF lays the content of a window out at no less than its MinHeight, also when it is maximized, so the rest is cut off. R3-D12-004 (the score is not told about new scaling) and R1-C14-010 (place of the tool windows) do not touch the smallest size.",
+      "how_to_see": "Laptop 1366 x 768 at 125% with an outside monitor at 100%. Close ScoreShaper on the monitor, start it there, then press Windows+Shift+Arrow to send it to the laptop: the bottom of the page is missing. Close it on the laptop and start it again: everything fits.",
+      "root_cause": "The smallest size depends on the screen, but it is worked out only once, at the start.",
+      "fix": "Take the lowered minimum out of WindowPlacement.Resolve as its own small function in Core (screen and wished minimum in, minimum out). Call it from MainWindow at the start and again when the window comes to another screen (DpiChanged, and LocationChanged when the monitor under the window is another one), always starting from the full 900 x 600, so the minimum also grows back on a big screen. Test the function for the big monitor, then the small laptop, then the big monitor again.",
+      "open_task": null
+    },
+    {
+      "id": "R3-U10-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "After each summer time change the keys picked for unclear songs on a FAT32 USB stick are forgotten",
+      "problem": "The songs are on an ordinary USB stick, and the user has picked the keys of the songs whose key was unclear. Sticks with the old FAT32 format note the time of a file as the clock on the wall, without saying whether it was summer or winter time. After the clocks change, Windows therefore reports a time that is one hour off for every file on the stick. ScoreShaper takes all those songs as changed, drops the picked keys without a word and asks for each of them again. This happens twice a year although no song was touched.",
+      "proof": "src/GuitarProWizard.Core/Settings/WizardSettings.cs:147 (KeyChoice.StampOf) notes the size and LastWriteTimeUtc of the song file, and :154 (IsCurrentFor) wants exactly the same text again. Microsoft's page 'File Times' says that FAT stores local time and that Windows turns it into world time with the daylight saving setting of the moment, so the same file gets another LastWriteTimeUtc after the change. src/GuitarProWizard.Core/Batch/SongProcessor.cs:465 (KeyChoiceFor) then finds no picked key, and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:1103 (EarlierKeyChoice) removes the saved pick for good. R3-U02-002 reports the rounding of times on such drives; its fix allows a difference of 2 seconds and wants a test that one minute is a change, so a whole hour would still lose the picks. The only test, tests/GuitarProWizard.Tests/Pitch/KeyTests.cs:183 (KeyChoice_IsForgottenWhenTheSongFileChanges), changes the content. NTFS drives are not affected.",
+      "how_to_see": "Pick keys for unclear songs on a FAT32 stick, close ScoreShaper, take the stick out, set the PC's date from winter to summer, put the stick in again and press Process: the songs ask for their key again.",
+      "root_cause": "The file's time stands for its content, but on such sticks the time changes while the content does not.",
+      "fix": "Solve it together with R3-U02-002 by not using the time at all: note the size and a short sum (SHA-256) of the file's content. The songs with a picked key are few and small and are read in the run anyway. An old stamp with a time still counts when it fits exactly, and is replaced by the new kind when the key is next saved. Tests: same content with a time one hour or two seconds later is current; other content of the same size is not; an old stamp that fits still counts.",
+      "open_task": null,
+      "question": {
+        "text": "How should ScoreShaper notice that a song with a picked key has changed?",
+        "options": [
+          "Compare the content of the file (size and a sum of its bytes)",
+          "Keep comparing the time, but allow 2 seconds and also exactly one hour of difference"
+        ],
+        "chosen": "Compare the content of the file (size and a sum of its bytes)",
+        "why": "It is right on every drive, covers R3-U02-002 as well, and needs no list of special time differences.",
+        "owner_question": false
+      }
+    }
+  ]
+}

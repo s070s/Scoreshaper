@@ -1,0 +1,370 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C10-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.650621883,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB14-C11-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T15:45:56Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "54b8fdd6",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:06Z",
+      "updated_at": "2026-12-26T16:51:16Z",
+      "completed_at": "2026-12-26T16:51:16Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "54b8fdd6"
+  },
+  "task": {
+    "title": "Fix 3 small functional issues: The Stamp of the piano roll names its chord with sharps in a flat key: A# before the click, Bb after it; Piano roll: Move to str…",
+    "objective": "R4-E11-015: Pass the key signature of the bar under the mouse in StampHover, and take the default value off NameOf, NameAt and NameOfSelection so the compiler asks for it. Test: the hover in E flat major says Eb, in C major D#. R4-E12-003: In RollStrings.MoveToStrings leave out the notes whose target is their own string. When none is left, refuse with 'The selected notes are on string 3 already.' Notes left out still count as taken in FindClash. Test in RollGuitarToolsTests: the same string refuses and adds no undo step; with one note on string 3 and one on string 4 only the second moves. R4-E17-005: In RollTakeRecorder find the run of the press and of the release (PassOf). When they differ, let a note end where the run of its press ends, and split a pedal into one press for each run it was down in. For a jump back this keeps the held note up to the repeat sign instead of leaving it out, so change the test AKeyHeldAcrossTheJumpBack_IsLeftOutOfTheTake with it. Tests: the numbers above give a note from 6720 to 7680; a pedal held across the jump gives 6720 to 7680 and 11520 to 12288 and leaves the pedals of bar 3 alone.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R4-E11-015, R4-E12-003, R4-E17-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Stamp.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollChordNames.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollNoteTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditHistory.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RefretCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R4-E11-015 (low, functional): In a song in B flat or E flat the status line shows the name of the chord the Stamp would place, for example 'D#'. After the click the same chord is called 'Eb' in the roll. Fix: Pass the key signature of the bar under the mouse in StampHover, and take the default value off NameOf, NameAt and NameOfSelection so the compiler asks for it. Test: the hover in E flat major says Eb, in C major D#."
+      },
+      {
+        "id": "FR-002",
+        "description": "R4-E12-003 (low, functional): When all selected notes are on string 3 and Move to string is run with 3, nothing moves. The app does not say so. It adds a step to Undo that does nothing, the song counts as changed and asks to be saved, and anything that could still be redone is gone. Set fret beside it does it right: it says that the notes are on that fret already. Fix: In RollStrings.MoveToStrings leave out the notes whose target is their own string. When none is left, refuse with 'The selected notes are on string 3 already.' Notes left out still count as taken in FindClash. Test in RollGuitarToolsTests: the same string refuses and adds no undo step; with one note on string 3 and one on string 4 only the second moves."
+      },
+      {
+        "id": "FR-003",
+        "description": "R4-E17-005 (low, functional): In a song with a first and a second ending, or with a Coda, the music jumps over some bars. If you hold a key or the pedal during that jump, the recorded note or pedal gets a length that includes the skipped bars. The pedal then lies over the whole first ending and swallows the pedal changes there. A held note rings on into the first ending as long as that begins with a rest. Fix: In RollTakeRecorder find the run of the press and of the release (PassOf). When they differ, let a note end where the run of its press ends, and split a pedal into one press for each run it was down in. For a jump back this keeps the held note up to the repeat sign instead of leaving it out, so change the test AKeyHeldAcrossTheJumpBack_IsLeftOutOfTheTake with it. Tests: the numbers above give a note from 6720 to 7680; a pedal held across the jump gives 6720 to 7680 and 11520 to 12288 and leaves the pedals of bar 3 alone."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R4-E11-015: Pass the key signature of the bar under the mouse in StampHover, and take the default value off NameOf, NameAt and NameOfSelection so the compiler asks for it. Test: the hover in E flat major says Eb, in C major D#. R4-E12-003: In RollStrings.MoveToStrings leave out the notes whose target is their own string. When none is left, refuse with 'The selected notes are on string 3 already.' Notes left out still count as taken in FindClash. Test in RollGuitarToolsTests: the same string refuses and adds no undo step; with one note on string 3 and one on string 4 only the second moves. R4-E17-005: In RollTakeRecorder find the run of the press and of the release (PassOf). When they differ, let a note end where the run of its press ends, and split a pedal into one press for each run it was down in. For a jump back this keeps the held note up to the repeat sign instead of leaving it out, so change the test AKeyHeldAcrossTheJumpBack_IsLeftOutOfTheTake with it. Tests: the numbers above give a note from 6720 to 7680; a pedal held across the jump gives 6720 to 7680 and 11520 to 12288 and leaves the pedals of bar 3 alone."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R4-E11-015: The key signature is an optional value, so a caller that forgets it is not noticed.",
+      "Root cause R4-E12-003: The command to one given string has no rule for notes that are there already; Change string up and down never meet this case.",
+      "Root cause R4-E17-005: A press and a release in two different stretches of the play order are measured in written ticks as if the bars between had been played.",
+      "Proof R4-E11-015: src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Stamp.cs:139 (StampHover) calls RollChordNames.NameOf without a key signature, and the default is 0, which means sharps (src/GuitarProWizard.Core/Editing/PianoRoll/RollChordNames.cs:14 and 32). The other callers for the chord line of the roll pass the key signature of the place (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:443, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:324 and 329).",
+      "Proof R4-E12-003: src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs:128-136 (MoveToString) gives every note the wanted string, and src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs:152-204 (MoveToStrings, WhyNotMovable) has no check for the string the note is on. The notes to add are then the same as the notes to take off. src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:150-209 (ApplyNotes) refuses only when there are no notes at all and returns Done. src/GuitarProWizard.Core/Editing/RollNoteTools.cs:216 (Run) applies it through the history, and src/GuitarProWizard.Core/Editing/EditHistory.cs:47 (IsModified) counts the steps. The right example is in the same file: src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs:260-263 (SetFret), and in src/GuitarProWizard.Core/Editing/RefretCommand.cs:138-141 (NothingMoved).",
+      "Proof R4-E17-005: src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:287-289 (ToRecordedNote) and :303-304 (ToRecordedPedal) take the written tick of the release minus the written tick of the press; the ticks come from RollPlayOrder.TickAt, which gives the written place that sounds at that time. Neither looks whether a jump lies between, although the runs are there (src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:153). Worked through at 120 bpm: bars 1 and 2, first ending bar 3, second ending bar 4. In the second pass a key goes down on beat 4 of bar 2 (tick 6720) and up 0.4 s into bar 4 (tick 12288): the length is 5568 ticks instead of 1728. In the roll a later beat cuts the note (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:289-299, CutAt), so it is too long only until the next note in the skipped bar; a pedal is not cut, and src/GuitarProWizard.Core/Editing/PianoRoll/RollSustainPedals.cs:133-152 (SetPedal) joins all stretches of bar 3 into it. tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRecordingRepeatTests.cs:123 holds only the jump back, where the length is negative and the note is left out; no test has a jump ahead.",
+      "Other findings named here: R13-U05-001 = task SS-QB13-C10-A01 (Recording over a repeat: a first beat that is played a hair early at the jump back is lost, and at a second ending the hit lands in the first ending or the whole take is refused).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R4-E17-005: Build it after R13-U05-001. The run of a press is the run that task gives the note, not PassOf alone: a note that is played a little early at the jump belongs to the bar after the jump, starts there and is held on there; do not cut it at the end of the old run. Only a note whose written start stays in the old run ends where that run ends. Pedals have no written start: they are split by PassOf as planned."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R4-E11-015 no longer happens. How to see it: Song with the key signature of E flat major, piano roll, Stamp, chord Major, move the mouse over the row of E flat: the status line says D#. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R4-E12-003 no longer happens. How to see it: Open a saved song, open the piano roll, select a note on string 3, run Tools, Guitar techniques, Move to string with 3: the sign for unsaved changes comes on, and Undo has a step that does nothing. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R4-E17-005 no longer happens. How to see it: Piano track, repeat over bars 1 to 3 with bar 3 as first ending and bar 4 as second. Record from bar 1, change the pedal twice in bar 3, and in the second pass hold the pedal from the end of bar 2 into bar 4. After Stop the pedal bar runs through all of bar 3. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollCurveCommandTests|FullyQualifiedName~RollGuitarToolsTests|FullyQualifiedName~PianoRollRecordingRepeatTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

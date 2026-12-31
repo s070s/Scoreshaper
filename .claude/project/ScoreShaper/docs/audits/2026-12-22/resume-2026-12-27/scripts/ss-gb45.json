@@ -1,0 +1,26 @@
+{
+  "lane": "b",
+  "message": "Turns and mordents play the notes of the key, a crescendo cut into parts goes on where the song is, deleted files of phones and other systems are no songs, folders with a dot at the end no longer hide others, the written pitch of a second staff stays, a seventh string without a tuning gets one, a Preview says what is only planned, a run names bars with too many notes, the command line shows a plan",
+  "done": ["SS-QB12-C15-C02", "SS-QB13-C01-C07", "SS-QB17-C01-C01", "SS-QB13-C07-C01", "SS-QB14-C04-C04", "SS-QB12-C04-C02", "SS-QB16-C01-C01", "SS-QB10-C15-C01", "SS-QB14-C02-C02", "SS-QB13-C02-C01", "SS-QB14-C15-C01", "SS-QB18-C02-C01", "SS-QB16-C02-C02"],
+  "reopen": {},
+  "changelog": {
+    "Sound": [
+      "Turns and mordents play the notes next to the written one in the key of the bar, not always a half step below.",
+      "A crescendo or diminuendo that a run cuts into parts goes on in the next MIDI file where it stands in the song; Export selection MIDI does the same."
+    ],
+    "Files": [
+      "Songs that a phone, a Mac or Linux has deleted but still keeps are no longer read as songs.",
+      "A subfolder whose name ends in a dot, or that vanishes during the search, no longer hides the other subfolders.",
+      "A keyboard track with two staves that is written higher or lower than it sounds keeps this on both staves after a save.",
+      "A seventh string without a tuning, which no note uses, gets one, so a guitar solo no longer stands in the bass clef."
+    ],
+    "Results": [
+      "After a Preview the songs say Ready, and same music says 'will be saved as'.",
+      "A run names the bars that hold more notes than their time signature allows.",
+      "With Also across songs a note says how many parts of the song PDF have no file of their own.",
+      "The Demo's notices of a catalogue run no longer speak of saved songs."
+    ]
+  },
+  "note": "LIVE: Preview of a folder (status words of songs, same music), Demo catalogue run with more than ten songs (counter and notices), Now playing/Editor: a turn and a mordent in G major; Back In Black bars 91-100 as MIDI parts of 4 bars in a row; a two-staff piano with written pitch after save. SUITE: how many songs now get the long-bar line (about 47 expected); 9 songs with a silent seventh string; how often ornaments differ. Known: a held line and a struck line that only touch because the bars between them were left out are both played as held.",
+  "handoffs": "ScoreShaper: turns and mordents, crescendo over a cut, deleted songs, folders with a dot, written pitch of two staves, silent seventh string, Preview words, bars with too many notes, command line plan done"
+}

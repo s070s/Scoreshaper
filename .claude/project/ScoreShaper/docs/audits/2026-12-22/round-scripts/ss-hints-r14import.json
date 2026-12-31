@@ -1,0 +1,19 @@
+{
+ "round": "r14",
+ "together": [],
+ "tasks": {
+  "SS-3-I-SECTIONS-2": "(R14-Q28-001, R14-VQ28-001) Tune the points only after R14-Q28-001 and R14-VQ28-001 of the audit of 2026-12-22 are built: the first counts a tempo change only when the bar begins with it, the second does not count one odd bar as a new time signature. Tuning before that would measure two signs that are read at the wrong bar."
+ },
+ "extra": {},
+ "notes": {
+  "R11-VM16-002": "(R14, steps that came later) (B), after what stands there, each reads the bytes of old files through the one shared reader: the beam groups of .gp5 bars (R14-VU09-002); the vibrato inside bends, with the other vibrato marks (R14-VU09-003); the words of tempo marks, where the tempo marks are set (R14-VU09-004); the own sounding length of notes, directly after loudness (R14-VU09-001). (C): words that a Guitar Pro 6 to 8 song does not lay under notes (R14-VU09-005). (K): a staff for which the file switches on no view at all gets its notes shown (R14-VQ12-001); it stands with the staff view settings, when it is known which tracks are drums and which staves have strings.",
+  "R14-VQ12-001": "The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this belongs to (K), with the staff view settings.",
+  "R14-VU09-001": "The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this belongs to (B), directly after loudness.",
+  "R14-VU09-002": "The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this belongs to (B).",
+  "R14-VU09-003": "The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this belongs to (B), with the other vibrato marks.",
+  "R14-VU09-004": "The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this belongs to (B), where the tempo marks are set.",
+  "R14-VU09-005": "The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this belongs to (C).",
+  "R14-U09-001": "The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this belongs to (B), directly after the lyrics.",
+  "R14-VU10-001": "The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this belongs to (G), at its start, before the capo below 0."
+ }
+}

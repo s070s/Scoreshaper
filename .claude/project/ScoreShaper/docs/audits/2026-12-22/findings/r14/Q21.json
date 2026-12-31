@@ -1,0 +1,50 @@
+{
+  "id": "Q21",
+  "round": "r14",
+  "checked": [
+    "All 228 low findings of rounds 5, 6 and 7 (fixes.mjs Q21) were read; for each one the mistake was named without its place and other places with it were looked for. Results by kind of mistake follow.",
+    "Rounding: every Math.Round in the code, tempo and percent values, uneven groups (tuplets) in all rhythm tools, and lengths counted as 960 parts of a beat.",
+    "Names and words on screen: tracks without a name or with the same name, 'bar N' and 'beat N' in messages, sharps and flats, program names shown as texts, drum sounds named as notes.",
+    "Text searches: every search box and every Contains on names (words in another order, capitals).",
+    "Windows: every SelectionChanged handler, every default (Enter) button, own lists of saved names (tunings, scales, presets, templates).",
+    "Tools: undo of delete and move, steps that change nothing, preview sentences against what the command does, tools on drum tracks and on tracks without strings, grace notes, slurs and ties after an edit.",
+    "Speed: every search in a list inside a loop over the selection (Contains, IndexOf, Remove) in Core and App.",
+    "Mouse: a second button pressed during a drag in the piano roll, the bend graph, the fretboard, the piano and the part preview. In the piano roll a right-click calls the drag off as meant.",
+    "Result files: file name codes, folder names, fingerprints of the same music, command line answers and exit codes.",
+    "Compared with the findings Q01 to Q20 of this round and with titles.tsv."
+  ],
+  "already_known": [
+    "Tracks without a name or with equal names: R7-H16-008, R7-U10-005.",
+    "Tempo and percent rounding: R1-C01-016, R2-B14-007, R9-VK16-001. Beat numbers in messages: R1-C08-007. Beats in 6/8: R1-C05-010, R6-G15-012, R6-G16-003.",
+    "Uneven groups in other tools: R2-B12-005, R4-E07-002, R4-E14-006, R7-H07-004, R7-H16-007, R9-K01-005, R9-VK01-001, R9-K19-001, R9-VK19-001, R3-D03-012.",
+    "File name codes and same music: R1-U02-002, R5-U02-003, R5-U02-006, R4-U02-001, R1-C02-003, R7-H02-002, R9-K06-003.",
+    "Search word by word: R6-U01-002, R2-U02-003, R1-U10-010. Sharps and flats: R6-G14-003, R10-L19-003, R4-E11-015, R4-E11-004.",
+    "Slow list searches over a whole-song selection: R1-C11-004, R7-H17-001, R7-H17-003.",
+    "Previews of the pitch tools that count notes the tool cannot move: R3-D04-002. Empty undo steps: R6-G07-001, R7-U03-002.",
+    "Second mouse button or a broken-off drag: R5-F17-004, R14-Q15-002.",
+    "Greyed lines on the wrong kind of track: R1-C08-009, R2-B13-007, R3-VD20-001, R5-F20-001; only the pitch lines of the piano roll's note menu are left over (R14-Q21-001).",
+    "Ties on tracks without strings: R7-U04-003."
+  ],
+  "not_checked": [
+    "Nothing was seen on screen; everything was followed by reading.",
+    "Whether lists that are filled again (New song, Print, Export, Chord library) lose the chosen line was only partly read.",
+    "Places in the code that read only the first voice or first staff of a bar (playback start, tempo ramp, note entry) were listed but not followed one by one.",
+    "Songs with extremely slow tempos in the MIDI writers other than the known one, and titles lost in exports to MusicXML, text, PDF and audio, were not followed."
+  ],
+  "findings": [
+    {
+      "id": "R14-Q21-001",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On a drum track the piano roll's right-click menu offers Set pitch, Stamp: build chord, Flip upside down, Add grace note and Tie to next, which never work on drum hits",
+      "problem": "Right-click a drum hit in the piano roll. The pitch bend lines are grey there, because a drum hit has no pitch to bend. The lines Set pitch, Stamp: build chord, Flip upside down and Add grace note (submenu Pitch) and Tie to next (submenu Roll rhythm of the Tools menu) look usable, but each of them can only answer with a refusal on drums. Set pitch and Stamp: build chord even open their window first and say there '1 note gets the pitch C4.' or '1 note becomes the root of ... chord.', although that can never happen. Tie to next answers 'The note D2 has no note of the same pitch right after it to tie to.', as if a tie would work with another hit after it; the guide says that a drum hit cannot be tied.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumMenu.cs:9 (GreyedOnDrums) holds only the pitch-curve tools and five guitar techniques; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:150 (DrumAwareLine) greys nothing else. The lines are put into the note menu for every kind of track: src/GuitarProWizard.Core/Editing/RollNoteTools.cs:40 (NoteMenuActions, with SetPitch, BuildChord, FlipUpsideDown and AddGraceNote) through src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:512 (NoteMenuSubmenus); Tie to next comes with the Tools submenu, line 498. The refusals on drums: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:315 (ReasonNotToSetPitch, used by Set pitch and Flip upside down), src/GuitarProWizard.Core/Editing/PianoRoll/RollChordStamp.cs:244, src/GuitarProWizard.Core/Editing/GraceNoteCommand.cs:42. The sentences in the windows ask only how many notes are selected: src/GuitarProWizard.Core/Editing/RollNoteTools.cs:127 (PreviewChord) and src/GuitarProWizard.Core/Editing/RollNoteTools.cs:155 (PreviewPitch). Tie to next: src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:138 looks for a neighbour before anything asks for drums; only src/GuitarProWizard.Core/Editing/RhythmCommands.cs:944 says 'Drum hits do not tie.' The guide: docs/manual/guide.md:493. That the tools refuse drums is meant and tested (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollDrumTests.cs:557); that their lines look usable is not asked for anywhere, and the owner chose 'Greyed out' for the pitch-curve lines of the same menu (question 75 of the audit of 2026-12). R3-VD20-001 is the same mistake for the guitar techniques; its list and its test hold only that group and Set fret, so these five lines stay as they are. R2-B13-007 and R1-C08-009 use rules that do not know these lines.",
+      "how_to_see": "Open a song with a drum track in the piano roll, right-click a snare hit, open Pitch: Set pitch is black. Choose it: the window says that the note gets the pitch C4; OK then says that the note is on a drum track. Then Tools, Piano roll, Roll rhythm, Tie to next on a hit with a rest after it.",
+      "root_cause": "The list of lines to grey on drums was typed by hand for the pitch-curve tools and some techniques; the tools that change a pitch were not asked.",
+      "fix": "Do it together with R3-VD20-001, in the same list of RollDrumMenu: add SetPitch, BuildChord, FlipUpsideDown, AddGraceNote and TieToNext to the lines a drum track refuses. They are greyed on drum tracks only, not on a piano track. In RollGuitarTools.TieToNext answer 'Drum hits do not tie.' first when the track is a drum track, because Find a tool can still start it. Tests in RollDrumMenuTests: these five are greyed on a drum track and usable on a guitar and a piano track; run every action of RollNoteTools.NoteMenuActions with no settings to choose on one drum hit, and check that a line which answers with a drum refusal is greyed. RollGuitarToolsTests: Tie to next on a drum hit gives 'Drum hits do not tie.', with and without the same hit after it.",
+      "open_task": null
+    }
+  ]
+}

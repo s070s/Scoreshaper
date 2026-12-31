@@ -1,0 +1,79 @@
+{
+  "id": "E11",
+  "round": "r4",
+  "verdicts": {
+    "R4-E11-001": {
+      "verdict": "confirmed",
+      "why": "Followed with Am and +2: src/GuitarProWizard.Core/Editing/ChordNameTool.cs:157 makes the id 'ss:Am'; src/GuitarProWizard.Core/Pitch/Repitcher.cs:214 changes only chord.Name to Bm; alphaTab writes and reads id and name as two separate attributes; line 158 then finds 'ss:Am' and never looks at the name, so the beat shows Bm and the command reports success. src/GuitarProWizard.Core/Editing/ChordCommands.cs:212 does the same. R3-D02-001 (ids of two tracks) and R1-C03-009 (hidden diagrams) have other causes, and their fixes leave this one."
+    },
+    "R4-E11-002": {
+      "verdict": "changed",
+      "severity": "high",
+      "why": "The words are really lost: with 'a b c d' and the second note tied, Read gives 'a c d' (src/GuitarProWizard.Core/Editing/Lyrics.cs:99, TakesASyllable at 148), SetLyricsCommand clears all four beats (lines 241-244) and writes three back, and the save writes the beats as they are. Nothing in src/GuitarProWizard.Core/Editing/LyricsTool.cs (Preview, Run) names the lost words. alphaTab's Track.ApplyLyrics skips only empty beats and rests, so every opened song with ties in the sung line has words there. By the rubric lost song data is critical; Undo and the visible sheet speak for one step less, the same as R1-C07-003 (high). R1-C07-003 and R1-C07-009 do not cover it."
+    },
+    "R4-E11-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Pitch/KeyFinder.cs:75 returns NoNotes, src/GuitarProWizard.Core/Pitch/DiatonicStep.cs:63 makes class 0 of it, and SongRoot (line 74) uses the written key only when its class is the same, so E flat gives C. No owner decision found; the test and the comment speak only of pre-filling a dialog. R3-D10-001 is about a kept old key. src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:153 and src/GuitarProWizard.Core/Editing/RandomPatternTool.cs:131 call DefaultFor directly and have the same fault in an empty song; the fix of R3-D04-004 moves both to SongRoot or ReadChoice, so do this one together with it."
+    },
+    "R4-E11-004": {
+      "verdict": "confirmed",
+      "why": "BarChords keeps only the number of the root (Bb = 10), src/GuitarProWizard.Core/Editing/ProgressionTool.cs:122 takes the sign from ChordBuilderTool.SongKey, which is sharps for C and for an empty song, and the name of 10 with sharps is A#. Also I-vi-IV-V on F gives F Dm A# C. The kept findings about spelling (R3-D14-004, R2-B15-007) are other code paths. Medium stays, because the name the user chose himself is replaced."
+    },
+    "R4-E11-005": {
+      "verdict": "changed",
+      "why": "alphaTab's _parseHarmony has cases only for root, kind, frame and degree, and no other line of the reader knows 'bass'. The MusicXML 4.0 page of 'bass' says that it marks the bass note of chord symbols such as G/C, so C/G is lost. src/GuitarProWizard.Core/Loading/ScoreReader.cs:114-116 repairs other things after the import, so the app can repair this too. The fix needed four more cases from the published pages: several chords in one harmony, degrees that are not to be printed, symbols, and a text that has the bass already.",
+      "fix": "Before the import of a MusicXML file (plain and compressed) let one small class rewrite its harmony elements, read with the app's safe XML settings and only when the file has a harmony. For each root with its kind, bass and degrees (one harmony may hold several): when there is a bass, put '/G' (bass-step, with # or b from bass-alter) at the end of the text of the kind, unless that text has a slash with a note already. A kind without a text first gets the app's own ending for its value. Degrees must stand before the bass, so move their words into the same text and take the degree elements away; a degree with print-object='no' is left out, because the text of the kind says it already. The same class cures R4-E11-006. Tests: C/G, D/F#, Bb/D, Am7/G, a chord with a degree and a bass, a kind text '7b9' with a degree that is not printed; a file without harmony is given to alphaTab unchanged."
+    },
+    "R4-E11-006": {
+      "verdict": "changed",
+      "why": "Run through the pattern of src/GuitarProWizard.Core/Pitch/ChordNames.cs:14: C with the white circle, with circle and 7, with U+2349, C7 with the printed sharp or flat 9, Cpower and CmMaj are refused; Cdim, C7M and C+7 are taken. src/GuitarProWizard.Core/Pitch/Repitcher.cs:214 then leaves the name. The published list of kinds shows more words alphaTab does not translate (none, other, pedal, Tristan), and the text of a kind with use-symbols='yes' only follows the symbol, which alphaTab ignores. R1-C03-006 and R3-D14-003 do not cover the signs.",
+      "problem": "When a MusicXML file only says 'diminished' or 'half-diminished', the name is shown with a special round sign, and altered notes get printed sharp and flat signs. ScoreShaper's own functions do not know these signs. After a transpose by two half steps the notes are right, but such a name stays: the sheet says C with the round sign over a D diminished chord, next to names that did move. Ostinato and Random pattern say 'Not chords' for them. Two more names come out wrong for the same reason: 'no chord' without a text is shown as the word 'none', and a diminished seventh chord whose file says 'symbol, then 7' is shown as C7, which is another chord.",
+      "fix": "In the class of R4-E11-005 give every harmony a kind text in the app's own words before alphaTab reads it: from the kind's value when it has no text, or when use-symbols is 'yes' and the text alone does not say the kind (diminished = dim, diminished-seventh = dim7, half-diminished = m7b5, augmented = aug, major-seventh = maj7, major-minor = mMaj7, power = 5, none = N.C. with no root); degrees with # and b. As a guard change U+25CB to dim, U+2349 to m7b5, U+266F to # and U+266D to b in the chord names after every import of a MusicXML file, because the text of a kind can hold them as well. Tests: every value of the MusicXML list that names a chord gives a name that ChordNames.Transpose moves; diminished, half-diminished and major-seventh are read by BarChords.Parse; 'none' gives N.C.; use-symbols with the text 7 and the value diminished-seventh gives Cdim7."
+    },
+    "R4-E11-007": {
+      "verdict": "changed",
+      "why": "src/GuitarProWizard.Core/Editing/ChordNameTool.cs:343 passes every note and src/GuitarProWizard.Core/Editing/ChordFit.cs:55 takes the lowest as bass: x32010 with a dead open E gives the bass E, the root E fits no kind, C does, so C/E. src/GuitarProWizard.Core/Editing/ChordCommands.cs:263 takes the fret of the dead note. The fix of R3-U06-003 (ScaleFinder.SelectedPitches) does not reach either. One sentence of the fix was wrong: a new box made from notes still equals FromNotes in ChordBoxTuning.Plan, so it goes on following the notes; only boxes saved before the fix are kept as drawings.",
+      "fix": "In NameFromNotesCommand use only notes with IsDead false; a beat with only dead notes counts as one that fits no chord. In ChordBox.FromNotes give a dead note NotPlayed, which the window shows as muted. ChordBoxTuning.Plan compares with the same FromNotes, so a box made from such a chord after the fix goes on following the notes at a tuning change; a box saved before the fix with a 0 for the dead string is kept as a drawing. Tests: x32010 with a dead low E gives C and the box -1 3 2 0 1 0; a beat with only dead notes gets no name; the box of such a chord is drawn again after a tuning change with Keep the sound."
+    },
+    "R4-E11-008": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/ChordProgression.cs:19 refuses before a word is read, while src/GuitarProWizard.Core/Editing/ChordFit.cs:19 offers Am, C and others in A Minor Pentatonic as names, and BarChords.Parse reads a name without the scale. The guide allows names and names no limit for the scale. The pinned test uses numerals only."
+    },
+    "R4-E11-009": {
+      "verdict": "changed",
+      "why": "src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:69 gives index 0 for barre 3 with the choices 5 to 9, SetFirstFret leaves the barre, and choosing the selected line raises no event. There are easier ways out than the one named: set First fret back, or From notes and From name, which take the barre off with the dots. R1-C07-004 checks the dots under a barre and does not change this.",
+      "problem": "You set a barre on fret 3 and then change First fret to 5. The barre list now shows 'No barre', and the grid shows none. OK still refuses: 'The barre on fret 3 is outside the 5 frets that start at fret 5.' Choosing 'No barre' does nothing, because it is chosen already. To take the barre off you must set First fret back, or choose another barre first and then 'No barre'; From notes and From name take it off too, but draw the dots anew."
+    },
+    "R4-E11-010": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/ChordLibraryState.cs:77 has the fixed words and is already worked out in the constructor, before src/GuitarProWizard.App/ViewModels/EditorViewModel.Panes.cs:99 sets WriteInRoll; Write (lines 83-87) always returns Done. src/GuitarProWizard.Core/Editing/PianoRoll/RollStepEntry.cs:54-57 refuses a chord that is there already, and only the main window shows it."
+    },
+    "R4-E11-011": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ToolDialog.Chords.cs:93 offers four inversions for every kind; C with inversion 3 is the word 'C^3', src/GuitarProWizard.Core/Pitch/ChordSpec.cs:104 refuses it because 3 is not below 3 notes, and src/GuitarProWizard.Core/Editing/BarChords.cs:122 drops that sentence for the general one."
+    },
+    "R4-E11-012": {
+      "verdict": "changed",
+      "why": "FirstFretFor gives 2 for frets 2 and 7, the grid then shows 2 to 6 and DotRow gives no dot for 7; from first fret 3 on the 2 is outside, so src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:162-165 always gives advice that cannot work. Only the wording was off: 2 and 7 are exactly five frets apart, not more.",
+      "problem": "When the notes of a chord lie five or more frets apart, for example fret 2 and fret 7, From notes fills a box that the grid cannot show. OK says 'The dot on fret 7 is outside the 5 frets that start at fret 2: change the first fret.' With any other first fret the other dot is outside, so the advice leads in a circle."
+    },
+    "R4-E11-013": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/ChordNameTool.cs:78 compares the name only: an empty name equals the empty text, so line 81 refuses. The Chord box window has no delete and src/GuitarProWizard.Core/Editing/ChordCommands.cs:288 asks for a name. alphaTab takes a diagram with an empty name attribute as it is. ChordWriting.HasDiagram exists for the fix."
+    },
+    "R4-E11-014": {
+      "verdict": "changed",
+      "why": "src/GuitarProWizard.Core/Editing/ProgressionTool.cs:147 calls the Place without usedVoicing and no note is added in Preview or Run, while the guide says for Chord builder that the sentence names the change. It is more common than written: Drop 3 needs four notes (src/GuitarProWizard.Core/Pitch/ChordVoicings.cs:73), so with the tool's own start chords I-vi-IV-V it is never written, on a guitar either. QA-L09-017 was repaired in Chord builder only.",
+      "problem": "When the chosen voicing cannot be used, Chord progression writes the next one that works, such as the guitar shape. With plain three-note chords, also the ones the window starts with, this is always so for Drop 3, on every track. Neither the sentence under the settings nor the message after OK mentions it. Chord builder says it in both places."
+    },
+    "R4-E11-015": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Stamp.cs:139 is the only caller of NameOf in src without a key signature, and 0 means sharps (src/GuitarProWizard.Core/Editing/PianoRoll/RollChordNames.cs:32); the line of the roll at src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:443 passes it. RollGestures is in Core, so it reads the bar's key from the song of StampStaff."
+    },
+    "R4-E11-016": {
+      "verdict": "confirmed",
+      "why": "A search of src finds PlaceProgression only at its definition and Progression only in it; the other callers are the named tests. The owner's list (FR-I18) says that the Chord progression tool itself places chords in the roll, so nothing waits for this code. R1-C05-019 and R4-E07-007 name other unused members."
+    }
+  },
+  "extra": []
+}

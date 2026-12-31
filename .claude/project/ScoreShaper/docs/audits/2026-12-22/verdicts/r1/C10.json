@@ -1,0 +1,129 @@
+{
+  "id": "C10",
+  "round": "r1",
+  "verdicts": {
+    "R1-C10-001": {
+      "verdict": "changed",
+      "severity": "critical",
+      "problem": "A triplet whose first note is tied from the note before, or whose last note is tied to the note after, is common in real music. If you change any other note of that bar in the piano roll, the triplet is taken apart: its notes are written as odd short notes next to the right place, with hidden timing shifts. The edit itself gives no message. In the Editor it still sounds right, but a Guitar Pro save drops the hidden shifts (with only the general rounding warning), so the rhythm in the file is really wrong. A note that starts with a triplet and is held under its other notes is cut to the first triplet note, and that happens even when the edit is in the bar before or after.",
+      "proof": "Traced bar, 4/4: quarter A at 0 tied to the first note of an eighth triplet at 960, triplet notes B at 1280 and C at 1600, quarters D at 1920 and E at 2880; only E is moved up. src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs:190 (ReadBeatNotes): A is one note of 1280 ticks and gets the group of its first beat, which is none; B and C get the group 960 to 1920. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:491 (KeptCells, isTouched): A is not in the group, starts before 1920 and ends at 1280, after 960, so the group is dropped. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:333 (SlotOf) then uses src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:330 (OnGrid): B goes to 1260 and C to 1620. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:828 keeps offsets of +20 and -20. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPieces.cs:20 (Cut) writes A as quarter, 16th and 64th, B as a dotted 16th (360), C as a 64th tied to a 16th (300). The bar is rewritten because E changed (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:157). Tie out: src/GuitarProWizard.Core/Editing/PianoRoll/TupletCells.cs:38 (Holds) is false for a note that ends after the group, so that note itself touches the group and drops it. Held note: a note at 960 of 960 ticks fits the group, so the group stays, and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:229 with src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:267 (CutsHeldNote) cuts it at the second place to 320 ticks although nothing there changed. As src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:156 compares the notes after that cut, the bar counts as changed also when the edit is in a neighbour bar (the range is one bar wider on each side, src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:256). The rescue for grid tuplets (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:597) works only with the grid set to that tuplet and refuses a group a note runs into. tests/GuitarProWizard.Tests/Editing/PianoRoll/RollTupletUnstickTests.cs:91 pins that an edit elsewhere leaves a triplet as it was, but only for a triplet without ties; no test has a tie and a tuplet together.",
+      "fix": "In VoiceLayout and LayoutPlanner keep, for every note, the group of each written piece. A group stays when every piece inside it sits on its places, also when a note enters or leaves it by a tie; LayoutWriter then writes the tied pieces as they were. A group in which no note changed must never cut a held note: let a tuplet group cut only when it holds a changed note that clashes, as for plain beats, and carry the held note through the places of the group. Add tests: tie into, tie out of and a note held under a triplet, each with an edit elsewhere in the bar and with an edit in the next bar; every other beat must be the same as before.",
+      "why": "Followed with real ticks (0, 960, 1280, 1600) through LayoutPlanner.cs:491, :333 and LayoutPieces.cs:20: nothing guards it and no test pins it. A tool changes notes it was not given, silently, so critical stays. Added: the .gp save does show the general rounding warning, and a held note is cut even by an edit in a neighbour bar (LayoutPlanner.cs:156)."
+    },
+    "R1-C10-002": {
+      "verdict": "confirmed",
+      "why": "Traced: two tied quarters at 0 and 960 (bend, then release) are read as one note of 1920 ticks with two pieces; an edit on beat 4 rewrites the bar, TickMarkOffsets (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:182) gives no split at 960, LayoutPieces.cs:20 returns one half note, and MakeNote (LayoutWriter.cs:338) copies only the first piece, so the release is lost without a word. The comments (LayoutWriter.cs:331) and the test at PianoRollReviewFixTests.cs:267 show the release is meant to stay, but the test covers only a tie over a bar line, where the bar line forces the cut."
+    },
+    "R1-C10-003": {
+      "verdict": "changed",
+      "severity": "high",
+      "problem": "A bass note that rings under a melody is written with ties. Press Up on that bass note, change its string or fret, or select everything and press Up, and the bass note ends at the next melody note. You asked for another pitch, not another length, and nothing says that it was shortened. Moving, copying or pasting such a passage as a whole shortens it too, although the notes stand to each other as before. A recorded take with a held bass note loses its length also in the sound, while the guide says the exact timing of your playing is kept for playback.",
+      "fix": "In LayoutPlanner.CutOverlaps treat a changed note with the same start and length like an unchanged held note, and also notes that moved, were pasted or were recorded together (none of them may cut another one of the same change on a different pitch and string); the writer can already write the tied pieces in one voice. Keep the agreed rule BR-GB9 that a note newly drawn or moved onto another one shortens the earlier note and never makes a second voice (tests at PianoRollVoiceLayoutTests.cs:231 and PianoRollReviewFixTests.cs:114 must stay green). Add tests: Up on a held note, Ctrl+A then Up, string change, move and paste of a held passage, and a take with a held bass.",
+      "why": "Confirmed at LayoutPlanner.cs:234: every changed note is cut at the next start, and CutAt (:298) shortens the sound too. RollKeyEdits.cs:197 sends the full length, so the user's wish is lost in the planner; tests cover only the note beside the held one (PianoRollReviewFixTests.cs:644). Limited by an agreed rule: BR-GB9 (a note moved over another shortens the earlier one) must stay, so the fix is worded around it."
+    },
+    "R1-C10-004": {
+      "verdict": "changed",
+      "severity": "high",
+      "fix": "Refuse only when a bar that is really written again holds the grace note or broken tuplet. Write a change of pitch, string or fret alone into the existing notes without laying the bar out again (the specification asks for this: in-place edits do not go through the time layout). When a neighbour bar with a grace note is read, leave its grace notes out of the planned notes: they have a length of 0, and CheckNotes would refuse them with 'has no length'. Add tests: pitch change in a bar with a grace note, a time edit in the bar before and after one, and a drum edit beside a flam.",
+      "why": "Confirmed: VoiceLayout.cs:153 refuses for any grace beat in the read range, RollChangeCommand.cs:256 widens that range by a bar on each side, and :168 returns the refusal before the kind of edit is looked at. guide.md:2046 and PIANO-ROLL-SPEC.md both say pitch stays allowed. The fix needed one more step: just skipping the check makes LayoutPlanner.cs:196 refuse the grace note (alphaTab gives it a display length of 0)."
+    },
+    "R1-C10-005": {
+      "verdict": "confirmed",
+      "why": "PianoRollViewModel.Recording.cs:180 and EditorViewModel.MidiKeyboard.cs:274 only return when ApplyRollTake refuses; the result is a local value and nothing keeps it. The refusal is easy to reach: a grace note in or beside the recorded bars (VoiceLayout.cs:153) or one chord note without a free string on a guitar track (LayoutPlanner.cs:764). The guide tells of the refusal, not of the loss."
+    },
+    "R1-C10-006": {
+      "verdict": "confirmed",
+      "why": "Traced: triplet 0, 320, 640 dragged one beat on the 1/16 grid: SnappedMoveTicks (RollGestures.cs:539) gives 960 from the grabbed note, MovedNote (RollGestureResults.cs:178) makes each length 240, so the notes stand at 960, 1280 and 1600 and are written at 960, 1260 and 1620 with offsets. The guide's rule (guide.md:1707) is that a moved triplet note becomes a straight note on the grid, which is true only for the grabbed one; the tests move single notes only."
+    },
+    "R1-C10-007": {
+      "verdict": "confirmed",
+      "why": "RollClipboardNote (RollOperations.Paste.cs:10) carries only the note, and PlanFromTemplate (RollChangeCommand.cs:383) makes a PlacedNote without BeatEffects and Pieces; LayoutWriter.cs:39 then applies no effects to the new beat. Tap, slap, pop, tremolo picking, pick stroke, whammy, brush, fade and beat vibrato are beat fields (BeatEffects.cs:25). The guide promises that notes keep their techniques, and the test checks only marks of the note."
+    },
+    "R1-C10-008": {
+      "verdict": "changed",
+      "severity": "medium",
+      "title": "Moving or copying a plain lower note onto a beat takes tapping, slap, tremolo picking or whammy off the notes already there",
+      "problem": "When a plain note is dragged, moved by key or duplicated onto a beat that has such a mark, and it is the lowest note of the chord, the mark disappears from the beat without a message. If the note is higher, the mark stays. The outcome depends only on pitch, which nobody can guess. A newly drawn or pasted note does not do this.",
+      "why": "Confirmed for moved and copied notes: they keep the effects object of their old beat (RollChangeCommand.cs:332), BeatEffects.Of (BeatEffects.cs:25) is never null, and EffectsOf (LayoutWriter.cs:284) takes the first non-null one in pitch order. Not true for adding: a drawn note (RollChangeCommand.cs:356) and a pasted note (:383) have null effects and are skipped, so the title was too wide. Medium: it needs a note from another beat, lower than the rest, on a beat with such a mark."
+    },
+    "R1-C10-009": {
+      "verdict": "changed",
+      "severity": "high",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:45 and src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:46 fix the staff and the voice to the first one. They are used at src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:91 (time selection), src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:122 and src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:134 (all tracks). src/GuitarProWizard.Core/Editing/PianoRoll/RollLoopRules.cs:79 leaves out the notes of other voices. The roll itself edits the active voice, which can be voice 2 to 4 (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:187), but the export call at src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs:61 passes neither voice nor staff: with voice 2 active, the time selection writes voice 1 and leaves out the notes on screen. docs/manual/guide.md:1857 says the notes that start inside the stretch are written, and docs/manual/guide.md:1858 says that All tracks writes every track's notes. tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollMidiExportTests.cs:191 (all tracks) has no track with two staves or two voices.",
+      "why": "Confirmed: both staff and voice are constants and nothing adds the rest or says so. Corrected one point of the proof: RollSync.SetStaff exists, but nothing in the app calls it, so the roll cannot show the lower staff today (see R1-VC10-001); the voice, on the other hand, does follow the Editor."
+    },
+    "R1-C10-010": {
+      "verdict": "confirmed",
+      "why": "ShortenEarlierOverlaps (RollOperationSupport.cs:239) appends the shortened old note to the additions, RollChangeCommand.Placed then names two notes, and PitchProblem (RollOperations.Tracks.cs:182) compares 2 with 1 copied pitch and refuses with the wrong sentence. Copy to tracks uses the same check (:65)."
+    },
+    "R1-C10-011": {
+      "verdict": "confirmed",
+      "why": "Checked with numbers: step 137 puts the eighth hit at 959, inside the first group (0 to 960) on place 7; its end 1096 is past the group, so NotesFillExactly (LayoutPlanner.cs:604) refuses every group of a filled bar, and hit 29 at 3836 is the extra one before the bar line. In step entry the first seven notes make a group and the eighth, at 959, dissolves it again (KeptCells, LayoutPlanner.cs:491)."
+    },
+    "R1-C10-012": {
+      "verdict": "confirmed",
+      "why": "RollTakeRecorder.cs:322 rounds to multiples of the step from tick 0. After a 7/8 bar the next bar starts at 3360, which is 3.5 quarters, so a quarter on the beat is written at 3840 or 2880 instead of 3360. RollGrid.Snap (RollGrid.cs:120) counts from the bar start, so the comment at :321 is wrong. Playback keeps the exact start unless Light tidying pulls it to that wrong line (:297). Medium is right: 1/8 and finer straight grids are not touched."
+    },
+    "R1-C10-013": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "Work with bar numbers, not with one distance in ticks. Duplicate after: the copy starts at the end of the bar in which the selection ends (time map BarEnd). Repeat: every further copy starts at the end of the bar in which the copy before it ends, so RepeatGhosts and RepeatDistance must use the same list of starts and not one distance times the number. Duplicate before: go back whole bars until the selection fits before its own start. Keep the grid rule for selections that do not start on a bar line. Add tests with 4/4 plus 3/4 for all four, and for two copies with Repeat.",
+      "why": "Confirmed: RoundedSpan (RollOperations.Copy.cs:159) gives 2 x 3840 = 7680 for bars of 3840 and 2880 ticks, so the copy starts 960 ticks into bar 3; Duplicate after uses it too (RollOperations.cs:27). The proposed fix covered one copy only: Repeat multiplies one distance (RollOperations.Copy.cs:119) and the ghosts do the same (:135)."
+    },
+    "R1-C10-014": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "Give Choose a choice per tool instead of one rule for all. Set pitch, Flip upside down, the moves within a scale, Snap to scale and Delete notes off the scale stop skipping tuplet notes (the time does not change, so the group stays, as with the Up key). Duplicate, Repeat, Move to track and Copy to tracks take whole groups once R1-C10-006 can place a whole group, and go on naming what they leave out. Grace notes stay skipped, and so do tuplet notes in the tools that change time (stretch, set length, chop). Change the old test and add one per tool.",
+      "why": "Confirmed: SplitSkipped (RollOperationSupport.cs:126) skips every tuplet note for all callers, while Up works (RollKeyEdits.cs:126 does not use it). For pitch it breaks the agreed rule BR-GB31 (pitch inside a tuplet: yes). The skipped notes are named to the user, so medium is the most. About 25 tools share this one method, so the fix must be per tool."
+    },
+    "R1-C10-015": {
+      "verdict": "changed",
+      "severity": "medium",
+      "problem": "A note held over a bar line is one long note in the piano roll. If you give it vibrato, the vibrato stops at the bar line. A ramp at the end of the note comes in the middle, and the rest of the note then stays a semitone too low. A double-click with the Point tool in the second half is refused with a sentence about the first and the last point, even when the note has no curve yet.",
+      "why": "Confirmed: CurveTicks (RollCurves.cs:132) uses the first beat's DisplayDuration; NoteLength.SoundTicks counts the whole tie. RollCurvePointCommand.cs:42 refuses a tick after the first piece while the gesture allows it up to the whole sound (RollGestures.Point.cs:142). Added: the ramp ends with the wheel a semitone down (RollCurveCommand.cs:158) and the wheel goes back only at the end of the whole note (src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:245), so the second half sounds flat."
+    },
+    "R1-C10-016": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "how_to_see": "Open a Guitar Pro file with a run of three or more 128th notes, next to each other on different strings, and move another note of the same bar in the piano roll: the second and the third note become one chord. With the notes on one string the edit is refused.",
+      "why": "The code shows it completely, so confirmed: 128ths at 0, 30, 60 and 90 go to 0, 60, 60 and 120 (LayoutPlanner.cs:330), and GroupByStart (:311) joins notes with the same slot. Two 128ths alone do not join (0 and 60; PianoRollReviewFixTests.cs:717 edits such a bar), the second joins the note after it, so the steps to see it were corrected. Such short notes are rare: low stays."
+    },
+    "R1-C10-017": {
+      "verdict": "confirmed",
+      "why": "RollVibrato.cs:244 and :257 clear the beat's whammy bar and vibrato with no look at the other notes. That Remove bends takes a whammy dip is on purpose (PianoRollCurveCommandTests.cs:109), and the mark cannot be kept for some notes only, so a sentence is the right fix; the chord test (:146) has only note curves."
+    },
+    "R1-C10-018": {
+      "verdict": "confirmed",
+      "why": "PianoRollViewModel.Input.cs:194 adds 'so nothing sounds' when HearEnteredNotes is off, while PianoKeyDown (:75) plays the key without looking at that setting. No test names the sentence."
+    }
+  },
+  "extra": [
+    {
+      "id": "R1-VC10-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The piano roll never shows the left-hand staff of a piano track with two staves",
+      "problem": "A piano track can have two staves, one for each hand. When you open it in the piano roll, only the notes of the upper staff are there. The left hand is not drawn, not even faintly, although you hear it when you play, and there is no button, key or menu to switch to it. Nothing on screen or in the guide says so. Ctrl+A, which should select all the notes of the track, takes the right hand only.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:187 (EnsureSync) starts the roll on staff 0. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:214 (SetStaff) is the only way to another staff, and nothing in src calls it, neither code nor XAML; the only call of RollSync.SetStaff is inside it (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:221). src/GuitarProWizard.Core/Editing/PianoRoll/RollModel.cs:46 (Build) reads one staff. src/GuitarProWizard.Core/Editing/PianoRoll/RollOtherTracks.cs:63 (StavesToShow) draws every staff of the other tracks faintly but leaves out the whole active track, so its second staff is drawn nowhere. The agreed requirement BR-GC39 says that the staff being edited shows and that the Editor's staff keys switch it. docs/manual/guide.md:1682 says Ctrl+A selects all the notes of the track, and the list of what the roll cannot do (docs/manual/guide.md:2045) names voices, not staves.",
+      "how_to_see": "Set a piano track to two staves (Tools, Drums and tracks, Double staff) with notes below middle C, then press F3. The low notes are missing in the roll but sound with Play.",
+      "root_cause": "The way to choose the staff was built in the roll and never connected to anything the user can press.",
+      "fix": "Give the roll a small staff choice (upper or lower) that shows only on a track with two staves and calls SetStaff, set it back to the upper staff when the track changes, and draw the other staff of the active track faintly by letting StavesToShow leave out only the active staff. Say it in the guide. Add tests: the choice shows the lower staff's notes, an edit there changes the lower staff only, and the other staff is drawn faintly. Look at it together with R1-C09-006 (the score cursor cannot enter the lower staff either)."
+    },
+    {
+      "id": "R1-VC10-002",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide says the piano roll edits only voice 1, but it edits the active voice",
+      "problem": "The guide's list of what the roll cannot do says that it edits voice 1 and that notes of other voices are only drawn faintly. Since the Editor has a voice choice, the roll follows it: with voice 2 active, voice 2 is edited and voice 1 is the faint one. A reader thinks voices 2 to 4 cannot be edited in the roll, or wonders why the notes of voice 1 cannot be clicked.",
+      "proof": "docs/manual/guide.md:2045 says 'It edits one voice of a track: voice 1.' src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:187 turns on FollowsActiveVoice, and src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:99 (VoiceIndex) then gives the cursor's active voice. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:146 and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:444 edit that voice. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceLockTests.cs:246 covers it on purpose.",
+      "how_to_see": "Choose voice 2 in the Voice menu, press F3 and draw a note: it is in voice 2. Read the last part of the piano roll chapter.",
+      "root_cause": "The guide line was written before the Editor had a voice choice and was not changed with it.",
+      "fix": "Write in the guide: 'It edits one voice at a time: the active voice of the Voice menu. Notes of the other voices are drawn faintly and are not edited.' Name in the Voices part that the roll follows the choice."
+    }
+  ]
+}

@@ -1,0 +1,333 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB9-C08-C07",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.100542913,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:50:52Z",
+      "last_error": null,
+      "resume_note": "2026-12-27 (lane e group 46): ToolSearch.Find, FretRange.Contains and TrackRanges.Describe are gone; HiHatStates.IndexOf stays (HiHatStateCommand uses it). Left: DragMidi.Collect, RestCommand.Insert, the two view model properties, the unread record values and ContrastColours.Over."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T09:41:08Z",
+      "updated_at": "2026-12-27T18:08:24Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R9-VK13-001: Tests of 'Find a tool' and of dragging results check an older copy of the code that the program does not use, and about twenty other small par…",
+    "objective": "R9-VK13-001: First the two that matter: let the tests of Find a tool call FindItems and the tests of the drag list call DragSelection.Collect with the same cases (failed, skipped, planned, a PDF only, one part twice), then delete ToolSearch.Find and DragMidi.Collect. Then delete RestCommand.Insert with its branches and its three test lines, and the parts of point 4. The saved fields MatchAcrossTracks and ShowAllSettings in WizardSettings stay as they are (owner's answer Q15: the saved value stays and works); only the two properties of the view model go, and MainViewModel.cs:229 copies the value from Settings.CurrentSettings.Run. In the records RepeatBlock, PatternOccurrence and RollPlayedRun the unread value is left out of the constructor. Point 5: move ContrastColours.Over, TrackRanges.Describe and HiHatStates.IndexOf to the test project; the others may stay where a test needs them to look at a result. Build it with R9-K13-006 to 008. The build and the tests of these parts are the check.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-VK13-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ToolSearch.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/ToolSearchTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/TechniqueMenuTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/SlideMenuTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.ToolFinder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/DragMidi.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Export/DragMidiTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/DragSelection.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R9-VK13-001 (low, test-health): Four tests of the box Find a tool and five tests of dragging parts out of the results table run a method that only the tests call. The program uses a second, newer one. If the newer one breaks, for example the sentence about rows that are left out, these tests stay green. Besides these two there are about twenty more small parts that nothing in the program uses; one of them keeps the whole analysis of each song in memory although nobody reads it. Fix: First the two that matter: let the tests of Find a tool call FindItems and the tests of the drag list call DragSelection.Collect with the same cases (failed, skipped, planned, a PDF only, one part twice), then delete ToolSearch.Find and DragMidi.Collect. Then delete RestCommand.Insert with its branches and its three test lines, and the parts of point 4. The saved fields MatchAcrossTracks and ShowAllSettings in WizardSettings stay as they are (owner's answer Q15: the saved value stays and works); only the two properties of the view model go, and MainViewModel.cs:229 copies the value from Settings.CurrentSettings.Run. In the records RepeatBlock, PatternOccurrence and RollPlayedRun the unread value is left out of the constructor. Point 5: move ContrastColours.Over, TrackRanges.Describe and HiHatStates.IndexOf to the test project; the others may stay where a test needs them to look at a result. Build it with R9-K13-006 to 008. The build and the tests of these parts are the check."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R9-VK13-001: First the two that matter: let the tests of Find a tool call FindItems and the tests of the drag list call DragSelection.Collect with the same cases (failed, skipped, planned, a PDF only, one part twice), then delete ToolSearch.Find and DragMidi.Collect. Then delete RestCommand.Insert with its branches and its three test lines, and the parts of point 4. The saved fields MatchAcrossTracks and ShowAllSettings in WizardSettings stay as they are (owner's answer Q15: the saved value stays and works); only the two properties of the view model go, and MainViewModel.cs:229 copies the value from Settings.CurrentSettings.Run. In the records RepeatBlock, PatternOccurrence and RollPlayedRun the unread value is left out of the constructor. Point 5: move ContrastColours.Over, TrackRanges.Describe and HiHatStates.IndexOf to the test project; the others may stay where a test needs them to look at a result. Build it with R9-K13-006 to 008. The build and the tests of these parts are the check."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R9-VK13-001: When a newer way replaced an older one, the older one stayed because its tests still used it.",
+      "Proof R9-VK13-001: 1) src/GuitarProWizard.Core/Editing/ToolSearch.cs:37 (Find) is called only by tests/GuitarProWizard.Tests/Editing/ToolSearchTests.cs:7, tests/GuitarProWizard.Tests/Editing/TechniqueMenuTests.cs:34 and tests/GuitarProWizard.Tests/Editing/Stage2/SlideMenuTests.cs:119; the box uses FindItems (src/GuitarProWizard.App/ViewModels/EditorViewModel.ToolFinder.cs:82). 2) src/GuitarProWizard.Core/Export/DragMidi.cs:80 (Collect) is called only by tests/GuitarProWizard.Tests/Export/DragMidiTests.cs:266 to :309; the app uses DragSelection.Collect (src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs:120, src/GuitarProWizard.Core/Export/DragSelection.cs:23). 3) src/GuitarProWizard.Core/Editing/RhythmCommands.cs:562 (RestCommand.Insert, with its branches in Check, Change and Description) is called only by tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:148 and tests/GuitarProWizard.Tests/Editing/UndoTests.cs:128; typing in Insert mode uses InsertBeatCommand (src/GuitarProWizard.Core/Editing/NoteEntry.cs:418). 4) Used by nothing: src/GuitarProWizard.Core/Batch/SongPlanner.cs:17 (SongJob.Analysis, filled at :39), src/GuitarProWizard.Core/Batch/TimeEstimator.cs:37 (Elapsed), src/GuitarProWizard.Core/Editing/Fretboard.cs:22 (FretRange.Contains), src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayOrder.cs:9 (EndMilliseconds, filled but never read), src/GuitarProWizard.Core/Analysis/AnalysisTypes.cs:6 and :41 (RepeatBlock.RepeatCount, PatternOccurrence.TrackIndex, filled but never read), src/GuitarProWizard.AudioAddon/Pyin.cs:19 (FrameToSeconds), src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:40 and :379 (MatchAcrossTracks and ShowAllSettings, bound by no window). 5) Used only by tests: src/GuitarProWizard.Core/Batch/ResultFilter.cs:15 (Of), src/GuitarProWizard.Core/Editing/PianoRoll/RollCurveCommand.cs:83 (Clear), src/GuitarProWizard.Core/Editing/PianoKeyboard.cs:78 (KeyOf), src/GuitarProWizard.Core/Pitch/KeyPick.cs:53 (Signature), src/GuitarProWizard.Core/Settings/SettingsStore.cs:155 (the short LoadFile), src/GuitarProWizard.Core/Batch/TimeEstimator.cs:123 (the short TimeLeftText), src/GuitarProWizard.Core/Editing/HiHatStateCommand.cs:47 (IndexOf), src/GuitarProWizard.Core/Editing/TrackRanges.cs:218 (Describe), src/GuitarProWizard.Core/Editing/HitTest.cs:12 (PlaybackStart), src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:43 (StandardKitSize), src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:65 (BeatCount), src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:32 (MusicSize), src/GuitarProWizard.AudioAddon/BasicPitchInput.cs:40 (OverlapSeconds), src/GuitarProWizard.Core/Settings/ContrastColours.cs:29 (Over). None of them stands in R9-K13-006 to 008 or in an older finding of this kind.",
+      "Other findings named here: R9-K13-006 = task SS-QB9-C07-C01 (Score editor: twenty small parts are used by nothing or only by tests).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R9-VK13-001 no longer happens. How to see it: Search src for ToolSearch.Find( and for DragMidi.Collect: no line of the program calls them. Search tests: only the tests do. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolSearchTests|FullyQualifiedName~TechniqueMenuTests|FullyQualifiedName~SlideMenuTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

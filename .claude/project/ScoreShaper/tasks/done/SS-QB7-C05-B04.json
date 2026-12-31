@@ -1,0 +1,335 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C05-B04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.3203543706666,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C03-A04",
+      "SS-QB-C05-B22"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T23:46:29Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "326f70f4",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:56:54Z",
+      "updated_at": "2026-12-27T00:29:23Z",
+      "completed_at": "2026-12-27T00:29:23Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "326f70f4"
+  },
+  "task": {
+    "title": "Fix R7-U09-001: A second guitar in thirds goes out of key on bent notes: Transpose diatonically, Remap and Harmonize fit the note to the scale but not its bend…",
+    "objective": "R7-U09-001: One helper beside DiatonicStep that takes the bend points of a note, its old and new fretted pitch and the pitch rule of the command (a function from pitch to pitch), and gives the new points. A point that lies a whole number of semitones above the fretted note, on a note of the scale, gets the height 'rule of its pitch, less the new fretted pitch' (F to G, a third up in B flat, becomes A to B flat: 1 instead of 2). Points between two such points keep their share between them, so a drawn curve, a pre-bend and a release keep their shape. When the fretted note or the highest point is outside the scale, or the bend is a quarter tone, or the new height would be below 0, the whole bend keeps its height. RemapNotesCommand gets this as an optional step after the notes are written, used by TransposeDiatonicallyCommand, RemapScaleCommand and RemapPitchesCommand (there only for a table that maps single notes); Transpose, Mirror, Reverse, Rotate and Randomize stay as they are. A selected note whose fret stays but whose bend changes (D bent to E, C major to C minor) counts as a change, also in the preview sentence. Tied notes of a bend are done by the same rule. A bend that would be higher than the track's bend limit makes the beat skipped and named, like an unplayable note. Harmonize: work out the bend of each added note in the same way; when all heights are equal to the source's, copy the bend; when one differs, one track cannot play it, so the beat is skipped and named with the way out: 'the harmony needs another bend, so it needs a track of its own: copy the notes to a new track and use Transpose diatonically there'. The undo snapshot holds whole beats, so the bends come back. One sentence in the guide at Transpose diatonically, Remap to another scale and Harmonize. Tests: F bent 1 tone in B flat, two steps up, is A bent 1/2 tone; A bent 1/2 tone gives C bent 1 tone; a quarter-tone bend stays; pre-bend with release and a bend held over a tie keep their shape; D to E remapped from C major to C minor keeps the fret and bends 1/2 tone; Harmonize copies an equal bend and skips and names a beat with another one; one Undo gives the old bends back.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-U09-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RemapCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DiatonicTransposeTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HarmonizeTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/HarmonizeTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-U09-001 (medium, functional): Guitar solos are full of bends. Transpose diatonically (two scale steps are a third) moves the fret of a bent note into the scale but leaves the bend as high as it was. In 'Firewind - Into The Fire', bar 43, the first guitar plays F and bends it a whole tone up to G. The tool writes A with the same whole-tone bend, so the second guitar ends on B, which is not in the key. The song's own second guitar plays the same A in this bar with a half-tone bend, up to B flat. Remap to another scale and Remap pitches do the same. Harmonize gives the added note no bend at all: while the melody goes from F up to G, the added A stays, and the third becomes a second. The windows only say how many notes change or get a third. In the 1,162 songs of the input folder 14,607 of the 23,811 bends that start and end in the key need another height for the third above, in 828 songs. The authors of these songs know it: where two guitars bend together in thirds and the heights must differ, the second one was written with the fitted height 400 times and with the same height only 42 times. Fix: One helper beside DiatonicStep that takes the bend points of a note, its old and new fretted pitch and the pitch rule of the command (a function from pitch to pitch), and gives the new points. A point that lies a whole number of semitones above the fretted note, on a note of the scale, gets the height 'rule of its pitch, less the new fretted pitch' (F to G, a third up in B flat, becomes A to B flat: 1 instead of 2). Points between two such points keep their share between them, so a drawn curve, a pre-bend and a release keep their shape. When the fretted note or the highest point is outside the scale, or the bend is a quarter tone, or the new height would be below 0, the whole bend keeps its height. RemapNotesCommand gets this as an optional step after the notes are written, used by TransposeDiatonicallyCommand, RemapScaleCommand and RemapPitchesCommand (there only for a table that maps single notes); Transpose, Mirror, Reverse, Rotate and Randomize stay as they are. A selected note whose fret stays but whose bend changes (D bent to E, C major to C minor) counts as a change, also in the preview sentence. Tied notes of a bend are done by the same rule. A bend that would be higher than the track's bend limit makes the beat skipped and named, like an unplayable note. Harmonize: work out the bend of each added note in the same way; when all heights are equal to the source's, copy the bend; when one differs, one track cannot play it, so the beat is skipped and named with the way out: 'the harmony needs another bend, so it needs a track of its own: copy the notes to a new track and use Transpose diatonically there'. The undo snapshot holds whole beats, so the bends come back. One sentence in the guide at Transpose diatonically, Remap to another scale and Harmonize. Tests: F bent 1 tone in B flat, two steps up, is A bent 1/2 tone; A bent 1/2 tone gives C bent 1 tone; a quarter-tone bend stays; pre-bend with release and a bend held over a tie keep their shape; D to E remapped from C major to C minor keeps the fret and bends 1/2 tone; Harmonize copies an equal bend and skips and names a beat with another one; one Undo gives the old bends back."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-U09-001: One helper beside DiatonicStep that takes the bend points of a note, its old and new fretted pitch and the pitch rule of the command (a function from pitch to pitch), and gives the new points. A point that lies a whole number of semitones above the fretted note, on a note of the scale, gets the height 'rule of its pitch, less the new fretted pitch' (F to G, a third up in B flat, becomes A to B flat: 1 instead of 2). Points between two such points keep their share between them, so a drawn curve, a pre-bend and a release keep their shape. When the fretted note or the highest point is outside the scale, or the bend is a quarter tone, or the new height would be below 0, the whole bend keeps its height. RemapNotesCommand gets this as an optional step after the notes are written, used by TransposeDiatonicallyCommand, RemapScaleCommand and RemapPitchesCommand (there only for a table that maps single notes); Transpose, Mirror, Reverse, Rotate and Randomize stay as they are. A selected note whose fret stays but whose bend changes (D bent to E, C major to C minor) counts as a change, also in the preview sentence. Tied notes of a bend are done by the same rule. A bend that would be higher than the track's bend limit makes the beat skipped and named, like an unplayable note. Harmonize: work out the bend of each added note in the same way; when all heights are equal to the source's, copy the bend; when one differs, one track cannot play it, so the beat is skipped and named with the way out: 'the harmony needs another bend, so it needs a track of its own: copy the notes to a new track and use Transpose diatonically there'. The undo snapshot holds whole beats, so the bends come back. One sentence in the guide at Transpose diatonically, Remap to another scale and Harmonize. Tests: F bent 1 tone in B flat, two steps up, is A bent 1/2 tone; A bent 1/2 tone gives C bent 1 tone; a quarter-tone bend stays; pre-bend with release and a bend held over a tie keep their shape; D to E remapped from C major to C minor keeps the fret and bends 1/2 tone; Harmonize copies an equal bend and skips and names a beat with another one; one Undo gives the old bends back."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C03-A04, SS-QB-C05-B22: this fix stands on it.",
+      "Root cause R7-U09-001: A bent note has two pitches, the fretted one and the one it reaches. The scale tools work out only the first one.",
+      "Proof R7-U09-001: src/GuitarProWizard.Core/Editing/RemapCommands.cs:250-251 (TransposeDiatonicallyCommand.NewPitches) works out only the pitch of the fretted note. :91 writes it through MovePlanner.Write (src/GuitarProWizard.Core/Editing/PitchCommands.cs:577), which sets string and fret and checks only RealValue; no line of these files looks at BendPoints. Worked through for bar 43 of 'Firewind - Into The Fire.gp5' (song key B flat): track 5 'Dist Lead 1' string 6 fret 15 = F5, bend 0 to 2 semitones = G5; two steps up = A5, fret 19, with the bend of 2 = B5. Track 6 'Dist Lead 2' has in the same bar fret 19 = A5 with a bend of 1 = B flat 5. The same command base serves Remap to another scale (:237), so a bend there keeps its height too. Harmonize: src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:83-84 takes the fretted pitch, and src/GuitarProWizard.Core/Editing/ChordCommands.cs:86 gives the new note its marks with CopySound (src/GuitarProWizard.Core/Editing/NoteCommands.cs:115-124), which copies no bend. In playback the bent note goes on the track's second channel and the added one on the first (alphaTab MidiFileGenerator.cs:1002-1035, _needsSecondaryChannel and _determineChannel), so the added note really stays at its pitch. The preview sentences: src/GuitarProWizard.Core/Editing/DiatonicTransposeTool.cs:39-52 and src/GuitarProWizard.Core/Editing/HarmonizeTool.cs:59-76. The guide says of Harmonize 'The notes are in the scale' (docs/manual/guide.md:897) and does not name bends at either tool. The tests of these commands (tests/GuitarProWizard.Tests/Editing/HarmonizeTests.cs and PitchCommandTests.cs) have no bent note. R3-U06-002 is about dead hits in Harmonize only.",
+      "Other findings named here: R3-U06-002 = task SS-QB-C05-B22 (Harmonize puts clear ringing notes on muted (dead) hits).",
+      "Settled (R7-U09-001): What should Harmonize do with a bent note when the added note would need a bend of another height? -> Leave the beat as it is and name it, with the hint to use a track of its own (It is the rule of these tools already: a beat that cannot come out right is skipped and listed. Nothing wrong is written, and the hint leads to the way that works.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-U09-001: (R8-VJ03-001; goes before the plan where the two differ) A bend can also be an exact curve (NotePerformance.PitchWheel, 512 is one semitone), made by Bend and vibrato, Pitch bend ramp or the piano roll. The helper treats it in the same way: its highest and its resting heights that are whole semitones on notes of the scale get the new height, and the points between keep their share. A vibrato (a curve that turns back two times or more, the Reversals rule of NotePerformanceRounding), a curve with other heights and a curve below the note stay as they are. Harmonize works out the curve of the added note by the same rule and does not take over the copy that CopySound makes; when it must be another one, the beat is skipped and named like a Guitar Pro bend. Tests: F with an exact curve of 200 cents in B flat, two steps up, is A with a curve of 100 cents; a vibrato made with Bend and vibrato stays the same; Harmonize copies an equal curve and skips a beat that needs another one; undo gives the old curve back."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R7-U09-001 no longer happens. How to see it: Open 'Firewind - Into The Fire.gp5', choose the track 'Dist Lead 1', go to bar 43, press Ctrl+B, then Ctrl+Shift+T with 2 scale steps, Song key. The note becomes fret 19 and its bend still says 'full'. The track 'Dist Lead 2' has fret 19 with a bend of 1/2 in the same bar. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~HarmonizeTests|FullyQualifiedName~PitchCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

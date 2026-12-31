@@ -1,0 +1,85 @@
+{
+ "id": "U05",
+ "round": "r12",
+ "checked": [
+  "The four songs with their real values: place 750 (Necrophagist, 33 bars, 7/8, 9/8, 5/8), 1041 (System of a Down, 78 bars, sung line on a lead sound), 170 (Avenged Sevenfold, 307 bars), 461 (Galneryus, 61 bars, no bass and no voice); none has words, chord names, repeats or second voices",
+  "Way to a piano part: Add track with a piano, Copy to tracks and paste from the piano roll, copy and paste in the score, Merge tracks as voices, Merge voices into chords, Copy voice to, Split into tracks, Double staff and One staff, line by line in the code",
+  "Pitch of every harmonic of the four songs on the piano staff, and how many songs of the folder have harmonics that sound other than their fret",
+  "Bass and chords for the left hand, and which beats of melody, chords and bass start and end together in the four songs",
+  "Fingering, loudness, sustain pedal and Lyrics on a piano track, against the known findings",
+  "The drum part on five drums: Remap pitches with all toms to one tom, all cymbals to one crash, both hi-hats to closed, all snares to one snare and both kicks to one kick, worked over the four songs and all songs with drums; Kit map against the known findings",
+  "The planned repairs of R1-C03-001, R1-C09-006, R2-B05-006, R7-U04-001 and R9-U05-001 read against the steps of this walk",
+  "The titles of titles.tsv on voices, staves, piano, merge, paste, drums, print, loop, pedal and fingering, and all files of findings/r12 that were there (N01 to N22, U01 to U04)"
+ ],
+ "already_known": ["R2-B11-002", "R7-U04-001", "R7-VU05-002", "R1-C10-007", "R1-C10-010", "R3-D03-006", "R1-C10-014", "R6-U05-001", "R2-U05-001", "R3-U05-002", "R3-U05-003", "R1-C06-004", "R1-C06-015", "R1-C06-016", "R1-C06-017", "R1-C09-006", "R1-C11-001", "R4-E09-003", "R5-F05-002", "R10-L05-004", "R11-M08-001", "R1-C03-001", "R3-D02-001", "R3-D02-004", "R5-F07-002", "R8-VU05-001", "R12-N07-002", "R2-B02-004", "R2-B05-006", "R2-U05-002", "R10-U06-001", "R3-D04-002", "R3-D04-003", "R9-U05-001", "R6-U05-002", "R6-G03-001", "R1-C06-003", "R4-E13-002", "R3-D18-002", "R2-B04-006", "R10-U01-001", "R1-U03-001", "R2-U01-002", "R2-B17-001"],
+ "not_checked": [
+  "Nothing was started: how the merged piano part looks on the page, how the many rests of three voices on two staves read, and how it prints in large notes are not judged",
+  "Print, loop, speed trainer and count-in were only compared with the known titles, not walked line by line again",
+  "Whether bends and slides of a guitar line that stay on a piano note are drawn well was not looked at"
+ ],
+ "findings": [
+  {
+   "id": "R12-U05-001",
+   "area": "functional",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Merge tracks as voices plays a guitar's harmonics at the wrong height when the first track is a piano, and the planned repair would refuse such songs instead",
+   "problem": "To make a piano part out of a band song you add a piano track and join the guitar to it with 'Merge tracks as voices…'. Every guitar note arrives at its own height, only the harmonics do not. A harmonic sounds higher than the fret it is played on. The piano note gets the height of the fret, so it sounds one octave too low, or for a natural harmonic on fret 5 nineteen half steps too low. No message says so. In Necrophagist - Advanced Corpse Tumor these are 11 notes in each of the two rhythm guitars. 618 of the 1,162 songs have guitar or bass notes of this kind, 16,125 in all. The planned repair of merging (R1-C03-001) does not change the height for a piano track, but it adds a check of the heights that then stops the whole merge, so these tracks could not be joined to a piano at all.",
+   "proof": "src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:75 (SourcePitch) takes fret plus open string for every note with a string, so without the harmonic; src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:85-91 (Place) writes that height as octave and tone on a staff without strings and leaves the harmonic mark on the note. alphaTab 1.8.4 gives a note without strings no harmonic height (Note.HarmonicPitch returns 0 when the note is not IsStringed), so nothing puts it back. Worked through: Guitar I, bar 22, artificial harmonic 12 on fret 3 of the string tuned to 38: it sounds 53 (F3) on the guitar, SourcePitch gives 41, the piano plays 41 (F2). Bars 5, 21 and 33: 64 becomes 52. Bars 23, 25, 27 and 29: 65 becomes 53. The Editor's caller is src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:130 (Refit), and no check of the heights follows. src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:9 promises 'Every note sounds at the same time and pitch'. The plan of R1-C03-001 (task SS-QB-C03-A02) keeps NoteRefretter as it is when the target is a piano-style staff, and adds 'compare the sounding pitch and the tie of every note with those before it and fail with bar and note when one differs': with these values it would fail at the first harmonic. R7-U04-001 settles the same question for the score's paste only.",
+   "how_to_see": "Open the Necrophagist song (Advanced Corpse Tumor), Add track with a piano sound, then Voice, Merge tracks as voices… with the number of the piano first and Guitar I second. Listen to bar 22: the high harmonics are now low piano notes, an octave below the guitar.",
+   "root_cause": "The step that carries notes to another staff reads the height of the fret and not the height that sounds, and a staff without strings has no harmonics that could add the difference.",
+   "fix": "Build it together with R1-C03-001, before its new check of the heights. In NoteRefretter, for a target without strings, use the sounding pitch with the harmonic (MusicReader.SoundingPitch) and take the harmonic mark off the note, as the plan of R7-U04-001 does for the score's paste; use the same helper for both. The result names it: '11 harmonics became plain notes at the height they sounded.' In the guide's line on Merge tracks as voices add that harmonics become plain notes on a piano track. Tests in Stage3VoiceTrackTests: a guitar with an artificial harmonic on fret 3, a natural harmonic on fret 5 and one on fret 12 merged into an empty piano track sound the same before and after, also after save and reopen; the message counts three; Undo gives the same bytes.",
+   "open_task": null
+  },
+  {
+   "id": "R12-U05-002",
+   "area": "functional",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "After the planned repair that lets you type in the left-hand staff of a piano, recording, Paste, 'Copy voice to…' and the cursor after Play would still use the wrong staff",
+   "problem": "The planned repair of R1-C09-006 lets the cursor stand in the lower staff of a piano and names the places that must follow it. Four places are not on that list. A take recorded from a MIDI keyboard in the score goes into the upper staff, so the left hand you play replaces the right hand's notes in that stretch. Paste writes into the staff the music was copied from, not into the staff of the cursor. 'Copy voice to…' without a selection changes the upper staff. And while the song plays, the cursor follows in the upper staff, so after Pause it no longer stands in the left hand and the next typed note lands in the right hand. A pianist who writes the left hand meets all four, and none of them says anything. Undo helps.",
+   "proof": "R1-C09-006 (task SS-QB-C09-A04) names EditorCursor.Position, BeatCount, NoteEntry, EditorSidePanel, EditorToolbar, the overlay and the track keys. Not named: src/GuitarProWizard.Core/Editing/MidiKeyEntry.cs:27 (TargetFor) gives the recording the fixed staff 0, called by src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:209; src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:403 (PasteCommand.FindTargets) and :375 take group.Staff, the staff of the copied music, while only the time comes from the cursor's beat; src/GuitarProWizard.Core/Editing/VoiceMoveTool.cs:46 (BarRange) takes staff 0 when nothing is selected; src/GuitarProWizard.Core/Editing/EditorTransport.cs:442 (Tick) looks for the playing beat in staff 0 and :445 moves the cursor to it at every step of the playback. The planned repair of R2-B05-006 gives a paste the voice of the cursor, but says nothing of the staff; R2-B05-008 only changes a sentence. Today the cursor cannot reach the lower staff, so the fault begins with the repair, except that a right-hand phrase already cannot be pasted into the left hand.",
+   "how_to_see": "After R1-C09-006 is built: open a piano song with two staves, click a beat of the lower staff, press Play and Pause, and type a note. It lands in the upper staff. In the same way record two bars from a MIDI keyboard with the cursor in the lower staff.",
+   "root_cause": "The Editor was written with the cursor always in the first staff, and the list of places in the planned repair is not complete.",
+   "fix": "Do it as part of R1-C09-006. TargetFor passes the cursor's staff to the recording. PasteCommand: music copied from one staff goes to the staff of the cursor; music from both staves keeps its staves, as today. VoiceMoveTool.BarRange takes the cursor's staff when nothing is selected. EditorTransport.Tick looks for the beat in the cursor's staff. Then search the Editor folder for the other fixed first staves beside Cursor.Track (LyricsTool, SpokenCursor, EditorTransport) and decide each one: lyrics stay with the upper staff, the spoken place names the staff. Tests with a two-staff song and the cursor in the lower staff: Play for one bar and Pause leaves the cursor in the lower staff; a recorded take changes only the lower staff; a phrase of the upper staff pasted there leaves the upper staff as it was; Copy voice without a selection changes the lower staff.",
+   "open_task": null
+  },
+  {
+   "id": "R12-U05-003",
+   "area": "ux",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Tracks joined to a new, empty piano track all become voices 2 to 4, so 'Merge voices into chords' can join almost nothing",
+   "problem": "You make a new piano track and join a guitar and the bass to it with 'Merge tracks as voices…'. The empty track keeps its whole-bar rests as voice 1, and the music becomes voices 2 and 3. When you now choose 'Merge voices into chords', the guitar and the bass are not joined, although they strike together: the tool joins only with voice 1, and there is nothing but the long rest. The message says that the notes do not start and end with a beat of voice 1, or that they could not be joined, and names the bars. In Necrophagist - Advanced Corpse Tumor 177 of the 180 bass beats would fit the first guitar exactly, in Chapter Four 1,105 of 1,513. The empty voice also uses up one of the four voices, so four tracks cannot be joined to an empty one. The way out is hard to find: 'Copy voice to…' with Swap for voices 1 and 2, then 'Delete empty rests'.",
+   "proof": "src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:45 (Apply) counts the kept voices with src/GuitarProWizard.Core/Editing/VoiceTools.cs:86 (VoiceCount), which is at least 1, also when the first track has no note in the whole song; src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:157-173 (MoveVoices) puts the joined voices behind it. A new track has whole-bar rests in voice 1 (src/GuitarProWizard.Core/Editing/TrackCommands.cs:201). src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:84 and :95 (JoinBar) look for a partner only in Voices[0], and src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:126 (CanJoin) wants the same start and end, which only a note as long as the bar's rest has. Voice 2 is never compared with voice 3. The guide says 'notes at the same time become chords' (docs/manual/guide.md:641). The beats that start and end together were counted from the songs: 750 Guitar I and Bass 177 of 180, 170 the second guitar and the bass 1,105 of 1,513, 1041 Lead Vocals and Distorted Guitar 164 of 396.",
+   "how_to_see": "Open the Necrophagist song, Add track with a piano sound, Voice, Merge tracks as voices… with the numbers of the piano, Guitar I and the bass. Select some bars of the piano and choose Voice, Merge voices into chords.",
+   "root_cause": "An empty first track counts as a track with one voice of music.",
+   "fix": "In MergeTracksAsVoicesCommand.Apply: when no bar of the first track's staff has a note, the kept voices are 0 and the first joined voice becomes voice 1; in a bar where that voice has only rests, the first track's own rest voice stays in its place, so voice 1 is never an empty space. The limit of four voices then counts the music only. A first track with notes stays as today. Correct the guide's sentence: notes that sound together with a note of voice 1 become chords with it. Tests in Stage3VoiceTrackTests: an empty piano track and two tracks with the same rhythm give voices 1 and 2, and Merge voices into chords then joins every beat; a bar where the first joined track rests keeps a full rest in voice 1; four tracks join an empty one; save and reopen; Undo gives the same bytes.",
+   "open_task": null
+  },
+  {
+   "id": "R12-U05-004",
+   "area": "ux",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Remap pitches cannot make a drum part for a smaller kit: where two drums become one, both hits stay as they were, and the advice does not help",
+   "problem": "To play a song on a kit with five drums you open Remap pitches on the drum track and give all toms the one tom you have and all cymbals the one crash. Wherever two of them are struck together, the hits stay on the old drums, although one hit of the new drum is what a drummer would play. The message says to choose another drum, but there is no other drum on the small kit, and it names only the first five places. In 709 of the 977 songs with drums some hits stay behind, about 44,700 in all, and in 322 songs more than 20. In the songs of this walk they are 46 hits in Aerials, 25 in Stardust and 3 in Chapter Four. What helps is not said: select the drums that were left with Select by pitch and delete them.",
+   "proof": "src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs:32-41 (Apply) skips the changed hits of a beat in which the table would give the same drum twice, and src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs:65-69 (SkippedSentence, MostNamed = 5) ends with 'choose another drum'. Example: Stardust, bar 9, a beat with 45 and 47; with 47>45 the 47 stays. Aerials, bar 27, a beat with 44, 37 and 40; with 37>38 and 40>38 both stay. The numbers are counted with the rule that the planned repair of R9-U05-001 will have (a hit stays only when its new drum is also played by a hit that was another drum), with 35>36, 37 and 40>38, 44 and 46>42, all toms>45, all cymbals and rides>49; with today's rule, which skips the whole beat, more hits stay. R9-U05-001 repairs the hits that have nothing to do with the doubled drum and keeps this case as it is. The guide names only a drum that the kit lacks as a reason to stay (docs/manual/guide.md:836-837), and says for pitched notes that a note landing on the same pitch goes to another string or to voice 2, so nothing is left behind there.",
+   "how_to_see": "Open Stardust (Galneryus), select the drum track, Tools, Pitch, Remap pitches, and give all toms the same tom. In bar 9 old toms are still there, and the message says to choose another drum.",
+   "root_cause": "The rule that a beat never has one drum twice is kept by refusing the change, also when the two hits simply mean one hit.",
+   "fix": "Build it together with R9-U05-001. When a table turns two different drums of one beat into the same drum, keep one hit and take the other out: the louder one stays with its marks. The message says how many: '25 hits fell together with another hit and became one.' A hit whose new drum the kit lacks stays and is named as today. Undo must then also bring back the hits taken out. Say it in the guide's paragraph on Remap pitches. Tests in PitchRemapToolTests: 47>45 on a beat with 45 and 47 leaves one 45 with the louder velocity; crash and splash to one crash; a kick doubled before stays doubled; the message counts; save and reopen; Undo gives the same bytes.",
+   "open_task": null,
+   "question": {
+    "text": "When two drums of one beat become the same drum, what should happen?",
+    "options": ["One hit stays, the louder one, and the message counts them", "Both keep their old drum, as today, with a better sentence that names Select by pitch"],
+    "chosen": "One hit stays, the louder one, and the message counts them",
+    "why": "Two hits of one drum at the same moment are one stroke for a drummer, and nothing of the old kit is left over.",
+    "owner_question": false
+   }
+  }
+ ]
+}

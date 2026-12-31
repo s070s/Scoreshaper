@@ -1,0 +1,40 @@
+{
+ "id": "U05",
+ "round": "r10",
+ "verdicts": {
+  "R10-U05-001": {
+   "verdict": "changed",
+   "severity": "medium",
+   "fix": "Widen the drawing-only step SlashedBeatSigns: for a staff that shows only the tab, also set Slashed to false on its beats while drawing and put it back afterwards. The bars are then drawn with fret numbers and their rhythm under the tab; the song and the file keep the slashes. The step already runs in EditorPage and in SheetRenderer; in SheetRenderer it comes after PrepareForPrint, so it sees the staves as they are printed. Make slashes on such a track adds the sentence 'Slashes are drawn on the standard staff only. This track shows only the tab.' to its result. Guide line 663 gets the same sentence. Tests in Stage3SlashTests: slashes on quarters, on beamed eighths, on a half and a dotted note, each drawn with staff only, tab only and both, in the Editor's page, as a sheet of a run and through Print of the Editor with Sheets set to Tab only; none fails, and the saved bytes are the same before and after. Build it together with R10-U05-002, which changes the same step.",
+   "why": "True line by line. alphaTab 1.8.4: with the staff off the tab draws stems (TabBarRenderer.RhythmMode), TabBeatGlyph makes the slash without reserving a place, PaintBeamingStem then reads list[-1] and throws; ScoreRenderer raises Error, src/GuitarProWizard.Core/Editing/EditorPage.cs:325-328 throws and src/GuitarProWizard.Core/Editing/EditorScreen.cs:856-873 empties the page. The app never switches the staff on by itself. More places fail: Print and PDF or PNG from the Editor with the Sheets setting Tab only (src/GuitarProWizard.Core/Editing/EditorPrint.cs:44-63, 'Nothing was printed'), and the second try of the sheet writer, which uses the same staves. Sheets with the default Notes and tab are drawn even for a tab-only track. Medium, not high: only the picture is lost, the notes, the sound and the other files of a run stay, and Undo or Show > Staff and tab brings the page back at once. It is also rare: 0 of the 1,162 songs hold a slash and 21 songs (90 tracks, recounted) have a tab-only track. A song in a run has slashes only when they were made in the Editor and saved, or come from a Guitar Pro 8 file or a MusicXML file with the measure style slash. R3-D15-001 and R3-D15-007 give the same sentence from another cause."
+  },
+  "R10-U05-002": {
+   "verdict": "changed",
+   "fix": "In SlashedBeatSigns.Hide, for the drawing only and beside ForceNone, on every note of a slashed beat: switch off the ghost mark, a harmonic that is not a natural one, the bend and the fingering. On a dotted slashed beat also set IsVisible to false on every note except one, so that one dot is left. Two exceptions, where IsVisible stays as it is: a note that is tied into the next bar (alphaTab reads the height of the tied note's origin at the start of the next bar and throws when the origin was not placed, so the whole page would be empty), and a beat that is tied to while the tab is shown (the tab prints its numbers). To bring the dot beside the slash, give the note that is left, for the drawing, the pitch written on the middle line of the bar's clef (through its fret, or octave and tone on a track without strings); not on a drum staff, not on a note tied into the next bar and not on a beat that is tied to while the tab is shown. Restore puts all of it back, also when the drawing fails. Rename the class to what it then does (for example SlashDrawing). Do it together with R10-U05-001. Tests: a dotted chord as a slash draws exactly one dot, at the height of the slash, in treble and bass clef; a double dotted one draws two; a ghost note draws no bracket; a pinch harmonic draws no sign; a bend and a fingering draw nothing; a dotted slashed chord tied over the bar line to a normal chord and to another slashed chord is drawn without an error with staff only, tab only and both; notes, frets and the saved bytes are the same afterwards.",
+   "why": "The problem is true in the glyph code (ScoreBeatGlyph dots loop over all visible notes, opening bracket in ScoreBeatPreNotesGlyph, closing one only in the branch without a slash), so nothing needs a live look. The heads of bends and the fingerings of the hidden notes are drawn too (ScoreBendGlyph, ScoreBeatPreNotesGlyph). Counts repeated: 1,138 songs and 176,827 dotted beats on string tracks, the four songs match. The auditor's fix had to change: hiding all notes but the first makes alphaTab throw when a slashed chord is tied over a bar line (AccidentalHelper asks for the place of the hidden note in the bar before), which would give the empty page of R10-U05-001. Medium stays: the length of a very common kind of beat cannot be read safely, but nothing is lost."
+  },
+  "R10-U05-003": {
+   "verdict": "confirmed",
+   "why": "CountLeftOut (src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:328-357) does not count Slashed, the Export folder never reads it and the guide does not name it. The fixes of R1-C04-004, R3-U03-005 and R7-U04-004 read: none names slashes. Naming them in the notice is the right size of repair: a note head of the kind slash would come back from alphaTab's reader as a note head style, not as a slash of the beat. ADD TO SS-QB-C04-B03 (R1-C04-004): 'Count slashed beats too (Beat.Slashed, once for each beat, name: slash) and add slashes to the list in docs/manual/guide.md:684.'"
+  },
+  "R10-U05-004": {
+   "verdict": "confirmed",
+   "why": "All cited lines checked: only Random pattern, Euclidean pattern and Ostinato use GeneratorSpan.TargetField, Polymeter and Polyrhythm have their own Write into, Chord progression and Pattern library have none, and both refuse a track without strings as described. R2-B17-005 changes only the words about a new drum track in the same paragraph, so both belong in one edit."
+  }
+ },
+ "extra": [
+  {
+   "id": "R10-VU05-001",
+   "area": "ux",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "After the notes of a slash are deleted, the next note typed there is drawn as a slash again",
+   "problem": "You make slashes, then delete the notes of one beat. The place looks like a normal rest, so the slash seems to be gone. When you type a new note there, it is drawn as a slash and not as a note, and nothing says why. 'Back to notes' cannot clean the rest, because it works only on beats with notes; it does help after the new note is in.",
+   "proof": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs:237-262 (Resize) takes only the notes out of the beat when it becomes a rest; Beat.Slashed stays. alphaTab draws a slashed beat without notes as a normal rest. src/GuitarProWizard.Core/Editing/NoteEntry.cs:411-440 keeps the beat when a note is typed on a rest (isOnRest, keepsBeat), so the old mark counts again. src/GuitarProWizard.Core/Editing/SlashTool.cs:27 (RunBack) goes through MovePlanner.CollectNotes in src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs:49-61, which refuses a selection without notes. src/GuitarProWizard.Core/Editing/BarRules.cs does not touch Slashed. R3-U04-001 is the same cause for the tapping mark, and its fix names only that mark.",
+   "how_to_see": "Quarter notes, select one, Bar > Make slashes, Delete: a rest. Type a fret number there: a slash appears instead of the note.",
+   "root_cause": "A beat that loses its last note keeps the marks that only have a meaning with notes.",
+   "fix": "ADD TO SS-QB-C05-A06 (R3-U04-001): 'In BarRules.Finish a beat without notes also gets Slashed = false, beside Tap = false. Tests: delete a slashed note and type a new one: it is drawn as a note; Undo brings the note and its slash back; deleting one note of a slashed chord keeps the slash.'"
+  }
+ ]
+}

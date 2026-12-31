@@ -1,0 +1,6 @@
+# Records are kept even where the repo's own rules would ignore them (*.jsonl, docs/, build/).
+!*
+!*/
+node_modules/
+*.log
+.env*

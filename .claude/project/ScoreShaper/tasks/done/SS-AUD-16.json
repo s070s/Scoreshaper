@@ -1,0 +1,369 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-AUD-16",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1008.133,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": "docs/audits/SS-AUD-16.md, measurements in docs/audits/SS-AUD-15-16-measurements"
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-11-16T09:38:37Z",
+      "updated_at": "2026-11-20T04:07:23Z",
+      "completed_at": "2026-11-20T04:07:23Z"
+    },
+    "done_date": "2026-11-20",
+    "done_commit": null
+  },
+  "task": {
+    "title": "Audit: proof, guarantees, value in numbers and a free sample pack",
+    "objective": "Audit what tells a visitor that USD 17 is safe and worth it (proof from other people, the guarantees next to the price, time saved in true numbers, results to try before downloading) and write findings with ready texts to C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-16.md.",
+    "source": {
+      "type": "user_request",
+      "reference": "Owner request 2026-11-16: audits for the points that justify USD 17, above all the Windows warning, which the owner will not pay anything to remove"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. It sells for USD 17 one-time on Gumroad (s070s.gumroad.com/l/scoreshaper) and itch.io (s070s.itch.io/scoreshaper), with a free Demo edition (Process saves 10 songs per run, no limit on runs). By 2026-11-16 it had no sale and no visitor from outside itch.io. The features already justify the price; what a buyer lacks is trust, proof and a clear reason to pay instead of staying on the demo. The exe is not signed, so Windows shows 'Windows protected your PC' on first start. The owner decided on 2026-11-16 to pay nothing to remove that warning: only routes that cost no money count. Community posts wait until every audit finding is fixed and version 1.2.2 is on the stores. Tasks, specification and the sales plan are in C:/Users/GS/Desktop/handoffs/ScoreShaper.",
+    "relevant_files": [
+      {
+        "path": "release/STORE-LISTING.md",
+        "purpose": "Price reasons (section 2), texts, refund and support lines (section 3), live store settings (section 5)"
+      },
+      {
+        "path": "release/gumroad-description.html",
+        "purpose": "What the Gumroad page says today"
+      },
+      {
+        "path": "release/images/sample-sheet.pdf",
+        "purpose": "The one free sample that exists"
+      },
+      {
+        "path": "src/GuitarProWizard.Cli/Program.cs",
+        "purpose": "Command-line runs for the timed measurements"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "Proof: the report lists what proof each public page shows today (ratings, comments, quotes, download or view counts) and gives a plan to earn the first honest quotes (from the creators and teachers of SS-SALE-05 and from demo users), with the exact place on each page where two or three quotes go."
+      },
+      {
+        "id": "FR-002",
+        "description": "Guarantees: for each store, where the 14-day refund, 'one-time purchase, free 1.x updates', 'works offline, no account' and the support promise stand in relation to the price and the Buy button, with the exact lines to put beside the price; and whether the refund promise can be kept on each store under that store's own refund rules (source and date)."
+      },
+      {
+        "id": "FR-003",
+        "description": "Value in numbers: timed runs of the real app for at least three jobs (retune a folder, practice loops with speeds, printed sheets) on 100 and 300 generated songs, next to an honestly timed manual version of the same job on one song, giving three true sentences such as '300 songs retuned in N minutes' with the measurement behind each."
+      },
+      {
+        "id": "FR-004",
+        "description": "Sample pack: a proposal for a small free download a visitor can open without running the app (a few loops as .gp and .mid at practice speeds, a retuned part, PDF sheets, a catalog page), all from generated demo songs, with file list, size, and where it goes on each store."
+      },
+      {
+        "id": "FR-005",
+        "description": "Price check: the current prices of about ten comparable music tools with sources, and a verdict whether USD 17 sits where a buyer expects it."
+      },
+      {
+        "id": "FR-006",
+        "description": "Findings carry IDs (SS-AUD-16-01 ...) and severities; page changes are written as paste-ready texts."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Severity scale: Critical = the buyer gets no result or a wrong result, loses data, or cannot get through the first run; High = likely refund or abandoned demo or abandoned purchase; Medium = confusion or friction; Low = polish; Info = noted, no change needed."
+      },
+      {
+        "id": "BR-002",
+        "description": "An audit task changes no code, text, setting file or store page; it only writes its report."
+      },
+      {
+        "id": "BR-003",
+        "description": "Never invented or bought proof: no fake reviews, quotes or counts, and no claim without a measurement in the report."
+      },
+      {
+        "id": "BR-004",
+        "description": "The price stays USD 17 unless the owner asks for a change; the price check is information."
+      },
+      {
+        "id": "BR-005",
+        "description": "Samples and numbers use generated demo songs only."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Audit what tells a visitor that USD 17 is safe and worth it (proof from other people, the guarantees next to the price, time saved in true numbers, results to try before downloading) and write findings with ready texts to C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-16.md."
+      ],
+      "out_of_scope": [
+        "Changing store pages (owner steps)",
+        "Building the sample pack into the release (a fix task after the owner's yes)"
+      ]
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 19, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Timed runs are heavy jobs: `node ~/.claude/scripts/heavy.mjs -- dotnet run --project src/GuitarProWizard.Cli -c Release -- --input <in> --output <out> --preset \"<name>\"`, PC idle, three runs each, report the median (skill measure).",
+      "State the PC with every number (6-core i5-9600K, 32 GB, NVMe); earlier notes give about 0.8 seconds per song on 4 cores.",
+      "The store page audit SS-SALE-01 covers the pages as a whole; this audit goes deep on the four points only, and its page texts join the owner checklists in docs/OWNER-STEPS.md."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-16.md covers proof and guarantees per store with the lines to add and the refund rule sources",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-003"
+      ],
+      "description": "Three value sentences each have their timed runs (command, songs, median, PC) and the manual timing in the report",
+      "verification_method": "benchmark"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-004",
+        "FR-005",
+        "FR-006"
+      ],
+      "description": "The sample pack proposal lists files and size, and the price table has sources and a verdict",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

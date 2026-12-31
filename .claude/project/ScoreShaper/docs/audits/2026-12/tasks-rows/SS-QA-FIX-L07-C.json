@@ -1,0 +1,284 @@
+[
+ {
+  "id": "SS-QA-FIX-L07-C1",
+  "title": "Fix 3 functional findings: QA-L07-016, QA-L07-018, QA-L07-025",
+  "objective": "QA-L07-016: Add NextToCheck to RunByWindow; with no review, say nothing (the Check menu is greyed anyway) or 'This song was not made from audio.' QA-L07-018: With a selection, make '-' and '+' shorten or lengthen each beat by one step from its own length (as Halve and Double do per note). QA-L07-025: In IsEnabled, the view switches (FitWidth, PianoRoll, PianoRollSplit, VelocityLane) need a song; the Play preferences (Loop, Metronome, Count-in and the three More switches) stay on.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L07-016, QA-L07-018, QA-L07-025)",
+  "fr": [
+   "QA-L07-016 (low, functional): Shift+F8, F9, Shift+F9 and Ctrl+F9 work from any part of the Editor, but F8 (Next to check) only from the music or after a click there. With the keyboard in the Details panel (where Keep and Delete sit) F8 does nothing. On a song that was never made from audio, F8 answers 'No notes are left to check.', which suggests there were some. Fix: Add NextToCheck to RunByWindow; with no review, say nothing (the Check menu is greyed anyway) or 'This song was not made from audio.'",
+   "QA-L07-018 (low, functional): Shorter note and Longer note take the length of the first selected beat and set all selected beats to one step from it. A quarter and an eighth selected, then '-': both become eighths, so the eighth did not get shorter. Low: H and Shift+H halve and double each note on its own. Fix: With a selection, make '-' and '+' shorten or lengthen each beat by one step from its own length (as Halve and Double do per note).",
+   "QA-L07-025 (low, functional): Every line with a switch is on without a song. Fit width then does nothing at all, and Piano roll or Split view change the saved view while their keys (F3) do nothing without a song, so a menu line and its key behave differently. Fix: In IsEnabled, the view switches (FitWidth, PianoRoll, PianoRollSplit, VelocityLane) need a song; the Play preferences (Loop, Metronome, Count-in and the three More switches) stay on."
+  ],
+  "ac": [
+   {
+    "description": "QA-L07-016 no longer happens: Song made from audio: press F6 until the Details panel has the keyboard, press F8: nothing; Shift+F8 moves. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L07-018 no longer happens: Select a quarter and the eighth after it, press '-': both are eighths. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L07-025 no longer happens: Close the song, open View: Fit width, Piano roll and Split view are not greyed. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L07-016: src/GuitarProWizard.Core/Editing/EditorKeys.cs:313 RunByWindow holds PreviousToCheck, KeepUnsure, DeleteUnsure, AcceptAllUnsure but not NextToCheck; F8 is run only in EditorViewModel.PressKey (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:610). src/GuitarProWizard.App/ViewModels/EditorViewModel.Review.cs:65-68 the same sentence when there is no review.",
+   "Proof QA-L07-018: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:134-144 (ChangeLength uses toolbar.Length); src/GuitarProWizard.Core/Editing/EditorToolbar.cs:41-48 Length is the first selected beat's length; :62-70 SetLength gives that length to every target.",
+   "Proof QA-L07-025: src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:305-315 (IsEnabled: any Setting line is on); src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:350 FitsWidth returns without a song; EditorViewModel.Actions.cs:24-27 window keys stop without a song while SwitchSetting :210-214 does not.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Review.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorKeysTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorKeyActionsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorMenuBarTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L07-C2",
+  "title": "Fix 2 ux findings: QA-L07-017, QA-L07-019",
+  "objective": "QA-L07-017: Remove the tuplet only when it is the same kind (same number of notes); otherwise replace it with the asked tuplet in one step, and label the line 'Remove quintuplet' when it would remove. QA-L07-019: Skip RunWindowKey while a ComboBox or the song list has the keyboard, except for the file keys that the song list should run on the picked song (Ctrl+Shift+Delete there deletes the picked song, as Delete does).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L07-017, QA-L07-019)",
+  "fr": [
+   "QA-L07-017 (low, ux): All four tuplet keys are toggles of 'any tuplet': on a beat that is already a triplet, Shift+5 takes the triplet off and makes no quintuplet, while its menu line still reads 'Quintuplet'. Low: a second press gives the quintuplet. Fix: Remove the tuplet only when it is the same kind (same number of notes); otherwise replace it with the asked tuplet in one step, and label the line 'Remove quintuplet' when it would remove.",
+   "QA-L07-019 (low, ux): The Editor runs its window keys before any control except a text box. In a drop-down list F4 (the Windows key to open the list) switches Loop. In the files panel, F2 and Delete act on the picked song, but Ctrl+Shift+Delete acts on the open song, and Shift+Delete or Ctrl+Delete change bars of the open song while the user is in the song list. The question names the song, so nothing is deleted by surprise. Fix: Skip RunWindowKey while a ComboBox or the song list has the keyboard, except for the file keys that the song list should run on the picked song (Ctrl+Shift+Delete there deletes the picked song, as Delete does)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L07-017 no longer happens: Make a triplet with T, press Shift+5 on it: the triplet is gone, no quintuplet. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L07-019 no longer happens: Tab into the speed list and press F4: the Loop button turns on, the list stays shut. Pick another song in the files panel and press Ctrl+Shift+Delete: the question is about the open song. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L07-017: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:88-89 (Tuplet: IsTuplet ? RemoveTupletCommand : TupletCommand), IsTuplet :55 is true for any tuplet; src/GuitarProWizard.Core/Editing/EditorMenu.cs:115-117 the Lengths submenu keeps the plain labels.",
+   "Proof QA-L07-019: src/GuitarProWizard.App/EditorView.xaml.cs:1039-1056 (RunWindowKey skips only TextBoxBase); :493-518 OnSongTreeKeyDown (F2 and Delete on the picked song); EditorKeys.cs:309-316 RunByWindow (DeleteSong, ClearBar, DeleteBar, ToggleLoop).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorToolbarTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L07-C3",
+  "title": "Fix 2 ai-feel findings: QA-L07-020, QA-L07-024",
+  "objective": "QA-L07-020: Give these lines a MenuSetting (or a check state read from the view model) so every on/off line shows a tick; show the current mode in the Selection mode line ('Selection mode: Add'). QA-L07-024: Add an Editor row: Esc clears the selection (and closes the hover hint).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L07-020, QA-L07-024)",
+  "fr": [
+   "QA-L07-020 (low, ai-feel): Fit width, Piano roll, Split view, Velocity lane, Loop, Metronome and Count-in show a tick when on. Insert mode, Files panel, Details panel, Fretboard and Percussion are also on/off but never show one, and Selection mode never shows which of New, Add or Subtract is on. Within one View menu half the switches tell their state and half do not. Fix: Give these lines a MenuSetting (or a check state read from the view model) so every on/off line shows a tick; show the current mode in the Selection mode line ('Selection mode: Add').",
+   "QA-L07-024 (low, ai-feel): In the roll Esc cancels a drag or clears the selection. In the score the same key does nothing, so a keyboard user has to move the cursor to drop a selection. The two music views answer the same key differently. Fix: Add an Editor row: Esc clears the selection (and closes the hover hint)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L07-020 no longer happens: Show the files panel and open View: Files panel has no tick, Fit width does. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L07-024 no longer happens: Select a bar in the score, press Esc: the selection stays. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L07-020: src/GuitarProWizard.App/EditorView.xaml.cs:675-678 (RefreshMenuBar sets the tick only for lines with a MenuSetting); src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:183, 232-233, 248-249 (these lines are plain Line(...) without a setting).",
+   "Proof QA-L07-024: src/GuitarProWizard.Core/Editing/EditorKeys.cs:433 (Escape only in the roll scope); no Escape row for the Editor scope, so EditorViewModel.PressKey returns false (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:593).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorKeysTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L07-022",
+  "title": "Fix QA-L07-022: Key help gaps: the Checking chapter skips F9, Shift+F9, Ctrl+F9, Shift+F8 and the Check menu; Add a track sits under Edit; F6 is in no list",
+  "objective": "QA-L07-022: Add the Check keys and menu to the Checking chapter; add a Track group to the key list for the three track keys; add F6 and Shift+F6 (see QA-L07-001).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L07-022)",
+  "fr": [
+   "QA-L07-022 (low, help): The Checking the notes chapter names only F8, Previous and Accept all, not the Keep (F9), Delete (Shift+F9), Accept all (Ctrl+F9) and Previous (Shift+F8) keys or the Check menu. In the shortcuts window and the guide table, Add a track (Ctrl+Shift+Insert) is under Edit and Previous/Next track under Move, while the menu has them under Track. F6, the key that reaches every part of the Editor, is not in the key list. Fix: Add the Check keys and menu to the Checking chapter; add a Track group to the key list for the three track keys; add F6 and Shift+F6 (see QA-L07-001)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L07-022 no longer happens: Search 'F9' in the guide's Checking chapter; open Keyboard shortcuts and look for Add a track. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L07-022: docs/manual/guide.md:1687-1695 (Checking the notes); src/GuitarProWizard.Core/Editing/EditorKeys.cs:377 AddTrack in EditGroup, :346-347 tracks in MoveGroup; EditorMenuBar.cs:206-212 Track menu; F6 only in src/GuitarProWizard.App/EditorView.xaml.cs:1062.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorKeysTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L07-023",
+  "title": "Fix QA-L07-023: Some key words are hard to read: 'the other way', 'as Delete does', 'Piano roll: switch ... the piano roll'",
+  "objective": "QA-L07-023: Shift+Tab: 'Typing goes to the tab or the staff'; Backspace: 'Delete the note or the selection'; F3: 'Switch between the score and the piano roll'; Shift+F8: 'Previous unsure note'.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L07-023)",
+  "fr": [
+   "QA-L07-023 (low, language): Shift+Tab reads 'Typing goes to the tab or the staff, the other way', but there are only two places and it does the same as Tab. Backspace reads 'Delete the note or the selection, as Delete does'. F3 repeats its own name: 'Piano roll: switch the music area between the score and the piano roll'. Shift+F8 is 'Unsure note before'. Fix: Shift+Tab: 'Typing goes to the tab or the staff'; Backspace: 'Delete the note or the selection'; F3: 'Switch between the score and the piano roll'; Shift+F8: 'Previous unsure note'."
+  ],
+  "ac": [
+   {
+    "description": "QA-L07-023 no longer happens: Open Keyboard shortcuts and read the Move, Edit, View and Check groups. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L07-023: src/GuitarProWizard.Core/Editing/EditorKeys.cs:345, :365, :414, :406; both Tab rows run cursor.SwitchStaff (src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:52, EditorCursor.cs:232 toggles).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorKeysTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

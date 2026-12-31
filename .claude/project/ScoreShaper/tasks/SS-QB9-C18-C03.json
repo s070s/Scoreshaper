@@ -1,0 +1,333 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB9-C18-C03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.115806101,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:58:31Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T09:41:22Z",
+      "updated_at": "2026-12-27T17:59:59Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix 2 small ui issues: Preview strip on the Start page: the notes that sound hardly light up, and the test checks a colour the strip does not use; With a grey…",
+    "objective": "R9-K08-007: Do not rely on a second colour: no colour is 3 to 1 against both the dark strip and the light blue notes. Draw a sounding note one pixel bigger on every side in the text colour of the look (LineBrush) and the note itself in its own track's colour inside; SoundingNote already has the track (PartIndex). LitNote and LitBrush then go. Test: the text colour against the strip has 3 to 1 in both looks, and the frame is drawn for every sounding note. R9-K08-008: When the main colour is nearly grey (its strongest and weakest part differ by less than about 40 of 255), start the turning from the app's own blue (LookChoices.BlueOnLight or BlueOnDark). Put the making of the colours into Core so it can be tested: with 767676 and 4C4A48 the first six tracks get clearly different colours.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-K08-007, R9-K08-008)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/AppLook.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PartPreview.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/ContrastColours.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Settings/ContrastTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/LookSettings.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R9-K08-007 (low, ui): While a part plays, the notes under the line should light up. In the strip they change only from blue to a slightly paler or darker blue: 1.8 to 1 in both looks, although the program aims at 3. The notes of the other tracks are not looked at at all; green notes, for example, light up in a blue of exactly the same brightness, so somebody who sees colours badly notices nothing. Fix: Do not rely on a second colour: no colour is 3 to 1 against both the dark strip and the light blue notes. Draw a sounding note one pixel bigger on every side in the text colour of the look (LineBrush) and the note itself in its own track's colour inside; SoundingNote already has the track (PartIndex). LitNote and LitBrush then go. Test: the text colour against the strip has 3 to 1 in both looks, and the frame is drawn for every sounding note."
+      },
+      {
+        "id": "FR-002",
+        "description": "R9-K08-008 (low, ui): When Main colour is set to the Windows colour and Windows uses a grey (it offers several), every track in the strip on the Start page is drawn in the same grey. The list in the tip, 'track name with its colour', then shows equal squares, so the tracks cannot be told apart. Fix: When the main colour is nearly grey (its strongest and weakest part differ by less than about 40 of 255), start the turning from the app's own blue (LookChoices.BlueOnLight or BlueOnDark). Put the making of the colours into Core so it can be tested: with 767676 and 4C4A48 the first six tracks get clearly different colours."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R9-K08-007: Do not rely on a second colour: no colour is 3 to 1 against both the dark strip and the light blue notes. Draw a sounding note one pixel bigger on every side in the text colour of the look (LineBrush) and the note itself in its own track's colour inside; SoundingNote already has the track (PartIndex). LitNote and LitBrush then go. Test: the text colour against the strip has 3 to 1 in both looks, and the frame is drawn for every sounding note. R9-K08-008: When the main colour is nearly grey (its strongest and weakest part differ by less than about 40 of 255), start the turning from the app's own blue (LookChoices.BlueOnLight or BlueOnDark). Put the making of the colours into Core so it can be tested: with 767676 and 4C4A48 the first six tracks get clearly different colours."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R9-K08-007: The rule for the lit colour was made for black and white notes, but the strip draws its notes in the main colour and turns it for each track.",
+      "Root cause R9-K08-008: The track colours need a coloured main colour, and the case of a grey one was left open.",
+      "Proof R9-K08-007: The notes are drawn in AccentFillColorDefaultBrush and light up in AccentTextFillColorPrimaryBrush (src/GuitarProWizard.App/MainWindow.xaml:1099 and :1102); both are the same main colour (src/GuitarProWizard.App/AppLook.cs:27 and :33). ReadableLitBrush (src/GuitarProWizard.App/PartPreview.cs:517-531) moves the lit colour away from the note colour through ContrastColours.LitNote, which stops as soon as the next step would fall under 3 to 1 against the strip (src/GuitarProWizard.Core/Settings/ContrastColours.cs:47-50). With the main colour on both sides it stops at 4F97D4 in the light look (1.81 against the note) and at 378EBB in the dark one (1.82). Of 6,642 main colours tried, 5,706 end under 3. The one lit colour is used for all tracks (PartPreview.cs:500-508), while each track has its own colour (PartPreview.cs:629-642): light look, tracks 5 to 8: 1.18, 1.03, 1.00, 1.05. The tests pass because their note colour is the black or white of the score (tests/GuitarProWizard.Tests/Settings/ContrastTests.cs:21-40, 72 and 183), not the main colour that the strip has used since it was made.",
+      "Proof R9-K08-008: src/GuitarProWizard.App/PartPreview.cs:637-638 makes the track colours only by turning the hue of the main colour by 47 degrees each. Rotate gives a grey back unchanged (lines 723-727; its comment promises 'lighter and darker greys', but none are made). A nearly grey accent changes by a few steps: 4C4A48 gives 4C4A48, 4B4C48, 484C48, 484C4B; 767676 gives itself for all tracks. The main colour comes from Windows with LookColour.Windows (src/GuitarProWizard.Core/Settings/LookSettings.cs:65-66, src/GuitarProWizard.App/AppLook.cs:75-77). The list in the tip uses the same colours (src/GuitarProWizard.App/PartPreview.cs:596-605).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R9-K08-007: (R13-U09-002) With a contrast theme the notes have the highlight colour, and a frame in the text colour right at the note is only 1.4 to 1.9 to 1 against it. In that case paint first a box three pixels bigger than the sounding note on every side in the ground of the strip, then the note one pixel bigger, wholly in the text colour. The gap makes it stand out whatever the colours are. Drop LitBrush there too."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R9-K08-007 no longer happens. How to see it: Start page, play a part with one track and watch the notes under the line; then a part with eight tracks. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R9-K08-008 no longer happens. How to see it: Windows Settings > Personalisation > Colours: a grey accent. ScoreShaper: All settings > Look > Main colour: the Windows one. Preview a song with several tracks and rest the mouse on the strip. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ContrastTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

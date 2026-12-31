@@ -1,0 +1,340 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C09-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1408662833999,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C09-B05",
+      "SS-QB5-C06-B01",
+      "SS-QB7-C09-B04"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T13:47:57Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "795271d4",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:34Z",
+      "updated_at": "2026-12-27T14:28:16Z",
+      "completed_at": "2026-12-27T14:28:16Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "795271d4"
+  },
+  "task": {
+    "title": "Fix R11-M10-002: New part and 'Export selection MIDI' refuse a selection with a bar that was emptied with Delete, and give a wrong reason: 'A selected beat is…",
+    "objective": "R11-M10-002: In NewPart.Build make the copy with EmptySpaceFile.Write, and do not ask for the place of a selected beat that is empty in the open song; such beats still count for the first and last bar. Use the same writer for the copy in SongParts.PrintableBytes. Build this after R7-H20-001, which limits EmptySpaceFile to voice 1. Tests in NewPartTests: a bar of four quarters deleted twice in the middle of the selection gives a new song with rests in that bar, and Export selection MIDI makes a file; a second voice with four empty quarters does not stop New part; PrintableBytes of a song with an emptied bar holds rests there.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-M10-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NewPart.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorBackups.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorExport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Selection.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongParts.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-M10-002 (low, functional): Pressing Delete turns notes into rests, and pressing it again turns the rests into empty space. When you then select music that includes such an empty bar and choose New part, nothing is made and the app says 'A selected beat is no longer in the song.', although the bar is there and selected. Export selection MIDI in the piano roll refuses in the same way when it exports the selected notes. Saving, the backup and the export of one track do work with such a bar. Some older Guitar Pro songs show the fault without any Delete, because they hold bars with several empty beats of their own. A print from the Editor shows such a bar blank, while a gap inside a bar and the saved file show rests. Fix: In NewPart.Build make the copy with EmptySpaceFile.Write, and do not ask for the place of a selected beat that is empty in the open song; such beats still count for the first and last bar. Use the same writer for the copy in SongParts.PrintableBytes. Build this after R7-H20-001, which limits EmptySpaceFile to voice 1. Tests in NewPartTests: a bar of four quarters deleted twice in the middle of the selection gives a new song with rests in that bar, and Export selection MIDI makes a file; a second voice with four empty quarters does not stop New part; PrintableBytes of a song with an emptied bar holds rests there."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-M10-002: In NewPart.Build make the copy with EmptySpaceFile.Write, and do not ask for the place of a selected beat that is empty in the open song; such beats still count for the first and last bar. Use the same writer for the copy in SongParts.PrintableBytes. Build this after R7-H20-001, which limits EmptySpaceFile to voice 1. Tests in NewPartTests: a bar of four quarters deleted twice in the middle of the selection gives a new song with rests in that bar, and Export selection MIDI makes a file; a second voice with four empty quarters does not stop New part; PrintableBytes of a song with an emptied bar holds rests there."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB7-C09-B05, SS-QB5-C06-B01, SS-QB7-C09-B04: this fix stands on it.",
+      "(R11-M22-006) After R7-H17-002 PrintableBytes gets the bytes of the whole song from its caller. Give it the bytes that PartScore gets, written with EmptySpaceFile.Write, so there is one set of bytes for each export or print and not two, and take out the comment that keeps them apart. The counter test of R7-H17-002 then says: an export of three parts as files and as PDF writes the whole song once.",
+      "Root cause R11-M10-002: New part and the print copy do not use the shared writer that turns a whole empty bar into rests.",
+      "Proof R11-M10-002: Second Delete: src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:602 (LeaveSpace) and src/GuitarProWizard.Core/Editing/RhythmCommands.cs:867 (beat.IsEmpty = true); every beat stays, for example four empty quarters. A voice with only empty beats counts as empty (AlphaTab.Model/Voice.cs, Finish), GpifWriter writes it as -1 (AlphaTab.Exporter/GpifWriter.cs, line 1705), and GpifParser gives back one empty quarter. src/GuitarProWizard.Core/Editing/NewPart.cs:49 makes its copy with GuitarProWriter.ToBytes alone, and src/GuitarProWizard.Core/Editing/NewPart.cs:51 refuses when one selected beat is not found in the copy: beats 2 to 4 of that bar are missing. The other ways out write through EmptySpaceFile.Write, which turns such a bar into rests: src/GuitarProWizard.Core/Editing/SongSaver.cs:237, src/GuitarProWizard.Core/Editing/EditorBackups.cs:100, src/GuitarProWizard.Core/Editing/EditorExport.cs:263. Selecting takes empty beats too (src/GuitarProWizard.Core/Editing/Selection.cs:338, SelectWholeBeats). Callers: src/GuitarProWizard.Core/Editing/TrackTools.cs:26 and src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:64. A bar needs at least two beats for this: 642,272 of 792,347 bars with notes in the real songs have more than one. Without Delete: 'Galneryus - Alsatia Ver 2.gp5' has 671 such bars in voice 1, and the unused second voices of R7-H20-001 (81 .gp5 songs) do the same; the repair of R2-B05-001 takes only voices 2 to 4 out of a selection. Print and PDF: src/GuitarProWizard.Core/Editing/SongParts.cs:179 (PrintableBytes) makes the same plain copy. tests/GuitarProWizard.Tests/Editing/EmptySpaceSavingTests.cs covers save, MIDI, backup and export of a part; tests/GuitarProWizard.Tests/Editing/NewPartTests.cs has no empty space.",
+      "The same fault, seen at another place (R11-M22-006); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: The planned repair of R7-H17-002 keeps two kinds of song bytes apart that are the same after R11-M10-002. src/GuitarProWizard.Core/Editing/EditorExport.cs:263 (PartScore) writes with EmptySpaceFile.Write, src/GuitarProWizard.Core/Editing/SongParts.cs:179 (PrintableBytes) with GuitarProWriter.ToBytes alone; this is the only difference between the two. R7-H17-002 is built first and lets both take the bytes instead of making them. R11-M10-002 says 'Use the same writer for the copy in SongParts.PrintableBytes'. Its older plan: SS-QB7-C09-B04 (R7-H17-002) is built first; both ways then share one set of bytes. Checker: True: the only difference today is EmptySpaceFile.Write in PartScore (src/GuitarProWizard.Core/Editing/EditorExport.cs:263) against a plain ToBytes in PrintableBytes (src/GuitarProWizard.Core/Editing/SongParts.cs:179), and R11-M10-002 takes it away. Nothing breaks without the words; an export of files and pages would only write the song twice.",
+      "Other findings named here: R7-H20-001 = task SS-QB7-C09-B05 (Saving an old Guitar Pro song in the Editor fills its unused second voice with rests, in 30 songs in every bar of every track); R7-H17-002 = task SS-QB7-C09-B04 (Exporting several parts writes and reads the whole song again for every part while the window stands still); R2-B05-001 = task SS-QB-C09-A08 (In a Guitar Pro song, selecting a whole bar makes the length buttons, dot, triplet, rest, tie, Clear bar and New track refuse everything, and Chord builder writes into unused voices); R5-F02-001 = task SS-QB5-C06-B01 (When only one of the two notes of a slide is selected, New part is refused, and Export selection MIDI leaves out a selected note or slides to a note that is not there).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-M10-002 no longer happens. How to see it: In a song with four quarter notes in bar 2, select bar 2 and press Delete twice. Select bars 1 to 3 and choose New part. The message says that a selected beat is no longer in the song, and no file is made. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NewPartTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

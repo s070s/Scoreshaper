@@ -1,0 +1,333 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C12-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.511796258,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C12-A04"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T14:23:05Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "75886b4a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:42:54Z",
+      "updated_at": "2026-12-26T15:10:31Z",
+      "completed_at": "2026-12-26T15:10:31Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "75886b4a"
+  },
+  "task": {
+    "title": "Fix R12-U10-001: When the PC goes to sleep during a recording, the take takes away all later notes of the track, and the message only says 'Recorded 12 notes'",
+    "objective": "R12-U10-001: Let PlaybackEngine keep the clock time at the end of its last Pump and the song place it reached. Play and StartAt set both anew, also for a count-in, because the sound thread sleeps between two plays. When a Pump of a running play starts more than 5 seconds after the end of the Pump before (time spent inside a Pump, such as opening the speakers, does not count), end the play at the place that was reached, before anything else is sent, also with a loop or the speed trainer; the rule for a loop that is far behind stays for shorter gaps. Finished says which of the two ends it was. The Editor then acts as with Pause, so the cursor stays at that place, and shows 'The PC was asleep, so playing stopped here. Press Play to go on.'; the results page shows the same sentence, all other windows with a player only stop. A running take ends in song time, not in clock time: one function gives the end of a take for all ways to end it (end of the play, lost keyboard, Stop by the user, the roll closing), because after waking their order is not fixed. It takes the present time, but when the engine ended by this rule, or its last Pump is more than 5 seconds ago, the place the engine reached; notes that come from the keyboard after that place are not taken, and keys still held end there. The play clock and the MIDI clock have different zero points, so never hand a clock time from one to the other. The message then starts with 'The PC was asleep, so recording stopped.' Build it with or after R2-B10-001 (SS-QB-C12-A04), because a recording that plays on past the end of the song would otherwise run for all the hours of the sleep. Tests with the given clock: a jump of 8 hours between two pumps ends the play at the old place, with and without a loop and with the speed trainer; a jump of 1 second plays on as today; a Play 10 minutes after the last one plays normally; a Pump that itself takes 6 seconds does not end the play; a jump in the count-in gives an empty take and changes nothing; a take with a jump leaves every note after the reached place in the song, with and without repeats, in the roll and in the score, also when the lost keyboard is reported first.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-U10-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/Sound/SoundThread.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/WindowsMidiInput.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayOrder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-U10-001 (medium, data-loss): You record with a MIDI keyboard, and the laptop goes to sleep: the lid is closed or the battery is empty. For ScoreShaper the time of the sleep counts as time played. When the PC wakes up, the song is over at once and the recording is written as if you had played on through the whole sleep. A recording replaces the notes of the track in the time it lasted, so every note from the place of the sleep to the end of the song is gone, although nothing was played there. The line only says how many notes were recorded. One Undo brings the notes back, but only if you notice it; after a Save and closing the song they are lost. A short sleep takes away as many bars as it lasted. While only playing, the song jumps ahead by the length of the sleep or ends without a word, and the place is lost. Fix: Let PlaybackEngine keep the clock time at the end of its last Pump and the song place it reached. Play and StartAt set both anew, also for a count-in, because the sound thread sleeps between two plays. When a Pump of a running play starts more than 5 seconds after the end of the Pump before (time spent inside a Pump, such as opening the speakers, does not count), end the play at the place that was reached, before anything else is sent, also with a loop or the speed trainer; the rule for a loop that is far behind stays for shorter gaps. Finished says which of the two ends it was. The Editor then acts as with Pause, so the cursor stays at that place, and shows 'The PC was asleep, so playing stopped here. Press Play to go on.'; the results page shows the same sentence, all other windows with a player only stop. A running take ends in song time, not in clock time: one function gives the end of a take for all ways to end it (end of the play, lost keyboard, Stop by the user, the roll closing), because after waking their order is not fixed. It takes the present time, but when the engine ended by this rule, or its last Pump is more than 5 seconds ago, the place the engine reached; notes that come from the keyboard after that place are not taken, and keys still held end there. The play clock and the MIDI clock have different zero points, so never hand a clock time from one to the other. The message then starts with 'The PC was asleep, so recording stopped.' Build it with or after R2-B10-001 (SS-QB-C12-A04), because a recording that plays on past the end of the song would otherwise run for all the hours of the sleep. Tests with the given clock: a jump of 8 hours between two pumps ends the play at the old place, with and without a loop and with the speed trainer; a jump of 1 second plays on as today; a Play 10 minutes after the last one plays normally; a Pump that itself takes 6 seconds does not end the play; a jump in the count-in gives an empty take and changes nothing; a take with a jump leaves every note after the reached place in the song, with and without repeats, in the roll and in the score, also when the lost keyboard is reported first."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-U10-001: Let PlaybackEngine keep the clock time at the end of its last Pump and the song place it reached. Play and StartAt set both anew, also for a count-in, because the sound thread sleeps between two plays. When a Pump of a running play starts more than 5 seconds after the end of the Pump before (time spent inside a Pump, such as opening the speakers, does not count), end the play at the place that was reached, before anything else is sent, also with a loop or the speed trainer; the rule for a loop that is far behind stays for shorter gaps. Finished says which of the two ends it was. The Editor then acts as with Pause, so the cursor stays at that place, and shows 'The PC was asleep, so playing stopped here. Press Play to go on.'; the results page shows the same sentence, all other windows with a player only stop. A running take ends in song time, not in clock time: one function gives the end of a take for all ways to end it (end of the play, lost keyboard, Stop by the user, the roll closing), because after waking their order is not fixed. It takes the present time, but when the engine ended by this rule, or its last Pump is more than 5 seconds ago, the place the engine reached; notes that come from the keyboard after that place are not taken, and keys still held end there. The play clock and the MIDI clock have different zero points, so never hand a clock time from one to the other. The message then starts with 'The PC was asleep, so recording stopped.' Build it with or after R2-B10-001 (SS-QB-C12-A04), because a recording that plays on past the end of the song would otherwise run for all the hours of the sleep. Tests with the given clock: a jump of 8 hours between two pumps ends the play at the old place, with and without a loop and with the speed trainer; a jump of 1 second plays on as today; a Play 10 minutes after the last one plays normally; a Pump that itself takes 6 seconds does not end the play; a jump in the count-in gives an empty take and changes nothing; a take with a jump leaves every note after the reached place in the song, with and without repeats, in the roll and in the score, also when the lost keyboard is reported first."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C12-A04: this fix stands on it.",
+      "R12-U10-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R12-U10-001: The clock of playing and recording also counts the time in which the PC slept and nothing was played, and nobody looks for such a jump except the loop.",
+      "Proof R12-U10-001: The play clock and the clock of the MIDI keyboard are both a Stopwatch (src/GuitarProWizard.App/Sound/SoundThread.cs:14, src/GuitarProWizard.App/Sound/WindowsMidiInput.cs:26 and :57); on Windows it goes on during sleep, as R2-U02-007 already says for a run. 1) After waking, src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:350 (PumpDue) works out a song time that lies minutes or hours ahead, sends no late notes and ends the play at :383-390. Only a loop has a rule for 'the PC slept' (:364-366), and recording is not possible with a loop. 2) src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2505 (OnSoundFinished) stops the sound, and :2496-2497 end the take. If the keyboard was lost first, OnDeviceLostWhileRecording does the same (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:130). 3) The take ends at the clock of that moment, sleep included: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:146 for the piano roll, src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:229 for the score. 4) src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:153-157 (Stop) asks for all stretches played up to that time, and src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayOrder.cs:51 (RunsBetween) gives every bar to the end of the song. 5) src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:121-128 (RemovalsIn) removes every note of the voice in these stretches. 6) The notice is 'Recorded N notes.' (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:185-186). Nothing in the code listens to sleep or waking; no test has a jump of the clock. Also, src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayOrder.cs:33 looks back from the end time in steps of 10 ms, about 2.9 million steps after 8 hours, on the window's thread. Counted in the folder: asleep after bar 20, the solo guitar of song 153 loses 1,232 notes and the bass of song 1026 loses 811. In 1,160 of the 1,162 songs one track has 100 notes or more in the second half of the song, so nearly every song can lose that much.",
+      "Other findings named here: R2-B10-001 = task SS-QB-C12-A04 (A loop, the speed trainer or a recording stops by itself when it reaches bars without notes); R2-U02-007 = task SS-QB-C17-C04 (When the laptop slept during a run, the hours of sleep count as work, and the next 'Process takes about ...' is far too long).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R12-U10-001 no longer happens. How to see it: Open song 153, choose the first guitar, press Record and play a few notes on a MIDI keyboard. Send the PC to sleep in bar 20, wait longer than the rest of the song lasts, then wake it. The track is empty from bar 20 on and the line says 'Recorded ... notes.' In a test without a device: start a RollRecordingSession with a play order, feed one note, stop it with a clock 8 hours later and apply the command: all later notes of the voice are removed. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PlaybackEngineTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

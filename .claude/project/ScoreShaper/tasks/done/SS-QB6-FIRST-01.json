@@ -1,0 +1,355 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB6-FIRST-01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.8213725765,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB5-FIRST-01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 2,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T16:20:23Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "a21db783",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T23:46:12Z",
+      "updated_at": "2026-12-24T17:04:03Z",
+      "completed_at": "2026-12-24T17:04:03Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "a21db783"
+  },
+  "task": {
+    "title": "Fix R6-G01-001 + R6-VG01-001: In guitar and bass tabs from MusicXML every tie is lost in a normal run; in the Editor a typed fret is added on top of the old on…",
+    "objective": "R6-G01-001: Add a small step for MusicXML songs in ScoreReader.Import, in the same MusicXML step as R5-F03-001 and R5-VF03-001 and before that step finishes the song again: for every note with a string on a staff with a tuning, enter it in Beat.NoteStringLookup (a public list). Then set IsHammerPullOrigin again, only from marks with type=\"start\": alphaTab sets it for the stop mark too (MusicXmlImporter.cs:3335-3340), so with the list filled the last note of each hammer-on would get a false one. Match the marks to the notes by reading order in the XML (cue notes make no note). Score.Finish then links the hammer-ons itself. Use Score.Finish there, not ScoreFacts.FinishChanges, which takes the tie links off. Tests with a MusicXML tab that has a tie over the bar line, a chord and a hammer-on: the .gp and .mid of a normal run keep the tie as one held note; a typed fret on a used string leaves one note; an edit elsewhere in the bar keeps the tie; one note of a chord can be deleted and moved; the hammer-on is in the .gp of the run and of the Editor, and the note after it has none. R6-VG01-001: In the MusicXML step of ScoreReader.Import (the one of R6-G01-001, before its list by string is filled): for every note on a staff without a tuning set Note.String and Note.Fret back to -1. The pitch from the file is still in Octave and Tone. The circled number is lost, as it is today for strings 2 to 6. Then finish the song. Tests: a part in normal notation with string 1 on one note, with and without a fret: the pitch is that of the file, a normal run writes the .gp and the .mid, and the Editor plays and saves; a part with tab keeps its strings.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-G01-001, R6-VG01-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Building/ScoreBuilder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/BarPool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.WholeSong.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Validation/OutputValidator.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteEntry.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordCommands.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R6-G01-001 (critical, functional): Take a MusicXML song with tab. A normal run cuts every tie of the tab: in the Guitar Pro file, the MIDI file and the sheet each held note is struck again, and no message says so. In the Editor a new fret typed on a string that already has a note does not replace it: both notes stand on the same string and both sound. Any change in a bar also cuts the ties of that bar and of the next one. Deleting one note of a chord, moving a note to another string and the tie button are refused with 'no note on this string', although the note is there. Every hammer-on and pull-off of the file is lost already when it is opened. After Undo some notes work again, so it looks random. Fix: Add a small step for MusicXML songs in ScoreReader.Import, in the same MusicXML step as R5-F03-001 and R5-VF03-001 and before that step finishes the song again: for every note with a string on a staff with a tuning, enter it in Beat.NoteStringLookup (a public list). Then set IsHammerPullOrigin again, only from marks with type=\"start\": alphaTab sets it for the stop mark too (MusicXmlImporter.cs:3335-3340), so with the list filled the last note of each hammer-on would get a false one. Match the marks to the notes by reading order in the XML (cue notes make no note). Score.Finish then links the hammer-ons itself. Use Score.Finish there, not ScoreFacts.FinishChanges, which takes the tie links off. Tests with a MusicXML tab that has a tie over the bar line, a chord and a hammer-on: the .gp and .mid of a normal run keep the tie as one held note; a typed fret on a used string leaves one note; an edit elsewhere in the bar keeps the tie; one note of a chord can be deleted and moved; the hammer-on is in the .gp of the run and of the Editor, and the note after it has none."
+      },
+      {
+        "id": "FR-002",
+        "description": "R6-VG01-001 (high, functional): Classical guitar scores often have a circled number at a note that says on which string to play it. When a MusicXML song without tab has the number 1 at a single note, that note loses its pitch when the song is opened. Playing the song in the Editor fails, a normal run fails for each part with that note, and the Editor cannot save the song as Guitar Pro or MIDI. The message blames a note that is too low, which the score does not have. When the file also names the fret, the Guitar Pro file is written, but the note is several octaves too low. Fix: In the MusicXML step of ScoreReader.Import (the one of R6-G01-001, before its list by string is filled): for every note on a staff without a tuning set Note.String and Note.Fret back to -1. The pitch from the file is still in Octave and Tone. The circled number is lost, as it is today for strings 2 to 6. Then finish the song. Tests: a part in normal notation with string 1 on one note, with and without a fret: the pitch is that of the file, a normal run writes the .gp and the .mid, and the Editor plays and saves; a part with tab keeps its strings."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R6-G01-001: Add a small step for MusicXML songs in ScoreReader.Import, in the same MusicXML step as R5-F03-001 and R5-VF03-001 and before that step finishes the song again: for every note with a string on a staff with a tuning, enter it in Beat.NoteStringLookup (a public list). Then set IsHammerPullOrigin again, only from marks with type=\"start\": alphaTab sets it for the stop mark too (MusicXmlImporter.cs:3335-3340), so with the list filled the last note of each hammer-on would get a false one. Match the marks to the notes by reading order in the XML (cue notes make no note). Score.Finish then links the hammer-ons itself. Use Score.Finish there, not ScoreFacts.FinishChanges, which takes the tie links off. Tests with a MusicXML tab that has a tie over the bar line, a chord and a hammer-on: the .gp and .mid of a normal run keep the tie as one held note; a typed fret on a used string leaves one note; an edit elsewhere in the bar keeps the tie; one note of a chord can be deleted and moved; the hammer-on is in the .gp of the run and of the Editor, and the note after it has none. R6-VG01-001: In the MusicXML step of ScoreReader.Import (the one of R6-G01-001, before its list by string is filled): for every note on a staff without a tuning set Note.String and Note.Fret back to -1. The pitch from the file is still in Octave and Tone. The circled number is lost, as it is today for strings 2 to 6. Then finish the song. Tests: a part in normal notation with string 1 on one note, with and without a fret: the pitch is that of the file, a normal run writes the .gp and the .mid, and the Editor plays and saves; a part with tab keeps its strings."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB5-FIRST-01: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R6-G01-001: alphaTab's MusicXML reader adds a note to its beat before the note has its string, so the beat's list of notes by string stays empty; alphaTab's own second Finish and the Editor both rely on that list.",
+      "Root cause R6-VG01-001: alphaTab counts the string from the number of strings of the staff, which is 0 without a tab, so string 1 becomes a valid-looking string 0, and the note's real pitch is no longer used.",
+      "Proof R6-G01-001: Cause: alphaTab 1.8.4 MusicXmlImporter._parseNote adds the note to its beat at the first 'notations' element (AlphaTab.Importer/MusicXmlImporter.cs:2676-2682, AddNote at :2429 and :2530) and reads 'fret' and 'string' only afterwards (:3326, :3332). Beat.AddNote (AlphaTab.Model/Beat.cs:597-605) enters a note in NoteStringLookup only when its string is known, so GetNoteOnString (:634-641) gives null for every note of the tab. Run: src/GuitarProWizard.Core/Building/ScoreBuilder.cs:45 (Build) calls ScoreFacts.FinishChanges, src/GuitarProWizard.Core/Building/BarPool.cs:169-176, which first takes off all tie links (ClearTieLinks) and then lets alphaTab find them again in Score.Finish. Note.Chain asks Note.FindTieOrigin (AlphaTab.Model/Note.cs:1079), which uses GetNoteOnString for notes with a string, gets null, and Chain sets IsTieDestination to false. The song comes straight from the MusicXML bytes (src/GuitarProWizard.Core/Batch/SongProcessor.cs:497-509), so every part goes this way, and the whole-song MIDI too (src/GuitarProWizard.Core/Batch/SongProcessor.WholeSong.cs:73). src/GuitarProWizard.Core/Validation/OutputValidator.cs:180-194 compares only bars, tracks and notes, so nothing is reported. A song that the run first transposes or retunes goes through Guitar Pro bytes written from the first read, so there the ties live and only the hammer-ons are lost. Editor: src/GuitarProWizard.Core/Editing/NoteEntry.cs:206-229 (TypeFret) and src/GuitarProWizard.Core/Editing/NoteCommands.cs:232-258 (SetFretCommand) get null and call AddNote; src/GuitarProWizard.Core/Editing/BarRules.cs:219-256 has no rule against two notes on one string. Ties: src/GuitarProWizard.Core/Editing/BarRules.cs:100-133 (LinkTies, TieOriginOf). Delete: src/GuitarProWizard.Core/Editing/NoteCommands.cs:325-344. Tie button: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:969. Chord box: src/GuitarProWizard.Core/Editing/ChordCommands.cs:95 and :263. Hammer-ons: Note.Finish (AlphaTab.Model/Note.cs:783-793) looks for the target with the same list and clears IsHammerPullOrigin. src/GuitarProWizard.Core/Loading/ScoreReader.cs:100-115 (Import) repairs none of this. Parts without strings (piano) keep their ties.",
+      "Proof R6-VG01-001: alphaTab 1.8.4, AlphaTab.Importer/MusicXmlImporter.cs:3332: 'string' sets Note.String to the number of strings of the staff minus the number plus 1. A staff without staff-tuning has 0 strings, so string 1 gives 0, and Note.IsStringed (String >= 0, AlphaTab.Model/Note.cs) says yes. Strings 2 to 6 give numbers below 0 and stay normal notes. Note.CalculateRealValue (AlphaTab.Model/Note.cs:700-725) then takes fret plus string tuning in place of the pitch; the fret is -1 when it is not in the file and GetStringTuning (:686-693) gives 0 without a tuning, so an E5 (76) becomes -1, or 3 with fret 3. MIDI and playback: MidiFileGenerator._getBrushInfo (AlphaTab.Midi/MidiFileGenerator.cs:1867) makes a list of 0 entries, and :1051 reads entry String - 1 = -1 of it, because 0 <= 0, which throws; src/GuitarProWizard.Core/Export/ScoreWriters.cs:146 (Draft) runs this for playing, MIDI and sound files. Guitar Pro without a fret: GpifWriter._writePitchForValue (AlphaTab.Exporter/GpifWriter.cs:376-388) reads entry -1 of the note names and throws, and src/GuitarProWizard.Core/Export/ScoreWriters.cs:23-28 turns that into 'A note in this part is higher or lower than a MIDI file can hold'. src/GuitarProWizard.Core/Loading/ScoreReader.cs:100-115 (Import) does not repair the string. MuseScore writes a string number on a normal staff as this element (from knowledge of its format, not tried on a file).",
+      "Other findings named here: R5-F03-001 = task SS-QB5-FIRST-01 (Songs from MusicXML: notes that come after a pause in a second voice jump to the start of the bar in the Guitar Pro file); R5-VF03-001 = task SS-QB5-FIRST-01 (In songs opened from MusicXML the Editor cannot change note lengths: a longer note does not push the music and saves a bar with too many beats, a shorter note is refused); R11-M18-004 = task SS-QB11-C01-B05 (Small notes (cue notes) of a MusicXML song disappear and the notes after them move to the front of the bar, without a word); R11-M05-001 = task SS-QB11-C04-A01 (After a MusicXML file is opened, two held notes of the same pitch are joined crosswise: one lasts too long and the other is drawn on a wrong fret and pitch).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R6-G01-001: Match the marks to the notes with the text that alphaTab was given, not with the first text of the file: after R11-M18-004 the cue notes stand there as rests, and cue notes of chords and grace cue notes are gone. (R11-VM18-001) Decide from the file which notes are held (a note with a tied stop), not from the links alphaTab made. For each of them take off the link of the reader and choose the start by the rule of R11-M05-001: in the beat before it in the same voice, on the same string with the same pitch, without strings the same pitch. When there is none, look in the other voices of the staff for a note of the same pitch with a tied start that ends where this note begins. When there is still none, the note is a normal note. Compare the pitches as the file writes them; before the links are set, give the held note back the pitch the file names, because the reader may have copied a wrong one.",
+      "R6-G01-001: (R12-N22-001; goes before the plan where the two differ) Guide, docs/manual/guide.md:684, last sentence: ScoreShaper reads the file back with the same notes and with the hammer-on and pull-off marks. Test for it with a file the app has exported itself, with one hammer-on and one pull-off."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R6-G01-001 no longer happens. How to see it: Export a guitar song with a note tied over a bar line and a hammer-on as MusicXML (or take one from MuseScore with a tab staff). Run it with the normal settings: the tied note is struck again in the .gp and the .mid. Open it in the Editor and type 5 on a string that shows 3: two notes on one string. The hammer-on is missing from the start. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R6-VG01-001 no longer happens. How to see it: In a test, read a MusicXML text with one part, clef G, no staff-details, and a note E5 with notations, technical, string 1. Its RealValue is -1, and MidiWriter.ToBytes and GuitarProWriter.ToBytes both fail. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreBuilderTests|FullyQualifiedName~ScoreWritersTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

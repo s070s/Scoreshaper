@@ -1,0 +1,320 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C09-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.49480836375,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T20:10:05Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "7d8328ed",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:16Z",
+      "updated_at": "2026-12-26T20:53:06Z",
+      "completed_at": "2026-12-26T20:53:06Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "7d8328ed"
+  },
+  "task": {
+    "title": "Fix R11-M12-001: Under an 8va or 15ma line, a click on the staff and Enter write the note an octave or two away from the line that was clicked",
+    "objective": "R11-M12-001: In src/GuitarProWizard.Core/Editing/HitTest.cs give PitchOnStaff the octave line of the beat as well and add the same shift as for the clef (rename ClefOctaveShift to a name that fits both and use it twice). OnEmptyStaff has the beat; CursorBox and HalfSpacesOf get it from their callers in src/GuitarProWizard.Core/Editing/EditorOverlay.cs:359, and the box behind the end of the song (:329) uses no line. On a drum staff nothing changes. Tests next to the clef test, for each of the four lines and for a clef with an 8 together with an 8va: a click on the head of each note of a bar under the line gives its sounding pitch; Enter on a rest under the line puts the head on the clicked line; the cursor box on that rest stands on the clicked line; a digit typed there chooses the string nearest the right octave.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-M12-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HitTest.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/OctaveLineCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMouse.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteEntry.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3ClefTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorOverlay.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-M12-001 (medium, functional): Under an 8va line a note is written an octave lower than it sounds. The Editor knows this rule for a clef with an 8, but not for an octave line above the notes. Click a line of the staff under an 8va and press Enter: the note is written as if there were no 8va, so it sounds an octave too low and its head appears seven steps below the line you clicked. Under 15ma it is two octaves, under 8vb and 15mb the note comes too high. A fret number typed with the cursor on the staff also takes a string for the wrong octave. When you move from a note to a rest under the line, the cursor box is drawn an octave above the place where the note would stand. 78 of the 1,162 real songs have such lines, over 30,000 beats. Fix: In src/GuitarProWizard.Core/Editing/HitTest.cs give PitchOnStaff the octave line of the beat as well and add the same shift as for the clef (rename ClefOctaveShift to a name that fits both and use it twice). OnEmptyStaff has the beat; CursorBox and HalfSpacesOf get it from their callers in src/GuitarProWizard.Core/Editing/EditorOverlay.cs:359, and the box behind the end of the song (:329) uses no line. On a drum staff nothing changes. Tests next to the clef test, for each of the four lines and for a clef with an 8 together with an 8va: a click on the head of each note of a bar under the line gives its sounding pitch; Enter on a rest under the line puts the head on the clicked line; the cursor box on that rest stands on the clicked line; a digit typed there chooses the string nearest the right octave."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-M12-001: In src/GuitarProWizard.Core/Editing/HitTest.cs give PitchOnStaff the octave line of the beat as well and add the same shift as for the clef (rename ClefOctaveShift to a name that fits both and use it twice). OnEmptyStaff has the beat; CursorBox and HalfSpacesOf get it from their callers in src/GuitarProWizard.Core/Editing/EditorOverlay.cs:359, and the box behind the end of the song (:329) uses no line. On a drum staff nothing changes. Tests next to the clef test, for each of the four lines and for a clef with an 8 together with an 8va: a click on the head of each note of a bar under the line gives its sounding pitch; Enter on a rest under the line puts the head on the clicked line; the cursor box on that rest stands on the clicked line; a digit typed there chooses the string nearest the right octave."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R11-M12-001: The way from a place on the staff to a pitch was made for the clef and does not know that a beat can shift the staff too.",
+      "Proof R11-M12-001: src/GuitarProWizard.Core/Editing/HitTest.cs:216 (PitchOnStaff) turns a place on the staff into a pitch from the clef, the key, the staff's written shift and, at :236, the octave sign of the clef (bar.ClefOttava). It gets no beat and never looks at Beat.Ottava. A search over src shows that only src/GuitarProWizard.Core/Editing/OctaveLineCommand.cs reads or writes the octave line of a beat. alphaTab does use it when it draws: Note.DisplayValueWithoutBend (AlphaTab.Model/Note.cs:614-636) takes 12 off for 8va, 24 for 15ma and adds them for 8vb and 15mb, before it does the same for the clef. The click: src/GuitarProWizard.Core/Editing/HitTest.cs:200 (OnEmptyStaff) gives that pitch, src/GuitarProWizard.Core/Editing/EditorMouse.cs:52 (Press) puts it in the cursor, and src/GuitarProWizard.Core/Editing/NoteEntry.cs:261 (EnterCursorPitch) writes it with SetPitchCommand, which leaves the beat's octave line on. Values: treble clef, C major, a beat under 8va, click on the middle line: four half spaces below the top line F5 is B4 = 71. The line under 8va means B5 = 83. Written is 71, and alphaTab draws 71 - 12 = 59, B3, far below the staff. A click above or below a note in such a beat, to add a chord note, goes the same way. The digit typed on the staff uses the same cursor pitch: src/GuitarProWizard.Core/Editing/NoteEntry.cs:344 (StringNearestCursorPitch). The cursor box: src/GuitarProWizard.Core/Editing/HitTest.cs:159 (CursorBox) and :188 (HalfSpacesOf) look for the sounding pitch 83 on a staff without the line. docs/manual/guide.md:397 says that Enter writes the note at the cursor's line or space. The octave clef has a test for this (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3ClefTests.cs:197, AClickOnTheStaff_GivesTheSoundingPitch_WithAnOctaveShiftedClef), the octave line has none.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-M12-001 no longer happens. How to see it: On a piano track write a quarter note, a quarter rest and two more quarter notes. Select the bar and choose Technique, Marks, 8va. Click the middle line of the staff at the rest and press Enter: the note does not stand on the middle line but far below the staff, and it sounds an octave lower than the line means. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3ClefTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

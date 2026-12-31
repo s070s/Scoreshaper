@@ -1,0 +1,69 @@
+{
+  "id": "U03",
+  "round": "r17",
+  "checked": [
+    "The songs at the places 864 (Queensryche, I Will Remember), 1155 (Yngwie Malmsteen, Rising Force), 284 (Deep Purple, Pictures Of Home) and 575 (King Diamond, Welcome Home): metres, tempo marks, sections, tracks named after the players, chord names, texts, words, ties, dots, tuplets, bends, the names and e-mail addresses in the song information",
+    "Eight bars for sight-reading: New part (NewPart, BarCommands, DeleteTrackCommand, repeats and ties at the cut), Selection, file name and title of the new song",
+    "The page with gaps: bars without notes (Clear bar, Delete, RhythmCommands), notes without rhythm, rhythm without frets (SlashTool, SlashedBeatSigns, Stage3Mark and alphaTab's TabBeatGlyph, NoteNumberGlyph, ScoreBeatGlyph, ScoreBeatPreNotesGlyph, tie glyphs), empty bars on paper (ModelUtils.BuildMultiBarRestInfo, BarRendererBase, MultiBarRestRuns, SheetRenderer, SheetWriter, SheetCleaner)",
+    "Point numbers and lines to write on: Text, chord names and boxes, lyrics, Song information, on notes, on rests and in rows of empty bars; what the save keeps",
+    "The page with mistakes and the list of answers: SongCompare and the guide on Compare",
+    "Without title and composer: SongInformationTool, TitleFrame, PrintedHeading, SheetPdfWriter (heading, PDF title), Track names (StaffNamesTool), rename track",
+    "The answers on a second set: Parts, hidden tracks, Print and Export windows, EditorExport, EditorPrint, PrintedPages",
+    "Does an answer show anywhere: the Guitar Pro file (alphaTab GpifWriter and Gp7Exporter), MusicXML (MusicXmlWriter), text tab, MIDI and WAV names, PNG names, PDF title, backup copies",
+    "Counts over all 1,162 songs: dotted beats (1,138 songs), beats tied to (1,151), beats tied to at the start of a bar, chords with held and new notes, texts above rests (220 songs, 726 texts) and those inside rows of empty bars of their own track (68 songs, 188 texts), chord names above rests (17 songs), songs with chord names (110), songs without a title (90), Guitar Pro songs with an own recording inside (0 of 201)"
+  ],
+  "already_known": [
+    "R1-U03-001",
+    "R1-U03-003",
+    "R1-U03-004",
+    "R1-U03-008",
+    "R1-U04-005",
+    "R1-C09-005",
+    "R2-U03-003",
+    "R4-E05-002",
+    "R6-U01-003",
+    "R7-H10-006",
+    "R9-U03-002",
+    "R10-U01-003",
+    "R10-U03-001",
+    "R10-U05-001",
+    "R10-U05-002",
+    "R10-U05-003"
+  ],
+  "not_checked": [
+    "Nothing was started: how the sheets come out is read from the code of the app and of alphaTab only",
+    "How Guitar Pro itself shows the chords that no beat uses was not looked at; only what stands in the file is proven",
+    "The three levels were followed for the cut of eight bars only; Soloize, Quantize, Map to subdivision and the new fingering were not counted again for these songs",
+    "Bars made too full or too short on purpose, as a mistake to find, were not followed through save, print and Song check"
+  ],
+  "findings": [
+    {
+      "id": "R17-U03-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Make slashes on a held note still prints fret numbers in the tab, and the planned repair of the slashes leaves them there",
+      "problem": "Slashes show a rhythm without saying which notes to play. A teacher uses them for an exam page where the pupil has to write in the frets. The tab under the staff shows a slash for a normal beat, but not for a beat that is held on from the one before. If such a beat is the first of its bar, the tab prints the fret in brackets, such as (12). If a chord holds some notes and strikes others anew, the tab prints the new frets as they are. So the answer stands on the sheet, on the screen and in print, and the tab mixes slashes with numbers. The guide says that the selected beats are drawn as slashes. In the 1,162 songs, 1,151 have held beats on tracks with strings; 91,081 of these beats stand at the start of a bar and 25,487 are chords with held and new notes. The planned repair R10-U05-002 knows that the tab prints these numbers and leaves such beats alone.",
+      "proof": "src/GuitarProWizard.Core/Editing/SlashTool.cs:20 (Slash) sets Beat.Slashed on every selected beat, also on one that is tied to. src/GuitarProWizard.Core/Editing/SlashedBeatSigns.cs:12 (Hide) changes only AccidentalMode for the drawing; it is called at src/GuitarProWizard.Core/Editing/EditorPage.cs:322 and src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:99. In alphaTab 1.8.4 TabBeatGlyph.DoLayout (AlphaTab.Rendering.Glyphs/TabBeatGlyph.cs:110) draws the slash only when 'Slashed && !Notes.Some(IsTieDestination)'; else it makes a normal number glyph for every visible note. NoteNumberGlyph.DoLayout (line 50 on) writes the plain fret for a note that is not tied to, and '(' + TieOrigin.Fret + ')' for a tied one when Beat.Index is 0 and the notation mode is GuitarPro, which src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:148 (PrintSettings) sets for the sheets and the Editor's page. The standard staff has no such condition (ScoreBeatGlyph._createNoteGlyphs), so staff and tab disagree. Values: song 284, track John Lord, bar 25, beat 1 has string 5 fret 12 and string 3 fret 12, both held on: the tab prints (12) twice. Song 864, track Geoff Tate - Backing Vocals, bar 87, beat 2 has two held notes and the new notes fret 6 on string 4 and fret 5 on string 5: 6 and 5 are printed. Such beats at a bar start or in mixed chords: 140 in song 864, 46 in song 284, 46 in song 1155, 15 in song 575. The text of task SS-QB10-C07-B03 names 'a beat that is tied to while the tab is shown (the tab prints its numbers)' as an exception. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3SlashTests.cs has no tied note.",
+      "how_to_see": "Open Deep Purple - Pictures Of Home.gp3, track John Lord, staff and tab shown. Select bars 24 and 25 and choose Bar > Make slashes. The staff shows slashes everywhere; in the tab the first beat of bar 25 shows (12) on two strings. Print shows the same.",
+      "root_cause": "alphaTab's tab leaves out the slash for a beat that is tied to, and the app's step for the drawing of slashes does not make up for it.",
+      "fix": "In the drawing-only step SlashedBeatSigns, on a staff that shows both the notes and the tab, also set IsTieDestination to false on the notes of slashed beats and let Restore put it back, also when the drawing fails; the tab then draws a slash for the beat like for any other. The song, the sound and the file keep the tie. Build it on top of SS-QB10-C07-B03 (R10-U05-002) and SS-QB10-C08-B02 (R10-U05-001), which change the same step: the exception for a beat that is tied to while the tab is shown then falls away on such a staff, and a staff with only the tab keeps its numbers as settled there. Tests in Stage3SlashTests with staff and tab: a slashed beat tied over the bar line, a slashed chord with one held and one new note, and a slashed beat tied to a normal one are drawn without an error and without any fret number on the slashed beats; the notes, the ties and the saved bytes are the same afterwards.",
+      "open_task": null
+    },
+    {
+      "id": "R17-U03-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Chord names and boxes that were deleted, or belong to bars left out by New part, stay in the chord list of the saved Guitar Pro file",
+      "problem": "A teacher makes an exercise 'name these chords': New part from eight bars, then deletes the chord names above the beats. The page and the print are clean. But the Guitar Pro file given to the pupils still holds the name and the finger positions of every chord, in the list of chords that each track of a Guitar Pro file has. Nothing says so. New part also brings along the chords of the whole song, although only eight bars were taken. Of the 110 songs with chord names, 81 would give a part of eight bars with chords in its list that are not in these bars: 11 extra ones in Queensryche - I Will Remember, 29 in Dream Theater - Take The Time. Parts made by a run hold only the chords of their own bars.",
+      "proof": "src/GuitarProWizard.Core/Editing/ChordNameTool.cs:90 (SetChordNameCommand.Apply) sets beat.ChordId to null for an empty name and leaves the entry in staff.Chords; src/GuitarProWizard.Core/Editing/ChordCommands.cs:222 (ClearLabel) does the same. src/GuitarProWizard.Core/Editing/NewPart.cs:49 (Build) copies the whole song, and line 127 (ClearUnselected) sets ChordId to null; no line of the file touches staff.Chords, although the comment at line 118 says that a beat that is not selected keeps no chord name and no chord box. In src only the undo of commands deletes entries of staff.Chords, and src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:348 (RemoveUnusedChordBoxes) cleans the drawing of a sheet, with the comment 'A song file lists every chord of the song'. src/GuitarProWizard.Core/Editing/SongSaver.cs:237 writes the song with GuitarProWriter.ToBytes. alphaTab 1.8.4 GpifWriter (AlphaTab.Exporter/GpifWriter.cs:1235-1236) writes DiagramCollection and DiagramWorkingSet, and _writeDiagramCollection (line 1239 on) writes an item with id, name and diagram for every entry of staff.Chords, without asking whether a beat uses it. A run does it right: src/GuitarProWizard.Core/Building/BarPool.cs (CarryChords) takes only the chords of the bars. Song 864, track Chris DeGarmo -12 St. Steel Guitar: the first eight bars with chords (5 to 12) use Dm, Bb(b5)/D, Gm/D and Bb7M/D; the list also holds A#6add#11, Em11(b9)/A, Dmadd11(no5)/G, Em7/F, Bb7M/F, Bbadd9 and others.",
+      "how_to_see": "Open Queensryche - I Will Remember (ver 2 by Growlnutz).gp, select bars 5 to 12 of the 12-string guitar, choose New part, select all beats of the new song, Note > Chord name, leave the name empty, OK, save. Unpack the saved .gp file (it is a zip) and look in Content/score.gpif for DiagramCollection: all chords of the song are there with their frets.",
+      "root_cause": "A chord name on a beat is only a link to the track's chord list. The Editor takes away the link and never the entry behind it.",
+      "fix": "One small shared method that deletes from a staff's chord list the given ids that no beat of the staff uses any more, and gives back what it took. Call it in SetChordNameCommand.Apply and in the command of the Chord builder for the ids they have just taken off their beats (Undo puts the entries back before the links), and in NewPart.Build after the cut for every chord of the kept staves. Chords that were in the file without a beat when the song was opened stay when the song itself is saved, because a musician may have collected them on purpose. Tests: after the last Am is deleted, the saved and reopened song has no Am in staff.Chords, while a second beat with Am keeps it; Undo brings back the name and the box; a part of bars 5 to 12 holds only the chords of these bars; an unused chord of an opened song is still there after a save.",
+      "open_task": null
+    }
+  ]
+}

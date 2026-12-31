@@ -1,0 +1,72 @@
+{
+  "id": "G10",
+  "round": "r6",
+  "checked": [
+    "All 503 answers of DECISIONS.md lines 1099-1604 (E4-0001 to E4-0503) read. 316 of them ask for something in the app and were looked up in the code (11 of these the owner dropped later); the rest are about order of work, releases and tests, or say No",
+    "Mixer, sound per track and the sound engine: E4-0001 to E4-0095 (without the ones about order and tests)",
+    "Loop, speed trainer, counter, Play repeats, metronome and count-in: E4-0096 to E4-0158, with PlayRepeats followed from the switch to the MIDI writer",
+    "Tempo and changes at a bar: E4-0159 to E4-0191 (volume and pan at a bar and the highest-fret box were dropped by the owner on 2026-12-16 and count as not wanted), E4-0495 to E4-0498",
+    "Keyboard entry and recording, key labels of the Percussion pane: E4-0192 to E4-0213",
+    "Backing audio: E4-0214 to E4-0240",
+    "Exports: E4-0241 to E4-0316 (audio, text tab, MusicXML, Convert only)",
+    "Templates, reopen last song, track colour, tuning window: E4-0317 to E4-0348",
+    "Checks and edit tools (join, split, copy voice, insert beat, hammer-on): E4-0349 to E4-0389",
+    "Scales, chords, find the scale, chord library: E4-0390 to E4-0420 and E4-0499 to E4-0503",
+    "Tuner: E4-0421 to E4-0435; Refret: E4-0436, E4-0437, E4-0445; Find a tool: E4-0438 to E4-0444; Compare: E4-0448 to E4-0452",
+    "Full screen, looks, high contrast, spoken cursor, reset of the settings, settings folder: E4-0454 to E4-0471, and the stage rules that show in the app: E4-0480 to E4-0484",
+    "The guide's sentences about each of these features against the code"
+  ],
+  "already_known": [
+    "R3-U04-002",
+    "R5-U05-004",
+    "R2-B11-001",
+    "R1-C15-007",
+    "R1-C06-019",
+    "R1-C12-016",
+    "R1-C09-005",
+    "R1-C17-018",
+    "R1-C06-011",
+    "R4-E11-010",
+    "R1-C12-002",
+    "R3-D09-001",
+    "R1-U09-001",
+    "R2-B14-007",
+    "R1-C11-006",
+    "R1-U09-015"
+  ],
+  "not_checked": [
+    "How the sound engine, the recording and the tuner behave with real devices (E4-0049 to E4-0072, E4-0193 to E4-0213, E4-0421 to E4-0434): only the code was read",
+    "The time budgets of E4-0488 (nothing was started)",
+    "The new-song templates and the MusicXML writer were read, but no file was written and opened in another program"
+  ],
+  "findings": [
+    {
+      "id": "R6-G10-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The picture of the fretboard with its scale cannot be copied, although that was decided",
+      "problem": "You decided that no printed or saved scale diagram is built, because the Fretboard pane shows it and its picture can be copied with a 'Copy picture' line. That line was never made. A teacher who wants to put the marked scale into a worksheet or a message has no way to get it out of ScoreShaper except a screenshot of the window. The task that held the decision is marked as done, and nothing says that this part was left out.",
+      "proof": "The decision: line 1510 of DECISIONS.md of the 2026-12-plan questionnaire (E4-0410, 'No; the Fretboard pane shows it live, a picture can be copied with a Copy picture line'). It is a settled point (line 149) of the task SS-ED4-SCALE-TEXT, done with commit ec880ceb; its two requirements name only the interval text and Hear, and its resume note does not say that the picture was left out. In the app: the pane in src/GuitarProWizard.App/EditorView.xaml:501-545 has Previous beat, Next beat, Find, Scale, Hear, My scales, Frets and Chord, no copy button and no right-click menu. src/GuitarProWizard.App/FretboardControl.cs:15 (FretboardControl) only draws and reports clicks. A search over src for 'Copy picture', 'SetImage' and 'RenderTargetBitmap' finds nothing, and git log -S 'Copy picture' over src finds no commit, so it was never there and never taken out. docs/manual/guide.md:357-368 describes the pane without it.",
+      "how_to_see": "Open a guitar song, press Ctrl+F6, choose a scale: there is no line or button for copying the picture, and a right click on the fretboard opens nothing.",
+      "root_cause": "The answer was carried into the task as a settled note but not into its requirements, so the task could be finished without it.",
+      "fix": "Add a 'Copy picture' button beside Hear in the Fretboard pane, off while there is no fretboard. It draws FretboardControl as it stands (strings, frets, numbers, scale, chord and cursor notes) on the page colour of the score into a picture at twice the size and puts it on the clipboard, with the same handling of a busy clipboard as Dialogs.CopyText; the status line says 'The picture of the fretboard was copied.' Do it after R1-C17-018, so the picture has the right strings. Add one sentence to the guide's part about the pane. Test: the button's command is off for a track without strings and on for a guitar track.",
+      "open_task": null
+    },
+    {
+      "id": "R6-G10-002",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With Play repeats off, Export as audio leaves the repeats out, but its window and the guide say they are kept",
+      "problem": "The switch Play repeats is remembered. When it was switched off some time ago, Export as audio writes the song straight through, without its repeats. The window says at 'Whole song': 'with its repeats as written'. The guide says about the switch that it changes only what you hear and that an exported file keeps its repeats. Another place of the guide says the opposite, which is right: turn Play repeats off to play straight through. So someone can get a sound file that is much shorter than expected and is told by the window that the repeats are in it.",
+      "proof": "1. src/GuitarProWizard.Core/Editing/EditorTransport.cs:196-215 (ExportStart) renders SoundNow(), which is the sound made by EditorPlayback with the switch: src/GuitarProWizard.Core/Editing/EditorPlayback.cs:161 and :183 (MidiWriter.ToBytesInTwoSteps(score, withRepeats)). 2. The switch is kept in the settings (src/GuitarProWizard.Core/Settings/WizardSettings.cs:397) and given to the player at src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2382. The test tests/GuitarProWizard.Tests/Editing/ExportAudioStartTests.cs:30 switches it off for the export, so this is meant. 3. src/GuitarProWizard.App/AudioExportWindow.xaml:20-21: the tooltip of Whole song is always 'The song from the first bar to the last, with its repeats as written.', and the line at :26 names the mixer, mute, solo, metronome and count-in, not the repeats. 4. docs/manual/guide.md:1213: 'It changes only what you hear: the song and an exported file keep their repeats.' against docs/manual/guide.md:685: 'the repeats as written (turn Play repeats off to play straight through)'. For a MIDI or Guitar Pro file line 1213 is right (src/GuitarProWizard.Core/Editing/SongSaver.cs:240 writes with repeats), only not for a sound file.",
+      "how_to_see": "Open a song with a repeat, switch Play repeats off in the Play menu, choose File, Export as audio and point at Whole song: the tooltip promises the repeats. The file made is as long as the song without them.",
+      "root_cause": "The sentence about the switch and the window's texts were written without the audio export, which takes the sound as it plays.",
+      "fix": "Keep the behaviour. In AudioExportWindow say what will be made: with the switch on the tooltip stays, with it off it is 'The song from the first bar to the last, straight through: Play repeats is off.', and the line under the choices says 'Play repeats is off, so the repeats are left out.' Make these two sentences in Core (AudioExportJob or EditorAudioExport) from the switch, so a test can check both states. In guide line 1213 write: 'It changes what you hear and what Export as audio makes; the song itself and a saved or exported Guitar Pro, MIDI or MusicXML file keep their repeats.' It can be done together with R1-C12-013, which adds another line to the same window.",
+      "open_task": null
+    }
+  ]
+}

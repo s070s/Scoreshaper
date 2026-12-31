@@ -1,0 +1,343 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C14-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1667770697272,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C14-B19"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 2,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:25:51Z",
+      "last_error": null,
+      "resume_note": "R15-S02-001 is done with e g44 (App/TypedList). Left: R15-S02-003, the tuplet box of the roll judges its text at Enter, on leaving and on a choice (PianoRollViewModel.Mouse.cs GridTupletText, lane d), with the sentence of the ratio check."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "c394d996",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:38Z",
+      "updated_at": "2026-12-27T18:04:58Z",
+      "completed_at": "2026-12-27T18:04:58Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "c394d996"
+  },
+  "task": {
+    "title": "Fix R15-S02-001 + R15-S02-003: A new name for a pattern, preset or folder that begins like a saved one is changed into the saved one while you type",
+    "objective": "R15-S02-001: Make every list that can be typed in with one small shared method: IsEditable true, IsTextSearchEnabled false. It is used by ToolDialog.Saved.cs (AddSavedRow) and ToolDialog.xaml.cs (MakeSavedName), and as an attached setting by the tuplet box at PianoRollView.xaml:47 (R15-S02-003). Turning the completion off alone brings a new fault: the chosen entry then no longer follows the typed text, so after choosing 'Blues rock', typing something else and choosing 'Blues rock' again nothing happens, because for the list it is still chosen. So the same method also listens to DropDownOpened: when the text is not the chosen entry, take the choice away (SelectedIndex -1) and put the typed text back. A name typed in full is found as today, because the code reads the text. Add a source rule test: every ComboBox with IsEditable true in .cs and .xaml goes through this method. Test on an STA thread: type 'Blues' with 'Blues rock' in the list, the text stays 'Blues'; choose an entry, change the text, choose the same entry again, the text is the entry. R6-G09-006 (SS-QB6-C09-C11, there already) makes the time signature box of Details a list one can type in; it uses the same shared method, or typing 7/ would be completed to an entry of the list. Can be done together with R13-P18-001, which gives the first box its Enter key. R15-S02-003: Judge the text when it is finished, at Enter, on leaving the box and when an entry of the list is chosen, not at each key. When it is not 'none' and not a ratio the grid takes, show the reason in the line where the roll shows its refusals (the sentence of CustomTuplet.Problem, or the sentence that is there already at CustomTuplet.cs:52, 'Ratio: type two whole numbers with a colon, such as 5:3.', made reachable from there, so there is one wording) and put the text of the grid that is really used back into the box. Turn the completion of the box off with the shared method of R15-S02-001, so that no entry is taken on the way. Let GridTuplet have one method that gives this sentence, used by TryParse too. R2-U09-001 also changes the keys of the roll's lists: Enter first takes the ratio, then the keyboard goes back to the notes. Tests: 15:8, 4:6, 3:4 and 7:8 give the sentence of CustomTuplet.Problem and the old grid text comes back, 5/4 gives the second sentence, 9:8 gives none.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S02-001, R15-S02-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ToolDialog.Saved.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PianoRollView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGrid.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/CustomTuplet.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-S02-001 (low, ux): In the tool windows a new name is typed into a list that also holds the saved names. The box fills in the rest of a saved name by itself. If 'Blues rock' is saved and you type 'Blues', the box holds 'Blues rock'. Save then asks whether to replace 'Blues rock', which you did not name. In the Pattern library the Folder box does the same without any question: a pattern meant for the new folder 'Jazz' goes into 'Jazz ballads', and only the message afterwards names the other folder. You must know that the Delete key takes the added letters off. Fix: Make every list that can be typed in with one small shared method: IsEditable true, IsTextSearchEnabled false. It is used by ToolDialog.Saved.cs (AddSavedRow) and ToolDialog.xaml.cs (MakeSavedName), and as an attached setting by the tuplet box at PianoRollView.xaml:47 (R15-S02-003). Turning the completion off alone brings a new fault: the chosen entry then no longer follows the typed text, so after choosing 'Blues rock', typing something else and choosing 'Blues rock' again nothing happens, because for the list it is still chosen. So the same method also listens to DropDownOpened: when the text is not the chosen entry, take the choice away (SelectedIndex -1) and put the typed text back. A name typed in full is found as today, because the code reads the text. Add a source rule test: every ComboBox with IsEditable true in .cs and .xaml goes through this method. Test on an STA thread: type 'Blues' with 'Blues rock' in the list, the text stays 'Blues'; choose an entry, change the text, choose the same entry again, the text is the entry. R6-G09-006 (SS-QB6-C09-C11, there already) makes the time signature box of Details a list one can type in; it uses the same shared method, or typing 7/ would be completed to an entry of the list. Can be done together with R13-P18-001, which gives the first box its Enter key."
+      },
+      {
+        "id": "FR-002",
+        "description": "R15-S02-003 (low, ux): The box says you may type another ratio. If you type one that is not possible, such as 15:8 or 4:6, the grid stays as it was, but the box goes on showing what you typed. With other texts the grid even changes to a ratio you did not mean: '3:4' leaves it on 3:2 and '7:8' on 7:4, because the box completes the first digit to an entry of its list and takes that at once. No sentence says why. You then draw notes and believe they are on the grid you read there. Fix: Judge the text when it is finished, at Enter, on leaving the box and when an entry of the list is chosen, not at each key. When it is not 'none' and not a ratio the grid takes, show the reason in the line where the roll shows its refusals (the sentence of CustomTuplet.Problem, or the sentence that is there already at CustomTuplet.cs:52, 'Ratio: type two whole numbers with a colon, such as 5:3.', made reachable from there, so there is one wording) and put the text of the grid that is really used back into the box. Turn the completion of the box off with the shared method of R15-S02-001, so that no entry is taken on the way. Let GridTuplet have one method that gives this sentence, used by TryParse too. R2-U09-001 also changes the keys of the roll's lists: Enter first takes the ratio, then the keyboard goes back to the notes. Tests: 15:8, 4:6, 3:4 and 7:8 give the sentence of CustomTuplet.Problem and the old grid text comes back, 5/4 gives the second sentence, 9:8 gives none."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-S02-001: Make every list that can be typed in with one small shared method: IsEditable true, IsTextSearchEnabled false. It is used by ToolDialog.Saved.cs (AddSavedRow) and ToolDialog.xaml.cs (MakeSavedName), and as an attached setting by the tuplet box at PianoRollView.xaml:47 (R15-S02-003). Turning the completion off alone brings a new fault: the chosen entry then no longer follows the typed text, so after choosing 'Blues rock', typing something else and choosing 'Blues rock' again nothing happens, because for the list it is still chosen. So the same method also listens to DropDownOpened: when the text is not the chosen entry, take the choice away (SelectedIndex -1) and put the typed text back. A name typed in full is found as today, because the code reads the text. Add a source rule test: every ComboBox with IsEditable true in .cs and .xaml goes through this method. Test on an STA thread: type 'Blues' with 'Blues rock' in the list, the text stays 'Blues'; choose an entry, change the text, choose the same entry again, the text is the entry. R6-G09-006 (SS-QB6-C09-C11, there already) makes the time signature box of Details a list one can type in; it uses the same shared method, or typing 7/ would be completed to an entry of the list. Can be done together with R13-P18-001, which gives the first box its Enter key. R15-S02-003: Judge the text when it is finished, at Enter, on leaving the box and when an entry of the list is chosen, not at each key. When it is not 'none' and not a ratio the grid takes, show the reason in the line where the roll shows its refusals (the sentence of CustomTuplet.Problem, or the sentence that is there already at CustomTuplet.cs:52, 'Ratio: type two whole numbers with a colon, such as 5:3.', made reachable from there, so there is one wording) and put the text of the grid that is really used back into the box. Turn the completion of the box off with the shared method of R15-S02-001, so that no entry is taken on the way. Let GridTuplet have one method that gives this sentence, used by TryParse too. R2-U09-001 also changes the keys of the roll's lists: Enter first takes the ratio, then the keyboard goes back to the notes. Tests: 15:8, 4:6, 3:4 and 7:8 give the sentence of CustomTuplet.Problem and the old grid text comes back, 5/4 gives the second sentence, 9:8 gives none."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C14-B19: this fix stands on it.",
+      "R15-S02-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "R15-S02-003 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R15-S02-001: The lists that can be typed in keep the automatic completion of WPF, which is meant for choosing an entry, although these boxes are also the place where a new name is typed.",
+      "Root cause R15-S02-003: The box takes over each key silently and has no moment at which a finished text is judged.",
+      "Proof R15-S02-001: 1) src/GuitarProWizard.App/ToolDialog.Saved.cs:20 (AddSavedRow) and src/GuitarProWizard.App/ToolDialog.xaml.cs:254 (MakeSavedName) make a ComboBox with IsEditable = true and the saved names as its list. Nothing in src sets IsTextSearchEnabled (search over all .cs and .xaml files), and WPF has it on for a ComboBox: when a typed text is the beginning of an entry, the box writes the whole entry and selects the added letters. 2) The added letters are part of Text, and Text is what is read: ToolDialog.Saved.cs:27 (savedNames.Text.Trim()) and ToolDialog.xaml.cs:257 (box.Text.Trim()). 3) With 'Blues rock' saved and 'Blues' typed, SaveSaved gets 'Blues rock', finds it in the names (ToolDialog.Saved.cs:58) and asks 'Replace the pattern Blues rock?' (:59). 4) Folder: src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:45 is such a list of the folders in use; Save at :141 stores values.Text(FolderKey), and Question at :70 looks only at the pattern's name, so nothing is asked about the folder. The same list is used for Pattern name (:44).",
+      "Proof R15-S02-003: 1) src/GuitarProWizard.App/PianoRollView.xaml:47 binds the text of the editable box to GridTupletText at every key; its list is none, 3:2, 5:4, 6:4, 7:4 (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:126). 2) src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:142-154 (GridTupletText): the setter changes GridStep only for 'none' or when GridTuplet.TryParse succeeds; for any other text it does nothing, sets no message and does not announce the value again. 3) GridTuplet.TryParse (src/GuitarProWizard.Core/Editing/PianoRoll/RollGrid.cs:25) refuses 15:8, 4:6, 3:4 and 7:8 through CustomTuplet.Problem (src/GuitarProWizard.Core/Editing/CustomTuplet.cs:27) and throws its sentence away. 4) Nothing turns off the completion of the box (R15-S02-001): the digit 3 becomes 3:2, 5 becomes 5:4 and 7 becomes 7:4, and each is a ratio the grid takes at once. So 5/4 ends, by luck, on the wanted 5:4, but 3:4 and 7:8 end on another grid than before. 5) PianoRollView.xaml.cs has no Enter or LostFocus handler for this box, so nothing puts the text of the real grid back.",
+      "Other findings named here: R6-G09-006 = task SS-QB6-C09-C11 (The time signature box does not remember the last five time signatures); R13-P18-001 = task SS-QB13-C14-C03 (In the tool windows, typing a name under 'Saved patterns' or 'Saved presets' and pressing Enter changes the song and closes the window instead of saving); R2-U09-001 = task SS-QB-C14-B19 (In the piano roll, keys pressed in the Grid, Scale, Bend and Stamp lists change the notes instead of the list).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R15-S02-001: (R18-VX20-001; goes before the plan where the two differ) R6-G09-006 (SS-QB6-C09-C11) is there already, it is no later task: change its time signature box in Details over to the shared method too."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R15-S02-001 no longer happens. How to see it: Tools, a tool with Saved patterns: save 'Blues rock'. Then type 'Blues' in the same box and press Save. For the folder: Pattern library, 'Save the selection as the pattern', with a pattern in the folder 'Jazz ballads', type 'Jazz' in Folder and press OK. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R15-S02-003 no longer happens. How to see it: Piano roll, grid 1/8 and tuplet 3:2. Type 15:8 in the tuplet box and click into the notes: the box shows 15:8, the lines and new notes are still triplets. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PatternLibraryToolTests|FullyQualifiedName~PianoRollGridTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

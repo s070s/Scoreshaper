@@ -1,0 +1,49 @@
+{
+  "id": "U06",
+  "round": "r18",
+  "checked": [
+    "The four songs with their real values: 78 (The Pursuit Of Vikings, guitars in B standard, 5-string bass from B0), 369 (The Ministry Of Lost Souls, 6-string bass, solo guitar up to fret 24, keyboard tabs up to fret 30), 660 (Straws Pulled At Random, 7-string guitars from F1, bass in F), 951 (24 Hours Ago, standard guitars and 4-string bass)",
+    "New tuning with Keep the sound and Keep the frets (TuningCommands, StringPlacer, TuningWindowState, TuningTool, TuningWindow) for every stringed track of the four songs: guitars to 8 strings from F sharp, 7 strings from B, 6-string standard and a 5-string bass; basses to 5 strings, 4 strings and an 8-string guitar. Worked out with the rule copies of round 10, no app was started",
+    "Notes that fall off the neck: the question and its places, fret limit 24 less the capo, frets above 24, dead notes, tied and natural harmonics, grace notes in front of a bar",
+    "Capo 2 on every stringed track of the four songs with both choices, and the Capo box in Details; partial capo: none of the 201 .gp files of the folder has one set",
+    "Harmonics (HarmonicTool, HarmonicCommand, HarmonicPitches, RollMarkCommand) and tapping (beat tap, left-hand tap, tapped harmonic) in the score and in the piano roll, and what a new tuning, a paste and a move do with them",
+    "Tuner (TunerWindow, TunerTool, TunerPitch, MicrophoneListener) for strings from F sharp 1 and B0, eight string buttons, with and without a capo",
+    "Swapping parts between guitar and bass: Change instrument, Move to track, Copy to tracks, paste onto other strings, Refret, pitch range and its red notes, Song check, Fretboard pane",
+    "Counted over the 1,162 songs of the folder (first staff of guitar and bass tracks): capo 2 with Keep the frets is refused somewhere in 322 songs for a fret above 22, in 267 for a full bar and in 59 for a negative fret; one more low string with Keep the sound is refused in 150 songs for 'would not sound right' and in 263 for a full bar. Every one of these refusals has a known cause or is right",
+    "Every point of the walk was then held against titles.tsv, the close ones against their text and planned repair in kept.json, and against the other files of findings/r18"
+  ],
+  "already_known": [
+    "R1-C06-010",
+    "R1-C09-008",
+    "R1-C12-009",
+    "R1-C17-018",
+    "R1-U06-004",
+    "R1-U06-007",
+    "R2-B03-001",
+    "R2-B15-001",
+    "R2-B15-003",
+    "R2-B15-008",
+    "R2-B18-002",
+    "R2-U06-003",
+    "R2-U06-004",
+    "R2-U06-005",
+    "R3-U06-001",
+    "R4-U03-002",
+    "R6-U06-001",
+    "R6-U06-002",
+    "R6-U06-005",
+    "R7-H10-005",
+    "R7-H14-012",
+    "R8-VU06-001",
+    "R10-L02-001",
+    "R11-VU06-001",
+    "R12-U06-001",
+    "R13-P01-004"
+  ],
+  "not_checked": [
+    "Nothing was run: how the Tuner follows a real 8-string guitar or 5-string bass through a microphone was only read in the code.",
+    "How the fretboard, the tab and the windows look on the screen with eight strings was not seen.",
+    "The counts come from script copies of the app's rules, not from the app itself."
+  ],
+  "findings": []
+}

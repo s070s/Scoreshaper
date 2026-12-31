@@ -1,0 +1,337 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB6-C09-A02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7158410623333,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C06-A06",
+      "SS-QB9-C06-B03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T05:54:42Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "4b40e82b",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T23:46:22Z",
+      "updated_at": "2026-12-25T06:56:34Z",
+      "completed_at": "2026-12-25T06:56:34Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "4b40e82b"
+  },
+  "task": {
+    "title": "Fix R6-U03-001: Printing or exporting only some bars as PDF or picture fails for nearly every song, because of held notes elsewhere in the song, and the messag…",
+    "objective": "R6-U03-001: Build R2-B03-002 (SS-QB-C06-A06) first. In NewPart.KeepBars (only print, PDF and PNG use it, always on a copy) go once over all notes before the cut: when a note has a TieOrigin and only one of the two lies in the kept bars, take the tie off both sides (IsTieDestination false and TieOrigin null on the later note, TieDestination null on the earlier one). Ties with both ends inside or both ends outside the kept bars stay as they are. Go by TieOrigin and not by PartFixer's rule for strings: the copy was just read, so the links are there, and alphaTab ties a note over up to three bars back, so the later note need not be in the first kept bar. Also take IsLegatoOrigin off the last beat of each voice of the last kept bar, as PartFixer.ClearTieOrigins does: alphaTab cannot draw a slur without a next beat, and the shared slur step of R3-D15-010 sits in EditHistory.Do, which this copy never passes. Then cut with DeleteBarsCommand. The ties are then never a reason to refuse. In SongParts.PrintableBytes throw an InvalidDataException in place of the InvalidOperationException, so a refusal that is still possible keeps its own words. The rule for the user's own song (Delete bar refuses a tie over an edge) stays. Tests in Stage3PrintTests and Stage3ExportTests (PDF and PNG): a tie inside a bar that is cut away, a tie into the first kept bar (the note is printed with its fret), a tie out of the last kept bar, a tie inside the first kept bar and one between two kept bars (both still there in the bytes of PrintableBytes), a slur out of the last kept bar with the standard staff shown, the same for one part of the song; each gives a sheet with only these bars, and the open song is unchanged byte for byte.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-U03-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongParts.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NewPart.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPrint.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorExport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Help/ErrorText.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3PrintTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3ExportTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/PartFixer.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R6-U03-001 (high, functional): A teacher opens Rose Of Sharyn, chooses Print, ticks 'Bar range' and types the bars of the chorus, 99 to 114. Nothing is printed. The app says: 'The sheet could not be made: an unexpected problem. Try again or choose another folder. Nothing was printed.' Trying again never helps. The real reason is a held (tied) note somewhere in the bars that are NOT wanted, or in the first bar that is wanted. Export as PDF and as PNG picture with 'Bar range' or 'The selection' fail in the same way. None of the 11 sections of this song and none of the 7 sections of Another Brick In The Wall can be printed with all tracks, and hardly any with a single track. Of the 201 Guitar Pro 7 and 8 songs in the input folder 199 have held notes, and about 99 of 100 eight-bar passages (3,918 of 3,972) are refused with all tracks, 79 of 100 with one track. What is left is to print the whole song, or to make a New part of the bars first, in which held notes are struck again. Fix: Build R2-B03-002 (SS-QB-C06-A06) first. In NewPart.KeepBars (only print, PDF and PNG use it, always on a copy) go once over all notes before the cut: when a note has a TieOrigin and only one of the two lies in the kept bars, take the tie off both sides (IsTieDestination false and TieOrigin null on the later note, TieDestination null on the earlier one). Ties with both ends inside or both ends outside the kept bars stay as they are. Go by TieOrigin and not by PartFixer's rule for strings: the copy was just read, so the links are there, and alphaTab ties a note over up to three bars back, so the later note need not be in the first kept bar. Also take IsLegatoOrigin off the last beat of each voice of the last kept bar, as PartFixer.ClearTieOrigins does: alphaTab cannot draw a slur without a next beat, and the shared slur step of R3-D15-010 sits in EditHistory.Do, which this copy never passes. Then cut with DeleteBarsCommand. The ties are then never a reason to refuse. In SongParts.PrintableBytes throw an InvalidDataException in place of the InvalidOperationException, so a refusal that is still possible keeps its own words. The rule for the user's own song (Delete bar refuses a tie over an edge) stays. Tests in Stage3PrintTests and Stage3ExportTests (PDF and PNG): a tie inside a bar that is cut away, a tie into the first kept bar (the note is printed with its fret), a tie out of the last kept bar, a tie inside the first kept bar and one between two kept bars (both still there in the bytes of PrintableBytes), a slur out of the last kept bar with the standard staff shown, the same for one part of the song; each gives a sheet with only these bars, and the open song is unchanged byte for byte."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R6-U03-001: Build R2-B03-002 (SS-QB-C06-A06) first. In NewPart.KeepBars (only print, PDF and PNG use it, always on a copy) go once over all notes before the cut: when a note has a TieOrigin and only one of the two lies in the kept bars, take the tie off both sides (IsTieDestination false and TieOrigin null on the later note, TieDestination null on the earlier one). Ties with both ends inside or both ends outside the kept bars stay as they are. Go by TieOrigin and not by PartFixer's rule for strings: the copy was just read, so the links are there, and alphaTab ties a note over up to three bars back, so the later note need not be in the first kept bar. Also take IsLegatoOrigin off the last beat of each voice of the last kept bar, as PartFixer.ClearTieOrigins does: alphaTab cannot draw a slur without a next beat, and the shared slur step of R3-D15-010 sits in EditHistory.Do, which this copy never passes. Then cut with DeleteBarsCommand. The ties are then never a reason to refuse. In SongParts.PrintableBytes throw an InvalidDataException in place of the InvalidOperationException, so a refusal that is still possible keeps its own words. The rule for the user's own song (Delete bar refuses a tie over an edge) stays. Tests in Stage3PrintTests and Stage3ExportTests (PDF and PNG): a tie inside a bar that is cut away, a tie into the first kept bar (the note is printed with its fret), a tie out of the last kept bar, a tie inside the first kept bar and one between two kept bars (both still there in the bytes of PrintableBytes), a slur out of the last kept bar with the standard staff shown, the same for one part of the song; each gives a sheet with only these bars, and the open song is unchanged byte for byte."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C06-A06: this fix stands on it.",
+      "Root cause R6-U03-001: The sheet of a bar range is cut with the command that deletes bars from the user's own song. That command refuses to cut a tie to protect the song; on a throw-away copy for paper the tie at the edge should simply be taken off, as New part and a run do. The refusal is also passed on as an unknown error, so its own sentence is lost.",
+      "Proof R6-U03-001: src/GuitarProWizard.Core/Editing/SongParts.cs:185 (PrintableBytes) cuts a copy of the song with NewPart.KeepBars. src/GuitarProWizard.Core/Editing/NewPart.cs:89-102 (KeepBars, BarCuts) does it with DeleteBarsCommand for the bars after and before the range and, unlike New part (src/GuitarProWizard.Core/Editing/NewPart.cs:141-146), does nothing about ties first. src/GuitarProWizard.Core/Editing/BarCommands.cs:366 (CheckRange) asks BarLayout.CheckNoTies, and src/GuitarProWizard.Core/Editing/BarCommands.cs:68-73 refuses as soon as any note of the deleted bars or of the bar after them is a tie end. src/GuitarProWizard.Core/Editing/SongParts.cs:188 then throws an InvalidOperationException with the true sentence, but src/GuitarProWizard.Core/Editing/EditorPrint.cs:60-63 (Make) and src/GuitarProWizard.Core/Editing/EditorExport.cs:73-76 (Run) show ErrorText.Describe, and src/GuitarProWizard.Core/Help/ErrorText.cs:45 (Reason) turns this kind of error into 'an unexpected problem. Try again or choose another folder.' docs/manual/guide.md:680 and docs/manual/guide.md:687 promise the bar range and name no limit. The tests tests/GuitarProWizard.Tests/Editing/Stage3/Stage3PrintTests.cs:71 and tests/GuitarProWizard.Tests/Editing/Stage3/Stage3ExportTests.cs:111 use songs without ties. A normal run cuts the same bars without trouble: src/GuitarProWizard.Core/Building/PartFixer.cs:79 (ClearTiesAcrossGap). Known neighbour: R2-B03-002 has the same check for Insert bar and Delete bar, but does not name print or export, and its fix goes on refusing a tie over an edge of the range. The counts come from the tie marks in the song files: after that fix still 1,471 of the 3,972 eight-bar passages would be refused (37 of 100), among them the chorus of Rose Of Sharyn, whose sung note in bar 98 is held into bar 99.",
+      "Other findings named here: R2-B03-002 = task SS-QB-C06-A06 (Insert bar and Delete bar are refused for any tie inside a bar, not only for a tie that would be cut); R3-D15-010 = task SS-QB-C06-B31 (Deleting the last bars of a song can leave a slur that points past the end, and the last bar can no longer be drawn, also after saving).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R6-U03-001 no longer happens. How to see it: Open 'Killswitch Engage-Rose Of Sharyn-04-23-2026.gp' in the Editor, File, Print…, leave All tracks ticked, choose Bar range 99 to 114, Next. Or File, Export…, PDF, Bar range 99 to 114. The same with a small song: four bars with one tie inside bar 4, Print bars 1 to 2. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3PrintTests|FullyQualifiedName~Stage3ExportTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

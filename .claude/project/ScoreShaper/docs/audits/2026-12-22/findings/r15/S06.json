@@ -1,0 +1,102 @@
+{
+  "id": "S06",
+  "round": "r15",
+  "checked": [
+    "A script went through all code files and found 71 places that leave the window's thread, show a wait cursor or start heavy work; from them a table of 45 long jobs with 9 answers each was written into the scratch folder, no cell empty",
+    "Start page: Process, Preview, Move chosen songs, watch folder, catalogue only, the two questions that come in the middle of a run, Delete results and its Undo, song count, notes strip, Play, drag and copy as MIDI",
+    "All settings: reading of tunings, keys and tracks, sound bank check and loading, Reset all settings during a run",
+    "Audio page: Find the notes with progress, Stop, failure, result page, leaving the page, choosing another file",
+    "Editor: opening, files panel, sound for Play, added audio file and its waveform, backup copies, Compare, Song check, print, exports, export as audio",
+    "Closing the program and Windows shutting down during these jobs"
+  ],
+  "already_known": [
+    "R1-C13-002",
+    "R1-C02-010",
+    "R1-C04-011",
+    "R1-C12-007",
+    "R1-C17-001",
+    "R1-C17-003",
+    "R1-C17-004",
+    "R1-C17-007",
+    "R1-C17-019",
+    "R1-C18-002",
+    "R1-C18-003",
+    "R1-C18-004",
+    "R1-C18-010",
+    "R2-B06-003",
+    "R2-B08-006",
+    "R2-B10-003",
+    "R2-U02-007",
+    "R3-D08-001",
+    "R3-D08-002",
+    "R5-F10-002",
+    "R9-K09-001",
+    "R9-K09-002",
+    "R9-K10-006",
+    "R9-U10-001",
+    "R10-U10-002",
+    "R12-U08-002",
+    "R13-P13-001",
+    "R13-P13-003",
+    "R14-Q06-004"
+  ],
+  "not_checked": [
+    "Nothing was timed or tried in the running program; which jobs last longer than half a second was taken from the kind of work and from earlier findings",
+    "Saving presets and templates, the save of a song itself and the search for backup copies at the start were judged from their callers and from known findings, not read line by line again",
+    "The speed of the drawing of the sheet and of the tools on a long selection was not looked at again (known findings R2-B06-001 and R2-B06-002)"
+  ],
+  "findings": [
+    {
+      "id": "R15-S06-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "While a folder is watched, Stop run stops only the present group of songs: the next group starts at once, and the stopped songs are never made",
+      "problem": "Watch folder is on and you copy many songs into the folder. ScoreShaper takes them in groups, as they are ready. If you press Stop run during the first group, the work goes on a moment later with the songs that came in meanwhile. The line 'Stopped by you: 25 songs were not started' is wiped away by that next group. The 25 songs are not taken up again while watching goes on, unless their files change. Process is grey during that time, so you must first find out that watching has to be stopped before they can be made.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:151 (ProcessWaitingSongsAsync) goes round as long as watching is on and songs wait; line 154 empties the waiting list before the group runs, and nothing puts stopped songs back. src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:145-149: songs that get ready during a run are only added to the list. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:634 (Cancel) stops only the token of the present run (made new for each run at line 692); it touches neither the list nor IsWatching. Example: 30 songs are ready, the run starts, 8 more get ready, Stop run comes while the first five are made: the run ends with 25 songs not started, and ShowResult puts up the sentence of src/GuitarProWizard.Core/Batch/BatchProcessor.cs:576. Then line 151 sees 8 waiting songs and starts a run, whose PrepareForRun (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:757) clears the notices. The watcher forgets a song once it was handed over (src/GuitarProWizard.Core/Watching/WatchedFiles.cs:48), so it does not come again without a change of the file. Process is off while watching (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:227, CanRun). The guide (docs/manual/guide.md:252) promises that every new song in the folder is processed. R1-C02-012 loses songs at the same line for another reason, a nearly full disk.",
+      "how_to_see": "Turn on Watch folder, copy 30 big songs into the songs folder and a few seconds later 8 more. Press Stop run while the first group is made. A new group starts by itself, the message about the stopped songs is gone, and those songs are not made.",
+      "root_cause": "Stop run was made for one run that was started by hand. While watching, a loop starts one run after another, and this loop does not know that the user pressed Stop.",
+      "fix": "While watching, let Stop run end the watching too, in the same way as Stop watching: Cancel calls StopWatching when IsWatching is on, so the loop ends and no further group starts. The message about the stopped songs then stays, and Process can be pressed for them. Say it in the tooltip of Stop run while watching ('Stop after the part being written and stop watching; files already written stay.') and in the guide. Put the loop and its waiting list into a small Core class that gets the run as a function. Test: a stop in the first group starts no second group and leaves watching off; without a stop the second group runs.",
+      "open_task": null,
+      "question": {
+        "text": "What should Stop run do while a folder is watched?",
+        "options": [
+          "Stop the run and the watching",
+          "Stop only this group, keep the stopped songs waiting and go on watching"
+        ],
+        "chosen": "Stop the run and the watching",
+        "why": "Whoever presses Stop wants the work to end. With the other choice the program would have to start again by itself at some time, which is what surprises people today.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R15-S06-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "The question that comes up in the middle of a big run is answered by the key you just press in the Editor: Esc or Enter stops the whole run",
+      "problem": "During a long run you can go on working in the Editor. When the run has written about 2,000 files without a Preview before it, a window comes up over whatever you do and asks whether to continue. If you press Esc at that moment (to take a selection away) or Enter (to confirm a value in the side panel or a tool window), this key goes to the question and means no. The window is gone before you have read it, and the run stops for good. The only sign is a line on the Start page that says 'You stopped the run'.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:61 (NewSizeGuard) shows Dialogs.Ask from the run, at any time and over any page. src/GuitarProWizard.App/Dialogs.cs:347 (Ask) gives the window the buttons Continue and Cancel. src/GuitarProWizard.App/DialogWindow.xaml.cs:64 and :72 make Cancel the button that Enter presses, and lines 113-117 close the window at Esc; both give false. src/GuitarProWizard.Core/Batch/RunSizeGuard.cs:55-59 (MayWrite) then sets WasStopped and calls stopRun, which cancels the run (src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:64); hasAsked is set, so it is not asked again. The Editor uses these keys all the time: Esc clears the selection (src/GuitarProWizard.Core/Editing/EditorKeys.cs:470) or cancels in the piano roll (:556), Enter and Esc end typing in the side panel (src/GuitarProWizard.App/EditorView.xaml.cs:263-270). The owner of the question is the window in front (src/GuitarProWizard.App/Dialogs.cs:577, CurrentOwner), so it also comes up over an open tool window in which Enter means OK. Nothing in the window waits for a moment or for a mouse click. The other question of a run, about moving copies (src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:76), comes up in the same way; there a stray key only leaves the copies where they are.",
+      "how_to_see": "Without a Preview, start Process on a folder with a preset for 1-bar riffs that makes more than 2,000 files, go to the Editor and press Esc again and again. At 2,000 files the run stops without a question that you could read.",
+      "root_cause": "A question that a job asks by itself uses the same window as a question that answers a click. There Enter and Esc are safe, because the user has just asked for it; here they can belong to something else.",
+      "fix": "Give Dialogs.Ask a form for questions that a running job asks. For the first second after it is shown, and as long as a key is held down from before, the window takes neither Enter, Space nor Esc; after that it works as today. Use it for both questions in MainViewModel.RunSize.cs. Put the rule (time since shown, key was already down) into a small Core class. Tests: Esc after 0.3 seconds is ignored, Esc after 1.5 seconds closes, a repeat of a held key is always ignored.",
+      "open_task": null
+    },
+    {
+      "id": "R15-S06-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The time in which a run waits for your answer counts as work: 'Total time' and the next 'Process takes about ...' are far too long",
+      "problem": "You start a big run and go to lunch. After five minutes the run stops at 2,000 files and asks whether to continue. An hour later you answer, and the run needs another 35 minutes. The card then says 'Total time 1 h 40 min' for 40 minutes of work. ScoreShaper also takes this as the speed of the PC: until it is closed it says for this preset that Process takes about 1 hour 40 minutes for the same songs.",
+      "proof": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs:97 takes a Stopwatch as the clock of the run, and it goes on while the question is open: src/GuitarProWizard.Core/Batch/SongProcessor.cs:590 waits in RunSizeGuard.MayWrite, which holds its lock during askToContinue (src/GuitarProWizard.Core/Batch/RunSizeGuard.cs:45 and :55), so all songs at work wait as well. At the end src/GuitarProWizard.Core/Batch/BatchProcessor.cs:387-388 (Summarize) takes the whole time and AverageSpeed (src/GuitarProWizard.Core/Batch/TimeEstimator.cs:134-135: work divided by all seconds). src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:850 (RememberSpeed) keeps this speed when no song failed or was skipped, and src/GuitarProWizard.Core/Batch/RunInfoTexts.cs:33 (ExpectedLine) divides the work of the next run by it: 5 + 60 + 35 minutes give 100 minutes instead of 40. The waiting time of the question about exact copies (src/GuitarProWizard.Core/Batch/LibraryChecks.cs:64) goes into 'Total time' too. R2-U02-007 describes the same wrong number after the PC slept; its repair leaves out gaps of more than 30 seconds between two looks of the run's timer, but during a question this timer (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:141) goes on looking, so the waiting time would still count.",
+      "how_to_see": "Without a Preview, run a preset that makes more than 2,000 files, leave the question open for ten minutes and press Continue. Compare 'Total time' with the real working time, and read the line above the buttons afterwards.",
+      "root_cause": "The run has one clock for everything between its start and its end, and the two questions inside a run do not tell it that nobody is working.",
+      "fix": "Do it together with R2-U02-007. Give TimeEstimator a way to hold its time (for example using (estimator.Pause())). BatchRun gives this to RunSizeGuard and RecycleBinQuestion, which hold it while they ask; the total time and AverageSpeed are both taken from the time that was not held. Tests with the given clock: a question that is answered after 60 minutes changes neither the total time nor the average speed; without a question both stay as they are.",
+      "open_task": null
+    }
+  ]
+}

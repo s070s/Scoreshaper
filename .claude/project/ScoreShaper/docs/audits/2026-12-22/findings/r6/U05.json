@@ -1,0 +1,122 @@
+{
+  "id": "U05",
+  "round": "r6",
+  "checked": [
+    "The four songs at the places 490, 781, 1072 and 201, read from their bytes: In Flames - Only For The Weak (ver 8 by xMalevolencex).gp, Nine Inch Nails-Hurt-04-27-2026.gp, The Halo Effect-Shadowminds.gp and Blotted Science - Brain Fingerprinting.gp5 (tracks, strings, sounds, channels, clefs, drum lists with 95 entries, meters up to 23/8 and 19/16, ghost notes, accents, ties, texts, sections, tempo)",
+    "Opening them: how alphaTab reads the drum list and the strings of keyboard tracks (GpifParser, Gp3To5Importer), what DrumKitFixer adds, and which channel numbers the tracks get",
+    "Drum tracks on the screen: names and places of the drums in the score, in the Percussion pane, in Details, in the Kit map and in the rows of the piano roll, with the drums of these songs (ride edge, shaker, low floor tom, high-mid tom, second ride, side stick)",
+    "Keyboard tracks (Bright Acoustic Piano, Pad 1 and Pad 3 of Hurt, Keyboard 1 of Shadowminds): hands and pedal in the piano roll, Double staff, sound change, staff and tab, letters",
+    "Editing three bars: adding, moving, copying and deleting hits, choosing another drum, variants (rim shot, half-open hi-hat, choke), ghost notes and flam, the velocity lane, Fill drum row, Remap pitches, chords wider than a hand",
+    "Export as MusicXML and as MIDI and reading the result back: clefs, strings, drum sounds and their names, what the notice names, channels and instruments",
+    "The same questions counted over all songs of the input folder with own read-only scripts: 201 .gp songs (209 drum tracks, 49 keyboard tracks) and 879 .gp3, .gp4 and .gp5 songs (745 with drums, 244 keyboard tracks with notes)",
+    "The guide on drums, the piano roll, the velocity lane, Double staff, piano and organ tracks and Export as MusicXML"
+  ],
+  "already_known": [
+    "R1-C06-003",
+    "R1-C04-004",
+    "R1-C10-004",
+    "R1-U05-001",
+    "R1-U05-002",
+    "R1-U05-003",
+    "R2-B04-002",
+    "R2-B04-004",
+    "R2-B04-006",
+    "R3-D04-002",
+    "R3-D18-002",
+    "R3-D20-001",
+    "R3-U05-001",
+    "R3-U05-003",
+    "R4-E13-002",
+    "R4-E13-005",
+    "R4-U07-001",
+    "R5-F05-002",
+    "R6-G01-002",
+    "R6-G03-001",
+    "R6-G03-004",
+    "R6-G13-004",
+    "R6-G19-002"
+  ],
+  "not_checked": [
+    "How the songs sound and look (nothing was started; read only)",
+    "How MuseScore, Sibelius or Dorico draw the MusicXML files; only the content of the files was worked out from the code",
+    "The window with the unexpected problem in the running app: it is worked out from the code"
+  ],
+  "findings": [
+    {
+      "id": "R6-U05-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Double staff refuses every piano, organ and harpsichord track of a Guitar Pro song and says it is not a keyboard track",
+      "problem": "A pianist opens 'Hurt', puts the cursor in the track 'Bright Acoustic Piano' and chooses Double staff with Two staves. The app answers: 'Only a keyboard track (piano, organ or synth keys) can have two staves.' But it is a piano, and the piano roll shows the hands and the pedal for the same track. The reason: Guitar Pro gives every pitched track guitar strings, also a piano, and Double staff accepts only tracks without strings. In the input folder all 293 keyboard tracks (213 Guitar Pro songs) have strings, so the tool works for none of them. It only works for a track made in ScoreShaper or one from another kind of file. The 13 keyboard tracks that already have two staves cannot go back to one either. There is no way out: a new sound does not take the strings away once the track has notes, and hiding the tab does not either. The answer sends the musician looking for a wrong sound.",
+      "proof": "src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:28 (IsKeyboard) needs '!track.Staves[0].IsStringed', and src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:100-103 (Check) refuses with the sentence, for Two staves and for One staff. alphaTab 1.8.4 fills the tuning of every pitched track: GpifParser, case 'Tuning' (.gp), and Gp3To5Importer (staff.StringTuning.Tunings = list) for .gp3 to .gp5; Staff.IsStringed is 'Tunings.Count > 0'. Read from the bytes: 'Bright Acoustic Piano' of Nine Inch Nails-Hurt-04-27-2026.gp has program 1 and six strings; all 49 tracks with a sound from 0 to 23 in the .gp songs and all 244 in the older songs have strings. Nothing in src takes strings away from a track with notes: src/GuitarProWizard.Core/Editing/TrackCommands.cs:352-355 (SetInstrumentCommand.Apply) calls Restring only when the track has no notes, ChangeSoundCommand (src/GuitarProWizard.Core/Editing/TrackCommands.cs:418) keeps the strings, and SetStaffViewCommand (src/GuitarProWizard.Core/Editing/TrackCommands.cs:630) only hides the tab. Guide: docs/manual/guide.md:586 ('A piano, organ or synth-keys track can have two staves') and docs/manual/guide.md:593 name no such limit. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DoubleStaffTests.cs uses only piano tracks without strings. R5-F05-002 is about the sound (strings, synth pads) and its fix keeps the condition 'without strings', so it does not help here.",
+      "how_to_see": "Open Nine Inch Nails-Hurt-04-27-2026.gp, put the cursor in 'Bright Acoustic Piano', Tools > Drums and tracks > Double staff..., Two staves, OK. Do the same with any piano track of a .gp5 song.",
+      "root_cause": "The check takes 'has strings' as the sign of a guitar. Guitar Pro files give strings to every pitched track, and the feature was tried only with tracks made in the app.",
+      "fix": "In SetStavesCommand.IsKeyboard drop the condition about strings, so that the sound and the name decide. Before the split (and before the merge of a track that has two staves with strings) turn the staves into note staves: remember each note's sounding pitch, clear tuning, capo and tab, take string and fret off the notes and write the pitch with StaffPitch.SetWrittenPitch; keep the old staves for Undo. Marks that need strings (bend, slide, harmonic) are kept only when they can be shown without strings, and the result sentence names what was dropped. Say in the guide that the tab of such a track goes away. Build it together with R5-F05-002. Tests in Stage3DoubleStaffTests: a piano with six strings from a .gp and from a .gp5 file gets two staves, every pitch and time stays, one Undo brings strings, frets and tab back, save and reopen keeps both staves; a two-staff organ with strings goes back to one staff; a guitar is still refused.",
+      "open_task": null,
+      "question": {
+        "text": "What should happen to the strings and the tab of a piano track from a Guitar Pro song when it gets two staves?",
+        "options": [
+          "The track becomes a track of notes only: strings and tab go, pitches stay, Undo brings all back",
+          "Both staves keep the strings and only the tab is hidden"
+        ],
+        "chosen": "The track becomes a track of notes only: strings and tab go, pitches stay, Undo brings all back",
+        "why": "A piano has no strings to finger, all other commands for two staves expect notes only, and the letters A to G then write notes in the track too.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R6-U05-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When one beat holds the same drum twice, the piano roll refuses every change in that bar and in the bars next to it",
+      "problem": "In many Guitar Pro drum tracks a beat holds the same drum twice, for example the kick on two strings to make it louder. The score shows, plays and saves it. In the piano roll no note of that bar, of the bar before it or of the bar after it can be added, moved, made longer or deleted: the app says 'Two notes of one chord would have the same pitch (the note Kick in bar 5): remove one.', although you did not touch that kick. Deleting one of the two is refused as well when another such beat is near, which is so in most of these bars. The two hits look like one, and the sentence does not name the tool that helps, Remove duplicate notes. 210 songs of the input folder have such beats, about a quarter of the songs with drums; Testament - Alone In The Dark has them in 172 bars and Galneryus - Silent Revelation in 224.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:240-257 (BarRange) reads the touched bars and one bar on each side. src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs:93 (Write) plans all notes of these bars, not only the changed ones. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:796-799 (ResolveUnstringed) refuses when two notes of one beat have the same pitch and does not look whether they are in unchangedNotes, that is, were in the song like that. ChangedBars (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:148) would not even write a bar that did not change. The owner's rule BR-GL60 in PIANO-ROLL-REQUIREMENTS.md says two notes exactly on top of each other are kept. Files: Guitar Pro stores one number for each string, so 36 on two strings is allowed; DrumKitFixer (src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:115, MakeDrumNote) keeps both. Counted from the bytes (one voice, one beat, the same drum sound, tied hits left out): 188 of 745 old songs with drums (16,806 beats in 3,234 bars, 2,317 of these bars with more than one such beat) and 22 .gp songs. Remove duplicate notes (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:269) is one command over the whole track; a beat with three equal hits, as in bar 1 of King Diamond - A Mansion In The Darkness.gp4 (51, 51, 51, 38, 35), names the same selection item twice, RollChangeCommand.ChangeNotes (src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:285-309) takes one note away for both, two stay, and the tool itself is refused. R3-D03-001 and R3-D03-003 are about new hits on a place that is taken, R6-G13-004 only about how such notes look.",
+      "how_to_see": "Open Testament - Alone In The Dark.gp, show the piano roll of the drums (F3) and draw a crash in an empty place of bar 3, or delete a hi-hat there: the status line shows the sentence and nothing changes.",
+      "root_cause": "The rule 'no two notes of one pitch in a beat' was meant for notes a tool adds, but it is asked for every note of the bars that are read.",
+      "fix": "In LayoutPlanner.ResolveUnstringed refuse only when at least one of the equal notes is a changed or new one; equal notes that were in the song stay as they are. In VoiceLayout.NoteOf and RollChangeCommand.ChangeNotes let a second removal with the same selection item take the next equal note of that beat. In the sentence say 'hits of the same drum' on a drum track and name Remove duplicate notes. Tests in PianoRollVoiceLayoutTests and PianoRollDrumTests: a bar with the kick twice on two beats: adding, moving and deleting another hit works there and in the bar next to it, and both kicks stay; a new hit on a taken place is still refused; Remove duplicate notes leaves one of three equal hits; a piano from MusicXML with one pitch twice in a chord behaves the same.",
+      "open_task": null
+    },
+    {
+      "id": "R6-U05-003",
+      "area": "reliability",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Drawing in the velocity lane over a beat that holds the same drum twice brings the 'unexpected problem' window",
+      "problem": "The guide says you can draw a line over the velocity lane to make the hits louder or softer. When the line crosses a beat with the same drum twice, for example two kicks on two strings, the window about an unexpected problem opens in the middle of the drag, and the loudness is not set. The same happens with Alt and dragging across the bars. 210 songs of the input folder have such beats, about a quarter of the songs with drums, and in some of them nearly every bar has one.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollLaneGestures.cs:177 (LinePreview) and :201 (CrossedPreview) add one entry (selection item, velocity) for every stem the pointer crossed. RollLane.Stems (src/GuitarProWizard.Core/Editing/PianoRoll/RollLane.cs) has one stem for each note, and two hits of the same drum in one beat have the same item: RollNote.Item (src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs:43) is the beat and the NoteKey, and Selection.NoteKey (src/GuitarProWizard.Core/Editing/Selection.cs:348-349) is RealValue, which for a drum hit is its place in the drum list. PianoRollViewModel.ShowLaneFeedback (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Lane.cs:187-203) hands the list to the picture and paints; src/GuitarProWizard.Core/Editing/PianoRoll/RollLanePainter.cs:77 (PaintStems) calls ToDictionary on it, which throws ArgumentException on the second equal key. Nothing catches it before src/GuitarProWizard.App/App.xaml.cs:100 (OnUnexpectedError). SetVelocitiesCommand (src/GuitarProWizard.Core/Editing/VelocityCommands.cs:116-120) already fills its own dictionary in a way that allows equal keys. Dragging one stem does not fail, because it makes one entry only. No test in PianoRollVelocityLaneTests or PianoRollPainterTests has two equal hits.",
+      "how_to_see": "Open Testament - Alone In The Dark.gp, piano roll of the drums, velocity lane on. Press in an empty place of the lane in bar 1 and drag to the right across the bar.",
+      "root_cause": "The painter takes a selection item as the name of exactly one note, but two equal hits of a beat share it.",
+      "fix": "In RollLanePainter.PaintStems fill the dictionary with the index (the last value wins), as SetVelocitiesCommand does; both hits get the same value anyway. Look at the other place that makes a dictionary by item, RollOperations.SnapToScale (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Snap.cs:20), which fails the same way for a chord with one pitch twice on a track without strings. Tests: a drum beat with the kick twice, a line drawn across it and an Alt drag paint without an error and set both hits; Snap to scale on a piano chord with one pitch twice.",
+      "open_task": null
+    },
+    {
+      "id": "R6-U05-004",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Piano, vocal, string and wind tracks of a Guitar Pro song are written as six-line guitar tab in the MusicXML file",
+      "problem": "Musicians export to MusicXML to give the piano or the singer a normal score in another program. In the file made from 'Hurt' the tracks 'Bright Acoustic Piano', 'Vocals' (a saxophone sound) and all pads are tab parts: the clef is TAB, the staff has six lines with the guitar tuning E A D G B E, and each note carries a string and a fret. In Shadowminds the same happens to 'Keyboard 1'. A pianist or singer who opens the file gets guitar tablature for these parts instead of notes, also when the tab is switched off for the track in the Editor. Neither the window, the notice after saving nor the guide says so. In Guitar Pro songs nearly every such track is affected, because Guitar Pro gives strings to every pitched track.",
+      "proof": "src/GuitarProWizard.Core/Export/MusicXmlPart.cs:230-235 (ClefOf) returns the clef TAB for every staff with IsStringed and never reads bar.Clef, the instrument or ShowTablature. src/GuitarProWizard.Core/Export/MusicXmlPart.cs:278 (WriteStaffDetails) then writes staff-lines and one staff-tuning for each string, and src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:232 (TechnicalMarksOf) the string and the fret. alphaTab gives every pitched track of a .gp3 to .gp file a tuning (GpifParser case 'Tuning', Gp3To5Importer), so IsStringed is true for a piano. Read from the bytes: all nine pitched tracks of Nine Inch Nails-Hurt-04-27-2026.gp have a tuning and the G clef; 'Bright Acoustic Piano' is program 1 with notes 69 to 78 on string 6. In the input folder all 293 keyboard tracks have strings, and 417 old songs hold 946 tracks with other sounds than keyboard, guitar and bass, all read the same way. The guide (docs/manual/guide.md:683) promises 'the tuning and capo of a stringed track, the clef and transposition of a pitched track'. tests/GuitarProWizard.Tests/Export/MusicXmlWriterTests.cs:119 checks TAB for a guitar; no test has a piano with strings.",
+      "how_to_see": "Open Nine Inch Nails-Hurt-04-27-2026.gp, File > Export as MusicXML..., .musicxml, and look at the part 'Bright Acoustic Piano' in a text editor: <sign>TAB</sign>, <staff-lines>6</staff-lines> and staff-tuning lines.",
+      "root_cause": "The writer takes 'has strings' as the sign of a guitar, but Guitar Pro files give strings to every pitched track.",
+      "fix": "Add one helper in MusicXmlPart (IsTabStaff: the staff has strings, and the track's sound is a guitar, a bass or a plucked instrument of the group 104 to 107, or the family by name is Guitars or Bass) and use it in ClefOf, WriteStaffDetails, MusicXmlNotes.WrittenShiftOf and TechnicalMarksOf. Every other track with strings is written with the clef and octave of its bars, the written pitch and the transpose element, as tracks without strings are today, and without string and fret. Say it in the guide in one half sentence. Tests in MusicXmlWriterTests: a piano and a voice track with six strings get their own clef, five lines, no string or fret, and the same sounding pitches after reading back; a guitar, a bass and a banjo keep the tab.",
+      "open_task": null,
+      "question": {
+        "text": "Which tracks with strings should be tab in a MusicXML file?",
+        "options": [
+          "Only guitars, basses and other plucked instruments; all other tracks are written as normal notes",
+          "Every track whose tab is shown in the Editor"
+        ],
+        "chosen": "Only guitars, basses and other plucked instruments; all other tracks are written as normal notes",
+        "why": "Guitar Pro songs show the tab of pianos and voices too, so the second way would change little, and a string and a fret mean nothing to a pianist or a singer.",
+        "owner_question": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "id": "H02",
+  "round": "r7",
+  "checked": [
+    "Full list made by a script: 1,431 sentences of the app and the command line with a word such as every, all, any, always, never, only, nothing, exactly, stays, keeps (all .cs and .xaml files of src); the whole list was read",
+    "Help texts, preset descriptions, result sentences, captions of all settings pages, run notices, command line help, crash box, tool hints of the Editor and the piano roll",
+    "release/QUICK-START.txt and the Demo version, release/itch-install.txt, release/itch-description.html, the promise lines of release/STORE-LISTING.md, the first part of README.md, CHANGELOG 2.10.0 and 2.9.0, EULA sections 1 to 8",
+    "Code behind the promises: splitting, beat pieces, comparing music, content filter, repeats written out, part building, checks after writing, delete results, templates, text tab, MusicXML and its notice, jumps and the bar order of alphaTab's player, Play repeats off, backups, saving, clear techniques, tempo changes window",
+    "Counted on all 1,162 songs of the input folder with own scripts: bar order with jumps and repeats, notes tied over a bar line, bars that beat pieces cannot cut, texts above the notes, bars that differ only in strum, pick stroke, fade, wah-wah, rasgueado or crescendo sign, tempo changes inside a bar"
+  ],
+  "already_known": [
+    "R2-B14-002: al Coda never goes to the Coda without To Coda, which the Jump window does not offer",
+    "R3-D15-011: a Coda before its D.S. al Coda goes round for ever ('once' in the hint of the Jump window)",
+    "R5-U04-001 and R2-B14-005: repeat on the bar of the jump, both endings after a jump",
+    "R4-U05-002: Play repeats off does not play every bar once (counted here: 2 songs of the folder)",
+    "R1-C02-003, R1-C03-004 and R6-G20-001: Exact and 'the same music' ignore ties, bend heights, whammy, trills, swing",
+    "R7-H09-004: plain notes only changes the pitch of natural harmonics, against 'Notes, tuning and tempo are always kept'",
+    "R1-C01-014: some playing techniques stay when the switch is off",
+    "R7-H09-005, R3-D05-004, R4-E20-001: descriptions of the retune, beat and section presets and the sentence about short parts",
+    "R1-U02-001: Delete results also takes files the app did not make",
+    "R2-B09-008: text tab is not always one file per song",
+    "R1-C04-004: the MusicXML notice does not name lyrics, chord names, sections, jumps and dynamics",
+    "R3-D09-006: the Tempo changes window leaves out changes inside a bar (counted here: 171 songs have such changes, 20 of them have no other)",
+    "R1-C07-007: Clear techniques leaves trills, tremolo picking, tapping, slap, pop and strokes",
+    "R7-VH03-002: a template loses the capo and the second staff",
+    "R2-B07-003: 'Nothing in your songs was changed' in the problem box",
+    "R1-C16-002: the licence and the quick start say songs are never changed",
+    "R1-C16-005, R1-C16-008, R4-E23-004, R1-C15-017, R1-C16-007, R1-U06-001: wrong or old facts on the shop page, in the store text and in the README",
+    "R2-B16-007: exit code 0 'all fine' of the command line"
+  ],
+  "not_checked": [
+    "Nothing was run: the order of the bars and all counts come from scripts that follow the code of ScoreShaper and alphaTab",
+    "How Guitar Pro 8 itself plays a song with a repeat after a D.S. was not tried",
+    "Read in the list but not followed into the code to the end: the hints of the Kit map and the Lyrics window, 'A MIDI file keeps them exact', the promises of the Audio Add-on ('sends nothing anywhere', 'stays out of runs until checked'), 'Hear: follow by name', 'Only these bars, numbered as the song numbers them', and many of the short hints of single Editor tools",
+    "README.md after its first part and the pictures of the shop page",
+    "Whether solo also silences the backing audio, and whether the bars-per-line number 1 to 8 is kept in every size of paper and notes"
+  ],
+  "findings": [
+    {
+      "id": "R7-H02-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a D.S. or D.C. the rest of the song plays without its repeats, and a second D.S. is never taken, although the Jump window says a jump is always taken",
+      "problem": "A song goes back once with a D.S. sign and then goes on to its end. In the part after the sign, which is played for the first time, ScoreShaper no longer follows any repeat: every repeat there is played once only, a first and a second ending come one after the other, and another D.S. or D.C. is passed over. Play, the MIDI file and the WAV are all too short, and nothing says so. The Jump window promises 'The jump is always taken, once, even without a repeat.' In the folder 4 of the 18 songs with such a jump are hit: in 'Nightwish-Gethsemane' 3 repeats after bar 36 are lost, in 'Yngwie Malmsteen - Riot In The Dungeons (ver 2)' the part that should come 3 times (bars 127 to 130) comes once, in 'Judas Priest - A Touch Of Evil (ver 4)' the repeat of bars 82 to 89, and in 'Yngwie Malmsteen - Dont Let It End' the second jump at bar 106.",
+      "proof": "alphaTab 1.8.4, AlphaTab.Midi/MidiPlaybackController.cs: _moveNextWithDirections (line 142) sets the state to DirectionJumped at a plain D.C. or D.S. (lines 158 to 166). In that state every bar only does Index++ (lines 150 to 154 and 171 to 173); MoveNext then never asks _moveNextWithNormalRepeats, and ProcessCurrent (line 37) plays every ending. The state goes back to PlayingNormally only at a To Coda (line 136), so without one it stays until the end of the song, also far behind the bar with the jump. A second jump is handled only in PlayingNormally (line 157). src/GuitarProWizard.Core/Export/ScoreWriters.cs:143-149 (MidiWriter.Draft) takes this order as it is for Play, MIDI and WAV. Worked through with a copy of the controller on all songs: Riot In The Dungeons has the Segno on bar 41, D.S. on 58 and a repeat of bars 127-130 x3; the order ends ... 126 127 128 129 130 131, each bar once. Gethsemane: D.S. on 36, repeats 37-40, 42-45 and 46-49; the order is ... 36 37 38 39 40 41 42 ... 50, with 40 (first ending) and 41 (second ending) in a row. Dont Let It End: D.S. on 74 is taken, D.S. al Coda on 106 is not. Promise: src/GuitarProWizard.Core/Editing/JumpTool.cs:121 (Fields); docs/manual/guide.md:629-630 says that the jumps are played out in order. Answer E2-0238 'repeats are taken on the first pass only' does not excuse it: this is the first pass of these bars. The known R5-U04-001 is about a repeat that ends on the bar of the jump, and its fix plays each bar once after the jump 'up to the Fine or the To Coda', which leaves this fault; the fix of R2-B14-005 would even cut the first ending out of the only time it is played.",
+      "how_to_see": "Open 'Yngwie Malmsteen - Riot In The Dungeons (ver 2).gp5' in the Editor and play from bar 125: bars 127 to 130 have a repeat sign with 3 times and are played once.",
+      "root_cause": "After a jump the player stays in the state 'jumped' to the end of the song instead of going back to normal once the music passes the bar where it jumped.",
+      "fix": "In the one method that works out the order of the bars (planned with R5-U04-001, R2-B14-005 and R4-U05-002): remember the bar of the jump. Bars up to that bar are played once in the second round, with the last ending only. As soon as the music goes past that bar, everything counts as new again: repeats, endings and later jumps are followed as before; each jump is still taken once, so the song always ends. Change the hint in JumpTool to 'The player goes back at the end of this bar, once.' Tests in JumpPlaybackTests: 1 (Segno) 2 (D.S.) then a repeat of 3-4 gives 1 2 1 2 3 4 3 4; the same with a first and second ending; two D.S. with their own Segno are both taken; a D.S. al Coda with To Coda stays as today.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H02-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Exact' does not look at strums, pick strokes, fades, wah-wah and crescendos, so bars that differ in them are left out as repeats, also after the planned repair",
+      "problem": "On the Repeats page 'Match by: Exact' promises 'also playing techniques and dynamics', and the preset with the 1-bar riffs uses it. But a bar with a strum and the same bar without it, a note that fades in and one that does not, or a riff with a crescendo and one without count as the same music, and the second one is not saved. ScoreShaper itself calls strums and pick strokes playing techniques: the switch 'Playing techniques' takes them out. In the folder 116 of 1,162 songs have bars that are equal in everything else and differ only in one of these marks: crescendo or diminuendo in 34 songs, fades in 50, strums in 29, pick strokes in 12, wah-wah in 3, rasgueado in 1.",
+      "proof": "src/GuitarProWizard.Core/Music/MusicReader.cs:115-136 (DescribeTechnique) makes the text that Exact compares. It has no BrushType, PickStroke, Fade, WahPedal, Rasgueado, Golpe and no Crescendo. src/GuitarProWizard.Core/Building/OptionalContentFilter.cs:105-106 (ClearBeatTechniques) treats PickStroke and BrushType as playing techniques, and line 68 treats Crescendo as dynamics, so the two lists do not agree. Promise: src/GuitarProWizard.App/SettingsPage.xaml:378 and docs/manual/guide.md:2200. The text is used for repeats inside a song (src/GuitarProWizard.Core/Batch/SongPlanner.cs:101 and :113), for riffs across songs (src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs, MusicKey) and for Skip same music (src/GuitarProWizard.Core/Library/SongFacts.cs, FingerprintText). The riff preset switches Exact on: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:281. The known R1-C02-003 and R1-C03-004 are the same method, but they add only ties, bend and whammy curves, trill, tremolo, and tap, slap and pop as different marks; the marks named here are in neither fix. For the count ties, bend values, trill notes and the other marks of those two findings were already compared, so it is what stays after them. Examples: Fates Warning - Point Of View.gp3, GUITAR 1, bars 29 and 41 (strum); Nightwish-Ghost Love Score.gp5, Keyboard, bars 44 and 61 (fade); Death-Crystal Mountain-06-10-2026.gp, lead guitar, bars 42 and 182 (crescendo).",
+      "how_to_see": "Run the preset '1-bar riffs from all songs, repeats left out' on 'Fates Warning - Point Of View.gp3': bar 41 of GUITAR 1 is reported as the same music as bar 29, although only one of them has the strum.",
+      "root_cause": "The list of marks for comparing and the list of marks that count as techniques or dynamics are kept in two places and differ.",
+      "fix": "In MusicReader.DescribeTechnique add, for Exact only: strum or arpeggio (kind), pick stroke, fade, wah-wah, rasgueado, golpe, left-hand tap, and the crescendo or diminuendo sign. Leave the length of a strum out, it is a fine setting. Do it in the same change as R1-C02-003, R1-C03-004 and R6-G20-001, so the list of saved riffs gets one new version. Test: one bar per mark that OptionalContentFilter can take out, compared with the same bar without it, must not match in Exact and must match in Notes and rhythm.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H02-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Whole songs, plain notes only' leaves every text above the notes in the new files, and no switch can take them out",
+      "problem": "The preset promises 'just the notes', and the Result sentence says 'the new files keep the notes only.' But the texts that stand above the notes (such as 'pick slide', 'P', '- - - -', sung words or longer hints to the player) stay in the Guitar Pro files and on the sheets. Texts are common: 633 of the 1,162 songs have them, 19,759 in all, and in 212 songs some of them even name a technique whose mark was just removed. The Notation page has switches for lyrics, chords, section markers, dynamics and playing techniques, but none for texts, so they cannot be left out at all.",
+      "proof": "src/GuitarProWizard.Core/Building/OptionalContentFilter.cs:53-88 (FilterBeat) clears Lyrics, ChordId, Dynamics, Crescendo and the techniques; Beat.Text is not touched there, and nothing in the Building and Batch folders of the Core clears it.src/GuitarProWizard.Core/Settings/WizardSettings.cs:233-240 (KeepSettings) has five switches and none for texts. The preset: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:151-158. Promises: src/GuitarProWizard.Core/Settings/PresetGuide.cs:61 ('just the notes') and src/GuitarProWizard.Core/Settings/ResultSentences.cs:158 ('the new files keep the notes only.'). Counted from the text of each beat in all songs, empty texts not counted. The known R1-C01-014 is about playing techniques that are left (tapping, fades, slurs), not about texts; R7-H09-004 is about harmonics.",
+      "how_to_see": "Run 'Whole songs, plain notes only' on 'Guns N' Roses - Locomotive (ver 5 by alex-1025).gp5' and open the new file: its 373 texts above the notes are still there.",
+      "root_cause": "The preset switches off every 'Keep' switch there is, but texts never got one.",
+      "fix": "Add KeepSettings.Texts (on by default, so saved settings and other presets stay as they are), a row 'Texts' on the Notation page ('Keep the texts above the notes.'), clear Beat.Text in OptionalContentFilter.FilterBeat when it is off, switch it off in the preset, and name texts in the Result sentence and in the preset's description. Tests: OptionalContentFilterTests with a text on a note and on a rest; the preset test checks that no beat of the new file has a text; ResultSentencesTests: 'keep the notes only' appears only when texts are off too.",
+      "open_task": null,
+      "question": {
+        "text": "How should the texts above the notes be left out?",
+        "options": [
+          "A switch 'Texts' of its own on the Notation page, off in the preset 'plain notes only'",
+          "Together with the switch 'Section markers'",
+          "Leave the texts in and change the two sentences"
+        ],
+        "chosen": "A switch 'Texts' of its own on the Notation page, off in the preset 'plain notes only'",
+        "why": "The preset should do what its name says, and someone who removes section names may still want the hints to the player.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R7-H02-004",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The words at 'Every N beats' are wrong twice: bars with a rest left over are not cut, and a note held over the bar line is cut",
+      "problem": "The page says 'Cut every bar into pieces of a few beats' and 'a held note is never cut', and the Result sentence says 'every bar is cut into pieces of 3 beats.' With 3 beats a normal 4/4 bar is not cut at all, because the fourth beat would be left over: every part is a whole bar. With 2 beats every 3/4 bar stays whole; in the folder that is 12,685 bars in 390 songs. Nothing says so, although other cuts that are left out are reported. The second promise is wrong at the bar line: every part ends there, so a note that is held into the next bar stops, and the next part strikes it again. 1,135 of the 1,162 songs have such notes.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:241 (caption), src/GuitarProWizard.Core/Settings/ResultSentences.cs:44 (Split), src/GuitarProWizard.Core/Batch/RunSizeNotices.cs:77 (HeldNoteLine: 'Held notes are never cut'). src/GuitarProWizard.Core/Building/BeatChunker.cs, ChooseCuts: the loop runs only while a whole piece still follows ('barTicks - cut >= chunkTicks'), so 4 beats cut every 3 and 3 beats cut every 2 give no cut; leftOutCuts is not raised, so there is no warning. This is on purpose (commit c3ff58c6; tests/GuitarProWizard.Tests/Building/BeatChunkerTests.cs, Cut_ThreeBeatsInFourFour_LastBeatJoinsThePartBeforeIt), only the words do not say it. Bar line: src/GuitarProWizard.Core/Building/PartFixer.cs:114-150 (DropTiesWithoutTheirNote) takes the tie off the first note of a part, so it becomes a new note. tests/GuitarProWizard.Tests/Settings/ResultSentencesTests.cs:26 pins the sentence for 2 beats. The known R7-H09-005 adds a sentence about notes held over a beat to the preset descriptions; it does not name left-over beats or the bar line, nor these three places.",
+      "how_to_see": "All settings, Split, 'Every 3 beats', Preview on any song in 4/4: every part is one whole bar, while the Result line says that every bar is cut into pieces of 3 beats.",
+      "root_cause": "The sentences describe the wish, not the two rules of the code (no short last piece, every part ends at the bar line).",
+      "fix": "Words only. Caption: 'Cuts bars into pieces of a few beats, for short practice parts. A beat is a quarter note (a dotted quarter in 6/8, 9/8 and 12/8). Beats left over at the end of a bar stay with the piece before them, so a 3/4 bar is not cut into 2 beats. Inside a bar a held note is never cut; at a bar line every part ends.' Result sentence: 'bars are cut into pieces of 2 beats; beats left over stay with the piece before them.' Notice: 'Held notes inside a bar are not cut: ...'. Use the same words in the preset descriptions when R7-H09-005 is built. Tests: ResultSentencesTests with the new sentence; AcrossSongs and run notice tests that hold the old words.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H02-005",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Verify files' says that bars, tracks and notes of each new file are counted, but that is done only for Guitar Pro files",
+      "problem": "The setting says 'Re-open and count bars, tracks and notes of each new file'. For a MIDI file ScoreShaper only checks that it can be opened and has a track, for MusicXML that it holds as many instruments as the song, for a text tab only that it is not empty, and for a PDF the number of pages. Someone who makes only MIDI files or text tabs trusts a count of the notes that never takes place.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:821 (row 'Verify files'). src/GuitarProWizard.Core/Batch/PartWriter.cs:186 calls OutputValidator.CheckMidi for MIDI and CheckGuitarPro for Guitar Pro; lines 211, 218 and 239 use CheckTextTab, CheckMusicXml and CheckPdf. src/GuitarProWizard.Core/Validation/OutputValidator.cs: only CheckGuitarPro calls CompareCounts (bars, tracks, notes); CheckMidi ends with 'has any track', CheckTextTab with 'length is not 0', CheckMusicXml compares the number of parts, CheckPdf the pages. docs/manual/guide.md:2328 describes the checks per kind of file, so the setting contradicts the guide.",
+      "how_to_see": "All settings, Output, read the row 'Verify files' with 'Save as' set to MIDI or text tab.",
+      "root_cause": "The words date from the check of Guitar Pro files and were not changed when other kinds of files were added.",
+      "fix": "Change the words of the row: 'Opens each new file again and checks it: bars, tracks and notes in Guitar Pro files, readable and complete in the others. A file that fails the check is deleted and reported.' Test: the text of the row, if the settings texts are tested; no change in code.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H02-006",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The preset 'Whole songs, repeat signs written out' says the song then plays straight through, but D.C. and D.S. jumps stay and play the written-out repeats again",
+      "problem": "The description says 'Writes repeat signs out as plain bars, so the song plays straight through.' Signs such as D.S. al Coda stay in the new song, so it still jumps back; 18 songs of the folder have such a jump. After the jump the new song is also longer than the original: the original plays a repeat only once after going back, but in the new song the repeat is now plain bars that all come again. 'Angra - Temple Of Hate' gets 4 bars more this way (bars 89 to 92). The report has a line that the jumps are not written out, but the preset's own description says the opposite, and nothing tells of the extra bars.",
+      "proof": "src/GuitarProWizard.Core/Settings/PresetGuide.cs:60 (description). src/GuitarProWizard.Core/Building/RepeatWriter.cs:27-39 (WriteOut) builds the bars in the order of ExpandOrder, which follows repeats and endings only, and adds the warning 'D.C./D.S./Coda jumps are not written out.' when the song has jumps (line 35); the signs stay on the bars. The setting's own row says it rightly (src/GuitarProWizard.App/SettingsPage.xaml:319). alphaTab's MidiPlaybackController (lines 150 to 154) takes no repeats after a jump. Temple Of Hate: Segno on 73, repeat of 89-92 x2, To Coda on 94, D.S. al Coda on 173. Worked through with a copy of both methods, the original plays 89-92 twice, and once more after the D.S.; the written-out song plays them twice both times, 239 bars instead of 235. R5-U04-001 names this effect only as a reason against another way to repair Play; R2-B12-004 is about parts that hold a jump and keeps the jumps of a whole song.",
+      "how_to_see": "Run the preset on 'Angra - Temple Of Hate.gp' and play the new file: after bar 173 of the original it goes back to the Segno, and the repeated part comes twice again.",
+      "root_cause": "The description leaves out the jumps, and the written-out bars are not matched with the way the player treats repeats after a jump.",
+      "fix": "Change the description to 'Writes repeat signs and endings out as plain bars. D.C., D.S. and Coda jumps stay as signs; after such a jump the written-out repeats are played again.' and let the warning of RepeatWriter say the second sentence too when a written-out repeat lies between the place the jump goes to and the jump. Writing the jumps out as well is a wish and not needed for this. Tests: the text of the preset; a song with Segno, a repeat and a D.S. gives the longer warning, a song with the repeat behind the D.S. gives the short one.",
+      "open_task": null
+    }
+  ]
+}

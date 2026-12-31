@@ -1,0 +1,31 @@
+{
+  "id": "U03",
+  "round": "r3",
+  "verdicts": {
+    "R3-U03-001": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:251 (SectionName) returns the text and uses the letter only when the text is blank, and :51 switches off alphaTab's own marker, which would write '[A] Warm-up' (MarkerEffectInfo.CreateNewGlyph). The Editor page (src/GuitarProWizard.Core/Editing/EditorPage.cs:229), the overview strip and the Details panel show both. No owner decision, guide sentence or test asks for the name alone, and no kept finding names it."
+    },
+    "R3-U03-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/EditorExport.cs:192-196 and :209 build the name from song and part only, although the chosen bars are a parameter there, and src/GuitarProWizard.Core/Editing/SongParts.cs:220 prints no bars in the heading. The guide (docs/manual/guide.md:680) promises only that a taken name gets a number, so nothing is broken: it is friction, and Low is right. The number for a taken name stays as the test pins it."
+    },
+    "R3-U03-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/SectionTool.cs:263 (Run) makes a move only when the cursor's bar has a marker; else SetSectionCommand runs without movedFrom, and its Check (:191-202) refuses only an identical marker, so the old marker of the typed bar is written over. Only the undo name 'Change section ...' tells it. The refusal test (tests/GuitarProWizard.Tests/Editing/Stage2/SectionTests.cs:139) covers the move only. The fix belongs in Run, as written: the command itself must still change a bar's own marker."
+    },
+    "R3-U03-004": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/SongCompare.cs:26 leaves out 'by pitch or length', which the other branch has at :27, and WhatDiffers (:119) sees only start, length and pitch. src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs:44 shows the sentence with nothing added. The fix of R2-U08-003 (held and struck notes) does not touch the sentence, so it is no duplicate. The test at tests/GuitarProWizard.Tests/Editing/SongCompareTests.cs:49 holds the old words and changes with it."
+    },
+    "R3-U03-005": {
+      "verdict": "changed",
+      "title": "Fingerings, barre lines, the sustain pedal and some later marks vanish in a MusicXML file, and neither the notice nor the guide names them",
+      "problem": "The teacher writes fingerings and barre lines for the pupils and sends the song as MusicXML to one who uses another program. None of these marks is in the file. The notice after saving, which should name what is left out, does not mention them, and the guide's list of what a MusicXML file does not carry does not either. The same goes for the sustain pedal, the flamenco marks (golpe, rasgueado), wah, fade out and volume swell.",
+      "proof": "No line of src/GuitarProWizard.Core/Export/MusicXmlNotes.cs, src/GuitarProWizard.Core/Export/MusicXmlPart.cs or src/GuitarProWizard.Core/Export/MusicXmlWriter.cs reads LeftHandFinger, RightHandFinger, BarreShape, Golpe, Rasgueado, WahPedal or SustainPedals, so they are neither written nor counted. CountLeftOut (src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:328) is the only place that counts marks of notes and beats; of the fades it counts beat.FadeIn only (:355), which alphaTab answers with true for FadeType.FadeIn alone. docs/manual/guide.md:684 lists the marks that are left out, without these, and ends with 'a notice names each of these that the song had, with how many'. The number of the string itself is not lost: src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:239 writes it for each note of a stringed track; only the wish to show it in a circle is not in the file. R1-C04-004 is the same gap for lyrics, chord names, texts, dynamics, sections and jumps; its list does not name these marks.",
+      "fix": "Build it with R1-C04-004: in CountLeftOut also count 'fingering' (left and right hand), and for the beat 'barre line', 'golpe', 'rasgueado', 'wah', 'fade out' and 'volume swell'; count the pedal marks of each bar as 'sustain pedal'. Do not count the string number: the file holds it. Add the same names to the list in docs/manual/guide.md:684. Test: a song with one of each gives a notice with every name and its count.",
+      "why": "True for fingerings and barre lines, and the fix of R1-C04-004 does not cover them, so it is no duplicate. But string numbers are in the file (src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:239), so that part is taken out; the sustain pedal, fade out and volume swell have the same gap and are added."
+    }
+  },
+  "extra": []
+}

@@ -1,0 +1,21 @@
+{
+  "id": "U02",
+  "round": "r17",
+  "verdicts": {},
+  "extra": [
+    {
+      "id": "R17-VU02-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The piano roll shows bars marked 'repeat the previous bar' as empty, although they play",
+      "problem": "Guitar Pro songs can have a percent sign that means 'play the bar before again'. In the score you see the sign. In the piano roll such a bar is simply empty, also for the faint notes of the other tracks, while Play lets you hear music there. A drum or rhythm track of such a song looks silent for long stretches, and nothing says that these bars repeat the one before. A user who thinks that notes are missing draws them in again. The sign stands in 11 of the 1,162 songs, in 1,615 bars, 327 of them in 'Dream Theater - The Mirror'.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollModel.cs:135-148 (ReadBar) reads only the notes of staff.Bars[bar] itself (:139). A bar with the sign has no notes of its own (alphaTab Bar.SimileMark); src/GuitarProWizard.Core/Building/SimileWriter.cs:19 (PlayedBar) gives the bar that is really played, and src/GuitarProWizard.Core/Music/MusicReader.cs:46 uses it. src/GuitarProWizard.Core/Editing/PianoRoll/RollOtherTracks.cs:53 builds the notes of the other tracks with the same RollModel. No file of the Editor or of the App project names the sign. docs/manual/guide.md:1607 says that the roll shows the notes of the active track. Counted with an own reader of score.gpif: 11 songs, 1,615 bars. Neighbours that do not cover it: R10-L14-006 (SS-QB10-C09-C02) repairs only the overview strip, R7-VU08-001 (SS-QB7-C05-B05) only what happens when notes are written into such a bar; none of the kept findings about the sign names what the roll shows.",
+      "how_to_see": "Open 'Dream Theater - The Mirror', go to a bar with the percent sign and switch to the piano roll: the bar is empty, but Play sounds there.",
+      "root_cause": "The roll reads the written bar, not the played one.",
+      "fix": "In RollModel.ReadBar: when SimileWriter.PlayedBar(staff.Bars[bar]) is another bar, read the notes of that bar with the start of the marked bar, and make every one of them faint (RollNote.Of with a voice number that no note has, as RollOtherTracks does with NoEditedVoice). Faint notes are drawn already and are left out by the hit test, the selection, the velocity lane and every edit, so nothing else changes. RebuildBars must also read again the marked bars that follow a changed bar, as long as they play it. Drawing a note into such a bar stays the matter of R7-VU08-001 (SS-QB7-C05-B05); build this after it. One sentence in the piano roll part of docs/manual/guide.md: 'A bar that repeats the bar before shows its notes faintly.' Tests for RollModel: notes, sign, sign gives faint notes at the right ticks in bars 2 and 3; the two-bar sign; a sign in the first bar stays empty; a note changed in bar 1 changes bars 2 and 3 after RebuildBars; a faint note cannot be hit or selected.",
+      "open_task": null
+    }
+  ]
+}

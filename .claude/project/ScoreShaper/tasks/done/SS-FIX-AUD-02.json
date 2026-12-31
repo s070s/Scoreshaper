@@ -1,0 +1,453 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-FIX-AUD-02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1008.1412,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-11-20T06:02:21Z",
+      "last_error": null,
+      "resume_note": "review 3 Medium + 7 Low fixed 92bbdfa; M3 tested at helper level only"
+    },
+    "git": {
+      "base_commit": "13e6fad",
+      "completion_commit": "afa78a8",
+      "branch": "fix/aud-02-reading"
+    },
+    "timestamps": {
+      "created_at": "2026-11-20T05:35:25Z",
+      "updated_at": "2026-11-20T06:33:14Z",
+      "completed_at": "2026-11-20T06:33:14Z"
+    },
+    "done_date": "2026-11-20",
+    "done_commit": "afa78a8"
+  },
+  "task": {
+    "title": "Reading songs: cut-short MIDI, plain failure reasons, correct .gp zips",
+    "objective": "Fix the 7 audit findings about reading MIDI and score files, failure texts, written .gp containers listed in C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SUMMARY.md (batch SS-FIX-AUD-02): AUD-13-01; AUD-13-07; AUD-02-13, AUD-08-05, AUD-13-03, AUD-13-11; AUD-13-08; AUD-13-09; AUD-13-13; AUD-13-10. Each is proven by its test or live check.",
+    "source": {
+      "type": "specification",
+      "reference": "C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SUMMARY.md section 6 (SS-FIX-AUD-02); reports SS-AUD-02, SS-AUD-08, SS-AUD-13 in the same folder"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 1.2.0 is built and live on Gumroad (EUR 15) and itch.io (USD 19), with a free Demo edition (10 saved songs per run). The stores have been live since 2026-10-07 and after three weeks had about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiFileReader.cs",
+        "purpose": "Cut-short check, track names, .rmi wrapper"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs",
+        "purpose": "Track names from the instrument and channel"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "Plain failure reasons, fret and pitch range warning"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/NestingGuard.cs",
+        "purpose": "Plain reason"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/SourceScanner.cs",
+        "purpose": "Count the files that are not read"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "ReadSong failure mapping (about lines 78, 166) only"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/RunLog.cs",
+        "purpose": "No stack traces in log.txt"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "purpose": "Not-read sentence in the notice only"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Validation/OutputValidator.cs",
+        "purpose": "Fret and pitch warning"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+        "purpose": "Repack .gp entries with correct CRC-32"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Midi/MidiImportTests.cs",
+        "purpose": "Red-first cut-short MIDI test"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/RobustnessTests.cs",
+        "purpose": "Plain sentence per damaged file"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Loading/LoadFixTests.cs",
+        "purpose": "CRC and fret tests"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "AUD-13-01 (Critical, reports: High): A MIDI file that was cut short (half download, full disk) is read leniently and saved as \"Done\" with no warning. In the test half of the bass and the whole piano track were missing. Fix: Keep the lenient reading but compare each track's stated length with the bytes really there, and add the warning \"This MIDI file ends early (1,832 of about 3,000 bytes): the end of the song may be missing.\" so Notes and report.csv show it; the amber \"Done, check\" status comes from SS-FIX-AUD-05. Whether such files should fail is owner question Q24."
+      },
+      {
+        "id": "FR-002",
+        "description": "AUD-13-07 (Medium): Files that are not read are never mentioned (.xml is off by default, hidden files, ~$ files, other types). Fix: Say once in the log and the notice: \"Found 13 song files. Not read: 2 .xml files (tick .xml under File types to read them), 1 hidden file, 5 files of other types.\"; the \"No song files were found\" text lists the kinds that can be read."
+      },
+      {
+        "id": "FR-003",
+        "description": "AUD-02-13, AUD-08-05, AUD-13-03, AUD-13-11 (Medium, reports: Medium/Low): Failure texts are the file library's sentences (\"No compatible importer found for file\", \"Index was out of range\"), some give a wrong reason, none says what to do, and log.txt holds stack traces with developer paths. Fix: One mapping to about eight plain sentences with a next step (empty, not a song file, cut short, damaged, password-protected, unsupported kind of MIDI, in use by another program, too big), one capitalised style without the repeated prefix; the raw text and stack trace go to the problem-logs folder and a \"details\" column, not into log.txt."
+      },
+      {
+        "id": "FR-004",
+        "description": "AUD-13-08 (Medium): Every .gp the app writes has wrong checksums inside its zip container; 7-Zip and unzip report \"bad CRC\" on the file the buyer paid for (Guitar Pro itself not tested). Fix: Repack the entries with the .NET zip classes after alphaTab has written them, so every stored checksum is right; the note-by-note check stays as it is."
+      },
+      {
+        "id": "FR-005",
+        "description": "AUD-13-09 (Medium): MIDI tracks come out with identical names (\"Keys (track 1)\" four times), so the Tracks tab cannot pick one by name. Fix: Use the MIDI track name, else the General MIDI instrument name and the channel (\"Electric Bass (finger), channel 3\"); the family word stays for the rules."
+      },
+      {
+        "id": "FR-006",
+        "description": "AUD-13-13 (Low): .cap, .rmi, .ptb, .tg and .mscz get no answer. Fix: Name the kinds that can be read in the \"No song files were found\" text (with AUD-13-07) and read RIFF-wrapped MIDI (.rmi) by skipping its 20-byte header."
+      },
+      {
+        "id": "FR-007",
+        "description": "AUD-13-10 (Low): Fret 99 on a 6-string guitar is written to the .gp without a word. Fix: Warn when a fret is above the track's fret count or a pitch is outside 0-127."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Owner rules stay (SPEC.md section 6): key rule C/Am, a note that cannot be played fails the song and nothing is written, the Start tab stays at 3 steps, the Demo stays a separate build with 10 saved songs per run, no code signing, no licence check."
+      },
+      {
+        "id": "BR-002",
+        "description": "No layout change (moving, adding or removing an area, tab, column or window part): those wait for SS-OWN-AUD-QUESTIONS."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "AUD-13-01: Keep the lenient reading but compare each track's stated length with the bytes really there, and add the warning \"This MIDI file ends early (1,832 of about 3,000 bytes): the end of the song may be missing.\" so Notes and report.csv show it; the amber \"Done, check\" status comes from SS-FIX-AUD-05. Whether such files should fail is owner question Q24.",
+        "AUD-13-07: Say once in the log and the notice: \"Found 13 song files. Not read: 2 .xml files (tick .xml under File types to read them), 1 hidden file, 5 files of other types.\"; the \"No song files were found\" text lists the kinds that can be read.",
+        "AUD-02-13, AUD-08-05, AUD-13-03, AUD-13-11: One mapping to about eight plain sentences with a next step (empty, not a song file, cut short, damaged, password-protected, unsupported kind of MIDI, in use by another program, too big), one capitalised style without the repeated prefix; the raw text and stack trace go to the problem-logs folder and a \"details\" column, not into log.txt.",
+        "AUD-13-08: Repack the entries with the .NET zip classes after alphaTab has written them, so every stored checksum is right; the note-by-note check stays as it is.",
+        "AUD-13-09: Use the MIDI track name, else the General MIDI instrument name and the channel (\"Electric Bass (finger), channel 3\"); the family word stays for the rules.",
+        "AUD-13-13: Name the kinds that can be read in the \"No song files were found\" text (with AUD-13-07) and read RIFF-wrapped MIDI (.rmi) by skipping its 20-byte header.",
+        "AUD-13-10: Warn when a fret is above the track's fret count or a pitch is outside 0-127."
+      ],
+      "out_of_scope": [
+        "Findings of other batches and the owner questions (SUMMARY.md section 7)",
+        "Version number, CHANGELOG, zips and store images (SS-AUD-REL)",
+        "Store pages (owner checklist)"
+      ]
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 17, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Read each finding's row in SUMMARY.md section 5 and its section in the report (SS-AUD-02, SS-AUD-08, SS-AUD-13, C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/); the reports give steps to reproduce and the code lines.",
+      "Tests cover the Core library (tests/GuitarProWizard.Tests, xUnit): write the test first and see it fail, then fix. Window changes are checked live on a Debug build through UI Automation (skill terminator-desktop); Demo checks use a Debug build with -p:Edition=Demo.",
+      "New shown texts follow the term table of SS-AUD-12 section 4 (save folder, repeats, copies, Done, US spelling \"practice\") and plain English; a doctor's office is never called a practice.",
+      "Shared files: change only the part named in Files. src/GuitarProWizard.Core/Batch/SongProcessor.cs (also SS-FIX-AUD-01, SS-FIX-AUD-05, SS-FIX-AUD-08, SS-FIX-AUD-20); src/GuitarProWizard.Core/Batch/RunLog.cs (also SS-FIX-AUD-20); src/GuitarProWizard.Core/Batch/BatchProcessor.cs (also SS-FIX-AUD-05, SS-FIX-AUD-06, SS-FIX-AUD-10, SS-FIX-AUD-20). Batches run one after another in task order."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "AUD-13-01: xUnit, red first (Midi/MidiImportTests.cs): a type 1 MIDI cut at 60 % of its bytes loads with a warning that names the missing bytes; the intact file has no warning.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-002"
+      ],
+      "description": "AUD-13-07: xUnit (RobustnessTests.cs): a folder with .xml, hidden and .txt files reports the not-read counts.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-003"
+      ],
+      "description": "AUD-02-13, AUD-08-05, AUD-13-03, AUD-13-11: xUnit, red first (RobustnessTests.cs): an empty file, a cut .gp, random bytes and a text file named .mid each get their plain sentence; log.txt has no stack trace.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-004"
+      ],
+      "description": "AUD-13-08: xUnit, red first (a new test in Loading/LoadFixTests.cs): every entry of a written .gp has a CRC-32 equal to its content's.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-005",
+      "requirement_ids": [
+        "FR-005"
+      ],
+      "description": "AUD-13-09: xUnit (Midi/MidiImportTests.cs): a type 0 file with 6 channels gives 6 different names.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-006",
+      "requirement_ids": [
+        "FR-006"
+      ],
+      "description": "AUD-13-13: xUnit (Midi/MidiImportTests.cs): an .rmi wrapper of a test MIDI loads.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-007",
+      "requirement_ids": [
+        "FR-007"
+      ],
+      "description": "AUD-13-10: xUnit (Loading/LoadFixTests.cs): an alphaTex song with fret 99 gets the warning.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-008",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "FR-007"
+      ],
+      "description": "dotnet build passes with no warnings and dotnet test passes; the new tests failed before the fix.",
+      "verification_method": "build"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests --filter \"FullyQualifiedName~GuitarProWizard.Tests.Midi|FullyQualifiedName~GuitarProWizard.Tests.RobustnessTests|FullyQualifiedName~GuitarProWizard.Tests.Loading\"",
+        "purpose": "Scoped tests of this batch: the new tests fail before the fix and pass after it",
+        "required": true
+      },
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

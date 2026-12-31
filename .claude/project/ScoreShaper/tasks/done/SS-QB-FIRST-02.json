@@ -1,0 +1,337 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-FIRST-02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.7701223942856,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T12:58:17Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": "5ff7ac3c",
+      "completion_commit": "89fadfca",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:24Z",
+      "updated_at": "2026-12-24T14:31:14Z",
+      "completed_at": "2026-12-24T14:31:14Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "89fadfca"
+  },
+  "task": {
+    "title": "Fix R1-C05-001: Undoing several steps does not give the song back: values stay changed, undone frets return, and a bar can end up with a beat too many",
+    "objective": "R1-C05-001: One fix in BeatSnapshot.Restore, which cures (A), (B) and (C). Take keeps, beside the copy, the original Beat, its original Note objects in order and its original Automation objects. Restore puts the ORIGINAL beat back at its index (never writes into whatever beat stands at that index now, because beats may have been added or moved) and gives it the saved content: every settable property from a fresh copy (one reflection helper; the only state without a setter are the two note lookups, which are cleared and filled again by AddNote), the original notes with their saved properties, ids and NotePerformances, and the original automations with their saved values. Links between beats and notes are then rebuilt by BarRules.Finish as today. If that helper is not wanted, two changes are needed, and either one alone leaves half of the problem: commands of (A) and (C) store BeatPosition plus note or automation index and look the object up on undo, AND commands of (B) store copies of every beat they keep, as PickupBarCommand does (src/GuitarProWizard.Core/Editing/PickupTool.cs:82). Test in UndoTests, for every case of AllCases: apply the case, apply SetFretCommand on a beat it touched, undo both, and compare saved bytes, beat count per voice, NotePerformances and drum numbers with the start; the same with the order reversed, with Withdraw in place of the second undo, and then redo both.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C05-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BeatSnapshot.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HumanizeCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/VelocityCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RemoveOverlapCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/KeyswitchCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/FingeringCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/KitMap.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordNameTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordCommands.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C05-001 (critical, data-loss): One undo works, but a chain of undos does not. After you change the loudness of a note and then its fret, two undos bring the fret back but not the loudness, although the undo list is empty and the song counts as unchanged. The same happens to drum sounds, fingering, chord names, lyrics, exact timing and length. After a length change that pushed the music on, undoing a later fret change and then the push brings the later fret back, so the song has a wrong note. It is enough to open a tool window that shows its change in the music and press Cancel between the two. Fix: One fix in BeatSnapshot.Restore, which cures (A), (B) and (C). Take keeps, beside the copy, the original Beat, its original Note objects in order and its original Automation objects. Restore puts the ORIGINAL beat back at its index (never writes into whatever beat stands at that index now, because beats may have been added or moved) and gives it the saved content: every settable property from a fresh copy (one reflection helper; the only state without a setter are the two note lookups, which are cleared and filled again by AddNote), the original notes with their saved properties, ids and NotePerformances, and the original automations with their saved values. Links between beats and notes are then rebuilt by BarRules.Finish as today. If that helper is not wanted, two changes are needed, and either one alone leaves half of the problem: commands of (A) and (C) store BeatPosition plus note or automation index and look the object up on undo, AND commands of (B) store copies of every beat they keep, as PickupBarCommand does (src/GuitarProWizard.Core/Editing/PickupTool.cs:82). Test in UndoTests, for every case of AllCases: apply the case, apply SetFretCommand on a beat it touched, undo both, and compare saved bytes, beat count per voice, NotePerformances and drum numbers with the start; the same with the order reversed, with Withdraw in place of the second undo, and then redo both."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C05-001: One fix in BeatSnapshot.Restore, which cures (A), (B) and (C). Take keeps, beside the copy, the original Beat, its original Note objects in order and its original Automation objects. Restore puts the ORIGINAL beat back at its index (never writes into whatever beat stands at that index now, because beats may have been added or moved) and gives it the saved content: every settable property from a fresh copy (one reflection helper; the only state without a setter are the two note lookups, which are cleared and filled again by AddNote), the original notes with their saved properties, ids and NotePerformances, and the original automations with their saved values. Links between beats and notes are then rebuilt by BarRules.Finish as today. If that helper is not wanted, two changes are needed, and either one alone leaves half of the problem: commands of (A) and (C) store BeatPosition plus note or automation index and look the object up on undo, AND commands of (B) store copies of every beat they keep, as PickupBarCommand does (src/GuitarProWizard.Core/Editing/PickupTool.cs:82). Test in UndoTests, for every case of AllCases: apply the case, apply SetFretCommand on a beat it touched, undo both, and compare saved bytes, beat count per voice, NotePerformances and drum numbers with the start; the same with the order reversed, with Withdraw in place of the second undo, and then redo both."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Which plan counts: Build the first way of the requirement: BeatSnapshot.Restore puts the original beat, notes and automations back and gives them their saved values with the reflection helper. The older sentence that forbids to write the saved content back into the old objects is about the copy code of alphaTab and does not count here. No command is changed to look its notes up by place, and no command keeps copies of its own. All commands the older plans name are cases of the sweep test.",
+      "Root cause R1-C05-001: Undo steps remember Beat, Note and Automation objects, while BeatSnapshot.Restore replaces those objects with copies.",
+      "Proof R1-C05-001: BeatSnapshot.Restore puts NEW copies of beat, notes and automations into the voice (src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:58), so every object an older undo step still holds is no longer in the song. It shows in three ways. (A) Steps that write old values into the objects they kept do nothing on undo: PerformanceChanges (src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:66; Humanize, Randomize, Quantize, Change durations, Remove overlap, Swing, Groove, Clear exact playback, Bend, Bend ramp, roll curves), VelocityCommand (src/GuitarProWizard.Core/Editing/VelocityCommands.cs:88), RemoveOverlapCommand let ring (src/GuitarProWizard.Core/Editing/RemoveOverlapCommand.cs:61), SetKeyswitchesCommand (src/GuitarProWizard.Core/Editing/KeyswitchCommands.cs:106), FingeringCommand (src/GuitarProWizard.Core/Editing/FingeringCommand.cs:121), RemapDrumsCommand (src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs:61), SetKitMapCommand (src/GuitarProWizard.Core/Editing/KitMap.cs:227), chord names (src/GuitarProWizard.Core/Editing/ChordNameTool.cs:100, src/GuitarProWizard.Core/Editing/ChordNameTool.cs:380, src/GuitarProWizard.Core/Editing/ChordCommands.cs:379, src/GuitarProWizard.Core/Editing/TuningCommands.cs:281), lyrics (src/GuitarProWizard.Core/Editing/Lyrics.cs:259), rit. text (src/GuitarProWizard.Core/Editing/TempoRamp.cs:96), sound changes (src/GuitarProWizard.Core/Editing/TrackCommands.cs:365, src/GuitarProWizard.Core/Editing/TrackCommands.cs:468, src/GuitarProWizard.Core/Editing/TrackCommands.cs:574, src/GuitarProWizard.Core/Editing/TrackCommands.cs:621). (B) Steps that keep the original beats and put them back bring a later, already undone change back with them: VoiceFlow (src/GuitarProWizard.Core/Editing/VoiceFlow.cs:130 and src/GuitarProWizard.Core/Editing/VoiceFlow.cs:161; only beats with a new length are also copied, src/GuitarProWizard.Core/Editing/VoiceFlow.cs:379), Copy voice (src/GuitarProWizard.Core/Editing/CopyVoiceCommand.cs:83), Move to voice (src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:161), Join and Split bar (src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:46), Time signature (src/GuitarProWizard.Core/Editing/BarCommands.cs:512). (C) Steps that take their own new beat out by object do not find it: Add grace note (src/GuitarProWizard.Core/Editing/GraceNoteCommand.cs:96) and Flam (src/GuitarProWizard.Core/Editing/FlamCommand.cs:47). Four quarters, a grace note on the second, then another fret on the grace note, two undos: Remove finds nothing, the voice still has 5 beats, Restore writes the first 4, and the old last quarter stays as a fifth: the bar is one quarter too long. The history drops the step all the same and IsModified becomes false (src/GuitarProWizard.Core/Editing/EditHistory.cs:47). A cancelled tool window runs the same undo (src/GuitarProWizard.Core/Editing/ToolTrial.cs:92). DynamicCommand looks its beats up by position and is safe (src/GuitarProWizard.Core/Editing/DynamicCommand.cs:70). UndoTests undo one command only (tests/GuitarProWizard.Tests/Editing/UndoTests.cs:392) or a list of fret edits (tests/GuitarProWizard.Tests/Editing/UndoTests.cs:530).",
+      "The same fault, seen at another place (R1-C06-001); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: Undoing two steps brings back the first undone change after Join bars, Split bar, Copy voice, Move to voice and several other tools. src/GuitarProWizard.Core/Editing/NoteCommands.cs:45-47 (NoteCommand.Apply): an edit takes copies of the beat, then changes the beat object itself; :57-62 (Undo) calls snapshot.Restore. src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:43-60 (BeatSnapshot.Restore): puts the clean copies in the voice, so the original beat object stays outside the song with the change still in it. Commands that kept that original object put it back on their own undo: src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:37-48 (BarRebuild.SetBeats, KeepForUndo: 'var before = voice.Beats.ToList()'); src/GuitarProWizard.Core/Editing/CopyVoiceCommand.cs:54 and :83-85; src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:121 and :161-163; src/GuitarProWizard.Core/Editing/BarCommands.cs:489 and :512-518 (TimeSignatureCommand.oldVoices); src/GuitarProWizard.Core/Editing/FixBarLengthsCommand.cs:118 and :134-136; src/GuitarProWizard.Core/Editing/VoiceFlow.cs:27 (saved) and VoiceFlow.Undo (insert mode and longer notes). The same trap the other way round, where undo changes an object that is no longer in the song and so does nothing: src/GuitarProWizard.Core/Editing/KitMap.cs:193, :208 and SetKitMapCommand.Undo; src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs:16 and :57-63; src/GuitarProWizard.Core/Editing/TrackCommands.cs:361-365 (SetInstrumentCommand.Undo), :465-472 (ChangeSoundCommand.Undo), :570-574 and :619-621 (sound change at a bar). The authors know the trap: the comment at src/GuitarProWizard.Core/Editing/PickupTool.cs:82 says a later command's undo may swap the beats for copies, and only the pickup command was changed for it. tests/GuitarProWizard.Tests/Editing/UndoTests.cs undoes one command at a time; the only two-step test is APickup_ThenTwoStaves_UndoneStepByStep_GivesTheFirstSongBack in tests/GuitarProWizard.Tests/Editing/Stage3/Stage3PickupTests.cs. Its older plan: Give all these commands one way to remember beats: either let BeatSnapshot.Restore write the old values back into the same objects, which repairs every command at once, or store copies as PickupBarCommand does. For sound changes and drum hits, look the beat or note up again by its position on undo. Add one sweep test over every command: apply the command, run SetFretCommand on a beat it touched, undo twice, and compare the saved bytes with the start; then redo twice and compare too. Checker: True, and the same root cause as R1-C09-001 (and R1-C05-001): BeatSnapshot.Restore (src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:43-60) replaces the beat objects that other undo records still hold. This finding adds the other direction, which the kept finding must also cover: commands that put the live beats back on undo, so a later change that was undone returns. Places: src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:46 (Join bars, Split bar), src/GuitarProWizard.Core/Editing/CopyVoiceCommand.cs:85, src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:163, src/GuitarProWizard.Core/Editing/BarCommands.cs:512-518 (time signature), src/GuitarProWizard.Core/Editing/FixBarLengthsCommand.cs:136, src/GuitarProWizard.Core/Editing/VoiceFlow.cs:159-162. Looking an object up by its place does not help these: they need copies, as src/GuitarProWizard.Core/Editing/PickupTool.cs:83 and :109 do. Followed for Join bars: the joined voice holds the original beats, a fret edit changes one in place, the first undo swaps in a clean copy, the second undo fills the bars with the changed originals.",
+      "The same fault, seen at another place (R1-C09-001); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: Undo of velocity, humanize, lyrics, chord names, fingering, drum and sound changes does nothing after another edit or tool preview of the same notes. 1) src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:43 Restore() does not put the old beats back but new copies of them: src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:58 sets voice.Beats[index] = beat, a fresh Beat with fresh Notes. The usual note edits undo this way (src/GuitarProWizard.Core/Editing/NoteCommands.cs:59). 2) VelocityCommand keeps the Note objects themselves (src/GuitarProWizard.Core/Editing/VelocityCommands.cs:46) and its Undo writes the old values into those objects (src/GuitarProWizard.Core/Editing/VelocityCommands.cs:88). After step 1 these objects are no longer in the song; the song holds copies that carry the new velocity (BeatSnapshot.Copy copies the performance values, src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:63). So Undo changes nothing in the song. 3) The history removes the step anyway (src/GuitarProWizard.Core/Editing/EditHistory.cs:183) and IsModified is false again (src/GuitarProWizard.Core/Editing/EditHistory.cs:47). 4) The same pattern: src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:66, src/GuitarProWizard.Core/Editing/KeyswitchCommands.cs:106, src/GuitarProWizard.Core/Editing/Lyrics.cs:259, src/GuitarProWizard.Core/Editing/ChordNameTool.cs:100 and src/GuitarProWizard.Core/Editing/ChordNameTool.cs:380, src/GuitarProWizard.Core/Editing/ChordCommands.cs:379, src/GuitarProWizard.Core/Editing/FingeringCommand.cs:121, src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs:61, src/GuitarProWizard.Core/Editing/KitMap.cs:227 (the kit list goes back but the hits keep the new numbers, so they play other drums), src/GuitarProWizard.Core/Editing/TempoRamp.cs:96 (rit. or accel. stays), src/GuitarProWizard.Core/Editing/TrackCommands.cs:468, src/GuitarProWizard.Core/Editing/TrackCommands.cs:574 and src/GuitarProWizard.Core/Editing/TrackCommands.cs:621 (sound changes). 5) A tool preview is applied and withdrawn, which also runs Restore (src/GuitarProWizard.Core/Editing/ToolTrial.cs:92). 6) Tests: tests/GuitarProWizard.Tests/Editing/UndoTests.cs:392 undoes each command alone, and tests/GuitarProWizard.Tests/Editing/UndoTests.cs:530 walks back a list of fret edits only, so no test mixes the two kinds. Its older plan: Commands that keep Beat, Note or Automation objects for their undo must keep places instead: BeatPosition plus the index of the note in beat.Notes (or of the automation in beat.Automations), and look the object up again in Undo. The structure of the song is the same at Undo as after Apply, and alphaTab's copy keeps the order, so the place is exact; it also needs far less memory than a BeatSnapshot of a whole song. One small shared helper for all of them. A small command may instead take a BeatSnapshot, which is the rule already written at src/GuitarProWizard.Core/Editing/NotePerformance.cs:74. Do not try to write the saved content back into the old objects: alphaTab's copy code can only make new ones. Besides the commands named in the proof, change src/GuitarProWizard.Core/Editing/TuningCommands.cs:281 (chord boxes), src/GuitarProWizard.Core/Editing/TrackCommands.cs:365 (Change instrument) and src/GuitarProWizard.Core/Editing/BarCommands.cs:323 (automations around deleted bars), and check the automation lists of CopyVoiceCommand, MoveToVoiceCommand and MergeTracksAsVoicesCommand. Test in UndoTests: for every command of the sweep, Do(command), then Do and Undo of an edit of the same beats that uses BeatSnapshot, then Undo: the saved content and the exact MIDI values are as at the start; the same with Withdraw. Checker: True, and critical holds: the wrong values stay silently and the song counts as unchanged. BeatSnapshot.cs:48-58 puts new Beat and Note objects into the voice (alphaTab's BeatCloner makes a new Beat and new Notes and copies lyrics, chord id, text, automations, fingers and drum number), while VelocityCommands.cs:86-88 writes to the old Note, and the values live in a table keyed by that object (NotePerformance.cs:85). Velocity 80 to 30, fret edit, Ctrl+Z twice leaves 30. The tool preview is on by default (WizardSettings.cs:417), so Cancel in Transpose is enough. No test mixes the two kinds (UndoTests.cs:392 and :530). Only the fix is corrected and completed.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C05-001: (R8-J09-003; goes before the plan where the two differ) Build the first way of the requirement: BeatSnapshot.Restore puts the original beat, its original notes and its original automations back and gives them their saved values with the reflection helper. The sentence that forbids to write the saved content back into the old objects is about the copy code of alphaTab, which can only make new objects; the helper does not use it for that. With this way no command has to look its notes up by place and none has to keep copies of its own. The commands named under R1-C06-001 and R1-C09-001, also TuningCommands.cs:281, TrackCommands.cs:365 and BarCommands.cs:323, are cases for the sweep test, not places to rebuild.",
+      "R1-C05-001: (R18-VX21-002; goes before the plan where the two differ) The reflection helper leaves out: on a beat Voice, Notes, Automations, Index, Id, Style and the two computed properties TremoloSpeed and FadeIn (TremoloPicking and Fade hold their real values); on a note Beat, Index, Id and Style. Voice, index, ids, notes and automations are put back by hand as the task says, Style keeps the object the original has. In the sweep test SetFretCommand is only for tracks with strings: use AddDrumHitCommand or RemoveDrumHitCommand on drum tracks and SetPitchCommand on keyboard tracks. Two more cases: undo of a fret edit on a half note with a tremolo sign keeps the number of strokes, and on a beat with a fade out keeps the fade out. This is the first task a user notices: begin release/CHANGELOG.txt with the heading 2.11.0 (unreleased), under it groups as in 2.10.0; later tasks add their line there. The version in Directory.Build.props stays until SS-QB-PICTURES."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R1-C05-001 no longer happens. How to see it: Click a note, run Set velocity 40, then type another fret on that note. Press Ctrl+Z twice: the fret is back, the velocity still says 40 and the blue unsaved dot is gone. Second way: make a quarter a half so the music moves on, change the fret of a later note of that bar, press Ctrl+Z twice: the later note keeps the new fret. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~UndoTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

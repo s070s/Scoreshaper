@@ -1,0 +1,236 @@
+[
+ {
+  "id": "SS-QA-FIX-L11-C1",
+  "title": "Fix 4 language findings: QA-L11-014, QA-L11-020, QA-L11-022, QA-L11-023",
+  "objective": "QA-L11-014: Name the bar by its time signature (\"A 7/8 bar is not a whole number of beats\"); for the lead time show a note value (such as 1/64 = 60 ticks) or add \"(960 = one beat)\" to the label. QA-L11-020: Use full names: \"Note to keep\", \"Split at\", \"Pieces\" (Played again / Tied), \"Action\" for Keyswitch's \"Do\", \"Existing notes\" for Tuning's \"Notes\"; update guide lines 689-692, 794, 799. QA-L11-022: \"goes\" for one copy; singular note/chord; lower-case \"the\" after the semicolon; \"Bars 1 and 2 have no chord yet: the motif stays as written there.\"; \"The first selected bar has only rests.\"; \"Rename...\". QA-L11-023: Pass the song key's useFlats to the previews; list roots as \"A#/Bb\" or by the song's spelling.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-014, QA-L11-020, QA-L11-022, QA-L11-023)",
+  "fr": [
+   "QA-L11-014 (low, language): Polyrhythm says \"A bar of 3360 ticks is not a whole number of beats\" and \"5 notes in a bar of 3360 ticks cannot be written\"; Keyswitch asks for \"Lead time (ticks before the note)\" and its preview says \"120 ticks before the note\". Nothing in the app says what a tick is (960 to a quarter note). Fix: Name the bar by its time signature (\"A 7/8 bar is not a whole number of beats\"); for the lead time show a note value (such as 1/64 = 60 ticks) or add \"(960 = one beat)\" to the label.",
+   "QA-L11-020 (low, language): \"Keep the\" + \"Highest note\" and \"The pieces are\" + \"Attack again\" read as broken sentences (capital letter mid-sentence, \"are Attack again\"); \"Do\" and \"Notes\" say nothing on their own. Fix: Use full names: \"Note to keep\", \"Split at\", \"Pieces\" (Played again / Tied), \"Action\" for Keyswitch's \"Do\", \"Existing notes\" for Tuning's \"Notes\"; update guide lines 689-692, 794, 799.",
+   "QA-L11-022 (low, language): \"1 copy of the selection go straight after it\"; Polyrhythm \"1 notes go\"; Chord progression \"cannot be shared by 1 chords\"; Tuning \"(E2 A2 ...); The notes keep their sound\" (capital after a semicolon); Ostinato \"No chord before bar 1, bar 2: ...\"; Polymeter and Ostinato with an empty first bar say \"so there is nothing to save\" though nothing is being saved; the saved row says \"Rename…\" with one ellipsis character while the rest of the app writes \"...\". Fix: \"goes\" for one copy; singular note/chord; lower-case \"the\" after the semicolon; \"Bars 1 and 2 have no chord yet: the motif stays as written there.\"; \"The first selected bar has only rests.\"; \"Rename...\".",
+   "QA-L11-023 (low, language): The Chord progression and Ostinato previews always use sharps (A# D# G#) while the chord names written into the score follow the song's key (Bb Eb Ab); the root note lists offer only A#, D#, G#, so a guitarist looking for Bb or Eb has to translate. Fix: Pass the song key's useFlats to the previews; list roots as \"A#/Bb\" or by the song's spelling."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-014 no longer happens: Polyrhythm in a 7/8 bar with Span One beat; open Keyswitch. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L11-020 no longer happens: Open Soloize, Split Notes, Keyswitch and Tuning. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L11-022 no longer happens: Repeat Selected with Copies 1; Tuning dialog preview. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L11-023 no longer happens: In an F major song run Chord progression with I-IV-V in Bb: the preview says A#, the score says Bb. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-014: src/GuitarProWizard.Core/Editing/PolyrhythmTool.cs:165 and :172-173; KeyswitchTool.cs:53 and :118.",
+   "Proof QA-L11-020: src/GuitarProWizard.Core/Editing/SoloizeTool.cs:78; SplitNotesTool.cs:127, :129; KeyswitchTool.cs:51; TuningTool.cs:60.",
+   "Proof QA-L11-022: src/GuitarProWizard.Core/Editing/RepeatTool.cs:204; PolyrhythmTool.cs:106; ProgressionTool.cs:136; TuningTool.cs:141-144; OstinatoTool.cs:110-112; PatternCapture.cs:57 (used by OstinatoTool.BarMotif :121 and PolymeterTool :177); src/GuitarProWizard.App/ToolDialog.Saved.cs:23 versus ToolDialog.Chords.cs:126.",
+   "Proof QA-L11-023: src/GuitarProWizard.Core/Editing/ProgressionTool.cs:88 (ChordLabel.Name(..., false)) versus :158 (useFlats); OstinatoTool.cs:79; ScaleRemapTool.cs:32 (PitchClassName(root, false)).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PolyrhythmTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/SoloizeTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RepeatTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.Saved.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ProgressionTool.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PolyrhythmToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SoloizeToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RepeatToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ProgressionToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-017",
+  "title": "Fix QA-L11-017: Setting names carry programmer notes in brackets",
+  "objective": "QA-L11-017: Short names with the explanation in the preview or a tooltip; for Strings use a drop-down \"As now, 3, 4 ... 10\"; hide rows that do not apply (QA-L11-019) instead of saying \"not for the bar\".",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-017)",
+  "fr": [
+   "QA-L11-017 (low, ai-feel): Names such as \"Strings (0 = as now, else 3-10)\", \"Tuning (... none = as now)\", \"Pitch of a hit (not for the bar)\" and \"Rotation (Euclidean; steps later, negative = earlier)\" read like code comments. \"0 = as now\" and \"not for the bar\" are hard to understand; the guide already says \"Strings (as now, or 3 to 10)\". Fix: Short names with the explanation in the preview or a tooltip; for Strings use a drop-down \"As now, 3, 4 ... 10\"; hide rows that do not apply (QA-L11-019) instead of saying \"not for the bar\"."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-017 no longer happens: Open Tuning, Keyswitch and Polymeter. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-017: src/GuitarProWizard.Core/Editing/TuningTool.cs:57, :59; KeyswitchTool.cs:52; PolymeterTool.cs:47-49; RandomPatternTool.cs:50; OstinatoTool.cs:45.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TuningTool.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TuningToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-C3",
+  "title": "Fix 3 ux findings: QA-L11-019, QA-L11-024, QA-L11-025",
+  "objective": "QA-L11-019: Add ShownOnlyWhen(SourceKey, RandomSource) to the seed row and ShownOnlyWhen(SourceKey, EuclidSource, RandomSource) to the pitch and drum rows. QA-L11-024: Use \"Open a song first.\" when MenuBarState().HasSong is false. QA-L11-025: When the name exists, ask \"Replace the pattern X?\" with Replace and Cancel before saving.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-019, QA-L11-024, QA-L11-025)",
+  "fr": [
+   "QA-L11-019 (low, ux): The Seed row and its Roll button are always shown, but only the random rhythm uses them; pressing Roll with a Euclidean cycle changes nothing. The hit pitch row is also shown when the cycle comes from the first selected bar, where it is ignored. Fix: Add ShownOnlyWhen(SourceKey, RandomSource) to the seed row and ShownOnlyWhen(SourceKey, EuclidSource, RandomSource) to the pitch and drum rows.",
+   "QA-L11-024 (low, ux): Every greyed tool in the Find a tool list gives the same reason, \"Select some music first.\", also when the real reason is that no song is open, so the advice does not help. Fix: Use \"Open a song first.\" when MenuBarState().HasSong is false.",
+   "QA-L11-025 (low, ux): Typing or picking a name that is already saved and pressing Save (or OK with Save the selection as the pattern) replaces that pattern, tuning or map at once; Delete in the same row asks first. A user who meant to make a second preset loses the first one. Fix: When the name exists, ask \"Replace the pattern X?\" with Replace and Cancel before saving."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-019 no longer happens: Polymeter, Cycle comes from Euclidean rhythm, press Roll. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L11-024 no longer happens: Close the song, press Ctrl+Q, choose Tuning, Enter. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L11-025 no longer happens: Random Pattern, pick an existing name in Saved patterns, Save. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-019: src/GuitarProWizard.Core/Editing/PolymeterTool.cs:49 and :52 (no ShownOnlyWhen); :127 and :169 (only the Euclidean and random sources read them).",
+   "Proof QA-L11-024: src/GuitarProWizard.App/ViewModels/EditorViewModel.ToolFinder.cs:13 and :78 (fallback reason for every off tool); EditorTools.cs:55-56 (a tool is also off without a song).",
+   "Proof QA-L11-025: src/GuitarProWizard.Core/Editing/PatternLibraryStore.cs:52-70 (Save replaces a pattern of that name); src/GuitarProWizard.App/ToolDialog.Saved.cs:56 (no question) versus :81 (Delete asks).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PolymeterTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.ToolFinder.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PatternLibraryStore.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.Saved.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PolymeterToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PatternLibraryStoreTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L11-026",
+  "title": "Fix QA-L11-026: Guide group sections do not match the menu groups",
+  "objective": "QA-L11-026: List every line of each submenu in its guide table (the roll tools with a pointer to the roll chapter), fold \"Repeat\" into \"Bars and repeats\", and write \"Motif pattern\".",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-026)",
+  "fr": [
+   "QA-L11-026 (low, help): The guide says the Tools menu and the guide use the same groups, but its \"Bars and repeats\" and \"Drums and tracks\" sections say \"Neither has a dialog\" and list two tools each, while those submenus also hold Repeat Selected..., Bar time signature..., Insert bars..., Fill drum row..., Drum roll..., Move to track... and more; Repeat Selected and Repeat Last Tool sit under a separate \"Repeat\" heading although they are in Bars and repeats. The Ostinato text names a row \"Motif pattern name\" that the dialog calls \"Motif pattern\". Fix: List every line of each submenu in its guide table (the roll tools with a pointer to the roll chapter), fold \"Repeat\" into \"Bars and repeats\", and write \"Motif pattern\"."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-026 no longer happens: Compare Tools > Drums and tracks with the guide's Drums and tracks table. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-026: docs/manual/guide.md:414, :694-728, :766; src/GuitarProWizard.Core/Editing/EditorTools.cs:499-509, :1039-1100, :1136-1157; OstinatoTool.cs:41.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

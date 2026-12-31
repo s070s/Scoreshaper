@@ -1,0 +1,38 @@
+{
+ "id": "EXTRA",
+ "round": "r6",
+ "verdicts": {
+  "R6-VG01-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session in alphaTab: MusicXmlImporter.cs:3332 sets String to Tuning.Count - number + 1, so string 1 on a staff without tuning gives 0; Note.IsStringed is String >= 0 (Note.cs:81), so CalculateRealValue takes Fret + StringTuning (0 without tuning) in place of the pitch (Note.cs:700-725), and MidiFileGenerator reads brushInfo[String - 1] of an empty list because 0 <= 0. That real programs write a string number on a staff without tuning is likely, not seen."
+  },
+  "R6-VG12-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: MainViewModel.Practice.cs:71 returns ToPractice(strip) when there is no loop, and PracticeMarking.cs:102 (ToPractice) adds the count-in's length for every place but the very start, so the clicks at 0 are jumped over; the guide (lines 110-112) promises the clicks from the next Play without this exception. The comment 'the very start keeps its count-in' describes the code, no owner decision asks for silence at other places."
+  },
+  "R6-VG12-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: EditorTransport.CounterOf divides only the time by the speed and takes the tempo from RollPlayLine.TempoText(score, bar), which gets no speed; guide line 1219 says that both follow the speed list."
+  },
+  "R6-VG12-003": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: AudioFailures.LowSampleRate is used only in AudioAddonJob.DescribeReading (the text of a step on the working page), and AudioJobResult has no field for the sample rate, so the result page cannot say it."
+  },
+  "R6-VG14-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: EditorMenuBar.cs:509 says 'Follow', PianoRollViewModel.Play.cs:282 says 'Follow playback' for the same EditorAction.Follow."
+  },
+  "R6-VG14-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: ChordBoxWindowState.cs:177 returns 'Looks like: no chord I know', the only text of this kind; the old finding QA-L06-013 changed its sibling."
+  },
+  "R6-VG14-003": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: EditorView.xaml:73 and AudioView.xaml:148 have only DragOver and Drop, the look of the first card is set only by MainWindow.xaml.cs (OnSongsFolderDragEnter, ShowSongsFolderDrop)."
+  },
+  "R6-VU10-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: NormalizeFolder adds a backslash to a path that keeps its own at the top of a drive; checked with the same .NET calls on text only: 'E:\\' becomes 'E:\\\\', and 'E:\\Song\\' does not start with it. DragMidi.TargetPath and SettingsValidator.CheckFolders use this answer."
+  }
+ }
+}

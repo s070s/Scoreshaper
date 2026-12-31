@@ -1,0 +1,350 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C12-B03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.14323013075,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T11:50:19Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "e6c28253",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:27:52Z",
+      "updated_at": "2026-12-26T12:37:22Z",
+      "completed_at": "2026-12-26T12:37:22Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "e6c28253"
+  },
+  "task": {
+    "title": "Fix R5-VF20-001 + R5-F20-002: With an old Visual C++ package on the PC the Audio Add-on says that Windows blocked a file, and nothing tells the real reason",
+    "objective": "R5-VF20-001: In OnnxModel keep one list of the four files that onnxruntime.dll needs (vcruntime140.dll, vcruntime140_1.dll, msvcp140.dll, msvcp140_1.dll) and let HasVisualCppRuntime ask for all of them; RuntimeMissing then fits, because the 2015-2022 package brings all four and replaces the older one. Take the loader as a parameter so that it can be tested. Tests: with only vcruntime140_1.dll missing the sentence is RuntimeMissing; with all four there it is NativeBlocked. R5-F20-002: Add one sentence to the guide's add-on steps and to release/itch-install.txt: 'If the Audio area asks for the Microsoft Visual C++ 2015-2022 Redistributable (x64), install it from Microsoft (free), then press Check again; most PCs have it already.' In the Quick start (both) and the store description make it 'Nothing else to install for ScoreShaper itself'. Do not ship the redistributable.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-VF20-001, R5-F20-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.AudioAddon/OnnxModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/make-addon.ps1",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AddonLocator.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioContract.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Audio/OnnxModelTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/itch-install.txt",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/QUICK-START.txt",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-VF20-001 (medium, reliability): The Audio Add-on needs four files of the Microsoft Visual C++ package, but ScoreShaper looks for only two of them. A PC that has only the package of 2015 or 2017 (many games and older programs bring it) has those two, but not the newer vcruntime140_1.dll. The add-on then cannot find any notes, and the page says 'Windows blocked a file of the Audio Add-on. Allow it (in the file's Properties, or in your security program), then press Check again.' Nothing was blocked, so the user searches in the wrong place, may loosen the security program, and gets the same sentence every time. The sentence that would help, install the Visual C++ package, is not shown. Fix: In OnnxModel keep one list of the four files that onnxruntime.dll needs (vcruntime140.dll, vcruntime140_1.dll, msvcp140.dll, msvcp140_1.dll) and let HasVisualCppRuntime ask for all of them; RuntimeMissing then fits, because the 2015-2022 package brings all four and replaces the older one. Take the loader as a parameter so that it can be tested. Tests: with only vcruntime140_1.dll missing the sentence is RuntimeMissing; with all four there it is NativeBlocked."
+      },
+      {
+        "id": "FR-002",
+        "description": "R5-F20-002 (low, release-docs): The Audio Add-on cannot work on a PC without the Microsoft Visual C++ 2015-2022 Redistributable (x64), and it does not bring it along. The guide's steps, the install text of the store page and the Quick start do not say so, and the store page and Quick start say 'Nothing else to install'. On such a PC the user learns it only from an error message, after the download, the unpacking and the choice of a recording. Fix: Add one sentence to the guide's add-on steps and to release/itch-install.txt: 'If the Audio area asks for the Microsoft Visual C++ 2015-2022 Redistributable (x64), install it from Microsoft (free), then press Check again; most PCs have it already.' In the Quick start (both) and the store description make it 'Nothing else to install for ScoreShaper itself'. Do not ship the redistributable."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-VF20-001: In OnnxModel keep one list of the four files that onnxruntime.dll needs (vcruntime140.dll, vcruntime140_1.dll, msvcp140.dll, msvcp140_1.dll) and let HasVisualCppRuntime ask for all of them; RuntimeMissing then fits, because the 2015-2022 package brings all four and replaces the older one. Take the loader as a parameter so that it can be tested. Tests: with only vcruntime140_1.dll missing the sentence is RuntimeMissing; with all four there it is NativeBlocked. R5-F20-002: Add one sentence to the guide's add-on steps and to release/itch-install.txt: 'If the Audio area asks for the Microsoft Visual C++ 2015-2022 Redistributable (x64), install it from Microsoft (free), then press Check again; most PCs have it already.' In the Quick start (both) and the store description make it 'Nothing else to install for ScoreShaper itself'. Do not ship the redistributable."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "R5-VF20-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R5-VF20-001: The check names two of the four runtime files that onnxruntime.dll needs.",
+      "Root cause R5-F20-002: The need was written into the error message only, not into the install texts.",
+      "Proof R5-VF20-001: src/GuitarProWizard.AudioAddon/OnnxModel.cs:151 (HasVisualCppRuntime) tries only vcruntime140.dll and msvcp140.dll. The onnxruntime.dll that release/make-addon.ps1:85-86 packs (Microsoft.ML.OnnxRuntime 1.32.0, Directory.Packages.props:15) has VCRUNTIME140_1.dll and MSVCP140_1.dll in its import table too (read from the file in the package folder), and Windows does not load a DLL when one of these is missing. The load goes through src/GuitarProWizard.Core/Audio/AddonLocator.cs (AddonLoadContext.LoadUnmanagedDll, LoadUnmanagedDllFromPath), which then gives a DllNotFoundException; src/GuitarProWizard.AudioAddon/OnnxModel.cs:135-138 (StartFailureSentence) sees HasVisualCppRuntime true and picks src/GuitarProWizard.Core/Audio/AudioContract.cs:107 (NativeBlocked) instead of :110 (RuntimeMissing). src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:178 shows it on the add-on's problem page. Check again (src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs, Check) looks only at the add-on's own files and says all is well, and the next job ends the same way. vcruntime140_1.dll came with Visual C++ 2019. tests/GuitarProWizard.Tests/Audio/OnnxModelTests.cs:160-175 test the choice of the sentence only with a given true or false. R5-F20-002 is about the install texts and does not touch this check.",
+      "Proof R5-F20-002: src/GuitarProWizard.AudioAddon/OnnxModel.cs:150 (HasVisualCppRuntime) looks for the two runtime files of the PC; the comment above it says they are not shipped with the add-on. src/GuitarProWizard.AudioAddon/OnnxModel.cs:137 then gives src/GuitarProWizard.Core/Audio/AudioContract.cs:110 (RuntimeMissing), the only place in the repo that tells the user. Silent: docs/manual/guide.md:2066 (Get the Audio Add-on, all steps), release/itch-install.txt:12 (Audio Add-on), release/QUICK-START.txt:73, release/QUICK-START-Demo.txt:96. 'Nothing else to install': release/QUICK-START.txt:10, release/QUICK-START-Demo.txt:34, release/itch-description.html:94. That the add-on does not ship it is the owner's decision (AU-0275, AU-0276) and stays.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R5-VF20-001 no longer happens. How to see it: On a test PC with only the Visual C++ 2015 or 2017 package (vcruntime140.dll is in System32, vcruntime140_1.dll is not), set up the add-on and press Find the notes. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R5-F20-002 no longer happens. How to see it: Read the steps for the Audio Add-on in the guide and in release/itch-install.txt: the redistributable is not named. On a PC without it, set up the add-on and let it find the notes of a recording: the message names it for the first time. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~OnnxModelTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

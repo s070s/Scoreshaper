@@ -1,0 +1,75 @@
+{
+  "id": "P18",
+  "round": "r13",
+  "checked": [
+    "All 317 medium findings of rounds 1 to 3 were read with their cause. The mistakes were put into families and each family was looked for in the rest of the code with searches; every place that looked the same was compared with the titles, proofs and planned fixes of all rounds.",
+    "Marks lost with a removed rest or note: every place in the Editor that takes beats out of a voice (about 45 places).",
+    "Only voice 1 or only the upper staff: every use of the first voice (about 20) and of the first staff (about 90) in Core and App.",
+    "Enter in a name box, clicks that act on the release of the mouse button, lists and boxes in windows: tool windows, Parts, Tuning, My scales, Kit map, Tempo changes, Add track, Find scale, Chord library, Bend graph, fretboard and keyboard panes.",
+    "One rule for song file endings: scanner, watch folder, Open song, Compare, Open in piano roll, dropping a file, example name, the notice 'Not read'.",
+    "Commands of the Editor for one or many notes: beat marks, loudness, hairpins, 8va lines, slides, tremolo, trill, whammy, harmonics, bends, vibrato, remap, overlap, gaps, arpeggio, strum, flam, bar lengths; refusals of the whole selection, and beat numbers in messages.",
+    "Reading and writing small files (colours, parts, ranges, kits, tunings, patterns, presets, templates), the list of error kinds they catch, temporary files of the audio export.",
+    "Practice and playback: metronome, count-in, loop, speed, the added audio file and its waveform; the command line with all its options and exit codes; MusicXML writer and concert key."
+  ],
+  "already_known": [
+    "R1-C05-017, R1-C06-007, R1-C08-004, R1-C08-006, R1-C08-007, R1-C09-003, R1-C09-008, R1-C09-015, R1-C10-012, R1-C10-013, R1-C14-011, R1-C14-012, R1-C18-006, R1-U09-012, R1-U10-001, R1-U10-011",
+    "R2-B03-007, R2-B07-001, R2-B07-002, R2-B12-005, R2-B16-007, R2-B16-008, R2-B17-002, R2-B17-004",
+    "R3-D02-002, R3-U06-002, R3-U06-003, R3-U10-001",
+    "R4-E01-001, R4-E07-002, R4-E10-001, R4-E11-007",
+    "R5-F01-003, R5-F01-004, R5-F01-005, R5-F08-004, R5-F09-005, R5-F14-003, R5-F19-003, R5-U03-001",
+    "R6-G15-009, R6-G15-011, R6-G16-003",
+    "R7-H03-006, R7-H07-003, R7-H10-007, R7-H20-002",
+    "R9-K10-014, R9-K15-004, R9-K17-002, R10-L01-002, R10-L06-005, R10-U09-005, R10-VU02-002, R11-U08-001, R12-N04-011, R12-U01-002",
+    "R13-P01-001, R13-P06-001"
+  ],
+  "not_checked": [
+    "Nothing was run. What Windows does with Enter in a list box you can type in is taken from how it is known to work (Enter is used by the box only while its list is open).",
+    "The planned fixes were read as text. Whether each will reach every place it names can only be seen when it is built.",
+    "Soloize, Split into voices, Split into tracks, Clean up, drum rolls, drum variants, hi-hat states and rim shot were only searched for known patterns, not read line by line in this round.",
+    "Mistakes that have no pattern to search for, such as wrong musical judgement in one tool, cannot be found by looking for brothers."
+  ],
+  "findings": [
+    {
+      "id": "R13-P18-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "In the tool windows, typing a name under 'Saved patterns' or 'Saved presets' and pressing Enter changes the song and closes the window instead of saving",
+      "problem": "Twelve tool windows can save their settings under a name, for example Arpeggio, Strum, Bend, Random pattern and Chord progression. You type the new name in the box 'Saved patterns' and press Enter, as in every other place where a name is typed. Nothing is saved. Instead the window takes Enter as OK: the tool runs on the music and the window closes. You find out only later, when the name is missing in the list. In the Kit map window Enter saves, as you would expect.",
+      "proof": "1) src/GuitarProWizard.App/ToolDialog.Saved.cs:20 (AddSavedRow) makes the box for the name, a list you can type in. It has no key handler; Save is only a click on the button (:27). A search for KeyDown in src/GuitarProWizard.App/ToolDialog.xaml, ToolDialog.xaml.cs, ToolDialog.Saved.cs, ToolDialog.Slots.cs and ToolDialog.Chords.cs finds nothing. 2) src/GuitarProWizard.App/ToolDialog.xaml:31 has OK with IsDefault. Such a box uses Enter itself only while its list is open; otherwise the key goes to the default button. 3) src/GuitarProWizard.App/ToolDialog.xaml.cs:367-383 (OnOkClick) checks only the settings, not the name that was typed, then sets Chosen and DialogResult, so the tool runs. The windows are those with SavedItems in src/GuitarProWizard.Core/Editing/EditorTools.cs (lines 172, 310, 319, 381, 425, 434, 443, 452, 461, 496, 507 and 566). The right behaviour exists in src/GuitarProWizard.App/KitMapWindow.xaml.cs:45 (OnSaveNameKeyDown). Known brother: R1-C14-011 names only the Parts and the Tuning window, and its fix handles Enter 'in both boxes'.",
+      "how_to_see": "Select a chord, open Chord to arpeggio, type 'My roll' under Saved patterns and press Enter. The window closes and the chord is broken up. Open the tool again: 'My roll' is not in the list.",
+      "root_cause": "The name box stands in a window whose Enter key means OK, and nobody gave the box its own meaning for Enter. The same mistake was repaired window by window and not by one rule.",
+      "fix": "In AddSavedRow give savedNames a KeyDown handler: on Enter, while the list is closed, mark the key as handled and do what the Save button does (SaveSaved with the trimmed text, so an existing name still asks 'Replace'). With an empty box do nothing but show the sentence Save gives today. Use the same small handler as the Kit map window. Do it together with R1-C14-011, and let the rule test planned there (Stage2WindowRulesTests: a name box beside a save button must handle Enter) also look at ToolDialog.Saved.cs. Live check: type a name and press Enter: 'Saved the pattern ...' appears, the window stays open and the song is unchanged; Enter in any other field still means OK.",
+      "open_task": null
+    },
+    {
+      "id": "R13-P18-002",
+      "area": "data-loss",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Fix all' in the Song check and taking a triplet off delete the text, chord name and lyrics that stand on the rests they use up, without a word",
+      "problem": "A rest can carry a text such as 'let ring', a chord name, a lyric syllable or a volume change. Two more actions throw such rests away. 'Fix all' in the Song check shortens a bar that is too long by removing the rests at its end. Taking a triplet off gives its notes more time and takes that time from the rest behind it. In both cases what stood on the rest is gone and no message says so. The guide says that Fix all never removes a note, so nobody expects a chord name to disappear. Undo brings it back if you notice at once.",
+      "proof": "1) src/GuitarProWizard.Core/Editing/FixBarLengthsCommand.cs:110-131 (RemoveRests) takes the last beats out of the voice (:118-119) and gives back only the changed bar number, without a message. src/GuitarProWizard.Core/Editing/FixBarLengthsCommand.cs:84 (IsRest) and :52 (TrailingRestCount) look only at notes, not at Text, ChordId, Lyrics or Automations. It is run by src/GuitarProWizard.Core/Editing/SongCheckWindowState.cs:61. The first beat of a bar always stays, so a sound change at the start of the bar is safe; the marks on later rests are not. 2) src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1140-1164 (RemoveTupletCommand.Change) removes the rest that follows (:1153, RemoveAt) and puts new rests in for the time that is left with InsertRest (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:330), which gets only a length. It runs from src/GuitarProWizard.Core/Editing/EditorToolbar.cs:106 (TupletStep), also when a triplet is changed into another tuplet. Known brothers: R3-D02-002, R5-F01-003, R5-U03-001, R7-H20-002 and R13-P06-001 are the same loss in other commands. R5-U03-001 lists the places for its shared helper (UseRestsAfter, Redivide, UseEmptySpaceCommand, VoiceFlow, LengthenIntoGapsCommand, CloseGapsCommand); neither it nor the others name these two. R1-C06-007 and R2-B03-007 change the same two methods for other reasons and do not speak of marks.",
+      "how_to_see": "Take a bar with a triplet of eighth notes and a quarter rest behind it, and write the chord name G on that rest. Put the cursor on the triplet and press the triplet button: the notes become plain eighths, and the G is gone. For the other case open a song with a bar that is one rest too long and has a text on this last rest, open Check song and press Fix all.",
+      "root_cause": "A rest is treated as empty time. Each command that uses up rests must remember by itself that a rest can carry marks, and these two do not.",
+      "fix": "Use the shared helper planned for R5-U03-001 (text, chord name, lyrics) and for R3-D02-002 (sound, volume, pan) in both places. RemoveTupletCommand: what stood on the used rest goes to the beat that starts at that time afterwards, else to the note that took the time when it has no mark of that kind, else it is named in the message. FixBarLengthsCommand: the removed rests lie behind the end of the bar, so a mark moves to the last beat that stays when that has none of its kind; otherwise the message names it, for example 'The text \"let ring\" was removed with the extra rest in bar 6.' Undo stays as it is. Build it after SS-QB5-C05-B01 and together with R1-C06-007 and R2-B03-007. Tests: a rest with a text, a chord name and a lyric after a triplet and at the end of a bar that is too long; after each command every mark is there once or the message names it, and Undo gives the same bytes.",
+      "open_task": null
+    },
+    {
+      "id": "R13-P18-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "MIDI files with the ending .rmi are missing from the lists of Open song, Compare and Open in piano roll, and a dropped one is called 'not a song'",
+      "problem": "The guide lists .rmi among the MIDI files ScoreShaper reads, and a run and the Editor's files panel do show and open them. But the window of Open song does not show them: the folder looks empty until you change the list at the bottom to 'All files'. The same goes for Compare and for Open in piano roll. When you drag such a file onto the Editor, it says 'That file is not a song ScoreShaper can read.', which is not true. When MIDI is not ticked for a run, the notice about files that were not read counts them as 'files of other types' and does not tell you which box to tick.",
+      "proof": "src/GuitarProWizard.Core/Settings/WizardSettings.cs:105-106 defines .rmi, but the list of 'every ending the app can read' (:120, InputFileTypes.All, built from Defaults at :116-117) does not hold it. src/GuitarProWizard.App/Dialogs.cs:47-48 (PickSongFile) makes the file filter from All; it is used by src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1142 (Open a song), src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs:16 and src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:119. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1228 (OpenDropped) checks All too and ends at the sentence of :35 (NotASong). src/GuitarProWizard.Core/Loading/SourceScanner.cs:153-164 (CountOtherType) checks All and counts .rmi as another type. The scanner itself has its own exception for .rmi (src/GuitarProWizard.Core/Loading/SourceScanner.cs:98-100, IsReadableType), and so has src/GuitarProWizard.Core/Batch/NoSongsNotice.cs:35-37. docs/manual/guide.md:64 promises .rmi. Dropping one on the piano roll works, because src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiImport.cs:26 has a list of its own. Known brothers: R1-C02-011 is the same gap in the watch folder, and its fix changes only FolderWatcher and the scanner's rule. R12-U01-002 will let a dropped .rmi through by its first bytes, but it changes neither the file windows nor the notice.",
+      "how_to_see": "Put one .rmi file in an empty folder. Press Ctrl+O in the Editor and go to that folder: no file is shown. Drag the file onto the score: 'That file is not a song ScoreShaper can read.' Choose the folder as songs folder and press Process: the song is read.",
+      "root_cause": "The list named 'every ending the app can read' leaves out one ending that is read, and each place must know this exception by itself.",
+      "fix": "Put .rmi into InputFileTypes.All (not into Defaults, because the tick box for MIDI stands for it), so the three file windows and OpenDropped are right at once. In CountOtherType count .rmi under .mid, so the notice says which box to tick. Check the other uses of All (three in src today) and the test of the tick boxes, which may compare All with the boxes. Do it with R1-C02-011 and before R12-U01-002. Tests: All holds every ending the scanner accepts; the notice for a folder with one .rmi and MIDI not ticked names the MIDI box.",
+      "open_task": null
+    }
+  ]
+}

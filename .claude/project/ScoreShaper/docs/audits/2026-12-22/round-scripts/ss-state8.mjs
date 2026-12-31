@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+const p = 'ScoreShaper/HANDOFF.md';
+let t = fs.readFileSync(p, 'utf8');
+const nl = t.includes('\r\n') ? '\r\n' : '\n';
+const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const line = `- **2026-12-23 ${time} Audit round 8 done: 20 more confirmed issues (0 critical, 1 high, 12 medium, 7 low), 1,361 in all (14 critical, 131 high, 545 medium, 671 low); no app code changed.** New tasks: 13 parents with 19 subtasks \`SS-QB8-*\`, in the same order bands before SS-QB-SUITE; 94 older tasks got words of round 8, 3 older tasks wait for a new one. The high one: editing lyrics moves later words under the wrong notes in 12 songs. This round also read the planned repairs of all medium findings, the repairs of the 20 busiest files side by side, the tasks as a builder reads them, and the app after all repairs with files of 2.10.0: 72 corrections are in the tasks (words that start with "goes before the plan" win over the plan). All 1,021 fix tasks were repaired by \`docs/audits/2026-12-22/repair-tasks.mjs\`: test commands name classes that exist and end with an error when no test runs, "reproduce first" no longer asks for the running app, SS-QB-LIVE lists every finding that needs a look. Run that script again after hints were added by hand. Resume the fixes at SS-QB-FIRST-01. The audit is not at its finish line (a complete round with nothing new): paused at 95 % weekly usage; round 9 can start after the reset of 2026-12-26 12:00.`;
+const mark = `## State${nl}`;
+if (t.split(mark).length !== 2) throw new Error('no single State heading');
+t = t.replace(mark, () => mark + line + nl).replace(' Round 8 runs (the planned repairs of the medium findings read against the code, plus the ten end users with other songs; plan in `docs/audits/2026-12-22/lanes.json`, `reviews`).', '');
+fs.writeFileSync(p, t);

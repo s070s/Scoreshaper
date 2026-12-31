@@ -1,0 +1,72 @@
+{
+  "id": "U08",
+  "round": "r15",
+  "checked": [
+    "Walk 'training the ear' with the songs at places 1156 (Yngwie Malmsteen - Soldier Without Faith .gp5), 285 (Deep Purple - Smoke On The Water .gp4), 576 (Kingdom Of Giants - Damaged Goods .gpx) and 867 (Queensryche - Revolution Calling .gp5), read through the guide, the visible texts and the code",
+    "Listening to a bar slowly and in a loop: Loop these bars, Loop, the speed list, Speed trainer, Play selection, the loop of the piano roll (EditorViewModel.cs, EditorTransport.cs, EditorPlayback.cs, RollLoopRules.cs, PianoRollViewModel.Play.cs)",
+    "The new song for the own version: New song window, templates and Save as template, Add track, typing and saving (NewSongWindow, NewSongChoices, TemplateStore, TrackCommands)",
+    "Compare from the right-click menu to the list and its links, both songs by ear in turn (SongCompare.cs, MusicReader.cs, EditorViewModel.Compare.cs, EditorViewModel.PianoRoll.cs)",
+    "Compare for single notes, for chords, for rhythm only and for a melody in another key, with the rules of WhatDiffers worked through and counted over the 13 pairs of versions in the folder that share track names; chords counted over all 1,162 songs",
+    "Export of the bars as a sound file, whole and slowed down (EditorViewModel.Export.cs, AudioExportJob.cs, AudioRender.cs, AudioExportWindow)",
+    "The Audio page as the judge: choice of the file and the instrument, tempo, time signature, key, saving and the track names of the new song, then Compare with the own version (AudioViewModel.cs, AudioViewModel.Result.cs, AudioResultScreen.cs, BeatTracker.cs, BeatThisTempo.cs, AudioSongBuilder.cs, AudioMidiWriter.cs)"
+  ],
+  "already_known": [
+    "R1-C03-004",
+    "R1-C12-001",
+    "R1-C12-012",
+    "R1-U08-004",
+    "R1-U09-007",
+    "R2-B10-001",
+    "R2-B10-004",
+    "R2-B10-007",
+    "R2-B10-010",
+    "R2-B17-001",
+    "R2-U04-006",
+    "R2-U08-003",
+    "R3-D18-006",
+    "R3-U03-004",
+    "R4-E18-002",
+    "R4-E21-005",
+    "R4-U04-003",
+    "R6-G11-006",
+    "R6-U08-001",
+    "R6-U08-002",
+    "R7-H16-005",
+    "R7-H18-004",
+    "R7-U01-001",
+    "R7-U04-002",
+    "R7-VH03-002",
+    "R9-K06-002",
+    "R10-L14-002",
+    "R10-U01-003",
+    "R12-U04-002",
+    "R12-U04-004",
+    "R13-P11-002",
+    "R13-P13-003",
+    "R13-U06-002",
+    "R13-VU08-002",
+    "R14-Q27-001",
+    "R15-VU01-001"
+  ],
+  "not_checked": [
+    "How the loops, the slow speeds and the exported sound files really sound (no app start, no sound)",
+    "What the note and beat models of the Audio add-on find in a sound file of only one or two bars (no model runs)",
+    "How the Compare window lies over the piano roll on a real screen, and where the keyboard goes after a click on a link"
+  ],
+  "findings": [
+    {
+      "id": "R15-U08-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Compare gives the wrong reason when a chord has a note more or less, or when the same note is only struck more or less often: it says 'pitch and length differ'",
+      "problem": "Someone who writes songs down by ear lets Compare judge the own version. When only one note of a chord is missing and every place and every length is right, the list says 'pitch and length differ'. The user then looks for a mistake in the rhythm that is not there. The other way round it is the same: when all pitches are right and only the rhythm is wrong (two quarter notes E in place of four eighth notes E), the list blames the pitch too. The guide promises three different reasons: 'pitch differs', 'length or place differs', or both. The right bars are listed; only the reason beside them is wrong. Chords are in 1,152 of the 1,162 songs. In the 13 pairs of versions in the folder that share track names, Compare says 'pitch and length differ' for 1,031 bars. In 244 of them all places and lengths are the same, and in 43 the pitches used are the same.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongCompare.cs:124 (WhatDiffers) compares the sorted lists of all pitches, and src/GuitarProWizard.Core/Editing/SongCompare.cs:125 (WhatDiffers) the sorted lists of all pairs of place and length. Both lists have one entry for every note, so one note more or less makes both unequal, also when it lies in a chord at a place that both versions have. src/GuitarProWizard.Core/Editing/SongCompare.cs:131 (WhatDiffers) then gives PitchAndLengthDiffer. docs/manual/guide.md:276 names the three reasons. The tests in tests/GuitarProWizard.Tests/Editing/SongCompareTests.cs:26 (Find_ListsExactlyTheBarsThatWereChanged) use single notes only; its bass bar has another pitch and another rhythm, so 'both' is right there. Worked through with real files: Mors Principium Est - The Harmony Remains, the .gp and the .gp5 version, Track 1, bar 95: the chord 40, 47, 54 against 40, 47, each a half note at the start of the bar, gives 'pitch and length differ'; in this pair 86 of 93 such lines have the same places and lengths. Counted with an own script that follows MusicReader and WhatDiffers. Not the same as R2-U08-003 (held or struck again), R9-K06-002, R10-L14-002 or R7-H16-005 (how bars are counted).",
+      "how_to_see": "Make a song with a power chord of three notes as a half note, save it, use Save as, delete one note of the chord and save again. Right-click the first song, Compare, choose the second: the line says 'pitch and length differ', although the rhythm is the same.",
+      "root_cause": "The two questions 'same pitches?' and 'same rhythm?' are asked of lists that also hold the number of notes, so a different number of notes always counts as both.",
+      "fix": "In WhatDiffers compare the places and lengths without repeats (Distinct before Order) for isSameShape, and the pitches without repeats for isSamePitch. The order of the answers stays: same rhythm gives 'pitch differs', else same pitches give 'length or place differs', else both. The first test for equal bars stays as it is, so no bar is added to or lost from the list. Build it with R2-U08-003, which changes what counts as equal in the same method. Tests in SongCompareTests: a chord with one note missing gives 'pitch differs'; four eighth notes against two quarter notes of the same pitch give 'length or place differs'; a chord riff against its lowest notes in the same rhythm gives 'pitch differs'; the present test with bass bar 4 still gives 'pitch and length differ'.",
+      "open_task": null
+    }
+  ]
+}

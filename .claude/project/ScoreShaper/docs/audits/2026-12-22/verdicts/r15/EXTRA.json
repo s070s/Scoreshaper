@@ -1,0 +1,114 @@
+{
+ "id": "EXTRA",
+ "round": "r15",
+ "verdicts": {
+  "R15-VS01-001": {
+   "verdict": "confirmed",
+   "why": "Read again: PaintChords and PaintSections draw the whole name into a clip and never measure it, so a name is cut without a sign."
+  },
+  "R15-VS03-001": {
+   "verdict": "confirmed",
+   "why": "True: ToggleTrackShownFromRoll sets the check of the track strip, so the score and Mute hidden tracks follow; only the words are wrong."
+  },
+  "R15-VS07-001": {
+   "verdict": "confirmed",
+   "why": "Read again: RedrawChangedLine renders the changed line as a song of its own and puts it into the cache, and the next DrawWindow finds no mark and keeps this picture. An existing test even asks for it."
+  },
+  "R15-VS10-001": {
+   "verdict": "confirmed",
+   "why": "Read again: WithTiming leaves one tick when a move would eat the note up, Humanize keeps 30."
+  },
+  "R15-VS11-001": {
+   "verdict": "confirmed",
+   "why": "Read again: both grids have no columns, so the title may use the whole width and the time lies over its end."
+  },
+  "R15-VS14-001": {
+   "verdict": "confirmed",
+   "why": "Read again: LeaveOutSilentParts asks only the list of empty bars, and a tied note counts there as a note of the bar."
+  },
+  "R15-VS16-001": {
+   "verdict": "confirmed",
+   "why": "Read again: the box hands its text over at Focus, RunPanel writes the refusal, and ClickAt empties the message in the next step of the same click."
+  },
+  "R15-VS17-001": {
+   "verdict": "confirmed",
+   "why": "Read again: DeleteTrack asks before the command looks whether the song has only one track, and the Pattern library asks before its store refuses."
+  },
+  "R15-VS15-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R2-U06-002",
+   "why": "True, read again: the selection remembers places, and Refresh only drops places that are gone. The same root as R2-U06-002; its task gets the words for whole beats and for the tools that move music in time."
+  },
+  "R15-VS15-002": {
+   "verdict": "confirmed",
+   "why": "The rule of the tool stays; only the window, the message and the guide say what happens to the other tracks."
+  },
+  "R15-VS20-001": {
+   "verdict": "confirmed",
+   "why": "Read again: Folk strum and Bass-note strum have the same rhythm, and the string order only names what a down strum does anyway."
+  },
+  "R15-VS21-001": {
+   "verdict": "confirmed",
+   "why": "Read again: JoinShortParts puts the bars of the short part behind those of the part before and never asks whether bars were left out between them."
+  },
+  "R15-VS22-001": {
+   "verdict": "confirmed",
+   "why": "Read again: the tools of the roll select the list of placed notes, which holds one address for each note, the first piece."
+  },
+  "R15-VS24-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R4-E09-001",
+   "why": "True, read again in RemoveVoiceCommand.Apply. The task of R4-E09-001 rewrites the same place, so the words go there."
+  },
+  "R15-VS26-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R12-U01-003",
+   "why": "True: the two planned sentences say unpack where the program and the guide say unzip. Words for the two tasks, no task of its own."
+  },
+  "R15-VS28-001": {
+   "verdict": "confirmed",
+   "why": "Read again: LinkTies hands the fret on only in the bars it is given and in the bar after each, so the third bar of a held note keeps the old fret."
+  },
+  "R15-VU01-001": {
+   "verdict": "confirmed",
+   "why": "Read again: LoopTheseBars only sets the loop, and OnLoopChanged restarts the sound only when Loop is on already; the piano roll switches it on itself. E4-0097 decides the menu line and the band and says nothing against it."
+  },
+  "R15-VU01-002": {
+   "verdict": "confirmed",
+   "why": "Read again: FollowPlay does nothing visible when transport.Follow() is false, which it is whenever nothing plays."
+  },
+  "R15-VU03-001": {
+   "verdict": "confirmed",
+   "why": "Read again: NewLength starts from SoundTicks, which is the written length and so 0 for a grace note; a small change above 0 becomes the whole length, and NotePerformanceMidi ends the note there."
+  },
+  "R15-VU05-001": {
+   "verdict": "changed",
+   "severity": "medium",
+   "why": "Read again in alphaTab: a dead, palm-muted or staccato note gets its short time in UntilTieOrSlideEnd too, and the strokes stop there. Medium and not low: the fast picking is silent in Play, in the MIDI file and in the sound file, in 11 real songs and every time a user sets both marks; R7-H15-006, wrong strokes at a tie, is medium as well."
+  },
+  "R15-VU09-001": {
+   "verdict": "confirmed",
+   "why": "Read again: FinishWholeSong moves the cursor to the place of the change and only refreshes the selection, and the selection wins over the cursor in Targets."
+  },
+  "R15-VU09-002": {
+   "verdict": "confirmed",
+   "why": "OnPlayKeyDown marks Space as handled and runs the command only when it can run; the reason stands in a line that no screen reader is told of. Needs a live look with Narrator."
+  },
+  "R15-VU09-003": {
+   "verdict": "confirmed",
+   "why": "The peer of the strip gives the seconds only and marking bars reports nothing. Needs a live look with Narrator and NVDA."
+  },
+  "R15-VU06-001": {
+   "verdict": "confirmed",
+   "why": "Read again: PlanBeat takes only the strings of the other notes of the same beat, so a string on which an earlier note still rings is free for it."
+  },
+  "R15-VU07-001": {
+   "verdict": "confirmed",
+   "why": "Read again: NotesInTime hands on only the notes, and KeepSelectedMusic takes the first and the last bar from them. The guide describes it so, therefore low; for a stretch of time chosen on the ruler it is still not what a person expects."
+  },
+  "R15-VU10-001": {
+   "verdict": "confirmed",
+   "why": "Read again: the notice gets only the reports that have facts, and a song that failed or waits to be checked has none, so the sentence speaks for songs nobody read."
+  }
+ }
+}

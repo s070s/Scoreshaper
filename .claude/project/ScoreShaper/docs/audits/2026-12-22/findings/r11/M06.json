@@ -1,0 +1,84 @@
+{
+  "id": "M06",
+  "round": "r11",
+  "checked": [
+    "Rule copies held against the C#: analysis-rules.mjs (sections, riffs, repeats, empty bars) and bar-tools.mjs (play order of alphaTab). New copies: batch-plan-rules.mjs (all seven ways to cut, limits, keep repeats whole, leaving out bars and parts, numbering, PlanChecker, repeat signs and tempo of a part, writing out repeats, report texts) and batch-name-rules.mjs (names, folders, equal names); 21 worked cases, most of them the app's own tests, and some names in check-batch-run.mjs, all right.",
+    "About 54,000 made songs with repeats, endings, sections, tempo marks and split, match and repeat settings by chance: no planning error, no bar in two parts, no music gone without a copy that stays (How alike 100%), no part outside the limits that the known findings do not cover; repeats with their own start signs play in a part as in the song.",
+    "About 38,000 made songs with a second track that is often silent, two tempo marks in a bar, other tracks compared than saved, and How alike 50 to 100: part numbers run from 1 without holes, every 'same as Part n' names a part that is written, the numbers of left-out bars in the notes add up; only the tempo law broke (R11-M06-001).",
+    "About 218,000 made sets of file names: no path over 250 letters where the folder leaves room, no forbidden name or ending, nothing written twice in one run; a second run makes other files only where two names are equal (known).",
+    "All 1,162 real songs: play order written out against played, tempo at each bar, repeats lost or played otherwise in parts with the start settings, per track, per family, by repeats and at empty bars, equal track folders (none)."
+  ],
+  "already_known": [
+    "R1-C01-003",
+    "R1-C01-011",
+    "R2-B14-001",
+    "R2-B12-001",
+    "R2-B12-002",
+    "R1-VC01-001",
+    "R5-F03-006",
+    "R7-H07-006",
+    "R1-C03-003",
+    "R1-C02-006",
+    "R5-U02-002",
+    "R2-U03-006",
+    "R9-K04-001",
+    "R9-VK06-001",
+    "R3-D19-001",
+    "R10-L15-001",
+    "R9-K06-001",
+    "R10-VL13-001",
+    "R7-VH04-001",
+    "R7-H02-004",
+    "R7-VH16-001",
+    "R6-U02-001",
+    "R1-C15-001",
+    "R5-F13-001"
+  ],
+  "not_checked": [
+    "Nothing was run in the app: the values come from the rule copies and from reading the C#.",
+    "Repeats between songs (Also across songs, Skip same music) were not run again here; claim-rules.mjs of an earlier round has them. Bars marked 'repeat the previous bar' are not in the shared song reader.",
+    "Which of two different tempos on one beat Guitar Pro itself plays; the comparison is with what this app plays for the whole song.",
+    "Ties and slurs at a cut and the cuts of 'Every N beats' were read and compared with the known findings, but not run with made songs."
+  ],
+  "findings": [
+    {
+      "id": "R11-M06-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Parts of some older Guitar Pro songs get the wrong tempo: where two tracks change the tempo on the same beat, the song plays one number and the parts after it the other",
+      "problem": "In older Guitar Pro songs two tracks can each carry a tempo change on the same beat, with different numbers. When the whole song plays, the second number counts. When the song is cut, every part that begins after that bar gets the first number, until the next tempo change. In 'Pantera - Domination (ver 4 by dreamworld4321).gp5' bar 21 holds 140 and 147: the song goes on at 147, but the part that begins at bar 39 is saved at 140. In 'Dream Theater - Ytse Jam.gp4', cut every 4 bars, the part from bar 217 is saved at 170 instead of 130. 23 of the 1,162 songs have such a place; with the start settings 14 of them get 23 parts with a wrong tempo, and with parts of 4 bars 20 songs get 102. No message says so.",
+      "proof": "alphaTab adds the tempo change of every track to the bar (AlphaTab.Importer/Gp3To5Importer.cs, ReadMixTableChange: only the same value at the same place is left out) and sends them to the player in list order (AlphaTab.Midi/MidiFileGenerator.cs:727-732), so the last one counts. src/GuitarProWizard.Core/Music/BarInfo.cs:81-85 (TempoSetAtStart) takes the last mark at the start, but src/GuitarProWizard.Core/Music/BarInfo.cs:88-89 (TempoAtEnd) uses MaxBy, which gives the FIRST of several marks at the same latest place. With 140 and 147, both at place 0 of bar 21, the bar itself counts as 147, and the tempo handed on to bar 22 is 140 (src/GuitarProWizard.Core/Music/BarInfo.cs:32-33, BarInfoReader.Read). Bars 22 to 48 have no mark, so bar 39 is known as 140, and src/GuitarProWizard.Core/Building/PartFixer.cs:24 and :58-74 (CarryTempo) write 140 on the first bar of the part. The same number is written after bars that were left out inside a part, and src/GuitarProWizard.Core/Building/PartFixer.cs:76 (CurrentTempo) keeps the wrong number too. The Editor does the same when only some bars are printed or exported as a sheet: src/GuitarProWizard.Core/Editing/SongParts.cs:203 (TempoBefore). Nothing later catches it: src/GuitarProWizard.Core/Validation/OutputValidator.cs:180 (CompareCounts) compares bars, tracks and notes only, and src/GuitarProWizard.Core/Loading/TempoFixer.cs:20 removes only tempos below 1. Counted over all songs with copies of these rules. The known findings do not cover it: R5-F03-006 repairs the first bar of the song, and R7-H07-006 calls TempoAtEnd right and keeps marks at the same place in their order. The test at tests/GuitarProWizard.Tests/Building/ScoreBuilderTests.cs:64 has one mark per place.",
+      "how_to_see": "Put 'Pantera - Domination (ver 4 by dreamworld4321).gp5' alone in a songs folder and press Process with the start preset. Part 3 (from bar 39) has the tempo 140. Open the song itself in the Editor and play from bar 21: it runs at 147.",
+      "root_cause": "Two small methods answer the question which of several tempo marks at one place counts, and they answer it in opposite ways: one takes the last, the other the first.",
+      "fix": "In BarInfoReader.TempoAtEnd take the last mark in the order of time: OrderBy(RatioPosition).LastOrDefault(), which keeps the order of marks at the same place, as SongTiming.Read (src/GuitarProWizard.Core/Library/SongLevel.cs:30) does already. Do it together with R7-H07-006 and R5-F03-006, which change the marks at load: when ScoreReader.Import sorts the marks of a bar, keep of several marks at the same place only the last one, in every bar and not only in bar 1; then sheets and saved files do not hold two numbers either. Keep the change in TempoAtEnd as well. Tests in ScoreBuilderTests: a song with 140 and 147 at the start of bar 2 and no later mark gives 147 for a part from bar 3, and for a part that goes on at bar 3 after bars were left out; two marks in the middle of a bar give the second one; a sheet of bars 3 to 4 printed from the Editor shows 147."
+    },
+    {
+      "id": "R11-M06-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When a second or third ending is longer than one bar and has a repeat sign, the song is cut inside that ending and the next part repeats bars that the song does not repeat there",
+      "problem": "A repeat can have three or four endings, and a later ending can be several bars long, with its repeat sign on its last bar. ScoreShaper takes only the first bar of such an ending as part of the repeat. The rest of the ending counts as a new repeat of its own. The song can then be cut in the middle of the ending, although 'Keep repeats whole' is on, and the next part plays the rest of the ending two or three times in a row. In 'Deep Purple - Fireball.gp3' the part of bars 36 to 64 plays bars 36 to 56 twice. In 'Aborted-Death cult fully-03-18-2025.gp' the part of bars 33 to 45 begins with bar 33 three times. The song does neither. It happens with the start settings, and no message says so. 2 of the 299 songs with repeats play wrongly; a third one, 'Warrel Dane - This Old Man.gp4', is cut in the wrong place with 'By repeats'.",
+      "proof": "src/GuitarProWizard.Core/Analysis/RepeatBlockFinder.cs:25-31 (Find) adds a bar with an ending mark to the block before it, but only that one bar. The next bars of the ending carry no mark (Guitar Pro marks only its first bar), so at the repeat sign on the last bar of the ending src/GuitarProWizard.Core/Analysis/RepeatBlockFinder.cs:38 finds no open start and makes a new block that begins after the marked bar. Values of Fireball: start at 9, first ending 33 to 34 with sign, second ending 35 to 56 with sign, next ending 57 to 99 with sign, last ending 100. Blocks found: 9-35, 36-57 and 58-100. src/GuitarProWizard.Core/Splitting/SplitBoundaries.cs:29-37 (SharedRepeatBlock) sees no common block for bars 35 and 36, so src/GuitarProWizard.Core/Splitting/SplitRules.cs:39-84 (KeepRepeatBlocksWhole) allows the cut there without a note; 'By repeats' cuts there on purpose. The part begins at bar 36. src/GuitarProWizard.Core/Building/PartFixer.cs:269-279 (RepeatFixer.CloseBrokenRepeats) finds no start sign for the sign on bar 56, asks SongBlockStartInPart (src/GuitarProWizard.Core/Building/PartFixer.cs:292), gets bar 36 and keeps the sign without a warning; the player goes back to bar 36. src/GuitarProWizard.Core/Validation/OutputValidator.cs:161-177 (CheckRepeatSigns) looks only for starts without an end. src/GuitarProWizard.Core/Building/RepeatWriter.cs:80-90 (ExpandOrder) reads the same bars in another way: at bar 56 it is still in the second ending and goes back to bar 9; alphaTab's player goes back to bar 9 too. The planned repair of R1-VC01-001 keeps today's rule for an end without an open start, and that of R2-B12-002 would even write a start sign on bar 36. The test tests/GuitarProWizard.Tests/Splitting/BarFinderTests.cs:46 (RepeatBlockFinder_AlternateEndingAfterBlock_JoinsBlock) covers an ending of one bar.",
+      "how_to_see": "Put 'Deep Purple - Fireball.gp3' alone in a songs folder, press Process with the start preset and play part 3 (bars 36-64): after bar 56 it goes back to bar 36. In the song the player goes back to bar 9 there.",
+      "root_cause": "The search for repeats knows only the marked first bar of an ending and does not know that the ending goes on until its repeat sign.",
+      "fix": "In RepeatBlockFinder.Find: when a repeat end comes without an open start, the last block was made longer by an ending mark, and the bar after this repeat end carries another ending mark, then make that block longer up to this bar instead of adding a new one; the mark on the next bar joins it as now. A repeat end that no ending follows stays a repeat of its own, as the README says for signs without a start. Build it with R1-VC01-001 and before R2-B12-002. Tests in BarFinderTests: a start, a first ending with sign, a second ending of three bars with sign and a third ending give one block over everything; only two endings and a later repeat without a start sign give two blocks as today. In SplitRuleTests: such a song is not cut inside the second ending while 'Keep repeats whole' is on. In ScoreBuilderTests: a part that begins inside the second ending loses the sign with the notice."
+    },
+    {
+      "id": "R11-M06-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With one file per track or family, a repeat that begins with a silent bar for that instrument is played only once in its part, although 'Keep repeats whole' is on",
+      "problem": "With 'Trim empty bars' on, which is the start value, the silent bars before the first note of an instrument are left out. When the song begins with a repeat, or an instrument comes in for the first time inside one, the start of the repeat is trimmed away and its sign is taken off. The part then plays the music once instead of two or four times. In 'Marty Friedman - Valley Of Eternity.gp5' the drums rest in bar 1 of the repeat over bars 1 to 8, so the first drum part begins at bar 2 and has no repeat, while the first parts of Guitar 1 and the keyboards, which play from bar 1, keep it. It happens in 5 of the 1,162 songs with one set of files per family, in 11 with one per track, and in 11 when each family is cut at empty bars. A note says that the sign was removed, but with a reason that does not help: 'had no matching start in this part'. The settings page promises that nothing is cut between repeat signs.",
+      "proof": "src/GuitarProWizard.Core/Splitting/Splitter.cs:81-102 (LeaveOutEmptyBars) goes over every bar that is empty in the saved tracks and does not ask whether the bar belongs to a repeat; src/GuitarProWizard.Core/Splitting/ByEmptyBarsSplit.cs:27-30 (FindParts) does the same for silent bars in the middle. src/GuitarProWizard.Core/Splitting/SplitRules.cs:39 (KeepRepeatBlocksWhole) only moves cuts between bars that are still there. Drums of Valley Of Eternity: repeat over bars 1 to 8, bar 1 silent, bars from 2 on are kept. In src/GuitarProWizard.Core/Building/PartFixer.cs:269-274 (RepeatFixer.CloseBrokenRepeats) the end on bar 8 has no open start, SongBlockStartInPart (src/GuitarProWizard.Core/Building/PartFixer.cs:292-309) looks for bar 1 in the part and gives -1, so the repeat count becomes 0 and the ending marks on bars 7 and 9 are removed too. Known neighbours that leave this open: R1-C15-001 switches trimming off for the whole-song presets only, and R6-U02-001 gives the case better words and makes the note information only, so the repeat stays lost. The test tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs:176 (LeaveOutEmptyBars_OnlyAtTheStartAndEnd) has no repeat.",
+      "how_to_see": "Put 'Marty Friedman - Valley Of Eternity.gp5' alone in a songs folder, choose the start preset, set Files on the Tracks page to one file per track and press Process. The first drum part shows bars 2-13 and has no repeat sign; the song has a repeat over bars 1 to 8.",
+      "root_cause": "Trimming works on single bars and does not know repeats.",
+      "fix": "When 'Keep repeats whole' is on, leave a repeat as it is if the instrument plays anywhere inside it: in Splitter.LeaveOutEmptyBars move the first kept bar back to the start of the repeat it lies in and the last kept bar on to its end (among the bars that were not left out as repeats); in ByEmptyBarsSplit a silent stretch that lies inside a repeat with notes is no place to cut and is not left out. A repeat that is silent as a whole is trimmed as now, and with 'Keep repeats whole' off nothing changes. Add to the line under 'Trim empty bars' that a repeat is kept whole. Tests in SplitMethodTests: a repeat over bars 1 to 4 with bar 1 silent keeps bar 1 and its signs; a silent repeat at the start is left out; two silent bars inside a repeat do not split it; the same three with the switch off behave as today."
+    }
+  ]
+}

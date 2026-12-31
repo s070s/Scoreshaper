@@ -1,0 +1,56 @@
+{
+  "id": "B09",
+  "round": "r2",
+  "verdicts": {
+    "R2-B09-001": {
+      "verdict": "changed",
+      "why": "True in the code: src/GuitarProWizard.Core/Batch/SongProcessor.cs:645-666 asks PartRegister.Claim (src/GuitarProWizard.Core/Batch/PartRegister.cs:81-86), which compares only the order of the parts, so the second chorus of the same song is skipped, against src/GuitarProWizard.Core/Settings/ResultSentences.cs:76-78. No built-in preset uses Off together with Also across songs (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:284-285 uses Repeated parts), so the fix changes no preset. Only the fix is changed: a new column in the saved index would make PartRegister.Load drop every line written by an earlier version, and all riffs kept earlier would be saved again.",
+      "fix": "Keep the song and the track group with every claim. While Remove is Off, a part of the same song and the same track group is never the reason to skip; another track of the same song stays a reason, as the guide says. With a Remove choice that already drops repeated parts nothing changes. Use the one rule in Claim, EarlierRunOwner and MarkSamePartsAcrossSongs. Do not change the four columns of _reports/part-index.tsv, because Load drops lines with another number of columns: take the song and the group from the description that is already stored ('Song.gp · Guitar Part 12' without the part number). Correct the 'Also across songs' paragraph of README.md in the same change. Test: Off with Also across songs, one song with the same part twice and a second song with it once: both parts of song 1 are written, the part of song 2 is not; the same with Which repeats = last, on a second run into the same save folder, and with an index file written by today's version."
+    },
+    "R2-B09-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs:39-41, 223-227, 242-245 and 356-369 check these values always, while their rows are greyed at src/GuitarProWizard.App/SettingsPage.xaml:163, 346, 432, 717 and 802. A wrong value in a greyed row therefore stops Preview and Process, and the row cannot be edited until the switch that greys it is turned again. The command line validates the same way."
+    },
+    "R2-B09-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:42 sets the timer's interval when a song is opened and line 49 only at the next tick, so a new number of minutes starts to count only after the old interval has run out. Nothing else sets the interval."
+    },
+    "R2-B09-004": {
+      "verdict": "confirmed",
+      "why": "The behaviour is the owner's decision E3-0241 (one setting for screen and print), and the finding keeps it and asks only for the words. src/GuitarProWizard.Core/Batch/PartWriter.cs:238 uses the Editor's concert pitch for the sheets of a run, and the page (src/GuitarProWizard.App/SettingsPage.xaml:693-755) says nothing about it. R1-U03-008 is another fault (drawing tried again)."
+    },
+    "R2-B09-005": {
+      "verdict": "confirmed",
+      "why": "The preset to go back to is only a field in memory (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:227, set at src/GuitarProWizard.App/ViewModels/MainViewModel.cs:510) and is not in the saved settings, so after a restart with changed settings the button is grey and the hint at src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:254-256 says that the settings were made by hand, which is not true."
+    },
+    "R2-B09-006": {
+      "verdict": "confirmed",
+      "why": "ResetToPresetCommand is missing from the lists of commands renewed when a run or the watch folder starts and stops (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:27-29, src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:31-33); it is renewed only when the chosen preset changes (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:464-468). WPF asks CanExecute again at the click, so the button looks ready and does nothing. R1-C17-008 is about greyed buttons whose tooltip gives no reason, another fault."
+    },
+    "R2-B09-007": {
+      "verdict": "confirmed",
+      "why": "Read in the code, not seen live, so 'likely' and needs_live stay. A WPF ListBox in Single mode takes the choice away on Ctrl+click of the chosen item; the index -1 is then stored without a check (src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:393-409, src/GuitarProWizard.App/ViewModels/SoundViewModel.cs:36-53). In the Remove list, which binds the value, only the highlight is lost. The same style is used in src/GuitarProWizard.App/EditorView.xaml:264, 335 and 341 and src/GuitarProWizard.App/AudioView.xaml:291 and 307, so the correction belongs in the style."
+    },
+    "R2-B09-008": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/SettingsPage.xaml:776 describes the text tab as if it were always written the same way, while src/GuitarProWizard.Core/Batch/PartWriter.cs:208-211 writes one file for the whole song in Convert only. That file is the owner's decision E4-0312, so only the words are wrong. R1-C04-005 is about tracks left out without a notice, another fault."
+    },
+    "R2-B09-009": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:229-233 changes the setting without renewing the example, and the example text at lines 281-285 does not use the rule by which the run (SongProcessor FileTemplateFor and GroupHasFolder) leaves the instrument out of the file name when it already has a folder. The example can so show a name that the run does not give."
+    },
+    "R2-B09-010": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs:412 writes the catalogue for either setting, while the Result line (src/GuitarProWizard.Core/Settings/ResultSentences.cs:196-209) reads only the switch and the row (src/GuitarProWizard.App/SettingsPage.xaml:851-853) stays active and off. No kept finding covers it: R1-C15-014 is only about the spelling of the word Catalogue."
+    },
+    "R2-B09-011": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs:61-68 answers yes when RecycleBinQuestion.Current is null, and the command line sets no question, so the exact copies go to the Recycle Bin without being asked about; README and --help do not say so. For the watch folder, where nobody can be asked either, the program skips instead (tests/GuitarProWizard.Tests/Batch/WatchBatchTests.cs:248). The files can be taken back from the bin, so low is right."
+    },
+    "R2-B09-012": {
+      "verdict": "refuted",
+      "why": "This is the owner's decision Q15 of 2026-11-20: 'Match across tracks' is hidden and its saved value and default stay, so that no output changes. It is written in docs/audits/SUMMARY.md (Q15) and the task SS-FIX-AUD-28, and pinned by tests/GuitarProWizard.Tests/Settings/RemoveChoiceMappingTests.cs:103-107. The sentence at docs/manual/guide.md:2202 stays true: the hidden setting changes only the pattern numbers (src/GuitarProWizard.Core/Analysis/PatternFinder.cs:52-54), while src/GuitarProWizard.Core/Duplicates/RepeatScanner.cs:97 always compares all tracks of a part together."
+    }
+  },
+  "extra": []
+}

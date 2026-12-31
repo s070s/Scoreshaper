@@ -1,0 +1,74 @@
+{
+  "id": "S02",
+  "round": "r15",
+  "checked": [
+    "List of 223 boxes made with a script and answered in a table with no empty cell (scratch s02-boxes.tsv): 110 number fields and 36 text fields of the tool windows, 4 name lists that can be typed in, 26 boxes of single windows and panes, 40 boxes of the settings and the front page, 7 search boxes",
+    "All number fields of the tool windows: they share one box, one check and one sentence that names the range; read at OK, so the last typed value counts with Enter",
+    "Text checks behind the tool fields: beat text, chord name, grace notes, fingers, tracks to merge, place in the piano roll, tuplet ratio, pitch rules, keyswitch map, section letter and name, song information, lyrics",
+    "Tuning, Chord box, Kit map, Tempo changes, New song, Add track, Parts, My scales, Preset name, Export and Print windows and the small question window (rename, bar count, top speed, audio start)",
+    "Side panel, Go to box, Fretboard pane, song search, Find a tool and the grid tuplet of the piano roll",
+    "All settings: number boxes and their range sentences, folders, track rules, track changes, note ranges, custom tuning, practice speeds, file name, filters",
+    "Front page: songs folder, save folder, preset search, result search"
+  ],
+  "already_known": [
+    "R1-C13-003", "R1-C14-001", "R1-C14-005", "R1-C14-011", "R1-C18-012", "R1-C18-013", "R1-U10-009", "R2-B09-002", "R2-B17-002", "R4-E02-004", "R4-E19-002", "R6-G05-003", "R9-K11-001", "R9-K12-001", "R9-U09-001", "R13-P18-001", "R14-Q09-006", "R14-Q09-007"
+  ],
+  "not_checked": [
+    "How the letters of an input method (Japanese, Chinese) and emoji look in the boxes while they are typed; that needs the running app",
+    "Where the keyboard goes after the songs folder box disappears; Windows decides it and only the running app shows it"
+  ],
+  "findings": [
+    {
+      "id": "R15-S02-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "A new name for a pattern, preset or folder that begins like a saved one is changed into the saved one while you type",
+      "problem": "In the tool windows a new name is typed into a list that also holds the saved names. The box fills in the rest of a saved name by itself. If 'Blues rock' is saved and you type 'Blues', the box holds 'Blues rock'. Save then asks whether to replace 'Blues rock', which you did not name. In the Pattern library the Folder box does the same without any question: a pattern meant for the new folder 'Jazz' goes into 'Jazz ballads', and only the message afterwards names the other folder. You must know that the Delete key takes the added letters off.",
+      "proof": "1) src/GuitarProWizard.App/ToolDialog.Saved.cs:20 (AddSavedRow) and src/GuitarProWizard.App/ToolDialog.xaml.cs:254 (MakeSavedName) make a ComboBox with IsEditable = true and the saved names as its list. Nothing in src sets IsTextSearchEnabled (search over all .cs and .xaml files), and WPF has it on for a ComboBox: when a typed text is the beginning of an entry, the box writes the whole entry and selects the added letters. 2) The added letters are part of Text, and Text is what is read: ToolDialog.Saved.cs:27 (savedNames.Text.Trim()) and ToolDialog.xaml.cs:257 (box.Text.Trim()). 3) With 'Blues rock' saved and 'Blues' typed, SaveSaved gets 'Blues rock', finds it in the names (ToolDialog.Saved.cs:58) and asks 'Replace the pattern Blues rock?' (:59). 4) Folder: src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:45 is such a list of the folders in use; Save at :141 stores values.Text(FolderKey), and Question at :70 looks only at the pattern's name, so nothing is asked about the folder. The same list is used for Pattern name (:44).",
+      "how_to_see": "Tools, a tool with Saved patterns: save 'Blues rock'. Then type 'Blues' in the same box and press Save. For the folder: Pattern library, 'Save the selection as the pattern', with a pattern in the folder 'Jazz ballads', type 'Jazz' in Folder and press OK.",
+      "root_cause": "The lists that can be typed in keep the automatic completion of WPF, which is meant for choosing an entry, although these boxes are also the place where a new name is typed.",
+      "fix": "Set IsTextSearchEnabled = false on both boxes (ToolDialog.Saved.cs AddSavedRow and ToolDialog.xaml.cs MakeSavedName). The saved names can still be chosen from the list, and a name typed in full is found as today, because the code reads the text and not the chosen line. Make both boxes with one small method so they stay alike. Add a source rule test like the other rule tests: every ComboBox with IsEditable = true in the tool windows turns IsTextSearchEnabled off. Can be done together with R13-P18-001, which gives the first box its Enter key."
+    },
+    {
+      "id": "R15-S02-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The songs folder box on the front page disappears as soon as you empty it, so another folder cannot be typed there",
+      "problem": "You want to type another songs folder on the front page. You mark the old path and press Delete, or cut it with Ctrl+X. At that moment the box is gone and the big button 'Choose a folder, or drop one here' stands in its place. There is nothing left to type or paste into, and Ctrl+Z cannot bring the old path back. A save folder that ScoreShaper had filled in is emptied too. The save folder box beside it stays when it is emptied and fills itself again.",
+      "proof": "1) src/GuitarProWizard.App/MainWindow.xaml:161 (SongsFolderBox) writes every key into Settings.InputFolder. Its panel is visible only while HasSongsFolder is true (:157), the button while HasNoSongsFolder is true (:155). 2) src/GuitarProWizard.App/ViewModels/MainViewModel.cs:430-437: a change of InputFolder runs FillInSaveFolder and CheckSettings at once. ShowStepStates (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:384-385) then announces both values again, and HasSongsFolder (:342) is false for an empty text. So the panel is collapsed during the Delete key. 3) Nothing looks at whether the box has the keyboard: OnChooseSongsFolderButtonVisibleChanged (src/GuitarProWizard.App/MainWindow.xaml.cs:1146) handles only the way from the button to the box. 4) Save folder: DefaultSaveFolder.AfterSongsFolderChange (src/GuitarProWizard.Core/Settings/DefaultSaveFolder.cs:35) returns For(\"\"), which is empty, when the save folder was the default. The second songs folder box in All settings (src/GuitarProWizard.App/SettingsPage.xaml:122) does not disappear, so this is not a rule of the program.",
+      "how_to_see": "Front page with a songs folder chosen: click in the box, press Ctrl+A, then Delete. The box is gone.",
+      "root_cause": "The view decides between the button and the box only by whether the text is empty, also while the person is typing in that box.",
+      "fix": "Keep the box as long as it has the keyboard: the view model gets a flag that SongsFolderBox sets in GotKeyboardFocus and clears in LostKeyboardFocus, and one property for what is shown (the box when the folder is not empty or the flag is set, else the button). Bind the two Visibility values to it. HasSongsFolder itself stays as it is for the caption. Test in the view model: with the flag set and an empty folder the box is still shown; after the flag is cleared the button is shown."
+    },
+    {
+      "id": "R15-S02-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "The tuplet box of the piano roll's grid keeps showing a ratio it did not take, and says nothing",
+      "problem": "The box says you may type another ratio. If you type one that is not possible, such as 15:8 or 4:6, or write 5/4 instead of 5:4, the grid stays as it was, but the box goes on showing what you typed. No sentence says why. You then draw notes and believe they are on the grid you read there, while they are placed on the old one.",
+      "proof": "1) src/GuitarProWizard.App/PianoRollView.xaml:47 binds the text of the box to GridTupletText at every key. 2) src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:142-154 (GridTupletText): the setter changes GridStep only for 'none' or when GridTuplet.TryParse succeeds; for any other text it does nothing, sets no message and does not announce the value again. 3) GridTuplet.TryParse (src/GuitarProWizard.Core/Editing/PianoRoll/RollGrid.cs:25) refuses 15:8, because CustomTuplet.Problem (src/GuitarProWizard.Core/Editing/CustomTuplet.cs:27) allows 3 to 13 notes, and refuses 4:6, because it needs fewer notes in the time. It throws the sentence of CustomTuplet.Problem away. 4) PianoRollView.xaml and PianoRollView.xaml.cs have no Enter or LostFocus handler for this box, so nothing puts the text of the real grid back when the person leaves it. The Other tuplet window shows the sentence for the same ratios (CustomTuplet.CheckText).",
+      "how_to_see": "Piano roll, grid 1/8 and tuplet 3:2. Type 15:8 in the tuplet box and click into the notes: the box shows 15:8, the lines and new notes are still triplets.",
+      "root_cause": "The box takes over each key silently and has no moment at which a finished text is judged.",
+      "fix": "Keep the taking over at each key. Add a handler for Enter and for leaving the box: when the text is not 'none' and not a ratio the grid takes, show the reason in the line where the roll shows its refusals (the sentence of CustomTuplet.Problem, or 'Type two whole numbers with a colon, such as 5:4.') and put the text of the grid that is really used back into the box. Let GridTuplet have one method that gives this sentence, used by TryParse too. Tests: 15:8 and 4:6 give the sentence of CustomTuplet.Problem, 5/4 gives the second sentence, 9:8 gives none."
+    },
+    {
+      "id": "R15-S02-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Export window refuses a folder pasted with 'Copy as path', although the songs folder and save folder boxes accept it",
+      "problem": "Windows' 'Copy as path' puts quotation marks around a path. The songs folder and the save folder take such a path. The Folder box of the Export window answers 'The folder is not there. Choose a folder that exists.', although the folder exists. The sentence does not mention the quotation marks. A path with %USERPROFILE% is refused in the same way.",
+      "proof": "src/GuitarProWizard.App/ExportWindow.xaml.cs:24 (Folder) gives FolderBox.Text.Trim() and nothing more. OnExportClick hands it to EditorExport, where src/GuitarProWizard.Core/Editing/EditorExport.cs:135 (CheckRequest) asks Directory.Exists(request.Folder); with the quotation marks in the text that is false, and the sentence above comes back. The other two boxes go through FolderPaths.Clean (src/GuitarProWizard.Core/Settings/FolderPaths.cs:9), which takes off one pair of quotation marks and fills in %VARIABLES%: SettingsValidator.CheckFolders (src/GuitarProWizard.Core/Settings/SettingsValidator.cs:66-67) and the run's settings (src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:54). A search for FolderPaths.Clean in ExportWindow.xaml.cs and EditorExport.cs finds nothing.",
+      "how_to_see": "In Explorer right-click a folder, Copy as path. Editor, File, Export: paste it into Folder and press Export.",
+      "root_cause": "The Export window reads its folder box by itself instead of with the shared method for typed folders.",
+      "fix": "In ExportWindow let Folder return FolderPaths.Clean(FolderBox.Text). It is used for the export and for the start folder of Browse, so both follow. The repair of FolderPaths.Clean planned for R9-K12-002 then also counts here. Test in Core: move the reading of the typed folder into EditorExport.Run (Clean on request.Folder) if a test without a window is wanted, and check that a quoted existing folder exports."
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+ "id": "U02",
+ "round": "r12",
+ "checked": [
+  "Old PC: settings folder %AppData%\\ScoreShaper and the folder %LocalAppData%\\ScoreShaper copied to the new PC; first start there with the songs folder and save folder of the old PC missing (SettingsStore, SettingsValidator, MainViewModel start, song count)",
+  "40 own presets and own tunings, scales, kits, templates, patterns copied or joined by hand (SettingsStore, TuningStore, KitStore, TemplateStore, CustomScaleStore); a preset keeps the songs folder and the save folder of the PC",
+  "New songs folder on the shared drive: Browse, drop, typed path; what the save folder does then (DefaultSaveFolder.AfterSongsFolderChange); other drive letters; the same folder named once by a drive letter and once by the name of the network drive",
+  "Library with levels, keys, picked keys, parts, colours, ranges, backing audio, pins and recent songs under the new paths",
+  "Results of three years: _reports, part-index.tsv, catalogue and report.csv after the save folder was moved (all paths inside them are relative to the save folder)",
+  "The stopped run gone on with at the new PC, If file exists = Skip, for the four songs with default settings: 411 Firewind - Allegiance 8 parts, 702 Metallica - Harvester Of Sorrow 7 parts, 993 Strapping Young Lad - Love 4 parts, 122 Annihilator - Phoenix Rising 2 parts; missing files of a half written part are added, whole parts stay",
+  "Counted over all 1,162 songs (9,940 parts with default settings): file names that come out different, so that the part is made twice, when the same save folder is reached by a longer path. Another drive letter: 0 songs. Server path \\\\NAS\\Band\\Guitar instead of D:\\: 1 song, 1 file; with one file per track 11 songs, 122 files. OneDrive folder below Documents\\Music: 13 songs, 34 files; per track 80 songs, 1,965 files. Not reported: it follows from the 250 letter limit that R1-U10-005 and R5-U02-002 deal with",
+  "The Demo on one PC with the same settings and the same save folder: 10 songs per run, songs already there count, then the full version goes on",
+  "Two PCs with the same songs folder and save folder: Process on both, Watch folder on both, the riff list, the Editor with one song on both",
+  "First big run on the new PC with Exact copies, Skip same music, Also across songs (first and last copy kept) after the songs folder was chosen one level higher: the riffs of the old run count as saved, nothing old is deleted because the song folders then have another path",
+  "Delete results on a shared drive: question for a drive with no Recycle Bin, guard for the songs folder",
+  "Audio Add-on, sound bank, window places and backup copies of unsaved songs taken over from the old PC"
+ ],
+ "already_known": [
+  "R1-C02-004",
+  "R1-C02-008",
+  "R1-C02-009",
+  "R1-C08-004",
+  "R1-C09-010",
+  "R1-C15-012",
+  "R1-C17-006",
+  "R1-U02-001",
+  "R1-U02-010",
+  "R1-U10-005",
+  "R2-U02-002",
+  "R2-U10-002",
+  "R3-U02-001",
+  "R3-U02-002",
+  "R5-F14-008",
+  "R5-U02-002",
+  "R5-U02-005",
+  "R6-U10-001",
+  "R7-U10-001",
+  "R8-U10-001",
+  "R9-K04-001",
+  "R9-K10-009",
+  "R11-U02-001"
+ ],
+ "not_checked": [
+  "What Windows really does with a mapped network drive and two PCs at one share was read from the code and the rules of .NET, not tried (no start of the app allowed)",
+  "How often two PCs that watch one folder really meet at the same part was not measured"
+ ],
+ "findings": [
+  {
+   "id": "R12-U02-001",
+   "area": "functional",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "When the save folder lies inside the songs folder and one is chosen by its drive letter (Z:) and the other by its network name, ScoreShaper reads its own results as songs, and Watch folder makes new files without end",
+   "problem": "On the new PC the songs lie on a shared drive. The guitarist chooses the songs folder as Z:\\Tabs and the save folder through Network in the folder window, which gives \\\\NAS\\Band\\Tabs\\Riffs. Both lead to the same place, so the save folder lies inside the songs folder. Normally that is allowed, because ScoreShaper never reads its own save folder. Here it does not see that the two belong together. The first run is right. After it the Start page counts every finished part as a song, and the next run cuts the parts again, twice as many files each time. With Watch folder on, one new song is enough: each new part is taken for a new song, its parts too, and so on until somebody presses Stop. If the save folder is the songs folder itself under its other name, ScoreShaper does not refuse it either, and Delete results then offers to delete the user's own songs, for good on a network drive.",
+   "proof": "1. src/GuitarProWizard.Core/Loading/SourceScanner.cs:35 (Scan) leaves the save folder out only when IsSameOrInside says so. src/GuitarProWizard.Core/Loading/SourceScanner.cs:121-124 (IsSameOrInside) compares the two written paths, made whole by src/GuitarProWizard.Core/Loading/SourceScanner.cs:140 (NormalizeFolder) with Path.GetFullPath, which does not turn a drive letter into the network name: 'Z:\\Tabs\\Riffs\\' does not start with '\\\\NAS\\Band\\Tabs\\Riffs\\'. src/GuitarProWizard.Core/Loading/SourceScanner.cs:114-118 (RealFolder) follows folder links only, and a network drive letter is none; its result is used for the visited list, not for the save folder. 2. src/GuitarProWizard.Core/Settings/SettingsValidator.cs:82 (CheckFolders) uses the same comparison, so no message comes, also when both are the same folder. src/GuitarProWizard.App/Dialogs.cs:41 (PickFolder) returns the name the user came by. 3. The endings .gp and .mid that a run writes are both read by default (src/GuitarProWizard.Core/Settings/WizardSettings.cs:117, InputFileTypes.Defaults; src/GuitarProWizard.Core/Settings/WizardSettings.cs:293, Format). Worked out for the 1,162 songs with default settings: the first run makes 9,940 parts, 19,880 files; the next look finds 21,042 songs instead of 1,162. Each part exists as .gp and .mid, so src/GuitarProWizard.Core/Batch/SongProcessor.cs:907-914 (SongNameOf) gives them two names, and each makes a .gp and a .mid again: about 39,760 further files in that run. Metallica - Harvester Of Sorrow alone goes from 14 files to 28 more, then 56. If file exists = Skip does not stop it, because src/GuitarProWizard.Core/Batch/SongProcessor.cs:926 (OutputFolderFor) adds the folder of the part, Riffs\\Metallica - Harvester Of Sorrow, to the save folder again, so the new path is always free. 4. src/GuitarProWizard.Core/Watching/FolderWatcher.cs:57 (IsSongFile) asks the same comparison, so each finished part is noticed, and src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:151 (ProcessWaitingSongsAsync) goes on while songs wait. docs/manual/guide.md:256 promises 'Files in the save folder and unfinished downloads are never processed'. 5. src/GuitarProWizard.Core/Export/OutputCleaner.cs:283 (FindProblem), the guard 'cleaning could delete your songs', uses it too; src/GuitarProWizard.Core/Export/OutputCleaner.cs:138 (Plan) then takes every .gp, .mid and .pdf: 201 of the 1,162 songs end in .gp. R1-U02-001 will repair only that last point. R3-D07-001 follows folder links step by step but starts at the drive as it is written (so does the addition of R6-U10-001), so Z: and \\\\NAS\\Band stay two places after both repairs. No test uses two names of one folder.",
+   "how_to_see": "Connect a shared folder as Z:, choose Z:\\Tabs as songs folder and type \\\\server\\share\\Tabs\\Riffs as save folder. Process one song, then go to the Editor and back to Start: the song count includes the parts.",
+   "root_cause": "Two folders are compared by their written names; a drive letter that stands for a network folder is not translated.",
+   "fix": "Do it in the helper RealPath of R3-D07-001 (SS-QB-C01-B18): before the links are followed, turn a drive letter of a network drive into its network name. Windows has it in a list on the PC (WNetGetConnection), so the server is not asked and nothing waits (see R1-C17-006); when Windows gives no name, keep the written path. Do the same for a letter made with subst (QueryDosDevice). Use RealPath in all guards: SourceScanner.Scan and SettingsValidator.CheckFolders, FolderWatcher.IsSongFile (work out the save folder once when watching starts, and the songs folder the same way) and OutputCleaner.FindProblem. Paths that are shown, saved or written stay as the user chose them. Tests: give the helper the translation as a function; with Z: = \\\\NAS\\Band the save folder \\\\NAS\\Band\\Tabs\\Riffs is left out of a scan of Z:\\Tabs, a part in it is no song for the watcher, the same folder under both names is refused by the validator, and Delete results refuses it; an unknown letter gives the path as written. Two different names of one server (name and number) stay two places; say in the guide at Where to save that both folders are best chosen the same way."
+  },
+  {
+   "id": "R12-U02-002",
+   "area": "reliability",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": true,
+   "title": "When two PCs make the same song into one save folder at the same time, for example both with Watch folder on, they use the same temporary file: a part then says Failed with 'unexpected problem', or one of its files is missing",
+   "problem": "The old PC of the brother and the new PC both watch the shared songs folder and save into the same folder. One new song arrives, and both begin with it within a second. The PC that begins later does not write the parts that are already there, so it catches up with the first one, and then both can write the same part at the same moment. Both use the same name for the unfinished file, so one of them gets an error or takes the file of the other. The song then stands as Failed with 'ScoreShaper ran into an unexpected problem' although nothing is wrong with it. In a bad moment the check reads a half-written file, and the finished .gp of the part is deleted again.",
+   "proof": "src/GuitarProWizard.Core/Batch/PartWriter.cs:288 (WriteValidated) names the temporary file only after the final file plus '.partial'; line 289 writes it, line 292 reads it back, line 303 moves it. Example with song 702 of the folder, which gives 7 parts: both PCs plan the same name 'Metallica - Harvester Of Sorrow - 03 - ....gp'. src/GuitarProWizard.Core/Batch/PartWriter.cs:134 (WriteFiles) decides once per part whether the files exist, so with If file exists = Skip both decide to write when neither is there yet. The leader needs time to write, read back and move two files per part, the follower writes nothing for parts that exist, so it catches up. If both write, File.WriteAllBytes of the second gives an IOException, since the first shares the file for reading only; if the first has just moved it, reading or moving gives FileNotFoundException. Neither is caught before src/GuitarProWizard.Core/Batch/SongProcessor.cs:627 (WritePart), which writes a problem log and the sentence for an unknown error. If the second empties the file between writing and reading back of the first, the check fails, and src/GuitarProWizard.Core/Batch/PartWriter.cs:314-322 (Fail) deletes the files of the part that were already finished. The start is close together: src/GuitarProWizard.Core/Watching/FolderWatcher.cs:13-14 waits 2 seconds and looks every second on both PCs. R5-U02-005 is the same meeting of two PCs, but only for the riff list. The planned repair R1-C02-008 makes it worse: a part that fails while writing shall delete its files already written, which may be the ones the other PC has just reported as saved or skipped. Not tried with two PCs, so how often it happens is open.",
+   "how_to_see": "Start Watch folder on two PCs with the same songs folder and save folder on a network drive and copy ten songs in; look for Failed rows and problem logs.",
+   "root_cause": "The name of the temporary file is the same for every writer.",
+   "fix": "Give the temporary file a name of its own for each running program, for example 'Song - 03.gp.4f2a.partial' (one random piece per start of ScoreShaper); the ending stays .partial, so Delete results and the watch folder still know it, and FileNamer.MaxPathLength has to leave room for the piece. Then both write complete files, and the later move replaces the earlier one with the same music. Build it with R1-C02-008 (SS-QB-C02-B04): its rule 'delete the files already written' shall take only files that this run moved into place, and with names of their own two PCs no longer make each other fail. Three tests lock the '.partial' name to force an error (tests/GuitarProWizard.Tests/Sheets/SongPdfTests.cs:179 and :251, tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs:597); let them make the name with the same helper. New test: with an unfinished file of another program locked under the old name, the part is written and checked as usual."
+  },
+  {
+   "id": "R12-U02-003",
+   "area": "reliability",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "When the settings are copied to a new PC, a newly downloaded Audio Add-on is never checked there, although the guide says that every file is checked",
+   "problem": "ScoreShaper remembers in its settings that it has checked the files of the Audio Add-on. The settings are moved to the new PC, as the guide will advise. There the add-on is downloaded fresh. ScoreShaper takes the note of the old PC as valid and does not look at the new files. If one of them is damaged, the Audio page shows everything as ready, and the first job fails with a sentence that sends the user to his sound file instead of 'Download the add-on again'.",
+   "proof": "src/GuitarProWizard.Core/Settings/WizardSettings.cs:49 (CheckedAddonVersion) is a normal value of settings.json, so it travels with the folder; the text of R1-C15-012 and R7-U10-001 will tell the user to copy that whole folder to a new PC. src/GuitarProWizard.Core/Audio/AddonLocator.cs:99 (Find) compares only the version of the add-on's list with this value: with the same add-on, for example 1.2.4 on both PCs, CheckFiles (src/GuitarProWizard.Core/Audio/AddonLocator.cs:163) is not called and Load follows at once. The value says nothing about the PC, the folder or the files. src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs:118 (Check) then shows the ready page. docs/manual/guide.md:2083 says 'ScoreShaper checks every file against it. If a file is damaged or missing, ScoreShaper names it'. The same holds for a second download of the same version into another folder on one PC, as at a change to a new version (R2-U10-002). The repair of R1-C12-007 does not reach it: at the first look of a session it asks only whether the files are there, and only the button Check again reads them; that button (src/GuitarProWizard.App/AudioView.xaml:142) belongs to the page for a missing or damaged add-on and is not shown while the add-on counts as ready. tests/GuitarProWizard.Tests/Audio/AddonLocatorTests.cs:135 pins one check per version and uses one folder only.",
+   "how_to_see": "Copy settings.json of a PC that uses the add-on to another PC, put the same version of the add-on there, change one byte in one of its model files and open the Audio page: no message.",
+   "root_cause": "The note 'checked' holds only the version, not which copy of the add-on was checked.",
+   "fix": "Together with R1-C12-007 (SS-QB-C12-B04): store in CheckedAddonVersion the version, the name of the PC and the full path of the add-on folder as one text, and compare the whole text. A value written by an older ScoreShaper differs, so the files are checked once more, which does no harm. PersonalSettings and SettingsReset carry the text on as today. Tests in AddonLocatorTests: a second look at the same folder reads no file; the same version in another folder is read again; a settings file with only '1.2.4' leads to one full check."
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "F19",
+  "round": "r5",
+  "verdicts": {
+    "R5-F19-001": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/PianoRollView.xaml.cs:292 (OnSurfaceWheel) hands on the raw delta and nothing in between adds steps up. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Placing.cs:53 stops only a delta of 0 and :59 turns every other one into a whole step, so four events of 30 step four chords (RollStampChoices.Wheel wraps round at the end) and save four times. The same view divides by 120 at src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:350, and the score adds up at src/GuitarProWizard.App/EditorView.xaml.cs:851-858, so it is an oversight. The owner's choice (MIDISKETCH-FEATURES B17, guide 1758) is only that the wheel changes the chord. A pinch reaches the roll as Ctrl with the wheel, so it runs through the chord families in the same way. The song is not changed: low is right, and how small the steps are needs the live look."
+    },
+    "R5-F19-002": {
+      "verdict": "confirmed",
+      "why": "On a piano track Kind reads Standard through src/GuitarProWizard.Core/Editing/EditorCursor.cs:265-275 whatever is stored. Pick with index 0 sees isOnStaff != false, calls SwitchStaff, which stores Tab, and returns Done without a message (src/GuitarProWizard.Core/Editing/StatusPicks.cs:58-65; src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:399-401 then clears the message). TypingIndex and the Tab key end the same way, and the menu line 'Tab or staff' is on with any song. The comment at EditorCursor.cs:46 shows that a track with one staff always uses that one on purpose; nothing says the silence or the changed stored value is meant. No kept finding is about it: R4-E06-007 is about the string named in the status line."
+    },
+    "R5-F19-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/AddTrackWindow.xaml.cs:106-116 fills TuningBox and sets SelectedIndex to 0 for each selected sound, with no look at the family or the old choice; src/GuitarProWizard.Core/Editing/AddTrackChoices.cs:81-91 gives every guitar sound the same list, starting with 6 strings. The list's own tooltip invites clicking ('Click a sound to hear a short chord with it.', AddTrackWindow.xaml). The Find box is a little worse than written: each typed letter replaces the list (:74-76), so the selection goes away and comes back, and the tuning is reset even when the same sound stays chosen; the fix covers that when the last choice is remembered outside the box. The Tuning box stands in plain sight and the tuning can be changed later, so low is right."
+    }
+  },
+  "extra": []
+}

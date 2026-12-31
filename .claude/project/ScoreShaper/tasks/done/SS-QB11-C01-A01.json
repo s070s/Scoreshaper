@@ -1,0 +1,318 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C01-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7160307448,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C07-A03",
+      "SS-QB8-C07-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T00:59:09Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "83ebdab3",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:03Z",
+      "updated_at": "2026-12-27T01:32:47Z",
+      "completed_at": "2026-12-27T01:32:47Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "83ebdab3"
+  },
+  "task": {
+    "title": "Fix R11-M16-001: In older Guitar Pro songs, changing one note slows down the bends of other notes in the same bar, Undo does not bring them back, and every con…",
+    "objective": "R11-M16-001: In BendSimplifier give each reduced bend a form that alphaTab leaves alone, the same form that R1-U04-002 chose (two points with their own places). The order of the steps matters: (1) in the whole curve of the file take off a flat start (keep only the last point at the start height) and a flat end (keep only the first point at the end height); (2) then ALWAYS run KeyPoints, also when the shortened curve has only three or four points and would fit; (3) take off flat starts and ends once more. So 0:4, 15:4, 30:0, 60:0 becomes 15:4, 30:0, and 0:0, 15:0, 30:2, 60:2 becomes 15:0, 30:2. A curve that is flat from end to end keeps its first and last point. Then set BendType by the rule alphaTab uses in Note.Finish, with its own branch for a note that goes on from an earlier bend, so the staff draws the arrival note at once and nothing stays Custom. Tried on all reduced bends (11,211 real curves): none is changed by the next finish, and the largest distance from the curve in the file falls from 1.57 to 0.25 quarter tones on average. When a shortened curve that fits is left as it is, 379 bends are still cut later, for example 0:0, 25:1, 40:4. Build it after SS-QB-C07-A03 (R1-U04-002), whose window code must be able to show such a bend. The line of that task about .gp3 to .gp5 bends in the guide stays until R11-VM16-001 is built. Tests in LoadFixTests: the two curves above open as 15:4, 30:0 and 15:0, 30:2; 0:0, 25:1, 40:4 followed by a flat end is the same after a second finish; after a fret change on another note of the bar, after its Undo, after ScoreBuilder.Build (a run) and after a save and reopen the points are the same; the type is not Custom; a bend of seven points up, down, up and down still has at most four points.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-M16-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/BendSimplifier.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditHistory.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-M16-001 (high, functional): Open an old Guitar Pro song (.gp3, .gp4 or .gp5) and change any note of a bar in the Editor. Other notes of that bar, which you did not touch, can get another bend: a bend that let go in the first half of the note now lets go slowly over the whole note, and a quick bend up becomes a slow one. Undo gives your note back but not the bends, although the song then counts as unchanged. No edit is needed for the loss itself: every normal run makes its parts, MIDI files and sheets with all these bends already slow, and so does a save that is opened again. It concerns 4,844 bends in 3,449 bars of 395 of the 1,162 songs in the input folder; 3,362 of them end up a quarter tone or more off at some place, and half of these reach their height 0.16 seconds or more too late. From the same cause the staff does not show where 11,293 bends in 636 songs arrive: the small note after a bend is missing on the staff until something in the bar is changed. Fix: In BendSimplifier give each reduced bend a form that alphaTab leaves alone, the same form that R1-U04-002 chose (two points with their own places). The order of the steps matters: (1) in the whole curve of the file take off a flat start (keep only the last point at the start height) and a flat end (keep only the first point at the end height); (2) then ALWAYS run KeyPoints, also when the shortened curve has only three or four points and would fit; (3) take off flat starts and ends once more. So 0:4, 15:4, 30:0, 60:0 becomes 15:4, 30:0, and 0:0, 15:0, 30:2, 60:2 becomes 15:0, 30:2. A curve that is flat from end to end keeps its first and last point. Then set BendType by the rule alphaTab uses in Note.Finish, with its own branch for a note that goes on from an earlier bend, so the staff draws the arrival note at once and nothing stays Custom. Tried on all reduced bends (11,211 real curves): none is changed by the next finish, and the largest distance from the curve in the file falls from 1.57 to 0.25 quarter tones on average. When a shortened curve that fits is left as it is, 379 bends are still cut later, for example 0:0, 25:1, 40:4. Build it after SS-QB-C07-A03 (R1-U04-002), whose window code must be able to show such a bend. The line of that task about .gp3 to .gp5 bends in the guide stays until R11-VM16-001 is built. Tests in LoadFixTests: the two curves above open as 15:4, 30:0 and 15:0, 30:2; 0:0, 25:1, 40:4 followed by a flat end is the same after a second finish; after a fret change on another note of the bar, after its Undo, after ScoreBuilder.Build (a run) and after a save and reopen the points are the same; the type is not Custom; a bend of seven points up, down, up and down still has at most four points."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-M16-001: In BendSimplifier give each reduced bend a form that alphaTab leaves alone, the same form that R1-U04-002 chose (two points with their own places). The order of the steps matters: (1) in the whole curve of the file take off a flat start (keep only the last point at the start height) and a flat end (keep only the first point at the end height); (2) then ALWAYS run KeyPoints, also when the shortened curve has only three or four points and would fit; (3) take off flat starts and ends once more. So 0:4, 15:4, 30:0, 60:0 becomes 15:4, 30:0, and 0:0, 15:0, 30:2, 60:2 becomes 15:0, 30:2. A curve that is flat from end to end keeps its first and last point. Then set BendType by the rule alphaTab uses in Note.Finish, with its own branch for a note that goes on from an earlier bend, so the staff draws the arrival note at once and nothing stays Custom. Tried on all reduced bends (11,211 real curves): none is changed by the next finish, and the largest distance from the curve in the file falls from 1.57 to 0.25 quarter tones on average. When a shortened curve that fits is left as it is, 379 bends are still cut later, for example 0:0, 25:1, 40:4. Build it after SS-QB-C07-A03 (R1-U04-002), whose window code must be able to show such a bend. The line of that task about .gp3 to .gp5 bends in the guide stays until R11-VM16-001 is built. Tests in LoadFixTests: the two curves above open as 15:4, 30:0 and 15:0, 30:2; 0:0, 25:1, 40:4 followed by a flat end is the same after a second finish; after a fret change on another note of the bar, after its Undo, after ScoreBuilder.Build (a run) and after a save and reopen the points are the same; the type is not Custom; a bend of seven points up, down, up and down still has at most four points."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C07-A03, SS-QB8-C07-B01: this fix stands on it.",
+      "Root cause R11-M16-001: BendSimplifier runs after alphaTab has finished the song and leaves curves in a form that alphaTab still changes the next time any note of the bar is touched.",
+      "Proof R11-M16-001: Old files store most bends with five or more points, or with four points and two middle heights. alphaTab leaves such a bend as type Custom when it opens the file (AlphaTab.Model/Note.cs:875-960, Finish). After that src/GuitarProWizard.Core/Loading/ScoreReader.cs:111 (Import) calls src/GuitarProWizard.Core/Loading/BendSimplifier.cs:19 (Fix), which makes three or four points of it (KeyPoints, :72) and leaves the type Custom. The bar is not finished again, so the song now holds bends that alphaTab will still change. Every command ends in src/GuitarProWizard.Core/Editing/BarRules.cs:20 (Finish), which finishes all voices, beats and notes of the bar (:30-33), not only the changed ones. Now Note.Finish finds type Custom with three points, sets the type and cuts the middle point out. Worked example, 'After Forever - Energize Me.gp5', track 4, bar 69, beat 5, an eighth note at 130 BPM: in the file 0:4, 15:4, 30:0, 60:0 (place 0 to 60, height in quarter tones: raised a whole tone, let down between the first quarter and the half). After opening: 0:4, 30:0, 60:0, so the string is down at the half of the note. Change the fret of the first note of the bar: beat 5 becomes 0:4, 60:0, type PrebendRelease, and is still a semitone too high at the half. The same for a bend up: 0:0, 15:0, 30:2, 60:2 is opened as 0:0, 30:2, 60:2 and becomes 0:0, 60:2. Undo: src/GuitarProWizard.Core/Editing/NoteCommands.cs:45 takes a copy of the changed beat only, and :60 finishes the bar again, so nothing brings the point back; even the bend of the changed beat itself is cut again after its copy was put back. src/GuitarProWizard.Core/Editing/EditHistory.cs:47 (IsModified) then says that the song is as it was. A save before the edit writes the middle point into the file (alphaTab GpifWriter._writeStandardBend, three points), a save after it writes a straight line. The missing arrival note: AlphaTab.Rendering.Glyphs/ScoreBendGlyph.cs:114 (AddBends) has a case for every type but Custom, so nothing is drawn for it. Counted with rules10/check-bend-loading.mjs in the shared temp folder. R1-U04-002 is about bends that alphaTab cuts while it opens a file and about bends made in the Editor; it says that bends of .gp3 to .gp5 stay simplified, and its fix does not touch them, so this change by an edit would stay. R1-C05-001 is about chains of undo steps; its fix gives back only the beats a command saved.",
+      "Other findings named here: R1-U04-002 = task SS-QB-C07-A03 (A bend that goes up quickly and is then held becomes a slow bend over the whole note); R11-VM16-001 = task SS-QB11-C01-A03 (Half of all bends in older Guitar Pro songs open as slow bends: a string that is up after half of the note is only up at its end); R1-C05-001 = task SS-QB-FIRST-02 (Undoing several steps does not give the song back: values stay changed, undone frets return, and a bar can end up with a beat too many); R11-VM16-002 = task SS-QB11-C01-C02 (The planned repairs on loading contradict each other in their order: in 38 old songs one repair takes notes out and the next one then switches itself off for the whole song).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "The one order of all repairs on loading stands in SS-QB11-C01-C02 (R11-VM16-002, blocks A to L). When this task adds or moves a step of ScoreReader.Import, put it into its block there, and never finish the whole song again after block E."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-M16-001 no longer happens. How to see it: Open 'After Forever - Energize Me.gp5', go to track 4, bar 69 and play it. Change the first note to another fret and play again: the fifth note now comes down slowly. Press Undo and play once more: it stays slow. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LoadFixTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

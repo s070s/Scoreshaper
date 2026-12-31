@@ -1,0 +1,389 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C05-C06",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5850763645883,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T01:30:50Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "bd775cfc",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:00Z",
+      "updated_at": "2026-12-27T02:06:09Z",
+      "completed_at": "2026-12-27T02:06:09Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "bd775cfc"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: Play backwards on a part of a triplet breaks the triplet without a warning; Transpose in the Editor spells moved chord names wit…",
+    "objective": "R2-B03-014: In CollectRange refuse when a tuplet group has beats inside and outside the selection, with the sentence the other tools use ('Select the whole tuplet, or make its notes plain first'). Tests: part of a triplet at the start and at the end of the selection is refused; a whole triplet still works. R2-B15-007: Pass the flats or sharps of the key signature of the beat's bar when it has any (null in C major, as now). Tests: Cm up 3 in E flat major is Ebm; Em up 2 in D major is F#m; Bbm in C major keeps flats as now. R2-B15-008: When the whole tie is selected and its string has no fret, look for one string that is free in all beats of the tie and move all its notes there; when there is none, use the reason NoPlayablePlace. Tests: the example goes to fret 4 on string 4 in both beats and stays tied; a tie with no free string is skipped with 'cannot be played there'; half a tie keeps today's sentence. R3-D01-009: When the swing step is refused although swing was asked for, and the accent or feel did change something, return success with a short message. SwingCommand gives the same refusal in two cases (src/GuitarProWizard.Core/Editing/SwingCommand.cs:115), so tell them apart first: no selected note is an off-beat note of the unit: 'The swing was not applied: no selected note is an off-beat note.'; the notes already have this swing (a second run with the same amount): no message, because the part does swing. Test: quarter notes with swing 66 and accent 10: the accent is there and the message says the swing was not applied; with eighth notes there is no message; the same command a second time on eighth notes with another accent gives no message either.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R2-B03-014, R2-B15-007, R2-B15-008, R3-D01-009)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Retrograde.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RemapCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/ChordNames.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordNameTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordBuilderTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/Repitcher.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SkipRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R2-B03-014 (low, functional): When the selection begins or ends inside a triplet, Retrograde turns the selected notes round and leaves the rest of the triplet behind. The triplet notes are then no longer next to each other, a plain note starts off the beat, and the score shows broken triplets. The other tools of this group refuse such a selection. Fix: In CollectRange refuse when a tuplet group has beats inside and outside the selection, with the sentence the other tools use ('Select the whole tuplet, or make its notes plain first'). Tests: part of a triplet at the start and at the end of the selection is refused; a whole triplet still works."
+      },
+      {
+        "id": "FR-002",
+        "description": "R2-B15-007 (low, functional): In a song in E flat major a phrase with the chord name Cm is moved up three half steps. The name becomes D#m, although Name from notes and the Chord builder would write Ebm in this song, and the batch's Move to key also follows the key. The names on one sheet then mix sharps and flats. Fix: Pass the flats or sharps of the key signature of the beat's bar when it has any (null in C major, as now). Tests: Cm up 3 in E flat major is Ebm; Em up 2 in D major is F#m; Bbm in C major keeps flats as now."
+      },
+      {
+        "id": "FR-003",
+        "description": "R2-B15-008 (low, functional): Take an A held over two beats on fret 2 of the G string, select both notes and Transpose down by three half steps. The new note is on fret 4 of the D string, which is free. ScoreShaper skips it and says 'Select both notes of the tie, or untie them first'. Both notes are already selected, so the advice leads nowhere. The batch moves such held notes to the other string without a problem. Fix: When the whole tie is selected and its string has no fret, look for one string that is free in all beats of the tie and move all its notes there; when there is none, use the reason NoPlayablePlace. Tests: the example goes to fret 4 on string 4 in both beats and stays tied; a tie with no free string is skipped with 'cannot be played there'; half a tie keeps today's sentence."
+      },
+      {
+        "id": "FR-004",
+        "description": "R3-D01-009 (low, functional): You choose swing 66 % together with an accent, but the selection has no off-beat notes the tool can swing. The accent is applied, the swing is not, and the window reports a plain success. You think the part swings now. Fix: When the swing step is refused although swing was asked for, and the accent or feel did change something, return success with a short message. SwingCommand gives the same refusal in two cases (src/GuitarProWizard.Core/Editing/SwingCommand.cs:115), so tell them apart first: no selected note is an off-beat note of the unit: 'The swing was not applied: no selected note is an off-beat note.'; the notes already have this swing (a second run with the same amount): no message, because the part does swing. Test: quarter notes with swing 66 and accent 10: the accent is there and the message says the swing was not applied; with eighth notes there is no message; the same command a second time on eighth notes with another accent gives no message either."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R2-B03-014: In CollectRange refuse when a tuplet group has beats inside and outside the selection, with the sentence the other tools use ('Select the whole tuplet, or make its notes plain first'). Tests: part of a triplet at the start and at the end of the selection is refused; a whole triplet still works. R2-B15-007: Pass the flats or sharps of the key signature of the beat's bar when it has any (null in C major, as now). Tests: Cm up 3 in E flat major is Ebm; Em up 2 in D major is F#m; Bbm in C major keeps flats as now. R2-B15-008: When the whole tie is selected and its string has no fret, look for one string that is free in all beats of the tie and move all its notes there; when there is none, use the reason NoPlayablePlace. Tests: the example goes to fret 4 on string 4 in both beats and stays tied; a tie with no free string is skipped with 'cannot be played there'; half a tie keeps today's sentence. R3-D01-009: When the swing step is refused although swing was asked for, and the accent or feel did change something, return success with a short message. SwingCommand gives the same refusal in two cases (src/GuitarProWizard.Core/Editing/SwingCommand.cs:115), so tell them apart first: no selected note is an off-beat note of the unit: 'The swing was not applied: no selected note is an off-beat note.'; the notes already have this swing (a second run with the same amount): no message, because the part does swing. Test: quarter notes with swing 66 and accent 10: the accent is there and the message says the swing was not applied; with eighth notes there is no message; the same command a second time on eighth notes with another accent gives no message either."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R2-B03-014: The tool does not check that a tuplet group is selected whole.",
+      "Root cause R2-B15-007: The Editor's move passes no key to the shared method.",
+      "Root cause R2-B15-008: The tie rule knows only the note's own string, and the message is chosen without the real cause.",
+      "Root cause R3-D01-009: The command runs Apply swing inside itself and does not pass on its refusal.",
+      "Proof R2-B03-014: src/GuitarProWizard.Core/Editing/Retrograde.cs:137 (CollectRange) refuses grace notes but does not look at tuplets, and src/GuitarProWizard.Core/Editing/Retrograde.cs:220 (AddPieces) refuses a tuplet only when it would cross a bar line. Example: eighth triplet A B C and a quarter D; select B, C and D. The result is A (triplet), D as a quarter from 320 to 1280, C and B as triplet notes: the group of three is torn apart. The bar is still full, so the check after it passes. src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:212 refuses tuplets in the sister tools. No test selects part of a tuplet.",
+      "Proof R2-B15-007: src/GuitarProWizard.Core/Editing/RemapCommands.cs:278 (TransposeNotesCommand.WrittenBeats) calls ChordNames.Transpose with null for the spelling, which means 'like the old name' and gives sharps for a name without a sign (src/GuitarProWizard.Core/Pitch/ChordNames.cs:31). The others use the key: src/GuitarProWizard.Core/Editing/ChordNameTool.cs:339 and src/GuitarProWizard.Core/Editing/ChordBuilderTool.cs:69 (SongKey), and src/GuitarProWizard.Core/Pitch/Repitcher.cs:225 (ChordSpelling) for a move to a key. docs/manual/guide.md:696 says that Name from notes spells with the key's sharps or flats, and in the next sentence that chord names move with Transpose.",
+      "Proof R2-B15-008: src/GuitarProWizard.Core/Editing/RemapCommands.cs:203 to 204 (IsMovable) lets a tie move only when its own string has the fret, even with the whole tie selected. The reason is then guessed from the beat, not from the cause: src/GuitarProWizard.Core/Editing/SkipRules.cs:130 (PitchReasonFor) answers Tied for every beat with a tied note, and src/GuitarProWizard.Core/Editing/SkipRules.cs:212 gives the advice. The batch places the whole tie on one new string: src/GuitarProWizard.Core/Pitch/StringPlacer.cs:156. tests/GuitarProWizard.Tests/Editing/PitchCommandTests.cs:409 covers a tie that stays on its string and half a tie, not this case. It applies to Transpose, Transpose diatonically, the scale remap and Remap pitches.",
+      "Proof R3-D01-009: src/GuitarProWizard.Core/Editing/GrooveCommand.cs:56 (GrooveCommand.Apply): 'if (swung.Apply(score) is { Success: true } swingResult)' has no else, so the refusal and its sentence are thrown away. The result at src/GuitarProWizard.Core/Editing/GrooveCommand.cs:72-74 mentions the swing only when nothing at all changed, else it is EditResult.Done without a message. The tests (tests/GuitarProWizard.Tests/Editing/UndoTests.cs:196) use notes that can swing.",
+      "Other findings named here: R7-H10-003 = task SS-QB7-C08-C01 ('Select both notes of the tie' and 'Select the whole tuplet' are wrong advice in most tools that say them).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R2-B15-008: Change the advice once in SkipRules.FixFor to the words that are true for every tool ('Untie them first (L).') as R7-H10-003 says; do not write an exception for Change string alone.",
+      "R2-B15-008: (R13-P23-004; goes before the plan where the two differ) In place of the test about half a tie: Test: half a tie is left out as today, and the message gives the new advice Untie them first (L). The three expected texts with the old advice change with it: in ChordPlacementTests, PitchCommandTests and SkipRulesTests."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-B03-014 no longer happens. How to see it: Triplet of eighths and a quarter note. Select the last two triplet notes and the quarter and run Retrograde, then Check song: it lists an incomplete tuplet. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-B15-007 no longer happens. How to see it: Song in E flat major, a beat with the notes and the name Cm, Transpose by 3 semitones. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-B15-008 no longer happens. How to see it: Fret 2 on string 3, tied to the next beat, both selected, Transpose by -3 semitones. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D01-009 no longer happens. How to see it: Piano roll, a bar of quarter notes, select all, Groove and swing: swing 66, accent 10, OK. The loudness changes, nothing swings, no message. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MelodicTests|FullyQualifiedName~ChordNameLinksTests|FullyQualifiedName~PitchCommandTests|FullyQualifiedName~UndoTests|FullyQualifiedName~ChordPlacementTests|FullyQualifiedName~SkipRulesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

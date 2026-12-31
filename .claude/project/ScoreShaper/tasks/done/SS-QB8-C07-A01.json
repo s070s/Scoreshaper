@@ -1,0 +1,306 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB8-C07-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7159744330002,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T03:34:51Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "38075e06",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T04:59:49Z",
+      "updated_at": "2026-12-25T04:14:35Z",
+      "completed_at": "2026-12-25T04:14:35Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "38075e06"
+  },
+  "task": {
+    "title": "Fix R8-U10-002: Editing lyrics moves all later words when a note carries only a hyphen or a syllable ends in two or more hyphens; the planned repair for two wo…",
+    "objective": "R8-U10-002: Do it in the same change as R1-C07-009 (task SS-QB-C07-B06), which touches the same two methods. (1) LyricsText.Split ends a syllable at the last hyphen of a run: add it only when the next character is no hyphen. 'sha---la' is then 'sha---' and 'la', 'hel-lo' stays 'hel-' and 'lo', and a lone '-' stays a skip. (2) AddLine joins two syllables without a space only when the first one ends in a hyphen and holds another character than hyphens, and the second one does not begin with a hyphen; every other pair gets a space. A note with only '-' is then its own word in the box, 'ver- - sion,'. Part 1 without part 2 is not enough: it leaves the nine songs of the second kind wrong. (3) SetLyricsCommand: where a skip lands on a beat whose verse was exactly '-', keep that '-', so the drawn hyphens do not vanish with an edit. Checked with the script: with 1 and 2 every word of these 12 songs and of Till The End Of Time comes back to its own note. Part 3 was not tried out. Tests in LyricsTests: 'sha---' is one syllable; notes with 'u--' and 'sha---' read and split back the same; notes with 'ver-', '-', 'sion,', 'ware' read as 'ver- - sion, ware' and split back to the same notes, also with '-' as the first note of a bar and with several in a row; changing the first word of such a verse leaves every other word and every '-' on its note.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R8-U10-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Lyrics.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/LyricsTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/LyricsTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R8-U10-002 (high, data-loss): Tab writers show a syllable that is sung long with hyphens: some type several after it ('sha---'), others give the next note a hyphen of its own ('ver-', '-', 'sion'). ScoreShaper shows both right on the sheet. The Lyrics window does not take them apart as they were put together. With 'sha---' the extra hyphens become a syllable of their own and every later word moves one note on. A hyphen of its own is glued to the next word ('-sion'), so one syllable is missing and every later word comes one note too early. It happens as soon as you correct any word of the verse and press OK. In 'System of a Down-Toxicity-05-22-2026.gp' 265 of the 278 words of the verse then stand under a wrong note, in 'Nirvana-Smells Like Teen Spirit-06-11-2026.gp' 216 of 329, in 'Firewind - Tyranny.gp4' 166 of 197. In the folder 12 of the 122 songs with lyrics have it. The window only says how many syllables it writes. Undo brings the words back, if you notice. Fix: Do it in the same change as R1-C07-009 (task SS-QB-C07-B06), which touches the same two methods. (1) LyricsText.Split ends a syllable at the last hyphen of a run: add it only when the next character is no hyphen. 'sha---la' is then 'sha---' and 'la', 'hel-lo' stays 'hel-' and 'lo', and a lone '-' stays a skip. (2) AddLine joins two syllables without a space only when the first one ends in a hyphen and holds another character than hyphens, and the second one does not begin with a hyphen; every other pair gets a space. A note with only '-' is then its own word in the box, 'ver- - sion,'. Part 1 without part 2 is not enough: it leaves the nine songs of the second kind wrong. (3) SetLyricsCommand: where a skip lands on a beat whose verse was exactly '-', keep that '-', so the drawn hyphens do not vanish with an edit. Checked with the script: with 1 and 2 every word of these 12 songs and of Till The End Of Time comes back to its own note. Part 3 was not tried out. Tests in LyricsTests: 'sha---' is one syllable; notes with 'u--' and 'sha---' read and split back the same; notes with 'ver-', '-', 'sion,', 'ware' read as 'ver- - sion, ware' and split back to the same notes, also with '-' as the first note of a bar and with several in a row; changing the first word of such a verse leaves every other word and every '-' on its note."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R8-U10-002: Do it in the same change as R1-C07-009 (task SS-QB-C07-B06), which touches the same two methods. (1) LyricsText.Split ends a syllable at the last hyphen of a run: add it only when the next character is no hyphen. 'sha---la' is then 'sha---' and 'la', 'hel-lo' stays 'hel-' and 'lo', and a lone '-' stays a skip. (2) AddLine joins two syllables without a space only when the first one ends in a hyphen and holds another character than hyphens, and the second one does not begin with a hyphen; every other pair gets a space. A note with only '-' is then its own word in the box, 'ver- - sion,'. Part 1 without part 2 is not enough: it leaves the nine songs of the second kind wrong. (3) SetLyricsCommand: where a skip lands on a beat whose verse was exactly '-', keep that '-', so the drawn hyphens do not vanish with an edit. Checked with the script: with 1 and 2 every word of these 12 songs and of Till The End Of Time comes back to its own note. Part 3 was not tried out. Tests in LyricsTests: 'sha---' is one syllable; notes with 'u--' and 'sha---' read and split back the same; notes with 'ver-', '-', 'sion,', 'ware' read as 'ver- - sion, ware' and split back to the same notes, also with '-' as the first note of a bar and with several in a row; changing the first word of such a verse leaves every other word and every '-' on its note."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Build this one first and alone; SS-QB-C07-B06 (R1-C07-009, the plus sign for a space inside a syllable) waits for it and is built on top.",
+      "Root cause R8-U10-002: Read and Split are not a true pair: Split ends a syllable at the first hyphen of a run, and AddLine glues a hyphen that stands alone to its neighbours, so the text in the box does not come back as the words on the notes.",
+      "Proof R8-U10-002: alphaTab keeps all hyphens of a run with the syllable and makes a hyphen that stands alone a syllable of its own (its class Lyrics, _parse, state Dash). src/GuitarProWizard.Core/Editing/Lyrics.cs:100-101 (Read) takes both as text; only a note without any text becomes a skip. src/GuitarProWizard.Core/Editing/Lyrics.cs:161 (AddLine) joins a syllable without a space to the one before it when that one ends in a hyphen, and '-' ends in a hyphen too. src/GuitarProWizard.Core/Editing/Lyrics.cs:55 (Split) ends a syllable at the first hyphen that is not its first letter. Worked through: Tyranny bar 34 holds 'to', 'sha---', 're' and comes back as 'to', 'sha-', '--', 're' on the next note. Toxicity bar 34 holds 'ver-', '-', 'sion,', is shown as 'ver--sion,' and comes back as 'ver-', '-sion,'; the next word 'ware' then stands under the note of 'sion,'. src/GuitarProWizard.Core/Editing/Lyrics.cs:182-190 (LyricsPlan.Make) puts each piece on the next note. A verse that is not touched stays, because both sides of the comparison are split the same way (src/GuitarProWizard.Core/Editing/LyricsTool.cs:85, ChangedVerses). Counted with an own script over 1,162 songs, words that stand wrong after an edit in bar 1: hyphen of its own on a note: Toxicity 265 of 278, Smells Like Teen Spirit 216 of 329, Savatage - When The Crowds Are Gone (ver 3) 170 of 367, Fates Warning - In A Word 115 of 162, Symphony Of Destruction 113 of 176, Immigrant Song 106 of 161 (22 such notes), Pantera-Floods 85 of 108, Bark at the Moon 60 of 188, South Of Heaven 31 of 272; run of hyphens: Tyranny 166 of 197, Diary of Jane 4 of 216, Between Heaven And Hell (ver 2) 2 of 247. After R7-VH02-001 has put the words of old files right, Firewind - Till The End Of Time.gp5 comes in (46 of 260 words) and the Savatage song drops out, so it stays at 12. The split tests (tests/GuitarProWizard.Tests/Editing/Stage2/LyricsTests.cs:28-34) have neither case.",
+      "Other findings named here: R1-C07-009 = task SS-QB-C07-B06 (Editing lyrics moves all later syllables when a note carries two words); R7-VH02-001 = task SS-QB7-C01-A03 (In old Guitar Pro songs (.gp3, .gp4, .gp5) the lyrics stand under the wrong notes: after the first held note every word comes too early, and it is saved that way).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R8-U10-002 no longer happens. How to see it: Open 'System of a Down-Toxicity-05-22-2026.gp', put the cursor in bar 1 of the vocal track, Note, Lyrics, change the first word, OK. From bar 34 on the words no longer stand under their notes. The same with 'Firewind - Tyranny.gp4' from bar 34. Or type 'sha---la' in a new song: 'la' lands on the third note instead of the second. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LyricsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

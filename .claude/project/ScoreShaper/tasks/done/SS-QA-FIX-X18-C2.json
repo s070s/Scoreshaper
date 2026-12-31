@@ -1,0 +1,365 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QA-FIX-X18-C2",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.999771242,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "1fc37978",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-14T13:32:54Z",
+      "updated_at": "2026-12-14T18:22:05Z",
+      "completed_at": "2026-12-14T18:22:05Z"
+    },
+    "done_date": "2026-12-14",
+    "done_commit": "1fc37978"
+  },
+  "task": {
+    "title": "Fix 3 sound findings: QA-X18-007, QA-X18-009, QA-X18-010",
+    "objective": "QA-X18-007: In OnSelectedAreaChanged, stop the results' sound (StopPlaying(\"\")) when leaving Start and pause the Editor's sound when leaving the Editor (this also fixes QA-L08-025). QA-X18-009: Let WindowsMidiOutput count its openings (an Opened number or event); in PlaybackEngine.PumpDue, when the number changed since the last pump, send the chase for the current place again (as Seek does without silencing). When the output stays closed while playing, stop and show SoundDevice.NoOutputSentence through SongPlayer.Finished. QA-X18-010: Make the results' count-in with ClickTrack's clicks and the same Metronome volume setting (one source for click keys and loudness). To keep the clicks steady, scale each click's velocity by the drum channel's volume at that time (velocity = wanted / (channel volume / 127), at most 127).",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X18-007, QA-X18-009, QA-X18-010)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/SoundDevice.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/WindowsMidiOutput.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/SongPlayer.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/ClickTrack.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/PracticePlayback.cs",
+        "purpose": "named in the finding's proof"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "QA-X18-007 (low, sound): No change of area stops or pauses the sound anywhere in the app. QA-L08-025 reports the Editor's half (the Editor's song plays on in Start and Audio). The results' half is the same: a part played from the results keeps sounding after the user moves to the Editor or Audio area, where the Now playing bar and its Stop button are not shown. In the Editor, typing a note or pressing Space then takes the sound over without a word. Both come from one missing rule, so one fix covers both. Fix: In OnSelectedAreaChanged, stop the results' sound (StopPlaying(\"\")) when leaving Start and pause the Editor's sound when leaving the Editor (this also fixes QA-L08-025)."
+      },
+      {
+        "id": "FR-002",
+        "description": "QA-X18-009 (low, sound): If a message to Windows' MIDI output fails (an external synth or USB MIDI interface is switched off or unplugged), the output closes itself and tries to open again a second later. Meanwhile the play line runs on in silence and nothing tells the user. When the output opens again it starts fresh, but the engine does not send the song's instruments, volumes and pans again, so every track goes on as piano at the default loudness until Play is pressed again. Low: with Windows' built-in synth this failure is rare. Fix: Let WindowsMidiOutput count its openings (an Opened number or event); in PlaybackEngine.PumpDue, when the number changed since the last pump, send the chase for the current place again (as Seek does without silencing). When the output stays closed while playing, stop and show SoundDevice.NoOutputSentence through SongPlayer.Finished."
+      },
+      {
+        "id": "FR-003",
+        "description": "QA-X18-010 (low, sound): The app has two count-ins. The Editor's clicks are 110 and 85 loud and follow the Metronome volume; the results' count-in clicks are 120 and 90 and ignore the Metronome volume, so the same setting quiets one count-in and not the other. Both are played on the drum channel, so their real loudness also follows the song's drum track volume: in a song whose drums are quiet, or fade in with a volume change, the clicks are quiet too, and a song without drums clicks louder. Muting the drums in the Editor does not change this, because only the drum notes are left out. Fix: Make the results' count-in with ClickTrack's clicks and the same Metronome volume setting (one source for click keys and loudness). To keep the clicks steady, scale each click's velocity by the drum channel's volume at that time (velocity = wanted / (channel volume / 127), at most 127)."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "QA-X18-007: In OnSelectedAreaChanged, stop the results' sound (StopPlaying(\"\")) when leaving Start and pause the Editor's sound when leaving the Editor (this also fixes QA-L08-025). QA-X18-009: Let WindowsMidiOutput count its openings (an Opened number or event); in PlaybackEngine.PumpDue, when the number changed since the last pump, send the chase for the current place again (as Seek does without silencing). When the output stays closed while playing, stop and show SoundDevice.NoOutputSentence through SongPlayer.Finished. QA-X18-010: Make the results' count-in with ClickTrack's clicks and the same Metronome volume setting (one source for click keys and loudness). To keep the clicks steady, scale each click's velocity by the drum channel's volume at that time (velocity = wanted / (channel volume / 127), at most 127)."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Proof QA-X18-007: src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:385-391 (OnSelectedAreaChanged only counts songs again) and :153-162 (ShowArea); the results' sound stops only in StopPlaying (src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:223-231), called from Play, Stop, a loop change, Delete results and Watch. src/GuitarProWizard.App/Sound/SoundDevice.cs:24-34 (Claim: a new player silently takes the sound).",
+      "Proof QA-X18-009: src/GuitarProWizard.App/Sound/WindowsMidiOutput.cs:83-88 (Send: a failed message closes the output and starts the 1 s wait), :162-184 (TryOpen opens again on the next message), :202-213 (Close forgets what the device held); src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:258-313 (Pump goes on sending only what is due; the settings are sent only in StartAt at Play, Seek and loop rounds). No message reaches the window: SoundDevice.NoOutputSentence is shown only at Play (src/GuitarProWizard.App/Sound/SongPlayer.cs:83-86).",
+      "Proof QA-X18-010: src/GuitarProWizard.Core/Playback/ClickTrack.cs:18-19 and :44-45 (Editor clicks 110/85, scaled by the volume); src/GuitarProWizard.Core/Playback/PracticePlayback.cs:30-31 and :210-224 (results clicks 120/90, no volume); both on channel 9 (ClickTrack.cs:15, PracticePlayback.cs:29). The drum channel's volume comes from the song: ChannelState.ChaseBefore (src/GuitarProWizard.Core/Playback/ChannelState.cs:185) sends the channel's last volume, and PlaybackEngine.SetSilentChunks leaves the settings of muted tracks in place.",
+      "Settled (QA-X18-007): What should happen to the sound when the user changes area? -> Stop the results' part and pause the Editor's song (Each sound has its controls in one area only; pausing the Editor keeps its place for Play, as its Pause does.)",
+      "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+      "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "QA-X18-007 no longer happens: Nobody listened; judged from the code. Play a part in the results, then press Ctrl+2: the part keeps sounding in the Editor, and there is no Stop for it on screen. A test pins the fixed behaviour.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "QA-X18-009 no longer happens: Nobody listened; judged from the code. With an external MIDI synth as Windows' MIDI output, play a song with a bass and drums, switch the synth off for a moment and on again: the song comes back with every track on piano. A test pins the fixed behaviour.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "QA-X18-010 no longer happens: Nobody listened; judged from the code. Set Metronome volume to 30 % in the roll, then play a part with Count-in in the results: its clicks are at full loudness. Play a song with quiet drums in the Editor with the Metronome on: the clicks are quieter than in a song without drums. A test pins the fixed behaviour.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainViewModelTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WindowsMidiOutputTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ClickTrackTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

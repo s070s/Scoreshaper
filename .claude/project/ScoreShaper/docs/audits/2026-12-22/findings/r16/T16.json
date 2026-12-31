@@ -1,0 +1,153 @@
+{
+ "id": "T16",
+ "round": "r16",
+ "checked": [
+  "A table made by a script: 34 events of a watched folder (new, copied slowly or in bursts, download endings, Firefox placeholder, unzipped, Mac companion files, saved again in one or several steps, saved by the Editor, a bar put in front, renamed, renamed in capitals, folder renamed, moved into, within and out of subfolders, replaced by an older file, deleted, locked, cloud file, a thousand at once, folder moved in, shortcut, other format, .rmi, hidden, results inside the songs folder, same music, exact copies) times 10 states of the program = 340 cells, each answered from the code (scratch: t16-table.mjs and t16-table.tsv)",
+  "src/GuitarProWizard.Core/Watching/FolderWatcher.cs, WatchedFiles.cs, WatchSession.cs, WatchBatch.cs, read completely",
+  "src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs completely; MainViewModel.Run.cs (run, merge, result, key choices, speed, log); MainViewModel.FrontPage.cs (count and expected time); MainWindow.xaml.cs (closing, shutting down)",
+  "src/GuitarProWizard.Core/Batch/BatchProcessor.cs, LibraryChecks.cs, SameMusicClaims.cs, PartRegister.cs, SongProcessor.cs, PartWriter.cs, ReportWriter.cs; Export/FileNamer.cs (name conflicts), SafeFile.cs; Loading/SourceScanner.cs; Library/ExactCopies.cs, SongFacts.cs (fingerprint)",
+  "Numbers: quiet time 2 s, look every 1 s with two equal looks (a song starts 3 to 4 s after its last change), 64 KB list of changes, one group at a time with a waiting list without doubles, 2,000 log lines on the screen and no limit in the session",
+  "tests/GuitarProWizard.Tests/Watching/WatchTests.cs and WatchBatchTests.cs; docs/manual/guide.md:236-258"
+ ],
+ "already_known": [
+  "R1-C02-001",
+  "R1-C02-002",
+  "R1-C02-005",
+  "R1-C02-009",
+  "R1-C02-011",
+  "R1-C02-012",
+  "R1-C17-001",
+  "R1-C17-005",
+  "R1-C17-007",
+  "R1-U02-004",
+  "R2-B06-004",
+  "R2-B06-005",
+  "R2-B06-006",
+  "R2-B09-004",
+  "R2-U02-005",
+  "R3-U10-001",
+  "R4-E04-003",
+  "R5-U10-002",
+  "R6-G20-002",
+  "R7-H01-002",
+  "R10-VU01-001",
+  "R11-U02-001",
+  "R12-U02-001",
+  "R13-P14-001",
+  "R14-Q06-001",
+  "R14-Q06-004",
+  "R15-S06-001",
+  "R15-U10-002",
+  "R16-T13-004"
+ ],
+ "not_checked": [
+  "How many files must be copied at once before Windows loses changes on a real PC: worked out from the size of the list only",
+  "What OneDrive, Dropbox and network drives really report for a file that is fetched later or a share that comes back",
+  "Real memory use after a month; only what is kept in lists was read",
+  "The order and number of changes that Guitar Pro itself causes while it saves was not measured"
+ ],
+ "findings": [
+  {
+   "id": "R16-T16-001",
+   "area": "data-loss",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Watch folder with Overwrite, Skip same music and file names made from the title: a second file of a saved song deletes the parts of the first one, so neither has any",
+   "problem": "A folder is watched with 'If file exists' on Overwrite, 'Skip same music' on, no folder per song and file names made from the title, such as {title} - {part}. The parts of 'Riff.gp' are in the save folder. Now the same song comes in under another file name, for example 'Riff (ver 2).gp'. Its parts get the same names, so ScoreShaper first writes them over the parts of the first file. Then it sees that the music is the same and deletes what it has just written. The save folder now holds no part of this song, and the row says 'Same music as Riff.gp, saved as Riff - 01.gp', a file that is not there any more. When both files are made in one normal run this does not happen.",
+   "proof": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs:98 makes a new, empty SameMusicClaims for each group of songs, so src/GuitarProWizard.Core/Batch/SongProcessor.cs:316 (Claim) knows nothing of the songs made earlier in the session and the new song is written. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:85 (usedPaths) is new for each group too: src/GuitarProWizard.Core/Export/FileNamer.cs:277-282 (ResolveConflicts) sees no name used before, and with Overwrite it gives back the plain path although the file belongs to Riff.gp. After that src/GuitarProWizard.Core/Batch/BatchProcessor.cs:147 calls MarkSameMusic with the earlier songs; src/GuitarProWizard.Core/Batch/LibraryChecks.cs:120 puts Riff.gp first, line 127 finds the same music text, and src/GuitarProWizard.Core/Batch/LibraryChecks.cs:151-155 (SkipAsSameMusic) deletes all outputs of the new song, which are the paths of Riff.gp's parts. Line 161 builds the reason from the report of Riff.gp, which still names them. In one run usedPaths gives the second song ' (2)', so only its own files go. With the start value of the file name ({song}) the names differ, also for Riff.gp beside Riff.gpx (src/GuitarProWizard.Core/Batch/SongProcessor.cs:907-913, SongNameOf), so only names without {song} are hit; tests/GuitarProWizard.Tests/Watching/WatchBatchTests.cs:140 tests this kind of name with Skip and line 166 with Add number, none with Overwrite and Skip same music. R1-C02-001 is about an original that was never saved; its planned question whether the files of the earlier song are on disk is answered yes here, because the new song has just written them.",
+   "how_to_see": "All settings, Output: If file exists = Overwrite, no folder per song, file name {title} - {part}. Library: Skip same music on. Start Watch folder, copy Riff.gp in and wait for its parts. Save the same song from Guitar Pro as 'Riff (ver 2).gp' into the folder. Look into the save folder.",
+   "root_cause": "Songs made earlier in the watch session are asked about the same music only after the new song was written, and the clean-up deletes by path without asking whose file it was.",
+   "fix": "Give SameMusicClaims the songs for comparison of the watch session (WatchSession.SongsForComparison, with the conditions planned in R1-C02-001 and R4-E04-003, and without the songs of the present group): such a song always counts as the earlier one, so SongProcessor skips the new song before it writes anything, which also saves the time of making it. As a second guard let LibraryChecks.SkipAsSameMusic leave every file alone that the report of the original names. Test in WatchBatchTests: Overwrite and Skip same music on, 'Riff.gp' made in the session, a file name of the title only, then the same music and title as 'Riff (ver 2).gp': the new song is Skipped, the files of Riff.gp are unchanged byte for byte and the file named in the reason exists."
+  },
+  {
+   "id": "R16-T16-002",
+   "area": "data-loss",
+   "severity": "medium",
+   "confidence": "likely",
+   "needs_live": true,
+   "title": "Watch folder: when very many files arrive at once, all songs added or changed since watching began are made again, and parts you edited are replaced",
+   "problem": "You watch your folder for a day or longer. Forty songs came in one by one, and you corrected some of the new parts in the Editor. Then you copy a big song pack into the folder. When Windows cannot keep up with telling all changes, ScoreShaper looks through the folder again and takes every song whose file is newer than the start of watching as new. The forty songs of before are made a second time and their parts are written over, also those you corrected and also when 'If file exists' says skip. The longer you watch, the more songs it is.",
+   "proof": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs:49 sets rescanNeeded when the list of changes overflows, and src/GuitarProWizard.Core/Watching/FolderWatcher.cs:143-154 (NoticeFilesChangedSinceStart) notices every song whose last-write time is not before startedAt, the moment watching was switched on (line 25). Nothing remembers which of these songs were already handed over: src/GuitarProWizard.Core/Watching/WatchedFiles.cs:48 forgets a song as soon as it is ready. src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:151-156 then runs them all, src/GuitarProWizard.Core/Batch/BatchProcessor.cs:328 gives each song its own earlier files and src/GuitarProWizard.Core/Export/FileNamer.cs:276 counts these as free under every choice of 'If file exists'. How it gets full: the list has 64 KB (line 15); one change with a name of 45 letters takes about 104 bytes, so about 630 changes fit, which is some 150 copied files with four changes each. The changes wait while the same lock is held for opening every settled file (lines 126-134 and 162-185) and while a changed subfolder is listed again for each file (line 70). The planned repair of R1-C02-009 compares with the list of songs 'seen when watching started': the songs that came later are not in that list, so they would be made again as well, then also the ones with an old date.",
+   "how_to_see": "Watch a folder, add a few songs, change one of the made parts in the Editor and save it. Then copy a folder with about a thousand songs into the watched folder. The log then says 'Replaced the files of ...' for the first songs too, and the corrected part is as it was before the correction.",
+   "root_cause": "The second look through the folder has only one point in time, the start of watching, and no memory of what was already taken.",
+   "fix": "Do it together with R1-C02-009. FolderWatcher keeps one list of path, size and write time: filled with the songs that are there when watching starts, and renewed for each song at the moment it is handed over (TakeSettled already has the look). The second look notices only files that are missing in this list or differ from it; a deleted or renamed file is taken out. Do the opening of files (Look) outside the lock, so changes are taken from Windows without waiting. Put the comparison into WatchedFiles, which needs no disk. Tests in WatchTests: a song handed over before and not changed since is not reported by a forced second look; one changed since is; a new one with an old write time is."
+  },
+  {
+   "id": "R16-T16-003",
+   "area": "ux",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Watch folder: after a song or its folder is renamed or moved, all its parts are made again and the old ones stay beside them without a word",
+   "problem": "While the folder is watched you tidy up: you rename 'Riff.gp' to 'Band - Riff.gp', or a folder with 40 songs from 'New' to 'Metallica'. ScoreShaper makes every one of these songs again under the new name. The parts under the old name stay in the save folder, the results table and report.csv go on listing the old song as Done, and nothing says that the save folder now holds the songs twice. For a changed song that has fewer parts the program does say 'Old files of ... kept: 3'. With Skip same music on there is a second effect: a later file with the same music can be made as well, because it is compared with the song file that is gone.",
+   "proof": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs:117-121 (Renamed) forgets the old path only in the list of files that are not ready yet and notices the new path; for a folder line 70-73 notices every song in it. A move inside the folder comes as deleted and created (lines 44 and 47). src/GuitarProWizard.Core/Watching/WatchSession.cs:63-72 (OldFilesNotWritten) finds old files only under the same song path, so src/GuitarProWizard.Core/Batch/BatchProcessor.cs:422-435 (AddWatchLines) says nothing. The old report stays in the session (src/GuitarProWizard.Core/Watching/WatchSession.cs:42) and in the table (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:863). Second effect: src/GuitarProWizard.Core/Watching/WatchSession.cs:22 still offers the old song for comparison; src/GuitarProWizard.Core/Batch/LibraryChecks.cs:120-122 takes only the first song by name as the original, reads its file, gets null because the file is gone (line 321-332), and line 127 then leaves every new song alone, although the renamed song has the same music. Example: 'Fade.gp' renamed to 'Metallica - Fade.gp', later 'Zeta.gp' with the same music: 'Fade.gp' is asked, is not there, and Zeta is made. No test renames a song.",
+   "how_to_see": "Start Watch folder, copy a song in and wait for its parts. Rename the song file in Explorer. The save folder then has a second song folder, the table has both songs, and no notice speaks of the first one.",
+   "root_cause": "The watch session never looks whether the file of a song it made still exists.",
+   "fix": "In BatchProcessor, for a watch group, let WatchSession name its songs whose source file is no longer there and whose made files still are, each one once: notice 'The song file of New\\Riff.gp is gone (renamed, moved or deleted). Its 4 old files are kept.', above three songs one sentence with the number and the names in log.txt. Leave these songs out of SongsForComparison, so the next song with the same music is asked instead. Do not ask while the songs folder itself cannot be reached. The files are not deleted. Add one sentence to docs/manual/guide.md, Watch folder. Tests in WatchBatchTests: a renamed song gives the notice once and keeps the old files; with Skip same music a third file is skipped as the same music as the renamed song.",
+   "question": {
+    "text": "What shall happen with the parts under the old name after a song was renamed while the folder is watched?",
+    "options": [
+     "Keep them and say so",
+     "Move them to the new name",
+     "Move them to the Recycle Bin"
+    ],
+    "chosen": "Keep them and say so",
+    "why": "Nobody may be at the screen while a folder is watched, the parts may have been edited, and the program already does the same for a changed song with fewer parts.",
+    "owner_question": false
+   }
+  },
+  {
+   "id": "R16-T16-004",
+   "area": "reliability",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Watch folder: once the report folder was deleted or moved away, no report is saved any more until watching is switched off and on",
+   "problem": "A watch session writes one report and log into one folder, which it makes at the first song. When you clear out the save folder in Explorer during the session, for example because you move all finished parts to the tablet, that folder is gone. From then on each new song brings the notice that the report could not be saved, 'Open last report' says that the folder does not exist any more, and none of the songs of the following days gets into a report. The parts themselves are saved.",
+   "proof": "src/GuitarProWizard.Core/Watching/WatchSession.cs:27-35 (EnsureReportFolder) makes the folder only while its name is still empty and later gives the name back without looking whether the folder exists. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:479-486 (SaveReport) passes it to ReportWriter.Write; src/GuitarProWizard.Core/Batch/ReportWriter.cs:36 calls SafeFile.WriteAllText, and src/GuitarProWizard.Core/Export/SafeFile.cs:21 writes the file without making the folder, which throws DirectoryNotFoundException (an IOException). src/GuitarProWizard.Core/Batch/BatchProcessor.cs:492-497 turns this into the notice and an empty ReportFolder, and the session keeps the old name, so the next song fails in the same way. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:1119-1123 keeps the old LastReportFolder, whose button then answers with line 1021. 'Delete results' is greyed while watching, so Explorer is the only way to clear up.",
+   "how_to_see": "Start Watch folder, copy a song in. Delete or move the folder _reports of the save folder in Explorer. Copy a second and a third song in: each brings the notice about the report, and no new _reports folder with a report appears.",
+   "root_cause": "The session treats a folder it made once as if it could never go away.",
+   "fix": "Let WatchSession.EnsureReportFolder call Directory.CreateDirectory on the remembered folder each time; the session still holds the reports of all its songs, so the next song writes a complete report again. When R2-B06-005 is built (log lines are added to the file and dropped from memory), a missing log.txt is simply started anew. Test in WatchBatchTests: two groups with the report folder deleted between them: the second result has a ReportFolder, no notice about the report, and report.csv names both songs."
+  },
+  {
+   "id": "R16-T16-005",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "After Watch folder or Move chosen songs, 'Process takes about ...' is worked out from one single song and can be several times too long",
+   "problem": "The line beside Process says how long a run will take on this PC. It learns from finished runs, but only from runs of at least three songs, because one song says little. While a folder is watched this rule does not hold: from the third good song on, every single song that comes in sets the speed. One song uses one processor core and also carries the time for looking through the whole folder, while a real run makes several songs at once. After you stop watching, the line can promise 20 minutes for a run that takes 5. The same happens when you make one song with 'Move chosen songs' after a clean run.",
+   "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:710-718 (RunBatchAsync) first calls MergeWithLastRun and then RememberSpeed. The merge sets result.Successful to the songs of the whole session (line 867), so the test 'result.Successful >= SongsToMeasureSpeed' (line 847, the constant 3 at line 838) passes with a run of one song. WorkPerSecond still belongs to that small run alone: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:388 takes src/GuitarProWizard.Core/Batch/TimeEstimator.cs:129-136 (AverageSpeed), finished bytes divided by all seconds since the start, folder scan and search for copies included. Line 850 keeps it for the preset, and src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:372 with src/GuitarProWizard.Core/Batch/RunInfoTexts.cs:33 divides the sizes of all songs by it. Example: a song of 42 KB in 1.4 s gives 30,000 a second in place of the 120,000 a second measured with several songs at once (src/GuitarProWizard.Core/Batch/RunInfoTexts.cs:10-15), so the promise is four times too long. R1-U02-009, R2-U02-007, R10-U02-001 and R15-S06-003 are about other faults of this number; none looks at how many songs the run itself had.",
+   "how_to_see": "Process a folder of 40 songs and note the line 'Process takes about ...'. Start Watch folder with the same preset, copy three small songs in one after another, stop watching, go to the Editor and back to Start: the line names a much longer time.",
+   "root_cause": "The speed is judged by the counts of the joined results, although it was measured in the small run only.",
+   "fix": "In RunBatchAsync decide about the speed before MergeWithLastRun, from the run's own result. Put the decision into the Core method that R1-U02-009 plans, which gets the reports of this run only. Test: a run of one song after a run of 40 gives no speed; a run of three songs without a failure gives one."
+  },
+  {
+   "id": "R16-T16-006",
+   "area": "reliability",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": false,
+   "title": "When the watched songs folder itself is renamed or moved, the window goes on saying that it watches, and every new song is dropped without a word",
+   "problem": "While 'Downloads\\Tabs' is watched you rename the folder to 'Guitar tabs'. The green notice still says 'Watching Tabs.' and nothing looks wrong, but no song that you put into the folder from now on is made.",
+   "proof": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs:38 opens a FileSystemWatcher on the folder. Microsoft's page on FileSystemWatcher.Path says that after a rename of the watched folder the watcher goes on listening to the renamed folder while its path keeps the old name. So changes still come, but with the old path: src/GuitarProWizard.Core/Watching/FolderWatcher.cs:76-84 (Notice) takes such a path, after two seconds Look (line 162-168) finds no file there, and src/GuitarProWizard.Core/Watching/WatchedFiles.cs:38-42 drops it. Line 49 (Error) is not reached, so the planned repair of R1-C02-009, which starts a new watcher and tells the window after an error, does not see this case. src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:39 shows the name kept at the start.",
+   "how_to_see": "Start Watch folder on a test folder, rename that folder in Explorer, copy a song into it: nothing happens and the green notice stays.",
+   "root_cause": "A song that is not found under its path is taken as deleted, also when the whole songs folder is gone.",
+   "fix": "In the state planned in R1-C02-009 ('The songs folder is not reachable. Watching goes on when it is back.') also count this case: at each look (once a second) FolderWatcher asks Directory.Exists for the songs folder; when it is not there, it keeps the noticed files, tells the window once and starts a new watcher with one look through the folder when the folder is back. Test in WatchTests: rename the watched temporary folder: the state 'not reachable' is reported once; rename it back and add a song: the song is reported."
+  },
+  {
+   "id": "R16-T16-007",
+   "area": "reliability",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Watch folder: when a folder with songs is moved in and one of its subfolders cannot be opened, the songs in the other subfolders can be left out",
+   "problem": "You move an old song collection with many subfolders into the watched folder. One of the subfolders belongs to another Windows user and cannot be opened. ScoreShaper stops looking there: songs in subfolders that come after it are not made. The notice names only the folder that cannot be opened, so you think that all others were done. Process handles the same folder rightly and leaves out only the locked one.",
+   "proof": "A folder that is moved in brings one single change, as the comment at src/GuitarProWizard.Core/Watching/FolderWatcher.cs:87-90 says, so its songs are found only by the listing at line 95 (NoticeFolderContent): Directory.EnumerateFiles with SearchOption.AllDirectories, which throws UnauthorizedAccessException at the first folder that cannot be opened and then ends. Lines 103-106 catch it for the whole listing; the comment there trusts that the songs inside send changes of their own, which is not so for a moved folder. Process looks through the folders one by one and steps over a locked one: src/GuitarProWizard.Core/Loading/SourceScanner.cs:40-56. The notice comes from that scan (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:514-518) and names only the locked folder. R1-C02-009 names the same fault for the second look through the folder (line 148), not for this listing.",
+   "how_to_see": "Make a folder with the subfolders A, B and C, a song in each, and take away your right to read B. Start Watch folder and move the folder in from the same drive: the song in A comes, the one in C does not.",
+   "root_cause": "One failed subfolder ends the listing of all others.",
+   "fix": "Let NoticeFolderContent and the second look use one shared listing that steps over folders it cannot open, best SourceScanner.Scan with the moved folder as its start (it already leaves out the save folder and hidden folders and knows .rmi, see R1-C02-011). Test in WatchTests: a moved-in folder whose listing fails at one subfolder still reports the songs of the others (the listing given in as a function, so no rights have to be changed)."
+  }
+ ]
+}

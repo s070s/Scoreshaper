@@ -1,0 +1,319 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C12-B09",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.8948085445556,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T11:09:37Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "236bc1ec",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:47Z",
+      "updated_at": "2026-12-26T11:49:25Z",
+      "completed_at": "2026-12-26T11:49:25Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "236bc1ec"
+  },
+  "task": {
+    "title": "Fix R1-U08-005: Choosing 6/8 for a song that was found as 4/4 or 3/4 gives bars of the wrong length",
+    "objective": "R1-U08-005: When the choice changes between quarter-note and eighth-note beats, make new beats too, counted from the first downbeat: 3/4 to 6/8 puts a beat between each two; 6/8 to 3/4 keeps every other beat; 4/4 to 6/8 cuts each beat in three only when the song was counted in two or four. When the bars found were mostly six beats long, but fewer than 75 %, 4/4 was only the fallback and the beats are eighth notes already: then leave them as now. For this the add-on must also hand over the most common number of beats from one downbeat to the next (a new field of AudioJobResult, so a new AudioContract.Version and a new add-on with the same release). The tempo shown must follow (R1-U08-007). Change the test at AudioResultScreenTests.cs:304 (it expects 60 BPM). Tests: for each change a bar of the song lasts the expected seconds and notes on the old downbeats start bars; bars of six with a share of 60 %, 4/4 found, 6/8 chosen: beats stay.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-U08-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioTimeline.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.AudioAddon/BeatThisTempo.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Audio/AudioResultScreenTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/AudioView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-U08-005 (medium, functional): The page says: change the time signature if the song is in another one. For 6/8 this often gives wrong bars, because the program then takes every beat it found as an eighth note. A song counted in two, as 6/8 often is, gets three real bars in each written bar, with sixteenth-note triplets instead of eighth notes, and no choice on the page gives right bars. A 6/8 song found as 3/4 gets two real bars in one, and a 3/4 song found as 6/8 gets half a bar in each bar; there Double or Half pressed as well would put it right, but nothing says so. Fix: When the choice changes between quarter-note and eighth-note beats, make new beats too, counted from the first downbeat: 3/4 to 6/8 puts a beat between each two; 6/8 to 3/4 keeps every other beat; 4/4 to 6/8 cuts each beat in three only when the song was counted in two or four. When the bars found were mostly six beats long, but fewer than 75 %, 4/4 was only the fallback and the beats are eighth notes already: then leave them as now. For this the add-on must also hand over the most common number of beats from one downbeat to the next (a new field of AudioJobResult, so a new AudioContract.Version and a new add-on with the same release). The tempo shown must follow (R1-U08-007). Change the test at AudioResultScreenTests.cs:304 (it expects 60 BPM). Tests: for each change a bar of the song lasts the expected seconds and notes on the old downbeats start bars; bars of six with a share of 60 %, 4/4 found, 6/8 chosen: beats stay."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-U08-005: When the choice changes between quarter-note and eighth-note beats, make new beats too, counted from the first downbeat: 3/4 to 6/8 puts a beat between each two; 6/8 to 3/4 keeps every other beat; 4/4 to 6/8 cuts each beat in three only when the song was counted in two or four. When the bars found were mostly six beats long, but fewer than 75 %, 4/4 was only the fallback and the beats are eighth notes already: then leave them as now. For this the add-on must also hand over the most common number of beats from one downbeat to the next (a new field of AudioJobResult, so a new AudioContract.Version and a new add-on with the same release). The tempo shown must follow (R1-U08-007). Change the test at AudioResultScreenTests.cs:304 (it expects 60 BPM). Tests: for each change a bar of the song lasts the expected seconds and notes on the old downbeats start bars; bars of six with a share of 60 %, 4/4 found, 6/8 chosen: beats stay."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-U08-005: Another time signature changes the name of the beat but not how many beats a second has.",
+      "Proof R1-U08-005: src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:152 (ChooseTimeSignature) builds the song again with the same beats and only another beats and unit (:276-277). src/GuitarProWizard.Core/Audio/AudioTimeline.cs:73 (Build) makes a beat an eighth note when the unit is 8 and leaves the list of beats as it is. That fits only when the beats found were eighth notes, six to a bar (src/GuitarProWizard.AudioAddon/BeatThisTempo.cs:134, FindTimeSignature). Bars of two beats fall to 4/4 without a word (:135-136: a length of 2 is neither used nor counted as mixed). The test tests/GuitarProWizard.Tests/Audio/AudioResultScreenTests.cs:304 checks only that the bars are named 6/8 and that the tempo is halved, not that a bar lasts as long as before. src/GuitarProWizard.App/AudioView.xaml:311 is the sentence on the page; docs/manual/guide.md:2113 says the song is built again with the one picked.",
+      "Other findings named here: R1-U08-007 = task SS-QB-C12-B10 (In 6/8 the audio result page shows two different tempos and not the one the guide describes).",
+      "Settled (R1-U08-005): What should one found beat be when the user goes from 4/4 to 6/8? -> A dotted quarter (cut in three), but an eighth note when most bars found had six beats (4/4 is found in two cases: the song was counted in two, or six beats a bar were heard in too few bars. Only the first needs the cut.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-U08-005: (R8-J07-005; goes before the plan where the two differ) 6/8 to 4/4 keeps every third beat, counted from the first downbeat, as the way back from 4/4 to 6/8: two bars of 6/8 become one bar of 4/4 and the eighths become triplets. The new beats are always made from the beats that were found, never from those of the last choice, so 6/8, 4/4, 6/8 one after the other gives the first song again. For a song found as 4/4 the most common number of beats in a bar decides when 6/8 is chosen: 2, 4 or 8: each beat is cut in three; 3 or 9: one beat is put between each two, as from 3/4; 6 or 12: the beats stay, they are eighths already; any other number: the beats stay. Tests: eighth beats every 0.25 s, 6/8 found, 4/4 chosen: a bar lasts 3 s, the tempo shown is 80, and every second old downbeat starts a bar; 6/8 chosen again gives the first bars back; 4/4 found with 60 percent bars of three beats, 6/8 chosen: a bar lasts as long as three of the found beats."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R1-U08-005 no longer happens. How to see it: Transcribe a riff in 6/8 that is found as 4/4 or 3/4, choose 6/8 and open it: a written bar holds two or three bars of the recording. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioResultScreenTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

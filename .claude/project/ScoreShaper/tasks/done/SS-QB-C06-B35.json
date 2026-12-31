@@ -1,0 +1,323 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C06-B35",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.8057303632895,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T10:37:08Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "fe5dbf81",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:41Z",
+      "updated_at": "2026-12-25T11:29:48Z",
+      "completed_at": "2026-12-25T11:29:48Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "fe5dbf81"
+  },
+  "task": {
+    "title": "Fix R4-E09-001: Delete empty rests and Remove voice strike a held note again when it belongs to a later voice",
+    "objective": "R4-E09-001: Put the closing of the gap in one shared helper for both commands. The helper leaves an empty voice in the place (the kind AddVoiceCommand.PadToSameCount makes: never drawn, never played) in a bar where a later voice is tied to the bar before or after and that bar would get another numbering. It repeats this until no tie joins two different numbers. All other bars close the gap as today, so the existing tests stay right. Tests: the song above with Delete empty rests, Remove voice 2 on bar 2 only, and Remove voice 2 on both bars with bar 2 not using it: the tie stays, a save and reopen keeps it, and undo gives the same saved bytes.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R4-E09-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/VoiceRests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/VoiceTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceLockTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R4-E09-001 (medium, functional): A track has a held bass note in voice 3 that is tied over a bar line, and voice 2 has notes in the first bar but only rests in the second. Delete empty rests takes voice 2 out of the second bar only, so there the bass line becomes voice 2, while it is still voice 3 in the first bar. The tie looks for its start in the wrong voice, finds nothing and is taken away. The held note is now struck again in the second bar, and one line has two voice numbers. Remove voice does the same at the edge of the selected bars, and at every bar where the chosen voice is not used. Nothing is said, and a command that promises to delete only rests has changed the music. Fix: Put the closing of the gap in one shared helper for both commands. The helper leaves an empty voice in the place (the kind AddVoiceCommand.PadToSameCount makes: never drawn, never played) in a bar where a later voice is tied to the bar before or after and that bar would get another numbering. It repeats this until no tie joins two different numbers. All other bars close the gap as today, so the existing tests stay right. Tests: the song above with Delete empty rests, Remove voice 2 on bar 2 only, and Remove voice 2 on both bars with bar 2 not using it: the tie stays, a save and reopen keeps it, and undo gives the same saved bytes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R4-E09-001: Put the closing of the gap in one shared helper for both commands. The helper leaves an empty voice in the place (the kind AddVoiceCommand.PadToSameCount makes: never drawn, never played) in a bar where a later voice is tied to the bar before or after and that bar would get another numbering. It repeats this until no tie joins two different numbers. All other bars close the gap as today, so the existing tests stay right. Tests: the song above with Delete empty rests, Remove voice 2 on bar 2 only, and Remove voice 2 on both bars with bar 2 not using it: the tie stays, a save and reopen keeps it, and undo gives the same saved bytes."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R4-E09-001: The gap of a removed voice is closed bar by bar, although ties need the same voice number on both sides of a bar line.",
+      "Proof R4-E09-001: src/GuitarProWizard.Core/Editing/VoiceRests.cs:36 (DeleteEmptyRestsCommand.Apply) goes through the bars one by one and at :44 takes a voice of rests out of that bar only; :48 numbers the voices after it again. Whether the voice has notes in the bar before or after is not asked. src/GuitarProWizard.Core/Editing/VoiceTools.cs:158 (RemoveVoiceCommand.Apply) picks only the bars where the voice is in use, and :167 closes the gap only there. Then both call AddVoiceCommand.Finish, which ends in src/GuitarProWizard.Core/Editing/BarRules.cs:100 (LinkTies): :107 looks for the start of the tie with TieOriginOf, and :125 (BeatBefore) reads the last beat of the voice with the same number in the bar before. When no note is found, :108 sets IsTieDestination to false for good. The class comment of the merge command states the rule: 'a tie finds its start in the same voice' (src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:9). The tests have no tie: tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceLockTests.cs:203 and tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceTests.cs:89. The guide says that Delete empty rests takes 'the whole-bar rests of voices 2 to 4 out' (docs/manual/guide.md:636). R1-C06-008 is about the undo of a tie whose start was removed; here the start is still in the song and the tie is lost by the command itself. Its fix puts the mark back on undo only.",
+      "Other findings named here: R1-C06-008 = task SS-QB-C06-A15 (Undo of Remove voice or Copy voice does not bring back a tie into the next bar).",
+      "Settled (R4-E09-001): What should happen to the voice numbers when closing the gap would cut a held note? -> Keep the later voice at its number in those bars, so the held note stays (The rests still go, as asked, and no note changes. The empty place cannot be seen or heard.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R4-E09-001: (R15-VS24-001) Remove voice closes the gap in every selected bar that has music or rests in a later voice, also in a bar where the chosen voice itself is empty, unless the tie rule above keeps the place empty. Today such a bar is left out, and its voice 3 stays voice 3 beside the bars where it became voice 2 (VoiceTools.cs, RemoveVoiceCommand.Apply, withVoice). The refusal stays when no selected bar has the chosen voice. Test: bar 1 with voices 1 to 3 and bar 2 with voices 1 and 3, no ties: after Remove voice 2 the line is voice 2 in both bars, and Undo gives the same bytes."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R4-E09-001 no longer happens. How to see it: Two bars: voice 1 with any notes, voice 2 with notes in bar 1 and rests in bar 2, voice 3 with one whole note in each bar, tied. Select both bars, Voice > Delete empty rests. The tie in the lowest voice is gone and Play strikes the note twice. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3VoiceLockTests|FullyQualifiedName~Stage3VoiceTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,349 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C17-C03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.13342532475,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:14:27Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "12d226f5",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:44Z",
+      "updated_at": "2026-12-27T17:34:38Z",
+      "completed_at": "2026-12-27T17:34:38Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "12d226f5"
+  },
+  "task": {
+    "title": "Fix 2 small functional issues: While Windows' sound is chosen, the sound bank buttons are grey although Export as audio uses the bank, and when the bank is gon…",
+    "objective": "R10-U07-001: 1) Remove SoundViewModel.IsBankUsed and its binding at src/GuitarProWizard.App/SettingsPage.xaml:1041, so the bank can always be chosen. While Windows (simple) is chosen BankText ends with ' (used for Export as audio)'; EngineIndex then has to raise BankText. The two messages after a choice say in that case '... is used for Export as audio.' and otherwise stay as they are. 2) Give AudioExportJob sentences of its own, made in one place for BankProblem and Run: 'The sound bank big.sf2 is not there any more. Choose another bank or the built-in one in Settings, Sound.' and 'The sound bank big.sf2 cannot be used. Choose another bank or the built-in one in Settings, Sound.'; for the built-in bank, missing or damaged, 'ScoreShaper's own sound bank is missing or damaged. Put the Sounds folder back next to ScoreShaper.exe, or install ScoreShaper again.' SoundBankFile.Problem and the Sound page keep their sentences. A bank that another program has open keeps the sentence of R1-C15-016. 3) In AudioExportWindow show one more line while Windows' sound is chosen: 'The file is made with ScoreShaper's own sound, not with Windows' sound.' (with R1-C12-013, which adds a line at the same place). 4) Add to docs/manual/guide.md:2249 that the bank is also the one of Export as audio, with either sound. Tests: with Engine = Windows the built-in bank can be chosen and BankPath is empty afterwards; BankProblem for a missing own bank and Run for a bank that passes the quick look but does not load both name the file and Settings, Sound; a damaged built-in bank gives the sentence about the Sounds folder; the extra line shows for Windows' sound only. AudioExportTests lines 261 and 274 change with the sentence. R10-VL26-003: A stopped Preview does not count as a Preview of these settings: in ShowRunSizeNotices set previewedFileCount to 0 and previewedSettingsKey to an empty text when result.WasCancelled is true, so the question comes in the middle of the run as without a Preview. Put the choice (previewOnly and not cancelled) into a small Core method beside RunSizeNotices and test it: a finished Preview gives its count, a stopped one gives none, a Process run gives none.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-U07-001, R10-VL26-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SoundViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/AudioExportJob.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SoundBankFile.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/AudioExportWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Playback/AudioExportTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-U07-001 (low, functional): Export as audio always uses ScoreShaper's own sound with the chosen sound bank, also when Windows (simple) is chosen for Play. But with Windows (simple) the two bank buttons on the Sound page are grey. So a user of Windows' sound cannot choose another bank for his sound files. When the bank he chose earlier was moved or deleted, Export as audio only says 'That sound bank file is not there any more.' The button that would help, Use the built-in bank, is grey, and nothing says that he must first switch to ScoreShaper (fuller). When the bank is damaged inside, the export window says 'That file is not a sound bank ScoreShaper can use. Choose a file that ends in .sf2.', right after he typed a name for a .wav file: the sentence was written for the Sound page, and there is no such file to choose here. The same comes when ScoreShaper's own bank is damaged. The window also says 'The sound is as you hear it at full speed', which is not true with Windows' sound: the file has other instruments. Only the guide tells it. Fix: 1) Remove SoundViewModel.IsBankUsed and its binding at src/GuitarProWizard.App/SettingsPage.xaml:1041, so the bank can always be chosen. While Windows (simple) is chosen BankText ends with ' (used for Export as audio)'; EngineIndex then has to raise BankText. The two messages after a choice say in that case '... is used for Export as audio.' and otherwise stay as they are. 2) Give AudioExportJob sentences of its own, made in one place for BankProblem and Run: 'The sound bank big.sf2 is not there any more. Choose another bank or the built-in one in Settings, Sound.' and 'The sound bank big.sf2 cannot be used. Choose another bank or the built-in one in Settings, Sound.'; for the built-in bank, missing or damaged, 'ScoreShaper's own sound bank is missing or damaged. Put the Sounds folder back next to ScoreShaper.exe, or install ScoreShaper again.' SoundBankFile.Problem and the Sound page keep their sentences. A bank that another program has open keeps the sentence of R1-C15-016. 3) In AudioExportWindow show one more line while Windows' sound is chosen: 'The file is made with ScoreShaper's own sound, not with Windows' sound.' (with R1-C12-013, which adds a line at the same place). 4) Add to docs/manual/guide.md:2249 that the bank is also the one of Export as audio, with either sound. Tests: with Engine = Windows the built-in bank can be chosen and BankPath is empty afterwards; BankProblem for a missing own bank and Run for a bank that passes the quick look but does not load both name the file and Settings, Sound; a damaged built-in bank gives the sentence about the Sounds folder; the extra line shows for Windows' sound only. AudioExportTests lines 261 and 274 change with the sentence."
+      },
+      {
+        "id": "FR-002",
+        "description": "R10-VL26-003 (low, functional): THIS IS AN ISSUE OF ITS OWN. The user stops a Preview of 1,000 songs after 100 songs, which plan 2,500 files, and presses Process. The question says: This will write 2,500 files. The run then writes about 25,000. Without that Preview the run would have asked again after 2,000 files; because the first question was asked, this second one is switched off. R1-C17-013 names only the sentence on the page and changes only that. Fix: A stopped Preview does not count as a Preview of these settings: in ShowRunSizeNotices set previewedFileCount to 0 and previewedSettingsKey to an empty text when result.WasCancelled is true, so the question comes in the middle of the run as without a Preview. Put the choice (previewOnly and not cancelled) into a small Core method beside RunSizeNotices and test it: a finished Preview gives its count, a stopped one gives none, a Process run gives none."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-U07-001: 1) Remove SoundViewModel.IsBankUsed and its binding at src/GuitarProWizard.App/SettingsPage.xaml:1041, so the bank can always be chosen. While Windows (simple) is chosen BankText ends with ' (used for Export as audio)'; EngineIndex then has to raise BankText. The two messages after a choice say in that case '... is used for Export as audio.' and otherwise stay as they are. 2) Give AudioExportJob sentences of its own, made in one place for BankProblem and Run: 'The sound bank big.sf2 is not there any more. Choose another bank or the built-in one in Settings, Sound.' and 'The sound bank big.sf2 cannot be used. Choose another bank or the built-in one in Settings, Sound.'; for the built-in bank, missing or damaged, 'ScoreShaper's own sound bank is missing or damaged. Put the Sounds folder back next to ScoreShaper.exe, or install ScoreShaper again.' SoundBankFile.Problem and the Sound page keep their sentences. A bank that another program has open keeps the sentence of R1-C15-016. 3) In AudioExportWindow show one more line while Windows' sound is chosen: 'The file is made with ScoreShaper's own sound, not with Windows' sound.' (with R1-C12-013, which adds a line at the same place). 4) Add to docs/manual/guide.md:2249 that the bank is also the one of Export as audio, with either sound. Tests: with Engine = Windows the built-in bank can be chosen and BankPath is empty afterwards; BankProblem for a missing own bank and Run for a bank that passes the quick look but does not load both name the file and Settings, Sound; a damaged built-in bank gives the sentence about the Sounds folder; the extra line shows for Windows' sound only. AudioExportTests lines 261 and 274 change with the sentence. R10-VL26-003: A stopped Preview does not count as a Preview of these settings: in ShowRunSizeNotices set previewedFileCount to 0 and previewedSettingsKey to an empty text when result.WasCancelled is true, so the question comes in the middle of the run as without a Preview. Put the choice (previewOnly and not cancelled) into a small Core method beside RunSizeNotices and test it: a finished Preview gives its count, a stopped one gives none, a Process run gives none."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R10-U07-001: The Sound page was made when only Play used the bank; Export as audio came later and uses the bank with either sound, but the rule that greys the buttons and the sentence in the export window were not changed.",
+      "Root cause R10-VL26-003: The size of a stopped Preview is kept as if it were the size of the whole run.",
+      "Proof R10-U07-001: src/GuitarProWizard.App/ViewModels/SoundViewModel.cs:56 (IsBankUsed) is true only for SoundEngine.ScoreShaper, and its comment says 'The bank rows do nothing while Windows' sound is chosen'. src/GuitarProWizard.App/SettingsPage.xaml:1041 binds IsEnabled of the panel with both buttons to it, so CanUseBuiltIn at :1044 cannot help. SoundViewModel.cs:37 (EngineIndex) changes only Engine; BankPath stays. The export does not look at the engine: src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:141 (ExportAudio) asks AudioExportJob.BankProblem, and src/GuitarProWizard.App/Sound/AudioExportJob.cs:32-38 (BankProblem, BankPathOf) take choice.BankPath. Worked through with Engine = Windows and BankPath = 'D:\\Banks\\big.sf2' that was deleted: UsesBuiltInBank is false, SoundBankFile.Problem gives MissingSentence (src/GuitarProWizard.Core/Settings/SoundBankFile.cs:16), ExportAudio shows it and returns before the window opens. Settings then shows 'big.sf2 (the file is not there any more)' beside two grey buttons. Play does not show the problem, because Windows' sound needs no bank. The sentence in the window is src/GuitarProWizard.App/AudioExportWindow.xaml:26; docs/manual/guide.md:685 says that ScoreShaper's sound and bank are used 'even when Windows' sound plays', and docs/manual/guide.md:2249 does not say that the buttons are off. No test looks at IsBankUsed; tests/GuitarProWizard.Tests/Playback/AudioExportTests.cs:266 tests only the sentence. R9-K10-008 (a broken bank is never named in Play), R1-C15-016 (a bank that is open elsewhere) and R1-C12-013 (the added audio file, same line of the window) are other causes, and their fixes leave the grey buttons as they are.",
+      "Proof R10-VL26-003: src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:83-84 (ShowRunSizeNotices) keeps the count and the settings of every Preview without looking at WasCancelled; src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:36-43 (ConfirmLargeRun) takes that count as the whole size, sets askedBeforeRun and shows RunSizeNotices.AskText; :52 (NewSizeGuard) then gives no guard for the middle of the run. R1-C17-013 (SS-QB-C17-C02) names FileCountLine and the plan sentence; R1-C17-014 names only the comparison of the settings.",
+      "Other findings named here: R1-C15-016 = task SS-QB-C15-C07 (A sound bank that another program has open is called 'not a sound bank'); R1-C12-013 = task SS-QB-C09-C09 (Export as audio leaves out the added audio file and nothing says so); R1-C17-013 = task SS-QB-C17-C02 (A Preview that was stopped halfway still says \"This is the plan\" and gives the file count of only a part of the songs); R9-K10-008 = task SS-QB9-C12-C02 (With a broken sound bank ScoreShaper blames the speakers and never names the bank); R1-C17-014 = task SS-QB-C17-C09 (The question before a very big run is not asked first when a tip was closed or the look changed after the Preview).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-VL26-003: (R13-P23-005; goes before the plan where the two differ) Run RunSizeNoticesTests too, because this class tests the code that changes here.",
+      "R10-U07-001: (R14-Q14-004) Both sentences about the bank end with in All settings, Sound, and the tests look for these words.",
+      "R10-U07-001: (R15-S26-005; goes before the plan where the two differ) In the sentence for the built-in bank keep the ending that SS-QB-C16-B03 has written by then: or unzip ScoreShaper again (right-click the zip, Extract All). Never write install ScoreShaper again: there is no installer."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R10-U07-001 no longer happens. How to see it: Settings, Sound: choose ScoreShaper (fuller), Choose a sound bank…, take a copy of a .sf2 file. Choose Windows (simple). Delete that copy. Open a song and choose File, Export as audio…: 'That sound bank file is not there any more.'. Go to Settings, Sound: both bank buttons are grey. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R10-VL26-003 no longer happens. How to see it: Set a small number of bars for each part so that a hundred songs plan more than 2,000 files, start a Preview of a big folder, stop it after a part of the songs, press Process and read the number in the question. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioExportTests|FullyQualifiedName~RunSizeNoticesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

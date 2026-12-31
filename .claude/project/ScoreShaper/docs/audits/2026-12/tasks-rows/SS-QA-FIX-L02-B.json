@@ -1,0 +1,366 @@
+[
+ {
+  "id": "SS-QA-FIX-L02-001",
+  "title": "Fix QA-L02-001: Choosing a preset quietly resets the Editor backup minutes, the drag gap, \"Use all processor cores\" and \"Verify files\"",
+  "objective": "QA-L02-001: In ApplyPreset also keep Output.BackupMinutes, Output.DragGapBars, Run.ParallelFiles, Run.ValidateOutputs and CheckedAddonVersion from the current settings (as is done for Look and Editor). Keep the list of these \"personal\" settings in one place and use it in ApplyPreset and in IsKeptAcrossPresets (see QA-L02-002).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L02-001)",
+  "fr": [
+   "QA-L02-001 (medium, functional): A preset is meant to change the job (how songs are cut, repeats, tracks, pitch, output). But picking any preset in step 2 also puts back the defaults of settings that belong to the person or the PC: Minutes between backups (Editor backups) goes back to 5, Gap between dragged parts back to 0, Use all processor cores and Verify files back to on, and the remembered Audio Add-on check is forgotten, so the add-on files are checked again. Someone who set backups to every minute, or switched off all cores on a weak laptop, loses that choice without being told. A saved preset brings back whatever these values were when it was saved. Rated Medium, not High: nothing is lost at once, but the backup safety net silently becomes less frequent. Fix: In ApplyPreset also keep Output.BackupMinutes, Output.DragGapBars, Run.ParallelFiles, Run.ValidateOutputs and CheckedAddonVersion from the current settings (as is done for Look and Editor). Keep the list of these \"personal\" settings in one place and use it in ApplyPreset and in IsKeptAcrossPresets (see QA-L02-002)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L02-001 no longer happens: All settings > Songs and files: set Minutes between backups to 1. Go back, open the preset list and pick any other preset. Open All settings > Songs and files again: it says 5. Same for Output > Gap between dragged parts and Use all processor cores. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L02-001: src/GuitarProWizard.App/ViewModels/MainViewModel.cs:210-234 (ApplyPreset) copies only Input, Output.OutputFolder, Run.ShowAllSettings, SeenTips, Editor, Look and MidiInput from the current settings into the preset; everything else comes from BuiltInPresets.Create (fresh WizardSettings). Lost: OutputSettings.BackupMinutes (src/GuitarProWizard.Core/Settings/WizardSettings.cs:295), OutputSettings.DragGapBars (:303), RunSettings.ParallelFiles and ValidateOutputs (:453-454), WizardSettings.CheckedAddonVersion (:44; read in src/GuitarProWizard.Core/Audio/AddonLocator.cs:90, which hashes every add-on file again when it differs).",
+   "Settled (QA-L02-001): Which settings should a preset never change? -> Backup minutes, drag gap, processor cores, Verify files and the add-on check (None of them describes the job a preset does; they describe the person or the PC, like the theme, which presets already keep.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AddonLocator.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L02-002",
+  "title": "Fix QA-L02-002: Ticking Include subfolders or a file type in step 1 turns the preset into \"Custom\" and later asks \"Replace your settings?\"",
+  "objective": "QA-L02-002: Add IncludeSubfolders and every Include… file type property (and the personal settings of QA-L02-001) to IsKeptAcrossPresets, from the same one list ApplyPreset uses.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L02-002)",
+  "fr": [
+   "QA-L02-002 (medium, functional): Include subfolders and the file types belong to the songs folder: a preset never changes them (choosing a preset keeps them). Yet ticking one of them in step 1 (or in All settings > Songs and files) switches step 2 to \"Custom\". The next preset pick then asks \"Replace your settings with ...? You changed the settings, and they are not saved as a preset yet\", and \"Reset to the preset\" lights up, though nothing the preset holds was changed. The same happens for Minutes between backups, the drag gap, processor cores and Verify files. Fix: Add IncludeSubfolders and every Include… file type property (and the personal settings of QA-L02-001) to IsKeptAcrossPresets, from the same one list ApplyPreset uses."
+  ],
+  "ac": [
+   {
+    "description": "QA-L02-002 no longer happens: Pick \"Practice parts of 8 bars\". Open the \"Reads …\" line under the songs folder and untick Include subfolders: step 2 now says Custom. Pick \"Practice parts of 4 bars\": the Replace your settings question appears. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L02-002: src/GuitarProWizard.App/ViewModels/MainViewModel.cs:466-469 (IsKeptAcrossPresets) lists only InputFolder, OutputFolder, KeyChoices, ShowAllSettings, FileNameExample and the look; the tick boxes raise IncludeSubfolders, IncludeGuitarPro7 … IncludeAlphaTex (src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:88-139, SetFileType :435), so OnSettingsChanged (:405-409) calls MarkAsCustom. ApplyPreset (:219) keeps the whole Input section, so these ticks are never part of a preset. MainViewModel.cs:170 then asks Dialogs.AskReplaceSettings (src/GuitarProWizard.App/Dialogs.cs:118).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Dialogs.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L02-003",
+  "title": "Fix QA-L02-003: \"Custom\" can be picked in the preset list, sits under \"My presets\", and picking it only changes the label",
+  "objective": "QA-L02-003: Show \"Custom\" in the list only while the settings really are Custom (as a line that cannot be picked, or not at all: the button already says Custom), and never under the \"My presets\" heading.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L02-003)",
+  "fr": [
+   "QA-L02-003 (medium, ux): The preset list always ends with \"Custom\", under the heading \"My presets\", even for someone who never saved a preset. Picking it changes nothing: the settings stay those of the preset before, but the button now says Custom, \"Reset to the preset\" turns grey with \"These settings were made by hand\", and the next start shows the old preset name again. A list line that only relabels looks broken. Fix: Show \"Custom\" in the list only while the settings really are Custom (as a line that cannot be picked, or not at all: the button already says Custom), and never under the \"My presets\" heading."
+  ],
+  "ac": [
+   {
+    "description": "QA-L02-003 no longer happens: Pick \"Practice parts of 8 bars\", open the list again and pick \"Custom\": the button says Custom, the settings are still 8 bars, and All settings > Reset to the preset is greyed. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L02-003: src/GuitarProWizard.App/ViewModels/MainViewModel.cs:357 (RefreshPresetNames) always adds BuiltInPresets.CustomPresetName; src/GuitarProWizard.Core/Settings/PresetGuide.cs:94-102 (Describe) puts it in MyPresetsGroup; MainViewModel.cs:163 (OnSelectedPresetChanged) returns at once for Custom, so neither Settings.PresetName nor presetToResetTo is set; MainViewModel.FrontPage.cs:211-216 then greys Reset.",
+   "Settled (QA-L02-003): How should the list show Custom? -> Leave it out of the list; the button alone says Custom (Custom is a state, not a job to choose; the button already shows it, so the list only offers real presets.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/PresetGuide.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L02-004",
+  "title": "Fix QA-L02-004: Preset search for \"midi\" (an example the guide gives) or \"guitar\" keeps almost every preset",
+  "objective": "QA-L02-004: Match the search against the name, the group and the preset's own description only, not the added \"Saves each file as Guitar Pro and MIDI.\" sentence (keep that sentence on the line under the button). Optionally list name matches before description matches.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L02-004)",
+  "fr": [
+   "QA-L02-004 (medium, ux): The search also looks in the descriptions, and 28 built-in descriptions get the same added sentence \"Saves each file as Guitar Pro and MIDI.\". So typing \"midi\" leaves about 33 of the 40 presets, and \"guitar\" nearly all of them; the four MIDI presets drown. The guide names \"midi\" as a search example. Fix: Match the search against the name, the group and the preset's own description only, not the added \"Saves each file as Guitar Pro and MIDI.\" sentence (keep that sentence on the line under the button). Optionally list name matches before description matches."
+  ],
+  "ac": [
+   {
+    "description": "QA-L02-004 no longer happens: Open the preset list and type midi: practice parts, sections, pitch and track presets all stay. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L02-004: src/GuitarProWizard.Core/Settings/PresetGuide.cs:105-109 (TwoFormatsText, TwoFormatsSentence) is appended to every preset whose format is Guitar Pro + MIDI in Describe (:94-99); src/GuitarProWizard.Core/Settings/PresetSearch.cs:15 (Matches) searches Name, Group and Description. docs/manual/guide.md:39 gives \"midi\" as an example.",
+   "Settled (QA-L02-004): What should the search look in? -> Name, group and own description, without the added format sentence (Keeps useful words like \"tab\" and \"drop d\" findable while the repeated sentence stops matching everything.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/PresetGuide.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/PresetSearch.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PresetGuideTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L02-009",
+  "title": "Fix QA-L02-009: Save as preset: Save with an empty or built-in name closes the window, then shows a separate message; you must start again",
+  "objective": "QA-L02-009: Pass the name check (CheckPresetName) into PresetNameWindow like rename/delete and run it in OnSaveClick: show the problem in ProblemText and keep the window open; only close when the name is usable.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L02-009)",
+  "fr": [
+   "QA-L02-009 (medium, ux): The window has its own red problem line (used by Rename), but Save never uses it: Save always closes the window, and only then is the name checked. An empty name or a name like \"Custom\" gives a message box, and the user has to open the three dots and Save as preset… again. In the \"Save mine first…\" path the preset they picked is then not applied either. Fix: Pass the name check (CheckPresetName) into PresetNameWindow like rename/delete and run it in OnSaveClick: show the problem in ProblemText and keep the window open; only close when the name is usable."
+  ],
+  "ac": [
+   {
+    "description": "QA-L02-009 no longer happens: Three dots > Save as preset…, leave the name empty (or type Custom), press Save: the window closes and a message says \"Please enter a name for the preset.\" A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L02-009: src/GuitarProWizard.App/PresetNameWindow.xaml.cs:49-52 (OnSaveClick sets DialogResult = true without checking); src/GuitarProWizard.App/ViewModels/MainViewModel.cs:255-268 (TrySavePreset checks CheckPresetName after the window closed and calls Dialogs.ShowMessage); :186-189 returns false for the Replace question.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/PresetNameWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PresetNameWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L02-011",
+  "title": "Fix QA-L02-011: Help menu has \"Quick start\" and \"Get started\" next to each other, and the guide explains neither",
+  "objective": "QA-L02-011: Rename \"Get started\" to \"Show the Get started list\" (it names what appears) and say in the guide's \"The three steps\" what the Help menu holds (User guide, Editor guide, Quick start, the Get started list, Keyboard shortcuts …).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L02-011)",
+  "fr": [
+   "QA-L02-011 (medium, ai-feel): The two names say the same thing but do different things: Quick start opens a long text page, Get started brings back the checklist in the empty results area (and, with results on screen, only adds a notice). A user cannot tell which to press. The guide never mentions the Get started list, the Quick start page, Editor guide or Product page. Fix: Rename \"Get started\" to \"Show the Get started list\" (it names what appears) and say in the guide's \"The three steps\" what the Help menu holds (User guide, Editor guide, Quick start, the Get started list, Keyboard shortcuts …)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L02-011 no longer happens: Press the ? at the top right and read the menu. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L02-011: src/GuitarProWizard.App/MainWindow.xaml:59-60; src/GuitarProWizard.App/ViewModels/MainViewModel.Help.cs:28-34 (ShowQuickStart); MainViewModel.GetStarted.cs:58-70 (ShowGetStartedAgain). docs/manual/guide.md has no \"Get started\" or \"Quick start\" (rg).",
+   "Settled (QA-L02-011): How should the two lines be told apart? -> Rename Get started to \"Show the Get started list\" (Smallest change; both keep working and each line now says what it shows.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Help.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L02-012",
+  "title": "Fix QA-L02-012: Guide and Quick start send people to All settings > Output for Editor backups, but the setting is on Songs and files; Settings reference also l…",
+  "objective": "QA-L02-012: Change guide.md:849 and QUICK-START.txt to \"All settings > Songs and files > Minutes between backups\"; add \"and how often the Editor keeps backup copies\" to the Songs and files line; add **Look** and **MIDI input** entries to the Settings reference; make the gear tooltip \"All settings: songs and folders, splitting, repeats, tracks, pitch, notation, output, library, look and MIDI input\".",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L02-012)",
+  "fr": [
+   "QA-L02-012 (medium, help): Minutes between backups sits on the Songs and files page (group \"Editor backups\"), yet the guide's Editor chapter and the Quick start both say All settings > Output, so a user looks on the wrong page. The Settings reference describes Songs and files without the backups, and has no entry at all for the Look page (theme, colour, motion) or the MIDI input page; the gear's tooltip also lists only some pages (\"splitting, repeats, tracks, pitch, notation, file names and the library\"). Fix: Change guide.md:849 and QUICK-START.txt to \"All settings > Songs and files > Minutes between backups\"; add \"and how often the Editor keeps backup copies\" to the Songs and files line; add **Look** and **MIDI input** entries to the Settings reference; make the gear tooltip \"All settings: songs and folders, splitting, repeats, tracks, pitch, notation, output, library, look and MIDI input\"."
+  ],
+  "ac": [
+   {
+    "description": "QA-L02-012 no longer happens: Open All settings > Output: no backup setting. It is on Songs and files. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L02-012: src/GuitarProWizard.App/SettingsPage.xaml:154-158 (Editor backups inside the Songs and files page, :98); docs/manual/guide.md:849 (\"All settings, Output, Minutes between backups\"); release/QUICK-START.txt line \"(1 to 30, All settings > Output)\"; docs/manual/guide.md:1732 (Songs and files line) and :1724-1788 (no Look, no MIDI input); src/GuitarProWizard.App/ViewModels/SettingsPages.cs:16-17 (Look, MidiInput pages); src/GuitarProWizard.App/MainWindow.xaml:77 (gear tooltip).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/SettingsPages.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsPageTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L02-019",
+  "title": "Fix QA-L02-019: The tuning and key filter drop-downs cannot be used with the keyboard",
+  "objective": "QA-L02-019: On Popup.Opened move the keyboard to the first tick box (as OnPresetListOpened does), cycle Tab inside the pop-up (KeyboardNavigation.TabNavigation=\"Cycle\"), and close it on Esc, giving the keyboard back to the arrow button.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L02-019)",
+  "fr": [
+   "QA-L02-019 (medium, ux): The arrow button opens a pop-up list of tick boxes, but the keyboard stays on the button: Tab goes on to the next box in the window, not into the list, and Esc does not close it. Keyboard and screen-reader users can only type the values. The preset list solved the same problem by moving the keyboard into its pop-up. Fix: On Popup.Opened move the keyboard to the first tick box (as OnPresetListOpened does), cycle Tab inside the pop-up (KeyboardNavigation.TabNavigation=\"Cycle\"), and close it on Esc, giving the keyboard back to the arrow button."
+  ],
+  "ac": [
+   {
+    "description": "QA-L02-019 no longer happens: All settings > Library > Tunings: Tab to the arrow, press Space, then Tab: the keyboard leaves the list. (Judged from the code; WPF pop-ups are not in the window's Tab order.) A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L02-019: src/GuitarProWizard.App/FilterListBox.xaml:27-45 (Popup with CheckBoxes, no Opened handler, no key handling); src/GuitarProWizard.App/FilterListBox.xaml.cs has no focus code; compare MainWindow.xaml.cs:478-485 (OnPresetListOpened focuses the search box).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/FilterListBox.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/FilterListBox.xaml.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~FilterListBoxTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

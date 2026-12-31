@@ -1,0 +1,38 @@
+{
+  "id": "D18",
+  "round": "r3",
+  "verdicts": {
+    "R3-D18-001": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/PatternCapture.cs:43 counts Beat.Voice objects, and alphaTab gives every bar its own, so a selection of bars 1 and 2 always counts two and is refused at :45. src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:138 hands the selection over as it is; the library allows 1 to 16 bars (src/GuitarProWizard.Core/Editing/PatternLibrary.cs:92) and src/GuitarProWizard.Core/Editing/PatternInsertCommand.cs:80 writes a pattern bar by bar. The tests save one bar only, and neither the guide nor the finished tasks SS-TL-GEN-LIBRARY-a to -e limit a pattern to one bar. R1-C05-007 is about triplets inside one bar."
+    },
+    "R3-D18-002": {
+      "verdict": "changed",
+      "problem": "The first press of 'Standard kit' is right: every hit keeps its drum. Press it again in the same window and the hits move: with ScoreShaper's own drum list a snare hit becomes a kick, a closed hi-hat becomes a hand clap and a kick becomes a middle tom. The same happens when you press 'Standard kit', delete or change a drum, and press 'Standard kit' again to start over. OK keeps the wrong drums in the song. When a drum further down the list has hits, such as a crash, the window refuses instead, with a sentence about a drum that nobody removed.",
+      "why": "Worked through with alphaTab's real order (snare 0, closed hi-hat 3, kick 8, crash 22). After the first press the live song holds the new list, so src/GuitarProWizard.Core/Editing/KitMapWindowState.cs:96 gets the places 0 to 17 of the new list; Show (:158) takes the change back and applies them to the old list: 0 becomes Kick, 3 Hand clap, 8 Mid tom, and src/GuitarProWizard.Core/Editing/KitMap.cs:245 passes them. Corrected: a delete alone does not lead there on a normal kit, because its shared numbers stop the preview (:160), so the first press is needed there. It is likely in use, since R1-C06-003 makes 'Standard kit' the way to get OK at all. High and not critical: it needs a second press, and the staff shows the moved hits before OK. The fix (TakeBack first in UseStandardKit) is right."
+    },
+    "R3-D18-003": {
+      "verdict": "changed",
+      "severity": "high",
+      "why": "The ticks 0, 120, 240 and 360 give the columns 0, 1, 2 and 2 (src/GuitarProWizard.Core/Export/TextTabWriter.cs:212, halves round to the even number), and :186 drops the later note on the same string without a word. High, not medium: counted with the same rounding, 122 of the 201 songs in the input folder lose notes this way (about 7,600 notes), and docs/manual/guide.md:682 promises every fret on every string. Not critical, because only the exported text is wrong and the song stays whole. The fix is right: Place (:197) already makes room."
+    },
+    "R3-D18-004": {
+      "verdict": "changed",
+      "fix": "In MusicXmlPart.WriteVoices take the voices of SimileWriter.PlayedBar(bar); the lengths need no change, because the played bar is in the staff already, and the key, time, tempo and repeat signs still come from the bar itself. In TextTabWriter.WriteBar take the beats of PlayedBar(bar) and keep the width of the bar itself. Ties at the edges need care in both directions: a note tied into the played bar is written as struck when the bar before the marked bar does not hold it, and a note tied out of the played bar gets no tie start when the bar after the marked bar does not go on with it. Tests: notes, sign, sign and the two-bar sign give the same notes in MusicXML (read back) and in the text tab as the song written out in full, also with a tie over each bar line.",
+      "why": "True: src/GuitarProWizard.Core/Export/MusicXmlPart.cs:354 and src/GuitarProWizard.Core/Export/TextTabWriter.cs:152 read the marked bar's own voices, nothing in the Export folder knows the sign, and src/GuitarProWizard.Core/Building/SimileWriter.cs:63 leaves the marks in a whole song. 8 of the 201 songs have such bars (1,385 bars), so medium fits. Only the fix is completed: a tie can also lead out of the played bar."
+    },
+    "R3-D18-005": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:42-45 returns without setting isScaleViewStale when the scale name still exists, and CurrentScaleView (:134) builds the view again only then. src/GuitarProWizard.App/EditorView.xaml.cs:423 calls nothing else for the roll after My scales closes."
+    },
+    "R3-D18-006": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs:73-74 calls OpenPathInRoll, which never chooses the Editor area; the other ways in call ShowArea first (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:131 and :138). The list stays open when the area changes, because it is shown with Show and belongs to the main window (src/GuitarProWizard.App/Dialogs.cs:463)."
+    },
+    "R3-D18-007": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:113 and :127 put the empty folder name into the sentence, and src/GuitarProWizard.Core/Editing/PatternLibraryStore.cs:109 accepts an empty folder ('' = no folder in its own comment). Only the save sentence at :111 looks for it."
+    }
+  },
+  "extra": []
+}

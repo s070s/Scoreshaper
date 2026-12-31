@@ -1,0 +1,368 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB9-C14-C05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.109273251778,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T09:41:17Z",
+      "updated_at": "2026-12-23T09:41:17Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix 3 small ui issues: Fretboard pane: fret numbers on the coloured dots, and dots on the black piano keys, are hard to see in the dark look; Overview strip: a…",
+    "objective": "R9-K08-004: Give PaneDrawing.DrawMark a radius. On a spot with a played note draw a filled mark (scale root, chord tone, chord root) with radius 9 and write the fret number on it in ScoreSheetBrush instead of the note colour (5.4 to 7.1 to 1); a scale note is only a ring, so its number stays in the note colour. Do not fill the circle of the played note: it is bigger than the mark and would hide it. On the keyboard draw a disc of radius 8 in ScoreSheetBrush under every mark that lies on a black key or on a played key, and the mark on it. Add the pairs to ContrastTests: number on its mark 4.5, mark on the disc 3, in both looks. R9-K08-006: Draw the rows with a track colour at full strength and keep 0.6 only for rows in the note colour. Test: each of the eight colours has at least 3 to 1 against the empty cell in both looks. R9-U09-002: In OnEditorPropertyChanged react to nameof(EditorViewModel.Overview) while model.Overview is not null, instead of SongTitle: Show makes a new SongOverview for every song (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1440-1441), and nothing else sets it but closing the song, which sets it to null. No new event is needed. A small gain: closing a song no longer hides the list, just when the next song is to be picked from it. Test: a source rule beside the other tests of the Editor's window that the condition for closing the floating files panel names Overview and not SongTitle.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-K08-004, R9-K08-006, R9-U09-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/FretboardControl.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PaneDrawing.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/App.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/LookSettings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PianoControl.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorOverview.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/TrackColourBrushes.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Layout/WindowLayout.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R9-K08-004 (low, ui): When a chord or scale is shown and a note at the cursor belongs to it, its fret number is written over the filled dot. In the dark look this is white on light green or light blue, 2.0 to 1; in the light look black on dark green or blue, 3.5 to 3.6. Text needs 4.5. On the small piano below, the black keys are drawn white in the dark look, and the dots on them have 2.0 to 1, or 1.5 when the key is also played; a dot needs 3. Fix: Give PaneDrawing.DrawMark a radius. On a spot with a played note draw a filled mark (scale root, chord tone, chord root) with radius 9 and write the fret number on it in ScoreSheetBrush instead of the note colour (5.4 to 7.1 to 1); a scale note is only a ring, so its number stays in the note colour. Do not fill the circle of the played note: it is bigger than the mark and would hide it. On the keyboard draw a disc of radius 8 in ScoreSheetBrush under every mark that lies on a black key or on a played key, and the mark on it. Add the pairs to ContrastTests: number on its mark 4.5, mark on the disc 3, in both looks."
+      },
+      {
+        "id": "FR-002",
+        "description": "R9-K08-006 (low, ui): The strip over the music shows a filled cell for each bar with notes. A track with its own colour is drawn at 60 percent strength. In the light look all eight colours then stand out from the empty cells by only 2.0 to 2.5 to 1, in the dark look purple, pink, brown and slate by 2.5 to 2.9; marks need 3. A track without a colour has 4.3. Fix: Draw the rows with a track colour at full strength and keep 0.6 only for rows in the note colour. Test: each of the eight colours has at least 3 to 1 against the empty cell in both looks."
+      },
+      {
+        "id": "FR-003",
+        "description": "R9-U09-002 (low, ui): In a window under 1,400 units wide the file list of the Editor lies over the left side of the music and goes away by itself when you open a song. It goes away only when the title changes. If you open another version of the same song, the copy you just saved or exported, or another song with the same name, the list stays and covers the first bars. In your test folder 40 titles are used by 83 of the 1,162 songs, for example three times 'Bleed' and three times 'Time'. Fix: In OnEditorPropertyChanged react to nameof(EditorViewModel.Overview) while model.Overview is not null, instead of SongTitle: Show makes a new SongOverview for every song (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1440-1441), and nothing else sets it but closing the song, which sets it to null. No new event is needed. A small gain: closing a song no longer hides the list, just when the next song is to be picked from it. Test: a source rule beside the other tests of the Editor's window that the condition for closing the floating files panel names Overview and not SongTitle."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R9-K08-004: Give PaneDrawing.DrawMark a radius. On a spot with a played note draw a filled mark (scale root, chord tone, chord root) with radius 9 and write the fret number on it in ScoreSheetBrush instead of the note colour (5.4 to 7.1 to 1); a scale note is only a ring, so its number stays in the note colour. Do not fill the circle of the played note: it is bigger than the mark and would hide it. On the keyboard draw a disc of radius 8 in ScoreSheetBrush under every mark that lies on a black key or on a played key, and the mark on it. Add the pairs to ContrastTests: number on its mark 4.5, mark on the disc 3, in both looks. R9-K08-006: Draw the rows with a track colour at full strength and keep 0.6 only for rows in the note colour. Test: each of the eight colours has at least 3 to 1 against the empty cell in both looks. R9-U09-002: In OnEditorPropertyChanged react to nameof(EditorViewModel.Overview) while model.Overview is not null, instead of SongTitle: Show makes a new SongOverview for every song (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1440-1441), and nothing else sets it but closing the song, which sets it to null. No new event is needed. A small gain: closing a song no longer hides the list, just when the next song is to be picked from it. Test: a source rule beside the other tests of the Editor's window that the condition for closing the floating files panel names Overview and not SongTitle."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R9-K08-004: The number and the dots always use the same colours, whatever is behind them.",
+      "Root cause R9-K08-006: The strength of 60 percent was chosen for black notes and is used for the track colours too.",
+      "Root cause R9-U09-002: The view uses 'the title changed' as the sign for 'another song was opened'.",
+      "Proof R9-K08-004: src/GuitarProWizard.App/FretboardControl.cs:94-95 draws the marks first and the notes over them; DrawNotes (lines 151-152) has a clear circle and the number in the note colour. The dots are filled with AccentFillColorDefaultBrush or SystemFillColorSuccessBrush (src/GuitarProWizard.App/PaneDrawing.cs:33-48), radius 6, under a number of size 12. Colours: note E4000000 or FFFFFFFF (src/GuitarProWizard.App/App.xaml:330-331), main colour 0067C0 or 4CC2FF (src/GuitarProWizard.Core/Settings/LookSettings.cs:35-36), green 0F7B0F or 6CCB5F. Worked out: dark 2.01 on blue and 2.03 on green, light 3.50 and 3.64. Keyboard: src/GuitarProWizard.App/PianoControl.cs:78 fills black keys with the note colour, which is white in the dark look, lines 80-85 lay the main colour over a played key and line 88 draws the dot on it: 2.03, and 1.48 on a played key.",
+      "Proof R9-K08-006: src/GuitarProWizard.App/EditorOverview.cs:72 sets the strength 0.6 (line 27) for every row, and line 76 takes the track's colour instead of the note colour; the empty cells are the staff line colour at 0.12 (lines 26 and 65-68). The colours come from the roll's palette through src/GuitarProWizard.App/TrackColourBrushes.cs:17. Worked out on the window colour F3F3F3: Green 2.01, Purple 2.51, Teal 2.03, Pink 2.46, Olive 2.05, Brown 2.41, Slate 2.26, Lime 2.08; on 202020: 3.35, 2.68, 3.41, 2.52, 3.81, 2.88, 2.77, 4.14. At full strength the same colours have 3.3 to 5.1 and 4.5 to 8.6.",
+      "Proof R9-U09-002: src/GuitarProWizard.App/EditorView.xaml.cs:179-182 (OnEditorPropertyChanged): the floating panel is closed only when a change of EditorViewModel.SongTitle is reported. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:184-187 (songTitle) is an ObservableProperty, whose setter reports nothing when the new text equals the old one. Opening from the list goes Files.Open (EditorView.xaml.cs:521 and :536) > OpenPath (EditorViewModel.cs:1156) > ReadAndShow > Show (EditorViewModel.cs:1391), and Show sets SongTitle = TitleOf(result.Song) at :1446 without emptying it before; only closing the song sets it to \"\" (:1059). TitleOf (:1879-1887) takes the title inside the file, not the file name, and Save a copy, Save as and Export keep that title. Other places that switch IsFilesPanelShown: only the key and the button (EditorViewModel.Actions.cs:20) and a change of the window width (EditorView.xaml.cs:125). The panel floats below 1,400 units (src/GuitarProWizard.Core/Layout/WindowLayout.cs:20 and :78) and is 260 wide (EditorView.xaml:96).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R9-K08-004: (R13-U09-004) With a contrast theme the success colour is the text colour, so the ring that marks the root of a chord (PaneDrawing.DrawMark, ChordRoot) has the colour of its own dot and the root looks like every other chord tone, only one unit bigger. Draw that ring in every look with a gap: the dot, then two units of ScoreSheetBrush, then the ring in the text colour. Test the pairs of the contrast themes in ContrastTests as well: the number on its mark 4.5."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R9-K08-004 no longer happens. How to see it: Dark look, fretboard pane, put the cursor on a C chord and choose the chord C major: read the fret numbers on the green dots, then look at the dots on the keyboard's black keys with a scale that has sharps. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R9-K08-006 no longer happens. How to see it: Light look: give a track the colour Green or Teal in the track menu and compare its row in the strip with the row of a track without a colour. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R9-U09-002 no longer happens. How to see it: Make the window narrower than 1,400 units. Open a song, then File > Save a copy…. Press Ctrl+Shift+F and double-click the copy in the list: the copy opens, but the list stays over the music. With a song of another title the list goes away. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ContrastTests|FullyQualifiedName~WindowLayoutTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

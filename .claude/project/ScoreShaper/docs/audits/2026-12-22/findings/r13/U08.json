@@ -1,0 +1,114 @@
+{
+  "id": "U08",
+  "round": "r13",
+  "checked": [
+    "Songs at places 1092 (Trivium, In Waves: 9 tracks, 153 BPM, 192 bars of 4/4, 5:01), 221 (Bullet For My Valentine, Tears Don't Fall: 8 tracks, 81 to 191 BPM, 4/4 and 2/4, 5:49, words and chord names), 512 (Joe Satriani, Cryin': 5 tracks, 75 BPM, 5:39), 803 (Obscura, Ten Sepiroth: 4 tracks, 185 and 218 BPM, 4/4 and 5/4, solo guitar from bar 140, 5:02): their playing time, meters, tempos, sections, tunings and marks taken as the recordings",
+    "Playing time of all 1,162 songs with repeats and tempo changes: 41 last longer than the 10 minutes the Audio page takes; 125 have words, 110 chord names, 46 both",
+    "Audio page, choosing and dropping .mp4, .mov, .ogg, .opus, .wma, .aiff, a browser's half download: file window, ending check, sentence, what stays chosen",
+    "Audio page with .m4a, .flac, .wav of 24 bit and 96 kHz, 32-bit float, eight channels, .mp3 with a wrong length in its head, a cut-off file, a file in use: from the drop through length, 10-minute check, decoding, mixing to one channel, resampling and the progress lines to the result page",
+    "The same files in the Editor through Add audio file and drop: ending check, start time, reading, the two channels taken, waveform, the message when it fails",
+    "The steps after reading (beats, bars, notes, second check, drum hits, chords) and the timeline and MIDI made of them, read for a separated guitar with long silence before and between its phrases",
+    "Only the chorus: the 10-minute rule, Start over, taking bars out of a song that still has notes to check, chorus bars of 1092 (18, 44, 149) and 221 (30, 51, 127)",
+    "A chord sheet with words: Chords result, Name from notes, Lyrics, what a Guitar Pro and a MusicXML save keep, as the guide describes it and against the known findings"
+  ],
+  "already_known": [
+    "R1-U08-006",
+    "R2-B07-002",
+    "R11-U08-001",
+    "R12-U01-003",
+    "R2-U08-001",
+    "R2-U08-005",
+    "R1-U08-013",
+    "R3-U08-001",
+    "R12-VN16-001",
+    "R2-U08-002",
+    "R7-U03-001",
+    "R6-VG12-003",
+    "R4-E18-002",
+    "R6-G11-005",
+    "R3-D13-003"
+  ],
+  "not_checked": [
+    "Windows' own sound reader and NAudio 3.3.0 are only there as finished programs: which length they give for an MP3 with a wrong head, whether they end quietly or with an error at the cut of an unfinished file, and which error comes for a sound kind without a decoder was not tried",
+    "No beat or sound model was run: how a separated track, eight mixed channels or a clipped recording changes the tempo and the notes was not measured",
+    "Whether the length on the page (Windows' media player) and the length the add-on asks for differ for the same file",
+    "Files taken straight from a phone's folder in Explorer (they have no path of their own)",
+    "HE-AAC .m4a files, for which NAudio has a rule of its own about the sample rate"
+  ],
+  "findings": [
+    {
+      "id": "R13-U08-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "The Audio page believes the length written in the head of a sound file: a wrong one gets a short song refused as 'longer than 10 minutes', and a half-downloaded file becomes half a song without a word",
+      "problem": "A sound file says in its head how long it is, or Windows guesses it from the first moments. That number can be wrong: MP3s with changing quality and no length mark, recordings of a radio stream, files cut with a simple cutter. (1) Too long: a song of 5 minutes is refused with 'This sound file is longer than 10 minutes. Cut it into parts and run each.' The user cuts it, and when the cutter keeps the old head the same sentence comes again. (2) Cut off: a file that is still being downloaded or copied, or whose download broke off, says 5:01 but holds only 2:00. The page shows 5:01, finds the notes of two minutes and calls the song ready to check. Nothing says that three minutes are missing. (3) Too short or missing: the 10-minute rule does not hold, an hour of sound is worked through, and the page says 'A few seconds left' all the time.",
+      "proof": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:95-99 (Run) asks AudioFile.ReadSeconds and refuses above 600 seconds before anything is read; src/GuitarProWizard.AudioAddon/AudioFile.cs:28-33 (ReadSeconds) is reader.TotalTime, the length Windows gives, and NAudio's own notes say of the length that it 'may not be accurate'. The real length is known a moment later: src/GuitarProWizard.AudioAddon/AudioFile.cs:86-110 (DecodeToMono) reads to the end, and src/GuitarProWizard.AudioAddon/AudioFile.cs:10 (AudioSamples.Seconds) has it. The two are never held against each other: 'seconds' is used only for the limit and for the expected time of the steps (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:103-107), and audio.Seconds only for the line '120 s of sound' (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:199), which is gone with the working page. DecodeToMono has no limit of its own, so a head that says too little lets any length through. A file is called damaged only when Windows reports an error (src/GuitarProWizard.AudioAddon/AudioFile.cs:52); a reader that simply comes to the end early gives a normal result. No length (0) makes all expected times 0, so the time left is 0 (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:245-250), the bar stands at 99% (src/GuitarProWizard.Core/Audio/AudioProgress.cs:94) and the text is 'A few seconds left'. The result page (src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:82-140) has no line about it. The length on the first page comes from Windows' player (src/GuitarProWizard.App/SoundLength.cs:15) and is not compared either. The app knows the endings of unfinished downloads (src/GuitarProWizard.Core/Watching/FolderWatcher.cs:16), but only for the watch folder. tests/GuitarProWizard.Tests/Audio/AudioFileTests.cs:128 tries only a WAV with a right head. Example with song 1092 (5:01): an MP3 that begins with quiet frames of 32 kbit/s and has 192 kbit/s on average is guessed at 301 x 192 / 32 = 1,806 s, 30 minutes. Sure from the code: the head decides and is never checked. Likely: which files Windows gives a wrong length for, and that it ends quietly at a cut.",
+      "how_to_see": "Take an MP3 of 5 minutes with a length mark in its head, keep only its first 40% (copy the first bytes), and choose it in the Audio area: the page shows about 5:00 and, when Windows reads it without an error, makes a song of 2 minutes. For the refusal: an MP3 with changing quality, no length mark and a quiet start.",
+      "root_cause": "The length in the head is used as if it were measured.",
+      "fix": "Let the decoding decide. (1) AudioFile.Read counts the seconds it has decoded and throws InvalidDataException(AudioFailures.TooLong) as soon as they pass MostSeconds (half a second of tolerance for the padding of MP3 and M4A). In Run take away the refusal by the head for .mp3 and .m4a and keep it for .wav and .flac only when the size of the file allows that length; the simplest is to drop it for all four kinds, which costs some seconds of reading for a long file. (2) AudioSamples gets the length the file claims. When it is known and what was decoded is shorter by more than 5% and more than 3 seconds, the result carries one sentence for the result page, shown like LeftOutNotice: 'The file says it is 5:01 long, but only 2:00 could be read. If it was still being downloaded or copied, bring it in again.' For a file that is really 2 minutes long the sentence does no harm. (The result record changes, so do it together with R6-VG12-003, which adds the low sample rate there, and raise the contract version once.) (3) After the reading step the expected times of the other steps use the decoded length. Tests: a WAV and an MP3 cut in the middle give the sentence or 'damaged', never a silent result; a reader stub that claims 30 minutes and gives 5 is read; one that claims 0 or 1 minute and gives 11 is refused with TooLong; the existing test of the 601-second file expects the refusal during the reading step."
+    },
+    {
+      "id": "R13-U08-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A WAV with more than two channels is mixed whole on the Audio page, but the Editor plays only its first two, so the recorded guitar can be silent there, and nothing says so",
+      "problem": "Small multi-track recorders and music programs write one WAV with four, six or eight channels, for example the room on 1 and 2, the guitar on 5 and the singer on 6. The Audio page mixes all channels into one, so the notes of the singer land in the guitar tab; the page does not say that the file has eight channels. When the same file is then added in the Editor to check the notes by ear, only channels 1 and 2 are played: the guitar is hardly there or not at all, and the waveform strip is flat. The same happens with film sound in 5.1, where the voice is on channel 3. The guide names neither rule.",
+      "proof": "src/GuitarProWizard.AudioAddon/AudioFile.cs:97-106 (DecodeToMono) adds up all channels of a frame and divides by their number. src/GuitarProWizard.App/Sound/BackingAudioFile.cs:140-146 (Decode) takes buffer[frame] and buffer[frame + 1] only; the comment at src/GuitarProWizard.App/Sound/BackingAudioFile.cs:12-13 states it, but no sentence of the app and no line of docs/manual/guide.md (chapters Play and Audio input) does. The waveform is made of the same two channels (src/GuitarProWizard.App/Sound/BackingAudioFile.cs:25), so it is flat as well, and the message is the normal 'plays along with the song' (src/GuitarProWizard.Core/Editing/BackingAudioText.cs:30). The step line on the Audio page says only the length and a low sample rate (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:197-202). tests/GuitarProWizard.Tests/Playback/BackingAudioFileTests.cs tries one and two channels, tests/GuitarProWizard.Tests/Audio/AudioFileTests.cs one and two; none has more.",
+      "how_to_see": "Make a WAV with eight channels and sound only on channel 5. The Audio page finds its notes. Drop it on the Editor with a song open and press Play: the audio is silent and the strip empty.",
+      "root_cause": "Two readers of the same file, each with its own rule for more than two channels.",
+      "fix": "One rule for both. In BackingAudioFile.Decode a file with more than two channels plays the average of all its channels on both sides, as the Audio page hears it; one and two channels stay as they are. On the Audio page the reading line and the result page say for more than two channels: 'This file has 8 channels; they were mixed into one. For one instrument alone, export its channel as a file of its own.' One sentence in the guide at 'What it cannot do' and at Add audio file. Tests: a WAV with eight channels and a tone on channel 5 gives samples and peaks in the Editor's reader; the line names 8 channels, and is not there for 1 and 2.",
+      "question": {
+        "text": "What should the Editor play of a sound file with more than two channels?",
+        "options": [
+          "All channels mixed together, as the Audio page hears them",
+          "The first two, with a sentence that says so"
+        ],
+        "chosen": "All channels mixed together, as the Audio page hears them",
+        "why": "Then the user hears exactly what the notes were made from, and no instrument is silent."
+      }
+    },
+    {
+      "id": "R13-U08-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "A 32-bit float recording that is louder than full scale is cut flat while it is read, although such files are made to keep loud moments whole",
+      "problem": "New pocket recorders without a level knob, and programs that take a song apart into instruments, write WAV files of the kind '32-bit float'. In them a loud moment may go above full level and is still whole. ScoreShaper asks Windows for normal whole-number sound, and there everything above full level is cut off flat. A clean guitar then comes out distorted, and distortion is just what the note finder is bad at (the page itself says distorted chords find only about a third). Nothing is said. Files below full level are not touched.",
+      "proof": "src/GuitarProWizard.AudioAddon/AudioFile.cs:73 (Open) and src/GuitarProWizard.App/Sound/BackingAudioFile.cs:112 (Open) make the MediaFoundationReader without settings. NAudio 3.3.0 says of that class 'Automatically converts to PCM' and has a setting RequestFloatOutput ('Allows us to request IEEE float output') that nothing in src uses. Whole-number PCM has no values above 1.0, so ToSampleProvider at src/GuitarProWizard.AudioAddon/AudioFile.cs:88 can only hand on what is left. The mix to mono (src/GuitarProWizard.AudioAddon/AudioFile.cs:105), the models and the drum bands all work with floats and could take louder values. In the Editor src/GuitarProWizard.App/Sound/BackingAudioFile.cs:152 (ToSample) limits a second time. No test reads a float WAV (tests/GuitarProWizard.Tests/Audio/AudioFileTests.cs writes 16 bit only). Sure from the code: whole numbers are asked for. Likely: that Windows cuts and does not make the file quieter; how many notes it costs was not measured.",
+      "how_to_see": "Write a WAV in 32-bit float with a sine tone of height 2.0 and read it with the add-on: the largest value is 1.0 and the tone has a flat top.",
+      "root_cause": "The reader is opened with its standard setting, which is made for whole-number files.",
+      "fix": "Open the reader in both places with RequestFloatOutput = true, and once more without it when Windows refuses that with an error (NAudio says it is not guaranteed). When the loudest value of the file is above 1, divide the whole file by it: in DecodeToMono after the mix, in BackingAudioFile.Decode before ToSample. Files that stay below full scale keep their level, so nothing changes for them. Test: a float WAV with a tone of height 2 gives a clean tone with peak 1 (its third harmonic is under 1%), and a 16-bit and a 24-bit WAV give the same samples as today within one step. Run the accuracy cases once: their files are below full scale, so the numbers must stay."
+    },
+    {
+      "id": "R13-U08-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When a file is refused on the Audio page, the file chosen before stays there and Find the notes works on that one",
+      "problem": "The user has made a song of one recording, or has chosen one, and drops the next: a video from the phone (.mp4), a .wma or an .ogg. In red it says 'ScoreShaper cannot read this kind of sound file. Use a WAV, MP3, FLAC or M4A file.' Above it stands the file chosen before, with its length, and it looks as if the red line speaks about that good MP3. 'Find the notes' stays blue. Pressing it takes the red line away and works for some minutes on the old recording. The sentence names no file.",
+      "proof": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:212-222 (SetFileAsync): for a wrong ending and for a file that is gone only ChoiceProblem is set, then return; SoundFilePath and LengthText keep the earlier file. src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:129 (CanFindNotes) asks only whether there is a file, so the button stays on. src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:139 and src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:146 (FindNotesAsync) take SoundFilePath and clear the red line. The sentences hold no name: src/GuitarProWizard.Core/Audio/AudioContract.cs:94 (UnknownFormat) and src/GuitarProWizard.Core/Audio/AudioChoice.cs:18 (NotFound). src/GuitarProWizard.App/AudioView.xaml:160-162 shows the name and length, line 220 the red text below the cards.",
+      "how_to_see": "Audio area: choose a good MP3, then drop an .mp4 on the page. Read the red line and the file name above it, and press Find the notes.",
+      "root_cause": "A refused file leaves no trace of its own; the state still belongs to the earlier file.",
+      "fix": "In SetFileAsync put the name of the refused file in front, and what is still chosen behind it: 'clip.mp4: ScoreShaper cannot read this kind of sound file. Use a WAV, MP3, FLAC or M4A file.' and, when a file was chosen before, 'In Waves.mp3 is still chosen.' The same for a file that cannot be found. Keep the earlier file (a slip with the mouse must not take it away). Tests on the text function in AudioChoice: with and without an earlier file."
+    },
+    {
+      "id": "R13-U08-005",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A file named .mp3 that holds another kind of sound is answered with 'Use a WAV, MP3, FLAC or M4A file', and a sound kind Windows has no decoder for is called 'damaged or empty'",
+      "problem": "Many files from the internet are called song.mp3 but hold something else, for example the Opus or WebM sound of a video that was only renamed. The user drops song.mp3, waits, and is told to use an MP3 file. In the Audio area this sentence comes from the reader only for files that already end in one of the four endings, so there it is always wrong advice. The other way round, a good .m4a or .wav with a sound kind that this Windows has no decoder for is called damaged, with the advice to download it again, which brings the same file and the same sentence.",
+      "proof": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:212 (SetFileAsync) lets only the four endings through (src/GuitarProWizard.Core/Audio/AudioChoice.cs:31), so when src/GuitarProWizard.AudioAddon/AudioFile.cs:81-82 (Open) answers UnknownFormat, the file ends in .wav, .mp3, .flac or .m4a, and the sentence at src/GuitarProWizard.Core/Audio/AudioContract.cs:94 tells the user to use just that. The same lines know two codes as 'unknown'; every other error becomes Damaged, also the one Windows has for a missing decoder (MF_E_TOPO_CODEC_NOT_FOUND, in NAudio's list of errors: 'No suitable transform was found to encode or decode the content'). src/GuitarProWizard.App/Sound/BackingAudioFile.cs:120-121 (Open) is a copy of the same rule for the Editor. R2-B07-002 repairs the sentence for a file in use and says that a file that can be opened stays 'damaged or empty', so it does not cover either case. Sure: the sentence for a wrong content. Likely: which rare sound kinds meet the missing decoder on Windows 11.",
+      "how_to_see": "Rename an .ogg or .webm file to song.mp3, choose it in the Audio area and press Find the notes.",
+      "root_cause": "The sentence is chosen by two Windows codes alone, without looking at the ending the user sees.",
+      "fix": "One small function for both readers (the error code and the file name give the sentence), in Core beside AudioFailures: unknown content with one of the four endings: 'song.mp3 is named .mp3 but holds another kind of sound. Open it in a sound program and export it as WAV or MP3.'; unknown content with another ending (Editor, All files): the sentence of today; no decoder (0xC00D5212): 'This Windows cannot decode the sound in this file. Open it in the program it was made with and export it as WAV or MP3.'; everything else as R2-B07-002 plans it. Build it in the task of R2-B07-002, which changes the same two Open methods. Tests: the four endings and .ogg with the two codes for unknown content, the code for no decoder, and any other code each give their sentence."
+    }
+  ]
+}

@@ -1,0 +1,1551 @@
+[
+ {
+  "id": "UP-0001",
+  "item": "Upkeep",
+  "topic": "FR-001 Green without CI",
+  "kind": "what",
+  "question": "Without a build server, what makes a Dependabot pull request count as green?",
+  "options": [
+   "GitHub shows no red mark on the pull request",
+   "The owner reads the changed versions and says yes",
+   "Its changes pass dotnet build and the scoped tests on this PC",
+   "Only the full suite passes on this PC"
+  ],
+  "recommended": 2,
+  "why": "The repo has no build server (Actions off 2026-11-08), so green has to be a local result.",
+  "source": "SS-UPKEEP-MONTHLY FR-001; MAINTAINING.md \"Yearly check\" step 1; .github/dependabot.yml comment"
+ },
+ {
+  "id": "UP-0002",
+  "item": "Upkeep",
+  "topic": "FR-001 Green without CI",
+  "kind": "what",
+  "question": "Which local command decides green for a package update that touches only test tools such as xunit or BenchmarkDotNet?",
+  "options": [
+   "The test project builds and Benchmarks builds, without a test run",
+   "dotnet test -c Release on the whole test project",
+   "dotnet build only, as the tests do not use the package at run time"
+  ],
+  "recommended": 1,
+  "why": "MAINTAINING.md names dotnet test -c Release; one command keeps the rule simple.",
+  "source": "MAINTAINING.md \"Upgrade a package\" step 2; Directory.Packages.props"
+ },
+ {
+  "id": "UP-0003",
+  "item": "Upkeep",
+  "topic": "FR-001 Green without CI",
+  "kind": "what",
+  "question": "Does a green pull request also need the Demo edition to build, since it shares the code?",
+  "options": [
+   "Yes, build Full and Demo with -p:Edition=Demo",
+   "Only when the package is used by the App project",
+   "No, the tests already cover the shared code"
+  ],
+  "recommended": 1,
+  "why": "The Demo differs only by an edition switch, so a build of the App project covers both when a package touches it.",
+  "source": "release/make-release.ps1 Edition parameter; SS-UPKEEP-MONTHLY"
+ },
+ {
+  "id": "UP-0004",
+  "item": "Upkeep",
+  "topic": "FR-001 Green without CI",
+  "kind": "how",
+  "question": "Where is the local result of each judged pull request kept?",
+  "options": [
+   "Nowhere, the merge commit is enough",
+   "One line per pull request in HANDOFF.md State",
+   "In a comment on the pull request on GitHub",
+   "In a new file in the repo"
+  ],
+  "recommended": 1,
+  "why": "HANDOFF.md State is where the owner already reads release facts and nothing goes into the repo.",
+  "source": "HANDOFF.md State; SS-UPKEEP-MONTHLY output"
+ },
+ {
+  "id": "UP-0005",
+  "item": "Upkeep",
+  "topic": "FR-001 Green without CI",
+  "kind": "how",
+  "question": "Should the agent test the pull request in the main checkout or in a separate worktree?",
+  "options": [
+   "By editing Directory.Packages.props on main and closing the pull request",
+   "In a temporary worktree made with gh pr checkout",
+   "In the main checkout"
+  ],
+  "recommended": 1,
+  "why": "A worktree leaves the main checkout and any running work untouched and still tests the exact proposal.",
+  "source": "MAINTAINING.md \"Yearly check\" step 1 uses gh pr checkout; global rules: worktrees for parallel work"
+ },
+ {
+  "id": "UP-0006",
+  "item": "Upkeep",
+  "topic": "FR-001 Green without CI",
+  "kind": "what",
+  "question": "What happens when the Dependabot pull request fails the local check?",
+  "options": [
+   "Split by package and merge only the packages that pass",
+   "Close the whole pull request and wait for the next month",
+   "Change the code until the whole pull request passes"
+  ],
+  "recommended": 0,
+  "why": "MAINTAINING.md sends a failure to \"Upgrade a package\"; splitting keeps safe updates flowing.",
+  "source": "MAINTAINING.md \"Upgrade a package\"; .github/dependabot.yml group \"packages\""
+ },
+ {
+  "id": "UP-0007",
+  "item": "Upkeep",
+  "topic": "FR-001 Green without CI",
+  "kind": "what",
+  "question": "Should the local check also run the budget tests after a package bump?",
+  "options": [
+   "Every month, on a quiet PC",
+   "Only at the yearly check",
+   "Only when alphaTab or DryWetMIDI changed"
+  ],
+  "recommended": 2,
+  "why": "Budgets need a quiet PC and 3 minutes; only the two song libraries can change speed noticeably.",
+  "source": "MAINTAINING.md \"Performance\" Budget tests; SS-PERF-GUARD"
+ },
+ {
+  "id": "UP-0008",
+  "item": "Upkeep",
+  "topic": "FR-001 Green without CI",
+  "kind": "what",
+  "question": "Do the build warnings of a new package version count as red?",
+  "options": [
+   "No, warnings are only noted",
+   "Yes, a warning already stops the build and must be fixed",
+   "Only new warnings that do not come from the package itself"
+  ],
+  "recommended": 1,
+  "why": "Directory.Build.props turns every warning into an error, so a warning is red by design.",
+  "source": "MAINTAINING.md \"What keeps the build the same\" Directory.Build.props"
+ },
+ {
+  "id": "UP-0009",
+  "item": "Upkeep",
+  "topic": "FR-001 Green without CI",
+  "kind": "how",
+  "question": "How is a bump judged when the test run shows a skipped test that was not skipped before?",
+  "options": [
+   "Red: the pull request waits until the skip is explained",
+   "Green if the skipped count equals main",
+   "Green if only budget tests are skipped"
+  ],
+  "recommended": 2,
+  "why": "Budget tests are always listed as skipped; any other new skip would hide a failure.",
+  "source": "MAINTAINING.md Budget tests; HANDOFF 2026-12-14: 13 skipped (budget tests)"
+ },
+ {
+  "id": "UP-0010",
+  "item": "Upkeep",
+  "topic": "FR-001 Green without CI",
+  "kind": "what",
+  "question": "Is a cached test result (heavy.mjs --cache) accepted as the local check of a pull request?",
+  "options": [
+   "No, always rerun",
+   "Only for pull requests that change test-only packages",
+   "Yes, when it is the same clean tree as the pull request commit"
+  ],
+  "recommended": 2,
+  "why": "The cache is keyed to the same clean tree, so it proves the same result without another long run.",
+  "source": "global rules heavy.mjs --cache; SS-UPKEEP-MONTHLY"
+ },
+ {
+  "id": "UP-0011",
+  "item": "Upkeep",
+  "topic": "FR-001 Green without CI",
+  "kind": "what",
+  "question": "Should the monthly task ask GitHub for anything beyond the pull request list, such as check runs?",
+  "options": [
+   "Yes, switch Actions on for one workflow",
+   "No, there are no check runs to read",
+   "Yes, read the status API"
+  ],
+  "recommended": 1,
+  "why": "ci=off means no workflow exists; asking GitHub for checks would only return nothing.",
+  "source": "global Settings ci=off; MAINTAINING.md table row dependabot.yml"
+ },
+ {
+  "id": "UP-0012",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-MONTHLY Timing",
+  "kind": "when",
+  "question": "On which day of the month is the Dependabot pull request handled?",
+  "options": [
+   "The first working day after the pull request appears",
+   "A fixed day, the 15th",
+   "With the next release only"
+  ],
+  "recommended": 0,
+  "why": "Dependabot opens it in the first days of the month (pull requests came 2026-10-06, 11-01, 12-01); acting at once keeps it small.",
+  "source": "gh pr list (#1 2026-10-06, #2 2026-11-01, #4 2026-12-01); .github/dependabot.yml"
+ },
+ {
+  "id": "UP-0013",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-MONTHLY Timing",
+  "kind": "when",
+  "question": "How does the agent learn that a new pull request is there?",
+  "options": [
+   "A scheduled task looks monthly and reports",
+   "The owner tells the agent",
+   "The start of a ScoreShaper session runs gh pr list"
+  ],
+  "recommended": 2,
+  "why": "gh is installed and logged in; one line at session start needs no extra tool.",
+  "source": "gh pr list works on this PC; SS-UPKEEP-MONTHLY"
+ },
+ {
+  "id": "UP-0014",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-MONTHLY Timing",
+  "kind": "when",
+  "question": "May the monthly merge wait for the next release, which would ship the packages anyway?",
+  "options": [
+   "Merge monthly but only after the next release is out",
+   "No, merge each month so a break is found early",
+   "Yes, merge only when a release is being built"
+  ],
+  "recommended": 1,
+  "why": "A package break found at release time delays the release; a month of drift is small.",
+  "source": "SS-UPKEEP-MONTHLY objective; MAINTAINING.md \"Make a release\""
+ },
+ {
+  "id": "UP-0015",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-MONTHLY Timing",
+  "kind": "when",
+  "question": "If a month has no pull request, what is recorded?",
+  "options": [
+   "Nothing: the task stays open as recurring",
+   "One line \"no pull request\" in HANDOFF.md State",
+   "The task is marked done for that month"
+  ],
+  "recommended": 0,
+  "why": "No news needs no record; a line each month would only add noise.",
+  "source": "SS-UPKEEP-MONTHLY (recurring)"
+ },
+ {
+  "id": "UP-0016",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-MONTHLY Timing",
+  "kind": "when",
+  "question": "What happens to a pull request that arrives while a release is being built?",
+  "options": [
+   "It is merged first and the release uses it",
+   "It is closed and Dependabot reopens it later",
+   "It waits until the release is landed and pushed"
+  ],
+  "recommended": 2,
+  "why": "Changing packages mid-release invalidates tested zips and lock files.",
+  "source": "release/make-release.ps1 refuses lock files that differ; MAINTAINING.md"
+ },
+ {
+  "id": "UP-0017",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-MONTHLY Timing",
+  "kind": "when",
+  "question": "How long may a green pull request stay unmerged?",
+  "options": [
+   "Until the owner mentions it",
+   "No longer than the next session on ScoreShaper",
+   "One week"
+  ],
+  "recommended": 1,
+  "why": "Plain and checkable; Dependabot closes stale ones anyway.",
+  "source": "gh pr list --state all shows #2, #3, #4 closed unmerged"
+ },
+ {
+  "id": "UP-0018",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-MONTHLY Timing",
+  "kind": "what",
+  "question": "Three Dependabot pull requests (#2, #3, #4) were closed unmerged. Does the monthly task look back at why?",
+  "options": [
+   "No, a newer group replaces them",
+   "Yes, check what each skipped version broke before the next merge",
+   "Reopen the newest one to test it"
+  ],
+  "recommended": 0,
+  "why": "Closed pull requests are replaced by a newer group; only the current proposal matters.",
+  "source": "gh pr list --state all"
+ },
+ {
+  "id": "UP-0019",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-MONTHLY Timing",
+  "kind": "when",
+  "question": "How is a recurring month tracked, given the task never ends?",
+  "options": [
+   "Mark the task done each month and reopen it at the next pull request",
+   "Replace the task by a calendar reminder",
+   "Each month is one line in HANDOFF.md State and the task stays open"
+  ],
+  "recommended": 2,
+  "why": "The recurring task never closes; the State line is the proof for the month.",
+  "source": "SS-UPKEEP-MONTHLY (recurring); TASKS.md SS-UPKEEP-MONTHLY"
+ },
+ {
+  "id": "UP-0020",
+  "item": "Upkeep",
+  "topic": "FR-001 Handling",
+  "kind": "what",
+  "question": "Dependabot makes one grouped pull request for all packages. Is it merged whole or split?",
+  "options": [
+   "Always whole, fixing failures in the code",
+   "Whole when green, split only when one package fails",
+   "Always split per package"
+  ],
+  "recommended": 1,
+  "why": "The group setting was chosen to cut work; splitting only on failure keeps that.",
+  "source": ".github/dependabot.yml groups packages '*'"
+ },
+ {
+  "id": "UP-0021",
+  "item": "Upkeep",
+  "topic": "FR-001 Handling",
+  "kind": "what",
+  "question": "Which merge style is used for a Dependabot pull request?",
+  "options": [
+   "Squash merge into one commit",
+   "Merge commit",
+   "Rebase merge"
+  ],
+  "recommended": 0,
+  "why": "One commit per month fits the repo history; the first pull request is one commit.",
+  "source": "git log 79849505 \"Bump the packages group with 2 updates (#1)\""
+ },
+ {
+  "id": "UP-0022",
+  "item": "Upkeep",
+  "topic": "FR-001 Handling",
+  "kind": "what",
+  "question": "Is the commit message the Dependabot title or one in the repo style?",
+  "options": [
+   "\"ScoreShaper: packages bumped ...\" rewritten by hand",
+   "A rewrite that lists each package version",
+   "The Dependabot title: it is already in the repo log style"
+  ],
+  "recommended": 2,
+  "why": "#1 kept the Dependabot title in the log; nothing needs changing.",
+  "source": "git log 79849505"
+ },
+ {
+  "id": "UP-0023",
+  "item": "Upkeep",
+  "topic": "FR-001 Handling",
+  "kind": "how",
+  "question": "Who presses merge, given merging into main is an outside action?",
+  "options": [
+   "The owner merges on GitHub",
+   "The agent, after a green local check, as the task says",
+   "The agent asks the owner for each merge"
+  ],
+  "recommended": 1,
+  "why": "The task itself says merge green pull requests; asking each time would be a hands-on step for the owner.",
+  "source": "SS-UPKEEP-MONTHLY objective; owner rule: no hands-on steps"
+ },
+ {
+  "id": "UP-0024",
+  "item": "Upkeep",
+  "topic": "FR-001 Handling",
+  "kind": "how",
+  "question": "After merging on GitHub, what is done locally?",
+  "options": [
+   "Pull main and rerun the build and scoped tests",
+   "Nothing until the next session",
+   "Merge locally with git and push instead"
+  ],
+  "recommended": 0,
+  "why": "A pull plus a quick rebuild shows the merged tree really builds.",
+  "source": "MAINTAINING.md \"Yearly check\" step 2"
+ },
+ {
+  "id": "UP-0025",
+  "item": "Upkeep",
+  "topic": "FR-001 Handling",
+  "kind": "what",
+  "question": "Are the lock files (packages.lock.json) regenerated or taken as Dependabot wrote them?",
+  "options": [
+   "Take the lock files as proposed",
+   "Delete and recreate all lock files",
+   "Run dotnet restore --force-evaluate and commit any difference"
+  ],
+  "recommended": 2,
+  "why": "Dependabot may leave them out of date, and the release script refuses a mismatch.",
+  "source": "MAINTAINING.md \"What keeps the build the same\"; release/make-release.ps1"
+ },
+ {
+  "id": "UP-0026",
+  "item": "Upkeep",
+  "topic": "FR-001 Handling",
+  "kind": "what",
+  "question": "Does a lock file fix get its own commit?",
+  "options": [
+   "Yes, but only for the Core lock file",
+   "No, add it to the pull request branch before the merge",
+   "Yes, a second commit on main"
+  ],
+  "recommended": 1,
+  "why": "One monthly change is easier to undo.",
+  "source": "MAINTAINING.md"
+ },
+ {
+  "id": "UP-0027",
+  "item": "Upkeep",
+  "topic": "FR-001 Handling",
+  "kind": "how",
+  "question": "When a pull request conflicts with main, who resolves it?",
+  "options": [
+   "Ask Dependabot to rebase with \"@dependabot rebase\"",
+   "The agent fixes the conflict by hand",
+   "Wait for the next month"
+  ],
+  "recommended": 0,
+  "why": "Only Directory.Packages.props and lock files can conflict; Dependabot handles that cleanly.",
+  "source": ".github/dependabot.yml"
+ },
+ {
+  "id": "UP-0028",
+  "item": "Upkeep",
+  "topic": "FR-001 Handling",
+  "kind": "what",
+  "question": "Does the rule \"never add or change a package without asking the owner\" cover Dependabot bumps?",
+  "options": [
+   "Yes, every bump needs the owner",
+   "No, and new packages are allowed too",
+   "No: bumps of packages already used are allowed, a new package still needs the owner"
+  ],
+  "recommended": 2,
+  "why": "The task asks to merge bumps; new packages are a separate decision.",
+  "source": "SS-UPKEEP-MONTHLY constraints dependencies allow_new_dependencies false"
+ },
+ {
+  "id": "UP-0029",
+  "item": "Upkeep",
+  "topic": "FR-001 Handling",
+  "kind": "what",
+  "question": "Which updates wait for a release even when green?",
+  "options": [
+   "None, green is enough",
+   "A new major version of alphaTab, DryWetMIDI, SkiaSharp or NAudio",
+   "A new major of any package"
+  ],
+  "recommended": 1,
+  "why": "A major of the song reader or writer can change files; it should travel with the library check and a release.",
+  "source": "MAINTAINING.md \"Upgrade a package\" step 3"
+ },
+ {
+  "id": "UP-0030",
+  "item": "Upkeep",
+  "topic": "FR-002 alphaTab",
+  "kind": "what",
+  "question": "What extra check does an alphaTab bump get beyond dotnet test?",
+  "options": [
+   "The library check on the 1,000+ real songs with the six presets",
+   "The tests in Loading and Pitch only",
+   "A hidden-desktop open and save of five songs"
+  ],
+  "recommended": 0,
+  "why": "MAINTAINING.md says the library check is needed for reader or writer changes.",
+  "source": "MAINTAINING.md \"Library check\"; FR-002"
+ },
+ {
+  "id": "UP-0031",
+  "item": "Upkeep",
+  "topic": "FR-002 alphaTab",
+  "kind": "what",
+  "question": "A new alphaTab writes the .gp file differently. Is a changed byte layout allowed?",
+  "options": [
+   "No, any change in written bytes blocks the merge",
+   "Only a file size change above 5 percent blocks it",
+   "Yes, if the songs reload with the same notes and the same rounding warnings"
+  ],
+  "recommended": 2,
+  "why": "Byte layout is not the contract; note-by-note correctness is.",
+  "source": "MAINTAINING.md; Core NotePerformanceRounding.cs"
+ },
+ {
+  "id": "UP-0032",
+  "item": "Upkeep",
+  "topic": "FR-002 alphaTab",
+  "kind": "what",
+  "question": "alphaTab has a static note-id counter that made tests flake. Does a bump need a flake check?",
+  "options": [
+   "Run the full suite three times",
+   "Run the changed tests twice and compare note by note",
+   "No extra run"
+  ],
+  "recommended": 1,
+  "why": "The known flake source is the counter; two runs catch a change cheaply.",
+  "source": "scoreshaper-state memory: tests comparing saved files flake because the counter is static"
+ },
+ {
+  "id": "UP-0033",
+  "item": "Upkeep",
+  "topic": "FR-002 alphaTab",
+  "kind": "how",
+  "question": "Where do the alphaTab bump results go?",
+  "options": [
+   "One line in HANDOFF.md State with the failed counts against the baseline",
+   "A table in MAINTAINING.md",
+   "A new file in docs"
+  ],
+  "recommended": 0,
+  "why": "MAINTAINING.md holds the baseline text; State holds the dated result.",
+  "source": "MAINTAINING.md Library check baseline"
+ },
+ {
+  "id": "UP-0034",
+  "item": "Upkeep",
+  "topic": "FR-002 DryWetMIDI",
+  "kind": "what",
+  "question": "Which check does a DryWetMIDI bump get?",
+  "options": [
+   "Library check only",
+   "Tests only",
+   "Library check plus the MIDI import tests and the roll recording tests"
+  ],
+  "recommended": 2,
+  "why": "The roll recorder and MIDI export use it as well as reading songs.",
+  "source": "Directory.Packages.props Melanchall.DryWetMidi.Nativeless 8.0.3; Core/Editing/PianoRoll/RollTakeRecorder.cs"
+ },
+ {
+  "id": "UP-0035",
+  "item": "Upkeep",
+  "topic": "FR-002 DryWetMIDI",
+  "kind": "what",
+  "question": "The app uses the Nativeless package. May a bump to the package with native code be accepted?",
+  "options": [
+   "Only if the owner asks",
+   "No, stay Nativeless so no native file ships",
+   "Yes, if it is smaller"
+  ],
+  "recommended": 1,
+  "why": "A native part would change the zip and the Windows warnings.",
+  "source": "Directory.Packages.props"
+ },
+ {
+  "id": "UP-0036",
+  "item": "Upkeep",
+  "topic": "FR-002 SkiaSharp",
+  "kind": "what",
+  "question": "What does a SkiaSharp bump check beyond the tests?",
+  "options": [
+   "The PDF sheets and pictures compared with the last release as images",
+   "Only the tests",
+   "A live look at the Sheets page"
+  ],
+  "recommended": 0,
+  "why": "Skia draws the printable sheets; a pixel difference shows a drawing change.",
+  "source": "Directory.Packages.props SkiaSharp 4.153.1"
+ },
+ {
+  "id": "UP-0037",
+  "item": "Upkeep",
+  "topic": "FR-002 SkiaSharp",
+  "kind": "how",
+  "question": "How are the compared sheets chosen?",
+  "options": [
+   "Ten real songs from the library",
+   "One generated page",
+   "The 80-bar demo song sheet pages from the media pipeline, standard and Drop D"
+  ],
+  "recommended": 2,
+  "why": "sheet-estandard.png and sheet-dropd.png already exist and are the store pictures.",
+  "source": ".claude/project/ScoreShaper/media-pipeline/README.md rows 1-3"
+ },
+ {
+  "id": "UP-0038",
+  "item": "Upkeep",
+  "topic": "FR-002 NAudio",
+  "kind": "what",
+  "question": "What does a NAudio.Wasapi bump check?",
+  "options": [
+   "Nothing, it is only in the add-on",
+   "The add-on build and its accuracy gate, plus a MIDI playback check",
+   "Tests only"
+  ],
+  "recommended": 1,
+  "why": "NAudio decodes audio for the add-on; the gate stops a drop over 2 points.",
+  "source": "MAINTAINING.md \"Make a release\" step 4; make-addon.ps1"
+ },
+ {
+  "id": "UP-0039",
+  "item": "Upkeep",
+  "topic": "FR-002 NAudio",
+  "kind": "what",
+  "question": "The Audio add-on ships its own copy of NAudio. Does a bump change the add-on zip?",
+  "options": [
+   "Yes, a changed file means a new add-on zip",
+   "No, add-on changes wait for the next audio stage",
+   "Only a major bump does"
+  ],
+  "recommended": 0,
+  "why": "files.sha256 is built from the files, so any change is a changed add-on.",
+  "source": "MAINTAINING.md step 4 \"files.sha256\"; AddonLocator.cs"
+ },
+ {
+  "id": "UP-0040",
+  "item": "Upkeep",
+  "topic": "FR-002 CommunityToolkit",
+  "kind": "what",
+  "question": "What does a CommunityToolkit.Mvvm bump check?",
+  "options": [
+   "Build and tests only",
+   "The full suite and the budget tests",
+   "Build and tests, then the hidden-desktop smoke on the built app"
+  ],
+  "recommended": 2,
+  "why": "Its generators change App code, and tests never load the XAML, so a start of the app is needed.",
+  "source": "scoreshaper-state: tests never load the App's XAML; capture-release-smoke.ps1"
+ },
+ {
+  "id": "UP-0041",
+  "item": "Upkeep",
+  "topic": "FR-002 Test tools",
+  "kind": "what",
+  "question": "Do xunit and Microsoft.NET.Test.Sdk bumps need more than a green suite?",
+  "options": [
+   "Also run the suite twice",
+   "The test count must equal main",
+   "No, a green full suite is enough"
+  ],
+  "recommended": 1,
+  "why": "A runner change can silently drop tests; the count is the cheap guard.",
+  "source": "HANDOFF 2026-12-14: 11,824 passed, 13 skipped"
+ },
+ {
+  "id": "UP-0042",
+  "item": "Upkeep",
+  "topic": "FR-002 Packages",
+  "kind": "what",
+  "question": "Does each bump get its licence checked against THIRD-PARTY-NOTICES.txt and the right to sell?",
+  "options": [
+   "Yes, a changed licence text stops the merge",
+   "Only for new packages",
+   "No"
+  ],
+  "recommended": 0,
+  "why": "The release script checks every package is named; a new licence version could forbid selling.",
+  "source": "release/make-release.ps1 notices check; owner rule: licences must allow selling"
+ },
+ {
+  "id": "UP-0043",
+  "item": "Upkeep",
+  "topic": "FR-002 Packages",
+  "kind": "what",
+  "question": "Is the notices text updated in the same merge when a licence text changes?",
+  "options": [
+   "Only at release",
+   "Never",
+   "Yes, in the same merge"
+  ],
+  "recommended": 2,
+  "why": "The release stops otherwise.",
+  "source": "release/THIRD-PARTY-NOTICES.txt; make-release.ps1"
+ },
+ {
+  "id": "UP-0044",
+  "item": "Upkeep",
+  "topic": "FR-002 Packages",
+  "kind": "what",
+  "question": "If a package is deprecated or replaced by another name, who decides?",
+  "options": [
+   "It is left alone until the yearly check",
+   "The owner, as a new package needs the owner",
+   "The agent switches it"
+  ],
+  "recommended": 1,
+  "why": "A new package is outside the monthly task.",
+  "source": "SS-UPKEEP-MONTHLY constraints"
+ },
+ {
+  "id": "UP-0045",
+  "item": "Upkeep",
+  "topic": "FR-002 Packages",
+  "kind": "how",
+  "question": "When is the lock file against the notices list checked?",
+  "options": [
+   "Early in the monthly task, with the release script check",
+   "Only at release",
+   "Only the direct packages"
+  ],
+  "recommended": 0,
+  "why": "An early catch avoids a failed release.",
+  "source": "release/make-release.ps1 lines 20-32"
+ },
+ {
+  "id": "UP-0046",
+  "item": "Upkeep",
+  "topic": "FR-002 Library check",
+  "kind": "what",
+  "question": "Which songs does the library check run on today?",
+  "options": [
+   "The 1,234 songs in the Desktop Scoreshaper Input folder",
+   "The 12 generated demo songs",
+   "Both folders, one after the other",
+   "The 1,162 songs in input/"
+  ],
+  "recommended": 3,
+  "why": "MAINTAINING.md names 1,000+ real songs and input/ is the baseline set; it is inside the repo folder tree and stays read-only.",
+  "source": "MAINTAINING.md baseline 1.2.0 1,162 songs; media-pipeline README step 9a 1,234 songs"
+ },
+ {
+  "id": "UP-0047",
+  "item": "Upkeep",
+  "topic": "FR-002 Library check",
+  "kind": "what",
+  "question": "Is the 1.2.0 baseline (723 refused for C/Am, 383 for Drop D) still the comparison?",
+  "options": [
+   "Compare to the last monthly result",
+   "No, record a new baseline once for 2.6.0 and compare to it",
+   "Yes, the 1.2.0 numbers stay"
+  ],
+  "recommended": 1,
+  "why": "Detection and tool changes since 1.2.0 moved the numbers; a fresh baseline is the true comparison.",
+  "source": "MAINTAINING.md Library check baseline text"
+ },
+ {
+  "id": "UP-0048",
+  "item": "Upkeep",
+  "topic": "FR-002 Library check",
+  "kind": "what",
+  "question": "Does the damaged \"Mind Storm\" file stay out of the check?",
+  "options": [
+   "Yes, it stays removed",
+   "Put it back as a known-bad case",
+   "Keep a copy in tests only"
+  ],
+  "recommended": 0,
+  "why": "It was removed on purpose in 1.2.0.",
+  "source": "MAINTAINING.md baseline"
+ },
+ {
+  "id": "UP-0049",
+  "item": "Upkeep",
+  "topic": "FR-002 Library check",
+  "kind": "how",
+  "question": "What is compared after a run?",
+  "options": [
+   "Only the total failed count",
+   "Every output file against the last run",
+   "The failed counts per preset and the refusal reasons"
+  ],
+  "recommended": 2,
+  "why": "Counts and reasons show a changed reader quickly.",
+  "source": "MAINTAINING.md Library check; report.csv"
+ },
+ {
+  "id": "UP-0050",
+  "item": "Upkeep",
+  "topic": "FR-002 Library check",
+  "kind": "what",
+  "question": "What may change against the baseline?",
+  "options": [
+   "Fewer failures are fine, more are not",
+   "Nothing: counts must match, unless the reason is explained and accepted",
+   "Up to 1 percent more failures"
+  ],
+  "recommended": 0,
+  "why": "More refusals mean a regression, fewer a gain that should be explained.",
+  "source": "MAINTAINING.md; rule \"a song is never written with a changed note\""
+ },
+ {
+  "id": "UP-0051",
+  "item": "Upkeep",
+  "topic": "FR-002 Library check",
+  "kind": "how",
+  "question": "How is the run started?",
+  "options": [
+   "Through heavy.mjs at idle priority on a quiet PC, all six presets in one go",
+   "Each preset by hand",
+   "Overnight only"
+  ],
+  "recommended": 0,
+  "why": "Heavy jobs follow the PC rule, and a real run took about 10 minutes on 1,234 songs.",
+  "source": "global rules heavy.mjs; media-pipeline README 9a"
+ },
+ {
+  "id": "UP-0052",
+  "item": "Upkeep",
+  "topic": "FR-002 Library check",
+  "kind": "how",
+  "question": "Where do the run output folders go?",
+  "options": [
+   "Desktop Scoreshaper Output",
+   "A folder in the repo",
+   "A temp folder, emptied after the result is read"
+  ],
+  "recommended": 2,
+  "why": "Scratch belongs in the temp folder; the Output folder fills with 1.3 GB.",
+  "source": "global rules <temp>; restricted_paths input/ release/out"
+ },
+ {
+  "id": "UP-0053",
+  "item": "Upkeep",
+  "topic": "FR-002 Library check",
+  "kind": "what",
+  "question": "Is the library check run when SkiaSharp or NAudio change?",
+  "options": [
+   "Only before a release",
+   "No, only for alphaTab, DryWetMIDI and .NET",
+   "Yes, always"
+  ],
+  "recommended": 1,
+  "why": "MAINTAINING.md limits it to readers and writers.",
+  "source": "MAINTAINING.md \"Upgrade a package\" step 3 (not checked in the app or code; confirm when building)"
+ },
+ {
+  "id": "UP-0054",
+  "item": "Upkeep",
+  "topic": "FR-002 Library check",
+  "kind": "how",
+  "question": "Where is the new baseline written so the next month compares to it?",
+  "options": [
+   "In MAINTAINING.md, replacing the baseline text",
+   "In HANDOFF.md State only",
+   "In a new docs file"
+  ],
+  "recommended": 0,
+  "why": "MAINTAINING.md is the product reference for the baseline.",
+  "source": "MAINTAINING.md Library check"
+ },
+ {
+  "id": "UP-0055",
+  "item": "Upkeep",
+  "topic": "FR-002 Library check",
+  "kind": "when",
+  "question": "When is the first new baseline recorded?",
+  "options": [
+   "Before the next Dependabot merge",
+   "Never",
+   "At the 2.6.0 release walk"
+  ],
+  "recommended": 2,
+  "why": "The release already needs the library check for the SS-QA-FIX reader and writer changes.",
+  "source": "MAINTAINING.md \"Library check (before every release with a changed reader, writer or .NET)\""
+ },
+ {
+  "id": "UP-0056",
+  "item": "Upkeep",
+  "topic": "FR-002 Audio add-on",
+  "kind": "what",
+  "question": "Does the audio accuracy gate run after a monthly merge?",
+  "options": [
+   "Only at release",
+   "Only when NAudio or another add-on package changed",
+   "Every month"
+  ],
+  "recommended": 1,
+  "why": "The gate needs a rendered test set and a FluidSynth download, so it should not run for nothing.",
+  "source": "MAINTAINING.md step 4; tests/GuitarProWizard.AudioAccuracy/baseline.json"
+ },
+ {
+  "id": "UP-0057",
+  "item": "Upkeep",
+  "topic": "FR-002 Audio add-on",
+  "kind": "what",
+  "question": "The gate stops at a drop of more than 2 points. Is that limit kept for upkeep?",
+  "options": [
+   "Yes, 2 points",
+   "Tighter, 1 point",
+   "Looser, 3 points"
+  ],
+  "recommended": 0,
+  "why": "It is the existing rule and the baseline is stable.",
+  "source": "MAINTAINING.md step 4"
+ },
+ {
+  "id": "UP-0058",
+  "item": "Upkeep",
+  "topic": "FR-002 Audio add-on",
+  "kind": "what",
+  "question": "If the gate fails after a bump, what happens to the package?",
+  "options": [
+   "The baseline is raised to the new score",
+   "The gate is skipped",
+   "It stays at its old version and the pull request is closed with a note"
+  ],
+  "recommended": 2,
+  "why": "Lowering accuracy for a bump would break the product promise.",
+  "source": "MAINTAINING.md; accuracy stated on generated music only"
+ },
+ {
+  "id": "UP-0059",
+  "item": "Upkeep",
+  "topic": "FR-002 Audio add-on",
+  "kind": "what",
+  "question": "May a bump add files that push the add-on zip to 10 MB or more?",
+  "options": [
+   "Yes if the owner agrees",
+   "No, make-addon.ps1 stops at 10 MB and the bump waits",
+   "Yes, raise the limit"
+  ],
+  "recommended": 1,
+  "why": "The script stops and the page says \"under 10 MB\".",
+  "source": "MAINTAINING.md; AudioAddonScreen.MissingText"
+ },
+ {
+  "id": "UP-0060",
+  "item": "Upkeep",
+  "topic": "Dependabot config",
+  "kind": "what",
+  "question": "Does .github/dependabot.yml stay monthly and grouped?",
+  "options": [
+   "Security updates only",
+   "Yes, unchanged",
+   "Weekly, grouped",
+   "Monthly, one pull request per package"
+  ],
+  "recommended": 1,
+  "why": "Monthly grouped was chosen for the low effort of a project with no build server.",
+  "source": ".github/dependabot.yml"
+ },
+ {
+  "id": "UP-0061",
+  "item": "Upkeep",
+  "topic": "Dependabot config",
+  "kind": "what",
+  "question": "Are vulnerable packages checked each month too?",
+  "options": [
+   "Only at the yearly check",
+   "No, Dependabot is enough",
+   "Yes, dotnet list package --vulnerable each month"
+  ],
+  "recommended": 2,
+  "why": "A package pinned by a lock file could carry a known hole without any proposal.",
+  "source": "dotnet CLI; SS-UPKEEP-MONTHLY"
+ },
+ {
+  "id": "UP-0062",
+  "item": "Upkeep",
+  "topic": "Dependabot config",
+  "kind": "how",
+  "question": "Is the repository side (Dependabot still on, repo private) checked?",
+  "options": [
+   "No",
+   "Yes, once a year at the yearly check",
+   "Monthly"
+  ],
+  "recommended": 1,
+  "why": "A yearly check that proposals still arrive is enough.",
+  "source": "SS-UPKEEP-YEARLY; gh pr list shows proposals through 2026-12-01"
+ },
+ {
+  "id": "UP-0063",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Timing",
+  "kind": "when",
+  "question": "In which month is the yearly check done?",
+  "options": [
+   "December, after the last monthly merge",
+   "October, the store anniversary",
+   "January"
+  ],
+  "recommended": 0,
+  "why": "The last monthly merge is fresh and the .NET support dates are read before the new year.",
+  "source": "SS-UPKEEP-YEARLY; MAINTAINING.md \"Yearly check\""
+ },
+ {
+  "id": "UP-0064",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Timing",
+  "kind": "when",
+  "question": "Is the first yearly check this December (2026) or the next?",
+  "options": [
+   "December 2027, with the .NET 12 move",
+   "Right after the 2.6.0 release",
+   "December 2026, once the monthly merge is done"
+  ],
+  "recommended": 2,
+  "why": "The task is open and was never done; MAINTAINING.md says to run it.",
+  "source": "TASKS.md SS-UPKEEP-YEARLY; MAINTAINING.md"
+ },
+ {
+  "id": "UP-0065",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Steps",
+  "kind": "what",
+  "question": "Does the yearly check repeat the monthly merge or only confirm no pull request waits?",
+  "options": [
+   "It replaces the monthly check in that month",
+   "It only confirms no green pull request waits",
+   "It repeats the merge step in full"
+  ],
+  "recommended": 1,
+  "why": "The monthly task already covers merging.",
+  "source": "SS-UPKEEP-YEARLY objective; MAINTAINING.md step 1"
+ },
+ {
+  "id": "UP-0066",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Steps",
+  "kind": "what",
+  "question": "The yearly text says \"confirm the monthly GitHub build is green\". With no build, what replaces it?",
+  "options": [
+   "A local dotnet build and dotnet test on main with the result noted",
+   "Nothing: remove the sentence",
+   "Switch GitHub Actions back on for the check"
+  ],
+  "recommended": 0,
+  "why": "ci=off forbids new CI; a local run is the same evidence.",
+  "source": "SS-UPKEEP-YEARLY objective; global ci=off; MAINTAINING.md step 2"
+ },
+ {
+  "id": "UP-0067",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Steps",
+  "kind": "how",
+  "question": "Which command runs the main check?",
+  "options": [
+   "dotnet build then dotnet test in Debug",
+   "pwsh release/make-release.ps1 -SkipTests",
+   "dotnet test -c Release through heavy.mjs --cache --gate"
+  ],
+  "recommended": 2,
+  "why": "Release is what ships, and heavy.mjs follows the PC rule.",
+  "source": "MAINTAINING.md \"Yearly check\" step 2; global rules"
+ },
+ {
+  "id": "UP-0068",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Steps",
+  "kind": "what",
+  "question": "Does the yearly check run the budget tests?",
+  "options": [
+   "Only if a Windows update happened",
+   "Yes, once, on a quiet PC",
+   "No"
+  ],
+  "recommended": 1,
+  "why": "Windows and SDK updates are what can slow the app.",
+  "source": "MAINTAINING.md \"Performance\" Budget tests"
+ },
+ {
+  "id": "UP-0069",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Steps",
+  "kind": "what",
+  "question": "Does the yearly check include the live smoke on the last released zip?",
+  "options": [
+   "Yes, with capture-release-smoke.ps1",
+   "No",
+   "Only the Full zip"
+  ],
+  "recommended": 0,
+  "why": "It shows a Windows update broke nothing in the running app, not only the tests.",
+  "source": "media-pipeline/capture-release-smoke.ps1; SS-UPKEEP-YEARLY"
+ },
+ {
+  "id": "UP-0070",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Steps",
+  "kind": "what",
+  "question": "Which .NET dates are read, and what counts as passed?",
+  "options": [
+   "Only the end date",
+   "Only the .NET 12 release",
+   ".NET 10 end (November 2028) and .NET 12 release (November 2027), passed when the move is planned at least 6 months before the end"
+  ],
+  "recommended": 2,
+  "why": "The move plan is named in MAINTAINING.md.",
+  "source": "MAINTAINING.md \"Upgrade .NET\"; SS-NET12"
+ },
+ {
+  "id": "UP-0071",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Steps",
+  "kind": "how",
+  "question": "How is the support page read?",
+  "options": [
+   "Ask the owner",
+   "Fetch the support policy page and note the two dates",
+   "Trust the dates written in MAINTAINING.md"
+  ],
+  "recommended": 1,
+  "why": "The page is named in the task and the dates may move.",
+  "source": "SS-UPKEEP-YEARLY objective"
+ },
+ {
+  "id": "UP-0072",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Steps",
+  "kind": "what",
+  "question": "If the support page shows an earlier .NET 10 end date, what happens?",
+  "options": [
+   "The date is changed in MAINTAINING.md and SS-NET12 moves earlier",
+   "Only a note is added",
+   "Nothing: the exe carries its own .NET"
+  ],
+  "recommended": 0,
+  "why": "The released exe keeps running, but fixes stop; the plan must follow the dates.",
+  "source": "MAINTAINING.md \"The released ScoreShaper.exe contains its own .NET\""
+ },
+ {
+  "id": "UP-0073",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Steps",
+  "kind": "what",
+  "question": "Is the SDK pin (global.json 10.0.100, latestFeature) reviewed yearly?",
+  "options": [
+   "No",
+   "Raise the pin to the newest SDK each year",
+   "Yes, check the installed SDK still satisfies it"
+  ],
+  "recommended": 2,
+  "why": "Rollforward picks up a newer SDK; the check shows nothing broke.",
+  "source": "global.json; MAINTAINING.md step 2"
+ },
+ {
+  "id": "UP-0074",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Steps",
+  "kind": "what",
+  "question": "Are the Windows warning steps in itch-install.txt re-read each year?",
+  "options": [
+   "Only if a buyer reports it",
+   "Yes, against the current Windows 11 behaviour",
+   "No, they stay"
+  ],
+  "recommended": 1,
+  "why": "The install steps are the main buyer help and Windows changes them.",
+  "source": "release/itch-install.txt steps 4-5"
+ },
+ {
+  "id": "UP-0075",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Steps",
+  "kind": "what",
+  "question": "Is the \"Needs Windows 10 or 11\" line checked against Microsoft support dates each year?",
+  "options": [
+   "Yes, and it is worded to match",
+   "No",
+   "Remove Windows 10 now"
+  ],
+  "recommended": 0,
+  "why": "The line is a promise to buyers.",
+  "source": "release/itch-install.txt last line"
+ },
+ {
+  "id": "UP-0076",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Steps",
+  "kind": "what",
+  "question": "Is the repo checked yearly for leaked secrets and vulnerable packages?",
+  "options": [
+   "Only vulnerable packages",
+   "No",
+   "Yes, gitleaks and osv-scanner once a year"
+  ],
+  "recommended": 2,
+  "why": "Both tools are on this PC and the repo has years of history.",
+  "source": "rules/machine.md: gitleaks, osv-scanner already installed"
+ },
+ {
+  "id": "UP-0077",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Steps",
+  "kind": "what",
+  "question": "Does the yearly check open a song saved by the oldest released version to confirm old files still load?",
+  "options": [
+   "Only a 1.2.x Guitar Pro file",
+   "Yes, the demo songs saved by 2.0.0",
+   "No"
+  ],
+  "recommended": 1,
+  "why": "Files from older versions are the buyers' own songs.",
+  "source": "HANDOFF versions 1.2.4, 2.0.2, 2.5.0"
+ },
+ {
+  "id": "UP-0078",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Steps",
+  "kind": "how",
+  "question": "Is the yearly result a dated line or a report file?",
+  "options": [
+   "A dated line in HANDOFF.md State",
+   "A new file under docs",
+   "A comment in MAINTAINING.md"
+  ],
+  "recommended": 0,
+  "why": "State is the owner's record.",
+  "source": "HANDOFF.md State"
+ },
+ {
+  "id": "UP-0079",
+  "item": "Upkeep",
+  "topic": "SS-UPKEEP-YEARLY Steps",
+  "kind": "how",
+  "question": "What counts as done for the yearly check?",
+  "options": [
+   "The same plus the library check",
+   "Only the date lookup",
+   "No green pull request waits, build and tests pass on main, both dates are noted"
+  ],
+  "recommended": 2,
+  "why": "Matches the three steps in MAINTAINING.md.",
+  "source": "MAINTAINING.md \"Yearly check\"; SS-UPKEEP-YEARLY"
+ },
+ {
+  "id": "UP-0080",
+  "item": "Upkeep",
+  "topic": "SS-NET12 Timing",
+  "kind": "when",
+  "question": "When does the .NET 12 move start?",
+  "options": [
+   "In 2028",
+   "The first working week of December 2027, after .NET 12 has had a service update",
+   "In November 2027 on release day"
+  ],
+  "recommended": 1,
+  "why": "A first service update is the safe point; the end date is November 2028.",
+  "source": "MAINTAINING.md \"Upgrade .NET\"; SS-NET12"
+ },
+ {
+  "id": "UP-0081",
+  "item": "Upkeep",
+  "topic": "SS-NET12 Timing",
+  "kind": "what",
+  "question": "Is the .NET 12 move part of upkeep or its own release?",
+  "options": [
+   "Its own release with its own task",
+   "Part of the yearly check",
+   "Part of the next feature release"
+  ],
+  "recommended": 0,
+  "why": "It needs the library check and a release build, as MAINTAINING.md lays out.",
+  "source": "MAINTAINING.md; SS-NET12"
+ },
+ {
+  "id": "UP-0082",
+  "item": "Upkeep",
+  "topic": "SS-NET12 Timing",
+  "kind": "what",
+  "question": "Does the December 2027 yearly check start the .NET 12 move?",
+  "options": [
+   "No, the owner asks for it",
+   "It only notes the date",
+   "Yes, it starts SS-NET12"
+  ],
+  "recommended": 2,
+  "why": "The check is where the dates are read.",
+  "source": "SS-UPKEEP-YEARLY; MAINTAINING.md"
+ },
+ {
+  "id": "UP-0083",
+  "item": "Upkeep",
+  "topic": "Upkeep vs release",
+  "kind": "when",
+  "question": "Is the monthly merge done before or after the 2.6.0 release?",
+  "options": [
+   "Skipped while 2.6.0 is built",
+   "Before: 2.6.0 carries the merged packages",
+   "After 2.6.0"
+  ],
+  "recommended": 1,
+  "why": "Changing packages after the release walk would void it.",
+  "source": "HANDOFF next release 2.6.0; MAINTAINING.md"
+ },
+ {
+  "id": "UP-0084",
+  "item": "Upkeep",
+  "topic": "Upkeep vs release",
+  "kind": "when",
+  "question": "Which comes first: the December 2026 merge or the SS-3 detection pass?",
+  "options": [
+   "The merge, so SS-3 numbers are on final packages",
+   "SS-3 first",
+   "In parallel"
+  ],
+  "recommended": 0,
+  "why": "Accuracy numbers can shift with a new alphaTab.",
+  "source": "SS-3; SS-UPKEEP-MONTHLY"
+ },
+ {
+  "id": "UP-0085",
+  "item": "Upkeep",
+  "topic": "Upkeep vs release",
+  "kind": "when",
+  "question": "Do monthly merges pause during the Editor stages and the audio stage?",
+  "options": [
+   "Yes, for the whole stage",
+   "For the Audio stage only",
+   "No, but a pull request is merged only between tasks"
+  ],
+  "recommended": 2,
+  "why": "Package changes mid-task confuse test results.",
+  "source": "SS-ED-STAGE2 to 4; SS-AU-STAGE2"
+ },
+ {
+  "id": "UP-0086",
+  "item": "Upkeep",
+  "topic": "Upkeep vs release",
+  "kind": "what",
+  "question": "SS-AU-STAGE2 (Basic Pitch and beat_this in ONNX) may add packages. Does upkeep then watch them?",
+  "options": [
+   "Only at the yearly check",
+   "Yes, they join the monthly list once the owner has approved them",
+   "No, they are model files"
+  ],
+  "recommended": 1,
+  "why": "A new package for the add-on is a package like the others, and it needs the owner first.",
+  "source": "SS-AU-STAGE2; MAINTAINING.md step 4 note on add-on packages"
+ },
+ {
+  "id": "UP-0087",
+  "item": "Upkeep",
+  "topic": "Upkeep vs release",
+  "kind": "what",
+  "question": "Is the add-on version raised in a monthly merge that changes the add-on?",
+  "options": [
+   "No, its version follows the app release",
+   "Yes",
+   "Only when the zip content changed"
+  ],
+  "recommended": 0,
+  "why": "MAINTAINING.md says the add-on version is the app version, set at release.",
+  "source": "MAINTAINING.md step 4"
+ },
+ {
+  "id": "UP-0088",
+  "item": "Upkeep",
+  "topic": "Upkeep vs release",
+  "kind": "what",
+  "question": "Do package merges go into the changelog?",
+  "options": [
+   "Yes, one line per month",
+   "Yes, at the release",
+   "No, unless buyers notice a change"
+  ],
+  "recommended": 2,
+  "why": "Buyers read the changelog; package bumps are not features.",
+  "source": "release/CHANGELOG.txt style"
+ },
+ {
+  "id": "UP-0089",
+  "item": "Upkeep",
+  "topic": "Upkeep vs release",
+  "kind": "what",
+  "question": "May a bump alone cause a release?",
+  "options": [
+   "The owner decides each time",
+   "No, unless it fixes a security problem",
+   "Yes, a bump of a shipped package always needs one"
+  ],
+  "recommended": 1,
+  "why": "The one rule: change the exe only when needed.",
+  "source": "MAINTAINING.md \"One rule: change the exe only when needed\""
+ },
+ {
+  "id": "UP-0090",
+  "item": "Upkeep",
+  "topic": "Upkeep vs release",
+  "kind": "what",
+  "question": "What if a security fix needs a package bump?",
+  "options": [
+   "Release a small version with only that fix after the library check",
+   "Wait for the next release",
+   "Ask the owner first"
+  ],
+  "recommended": 0,
+  "why": "Safety beats the one rule when buyers are exposed.",
+  "source": "MAINTAINING.md \"One rule\"; security-audit"
+ },
+ {
+  "id": "UP-0091",
+  "item": "Upkeep",
+  "topic": "Upkeep reports",
+  "kind": "how",
+  "question": "What does the report to the owner say after a monthly merge?",
+  "options": [
+   "A list of every package version",
+   "Nothing unless it failed",
+   "One sentence: packages merged, tests passed, nothing for the owner to do"
+  ],
+  "recommended": 2,
+  "why": "Owner reports are plain and short.",
+  "source": "global rules Reports"
+ },
+ {
+  "id": "UP-0092",
+  "item": "Upkeep",
+  "topic": "Upkeep reports",
+  "kind": "how",
+  "question": "How is a failed bump reported?",
+  "options": [
+   "Not reported",
+   "A note, and a question only if a new package is needed",
+   "Always as a question"
+  ],
+  "recommended": 1,
+  "why": "Questions are for real blockers.",
+  "source": "global rules Reports"
+ },
+ {
+  "id": "UP-0093",
+  "item": "Upkeep",
+  "topic": "Upkeep reports",
+  "kind": "what",
+  "question": "Do the monthly and yearly task files change after this plan?",
+  "options": [
+   "Keep both, with the text changed to say the check is local",
+   "Merge into one task",
+   "Delete the yearly task"
+  ],
+  "recommended": 0,
+  "why": "Their objective text still speaks of a GitHub build.",
+  "source": "tasks/SS-UPKEEP-MONTHLY.json objective; SS-UPKEEP-YEARLY.json"
+ },
+ {
+  "id": "UP-0094",
+  "item": "Upkeep",
+  "topic": "Upkeep reports",
+  "kind": "how",
+  "question": "Is MAINTAINING.md \"Yearly check\" step 1 rewritten with the exact local procedure?",
+  "options": [
+   "No, the text is fine",
+   "A new docs page instead",
+   "Yes, in the same change as the first monthly run"
+  ],
+  "recommended": 2,
+  "why": "Docs follow procedures.",
+  "source": "MAINTAINING.md \"Yearly check\" step 1"
+ },
+ {
+  "id": "UP-0095",
+  "item": "Upkeep",
+  "topic": "Upkeep reports",
+  "kind": "what",
+  "question": "Does MAINTAINING.md get a \"Monthly check\" section?",
+  "options": [
+   "Only the task json",
+   "Yes, a short section above \"Yearly check\"",
+   "No, the yearly text covers it"
+  ],
+  "recommended": 1,
+  "why": "The monthly steps differ (no library check unless a reader changed).",
+  "source": "MAINTAINING.md"
+ },
+ {
+  "id": "UP-0096",
+  "item": "Upkeep",
+  "topic": "Upkeep failures",
+  "kind": "what",
+  "question": "A bump makes a flaky test fail once. What counts?",
+  "options": [
+   "Rerun the test once; two failures mean red",
+   "One failure is red",
+   "Ignore flaky tests"
+  ],
+  "recommended": 0,
+  "why": "The static alphaTab counter flakes are known.",
+  "source": "flake-triage; scoreshaper-state gotchas"
+ },
+ {
+  "id": "UP-0097",
+  "item": "Upkeep",
+  "topic": "Upkeep failures",
+  "kind": "what",
+  "question": "A bump fixes a bug the app worked around. Is the workaround removed in the merge?",
+  "options": [
+   "Yes, in the same merge",
+   "Only if tests show it",
+   "No, remove it later in its own task"
+  ],
+  "recommended": 2,
+  "why": "One change per commit keeps undo simple.",
+  "source": "global rules Code"
+ },
+ {
+  "id": "UP-0098",
+  "item": "Upkeep",
+  "topic": "Upkeep failures",
+  "kind": "what",
+  "question": "A package version is withdrawn from NuGet after the merge. How is that found?",
+  "options": [
+   "By the monthly check",
+   "By the yearly dotnet restore --force-evaluate on a clean cache",
+   "Not until a release build fails"
+  ],
+  "recommended": 1,
+  "why": "A clean-cache restore proves the lock files still resolve.",
+  "source": "MAINTAINING.md \"Upgrade .NET\" step 4"
+ },
+ {
+  "id": "UP-0099",
+  "item": "Upkeep",
+  "topic": "Upkeep failures",
+  "kind": "what",
+  "question": "NuGet is unreachable on the day. What happens?",
+  "options": [
+   "Retry the next working day",
+   "Use a local package cache",
+   "Use a different feed"
+  ],
+  "recommended": 0,
+  "why": "Another feed would be a new source and needs the owner.",
+  "source": "global rules"
+ },
+ {
+  "id": "UP-0100",
+  "item": "Upkeep",
+  "topic": "Upkeep failures",
+  "kind": "what",
+  "question": "The pull request touches only the Audio add-on package. How is it judged?",
+  "options": [
+   "Hold the merge",
+   "Merge on the tests alone",
+   "Build it and run its accuracy gate"
+  ],
+  "recommended": 2,
+  "why": "The gate is the add-on measure.",
+  "source": "MAINTAINING.md step 4"
+ },
+ {
+  "id": "UP-0101",
+  "item": "Upkeep",
+  "topic": "Upkeep failures",
+  "kind": "what",
+  "question": "Main is red after a pull request that was green locally. What next?",
+  "options": [
+   "Wait for the next session",
+   "Revert the merge commit at once, then find the cause",
+   "Fix forward"
+  ],
+  "recommended": 1,
+  "why": "A red main blocks every other task.",
+  "source": "git; global rules scoped tests"
+ },
+ {
+  "id": "UP-0102",
+  "item": "Upkeep",
+  "topic": "Upkeep failures",
+  "kind": "what",
+  "question": "A pull request moves the SDK or target framework indirectly. Allowed?",
+  "options": [
+   "No, SDK and framework move only through SS-NET12",
+   "Yes, for patch SDKs",
+   "Yes"
+  ],
+  "recommended": 0,
+  "why": "Upkeep scope is packages.",
+  "source": "global.json; MAINTAINING.md \"Upgrade .NET\""
+ },
+ {
+  "id": "PG-0001",
+  "item": "Upkeep",
+  "topic": "Program order across all items",
+  "kind": "when",
+  "question": "In what order are the items built and released?",
+  "options": [
+   "Release 2.6.0 (audit fixes), then Editor stage 2 (2.7.0), stage 3 (2.8.0), stage 4 (2.9.0), Audio input stage 2, the performance reader, detection accuracy; each its own release, monthly merges before each release, the yearly check after 2.6.0",
+   "Performance reader first, then everything else",
+   "All items in one large release"
+  ],
+  "recommended": 0,
+  "why": "It follows the answers: 2.6.0 now (RL-0001), Editor stages before the reader (PF-0174), SS-3 after the reader and the audio work (AC-0414, AU-0291), merges before a release (UP-0083).",
+  "source": "RL-0001..0009, E2-0008, E4-0474, PF-0174, AC-0414, AU-0291, UP-0083"
+ }
+]

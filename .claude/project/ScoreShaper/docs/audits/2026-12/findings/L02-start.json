@@ -1,0 +1,627 @@
+{
+  "lane": "L02-start",
+  "checked_rows": [
+    "setting:InputSettings.InputFolder",
+    "setting:InputSettings.IncludeSubfolders",
+    "setting:InputSettings.FileTypes",
+    "setting:InputSettings.KeyChoices",
+    "setting:RunSettings.ParallelFiles",
+    "setting:RunSettings.ValidateOutputs",
+    "setting:RunSettings.ShowAllSettings",
+    "preset:Practice parts of about 16 bars, repeats left out",
+    "preset:Custom",
+    "preset:Printable practice sheets, whole band on one sheet",
+    "preset:Printable practice sheets, one per instrument",
+    "preset:Practice parts of about 16 bars, one set of files per instrument",
+    "preset:1-bar riffs from all songs, repeats left out",
+    "preset:Practice parts of 4 bars",
+    "preset:Practice parts of 8 bars",
+    "preset:Practice parts of 16 bars",
+    "preset:Practice parts of 32 bars",
+    "preset:Practice loops of 4 bars, repeats left out",
+    "preset:Practice loops of 1 beat",
+    "preset:Practice loops of 2 beats",
+    "preset:Practice loops of 2 beats, repeats left out",
+    "preset:Practice parts by section",
+    "preset:Practice parts by section, repeats left out",
+    "preset:Practice parts between repeat signs",
+    "preset:Practice parts cut at empty bars",
+    "preset:Practice parts of equal length, 4 per song",
+    "preset:Whole songs, repeats left out",
+    "preset:Whole songs, repeats left out in any key",
+    "preset:Whole songs as MIDI files",
+    "preset:Whole songs as Guitar Pro files",
+    "preset:Whole songs, repeat signs written out",
+    "preset:Whole songs, plain notes only",
+    "preset:Whole songs, one file per instrument",
+    "preset:Whole songs, one file per track",
+    "preset:Whole songs, guitars only",
+    "preset:Whole songs, bass only",
+    "preset:Whole songs, drums only",
+    "preset:MIDI backing track without guitars",
+    "preset:MIDI backing track without bass",
+    "preset:MIDI backing track without drums",
+    "preset:Tracks split into low and high at middle C",
+    "preset:Guitar tracks merged into one track",
+    "preset:Tracks in standard order",
+    "preset:Songs moved to C Major",
+    "preset:Songs retuned to standard tuning",
+    "preset:Songs retuned to Drop D",
+    "preset:Practice loops of 4 bars at 70, 85 and 100 percent speed",
+    "preset:Catalog of all songs, no new song files",
+    "ui:FilterListBox:(bound: ListName)",
+    "ui:FilterListBox:(no name)",
+    "ui:FilterListBox:(bound: ListName)#2",
+    "ui:FilterListBox:(bound: Text)",
+    "ui:MainWindow:Buy the full version",
+    "ui:MainWindow:Help",
+    "ui:MainWindow:(no name)",
+    "ui:MainWindow:User guide",
+    "ui:MainWindow:Editor guide",
+    "ui:MainWindow:Quick start",
+    "ui:MainWindow:Get started",
+    "ui:MainWindow:Keyboard shortcuts",
+    "ui:MainWindow:What's new",
+    "ui:MainWindow:Product page",
+    "ui:MainWindow:Buy the full version#2",
+    "ui:MainWindow:Support",
+    "ui:MainWindow:License agreement",
+    "ui:MainWindow:Third-party notices",
+    "ui:MainWindow:About ScoreShaper",
+    "ui:MainWindow:All settings",
+    "ui:MainWindow:Start",
+    "ui:MainWindow:Editor",
+    "ui:MainWindow:Audio",
+    "ui:MainWindow:Choose the songs folder",
+    "ui:MainWindow:Browse for the songs folder",
+    "ui:MainWindow:Songs folder",
+    "ui:MainWindow:File types",
+    "ui:MainWindow:(no name)#2",
+    "ui:MainWindow:Include subfolders",
+    "ui:MainWindow:Guitar Pro 7-8 (.gp)",
+    "ui:MainWindow:Guitar Pro 6 (.gpx)",
+    "ui:MainWindow:Guitar Pro 5 (.gp5)",
+    "ui:MainWindow:Guitar Pro 4 (.gp4)",
+    "ui:MainWindow:Guitar Pro 3 (.gp3)",
+    "ui:MainWindow:MIDI (.mid, .midi)",
+    "ui:MainWindow:MusicXML (.musicxml, .mxl)",
+    "ui:MainWindow:MusicXML as .xml",
+    "ui:MainWindow:Capella (.capx)",
+    "ui:MainWindow:alphaTex (.atex)",
+    "ui:MainWindow:(bound: SelectedPreset)",
+    "ui:MainWindow:(no name)#3",
+    "ui:MainWindow:Search presets",
+    "ui:MainWindow:Presets",
+    "ui:MainWindow:(no name)#4",
+    "ui:MainWindow:(no name)#5",
+    "ui:MainWindow:(no name)#6",
+    "ui:MainWindow:(bound: Label)",
+    "ui:MainWindow:Browse for the save folder",
+    "ui:MainWindow:Save folder",
+    "ui:MainWindow:Preview",
+    "ui:MainWindow:Process",
+    "ui:MainWindow:Stop run",
+    "ui:MainWindow:More",
+    "ui:MainWindow:(no name)#7",
+    "ui:MainWindow:(bound: WatchButtonText)",
+    "ui:MainWindow:Delete results…",
+    "ui:MainWindow:Preset menu",
+    "ui:MainWindow:(no name)#8",
+    "ui:MainWindow:Save as preset…",
+    "dialog:MainWindow",
+    "ui:PresetNameWindow:Preset name",
+    "ui:PresetNameWindow:Your saved presets",
+    "ui:PresetNameWindow:Rename",
+    "ui:PresetNameWindow:Delete",
+    "ui:PresetNameWindow:Save",
+    "ui:PresetNameWindow:Cancel",
+    "dialog:PresetNameWindow",
+    "ui:SettingsPage:Browse for the songs folder",
+    "ui:SettingsPage:Songs folder",
+    "ui:SettingsPage:(bound: Settings.IncludeSubfolders)",
+    "ui:SettingsPage:Guitar Pro 7-8 (.gp)",
+    "ui:SettingsPage:Guitar Pro 6 (.gpx)",
+    "ui:SettingsPage:Guitar Pro 5 (.gp5)",
+    "ui:SettingsPage:Guitar Pro 4 (.gp4)",
+    "ui:SettingsPage:Guitar Pro 3 (.gp3)",
+    "ui:SettingsPage:MIDI (.mid, .midi)",
+    "ui:SettingsPage:MusicXML (.musicxml, .mxl)",
+    "ui:SettingsPage:MusicXML as .xml",
+    "ui:SettingsPage:Capella (.capx)",
+    "ui:SettingsPage:alphaTex (.atex)",
+    "ui:SettingsPage:Browse for the save folder",
+    "ui:SettingsPage:Save folder",
+    "ui:SettingsPage:(bound: Settings.BackupMinutes)"
+  ],
+  "added_rows": [
+    {
+      "id": "gesture:start-drop-songs-folder",
+      "kind": "mouse-gesture",
+      "component": "start-steps",
+      "name": "Drop a folder (or a song file) on the Your songs card",
+      "where": "Start > Step 1 card",
+      "source": "src/GuitarProWizard.App/MainWindow.xaml.cs:440"
+    },
+    {
+      "id": "dialog:replace-settings",
+      "kind": "message",
+      "component": "start-steps",
+      "name": "Replace your settings with \"<preset>\"? (Save mine first…, Replace, Cancel)",
+      "where": "Start > picking a preset while the settings are Custom",
+      "source": "src/GuitarProWizard.App/Dialogs.cs:118"
+    },
+    {
+      "id": "key:preset-list-keys",
+      "kind": "key",
+      "component": "start-steps",
+      "name": "Preset list keys: Enter picks the first match, Down goes into the list, Enter/Space picks, Esc closes",
+      "where": "Start > Step 2 preset list",
+      "source": "src/GuitarProWizard.App/MainWindow.xaml.cs:488"
+    },
+    {
+      "id": "ui:MainWindow:step-badges",
+      "kind": "control",
+      "component": "start-steps",
+      "name": "Step 1/2/3 number circles (waiting, current, green check)",
+      "where": "Start > step cards",
+      "source": "src/GuitarProWizard.App/MainWindow.xaml:141"
+    },
+    {
+      "id": "message:action-bar-caption",
+      "kind": "message",
+      "component": "start-steps",
+      "name": "Action bar line: \"Step 1 of 3: choose your songs.\", \"Not ready yet: …\", \"Preview shows the plan…\"",
+      "where": "Start > action bar",
+      "source": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:277"
+    },
+    {
+      "id": "message:expected-time",
+      "kind": "message",
+      "component": "start-steps",
+      "name": "\"About 2 minutes for 40 songs on this PC\"",
+      "where": "Start > action bar",
+      "source": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:297"
+    },
+    {
+      "id": "message:song-count",
+      "kind": "message",
+      "component": "start-steps",
+      "name": "Song count under the songs folder (\"12 songs found\", \"No songs found in this folder…\", \"More than 10,000 songs found\")",
+      "where": "Start > Step 1 card",
+      "source": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:440"
+    },
+    {
+      "id": "message:save-preset-problems",
+      "kind": "message",
+      "component": "start-steps",
+      "name": "Save as preset messages (empty name, built-in name, replace a saved preset, could not save)",
+      "where": "Save as preset window and after it",
+      "source": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs:255"
+    },
+    {
+      "id": "ui:MainWindow:save-folder-placeholder",
+      "kind": "control",
+      "component": "start-steps",
+      "name": "Grey text in the empty save folder box: \"Pick your songs first, then this fills in\"",
+      "where": "Start > Step 3 card",
+      "source": "src/GuitarProWizard.App/MainWindow.xaml:378"
+    },
+    {
+      "id": "ui:MainWindow:saved-preset-note",
+      "kind": "message",
+      "component": "start-steps",
+      "name": "\"Saved as \"<name>\".\" under the quick choices",
+      "where": "Start > Step 2 card",
+      "source": "src/GuitarProWizard.App/MainWindow.xaml:333"
+    },
+    {
+      "id": "ui:MainWindow:no-preset-match",
+      "kind": "message",
+      "component": "start-steps",
+      "name": "\"No preset matches \"<text>\".\"",
+      "where": "Start > Step 2 preset list",
+      "source": "src/GuitarProWizard.App/MainWindow.xaml:282"
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-L02-001",
+      "rows": [
+        "ui:SettingsPage:(bound: Settings.BackupMinutes)",
+        "setting:RunSettings.ParallelFiles",
+        "setting:RunSettings.ValidateOutputs",
+        "preset:Practice parts of about 16 bars, repeats left out"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Choosing a preset quietly resets the Editor backup minutes, the drag gap, \"Use all processor cores\" and \"Verify files\"",
+      "problem": "A preset is meant to change the job (how songs are cut, repeats, tracks, pitch, output). But picking any preset in step 2 also puts back the defaults of settings that belong to the person or the PC: Minutes between backups (Editor backups) goes back to 5, Gap between dragged parts back to 0, Use all processor cores and Verify files back to on, and the remembered Audio Add-on check is forgotten, so the add-on files are checked again. Someone who set backups to every minute, or switched off all cores on a weak laptop, loses that choice without being told. A saved preset brings back whatever these values were when it was saved. Rated Medium, not High: nothing is lost at once, but the backup safety net silently becomes less frequent.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs:210-234 (ApplyPreset) copies only Input, Output.OutputFolder, Run.ShowAllSettings, SeenTips, Editor, Look and MidiInput from the current settings into the preset; everything else comes from BuiltInPresets.Create (fresh WizardSettings). Lost: OutputSettings.BackupMinutes (src/GuitarProWizard.Core/Settings/WizardSettings.cs:295), OutputSettings.DragGapBars (:303), RunSettings.ParallelFiles and ValidateOutputs (:453-454), WizardSettings.CheckedAddonVersion (:44; read in src/GuitarProWizard.Core/Audio/AddonLocator.cs:90, which hashes every add-on file again when it differs).",
+      "how_to_see": "All settings > Songs and files: set Minutes between backups to 1. Go back, open the preset list and pick any other preset. Open All settings > Songs and files again: it says 5. Same for Output > Gap between dragged parts and Use all processor cores.",
+      "fix": "In ApplyPreset also keep Output.BackupMinutes, Output.DragGapBars, Run.ParallelFiles, Run.ValidateOutputs and CheckedAddonVersion from the current settings (as is done for Look and Editor). Keep the list of these \"personal\" settings in one place and use it in ApplyPreset and in IsKeptAcrossPresets (see QA-L02-002).",
+      "question": {
+        "text": "Which settings should a preset never change?",
+        "options": [
+          "Backup minutes, drag gap, processor cores, Verify files and the add-on check",
+          "Only backup minutes and the add-on check",
+          "Leave it as it is and say in the guide that a preset resets them"
+        ],
+        "chosen": "Backup minutes, drag gap, processor cores, Verify files and the add-on check",
+        "why": "None of them describes the job a preset does; they describe the person or the PC, like the theme, which presets already keep."
+      }
+    },
+    {
+      "id": "QA-L02-002",
+      "rows": [
+        "ui:MainWindow:Include subfolders",
+        "ui:MainWindow:Guitar Pro 7-8 (.gp)",
+        "ui:MainWindow:MIDI (.mid, .midi)",
+        "setting:InputSettings.IncludeSubfolders",
+        "setting:InputSettings.FileTypes",
+        "preset:Custom",
+        "dialog:replace-settings"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Ticking Include subfolders or a file type in step 1 turns the preset into \"Custom\" and later asks \"Replace your settings?\"",
+      "problem": "Include subfolders and the file types belong to the songs folder: a preset never changes them (choosing a preset keeps them). Yet ticking one of them in step 1 (or in All settings > Songs and files) switches step 2 to \"Custom\". The next preset pick then asks \"Replace your settings with ...? You changed the settings, and they are not saved as a preset yet\", and \"Reset to the preset\" lights up, though nothing the preset holds was changed. The same happens for Minutes between backups, the drag gap, processor cores and Verify files.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs:466-469 (IsKeptAcrossPresets) lists only InputFolder, OutputFolder, KeyChoices, ShowAllSettings, FileNameExample and the look; the tick boxes raise IncludeSubfolders, IncludeGuitarPro7 … IncludeAlphaTex (src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:88-139, SetFileType :435), so OnSettingsChanged (:405-409) calls MarkAsCustom. ApplyPreset (:219) keeps the whole Input section, so these ticks are never part of a preset. MainViewModel.cs:170 then asks Dialogs.AskReplaceSettings (src/GuitarProWizard.App/Dialogs.cs:118).",
+      "how_to_see": "Pick \"Practice parts of 8 bars\". Open the \"Reads …\" line under the songs folder and untick Include subfolders: step 2 now says Custom. Pick \"Practice parts of 4 bars\": the Replace your settings question appears.",
+      "fix": "Add IncludeSubfolders and every Include… file type property (and the personal settings of QA-L02-001) to IsKeptAcrossPresets, from the same one list ApplyPreset uses."
+    },
+    {
+      "id": "QA-L02-003",
+      "rows": [
+        "preset:Custom",
+        "ui:MainWindow:Presets",
+        "ui:MainWindow:(bound: SelectedPreset)"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "\"Custom\" can be picked in the preset list, sits under \"My presets\", and picking it only changes the label",
+      "problem": "The preset list always ends with \"Custom\", under the heading \"My presets\", even for someone who never saved a preset. Picking it changes nothing: the settings stay those of the preset before, but the button now says Custom, \"Reset to the preset\" turns grey with \"These settings were made by hand\", and the next start shows the old preset name again. A list line that only relabels looks broken.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs:357 (RefreshPresetNames) always adds BuiltInPresets.CustomPresetName; src/GuitarProWizard.Core/Settings/PresetGuide.cs:94-102 (Describe) puts it in MyPresetsGroup; MainViewModel.cs:163 (OnSelectedPresetChanged) returns at once for Custom, so neither Settings.PresetName nor presetToResetTo is set; MainViewModel.FrontPage.cs:211-216 then greys Reset.",
+      "how_to_see": "Pick \"Practice parts of 8 bars\", open the list again and pick \"Custom\": the button says Custom, the settings are still 8 bars, and All settings > Reset to the preset is greyed.",
+      "fix": "Show \"Custom\" in the list only while the settings really are Custom (as a line that cannot be picked, or not at all: the button already says Custom), and never under the \"My presets\" heading.",
+      "question": {
+        "text": "How should the list show Custom?",
+        "options": [
+          "Leave it out of the list; the button alone says Custom",
+          "Show it greyed at the top while it is current",
+          "Keep it pickable but make it do nothing visible"
+        ],
+        "chosen": "Leave it out of the list; the button alone says Custom",
+        "why": "Custom is a state, not a job to choose; the button already shows it, so the list only offers real presets."
+      }
+    },
+    {
+      "id": "QA-L02-004",
+      "rows": [
+        "ui:MainWindow:Search presets",
+        "ui:MainWindow:Presets"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Preset search for \"midi\" (an example the guide gives) or \"guitar\" keeps almost every preset",
+      "problem": "The search also looks in the descriptions, and 28 built-in descriptions get the same added sentence \"Saves each file as Guitar Pro and MIDI.\". So typing \"midi\" leaves about 33 of the 40 presets, and \"guitar\" nearly all of them; the four MIDI presets drown. The guide names \"midi\" as a search example.",
+      "proof": "src/GuitarProWizard.Core/Settings/PresetGuide.cs:105-109 (TwoFormatsText, TwoFormatsSentence) is appended to every preset whose format is Guitar Pro + MIDI in Describe (:94-99); src/GuitarProWizard.Core/Settings/PresetSearch.cs:15 (Matches) searches Name, Group and Description. docs/manual/guide.md:39 gives \"midi\" as an example.",
+      "how_to_see": "Open the preset list and type midi: practice parts, sections, pitch and track presets all stay.",
+      "fix": "Match the search against the name, the group and the preset's own description only, not the added \"Saves each file as Guitar Pro and MIDI.\" sentence (keep that sentence on the line under the button). Optionally list name matches before description matches.",
+      "question": {
+        "text": "What should the search look in?",
+        "options": [
+          "Name, group and own description, without the added format sentence",
+          "Only the name and group",
+          "Everything, but name matches first"
+        ],
+        "chosen": "Name, group and own description, without the added format sentence",
+        "why": "Keeps useful words like \"tab\" and \"drop d\" findable while the repeated sentence stops matching everything."
+      }
+    },
+    {
+      "id": "QA-L02-005",
+      "rows": [
+        "ui:MainWindow:Presets",
+        "ui:MainWindow:(no name)#6"
+      ],
+      "area": "ui",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "Preset descriptions in the list are cut to one line with \"…\" and no tooltip",
+      "problem": "Each list line shows the description on one line with an ellipsis. At the 400-440 px column most descriptions (about 100-200 characters with the added format sentence) are cut after roughly 55 characters, and there is no tooltip to read the rest, so the line that explains the preset is mostly hidden while choosing.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:306 (TextBlock Text=\"{Binding Description}\" Style=Caption TextTrimming=\"CharacterEllipsis\", no TextWrapping, no ToolTip); popup width = PresetButton width (:261).",
+      "how_to_see": "Open the preset list in a normal window: the grey lines under the names end in \"…\". (Judged from the layout; no current picture of the open list exists.)",
+      "fix": "Let the description wrap to two lines (MaxHeight about two lines) and give the item a ToolTip with the full description."
+    },
+    {
+      "id": "QA-L02-006",
+      "rows": [
+        "preset:Printable practice sheets, whole band on one sheet",
+        "preset:Whole songs, repeats left out in any key",
+        "preset:Songs moved to C Major"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Two preset descriptions say \"Like the one above\", which makes no sense under the button or in search results",
+      "problem": "The description also shows alone under the preset button and in a filtered list, where there is no \"one above\". \"Printable practice sheets, whole band on one sheet\" then reads \"Like the one above, with the whole band on one sheet\", and \"Whole songs, repeats left out in any key\" reads \"Like the one above, and music repeated higher or lower…\". Also \"Songs moved to C Major\" is described as \"C major / A minor\" (small m), while the app writes keys as \"C Major\".",
+      "proof": "src/GuitarProWizard.Core/Settings/PresetGuide.cs:50, :55 and :75; shown under the button by MainViewModel.SelectedPresetDescription (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:135, MainWindow.xaml:316).",
+      "how_to_see": "Pick \"Printable practice sheets, whole band on one sheet\": the line under the button begins \"Like the one above\".",
+      "fix": "Write each description on its own: \"One part per section, each once, as a Guitar Pro file plus one printable PDF sheet with the whole band (longer: …).\" and \"Keeps whole songs, leaves out bars that repeat earlier music, also when repeated higher or lower.\" Write \"C Major / A Minor\"."
+    },
+    {
+      "id": "QA-L02-007",
+      "rows": [
+        "preset:Practice parts of about 16 bars, one set of files per instrument"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "\"Practice parts of about 16 bars, one set of files per instrument\" leaves out repeats but its name does not say so",
+      "problem": "Its sister preset is called \"Practice parts of about 16 bars, repeats left out\". This one leaves repeats out too (it starts from the same defaults), but its name drops \"repeats left out\", so a user comparing the two names expects it to keep repeated music. Its description is also two long sentences that explain a setting on the Tracks page.",
+      "proof": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:161 only sets Tracks.OutputFiles; Duplicates.Mode stays Both (WizardSettings.cs:187). src/GuitarProWizard.Core/Settings/PresetGuide.cs:62-64 (description).",
+      "how_to_see": "Open the preset list, group Instruments: compare the name with the default preset's name, then read its description under the button.",
+      "fix": "Rename to \"Practice parts of about 16 bars, repeats left out, one set of files per instrument\" (add the current name to BuiltInPresets.OldNames so saved setups and the command line keep working, and to the guide table), and shorten the description to its first sentence; the File per track hint already sits in the guide."
+    },
+    {
+      "id": "QA-L02-008",
+      "rows": [
+        "preset:Practice loops of 4 bars, repeats left out",
+        "preset:Practice loops of 2 beats",
+        "preset:Whole songs, one file per instrument",
+        "preset:Printable practice sheets, one per instrument"
+      ],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Preset names use two words for one thing: \"loops\" and \"parts\", \"instrument\" and \"family\"",
+      "problem": "A 4-bar \"practice loop\" and a 4-bar \"practice part\" are the same kind of file (the results table calls both parts); only \"repeats left out\" differs. Likewise the presets say \"one file per instrument\" while the Tracks page choice they set is called \"File per family\". Two names for one thing make the list feel generated.",
+      "proof": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:79-94 (\"Practice parts of 4 bars\" and \"Practice loops of 4 bars, repeats left out\" both SetEveryNBars); :150-161 set OutputFilesMode.OnePerFamily, labelled \"File per family\" in src/GuitarProWizard.App/ViewModels/Choices.cs:59.",
+      "how_to_see": "Open the preset list (Practice parts group), then All settings > Tracks > Files.",
+      "fix": "Use one word each: either \"parts\" everywhere (e.g. \"Practice parts of 4 bars, repeats left out\") or keep \"loops\" only for the beat presets; and label the Tracks choice \"File per instrument\" to match the presets. Add renamed presets to BuiltInPresets.OldNames and the guide table.",
+      "question": {
+        "text": "Which word should the short presets use?",
+        "options": [
+          "\"parts\" everywhere",
+          "\"loops\" for parts of 4 bars or less, \"parts\" for longer",
+          "Keep both as they are"
+        ],
+        "chosen": "\"parts\" everywhere",
+        "why": "The results table, file names and guide all call them parts, so one word matches what the user sees after the run."
+      }
+    },
+    {
+      "id": "QA-L02-009",
+      "rows": [
+        "dialog:PresetNameWindow",
+        "ui:PresetNameWindow:Save",
+        "ui:PresetNameWindow:Preset name",
+        "message:save-preset-problems"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Save as preset: Save with an empty or built-in name closes the window, then shows a separate message; you must start again",
+      "problem": "The window has its own red problem line (used by Rename), but Save never uses it: Save always closes the window, and only then is the name checked. An empty name or a name like \"Custom\" gives a message box, and the user has to open the three dots and Save as preset… again. In the \"Save mine first…\" path the preset they picked is then not applied either.",
+      "proof": "src/GuitarProWizard.App/PresetNameWindow.xaml.cs:49-52 (OnSaveClick sets DialogResult = true without checking); src/GuitarProWizard.App/ViewModels/MainViewModel.cs:255-268 (TrySavePreset checks CheckPresetName after the window closed and calls Dialogs.ShowMessage); :186-189 returns false for the Replace question.",
+      "how_to_see": "Three dots > Save as preset…, leave the name empty (or type Custom), press Save: the window closes and a message says \"Please enter a name for the preset.\"",
+      "fix": "Pass the name check (CheckPresetName) into PresetNameWindow like rename/delete and run it in OnSaveClick: show the problem in ProblemText and keep the window open; only close when the name is usable."
+    },
+    {
+      "id": "QA-L02-010",
+      "rows": [
+        "ui:PresetNameWindow:Rename",
+        "ui:PresetNameWindow:Delete"
+      ],
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "After renaming or deleting a saved preset, \"Reset to the preset\" can still offer the old name and then does nothing but show it on the button",
+      "problem": "When the settings became Custom while a saved preset was chosen, the app remembers that preset's name for \"Reset to the preset\". Renaming or deleting that saved preset does not update the remembered name. Reset then says \"Put the settings of \"old name\" back\", changes no setting, and the preset button shows a name that no longer exists. Rare, so Low.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs:295-313 (RenameSavedPreset, DeleteSavedPreset) never touch presetToResetTo (MainViewModel.FrontPage.cs:209); ResetToPreset (FrontPage.cs:221-234) sets SelectedPreset = name, then ApplyPreset returns early because CreatePresetSettings (MainViewModel.cs:236-249) finds no such preset.",
+      "how_to_see": "Save a preset \"Bass\", pick it, change any setting (now Custom). Save as preset…: pick Bass, type \"Bass 8\", Rename. All settings > Reset to the preset says \"Bass\"; press it: nothing changes and step 2 shows \"Bass\".",
+      "fix": "In RenameSavedPreset set presetToResetTo to the new name when it held the old one; in DeleteSavedPreset set it to null when it held the deleted name. Also let CanResetToPreset check that the preset still exists."
+    },
+    {
+      "id": "QA-L02-011",
+      "rows": [
+        "ui:MainWindow:Quick start",
+        "ui:MainWindow:Get started",
+        "ui:MainWindow:Editor guide",
+        "ui:MainWindow:Product page"
+      ],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Help menu has \"Quick start\" and \"Get started\" next to each other, and the guide explains neither",
+      "problem": "The two names say the same thing but do different things: Quick start opens a long text page, Get started brings back the checklist in the empty results area (and, with results on screen, only adds a notice). A user cannot tell which to press. The guide never mentions the Get started list, the Quick start page, Editor guide or Product page.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:59-60; src/GuitarProWizard.App/ViewModels/MainViewModel.Help.cs:28-34 (ShowQuickStart); MainViewModel.GetStarted.cs:58-70 (ShowGetStartedAgain). docs/manual/guide.md has no \"Get started\" or \"Quick start\" (rg).",
+      "how_to_see": "Press the ? at the top right and read the menu.",
+      "fix": "Rename \"Get started\" to \"Show the Get started list\" (it names what appears) and say in the guide's \"The three steps\" what the Help menu holds (User guide, Editor guide, Quick start, the Get started list, Keyboard shortcuts …).",
+      "question": {
+        "text": "How should the two lines be told apart?",
+        "options": [
+          "Rename Get started to \"Show the Get started list\"",
+          "Remove Quick start from the menu (the guide covers it)",
+          "Merge both into one \"Get started\" line that opens the list and the text"
+        ],
+        "chosen": "Rename Get started to \"Show the Get started list\"",
+        "why": "Smallest change; both keep working and each line now says what it shows."
+      }
+    },
+    {
+      "id": "QA-L02-012",
+      "rows": [
+        "ui:SettingsPage:(bound: Settings.BackupMinutes)",
+        "ui:MainWindow:All settings",
+        "ui:MainWindow:Quick start"
+      ],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Guide and Quick start send people to All settings > Output for Editor backups, but the setting is on Songs and files; Settings reference also leaves out the Look and MIDI input pages",
+      "problem": "Minutes between backups sits on the Songs and files page (group \"Editor backups\"), yet the guide's Editor chapter and the Quick start both say All settings > Output, so a user looks on the wrong page. The Settings reference describes Songs and files without the backups, and has no entry at all for the Look page (theme, colour, motion) or the MIDI input page; the gear's tooltip also lists only some pages (\"splitting, repeats, tracks, pitch, notation, file names and the library\").",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:154-158 (Editor backups inside the Songs and files page, :98); docs/manual/guide.md:849 (\"All settings, Output, Minutes between backups\"); release/QUICK-START.txt line \"(1 to 30, All settings > Output)\"; docs/manual/guide.md:1732 (Songs and files line) and :1724-1788 (no Look, no MIDI input); src/GuitarProWizard.App/ViewModels/SettingsPages.cs:16-17 (Look, MidiInput pages); src/GuitarProWizard.App/MainWindow.xaml:77 (gear tooltip).",
+      "how_to_see": "Open All settings > Output: no backup setting. It is on Songs and files.",
+      "fix": "Change guide.md:849 and QUICK-START.txt to \"All settings > Songs and files > Minutes between backups\"; add \"and how often the Editor keeps backup copies\" to the Songs and files line; add **Look** and **MIDI input** entries to the Settings reference; make the gear tooltip \"All settings: songs and folders, splitting, repeats, tracks, pitch, notation, output, library, look and MIDI input\"."
+    },
+    {
+      "id": "QA-L02-013",
+      "rows": [
+        "ui:MainWindow:Quick start"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Quick start text has a broken folder name and names that differ from the app",
+      "problem": "In the Quick start page (Help > Quick start): \"The song is saved in \"Your songsFrom audio\"\" has lost the separator (the guide says \"Your songs \\ From audio\"); \"Delete...\" is called \"Delete results…\" in the app; \"(Settings, MIDI input)\" should be All settings; the opening says \"removes duplicates\" while the app everywhere says \"repeats left out\".",
+      "proof": "release/QUICK-START.txt (embedded as Help.QuickStart.txt, src/GuitarProWizard.App/GuitarProWizard.App.csproj:32): AUDIO section \"Your songsFrom audio\"; GOOD TO KNOW \"\\\"Delete...\\\" moves only\"; EDITOR section \"(Settings, MIDI input)\"; first paragraph \"removes duplicates\". Compare docs/manual/guide.md:1672.",
+      "how_to_see": "Help > Quick start, read the AUDIO and GOOD TO KNOW parts.",
+      "fix": "Write \"Your songs \\ From audio\", \"Delete results…\", \"All settings > MIDI input\" and \"leaves out repeated music\" in QUICK-START.txt (and the Demo copy where the same lines exist)."
+    },
+    {
+      "id": "QA-L02-014",
+      "rows": [
+        "ui:MainWindow:Save folder",
+        "ui:MainWindow:save-folder-placeholder"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Clearing the save folder shows \"Pick your songs first, then this fills in\", but songs are picked and it never fills in",
+      "problem": "The grey hint shows whenever the save folder box is empty. After songs are chosen, a user who empties the box sees an instruction that is no longer true; the box only fills in again when the songs folder changes.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:378-390 (hint shown when Settings.OutputFolder is \"\"); FillInSaveFolder runs only on an InputFolder change (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:412-415).",
+      "how_to_see": "Choose a songs folder, then delete the text in step 3's box.",
+      "fix": "Show \"Pick your songs first, then this fills in\" only while there is no songs folder; otherwise show \"Type a folder or press Change…\", or fill the default in again when the box is left empty (DefaultSaveFolder.For).",
+      "question": {
+        "text": "What should an emptied save folder box do?",
+        "options": [
+          "Fill in the default again when the box is left empty",
+          "Keep it empty and change the grey hint",
+          "Refuse to leave it empty"
+        ],
+        "chosen": "Fill in the default again when the box is left empty",
+        "why": "The box then always holds a usable folder, as it does after choosing songs, and no new hint text is needed."
+      }
+    },
+    {
+      "id": "QA-L02-015",
+      "rows": [
+        "ui:MainWindow:step-badges"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Screen readers hear the step circles as \"Step 1, Active\" or \"Waiting\" (program words)",
+      "problem": "The state of each step circle is given to screen readers straight from the program's internal names Waiting, Active and Done. \"Active\" does not tell a blind user that this is the step to do now.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:142, :232, :362 (AutomationProperties.ItemStatus=\"{Binding SongsStep}\" etc.), values from enum StepState { Waiting, Active, Done } (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:13).",
+      "how_to_see": "With Narrator on, Tab to the first card on a fresh start.",
+      "fix": "Bind ItemStatus to plain text: \"to do now\", \"not yet\", \"done\"."
+    },
+    {
+      "id": "QA-L02-016",
+      "rows": [
+        "dialog:MainWindow"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Step card hints: \"Runs only read them\", \"the editor\" in small letters, and \"Ready-made jobs\" for presets",
+      "problem": "Step 1's hint \"Runs only read them. The editor changes a song only when you save it.\" uses \"runs\" (program talk) and writes \"editor\" small, while the rail, menus and guide say Editor. Step 2's hint calls presets \"Ready-made jobs\" while the button, search box, menu and guide say preset.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:146 and :236.",
+      "how_to_see": "Look at the hints under \"Your songs\" and \"What to do\".",
+      "fix": "\"Preview and Process only read them. The Editor changes a song only when you save it.\" and \"Ready-made presets. Pick one; change details later if you like.\""
+    },
+    {
+      "id": "QA-L02-017",
+      "rows": [
+        "ui:MainWindow:Stop run",
+        "ui:MainWindow:Delete results…"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "During Delete results, Stop run's tooltip talks about \"the part being written\"",
+      "problem": "Delete results… also shows Stop run, but its tooltip stays \"Stop after the part being written; files already written stay.\", which is wrong while files are being moved to the Recycle Bin (the progress line itself says \"Stopping after the current group of files…\").",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:429-431 (fixed ToolTip); MoveResultsAsync sets IsRunning (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:470-471); StoppingText (:378) already has both texts.",
+      "how_to_see": "Make some results, More > Delete results…, confirm, hover Stop run while it moves files.",
+      "fix": "Bind the tooltip to a view-model text: \"Stop after the current group of files; files already moved stay in the Recycle Bin.\" while IsMovingResults, else the present text."
+    },
+    {
+      "id": "QA-L02-018",
+      "rows": [
+        "message:expected-time",
+        "preset:1-bar riffs from all songs, repeats left out",
+        "preset:Catalog of all songs, no new song files"
+      ],
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "The \"About N minutes for N songs on this PC\" line ignores the chosen preset",
+      "problem": "The expected time uses only the song file sizes and one speed (assumed, or taken from the last clean Process run, whatever its preset). 1-bar riffs or PDF sheets take much longer than whole songs to MIDI or a catalog, so the line can be several times off, and it sits above both Preview and Process although it only fits Process. Kept Low: the text says \"About\".",
+      "proof": "src/GuitarProWizard.Core/Batch/RunInfoTexts.cs:25-35 (ExpectedLine: sizes / workPerSecond); RememberSpeed (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:821-829) keeps one speed for every preset; DefaultWorkPerSecond measured \"with the first-use settings\" (RunInfoTexts.cs:9-15). guide.md:111: 1,162 songs of 1-bar riffs took 41 minutes.",
+      "how_to_see": "With the same folder, compare the line for the default preset and for \"1-bar riffs from all songs, repeats left out\": it is the same; the real run times differ a lot.",
+      "fix": "Keep the measured speed per preset (or per split method + sheets on/off) and fall back to the assumed speed for a preset not measured yet; write \"Process takes about …\" so it is clear Preview is faster.",
+      "question": {
+        "text": "How exact should the estimate be?",
+        "options": [
+          "Remember the speed per preset",
+          "Hide the line until this preset has been run once",
+          "Keep one speed and add \"(depends on the preset)\""
+        ],
+        "chosen": "Remember the speed per preset",
+        "why": "Small change in one place, and after one run each preset gives a fair figure."
+      }
+    },
+    {
+      "id": "QA-L02-019",
+      "rows": [
+        "ui:FilterListBox:(bound: ListName)",
+        "ui:FilterListBox:(bound: Text)",
+        "ui:FilterListBox:(no name)"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "likely",
+      "title": "The tuning and key filter drop-downs cannot be used with the keyboard",
+      "problem": "The arrow button opens a pop-up list of tick boxes, but the keyboard stays on the button: Tab goes on to the next box in the window, not into the list, and Esc does not close it. Keyboard and screen-reader users can only type the values. The preset list solved the same problem by moving the keyboard into its pop-up.",
+      "proof": "src/GuitarProWizard.App/FilterListBox.xaml:27-45 (Popup with CheckBoxes, no Opened handler, no key handling); src/GuitarProWizard.App/FilterListBox.xaml.cs has no focus code; compare MainWindow.xaml.cs:478-485 (OnPresetListOpened focuses the search box).",
+      "how_to_see": "All settings > Library > Tunings: Tab to the arrow, press Space, then Tab: the keyboard leaves the list. (Judged from the code; WPF pop-ups are not in the window's Tab order.)",
+      "fix": "On Popup.Opened move the keyboard to the first tick box (as OnPresetListOpened does), cycle Tab inside the pop-up (KeyboardNavigation.TabNavigation=\"Cycle\"), and close it on Esc, giving the keyboard back to the arrow button."
+    },
+    {
+      "id": "QA-L02-020",
+      "rows": [
+        "gesture:start-drop-songs-folder",
+        "ui:MainWindow:Choose the songs folder"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "Nothing on the card lights up while a folder is dragged over it",
+      "problem": "Dropping a folder on the Your songs card works, but the card and the dashed \"drop one here\" area do not change while a folder is held over them; only the mouse pointer changes. Many people let go only when they see the target react. Dropping several folders silently takes the first one.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml.cs:440-461 (OnSongsFolderDragOver / OnSongsFolderDrop set only Effects); DropZoneButton style (src/GuitarProWizard.App/App.xaml:234-260) has hover but no drag state.",
+      "how_to_see": "Drag a folder from Explorer over step 1 and watch the card.",
+      "fix": "On DragEnter/DragLeave of the card set a highlight (the hover tint and an accent border); on a drop of several folders, use the first and say \"Several folders were dropped; using …\" in the song count line."
+    },
+    {
+      "id": "QA-L02-021",
+      "rows": [
+        "key:preset-list-keys",
+        "ui:MainWindow:Presets"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "After moving with the arrow keys and pressing Esc, the preset list later highlights a preset that is not the chosen one",
+      "problem": "The arrows move the list's highlight without choosing (as intended). But the list is only told the chosen preset when it changes, so after Esc the highlight stays on the arrowed line; the next time the list opens it marks that line and Down starts from there, not from the chosen preset.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:284 (SelectedValue=\"{Binding SelectedPreset, Mode=OneWay}\"); MainWindow.xaml.cs:512-524 (FocusPresetListItem uses PresetList.SelectedIndex); closing (MainViewModel.FrontPage.cs:499-510) does not put the selection back.",
+      "how_to_see": "Open the list, press Down a few times, press Esc, open it again.",
+      "fix": "In OnPresetListOpened (or when the list closes) set PresetList.SelectedValue back to viewModel.SelectedPreset."
+    }
+  ]
+}

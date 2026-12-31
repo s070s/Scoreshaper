@@ -1,0 +1,94 @@
+{
+  "id": "J10",
+  "round": "r8",
+  "checked": [
+    "settings.json, presets.json and Reset (SettingsStore, WizardSettings, PersonalSettings, SettingsReset, BuiltInPresets, MainViewModel.ApplyPreset) against R1-C15-001, R1-C15-002, R1-C15-014, R1-U03-006, R4-E20-001, R4-E20-003, R5-F14-006, R5-F14-007, R5-F16-001, R7-H02-003, R7-H09-002",
+    "The lists beside settings.json (tunings, pattern library, bend presets, kits, keyswitch maps, remap tables, custom scales, song parts, track ranges, track colours, tool settings, last tool, templates) against R1-C08-004, R1-C08-005, R1-C06-003, R1-C07-006, R3-D04-004, R3-D05-001, R3-D14-005, R5-F14-002, R7-U04-002, R7-VH03-002",
+    "Track rules in saved settings and presets (TrackRule, TrackRuleBuilder, SongLookups, SongProcessor, SongPlanner, PitchPlanner) against R6-G01-004, R1-C01-002, R1-C01-006",
+    "Result folders, reports, the riff list and the watch folder (FileNamer, BatchProcessor, ReportWriter, PartRegister, OutputCleaner) against R1-U02-001, R1-U02-003, R1-U02-004, R1-C02-003, R1-C02-006, R7-U02-001, R4-E04-003, R4-E04-004, R7-H09-001, R7-H09-002, R7-VH06-001",
+    "Own keys and the new rows of the piano roll (EditorKeyOverrides, EditorKeys) against R2-B13-005",
+    "Recovery copies (EditorBackups, SafeFile) against R1-VC13-001, R1-U10-001, R1-C05-002",
+    "The Audio Add-on of 2.10.0 with a raised contract (AddonLocator, AudioContract) against R1-C12-007, R1-U08-005, R1-U08-010, R6-G11-001, R6-VG12-003, R6-U08-003, R2-U08-006, R2-U10-002: it is refused with a clear sentence and the guide gets the steps",
+    "The command line options and old preset names (Program.cs) against R2-B09-011, R2-B16-006, R1-C15-014, R7-H06-003",
+    "Songs and mixer values saved by 2.10.0 against R1-U07-005, R5-F08-001, R4-U07-001, R3-U05-001, R5-F18-001"
+  ],
+  "already_known": ["R1-U03-006", "R6-G01-004", "R1-C01-002", "R1-C01-006", "R1-U02-003", "R1-C08-004", "R3-D05-001", "R3-D04-004"],
+  "not_checked": [
+    "Nothing was built or run: old files and the repaired readers were compared on paper only, no real settings folder of 2.10.0 was opened.",
+    "Fixes of low findings were searched by words (settings, presets, names, versions, reports, command line), not all read one by one.",
+    "How many songs of the test folder get other parts or other part numbers after R7-VH06-001, R7-H09-001 and R7-H09-002 was not counted.",
+    "Whether a changed reading of notes in the planned repairs also changes the prints in the list of saved riffs was judged only from the decided new list version of R1-C02-003."
+  ],
+  "findings": [
+    {
+      "id": "R8-J10-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After the planned repairs of R6-G01-004, R1-C01-002 and R1-C01-006 a saved Keep tracks rule with the old spelling of a track name no longer finds its track",
+      "problem": "Ticking tracks on the Tracks page writes their names into the rule, exactly as this version reads them. For MusicXML songs the spaces in these names are special ones, for old Guitar Pro songs a letter such as é is a replacement sign, and for MIDI songs it is a question mark. The rule is kept in the settings and in saved presets, and it works in 2.10.0 because rule and song have the same wrong sign. The three repairs correct the names of the songs but not the saved rules. From then on the rule does not match: a song is skipped with 'No track matches', or, when the rule also names a plain track such as Bass, the new files silently hold only the bass and the guitar is gone.",
+      "proof": "src/GuitarProWizard.App/ViewModels/SongLookups.cs:222 takes track.Name for the tick boxes and :296 writes TrackRuleBuilder.FromTicked into KeepTracks; src/GuitarProWizard.Core/Music/TrackRuleBuilder.cs:46-68 (ByNames) puts the names in quotes with only a Trim. KeepTracks is part of the settings and of every saved preset. src/GuitarProWizard.Core/Music/TrackRule.cs:170-184 (AddNameText) keeps the text as it is and :77-78 (Matches) compares with Contains, OrdinalIgnoreCase, for which U+00A0 and a space, U+FFFD and é, and ? and é are different. The repair of R6-G01-004 changes only ScoreReader.Import, those of R1-C01-002 and R1-C01-006 only the two readers; none has a step for saved rules, and its test makes the rule after the repair. Effect: src/GuitarProWizard.Core/Batch/SongProcessor.cs:126-131 skips the song when nothing matches and goes on with the tracks that are left when one name still matches. The same comparison by name is used for the remembered bend limits (src/GuitarProWizard.Core/Editing/RollBendLimits.cs, IsSame).",
+      "how_to_see": "In 2.10.0 choose a folder with a MusicXML song that has Lead Guitar, Rhythm Guitar and Bass, untick Rhythm Guitar and save a preset. With the repaired version run this preset: the new files hold only the bass.",
+      "root_cause": "The repairs correct the text where songs are read, but the same wrong text was also stored in the person's settings.",
+      "fix": "ADD TO SS-QB6-C01-B02 (R6-G01-004): 'Rules saved by 2.10.0 hold the special space too, because the tick boxes wrote the names as they were read. In TrackRule.AddNameText replace U+00A0 by a normal space, and compare the names in RollBendLimits.IsSame the same way. Test: the rule text with U+00A0 between Lead and Guitar, together with Bass, keeps both tracks of the repaired MusicXML song and of a .gp song with normal spaces.' ADD TO SS-QB-C01-A02 (R1-C01-002): 'Track rules saved by 2.10.0 can hold the sign U+FFFD in a name. In TrackRule a run of U+FFFD in a quoted name matches itself or a run of one or more letters outside plain English. Test: a rule with this sign in place of the accented letter, saved as text, still picks the track after the name is read rightly, and does not pick a track with a plain letter there.' ADD TO SS-QB-C01-B02 (R1-C01-006): 'Track rules saved by 2.10.0 can hold question marks where a MIDI track name has other letters. In TrackRule a run of question marks in a quoted name matches itself or a run of one or more letters outside plain English, with the same helper as for U+FFFD (R1-C01-002). Test: such a rule picks the MIDI track with the accented name and with the Greek name, a rule with a real question mark still picks the track that has one.'",
+      "open_task": null
+    },
+    {
+      "id": "R8-J10-002",
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-U03-006 (paper goes back to A4) also takes the paper away from presets the person saved",
+      "problem": "The repair keeps the present paper whenever a preset is chosen, ready ones and own ones alike. In 2.10.0 a preset of one's own was the only way to keep Letter, and it brings its paper today. After the update such a preset no longer does: if the last settings stand on A4, which every ready preset has set until now, choosing the own Letter preset prints the whole folder on A4. No text on the front page names the paper, and because changing the paper no longer makes a preset Custom, nothing shows that the preset differs from what was saved.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs:218-245 (ApplyPreset) gets the settings from CreatePresetSettings, which returns a ready preset or a copy of the saved one, and then calls PersonalSettings.CopyInto for both. src/GuitarProWizard.Core/Settings/PersonalSettings.cs:18-25 does not copy the paper today, so a saved preset brings its own. The fix adds Sheets.Paper there and to MainViewModel.IsKeptAcrossPresets (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:496), with the test 'choosing any preset keeps Letter'. A ready preset starts with A4 (src/GuitarProWizard.Core/Settings/WizardSettings.cs:325), so the last settings of many Letter users stand on A4 at the update. src/GuitarProWizard.Core/Settings/PresetSummary.cs has no word about paper.",
+      "how_to_see": "In 2.10.0 save a preset of your own with Paper on Letter, choose a ready preset and close the app. With the repaired version choose your own preset and make sheets: they are A4.",
+      "root_cause": "The fix treats a value that a saved preset holds on purpose like the start value of a ready preset.",
+      "fix": "ADD TO SS-QB-C17-B09 (R1-U03-006): 'Only the ready presets keep the present paper. A preset the person saved still brings the paper it was saved with, as in 2.10.0, so do the copy in MainViewModel.ApplyPreset for a ready preset only and not in PersonalSettings.CopyInto, and let a change of the paper turn a saved preset into Custom as today; only with a ready preset it does not. Say in the guide where it lists what a preset leaves alone: The ready presets also leave the paper as it is; a preset of your own brings the paper you saved with it. Tests in place of the one for any preset: a ready preset chosen while Letter is set keeps Letter; an own preset saved with Letter and chosen while A4 is set gives Letter.'",
+      "open_task": null
+    },
+    {
+      "id": "R8-J10-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned notice of R1-U02-003 about old parts stays silent for results made by 2.10.0, just when the repairs cut and name parts differently with the same settings",
+      "problem": "Several repairs give other cuts, other part numbers or other file names with unchanged settings: more section cuts, the same sections for all instruments, silent parts left out, normal spaces in names. So the first run after the update into the old save folder mixes old and new parts even for somebody who changed nothing. The planned notice is meant for exactly this, but its hint says that reports without the new list give no notice, and every report of 2.10.0 is without it. With Overwrite the old extra parts stay without a word. With Skip an old part keeps the place of a new one that starts at another bar, and the notice speaks only of files that already exist, not of other cuts.",
+      "proof": "The hint R8-J02-002 for R1-U02-003 in links.json: 'reports without that list give no notice'; its reason is that the songs folder of an old report is not known. It is known: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:106 writes 'Process started. Preset: ... Input: <songs folder>' into the log.txt of every run of 2.10.0, and the hint of R1-U02-001 already reads that line. src/GuitarProWizard.Core/Batch/ReportWriter.cs:60-80 writes the song and the new files with their place in the save folder. Changes with the same settings: R7-VH06-001 (second look for sections), R7-H09-001 (sections from the whole band), R7-H09-002 (silent parts left out), R6-G01-004 (names with normal spaces). src/GuitarProWizard.Core/Export/FileNamer.cs:276-290 (ResolveConflicts) compares only the name, and src/GuitarProWizard.Core/Settings/WizardSettings.cs:299 starts with Skip.",
+      "how_to_see": "Make parts by section with 2.10.0 from a song without section names, then run the repaired version with the same preset and Overwrite into the same folder: the old parts whose names are not used again stay, and no notice names them.",
+      "root_cause": "The hint left out all older reports to avoid mixing up two songs folders, although the log beside each report names the folder.",
+      "fix": "ADD TO SS-QB-C04-A02 (R1-U02-003): 'A report without the list beside it, made by 2.10.0 or older, is compared too when its log.txt names one songs folder only, in the lines with started. Preset: and Input:, and it is the folder of this run; the paths come from the New files column, and texts with (exists, skipped) or the like are not paths. This goes before the sentence that reports without that list give no notice; it now holds only for an older report whose songs folder cannot be read or is another one. When such an older report names the old files, the notice reads: Files of 214 songs from an earlier version of ScoreShaper are still in the save folder. This version cuts or names some parts differently, so old and new parts can be mixed. To have only the new ones, use More > Delete results… and run again. Tests: a report and log as 2.10.0 writes them with one more part than this run gives the notice; the same with another Input: gives none. CHANGELOG: Songs without section names can be cut at other places than before. Use a new save folder or delete the old results first.'",
+      "open_task": null
+    },
+    {
+      "id": "R8-J10-004",
+      "area": "data-loss",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "The planned shared base of R1-C08-004 checks a version line that the tool settings file of 2.10.0 does not have, so all remembered tool and Print settings could count as damaged",
+      "problem": "The repair wants one base for all lists, with a check of the version, and names the tool settings among them. All the other files start with a version line, but the tool settings file has none: it begins with the tools at once. If the base reads it like the others, the file of every present user counts as damaged or newer. It is put aside, and all tool windows and the Print window open with their defaults.",
+      "proof": "src/GuitarProWizard.Core/Editing/ToolSettingsStore.cs:53-61 (Read) reads the file straight into a table of tools, and :90-95 (Write) writes that table without a version. The per-list files such as src/GuitarProWizard.Core/Editing/TrackColourStore.cs hold {\"version\":1,...}. The proof of R1-C08-004 lists ToolSettingsStore.cs:66 as one of the places, and its fix says 'one shared base for the named lists (read, write, version, folder) and use it in all of them' and 'keep a damaged or newer file beside'. No test in the fix uses a file written by 2.10.0. The conversion of the old swing values (ToolSettingsStore.cs:74-88) is not named either.",
+      "how_to_see": "Read a tool-settings.json written by 2.10.0 with the new base: without a rule for the missing version line it is refused.",
+      "root_cause": "The fix takes the form of the other lists for granted.",
+      "fix": "ADD TO SS-QB-C08-A03 (R1-C08-004): 'tool-settings.json is the one file without a version line: it holds the tools directly. The shared base must read such a file as a good old one, with ConvertOldSwing as today, and write it in the same form as today, so that no remembered value is lost and an older version can still read it. All other lists with version 1 are read as they are. Tests: a tool-settings.json as 2.10.0 writes it, with one tool, the Print window and an old swing value, gives the same values after the change and makes no copy of a damaged file; one file of each other list with version 1 is read without a loss.'",
+      "open_task": null
+    },
+    {
+      "id": "R8-J10-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repairs of R3-D05-001 and R3-D04-004 give saved Ostinato and Random pattern settings with Roman numerals other chords in minor songs, and nothing tells the person",
+      "problem": "In 2.10.0 a person who works in A minor had to choose bVI, bIII and bVII in Ostinato to get F, C and G, and in Random pattern had to count from C major, so vi, IV, I and V gave Am, F, C and G. Such settings are kept as the last values of the window and in the Pattern library. After the repairs the same rows mean E, B and F sharp in Ostinato, and in Random pattern vi in A minor becomes F minor. The new meaning is right, but the old settings make other notes on the same click. In Random pattern not even the preview names the chords.",
+      "proof": "src/GuitarProWizard.Core/Editing/OstinatoTool.cs:32 (SettingKeys) and src/GuitarProWizard.Core/Editing/RandomPatternTool.cs:57 keep the chords in the library, and the tool settings keep the last ones. Today: src/GuitarProWizard.Core/Editing/BarChords.cs:26 has the major steps and :65-80 (ParseRoman) adds the accidental, so bVI from A is 9 - 1 = 8 half steps, F; OstinatoTool.cs:106 counts from the song's root, RandomPatternTool.cs:131 from the major root. With the steps of natural minor (0 2 3 5 7 8 10) bVI is 7, E, bIII is 2, B, and bVII is 9, F sharp. The list of roots offers these numerals (src/GuitarProWizard.Core/Editing/ChordToken.cs:25). The fix of R3-D05-001 names the change ('bVI in A minor is E, today F') but only adds a line to the guide. The preview of Ostinato names the chords, the one of Random pattern (RandomPatternTool.cs:88-93) names only the number of notes.",
+      "how_to_see": "Save an Ostinato in an A minor song with the chords i bVI bIII bVII: the preview says Am F C G. After the repairs the same saved settings say Am E B F#.",
+      "root_cause": "The numerals are stored as words, and the repairs change what the words mean without a word to those who saved them.",
+      "fix": "ADD TO SS-QB-C05-B20 (R3-D05-001): 'Settings saved by 2.10.0 with numerals change their chords in minor songs, so the person must see it. Let the preview of Random pattern name the chords as the one of Ostinato does: ... on the chords Am F C G. In both previews, when a numeral with b stands on a step that is already low in the minor scale (III, VI, VII), add one sentence, for example: bVI counts from the minor scale and is E here; for F choose VI. CHANGELOG: In minor songs Roman numerals in Ostinato and Random pattern now follow the minor key: VI, III and VII in A minor are F, C and G. If you saved such a pattern with bVI, bIII or bVII, or counted from the major key in Random pattern, choose its chords again. Tests: i bVI in an A minor song shows the sentence in both tools, i VI does not, and bVII in a C major song does not.'",
+      "open_task": null
+    }
+  ]
+}

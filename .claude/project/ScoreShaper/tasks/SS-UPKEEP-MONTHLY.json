@@ -1,0 +1,443 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-UPKEEP-MONTHLY",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1260,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-15T06:41:47Z",
+      "updated_at": "2026-12-15T06:41:47Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Monthly: merge green Dependabot PRs (recurring, local check)",
+    "objective": "Each month merge the Dependabot pull requests that pass the local check on this PC (there is no build server). Updates to alphaTab, DryWetMIDI, SkiaSharp, NAudio, CommunityToolkit.Mvvm or test tools get the extra checks below. The task stays open as recurring; each month is one line in HANDOFF.md State.",
+    "source": {
+      "type": "specification",
+      "reference": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (UP)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "MAINTAINING.md",
+        "purpose": "Monthly check section, Upgrade a package, Library check baseline"
+      },
+      {
+        "path": "Directory.Packages.props",
+        "purpose": "package versions"
+      },
+      {
+        "path": ".github/dependabot.yml",
+        "purpose": "stays monthly and grouped"
+      },
+      {
+        "path": "release/THIRD-PARTY-NOTICES.txt",
+        "purpose": "licence check"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "Green = the pull request's changes pass dotnet build and the scoped tests locally, in a temporary worktree made with gh pr checkout."
+      },
+      {
+        "id": "FR-002",
+        "description": "The agent merges (squash, Dependabot title) after a green local check; a failed grouped pull request is split by package."
+      },
+      {
+        "id": "FR-003",
+        "description": "Package-specific checks: alphaTab and DryWetMIDI get the library check; SkiaSharp the sheet picture comparison; NAudio the add-on accuracy gate; CommunityToolkit.Mvvm the hidden-desktop smoke; test tools the equal test count."
+      },
+      {
+        "id": "FR-004",
+        "description": "MAINTAINING.md gets a short Monthly check section above Yearly check; its text says the check is local."
+      },
+      {
+        "id": "FR-005",
+        "description": "Merges pause only inside a task: a pull request is merged between tasks and never during a release build."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Each month merge the Dependabot pull requests that pass the local check on this PC (there is no build server). Updates to alphaTab, DryWetMIDI, SkiaSharp, NAudio, CommunityToolkit.Mvvm or test tools get the extra checks below. The task stays open as recurring; each month is one line in HANDOFF.md State."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Plain rule: where UP-0023 (the agent merges after a green local check) disagrees with the old line 'confirm with the owner first', UP-0023 wins.",
+      "Settled UP-0001: Without a build server, what makes a Dependabot pull request count as green? → Its changes pass dotnet build and the scoped tests on this PC",
+      "Settled UP-0002: Which local command decides green for a package update that touches only test tools such as xunit or BenchmarkDotNet? → dotnet test -c Release on the whole test project",
+      "Settled UP-0003: Does a green pull request also need the Demo edition to build, since it shares the code? → Only when the package is used by the App project",
+      "Settled UP-0004: Where is the local result of each judged pull request kept? → One line per pull request in HANDOFF.md State",
+      "Settled UP-0005: Should the agent test the pull request in the main checkout or in a separate worktree? → In a temporary worktree made with gh pr checkout",
+      "Settled UP-0006: What happens when the Dependabot pull request fails the local check? → Split by package and merge only the packages that pass",
+      "Settled UP-0007: Should the local check also run the budget tests after a package bump? → Only when alphaTab or DryWetMIDI changed",
+      "Settled UP-0008: Do the build warnings of a new package version count as red? → Yes, a warning already stops the build and must be fixed",
+      "Settled UP-0009: How is a bump judged when the test run shows a skipped test that was not skipped before? → Green if only budget tests are skipped",
+      "Settled UP-0010: Is a cached test result (heavy.mjs --cache) accepted as the local check of a pull request? → Yes, when it is the same clean tree as the pull request commit",
+      "Settled UP-0011: Should the monthly task ask GitHub for anything beyond the pull request list, such as check runs? → No, there are no check runs to read",
+      "Settled UP-0012: On which day of the month is the Dependabot pull request handled? → The first working day after the pull request appears",
+      "Settled UP-0013: How does the agent learn that a new pull request is there? → The start of a ScoreShaper session runs gh pr list",
+      "Settled UP-0014: May the monthly merge wait for the next release, which would ship the packages anyway? → No, merge each month so a break is found early",
+      "Settled UP-0015: If a month has no pull request, what is recorded? → Nothing: the task stays open as recurring",
+      "Settled UP-0016: What happens to a pull request that arrives while a release is being built? → It waits until the release is landed and pushed",
+      "Settled UP-0017: How long may a green pull request stay unmerged? → No longer than the next session on ScoreShaper",
+      "Settled UP-0018: Three Dependabot pull requests (#2, #3, #4) were closed unmerged. Does the monthly task look back at why? → No, a newer group replaces them",
+      "Settled UP-0019: How is a recurring month tracked, given the task never ends? → Each month is one line in HANDOFF.md State and the task stays open",
+      "Settled UP-0020: Dependabot makes one grouped pull request for all packages. Is it merged whole or split? → Whole when green, split only when one package fails",
+      "Settled UP-0021: Which merge style is used for a Dependabot pull request? → Squash merge into one commit",
+      "Settled UP-0022: Is the commit message the Dependabot title or one in the repo style? → The Dependabot title: it is already in the repo log style",
+      "Settled UP-0023: Who presses merge, given merging into main is an outside action? → The agent, after a green local check, as the task says",
+      "Settled UP-0024: After merging on GitHub, what is done locally? → Pull main and rerun the build and scoped tests",
+      "Settled UP-0025: Are the lock files (packages.lock.json) regenerated or taken as Dependabot wrote them? → Run dotnet restore --force-evaluate and commit any difference",
+      "Settled UP-0026: Does a lock file fix get its own commit? → No, add it to the pull request branch before the merge",
+      "Settled UP-0027: When a pull request conflicts with main, who resolves it? → Ask Dependabot to rebase with \"@dependabot rebase\"",
+      "Settled UP-0028: Does the rule \"never add or change a package without asking the owner\" cover Dependabot bumps? → No: bumps of packages already used are allowed, a new package still needs the owner",
+      "Settled UP-0029: Which updates wait for a release even when green? → A new major version of alphaTab, DryWetMIDI, SkiaSharp or NAudio",
+      "Settled UP-0030: What extra check does an alphaTab bump get beyond dotnet test? → The library check on the 1,000+ real songs with the six presets",
+      "Settled UP-0031: A new alphaTab writes the .gp file differently. Is a changed byte layout allowed? → Yes, if the songs reload with the same notes and the same rounding warnings",
+      "Settled UP-0032: alphaTab has a static note-id counter that made tests flake. Does a bump need a flake check? → Run the changed tests twice and compare note by note",
+      "Settled UP-0033: Where do the alphaTab bump results go? → One line in HANDOFF.md State with the failed counts against the baseline",
+      "Settled UP-0034: Which check does a DryWetMIDI bump get? → Library check plus the MIDI import tests and the roll recording tests",
+      "Settled UP-0035: The app uses the Nativeless package. May a bump to the package with native code be accepted? → No, stay Nativeless so no native file ships",
+      "Settled UP-0036: What does a SkiaSharp bump check beyond the tests? → The PDF sheets and pictures compared with the last release as images",
+      "Settled UP-0037: How are the compared sheets chosen? → The 80-bar demo song sheet pages from the media pipeline, standard and Drop D",
+      "Settled UP-0038: What does a NAudio.Wasapi bump check? → The add-on build and its accuracy gate, plus a MIDI playback check",
+      "Settled UP-0039: The Audio add-on ships its own copy of NAudio. Does a bump change the add-on zip? → Yes, a changed file means a new add-on zip",
+      "Settled UP-0040: What does a CommunityToolkit.Mvvm bump check? → Build and tests, then the hidden-desktop smoke on the built app",
+      "Settled UP-0041: Do xunit and Microsoft.NET.Test.Sdk bumps need more than a green suite? → The test count must equal main",
+      "Settled UP-0042: Does each bump get its licence checked against THIRD-PARTY-NOTICES.txt and the right to sell? → Yes, a changed licence text stops the merge",
+      "Settled UP-0043: Is the notices text updated in the same merge when a licence text changes? → Yes, in the same merge",
+      "Settled UP-0044: If a package is deprecated or replaced by another name, who decides? → The owner, as a new package needs the owner",
+      "Settled UP-0045: When is the lock file against the notices list checked? → Early in the monthly task, with the release script check",
+      "Settled UP-0046: Which songs does the library check run on today? → The 1,162 songs in input/",
+      "Settled UP-0047: Is the 1.2.0 baseline (723 refused for C/Am, 383 for Drop D) still the comparison? → No, record a new baseline once for 2.6.0 and compare to it",
+      "Settled UP-0048: Does the damaged \"Mind Storm\" file stay out of the check? → Yes, it stays removed",
+      "Settled UP-0049: What is compared after a run? → The failed counts per preset and the refusal reasons",
+      "Settled UP-0050: What may change against the baseline? → Fewer failures are fine, more are not",
+      "Settled UP-0051: How is the run started? → Through heavy.mjs at idle priority on a quiet PC, all six presets in one go",
+      "Settled UP-0052: Where do the run output folders go? → A temp folder, emptied after the result is read",
+      "Settled UP-0053: Is the library check run when SkiaSharp or NAudio change? → No, only for alphaTab, DryWetMIDI and .NET",
+      "Settled UP-0054: Where is the new baseline written so the next month compares to it? → In MAINTAINING.md, replacing the baseline text",
+      "Settled UP-0055: When is the first new baseline recorded? → At the 2.6.0 release walk",
+      "Settled UP-0056: Does the audio accuracy gate run after a monthly merge? → Only when NAudio or another add-on package changed",
+      "Settled UP-0057: The gate stops at a drop of more than 2 points. Is that limit kept for upkeep? → Yes, 2 points",
+      "Settled UP-0058: If the gate fails after a bump, what happens to the package? → It stays at its old version and the pull request is closed with a note",
+      "Settled UP-0059: May a bump add files that push the add-on zip to 10 MB or more? → No, make-addon.ps1 stops at 10 MB and the bump waits",
+      "Settled UP-0060: Does .github/dependabot.yml stay monthly and grouped? → Yes, unchanged",
+      "Settled UP-0061: Are vulnerable packages checked each month too? → Yes, dotnet list package --vulnerable each month",
+      "Settled UP-0083: Is the monthly merge done before or after the 2.6.0 release? → Before: 2.6.0 carries the merged packages",
+      "Settled UP-0084: Which comes first: the December 2026 merge or the SS-3 detection pass? → The merge, so SS-3 numbers are on final packages",
+      "Settled UP-0085: Do monthly merges pause during the Editor stages and the audio stage? → No, but a pull request is merged only between tasks",
+      "Settled UP-0086: SS-AU-STAGE2 (Basic Pitch and beat_this in ONNX) may add packages. Does upkeep then watch them? → Yes, they join the monthly list once the owner has approved them",
+      "Settled UP-0087: Is the add-on version raised in a monthly merge that changes the add-on? → No, its version follows the app release",
+      "Settled UP-0088: Do package merges go into the changelog? → No, unless buyers notice a change",
+      "Settled UP-0089: May a bump alone cause a release? → No, unless it fixes a security problem",
+      "Settled UP-0090: What if a security fix needs a package bump? → Release a small version with only that fix after the library check",
+      "Settled UP-0091: What does the report to the owner say after a monthly merge? → One sentence: packages merged, tests passed, nothing for the owner to do",
+      "Settled UP-0092: How is a failed bump reported? → A note, and a question only if a new package is needed",
+      "Settled UP-0093: Do the monthly and yearly task files change after this plan? → Keep both, with the text changed to say the check is local",
+      "Settled UP-0094: Is MAINTAINING.md \"Yearly check\" step 1 rewritten with the exact local procedure? → Yes, in the same change as the first monthly run",
+      "Settled UP-0095: Does MAINTAINING.md get a \"Monthly check\" section? → Yes, a short section above \"Yearly check\"",
+      "Settled UP-0096: A bump makes a flaky test fail once. What counts? → Rerun the test once; two failures mean red",
+      "Settled UP-0097: A bump fixes a bug the app worked around. Is the workaround removed in the merge? → No, remove it later in its own task",
+      "Settled UP-0099: NuGet is unreachable on the day. What happens? → Retry the next working day",
+      "Settled UP-0100: The pull request touches only the Audio add-on package. How is it judged? → Build it and run its accuracy gate",
+      "Settled UP-0101: Main is red after a pull request that was green locally. What next? → Revert the merge commit at once, then find the cause",
+      "Settled UP-0102: A pull request moves the SDK or target framework indirectly. Allowed? → No, SDK and framework move only through SS-NET12"
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005"
+      ],
+      "description": "No green pull request waits; build and tests pass on main after the merge",
+      "verification_method": "build"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005"
+      ],
+      "description": "One line per judged pull request and one line for the month are in HANDOFF.md State",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005"
+      ],
+      "description": "MAINTAINING.md has the Monthly check section and the exact local procedure",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "gh pr list",
+        "purpose": "find waiting pull requests at session start",
+        "required": true
+      },
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Release",
+        "purpose": "decides green for test-tool updates",
+        "required": true
+      },
+      {
+        "command": "dotnet list package --vulnerable",
+        "purpose": "monthly vulnerability check",
+        "required": true
+      },
+      {
+        "command": "dotnet restore --force-evaluate",
+        "purpose": "regenerate lock files",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

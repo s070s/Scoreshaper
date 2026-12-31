@@ -1,0 +1,26 @@
+{
+  "id": "D19",
+  "round": "r3",
+  "verdicts": {
+    "R3-D19-001": {
+      "verdict": "confirmed",
+      "why": "Worked through by hand: 140 bars in 4 parts gives 35 four times, the repeat over bars 31 to 38 moves the cut to 30, 40, 35, 35, and the limit is max(32, 35) = 35 (src/GuitarProWizard.Core/Splitting/SplitRules.cs:130). The 40 bars are cut again at the end of the repeat, which gives 30, 8, 32, 35, 35. The short case holds too: 40 bars, 4 parts, Longest part 8 and a repeat over bars 9 to 12 gives 8, 12, 10, 10 against a limit of 10. R2-B09-002 is only about the greyed box stopping a run. The fix is right."
+    },
+    "R3-D19-002": {
+      "verdict": "changed",
+      "fix": "Give ResultRowActions its own list of files the menu can use: Guitar Pro, MIDI, MusicXML and text tab, in this order, full speed first. HasFile is true for a written row with one of them, and for a song row when its original is on the disk (for the two open commands). In the same change point ResultRow.CanDrag to PartPlayback.WhyNotPlayable: it asks ResultRowActions.HasFile today, so a row with only a .musicxml or .txt file would otherwise show a drag handle. Play keeps PartPlayback's list. Tests in ResultRowActionsTests: a finished row with only .musicxml or only .txt has a file and TargetFile gives it; a row with only .pdf stays without one; the row with only .musicxml cannot be dragged.",
+      "why": "True: src/GuitarProWizard.Core/Batch/ResultRowActions.cs:14 asks whether the row can be played, and src/GuitarProWizard.Core/Playback/PartPlayback.cs:114 knows .mid and .gp only. Only the fix is completed, because src/GuitarProWizard.App/ViewModels/ResultRow.cs:139 uses the same HasFile for dragging, which the auditor wants to leave as it is. R1-U01-002 and R1-U02-001 do not cover the menu's list."
+    },
+    "R3-D19-003": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "When the output holds only some of the song's tracks (its group has a name), skip that part instead of failing it, with the reason 'Drums has no strings, so it has no text tab.' In PartWriter.WriteFiles go on to the next file instead of returning, so the part's PDF sheet is still made when sheets are on, and do not let the line that writes 'The files already exist.' for a part without a written file replace this reason. A song without any string track keeps failing as now. Build it together with R1-C04-005, which gives the notice for tracks left out when all tracks share one file. Tests in ConvertOnlyTests: guitar and drums with File per track give one .txt, the song is Success and the drum part Skipped with that reason, also with sheets on (the drum sheet and the song PDF are there); a drums-only song still fails.",
+      "why": "True: src/GuitarProWizard.Core/Batch/PartWriter.cs:211 fails a one-track output with a sentence about the whole song, src/GuitarProWizard.Core/Batch/SongProcessor.cs:952 then fails the song and src/GuitarProWizard.Core/Batch/SongProcessor.cs:183 leaves out its PDF. Medium, not low: most band songs have drums, the sentence the user acts on is untrue, and a PDF that was asked for is missing. The fix is completed, because src/GuitarProWizard.Core/Batch/PartWriter.cs:102 would overwrite the new reason and WriteFiles stops at the first problem. Not a duplicate of R1-C04-005, whose fix does not reach this path."
+    },
+    "R3-D19-004": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Settings/ResultSentences.cs:138 looks only at the switch, while src/GuitarProWizard.Core/Batch/SongProcessor.cs:811 and the greyed row want more than one speed. The test covers the single speed 100 only, which leaves earlier at line 131. The old QA-L05-007 was only the greying. The fix is right."
+    }
+  },
+  "extra": []
+}

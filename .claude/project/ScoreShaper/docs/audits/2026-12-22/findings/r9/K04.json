@@ -1,0 +1,66 @@
+{
+  "id": "K04",
+  "round": "r9",
+  "checked": [
+    "The rules below were rebuilt from the C# in one Node script (one run, under a minute, nothing of the app was started). Every broken law was followed by hand through the real code before it was compared with the known findings.",
+    "Note names (src/GuitarProWizard.Core/Pitch/NoteNames.cs): all 128 notes are written and read back the same.",
+    "Key names and picked keys (KeyNames, KeyPick, ScaleText): 30 signatures written, picked and read back, 1 broken (C flat major, known: R3-D14-008); 15 old texts such as C/Am, the same one broken; 15 texts with a slash or a dash and 34 roots and modes, none broken.",
+    "Chord names (ChordNames, ChordSpec, ChordToken, ChordProgression, ChordLabel): 828 names without added tones, 276 Roman numerals and 45,612 chord texts are read back the same. 4,608 of 5,796 names with added tones are not read back (known: R1-C03-006 and others). 8 single chords with a dash behind them, 3 misread, but the chord list comes from drop-downs, so nobody can type them.",
+    "Chord names that move with the music: 13,248 moves, 576 broken (minor chords with a major seventh, known); 44 usual spellings, 17 stay unchanged (known); 10,417 moves up and back, none broken.",
+    "Lyrics (src/GuitarProWizard.Core/Editing/Lyrics.cs with alphaTab's own reader): 20,000 lines of ordinary words, none broken; 20,000 lines with odd hyphens, 1,923 broken (known).",
+    "File names (src/GuitarProWizard.Core/Export/FileNamer.cs): 5,808 names, all allowed by Windows; 484 safe names made safe a second time stay the same; 132 of 5,808 shortened names end in half an emoji (finding R9-K04-001).",
+    "Tuning names and typed tunings (Tunings.cs): 264 typed tunings are read back the same. The main name leaves out the octave in 240 of 264 cases; this is how the naming rule is made and R6-U06-004 already repairs where it does harm.",
+    "Bar lists (BarRanges.cs): 20,000 lists, none broken.",
+    "Report files (ReportWriter, CatalogWriter): 5,000 cells are read back the same; 4 of 5 texts that begin like a formula are left as formulas in report.csv (known: R1-C02-013).",
+    "Drum remap text (PitchRemap.cs): 5,000 texts, none broken. Track rules made from ticks (TrackRuleBuilder, TrackRule): 11,912 cases, none broken; 5 rules with a missing comma, 2 taken without a word (known).",
+    "Number fields: 13 practice speed texts, 5,000 audio offsets with comma or point and 240 tuplets, none broken.",
+    "Text tab writer and reader (TextTabWriter, TextTabReader): 10,000 bars of eighth notes with one- and two-digit frets and 10,000 bars with one digit and one mark are read back the same. String letters give the tuning back in 110 of 220 cases; low tunings and 2 of 7 other instruments fail (known). Of 10,000 crowded bars each, 7,520 (two digits with a mark) and 8,728 (ghost notes) get another rhythm; the guide says that the rhythm is only rough there, and every fret and string stays right.",
+    "Names of result files with their tempo (ResultWords.cs, PartPlayback.cs), the list of saved riffs (PartRegister.cs), the end of a run (BatchProcessor.cs) and the tuning filter (SongFilter.cs), read and worked through by hand."
+  ],
+  "already_known": [
+    "R1-C03-006", "R3-D14-003", "R3-D05-002", "R4-E11-006", "R7-H06-001", "R7-H06-004", "R8-U10-003",
+    "R1-C07-003", "R1-C07-009", "R4-E11-002", "R8-U10-002", "R7-VH02-001",
+    "R1-C01-012", "R1-C01-017", "R1-C04-015", "R3-U01-001", "R3-U01-002", "R5-U06-001",
+    "R1-C02-013", "R1-U10-009", "R2-B14-007", "R2-B13-008", "R1-C15-005", "R5-F14-008", "R5-F14-007", "R9-K10-009",
+    "R3-D14-008", "R5-F18-003", "R5-U02-001", "R5-F14-005", "R5-U02-002", "R1-C04-013", "R1-C02-006", "R2-U03-006",
+    "R1-U06-008", "R1-U06-009", "R6-U06-004", "R5-F16-002"
+  ],
+  "not_checked": [
+    "Nothing was run in the app. That .NET refuses half a sign when it writes a plain text file is taken from Microsoft's documentation and not from a test.",
+    "Read by hand only, not worked through with thousands of cases: keyswitch lines, pitch ranges, bend curve text, the Go to box, own keys of the Editor, grid and tuplet names, own scales, the settings store of the tool windows, pattern files and the key option of the command line.",
+    "Not worked out: names of drum kits and kit maps, strum rhythm texts, and names and texts in MusicXML files.",
+    "Not read: MusicXmlPitch, MusicXmlTiming, ChordLibrary, BendPresetStore, KeyswitchMapStore, PresetSearch and the saving of presets in MainViewModel.",
+    "Text tabs were tested with one voice only.",
+    "How many of the owner's own songs have an emoji or a speed such as (70%) in the name was not counted."
+  ],
+  "findings": [
+    {
+      "id": "R9-K04-001",
+      "area": "reliability",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "A long song name that is cut in the middle of an emoji gives broken file names, and with 'Also across songs' it ends the run without results and empties the list of saved riffs",
+      "problem": "Song names are cut to 60 places for folders and files. An emoji takes two places, and when it stands exactly at the cut, only half of it stays, so the name ends in a broken sign. With the preset '1-bar riffs from all songs, repeats left out' the names also go into the list of saved riffs. Half an emoji cannot be written into that list: the run ends with 'The run stopped because of a problem', the results and the report are missing although the files were saved, and the old list is emptied or cut short. Later runs then save riffs again that are already in the library. Every new run with that song ends the same way. It is rare, because the emoji must stand exactly at the cut.",
+      "proof": "1. src/GuitarProWizard.Core/Batch/SongProcessor.cs:909 (SongNameOf) shortens the name of the song file with FileNamer.Shorten and the limit of 60 at src/GuitarProWizard.Core/Export/FileNamer.cs:33. 2. src/GuitarProWizard.Core/Export/FileNamer.cs:118 (Shorten) is 'return name[..maxLength].TrimEnd(TrailingCharacters);'. It counts UTF-16 units: with 59 letters and then a guitar emoji the first half is unit 60 and stays, the second half is cut off. src/GuitarProWizard.Core/Export/FileNamer.cs:139 replaces only signs that Windows forbids, and half an emoji is not one of them. 3. The file name of the riff preset begins with {song} (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:15), and the preset turns on the search across songs (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:285), so src/GuitarProWizard.Core/Batch/PartRegister.cs:96 takes the broken name into the list. 4. src/GuitarProWizard.Core/Batch/PartRegister.cs:105 writes it with 'File.WriteAllLines(path, lines);' and gives no encoding. Microsoft's documentation of StreamWriter says that this default UTF-8 throws an exception on invalid characters; the file has already been opened for writing and emptied at that moment. 5. The call at src/GuitarProWizard.Core/Batch/BatchProcessor.cs:153 has no catch and stands before Summarize (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:159), so there is no result; src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:724 catches the error and only writes the log line. 6. src/GuitarProWizard.Core/Batch/PartRegister.cs:53 (Load) finds an empty or shortened list in the next run. The same cut is made for title, artist, album and group folder (src/GuitarProWizard.Core/Batch/SongProcessor.cs:840, :895, :896, :936), for songs from audio (src/GuitarProWizard.Core/Audio/AudioSongSaver.cs:68), for dragged files (src/GuitarProWizard.Core/Export/DragSelection.cs:207), for long paths (src/GuitarProWizard.Core/Export/FileNamer.cs:133) and for the short track name in the score (src/GuitarProWizard.Core/Editing/TrackCommands.cs:143). In the rebuilt rule 132 of 5,808 test names ended in half an emoji. R1-C02-008 is about disk errors at the same place: its repair keeps the results, but the broken file names stay, and a list written with a replacement sign in the name would forget the riff, because src/GuitarProWizard.Core/Batch/PartRegister.cs:56 looks for the file under that name.",
+      "how_to_see": "Name a Guitar Pro file with exactly 59 letters followed by a guitar emoji. Choose the preset '1-bar riffs from all songs, repeats left out' and press Process. Look at the end of the song name in the new file names, at the log, at the results table and at _reports/part-index.tsv in the save folder.",
+      "root_cause": "Names are cut by counting UTF-16 units, without looking whether the cut falls inside one sign.",
+      "fix": "In FileNamer.Shorten move the cut back by one when the last kept unit is the first half of a pair (char.IsHighSurrogate). Put this into one small text helper and use it also in TrackCommands.ShortNameOf and in the other places that cut a visible name (BeatText.Shortened, the song name in EditorSongs). Song file names can hold half a sign already, so replace such halves with '_' in ReplaceInvalidCharacters. The catch around the riff list and SafeFile come with R1-C02-008. Tests in FileNamerTests: 59 letters and an emoji, cut at 60, give the 59 letters; 58 letters and an emoji keep the emoji; a lone half becomes '_'. Test in AcrossSongsTests: a song with such a name is processed with the riff preset, the run gives a result, and a second run with another song that has the same riff leaves it out.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K04-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The results show a wrong tempo for a song whose own name ends in a speed such as '(70%)'",
+      "problem": "ScoreShaper names practice files 'Song (70%)' and shows their tempo in the results. It reads the speed from the file name alone. When the song itself has such a name, for example a practice file made earlier or a slow version from the web, and the file name pattern ends with the song name, the tempo is reduced once more on screen: a file that plays at 84 BPM is shown as '= 59 BPM', although no practice speed was chosen. The file itself is right. The usual file name pattern has a number behind the song name and does not show this.",
+      "proof": "src/GuitarProWizard.Core/Batch/PartWriter.cs:27 (NameSuffix) adds nothing to the name when only the full speed is made, so with the pattern {song} the song 'Riff (70%).gp' gives the file 'Riff (70%).gp'. src/GuitarProWizard.App/ViewModels/ResultRow.cs:274 gives the names and the song's tempo to ResultWords.FileNames. src/GuitarProWizard.Core/Batch/ResultWords.cs:58 (PracticePercentOf) looks for the ending of src/GuitarProWizard.Core/Playback/PartPlayback.cs:20 in the name and finds 70; src/GuitarProWizard.Core/Batch/ResultWords.cs:49 then adds 70 percent of the tempo. The song's tempo is already the slow one (84), so the text says 59 BPM. The default pattern '{song} - {part:00} - {section}' (src/GuitarProWizard.Core/Settings/WizardSettings.cs:298) puts the number behind the name and is not affected; a pattern that ends in {song} or {title} is. By the same way a name that ends in a percent number of eleven digits makes int.Parse at src/GuitarProWizard.Core/Batch/ResultWords.cs:60 fail. tests/GuitarProWizard.Tests/Batch/ResultWordsTests.cs:114 and the tests after it know only names that ScoreShaper made itself.",
+      "how_to_see": "Name a song of 84 BPM 'Riff (70%).gp'. Set the file name to {song}, keep the whole song as one part, choose no practice speed and press Process. The file column says 'Riff (70%).gp = 59 BPM'.",
+      "root_cause": "The speed of a result file is guessed from its name, although the run knows it.",
+      "fix": "Keep the speed with each written file: PartWriter knows the OutputVariant, so let PartReport hold the speed next to each path in Outputs (0 when the run made only the full speed and the name got no ending). ResultWords.FileNames then uses this number and PracticePercentOf goes away. Tests in ResultWordsTests: 'Riff (70%).gp' without a practice speed stays plain; the existing cases keep their texts with the speed given; a song named 'Riff (70%)' made at 50 percent shows half of its tempo.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,318 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB13-C08-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5169353175002,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB13-C05-B02",
+      "SS-QB-C05-B12"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T22:12:19Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "1da1f7ae",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T22:40:19Z",
+      "updated_at": "2026-12-26T22:49:48Z",
+      "completed_at": "2026-12-26T22:49:48Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "1da1f7ae"
+  },
+  "task": {
+    "title": "Fix R13-U04-001: A triplet, sextuplet or other tuplet cannot be changed into another kind in a full bar, although the new one takes exactly the same time",
+    "objective": "R13-U04-001: One RhythmCommand for the change (for example ReplaceTupletCommand) that EditorToolbar.TupletStep uses when one of the selected beats is in a tuplet of another ratio. It finds the whole old groups of the selected beats with the shared group rule of SS-QB-C05-B11, makes the selected beats the new groups, makes the beats of an old group that are not selected plain, and compares the time of all these beats before and after. When they need more, UseRestsAfter takes it from the rests behind the last of them; when they need less, rests go in behind the last of them. The bar is checked once, at the end. The checks of TupletCommand (whole groups of one length in a row) stay and come first; plain beats in the selection are allowed. Each voice is done on its own. Ties: a tie into the first note, between the notes and out of the last note stays; only when rests go in behind the last note is its tie to the next note taken off (TiesToRelease must be set for this, the default takes off all ties of the beats). Rests inside a group are beats like the notes. Grace notes between the notes are not counted and stay with their note. When the bar gets too long the sentence is: 'Bar 5 has no room for this change: select all notes of the tuplet, or put a rest behind them.' Tests in a full bar without rests: two 3:2 groups of quarters to 6:4; a 6:4 group of sixteenths to two 3:2 groups; a 3:2 group of sixteenths and two plain sixteenths to 5:4, with the triplet first and with the plain notes first, the bar stays full; a group with a rest inside; a tie from the bar before into the first note and one from the last note into the next beat stay; the same change in voice 2 leaves voice 1 alone; 5:4 to 3:2 on three of its notes with a rest behind (the test of today); three notes of a sextuplet in a full bar are refused with the new sentence and nothing changes; two duplets with a rest behind to other groups; Undo gives the same bytes in one step.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-U04-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteEntry.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/EditorToolbarTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R13-U04-001 (medium, functional): Six notes written as two triplets take the same time as one sextuplet. When you select them and press the sextuplet key, the Editor refuses with 'Bar 200 is full: shorten a note first.' The other way round, from a sextuplet to two triplets, gives the same refusal. The guide says that the triplet button makes a triplet out of a tuplet of another kind, but that works only when a long enough rest stands right behind the notes. In real songs it hardly ever does: of about 7,600 sextuplets in the input folder all but 10 cannot be made into triplets, and all but about 100 of 56,700 pairs of triplets cannot be made into a sextuplet. The advice to shorten a note is wrong as well: nothing is too long, and the length of a note in a tuplet cannot be changed at all. In a full bar there is no way round except to delete the notes and write them again. When you select a triplet and two plain notes to make a quintuplet, the answer is even less helpful: 'This beat is not part of a tuplet.' Fix: One RhythmCommand for the change (for example ReplaceTupletCommand) that EditorToolbar.TupletStep uses when one of the selected beats is in a tuplet of another ratio. It finds the whole old groups of the selected beats with the shared group rule of SS-QB-C05-B11, makes the selected beats the new groups, makes the beats of an old group that are not selected plain, and compares the time of all these beats before and after. When they need more, UseRestsAfter takes it from the rests behind the last of them; when they need less, rests go in behind the last of them. The bar is checked once, at the end. The checks of TupletCommand (whole groups of one length in a row) stay and come first; plain beats in the selection are allowed. Each voice is done on its own. Ties: a tie into the first note, between the notes and out of the last note stays; only when rests go in behind the last note is its tie to the next note taken off (TiesToRelease must be set for this, the default takes off all ties of the beats). Rests inside a group are beats like the notes. Grace notes between the notes are not counted and stay with their note. When the bar gets too long the sentence is: 'Bar 5 has no room for this change: select all notes of the tuplet, or put a rest behind them.' Tests in a full bar without rests: two 3:2 groups of quarters to 6:4; a 6:4 group of sixteenths to two 3:2 groups; a 3:2 group of sixteenths and two plain sixteenths to 5:4, with the triplet first and with the plain notes first, the bar stays full; a group with a rest inside; a tie from the bar before into the first note and one from the last note into the next beat stay; the same change in voice 2 leaves voice 1 alone; 5:4 to 3:2 on three of its notes with a rest behind (the test of today); three notes of a sextuplet in a full bar are refused with the new sentence and nothing changes; two duplets with a rest behind to other groups; Undo gives the same bytes in one step."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R13-U04-001: One RhythmCommand for the change (for example ReplaceTupletCommand) that EditorToolbar.TupletStep uses when one of the selected beats is in a tuplet of another ratio. It finds the whole old groups of the selected beats with the shared group rule of SS-QB-C05-B11, makes the selected beats the new groups, makes the beats of an old group that are not selected plain, and compares the time of all these beats before and after. When they need more, UseRestsAfter takes it from the rests behind the last of them; when they need less, rests go in behind the last of them. The bar is checked once, at the end. The checks of TupletCommand (whole groups of one length in a row) stay and come first; plain beats in the selection are allowed. Each voice is done on its own. Ties: a tie into the first note, between the notes and out of the last note stays; only when rests go in behind the last note is its tie to the next note taken off (TiesToRelease must be set for this, the default takes off all ties of the beats). Rests inside a group are beats like the notes. Grace notes between the notes are not counted and stay with their note. When the bar gets too long the sentence is: 'Bar 5 has no room for this change: select all notes of the tuplet, or put a rest behind them.' Tests in a full bar without rests: two 3:2 groups of quarters to 6:4; a 6:4 group of sixteenths to two 3:2 groups; a 3:2 group of sixteenths and two plain sixteenths to 5:4, with the triplet first and with the plain notes first, the bar stays full; a group with a rest inside; a tie from the bar before into the first note and one from the last note into the next beat stay; the same change in voice 2 leaves voice 1 alone; 5:4 to 3:2 on three of its notes with a rest behind (the test of today); three notes of a sextuplet in a full bar are refused with the new sentence and nothing changes; two duplets with a rest behind to other groups; Undo gives the same bytes in one step."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB13-C05-B02, SS-QB-C05-B12: this fix stands on it.",
+      "Root cause R13-U04-001: Changing the kind of a tuplet is run as 'take off' and 'make new' with a bar check in between, so the longer state in the middle is judged and not the result.",
+      "Proof R13-U04-001: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:97-106 (TupletStep) runs the change as RemoveTupletCommand and then TupletCommand in one EntryCommand; src/GuitarProWizard.Core/Editing/NoteEntry.cs:20-25 (EntryCommand.Apply) stops at the first refusal. RemoveTupletCommand is a RhythmCommand, and src/GuitarProWizard.Core/Editing/RhythmCommands.cs:96-103 (Apply) checks the bar after the tuplet is off and before the new one is on; src/GuitarProWizard.Core/Editing/BarRules.cs:213-217 (CheckLength) gives the sentence. Own numbers: six 1/4 notes in 3:2 are 6 x 640 = 3840, in between 6 x 960 = 5760, as 6:4 again 3840. Six 1/16 notes in 6:4 are 960, in between 1440. No way round: taking the tuplet off alone is refused by the same check, and a length key answers that the beat is part of a tuplet (RhythmCommands.cs, RhythmCommand.Check). A mixed selection: TupletStep looks only at the first selected beat (Current). When that is a triplet note, RemoveTupletCommand.TargetBeats takes all selected beats and its Check refuses the plain ones with 'This beat is not part of a tuplet.', also when a rest follows; when the first selected beat is plain, TupletCommand refuses the triplet notes. The only test of a replacement has three rests behind the notes (tests/GuitarProWizard.Tests/Editing/EditorToolbarTests.cs:88). Counted again with an own script over all 1,162 songs, all voices: 7,631 full groups of 6:4, 7,621 of them without enough rest right behind; 56,754 pairs of full 3:2 groups of one length in a row, 56,653 without enough rest.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R13-U04-001: (R16-T23-001) After the change exactly the changed notes are chosen: the new command gives their places in ChangedPositions, which EditorToolbar.Follow uses. Today the old beat numbers stay chosen, so after a sextuplet became two triplets with a rest behind each, a rest is chosen and the last note is not. Tests in EditorToolbarTests: a sextuplet of sixteenths with an eighth rest behind it, all six chosen, to 3:2: the six notes are chosen and no rest, and Delete afterwards leaves no note of them; two sextuplets on both sides of a bar line to 3:2: all twelve notes are chosen; Undo and the same with 9:8 to 3:2.",
+      "R13-U04-001: (R17-W25-003; goes before the plan where the two differ) SS-QB-C05-B12 has put a stopgap into EditorToolbar.TupletStep: a tuplet whose second number is larger than the first (a duplet, 2:3) is not changed into another kind, with the sentence Take the tuplet off first. Take the refusal, the sentence and its test away (find the test by this sentence and run its class too), because the new command changes duplets like all other groups. In place of that test: a 9/8 bar full with three duplets of eighths, all six notes selected, the triplet button: two triplets, then rests for five eighths, the bar is full, the next bar is unchanged, one Undo gives the same bytes."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R13-U04-001 no longer happens. How to see it: Open 'Dream Theater - Lines In The Sand (ver 4 by dreamworld4321).gp5', track 'John Petrucci Gtr. Solo', bar 200. Select the six notes and press Shift+6. 'Bar 200 is full: shorten a note first.' Or: first guitar, bar 118, select the first six notes and press T. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorToolbarTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

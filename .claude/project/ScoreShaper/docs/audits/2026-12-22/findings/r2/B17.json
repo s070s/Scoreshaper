@@ -1,0 +1,173 @@
+{
+  "id": "B17",
+  "round": "r2",
+  "checked": [
+    "docs/manual/guide.md lines 1-294 (Start page, results, presets, tutorials, Convert only, watch folder): every sentence, name, number and picture text against the windows and the code",
+    "docs/manual/guide.md lines 295-760 (Editor screen, entry, techniques, drums, Details, menus, voices, tempo, export and print, text, Tools in general, saved items, dialogs), with the 11 pictures of that part",
+    "docs/manual/guide.md lines 761-1204 (every score tool: select, pitch, harmony, timing, sound, bars, tracks, generators, pattern library, tuning, pitch range, keyswitch, what a Guitar Pro save keeps)",
+    "docs/manual/guide.md lines 1205-1265 (playing, loop, speed trainer, metronome, backing audio, files, backups, how to change keys)",
+    "docs/manual/guide.md lines 1266-1604 (the key table): read as made from EditorKeys and AppKeys, with samples against the code; the row-by-row comparison is the work of B13"
+  ],
+  "already_known": [
+    "R1-C05-002",
+    "R1-C05-018",
+    "R1-C12-016",
+    "R1-C09-005",
+    "R1-C06-022",
+    "R2-B13-012",
+    "R1-C15-010",
+    "R1-C17-012",
+    "R1-C15-007",
+    "R1-U02-001",
+    "R1-C04-016",
+    "R1-C15-009",
+    "R2-B04-008",
+    "R1-VC07-001",
+    "R1-C04-004",
+    "R1-C08-009",
+    "R2-B14-007",
+    "R1-U06-003"
+  ],
+  "not_checked": [
+    "Nothing was run: how loud, how long or how fast something really is (seconds per file, MB per minute, start times) was compared only with constants in the code",
+    "What Guitar Pro 8 itself shows or plays, where the guide speaks about that program"
+  ],
+  "findings": [
+    {
+      "id": "R2-B17-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The speed trainer ignores the selection and starts at the cursor, although the guide says it loops the selection from its start",
+      "problem": "The guide says that Start loops the loop, or the selection, or the whole song, from its start. Only a set loop works like that. A player who selects four hard bars and starts the trainer hears the whole song go round. The first round also begins where the cursor is, not at the start of the song.",
+      "proof": "docs/manual/guide.md:1217 promises 'loops the loop (or the selection, or the whole song) from its start'. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1768 (OpenSpeedTrainer) turns looping on and calls Play with atLoopStart only (line 1791). src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2439 (BeginPlay) uses atLoopStart only when a loop is set (lines 2447-2450); without one it calls Begin with selectionOnly false (line 2453). src/GuitarProWizard.Core/Editing/EditorTransport.cs:157 (Begin) then takes the cursor as the start (line 171) and the whole song as the loop (line 178). With the piano roll shown the loop is the whole song from its start, and the selection is ignored there too. tests/GuitarProWizard.Tests/Playback/SpeedTrainerTests.cs:5 checks only the speeds. R2-B10-001 is another fault of the same tool.",
+      "how_to_see": "Set no loop, select two bars in the middle of a song, choose Play, Speed trainer, Start: the music goes on past the two bars to the end of the song and then begins again at bar 1.",
+      "root_cause": "The trainer uses the normal Play path, which knows a set loop and the cursor, but not 'the selection, else the whole song from its start'.",
+      "fix": "In OpenSpeedTrainer choose the range first: the set loop, else the time span of the selection when it covers more than one beat, else the whole song; then call BeginTicks with loops and fromRangeStart true for all three. Put the choice in a small method of EditorTransport (Core) and test it there: with a loop, with a selection, with neither while the cursor stands in the middle.",
+      "open_task": null,
+      "question": {
+        "text": "Which side is right: the guide (the trainer loops what you selected, from its start) or the app (whole song, from the cursor)?",
+        "options": [
+          "Change the app so that it does what the guide says",
+          "Change the guide: without a loop the trainer plays the whole song from the cursor"
+        ],
+        "chosen": "Change the app so that it does what the guide says",
+        "why": "Practising a selected hard place faster and faster is what this tool is for; the user should not have to set a loop first.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R2-B17-002",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Save as my tuning' replaces a saved tuning of the same name without asking",
+      "problem": "The guide gives one rule for everything you save: a name that already exists asks 'Replace ...?' first. The Tuning window of the Editor does not ask. Type the name of an earlier tuning by mistake and the old one is gone, with no undo. The same rule says that a delete question tells you it cannot be undone; the question for a saved preset does not say it.",
+      "proof": "docs/manual/guide.md:736 (the rule), docs/manual/guide.md:565 (Save as my tuning). src/GuitarProWizard.App/TuningWindow.xaml.cs:141 (OnSaveClick) calls src/GuitarProWizard.Core/Editing/TuningWindowState.cs:145 (SaveAs), which calls src/GuitarProWizard.Core/Editing/TuningStore.cs:45 (Save, 'replacing a saved tuning of that name') with no question. The other windows ask: src/GuitarProWizard.App/ToolDialog.Saved.cs:59, src/GuitarProWizard.App/MyScalesWindow.xaml.cs:69, src/GuitarProWizard.App/KitMapWindow.xaml.cs:107, src/GuitarProWizard.App/ViewModels/MainViewModel.cs:275. The Tuning tool of the Tools menu keeps the same tunings and does ask, through ToolDialog. Preset question without 'This cannot be undone.': src/GuitarProWizard.App/PresetNameWindow.xaml.cs:85; the other delete questions have it (src/GuitarProWizard.App/ToolDialog.Saved.cs:90). tests/GuitarProWizard.Tests/Editing/TuningWindowStateTests.cs:63 saves one new name only. R1-C08-004 is about two windows and failed reads, not about this.",
+      "how_to_see": "Details, Tuning: type a name, press Save as my tuning. Change a string and press it again with the same name: the first tuning is replaced and nothing asks.",
+      "root_cause": "This window has its own save code and leaves out the question that the shared tool window asks.",
+      "fix": "Give TuningWindowState a method that says whether the name is saved already (as KitMapWindowState.IsSaved does) and ask 'Replace the tuning NAME?' in OnSaveClick before SaveAs. Add 'This cannot be undone.' to the question in PresetNameWindow. Test in TuningWindowStateTests: the method is true for a saved name in any case and false for a new one.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B17-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With several tracks selected, the 'earliest selected note' is the first note of the top track, not the earliest one",
+      "problem": "Select by pitch and the two mirror tools can use the selected note that comes first in time. When notes of more than one track are selected, the app takes the first note of the uppermost track, even if another track begins bars earlier. The mirror then turns the music around another note than the guide says.",
+      "proof": "docs/manual/guide.md:790 ('the earliest selected note in time') and docs/manual/guide.md:859 ('First selected note, the earliest in time'). src/GuitarProWizard.Core/Editing/PitchSelect.cs:122 (SelectedNotePitch) sorts by track first, then by bar and beat (line 124). It is used at src/GuitarProWizard.Core/Editing/PitchSelect.cs:113 and src/GuitarProWizard.Core/Editing/InvertTool.cs:76. tests/GuitarProWizard.Tests/Editing/PitchSelectTests.cs:192 has no case with two tracks.",
+      "how_to_see": "Select a note in bar 3 of track 1 together with a note in bar 1 of track 2 and run Mirror pitches with First selected note: the axis is the note of track 1.",
+      "root_cause": "The sorting puts the track before the time, and counts beats by their number in the bar instead of their time.",
+      "fix": "Sort in SelectedNotePitch by the bar, then by the start time of the beat in the bar, then by track, staff and voice. Test: two tracks, the lower one starting earlier; and two voices whose beats have different lengths.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B17-004",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide says that saving, renaming and deleting in a tool window happen only on OK, but the buttons act at once",
+      "problem": "The general part about tool windows says that saving, renaming, moving or deleting a saved item happens only on OK. The parts about the single tools say the opposite, and they are right: a deleted preset stays deleted when you then press Cancel. The same sentence names New part, which has no window and no OK at all.",
+      "proof": "Wrong: docs/manual/guide.md:746-747. Right: docs/manual/guide.md:840, docs/manual/guide.md:1121 and docs/manual/guide.md:1178 ('act at once'), and docs/manual/guide.md:1087 (New part has no dialog). src/GuitarProWizard.App/ToolDialog.Saved.cs:22 gives Load, Save, Rename and Delete their own buttons, whose click runs the action (line 26). Only Pattern library does these things on OK, as choices of its Action list (src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:67 and src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:71).",
+      "how_to_see": "Open Remap pitches, save a preset, then press Cancel and open the tool again: the preset is there.",
+      "root_cause": "The sentence is older than the Saved row with its own buttons.",
+      "fix": "Write: 'The Load, Save, Rename and Delete buttons of a saved list act at once, also when you then press Cancel; in Pattern library these actions happen on OK.' Take New part out of the sentence. No test needed.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B17-005",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide says the pattern generators refuse a new drum track, but they make one",
+      "problem": "Drummers read that the generators cannot write into a new drum track. They can: started from a drum track with Write into set to New track, they add a drum track with the pattern. This is a second place beside the sentence about New track (R1-C06-022), which its fix does not change.",
+      "proof": "docs/manual/guide.md:1106-1107: 'a new drum track is refused'. src/GuitarProWizard.Core/Editing/WritePatternCommand.cs:65 (SoundFor) gives a drum staff the Drums family, and src/GuitarProWizard.Core/Editing/WritePatternCommand.cs:38-41 adds that track, with a comment for the drum case. tests/GuitarProWizard.Tests/Editing/EuclidToolTests.cs:96 runs the Euclid tool with a snare into a new track and expects success.",
+      "how_to_see": "Put the cursor in a drum track, open Euclidean pattern, choose New track in Write into and press OK: a new drum track appears.",
+      "root_cause": "The guide was not changed when new drum tracks became possible.",
+      "fix": "Write: 'A new track copies the sound and the tuning of the selected guitar or bass track; from a drum track it is a new drum track.' Do it together with R1-C06-022. The test exists.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B17-006",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide describes ties wrongly: a tied note is not always untied by a new length, and the tie button needs a track with strings",
+      "problem": "The guide says that a tied note is untied first when you change its length. In fact the tie from the note before always stays, and the tie to the next note goes only when the note gets shorter. The guide also does not say that the tie button works only on tracks with strings; on a piano or flute track it only answers with a refusal.",
+      "proof": "docs/manual/guide.md:407-409. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:49 (ReleaseTiesOfShorterBeat) returns without a change when the beat does not get shorter and else releases only the next note; its comment says 'The tie into the beat from the note before always stays'. The length, dot and longer or shorter commands use it (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:493, 516 and 539). The refusal 'Notes can only be tied on a track with strings.' is at src/GuitarProWizard.Core/Editing/RhythmCommands.cs:951. The guide names only the drum case (docs/manual/guide.md:493).",
+      "how_to_see": "Tie two 1/4 notes, select the first and make it 1/2: the tie is still there. On a piano track select a note and press the tie button: the refusal appears.",
+      "root_cause": "The sentence describes an older rule, and the limit was never written down.",
+      "fix": "Write: 'A note that gets shorter lets go of the note it was tied to; every other tie stays.' and, at the tie button, 'on a track with strings'. No test needed; RhythmCommands is right.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B17-007",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide's text about Export… says that all parts are ticked and that bars can be chosen for every file type",
+      "problem": "The guide says that all parts are chosen by default and lists the choice of bars for all four file types. The window ticks only All tracks, which is one file with the whole song; the single parts are not ticked. The choice of bars is shown only for PDF and PNG, so someone who wants four bars as a Guitar Pro or MIDI file looks for a setting that is not there.",
+      "proof": "docs/manual/guide.md:680: 'Choose the parts (all by default), the bars (All bars, a Bar range or The selection)'. src/GuitarProWizard.App/ExportWindow.xaml.cs:44 (ShowParts) ticks only the All tracks box. src/GuitarProWizard.App/ExportWindow.xaml.cs:54 (ShowFormat) hides the bars for Guitar Pro and MIDI. src/GuitarProWizard.Core/Editing/EditorExport.cs:221 (WriteSongFiles) takes no bars and always writes the whole song or part.",
+      "how_to_see": "File, Export…: with Guitar Pro chosen there is no choice of bars, and only All tracks is ticked.",
+      "root_cause": "One sentence describes the settings of all file types together.",
+      "fix": "Write: 'Tick what to write: All tracks (ticked at first) is one file with the whole song, each part you tick gets its own. For PDF and PNG also choose the bars; Guitar Pro and MIDI files always hold the whole song.' No test needed.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B17-008",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Thirteen small places of the guide name a label, a list or a place that the app does not have like that",
+      "problem": "These are small, but each sends a reader to a name he does not find or tells half of a list. Examples: every voice action is said to be only in the Voice menu, but some are also in Tools and Split into tracks is in Edit; a drum song is said to start with a Drums instrument, but New song has a list called Start from; the riff steps name a setting Bars per part, which the page shows as Every ... bars.",
+      "proof": "1) docs/manual/guide.md:79-80 leaves out the label Needs checking (src/GuitarProWizard.Core/Batch/SkipKinds.cs:56). 2) docs/manual/guide.md:124 'Stop run stops before the next one': it stops after the current group of up to 200 files (src/GuitarProWizard.Core/Export/OutputCleaner.cs:114, 189). 3) docs/manual/guide.md:158 'Bars per part': the page shows 'Every [n] bars' (src/GuitarProWizard.App/SettingsPage.xaml:221-224). 4) docs/manual/guide.md:49 'The three dots' hold Save as preset: More has the same three dots (src/GuitarProWizard.App/MainWindow.xaml:434 and src/GuitarProWizard.App/MainWindow.xaml:445). 5) docs/manual/guide.md:476-477 fingering 1 to 4: a keyboard track also takes 5 (src/GuitarProWizard.Core/Editing/FingeringCommand.cs:152). 6) docs/manual/guide.md:487-488 'the Drums instrument': it is the Drums line of Start from (src/GuitarProWizard.App/NewSongWindow.xaml:20, src/GuitarProWizard.Core/Editing/SongTemplates.cs:73). 7) docs/manual/guide.md:634 'only there', against docs/manual/guide.md:642 (Edit menu; src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:342) and the Voices group of the Tools menu (src/GuitarProWizard.Core/Editing/EditorTools.cs:1541, shown by src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:554). 8) docs/manual/guide.md:656 'keeps no text on a beat that has no note', against docs/manual/guide.md:711 and docs/manual/guide.md:1195 (a written rest keeps it). 9) docs/manual/guide.md:724-725: the list of tools that need only a song lacks Chord library, Tuner, Change instrument, Written pitch, Sound change, Fill drum row, the tempo tools and others (Needs = ToolNeeds.Song, for example src/GuitarProWizard.Core/Editing/EditorTools.cs:104). 10) docs/manual/guide.md:1152 'need only an open song': Refret selected notes in that chapter needs selected notes (src/GuitarProWizard.Core/Editing/EditorTools.cs:511, default at src/GuitarProWizard.Core/Editing/EditorTool.cs:25). 11) docs/manual/guide.md:972-973 and docs/manual/guide.md:1177-1178 print '(ticks; 960 = one beat)' and '(ticks before the note; 960 = one beat)' as part of a label: the labels are 'Ends move by up to (ticks)' (src/GuitarProWizard.Core/Editing/RandomizeTool.cs:48) and 'Lead time (ticks)' (src/GuitarProWizard.Core/Editing/KeyswitchTool.cs:53). 12) docs/manual/guide.md:1064-1065 leaves out two reasons why Join bars is refused, a pickup bar and another clef or number of voices (src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:186). 13) docs/manual/guide.md:1262 'Insert bars after': the menu line is 'Insert bar after' (src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:387).",
+      "how_to_see": "Read each place of the guide beside the window or menu it names.",
+      "root_cause": "Labels, lists and menus changed later, and no test compares these names with the app.",
+      "fix": "Correct the thirteen places. For the list of tools (9) write a rule instead of names: 'a greyed tool says in its tooltip what it needs'. Extend EditorGuideTests: every bold setting name in the tools part of the guide is a label of a registered tool field.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B17-009",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The tooltip of Count-in in the results says one bar, but it can be two",
+      "problem": "The count-in in the results follows the Count-in length set in the Editor, which can be two bars. The guide says so. The tooltip of the button still says 'One bar of clicks'.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:1139 (tooltip 'One bar of clicks before the music, from the next Play.'). src/GuitarProWizard.App/ViewModels/MainViewModel.Practice.cs:63 (CurrentPracticeRequest) passes Editor.CountInBars, which is 1 or 2 (src/GuitarProWizard.Core/Editing/EditorTransport.cs:114). docs/manual/guide.md:109-110 is right.",
+      "how_to_see": "In the Editor choose More, Count-in length and two bars. Go back to the results, turn Count-in on and press Play: two bars of clicks sound, and the tooltip still says one.",
+      "root_cause": "The tooltip was not changed when the length became a setting.",
+      "fix": "Change the tooltip to: 'Clicks before the music, from the next Play: one or two bars, as set in the Editor under More.' No test needed.",
+      "open_task": null
+    }
+  ]
+}

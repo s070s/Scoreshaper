@@ -1,0 +1,93 @@
+{
+  "id": "H19",
+  "round": "r7",
+  "checked": [
+    "All 14 files of the list, first line to last: Loading/TempoFixer.cs, Loading/DrumKitFixer.cs, Batch/SongProcessor.WholeSong.cs, Batch/SongPlanner.cs, Building/PartFixer.cs, Building/BarPool.cs, Export/DragMidi.cs, Help/ErrorText.cs, Midi/VoiceBuilder.cs, Midi/TabPlanner.cs, Midi/MidiToAlphaTex.cs, Pitch/StringPlacer.cs, Pitch/Repitcher.cs, ViewModels/MainViewModel.RowMenu.cs",
+    "Their callers and helpers: ScoreBuilder, SoundCarrier, RepeatBlockFinder, EmptyBarFinder, RepeatWriter, BarLayout, RhythmGrid, BarInfo, MusicReader, HarmonicPitches, PitchVerifier, SongProcessor (60-620), ScoreReader, PartWriter, MidiWriter, DragSelection, OptionalContentFilter, SimileWriter, ReadFailures, ResultRowActions, ResultRow, PartPlayback, BarRules, KitMap, GetStartedList, MainViewModel.GetStarted, EditorViewModel.OpenPath",
+    "alphaTab 1.8.4 source: Note, Beat, Staff, MidiPlaybackController, RepeatGroup, and parts of MidiFileGenerator, GpifParser, GpifWriter, MusicXmlImporter, Gp3To5Importer",
+    "Real songs, all 1,162 of the input folder with small read-only Node readers: legato slides over part borders (2,476 in 306 songs), repeat ends without a start sign, notes without a string on a staff with a tuning, and the string choice of the MIDI import with a copy of VoiceBuilder and TabPlanner (4,697 guitar and bass tracks)"
+  ],
+  "already_known": [
+    "R3-D15-006",
+    "R1-C01-015",
+    "R2-B12-002",
+    "R1-C01-003",
+    "R1-C01-019",
+    "R1-C03-005",
+    "R1-C03-007",
+    "R1-C03-009",
+    "R2-B07-005",
+    "R3-D09-005",
+    "R3-U02-003",
+    "R4-E17-004",
+    "R4-E18-003",
+    "R5-F13-001",
+    "R6-U08-001",
+    "R6-U08-002"
+  ],
+  "not_checked": [
+    "Nothing was run in the app or in Guitar Pro: all results were worked out from the code, from alphaTab's source and from the song files",
+    "The string choice of the MIDI import was worked out from the written lengths of the notes in Guitar Pro songs and with a simplified copy of the time grid, because the input folder has no MIDI file; the counts are therefore near values",
+    "What the piano roll and the single Editor tools do with a note that has no string on a guitar track was followed only as far as the shared check of a changed bar",
+    "Drag into a real music program, folders without rights and lost network drives (DragMidi, ErrorText) were read in the code only",
+    "MusicXML, Capella and text tab songs, because the input folder has none"
+  ],
+  "findings": [
+    {
+      "id": "R7-H19-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A guitar track written in normal notation, without strings and frets, makes Transpose and Move to key fail for the whole song, and its bars cannot be changed in the Editor",
+      "problem": "Some Guitar Pro 6 songs have a guitar track that was written as normal notes: the track has a guitar tuning, but its notes name no string and no fret. Such a song opens and plays. When a run moves the song to another key, ScoreShaper forgets these notes, notices afterwards that they did not move, and the whole song fails with 'Pitch check failed in bar 2, track \"Electric Guitar\": expected ... but found ...'. No other key or tuning helps, and the user cannot know what to do. In the Editor any change in a bar of such a track is refused with 'Bar 2: this track has no string -1.' In the input folder 2 of 1,162 songs are like this: 'Machine Head - Is There Anybody Out There.gpx' (track Electric Guitar, all 102 notes) and 'Rings of Saturn - Harvest.gpx' (track Harmony Guitar, all 103 notes).",
+      "proof": "Read from the files: the notes of these tracks have only the properties Tone and Octave (bar 2 of the Machine Head song: Tone 11, Octave 3), no String and no Fret, while the track has the tuning 35 42 47 52 56 61. alphaTab's GpifParser.cs:2622-2631 fills Octave and Tone and leaves Note.String at -1; the staff keeps its tuning, so Staff.IsStringed is true (AlphaTab.Model/Staff.cs:65) and Note.IsStringed is false (Note.cs:81). src/GuitarProWizard.Core/Pitch/Repitcher.cs:83 (PlanStaff) decides by the staff, not by the note: src/GuitarProWizard.Core/Pitch/Repitcher.cs:99 (PlanStringedStaff) goes to src/GuitarProWizard.Core/Pitch/StringPlacer.cs:100 (BuildChains), which takes only notes with a string, and PlanPianoStaff (src/GuitarProWizard.Core/Pitch/Repitcher.cs:160), which can move such notes, is never called. src/GuitarProWizard.Core/Pitch/PitchVerifier.cs:197 (PitchOf) expects every note that is not a drum to move, so src/GuitarProWizard.Core/Batch/SongProcessor.cs:405 fails the song. Editor: src/GuitarProWizard.Core/Editing/BarRules.cs:243 (NoteProblem) refuses a string number below 1 on a staff with a tuning, and src/GuitarProWizard.Core/Editing/BarRules.cs:139 (FinishAndCheck) checks every note of a changed bar with it. Nothing after reading repairs these notes: src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:66 looks at such notes on drum tracks only. R6-G03-002 is about dead notes with fret -1 that do have a string, and R6-VG01-001 about a string number on a staff without a tuning; neither fix covers these notes. No test in tests/GuitarProWizard.Tests/Pitch/RepitchTests.cs has a guitar staff with a note without a string.",
+      "how_to_see": "Run 'Machine Head - Is There Anybody Out There.gpx' with Transpose 1 semitone up: the song fails with the pitch check sentence. Open it in the Editor, go to the track Electric Guitar, bar 2, select a note and press staccato: the change is refused with 'this track has no string -1'.",
+      "root_cause": "The program takes for granted that every note of a staff with a tuning has a string. Guitar Pro 6 also stores guitar notes by name and octave only.",
+      "fix": "When a song is read (a step in ScoreReader.Import beside DrumKitFixer), give every note without a string on a staff with a tuning a string and a fret with the same pitch, with the string choice that MIDI files use (TabPlanner, open strings with the capo; tied notes get the place of the note they hold). Add one warning that names the track, such as 'Electric Guitar: written without strings, so strings and frets were chosen for you.' A note that fits on no string stays as it is; Repitcher then moves it by name and octave as on a piano staff, and BarRules.NoteProblem leaves it alone. Tests: a guitar staff whose notes have only octave and tone gets strings with the same pitches; moved by one semitone it passes the pitch check; an edit in that bar is accepted; one note far too low for the tuning beside normal notes is moved and does not block the bar",
+      "open_task": null
+    },
+    {
+      "id": "R7-H19-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Tab made from a MIDI file or a recording puts two notes that sound together on the same string when they do not start together",
+      "problem": "A guitarist lets one note ring and plays the next ones over it, as in nearly every picked chord. When such music comes from a MIDI file, ScoreShaper writes the ringing note and the new note in two voices and looks for the strings of each voice alone. Both can then stand on the same string at the same moment, which nobody can play. Example: the clean opening of Metallica's To Live Is To Die (ver 3) has an open G string that rings while a high E is picked. The tab made from the same notes writes the G open on the third string and the E at fret 9 of that same string. Nothing says so. Worked out for the guitar and bass tracks of the input folder as if they were MIDI files: about 5,800 such notes in 433 of 1,160 songs, and about 31,600 in 574 songs when the notes marked 'let ring' are held to the end of the bar.",
+      "proof": "src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:106-127 (PlaceOnStrings) goes through the voices one after the other, starts each with its own hand place (src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:111) and gives src/GuitarProWizard.Core/Midi/TabPlanner.cs:68 (PlaceChord) only the pitches of one chord of one voice; a string that a chord of another voice still holds is not known there. src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:92 (AssignVoices) puts every chord that overlaps the one before it into another voice, so ringing notes always meet this case. Checked with a copy of these rules: To Live Is To Die (ver 3).gp4, track Acoustic Guitar, bar 1: G3 (55) from beat 3 to the end of the bar goes to string 3 fret 0, E4 (64) from the second half of beat 3 goes to string 3 fret 9; in the real tab they are on two strings. The recording side uses the same method through src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs:59. src/GuitarProWizard.Core/Editing/BarRules.cs:219 (CheckNotes) and the pitch check look at one beat at a time, so nothing notices it. R1-C03-005 is the same fault in StringPlacer (Transpose and Retune) and R2-B15-010 in the Editor's note moves; their fixes do not touch the import. The fix of R6-U08-001 (PlaceVoice) chooses the places for a whole voice, still one voice at a time. tests/GuitarProWizard.Tests/Midi/MidiImportTests.cs:44 has an overlapping high note but does not look at its string.",
+      "how_to_see": "Open a MIDI file with a guitar sound in which G3 is held for a half note and E4 starts an eighth note later. Both notes stand on the third string: 0 in one voice and 9 in the other.",
+      "root_cause": "The strings are chosen voice by voice, and no step knows which strings are still held by the other voices.",
+      "fix": "In MidiToAlphaTex.PlaceOnStrings go through the chords of all voices in the order of their start and give the string choice the strings that a chord of another voice still holds at that time; such a string costs more than any fret, but less than leaving a note out, so no note is lost. Build it into PlaceVoice of R6-U08-001: the held strings are one more input for each chord, and the voice with more notes is placed first. When a chord cannot avoid a held string, end the ringing note where the new one starts, as on a real string. Tests in MidiImportTests: G3 held under E4 gives two strings; a picked C major chord whose notes all ring gives one string for each note; two voices without overlap give the same places as today; a chord that needs the held string is written and the ringing note ends there",
+      "open_task": null
+    },
+    {
+      "id": "R7-H19-003",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When a chord of a MIDI file has more notes than the guitar has strings, the message says the left-out notes are 'outside 6 strings and 24 frets'",
+      "problem": "A MIDI guitar or bass track can hold chords that no guitar can play, for example seven notes at once or three high notes on a bass. ScoreShaper leaves out what does not fit and says '1 note could not be written (outside 6 strings and 24 frets)'. The note is not too high and not too low: each note alone would fit, there is only no free string left. The user looks for a wrong octave that is not there.",
+      "proof": "src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:92 (DescribeLimit) knows one sentence for every fretted track. src/GuitarProWizard.Core/Midi/TabPlanner.cs:130 (ChordSearch.Run) also leaves a note out when every string that could play it is taken by another note of the chord. Example: E2 A2 D3 G3 B3 E4 G4 on six strings leaves one note out, although each of them lies on the neck. In the input folder, taken as MIDI files, this is the reason for about 145 left-out notes in 25 songs, for example 'After Forever - Energize Me.gp5', track Electro Synth, bar 10: B3 E4 G4 on a four-string bass, where the E alone would be fret 21. README.md:140 names both reasons ('too high, or more notes than strings'), the program only one. The only test of this sentence is for drums: tests/GuitarProWizard.Tests/Midi/MidiImportTests.cs:60.",
+      "how_to_see": "Open a MIDI file with a guitar sound and a chord of seven notes from E2 to G4. The song's warning says that one note is outside 6 strings and 24 frets.",
+      "root_cause": "Two reasons for leaving a note out share one sentence.",
+      "fix": "In PlaceOnStrings count apart the notes that lie on the neck (from the lowest open string to the highest fret of the highest string) and the ones that do not. For the first say 'N notes had no free string in their chord and were left out of bar 10', for the second keep today's sentence; when a track has both, give both. Tests in MidiImportTests: a chord of seven notes gives the new sentence, a note above the last fret gives the old one",
+      "open_task": null
+    },
+    {
+      "id": "R7-H19-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Get started list ticks 'Open a part in the Editor' although nothing was opened",
+      "problem": "The Get started list says that each step ticks itself when you do it. When another song with unsaved changes is open and you answer Cancel to the question about saving, or when the file cannot be read, the part does not open, but the step is ticked and counted all the same. A song row ticks it too, although it opens the original song and not a part.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:71-72 (OpenInEditor) calls OpenSongInEditorArea and then MarkStarted in every case. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1158 (OpenPath) returns without opening when ConfirmLeave says no, and reads the file later in the background, so the caller cannot know the result. src/GuitarProWizard.Core/Batch/GetStartedList.cs:17 says 'A step is ticked when the real action happens', and docs/manual/guide.md:116 'each step ticks itself when you do it'. The other steps wait for the real action, for example the finished run in src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs:89. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1156 already has a whenShown action that runs only after the song showed.",
+      "how_to_see": "With fresh settings run a song, change another song in the Editor without saving, go back to Start, right-click a part, Open in the Editor, and answer Cancel. After the results are cleared the list shows the step as done.",
+      "root_cause": "The step is recorded when the command starts, not when the song has opened.",
+      "fix": "Give OpenSongInEditorArea an optional action, pass it on to the whenShown action of EditorViewModel.OpenPath, and tick the step there; tick it for a part row only, or name the step 'Open a song or part in the Editor'. Test: the step stays open after a refused leave and after a file that cannot be read, and is ticked once the song has shown",
+      "open_task": null
+    }
+  ]
+}

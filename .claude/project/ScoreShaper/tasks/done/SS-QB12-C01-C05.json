@@ -1,0 +1,351 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C01-C05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1475972032727,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T02:56:28Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "837be8db",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:42:55Z",
+      "updated_at": "2026-12-27T03:29:15Z",
+      "completed_at": "2026-12-27T03:29:15Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "837be8db"
+  },
+  "task": {
+    "title": "Fix R12-N04-006 + R12-N04-008 + R12-N04-011: 'Tuning: Eb Ab Db Gb Bb Eb' or 'Capo 2' at the top of a text tab is counted as an ignored line like any other, so…",
+    "objective": "R12-N04-006: Let TextTabResult also carry the first ignored line that holds the word 'tuning', 'tuned' or 'capo' and does not hold 'standard', 'no capo' or 'capo: none', at any place in the file, and let TextTabNotice add: 'The line \"Capo 2\" was not used: set the tuning and the capo in the Track menu, with Keep the frets.' (the line cut after 60 characters). Keep the frets matters, because in a text tab the frets are right and the pitch is not. Nothing is set by itself. Tests: a tuning line, a capo line, both, 'Standard tuning' and a file without one; the count of ignored lines stays the same. Say it in docs/manual/guide.md:686. R12-N04-008: In AlphaTexOf, when the most common bar length has a signature above 32 beats, throw the usual sentence: 'The bars of this tab are too long (33 eighths). Put bar lines | into the rows. Nothing was opened.' Tests: rows of 100 columns give this sentence, rows of 97 and 103 columns open. R12-N04-011: Let HasTextEnding also accept .tab, .btab and .crd, and add them to the filter of Dialogs.PickSongFile and to docs/manual/guide.md:268 and :686. Writing stays .txt. A .tab file that is no text (Finale and TablEdit files have other endings, but any file can have this name) gives 'There is no tab in this file.' as today. Tests: the same tab as .txt, .tab and .TAB opens with the same notes; a .tab file of random bytes opens nothing.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-N04-006, R12-N04-008, R12-N04-011)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/TextTabReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSongs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ReadFailures.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-N04-006 (low, ux): Tabs from the web mostly give a lower tuning or a capo in a line at the top and still write e B G D A E in front of the strings. ScoreShaper ignores all lines outside the tab, as decided, and tells only their number. A song tuned down half a tone then opens half a tone too high, and one with a capo too low. The person sees '2 other lines of the text were ignored' and cannot know that one of them decided the pitch. Fix: Let TextTabResult also carry the first ignored line that holds the word 'tuning', 'tuned' or 'capo' and does not hold 'standard', 'no capo' or 'capo: none', at any place in the file, and let TextTabNotice add: 'The line \"Capo 2\" was not used: set the tuning and the capo in the Track menu, with Keep the frets.' (the line cut after 60 characters). Keep the frets matters, because in a text tab the frets are right and the pitch is not. Nothing is set by itself. Tests: a tuning line, a capo line, both, 'Standard tuning' and a file without one; the count of ignored lines stays the same. Say it in docs/manual/guide.md:686."
+      },
+      {
+        "id": "FR-002",
+        "description": "R12-N04-008 (low, functional): Some riffs are written as one long row without bar lines. When most rows have 99 to 101 characters between their first and last bar line, or another width above that which gives an odd number of eighths, nothing opens. The message says that the file is not a song file and looks like plain text. It does not say that only bar lines are missing. Fix: In AlphaTexOf, when the most common bar length has a signature above 32 beats, throw the usual sentence: 'The bars of this tab are too long (33 eighths). Put bar lines | into the rows. Nothing was opened.' Tests: rows of 100 columns give this sentence, rows of 97 and 103 columns open."
+      },
+      {
+        "id": "FR-003",
+        "description": "R12-N04-011 (low, ux): Text tabs often have the ending .tab, .btab or .crd: the old tab archives used them, and to my knowledge TuxGuitar writes its text tabs as .tab. Dropped on the Editor, such a file gives 'That file is not a song ScoreShaper can read.' Chosen in the file window with 'All files' it gives 'This is not a Guitar Pro, MIDI or MusicXML file (it looks like plain text). Check that it is a song file.' Neither sentence is right, because the app reads this very text once its name ends in .txt. Fix: Let HasTextEnding also accept .tab, .btab and .crd, and add them to the filter of Dialogs.PickSongFile and to docs/manual/guide.md:268 and :686. Writing stays .txt. A .tab file that is no text (Finale and TablEdit files have other endings, but any file can have this name) gives 'There is no tab in this file.' as today. Tests: the same tab as .txt, .tab and .TAB opens with the same notes; a .tab file of random bytes opens nothing."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-N04-006: Let TextTabResult also carry the first ignored line that holds the word 'tuning', 'tuned' or 'capo' and does not hold 'standard', 'no capo' or 'capo: none', at any place in the file, and let TextTabNotice add: 'The line \"Capo 2\" was not used: set the tuning and the capo in the Track menu, with Keep the frets.' (the line cut after 60 characters). Keep the frets matters, because in a text tab the frets are right and the pitch is not. Nothing is set by itself. Tests: a tuning line, a capo line, both, 'Standard tuning' and a file without one; the count of ignored lines stays the same. Say it in docs/manual/guide.md:686. R12-N04-008: In AlphaTexOf, when the most common bar length has a signature above 32 beats, throw the usual sentence: 'The bars of this tab are too long (33 eighths). Put bar lines | into the rows. Nothing was opened.' Tests: rows of 100 columns give this sentence, rows of 97 and 103 columns open. R12-N04-011: Let HasTextEnding also accept .tab, .btab and .crd, and add them to the filter of Dialogs.PickSongFile and to docs/manual/guide.md:268 and :686. Writing stays .txt. A .tab file that is no text (Finale and TablEdit files have other endings, but any file can have this name) gives 'There is no tab in this file.' as today. Tests: the same tab as .txt, .tab and .TAB opens with the same notes; a .tab file of random bytes opens nothing."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R12-N04-006: The notice treats every ignored line alike.",
+      "Root cause R12-N04-008: The bar length read from the width has no upper limit, and the library's refusal is told as if the file were no song.",
+      "Root cause R12-N04-011: The text tab reader is chosen by one file ending only, and the refusals do not know that it exists.",
+      "Proof R12-N04-006: src/GuitarProWizard.Core/Loading/TextTabReader.cs:125 (FindBlocks) only counts the other lines, TextTabResult (:12) has no room for more, and src/GuitarProWizard.Core/Editing/EditorSongs.cs:139 (TextTabNotice) makes 'N other lines of the text were ignored.' TuningOf (:390) takes the letters. Worked through with the two lines above a six-line tab e B G D A E: tuning 64 59 55 50 45 40, no capo, IgnoredLines 2. The owner decisions E4-0278 (other lines ignored, with a count) and E4-0283 (tuning from the letters, else standard) stay as they are; missing is only the word to the person.",
+      "Proof R12-N04-008: src/GuitarProWizard.Core/Loading/TextTabReader.cs:181 gives a bar of 99 to 101 columns 33 eighths; :387 (SignatureOf) writes an odd number as '\\ts 33 8'. alphaTab allows 1 to 32 beats (AlphaTex1LanguageHandler.cs:594, error AT211), and AlphaTexImporter.ReadScore throws when there are such errors (AlphaTexImporter.cs:89). Read (:88) catches InvalidDataException only, so src/GuitarProWizard.Core/Editing/EditorSongs.cs:128 answers with ReadFailures.Describe, which ends at src/GuitarProWizard.Core/Loading/ReadFailures.cs:137 in NotASong(' (it looks like plain text)'). Even numbers of eighths fail from 66 on, which is a row of about 200 columns. Widths of 102 to 104 columns (34 eighths, 17/4) open.",
+      "Proof R12-N04-011: src/GuitarProWizard.Core/Loading/TextTabReader.cs:70 (HasTextEnding) knows .txt only. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1228 (OpenDropped) then falls through to NotASong (:35). src/GuitarProWizard.App/Dialogs.cs:48 (PickSongFile) offers 'All files (*.*)'; src/GuitarProWizard.Core/Editing/EditorSongs.cs:112 sends such a file to SongProcessor.ReadScore instead of the text tab reader, and the failure ends at src/GuitarProWizard.Core/Loading/ReadFailures.cs:137, whose list of kinds leaves out text tabs. The owner decision E4-0280 names .txt.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R12-N04-006: (R13-P21-005; goes before the plan where the two differ) Say nothing about a tuning line when the song has that tuning already, pass over it, and take the next line that holds one of the words. A tuning line needs no word (a) when it holds the note names of the strings of the first track, in either direction: take spaces, commas, dashes and octave numbers out of the line and look, without upper and lower case, for the names of the strings in a row, written with sharps or with flats (EADGBE, EBGDAE, EbAbDbGbBbEb); or (b) when the letters in front of the strings gave the first track a tuning other than the standard one. A line that also holds a capo other than none is always named. Tests in addition: Tuning: E A D G B E and Tuning: EADGBE above a tab with and without letters give no sentence; Tuning: Drop D above rows with the letters e B G D A D gives none; Tuning: Drop D above rows without letters gives the sentence; Tuning: E A D G B E, Capo 2 gives it; Tuning: E A D G B E with Capo 2 on the next line gives the sentence with the line Capo 2."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R12-N04-006 no longer happens. How to see it: Open a text tab with 'Tuning: half step down' above it. The notice speaks of the rhythm and of one ignored line, not of the tuning. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R12-N04-008 no longer happens. How to see it: Open a .txt file with six lines, each a letter, |, 100 dashes with a fret in them, and |. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R12-N04-011 no longer happens. How to see it: Rename a text tab to song.tab and drop it on the Editor. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TextTabReaderTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

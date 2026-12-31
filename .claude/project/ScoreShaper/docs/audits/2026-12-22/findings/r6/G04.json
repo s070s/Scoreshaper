@@ -1,0 +1,101 @@
+{
+  "id": "G04",
+  "round": "r6",
+  "checked": [
+    "Typed frets (NoteEntry pending, typedString, rhythmBeats, IsInsertMode, IsRhythmMode, Length): second digit after an arrow key, another track, another voice, an undo, a click, the end of the song, a new bar",
+    "Undo and redo (EditHistory undoList, redoList, savedSteps, savedLastCommand, outsideKeys, places, LastMovedPlace, SongRevision, ChangeKeepsPlaying): edit, refused edit, withdraw, joined steps, save, saved then undone",
+    "Tool windows (ToolTrial heldRedo, shownSteps, Shown, KeptResult, TrialOriginal; ToolRunner lastChosen, ShowsChange, nextRunStart, nextRunFocusKey): OK, OK with other settings, refused OK, Cancel, question answered with No",
+    "Playing (EditorTransport origin, IsPlaying, IsFollowPaused, PlaysSelection, PlayedTimeSelection, playFrom, playedBars, Highlight, countInAtFullVolume; EditorViewModel trainer, shownTrainerSpeed, lastPlayStart): pause, stop, end of song, edit, undo, moved cursor, changed setting, another song",
+    "The loop (EditorScreen.Loop, isLoopBandFocused, activeLoop of the practice strip): bars inserted or deleted, tool window cancelled, another song, Esc",
+    "Selection (mode, anchor, lastInversion), cursor (Track, ActiveVoice, staff kind, at the end), mouse drag states, level drag of the mixer, extras drag, lane and splitter drags, ruler drag, roll gestures with capture lost or Esc",
+    "Shown tracks, known tracks, parts, track colours, mute and solo, own levels: add, delete, move, merge and split of tracks, undo, redo, cancelled tool window",
+    "Piano roll (mustGuessKey, isScaleViewStale, fold, zoom, tool, stamp settings, stampCancelled, vibrato, curve draft, editNotice, time selection): another song, another track, roll hidden and shown",
+    "Note entry by keys (RollStepEntry nextTick, RollMidiStepEntry chord and held keys, RollComputerKeyboard held keys and octave, isHeldChordShown): moved cursor, undo, song change, unplugged keyboard, roll hidden",
+    "Recording (isStartingRecording, RollTakeRecorder, RollRecordingSession target and clock): no notes, stop, device lost, track moved or deleted while recording, second start",
+    "Added audio file (backingEntry, backingData, isNew, running read): play during the read, changed start time, Save as, missing file, other speakers",
+    "Sound (SampledSound sampled, loadedKey, failedKey, loading; SwitchedOutput; SongPlayer playRequest; MidiInputHub; WindowsMidiOutput held slots): failure, other bank, Windows' sound, closed app",
+    "Opening, saving and closing songs (openings, IsOpening, keys and Clipboard, saveNoticeFolder, HasUnsavedChanges, backups, closeWhenStopped, WasLeft): Cancel, error, second open, close during a run, Windows shutdown",
+    "Start area (IsRunning, IsStopping, IsWatching, waitingSongs, keptWaitingRows, movedKeyChoices, lastFiles, resultsSettings, resultsSaveFolder, resultsStartedUtc, ResultsAreStale, openSongs, partsOfSongs): Preview, Process, Move chosen songs, watch, Delete results and its Undo, stop, failed run",
+    "Dragging out of the results (selectedRows, preparedList, preparedFor, dragNotice, dragLock): changed gap, changed song file, changed settings, changed save folder, new results",
+    "Preview strip (build, switchPending, isDragging, isKeyHeld, shownSeconds), Audio area job and result state, song counting key, SongLookups keys and stoppedKey",
+    "Windows: Tuner (heardHertz, problemHeard, microphoneProblem, quietShows, isLoading), Tuning (isRefreshing, typed boxes), Details (scrollQueued), App (isShowingProblem), window place store, Chord library, Chord box, Add track, Parts, Tempo changes, Song check, full screen and compact page flags",
+    "Command fields used again by Undo and Redo: random numbers of Randomize, wasChosen of bar numbers and bars per line, wasDouble, wasPickup, isSplit of Strum, lastBar and insertedBars of Repeat selected",
+    "Static holders: ScaleCatalog.customScales, RollBendLimits.OfTrack, RollCopiedCurve.Held, the preset stores"
+  ],
+  "already_known": [
+    "R1-C08-013", "R1-C12-002", "R1-C12-017", "R1-C13-004", "R1-C13-006", "R1-C17-001", "R1-C17-003", "R1-C17-016", "R1-C18-002", "R1-C18-003", "R1-C02-012", "R1-VC13-003",
+    "R2-B02-004", "R2-B08-004", "R2-B08-007", "R2-B18-001", "R2-U04-005", "R2-U06-001", "R3-D08-001", "R3-D08-002", "R3-D17-001", "R4-E04-004", "R4-E22-001", "R4-E22-002",
+    "R4-U04-001", "R5-F10-006", "R5-F11-001", "R5-F11-002", "R5-F12-002", "R5-F15-003"
+  ],
+  "not_checked": [
+    "Kit map, My scales and Scale finder windows: only their opening and closing, not every field",
+    "Everything that needs the running app (lost mouse capture in the middle of a press, Windows shutdown order)"
+  ],
+  "findings": [
+    {
+      "id": "R6-G04-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A fret typed quickly after moving to another track, voice or staff line is joined with the fret before it, and the first note disappears",
+      "problem": "Two digits typed within one second make one two-digit fret. The app forgets to check that you are still on the same note. Type 1, go to the next track with Ctrl+Down and type 2 within the second: the 1 is taken away from the first track and the second track gets fret 12 instead of 2. The same happens when you change the voice between the digits. On the notes staff it also happens inside one chord: type 1, go up a few lines and type 3, and the chord gets one note at fret 13 instead of the two notes. No message says so, and Undo does not bring the first note back.",
+      "proof": "src/GuitarProWizard.Core/Editing/NoteEntry.cs:193 (PendingFret) remembers fret, string, undo steps, bar, beat, end and time, but no track, no voice and no staff line. src/GuitarProWizard.Core/Editing/NoteEntry.cs:347-354 (CanJoin) compares only these, and with checksString false (a digit on the staff, src/GuitarProWizard.Core/Editing/NoteEntry.cs:211) not even the string. Nothing clears the pending fret when the cursor moves: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:87 (Ctrl+Down) and :34 (voice keys) and src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:179 (MoveCursor) only touch the cursor, and src/GuitarProWizard.Core/Editing/EditorCursor.cs:326 (GoToTrack) keeps bar, beat and string. Worked through: track 1, bar 1, beat 1, string 6, digit 1: one undo step, pending (1, string 6, steps 1, bar 0, beat 0). Ctrl+Down: track 2, the same bar, beat and string, still 1 undo step. Digit 2 after 0.6 s: CanJoin is true, src/GuitarProWizard.Core/Editing/NoteEntry.cs:357-365 (TakeBack) undoes the entry in track 1, and line 225 writes fret 12 at the cursor in track 2. src/GuitarProWizard.Core/Editing/EditHistory.cs:96 then clears the redo list, so the 1 cannot be fetched back. On the staff Up (src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:114) changes only the cursor's pitch, which is not compared either. The guide promises the join only 'on the same note' (docs/manual/guide.md:393) and that Up and Down on the staff go to another line (docs/manual/guide.md:396). tests/GuitarProWizard.Tests/Editing/NoteEntryTests.cs has tests for the time, the string and the highest fret, none for another track, voice or staff line. R5-F09-001 (a held digit repeats) is another cause.",
+      "how_to_see": "Song with two guitar tracks, cursor in the tab of track 1. Type 1, press Ctrl+Down, type 2, all within one second: track 1 is empty again and track 2 shows 12. On the notes staff: type 1, press Up twice, type 3 quickly: one note at fret 13.",
+      "root_cause": "The memory of the first digit does not say which track, voice and staff line it belongs to.",
+      "fix": "Add track, voice index, staff kind and, for a digit on the staff, the cursor's pitch to PendingFret, fill them in TypeFret after the entry and compare them in CanJoin. Tests in NoteEntryTests on the injected clock: 1, next track, 2 gives fret 1 in the first track and fret 2 in the second; the same with voice 2; on the staff 1, two lines up, 3 gives two notes; 1 then 2 without a move still gives 12."
+    },
+    {
+      "id": "R6-G04-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Dragging a selected result into a music program can hand over the old music after the song was changed and saved in the Editor",
+      "problem": "When you select a row in the results, the app already makes its MIDI file so that dragging starts at once. If you then open that song from the row, change it in the Editor, save it, go back and drag the row, which is still selected, your music program gets the MIDI from before the change. The same goes for a part that was saved only as a Guitar Pro file, and for Copy as MIDI. Nothing says that the music is old. Only selecting another row and coming back makes it right.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs:51-66 (SetSelectedRows) prepares the list 150 ms after the selection, and src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs:96-99 (GetDragList) returns that list for as long as the selection is the same object. The list is thrown away only by a changed selection (src/GuitarProWizard.App/MainWindow.xaml.cs:819) and by a changed gap setting (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:413). The code that compares dates and makes the MIDI new after a change, src/GuitarProWizard.Core/Export/DragSelection.cs:144 (IsNotOlderThanSongAndRun) for a song and src/GuitarProWizard.Core/Export/DragMidi.cs:156 (TryMakeMidi) for a part, runs only while the list is made, so it is never reached. The way there is offered by the row itself: Enter and 'Open in the Editor' (src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:66) open the original song for a song row and the part for a part row. Saving in the Editor does not touch the results, and going back to the Start area does not change the table's selection. The drag (src/GuitarProWizard.App/MainWindow.xaml.cs:878) and Copy as MIDI (src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs:167) both take the list. A file that was deleted meanwhile is handed over the same way, although the guide says such a row is left out with a line that says why (docs/manual/guide.md:118). R1-C17-004 and R4-U02-002 change what is prepared, not when it is out of date.",
+      "how_to_see": "Process a song, click its song row, wait a second. Press Enter, change the first notes in the Editor, press Ctrl+S, go back with Ctrl+1 and drag the row (still selected) into a folder: the file has the old notes. Click another row and the first one again, drag again: the new notes.",
+      "root_cause": "The prepared list is kept by selection only; whether the files behind it changed is asked once, when it is made.",
+      "fix": "In GetDragList check before the prepared list is used. Give DragList the source file and its write time for each path (the song or the part's Guitar Pro file, set in DragSelection.Collect and DragMidi) and a method StillFits() that compares the write times and that every path exists; when it says no, make the list again as today for an unprepared selection. Making the list again is quick when nothing changed, because the date checks use the files that are there. Test in DragSelectionTests: Collect, write the song again with a newer time, StillFits is false and a new Collect gives the new music; the same for a part saved only as Guitar Pro; a deleted file; unchanged files give true."
+    },
+    {
+      "id": "R6-G04-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After 'Move chosen songs' with changed settings, dragging a song of the first run gives music made with the new settings, and parts can refuse to be dragged",
+      "problem": "A run leaves some songs waiting for a key. You change a setting, for example the target key or the save folder, then pick the keys and press Move chosen songs. Only those songs are made again; the others stay in the table as they were. But when you now drag a song row of the first run, its whole-song MIDI is made with the new settings, so it is in another key than its parts in the same table. An older drag file of that song, which your music project may be using, is written over with it. When the save folder was changed, parts of the first run that exist only as Guitar Pro files cannot be dragged any more: the app says the file is not inside the save folder.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:687-689 (RunBatchAsync) replaces resultsSaveFolder, resultsSettings and resultsStartedUtc at every run, also for a run of only some songs (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:621, MoveChosenSongsAsync). src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:858-866 (MergeWithLastRun) keeps the rows of the other songs from the earlier run, and line 898 marks the whole table as up to date. A drag builds one job for all rows (src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs:112, NewDragJob). src/GuitarProWizard.Core/Export/DragSelection.cs:109 (TryGetWholeSong) makes the song with job.Settings; src/GuitarProWizard.Core/Export/DragSelection.cs:151-152 compares with the start of the newer run, so a file made before does not count and line 132 writes over it. For a part, src/GuitarProWizard.Core/Export/DragMidi.cs:142-146 (TryMakeMidi) asks for the present job's save folder and refuses a file in the earlier one. The guide promises 'the changes of the run' for a song row (docs/manual/guide.md:118). R4-E04-004 covers only another songs folder and leaves other changed settings allowed.",
+      "how_to_see": "Process a folder with 'Move to key' C where one song waits for its key. Change the key to D, pick the waiting song's key, press Move chosen songs. Drag the song row of a song from the first run: its MIDI is in D, its parts in the table are in C.",
+      "root_cause": "The settings, save folder and start time of the run are kept once for the whole table, but the table can hold rows of two runs.",
+      "fix": "Keep the DragJob with the songs it made: when a run starts, make one job and store it on each FileReport (or in a dictionary by song path) that this run returns; MergeWithLastRun then keeps the old songs with their old job. DragRow carries its job, and DragSelection.AddSong and DragMidi.FindReason use it; the joined file of several parts goes to the save folder of its first part. Test in DragSelectionTests: two rows with different jobs, each whole song has the changes of its own run; a part from the earlier save folder can still be dragged."
+    },
+    {
+      "id": "R6-G04-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a note is changed in the piano roll, or Undo is used, while the song plays, Stop no longer goes back to where you pressed Play",
+      "problem": "Stop is meant to take you back to the place where playing began. Press Play at bar 1, listen, and correct a note in the piano roll in bar 9 while the music goes on. The sound starts again by itself at that place, as it should. When you then press Stop, you land in bar 9 and not in bar 1, so you must look for your starting place again after every correction. When you change a setting or click another bar while the song plays, the starting place is kept.",
+      "proof": "The promise: docs/manual/guide.md:1209-1210. src/GuitarProWizard.Core/Editing/EditorTransport.cs:179 (Begin) and :290 (BeginTicks) keep the starting place only while IsPlaying is true ('origin = IsPlaying ? origin : cursor.Position'). An edit ends the playing first, and only then src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:193-199 (PlayAgainIfWasPlaying) calls Play when IsPlaying is false, so line 179 takes the cursor's place of that moment, which followed the music (src/GuitarProWizard.Core/Editing/EditorTransport.cs:445, Tick). src/GuitarProWizard.Core/Editing/EditorTransport.cs:421-428 (Stop) then goes there. It happens after every note, velocity and tempo change of the roll (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:170, :215, :233), curve edits (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRollCurve.cs:31) and Undo and Redo (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:885, :1006, :1014). A changed setting goes through RestartIfPlaying (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2458), which plays again while IsPlaying is still true and so keeps the place. tests/GuitarProWizard.Tests/Editing/EditorTransportTests.cs:260 pins that a play the person starts after a pause has its own starting place; no test covers the restart after an edit. R4-E22-002 is about the stretch that is lost in the same method; its fix does not name the starting place.",
+      "how_to_see": "Open the piano roll (F3), cursor in bar 1, press Space. In bar 9 move a note. The music goes on. Press Shift+Space: the cursor is in bar 9 or later, not in bar 1.",
+      "root_cause": "The automatic restart after an edit looks to the transport like a new play the person started.",
+      "fix": "Let Begin and BeginTicks take a flag 'continues' that keeps an existing origin even when IsPlaying is false, and let PlayAgainIfWasPlaying pass it. Build it together with R4-E22-002, which changes the same call. When the kept place no longer exists after the edit, Stop leaves the cursor where it is, as today. Test in EditorTransportTests: Begin in bar 2, tick on, an edit through the screen, Begin with the flag, Stop: the cursor is in bar 2 again; the existing test with a pause stays as it is."
+    },
+    {
+      "id": "R6-G04-005",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a click on the loop band, Esc removes the loop also much later, when you meant to clear a selection",
+      "problem": "You can click the coloured loop band above the music and press Esc to take the loop away. The app keeps this in mind until the next mouse click in the music. If you click the band and then work on with the keyboard, moving with the arrow keys, typing notes or selecting with Shift and the arrows, the next Esc removes the loop instead of clearing the selection. The selection stays, no message says what happened, and Undo does not bring the loop back.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1809-1811 (FocusLoopBandAt) sets isLoopBandFocused on a click on the band and clears it only on another click in the music; the other places are a new song (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1426) and a loop that is gone (line 1720). A key press never clears it: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:839-844 (PressKey) looks at it first, calls ClearTheLoop and returns before the selection is cleared, and all other keys go on to line 859 without touching the mark. src/GuitarProWizard.Core/Editing/EditorScreen.cs:665-674 (ClearTheLoop) is no undo step. The guide describes the two steps one directly after the other: 'Click the band, then press Esc' (docs/manual/guide.md:1215), and Esc clears the selection (docs/manual/guide.md:538).",
+      "how_to_see": "Loop these bars for bars 1 to 4, click the band, press Right a few times, select with Shift+Right, press Esc: the band is gone and the notes are still selected.",
+      "root_cause": "The mark 'the band has the focus' ends only with the mouse, although the keyboard goes back to the music with the next key.",
+      "fix": "In PressKey clear isLoopBandFocused (and rebuild the overlay when it was set) for every key other than Esc that the music handles, so the band is chosen only until the next action. Put the rule into a small Core function (does this action keep the band's focus) with a test: Esc directly after the click clears the loop; after an arrow key, a typed fret or Shift+Right it clears the selection and the loop stays."
+    }
+  ]
+}

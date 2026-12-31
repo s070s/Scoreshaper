@@ -1,0 +1,338 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C07-B07",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.8208028393333,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T11:17:13Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "8afa0c47",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:42Z",
+      "updated_at": "2026-12-25T12:43:21Z",
+      "completed_at": "2026-12-25T12:43:21Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "8afa0c47"
+  },
+  "task": {
+    "title": "Fix R1-C07-010 + R2-B18-003: A harmonic on fret 3, 4 or 9, or a high pinch harmonic, cannot be taken off with the Harmonic window or with Natural harmonic",
+    "objective": "R1-C07-010: In KeepFret return the note's own fret with no harmonic when a harmonic is taken off, in HarmonicCommand and in RollMarkCommand (better: one shared method for both), so the mark goes and the note keeps its fret, as Clear techniques does. Tests: natural harmonic on fret 4 set and taken off again with each tool gives a plain fret 4; a pinch harmonic on fret 15 with None becomes a plain fret 15. R2-B18-003: Make taking off leave the fret where it is, as Clear techniques and Guitar Pro do: in one shared method for RollMarkCommand and HarmonicCommand return the note's own fret with no harmonic for None. This takes the place of the fix of R1-C07-010 (own fret only when the high fret does not fit), so do both in one task. Two tests pin the present way and change with it: tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollTechniqueTests.cs:96-112 and tests/GuitarProWizard.Tests/Editing/Stage2/HarmonicDialogTests.cs (None_TakesAHarmonicOff_AndPutsThePlainFretBack); both expect fret 19 back from fret 7. Add on and off for frets 5, 7 and 12 and for an artificial harmonic on fret 5: each ends on its first fret. The way back from 7 to 19 is then Undo's work.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C07-010, R2-B18-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HarmonicCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMarkCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/HarmonicPitches.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SkipRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollTechniqueTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/HarmonicDialogTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C07-010 (medium, functional): Taking a harmonic off keeps the sounding pitch by moving the note to a higher fret. A natural harmonic on fret 4 sounds 28 frets above the open string, and a pinch harmonic on fret 15 sounds as fret 27. Those frets do not exist, so the note is skipped and the harmonic stays. The app sets the natural harmonic on fret 4 without a word, but the same line, which should turn it on or off, then refuses to take it off. The message explains where harmonics ring, which has nothing to do with taking one off. Clear techniques does take it off. Fix: In KeepFret return the note's own fret with no harmonic when a harmonic is taken off, in HarmonicCommand and in RollMarkCommand (better: one shared method for both), so the mark goes and the note keeps its fret, as Clear techniques does. Tests: natural harmonic on fret 4 set and taken off again with each tool gives a plain fret 4; a pinch harmonic on fret 15 with None becomes a plain fret 15."
+      },
+      {
+        "id": "FR-002",
+        "description": "R2-B18-003 (medium, functional): Natural harmonic is one line that turns the mark on and off. Turned on for a plain note on fret 5, it leaves the fret and the note sounds higher. Turned off again, it keeps that higher sound and moves the note to fret 24. So trying the mark and taking it off leaves a note two octaves above the open string, at a place nobody would play, and nothing is said. Fret 7 ends on 19. An artificial, pinch or tapped harmonic put on fret 5 and taken off with No harmonic ends on fret 17. Harmonics that were in the opened song on fret 5 or 7 do the same with Natural harmonic and with None in the Harmonic window. Fix: Make taking off leave the fret where it is, as Clear techniques and Guitar Pro do: in one shared method for RollMarkCommand and HarmonicCommand return the note's own fret with no harmonic for None. This takes the place of the fix of R1-C07-010 (own fret only when the high fret does not fit), so do both in one task. Two tests pin the present way and change with it: tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollTechniqueTests.cs:96-112 and tests/GuitarProWizard.Tests/Editing/Stage2/HarmonicDialogTests.cs (None_TakesAHarmonicOff_AndPutsThePlainFretBack); both expect fret 19 back from fret 7. Add on and off for frets 5, 7 and 12 and for an artificial harmonic on fret 5: each ends on its first fret. The way back from 7 to 19 is then Undo's work."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C07-010: In KeepFret return the note's own fret with no harmonic when a harmonic is taken off, in HarmonicCommand and in RollMarkCommand (better: one shared method for both), so the mark goes and the note keeps its fret, as Clear techniques does. Tests: natural harmonic on fret 4 set and taken off again with each tool gives a plain fret 4; a pinch harmonic on fret 15 with None becomes a plain fret 15. R2-B18-003: Make taking off leave the fret where it is, as Clear techniques and Guitar Pro do: in one shared method for RollMarkCommand and HarmonicCommand return the note's own fret with no harmonic for None. This takes the place of the fix of R1-C07-010 (own fret only when the high fret does not fit), so do both in one task. Two tests pin the present way and change with it: tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollTechniqueTests.cs:96-112 and tests/GuitarProWizard.Tests/Editing/Stage2/HarmonicDialogTests.cs (None_TakesAHarmonicOff_AndPutsThePlainFretBack); both expect fret 19 back from fret 7. Add on and off for frets 5, 7 and 12 and for an artificial harmonic on fret 5: each ends on its first fret. The way back from 7 to 19 is then Undo's work."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R1-C07-010: Taking off has no way out when the pitch cannot be kept.",
+      "Root cause R2-B18-003: Since harmonics may be set on the note's own fret, turning on no longer always keeps the pitch, but turning off still does, so the two are not each other's opposite.",
+      "Proof R1-C07-010: src/GuitarProWizard.Core/Editing/HarmonicCommand.cs:71 (PlaceOf): for None the new fret is the fret plus the height of the harmonic; when StaffPitch.FretFits says no (line 91; the limit is 24 less the capo, src/GuitarProWizard.Core/Editing/BarRules.cs:175) it asks KeepFret, which returns null for None (lines 98 to 103), so the beat is skipped with SkipReason.NoHarmonicPlace. The roll's harmonic tools, which are the lines Natural harmonic and Other harmonics of the Technique menu, have a copy of the same code: src/GuitarProWizard.Core/Editing/PianoRoll/RollMarkCommand.cs:182 (HarmonicPlaceOf) and its KeepFret, null when turning off. Heights from src/GuitarProWizard.Core/Pitch/HarmonicPitches.cs:21 (Above): fret 3 gives 31, frets 4 and 9 give 28, all above 24. HarmonicOnFifthFretTests sets natural harmonics on frets 3, 4 and 9 and never takes them off. The message text in src/GuitarProWizard.Core/Editing/SkipRules.cs:223 is about setting a harmonic.",
+      "Proof R2-B18-003: Turning on: src/GuitarProWizard.Core/Editing/PianoRoll/RollMarkCommand.cs:189 finds no place for a note that sounds 5 above the open string (only 12, 19, 24 and 28 are in src/GuitarProWizard.Core/Pitch/HarmonicPitches.cs:12-18), so KeepFret (:202-217) sets the harmonic on fret 5. Turning off: :186 adds the height of the harmonic (5 + 19 = 24 semitones above the open string), :193 takes that number as the plain fret, and :195 accepts it because StaffPitch.FretFits allows frets up to 24. The score's Harmonic window has the same lines: src/GuitarProWizard.Core/Editing/HarmonicCommand.cs:74-79 and :91. R1-C07-010 is the same place for frets 3, 4 and 9, where the result is above fret 24 and the mark cannot be taken off at all; its fix returns the note's own fret only when the high fret does not fit, so frets 5 and 7 and the octave harmonics would still jump. The only test of on and off (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollTechniqueTests.cs:96-112) starts on fret 19, where both ways agree.",
+      "Settled (R2-B18-003): What should taking a harmonic off do with the fret? -> Leave the fret as it is, like Guitar Pro and Clear techniques (On and off are then opposites for every low fret, and frets 3, 4 and 9 need no rule of their own.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R1-C07-010 no longer happens. How to see it: Open a song with a pinch harmonic on fret 15, select the note, Note, Technique, Harmonic, None, OK. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R2-B18-003 no longer happens. How to see it: Select a note on fret 5 of a guitar track, choose Technique, Natural harmonic, and choose it once more. The note is now on fret 24. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~HarmonicOnFifthFretTests|FullyQualifiedName~PianoRollTechniqueTests|FullyQualifiedName~HarmonicDialogTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

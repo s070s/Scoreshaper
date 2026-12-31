@@ -1,0 +1,53 @@
+[
+ {
+  "id": "SS-QA-FIX-L15-001",
+  "title": "Fix QA-L15-001: Without a songs folder, a song made from audio is saved in a random folder, not in Your songs \\ From audio",
+  "objective": "QA-L15-001: In AudioViewModel, when the songs folder is empty, disable Find the notes and show one line on screen 08 such as \"Choose the folder with your songs first\" with a button that runs BrowseInputFolder. Also make AudioSongSaver.Save refuse an empty or relative songs folder with a plain sentence, so the song is never written to a relative path.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L15-001)",
+  "fr": [
+   "QA-L15-001 (high, functional): The songs folder starts empty and nothing in the Audio area asks for it. When it is empty, the song is still written, but into a folder called \"From audio\" inside whatever folder Windows treats as the app's current folder (often the folder of the sound file just picked, or the ScoreShaper folder). The screen still says \"Saved mix.gp in Your songs \\ From audio\". The Editor's From audio list and the runs never see the song, so a new buyer who tries Audio first cannot find the song again. Fix: In AudioViewModel, when the songs folder is empty, disable Find the notes and show one line on screen 08 such as \"Choose the folder with your songs first\" with a button that runs BrowseInputFolder. Also make AudioSongSaver.Save refuse an empty or relative songs folder with a plain sentence, so the song is never written to a relative path."
+  ],
+  "ac": [
+   {
+    "description": "QA-L15-001 no longer happens: Start with fresh settings (no songs folder chosen). Press Audio, choose a sound file, Find the notes, then Later. The notice says Your songs \\ From audio; look in the Editor's files panel: the song is not listed. Search the disk for the .gp: it sits in a \"From audio\" folder next to the sound file or next to ScoreShaper.exe. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L15-001: src/GuitarProWizard.Core/Settings/WizardSettings.cs:119 (InputFolder defaults to \"\"); src/GuitarProWizard.App/ViewModels/MainViewModel.cs:106 passes FolderPaths.Clean(Settings.InputFolder) as the songs folder; src/GuitarProWizard.Core/Audio/AudioSongSaver.cs:36 (AudioSongSaver.Save) does Path.Combine(songsFolder, \"From audio\") with no check for an empty folder, which gives the relative path \"From audio\"; src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs:138 then reports Your songs \\ From audio.",
+   "Settled (QA-L15-001): What should happen when no songs folder is chosen? -> Ask for the songs folder on screen 08 before Find the notes (The Editor list and the runs both read the songs folder, so the song must land there; asking before the job means no finished work waits on a question.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioSongSaver.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WizardSettingsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

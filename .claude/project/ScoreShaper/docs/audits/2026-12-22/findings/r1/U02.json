@@ -1,0 +1,185 @@
+{
+  "id": "U02",
+  "round": "r1",
+  "checked": [
+    "Guide chapters for the results page, tutorials, riff library, retune, library, practice speeds, watch folder and the settings pages; quick start; store page text",
+    "Step 1: a folder of 1,200 files in nested folders with .gp3 to .gp8, MIDI and damaged files; same names in different folders; .gp and .gp5 twins side by side",
+    "Exact copies: Keep, Skip and Recycle Bin, which copy stays, and what the catalogue, the chips and the notices say about them",
+    "Splitting by section, songs without section names, repeats left out inside parts and between parts",
+    "Retuning to Drop D and to C standard (custom tuning) with 6-string, 7-string and bass tracks; notes that do not fit; file names and catalogue after it",
+    "Library filters (tuning, key, tempo, level), the drop-down lists that are read from the songs, catalogue columns",
+    "A second run into the same save folder with the same settings and with other settings, with Skip, with Overwrite and with Run again and replace",
+    "A stop half way and the run after it",
+    "Delete results, its question and tooltip, drives with and without a Recycle Bin, Undo",
+    "Watch folder on for days: new songs, changed songs, closing and starting the app again, songs whose results are there from an earlier day",
+    "Expected time before a run and the measured speed after it"
+  ],
+  "not_checked": [
+    "How long the check for the same music after the last song takes on a real library of 1,200 files (it reads equal songs again, one after another)",
+    "How the results table and the catalogue page feel with 1,200 songs and tens of thousands of parts",
+    "What Windows reports for changes on a network drive over several days",
+    "Whether every real .gp3 to .gp5 file of such a pile opens; only the code paths and messages were followed"
+  ],
+  "findings": [
+    {
+      "id": "R1-U02-001",
+      "area": "data-loss",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Delete results also takes the user's own Guitar Pro, MIDI and PDF files that lie in the save folder",
+      "problem": "A user picks a folder he already uses as the save folder, for example \"Practice\", with his own tabs and PDFs in it. Later he chooses Delete results. The tooltip says it moves the files this app made and keeps other files, and the guide says the same. In fact every .gp, .mid and .pdf file in that folder and all folders below it goes, whoever made it. The question gives only a number and the kinds, and says \"Other files in that folder are kept\", so he cannot see that his own files are among them. On a USB stick or network drive they are deleted for good.",
+      "proof": "src/GuitarProWizard.Core/Export/OutputCleaner.cs:128 (Plan) walks all subfolders and line 138 takes a file only by its ending; nothing looks at who wrote it. src/GuitarProWizard.Core/Export/OutputCleaner.cs:41 (Question) promises that other files are kept, line 37 is the text for drives without a Recycle Bin, and line 259 deletes there for good. The tooltip in src/GuitarProWizard.App/ViewModels/MainViewModel.cs:96 says \"files and reports this app made ... keeps other files\"; docs/manual/guide.md:121 says \"moves what ScoreShaper wrote ... and keeps every other file\". The guards in src/GuitarProWizard.Core/Export/OutputCleaner.cs:269 (FindProblem) stop only a whole drive and a folder that holds the current songs folder. src/GuitarProWizard.Core/Settings/SettingsValidator.cs:84 lets the user choose a folder that already holds files. The reports do name each written file (src/GuitarProWizard.Core/Batch/ReportWriter.cs:72), so the app could know. tests/GuitarProWizard.Tests/Export/OutputCleanerTests.cs:48 only proves that a .txt file stays.",
+      "how_to_see": "Put a song of your own (My solo.gp) into a new folder, choose that folder under 3. Where to save, press Process for a few songs, then More, Delete results. The question counts your song too, and it is moved with the results.",
+      "root_cause": "The clean-up knows results only by their file ending, not by what the runs wrote.",
+      "fix": "In OutputCleaner.Plan divide the files with the known endings into two groups: files named in the New files column of a report.csv in _reports, together with the MIDI for dragging folder and unfinished files, and all others. Move only the first group. When there are others, the question says so, for example \"12 other Guitar Pro, MIDI or PDF files that no report names are kept\". Share one small reader of the report's file names with the fix of R1-C04-003, which needs the same list for text tabs. Correct the guide and the quick start with it. Tests in OutputCleanerTests: a .gp and a .pdf that no report names stay and are counted in the question; the named ones, also from two runs, are moved.",
+      "question": {
+        "text": "What should Delete results do with Guitar Pro, MIDI and PDF files that no ScoreShaper report names?",
+        "options": [
+          "Keep them and say in the question how many are kept",
+          "Move them as today, but say in the question that files made by others in this folder go too"
+        ],
+        "chosen": "Keep them and say in the question how many are kept",
+        "why": "The tooltip and the guide already promise this, and a file kept by mistake can still be deleted by hand, while a deleted one may be gone.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R1-U02-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The file name code for the tuning writes the old tuning after a retune",
+      "problem": "A user retunes his songs to Drop D and adds {tuning} to the file name to tell the versions apart. The files are named with the tuning before the change, for example \"Song - Standard\", although the music inside is in Drop D. The code {key} beside it does give the new key, so the wrong name looks right. In a folder with several tunings every name is misleading.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:898 (AddSongValues) fills the tuning from facts.TuningNames; the facts are read from the original file (src/GuitarProWizard.Core/Batch/BatchTypes.cs:126 says so) and are not changed by a retune. Four lines above, src/GuitarProWizard.Core/Batch/SongProcessor.cs:894 uses report.KeyAfter for the key. After the change src/GuitarProWizard.Core/Batch/SongProcessor.cs:440 (DescribePitchChange) knows the new tunings but only writes a sentence about them. The hint in src/GuitarProWizard.App/SettingsPage.xaml:806 and docs/manual/guide.md:2235 name the code without any warning. No test uses {tuning} in a file name.",
+      "how_to_see": "All settings, Pitch, New tuning: Drop D. Output, File name: {song} - {tuning} - {part:00}. Process a song in standard tuning: the files are called \"Song - Standard - 01\".",
+      "root_cause": "Only the key has a value for after the change; the tuning has none.",
+      "fix": "In DescribePitchChange, when tunings were planned, store the tuning names of the changed song in a new FileReport.TuningsAfter (the same list SongFacts makes with StringedTracks and TuningName), and let AddSongValues use it when it is filled. Test in the batch tests: a standard-tuned song with Drop D and the name {song} - {tuning} gives a file with Drop D in its name; without a retune the name stays as it is."
+    },
+    {
+      "id": "R1-U02-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A second run into the same save folder with other settings mixes old and new parts, and nothing says so",
+      "problem": "A user first makes parts of 4 bars, then decides on 16 bars and presses Process again. With Skip (the start value), a part whose name is already taken stays as the old 4-bar part, a part with a new name is written, and the song counts as done. With Run again and replace, parts 01 to 08 are new but 09 to 30 of the old cut stay beside them. When he goes from Drop D to C standard, all songs only say that their files already exist; if he replaces them, a song that does not fit the new tuning keeps its Drop D files under the same kind of name. He ends with song folders that hold two cuts or two tunings, and no notice tells him.",
+      "proof": "src/GuitarProWizard.Core/Export/FileNamer.cs:276 (ResolveConflicts) looks only at the file name; src/GuitarProWizard.Core/Batch/SongProcessor.cs:984 calls a song a success as soon as one part was written; src/GuitarProWizard.Core/Batch/BatchProcessor.cs:521 counts only songs that wrote nothing and says in its comment that a partly written song is left out of the notice. Old parts that were not written again are looked for only while watching: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:417 returns at once in a normal run, although the search exists in src/GuitarProWizard.Core/Watching/WatchSession.cs:63. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:976 (RunAgainAndReplaceAsync) only asks whether to replace. src/GuitarProWizard.Core/Batch/SongProcessor.cs:399 fails a song that does not fit before anything is written, so its old files stay. The notice at src/GuitarProWizard.Core/Batch/BatchProcessor.cs:527 does not say that the files there may come from other settings.",
+      "how_to_see": "Process a song of 120 bars with \"Practice parts of 4 bars, repeats left out\", then choose parts of 16 bars, press Process and Run again and replace. The song's folder holds the new parts and the higher numbers of the old ones; the results say only Done.",
+      "root_cause": "Results of an earlier run are recognised by name only, and the check for old files left behind belongs to the watch folder alone.",
+      "fix": "After a normal run compare, for every song that was written or failed, the files named for this song in the earlier reports of the save folder (New files column, same Song) with the files of this run. When old ones are still there, add one notice: \"Old files of 214 songs are still in the save folder, from a run with other settings\", with the names in the report as the watch folder does. Count songs that were only partly written in the notice about existing files too. Tests in BatchProcessorTests: 4-bar parts and then 16-bar parts with Overwrite give the notice and the right number; the same settings twice give none; Skip with some taken names gives the notice about existing files.",
+      "question": {
+        "text": "What should happen with old parts of a song that a new run did not write again?",
+        "options": [
+          "Leave them and say so in one notice",
+          "Move them to the Recycle Bin when Run again and replace is chosen"
+        ],
+        "chosen": "Leave them and say so in one notice",
+        "why": "The watch folder already does it this way, and nothing disappears that the user may have edited.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R1-U02-004",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After the app was closed, the watch folder no longer updates changed songs that already have results",
+      "problem": "The guide and the green notice say that every new or changed song is processed. That is true only for songs made in the same sitting. The next day the user starts ScoreShaper, turns the watch folder on, corrects a tab and saves it. The song is skipped with \"The files already exist\" and the old parts stay. The button Run again and replace in the notice is grey while watching, and after stopping it makes the whole library again, not just this song.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:84 lets only lastFiles count as a song's own files; that list lives in memory and starts empty (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:855). A run that found all files there does not help either, because src/GuitarProWizard.Core/Watching/WatchSession.cs:87 keeps only files that were really written. Without own files src/GuitarProWizard.Core/Export/FileNamer.cs:282 skips under the start value Skip. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:227 (CanRun) keeps Run again and replace grey while watching, and line 983 runs it without a song list. The promise stands in docs/manual/guide.md:252 and src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:42. tests/GuitarProWizard.Tests/Watching/WatchBatchTests.cs:86 fixes the skipping on purpose as \"the user's rule\", but no text tells the user.",
+      "how_to_see": "Process a folder, close ScoreShaper and start it again. More, Watch folder. Change a song in the Editor and save it into the songs folder: its row says that the files already exist, and the parts are the old ones.",
+      "root_cause": "Which files belong to a song is remembered only for the current sitting, though the reports in the save folder hold it.",
+      "fix": "When watching starts, also seed WatchSession with the newest entry of each song in the reports of the save folder (Song and New files columns), so a changed song writes over its own files. This is the same reading of the reports as in R1-U02-001. Change the test at WatchBatchTests.cs:86 to: a song made in an earlier sitting replaces its own files; a file that no report names is still not touched. If the owner prefers the present rule, say it in the guide and in the green notice instead.",
+      "question": {
+        "text": "Should the watch folder replace results of a changed song that were made on an earlier day?",
+        "options": [
+          "Yes, when a report shows that the files belong to this song",
+          "No, but the guide and the green notice say that such songs are skipped"
+        ],
+        "chosen": "Yes, when a report shows that the files belong to this song",
+        "why": "It is what the guide promises, and the watch folder is meant to run by itself for days.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R1-U02-005",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The length in the catalogue is too short for every song written with repeat signs",
+      "problem": "The catalogue has a Length column that can be sorted. A song whose verse and chorus stand once on paper between repeat signs is listed with the time of the written bars only. A song that plays 4 minutes can show 1:30. Many tabs are written with repeats and many are not, so the list puts songs in the wrong order and the numbers do not match Guitar Pro.",
+      "proof": "src/GuitarProWizard.Core/Library/SongLevel.cs:24 (SongTiming.Read) goes through the written bars once, and src/GuitarProWizard.Core/Library/SongLevel.cs:14 adds them up; src/GuitarProWizard.Core/Library/SongFacts.cs:70 takes that as the song's length and src/GuitarProWizard.Core/Library/CatalogWriter.cs:48 writes it into the columns Length and Length (s). The play order with repeats and endings is already there: src/GuitarProWizard.Core/Building/RepeatWriter.cs:52 (ExpandOrder). docs/manual/guide.md:238 promises the length without any limit. The test in tests/GuitarProWizard.Tests/Library/LibraryTests.cs:30 uses a song without repeats.",
+      "how_to_see": "Use a song whose 8 bars stand between repeat signs that play four times. Run \"Catalog of all songs, no new song files\" and open the catalogue: Length shows the time of 8 bars, not of 32.",
+      "root_cause": "The length is the sum of the written bars, not of the played ones.",
+      "fix": "In SongFacts.Read count LengthSeconds over the bars in RepeatWriter.ExpandOrder and leave BarSeconds as it is, because the level uses it. The Bars column can stay the number of written bars. Test in LibraryTests: 2 bars repeated 4 times give the length of 8 bars; first and second endings are counted as played; a song without repeats is unchanged."
+    },
+    {
+      "id": "R1-U02-006",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On a second run the label Exact copies counts songs that were skipped for another reason",
+      "problem": "Exact copies stands on Keep, so nothing is left out as a copy. The user presses Process a second time. All 1,200 songs are skipped because their files are there. The labels then say for example \"Already there 1,050\" and \"Exact copies 150\", while the notice above says 1,200 songs already have files. The user thinks 150 copies were left out. A copy whose key is unclear is also counted there and not under Key unclear.",
+      "proof": "src/GuitarProWizard.Core/Batch/SkipKinds.cs:28 answers ExactCopy for every skipped song that has ExactCopyOf, before it looks at existing files (line 39) or the unclear key (line 44). With Keep that field is filled too: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:127 looks for copies whenever a catalogue is written, which is the start value, and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:332 keeps the mark on songs that were processed. src/GuitarProWizard.Core/Library/CatalogWriter.cs:69 knows this trap, says so in a comment and goes by the reason text instead. The label is shown by src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:902. tests/GuitarProWizard.Tests/Batch/ResultWordsTests.cs:18 only has a copy that was really skipped as a copy.",
+      "how_to_see": "Put a song and an exact copy of it in the songs folder, leave Exact copies on Keep, press Process twice. The second time the labels say Already there 1 and Exact copies 1.",
+      "root_cause": "Two places decide why a song was skipped, and only one of them goes by the reason.",
+      "fix": "In SkipKinds.Of answer ExactCopy only when the reason starts with LibraryChecks.ExactCopyReasonStart, as CatalogWriter.SkipCause does, and let the catalogue use the same method. Test in ResultWordsTests: a song with ExactCopyOf whose parts already exist is Already there; one that waits for a key is Key unclear."
+    },
+    {
+      "id": "R1-U02-007",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The same 7-string tuning is called Drop D in the results and Drop A in the catalogue and the tuning filter",
+      "problem": "A user retunes everything to Drop D. For a 7-string track the results say \"Drop D (7-string: low A)\". When he makes a catalogue of these songs, or filters them by tuning, the same track is called \"Drop A\". The filter \"Drop D\" leaves the song out, and \"Drop A\" also lets 6-string songs in real Drop A through. Nothing in the lists shows how many strings a tuning has.",
+      "proof": "src/GuitarProWizard.Core/Pitch/Tunings.cs:97 (RetuneName) makes the players' name and its comment says that NameOf would say Drop A; it is used only for the results (src/GuitarProWizard.Core/Batch/SongProcessor.cs:447). The catalogue, the filter and its drop-down list use NameOf: src/GuitarProWizard.Core/Library/SongFacts.cs:87, src/GuitarProWizard.Core/Library/SongFilter.cs:32 and src/GuitarProWizard.Core/Library/FoundValues.cs:48.",
+      "how_to_see": "Retune a 7-string song in standard tuning to Drop D and read the change in the results. Then use the new folder as songs folder and open All settings, Library: the tuning list offers Drop A, not Drop D.",
+      "root_cause": "Two names are in use for a drop tuning on more than six strings.",
+      "fix": "Let SongFacts.TuningName use RetuneName, so the catalogue and the lists say \"Drop D (7-string: low A)\". In SongFilter let \"Drop D\" match that name too, and keep \"Drop A\" as an accepted word for it, so saved filters still work. Tests: a 7-string with low A is listed with the players' name; the filters Drop D and Drop A both let it through; a 6-string in Drop A is still Drop A."
+    },
+    {
+      "id": "R1-U02-008",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With a custom tuning such as C standard, a song in which only the guitar was retuned says plain Done",
+      "problem": "C standard is not in the list, so the user types it as a custom tuning with six strings. The guitar is retuned, but the bass and any 7-string track stay as they were, because a custom tuning fits only tracks with the same number of strings. The song then has guitars in C standard and a bass in E, and it is marked with a green Done, not \"Done, check\". The reason stands only in the details of its first part. In a list of 1,200 songs nobody sees it, and the guide does not mention the limit.",
+      "proof": "src/GuitarProWizard.Core/Pitch/Tunings.cs:168 (TargetFor) gives a custom tuning only to tracks with that many strings, although Retune tracks starts with guitars and bass. src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:140 adds the note \"left as it is\", but src/GuitarProWizard.Core/Batch/BatchTypes.cs:96 (UnchangedNote.Is) counts it among the notes that say nothing changed, and line 109 answers Plain when another track did change. docs/manual/guide.md:223 says nothing about the number of strings; only the settings row does (src/GuitarProWizard.App/SettingsPage.xaml:639).",
+      "how_to_see": "All settings, Pitch, New tuning: Custom, C2 F2 A#2 D#3 G3 C4. Process a song with a 6-string guitar and a bass: the row says Done and the bass is still in standard tuning.",
+      "root_cause": "The note about a track that could not follow is treated like a note that there was nothing to do.",
+      "fix": "In UnchangedNote.KindOf answer Check when a track was left as it is because the tuning does not fit its strings while another track was retuned; \"Already in ... tuning\" stays as it is. Add one sentence to the guide: a custom tuning changes only tracks with that many strings. Tests: guitar and bass with a six-string custom tuning give Check; a song in which no track fits stays unchanged."
+    },
+    {
+      "id": "R1-U02-009",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The expected time never learns from a run that had a failed or skipped song",
+      "problem": "The guide says that after a run the line \"Process takes about ... on this PC\" uses the speed measured for that preset. With 1,200 files from many years there is nearly always one damaged file, one copy or one song that was already there, and then the measured speed is thrown away. It is also forgotten when the app closes. This user sees the same rough guess before every run, which can be far off for a big library.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:846 (RememberSpeed) accepts only a run without any skipped song except for the Demo limit, and line 847 only one without a failed song. The value is kept only in memory: src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:364. src/GuitarProWizard.Core/Batch/RunInfoTexts.cs:13 itself says that a library of bigger songs is faster than the start value. The promise is in docs/manual/guide.md:75.",
+      "how_to_see": "Process a folder with one damaged file among twenty songs. The expected time for the same folder and preset is the same after the run as before it.",
+      "root_cause": "The speed is measured over the whole run, so a run with songs that end at once cannot be used at all.",
+      "fix": "Measure only over the songs that were made: add up the work and the time taken of the successful songs, relative to the length of the run, and accept the run when these songs are most of its work. If that is too much, say in the guide that only a run without failed or skipped songs is measured. Put the decision in a Core method with a test: 1 failed of 20 gives a speed; a run with nearly all songs skipped gives none."
+    },
+    {
+      "id": "R1-U02-010",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Removing a duplicate in another format gives the remaining song new file names, so it is made a second time",
+      "problem": "Song.gp and Song.gp5 lie side by side, as in many old collections. Their results go to \"Song (gp)\" and \"Song (gp5)\". The user cleans up and deletes the .gp5, or unticks that file type. The next run calls the results of the remaining file \"Song\". It does not find the old ones, makes all parts again and leaves \"Song (gp)\" beside them. The same happens the other way round when a MIDI file with the same name is added. After a clean-up of hundreds of twins the save folder holds every one of these songs twice.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:907 (SongNameOf) adds the file type only while another file with the same name and a ticked type exists at that moment (line 911). The names for the folder and the files both come from it (src/GuitarProWizard.Core/Batch/SongProcessor.cs:237 and line 833), and src/GuitarProWizard.Core/Export/FileNamer.cs:276 then finds nothing under the new name. tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs:349 covers one run with both files only.",
+      "how_to_see": "Process a folder with song.gp and song.gp5, delete song.gp5 and press Process again: a new folder \"song\" appears beside \"song (gp)\" with the same parts.",
+      "root_cause": "The name of the results depends on what else lies in the songs folder, and earlier results are looked for only under the new name.",
+      "fix": "In SongNameOf also use the name with the file type when the save folder already holds a folder or files of this song under that name. Look for the twin among all readable types, not only the ticked ones, so ticking a type off changes nothing. Test: run with both twins, delete one, run again with Skip: the song is Already there and no second folder appears."
+    }
+  ]
+}

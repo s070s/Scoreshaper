@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+const older = process.argv[2];
+const p = 'ScoreShaper/HANDOFF.md';
+let t = fs.readFileSync(p, 'utf8');
+const nl = t.includes('\r\n') ? '\r\n' : '\n';
+const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const line = `- **2026-12-23 ${time} Audit round 11 done: 88 more confirmed issues (0 critical, 5 high, 38 medium, 45 low), 1,708 in all (14 critical, 141 high, 652 medium, 901 low); no app code changed.** New tasks: 29 parents with 87 subtasks \`SS-QB11-*\`, in the same order bands before SS-QB-SUITE; ${older} older tasks got words of round 11, a new place in the order or wait for a new one. This round made songs with everything the model can hold, tried one tool after another, followed every field of a song through every place, took songs from other programs, read the planned repairs of rounds 9 and 10 and the repairs that meet in one method, and the ten end users walked with 40 other real songs. The one order of all repairs on loading a song stands in SS-QB11-C01-C02. Fix tasks now: 1,335 (SS-QB, SS-QB5 to SS-QB11). Resume the fixes at SS-QB-FIRST-01. The audit is not at its finish line (a complete round with nothing new): round 12 follows (files from other programs element by element, every number and index followed everywhere, long rows of tools, the exact time of every note, the quietest files, planned repairs that meet, the ten end users with other songs; plan in \`docs/audits/2026-12-22/lanes.json\`, \`dives\`).`;
+const mark = `## State${nl}`;
+if (t.split(mark).length !== 2) throw new Error('no single State heading');
+const before = t;
+t = t.replace(/ The audit is not at its finish line \(a complete round with nothing new\): round 11 follows \([^\n]*?`chains`\)\./, '');
+if (t === before) throw new Error('older sentence not found');
+t = t.replace(mark, () => mark + line + nl);
+fs.writeFileSync(p, t);

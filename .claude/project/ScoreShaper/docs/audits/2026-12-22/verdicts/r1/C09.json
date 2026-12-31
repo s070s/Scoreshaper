@@ -1,0 +1,86 @@
+{
+  "id": "C09",
+  "round": "r1",
+  "verdicts": {
+    "R1-C09-001": {
+      "verdict": "changed",
+      "fix": "Commands that keep Beat, Note or Automation objects for their undo must keep places instead: BeatPosition plus the index of the note in beat.Notes (or of the automation in beat.Automations), and look the object up again in Undo. The structure of the song is the same at Undo as after Apply, and alphaTab's copy keeps the order, so the place is exact; it also needs far less memory than a BeatSnapshot of a whole song. One small shared helper for all of them. A small command may instead take a BeatSnapshot, which is the rule already written at src/GuitarProWizard.Core/Editing/NotePerformance.cs:74. Do not try to write the saved content back into the old objects: alphaTab's copy code can only make new ones. Besides the commands named in the proof, change src/GuitarProWizard.Core/Editing/TuningCommands.cs:281 (chord boxes), src/GuitarProWizard.Core/Editing/TrackCommands.cs:365 (Change instrument) and src/GuitarProWizard.Core/Editing/BarCommands.cs:323 (automations around deleted bars), and check the automation lists of CopyVoiceCommand, MoveToVoiceCommand and MergeTracksAsVoicesCommand. Test in UndoTests: for every command of the sweep, Do(command), then Do and Undo of an edit of the same beats that uses BeatSnapshot, then Undo: the saved content and the exact MIDI values are as at the start; the same with Withdraw.",
+      "why": "True, and critical holds: the wrong values stay silently and the song counts as unchanged. BeatSnapshot.cs:48-58 puts new Beat and Note objects into the voice (alphaTab's BeatCloner makes a new Beat and new Notes and copies lyrics, chord id, text, automations, fingers and drum number), while VelocityCommands.cs:86-88 writes to the old Note, and the values live in a table keyed by that object (NotePerformance.cs:85). Velocity 80 to 30, fret edit, Ctrl+Z twice leaves 30. The tool preview is on by default (WizardSettings.cs:417), so Cancel in Transpose is enough. No test mixes the two kinds (UndoTests.cs:392 and :530). Only the fix is corrected and completed."
+    },
+    "R1-C09-002": {
+      "verdict": "confirmed",
+      "why": "Followed: DeleteTrackCommand, EditHistory.cs:97, EditorTransport.cs:555, StopSound, ShowPlayState, RebuildOverlay (EditorViewModel.cs:1721), EditorOverlay.cs:83, EditorCursor.cs:340 with Track equal to Tracks.Count. Nothing catches it, and Finish (EditorScreen.cs:717) is never reached. HoverAt and PressKey fail afterwards too. A way out exists (choosing another track, or the toolbar's Undo, which does not read the cursor first), but nobody would guess it, so high stands."
+    },
+    "R1-C09-003": {
+      "verdict": "confirmed",
+      "why": "EditorTransport.cs:248 passes only cursor.Bar and cursor.Beat, and EditorPlayback.cs:541 looks the beat up in Voices[0]; with one whole note there, beat index 5 gives no start and the refusal at EditorTransport.cs:174. Tick (EditorTransport.cs:442-445) moves the cursor by the beat number of voice 1, which EditorCursor.cs:84 then reads in the active voice. No guide text or owner decision limits playing to voice 1. The highlight also always says staff 0 (EditorTransport.cs:440), so the lower staff of a piano never lights up either; fix it in the same place."
+    },
+    "R1-C09-004": {
+      "verdict": "changed",
+      "fix": "In PasteCommand make the missing voices of the target bars first, as NoteEntry.Enter does (AddVoiceCommand, repeated until the wanted voice is there), after the missing bars were added and inside the same undo step; Undo and Fail take them back in reverse order (the pasted beats, the voices, then the added bars). A new voice holds whole-bar rests, so a paste that starts in the middle of the bar would then be refused with \"has no note that starts where the paste begins\" (ClipboardCommands.cs:414): split the rests of a voice made here at the start of the paste (BeatChunker.RestPieces before and after it). Tests in ClipboardTests: a two-voice bar into an empty bar, past the end of the song, into another track, and a two-voice half bar pasted at beat 3; one Undo gives the same saved content as before.",
+      "why": "True. ClipboardCommands.cs:405 refuses an empty voice; bars added by InsertBarsCommand get only alphaTab's empty beat in voices 2 to 4 (BarCommands.cs:216-220), for which Voice.IsEmpty stays true. SelectBars and drag selection take all voices (Selection.cs:260 and :282), so the usual copy hits it. The proposed fix alone would still refuse a paste that starts inside the bar."
+    },
+    "R1-C09-005": {
+      "verdict": "changed",
+      "fix": "Add Rename(oldPath, newPath) and Remove(path) to PartStore, TrackRangeStore, TrackColourStore and BackingAudioStore (best one shared base for the per-song files) and call them from EditorFileActions.UpdateLists for a rename and a delete. Rename first drops the entry of the new path, then moves the old one. When only upper and lower case differ, both paths have the same key (KeyOf uses ToUpperInvariant), so Rename must leave the entry as it is. Tests: for each store, rename: the entry is under the new path only; rename over a song that had an entry; a rename that only changes the case keeps the entry; delete removes it.",
+      "why": "True: EditorFileActions.cs:149-160 updates only the recent list and the roll views, MoveOpenSongTo only the path (EditorViewModel.Files.cs:70), and all four stores look up by full path. Saving again before closing brings them back (SongSaver.cs:120-122, EditorViewModel.cs:2089), and renaming back too, so high and not critical. The fix needed the case-only rename."
+    },
+    "R1-C09-006": {
+      "verdict": "confirmed",
+      "why": "HitTest finds the lower staff and EditorOverlay.cs:160 promises \"Click puts the cursor here\" there, but EditorCursor.cs:84 always gives staff 0 and NoteEntry.cs:390 writes to staff 0. The piano roll is no way round it: PianoRollViewModel.SetStaff (PianoRollViewModel.cs:214) has no caller. The only workaround is to type in the upper staff and split again with Double staff. Guide lines 584-593 do not name the limit, and no owner decision does."
+    },
+    "R1-C09-007": {
+      "verdict": "changed",
+      "fix": "Smallest correct fix: put the rule of EditorMouse.cs:46-52 (set the voice when a note or a beat of voice 2 to 4 was hit, then MoveTo) into one shared method, for example EditorCursor.MoveToHit(Hit), and call it from EditorMouse.Press and EditorMenu.Select; EditorScreen.GoToMark and RollSync.PlaceCursorOn set the voice of their note in the same way. Do not let MoveTo itself always set the voice: EditorTransport.Tick calls it with beats of voice 1 on every tick (EditorTransport.cs:445), so playing would switch the musician's active voice to 1. Tests in EditorMenuTests: right-click on voice 2, and on a voice 1 note while voice 2 is active; Paste lands there; playing leaves the active voice as it was.",
+      "why": "True: EditorMenu.cs:59 skips MoveTo for every voice above 1 and never sets the voice, and Paste uses Cursor.Position (EditorKeyActions.cs:286). While voice 2 is active, an empty spot gives a beat of voice 2 (HitTest.cs:113), so the right-click never moves the cursor there. The proposed fix would break playing until R1-C09-003 is done."
+    },
+    "R1-C09-008": {
+      "verdict": "changed",
+      "proof": "SongCheck prints alphaTab's own number, where 1 is the lowest string: src/GuitarProWizard.Core/Editing/SongCheck.cs:182, src/GuitarProWizard.Core/Editing/SongCheck.cs:187 and src/GuitarProWizard.Core/Editing/SongCheck.cs:204. The side panel turns the number round (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:121), and so do the status line (src/GuitarProWizard.Core/Editing/EditorToolbar.cs:218), the screen reader text (src/GuitarProWizard.Core/Editing/SpokenCursor.cs:43) and the note commands (src/GuitarProWizard.Core/Editing/NoteCommands.cs:73). The guide says string 1 is the highest (docs/manual/guide.md:1169). No test in SongCheckTests looks at the string number.",
+      "fix": "Use the shared StaffPitch.Label(staff, string) (src/GuitarProWizard.Core/Editing/PitchCommands.cs:40) in the three sentences of SongCheck. Leave BarRules.cs:245 alone: it speaks only of a string the track does not have, where the turned number would be 0 or less. Test in SongCheckTests: a fault on the low E string of a guitar says string 6, one on the high E string says string 1.",
+      "why": "True for SongCheck.cs:182, :187 and :204. BarRules.cs:245 is not the same slip: it runs only for a string below 1 or above the count, so Label would print \"no string 0\" for string 7 of 6."
+    },
+    "R1-C09-009": {
+      "verdict": "changed",
+      "title": "When the last step of Save over or Replace fails, the message does not say that the old song is already in the Recycle Bin",
+      "problem": "Save over first moves the old file to the Recycle Bin and then gives the new file its name. If this last step fails (a virus scanner or a sync program holds the new file for a moment), ScoreShaper deletes the new file and says the file could not be saved, in one case even \"Nothing was saved\". The song's file is then missing from its folder, and nobody tells you to look in the Recycle Bin. Saving again works while the song is still open. Rename with Replace has the same gap and says \"Nothing was changed\", although the replaced song is already in the Recycle Bin.",
+      "why": "The order is as described (SongSaver.cs:189, :197, :202; SongFiles.cs:162, :175, :180). But \"Nothing was saved.\" comes only for an access-denied error (SongSaver.cs:217); a file held by another program gives \"could not be saved: it is read-only or open in another program... try again\" (SongSaver.cs:218, ErrorText.cs). Neither names the Recycle Bin. The music stays open and a second save works, so medium is the ceiling."
+    },
+    "R1-C09-010": {
+      "verdict": "confirmed",
+      "why": "No Mutex or process check in src; MainWindow.xaml.cs:163 always offers what LeftOver finds, EditorBackups.cs:180 lists every .song file in the shared folder with no owner, and Discard removes them (EditorViewModel.Backups.cs:167). Needs a second start while a backup exists, so medium fits."
+    },
+    "R1-C09-011": {
+      "verdict": "changed",
+      "fix": "Change only EditorSidePanel.TempoInEffect: count every mark of the bars before this one, and in this bar only the marks at position 0 (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:539). Leave RollPlayLine.TempoAt as it is: ten other places use it (Humanize, the Tempo tool, the roll), and with a start-of-bar rule the counter would show the old tempo while the second half of the bar plays. Put the new rule beside TempoAt (for example TempoAtStartOf) so the two stand together. Test in EditorSidePanelTests: a mark at ratio 0.5 in bar 1: the panel shows the old tempo in bar 1 and the new one in bar 2.",
+      "why": "True: the filter RatioPosition <= 0 at EditorSidePanel.cs:539 also drops the mid-bar marks of earlier bars, while RollPlayLine.cs:75 counts them, so bar 5 shows 120 in the panel and 90 in the counter. The proposed fix would change the counter for the worse."
+    },
+    "R1-C09-012": {
+      "verdict": "changed",
+      "fix": "Say the real limit (\"A song can have seven tracks with notes and any number of drum tracks here\") from one shared constant in AddTrackCommand and AddMidiTracksCommand. In EditorSongs.CreateEmpty the start track cannot be deleted first, because DeleteTrackCommand refuses the only track of a song (TrackCommands.cs:220): put the start track on the drum channel before the steps run, so it holds no pair, and keep the delete after the adds. Tests: the seventh pitched track is added, the eighth gives the sentence; a template with seven pitched tracks is saved and makes a song.",
+      "why": "True: FreeChannels (TrackCommands.cs:92-97) needs two of 15 channels for each track, so seven. In CreateEmpty the start track holds channels 0 and 1 (alphaTab's alphaTex reader hands them out in order), so only six more fit (EditorSongs.cs:58). The order proposed in the fix would be refused."
+    },
+    "R1-C09-013": {
+      "verdict": "confirmed",
+      "why": "EditorOverlay.cs:160 uses the one sentence of line 61 for every staff, and EditorViewModel.cs:1722 repeats the constant for the status line; no check of the kind of track on the way. For the fix: EditorViewModel.cs:1722 must take the Tip of the HoverNote shape instead of the constant."
+    },
+    "R1-C09-014": {
+      "verdict": "confirmed",
+      "why": "EditorScreen.cs:106 and EditorViewModel.Parts.cs:50 write at once with the indexes of the changed song, and Don't save (EditorViewModel.cs:1972) puts nothing back. The same happens when the track move is undone after the colour was set. The fix must cover that too: write again when the order is the file's order once more, or store the track's place in the list as it was opened or last saved."
+    },
+    "R1-C09-015": {
+      "verdict": "confirmed",
+      "why": "PartStore.cs:66-78 returns an empty list for a locked, damaged or other-version file and Save (lines 29-37) writes that list back; the ranges, colours and audio stores have the same code. A lock must end between the read and the write, but one damaged file or a file of a newer version is enough, so low and likely fit."
+    },
+    "R1-C09-016": {
+      "verdict": "changed",
+      "fix": "Never delete a copy because it did not open: rename it to .unreadable (removed after a few weeks) and name the folder in the message; change the sentence of EditorBackups.UnreadableMessage, which says \"so it was removed\". The test tests/GuitarProWizard.Tests/Editing/EditorBackupsTests.cs:335 expects damaged copies to be removed: change it to expect that they are set aside and not offered again.",
+      "why": "True: Newest removes all copies when none opens (EditorBackups.cs:212), and EditorSongs.cs:128 turns every exception into \"no song\". Removing damaged copies is on purpose and tested (EditorBackupsTests.cs:335-355), but the code cannot tell damaged from not readable this time. The fix has to change that test and the sentence."
+    },
+    "R1-C09-017": {
+      "verdict": "confirmed",
+      "why": "SongParts.NameProblem (SongParts.cs:46-62) allows / and ? in names, Clean turns both into _ (EditorExport.cs:278), and MakePdfFiles and MakePngFiles call FreeName for all parts before WriteAll writes the first file (EditorExport.cs:194, :209, :114), so the second overwrites the first and DoneLine counts two. Names that differ only in case are already refused, so it is rare; low is right."
+    }
+  },
+  "extra": []
+}

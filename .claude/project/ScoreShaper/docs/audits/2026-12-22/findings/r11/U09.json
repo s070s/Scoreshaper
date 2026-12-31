@@ -1,0 +1,81 @@
+{
+  "id": "U09",
+  "round": "r11",
+  "checked": [
+    "The whole journey on paper with the keyboard and a screen reader: new song, tracks, fret, letter and Enter entry on tab and staff, lengths, rests, chords, words, repeats, loudness, Play, Pause and Stop, corrections, Undo, Compare, tuning, Print, Export, Save",
+    "Songs at the places 37 (London Leatherboys, 98 bars, 4 tracks), 328 (Unchain The Night, 167 bars, 9 tracks, Eb tuning), 619 (Holy Wars, 255 bars, 3/4 and 5/4 bars, tempos 122 to 184) and 910 (Du Hast, 122 bars, 10 tracks)",
+    "Every way by which words reach a screen reader in the Editor: the hidden live line (SpokenCursor.cs, EditorToolbar.cs, LiveText.cs), the message line (NoticeText.cs), the save notice, the lines of the windows",
+    "Play, Pause, Stop and the end of the song: EditorTransport.cs, EditorPlayback.cs, EditorCursor.cs, SongPlayer.cs, the play part of EditorViewModel.cs, with the tests in EditorTransportTests.cs",
+    "Typing at the cursor and at the end of the song: NoteEntry.cs, EditorKeyActions.cs, EditorScreen.cs",
+    "The spoken sentence at every beat of the first track of all 1,162 songs (copied rule spoken-rules.mjs): how often it changes and how many words it has, against the length of the song",
+    "The last beat of the last bar of every track of all 1,162 songs: note or rest",
+    "A new tuning (lowest string a whole step down, all strings a half step down) with Keep the sound and Keep the frets on the stringed tracks of the four songs (copied rule tuning-change.mjs): the only refusals are in song 619 at muted notes and one note too low, and in song 910 track 8 at a fret above 24",
+    "EditorSidePanel.cs (repeat, section, tempo), EditorPrint.cs and EditorExport.cs (choices, refusals, sentences)"
+  ],
+  "already_known": [
+    "R1-U09-001 (Up and Down on a rest are silent; the line of the staff is never said)",
+    "R1-U09-002 (repeated notes say nothing)",
+    "R1-U09-003 (track, tab or staff, insert mode, selection, Copy and Undo say nothing; the length keys at the end of the song belong to it)",
+    "R2-B05-009 (the voice is never said)",
+    "R4-U09-003, R6-U09-002, R6-U09-003, R6-U09-004, R10-L16-001 (held notes, chords, playing marks, words, sections, repeats, new keys are not said)",
+    "R1-C18-006 (the notice after save, print and export is not spoken)",
+    "R1-C14-007, R1-C14-008, R10-U09-005 (preview, refusals and results in the windows are not spoken)",
+    "R1-U09-008 (Find a tool and its reasons)",
+    "R1-C14-023 (the sounds in Add track are heard only with the mouse)",
+    "R9-U09-001 (Tab through the bar boxes of Print and Export switches to Bars)",
+    "R9-K15-004, R2-U09-002, R10-U09-003 (windows without a first place for the keyboard; the keyboard is nowhere after New song and after the last Undo)",
+    "R2-U04-006 (Compare leaves out unsaved changes)",
+    "R10-L04-001 (Starts here makes a repeat of one bar)",
+    "R1-C05-008, R1-C09-003 (letters and Play in voices 2 to 4)",
+    "R6-G04-004, R6-G06-004 (Stop and the starting place after an edit and long after Pause)",
+    "R6-G06-006 (the same refusal twice in a row is spoken once)",
+    "R7-U10-005 (tracks that share one name)",
+    "R2-U06-003, R6-G03-002 (song 619: a muted note without a fret stops the new tuning)"
+  ],
+  "not_checked": [
+    "Nothing was run: how fast Narrator and NVDA speak the many place sentences, and whether they drop some of them, needs the running app with a screen reader",
+    "Order of work: titles.tsv was opened after the code of the steps up to the correction of notes was read and the own list of candidates was written, but before Print, Export and the count over all songs were done and before Play was followed to the end; both findings stand on the code and not on the titles",
+    "The piano roll was not walked again as a place to write in; this journey used the score",
+    "Whether the printed page and the exported file look right for the sighted friend and the other program: earlier rounds did this"
+  ],
+  "findings": [
+    {
+      "id": "R11-U09-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When you play from the end of the song, Stop does not go back there: the next note you type changes the last note instead of starting a new bar",
+      "problem": "While you write a song, the cursor stands behind the last note after every full bar, and the next note starts a new bar. If you press Play there to hear what you wrote, the last bar plays, as it should. But when the bar is over, or when you press Stop, the cursor stays on the last beat that sounded and does not go back behind the last note. The next fret then goes into the last chord or replaces its note, and a note entered with Enter or a letter replaces the whole beat. So listen and go on, the most natural way to write by ear, spoils the last note each time. A sighted user can see the cursor on the old note; a blind user hears 'Bar 4, beat 4' in place of 'End of song' and has to notice it. Undo brings the note back.",
+      "proof": "The promise: docs/manual/guide.md:1209 (Stop goes back to where playing began) and the class text at src/GuitarProWizard.Core/Editing/EditorTransport.cs:43. EditorTransport.Begin sets origin = cursor.Position (src/GuitarProWizard.Core/Editing/EditorTransport.cs:179, the same in BeginTicks at :290), and EditorCursor.Position is null when the cursor is at the end (src/GuitarProWizard.Core/Editing/EditorCursor.cs:84). StartPlace (src/GuitarProWizard.Core/Editing/EditorTransport.cs:243) starts at the first beat of the last bar. Every tick then calls Cursor.MoveTo for the sounding beat (src/GuitarProWizard.Core/Editing/EditorTransport.cs:445), and GoTo sets isAtEnd to false (src/GuitarProWizard.Core/Editing/EditorCursor.cs:313). At the end of the sound OnSoundFinished calls EndSound(backToStart: true) (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2505), which calls Stop: with a null origin it finds no beat and leaves the cursor where the sound left it (src/GuitarProWizard.Core/Editing/EditorTransport.cs:421-430). The next entry asks cursor.IsAtEnd (src/GuitarProWizard.Core/Editing/NoteEntry.cs:387): it is false, so no bar is added; a fret goes onto the beat as it is (:413), a letter or Enter clears the beat first (:418). A new song has one bar (src/GuitarProWizard.Core/Editing/EditorSongs.cs:36), so its writer is at this place after every full bar. The test at tests/GuitarProWizard.Tests/Editing/EditorTransportTests.cs:53 starts at the end and checks that the cursor stays there at the start of Play, but no test ticks on and stops. In 326 of the 1,162 songs the first track ends on a note, in 635 at least one track does (songs 37 and 619: the drums); there the note is changed. In the others the last beat is a rest and the new note lands in the old last bar. R6-G04-004 is about a play that starts again after an edit and R6-G06-004 about a Stop long after Pause; both keep a BeatPosition, which cannot hold the end of the song.",
+      "how_to_see": "New song, a guitar track. Type four quarter notes on the tab with Right after each, until the status line says 'End of song'. Press Space and let the bar play to its end. The status line now says 'Bar 1, Beat 4'. Type 7: the fourth note has changed (or got a second note on another string), and no bar was added.",
+      "root_cause": "The starting place is kept as a beat, and the end of the song is not a beat, so it is kept as 'nothing'.",
+      "fix": "In EditorTransport keep the starting place as CursorPlace (EditorCursor.Place, which knows IsAtEnd) in place of BeatPosition, set in Begin and BeginTicks. In Stop: when the kept place is the end of the song call EditorCursor.Restore with it; for any other place keep today's way (Selection.Find, then MoveTo), so a beat that is gone leaves the cursor alone. Build it with R6-G04-004 and R6-G06-004, which change the same field: the place that R6-G06-004 remembers at Pause must be a CursorPlace too. Tests in EditorTransportTests: cursor at the end, Begin, Tick into the last bar, Stop: IsAtEnd is true and a typed fret adds a bar; the same with a Pause before Stop, and for BeginTicks with a loop; the present tests with a beat stay as they are.",
+      "open_task": null
+    },
+    {
+      "id": "R11-U09-002",
+      "area": "accessibility",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "While the song plays, the screen reader is told to read out every beat, so it talks over the music",
+      "problem": "A blind user presses Space to listen for a wrong note. The cursor moves along with the sound, and at every beat the hidden line for the screen reader gets a new sentence such as 'Bar 21, beat 1, string 6, fret 0, eighth note, E'. In London Leatherboys that is 554 sentences in 235 seconds, about 1,500 words a minute; people talk at 150 to 200. The reader talks through the whole song and cannot keep up, and it may still be reading old places after Stop. Finding a wrong note by its sound is then hardly possible without silencing the reader, and then the messages of the Editor are silent too. The repair planned for repeated notes (R1-U09-002) makes it worse, because then every beat has a sentence of its own.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2543 (OnPlayTick, every 40 ms) calls EditorTransport.Tick, which moves the cursor to the sounding beat (src/GuitarProWizard.Core/Editing/EditorTransport.cs:445) and is true when the beats changed; then UpdateOverlay (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2574, or Redraw at :2568, which ends in UpdateOverlay too) calls RefreshToolbar (:1711), which sets Status = toolbar.Status() (:1827) without asking whether the song plays. Status makes the sentence from the cursor (src/GuitarProWizard.Core/Editing/EditorToolbar.cs:162). The hidden line shows it (src/GuitarProWizard.App/EditorView.xaml:678), and LiveText raises LiveRegionChanged at every new text (src/GuitarProWizard.App/LiveText.cs:45 and :62). The settled answer E4-0467 wants the place read 'as the cursor moves', and the guide says 'as you move it' (docs/manual/guide.md:380); neither speaks of playing. Counted with the copied rule on the first track of each song, every bar played once: song 37 has 2.4 new sentences a second (1,509 words a minute), 328 has 1.8 (1,224), 619 has 1.3 (702), 910 has 2.2 (1,418); the middle song of the folder has 1,523 words a minute, and 1,158 of 1,162 songs are above 200. How a reader deals with the queue was not tried.",
+      "how_to_see": "Start Narrator, open a song in the Editor, put the cursor in a bar with notes and press Space: the reader reads places while the music plays.",
+      "root_cause": "The spoken line follows the cursor, and the program itself moves the cursor while the song plays; nobody separated that from the user's own moves.",
+      "fix": "Give EditorToolbar.Status a parameter isPlaying that leaves Spoken empty, and let RefreshToolbar pass transport?.IsPlaying == true. LiveText says nothing for an empty text. After Pause, Stop and the end of the song EndSound calls ShowCursorMove, which refreshes the line, so the reader then says once where the cursor stands, which is what the listener needs after hearing a wrong note. The visible words of the status line stay as they are. Build it before or together with R1-U09-002. Tests beside Status_CarriesTheSpokenSentence_ThatTheViewAnnounces in EditorCursorTests: while playing Spoken is empty and the bar, beat and position are still filled; not playing it is the sentence as today. Add to the guide at line 380 that the place is spoken again when the song pauses or stops, and check it with Narrator at the release walk.",
+      "open_task": null,
+      "question": {
+        "text": "What should a screen reader say while the song plays?",
+        "options": [
+          "Nothing; the place is said once when the song pauses or stops",
+          "Only the number of each new bar"
+        ],
+        "chosen": "Nothing; the place is said once when the song pauses or stops",
+        "why": "The listener wants to hear the music, and Space gives the place at the moment something sounds wrong.",
+        "owner_question": false
+      }
+    }
+  ]
+}

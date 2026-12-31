@@ -1,0 +1,75 @@
+{
+  "id": "G14",
+  "round": "r6",
+  "checked": [
+    "QA-L01-001 to QA-L01-022: repairs still there (names, help texts, log masking, Get started, command line help, Ctrl+C, exit codes, high contrast colours)",
+    "QA-L02-001 to QA-L02-018 and QA-L02-020, QA-L02-021: repairs still there (preset search, preset names and descriptions, Help menu, backups wording, save folder hint, step circles)",
+    "QA-L02-019: the filter list takes the keyboard on opening, Tab stays inside, Esc closes it",
+    "QA-L03-001 to QA-L03-008, QA-L03-010 to QA-L03-018, QA-L03-020 to QA-L03-024: repairs still there (guide chapter The results, Shortcuts rows, Log window, Open folder, details strip)",
+    "QA-L04-001 to QA-L04-011: 001 is incomplete (known as R3-D19-001), 008 has siblings (known as R2-B09-002), the rest is there",
+    "QA-L05-001 to QA-L05-016: 007 is known as R3-D19-004, the rest is there",
+    "QA-L06-001 to QA-L06-015: 002 is known as R1-C02-005; 011 has a sibling in report.csv, known as R1-C02-013; the rest is there",
+    "QA-L07-002: there, its side effect is known as R5-F12-002",
+    "QA-L07-003: there for the score, the piano sibling is known as R2-B15-004",
+    "QA-L07-004, QA-L07-006 to QA-L07-025: repairs still there; the section lines of the menu are known as R2-B13-001",
+    "QA-L07-005: there without a loop, not with a loop (R6-G14-001)",
+    "QA-L08-001, QA-L08-002, QA-L08-006 to QA-L08-017, QA-L08-019 to QA-L08-028, QA-L08-030 to QA-L08-032: repairs still there; siblings of 009, 010 and 014 are known",
+    "QA-L09-001 to QA-L09-012, QA-L09-014, QA-L09-015, QA-L09-017 to QA-L09-021, QA-L09-023: repairs still there; siblings of 002 and 005 are known",
+    "QA-L09-013: there in the tool windows, not in the Fretboard pane, the Chord library, the scale finder and the piano roll (R6-G14-003)",
+    "QA-L09-016: there for Mirror pitches and Select by pitch, not in other tools that use the first selected beat (R6-G14-002)",
+    "QA-L10-001, QA-L10-002: there; siblings are known as R1-C10-015, R3-D06-003 and R4-E17-001"
+  ],
+  "already_known": [
+    "R1-C02-005", "R1-C02-013", "R1-C05-016", "R1-C09-003", "R1-C09-005", "R1-C10-015", "R1-C12-011",
+    "R2-B09-002", "R2-B10-010", "R2-B13-001", "R2-B15-004", "R3-D06-003", "R3-D19-001", "R3-D19-004",
+    "R4-E02-005", "R4-E06-003", "R4-E07-001", "R4-E11-003", "R4-E17-001", "R4-U04-001", "R5-F07-005", "R5-F12-002"
+  ],
+  "not_checked": [
+    "Nothing was run: every repair was judged by reading the code, the tests and the guide",
+    "Depth differs: for wording, help and small screen findings (mostly L02, L03, L05, L06, L08) only the place of the repair was looked up, without a search for siblings in every window",
+    "Findings about how things look, only to be judged in the running app: QA-L03-009, QA-L03-019, QA-L08-018, QA-L08-029",
+    "Not compared line by line in all menus and tables: QA-L08-003, QA-L08-004, QA-L09-022",
+    "What a screen reader really says (QA-L02-015, QA-L08-011, QA-L08-032): only the names in the code were read"
+  ],
+  "findings": [
+    {
+      "id": "R6-G14-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With a loop on, stepping past the last beat while the song plays stops the music with 'This place cannot be played.'",
+      "problem": "When the cursor stands after the last bar, Play normally starts at the last bar. That was repaired in 2.6.0 (QA-L07-005), but only for playing without a loop. With Loop on (a loop set with Loop these bars, or any loop while the piano roll is shown), pressing Right on the last beat while the music plays stops the sound, and the status line says 'This place cannot be played.' The Next beat button does the same.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTransport.cs:243 (StartPlace) has the rule for a cursor at the end and is used by Begin (line 171). src/GuitarProWizard.Core/Editing/EditorTransport.cs:281 (BeginTicks, start at the cursor) does not use StartPlace: it asks for the time of cursor.Bar and cursor.Beat. At the end of the song the cursor's bar is the number of bars (src/GuitarProWizard.Core/Editing/EditorCursor.cs:302, Refresh), src/GuitarProWizard.Core/Editing/EditorPlayback.cs:545 (BarOf) has no such bar, no start is found and line 284 refuses. The way there: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:878-880 (Right) or line 2305 (Next beat button) calls RestartIfPlaying, that calls Play without atLoopStart, and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2450 (BeginPlay) calls BeginTicks with fromRangeStart false; Play then pauses. The test tests/GuitarProWizard.Tests/Editing/EditorTransportTests.cs:53 covers Begin only. Not the same as R1-C09-003 (beat number of voice 2) or R1-C12-011 (a real bar after the loop): both keep the lookup of a bar that does not exist.",
+      "how_to_see": "Open a song, select the last bar, choose Play > Loop these bars and play. When the line reaches the last beat, press Right: the music stops with 'This place cannot be played.' Without the loop the same key goes on from the last bar.",
+      "root_cause": "The rule for a cursor at the end of the song is written in one of the two ways to start playing.",
+      "fix": "In EditorTransport.BeginTicks take the place from StartPlace(false) instead of building it from cursor.Bar and cursor.Beat. Build it together with R1-C12-011, whose rule decides what happens when that place lies after the loop, and with R1-C09-003, which adds the voice. Tests in PianoRollTransportTests: loop on the last bar and on the whole song, cursor at the end, BeginTicks with fromRangeStart false gives a start in the last bar and no sentence."
+    },
+    {
+      "id": "R6-G14-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "Text, Chord box, Whammy bar, Bend and the length buttons take the beat you clicked first, not the first one in the music",
+      "problem": "When several beats are selected with Ctrl+click, some tools work with one of them, the 'first selected beat'. They take the one that was clicked first, even when it lies later in the music. Text then writes on, or overwrites, the later beat. Chord box, Whammy bar and Bend open with the shape of the later beat, and the length, dot and triplet buttons show that beat. For Mirror pitches and Select by pitch the same fault was repaired in 2.6.0 (QA-L09-016): there 'first' now means the earliest in time.",
+      "proof": "src/GuitarProWizard.Core/Editing/Selection.cs:112 (Toggle, Ctrl+click) puts each new beat at the end of the list, so the list has the order of the clicks. These take the first of that list: src/GuitarProWizard.Core/Editing/BeatTextTool.cs:102 (PositionOf, used for reading and for writing the text), src/GuitarProWizard.Core/Editing/ChordNameTool.cs:309 (Positions; src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:201, Open, takes its first beat with notes), src/GuitarProWizard.Core/Editing/WhammyTool.cs:49 (StartWith), src/GuitarProWizard.Core/Editing/GuitarBendTool.cs:41 and 71 (ShapeInRoll, StartWith) and src/GuitarProWizard.Core/Editing/EditorToolbar.cs:33 (Current). The repaired place sorts by track, bar and beat: src/GuitarProWizard.Core/Editing/PitchSelect.cs:124 (SelectedNotePitch). The guide says 'on the first selected beat' for Text (docs/manual/guide.md:691) and 'the earliest in time' for Mirror pitches (docs/manual/guide.md:859). Harmonize has its own finding for the order (R4-E08-005), whose fix is in HarmonizeCommand only.",
+      "how_to_see": "Click a beat in bar 5, then Ctrl+click a beat in bar 2. Choose Note > Text…, type 'solo' and press OK: the text stands in bar 5, not in bar 2.",
+      "root_cause": "The order of the clicks is used as the order of the music; the repair of QA-L09-016 sorted in one tool only.",
+      "fix": "Give Selection one property with the items in the order of the music (track, bar, beat, staff, voice, as in PitchSelect.SelectedNotePitch) and use it in BeatTextTool.PositionOf, ChordNameTool.Positions, WhammyTool.StartWith, GuitarBendTool and EditorToolbar.Current, and in PitchSelect itself. The list itself keeps its order. Do ShapeInRoll together with R5-F07-005. Tests: beats selected in reverse order with Toggle; the text goes to the earlier beat, and Chord box and Whammy bar open with the shape of the earlier beat."
+    },
+    {
+      "id": "R6-G14-003",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The root lists of the Fretboard pane, the Chord library and the piano roll offer only sharps (A#, D#), not Bb or Eb",
+      "problem": "In the tool windows a black key is listed under both names, for example A#/Bb, since 2.6.0 (QA-L09-013). Four places still show only the sharp name: the two root lists of the Fretboard pane, the root list of the Chord library, the root list of the piano roll's scale and the lines of Find scale of selection. A guitarist who looks for Bb or Eb does not find it. In a song with flats the Chord library even contradicts itself: you pick A# and the line above the list speaks of Bb.",
+      "proof": "src/GuitarProWizard.Core/Editing/PaneHighlight.cs:42 (RootChoices) uses KeyNames.PitchClassName(root, false); it fills both lists of the pane (src/GuitarProWizard.App/EditorView.xaml:519 and 534) and the Chord library (src/GuitarProWizard.Core/Editing/ChordLibraryState.cs:29, src/GuitarProWizard.App/ChordLibraryWindow.xaml.cs:25), while the library's sentence follows the song's key (ChordName, with useFlats). src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:24 (RootNames) and src/GuitarProWizard.Core/Editing/ScaleFinder.cs:10 (ScaleFit.Name) do the same. The repaired lists use KeyNames.PitchClassNameBothWays (src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs:33). The guide promises 'a black key is one entry under both spellings' for the tools (docs/manual/guide.md:820). R3-D14-004 is about the notes of a scale on a white key and leaves these lists as they are.",
+      "how_to_see": "Open a song in F major. Tools > Harmony > Chord library: the Root list has A#, no Bb. Choose A# and Major: the sentence above the list says 'of Bb'. The Fretboard pane's root lists and the piano roll's scale root show A# too.",
+      "root_cause": "The names of the twelve notes are made in several places, and the repair changed only the lists of the tool windows.",
+      "fix": "Use KeyNames.PitchClassNameBothWays in PaneHighlight.RootChoices, PianoRollViewModel.RootNames and ScaleFit.Name. PaneHighlight.RootOf looks the name up in the same list, and the piano roll saves the root as a number, so nothing saved breaks. Make the three boxes wide enough for 'A#/Bb' (56 wide in the pane and the roll). Tests: root 10 is 'A#/Bb' in PaneHighlight.RootChoices and is read back as 10; the scale finder's line for that root says 'A#/Bb Major'."
+    }
+  ]
+}

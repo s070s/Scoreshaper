@@ -1,0 +1,59 @@
+{
+  "id": "U03",
+  "round": "r10",
+  "checked": [
+    "Songs of the walk: 518 (Joe Satriani, Starry Night), 809 (Obscura, Incarnated), 1100 (Unlucky Morpheus, Salome), 229 (Cacophony, Speed Metal Symphony), with their real tracks, tunings, texts, tempos, repeats, endings, sections and ties",
+    "Teacher's words and the date in the file: Song information (all fields, line breaks, lengths, undo), what a Guitar Pro save writes and what is read back, and what of it reaches paper",
+    "First easy and later full version: Save as, a copy, Rename, the name at the top, the suggested names of every save and export, the per-song stores (parts, ranges, colours, added audio)",
+    "Marks on what goes well: Text, sections, stage marks, chord names; which of them stay in the file and on the sheet",
+    "Exercises cut from each piece: New part, the selection as MIDI, Export and Print of a bar range, with the ties, tempos, repeats and endings of the four songs",
+    "Paper: Print, PDF per part, one PDF with all parts, PNG, the heading, the song PDF of a run, and the names of the files",
+    "Sound: Export as audio, whole song, selected bars, one file per track, the names and the question about a file that is there",
+    "The next pupil: another tuning in the Tuning window and the Tuning tool (7 to 6 strings in song 1100, 5-string bass and banjo in song 518) and in a run, and left out bars with Delete bars",
+    "File names of a run: the cut at 60 letters, two versions with one long name, a second run into the same folder",
+    "Counts over all 1,162 songs: ties that stop Delete bars and a bar range (blocks of 8 bars: 18,797 of 23,985 refused, 11,319 of them although no tie crosses an edge; bars 9 to 16 cannot be printed in 1,151 of 1,160 songs), first 8 bars deleted loses the tempo in 1,053 songs, 91 songs without a title, 73 songs whose easy and full version get one name after 60 letters, 95 songs that share their title with another song"
+  ],
+  "already_known": [
+    "R1-C13-004 (name at the top of the Editor and suggested name stay old after Save as, Rename and Song information)",
+    "R10-U01-003 (Export as audio uses the title inside the song; easy and full version get one name)",
+    "R2-U03-003 (song 1100 without a title is printed as 'Untitled')",
+    "R9-U03-002 (New part and the selection as MIDI of song 1100 are called 'Untitled')",
+    "R1-U03-004 (subtitle, artist, notice and instructions are never printed)",
+    "R3-U04-004, R10-L14-005 (long notice from the file, OK without a change in Song information)",
+    "R2-B03-002, R9-VU04-001 (Delete bars refused because of ties)",
+    "R6-U03-001 (Print and PDF of a bar range fail because of ties)",
+    "R1-C06-002 with R8-U08-002 (tempo lost with a deleted bar, at the start and in the middle, as bar 64 of song 229)",
+    "R6-G16-002 (sound, volume and pan lost with a deleted bar)",
+    "R6-G17-001, R1-C06-012 (repeat end and endings left alone, as bars 11 to 16 of song 229)",
+    "R1-C09-005 (Rename loses parts, colours, ranges and added audio)",
+    "R1-C09-017 (two parts whose names differ only in a sign keep one PDF)",
+    "R2-B17-007 (bars can be chosen only for PDF and PNG)",
+    "R3-U03-002 (PDFs of bar ranges have no bars in their names)",
+    "R1-C02-006, R2-U03-006, R5-U02-002 (names cut to 60 letters, numbers that grow at each run with Overwrite)",
+    "R1-U03-001 (Editor print always A4 and normal size)",
+    "R1-U03-005 (banjo loses its tab on paper)",
+    "R1-C06-010, R10-U01-002 (string taken off at the low end, Keep the frets)"
+  ],
+  "not_checked": [
+    "Nothing was run: no window was seen, no sheet was drawn, nothing was printed and no sound was heard",
+    "One booklet over several songs is not offered and not promised in the guide, so it was not counted as a fault",
+    "How the four songs look when another program opens the saved files",
+    "Sending the files to the parents by e-mail or phone"
+  ],
+  "findings": [
+    {
+      "id": "R10-U03-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "New part calls every exercise 'Title part', 'Title part 2', so nobody can tell which bars, or which version of the song, a file holds",
+      "problem": "A teacher keeps an easy and a full version of 'Starry Night' and cuts exercises from both with New part. All of them land in the songs folder as 'starry night part.gp', 'starry night part 2.gp', 'starry night part 3.gp'. The number is only the order in which they were cut. Neither the bars nor the version (the name of the file they came from) stands in the name, and inside the new song the title is the old one too, so she must open each file to find the right exercise. The same happens with two different songs that carry one title: in the folder 95 of the 1,071 songs with a title share it with another file, for example both files of 'Incarnated' and the three called 'Time' by Angra, Joe Satriani and Pink Floyd. The name offered for the selection as MIDI file ('starry night selection.mid') is the same for every selection as well, so the second export asks about the first file.",
+      "proof": "src/GuitarProWizard.Core/Editing/NewPart.cs:36 (NewPart.Write) names the file with FreePath(songsFolder, part.Title), and :57-68 (FreePath) builds 'title + \" part\"' and then counts 2, 3 and so on. The method has the selected items and with them the first and last bar, but uses neither them nor the open file's name. The only caller is src/GuitarProWizard.Core/Editing/TrackTools.cs:26 (RunNewPart), which writes at once, without a box for a name. The MIDI file of a selection: src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs:67 with src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:74 (SuggestedName), again only the title. tests/GuitarProWizard.Tests/Editing/NewPartTests.cs:70 expects 'Tune part.gp', 'Tune part 2.gp', 'Tune part 3.gp' for three different selections. Known neighbours that do not cover it: R9-U03-002 changes only songs without a title (its fix says that a song with a title changes nothing), R3-U03-002 adds the bars only to PDF and PNG files, and R10-U01-003 changes only Export as audio. The guide (docs/manual/guide.md:1100-1102) names 'Title part.gp' but no reason. Count with the cached songs: 46 titles are used by 95 files.",
+      "how_to_see": "Open 'Joe Satriani - Starry Night.gp3', save it as 'Starry Night - easy.gp', select bars 5 to 8 and choose New part, then open the first file again, select bars 20 to 24 and choose New part: the songs folder now holds 'starry night part.gp' and 'starry night part 2.gp'.",
+      "root_cause": "The name was made only so that no song is ever replaced; what the piece holds was not thought of.",
+      "fix": "Build it with R9-U03-002 and R10-U01-003, which already bring one shared method for the name of the open song: use the file name without its ending when the song has a file, else the title, else 'Untitled'. Add the bars of the selection: 'Starry Night - easy - bars 5-8.gp' (one bar: 'bar 5'), and for the MIDI file 'Starry Night - easy - bars 5-8.mid'. A name that is taken gets ' 2' as today, so nothing is ever replaced. The title inside the new song stays as it is. Change the sentence in the guide at New part. Change NewPartTests to the new names and add: two selections of other bars give two names with their bars; the same bars twice give the second one ' 2'; a new song without a file uses its title.",
+      "open_task": null
+    }
+  ]
+}

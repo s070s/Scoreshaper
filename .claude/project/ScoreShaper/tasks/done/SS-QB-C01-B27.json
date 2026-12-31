@@ -1,0 +1,320 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C01-B27",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7301156235358,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C12-B03",
+      "SS-QB10-C12-A01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T03:01:59Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "e4b97ac1",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:37Z",
+      "updated_at": "2026-12-27T03:31:54Z",
+      "completed_at": "2026-12-27T03:31:54Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "e4b97ac1"
+  },
+  "task": {
+    "title": "Fix R4-E18-003: One wrong low note turns the whole tab into one for a 7- or 8-string or tuned-down guitar, and deleting that note does not bring the normal tun…",
+    "objective": "R4-E18-003: Let AudioSongBuilder decide the lowest note that counts for Guitar, Bass and Chords, and pass it to the importer: the lowest sure note, or a lower unsure one only when at least three notes and 2 % of all notes lie below the normal lowest string. Notes below the tuning chosen this way are left out and counted in the line that is already there ('... outside the guitar's range were left out'). MIDI files keep the rule they have. Name the tuning on the result page and add to the guide that a few unsure low notes do not decide. Build it after R3-D13-001: today notes below about 33 can hardly ever be marked sure, so until then only the count of three protects a really low guitar. For Bass it matters only once R1-C12-006 lets the search go below note 28. Tests: one unsure 28 among notes from 40 up gives standard tuning and one note left out; a song with many unsure notes from 34 up keeps its low tuning; one sure low note counts; the existing case 34, 41, 53 keeps its result; for Bass one unsure 24 among notes from 28 up keeps four strings.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R4-E18-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/TabPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Audio/AudioSongBuilderTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R4-E18-003 (medium, functional): The lowest note found decides the tuning of the whole song, also when ScoreShaper itself marks that note as not sure. A note heard an octave too low is a usual mistake of note finders. One such note in a normal guitar recording gives extra strings, and a very low one also lowers all strings, so every fret number in the song changes. The user deletes the wrong note while checking, but the tuning and the frets stay as they are. Fix: Let AudioSongBuilder decide the lowest note that counts for Guitar, Bass and Chords, and pass it to the importer: the lowest sure note, or a lower unsure one only when at least three notes and 2 % of all notes lie below the normal lowest string. Notes below the tuning chosen this way are left out and counted in the line that is already there ('... outside the guitar's range were left out'). MIDI files keep the rule they have. Name the tuning on the result page and add to the guide that a few unsure low notes do not decide. Build it after R3-D13-001: today notes below about 33 can hardly ever be marked sure, so until then only the count of three protects a really low guitar. For Bass it matters only once R1-C12-006 lets the search go below note 28. Tests: one unsure 28 among notes from 40 up gives standard tuning and one note left out; a song with many unsure notes from 34 up keeps its low tuning; one sure low note counts; the existing case 34, 41, 53 keeps its result; for Bass one unsure 24 among notes from 28 up keeps four strings."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R4-E18-003: Let AudioSongBuilder decide the lowest note that counts for Guitar, Bass and Chords, and pass it to the importer: the lowest sure note, or a lower unsure one only when at least three notes and 2 % of all notes lie below the normal lowest string. Notes below the tuning chosen this way are left out and counted in the line that is already there ('... outside the guitar's range were left out'). MIDI files keep the rule they have. Name the tuning on the result page and add to the guide that a few unsure low notes do not decide. Build it after R3-D13-001: today notes below about 33 can hardly ever be marked sure, so until then only the count of three protects a really low guitar. For Bass it matters only once R1-C12-006 lets the search go below note 28. Tests: one unsure 28 among notes from 40 up gives standard tuning and one note left out; a song with many unsure notes from 34 up keeps its low tuning; one sure low note counts; the existing case 34, 41, 53 keeps its result; for Bass one unsure 24 among notes from 28 up keeps four strings."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C12-B03: this fix stands on it.",
+      "R4-E18-003 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R4-E18-003: The tuning rule was made for MIDI files, where every note is meant, and is used unchanged for notes that may be wrong.",
+      "Proof R4-E18-003: src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:60 (AppendTrack) passes the lowest note of the part to TabPlanner.ChooseTuning; the notes come over MIDI, so whether a note is sure is lost by then. src/GuitarProWizard.Core/Midi/TabPlanner.cs:22 has the extra strings 35 and 30: a lowest note of 35 to 39 gives 7 strings and one of 30 to 34 gives 8 strings. A note of 28 gives 8 strings and src/GuitarProWizard.Core/Midi/TabPlanner.cs:60 (TunedDownToFit) lowers all of them by two semitones, so the high E string becomes D and every note moves two frets. The search goes that low for every instrument (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:17, from note 28), so an octave mistake on any note from low E to the D sharp above it lands there. Nothing on the result page names the tuning. docs/manual/guide.md:2160 says that the lowest note decides between standard tuning and a lower one; it does not say that a note still to be checked decides too, or that strings are added. tests/GuitarProWizard.Tests/Audio/AudioSongBuilderTests.cs:67 has a really low song (three notes, the lowest 34) and no case with one unsure low note.",
+      "Settled (R4-E18-003): What should happen to a few unsure notes that are too low for a normal guitar? -> Leave them out and say how many (the song keeps a normal guitar) (A few such notes are far more often mistakes than real notes, and the page already has a line for notes that were left out.)",
+      "Other findings named here: R3-D13-001 = task SS-QB-C12-B03 (The lowest notes of a bass can never be marked sure, however clearly they were played); R1-C12-006 = task SS-QB-C12-B03 (Notes below the low E of a bass come out an octave too high from a sound file); R6-U08-002 = task SS-QB6-C01-A05 (A six-string guitar in Drop D, E flat, D or Drop C becomes a seven-string guitar in the tab made from a recording or a MIDI file).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R4-E18-003: After R6-U08-002 a lowest note of 36 to 39 lowers all six strings instead of adding one, so a wrong low note there moves every fret of the song; the count of three notes and 2 percent holds for this range too, also in the test (one unsure 38 among notes from 40 up gives standard tuning)."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R4-E18-003 no longer happens. How to see it: In a unit test: twenty sure notes from 40 to 64 and one unsure note 28, kind Guitar: the song has 8 strings, the highest tuned to D. Live: a guitar recording with palm-muted notes on the low E string; look at the number of strings in the Editor. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioSongBuilderTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,332 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C02-B09",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7438219532,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T08:14:57Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "b0b687cf",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:38Z",
+      "updated_at": "2026-12-25T08:33:46Z",
+      "completed_at": "2026-12-25T08:33:46Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "b0b687cf"
+  },
+  "task": {
+    "title": "Fix R2-B07-001: A Guitar Pro song that another program holds open is skipped as 'needs checking' instead of failing with the true reason",
+    "objective": "R2-B07-001: Two small changes, so the file is judged once and in one place. 1) In AudioCheckFile.SkipReason catch only InvalidDataException for the check-list sentence; IOException and UnauthorizedAccessException go out to the caller. 2) In SongProcessor.LoadSong move the call of SkipReason inside the try that already stands around ReadSong: its catch then gives the right sentence through ReadFailures.Describe ('is being used by another program' or 'cannot open') and marks the song Failed. The song is not read when the check failed, so an audio song with unsure notes can never slip through and no second check is needed. Also add UnauthorizedAccessException to the catch in CountToCheck and in EditorSongs.ReadAudioCheck. Tests: a .gp file held open without sharing gives Failed with the 'being used by another program' sentence and not 'Needs checking'; a damaged check list is still skipped; CountToCheck gives 0 for a file it may not open.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R2-B07-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioCheckFile.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SkipKinds.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ReadFailures.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Cli/Program.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSongs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Audio/AudioCheckFileTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R2-B07-001 (medium, reliability): When a .gp song cannot be opened during Preview or Process because another program is using it, the row says 'needs checking: the check list in this file cannot be read.' and the song counts as skipped. That sentence belongs to songs made from audio; an ordinary song has no check list, so the user looks for something that does not exist. The song is not made, no failure is counted, and the command line ends as a success. A .gp file that Windows does not let you open at all is called an 'unexpected problem', and the user is asked to send a log. Fix: Two small changes, so the file is judged once and in one place. 1) In AudioCheckFile.SkipReason catch only InvalidDataException for the check-list sentence; IOException and UnauthorizedAccessException go out to the caller. 2) In SongProcessor.LoadSong move the call of SkipReason inside the try that already stands around ReadSong: its catch then gives the right sentence through ReadFailures.Describe ('is being used by another program' or 'cannot open') and marks the song Failed. The song is not read when the check failed, so an audio song with unsure notes can never slip through and no second check is needed. Also add UnauthorizedAccessException to the catch in CountToCheck and in EditorSongs.ReadAudioCheck. Tests: a .gp file held open without sharing gives Failed with the 'being used by another program' sentence and not 'Needs checking'; a damaged check list is still skipped; CountToCheck gives 0 for a file it may not open."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R2-B07-001: Two small changes, so the file is judged once and in one place. 1) In AudioCheckFile.SkipReason catch only InvalidDataException for the check-list sentence; IOException and UnauthorizedAccessException go out to the caller. 2) In SongProcessor.LoadSong move the call of SkipReason inside the try that already stands around ReadSong: its catch then gives the right sentence through ReadFailures.Describe ('is being used by another program' or 'cannot open') and marks the song Failed. The song is not read when the check failed, so an audio song with unsure notes can never slip through and no second check is needed. Also add UnauthorizedAccessException to the catch in CountToCheck and in EditorSongs.ReadAudioCheck. Tests: a .gp file held open without sharing gives Failed with the 'being used by another program' sentence and not 'Needs checking'; a damaged check list is still skipped; CountToCheck gives 0 for a file it may not open."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Which plan counts: SkipReason lets an UnauthorizedAccessException out, it does not return an empty text, so the requirement counts. Take over only two things: a check list whose list of notes is missing (null) counts as damaged in ParseEntry, with a test, and a test that the files panel is still filled (EditorFilesViewModel.cs:56-72).",
+      "Root cause R2-B07-001: The look for the check list treats 'the file cannot be opened' the same as 'the check list is damaged', and it comes before the normal reading that knows the right sentences.",
+      "Proof R2-B07-001: 1) src/GuitarProWizard.Core/Batch/SongProcessor.cs:285 (LoadSong) calls AudioCheckFile.SkipReason before the song is read and outside the try that starts at src/GuitarProWizard.Core/Batch/SongProcessor.cs:293. 2) SkipReason looks into every .gp file: src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:55 (Read) opens it with ZipFile.OpenRead, which throws IOException when another program holds the file. Only InvalidDataException is caught there. 3) src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:114 (SkipReason) catches IOException together with InvalidDataException and gives the check-list sentence. 4) src/GuitarProWizard.Core/Batch/SongProcessor.cs:288 marks the song Skipped; src/GuitarProWizard.Core/Batch/SkipKinds.cs:23 puts it under 'Needs checking'. 5) The right sentence, '... is being used by another program', is at src/GuitarProWizard.Core/Loading/ReadFailures.cs:38 and is reached only from src/GuitarProWizard.Core/Batch/SongProcessor.cs:303, so a .gp file held from the start never gets it, while .gpx, .gp5 and .mid files do (Read returns null for them at src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:47). 6) src/GuitarProWizard.Cli/Program.cs:152 ends with success because Failed is 0. 7) UnauthorizedAccessException is not named in SkipReason, so it goes to src/GuitarProWizard.Core/Batch/SongProcessor.cs:90, the 'unexpected problem' with a log, instead of CannotOpen. The same missing exception in the two sister places: src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:91 (CountToCheck) lets it out into src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:62 (RefreshAsync), so one forbidden file in Recent or From audio keeps the whole file list of the Editor from being refreshed, and from src/GuitarProWizard.App/EditorView.xaml.cs:489 it reaches the 'hit a problem' box. src/GuitarProWizard.Core/Editing/EditorSongs.cs:163 (ReadAudioCheck) has the same gap. The tests hold only a damaged entry, a missing entry and a file that is no zip (tests/GuitarProWizard.Tests/Audio/AudioCheckFileTests.cs:142 and tests/GuitarProWizard.Tests/Audio/AudioCheckFileTests.cs:166); none holds a file in use. R1-U10-006 (songs only in OneDrive's cloud) changes the sentence in ReadFailures; for .gp files that new sentence would not be reached either without this fix.",
+      "The same fault, seen at another place (R4-E18-005); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: A .gp file Windows does not let you read is reported as an unexpected problem of ScoreShaper, and one in the recent songs or From audio keeps the files panel from being filled. src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:55 (Read) opens every .gp file to look for the list of notes to check. A protected file gives UnauthorizedAccessException, which is neither InvalidDataException nor IOException, the only two caught at src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:91 (CountToCheck) and src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:114 (SkipReason). In a run, src/GuitarProWizard.Core/Batch/SongProcessor.cs:285 (LoadSong) calls SkipReason before its own try block, so the error reaches the last catch and becomes ReadFailures.Unexpected with a log (src/GuitarProWizard.Core/Batch/SongProcessor.cs:92). The right sentence is ready at src/GuitarProWizard.Core/Loading/ReadFailures.cs:68 and is still used for .gp5 and MIDI files. In the Editor, src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:62 (RefreshAsync) reads all the files in one task without a catch, and src/GuitarProWizard.App/EditorView.xaml.cs:90 does not wait for it, so the panel is not rebuilt. Other readers of files in the app catch both types, for example src/GuitarProWizard.Core/Library/ExactCopies.cs:71. No test has a file without the right to read it. Its older plan: In AudioCheckFile.CountToCheck also catch UnauthorizedAccessException (0 notes). In SkipReason return \"\" for UnauthorizedAccessException, so the normal reader gives its own sentence. Treat a check list without its list of notes (null) as damaged in ParseEntry. Tests: a .gp file without the right to read gives the CannotOpen sentence in a run and no problem log; CountToCheck gives 0 for it; a list without 'unsureNotes' gives 'cannot be read'. Checker: R2-B07-001 already says that a .gp file Windows does not let you open is called an 'unexpected problem' with a log, with the same lines (SkipReason, SongProcessor.LoadSong, CountToCheck). Its fix lets UnauthorizedAccessException reach the normal reading sentence and adds it to the catch in CountToCheck, with a test that CountToCheck gives 0 for a file it may not open; that also cures the files panel, because EditorFilesViewModel.cs:72 calls only CountToCheck. The one thing to take along when it is built: the panel that stays empty (EditorFilesViewModel.cs:56-66) as a second test.",
+      "Other findings named here: R1-U10-006 = task SS-QB-C01-B11 (A song that is only in OneDrive's cloud is called missing or protected when there is no internet, and is downloaded without a word when there is).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R2-B07-001: (R9-K10-005) A list of notes that holds an empty (null) note counts as damaged in ParseEntry too, with the same sentence. Test: a list with one good and one null note gives 0 to check and the reason that the list cannot be read, and the song opens with the warning."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R2-B07-001 no longer happens. How to see it: Put two songs in the songs folder, one .gp and one .gp5. Let another program hold both files so that nobody else may read them (a small script that opens them without sharing does it), then press Preview. The .gp5 row fails with 'is being used by another program'; the .gp row is skipped with 'needs checking: the check list in this file cannot be read.' A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioCheckFileTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

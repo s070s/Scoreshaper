@@ -1,0 +1,28 @@
+{
+  "id": "B02",
+  "round": "r2",
+  "verdicts": {
+    "R2-B02-001": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:317-321 returns before the finish at :323, and InsertBarsCommand.Undo settles only the last old bar (src/GuitarProWizard.Core/Editing/BarCommands.cs:176 with :62-63: from count-1 to count-1). BeatCloner copies neither TupletGroup nor the tie links, BeatContainerGlyph.IsFirstOfTupletGroup reads TupletGroup.Beats[0], and MidiFileGenerator._determineChannel follows TieOrigin of every tied note, both on null. No kept finding names it; the fix of R1-C05-001 (Restore) still needs this finish."
+    },
+    "R2-B02-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/NoteCommands.cs:45 saves only the edited beat and tie partners; Note.Finish then sets IsHammerPullOrigin to false on the note before when FindHammerPullDestination finds nothing on that string up to three bars on, and Undo at :57-62 restores only the saved beat. R1-C06-008 (ties into the next bar) and R1-C05-001 (only saved beats) do not cover it, so it is new; one shared helper with R1-C06-008 is right. Medium fits: one mark is lost silently, in a less common case."
+    },
+    "R2-B02-003": {
+      "verdict": "confirmed",
+      "why": "Followed with four quarters and a fermata at 2880: the first finish at src/GuitarProWizard.Core/Editing/RhythmCommands.cs:96 also writes a stray fermata at 3840, the push writes one at 0 of the next bar and gives one to the third note, and VoiceFlow.Undo (src/GuitarProWizard.Core/Editing/VoiceFlow.cs:157-174) restores no list. After Undo the third note even keeps its own fermata, now at 1920, so more copies stay than the finding says. The fix covers all of them, because it saves the lists before the first finish and clears beat.Fermata."
+    },
+    "R2-B02-004": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/EditorScreen.cs:310 drops gone tracks from the parts for every command, and SongParts.Snapshot and Restore are called only in DeleteTrackCommand (src/GuitarProWizard.Core/Editing/TrackCommands.cs:231 and :242); MergeTracksAsVoicesCommand.Undo (src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:69-87) has neither. AddTrackCommand makes a new Track at every Apply (src/GuitarProWizard.Core/Editing/TrackCommands.cs:198). R1-C09-005 and R1-C09-014 are about other causes."
+    },
+    "R2-B02-005": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C08-012",
+      "why": "R1-C08-012 already names the same line (src/GuitarProWizard.Core/Editing/EditorToolbar.cs:201), says that the three rests stay behind as Redo steps, and its fix takes them back with screen.Withdraw with the test 'after a refusal the redo list is as it was'. Half or whole notes are only another way to reach the same refusal. When that task is done, hold and restore the redo list as well (HoldRedo, RestoreRedo) and add the half-note case to its test."
+    }
+  },
+  "extra": []
+}

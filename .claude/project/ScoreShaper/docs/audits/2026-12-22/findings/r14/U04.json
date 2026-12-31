@@ -1,0 +1,61 @@
+{
+  "id": "U04",
+  "round": "r14",
+  "checked": [
+    "Songs: places 698 (Metallica - Eye Of The Beholder ver 2), 989 (Spastic Ink - Eighths Is Enough), 118 (Annihilator - Knight Jumps Queen ver 2) and 409 (Fates Warning - Valley Of The Dolls), read with the shared song reader: tracks, tunings, ties, tuplets, grace notes, palm mutes, accents, harmonics, time signatures, keys, repeats, endings, tempo marks",
+    "Copy a riff from track 1 to track 2 and an octave higher: ClipboardCommands, PatternCapture, roll Copy and Paste operations, RollTrackTools, TransposeSelectionCommand, SetNotePitchCommand, TieRelease, SkipRules",
+    "Change all palm mutes of a verse: TechniqueRangeTool, NoteMarkCommand, NoteEffectCommand, SelectBy, NoteFilter",
+    "The same accent pattern on forty bars: GridSelect with the real bar lengths of 989 (11/8 with the 1/8 triplet grid gives half numbers, known as R4-E06-004), Pattern library, PatternInsertCommand",
+    "Move a whole section: SectionDuplicate, copy and paste with insert and delete bars (BarCommands lines 1 to 430), refusals by ties and repeats; none of the four songs has a section marker",
+    "Replace one drum pattern everywhere: PatternCapture, PatternInsertCommand, PatternLibrary, RemapDrumsCommand",
+    "Late change of the tuning: TuningCommands, TuningTool, harmonics, dead notes, ties and bends of 409 and 118",
+    "Find and replace a wrong note: PitchRemapTool, RemapCommands (first part), Select by pitch and by criteria",
+    "Only keys, own keys, Find a tool, saved tool settings, Repeat last tool: EditorKeys, EditorKeyActions, EditorKeyOverrides, EditorKeyBindings, ToolSearch, EditorMenuBar, EditorTools (words and keys of the registered tools), ToolRunner, ToolSettingsStore, SavedToolItems, LastToolStore, RepeatLastTool, EditorCursor",
+    "Ten steps back and keep the eleventh: EditHistory, BarRules, BeatSnapshot, Selection after undo and redo",
+    "Guide chapters for these steps (score tools, selecting, drums, generators, strings and tuning, keys, song structure) against the code"
+  ],
+  "already_known": [
+    "R1-C05-001",
+    "R1-C05-007",
+    "R1-C08-002",
+    "R1-C08-003",
+    "R1-C09-004",
+    "R2-B03-002",
+    "R2-B11-005",
+    "R2-B13-008",
+    "R2-U04-001",
+    "R2-U04-002",
+    "R2-U06-001",
+    "R2-U06-002",
+    "R4-E06-004",
+    "R5-U05-004",
+    "R7-H10-005",
+    "R7-H11-003",
+    "R8-U05-001",
+    "R9-VU04-001",
+    "R10-L01-003",
+    "R10-L04-005"
+  ],
+  "not_checked": [
+    "How the steps feel in the running program and how long they take (needs the app)",
+    "The rest of BarCommands and RemapCommands, the code of the Section window and of the tuning window's own state",
+    "The tests of these tools were searched by name only, not read as a whole",
+    "Counts over the whole folder were made for the new finding only; the other refused steps are known findings, most with their own counts"
+  ],
+  "findings": [
+    {
+      "id": "R14-U04-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Octave up' and 'Octave down' in the View menu and in Find a tool move no notes: on the tab nothing seems to happen, but the selection is gone",
+      "problem": "Somebody selects a riff and wants it an octave higher. He opens Find a tool, types 'octave up' and presses Enter on the first line, 'Octave up'. That line does not move notes. It only moves the cursor of the standard staff. When typing goes to the tab, as in every freshly opened song, nothing changes on the screen, no message comes, and the selected riff is no longer selected, so it must be selected again. The keys Ctrl+Shift+Up and Ctrl+Shift+Down do the same. The tool that does move notes by an octave is called Transpose, and it is not in the list for the words 'octave up'. All 1,162 songs of the folder have guitar or bass tracks with a tab (6,302 of 7,362 tracks), so it can be met in each of them.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:55-56 (Do) runs OctaveUp and OctaveDown as MoveCursor(() => cursor.PitchOctave(1 or -1)); src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:179-185 (MoveCursor) clears the selection first and always answers Done without a sentence. src/GuitarProWizard.Core/Editing/EditorCursor.cs:289 (PitchOctave) changes only Pitch, the place on the standard staff; on the tab the place is StringNumber (MatchingNote takes the string there), so nothing visible changes. A song opens with typing on the tab: src/GuitarProWizard.Core/Editing/EditorScreen.cs:56 (StaffKind.Tab). Up and Down do ask for the staff (src/GuitarProWizard.Core/Editing/EditorKeyActions.cs, UpOrDown), the octave lines do not. The menu names are src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:483-484, and src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:583-654 (IsEnabled) leaves them on for every open song; EditorMenuState has no field for the staff typing goes to. src/GuitarProWizard.Core/Editing/ToolSearch.cs (RankOf) puts a name that starts with the typed text first, and a line must hold every typed word: Transpose has the words 'Move the notes by semitones and octaves' (src/GuitarProWizard.Core/Editing/EditorTools.cs:186-187), so 'octave up' and 'octave higher' do not find it, and for 'octave' it comes after both cursor lines. Only the key list says 'An octave higher on the staff' (src/GuitarProWizard.Core/Editing/EditorKeys.cs:452). No test covers the two actions on a tab. R5-F05-006 is about drum tracks only; its repair greys the lines there and leaves the tab as it is.",
+      "how_to_see": "Open song 698 (Metallica - Eye Of The Beholder), select a few beats of track 1, press Ctrl+Q, type 'octave up' and press Enter: the notes stay, the selection is gone and no message comes.",
+      "root_cause": "Two moves of the staff cursor carry a name that sounds like an edit, and they run on the tab too, where they have no meaning.",
+      "fix": "Class: cursor moves that do nothing where the cursor stands. Do it together with the repair of R5-F05-006 (SS-QB5-C08-C07). In EditorKeyActions run OctaveUp and OctaveDown only when the cursor is on the standard staff; on the tab keep the selection and answer 'On the tab there is no octave to move: Transpose (Ctrl+Shift+J) moves the selected notes by an octave.', with the live key of Transpose. Name the two menu lines 'Cursor an octave up' and 'Cursor an octave down'. Give Transpose the words 'Move the notes up or down, higher or lower, by semitones and octaves', and regenerate the key list of the guide. Tests: on a tab the two actions keep the selection and give the sentence; on the standard staff they move the cursor as now; Find a tool with 'octave up', 'octave higher' and 'octave down' lists Transpose.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,328 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB13-C07-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.516226482,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C16-B01",
+      "SS-QB-C04-B17",
+      "SS-QB11-C01-C02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T02:36:41Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "9a627966",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T22:40:16Z",
+      "updated_at": "2026-12-27T02:55:48Z",
+      "completed_at": "2026-12-27T02:55:48Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "9a627966"
+  },
+  "task": {
+    "title": "Fix R13-P02-002: Songs from MusicXML and from newer Guitar Pro files have every stem fixed: when you move the notes to another height or voice, the stems stay…",
+    "objective": "R13-P02-002: Take off on opening what no person chose, on staves that are not percussion (drum notes never change their height, and the direction in the file is the usual one there). (1) .gp files, in block (C): when score.gpif has no UserTransposedPitchStemOrientation at all, which is so in all real songs, set PreferredBeamDirection of every beat to null; otherwise walk the beats of the file together with those of the song, as R2-VB01-001 does, and keep it only on beats that have the User form. The bytes of the file are not changed. (2) MusicXML, in block (D): set it to null on every beat. The format has no sign for a stem that a person chose, and a comparison with the automatic side would leave notes near the middle line fixed, because every program decides them a little differently. .gp3 to .gp5 and Capella files are left alone: there the direction is only written where somebody set it. (3) MoveToVoiceCommand sets the direction of the moved beats to null inside the same undo step. A direction set with Stem up or Stem down is saved in the User form and comes back. Songs that ScoreShaper saved earlier carry the User form everywhere and cannot be told apart; for them Clean up stays the way, and the guide says 'a song whose stems or beams look wrong' instead of 'a song opened from another format'. Tests: a MusicXML bar of low notes with stem up has no direction after opening and turns when moved up an octave; a drum part keeps its directions; a .gp with only the automatic form has none, one with the User form on one beat keeps this one; Stem up survives save and open; a beat moved to voice 2 has no direction and Undo brings it back; a .gp5 with a set stem keeps it.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-P02-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/StemTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/CleanUpCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/Repitcher.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Stage3Mark.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R13-P02-002 (medium, functional): The line of a note, its stem, points up for low notes and down for high ones. MuseScore, Finale, Sibelius and others write the side of every stem into their MusicXML files, and newer Guitar Pro files hold it too. ScoreShaper takes each of these as if a person had chosen it. As long as nothing changes, the page looks right. When you move the notes an octave up or down, transpose a part in a run, or put notes into voice 2, every stem stays where it was: long stems point away from the staff, and the stems of voice 2 point up into voice 1, although the guide says that voice 2 has its stems down. The PDF sheets of a run show the same. Hovering over any note says 'Stem: up' or 'Stem: down', although nobody set it. Clean up in the Bar menu or Stem auto repairs it, but you must know that, the guide names it only for songs from another format, and a run has no such step. Of the 201 .gp files in the input folder 46 carry such stems, on 102,772 of 360,241 beats. Only the standard notation is concerned, not the tab. Fix: Take off on opening what no person chose, on staves that are not percussion (drum notes never change their height, and the direction in the file is the usual one there). (1) .gp files, in block (C): when score.gpif has no UserTransposedPitchStemOrientation at all, which is so in all real songs, set PreferredBeamDirection of every beat to null; otherwise walk the beats of the file together with those of the song, as R2-VB01-001 does, and keep it only on beats that have the User form. The bytes of the file are not changed. (2) MusicXML, in block (D): set it to null on every beat. The format has no sign for a stem that a person chose, and a comparison with the automatic side would leave notes near the middle line fixed, because every program decides them a little differently. .gp3 to .gp5 and Capella files are left alone: there the direction is only written where somebody set it. (3) MoveToVoiceCommand sets the direction of the moved beats to null inside the same undo step. A direction set with Stem up or Stem down is saved in the User form and comes back. Songs that ScoreShaper saved earlier carry the User form everywhere and cannot be told apart; for them Clean up stays the way, and the guide says 'a song whose stems or beams look wrong' instead of 'a song opened from another format'. Tests: a MusicXML bar of low notes with stem up has no direction after opening and turns when moved up an octave; a drum part keeps its directions; a .gp with only the automatic form has none, one with the User form on one beat keeps this one; Stem up survives save and open; a beat moved to voice 2 has no direction and Undo brings it back; a .gp5 with a set stem keeps it."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R13-P02-002: Take off on opening what no person chose, on staves that are not percussion (drum notes never change their height, and the direction in the file is the usual one there). (1) .gp files, in block (C): when score.gpif has no UserTransposedPitchStemOrientation at all, which is so in all real songs, set PreferredBeamDirection of every beat to null; otherwise walk the beats of the file together with those of the song, as R2-VB01-001 does, and keep it only on beats that have the User form. The bytes of the file are not changed. (2) MusicXML, in block (D): set it to null on every beat. The format has no sign for a stem that a person chose, and a comparison with the automatic side would leave notes near the middle line fixed, because every program decides them a little differently. .gp3 to .gp5 and Capella files are left alone: there the direction is only written where somebody set it. (3) MoveToVoiceCommand sets the direction of the moved beats to null inside the same undo step. A direction set with Stem up or Stem down is saved in the User form and comes back. Songs that ScoreShaper saved earlier carry the User form everywhere and cannot be told apart; for them Clean up stays the way, and the guide says 'a song whose stems or beams look wrong' instead of 'a song opened from another format'. Tests: a MusicXML bar of low notes with stem up has no direction after opening and turns when moved up an octave; a drum part keeps its directions; a .gp with only the automatic form has none, one with the User form on one beat keeps this one; Stem up survives save and open; a beat moved to voice 2 has no direction and Undo brings it back; a .gp5 with a set stem keeps it."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB7-C16-B01, SS-QB-C04-B17, SS-QB11-C01-C02: this fix stands on it.",
+      "The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this belongs to (C) for .gp files and to step 5 of (D) for MusicXML.",
+      "Root cause R13-P02-002: The file says how the page looked; the app keeps it as a wish of the person, and no command that changes the pitch or the voice looks at it.",
+      "Proof R13-P02-002: MusicXML: alphaTab 1.8.4, AlphaTab.Importer/MusicXmlImporter.cs:2643 (case 'stem') and 3614 (_parseStem), stored in Beat.PreferredBeamDirection in the beat block before line 2544. Guitar Pro: AlphaTab.Importer/GpifParser.cs, _parseBeat, case 'TransposedPitchStemOrientation' (about line 1873) stores the same property; the choice of a person has a name of its own, 'UserTransposedPitchStemOrientation' (about line 2018), and both end in the one property. Counted in the real .gp files with a script: 46 of 201 files have TransposedPitchStemOrientation Upward or Downward, 102,772 beats, and not one has the User form, so none was chosen by a person. The values follow the pitch: among beats with one note, those that sound from E2 to A3 point mostly up, those above C4 mostly down (for example 100 up against 1,025 down at 76 and 77). Drawing: AlphaTab.Rendering/ScoreBarRenderer.cs, _calculateBeamDirection, returns PreferredBeamDirection before it looks at the voice or the height of the notes. The app: a search for PreferredBeamDirection over src finds two places only, src/GuitarProWizard.Core/Editing/StemTool.cs:20 and src/GuitarProWizard.Core/Editing/CleanUpCommand.cs:45 and 50. So src/GuitarProWizard.Core/Editing/PitchCommands.cs:259 (TransposeSelectionCommand), src/GuitarProWizard.Core/Pitch/Repitcher.cs:14 (runs) and src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:52 (Place, which puts the same beat into the other voice) keep the old side. The save makes it firm: AlphaTab.Exporter/GpifWriter.cs:583 writes both forms, also the one that means 'chosen by a person'. Hover text: src/GuitarProWizard.Core/Editing/Stage3Mark.cs:26 lists the stem and TipFor shows it. Guide: docs/manual/guide.md:634 (voice 2 and 4 down) and :665 (Clean up is meant for a song opened from another format). R12-VN18-001 is about the turned stems of Guitar Pro 6, R11-M13-002 about the groups of beams.",
+      "Other findings named here: R2-VB01-001 = task SS-QB-C04-B17 (A sound change in the middle of a bar of a Guitar Pro 6, 7 or 8 song plays from the start of the bar, and of several changes in one bar only one is saved); R12-VN18-001 = task SS-QB12-C07-C04 (Stems that were turned over in a Guitar Pro 6 song point the other way again after a save, and Stem auto says that there is nothing to take off); R11-M13-002 = task SS-QB11-C06-B05 (After a new time signature or Join bars, the beams stay grouped as in the old time signature: 6/8 is beamed in pairs, and after a save the second half of a joined bar has only single flags).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R13-P02-002: (R14-VQ25-001; goes before the plan where the two differ) Step 3 holds for CopyVoiceCommand as well: Copy sets the direction of the copied beats to null, and Swap sets it to null on the beats of both voices in the swapped bars. Swap moves the beats themselves, so note their directions before the change and give them back in Undo. Tests: voice 2 with Stem down swapped with voice 1 has no direction in either voice, and Undo gives the old bytes; a copied voice has none, and the voice it was copied from keeps its own."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R13-P02-002 no longer happens. How to see it: Open a MusicXML file from MuseScore with a melody on the lower lines of the staff (stem up on every note), select all and move it up an octave: all stems still point up, far above the staff. Or move half of the notes to voice 2: both voices have their stems up. Type the same notes into a new song and do the same: the stems turn. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3StemTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

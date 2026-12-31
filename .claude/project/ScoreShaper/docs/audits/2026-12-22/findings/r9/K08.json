@@ -1,0 +1,136 @@
+{
+  "id": "K08",
+  "round": "r9",
+  "checked": [
+    "Breaking lines into pages (PagePlanner.Plan, ShrinksIntoPage, Spread with the heading heights and paper sizes of SheetPdfWriter): 300,000 made songs of 1 to 30 lines on A4 and Letter. Held: no line lost, doubled or out of order, no empty page, no overlap, no line planned under the page's end. A tall shrunk line with a band over it ends at most 8.9 points too low, because the band is not shrunk; that is still above the footer's text and the paper's edge",
+    "Title and heading texts (wrapping, cutting letters, cutting to the width, title size 16 down to 11): 20,000 made titles with very long words and letters made of two halves. Held: at most two lines, never wider than the music, no letter cut in half",
+    "Bookmarks (PdfBookmarks.Add): 3,000 made PDFs of 1 to 700 pages, read back by a separate small reader. Held: every place in the table points at its object, every bookmark points at its page, the chain of bookmarks and the titles are right",
+    "Paper sizes and the size of the PNG pages at 300 dpi for A4 and Letter; there is no landscape choice in the program",
+    "Fretboard squares (CentreOf, SpotAt): 200,000 boards of 3 to 10 strings and up to 30 frets, also at the last screen point of 100, 125, 150 and 200 percent. Held: a spot's middle leads back to the same string and fret, nothing outside",
+    "On-screen piano (RectangleOf, KeyAt): 216,000 points on 4,000 keyboards. Held: each key answers for its own middle, no hole, no key outside the drawing",
+    "Contrast of the piano roll's texts, notes, keys, ruler, curves and marks: 21,000 pairs over all loudness values 1 to 127, all track, pitch, voice and hand colours, in the light look, the dark look and the four Windows high contrast themes",
+    "Contrast of the score's voice colours, faded voices and red bar numbers; of the fretboard and keyboard panes; of the overview strip; of the preview strip's track colours and lit notes (6,642 accent colours tried)",
+    "By reading: the drawn score's pieces and lines (EditorPage, EditorScreen), printing (PrintedPages, EditorPrint), the chord box window and the chord library, the score's marks (ScoreOverlay), the bend graph and the waveform strip"
+  ],
+  "already_known": [
+    "R1-C04-006",
+    "R1-C04-007",
+    "R1-C04-014",
+    "R1-C11-005",
+    "R1-U03-001",
+    "R1-U03-003",
+    "R3-D12-008"
+  ],
+  "not_checked": [
+    "Nothing was looked at on the screen or on paper: all contrast values are worked out from the colour values, without the softening of thin lines and small letters at their edges, which makes them weaker still",
+    "The real width of letters in Segoe UI: the wrapping rules were tried with made letter widths",
+    "What alphaTab draws inside one line of music, and what a printer driver does with a page",
+    "The chord box window's grid was only read, not worked out with made cases"
+  ],
+  "findings": [
+    {
+      "id": "R9-K08-001",
+      "area": "ui",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Fret numbers and notes of voices 2, 3 and 4 are too pale in the score, in the light and in the dark look",
+      "problem": "Colour voices is on by default and draws voice 2 orange, voice 3 green and voice 4 purple. The small fret numbers of voice 2 have a contrast of only 3.0 to 1 on the white sheet and those of voice 3 only 3.4 to 1. On the dark sheet voice 4 has 3.0 and voice 3 has 4.1. Small text needs 4.5 to 1. The same three colours are used for both looks, and no colour at all can reach 4.5 on both sheets.",
+      "proof": "src/GuitarProWizard.Core/Settings/WizardSettings.cs:429 (ColourVoices = true). src/GuitarProWizard.Core/Editing/VoiceColours.cs:18-20 holds one fixed colour per voice (E07B00, 2E9E4F, 9B59B6). src/GuitarProWizard.Core/Editing/VoiceStyleKeeper.cs:43-45 gives it to every beat and note of voices 2 to 4, with the fret number and the note head (lines 28 and 30). The sheet is FFFFFF or 2B2B2B (src/GuitarProWizard.App/App.xaml:335-336). Worked out: on white 3.00, 3.43 and 4.67; on 2B2B2B 4.72, 4.13 and 3.03. Of 636,000 colours tried none reaches 4.5 on both sheets, the best reaches 3.76. The comment at src/GuitarProWizard.Core/Editing/VoiceColours.cs:15 says 'dark enough to read on a white sheet ... (see the contrast test)', but that test is content with 2.5 (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceColourTests.cs:21 and :93). R1-C11-005 is about the names inside the piano roll's notes; its repair (black or white letters there) changes nothing in the score.",
+      "how_to_see": "Light look, open a fingerstyle song whose bass or melody is in voice 2, and compare the orange fret numbers with the black ones of voice 1. In the dark look do the same with voice 4.",
+      "root_cause": "One colour per voice has to serve a white and a dark sheet, which cannot be done with readable text, and the test's limit was lowered until the colours passed.",
+      "fix": "Keep the owner's four fixed colours (orange, green, purple, no picker), but give each a darker shade for a light sheet and a lighter one for a dark sheet, as the track colours already have: for example A65B00, 1F7A3A, 7D3C98 on white (5.1, 5.4, 7.1) and FFA333, 5FCB80, C58BE0 on 2B2B2B (7.1, 7.0, 5.5). VoiceColours.Of takes whether the sheet is dark; the score, the roll and the cursor in ScoreOverlay use it and are drawn again when the look changes. In the Windows high contrast look choose by the sheet's brightness. Raise the limit of the test to 4.5 and let it check each shade on its own sheet."
+    },
+    {
+      "id": "R9-K08-002",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Piano roll: the vibrato wave and the bend line can hardly be seen on the notes, mostly in the dark look",
+      "problem": "The wave of a vibrato and the start of a bend are thin blue lines drawn on the note itself. In the dark look the note is almost white and the line light blue: 1.7 to 1 at the usual loudness and 1.4 at medium loudness, where 3 to 1 is needed. In the light look soft notes have 2.2. The wave is the only sign of a vibrato there, no letters are written for it. The names of the points of a bend stand in black (white in the dark look) on the black (white) note when the rows are made tall. The small letters PM, LR and H over a note have 4.2 to 1 on the rows of the black keys in the light look.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollCurvePainter.cs:30 draws the curve in Marker, 1.5 wide, after the note (src/GuitarProWizard.Core/Editing/PianoRoll/RollNotePainter.cs:158 and :166). The place is the middle of the note's row (src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:232-233) and a vibrato swings only 25 or 50 cents (RollCurves.cs:96-97), so it stays on the bar. Marker is the main colour, 4CC2FF or 0067C0 (src/GuitarProWizard.App/PianoRollColours.cs:51); the note is the ink mixed with the sheet by loudness (RollNotePainter.cs:203). Worked out for loudness 63, 95 and 127: dark 1.35, 1.67, 2.01; light 2.23, 3.07, 3.70. On a teal or lime note of a coloured track it goes down to 1.0. RollNotePainter.cs:358 says that a vibrato needs no letters because its wave shows. Point names: RollCurvePainter.cs:57 uses RulerText, which is the ink, 11 pixels over the row's middle (line 76), so inside the note from rows of about 30 pixels (rows go up to 60, src/GuitarProWizard.Core/Editing/PianoRoll/RollViewport.cs:28); 1.2 to 1 at loudness 95. Letters: RollNotePainter.cs:327 uses NoteBorder. The repair of R1-C11-005 names PaintLabel, PaintTechniqueMarks and PaintDiamond, not these places.",
+      "how_to_see": "Dark look, piano roll, a guitar track with vibrato notes at normal loudness: look for the wave on the notes. Then make the rows tall and look at the point names of a bend.",
+      "root_cause": "The curve has one colour for the empty sheet and for the note it lies on.",
+      "fix": "Draw the curve twice: first a line about 3.5 wide in black or white, whichever stands out more from the painted note (the function planned in R1-C11-005), then the coloured line on it, so the pair is seen on notes and on the sheet. Put the point names on a small box in the sheet's colour, and draw the letters PM, LR and H in RulerText. Test: for loudness 1, 64, 95 and 127 and every note colour the outline has 3 to 1 against the note in both looks."
+    },
+    {
+      "id": "R9-K08-003",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Piano roll: the numbers of the open strings and the capo text cannot be read where they lie on a black key",
+      "problem": "On a guitar track the keys at the left show a dot and the number of each open string. When the open string sounds a black key, the blue number stands on the dark key: 2.4 to 1 in the light look and only 1.4 to 1 in the dark look, where 4.5 is needed. With a guitar tuned half a step down this is so for all six strings, with a capo for some of them. The text 'Capo 3' at the top has the same fault when a black key is behind it.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyColumnPainter.cs:124 sets Marker for all open strings, lines 134 and 137 draw the dot at 8 and the number at 13, and the black key reaches to 32 (lines 12 and 94). PaintCapo does the same at lines 151-153. Marker is the main colour (src/GuitarProWizard.App/PianoRollColours.cs:51), the black key is 82 percent ink (PianoRollColours.cs:20 and :47): 2E2E2E in the light look, D9D9D9 in the dark one. Worked out: 0067C0 on 2E2E2E 2.39, 4CC2FF on D9D9D9 1.42; in the four Windows high contrast themes 1.4 to 1.9. The open pitches contain tuning and capo (src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs:65); Eb Ab Db Gb Bb Eb are all black keys. The scale numbers beside them already change their colour on a black key (RollKeyColumnPainter.cs:71-74), the string numbers were forgotten.",
+      "how_to_see": "Dark look, a guitar track in Eb standard tuning, piano roll open: look at the string numbers on the keys at the left.",
+      "root_cause": "The marks of the strings do not look at the key they lie on, although the scale numbers do.",
+      "fix": "In PaintOpenStrings use KeyWhite for dot and number when the row's key is black, as PaintDegree does. Draw a small box in KeyWhite behind the capo text. Test: with Eb tuning the number has at least 4.5 to 1 against the key in both looks."
+    },
+    {
+      "id": "R9-K08-004",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Fretboard pane: fret numbers on the coloured dots, and dots on the black piano keys, are hard to see in the dark look",
+      "problem": "When a chord or scale is shown and a note at the cursor belongs to it, its fret number is written over the filled dot. In the dark look this is white on light green or light blue, 2.0 to 1; in the light look black on dark green or blue, 3.5 to 3.6. Text needs 4.5. On the small piano below, the black keys are drawn white in the dark look, and the dots on them have 2.0 to 1, or 1.5 when the key is also played; a dot needs 3.",
+      "proof": "src/GuitarProWizard.App/FretboardControl.cs:94-95 draws the marks first and the notes over them; DrawNotes (lines 151-152) has a clear circle and the number in the note colour. The dots are filled with AccentFillColorDefaultBrush or SystemFillColorSuccessBrush (src/GuitarProWizard.App/PaneDrawing.cs:33-48), radius 6, under a number of size 12. Colours: note E4000000 or FFFFFFFF (src/GuitarProWizard.App/App.xaml:330-331), main colour 0067C0 or 4CC2FF (src/GuitarProWizard.Core/Settings/LookSettings.cs:35-36), green 0F7B0F or 6CCB5F. Worked out: dark 2.01 on blue and 2.03 on green, light 3.50 and 3.64. Keyboard: src/GuitarProWizard.App/PianoControl.cs:78 fills black keys with the note colour, which is white in the dark look, lines 80-85 lay the main colour over a played key and line 88 draws the dot on it: 2.03, and 1.48 on a played key.",
+      "how_to_see": "Dark look, fretboard pane, put the cursor on a C chord and choose the chord C major: read the fret numbers on the green dots, then look at the dots on the keyboard's black keys with a scale that has sharps.",
+      "root_cause": "The number and the dots always use the same colours, whatever is behind them.",
+      "fix": "Fill the circle of a played note with the sheet colour (a little bigger than the dot, so the dot's colour stays as a ring round it) and write the number on that. On the keyboard draw a ring in the sheet colour (ScoreSheetBrush) round each dot that lies on a black or a played key. The colours can be checked by a pair list in ContrastTests: number on its filled circle 4.5, dot or its ring on the key 3."
+    },
+    {
+      "id": "R9-K08-005",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The red number of an unfinished bar is dim on the dark sheet, and the amber vibrato line is pale on the white one",
+      "problem": "A bar with empty space shows its small bar number in red, and by the program's own note this is the only sign. On the dark sheet that red has 2.9 to 1, on the white one 4.8; text needs 4.5. In the piano roll the amber line over a selected note, which you pull up to add vibrato, has 7.9 to 1 on the dark sheet but only 1.8 to 1 on the white one, where a mark needs 3.",
+      "proof": "src/GuitarProWizard.Core/Editing/EmptySpaceBarNumbers.cs:11 has one red, 220,40,40, for every look; lines 6-7 say that the red number is the only sign; it is set for each drawing at src/GuitarProWizard.Core/Editing/EditorPage.cs:323, after the look's own colours (EditorPage.cs:443). src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionPainter.cs:19 has one amber, FFB300, 'the same in the light and the dark roll', drawn 2 pixels thick at line 55. Sheets: FFFFFF and 2B2B2B (src/GuitarProWizard.App/App.xaml:335-336). Worked out: red 4.80 and 2.95, amber 1.79 and 7.89.",
+      "how_to_see": "Dark look: turn a rest of a bar into empty space and look at the bar's number. Light look: select a note in the piano roll and look for the amber line over it.",
+      "root_cause": "Two signs have one fixed colour for a white and a dark sheet.",
+      "fix": "Choose both by the sheet: red DC2828 on a light sheet and FF7F7F on a dark one (5.8), amber 9A5100 on a light sheet (5.9; it is already the app's amber for the light look) and FFB547 on a dark one. EmptySpaceBarNumbers.Show gets the sheet's brightness from EditorPage's colours; the roll reads its Unsure colour, which already holds these two ambers. Test both colours against both sheets."
+    },
+    {
+      "id": "R9-K08-006",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Overview strip: a track that was given a colour is too pale to tell its full bars from the empty ones",
+      "problem": "The strip over the music shows a filled cell for each bar with notes. A track with its own colour is drawn at 60 percent strength. In the light look all eight colours then stand out from the empty cells by only 2.0 to 2.5 to 1, in the dark look purple, pink, brown and slate by 2.5 to 2.9; marks need 3. A track without a colour has 4.3.",
+      "proof": "src/GuitarProWizard.App/EditorOverview.cs:72 sets the strength 0.6 (line 27) for every row, and line 76 takes the track's colour instead of the note colour; the empty cells are the staff line colour at 0.12 (lines 26 and 65-68). The colours come from the roll's palette through src/GuitarProWizard.App/TrackColourBrushes.cs:17. Worked out on the window colour F3F3F3: Green 2.01, Purple 2.51, Teal 2.03, Pink 2.46, Olive 2.05, Brown 2.41, Slate 2.26, Lime 2.08; on 202020: 3.35, 2.68, 3.41, 2.52, 3.81, 2.88, 2.77, 4.14. At full strength the same colours have 3.3 to 5.1 and 4.5 to 8.6.",
+      "how_to_see": "Light look: give a track the colour Green or Teal in the track menu and compare its row in the strip with the row of a track without a colour.",
+      "root_cause": "The strength of 60 percent was chosen for black notes and is used for the track colours too.",
+      "fix": "Draw the rows with a track colour at full strength and keep 0.6 only for rows in the note colour. Test: each of the eight colours has at least 3 to 1 against the empty cell in both looks."
+    },
+    {
+      "id": "R9-K08-007",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Preview strip on the Start page: the notes that sound hardly light up, and the test checks a colour the strip does not use",
+      "problem": "While a part plays, the notes under the line should light up. In the strip they change only from blue to a slightly paler or darker blue: 1.8 to 1 in both looks, although the program aims at 3. The notes of the other tracks are not looked at at all; green notes, for example, light up in a blue of exactly the same brightness, so somebody who sees colours badly notices nothing.",
+      "proof": "The notes are drawn in AccentFillColorDefaultBrush and light up in AccentTextFillColorPrimaryBrush (src/GuitarProWizard.App/MainWindow.xaml:1099 and :1102); both are the same main colour (src/GuitarProWizard.App/AppLook.cs:27 and :33). ReadableLitBrush (src/GuitarProWizard.App/PartPreview.cs:517-531) moves the lit colour away from the note colour through ContrastColours.LitNote, which stops as soon as the next step would fall under 3 to 1 against the strip (src/GuitarProWizard.Core/Settings/ContrastColours.cs:47-50). With the main colour on both sides it stops at 4F97D4 in the light look (1.81 against the note) and at 378EBB in the dark one (1.82). Of 6,642 main colours tried, 5,706 end under 3. The one lit colour is used for all tracks (PartPreview.cs:500-508), while each track has its own colour (PartPreview.cs:629-642): light look, tracks 5 to 8: 1.18, 1.03, 1.00, 1.05. The tests pass because their note colour is the black or white of the score (tests/GuitarProWizard.Tests/Settings/ContrastTests.cs:21-40, 72 and 183), not the main colour that the strip has used since it was made.",
+      "how_to_see": "Start page, play a part with one track and watch the notes under the line; then a part with eight tracks.",
+      "root_cause": "The rule for the lit colour was made for black and white notes, but the strip draws its notes in the main colour and turns it for each track.",
+      "fix": "Do not rely on a second colour: no colour is 3 to 1 against both the dark strip and the light blue notes. Draw a sounding note one pixel bigger on every side in the text colour of the look (LineBrush) and the note itself in its own track's colour inside; SoundingNote already has the track (PartIndex). LitNote and LitBrush then go. Test: the text colour against the strip has 3 to 1 in both looks, and the frame is drawn for every sounding note."
+    },
+    {
+      "id": "R9-K08-008",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With a grey Windows accent colour all tracks of the preview strip have the same colour",
+      "problem": "When Main colour is set to the Windows colour and Windows uses a grey (it offers several), every track in the strip on the Start page is drawn in the same grey. The list in the tip, 'track name with its colour', then shows equal squares, so the tracks cannot be told apart.",
+      "proof": "src/GuitarProWizard.App/PartPreview.cs:637-638 makes the track colours only by turning the hue of the main colour by 47 degrees each. Rotate gives a grey back unchanged (lines 723-727; its comment promises 'lighter and darker greys', but none are made). A nearly grey accent changes by a few steps: 4C4A48 gives 4C4A48, 4B4C48, 484C48, 484C4B; 767676 gives itself for all tracks. The main colour comes from Windows with LookColour.Windows (src/GuitarProWizard.Core/Settings/LookSettings.cs:65-66, src/GuitarProWizard.App/AppLook.cs:75-77). The list in the tip uses the same colours (src/GuitarProWizard.App/PartPreview.cs:596-605).",
+      "how_to_see": "Windows Settings > Personalisation > Colours: a grey accent. ScoreShaper: All settings > Look > Main colour: the Windows one. Preview a song with several tracks and rest the mouse on the strip.",
+      "root_cause": "The track colours need a coloured main colour, and the case of a grey one was left open.",
+      "fix": "When the main colour is nearly grey (its strongest and weakest part differ by less than about 40 of 255), start the turning from the app's own blue (LookChoices.BlueOnLight or BlueOnDark). Put the making of the colours into Core so it can be tested: with 767676 and 4C4A48 the first six tracks get clearly different colours."
+    }
+  ]
+}

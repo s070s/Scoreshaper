@@ -1,0 +1,29 @@
+{
+  "id": "U05",
+  "round": "r17",
+  "checked": [
+    "Walk with the songs 1090 (Tool, Aenema, ver 2), 219 (Bullet For My Valentine, gp4), 510 (Joe Satriani, Circles, ver 3) and 801 (Obscura, Septuagint, ver 5), all values taken from the song reader: tempos, time signatures, repeats and endings, section names, ties, tunings, MIDI channels",
+    "Count in and start at a letter: EditorTransport, EditorPlayback, ClickTrack, PlaybackEngine, SoundTimeline, ChannelState, SongPlayer, EditorGoTo, SectionTool. None of the four songs has a letter (1090 and 219 have no section names, 510 and 801 only names); over the folder 385 songs have no section name, 736 only names, 41 letters",
+    "Repeat eight bars at three speeds: RangeOfLoopTicks, SpeedTrainer, PlaybackSpeeds, RollLoopRules, held against alphaTab's MidiPlaybackController. In 801 the riff in bars 33 to 40 is refused, because bar 40 ends a first ending. Over the folder 334 of 1,328 repeated parts in 145 songs are refused from the repeat start to the ending, and 278 of 187,476 stretches of eight bars in 113 songs (known, R8-VU03-001 with R2-B10-004)",
+    "Take one player out and bring the part back: TrackMixer, SetSilentChunks and Send in PlaybackEngine. In 801 the two rhythm guitars share a channel, so the end of a note of the muted guitar can end a held note of the other one early; a rough count of written lengths gives 75 songs with shared channels, 25 with such notes, 18 with a cut of half a beat or more. The planned channels of their own (R4-U07-001, with R6-G01-002 before it) take the cause away, therefore no finding of its own",
+    "Change the order of the verses: DuplicateSectionCommand, InsertBarsCommand, DeleteBarsCommand, clipboard, JumpTool, SetSectionCommand. A tie reaches over the start of 862 of 9,465 sections in 317 songs, where Duplicate section refuses with a sentence that says so",
+    "Transpose for a singer: TransposeTool, PitchCommands, RemapCommands, SkipRules, SetTuningCommand and SetCapoCommand with Keep the frets",
+    "Write into the song while the band waits: BeatTextTool, SectionTool, the undo steps and the restart of the sound after a move of the cursor",
+    "Send the new page: EditorExport, EditorPrint, SongParts, NewPart.KeepBars, SheetWriter, SheetCleaner, SheetRenderer, EditorSaving, SongSaver, EmptySpaceFile, the file names of an old .gp3, .gp4 or .gp5 song",
+    "Guide: the chapters about the Editor, sections, jumps, tempo, playing, loop, speed trainer, saving, export and the key list held against the code"
+  ],
+  "already_known": [
+    "R1-C06-019", "R1-C12-011", "R1-C18-010", "R1-U06-001", "R2-B03-002", "R2-B10-004", "R2-B13-001", "R2-B14-002",
+    "R2-B17-001", "R2-U03-003", "R2-U04-001", "R2-U04-002", "R3-U05-001", "R4-E05-002", "R4-U03-001", "R4-U07-001",
+    "R5-F06-003", "R5-U04-002", "R6-G01-002", "R6-G14-001", "R6-U01-003", "R6-U03-001", "R6-U09-005", "R7-H07-001",
+    "R7-U09-003", "R8-VU03-001", "R10-L04-005", "R11-M10-002", "R14-Q02-001", "R15-U05-001", "R15-VU01-001", "R16-U05-001"
+  ],
+  "not_checked": [
+    "Nothing was seen on the screen or heard: windows, messages, sound and printed pages were followed in the code only",
+    "How many beats Transpose leaves behind was not counted, neither for the four songs nor over the folder",
+    "The count of cut notes on shared channels uses written lengths with a simple rule for palm mute, dead and staccato notes, not the lengths of alphaTab's MIDI writer",
+    "Bars marked 'repeat the previous bar' and sustain pedals could not be counted, because the song reader does not keep them",
+    "Of the remaining bar commands, joining and splitting bars was not part of this walk"
+  ],
+  "findings": []
+}

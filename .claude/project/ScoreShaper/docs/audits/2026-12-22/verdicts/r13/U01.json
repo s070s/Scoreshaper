@@ -1,0 +1,48 @@
+{
+  "id": "U01",
+  "round": "r13",
+  "verdicts": {
+    "R13-U01-001": {
+      "verdict": "changed",
+      "severity": "medium",
+      "why": "True: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:251-253 empties the parts of every song past the limit, after the Preview has worked them out. Medium, because three public texts promise the plan of every song (release/itch-description.html:78, release/QUICK-START-Demo.txt:8, release/STORE-LISTING.md:229), it is false for every Demo user with more than ten songs, and it happens while he decides about buying. No answer of the owner says that these songs show no plan: SS-AUD-01-05 asked only for the mark 'Over the Demo limit'; the emptying came later, for the counts. Keeping the parts is the smallest way; the other way is to take the promise out of the public texts. 'Nothing else has to change' is not true, three things were missing. (1) src/GuitarProWizard.App/ViewModels/ResultRow.cs:106 (SectionText) shows for a song with parts only '5 parts', so the reason 'Over the Demo limit', which the guide, the quick start and the Demo notice promise, would vanish from the table. (2) The planned file names in the parts and the planned song PDF would stand in the details strip as 'New files' that Process never makes. (3) A part whose file is there already has its own reason; if it stays on a skipped song, BatchProcessor.cs:522-530 counts the song in 'songs were skipped because their files already exist'. Followed and found right: the counts of parts and files (MainViewModel.Run.cs:1036, RunSizeNotices.cs:86-91 look only at Pending or Success), LibraryChecks (same music and same parts, which run after the marking), SkipKinds.cs:98 (limit first), the notice 'added no new music', the chips, playing and dragging, the log and the command line; a Preview writes no list. Memory: during the Preview all songs and rows with their parts are held already, so the highest use hardly rises; afterwards it is what the full version holds for the same folder. ADD TO SS-QB-C02-C13 (R4-E03-003): 'Read the reason as: the songs past the limit have no planned (Ready) parts any more. They keep their parts, marked Skipped (R13-U01-001), so count only parts that are Ready. The test with the third song keeps parts with the status Skipped in it.'",
+      "root_cause": "The parts were emptied so that they are not counted as parts that Process will make. The promise 'the plan of every song' was not looked at, and the table can show either the number of parts or the reason, not both.",
+      "fix": "In BatchProcessor.MarkSongsPastTheLimitInPreview keep the parts instead of Parts = []. Every part that is Pending, or that is skipped because its file exists (PartWriter.ExistsReason), gets the Status Skipped, the limit reason and an empty Outputs list; a part that was left out as a repeat keeps its own reason, because the full version leaves it out too. Empty the song's SongSheet as well. Then no file is named that Process will not make, and no such song is counted among the songs whose files exist already. In the results table the song row must show both, for example '5 parts · Over the Demo limit': put this sentence into a small method in ResultWords (Core, so it can be tested) and let ResultRow.SectionText use it for a skipped song that has parts and a reason; songs that were made keep '5 parts'. The counts of parts and files need no change. Do it together with SS-QB-C02-C13 (R4-E03-003). Tests: in Preview_WithASongLimit_MarksTheSongsPastItAndSaysSo the two songs past the limit have the same bars and sections as in a Preview without a limit, all their planned parts are Skipped with the limit reason and name no files; CountFilesToWrite counts none of them; when the files of eleven songs exist already and the limit is ten, the notice about existing files counts ten; the words for the song row hold the number of parts and the limit."
+    },
+    "R13-U01-002": {
+      "verdict": "changed",
+      "why": "True: src/GuitarProWizard.Core/Batch/SongProcessor.cs:324-329 gives Success to a song that is only described, and BatchProcessor.cs:446-449 calls these 'new songs saved', while src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:940 says that no song files were written. The limit itself is right in a catalogue run and stays: release/QUICK-START-Demo.txt:14 and release/itch-description.html:82-83 say publicly that the Demo makes no catalogue of a whole library in one run. So only words change. Not known: R10-VU01-001 is about the watch folder, R7-VH16-003 about a stopped catalogue run. One sentence was missing: the notice of a Preview (BatchProcessor.cs:441, DemoPreviewNotice) also says 'Process saves 10 songs per run'. The advice to move the finished songs out of the songs folder is right here too, since a catalogue run finds no files of the first ten and would take the same ten again.",
+      "fix": "Change only words, in the same edit as SS-QB10-C02-C04 (R10-VU01-001). When Output.Format is CatalogOnly: DemoRunNotice says '10 songs in the catalogue; 1152 not tried because of the Demo limit', DemoPreviewNotice says 'Process puts 10 songs per run into the catalogue', and DemoCountLine says 'Demo: 6 of 10 songs in the catalogue' (it gets the kind of output from MainViewModel.ShowDemoCount). In the advice how to go on say 'move these songs out of the songs folder' in place of 'the finished songs'. The limit stays as it is. Tests: a catalogue run with the limit 1 and two songs has a Demo notice with 'in the catalogue' and without 'saved'; its Preview too; a run that saves files keeps the present words."
+    }
+  },
+  "extra": [
+    {
+      "id": "R13-VU01-001",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Demo: the log sends you to log.txt for the songs that were left out, but log.txt holds only their number",
+      "problem": "A Demo user runs Process on a folder with more than 110 songs. The log window names the first 100 songs that were left out and then says '...and 1052 more songs skipped (see log.txt).' In log.txt stands only 'Demo version: 1152 songs left out (at most 10 per run).' and no name.",
+      "proof": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs:228 (LeaveOutSongs) writes one line with the number to log.txt; line 231 calls SendSkippedLines, whose last line (:278) names log.txt. The known finding R7-VH16-002 (SS-QB7-C02-C05) is about a Preview, which writes no log.txt at all, and its test says that Process keeps the sentence. The names are in the Skipped view and in the report list.",
+      "how_to_see": "In the Demo press Process on a folder with more than 110 songs, open the log at the bottom, read its line about the other songs, then open the report folder and log.txt.",
+      "root_cause": "The sentence was written for exact copies, which log.txt lists one by one; the songs over the Demo limit use it too.",
+      "fix": "Do it with SS-QB7-C02-C05 (R7-VH16-002), which gives this line other words for a Preview: use the same words, '(the Skipped view lists them all)', also for the songs over the Demo limit. SendSkippedLines gets this as a yes or no from its caller. Do not write a thousand names into log.txt. Its test 'Process keeps it' is for exact copies. Test: a Process run with the limit 1 and 102 songs has no line with 'log.txt' in its progress lines.",
+      "open_task": null
+    },
+    {
+      "id": "R13-VU01-002",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With 'Catalogue only' the page speaks of files and parts that are never made: 'Making files: song 3 of 40', then '0 parts from 40 songs'",
+      "problem": "The catalogue job makes one list and no song files. The Preview says 'Press Process to make the files.' During the run the card says 'Making files: song 3 of 40', and at the end its title is '0 parts from 40 songs', which looks like a run that went wrong. A notice below then says that the catalogue is ready.",
+      "proof": "src/GuitarProWizard.Core/Batch/RunInfoTexts.cs:54 (MakingLine) knows only 'Making the plan' and 'Making files'. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:891 (ShowResult) always uses ResultWords.PartsFromSongs, and src/GuitarProWizard.Core/Batch/SongProcessor.cs:324-329 gives a song of a catalogue run no parts, so the number is 0. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:349 (PlanNotice) speaks of files for every kind of output. ShowResult already gets isCatalogRun and uses it only for the notice (:940).",
+      "how_to_see": "Choose the preset 'Catalog of all songs, no new song files' and a folder with songs. Press Preview and read the line above the results; press Process and read the title of the card during the run and at the end.",
+      "root_cause": "The words of the results card were written for runs that make files; only one notice was changed for the catalogue.",
+      "fix": "When Output.Format is CatalogOnly: MakingLine says 'Making the catalogue: song 3 of 40'; the end line is '40 songs in the catalogue' with the same ending for skipped songs and for a stopped run ('15 of 40 songs in the catalogue') as today; the plan line says 'Press Process to make the catalogue.' Put the end line beside PartsFromSongs in ResultWords. Everything else stays. Do it in the same edit as R13-U01-002. Tests: MakingLine for a catalogue run; the end line with all songs, with 3 skipped and for a stopped run; the present sentences for a run that makes files.",
+      "open_task": null
+    }
+  ]
+}

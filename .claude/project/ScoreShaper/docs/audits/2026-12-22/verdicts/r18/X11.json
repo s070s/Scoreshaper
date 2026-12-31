@@ -1,0 +1,49 @@
+{
+  "id": "X11",
+  "round": "r18",
+  "verdicts": {
+    "R18-X11-001": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "True and an own finding. RollRecordingSession.Stop hands on take.Notes.Count, and only RollRecordTakeCommand.PlayableNotes decides later which keys the drum track can hold; both callers join the two sentences. R7-U05-002 changes which hits are missing and how the notice names them, not where the number comes from, so its repair leaves the wrong number. The take writes all playable notes or is refused as a whole, so WrittenCount = playable.Count is enough. NoteCount of the session stays for the tests that use it (ScoreRecordTests.cs:115, PianoRollRecordingSessionTests.cs:51 and :100). Build it with or after R7-U05-002, as the finding says."
+    },
+    "R18-X11-002": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "True and new: AudioResultScreen.KeyHint asks only whether there is a key, although KeyIsChosen stands a few lines above it. No known finding names this line (R1-U08-008 is about the time signature). The fix is the smallest one that makes the line true."
+    },
+    "R18-X11-003": {
+      "verdict": "duplicate",
+      "duplicate_of": "R16-U05-002",
+      "why": "True: MidiEntryOn is shown also while the roll takes the keyboard, and RollStepEntry uses the grid step. But R16-U05-002 rewrites exactly these two sentences (MidiEntryOn and the one of the roll's Keyboard entry), so a third task for the same lines is not needed. ADD TO SS-QB16-C12-C02 (R16-U05-002): 'Also (R18-X11-003): the sentence for switching on comes from one function in Core that gets two answers: is the piano roll on the screen, and is a MIDI keyboard on. EditorViewModel.MidiKeyboardEntry calls it with ShowsRoll, ToggleKeyboardEntry of the roll calls it with true. In the roll it says \"notes of the grid step\", in the score \"notes of the chosen length\"; both add the hint of this task when no MIDI keyboard is on. Today Note, MIDI keyboard says \"notes of the chosen length\" also when the roll is open, although each key becomes a note of one grid step. Test: the four cases, roll and score, with and without a keyboard.'"
+    },
+    "R18-X11-004": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "problem": "A double-click on a piano key selects every note of that pitch, a double-click on the ruler every note of a bar. The roll edits one voice and draws the others faintly. When only another voice has the notes, the roll says 'No note of D3 in this track.' or 'No note starts in bar 12.', while you see these notes in front of you in pale colour. Nothing tells you that you must change the voice. Of 1,162 real songs, 50 have such pitches (217 pitches in 70 tracks that only voices 2 to 4 of the staff use), and 31 have such bars (293 bars in 51 tracks).",
+      "why": "True and new; only the counts change. Recounted with an own script over the first staff of every track: 50 songs, 70 tracks and 217 pitches (the finding says 27 songs and 40 tracks, because tracks with the same name were taken as one and drum hits were left out), and 31 songs, 51 tracks and 293 bars (the finding says 23 songs and 226 bars). R9-K05-009 is about a place behind the end of the song, R14-Q17-001 about Groove and Remove duplicate notes, R4-E22-003 about other keys: none of them changes these two sentences. The fix stays; build it with R9-K05-009, which changes the same method."
+    }
+  },
+  "extra": [
+    {
+      "id": "R18-VX11-001",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Exact timing nudge says '4 notes move to 3.1.0' although only the first goes there, and Bend preset says '4 notes get the preset. No bend preset is saved yet.'",
+      "problem": "Two tool windows of the piano roll say under the settings something else than OK does. Exact timing nudge with 'Exact position': for four selected notes the line says '4 notes move to 3.1.0 (whole note).' That reads as if all four end up on the same place, or as if they became whole notes. In fact only the first note goes there, and the others keep their distance to it. Bend preset: before any preset is saved the line says '4 notes get the preset. No bend preset is saved yet.', and OK answers 'Choose a saved bend preset.'",
+      "proof": "src/GuitarProWizard.Core/Editing/RollEditTools.cs:108-119 (PreviewNudge) writes the number of all selected notes, 'to' and the place, and then the choice of 'What moves' in brackets. src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:121-143 (NudgeTo) takes the earliest start, or for End only the earliest end, as the reference and moves every note by the same distance; its comment says that the other notes keep their distance. src/GuitarProWizard.Core/Editing/RollCurveTools.cs:157-162 (PreviewPreset) counts the selected notes and never asks whether a preset is chosen or saved; the run refuses at src/GuitarProWizard.Core/Editing/RollCurveTools.cs:95-99. The test tests/GuitarProWizard.Tests/Editing/PianoRollPreviewWordingTests.cs:44-45 holds only 'moves by 1 grid step' for one note. R9-K01-001, R6-G15-011 and R17-W09-002 are about the move itself, the tick sentence and End only; R6-G15-005 is about the bend limit; R18-X13-002 is the same kind of fault in Copy curve and does not name these two tools.",
+      "how_to_see": "1. In the piano roll select four notes one after the other and press Shift+A. 2. Choose the unit 'Exact position' and type 3.1.0: read the line below. 3. Press OK: only the first note is at 3.1.0. 4. With no saved bend preset, open Bend preset and read the line below the setting.",
+      "root_cause": "Both lines are put together from the number of selected notes and the settings, without asking the rule that the run uses.",
+      "fix": "PreviewNudge: for an exact position and more than one note say 'The first of 4 notes moves to 3.1.0, the others keep their distance.'; for End only 'The first end of 4 notes moves to 3.1.0, the others keep their distance.'. For one note and for the other units the sentence stays, but the words in brackets come only for 'Start only' and 'End only', because 'whole note' reads as a note length. PreviewPreset: when no preset is chosen or the name is not saved, show the sentence with which the run refuses, from one shared method, and then the list of the saved presets as today. Change the two lines of PianoRollPreviewWordingTests that hold '(whole note)'. New tests: exact position with one note, with four notes, and with End only; Bend preset with no saved preset, with an unknown name and with a saved one, each time held against the answer of the run.",
+      "open_task": null
+    }
+  ]
+}

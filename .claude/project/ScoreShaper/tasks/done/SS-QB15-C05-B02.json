@@ -1,0 +1,336 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C05-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.524725219,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C04-A06"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T21:35:48Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "365cd446",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:01Z",
+      "updated_at": "2026-12-26T22:11:31Z",
+      "completed_at": "2026-12-26T22:11:31Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "365cd446"
+  },
+  "task": {
+    "title": "Fix R15-VU03-001: Humanize, Randomize and Change durations by percent turn grace notes into a click, and a Guitar Pro save then marks them with let ring",
+    "objective": "R15-VU03-001: Add one method to NoteLength for the length a note has without a stored value: for a grace note the PlaybackDuration of its beat, rounded, for every other note WrittenTicks. Use it in SoundTicks, StoredTicks, RandomizeCommand.SoundLength and NotePerformanceRounding.RoundLength. WrittenTicks itself stays 0 for a grace note, because the piano roll and the bar rules count with it. Humanize and Randomize leave the length of a grace note without a stored value alone and change only its start and velocity: let the question that R3-VU07-002 (SS-QB-C04-A06) adds to NoteLength also say yes for a grace note there. Change durations by percent then works from the real sound, so 50 percent of 120 ticks are 60. Bend and Bend ramp get the right length through SoundTicks. Build it right after SS-QB-C04-A06, in the same class. Tests: a grace note before the beat, humanized and randomized with each amount, sounds as long in the MIDI bytes as before; 100 percent changes nothing, 50 percent halves the sound; Set to a length 1/32 on a grace note of 120 ticks stores none; a Guitar Pro save after Humanize adds no let ring; a plain note as today; undo as before.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-VU03-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteLength.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/TupletTime.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HumanizeCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HumanizeTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RandomizeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChangeDurationCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BendRampCommand.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-VU03-001 (medium, sound): A grace note is the short note just before a main note. You select a track and run Humanize with its standard settings to make it sound less stiff. Nearly half of the grace notes then sound for 10 milliseconds or less instead of about 60, so only a click is left of them. Randomize does it to nearly every grace note as soon as it moves lengths, starts or ends. Change durations by percent does it to all of them, even with 200 percent. When the song is then saved as Guitar Pro, each of these notes gets let ring, so in the saved song they ring on over the music. Nothing says so; the grace note looks the same on the page. In the folder 517 of 1,162 songs have grace notes on guitar, bass or other pitched tracks, 9,353 notes; in a worked run of the standard Humanize 4,452 of them became a click. Fix: Add one method to NoteLength for the length a note has without a stored value: for a grace note the PlaybackDuration of its beat, rounded, for every other note WrittenTicks. Use it in SoundTicks, StoredTicks, RandomizeCommand.SoundLength and NotePerformanceRounding.RoundLength. WrittenTicks itself stays 0 for a grace note, because the piano roll and the bar rules count with it. Humanize and Randomize leave the length of a grace note without a stored value alone and change only its start and velocity: let the question that R3-VU07-002 (SS-QB-C04-A06) adds to NoteLength also say yes for a grace note there. Change durations by percent then works from the real sound, so 50 percent of 120 ticks are 60. Bend and Bend ramp get the right length through SoundTicks. Build it right after SS-QB-C04-A06, in the same class. Tests: a grace note before the beat, humanized and randomized with each amount, sounds as long in the MIDI bytes as before; 100 percent changes nothing, 50 percent halves the sound; Set to a length 1/32 on a grace note of 120 ticks stores none; a Guitar Pro save after Humanize adds no let ring; a plain note as today; undo as before."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-VU03-001: Add one method to NoteLength for the length a note has without a stored value: for a grace note the PlaybackDuration of its beat, rounded, for every other note WrittenTicks. Use it in SoundTicks, StoredTicks, RandomizeCommand.SoundLength and NotePerformanceRounding.RoundLength. WrittenTicks itself stays 0 for a grace note, because the piano roll and the bar rules count with it. Humanize and Randomize leave the length of a grace note without a stored value alone and change only its start and velocity: let the question that R3-VU07-002 (SS-QB-C04-A06) adds to NoteLength also say yes for a grace note there. Change durations by percent then works from the real sound, so 50 percent of 120 ticks are 60. Bend and Bend ramp get the right length through SoundTicks. Build it right after SS-QB-C04-A06, in the same class. Tests: a grace note before the beat, humanized and randomized with each amount, sounds as long in the MIDI bytes as before; 100 percent changes nothing, 50 percent halves the sound; Set to a length 1/32 on a grace note of 120 ticks stores none; a Guitar Pro save after Humanize adds no let ring; a plain note as today; undo as before."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C04-A06: this fix stands on it.",
+      "Root cause R15-VU03-001: The length tools take the written length for the length that sounds, and a grace note has the written length 0.",
+      "Proof R15-VU03-001: alphaTab gives a grace note the written length 0 and its real sound in PlaybackDuration (Beat.UpdateDurations: DisplayDuration 0, PlaybackDuration 120, 60 or 30 ticks). src/GuitarProWizard.Core/Editing/NoteLength.cs:16 (WrittenTicks) adds the written lengths through src/GuitarProWizard.Core/Editing/PianoRoll/TupletTime.cs:16, so it is 0, and :28 (SoundTicks) gives 0 as the length that sounds now. src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:136-138 (NewLength): shortest is the smaller of 0 and 30, so 0; a change of 1 to 19 ticks (up to 10 ms at 120 BPM, the standard in src/GuitarProWizard.Core/Editing/HumanizeTool.cs:17) is stored as the whole length, a change below 0 gives 0 and is stored as none. src/GuitarProWizard.Core/Editing/RandomizeCommand.cs:145-165 starts from the same 0 and keeps at least 1 tick. src/GuitarProWizard.Core/Editing/ChangeDurationCommand.cs:40-41: any percent of 0 is 0, then 1 tick, half a millisecond. src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:205 puts the end of the note there, for Play, MIDI and WAV. src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:125-153 (RoundLength) compares with the written 0, finds the sound longer and sets let ring for the Guitar Pro save. The piano roll knows the case: src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs:90 takes PlaybackDuration for a grace note. src/GuitarProWizard.Core/Editing/BendRampCommand.cs:80 and src/GuitarProWizard.Core/Editing/BendCommand.cs:35 get 0 too, so a bend ramp jumps at once to its highest point and a vibrato does nothing. Neighbours: R3-VU07-002 is the same harm for palm mute, dead, staccato and let ring; its question asks about marks, so a plain grace note is not in it. R14-VQ04-001 and R9-K19-001 are about starts beside grace notes. No test of these tools has a grace note.",
+      "Other findings named here: R3-VU07-002 = task SS-QB-C04-A06 (Humanize and Randomize take the short sound off palm-muted, dead and staccato notes and stop let-ring notes from ringing); R14-VQ04-001 = task SS-QB14-C05-C05 (Change durations cuts a note to a click when another voice of the staff has a note on the same beat that starts a moment later); R9-K19-001 = task SS-QB9-C05-B02 (Soloize deletes notes that follow each other, when the first has a grace note on the beat or when they stand in a group of seven, nine, eleven or thirteen).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R15-VU03-001 no longer happens. How to see it: Open a song with grace notes, select the track, choose Humanize with the standard settings and play: about half of the grace notes are only a click. Or select a grace note and choose Change durations, Scale by percent, 100: the note becomes a click although nothing should change. Save as .gp and open it again: the note has let ring. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ChangeDurationToolTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

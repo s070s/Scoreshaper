@@ -1,0 +1,371 @@
+[
+ {
+  "id": "SS-QA-FIX-L03-C1",
+  "title": "Fix 2 help findings: QA-L03-003, QA-L03-017",
+  "objective": "QA-L03-003: Add display-only rows to the Start and results group for Right/Left on a song, Left/Right and Shift+Left/Right on the notes strip and Esc on the strip, and rename the Ctrl+F row to 'Find a song or part'. QA-L03-017: Use Dialogs.CopyText (its message 'Could not copy because another program is using the clipboard. Try again.'); optionally point to log.txt via Open report folder.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L03-003, QA-L03-017)",
+  "fr": [
+   "QA-L03-003 (low, help): The 'Start and results' group lists only F5, Ctrl+Enter, Space, Enter, Ctrl+C and Ctrl+F. Right and Left (open and close a song), Space on a song row, Left and Right on the strip (one beat), Shift+Left and Shift+Right (mark bars) and Esc (clear the mark) are missing. Ctrl+F is listed as 'Find a song' while the box it opens is called 'Find a song or part'. Fix: Add display-only rows to the Start and results group for Right/Left on a song, Left/Right and Shift+Left/Right on the notes strip and Esc on the strip, and rename the Ctrl+F row to 'Find a song or part'.",
+   "QA-L03-017 (low, help): If another program holds the clipboard, the message says 'Select the lines and press Ctrl+C instead.' The log list lets only one line be selected and has no Ctrl+C, so this copies nothing. The message is also worded differently from the app's other clipboard message. Fix: Use Dialogs.CopyText (its message 'Could not copy because another program is using the clipboard. Try again.'); optionally point to log.txt via Open report folder."
+  ],
+  "ac": [
+   {
+    "description": "QA-L03-003 no longer happens: Help > Keyboard shortcuts, group Start and results. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L03-017 no longer happens: Read the code: select a log line, press Ctrl+C, paste in Notepad: nothing is pasted. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L03-003: src/GuitarProWizard.Core/Help/AppKeys.cs:46-51 (All, StartGroup rows). Keys in code: src/GuitarProWizard.App/MainWindow.xaml.cs:590-621 (OnPartsKeyDown), src/GuitarProWizard.App/PartPreview.cs:305-342 (OnKeyDown). Box name: src/GuitarProWizard.App/MainWindow.xaml:668.",
+   "Proof QA-L03-017: src/GuitarProWizard.App/DetailsWindow.xaml.cs:89 (message); src/GuitarProWizard.App/DetailsWindow.xaml:20 (ListBox, default single selection, no Copy command binding). Other wording: src/GuitarProWizard.App/Dialogs.cs:268.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Help/AppKeys.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/PartPreview.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/DetailsWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/DetailsWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Dialogs.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AppKeysTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~DetailsWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L03-006",
+  "title": "Fix QA-L03-006: Dragging a new mark while Loop is on restarts the sound for every bar the drag passes",
+  "objective": "QA-L03-006: In PartPreview, set MarkedBars only on mouse up (show the band from a local field while dragging), or in RestartForLoop wait about 150 ms for the mark to settle before restarting.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L03-006)",
+  "fr": [
+   "QA-L03-006 (low, sound): With Loop on and a part playing, each bar the mouse crosses during the drag changes the marked bars, and each change stops the sound and prepares the part again in the background. The sound stutters during the drag and the part file is read many times; only the last mark matters. Fix: In PartPreview, set MarkedBars only on mouse up (show the band from a local field while dragging), or in RestartForLoop wait about 150 ms for the mark to settle before restarting."
+  ],
+  "ac": [
+   {
+    "description": "QA-L03-006 no longer happens: Mark bars, press Loop and Play, then drag a new mark slowly across several bars: the sound cuts in and out. Judged from the code; nobody listened. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L03-006: src/GuitarProWizard.App/PartPreview.cs:276-281 (OnMouseMove calls ShowMark for every move) -> MarkedBars two-way binding (src/GuitarProWizard.App/MainWindow.xaml:1092) -> src/GuitarProWizard.App/ViewModels/MainViewModel.Practice.cs:43 (OnMarkedBarsChanged) -> :78 (RestartForLoop: StopPlaying and StartPlayAsync, which runs PracticePlayback.TryPrepare).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/PartPreview.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Practice.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PartPreviewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L03-012",
+  "title": "Fix QA-L03-012: The 'Choose the key' placeholder looks like a chosen value",
+  "objective": "QA-L03-012: Use TextFillColorSecondaryBrush for the 'Choose the key' placeholder.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L03-012)",
+  "fr": [
+   "QA-L03-012 (low, ui): The hint text inside an empty key picker is drawn in the normal text colour, so 'Choose the key' reads like a key that is already picked. The search box placeholder in the same card uses the lighter secondary colour. Fix: Use TextFillColorSecondaryBrush for the 'Choose the key' placeholder."
+  ],
+  "ac": [
+   {
+    "description": "QA-L03-012 no longer happens: Open Choose keys with a song that has no key picked yet. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L03-012: src/GuitarProWizard.App/MainWindow.xaml:1008-1009 (Foreground TextFillColorPrimaryBrush) vs :670-671 (search placeholder, TextFillColorSecondaryBrush).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L03-C4",
+  "title": "Fix 2 language findings: QA-L03-013, QA-L03-022",
+  "objective": "QA-L03-013: Keep the compact 'C/Am' in the table, and add one guide sentence in The results: 'Key shows the major key and its relative minor, for example C/Am (C Major or A Minor, the same notes).' QA-L03-022: Use a neutral text: 'Your first files are ready.'",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L03-013, QA-L03-022)",
+  "fr": [
+   "QA-L03-013 (low, language): The Key column, the key picker and its 'fits ... equally' line use the pair form 'Eb/Cm'. Transpose: To key and the Library key filter use 'G Major' / 'A Minor', and the guide calls 'C/Am' the older form. One thing, two spellings in the same workflow (pick a target key in settings, then pick song keys in the results). Fix: Keep the compact 'C/Am' in the table, and add one guide sentence in The results: 'Key shows the major key and its relative minor, for example C/Am (C Major or A Minor, the same notes).'",
+   "QA-L03-022 (low, language): The green notice after the first Process always speaks of practice parts. After a first run with 'Whole songs as Guitar Pro files', a backing-track preset or practice sheets, the user made whole songs or PDFs, not practice parts. Fix: Use a neutral text: 'Your first files are ready.'"
+  ],
+  "ac": [
+   {
+    "description": "QA-L03-013 no longer happens: Set Transpose: To key to G Major, process a song with an unclear key, open Choose keys: the choices read 'C/Am', 'F/Dm'. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L03-022 no longer happens: With fresh settings, run a Whole songs preset first: the green notice says practice parts. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L03-013: src/GuitarProWizard.Core/Pitch/KeyNames.cs:13 (MusicalKey.Text = 'C/Am') used by src/GuitarProWizard.Core/Batch/BatchTypes.cs:154 (KeyText) and KeyChoiceRow candidates (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs WaitingKeyRow). src/GuitarProWizard.Core/Pitch/KeyPick.cs:31 ('C Major'). Guide: docs/manual/guide.md:163, :190 and :1787.",
+   "Proof QA-L03-022: src/GuitarProWizard.Core/Batch/GetStartedList.cs:29 (fixed text) and :77-78 (shown whenever partsMade > 0); src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs:84-92.",
+   "Settled (QA-L03-013): Which key spelling should the results use? -> Keep 'C/Am' and explain it once in the guide (The pair is what the key finder really knows, fits the narrow Key column, and guitarists read it at once.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/KeyNames.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/BatchTypes.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/KeyPick.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/GetStartedList.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~KeyNamesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GetStartedListTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L03-C5",
+  "title": "Fix 4 ux findings: QA-L03-014, QA-L03-016, QA-L03-018, QA-L03-020",
+  "objective": "QA-L03-014: Set AutomationProperties.Name to 'Open folder' (the visible text). QA-L03-016: Details window: use Dialogs.CopyText so the button reads 'Copied'. Copy as MIDI: show the window's toast 'Copied 3 MIDI files. Paste them into a folder or your music program.' (ToastRequested). QA-L03-018: Bind both tooltips to one property: 'Open the folder with the newest report and log.' when there is one, else 'No report yet: Process saves one in the save folder's _reports folder.' QA-L03-020: Bind the menu Header to PlayButtonText (Play or Stop) and switch the icon like the bar's button.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L03-014, QA-L03-016, QA-L03-018, QA-L03-020)",
+  "fr": [
+   "QA-L03-014 (low, ux): The button shows 'Open folder' but its accessible name is 'Open results'. A voice-control user who says 'Click Open folder' is not understood, and a screen reader announces a name that is not on screen. The guide calls it Open folder. Fix: Set AutomationProperties.Name to 'Open folder' (the visible text).",
+   "QA-L03-016 (low, ux): After Copy (Details window), Copy as MIDI or Ctrl+C in the table, nothing on screen changes, so the user cannot tell whether it worked. The problem window's Copy button already turns into 'Copied', so the same action behaves two ways. Fix: Details window: use Dialogs.CopyText so the button reads 'Copied'. Copy as MIDI: show the window's toast 'Copied 3 MIDI files. Paste them into a folder or your music program.' (ToastRequested).",
+   "QA-L03-018 (low, ux): Before a Process has saved a report, both buttons are greyed and their tooltip still reads 'Open the folder with the newest report and log.' The guide promises that a greyed button's tooltip says why it is off. Fix: Bind both tooltips to one property: 'Open the folder with the newest report and log.' when there is one, else 'No report yet: Process saves one in the save folder's _reports folder.'",
+   "QA-L03-020 (low, ux): While a part plays, right-click on it shows 'Play', but choosing it stops the sound. The row icon and the Now playing button switch to Stop; the menu line does not. Fix: Bind the menu Header to PlayButtonText (Play or Stop) and switch the icon like the bar's button."
+  ],
+  "ac": [
+   {
+    "description": "QA-L03-014 no longer happens: Use Narrator or Voice Access on the results card header. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L03-016 no longer happens: Open Details and press Copy; select a part and press Ctrl+C. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L03-018 no longer happens: Start the app, click the Details link before any run, hover Open report folder. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L03-020 no longer happens: Play a part, right-click its row, choose Play: the sound stops. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L03-014: src/GuitarProWizard.App/MainWindow.xaml:535 (AutomationProperties.Name=\"Open results\") and :539 (visible text 'Open folder'); docs/manual/guide.md:47.",
+   "Proof QA-L03-016: src/GuitarProWizard.App/DetailsWindow.xaml.cs:81-91 (OnCopyClick: no feedback on success); src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs:160-179 (CopyAsMidi: ShowDragNotice(list.LeftOutText) is empty on success). Compare src/GuitarProWizard.App/Dialogs.cs:261-274 (CopyText sets the button to 'Copied').",
+   "Proof QA-L03-018: src/GuitarProWizard.App/DetailsWindow.xaml:16-17 and src/GuitarProWizard.App/MainWindow.xaml:492-493 (fixed tooltip, ShowOnDisabled). src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:999 (HasLastReport). Guide: docs/manual/guide.md:60.",
+   "Proof QA-L03-020: src/GuitarProWizard.App/MainWindow.xaml:716 (fixed Header 'Play', Command PlayCommand); src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:119-121 and :171-177 (StopsSound: PlayCommand stops).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/DetailsWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Dialogs.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/DetailsWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~DetailsWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L03-C6",
+  "title": "Fix 2 ux findings: QA-L03-021, QA-L03-024",
+  "objective": "QA-L03-021: Build PlayName from PartText: $\"{SongName}, part {PartText}\" (so 'song.gp, part Guitar · 3'). QA-L03-024: Make the ScrollViewer focusable (IsTabStop True, name 'Details of the selected row') so Tab reaches it and the arrow keys scroll it.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L03-021, QA-L03-024)",
+  "fr": [
+   "QA-L03-021 (low, ux): When each instrument gets its own files, the table shows 'Guitar · 3' and 'Bass · 3', but the play icon's tooltip and screen-reader name, and the row's screen-reader name, both say 'song.gp, part 3', so the two rows cannot be told apart by ear. Fix: Build PlayName from PartText: $\"{SongName}, part {PartText}\" (so 'song.gp, part Guitar · 3').",
+   "QA-L03-024 (low, ux): The strip is at most 96 px high and scrolls, but neither the scroll area nor the list takes the keyboard, so a keyboard-only user cannot read long notes (warnings, many new files) that run past the bottom. Fix: Make the ScrollViewer focusable (IsTabStop True, name 'Details of the selected row') so Tab reaches it and the arrow keys scroll it."
+  ],
+  "ac": [
+   {
+    "description": "QA-L03-021 no longer happens: Use a preset that writes one file per instrument, hover the play icons of the Guitar and Bass rows of the same part number. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L03-024 no longer happens: Select a part with many warnings, try to reach the hidden lines with Tab and the arrow keys. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L03-021: src/GuitarProWizard.App/ViewModels/ResultRow.cs:161 (PlayName uses Part only) used by :66 (PlayButtonName) and :208 (ToString for RowName); PartText at :75-85 includes the Group.",
+   "Proof QA-L03-024: src/GuitarProWizard.App/MainWindow.xaml:1040 (ScrollViewer Focusable=False) and :1041 (ItemsControl IsTabStop=False).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultRowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

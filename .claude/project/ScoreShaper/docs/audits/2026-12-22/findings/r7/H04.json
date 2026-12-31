@@ -1,0 +1,108 @@
+{
+  "id": "H04",
+  "round": "r7",
+  "checked": [
+    "The list first: every critical and high finding of kept.json with an id from R2- to R7- (85 when the list was made), each with its cause, fix and proof, and the mistake put in one sentence without the place",
+    "Exact times instead of written times (R5-U07-003, R4-E17-002): every use of the played start and length of a beat in the Core, the bend preview, the MIDI writer's changes, hairpins, fermatas, quantize, remove overlap, split notes, the song check",
+    "Bars counted from their first note although they are a pickup (R2-B03-003 and its neighbours): status line, spoken place, piano roll lines, ruler, snapping, the event list, split notes, odd and even beats, close gaps, chord progression. Counted in the 201 .gp songs of the input folder: 19 begin with a pickup, 9 of them with one that is no whole number of beats",
+    "The cursor behind the last bar (R3-D04-001): every tool of Core/Editing that reads the bar of the cursor",
+    "Copies that leave something out (R2-B11-001, R3-D02-001, R6-G16-002, R7-H11-001 and others): new track, duplicate track, duplicate section, insert bars, join and split bar, split and merge staves, change of instrument, parts and prints, beat and bar copies",
+    "State kept by number instead of by the object (R2-B11-004), endings read bar by bar, rounding that puts two notes on one place, empty beats taken for rests, marks on rests, sentences of errors and warnings that are thrown away: the places found by search in the Core and the view models",
+    "Files no finding names so far, read in full: NoteFilter, SelectBy, GridSelect settings, PatternFinder, RepeatScanner, TempoScaler, TrackOperationRunner, ReorderOperation, DuplicateOperation, RollTempoMap, RollFold, RollStampChoices, RollScale, RollKeyGuess, RollOperations.Rhythm, RollViewTools, RollLengthByTool, RollComputerKeyboard, RandomizeTool, PitchRemap, ScaleRemap, ScaleTable, ChordVoicings, MusicXmlTiming, SongSheetBook, TitleFrame, PagePlanner, PdfBookmarks, SheetVerifier, TunerTool, FoundValues, BackingAudioCursor, Resampler, SongReadGate, SoundThread, EditorWaveform, PyinViterbi, MeterGrid",
+    "Every candidate against titles.tsv, kept.json, known.tsv and the files of this round"
+  ],
+  "already_known": [
+    "R4-E08-002 and R4-U05-001: swing, groove, quantize, metronome and count-in take the first note of a pickup as beat 1",
+    "R4-E06-004 and R6-G16-003: Select with offset, and Split notes at every beat",
+    "R4-E10-003: the bend preview runs at tempo 120 and is silent for Release and Hold",
+    "R4-U06-002: Change instrument leaves the clef",
+    "R7-H03-002 and R5-F07-003: New track takes the first sound of the track, and texts of beats that were not selected",
+    "R1-C06-011 and R1-C06-014: join, split and insert lose the double line, the jump or the swing",
+    "R3-U07-002, R6-G20-001, R2-B10-008: the swing sign is not read by Apply swing, by comparisons and by the play line",
+    "R4-E15-004: cutting a note that sounds a little early or late writes a crooked rhythm",
+    "R6-U08-004: very quick notes of a recording are missing without a word (the warnings of the MIDI reader are thrown away there)",
+    "R1-C11-006: the tempo shown for a bar is that of the last mark in it",
+    "R1-C06-004, R1-C06-006, R4-E09-003, R6-G16-002, R1-C06-019, R5-F06-003: what Duplicate track, Split into tracks and Duplicate section leave out"
+  ],
+  "not_checked": [
+    "Nothing was seen or heard in the running app; all findings come from reading the code",
+    "Not every mistake of the 85 was followed through every folder: the windows of the app (XAML and code behind), the batch settings and the command line were only searched by word, not read",
+    "The recording of a take (RollTakeRecorder, RollRecordTakeCommand, RollRecordingSession) was not read again; seven findings stand there already",
+    "Not read: SheetCanvas, RollNoteColours, TextTabWriter's columns, SheetCleaner's rests, BeatChunker's handling of empty beats, and RollPainter beyond its lines",
+    "The add-on for recordings: only Resampler and PyinViterbi were read, and their numbers were not run",
+    "Only the 201 .gp songs were counted for pickups and clefs with an octave sign, not the 879 .gp3 to .gp5 songs",
+    "How often a bent note in a real song carries an exact early start was not counted: Guitar Pro files have no such values, so it concerns MIDI files, recordings and the feel tools"
+  ],
+  "findings": [
+    {
+      "id": "R7-H04-001",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The bend you hear after OK stays silent when the note sounds a little early",
+      "problem": "After you set a bend, the app plays the bent note once so you can judge it. When that note sounds a little before its written place (after Humanize or a pushing feel, or in a song from a MIDI file or a recording), nothing is heard. The bend itself is right and sounds in normal playback. When the note is held longer than its beat, the end of the note is missing in the short sound.",
+      "proof": "src/GuitarProWizard.Core/Editing/BendPreview.cs:37 (Midi) takes the written start of the beat, and src/GuitarProWizard.Core/Editing/BendPreview.cs:77 and src/GuitarProWizard.Core/Editing/BendPreview.cs:82 (Keeps) keep a note start only at or after that time. The notes come from the MIDI writer with their exact values: src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:206 puts the start at the written start plus OffsetTicks, so a note with OffsetTicks -20 starts 20 ticks before the cut and is thrown away. src/GuitarProWizard.Core/Editing/BendPreview.cs:83 drops a note end after the end of the beat in the same way. Caller: src/GuitarProWizard.Core/Editing/EditorTransport.cs:521 (BendSound). It is the mistake of R5-U07-003 (loop, Play from a bar and audio export leave out an early first hit); its fix does not name this place. R4-E10-003 changes the tempo and tied notes in the same class, not the start.",
+      "how_to_see": "Leave Hear notes while entering them on. Move a note 20 ticks earlier with Exact timing nudge in the piano roll, give it a bend in the score and press OK: no sound. Take the nudge back and do it again: the bend is heard.",
+      "root_cause": "The cut is made at the written time, while the notes in it stand at their exact time.",
+      "fix": "In BendPreview.Midi let the cut begin at the earliest start of the bent notes (written start plus the smallest OffsetTicks, not below 0 and not above the written start) and end at the latest end (written start plus offset plus LengthTicks, not before the end of the beat). Notes of a neighbour beat on the same key must stay out: keep only the start nearest to the expected time for each key, and its own end. Do it together with R4-E10-003. Tests in BendPreviewTests: a bent note with offset -20 gives one note start; one with a sound length longer than its beat has its note end; a note of the same pitch right before is not heard.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H04-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a song with a pickup, the beat lines of the piano roll and the beat number in the status line count from the first note",
+      "problem": "A pickup is the end of a bar, but the piano roll draws its beat lines and grid from the first note on. With a pickup of three eighths the strong lines stand between the beats of the song, and a note you draw or move with the 1/4 grid lands beside the beat. The status line, the spoken place and the list of notes call the first note of every pickup 'Beat 1', also when it is beat 4. In the 201 .gp songs of the input folder 19 begin with a pickup; in 9 of them its length is no whole number of beats, so the lines are wrong there.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollPainter.cs:196 (BeatTicksOf) and src/GuitarProWizard.Core/Editing/PianoRoll/RollRulerPainter.cs:74 draw the beats from the start of the bar in steps of one beat; src/GuitarProWizard.Core/Editing/PianoRoll/RollGrid.cs:128 (Snap) and src/GuitarProWizard.Core/Editing/PianoRoll/RollGrid.cs:143 (SnapDown) count the grid from there too. src/GuitarProWizard.Core/Editing/PianoRoll/RollTimeMap.cs:40 (From) keeps only the length of a beat and never looks at IsAnacrusis. src/GuitarProWizard.Core/Editing/EditorToolbar.cs:206 (BeatNumber, also used by src/GuitarProWizard.Core/Editing/SpokenCursor.cs:26) and src/GuitarProWizard.Core/Editing/RollEditTools.cs:215 (a typed place in the piano roll) do the same. Worked through: a 4/4 pickup of three eighths begins at 2400 of 3840 ticks, so its real beat 4 is the second note, 480 ticks after the start; the roll draws its beat line at 960, on the third note. R4-E08-002 and R4-U05-001 are the same mistake in swing, groove, quantize and the metronome; their fixes do not reach these places. R6-G16-003 and R4-E06-004 are about Split notes and Select with offset.",
+      "how_to_see": "Make a 4/4 song whose first bar is a pickup of 6 sixteenths (Bar menu, Pickup bar) with three eighth notes, and open the piano roll: the beat line stands on the third note, not on the second. The status line says Beat 1 on the first note.",
+      "root_cause": "The start of the bar is taken as beat 1 everywhere, although a bar with the pickup sign is short at its front.",
+      "fix": "Use the helper R4-E08-002 plans (how much of the measure is missing in front of a pickup: full length minus real length, 0 for other bars). RollTimeMap keeps that number for each bar; the painter, the ruler, GridSteps, Snap and SnapDown count from the start of the bar minus it and leave out the lines before the bar; BeatNumber and the typed place add it. The first note keeps its own place: a snap never goes before the start of the bar. Leave Select odd/even beats as it is, since the guide says that it counts from each bar start. Add one sentence to the guide: a pickup counts as the end of its bar. Tests: a pickup of three eighths has one beat line, 480 ticks after its start, and beat numbers 3, 4, 4; a pickup of one quarter is beat 4; snapping with 1/4 goes to that line; full bars stay as they are.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H04-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Sound change… at the end of the song opens a window that can only say 'There is no such bar in this song.'",
+      "problem": "When the cursor stands behind the last note of the song, which happens after you write the last bar, Sound change… opens as usual. Whatever sound you choose, it says that there is no such bar and changes nothing. Other tools, such as Tempo… and Lyrics…, take the last bar there.",
+      "proof": "src/GuitarProWizard.Core/Editing/TrackTools.cs:54 and src/GuitarProWizard.Core/Editing/TrackTools.cs:59 (RunSoundChange), src/GuitarProWizard.Core/Editing/TrackTools.cs:65 (SoundChangeStartWith) and src/GuitarProWizard.Core/Editing/TrackTools.cs:72 (SoundChangePreview) use the bar of the cursor as it is. At the end of the song that number is the number of bars (src/GuitarProWizard.Core/Editing/EditorCursor.cs:62), so src/GuitarProWizard.Core/Editing/TrackCommands.cs:492 (SoundChangeSpot.Find) refuses it. src/GuitarProWizard.Core/Editing/TempoTool.cs:55 (BarOf) shows the right way. It is the mistake of R3-D04-001; that fix lists the section, jump, barline, clef and technique tools, but not this one. Here nothing breaks, because the command checks the bar.",
+      "how_to_see": "Put the cursor behind the last bar (press the right arrow at the last note until it goes no further) and choose Tools, Sound change….",
+      "root_cause": "The tool takes the bar of the cursor without the case that the cursor is behind the last bar.",
+      "fix": "Use TempoTool.BarOf(screen) in the four places, together with R3-D04-001, so that one helper gives the bar for every tool of a bar. Test: with the cursor at the end, the preview names the last bar and the run puts the change there.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H04-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "New track from a selection forgets the octave sign of the clef and the choice to show only the tab",
+      "problem": "New track promises the same strings and bars, clefs included. A track with a treble clef 8vb gets a copy with a plain treble clef, so the same notes stand an octave lower on the staff with many extra lines. A track that shows only the tab gets a copy with a staff above the tab. The pitches are right, and both can be repaired by hand. The octave sign also stays behind the other way round: an empty track in treble 8vb that gets a bass sound ends with a bass clef with an 8. In the 201 .gp songs one song uses such a clef.",
+      "proof": "src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:128 (CopyBar) copies Clef but not ClefOttava, and src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:122 (CopyStaff) copies ShowTablature but not ShowStandardNotation; the fresh track comes from src/GuitarProWizard.Core/Editing/TrackCommands.cs:155 (NewBar), which sets no octave sign. Duplicate track copies both: src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs:72 and src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs:121. An empty track with a new sound: src/GuitarProWizard.Core/Editing/TrackCommands.cs:396 (SetLook) sets only Clef. Known neighbours in the same command are R7-H03-002 (the sound) and R5-F07-003 (texts); R4-U06-002 repairs clef and octave sign in ChangeInstrumentCommand only.",
+      "how_to_see": "Set a guitar track to the clef Treble 8vb (Bar menu, Track clef…), select a bar and press Ctrl+Shift+N: the new track has a plain treble clef and its notes stand an octave lower.",
+      "root_cause": "Each command that copies a staff lists the fields by hand, and these lists differ.",
+      "fix": "Give the look of a staff (tab, standard notation) and of a bar (clef, octave sign) one helper each, and use them in DuplicateTrackCommand, NewTrackCommand and SectionDuplicate. In StaffLook keep the octave sign next to the clef and set it to Regular in Restring; undo puts it back. Tests: New track from a treble 8vb track keeps clef and octave sign in every selected bar; from a tab-only track it shows only the tab; an empty 8vb guitar track that becomes a bass has a plain bass clef, and undo brings 8vb back.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H04-005",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Saving a MIDI file without the hidden tracks is written and tested, but nothing in the app can switch it on",
+      "problem": "The code can leave out hidden tracks when a song is saved as MIDI. No window, menu or command line option sets this, so no user can reach it, and the guide does not mention it. The code and its tests must be kept right for nothing, and a reader of the code (also an earlier finding, R2-B01-005) takes it for a working way of saving.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongSaver.cs:17 (SaveOptions.LeaveOutHiddenTracks) is false unless a caller sets it. A search through src finds it only in src/GuitarProWizard.Core/Editing/SongSaver.cs:77 and src/GuitarProWizard.Core/Editing/SongSaver.cs:240, where it is read, and WithoutHiddenTracks at src/GuitarProWizard.Core/Editing/SongSaver.cs:244 has no other caller. Only tests set it: tests/GuitarProWizard.Tests/Editing/SongSaverTests.cs:239, tests/GuitarProWizard.Tests/Editing/SongSaverTests.cs:315 and tests/GuitarProWizard.Tests/Editing/EmptySpaceSavingTests.cs:75. R1-C05-019 lists four edit commands of this kind and R3-D01-011 the unreachable Add MIDI tracks; neither names this one.",
+      "how_to_see": "Hide a track and save the song as MIDI: no question and no setting offers to leave the hidden track out, and the file holds it.",
+      "root_cause": "The option was built into the saver, and the switch in the window was never made or was taken away later.",
+      "fix": "Take out the option, WithoutHiddenTracks, the second argument of BytesFor and of makeBytes, and change the tests: the two in SongSaverTests that only test the option go, and SaveAsMidi_KeepsEveryNoteAtItsStart_AndTheOpenSongKeepsItsEmptySpace in EmptySpaceSavingTests becomes one plain case without the option. Nothing changes for the user. R2-B01-005 then has one place less to repair.",
+      "open_task": null
+    }
+  ]
+}

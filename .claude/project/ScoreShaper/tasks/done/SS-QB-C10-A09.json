@@ -1,0 +1,348 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C10-A09",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.0145348966923,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T21:45:15Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "43f219b2",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:32Z",
+      "updated_at": "2026-12-24T22:14:14Z",
+      "completed_at": "2026-12-24T22:14:14Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "43f219b2"
+  },
+  "task": {
+    "title": "Fix R3-D15-002 + R3-D15-005: Any edit in the piano roll changes the speed of tremolo picking and drum rolls in the same bar, and after a few edits the song can…",
+    "objective": "R3-D15-002: In BeatEffects keep the marks and the style of beat.TremoloPicking instead of TremoloSpeed, and give the new beat a new TremoloPickingEffect with both. When a piece gets another length, work the marks out again so the speed stays the same, with the same count TremoloCommand uses, limited to 1 to 3. Tests in the piano roll tests: eighth, half and whole notes with 1, 2 and 3 marks and a drum roll; move another note of the bar three times, move the note itself and set its length; the sounding speed stays the same, no note goes silent, and the song saves. R3-D15-005: First check the three values in Guitar Pro on a whole, a quarter and an eighth note. If they are fixed speeds: let the marks mean what the file means (1, 2, 3 = eighths, sixteenths, thirty-seconds) in TremoloCommand, DrumRollCommand and the roll, and while MIDI is written set the marks that give this speed for the note's length and put them back afterwards; a note as short as the speed gets one plain stroke. Correct the comment in TremoloCommand and the guide's lines on Convert to tremolo and drum rolls. Do it with R3-D15-002. Tests: 1/16 on a whole, half, quarter and eighth note writes the value 1/4 each time and the MIDI repeats in sixteenths; a file with 1/4 on a whole note plays sixteen strokes.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D15-002, R3-D15-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/BeatEffects.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/NoteCopies.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Stage2Marks.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollReviewFixTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TremoloCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DrumRollCommand.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R3-D15-002 (high, sound): Every time you move, stretch, draw or delete a note in the piano roll, the tremolo-picked notes and drum rolls of that bar change speed unless they are quarter notes. An eighth note gets twice as fast with each edit until Guitar Pro saving is refused; a half note gets slower with each edit; and a long tremolo note that is moved can become silent. Fix: In BeatEffects keep the marks and the style of beat.TremoloPicking instead of TremoloSpeed, and give the new beat a new TremoloPickingEffect with both. When a piece gets another length, work the marks out again so the speed stays the same, with the same count TremoloCommand uses, limited to 1 to 3. Tests in the piano roll tests: eighth, half and whole notes with 1, 2 and 3 marks and a drum roll; move another note of the bar three times, move the note itself and set its length; the sounding speed stays the same, no note goes silent, and the song saves."
+      },
+      {
+        "id": "FR-002",
+        "description": "R3-D15-005 (high, sound): In Guitar Pro the tremolo speed is a fixed speed: eighths, sixteenths or thirty-seconds, whatever the length of the note. The app counts it from the length of the note. A whole note that Guitar Pro picks in sixteenths is played by the app, and written to MIDI files, as four slow quarter notes; and a speed of 1/16 chosen in the app for an eighth note is saved as Guitar Pro's 1/8. Fix: First check the three values in Guitar Pro on a whole, a quarter and an eighth note. If they are fixed speeds: let the marks mean what the file means (1, 2, 3 = eighths, sixteenths, thirty-seconds) in TremoloCommand, DrumRollCommand and the roll, and while MIDI is written set the marks that give this speed for the note's length and put them back afterwards; a note as short as the speed gets one plain stroke. Correct the comment in TremoloCommand and the guide's lines on Convert to tremolo and drum rolls. Do it with R3-D15-002. Tests: 1/16 on a whole, half, quarter and eighth note writes the value 1/4 each time and the MIDI repeats in sixteenths; a file with 1/4 on a whole note plays sixteen strokes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R3-D15-002: In BeatEffects keep the marks and the style of beat.TremoloPicking instead of TremoloSpeed, and give the new beat a new TremoloPickingEffect with both. When a piece gets another length, work the marks out again so the speed stays the same, with the same count TremoloCommand uses, limited to 1 to 3. Tests in the piano roll tests: eighth, half and whole notes with 1, 2 and 3 marks and a drum roll; move another note of the bar three times, move the note itself and set its length; the sounding speed stays the same, no note goes silent, and the song saves. R3-D15-005: First check the three values in Guitar Pro on a whole, a quarter and an eighth note. If they are fixed speeds: let the marks mean what the file means (1, 2, 3 = eighths, sixteenths, thirty-seconds) in TremoloCommand, DrumRollCommand and the roll, and while MIDI is written set the marks that give this speed for the note's length and put them back afterwards; a note as short as the speed gets one plain stroke. Correct the comment in TremoloCommand and the guide's lines on Convert to tremolo and drum rolls. Do it with R3-D15-002. Tests: 1/16 on a whole, half, quarter and eighth note writes the value 1/4 each time and the MIDI repeats in sixteenths; a file with 1/4 on a whole note plays sixteen strokes."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "R3-D15-005 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R3-D15-002: The roll keeps the tremolo as alphaTab's TremoloSpeed, whose reading depends on the note length and whose writing does not.",
+      "Root cause R3-D15-005: alphaTab counts the marks from the note length for sound but writes them as if they were Guitar Pro's fixed speeds, and the app followed the sound side.",
+      "Proof R3-D15-002: src/GuitarProWizard.Core/Editing/PianoRoll/BeatEffects.cs:30 (Of) reads beat.TremoloSpeed and src/GuitarProWizard.Core/Editing/PianoRoll/BeatEffects.cs:51 (Apply) writes it back. In alphaTab the two are not the same thing (Beat.cs 354-396): reading gives the note length times 2 to the power of the marks, writing sets 1 mark for an eighth, 2 for a sixteenth, 3 for a thirty-second, 4 for a sixty-fourth, and does nothing for a quarter or a half. Only for a quarter note are they equal. An eighth note with 1 mark reads as a sixteenth and is written as 2 marks, then 3, then 4. A half note with 3 marks reads as a sixteenth and becomes 2, then 1. A whole note with 2 marks reads as a quarter; on a new beat that leaves an effect with 0 marks, for which MidiFileGenerator plays nothing (_generateTremoloPicking returns and the normal note is not written). src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:39 applies it to every beat of a rewritten bar, with the values taken at src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs:187 and src/GuitarProWizard.Core/Editing/PianoRoll/NoteCopies.cs:79. At 4 marks GpifWriter.cs 520-541 writes no tremolo, so src/GuitarProWizard.Core/Editing/Stage2Marks.cs:263 finds a difference and src/GuitarProWizard.Core/Editing/Stage2Marks.cs:51 (LostSentence) refuses the save. The test at tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollReviewFixTests.cs:746 uses a quarter note and explains a changed speed of the tied piece as alphaTab's doing.",
+      "Proof R3-D15-005: src/GuitarProWizard.Core/Editing/TremoloCommand.cs:40 (StrokesFor) works the marks out as the ratio of the speed to the note length, and src/GuitarProWizard.Core/Editing/DrumRollCommand.cs:42 uses the same count. alphaTab's writer (GpifWriter.cs 520-541) turns 1, 2 and 3 marks into the values 1/2, 1/4 and 1/8 and its reader (GpifParser.cs 1818-1835) turns them back, both without looking at the note length; MidiFileGenerator.cs 1816 then plays the note length divided by 2 to the power of the marks. Two signs say Guitar Pro means fixed speeds. First, alphaTab's own TremoloSpeed setter (Beat.cs 377-394) gives 1 mark for an eighth, 2 for a sixteenth and 3 for a thirty-second, for any note length. Second, the 201 .gp songs in the input folder hold 1/8 on 64 sixteenth notes and on 4 thirty-second notes, which counted from the note would be 128th and 256th notes, and hold 1/4 on 90 whole and 66 half notes, which counted from the note would be plain quarters and eighths.",
+      "Other findings named here: R15-U05-002 = task SS-QB15-C04-C01 (A fermata slows a drum roll, a tremolo or a trill under it to a half or a third of its speed instead of making it longer); R15-VU05-001 = task SS-QB15-C04-B01 (Tremolo picking on a palm-muted, dead or staccato note plays only the first stroke or two and is then silent).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R3-D15-005: (R7-VH05-002, the plan above alone would go wrong) words to add to the task (SS-QB-C10-A09): 'The marks that are set while MIDI is written need not be a whole number: marks = log2 of (real length of the beat in ticks, with dots and tuplet, divided by the ticks of the speed). alphaTab takes them with decimals. Example: a dotted quarter in sixteenths has 1440 / 240 = 6 strokes, so 2.585 marks. When the result is below 1, the note gets 1 mark when it is longer than the speed (two strokes) and no tremolo when it is not. The marks that are shown and saved stay the whole numbers 1 to 3.' Tests: a dotted half, a dotted quarter and an eighth of a triplet with 1/16 and 1/32: the MIDI repeats every 240 and 120 ticks, the last stroke ends with the note, and the marks in the song are the same afterwards.",
+      "R3-D15-005: (R8-J09-004; goes before the plan where the two differ) No look in Guitar Pro is needed: the values are fixed speeds, so build the plan for fixed speeds.",
+      "R3-D15-002: (R12-N20-012; goes before the plan where the two differ) In place of the sentence that begins with When a piece gets another length: Build R3-D15-005 first. After it the marks are a fixed speed, so BeatEffects copies marks and style as they are to every piece, whatever its length, and nothing is worked out again; the length counts only while MIDI is written. The tests stay: after three edits the marks in the song are the same numbers as before and the strokes in the MIDI have the same distance.",
+      "R3-D15-005: The real length of the beat is the length that is played: in a bar with a swing sign the long or short length of the swung note. Put the setting and putting back of the marks into one small class for everything that must be set on the song only while MIDI is written; R15-U05-002 and R15-VU05-001, later tasks, add to it.",
+      "R3-D15-005: TremoloCommand and DrumRollCommand leave grace beats out (GraceType is not None): skip them with SkipReason.Grace, and do not count them when their main notes are selected too (R16-T01-001). Today a selected bar gives a single grace note or the small hit of a flam a tremolo mark, because alphaTab makes it an eighth; once the speed is fixed, every grace note would get one. Removing the roll still takes the mark off a grace beat. Test: a bar with a flam, Drum roll 1/16: only the big hits have the mark."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R3-D15-002 no longer happens. How to see it: Write eighth notes, put Tremolo picking 1/16 on the first, open the piano roll and move another note of that bar three times. The strokes over the first note go from one to more each time. Save as Guitar Pro: 'The Guitar Pro file would lose the tremolo picking in bar 1, so nothing was saved.' A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R3-D15-005 no longer happens. How to see it: In Guitar Pro put a thirty-second tremolo on a whole note and on a sixteenth note, save, open the song here and play it: the speeds differ. The other way: write an eighth note here, choose Convert to tremolo 1/16, save and look at the speed in Guitar Pro. It needs one check with Guitar Pro itself. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollReviewFixTests|FullyQualifiedName~TremoloCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

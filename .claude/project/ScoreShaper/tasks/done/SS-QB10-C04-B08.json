@@ -1,0 +1,322 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C04-B08",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.468979851111,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB10-C04-B07"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T21:38:01Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "ef2fca60",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:09Z",
+      "updated_at": "2026-12-26T22:33:23Z",
+      "completed_at": "2026-12-26T22:33:23Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "ef2fca60"
+  },
+  "task": {
+    "title": "Fix R10-U01-001: Note size Large often prints no larger than Normal, and sometimes smaller, because of 'Fit at least 2 bars per line'",
+    "objective": "R10-U01-001: One task with R10-L12-002, after SS-QB-C09-B18. In src/GuitarProWizard.Core/Sheets/SheetWriter.cs one small method gives the sizes that may be tried: for Normal 1, 0.85, 0.75 and 0.65; for Large 1 and 0.85, so the staff is never lower than the 7.0 mm of Normal. The rule 'Fit at least 2 bars per line' holds only with Normal: SheetRules.FitTwoBarsApplies (src/GuitarProWizard.Core/Settings/WizardSettings.cs:368) also asks for Note size Normal, and UsesFitTwoBars (src/GuitarProWizard.App/ViewModels/SettingsViewModel.Sheets.cs:26) does the same, so the switch is grey with Large; it must be renewed when Note size changes. Its reason (SettingsTexts.FitTwoBarsReason) becomes 'Used when Note size is Normal and Bars per line is 0.' With a fixed number of bars per line the measuring of R10-L12-002 tries only the sizes of that method and then gives a busy line fewer bars. Guide lines 173 and 177-179 and the text at Note size say: with Large the music is never drawn smaller than Normal, a busy bar may stand alone on a line and the sheets have more pages. Tests: a dense part with Large and Bars per line 0 is drawn at 8.5 mm; with Large and 4 bars per line never under 7.0 mm; no part is lower with Large than with Normal; every present test for Normal stays; SheetRulesTests gets the new condition. Look once at real sheets of 'Accept-Fast As A Shark-02-23-2026.gp' with Normal and with Large.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-U01-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Sheets/SheetWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Sheets/SheetTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.Sheets.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-U01-001 (medium, functional): A player who cannot read small tab numbers chooses Note size: Large; the setting says it is easier to read from a music stand. The switch 'Fit at least 2 bars per line' is on from the start and makes the music smaller again when one line would hold only one bar. Because Large needs more room, this happens much sooner than with Normal, and the steps go below Normal's size: Large can end at 6.4 or 5.5 mm for a staff while Normal stays at 7 mm. In the refrain of 'My Own Summer' both guitars and the bass get 7.2 mm with Large and 7 mm with Normal, which nobody can see. By an estimate over the guitar and bass tracks of all 1,162 songs, a sheet of the whole song is smaller with Large than with Normal for about 450 of 4,705 tracks (in about 340 songs), and practically the same for about 600 more. Nothing tells the user, and he does not connect it with the other switch. Fix: One task with R10-L12-002, after SS-QB-C09-B18. In src/GuitarProWizard.Core/Sheets/SheetWriter.cs one small method gives the sizes that may be tried: for Normal 1, 0.85, 0.75 and 0.65; for Large 1 and 0.85, so the staff is never lower than the 7.0 mm of Normal. The rule 'Fit at least 2 bars per line' holds only with Normal: SheetRules.FitTwoBarsApplies (src/GuitarProWizard.Core/Settings/WizardSettings.cs:368) also asks for Note size Normal, and UsesFitTwoBars (src/GuitarProWizard.App/ViewModels/SettingsViewModel.Sheets.cs:26) does the same, so the switch is grey with Large; it must be renewed when Note size changes. Its reason (SettingsTexts.FitTwoBarsReason) becomes 'Used when Note size is Normal and Bars per line is 0.' With a fixed number of bars per line the measuring of R10-L12-002 tries only the sizes of that method and then gives a busy line fewer bars. Guide lines 173 and 177-179 and the text at Note size say: with Large the music is never drawn smaller than Normal, a busy bar may stand alone on a line and the sheets have more pages. Tests: a dense part with Large and Bars per line 0 is drawn at 8.5 mm; with Large and 4 bars per line never under 7.0 mm; no part is lower with Large than with Normal; every present test for Normal stays; SheetRulesTests gets the new condition. Look once at real sheets of 'Accept-Fast As A Shark-02-23-2026.gp' with Normal and with Large."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-U01-001: One task with R10-L12-002, after SS-QB-C09-B18. In src/GuitarProWizard.Core/Sheets/SheetWriter.cs one small method gives the sizes that may be tried: for Normal 1, 0.85, 0.75 and 0.65; for Large 1 and 0.85, so the staff is never lower than the 7.0 mm of Normal. The rule 'Fit at least 2 bars per line' holds only with Normal: SheetRules.FitTwoBarsApplies (src/GuitarProWizard.Core/Settings/WizardSettings.cs:368) also asks for Note size Normal, and UsesFitTwoBars (src/GuitarProWizard.App/ViewModels/SettingsViewModel.Sheets.cs:26) does the same, so the switch is grey with Large; it must be renewed when Note size changes. Its reason (SettingsTexts.FitTwoBarsReason) becomes 'Used when Note size is Normal and Bars per line is 0.' With a fixed number of bars per line the measuring of R10-L12-002 tries only the sizes of that method and then gives a busy line fewer bars. Guide lines 173 and 177-179 and the text at Note size say: with Large the music is never drawn smaller than Normal, a busy bar may stand alone on a line and the sheets have more pages. Tests: a dense part with Large and Bars per line 0 is drawn at 8.5 mm; with Large and 4 bars per line never under 7.0 mm; no part is lower with Large than with Normal; every present test for Normal stays; SheetRulesTests gets the new condition. Look once at real sheets of 'Accept-Fast As A Shark-02-23-2026.gp' with Normal and with Large."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB10-C04-B07: this fix stands on it.",
+      "R10-U01-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R10-U01-001: The smaller sizes were chosen for Normal and are taken as a share of the chosen size, so Large loses its purpose first; the two settings were never looked at together.",
+      "Proof R10-U01-001: src/GuitarProWizard.Core/Sheets/SheetWriter.cs:17 (LargeStaffMillimetres) is 8.5 and Normal is 7.0 at line 16; :41 (DrawingScale) turns the chosen size into the drawing scale, and the width for the layout is the paper divided by this scale, so Large has 18 percent less room for bars. :67 calls FitTwoBarsPerLine whenever SheetRules.FitTwoBarsApplies says so (src/GuitarProWizard.Core/Settings/WizardSettings.cs:368: the switch is on, which is the start value at :330, and Bars per line is 0, also the start value). :129 (FindFewestOneBarLines) then tries SmallerMusicSizes 0.85, 0.75 and 0.65 (:24) as a share of the CHOSEN size and keeps the one with the fewest one-bar lines; one such line anywhere in the part is enough to start. 8.5 x 0.85 = 7.2 mm, 8.5 x 0.75 = 6.4 mm, 8.5 x 0.65 = 5.5 mm, while a part that fits two bars on every line at Normal stays at 7.0 mm (:135 returns at once). Nothing compares the result with Normal. Estimated values: song 292 bars 26-31, Lead Guitar, Rhythm Guitar and Bass: Normal 7.0, Large 7.2; 'Accept-Fast As A Shark-02-23-2026.gp' both guitars, whole song: Normal 7.0, Large 6.4; 'Metallica - The Frayed Ends Of Sanity (ver 3).gp4' Guitar 3: Normal 7.0, Large 5.5. Over the folder: 453 of 4,705 tracks smaller, 615 at 7.2 against 7.0; of 41,486 named sections 749 smaller. The texts promise more: src/GuitarProWizard.App/SettingsPage.xaml:712 ('Large is easier to read from a music stand') and docs/manual/guide.md:173. The guide's line 178 says only that notes never get smaller than about two thirds of the chosen size. No test draws a part with Large: tests/GuitarProWizard.Tests/Sheets/SheetTests.cs:400 and :415 use Normal.",
+      "Other findings named here: R10-L12-002 = task SS-QB10-C04-B07 (With a fixed number of bars per line, busy bars are pressed together until the fret numbers lie on top of each other, instead of being drawn smaller as the guide says).",
+      "Settled (R10-U01-001): What should win for a busy part when Note size is Large: big notes or two bars on a line? -> Big notes: Large stays Large, busy bars may stand alone on a line, more pages (Large is chosen on purpose by a player who cannot read small numbers; the other switch is only on by default. The Owner's decision about that switch was made for Normal and stays as it is there.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-U01-001 no longer happens. How to see it: All settings > Output: PDF sheets on, one file per track. Notation > Printed sheets: Note size Normal, Process 'Accept-Fast As A Shark-02-23-2026.gp' as a whole song. Then Note size Large into another save folder. Measure the height of the staff on the guitar sheets. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SheetRulesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

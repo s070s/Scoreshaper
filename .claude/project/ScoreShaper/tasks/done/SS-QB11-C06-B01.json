@@ -1,0 +1,342 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C06-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.902605963908,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C01-B07",
+      "SS-QB7-C01-B13",
+      "SS-QB6-C15-B03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T00:47:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "021cd585",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:14Z",
+      "updated_at": "2026-12-27T01:31:10Z",
+      "completed_at": "2026-12-27T01:31:10Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "021cd585"
+  },
+  "task": {
+    "title": "Fix R11-M01-001: The held part of a harmonic has no harmonic sign in most old songs, so ScoreShaper draws, names and splits it as another, mostly much lower no…",
+    "objective": "R11-M01-001: One rule in one small class, HeldNoteFixer in Loading: HandOn(Note first, Note held): a held note that is not a drum and has no harmonic of its own takes HarmonicType and HarmonicValue of the first note of its tie (MusicReader.TieStart), and IsDead when that note is muted. A held part with another harmonic of its own stays as it is (130 in the real songs, for example a note that turns into feedback). Call it (1) in ScoreReader.Import and ImportAlphaTex as the last step, over all notes of the score, after the pitch repairs of old harmonics (R7-H14-005, R7-H14-006, R6-U04-001); (2) at the end of BarRules.LinkTies for every note that is still tied, so new ties (tie button on a rest, Harmonize, piano roll) and cut notes get it too. TieCommand.Tie writes kind, value and x of the note before also when the tied note had others, as it does with the fret. NoteCopies.TiedPiece no longer takes the harmonic off (correct both comments). Clear techniques takes the harmonic and the x off every part of the tie, else the held part would keep them; Dead note does that with R5-F01-004. The readers of RealValue need no change then: the page, Details, the spoken cursor, Select by criteria, Harmonize, Retrograde, Untie, Delete and the parts of a run are right by themselves, also EditorCursor.SoundOf, because the note is then drawn where it sounds. Only TrackSplitting.KeepNotes, SplitChordByPitchCommand.CheckSides and SplitByPitchOperation.KeepNotesInRange also ask MusicReader.TieStart(note), for the 130 parts with another kind. Saved .gp files get the sign on every part, as Guitar Pro 6 to 8 write it. Tests: a small .gp5 or alphaTex song with a natural harmonic on fret 5 of the A string tied over a bar line to a plain part: after loading both parts sound A4 and the play data are the same as before; Untie, a shorter first part, Delete of the first part and Retrograde (two parts, three parts) strike A4; a part of a run that begins with the held bar strikes A4; Details shows A and 4 on both beats and Select by criteria finds both; Split at a pitch between fret and tone, in the Editor and in a run, keeps both parts together and tied; Harmonize on both beats ties the harmony; a held x stays an x; a held part with a feedback harmonic of its own keeps it; Clear techniques on the first part leaves no sign on the second; Undo gives the same bytes.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-M01-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Retrograde.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TieRelease.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/PartFixer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorCursor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteFilter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackRanges.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-M01-001 (medium, functional): A harmonic that rings on over a tie is two or more written notes. Guitar Pro 6 and later put the harmonic sign on every part; files of Guitar Pro 3 to 5, and some .gp files made by other programs, have it only on the first part. ScoreShaper reads such a held part as a plain fret. As long as the tie is there you hear one high note, but the staff draws the held part of a natural harmonic at another height, Details, the spoken cursor and Select by criteria give it a wrong name, Harmonize builds its chord on the wrong note, and a split by pitch puts it into the low track. When the tie goes, the wrong note is struck, mostly an octave or more too low: after Retrograde, Untie, deleting or shortening the first part, and also in a normal run when a part begins on the held bar. No message says so. In the 1,162 real songs these are 2,970 held parts in 289 songs; 1,052 of them, in 174 songs, stand behind a bar line. A held muted hit (x) becomes a clear note in the same way: 492 held parts in 59 songs. Fix: One rule in one small class, HeldNoteFixer in Loading: HandOn(Note first, Note held): a held note that is not a drum and has no harmonic of its own takes HarmonicType and HarmonicValue of the first note of its tie (MusicReader.TieStart), and IsDead when that note is muted. A held part with another harmonic of its own stays as it is (130 in the real songs, for example a note that turns into feedback). Call it (1) in ScoreReader.Import and ImportAlphaTex as the last step, over all notes of the score, after the pitch repairs of old harmonics (R7-H14-005, R7-H14-006, R6-U04-001); (2) at the end of BarRules.LinkTies for every note that is still tied, so new ties (tie button on a rest, Harmonize, piano roll) and cut notes get it too. TieCommand.Tie writes kind, value and x of the note before also when the tied note had others, as it does with the fret. NoteCopies.TiedPiece no longer takes the harmonic off (correct both comments). Clear techniques takes the harmonic and the x off every part of the tie, else the held part would keep them; Dead note does that with R5-F01-004. The readers of RealValue need no change then: the page, Details, the spoken cursor, Select by criteria, Harmonize, Retrograde, Untie, Delete and the parts of a run are right by themselves, also EditorCursor.SoundOf, because the note is then drawn where it sounds. Only TrackSplitting.KeepNotes, SplitChordByPitchCommand.CheckSides and SplitByPitchOperation.KeepNotesInRange also ask MusicReader.TieStart(note), for the 130 parts with another kind. Saved .gp files get the sign on every part, as Guitar Pro 6 to 8 write it. Tests: a small .gp5 or alphaTex song with a natural harmonic on fret 5 of the A string tied over a bar line to a plain part: after loading both parts sound A4 and the play data are the same as before; Untie, a shorter first part, Delete of the first part and Retrograde (two parts, three parts) strike A4; a part of a run that begins with the held bar strikes A4; Details shows A and 4 on both beats and Select by criteria finds both; Split at a pitch between fret and tone, in the Editor and in a run, keeps both parts together and tied; Harmonize on both beats ties the harmony; a held x stays an x; a held part with a feedback harmonic of its own keeps it; Clear techniques on the first part leaves no sign on the second; Undo gives the same bytes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-M01-001: One rule in one small class, HeldNoteFixer in Loading: HandOn(Note first, Note held): a held note that is not a drum and has no harmonic of its own takes HarmonicType and HarmonicValue of the first note of its tie (MusicReader.TieStart), and IsDead when that note is muted. A held part with another harmonic of its own stays as it is (130 in the real songs, for example a note that turns into feedback). Call it (1) in ScoreReader.Import and ImportAlphaTex as the last step, over all notes of the score, after the pitch repairs of old harmonics (R7-H14-005, R7-H14-006, R6-U04-001); (2) at the end of BarRules.LinkTies for every note that is still tied, so new ties (tie button on a rest, Harmonize, piano roll) and cut notes get it too. TieCommand.Tie writes kind, value and x of the note before also when the tied note had others, as it does with the fret. NoteCopies.TiedPiece no longer takes the harmonic off (correct both comments). Clear techniques takes the harmonic and the x off every part of the tie, else the held part would keep them; Dead note does that with R5-F01-004. The readers of RealValue need no change then: the page, Details, the spoken cursor, Select by criteria, Harmonize, Retrograde, Untie, Delete and the parts of a run are right by themselves, also EditorCursor.SoundOf, because the note is then drawn where it sounds. Only TrackSplitting.KeepNotes, SplitChordByPitchCommand.CheckSides and SplitByPitchOperation.KeepNotesInRange also ask MusicReader.TieStart(note), for the 130 parts with another kind. Saved .gp files get the sign on every part, as Guitar Pro 6 to 8 write it. Tests: a small .gp5 or alphaTex song with a natural harmonic on fret 5 of the A string tied over a bar line to a plain part: after loading both parts sound A4 and the play data are the same as before; Untie, a shorter first part, Delete of the first part and Retrograde (two parts, three parts) strike A4; a part of a run that begins with the held bar strikes A4; Details shows A and 4 on both beats and Select by criteria finds both; Split at a pitch between fret and tone, in the Editor and in a run, keeps both parts together and tied; Harmonize on both beats ties the harmony; a held x stays an x; a held part with a feedback harmonic of its own keeps it; Clear techniques on the first part leaves no sign on the second; Undo gives the same bytes."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB7-C01-B07, SS-QB7-C01-B13, SS-QB6-C15-B03: this fix stands on it.",
+      "Root cause R11-M01-001: The kind of a harmonic (and the x of a muted note) belongs to the whole held note, but after loading, and after making a tie in the app, only the first part has it.",
+      "Proof R11-M01-001: How the files store it, counted with an own script: every held part of a harmonic has the sign in .gpx (191 of 191), in .gp files written by Guitar Pro 7 and 8 themselves 97 of 98; it is missing on 1,790 of 1,951 in .gp5, 807 of 807 in .gp4, 171 of 304 in .gp3 and 448 of 861 in the .gp files with a date in the name. The x of muted notes shows the same picture (.gpx 65 of 65 have it, .gp5 none of 423). alphaTab: Gp3To5Importer.ReadNote sets IsTieDestination and nothing else for a held note; Note.Chain copies Fret, Octave and Tone of the first note, not HarmonicType and HarmonicValue; Note.RealValue adds the harmonic from the note itself only, and IsHarmonic is false. The sound is right only because MidiFileGenerator._generateNote makes no note-on for a tied note. Drawn wrong: AccidentalHelper.GetNoteValue takes DisplayValue, which is RealValue, so the tie on the staff runs from A4 to D3. src/GuitarProWizard.Core/Editing/BarRules.cs:115-118 (LinkTies) copies the same three fields. No loader step repairs it: src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import). Where the tie goes: src/GuitarProWizard.Core/Editing/Retrograde.cs:299 (MakeBeat), src/GuitarProWizard.Core/Editing/TieRelease.cs:48-70 (its class comment promises that the note 'sounds the same'), src/GuitarProWizard.Core/Building/PartFixer.cs:99 (ClearTieDestinations) and :139 (DropTiesWithoutTheirNote) for the parts of a run. About 70 places read the note's own RealValue, among them src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:125 and :305, src/GuitarProWizard.Core/Editing/EditorCursor.cs:94, src/GuitarProWizard.Core/Editing/NoteFilter.cs:248, src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:83, src/GuitarProWizard.Core/Editing/TrackRanges.cs:187 and src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:44. Worked through: 'Joe Satriani - Summer Song.gp4', Lead, bar 57, beats 2 and 3: 64 + 5 + 12 = 81 (A5), held part 64 + 5 = 69 (A4); Retrograde or Untie strikes 69. 'Judas Priest-Painkiller-06-04-2026.gp', track 'Glenn + K.K', bar 9 (section Main riff): a natural harmonic that sounds 81 is held into the bar, the held part is 53; a part that begins with that section strikes F3. Harmonize on both beats of the Satriani bar plans the first harmony around 81 and the second around 69, so nothing is tied. src/GuitarProWizard.Core/Editing/PianoRoll/NoteCopies.cs:39 (TiedPiece) even takes the sign off a new held piece. The one test with such a note, tests/GuitarProWizard.Tests/Pitch/RepitchTests.cs:191, looks at string and fret only.",
+      "The same fault, seen at another place (R11-M01-002); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: On the held part of a harmonic, Details, the spoken cursor and Select by criteria name a note that is not heard. src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:305 (PitchName) and src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:125 (PanelField.Octave) use note.RealValue of the held part, which has no harmonic of its own. The same in src/GuitarProWizard.Core/Editing/EditorCursor.cs:94 (SoundOf), used by src/GuitarProWizard.Core/Editing/SpokenCursor.cs:61, and in src/GuitarProWizard.Core/Editing/NoteFilter.cs:248 (MatchesPitch). src/GuitarProWizard.Core/Editing/PitchCommands.cs:413 (SetNotePitchCommand.NewPitch) starts from the same value, src/GuitarProWizard.Core/Editing/PitchCommands.cs:426 (CheckSettable) sees no harmonic, and src/GuitarProWizard.Core/Editing/PitchCommands.cs:433 (PlanMoves) leaves a note out whose wrong value is the wanted one. Other places know the rule: src/GuitarProWizard.Core/Pitch/KeyFinder.cs:185, src/GuitarProWizard.Core/Pitch/PitchVerifier.cs:204 ('A tied note sounds at its tie's first note'), src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:39. Worked through: 'Joe Satriani - Summer Song.gp4', Lead, bar 57, beat 3: 64 + 5 = 69, shown as A and 4, heard is 81. Track 'Clean Guitar - Echo', bar 16, last beat: A string 45 + 5 = 50, shown as D and 3, heard is 69 (A4). Its older plan: In EditorSidePanel (Pitch and Octave), SpokenCursor and NoteFilter.MatchesPitch use MusicReader.TieStart(note).RealValue. EditorCursor.SoundOf stays as it is for the place of the cursor, because it must fit the place where the sheet draws the note. In SetNotePitchCommand take the same heard pitch in NewPitch and in the comparison of PlanMoves, so that a held part which is taken out of its tie gets the chosen note. The repair of R11-M11-001 asks in half a sentence for the same in EditorSidePanel and in EditorCursor.SoundOf: do the panel once, and leave SoundOf alone, because src/GuitarProWizard.Core/Editing/EditorCursor.cs:91 (MatchingNote) finds the note on the staff with it. Do it after R11-M01-001 and R10-L01-003, which change what happens to the tie. Tests: a natural harmonic on fret 5 of the A string tied to a plain held part shows A and 4 on both beats; Select by criteria with A4 finds both; octave 3 on the held part gives A3. Checker: True as described (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:125 and :305, src/GuitarProWizard.Core/Editing/EditorCursor.cs:94, src/GuitarProWizard.Core/Editing/NoteFilter.cs:248 read RealValue of the held part; bar 57 of Summer Song shows A and 4 while A5 is heard). It is one of many readers of the same missing sign: with the harmonic handed on to the held part when the song is loaded, RealValue is right in all of them, and the warning about SoundOf falls away, because the staff then draws the held part at the same height too. A held harmonic is then refused by the Pitch box like its first part, with the reason that it is a harmonic.",
+      "The same fault, seen at another place (R11-M11-001); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: Splitting a track by pitch tears held harmonics apart: the held half goes to the low track and is struck there as a wrong note. The held part of a harmonic has the fret but as a rule no harmonic of its own, so its own RealValue is the fretted pitch; src/GuitarProWizard.Core/Music/MusicReader.cs:97-110 (TieStart) says so: a tied note 'sounds at the first note's pitch even when a file gives it another fret', and MusicXML, the key finder, the pitch check and the tuning code use it (src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:39, src/GuitarProWizard.Core/Pitch/KeyFinder.cs:185, src/GuitarProWizard.Core/Pitch/PitchVerifier.cs:205). The two splitters do not. Editor: src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:44 (TrackSplitting.KeepNotes) removes a note when 'keeps((int)note.RealValue)' is false, called at :196 for the low and :197 for the high track; then :51 (AddVoiceCommand.Finish) links again: src/GuitarProWizard.Core/Editing/BarRules.cs:100-137 (LinkTies, TieOriginOf) finds no note on the string in the beat before and sets IsTieDestination to false, so the held part is struck. Run: src/GuitarProWizard.Core/Tracks/SplitByPitchOperation.cs:113 (KeepNotesInRange) asks DrumSounds.SoundingPitch(note), which is the note's own RealValue; the tied note stays alone in the low track, and on reading the file alphaTab makes it a struck note or hangs it on an older note of that string up to three bars back and gives it that fret (AlphaTab.Model/Note.cs:1079-1110 FindTieOrigin, :1162-1172 Chain). Worked through for 'A Dark Halo - Burn It All.gp5', Guitar1: bar 134 has the natural harmonic on fret 5 of the lowest string, sounding 60 (C4), held through bars 135 and 136 with fret 5 and own pitch 41 (F2). Split at C4: 60 goes to 'high' and ends with bar 134; 41 stays below, so bar 135 of the low track strikes F2 and holds it. The standard split note is C4 (src/GuitarProWizard.Core/Settings/WizardSettings.cs:227). Counted with the song reader: 1,259 held parts in 155 songs at C4, 793 in 79 songs at E3, 1,514 in 197 songs at E4. The same reading of the note's own pitch gives Details and the spoken place the name of the fretted note for such a held part (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:305, src/GuitarProWizard.Core/Editing/EditorCursor.cs:94). Its older plan: TrackSplitting.KeepNotes, SplitChordByPitchCommand.CheckSides (SplitIntoTracksCommands.cs:224 and :229) and SplitByPitchOperation.KeepNotesInRange ask for the pitch of MusicReader.TieStart(note). The links to the first note still stand while notes are taken out, so the order of the beats does not matter. Let EditorCursor.SoundOf and the pitch name and octave in EditorSidePanel use the same, so the held part has the name of the tone that sounds. Tests: a natural harmonic on fret 5 tied over a bar line, split at a pitch between fret and tone, in the Editor and in a run: both parts are in the high track, still tied, the low track has a rest; the same for a pinch harmonic and for ranges; Undo in the Editor gives the same bytes. Checker: True and recounted with an own script: 1,259 held parts in 155 songs at C4, 793 in 79 at E3, 1,514 in 197 at E4. src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:44 and src/GuitarProWizard.Core/Tracks/SplitByPitchOperation.cs:113 take the pitch of the held part; bars 134 to 136 of 'A Dark Halo - Burn It All.gp5' are 60 and twice 41, so the low track strikes F2. The cause is that of R11-M01-001: the held part lost the kind of its harmonic. Its repair after loading gives both parts the pitch 60, and it takes over the three TieStart calls of this plan and its tests.",
+      "Other findings named here: R7-H14-005 = task SS-QB7-C01-B07 (Artificial harmonics of Guitar Pro 3 songs sound at a wrong pitch that depends on the fret); R7-H14-006 = task SS-QB7-C01-B13 (High artificial harmonics of .gp5 songs sound as another note or an octave too low); R6-U04-001 = task SS-QB6-C15-B03 (Some tapped harmonics of .gp5 songs get a much too high pitch and a wrong number, and are saved that way); R5-F01-004 = task SS-QB5-C08-B01 (Palm mute, let ring and dead note on a tied note change only its first written part, so they cannot be taken off completely); R10-L01-003 = task SS-QB10-C05-B03 (Pitch and Octave in Details cut every held note in the selection in two, although both halves move together); R11-VM16-002 = task SS-QB11-C01-C02 (The planned repairs on loading contradict each other in their order: in 38 old songs one repair takes notes out and the next one then switches itself off for the whole song).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "The one order of all repairs on loading stands in SS-QB11-C01-C02 (R11-VM16-002, blocks A to L). When this task adds or moves a step of ScoreReader.Import, put it into its block there, and never finish the whole song again after block E.",
+      "R11-M01-001: (R12-N19-005; goes before the plan where the two differ) Clear techniques remembers for Undo all parts of the tie, also those before the selected note: LinkedNotes starts at the first note of the tie (MusicReader.TieStart) and goes to its end. Test: Clear techniques with only the second part of a tied harmonic, and with only the second part of a tied x, selected: no part has the sign, and Undo gives the same bytes."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-M01-001 no longer happens. How to see it: Open 'Joe Satriani - Summer Song.gp4', track Lead, bar 57. Select the second and third beat (fret 5 with the harmonic, and its held part), press Ctrl+Shift+G and play: A4 instead of A5. Or undo, put the cursor on the held part and press L to take the tie off: the second note sounds an octave lower. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RepitchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

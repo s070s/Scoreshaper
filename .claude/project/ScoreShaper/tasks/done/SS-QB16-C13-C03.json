@@ -1,0 +1,321 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB16-C13-C03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1745976341429,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C13-B14",
+      "SS-QB-C13-B11"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T13:08:26Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "b84cd7c6",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T07:31:08Z",
+      "updated_at": "2026-12-27T13:42:40Z",
+      "completed_at": "2026-12-27T13:42:40Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "b84cd7c6"
+  },
+  "task": {
+    "title": "Fix R16-VT13-001: Piano roll: tapping the tempo with T, and turning the keyboard piano or keyboard entry on from a menu, say nothing, because their sentence is…",
+    "objective": "R16-VT13-001: Let the four tools give their sentence back as the Message of a done result, as R3-D03-010 does for Merge MIDI, and not call host.ShowNotice. The Tap button then shows the Message of the result as a notice. Look through all other tools of IRollViewHost for the same pattern (ShowNotice followed by a done result). EditResult.Done takes no text today: add a second form with a sentence, shared with R3-D03-010. Test in PianoRollPlaybackTests with the host used there: the first tap and the second tap give back a sentence. Short live check: T, the Tap button, and Keyboard piano from the Tools menu each show their line. Build it after R3-D03-010 and R2-U04-003.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-VT13-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ToolRunner.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R16-VT13-001 (low, functional): You tap the key T to the beat. The Editor should say 'Tap tempo: 120 BPM. Stop tapping to set it.' after each tap, so that you see when the number is right. With the key, the menus and Find a tool nothing shows at all; only the Tap button beside the tempo shows it. You tap blind, and then the tempo of the bar is changed. The same happens with 'Keyboard piano is on: click the roll, then play Z to M and Q to U ...', with its advice that nothing sounds because hearing notes is off, with 'Played keys now enter notes ...' and with 'Computer keyboard velocity: 90.' Somebody who turns the keyboard piano on is never told which keys play, or that it was turned off again. Fix: Let the four tools give their sentence back as the Message of a done result, as R3-D03-010 does for Merge MIDI, and not call host.ShowNotice. The Tap button then shows the Message of the result as a notice. Look through all other tools of IRollViewHost for the same pattern (ShowNotice followed by a done result). EditResult.Done takes no text today: add a second form with a sentence, shared with R3-D03-010. Test in PianoRollPlaybackTests with the host used there: the first tap and the second tap give back a sentence. Short live check: T, the Tap button, and Keyboard piano from the Tools menu each show their line. Build it after R3-D03-010 and R2-U04-003."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R16-VT13-001: Let the four tools give their sentence back as the Message of a done result, as R3-D03-010 does for Merge MIDI, and not call host.ShowNotice. The Tap button then shows the Message of the result as a notice. Look through all other tools of IRollViewHost for the same pattern (ShowNotice followed by a done result). EditResult.Done takes no text today: add a second form with a sentence, shared with R3-D03-010. Test in PianoRollPlaybackTests with the host used there: the first tap and the second tap give back a sentence. Short live check: T, the Tap button, and Keyboard piano from the Tools menu each show their line. Build it after R3-D03-010 and R2-U04-003."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C13-B14, SS-QB-C13-B11: this fix stands on it.",
+      "Root cause R16-VT13-001: The tools write into the message line themselves, while the menu route writes the text of the result into the same line afterwards.",
+      "Proof R16-VT13-001: The four actions show their sentence themselves and then give back a result without a text: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:323 and :328 (TapTempo), src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:193 (ToggleComputerKeyboard), :209 (ToggleKeyboardEntry) and :219 (SetKeyboardVelocity). The key T goes through src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:58-67 (RunToolKey) to src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:265 (RunTool), and the roll's right-click lines through ToolLine (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:297) to the same place. All of them, and the menu bar, end in EditorViewModel.RunMenu, which writes the empty text of the result into the line (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:959-960, ShowResult at :213-217). Nothing is drawn in between. src/GuitarProWizard.Core/Editing/ToolRunner.cs:276-285 (RunWith) hands the result on as it is. Only the Tap button (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:359) calls the tool directly. R3-D03-010 is the same loss for Merge MIDI only, R2-U04-003 is about results that have a text, and R7-H07-003 is about the number that is tapped.",
+      "Other findings named here: R3-D03-010 = task SS-QB-C13-B14 (When Merge MIDI in the piano roll cannot add the notes, nothing happens and no reason is shown); R2-U04-003 = task SS-QB-C13-B11 (Warnings of an edit that worked are thrown away when you use a key, a button or the Details panel); R7-H07-003 = task SS-QB7-C11-B01 (Tap tempo sets the wrong tempo in 6/8, 9/8, 12/8 and 2/2, because every tap is taken as a quarter note).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R16-VT13-001 no longer happens. How to see it: Open a song in the piano roll, click the roll and press T four times in a steady beat: no line comes. Click the Tap button four times: the line comes. Then Tools, Piano roll playback, Keyboard piano: no line. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollPlaybackTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

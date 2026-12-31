@@ -1,0 +1,94 @@
+{
+  "id": "U03",
+  "round": "r4",
+  "checked": [
+    "Notation only and tab only: Track > Show in the Editor and Printed sheets > Show, down to the staves of the print (SetStaffViewCommand, SheetRenderer.PrepareForPrint) and the marks alphaTab draws on each staff",
+    "Left-hand and right-hand fingerings: the Fingering window, its command, undo, print, and what later changes do to them (FingeringCommand.cs, MovePlanner and PlaceNotes, Repitcher.ApplyPlacements)",
+    "Two voices: resting voices hidden on the sheet (SheetCleaner.cs)",
+    "Duet as score and as parts: parts, headings, export and print of several parts (SongParts.cs, PartStore.cs, EditorPrint.cs, SongSheetBook.cs)",
+    "Versions for a pupil with a capo: Capo field, tuning, written pitch, Transpose (TuningCommands.cs, EditorSidePanel.SetCapo, WrittenPitchCommand.cs, RemapCommands.cs, TransposeTool.cs), the capo line on notation-only and tab-only sheets",
+    "Page turns: bars per line, page planning, page range (PagePlanner.cs, SheetPdfWriter.cs); line and page breaks were skipped by the owner",
+    "Bar numbers: the window, the choice, print of the whole song and of some bars (BarNumberTool.cs, SheetWriter.cs, SheetRenderer.cs)",
+    "Repeats written out: nested repeats, endings, several repeat ends (RepeatWriter.cs, SongProcessor.cs, BuiltInPresets.cs, BarCommands.cs, alphaTab's playback order)",
+    "Printing on both sides: Print window, Windows print dialog, order of pages and parts (PrintWindow.xaml.cs, Dialogs.cs, PrintedPages.cs)",
+    "Guide: the chapters on Printed sheets, marks, song information, parts, Export and Print, the score tools and the ruler"
+  ],
+  "already_known": [
+    "R1-C01-003",
+    "R1-C01-011",
+    "R1-C04-016",
+    "R1-C05-019",
+    "R1-C09-005",
+    "R1-U03-001",
+    "R1-U03-002",
+    "R1-U03-004",
+    "R1-U03-005",
+    "R1-U03-007",
+    "R2-U03-001",
+    "R3-U02-001",
+    "R3-U03-001",
+    "R3-U06-001"
+  ],
+  "not_checked": [
+    "What a real printer driver does with both sides, its own page order and its paper size (needs a printer)",
+    "How crowded a notation-only page with fingers for both hands and two voices looks (read in the code only, no page was drawn)"
+  ],
+  "findings": [
+    {
+      "id": "R4-U03-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Transpose in the Editor moves all notes and chord names but leaves the old key signature, and nothing says so",
+      "problem": "A teacher makes a version of a piece in another key: select all, Transpose, 2 semitones up. The notes and the chord names move, but the key signature at the start of the lines stays. A piece in C is then in D with no sharps in front and a sharp sign at every F and C. In a sheet with notation only that is hard to read, and it is wrong for an exam. Neither the window, nor the message, nor the guide says that the key signature must be changed by hand with Bar key signature. The same move made by Process does change the key signature.",
+      "proof": "src/GuitarProWizard.Core/Editing/TransposeTool.cs:26 runs only TransposeNotesCommand (src/GuitarProWizard.Core/Editing/RemapCommands.cs:260), which gives notes new pitches and in WrittenBeats (src/GuitarProWizard.Core/Editing/RemapCommands.cs:267) moves the chord names; no line of it touches a key signature. The only command of the Editor that sets one for the user is KeySignatureCommand (src/GuitarProWizard.Core/Editing/BarCommands.cs:693). The sentence in the window names only the notes (src/GuitarProWizard.Core/Editing/TransposeTool.cs:41). Process moves every key signature with the notes (src/GuitarProWizard.Core/Pitch/Repitcher.cs:51 and src/GuitarProWizard.Core/Pitch/Repitcher.cs:304). The guide describes Transpose at docs/manual/guide.md:844 without the key signature, and at docs/manual/guide.md:696 says that chord names move with Transpose. No decision about it was found in HANDOFF.md, the settled answers or the tasks.",
+      "how_to_see": "Open a song in C major, select everything, Tools > Transpose, Semitones 2, OK. The notes sound in D, the lines still start without sharps, and F sharp and C sharp get a sign in every bar.",
+      "root_cause": "The tool works on the selected notes and does not look at the case that the whole song was moved; the rule that a key signature moves too exists only in the batch.",
+      "fix": "Do not change the key signature by itself, because a selection may be one phrase only. When every pitched note of a stretch of whole bars in all tracks was moved by an amount that is not whole octaves, add one sentence to the success message: 'The key signature is still C major; Bar key signature changes it.' Say the same in docs/manual/guide.md:844. Tests: all notes of a song up 2 gives the sentence with the present key; one phrase, one of two tracks, or an octave does not.",
+      "open_task": null
+    },
+    {
+      "id": "R4-U03-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Left-hand finger numbers stay on the notes when a capo, Retune or Transpose puts them on other frets or on open strings",
+      "problem": "A teacher writes the finger numbers and later makes a version of the piece for a capo or in another key. The notes go to other frets, some to other strings and some become open strings, but each note keeps its old left-hand finger. The sheet can then ask for finger 2 on an open string, or show the fingers of the old chord shape at a new one. No message says that the fingers no longer fit.",
+      "proof": "The fingers of a note are written in one file only, by the Fingering window (src/GuitarProWizard.Core/Editing/FingeringCommand.cs:137). The places that move notes set string and fret and nothing else about the hand: src/GuitarProWizard.Core/Editing/NoteCommands.cs:203 (PlaceNotes) for the Editor's pitch and string tools, src/GuitarProWizard.Core/Pitch/Repitcher.cs:117 (ApplyPlacements) for Process, and also for tuning and capo in the Editor (src/GuitarProWizard.Core/Editing/TuningCommands.cs:71). alphaTab draws the finger whatever the fret is (FingeringGroupGlyph.AddFingers looks only at LeftHandFinger). Example: capo 2 with Keep the sound moves a note on fret 2 with finger 2 to fret 0, an open string, still with a 2. R2-B15-005 is the same gap for barre lines; its fix speaks of BarreFret only and would not cover the fingers. The only test with fingers on this path is the undo of the Fingering window itself (tests/GuitarProWizard.Tests/Editing/UndoTests.cs:208).",
+      "how_to_see": "On a guitar track write a note on fret 2, give it finger 2 with Fingering, then set Capo to 2 in Details. The tab shows 0 and the standard staff still shows a small 2 at the note.",
+      "root_cause": "Marks that belong to a hand position (finger, barre) are kept as plain properties of the note, and no code looks at them when the position changes.",
+      "fix": "Do it in the helper that R2-B15-005 asks for: when all fretted notes of a beat move by the same number of frets on their own strings and stay fretted, keep the left-hand fingers. Otherwise take the left-hand finger off each note that changed its string, or went from a fret to an open string, and count them in the message or the results ('3 finger numbers were taken off, because the notes are played in another place now'). Right-hand fingers stay. Tests: a shape moved up by 2 keeps its fingers; fret 2 to an open string loses the finger; a note that goes to another string loses it; undo gives it back; the same for Process.",
+      "open_task": null
+    },
+    {
+      "id": "R4-U03-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In Fingering a minus sign also takes off the finger of the other hand, so adding right-hand letters wipes left-hand numbers",
+      "problem": "A teacher first types the left-hand numbers for a phrase and then the right-hand letters for the same notes. The window wants one character for each selected note, so he types a minus where he wants no letter, for example 'p - i -'. The two notes with a minus lose their left-hand number as well. The window says '- for none', and the sentence under it says that every note gets a finger, so the loss is only seen later on the sheet.",
+      "proof": "src/GuitarProWizard.Core/Editing/FingeringCommand.cs:129 and src/GuitarProWizard.Core/Editing/FingeringCommand.cs:130 set both hands to none for a minus. A letter or number leaves the other hand as it is. A character is required for every note (src/GuitarProWizard.Core/Editing/FingeringCommand.cs:82). The help text of the field says only '- for none' (src/GuitarProWizard.Core/Editing/FingeringCommand.cs:152), the sentence under it counts the minus signs too as 'get a finger each' (src/GuitarProWizard.Core/Editing/FingeringCommand.cs:175), and docs/manual/guide.md:477 has the same words as the field. The comment at src/GuitarProWizard.Core/Editing/FingeringCommand.cs:53 shows that taking off both was meant, but there is no way to leave a note alone.",
+      "how_to_see": "Select four notes, Fingering, type 1 2 3 4, OK. Open Fingering again, type p - i -, OK. The second and the fourth note have no finger number any more.",
+      "root_cause": "The window has a sign for 'take everything off' and none for 'leave this note as it is', although it must be told something about every note.",
+      "fix": "Let the minus take off only the hand that the other characters of the line are for: with p i m a c in the line it clears the right hand, with numbers or T the left hand, and a line of only minus signs clears both, as today. A line with characters for both hands also clears both. Say this in the text of the field and in docs/manual/guide.md:477, and let the sentence say how many notes get a finger and how many lose one. Tests: 1 2 3 4 and then p - i - keeps all four numbers; - - - - clears both hands; undo is still one step.",
+      "open_task": null
+    },
+    {
+      "id": "R4-U03-004",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Palm mute is not drawn with notation only, and accents, staccato and tenuto are not drawn with tab only; nothing says so",
+      "problem": "Some marks are drawn on one of the two staves only. When a teacher shows or prints a guitar piece as notation only, the 'P.M.' of palm muted notes is missing, and so are the letters that name a harmonic (N.H., A.H.). With tab only, the signs for accent, heavy accent, staccato and tenuto are missing. The tool still says that the mark was set, but no sign appears, and the printed exam sheet lacks it. The app and the guide do not say that these marks need the other staff.",
+      "proof": "alphaTab has PalmMuteEffectInfo and HarmonicsEffectInfo only in the list of the tab staff, as marks owned by that staff, so they are left out when it is not shown (AlphaTab.Environment.DefaultRenderers, ScoreLayout.CreateEmptyStaffSystem passes on only the shared ones). Staccato and accent signs are made only in the standard staff (AlphaTab.Rendering.Glyphs.ScoreBeatGlyph._createNoteGlyph); TabBeatGlyph has none. The capo line, fermata, barre, dynamics and hairpins are shared and stay. ScoreShaper switches staves with src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:185 and src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:186 for sheets and with Track > Show (src/GuitarProWizard.Core/Editing/EditorMenu.cs:285) on the page, and no code in src draws these marks itself. The guide names no limit at docs/manual/guide.md:174 (Show), docs/manual/guide.md:466 (Touch) and docs/manual/guide.md:469 (Accents). R1-U03-007 is the same gap for finger numbers; its fix changes only the words about Fingering and Tab only and would not cover these marks.",
+      "how_to_see": "On a guitar track with staff and tab put Palm mute on one note and Staccato on another. Choose Track > Show > Staff only: 'P.M.' is gone. Choose Tab only: 'P.M.' is back and the staccato dot is gone. A sheet made with Show set to Notes only or Tab only does the same.",
+      "root_cause": "Which staff draws which mark is fixed inside alphaTab, and the app offers single staves without telling what they leave out.",
+      "fix": "Do it together with R1-U03-007: one short list in docs/manual/guide.md:174 of the marks that need the tab (palm mute, names of harmonics) and of those that need the standard staff (finger numbers, accent, heavy accent, staccato, tenuto), with a link from the paragraphs on Touch and Accents, and the words 'they stay in the file'. Put the same list, in one line, in the description of Show under Printed sheets. Test: the drawn texts of a palm muted note have 'P.M.' with tab and not with notation only, so that a new alphaTab version that changes this is noticed.",
+      "open_task": null
+    }
+  ]
+}

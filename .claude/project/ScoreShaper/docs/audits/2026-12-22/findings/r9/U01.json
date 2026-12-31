@@ -1,0 +1,81 @@
+{
+  "id": "U01",
+  "round": "r9",
+  "checked": [
+    "Journey 'ninth' on paper with the songs at places 290, 581, 872 and 1 of the sorted input folder (1,162 files), read from their bytes: 'Deftones - Knife Prty (ver 4 by syavt).gp5' (Knife Party, 124 bars, repeat of bars 1 to 4, tracks 'Rythm Guitar', 'Lead Guitar', 'Drums'); 'Led Zeppelin-Immigrant Song-03-17-2026.gp' (68 bars, 11 sections, 5 tracks, tempo 113), the song a beginner picks by its name; 'Queensrÿche - Suite Sister Mary (ver 2 by Rocinante).gp5' (232 bars, changing time signatures, repeats played four times with endings); 'A Dark Halo - Burn It All.gp5' (137 bars, 9 tracks, no title and no artist)",
+    "Pick a song and find out what is hard: Start page and results, SongLevel and SongTiming, the Song check window and its sentences, the overview, Go to with the section names of these songs",
+    "Slow down: PlaybackSpeeds, the speed list, Slower and Faster, SpeedTrainer, Loop, Metronome, Count-in (EditorViewModel, EditorTransport)",
+    "Turn off what disturbs: Mute, Solo, Show, volume and pan (TrackMixer), Mute hidden tracks, the Part list of the View menu",
+    "Own part on paper: Parts window, Print window, Export window, EditorPrint, EditorExport, SongParts, PartStore, NewPart.KeepBars, the save of one part (SongSaver, DeleteTrackCommand)",
+    "Change a wrong finger place: EditorMouse, EditorOverlay, NoteEntry (typed frets, two digits), EditorSidePanel (String, Fret, Pitch, Octave, Repeat), FingeringCommand",
+    "Start again after a wrong click: undo steps and their words, close without saving, the questions before a loss",
+    "Help inside the app only: Quick start (all 12 preset names in it exist), the Keyboard shortcuts window (AppKeys, EditorKeys), Find a tool (ToolSearch, EditorMenuBar), the tooltips of the Editor, the piano roll, the Start page and the Audio page",
+    "Counted over the whole folder: 63 of the 879 songs in .gp3, .gp4 and .gp5 and 20 of the 201 .gp songs have no title, so the Editor prints them as 'Untitled' (R2-U03-003)"
+  ],
+  "already_known": [
+    "R1-C09-008 (the Song check counts strings from the wrong side)",
+    "R1-C14-011 (Enter after the name closes the Parts window without a part)",
+    "R1-C17-009 (one dropped song takes its whole folder)",
+    "R1-U01-006 (the texts name a button 'More')",
+    "R2-B10-010 (Loop's tooltip and the selection)",
+    "R2-U01-002 (ticking your own part prints the whole score as well)",
+    "R2-U03-003 (a song without a title is printed as 'Untitled')",
+    "R4-E02-002 (export of one part refused for a jump the opened song had)",
+    "R5-F12-003 (Faster during the speed trainer)",
+    "R5-U09-005 (the button Details is spoken as 'Side panel')",
+    "R6-U01-003 (Print and Export offer the whole band although one part is shown)",
+    "R6-U03-001 (printing only some bars fails for nearly every song)",
+    "R6-U09-005 (Go to finds only the first section of a name)",
+    "R7-H11-002 (one faulty bar stops other changes)"
+  ],
+  "not_checked": [
+    "Nothing was run: no start of the program, no sound, no printer. All results come from reading the code and the bytes of the songs.",
+    "Songs without a title were not counted for the 82 .gpx files.",
+    "The guide was opened only where a text of the app had to be compared with it, because this journey uses the screen only.",
+    "Words that a beginner has to learn but that are normal music or Guitar Pro words (Voice, Velocity, Overwrite mode, Tuplet, Count-in) were noted on the way and not reported: there is no wrong statement behind them."
+  ],
+  "findings": [
+    {
+      "id": "R9-U01-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Find a tool finds nothing for 'pdf', 'png' or 'wav', although the File menu makes all three",
+      "problem": "A beginner who wants the own part as a PDF opens Find a tool and types 'pdf'. The list is empty and the box says 'Nothing has these words in its name.' The same happens with 'png', 'picture' and 'wav'. The command is there: Export… makes PDF and PNG files and Export as audio… makes WAV files. The box also looks through the explaining words of a command, so 'louder' finds the right tools, but the lines without a key of their own, among them all five export lines, have no explaining words.",
+      "proof": "src/GuitarProWizard.Core/Editing/ToolSearch.cs:117 (ItemsOf) takes the key words of a menu line from EditorKeys, and only when the line has an Action; else they are empty. The five export lines have only a Setting: src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:316-320 (ExportLine, ExportTextTabLine, CopyTextTabLine, ExportMusicXmlLine, ExportAudioLine). Followed with 'pdf': RankOf (src/GuitarProWizard.Core/Editing/ToolSearch.cs:132-152) looks in the label 'Export…', the group 'File' and the empty key words, and returns null. A search for pdf, png, wav and picture in the words of EditorKeys.cs, EditorMenuBar.cs and EditorTools.cs gives no line at all, so the list stays empty and src/GuitarProWizard.App/ViewModels/EditorViewModel.ToolFinder.cs:90 writes the sentence. docs/manual/guide.md:727-731 promises that lines are also found 'by their group or key words'. No test looks for one of these words (tests/GuitarProWizard.Tests/Editing/ToolSearchTests.cs).",
+      "how_to_see": "Editor, open any song, Ctrl+Q, type pdf. The list is empty. Type export: Export… is there.",
+      "root_cause": "The explaining words belong to the key table; menu lines without a row in that table were added to the search later and got none.",
+      "fix": "Give MenuBarItem an optional text of search words and let ItemsOf use it when the line has no Action. Fill it for the lines without a key whose result has another everyday name: Export… 'Make PDF, PNG picture, Guitar Pro and MIDI files of the song or its parts', Export as audio… 'Make a WAV sound file', Export as text tab… and Copy as text tab 'Tab as plain text, TXT', Export as MusicXML… 'For MuseScore, Sibelius and Finale', Parts… 'Choose the tracks to show, print and export'. Change the empty sentence to 'Nothing has these words in its name or its explanation.' Tests: pdf, png, picture find Export…; wav finds Export as audio….",
+      "open_task": null
+    },
+    {
+      "id": "R9-U01-002",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The key list says 'Play 10% slower' and 'Play 10% faster', but between 80 and 90 percent each press changes the speed by 5",
+      "problem": "The Keyboard shortcuts window, the settings page of the keys and the guide say that the two keys play 10% slower or faster. The keys go to the next line of the speed list, and that list has 85 between 80 and 90. Someone who practises Immigrant Song at 100% and presses 'Play 10% slower' twice gets 85%, not 80%.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorKeys.cs:517-518 hold the words. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2359-2368 (StepSpeed) uses src/GuitarProWizard.Core/Playback/PlaybackSpeeds.cs:20 (Step), which goes to the neighbour in Choices (:10-17), 50 to 150 in tens plus 85. tests/GuitarProWizard.Tests/Playback/PlaybackSpeedsTests.cs:15-21 shows it: 80 goes to 85, 85 to 90 and 85 to 80. The guide repeats the words at docs/manual/guide.md:1436-1437, while docs/manual/guide.md:1210 describes the list rightly. R5-F12-003 is about the speed trainer and keeps these words.",
+      "how_to_see": "Editor, open a song, speed 100%. Press Ctrl+Shift+Page Down twice: the list shows 85%.",
+      "root_cause": "85 was added to the shared speed list later, and the words of the two keys were not changed.",
+      "fix": "Say 'Play slower: the next lower speed of the speed list' and 'Play faster: the next higher speed of the speed list' in EditorKeys.cs:517-518, and make the key list of the guide again. The steps stay as they are.",
+      "open_task": null
+    },
+    {
+      "id": "R9-U01-003",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The key list calls the Details panel 'side panel', a name that stands nowhere else on the screen",
+      "problem": "The Keyboard shortcuts window explains F6 with 'To the next part: files, toolbar, check bar, music, fretboard, track strip, side panel'. The button is called Details, the line in the View menu Details panel, and the key list itself says 'Show or hide the details panel' a few lines further. A beginner who learns from the screen looks for a side panel and cannot find one, and typing 'details' in the search box of that window does not find F6.",
+      "proof": "src/GuitarProWizard.Core/Help/AppKeys.cs:109 (EditorPartRows) has 'side panel'. The other names: src/GuitarProWizard.App/EditorView.xaml:260 (Content 'Details'), src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:463 ('Details panel'), src/GuitarProWizard.Core/Editing/EditorKeys.cs:507 ('Show or hide the details panel'). A search for 'side panel' in the visible texts of src gives only this sentence and the spoken name of the button. The repair of R5-U09-005 changes the spoken name only; the repair of R2-U09-004 adds the status line to this very sentence and leaves 'side panel' in it.",
+      "how_to_see": "Editor, Ctrl+F1, type F6 in 'Find a shortcut' and read the line. Then type details: F6 is not in the list.",
+      "root_cause": "The code's own name for the panel went into a sentence for the user.",
+      "fix": "Write 'details panel' instead of 'side panel' in AppKeys.cs:109, in the same change as R2-U09-004, and also in docs/manual/guide.md:1617; make the key list of the guide (docs/manual/guide.md:1345) again. A test in AppKeysTests: no row says 'side panel'.",
+      "open_task": null
+    }
+  ]
+}

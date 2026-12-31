@@ -1,0 +1,92 @@
+{
+  "id": "D19",
+  "round": "r3",
+  "checked": [
+    "Method: git log 36f004a..HEAD -- src, without the commits that touch Core/Editing and the Editor windows (257 commits). Every diff read in order (condensed), then the changed places judged as they are now at HEAD; the commits are named in the lines below, newest first",
+    "5753268d dc44366f f5214208 2c87b6c9 63bc4dd8 1490fd24 4342bce1 2b946d85 150a247d f356f165 3323ed41 e5cf0952 30c9c5ae 9d7c40ae 4a0dece6 c46cd63e 3e1ca4d9 f3a0d0f5 6de76118 02f6d3d2 f638d5da 7ad02df2 0d3faf6f 667c8e12 5da240b5 af4ac5e9 e7214b0d 13970d4e be6baa80 e5e8f222 2e940a64 7d9909f7 ce3a85b4 2bd8463f 3f8c4c86 f9cfabc4 0c4cbf2f 941f93ce e10ed3cb 28cdc186 7e0eed37 69521888 5655997e 16f2ebf4 7a58830c cf541ad7 6d680943 3f66a0e3 d5c5e03e c7bfebb6",
+    "6190db41 1cd93053 29443d80 b0df07d0 ad4aa1b6 94334074 5a5d2085 39c689fb 2be6e537 0b74e8c1 18897670 b301bf0f a2578133 190e97cd 7bf20300 b6cdc11a be9c66a7 1ae2ee0b 487fde9e 76fbd132 ec4c1526 dc742a8f 2d724443 4a7a1b26 5548d606 3228f878 43b3b4fd b1a40320 50705948 07376505 0cc105ac e6f790af e20c84d3 276d6e7f 08614eb9 0a63d3c4 6cfb412e 4f0639b8 8854f4fb 7cee50e3 fca5e1e1 da9ac827 c3821833 2d388d2d 0f79215b 2bb54dfb 3a7210ec db6f2cd3 3a1705a8 bf40ce84",
+    "546f0e55 8983b8e5 ca2c2e23 95d5ad1d 32bf14c3 fdf89a0b d6434e67 fe4a8f92 251b86f1 eac6a1e9 e25ea28c 75c48651 696fa509 036e2995 8308eebe aee64a33 394a3b32 f345e770 d7079e32 60444993 af6edacd 830caad8 65c6b552 1c894c07 f008ed31 56298c66 4f0fc5f8 30b5226c bafeec86 fc5a4486 7bc63473 62827f07 906893b4 0df8ce98 fb39a130 e06e1394 969cdf8f 42156ebc ea771da8 f0b4a17e 34ec1db9 7df165c7 40e463fd 34f40f67 77dc7a1a 3fc9c428 536a3558 1fc37978 4e276c34 ee96a8cf",
+    "58cc1f62 78ee0e24 faf5f45a e11e2d0a a4105836 12205b2d 58ec5b25 4b86f709 92bbd554 f4fe6561 4e6c6690 87c227a3 af95386a 404b34ba e9ad5ac2 0cd062e4 19f70bf7 20cb0b53 f35f76ef 47fe895c 62804238 9748ea89 6f185e48 8e1b2fef 51ef3863 840d8547 5545bd45 067d6143 20782164 22deaf56 bf603ccc e5dac96e 2ee56ed4 91197b39 cee7a391 8175fdb6 b1a2495a e13c9022 11af7f14 1535803b 3c0a68c2 2e765968 77b87ee1 bec6cd81 3801cfb6 fd858784 a1664ae4 b9c55b10 96cc9bb5 d205c8fc",
+    "6bc5078f 02abe47f e9984e57 6b8dafce b01359e9 f9aa518d 8d73c73f b5b62325 b12bd5ac 14c60b40 be1db41e cb9dce15 aa85b6a6 2431238f df92e9f3 3dbc87e7 0fe1c3cd 9a27aa03 12e1c5cd 4e494249 73d63cc5 7d7065de dccd1295 5a8be445 759dd375 bd4142bc 3a338d6c 0ef395e1 ccef8c44 5cfb506b 224b6be7 f6a49cda ba23df2e 4879e8f5 9e521919 33461784 ddb74d80 eca3ab4f c7ff8573 dce4f44d 9db52b4a a8fd9461 79fa5419 ec880ceb f21f64ec e54df2a3 c222d3c8 a514542e a8d17a68 5f48cff0 29a709d3 b7893858 530e5c82 ab16f52e 5c13094a 0c9a33d1 fb1d8f07",
+    "Read whole or in the changed parts at HEAD: Splitting (Splitter, SplitRules, EqualPartsSplit), Settings (SettingsValidator, ResultSentences, PresetSummary, PersonalSettings, DuplicateRules, SectionRules, SettingsReset), Batch (SongProcessor, PartWriter, ResultRowActions), Export (OutputCleaner, ScoreWriters, MusicXmlWriter, MusicXmlPart, MusicXmlNotes, TextTabWriter), Loading (ScoreReader, ConcertKeyFixer, TextTabReader), Sheets (SheetWriter, SheetRenderer), Playback (PlaybackEngine, PracticePlayback, PartPlayback), Watching (all), Library checks, Building/BeatChunker, Validation (JumpCheck, OutputValidator), and in the App: MainViewModel with its parts Run, Play, Practice, Preview, RowMenu and Watch, SettingsTexts, SongPlayer, SoundDevice"
+  ],
+  "already_known": [
+    "R3-D06-001",
+    "R1-U03-008",
+    "R2-B09-004",
+    "R1-C01-008",
+    "R1-VC01-002",
+    "R1-U02-001",
+    "R1-C15-007",
+    "R2-B10-007",
+    "R2-B08-003",
+    "R2-B09-002",
+    "R3-D11-002",
+    "R1-C15-014",
+    "R2-B17-009"
+  ],
+  "not_checked": [
+    "Nothing was run, looked at on screen or listened to: every finding is worked out from the code and the tests.",
+    "Read only in the diff, not followed through at HEAD: WindowPlacementStore, FilterListBox and the menu icons, SheetPdfWriter's band heights, SpeedTrainer, ClickSound, the preset names on the command line.",
+    "How a renamed folder inside a watched songs folder behaves in Windows' own order of notices.",
+    "Commits that also touch Core/Editing or the Editor windows (the lane of D20)."
+  ],
+  "findings": [
+    {
+      "id": "R3-D19-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Equal parts' can still give more parts than asked when a repeat lies on a cut in a long song",
+      "problem": "Ask for 4 equal parts of a 140-bar song that has a repeated passage from bar 31 to bar 38. The cut after bar 35 is moved so that the repeat stays whole. The second part is then a little longer than its share, and the app cuts it again: 5 parts are written, one of them only 8 bars long. Nothing says that a part was added, while the settings page promises that Equal parts makes the number of parts asked for.",
+      "proof": "src/GuitarProWizard.Core/Splitting/Splitter.cs:105 (ApplyRules) first calls KeepRepeatBlocksWhole and then CutLongParts. src/GuitarProWizard.Core/Splitting/SplitRules.cs:237 (MoveBlockBarsForward) makes the next part longer, but src/GuitarProWizard.Core/Splitting/SplitRules.cs:130 (LongestPart) allows an equal part only its plain share (kept bars divided by the number of parts) when that share is above Longest part, so src/GuitarProWizard.Core/Splitting/SplitRules.cs:181 (CutLongParts) cuts the grown part. Worked out for 140 bars, 4 parts, Longest part 32, Shortest part 4 (all but the song are the defaults): plain cuts give 35, 35, 35, 35; the moved cut gives 30, 40, 35, 35; the limit is 35; the best cut in the 40 bars is the end of the repeat; result 30, 8, 32, 35, 35. It happens whenever a part's share is near or above Longest part, so also in short songs when a small Longest part was left from another choice, although that box is greyed then with the words of src/GuitarProWizard.App/ViewModels/SettingsTexts.cs:52. src/GuitarProWizard.Core/Splitting/Splitter.cs:144 (AddTooShortNote) speaks only when there are fewer parts than asked. The rule came with commit 63bc4dd8 (QA-L04-001). tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs:94 covers a long song without repeats only. R2-B09-002 is about the greyed box stopping a run, not about its value cutting parts.",
+      "how_to_see": "Split page: Equal parts, 4 parts, Keep repeats whole on. Preview a 140-bar song with repeat signs around bars 31 to 38: it shows 5 parts.",
+      "root_cause": "The repair raised the length limit to the plain share of a part and did not count the bars that 'Keep repeats whole' moves into it.",
+      "fix": "Do not cut parts of Equal parts again: in ApplyRules skip CutLongParts for SplitMethod.EqualParts, and let IsTooLong keep its present limit so that a very long repeat is still cut where the equal cut falls. The note about the kept repeat already names the part's length. Test in SplitMethodTests: 140 bars, 4 parts, a repeat over bars 31 to 38 gives 30, 40, 35, 35; a 40-bar song with Longest part 8 and a repeat over bars 9 to 12 gives 4 parts too.",
+      "open_task": null
+    },
+    {
+      "id": "R3-D19-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Songs saved as MusicXML or text tab have no working right-click menu in the results",
+      "problem": "Convert songs to MusicXML or to a text tab. The rows say that everything went well, but 'Open in the Editor', 'Show in folder' and 'Open with your default program' are grey, and nothing says why. Enter does nothing either. The new files are there, and the Editor can open both kinds. Even the original song, which these commands open for a song that was cut into parts, cannot be reached from its row.",
+      "proof": "src/GuitarProWizard.Core/Batch/ResultRowActions.cs:14 (HasFile) asks PartPlayback.WhyNotPlayable whether the row can be played, and src/GuitarProWizard.Core/Playback/PartPlayback.cs:114 (IsMusicFile) knows .mid and .gp only. src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:34 (SelectedRowHasFile) switches all three commands with it, also for a song row, although src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:48 (FileOfSelectedRow) would use the original song there. src/GuitarProWizard.Core/Batch/ResultRowActions.cs:20 (TargetFile) picks through the same list. The two new file types came with commit a8fd9461 (src/GuitarProWizard.Core/Export/ScoreWriters.cs:50, ExtensionsFor). docs/manual/guide.md:113 describes the menu without this limit. tests/GuitarProWizard.Tests/Batch/ResultRowActionsTests.cs:37 uses .gp and .pdf only. R1-U02-001 repairs Delete results for these files and R1-U01-002 changes which file a song row opens; neither touches this list.",
+      "how_to_see": "Preset Convert only, Save as MusicXML, Process, then right-click a finished row.",
+      "root_cause": "The menu borrows the question 'can this be played' for 'is there a file', and that answer was not extended when the two new file types were added.",
+      "fix": "Give ResultRowActions its own list of files the menu can use: Guitar Pro, MIDI, MusicXML and text tab, in this order, full speed first. HasFile is true for a written row with one of them, and for a song row when its original is on the disk (for the two open commands). Play and dragging keep PartPlayback's list. Tests in ResultRowActionsTests: a finished row with only .musicxml or only .txt has a file and TargetFile gives it; a row with only .pdf stays without one.",
+      "open_task": null
+    },
+    {
+      "id": "R3-D19-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Text tab with one file per track marks every song with drums or keyboard as failed",
+      "problem": "Choose Text tab as the file type together with one file for each track (or each instrument family). The guitar and bass tabs are written, but the drum or piano track cannot be a tab, and because of that the whole song is shown as failed. The message says that the song has no guitar or bass track, which is not true. With one file for all tracks the same song is a success. The song's PDF with all parts is not made either.",
+      "proof": "src/GuitarProWizard.Core/Batch/PartWriter.cs:211 (WriteConverted) returns the sentence NoStringTrack (line 37, 'The song has no track with strings...') as a failure for any output without a string track, although with File per track the output is a single track. src/GuitarProWizard.Core/Batch/SongProcessor.cs:952 (OverallStatus) makes the song Failed as soon as one part failed, and src/GuitarProWizard.Core/Batch/SongProcessor.cs:183 then leaves out the PDF for the whole song. PartWriter.WriteFiles stops at the first problem, so the drum part's own PDF sheet is not made too. tests/GuitarProWizard.Tests/Batch/ConvertOnlyTests.cs:145 wants a failure only for a song that has no string track at all, and docs/manual/guide.md:231 speaks of that case. R1-C04-005 is about tracks left out without a word when all tracks share one file.",
+      "how_to_see": "A song with guitar and drums; Tracks page: File per track; Output page: Save as Text tab; Process.",
+      "root_cause": "The check for 'nothing to write as a tab' was written for whole songs and is also used for the file of one track.",
+      "fix": "When the output holds only some of the song's tracks (its group has a name), skip that part instead of failing it, with the reason 'Drums has no strings, so it has no text tab.', and still make its PDF sheet when sheets are on. A song without any string track keeps failing as now. Tests in ConvertOnlyTests: guitar and drums with File per track give one .txt, the song is Success and the drum part Skipped with that reason; a drums-only song still fails.",
+      "open_task": null
+    },
+    {
+      "id": "R3-D19-004",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Result sentence of the Pitch page promises a speed-up file when only one speed is chosen",
+      "problem": "Turn on 'Speed-up file' with several speeds, then change the speeds to only 70. The switch turns grey with the words 'Needs at least two speeds above', yet the sentence at the top of the page still ends with 'and one speed-up file per part'. No such file is made.",
+      "proof": "src/GuitarProWizard.Core/Settings/ResultSentences.cs:138 (Pitch) adds the words whenever the switch is on; only the single speed 100 leaves earlier, at line 131. src/GuitarProWizard.Core/Batch/SongProcessor.cs:811 (PlanOutputs) makes the file only with more than one speed, and src/GuitarProWizard.App/ViewModels/SettingsViewModel.Library.cs:89 (UsesSpeedUp) greys the row by the same rule, PracticeSpeeds.HasSeveral. Commit 1cd93053 brought the sentence and the greying together. tests/GuitarProWizard.Tests/Settings/ResultSentencesTests.cs:138 is named 'only with several speeds' but tests the single speed 100, not 70.",
+      "how_to_see": "All settings, Pitch: speeds 70, 100 and Speed-up file on; then change the speeds to 70 and read the Result line.",
+      "root_cause": "The sentence does not use the shared rule for 'several speeds' that the greyed row and the run use.",
+      "fix": "In ResultSentences.Pitch use practice.SpeedUpFile && speeds.Count > 1. Add the case Speeds = '70' with the switch on to the existing test.",
+      "open_task": null
+    }
+  ]
+}

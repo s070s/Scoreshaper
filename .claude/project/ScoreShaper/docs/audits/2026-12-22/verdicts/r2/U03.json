@@ -1,0 +1,34 @@
+{
+  "id": "U03",
+  "round": "r2",
+  "verdicts": {
+    "R2-U03-001": {
+      "verdict": "confirmed",
+      "why": "Followed with 12 bars and Every bar chosen: BarNumbersCommand sets AllBars and marks the open Score object (src/GuitarProWizard.Core/Editing/BarNumberTool.cs:28-29); PrintedSheet hands only file bytes on (src/GuitarProWizard.Core/Editing/SongParts.cs:231), SheetWriter reads them into a new Score (src/GuitarProWizard.Core/Sheets/SheetWriter.cs:56), and PrintDisplay finds AllBars without a mark, so it returns FirstOfSystem (src/GuitarProWizard.Core/Editing/BarNumberTool.cs:67, src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:77). All callers of Print, PDF and PNG use PrintedSheet, and the owner's answer E3-0149 in tasks/done/SS-ED3-BAR-NUMBERS.json asks for the same setting in print. No kept finding names it. For the bar range the fix can take the bar places from BoundsLookup, as WithSectionLabels does (src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:234)."
+    },
+    "R2-U03-002": {
+      "verdict": "confirmed",
+      "why": "A chosen 3 is written to the file as 3, and after opening IsChosen is false and the number equals ReaderDefault, so Of returns 0 = Auto (src/GuitarProWizard.Core/Editing/BarsPerLineTool.cs:69-74). The comment at line 43 describes the gap but no owner decision accepts it: the settled answer E3-0277 (tasks/done/SS-ED3-LAY-SCALE.json) says a song keeps its own number once chosen, and docs/manual/guide.md:678 promises the same. Medium stays: one value of eight is lost, and the user can set it again."
+    },
+    "R2-U03-003": {
+      "verdict": "changed",
+      "fix": "Give PrintedSheet, PrintedHeading and EditorPrint.Make the name to show when the title is empty (the Editor's TitleOf already works it out), and use one shared method for the rule in the Editor and in Process. Give the same name to book.Make in EditorExport.MakePdfFiles (src/GuitarProWizard.Core/Editing/EditorExport.cs:188), which passes the raw, empty title for the PDF with all parts. Test: a song without a title and with the name 'Lesson 3' has 'Lesson 3' in PrintedHeading, as PrintJob.Title and in the PDF with all parts; with a title nothing changes.",
+      "why": "True: src/GuitarProWizard.Core/Editing/SongParts.cs:221 and src/GuitarProWizard.Core/Editing/EditorPrint.cs:58 write 'Untitled', while the toolbar (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1879) and Process (src/GuitarProWizard.Core/Batch/SongProcessor.cs:739) use the file name; MidiFileReader.FindTitle gives an empty title when the first track has notes. Only the fix is extended, because the PDF with all the parts has a third place with the raw title."
+    },
+    "R2-U03-004": {
+      "verdict": "duplicate",
+      "duplicate_of": "R2-B17-002",
+      "why": "Same place (TuningWindow.OnSaveClick calls SaveAs without a question), same root cause and same fix. The one extra point here, a taken name with another number of strings that the window's list does not show (src/GuitarProWizard.Core/Editing/TuningWindowState.cs:152), is covered when the new check asks TuningStore for the name and not the shown list; the test should include that case."
+    },
+    "R2-U03-005": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C09-012",
+      "why": "The kept finding already says that Save as template refuses a song with seven pitched tracks because the start track of EditorSongs.CreateEmpty holds a channel pair (src/GuitarProWizard.Core/Editing/EditorSongs.cs:58), and its fix is the same: put the start track on the drum channel before the tracks are added, with a test for a template of seven pitched tracks."
+    },
+    "R2-U03-006": {
+      "verdict": "confirmed",
+      "why": "Two names with the same first 60 letters get the same planned path (SongNameOf, src/GuitarProWizard.Core/Batch/SongProcessor.cs:907-914, adds only the file type). When song 1 has written its PDF, StartSongBook of song 2 finds the file on disk (src/GuitarProWizard.Core/Batch/SongProcessor.cs:167), ownedPaths is null outside the watch folder, so the book is null and WriteSongSheet returns at line 184 before ResolveConflicts. Skip is the start value (src/GuitarProWizard.Core/Settings/WizardSettings.cs:299). R1-C02-006 changes only ResolveConflicts and would not reach this check; low is right, because it needs very long names and an option that is off at first."
+    }
+  },
+  "extra": []
+}

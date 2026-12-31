@@ -1,0 +1,456 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-3",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1250,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-PERF",
+      "SS-3-BENCH",
+      "SS-3-BENCH-2",
+      "SS-3-M-KEY",
+      "SS-3-M-SECTIONS",
+      "SS-3-M-PATTERNS",
+      "SS-3-M-CUTS",
+      "SS-3-M-FACTS",
+      "SS-3-M-TUNINGS",
+      "SS-3-M-FRETTING",
+      "SS-3-M-MIDI",
+      "SS-3-M-MIDI-2",
+      "SS-3-M-FAMILIES",
+      "SS-3-M-FILES",
+      "SS-3-M-FILES-2",
+      "SS-3-I-KEY",
+      "SS-3-I-KEY-2",
+      "SS-3-I-SECTIONS",
+      "SS-3-I-SECTIONS-2",
+      "SS-3-I-PATTERNS",
+      "SS-3-I-CUTS",
+      "SS-3-I-TUNINGS",
+      "SS-3-I-FRETTING",
+      "SS-3-I-FAMILIES",
+      "SS-3-I-MIDI",
+      "SS-3-I-MIDI-2",
+      "SS-3-I-FACTS",
+      "SS-3-I-FILES",
+      "SS-3-PROVE",
+      "SS-3-PROVE-2"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-15T06:50:45Z",
+      "updated_at": "2026-12-15T06:50:45Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Detection-accuracy pass: measure, improve, prove no regressions",
+    "objective": "Build a repeatable accuracy check (tests/GuitarProWizard.Accuracy, one command, one table) for ten detectors (key, sections, patterns and duplicates, cut snapping and beat cuts, library facts, tunings, fretting, MIDI import, instrument families, file type and damage checks), improve each with plain rules only, and prove no metric got worse, no more songs fail than the baseline and run time grows at most 10 percent. It ships as its own release after the performance reader.",
+    "source": {
+      "type": "specification",
+      "reference": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC-0001..AC-0448)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "Order (PG-0001): release 2.6.0 audit fixes, Editor stage 2, 3, 4, Audio input stage 2, the performance reader, then detection accuracy as its own release; monthly merges before the release and yearly check after 2.6.0."
+      },
+      {
+        "id": "FR-002",
+        "description": "Depends on SS-PERF; no start gate (SS-9-DECISION dropped 2026-12-11)."
+      },
+      {
+        "id": "FR-003",
+        "description": "Every area is measured, improved or recorded as 'no change possible' with proof, with at most 3 changes per area, no setting or switch, no new package, no model or network call."
+      },
+      {
+        "id": "FR-004",
+        "description": "The accuracy check runs locally (ci is off); the gate is rerun yearly and after an alphaTab or DryWetMIDI upgrade."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Build a repeatable accuracy check (tests/GuitarProWizard.Accuracy, one command, one table) for ten detectors (key, sections, patterns and duplicates, cut snapping and beat cuts, library facts, tunings, fretting, MIDI import, instrument families, file type and damage checks), improve each with plain rules only, and prove no metric got worse, no more songs fail than the baseline and run time grows at most 10 percent. It ships as its own release after the performance reader."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "PG-0001 wins over the answers: SS-3 is its own release after the performance reader, not part of 2.6.0 (AC-0107, AC-0160, AC-0269, AC-0356 and AC-0418 said 2.6.0 and are replaced); it runs after the four performance tasks and after Audio input stage 2.",
+      "PG-0001 wins over the answers: SS-3 does not run in parallel with Editor stages or before Audio stage 2 (AC-0413, AC-0415 are replaced by the order in PG-0001).",
+      "Improvement order is the whole-task answer AC-0373 (Key, Sections, Patterns, Cuts, Tunings, Fretting, Families, MIDI import, Facts, File checks); it replaces the per-area order answers AC-0010, AC-0037, AC-0064, AC-0091, AC-0118, AC-0144, AC-0171, AC-0198, AC-0226 and AC-0253, and it keeps their dependencies (Facts after Tunings and Key, MIDI after Fretting and Families).",
+      "Rule: the baseline is taken after all M rows and before any I row changes code (AC-0315).",
+      "Settled (order or release; see the PG-0001 rules above) AC-0010: Where does Key come in the order of improvements? → First of the improvements: it feeds Transpose, retune and level",
+      "Settled (order or release; see the PG-0001 rules above) AC-0037: Where does Section boundaries and naming come in the order of improvements? → After Key, because naming depends on repeat blocks that Patterns also reads",
+      "Settled (order or release; see the PG-0001 rules above) AC-0064: Where does Patterns and duplicates come in the order of improvements? → After Sections, because duplicate removal reads pattern matches",
+      "Settled (order or release; see the PG-0001 rules above) AC-0091: Where does Cut snapping and beat cuts come in the order of improvements? → After Patterns, because cuts read repeat blocks and sections",
+      "Settled (order or release; see the PG-0001 rules above) AC-0118: Where does Library facts (tempo, length, notes per second, techniques, fingerprint, level) come in the order of improvements? → After Tunings and Key, because the catalog shows all three",
+      "Settled (order or release; see the PG-0001 rules above) AC-0144: Where does Tunings come in the order of improvements? → Second: small, table-driven and it feeds Fretting and MIDI import",
+      "Settled (order or release; see the PG-0001 rules above) AC-0171: Where does Fretting come in the order of improvements? → After Tunings, before MIDI import which reuses TabPlanner",
+      "Settled (order or release; see the PG-0001 rules above) AC-0198: Where does MIDI import come in the order of improvements? → After Fretting and Families, because import uses both",
+      "Settled (order or release; see the PG-0001 rules above) AC-0226: Where does Instrument families come in the order of improvements? → Third: small, feeds MIDI import and the catalog",
+      "Settled (order or release; see the PG-0001 rules above) AC-0253: Where does File type and damage checks come in the order of improvements? → Last of the detectors: it changes nothing else",
+      "Settled (order or release; see the PG-0001 rules above) AC-0107: Which release gets cut snapping changes? → 2.6.0 with the rest",
+      "Settled (order or release; see the PG-0001 rules above) AC-0160: Which release gets the new names? → 2.6.0",
+      "Settled (order or release; see the PG-0001 rules above) AC-0269: Which release gets file-check changes? → 2.6.0",
+      "Settled (order or release; see the PG-0001 rules above) AC-0350: Does the proof run the release script? → It is part of release 2.6.0, not this task",
+      "Settled (order or release; see the PG-0001 rules above) AC-0351: How many commits? → One per I task and one for the proof",
+      "Settled (order or release; see the PG-0001 rules above) AC-0352: When is it pushed? → At the release after the full suite, not per task",
+      "Settled (order or release; see the PG-0001 rules above) AC-0356: Which release ships SS-3? → 2.6.0",
+      "Settled (order or release; see the PG-0001 rules above) AC-0188: Does Fretting change wait for MIDI import? → No, Fretting goes first and MIDI import uses the result",
+      "Settled (order or release; see the PG-0001 rules above) AC-0315: When is the baseline taken? → After all ten M tasks and before any I task changes code",
+      "Settled AC-0373: In which order are the ten areas improved? → Key, Sections, Patterns, Cuts, Tunings, Fretting, Families, MIDI import, Facts, File checks",
+      "Settled AC-0374: Do I tasks run in parallel? → No, one at a time since they share the benchmark and baseline",
+      "Settled AC-0375: When does an area stop improving? → After the first round of ideas that measurably help, with at most 3 changes per area",
+      "Settled AC-0376: Which ideas from the prompt are tried? → All listed, but only those that help the benchmark are kept",
+      "Settled AC-0377: May the agent try ideas not in the prompt? → No, nothing outside the task",
+      "Settled AC-0378: Does any detector use a trained model or network call? → No, plain rules only",
+      "Settled AC-0379: Does any area need a new package? → No",
+      "Settled AC-0380: Does every result carry a plain reason? → Yes where the app shows one today and the new cues extend it",
+      "Settled AC-0381: Do any improvements add a setting or switch? → No",
+      "Settled AC-0382: Do the improvements turn on automatically? → Yes, there is no switch; the new behaviour replaces the old",
+      "Settled AC-0383: Is old output kept for people who liked it? → No",
+      "Settled AC-0385: Do library files ever enter Git? → Never",
+      "Settled AC-0386: Are generated songs committed as files? → No, they are made in memory by code",
+      "Settled AC-0387: Which licence do generated songs have? → The project's own; no outside content",
+      "Settled AC-0388: May a Bach melody be used? → Yes, a self-written alphaTex of public-domain music with a source note",
+      "Settled AC-0389: May the agent download songs from the web? → No, nothing is downloaded",
+      "Settled AC-0390: Does any area need a hands-on owner step? → No, the agent labels and checks everything",
+      "Settled AC-0391: What if a label needs hearing the music? → Leave the case out; no case may depend on hearing",
+      "Settled AC-0392: How many doubtful songs may an area leave out? → At most 10 percent",
+      "Settled AC-0393: How is overfitting to the library avoided? → Tuning on half the songs and reporting on the other half, plus generated cases",
+      "Settled AC-0394: What if songs are added to the library later? → The baseline is retaken and the old one archived in the same commit",
+      "Settled AC-0395: Where do old baselines go? → The git history, nothing extra",
+      "Settled AC-0396: How big is one I task? → At most 300 changed lines and one area",
+      "Settled AC-0397: Which areas are likely to be too big for one task? → MIDI import and Sections; each splits into two I tasks if needed",
+      "Settled AC-0398: How many tests does each behaviour change get? → One per changed rule, plus the area benchmark case",
+      "Settled AC-0399: Which tests run per task? → The tests of that area only, plus the benchmark area",
+      "Settled AC-0400: Which review does each I task get? → Self-review of the diff when small and low risk, else one reviewer pass",
+      "Settled AC-0401: What does a commit say? → SS-3-I-KEY: short plain sentence, in the repo's style",
+      "Settled AC-0402: When are the guide texts updated? → In the same task as the change",
+      "Settled AC-0403: Does docs/manual/guide.md need changes? → Only where the preview or catalog texts changed",
+      "Settled AC-0404: Do any app texts change? → Only tuning names and plain reasons for sections and keys",
+      "Settled AC-0405: Which spelling do new texts use? → British, sentence case, fractions like 1/8, no underlined letters",
+      "Settled AC-0406: What do live checks show? → Preview and Library catalog on a hidden desktop",
+      "Settled AC-0407: Which tools run the benchmark? → dotnet and the project command only",
+      "Settled AC-0408: Is a second PC needed? → No",
+      "Settled AC-0409: What does a detector do on bad input? → Return \"no result\" in plain words and never throw",
+      "Settled AC-0410: Can a user cancel a long analysis? → As today, no change",
+      "Settled AC-0411: Are detectors run in parallel for a batch? → As today, no change",
+      "Settled AC-0412: Do detectors use culture-dependent text? → No, invariant culture everywhere",
+      "Settled AC-0413: Does SS-3 wait for the Editor stages? → No, it is independent and can run in parallel with the Editor tasks if they share no files",
+      "Settled AC-0414: Does SS-3 run before or after the four performance tasks? → After them, so run time is measured on the faster code",
+      "Settled AC-0415: Does SS-3 wait for Audio input stage 2? → No",
+      "Settled AC-0416: Does a waiting monthly Dependabot merge run before SS-3 starts? → Yes: merge waiting green pull requests first",
+      "Settled AC-0417: The old start gate SS-9-DECISION was dropped on 2026-12-11. Does SS-3 start without any gate? → Yes, it starts at its place in the order",
+      "Settled AC-0418: Which release ships all of SS-3? → 2.6.0",
+      "Settled AC-0419: If an area is not finished, does the SS-3 release ship without it? → Yes, finished areas ship and the rest waits",
+      "Settled AC-0420: When is the proof run? → The day before the release",
+      "Settled AC-0421: Is the benchmark rerun in monthly or yearly upkeep? → Yearly, and after any alphaTab upgrade",
+      "Settled AC-0422: Is the gate run after an alphaTab upgrade? → Yes, and a worse metric blocks the upgrade",
+      "Settled AC-0423: Do other package updates trigger the gate? → Only DryWetMIDI and alphaTab",
+      "Settled AC-0430: What is reported for things not checked? → Said plainly in the report with the reason",
+      "Settled AC-0431: Are catalog lists sorted differently after changes? → No",
+      "Settled AC-0436: Where do bugs found while measuring go? → Fixed in the same session in their own commit",
+      "Settled AC-0437: How is SS-3 done? → Every area measured, improved or \"no change possible\" with proof, table saved, docs updated, nothing worse",
+      "Settled AC-0438: What if an area cannot be improved? → Record the baseline, say so in the table and finish the area",
+      "Settled AC-0439: Does any area stop and wait for the owner? → No, an undecided case is left out and listed in the report",
+      "Settled AC-0440: How is each improve task briefed to the agent? → Files, the area benchmark rows, the baseline numbers and the rules, copied from the task file",
+      "Settled AC-0441: How is a change dropped that made a metric worse? → Revert that one commit and keep the rest",
+      "Settled AC-0442: Is a rising share of unclear (tied) answers a regression? → Yes, unclear may not rise unless wrong falls by more",
+      "Settled AC-0448: When are the targets reviewed? → After the baseline, before the first improve task, and then fixed",
+      "Out AC-0424: Which detectors stay out of this task? → Anything audio-based (the Audio add-on has its own gate) and translations",
+      "Out AC-0425: Are instrument names in the editor changed? → No",
+      "Out AC-0426: Is chord naming (ChordNames.cs) in scope? → No, it is not in the ten detectors",
+      "Out AC-0427: Are Harmonize and scale tools in scope? → No",
+      "Out AC-0429: Does the Audio add-on also detect a key? → Not checked here; it has its own gate",
+      "Out AC-0433: Is a user-visible way to report wrong detections added? → No",
+      "Out AC-0434: Does the app save wrong cases for the benchmark? → No, never; no data collection",
+      "Out AC-0435: Any telemetry? → None"
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "All subtasks SS-3-* are done and committed, one commit per task",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "docs/accuracy-baseline.md shows before and after for every metric with none worse, failures not above baseline and run time within +10 percent",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "The full test suite runs once at the end of the item and passes",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "Release steps for this item: changelog line per detector, guide HTML, live walk on the hidden desktop, butler push of Full and Demo to itch.io (no price line), done after the item's proof",
+      "verification_method": "manual_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

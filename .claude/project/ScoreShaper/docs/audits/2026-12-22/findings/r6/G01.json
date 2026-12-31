@@ -1,0 +1,93 @@
+{
+  "id": "G01",
+  "round": "r6",
+  "checked": [
+    "Score texts (title, artist, album, words, copyright) per reader: plain spaces from GP, alphaTex, MIDI and text tab; no-break spaces from MusicXML; use in file names, catalogue and result search",
+    "Track.Name and ShortName per reader, and every place that compares them (track rules, ticked tracks, result filter)",
+    "PlaybackInformation per reader: own object in GPX, GP7, MusicXML and alphaTex; one shared object for tracks on the same channel in GP3 to GP5; every app place that writes Program, Volume and Balance",
+    "Channels per reader (primary, secondary, 9, 16 and higher, repaired by Consolidate) and every cast to a MIDI channel",
+    "Mute and solo of the file, Bank, Port",
+    "Staff: strings, tuning list, capo, DisplayTranspositionPitch (-12 for programs 24-39, 43 and 105 in GP3 to GP5, from the file in GPX, by program in alphaTex), TranspositionPitch, line count, percussion flag",
+    "DisplayShift with real values: banjo (105, shift -12) to guitar (25), contrabass (43), piano (0)",
+    "MasterBar: tempo marks (two in bar 1, order in the list, place inside the bar, invisible start tempo at the end of the list, IsLinear), section text and marker, pickup flag, double bars, endings, jumps, fermatas, simile marks",
+    "Bar and voice: missing voices, voices without beats, empty voices as one quarter, voices 5 to 8 of MusicXML, clef and octave sign",
+    "Beat: IsEmpty with and without notes, OverrideDisplayDuration, 256th gap beats, tuplet -1, automations of the whole bar on the first beat, lyrics lines of empty text, chord id",
+    "Note: String set before or after the note joins its beat (all readers), String -1, Fret -1, IsVisible false, drum numbers, tie links, hammer-on links, trill and harmonic values, DurationPercent",
+    "Beat.GetNoteOnString: every caller in the app (type a fret, set pitch, move, delete, tie, spelling, chord box, remap, song check, tie links after an edit)",
+    "Hidden MusicXML notes through opening, a normal run, an edit and a save (Voice.Finish twice, GpifWriter voice list, OutputValidator note count)",
+    "Chord: empty Strings list, shared chord objects between staves (Repitcher keeps a list of moved chords), tuning lists shared between staves (no app code writes into one)"
+  ],
+  "already_known": [
+    "R4-U07-001", "R3-U05-001", "R2-B04-003", "R5-VF03-001", "R5-F03-001", "R1-U05-001", "R3-U05-002", "R5-F03-005",
+    "R1-C01-008", "R1-VC01-002", "R4-E01-001", "R2-VB01-001", "R5-F03-006", "R5-F03-002", "R1-VU04-001", "R1-U04-003",
+    "R1-U07-005", "R2-B01-003", "R2-B01-004", "R2-B05-001", "R1-U04-006", "R1-C06-006", "R1-C09-011", "R1-C11-006",
+    "R1-C04-012", "R1-U05-002", "R3-VD12-001", "R4-E11-005", "R4-E11-006", "R5-F03-008", "R2-B01-006", "R2-B01-002",
+    "R3-D14-007", "R5-U05-003", "R1-U07-007", "R4-U05-003", "R3-D18-004", "R5-F02-002", "R4-U06-002"
+  ],
+  "not_checked": [
+    "The last part of alphaTab's GPX/GP7 reader and the details of the Capella reader",
+    "Stylesheet, part and layout settings of a file (BinaryStylesheet, PartConfiguration, LayoutConfiguration)",
+    "The audio reader in detail (only the song model it hands over)",
+    "The effect of a note's own length (DurationPercent) that alphaTab reads with swapped bytes from some GP5 files; alphaTab's own fault, not followed to the sound",
+    "GP3 to GP5 files that use MIDI port 2 to 4: alphaTab ignores the port when it picks the instrument; not followed",
+    "Real song files and the running app: everything here is proven from the code only"
+  ],
+  "findings": [
+    {
+      "id": "R6-G01-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In guitar and bass tabs opened from MusicXML the Editor does not find the notes that are there: a typed fret is added on top of the old one, ties are cut, and hammer-ons are lost",
+      "problem": "Open a MusicXML song with tab in the Editor and type a new fret on a string that already has a note. The old note is not replaced: both notes now stand on the same string and both sound. Any change in a bar also cuts the ties of that bar and of the next one, so held notes are struck again, without a message. Deleting one note of a chord, moving a note to another string and the tie button are refused with 'no note on this string', although the note is there. Every hammer-on and pull-off of the file is lost already when it is opened, also in a normal run. After Undo some notes work again, so it looks random. Saved as Guitar Pro and opened again, everything works, but the double notes and the cut ties stay.",
+      "proof": "alphaTab 1.8.4, MusicXmlImporter._parseNote puts a note into its beat (Beat.AddNote) when the 'notations' element starts, and reads 'fret' and 'string' only afterwards. Beat.AddNote enters a note in the beat's list by string (NoteStringLookup) only when its string is known (Note.IsStringed, String starts as -1), and nothing enters it later. So Beat.GetNoteOnString gives null for every note of a MusicXML tab. All other readers set the string first. src/GuitarProWizard.Core/Loading/ScoreReader.cs:100-115 (Import) repairs drums, bends and the key, not this list, and src/GuitarProWizard.Core/Editing/EditorSongs.cs:125 hands that song to the Editor. Typing: src/GuitarProWizard.Core/Editing/NoteCommands.cs:232-258 (SetFretCommand.Check, Change) asks GetNoteOnString, gets null and calls AddNote, so fret 5 typed over fret 3 gives two notes on one string; src/GuitarProWizard.Core/Editing/BarRules.cs:219-256 (CheckNotes, NoteProblem) has no rule against that, so it is accepted and saved. Ties: every edit ends in src/GuitarProWizard.Core/Editing/BarRules.cs:20 (Finish) and LinkTies (:100-122), which goes through the edited bars and the bar after each; TieOriginOf (:123-133) uses GetNoteOnString on a staff with strings, gets null, and IsTieDestination becomes false. Delete of one note: src/GuitarProWizard.Core/Editing/NoteCommands.cs:325-344 (RemoveNoteCommand) through CheckChangeable. Tie button: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:969. Chord box from the notes: src/GuitarProWizard.Core/Editing/ChordCommands.cs:95 and :263. Undo puts back copies made with the string already set, so those work. Hammer-ons: Note.Finish looks for the target note with the same list (Note.FindHammerPullDestination), finds none and clears IsHammerPullOrigin while the file is opened; a comment in tests/GuitarProWizard.Tests/Export/MusicXmlWriterTests.cs:468 knows this about the reader, but the user is not told. The tests that open MusicXML in the Editor only open and save, without tab.",
+      "how_to_see": "Export a guitar song with a note tied over a bar line and a hammer-on as MusicXML (or take one from MuseScore with a tab staff) and open it in the Editor. Type 5 on a string that shows 3: two notes on one string. Change another beat of the bar with the tie: the tie is gone. The hammer-on is missing from the start.",
+      "root_cause": "alphaTab's MusicXML reader adds a note to its beat before the note has its string, so the beat's list of notes by string stays empty, and the app relies on that list everywhere.",
+      "fix": "Add a small step for MusicXML songs in ScoreReader.Import, beside the MusicXML fixes of R5-F03-001 and R5-VF03-001: for every beat on a staff with strings enter each note that has a string in Beat.NoteStringLookup (a public list). Then set the hammer-ons and pull-offs again: read their start marks from the XML in the order of the notes (the XML step planned in R4-E11-005 can carry them), and link them with Note.FindHammerPullDestination, now that the list is filled. Tests: a MusicXML tab with a tie over the bar line, a chord and a hammer-on: typing a fret on a used string leaves one note; an edit elsewhere in the bar keeps the tie; one note of a chord can be deleted and moved; the hammer-on is in the saved .gp of the Editor and of a normal run.",
+      "open_task": null
+    },
+    {
+      "id": "R6-G01-002",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a .gp3, .gp4 or .gp5 song, changing the sound, volume or pan of one track also changes every other track on the same MIDI channel",
+      "problem": "In older Guitar Pro files several tracks can share one MIDI channel, for example two guitars with the same sound, or two drum tracks. When you change the sound of one such track in the Editor, the other track gets the new sound too, and moving one volume or pan slider moves the other. Nothing tells you, and the saved file holds the changed sound for both tracks. Trying to give the second track back its sound changes the first one again, so the two can never differ until the song is saved and opened again.",
+      "proof": "alphaTab 1.8.4, Gp3To5Importer: ReadPlaybackInfos makes one PlaybackInformation for each entry of the file's channel table, and the track reader sets 'track.PlaybackInfo = _playbackInfos[channel]' without a copy, so two tracks with file channel 1 hold the same object. ModelUtils.Consolidate then looks for a free channel for the second track, but writes it into that same object, so both still share everything. src/GuitarProWizard.Core/Loading/ScoreReader.cs:100-115 (Import) does not separate them, and src/GuitarProWizard.Core/Editing/EditorSongs.cs:125 opens this song. Sound: src/GuitarProWizard.Core/Editing/EditorMenu.cs:323 (ChangeSound) and src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:409 end in src/GuitarProWizard.Core/Editing/TrackCommands.cs:404-411 (SetInstrumentCommand.Set), which writes track.PlaybackInfo.Program. Example: 'Guitar 1' and 'Guitar 2' both on channel 1 with sound 30; Guitar 1 is set to 0 (piano): Guitar 2 reads 0 too, plays as a piano, and its written octave stays that of a guitar. alphaTab's GpifWriter._writeSoundsAndAutomations saves each track's sound from PlaybackInfo.Program, so both are pianos in the .gp. Asking for a piano on Guitar 2 is refused with 'This track has this sound already.' (src/GuitarProWizard.Core/Editing/TrackCommands.cs:436-438). Volume and pan: src/GuitarProWizard.Core/Editing/TrackMixer.cs:66, :78 and :98-99 write PlaybackInfo.Volume and Balance, and GpifWriter saves both for each track. New tracks and .gp songs have their own objects. No test has a GP3 to GP5 song with two tracks on one channel. R3-U05-001 (two drum tracks, one drum channel in playback) and R4-U07-001 (new channel numbers in ChannelFixer) take it for granted that each track has its own settings: with the shared object their fixes cannot give the two tracks different volumes or channels.",
+      "how_to_see": "Open a .gp5 with two guitar tracks on the same MIDI channel (or two drum tracks). Right-click the first track, Sound, choose a piano and press Play: both play as pianos. With two drum tracks move one volume slider: the other track has the same value.",
+      "root_cause": "The reader for GP3 to GP5 gives tracks on the same channel one shared settings object, and the app changes it as if it belonged to one track.",
+      "fix": "In ScoreReader.Import, as the first step of the ChannelFixer planned in R4-U07-001: when a track's PlaybackInfo is the same object as that of an earlier track, give it its own copy (volume, pan, sound, bank, port, channels, mute, solo) before channels are numbered. Do this before the fix of R3-U05-001. Tests: a .gp5 with two guitars on one channel and one with two drum tracks: changing sound, volume and pan of one leaves the other as it was, also in the saved .gp and after Undo; the two guitars get different channels.",
+      "open_task": null
+    },
+    {
+      "id": "R6-G01-003",
+      "area": "reliability",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A MusicXML song with hidden notes fails in a normal run, and the Editor can refuse to save it, with a message about a wrong number of notes",
+      "problem": "Score programs such as MuseScore can hide notes, for example an extra voice that is only there for playback, and write them into the MusicXML file as hidden. When a bar has a voice with only hidden notes, the parts with that bar fail with 'The reopened Guitar Pro file has 96 notes instead of 100.' In the Editor the song opens, but after a change in such a bar Save can refuse with the same sentence, so the work cannot be saved as Guitar Pro. In songs that do get through, the hidden notes are silent in the app and in the MIDI file, but visible and heard in the Guitar Pro file.",
+      "proof": "alphaTab 1.8.4: MusicXmlImporter sets Note.IsVisible to false for print-object='no'. Beat.Finish marks a beat that has notes but no visible one as empty (IsEmpty = true) and leaves the notes in it. Voice.Finish decides whether a voice is empty before it finishes the beats, so after opening the voice still counts as used; at the second Finish all its beats are empty and so is the voice. GpifWriter writes an empty voice as '-1', without its notes. A normal run finishes a second time: src/GuitarProWizard.Core/Building/ScoreBuilder.cs:45 (Build, ScoreFacts.FinishChanges) to src/GuitarProWizard.Core/Building/BarPool.cs:188 (score.Finish). src/GuitarProWizard.Core/Batch/PartWriter.cs:133 then expects ScoreFacts.CountNotes(score), which counts every note in every beat (src/GuitarProWizard.Core/Building/BarPool.cs:123), and src/GuitarProWizard.Core/Validation/OutputValidator.cs:192-193 (CompareCounts) finds fewer in the reopened file, so the part fails. The check is on by default (src/GuitarProWizard.Core/Settings/WizardSettings.cs:523). Editor: src/GuitarProWizard.Core/Editing/BarRules.cs:20-34 (Finish) finishes the voices of an edited bar again; src/GuitarProWizard.Core/Editing/SongSaver.cs:94-97 then answers 'Nothing was saved. The reopened Guitar Pro file has ...'. Only a hidden voice whose plain note lengths fill the bar is helped by src/GuitarProWizard.Core/Editing/EmptySpaceFile.cs:35-38 (WholeBarGaps); a shorter one, or one with triplets, is not. The backup has no such check (src/GuitarProWizard.Core/Editing/EditorBackups.cs:100) and simply lacks the notes. Hidden notes in a voice that also has visible notes are written like normal notes, because a .gp has no hidden notes, while alphaTab's MidiFileGenerator skips a beat marked empty. No app code reads Note.IsVisible, and no test uses print-object. R5-F03-001 is about the empty gap beats without notes.",
+      "how_to_see": "In MuseScore add a second voice with two eighth notes in one bar, make them invisible, and export as MusicXML. Run the song with the normal settings: the part with this bar fails. In the Editor change a note of voice 1 in that bar and save.",
+      "root_cause": "Hidden MusicXML notes stay in beats that alphaTab calls empty; the app counts those notes, but the Guitar Pro file leaves the voice out.",
+      "fix": "In the MusicXML step of ScoreReader.Import decide once what happens to hidden notes: take the hidden notes out (a beat whose notes were all hidden becomes a normal rest; a voice left with only such rests becomes an unused voice) and add one plain warning with their number. Then playback, MIDI, Guitar Pro and the count agree. Tests: a hidden second voice, one hidden note in a chord, a hidden beat between visible ones, a hidden voice with triplets: a normal run and an Editor save after an edit both succeed, and the note counts and the MIDI notes match.",
+      "open_task": null
+    },
+    {
+      "id": "R6-G01-004",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Track rules with a two-word name never match MusicXML songs, because their names contain special spaces",
+      "problem": "In songs from MusicXML files every space in the title, the artist and the track names is a special 'no-break' space that looks the same but is a different character. A rule such as \"Lead Guitar\" for Keep tracks, Analysis tracks, Retune tracks or a track operation therefore never matches such a song: with Keep tracks the song is skipped with 'No track matches', with Retune tracks it is left as it is. The other way round, names ticked on a MusicXML song match no Guitar Pro song. File names made from the title or the track also hold these spaces, so a search for the typed name in the results list or in Windows finds nothing.",
+      "proof": "alphaTab 1.8.4, MusicXmlImporter._sanitizeDisplay replaces every space by the character U+00A0 in the title, the people, the copyright and the part names. src/GuitarProWizard.Core/Loading/ScoreReader.cs:100-115 (Import) does not turn them back, and a search for that character in src finds nothing. src/GuitarProWizard.Core/Music/TrackRule.cs:77-78 (Matches) compares with name.Contains(nameText, OrdinalIgnoreCase): 'Lead' + U+00A0 + 'Guitar' does not contain 'Lead Guitar'. Used in src/GuitarProWizard.Core/Batch/SongProcessor.cs:126 (then 'No track matches the \"Keep tracks\" rule'), src/GuitarProWizard.Core/Batch/SongProcessor.WholeSong.cs:47, src/GuitarProWizard.Core/Batch/SongPlanner.cs:144 (falls back to the output tracks without a word) and src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:119 (track not retuned). Rules made from ticks take the names as they are (src/GuitarProWizard.Core/Music/TrackRuleBuilder.cs:36-68), while docs/manual/guide.md:2212 says that such a rule applies by name to every song. File names: src/GuitarProWizard.Core/Export/FileNamer.cs:143-168; the search in the results: src/GuitarProWizard.Core/Batch/ResultFilter.cs:68-77 (FitsSearch). One-word names and instrument words are not affected.",
+      "how_to_see": "Take a MusicXML song with a part called 'Lead Guitar', type \"Lead Guitar\" (with the quotes) under Keep tracks and run: the song is skipped. The same song as .gp works.",
+      "root_cause": "alphaTab's MusicXML reader changes spaces in texts for display, and the app uses those texts for comparing and naming.",
+      "fix": "In the MusicXML step of ScoreReader.Import replace U+00A0 by a normal space in the song's texts and in Track.Name and Track.ShortName. Tests: a MusicXML song with a two-word part name and title: a quoted rule keeps, analyses and retunes the track; a rule made from its ticks matches a .gp song with the same names; the output file name holds normal spaces.",
+      "open_task": null
+    }
+  ]
+}

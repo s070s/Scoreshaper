@@ -1,0 +1,88 @@
+{
+  "id": "U05",
+  "round": "r5",
+  "checked": [
+    "Transposing instruments: Written pitch and Concert pitch on screen, in print, PDF and PNG, after a Guitar Pro save and reopen, and in MusicXML both ways",
+    "A big band: adding, duplicating and naming many wind tracks without strings, changing their sound in Details and with Change sound",
+    "Writing notes on a track without strings: letters, Up and Down with Enter, on a track with a written pitch",
+    "Piano part: two staves, crossing hands, the hands' colours, the sustain pedal in the roll, and what bar tools do with the pedal",
+    "Drum set part: Make slashes and Back to notes, their drawing in print, texts as cues, drums in Paste",
+    "Swing: Apply swing, its mark in a Guitar Pro save, and changing it after reopening",
+    "Rehearsal letters: Section, Duplicate section, Renumber markers, the letters in print",
+    "Long rests: multi-bar rests on the page and on paper",
+    "A cut chorus: Delete bars with tempo, repeats, ties, slurs and pedal across the cut",
+    "One part per player: Export and Print with one part or all parts, and the names at the start of the lines",
+    "A medley: copy from one song, paste into another with another key, meter and tempo, two voices, markers",
+    "Practice tracks without one instrument: mute, solo and hidden tracks in Export as audio, the whole song and selected bars"
+  ],
+  "already_known": [
+    "R4-E01-001", "R1-C01-008", "R1-VC01-002", "R3-D06-001", "R1-U03-008", "R1-U03-001", "R3-U03-001", "R1-C09-012", "R4-U07-001", "R3-D14-007",
+    "R1-U05-004", "R1-C06-004", "R1-C06-006", "R3-U07-002", "R1-C05-002", "R1-C06-014", "R5-F06-003", "R1-C06-002", "R3-D15-010", "R2-U05-002", "R1-C09-004",
+    "R2-B11-007", "R2-U04-001", "R2-U05-001", "R1-C12-001", "R1-C12-012", "R1-U07-006"
+  ],
+  "not_checked": [
+    "Nothing was run: how the printed names, the pedal lines and the pasted bars look was followed in the code only",
+    "How Guitar Pro itself plays a pedal that is never lifted"
+  ],
+  "findings": [
+    {
+      "id": "R5-U05-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A printed score calls the wind players 'Wind 1', 'Wind 2' and so on, also when their names were chosen in 'Track names'",
+      "problem": "In a big band score with Alto Sax 1, Tenor Sax, Trumpet 1 and Trombone, the page in the Editor shows these names at the start of each line. The print, the PDF and the PNG of the whole score show Wind 1, Wind 2, Wind 3 instead, so the conductor cannot see who plays which line. Choosing Short in 'Track names' does not help. With Full only the first line has the real names; every later line has 'Wind 1' again. The window says that these are the names 'on the sheet and in print'. A short name typed by the user for a guitar, such as 'Ld', is replaced by 'Gtr. 1' in the same way.",
+      "proof": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:200 (PrepareForPrint) calls GiveShortNames for every song; src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:258-279 (GiveShortNames) overwrites Track.ShortName with a word for the instrument family and a number ('Wind', 'Str.', 'Keys', 'Gtr.'). Only after that, at src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:216, the method looks at the song's own choice (StaffNames.Of) and returns; by then the short names are gone. src/GuitarProWizard.Core/Editing/StaffNamesTool.cs:39-42 (StaffNameStyle.For) shows that Short uses the short name on every line and Full uses it on every line after the first. src/GuitarProWizard.Core/Editing/StaffNamesTool.cs:123 is the text 'The names at the start of each line, on the sheet and in print'. All brass, reed and pipe sounds are one family: src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:53. The comment of GiveShortNames gives the reason, Guitar Pro's own short names ('s.guit.') tell nothing, which does not hold for a song whose names were chosen or for 'Wind'. The only print test of the choice uses None, where no name is drawn: tests/GuitarProWizard.Tests/Editing/Stage3/Stage3StaffNamesTests.cs:66.",
+      "how_to_see": "Make a song with an alto saxophone, a trumpet and a trombone track, each with a few notes. View > Track names, choose Short. The page shows the names. File > Export, PDF, one PDF with all the parts: the lines are called Wind 1, Wind 2 and Wind 3.",
+      "root_cause": "The words for the instrument families replace the names before the song's own choice is looked at, and one word stands for all wind instruments.",
+      "fix": "In PrepareForPrint look at StaffNames.Of(score) first and call GiveShortNames only for a song without a choice. In GiveShortNames use the family word only for guitars, bass, drums and vocals; for keys, strings, winds, synth and other sounds take the track name cut to 10 letters (TrackLayout.ShortNameOf; ShortOf cuts to 6 and would make Alto Sax 1 and Alto Sax 2 the same), with the family word and number only when the track has no name or several tracks would get the same text. Tests in Stage3StaffNamesTests: a sheet of a song with the choice Short has the user's short names on every line, with Full the full name on the first line and the user's short name later; in SheetTests: three wind tracks without a choice are drawn with three different names taken from the tracks, and guitars still print as Gtr. 1 and Gtr. 2."
+    },
+    {
+      "id": "R5-U05-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Deleting bars inside a held sustain pedal leaves the pedal down through the rest of the song, or takes it away from the bars that stay",
+      "problem": "A piano part has the sustain pedal down over a few bars. When you cut a chorus and the bar where the pedal comes up is among the deleted bars, the pedal stays down: the bar under the notes in the piano roll runs on over all later bars up to the next place where a pedal comes up, or to the end of the song, and it is saved like that in the Guitar Pro file. When the bar where the pedal goes down is deleted, the bars that stay lose their pedal when the song is saved. No message says that the pedal changed. New part from some bars does the same, and so does a part that a run cuts out in the middle of a pedal: it has no pedal at all until the next press.",
+      "proof": "src/GuitarProWizard.Core/Editing/BarCommands.cs:25-32 (BarLayout.Take) takes the bars out with their pedal marks, and src/GuitarProWizard.Core/Editing/BarCommands.cs:255-285 (DeleteBarsCommand.Apply) and :45-57 (BarLayout.Settle) look at repeats, jumps, ties and beats, never at Bar.SustainPedals. src/GuitarProWizard.Core/Editing/PianoRoll/RollSustainPedals.cs:47-74 (SpansOf) then runs a stretch on to the next Up mark, over any later Down, or to the song's end. alphaTab's GpifWriter writes the Down and Up marks as they are and leaves out Hold marks, so with the Up gone the file holds a pedal that is not lifted, and with the Down gone it holds only an Up, which starts nothing. New part cuts with the same command (src/GuitarProWizard.Core/Editing/NewPart.cs:96). For a run src/GuitarProWizard.Core/Building/PartFixer.cs:12-55 (Apply) carries tempo and sound into the first bar and clears ties, but has no line for pedals; a search for SustainPedal finds nothing in PartFixer.cs or ScoreBuilder.cs. Join bars and Split bar do move the marks (src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:285 and :576), so the marks are meant to stay right. R5-F06-003 is about the copy made by Duplicate section, and its fix does not touch deleted bars; no test deletes a bar of a pedal.",
+      "how_to_see": "On a piano track of 12 bars select the notes of bars 3 to 5 and choose Sustain pedal down. Delete bar 5. The pedal bar in the roll now goes from bar 3 to the end of the song. Undo, delete bar 3 instead: bars that were 4 and 5 have no pedal after save and open.",
+      "root_cause": "A pedal is two marks in two different bars, and taking bars out does not check that both are still there.",
+      "fix": "Add one helper next to BarLayout that is run for every staff when bars are taken out: find out whether the pedal is down at the start of the first deleted bar and at the start of the bar after the last one. Down before and up after: put an Up mark at the end of the bar before the cut. Up before and down after: put a Down mark at the start of the first bar after the cut. Down on both sides but lifted in between: put both marks. Down on both sides without a lift: nothing. Remember the changed mark lists for undo. Use it in DeleteBarsCommand (New part gets it from there), and the same rule in PartFixer.Apply at every gap, at the first bar and at the part's end. Tests: delete the first, a middle and the last bar of a pedal over three bars, with a second pedal later in the song; the pedal stretches in the roll and after save and reopen are the ones expected; undo gives the same bytes; a part that starts inside a pedal begins with a Down mark."
+    },
+    {
+      "id": "R5-U05-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On a clarinet, trumpet or saxophone track with a written pitch, a typed letter gives another note than the one you typed",
+      "problem": "The player sets Written pitch to +2 for a B flat clarinet, so the staff shows the notes as the clarinettist reads them. Copying the clarinet part from paper, he types C and the staff shows D; he types G and it shows A. On an alto saxophone C becomes A. Every typed note is wrong by the same step. Moving with Up and Down and pressing Enter does write the note at the line that is shown, so two ways of writing on the same staff give two different notes. The window and the guide say only that the track is read higher or lower than it sounds, not that letters mean the sounding note.",
+      "proof": "src/GuitarProWizard.Core/Editing/NoteEntry.cs:254-258 (TypeLetter) hands the letter and the note before to PitchInput.FromLetter, and src/GuitarProWizard.Core/Editing/PitchInput.cs:28-48 (FromLetter) turns the letter C into a sounding C. Nothing on the way asks the staff for DisplayTranspositionPitch; src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:147-151 calls TypeLetter directly. The staff then draws that note higher by the written pitch, and the cursor is drawn at the drawn place of its pitch, so Enter (src/GuitarProWizard.Core/Editing/NoteEntry.cs:261, EnterCursorPitch) writes what the eye sees. docs/manual/guide.md:672 describes Written pitch as reading the track 'as a transposing instrument is written'; docs/manual/guide.md:1260 says that the letters write notes on a track without strings and names no exception. R1-U05-004 is about the sharps and flats of the key only: with its fix the letter would follow the sounding key, and C would still be drawn as D. No test types a letter on a track with a written pitch.",
+      "how_to_see": "New song, add a clarinet track, Tools > Strings and tuning > Written pitch, +2 semitones. Type C: the staff shows a D.",
+      "root_cause": "A typed letter always means a sounding note, although the staff the user reads and writes on shows written notes.",
+      "fix": "Build it together with R1-U05-004. In TypeLetter work in written notes: move the note before up by the staff's written shift, find the nearest written note for the letter with the written key (WrittenKeySignature.Shown), and take the shift off again before the note is entered. With Concert pitch on, and on a drum track, the shift is 0. Whole octaves must stay as they are today, so only the letter decides, not the octave. Use one shared function for the shift (RollWrittenPitch.ShiftOf has it). Say in the guide that letters mean the note as the staff shows it. Tests: a song in B flat with a B flat clarinet (written in C): letter C gives a sounding B flat drawn as C; a song in C with the same clarinet (written in D): letter F gives a sounding E drawn as F sharp; a song in E flat with an alto saxophone: letter C gives a sounding E flat; with Concert pitch on the letters give sounding notes; a piano is unchanged.",
+      "question": {
+        "text": "Should a typed letter on a transposing instrument mean the note as the player reads it, or the note as it sounds?",
+        "options": ["The note as the staff shows it (written); with Concert pitch on, the sounding note", "Always the sounding note, and say so in the guide and in the Written pitch window"],
+        "chosen": "The note as the staff shows it (written); with Concert pitch on, the sounding note",
+        "why": "It is what the eye sees, what Enter on the same line already does, and what other score programs do; who wants sounding notes has Concert pitch.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R5-U05-004",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Bars pasted from a song in another time signature get a hole of silence in every bar, and nothing says so",
+      "problem": "To make a medley the user copies a waltz in 3/4 and pastes it after the last music of a song in 4/4. The paste works without a message, but every pasted bar now has the three beats of the waltz and then a beat of silence, because the bars keep the 4/4 of the song. Bars that the paste adds at the end also take the time signature of the bar before them, not the one of the copied music. The section markers do come along, so it looks as if whole bars were taken over. Setting 3/4 afterwards does not mend it: the bars are laid out again with the added rests in them. The other way round, 4/4 into 3/4, is refused because the bars are too full, without a word that the time signature is the reason to change first. The key and the tempo of the copied song are left behind too.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:157-176 (BuildGroups) keeps for each copied bar its beats, its length in ticks and its place, not its time signature, although the markers of whole bars are kept (:101-116, WholeBarMarkers). src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:225-236 (PasteCommand.Apply) adds missing bars with InsertBarsCommand, whose new bars copy the time signature of the bar before (src/GuitarProWizard.Core/Editing/BarCommands.cs:180-185, NewColumn). src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:429-440 (Write) takes out the 3840 ticks of the 4/4 rest, writes 2880 ticks of waltz, and :466-470 fills the other 960 ticks with a rest; :272 gives a message only for chord boxes. docs/manual/guide.md:541-545 and :2022 describe pasting into another song and say nothing about time signature, key or tempo. A search for TimeSignature in ClipboardCommands.cs finds nothing, and no paste test uses two time signatures.",
+      "how_to_see": "Copy four full bars of a song in 3/4, open a song in 4/4, put the cursor on an empty bar and paste: each bar has a quarter rest at its end.",
+      "root_cause": "The copy does not remember the time signature its bars came from, so the paste can neither use it nor warn about it.",
+      "fix": "Keep the time signature of every bar that was copied whole in ClipboardContent, next to its marker. In PasteCommand: bars the paste adds itself get the time signature of the copied bar. For bars that are there already nothing is changed, but when a whole copied bar has another length than the bar it goes into, the result message says it, for example 'The copied bars are in 3/4 and these bars are in 4/4, so rests fill the difference. To avoid this, undo, set the time signature of the empty bars to 3/4 and paste again.' and the refusal for a too full bar names both time signatures in the same way. Say in the guide that key and tempo of the copied song are not taken over. Tests: 3/4 bars pasted at the end of a 4/4 song make 3/4 bars without added rests and undo takes them away; the same over existing 4/4 bars gives the sentence; 4/4 into 3/4 is refused with both signatures named; a copy of only some beats of a bar behaves as today."
+    }
+  ]
+}

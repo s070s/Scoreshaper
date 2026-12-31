@@ -1,0 +1,73 @@
+{
+  "id": "U07",
+  "round": "r8",
+  "checked": [
+    "The four songs at the places 871, 1162, 291 and 582 (ordinal order of the names): Queensrÿche - Spreading The Disease (ver 2 by silhouettica).gp5, and Oceans - Tears Have No Name.gpx, Deftones-Change (In The House Of Flies)-05-29-2026.gp, Led Zeppelin-Whole Lotta Love-06-03-2026.gp, read from their bytes: tracks, drums used, meters, tempos, sections, pickup bar, ties, tuplets, grace notes",
+    "Double the tempo of the drums and build a half-time part: the Half/double time window, its preview and every refusal, the layout of the bars, the music after the selection, the selection afterwards, exact sound lengths and swing (only the Queensrÿche drums have no tuplet or grace note; the other three songs are refused, which R7-H11-003 has already counted over the folder)",
+    "Cut and repeat a bar as a stutter: Repeat selected, Duplicate after, Duplicate into time, the repeat button, Cut and Paste in the piano roll on empty bars and on bars that already hold hits",
+    "Shift single hits by milliseconds: Exact timing nudge with milliseconds, ticks, grid steps and an exact place at 96, 122, 134 and 184 BPM. From half a 64th on (19.5 ms at 96 BPM) the written place moves to the next 64th and the rest stays as exact timing: this is the owner's rule BR-GB2 (nearest written value), so it is no finding",
+    "Draw a loudness curve over eight bars: the line and the painting in the velocity lane, Velocity ramp and its curves, bars outside the window, chords and hits on one beat",
+    "Swap drum sounds: Remap pitches, moving hits between the rows, Kit map, the drum list of the track",
+    "Send eight bars as MIDI to another program and bring the answer back: Export selection MIDI (selected notes, time selection, all tracks, without bends), the bars and the tempo it writes, Merge MIDI, dropping the file on the roll, drum channel, the place and grid of the answer",
+    "Export the parts so that they begin and end together: Export as audio with each track in its own file (all files have the same length), Export as MIDI for each part, the end of the MIDI tracks, two drum tracks on one channel. In the separate files a silent drum track can send the end of a hit of the other one (10 of the 49 songs with two or more drum tracks have such places), but the drum sounds of the sound bank that comes with the app fade for one second or more after that, so nothing worth a finding was seen"
+  ],
+  "already_known": [
+    "R1-C05-002",
+    "R1-C05-004",
+    "R1-C06-002",
+    "R1-C10-004",
+    "R1-C12-001",
+    "R1-U07-006",
+    "R2-B05-001",
+    "R2-B11-008",
+    "R2-U06-002",
+    "R2-U07-002",
+    "R3-U05-001",
+    "R4-E08-008",
+    "R4-E16-001",
+    "R4-E17-001",
+    "R4-U04-001",
+    "R4-U07-001",
+    "R5-F17-003",
+    "R5-U07-001",
+    "R6-G16-002",
+    "R7-H11-003",
+    "R7-H12-001",
+    "R7-VU05-001",
+    "R7-VU05-002"
+  ],
+  "not_checked": [
+    "Nothing was run or heard: how the stutter, the shifted hits, the loudness curve and the separate files sound, and how drawing in the velocity lane feels, stay open.",
+    "What another music program does with the exported MIDI file, and on which channel and at which time it writes its answer, was not tried.",
+    "Whether Double time over several bars leaves the marking on the right notes was judged only as far as the planned repair of R2-U06-002 and R4-U04-001: today the marked places stay and hold other music, and the planned repair carries the marking along with the beats.",
+    "The file of each part from Export as MIDI was followed in the code only, its bytes were not made for the four songs.",
+    "The sound bank was read for the standard drum kit only; with a bank of the user's own, hits in the separate files of two drum tracks may be cut short.",
+    "The four songs were found with the plain order of the letters' numbers; a Windows folder window sorts some names in another order."
+  ],
+  "findings": [
+    {
+      "id": "R8-U07-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Half/double time leaves the swing at its old size, so a swung beat made twice as fast stumbles, and one made half as fast is nearly straight",
+      "problem": "You give a drum beat swing with Apply swing and then make it twice as fast with Half/double time. Every written length is halved, but the small delay that makes the swing keeps its old size. With a swing of 66 % the off-beat hits then stand at 82 % of the pair, later than the tool allows anywhere (75 % is its hardest). With 75 % each off-beat hit sounds at the same moment as the hit after it, so the kick and the snare of a rock beat fall on top of each other. In the other direction a swing of 66 % shrinks to 58 %. The score looks right and no message says anything.",
+      "proof": "src/GuitarProWizard.Core/Editing/SwingCommand.cs:109 (SwingCommand.Apply) keeps the swing as a delay in ticks in the note's OffsetTicks, :128 (DelayTicks) gives 480 * 2 * 25 / 100 = 240 ticks for eighths at 75 % and 153 at 66 %. src/GuitarProWizard.Core/Editing/HalfDoubleTool.cs:17 (Run) starts HalfDoubleCommand. src/GuitarProWizard.Core/Editing/HalfDoubleCommand.cs:49-56 (Spans) changes only the start and the length of each selected beat, and src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:401-419 (MakeBeat) writes only Duration and Dots into the beat; neither file names OffsetTicks, so the old delay stays on the note. Play and MIDI add it to the new written start: src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:206 (Change). Worked through with bar 11 of 'Queensrÿche - Spreading The Disease (ver 2 by silhouettica).gp5' (eight eighths: ride 45, kick 36, snare 38, kick 36, and again): after Apply swing 1/8 at 75 % the first kick is written at 480 and sounds at 720; after Double time it is written at 240 and sounds at 240 + 240 = 480, where the snare is written and sounds. 105 of the 153 bars of this drum track are plain eighths like this one. At 66 %: 240 + 153 = 393 of 480 ticks = 82 %. Half time: 960 + 153 = 1113 of 1920 ticks = 58 %. The selection box of the piano roll does it right, it stretches the sounding and the written start alike: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Scale.cs:129. The tests tests/GuitarProWizard.Tests/Editing/HalfDoubleCommandTests.cs and HalfDoubleToolTests.cs use no note with an offset, and the guide (docs/manual/guide.md:1000) names no limit. R5-F17-003 is the same slip in Stretch to tempo, but its fix is in StretchedNote, which this tool does not use; R1-C05-004 clears only the exact sound length; R1-C05-002 keeps the swing with the note but does not change its size when the lengths change.",
+      "how_to_see": "Drum track with eight eighths in bar 1 (hi-hat, kick, snare, kick, and again) and an empty bar 2. Select the notes, Tools, Apply swing, 1/8, 75. Then Tools, Half/double time, Double time (half as long). Play: each kick sounds together with the hit after it.",
+      "root_cause": "The delay of a note is an absolute time, and the command that changes the speed of the music does not know about it.",
+      "fix": "In HalfDoubleCommand multiply OffsetTicks of every note of a beat whose length was really changed by the same factor (2 or 0.5, rounded to a whole tick); beats that are only moved, and beats named as skipped, keep theirs. Do it through one small hook in DisplaceCommand where the beats are written, after the snapshot is taken: BeatSnapshot copies the exact values, so Undo brings the old ones back. Build it after R1-C05-002: when the swing is kept as SwingTicks, scale that value in the same line. Tests in HalfDoubleCommandTests: two eighths with a delay of 153 on the second give 76 or 77 after Double time and 306 after Half time; a later note that only moves keeps its delay; Undo brings 153 back.",
+      "open_task": null,
+      "question": {
+        "text": "Should Half/double time change the small timing shifts of the notes too?",
+        "options": [
+          "Yes, by the same factor as the lengths, so the feel stays the same",
+          "Only the swing, and leave the shifts of Humanize and of played notes as they are"
+        ],
+        "chosen": "Yes, by the same factor as the lengths, so the feel stays the same",
+        "why": "It is one simple rule, it is what the selection box of the piano roll does already, and at double speed a shift of the old size sounds twice as crooked.",
+        "owner_question": false
+      }
+    }
+  ]
+}

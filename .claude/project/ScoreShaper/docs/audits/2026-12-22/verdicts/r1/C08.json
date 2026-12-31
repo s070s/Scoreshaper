@@ -1,0 +1,66 @@
+{
+  "id": "C08",
+  "round": "r1",
+  "verdicts": {
+    "R1-C08-001": {
+      "verdict": "changed",
+      "fix": "Give these mark tools one shared way to pick the notes, used always for marks that do not change timing: the selected notes from Selection.Atoms (every voice, staff and track), with a note that is tied from an earlier one replaced by the first note of its tie, as the roll's picking does today. Work out on or off from those notes themselves instead of from the roll's model. Hammer-on/pull-off must group its notes by track, staff, voice and string, because it leaves out the last note of each run. Drum tracks and tracks without strings are skipped and named when other selected tracks can take the mark, and refused as today when none can. Keep the roll-only picking for tools that move, cut or retime notes. Tests, one row per tool: a selected voice 2 note gets the mark; a selected bar with two voices marks both; two selected guitar tracks are both marked; a tied note marks its chain as before; one Undo takes all of it back.",
+      "why": "True: ModelOf always builds staff 0, voice 0 of the active track (RollNoteTools.cs:54-55, 174) and SelectedNotes drops faint notes (RollOperationSupport.cs:81), so P on a voice 2 note ends in \"Select notes first.\" (RollGuitarTools.cs:94) and a whole bar marks voice 1 only. Nothing guards it, and guide lines 444-445 give these keys for the score; the voice 1 limit (guide 2045) is stated for the roll only. High stands; the fix had to keep the tie and hammer-on rules of the old picking."
+    },
+    "R1-C08-002": {
+      "verdict": "changed",
+      "fix": "Put the missing rules in EditorKeyOverrides.FindProblem, with a plain sentence each. Alt without Ctrl is refused when the key is the letter of a menu (EditorMenuBar.AccessLetters), and for every action the window does not run itself (EditorKeys.IsRunByWindow is false), because the music drops such keys; the other Alt keys work today and must stay allowed, or own keys that work now would be lost. A piano roll action takes a plain key or Shift with a key only. F6 and Shift+F6 are taken. Shift+A to Shift+G is refused for score actions like A to G. An action's own default key is always allowed, so B can be typed again for Bend. Settings that already hold a key that cannot work fall back to the default, as Apply does today. Tests: one row for each refused kind, Alt+X stays allowed for Palm mute, Alt+Insert for Insert bars after, B for Bend; the tests that give Rest Alt+X and Tie Alt+Y get another free key.",
+      "why": "True: FindProblem has only the three checks (EditorKeyOverrides.cs:87-104), the music drops Alt without Ctrl (EditorView.xaml.cs:1196), the roll takes only no modifier or Shift (PianoRollView.xaml.cs:137) and F6 never reaches the lists (EditorView.xaml.cs:1291). The auditor's fix would refuse every Alt key, but actions run by the window (Palm mute, Save, all score tools) do work with Alt and a letter that opens no menu (EditorView.xaml.cs:1261)."
+    },
+    "R1-C08-003": {
+      "verdict": "changed",
+      "fix": "In EditorTool mark the keys that name the place (for example PlaceKeys, the bar) and let RepeatLast take only those from StartWith, so a repeat works on the cursor's bar; ask the tool's Question and QuestionAbout on a repeat too. This needs the start value of R1-C08-006 for Delete bars, Insert bars, Bar time signature and Bar key signature, so do that one first. Record a tool only when it is in the registry and it added an undo step or changed the selection: view, playback and file lines and the small Piece dialog of a paste into a drum track (PastePieceChooser, whose id no registry knows, so Ctrl+6 then says \"Use a tool first\") leave the last tool as it was. Record the Chord box or clear the last tool after it. Tests: repeat of Section, Jump, Barline and Delete bars lands on the cursor's bar and moves nothing; a view toggle and a paste into drums do not become the last tool; Pickup bar asks on a repeat.",
+      "why": "True: RepeatLast hands the stored values to RunWith with no StartWith and no question (ToolRunner.cs:216-223), and the bar is one of the values, so Delete bars runs again at the old bar (RollBarTools.cs:73). Section takes the marker off the cursor's bar when the bars differ (SectionTool.cs:263, 156). The existing tests pin only selection tools. One more case of the same cause: PastePieceChooser.cs:37 runs through the runner and overwrites the last tool with an id that cannot be repeated. Undo takes a wrong repeat back, so medium stands."
+    },
+    "R1-C08-004": {
+      "verdict": "confirmed",
+      "why": "TuningStore reads once in the constructor (TuningStore.cs:29), gives an empty list on any read error or other version (130, 142) and writes the whole list (153); a failed write is swallowed and Save still returns \"\" (155, 60). The other stores have the same code, each kept in a static field for the whole run, and the app has no check for a second copy. R1-C09-015 is the same weakness in the four per-song lists (other files, no second-window case): one shared store base should repair both."
+    },
+    "R1-C08-005": {
+      "verdict": "changed",
+      "severity": "low",
+      "why": "True: ToolLibrary saves the shown words and skips one that is not a choice today without saying so (ToolLibrary.cs:35, 57), and commit 19f70bf7 (between tags v2.5.0 and v2.6.0) reworded the lengths and root notes. Lower severity: only patterns saved in 2.1.0 to 2.5.0, a span of a few days (the feature is of 2026-12-09, 2.6.0 of 2026-12-15), are hit; the wrong length is visible in the window before OK, and choosing it again and saving repairs the pattern. The fix is right; teaching ShownTextOf the old words also repairs old tool settings, which fall back to defaults today (ToolValues.cs:26)."
+    },
+    "R1-C08-006": {
+      "verdict": "confirmed",
+      "why": "The four registrations have only Fields (EditorTools.cs:1780-1807), so the window opens with the saved bar and count (ToolRunner.cs:157) and an empty sentence; only the ruler gives a bar, for one line (PianoRollViewModel.RulerBars.cs:64), and it still wins because its values are added after StartWith. Guide line 1046 says before or after, the window has only \"Before bar\" (RollBarTools.cs:47). One Undo takes a wrong delete back, so medium."
+    },
+    "R1-C08-007": {
+      "verdict": "confirmed",
+      "why": "SkipRules.cs:106, TrackRanges.cs:206, TuningCommands.cs:147 and GuitarBendCommand.cs:107 print beat.Index + 1, the place in the list of notes and rests, while the status line and the screen reader use EditorToolbar.BeatNumber (EditorToolbar.cs:206, SpokenCursor.cs:26). The fifth eighth note of a 4/4 bar is \"Beat 3\" in one and \"beat 5\" in the other. The test holds the words but no reason for the other count, and no guide line explains it."
+    },
+    "R1-C08-008": {
+      "verdict": "confirmed",
+      "why": "OnChanged takes the change out of the song (ToolDialog.xaml.cs:306) without a drawing: Withdraw only marks the page and the picture is copied to the window in ShowFrame, which runs from Redraw (EditorViewModel.cs:1648), that is from TrialChanged. When the new settings cannot be tried, TakeBackShown returns early because Shown is already null (ToolDialog.xaml.cs:358), so nothing draws until the dialog closes."
+    },
+    "R1-C08-009": {
+      "verdict": "confirmed",
+      "why": "ToolSearch.cs:101 asks only EditorTools.IsEnabled for a tool, while the menu bar also asks TechniqueMenu.IsOnForTrack (EditorMenuBar.cs:635), so Palm mute shows as usable on a drum track and is then refused. EditorMenu.cs:280 adds Kit map to every track without strings and ChangeKitMap refuses all but drum tracks (EditorMenu.cs:329). No test pins either."
+    },
+    "R1-C08-010": {
+      "verdict": "confirmed",
+      "why": "TechniquesOf tests only BendType and Vibrato marks (NoteFilter.cs:301-302), while BendCommand.cs:39 writes only the exact pitch curve; KeyswitchMap.cs:52 and RollMarks.cs:147 have the same gap. Clear techniques already counts a curve with RollCurves.Of (ClearTechniquesCommand.cs), so the app disagrees with itself. For the fix use RollCurves.KindOf, which already tells a vibrato from a bend, and count a flat curve as neither."
+    },
+    "R1-C08-011": {
+      "verdict": "confirmed",
+      "why": "CanTry looks at the text of every field (ToolTrial.cs:31), and Beat text, Song information and the Section name are free text fields of tools that do show their change. \"Move on\" gives false, so ShowChange shows nothing and says nothing. Testing only fields with choices keeps every real saving action out, because all of them are drop-down choices."
+    },
+    "R1-C08-012": {
+      "verdict": "changed",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "problem": "At the end of the song the triplet button writes three new rests and makes them a triplet. When voice 2, 3 or 4 is the voice you type in, the first of the three places is noted in voice 1 and the other two in the active voice, so the button is always refused with \"Select whole groups of 3 notes in a row with the same length for a 3 in 2 tuplet.\", although nothing was selected. The three rests are then taken back with Undo and stay behind as Redo steps you never made.",
+      "why": "Followed to the end: positions[0] is voice 0 (EditorToolbar.cs:176), the rest goes into the active voice of the new bar (NoteEntry.cs:389-390), and the next two places come from the cursor in that voice. TupletCommand checks each voice for whole groups of three (RhythmCommands.cs:1045), finds one beat in voice 1 and refuses, every time. TakeBack uses screen.Undo (EditorToolbar.cs:201), which fills the redo list. The existing test covers voice 1 only."
+    },
+    "R1-C08-013": {
+      "verdict": "confirmed",
+      "why": "A shown change runs through History.Do, which clears the redo list (EditHistory.cs:96); Keep with other settings takes the change back and returns false without RestoreRedo (ToolTrial.cs:66-69), and a refused run afterwards leaves the list empty (ToolRunner.cs:204). Only Cancel gives it back (ToolTrial.cs:81-85)."
+    }
+  },
+  "extra": []
+}

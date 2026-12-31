@@ -1,0 +1,312 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C01-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7156230736666,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T02:16:11Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "4f8a9646",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:27:32Z",
+      "updated_at": "2026-12-25T03:03:57Z",
+      "completed_at": "2026-12-25T03:03:57Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "4f8a9646"
+  },
+  "task": {
+    "title": "Fix R5-F03-002: MusicXML songs in 6/8, 9/8 or 12/8 with a dotted quarter tempo mark play a third too slow",
+    "objective": "R5-F03-002: After a MusicXML file was read, correct the tempo marks from the file's own XML, as ConcertKeyFixer does for keys: for each direction with a metronome that has a beat-unit-dot, multiply by 1.5 (two dots 1.75) and leave out the mark when the sound element of the same direction already gives the tempo; read a sound tempo that is a direct child of a measure as a normal tempo mark at its place. When two marks stand at the same place, keep one. Make TempoAtEnd take the last of several marks at one place, so it agrees with what is played. Tests: 6/8 with dotted quarter 80 and sound 120 gives one mark of 120; the same without a sound element gives 120; quarter 80 stays 80; a measure-level sound tempo 84 gives 84; a part from a later bar has the tempo of the whole song.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F03-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/TempoFixer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Music/BarInfo.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/MusicXmlPart.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F03-002 (high, sound): Songs in 6/8, 9/8 or 12/8 usually give their tempo for a dotted quarter note, for example 'dotted quarter = 80'. ScoreShaper overlooks the dot, so such a song from a MusicXML file plays at 80 quarter notes a minute and not at 120. It sounds one third too slow in Play and in every file made from the whole song. Practice parts that start later in the song get the right tempo, so the parts of one song do not have the same speed. No message says so. When a MusicXML file gives its tempo without a printed mark, straight inside the bar, the tempo is lost and the song plays at 120. Fix: After a MusicXML file was read, correct the tempo marks from the file's own XML, as ConcertKeyFixer does for keys: for each direction with a metronome that has a beat-unit-dot, multiply by 1.5 (two dots 1.75) and leave out the mark when the sound element of the same direction already gives the tempo; read a sound tempo that is a direct child of a measure as a normal tempo mark at its place. When two marks stand at the same place, keep one. Make TempoAtEnd take the last of several marks at one place, so it agrees with what is played. Tests: 6/8 with dotted quarter 80 and sound 120 gives one mark of 120; the same without a sound element gives 120; quarter 80 stays 80; a measure-level sound tempo 84 gives 84; a part from a later bar has the tempo of the whole song."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F03-002: After a MusicXML file was read, correct the tempo marks from the file's own XML, as ConcertKeyFixer does for keys: for each direction with a metronome that has a beat-unit-dot, multiply by 1.5 (two dots 1.75) and leave out the mark when the sound element of the same direction already gives the tempo; read a sound tempo that is a direct child of a measure as a normal tempo mark at its place. When two marks stand at the same place, keep one. Make TempoAtEnd take the last of several marks at one place, so it agrees with what is played. Tests: 6/8 with dotted quarter 80 and sound 120 gives one mark of 120; the same without a sound element gives 120; quarter 80 stays 80; a measure-level sound tempo 84 gives 84; a part from a later bar has the tempo of the whole song."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R5-F03-002: The tempo marks of a MusicXML file are taken from alphaTab as they are, and alphaTab ignores the dot of the beat unit and misreads a tempo that stands outside a direction.",
+      "Proof R5-F03-002: alphaTab's MusicXmlImporter._parseMetronome (AlphaTab.Importer/MusicXmlImporter.cs:2065-2095) reads beat-unit and per-minute only; beat-unit-dot is not looked at, so quarter with a dot = 80 becomes 80 * (4 / 4) = 80. _parseDirection (:1929-1939) has already added the right value of the sound element, 120, at the same place. _hasSameTempo (:2097) keeps both, because the values differ, so bar 1 holds 120 and then 80, both at position 0. MidiFileGenerator._generateMasterBar writes both at one tick in this order and the last one stays: the song plays at 80. src/GuitarProWizard.Core/Loading/TempoFixer.cs:20 (RemoveBrokenTempos) removes only tempos below 1, and src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) has no other tempo step. The app reads the pair in two ways: src/GuitarProWizard.Core/Music/BarInfo.cs:81-85 (TempoSetAtStart) takes the last mark, 80, while src/GuitarProWizard.Core/Music/BarInfo.cs:88-89 (TempoAtEnd) uses MaxBy, which gives the first of two equal places, 120, so bar 2 and every later part start at 120. Second case: a sound element with a tempo that is a child of the measure goes to _parseSound (:1127-1137), which turns 120 into 19 with the volume formula and hangs it on the next beat, where Beat.FinishTuplet (AlphaTab.Model/Beat.cs:722-733) throws tempo marks away; ModelUtils.Consolidate then writes the default 120. The app's own MusicXML writer always writes quarter notes (src/GuitarProWizard.Core/Export/MusicXmlPart.cs:475), so its own files and tests do not show it; no test in tests has a beat-unit.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-F03-002: (R8-U03-001) The step that corrects the tempo marks from the XML of the file also reads print-object of the metronome element: with no the mark gets IsVisible false, so a song that hides a tempo stays the same after Export as MusicXML and opening it again.",
+      "R5-F03-002: (R11-VM18-007) Work out the place of each tempo mark from the file too: place of the direction in the measure plus its offset, both in the divisions in force there, turned into 960 ticks for a quarter; keep it between 0 and the length of the bar. Do the same for pedal marks. Tests: divisions 480 and offset 960 at the start of a 4/4 bar stands on beat 3; a negative offset; no offset stays as it is.",
+      "R5-F03-002: Do not multiply the number alphaTab made. Work out every metronome mark anew from the file, also those without a dot: per-minute times 4 divided by the note value, then times 1.5 for one dot or 1.75 for two; alphaTab has the factor upside down for every unit but the quarter (R12-N01-001). A per-minute text that is no plain number, such as c. 72 or 72-80, gives its first number; alphaTab makes no mark of it. Of the two numbers at one place the one of the sound element stays. The offset of a direction counts for the tempo only when it has the attribute sound with the value yes; without it the mark counts at the place of the direction itself (the test with offset 960 has sound yes; the same file without it gives the place of the direction). When the file has a mark at the start of bar 1, take away the hidden mark that alphaTab added there because its own reading did not stand at exactly 0 (R12-N01-007). A tempo that stands only in a sound element is kept but hidden (IsVisible false); it is shown only when it is the first tempo of the song and the file prints no tempo there or later (R12-N01-011).",
+      "R5-F03-002: Tests for the marks without a dot (R12-N01-001): half = 100 with and without a sound tempo of 200 gives one mark of 200; eighth = 120 gives 60; whole = 60 gives 240; dotted half = 60 gives 180; quarter = 90 stays 90."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R5-F03-002 no longer happens. How to see it: Open a MusicXML file in 6/8 whose first bar has a metronome mark with beat-unit quarter, beat-unit-dot and per-minute 80, and sound tempo 120. Press Play: one 6/8 bar lasts 2.25 seconds instead of 1.5. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BeatChunkerTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

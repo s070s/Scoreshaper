@@ -1,0 +1,320 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB13-C12-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5181757799999,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-FIRST-13"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T14:23:05Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "75886b4a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T22:40:27Z",
+      "updated_at": "2026-12-26T15:10:31Z",
+      "completed_at": "2026-12-26T15:10:31Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "75886b4a"
+  },
+  "task": {
+    "title": "Fix R13-P11-001: Delete note takes away the right note and leaves the wrong one when both stand on the same string at the same place",
+    "objective": "R13-P11-001: In AudioReview find the note in two steps: first a note at the mark's place, in any voice, that has both the mark's string and its pitch (string and RealValue; without a string as now); only when there is none, the first note on that string as today. The second step keeps the search working for a note whose fret was changed while it is still on the list, until R1-U08-002 is built. FindBeat, FindNote and DeleteUnsureNoteCommand must use this one search, so that beat and note always belong together. R1-U08-001 makes the note under the cursor the current one by its string too: compare the pitch there as well, and build both together. R5-U08-001 and R7-H19-002 make such places rarer in new songs, but not in songs that are already saved. Tests in AudioReviewTests: two voices with G1 and F1 at the same place on string 4, F1 unsure: Delete removes F1 and keeps G1, FindNote and the outline give F1, Undo brings F1 and its mark back; with G1 unsure, G1 goes; a marked note with a changed fret is still found.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-P11-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioReview.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorOverlay.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/VoiceBuilder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R13-P11-001 (medium, functional): In a song made from a recording, a quick note and the main note after it can be put on the same place. If they have different lengths, they go to two voices, and each voice chooses its string alone, so both can stand on the same string. If the lower one is unsure, the app looks for it by its string only and finds the other one first. Next unsure note then goes to the main note and the outline is drawn around it. The bar above names the unsure note, for example F1. Delete note removes the main note G1 and says that the unsure note is done. The wrong F1 stays in the song and is no longer marked, so nobody looks at it again. Fix: In AudioReview find the note in two steps: first a note at the mark's place, in any voice, that has both the mark's string and its pitch (string and RealValue; without a string as now); only when there is none, the first note on that string as today. The second step keeps the search working for a note whose fret was changed while it is still on the list, until R1-U08-002 is built. FindBeat, FindNote and DeleteUnsureNoteCommand must use this one search, so that beat and note always belong together. R1-U08-001 makes the note under the cursor the current one by its string too: compare the pitch there as well, and build both together. R5-U08-001 and R7-H19-002 make such places rarer in new songs, but not in songs that are already saved. Tests in AudioReviewTests: two voices with G1 and F1 at the same place on string 4, F1 unsure: Delete removes F1 and keeps G1, FindNote and the outline give F1, Undo brings F1 and its mark back; with G1 unsure, G1 goes; a marked note with a changed fret is still found."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R13-P11-001: In AudioReview find the note in two steps: first a note at the mark's place, in any voice, that has both the mark's string and its pitch (string and RealValue; without a string as now); only when there is none, the first note on that string as today. The second step keeps the search working for a note whose fret was changed while it is still on the list, until R1-U08-002 is built. FindBeat, FindNote and DeleteUnsureNoteCommand must use this one search, so that beat and note always belong together. R1-U08-001 makes the note under the cursor the current one by its string too: compare the pitch there as well, and build both together. R5-U08-001 and R7-H19-002 make such places rarer in new songs, but not in songs that are already saved. Tests in AudioReviewTests: two voices with G1 and F1 at the same place on string 4, F1 unsure: Delete removes F1 and keeps G1, FindNote and the outline give F1, Undo brings F1 and its mark back; with G1 unsure, G1 goes; a marked note with a changed fret is still found."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-FIRST-13: this fix stands on it.",
+      "Root cause R13-P11-001: The search takes a string for a unique address within one place of the bar. That holds inside one voice, but not over several voices.",
+      "Proof R13-P11-001: src/GuitarProWizard.Core/Audio/AudioReview.cs:84-88 (FindBeat) goes through the voices in order and takes the first beat at the mark's place that holds 'the marked note'. src/GuitarProWizard.Core/Audio/AudioReview.cs:101-105 (IsMarkedNote) compares only the string for a stringed note, not the pitch, although the mark holds the pitch. The same search is used by Delete note (src/GuitarProWizard.Core/Audio/AudioReview.cs:211-212), by going to the note (src/GuitarProWizard.Core/Editing/EditorScreen.cs:582), by the outline (src/GuitarProWizard.Core/Editing/EditorOverlay.cs:204) and by the piano roll (src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:428). Worked example with a copy of the rules: bass, 70 beats a minute, four beats A1, A1, G1, A1; an unsure F1 sounds from 0.05 s before the third beat to 0.04 s after it, and G1 follows. A 32nd note lasts 0.107 s, so F1 and G1 both start at step 48 of 24 per beat. F1 ends at step 51 and G1 at step 72, so src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:49-53 (PitchedChords) makes two chords with the higher one first, and AssignVoices (src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:86) puts G1 in voice 1 and F1 in voice 2. PlaceOnStrings (src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:106) places each voice alone: G1 is fret 3 and F1 is fret 1, both on string 4, the lowest. The mark is F1, string 4; the search returns G1. In 900 made-up songs with clear beats it occurred in 21 of 117 chord recordings at the found tempo and in 34 of 117 after Half, in 4 of 129 bass recordings after Half, and in 1 of 270 guitar melodies.",
+      "Other findings named here: R1-U08-002 = task SS-QB-C12-A02 (Correcting an unsure note does not make it sure, although the guide says so); R1-U08-001 = task SS-QB-FIRST-13 (Keep note and Delete note act on another note than the one you clicked); R5-U08-001 = task SS-QB5-C12-B02 (In a recording of one instrument a quick ornament and the note after it can be written on top of each other, as if both were played at once); R7-H19-002 = task SS-QB7-C01-B09 (Tab made from a MIDI file or a recording puts two notes that sound together on the same string when they do not start and end together).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R13-P11-001 no longer happens. How to see it: Bring in a slow bass recording in which a short slide note on the lowest string comes just before the main note. In the Editor press F8 until the bar names the short note, and press Delete note: the main note is gone and the short one is still there, without an outline. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioReviewTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,391 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C05-C07",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.585772086353,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 2,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T13:47:57Z",
+      "last_error": null,
+      "resume_note": "Only R4-E07-005 is left (a run of selected rests that is lengthened and pushes the music on); its plan is in /tmp/claude/ss-next-c.md. The arpeggio settings, the double whole note and Splash cymbal are done with lane c group 33."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "795271d4",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:00Z",
+      "updated_at": "2026-12-27T14:28:16Z",
+      "completed_at": "2026-12-27T14:28:16Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "795271d4"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: A saved arpeggio pattern does not keep Velocity and Swing; A double whole note counts as a negative length in the Editor, so giv…",
+    "objective": "R3-D04-009: Add VelocityKey, VelocityValueKey and SwingKey to ArpeggioTool.SettingKeys; older saved patterns without them must still load and leave those rows alone. Rename the second row 'Velocity' to 'Velocity value', since two rows have the same name. Test: save and load gives back all six settings; a pattern without the new keys still loads. R3-D06-002: In RhythmCommand.Ticks count a negative length as that many whole notes, with one shared rule for it and for RollChoices.PencilTicks. Give 'one length shorter' and 'one length longer' one small helper that goes 4 wholes, 2 wholes, whole, half, and use it in ScaleLengthsCommand and SplitCommand. The list ValidLengths of LengthByCommand (src/GuitarProWizard.Core/Editing/LengthByCommand.cs:36) ends at a whole note with two dots, so with Ticks repaired Lengthen by would still make a double whole note shorter: a note may never get shorter there, it stays as it is. Tests in 4/2: breve to whole leaves a whole rest behind it, Shorten notes gives a whole note, Split notes gives two whole notes, Shorten by a quarter does not give a 1/64 note, undo each time, and Ticks returns 7680 and 15360 for the two lengths. Leave Delete and close the gap alone: no user can reach it, and R2-VB03-001 removes it. R3-D14-005: Rename the piece to 'Splash cymbal' and keep its saved key 'hi-hat-splash', so stored tool settings still find it. Check that saved patterns and remap rules that hold the shown word still load (read the old word as the new one). Correct the note at DrumSounds and the two tests. R4-E07-005: In SetLengthCommand hand the runs to the push: the first rest of a run stands for the whole run's time and is divided by the same rule, the others are left out (VoiceFlow takes a list of rest pieces for a run). Test: the example gives 'r.2 note.2 | note.2 r.2', once with room in the bar and once with a push, and Undo gives the old bars back.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D04-009, R3-D06-002, R3-D14-005, R4-E07-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ArpeggioTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/StrumTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/LengthByCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollChoices.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/MusicXmlTiming.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SpokenCursor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EuclidTool.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R3-D04-009 (low, functional): In Chord to arpeggio you set Accented, a velocity and a swing amount and save the settings under a name. When you load that name later, only the pattern, the note length and the custom order come back. Velocity and swing stay on what the window shows at that moment, and no message says so. The guide says that saved patterns save the tool's settings. Fix: Add VelocityKey, VelocityValueKey and SwingKey to ArpeggioTool.SettingKeys; older saved patterns without them must still load and leave those rows alone. Rename the second row 'Velocity' to 'Velocity value', since two rows have the same name. Test: save and load gives back all six settings; a pattern without the new keys still loads."
+      },
+      {
+        "id": "FR-002",
+        "description": "R3-D06-002 (low, functional): Songs in long bars such as 4/2, mostly from MusicXML files, can hold a double whole note (a breve). When you give such a note a shorter length, the Editor should fill the rest of the bar with rests. It does not: a double whole note made a whole note leaves half of the bar missing, without a word. Lengthen by and Shorten by a note value both turn the note into a 1/64 note, Shorten notes says that it is already a 1/64 note, and Split notes says that the bar is full. Fix: In RhythmCommand.Ticks count a negative length as that many whole notes, with one shared rule for it and for RollChoices.PencilTicks. Give 'one length shorter' and 'one length longer' one small helper that goes 4 wholes, 2 wholes, whole, half, and use it in ScaleLengthsCommand and SplitCommand. The list ValidLengths of LengthByCommand (src/GuitarProWizard.Core/Editing/LengthByCommand.cs:36) ends at a whole note with two dots, so with Ticks repaired Lengthen by would still make a double whole note shorter: a note may never get shorter there, it stays as it is. Tests in 4/2: breve to whole leaves a whole rest behind it, Shorten notes gives a whole note, Split notes gives two whole notes, Shorten by a quarter does not give a 1/64 note, undo each time, and Ticks returns 7680 and 15360 for the two lengths. Leave Delete and close the gap alone: no user can reach it, and R2-VB03-001 removes it."
+      },
+      {
+        "id": "FR-003",
+        "description": "R3-D14-005 (low, functional): Number 55 of the standard drum list is the splash cymbal, a small crash cymbal. ScoreShaper calls it 'Hi-hat splash', which is another sound: the hi-hat opened quickly with the foot. A drummer who picks 'Hi-hat splash' in the Percussion pane or a pattern tool gets a splash cymbal. In every opened song with splash cymbal hits the Percussion pane, the Kit map and the piano roll call them 'Hi-hat splash'. The right name is in the app too, but is never shown. Fix: Rename the piece to 'Splash cymbal' and keep its saved key 'hi-hat-splash', so stored tool settings still find it. Check that saved patterns and remap rules that hold the shown word still load (read the old word as the new one). Correct the note at DrumSounds and the two tests."
+      },
+      {
+        "id": "FR-004",
+        "description": "R4-E07-005 (low, functional): Several selected rests in a row are divided again as one stretch of time: two 1/4 rests made 1/2 become one 1/2 rest (the guide gives the example of four 1/4 rests that become eight 1/8 rests). That is true only while the bar has room. When selected notes in the same bar also get longer and the music is pushed on, each rest gets the new length on its own: the two 1/4 rests become two 1/2 rests. The pause is then twice as long as in the other case, and the notes after it start later. Fix: In SetLengthCommand hand the runs to the push: the first rest of a run stands for the whole run's time and is divided by the same rule, the others are left out (VoiceFlow takes a list of rest pieces for a run). Test: the example gives 'r.2 note.2 | note.2 r.2', once with room in the bar and once with a push, and Undo gives the old bars back."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R3-D04-009: Add VelocityKey, VelocityValueKey and SwingKey to ArpeggioTool.SettingKeys; older saved patterns without them must still load and leave those rows alone. Rename the second row 'Velocity' to 'Velocity value', since two rows have the same name. Test: save and load gives back all six settings; a pattern without the new keys still loads. R3-D06-002: In RhythmCommand.Ticks count a negative length as that many whole notes, with one shared rule for it and for RollChoices.PencilTicks. Give 'one length shorter' and 'one length longer' one small helper that goes 4 wholes, 2 wholes, whole, half, and use it in ScaleLengthsCommand and SplitCommand. The list ValidLengths of LengthByCommand (src/GuitarProWizard.Core/Editing/LengthByCommand.cs:36) ends at a whole note with two dots, so with Ticks repaired Lengthen by would still make a double whole note shorter: a note may never get shorter there, it stays as it is. Tests in 4/2: breve to whole leaves a whole rest behind it, Shorten notes gives a whole note, Split notes gives two whole notes, Shorten by a quarter does not give a 1/64 note, undo each time, and Ticks returns 7680 and 15360 for the two lengths. Leave Delete and close the gap alone: no user can reach it, and R2-VB03-001 removes it. R3-D14-005: Rename the piece to 'Splash cymbal' and keep its saved key 'hi-hat-splash', so stored tool settings still find it. Check that saved patterns and remap rules that hold the shown word still load (read the old word as the new one). Correct the note at DrumSounds and the two tests. R4-E07-005: In SetLengthCommand hand the runs to the push: the first rest of a run stands for the whole run's time and is divided by the same rule, the others are left out (VoiceFlow takes a list of rest pieces for a run). Test: the example gives 'r.2 note.2 | note.2 r.2', once with room in the bar and once with a push, and Undo gives the old bars back."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R4-E07-005 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R3-D04-009: Velocity and swing were added to the window but not to the list of settings a saved pattern holds.",
+      "Root cause R3-D06-002: The shared helper that turns a note length into ticks does not know that alphaTab writes the two longest lengths as negative numbers.",
+      "Root cause R3-D14-005: A piece without a number of its own was given the number, but not the name, of another cymbal.",
+      "Root cause R4-E07-005: The rule for a run of rests exists only in the way without a push.",
+      "Proof R3-D04-009: src/GuitarProWizard.Core/Editing/ArpeggioTool.cs:59 (SettingKeys) lists Pattern, Note length and Custom order; Velocity, its value and Swing (:51-53) are missing. The comment at :58 gives a reason only for leaving out the random number. Chord to strum saves its whole strum (src/GuitarProWizard.Core/Editing/StrumTool.cs:55). Guide: docs/manual/guide.md:927 and docs/manual/guide.md:1120-1121.",
+      "Proof R3-D06-002: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:386 (RhythmCommand.Ticks) divides 3840 by the number of the length; alphaTab gives the double whole note the number -2 and the quadruple whole note -4, so the result is -1920 and -960 instead of 7680 and 15360. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:252 (Resize): breve to whole gives a gap of -1920 - 3840 = -5760, which is taken for a note that grew: it even eats the plain rests after it, and no rest is added. src/GuitarProWizard.Core/Editing/BarRules.cs:213 (CheckLength) refuses only bars that are too long, so the short bar stays and the push in VoiceFlow, which would lay it out rightly, never runs. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:52 (ReleaseTiesOfShorterBeat) also takes the change for a longer note and keeps its tie. src/GuitarProWizard.Core/Editing/LengthByCommand.cs:76 starts from -1920, so a quarter less or a quarter more is still below the least length of 60 ticks and gives a 1/64 note. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:526 (ScaleLengthsCommand.Check) doubles -2 to -4 and gives the 1/64 sentence; src/GuitarProWizard.Core/Editing/RhythmCommands.cs:714 (SplitCommand) makes two quadruple whole notes the same way, which the bar check refuses. Other places know these lengths: src/GuitarProWizard.Core/Editing/PianoRoll/RollChoices.cs:18 (PencilTicks), src/GuitarProWizard.Core/Export/MusicXmlTiming.cs:55 and src/GuitarProWizard.Core/Editing/SpokenCursor.cs:73. alphaTab's readers of MusicXML, Capella, alphaTex and Guitar Pro files all make them.",
+      "Proof R3-D14-005: src/GuitarProWizard.Core/Editing/EuclidTool.cs:39 (DrumSounds) has (\"Hi-hat splash\", 55), and the note at :34 says General MIDI has no hi-hat splash and that the splash cymbal is used for it. src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumRows.cs:63 has the right name [55] = 'Splash cymbal', but RollDrumRows.NameOf (src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumRows.cs:124) takes the name of the 18 pieces first, so it is never used; src/GuitarProWizard.Core/Editing/KitMap.cs:98 (NameOf) goes the same way for opened songs. alphaTab calls 55 'Splash (hit)'. The name came from planning answer E2-0149, whose reason was that all six new pieces 'have GM numbers', which is not true for a hi-hat splash. The other 17 names and all 47 names of the General MIDI list are right. tests/GuitarProWizard.Tests/Editing/DrumKitTests.cs:19 and tests/GuitarProWizard.Tests/Editing/Stage2/DrumListTests.cs:17 pin the list.",
+      "Proof R4-E07-005: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:405-483 (SetLengthCommand.Prepare, Change, Redivide) joins a run of selected rests. When the bar is too long afterwards, src/GuitarProWizard.Core/Editing/RhythmCommands.cs:98-103 (Apply) undoes this and calls Push, which gives every beat LengthFor (:161), also each rest of the run; src/GuitarProWizard.Core/Editing/VoiceFlow.cs:310-336 (GiveNewLengths) lengthens them one by one, and :340 (IsFreeRest) keeps a rest with a new length from being used up. Example 4/4: two 1/4 rests and two 1/4 notes, all made 1/2: by the guide a 1/2 rest and the first note in bar 1, but the push gives two 1/2 rests in bar 1 and both notes in bar 2. Guide: docs/manual/guide.md:406-407. The tests of divided rests (tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:67-81) have only rests in the selection.",
+      "Other findings named here: R2-VB03-001 = task SS-QB-C05-A07 (Delete and close the gap is written and tested but no menu, key or button can reach it).",
+      "Settled (R3-D14-005): What should drum number 55 be called? -> Splash cymbal (That is what the number sounds like and what every other music program calls it.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R3-D06-002: (R10-L22-007; goes before the plan where the two differ) ScaleLengthsCommand.Check accepts two whole notes as the result of one length shorter, although CheckLength refuses everything above a whole note. Test: a note of four wholes in 16/4 becomes two wholes and leaves two wholes of rest, with undo.",
+      "R3-D04-009: (R13-P23-005; goes before the plan where the two differ) Run ArpeggioToolTests too, because this class tests the code that changes here."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D04-009 no longer happens. How to see it: Chord to arpeggio, Accented 110, Swing 66, save as 'Test'. Set Velocity to From the source notes and Swing to 50, load 'Test': both stay as they are. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D06-002 no longer happens. How to see it: Open a MusicXML song in 4/2 with one double whole note in a bar, put the cursor on it and choose the whole note length. The bar then holds a whole note and nothing after it; F4 marks it with a minus. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D14-005 no longer happens. How to see it: Add a drum track, open the Percussion pane and press 'Hi-hat splash': the note written is number 55, the splash cymbal. Or open a song with splash cymbal hits and look at the row names in the piano roll. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R4-E07-005 no longer happens. How to see it: Bar with 1/4 rest, 1/4 rest, 1/4 note, 1/4 note and an empty bar after it. Select the whole bar and press 1/2. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ArpeggioTests|FullyQualifiedName~LengthByTests|FullyQualifiedName~DrumKitTests|FullyQualifiedName~DrumListTests|FullyQualifiedName~RhythmCommandTests|FullyQualifiedName~ArpeggioToolTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

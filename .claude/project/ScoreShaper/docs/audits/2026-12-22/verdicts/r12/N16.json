@@ -1,0 +1,27 @@
+{
+  "id": "N16",
+  "round": "r12",
+  "verdicts": {
+    "R12-N16-001": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "why": "True: ReorderOperation.cs:67 and PitchRanges.cs:28 split without dropping empty pieces, InstrumentFamilies.TryParse and the range pattern refuse an empty text, and the row shows the sentence with two quote marks and nothing between them; Preview and Process stay locked until the comma is gone. All other places that read a list were looked at (every Split in src): song and tuning filters (SongFilter.SplitList), keys (KeyNames.TryParseList), practice speeds (PracticeSpeeds), custom tunings (Tunings), chords, strum orders, grace notes, keyswitch rules and pitch rules drop empty pieces, so a comma too many does no harm there; the Tracks rule has the good sentence (TrackRule.cs:134); lists of bars or sizes do not exist as typed text. The command line and a preset file have no list of their own: Program.cs:63 runs the same SettingsValidator, so the one repair covers them. So these two boxes are all, one task. The fix is right: use the sentence of the Tracks box, which stands in the same card, and do not drop the empty piece in silence, because then a text of commas only would pass as an empty list. Not known: R1-C15-005 is a comma in the presets file itself, R5-F18-003 a missing comma between track names. Low: a sentence that does not help, the box beside it shows which text is meant."
+    }
+  },
+  "extra": [
+    {
+      "id": "R12-VN16-001",
+      "area": "performance",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A long recording added to a song is read whole into memory, up to three and a half times its size while reading, and the sentence 'too long' comes only after about six hours",
+      "problem": "You add the recording of a whole concert or rehearsal to play one song of it. ScoreShaper keeps the whole file in memory as long as the song is open, and reads it again each time you open the song. Two hours take 1.4 GB, and for a moment 3.5 GB while the file is read; three hours take 2.1 GB and 4.2 GB. On a PC with 8 GB Windows then moves memory to the disk and everything becomes slow, and the only line you see is 'Reading ...'. Most of it can never be heard: today the start can lie at most ten minutes into the file. The guide names 10 MB for each minute, not the much larger need while reading. There is a sentence for a file that is too long, but in practice it comes far too late.",
+      "proof": "src/GuitarProWizard.App/Sound/BackingAudioFile.cs:135 (Decode) collects the samples in a list without a starting size, and src/GuitarProWizard.App/Sound/BackingAudioFile.cs:149 copies it into an array. At 48,000 Hz stereo that is 192,000 bytes a second. A list doubles its room when it is full and holds the old and the new one meanwhile. Two hours are 691,200,000 samples = 1.38 GB, in a list with room for 1,073,741,824 samples = 2.15 GB; list and array together are 3.53 GB. Three hours: 2.07 GB kept, 4.22 GB while copying. With speakers set to 96,000 Hz all of it is double. One list can hold 2,147,483,591 samples: 6.2 hours at 48,000 Hz, 3.1 hours at 96,000 Hz. Only beyond that, or when Windows has no memory left at all, src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:198 shows the sentence TooLong. Nothing looks at the length before: line 188 reads at once, also for each opened song (line 166). The start is limited to 600 seconds (src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:21). No number overflows: src/GuitarProWizard.Core/Playback/BackingWaveform.cs:30 and the player count inside the length of one array. The Audio page is not touched: src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:96 refuses more than 10 minutes before reading.",
+      "how_to_see": "Add a WAV or MP3 of two hours to a song (Play, Add audio file…) and watch the memory of ScoreShaper in the Task Manager while 'Reading ...' shows, and after it.",
+      "root_cause": "The reader does not use the length that the file tells before it is read, neither for the room it needs nor to refuse a file.",
+      "fix": "In BackingAudioFile.Load ask reader.TotalTime first and work out the samples needed (seconds x speaker rate x 2, plus one second). When this is more than Array.MaxLength, or its bytes are more than a quarter of the memory of the PC (GC.GetGCMemoryInfo().TotalAvailableMemoryBytes), throw InvalidDataException with BackingAudioText.TooLong before reading. Else decode straight into one array of that size, without a list and without a copy; make it larger only when the file is longer than it said (no length known: start with one minute and double). BackingAudioData takes the number of samples that were filled, and Frames, Seconds and Peaks use that number. With 8 GB that allows a little under three hours at 48,000 Hz. Say in the guide that a recording may be as long as fits in a quarter of the memory of the PC. Tests: the rule 'needed samples and memory of the PC give yes or no' as a small function in Core with 2, 3 and 7 hours at 48,000 Hz and 8 GB; a short file read into one array has the same samples and peaks as today; a file whose length is given too short is still read to its end. Build it before R3-U08-001 (SS-QB-C08-C11), which lets people leave out up to three hours of a file.",
+      "open_task": null
+    }
+  ]
+}

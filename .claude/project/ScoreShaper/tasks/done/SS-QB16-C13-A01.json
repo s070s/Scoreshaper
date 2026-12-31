@@ -1,0 +1,329 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB16-C13-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7162425115,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C10-A02",
+      "SS-QB-C13-B22",
+      "SS-QB6-C11-A01",
+      "SS-QB12-C05-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T23:06:13Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "127d92e7",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T07:30:24Z",
+      "updated_at": "2026-12-27T00:03:27Z",
+      "completed_at": "2026-12-27T00:03:27Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "127d92e7"
+  },
+  "task": {
+    "title": "Fix R16-T06-001: Moving a note with the arrow keys in the piano roll shortens it, or the long note it passes, at every step, and the lengths do not come back",
+    "objective": "R16-T06-001: While the same notes are moved press after press, work each press out from the notes as they were before the first one. (1) A small shared command in Core, for example ReplaceLastStepCommand(before, now): before is the plain command of the press before, now is the plain command with the whole distance so far, or nothing when the whole distance is 0. Apply: before.Undo, then now.Apply; when now is refused, before.Apply again and give the refusal back. Undo: now.Undo, then before.Apply. The changed bars are those of both. The next press takes only the plain now out of it, never the whole step. So each press stays one undo step (BR-GE42) and Redo works, because each part reads the song again. (2) A small run object in the PianoRoll folder keeps the notes of the first press (place, written and sounding length, string), the whole distance in ticks and in pitch, and the plain command of the last press. The run goes on only while the last step of the history is its own command, the selection is what that command placed, and track, voice and grid hold; EditHistory gets a read-only property for its last command. Any other edit, Undo, Redo, a new selection or another track ends it. (3) RollKeyEdits.Move works from the first notes and clamps the whole distance at the edges of the song and the pitches. When the clamped distance is the one before, it refuses with the present sentence and makes no step. When it is 0, the step is only the taking back, and the first notes are selected again. (4) Shift with Left or Right takes the length of the beat where the note stands now and adds it to the whole distance. (5) The string is chosen from the first note, so Up and Down again gives the old string and fret. (6) RollKeyEdit.Command and ApplyRollEdit take the new command too and pass its placed notes and its notice on. Use it for Left, Right, Shift+Left, Shift+Right, Up, Down and the octave keys, on strings, piano and drums. BR-GB9 holds for the place where the note stands now. Tests in PianoRollKeyEditTests with a bar of several notes: Right and Left gives the same bytes and two undo steps; the same for one note of a chord, whose other notes keep their length; a note stepped over a quarter leaves the quarter whole and gives the same notes as one drag, on strings, piano and drums; a note that stops inside a long note shortens it once; a note over a bar line; Up twelve times and Down twelve times gives the old string; five presses, then Undo and Redo one by one, give the state of each press; a refused press at the edge and on a taken place leaves the press before as it was; an edit in between starts a new run.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-T06-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollKeyEditTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R16-T06-001 (high, functional): Select a note in the piano roll and press Right and then Left. The note stands where it was, but it is shorter: a quarter note with another note right after it has become a dotted eighth. When only one note of a chord was selected, the other notes of the chord, which you did not touch, are cut to a sixteenth. It is worse when a note is stepped over a long one. In 'Hold Back The Day', guitar 1, bar 2, the second note is moved in front of the first with five presses of Left. The first note, a quarter, is only a sixteenth afterwards. In 'Diminished to Be' and 'Live Again' it is the same with eighths and dotted quarters. When the same note is dragged to the same place with the mouse, the long note keeps its full length. No message says that a note was shortened; only Undo, once for each press, brings it back. Of 15,276 notes tried in 1,162 songs with one step right and one step left, 15,052 came back shorter. Of 1,564 long notes that another note was stepped over, 1,472 lost length, in 585 songs; with one drag none did. Fix: While the same notes are moved press after press, work each press out from the notes as they were before the first one. (1) A small shared command in Core, for example ReplaceLastStepCommand(before, now): before is the plain command of the press before, now is the plain command with the whole distance so far, or nothing when the whole distance is 0. Apply: before.Undo, then now.Apply; when now is refused, before.Apply again and give the refusal back. Undo: now.Undo, then before.Apply. The changed bars are those of both. The next press takes only the plain now out of it, never the whole step. So each press stays one undo step (BR-GE42) and Redo works, because each part reads the song again. (2) A small run object in the PianoRoll folder keeps the notes of the first press (place, written and sounding length, string), the whole distance in ticks and in pitch, and the plain command of the last press. The run goes on only while the last step of the history is its own command, the selection is what that command placed, and track, voice and grid hold; EditHistory gets a read-only property for its last command. Any other edit, Undo, Redo, a new selection or another track ends it. (3) RollKeyEdits.Move works from the first notes and clamps the whole distance at the edges of the song and the pitches. When the clamped distance is the one before, it refuses with the present sentence and makes no step. When it is 0, the step is only the taking back, and the first notes are selected again. (4) Shift with Left or Right takes the length of the beat where the note stands now and adds it to the whole distance. (5) The string is chosen from the first note, so Up and Down again gives the old string and fret. (6) RollKeyEdit.Command and ApplyRollEdit take the new command too and pass its placed notes and its notice on. Use it for Left, Right, Shift+Left, Shift+Right, Up, Down and the octave keys, on strings, piano and drums. BR-GB9 holds for the place where the note stands now. Tests in PianoRollKeyEditTests with a bar of several notes: Right and Left gives the same bytes and two undo steps; the same for one note of a chord, whose other notes keep their length; a note stepped over a quarter leaves the quarter whole and gives the same notes as one drag, on strings, piano and drums; a note that stops inside a long note shortens it once; a note over a bar line; Up twelve times and Down twelve times gives the old string; five presses, then Undo and Redo one by one, give the state of each press; a refused press at the edge and on a taken place leaves the press before as it was; an edit in between starts a new run."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R16-T06-001: While the same notes are moved press after press, work each press out from the notes as they were before the first one. (1) A small shared command in Core, for example ReplaceLastStepCommand(before, now): before is the plain command of the press before, now is the plain command with the whole distance so far, or nothing when the whole distance is 0. Apply: before.Undo, then now.Apply; when now is refused, before.Apply again and give the refusal back. Undo: now.Undo, then before.Apply. The changed bars are those of both. The next press takes only the plain now out of it, never the whole step. So each press stays one undo step (BR-GE42) and Redo works, because each part reads the song again. (2) A small run object in the PianoRoll folder keeps the notes of the first press (place, written and sounding length, string), the whole distance in ticks and in pitch, and the plain command of the last press. The run goes on only while the last step of the history is its own command, the selection is what that command placed, and track, voice and grid hold; EditHistory gets a read-only property for its last command. Any other edit, Undo, Redo, a new selection or another track ends it. (3) RollKeyEdits.Move works from the first notes and clamps the whole distance at the edges of the song and the pitches. When the clamped distance is the one before, it refuses with the present sentence and makes no step. When it is 0, the step is only the taking back, and the first notes are selected again. (4) Shift with Left or Right takes the length of the beat where the note stands now and adds it to the whole distance. (5) The string is chosen from the first note, so Up and Down again gives the old string and fret. (6) RollKeyEdit.Command and ApplyRollEdit take the new command too and pass its placed notes and its notice on. Use it for Left, Right, Shift+Left, Shift+Right, Up, Down and the octave keys, on strings, piano and drums. BR-GB9 holds for the place where the note stands now. Tests in PianoRollKeyEditTests with a bar of several notes: Right and Left gives the same bytes and two undo steps; the same for one note of a chord, whose other notes keep their length; a note stepped over a quarter leaves the quarter whole and gives the same notes as one drag, on strings, piano and drums; a note that stops inside a long note shortens it once; a note over a bar line; Up twelve times and Down twelve times gives the old string; five presses, then Undo and Redo one by one, give the state of each press; a refused press at the edge and on a taken place leaves the press before as it was; an edit in between starts a new run."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C10-A02, SS-QB-C13-B22, SS-QB6-C11-A01, SS-QB12-C05-B01: this fix stands on it.",
+      "Root cause R16-T06-001: Holding an arrow key is one movement for the user, but every press is worked out from the result of the press before, with the cuts of all places in between.",
+      "Proof R16-T06-001: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:36-37 (Left and Right) and :228 (Shift, one beat) call src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:58-69 (MoveInTime) for each press, and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:263-294 (ApplyKeyEdit) applies each press as a finished edit of its own. src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:194-198 (MovedNote) takes the length the note has now, so a length lost at the last press is the new starting point. The loss: src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:226-239 (CutOverlaps) ends the moved note at the next start, and :265-276 (CutsHeldNote) with :289-299 (CutAt) ends the note that did not move wherever the moved note starts inside it. Values for a quarter at 0 (960 ticks), a note on another string at 960 and the 1/16 grid (240): Left puts the note at 720 and the quarter becomes 720 long, then 480, then 240; the fourth press makes both one chord, the fifth puts the note in front of it, and the quarter stays 240. The mouse: src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:174 makes one change from the notes as they were when the button went down. No text: src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:147 gives an empty message, and the notice at src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:206 names only hammer-ons and slides. docs/manual/guide.md:1717 says 'Left and Right move them one grid step'. The tests at tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollKeyEditTests.cs:107 (HoldingAnArrow) and :121 (RightAndLeft) use a bar with one note, so they never meet a neighbour. The owner's rule BR-GB9 (line 72 of the piano roll requirements in the handoffs folder: the earlier note is shortened) is about where a note ends up; it does not ask for a cut at each place on the way. R1-C10-003 (a held note loses length when only its pitch changes or a whole passage moves) keeps BR-GB9 in its fix, so stepping still cuts after it; R4-U09-002 and R9-K05-004 are about other things.",
+      "Other findings named here: R1-C10-003 = task SS-QB-C10-A02 (A held note is cut short when only its pitch, string or fret is changed, or when the passage is moved, pasted or recorded); R4-U09-002 = task SS-QB-C13-B22 (Moving selected notes in the piano roll by keys says the empty place they left, not where they went); R9-K05-004 = task SS-QB9-C10-C07 (A drag that is taken back, or is too short to move the notes, throws away the selection in the piano roll); R1-U08-002 = task SS-QB-C12-A02 (Correcting an unsure note does not make it sure, although the guide says so).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R16-T06-001: (R17-W24-002; goes before the plan where the two differ) Unsure marks of a song made from audio (R1-U08-002, SS-QB-C12-A02, is there already): EditHistory.Do takes a ReplaceLastStepCommand as two edits. It first takes the step before back as Undo does, also its list of unsure marks, so the list from before the first press is there again; then it does the new command like any edit and compares with the song as it was before the first press. With a whole distance of 0 there is no second edit and that list stays. When the new command is refused, the list from before this press comes back too. The step keeps two lists: the one from before this press for its own Undo, and the one from before the first press for the next press. Whether a command only carries music along is asked of the new command. Tests: an unsure half note and a sure note behind it on another string: Left, Left, Right, Right leave the half note unsure after every press; an unsure note moved once is sure, moved back to its place it is unsure again; Undo and Redo one by one give the count of each press.",
+      "R16-T06-001: (R18-X21-003; goes before the plan where the two differ) SS-QB-C06-B31 (R3-D15-010) is there already: EditHistory.Do puts a user command that leaves a slur on a rest into a class that holds the command and the slur step. The run puts its command of every press, also of the first one, into this class itself and hands only such commands to the history and to ReplaceLastStepCommand; Placed and Notice come from the command inside. So EditHistory.Do finds no slur left to shorten and the run knows its own last step. Tests in PianoRollKeyEditTests: three quarters on three strings with a slur from the first to the second, Right, Right, Left, Left on the second: after no press a slur leads to a rest, at the end the old bytes with the old length and the slur; Right twice and Undo twice give the state of each press."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R16-T06-001 no longer happens. How to see it: Open 'Hold Back The Day' (guitar 1), show the piano roll, grid 1/16. In bar 2 select the second note and press Left five times: the first note of the bar is now a sixteenth. Undo five times and drag the same note to the same place with the mouse: the first note stays a quarter. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollKeyEditTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

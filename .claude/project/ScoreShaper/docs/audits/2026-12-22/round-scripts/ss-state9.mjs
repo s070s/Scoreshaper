@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+const older = process.argv[2];
+const p = 'ScoreShaper/HANDOFF.md';
+let t = fs.readFileSync(p, 'utf8');
+const nl = t.includes('\r\n') ? '\r\n' : '\n';
+const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const line = `- **2026-12-23 ${time} Audit round 9 done: 123 more confirmed issues (0 critical, 0 high, 20 medium, 103 low), 1,484 in all (14 critical, 131 high, 565 medium, 774 low); no app code changed.** New tasks: 30 parents with 107 subtasks \`SS-QB9-*\`, in the same order bands before SS-QB-SUITE; ${older} older tasks got words of round 9 or wait for a new one. This round worked the app's rules out again in small scripts and held the answers against laws (nothing lost, bars full, pitch kept), and the ten end users walked with 40 other real songs. Fix tasks now: 1,128 (SS-QB, SS-QB5 to SS-QB9). Resume the fixes at SS-QB-FIRST-01. The audit is not at its finish line (a complete round with nothing new): round 10 follows (every tool on every real song, the planned repairs of the low findings, the ten end users with other songs; plan in \`docs/audits/2026-12-22/lanes.json\`, \`trials\`).`;
+const mark = `## State${nl}`;
+if (t.split(mark).length !== 2) throw new Error('no single State heading');
+t = t.replace(mark, () => mark + line + nl).replace(' The audit is not at its finish line (a complete round with nothing new): paused at 95 % weekly usage; round 9 can start after the reset of 2026-12-26 12:00.', '');
+fs.writeFileSync(p, t);

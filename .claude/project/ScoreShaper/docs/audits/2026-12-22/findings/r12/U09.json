@@ -1,0 +1,99 @@
+{
+  "id": "U09",
+  "round": "r12",
+  "checked": [
+    "Journey field twelfth of U09, on paper, with keys and a screen reader only, with the four songs at the places 40 (Accept-Love Child-11-20-2016.gp), 331 (Dream Theater - A Fortune In Lies (ver 2 by Jedimax01).gp5), 622 (Megadeth - My Last Words (ver 4 by MetalFrancis).gp5) and 913 (Revocation - Cradle Robber.gpx); once with everything going well, once with errors",
+    "Start page: Tab order, rail, the three cards, Browse, song count, problem texts, preset list with search, Get started list, help menu, tips",
+    "All settings: all twelve pages with their names, hints, greyed reasons and links, Reset to the preset, changing an editor key, closing the page",
+    "A run: Preview, Process, its progress and end messages, Stop, no songs found, full disk, failed and skipped songs, Run again, Delete results with Undo and with files that cannot be moved",
+    "Results table: names of song rows and part rows, opening and closing a song, sorting, chips, search, details strip, Now playing bar, menu of a row",
+    "Song check with Fix and Fix all, the library page with catalogue and unclear keys, Watch folder on and off, log window, About, shortcuts, support, licence and all question windows",
+    "The two Rhythm Guitar (Mustaine) tracks of song 622 and the two solo tracks of song 913 in track rules and file names: they are told apart",
+    "Songs without section marks with a split by sections: 384 of 1,162 songs, among them 40, 331 and 913; the program looks for sections itself, nothing is refused",
+    "Update notice: the program has none and never looks for a new version, so there is nothing to hear; not reported"
+  ],
+  "already_known": [
+    "R1-C17-001", "R1-C17-007", "R1-C17-010", "R1-C17-016", "R1-C18-001", "R1-C18-005", "R1-C18-006", "R1-C18-007", "R1-C18-008", "R1-C18-015",
+    "R1-U09-012", "R1-U09-016", "R1-U09-018", "R1-U09-019", "R1-U09-020", "R1-C02-012", "R2-B06-005", "R2-B18-006", "R2-U09-002", "R3-D10-003",
+    "R3-D11-004", "R3-D17-003", "R3-U02-003", "R3-U09-001", "R3-U09-004", "R4-U09-005", "R5-U02-001", "R5-U09-005", "R7-H16-002", "R7-H16-008",
+    "R7-U10-005", "R8-U09-001", "R9-K15-002", "R9-K15-003", "R9-K17-001", "R10-U09-003", "R10-U09-005"
+  ],
+  "not_checked": [
+    "Nothing was started: what Narrator or NVDA really says, in which order, and what is spoken twice was worked out from the names and events in the code only",
+    "Where Windows puts the keyboard after the preset list, a menu or a question window closes, when the program itself sets no focus",
+    "Whether the hidden link on the Split page is announced by name or only as an empty stop",
+    "Windows' own folder and file windows"
+  ],
+  "findings": [
+    {
+      "id": "R12-U09-001",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "On the Split page the Tab key stops at a link nobody can see, and Enter there switches the leaving-out of repeats off",
+      "problem": "The Split page has a line 'Repeated bars are left out (Repeats page). Keep every bar?' that shows only when whole songs are chosen. With the usual presets for practice parts the line is hidden, but its link still takes the Tab key. Somebody who works with the keyboard comes to a stop between the ways to split and the Sections settings where nothing is marked on the screen. Pressing Enter there turns 'Remove repeats' on another page off without a visible sign on this one, and the next run writes the repeated bars again.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:297 hides the TextBlock through WholeSongLeavesOutRepeats, and :299 holds the Hyperlink with KeepEveryBarCommand without a Focusable rule. The TextBlock stands directly in the panel of the page, so everything around it is visible. The authors met the same thing in the main window: src/GuitarProWizard.App/MainWindow.xaml:1147 says 'A link in a collapsed TextBlock still takes Tab', and :1148 therefore has Focusable=False (commit 0ef01cfc); the Split page did not get that. The command can always run: src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:188 (KeepEveryBar) sets DuplicateMode to Off without looking at WholeSongLeavesOutRepeats (:184). No test names KeepEveryBar or a Hyperlink.",
+      "how_to_see": "Choose a preset with practice parts, open All settings, page Split, and press Tab through the page: after the boxes of the split method there is one stop without a visible mark before 'Use section markers'. Enter there, then look at the page Repeats.",
+      "root_cause": "WPF leaves a link inside a collapsed TextBlock in the Tab order; the known answer was used in one place only.",
+      "fix": "In SettingsPage.xaml bind Focusable of the Hyperlink to Settings.WholeSongLeavesOutRepeats, the same value that shows the line. Test beside KeyShownTests, which already reads the XAML files: every Hyperlink inside a TextBlock that has its own Visibility must have a Focusable value.",
+      "open_task": null
+    },
+    {
+      "id": "R12-U09-002",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When Delete results could not move a single file, or was stopped at once, the screen reader is told the end of the old run again",
+      "problem": "After a run a blind user chooses Delete results. If every file is in use, or he presses Stop before the first group of files has gone, nothing is moved. The program then gives the screen reader the closing sentence of the run before, in the form '60 parts from 12 songs. Done 12. Failed 0.' That sounds as if songs had just been processed. After Stop this is all he hears; that nothing was moved is not said anywhere, also not on the screen.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml.cs:1117-1121 calls AnnounceRunEnd every time IsRunning becomes false. Delete results uses the same switch: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:479 sets it and :502 clears it (MoveResultsAsync). With Removed at 0 the old card text comes back (:491-495) and ShowCleanResult (:509) does not call ShowNoRunYet, so HasRun stays true, ShowCounts (:45) is true, and AnnounceRunEnd (src/GuitarProWizard.App/MainWindow.xaml.cs:1168-1180) sends card title, Done and Failed of the old run as ActionCompleted. Stopped before the first group: src/GuitarProWizard.Core/Export/OutputCleaner.cs:191-195 sets WasStopped and leaves NotMoved empty, so ShowCleanResult returns at src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:521-524 without any text. When at least one file went, HasRun is false and the old sentence is not sent.",
+      "how_to_see": "Process a few songs, open all their files in another program that locks them, then More, Delete results, and listen; or press Stop at once with many files.",
+      "root_cause": "One switch, IsRunning, means both a run and the moving of files, and the announcement does not ask which of the two ended.",
+      "fix": "In OnViewModelChanged call AnnounceRunEnd only when viewModel.IsMovingResults is false; it is still true at that moment, because MoveResultsAsync clears it after IsRunning. In ShowCleanResult, when nothing was moved and the user stopped it, show the notice 'You stopped it before anything was moved. All files are still in the save folder.', which is spoken like every notice. Test: put the choice of the text for a CleanResult into a small function in Core and check moved, partly moved, nothing moved and stopped at once; a short live check for the announcement.",
+      "open_task": null
+    },
+    {
+      "id": "R12-U09-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Watch folder started with a search or the Failed view still on says 'Waiting for new songs…' although songs were already processed",
+      "problem": "Somebody looks at the failed songs or has a word in the search box and then turns Watch folder on. The table is emptied, but the view and the search stay. New songs come in and are processed, the counter goes up to 'Done 3', and yet the table stays empty and keeps saying 'Waiting for new songs…'. The sentence is wrong, and nothing says that the search hides the songs. By ear it is worse, because an empty table with that sentence is all there is to find.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:97 (ShowEmptySession) clears the table, the counts and the notices, but neither ChosenChip nor ResultSearch. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:197 (ShowGettingStarted) shows the text over the table when FilterHidesEverything (:200) is true, and :388 (EmptyTableText) asks IsWatching first, so WaitingForSongsText (src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:23) wins over 'No song or part matches.' and 'No failed songs.'. The view stays on Failed after ShowFailedSongs (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:967-971). The planned fix of R1-C17-010 resets the view in PrepareForRun for a run the user starts and leaves the batches of the watch folder alone on purpose; it does not touch the start of watching or this sentence.",
+      "how_to_see": "Type 'Megadeth' into 'Find a song or part', then More, Watch folder, and copy 'Accept-Love Child-11-20-2016.gp' into the songs folder: Done 1, empty table, 'Waiting for new songs…'.",
+      "root_cause": "The start of watching has its own list of things to empty, and the sentence for watching does not ask whether rows are there.",
+      "fix": "Together with R1-C17-010 and R1-C17-007: the one method that empties the page also sets ChosenChip to All and ResultSearch to empty, and ShowEmptySession uses it; batches while watching still leave the view alone. In EmptyTableText ask FilterHidesEverything before IsWatching. Test: put the choice of the sentence into Core beside ResultFilter and check watching with no rows, watching with hidden rows, a search without a match and the Failed view without failed songs.",
+      "open_task": null
+    },
+    {
+      "id": "R12-U09-004",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Searching or filtering the results says nothing to a screen reader, not even when no song is left",
+      "problem": "A blind user presses Ctrl+F, types 'Mustaine' and hears only his own letters. Whether 40 songs are left, one or none he has to find out by going to the table. When nothing fits, the sentence 'No song or part matches.' appears in the middle of the empty table, but it is never spoken and Tab does not go there. The same goes for the Failed and Skipped views. A person who sees it has the answer after each letter.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:654 is the search box; src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:229 and :231 only call ApplyResultFilter. The sentences (:346-348, chosen at :391) go to a plain TextBlock at src/GuitarProWizard.App/MainWindow.xaml:933-935 without LiveText.Announces and without a LiveSetting. No text in the results card gives the number of rows left; the chips show the totals. src/GuitarProWizard.App/LiveText.cs:12 states that WPF announces nothing by itself. R1-C18-006 covers lines that are already marked to be spoken, and this one is not; R8-U09-001 is the same gap on the catalogue web page.",
+      "how_to_see": "With results on screen press Ctrl+F and type 'zzz' with Narrator on.",
+      "root_cause": "The text over the empty table was made as a picture for the eye and never joined the lines that are announced.",
+      "fix": "Give the TextBlock at MainWindow.xaml:933 app:LiveText.Announces=True. For the other case add one short line next to the search box, visible while a search or a view other than All is on, for example '3 of 12 songs', with the same mark, and set it only when the typing has paused for half a second, so not every letter speaks. Count song rows, not parts. Test: a small function in Core beside ResultFilter gives the line for no filter, one song, some and none.",
+      "open_task": null
+    },
+    {
+      "id": "R12-U09-005",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A row that says 'Done, check' does not say by ear what to check, and the details below the table give only their title",
+      "problem": "A blind user moves down the results and hears the name of the song, the number of parts and 'Done, check'. What is to be checked stands in the strip under the table. Tab goes there, but the screen reader is given only the name 'Details of the selected row' and not the text. He has to know that there is text inside and read it with the special reading keys of the screen reader, for every such row again. With 'Every 4 bars' and repeats kept whole, about 157 of the 1,162 songs can get such a note, because they hold a repeat longer than 4 bars; 'A Fortune In Lies' and 'My Last Words' are among them.",
+      "proof": "src/GuitarProWizard.App/ViewModels/ResultRow.cs:195 (RowName) and :198 (ToString) build the spoken name from the song, the parts or bars and the status word, never from Notes (:130). SectionText (:91) shows the notes in the row only for failed rows and for songs without parts. The notes go to the strip (Details, :182) at src/GuitarProWizard.App/MainWindow.xaml:1037-1052; its Tab stop is the ScrollViewer at :1041 with the fixed name 'Details of the selected row', and neither it nor the texts in it are announced or given as help text. The note of the example comes from src/GuitarProWizard.Core/Splitting/SplitRules.cs:117 (AddMovedCutNotes). Count: longest stretch between repeat signs over all 1,162 songs in the prepared song data: 296 songs have repeat signs, 157 a stretch over 4 bars; 331 and 622 have one of 8 bars.",
+      "how_to_see": "Split 'Megadeth - My Last Words (ver 4 by MetalFrancis).gp5' every 4 bars with 'Keep repeats whole' on, go to its row with the arrow keys and then press Tab to the strip, with Narrator on.",
+      "root_cause": "The strip was made reachable with Tab for scrolling, but its content was not joined to its name, and the row's name stops at the status word.",
+      "fix": "Give ResultRow a SpokenHelp text: the notes when the row is not failed and has notes, else empty; bind it to AutomationProperties.HelpText in the RowStyle beside the name (MainWindow.xaml:761), so the name stays short and the reason follows. Bind AutomationProperties.HelpText of the ScrollViewer at :1041 to all lines of SelectedDetails joined with full stops. Test: the joining of the detail lines as a small function in Core with notes, without notes and with several lines; a short live check with Narrator.",
+      "open_task": null
+    }
+  ]
+}

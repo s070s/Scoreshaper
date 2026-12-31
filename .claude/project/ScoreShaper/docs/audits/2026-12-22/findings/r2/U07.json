@@ -1,0 +1,98 @@
+{
+  "id": "U07",
+  "round": "r2",
+  "checked": [
+    "Start of the second week: open the song, show the roll, choose the track; which sound is ready at the first Record and at the first Play",
+    "Record in the roll and in the score: count-in, joining a song that plays already, start inside the song, repeats, cursor past the last note, a new empty song, Loop on",
+    "Keyboard unplugged during a take, two keyboards on, keyboard held by the music program, keyboard switched off in Settings",
+    "Timing offset and Tidy takes: sign of the offset against the guide, rounding to the grid, exact values kept",
+    "Take in the wrong track: undo, track moved while the take runs, Move to track, Copy to tracks, copy and paste in the roll",
+    "Changing between score and roll (F3) while a take runs, with and without MIDI keyboard entry on",
+    "Leaving the song, closing it or the app while a take runs",
+    "Velocity lane, velocity tools, Apply swing, Groove and swing, Humanize, Quantize, Chord to arpeggio on several tracks one after the other",
+    "Pitch curves: Point tool, Ramp note, Copy and paste a curve, bend presets, vibrato, tension curve, bend limit, remove bends",
+    "Mixer: volume, pan, mute and solo while playing, reset, and what the export takes over",
+    "Export as audio: master and each track in its own file, selected bars, metronome and count-in on, a file held open by the music program, stop, export while the song plays",
+    "MIDI out: Export selection MIDI and dragging parts (exact values, wheel, keyswitch, repeats)",
+    "MIDI back in: drop a .mid on the roll, Merge MIDI, into a guitar, a keyboard and a drum track, with drums on channel 10 and on channel 1",
+    "Long undo list: one step for each take, merge, lane gesture and tool; no limit on the number of steps"
+  ],
+  "already_known": [
+    "R2-B08-002",
+    "R2-B10-001",
+    "R1-U07-010",
+    "R1-C12-014",
+    "R1-C12-012",
+    "R1-U07-006",
+    "R1-C05-002",
+    "R2-B10-002",
+    "R2-B08-001",
+    "R1-C10-007",
+    "R2-B11-002",
+    "R1-C05-001"
+  ],
+  "not_checked": [
+    "How ScoreShaper and a music program share one MIDI keyboard on this Windows version (ScoreShaper opens every keyboard it finds at the start; whether that still blocks the other program needs a real keyboard)",
+    "Real delay of a MIDI keyboard and of the speakers against the Timing offset (needs a device)",
+    "How the exported stems and MIDI files load in Ableton Live, FL Studio, Reaper or Logic (no program was started)",
+    "The added audio file (backing track) was not walked in this round"
+  ],
+  "findings": [
+    {
+      "id": "R2-U07-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After switching between score and piano roll during a recording, Record starts a second recording, and played keys can end the first one",
+      "problem": "You press Record in the score and then show the piano roll with F3 to watch (or the other way round). The recording goes on, but the view you are in now does not know about it. The button in the roll says 'Record' instead of 'Stop'; pressing it to end the recording starts a second one, and when the song stops both are written, one over the other, as two undo steps. The guide says choosing Record again ends the take. If MIDI keyboard entry is on (it is remembered), it is worse: the next key you play is typed into the song as a note, that change stops the music and ends the recording, so the rest of what you play is not recorded. The guide promises that step entry is paused while a take runs.",
+      "proof": "There are two separate sessions: src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:29 (scoreTake) and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:28 (recording). Changing the view does not end or hand over a take: src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:49 (MusicView) only calls PianoRoll.Show, and both handlers go on feeding on purpose (src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:91-92, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:114-115). (1) Second take: src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:171 (ToggleScoreRecording) hands over to the roll before it looks at scoreTake at line 177; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:51 (ToggleRecording) looks only at its own session and calls StartRecording. The other way round line 177 looks only at scoreTake and calls StartScoreTake. src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRollRecording.cs:31 (PlayForRecording) joins the song that plays and does not ask whether a take runs. The menu's check mark does know both (src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:215), so the line is ticked while choosing it starts a second take. At the stop src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2496 (ShowPlayState) ends both, and each writes its own command. The button text comes from the roll's own flag: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:35. (2) Keys typed: src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:99 pauses entry only for scoreTake, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:122 only for the roll's take, and both read the same remembered switch. The entered note changes the song: src/GuitarProWizard.Core/Editing/EditorTransport.cs:552-555 (OnSongChanged) pauses and raises SongChanged, src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1424 answers with StopSound, and ShowPlayState ends the take. docs/manual/guide.md:528-531 promises 'choose Record again' and 'While a take runs, step entry is paused'. Tried to disprove: R1-VC13-002 is about keys played behind Settings or a tool window and its fix leaves this case as it is.",
+      "how_to_see": "Switch Note, MIDI keyboard off. In the score choose Play, Record, and after the count-in press F3: the button in the roll reads Record; press it, play, press Stop: Undo shows two takes. Then switch Note, MIDI keyboard on, choose Record in the score, press F3 and play one key: a note is typed and the recording is over.",
+      "root_cause": "The score and the piano roll each have their own recording session and ask only their own one whether a take runs.",
+      "fix": "Give the Editor one answer to 'is a take running' (scoreTake.IsRecording or PianoRoll.IsRecording) and use it in four places: ToggleScoreRecording and the roll's ToggleRecording end the running take first, whichever it is, instead of starting one; HandleScoreMidiEvent and HandleMidiEvent keep step entry off while either runs; RecordButtonText, the red dot and its tooltip follow it (the roll asks through its host). PlayForRecording refuses when a take runs already, as a guard. Put the small decision (end, start, hand over) into a Core function so it can be tested: a take of the score with the roll shown is ended by Record, a take of the roll with the score shown too, no second take starts, and step entry is off in both views while either take runs.",
+      "open_task": null
+    },
+    {
+      "id": "R2-U07-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "A drum clip from a music program cannot be dropped or merged into a drum track, because its drums are not on MIDI channel 10",
+      "problem": "Music programs usually write a drum clip as a MIDI file on channel 1, not on the drum channel 10. When you drag such a clip onto a drum track in the piano roll, or use Merge MIDI there, ScoreShaper answers 'This MIDI file has no drum notes for this drum track.' and adds nothing, although the file holds kick 36, snare 38 and hi-hat 42. There is no way round it in ScoreShaper: opened as a song the clip becomes a piano part, and Move to track does not offer drum tracks. So drums that went out to the music program and were changed there do not come back.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiImport.cs:49 (Add) takes only parts whose IsDrums equals the track's kind, and :50-53 refuses when there is none. IsDrums is true only for channel 10: src/GuitarProWizard.Core/Midi/MidiFileReader.cs:284 (KeyFor); the name of the track is not looked at. Both ways in use this: Merge at :42 and Drop at :45, called from src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:281 (AddMidiFile). Way round closed: src/GuitarProWizard.Core/Editing/RollTrackTools.cs:37 (SongChoices) leaves drum tracks out of Move to track and Copy to tracks, and a paste from a pitched track into a drum track is broken too (R2-B11-002). The rest of the import would work: on a drum staff a pitch is looked up in the kit as a General MIDI number (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:377), the same way a recorded key is. The test tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollInputTests.cs:437 holds the refusal, and docs/manual/guide.md:1852 says 'A drum track takes the drum notes of the file' without naming the channel; the owner's requirements FR-N21 and FR-N22 say nothing that forbids other channels. 'Likely' only because what each music program writes was not tried; the refusal itself is certain.",
+      "how_to_see": "Make a .mid file with notes 36, 38 and 42 on channel 1 (a drum clip exported from a music program). Open a song with a drum track, press F3 on that track, drop the file on the roll: only the refusal appears.",
+      "root_cause": "The import decides by the MIDI channel alone what a drum note is, also when the user has already said it by choosing a drum track.",
+      "fix": "In RollMidiImport.Add, on a drum track: take the parts on channel 10 when there are any, as now; when there are none, take the file's other parts (Drop: the first one with notes) and read their notes as General MIDI drum numbers. Other tracks keep the rule of today. A number the kit does not have is refused with the drum's name by LayoutPlanner, as for any other edit. Change the sentence NoDrumNotes to 'This MIDI file has no notes.' for a file without any, and say in the guide that a file without a drum channel is read as drum numbers. Tests in PianoRollInputTests: replace the drum half of Merge_OnASongWithNoNotesForThisKindOfTrack; notes 36 and 38 on channel 1 land on kick and snare by Merge and by Drop; a file with both channels gives a drum track only the channel 10 notes.",
+      "open_task": null
+    },
+    {
+      "id": "R2-U07-003",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When the music program holds the MIDI keyboard, Record says that no keyboard is on and tells you to plug it in",
+      "problem": "Your keyboard is plugged in and switched on in ScoreShaper, but the music program that is also open is using it. Record then says 'No MIDI keyboard is on. Plug one in and switch it on in Settings, MIDI input.' Both are done already. The true reason, 'In use by another program', stands only in Settings; the light in the roll and the message of MIDI keyboard entry give the same wrong advice.",
+      "proof": "Each place asks for a device that is on and has no problem, and gives one sentence for 'none is on' and for 'on, but it could not be opened': src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:67-69 (StartRecording) with the text at :20; src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:189-191 (StartScoreTake) with the text at :21, and :47-48 (MidiKeyboardEntry) with the text at :19; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:103-104 (ShowIdleMidiTip) with the text at :20. The device knows the reason: src/GuitarProWizard.Core/Playback/MidiInputDeviceList.cs:13 (Problem) and :26 (InUseSentence), set by src/GuitarProWizard.App/Sound/MidiInputHub.cs:194-199 (OpenProblem).",
+      "how_to_see": "Open a music program that uses the MIDI keyboard, then start ScoreShaper, open a song and press Record in the piano roll. Settings, MIDI input shows the keyboard as on with 'In use by another program'.",
+      "root_cause": "The four messages do not look at the problem that the device list already holds.",
+      "fix": "One function in Core (MidiInputDeviceList, for example WhyNoKeyboard) that gives the sentence: when a device is on but has a problem, 'The MIDI keyboard {name} is in use by another program. Close that program, then try again.' (or that Windows could not open it), else the sentence of today. Use it in the four places. Test in MidiInputTests: no device, a device that is off, a device that is on and in use.",
+      "open_task": null
+    },
+    {
+      "id": "R2-U07-004",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Groove and swing at 50 % does not make a swung part straight, although the guide and the window say so",
+      "problem": "The guide says about Groove and swing: '50 = straight, as in Apply swing', and Apply swing at 50 does take an earlier swing away. In Groove and swing 50 only means 'do not touch the swing'. If you swing the part at 66 and later run the tool again with 50, the window says that the notes get 50% swing, but the part goes on swinging, or the tool refuses with 'Nothing changes: the swing, accent and feel are all off'.",
+      "proof": "src/GuitarProWizard.Core/Editing/GrooveCommand.cs:53 (Apply) runs the swing only when the amount is above 50, so the earlier swing is never taken off; :73 is the refusal. Apply swing at 50 takes it off (src/GuitarProWizard.Core/Editing/SwingCommand.cs:109, docs/manual/guide.md:995-996). The promise is in docs/manual/guide.md:1986, and src/GuitarProWizard.Core/Editing/RollRhythmTools.cs:89 (PreviewGroove) says 'N notes get 50% swing'; the setting says '50 is straight.' (src/GuitarProWizard.Core/Editing/RollRhythmTools.cs:35). That 50 leaves the swing alone is useful, because 50 is the first value and a run for the accent alone must not take the swing away; so the words are wrong, not the tool. tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRhythmGraceTests.cs:213 tests 50 only on a part that was never swung.",
+      "how_to_see": "Eighth notes in the roll, Tools, Rhythm and timing, Groove and swing, 66, OK. Run it again with 50 and all else off: it refuses and the notes stay late.",
+      "root_cause": "In this tool 50 means 'off', and the texts copy the meaning it has in Apply swing.",
+      "fix": "Say what it does: the setting's explanation becomes '50 leaves the swing as it is.', PreviewGroove leaves the swing out of its sentence at 50, and the guide says that 50 leaves the timing as it is and Apply swing at 50 takes a swing away. Do it together with R1-C05-018. Test: a part swung at 66 keeps its swing when the tool runs with 50 and an accent, and the preview does not speak of swing.",
+      "open_task": null
+    }
+  ]
+}

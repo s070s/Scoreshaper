@@ -1,0 +1,86 @@
+{
+  "id": "U04",
+  "round": "r12",
+  "checked": [
+    "Journey field twelfth of U04, on paper, with the four songs at the places 637 (Megadeth - A Tout Le Monde.gp), 928 (Rhapsody - Warrior Of Ice.gp3), 57 (After The Burial - The Endless March.gpx) and 348 (Dream Theater - In The Presence Of Enemies Pt. 2.gp5)",
+    "Hand-over 1, ScoreShaper to Guitar Pro 8: open, edit, Save, Save as, Save a copy; what the .gp writer keeps of names, colours, layout, sounds, repeats, bends, lyrics, sections and tempos, and which question or notice stands before it",
+    "Hand-over 2, back from Guitar Pro 8: a friend's file put over the own file or beside it, Open, Recent, the lists of parts, track colours and pitch ranges kept beside the song",
+    "Hand-over 3, to and from MuseScore as MusicXML: Export, the notice, opening the file again",
+    "Hand-over 4, to and from Guitar Pro 5 (.gp5): the save window offers only .gp and .mid, so the friend with Guitar Pro 8 writes the .gp5; reading it back (names of 40 letters, ties, tempos, loudness)",
+    "Hand-over 5, taking over only the good bars: Compare, its list and links, Open in piano roll, copy and paste between two songs, the paste chooser",
+    "Finding the last of twelve files: files panel, Recent, find box, the tip with the path, Song check, Compare, the restore question",
+    "Counts over all 1,162 songs with own scripts: track names longer than 40 letters, tied notes whose first note is not found, 39 pairs of files of the same song compared as Compare does it (among them four songs that lie there both as .gp5 and as .gp made by Guitar Pro 8)"
+  ],
+  "already_known": [
+    "R1-VU04-001", "R5-F03-006", "R10-L13-002", "R8-U10-001", "R1-U10-008", "R2-U10-001", "R1-C09-014", "R1-C09-005", "R3-U02-001", "R3-D17-001",
+    "R2-U04-001", "R2-U04-002", "R2-U04-005", "R2-U04-006", "R2-U08-003", "R3-U03-004", "R4-U04-003", "R3-D18-006", "R4-E21-005", "R7-H16-005",
+    "R7-H18-002", "R7-H18-004", "R10-L14-002", "R5-U05-004", "R9-U04-001", "R7-U08-001", "R1-C09-004", "R1-C10-007", "R1-U04-001", "R1-U04-003",
+    "R1-C01-002", "R7-VH02-001", "R1-C04-004", "R1-C04-012", "R7-U04-004", "R10-L09-008", "R11-VU04-001", "R8-U03-002", "R7-H20-001",
+    "R1-C06-013", "R10-L08-001", "R11-M01-001", "R6-G03-001"
+  ],
+  "not_checked": [
+    "Nothing was started: the real Guitar Pro 8, Guitar Pro 5 and MuseScore were not used, so what they make of the files comes from the format, from alphaTab's reader and from the real song files",
+    "What Guitar Pro plays for a tied note whose first note is more than 8 bars before it or is missing altogether",
+    "How Guitar Pro 8 shortens a long track name in a .gp5 file; the field holds 40 bytes, so a name with letters of two bytes may be cut earlier",
+    "The look of the Compare window and its links on the screen",
+    "Whether the files panel shows a friend's file that arrives while the Editor is open; it looks again when the Editor is shown and after own saves and renames"
+  ],
+  "findings": [
+    {
+      "id": "R12-U04-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "In old Guitar Pro songs a note that is held for more than three bars is struck again at its end, mostly as a wrong open string",
+      "problem": "In a .gp3, .gp4 or .gp5 file a long held note can be written with its first note and a held note some bars later, without the pieces in between. Guitar Pro 8 fills the gap: the note rings on. ScoreShaper finds the first note only when it is at most three bars back. When it is further away, the held note becomes a new struck note, and its fret is what stands in the file, mostly 0. So an open string sounds that nobody wrote. Example: in 'Mors Principium Est - Parasites Of Paradise.gp5' the note on fret 2 rings from bar 119 to bar 127; ScoreShaper strikes the open string in bar 127, while the same song as a Guitar Pro 8 file still holds fret 2 there. It is wrong in the Editor, on the sheets, in MIDI files and in the parts of a run, and a save writes the wrong note into the .gp file for good. No message says so. In the 1,162 real songs 493 held notes in 169 songs lose their start like this (drums not counted). 226 of them, in 113 songs, are struck on another fret than the note they should hold. For 180 there is no note before them on that string at all; 157 of these are struck as an open string.",
+      "proof": "The song is read at src/GuitarProWizard.Core/Loading/ScoreReader.cs:107 (Import) by alphaTab, and none of the three repairs after it (:110-112) looks at ties. alphaTab: AlphaTab.Importer/Gp3To5Importer.cs:1177-1180 and :1195 (ReadNote) sets IsTieDestination and the fret of the file; AlphaTab.Model/Note.cs:1079-1109 (FindTieOrigin) searches back only while the bar index is at least the own one minus 3; :1162-1166 (Chain) then sets IsTieDestination to false and keeps the fret of the file. Real pairs of the same song: place 731 (.gp, version 8.1.3) holds string 5 fret 2 as a tied note on every beat from bar 119 to 127, place 732 (.gp5) has no note on that string from bar 120 to 126 and in bar 127 a note with fret 0; place 735 (.gp) holds string 3 fret 4 from bar 94 to 101, place 736 (.gp5) has fret 0 in bar 101. Counted with u04-r12-lost2.mjs and u04-r12-lost3.mjs; 152 of the 313 notes that have a note before them on the string stand at most 8 bars behind it.",
+      "how_to_see": "Open 'Mors Principium Est - Parasites Of Paradise.gp5', track Spur 1, bar 127: string 5 shows 0 and is struck. Open the .gp file of the same song: the 2 is held there. The same in 'Mors Principium Est - The Harmony Remains', Track 1, bar 101.",
+      "root_cause": "alphaTab gives up the search for the first note of a tie after three bars and turns the held note into a struck one without telling; ScoreShaper does not check this after reading.",
+      "fix": "alphaTab's reader class cannot be changed from outside and the finished song has lost the mark, so use the shared byte reader of old files that R7-H07-005 and R7-VH03-001 plan: it also hands over which notes are of kind 2 (tied). When its numbers of tracks, bars, beats and notes do not match the song, change nothing. In ScoreReader.Import, for every such string note that alphaTab made a struck note: take the last note on the same string in the same voice. When it is at most 8 bars back (the longest gap that a real pair of files proves), do what Guitar Pro 8 does: put a tied note with that string and fret into every beat and rest in between and tie the note itself, so that the song stays right after a save and an edit too. For a longer gap, or with no note before it, first look once in Guitar Pro what it plays (needs_live) and then follow that; until then only take the fret of the last note on the string when there is one. Drum tracks stay with R6-G03-001. Tests with small .gp5 bytes: a note tied over 5 bars without pieces in between is one held note with its own fret, also after an edit in the last bar and after save and reopen; the part of a run and the MIDI file strike it once; a tie within one bar is as before; bytes that do not match change nothing.",
+      "open_task": null
+    },
+    {
+      "id": "R12-U04-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Compare leaves out tracks with long names when one of the two songs is a Guitar Pro 5 file, because that format cuts names at 40 letters",
+      "problem": "A friend with Guitar Pro 5 gets the song as .gp5 and sends it back. That file has room for 40 letters per track name. ScoreShaper's Compare pairs tracks only when the names are equal, so every track with a longer name is not compared. With 'Megadeth - A Tout Le Monde' only 2 of the 7 tracks would be compared; the acoustic, lead and rhythm guitar, the bass and the drums stand as 'Only in the first song' and 'Only in the second song'. The user cannot see what the friend changed there, and may think that the tracks were replaced. 60 of the 201 .gp songs in the input folder have such names, on 232 tracks.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongCompare.cs:78 (Find) takes only a track for which :96 (SameName) says that the trimmed names are equal; the others go to TracksOnlyInFirst and TracksOnlyInSecond (:13-14). The old format: AlphaTab.Importer/Gp3To5Importer.cs:411 reads the track name from a field of 40 bytes. Counted with u04-r12-names.mjs and u04-r12-compare.mjs: the Megadeth song against itself with names cut to 40 letters gives 2 compared tracks, and 7 when cut names count as equal. No .gpx, .gp5, .gp4 or .gp3 song has a longer name.",
+      "how_to_see": "Save 'Megadeth - A Tout Le Monde.gp' from Guitar Pro 8 as .gp5. In the Editor, files panel, right-click the .gp file, Compare..., choose the .gp5 file: five tracks are named as standing in one song only.",
+      "root_cause": "The pairing knows only equal names and not the limit of the old format.",
+      "fix": "In SongCompare.Find add a second pass for the tracks that found no partner: two names also belong together when one of them is the beginning of the other and is 36 to 40 letters long (compared after trimming, any case; a little less than 40 because spaces at the end fall away and a letter such as an umlaut can take two bytes). Take them in track order, each track once. Equal names always go first. One named constant for the limit, with a comment that says why. Tests in SongCompareTests: a name of 63 letters and the same cut to 40 are compared; two long names with the same first 40 letters are paired in order; a short name such as 'Guitar' is not paired with 'Guitar 2'; an exact pair wins over a cut one.",
+      "open_task": null
+    },
+    {
+      "id": "R12-U04-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When a friend's new version is put in place of your song file and its tracks have another order, your track colours, parts and pitch ranges sit on the wrong tracks",
+      "problem": "Colours, parts and pitch ranges are not in the song file; ScoreShaper keeps them in lists of its own, under the place of the file and the number of the track. A friend adds a guitar at the top in Guitar Pro 8 and sends the file back, and you put it over your old file. When you open it, the colour of the bass is on the drums, the part 'Band' holds other tracks and prints them, and notes turn red because they are judged by the range of another track. No message says so. At the next save the wrong places are kept.",
+      "proof": "The entries hold only a track number: src/GuitarProWizard.Core/Editing/TrackColourStore.cs:96 (Track), src/GuitarProWizard.Core/Editing/TrackRangeStore.cs:97 (Track), src/GuitarProWizard.Core/Editing/PartStore.cs:101 (Tracks). They are found by the path alone: src/GuitarProWizard.Core/Editing/TrackColourStore.cs:62, src/GuitarProWizard.Core/Editing/TrackRangeStore.cs:63, src/GuitarProWizard.Core/Editing/PartStore.cs:64 (KeyOf). src/GuitarProWizard.Core/Editing/EditorScreen.cs:52-54 loads them at every open without asking whether the file is still the one they were made for, and src/GuitarProWizard.Core/Editing/SongSaver.cs:120-122 writes them again. The planned repairs R1-C09-014 (change not saved), R2-U10-001 (restore after a crash) and R1-C09-005 (rename) do not cover a file that was changed elsewhere.",
+      "how_to_see": "Give the bass of a song a colour and put it into a part, save, close. Move the bass to another place in Guitar Pro (or in a copy that you save over the file) and open the song in ScoreShaper again: colour and part are on the track that now has the old number.",
+      "root_cause": "The lists know a track only by its number, and nothing notices that the tracks of the file have changed.",
+      "fix": "Keep the track's name next to its number in the three lists (for parts a second list of names). One shared small method finds the track of an entry: the track with that number when its name is the same; else the only track of the song with that name; else none, and the entry is left out for this track. An old entry without a name works as today. Do it together with R1-C09-005, which changes the same classes. Tests for each list: a track added at the top, two tracks swapped and a track removed: every entry is on the track with its name or gone; two tracks with the same name whose place did not change keep their entries; an old list without names loads as before.",
+      "open_task": null
+    },
+    {
+      "id": "R12-U04-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Compare of two versions with the same file name does not say which is which: both names and both links of every difference read the same",
+      "problem": "The friend sends the song back under the same file name, and you keep it in another folder. Compare then says 'First song: Song.gp' and 'Second song: Song.gp', and each difference has two links with exactly the same text. You cannot tell which link opens your version and which the friend's, and so may copy the bar from the wrong one. A screen reader reads the same words twice.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs:29-30 (CompareAsync) takes only the file name of both paths; :37 writes them as first and second song, :73-74 as the end of the two links. The folder stands nowhere in the window.",
+      "how_to_see": "Put two versions of a song with the same file name into two folders, right-click one in the files panel, Compare..., choose the other.",
+      "root_cause": "The names are made without a look at whether they differ.",
+      "fix": "When the two file names are equal (any case), add the folder to both: 'Song.gp (Band)' and 'Song.gp (From Tom)'; when the last folder names are equal too, use the full folder path. Put the rule into a small method in Core, for example beside SongCompare. Tests: different names stay as they are; equal names in two folders get the folder; equal names in folders of the same name get the whole path.",
+      "open_task": null
+    }
+  ]
+}

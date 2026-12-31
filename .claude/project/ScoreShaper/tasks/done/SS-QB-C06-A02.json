@@ -1,0 +1,323 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C06-A02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.9237833505001,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T17:19:50Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "bf406acd",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:29Z",
+      "updated_at": "2026-12-24T18:06:47Z",
+      "completed_at": "2026-12-24T18:06:47Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "bf406acd"
+  },
+  "task": {
+    "title": "Fix R1-C06-003: The Kit map refuses OK on a normal drum track, even with nothing changed",
+    "objective": "R1-C06-003: In KitMap.Check compare with the list the window opened with: refuse a clash only when an added or edited row causes it, and let drums with different ids (92, 91 and the other styles) share their number. In KitMapWindowState.Commit test IsUnchanged first. Use the same rule in KitStore.Save. Add tests that build the track with AddTrackCommand(Drums): OK unchanged, rename one drum, Standard kit with a half-open hit, and a real clash that is still refused.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C06-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/DrumKitFixer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/KitMap.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/KitMapWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/KitMapWindowState.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HiHatStateCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RimShotCommand.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C06-003 (high, functional): Every new drum track, and every opened song without its own drum list, gets the full standard drum list. That list has several drums that share one number, such as open and half-open hi-hat. The Kit map refuses any list where two drums share a number, so OK, the preview on the staff and Save as my kit do not work until the person presses Standard kit or removes drums. Standard kit does not help either once the song uses a half-open hi-hat or a rim shot, which the app's own tools write. Fix: In KitMap.Check compare with the list the window opened with: refuse a clash only when an added or edited row causes it, and let drums with different ids (92, 91 and the other styles) share their number. In KitMapWindowState.Commit test IsUnchanged first. Use the same rule in KitStore.Save. Add tests that build the track with AddTrackCommand(Drums): OK unchanged, rename one drum, Standard kit with a half-open hit, and a real clash that is still refused."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C06-003: In KitMap.Check compare with the list the window opened with: refuse a clash only when an added or edited row causes it, and let drums with different ids (92, 91 and the other styles) share their number. In KitMapWindowState.Commit test IsUnchanged first. Use the same rule in KitStore.Save. Add tests that build the track with AddTrackCommand(Drums): OK unchanged, rename one drum, Standard kit with a half-open hit, and a real clash that is still refused."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-C06-003: The rule 'one number, one drum' (owner answer E2-0192, meant for a clash the person makes) is applied to a list the app itself supplies with several playing styles per number.",
+      "Proof R1-C06-003: src/GuitarProWizard.Core/Editing/TrackCommands.cs:134-137 (TrackLayout.NewTrack) and src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:45-59 (Fix) give the list through GiveStandardKit, :75. The same file's StandardDrumWithId comment says 'the half-open hi-hat is id 92, which plays 46 like the open one'. src/GuitarProWizard.Core/Editing/KitMap.cs:46-47 (KitMap.Read) turns every entry of the list into a row, and KitMap.Check in the same file refuses when two rows have one number: 'both use MIDI number ... Give one of them another number.' src/GuitarProWizard.App/KitMapWindow.xaml.cs:153-162 (OnOkClick) closes only when Problem is empty. src/GuitarProWizard.Core/Editing/KitMapWindowState.cs (Commit) tests Problem before IsUnchanged, and Show returns before showing anything. KitMap.Standard keeps every used drum outside the 18, so a used half-open hi-hat (46) clashes with Open hi-hat (46) again. src/GuitarProWizard.Core/Editing/HiHatStateCommand.cs and src/GuitarProWizard.Core/Editing/RimShotCommand.cs write exactly those drums. The tests use small songs whose list holds only the drums they play, so they never meet it.",
+      "Other findings named here: R4-E13-002 = task SS-QB-C06-B37 (Load kit in the Kit map does not find the song's open hi-hat and ride, so a saved kit cannot be used in most songs with these drums).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C06-003: (R7-VH05-001, the plan above alone would go wrong) words to add to the task (SS-QB-C06-A02): 'KitPiece gets the drum's id, KitMap.Read fills it, and kits.json keeps it as one more value per piece (\"id\"); a file without it is still read, and such a piece takes its number as id. Two pieces clash only when they have the same number and both are the plain drum of it (the id is the number too). Do not ask for \"same id and same number\" instead: alphaTab's own list holds two drums with id 83 and number 53, so the standard list would be refused again. Drums that stand in the track's list already with their number never clash with each other. A piece the user adds or gives another number gets that number as id, so it clashes with the plain drum that has it. SetKitMapCommand.Check, KitMapWindowState and KitStore.Save use this rule; KitStore.Read leaves a kit out only for a bad name, number or staff line, never for a clash, so a saved kit cannot get lost. KitMap.Made uses the piece's id for a new drum, and Load looks for the row with the same id and name first and then goes on as R4-E13-002 says.' Tests in KitSaveTests: a kit saved from a track of AddTrackCommand (Drums) is there with all pieces after the store is read again; it loads into another song and OK works, and half-open hits stay half open; an old kits.json without ids is read; two pieces the user gave one number are still refused.",
+      "R1-C06-003: Correction of the words on R7-VH05-001: only a piece that the user adds gets its number as its id. A drum of the list that gets another number keeps its id, as KitMap.Made does today, because Hi-hat state and Rim shot know their drums by the id (R11-U05-001). For the question whether two drums clash, a drum with a changed number counts as the plain drum of its new number, but the pairs 46 and 92 (open and half-open hi-hat) and 38 and 91 (snare and rim shot) may always share one number, also a changed one. Test: closed hi-hat on 22, open and half-open hi-hat both on 26, OK works, and the ids are still 42, 46 and 92 after a save."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R1-C06-003 no longer happens. How to see it: New song, Track menu, Add track, Drums. Open Track, Kit map, and press OK without a change: the window stays open and names two drums with one number. Then enter a hi-hat, use Hi-hat state until it is half open, open the Kit map, press Standard kit and OK: it is refused again. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~KitSaveTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

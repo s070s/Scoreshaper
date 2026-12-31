@@ -1,0 +1,343 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C17-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.7271366588627,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:14Z",
+      "updated_at": "2026-12-22T19:37:14Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R1-C13-008 + R3-D10-002: After \"Reset all settings\" the open Editor keeps the old view, and the Piano roll button does nothing at the first click",
+    "objective": "R1-C13-008: Give EditorViewModel a method SettingsReplaced that announces all properties, runs PianoRoll.Show(ShowsRoll) and ApplyPlaySettings, and call it from ResetAllSettings. Test: roll shown, reset, the roll is hidden. R3-D10-002: Extend the method SettingsReplaced planned in R1-C13-008: when a song is open it also runs ShowSavedView and one Redraw, and it sets toolRunner.ShowsChange again. No new way is needed. Test: a small Core check that every view choice of EditorSettings is one that ShowSavedView hands to EditorScreen, plus a short live look (Concert pitch on, reset, tick and notes agree).",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C13-008, R3-D10-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SettingsReset.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C13-008 (low, functional): Reset all settings says that every other choice goes back to a new install. With the piano roll on screen it stays there, and the first click on the Piano roll button only changes the button. Also the metronome, count-in and similar play choices keep working as before in the open song until you change one of them or open a song again. Fix: Give EditorViewModel a method SettingsReplaced that announces all properties, runs PianoRoll.Show(ShowsRoll) and ApplyPlaySettings, and call it from ResetAllSettings. Test: roll shown, reset, the roll is hidden."
+      },
+      {
+        "id": "FR-002",
+        "description": "R3-D10-002 (low, functional): A song is open with Concert pitch on. The user resets all settings. The View menu no longer has the tick at Concert pitch, but the score is still drawn at concert pitch, and a print now comes out at written pitch: screen and paper differ. The same holds for Colour voices, Edit one voice, Hide empty rests and Multi-bar rests. Hide empty staves, the zoom, Fit width and the page layout also stay as they were, and the switch 'show the change in the music' of the tool windows keeps its old state until the app is started again. The score is right again when the song is opened again. Fix: Extend the method SettingsReplaced planned in R1-C13-008: when a song is open it also runs ShowSavedView and one Redraw, and it sets toolRunner.ShowsChange again. No new way is needed. Test: a small Core check that every view choice of EditorSettings is one that ShowSavedView hands to EditorScreen, plus a short live look (Concert pitch on, reset, tick and notes agree)."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C13-008: Give EditorViewModel a method SettingsReplaced that announces all properties, runs PianoRoll.Show(ShowsRoll) and ApplyPlaySettings, and call it from ResetAllSettings. Test: roll shown, reset, the roll is hidden. R3-D10-002: Extend the method SettingsReplaced planned in R1-C13-008: when a song is open it also runs ShowSavedView and one Redraw, and it sets toolRunner.ShowsChange again. No new way is needed. Test: a small Core check that every view choice of EditorSettings is one that ShowSavedView hands to EditorScreen, plus a short live look (Concert pitch on, reset, tick and notes agree)."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Which plan counts: Build one call, the settings were replaced, that every part answers: the Editor, the rows of Get started and whether they are shown, the tips, and MIDI input with ShowChoice. The live check named in the older plan belongs to SS-QB-LIVE.",
+      "Root cause R1-C13-008: The Editor reads its settings live but is not told when the whole settings object is replaced.",
+      "Root cause R3-D10-002: The Editor copies saved view choices into the score only at opening; swapping the settings has no way to say 'copy them again'.",
+      "Proof R1-C13-008: src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:37 (ResetAllSettings) loads new settings; they hold a new Editor part (src/GuitarProWizard.Core/Settings/SettingsReset.cs:13) whose view is Score (src/GuitarProWizard.Core/Settings/WizardSettings.cs:439). Nothing tells EditorViewModel: its MusicView reads the new value but no change is announced, and switching to Score returns at once because the value is Score already (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:39). The play choices are handed to the player only when a song is shown (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1434) or a choice is changed (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2340). The question promises the full reset (src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:15).",
+      "Proof R3-D10-002: src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:37 (ResetAllSettings) swaps the settings; SettingsReset.Fresh gives a new Editor part (src/GuitarProWizard.Core/Settings/SettingsReset.cs:13). The score gets these choices only in ShowSavedView (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:540-553), which runs when a song is shown, or in the setter of each choice (for Concert pitch src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:504-520). The menu tick reads the new settings (src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:212), and so does the print (src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs:25) and the export (src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:39). The tool window's switch is read once, when the Editor is made (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:91). R1-C13-008 has the same start, but its fix announces the properties and refreshes only the piano roll and the play choices: an announcement does not change the drawn score, nor HideEmptyStaves, which is a value of its own (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:332). So these places would stay wrong after that fix.",
+      "The same fault, seen at another place (R1-C17-017); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: After \"Reset all settings\" the Get started list, the tips and the MIDI input page still show the old values. src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:35 (ResetAllSettings) loads new settings and then renews the preset list, the look, the Editor keys and the checks, nothing else. The rows of the list are only read at the start (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:131), and ShowGetStarted (src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs:24) and the tips (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:200) are not told either. The two recording choices tell the page only when the user moves them (src/GuitarProWizard.App/ViewModels/MidiInputViewModel.cs:60 and 78), and opening the page only looks for keyboards (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:477). The Editor's part of the same gap is R1-C13-008. Its older plan: In ResetAllSettings also call LoadGetStartedRows, raise the change of ShowGetStarted and of the tips, and give MidiInputViewModel a ShowChoice method like the Sound page has, called after a reset and when its page opens. Best done together with R1-C13-008 as one \"settings were replaced\" call that every part answers. Live check of the four places. Checker: True, and the same root cause and fix: ResetAllSettings (src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:22-46) names by hand who reads the settings again. The kept finding must also cover the rows of the Get started list, ShowGetStarted (src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs:24), the tips (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:200) and the recording offset and tidying of the MIDI input page (src/GuitarProWizard.App/ViewModels/MidiInputViewModel.cs:60 and :78).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C13-008: (R13-P09-004) After the reset call LoadGetStartedRows and announce ShowGetStarted, ShowDragHint, ShowDragTip, ShowEditorTip and ShowAudioTip; keep these lines in one small method beside LoadGetStartedRows in MainViewModel.RowMenu.cs, so that a later tip is added in one place."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R1-C13-008 no longer happens. How to see it: Open a song, show the piano roll, open All settings, choose Reset all settings, go back to the Editor and click Piano roll: the roll stays. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R3-D10-002 no longer happens. How to see it: Open a song with a transposing track, switch View > Concert pitch on, then All settings > Reset all settings. Back in the Editor the tick is gone and the notes have not moved. Open the song again: the notes move. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsResetTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

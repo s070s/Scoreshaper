@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+const older = process.argv[2];
+const p = 'ScoreShaper/HANDOFF.md';
+let t = fs.readFileSync(p, 'utf8');
+const nl = t.includes('\r\n') ? '\r\n' : '\n';
+const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const line = `- **2026-12-24 ${time} Audit round 15 done: 91 more confirmed issues (0 critical, 1 high, 13 medium, 77 low), 2,076 in all (14 critical, 147 high, 731 medium, 1,184 low); no app code changed.** New tasks: 27 parents with 81 subtasks \`SS-QB15-*\`, in the same order bands before SS-QB-SUITE; ${older} older tasks got words of round 15 or wait for a new one. The high one: after Insert, Delete, Join or Split bar the lines below still show the old bars, so deleted bars stay on the page and others stand there twice. This round asked the same questions of every list, box, key, job, limit and remembered value, followed the rarest things in the real songs, read 40 whole songs as a musician, walked the Demo and two PCs, read the joined findings, the new sentences and settings of the planned repairs and the repairs of round 14, and gave the ten end users new jobs with 40 other real songs. Fix tasks now: 1,675 (SS-QB, SS-QB5 to SS-QB15). Resume the fixes at SS-QB-FIRST-01. The audit is not at its finish line (a complete round with nothing new): round 16 runs (every special note through every tool, there and back, all at once or piece by piece, the same music moved, every option, every message, 40 more whole songs, the loudest files, the ten end users with new jobs; plan in \`docs/audits/2026-12-22/lanes.json\`, \`surveys\`).`;
+const mark = `## State${nl}`;
+if (t.split(mark).length !== 2) throw new Error('no single State heading');
+const before = t;
+t = t.replace(/ The audit is not at its finish line \(a complete round with nothing new\): round 15 runs \([^\n]*?`sweeps`\)\./, '');
+if (t === before) throw new Error('older sentence not found');
+t = t.replace(mark, () => mark + line + nl);
+fs.writeFileSync(p, t);

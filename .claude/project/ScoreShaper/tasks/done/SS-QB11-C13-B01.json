@@ -1,0 +1,324 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C13-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.500081819,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C09-A01",
+      "SS-QB7-C09-C01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T14:06:14Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "ac56306a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:21Z",
+      "updated_at": "2026-12-27T14:29:12Z",
+      "completed_at": "2026-12-27T14:29:12Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "ac56306a"
+  },
+  "task": {
+    "title": "Fix R11-U01-001: In the split view and the piano roll, Play jumps over the opening of a band song when the chosen track comes in later, and a click or a track…",
+    "objective": "R11-U01-001: 1. EditorPlayback.FirstNote stays a question about one track and gives the earliest beat with a note over all its voices and staves (as planned in SS-QB-C09-A01 and SS-QB7-C09-C01), with its voice and staff. In EditorTransport.StartPlace ask it of every track that will be heard and take the earliest by its start tick. 'Heard' is the list SilentChunks makes (hidden tracks when Mute hidden tracks is on, and screen.Mixer.SilentTracks()); take the track numbers before they are turned into MIDI channels. Move the start only when the start tick of the cursor's beat lies before that note, not by comparing bar and beat numbers of two tracks. The start time comes from the track, staff and voice of that note. When no track is heard, start at the cursor. 2. RestartIfPlaying in EditorViewModel calls Play with atCursor: true, so a click, a new track, solo or a changed setting goes on from the cursor. 3. In BeginPlay do not skip at all while a recording is added to the song (HasBackingAudio), because the recording may be heard before the first note. 4. Build it with SS-QB-C09-A01 and SS-QB7-C09-C01. docs/manual/guide.md:2013: 'In the roll, Play starts at the first note you can hear when the cursor is before it.' Tests in PianoRollPlaybackTests: track 1 from bar 3 and track 2 from bar 1, cursor in bar 1 on track 1: the start is 0; both from bar 3: the start is bar 3; track 1 soloed: bar 3; track 2 comes in on beat 3 of bar 1 in eighth notes while the cursor stands on beat 2 of track 1 in quarter notes: the start is beat 3; a restart with the cursor in bar 1 stays in bar 1; all tracks muted: starts at the cursor. The present tests with one track stay as they are.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-U01-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollPlaybackTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-U01-001 (medium, functional): The user opens Highway To Hell, switches on the piano roll or the split view to see the notes, and presses Play in bar 1. The famous guitar opening is not heard: the music starts in bar 10, 18 seconds later, because the first track is the singer and he starts there. The button's own hint says 'Play from the cursor'. A click in bar 3, or the button to the first bar, does not help: Play starts in bar 10 again. It also happens while the song plays: whoever picks the backing singers in bar 12 is thrown to bar 27. In the score view alone the same song plays from bar 1, so it looks as if the piano roll were broken. In 454 of the 1,162 real songs the first track, which is the chosen one after opening, comes in in a later bar, more than a second after the first note of the song; half of these lose 17 seconds or more, 147 lose 30 seconds or more, and 63 more than a minute. With any of the later tracks chosen, 1,046 songs are hit. Fix: 1. EditorPlayback.FirstNote stays a question about one track and gives the earliest beat with a note over all its voices and staves (as planned in SS-QB-C09-A01 and SS-QB7-C09-C01), with its voice and staff. In EditorTransport.StartPlace ask it of every track that will be heard and take the earliest by its start tick. 'Heard' is the list SilentChunks makes (hidden tracks when Mute hidden tracks is on, and screen.Mixer.SilentTracks()); take the track numbers before they are turned into MIDI channels. Move the start only when the start tick of the cursor's beat lies before that note, not by comparing bar and beat numbers of two tracks. The start time comes from the track, staff and voice of that note. When no track is heard, start at the cursor. 2. RestartIfPlaying in EditorViewModel calls Play with atCursor: true, so a click, a new track, solo or a changed setting goes on from the cursor. 3. In BeginPlay do not skip at all while a recording is added to the song (HasBackingAudio), because the recording may be heard before the first note. 4. Build it with SS-QB-C09-A01 and SS-QB7-C09-C01. docs/manual/guide.md:2013: 'In the roll, Play starts at the first note you can hear when the cursor is before it.' Tests in PianoRollPlaybackTests: track 1 from bar 3 and track 2 from bar 1, cursor in bar 1 on track 1: the start is 0; both from bar 3: the start is bar 3; track 1 soloed: bar 3; track 2 comes in on beat 3 of bar 1 in eighth notes while the cursor stands on beat 2 of track 1 in quarter notes: the start is beat 3; a restart with the cursor in bar 1 stays in bar 1; all tracks muted: starts at the cursor. The present tests with one track stay as they are."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-U01-001: 1. EditorPlayback.FirstNote stays a question about one track and gives the earliest beat with a note over all its voices and staves (as planned in SS-QB-C09-A01 and SS-QB7-C09-C01), with its voice and staff. In EditorTransport.StartPlace ask it of every track that will be heard and take the earliest by its start tick. 'Heard' is the list SilentChunks makes (hidden tracks when Mute hidden tracks is on, and screen.Mixer.SilentTracks()); take the track numbers before they are turned into MIDI channels. Move the start only when the start tick of the cursor's beat lies before that note, not by comparing bar and beat numbers of two tracks. The start time comes from the track, staff and voice of that note. When no track is heard, start at the cursor. 2. RestartIfPlaying in EditorViewModel calls Play with atCursor: true, so a click, a new track, solo or a changed setting goes on from the cursor. 3. In BeginPlay do not skip at all while a recording is added to the song (HasBackingAudio), because the recording may be heard before the first note. 4. Build it with SS-QB-C09-A01 and SS-QB7-C09-C01. docs/manual/guide.md:2013: 'In the roll, Play starts at the first note you can hear when the cursor is before it.' Tests in PianoRollPlaybackTests: track 1 from bar 3 and track 2 from bar 1, cursor in bar 1 on track 1: the start is 0; both from bar 3: the start is bar 3; track 1 soloed: bar 3; track 2 comes in on beat 3 of bar 1 in eighth notes while the cursor stands on beat 2 of track 1 in quarter notes: the start is beat 3; a restart with the cursor in bar 1 stays in bar 1; all tracks muted: starts at the cursor. The present tests with one track stay as they are."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C09-A01, SS-QB7-C09-C01: this fix stands on it.",
+      "(R11-M22-002) Pass atCursor: true in RestartIfPlaying, and in PlayFromNewPlace too when R5-F12-002 has made that method already. Do not wait for R5-F12-002.",
+      "Root cause R11-U01-001: The rule 'start at the first note' was made for a roll with one track, but it is asked of the chosen track while the whole band sounds, and it is applied again at every restart.",
+      "Proof R11-U01-001: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2453 (BeginPlay) calls Begin with fromFirstNote: ShowsRoll && !atCursor; ShowsRoll is true for the split view too (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:133). src/GuitarProWizard.Core/Editing/EditorTransport.cs:171 (Begin) takes the start from StartPlace, and :249-255 moves a cursor before playback.FirstNote(cursor.Track) to that note. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:238 (FirstNote) looks at the one track of the cursor. The sound that starts there is the whole band: SilentChunks (EditorTransport.cs:146-150) leaves out only muted, unsoloed and hidden tracks. After opening, the chosen track is the first one (EditorViewModel.cs:1459, ShowActiveTrack(0)). atCursor is true only for 'Play from bar' of the roll's ruler (EditorViewModel.PianoRoll.cs:248). While the song plays, RestartIfPlaying (EditorViewModel.cs:2458-2464) calls Play without atCursor, so the same jump follows a click in the score (:603), a new Active track (:1346), the bar and beat buttons (:2305), the arrow keys (:880), the overview strip (:680), Go to bar (:759) and a click on the roll's ruler (EditorViewModel.PianoRoll.cs:314). Values of song 6: first notes of its tracks in bars 10, 27, 64, 1, 25, 25 and 6; bar 10 is 17.6 s after the first note of the song, bar 27 is 52.5 s. Counted with the shared song reader over all songs. The requirement (FR-M21, line 1227 of the piano roll requirements in the handoffs repo) says only 'before the first note'; docs/manual/guide.md:2013 repeats it and does not say that it is the first note of one track. The hint of the button is at EditorViewModel.cs:2272 (PlayToolTip). The tests (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollPlaybackTests.cs:134-175) use a song with one track, where both readings are the same. Not the same as R7-H03-006: that one repairs which notes of the chosen track are seen, and this jump stays after its repair.",
+      "Settled (R11-U01-001): Where should Play start in the piano roll when the chosen track rests at the beginning but other tracks already play? -> At the first note that is heard, so only real silence is skipped (It keeps the wish behind FR-M21 (no waiting through silence) and never drops music that would sound.)",
+      "Other findings named here: R5-F12-002 = task SS-QB5-C13-C01 (While a selection plays, moving to another place stops the music with 'Select the notes to play first.', or starts the old stretch again); R7-H03-006 = task SS-QB7-C09-C01 (Play in the piano roll skips the opening of a track when only its left hand or a second voice plays there); R4-E22-002 = task SS-QB-C13-B20 (When you change a note while the piano roll plays a chosen stretch, playing leaves the stretch and runs on through the song).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R11-U01-001: (R12-N19-004; goes before the plan where the two differ) PlayAgainIfWasPlaying (EditorViewModel.PianoRoll.cs), which starts again after an edit, Undo and Redo while playing, goes on from the cursor too (atCursor: true). R4-E22-002 (SS-QB-C13-B20) stands earlier in the list and has put the choice of what plays again into a small method of EditorTransport: set it there; when that method is not there yet, set it in the call. Test in Core on that method: one soloed track from bar 10, playing in bar 3, a note drawn in bar 7, and Undo: both go on from the cursor in bar 3."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-U01-001 no longer happens. How to see it: Open 'AC_DC-Highway To Hell-03-12-2026.gp' from the input folder in the Editor, press F3 (piano roll) or choose the split view and press Play: the counter starts at bar 10. Press Stop, go back to the score alone and press Play: it starts at bar 1. In the split view choose the fourth track, play from bar 1, and pick 'Backing Vocals' as the active track in bar 12: the music goes on in bar 27. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollPlaybackTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

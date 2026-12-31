@@ -1,0 +1,35 @@
+{
+  "id": "U05",
+  "round": "r17",
+  "verdicts": {},
+  "extra": [
+    {
+      "id": "R17-VU05-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Transpose for a singer leaves many notes in the old key, and its message neither says that they now clash nor names the way that works",
+      "problem": "A singer needs the song two or three half steps lower. The band leader selects everything and uses Transpose. Every note that would fall below the lowest string stays where it is, so that the track plays in two keys at once. The message only says 'Skipped 756 beats with a note that cannot be played there' and names five places. It does not say that these beats keep their old notes, and it advises a smaller step, another octave or another track, which does not help a singer. The way that works is not named: tune the track lower and choose 'Keep the frets'. Over the 1,162 songs, two half steps down leave 830,900 of 4,508,598 beats behind (18 percent) in 1,154 songs, three half steps down 1,082,973 (24 percent) in 1,157 songs. In half of the songs more than 14 percent (at three half steps 20 percent) of all beats stay. For 428 and 404 songs the whole change is refused, mostly because of one bar that is too full; that is known.",
+      "proof": "src/GuitarProWizard.Core/Editing/RemapCommands.cs:260 (TransposeNotesCommand) uses the shared step of the remap tools; :115 gives the message of SkippedSentence (:225) and success, and the skipped beats are not touched. src/GuitarProWizard.Core/Editing/SkipRules.cs:206 ('with a note that cannot be played there') and :232 ('Choose a smaller step or another octave, or a track whose strings reach that pitch.') are the words for a tab staff without a playable place. Counted with the rules of the command, whole song, all tracks with pitch: at two half steps down 702,794 beats have no playable place, 109,834 are tied to a note that has none, 12,930 have a harmonic, 5,342 stand on a track without strings. In the walk of U05: song 1090 756 of 4,013 beats (1,872 at three half steps), song 219 146 of 3,273 (150), song 510 272 of 1,023 (285), song 801 461 of 3,923 (501). The way that works is there: src/GuitarProWizard.App/TuningWindow.xaml:40 ('Keep the frets'), docs/manual/guide.md:564 and :1164. docs/manual/guide.md:844-845 describes Transpose and says nothing of notes that stay. Known neighbours that do not cover it: R2-B15-008 (tied notes without a place), R4-U03-001 (the key signature stays), R2-U06-004 and R7-H11-002 (the refusal because of a full bar).",
+      "how_to_see": "Open Bullet For My Valentine (song 219 of the folder), select all, Transpose, Semitones -2. The message names skipped beats; play the song: these beats sound in the old key.",
+      "root_cause": "The sentence was written for a few notes that are out of reach, not for a whole track that is moved down below its lowest string.",
+      "fix": "In TransposeNotesCommand only, when beats without a playable place were left, add to the message: 'These beats keep their old notes and now sound in the old key. To play a whole track lower or higher, change its tuning in Details and choose Keep the frets.' The first part of the message, the numbers and the places stay. The other remap tools keep their words. Add the same two sentences to the line of Transpose in docs/manual/guide.md:844 and make the help again. Tests in the class of the Transpose tests: open low strings two half steps down give the message with the new sentences; a transpose in which only a tied note or a harmonic is left does not have them; a transpose that moves every beat has no message.",
+      "open_task": null
+    },
+    {
+      "id": "R17-VU05-002",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of shared MIDI channels does not reach songs with two drum tracks: a muted drum track still cuts the hits of the other one short",
+      "problem": "When two tracks share a MIDI channel and one of them is muted, the end of a note of the muted track also ends the same note of the track you hear. The kept repair gives every pitched track a channel of its own, and U05 therefore wrote no finding. But all drum tracks share the one drum channel by the rules of MIDI and go on doing so. Of the 25 songs with such cuts, 12 have them only between two drum tracks, 8 of these with a hit cut by half a beat or more, for example Slipknot - Duality and Linkin Park - In The End. Two more songs have more than 15 pitched tracks (17 and 19), where some channels stay shared. In the other 11 songs the kept repair takes the cause away. On a cymbal it can be heard; on most drum sounds hardly.",
+      "proof": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:547-570 (Send) leaves out the note-on of a silent track by its MIDI track (Chunk), but counts the sounding notes only by channel and key (:556, :561, :566): the note-off of the silent track finds the count of the other track's hit and ends it. src/GuitarProWizard.App/Sound/AudioRender.cs:77-101 (IsLeftOut) has the same count, so the files of Export as audio have it too. The task of R4-U07-001 (SS-QB-FIRST-11) numbers only pitched tracks; the task of R3-U05-001 (SS-QB-C12-B18) keeps the drum tracks on one channel and names volume and pan, not the ends of notes. Its line 'at 0 its notes are left out' makes one more case of a hit whose note-on is missing and whose note-off is sent. Counted with written lengths and a cut of more than a 1/64: places 246, 287, 352, 368, 369, 384, 591, 592, 593, 733, 734 and 981 have only pairs of drum tracks; 356 and 774 have more than 15 pitched tracks.",
+      "how_to_see": "A song with two drum tracks: the first strikes the crash as a whole note on beat 1, the second strikes the same crash as a 1/8 on beat 2. Mute the second and play: the crash of the first ends in the middle of beat 2.",
+      "root_cause": "The player and the audio export leave a note out by its track, but look for its end by channel and key.",
+      "fix": "ADD TO SS-QB-C12-B18 (R3-U05-001): 'The shared class also counts the sounding notes by MIDI track, on every channel and not only on the drum channel: a note-off is sent only when the note-on of the same track, channel and key was sent. So the note-off of a hit that was left out, because its track is silent, its volume is 0 or it came too late, never ends the hit of another drum track. PlaybackEngine.Send with SetSilentChunks and EndNote, and AudioRender.IsLeftOut with the ends at the end of the stretch, use this count. Tests, for the player and for AudioRender.MessagesOf: a whole-note crash in one drum track and a 1/8 crash on beat 2 in another, muted one: one note-off at the end of the whole note; the same with the second track at volume 0; both heard: two note-ons and two note-offs; a mute while a hit of the muted track sounds ends that hit only.'",
+      "open_task": null
+    }
+  ]
+}

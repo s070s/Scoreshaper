@@ -1,0 +1,353 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB18-C01-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.534785262,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C01-B14",
+      "SS-QB17-C01-B01",
+      "SS-QB5-C01-B01",
+      "SS-QB16-C08-A02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T07:12:25Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "16494d84",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T12:42:35Z",
+      "updated_at": "2026-12-27T07:39:06Z",
+      "completed_at": "2026-12-27T07:39:06Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "16494d84"
+  },
+  "task": {
+    "title": "Fix R18-X02-001 + R18-X02-002: Saving a MIDI song or a recorded take as Guitar Pro prints a stray 'f' at every held part of a soft note, and the old mark again…",
+    "objective": "R18-X02-001: In NotePerformanceRounding.Apply go through each voice of each staff in order, with one rule. (1) A beat with struck notes: when at least half of them have an exact velocity, the mark is the one nearest to the loudest struck note (its exact velocity, else the velocity of the mark; the steps for ghost notes, accents and hammer-ons are taken out as R16-T03-002 says); when fewer than half have one, the written mark stays. This part is there already from R7-VH15-001 and R16-T03-002. (2) A beat that has only held notes, a rest or an empty place takes the mark of the last beat before it in the voice that has notes, but only when the mark of that beat was chosen by this rounding; else it stays as it is, so songs with marks and no exact values are saved as today. A held note beside a struck one follows rule 1 of its beat. (3) All of it goes through SetDynamics, so Restore gives the open song back exactly, and beats of rule 2 are not counted in the warning. A run uses the same method (R5-F03-004). Build it after R7-VH15-001 and R17-VW22-001. Tests: velocity 40 held over a bar line and followed by 40 is saved as P, P, P; a tie of three parts; a rest between two soft notes has P; a held note next to a struck note has the mark of the struck note; a rest behind a beat whose written mark was kept stays as it is; a song without exact values gives the same bytes as before; after the save the open song has its old marks and values. R18-X02-002: Keep the rule that the exact velocity wins. In NotePerformanceRounding note before anything is changed at which beats DynamicCommand.MarkOf gives a written mark, and count afterwards those whose beat now has another loudness. Add one part to the warning of a save: '3 loudness marks of the song were replaced (bars 5, 9 and 17)', with the first three bars. Say in the guide at both places (Loudness, and What a Guitar Pro save keeps) that marks on notes with an exact velocity are replaced in a .gp file by the nearest mark of that velocity, and that Clear exact playback on these notes keeps the marks. No refusal. In a run the sentence belongs to the information of the song only and never makes it 'Done, check'. Build it after R18-X02-001. Tests: velocity 80 and pp give the warning with the bar; velocity 31 and pp give no such part; a MIDI song without marks gives the warning as today; a song with marks and no exact values gives no warning; a mark on a rest or held beat is not counted twice; after Clear exact playback the pp is in the file.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R18-X02-001, R18-X02-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiNoteValues.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/VelocityCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/VelocityCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DynamicCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DynamicsTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Stage2Marks.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R18-X02-001 (medium, functional): You open a MIDI file, or record, or use Decrease velocity or Humanize, and save the song as Guitar Pro. The loudness of each note becomes the nearest mark, as the guide says. But a note that is held over a bar line, or needs two written lengths, gets its mark only on its first part. The held part keeps the f that every MIDI song starts with. In a soft passage the page then reads p, f, p although nothing got louder. Rests keep the f too. So when you open the saved file and type a note on a rest, it is loud, and a loudness set with Dynamics… stops at the first rest or held part. Fix: In NotePerformanceRounding.Apply go through each voice of each staff in order, with one rule. (1) A beat with struck notes: when at least half of them have an exact velocity, the mark is the one nearest to the loudest struck note (its exact velocity, else the velocity of the mark; the steps for ghost notes, accents and hammer-ons are taken out as R16-T03-002 says); when fewer than half have one, the written mark stays. This part is there already from R7-VH15-001 and R16-T03-002. (2) A beat that has only held notes, a rest or an empty place takes the mark of the last beat before it in the voice that has notes, but only when the mark of that beat was chosen by this rounding; else it stays as it is, so songs with marks and no exact values are saved as today. A held note beside a struck one follows rule 1 of its beat. (3) All of it goes through SetDynamics, so Restore gives the open song back exactly, and beats of rule 2 are not counted in the warning. A run uses the same method (R5-F03-004). Build it after R7-VH15-001 and R17-VW22-001. Tests: velocity 40 held over a bar line and followed by 40 is saved as P, P, P; a tie of three parts; a rest between two soft notes has P; a held note next to a struck note has the mark of the struck note; a rest behind a beat whose written mark was kept stays as it is; a song without exact values gives the same bytes as before; after the save the open song has its old marks and values."
+      },
+      {
+        "id": "FR-002",
+        "description": "R18-X02-002 (medium, functional): You open a MIDI song or a recorded take and write your own marks for the player: pp at the verse, ff at the chorus. The page shows them, and the guide says that a note with an exact velocity only keeps its own loudness. When you save as Guitar Pro, every mark on a note with an exact velocity is thrown away and worked out anew from the velocity. Open the file again: your pp is gone and other marks stand there. The guide promises that nothing is saved when a mark would be lost. The warning only says 'velocity became dynamics (240 notes)', which sounds as if marks were added. Fix: Keep the rule that the exact velocity wins. In NotePerformanceRounding note before anything is changed at which beats DynamicCommand.MarkOf gives a written mark, and count afterwards those whose beat now has another loudness. Add one part to the warning of a save: '3 loudness marks of the song were replaced (bars 5, 9 and 17)', with the first three bars. Say in the guide at both places (Loudness, and What a Guitar Pro save keeps) that marks on notes with an exact velocity are replaced in a .gp file by the nearest mark of that velocity, and that Clear exact playback on these notes keeps the marks. No refusal. In a run the sentence belongs to the information of the song only and never makes it 'Done, check'. Build it after R18-X02-001. Tests: velocity 80 and pp give the warning with the bar; velocity 31 and pp give no such part; a MIDI song without marks gives the warning as today; a song with marks and no exact values gives no warning; a mark on a rest or held beat is not counted twice; after Clear exact playback the pp is in the file."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R18-X02-001: In NotePerformanceRounding.Apply go through each voice of each staff in order, with one rule. (1) A beat with struck notes: when at least half of them have an exact velocity, the mark is the one nearest to the loudest struck note (its exact velocity, else the velocity of the mark; the steps for ghost notes, accents and hammer-ons are taken out as R16-T03-002 says); when fewer than half have one, the written mark stays. This part is there already from R7-VH15-001 and R16-T03-002. (2) A beat that has only held notes, a rest or an empty place takes the mark of the last beat before it in the voice that has notes, but only when the mark of that beat was chosen by this rounding; else it stays as it is, so songs with marks and no exact values are saved as today. A held note beside a struck one follows rule 1 of its beat. (3) All of it goes through SetDynamics, so Restore gives the open song back exactly, and beats of rule 2 are not counted in the warning. A run uses the same method (R5-F03-004). Build it after R7-VH15-001 and R17-VW22-001. Tests: velocity 40 held over a bar line and followed by 40 is saved as P, P, P; a tie of three parts; a rest between two soft notes has P; a held note next to a struck note has the mark of the struck note; a rest behind a beat whose written mark was kept stays as it is; a song without exact values gives the same bytes as before; after the save the open song has its old marks and values. R18-X02-002: Keep the rule that the exact velocity wins. In NotePerformanceRounding note before anything is changed at which beats DynamicCommand.MarkOf gives a written mark, and count afterwards those whose beat now has another loudness. Add one part to the warning of a save: '3 loudness marks of the song were replaced (bars 5, 9 and 17)', with the first three bars. Say in the guide at both places (Loudness, and What a Guitar Pro save keeps) that marks on notes with an exact velocity are replaced in a .gp file by the nearest mark of that velocity, and that Clear exact playback on these notes keeps the marks. No refusal. In a run the sentence belongs to the information of the song only and never makes it 'Done, check'. Build it after R18-X02-001. Tests: velocity 80 and pp give the warning with the bar; velocity 31 and pp give no such part; a MIDI song without marks gives the warning as today; a song with marks and no exact values gives no warning; a mark on a rest or held beat is not counted twice; after Clear exact playback the pp is in the file."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB7-C01-B14, SS-QB17-C01-B01, SS-QB5-C01-B01, SS-QB16-C08-A02: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R18-X02-001: The rounding treats each beat alone and skips the beats whose notes carry no exact values, although their mark is compared with the changed one before them.",
+      "Root cause R18-X02-002: The marks for the save check are read after the rounding has already replaced them, and the warning does not know the difference between an added and a replaced mark.",
+      "Proof R18-X02-001: src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:15 and :34-36 (Attach) give the exact velocity only to the beat where the note starts, and no code in src/GuitarProWizard.Core/Midi writes a loudness mark, so all beats have alphaTab's F (Beat.cs:446). The velocity tools write only to the first note of a tie too (src/GuitarProWizard.Core/Editing/VelocityCommands.cs:33, VelocityNotes.Collect). At a Guitar Pro save src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:56-63 (Apply) handles only beats that have a note with exact values, and :111 (RoundBeat) sets the mark only there; the held part and the rests are left at F. alphaTab draws a mark at each beat that is not a rest and differs from the last such beat (DynamicsEffectInfo.cs:33 and :51-61); a held part is not a rest, so it counts. Worked through: a note with velocity 40 held over the bar line, then another note with 40: (40 - 15) / 16 = 1.56, rounded 2 = P. The beats are saved as P, F, P, and the page prints p, f, p. The check after the save (src/GuitarProWizard.Core/Editing/SongSaver.cs:76) reads the marks after this rounding, so it finds nothing. How often: 1,153 of the 1,162 real songs have held notes, 400,454 in all. tests/GuitarProWizard.Tests/Editing/VelocityCommandTests.cs:117 has no held note and no rest. Not covered by known repairs: R3-D03-007 is about notes drawn in the piano roll, R17-VW22-001 repairs only opened .gp3 to .gp5 files, R16-T02-001 changes how the loudness is read, R7-VH15-001 changes only beats with struck notes.",
+      "Proof R18-X02-002: src/GuitarProWizard.Core/Editing/DynamicCommand.cs:54-58 (Apply) sets the mark on the beats and leaves the exact values; the decision E3-0067 says 'The exact velocity wins; the mark is shown but does not override', and tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DynamicsTests.cs:113 (AnExactVelocity_WinsOverTheMark_WhichStaysOnTheBeat) holds that for the open song. At a Guitar Pro save src/GuitarProWizard.Core/Editing/SongSaver.cs:73 calls NotePerformanceRounding.Apply, and src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:111 (RoundBeat) writes the nearest mark over whatever stands on the beat. Only then SongSaver.cs:76 reads the marks for the check ('as rounded for the file, before Restore'), so src/GuitarProWizard.Core/Editing/Stage2Marks.cs:51 (LostSentence) compares the replaced marks with the file and finds no loss. NotePerformanceRounding.cs:263 (Describe) names only the number of notes. Worked through: a MIDI song whose notes have velocity 80, pp chosen at bar 5: the page shows pp and all beats from there have PP; (80 - 15) / 16 = 4.06 gives MF, so the file has mf at bar 5 and no pp. docs/manual/guide.md:471 (a note with an exact velocity keeps it), :1187 (velocity becomes the nearest dynamic) and :1198-1199 ('If the file would lose a mark, nothing is saved') do not say that a mark of your own is replaced. The test of a save with marks (Stage3DynamicsTests.cs:143) has no exact values. R7-VH15-001 keeps the mark only when fewer than half of the struck notes of a beat have an exact value; in a MIDI song all have one.",
+      "Settled (R18-X02-002): Your own loudness marks stand on notes that also have an exact loudness from a MIDI file. What should the Guitar Pro file keep? -> The exact loudness, as now, and the save says which of your marks were replaced (It follows the decision that the exact loudness wins, changes no file, and tells the person how to keep the marks. Keeping the marks would throw away every change made with the velocity tools in a song that has marks.)",
+      "Other findings named here: R16-T03-002 = task SS-QB16-C08-A02 (Decrease velocity makes ghost notes and the second note of a hammer-on louder, and Humanize and Randomize flatten ghost notes and accents); R7-VH15-001 = task SS-QB7-C01-B14 (Making one drum or one note of a chord softer makes the whole beat soft in the saved Guitar Pro file); R17-VW22-001 = task SS-QB17-C01-B01 (In most older Guitar Pro songs the rests are marked f: a note typed on a rest in a softer passage is suddenly loud, and a loudness set with Dynamics… stops at the next rest); R3-D03-007 = task SS-QB-C10-A11 (Notes drawn or moved in the piano roll can put a stray 'f' in the score of a song that is not loud); R16-T02-001 = task SS-QB16-C08-A01 (The held part of a soft note counts as loud: Select by criteria picks it, and Decrease velocity then makes the soft note softer still).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R18-X02-001 no longer happens. How to see it: Open a MIDI file with soft notes (velocity about 40) of which one is held over a bar line. Save it as .gp and open the .gp file: p under the note, f under its held part, p under the next note. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R18-X02-002 no longer happens. How to see it: Open a MIDI file with different velocities, choose a note in bar 5, Dynamics…, pp. Save as .gp and open that file: the pp is not there. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~VelocityCommandTests|FullyQualifiedName~Stage3DynamicsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

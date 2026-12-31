@@ -1,0 +1,41 @@
+{
+  "id": "F14",
+  "round": "r5",
+  "verdicts": {
+    "R5-F14-001": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:46 only announces the list; the box lets go, OnScaleNameChanged(null) puts the old name back, src/GuitarProWizard.Core/Editing/PaneHighlight.cs:72 finds no such scale and the marks vanish. The roll has the step and the sentence (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:51). R3-D18-005 and its fix touch the roll only. That the box is really empty is WPF behaviour, so 'likely' and the live check stay. The first half of the fix is enough; following a rename is optional."
+    },
+    "R5-F14-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Pitch/CustomScaleStore.cs:26 holds Custom, Song key and Off only, and src/GuitarProWizard.Core/Editing/PaneHighlight.cs:36 and :71 use 'Selected notes' as a word of the list and answer it first. No other scale list has a word that is missing (src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs:29 and RandomizeTool.cs:52 use known ones). The word came nine days after the check; no decision allows it. Low."
+    },
+    "R5-F14-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ToolDialog.Saved.cs:59, :75 and :90 look only at Names, which holds the built-in patterns (src/GuitarProWizard.Core/Editing/PatternLibraryStore.cs:47); the refusal comes afterwards at :57, :92 and :136. src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:67-71 is the same in the library window. Nothing is lost and the sentence is right, only late: low. No kept finding covers it."
+    },
+    "R5-F14-004": {
+      "verdict": "changed",
+      "fix": "Write all five settings into the four ready strums in BuiltInPatterns (direction, speed, let ring, rhythm, string order; Medium, 'Leave as it is' and an empty order where nothing is meant). Leave Resolve as it is: older own patterns without a newer setting must not change those rows. Do the same for the three ready arpeggios together with R3-D04-009: as soon as Velocity and Swing belong to a saved arpeggio, 'Up and down eighths', 'Travis picking' and 'Harp run' would leave them on the values of the pattern before. Test over every ready strum and arpeggio: it holds each key its tool saves (SettingKeys), and loading Folk strum after Bass-note strum gives the same values as loading it in a fresh window.",
+      "why": "True: src/GuitarProWizard.Core/Editing/BuiltInPatterns.cs:45 holds only the rhythm, and src/GuitarProWizard.Core/Editing/ToolLibrary.cs:57 writes only the settings the pattern has, so Slow and 6 5 4 3 2 1 stay. src/GuitarProWizard.Core/Editing/StrumTool.cs:55 says a saved strum holds the whole strum, so it is not meant. The ready arpeggios are right today (what they leave out is not shown or not saved), but the fix of R3-D04-009 would bring the same fault there, so the fix now names them."
+    },
+    "R5-F14-005": {
+      "verdict": "confirmed",
+      "why": "Followed with 'Band.gp': the name box and src/GuitarProWizard.Core/Editing/TemplateStore.cs:90 check the typed text, IsBuiltInName('Band.gp') is false, src/GuitarProWizard.Core/Editing/SongFiles.cs:114 takes the ending off and the file becomes Band.gp. src/GuitarProWizard.Core/Editing/SongTemplates.cs:81 then finds the ready Band first, and src/GuitarProWizard.App/NewSongWindow.xaml.cs:95 looks for 'Band.gp' and falls back to the first line. Save adds a second .gp. R4-E01-002 repairs only a name another saved template has, and R4-U04-004 is about Cancel, so it is new. Low: the template can be chosen by hand and renamed again."
+    },
+    "R5-F14-006": {
+      "verdict": "changed",
+      "fix": "Let SettingsStore repair both files: when LoadUserPresets gives a preset the name with '(saved)', it also tells the caller old and new name, and the start uses the new name for the chosen preset when the last settings had the old one. Write the new name into presets.json at that moment, once, so that a built-in Convert only chosen later is never taken for the old preset. Rename only that key in the JSON as it was read and leave every other entry as it stands: writing back the list LoadUserPresets returns would throw out presets this version could not read. When the file cannot be written, go on as today. Test: a folder as 2.8.0 left it opens with 'Convert only (saved)' chosen and the own values; a second start does the same; a folder where the built-in Convert only was chosen in 2.9.0 keeps it; an unreadable preset beside it is still in the file.",
+      "why": "True: src/GuitarProWizard.Core/Settings/SettingsStore.cs:92 renames only in memory for the list, Upgrade at :221 knows only the 1.2.2 names, and src/GuitarProWizard.App/ViewModels/MainViewModel.cs:130 and :382 select the built-in name while the own values stay loaded. Tag v2.8.0 has no Convert only, v2.9.0 has. Commit ff6d4a7c wanted clashing presets kept, not this. The page then says nothing is cut while a run cuts, but it needs exactly this name saved and chosen before the update, so low stays. R4-E20-003 is another way to a wrong name. The fix as proposed could drop unreadable presets, so it is narrowed."
+    },
+    "R5-F14-007": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs:274 and :302 ask an exact dictionary (src/GuitarProWizard.Core/Settings/SettingsStore.cs:85) and src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:247 compares exactly, so 'my riffs' is saved beside 'My riffs' without the question docs/manual/guide.md:736 promises. No test or decision asks for exact letters. R1-C18-013 and R2-B17-002 are other roots. Nothing is lost, so low; the fix rightly keeps files that hold both."
+    },
+    "R5-F14-008": {
+      "verdict": "confirmed",
+      "why": "The chain holds: src/GuitarProWizard.Core/Pitch/CustomScaleStore.cs:34 copies an exact dictionary into a SortedDictionary without capitals, which throws ArgumentException on the second name, outside the try of Read; src/GuitarProWizard.App/App.xaml.cs:60 makes the store before any window, and :118 shows 'The app could not start', then ends, at every start. The app can never write such a file: Save, Rename and Write work on the list without capitals since its first commit (702d729b), there is no import, and a synced folder makes a second file, it does not join two. So only an edit by hand of a file the guide does not even name (R1-C15-012) brings it. Way out: delete or repair the file; the message names only the log folder, but the log holds the double name and CustomScaleStore. Weighed upwards: 'cannot start with old settings' (critical) does not fit, no old settings do this; 'a crash that needs an unusual setup' (medium) comes near, but no normal user gets there, and hand edits of presets.json are low too (R1-C15-005). Unsure between two, so low. Not covered by R1-C08-004, whose fix does not speak of double names."
+    }
+  },
+  "extra": []
+}

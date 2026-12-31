@@ -1,0 +1,20 @@
+{
+ "id": "M10",
+ "round": "r11",
+ "verdicts": {
+  "R11-M10-001": {
+   "verdict": "confirmed",
+   "why": "True and new. The setting is Note.AccidentalMode: alphaTab's reader of Guitar Pro 6 to 8 files gives every note with a sign a forced sign, and KeySignatureCommand (src/GuitarProWizard.Core/Editing/BarCommands.cs:693-771) changes only the keys. Older files, MIDI files and notes typed in the Editor have no forced sign and follow the new key, until they are saved as .gp and opened again. The guide says nothing about it at Key signature. The batch run has no fault: src/GuitarProWizard.Core/Pitch/Repitcher.cs:185-192 clears the forced signs when note names change. Transpose in the Editor is R2-B15-006 (SS-QB-C03-B08) and R4-U03-001 (SS-QB-C05-C16), which clear only moved notes, so a key change alone stays uncovered; R10-L19-003 is about names in messages. My count: 283 songs in the new formats, 241 without a key signature, 83 of them fit a key with flats best (auditor 87, another rule for ties); 116,809 of 141,520 black-key notes hold a forced sharp. Medium holds: the common way to give such a song its key leaves a hard to read sheet, but the sound is right and Undo works. Build it right after R9-VK18-001 (SS-QB9-C07-B02) and with its naming function: once that repair writes true flats, own songs in keys with flats come back with forced flats too, and a later key change must loosen those as well; the fix does this, because a forced flat that gives the same name as the old key is set back."
+  },
+  "R11-M10-002": {
+   "verdict": "confirmed",
+   "why": "True. src/GuitarProWizard.Core/Editing/NewPart.cs:49-51 makes its copy with the plain writer, without EmptySpaceFile, so an emptied bar comes back with other beats and the search for the selected beats fails; Save, Export and the backups do use EmptySpaceFile (src/GuitarProWizard.Core/Editing/EditorExport.cs:263), and Export selection MIDI goes through the same copy (src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:64). Not covered by R5-F02-001 (SS-QB5-C06-B01, links and marks of notes that are not selected), R2-B05-001 (unused voices only) or R11-M03-001 (typing in whole-bar rests). Both halves of the fix are needed: empty beats that do not fill the bar exactly are not turned into rests by EmptySpaceFile. R7-H20-001 (SS-QB7-C09-B05) must come first, and R5-F02-001 changes the same lines, so make one change of the two. Without Delete it happens in one real song only (671 bars with several empty beats); low is right, because nothing is lost."
+  },
+  "R11-M10-003": {
+   "verdict": "duplicate",
+   "duplicate_of": "R9-VK18-001",
+   "why": "True, but only a correction of the planned repair of R9-VK18-001 (SS-QB9-C07-B02): same writer, same wrong names, same place to repair. alphaTab's file writer takes the letter from a fixed list with sharps and moves it only when the key's own sign was a sharp, so a note that comes back with a forced flat is written wrongly at the second save. My count over all songs: in keys with flats 5,257 of 5,735 notes with a fitting forced sign get a wrong name (6 songs), in other keys 839 notes in 23 songs. ADD TO SS-QB9-C07-B02 (R9-VK18-001): 'In place of Leave notes with a forced sign as they are: write step, sign and octave of every pitched note, also of those with a forced sign, in ConcertPitch and TransposedPitch from the one naming function; a forced sign that exists for the pitch decides the name (E flat with ForceFlat is E with b), one that does not exist for it falls back to the name the key gives. Tests saved, opened and saved again: E flat and B flat in keys with two and three flats, E sharp in F sharp major, a flat spelled by hand in C; step and sign together give the stored pitch after both saves. Build R11-M10-001 right after it, because notes then come back with a fixed flat that a new key must be able to loosen.'"
+  }
+ },
+ "extra": []
+}

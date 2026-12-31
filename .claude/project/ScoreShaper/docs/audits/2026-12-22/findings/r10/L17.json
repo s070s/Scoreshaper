@@ -1,0 +1,106 @@
+{
+  "id": "L17",
+  "round": "r10",
+  "checked": [
+    "Rebuilt in Node from the C# (rules10/audio-rules.mjs, audio-song.mjs, worked cases in check-audio.mjs): Pyin, PyinViterbi, BetaDistribution, YinDifference, OnsetDetector, BeatTracker, BeatThisTempo, Cqt, SpectrumNotes, OvertoneFilter, DrumOnsets, CrossCheck, ChordGrouper, NoteCutter, AudioTimeline and the song builder with grid, voices, tuning and tab",
+    "Single plucked notes from B0 to E6; runs in 8ths and 16ths at 60 to 174 BPM; repeated and stopped notes; files that begin with the sound, 5 to 100 ms after the start, or in the middle of a held note",
+    "Bends, slides, hammer-ons and vibrato of 1 to 12 semitones in 0 to 0.4 s; a power chord and two notes a semitone apart; silence, white and pink hiss, 50 and 60 Hz hum, a take at -60 dB and an overdriven one",
+    "Click tracks at 60, 90, 120, 174 and 240 BPM, 6/8, 7/8 and a drift from 100 to 130; every whole tempo from 40 to 300 through both tempo ways; 8,000 steady beat lists through the song's tempo marks; bars of 2, 5, 7, 9 and 12 beats; Half and Double with 0 to 3 beats before the first bar",
+    "Whole path to the finished song (bars, voices, tuning, tab) for one-line melodies, strums, a key struck twice and drum beats, with ideal notes in the place of the Basic Pitch model and beats on the 20 ms steps of the beat model",
+    "Right today and therefore not listed: a very quiet and an overdriven note keep their pitch, digital silence gives nothing, notes from E1 to E6 get their right pitch"
+  ],
+  "already_known": [
+    "R9-VK07-001 the short copy in front of a note after a rest (found again in 31 to 35 of 60 notes)",
+    "R1-C12-006 notes below low E of a bass",
+    "R3-D13-001 low bass notes never sure, with the low E that is not looked at",
+    "R4-E18-001 a sure note is moved and the note before is not shortened, second voice in one line",
+    "R4-E18-002 empty one-beat bar in front",
+    "R1-U08-004 Half with one or three beats before the first bar",
+    "R2-U08-001 one tempo by median, false tempo marks in steady fast songs",
+    "R4-U08-002 bars of 5 and 7 beats become 4/4 without a word",
+    "R5-U08-001 very close notes on one place of the grid",
+    "R4-E18-003 one wrong low note changes the tuning; see R10-L17-001, which says where such notes come from and why the planned count of three does not stop them",
+    "R5-U08-002 'the second check did not hear it'",
+    "R3-D13-003 and R3-D13-004 extra drum hits, also a snare and a hi-hat on a kick with a click",
+    "R1-U08-007 two tempos on the page in 6/8",
+    "R6-G11-003 no bends looked for in chords"
+  ],
+  "not_checked": [
+    "The two models (Basic Pitch, beat_this) were not run: ideal notes and beats stood in for them",
+    "No real recording was used, so how many extra low notes a real room, amplifier or phone gives is not measured; steady 50 Hz hum gives low G notes of its own, and the repair of R10-L17-001 does not take those away",
+    "The rebuilt rules were not compared with the output of the real add-on, only with its code and with the numbers in baseline.json",
+    "OnnxModel.cs, ModelFiles.cs and reading of sound files"
+  ],
+  "findings": [
+    {
+      "id": "R10-L17-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a recording of one instrument the soft hiss in the pauses becomes low notes, and they turn a normal guitar into an 8-string guitar tuned down",
+      "problem": "Every real recording has a little hiss when nobody plays. ScoreShaper hears notes in it: a very low E or F sharp, one to two for each second of pause, however soft the hiss is. A made guitar line of six bars with two bars of pause and hiss nobody would notice got 9 such notes beside 32 found in the playing. They stand as short low notes in the pauses and must be deleted by hand. Worse, the lowest note decides the tuning, so the tab came out for eight strings that are all tuned down, with other frets for every real note. Without these 9 notes the same line gives a normal six-string guitar.",
+      "proof": "src/GuitarProWizard.AudioAddon/Pyin.cs:208 (Pyin.AddNoTroughChance): when a moment holds no tone, the best of the bad matches still gets a chance of 0.01 (NoTroughProbability, :33), at one single pitch place. src/GuitarProWizard.AudioAddon/PyinViterbi.cs:72: 'no note' gets (1 - 0.01) shared over all 681 pitch places, that is 0.0015 for each. So a wrong match that stays at one place for a few moments beats 'no note'; in hiss this happens at the low end of the search, which starts at note 28 for every instrument (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:17). src/GuitarProWizard.AudioAddon/NoteCutter.cs:60 (NoteCutter.Cut) keeps every piece of 0.058 s or more; nothing there or in AudioAddonJob.FindSingleNotes looks at the loudness or at the chance. Rebuilt in Node and run on hiss alone: 14 to 16 notes in 8 s, all 28 or 30, at -66 dB and at -46 dB alike, because the method ignores loudness; also when only the last bit of a 16 bit file moves. The greatest chance inside each of these notes is exactly 0.010; for 26 pieces of really plucked notes, some of them very soft in loud hiss, it is 0.24 to 1.00. Song: guitar line 40 47 52 55 57 55 52 47 in eighths at 100 BPM, bars 1, 2, 4 and 5 of 6, hiss at -66 dB: 41 notes, 9 of them 28 or 30; src/GuitarProWizard.Core/Midi/TabPlanner.cs (ChooseTuning) gives 62 57 53 48 43 38 33 28, without the 9 it gives 64 59 55 50 45 40. The planned repair of R4-E18-003 (a few unsure low notes do not count, from three notes and 2 percent on they do) does not stop this: here they are 9 notes and 22 percent. The tests know only digital silence, which is truly zero (tests/GuitarProWizard.Tests/Audio/NoteCutterTests.cs:105, Silence_GivesNoNotes), and the project's test recordings come from a sound bank without hiss (the audio research in the plan folder says so).",
+      "how_to_see": "Record a guitar line with a few bars of pause through a microphone, or add soft hiss to a clean recording. Audio, One instrument, Guitar, Find the notes, Check the notes: short low notes stand in the pauses and the tab has eight strings.",
+      "root_cause": "The finder's emergency chance for 'no tone found' is treated like a tone that was found.",
+      "fix": "Let PitchTrack also carry the voiced chance of each frame (PyinFrame has it already). In NoteCutter.Cut leave out a piece in which no frame has a chance above Pyin.NoTroughProbability (made public or internal). Judge the whole piece and not single frames, so that real notes are not cut into parts. The decision AU-0270 (no special detector for files that are not music) stays as it is. Build it before R4-E18-003, whose count of three low notes is right only without these notes. Tests: 8 s of hiss at two levels gives no note; plucked notes with rests and hiss keep all their notes; the guitar line above gives standard tuning. Run the accuracy gate once: its numbers must not get worse.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L17-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a 6/8 recording of chords a normal strum is written as two chords, a very short one and then the rest",
+      "problem": "When a guitarist strums, the strings start a little one after the other. ScoreShaper puts notes together that start within one 32nd note, at most 80 thousandths of a second. In 6/8 it counts eighth notes as beats but works the time out as if they were quarter notes, so it allows only half as much. A strum of 60 thousandths of a second at 90 quarter notes per minute is one chord in 4/4 and in 3/4, but two in 6/8: the low strings as a 32nd note, then the high strings. Nearly every bar of such a song is wrong and must be repaired by hand. The faster the song, the sooner it happens: at 120 a strum of 40 thousandths is enough.",
+      "proof": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:115 (AudioAddonJob.Run) hands over tempo.Tempos.Found.BeatsPerMinute, the number of beats found. In 6/8 a beat is an eighth note (src/GuitarProWizard.AudioAddon/BeatThisTempo.cs:137 gives the unit 8, src/GuitarProWizard.Core/Audio/AudioTimeline.cs:73 makes a beat half a quarter note, docs/manual/guide.md:2112 says the same). src/GuitarProWizard.AudioAddon/ChordGrouper.cs:40-41 (ChordGrouper.WindowSeconds) divides 60 by this number, calls it a beat and takes an eighth of it (RhythmGrid.StraightStep / BarLayout.StepsPerQuarter = 3 / 24), which is a 32nd note only when the beat is a quarter note. At 90 quarter notes the number is 180: 60 / 180 / 8 = 0.042 s instead of 0.080 s. src/GuitarProWizard.AudioAddon/ChordGrouper.cs:132 (StartTogether) then begins a new chord with the first string later than that, and :159 (EndTogether) ends the first part where the second starts. Rebuilt and run: six strings 12 ms apart, four strums: 8 chords in 6/8 (E2 B2 E3 G3 as a 32nd, then B3 E4), 4 chords when the same music is counted in quarter notes. The same number sets how long a note must be to count as held (:53), which is halved too. Only the tests' own numbers are used in tests/GuitarProWizard.Tests/Audio/ChordGrouperTests.cs; none knows a time signature. R1-U08-007 is about the tempo shown on the page, not about this.",
+      "how_to_see": "Bring in a recording of strummed chords in 6/8 (about 180 eighth notes per minute) as Chords, Guitar. In the Editor many strums begin with a 32nd note of the low strings, followed by the high strings.",
+      "root_cause": "The chord step wants quarter notes per minute and gets beats per minute, which differ in 6/8.",
+      "fix": "In AudioAddonJob.Run hand over quarter notes per minute: the beats per minute times 4 divided by the unit of the time signature found (tempo.TimeSignatureUnit). Name the parameter of ChordGrouper.Group and WindowSeconds quartersPerMinute. No change for 4/4 and 3/4. Tests: a strum of 60 ms at 180 eighth notes in 6/8 gives one chord, the same strum at 90 in 4/4 as now; put the conversion in a small function so that it can be tested without the model. The accuracy numbers do not change unless a test recording is found as 6/8.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L17-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A drum recording that begins right on the first beat loses its first kick, snare or hi-hat",
+      "problem": "Drum loops and files exported from a music program begin exactly with the first hit. ScoreShaper finds a hit by looking for a jump in loudness, and at the very start of a file there is nothing before the hit to compare it with. So all drums of the first beat are missing in the song, always, and nothing says so. The page says that a drum song can go into runs straight away, so the hole goes along. A hit that comes 0.05 seconds after the start or later is found.",
+      "proof": "src/GuitarProWizard.AudioAddon/DrumOnsets.cs:39 (DrumOnsets.Transcribe) takes the rise from OnsetDetector.SpectralFlux. src/GuitarProWizard.AudioAddon/OnsetDetector.cs:70-83 (SpectralFlux) leaves the first places at 0 (with the drum step of 256 samples: 1 + 2048 / 512 = 5 places) and compares picture n with picture n - 1. The first picture is centred on second 0 and is 2048 samples wide (:144), so it already holds the first 46 ms of sound: a hit there is no rise. Rebuilt and run with 8 kicks and hi-hats 0.5 s apart: first hit at 0, 0.01, 0.02 and 0.03 s into the file: no kick and no hi-hat found for it, the 7 later kicks all found; at 0.046 and 0.06 s it is found. The song of a kick on every beat from second 0 is '4/4: rest, kick, kick, kick'. Every test puts 0.5 s of silence in front (tests/GuitarProWizard.Tests/Audio/DrumOnsetsTests.cs:13, LeadSeconds). One instrument keeps its first note, because pYIN needs no jump; that note only stays 'to check'. R4-E18-002 is about the extra bar in front of such a file.",
+      "how_to_see": "Export a drum loop from a music program so that it starts on beat 1, bring it in as Drums and open the song: the first beat is a rest.",
+      "root_cause": "A rise in loudness is looked for, and the start of the file has nothing before it.",
+      "fix": "In DrumOnsets.Transcribe work on the samples with 0.1 s of silence in front, take the 0.1 s off every start again and use 0 when it gets below 0. In the script this finds the first kick at 0.004 s (played at 0), 0.016 s (0.010) and 0.039 s (0.030), and the later ones as before. Do not change OnsetDetector itself, because the single-note numbers were measured with it. Tests: the three bursts at second 0 and at 0.02 s are found at the start; the tests with silence in front stay green; digital silence still gives nothing. Run the drum accuracy case once.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L17-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A note after a slide or a quick bend is not marked as such, and can even be counted as sure, although the guide says it is always unsure",
+      "problem": "The guide promises that a note after a bend or a slide is always to be checked, and it was decided so. ScoreShaper notices only slow bends of one or two half steps. Slides of a fourth or a fifth are never noticed, and a whole-step bend done in a tenth of a second is not either. Such a note is then unsure without the right reason, and when the slide is very quick it can count as sure. The user does not look at it and does not learn that a slide belongs there.",
+      "proof": "src/GuitarProWizard.AudioAddon/NoteCutter.cs:51-55 (NoteCutter.Cut) compares each piece with the piece right before it, also when that one is far too short to be a note. In a glide the piece before is a half step on the way, so :54 counts only frames between two neighbouring half steps, two or three in a quick glide, and 4 are needed (:25). The comment at :42-45 promises the opposite ('even when a too short piece lies between them'). Rebuilt and run, four start notes each: whole step in 0.06 and 0.1 s: 0 of 4 marked, in 0.15 s 2 of 4, from 0.2 s on all; five and seven half steps in 0.06 to 0.3 s: 0 of 20 each. With an ideal third check the note after a slide of five half steps in 0.06 s was sure in 4 of 4 cases, after a whole step in 0.06 s in 3 of 4 (src/GuitarProWizard.AudioAddon/CrossCheck.cs:41 holds back only marked notes). tests/GuitarProWizard.Tests/Audio/NoteCutterTests.cs:88 tests only a whole step over 0.3 s. The rule is the decision AU-0192, the promise docs/manual/guide.md:2137. R6-G11-003 is about chords and piano only.",
+      "how_to_see": "Record single notes with quick slides over five frets and look at the notes to check: none says that it follows a bend or slide.",
+      "root_cause": "The start of the glide is forgotten as soon as a piece too short for a note comes between.",
+      "fix": "In NoteCutter.Cut keep today's test and add one more: remember the last piece that was long enough to be a note, as long as the pieces follow each other without a gap, and mark the new note also when at least 7 frames since the start of that piece lie clearly between the two pitches. In the script clean jumps gave at most 5 such frames and slides of five or seven half steps in up to 0.15 s 8 to 15. (In slower slides a step on the way can be long enough to be a note itself; it is then the note after it that is compared, and a few stay unmarked.) A whole step quicker than 0.15 s cannot be told safely from a hammer-on, so say in the guide: 'A note that follows a slow bend or a slide is always unsure; a very quick one can look like a hammer-on.' Use this sentence together with the one of R6-G11-003. Tests: slides of five and seven half steps up and down in 0.06, 0.1 and 0.15 s are marked; jumps of one to five half steps are not; the present glide tests stay green.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L17-005",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The rule which check names the other pitch says the opposite of what the code does when both heard something at the same moment",
+      "problem": "When a note is unsure, the side panel says which other pitch was heard. The description in the code says that the spectrum check wins when both checks heard something at the same distance. In fact the last one, Basic Pitch, wins. Both measure time in the same small steps, so equal distances are common. Whoever changes this place later relies on a wrong description.",
+      "proof": "src/GuitarProWizard.AudioAddon/CrossCheck.cs:89 (comment of HeardAs) says '(the spectrum method wins a tie)'. The ways are asked in the order spectrum, Basic Pitch (:32), and :105 takes a new one when its distance is smaller or equal, so at equal distance the later one replaces the first. All starts are whole steps of 256 samples (NoteCutter.HopLength, OnsetDetector's 512, BasicPitchInput.FrameToSeconds at src/GuitarProWizard.AudioAddon/BasicPitchInput.cs:49). Rebuilt and run: main note 64 at 1.00 s, spectrum 52 at 1.00 s, Basic Pitch 76 at 1.00 s gives 76. tests/GuitarProWizard.Tests/Audio/CrossCheckTests.cs:36 tests only the closest start, no tie.",
+      "how_to_see": "Read the comment and the comparison in CrossCheck.HeardAs, or add the case above as a test.",
+      "root_cause": "Smaller-or-equal was needed so that a start exactly at the edge of the window counts, and it also turned the rule for ties round.",
+      "fix": "Keep what the program does, because Basic Pitch hears low notes better (R3-D13-001), and correct the comment: 'at the same distance the last way asked wins, Basic Pitch for single notes'. Add one test for the tie.",
+      "open_task": null
+    }
+  ]
+}

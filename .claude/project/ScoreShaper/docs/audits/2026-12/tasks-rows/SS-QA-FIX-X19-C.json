@@ -1,0 +1,205 @@
+[
+ {
+  "id": "SS-QA-FIX-X19-C1",
+  "title": "Fix 4 ai-feel findings: QA-X19-007, QA-X19-010, QA-X19-011, QA-X19-013",
+  "objective": "QA-X19-007: One frame for every small window: content with 24-px padding and a footer band with the buttons at the right (MinWidth 90, main button first, Cancel or Close last); one field-label style (plain 14 px above the field, as in the tool dialogs); a title that names the task; a verb on the tool dialogs' main button where the tool has one (\"Transpose\"), else OK. Move My scales' Rename and Delete next to its list. QA-X19-010: Give every menu the IconContextMenu style; collapse the icon column in a menu where no line has an icon (a trigger on the ContextMenu), and keep icons in the short menus; make both More buttons the same \"...\" IconButton with the tooltip \"More actions\". QA-X19-011: Keep one style per part in App.xaml and use it everywhere: StepBadge for the Audio stages and the Get started list too (tick in TextOnAccentFillColorPrimaryBrush); one choice card for Settings and Audio; one chip style with a filter variant; one selected-item marker for the rail and the settings list. QA-X19-013: Use the KeyCap style in the Shortcuts window and in the roll's help list. Make Piano roll help open the Shortcuts window filtered to the Piano roll group, with the mouse moves added there, instead of a second list.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X19-007, QA-X19-010, QA-X19-011, QA-X19-013)",
+  "fr": [
+   "QA-X19-007 (low, ai-feel): Questions and messages have one look: a white band with an 18-px heading, a grey band below with the buttons stretched across the whole width, the title \"ScoreShaper\", 540 px wide. Tool dialogs have another: 400 px, plain labels above the fields, OK and Cancel at the right, no heading. New song, Add track, Tuning and Save as preset use bold headings as field labels, 360 px, with the buttons at the right. My scales puts Save, Rename, Delete and Close in one row of 80-px buttons, 420 px. Details, Shortcuts and the text pages have a 20-px heading inside and margins of 16 or 24. The tool dialogs say OK where every other window names the action (Create, Add, Apply, Save). Each window works, but side by side they look made at different times. Low, because nothing is blocked. Fix: One frame for every small window: content with 24-px padding and a footer band with the buttons at the right (MinWidth 90, main button first, Cancel or Close last); one field-label style (plain 14 px above the field, as in the tool dialogs); a title that names the task; a verb on the tool dialogs' main button where the tool has one (\"Transpose\"), else OK. Move My scales' Rename and Delete next to its list.",
+   "QA-X19-010 (low, ai-feel): The Editor's menu bar, its right-click menus and the roll's menus use the app's own menu look with an empty icon column on every line. The files panel menu, the Editor's More menu and the results row menu use the same look with icons. The Help menu, the Start area's More menu and the Save preset menu use the plain Windows look. The Start area's More is a word button with a down arrow; the Editor's is a \"...\" icon button whose tooltip only says \"More\" (QA-L08-031). The mix of '…' and '...' inside menus was reported in QA-L08-005 and QA-L14-024. Fix: Give every menu the IconContextMenu style; collapse the icon column in a menu where no line has an icon (a trigger on the ContextMenu), and keep icons in the short menus; make both More buttons the same \"...\" IconButton with the tooltip \"More actions\".",
+   "QA-X19-011 (low, ai-feel): Numbered steps are drawn three ways: the Start step circles (28 px, solid green with a white tick when done), the Audio stages (24 px, pale green with a green tick) and the Get started list (18 px, with a tick in fixed white instead of the theme's colour). Pick-one cards are drawn twice, as the Settings radio rows and the Audio choice cards, with different circles and hover (QA-L15-013). Round chips come in three styles (QA-L03-009). The rail and the All settings page list mark the chosen item with different bars and fills. The same setting is a tick box in step 1 (Include subfolders) and a switch in All settings. None of this breaks anything, but each repeat is a place where the app looks assembled rather than designed once. Fix: Keep one style per part in App.xaml and use it everywhere: StepBadge for the Audio stages and the Get started list too (tick in TextOnAccentFillColorPrimaryBrush); one choice card for Settings and Audio; one chip style with a filter variant; one selected-item marker for the rail and the settings list.",
+   "QA-X19-013 (low, ai-feel): The Shortcuts window draws its own key caps in code, while App.xaml has a KeyCap style made for it that nothing uses. Menus show the key in grey at the right; tooltips add it in brackets (\"Start (Ctrl+1)\"); the check bar shows it as small text inside the button; the roll's tools show a 9-px letter in the corner. The piano roll also has its own searchable list of keys and mouse moves in a popup, with bold text instead of key caps, beside the Shortcuts window, which has its own search. A user has two places to look and they do not agree (QA-L12-009, QA-L03-003). Fix: Use the KeyCap style in the Shortcuts window and in the roll's help list. Make Piano roll help open the Shortcuts window filtered to the Piano roll group, with the mouse moves added there, instead of a second list."
+  ],
+  "ac": [
+   {
+    "description": "QA-X19-007 no longer happens: Open New song, then a tool dialog (Transpose Selection), then My scales, then close a song with unsaved changes, and compare the four windows. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-X19-010 no longer happens: Open the Help menu (?), the Start area's More, the Editor's ... button and a right-click on the music, one after the other. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-X19-011 no longer happens: Compare the step circles of the Start area with the stages of the Audio area, and step 1's Include subfolders with the same row in All settings > Songs and files. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-X19-013 no longer happens: Open Help > Keyboard shortcuts, then the roll's right-click > Piano roll help, and compare. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X19-007: src/GuitarProWizard.App/DialogWindow.xaml:17-34 and DialogWindow.xaml.cs:29 (Title = ProductInfo.Name), :57-84 (AddButtons: UniformGrid, stretched buttons); src/GuitarProWizard.App/ToolDialog.xaml:1-32 and ToolDialog.xaml.cs:107 (plain TextBlock label); NewSongWindow.xaml:12-34, AddTrackWindow.xaml:10-26, TuningWindow.xaml:10-37, PresetNameWindow.xaml:10-33 (SectionTitle labels, Width 360); MyScalesWindow.xaml:30-36 (MinWidth 80, four buttons); DetailsWindow.xaml:9-12 (Margin 16, Subtitle heading); TextWindow.xaml:16 and ShortcutsWindow.xaml:10 (Margin 24,20,24,16). Picture release\\images\\guide-2.5.0-tool-dialog.png.",
+   "Proof QA-X19-010: src/GuitarProWizard.App/MainWindow.xaml:55-72 and :440-456 (ContextMenu without a style), :434-439 (More word button with E70D), :715-721 (IconContextMenu with icons); src/GuitarProWizard.App/EditorView.xaml:107-115 and :192-205 (IconContextMenu with icons); src/GuitarProWizard.App/EditorView.xaml.cs:614-644 and :947-965, PianoRollView.xaml.cs:451-465 (IconMenuItem lines with no Icon). Pictures %TEMP%\\claude\\ss-media\\frames\\roll-walk\\menu-open.png (no icons, empty left column) and release\\images\\screenshot-9-editor-right-click.png.",
+   "Proof QA-X19-011: src/GuitarProWizard.App/App.xaml:200-231 (StepBadge), :875-916 (StageListItem), src/GuitarProWizard.App/MainWindow.xaml:950-964 (Get started circle, Foreground=\"White\"); src/GuitarProWizard.App/SettingsPageStyles.xaml:130-169 (RadioRow) and AudioView.xaml:13-60 (ChoiceCard); App.xaml:263-289, :539-571 and :937-942 (ChipButton, FilterChip, CountChip); App.xaml:341-377 (RailItem) against SettingsPageStyles.xaml:171-197 (NavItem); MainWindow.xaml:183 against SettingsPage.xaml:118-119.",
+   "Proof QA-X19-013: src/GuitarProWizard.App/App.xaml:573-591 (KeyCap, used in no file); src/GuitarProWizard.App/ShortcutsWindow.xaml.cs:82-92 (own Border key cap); src/GuitarProWizard.Core/Help/AppKeys.cs:69-70 (WithKey, brackets); src/GuitarProWizard.App/EditorView.xaml:326-328; src/GuitarProWizard.App/PianoRollView.xaml:30 and :224-249 (roll help popup, keys in SemiBold).",
+   "Settled (QA-X19-007): Which shape should the windows share? -> The question box's footer band, with right-aligned buttons (The footer band is the Windows 11 look the rest of the app follows; only the stretched buttons change.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/DialogWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/App.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/SettingsPageStyles.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ShortcutsWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~DialogWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AppTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X19-008",
+  "title": "Fix QA-X19-008: The empty Editor is a blank page with one small line, unlike the empty Start and Audio screens",
+  "objective": "QA-X19-008: Use the Start area's empty-state block in the Editor: an icon, a headline (\"Open a song to edit it\"), one line, and the buttons Open song… and New song in the middle of the page.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X19-008)",
+  "fr": [
+   "QA-X19-008 (low, ux): With no song open, the Editor shows the menu bar, an Open song… button in the corner, a Files switch alone at the far right and, in the middle of an empty page, one 12-px line: \"Open a song here to edit it. Nothing changes until you save.\" The empty results table in Start has a 48-px icon, a 20-px headline, a short text and a Get started list; the Audio add-on screen has a 40-px icon, a headline and two buttons. The Editor is where people go to make music, and its first look is the least finished one. Low, because the files panel beside it already lists the songs to open. Fix: Use the Start area's empty-state block in the Editor: an icon, a headline (\"Open a song to edit it\"), one line, and the buttons Open song… and New song in the middle of the page."
+  ],
+  "ac": [
+   {
+    "description": "QA-X19-008 no longer happens: Start the app and click Editor in the rail before opening any song. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X19-008: src/GuitarProWizard.App/EditorView.xaml:406-407 (one Hint TextBlock); src/GuitarProWizard.App/MainWindow.xaml:925-935 (icon 48, headline, body, Get started); src/GuitarProWizard.App/AudioView.xaml:123-133 (icon 40, headline, buttons). Picture %TEMP%\\claude\\ss-media\\frames\\menus\\menu-Edit.png (empty Editor at 1920 px).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/AudioView.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X19-C3",
+  "title": "Fix 2 ui findings: QA-X19-009, QA-X19-012",
+  "objective": "QA-X19-009: Draw the roll tools with Segoe Fluent Icons through the ToolbarToggle style (for example E70F Edit for Pencil, E8C6 Cut, E75C EraseTool, and fitting glyphs for Select, Point, Stamp and Brush), and show the key letter only in the tooltip, as the score toolbar does, or at 12 px in the primary text colour. QA-X19-012: One number box with the order \"−  value  +\" (true minus sign) for the tool dialogs and the zoom; drop-downs only where the choices are a short fixed list; one percent format, \"100%\", everywhere.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X19-009, QA-X19-012)",
+  "fr": [
+   "QA-X19-009 (low, ui): The rest of the app draws its icons with the Windows icon font: the rail's pencil, Rename, Delete, Undo, Redo, Play. The roll's seven tool buttons, the eye in its track list and the piano-roll button are hand-drawn thin lines instead, so the Editor shows two different pencils on one screen. Some do not look like their job: Cut is a star of three lines, Stamp is three stacked bars (the usual sign for a menu), Brush looks like a paper plane. The key letter in each button's corner is 9 px, in the grey that App.xaml itself keeps for disabled labels because it is too weak for text (3.1:1); the app's smallest text is otherwise 12 px. Low, because every button has a tooltip with its name and key. Fix: Draw the roll tools with Segoe Fluent Icons through the ToolbarToggle style (for example E70F Edit for Pencil, E8C6 Cut, E75C EraseTool, and fitting glyphs for Select, Point, Stamp and Brush), and show the key letter only in the tooltip, as the score toolbar does, or at 12 px in the primary text colour.",
+   "QA-X19-012 (low, ui): Tool dialogs: a box followed by \"-\" and \"+\" (a hyphen). Editor zoom: \"−\", the value, then \"+\" (a true minus sign). All settings: a plain box or a slider. New song: a plain Tempo box. Speed, bend limits, grid step and number of strings: a drop-down of numbers. Percent is written \"100 %\" in the Editor and \"100%\" in the Start and Audio areas. QA-L10-014 and QA-L08-007 are single-screen parts of this. Fix: One number box with the order \"−  value  +\" (true minus sign) for the tool dialogs and the zoom; drop-downs only where the choices are a short fixed list; one percent format, \"100%\", everywhere."
+  ],
+  "ac": [
+   {
+    "description": "QA-X19-009 no longer happens: Open a song in the piano roll and look at the tool buttons at the top left and the Editor rail's pencil. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-X19-012 no longer happens: Open Transpose Selection, look at the Editor's zoom, then All settings > Split, then the Editor's speed list. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X19-009: src/GuitarProWizard.App/PianoRollView.xaml:22-112 (Path icons; TextBlock FontSize 9 with TextFillColorSecondaryBrush), :289-293 (eye Path); src/GuitarProWizard.App/EditorView.xaml:305-314 (piano roll Path); src/GuitarProWizard.App/App.xaml:32-35 (type ramp, Caption 12), :74 and :95 (secondary colour 3.1:1), :40 (IconFont). Picture release\\images\\guide-2.5.0-roll.png.",
+   "Proof QA-X19-012: src/GuitarProWizard.App/ToolDialog.xaml.cs:137-153 (box, then - and +); src/GuitarProWizard.App/EditorView.xaml:299-301 (− value +) and :257 (ItemStringFormat \"{0} %\"); src/GuitarProWizard.App/SettingsPageStyles.xaml:96-111 (CardNumberBox, InlineNumberBox) and SettingsPage.xaml:359, :911 (Slider); NewSongWindow.xaml:25; PianoRollView.xaml:115-124; TuningWindow.xaml:20; MainWindow.xaml:1140-1142 (\"70%\"); AudioView.xaml:219 (\"{0}%\").",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/PianoRollView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/App.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/SettingsPageStyles.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolDialogTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

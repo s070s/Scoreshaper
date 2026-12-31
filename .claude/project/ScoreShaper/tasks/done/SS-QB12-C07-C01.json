@@ -1,0 +1,315 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C07-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1507604503333,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C16-B01",
+      "SS-QB11-C01-A01",
+      "SS-QB11-C01-C02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T15:32:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "3bc81a43",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:43:05Z",
+      "updated_at": "2026-12-27T15:46:13Z",
+      "completed_at": "2026-12-27T15:46:13Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "3bc81a43"
+  },
+  "task": {
+    "title": "Fix R12-N05-002: A small whammy bar move of a quarter tone starts too late or ends too early when a Guitar Pro 7 or 8 file is opened, also one made in ScoreSha…",
+    "objective": "R12-N05-002: Use the reader of score.gpif that R7-H13-001 to R7-H13-003 plan for ScoreReader.Import. For each whammy move in the file whose start and end are one quarter tone apart and whose middle height lies truly between them: keep only the first and the last point of the beat (whammy type Custom, so that the next Finish names it again) and recompute the lowest and highest point, as BendSimplifier.Fix does. Do not decide it from the points that were read, because 'Slack' at one quarter tone has a real corner that looks the same; its middle in the file equals its end. Nothing changes in the writer. Tests: 0, -12.5, -25 and -25, -38, -50 open as two points; 0, -25 at 25 %, -25 keeps its corner; Dive and Rise at one quarter tone are the same after a save and reopen; the MIDI of a whole note with 'Down 1/4 tone' has its wheel half way down at half of the note.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-N05-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/WhammyCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/WhammyTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/BendSimplifier.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Stage2Marks.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-N05-002 (low, sound): A slow, even whammy bar move of only a quarter tone comes back with a corner after opening. A move away from the pitch stands still for the first half of its time and then goes the whole way in the second half; a move back to the pitch arrives after half the time. A long dive that is written as many small steps, as in the solo of 'Living Colour - Cult Of Personality' (bar 91), becomes a staircase. At its worst the pitch is an eighth of a tone off. Play, MIDI files, the WAV, the drawn curve and the next save all have the corner. In the real songs these are 24 moves in 7 songs, among them Painkiller, Smells Like Teen Spirit, Floods and Killing in the Name. The Whammy bar window offers 'Down 1/4 tone' and 'Up 1/4 tone', and such a move gets the corner as soon as the song is saved and opened again. No message says so. Fix: Use the reader of score.gpif that R7-H13-001 to R7-H13-003 plan for ScoreReader.Import. For each whammy move in the file whose start and end are one quarter tone apart and whose middle height lies truly between them: keep only the first and the last point of the beat (whammy type Custom, so that the next Finish names it again) and recompute the lowest and highest point, as BendSimplifier.Fix does. Do not decide it from the points that were read, because 'Slack' at one quarter tone has a real corner that looks the same; its middle in the file equals its end. Nothing changes in the writer. Tests: 0, -12.5, -25 and -25, -38, -50 open as two points; 0, -25 at 25 %, -25 keeps its corner; Dive and Rise at one quarter tone are the same after a save and reopen; the MIDI of a whole note with 'Down 1/4 tone' has its wheel half way down at half of the note."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-N05-002: Use the reader of score.gpif that R7-H13-001 to R7-H13-003 plan for ScoreReader.Import. For each whammy move in the file whose start and end are one quarter tone apart and whose middle height lies truly between them: keep only the first and the last point of the beat (whammy type Custom, so that the next Finish names it again) and recompute the lowest and highest point, as BendSimplifier.Fix does. Do not decide it from the points that were read, because 'Slack' at one quarter tone has a real corner that looks the same; its middle in the file equals its end. Nothing changes in the writer. Tests: 0, -12.5, -25 and -25, -38, -50 open as two points; 0, -25 at 25 %, -25 keeps its corner; Dive and Rise at one quarter tone are the same after a save and reopen; the MIDI of a whole note with 'Down 1/4 tone' has its wheel half way down at half of the note."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB7-C16-B01, SS-QB11-C01-A01, SS-QB11-C01-C02: this fix stands on it.",
+      "The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this stands in (H), directly before BendSimplifier.",
+      "Root cause R12-N05-002: alphaTab keeps whammy heights only in whole quarter tones, so the middle of a one-step move falls onto one of its ends, and the app takes that for a real corner.",
+      "Proof R12-N05-002: alphaTab 1.8.4 GpifParser.cs:2802-2805 (_toBendValue) turns the file's height (100 is a whole tone) into whole quarter tones and cuts the rest: (int)(12.5 x 0.04) is 0, (int)(-38 x 0.04) is -1. A straight move in the file has a middle point at half its height; for a move of one quarter tone that is 12, 12.5 or 13 away from one end. Values: 'Metallica - Ride The Lightning', James Hetfield, bar 50, holds -25, -38 at 50 %, -50; it is read as -1 at 0, -1 at 30, -1 at 30, -2 at 60. Beat.cs:910 and following (Finish) takes the middle out of a straight move only when it lies truly between both ends; here it equals one end, so the move stays Custom with all four points, and MidiFileGenerator.cs:1661 (_generateWhammy) plays these points as they are. The way back: GpifWriter.cs:868 (_writeStandardWhammy) gives every move of two points a middle at half its height, so src/GuitarProWizard.Core/Editing/WhammyCommand.cs:17 (Dive) and :23 (Rise) at one quarter tone are written with 12.5 and read back as 0. src/GuitarProWizard.Core/Editing/WhammyTool.cs:17 (Heights) offers -1 and 1. src/GuitarProWizard.Core/Loading/BendSimplifier.cs:68 (FitsGuitarPro7) lets the four points pass, because both middle ones have the same height, and src/GuitarProWizard.Core/Editing/Stage2Marks.cs:147-158 (Points) compares only the first point, the last point and the peak, so the save check sees no change. Bends are not affected: Note.Finish drops the middle also when it equals one end. Counted over all 283 .gp and .gpx songs: 24 moves of one quarter tone with a middle equal to one end after reading, and not one of them has such a corner in the file itself. R7-H03-003 is the opposite case (a real corner that is taken away); its repair would not touch these.",
+      "Other findings named here: R7-H13-001 = task SS-QB7-C16-B01 (Fades and volume changes of Guitar Pro 7 and 8 songs are not heard in Play, in MIDI files and in the WAV, although the README says that MIDI files keep them); R7-H13-003 = task SS-QB7-C01-B05 (The speed of a trill in a Guitar Pro song is ignored: every trill plays in sixteenth notes and is saved without its speed, with no warning); R7-H03-003 = task SS-QB7-C01-B01 (Whammy bar moves with a bend in the line are played and saved as one straight move, and the app says that the Guitar Pro file does this).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R12-N05-002 no longer happens. How to see it: Give a whole note the Whammy bar 'Dive', 'Down 1/4 tone', save as .gp and open the file again: the curve is flat to the middle of the note and only then goes down. Or open 'Metallica - Ride The Lightning', vocal track, bar 50. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WhammyGraphTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

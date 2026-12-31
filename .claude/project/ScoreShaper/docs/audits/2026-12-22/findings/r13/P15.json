@@ -1,0 +1,50 @@
+{
+  "id": "P15",
+  "round": "r13",
+  "checked": [
+    "Scripts listed the calls in Core and App that can throw: First, Single, Last, Max, Min, MaxBy, MinBy, Average, Aggregate, ToDictionary, Add with a key, first and last place of a list, ranges, Substring, Insert, RemoveAt, Parse, Enum values, casts to MIDI bytes, Math.Clamp, division and remainder, values marked with !, throw and catch. These lists were walked; where the guard was not in the same method, it was followed in the code.",
+    "A second script listed every loop that changes a list while it walks it: all of them walk a copy or change another list.",
+    "The strange inputs were counted in all 1,162 songs: no song without bars or with one bar, no staff shorter than its song, no beat without length, no double whole note, no string number above the strings of the track, at most 20 tracks, smallest bar /32, smallest note 1/128, ten songs with a pitched track without strings, 90 songs with a fret below 0, 576 songs with a channel above 15, one pitch of 130, one tempo of 0 or less (repaired on opening), three bends with points out of order (R13-P15-001).",
+    "What a person sees when something throws: in the Editor the box for unexpected problems, with the app still open; when a song is opened, a sentence about the file; in a run, a failed part or song. Errors outside a song end the run with a line in the log only (known, see already_known).",
+    "Editor: bar tools, time signature, join and split, voices, duplicate section, chord progression, arpeggio, strum, tremolo, split notes, harmonize, tempo marks, fret and pitch tools, bend and whammy graphs, lyrics, paste.",
+    "Piano roll: layout, curves, vibrato and ramps, Point tool, copy and paste of curves, folding, MIDI import, zoom and scroll limits, keys and gestures.",
+    "Stores: settings, tool settings, tunings, ranges, colours, kits, presets, scales, recent songs, window position. From audio: beats, bars and tempos.",
+    "Looked at and not reported: BatchProcessor.cs:118 asks for the size of each song right after the search. A song that vanishes in this short moment would end the run before it starts. Nothing is lost and a second click works, so it was judged too rare."
+  ],
+  "already_known": [
+    "R1-C02-008 (a file held by another program, or a full disk, in the checks after a run ends it without table and report; its repair names these deletes)",
+    "R1-C17-001 (a run that fails as a whole says it only in the log)",
+    "R1-C01-017 and the finding of R9-K11 about other digits (a long number line above a text tab)",
+    "R4-U07-001 (channels above 15 when a typed fret is heard)",
+    "R2-B01-001 (a quarter note with the standard curve stops the save)",
+    "R2-B07-003 (the sentence of the box for unexpected problems can be untrue)",
+    "R10-L22-001 (Release on two held notes)",
+    "R11-M12-002 (Retrograde and whammy bar)",
+    "R6-U05-003 (velocity lane with the same drum twice)",
+    "R9-K10-013, R1-C15-006 (empty entries in stored files)",
+    "R5-F14-008 (two scales whose names differ only in capitals)",
+    "R1-C05-003, R1-C09-002, R1-C13-001, R3-D04-001, R1-C12-007, R1-C18-004, R1-C17-020"
+  ],
+  "not_checked": [
+    "Places in the middle of a list (such as list[index]) were not worked off as a complete list: those of App, those with +1 or -1 in Core and those of voices were read as a list, the others only where the code was read anyway.",
+    "Damaged song files with the same track number twice in ConcertKeyFixer, and a songs folder on a system where two names may differ only in capitals (LibraryChecks.cs:32): no real song or folder of this kind was at hand.",
+    "What alphaTab and MeltySynth themselves throw on strange input.",
+    "How Guitar Pro itself plays the three bends of R13-P15-001; the older .gp5 file of one of the songs shows where the bend ends.",
+    "Nothing was started; all results come from reading the code and the songs."
+  ],
+  "findings": [
+    {
+      "id": "R13-P15-001",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A few bends in Guitar Pro 7 and 8 songs have their end before their middle: they never come down in playback, and changing or copying them in the piano roll ends in the box for unexpected problems",
+      "problem": "Guitar Pro 7 and 8 can store a bend whose end point stands earlier in the note than its middle points. ScoreShaper takes the points in the order of the file and never checks their order. In playback and in MIDI files the way down is then played backwards over the bend, so the pitch jumps up and down and stays up at the end. In the piano roll, dragging the first or last point of such a bend with the Point tool shows the box for unexpected problems, and nothing is changed. Copy curve on such a note works, but each Paste then shows the same box, also on normal notes, until another curve is copied. In the 1,162 songs it is three notes in two songs.",
+      "proof": "The songs: 'Roadrunner United - In The Fire (ver 5 by wonderstreaming).gp', track 2 (Lead 2), bar 142, quarter note on fret 11: points (place 0 to 60 : height) 0:0, 32:2, 32:2, 20:0; the same track, bar 116: 0:0, 28:2, 33:2, 23:0. 'Mors Principium Est - Parasites Of Paradise.gp', track 3 (Spur 6), bar 125, half note on fret 14: 0:0, 4:2, 57:2, 2:0. alphaTab reads the end place as it stands (GpifParser.cs:2676, BendDestinationOffset) and puts the end behind the middle points. src/GuitarProWizard.Core/Loading/BendSimplifier.cs:68 (FitsGuitarPro7) leaves four points with two equal middle heights alone and does not look at their order. Piano roll, bar 142: src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:329 (FromBendPoints) makes the points tick 0, 512, 320 out of it. src/GuitarProWizard.Core/Editing/PianoRoll/RollCurvePointCommand.cs:74-83 (Move) lets the first and last point keep their tick and changes only the height, so the order stays wrong; line 154 (Apply) gives the points to PerformanceChanges.Write, and src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:58 calls NotePerformances.Set. src/GuitarProWizard.Core/Editing/NotePerformance.cs:64 finds the wrong order and line 96 throws. Nothing on the way catches it, so src/GuitarProWizard.App/App.xaml.cs:100 (OnUnexpectedError) shows the box. In the other two notes deleting one of the middle points (0, 1824, 64 are left in bar 125) and dragging a middle point end the same way when the last point stays before the middle. Copy and Paste: src/GuitarProWizard.Core/Editing/RollCurveTools.cs:201 (CopyCurve) keeps the points as they are, src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:209 (Stretch) keeps their order, and src/GuitarProWizard.Core/Editing/PianoRoll/RollCurveCommand.cs:68 (WriteCurve) gives them to the same Set. Sound: MidiFileGenerator.cs:1754 (_generateWhammyOrBend) gets a negative length for the last piece; line 1760 (_generateBendValues) then writes the way down from tick 512 back to tick 320, between the values of the way up. The last value in time is the one at 512, the full bend, so the note stays up to its end.",
+      "how_to_see": "Open 'Parasites Of Paradise.gp' in the Editor, track Spur 6, bar 125, last note. Play it: the bend does not come down. Show the piano roll, zoom in on the start of the note, choose the Point tool and drag the last point (it stands just after the first) of the bend up: the box for unexpected problems comes and the bend is as before. Then Copy curve on this note and Paste on any other note: the same box.",
+      "root_cause": "The bend points of a file are taken in the order start, middle, middle, end without a check that their places rise; the places that write a curve demand time order and throw when it is missing.",
+      "fix": "In BendSimplifier.Fix, for the bend of a note and for the whammy bar, before the other steps: when the last point stands before the point in front of it, put it at the end of the note (60) and keep its height. That this is meant shows the .gp5 file of the same song (Parasites Of Paradise.gp5, same note): its bend is up at 57 and down at 60. Any other points out of order are sorted by place. The first point stays. Then playback, MIDI files, the piano roll and a save all get points in time order, and the check in NotePerformances.Set can stay as it is. Build it together with R11-M16-001, which changes the same class but keeps the order of the file. Tests: 0:0, 4:2, 57:2, 2:0 opens as 0:0, 4:2, 57:2, 60:0; 0:0, 32:2, 32:2, 20:0 opens with its end at 60; a RollCurvePointCommand that moves the last point and a RollCurvePasteCommand with this curve are done; the last wheel value of the note in the MIDI file is 0; a bend in good order is unchanged."
+    }
+  ]
+}

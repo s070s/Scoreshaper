@@ -1,0 +1,21 @@
+{
+ "id": "K20",
+ "round": "r9",
+ "verdicts": {},
+ "extra": [
+  {
+   "id": "R9-VK20-001",
+   "area": "data-loss",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Undo of Merge tracks as voices leaves the second drum track's drums in the kit of the first",
+   "problem": "When two drum tracks are merged and the second one uses a drum that the first one's kit does not have, that drum is added to the first kit. Undo brings both tracks and all hits back, but the added drum stays in the first track's kit. It shows as a piece without hits in the Kit map and is saved with the song. No hit is lost or changed. Rim shot and the hi-hat states do take such a drum out again on Undo.",
+   "proof": "src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:130 (Refit) calls NoteRefretter.FitVoice, which for a drum track calls DrumSounds.MoveVoice (src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:21). TargetIndex adds the missing drum to the first track's list: src/GuitarProWizard.Core/Tracks/DrumSounds.cs:54. Undo (src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:69-87) puts back tracks, voices, beats and automations, but not track.PercussionArticulations. The rule is known in the code: src/GuitarProWizard.Core/Editing/DrumVariantCommand.cs:62 (RemoveAddedDrums) takes added drums out on undo. Two tracks with the standard kit have the same drums, so it needs a Guitar Pro 7 or 8 file, whose tracks bring their own lists, or a kit changed in the Kit map. The merge tests have no two drum tracks with different kits. R2-B02-004 is about the parts of the same Undo.",
+   "how_to_see": "Two drum tracks; in the Kit map of the first take out Cowbell, in the second write a cowbell hit. Merge tracks as voices with the first track chosen first, press Ctrl+Z, open the Kit map of the first track: Cowbell is there again.",
+   "root_cause": "The merge remembers the beats it changes, but not the drum list that the shared move method adds to.",
+   "fix": "In MergeTracksAsVoicesCommand keep a copy of the first track's PercussionArticulations before Refit and put it back in Undo, after the beats, and also when Refit is refused. Build it with R2-B02-004, which changes the same Undo. Test: two drum tracks with different kits, merge, undo: both drum lists and the saved bytes are as before; redo gives the merged song again.",
+   "open_task": null
+  }
+ ]
+}

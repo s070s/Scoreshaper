@@ -1,0 +1,309 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB13-C06-C04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1575804887143,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C03-A01",
+      "SS-QB-C06-A13",
+      "SS-QB12-C06-C04"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T22:40:55Z",
+      "updated_at": "2026-12-23T22:40:55Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R13-VP05-001: Merge tracks as voices in the Editor deletes the texts, chord names and lyrics that the joined tracks have on their bars of rest, without a w…",
+    "objective": "R13-VP05-001: In MoveVoices put the joined voice itself into the bar, as it does for voices with notes, when one of its beats has a text, a chord name or lyrics; its place in the bar is reserved already, so the limit of four voices does not change. Its sound, volume and pan changes go with the helper of R7-H03-001 (SS-QB7-C03-A01) and its chord names move to the new track with R3-D02-001 (SS-QB-C06-A13); build it after both. Rest bars without marks give the same empty voice as today. Tests in Stage3VoiceTrackTests: a text, a chord name and a syllable on a rest bar of the second track are in the merged track, also after a save, and Undo gives the same bytes.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-VP05-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceTrackTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R13-VP05-001 (low, data-loss): When you join a second guitar to the first with 'Merge tracks as voices', every bar in which the second guitar only rests becomes an empty voice. A text, a chord name or a syllable written there is gone, and the track it stood in is gone too. No message says so; only Undo brings it back. When the first two guitars of each real song are joined, 115 such marks in 50 songs are lost; with all guitars 157 in 62 songs. Examples: 'Fade Out' in bar 140 of Accept - Neon Nights, 'Use your whammy on 111-112' in Accept - Teutonic Terror, 'Intro' in bar 1 of Annihilator - King Of The Kill. Fix: In MoveVoices put the joined voice itself into the bar, as it does for voices with notes, when one of its beats has a text, a chord name or lyrics; its place in the bar is reserved already, so the limit of four voices does not change. Its sound, volume and pan changes go with the helper of R7-H03-001 (SS-QB7-C03-A01) and its chord names move to the new track with R3-D02-001 (SS-QB-C06-A13); build it after both. Rest bars without marks give the same empty voice as today. Tests in Stage3VoiceTrackTests: a text, a chord name and a syllable on a rest bar of the second track are in the merged track, also after a save, and Undo gives the same bytes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R13-VP05-001: In MoveVoices put the joined voice itself into the bar, as it does for voices with notes, when one of its beats has a text, a chord name or lyrics; its place in the bar is reserved already, so the limit of four voices does not change. Its sound, volume and pan changes go with the helper of R7-H03-001 (SS-QB7-C03-A01) and its chord names move to the new track with R3-D02-001 (SS-QB-C06-A13); build it after both. Rest bars without marks give the same empty voice as today. Tests in Stage3VoiceTrackTests: a text, a chord name and a syllable on a rest bar of the second track are in the merged track, also after a save, and Undo gives the same bytes."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB7-C03-A01, SS-QB-C06-A13, SS-QB12-C06-C04: this fix stands on it.",
+      "(R13-P24-002; goes before the plan where the two differ) Build it after SS-QB12-C06-C04 (R12-U05-003). When the first track is empty and the first joined voice has only rests in a bar but a text, a chord name or lyrics on them, this joined voice is voice 1 of the bar and the rest voice of the first track goes, never both. The sound, volume and pan changes of the first track go to its first beat, as in the bars with notes. When there are no such words, the rest voice of the first track stays as SS-QB12-C06-C04 says, and the first joined voice gets no empty voice beside it. Every bar has the same number of voices. Tests: an empty piano track, a guitar with a chord name on a bar of rest and a bass that plays there: the chord name is in voice 1, the bass in voice 2 as in all other bars, a volume change of the piano in this bar is still there, all of it also after a save and reopen; four joined tracks still give four voices in this bar; Undo gives the same bytes.",
+      "Root cause R13-VP05-001: The command looks only at notes when it decides whether a voice is worth keeping; what is written on a rest is not counted as content.",
+      "Proof R13-VP05-001: src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:165-169 (MoveVoices): a joined voice whose beats all have no notes is replaced by AddEmptyVoice; Beat.Text, ChordId and Lyrics of its rests are not read. The first track keeps its own voices with everything on them. The result carries no message. Counted with an own script over all songs with two or more guitars. R3-D02-004 is about 'Merge voices into chords', R3-D02-001 about chord names in bars that have notes, R7-H03-001 about sounds, volume and pan; R13-P05-002 is about the run. No test in tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceTrackTests.cs joins a track with a text on a rest.",
+      "The same fault, seen at another place (R13-P24-002); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: Merge tracks as voices into an empty track: two planned repairs both want voice 1 in a bar of rest that carries words. Plans: R12-U05-003 (SS-QB12-C06-C04): 'the kept voices are 0 and the first joined voice becomes voice 1. In a bar where that joined voice has only rests, the first track's own rest voice stays as voice 1'. R13-VP05-001: 'put the joined voice itself into the bar ... its place in the bar is reserved already, so the limit of four voices does not change'. Code: src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:157-173 (MoveVoices) adds the kept voices and then one voice for each joined voice, so a voice more moves every later one in this bar; :52 (Apply) compares only the kept voices plus the joined ones with the limit of four, so it does not see the fifth. Its older plan: Checker: True. src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:157-173 (MoveVoices) puts the kept voices in first and then one voice for each joined one, and :52 (Apply) compares only the numbers of voices, so one voice more in a single bar moves every later voice there and is never refused. R12-U05-003 keeps the rest voice of the empty first track as voice 1 in just the bars where R13-VP05-001 puts the joined rest. R13-VP05-001 has no task yet, so its order and its words are given here for the task that is made in this round. The words of the auditor are right; added is that the first joined track gets no empty voice of its own in a bar where the rest voice of the first track stays, because that would be the same shift. R13-VP05-001 names its two other orders itself (SS-QB7-C03-A01, SS-QB-C06-A13). Second job, the pairs that were left unread. A script over the groups: the ten largest hold about 7,700 pairs. (1) ScoreReader.Import, 111 repairs, more than half of all: a real method that many change, each by one step of its own. The last word on the order is SS-QB11-C01-C02 (R11-VM16-002, place 1579), which sorts all steps into the blocks A to L; every step built after it names this order or belongs to a block it names, and the steps of round 13 have a note with it. I looked at the 27 steps it does not name: each falls into a block by its kind (MusicXML step before the finish, old Guitar Pro, bends, harmonics, staff view). (2) MidiWriter.Draft, 37: read in task order. The light view of the song (230 and 231) makes the cutting of played bars unneeded, and the later steps (447, 594, 690, 773) read the played order, so they still find what they expect. (3) BarRules.Finish, 23: read in task order. Steps before and after voice.Finish are named in each text and do not fight; the earlier bars that are finished again keep their marks for Undo with R3-D15-008 (342). (4) SheetRenderer.PrepareForPrint, 18, and (5) EditorViewModel.PressKey, 16: read in task order, each changes another line, and where two meet the later one names the earlier. (6) EditorSongs.Open, 13, (7) RollSync, 13, and (8) RollNote.IsHammerPullOrigin and PlacedNote.WrittenStart, 13 each: other parts of the class or the same rule used at other places. (9) EditorViewModel.PianoRoll, 22, and (10) BarCommands.Apply, 21: no shared method at all, only the name of a file part or of a property, and one file with several commands. No new conflict.",
+      "Other findings named here: R7-H03-001 = task SS-QB7-C03-A01 (The batch track change Merge lets the last guitar's sound win, and later sound changes of one guitar switch the whole merged track); R3-D02-001 = task SS-QB-C06-A13 (Merge tracks as voices makes the music disappear when a joined track has chord names, or shows wrong chords; the batch Merge writes such songs too); R3-D02-004 = task SS-QB-C06-B28 (Merge voices into chords drops the texts, chord names, lyrics and beat techniques of the joined voice without a word); R13-P05-002 = task SS-QB7-C03-A01 (The batch track change Merge lets the last guitar's sound win, and later sound changes of one guitar switch the whole merged track); R12-U05-003 = task SS-QB12-C06-C04 (Tracks joined to a new, empty piano track all become voices 2 to 4, so 'Merge voices into chords' can join almost nothing); R11-VM16-002 = task SS-QB11-C01-C02 (The planned repairs on loading contradict each other in their order: in 38 old songs one repair takes notes out and the next one then switches itself off for the whole song); R3-D15-008 = task SS-QB-C06-B30 (Deleting or moving the note a hammer-on leads to in the next bar makes the Guitar Pro save fail).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R13-VP05-001: (R14-Q18-003) A joined bar in which the player only slaps the strings (dead slap) also counts as music: move this voice as it is and do not put an empty voice in its place."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R13-VP05-001 no longer happens. How to see it: Two guitar tracks; in bar 2 the second one rests and has the text 'Fade out' on its rest. Join them with Voice, Merge tracks as voices: the text is nowhere in the song. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3VoiceTrackTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

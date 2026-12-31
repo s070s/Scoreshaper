@@ -1,0 +1,386 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C09-A06",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.000143476605,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T20:39:50Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "b5fda6db",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:31Z",
+      "updated_at": "2026-12-24T21:45:15Z",
+      "completed_at": "2026-12-24T21:45:15Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "b5fda6db"
+  },
+  "task": {
+    "title": "Fix R1-U09-001 + R1-U09-002 + R4-U09-003 + R2-B05-009: Moving to another string, staff line or drum is silent where you enter notes",
+    "objective": "R1-U09-001: In SpokenCursor.Sentence always name the place, also on rests, empty space and a beat without a note there: the string when Cursor.Kind is Tab, the note name with its octave (from Cursor.Pitch) when it is the staff, the kit's name of the drum on a drum track (Cursor.IsOnDrums). Say the place first and the bar and beat after it when only the place changed. On the staff of a guitar track do not say the string: Up and Down change the pitch there, not the string (EditorKeyActions.UpOrDown). Change the three tests that pin the present text (EditorCursorTests.cs:274, :285, :295) and the example at docs/manual/guide.md:380. New tests: on a rest, two neighbouring strings, two staff notes and two drums give different sentences, and a drum hit names its drum. R1-U09-002: Add the position inside the beat as a count of the notes and rests that start in it ('beat 1, 2 of 4'), counted from the beats of the voice and not from the time, because grace notes share one start time. Then neighbouring beats always differ and LiveText needs no second way to announce. Test: in a bar of sixteenths, of triplets and with a grace note, no two neighbouring beats give the same sentence. R4-U09-003: In SpokenCursor.Sentence say 'held' in front of the length for a tied note ('fret 5, held half note, D'), 'dead note' in place of the note name for a dead note, and at the end the size of the chord when the beat has more than one note ('chord of 3'), also when the cursor's string has none. Make it one change with R1-U09-001, R1-U09-002 and R2-B05-009, and keep the order place, fret, length, name, extras so the start stays short. Tests: a tied note, a dead note, a chord from a sounding and from an empty string, and a plain note that stays word for word as now. Add one example to the guide. R2-B05-009: In SpokenCursor.Sentence add the voice after the beat: 'voice 2' when the active voice is not voice 1, 'voice 2, not in this bar yet' when the bar lacks it, and 'voice 1' when the bar also holds other voices. The sentence is made anew from the cursor each time and has no memory, so it cannot say something only once; this rule needs none, because the text changes at every change of the voice and is then spoken. Also at the end of the song ('End of song, voice 2'). Do it together with R1-U09-001, which changes the same sentence. Tests for the four sentences; correct the example in the guide.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-U09-001, R1-U09-002, R4-U09-003, R2-B05-009)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SpokenCursor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/LiveText.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/EditorCursorTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteMarkCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorCursor.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-U09-001 (high, accessibility): A blind user starts a new song, whose beats are all rests, and presses Up or Down to choose the string. Nothing is spoken, because on a rest the spoken sentence leaves out the string. The fret typed next lands on a string the user cannot know. The same happens on a staff (the line or space is never said) and on a drum track (the drum is never said, not even on a hit). Entering notes without sight is guesswork, although the guide says a screen reader speaks the cursor's place as you move it. Fix: In SpokenCursor.Sentence always name the place, also on rests, empty space and a beat without a note there: the string when Cursor.Kind is Tab, the note name with its octave (from Cursor.Pitch) when it is the staff, the kit's name of the drum on a drum track (Cursor.IsOnDrums). Say the place first and the bar and beat after it when only the place changed. On the staff of a guitar track do not say the string: Up and Down change the pitch there, not the string (EditorKeyActions.UpOrDown). Change the three tests that pin the present text (EditorCursorTests.cs:274, :285, :295) and the example at docs/manual/guide.md:380. New tests: on a rest, two neighbouring strings, two staff notes and two drums give different sentences, and a drum hit names its drum."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-U09-002 (medium, accessibility): Riffs often repeat one note in eighths or sixteenths. A blind user who presses Right from the first eighth to the second hears nothing, because both have the same sentence. It sounds as if the key did not work, and the user loses the place. Fix: Add the position inside the beat as a count of the notes and rests that start in it ('beat 1, 2 of 4'), counted from the beats of the voice and not from the time, because grace notes share one start time. Then neighbouring beats always differ and LiveText needs no second way to announce. Test: in a bar of sixteenths, of triplets and with a grace note, no two neighbouring beats give the same sentence."
+      },
+      {
+        "id": "FR-003",
+        "description": "R4-U09-003 (medium, accessibility): A blind musician reads a song beat by beat with the Right key. A note held over from the beat before is read as a new note with its fret and name. A dead note, a muffled click without a pitch, is read as 'fret 5, quarter note, D'. On a chord only the string of the cursor is read; on a string without a note the text is 'no note here, quarter note', which lets one guess that something sounds on another string, but not how many notes. The person learns the wrong rhythm and the wrong notes, and has to try every string on every beat to be sure. A sighted player sees the tie, the X and the chord at once. Fix: In SpokenCursor.Sentence say 'held' in front of the length for a tied note ('fret 5, held half note, D'), 'dead note' in place of the note name for a dead note, and at the end the size of the chord when the beat has more than one note ('chord of 3'), also when the cursor's string has none. Make it one change with R1-U09-001, R1-U09-002 and R2-B05-009, and keep the order place, fret, length, name, extras so the start stays short. Tests: a tied note, a dead note, a chord from a sounding and from an empty string, and a plain note that stays word for word as now. Add one example to the guide."
+      },
+      {
+        "id": "FR-004",
+        "description": "R2-B05-009 (low, accessibility): A screen reader speaks bar, beat, string, fret and length when the cursor moves, but not the voice. After Ctrl+Alt+2 a blind musician does not hear that typing now goes to voice 2, or that the bar has no voice 2 yet. Sighted users see it by the cursor's colour and in the status line. Fix: In SpokenCursor.Sentence add the voice after the beat: 'voice 2' when the active voice is not voice 1, 'voice 2, not in this bar yet' when the bar lacks it, and 'voice 1' when the bar also holds other voices. The sentence is made anew from the cursor each time and has no memory, so it cannot say something only once; this rule needs none, because the text changes at every change of the voice and is then spoken. Also at the end of the song ('End of song, voice 2'). Do it together with R1-U09-001, which changes the same sentence. Tests for the four sentences; correct the example in the guide."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-U09-001: In SpokenCursor.Sentence always name the place, also on rests, empty space and a beat without a note there: the string when Cursor.Kind is Tab, the note name with its octave (from Cursor.Pitch) when it is the staff, the kit's name of the drum on a drum track (Cursor.IsOnDrums). Say the place first and the bar and beat after it when only the place changed. On the staff of a guitar track do not say the string: Up and Down change the pitch there, not the string (EditorKeyActions.UpOrDown). Change the three tests that pin the present text (EditorCursorTests.cs:274, :285, :295) and the example at docs/manual/guide.md:380. New tests: on a rest, two neighbouring strings, two staff notes and two drums give different sentences, and a drum hit names its drum. R1-U09-002: Add the position inside the beat as a count of the notes and rests that start in it ('beat 1, 2 of 4'), counted from the beats of the voice and not from the time, because grace notes share one start time. Then neighbouring beats always differ and LiveText needs no second way to announce. Test: in a bar of sixteenths, of triplets and with a grace note, no two neighbouring beats give the same sentence. R4-U09-003: In SpokenCursor.Sentence say 'held' in front of the length for a tied note ('fret 5, held half note, D'), 'dead note' in place of the note name for a dead note, and at the end the size of the chord when the beat has more than one note ('chord of 3'), also when the cursor's string has none. Make it one change with R1-U09-001, R1-U09-002 and R2-B05-009, and keep the order place, fret, length, name, extras so the start stays short. Tests: a tied note, a dead note, a chord from a sounding and from an empty string, and a plain note that stays word for word as now. Add one example to the guide. R2-B05-009: In SpokenCursor.Sentence add the voice after the beat: 'voice 2' when the active voice is not voice 1, 'voice 2, not in this bar yet' when the bar lacks it, and 'voice 1' when the bar also holds other voices. The sentence is made anew from the cursor each time and has no memory, so it cannot say something only once; this rule needs none, because the text changes at every change of the voice and is then spoken. Also at the end of the song ('End of song, voice 2'). Do it together with R1-U09-001, which changes the same sentence. Tests for the four sentences; correct the example in the guide."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R1-U09-001: The sentence describes the note under the cursor, not the place of the cursor.",
+      "Root cause R1-U09-002: The spoken place has no part for the position inside the beat, and the announcement depends on a changed text.",
+      "Root cause R4-U09-003: The sentence was written for one plain note under the cursor and leaves out what makes the note sound otherwise.",
+      "Root cause R2-B05-009: The spoken sentence was written before the voices got a cursor of their own.",
+      "Proof R1-U09-001: src/GuitarProWizard.Core/Editing/SpokenCursor.cs:28 (Sentence, empty space) and :34 (rest) return before the string is added at :43, so the text is 'Bar 1, beat 1, quarter rest' on every string. On a staff without a note :46-50 says only 'no note here', without the pitch where Enter writes the note (EditorKeyActions.EnterCursorNote, src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:131). For drums :59 skips the name when note.IsPercussion, and nothing else names the drum. The sentence is the only spoken line: src/GuitarProWizard.App/EditorView.xaml:678, and src/GuitarProWizard.App/LiveText.cs:35 announces only when the text changes, so an identical sentence is not spoken. The visible status text at src/GuitarProWizard.App/EditorView.xaml:668 (Status.Position) does show the string, but only to people who see it. Promise: docs/manual/guide.md:380; for drums the guide tells you to choose the drum with Up and Down. The tests fix the present text for a rest: tests/GuitarProWizard.Tests/Editing/EditorCursorTests.cs:274.",
+      "Proof R1-U09-002: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:206 (BeatNumber) gives whole beats only, so two eighths in one beat are both 'beat 1'. src/GuitarProWizard.Core/Editing/SpokenCursor.cs:26 uses it, and with the same string, fret and length the whole sentence is the same. src/GuitarProWizard.App/LiveText.cs:35 (AddValueChanged on Text) then raises no announcement. src/GuitarProWizard.App/EditorView.xaml:678 is the only spoken place.",
+      "Proof R4-U09-003: src/GuitarProWizard.Core/Editing/SpokenCursor.cs:19 (Sentence) reads only Cursor.MatchingNote: string, note.Fret (:55), the beat's length and the note name (:61). It never looks at note.IsTieDestination, note.IsDead or beat.Notes.Count > 1; on an empty string of a chord it says 'no note here' (:46-50, pinned by tests/GuitarProWizard.Tests/Editing/EditorCursorTests.cs:295). The program knows both facts: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:53 (IsTied) and src/GuitarProWizard.Core/Editing/NoteMarkCommand.cs:15 (DeadNote). The tie shows only in the music and as a lit button; a dead note is named in the Details panel, but only after F6 has taken the keyboard away from the music for each single note. The guide gives the spoken cursor as the way to follow the music (docs/manual/guide.md:380). R1-U09-001 (string, line, drum), R1-U09-002 (repeated notes) and R2-B05-009 (voice) change the same sentence, but none of them covers these.",
+      "Proof R2-B05-009: src/GuitarProWizard.Core/Editing/SpokenCursor.cs:26 (SpokenCursor.Sentence) starts with bar and beat, and no part of the sentence names a voice. It is the only text in the status line that announces itself (src/GuitarProWizard.App/EditorView.xaml:678); the voice button there has the fixed name 'Active voice' (src/GuitarProWizard.App/EditorView.xaml:674), so its name does not say the number. Changing the voice gives no message (src/GuitarProWizard.Core/Editing/EditorCursor.cs:256, SetVoice). R1-U09-001 is about string, line and drum only.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-U09-001: (R8-J08-006; goes before the plan where the two differ) Goes before the plan where the two differ. SpokenCursor.Sentence gets one more value that may be missing: the place the cursor was at before its last move (track, bar, beat, voice, string or pitch or drum). EditorToolbar keeps it, because Status() makes the sentence and can be tested without the window; it takes over the old place only when the place has really changed, so a second call without a move gives the same sentence. When track, bar, beat and voice are the same and only the string, pitch or drum is another one, the sentence begins with the place and what stands there, and bar and beat come last. In all other cases, also when no earlier place is known, it begins with bar and beat. The words about the voice (R2-B05-009) need no memory and stay as planned. Test in addition: Status() called twice without a move gives the same sentence.",
+      "R1-U09-002: While the song plays the sentence of the place is empty (R11-U09-002): Status gets isPlaying, leaves Spoken empty and does not touch the earlier place it keeps. At Pause and Stop the place is said once, with the track in front when it was changed meanwhile.",
+      "R1-U09-001: (R15-S26-008; goes before the plan where the two differ) Every spoken note name with an octave is made by one method beside NameWords in SpokenCursor, with the spelling of the bar and the signs as words: C sharp 4, B flat 3, D 4. The number is the octave of the letter that is spoken, so B sharp 3 and not B sharp 4 for the pitch of C4. Test: the cursor on a sharp of a piano staff gives a sentence with C sharp 4 and without the sign #."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-U09-001 no longer happens. How to see it: Start Narrator, make a new song in the Editor and press Down several times on the first beat: nothing is spoken. Add a drum track and press Up and Down: no drum is named. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-U09-002 no longer happens. How to see it: Write four sixteenth notes with fret 5 on one string and move through them with Right while Narrator runs: the first is spoken, the next three are silent. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R4-U09-003 no longer happens. How to see it: Two tied half notes on fret 5, then a dead note, then a chord of three notes: the spoken texts are two times 'fret 5, half note', then 'fret 5 ... ' with a note name, then one string of the chord or 'no note here'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-B05-009 no longer happens. How to see it: Start Narrator, open a song with two voices, press Ctrl+Alt+2 and move with the arrow keys: the voice is never spoken. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorCursorTests|FullyQualifiedName~EditorToolbarTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "M19",
+  "round": "r11",
+  "checked": [
+    "Worked off the not_checked lists of all round 10 files, except what other lanes of this round do and what needs the running program.",
+    "Read line by line, with alphaTab's generator next to it: FermataHold, MidiJoiner, MidiTrackEndFixer, MidiTrackNamer, NotePerformanceMidi, HairpinSwell, StraightThrough, DragSelection, MusicXmlPitch, MusicXmlNotes with the lines of drum notes, RollMidiExport.",
+    "Piano roll with triplet grids (1/8T and 1/16T) next to the 1/16 grid, run with the shared rule copies on 29 real songs and about 600 selections of several beats and bars: duplicate, move right, set length, split, copy and paste, legato, join, reverse, octave, string, fret, shorten overlaps.",
+    "Paste between songs in the score (ClipboardCommands), by reading: other tuning, capo, drum kit, time signature, several tracks, bars that were copied whole.",
+    "Leave out repeats with How alike below 100 percent, Match transposed and Which repeats = Last (RepeatScanner, DuplicateRemover), by reading.",
+    "Chord boxes with a barre, chord names in the clipboard, and the drum numbers that occur in the 1,162 songs against the standard drum list.",
+    "Marks over several beats and voices, by reading: crescendo and diminuendo, octave lines, slides, tremolo; Remap pitches on drums, Soloize, Shorten by and Lengthen by.",
+    "Stamp and Stamp: build chord: the strings and frets of four chord types on all 37 roots from E2 to E5 in standard tuning, worked out with the shared chord rules.",
+    "Small files that had no finding yet: TrackOperationRunner, SheetMusicText, PagePlanner, PdfBookmarks, BackingWaveform, RollFold, RollNoteColours, ScaleRemap, SavedToolItems, EditorMusicXml, PerfLog, RecycleBinQuestion, OnnxModel, ModelFiles."
+  ],
+  "already_known": [
+    "R1-C04-001", "R1-VC04-001", "R2-B04-001", "R1-U07-002", "R6-G02-001", "R4-E17-007", "R4-E17-006", "R3-VU07-001", "R10-VL18-001", "R6-G09-001",
+    "R1-C10-004", "R1-C10-006", "R7-VU05-002", "R7-H12-001", "R4-U07-002", "R1-U07-004", "R3-D18-004", "R5-F02-002", "R1-U05-002", "R1-U05-003",
+    "R6-G03-001", "R10-L18-003", "R9-K06-001", "R10-VL13-001", "R1-C02-004", "R1-C07-004", "R7-H13-006", "R4-E11-009", "R2-B11-001", "R2-B11-003",
+    "R5-U05-004", "R7-H10-005", "R6-U07-001"
+  ],
+  "not_checked": [
+    "Reading of sound files and recording of sound: only the two files about the models were read, nothing was run.",
+    "The walk with triplet grids covered 29 songs, not all 1,162: a wider run took longer than the time allowed for one script.",
+    "Repeats with How alike below 100 percent, transposed and last copy were followed in the code only, not run over the songs.",
+    "Humanize, Random pattern, Euclidean pattern, Polyrhythm and Transpose diatonically by several steps were not run on real songs; copying several tracks at once was only read.",
+    "The two findings about the Stamp come from the code and from worked-out frets; the piano roll itself was not opened."
+  ],
+  "findings": [
+    {
+      "id": "R11-M19-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Stamp's 'Guitar shape' is the same as 'Close': it does not write a guitar shape, and on low notes the chord jumps an octave up",
+      "problem": "In the piano roll the Stamp and 'Stamp: build chord' offer five voicings, and 'Guitar shape' is the one they start with. On a guitar track it gives the same notes as 'Close': three notes for C major, where the Chord builder with the same words writes the open C chord on five strings. On the low notes, where most guitar chords begin, the close notes often do not fit on the strings, and the whole chord is then written an octave higher. C7 on the low C becomes frets 10, 9, 8 and 6 high on the neck, although the open C7 has that very C. With 'Stamp: build chord' on a low E the E itself is gone afterwards, although the guide says the chord has that note as its root.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollChordStamp.cs:270 (SpecOn): turns GuitarShape into Close before the chord is placed; the outline, the click and BuildChordOn all come through it (Notes, RollChordStamp.cs:73). src/GuitarProWizard.Core/Editing/ChordPlacement.cs:34-43 (Place) then tries Close first, and ChordPlacement.cs:53-77 (PlaceVoiced) tries the octave shifts 0, 1 and -1 before any other voicing, so a guitar shape is reached only when Close fails in three octaves. Worked out for standard tuning with the shared chord rules: C major on C3 gives A string 3, D string 2, G string 0 for both words, while ChordShapes.Find gives x32010. E major on E2: E2 and G#2 both lie only on the lowest string, so the chord goes to E3 (D string 2, G string 1, B string 0) and E2 is missing; the shape 022100 has it. C7 on C3 (48) gives 60, 64, 67, 70 on frets 10, 9, 8, 6; x32310 has C3. Of the 37 roots from E2 to E5 the root itself is missing for 3 in major and minor and for 10 in dominant 7 and minor 7. RollChordStamp.cs:173 (BuildChordOn) keeps the selected note only when its pitch is in the chord. Promised in docs/manual/guide.md:1757 (the shape on a guitar track) and docs/manual/guide.md:1765 (that note as its root), in the hover text src/GuitarProWizard.App/PianoRollView.xaml:152, and in the requirement FR-I16 ('Stamped chords on guitar tracks use playable guitar shapes'). tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollScaleAndChordTests.cs:323 asks for three notes with GuitarShape and so holds the wrong result fast.",
+      "how_to_see": "Open a guitar song in standard tuning, piano roll, Stamp, Major, Guitar shape, and click on C3: three notes. Undo, choose Close and click again: the same three. Then Dominant 7 on C3: the chord stands an octave above the mouse. In the score, Chord builder with C, Major, Guitar shape writes 0-1-0-2-3 from the highest string down.",
+      "root_cause": "The Stamp began as a layout of pitches without strings, where a guitar shape does not exist and Close stands in for it. The stand-in was kept for tracks with strings.",
+      "fix": "Class: a choice in a list that does the same as its neighbour. In RollChordStamp keep GuitarShape in the spec when the staff has strings; the stand-in Close stays for staffs without strings. NotesOf then takes, from ChordShapes.FindAll for the staff, the shapes whose lowest note is exactly the wanted bass note (the clicked root, or the tone of the inversion above it), and of those the one ChordShapes.Find would prefer. When there is none, try Close and the other layouts in the clicked octave before any octave shift, then go on as today. Keep the shapes found in a cache, because the outline asks at each mouse move. On tracks without strings leave 'Guitar shape' out of the list. Tests: C major on C3 is x32010 with Guitar shape and three notes with Close; E major on E2 has E2; C7 on C3 has C3; each inversion has its tone lowest; 'build chord' on E2 keeps that note with its marks; a high root with no such shape gives today's notes. Change the test that asks for three notes to Close.",
+      "open_task": null
+    },
+    {
+      "id": "R11-M19-002",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Stamp: build chord' gives the added notes the loudness of the note before, not of the note the chord is built on, and leaves out its palm mute",
+      "problem": "You select a soft, palm-muted note in the piano roll and make a chord of it. The note itself stays soft and muted, but the notes added to it are as loud as the note that stands before it, and they ring open. This happens where notes have an exact velocity, such as after a recording, Humanize or a change in the velocity lane. The Chord builder and Harmonize in the score do it right.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollChordStamp.cs:173-174 (BuildChordOn): only the chord note with the pitch of the selected note gets From; the others get neither From nor Velocity. src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:356 (PlanAddition) makes them with an empty Note, so without palm mute, let ring, staccato, accent or ghost, and RollChangeCommand.cs:363-373 copies the exact velocity of the last note with an earlier start. Example on a piano track: quarter C4 with exact velocity 110, then quarter D4 with 45; Major on D4 gives D4 with 45, F#4 and A4 with 110. When both notes are selected at the start of the song, RollChangeCommand.cs:309 takes them out before the additions are planned, no earlier note is found, and the added notes play the dynamic of the beat, 95 at f. When the chord moves to another octave (R11-M19-001) even the root is a new note and loses its own values. The twins in the score hand the source note on: src/GuitarProWizard.Core/Editing/ChordCommands.cs:86 (ChordWriting.Write) with src/GuitarProWizard.Core/Editing/NoteCommands.cs:115 (CopySound), and tests/GuitarProWizard.Tests/Editing/NewNoteSoundTests.cs:60 holds that fast. The test of the roll, tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollScaleAndChordTests.cs:347, compares only pitches.",
+      "how_to_see": "Piano roll on a piano track, velocity lane on: two quarters, the first bar high, the second low. Select the second note, Tools, Pitch, Stamp: build chord, Major. Two of the three velocity bars at the second beat are as high as the first note.",
+      "root_cause": "The rule for a note without a source is meant for the Pencil, which has nothing better than the note before it. Building a chord has a source note, but names it only for the note of the same pitch.",
+      "fix": "Class: a note made from another note that does not take over how it sounds. In BuildChordOn give each added note a Template: a fresh Note filled by NoteCommand.CopySound from the selected note, without its pitch-wheel curve and keyswitch. Do the same for the root when the shape does not hold its pitch. Leave RollChangeCommand as it is, so the Pencil and the Stamp on an empty place keep taking the loudness of the note before. Tests: the example above gives 45 three times, also with both notes selected (then 110 for the first chord); a palm-muted source gives a palm-muted chord; a source with only a dynamic gives notes without an exact velocity.",
+      "open_task": null
+    }
+  ]
+}

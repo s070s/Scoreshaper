@@ -1,0 +1,117 @@
+{
+ "id": "Q24",
+ "round": "r14",
+ "checked": [
+  "All 87 repairs of round 13 read one by one with their hints: cause removed in the named cases, neighbours, brother places, simpler ways; about two thirds held against the C# they name (the rest: see not_checked)",
+  "Every class, method, value and test class named in the 87 repairs looked up by script in src, tests and alphaTab 1.8.4: each exists or is made by the same or an earlier task",
+  "Build order of the SS-QB13 tasks: the words after, before and together with in the texts held against depends_on, followed through all links by script; no order runs the wrong way",
+  "All 87 repairs stand in their tasks; the texts read as the builder, with the hints that go before the plan",
+  "Bars, rhythm, tuplets, displace, join and split, paste, merge tracks as voices, Split by pitch, piano roll key guess, notices, files panel and the reading of old, MusicXML and MIDI files followed through the code with values",
+  "Songs of the folder counted for the findings with the shared song reader: slides over a bar line, held let-ring notes, let-ring drum hits, names with dots"
+ ],
+ "already_known": [
+  "R13-P01-001", "R13-P01-002", "R13-P01-003", "R13-P01-004", "R13-P02-001", "R13-P02-002", "R13-P02-003", "R13-P02-004", "R13-VP02-001",
+  "R13-P03-001", "R13-P03-002", "R13-P04-002", "R13-VP04-001", "R13-P05-001", "R13-VP05-001", "R13-P06-001", "R13-P06-002", "R13-VP06-001",
+  "R13-P07-001", "R13-P07-002", "R13-VP07-001", "R13-P08-001", "R13-VP08-001", "R13-P09-001", "R13-P09-002", "R13-P09-003", "R13-VP09-001",
+  "R13-VP09-002", "R13-P10-001", "R13-P10-002", "R13-P10-003", "R13-P11-001", "R13-P11-002", "R13-P12-001", "R13-P12-002", "R13-P13-001",
+  "R13-P13-002", "R13-P13-003", "R13-P14-001", "R13-VP14-001", "R13-P15-001", "R13-VP15-001", "R13-P16-001", "R13-P16-002", "R13-P17-001",
+  "R13-P18-001", "R13-P18-002", "R13-P18-003", "R13-P19-001", "R13-P20-001", "R13-P20-002", "R13-VP21-001", "R13-VP21-002", "R13-U01-001",
+  "R13-U01-002", "R13-VU01-001", "R13-VU01-002", "R13-U03-002", "R13-U04-001", "R13-U04-002", "R13-U04-003", "R13-VU04-001", "R13-U05-001",
+  "R13-U05-002", "R13-U06-001", "R13-U06-002", "R13-U06-003", "R13-VU06-001", "R13-U07-001", "R13-U07-002", "R13-U08-001", "R13-U08-002",
+  "R13-U08-003", "R13-U08-004", "R13-VU08-001", "R13-VU08-002", "R13-U09-001", "R13-U09-002", "R13-U09-003", "R13-U09-004", "R13-U09-005",
+  "R13-VU09-001", "R13-VU09-002", "R13-U10-001", "R13-U10-002", "R13-U10-003", "R13-VU10-001"
+ ],
+ "not_checked": [
+  "The measured numbers of R13-U06-001 (tuner), R13-P11-002 and R13-U08-001 to 003 (reading of sound files) were not measured again, because no sound runs are allowed; only the logic was read",
+  "The colour numbers of the contrast themes (R13-U09-001 to 004, R13-VU09-001) come from the WPF theme file and were not looked up again there",
+  "About a third of the repairs, mostly in windows, audio, results page, Demo run and Delete results (R13-P09, P13, P18, U06 to U08, U10 and their V findings), were read whole and their names looked up, but their code was read only in part or not again; what their proof says about it was taken as it stands",
+  "The steps in Excel of R13-P03-002 and the look of the running app after the repairs need a live look",
+  "Findings of searches Q25 to Q28 and U02 to U10 were not in the folder yet, so they could not be compared"
+ ],
+ "findings": [
+  {
+   "id": "R14-Q24-001",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Planned repair of loose slides over a bar line: after Displace or Arrange into bars, Undo would not bring back a slide or hammer-on that starts before the last note or rest of the bar before",
+   "problem": "The planned repair of R13-VP07-001 takes a slide or hammer-on off when its second note lands too far behind the bar line. It says that Undo needs nothing in Displace, because the old state is remembered already. That is true only for the very last note or rest of the bar before. When a rest or a note on another string stands between the slide and the bar line, the slide is taken off and Undo leaves it off, without a word.",
+   "proof": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:81-83 (Apply): the BeatSnapshot holds the beats of the bars of the range and as neighbours only BarRules.BeatBefore(range.Beats[0]) and the beat after the range. src/GuitarProWizard.Core/Editing/BarRules.cs:83-93 (BeatBefore) gives the last beat of the bar before, nothing earlier. src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:127 (Undo) restores only this snapshot. src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:452-462 (DropOutsideLinks) also looks at this one beat only. alphaTab 1.8.4 AlphaTab.Model/Note.cs:1025-1038 (NextNoteOnSameLine) goes over rests and other strings up to three bars ahead, so such a slide exists. Worked through: 4/4, bar 1 has a slide on string 3 on beat 3 and a rest on beat 4, bar 2 begins with its second note; bar 2 is selected and displaced one eighth later: the second note stands on the second eighth, the planned step takes the mark off the note on beat 3 of bar 1, which is in no snapshot; Undo puts bar 2 and the rest back, the slide stays away. Counted over the 1,162 songs: 223 slides or hammer-ons in 52 songs lead to the first beat of the next bar and are not on the last beat of their own bar, for example Animals as Leaders - Kascade.gp5, track 1, bar 8.",
+   "how_to_see": "After the planned repair: a bar with a slide on beat 3 and a rest on beat 4, its second note on beat 1 of the next bar. Select the next bar, displace it one eighth later, Undo: the slide is missing.",
+   "root_cause": "The plan of R13-VP07-001 widens what DisplaceCommand changes to all notes of the bar before, but takes the snapshot of today as wide enough.",
+   "fix": "ADD TO SS-QB13-C06-C06 (R13-VP07-001): 'The snapshot of Displace is not enough as it is: it holds the beats of the changed bars and only the one beat right before and after them. Before the change, look in the bar before for the notes whose slide or hammer-on leads into the range and take their beats into the BeatSnapshot too, each beat once. The mark is then taken off only on beats that are in the snapshot. Test in addition, for Displace and for Arrange into bars: a slide on beat 3, a rest on beat 4 and the second note on beat 1 of the next bar, which moves one eighth later: the mark is gone and counted, and Undo gives the same bytes.'",
+   "open_task": null
+  },
+  {
+   "id": "R14-Q24-002",
+   "area": "sound",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Planned repair of let ring at Split by pitch: a held note would sound longer after the split than before, and the test the plan names would fail",
+   "problem": "The planned repair of R13-P10-001 writes ringing notes on as held notes, so that they last as long as before the split. For a note that is tied on already, it counts the ringing from its last held part. The sound engine does not do that: a tied note ends with its last held part and does not ring on. So these notes would get longer in the MIDI files and in playback than they were, up to the end of the bar.",
+   "proof": "alphaTab 1.8.4 AlphaTab.Midi/MidiFileGenerator.cs:1229-1247 (_getNoteDuration): a tied note lasts until the end of its last held part (UntilTieOrSlideEnd of the part, which knows no ringing). Lines 1259-1287: the walk for let ring starts at the struck note and stops at the next beat with a note on the same string, which is the held part itself, so nothing is added. Lines 1113-1116: a held part makes no note of its own. src/GuitarProWizard.Core/Tracks/SplitByPitchOperation.cs:122-125 (KeepNotesInRange) is the place of the planned helper. Worked through with the example of the plan, AC_DC-Hells Bells-03-20-2026.gp, track 3, bar 9, split at C4: D4 is struck at 1440, held at 1920 and followed by A3 at 2400, A2 at 2880 and C4 on the same string at 3360. Today it lasts 960 ticks, to 2400. By the words of the plan it rings from 1920 to 3360, the beats at 2400 and 2880 are empty in the high track, so it gets two more held notes and lasts 1920. The same plan asks in its test that the high notes keep their old lengths. Counted: 1,560 such places (last held part with let ring, the next beat in the bar has other strings only) in 47 of the 1,162 songs.",
+   "how_to_see": "After the planned repair: split the song above at C4 and look at bar 9 of the high track: the D4 is held on over the next two eighths.",
+   "root_cause": "The plan of R13-P10-001 states the rule of alphaTab for held notes the wrong way round.",
+   "fix": "ADD TO SS-QB13-C03-B01 (R13-P10-001): 'This goes before the plan where the two differ. A note that is tied on does not ring in alphaTab: it ends with its last held part. So the helper leaves every note alone that has a held part behind it, and the words about counting from the last tied piece do not apply. Test in addition: in the first bar of the example the D4 of the high track, struck at 1440 and held at 1920, still lasts 960 ticks and gets no further held notes, while the E4 at 480 keeps its 960 ticks.'",
+   "open_task": null
+  },
+  {
+   "id": "R14-Q24-003",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Planned repair of let ring at Split by pitch would write tied drum hits into split drum tracks, which the app itself refuses and the guide rules out",
+   "problem": "The planned repair of R13-P10-001 also covers tracks without strings, and drum tracks are among them: Split by pitch can part cymbals from drums. Some old songs mark their cymbals as let ring. The repair would then write a chain of held cymbal notes over the bar. Everywhere else the app says that drum hits do not tie, and a drum sounds the same whatever length is written.",
+   "proof": "src/GuitarProWizard.Core/Tracks/SplitByPitchOperation.cs:10 says that drums are split by their drum sound number, and line 113 (KeepNotesInRange) reads it with DrumSounds.SoundingPitch. docs/manual/guide.md:493 says that a drum hit cannot be tied, and src/GuitarProWizard.Core/Editing/RhythmCommands.cs:946 refuses it with the sentence Drum hits do not tie. The planned helper has one rule for all tracks without strings (a note of the same pitch) and names no exception for drums. Real songs: 330 let-ring drum hits in 10 of the 1,162 songs are followed by a beat with other drums only, for example Deep Purple - Fireball.gp3, track 6, bar 1: ride cymbal (51) at tick 960, then the kick (36). Split into cymbals and drums, the kick beat is empty in the cymbal track, so the ride would be written again as a held hit there.",
+   "how_to_see": "After the planned repair: track change Split by pitch on the drum track of Fireball with ranges that part 51 from 36: bar 1 of the cymbal track has tied ride notes.",
+   "root_cause": "The plan of R13-P10-001 gives a rule for tracks without strings with the keyboard in mind and forgets that drum tracks are split by the same code.",
+   "fix": "ADD TO SS-QB13-C03-B01 (R13-P10-001): 'The helper does nothing on a drum track (staff.IsPercussion): a drum hit is never tied and sounds the same whatever its written length. The rule for tracks without strings is meant for keyboard and other pitched tracks only. Test in addition: a drum track with a let-ring cymbal followed by a kick, split between the two: the cymbal track has the cymbal and rests, no tied note, as today.'",
+   "open_task": null
+  },
+  {
+   "id": "R14-Q24-004",
+   "area": "test-health",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Planned repair of the key guess in the piano roll asks for a test that cannot pass: a line that stays on A lights A major, not A minor",
+   "problem": "The planned repair of R13-P05-001 names as a test that a line which stays on A, with a tiny part on a note outside A minor, still lights A minor. Such a line fits A major just as well or better, so the program lights A major, today and after the repair. The builder would be stuck with a red test, or would change the rule to please it.",
+   "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyGuess.cs:70-79 (GuessFor) and :54-60 (TopKeys). 99 of 100 on A, 1 on C sharp, F sharp or G sharp: A major covers everything and its first note has full weight, so 1.00 against 0.99 for A minor. 99 on A, 1 on B flat or D sharp: both keys cover 0.99 with full weight, the numbers and the coverage are equal, and :57 (ThenBy IsMinor) puts the major key first. These five are all notes outside A minor. The factor LeastFitShare plays no part, because the weight of the first note is 1 in both keys; so 0.95 in place of 0.7 changes nothing here. With some time on C the wanted case is there: 80 on A, 19 on C, 1 on B flat gives A minor 0.99, C major 0.96, F major 0.95, A major 0.80.",
+   "how_to_see": "Work the test of the plan through with the two methods, or write it as it stands: it fails with A major.",
+   "root_cause": "The test of the plan was thought of without A major, which has the same first note.",
+   "fix": "ADD TO SS-QB13-C11-B01 (R13-P05-001): 'The test with a line that stays on A cannot turn green as it is written: such a line fits A major at least as well as A minor. Write it with some time on C: 80 of 100 on A, 19 on C and 1 on B flat gives A minor first, before C major and F major. Do not change the order of TopKeys for a line on one single note; it gives the major key, as today.'",
+   "open_task": null
+  },
+  {
+   "id": "R14-Q24-005",
+   "area": "ui",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Planned repair of the bold first sentence in notices leaves out file names with a dot and track names that end with one, and two other repairs put file names in front of many more notices",
+   "problem": "The planned repair of R13-P04-002 stops the bold part from ending inside a track name such as Gtr. 1. The same happens with the name of a song or a sound file: '01. Backing.mp3 plays along with the song' or 'Ozzy Osbourne-Mr. Crowley.gp: The file is damaged'. Then only '01.' or the part up to 'Mr.' is bold. The repairs of R13-VU08-002 and R13-U08-004 put such names in front of more sentences. Track names that end with a dot (Mike D., Paulo Jr.) are not covered either.",
+   "proof": "src/GuitarProWizard.App/NoticeText.cs:51 (FirstSentenceEnd) takes the first dot with a space. src/GuitarProWizard.App/EditorView.xaml:407 shows Message through it, and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:204-207 (ShowNotice) and :213-217 (ShowResult) set Message. Sentences with a file name that arrive there today: src/GuitarProWizard.Core/Editing/BackingAudioText.cs:26 and :30 (called at src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:162 and :228), src/GuitarProWizard.Core/Loading/ReadFailures.cs:38-42 (InUse, CannotOpen, through src/GuitarProWizard.Core/Editing/EditorSongs.cs:130). Sentences with a track name followed by a space: src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:55-56. The helper of the plan gets only the track names of the song and treats only a dot with a space inside the name. In the song folder 2 file names hold a dot and a space, and 55 tracks in 22 songs have a name that ends with a dot; sound files whose names begin with 01. or 02. are a common form.",
+   "how_to_see": "Add an audio file named 01. Backing.mp3 to a song: in the notice only 01. is bold.",
+   "root_cause": "The helper planned for R13-P04-002 knows only one kind of name, while the notice shows names of songs and sound files as well.",
+   "fix": "ADD TO SS-QB13-C18-C02 (R13-P04-002): 'The helper takes any names, not only those of tracks. EditorViewModel hands it the track names and the names of the files a message can speak of: the song that was last opened or tried, the two songs of the last comparison, and the sound file that was last added, missing or refused (the sentences of R13-VU08-002 and R13-U08-004 begin with such a name). In each name every dot that is followed by a space is protected, and so is a dot at the end of the name when a space follows it in the sentence. Tests in addition, each asks where the first dot with a normal space stands: in the message that 01. Backing.mp3 plays along with the song it is the end of that sentence, before The speed; in the message that Mr. Crowley.gp is damaged it is the one before If you can open it; in the message that the track Paulo Jr. has one staff there is none.'",
+   "open_task": null
+  },
+  {
+   "id": "R14-Q24-006",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": false,
+   "title": "Planned pause between two readings of the songs folder can swallow the reading after a save, so a song saved under a new name is missing in the files panel",
+   "problem": "The planned repair of R13-P20-002 reads the folders again when the window becomes active, never twice at once and with some seconds between two readings. It does not say that this limit is for the new occasions only. Closing the window Save as makes the main window active: a reading starts before the new file is written, and the one that follows the save is then left out as too early. The new song does not appear in the list. The same goes for the reading that R13-P13-002 wants after a song was opened.",
+   "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2053-2063 (ChooseFileAndSave) asks for the path in the window of Windows and then calls SaveTo, which ends in Write; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2093 (Write) calls Files.RefreshAsync right after the file was written, well within a few seconds. src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs:108 does it after a rename or delete, which also ends a question window. src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:52-70 (RefreshAsync) is the one method all of them use and that the plan names. The plan says Start no second reading while one runs, and leave a few seconds between two readings, and asks for the test two calls shortly after one another read once, which leads the builder to put the limit into RefreshAsync itself. The Recent group is not hit, but Your songs and From audio come only from this reading.",
+   "how_to_see": "After the planned repair with the limit in RefreshAsync: Save as into the songs folder under a new name: the song is not under Your songs until the window is left and entered again.",
+   "root_cause": "The plan of R13-P20-002 does not part readings that only might find something new from readings after a change the app made itself.",
+   "fix": "ADD TO SS-QB13-C13-C04 (R13-P20-002): 'The question whether to read again (a reading runs, some seconds since the last one) is asked only at the two new occasions: the window becomes active, and a run or a batch has ended. The readings after a save, a rename or a delete, when the Editor page is shown, and the one of R13-P13-002 always start, because something has changed there; the number of R9-K09-001 makes the last one count. So the limit stands before the call and not inside RefreshAsync. Reason: closing the window Save as makes the main window active, so a reading starts just before the new file is written. Test in addition for the small class: a reading that must happen is never refused, also while another one runs and right after one.'",
+   "open_task": null
+  }
+ ]
+}

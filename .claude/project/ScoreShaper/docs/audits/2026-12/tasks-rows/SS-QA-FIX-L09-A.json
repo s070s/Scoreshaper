@@ -1,0 +1,88 @@
+[
+ {
+  "id": "SS-QA-FIX-L09-001",
+  "title": "Fix QA-L09-001: Rotate Selection loses a pitch and doubles another when the selection mixes chords and single notes; Reverse Pitch Only gives a wrong order",
+  "objective": "QA-L09-001: In UnitPitchesCommand, treat each beat's selected notes as one unit that carries its whole pitch set: the target beat's selected notes are replaced by the source unit's pitches (notes added or taken out as needed, through the same planner Chord Builder uses), so every pitch moves exactly once. Add tests for a rotate and a reverse over a mix of chords and single notes.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-001)",
+  "fr": [
+   "QA-L09-001 (high, functional): The guide says a chord moves as one unit. In the code a beat only takes the pitches of its source beat when both hold the same number of notes; otherwise both keep their own pitches. So rotating a riff of single notes and power chords drops one pitch and repeats another, with no message. Reverse Pitch Only does not lose pitches but the single notes come out in a wrong order (C D chord E F reversed gives F D chord E C instead of F E chord D C). Guitar riffs mix single notes and power chords all the time. Fix: In UnitPitchesCommand, treat each beat's selected notes as one unit that carries its whole pitch set: the target beat's selected notes are replaced by the source unit's pitches (notes added or taken out as needed, through the same planner Chord Builder uses), so every pitch moves exactly once. Add tests for a rotate and a reverse over a mix of chords and single notes."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-001 no longer happens: Write quarter notes C, D, a two-note chord, F. Select the bar, Rotate Selection with Places 1: the bar reads F C chord F and the D is gone. Undo, then Reverse Pitch Only on C D chord E F: the singles read F D E C. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-001: src/GuitarProWizard.Core/Editing/Melodic.cs:45 (UnitPitchesCommand.Prepare): the copy runs only while source.Count == units[index].Count; Melodic.cs:80 (RotatePitchesCommand.SourceUnit). Example by hand, units C, D, (E G), F, Rotate 1: unit 0 gets F, unit 1 gets C, unit 2 keeps E G (source D has 1 note), unit 3 keeps F (source has 2 notes): result F C (E G) F, the D is gone. Tests cover only equal sizes (tests/GuitarProWizard.Tests/Editing/MelodicTests.cs Rotate_ChordsMoveAsUnits_AcrossBars) and call the reverse case intended (Reverse_ChordsMoveAsUnits_AndBeatsWithADifferentNoteCountKeepTheirPitches).",
+   "Settled (QA-L09-001): What should Rotate and Reverse do when a chord meets a single note? -> Move the whole chord: the beat gets the source's notes, as many as it has (It is what the guide promises (a chord moves as one unit) and keeps every pitch exactly once.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/Melodic.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/MelodicTests.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MelodicTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L09-002",
+  "title": "Fix QA-L09-002: \"Song key\" with the default scale Major gives the parallel major in every song written in a minor key",
+  "objective": "QA-L09-002: Add \"Song key\" as the first choice of every Scale row (From scale too) and make it the default; it means DiatonicStep.SongScaleOf, so the root and the scale both follow the song. Keep \"Song key\" in the root rows for users who pick a scale by hand. Update the guide's Pitch paragraph.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L09-002)",
+  "fr": [
+   "QA-L09-002 (high, functional): Root note \"Song key\" starts on the minor note when the song is written in a minor key (A for A minor), but every scale row starts on \"Major\". So in an A minor song the defaults mean A major: Harmonize puts C sharp above A instead of C, Transpose Diatonically and Invert (Diatonic) move notes along A major, and Remap to Scale treats the A minor notes as A major. The words \"Song key\" make the user trust the result, and the notes come out wrong. The fretboard pane already knows the song's full scale, so the tools and the pane disagree. Fix: Add \"Song key\" as the first choice of every Scale row (From scale too) and make it the default; it means DiatonicStep.SongScaleOf, so the root and the scale both follow the song. Keep \"Song key\" in the root rows for users who pick a scale by hand. Update the guide's Pitch paragraph."
+  ],
+  "ac": [
+   {
+    "description": "QA-L09-002 no longer happens: Open a song whose first bar has the key A minor. Select an A and run Harmonize with its defaults (Third, Above, Major, Song key): the new note is C# instead of C. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L09-002: src/GuitarProWizard.Core/Pitch/DiatonicStep.cs:74-75 (SongRoot gives the minor root); HarmonizeTool.cs:42, DiatonicTransposeTool.cs:25, ScaleRemapTool.cs:37, InvertTool.cs:33 (default scale \"Major\"); ScaleRemapTool.ReadChoice uses only the root. DiatonicStep.SongScaleOf (major, or natural minor in a minor song) exists and is used only by the fretboard pane (PaneHighlight.cs:64). tests/GuitarProWizard.Tests/Editing/DiatonicTransposeToolTests.cs:73 has to set \"Natural Minor\" by hand to get A minor.",
+   "Settled (QA-L09-002): How should the scale follow the song's key? -> Add \"Song key\" as the default Scale choice (major or natural minor, from the song) (One choice that always means the song's real key, saved and replayed the same way, as the fretboard pane already does.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/DiatonicStep.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/DiatonicTransposeToolTests.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~DiatonicTransposeToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

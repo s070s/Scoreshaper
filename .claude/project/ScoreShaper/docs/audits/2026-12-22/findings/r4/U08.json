@@ -1,0 +1,102 @@
+{
+  "id": "U08",
+  "round": "r4",
+  "checked": [
+    "Guide: chapter Audio input with 'What it cannot do', Bar and Time signature, Pickup bar, Tempo and Tempo changes, Arrange into bars, Rhythmic displacement, Join and Split bar, Play and Add audio file, exports",
+    "Audio page and result page: choosing the file, one instrument, the job, tempo Half/Found/Double, time signature list and its texts, Check the notes",
+    "Audio Add-on by reading: file reading (mono), beats and time signature (BeatThisTempo, BeatTracker), pitch (Pyin, NoteCutter, SpectrumNotes, Cqt, PitchRanges), chords, cross check, overtone filter",
+    "From result to song: AudioTimeline, AudioMidiWriter, AudioSongBuilder, MidiImporter, RhythmGrid, BarLayout, VoiceBuilder",
+    "Correcting by hand: PickupTool, TimeSignatureCommand, ArrangeIntoBarsCommand, DisplaceCommand, TempoTool, Tempo changes window, tap tempo, insert and delete bars, Split bar",
+    "Recording and score together: BackingAudioStore, BackingAudioCursor, BackingAudioText, EditorViewModel.BackingAudio, the waveform strip, count-in (ClickTrack)",
+    "Handing over: MIDI and PDF export routes of a song made from a recording, as far as they depend on tempo, time signature and unsure notes"
+  ],
+  "already_known": [
+    "R1-C01-001", "R1-C01-016", "R1-C05-012", "R1-C06-002", "R1-C06-005", "R1-C06-018", "R1-C09-011", "R1-U07-009",
+    "R1-U08-002", "R1-U08-003", "R1-U08-004", "R1-U08-005", "R1-U08-006", "R1-U08-007", "R1-U08-008", "R1-U08-009", "R1-U08-014",
+    "R2-B03-002", "R2-B03-003", "R2-B05-002", "R2-B08-005", "R2-B10-003", "R2-B14-006", "R2-U04-003", "R2-U04-004",
+    "R2-U08-001", "R2-U08-002", "R2-U08-005", "R3-D09-006", "R3-D13-002", "R3-U08-001",
+    "R4-E09-007", "R4-E18-001", "R4-E18-002", "R4-E18-006"
+  ],
+  "not_checked": [
+    "How the beat model and the note finders really react to tape hum, applause, a recording 40 cents flat, 6/8 and 7/4: no model runs allowed",
+    "Whether recording and score sound together: needs ears and the running app",
+    "How the PDF of the finished song looks: needs the running app"
+  ],
+  "findings": [
+    {
+      "id": "R4-U08-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "One triplet anywhere stops a new time signature from laying out the whole song, although the guide says only that bar stays",
+      "problem": "The teacher's song in 7/4 was written in 4/4, so he sets 7/4 on bar 1. If there is a single triplet or grace note anywhere in the bars that follow, in any track, no bar at all is laid out again. Every old bar of four beats just gets three beats of silence at its end, and from 4/4 to 3/4 every full bar becomes too long and red. The guide promises that only the bar with the triplet stays as it was. Songs made from recordings often hold triplets, because the program writes them by itself. Undo brings the song back, but there is no hint which way leads to the goal.",
+      "proof": "src/GuitarProWizard.Core/Editing/BarCommands.cs:598 (ArrangeRun) puts all bars, tracks and voices of the run into one ArrangeIntoBarsCommand. src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:71 checks each voice range and src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:210-219 (CheckRange) refuses the whole command for the first tuplet or grace note it meets. src/GuitarProWizard.Core/Editing/BarCommands.cs:488-493 then takes no voice as arranged and calls FitVoice on every one, which adds rests at the end of each bar (src/GuitarProWizard.Core/Editing/BarCommands.cs:642), and src/GuitarProWizard.Core/Editing/BarCommands.cs:497 reports success. The guide, docs/manual/guide.md:569: 'Only a bar that cannot be laid out again, for example one with a tuplet, keeps the red over-full mark and has rests at its end cut.' The test at tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs:399 has one bar only, so it does not show the difference. Triplets come from the import itself: src/GuitarProWizard.Core/Midi/RhythmGrid.cs:14. R1-C06-018 (the pickup bar is filled too) and R2-U04-003 (the message is not shown from the Details panel) are results of the same refusal; their fixes leave the song just as badly laid out.",
+      "how_to_see": "Song of 8 bars in 4/4 with quarter notes and one eighth-note triplet in bar 8. Click bar 1 and set the time signature 7/4 in the Details panel: bars 1 to 8 each keep their four beats and get three beats of rests, none is filled with the music of the next bar.",
+      "root_cause": "The layout of the new bars is one all-or-nothing step over the whole run, and its refusal for one beat is handled as 'fit every bar with rests'.",
+      "fix": "Let the layout carry a complete tuplet as one block: in the pieces that DisplaceCommand moves, treat a whole tuplet group (and a grace note with its main note) like one note that cannot be cut, and refuse only when a new bar line would fall inside a group. In that case refuse the time signature with nothing changed and name the bar, instead of filling all bars with rests. Then correct the sentence in the guide. Tests: 4/4 to 7/4 with a triplet on beat 1 of bar 3 gives full 7/4 bars and keeps the triplet; a triplet that would lie over a new bar line gives a refusal that names the bar, and the song is byte for byte the same; the existing test at BarCommandTests.cs:399 follows the new rule.",
+      "question": {
+        "text": "When a triplet would lie across a new bar line, what should a new time signature do?",
+        "options": [
+          "Refuse the change, leave the song as it was and name the bar",
+          "Change it anyway and fill every bar with rests, as now"
+        ],
+        "chosen": "Refuse the change, leave the song as it was and name the bar",
+        "why": "A song full of added rests helps nobody and has to be undone anyway; a sentence with the bar number tells the user what to change first.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R4-U08-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A recording in 7/4 or 5/4 is shown as '4/4 (found)' without a word, although the program counted seven or five beats in its bars",
+      "problem": "ScoreShaper can only write a recording in 4/4, 3/4 or 6/8. When it hears bars of seven or five beats, it falls back to 4/4 and the result page says '4/4 (found)', just as for a sure result. The line that warns about the time signature stays away, because the program only looks for bars of three, four and six beats. The teacher trusts it and checks all notes, and only then sees that the bar lines are wrong from the second bar on. The limit stands only in the guide.",
+      "proof": "src/GuitarProWizard.AudioAddon/BeatThisTempo.cs:131-136 (FindTimeSignature) has the number of beats of every bar in barLengths, takes 4 when neither 3 nor 6 reaches 75 %, and sets mixed only when another of the lengths 3, 4 and 6 occurs. With seven beats in every bar the result is 4/4 and mixed is false; the test at tests/GuitarProWizard.Tests/Audio/BeatTrackerTests.cs:259 pins this for five beats. src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:127 then writes '(found)' behind 4/4 and src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:136 gives no note. The page only says 'Change it before you check the notes if the song is in another one' (src/GuitarProWizard.App/AudioView.xaml:311), but the list has only 4/4, 3/4 and 6/8 (src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:19). R1-U08-008 changes the sentence that is shown when mixed is true, R3-D13-002 changes when 3/4 is chosen; neither makes a sentence appear here.",
+      "how_to_see": "In a test: 60 even beats with a strong beat on every seventh. The result is 4/4, not mixed, so the result page shows '4/4 (found)' and no note.",
+      "root_cause": "4/4 is both a real result and the fallback for 'none of my three', and the page is not told which of the two it is.",
+      "fix": "In FindTimeSignature also report the most common bar length when it is none of 3, 4 and 6 (the field with the most common number of beats that R1-U08-005 already asks for is enough). When it is 5 or 7 or more, AudioResultScreen leaves out '(found)' and TimeSignatureNote says: 'Most bars seem to have 7 beats. ScoreShaper writes a recording in 4/4, 3/4 or 6/8 only, so set the time signature in the Editor before you check the notes.' Do not add new time signatures to the list. Tests: strong beats on every seventh and every fifth beat give the note and no '(found)'; steady 4/4 gives neither."
+    },
+    {
+      "id": "R4-U08-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Pickup bar window does not know the short first bar of a song made from a recording, and nothing explains how to move wrong bar lines",
+      "problem": "When music comes before the first strong beat, the guide says the song gets a short first bar, a pickup bar. The Editor also treats it as a pickup in its bar list. But the window Pickup bar… shows 0, as if there were none, and refuses the 4 sixteenths that the bar really has. A teacher who wants to correct a first beat that was found in the wrong place looks exactly there. On a full first bar the same window does not move the bar lines, it cuts notes off. What does help, a time signature on bar 1 and another on bar 2, or Rhythmic displacement, is not named in the chapter Audio input.",
+      "proof": "src/GuitarProWizard.Core/Audio/AudioMidiWriter.cs:82 writes the short bar as a time signature of its own, for example 1/4. src/GuitarProWizard.Core/Editing/PickupTool.cs:28 (CurrentSixteenths) gives 0 unless the bar has the pickup mark, and src/GuitarProWizard.Core/Editing/PickupTool.cs:160 puts that 0 in the window. src/GuitarProWizard.Core/Editing/PickupTool.cs:66 refuses 4 sixteenths in a 1/4 bar with 'type 1 to 3 sixteenths, or 0 for none'. src/GuitarProWizard.Core/Music/BarInfo.cs:58 on the other hand counts such a bar as a pickup. The guide calls it a pickup bar at docs/manual/guide.md:2114 and says at docs/manual/guide.md:648 that the window cuts off longer notes; neither place tells how to move the bar lines.",
+      "how_to_see": "Make a song from a recording with one beat before the first strong beat (or import a MIDI file with a 1/4 bar before 4/4 bars), then open Bar, Pickup bar…: it shows 0. Type 4 and press OK: it is refused.",
+      "root_cause": "The program has two ways to store a short first bar, a mark and a small time signature, and the window knows only the first.",
+      "fix": "Keep both ways. In PickupTool, when the first bar is short by its time signature (the rule IsShortFirstBar in BarInfo, made shared), show a sentence in the window: 'The first bar is a short bar of 1/4. Change its time signature to make it longer or shorter.' Add two sentences to the chapter Audio input: if all bar lines are one or more beats off, set a short time signature on bar 1 and the song's own on bar 2. Test: a song with a 1/4 bar before 4/4 bars gives the sentence, a song with a normal first bar does not."
+    },
+    {
+      "id": "R4-U08-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After bars are inserted or deleted, the added recording no longer fits the score and nothing says so",
+      "problem": "The teacher plays the song together with the old recording. Then he inserts two empty bars at the front, or takes out a bar in the middle. From that place on the recording and the score are apart by the length of those bars. The program keeps the old start time and says nothing, and the guide does not mention it. For bars at the front a new Audio start puts it right; for bars in the middle nothing does, and the user should know that before he starts looking for the mistake.",
+      "proof": "src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:11 (BackingAudioEntry) holds one start time for the whole song. src/GuitarProWizard.Core/Editing/BarCommands.cs:120 (InsertBarsCommand) and the delete command do not know the recording, and src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:130 changes the start only when the user types a new one. src/GuitarProWizard.Core/Editing/BackingAudioText.cs has no sentence about it (all texts read), and neither has the paragraph Add audio file… at docs/manual/guide.md:1223. R2-U08-005 tells the right start once, for a new song; it does not cover later bar changes.",
+      "how_to_see": "Add an audio file with Audio start 0, then insert two bars before bar 1 and play: the recording starts at once, the music two bars later, and no message appears.",
+      "root_cause": "The recording is tied to the start of the song by one number, and the bar tools neither change it nor mention it.",
+      "fix": "Do not move the start by itself. While an audio file is added, let the message after inserting or deleting bars end with 'The recording does not move with the bars: change Audio start when it no longer fits.' (one text in BackingAudioText, added where the Editor view model shows the result). Add to the guide: one start time counts for the whole song, so bars inserted in the middle cannot be matched. Test: the sentence comes with an added file and not without one."
+    },
+    {
+      "id": "R4-U08-005",
+      "area": "help",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "The guide does not say that a recording which is out of tune, such as an old cassette, gives wrong or doubtful notes",
+      "problem": "Old cassettes often run a little too slow or too fast, so everything sounds too low or too high. ScoreShaper always measures against the normal tuning (A = 440). A tape that is 40 cents flat lies almost exactly between two notes, so small wobbles can tip a note to the one below; at more than 50 cents every note is written a half step too low. The result page does not notice it and the guide's list 'What it cannot do' does not name it. The user then corrects hundreds of notes by hand instead of correcting the speed of the file once.",
+      "proof": "src/GuitarProWizard.AudioAddon/NoteCutter.cs:16 and src/GuitarProWizard.AudioAddon/PitchRanges.cs:8 fix A at 440 Hz, src/GuitarProWizard.AudioAddon/NoteCutter.cs:138 (RoundedMidi) rounds each moment to the nearest half step, src/GuitarProWizard.AudioAddon/NoteCutter.cs:84-96 starts a new note whenever the rounded pitch changes, and src/GuitarProWizard.AudioAddon/SpectrumNotes.cs:17 looks at twelve fixed pitches per octave. A search for tuning, detune and cents in the add-on finds no place that measures how far a recording is off. The section 'What it cannot do' (docs/manual/guide.md:2153) names bends, tempo, time signatures and long files, not this. How many notes really go wrong was not measured, so 'likely'.",
+      "how_to_see": "Read the section 'What it cannot do' in the chapter Audio input. With the app: slow a clean recording down so that it is 40 cents flat and compare the number of notes to check with the original.",
+      "root_cause": "The limit follows from the fixed pitch grid and was never written down.",
+      "fix": "One line in the list 'What it cannot do': 'Recordings out of tune: the notes are measured against A = 440. When a tape runs too slow or too fast, or the instrument is tuned between two notes, correct the speed or pitch in an audio program first.' No new function. Build the guide again with the project's own script."
+    }
+  ]
+}

@@ -1,0 +1,465 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-FIX-AUD-28",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1008.1438,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-FIX-AUD-27",
+      "SS-FIX-AUD-03",
+      "SS-FIX-AUD-08",
+      "SS-FIX-AUD-09",
+      "SS-FIX-AUD-12",
+      "SS-FIX-AUD-13",
+      "SS-FIX-AUD-14",
+      "SS-FIX-AUD-15",
+      "SS-FIX-AUD-20",
+      "SS-FIX-AUD-21",
+      "SS-FIX-AUD-23"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": "All settings page; fix round e53b318/dc71fdd; After split kept (no remap) as 'After cutting (older setting)'; ticks write track names; 1092 tests"
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "0756460",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-11-20T06:29:13Z",
+      "updated_at": "2026-11-20T13:33:04Z",
+      "completed_at": "2026-11-20T13:33:04Z"
+    },
+    "done_date": "2026-11-20",
+    "done_commit": "0756460"
+  },
+  "task": {
+    "title": "Redesign step 5: All settings page",
+    "objective": "Build step 5 of the AUD-12 redesign (owner answers Q01, Q09, Q10, Q11, Q12, Q15 and Q16, 2026-11-20): the gear opens one settings page with a navigation list and settings cards, a live \"Result:\" sentence per page, and the regrouping of Split, Tracks, Pitch, Notation, Duplicates and Library. Findings AUD-12-11, AUD-03-10, AUD-05-01, AUD-05-03, AUD-06-05, AUD-07-12, AUD-04-05, AUD-04-11.",
+    "source": {
+      "type": "specification",
+      "reference": "C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12.md sections 7.3 D and 7.6 step 5; C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SUMMARY.md section 7 (Q09 to Q12, Q15, Q16) and 7a"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 1.2.0 is built and live on Gumroad (EUR 15) and itch.io (USD 19), with a free Demo edition (10 saved songs per run). The stores have been live since 2026-10-07 and after three weeks had about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "The settings page: navigation list and settings cards (replaces the settings tabs)"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs",
+        "purpose": "Result sentence per page, greyed-with-reason states"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.Sheets.cs",
+        "purpose": "Notation Advanced group"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.Library.cs",
+        "purpose": "Tuning and key drop-downs"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/TrackOperationViewModel.cs",
+        "purpose": "Track change as a numbered sentence"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/Choices.cs",
+        "purpose": "The four Remove choices"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Tracks/TrackRule.cs",
+        "purpose": "Rule built from the ticked tracks"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "purpose": "Remove choice values; old saved values mapped"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SettingsStore.cs",
+        "purpose": "Loading settings saved by 1.2.1 and older"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Library/SongFilter.cs",
+        "purpose": "Found tunings and keys for the drop-downs"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "The gear opens the All settings page (AUD-12 7.3 D): back arrow and \"Done\", a navigation list with \"Songs and files\" at the top and the setting groups, settings cards (name and one-line description at the left, control at the right, equal widths), a live \"Result:\" sentence at the top of each page, controls that do not apply greyed with the reason underneath, and each setting in one place only (AUD-12-11)."
+      },
+      {
+        "id": "FR-002",
+        "description": "Split page (Q10, AUD-03-10): the number box sits inside each method's row (\"Every [8] bars\", \"Every [2] beats\", \"Into [4] equal parts\"); the rarely used rules move into a closed \"Fine tuning\" group."
+      },
+      {
+        "id": "FR-003",
+        "description": "Tracks page (Q09, AUD-05-01): the first song's tracks as check boxes that fill the Keep tracks rule; the typed rule stays for experts and stays in step with the boxes. Without a songs folder the place says \"Choose a songs folder to see its tracks\"; a note says the rule then applies by track name to every song."
+      },
+      {
+        "id": "FR-004",
+        "description": "Track changes (Q09, AUD-05-03): each change reads as a numbered sentence (\"1. [Remove] the tracks [Drums]\"), and \"When\" shows only when the song is cut."
+      },
+      {
+        "id": "FR-005",
+        "description": "Pitch page (Q11, AUD-06-05): a \"Speed\" section holds the practice speeds, moved from the Output page; saved values stay."
+      },
+      {
+        "id": "FR-006",
+        "description": "Notation page (Q12, AUD-07-12): the five rarely used settings in a closed \"Advanced\" group; \"PDF sheets\" lives in one place (Output) and the Notation page points to it; \"Fit at least 2 bars per line\" shows its new default (SS-FIX-AUD-23)."
+      },
+      {
+        "id": "FR-007",
+        "description": "Duplicates page (Q15, AUD-04-05, AUD-04-11): Remove offers four choices, Off, Repeated bars, Repeated parts and Both, each with a one-line meaning; \"Match across tracks\" is hidden (its saved value and default stay, so output does not change); the matching rule stays (blocks of 2 bars or more)."
+      },
+      {
+        "id": "FR-008",
+        "description": "Old saved Remove values (Off, Whole song, After split, Both, Repeated parts) and presets map to the new choice with the same output; if one old value has no equal, it maps to the nearest choice and the CHANGELOG line of SS-AUD-REL names it."
+      },
+      {
+        "id": "FR-009",
+        "description": "Library page (Q16): the tuning and key filters become drop-downs of the values found in the songs (read in the background when the page opens or the songs folder changes, with \"Reading songs...\" while busy, cancellable, kept for the session); a typed value still works; keys are shown by the key rule (\"C/Am\")."
+      },
+      {
+        "id": "FR-010",
+        "description": "If the step does not fit one session, finish and commit page by page in this order: Split, Tracks, Pitch, Notation, Duplicates, Library, Output, Songs and files; each page is checked against the picture before the next."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Owner rules stay (SPEC.md section 6): key rule C/Am, a note that cannot be played fails the song and nothing is written, the Start tab (the front page) has exactly 3 steps, labels of 1 to 3 plain musician words, the Demo stays a separate build with 10 saved songs per run, no code signing, no licence check, no new package."
+      },
+      {
+        "id": "BR-002",
+        "description": "Only the layout changes the owner said yes to on 2026-11-20 (SUMMARY.md sections 7 and 7a) are built; anything else that would move, add or remove a part of the window is written up as a question, not built."
+      },
+      {
+        "id": "BR-003",
+        "description": "The window file MainWindow.xaml is shared by 16 fix batches, so this redesign step starts only after every one of them (SS-FIX-AUD-01, -03, -05, -06, -07, -09, -10, -11, -13, -14, -15, -16, -17, -18, -20, -21) and the earlier redesign step are done; it rebuilds on their texts and behaviour and must keep every fix they made."
+      },
+      {
+        "id": "BR-004",
+        "description": "Duplicates, retune and key results must stay 100% the same: the Remove mapping and the hidden \"Match across tracks\" change no output (proven by tests)."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "The gear opens the All settings page (AUD-12 7.3 D): back arrow and \"Done\", a navigation list with \"Songs and files\" at the top and the setting groups, settings cards (name and one-line description at the left, control at the right, equal widths), a live \"Result:\" sentence at the top of each page, controls that do not apply greyed with the reason underneath, and each setting in one place only (AUD-12-11).",
+        "Split page (Q10, AUD-03-10): the number box sits inside each method's row (\"Every [8] bars\", \"Every [2] beats\", \"Into [4] equal parts\"); the rarely used rules move into a closed \"Fine tuning\" group.",
+        "Tracks page (Q09, AUD-05-01): the first song's tracks as check boxes that fill the Keep tracks rule; the typed rule stays for experts and stays in step with the boxes. Without a songs folder the place says \"Choose a songs folder to see its tracks\"; a note says the rule then applies by track name to every song.",
+        "Track changes (Q09, AUD-05-03): each change reads as a numbered sentence (\"1. [Remove] the tracks [Drums]\"), and \"When\" shows only when the song is cut.",
+        "Pitch page (Q11, AUD-06-05): a \"Speed\" section holds the practice speeds, moved from the Output page; saved values stay.",
+        "Notation page (Q12, AUD-07-12): the five rarely used settings in a closed \"Advanced\" group; \"PDF sheets\" lives in one place (Output) and the Notation page points to it; \"Fit at least 2 bars per line\" shows its new default (SS-FIX-AUD-23).",
+        "Duplicates page (Q15, AUD-04-05, AUD-04-11): Remove offers four choices, Off, Repeated bars, Repeated parts and Both, each with a one-line meaning; \"Match across tracks\" is hidden (its saved value and default stay, so output does not change); the matching rule stays (blocks of 2 bars or more).",
+        "Old saved Remove values (Off, Whole song, After split, Both, Repeated parts) and presets map to the new choice with the same output; if one old value has no equal, it maps to the nearest choice and the CHANGELOG line of SS-AUD-REL names it.",
+        "Library page (Q16): the tuning and key filters become drop-downs of the values found in the songs (read in the background when the page opens or the songs folder changes, with \"Reading songs...\" while busy, cancellable, kept for the session); a typed value still works; keys are shown by the key rule (\"C/Am\").",
+        "If the step does not fit one session, finish and commit page by page in this order: Split, Tracks, Pitch, Notation, Duplicates, Library, Output, Songs and files; each page is checked against the picture before the next."
+      ],
+      "out_of_scope": [
+        "Findings of other batches and other redesign steps (SUMMARY.md sections 6 and 7a)",
+        "Version number, CHANGELOG, zips, store images and store texts (SS-AUD-REL)",
+        "Store pages (owner checklist SS-OWN-STORE-122)"
+      ]
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 17, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Read C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12.md section 7.3 D and the reports SS-AUD-03 (AUD-03-10), SS-AUD-04 (AUD-04-05, -11), SS-AUD-05 (AUD-05-01, -03), SS-AUD-06 (AUD-06-05), SS-AUD-07 (AUD-07-12) and SS-AUD-09 (filters) in the same folder.",
+      "Window changes are checked live on a Debug build through UI Automation (skill terminator-desktop); Demo checks use a Debug build with -p:Edition=Demo. Tests cover the Core library (tests/GuitarProWizard.Tests, xUnit): logic that moves into Core gets its test first and sees it fail.",
+      "New shown texts follow the term table of SS-AUD-12 section 4 (save folder, repeats, copies, Done, US spelling \"practice\") and plain English; a doctor's office is never called a practice.",
+      "The pages keep their content and wording (with the terms of SS-AUD-12 section 4); only the form changes, apart from the regrouping the owner said yes to.",
+      "Picture check before the next step: screenshots of the Debug build (saved to the temp folder) are compared side by side with C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/06-mock-all-settings.png (the Split page with its \"Result:\" sentence; every other page uses the same card form); every element of the mock-up is there (apart from the sample-songs link, left out by owner answer Q18), each difference is fixed or written into the result with its reason, and the next redesign step starts only after this check passes. The mock-ups are sketches (mock-source.html in the same folder, #p1 to #p7): pixel values may be refined, the parts and their order may not."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-010"
+      ],
+      "description": "Picture check: the Split page matches C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/06-mock-all-settings.png and every other page uses the same cards and Result sentence; differences fixed or listed with a reason. The next step waits for this check.",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-007",
+        "FR-008"
+      ],
+      "description": "xUnit, red first: each old Remove value gives the same output as before on the duplicate test songs; a settings file saved by 1.2.1 loads and gives the same files as before (SettingsCompatibilityTests).",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-003",
+        "FR-009"
+      ],
+      "description": "xUnit: the Keep tracks rule made from ticked tracks equals the typed rule for the same tracks; the found-values list for the Library filters lists each tuning and key once.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-003",
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "FR-009"
+      ],
+      "description": "Live check of each page: Tracks check boxes and numbered sentences, Speed on Pitch, Advanced on Notation, four Remove choices without \"Match across tracks\", Library drop-downs on a 1,000-song folder stay responsive.",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-005",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "FR-008",
+        "FR-009",
+        "FR-010"
+      ],
+      "description": "dotnet build passes with no warnings and dotnet test passes; new tests failed before the change.",
+      "verification_method": "build"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests --filter \"FullyQualifiedName~SettingsCompatibilityTests|FullyQualifiedName~GuitarProWizard.Tests.Duplicates|FullyQualifiedName~GuitarProWizard.Tests.Tracks|FullyQualifiedName~GuitarProWizard.Tests.Library\"",
+        "purpose": "Scoped tests of this step",
+        "required": true
+      },
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

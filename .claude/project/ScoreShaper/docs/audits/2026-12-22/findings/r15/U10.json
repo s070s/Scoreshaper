@@ -1,0 +1,86 @@
+{
+  "id": "U10",
+  "round": "r15",
+  "checked": [
+    "Walk 'the songs live in the cloud' with the songs at places 220 (Bullet For My Valentine - Your Betrayal .gp5), 511 (Joe Satriani - Crushing Day .gp5), 802 (Obscura - Sermon Of The Seven Suns .gp5) and 1093 (Trivium - The Sin And The Sentence .gp5), read through the guide, the visible texts and the code",
+    "Choosing the folder, counting the songs, Preview and Process: scan, sizes, exact copies, reading, writing, checks after the run, report (SourceScanner.cs, BatchProcessor.cs, SongProcessor.cs, ExactCopies.cs, PartWriter.cs, LibraryChecks.cs, PartRegister.cs, ReportWriter.cs, DiskSpace.cs, TimeEstimator.cs)",
+    "What a song that is only a name is called when it cannot be fetched, on every way in: run, Library page, Tracks page, watch folder, Editor, Compare, files panel (ReadFailures.cs, FoundValues.cs, SongLookups.cs, FolderWatcher.cs, EditorSongs.cs, AudioCheckFile.cs)",
+    "Watch folder with songs that arrive as names, are renamed, or change twice (FolderWatcher.cs, WatchedFiles.cs, WatchSession.cs, WatchBatch.cs, MainViewModel.Watch.cs)",
+    "Editor: files panel, search, opening, waiting, saving over, backups, Recent (EditorFilesViewModel.cs, EditorFiles.cs, RecentSongs.cs, EditorSaving.cs, SongSaver.cs, SafeFile.cs, EditorBackups.cs)",
+    "Counted over the folder: 1,162 songs with 93 MB together, so all fit twice on the 500 MB that are left; 201 are .gp files, the only kind that the files panel opens; 18 files share their size with another one and are compared byte by byte; each of the 1,162 can be a file that is there only as a name"
+  ],
+  "already_known": [
+    "R1-U10-006",
+    "R2-B07-001",
+    "R1-C01-013",
+    "R1-C02-005",
+    "R1-C02-008",
+    "R1-C02-009",
+    "R1-C02-012",
+    "R7-H01-002",
+    "R1-C09-009",
+    "R1-C13-002",
+    "R1-C17-001",
+    "R1-C17-004",
+    "R1-C17-005",
+    "R2-U02-004",
+    "R2-U02-005",
+    "R5-U02-005",
+    "R8-U10-001",
+    "R9-K09-001",
+    "R10-U10-002",
+    "R10-VU02-002",
+    "R12-U02-002",
+    "R13-P20-002",
+    "R13-U10-002",
+    "R15-S05-003",
+    "R15-S19-001",
+    "R15-S19-002"
+  ],
+  "not_checked": [
+    "Nothing was run and no real OneDrive folder was used: how long Windows waits for a file without a connection, which error it gives, and whether a watcher gets a message when the content of a file arrives later are taken from how Windows describes these files, not measured",
+    "What Windows does when a file that is only in the cloud goes to the Recycle Bin (it may ask, or delete it only online)",
+    "What the battery saver changes: the app reads no power state, so only general slowness was considered"
+  ],
+  "findings": [
+    {
+      "id": "R15-U10-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "All settings, Library says 'Tunings and keys found in 1,162 songs' also when many or all of these songs could not be read, and does not try them again",
+      "problem": "The Library page reads all songs to fill the lists of tunings and keys. A song that cannot be opened at that moment is passed over in silence but still counted as read. When the connection to OneDrive goes away in the middle, or another program holds files open, the page ends with 'Tunings and keys found in 1,162 songs.' although it could read perhaps 300 of them; without any connection the same sentence stands above two empty lists. The musician believes that no song has the tuning he looks for. The incomplete answer is kept until the app is started again, also after the connection is back.",
+      "proof": "src/GuitarProWizard.Core/Library/FoundValues.cs:101-111 (AddSong) catches every error and tells nobody; src/GuitarProWizard.Core/Library/FoundValues.cs:90-92 counts the song as done all the same. The comment at line 109 says 'the run reports it', but at this point there is no run. src/GuitarProWizard.App/ViewModels/SongLookups.cs:339 builds the final sentence from files.Count, the number of files that were looked for, not of those that were read. src/GuitarProWizard.App/ViewModels/SongLookups.cs:340 puts the result into finishedReadings, and lines 308-314 show it again for the same folder without reading. The same sentence stands inside both open lists (src/GuitarProWizard.App/SettingsPage.xaml:867 and :871). tests/GuitarProWizard.Tests/Library/FoundValuesTests.cs:76-83 has a broken file among three and only checks that 3 of 3 are counted. How many songs: each of the 1,162 can be hit when it is only in the cloud, locked or damaged. The planned repair of R1-U10-006 leaves out and counts only files that are known to be in the cloud; a file that is locked, damaged or may not be opened stays silent, and so does one whose download broke off after the mark was looked at. The repair of R2-U02-004 reads again only when the path, size or date of a file changed; none of these changes when a cloud file has been downloaded or a program lets go of a file.",
+      "how_to_see": "Choose a songs folder with three songs, one of them a text file renamed to broken.gp. Open All settings, Songs and files. The line says 'Tunings and keys found in 3 songs.'",
+      "root_cause": "The reader swallows the error of a song without counting it, so the page cannot know that its answer is incomplete.",
+      "fix": "Let FoundValues keep the paths of the songs that could not be read (added under its lock in AddSong). In SongLookups build the sentence in a small Core function from the two numbers: 'Tunings and keys found in 1,162 songs.' when all were read, else 'Tunings and keys found in 300 songs. 862 songs could not be read; open this page again to try them again.' When the page is opened again and the kept answer has unread songs, read only these and add what they have. Use the same count for the cloud files of R1-U10-006, so there is one sentence, and build it with R2-U02-004. Tests in Core: two good songs and a broken one give 2 read and 1 not read; the sentence for 0, 1 and many unread songs; a second reading with the broken one repaired adds its key."
+    },
+    {
+      "id": "R15-U10-002",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Watch folder: a new song that cannot be read at its turn, for example because OneDrive has not fetched it yet and the connection is away, is marked Failed and never tried again",
+      "problem": "A song saved on the other PC appears in the watched OneDrive folder first as a name; its content comes only when a program reads it. If the connection is away at that moment, the song gets a red row with '... then press Process again', but Process is grey while the folder is watched. When the connection is back nothing happens: the song is not made, although the guide says that every new or changed song is processed as soon as it is complete. If several songs came in during the break, each of them has to be found in the table and made by hand after watching is stopped.",
+      "proof": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs:174-185 (CanOpen) only opens the file and closes it again; Windows allows that for a file that is only in the cloud, because the content is fetched at the first read. The size and the time of such a file are already the final ones, so src/GuitarProWizard.Core/Watching/WatchedFiles.cs:44-49 (TakeSettled) reports it as complete and removes it from the waiting files. src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:153-156 (ProcessWaitingSongsAsync) empties the list and starts the run; the reading fails and src/GuitarProWizard.Core/Batch/SongProcessor.cs:301-303 marks the song Failed with the sentence of src/GuitarProWizard.Core/Loading/ReadFailures.cs:42. Nothing puts it back, and when the content arrives neither the size nor the last-write time changes, the only two things about a file's content the watcher listens to (src/GuitarProWizard.Core/Watching/FolderWatcher.cs:42). Process is grey while watching: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:227 (CanRun). The promise: docs/manual/guide.md, chapter 'Watch folder', step 2. The rule for a locked file is the opposite: it waits until it can be opened (tests/GuitarProWizard.Tests/Watching/WatchTests.cs:46). How many songs: it does not depend on the music, so each of the 1,162 can be hit when it arrives this way. Known neighbours whose repairs do not reach this: R7-H01-002 (files with size 0), R1-C02-012 (disk full), R1-U10-006 (the words of the message), R1-C02-009 (the watcher itself stops).",
+      "how_to_see": "Watch a folder in OneDrive. Save a new song into it on another PC, wait until its name shows with the cloud sign, then switch the network off before the song is made (or free up its space and rename it while the network is off). The song fails; switch the network on: it stays Failed.",
+      "root_cause": "The watcher takes 'can be opened' for 'can be read', and a song it has handed over once is forgotten whatever came of it.",
+      "fix": "In FolderWatcher let the look at a settled file read it to the end instead of only opening it (songs are small, 80 KB on average, and the run reads it at once afterwards); do this outside watchLock and with a guard that no second look starts meanwhile, because a download can take long. If the reading fails, the file stays in WatchedFiles as not readable, exactly like a locked one, and is looked at again after 30 seconds instead of every second, so Windows does not show its download message all the time. Tell the window once per song: 'Waiting for Song.gp: it cannot be read yet.' in the log. Tests in WatchTests: a file that can be opened but not read is not reported; after it can be read it is reported once; the pause between two looks at such a file is kept. Look at it once with a real OneDrive file."
+    },
+    {
+      "id": "R15-U10-003",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Editor's files panel says 'No songs found.' while it is still reading, and waits with the whole list until all recent songs and all songs 'From audio' have been opened",
+      "problem": "When the Editor is opened for the first time, the left panel at once says 'No songs found.', although the folder has 1,162 songs. The songs appear only when the panel has looked into each recent and pinned song and into each song under 'From audio' to count the notes that are still to check. On a normal disk that is a short moment. With files that are only in OneDrive each of them is downloaded for this first, one after the other and without a word, so on a slow connection the wrong sentence can stand there for a minute and longer. The musician thinks that ScoreShaper does not see his folder and chooses it again.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:165-166 shows 'No songs found.' whenever HasNoGroups is true. HasGroups starts as false and is set only in Rebuild (src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:44, :49 and :144); there is no state for 'still reading'. src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:56-69 (RefreshAsync) lists the folders, then calls ReadFacts for every recent, pinned and 'From audio' song in one loop, and only after the loop shows the list. ReadFacts (line 72) calls CountToCheck, which opens the .gp file as a zip (src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:55); reading it makes Windows fetch a file that is only in the cloud. Up to 12 recent songs (src/GuitarProWizard.Core/Editing/RecentSongs.cs:8), all pinned ones and all songs made from audio are read this way each time the Editor is shown (src/GuitarProWizard.App/EditorView.xaml.cs:489). How many songs: only .gp files are opened, 201 of the 1,162; the songs of this walk are .gp5 and join them after they were saved in the Editor as .gp. While a file is awaited, the names of all 1,162 songs are missing. R1-U10-006 is about the message and about the Library page; its repair does not touch this reading. R9-K09-001 is about two readings that overtake each other, R13-P20-002 about when the panel reads.",
+      "how_to_see": "With several recent songs on a slow network drive or freed up in OneDrive, start ScoreShaper and press Ctrl+2: 'No songs found.' stands in the panel until the last recent song has been read.",
+      "root_cause": "The quick part (the names in the folders) and the slow part (looking into song files) are one step, and the panel has no words for the time before the first answer.",
+      "fix": "In EditorFilesViewModel.RefreshAsync show the list as soon as EditorFiles.Scan is done, with the check counts known from before, and fill in the counts afterwards (Rebuild keeps the rows, so nothing jumps). Until the first scan is done show 'Reading the folders...' instead of 'No songs found.'. In ReadFacts do not open a file that is only in the cloud (use the helper of R1-U10-006); its count stays empty until it has been opened. Build it with R9-K09-001 (a number for each reading). Test in Core for the choice of the sentence (not read yet, nothing there, songs there) and for the rule that a cloud file is not opened for its count."
+    }
+  ]
+}

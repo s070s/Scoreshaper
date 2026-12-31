@@ -1,0 +1,353 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C09-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7160766155,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T03:34:51Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "421b33ed",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:33:57Z",
+      "updated_at": "2026-12-25T04:14:35Z",
+      "completed_at": "2026-12-25T04:14:35Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "421b33ed"
+  },
+  "task": {
+    "title": "Fix R15-S08-001 + R15-VS07-001: After Insert bar, Delete bar, Join bars, Split bar or Duplicate section the lines below still show the old bars: deleted bars s…",
+    "objective": "R15-S08-001: Change only EditorPage.DrawWindow: use the freshly drawn line for every line of the window, and offer only the first line to UseCachedPicture: var drawn = Render(start, count, BarsPerRow()); if (drawn.Count > 0) { drawn[0] = UseCachedPicture(drawn[0]); } lines = drawn; the rest stays (fill the cache, clear the marks). Render draws every line of the window at every call already, and today those pictures are thrown away, so nothing is drawn more than before. The first line stays special because its fresh picture knows nothing of the line before it (ties from there are cut): the kept picture is the better one when it is still true. In UseCachedPicture it is true only when the first and last bar number are the same, no bar from the one before the line up to its last bar is marked as changed (today only the bars of the line itself are asked), and the Bar objects of kept.Staves are the same as those of fresh.Staves, in order and by reference (StaffSpot.Bar). Do not dispose the pictures that are no longer used here: EditorScreen.Placed still asks for their size until the next Draw; they are left to the collector, as the lines that scroll away are today. Correct the summaries of DrawWindow and of the cache. No command has to name more bars and EditorScreen stays as it is. This is also the repair of R15-S07-001; R15-VS07-001 goes into the same task as a second commit. Tests. EditorPageTests: in the two tests about kept pictures only before[0] stays Same; the other lines are new pictures with the same bars and size, and after the next DrawWindow the changed line is no longer the picture that was drawn alone. New in EditorScreenTests, a song of 24 different bars, four per line, each time Apply, Draw, Settle, Draw: delete bars 5 to 12, insert one bar in line 2, join two bars, split a bar, duplicate a section, Arrange into bars that adds a bar; and for R15-S07-001 the notes of the last bar of line 1 deleted when they carry p, and the key of the last bars of line 1 made equal to that of line 2. Each time the bars of Placed[..].Line.Staves are the song's own bars at these numbers, and the pixels of lines 2 and later are those of a new EditorScreen with the same song. One test clicks in line 3 after the deletion and types a fret: the bar seen there changes. One test in Line view deletes bars before the start of the window. R15-VS07-001: In one task with R15-S08-001, after its commit: with its rule DrawWindow takes the fresh line everywhere except in the first line of the window, so the quick picture lives only until Settle, some tens of milliseconds. So that the line does not jump for that moment, and the first line of a window in the middle of a song does not get a name either, let Render set for the drawing only, in the page layout, when firstBar is greater than 0: SingleTrackTrackNamePolicy and MultiTrackTrackNamePolicy from FirstSystem to Hidden, and FirstSystemTrackNameMode and FirstSystemTrackNameOrientation to the values for the other systems. Put all four back in the finally block, beside HideEmptyStaves. AllSystems keeps its names. The short blink of a tie from the line before is accepted. R14-Q12-002 and R3-D15-001 keep their own repairs. Tests: a song with names on the first line, an edit in line 3: the bars of the line drawn alone have the same width as before, after Settle its pixels are those of a new EditorScreen; a line that begins with a tied note shows the tie again after Settle; the stylesheet of the song is unchanged after the drawing; a window that starts at bar 1 still has the name.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S08-001, R15-VS07-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPage.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SectionDuplicate.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.RulerBars.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorCursor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/EditorNewBarViewTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-S08-001 (high, functional): The Editor keeps a picture of every line of the score and finds it again by the numbers of its bars, for example 'bars 9 to 12'. When you put a bar in or take bars out, all later bars get other numbers, but the kept picture of 'bars 9 to 12' is used again. Only the line in which the change was made is drawn anew. Example with four bars per line: you delete bars 5 to 12. Line 2 is right, but line 3 still shows the deleted bars 9 to 12, and line 4 shows the same music as line 2 once more. After one inserted bar the last bar of the changed line is missing on the page. The same happens after Join bars, Split bar, Duplicate section and Arrange into bars when it needs more bars. The song itself is right, but you see music that is not there. If you click a note of a deleted bar and type a fret, it goes into another bar, the one that now has that number. After an inserted bar a click reaches the right music, but the cursor jumps to another line. The page is right again after Undo, a zoom step, another view, or when the line was scrolled away. Fix: Change only EditorPage.DrawWindow: use the freshly drawn line for every line of the window, and offer only the first line to UseCachedPicture: var drawn = Render(start, count, BarsPerRow()); if (drawn.Count > 0) { drawn[0] = UseCachedPicture(drawn[0]); } lines = drawn; the rest stays (fill the cache, clear the marks). Render draws every line of the window at every call already, and today those pictures are thrown away, so nothing is drawn more than before. The first line stays special because its fresh picture knows nothing of the line before it (ties from there are cut): the kept picture is the better one when it is still true. In UseCachedPicture it is true only when the first and last bar number are the same, no bar from the one before the line up to its last bar is marked as changed (today only the bars of the line itself are asked), and the Bar objects of kept.Staves are the same as those of fresh.Staves, in order and by reference (StaffSpot.Bar). Do not dispose the pictures that are no longer used here: EditorScreen.Placed still asks for their size until the next Draw; they are left to the collector, as the lines that scroll away are today. Correct the summaries of DrawWindow and of the cache. No command has to name more bars and EditorScreen stays as it is. This is also the repair of R15-S07-001; R15-VS07-001 goes into the same task as a second commit. Tests. EditorPageTests: in the two tests about kept pictures only before[0] stays Same; the other lines are new pictures with the same bars and size, and after the next DrawWindow the changed line is no longer the picture that was drawn alone. New in EditorScreenTests, a song of 24 different bars, four per line, each time Apply, Draw, Settle, Draw: delete bars 5 to 12, insert one bar in line 2, join two bars, split a bar, duplicate a section, Arrange into bars that adds a bar; and for R15-S07-001 the notes of the last bar of line 1 deleted when they carry p, and the key of the last bars of line 1 made equal to that of line 2. Each time the bars of Placed[..].Line.Staves are the song's own bars at these numbers, and the pixels of lines 2 and later are those of a new EditorScreen with the same song. One test clicks in line 3 after the deletion and types a fret: the bar seen there changes. One test in Line view deletes bars before the start of the window."
+      },
+      {
+        "id": "FR-002",
+        "description": "R15-VS07-001 (medium, ui): When you type a note in the third line of the score, the Editor quickly draws that line alone, as if the song began there. So it writes the track name at the left edge of this line, as it does on the first line of a song, and makes the bars narrower to fit. If the line begins with a note that is held from the line before, the tie is gone and the note looks newly struck: 5 instead of (5). A moment later the Editor draws the whole window properly, but it throws this good picture away and keeps the quick one. So line after line gets a name and other bar widths while you work, until you zoom, press Undo or scroll far away. The same line also looks wrong when you jump into the middle of a song or scroll up. Print and the saved song are right. Fix: In one task with R15-S08-001, after its commit: with its rule DrawWindow takes the fresh line everywhere except in the first line of the window, so the quick picture lives only until Settle, some tens of milliseconds. So that the line does not jump for that moment, and the first line of a window in the middle of a song does not get a name either, let Render set for the drawing only, in the page layout, when firstBar is greater than 0: SingleTrackTrackNamePolicy and MultiTrackTrackNamePolicy from FirstSystem to Hidden, and FirstSystemTrackNameMode and FirstSystemTrackNameOrientation to the values for the other systems. Put all four back in the finally block, beside HideEmptyStaves. AllSystems keeps its names. The short blink of a tie from the line before is accepted. R14-Q12-002 and R3-D15-001 keep their own repairs. Tests: a song with names on the first line, an edit in line 3: the bars of the line drawn alone have the same width as before, after Settle its pixels are those of a new EditorScreen; a line that begins with a tied note shows the tie again after Settle; the stylesheet of the song is unchanged after the drawing; a window that starts at bar 1 still has the name."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-S08-001: Change only EditorPage.DrawWindow: use the freshly drawn line for every line of the window, and offer only the first line to UseCachedPicture: var drawn = Render(start, count, BarsPerRow()); if (drawn.Count > 0) { drawn[0] = UseCachedPicture(drawn[0]); } lines = drawn; the rest stays (fill the cache, clear the marks). Render draws every line of the window at every call already, and today those pictures are thrown away, so nothing is drawn more than before. The first line stays special because its fresh picture knows nothing of the line before it (ties from there are cut): the kept picture is the better one when it is still true. In UseCachedPicture it is true only when the first and last bar number are the same, no bar from the one before the line up to its last bar is marked as changed (today only the bars of the line itself are asked), and the Bar objects of kept.Staves are the same as those of fresh.Staves, in order and by reference (StaffSpot.Bar). Do not dispose the pictures that are no longer used here: EditorScreen.Placed still asks for their size until the next Draw; they are left to the collector, as the lines that scroll away are today. Correct the summaries of DrawWindow and of the cache. No command has to name more bars and EditorScreen stays as it is. This is also the repair of R15-S07-001; R15-VS07-001 goes into the same task as a second commit. Tests. EditorPageTests: in the two tests about kept pictures only before[0] stays Same; the other lines are new pictures with the same bars and size, and after the next DrawWindow the changed line is no longer the picture that was drawn alone. New in EditorScreenTests, a song of 24 different bars, four per line, each time Apply, Draw, Settle, Draw: delete bars 5 to 12, insert one bar in line 2, join two bars, split a bar, duplicate a section, Arrange into bars that adds a bar; and for R15-S07-001 the notes of the last bar of line 1 deleted when they carry p, and the key of the last bars of line 1 made equal to that of line 2. Each time the bars of Placed[..].Line.Staves are the song's own bars at these numbers, and the pixels of lines 2 and later are those of a new EditorScreen with the same song. One test clicks in line 3 after the deletion and types a fret: the bar seen there changes. One test in Line view deletes bars before the start of the window. R15-VS07-001: In one task with R15-S08-001, after its commit: with its rule DrawWindow takes the fresh line everywhere except in the first line of the window, so the quick picture lives only until Settle, some tens of milliseconds. So that the line does not jump for that moment, and the first line of a window in the middle of a song does not get a name either, let Render set for the drawing only, in the page layout, when firstBar is greater than 0: SingleTrackTrackNamePolicy and MultiTrackTrackNamePolicy from FirstSystem to Hidden, and FirstSystemTrackNameMode and FirstSystemTrackNameOrientation to the values for the other systems. Put all four back in the finally block, beside HideEmptyStaves. AllSystems keeps its names. The short blink of a tie from the line before is accepted. R14-Q12-002 and R3-D15-001 keep their own repairs. Tests: a song with names on the first line, an edit in line 3: the bars of the line drawn alone have the same width as before, after Settle its pixels are those of a new EditorScreen; a line that begins with a tied note shows the tie again after Settle; the stylesheet of the song is unchanged after the drawing; a window that starts at bar 1 still has the name."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "R15-S08-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "R15-VS07-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R15-S08-001: Kept pictures of the lines are found by bar numbers, and nobody asks whether the same bars still have these numbers.",
+      "Root cause R15-VS07-001: The quick picture of the changed line, drawn without the lines around it, is treated as a final picture and kept instead of the proper one.",
+      "Proof R15-S08-001: Values: one guitar track, 24 bars, page view, four bars per line. 199 of the 201 checked Guitar Pro songs ask for four bars per line (R3-D15-004), and src/GuitarProWizard.Core/Editing/EditorPage.cs:235 (BarsPerRow) hands this to alphaTab. In the code bars count from 0: the lines are (0,3) (4,7) (8,11) (12,15) (16,19) (20,23). (1) Bars 5 to 12 are selected, menu Bar, Delete bar: src/GuitarProWizard.Core/Editing/EditorMenu.cs:379-385 (DeleteBars) runs DeleteBarsCommand(4, 11). src/GuitarProWizard.Core/Editing/BarCommands.cs:255-285 (Apply) takes the bars out and names only the first one as changed: [4]. Old bar 12 (from 0) is now bar 4. (2) src/GuitarProWizard.Core/Editing/EditorScreen.cs:711-724 (Finish) calls NoteChanged. The number of tracks is the same, so KeepShownTracksWithTheirTracks (:292) throws nothing away. NoteChanged (:808-850) marks only bar 4 (:827), draws only line (4,7) again (:849) and sets needsSettle. (3) src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:938-980 (RunMenu) throws all lines away only when a change names no bar; here it names one, so Finished (:1128-1137) shows the frame and calls Settle when the window is idle. (4) Settle (EditorScreen.cs:735-745) calls EditorPage.cs:143-153 (DrawWindow). All lines are drawn anew, but for each one UseCachedPicture (EditorPage.cs:208-218) asks only two things: is one of its bar numbers marked, and is there a kept line with the same first and last number. For (8,11) nothing is marked and a line is kept, so the fresh picture is thrown away and the old one comes back: the deleted bars 8 to 11. The same for (12,15): the old picture of bars 12 to 15, which are now bars 4 to 7 and also stand in line 2. DrawWindow then keeps these lines again, so scrolling inside the window does not mend it. (5) Insert: src/GuitarProWizard.Core/Editing/BarCommands.cs:166 names only the new bars. InsertBarsCommand(5, 1): line (4,7) now shows old 4, new, old 5, old 6; line (8,11) keeps old 8 to 11, so old bar 7 is on no line. The same with src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:66 (only the new bars), src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:171 ([firstBar]) and :418 (two bars), and with the ruler menu of the piano roll (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.RulerBars.cs:53-55). (6) Wrong edit: the places for the mouse are kept with the old line. A click gives a beat of a deleted bar; src/GuitarProWizard.Core/Editing/EditorCursor.cs:177-184 (MoveTo) takes that bar's old number, 8, and goes to the bar that has this number now (old bar 16). The fret is written there. (7) Undo and Redo are right, because FinishWholeSong (EditorScreen.cs:796) calls Forget. (8) No test sees it: tests/GuitarProWizard.Tests/Editing/EditorNewBarViewTests.cs works with a song of three bars on one line and looks at bar numbers only, tests/GuitarProWizard.Tests/Editing/EditorScreenTests.cs:137-165 looks at line starts only. R15-S07-001 is about the same kept pictures, but its fix marks only the bars up to the next note, so it would not mend this.",
+      "Proof R15-VS07-001: src/GuitarProWizard.Core/Editing/EditorPage.cs:165-181 (RedrawChangedLine): Render(old.FirstBar, barCount, barCount) draws the line alone, stores it in the cache (:178) and takes away the marks of its bars (:179). src/GuitarProWizard.Core/Editing/EditorScreen.cs:735-745 (Settle) then calls DrawWindow (EditorPage.cs:143-153): the line is drawn properly together with the lines above, but UseCachedPicture (:208-218) finds no mark and the kept line with the same numbers, disposes the good picture and returns the one drawn alone. tests/GuitarProWizard.Tests/Editing/EditorPageTests.cs:91-110 even asserts this (redrawn.Picture is after[1].Picture). Name: alphaTab draws the names of the policy FirstSystem on the system with index 0 (C:/Users/GS/AppData/Local/Temp/claude/ss-audit/alphatab/AlphaTab.Rendering.Staves/StaffSystem.cs:455-470 and 627-640), and the index counts from the start of the drawing, so a line drawn alone is always the first. The app sets no other policy for the screen; src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:222-227 does so only for print. R14-Q20-001 counted the kinds of names in the 201 Guitar Pro songs. Held note: EditorPage.cs:414-430 (CutTiesFromBefore) takes the tie away for a note whose start is before the drawn bars, so NoteNumberGlyph writes 5 instead of (5). Own count, 1,162 songs with more than 8 bars, each track alone, four bars per line: 20,979 of 324,443 lines (6.5 percent), in 999 songs, begin with a held note in the first voice. Known findings near by: R14-Q12-002 (only the field of the tuning on such a line), R3-D15-001 (the drawing fails). Neither names the kept picture.",
+      "The same fault, seen at another place (R15-S07-001); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: When you delete the notes that carry a loudness mark at the end of a line, the next line does not show the mark that now belongs there. (1) alphaTab draws a loudness mark on a beat only when it differs from the last beat with notes before it, across bar lines: C:/Users/GS/AppData/Local/Temp/claude/ss-audit/alphatab/AlphaTab.Rendering.Effects/DynamicsEffectInfo.cs (_internalShouldCreateGlyph, _getPreviousDynamicsBeat; rests are passed over), and the beat before is linked across bars in AlphaTab.Model/Voice.cs (_chain). So the picture of a line depends on the line before it. (2) Real case: automatic lines, line 1 = bars 1-4, line 2 = bars 5-8, all f; Dynamics p on the first beat of bar 4. src/GuitarProWizard.Core/Editing/DynamicCommand.cs:104-125 (Plan) carries p on to the end of the voice, so bars 4-8 are p, the sign stands in bar 4 and bar 5 has none. (3) Select bar 4 and press Delete: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:305-309 (Delete) runs DeleteSelectionCommand, src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:570-627 (Apply); the beats become rests and ChangedBars holds only bar 4 (from src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:28 BarIndexes). (4) src/GuitarProWizard.Core/Editing/EditorScreen.cs:808-850 (NoteChanged) marks only bar 4 (line 827), draws line 1 alone (line 849) and sets needsSettle. (5) A moment later Settle (EditorScreen.cs:735-745) calls src/GuitarProWizard.Core/Editing/EditorPage.cs:143-153 (DrawWindow). Render draws all lines anew, and line 2 now has the p at bar 5, because the last beat with notes before it is in bar 3 and is f. But UseCachedPicture (EditorPage.cs:208-218) finds no changed bar in 5-8 and the kept line (5,8), throws the fresh picture away and returns the old one without the p. DrawWindow puts the old picture into the cache again, so the next scroll step inside the window keeps it too. (6) Undo and Redo are right, because EditorScreen.FinishWholeSong calls Forget first. (7) A key: src/GuitarProWizard.Core/Editing/BarCommands.cs:755 (KeySignatureCommand.Apply) names only the bars of the run up to the next key change; when that next key begins a line, that line keeps its old sign, although alphaTab draws a key sign only where it differs from the bar before. (8) tests/GuitarProWizard.Tests/Editing/EditorPageTests.cs:91-122 checks only that unchanged lines keep their picture; no test looks at a sign that moves to the next line. Its older plan: In EditorScreen.NoteChanged mark, besides the changed bars, the bar after each changed bar and go on up to and including the first bar in which every shown staff has a note in each voice it uses (that is how far a loudness mark can move), at the most to the last bar of the drawn window. The next DrawWindow then takes the fresh picture of that line, which it has drawn anyway; only the lines with really changed bars are still drawn at once. The tests of EditorPage stay as they are, because EditorPage does not change. New tests in the EditorScreen tests: (a) p at the start of the last bar of line 1, delete that bar's notes, Settle: the pixels of line 2 are the same as those of a new EditorScreen with the same song; (b) the same with the key of the last bars of line 1 made equal to the key of line 2; (c) an edit in the middle of line 1 with notes after it still keeps the picture of line 3. Checker: TRUE, NEW and LOW IS RIGHT, but one task is enough: it is the same three lines of src/GuitarProWizard.Core/Editing/EditorPage.cs (DrawWindow, UseCachedPicture) and the repair given in R15-S08-001 mends it without anything of its own. alphaTab compares a beat with the last beat that has notes, across bar lines (DynamicsEffectInfo), so the sign moves to the next line, the fresh picture has it and the kept one without it is used. Own count over 1,162 songs with more than 8 bars, every track alone, four bars per line: at 8,300 line ends in 831 songs the deletion of the notes of the last bar changes whether the next line needs a loudness mark. It stays low, because the sound and the print are right and it needs a deletion or a loudness change just at the end of a line. THE FIX OF THE AUDITOR (mark more bars up to the next note in every voice) is not needed: it needs a rule for each kind of sign and does not mend R15-S08-001. The repair of R15-S08-001 uses the picture that is drawn anyway; for the first line of the window it also asks whether the bar before it was changed. COST for a song of 500 bars: none, the same 12 to 40 bars are drawn as today. Its tests for the loudness mark and the key are in the fix of R15-S08-001. SECOND JOB, what was read for copies that grow old: watch folder, audio job, recording, look of the program, windows for tuning, chords and curves, the dictionaries of Editor, roll, player and batch run, and a song or MIDI file that is replaced. New song: EditorViewModel.Show makes a new screen, transport and roll keeper, and the lists by track number are the known R12-U04-003, R2-U10-001 and R1-C09-014. The windows for tuning and chords are made new for each opening and hold only the present track. The panes that keep an old tuning or drum list are R1-C17-018, the save folder of the audio job is R5-F15-001, bar numbers kept in tool windows are R1-C08-006 and R3-D04-003. One loss goes further than known. An edit during a take first empties the time map (src/GuitarProWizard.Core/Editing/EditorTransport.cs:547-556, OnSongChanged calls MarkChanged of src/GuitarProWizard.Core/Editing/EditorPlayback.cs:73) and only then ends the take, so WrittenTickAt (EditorPlayback.cs:290) answers nothing and every note is dropped, although src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:215 says that an edit ends the take and keeps it.",
+      "Other findings named here: R14-Q12-002 = task SS-QB14-C09-B01 (After an edit, or after a jump and a scroll back, a click on the first notes of the line above opens the Tuning window); R3-D15-001 = task SS-QB-C09-A15 (The Editor shows 'These bars could not be drawn' when the first shown bar begins with a note that a hammer-on, pull-off or legato slide leads to); R14-Q20-001 = task SS-QB14-C06-C05 (Hiding only the tunings in the Track names window also changes how the track names look, on the page and in print); R12-U04-003 = task SS-QB12-C08-C02 (When a friend's new version is put in place of your song file and its tracks have another order, your track colours, parts and pitch ranges sit on the wrong tracks); R2-U10-001 = task SS-QB-C09-C04 (A song restored after a crash gets its track colours, parts and pitch ranges from the last save, so they can sit on the wrong tracks); R1-C09-014 = task SS-QB-C09-C01 (A colour or part set after an unsaved track change ends up on another track when the change is not saved); R1-C17-018 = task SS-QB-C17-B06 (The fretboard pane keeps the old strings after a tuning change, and with fewer strings it runs into an error each time it is drawn); R5-F15-001 = task SS-QB5-C12-B01 (Audio result page: when the songs folder is gone or cannot be written, choosing another folder does not help, so the notes found cannot be saved; and after a change of folder the song is saved in the old one); R1-C08-006 = task SS-QB-C08-B02 (Delete bars, Insert bars, Bar time signature and Bar key signature open with the bar of the last time, not the bar you are in); R3-D04-003 = task SS-QB-C06-B29 (Copy voice to… keeps the bar numbers of last time and then ignores the bars you selected).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R15-S08-001 no longer happens. How to see it: Open a Guitar Pro song with 24 bars or more in the Editor, page view, four bars per line. Select bars 5 to 12, right-click, Bar, Delete bar. Look at the third line, then press Ctrl+Plus and Ctrl+Minus (zoom): the third line changes to other music. The same with one inserted bar in line 2: note the last bar of line 2 before, it is gone from the page until you zoom. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R15-VS07-001 no longer happens. How to see it: Open a Guitar Pro song with four bars per line in the Editor, page view. Type another fret in the third line and wait two seconds: look at the left edge of this line and at the width of its bars, then press Ctrl+Plus and Ctrl+Minus. Do the same in a line that begins with a number in brackets. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorPageTests|FullyQualifiedName~EditorScreenTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

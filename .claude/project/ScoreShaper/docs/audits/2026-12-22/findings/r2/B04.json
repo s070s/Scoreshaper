@@ -1,0 +1,134 @@
+{
+  "id": "B04",
+  "round": "r2",
+  "checked": [
+    "Drum list of new tracks, Guitar Pro 3-5 files, MIDI files, MusicXML files and alphaTex songs (DrumKitFixer, TrackCommands, ScoreReader, MidiToAlphaTex, ScoreBuilder, alphaTab MusicXmlImporter, GpifParser and GpifWriter)",
+    "Entering hits: click, number keys, Up and Down, Percussion pane, piano roll rows, live MIDI, recorded takes, MIDI import into the roll",
+    "Kit map window, saved kits, names and heads",
+    "Hi-hat state, Rim shot, Flam, Drum roll, Ghost note, Grace notes, Accents on drum hits",
+    "Details panel, cursor, hit test, right-click menu and Technique menu on a drum track",
+    "Copy, cut and paste between drum and pitched tracks, Move to track, New track, Duplicate track, Merge tracks as voices, pattern library, song templates",
+    "Remap pitches for drums, Fill drum row, Euclidean, polyrhythm and polymeter drum choices",
+    "Velocity, hairpins and exact timing of drum hits in the MIDI that is played, saved and dragged",
+    "Batch: split, merge, compare, retune, sheets, text tab, MIDI channel 10, MusicXML export and import of drums",
+    "Guide lines on drums (353-374, 440, 484-507, 562, 683-684, 836, 1866-1882)"
+  ],
+  "already_known": [
+    "R1-C06-003",
+    "R1-C17-018",
+    "R1-U05-002",
+    "R1-U05-003",
+    "R1-U07-002",
+    "R1-C07-011",
+    "R1-C08-009"
+  ],
+  "not_checked": [
+    "Nothing was run: how the drum staff looks and sounds in the running app was read from the code only."
+  ],
+  "findings": [
+    {
+      "id": "R2-B04-001",
+      "area": "sound",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The exact loudness or timing of one drum in a beat goes to another drum of the same beat",
+      "problem": "When two drums are hit together, for example kick and hi-hat, and only the hi-hat gets another velocity, playing, the saved MIDI file and the dragged MIDI file make the kick softer and leave the hi-hat as it was. The Editor shows the right number on the hi-hat. The same happens with a moved start (Humanize, Swing, Quantize, Randomize) when only some of the drums of a beat are changed.",
+      "proof": "src/GuitarProWizard.Core/Editing/VelocityCommands.cs:76 (VelocityCommand.Apply) writes a NotePerformance only on the selected note. src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:37 (Apply) then looks up only the notes that have such values. src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:75 (FindEvents) takes for a drum note every note-on of the track (index.AllOn) instead of those of its key, because CalculateRealValue of a drum note is its place in the drum list. src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:101 (Nearest) keeps the first unclaimed event at the nearest tick (a later one at the same tick is not closer). alphaTab writes the notes of a beat in beat order (MidiFileGenerator._generateNote, AlphaSynthMidiFileHandler.AddNote, MidiTrack.AddEvent keeps the order at one tick), so the first drum of the beat, or of voice 1, is changed. src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:201 (Change) then sets velocity, start and length on that wrong event. The same bytes are used for playing (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:183), saving (src/GuitarProWizard.Core/Editing/SongSaver.cs:240) and the batch (src/GuitarProWizard.Core/Batch/PartWriter.cs:184). src/GuitarProWizard.Core/Export/HairpinSwell.cs:104 (Nearest) has the same 'a drum note matches any key' rule, so a hairpin of one voice can swell a hit of the other voice. The only drum tests check beats with one hit and do not read the MIDI: tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollDrumTests.cs:587 and tests/GuitarProWizard.Tests/Midi/MidiImporterPerformanceTests.cs:88.",
+      "how_to_see": "On a drum track write a beat with Kick and Closed hi-hat (Kick first). Select only the hi-hat, Set velocity 10, and play or save as MIDI: the kick has velocity 10 and the hi-hat its old one.",
+      "root_cause": "The MIDI step finds a drum hit by time only, although the drum's own MIDI number is known.",
+      "fix": "In NotePerformanceMidi.FindEvents use the drum's sound number (MusicReader.SoundingPitch(note)) as the key for OnByKey and drop the AllOn list; do the same in HairpinSwell.Nearest. Tests in NotePerformanceTests or ScoreWritersTests: a beat with kick, snare and hi-hat where only the last one has a velocity, and one where only the last one has an offset, written to MIDI: only that drum changes; the same with the drums in two voices, and with a hairpin in one voice."
+    },
+    {
+      "id": "R2-B04-002",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On a hit of a drum outside the 18 pieces, Details and the keyboard work on the kick of that beat, or on nothing",
+      "problem": "Many drum songs use drums that are not among the app's 18 pieces: the high-mid tom, the China cymbal, the low floor tom, the acoustic bass drum, the electric snare. Click such a hit and the Details panel shows the kick of the same beat instead, or nothing when the beat has no kick. A velocity or drum changed there changes the kick, not the hit you clicked. With the arrow keys such a hit can never be reached.",
+      "proof": "src/GuitarProWizard.Core/Editing/EuclidTool.cs:35-40 (DrumSounds) lists the 18 numbers; 35, 40, 41, 48 and 52 are not in it. src/GuitarProWizard.Core/Editing/DrumKit.cs:37-38 (PiecesOf) leaves every other drum of the track's list out unless the Kit map or the file gave it a name of its own. A click finds the right note and its sound (src/GuitarProWizard.Core/Editing/HitTest.cs:102) and hands it to the cursor (src/GuitarProWizard.Core/Editing/EditorMouse.cs:52), but src/GuitarProWizard.Core/Editing/EditorCursor.cs:73 (Pitch) runs it through DrumKit.ChosenSound (src/GuitarProWizard.Core/Editing/DrumKit.cs:61-65), which turns a sound outside the pieces into the first piece, Kick. src/GuitarProWizard.Core/Editing/EditorCursor.cs:90-91 (MatchingNote) then finds the kick of the beat or no note. src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:101 (CurrentNote) uses it for every value of This note, and SetVelocity (:376-392) and SetDrum (:356-374) change that note. Without a selection the note keys do the same: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:251-261 (Targets) gives the kick, or the whole beat when there is no kick. The comment at DrumKit.cs:36 explains why the pane hides these drums, not why the cursor turns them into the kick. No test uses a hit outside the 18 with the cursor.",
+      "how_to_see": "Open a Guitar Pro song whose drum track has the high-mid tom (48) or the China cymbal (52) together with a kick. Click the tom: Details says Kick. Type another velocity: the kick changes.",
+      "root_cause": "One rule (which drums the pane offers) is also used to decide which drum the cursor stands on.",
+      "fix": "In DrumKit.ChosenSound accept every sound that a hit of the track or the track's drum list has, and let Up and Down (DrumKit.StepFrom) also stop at drums the song uses. Simplest: let PiecesOf add the drums that have hits in the track, named by KitMap.NameOf. Tests in EditorCursorTests and EditorSidePanelTests: a beat with Kick and drum 48, the cursor moved to 48: MatchingNote is the tom, Details shows its name and velocity, a new velocity changes only the tom, and Up and Down reach it."
+    },
+    {
+      "id": "R2-B04-003",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A MusicXML part that changes instruments (flute and piccolo) loses all its pitches",
+      "problem": "In a MusicXML file a part can have two instruments, for example flute and piccolo or two saxophones, and each note then says which one plays it. ScoreShaper reads those pitched notes as drum hits. They are played and saved as wrong, very low notes, and nothing tells the user.",
+      "proof": "alphaTab MusicXmlImporter._finalizeImportedNote (MusicXmlImporter.cs:2720-2731) sets PercussionArticulation on every note that has an <instrument id>, without asking whether it is pitched; the unpitched and percussion branches come only after that. AlphaTab.Model/Note.cs:123 (IsPercussion) is then true for a note without a string, CalculateRealValue (:700) returns the place in the instrument list (0, 1, 2) and MidiFileGenerator._generateNote plays the instrument's OutputMidiNumber, which is only set from midi-unpitched (MusicXmlImporter.cs:560), so it is 0. The app repairs drum lists after reading, but only on tracks that are percussion: src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:47 (Fix), called from src/GuitarProWizard.Core/Loading/ScoreReader.cs:49 and :110; this track's staff is a normal one. The range check cannot warn either, because it leaves out notes that say they are drums (OutputValidator.NoteRangeWarnings). The note's Octave and Tone are still right, so the pitch can be brought back. No test has an instrument id on a pitched note.",
+      "how_to_see": "Open a MusicXML file whose score-part has two score-instrument elements and whose pitched notes hold <instrument id=\"P1-I1\"/>. The notes play as MIDI key 0 and a saved Guitar Pro or MIDI file holds the wrong notes.",
+      "root_cause": "The MusicXML reader of alphaTab treats every note with an instrument id as a drum, and the app's repair step does not look at pitched tracks.",
+      "fix": "In DrumKitFixer.Fix (or a small MusicXmlInstrumentFixer called beside it) go over the staves that are not percussion: set PercussionArticulation back to -1 on their notes, and empty the track's drum list when no staff of it is percussion. Add a MusicXML test file with a flute and piccolo part: every pitch is right after opening, in the MIDI save and after a Guitar Pro save and reopen; a drum part in the same file stays a drum part."
+    },
+    {
+      "id": "R2-B04-004",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Choosing another drum in Details throws away the hit's velocity, accent and other marks",
+      "problem": "The guide says that choosing another drum under Pitch changes the hit. In fact the hit is deleted and a new plain one is written. A ghost note, an accent, a staccato, an exact velocity and an exact start are gone without a word. With several hits selected only the one under the cursor changes, while on a pitched track Pitch changes the whole selection and keeps the marks.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:356-374 (SetDrum) applies RemoveDrumHitCommand and AddDrumHitCommand; src/GuitarProWizard.Core/Editing/DrumHitCommands.cs:36 (AddDrumHitCommand.Change) makes a new Note with only the drum's place and an id. For pitched notes src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:336 (SetPitch) uses SetNotePitchCommand on PitchTargets (:320), the selection, and keeps the notes. src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs shows the right way: it changes only the drum's place on the same note. Guide: docs/manual/guide.md:562. The test at tests/GuitarProWizard.Tests/Editing/EditorSidePanelTests.cs:135-139 checks only the drum's name.",
+      "how_to_see": "Make a snare hit a ghost note with velocity 20. In Details choose Side stick under Pitch: the new hit is a normal one with the loudness of the beat.",
+      "root_cause": "The change is built from 'remove a hit' and 'add a hit' instead of giving the same note another drum.",
+      "fix": "Add a SetDrumCommand (or use RemapDrumsCommand for the targets) that sets PercussionArticulation of the existing notes, for the selection or the note under the cursor, and refuses when the beat already has that drum. Use it in EditorSidePanel.SetDrum. Tests: ghost, accent, staccato and exact velocity and start stay, two selected hits both change, one undo brings all back."
+    },
+    {
+      "id": "R2-B04-005",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A drum that gets another MIDI number in the Kit map but keeps its standard name loses the name and its button",
+      "problem": "A drummer whose sound library has the snare on number 40 changes only the number of Snare to 40 in the Kit map. After OK the drum is called Electric snare, it has no button in the Percussion pane, and it can no longer be chosen with the cursor. The same happens with names such as Ride, Splash, China and Tambourine.",
+      "proof": "src/GuitarProWizard.Core/Editing/KitMap.cs:155 (Made) stores the piece's name as the drum's ElementType. src/GuitarProWizard.Core/Editing/KitMap.cs:101 (IsTypedName) says a name is typed only when alphaTab's standard list has no such word (src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:40, IsStandardElementType); Snare, Ride, Splash, China and Tambourine are words of that list. So src/GuitarProWizard.Core/Editing/KitMap.cs:98 (NameOf) shows the General MIDI name of the new number, and src/GuitarProWizard.Core/Editing/DrumKit.cs:37 (PiecesOf) leaves the drum out, since its number is not one of the 18 and its name does not count as given by the user. Load kit finds drums by name, so a saved kit with such a drum is not matched either. This is separate from R1-C06-003 (OK refused for doubled numbers): it also happens on drum lists without doubles, for example from a MIDI file.",
+      "how_to_see": "Open a MIDI file with drums, open Kit map, change the MIDI number of Snare from 38 to 40, press OK and look at the Percussion pane.",
+      "root_cause": "Whether a person named the drum is guessed from the word alone, not from the word together with the number.",
+      "fix": "In KitMap.IsTypedName count a standard word as typed when the standard list has no drum with that word for the drum's number (compare ElementType and OutputMidiNumber together). Tests in KitMapTests: Snare on 40 keeps the name Snare, has a piece in DrumKit.PiecesOf, survives a Guitar Pro save and reopen, and a saved kit with it is matched; alphaTab's own drums still count as not typed."
+    },
+    {
+      "id": "R2-B04-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Names and extra drums from the Kit map do not reach the piano roll, Remap pitches, Fill drum row and the undo names",
+      "problem": "Rename a drum or add one in the Kit map and the Percussion pane shows it, but the piano roll rows keep the general name. Remap pitches says 'Drum 48 becomes' and offers only the 18 usual drums, not the added ones, although the guide says a drum of the kit. Fill drum row and the drum choices of the rhythm tools also list only the 18, and undo steps and messages use the general name or a number.",
+      "proof": "Only DrumKit.NameOf(Staff, int) knows the kit's names (src/GuitarProWizard.Core/Editing/DrumKit.cs:42). The roll uses the name by number: src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumRows.cs:118 (Build) and :123-124 (NameOf). Remap pitches: src/GuitarProWizard.App/ToolDialog.Pairs.cs:32-33 takes DrumKit.NameOf(sound) and EuclidTool.DrumSounds, and :101-102 (SoundOf) knows only those. Fill drum row: src/GuitarProWizard.Core/Editing/RollDrumTools.cs:22 and :151. Polyrhythm and polymeter: src/GuitarProWizard.Core/Editing/PolyrhythmTool.cs:56-57 and src/GuitarProWizard.Core/Editing/PolymeterTool.cs:50. Words of undo and refusals: src/GuitarProWizard.Core/Editing/DrumHitCommands.cs:28, :46 and :57. Guide: docs/manual/guide.md:836 and :1866.",
+      "how_to_see": "In the Kit map rename Cowbell to Clave and add a China cymbal. The piano roll row still says Cowbell; select drum hits and open Remap pitches: China is not in the lists.",
+      "root_cause": "The kit's own names were added to DrumKit later, and the older lists still read the fixed list of 18 drums.",
+      "fix": "Give RollDrumRows.Build the staff's names (DrumKit.NameOf(staff, sound)), fill the choices of Remap pitches and Fill drum row from DrumKit.PiecesOf of the cursor's track, and pass the staff to the words of the drum commands; let DrumKit.NameOf(int) fall back to the General MIDI name instead of 'Drum 48'. Tests: a renamed and an added drum show in the roll rows, in the choices and in the undo name."
+    },
+    {
+      "id": "R2-B04-007",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Chords pasted into a drum track leave their chord names above the drum hits, with a message about chord boxes",
+      "problem": "Copy a guitar rhythm that has chord names and paste it into a drum track: each chord becomes one drum hit, but the names, like Am or G7, stand above the hits. When the chords had boxes, a message says that the tuning differs and asks you to draw the boxes on these strings, on a track that has no strings.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:448 (ChangeDrums) puts one drum hit in the beat, and :457-459 then writes the chord name because the beat has a note, without asking for a drum staff. src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:512-522 (WriteChord) gives the beat the name (ChordNaming.IdFor) and counts a box as not kept, which leads to the sentence at :524. Same kind of fault as R1-C07-011 (Name from notes), in another place that its fix does not cover.",
+      "how_to_see": "Copy two guitar chords with names and boxes, go to a drum track, paste and choose Snare.",
+      "root_cause": "The paste turns the notes into drum hits but goes on treating the beat as a chord.",
+      "fix": "In the paste write the chord only when the target staff is not percussion. Test in the clipboard tests: chords with names and boxes pasted into a drum track give hits without ChordId and no message about boxes."
+    },
+    {
+      "id": "R2-B04-008",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide says fewer technique groups work on a drum track than really do",
+      "problem": "The guide says that on a drum track only Accents, Grace notes and Drums work. Loudness (dynamics, crescendo, diminuendo) and Marks (slur, fermata, stems, beams) work there too, so a drummer who reads the guide does not look for them.",
+      "proof": "docs/manual/guide.md:440 names only three groups. src/GuitarProWizard.Core/Editing/TechniqueMenu.cs:22-25 (Groups) has IsOnDrumsToo for Accents, Grace notes, Loudness and Marks, and :40-41 (IsOnForTrack) turns their lines on for a drum track.",
+      "how_to_see": "Put the cursor in a drum track and open Technique: Loudness and Marks are not grey.",
+      "root_cause": "The two groups were added to the menu later and the sentence was not changed.",
+      "fix": "Change the sentence at docs/manual/guide.md:440 to: only the Accents, Grace notes, Loudness, Marks and Drums groups work. Let a guide test compare the sentence with the groups of TechniqueMenu that are on for drums."
+    }
+  ]
+}

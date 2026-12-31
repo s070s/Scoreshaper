@@ -1,0 +1,160 @@
+{
+  "id": "G11",
+  "round": "r6",
+  "checked": [
+    "Audio input, the whole list AU-0001 to AU-0307 read (DECISIONS.md lines 1605-1914); 183 answers looked up in the code, the add-on, the page, the guide and the store texts, by the ids below",
+    "Go, models and add-on: AU-0001, AU-0002, AU-0010, AU-0013 to AU-0016, AU-0018 to AU-0027, AU-0029 to AU-0034, AU-0036, AU-0038 to AU-0043",
+    "Tempo, bars and time signature: AU-0044 to AU-0064",
+    "Licences and notices in the shipped texts: AU-0065 to AU-0078, AU-0080 to AU-0095",
+    "Chords and piano: AU-0096 to AU-0100, AU-0102, AU-0104 to AU-0109, AU-0111, AU-0113 to AU-0119, AU-0128, AU-0133, AU-0134",
+    "Add-on download, versions and file check: AU-0145, AU-0153, AU-0155 to AU-0163, AU-0166 to AU-0170, AU-0172 to AU-0175, AU-0178, AU-0180 to AU-0182",
+    "Checking the notes: AU-0183 to AU-0199 (AudioReview, EditorViewModel.Review, EditorScreen, the piano roll's marks, saving, backups, the run rule)",
+    "Accuracy sentence, limits and texts: AU-0200 to AU-0202, AU-0217, AU-0218, AU-0237, AU-0244 to AU-0246, AU-0251 to AU-0253",
+    "Failures: AU-0257 to AU-0261, AU-0263, AU-0265, AU-0268, AU-0269, AU-0271, AU-0272, AU-0274 to AU-0276",
+    "Page, labels and keys: AU-0296 to AU-0307",
+    "Detection accuracy, the whole list AC-0001 to AC-0448 read (lines 2318-2768). Nearly all of it belongs to the open tasks SS-3-* (none is done), so only the answers that say 'as today' were held against the code: 17 answers, AC-0011, AC-0012, AC-0014, AC-0053, AC-0119, AC-0120, AC-0122, AC-0147, AC-0234, AC-0235, AC-0258, AC-0259, AC-0260, AC-0261, AC-0263, AC-0270, AC-0432",
+    "Changed later and taken as changed: AU-0026 (two of three) by the measured rule 'all three agree' (task SS-AU2-CROSS3); AU-0032 (fall back when a model fails) by AU-0258 and AU-0259; AU-0155 by AU-0157; the add-on's size by the measured 15 MB; AU-0119 narrowed after measuring (task SS-AU2-CHORD-CORE); the 94-100 percent sentence by the measured 93-100 (task SS-AU-DOCS)",
+    "AC-0122 (a chord counts each of its notes for notes per second) does not match today's code and README, where a chord counts once (src/GuitarProWizard.Core/Library/SongLevel.cs, NotesPerSecond); it is named in the open task SS-3-M-FACTS, so it is no finding here"
+  ],
+  "already_known": [
+    "R1-U08-008",
+    "R1-U08-004",
+    "R1-U08-007",
+    "R1-U08-006",
+    "R1-U08-002",
+    "R1-U08-003",
+    "R1-U08-014",
+    "R1-C12-007",
+    "R1-C12-018",
+    "R2-U08-006",
+    "R3-D13-004",
+    "R4-E18-001",
+    "R4-U08-002",
+    "R5-U08-002"
+  ],
+  "not_checked": [
+    "How often the piano notes of one chord really end at different times, and how loud the notes of real recordings come out: no sound or beat model was run",
+    "How the progress bar and the result page look on the screen: nothing was started, the numbers come from the code",
+    "The accuracy numbers themselves: only the stored results (baseline.json, AUDIO-RESEARCH.md) were read, nothing was measured again"
+  ],
+  "findings": [
+    {
+      "id": "R6-G11-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A song made from a recording of chords or piano plays every note equally loud, although the loudness is worked out and was decided to be used",
+      "problem": "The owner decided that the strength the note finder gives each note becomes its loudness, so that loud and soft notes differ (AU-0040). The add-on does work out a loudness for each note, but it is thrown away one step later. Every note of the song then gets the same fixed loudness. A melody over soft chords, an accent or a quiet ending all play flat, and the user has to set the loudness by hand. The task for this is marked as done.",
+      "proof": "src/GuitarProWizard.AudioAddon/BasicPitchNotes.cs:226 (ToNote) scales the note strength to a velocity from 1 to 127 and puts it into BasicPitchNote. src/GuitarProWizard.AudioAddon/BasicPitchNotes.cs:57-58 (ToFoundNotes) turns the notes into FoundNote without it; the record at src/GuitarProWizard.Core/Audio/AudioContract.cs:19 (FoundNote) has no field for it. src/GuitarProWizard.Core/Audio/AudioMidiWriter.cs:17 has the constant NoteVelocity = 90 and line 62 (ToBytes) writes it for every note. Nothing else in src reads BasicPitchNote.Velocity; only tests/GuitarProWizard.Tests/Audio/BasicPitchNotesTests.cs:50 and :60 do. Example: notes of strength 0.8 and 0.4 get 102 and 51 in the add-on, and both are 90 in the song. For Chords and Piano these are the notes of the song itself (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:160, FindChordNotes). The song side would be ready: src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:84 keeps the exact velocity as soon as a file has more than one. Decision AU-0040, 'Settled' in the done task SS-AU2-BP-NOTES; no later note takes it back.",
+      "how_to_see": "Audio > Chords > Piano, a recording with loud and soft notes, Find the notes, Check the notes. In the Editor all notes show the same loudness and the velocity lane of the piano roll is one flat line.",
+      "root_cause": "The loudness was built and tested inside the note finder only. The contract between the add-on and the program has no place for it, and no test follows a loud and a soft note through to the song.",
+      "fix": "Add a velocity to FoundNote (last, with 90 as its default) and raise AudioContract.Version, because the add-on is built against it. BasicPitchNotes.ToFoundNotes passes the note's velocity on, ChordGrouper.Join keeps the larger of the two, and AudioMidiWriter.ToBytes writes note.Velocity. Guitar, bass and voice as single notes and drums keep 90, since their notes come from other finders. Tests: ToFoundNotes keeps 102 and 51; a job result of a piano chord with velocities 102 and 51 gives a song whose notes have these exact values, also after saving and opening; single notes stay at 90 and get no exact values. Run the accuracy check once afterwards; pitches and starts must not change.",
+      "open_task": null,
+      "question": {
+        "text": "Should single notes of guitar, bass and voice get a loudness from the recording too?",
+        "options": [
+          "No, only chords and piano, where the finder that measures the strength also finds the notes",
+          "Yes, but then only the sure notes have a measured loudness and the unsure ones a guessed one"
+        ],
+        "chosen": "No, only chords and piano, where the finder that measures the strength also finds the notes",
+        "why": "For single notes the strength is known only for notes that this finder also heard, so sure and unsure notes would jump in loudness for no musical reason.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R6-G11-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "A piano chord from a recording is spread over two to four voices when its notes do not stop at exactly the same moment",
+      "problem": "It was decided that chords from a recording are written in one voice, for guitar and for piano (AU-0114). For guitar the add-on makes the notes of a chord end together, because the ends it finds differ by chance. For piano it does not. Three notes that were struck together and faded out a tenth of a second apart become three voices, each with its own rests and stems. With more than four different endings, notes are made shorter or longer without a word. The sheet is hard to read and must be cleaned up by hand.",
+      "proof": "src/GuitarProWizard.AudioAddon/ChordGrouper.cs:57-60 (Group) runs EndTogether only for AudioKind.Chords; the comment at line 150 says 'the models' ends differ by chance', and Piano uses the same model. src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:50 (PitchedChords) joins only notes with the same start and the same end, and :92-103 (AssignVoices) opens a new voice for each other one. Worked out at 120 BPM: C4, E4 and G4 from 0 s to 0.90, 1.00 and 1.10 s end at grid steps 42, 48 and 54, so they are three chords of one note in three voices. A fifth ending goes to AddToFullVoices (src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:118), which joins it to the note that ends first; its warning is lost, because src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs:59 passes a list that nobody reads. The tests use only piano chords with equal ends (tests/GuitarProWizard.Tests/Audio/AudioSongBuilderTests.cs:252), and tests/GuitarProWizard.Tests/Audio/ChordGrouperTests.cs:154 wants a long bass note and a short melody note (3.0 s and 0.3 s) to keep their own lengths. Not run with a real recording. R4-E18-001 has the same look for single notes, but another cause, and its fix leaves piano as it is.",
+      "how_to_see": "Audio > Chords > Piano with a recording of slow held chords, then Check the notes: look at the chords, or switch between voices 1 to 4 in the Editor.",
+      "root_cause": "Piano was left out of the step that makes a chord's notes end together, in order to keep a melody over a held chord. Small chance differences and really different lengths were not told apart.",
+      "fix": "In ChordGrouper let piano chords end together too, but only the notes whose ends lie close together: take the middle end of the chord as for guitar, give it to every note of the chord that ends within half a beat of it, and let clearly longer or shorter notes keep their own end. Tests: starts together, ends 0.90, 1.00 and 1.10 s at 120 BPM give one end and a song with one voice; the test with 3.0 s and 0.3 s stays green; guitar chords as before. Pitches and starts do not change, so the accuracy numbers stay.",
+      "open_task": null,
+      "question": {
+        "text": "Should all notes of a piano chord be forced into one voice, or only those that end at nearly the same time?",
+        "options": [
+          "Only those that end at nearly the same time",
+          "All of them, exactly as for guitar"
+        ],
+        "chosen": "Only those that end at nearly the same time",
+        "why": "It gives one voice for plain chords, as decided, and does not cut a held bass note under a melody.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R6-G11-003",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide says that a note after a bend or slide is always unsure, but for chords and piano nothing looks for bends",
+      "problem": "The rule that a bent or slid note is never marked as sure was decided for the new note finder as well (AU-0192). It works only for one instrument with single notes. In a recording made as Chords, for example guitar chords with a bent note now and then, the add-on never notices a bend, so the wrong extra note a bend makes can be counted as sure. A user who trusts the guide does not look at it again.",
+      "proof": "docs/manual/guide.md:2137 says 'A note that follows a bend or a slide is always unsure.' without a limit. The mark comes only from the finder for single notes (src/GuitarProWizard.AudioAddon/NoteCutter.cs:62). For Chords and Piano the notes come from src/GuitarProWizard.AudioAddon/BasicPitchNotes.cs:57-58 (ToFoundNotes), which always writes AfterBend: false, so the test at src/GuitarProWizard.AudioAddon/CrossCheck.cs:41 (Mark) can never hold a note back, and a note both ways hear is sure. The sentence for such a note (src/GuitarProWizard.Core/Audio/AudioReviewText.cs:47) can never appear for chords.",
+      "how_to_see": "Read the code path of a Chords job, or record guitar chords with a slow bend, find the notes as Chords and step through them with F8: no note says 'after a bend or slide'.",
+      "root_cause": "The mark was kept in the record when chords were added, but the chord finder has no way to set it, and the guide's sentence was not limited to single notes.",
+      "fix": "Text only: a reliable bend finder for chords does not exist here, and using the model's bend output was decided against (AU-0039). Guide: 'With one instrument, a note that follows a bend or a slide is always unsure. With chords ScoreShaper does not notice bends and slides, so check the notes around them yourself.' Say the same in one clause under 'What it cannot do' and build the HTML guide again. Correct the comment above ToFoundNotes so that it names the limit.",
+      "open_task": null
+    },
+    {
+      "id": "R6-G11-004",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "While notes are looked for, the time left stands still and then doubles, and the progress bar goes back by about ten percent",
+      "problem": "Near the end of the work on one instrument the page counts down as it should. Then the second part of the last step begins, and the page suddenly shows the time for the whole step again: with a three-minute recording the few seconds left become about nine, and the bar drops from about 89 to 79 percent. It stays there until the step is over and then jumps to the end. With chords the time left stands still during the whole search for the notes.",
+      "proof": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:240-243 (ShowWindows) reports after every window of sound (about one a second of sound) with TimeLeft(), and :245-250 (TimeLeft) always counts the running step as not begun. src/GuitarProWizard.Core/Audio/AudioProgress.cs:58-59 (Apply) starts the countdown again from each report. Worked out with the costs at src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:21-29 for 180 s of sound: just before the first window 34.2 s are gone and 4.1 s left = 89 percent; the report sets 8.8 s left = 79 percent; 81 percent when the step is nearly over. For 600 s the time left goes from 13.8 to 29.4 s. The class comment at src/GuitarProWizard.Core/Audio/AudioProgress.cs:23-24 still says that reports come only when a step starts or ends. The test at tests/GuitarProWizard.Tests/Audio/AudioAddonTests.cs:164 only asks that a time is there.",
+      "how_to_see": "Audio > One instrument > Guitar with a recording of several minutes, Find the notes, and watch the percent and the time left when the last line begins to count its windows.",
+      "root_cause": "When the count of windows was added (AU-0034), its reports took over the time left of the step's start instead of what is left of the step.",
+      "fix": "Let ShowWindows pass on the share that is still to do. StepRunner knows the cost of the model part (BasicPitchCost times the seconds): the time left of a window report is that cost times (all - done) / all, plus the steps after it, times the speed. As a guard AudioProgress.Percent never gives less than it gave before. Tests: a job with 9 windows reports a time left that never rises within the step; Percent does not fall when a later report has more time left. Correct the class comment.",
+      "open_task": null
+    },
+    {
+      "id": "R6-G11-005",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When no notes are found, One instrument and Drums give another sentence than Chords and leave out what to do",
+      "problem": "For a recording in which nothing is found it was decided to say plainly that no notes were found and to try another file (AU-0261). Chords and piano do that. One instrument and Drums say only 'No notes were found in this sound file, so no song was made.', with no hint what to do next. With Drums the sentence also speaks of notes, while the page speaks of drum hits everywhere else.",
+      "proof": "src/GuitarProWizard.Core/Audio/AudioContract.cs:98 (AudioFailures.NoNotes): 'No notes were found in this sound file. Try another file.' It is used only at src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:168 and :177 (FindChordNotes). For Guitar, Bass, Voice and Drums an empty result goes to src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs:54 (Build), which has its own sentence without the advice; src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:187 (FindNotesAsync) shows it on the page. tests/GuitarProWizard.Tests/Audio/AudioSongBuilderTests.cs:154 holds the older sentence.",
+      "how_to_see": "Audio > One instrument with a silent sound file > Find the notes, then the same file with Chords: two different sentences.",
+      "root_cause": "The new sentence was added in the contract for chords, and the older one in the song builder was not replaced by it.",
+      "fix": "Use one place: AudioSongBuilder.Build throws AudioFailures.NoNotes, and for Drums AudioFailures.NoDrumHits, 'No drum hits were found in this sound file. Try another file.' Change the test at AudioSongBuilderTests.cs:154 and add one for Drums.",
+      "open_task": null
+    },
+    {
+      "id": "R6-G11-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The track of a guitar chord recording is called 'Chords (from audio)' and not 'Guitar (from audio)' as decided",
+      "problem": "The user picks Chords and then the instrument Guitar. The decision was one track named 'Guitar (from audio)' or 'Piano (from audio)' (AU-0114). Piano has its name, but the guitar track is called 'Chords (from audio)'. In the track list, on the printed sheet and in rules that look for the word Guitar in a track's name, it does not look like a guitar.",
+      "proof": "src/GuitarProWizard.Core/Audio/AudioMidiWriter.cs:33 (TrackName) gives 'Chords (from audio)' for AudioKind.Chords, which stands only for guitar: src/GuitarProWizard.Core/Audio/AudioChoice.cs:85 (KindFor) turns the Chords card with Piano into AudioKind.Piano and everything else into AudioKind.Chords. tests/GuitarProWizard.Tests/Audio/AudioSongBuilderTests.cs:218 holds the name. Decision AU-0114, 'Settled' in the done task SS-AU2-CHORD-CORE. No later answer, SPEC.md or HANDOFF.md names 'Chords (from audio)'.",
+      "how_to_see": "Audio > Chords > Guitar, Find the notes, Check the notes: the track list of the Editor shows 'Chords (from audio)'.",
+      "root_cause": "The name was taken from the card's name and not from the instrument the user chose.",
+      "fix": "AudioMidiWriter.TrackName gives 'Guitar (from audio)' for AudioKind.Chords. Songs that were saved before keep their name. Change the expected name in the test at AudioSongBuilderTests.cs:218.",
+      "open_task": null
+    },
+    {
+      "id": "R6-G11-007",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The add-on's code still describes two rules that were given up: 'two of three agree' and going on without a model",
+      "problem": "Two decisions were changed later: a single note is sure only when all three ways agree, and a model that fails ends the job with a sentence. The description of the job still names the old rule for sure notes, and a function for the old way of going on without a model is still there, used by a test only. Someone who works on this later can build on the wrong rule, and the old rule was measured as too weak: up to one in six of its sure notes was wrong.",
+      "proof": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:9-10 (class comment): 'sure when two of the three agree'; the code at src/GuitarProWizard.AudioAddon/CrossCheck.cs:40 (Mark) asks for all of them, and its own comment at :9-10 says why two are not enough. src/GuitarProWizard.AudioAddon/OnnxModel.cs:58-71 (TryOpen) is there 'so the job can say so in its progress line and use the stage 1 methods'; no code in src calls it, only tests/GuitarProWizard.Tests/Audio/OnnxModelTests.cs:104. AU-0258 and AU-0259 replaced that way, and the job's comment at src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:10-11 says it never falls back.",
+      "how_to_see": "Read the two comments, and search src for TryOpen of OnnxModel: there is no caller.",
+      "root_cause": "The rules were changed while the parts were being built, and the first version's comment and function stayed behind.",
+      "fix": "Say 'sure when all three agree' in the class comment of AudioAddonJob. Remove OnnxModel.TryOpen and the two lines of the test that use it; the test already checks the same sentence through Open.",
+      "open_task": null
+    }
+  ]
+}

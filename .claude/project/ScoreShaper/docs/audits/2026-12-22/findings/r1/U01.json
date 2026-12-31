@@ -1,0 +1,136 @@
+{
+  "id": "U01",
+  "round": "r1",
+  "checked": [
+    "Store page text, install text, Demo quick start, Full quick start, guide chapters First start, The three steps, Results, Editor basics, Demo and Full, Questions and problems",
+    "Contents of the Demo and Full zip folders; starting from the unzipped folder, from inside the zip, and after moving only ScoreShaper.exe",
+    "Windows warning and Smart App Control texts",
+    "First start: default preset, step ticks, Get started list, empty results text, Help and guide without internet",
+    "Step 1: choosing a folder, dropping a folder, dropping one song and dropping five songs; a folder without songs",
+    "Step 2: preset names in the quick start against the presets in the program",
+    "Step 3: the save folder that is filled in, and a save folder that cannot be made",
+    "Preview and Process with 5 songs, a second Process on the same folder, then a larger folder around the first one",
+    "The 10-song limit: which songs come first, notice, Preview marks, second run, Buy link",
+    "Results table: song row and part row with Play, Enter, Open in the Editor, Show in folder, Open with your default program",
+    "Demo Editor: change a note, go back to Start, close the song, close the program",
+    "Going from the Demo to the full version: files, settings, add-on folder"
+  ],
+  "not_checked": [
+    "The live itch.io page and its download buttons (no browser)",
+    "The Windows SmartScreen and Smart App Control windows themselves",
+    "How the program looks and sounds while running (no app start)"
+  ],
+  "findings": [
+    {
+      "id": "R1-U01-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Results of an earlier run are taken as new songs when you next choose the folder around them",
+      "problem": "The guide says to try a small folder first. Someone tries Songs\\Metallica; the parts are saved in Songs\\Metallica - ScoreShaper, beside it. Then they choose the whole Songs folder. ScoreShaper now reads its own cut parts as if they were songs, cuts them again and counts them, and nothing says so. In the Demo it is worse: the folder with the old parts comes first by name, so the 10 songs of the run are used up by parts that were already made.",
+      "proof": "src/GuitarProWizard.Core/Settings/DefaultSaveFolder.cs:28 (For) puts the results beside the songs folder, so inside the folder around it. src/GuitarProWizard.Core/Loading/SourceScanner.cs:35 (Scan) leaves out only the save folder of this run, and AddSubfolders at :102-111 only hidden and system folders; subfolders are on by default (src/GuitarProWizard.Core/Settings/WizardSettings.cs:126). No reading code looks for the _reports folder that marks a results folder (src/GuitarProWizard.Core/Batch/ReportWriter.cs:13). The Demo takes songs by RelativePath (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:178); in 'Metallica - ScoreShaper\\...' the space sorts before the backslash of 'Metallica\\...'. The advice is at docs/manual/guide.md:56.",
+      "how_to_see": "Make Songs\\Metallica with 5 songs. Choose Songs\\Metallica, press Process. Then choose Songs and look at the number of songs found, or press Preview: the parts in 'Metallica - ScoreShaper' are in the list as songs.",
+      "root_cause": "The scanner knows only the save folder of the current run, not the ones earlier runs made.",
+      "fix": "In SourceScanner.Scan leave out a subfolder that holds a _reports folder with ScoreShaper's reports, unless it is the chosen songs folder itself, and count these folders in SkippedFiles so the line under step 1 can say 'Left out: 1 folder with ScoreShaper results'. The watch folder and the files list must use the same rule. Test in the SourceScanner tests: a parent folder with songs and an earlier results folder gives only the songs; choosing the results folder itself still reads it.",
+      "question": {
+        "text": "What should ScoreShaper do with folders that hold its own earlier results?",
+        "options": [
+          "Leave them out and say so in the line under step 1",
+          "Keep reading them, but warn in the line under step 1"
+        ],
+        "chosen": "Leave them out and say so in the line under step 1",
+        "why": "Nobody expects finished parts to be cut again, and choosing the results folder itself still works for those who want it.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R1-U01-002",
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Open in the Editor' on a song in the results opens the old song, not the new one, and does not say so",
+      "problem": "After a run the table shows only song rows; the parts are folded away. A beginner who made 'Songs retuned to Drop D' selects the song and presses Enter or 'Open in the Editor' to see the result. The Editor shows the original song in its old tuning, so it looks as if the run did nothing. Changes made there and saved go into the original song file. On the same row 'Show in folder' does lead to the new file, and only the guide mentions the difference.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:66-74 (OpenInEditor) and :87-94 (OpenWithDefaultProgram) call FileOfSelectedRow(wholeSong: true), which for a song row returns ResultRowActions.SongFile, the original (src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:51-52, src/GuitarProWizard.Core/Batch/ResultRowActions.cs:34); ShowInFolder at :77-84 uses the output. Song rows start closed unless they failed (src/GuitarProWizard.App/ViewModels/ResultRow.cs:251). The menu lines are the same for songs and parts (src/GuitarProWizard.App/MainWindow.xaml:717 and 720). The only text about it is docs/manual/guide.md:114-115. The behaviour was chosen on purpose in commit 2e940a64 as the answer to QA-L03-008 (a song row opened only its first part); that reason does not hold when the song has a single whole-song result, and the wording was never added on screen.",
+      "how_to_see": "Choose 'Songs retuned to Drop D', press Process, select a song row and press Enter. The Editor shows the song from the songs folder with the old tuning.",
+      "root_cause": "One menu line means 'the original' on a song row and 'the result' on a part row, and its text is the same.",
+      "fix": "In MainViewModel.RowMenu, when the song row has exactly one part, open that part's file. When it has several, keep the original but let the menu text say it: 'Open the original song in the Editor' and 'Open the original song with your default program'. Put the choice in ResultRowActions so it can be tested: one part gives the output, several parts give the original, a missing output gives the notice.",
+      "question": {
+        "text": "What should Enter on a song row open?",
+        "options": [
+          "The new file when the song has only one, otherwise the original, with a menu text that says 'original song'",
+          "Always the original, with a menu text that says 'original song'"
+        ],
+        "chosen": "The new file when the song has only one, otherwise the original, with a menu text that says 'original song'",
+        "why": "After a whole-song job the new file is what the person wants to see; with many parts there is no single result to open.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R1-U01-003",
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The quick start tells you to move only ScoreShaper.exe, and then ScoreShaper's own sound is gone",
+      "problem": "Step 1 of both quick starts says 'Put ScoreShaper.exe in any folder and double-click it' and never says to unzip first or to keep the files together. Someone who drags only the program out of the zip, or starts it from inside the zip, loses the fuller sound that the shop page puts first. The message then says to put back a Sounds folder they never saw, or to 'install ScoreShaper again', though there is no installer.",
+      "proof": "release/QUICK-START.txt:16 and release/QUICK-START-Demo.txt:40. The sound bank is read from the Sounds folder beside the program (src/GuitarProWizard.App/Sound/SampledSound.cs:22, BuiltInBankPath); without it Windows' simple sound plays with the sentence at :15. Neither quick start names the Sounds folder. The guide (docs/manual/guide.md:13) and release/itch-install.txt:2 do say Extract All, so the texts disagree.",
+      "how_to_see": "Read step 1 of QUICK-START.txt, copy only ScoreShaper.exe to the desktop, start it and play a part: the notice about the missing sound bank appears.",
+      "root_cause": "The quick start was written when the program was one file; the Sounds folder came with 2.10.0.",
+      "fix": "Step 1 in both files: 'Right-click the zip, choose Extract All, and keep the whole folder together (ScoreShaper needs the Sounds folder beside it). Open the folder and double-click ScoreShaper.exe.' In BuiltInMissingSentence replace 'or install ScoreShaper again' with 'or unzip ScoreShaper again (right-click the zip, Extract All)'. Test: both quick starts contain 'Extract All' and 'Sounds'."
+    },
+    {
+      "id": "R1-U01-004",
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Going from the Editor to Start says the changes will be lost, although the song stays open with its changes",
+      "problem": "A beginner changes one note in the Editor and clicks Start to look at the results again. The Demo asks 'Close song.gp and lose the changes?'; the full version asks 'Save changes?' and says that otherwise they are lost. Neither is true: the song is not closed, and all changes are still there when you go back. The question comes back at every visit to Start, and in the full version it pushes people to save over their song only to look at another page.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:98 (CanLeaveEditorFor) calls Editor.ConfirmLeave for every change of page, and SelectAreaIfChecked at :82-94 then only sets SelectedArea. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1953-1975 (ConfirmLeave) returns true for 'Don't save' and closes nothing; only CloseWithoutAsking at :1030 closes a song, and the page change never calls it. The hidden page only pauses the sound (src/GuitarProWizard.App/EditorView.xaml.cs:473-481). The wrong sentences are in src/GuitarProWizard.Core/Editing/EditorSaving.cs:68-70 (LeaveQuestion). Closing the program and opening another song ask by themselves (src/GuitarProWizard.App/MainWindow.xaml.cs:1012, src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1158), so nothing depends on the question at the page change.",
+      "how_to_see": "Open a song in the Editor, change a note, click Start, choose 'Don't save', click Editor: the change is still there. Click Start again: the same question comes again.",
+      "root_cause": "The question for closing a song is also used for a page change that closes nothing.",
+      "fix": "Remove the question from the page change: CanLeaveEditorFor always allows it, and only finish a recording that is running. Keep the question where the song really goes away (another song, New, Close song, closing the program). Correct the sentence in docs/manual/guide.md:1244 if needed. Test the rule in Core as a small function: a page change never asks, opening another song with changes does."
+    },
+    {
+      "id": "R1-U01-005",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Dropping a few songs on step 1 takes their whole folder and calls the songs 'several folders'",
+      "problem": "Someone who wants to try 5 songs selects them and drops them on step 1. ScoreShaper takes the whole folder they lie in, with its subfolders, and says 'Several folders were dropped; using ...', although no folder was dropped. With one dropped song nothing is said at all. In the Demo the 10 songs of the run may then be other songs than the 5 that were dropped.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml.cs:546-549 (OnSongsFolderDrop) uses the folder of the first path and passes only the number of dropped things. src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:320 (UseDroppedFolder) makes the 'Several folders' sentence from any number above 1 and nothing for one song.",
+      "how_to_see": "Select 5 songs in a folder of 50 in Explorer, drop them on 'Your songs' and read the line under the folder box.",
+      "root_cause": "The drop code does not pass on whether files or folders were dropped.",
+      "fix": "Give UseDroppedFolder the kind of drop and choose the sentence in Core: for songs 'ScoreShaper works on a whole folder, so it uses the folder of these songs: ... ', for folders the sentence of today. Test: one song, five songs, one folder, two folders."
+    },
+    {
+      "id": "R1-U01-006",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The texts send you to a button 'More' that has no such name on the screen",
+      "problem": "The quick start, the guide and a message after a run say 'under More, next to Process' and 'the three dots next to More'. On the screen there is no word 'More': there are two equal buttons with three dots. Someone looking for Watch folder, Delete results or Save as preset has to try both.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:434 and :445: both buttons show only the icon E712; 'More actions' appears only as a tooltip. The two buttons can be seen beside Process in release/images/screenshot-1-results.png. The texts: release/QUICK-START.txt:63, release/QUICK-START-Demo.txt:83-86, docs/manual/guide.md:48-49 and :121, and the notice at src/GuitarProWizard.Core/Batch/BatchProcessor.cs:528 ('use More > Delete results...'). R1-C18-020 is about the two equal buttons themselves; this one is about the words that point to them.",
+      "how_to_see": "Read 'Watch folder (under More, next to Process)' in the quick start and look for the word More on the front page.",
+      "root_cause": "The button lost its word when it became an icon; the texts kept it.",
+      "fix": "Do it together with R1-C18-020: one button with the three dots, and in all named places 'the three-dot button next to Process'. Test: the quick starts, the guide's front page part and the notice do not contain 'under \"More\"' for the front page."
+    },
+    {
+      "id": "R1-U01-007",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Nothing tells a buyer how to change from the Demo to the full version",
+      "problem": "The Demo's quick start ends with 'the full version is a separate download'. It does not say that settings, own presets and finished parts stay, that the old Demo folder can be deleted, or that an unzipped Audio Add-on must be moved to the new folder. Both programs are called ScoreShaper.exe, so an old shortcut keeps opening the Demo and the buyer still meets the 10-song limit.",
+      "proof": "release/QUICK-START-Demo.txt:24-26, docs/manual/guide.md:2334-2347 (Demo and Full), release/itch-install.txt:1-8 and release/itch-description.html:77-85 have no word about changing over. The zips hold ScoreShaper-Demo-2.10.0/ScoreShaper.exe and ScoreShaper-2.10.0/ScoreShaper.exe. Settings are in %AppData%\\ScoreShaper for both (release/QUICK-START-Demo.txt:112, release/QUICK-START.txt:88). The add-on must be beside the program (release/itch-install.txt:14).",
+      "how_to_see": "Read the Demo quick start and the guide chapter 'Demo and Full' as someone who has just paid.",
+      "root_cause": "The step between the two versions was never written down.",
+      "fix": "Add three sentences to release/QUICK-START-Demo.txt, the guide chapter 'Demo and Full' and release/itch-install.txt: 'Unzip the full version into its own folder and start ScoreShaper.exe there. Your settings, presets and finished files stay. Move the Audio Add-on folder over if you use it, then delete the Demo folder and its shortcut.' Test: the Demo quick start contains 'delete the Demo folder'."
+    }
+  ]
+}

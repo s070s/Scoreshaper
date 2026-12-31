@@ -1,0 +1,123 @@
+{
+  "id": "S27",
+  "round": "r15",
+  "checked": [
+    "All 1,948 task files SS-QB*.json with the hints of links.json: 174 names that do not exist in the program today (classes, methods, settings, files) and 427 sentences that ask for a helper, a class or a shared rule were taken out by script, with task and place in the build order",
+    "400 places where a task names a finding or a task that is built later: is the thing it needs there already",
+    "Helpers that several tasks share: played beat for a sound, played on strings, swing ticks, loose hammer-ons and slides, tuplet groups, simile bars, unused voice, whole-bar rest, shown track name, beam groups, sync points, pickup rule, loudness of tied notes, sound in force at a place, word search in lists, real path of a folder, held part of a note",
+    "Every planned key against the key table of the Editor and of the piano roll (EditorKeys.cs, the tool keys in EditorTools.cs, AppKeys.cs): no two actions get one combination",
+    "Planned menu lines and windows: lines that are registered as tools or stand in the menu bar come into Find a tool by themselves",
+    "Planned settings and stores: the last five time signatures (R6-G09-006) is the only new saved setting found, and its plan already treats it like the recent songs; the new command line option (R2-B09-011) names README and help",
+    "Planned files: the list of written files beside report.csv, the lists of settings files in the guide (R1-C15-012), removal of report files in OutputCleaner",
+    "Planned classes against the projects: Core, App and the files of App/Sound that the test project takes in one by one"
+  ],
+  "already_known": [
+    "R11-M22-001 to R11-M22-005, R12-N20-004, R13-P22-001 to R13-P25-006 and R14-Q23-001 already settle who builds most of the shared helpers",
+    "R1-C15-012 adds the missing settings files to the guide",
+    "R13-P22-003 already moves the choice for a letter key into Core, because the tests cannot create the view models of the App"
+  ],
+  "not_checked": [
+    "Whether a builder would notice a double helper by himself while reading the code",
+    "The findings of round 15 that have no task yet were compared by their fix text only, because their place in the order is not known"
+  ],
+  "findings": [
+    {
+      "id": "R15-S27-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "The plan that keeps the answer whether a folder is there undoes the repair before it: Preview and Process stay grey after the drive is back, and Delete results stays grey after the first run",
+      "problem": "R1-C17-006 lets one small class ask for the songs folder and the save folder only after a setting has changed, and keep the last answer for all places. The task just before it, R1-C17-005, wants the page to look at the folders again when the window comes to the front and at the end of a run. Neither plan names the other. When both are built as written, the look at the end of R1-C17-005 calls the same check, which now reads the kept old answer 'not there': the red line stays and Process stays grey although the drive is connected again. The same happens after the very first run: the run makes the save folder, no setting changes, so 'Open save folder' and 'Delete results' stay grey.",
+      "proof": "docs/audits/2026-12-22/links.json has no 'after' or 'together' line for R1-C17-005 and R1-C17-006, and the task files SS-QB-C17-B04 and SS-QB-C17-B05 have no depends_on. Plan of R1-C17-006: 'asks for both folders once in the background after a change ... and keeps the last answer. SettingsValidator ..., ShowStepStates, SaveFolderExists and CountSongs use that answer'. Today the answer is always fresh: src/GuitarProWizard.App/ViewModels/MainViewModel.cs:461 asks for the save folder again when a run starts or ends, src/GuitarProWizard.App/ViewModels/MainViewModel.cs:541 at each check, src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:380, 440 and 475 for the songs folder. src/GuitarProWizard.App/ViewModels/MainViewModel.cs:606 and 625: the two buttons depend on SaveFolderExists. Both plans also ask for a small class with the state of the two folders, so it would be made twice.",
+      "how_to_see": "After both repairs: start with the songs folder renamed, give it its name back, click into the window. Or choose a save folder that does not exist yet and process one song, then open More.",
+      "root_cause": "Two repairs of the same question were planned apart: one wants fresh answers, the other wants a kept answer, and nobody says when the kept answer is thrown away.",
+      "fix": "ADD TO SS-QB-C17-B05 (R1-C17-006): 'SS-QB-C17-B04 (R1-C17-005) comes just before and has a small Core class that compares the last seen state of the two folders with the new one. Widen that class; do not make a second one. The kept answer is thrown away and asked again in the background not only after a change of a setting, but also when the window comes to the front, when the Start page is shown again, at the start and at the end of a run or of a batch of the watch folder, and after Delete results and its Undo. While the new answer is on its way the old one stays on the screen, so nothing flickers. Tests: the same path is not there, then there: a second question without a changed setting gives the new answer and tells the page once; a save folder that a run has made counts as there after the run; two questions with the same answer tell the page nothing.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S27-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Two planned rules for the tempo at a place: after the repairs a gradual tempo change is played, but the Tempo box, the counter of the piano roll and the tools with milliseconds go on with the old tempo",
+      "problem": "R1-U04-003 makes one helper that says which tempo is in force at a place, with gradual changes counted in, for playing, lengths and the time line. Later R1-C09-011 and R1-C11-006 (one task) build two more functions for the same question, the tempo at the start of a bar and the tempo at a tick, and both look only at the last mark. In a song that slows down from 110 to 70 over two bars, bar 2 is then heard at 90 while the side panel, the counter and the Tempo window say 110, and Humanize or Length by 50 milliseconds are worked out with 110.",
+      "proof": "Order of the tasks: SS-QB-C04-B08 (R1-U04-003) has execution_order 1227.772, SS-QB-C09-B03 (R1-C09-011 and R1-C11-006) 1227.838, with no link between them. The hint for R1-U04-003 says: 'The helper answers one question for all'. The plan of R1-C09-011 says 'count every mark of the bars before this one, and in this bar only the marks at position 0', and names TempoAtStartOf beside TempoAt. The code of today takes the last mark: src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayLine.cs:69 (TempoAt) and src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:537 (TempoInEffect). TempoAt is used by src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:108, src/GuitarProWizard.Core/Editing/LengthByCommand.cs:75, src/GuitarProWizard.Core/Editing/TempoTool.cs:30 and src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:245.",
+      "how_to_see": "Read the two plans side by side; after both repairs open a .gp song with a gradual mark 110 at bar 1 and 70 at bar 3 and put the cursor in bar 2.",
+      "root_cause": "The helper of the playing repair was given to the repeat and to the cut parts by a later round, but not to the task for the side panel and the piano roll.",
+      "fix": "ADD TO SS-QB-C09-B03 (R1-C09-011): 'The rule for the tempo at a place is there already: the helper of SS-QB-C04-B08 (R1-U04-003), which counts gradual changes. TempoAtStartOf and the TempoAt for a tick only call it, with the start of the bar or with the tick; write no second search through the marks. The side panel, the counter of the roll, the Tempo window and the tools that turn milliseconds into ticks then agree with what is heard. When the number in the Tempo box or the Tempo window is not changed, no mark is written, so a gradual change is not cut in two by OK. Tests: 110 at bar 1, gradual to 70 at bar 3: the panel shows 90 for bar 2, the counter 80 in the middle of bar 2, and 50 milliseconds in bar 2 are worked out with 90; OK with the unchanged 90 makes no undo step; songs without a gradual mark give the results of today.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S27-003",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The run is told to use a clock that a much later task makes, and that later task does not know that the clock is there already",
+      "problem": "R2-U02-007 tells its builder to use the clock of R14-Q11-001, which stands still while the PC sleeps. But the task of R14-Q11-001 comes hundreds of tasks later and even has to wait for R2-U02-007. The builder of the first task finds no such clock and has to make his own or go back to the older plan; the builder of the second task is told to add the class and says that the run can use it too, so the program gets two clocks.",
+      "proof": "Execution order: SS-QB-C17-C04 (R2-U02-007) 1228.729, SS-QB14-C12-C07 (R14-Q11-001) 1229.164 with depends_on SS-QB-C17-C04. Hint of R2-U02-007: 'Use the clock of R14-Q11-001 (a small Core class that reads QueryUnbiasedInterruptTime ...) in BatchProcessor in place of the two stopwatches'. Fix of R14-Q11-001: 'Add a small class in Core (for example AwakeClock)'. No such class is in the program today; the clocks are plain stopwatches at src/GuitarProWizard.Core/Batch/BatchProcessor.cs:65, src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:228 and src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:17. R15-S06-003 wants to build a third part around this clock.",
+      "how_to_see": "Read the hint in SS-QB-C17-C04 and the fix in SS-QB14-C12-C07 beside their places in the order.",
+      "root_cause": "The hint of round 13 or 14 was added to the earlier task without moving the making of the class to it.",
+      "fix": "ADD TO SS-QB-C17-C04 (R2-U02-007): 'The clock does not exist yet: make it here, as one small class AwakeClock in Core that reads QueryUnbiasedInterruptTime of Windows and that a test can replace by a clock it moves itself. SS-QB14-C12-C07 uses the same class later for the Audio page.' ADD TO SS-QB14-C12-C07 (R14-Q11-001): 'The class AwakeClock is there already from SS-QB-C17-C04 (R2-U02-007). Do not write a second one. Left for this task: StepRunner and the Audio page use it, and the tests named here.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S27-004",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Saving a pattern is told to use the helper for the written place of a beat before the task that makes the helper",
+      "problem": "R1-C05-007 (patterns with triplets) says that the starts and the length of a pattern come from the helper of SS-QB-C06-B33. That task is built 28 places later and is told to put the helper in place itself. The first builder must therefore write his own, and the second one writes it again. The two can differ by the grace notes: only the later plan says that a grace note takes no time.",
+      "proof": "Execution order: SS-QB-C05-B04 (R1-C05-007) 1227.782 with depends_on SS-QB-C05-B11 only; SS-QB-C06-B33 (R4-E07-002) 1227.794. Hint R14-Q04-001 in SS-QB-C05-B04: 'the start of the bar plus the written span of the beat (the helper of SS-QB-C06-B33)'. Hint R9-K19-001 in SS-QB-C06-B33: 'Put the written span of a beat in one helper beside TupletTime'. Today there are only ExactDuration and StartInBar: src/GuitarProWizard.Core/Editing/PianoRoll/TupletTime.cs:13 and 20. The places to change in the pattern are src/GuitarProWizard.Core/Editing/PatternCapture.cs:49-57 and 72.",
+      "how_to_see": "Read the hint in SS-QB-C05-B04 beside the place of SS-QB-C06-B33 in the order.",
+      "root_cause": "The hint was written for the content of the two tasks, not for their order.",
+      "fix": "ADD TO SS-QB-C05-B04 (R1-C05-007): 'SS-QB-C06-B33 is built after this task, so make the helper for the written span of a beat here, beside TupletTime, as that task describes it: start = StartInBar rounded to a whole tick, end = StartInBar plus ExactDuration rounded, and ExactDuration gives 0 for a grace beat, also inside a tuplet. PatternCapture uses it.' ADD TO SS-QB-C06-B33 (R4-E07-002): 'The helper for the written span of a beat, and the 0 for a grace beat in ExactDuration, are there already from SS-QB-C05-B04 (R1-C05-007). Compare them with this text and repair only a difference; write no second helper. The tests named here stay.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S27-005",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Three planned tasks each build a way to speak an unchanged sentence once more in the same small class, and the first one lacks the part that keeps it from being spoken twice",
+      "problem": "R1-U09-003 asks for a way in LiveText to say an unchanged text again, and only once. R10-U09-005 later adds SayAgain to the same class, and R11-VU09-002 after that adds a mark that an announcement is waiting. None of the later two knows the first. The builder of the first task gets no hint how to do it: when the line is emptied and filled again, today's class puts two announcements in the queue, and both speak the new sentence.",
+      "proof": "Execution order: SS-QB-C13-B06 (R1-U09-003) 1227.903, SS-QB10-C14-C04 (R10-U09-005) 1229.131, SS-QB11-C13-C03 (R11-VU09-002) 1229.145, without links between them. src/GuitarProWizard.App/LiveText.cs:45 (OnTextChanged) calls Announce at every change of the text, and Announce (src/GuitarProWizard.App/LiveText.cs:55) queues one call each time; the queued call looks at the text only when it runs, so after emptying and filling both calls find the new sentence. The texts of the plans: 'give it a way to announce an unchanged text once more, and only once'; 'Put one method SayAgain(text) into LiveText ... LiveText keeps at most one waiting announcement for a line'; 'In LiveText keep a mark that an announcement is waiting and do not queue a second one'.",
+      "how_to_see": "Read the three plans in the order of their tasks beside LiveText.cs.",
+      "root_cause": "Each round planned the repeated announcement for its own windows.",
+      "fix": "ADD TO SS-QB-C13-B06 (R1-U09-003): 'Build the repeated announcement here once for all: LiveText keeps at most one waiting announcement for a line (a mark that is taken away when the announcement runs), and one method SayAgain(text) empties the line and sets the sentence. A line that is bound to a view model must not be set from outside, or it loses its binding: there the view model empties its text and sets it again, and the mark makes one announcement of it.' ADD TO SS-QB10-C14-C04 (R10-U09-005): 'SayAgain and the rule of one waiting announcement are in LiveText already from SS-QB-C13-B06 (R1-U09-003). Use them and write no second way.' ADD TO SS-QB11-C13-C03 (R11-VU09-002): 'The mark for a waiting announcement is in LiveText already from SS-QB-C13-B06 (R1-U09-003). Only check that the keyboard piano of the roll is spoken once now.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S27-006",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The new list of written files beside report.csv has no name in the plan and no word in the guide or the README, so a user may delete it and Delete results then no longer knows his files",
+      "problem": "R1-U02-004 puts a new file into every report folder. Delete results, the watch folder and the notice about old files work only with this list. The plan gives it no name, and no task writes it into the guide or into the list of files in the README. A user who tidies the report folder and keeps only report.csv removes it without knowing what it is for; after that the watch folder skips changed songs of that run and Delete results has to go by the times of the files.",
+      "proof": "The hints of SS-QB-C04-A02 (R1-U02-004 and R1-U02-001) speak only of 'a small list beside report.csv'; the other plans that use it (R1-U02-003, R1-U02-010, R9-VU10-001) say the same. A search in all tasks for this list and the word guide or README finds only the correction of the sentences about Delete results. README.md:147-149 lists the files of a report folder one by one (report.csv, catalog.csv and catalog.html, log.txt); docs/manual/guide.md:119 names log.txt and docs/manual/guide.md:149 names part-index.tsv. The folder name is a constant in src/GuitarProWizard.Core/Batch/ReportWriter.cs:13. Removal is fine: src/GuitarProWizard.Core/Export/OutputCleaner.cs counts every file under _reports as a report file.",
+      "how_to_see": "Search the tasks for the name of the list, then read README.md:147-149.",
+      "root_cause": "The list was added in a later round as a detail of the watch folder repair.",
+      "fix": "ADD TO SS-QB-C04-A02 (R1-U02-004): 'The list of written files is called written-files.tsv; its name is one constant in ReportWriter that the writer, the reader and the tests use. Add it to the files of a report folder in README.md:147-149, and one sentence to docs/manual/guide.md:121: The file written-files.tsv in each report folder tells ScoreShaper which files are its own; keep it, or Delete results and the watch folder leave the files of that run alone when they cannot be sure. Test: the guide and the README hold the name of the constant.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S27-007",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned Page Up and Page Down rows of the piano roll silently take away a key that a person has put there himself",
+      "problem": "R2-B13-005 gives the piano roll two new rows on Page Up and Page Down, which are free in the roll today. A person who has put one of his own keys for a roll tool on Page Up in All settings (Editor keys) loses it with the new version: the rule that reads the saved keys leaves out every key that is taken, without a word, and the tool goes back to its old key.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorKeys.cs:540-563 has no roll row for PageUp or PageDown, and src/GuitarProWizard.Core/Editing/EditorTools.cs adds none, so FindProblem in src/GuitarProWizard.Core/Editing/EditorKeyOverrides.cs accepts them for a roll action today, and HandleRollScopeKey in src/GuitarProWizard.App/PianoRollView.xaml.cs runs them. With the new default rows the same FindProblem finds another row of the same scope with the same key, and Apply removes the person's key from the wanted ones. The plan and its hints (R8-J07-002, R14-U04-001) do not mention saved keys. No other plan that adds a default key to the roll was found.",
+      "how_to_see": "Today: give 'Zoom to fit' of the piano roll the key Page Up on the Editor keys page; it works. Apply the new rows in thought to EditorKeyOverrides.Apply: the key is refused.",
+      "root_cause": "A new default key is treated like one that was there when the person chose his own.",
+      "fix": "ADD TO SS-QB-C14-B17 (R2-B13-005): 'The two new rows that scroll the roll give way to a key the person has chosen himself: when a saved own key of a piano roll action is Page Up or Page Down, that action keeps it and the new row has no key (as an action without a key), so the wheel and the scroll bar scroll. Do this in EditorKeyOverrides.Apply for these two rows only; a new choice on the settings page is refused as for every taken key. Tests: Zoom to fit saved on Page Up still has Page Up and the row for scrolling has none; without own keys both rows have their keys.'",
+      "open_task": null
+    }
+  ]
+}

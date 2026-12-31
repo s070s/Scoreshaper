@@ -1,0 +1,439 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-FIX-AUD-26",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1008.1436,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-FIX-AUD-25",
+      "SS-FIX-AUD-06",
+      "SS-FIX-AUD-07",
+      "SS-FIX-AUD-10",
+      "SS-FIX-AUD-16",
+      "SS-FIX-AUD-24"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-11-20T10:33:57Z",
+      "last_error": null,
+      "resume_note": "front page; review fix round 869a8e9/8c0dc7f; after-Preview fit at 1000x660 and empty-table text moved to step 27 (results card)"
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "7746bc6",
+      "branch": "fix/aud-26-front"
+    },
+    "timestamps": {
+      "created_at": "2026-11-20T06:29:13Z",
+      "updated_at": "2026-11-20T11:49:50Z",
+      "completed_at": "2026-11-20T11:49:50Z"
+    },
+    "done_date": "2026-11-20",
+    "done_commit": "7746bc6"
+  },
+  "task": {
+    "title": "Redesign step 3: front page with the three step cards",
+    "objective": "Build step 3 of the AUD-12 redesign (owner answers Q01, Q02 and Q07, 2026-11-20): header with icon buttons, the front page as three step cards, a save folder filled in by itself, Preview and Process as soon as a songs folder exists, a preset search, one action bar and a layout that fits 1000x660. Findings AUD-01-03, AUD-12-07, AUD-02-08, AUD-01-17, AUD-12-10, AUD-12-12.",
+    "source": {
+      "type": "specification",
+      "reference": "C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12.md sections 7.3 A and B, 7.4, 7.6 step 3; C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SUMMARY.md section 7 (Q01, Q02, Q07) and 7a"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 1.2.0 is built and live on Gumroad (EUR 15) and itch.io (USD 19), with a free Demo edition (10 saved songs per run). The stores have been live since 2026-10-07 and after three weeks had about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "Header and the left column (front page and action bar)"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "purpose": "Collapse the cards under 1100 px width"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+        "purpose": "Gear (All settings), More menu, Save as preset in the \"...\" menu"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "CanRun: Preview and Process need only the songs folder"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs",
+        "purpose": "Save folder default and the buyer's own choice"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
+        "purpose": "The default save folder rule (Core, testable)"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/PresetGuide.cs",
+        "purpose": "Preset groups for the chips, the \"Print sheets\" group, search text"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "Header (AUD-12 7.3 A): tile and \"ScoreShaper\" with the tagline; at the right an outlined \"Buy the full version\" button (Demo only), a \"?\" icon button for the Help menu (F1) and a gear icon button \"All settings\"; the gear replaces the \"Show all settings\" check box and the lone tab (AUD-01-17, AUD-12-10, AUD-12-12). Icon-only buttons have a tooltip and an accessible name."
+      },
+      {
+        "id": "FR-002",
+        "description": "Front page (AUD-12 7.3 B) with exactly 3 step cards, each with a numbered circle that turns into a green check when done: \"Your songs\" (choose or drop a folder, a one-line summary of the file types read, then \"12 songs found\"), \"What to do\" (the preset drop-down with its description and quick-choice chips for the preset groups), \"Where to save\". No red text and no tab strip on the first screen."
+      },
+      {
+        "id": "FR-003",
+        "description": "Save folder filled in by itself (Q02): \"<songs folder> - ScoreShaper\" next to the songs folder, never inside it; for a drive root such as E:\\ it is \"E:\\ScoreShaper results\". \"Change...\" lets the buyer pick another; a folder the buyer chose is kept and never replaced by the default. The save-folder check of SS-FIX-AUD-07 still runs (missing drive, read-only place, a file of that name)."
+      },
+      {
+        "id": "FR-004",
+        "description": "Preview and Process are enabled as soon as a songs folder exists (Q02, AUD-01-03, AUD-12-07); this replaces the \"greyed until the save folder exists\" rule of SS-FIX-AUD-07, because the save folder now always has a value. Preview writes nothing; Process creates the save folder."
+      },
+      {
+        "id": "FR-005",
+        "description": "Preset search (Q07, AUD-02-08): a search box above the list filters names and descriptions as the buyer types (\"drop d\", \"midi\", \"tab\", \"sheet\"), a \"Print sheets\" group, and \"No preset matches \"<text>\".\" when nothing matches."
+      },
+      {
+        "id": "FR-006",
+        "description": "Action bar fixed at the bottom of the left column: Preview (outlined), Process (the only blue button), \"More\" with Watch folder and Delete results, and \"...\" with Save as preset; the \"4. Go\" hint becomes the bar's caption."
+      },
+      {
+        "id": "FR-007",
+        "description": "Empty states: without a songs folder the card invites the buyer to choose one; with a folder that holds no song the \"no songs found\" sentence of SS-FIX-AUD-07 shows. No sample songs and no sample-songs link (Q18)."
+      },
+      {
+        "id": "FR-008",
+        "description": "Below 1100 px width the cards collapse to one line each; at 1000x660 nothing is clipped. Until step 5 the gear shows the existing settings tabs."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Owner rules stay (SPEC.md section 6): key rule C/Am, a note that cannot be played fails the song and nothing is written, the Start tab (the front page) has exactly 3 steps, labels of 1 to 3 plain musician words, the Demo stays a separate build with 10 saved songs per run, no code signing, no licence check, no new package."
+      },
+      {
+        "id": "BR-002",
+        "description": "Only the layout changes the owner said yes to on 2026-11-20 (SUMMARY.md sections 7 and 7a) are built; anything else that would move, add or remove a part of the window is written up as a question, not built."
+      },
+      {
+        "id": "BR-003",
+        "description": "No sample songs and no sample pack anywhere (owner answer Q18, 2026-11-20): the mock-ups' \"Try the sample songs\" link is left out."
+      },
+      {
+        "id": "BR-004",
+        "description": "The window file MainWindow.xaml is shared by 16 fix batches, so this redesign step starts only after every one of them (SS-FIX-AUD-01, -03, -05, -06, -07, -09, -10, -11, -13, -14, -15, -16, -17, -18, -20, -21) and the earlier redesign step are done; it rebuilds on their texts and behaviour and must keep every fix they made."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Header (AUD-12 7.3 A): tile and \"ScoreShaper\" with the tagline; at the right an outlined \"Buy the full version\" button (Demo only), a \"?\" icon button for the Help menu (F1) and a gear icon button \"All settings\"; the gear replaces the \"Show all settings\" check box and the lone tab (AUD-01-17, AUD-12-10, AUD-12-12). Icon-only buttons have a tooltip and an accessible name.",
+        "Front page (AUD-12 7.3 B) with exactly 3 step cards, each with a numbered circle that turns into a green check when done: \"Your songs\" (choose or drop a folder, a one-line summary of the file types read, then \"12 songs found\"), \"What to do\" (the preset drop-down with its description and quick-choice chips for the preset groups), \"Where to save\". No red text and no tab strip on the first screen.",
+        "Save folder filled in by itself (Q02): \"<songs folder> - ScoreShaper\" next to the songs folder, never inside it; for a drive root such as E:\\ it is \"E:\\ScoreShaper results\". \"Change...\" lets the buyer pick another; a folder the buyer chose is kept and never replaced by the default. The save-folder check of SS-FIX-AUD-07 still runs (missing drive, read-only place, a file of that name).",
+        "Preview and Process are enabled as soon as a songs folder exists (Q02, AUD-01-03, AUD-12-07); this replaces the \"greyed until the save folder exists\" rule of SS-FIX-AUD-07, because the save folder now always has a value. Preview writes nothing; Process creates the save folder.",
+        "Preset search (Q07, AUD-02-08): a search box above the list filters names and descriptions as the buyer types (\"drop d\", \"midi\", \"tab\", \"sheet\"), a \"Print sheets\" group, and \"No preset matches \"<text>\".\" when nothing matches.",
+        "Action bar fixed at the bottom of the left column: Preview (outlined), Process (the only blue button), \"More\" with Watch folder and Delete results, and \"...\" with Save as preset; the \"4. Go\" hint becomes the bar's caption.",
+        "Empty states: without a songs folder the card invites the buyer to choose one; with a folder that holds no song the \"no songs found\" sentence of SS-FIX-AUD-07 shows. No sample songs and no sample-songs link (Q18).",
+        "Below 1100 px width the cards collapse to one line each; at 1000x660 nothing is clipped. Until step 5 the gear shows the existing settings tabs."
+      ],
+      "out_of_scope": [
+        "Findings of other batches and other redesign steps (SUMMARY.md sections 6 and 7a)",
+        "Version number, CHANGELOG, zips, store images and store texts (SS-AUD-REL)",
+        "Store pages (owner checklist SS-OWN-STORE-122)"
+      ]
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 17, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Read C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12.md sections 7.3 A and B, 7.4 and 7.7 questions 1 and 2; AUD-01-03 in SS-AUD-01.md and AUD-02-08 in SS-AUD-02.md.",
+      "Window changes are checked live on a Debug build through UI Automation (skill terminator-desktop); Demo checks use a Debug build with -p:Edition=Demo. Tests cover the Core library (tests/GuitarProWizard.Tests, xUnit): logic that moves into Core gets its test first and sees it fail.",
+      "New shown texts follow the term table of SS-AUD-12 section 4 (save folder, repeats, copies, Done, US spelling \"practice\") and plain English; a doctor's office is never called a practice.",
+      "Picture check before the next step: screenshots of the Debug build (saved to the temp folder) are compared side by side with C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/01-mock-first-window.png at 1366x768 and C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/05-mock-smallest-window.png at 1000x660; every element of the mock-up is there (apart from the sample-songs link, left out by owner answer Q18), each difference is fixed or written into the result with its reason, and the next redesign step starts only after this check passes. The mock-ups are sketches (mock-source.html in the same folder, #p1 to #p7): pixel values may be refined, the parts and their order may not."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-006",
+        "FR-008"
+      ],
+      "description": "Picture check: the first window at 1366x768 matches C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/01-mock-first-window.png and at 1000x660 matches C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-12/05-mock-smallest-window.png (without the sample-songs link); differences fixed or listed with a reason. The next step waits for this check.",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-003"
+      ],
+      "description": "xUnit, red first: the default save folder for C:\\Songs, C:\\Songs\\ (trailing slash), E:\\ and a UNC path; never inside the songs folder; a chosen folder is kept.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "Live check: on a fresh settings folder choose a songs folder and press Preview: it runs with no other choice; count the clicks from the first window to the first result (AUD-12-07 counted 11) and write the number into the result.",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-005"
+      ],
+      "description": "Live check: typing \"drop d\" in the preset search shows the Drop D preset first; a nonsense word shows the no-match line.",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-005",
+      "requirement_ids": [
+        "FR-001",
+        "FR-007"
+      ],
+      "description": "Live check: an empty songs folder shows the no-songs sentence; the Demo header shows the Buy button, the Full build does not; the gear opens the settings tabs.",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-006",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "FR-008"
+      ],
+      "description": "dotnet build passes with no warnings and dotnet test passes; new tests failed before the change.",
+      "verification_method": "build"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests --filter \"FullyQualifiedName~Settings\"",
+        "purpose": "Scoped tests of the save folder default",
+        "required": true
+      },
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

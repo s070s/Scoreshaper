@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+const older = process.argv[2];
+const p = 'ScoreShaper/HANDOFF.md';
+let t = fs.readFileSync(p, 'utf8');
+const nl = t.includes('\r\n') ? '\r\n' : '\n';
+const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const line = `- **2026-12-24 ${time} Audit round 14 done: 94 more confirmed issues (0 critical, 2 high, 14 medium, 78 low), 1,985 in all (14 critical, 146 high, 718 medium, 1,107 low); no app code changed.** New tasks: 27 parents with 93 subtasks \`SS-QB14-*\`, in the same order bands before SS-QB-SUITE; ${older} older tasks got words of round 14 or wait for a new one. The high ones: after a note typed over a bar line the cursor stops on the held part, so the next key changes that note; and in the Line view, with notes and tab shown and more than ten bars drawn, a click on the tab counts as the staff above, so frets land on another string. This round ran recording, typing and playing by rules and by chance, took tuplets and played order through every tool, read sound files, clocks, windows confirmed at once, the brothers of the low findings and the planned repairs of round 13, sent three pairs of people through one song, and gave the ten end users new jobs with 40 other real songs. Fix tasks now: 1,594 (SS-QB, SS-QB5 to SS-QB14). Resume the fixes at SS-QB-FIRST-01. The audit is not at its finish line (a complete round with nothing new): round 15 runs (the same questions for every list, box, key, job, limit and remembered value, the rarest things in the real songs, 40 whole songs read by a musician, the Demo, joined findings, the words and new settings of the planned repairs, the ten end users with new jobs; plan in \`docs/audits/2026-12-22/lanes.json\`, \`sweeps\`).`;
+const mark = `## State${nl}`;
+if (t.split(mark).length !== 2) throw new Error('no single State heading');
+const before = t;
+t = t.replace(/ The audit is not at its finish line \(a complete round with nothing new\): round 14 runs \([^\n]*?`quests`\)\./, '');
+if (t === before) throw new Error('older sentence not found');
+t = t.replace(mark, () => mark + line + nl);
+fs.writeFileSync(p, t);

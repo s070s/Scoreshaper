@@ -1,0 +1,74 @@
+{
+  "id": "N07",
+  "round": "r12",
+  "checked": [
+    "Table, strings: alphaTab Note.String 1 = lowest string, Staff.Tuning[0] = highest, the person's number = Tuning.Count - String + 1 (StaffPitch.Label, NoteCommand.StringLabel, StrumCommand.TabString, TechniqueRangeTool, TuningWindowState.StringNumber, MusicXmlNotes.cs:236); chord drawings: Chord.Strings[0] = highest, ChordBox.Frets lowest first, both turned round in the right places (ChordCommands, ChordPlacement, Repitcher.MoveDiagram)",
+    "Table, places in the song: BeatPosition(Track, Staff, Bar, Voice, Beat) counts from 0 everywhere; every '+ 1' and '- 1' on a bar, track, voice, staff, page, part, row and step number in src was listed and read (status line, Go to, Print, Export, bar tools, Delete and Insert bars, refusals, MusicXML measure, part, staff and voice numbers, text tab bar numbers, PDF bookmarks, part numbers)",
+    "Table, MIDI: channels 0 to 15 in the code and + 1 when shown or written to MusicXML, drums on channel 9, programs from 0 and + 1 in MusicXML; the MIDI track of song track n is n + 1 after the conductor track is put in front (MidiWriter.AddConductorTrack, PlaybackMix.ChunkOf): right",
+    "Handovers in the Editor after a track or bar is added, moved, deleted, merged, split or undone: Selection, EditorCursor, EditHistory, SongParts, TrackColours, TrackRanges, TrackMixer, the track strip, the track list and other tracks of the piano roll, KeepShownTracksWithTheirTracks, RollSync, clipboard, note entry, AudioReview marks, Song check window, piano roll recording (finds its track by the track itself: right), keyswitch maps (kept on the track: right)",
+    "Handovers with hidden tracks and two staves: page hit test, overview, Next and Previous track, range selection, Export, Print, parts, bookmarks",
+    "Handovers in a run: bar in the song, bar in the song with repeats written out, piece of 'Every N beats', bar in the part (SongProcessor, LoadedSong.OriginalBars, ScoreBuilder, PartFixer, PartWriter, TrackOperationRunner, MergeOperation, SplitByPitchOperation, SheetRenderer): the results, the report and the sheets count in the song; the messages of the track changes do not (finding 2)",
+    "Track numbers in Keep tracks and track changes ('#2'): kept with the track through the cut (SongTrackNumbers): right",
+    "Results table and song list: rows are handled as objects, not as places in the sorted or filtered list",
+    "All 1,162 songs, read only: number of tracks per song (middle 6, more than 4 in 884, up to 20); songs in which a bar has notes in more than four voices of the guitar tracks: 84, with the place of that bar in the song and in 8-bar parts",
+    "Undo of a new sound writes the written octave of the first staff to all staves (TrackCommands.cs:348 and :447): a Guitar Pro file has one value for the whole track, so nothing goes wrong; not a finding"
+  ],
+  "already_known": [
+    "R1-C09-008 (Song check counts strings from the lowest)",
+    "R1-C06-010 and R1-U06-002 (Keep frets or keep sound with a string added at the bottom)",
+    "R4-U04-001 (selection and cursor stay on the old number after a track or bars move)",
+    "R4-E06-003 and R4-E19-001 (cursor in a hidden track, active track out of step)",
+    "R11-U06-002 and R2-B11-004 (hidden tracks come back, hidden tracks in a selection)",
+    "R1-C09-007, R1-C09-003, R1-C11-002, R6-G06-005, R2-B05-005, R6-G13-001 (voice numbers and missing voices)",
+    "R1-C09-006, R1-C11-001, R1-C10-009, R1-C06-004, R4-E09-003, R10-VL02-001, R5-F05-003, R2-B05-008, R2-B15-004 (two staves)",
+    "R1-U08-003 (unsure marks kept by track, bar and string number)",
+    "R1-C09-014, R2-U10-001, R3-U02-001, R11-U02-002 (colours, parts and ranges kept on disk by track number)",
+    "R2-B02-004 and R7-H20-003 (parts and colours after undo and redo)",
+    "R4-E09-004 (range warnings keyed by bar and track number)",
+    "R6-G04-001 (second digit of a fret without track, voice and staff)",
+    "R5-F09-004 and R1-C08-003 (Repeat last tool keeps an old track or bar number)",
+    "R5-F04-003 ('These tracks' numbers), R1-C08-007 (beat numbers), R3-D01-010 and R3-D04-007 (place in the kit list), R6-G01-002 (shared MIDI channel), R1-U07-007 (names of two drum tracks), R11-M14-001 (tuning display by track number)",
+    "R1-C07-003 (Lyrics window keeps the words of the old bar when From bar changes)",
+    "R1-C09-017 (two parts with the same file name in one export)",
+    "R1-U03-002 (print range), R9-K02-003 (tempo mark in the overview), R2-U06-001 (selection after undo and redo), R11-M09-002 (loop and time selection)",
+    "R2-B16-002 and R8-U09-001 (sorting of the lists)",
+    "R4-E07-007 (rhythm mode, which steps back by a count, cannot be reached in the program)",
+    "R6-U02-001 (the notes about cut repeat signs, which also mix numbers of the part and of the song, are to be replaced by one sentence without a number)",
+    "R10-L15-001 ('Every N beats' counts pieces as bars in the note about left-out repeats)"
+  ],
+  "not_checked": [
+    "Nothing was run: both findings are read from the code and the window files; the example of finding 2 was worked out from the song's notes",
+    "String numbers inside the text tab reader and the MusicXML reader (looked at by N04, N01 and N02 of this round) were not followed again",
+    "Backing audio store and remap commands were only looked over"
+  ],
+  "findings": [
+    {
+      "id": "R12-N07-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When a track change fails inside a part, the message names the bar counted from the start of the part, although everything else in the results counts from the start of the song",
+      "problem": "In a run you can let guitar tracks be merged after the song is cut (Merge, When: After split). If a bar has too many notes at once, that part fails and the message names a bar, for example 'Merge: bar 1 would need 5 voices, but a bar can hold at most 4.' This is bar 1 of the part, not of the song, and nothing says so. In 'Arch Enemy - Burning Angel (ver 3)', cut every 8 bars, the fault is in bar 25 of the song. You open the song at bar 1 and find only two guitars playing there, so the message looks wrong. The same happens with 'Write out repeats' and a merge before the split: the bar is then counted in the song with all repeats written out, so every bar after the first repeat has a number too high. 84 of the 1,162 songs in the input folder have a bar in which the guitars need more than four voices.",
+      "proof": "src/GuitarProWizard.Core/Batch/PartWriter.cs:66 (Write) runs the After split changes on the score of the part, whose first bar has index 0. src/GuitarProWizard.Core/Tracks/MergeOperation.cs:109 (MergeBar) writes barIndex + 1, src/GuitarProWizard.Core/Tracks/MergeOperation.cs:120 passes the same number to NoteRefretter (src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:98, 'note ... in bar N does not fit on any free string'), and src/GuitarProWizard.Core/Tracks/SplitByPitchOperation.cs:117 (KeepNotesInRange) takes Bar.Index + 1. src/GuitarProWizard.Core/Batch/SongProcessor.cs:613 (WritePart) shows the sentence as it is. The song's own numbers are known there: src/GuitarProWizard.Core/Batch/SongProcessor.cs:600 makes songBars for the sheets, and src/GuitarProWizard.Core/Batch/SongProcessor.cs:694 shows them in the results. With Write out repeats, src/GuitarProWizard.Core/Batch/SongProcessor.cs:342 puts the longer song in place before src/GuitarProWizard.Core/Batch/SongProcessor.cs:345 (ApplyBeforeSplitOperations) runs the Before split changes, and nothing turns the number back with OriginalBars. Values for Burning Angel: in bars 25 and 26 all five guitar tracks (sounds 30, 30, 29, 29, 29) have notes, in bar 1 only two; an 8-bar cut from bar 1 makes bar 25 the first bar of part 4. The tests for these sentences only use a whole song. R7-H01-001 names the same case but only its guide text about files that stay.",
+      "how_to_see": "Take 'Arch Enemy - Burning Angel (ver 3 by potoveloz).gp5', cut every 8 bars, add the track change Merge for Guitars with When: After split, and run. Part 4 (bars 25-32) fails with 'bar 1'.",
+      "root_cause": "The track changes know only the score they get and count its bars; the table from bars of the part to bars of the song stays in the code that calls them.",
+      "fix": "Give TrackOperationException the 0-based bar as a value of its own beside the sentence (a place for the number in the text), and let TrackOperationRunner.Apply take an optional list 'bars of the song' (the songBars list for After split, song.OriginalBars for Before split) with which it writes the number. Without a list (whole-song MIDI, the Editor's Merge tracks as voices) the numbers stay as they are. Tests: a 16-bar song cut every 8 bars whose bar 11 needs five voices, Merge after the split: the part says 'bar 11'; the same song with bars 1 to 4 repeated, Write out repeats on and Merge before the split: also 'bar 11'; Split by pitch with a note outside the ranges in bar 11 names bar 11.",
+      "open_task": null
+    },
+    {
+      "id": "R12-N07-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Merge tracks as voices asks for track numbers 'in the track list', but no track list in the Editor shows a number",
+      "problem": "The window has one box, 'Tracks', in which you type numbers such as 1 3. The help line says these are the numbers of the tracks in the track list. Neither the track strip above the music nor the track list beside the piano roll shows a number, only names, so you have to count the tracks yourself. Half of the songs in the input folder have six tracks or more, and one has 20. A wrong count joins two other tracks, and one of them leaves the song. Some refusals speak the same way: 'Track 5 is another kind of track than the copied music' does not say which track that is. Move to another track had the same fault and now offers names, such as '2: Bass'.",
+      "proof": "src/GuitarProWizard.Core/Editing/TrackVoiceTools.cs:21-22 (MergeFields) is a plain text box with the line 'The numbers of the tracks in the track list, with spaces between, for example 1 3'; docs/manual/guide.md:642 says the same. The strip shows only Name (src/GuitarProWizard.App/EditorView.xaml:575-625, TrackStrip), and its tip has only the sound (src/GuitarProWizard.App/ViewModels/TrackChoice.cs:24, NameTip); the list beside the roll shows only Name (src/GuitarProWizard.App/PianoRollView.xaml:190-207). The window opens with the cursor's track and the next one filled in (src/GuitarProWizard.Core/Editing/TrackVoiceTools.cs:34, StartWith), so any other pair must be counted. Sentences with a bare number: src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:342 and :348 (CheckTracks), src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Tracks.cs:69 and :128. The better way exists: src/GuitarProWizard.Core/Editing/RollTrackTools.cs:27-29 (MoveFields) and :38 (SongChoices) give '2: Bass' as a drop-down and as tick boxes; its comment says 'counted from 1 as the track list counts', which no list does. That repair (QA-L14-014, done in 2.6.0) did not look at this window. Known neighbours do not cover it: R3-D02-001 and R1-C03-001 are about the music after the merge.",
+      "how_to_see": "Open a song with six or more tracks, choose Voice > Merge tracks as voices… and try to join the bass with the second guitar without counting.",
+      "root_cause": "The repair of Move to another track was made for that window only; the other places that ask for or name a track by its number were not listed.",
+      "fix": "Use the fields that exist: a drop-down 'Keep' (ToolField.SongChoice, all tracks as '1: Name') and tick boxes 'Add as voices' (ToolField.SongTicks, the same list), started with the cursor's track and the next one; a tick on the kept track is refused with 'The track that stays cannot be added to itself.' The command stays as it is (the kept track first). Put the name into the sentences: 'Track 5 (Bass) is another kind of track ...', 'Bass: ...'. Change docs/manual/guide.md:642 and the comment in RollTrackTools. Tests: the choices of the window are '1: Lead', '2: Rhythm', '3: Bass' for such a song; keep 3 and tick 1 gives MergeTracksAsVoicesCommand([2, 0]); the paste refusal names the track.",
+      "open_task": null
+    }
+  ]
+}

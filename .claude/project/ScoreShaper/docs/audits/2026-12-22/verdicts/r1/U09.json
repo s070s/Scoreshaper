@@ -1,0 +1,118 @@
+{
+  "id": "U09",
+  "round": "r1",
+  "verdicts": {
+    "R1-U09-001": {
+      "verdict": "confirmed",
+      "severity": "high",
+      "fix": "In SpokenCursor.Sentence always name the place, also on rests, empty space and a beat without a note there: the string when Cursor.Kind is Tab, the note name with its octave (from Cursor.Pitch) when it is the staff, the kit's name of the drum on a drum track (Cursor.IsOnDrums). Say the place first and the bar and beat after it when only the place changed. On the staff of a guitar track do not say the string: Up and Down change the pitch there, not the string (EditorKeyActions.UpOrDown). Change the three tests that pin the present text (EditorCursorTests.cs:274, :285, :295) and the example at docs/manual/guide.md:380. New tests: on a rest, two neighbouring strings, two staff notes and two drums give different sentences, and a drum hit names its drum.",
+      "why": "Followed: Up runs EditorKeyActions.UpOrDown, only StringNumber or Pitch changes, and src/GuitarProWizard.Core/Editing/SpokenCursor.cs:28 and :34 return before the string is added at :43, so the text is the same and LiveText (src/GuitarProWizard.App/LiveText.cs:35) raises nothing. Entry sound does not help: EditorTransport.EntrySound plays only for Fret, Letter and EnterNote. On the tab the string is spoken after the fret was typed, so a user can correct afterwards, but a drum is never named, not even on a hit (:59), and the staff note is not named before it is written. The guide promises the spoken place (docs/manual/guide.md:380), so high stays."
+    },
+    "R1-U09-002": {
+      "verdict": "confirmed",
+      "fix": "Add the position inside the beat as a count of the notes and rests that start in it ('beat 1, 2 of 4'), counted from the beats of the voice and not from the time, because grace notes share one start time. Then neighbouring beats always differ and LiveText needs no second way to announce. Test: in a bar of sixteenths, of triplets and with a grace note, no two neighbouring beats give the same sentence.",
+      "why": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs:206 cuts PlaybackStart down to whole beats, so four equal sixteenths all give 'Bar 1, beat 1, string 3, fret 5, sixteenth note, C'; the bound text does not change and nothing is announced. No other spoken line exists for a move. Not the same mistake as R1-U09-001 (that one leaves out the string or pitch), but both are fixed in SpokenCursor and best done together."
+    },
+    "R1-U09-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:860 empties Message after every key that worked, and ToggleInsertMode, NextSelectionMode, SelectAll and MoveCursor return Done without a text. The sentence of SpokenCursor holds no track, voice, staff, mode or selection. One limit: when the move or Undo also changes the note under the cursor, the new cursor sentence is spoken, but it still never says the track or what was undone. The fixed names of the status buttons are R1-C14-007; the missing announcement is not covered there. The fix should use the hidden live line, not Message, so that no info bar pops up for each key."
+    },
+    "R1-U09-004": {
+      "verdict": "changed",
+      "severity": "low",
+      "title": "The piano roll does not speak the key it guessed, nor what a paste changed",
+      "problem": "When a song opens in the piano roll, the roll guesses its key, lights the scale and says so only in the line at the bottom. After a paste, the sentence about playing techniques that were left out also stands only there. A screen reader announces neither. The answers of other edits are spoken, because they also appear in the Editor's message bar.",
+      "proof": "Edits: PianoRollViewModel.Guitar.cs:54 (ApplyToEditor) calls host.ApplyRollEdit, and src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:161 (ApplyRollEdit) shows command.Notice through ShowResult in Message, which is a NoticeText (src/GuitarProWizard.App/EditorView.xaml:407) and is announced. Left silent: the guessed key, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:85, which goes only to editNotice and the plain TextBlock at src/GuitarProWizard.App/PianoRollView.xaml:221; and a paste, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:103-104, where ShowMessage(made.Skipped) replaces the notice right after it was set, before the announcement runs. The texts with a number of selected notes (PianoRollViewModel.Extras.cs:100 and :110) come only from a double-click with the mouse.",
+      "root_cause": "The guessed key is written only to the roll's own line, and a paste overwrites the message of the edit it has just made.",
+      "fix": "Announce the guessed key through a hidden LiveText line (not the whole status line, which also holds hover hints). In PasteNotes join the notice of the edit and made.Skipped into one message instead of overwriting the first. The number of selected notes after a key belongs to R1-U09-003. Test: after a paste whose edit has a notice, the Editor's message contains it.",
+      "why": "The main statement is wrong: the notice of an edit is spoken. src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:161 puts the same sentence into the Editor's message bar, which announces itself (src/GuitarProWizard.App/NoticeText.cs:100), and Finished does not clear it. Only the guessed key and the paste case remain, which is low."
+    },
+    "R1-U09-005": {
+      "verdict": "changed",
+      "severity": "low",
+      "title": "In the piano roll, selecting one note of a chord with the keyboard takes a long way round",
+      "problem": "The keys that change notes in the roll work on the selected notes. Selection keys pick all notes or whole beats. To get one note of a chord a keyboard user must first select the beat (Shift+Right, then Shift+Left) and then open Select by pitch or Select by criteria and type the pitch. With the mouse it is one click.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:120 (SelectAllNotes) is the only selecting key of the roll, and Selection.ExtendTo (src/GuitarProWizard.Core/Editing/Selection.cs:274) takes whole beats. The way round exists: Select by pitch, Ctrl+Shift+P (src/GuitarProWizard.Core/Editing/EditorTools.cs:107) and Select by criteria, Ctrl+Shift+H (:120), both can work inside the selection (src/GuitarProWizard.Core/Editing/PitchSelect.cs:112).",
+      "fix": "Let one key select the note under the cursor (Selection.SelectNote with Cursor.MatchingNote) and say it. In the roll Enter is taken by 'Stamp tool: place the chord' (EditorKeys.cs, RollStampPlace), so use Enter only while the Stamp is not chosen, or a free key, and add a line to the roll's menu. Name it in the guide's chapter. Test: with the cursor on a chord note, the key selects exactly that note.",
+      "why": "The claim that it needs the mouse or a change in the score is not true: two selection tools with keys do it. What remains is a long way for an everyday step, so low stays. The proposed key Enter already has a meaning in the roll."
+    },
+    "R1-U09-006": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C14-013",
+      "why": "True: src/GuitarProWizard.App/PianoRollView.xaml:60 and :84 have no Opened handler, OpenPopup only sets the box open, and nothing moves the keyboard in. It is the same root cause and the same repair as R1-C14-013 (a pop-up without code that takes the keyboard). The kept finding must also cover these two boxes: on Opened focus the first button of the box, Esc closes it and gives the keyboard back to the roll (RollView, not the score: see R1-C14-006), in one shared helper for the Tracks, Keys and Off scale boxes. PianoRollView.KeyboardIsInTextOrPopup already keeps the roll's keys away while the keyboard is in such a box."
+    },
+    "R1-U09-007": {
+      "verdict": "changed",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "fix": "Put the menu on the TreeViewItem of a song, not of a group: the style at EditorView.xaml:132 is used for both, so set ContextMenu by a DataTrigger or a style that applies to SongEntry only, or give the group template its own ItemContainerStyle. The click handlers read the DataContext of the menu line, which then still is the song. Bind the row's name to a SpokenName of SongEntry: '[song], pinned, 12 to check' when it applies, raised again when IsPinned changes. Tests: SpokenName contains both states; groups keep their plain name.",
+      "why": "Checked in the WPF source: for Shift+F10 and the Menu key ContextMenuOpening starts at the focused element and the menu is searched upwards, never in children (PopupControlService). The focus is on the TreeViewItem, the menu on a StackPanel inside it (src/GuitarProWizard.App/EditorView.xaml:144-145). CompareAsync and TogglePin have no other caller, and no menu line or tool offers them. Medium: two side functions are out of reach, opening, renaming and deleting have keys. The fix as written would also give the groups a song's menu."
+    },
+    "R1-U09-008": {
+      "verdict": "changed",
+      "fix": "Add one hidden LiveText line in the box, bound to a sentence of the view model: the row's own FoundItem.ToString() (it already says name, group, key and the reason when it is off) and its place, '2 of 7'. Set it on every change of ChosenFoundTool, also by typing, and to 'Nothing has these words in its name.' when the list is empty. Do not also announce the red line, or the reason is spoken twice. Test: after MoveFoundToolChoice the sentence is that of the new row.",
+      "why": "True: src/GuitarProWizard.App/EditorView.xaml.cs:998 handles Up and Down in the text box and only ChosenFoundTool changes; the focus stays in the box and ToolFinderMessage has no LiveText. The way round works: Tab into the list, where a row is read by src/GuitarProWizard.Core/Editing/ToolSearch.cs:10 (ToString), not by the name set on the DockPanel. All tools are also in the menus, so medium, not more. Whether Narrator speaks the selection change of a list without the focus must be heard live."
+    },
+    "R1-U09-009": {
+      "verdict": "changed",
+      "fix": "Make the graph focusable with a visible focus frame. Left and Right choose a point, Up and Down change its height by a quarter tone, Ctrl+Left and Ctrl+Right its time, Space adds a point after the chosen one, Delete removes it. Tab must leave the graph, Enter must stay the window's OK, and Insert must not be used because it is the screen readers' key (R1-U09-017). Say each point through a LiveText line, 'Point 2 of 3, half way, 1 tone', also when a preset is loaded. Put the steps in BendGraphEditor so they can be tested without a window. Name the keys in the guide (docs/manual/guide.md:457) for the bend and the whammy graph.",
+      "why": "src/GuitarProWizard.App/BendGraphControl.cs:37 sets Focusable = false and only mouse handlers change points; the same control is used for the whammy bar (src/GuitarProWizard.App/ToolDialog.Graph.cs:36). The boxes and the preset list under it give keyboard users the usual curves, but not a free one, so medium. The proposed keys clash with the dialog: Tab would trap the keyboard, Enter is OK, Insert belongs to the screen reader. The question is not the owner's: it is a choice of how to build it, and the chosen answer is right."
+    },
+    "R1-U09-010": {
+      "verdict": "confirmed",
+      "why": "Searched EditorMenuBar, EditorTools, EditorKeys and every RollMenuLine of the roll's own menu: Snap, Fold, Keys and Off scale are there, Scale lock, Degrees, the chord preview and the eye are not (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:357-360). The four buttons are Focusable=False. The eye is a plain Button with a fixed name (src/GuitarProWizard.App/PianoRollView.xaml:196-197), its state only an opacity (:209). Ticks of the new lines must be told to screen readers as R1-C14-019 says."
+    },
+    "R1-U09-011": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/EditorView.xaml:628-629 changes only the BorderBrush of the card, and the button's name is the track's name alone (:592). The status line does show the active track's name as text (:665), so a sighted user has a second sign and low is right. For a screen reader that status button says only 'Track' (R1-C14-007)."
+    },
+    "R1-U09-012": {
+      "verdict": "changed",
+      "title": "Rows of several lists are read to a blind user as program words",
+      "proof": "WPF takes a list row's name from its container, and when nothing is set there from ToString of the entry (ItemAutomationPeer.GetNameCore in the WPF source); the project says so itself at src/GuitarProWizard.Core/Settings/PresetGuide.cs:6 and src/GuitarProWizard.App/ViewModels/Choices.cs:9. Without a ToString of their own: ScaleFit (src/GuitarProWizard.Core/Editing/ScaleFinder.cs:7, list at src/GuitarProWizard.App/ScaleFinderWindow.xaml:18), ChordFingering (src/GuitarProWizard.Core/Editing/ChordLibrary.cs:11, src/GuitarProWizard.App/ChordLibraryWindow.xaml:32), and two drop-downs of the piano roll the auditor did not name: RollGridStep (src/GuitarProWizard.Core/Editing/PianoRoll/RollGrid.cs:43, src/GuitarProWizard.App/PianoRollView.xaml:45) and StampChordItem (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:10, src/GuitarProWizard.App/PianoRollView.xaml:134). In four tables only the row's name is wrong, the cells have their own text: KitRow (src/GuitarProWizard.Core/Editing/KitMapWindowState.cs:9), SongCheckRow (src/GuitarProWizard.Core/Editing/SongCheckWindowState.cs:4), TempoChangeRow (src/GuitarProWizard.Core/Editing/TempoChangesWindowState.cs:8) and KeyChoiceRow (src/GuitarProWizard.App/ViewModels/KeyChoiceRow.cs:9). The results table does it right: src/GuitarProWizard.App/MainWindow.xaml:761 (RowName).",
+      "fix": "Give each of the eight row types a ToString with the text the row shows: ScaleFit and ChordFingering their Label, RollGridStep and StampChordItem their Name, 'Snare, 38, used 12 times' for a kit row, and so on. The ToString of the records is not used for data; check that no test or cache compares it. Test: create one of each type used as ItemsSource and fail when ToString contains '{' or the type's name.",
+      "why": "Confirmed for the scale and fingering lists, where the row's text is only in the item template, and that is the whole choice. The project repaired the same fault elsewhere by ToString. Two more places have the same cause. In the tables the keyboard is on a cell, whose text is read, so the harm there is small; medium comes from the two lists."
+    },
+    "R1-U09-013": {
+      "verdict": "changed",
+      "fix": "Drop the fixed names of NoteText and CentsText and add a hidden LiveText line with a short text ('A, too low, tighten'; 'A, in tune'). Speak only when the reading has been steady for about a second and note or direction changed, and not more often than every two or three seconds. The microphone also hears the speech, so ignore readings for a moment after each announcement, and say in the guide that headphones help. Put the decision when to speak into TunerState and test it there: steady, changed, unchanged, too soon.",
+      "why": "src/GuitarProWizard.App/TunerWindow.xaml:17-18 have fixed names and no LiveText, and src/GuitarProWizard.App/TunerWindow.xaml.cs:105 and :107 only set the text. R1-C14-007 does not name the Tuner; its rule about fixed names would free the text but not speak it, so this stays its own finding. Medium: the buttons under Hear a string play each string's note, so tuning by ear remains possible. The proposed fix forgets that the computer's voice reaches the microphone."
+    },
+    "R1-U09-014": {
+      "verdict": "confirmed",
+      "fix": "On IsHighlighted also draw a one-pixel frame in ControlStrongStrokeColorDefaultBrush (3.28 to 1 on the light menu, 5.28 to 1 on the dark one) in IconMenuItem and MenuBarTopItem. Reserve the frame's place with a transparent border so the lines do not jump. Add the pair to ContrastTests with 3 to 1 as the limit. A greyed line is drawn at half strength and may stay below it.",
+      "why": "Calculated again: 1.08 to 1 light and 1.19 to 1 dark. src/GuitarProWizard.App/App.xaml:687-688 and :769-770 set only the background. No focus mark helps out: the WPF source of MenuItem sets the default FocusVisualStyle to null ('Disable default focus visual for MenuItem'), so this is not the cause of R1-C14-014. The same styles serve the right-click menus and the lists of the status line."
+    },
+    "R1-U09-015": {
+      "verdict": "changed",
+      "fix": "Raise the two small texts to 12 and drop the fading of the key numbers. In the overview the labels stand in a row of 10 units (LabelRowHeight, src/GuitarProWizard.Core/Editing/SongOverview.cs:52), so raise that row to about 16 in the same change or the text is cut into the first track; TopHeight and the hit test follow it. State in the guide's chapter on keyboard and screen readers that the Windows display scale makes everything larger. Check the overview's height tests.",
+      "why": "No code reads the Windows text size (search for TextScaleFactor and UISettings finds nothing), and Microsoft's page 'Text scaling' says only WinUI apps follow it by default and older frameworks need own work. The two small sizes are there (src/GuitarProWizard.App/EditorOverview.cs:31, src/GuitarProWizard.App/EditorView.xaml:46). A size of 12 does not fit the 10-unit label row, which the fix did not say. The question is not the owner's: display scaling does the job and no price, public promise or feature is touched; the chosen answer is right."
+    },
+    "R1-U09-016": {
+      "verdict": "changed",
+      "fix": "Do not fade the table at all: the sentence over it already says that the results are from the earlier settings. If a second sign is wanted, put the caution colour on the table's frame. Make the sentence a LiveText; it announces itself when it becomes visible. Fading to 0.75 is not enough: the coloured status words then fall to about 3.2 to 3.7 to 1 in the light look. Remove the trigger at MainWindow.xaml:726 and test that the results table has no Opacity.",
+      "why": "Calculated again: 2.86 to 1 light and 4.10 to 1 dark at 0.45. The rows still open, play and drag, so the exception for switched-off parts does not apply. src/GuitarProWizard.App/MainWindow.xaml:893 has no LiveText and no other line says it. At 0.75 plain text is fine (7.4 to 1), but the status words of src/GuitarProWizard.App/MainWindow.xaml:868-880 are not (caution #9D5D00 on the card goes from 5.07 to 3.20), so the fix as written fails its own limit."
+    },
+    "R1-U09-017": {
+      "verdict": "changed",
+      "fix": "Add to the guide's chapter: Insert is the command key of Narrator and NVDA. In NVDA press Insert twice quickly, or NVDA+F2 and then the key. In Narrator press Narrator+3 (standard layout) and then the key, or let only Caps Lock be the Narrator key in the Windows settings. Or give the actions other keys in All settings, Editor keys. Say also that Insert mode, Insert bar and Add track are in the menus. Give the roll's 'Add a note' a line in the roll's menu.",
+      "why": "The makers' help pages agree on the clash: Narrator uses Caps Lock and Insert as its key by default, NVDA uses Insert and the number pad's Insert. The advice to press Insert twice is right for NVDA only; for Narrator Microsoft names Narrator+3, 'Pass keys to application', and no double press. RollInsertNote has no menu line (only src/GuitarProWizard.Core/Editing/EditorKeys.cs:557 and PianoRollViewModel.Keys.cs:42). How the combinations with Ctrl and Alt behave must be tried live."
+    },
+    "R1-U09-018": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/MainWindow.xaml.cs:516-521 marks the key as handled and has no branch for a command that cannot run. NotReadyReason (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:81-91) already holds the sentence, also for a problem the window does not show yet, but it is private and only feeds the button tooltips. During a run it says 'a run is going', which is fine as an answer too, but then the keyboard must not be moved."
+    },
+    "R1-U09-019": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/MainWindow.xaml.cs:694-699 chooses the focused row only for Space, Right and Left; Enter is handled at :712-718 and OpenInEditorCommand needs SelectedResult (src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs, SelectedRowHasFile). The Menu key then opens the menu with its file lines greyed for the same reason. Adding Enter, Apps and Shift+F10 to the list of keys is the smallest repair; F10 arrives as a system key."
+    },
+    "R1-U09-020": {
+      "verdict": "changed",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "fix": "Set KeyboardNavigation.TabNavigation to Once on the tables of Kit map, Song check and Tempo changes; there is no shared DataGrid style today, so either set it on the three or add one style based on the theme's. Do not set it on the table of songs with an unclear key: its drop-downs sit inside the cells and Tab is the only key that reaches them. There take the cells out of the Tab order (IsTabStop False on the cell style), so that Tab goes from drop-down to drop-down. In the Kit map F2 or typing still edits a cell and the arrows move between cells.",
+      "why": "Microsoft's page 'Default Keyboard and Mouse Behavior in the DataGrid Control' says that Tab goes to the next cell, then to the next row, and leaves only after the last cell. The four tables do not change that, the results table does (src/GuitarProWizard.App/MainWindow.xaml:692). The proposed shared style would lock keyboard users out of the key drop-downs (src/GuitarProWizard.App/MainWindow.xaml:1003), which are in a CellTemplate without an editing template."
+    }
+  },
+  "extra": []
+}

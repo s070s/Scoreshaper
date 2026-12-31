@@ -1,0 +1,332 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C01-B04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.29292319325,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C16-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T17:37:46Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "c206612b",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:56:49Z",
+      "updated_at": "2026-12-26T20:51:11Z",
+      "completed_at": "2026-12-26T20:51:11Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "c206612b"
+  },
+  "task": {
+    "title": "Fix R7-H13-002 + R7-H15-004: Arpeggio signs of Guitar Pro songs play as a plain chord: all strings sound at the same moment",
+    "objective": "R7-H13-002: In the import repair that already opens score.gpif, give each beat with an arpeggio the time of its property 687931393 as BrushDuration; without one, use a usual time (120 ticks, StrumSettings.MediumTicks). The beats are found through the file's own chain master bar, bar, voice, beat, as the reader walks it. After writing a Guitar Pro file, name the property 687931393 for beats with an arpeggio before the zip is packed again (GuitarProWriter.ToBytes repacks it anyway). Both halves must land together: Stage2Marks compares the time of a strum or arpeggio after a save, so a renamed number that is not read back would make every save of such a song refuse. An arpeggio that had no time in the file must also come back equal. The planned own reader (SS-PERF-RDR-EFFECTS) is to match alphaTab exactly, so name this as a wanted difference there. Tests: an arpeggio with time 240 on four strings has note starts 0, 80, 160 and 240 in the MIDI; one without a time is spread too; a strum keeps its time; an opened song with an arpeggio saves without a refusal and holds 687931393. R7-H15-004: In the MIDI writer, in one place for all notes: press a strum together so that its last string starts inside the shortest note of the chord, and give every note at least a short sound (for example 30 ticks), so that its stop always comes after its start. A handler of the app's own around alphaTab's (as in R6-G05-001) sees start and length of each note in AddNote and is the surest place. Songs without such notes keep their bytes. Tests: a chord of 1/32 notes with a 1/8 strum, a strummed dead chord, and a 1/32 note before a grace note: every note-on is followed by its own note-off later in time, in the file and in SoundTimeline.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H13-002, R7-H15-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/StrumCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/SoundTimeline.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-H13-002 (medium, sound): A wavy line before a chord means that its strings are played one after the other. In a song from Guitar Pro 7 or 8 ScoreShaper draws the wavy line, but plays all strings together, in Play, in MIDI files and in the WAV. The slow opening chords of 'Metallica-Battery' on classical guitar and the ballad chords of 'Queensrÿche - I Will Remember' sound like block chords. In the 201 real songs this is every arpeggio on a chord: 162 chords in 15 songs. Normal strum signs do play spread. Fix: In the import repair that already opens score.gpif, give each beat with an arpeggio the time of its property 687931393 as BrushDuration; without one, use a usual time (120 ticks, StrumSettings.MediumTicks). The beats are found through the file's own chain master bar, bar, voice, beat, as the reader walks it. After writing a Guitar Pro file, name the property 687931393 for beats with an arpeggio before the zip is packed again (GuitarProWriter.ToBytes repacks it anyway). Both halves must land together: Stage2Marks compares the time of a strum or arpeggio after a save, so a renamed number that is not read back would make every save of such a song refuse. An arpeggio that had no time in the file must also come back equal. The planned own reader (SS-PERF-RDR-EFFECTS) is to match alphaTab exactly, so name this as a wanted difference there. Tests: an arpeggio with time 240 on four strings has note starts 0, 80, 160 and 240 in the MIDI; one without a time is spread too; a strum keeps its time; an opened song with an arpeggio saves without a refusal and holds 687931393."
+      },
+      {
+        "id": "FR-002",
+        "description": "R7-H15-004 (medium, sound): When a strum is written slower than the note is long (for example a slow stroke over muted strings or 1/32 notes), the last strings of the chord start after their own end. A very short note in front of a grace note can lose all its time as well. Such a note gets its stop before its start and then goes on sounding until the same pitch is played again. With an organ, a string or a distorted guitar sound that is a wrong drone. In the input folder 918 notes in 40 songs are written like this; 235 of them, in 29 songs, ring more than half a second too long, some for several minutes. Strums made with ScoreShaper's own tools on short or muted chords can do the same. Fix: In the MIDI writer, in one place for all notes: press a strum together so that its last string starts inside the shortest note of the chord, and give every note at least a short sound (for example 30 ticks), so that its stop always comes after its start. A handler of the app's own around alphaTab's (as in R6-G05-001) sees start and length of each note in AddNote and is the surest place. Songs without such notes keep their bytes. Tests: a chord of 1/32 notes with a 1/8 strum, a strummed dead chord, and a 1/32 note before a grace note: every note-on is followed by its own note-off later in time, in the file and in SoundTimeline."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-H13-002: In the import repair that already opens score.gpif, give each beat with an arpeggio the time of its property 687931393 as BrushDuration; without one, use a usual time (120 ticks, StrumSettings.MediumTicks). The beats are found through the file's own chain master bar, bar, voice, beat, as the reader walks it. After writing a Guitar Pro file, name the property 687931393 for beats with an arpeggio before the zip is packed again (GuitarProWriter.ToBytes repacks it anyway). Both halves must land together: Stage2Marks compares the time of a strum or arpeggio after a save, so a renamed number that is not read back would make every save of such a song refuse. An arpeggio that had no time in the file must also come back equal. The planned own reader (SS-PERF-RDR-EFFECTS) is to match alphaTab exactly, so name this as a wanted difference there. Tests: an arpeggio with time 240 on four strings has note starts 0, 80, 160 and 240 in the MIDI; one without a time is spread too; a strum keeps its time; an opened song with an arpeggio saves without a refusal and holds 687931393. R7-H15-004: In the MIDI writer, in one place for all notes: press a strum together so that its last string starts inside the shortest note of the chord, and give every note at least a short sound (for example 30 ticks), so that its stop always comes after its start. A handler of the app's own around alphaTab's (as in R6-G05-001) sees start and length of each note in AddNote and is the surest place. Songs without such notes keep their bytes. Tests: a chord of 1/32 notes with a 1/8 strum, a strummed dead chord, and a 1/32 note before a grace note: every note-on is followed by its own note-off later in time, in the file and in SoundTimeline."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB7-C16-B01: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Press the delays of the strings together so that the last string still starts inside the shortest note of the chord, with the same limit as R7-H15-004. Take the score text from ScoreText.Of of R7-H13-001, so that the arpeggio times of .gpx songs (property 687931393, 5 songs) are read too.",
+      "Root cause R7-H13-002: Guitar Pro uses two different numbers for the time of a strum and of an arpeggio; alphaTab knows only the first, and the app takes its 0 as it is.",
+      "Root cause R7-H15-004: Nobody checks that a note ends after it starts.",
+      "Proof R7-H13-002: Guitar Pro stores the time of an arpeggio as the extra beat property 687931393 and the time of a strum as 687935489. alphaTab's GpifParser._parseBeatXProperties reads only 687935489, so an arpeggio keeps BrushDuration 0, and MidiFileGenerator._fillBrushInfo spreads the strings by BrushDuration / (strings - 1), which is 0. src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) does not repair it, and src/GuitarProWizard.Core/Export/ScoreWriters.cs:145-147 (MidiWriter.Draft) moves notes for note timing, fermatas and swells only. Counted: 122 chords in 13 songs with their own time (values from 30 to 271), 40 chords in 2 songs without one. Writing has the same gap: GpifWriter writes any time as 687935489, so once the time is read, an arpeggio of an opened song would be saved with the number of a strum. The app itself makes only strums (src/GuitarProWizard.Core/Editing/StrumCommand.cs:64 writes BrushDown and BrushUp), no arpeggio signs.",
+      "Proof R7-H15-004: alphaTab 1.8.4, MidiFileGenerator.cs:1051-1056 (_generateNote) takes the strum delay of the string away from the note's length with no lower limit, and _fillBrushInfo (:1885) spreads the whole strum time however short the note is. A dead note is only 30/60 of the tempo number in ticks long (:1210), a palm-muted one 80/60 (:1217). Voice.cs:207 takes the time of grace notes from the beat before them, also when that beat is no longer than they are. AlphaSynthMidiFileHandler.cs:72-77 (AddNote) then writes the stop at start + length, so before the start or on the same tick. src/GuitarProWizard.Core/Export/ScoreWriters.cs:142-157 (Draft) does not check it. In Play and in the WAV src/GuitarProWizard.Core/Playback/SoundTimeline.cs:179 (OrderOf) puts stops before starts at the same moment, so a note of length 0 hangs there too. Counted: strum longer than the note 897 pitched notes in 29 songs, no time left before a grace note 21 in 13 songs. Examples: 'Dream Theater - Lines In The Sand (ver 4 by dreamworld4321).gp5', John Petrucci Gtr. Solo, bar 180, beat 4 (346 seconds until the pitch ends again), 'Pantera-Floods-06-10-2026.gp', Acoustic Guitar, bar 42, beat 5, 'Dream Theater - Voices (ver 4 by necropersa).gp5', Elec. Gtr. 1, bar 206, beat 25 (length 0 before a grace note). R7-H13-002 is about arpeggio signs without a delay; with its fix those signs get a delay and need this limit too.",
+      "Other findings named here: R6-G05-001 = task SS-QB6-C04-A01 (After a legato slide the second note plays at the pitch of the first one when it slides on, has vibrato, or another note is picked with it); R7-H13-001 = task SS-QB7-C16-B01 (Fades and volume changes of Guitar Pro 7 and 8 songs are not heard in Play, in MIDI files and in the WAV, although the README says that MIDI files keep them); R11-M18-006 = task SS-QB11-C01-B07 (Arpeggio signs of MusicXML songs and of every piano chord play as a block, also after the planned repair for Guitar Pro songs, and an arrow up in a MusicXML file is turned round).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-H13-002: Put the usual time (120 ticks) for an arpeggio without a time into one helper that works on the song and not on score.gpif, so that the MusicXML step of R11-M18-006 can use it. The spread of notes without strings (piano, harp) is made by R11-M18-006 in MidiWriter.Draft; use one rule there for the limit by the shortest note of the chord.",
+      "R7-H13-002: The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this is block (C), arpeggio times."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R7-H13-002 no longer happens. How to see it: Open 'Metallica-Battery-06-01-2026.gp', solo the classical guitar and play bar 1: the chords with the wavy line sound at once. In a MIDI file their notes all start on the same tick. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R7-H15-004 no longer happens. How to see it: Guitar track with an organ sound, tempo 120: a chord on six strings as 1/32 notes, strum down with a time of 1/8, then rests. Play: some strings go on sounding through the rests. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LoadFixTests|FullyQualifiedName~ScoreWritersTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

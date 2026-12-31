@@ -1,0 +1,73 @@
+{
+  "id": "U07",
+  "round": "r16",
+  "checked": [
+    "Songs opened on paper with the song reader: 1057 More Than Meets The Eye (.gp4, 155 BPM, 3/4, 5/4 and 6/4 bars, 2,777 drum hits), 186 Lord Of This World (.gp5, 83 BPM, tempo slides, bass with 252 triplet beats and 8 grace notes), 477 Locomotive (.gp5, 120 BPM, bar 1 in 2/4, 7 tracks), 768 Dark chest of wonders (.gp4, 100 BPM, 3/4 and 2/4 bars, strings track written on guitar strings)",
+    "New song, New track, Add track: tracks, channels, tempo and key of the song the remix goes into",
+    "Taking the groove, the bass line, the riff and the chords: Copy and Paste in the piano roll (RollOperations.Copy, PasteAt, LayoutPlanner, LayoutWriter) and in the score (ClipboardContent, PasteCommand), between songs with other tunings, kits, meters and tempos",
+    "One tempo and one key: Stretch to tempo, TempoCommand, tempo of a bar with several marks, Transpose, KeySignatureCommand, RemapCommands, HarmonizeCommand",
+    "Shift, stretch, double: arrow keys, Exact timing nudge, Reverse order, Fixed length percent, Duplicate, Repeat, Move to track, Half/double time, Map to subdivision, Quantize, Swing",
+    "Humanize, Randomize and Clear exact playback with the default settings, and what the piano roll shows of the moved notes afterwards",
+    "Mute and Solo: TrackMixer, the exported files of muted tracks",
+    "Curves for loudness: velocity lane (RollLane, RollLaneGestures, RollLanePainter), Velocity ramp, Copy and Paste lane values, dynamics lane; curves for bend: RollCurves, RollCurveCommand, RollCurvePointCommand, RollTension, RollVibrato; there is no lane for volume or pan and no text promises one",
+    "Recording a line from the keyboard: RollRecordingSession, RollTakeRecorder, RollRecordTakeCommand, on songs whose first bars are not 4/4",
+    "Own recording below: BackingAudioStore, Cursor, File, Player and its texts",
+    "Stems: AudioExportJob, AudioRender, EditorAudioExport; all files of one export have the same length",
+    "MIDI: MidiWriter, MidiTrackEndFixer, RollMidiExport, New part, dragging a track as MIDI",
+    "A week later: opening again, RollSync, KitMap, DrumKitFixer, the key change on every kind of track, saving again with SongSaver and NotePerformanceRounding",
+    "Counted over all 1,162 songs: beats with two or more notes struck together, on drum tracks and on other tracks, and the distance of their bars in the velocity lane after Humanize",
+    "Guide lines 509 to 1251 and 1605 to 2052"
+  ],
+  "already_known": [
+    "R1-C06-002",
+    "R1-C10-004",
+    "R1-C10-006",
+    "R1-C10-012",
+    "R1-C10-013",
+    "R1-C10-014",
+    "R1-C11-006",
+    "R1-C12-013",
+    "R1-U07-006",
+    "R2-B01-005",
+    "R2-B04-001",
+    "R2-B11-002",
+    "R2-B11-007",
+    "R2-B18-004",
+    "R2-U04-002",
+    "R3-D04-002",
+    "R3-VU07-001",
+    "R4-E17-001",
+    "R4-U03-001",
+    "R5-F08-004",
+    "R5-F17-003",
+    "R5-U05-004",
+    "R7-H10-005",
+    "R7-H11-003",
+    "R7-U04-001",
+    "R10-L01-005",
+    "R11-M04-002",
+    "R15-S22-001",
+    "R15-VU07-001"
+  ],
+  "not_checked": [
+    "Nothing was run or listened to: how the remix sounds, how the added recording runs beside the song over many minutes, and how the bars of the velocity lane look on a real screen",
+    "How another music program reads the exported MIDI and WAV files",
+    "The distances in the velocity lane are worked out from the default settings and the first tempo of each song, not from the random numbers a real Humanize run draws"
+  ],
+  "findings": [
+    {
+      "id": "R16-U07-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After Humanize the loudness bars of drums or chord notes struck together lie on top of each other, so you cannot see or drag the one you want",
+      "problem": "The velocity lane under the piano roll shows a loudness bar for each note. Notes struck together get their bars side by side, so that you can pull the snare without the kick. This works only while the notes start at exactly the same moment. After Humanize, Randomize or another string order in Chord to strum, and in many opened MIDI files, they start a few thousandths of a second apart. Then their bars are drawn at nearly the same place: a softer hit can disappear behind a louder one, and a drag moves whichever bar happens to be nearest, often another drum. Pointing at the bar shows only 'Velocity 95', not which note it is. Zooming in helps only at several times the usual width.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollLane.cs:74 (Stems) groups the notes with GroupBy(note => note.Start) and moves only the notes of one group apart, by ChordSpread = 3 pixels (:22, :80-81). RollNote.Start is the sounding start: the written start plus the note's own offset (src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs:91). Humanize draws another offset for every note, also inside a chord (src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:102-116). So each note of the beat becomes a group of its own, with its bar at its own x and no spread. The default is 8 ms (src/GuitarProWizard.Core/Editing/HumanizeTool.cs:16), and a beat is 60 pixels wide (src/GuitarProWizard.Core/Settings/WizardSettings.cs:445). Worked through for More Than Meets The Eye at 155 BPM: 8 ms are 20 ticks (RollOperations.MillisecondsToTicks, src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:146), 960 ticks are 60 pixels, so two hits of one beat lie at most 40 ticks or 2.5 pixels apart, mostly less than 1; at 100 BPM at most 1.6 pixels. A bar is 2 pixels wide and its head 6 (src/GuitarProWizard.Core/Editing/PianoRoll/RollLanePainter.cs:16-17), and the painter draws them in the order of their starts (:79-88), so a later, taller bar covers a shorter one fully when both have the same pixel. RollLane.StemAt (RollLane.cs:89-90) takes the nearest bar within 4 pixels, and RollLaneGestures.Press (src/GuitarProWizard.Core/Editing/PianoRoll/RollLaneGestures.cs:70) and StemPreview (:161-175) change that note only, also when another note of the beat is the selected one. The hover text is the number alone (:217). Chord to strum (src/GuitarProWizard.Core/Editing/StrumCommand.cs:86), Randomize (src/GuitarProWizard.Core/Editing/RandomizeCommand.cs:161) and opened MIDI files (src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:69) give offsets to single notes too. The decided behaviour is 'Each note has its own bar, drawn side by side' (FR-K04 in PIANO-ROLL-REQUIREMENTS.md), and docs/manual/guide.md:1723-1724 says 'shows a bar under each note' and 'Drag a bar to change it'. No test in PianoRollVelocityLaneTests has a chord whose notes have offsets. Counted over the 1,162 songs of the input folder: 1,158 have beats with two or more notes struck together, 639,592 of 1,459,694 drum beats and 812,326 of 4,288,528 others; at the first tempo of 977 songs the bars of such a beat stay less than 3 pixels apart after Humanize with its default settings, whatever numbers it draws.",
+      "how_to_see": "Open More Than Meets The Eye, choose the drum track, F3, switch Velocity lane on. The kick, snare and cymbal of one beat have three bars side by side. Select the bar, Ctrl+Shift+8, OK. The three bars are now one thick bar; drag it: one of the three drums changes, and nothing says which.",
+      "root_cause": "The lane decides which notes belong together by the exact moment they sound, while the rest of the piano roll uses the written start for this question (for example FirstInLaterBeat in RollOperationSupport.cs:58).",
+      "fix": "In RollLane.Stems group the notes by their written start (a grace note goes on by its own sounding start, because it shares the written start of its main note). The group stands at the x of its earliest sounding start, and its notes are spread from low to high as now. The painter and the gestures both use Stems, so nothing else changes. Tests in PianoRollVelocityLaneTests: a chord of three notes with the offsets 5, -8 and 12 has three bars 3 pixels apart, and a drag on the middle one changes only the middle note; a grace note before a chord keeps its own bar at its own place; the existing chord test stays green.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "U08",
+  "round": "r9",
+  "checked": [
+    "Journey 'ninth' on paper with the songs at places 1081, 210, 501 and 792 of the sorted input folder, read from their bytes: 'Tony MacAlpine - Empire In The Sky.gp5' (377 bars, 250 BPM, nine tracks without names), 'Blue Öyster Cult-Godzilla-04-26-2026.gp' (84 bars, 90 BPM, bar 57 in 11/16, seven tracks, lyrics), 'Jeff Loomis - Azure Haze.gp5' (170 bars, 6/4 and 3/4, seven strings in E flat) and 'Obscura - Emergent Evolution.gpx' (212 bars, 208 BPM, 4/4, 9/8, 6/4 and 8/4, repeats). Godzilla was the half song: drums, bass and voice are there, the rhythm guitar comes from a made note list",
+    "From the note list to a song: AudioSongBuilder, AudioTimeline, AudioMidiWriter, AudioReview, AudioReviewText, AudioCheckFile, AudioSongSaver, ChordGrouper",
+    "Bringing it in as a new track: ClipboardCommands and PasteCommand, Merge MIDI (RollMidiImport), copy and move between tracks in the roll, AddTrackCommand, AddMidiTracksCommand, NewTrackCommand, DuplicateTrackCommand",
+    "Lining up bar one and the 11/16 bar: BarRules, TimeSignatureCommand with ArrangeRun and FitVoice, ArrangeIntoBarsCommand",
+    "Chords and melody: SplitVoicesIntoTracksCommand, SplitChordByPitchCommand, SoloizeCommand",
+    "Playable places: StaffPitch.ChooseStrings and HandPositionBefore, TabPlanner, RefretCommand, LayoutPlanner, EnterPlayedKeysCommand, SetPitchCommand",
+    "Chord names and boxes: ChordFit, ChordNames, ChordLabel, ChordNameTool, ChordShapes",
+    "Slow loops beside the recording: BackingAudioCursor, BackingAudioTiming, SpeedTrainer, EditorViewModel.BackingAudio, BackingAudioStore",
+    "Rhythm by hand and by tool: QuantizeCommand, DisplaceCommand, HalfDoubleCommand, LengthByCommand, VoiceFlow, RepeatSelectedCommand (first half)",
+    "Words: Lyrics, LyricsTool. Comparing with the real guitar track: SongCompare, MusicReader, EditorViewModel.Compare",
+    "Counted over all 1,162 songs with own scripts: the string chosen after a beat of open strings, against the tab in the file (one beat added to a finished tab, a phrase of 16 beats, a whole track); tracks without a name"
+  ],
+  "already_known": [
+    "R1-C05-011: Displace, Arrange into bars, a new time signature and Half or double time write texts, chord names and lyrics again on every piece of a note that is cut at a bar line",
+    "R2-U04-001: held notes of the pasted guitar are struck again",
+    "R2-U08-002: the unsure marks do not come along when the track is pasted into the other song",
+    "R5-U05-004: 4/4 bars pasted over the 11/16 bar are refused with 'shorten a note first'",
+    "R1-C09-004: music with two voices cannot be pasted into bars that have only voice 1",
+    "R2-B15-002: Refret refuses the Godzilla chord A2 and E3 at 'Lowest fret' 5 although 7 and 5 fit",
+    "R1-C09-012: Obscura has seven tracks with pitches, so an eighth is refused with '16 at most'",
+    "R4-E11-002: the syllable 'as' on a held note in bar 14 of Godzilla is missing in the Lyrics window and deleted by an edit",
+    "R6-U08-001: the tab made from the note list climbs up the thick strings (import only)",
+    "R7-H16-008: the nine tracks without names of Empire In The Sky are empty names in Compare",
+    "R4-U08-001 and R6-U08-003: a bar in another time signature in a recording, and a triplet that stops the repair",
+    "R7-U03-001: the same chord name again above every strum"
+  ],
+  "not_checked": [
+    "Nothing was run or heard: how well a loop beside the recording fits, how the model hears this guitar and how the windows look were only read in the code",
+    "The part of RepeatSelectedCommand after its first half, Move to voice, Merge voices and the ways of saving the finished song were not followed again",
+    "The string count leaves out ukuleles, banjos and other tracks whose strings do not go up evenly, beats with held, dead or harmonic notes, and grace notes",
+    "Repeats of the score against a recording that plays them out were not counted over the folder"
+  ],
+  "findings": [
+    {
+      "id": "R9-U08-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After an open string the Editor thinks the hand is back at the nut: the next played or pasted note gets frets 1 to 3 in the middle of a riff higher up",
+      "problem": "Many riffs jump between open low strings and a place higher on the neck. The person fills a gap in such a riff with a MIDI keyboard, with a click on the keyboard pane or by pasting from a guitar in another tuning. ScoreShaper promises that 'the hand stays near where it was'. But when the beat before has only open strings, it forgets where the hand was and puts the next note at the lowest frets. In Godzilla the rhythm guitar plays frets 5 and 7, then scratches the open strings, then plays frets 6 and 8. Entered with a keyboard, that last chord gets frets 1 and 3 on thinner strings. The notes sound right, but the hand would have to jump down and back, and each one must be moved by hand. Counted in the 1,162 songs: at 339,075 places a guitar or bass plays a fretted beat right after open strings. At 100,799 of them, in 1,095 songs, forgetting the hand changes the string. The frets chosen today are those of the real tab at 11,436 of these places; with the hand remembered it would be 68,051.",
+      "proof": "src/GuitarProWizard.Core/Editing/PitchCommands.cs:58-72 (StaffPitch.HandPositionBefore) takes only the nearest earlier beat with notes and at :71 calls TabPlanner.HandPositionAfter(places, NoHand). src/GuitarProWizard.Core/Midi/TabPlanner.cs:88-92 gives back its second value when no note is fretted, which is meant to be the hand before; here it is always 0. The piano roll makes the same slip: src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:677-686 (HandAfter) is given the hand before, but uses it only for tracks without strings and passes NoHand at :685. The import does it right: src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:115 passes the hand it had. The fret price is the distance from the hand (TabPlanner.cs:134). Worked through for bar 6 of 'Blue Öyster Cult-Godzilla-04-26-2026.gp', Rhythm Guitar: beat 1 is frets 7 and 5 (hand 6), beat 2 is two dead notes on open strings, beat 4 is D#3 and A#3. With hand 0, fret 1 on the D string and fret 3 on the G string cost 4 and frets 6 and 8 cost 14, so 1 and 3 win. With hand 6, frets 6 and 8 (A and D string) cost 2 and frets 1 and 3 cost 8, so the real places win. In bar 37 of 'Jeff Loomis - Azure Haze.gp5' the lead holds an open string and then plays fret 7; the Editor gives fret 2 on the next string. Callers: EnterPlayedKeysCommand.cs:89 (MIDI keyboard), PitchCommands.cs:168 through PaneEntry.cs:44 (keyboard pane), ClipboardCommands.cs:546 (paste onto another tuning or capo), Melodic.cs:99, HarmonizeCommand.cs:95, RemapCommands.cs:362, GraceNoteCommand.cs:152 and ChordCommands.cs:53, all in src/GuitarProWizard.Core/Editing. Promise: docs/manual/guide.md:521. The test tests/GuitarProWizard.Tests/Editing/PitchCommandTests.cs:119 has an open string as the very first note, where no earlier hand exists; no test has a fretted note before the open one. Against it, stated openly: when a whole track is entered from nothing, both ways meet the real tab equally often (59.0 percent each), and remembering the hand puts more notes high on the thick strings (144,353 beats against 57,571; the real tabs have 112,670). For a phrase of 16 beats inside a finished tab it is 68.8 percent against 64.5. R6-U08-001 mentions the 0 in passing, but its repair is for the import and leaves single beats in the Editor as they are; R2-B15-002 is about the fret area of Refret.",
+      "how_to_see": "Guitar in standard tuning, one bar: frets 7 (A string) and 5 (low E string) together, then both strings open, then a rest. Put the cursor on the rest and play D#3 and A#3 together on a MIDI keyboard: they come at frets 1 and 3 instead of 6 and 8. Without a keyboard: fret 7 on the A string, open low E string, rest; click E3 in the keyboard pane: it comes at fret 2 of the D string and not at fret 7 of the A string.",
+      "root_cause": "An open string says nothing about where the hand is, but the Editor reads it as 'hand at the nut' because it looks back one beat only and passes a fixed 0 as the earlier place.",
+      "fix": "In StaffPitch.HandPositionBefore take the nearest earlier beat of the voice that has a fretted note (fret above 0) instead of the nearest one with any note; when there is none, 0 as today. In LayoutPlanner.HandAfter pass 'before' instead of NoHand. Change the comment above HandPositionBefore. Nothing changes for the import. For Refret on several beats and other long stretches PlaceVoice of R6-U08-001 stays the better way, because there each choice builds on the one before; do not use this look-back for it. Tests in PitchCommandTests: fret 12, an open string, then G4 with no string given comes at fret 12 of the G string; an open string alone at the start still gives fret 3 of the high string (the test at line 119 stays). Test in ScoreMidiStepEntryTests: the Godzilla beats above give frets 6 and 8. One test for a note drawn in the piano roll without a string after a fretted and an open note.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,392 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C09-C07",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.64001679125,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB8-C09-B01",
+      "SS-QB13-C09-C09"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:04Z",
+      "updated_at": "2026-12-22T19:37:04Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix 4 small ux issues: The hint on a piano or a note staff says \"then type a fret\"; The question about restoring unsaved changes does not say from when the cop…",
+    "objective": "R1-C09-013: Choose the sentence by track and staff: the fret sentence for a track with strings, \"then type a letter A to G\" for one without, and the drum words for a drum track. Test in EditorOverlayTests for each kind. R1-U10-008: Add the time of the copy ('Copy of 21 December, 18:40.') and, when the song's file is newer, 'The song was saved after that.' Pass both times to RestoreQuestion. Tests: with an older and with a newer song file. R3-U03-002: When only some bars are exported, add them to the name in EditorExport, for example 'Lesson book - All tracks - bars 5-8.pdf', for PDF (one per part and all parts) and PNG. All bars keeps the name it has now. Add one line to the guide's Export paragraph. Test: a PDF and a PNG of bars 2 to 3 have the bars in their names, a second export of the same bars gets the number 2. R3-VD20-002: With Ctrl begin the box only when the pointer has moved at least the Windows drag distance in one direction, in scaled units (the window passes its scale), and has left the reach of the pressed note; until then the toggle of the press stays. Tests for EditorMouse: Ctrl and a press on a note with a move of 2 and 2 pixels keeps the note added; a longer drag still draws the box and takes the toggle back.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C09-013, R1-U10-008, R3-U03-002, R3-VD20-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorOverlay.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorBackups.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorExport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongParts.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ExportWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3ExportTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C09-013 (low, ux): On a track without strings there are no frets; the letters A to G write the notes. The hint under the pointer still says \"Click puts the cursor here, then type a fret.\" Fix: Choose the sentence by track and staff: the fret sentence for a track with strings, \"then type a letter A to G\" for one without, and the drum words for a drum track. Test in EditorOverlayTests for each kind."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-U10-008 (low, ux): After a crash the question names only the song. If you answered Cancel the first time and changed the song meanwhile in Guitar Pro or on another PC, the question still says that your changes were not saved. Restore then shows the older music, and Save puts it in the place of the newer file. The newer file is only in the Recycle Bin. Fix: Add the time of the copy ('Copy of 21 December, 18:40.') and, when the song's file is newer, 'The song was saved after that.' Pass both times to RestoreQuestion. Tests: with an older and with a newer song file."
+      },
+      {
+        "id": "FR-003",
+        "description": "R3-U03-002 (low, ux): A lesson book has 20 short exercises in one song and each goes to the pupils as its own PDF, with a bar range. The files are called 'Lesson book - All tracks.pdf', 'Lesson book - All tracks 2.pdf', 'Lesson book - All tracks 3.pdf' and so on. The number is only the order of exporting: after one exercise is exported again it no longer fits. To know which file holds which exercise you must open each one. The notice after the export names no bars either. Fix: When only some bars are exported, add them to the name in EditorExport, for example 'Lesson book - All tracks - bars 5-8.pdf', for PDF (one per part and all parts) and PNG. All bars keeps the name it has now. Add one line to the guide's Export paragraph. Test: a PDF and a PNG of bars 2 to 3 have the bars in their names, a second export of the same bars gets the number 2."
+      },
+      {
+        "id": "FR-004",
+        "description": "R3-VD20-002 (low, ux): Ctrl+click adds one note to the selection or takes it away. If the mouse moves only two pixels to the side and two down while the button is pressed, the click is taken back and a tiny selection box begins instead. The box is too small to hold a note, so nothing is added or taken away. On a screen set to 200 % even half that movement is enough. A plain click has a guard against such small moves; Ctrl+click has none. Fix: With Ctrl begin the box only when the pointer has moved at least the Windows drag distance in one direction, in scaled units (the window passes its scale), and has left the reach of the pressed note; until then the toggle of the press stays. Tests for EditorMouse: Ctrl and a press on a note with a move of 2 and 2 pixels keeps the note added; a longer drag still draws the box and takes the toggle back."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C09-013: Choose the sentence by track and staff: the fret sentence for a track with strings, \"then type a letter A to G\" for one without, and the drum words for a drum track. Test in EditorOverlayTests for each kind. R1-U10-008: Add the time of the copy ('Copy of 21 December, 18:40.') and, when the song's file is newer, 'The song was saved after that.' Pass both times to RestoreQuestion. Tests: with an older and with a newer song file. R3-U03-002: When only some bars are exported, add them to the name in EditorExport, for example 'Lesson book - All tracks - bars 5-8.pdf', for PDF (one per part and all parts) and PNG. All bars keeps the name it has now. Add one line to the guide's Export paragraph. Test: a PDF and a PNG of bars 2 to 3 have the bars in their names, a second export of the same bars gets the number 2. R3-VD20-002: With Ctrl begin the box only when the pointer has moved at least the Windows drag distance in one direction, in scaled units (the window passes its scale), and has left the reach of the pressed note; until then the toggle of the press stays. Tests for EditorMouse: Ctrl and a press on a note with a move of 2 and 2 pixels keeps the note added; a longer drag still draws the box and takes the toggle back."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-C09-013: The hint was written for the tab and does not look at the kind of track.",
+      "Root cause R1-U10-008: The question was written for the start directly after the crash.",
+      "Root cause R3-U03-002: The bar range was added to the export but not to the name of the file.",
+      "Root cause R3-VD20-002: The Ctrl box begins at the general drag distance, without the guard for a small move that the plain drag has.",
+      "Proof R1-C09-013: The hint is one fixed sentence (src/GuitarProWizard.Core/Editing/EditorOverlay.cs:61) that is shown over the staff of any track (src/GuitarProWizard.Core/Editing/EditorOverlay.cs:160, src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1722). On a track without strings letters write notes (src/GuitarProWizard.Core/Editing/EditorScreen.cs:280) and a digit is refused with \"This track has no strings\" (src/GuitarProWizard.Core/Editing/NoteCommands.cs:31).",
+      "Proof R1-U10-008: src/GuitarProWizard.Core/Editing/EditorBackups.cs:77 (RestoreQuestion) takes only the name. The time of the copy is known (src/GuitarProWizard.Core/Editing/EditorBackups.cs:198 sorts by it) but not shown, and nothing compares it with the time of the song's file: src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:199 (AskRestore) and src/GuitarProWizard.Core/Editing/EditorBackups.cs:223 (Restore). Cancel keeps the copies for the next start (src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:160).",
+      "Proof R3-U03-002: src/GuitarProWizard.Core/Editing/EditorExport.cs:192-196 (MakePdfFiles) and :209 (MakePngFiles) build the name with BaseName (:87) from the song and the part only; the chosen bars are known there (the parameter bars) but not used. FreeName (:94) then adds 2, 3 and so on. With one PDF for all parts it is the same (:187, 'Song - sheets'). src/GuitarProWizard.Core/Editing/SongParts.cs:220 (PrintedHeading) writes no bars under the title either. ExportWindow has no box for a file name (src/GuitarProWizard.App/ExportWindow.xaml:63 is the folder only). tests/GuitarProWizard.Tests/Editing/Stage3/Stage3ExportTests.cs:144 checks the number for a name that is taken with all bars, which stays right.",
+      "Proof R3-VD20-002: src/GuitarProWizard.Core/Editing/EditorMouse.cs:89 starts a drag as soon as the sideways and the up-down movement together reach 4 pixels (:14), and with Ctrl :95-100 turns it at once into a box and restores the selection from before the press. src/GuitarProWizard.Core/Editing/HitTest.cs:142 takes a note into the box only when the centre of its head lies inside. The guard 'A small move inside the pressed beat is still a click' (src/GuitarProWizard.Core/Editing/EditorMouse.cs:110) comes after the box has returned. The points are screen pixels, not scaled units (src/GuitarProWizard.App/EditorView.xaml.cs:1188), so the distance shrinks on a scaled screen. The piano roll asks for the distance in one direction (src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:411). The box with Ctrl came with commit 481d563f; before it, a small move did not take the toggle back.",
+      "Other findings named here: R8-U10-001 = task SS-QB8-C09-B01 (Save writes over a song that was changed on another computer or in Guitar Pro since you opened it, and the question calls the newer file 'the old version').",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-U10-008: (R11-VU10-001) This goes before the plan where the two differ. Whether the song file was changed is not worked out from the two times. Use the stamp that R8-U10-001 (SS-QB8-C09-B01) keeps in the .song file: when size and time of the song file are those of the stamp, or its content has the same sum, the file is the one the copy belongs to and the second sentence is left out. When the content differs, the sentence reads: The song file was changed by another program or another computer since you opened it. Restore shows your own state; use Save as to keep both. A .song file without a stamp (made by an older version) and a missing song file give no second sentence. The time of the copy is shown as planned. Build it after SS-QB8-C09-B01. Tests: the same content with a time one hour later gives no second sentence; other content with an earlier time gives it; no stamp gives none.",
+      "R3-U03-002: A second export of the same bars gets (2) with brackets in place of the plain number 2 (R13-U03-002)."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C09-013 no longer happens. How to see it: Open a piano song and hold the pointer over an empty place in the staff. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-U10-008 no longer happens. How to see it: End ScoreShaper in the Task Manager with a backup copy present, start it and answer Cancel, close it, save the song in Guitar Pro, start ScoreShaper again and read the question. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-U03-002 no longer happens. How to see it: File > Export…, PDF, Bars 1 to 4, Export; again with Bars 5 to 8, Export: 'Song - All tracks.pdf' and 'Song - All tracks 2.pdf'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-VD20-002 no longer happens. How to see it: In the score select one note, hold Ctrl, press on the edge of another note head, move the mouse three pixels right and two down, and let go: the second note is not selected. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorOverlayTests|FullyQualifiedName~EditorBackupsTests|FullyQualifiedName~Stage3ExportTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

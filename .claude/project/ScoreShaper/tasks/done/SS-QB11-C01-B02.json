@@ -1,0 +1,329 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C01-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.902474016368,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C05-B05",
+      "SS-QB-C04-B17",
+      "SS-QB7-C16-B01",
+      "SS-QB7-C01-B15"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T01:31:45Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "414f82b7",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:08Z",
+      "updated_at": "2026-12-27T02:04:44Z",
+      "completed_at": "2026-12-27T02:04:44Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "414f82b7"
+  },
+  "task": {
+    "title": "Fix R11-M17-001: A sound, volume or pan change that stands in a bar whose first voice is unused is never heard: a guitar stays very quiet for 155 bars, and a c…",
+    "objective": "R11-M17-001: One helper beside SoundCarrier, for example SoundPlace.HeardBeat(Bar): the first beat of the first voice that is not empty; when all voices are empty, the first beat of voice 1. (1) A small repair in ScoreReader.Import, after every step that adds or moves such changes (R2-VB01-001, R7-H13-001, R7-VH03-001): for each bar of the first staff that has a used voice but an empty first voice, move the instrument, volume and pan changes of the empty voice to the beat of the first used voice that starts at or after them (the first beat when they stand at the start of the bar). When that beat has a change of the same kind, its own one stays. The step is needed at every opening, because alphaTab's reader puts every change of a .gp or .gpx file on the first voice again. (2) SoundCarrier.AddMissingChanges uses HeardBeat; a marked bar at the start of a part is written out before that already. (3) SoundChangeSpot.Find uses HeardBeat, so 'Sound change...' and 'Back to the track's sound' find the same beat and the name of the sound stands there too: on an empty beat a Guitar Pro save leaves the name out. TempoRamp.WriteText (rit. and accel.) uses it for the same reason. For a bar with the repeat sign the shared step of R7-VU08-001 writes the bar out first. (4) GuitarProSounds.ChangedBarParts looks at the same beat on both sides, else a save would warn about a change that was not lost. Tempo changes need nothing: they stand on the bar and not on a beat. Tests: a .gp5 bar with one empty beat with volume 13 in voice 1 and notes in voice 2 gives controller 7 = 104 at that bar; a part that starts there has the sound and volume in force before its first note in the MIDI; Sound change on such a bar is in the MIDI, and is found again with its name after save and reopen; a bar that is empty in all voices is unchanged.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-M17-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/PartFixer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/SoundCarrier.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-M17-001 (medium, sound): In some songs the notes of a bar stand only in the second voice and the first voice is unused. ScoreShaper keeps sound, volume and pan changes on the first voice, but the player skips an unused voice together with its changes. In 'Dream Theater - Voices (ver 4 by necropersa)' the first electric guitar should come back to full volume at the Chorus in bar 81; it stays at less than a quarter of the level for the rest of the song, 155 bars with 1,565 notes, in Play, MIDI and WAV. When a part is cut at such a bar, the sound in force is written on that same silent place: the part 'Bridge 2' of 'Dream Theater - Lines In The Sand' plays the keyboard with a synthesizer lead instead of a piano in its MIDI file. The tool 'Sound change…' has the same gap: in such a bar, and in a bar with the sign 'repeat the previous bar', it puts the sound in, but the sound is not heard. Nothing says so. Seventeen songs of the input folder have such bars (369 bars), and 11 songs have 1,615 bars with the sign. Fix: One helper beside SoundCarrier, for example SoundPlace.HeardBeat(Bar): the first beat of the first voice that is not empty; when all voices are empty, the first beat of voice 1. (1) A small repair in ScoreReader.Import, after every step that adds or moves such changes (R2-VB01-001, R7-H13-001, R7-VH03-001): for each bar of the first staff that has a used voice but an empty first voice, move the instrument, volume and pan changes of the empty voice to the beat of the first used voice that starts at or after them (the first beat when they stand at the start of the bar). When that beat has a change of the same kind, its own one stays. The step is needed at every opening, because alphaTab's reader puts every change of a .gp or .gpx file on the first voice again. (2) SoundCarrier.AddMissingChanges uses HeardBeat; a marked bar at the start of a part is written out before that already. (3) SoundChangeSpot.Find uses HeardBeat, so 'Sound change...' and 'Back to the track's sound' find the same beat and the name of the sound stands there too: on an empty beat a Guitar Pro save leaves the name out. TempoRamp.WriteText (rit. and accel.) uses it for the same reason. For a bar with the repeat sign the shared step of R7-VU08-001 writes the bar out first. (4) GuitarProSounds.ChangedBarParts looks at the same beat on both sides, else a save would warn about a change that was not lost. Tempo changes need nothing: they stand on the bar and not on a beat. Tests: a .gp5 bar with one empty beat with volume 13 in voice 1 and notes in voice 2 gives controller 7 = 104 at that bar; a part that starts there has the sound and volume in force before its first note in the MIDI; Sound change on such a bar is in the MIDI, and is found again with its name after save and reopen; a bar that is empty in all voices is unchanged."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-M17-001: One helper beside SoundCarrier, for example SoundPlace.HeardBeat(Bar): the first beat of the first voice that is not empty; when all voices are empty, the first beat of voice 1. (1) A small repair in ScoreReader.Import, after every step that adds or moves such changes (R2-VB01-001, R7-H13-001, R7-VH03-001): for each bar of the first staff that has a used voice but an empty first voice, move the instrument, volume and pan changes of the empty voice to the beat of the first used voice that starts at or after them (the first beat when they stand at the start of the bar). When that beat has a change of the same kind, its own one stays. The step is needed at every opening, because alphaTab's reader puts every change of a .gp or .gpx file on the first voice again. (2) SoundCarrier.AddMissingChanges uses HeardBeat; a marked bar at the start of a part is written out before that already. (3) SoundChangeSpot.Find uses HeardBeat, so 'Sound change...' and 'Back to the track's sound' find the same beat and the name of the sound stands there too: on an empty beat a Guitar Pro save leaves the name out. TempoRamp.WriteText (rit. and accel.) uses it for the same reason. For a bar with the repeat sign the shared step of R7-VU08-001 writes the bar out first. (4) GuitarProSounds.ChangedBarParts looks at the same beat on both sides, else a save would warn about a change that was not lost. Tempo changes need nothing: they stand on the bar and not on a beat. Tests: a .gp5 bar with one empty beat with volume 13 in voice 1 and notes in voice 2 gives controller 7 = 104 at that bar; a part that starts there has the sound and volume in force before its first note in the MIDI; Sound change on such a bar is in the MIDI, and is found again with its name after save and reopen; a bar that is empty in all voices is unchanged."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB7-C05-B05, SS-QB-C04-B17, SS-QB7-C16-B01, SS-QB7-C01-B15: this fix stands on it.",
+      "(R11-M22-004) SoundPlace.HeardBeat is there already from SS-QB-C04-B17 (R2-VB01-001): use it and do not make a second one.",
+      "Root cause R11-M17-001: The code takes the first beat of the first voice as the start of a bar's sound, but that place is only played when the first voice is used and the bar has no repeat sign.",
+      "Proof R11-M17-001: alphaTab MidiFileGenerator.cs:820-825 (_generateVoice) returns at once for a voice that is empty in a bar that is not empty; the changes of a beat are written only in _generateBeat (:879-882). For a bar with the sign it plays the voices of the earlier bar (:749-756, _getPlaybackBar :794), so changes on the marked bar's own beat are never read. (1) Whole song: nothing in src/GuitarProWizard.Core/Loading/ScoreReader.cs:104-114 (Import) moves such a change, and src/GuitarProWizard.Core/Export/ScoreWriters.cs:137-144 (MidiWriter.Draft) gives the song to alphaTab as it is. 'Dream Theater - Voices (ver 4 by necropersa).gp5', track 2 'Elec. Gtr. 1': volume 3 in bar 77, volume 13 in bar 81 on the only beat of voice 1, which is empty, while voice 2 has 21 beats with notes; the next volume change is 0 in bar 251. So controller 7 stays at 24 (3 x 8) and not 104 (13 x 8) from bar 81 to 250. (2) Parts: src/GuitarProWizard.Core/Building/PartFixer.cs:32 calls src/GuitarProWizard.Core/Building/SoundCarrier.cs:29 (CarryIntoBar); AddMissingChanges (:45) takes bar.Voices.FirstOrDefault().Beats.FirstOrDefault() without a look whether that voice is used, and :60 puts the change there, while ApplyChanges (:71) reads all voices and so believes that it is in force. 'Dream Theater - Lines In The Sand (ver 4 by dreamworld4321).gp5', track 6 (keyboard): own sound 81, volume 13; sound 1 from bar 159, volume 16. Section 'Bridge 2' starts in bar 231, voice 1 unused, voice 2 has the notes. The part (bars 231 to 246, 94 notes) starts with sound 81 from the track, and the carried sound 1 and volume 16 stand on the skipped voice. The MIDI file is made from this score (src/GuitarProWizard.Core/Batch/PartWriter.cs:184). In 'The Ministry Of Lost Souls (ver 3)' the same happens to the solo guitar of a part cut at bar 89 (sound 29 becomes 26, volume 9 becomes 16). A .gp part keeps the right sound, because the Guitar Pro writer goes over the beats of unused voices too. (3) Editor: src/GuitarProWizard.Core/Editing/TrackCommands.cs:500 (SoundChangeSpot.Find) takes Voices[0].Beats.FirstOrDefault(), and SetSoundChangeCommand (:519) reports success; docs/manual/guide.md:1096 promises that the track plays the sound from that bar on. Tests with this case: none (the tests of parts and of the sound change use bars whose first voice plays). Not covered by R6-G16-002 (changes lost with deleted bars; its repair writes on 'the first beat of the first bar after the cut', the same silent place), R1-U07-001 (fade marks), R7-VH03-001 (length of a volume change) or R7-VU08-001 (notes written into a marked bar). Rule copy with the two songs: rules10/heard-changes.mjs and check-heard-changes.mjs, 22 of 22 right.",
+      "Other findings named here: R2-VB01-001 = task SS-QB-C04-B17 (A sound change in the middle of a bar of a Guitar Pro 6, 7 or 8 song plays from the start of the bar, and of several changes in one bar only one is saved); R7-H13-001 = task SS-QB7-C16-B01 (Fades and volume changes of Guitar Pro 7 and 8 songs are not heard in Play, in MIDI files and in the WAV, although the README says that MIDI files keep them); R7-VH03-001 = task SS-QB7-C01-B15 (Fade-outs of old Guitar Pro songs (.gp3, .gp4, .gp5) are played wrongly: the volume jumps at once, and a fade of the whole song silences only one track); R7-VU08-001 = task SS-QB7-C05-B05 (Notes you write into a bar marked 'repeat the previous bar' are never heard: the bar before plays instead); R6-G16-002 = task SS-QB6-C06-A01 (Delete bars, New part, Export selection as MIDI and Duplicate section lose the sound, volume or pan that was in force); R1-U07-001 = task SS-QB-C04-A03 (After a fade out or volume swell the rest of the track is silent, in Play, in MIDI files and in the WAV); R11-VM16-002 = task SS-QB11-C01-C02 (The planned repairs on loading contradict each other in their order: in 38 old songs one repair takes notes out and the next one then switches itself off for the whole song).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "The one order of all repairs on loading stands in SS-QB11-C01-C02 (R11-VM16-002, blocks A to L). When this task adds or moves a step of ScoreReader.Import, put it into its block there, and never finish the whole song again after block E."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-M17-001 no longer happens. How to see it: Convert 'Dream Theater - Voices (ver 4 by necropersa).gp5' to MIDI and look at the volume of the first electric guitar: it is 24 from bar 77 to bar 250, although the song sets it to 104 at the Chorus in bar 81. Or cut 'Dream Theater - Lines In The Sand (ver 4 by dreamworld4321).gp5' at its section markers with MIDI as the output: in the part 'Bridge 2' the keyboard plays sound 81 (a synthesizer lead), and at the same place in the whole song sound 1 (a piano). A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LoadFixTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

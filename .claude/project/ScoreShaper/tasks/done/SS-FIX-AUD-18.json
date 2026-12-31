@@ -1,0 +1,402 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-FIX-AUD-18",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1008.1428,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-FIX-AUD-04"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-11-20T05:42:07Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": "7eab920",
+      "completion_commit": "d083a88",
+      "branch": "fix/aud-18-help"
+    },
+    "timestamps": {
+      "created_at": "2026-11-20T05:35:25Z",
+      "updated_at": "2026-11-20T05:49:26Z",
+      "completed_at": "2026-11-20T05:49:26Z"
+    },
+    "done_date": "2026-11-20",
+    "done_commit": "d083a88"
+  },
+  "task": {
+    "title": "Help menu and messages",
+    "objective": "Fix the 5 audit findings about the Help menu, Support details and error boxes listed in C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SUMMARY.md (batch SS-FIX-AUD-18): AUD-01-21; AUD-11-07; AUD-11-08; AUD-11-09; AUD-11-15. Each is proven by its test or live check.",
+    "source": {
+      "type": "specification",
+      "reference": "C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SUMMARY.md section 6 (SS-FIX-AUD-18); reports SS-AUD-01, SS-AUD-11 in the same folder"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 1.2.0 is built and live on Gumroad (EUR 15) and itch.io (USD 19), with a free Demo edition (10 saved songs per run). The stores have been live since 2026-10-07 and after three weeks had about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/HelpTexts.cs",
+        "purpose": "Windows 11 name"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Help.cs",
+        "purpose": "Folder names, clipboard, support text"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "purpose": "Open problem logs message"
+      },
+      {
+        "path": "src/GuitarProWizard.App/App.xaml.cs",
+        "purpose": "Fixed problem sentence"
+      },
+      {
+        "path": "src/GuitarProWizard.App/AboutWindow.xaml.cs",
+        "purpose": "Empty logs folder"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "Help menu only"
+      },
+      {
+        "path": "release/QUICK-START.txt",
+        "purpose": "Support line (lines about 37 and 69) only"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "Support line (about line 242) only"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "AUD-01-21 (Low): It shows the raw system message. Fix: A fixed sentence: \"ScoreShaper hit a problem. Nothing in your songs was changed. The details are in <folder>.\"; the raw text only in the log."
+      },
+      {
+        "id": "FR-002",
+        "description": "AUD-11-07 (Low): The details say \"Microsoft Windows NT 10.0.26300.0\" for Windows 11. Fix: Write \"Windows 11 (build 26300)\" (build 22000 or higher = 11). A Copy button comes with Q06."
+      },
+      {
+        "id": "FR-003",
+        "description": "AUD-11-08 (Low): \"Open problem logs\" names the output folder in its error, a busy clipboard ends in \"Something went wrong\", and an empty logs folder opens without a word. Fix: Name the right folder, catch the clipboard error (\"Could not copy; select the text instead\"), say \"No problems have been logged\" when the folder is empty."
+      },
+      {
+        "id": "FR-004",
+        "description": "AUD-11-09 (Low): No menu entry for the product page or (in the Demo) for buying. Fix: Add \"Product page\" and, in the Demo, \"Buy the full version\"."
+      },
+      {
+        "id": "FR-005",
+        "description": "AUD-11-15 (Low): Support asks for \"the log.txt from the _reports folder\" without saying which one. Fix: \"the newest folder inside _reports (its name is the date and time), file log.txt\" in the app's Support text."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Owner rules stay (SPEC.md section 6): key rule C/Am, a note that cannot be played fails the song and nothing is written, the Start tab stays at 3 steps, the Demo stays a separate build with 10 saved songs per run, no code signing, no licence check."
+      },
+      {
+        "id": "BR-002",
+        "description": "No layout change (moving, adding or removing an area, tab, column or window part): those wait for SS-OWN-AUD-QUESTIONS."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "AUD-01-21: A fixed sentence: \"ScoreShaper hit a problem. Nothing in your songs was changed. The details are in <folder>.\"; the raw text only in the log.",
+        "AUD-11-07: Write \"Windows 11 (build 26300)\" (build 22000 or higher = 11). A Copy button comes with Q06.",
+        "AUD-11-08: Name the right folder, catch the clipboard error (\"Could not copy; select the text instead\"), say \"No problems have been logged\" when the folder is empty.",
+        "AUD-11-09: Add \"Product page\" and, in the Demo, \"Buy the full version\".",
+        "AUD-11-15: \"the newest folder inside _reports (its name is the date and time), file log.txt\" in the app's Support text."
+      ],
+      "out_of_scope": [
+        "Findings of other batches and the owner questions (SUMMARY.md section 7)",
+        "Version number, CHANGELOG, zips and store images (SS-AUD-REL)",
+        "Store pages (owner checklist)"
+      ]
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 17, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Read each finding's row in SUMMARY.md section 5 and its section in the report (SS-AUD-01, SS-AUD-11, C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/); the reports give steps to reproduce and the code lines.",
+      "Tests cover the Core library (tests/GuitarProWizard.Tests, xUnit): write the test first and see it fail, then fix. Window changes are checked live on a Debug build through UI Automation (skill terminator-desktop); Demo checks use a Debug build with -p:Edition=Demo.",
+      "New shown texts follow the term table of SS-AUD-12 section 4 (save folder, repeats, copies, Done, US spelling \"practice\") and plain English; a doctor's office is never called a practice.",
+      "Shared files: change only the part named in Files. src/GuitarProWizard.App/HelpTexts.cs (also SS-FIX-AUD-19); src/GuitarProWizard.App/Dialogs.cs (also SS-FIX-AUD-07, SS-FIX-AUD-11, SS-FIX-AUD-12); src/GuitarProWizard.App/MainWindow.xaml (also SS-FIX-AUD-01, SS-FIX-AUD-03, SS-FIX-AUD-05, SS-FIX-AUD-06, SS-FIX-AUD-07, SS-FIX-AUD-09, SS-FIX-AUD-10, SS-FIX-AUD-11, SS-FIX-AUD-13, SS-FIX-AUD-14, SS-FIX-AUD-15, SS-FIX-AUD-16, SS-FIX-AUD-17, SS-FIX-AUD-20, SS-FIX-AUD-21); release/QUICK-START.txt (also SS-FIX-AUD-04); docs/manual/guide.md (also SS-FIX-AUD-04). Batches run one after another in task order."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "AUD-01-21: Source inspection of App.xaml.cs; live check by a forced test exception in a Debug build is not needed.",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-002"
+      ],
+      "description": "AUD-11-07: Live check: Help > Support shows \"Windows 11 (build ...)\".",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-003"
+      ],
+      "description": "AUD-11-08: Source inspection.",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-004"
+      ],
+      "description": "AUD-11-09: Live check: the menu has the new entries; the Demo entry is missing in the Full build.",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-005",
+      "requirement_ids": [
+        "FR-005"
+      ],
+      "description": "AUD-11-15: Source inspection of MainViewModel.Help.cs (the release texts follow in SS-FIX-AUD-04 wording pass by REL).",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-006",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005"
+      ],
+      "description": "dotnet build passes with no warnings and dotnet test passes; the new tests failed before the fix.",
+      "verification_method": "build"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

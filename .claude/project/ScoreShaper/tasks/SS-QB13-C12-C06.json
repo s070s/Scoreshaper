@@ -1,0 +1,322 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB13-C12-C06",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1594099335714,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T22:41:16Z",
+      "updated_at": "2026-12-23T22:41:16Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R13-U08-001: The Audio page believes the length written in the head of a sound file: a wrong one gets a short song refused as 'longer than 10 minutes', and…",
+    "objective": "R13-U08-001: Let the decoding decide. (1) DecodeToMono counts the frames it has decoded and throws InvalidDataException(AudioFailures.TooLong) as soon as they are more than 600.5 seconds at the rate of the file; Run no longer refuses by AudioFile.ReadSeconds, for all four kinds. The limit of AU-0244 and its sentence stay; only the place settled in AU-0246 (before reading) changes, note that in the decision list. A file of three hours then costs no more than one of ten minutes: at most about 8 seconds and 200 MB for a moment (44.1 or 48 kHz), because reading stops there. (2) Time left: when the claimed length is 0 or over ten minutes, StepRunner reports TimeLeft null until the reading step is done (AudioProgress shows no text and 0 percent for null, as it is made to do). After the reading step the expected times of all steps, also of the finished one, are worked out from the decoded length. (3) AudioSamples also holds the length the file claims (reader.TotalTime in Read). When the decoded length is shorter by more than 3 seconds and more than 5 percent, the result page shows one line above the tempo, like LeftOutNotice, with both times written by AudioChoice.LengthText: 'Only 2:00 of sound could be read, although the file says 5:01. If the recording is longer than that, it was probably not downloaded or copied completely: bring it in again.' The words with If are needed: a file cut on purpose with an old head, or an MP3 whose length was only guessed, is whole. The padding of MP3 and M4A is about a tenth of a second and never reaches 3 seconds. The result record gets a new field for it, so build it together with R6-VG12-003 and R6-G11-001 and raise AudioContract.Version once. Tests: DecodeToMono takes an ISampleProvider and is internal, so a made source can claim any length: 11 minutes of sound with a claimed 0, 1 or 11 minutes are refused with TooLong; 2 seconds of sound with a claimed 30 minutes are read. The line comes for 120 of 301 seconds and not for 300.9 of 301, 58 of 60 and a claimed 0. A WAV cut in the middle gives the line or the sentence for a damaged file, never a silent result. The existing test with 601 seconds expects TooLong after the reading step has started and before it is done.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-U08-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.AudioAddon/AudioFile.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioProgress.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SoundLength.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Audio/AudioFileTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R13-U08-001 (low, functional): A sound file says in its head how long it is, or Windows guesses it from the first moments. That number can be wrong: MP3s with changing quality and no length mark, recordings of a radio stream, files cut with a simple cutter. (1) Too long: a song of 5 minutes is refused with 'This sound file is longer than 10 minutes. Cut it into parts and run each.' The user cuts it, and when the cutter keeps the old head the same sentence comes again. (2) Cut off: a file that is still being downloaded or copied, or whose download broke off, says 5:01 but holds only 2:00. The page shows 5:01, finds the notes of two minutes and calls the song ready to check. Nothing says that three minutes are missing. (3) Too short or missing: the 10-minute rule does not hold, an hour of sound is worked through, and the page says 'A few seconds left' all the time. Fix: Let the decoding decide. (1) DecodeToMono counts the frames it has decoded and throws InvalidDataException(AudioFailures.TooLong) as soon as they are more than 600.5 seconds at the rate of the file; Run no longer refuses by AudioFile.ReadSeconds, for all four kinds. The limit of AU-0244 and its sentence stay; only the place settled in AU-0246 (before reading) changes, note that in the decision list. A file of three hours then costs no more than one of ten minutes: at most about 8 seconds and 200 MB for a moment (44.1 or 48 kHz), because reading stops there. (2) Time left: when the claimed length is 0 or over ten minutes, StepRunner reports TimeLeft null until the reading step is done (AudioProgress shows no text and 0 percent for null, as it is made to do). After the reading step the expected times of all steps, also of the finished one, are worked out from the decoded length. (3) AudioSamples also holds the length the file claims (reader.TotalTime in Read). When the decoded length is shorter by more than 3 seconds and more than 5 percent, the result page shows one line above the tempo, like LeftOutNotice, with both times written by AudioChoice.LengthText: 'Only 2:00 of sound could be read, although the file says 5:01. If the recording is longer than that, it was probably not downloaded or copied completely: bring it in again.' The words with If are needed: a file cut on purpose with an old head, or an MP3 whose length was only guessed, is whole. The padding of MP3 and M4A is about a tenth of a second and never reaches 3 seconds. The result record gets a new field for it, so build it together with R6-VG12-003 and R6-G11-001 and raise AudioContract.Version once. Tests: DecodeToMono takes an ISampleProvider and is internal, so a made source can claim any length: 11 minutes of sound with a claimed 0, 1 or 11 minutes are refused with TooLong; 2 seconds of sound with a claimed 30 minutes are read. The line comes for 120 of 301 seconds and not for 300.9 of 301, 58 of 60 and a claimed 0. A WAV cut in the middle gives the line or the sentence for a damaged file, never a silent result. The existing test with 601 seconds expects TooLong after the reading step has started and before it is done."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R13-U08-001: Let the decoding decide. (1) DecodeToMono counts the frames it has decoded and throws InvalidDataException(AudioFailures.TooLong) as soon as they are more than 600.5 seconds at the rate of the file; Run no longer refuses by AudioFile.ReadSeconds, for all four kinds. The limit of AU-0244 and its sentence stay; only the place settled in AU-0246 (before reading) changes, note that in the decision list. A file of three hours then costs no more than one of ten minutes: at most about 8 seconds and 200 MB for a moment (44.1 or 48 kHz), because reading stops there. (2) Time left: when the claimed length is 0 or over ten minutes, StepRunner reports TimeLeft null until the reading step is done (AudioProgress shows no text and 0 percent for null, as it is made to do). After the reading step the expected times of all steps, also of the finished one, are worked out from the decoded length. (3) AudioSamples also holds the length the file claims (reader.TotalTime in Read). When the decoded length is shorter by more than 3 seconds and more than 5 percent, the result page shows one line above the tempo, like LeftOutNotice, with both times written by AudioChoice.LengthText: 'Only 2:00 of sound could be read, although the file says 5:01. If the recording is longer than that, it was probably not downloaded or copied completely: bring it in again.' The words with If are needed: a file cut on purpose with an old head, or an MP3 whose length was only guessed, is whole. The padding of MP3 and M4A is about a tenth of a second and never reaches 3 seconds. The result record gets a new field for it, so build it together with R6-VG12-003 and R6-G11-001 and raise AudioContract.Version once. Tests: DecodeToMono takes an ISampleProvider and is internal, so a made source can claim any length: 11 minutes of sound with a claimed 0, 1 or 11 minutes are refused with TooLong; 2 seconds of sound with a claimed 30 minutes are read. The line comes for 120 of 301 seconds and not for 300.9 of 301, 58 of 60 and a claimed 0. A WAV cut in the middle gives the line or the sentence for a damaged file, never a silent result. The existing test with 601 seconds expects TooLong after the reading step has started and before it is done."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R13-U08-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R13-U08-001: The length in the head is used as if it were measured.",
+      "Proof R13-U08-001: src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:95-99 (Run) asks AudioFile.ReadSeconds and refuses above 600 seconds before anything is read; src/GuitarProWizard.AudioAddon/AudioFile.cs:28-33 (ReadSeconds) is reader.TotalTime, the length Windows gives, and NAudio's own notes say of the length that it 'may not be accurate'. The real length is known a moment later: src/GuitarProWizard.AudioAddon/AudioFile.cs:86-110 (DecodeToMono) reads to the end, and src/GuitarProWizard.AudioAddon/AudioFile.cs:10 (AudioSamples.Seconds) has it. The two are never held against each other: 'seconds' is used only for the limit and for the expected time of the steps (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:103-107), and audio.Seconds only for the line '120 s of sound' (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:199), which is gone with the working page. DecodeToMono has no limit of its own, so a head that says too little lets any length through. A file is called damaged only when Windows reports an error (src/GuitarProWizard.AudioAddon/AudioFile.cs:52); a reader that simply comes to the end early gives a normal result. No length (0) makes all expected times 0, so the time left is 0 (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:245-250), the bar stands at 99% (src/GuitarProWizard.Core/Audio/AudioProgress.cs:94) and the text is 'A few seconds left'. The result page (src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:82-140) has no line about it. The length on the first page comes from Windows' player (src/GuitarProWizard.App/SoundLength.cs:15) and is not compared either. The app knows the endings of unfinished downloads (src/GuitarProWizard.Core/Watching/FolderWatcher.cs:16), but only for the watch folder. tests/GuitarProWizard.Tests/Audio/AudioFileTests.cs:128 tries only a WAV with a right head. Example with song 1092 (5:01): an MP3 that begins with quiet frames of 32 kbit/s and has 192 kbit/s on average is guessed at 301 x 192 / 32 = 1,806 s, 30 minutes. Sure from the code: the head decides and is never checked. Likely: which files Windows gives a wrong length for, and that it ends quietly at a cut.",
+      "Other findings named here: R6-VG12-003 = task SS-QB6-C12-B01 (The note that high notes may be missing is shown only while the notes are looked for and is gone from the result page); R6-G11-001 = task SS-QB6-C12-B01 (A song made from a recording of chords or piano plays every note equally loud, although the loudness is worked out and was decided to be used).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R13-U08-001 no longer happens. How to see it: Take an MP3 of 5 minutes with a length mark in its head, keep only its first 40% (copy the first bytes), and choose it in the Audio area: the page shows about 5:00 and, when Windows reads it without an error, makes a song of 2 minutes. For the refusal: an MP3 with changing quality, no length mark and a quiet start. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioFileTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,324 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C06-B03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.327510444238,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C06-A08"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T02:06:44Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "4ee16ea1",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:56:55Z",
+      "updated_at": "2026-12-27T02:39:14Z",
+      "completed_at": "2026-12-27T02:39:14Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "4ee16ea1"
+  },
+  "task": {
+    "title": "Fix R7-H11-003: Repeat selected and Half/double time refuse in about half of all bars of real songs, because of a triplet or grace note somewhere later",
+    "objective": "R7-H11-003: Use the block rule of R4-U08-001 (SS-QB-C06-A08) for these two tools as well, and build it once in DisplaceCommand: a complete tuplet group moves as one piece, a grace note moves with its main note, and the change is refused only when a bar line would fall inside such a piece or the selection cuts a group. Then bars that are repeated whole move the later bars unchanged. Two points for the block: (1) its length is the sum of the written lengths of its notes times the tuplet's lower number divided by its upper number, worked out once for the whole group; the single tick numbers of alphaTab are cut to whole ticks (a 7:4 sixteenth is 137, seven of them 959 and not 960) and their sum would be refused as a length that cannot be written. (2) A grace note has the length 0, and the loop of DisplaceCommand.Layout runs only while some length remains, so without its main note it would disappear without a word. Selected tuplets of Half/double time stay refused. The sentence of R4-E08-008 is then used only for a group that would be cut. Correct docs/manual/guide.md:1061. Tests: repeat one bar with a triplet, a 7:4 group and a grace note in later bars: they arrive one bar later, unchanged; repeat one quarter so that a triplet would lie over a bar line: refused with that bar's number; Half time on a bar with a triplet two bars later; Undo; the two tests that pin the refusal change (RepeatSelectedCommandTests, HalfDoubleCommandTests).",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H11-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HalfDoubleCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/RepeatSelectedCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/HalfDoubleCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-H11-003 (medium, functional): Both tools move the music after the selection. One triplet or grace note anywhere in that music refuses the whole change, even when whole bars are repeated and the later bars only have to move as they are. In real songs this is the usual case: from 48 of 100 bars with notes there is a triplet or grace note between that bar and the end of the song. In 510 of the 1,162 songs Repeat selected is refused for this reason in more than half of the bars, in 1,046 songs in at least one. Half or double time is refused in 44 of 100 bars. The only way out would be to make the triplets of the whole rest of the song plain, which destroys it. Fix: Use the block rule of R4-U08-001 (SS-QB-C06-A08) for these two tools as well, and build it once in DisplaceCommand: a complete tuplet group moves as one piece, a grace note moves with its main note, and the change is refused only when a bar line would fall inside such a piece or the selection cuts a group. Then bars that are repeated whole move the later bars unchanged. Two points for the block: (1) its length is the sum of the written lengths of its notes times the tuplet's lower number divided by its upper number, worked out once for the whole group; the single tick numbers of alphaTab are cut to whole ticks (a 7:4 sixteenth is 137, seven of them 959 and not 960) and their sum would be refused as a length that cannot be written. (2) A grace note has the length 0, and the loop of DisplaceCommand.Layout runs only while some length remains, so without its main note it would disappear without a word. Selected tuplets of Half/double time stay refused. The sentence of R4-E08-008 is then used only for a group that would be cut. Correct docs/manual/guide.md:1061. Tests: repeat one bar with a triplet, a 7:4 group and a grace note in later bars: they arrive one bar later, unchanged; repeat one quarter so that a triplet would lie over a bar line: refused with that bar's number; Half time on a bar with a triplet two bars later; Undo; the two tests that pin the refusal change (RepeatSelectedCommandTests, HalfDoubleCommandTests)."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-H11-003: Use the block rule of R4-U08-001 (SS-QB-C06-A08) for these two tools as well, and build it once in DisplaceCommand: a complete tuplet group moves as one piece, a grace note moves with its main note, and the change is refused only when a bar line would fall inside such a piece or the selection cuts a group. Then bars that are repeated whole move the later bars unchanged. Two points for the block: (1) its length is the sum of the written lengths of its notes times the tuplet's lower number divided by its upper number, worked out once for the whole group; the single tick numbers of alphaTab are cut to whole ticks (a 7:4 sixteenth is 137, seven of them 959 and not 960) and their sum would be refused as a length that cannot be written. (2) A grace note has the length 0, and the loop of DisplaceCommand.Layout runs only while some length remains, so without its main note it would disappear without a word. Selected tuplets of Half/double time stay refused. The sentence of R4-E08-008 is then used only for a group that would be cut. Correct docs/manual/guide.md:1061. Tests: repeat one bar with a triplet, a 7:4 group and a grace note in later bars: they arrive one bar later, unchanged; repeat one quarter so that a triplet would lie over a bar line: refused with that bar's number; Half time on a bar with a triplet two bars later; Undo; the two tests that pin the refusal change (RepeatSelectedCommandTests, HalfDoubleCommandTests)."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C06-A08: this fix stands on it.",
+      "Root cause R7-H11-003: The later music is laid out again beat by beat and any beat that cannot be cut is refused, although it mostly does not have to be cut at all.",
+      "Proof R7-H11-003: src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs:77 (LastBeatOf) takes all music to the end of the song into the range, src/GuitarProWizard.Core/Editing/HalfDoubleCommand.cs:26 (LastBeatOf) all up to the next empty bar, and src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:210-219 (CheckRange) refuses the range for its first tuplet or grace note. Counted per voice and bar with notes: 380,690 of 799,299 for Repeat selected, 351,333 for Half/double time; in some of these bars of Repeat selected an empty bar (R4-E08-003) stops it first today, and the triplet will when that is repaired. tests/GuitarProWizard.Tests/Editing/RepeatSelectedCommandTests.cs:125 and tests/GuitarProWizard.Tests/Editing/HalfDoubleCommandTests.cs:71 pin the refusal and the guide names it for Repeat selected (docs/manual/guide.md:1061). R4-E08-008 therefore took the refusal as intended and changes only the words; it had no count. R4-U08-001 (task for the time signature) lets the same layout carry a complete tuplet as one block, but names only the time signature and Arrange into bars, so the two tasks pull in different directions for these tools. R4-E08-003 makes the range of Repeat selected go to the last bar in more songs, so this refusal will come even more often.",
+      "Other findings named here: R4-U08-001 = task SS-QB-C06-A08 (One triplet anywhere stops a new time signature from laying out the whole song, although the guide says only that bar stays); R4-E08-008 = task SS-QB-C05-C15 (Half/double time and Repeat selected tell you to leave a tuplet out of the selection that is not selected); R4-E08-003 = task SS-QB-C06-B34 (Repeat selected, Rhythmic displacement, Retrograde and Arrange into bars refuse everything when the second voice is missing in some bars).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-H11-003: (R8-VJ04-002; goes before the plan where the two differ) Use the exact length of a group everywhere, not only for the block: CapacityOf in DisplaceCommand, the ticks before the selection in RepeatSelectedCommand.CapacityOf, and the sums in BarsNeeded add up TupletTime.ExactDuration (0 for a grace note) and round once at the end. Tests: Half time in the bar before a full bar with a 7:4 group of sixteenths; Repeat selected on the three quarters after such a group in the same bar; the same with a 9:8 group of 1/32 notes.",
+      "R7-H11-003: (R8-U08-001) The rule also holds for Rhythmic displacement and Close gaps, which have their own Spans. Form the blocks once in DisplaceCommand, before Spans, with the shared rule for a complete group of SS-QB-C05-B11 (R2-B03-007), and let every subclass get blocks instead of single beats; lengths are the exact ones (TupletTime.ExactDuration), also in both Spans. A complete group moves as one block, a grace note goes with the start of its main note. At a bar line, at the wrap and at the cut edge: a whole group goes over the edge as a whole; with Cut off a group that lies wholly past the edge goes, and a grace note goes when the start of its main note goes. An edge exactly in the middle of a group writes two groups of half the note value (an eighth triplet becomes eighth and sixteenth, then sixteenth and eighth); the two parts of the middle note are tied over a bar line and struck again at the wrap, as plain notes are today, and Cut off keeps only the half inside. Without this only 270 of the 1,046 songs with triplets or grace notes could be moved later by an eighth, with it 584; by a quarter it is 538 and 844. An edge at any other place in a group is refused, naming the track and the bar. A selection that begins or ends inside a group, or between a grace note and its main note, is refused with the advice to select the whole triplet; the advice to leave it out of the selection goes, because the tools need every beat of the range. Close gaps closes only plain rests between blocks; a rest inside a group stays. Change DisplaceCommandTests.cs lines 126 and 127 and the guide (docs/manual/guide.md:998 and the text on Close gaps at :1028). Tests: an eighth triplet later and earlier by a quarter and by an eighth, inside a bar, over a bar line, round the wrap and with Cut off; a septuplet; a grace note on the first beat of the range; two tracks of which one has triplets; Close gaps with a rest before a triplet and a rest inside one; every bar keeps its length and Undo gives the same bytes.",
+      "R7-H11-003: (R12-N20-006; goes before the plan where the two differ) In place of the sentence that begins with An edge exactly in the middle of a group writes two groups: Only Rhythmic displacement and Close gaps may write a group as two when an edge or a bar line lies exactly in its middle: two groups of half the note value, the two parts of the middle note tied over a bar line and struck again at the wrap. Make this a property of DisplaceCommand that is off, and switch it on for these two tools. Repeat selected, Half/double time, Arrange into bars and a new time signature refuse a group that would lie over a bar line, wherever the line falls in it, and name the track and the bar, as settled for R4-U08-001. The tests of SS-QB-C06-A08 stay as they are. When the change passes about 300 lines, commit Repeat selected and Half/double time first, then the other two tools.",
+      "R7-H11-003: (R15-S28-001; goes before the plan where the two differ) The blocks are there already in DisplaceCommand from SS-QB-C06-A08, switched off for these tools. Switch them on here for Repeat selected, Half/double time, Rhythmic displacement and Close gaps, tool by tool, and change the tests that pin the refusal; do not write the blocks a second time. Lengthen into gaps stays switched off, as the guide says, and LengthenIntoGapsCommandTests stays as it is."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R7-H11-003 no longer happens. How to see it: Open a song that has a triplet in a later bar of the track, select a whole bar without one and use Repeat selected with one copy. It is refused with 'A tuplet in bar N cannot be repeated…', where N is far behind the selection. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RepeatSelectedCommandTests|FullyQualifiedName~HalfDoubleCommandTests|FullyQualifiedName~DisplaceCommandTests|FullyQualifiedName~LengthenIntoGapsCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

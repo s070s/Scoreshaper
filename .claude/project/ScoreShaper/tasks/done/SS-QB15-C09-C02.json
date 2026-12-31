@@ -1,0 +1,309 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C09-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1660813804285,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C09-B18"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:50:52Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "736fb7e1",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:29Z",
+      "updated_at": "2026-12-27T18:07:45Z",
+      "completed_at": "2026-12-27T18:07:45Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "736fb7e1"
+  },
+  "task": {
+    "title": "Fix R15-U04-002: 'Bars per line' changes only one of the four line settings in a Guitar Pro file, so a page with one instrument keeps its old lines in Guitar P…",
+    "objective": "R15-U04-002: When a number is chosen, BarsPerLineCommand also sets DefaultSystemsLayout of every track to it and empties the SystemsLayout lists of the song and of every track; Undo gives all of them back. Auto sets the numbers of the song and of the tracks to BarsPerLineChoice.ReaderDefault, as it does for the song today, and does not touch the lists. Songs in which nobody chose a number are not touched, so the lines that the maker of a file set by hand stay. Build it after R2-U03-002 and R3-D15-004, which change the same class. No look into Guitar Pro is needed for it. Tests in tests/GuitarProWizard.Tests/Editing/Stage3/Stage3BarsPerLineTests.cs: a song with line lists and 3 for its tracks, set to 5, has after a save and reopening 5 for the song and for every track and no lists; Undo gives the same saved content as before; an untouched song keeps its lists.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-U04-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarsPerLineTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3BarsPerLineTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-U04-002 (low, functional): An editor sets Bars per line to 4 or 5 so that all songs look the same, and hands in the Guitar Pro files. The guide says that a Guitar Pro file keeps the number. The file has four such settings: a number for the full score, a number for each instrument, and for both a list that says how many bars single lines hold. The program changes only the first. A page that shows one instrument follows the instrument's own number, so it should look as before in Guitar Pro; and in the full score the lines named in the list keep their old number. In ScoreShaper itself everything looks right, so nobody notices. All 201 .gp songs of the folder have a number of their own for the instruments (3 in 199 of them) with a line list in 199, and 184 have a list for the full score. For old songs (.gp3 to .gp5) the number of the instruments is always written as 3. Fix: When a number is chosen, BarsPerLineCommand also sets DefaultSystemsLayout of every track to it and empties the SystemsLayout lists of the song and of every track; Undo gives all of them back. Auto sets the numbers of the song and of the tracks to BarsPerLineChoice.ReaderDefault, as it does for the song today, and does not touch the lists. Songs in which nobody chose a number are not touched, so the lines that the maker of a file set by hand stay. Build it after R2-U03-002 and R3-D15-004, which change the same class. No look into Guitar Pro is needed for it. Tests in tests/GuitarProWizard.Tests/Editing/Stage3/Stage3BarsPerLineTests.cs: a song with line lists and 3 for its tracks, set to 5, has after a save and reopening 5 for the song and for every track and no lists; Undo gives the same saved content as before; an untouched song keeps its lists."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-U04-002: When a number is chosen, BarsPerLineCommand also sets DefaultSystemsLayout of every track to it and empties the SystemsLayout lists of the song and of every track; Undo gives all of them back. Auto sets the numbers of the song and of the tracks to BarsPerLineChoice.ReaderDefault, as it does for the song today, and does not touch the lists. Songs in which nobody chose a number are not touched, so the lines that the maker of a file set by hand stay. Build it after R2-U03-002 and R3-D15-004, which change the same class. No look into Guitar Pro is needed for it. Tests in tests/GuitarProWizard.Tests/Editing/Stage3/Stage3BarsPerLineTests.cs: a song with line lists and 3 for its tracks, set to 5, has after a save and reopening 5 for the song and for every track and no lists; Undo gives the same saved content as before; an untouched song keeps its lists."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C09-B18: this fix stands on it.",
+      "R15-U04-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R15-U04-002: The command was checked only with a new song that is saved and read back by ScoreShaper, which looks at the number of the full score alone.",
+      "Proof R15-U04-002: src/GuitarProWizard.Core/Editing/BarsPerLineTool.cs:30 (BarsPerLineCommand.Apply) sets only Score.DefaultSystemsLayout. The Guitar Pro writer of alphaTab (AlphaTab.Exporter, GpifWriter.cs:899-900 and :994-995) writes four values: ScoreSystemsDefaultLayout and ScoreSystemsLayout of the song, SystemsDefautLayout and SystemsLayout of each track; the last three go out unchanged. A track has 3 when nothing was read (AlphaTab.Model, Track.cs:63). What they mean stands in AlphaTab.Model, ModelUtils.cs:955 (GetSystemLayout): with one shown track the values of the track count, else those of the song, and the default number counts only for lines that the list does not name. docs/manual/guide.md:678: 'A Guitar Pro file keeps the number.' R2-U03-002 and R3-D15-004 are about the mark for a chosen number, R11-M14-002 about files made by a run; none of them changes the instruments' numbers in the Editor's command. How Guitar Pro 8 follows these values was not tried.",
+      "Other findings named here: R2-U03-002 = task SS-QB-C09-B18 (3 bars per line is forgotten when the song is saved and opened again); R3-D15-004 = task SS-QB-C09-B18 (Songs from Guitar Pro 7 and 8 always count as 'four bars per line chosen', so Auto and the Printed sheets setting are ignored for them); R11-M14-002 = task SS-QB11-C02-C02 (Guitar Pro files made by a run forget the song's bars per line and its choice of title lines).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R15-U04-002 no longer happens. How to see it: Open a .gp song, View > Bars per line… > 5, save it. Open the file in Guitar Pro with one track shown: the lines should still hold the old number of bars. In the file itself (score.gpif) ScoreSystemsDefaultLayout is 5, while SystemsDefautLayout of every track is still 3 and the lists are the old ones. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3BarsPerLineTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

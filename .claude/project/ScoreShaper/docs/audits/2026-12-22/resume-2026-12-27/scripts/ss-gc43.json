@@ -1,0 +1,27 @@
+{
+  "lane": "c",
+  "message": "New notes of the piano roll take the loudness of the last note you touched, cut chord and section names end in an ellipsis, another track chosen in the roll keeps the place on screen, a screen reader hears the entered note, rests are grouped by the beats, note names follow the key, a typed grid tuplet is judged at Enter, capital letters in saved names count",
+  "done": ["SS-QB12-C15-C01", "SS-QB15-C11-C01", "SS-QB18-C13-C04", "SS-QB11-C13-C03", "SS-QB9-C09-C05", "SS-QB15-C05-C02", "SS-QB10-C09-C05", "SS-QB15-C14-C01", "SS-QB13-C03-C01", "SS-QB9-C08-C04"],
+  "reopen": {},
+  "changelog": {
+    "Piano roll": [
+      "A new note takes the loudness of the last note you clicked, drew, moved or changed in the velocity lane; before that, the loudness of a note at the same place or of the note before it.",
+      "Chord and section names without room on the ruler end in an ellipsis, and pointing at the ruler names the section and the chord there.",
+      "A click on a faint note, or on a track in the list, keeps the time and the zoom; the view no longer jumps to the cursor.",
+      "A track without notes opens at the cursor's bar, not at the start of the song.",
+      "A tuplet typed for the grid is taken at Enter or when you leave the box, and the status line says why a ratio cannot be used.",
+      "Note names follow the key: Bb in F major, not A#."
+    ],
+    "Editing": [
+      "The rests that stay after a short note are grouped by the beats: an eighth in an empty 4/4 bar leaves an eighth, a quarter and a half rest.",
+      "A screen reader hears the note or rest you entered before the new place of the cursor.",
+      "The undo step and the messages of Set pitch name the note as the key spells it.",
+      "The red number of a bar with empty space and the amber vibrato line are easier to see on dark and light sheets."
+    ],
+    "Windows": [
+      "Saving an own scale, tuning, bend preset, kit, keyswitch map or drum change list again with other capital letters keeps the new spelling, and a scale renamed that way stays chosen."
+    ]
+  },
+  "note": "LIVE: faint note and list click in the roll at bar 40 (one track with keys to another, to a drum track and back; split view: the score must not pull the roll away); tuplet box: type 15:8, 3:4, 5/4, 9:8, Enter, Tab away, arrow keys in the closed box; Narrator while typing letters, Enter, Rest, a chord on the MIDI keyboard and step entry in the roll (spoken once); red bar number and amber vibrato line on both sheets; zoomed out ruler with C#m7 names. SUITE: how many expectations about rests the full suite still holds.",
+  "handoffs": "ScoreShaper: loudness of new roll notes, ruler names, track change in the roll, spoken entries, grouped rests, note names by key done"
+}

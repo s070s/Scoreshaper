@@ -1,0 +1,333 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB9-C09-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.900306388286,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C02-A01",
+      "SS-QB-C02-A02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T16:05:34Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "8a7137f2",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T09:40:51Z",
+      "updated_at": "2026-12-24T16:30:54Z",
+      "completed_at": "2026-12-24T16:30:54Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "8a7137f2"
+  },
+  "task": {
+    "title": "Fix R9-U02-001: Riff library: after a song was corrected in the Editor, its riffs with the wrong tuning or track names stay, and the corrected ones are never w…",
+    "objective": "R9-U02-001: Do it in SS-QB-C02-A02 (R1-C02-002), after its own rule. An entry does not hold back a part of a song when it belongs to that song in an older state: (a) the same path, but a track name that the song no longer has (all its tracks looked at, also those not chosen; only with one file set for each track), or (b) a song file that is no longer in the songs folder and has the same path and name with another ending of a song file. For every other song such an entry still counts. Take path and track from the description that is already stored and do not change the four columns (as R2-B09-001 asks); one shared helper for SamePartElsewhere and LibraryChecks.MarkSamePartsAcrossSongs, else the second one deletes what the first let through. In Save the part that was written takes the place of the old entry. What follows: with the same track name the file names are the old ones, so Skip says 'The files already exist' with the button 'Run again and replace', and Overwrite replaces them; with a new track name the riffs are written under the new name and the notice about old files (R1-U02-003) names the old ones. Entries of songs that are gone without such a successor stay as they are, so a song that was only moved to a subfolder or taken away gives no second copy of its riffs. For a song file that got another name in Windows no rule can be sure: when all riffs of a song belong to songs that are no longer in the songs folder, the notice 'added no new music' says in addition 'If it is one of these songs under a new name and you want its riffs again, delete their files in the save folder and press Process.' No special rule for the watch folder while the old file is still there. Tests in AcrossSongsTests: Song.gp5 replaced by Song.gp with another tuning and the same frets: with Skip the notice about existing files comes, with Overwrite every riff file has the new tuning and the index names Song.gp; a .gp song with a renamed track: every riff has a file with the new name; another song with the same riff is still left out in both cases; a song moved to a subfolder writes nothing new; Song.gp beside Song.gp5: nothing changes against today; the same with Which repeats = Last.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-U02-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSaving.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartRegister.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Tracks/OutputFileGroups.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Duplicates/AcrossSongsTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R9-U02-001 (medium, functional): The Editor saves only .gp files, so a corrected .gp3, .gp4, .gp5 or .gpx song is always a new file. The user corrects the tuning, the strings or the track names of such a song, saves it, deletes the bad file and makes the riff library again. Every corrected riff is left out with 'Same music as Fates Warning - One.gp3 …', a song that no longer exists, because the preset takes a riff in another key as the same riff. The library keeps the riffs with the wrong tuning, frets and names. 'Run again and replace' is not offered, and choosing Overwrite does not help. The same happens to a .gp song that keeps its file, as soon as a track got another name: its riffs are then left out as the same music as its own old track name. The only ways out are to delete all results or to find and delete the riff files of that song by hand. In the folder of 1,162 songs 961 are of the old kinds. Fix: Do it in SS-QB-C02-A02 (R1-C02-002), after its own rule. An entry does not hold back a part of a song when it belongs to that song in an older state: (a) the same path, but a track name that the song no longer has (all its tracks looked at, also those not chosen; only with one file set for each track), or (b) a song file that is no longer in the songs folder and has the same path and name with another ending of a song file. For every other song such an entry still counts. Take path and track from the description that is already stored and do not change the four columns (as R2-B09-001 asks); one shared helper for SamePartElsewhere and LibraryChecks.MarkSamePartsAcrossSongs, else the second one deletes what the first let through. In Save the part that was written takes the place of the old entry. What follows: with the same track name the file names are the old ones, so Skip says 'The files already exist' with the button 'Run again and replace', and Overwrite replaces them; with a new track name the riffs are written under the new name and the notice about old files (R1-U02-003) names the old ones. Entries of songs that are gone without such a successor stay as they are, so a song that was only moved to a subfolder or taken away gives no second copy of its riffs. For a song file that got another name in Windows no rule can be sure: when all riffs of a song belong to songs that are no longer in the songs folder, the notice 'added no new music' says in addition 'If it is one of these songs under a new name and you want its riffs again, delete their files in the save folder and press Process.' No special rule for the watch folder while the old file is still there. Tests in AcrossSongsTests: Song.gp5 replaced by Song.gp with another tuning and the same frets: with Skip the notice about existing files comes, with Overwrite every riff file has the new tuning and the index names Song.gp; a .gp song with a renamed track: every riff has a file with the new name; another song with the same riff is still left out in both cases; a song moved to a subfolder writes nothing new; Song.gp beside Song.gp5: nothing changes against today; the same with Which repeats = Last."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R9-U02-001: Do it in SS-QB-C02-A02 (R1-C02-002), after its own rule. An entry does not hold back a part of a song when it belongs to that song in an older state: (a) the same path, but a track name that the song no longer has (all its tracks looked at, also those not chosen; only with one file set for each track), or (b) a song file that is no longer in the songs folder and has the same path and name with another ending of a song file. For every other song such an entry still counts. Take path and track from the description that is already stored and do not change the four columns (as R2-B09-001 asks); one shared helper for SamePartElsewhere and LibraryChecks.MarkSamePartsAcrossSongs, else the second one deletes what the first let through. In Save the part that was written takes the place of the old entry. What follows: with the same track name the file names are the old ones, so Skip says 'The files already exist' with the button 'Run again and replace', and Overwrite replaces them; with a new track name the riffs are written under the new name and the notice about old files (R1-U02-003) names the old ones. Entries of songs that are gone without such a successor stay as they are, so a song that was only moved to a subfolder or taken away gives no second copy of its riffs. For a song file that got another name in Windows no rule can be sure: when all riffs of a song belong to songs that are no longer in the songs folder, the notice 'added no new music' says in addition 'If it is one of these songs under a new name and you want its riffs again, delete their files in the save folder and press Process.' No special rule for the watch folder while the old file is still there. Tests in AcrossSongsTests: Song.gp5 replaced by Song.gp with another tuning and the same frets: with Skip the notice about existing files comes, with Overwrite every riff file has the new tuning and the index names Song.gp; a .gp song with a renamed track: every riff has a file with the new name; another song with the same riff is still left out in both cases; a song moved to a subfolder writes nothing new; Song.gp beside Song.gp5: nothing changes against today; the same with Which repeats = Last."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C02-A01, SS-QB-C02-A02: this fix stands on it.",
+      "Root cause R9-U02-001: The list of saved riffs remembers for each riff the first song and track that had it, for ever, and compares them as one text. It does not see that the owner is this same song, corrected.",
+      "Proof R9-U02-001: src/GuitarProWizard.Core/Editing/EditorSaving.cs:37 (StepFor) sends every file that is not .gp or .mid to a new file name. src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs:25 (MusicKey) counts pitches from the lowest note when Match transposed is on and holds no strings, frets or names; the preset switches that on (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:275-293, SetOneBarRiffs). src/GuitarProWizard.Core/Batch/PartRegister.cs:44 (Load) keeps an entry as long as its riff file exists. src/GuitarProWizard.Core/Batch/PartRegister.cs:67 (EarlierRunOwner) lets a part pass only when the whole description is the same, and that is path of the song, track name and part number (src/GuitarProWizard.Core/Batch/PartRegister.cs:37; the group is the track name, src/GuitarProWizard.Core/Tracks/OutputFileGroups.cs:42). So 'Fates Warning - One.gp' is another owner than 'Fates Warning - One.gp3', and 'Song.gp · Guitar 1 Part 1' another one than 'Song.gp · guit1 Part 1'. src/GuitarProWizard.Core/Batch/SongProcessor.cs:571-580 then skips the part before its file name and 'If file exists' are looked at. The button comes only for the reason 'The files already exist' (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:522-529); the user reads '1 song added no new music' (:532-538). The check after the run asks the same question (src/GuitarProWizard.Core/Batch/LibraryChecks.cs:222). Counted again from the bytes: 'Fates Warning - One.gp3' has 126 bars, 118 with notes, 14 different riffs, all of one track in Eb standard; with every string one half step higher the 14 keys are the same. The repair of R1-C02-002 (SS-QB-C02-A02) makes an entry invalid only when its own file is written over with other music, which never happens here. tests/GuitarProWizard.Tests/Duplicates/AcrossSongsTests.cs has no run after a song was replaced or a track renamed.",
+      "Other findings named here: R2-B09-001 = task SS-QB-C15-B08 ('Also across songs' also leaves out repeated parts inside one song, although the page says they stay in); R1-C02-002 = task SS-QB-C02-A02 (Riff library: after a song was changed, a riff can disappear for good while the report says it is saved).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R9-U02-001 no longer happens. How to see it: Folder with 'Fates Warning - One.gp3'. Preset '1-bar riffs from all songs, repeats left out', Process: 14 riffs. Open the song in the Editor, set the tuning to Standard and keep the frets, Save as 'Fates Warning - One.gp', delete the .gp3 file, choose Overwrite and process again. All parts are Skipped with 'Same music as Fates Warning - One.gp3 …', and the files still hold the Eb tuning. Second way: a .gp song, process, rename its track in the Editor, save, process again: all riffs are Skipped with the old track name. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AcrossSongsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

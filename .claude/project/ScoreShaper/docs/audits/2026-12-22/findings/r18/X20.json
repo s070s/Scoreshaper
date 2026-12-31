@@ -1,0 +1,39 @@
+{
+  "id": "X20",
+  "round": "r18",
+  "checked": [
+    "List made with a script: 63 tasks of rounds 1 to 16 whose guidance got words since the end of round 16. No task of round 16 was left unread by a lane of round 17 (W24 read all tasks of round 16, W25 all tasks with words of rounds 15 and 16).",
+    "All 63 tasks read whole (requirements, guidance, files, acceptance, test filter), with the code of today beside the places the added words name.",
+    "Build order of every task named in the added words compared with the words 'is there already' and 'a later task' (script). Two loose words, no change of the plan needed: SS-QB15-C15-C01 calls R17-W18-001 a later task although it is built before, and SS-QB16-C05-B06 names the rule of R3-D04-007 without saying that it is built later.",
+    "Names of classes and methods in the added words looked up in src and tests (script): all exist, are file names, or are made by an earlier task.",
+    "Test classes named in the added words are all in the test filter of their task (script).",
+    "Octave rules for the string letters of a text tab (SS-QB-C01-B08 with SS-QB10-C01-B02): run as a script over all 33 tunings named there, all come back right.",
+    "Section letter and name together (SS-QB-C04-B19): 408 sections in the songs have both, in none does the name begin with the letter, so nothing is said twice.",
+    "Legato slides and held notes that lead into the start of a repeat or into a later ending counted in 1,162 songs (script)."
+  ],
+  "already_known": [
+    "R17-W01-004, R7-H15-007, R6-G05-001 and R17-W02-001 are the plans that finding R18-X20-001 corrects; it is not in them, nor in rounds 1 to 17, nor in the files of round 18.",
+    "The bend marks after Undo of the bar commands are in R18-X19-002."
+  ],
+  "not_checked": [
+    "SS-QB-LIVE (its acceptance changed, no added guidance; it belongs to X21).",
+    "Words that will come from findings of round 18.",
+    "Nothing was built or listened to; the sound was followed in the code of alphaTab 1.8.4 and in the plans."
+  ],
+  "findings": [
+    {
+      "id": "R18-X20-001",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned repair of held notes at a repeat: the note that is now struck in the second round would sound at a wrong pitch when it is the end of a legato slide and has vibrato or slides on, or when it is the held end of a bent note",
+      "problem": "This is about R7-H15-007 (a note held into the first bar of a repeat is silent when the music comes there from somewhere else), with the words of R17-W01-004 about legato slides. Its plan strikes such a note anew in the second round, but says nothing about the pitch wheel. In the first round the end of a legato slide is still the first note, moved up or down by the wheel. An earlier planned repair, R6-G05-001, therefore adds the distance of the slide to all wheel values of the second note, in every round. In the second round the note is now struck with its own pitch, and the distance comes on top. Example: 5 slides to 7 with vibrato, and the 7 is the first note of a repeat. The first time you hear 7, the second time 9. With a held bent note it is the other way round: it is struck without its bend and sounds too low. It is rare: in the 1,162 songs three legato slides lead into such a place, none of them with vibrato or a further slide, and one held note there still has its bend. But everybody can write it in the Editor, and the tests of the plan look only for the struck note, not for its pitch.",
+      "proof": "Plans: R7-H15-007 is SS-QB7-C04-C02 (order 1228.995). R6-G05-001 is SS-QB6-C04-A01 (order 1227.716, built before): 'add distance x 512 to the wheel events the target itself makes (also those of its tied pieces) and put one event with that value at its start', in a handler around the one of alphaTab, 'it also makes repeats right without a search', so in every round. Both steps work on the events of src/GuitarProWizard.Core/Export/ScoreWriters.cs:142 (MidiWriter.Draft). alphaTab 1.8.4, MidiFileGenerator.cs, _generateNote: the wheel value at the start of a note is -1 (no event) for a tied note and for the target of a legato slide, and AddNote is left out for both, in every round; _generateVibrato and _generateSlide count from the middle of the wheel. Worked through with fret 5 = 62 and fret 7 = 64: first round, 62 is sounding, the wheel moves around 8192 + 1024 = 9216, heard 64. Second round after both plans: note-on 64, wheel around 9216, heard 66, two semitones too high. A run 5, 7, 9 with the 7 on the first beat of the repeat: the distance of the 9 is counted from the 5 (four semitones), but in the second round the 7 is the struck note, so the 9 sounds as 11. A plain target or a plain tied note gets no wheel event at all and takes over the value at which the round before ended. Held bent note: 'Arch Enemy - Nemesis (ver 3 by Mx159Guitar).gp5', Lead: the note held into bar 107 is bent by three semitones in the bar before, the held part has no bend of its own; struck anew it sounds three semitones too low. Counted with a script: 3 legato slides into the first bar of a repeat or a later ending ('Emmure - Demons With Ryu.gp5', two tracks, bar 7 to 8; 'Symphony X - Church Of The Machine.gp4', Lead Guitar, bar 87 to 88), 150 tied notes, one of them from a bend that is not back at zero. R17-W02-001 (SS-QB17-C01-B02, order 1228.532) gives the height to a held note whose tie is cut in the score; here no tie is cut, the note is struck only in the MIDI events, so it does not help.",
+      "how_to_see": "Only after the repairs: bar 1 a whole note on fret 5 with a legato slide, bar 2 a whole note on fret 7 on the same string with vibrato, repeat from bar 2 to bar 2, Play: the second time the note sounds two frets too high.",
+      "root_cause": "Two plans change the same note in the same round: one counts the wheel from the first note of the slide, the other strikes the second note with its own pitch, and neither names the other.",
+      "fix": "ADD TO SS-QB7-C04-C02 (R7-H15-007): 'A note that is struck here counts the pitch wheel from its own pitch. SS-QB6-C04-A01 (R6-G05-001) is there already and adds, for the target of a legato slide and its tied pieces, the distance to the first note to every wheel value in every round. In a round in which this rule strikes the target, that distance is 0, and the distance of the further targets of the same run of legato slides counts from the struck note. Every struck note also gets one wheel event at its start, before its note-on and on its own channel: its own first bend or whammy bar value when it has one, the middle (8192) for a plain note, and for the held part of a note with a bend or a whammy bar move the height at which it was held, worked out by the helper of SS-QB17-C01-B02 (R17-W02-001). Tests in ScoreWritersTests, bar 2 repeated: fret 5 with a legato slide to fret 7 with vibrato: the wheel moves around 9216 in the first round and around 8192 in the second; 5, 7 and 9 with two legato slides, the 7 on the first beat of bar 2: in the second round the 9 has the value 9216 and not 10240; a note bent by a whole tone in bar 1 and held into bar 2: the second round strikes it with the wheel at 9216; a plain tied note after a round that ends with a bend starts at 8192.'",
+      "open_task": null
+    }
+  ]
+}

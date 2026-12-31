@@ -1,0 +1,58 @@
+{
+  "id": "P17",
+  "round": "r13",
+  "checked": [
+    "All 51 files of the lane, first line to last: AboutWindow, AudioExportWindow, ChordBoxWindow, EditTiming, ExportWindow, KitMapWindow, MyScalesWindow, PartsWindow, PresetNameWindow, ScaleFinderWindow, ShortcutsWindow, TempoChangesWindow, ToolDialog (with Graph), TuningWindow, MainViewModel.Preview, MidiInputViewModel, PianoRollViewModel.KeysAndScales, SettingsPages, SettingsViewModel.More, WindowPlacementKeeper, BasicPitchInput, Pyin, AddonLocator, TunerPitch, RunSizeGuard, ChangeDurationTool, DisplaceTool, EditorKeyBindings, Euclid, PlacedNote, RollCurvePointCommand, RollFollow, RollModel, RollOperations.Snap, RollPedalPainter, RollSelectionPainter, RandomRhythm, RollBendLimits, RollCurveTools, RollSongViews, SlideTool, ToolSearch, MidiSong, NotePreview, ChordVoicings, KeyNames, ScaleCatalog, BackingWaveform, PartPlan, SplitBoundaries.",
+    "Their callers and partners, among them the window states, KitStore, EditorExport, AudioExportJob, EditorFileActions, SongFiles, RecentSongs, SongParts, RollSync, RollNote, RollKeyGuess, RollChangeCommand, Selection and alphaTab's Note.NextNoteOnSameLine.",
+    "Worked through with numbers and found right: Pyin against librosa, the frames of BasicPitchInput, BackingWaveform, SplitBoundaries, the tempo clock, Euclid, RandomRhythm, WindowPlacementKeeper, KeyNames, the order of ToolSearch, SlideTool, DisplaceTool, ChangeDurationTool, RollFollow and the painters.",
+    "Two notes with the same address in one beat (Selection.NoteKey): counted in the song cache, none on keyboard tracks (10 songs have such tracks) and 5 beats in 2 songs on stringed tracks, so nothing to report.",
+    "Can the time selection of the piano roll be empty and still be called chosen in the Likeliest keys list: no place was found that sets an empty one."
+  ],
+  "already_known": [
+    "R1-C14-001",
+    "R1-C14-005",
+    "R4-E11-009",
+    "R1-C09-017",
+    "R2-B13-008",
+    "R1-U08-010",
+    "R4-E22-001",
+    "R13-P05-001",
+    "R11-M09-004",
+    "R9-K03-003",
+    "R1-C12-014",
+    "R1-C04-011"
+  ],
+  "not_checked": [
+    "Nothing was started, so R13-P17-002 (the Kit map sentence that vanishes) was followed in the code only and needs one look in the app.",
+    "The Tuner with sounds above 1200 Hz or below 30 Hz was only read, not measured.",
+    "An audio export that leaves out tracks without notes was read only; whether the person needs a word about it was not judged."
+  ],
+  "findings": [
+    {
+      "id": "R13-P17-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Changing only capital letters in a song's file name makes the Editor forget which view the song was last edited in",
+      "problem": "The Editor remembers for every song whether you last worked in the score, the piano roll or the split view, and a renamed song is meant to keep that. When the new name differs from the old one only in capital letters, such as 'riff' to 'Riff', the memory is deleted instead. The next time you open the song it comes up in whatever view is on at that moment, and that view is then remembered for it.",
+      "proof": "src/GuitarProWizard.Core/Editing/RollSongViews.cs:43-53 (Rename): line 45 finds the entry of the old path, line 51 removes every entry that IsSame as the new path, and line 52 writes the new path into the found entry. IsSame (lines 55-56) ignores capitals, so for C:\\s\\riff.gp and C:\\s\\Riff.gp line 51 removes the found entry itself, and line 52 changes an object that is no longer in the list. Worked through: SongViews = [riff.gp: Roll]; after Rename the list is empty; ViewOf(Riff.gp) gives null. Such a rename is allowed and really done: src/GuitarProWizard.Core/Editing/EditorFileActions.cs:62 (Rename) stops only when the two paths are equal with their capitals, and treats a path that differs in capitals as the same song, not as one to replace; src/GuitarProWizard.Core/Editing/SongFiles.cs:166 (Move) moves the file. src/GuitarProWizard.Core/Editing/EditorFileActions.cs:154 (UpdateLists) then calls RollSongViews.Rename. The sister rule for the Recent and Pinned lists has the missing condition: src/GuitarProWizard.Core/Editing/RecentSongs.cs:35 (Rename) removes only entries that are the new path and not the old one. After that src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:64 (ApplyRememberedView) finds no memory at the next opening and remembers the view that is on. The promise: docs/manual/guide.md:1621. tests/GuitarProWizard.Tests/Editing/EditorFileActionsTests.cs:188 renames to another name only. R13-P09-002 is about saving under a new name and does not touch this method.",
+      "how_to_see": "Open riff.gp and press F3 for the piano roll. Open another song and go back to the score. In the files panel right-click riff and rename it to Riff. Open Riff: it comes up in the score, not in the piano roll.",
+      "root_cause": "The step that clears an old memory under the new name does not leave out the entry that is being renamed.",
+      "fix": "In RollSongViews.Rename remove only the other entries: editor.SongViews.RemoveAll(entry => entry != remembered && IsSame(entry.Path, newPath)). Test in EditorFileActionsTests: remember Split for riff.gp, rename to Riff.gp, ViewOf the new path is still Split and the list holds one entry with the new spelling."
+    },
+    {
+      "id": "R13-P17-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Kit map: after you typed in the list, 'Give the kit a name' is wiped at once, so Save seems to do nothing",
+      "problem": "In the Kit map window you change a drum in the list, for example its name, and then press the save button without having typed a name for the kit, or with a name that is too long. The kit is not saved, and the sentence that says why is overwritten in the same moment by an empty line. It looks as if the button did nothing, or as if the kit was saved.",
+      "proof": "src/GuitarProWizard.App/KitMapWindow.xaml.cs:103-115 (OnSaveClick): line 105 calls KitGrid.CommitEdit while the cell is still being edited, which raises OnCellEditEnding (lines 55-61); that one does not show the kit now but puts ShowKit in the queue of the window (Dispatcher.BeginInvoke, line 59). OnSaveClick goes on, KitMapWindowState.SaveAs is refused, and line 113 writes the sentence. When OnSaveClick is over, the queued ShowKit runs and line 65 sets ProblemText.Text = state.Show(). src/GuitarProWizard.Core/Editing/KitMapWindowState.cs:156 (Show) gives an empty text when the rows are fine, because it knows nothing of the save. The refusal comes from src/GuitarProWizard.Core/Editing/KitStore.cs:47 (Save): 'Give the kit a name of 1 to ... letters.' A refusal because of the rows themselves is not lost, since Show gives the same sentence again. Not seen in the running app: that the cell is still in edit when a button outside the list is pressed is how the WPF list normally works, and line 105 is there for exactly that case. R1-C14-005 is about a refused number that OK swallows, and its fix does not change the order here.",
+      "how_to_see": "Open the Kit map on a drum track whose list has no problem. Double-click a drum name, type another one and, without pressing Enter, press the save button with the kit name box empty. Expected: the sentence about the name stays. By the code: the line is empty.",
+      "root_cause": "The list shows the changed kit a moment later, and that late step always writes the problem line, also when a newer sentence stands there.",
+      "fix": "In OnSaveClick, after CommitEdit, call ShowKit at once and write the save sentence after it; let the queued call only run when the kit was not shown yet (one flag, set in OnCellEditEnding and cleared in ShowKit). Look once in the app with the steps above, and once that a normal cell change still shows its own problem."
+    }
+  ]
+}

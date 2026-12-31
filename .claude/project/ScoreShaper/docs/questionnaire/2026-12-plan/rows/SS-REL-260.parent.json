@@ -1,0 +1,62 @@
+[
+ {
+  "id": "SS-REL-260",
+  "title": "Release 2.6.0: the audit fixes",
+  "status": "todo",
+  "objective": "Ship ScoreShaper 2.6.0 now: all of main (the SS-QA-FIX audit fixes plus the SS-PERF work already on main) as one release, before Editor stage 2. First fix the hidden-desktop song-open failure, then merge waiting packages, build, walk the built zips on the hidden desktop, measure the sound fixes, retake pictures, push Full, Demo and Audio Add-on with butler and update the store.",
+  "source_type": "user_request",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (RL, PG-0001)",
+  "fr": [
+   "2.6.0 is the audit fixes alone (plus the SS-PERF work on main); Editor stages, audio stage 2, the performance reader and SS-3 come later, each in its own release.",
+   "Order: fix the walk harness first, monthly merge when a green pull request waits, version and texts, full suite once, library check, one review, build, walk, pictures, git push, butler, store, handoffs commit.",
+   "The yearly check (SS-UPKEEP-YEARLY) comes after the release.",
+   "Every check runs locally; the full suite runs once on the release commit through heavy.mjs --cache --gate."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks SS-REL-260-* are done",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "The full suite passed once at the end on the release commit",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "butler status shows Full, Demo and Audio Add-on at 2.6.0 and the walk passed on the built zips",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled PG-0001: In what order are the items built and released? → Release 2.6.0 (audit fixes), then Editor stage 2 (2.7.0), stage 3 (2.8.0), stage 4 (2.9.0), Audio input stage 2, the performance reader, detection accuracy; each its own release, monthly merges before each release, the yearly check after 2.6.0",
+   "Plain rule: PG-0001 order wins; no RL answer disagrees with it.",
+   "Settled RL-0001: Does 2.6.0 ship now, with only the SS-QA-FIX audit fixes, or wait for other items? → Now: 2.6.0 is the audit fixes alone, before Editor stage 2",
+   "Settled RL-0002: Where does 2.6.0 stand against Editor stage 2 (SS-ED-STAGE2)? → 2.6.0 first, stage 2 becomes 2.7.0",
+   "Settled RL-0003: Where does 2.6.0 stand against Editor stages 3 and 4? → Both come after 2.6.0, each in its own release",
+   "Settled RL-0004: Where does 2.6.0 stand against Audio input stage 2 (Basic Pitch chords, beat_this)? → 2.6.0 first; the add-on gets its next content change in the audio release",
+   "Settled RL-0005: Where does 2.6.0 stand against the performance tasks that wait for the owner (SS-PERF-BATCH, -MEMORY, -FREEZE, SS-PERF)? → 2.6.0 ships without them; their result goes into a later release",
+   "Settled RL-0006: Where does 2.6.0 stand against the detection-accuracy pass SS-3 (22 subtasks)? → 2.6.0 first; SS-3 changes what detection finds, so it gets its own release",
+   "Settled RL-0008: Should the release be split so audit fixes and the performance changes get separate versions? → No, one version 2.6.0 with all of main",
+   "Settled RL-0012: Is the 2.6.0 release done within one session or split over several? → One run, with wip.md notes and resumable steps",
+   "Out: RL-0005/RL-0006: SS-PERF owner items and SS-3 are not part of 2.6.0.",
+   "Settled RL-0011: How much time between the prerequisite start-up fix and the walk? → None: fix, then walk the same day",
+   "Settled RL-0051: Is the walk also run on the 1,234-song folder for the library run (Scoreshaper Input)? → No, the CLI library check covers it",
+   "Settled RL-0105: Do YouTube, TikTok, Instagram posts happen for 2.6.0? → No, outside this release",
+   "Settled RL-0106: Does STORE-GUIDE-2.6.0.md for the owner get written? → No, the agent does the store steps",
+   "Settled RL-0113: Is the 60-second demo video redone? → No, the video of 2.2.0 stays; no new video for 2.6.0",
+   "Settled RL-0115: Are the how-to videos remade? → No",
+   "Settled RL-0119: Is the 2.2.0 video folder kept in release/video? → Yes, it is not in git and still shows the product",
+   "Settled RL-0127: Is the Windows \"protected your PC\" count considered? → Yes, it is the reason for bundling fixes into one release",
+   "Settled RL-0141: What counts as a reason to roll back 2.6.0? → A crash on start, a song written with changed notes, or a failed save and reopen reported after the push",
+   "Settled RL-0142: How is the rollback done on itch.io? → Push the saved 2.5.0 zips again to the same channels with --userversion 2.5.0",
+   "Settled RL-0144: What does the git rollback look like? → A revert commit of the release commit, no history rewrite",
+   "Settled RL-0147: Is a devlog posted when a rollback happens? → Yes, plain and short",
+   "Settled RL-0148: How long is the release watched? → Seven days for buyer reports on the page and the problem logs they send",
+   "Settled RL-0149: Who decides a rollback? → The agent, when one of the three reasons is true, reported to the owner after",
+   "Settled RL-0150: Is the audio add-on rolled back with the app? → Only if its own file caused the fault",
+   "Settled RL-0151: Is a hotfix 2.6.1 prepared the same way? → Yes, same recipe, with the changed files only",
+   "Plain rule: the rollback and hotfix answers above apply after the push; watch the release seven days."
+  ],
+  "order": 1226.7,
+  "owner_required": false
+ }
+]

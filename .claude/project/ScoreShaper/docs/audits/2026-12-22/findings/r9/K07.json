@@ -1,0 +1,75 @@
+{
+  "id": "K07",
+  "round": "r9",
+  "checked": [
+    "App commit d56aaf70. The rules were rebuilt from the C# in Node scripts (k07-*.mjs in the temp folder), each run well under a minute; no sound, model or app was started. Every broken law was followed by hand through the real code. The app has no limiter, no dither and no FLAC writer: a sound that is too loud is made quieter as a whole and written as a 16 bit WAV.",
+    "WAV (WavFile): 600,000 samples with peaks up to 4 times full scale, 20,000 headers for songs up to one hour, 20,000 lengths for the blocks. No sample out of range, the peak becomes exactly full scale, sizes in the header agree with the content. The size would only overflow after 3.38 hours of music.",
+    "Export of selected bars (AudioRender.MessagesOf against TempoClock and the whole microseconds of SoundTimeline): 24,120 bar starts at 40 to 240 BPM. The start is later than the first note in 5,146 of them, and the note is then left out. Known: R1-C12-001.",
+    "Mixer volume and pan (TrackMixer): 1,616 volumes and 201 pans. In range, setting the shown value again changes nothing, and the live value is the same as the one alphaTab writes into the MIDI file.",
+    "Click loudness on a quieter channel (ClickTrack.VelocityOnChannel): all 127 x 128 values stay in range and give the wanted loudness.",
+    "Metronome beats (ClickTrack.BarClicks): 100,000 bars with one steady tempo, full and short: right number of clicks, none past the bar. With a tempo change inside the bar the clicks leave the beat. Known: R1-C12-004.",
+    "Velocity commands (set, change, percent, ramp with influence): 263,312 values; always 1 to 127, influence 0 changes nothing, a ramp never turns back.",
+    "Curves of Bend and vibrato (BendCurve.Points): 20,000 settings: ticks always rise, no point at or past the note's end, no value out of the wheel's range. The law 'the curve is the chosen shape up to the end of the note' is broken: R9-K07-001.",
+    "Curves as events (NotePerformanceMidi.AddWheel): the difference between the drawn line and the held value is up to 200 cents. Known: R1-C07-001.",
+    "Vibrato on vibrato (RollVibratoCommand, BendUnderSwing): 7,560 pairs of settings on a plain note with the guitar limit. The law 'the second vibrato gives the same as on a plain note' is broken for the deep ones: R9-K07-002. With a fade on a very short note each further press moves the middle by a few cents; too small to report.",
+    "Tuner (TunerPitch.Find): 979 made sounds, 30.5 to 1,000 Hz, sine, string, weak ground note and bright string at 44.1 and 48 kHz. No octave error, at most 0.7 cents off from 70 to 1,000 Hz as promised, a stiff string at most 2.9 cents. Silence, a constant level and noise give no note. Above about 1,300 Hz, higher than any open string, it can name the octave below.",
+    "Resampler: 8 pairs of rates, also odd ones: length exact, silence stays silence, a constant keeps its level (1e-8), a tone inside the band is off by at most 1.1e-6, a tone above the band is gone (3e-6).",
+    "Chunks of the beat model (BeatThisInput.ChunkStarts, Run): 7,113 lengths; every frame is filled exactly once.",
+    "Seconds to beats (AudioTimeline): 200,000 times on 4,000 made beat lists; never goes back, and a beat lands exactly on its tick. The written tempos drift from the recording. Known: R2-U08-001, and for a pause R1-U08-006.",
+    "Note cutting (NoteCutter.Cut): 174,332 segments; in order, no overlap, none shorter than 58 ms, none past the end.",
+    "Chords from audio (ChordGrouper): 209,695 notes; in order, never shorter than 58 ms, a start moves by at most 60 ms. See not_checked for the one rare break.",
+    "Grid of a track (RhythmGrid): 58,530 stretches in mixed meters with triplet beats; every stretch is written exactly.",
+    "Audio file beside the song (BackingAudioCursor): 32.4 million frames against a frame by frame reference with offsets, loops, count-in and an end: every frame is the right one.",
+    "By reading only: HairpinSwell, FermataHold, order of the note events and keyswitches, TunerState, ramps and tension curve, MidiTrackEndFixer."
+  ],
+  "already_known": [
+    "R1-C12-001 and R5-U07-003 (export of selected bars leaves out the first notes)",
+    "R1-C07-001 (curves jump in steps instead of gliding)",
+    "R1-C07-008 (a number of repeats leaves the rest of the note out of tune)",
+    "R1-C10-015 (curves cover only the first part of a tied note)",
+    "R3-D20-002 (second vibrato on a full bend)",
+    "R4-U07-002 (keyswitch on the very first note never stops)",
+    "R1-C12-004 (metronome in a bar with a tempo change)",
+    "R4-E17-007 and R6-G02-001 (fermata ends early or holds too long)",
+    "R4-E17-006 (a tied note under a crescendo)",
+    "R3-D13-005 (the export cuts off a last cymbal)",
+    "R5-F08-001 (a silent track cannot be turned up again)",
+    "R2-U08-001 and R1-U08-006 (tempos of a recording)",
+    "R8-U01-001 and R1-C12-008 (Tuner: nearest string, first input only)"
+  ],
+  "not_checked": [
+    "Not rebuilt in a script, only read: the pitch search of the Audio Add-on (Pyin, PyinViterbi, BetaDistribution), OnsetDetector, BeatTracker, Cqt, SpectrumNotes, OvertoneFilter, DrumOnsets, CrossCheck, HairpinSwell and FermataHold.",
+    "Whether songs louder than full scale sound rough in Play: SampledOutput hands the samples to Windows without making them quieter, while the WAV export does. How loud real mixes get, and what Windows does with them, needs the sound.",
+    "Whether the limit of 64 voices of the synth can be heard in dense songs, and whether an added audio file clicks when it starts in the middle: both need listening.",
+    "ChordGrouper keeps the same pitch twice in one chord, or two copies that overlap by some milliseconds, when one key is struck twice within about 80 ms (689 of 209,695 made notes). What the song builder writes then was not followed to the page.",
+    "The sound of the shipped bank itself, and the times measured on real sound devices."
+  ],
+  "findings": [
+    {
+      "id": "R9-K07-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Bend and vibrato does not finish its shape at the end of the note: a bend never comes down again, and a slow one does nothing",
+      "problem": "With Repeats at 0 the curve should run until the note ends. ScoreShaper leaves out every corner of the shape that lies on or after the end of the note and puts nothing in its place, so the pitch stays where the last corner was. A Triangle or an Envelope with a cycle of a quarter on a quarter note goes up and never comes down; the release of the Envelope is lost. When the cycle is longer than the note, a Saw or Triangle can do nothing at all: the tool reports no problem, but the note is not bent. The guide says that a deep bend with a slow cycle is a bend.",
+      "proof": "src/GuitarProWizard.Core/Editing/BendCurve.cs:125 (Points) keeps a corner only when 'tick < noteTicks'; after the loop nothing is added for the cut line, and :99 says so in words. The corners are at :157 (Triangle up: 0 and half the cycle), :159 (Saw up: 0 and the last tick of the cycle) and :181 (Envelope: its return to 0 is at the end of the cycle). Worked out with the same formulas on a quarter note (960 ticks): Triangle up, 100 cents, cycle 1/4 gives only 0:0 and 480:512, so the second half stays a semitone up; Envelope up, 200 cents, cycle 1/4 gives 0:0, 240:1024, 720:1024 and no return; Saw up and Triangle up with cycle 1/2 give only 0:0; Sine up, 200 cents, cycle Whole gives 0:0 and 480:150, although the shape reaches 512 at the end of the note. Of 2,430 combinations of shape, direction, cycle, note length and delay, 497 give a curve without any bend. src/GuitarProWizard.Core/Editing/BendCommand.cs:36-39 (Apply) writes such an empty curve, because it differs from having none, and answers with success. The piano roll shows the same line, and src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:245 (AddWheel) brings the pitch back only one tick before the note's end. All these cycles can be chosen (src/GuitarProWizard.Core/Editing/BendTool.cs:81). Not covered by known repairs: R1-C07-001 only fills the lines between the points that are there, and R1-C07-008 closes only a limited number of repeats and says that the fault does not show with 0 repeats. Three expected values in tests/GuitarProWizard.Tests/Editing/BendCurveTests.cs (:33, :74 and :110) hold the unfinished curve; they come from the formula, no decision was found that wants it.",
+      "how_to_see": "A quarter note, Bend and vibrato, Up, Depth 200, Shape Envelope, Cycle length 1/4, OK: in the piano roll the curve goes up and stays up to the end of the note. Then choose Shape Saw and Cycle length 1/2: the curve is a flat line on the note's own pitch.",
+      "root_cause": "The curve is cut at the end of the note by dropping points instead of ending the line there.",
+      "fix": "In BendCurve.Points give every cycle its closing point (the centre at the end of the cycle; Square and Saw keep their jump), and when a corner lies past the end of the note, add one last point at the end of the note with the height the straight line to that corner has there. A point at the end itself is allowed: the Point tool writes one too. Build it together with SS-QB-C07-B05 (R1-C07-008), which then needs no rule of its own, and with R1-C07-001. Change the three expected values: Triangle on a quarter ends at the note's pitch, and its Guitar Pro bend comes back to 0. New tests: Envelope with cycle and note equally long comes back to 0; Saw and Triangle with a cycle twice as long as the note reach half of the depth and the full depth; Sine with a cycle of four times the note ends near half of the depth; no shape gives a flat curve."
+    },
+    {
+      "id": "R9-K07-002",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a vibrato of a whole tone, a smaller vibrato leaves the note up to a whole tone too high",
+      "problem": "In Vibrato settings you choose the depth 'Whole tone' for a plain note, find it too much and choose 'Quarter tone' instead. The new vibrato should replace the old one. Instead the note now plays about two semitones too high for most of its length, with the small vibrato on top. No message says so. Delete vibrato or Make note plain first gets rid of it.",
+      "proof": "The depth is offered in src/GuitarProWizard.Core/Editing/RollCurveTools.cs:44 (200 cents). The usual limit is 2 semitones up and 1 down (src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:67), so src/GuitarProWizard.Core/Editing/PianoRoll/RollVibrato.cs:92 (CurveFor) writes on a plain note a swing with single peaks at +1024 and flat bottoms at -512: 0:0 30:724 60:1024 90:724 120:0 150:-512 180:-512 210:-512 240:0 and so on. The second vibrato asks BendUnderSwing (:99) for the bend under this swing. It counts only points with 'before * after < 0' (:106); on the flat bottoms one difference is 0, so only the peaks are found, and the middle between two peaks is 1024. The note is taken for a full bend of two semitones, and :92 adds the quarter tone to that. Worked out for a quarter note, sine, 4 swings, first Whole tone, then Quarter tone: after the start the pitch lies between 150 and 200 cents above the note, 169 cents on average over the whole note, instead of 50 below to 50 above. Triangle and Saw end about 45 cents too high; Square comes out right. On a note bent up by one semitone the same two steps go the other way: 57 cents below the note on average instead of 99 above. This is a new place of the known R3-D20-002 (task SS-QB-C10-B16), which is about a note with a bend. Its repair takes the end of the swing that was not cut at the limit. Here both ends lie on a limit (1024 and -512), so there is no such end, and the plain middle would still leave the note 50 cents sharp. The test at tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollCurveCommandTests.cs:226-229 uses only the quarter tone twice.",
+      "how_to_see": "Piano roll, a plain quarter note on a guitar track, Shift+L, Depth Whole tone, OK. Again Shift+L, Depth Quarter tone, OK: the curve now lies two rows above the note.",
+      "root_cause": "The bend under a vibrato is guessed from the peaks and bottoms of a curve that was cut on one side.",
+      "fix": "Add to SS-QB-C10-B16 in RollVibratoCommand.BendUnderSwing: when the peaks lie on the upper limit and the bottoms on the lower limit, the bend is the height at which the curve starts, because a vibrato starts on the bend. Tests with the guitar limit: a plain note, Whole tone, then Quarter tone, for all four shapes and with each fade: the result is the same as Quarter tone on a plain note; the same on a note with a bend of one semitone."
+    }
+  ]
+}

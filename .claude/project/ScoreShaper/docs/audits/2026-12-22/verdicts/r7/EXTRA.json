@@ -1,0 +1,102 @@
+{
+ "id": "EXTRA",
+ "round": "r7",
+ "verdicts": {
+  "R7-VH05-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: KitStore.Read leaves out every kit for which KitMap.Check finds a clash, and Check compares MIDI numbers only; a kit saved under the planned rule would not come back."
+  },
+  "R7-VH05-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: TremoloCommand.StrokesFor knows whole strokes only and works with the plain note value; the planned text names no value for dotted and triplet notes."
+  },
+  "R7-VH05-003": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: BeatSnapshot.Copy is a full clone of the beat, so text, chord name and lyric would stand twice; the plan does not name them."
+  },
+  "R7-VH11-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: ArrangeIntoBarsCommand.Spans adds the beats one behind the other from 0 and never looks at the start of the old bar, so a short bar pulls all later music of that track forward."
+  },
+  "R7-VH03-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: alphaTab's ReadMixTableChange reads the length bytes and the byte for all tracks without using them, and puts one plain change on its own track; nothing in ScoreReader.Import repairs it."
+  },
+  "R7-VH03-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: TemplateTrack holds name, family, program and tuning only, so a second staff and the capo are not kept and nothing says so."
+  },
+  "R7-VH04-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: VoiceAllowsCut looks at the main beat only and ContinuesEarlierNote refuses for any HammerPullOrigin or SlideOrigin, also when that origin is the grace note of the same beat."
+  },
+  "R7-VH15-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: RoundBeat averages only the notes with an exact velocity and SetDynamics writes the result to the whole beat, so the other notes of the beat get the loudness of the changed one."
+  },
+  "R7-VH06-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: AddMusicStarts sets lastBoundary to the best candidate between the shortest and the longest part and never looks at the stretch it jumped over."
+  },
+  "R7-VH16-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: StoppedNotice calls every stopped song without a written part 'not started', and WriteJobs asks for the stop before it looks at parts that are left out anyway."
+  },
+  "R7-VH16-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: the run returns before SaveReport for a Preview, while the skipped lines and the folder notice name log.txt in every run."
+  },
+  "R7-VH16-003": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: the green sentence hangs only on the catalogue file, not on whether the run was stopped."
+  },
+  "R7-VH16-004": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: OverallStatus makes the song Failed with one failed part, FailedNotice counts it as 'could not be made', and WriteSongSheet returns without a word."
+  },
+  "R7-VH02-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: alphaTab's ApplyLyrics passes over empty beats and rests only, so a tied beat and a grace beat each take a syllable, and ScoreReader.Import does not repair it. The syllable counts of the real songs fit the notes without tied beats and grace notes."
+  },
+  "R7-VH17-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: the table fill every 500 ms calls CountResults over all rows, which makes a new line for every row, and the end of the run builds all rows again on the window's thread. How slow it feels needs the running app."
+  },
+  "R7-VU02-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: the placing chooses by the fret of one note or tied group and Repitcher gives no warning about the reach of a chord, so a chord nobody can reach passes without a word."
+  },
+  "R7-VU02-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: TryMakeRoom moves one blocking note only, to a string that is free at once; earlier choices are never looked at again before the song fails."
+  },
+  "R7-VU04-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: Repitcher sends every staff that has strings to the string placing, whatever instrument plays it, and a note without a string throws and fails the song; only Same frets moves the strings of such parts along."
+  },
+  "R7-VU04-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: the refusal asks for the strings of the staff and never whether the part is played on strings; the refusal itself may stay, the sentence must name the way out."
+  },
+  "R7-VU05-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: DuplicateIntoTimeSelection asks for the grid rule only, so a groove that ends before the bar line has a span shorter than its bars and every copy starts earlier than the last."
+  },
+  "R7-VU05-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: ResolveUnstringed refuses two equal pitches of one beat, and PasteAt adds every copied note without looking at what stands there. The chosen answer differs from BR-GL60 (kept and hatched), so the question goes into the report to the owner."
+  },
+  "R7-VU05-003": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: AllButBest orders by the sounding length first and by velocity second, for drum tracks too."
+  },
+  "R7-VU08-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: for a bar with a repeat sign alphaTab's MIDI writer takes the voices of the bar before, and no edit command of the app looks at the sign, so written notes stay silent."
+  },
+  "R7-VU08-002": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: RangeOf ends at the last selected beat's own playing length, and in an empty bar that beat is only the short stand-in of the file reader."
+  }
+ }
+}

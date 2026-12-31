@@ -1,0 +1,30 @@
+{
+  "id": "E02",
+  "round": "r4",
+  "verdicts": {
+    "R4-E02-001": {
+      "verdict": "confirmed",
+      "why": "Worked out again with src/GuitarProWizard.Core/Editing/SongCheck.cs:162-170: 320, 320, 320 passes; 320, 320, 200 and 200, 320, 320 leave 240 of a group of 600 (allowed 4); 200 alone and 320, 320 are both listed. alphaTab's Voice.Finish takes the 120 ticks from PlaybackDuration only, DisplayDuration stays 320 and is 0 for a grace beat, so the fix works. R2-B03-001 changes only BarLengthOf in this file and R1-C10-004 is the piano roll's own check, so neither covers it. The new tests must look at the Tuplet lines only, because a bar that opens with a grace note before the beat still gets the Bar length line of R2-B03-001."
+    },
+    "R4-E02-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/EditorExport.cs:263 makes a new score, alphaTab writes and reads the Directions of each bar, and src/GuitarProWizard.Core/Validation/JumpCheck.cs:74 finds nothing remembered for that score, so src/GuitarProWizard.Core/Editing/SongSaver.cs:65 refuses. A remembered problem also holds the bar object itself, so copying the list as it is would not match: the fix rightly matches by bar number and sentence. R2-B14-003 repairs New part only (jumps cut off by a selection), and R2-B01-005 does not name the jump memory."
+    },
+    "R4-E02-003": {
+      "verdict": "confirmed",
+      "why": "The published MusicXML 4.0 reference (w3.org, page of score-part) gives the order: all score-instrument elements, then player, then the repeated group of midi-device and midi-instrument. src/GuitarProWizard.Core/Export/MusicXmlWriter.cs:161-164 with :172-176 writes score-instrument, midi-instrument, score-instrument, midi-instrument from the second drum on, so the file breaks the order. What MuseScore or another program says about it stays a live check, so 'likely' is right. No kept finding is about the order; R1-U05-003 is about note heads."
+    },
+    "R4-E02-004": {
+      "verdict": "changed",
+      "title": "Export, Print, text tab, MusicXML, audio and Save as template leave out a value that is still being typed in the side panel, while Save takes it along",
+      "proof": "The boxes of the panel hand their text over only when they lose the focus (src/GuitarProWizard.App/EditorView.xaml:57), and opening a menu does not take that focus from them. For this reason src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1998 (SaveTo) calls CommitPendingInput; a search finds no other call. src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:31 (OpenExport), src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:59 (ExportTextTab), src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:93 (ExportMusicXml), src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:130 (ExportAudio), src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:213 (SaveAsTemplate, which keeps the track names), src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:232 (CopyTextTab) and src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs:9 (OpenPrint) read the song as it is. The menu gives the keyboard to the music only afterwards: src/GuitarProWizard.App/EditorView.xaml.cs:806 (RunMenuBarItem) runs the line at once, and src/GuitarProWizard.App/EditorView.xaml.cs:820 (OnMenuBarClosed) moves the focus in a later, lower-priority step. R1-C13-003 is the same gap when the window closes; its fix is in ConfirmLeave only.",
+      "fix": "Call CommitPendingInput at the start of these seven actions, best in one small helper that gives back the open song ready to be written (or null) and that SaveTo uses too. Test with a CommitPendingInput that counts its calls: each of the actions calls it before it reads the song.",
+      "why": "True, and no guard was found: the only call is src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1998. Save as template has the same gap (a track name typed last is missing in the template), so it is added. Copy as text tab opens no window and runs before the focus moves. For the actions with a window it depends on WPF whether the late focus change behind the open window still hands the value over, so the live check stays."
+    },
+    "R4-E02-005": {
+      "verdict": "confirmed",
+      "why": "Followed through: src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:63 hands on the old path, a rename does not touch the read gate, so the copy is not spoiled, src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs:67-74 does not raise backupRound, and src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:123 writes the copy after src/GuitarProWizard.Core/Editing/EditorFileActions.cs:109 removed the others. RemoveBackups later uses only the new path. MoveOpenSongTo already sets changedSinceBackup from IsModified, so raising backupRound there loses no copy. Rare, so Low is right."
+    }
+  },
+  "extra": []
+}

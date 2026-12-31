@@ -1,0 +1,1665 @@
+[
+ {
+  "id": "SS-AU2-GO",
+  "title": "Record the owner go and make the first task check it",
+  "objective": "Write the owner go sentence (the owner accepts the training-music doubt) into HANDOFF.md and SPEC.md section 6, and make the first build task refuse to start until that sentence exists.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "The go reason is one plain sentence written by the agent from the owner answer.",
+   "HANDOFF.md and SPEC.md section 6 both hold it.",
+   "A small check (script or test) fails while the sentence is missing."
+  ],
+  "ac": [
+   {
+    "description": "The check passes with the sentence present and fails without it",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Both files hold the same sentence",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Warnings fail the build; no package other than the one the owner approved in SS-AU2-PKG; scratch output in the temp folder.",
+   "Settled AU-0001: Which of the three allowed reasons do we record as the go for stage 2? → The owner accepts the training-music doubt",
+   "Settled AU-0002: Where is the go and its reason written so the task can be cut? → HANDOFF.md and SPEC.md section 6, as the task says",
+   "Settled AU-0003: Who writes the recorded reason sentence? → The agent, from the owner's answer, in plain words",
+   "Settled AU-0009: Where is the owner's go checked in the build tasks? → The first task refuses to start until the go sentence exists"
+  ],
+  "files": [
+   {
+    "path": "HANDOFF.md",
+    "purpose": "go sentence"
+   },
+   {
+    "path": "SPEC.md",
+    "purpose": "section 6 go sentence"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/AudioAddonTests.cs",
+    "purpose": "go-sentence check"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioAddonTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "order": 1226.771,
+  "depends_on": [
+   "SS-ED-STAGE4"
+  ]
+ },
+ {
+  "id": "SS-AU2-PKG",
+  "title": "Ask the owner for ONNX Runtime and add the package",
+  "objective": "Ask the owner once for the CPU package Microsoft.ML.OnnxRuntime; only after a yes, add it to the add-on project alone with the version locked.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "One short plain question with size, licence and why is asked once.",
+   "Only Microsoft.ML.OnnxRuntime (CPU, 1.32.x) is added, to GuitarProWizard.AudioAddon only, through one PackageVersion line.",
+   "Only the add-on lock file changes; only the win-x64 native parts ship."
+  ],
+  "ac": [
+   {
+    "description": "The add-on builds with the package and no other project lock file changes",
+    "verification_method": "build"
+   },
+   {
+    "description": "The owner answer is recorded",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Ask the owner first: adding Microsoft.ML.OnnxRuntime is an ask-first item; do not add it, run an install or change any lock file before the owner says yes. If the owner says no, stop and report.",
+   "Warnings fail the build; no package other than the one the owner approved in SS-AU2-PKG; scratch output in the temp folder.",
+   "Settled AU-0063: Do we ask the owner for the package Microsoft.ML.OnnxRuntime? → Yes, one ask for the CPU package only",
+   "Settled AU-0064: Which exact package id do we ask for? → Microsoft.ML.OnnxRuntime (CPU)",
+   "Settled AU-0065: Which version is pinned? → The 1.32.x line the research tested, locked in packages.lock.json",
+   "Settled AU-0066: Which project references the package? → Only GuitarProWizard.AudioAddon",
+   "Settled AU-0067: How is the version added to central package management? → One PackageVersion line in Directory.Packages.props",
+   "Settled AU-0068: Which native files from the package do we ship? → Only the win-x64 onnxruntime.dll and its provider-free parts",
+   "Settled AU-0069: Is Windows on Arm supported by the add-on? → No, x64 only, the Audio screen says so if it cannot load",
+   "Settled AU-0075: Do we add the package to the Demo build as well? → The add-on is the same for Full and Demo, so yes",
+   "Settled AU-0076: Does the package change the packages.lock.json of other projects? → No, only the add-on's lock file",
+   "Settled AU-0078: Which other new packages are allowed for stage 2? → None",
+   "Settled AU-0079: How is the package ask worded to the owner? → One short plain question with the size, licence and why, asked once",
+   "Settled AU-0282: Is the package ask placed before any task that needs it? → Yes, the first task"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.AudioAddon/GuitarProWizard.AudioAddon.csproj",
+    "purpose": "package reference"
+   },
+   {
+    "path": "Directory.Packages.props",
+    "purpose": "one PackageVersion line"
+   },
+   {
+    "path": "src/GuitarProWizard.AudioAddon/packages.lock.json",
+    "purpose": "lock file"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-GO"
+  ],
+  "order": 1226.771333333
+ },
+ {
+  "id": "SS-AU2-CONTRACT",
+  "title": "Raise the add-on contract to version 2",
+  "objective": "Add Chords and Piano to AudioKind, raise AudioContract.Version to 2 with equality-only checking, and carry the new result fields (time signature, tempo unsure) in the contract.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "AudioKind gains Chords and Piano.",
+   "AudioContract.Version is 2; the app accepts only an equal version.",
+   "An older add-on shows OlderThanApp, a newer one NewerThanApp.",
+   "The result carries the time signature and a tempo-unsure flag."
+  ],
+  "ac": [
+   {
+    "description": "Contract tests cover equal, older and newer add-on versions",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Old songs still open",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Warnings fail the build; no package other than the one the owner approved in SS-AU2-PKG; scratch output in the temp folder.",
+   "Settled AU-0099: Is a new AudioKind needed in the contract? → Yes, add Chords (and Piano) as new values, and raise the contract version",
+   "Settled AU-0100: Is Piano a separate instrument choice? → Yes, with its own track name Piano (from audio)",
+   "Settled AU-0155: What happens to users who keep the stage 1 add-on? → It keeps working; chords and the new tempo show as not available with a Get the update line",
+   "Settled AU-0156: Is the contract version raised to 2? → Yes, because AudioKind and the result gain new things",
+   "Settled AU-0157: Does the app still accept a contract version 1 add-on? → No, equality only: it tells the user to download the matching add-on",
+   "Settled AU-0158: What exact text does the old add-on user see? → The existing OlderThanApp sentence",
+   "Settled AU-0172: Is the update to the add-on automatic? → No, the user downloads it; the app only says a newer one exists when the contract differs",
+   "Settled AU-0173: Does the app ever contact the internet for the add-on? → No",
+   "Settled AU-0174: What does the app say when the add-on is newer than the app? → The existing NewerThanApp sentence",
+   "Settled AU-0281: Is a contract version change its own early task? → Yes, first in the code",
+   "Settled AU-0294: Is the stage 2 add-on usable with 2.5.0 app? → No, 2.6.0 add-on needs 2.6.0 app; message tells to update",
+   "Settled AU-0306: What does the problem screen say for an old add-on? → The existing OlderThanApp sentence"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioContract.cs",
+    "purpose": "Version, AudioKind, result fields"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AddonLocator.cs",
+    "purpose": "version check"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/AddonLocatorTests.cs",
+    "purpose": "tests"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/AudioAddonTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AddonLocatorTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioAddonTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-GO"
+  ],
+  "order": 1226.771666667
+ },
+ {
+  "id": "SS-AU2-MODELS",
+  "title": "Convert the models and record their hashes",
+  "objective": "Add the Basic Pitch ONNX file unchanged and a reproducible conversion script for beat_this small to ONNX, each with a SHA-256 and a sources file, in the add-on models folder.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "Basic Pitch ONNX from the Apache-2.0 repository, unchanged, in the models subfolder of Audio Add-on.",
+   "release/ holds the beat_this conversion script, the output hash and a sources file with download dates; the PyTorch checkpoint is not kept in the repo.",
+   "A test pins both hashes."
+  ],
+  "ac": [
+   {
+    "description": "The conversion script reproduces the recorded hash",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Hash test passes",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Warnings fail the build; no package other than the one the owner approved in SS-AU2-PKG; scratch output in the temp folder.",
+   "Settled AU-0013: Which Basic Pitch model file do we ship? → The ONNX file from the Apache-2.0 repository (0.23 MB), unchanged",
+   "Settled AU-0014: How do we pin the exact model version? → Record its SHA-256 in the add-on file list and in a test",
+   "Settled AU-0015: Where does the model file live inside the add-on folder? → A models subfolder of Audio Add-on",
+   "Settled AU-0041: Which beat_this model do we ship? → The small model (8 MB, MIT weights) converted to ONNX",
+   "Settled AU-0042: Who converts beat_this to ONNX and how is it kept reproducible? → A script in release/ run by the agent, with the output hash recorded",
+   "Settled AU-0043: Is the original PyTorch checkpoint file kept in the repo? → No, only the conversion script and the ONNX file hash",
+   "Settled AU-0094: Do we record the model download sources and dates in the repo? → Yes, in a short sources file next to the conversion script",
+   "Settled AU-0283: When are the model conversions made? → Before the loader task, so tests have files"
+  ],
+  "files": [
+   {
+    "path": "release/convert-beat-this.py",
+    "purpose": "conversion script (new)"
+   },
+   {
+    "path": "release/model-sources.md",
+    "purpose": "sources, dates, hashes (new)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/ModelFilesTests.cs",
+    "purpose": "hash test (new)"
+   },
+   {
+    "path": "release/make-addon.ps1",
+    "purpose": "copies the models"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ModelFilesTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-GO"
+  ],
+  "order": 1226.772
+ },
+ {
+  "id": "SS-AU2-LOADER",
+  "title": "Add the ONNX model loader",
+  "objective": "Add a small loader class that opens an ONNX model once per job on the CPU, loads the runtime on first use, checks the model hash and releases everything at the end.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "One session per job, 4 threads at most, CPU only, loaded on first use, disposed at the end; job priority below normal.",
+   "A failed load falls back to the stage 1 methods with a progress line; a replaced model is refused by the hash check.",
+   "Model tests find files in the add-on build output and skip with a clear message when missing."
+  ],
+  "ac": [
+   {
+    "description": "A tiny known sound runs through the loader",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "A wrong hash is refused",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Missing models skip with a message",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0029: How do we run the model: one session reused for the whole job? → One session per job, disposed at the end",
+   "Settled AU-0030: How many CPU threads may the model use? → 4 at most, as measured",
+   "Settled AU-0031: Is a graphics card ever used? → No, CPU only",
+   "Settled AU-0032: What does the add-on do when the model file fails to load? → Fall back to the stage 1 methods and say so in the progress line",
+   "Settled AU-0033: Is the model output cached next to the sound file? → No, nothing is written beside the user's files",
+   "Settled AU-0073: Is the package loaded only when the add-on starts a job? → Yes, loaded on first use, so the Audio screen opens fast",
+   "Settled AU-0169: How does the add-on check show a damaged model? → Names the file: Download the add-on again",
+   "Settled AU-0229: Which tests cover the model wrapper? → xUnit tests with a tiny known sound whose notes are known, in the existing test project",
+   "Settled AU-0230: How do tests find the model files? → From the add-on build output folder",
+   "Settled AU-0231: Do tests run without the model files? → Model tests skip with a clear message when files are missing, never silently pass",
+   "Settled AU-0232: Is the add-on project tested in tests or in AudioAccuracy? → Wrapper logic in Tests, accuracy in AudioAccuracy",
+   "Settled AU-0250: Is the job run in the same process as the app or a child process? → Same process as today; no change",
+   "Settled AU-0251: What happens to memory after the job ends? → The model session is disposed and the arrays released",
+   "Settled AU-0252: How many jobs run at once? → One",
+   "Settled AU-0253: Does a running job lower its priority? → Yes, below normal, so the app stays responsive",
+   "Settled AU-0272: What if a model file is replaced by a different valid ONNX file? → The hash check refuses it before first use"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.AudioAddon/OnnxModel.cs",
+    "purpose": "loader (new)"
+   },
+   {
+    "path": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs",
+    "purpose": "job lifetime and priority"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/OnnxModelTests.cs",
+    "purpose": "tests (new)"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~OnnxModelTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-PKG",
+   "SS-AU2-MODELS"
+  ],
+  "order": 1226.772333333
+ },
+ {
+  "id": "SS-AU2-BP-INPUT",
+  "title": "Prepare the Basic Pitch input windows",
+  "objective": "Turn the audio into Basic Pitch input: model rate, mono, fixed windows with a short overlap, joined afterwards.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "Rate and mono come from AudioFile and Resampler; no loudness change.",
+   "Fixed windows with about 1 second overlap; notes cut at a join are merged.",
+   "Memory stays inside windows."
+  ],
+  "ac": [
+   {
+    "description": "A long test sound split and joined gives the same notes as one window within 1 percent",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0016: How does the add-on turn audio into the model input? → Resample to the model's own rate and window as Basic Pitch does, in C#",
+   "Settled AU-0017: Which sample rate and mono mix feed the model? → The rate the model file asks for, mono, from the existing AudioFile reader and Resampler",
+   "Settled AU-0018: Is the model input split into windows for long songs? → Yes, fixed windows with an overlap, results joined",
+   "Settled AU-0019: How long is the overlap between windows? → A fixed short overlap such as 1 second, with notes cut at the join merged",
+   "Settled AU-0038: Do we normalise the loudness before the model? → No, the model was trained on normal levels and the research gave no gain",
+   "Settled AU-0247: How is memory kept inside 2 GB for a long file? → Read and process in windows; the sample array is the biggest piece"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.AudioAddon/BasicPitchInput.cs",
+    "purpose": "windows (new)"
+   },
+   {
+    "path": "src/GuitarProWizard.AudioAddon/Resampler.cs",
+    "purpose": "reused"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/BasicPitchInputTests.cs",
+    "purpose": "tests (new)"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BasicPitchInputTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-LOADER"
+  ],
+  "order": 1226.772666667
+ },
+ {
+  "id": "SS-AU2-BP-NOTES",
+  "title": "Turn Basic Pitch outputs into notes",
+  "objective": "Port Basic Pitch note creation to C#: thresholds, shortest note, velocity from strength, no pitch bends.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "Basic Pitch defaults for thresholds and shortest note.",
+   "Velocity scaled to MIDI velocity; bends stay unsure extra notes.",
+   "Silent or empty results say plainly no notes were found and save no song; all notes of noisy files are kept.",
+   "Notes from Basic Pitch alone are unsure."
+  ],
+  "ac": [
+   {
+    "description": "A tiny known sound gives its known notes",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Silence gives the no-notes sentence",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0020: How are the model's note, onset and contour outputs turned into notes? → Port Basic Pitch's own note-creation rules to C# and test against the research notes",
+   "Settled AU-0021: What note threshold, onset threshold and shortest note do we use? → Basic Pitch's own defaults, changed only if the accuracy test needs it",
+   "Settled AU-0028: How many notes may Basic Pitch return per song before the add-on stops? → No fixed cap; stop only on the time and memory limits",
+   "Settled AU-0037: What happens to very quiet files (almost silence)? → Say plainly that no notes were found",
+   "Settled AU-0039: Are pitch bends from the contour output used for bends and slides? → No, a bent note stays an extra unsure note",
+   "Settled AU-0040: Is velocity taken from the model's note strength? → Yes, scaled to MIDI velocity so loud and soft notes differ",
+   "Settled AU-0261: What if the file has no notes found? → Plain sentence: no notes found, try another file; no empty song is saved",
+   "Settled AU-0273: What if Basic Pitch returns thousands of notes in a noisy file? → Keep all; the review counter shows the count"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.AudioAddon/BasicPitchNotes.cs",
+    "purpose": "note creation (new)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/BasicPitchNotesTests.cs",
+    "purpose": "tests (new)"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BasicPitchNotesTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-BP-INPUT"
+  ],
+  "order": 1226.773
+ },
+ {
+  "id": "SS-AU2-OVERTONE",
+  "title": "Add the overtone filter",
+  "objective": "Add a small overtone filter class next to NoteCutter: drop a quiet note 12, 19 or 24 semitones above a louder note starting with it, on for single notes and off for chords.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "The filter removes only quiet notes at those intervals above a louder note starting together.",
+   "It is on for single notes and off for chords."
+  ],
+  "ac": [
+   {
+    "description": "Overtone and genuine octave cases are tested",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0022: Do we keep the overtone filter (a quiet note 12, 19 or 24 semitones above a louder note starting with it)? → Yes for single notes, off for chords",
+   "Settled AU-0023: Where does the overtone filter code live? → A small class in the add-on, next to NoteCutter"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.AudioAddon/OvertoneFilter.cs",
+    "purpose": "filter (new)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/OvertoneFilterTests.cs",
+    "purpose": "tests (new)"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~OvertoneFilterTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-BP-NOTES"
+  ],
+  "order": 1226.773333333
+ },
+ {
+  "id": "SS-AU2-CROSS3",
+  "title": "Add Basic Pitch as the third cross-check way",
+  "objective": "Extend CrossCheck so Basic Pitch is a third way beside pYIN and the spectrum method; a note is sure when any two of three agree.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "The spectrum method stays; pYIN stays the main finder for Guitar, Bass and Voice.",
+   "Single lines keep at least 94 percent sure right; key suggestion is unchanged.",
+   "Chords cross-check with the spectrum method and Basic Pitch."
+  ],
+  "ac": [
+   {
+    "description": "Cross-check tests cover two-of-three and chord cases",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Six single lines within 2 points of 100 98 100 100 100 100 sure right (gate, next task)",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0024: Is Basic Pitch used for the Guitar, Bass and Voice choices too, or only for chords? → Only as an extra way in the cross-check for those; pYIN stays the main finder",
+   "Settled AU-0025: Does Basic Pitch replace the spectrum method as the second way of the cross-check? → No, add it as a third way and keep the spectrum method",
+   "Settled AU-0026: How is the third way combined into the sure mark? → Sure when any two of the three agree",
+   "Settled AU-0027: Which sure-note target must the three-way check keep on single lines? → At least 94 percent right, as the sentence the app may state",
+   "Settled AU-0125: Are chords used inside the cross-check with pYIN? → No, pYIN cannot do chords; the spectrum method and Basic Pitch cross-check",
+   "Settled AU-0126: How good is the cross-check on chords, and do we ship it? → Ship it: 86 and 91 percent of sure notes right, with a lot unsure",
+   "Settled AU-0222: Is the key suggestion changed by Basic Pitch notes? → No",
+   "Settled AU-0223: Is there a new target for the key? → No, still only a suggestion to confirm",
+   "Settled AU-0225: How is the cross-check target measured: sure right, left unsure, coverage? → The three numbers of research section 6, per case",
+   "Settled AU-0226: What are the three-way pass numbers for the six single lines? → Within 2 points of the stage 2 table (100 98 100 100 100 100 sure right)"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.AudioAddon/CrossCheck.cs",
+    "purpose": "third way"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/CrossCheckTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~CrossCheckTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-OVERTONE"
+  ],
+  "order": 1226.773666667
+ },
+ {
+  "id": "SS-AU2-GATE-BP",
+  "title": "Extend the accuracy gate for Basic Pitch",
+  "objective": "Add the new method keys and pass rule to AccuracyGate and the baseline, and pass the gate before any new screen shows the method.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "New keys basicpitch-whole, basicpitch-raw, tempo-beatthis and crossCheckStage2 in baseline.json; stage 1 methods are still compared.",
+   "Pass rule: within 2 points of the research numbers; generated music only; results in the temp folder; a failed gate blocks the release."
+  ],
+  "ac": [
+   {
+    "description": "AccuracyGate tests pass",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "The gate run for basicpitch-whole and crossCheckStage2 is within 2 points",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0204: What is the pass rule for each new method? → Within 2 points of the research number, as the task says",
+   "Settled AU-0205: Does the gate extend the existing AccuracyGate or add a new one? → Extend it with new method names",
+   "Settled AU-0206: Which baseline file holds the new numbers? → The same baseline JSON, new method keys for basic-pitch and beat_this",
+   "Settled AU-0207: What are the new method key names? → basicpitch-whole, basicpitch-raw, tempo-beatthis, crossCheckStage2",
+   "Settled AU-0208: Does the gate still compare the stage 1 methods? → Yes, all of them",
+   "Settled AU-0209: Is the gate run on every add-on build? → Yes as in stage 1, and on a model change",
+   "Settled AU-0210: Is the gate part of the normal test run or a separate command? → The same as stage 1",
+   "Settled AU-0211: How long may the gate run on the test set? → About 5 minutes in total",
+   "Settled AU-0212: Do the model runs in the gate use the same 4 threads? → Yes",
+   "Settled AU-0213: Are the test-set audio files regenerated or kept? → Kept as generated files outside Git, with a script to regenerate",
+   "Settled AU-0214: Is a bit-exact result expected between runs? → No, a small difference within 1 percent of found notes is allowed",
+   "Settled AU-0215: What if the gate passes on this PC but another CPU differs? → Allow the 2 point band and record the CPU in the report",
+   "Settled AU-0216: Do we score real recordings at all? → No, generated music only, as the owner decided",
+   "Settled AU-0217: What must the app say about the numbers? → In tests with generated music, and that real recordings score lower",
+   "Settled AU-0218: Is the 94-100 percent sentence kept for single lines? → Yes, only for single lines, unchanged",
+   "Settled AU-0224: Where are the gate results written? → The temp folder, never the repo",
+   "Settled AU-0227: Are drum numbers part of this task's gate? → Unchanged from stage 1",
+   "Settled AU-0228: Are any new test songs generated for chords? → No, the existing cases",
+   "Settled AU-0234: Which checks run per task? → Scoped tests: new model tests and the accuracy gate for changed methods",
+   "Settled AU-0235: Is the accuracy table printed in the add-on build log? → Yes, the gate table",
+   "Settled AU-0236: What if the gate fails after a model update? → Block the release; the owner is told in one sentence",
+   "Settled AU-0280: Does the accuracy gate come before the UI? → Yes, gate with each method before showing it"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.AudioAccuracy/AccuracyGate.cs",
+    "purpose": "new methods"
+   },
+   {
+    "path": "tests/GuitarProWizard.AudioAccuracy/baseline.json",
+    "purpose": "new keys"
+   },
+   {
+    "path": "tests/GuitarProWizard.AudioAccuracy/BasicPitchMethod.cs",
+    "purpose": "method (new)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/AccuracyGateTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AccuracyGateTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run --project tests/GuitarProWizard.AudioAccuracy -c Release -- <cases folder> <temp output folder> basicpitch-whole",
+    "purpose": "accuracy gate for the changed method (about 5 minutes for the whole test set)"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-CROSS3"
+  ],
+  "order": 1226.774
+ },
+ {
+  "id": "SS-AU2-JOB-BP",
+  "title": "Wire Basic Pitch into the job",
+  "objective": "Run Basic Pitch in the add-on job with a step line showing windows done, a time-left cost, a quick stop and failure handling for model errors.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "The stage list is Reading the file, Finding the beat and tempo, Finding the notes, Checking the notes a second way; model names are not shown.",
+   "Stop within 2 seconds, checked between windows; nothing saved.",
+   "A failed model run reports the Unexpected sentence and does not fall back automatically."
+  ],
+  "ac": [
+   {
+    "description": "Progress and cancel tests pass",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "The time cost is measured in a Release build on the test set",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0034: How is the progress of the model step shown? → The existing step list gets one line with a fraction of windows done",
+   "Settled AU-0035: What is the cost figure for the model step in the time-left estimate? → Measured in a Release build on the test set and entered like the other costs",
+   "Settled AU-0036: Can the user stop the model step quickly? → Yes, checked between windows",
+   "Settled AU-0258: What if the model run throws an error halfway? → The existing Unexpected sentence and the stage 1 methods are not run automatically",
+   "Settled AU-0259: Should the job retry with stage 1 when a model fails? → No, report and stop",
+   "Settled AU-0264: What if the user stops during the model step? → Stop within 2 seconds and show nothing saved",
+   "Settled AU-0300: What does the stage list show for a chord job? → Reading the file, Finding the beat and tempo, Finding the notes, Checking the notes a second way",
+   "Settled AU-0301: Are the model names shown in the stage list? → No"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs",
+    "purpose": "job"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioProgress.cs",
+    "purpose": "step line and cost"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/AudioAddonTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioAddonTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-GATE-BP",
+   "SS-AU2-CONTRACT"
+  ],
+  "order": 1226.774333333
+ },
+ {
+  "id": "SS-AU2-CHORD-CORE",
+  "title": "Group Basic Pitch notes into chords",
+  "objective": "Add chord grouping: notes starting within one beat position become one chord, with merging of repeated notes and the Chords/Piano rules.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "Guitar up to 6 notes at once, piano up to 10; the overtone filter is off; only notes the cross-check does not confirm are unsure.",
+   "Repeated notes of a sustained chord merge; short notes under the stage 1 minimum are dropped; no accuracy sentence for chords; no distortion detection."
+  ],
+  "ac": [
+   {
+    "description": "Chord grouping tests pass",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0101: Which instruments does AU-CHORDS cover? → Guitar and piano",
+   "Settled AU-0102: What is the highest number of notes at once we write? → 6 for guitar, no limit for piano up to 10",
+   "Settled AU-0107: How close in time must notes start to count as one chord? → Within the rhythm grid's tolerance, one beat position",
+   "Settled AU-0108: How do we treat the overtone filter for the Chords card? → Off, as measured 75/94 against 68/53",
+   "Settled AU-0109: Are all chord notes marked unsure, or only some? → Only notes the cross-check does not confirm",
+   "Settled AU-0110: Is the 94 percent sure-note sentence allowed for chords? → No, the app makes no accuracy claim for chords",
+   "Settled AU-0112: Does the add-on try to detect distortion? → No",
+   "Settled AU-0114: Are the notes written as one track or one track per voice? → One track Guitar (from audio) or Piano (from audio) with chords in one voice",
+   "Settled AU-0118: How are very short notes below a minimum length handled? → Dropped when under the stage 1 minimum length",
+   "Settled AU-0119: Are repeated notes of a sustained chord merged into one long note? → Yes when same pitch and no gap larger than the grid",
+   "Settled AU-0129: Do chord jobs keep the Drums card path unchanged? → Yes",
+   "Settled AU-0130: Is mixed input (chords plus drums in one file) offered? → No, one thing per run until a splitter exists",
+   "Settled AU-0131: What does the app say if a user picks Chords for a full band file? → Nothing special; the Chords card text says one instrument playing chords",
+   "Settled AU-0133: Is a capo or alternate tuning detected for chords? → No, the planner picks standard or a lower tuning from the lowest note"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.AudioAddon/ChordGrouper.cs",
+    "purpose": "grouping (new)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/ChordGrouperTests.cs",
+    "purpose": "tests (new)"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ChordGrouperTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-JOB-BP"
+  ],
+  "order": 1226.774666667
+ },
+ {
+  "id": "SS-AU2-CHORD-BUILD",
+  "title": "Build chord songs",
+  "objective": "Place chord notes with TabPlanner PlaceChord for guitar and as standard notation with a piano sound for piano; refuse overfull bars plainly.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "No chord names or symbol track; unplayable notes are left out and counted in a sentence.",
+   "Piano is one standard notation track and skips the planner.",
+   "An overfull bar or too many bars gives one plain sentence and no song."
+  ],
+  "ac": [
+   {
+    "description": "Song builder tests for guitar and piano chords pass",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0103: How are chord notes assigned to strings and frets? → By TabPlanner PlaceChord, as for MIDI input",
+   "Settled AU-0104: What happens when found chord notes cannot be played on six strings? → The unplayable note is left out and told, as the builder does now",
+   "Settled AU-0105: Do we write chord names such as Am or G7? → No, only notes; the editor's own chord naming applies later",
+   "Settled AU-0106: Is a chord-symbol track or text written above the bars? → No",
+   "Settled AU-0115: Is a piano result one staff or a grand staff? → One track as the writer builds today",
+   "Settled AU-0116: Does piano use Guitar Pro tab or standard notation? → Standard notation track with a piano sound",
+   "Settled AU-0117: Is the strings-and-frets planner skipped for piano? → Yes",
+   "Settled AU-0127: Is there a note limit per bar to protect the song builder? → No, the builder already refuses an overfull bar",
+   "Settled AU-0128: If a song is refused for an overfull bar, what does the user see? → One plain sentence and the chords can be tried at half the length",
+   "Settled AU-0266: What if two chord notes land on the same string and fret? → The planner decides as today",
+   "Settled AU-0267: What if the song is longer in bars than alphaTab can store? → Refuse with one sentence; no song is written",
+   "Settled AU-0274: What does the user see if chords found too many simultaneous notes? → Notes with no place on the instrument are left out and counted in a sentence"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs",
+    "purpose": "chords"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioMidiWriter.cs",
+    "purpose": "piano"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/AudioSongBuilderTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioSongBuilderTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-CHORD-CORE"
+  ],
+  "order": 1226.775
+ },
+ {
+  "id": "SS-AU2-CHORD-GATE",
+  "title": "Gate the chord cases",
+  "objective": "Add chords-clean, chords-distorted, two-note and piano gate cases; fast-run also gates.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "Pass lines are within 2 points of the research numbers."
+  ],
+  "ac": [
+   {
+    "description": "Gate rows for the chord cases pass",
+    "verification_method": "manual_test"
+   },
+   {
+    "description": "AccuracyGate tests pass",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0120: Which accuracy cases test chords? → chords-clean, chords-distorted, two-note and piano from the test set",
+   "Settled AU-0121: What is the pass line for chords-clean? → Within 2 points of 75/94",
+   "Settled AU-0122: What is the pass line for two-note chords? → Within 2 points of 86/100",
+   "Settled AU-0123: What is the pass line for piano? → Within 2 points of 66/95 (raw)",
+   "Settled AU-0124: Is the fast-run case (86/100) a gate case? → Yes, it is named in the task"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.AudioAccuracy/AccuracyGate.cs",
+    "purpose": "chord cases"
+   },
+   {
+    "path": "tests/GuitarProWizard.AudioAccuracy/baseline.json",
+    "purpose": "baseline"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AccuracyGateTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run --project tests/GuitarProWizard.AudioAccuracy -c Release -- <cases folder> <temp output folder> basicpitch-whole",
+    "purpose": "accuracy gate for the changed method (about 5 minutes for the whole test set)"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-CHORD-BUILD"
+  ],
+  "order": 1226.775333333
+ },
+ {
+  "id": "SS-AU2-CARD",
+  "title": "Add the Chords card",
+  "objective": "Add the Chords card between One instrument and Drums with its texts, the Guitar and Piano box, and the draft help line.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "Card order One instrument, Chords, Drums; texts in British sentence case; no shortcut.",
+   "Same From audio folder and result numbers as other jobs."
+  ],
+  "ac": [
+   {
+    "description": "Screen text tests pass",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "App builds",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0096: What new choice does the audio screen get for chords? → A third card named Chords next to One instrument and Drums",
+   "Settled AU-0097: What is the new card's title and sentence? → Chords: Guitar or piano playing chords. Notes are found together; you check them.",
+   "Settled AU-0098: Is the Guitar, Bass, Voice instrument box also shown for Chords? → Guitar and Piano only",
+   "Settled AU-0111: What does the Chords card say about distorted guitar? → Clean guitar works best; distorted chords find only about a third",
+   "Settled AU-0113: What does the result screen show for chord jobs? → The same three large numbers and a count of notes to check",
+   "Settled AU-0134: Does the Chords card save to the same From audio folder? → Yes",
+   "Settled AU-0153: Does the app tell users that mixes are not supported yet? → Yes, in the Audio screen help line, no promise",
+   "Settled AU-0296: What are the exact card names and order? → One instrument, Chords, Drums",
+   "Settled AU-0297: Does the One instrument card text still say Chords are not found yet? → No, change it to Single notes only",
+   "Settled AU-0298: What does the Drums card say after stage 2? → Unchanged",
+   "Settled AU-0299: Is there a chord sentence about distorted guitar? → One short line under the card",
+   "Settled AU-0303: What is the key (shortcut) for the new card? → None added",
+   "Settled AU-0304: Are texts British spelling and sentence case? → Yes"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs",
+    "purpose": "texts"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioChoice.cs",
+    "purpose": "card"
+   },
+   {
+    "path": "src/GuitarProWizard.App/AudioView.xaml",
+    "purpose": "card"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/AudioChoiceTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioChoiceTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioAddonScreenTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-CHORD-GATE"
+  ],
+  "order": 1226.775666667
+ },
+ {
+  "id": "SS-AU2-REVIEW",
+  "title": "Review chord notes",
+  "objective": "Reuse the unsure list, counter, keys, undo and run rule for chord notes; no new buttons or colours.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "Same list, counter, keys and EditHistory as single notes; Accept all stays; run rule applies.",
+   "Made from audio sentence adds that chords and tempo come from the models."
+  ],
+  "ac": [
+   {
+    "description": "Review tests pass",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0183: Do chord notes go into the same unsure list as single notes? → Yes, same list, counter and keys",
+   "Settled AU-0184: Is the Accept all unsure notes button changed? → No, stays always available as the owner chose",
+   "Settled AU-0185: Is the unsure colour or outline different for chord notes? → No",
+   "Settled AU-0186: Does a note from Basic Pitch alone (not confirmed) become unsure? → Yes",
+   "Settled AU-0187: How many unsure notes may a chord song carry before the app warns? → No warning; the counter shows the number",
+   "Settled AU-0188: Is a song with many unsure chords still allowed to be saved? → Yes, as stage 1",
+   "Settled AU-0189: Does the run rule apply to chord songs? → Yes, unchecked unsure notes keep the song out of runs",
+   "Settled AU-0190: Does the review step show which method heard each note? → No",
+   "Settled AU-0191: Is the HeardAsPitch field used for chords? → Same meaning: what the first method heard",
+   "Settled AU-0192: Is a bent or slid note still always unsure after Basic Pitch? → Yes",
+   "Settled AU-0193: Does keep, move, change or delete make a note sure for chords as well? → Yes",
+   "Settled AU-0194: How do undo and redo work on chord notes in review? → As today through EditHistory",
+   "Settled AU-0195: Is there a button Check next chord? → No, the same next-unsure key",
+   "Settled AU-0196: Is the Made from audio sentence changed for stage 2? → Add that chords and tempo come from the models, no change otherwise",
+   "Settled AU-0197: Does a rerun of the same file overwrite the earlier song? → No, a new file name as stage 1 saves",
+   "Settled AU-0198: In the Demo, can chord songs be checked? → Yes, but saving the checks needs the full version, as stage 1"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioReview.cs",
+    "purpose": "chord notes"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioReviewText.cs",
+    "purpose": "sentence"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/AudioReviewTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioReviewTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioReviewBarTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-CARD"
+  ],
+  "order": 1226.776
+ },
+ {
+  "id": "SS-AU2-BT-INPUT",
+  "title": "Add beat_this input and windows",
+  "objective": "Compute the beat_this input in C# with the existing Fft and run it in overlapping windows.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "Frame rate and features come from the converted model description; output matches the Python output."
+  ],
+  "ac": [
+   {
+    "description": "Spectrogram test matches Python reference values",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0054: Does beat_this need its own window handling for a 3-minute song? → Yes, overlapping windows joined like Basic Pitch",
+   "Settled AU-0056: Which frame rate and input features does beat_this want? → Taken from the converted model's own description and tested against the Python output",
+   "Settled AU-0057: Is the beat_this spectrogram computed in C# or inside the ONNX model? → In C# using the existing Fft"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.AudioAddon/BeatThisInput.cs",
+    "purpose": "input (new)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/BeatThisInputTests.cs",
+    "purpose": "tests (new)"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BeatThisInputTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-REVIEW",
+   "SS-AU2-MODELS"
+  ],
+  "order": 1226.776333333
+ },
+ {
+  "id": "SS-AU2-BT-TEMPO",
+  "title": "Use beat_this for tempo",
+  "objective": "Make beat_this the main tempo finder with the stage 1 tracker as fallback and second opinion; flag disagreement as unsure.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "Disagreement over 4 percent uses beat_this and offers Half or Double; tempo unsure line when finders disagree.",
+   "No beat falls back to the stage 1 tracker, then 120 BPM with an unknown line; tempo outside 40-300 offers Half or Double.",
+   "The step names stay."
+  ],
+  "ac": [
+   {
+    "description": "Tempo tests pass",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0044: Does beat_this replace the librosa-style tracker for tempo? → Yes as the main tempo finder, keeping stage 1 tracker as the fallback",
+   "Settled AU-0045: What happens when beat_this and the stage 1 tracker disagree by more than 4 percent? → Use beat_this and offer the other as the Half or Double choice",
+   "Settled AU-0046: How do we handle the cases where beat_this was wrong (mono-clean 65 and 200, fast-run 375)? → Check the result against the stage 1 tracker and flag a big mismatch as unsure tempo",
+   "Settled AU-0047: Is there a \"tempo unsure\" mark in the result screen? → Yes, one plain line next to the tempo number when the two finders disagree",
+   "Settled AU-0053: How are tempo changes written? → As today: one tempo, or a change on a beat that drifts more than 4 percent",
+   "Settled AU-0055: Are beat positions used to snap note start times? → No, the existing rhythm grid rounds them",
+   "Settled AU-0058: Do drum-only files use beat_this too? → Yes, same path as other audio",
+   "Settled AU-0059: What does the Beats step say in the progress list after beat_this? → The tempo and the time signature, such as 96 BPM, 4/4",
+   "Settled AU-0060: Is the step name Finding the beat and tempo changed? → No, it stays",
+   "Settled AU-0061: Is the old tracker kept in the add-on after beat_this ships? → Yes, as the fallback and as the second opinion",
+   "Settled AU-0062: How is the swing or shuffle feel handled? → Not handled, the rhythm grid decides",
+   "Settled AU-0268: What if beat_this finds no beat? → Use the stage 1 tracker; if none, 120 BPM and the Tempo line says unknown",
+   "Settled AU-0269: What if the tempo is below 40 or above 300 BPM? → Offer Half or Double and write the nearest in range"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.AudioAddon/BeatTracker.cs",
+    "purpose": "fallback and comparison"
+   },
+   {
+    "path": "src/GuitarProWizard.AudioAddon/BeatThisTempo.cs",
+    "purpose": "tempo (new)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/BeatTrackerTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BeatTrackerTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-BT-INPUT"
+  ],
+  "order": 1226.776666667
+ },
+ {
+  "id": "SS-AU2-TIMESIG",
+  "title": "Write 3/4 and 6/8",
+  "objective": "Use downbeats to find the time signature, confirm it on the result screen, and rebuild.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "Allowed 4/4, 3/4, 6/8; leave 4/4 only when at least 75 percent of bars agree; the first bar starts at the first downbeat with a pickup bar.",
+   "A small list on the result screen; rebuild tested in Core."
+  ],
+  "ac": [
+   {
+    "description": "Time signature rebuild tests pass",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "App builds",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0048: Are downbeats used to write 3/4 or 6/8? → Yes, when beat_this reports a steady 3 or 6 beat bar over the song",
+   "Settled AU-0049: Which time signatures are allowed? → 4/4, 3/4, 6/8 only",
+   "Settled AU-0050: How many bars of steady downbeats are needed to leave 4/4? → At least 75 percent of bars agree",
+   "Settled AU-0051: What if the time signature changes during the song? → Use the most common one for the whole song and say so",
+   "Settled AU-0052: Where does the first bar start: at the first downbeat or at time zero? → At the first downbeat, notes before it go into a pickup bar",
+   "Settled AU-0199: Is the tempo choice reviewed in the editor too? → No, only on the result screen",
+   "Settled AU-0200: Does the user confirm the time signature before the song is built? → Yes, as the key is confirmed, one choice on the result screen",
+   "Settled AU-0201: Which choices does the time-signature control offer? → 4/4, 3/4, 6/8, with the found one marked",
+   "Settled AU-0202: Is the new control a card, a list or a drop-down? → A small list like the Half and Double choice",
+   "Settled AU-0203: Is the time signature rebuild tested in Core? → Yes, with the same tests as tempo"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs",
+    "purpose": "list"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs",
+    "purpose": "signature"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/AudioResultScreenTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioResultScreenTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioSongBuilderTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-BT-TEMPO"
+  ],
+  "order": 1226.777
+ },
+ {
+  "id": "SS-AU2-GATE-TEMPO",
+  "title": "Gate the tempo",
+  "objective": "Extend the gate for beat_this: same verdict as the research on every case, fast-run expected wrong.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "No new tempo claim in the app."
+  ],
+  "ac": [
+   {
+    "description": "Gate tempo rows pass",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0219: Do we claim any new number about tempo? → No claim; the app just finds the tempo and offers the fix",
+   "Settled AU-0220: What is the tempo pass rule in the gate? → Same verdict (right within 4 percent) as the research on every case",
+   "Settled AU-0221: What about fast-run (140 right, found 375 wrong)? → Gate expects the same wrong verdict, so a change is noticed"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.AudioAccuracy/BeatsMethod.cs",
+    "purpose": "method"
+   },
+   {
+    "path": "tests/GuitarProWizard.AudioAccuracy/baseline.json",
+    "purpose": "baseline"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AccuracyGateTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run --project tests/GuitarProWizard.AudioAccuracy -c Release -- <cases folder> <temp output folder> tempo-beatthis",
+    "purpose": "accuracy gate for the changed method (about 5 minutes for the whole test set)"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-TIMESIG"
+  ],
+  "order": 1226.777333333
+ },
+ {
+  "id": "SS-AU2-LIMITS",
+  "title": "Check length, memory and time limits",
+  "objective": "Add the 10-minute length check and verify 2 GB memory and a 3-minute mix within 4.6 minutes on this PC.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "Longer files give the stated sentence before reading."
+  ],
+  "ac": [
+   {
+    "description": "Length test passes",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Time and memory measured at release",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0132: Is the Chords job time-limited? → Same 6 minutes for 3 minutes of sound",
+   "Settled AU-0237: What are the final limits for the stage 2 add-on? → Download at most 150 MB, memory at most 2 GB, a 3-minute mix in at most 6 minutes",
+   "Settled AU-0238: Which file is the 3-minute test: a mix or a single line? → The 3.3-minute test-track files and the longest single-line case",
+   "Settled AU-0239: How is peak memory measured in the check? → The process peak working set from the add-on job, read in a test run",
+   "Settled AU-0240: How is time measured? → A Stopwatch over the whole Transcribe call on the reference-like setting of 4 threads",
+   "Settled AU-0241: Which PC counts as the reference? → This PC with 4 threads and a 1.3 times slower factor applied to the result",
+   "Settled AU-0242: What is the pass time on this PC for a 3-minute mix? → Under 4.6 minutes (6 divided by 1.3)",
+   "Settled AU-0243: Stage 2 without stems: what time do we expect for 3 minutes? → About 1 minute, from the research parts",
+   "Settled AU-0244: Is there a longest file length? → Yes, 10 minutes, with a plain sentence beyond that",
+   "Settled AU-0245: What does the app say for a file longer than the limit? → This sound file is longer than 10 minutes. Cut it into parts and run each.",
+   "Settled AU-0246: Where is the length limit checked? → In the add-on before reading, using AudioFile.ReadSeconds",
+   "Settled AU-0248: What is the sample array's size for a 10 minute mono file? → About 53 MB (22.05 kHz, 4-byte floats)",
+   "Settled AU-0249: Is the memory limit tested in a normal test or only at release? → At release, the long file",
+   "Settled AU-0254: What is the lowest RAM we promise to run on? → 8 GB, the reference PC",
+   "Settled AU-0255: What is the lowest CPU we promise? → 4 cores from about 2017",
+   "Settled AU-0256: Does the app need AVX or another CPU feature for the runtime? → No requirement stated; the runtime falls back"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs",
+    "purpose": "length check"
+   },
+   {
+    "path": "src/GuitarProWizard.AudioAddon/AudioFile.cs",
+    "purpose": "ReadSeconds"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/AudioFileTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioFileTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-GATE-TEMPO"
+  ],
+  "order": 1226.777666667
+ },
+ {
+  "id": "SS-AU2-FAILS",
+  "title": "Plain sentences for failures",
+  "objective": "Add the failure sentences: blocked DLL, memory, mono mix, odd sample rate, missing Visual C++ runtime.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "Each failure shows one plain sentence and saves nothing."
+  ],
+  "ac": [
+   {
+    "description": "Failure text tests pass",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0074: How does a missing or blocked native DLL show to the user? → One plain sentence on the Audio Add-on problem screen, with Download again",
+   "Settled AU-0257: What if the ONNX runtime DLL is blocked by Windows or ESET? → One plain sentence: Windows blocked a file of the add-on; allow it and press Check again",
+   "Settled AU-0260: What if out of memory occurs? → A plain sentence: the file is too big for this PC; try a shorter part",
+   "Settled AU-0262: What if the file is stereo with the instrument on one side only? → Mix to mono as stage 1 does",
+   "Settled AU-0263: What if the file is a bad MP3 or lacks Media Foundation? → The existing NoMediaFoundation and Damaged sentences",
+   "Settled AU-0265: What if the add-on folder is deleted while the app runs? → The next job fails with the Unexpected sentence and Check again finds it missing",
+   "Settled AU-0270: What if the file is not music (speech, noise)? → The result has few or no notes; no special detector",
+   "Settled AU-0271: What if the file sample rate is unusual (8 kHz)? → Resampled as now; a plain note when under 16 kHz that high notes may be missing",
+   "Settled AU-0275: What if ONNX Runtime fails because of a missing Visual C++ runtime? → A plain sentence naming the Microsoft Visual C++ 2015-2022 redistributable",
+   "Settled AU-0276: Is the redistributable shipped with the add-on? → No, told in one line"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioContract.cs",
+    "purpose": "AudioFailures"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs",
+    "purpose": "problem screen"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/AudioAddonScreenTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioAddonScreenTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-LIMITS"
+  ],
+  "order": 1226.778
+ },
+ {
+  "id": "SS-AU2-NOTICES",
+  "title": "Licence notices",
+  "objective": "Build the add-on notices file with all licence texts.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "A test compares notice names with the shipped file list."
+  ],
+  "ac": [
+   {
+    "description": "Notices test passes",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0010: What does the app say about the training-music doubt to users? → Nothing in the app; one honest line in the add-on notices file and the itch.io page",
+   "Settled AU-0077: Is the ONNX Runtime GitHub licence page rechecked before shipping? → Yes, once, because the research could not reach it on 2026-12-06",
+   "Settled AU-0080: Which licence texts go into the add-on notices file? → Apache-2.0 (Basic Pitch with its NOTICE), MIT (beat_this, ONNX Runtime, NAudio), ISC (librosa)",
+   "Settled AU-0081: Do we reuse release/THIRD-PARTY-NOTICES.txt or make an add-on file? → A separate notices file inside the add-on, built by make-addon.ps1",
+   "Settled AU-0082: Is the Basic Pitch NOTICE text copied word for word? → Yes, unchanged",
+   "Settled AU-0083: Do we show the model names to the user? → Yes, in one About line of the add-on screen: Basic Pitch and beat_this",
+   "Settled AU-0084: Do we check each model's licence again at the day of release? → Yes, read each project's page and record the date in the notices",
+   "Settled AU-0087: Are the model files described as ours? → No, each with its author and licence",
+   "Settled AU-0088: Which Basic Pitch training sets are named in the notices? → None beyond what its NOTICE says",
+   "Settled AU-0091: Who checks that the notices match the files that ship? → A test compares the notice names with the file list",
+   "Settled AU-0092: If a model changes licence in a later version, do we update it? → Not without the owner's go; stay on the shipped version",
+   "Settled AU-0093: Is the NAudio MIT notice already in the stage 1 notices? → Yes, and stage 2 only adds to it",
+   "Settled AU-0095: Do we make any claim about copyright of the notes the add-on finds? → No claim; songs made from audio are the user's work"
+  ],
+  "files": [
+   {
+    "path": "release/ADDON-NOTICES.txt",
+    "purpose": "notices (new)"
+   },
+   {
+    "path": "release/make-addon.ps1",
+    "purpose": "builds it"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/NoticesTests.cs",
+    "purpose": "test (new)"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NoticesTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-MODELS"
+  ],
+  "order": 1226.778333333
+ },
+ {
+  "id": "SS-AU2-PACK",
+  "title": "Pack the add-on",
+  "objective": "Update make-addon.ps1: file list, hashes, deterministic zip, size budget and add-on version, and a smoke run.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "Zip warns at 40 MB, fails at 150 MB; size text from one constant checked by a test."
+  ],
+  "ac": [
+   {
+    "description": "File list test passes",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Smoke run on a hidden desktop passes",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0070: How is the size of the native part checked? → A release check fails when the add-on zip passes the size budget",
+   "Settled AU-0071: What is the size budget for the stage 2 zip? → Warn at 40 MB, fail at 150 MB",
+   "Settled AU-0072: What if the package's native DLL is flagged by ESET or Windows SmartScreen? → Test the zip on a clean hidden desktop and keep the install note about the Windows warning",
+   "Settled AU-0154: Is stage 2 shipped as a new version of the same add-on or a second one? → The same add-on, one new version number",
+   "Settled AU-0159: How is AddonVersion written in files.sha256? → Same field as stage 1, set by make-addon.ps1 from the add-on build number",
+   "Settled AU-0160: How are the add-on versions numbered? → Matches the app version it was built with, such as 2.6.0",
+   "Settled AU-0161: When is the add-on built relative to the app? → Same release run, the add-on after the app build",
+   "Settled AU-0162: Is the add-on zip name changed for stage 2? → No, the same name with the version",
+   "Settled AU-0166: Does the itch.io install text change? → Yes: size now about 30 MB, what is new, the Windows warning kept",
+   "Settled AU-0167: Does the in-app Get the free Audio Add-on text change? → Yes, the size becomes about 30 MB",
+   "Settled AU-0168: Should the size in the text be a fixed number or measured at build? → Rounded to the nearest 5 MB from the real zip and checked by a test",
+   "Settled AU-0170: Is the hash check slower with a bigger zip? → Accepted: done once per add-on version",
+   "Settled AU-0171: How long may the first-use hash check take? → Up to 3 seconds for 30 MB",
+   "Settled AU-0175: Are the models stored in a user data folder instead of the install folder? → No, inside Audio Add-on",
+   "Settled AU-0176: What if the user installed ScoreShaper in a folder with no write rights? → Same instructions as stage 1; unzip where you can write",
+   "Settled AU-0177: How is the file list tested? → A test makes a fake add-on folder and checks every hash line, including the model files",
+   "Settled AU-0178: Is the zip built deterministically? → Yes, sorted file order and fixed timestamps",
+   "Settled AU-0179: Is a smoke test run on the unzipped add-on? → Yes, one short sound file through the real add-on in a hidden desktop",
+   "Settled AU-0180: What if the user has both an old and new add-on folder? → Only the folder named Audio Add-on counts",
+   "Settled AU-0182: Do old songs made with stage 1 still open? → Yes, nothing about the song file changes",
+   "Settled AU-0305: Is the add-on missing screen mentioning the new size? → Yes, about 30 MB",
+   "Settled AU-0307: How many places hold the add-on size text? → One constant used by the screen, the install text check and the test"
+  ],
+  "files": [
+   {
+    "path": "release/make-addon.ps1",
+    "purpose": "pack"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs",
+    "purpose": "size constant"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/AddonLocatorTests.cs",
+    "purpose": "file list test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AddonLocatorTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-FAILS",
+   "SS-AU2-NOTICES"
+  ],
+  "order": 1226.778666667
+ },
+ {
+  "id": "SS-AU2-DOCS",
+  "title": "Update texts and docs",
+  "objective": "Update the guide, quick start, EULA, itch texts and changelog.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "No legal clearance claim; no price line."
+  ],
+  "ac": [
+   {
+    "description": "Guide builds",
+    "verification_method": "build"
+   },
+   {
+    "description": "Texts reviewed",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0085: Does the itch.io page state the training-music doubt? → One honest sentence in the add-on description",
+   "Settled AU-0086: Do the store texts claim the add-on is legally cleared? → No, never",
+   "Settled AU-0089: Does the EULA need a new line for the add-on? → Yes, one line that the add-on carries third-party models under their licences",
+   "Settled AU-0090: Is the add-on described as free for Full and Demo, with no price line? → Yes, as for stage 1",
+   "Settled AU-0181: Is there a changelog line for the add-on? → Yes in release/CHANGELOG.txt under 2.6.0",
+   "Settled AU-0284: When is the guide updated? → In the same task as each feature, docs task at the end for the quick start and help",
+   "Settled AU-0288: When are itch.io texts for the add-on written? → In the pack task, published at release",
+   "Settled AU-0302: What are the Audio screen's help lines for stage 2? → One new paragraph in the guide and one line in the quick start"
+  ],
+  "files": [
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "guide"
+   },
+   {
+    "path": "release/QUICK-START.txt",
+    "purpose": "line"
+   },
+   {
+    "path": "release/EULA.txt",
+    "purpose": "line"
+   },
+   {
+    "path": "release/itch-description.html",
+    "purpose": "texts"
+   },
+   {
+    "path": "release/CHANGELOG.txt",
+    "purpose": "2.10.0 line"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-PACK"
+  ],
+  "order": 1226.779
+ },
+ {
+  "id": "SS-AU2-LIVE",
+  "title": "Live walk of the add-on",
+  "objective": "Run the release check and live walk on the hidden desktop.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "Clean unzip, hash check, one file per card, time and memory; one run in the Demo."
+  ],
+  "ac": [
+   {
+    "description": "Walk passes",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0285: When do the live checks on a hidden desktop run? → Once at the end of the stage with real files, plus a smoke run after pack",
+   "Settled AU-0286: Is there a separate release check for the add-on at the end? → Yes: clean-unzip, hash check, one file per card, time and memory",
+   "Settled AU-0287: When is the first hand look at the Chords card? → After its task, by the agent on a hidden desktop",
+   "Settled AU-0289: Is the Demo add-on checked separately? → Yes, one live run in the Demo build"
+  ],
+  "files": [
+   {
+    "path": "release/",
+    "purpose": "live walk"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-DOCS"
+  ],
+  "order": 1226.779333333
+ },
+ {
+  "id": "SS-AU2-RELEASE",
+  "title": "Push the add-on",
+  "objective": "Upload Full and Demo add-on with butler after the owner release go.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "The agent uploads after the go."
+  ],
+  "ac": [
+   {
+    "description": "Channel check shows the new build",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled AU-0163: What butler channel carries the stage 2 add-on? → The same windows-audio-addon channel",
+   "Settled AU-0164: Which itch.io projects get the add-on upload? → Full and Demo pages, as stage 1",
+   "Settled AU-0165: Who runs the butler upload? → The agent, after the owner's release go"
+  ],
+  "files": [
+   {
+    "path": "release/make-addon.ps1",
+    "purpose": "butler"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-LIVE"
+  ],
+  "order": 1226.779666667
+ }
+]

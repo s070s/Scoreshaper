@@ -1,0 +1,73 @@
+{
+  "id": "U01",
+  "round": "r7",
+  "checked": [
+    "The four songs at places 96, 387, 678 and 969 (counted from 1, plain character order of the relative paths): Animals as Leaders - An Infinite Regression.gp5, Exodus-Scar Spangled Banner.gp5, Meshuggah-Nebulous.gp5, Septicflesh - Portrait Of A Headless Man (ver 2 by Tom Araya).gp4. Their bytes were read with a script: tracks, tunings, bars, tempo and time changes, section marks, tied notes, playing marks",
+    "Choosing the easiest song: level, length and tuning recomputed for all 1,162 songs with a copy of the app's formula. The four songs get about level 8, 5, 3 and 9, so Meshuggah-Nebulous (level 3, 7:07 long, 7 strings tuned very low) is the choice",
+    "Getting only the own part: track rules, the presets for practice parts, sheets and backing tracks, cutting by sections and by bars, names of the parts",
+    "Practising: the Start page's bar strip, loop, speed and count-in, and the Editor's Play, Loop these bars, speed trainer, mute and solo, and Export as audio of selected bars, followed through the code to the messages that are sent",
+    "Writing finger numbers and two texts, and how alphaTab draws them on the page and the sheet",
+    "Print, PDF export and the printed sheets settings, with the sizes the code uses for Normal and Large",
+    "Saving to a USB stick, where the parts are kept, and what the friend with the Demo can do",
+    "The guide's chapters on these steps, and both quick start texts",
+    "Counted over all 1,162 songs: bars that begin with a held note, and section marks without a name"
+  ],
+  "already_known": [
+    "R1-U03-001: Print, PDF and PNG from the Editor ignore Large, Letter and Tab only (no large print of the own sheet)",
+    "R1-U03-007: finger numbers are not drawn with Tab only",
+    "R1-C04-016 and R1-C15-009: the guide says the Editor has no print or PDF button",
+    "R3-U02-001: the parts are not kept beside the song, so they do not travel to the USB stick; its fix also corrects the guide",
+    "R6-U01-003 and R2-U01-002: Print offers and prints the whole band instead of the own part",
+    "R1-C12-005: the count-in before a loop in the results uses the first bar's speed and time signature (An Infinite Regression changes both)",
+    "R2-B17-001: the speed trainer ignores the selection",
+    "R1-U02-005: the length in the catalogue leaves repeats out",
+    "R7-H06-006: the level counts the playing marks of all tracks, not only of the busiest one",
+    "R1-C16-003: the Demo's texts do not say that Print and Export are missing",
+    "R1-C16-005: 40 presets are named where there are 41"
+  ],
+  "not_checked": [
+    "Nothing was started or heard: how the silent start of a loop feels, and the exact look of the windows, is read from the code only",
+    "The printed page was not drawn, so whether the two texts and the finger numbers of these four songs collide with other signs was not seen",
+    "The level numbers come from my own copy of the formula, not from a catalogue made by the app",
+    "The friend's Demo was followed only through its limits and texts, not with a real stick and a second PC",
+    "Whether Guitar Pro itself strikes a held note when a loop begins on it was not checked"
+  ],
+  "findings": [
+    {
+      "id": "R7-U01-001",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A loop or an audio export that begins on a held note starts with silence, in every round",
+      "problem": "A beginner loops two hard bars slowly. When the first note of these bars is held over from the bar before, it is not heard: the loop begins with silence until the next new note, and this happens again in every round. In Meshuggah-Nebulous, the easiest of the four songs, bars 19 and 20 both begin like that in both guitars and the bass, and the first guitar has 82 such bars out of 160. At half speed the gap is twice as long. It looks as if the sound is broken or the wrong bars are looped. The same bars cut out as a practice part do play that note, because ScoreShaper turns the held note into a new one there. So the sheet or part and the loop do not agree. In the folder 1,131 of 1,162 songs have such bars. They are about 88,000 of 1,139,000 bars, counted for each track, and in about 47,000 of them the track is silent for at least a half note. Neither the app nor the guide says a word about it.",
+      "proof": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:486-489 (StartAt) begins with the first message from 1 ms before the start, and SendChase (line 437) sends only the settings of the channels. src/GuitarProWizard.Core/Playback/ChannelState.cs:6 says it: 'Notes are never chased; a note that started before the place stays silent.' Every round of a loop goes through StartAt again (the call in PumpDue, the lines after SpeedAtPass). A tied note has only one note-on, at its first note, so a start in its later part sends nothing. Callers: the Editor's Play and loops, and the Start page's loop through src/GuitarProWizard.App/Sound/SongPlayer.cs:181-194 (Seek, GoBackToLoopStart). The audio export of selected bars drops the same notes: src/GuitarProWizard.App/Sound/AudioRender.cs:44-52 (MessagesOf). A cut part strikes the note: src/GuitarProWizard.Core/Building/PartFixer.cs:146-148 (DropTiesWithoutTheirNote). The test Play_FromTheMiddle_SendsTheInstrumentFirst_AndNotTheNoteThatStartedBefore (tests/GuitarProWizard.Tests/Playback/PlaybackEngineTests.cs:363) shows that it was meant for a play from the middle; no text or test looks at a loop. The guide's lines on loops (docs/manual/guide.md:107-109 and 1215) do not mention it. R5-U07-003 is about notes written inside the loop that sound a little early; its fix does not take in notes written before the loop.",
+      "how_to_see": "Open Meshuggah-Nebulous.gp5 in the Editor, solo the first guitar, select bars 19 and 20, choose Play > Loop these bars and press Play with Loop on. Each round begins silent until the first newly struck note. Or select the two bars, choose Export as audio for the selected bars and listen to the start of the file.",
+      "root_cause": "A start in the middle of the song restores the settings of the channels but not the notes that are sounding there, and loops and exported bars use the same rule as a plain play.",
+      "fix": "Do it together with R5-U07-003, which already gives the player and the audio export a list of notes to play exactly at the start. Add to that list the notes that were struck before the start of a loop or of the exported bars and are written on past it (tied notes and long notes), but only when they last more than a short moment into it, for example a sixteenth note, so that overlapping ends do not click. They keep their own loudness and end. A plain Play from the cursor stays as it is, and so does its test. Notes of muted tracks stay silent. Say it in one sentence in docs/manual/guide.md:1215. Tests: a loop that begins in the second half of a tied note strikes it at the start of each round and ends it at its written end; a note that ends a few milliseconds after the start is not struck; the export of the same bars has the note at time 0; a play from the middle without a loop sends no such note.",
+      "question": {
+        "text": "What should happen to a note that is held into the first bar of a loop?",
+        "options": [
+          "Strike it at the start of each round, as a cut-out practice part does",
+          "Leave it silent and say so in the guide"
+        ],
+        "chosen": "Strike it at the start of each round, as a cut-out practice part does",
+        "why": "People loop bars to learn them, so they need to hear every note that is written there, and the app already does this when it cuts parts.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R7-U01-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Section marks without a name get invented names in every cut, and the bars after them are not searched for sections",
+      "problem": "Some songs have section marks whose name was left empty. ScoreShaper treats them as real names of the song, with two bad results. First, parts get names that are nowhere in the song: Meshuggah-Nebulous has empty marks at bars 9, 25, 81, 97, 137, 145 and 153, and with 'Practice parts of 4 bars' the part with bars 9 to 12 is saved as 'Section A'. The sheet, the Editor and Go to show no such section. In songs without any marks these made-up letters are left out on purpose with this preset. Second, after an empty mark ScoreShaper does not look for sections in the music. Animals as Leaders - Physical Education has a single empty mark at bar 1, so 'Practice parts by section' takes all 129 bars as one section, cuts it by the 32-bar limit and calls every piece 'Section A', although the same song without this mark would be searched. In the folder 65 songs have 278 empty marks. In 10 of these songs no mark has a name, and in 8 songs an empty mark stands before more than 32 bars that are never searched.",
+      "proof": "src/GuitarProWizard.Core/Music/BarInfo.cs:48 gives an empty text, not null, for a mark without a name (alphaTab makes one for every marker of a .gp3, .gp4 or .gp5 file: AlphaTab.Importer/Gp3To5Importer.cs:342-346). src/GuitarProWizard.Core/Analysis/SectionFinder.cs:63 (FindMarkerStarts) only asks for not null and gives it the reason Marker. SectionFinder.cs:48 (Find) then skips AddMusicStarts for its bars, because a marked stretch is 'the song's own section'. SectionFinder.cs:211 (NameSections) gives it a letter from the music, 'Section A'. src/GuitarProWizard.Core/Splitting/SplitBoundaries.cs:65 (SectionNamesIn) counts it as a name of the song because its reason is Marker, although src/GuitarProWizard.Core/Splitting/Splitter.cs:177 says 'a name is never invented' for cuts that are not by sections. The name goes into the file name (default pattern '{song} - {part:00} - {section}', src/GuitarProWizard.Core/Settings/WizardSettings.cs:298). Counted with a script over all 1,162 songs.",
+      "how_to_see": "Choose the preset 'Practice parts of 4 bars', add Meshuggah-Nebulous.gp5 and press Process: the third part is called 'Section A'. Then choose 'Practice parts by section' for Animals as Leaders - Physical Education.gp5: the pieces are all called 'Section A' and end at the length limit.",
+      "root_cause": "The section finder knows only 'there is a mark' and 'there is no mark'; a mark without a name counts as the song's own name.",
+      "fix": "Keep a mark without a name as a place where a section starts, but not as a name. In SectionFinder.Find also search the music of a stretch whose mark has no name. In SplitBoundaries.SectionNamesIn, with markersOnly, leave out a section whose mark has no name; for this let Section remember whether its name comes from the song. By sections goes on using the letters for such sections, as for songs without names. A mark with a name works as today. Tests: empty marks at bars 1 and 9 with 'Every 4 bars' give parts without a section name; a song with one empty mark at bar 1 gives the same section starts as the same song without it; an empty mark at bar 9 still starts a part with By sections; a song whose marks all have names gives the same parts as today."
+    }
+  ]
+}

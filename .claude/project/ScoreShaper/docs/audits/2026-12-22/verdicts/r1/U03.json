@@ -1,0 +1,53 @@
+{
+  "id": "U03",
+  "round": "r1",
+  "verdicts": {
+    "R1-U03-001": {
+      "verdict": "changed",
+      "severity": "medium",
+      "title": "Print, PDF and PNG from the Editor always use A4 and the normal note size, whatever Printed sheets says",
+      "fix": "Give EditorViewModel the current settings.Sheets and build the Editor's sheet settings in one shared method for Print and Export. Take only Paper and NoteSize from Printed sheets. Notes and tab come from each track (R1-U03-005, do both in one task), the joined empty bars and hidden empty staves from the Editor's own View choices, the bars per line from the song (BarsPerLineChoice.Apply, as today), concert pitch from the Editor (as today). Keep the rows Paper and Note size open when PDF sheets is off and say in their caption and in the guide (Export and Print) that they count for the Editor too. Tests: with Letter and Large saved, the print job is 612 x 792 points and the exported PDF has a Letter page; with Show set to Tab only, a track that shows notes and tab still prints both.",
+      "why": "The code is as described: src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs:25 and src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:39 start from new SheetSettings(). No owner decision for a fixed A4 was found; the opposite is settled: E3-0304 ('one page setup for the Editor and the sheets', answer Yes) and E3-0257 (A4 and Letter). SS-ED3-LAY-PAGE was skipped only because a Guitar Pro file cannot keep a page setup. Medium and not high: the sentence at docs/manual/guide.md:172 stands in the chapter about practice sheets and nothing promises these settings for the Editor, the music itself is on the page, and A4 users see only a different note size. On Letter paper the footer (about 808 of 792 points) is lost, and what the printer driver does was not seen. The first fix took all of the Printed sheets settings, which contradicts R1-U03-005 (the track decides about staff and tab), so its test 'no standard staff' must not be written. The question is not one for the owner: E3-0304 answers it."
+    },
+    "R1-U03-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/Dialogs.cs:256 turns the page range on and line 262 prints job.Pages complete; a search for PageRangeSelection and PageRange in src and tests finds no reader. Microsoft's documentation confirms that the program must pass its own paginator for a range. The owner settled 'part, page range, copies in the Windows dialog' (E3-0389), and src/GuitarProWizard.App/PrintWindow.xaml:33 and docs/manual/guide.md:687 promise it. High is right: the function does not do what its name says and wastes paper. Not a duplicate of R1-C18-004 (same method, other cause), but fix both together. With several parts the footers start again at page 1 for each part, while the dialog counts over the whole job; say that in the guide."
+    },
+    "R1-U03-003": {
+      "verdict": "changed",
+      "severity": "high",
+      "title": "A chord box never appears on the Editor's page, only its name does; on paper it stands in a row at the top of page 1",
+      "root_cause": "EditorPage keeps only drawn pieces that belong to a bar and adds back the title and the tuning by hand; alphaTab's row of chord diagrams is a third such piece that nobody adds. The tuning is found by the rule 'no chords in the staff' and not by looking at the pieces.",
+      "fix": "In EditorPage.LinesOf keep every piece above the first line (the tuning and the row of chord boxes) on the first line, as the sheet does (SheetRenderer.cs:124-137), and take the tuning's click box from the tuning piece itself, so a chord name or box no longer removes the tuning. The Editor then shows what the paper shows. Correct docs/manual/guide.md:698: the name stands above the beat, the diagram in the row above the first line. Tests: the picture of the first line differs with and without a chord box; the tuning and its click box stay after a plain chord name is added. Do not simply switch GlobalDisplayChordDiagramsInScore on: it counts for every chord of the song, so a chord with only a name would get an empty grid (alphaTab reads ShowDiagram only for the row), and all sheets of Process would look different.",
+      "why": "Traced and true. alphaTab draws diagrams above the beat only with GlobalDisplayChordDiagramsInScore (off by default; nothing in src sets it), otherwise as its own piece above the first line; src/GuitarProWizard.Core/Editing/EditorPage.cs:482-483 adds only the tuning back, and only when the staff has no chord at all. So even a plain chord name (src/GuitarProWizard.Core/Editing/ChordNameTool.cs:160, ShowDiagram off) takes the tuning off the screen. No owner decision says that boxes are hidden or where they stand on the screen; settled are 'the sheet draws what the song holds' (E2-0351) and 'defaults must not change what users print' (E3-0316). High stays: docs/manual/guide.md:698 promises a diagram above the beat and the screen shows none. The fix is corrected because the proposed switch harms songs with plain chord names. The question should be changed: recommended answer 'In one row above the first line, on the screen as on paper today, and correct the guide', because prints stay as they are and it is the small, safe change. Above the beat is the owner's choice only because it changes every printed sheet with chord boxes and needs extra work for chords without a diagram."
+    },
+    "R1-U03-004": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "Smallest fix, needed in any case: correct docs/manual/guide.md:608-609 so it says which fields are printed. If the owner wants the fields on paper: add the filled ones (subtitle, artist, album, words and music as on the Editor's title frame, plus the copyright at the foot) to SheetHeading for Print and Export of the Editor only and draw them on page 1 only (SheetPdfWriter); an empty field takes no room. The practice sheets of Process stay as they are. Notice, Instructions and Transcriber stay off paper, as they are off the Editor's page, and the guide says so. Test: the Editor's heading of a song with every field filled holds each printed field; the heading of a Process sheet is unchanged.",
+      "why": "True: src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:46-52 switches alphaTab's own texts off and src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:7 has only three texts, while docs/manual/guide.md:608-609 says the sheet header prints all fields. Medium and not high: the title and the music are printed, nothing is lost in the file, and the wrong part is one sentence of the guide about extra texts. The settled answers point both ways: E2-0217 and SS-ED2-SONG-INFO say the sheet header reads the title and artist, E3-0376 says the PDF is the song as the Editor shows it, but E3-0316 keeps the header 'as the sheets look today' and the owner skipped the header task SS-ED3-TXT-HEADER on 2026-12-16. The finding is also too wide in one point: the Editor's page itself leaves out copyright, notice, instructions and transcriber. The question is really the owner's, because it opens E3-0316 again, but the options must be only about Print and Export of the Editor: 'Show the filled song information on page 1' (recommended) or 'Leave the paper as it is and correct the guide'. The practice sheets of Process are settled and must not be in the question."
+    },
+    "R1-U03-005": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:183-186 overwrites both switches of every staff from family and setting, so the choice from src/GuitarProWizard.Core/Editing/TrackCommands.cs:630 is lost, and sound 105 (banjo) is in the family Other (src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:55), which gets no tab. E3-0376 (the PDF shows the song as the Editor shows it) and the tooltip in ExportWindow.xaml settle the answer, so the question is not one for the owner. Do it in one task with R1-U03-001, which must not bring the setting Show into the Editor's print."
+    },
+    "R1-U03-006": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs:218-245 and src/GuitarProWizard.Core/Settings/PersonalSettings.cs:18 leave the paper out, and a preset starts from new settings (A4, src/GuitarProWizard.Core/Settings/WizardSettings.cs:325). For the fix: the name in IsKeptAcrossPresets (MainViewModel.cs:496) is the property SheetPaper; do not add it to the list of settings that leave the result of a run unchanged, because the paper changes the PDF files."
+    },
+    "R1-U03-007": {
+      "verdict": "changed",
+      "severity": "low",
+      "area": "help",
+      "title": "Nothing says that fingerings are shown only on the standard staff, so they vanish with Tab only",
+      "root_cause": "The drawing follows alphaTab on purpose, but the texts for Fingering and Tab only do not name the limit.",
+      "fix": "Say it in docs/manual/guide.md:476 (Fingering) and docs/manual/guide.md:174 (Tab only), and in one short line of the Fingering window: finger numbers are shown on the standard staff only; with Tab only they stay in the file but are not drawn. Leave FingeringMode as it is.",
+      "why": "The facts are right (nothing in src sets FingeringMode, src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:139-164), but the drawing is settled by the owner's accepted answers E2-0125 ('Staff only, as alphaTab draws it') and E2-0505 ('As alphaTab draws it'). Only the missing words are a defect, so the finding is about the help text and the proposed change of the drawing is dropped."
+    },
+    "R1-U03-008": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Sheets/SheetWriter.cs:98-110 copies field by field without ConcertPitch, whose setter is private (src/GuitarProWizard.Core/Settings/WizardSettings.cs:344-352), and src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:204 reads it. Low is right: it needs a song whose first drawing fails."
+    }
+  },
+  "extra": []
+}

@@ -1,0 +1,75 @@
+{
+ "id": "EXTRA",
+ "round": "r17",
+ "verdicts": {
+  "R17-VW02-001": {
+   "verdict": "confirmed",
+   "why": "ChangeDrums adds a new hit to every beat that had a note and never asks whether the notes were only held."
+  },
+  "R17-VW11-001": {
+   "verdict": "confirmed",
+   "why": "The roll's own edits call PlayAgainIfWasPlaying, the quick tools end in RunMenu, which never starts the sound again; the plan of the piano roll wants changes heard at once."
+  },
+  "R17-VW14-001": {
+   "verdict": "confirmed",
+   "why": "SheetHeadingFor takes key and signature from the whole song and uses part.Bars only for bar numbers and the file name."
+  },
+  "R17-VW19-001": {
+   "verdict": "confirmed",
+   "why": "PasteCommand.Write inserts the copied rest with its written length and then adds rests for covered minus group.Ticks; nothing rewrites a whole-bar rest that is no longer alone in its voice."
+  },
+  "R17-VW20-001": {
+   "verdict": "confirmed",
+   "why": "Toggle and Choose take the notes from RollOperationSupport.SelectedNotes, which gives the first note of a tie, and RollMarkCommand.Plan and WriteNoteMark ask and change only these notes."
+  },
+  "R17-VW22-001": {
+   "verdict": "confirmed",
+   "why": "Gp3To5Importer sets the loudness of a beat only from its notes (lines 1190 and 1191), so a rest keeps F; ScoreReader.Import repairs drums, bends and concert keys only; DynamicCommand.Plan ends at the first beat with another loudness, also when that is a rest."
+  },
+  "R17-VW24-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R16-T12-001",
+   "why": "Only words for the planned repair of R16-T12-001: RestartPlaying stops and starts, so PlayingRow is null for a moment and the plan would empty the marked bars."
+  },
+  "R17-VU02-001": {
+   "verdict": "confirmed",
+   "why": "RollModel.ReadBar reads the notes of the bar itself; only MusicReader, BarPool and ScoreBuilder ask SimileWriter for the bar that is played."
+  },
+  "R17-VU03-001": {
+   "verdict": "changed",
+   "severity": "medium",
+   "why": "QuantizeCommand.Apply calls QuantizeSound for every note, also for those in skipped. Medium: the sound is wrong and the message says the opposite of what was done, with the grid the window opens with."
+  },
+  "R17-VU05-001": {
+   "verdict": "confirmed",
+   "why": "SkippedSentence names the number, the reason and five places, but neither that these beats keep their old notes nor Keep the frets, which is the way for a singer."
+  },
+  "R17-VU05-002": {
+   "verdict": "duplicate",
+   "duplicate_of": "R3-U05-001",
+   "why": "Only words for the shared class of SS-QB-C12-B18: notes that sound are counted by channel and key, so the note-off of a silent drum track ends the hit of another one."
+  },
+  "R17-VU10-001": {
+   "verdict": "confirmed",
+   "why": "SourceScanner.AddMatchingFiles leaves out only ~$ names and files with the hidden or system mark, AddSubfolders only folders with these marks; FolderWatcher.IsSongFile says yes to a renamed .trashed- file."
+  },
+  "R17-VU10-002": {
+   "verdict": "confirmed",
+   "why": "OnSessionEnding asks first and saves settings and window place only after an answer; no backup copy is started before the question. The behaviour of Windows is for the live look."
+  },
+  "R17-VU10-003": {
+   "verdict": "duplicate",
+   "duplicate_of": "R1-C02-009",
+   "why": "Only words for the planned second look of SS-QB-C02-B05."
+  },
+  "R17-VU10-004": {
+   "verdict": "duplicate",
+   "duplicate_of": "R3-U02-001",
+   "why": "Only words for the planned copy of the entries in SS-QB-C08-B08."
+  },
+  "R17-VU09-001": {
+   "verdict": "confirmed",
+   "why": "PresetInfo.ToString gives the name only, RadioRow binds the spoken name to Label while Meaning is shown below it; HelpText is set on none of the three lists."
+  }
+ }
+}

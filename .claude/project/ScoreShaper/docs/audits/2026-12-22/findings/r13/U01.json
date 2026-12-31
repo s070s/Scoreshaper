@@ -1,0 +1,78 @@
+{
+  "id": "U01",
+  "round": "r13",
+  "checked": [
+    "Journey field thirteenth of U01, on paper, with the four songs at the places 301 (Dio - Don't Talk To Strangers, .gp5), 592 (Linkin Park - In The End, .gp), 883 (Racer X - Scarified, .gp5) and 12 (AC/DC - You Shook Me All Night Long, .gp): names, tempos, bars, sections, tunings and tracks read from songs/cache",
+    "Texts before and at the purchase: release/itch-description.html, release/STORE-LISTING.md, release/itch-install.txt, release/QUICK-START-Demo.txt and its differences from release/QUICK-START.txt, release/EULA.txt, release/.itch.toml, docs/manual/guide.md (Demo and Full, Questions and problems)",
+    "The Demo's limit: src/GuitarProWizard.Core/Batch/BatchProcessor.cs (whole file), LibraryChecks.cs, PartRegister.cs, SkipKinds.cs, RunSizeNotices.cs, RunInfoTexts.cs, ReportRows.cs, ReportWriter.cs, src/GuitarProWizard.Core/Library/CatalogWriter.cs, src/GuitarProWizard.Core/Audio/AudioSongSaver.cs, AudioChoice.cs, AudioResultScreen.cs",
+    "The window in the Demo: src/GuitarProWizard.App/ViewModels/MainViewModel.cs, .Run.cs, .RunSize.cs, .FrontPage.cs, .Help.cs, .Watch.cs, .GetStarted.cs, ResultRow.cs, RowBuildingProgress.cs, AudioViewModel.cs, SupportPage.cs, AboutWindow",
+    "The Editor in the Demo: src/GuitarProWizard.Core/Editing/EditorSaving.cs, EditorMenuBar.cs, TemplateStore.cs, src/GuitarProWizard.App/ViewModels/EditorViewModel.cs, .Files.cs, .Backups.cs, NewSongWindow.xaml.cs, the files panel in EditorView.xaml and EditorView.xaml.cs (Rename, Delete, F2, Delete key)",
+    "Full version unpacked beside the Demo: settings, presets, results, riff library, logs, backups and help folders are found again; the sound bank and the Audio Add-on belong to each program folder; throwing the Demo folder away takes nothing of the user's with it except an Audio Add-on kept there (known)",
+    "Counts over all 1,162 songs: 1 folder, 8 songs (4 pairs, places 731 to 738) that share a name with another file ending, 33 names over 60 letters and no two that become the same after shortening; the ten songs the Demo takes first by name (A Dark Halo to The Necrotic Manifesto by Aborted), none of the four songs of the walk among them",
+    "Compared with titles.tsv, kept.json, known.tsv, the tasks and the files in findings/r13 (P01 to P25)"
+  ],
+  "already_known": [
+    "R1-U01-007",
+    "R2-U10-002",
+    "R1-U01-001",
+    "R1-U01-003",
+    "R1-U01-004",
+    "R1-U01-006",
+    "R1-U02-009",
+    "R1-U02-010",
+    "R1-C02-016",
+    "R1-C09-010",
+    "R1-C15-003",
+    "R1-C16-002",
+    "R1-C16-003",
+    "R1-C16-005",
+    "R1-C16-006",
+    "R1-C16-012",
+    "R2-B16-004",
+    "R2-B18-005",
+    "R3-D10-004",
+    "R3-U02-003",
+    "R4-E03-003",
+    "R5-F16-001",
+    "R5-U01-003",
+    "R5-U08-003",
+    "R10-U02-001",
+    "R10-VU01-001",
+    "R13-VP04-001"
+  ],
+  "not_checked": [
+    "The live shop page, the download and the real Windows warning (no browser and no program start in this round)",
+    "How the four songs sound and how their sheets look on the screen or on paper (no sound runs, no test windows)",
+    "Whether the zip that is on itch.io today is really the Demo build (known gap R1-C16-012)"
+  ],
+  "findings": [
+    {
+      "id": "R13-U01-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Demo: Preview works out the plan of every song and then throws away the plan of all songs after the tenth, although the shop page and the quick start promise it for every song",
+      "problem": "The shop page promises 'unlimited Preview', and the table in the Demo's quick start says 'Preview (the plan, before anything is written): Yes, every song'. In fact the Demo reads every song and shows its parts while the Preview goes on, but at the end the parts of every song after the tenth disappear. Those songs are only a grey line 'Over the Demo limit', without parts, bars or sections. With the owner's folder the first ten songs by name are A Dark Halo and nine songs by Aborted; the other 1,152 have no plan, among them all four songs of this walk (Dio, Linkin Park, Racer X, AC/DC). It is worst on the second day: the ten songs from yesterday are 'already there', so a new Preview shows no planned part of any song. The buyer wants to see how his own favourite songs are cut before he pays, and that is just what the Demo hides.",
+      "proof": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs:179-184 (ProcessSongs) runs the Preview over all songs and then calls BatchProcessor.cs:235 (MarkSongsPastTheLimitInPreview); lines 251-253 set each song past the limit to Skipped, give it the limit reason and set Parts = []. Songs that are already in the save folder use up the limit as well (BatchProcessor.cs:211, UsesUpTheLimit). While the run goes on, src/GuitarProWizard.App/ViewModels/RowBuildingProgress.cs:16 makes the rows of each finished song with its parts; at the end src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:888 (ShowResult) builds the table again from the emptied songs, and src/GuitarProWizard.App/ViewModels/ResultRow.cs:45 (HasParts) and line 106 (SectionText) then give no arrow and only the reason. The promise: release/itch-description.html:78 ('unlimited Preview'), release/QUICK-START-Demo.txt:8 and release/STORE-LISTING.md:229, 508 and 563; also the comment at src/GuitarProWizard.Core/Settings/ProductInfo.cs:14. The wish behind the change, docs/audits/SS-AUD-01.md (SS-AUD-01-05) in the handoff folder, was only to mark the songs. tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs:301 (Preview_WithASongLimit_MarksTheSongsPastItAndSaysSo) checks the status and the reason and never looks at the parts.",
+      "how_to_see": "In the Demo choose a folder with more than ten songs and press Preview. While it runs, songs of all letters show 'N parts'. When it is finished, every song after the tenth says only 'Over the Demo limit' and cannot be opened.",
+      "root_cause": "The parts were emptied so that they are not counted as parts that Process will make; the promise 'the plan of every song' was not looked at.",
+      "fix": "In BatchProcessor.MarkSongsPastTheLimitInPreview keep the parts: instead of Parts = [] set the Status of each part to Skipped and its Reason to the limit reason. Nothing else has to change, because the counts of planned parts and files and the comparison across songs look only at parts that are Pending or Success (RunSizeNotices.PlannedFilesOf, MainViewModel.PartsMade, LibraryChecks.IsWritten), and SkipKinds looks at the limit first. Do it together with SS-QB-C02-C13 (R4-E03-003): its sentence 'the songs past the limit have no parts any more' becomes 'have no planned parts any more', and its count stays right. Tests: in Preview_WithASongLimit_MarksTheSongsPastItAndSaysSo the two songs past the limit have the same bars and sections as in a Preview without a limit, all their parts are Skipped with the limit reason, and CountFilesToWrite counts none of them.",
+      "open_task": null
+    },
+    {
+      "id": "R13-U01-002",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Demo with 'Catalog of all songs, no new song files': one notice says '10 new songs saved', the next one 'No song files were written'",
+      "problem": "The catalogue job writes no songs at all. In the Demo, with more than ten songs, the window still counts 'Demo: 6 of 10 songs saved' while it runs. Afterwards two notices contradict each other: 'Demo version: 10 new songs saved; 1152 not tried because of the Demo limit' and 'The catalogue is ready. No song files were written.' A beginner looks for ten new songs in the save folder and finds only a report. This is true for every folder with more than ten songs, so also for the owner's 1,162.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:324-329 gives a song of a catalogue run the status Success although nothing is saved. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:446-449 (DemoRunNotice) takes that number and writes 'new songs saved' without looking at the kind of output, and line 395 adds the notice whenever songs were left out. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:833 (ShowDemoCount) and src/GuitarProWizard.Core/Batch/RunInfoTexts.cs:57 (DemoCountLine) say 'songs saved' during the run in the same way. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:937-941 (NoticeItemsOf) adds 'No song files were written.' in the same list. The tests of the Demo notice (tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs:212-298) all save files, and tests/GuitarProWizard.Tests/Batch/NewFeatureRunTests.cs:272 (CatalogOnly_WritesTheCatalogAndNoSongs) has no limit.",
+      "how_to_see": "In the Demo choose a folder with more than ten songs, choose 'Catalog of all songs, no new song files', press Process and read the two notices above the results.",
+      "root_cause": "The Demo sentences were written for runs that save files, and the catalogue run counts its songs with the same status.",
+      "fix": "In DemoRunNotice and DemoCountLine use the words 'in the catalogue' in place of 'saved' when Output.Format is CatalogOnly: '10 songs in the catalogue; 1152 not tried because of the Demo limit' and 'Demo: 6 of 10 songs in the catalogue'. The sentence about moving songs away stays without the word 'finished'. Do it in the same edit as SS-QB10-C02-C04 (R10-VU01-001), which changes the same method. Tests: a catalogue run with the limit 1 and two songs has a Demo notice without 'saved' and with 'in the catalogue'; a run that saves files keeps the present words.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+ "id": "T08",
+ "round": "r16",
+ "checked": [
+  "Facts of every 8th real song (145) before and after: tone higher, other tuning with the same frets, tracks in reverse order, a silent track more, guitars doubled, repeats written out, bars of 2/4 instead of 4/4, double time at double tempo. Moving the tone or the tuning moves the key correctly and changes nothing else; the order of the tracks changes only the order of the names",
+  "Sections, patterns and kept bars of every 16th song up to 12,000 notes (66 songs): tone higher, tracks reversed, silent track, guitars doubled and flats for sharps change nothing; two silent bars in front, a pickup, 2/4 bars, ties and written-out repeats were followed up",
+  "All 1,162 songs: key and level of the written bars against the bars as played, songs with a short first bar, songs that begin with silent bars, level with bars of half the length",
+  "All 1,162 songs: parts of 4 bars and of 1 bar per instrument family, found again in other songs with and without the silent tracks",
+  "Level and bar lines: with 2/4 instead of 4/4 bars the level changes in 206 of 1,162 songs, in 31 by two or three (Annihilator - Crystal Ann 5 to 7). Not a finding: README.md:126 describes the speed as counted per bar, and no two real files of one song were found whose level differs for this reason; a count per two seconds would move the level of about one song in four",
+  "Real files of the same song in the folder (Holy Diver, Transfixion, Aerials, Chop Suey, Toxicity, I'm Broken): their levels differ because their notes or tempos differ"
+ ],
+ "already_known": [
+  "R1-U02-005",
+  "R4-U02-001",
+  "R7-H06-003",
+  "R1-C03-010",
+  "R9-K06-003",
+  "R1-C02-003",
+  "R1-C03-004",
+  "R7-H06-002",
+  "R7-U02-002",
+  "R7-VH06-001",
+  "R14-VQ28-001",
+  "R15-S14-001",
+  "R2-B09-001"
+ ],
+ "not_checked": [
+  "Easier versions, chord names and the practice list were not run before and after; the capo move was only read in the code (pitch and key rules), not run",
+  "Sections and patterns were compared on 66 songs, not on all; songs above 12,000 notes were left out",
+  "The app itself was not started: all counts come from copies of the rules in scripts, and each finding was then followed through the C# code by reading"
+ ],
+ "findings": [
+  {
+   "id": "R16-T08-001",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "A pickup bar counts as a full bar as soon as one other bar of the song has the same time signature, so with Every N bars every part starts one bar too early",
+   "problem": "Many songs begin with a short bar, the pickup. The settings page says that a song with a short first bar counts it with the next one, so the parts begin where the phrases begin. That stops working when any later bar, even one of 353, has the same short time signature. 'Dream Theater - This Dying Soul' begins with one bar of 3/4 before bars of 4/4 and has one more 3/4 bar at 309. With 16 bars per part the parts are 1-16, 17-32, 33-48 instead of 1-17, 18-33, 34-49: every part begins on the last bar of the phrase before and lacks its own last bar. In 'Guns N' Roses - Estranged' the pickup is one eighth note, and the only other 1/8 bar is the very last bar of the song. 8 of the 1,162 real songs with a pickup that has notes lose it this way. Nothing says so.",
+   "proof": "1) src/GuitarProWizard.Core/Music/BarInfo.cs:69-78 (IsShortFirstBar): the first bar is a pickup when it is shorter than the second and NO later bar has its time signature (Skip(1).Any at :76). One such bar anywhere is enough for false; :58 then sets IsAnacrusis to false. 2) src/GuitarProWizard.Core/Analysis/CutRules.cs:17-18 (PickupOffset) gives 0. 3) src/GuitarProWizard.Core/Splitting/EveryNBarsSplit.cs:13 cuts first at 16 + 0 instead of 16 + 1, and line 14 goes on in steps of 16, so every cut is one bar early. 4) The same 0 goes into the 4-bar grid of src/GuitarProWizard.Core/Analysis/SectionFinder.cs:151 and src/GuitarProWizard.Core/Splitting/SplitRules.cs:319. The promises: src/GuitarProWizard.App/SettingsPage.xaml:226 'a song with a short first bar counts it with the next' and README.md:161. The comment at BarInfo.cs:66-67 shows the purpose of the exception: songs that alternate between two meters; tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs:484 (BarInfo_AlternatingTimeSignatures_HaveNoPickup) pins that case (7/8, 4/4, 7/8, 4/4) and no test has a lone second short bar. Worked cases (short first bar, then 4/4; other bars with its signature): AC_DC-Riff Raff-12-09-2025.gp 2/4 (8, 11 of 226), Amon Amarth - War Of The Gods (ver 2) 1/4 (10 of 215), Dokken - Lightning Strikes Again 2/4 (56 of 120), This Dying Soul 3/4 (309 of 354), Estranged (ver 2) 1/8 (209 of 209), Locomotive (ver 5) 2/4 (87, 154, 190 of 251), Marty Friedman - Inferno 3/4 (157, 159, 161 of 227), Mick Gordon - Rip And Tear 1/4 (18 of 204). The section names of This Dying Soul confirm the pickup: they stand at the bars 14, 26, 34 and 42, always 4-bar steps from bar 2.",
+   "how_to_see": "Process 'Dream Theater - This Dying Soul.gp4' with Split: Every 16 bars. The first two parts are bars 1-16 and 17-32. The same song without its 3/4 bar 309 gives '1-17' and '18-33'.",
+   "root_cause": "To tell a pickup from a change of meter, the rule asks whether the signature ever comes back, not whether the song really alternates.",
+   "fix": "In BarInfo.cs IsShortFirstBar, keep the length check and replace the 'no later bar' check: it is a pickup when the bars 2 to 5 (as many as there are) all have the same time signature and fewer than one in ten of the later bars have the signature of the first bar. On the real songs this takes in the eight above and leaves songs that change meter all the time as they are. Tests in SplitMethodTests next to BarInfo_AlternatingTimeSignatures_HaveNoPickup: 1/4, then twenty 4/4 bars with one 1/4 bar in the middle is a pickup and Every 4 bars gives 5, 4, 4 bars; 7/8 and 4/4 alternating stays without a pickup.",
+   "open_task": null
+  },
+  {
+   "id": "R16-T08-002",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "In a song without section names that begins with a silent bar, the 4-bar groups are counted from the silent bar, so the sections found begin one bar off",
+   "problem": "Many files begin with one empty bar, for a count-in or a title. When a song has no section names, the app looks for sections itself and prefers places that are 4, 8 or 12 bars after the start. It counts the empty bar as the first of the four, although the empty bar is then cut off. In 'Deep Purple - Pictures Of Home', whose music starts in bar 2, By sections gives a first part of seven bars (2-8) and then 9-12, 13-16 and so on, instead of 2-5, 6-9, 10-13. 27 of the 1,162 real songs begin with silent bars and have no section names; in 10 of them the sections found change. Which count is right is shown by songs that do have section names: of 573 names in songs that begin with silent bars, 281 stand a multiple of four bars after the first bar with music, only 69 a multiple of four after the silent one. It stays a rule of thumb: a few songs are grouped better by today's count.",
+   "proof": "1) src/GuitarProWizard.Core/Analysis/SectionFinder.cs:70-73 (FindMarkerStarts) begins the first stretch at bar 0, silent or not. 2) :99 (AddMusicStarts) takes it as lastBoundary. 3) :151-152 (ScoreCandidate) gives the grid point for (candidate - gridStart) % 4 == 0 with gridStart = 0 + PickupOffset; PickupOffset (src/GuitarProWizard.Core/Analysis/CutRules.cs:17) knows only a short first bar, not an empty one. 4) FindBestCandidate (:117) takes the best, else the earliest place, and every later grid starts from there, so the shift goes on until a stronger sign comes. Worked through for 'Deep Purple - Pictures Of Home.gp3' (bar 1 silent in all tracks, no names, no patterns): the candidates get only the grid point, so sections start at 1, 5, 9, 13 ...; after the silent bar is cut off, the first section has 3 bars, fewer than the shortest part of 4, and joins the next: 2-8. Counted from bar 2: 2, 6, 10, 14. README.md:161 states the intent for the other kind of short start: 'parts start on the first full bar of a phrase'. No test in SectionFinderTests begins with a silent bar. Not the same as R7-U02-002, which is about the cuts of a long part (SplitRules.CutPriority) when a bar stands before the first section; its repair does not touch SectionFinder.",
+   "how_to_see": "Process 'Deep Purple - Pictures Of Home.gp3' with Split: By sections and Trim empty bars on. The first part is bars 2-8, the next 9-12.",
+   "root_cause": "The count of four starts at the first bar of the file, not at the first bar of the music.",
+   "fix": "In SectionFinder.ScoreCandidate count from the first bar that is not empty when the stretch begins with empty bars (gridStart = first bar from lastBoundary on with notes, plus the pickup offset); lengths and limits stay as they are. Test in SectionFinderTests: one silent bar and then 16 different bars without names give sections at the bars 1, 6, 10 and 14; without the silent bar 1, 5, 9 and 13.",
+   "open_task": null
+  },
+  {
+   "id": "R16-T08-003",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The key of a song is counted from the bars as they are written, so a riff between repeat signs counts once although it is played four or sixteen times",
+   "problem": "The key is found from how long each note sounds. A bar between repeat signs counts only once, however often it is played. The same music written out bar by bar can therefore get another key. 'Megadeth - The Killing Road (ver 2)' has 66 written bars and plays 152; the app says Db/Bbm, but counted as it is played it is B/G#m, with a clear lead both times. 'Meshuggah-Neurotica' changes from F/Dm to B/G#m, 'Necrophagist - Seven' from Bb/Gm to Db/Bbm. Of the 296 real songs with repeat signs, 22 get another key text, 6 of them not by a hair. With Move to key such a song is moved by the wrong distance, and the key filter and the {key} in file names follow the wrong key.",
+   "proof": "1) src/GuitarProWizard.Core/Pitch/KeyFinder.cs:152-166 (PitchClassTime) goes over all beats of the track once and adds PlaybackDuration (:174-176, AddBeat); neither the repeat count nor the endings are read. 2) Find uses it for every song, also through src/GuitarProWizard.Core/Library/SongFacts.cs:64. The promise: the summary above KeyFinder says the key comes 'from the pitches it really plays. Every pitched note adds its sounding time', and README.md:79 'every pitched note adds the time it sounds'. Worked through for The Killing Road (repeats 1-2 x2, 3-4 x2, 5-8 x2, 9-12 x4, 15-16 x7, 17-20 x4, 23-24 x7, 65-66 x16): written, Db leads the next key by 4.1% of the note time; played, B leads by 2.6%. Neurotica: 71 written and 139 played bars, leads of 2.7% and 6.7%. No test in KeyTests has a repeat sign. R1-C03-010 is about bars with the percent sign; its repair reads the bar that is meant but still counts each written bar once. R7-H06-003 is about leads below half a percent.",
+   "how_to_see": "Process 'Megadeth - The Killing Road (ver 2).gp3' as it is and read its Key. Process it again as one whole-song Guitar Pro file with 'Write out repeats' on, and then process that new file: its Key is another one, although both sound the same.",
+   "root_cause": "The key finder has its own walk over the written beats and does not know how often a bar is played.",
+   "fix": "Give PitchClassTime the number of times each bar is played and multiply the time of its notes by it; use the same one count of played bars that the repair of R4-U02-001 (main tempo) needs, and make the change together with R1-C03-010. The key guess of the piano roll for a few bars stays as it is. Test in KeyTests: two bars in C and two bars in B with a repeat of 8 give the key of the repeated bars, and the same music written out bar by bar gives the same key.",
+   "open_task": null
+  },
+  {
+   "id": "R16-T08-004",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "'Also across songs' and 'Skip same music' do not recognise the same music when one of the two songs has one more track that is silent there",
+   "problem": "With files per instrument family, or whole-song files, 'Also across songs' keeps the same part only once. When one song has a third guitar that does not play in these bars, its part sounds the same as the part of the other song, but both are written. The two files of 'Dio - Holy Diver' in the folder show it: one has two guitars, the other has the same two and a lead guitar that waits. The guitar parts 5-8, 9-12, 21-24, 37-40 and 81-84 are the same note by note and are all saved twice. In parts of 4 bars this happens 73 times in 38 of the 1,162 real songs. 'Skip same music' has the same gap for a whole song with an empty track more, for example after New track in the Editor. Nothing is lost, there are only double files.",
+   "proof": "1) src/GuitarProWizard.Core/Batch/SongPlanner.cs:101-106 (MarkPartMusic) reads all tracks of the group and makes the key for every part. 2) src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs:30 (MusicKey) writes one text for EVERY track, and :57-70 (TrackText) gives 'notes||||' for a track without a note in the part; so two guitars give two lines and two guitars with a silent third give three, and the hashes differ. 3) src/GuitarProWizard.Core/Batch/PartRegister.cs:81-86 (Claim) compares this hash, so both parts are written. 4) For whole songs src/GuitarProWizard.Core/Library/SongFacts.cs:110-121 (FingerprintText) does the same with '\\nT||||'. Its summary says 'Two songs with the same text sound the same'; README.md:65 promises for riffs 'parts with exactly the same music for the same instrument families are kept once'. Checked with 'Dio - Holy Diver.gp5' (Rhythm Guitar Left 74 notes, Right 71, Lead Guitar 0 in the bars 5-8) and 'Dio-Holy Diver-05-27-2026.gp' (74 and 71). The tests in tests/GuitarProWizard.Tests/Duplicates/AcrossSongsTests.cs use songs with one track only. R9-K06-003 repairs only the order of the tracks in FingerprintText; an empty track stays a difference.",
+   "how_to_see": "Put the two 'Holy Diver' files in one folder. Split: Every 4 bars, one file per instrument family, 'Also across songs' on. The Guitars parts of bars 5-8 of both songs are written.",
+   "root_cause": "Both fingerprints describe the list of tracks, not only the music that is heard.",
+   "fix": "Leave out tracks without a note: in PartFingerprint.MusicKey those that are silent in the bars of the part, and in SongPlanner.MarkPartMusic (:102) the instrument key of the same tracks, so that whole-song files agree too (the call for folder names at SongProcessor.cs:850 stays as it is); in SongFacts.FingerprintText those that are silent in the whole song, in the same change as R9-K06-003. An old part-index.tsv stays readable; parts with a silent track in it are only not recognised once. Tests in AcrossSongsTests: two guitars against the same two and a silent third are one part; a third guitar with one note makes them two. In LibraryTests: the same song with an empty track more is the same music.",
+   "open_task": null
+  }
+ ]
+}

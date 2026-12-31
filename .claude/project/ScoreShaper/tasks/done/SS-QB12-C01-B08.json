@@ -1,0 +1,340 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C01-B08",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5021957028237,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C01-B20",
+      "SS-QB9-C03-C04"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T15:59:30Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "626ef2dd",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:42:40Z",
+      "updated_at": "2026-12-27T16:22:55Z",
+      "completed_at": "2026-12-27T16:22:55Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "626ef2dd"
+  },
+  "task": {
+    "title": "Fix R12-N04-002 + R12-N04-005 + R12-N04-009: A text tab that names the B string H, as in Germany, Austria and Poland, opens as a four-string bass without its t…",
+    "objective": "R12-N04-002: In TextTabReader allow H (and h) as a string letter and read it as B before NoteNames.TryParse in TuningOf and in the comparisons of R5-U06-001 and R10-L11-005. Extend the loose rule of R3-U01-001: a line with up to ten other characters in front of its first bar line is a faulty tab line when it stands directly beside tab lines and its part from the first bar line on has the same length and the same bar line places as theirs; it is refused with the line number and the text that is not known, for example 'the \"T\" in front of the line is no string letter'. The same length is needed, because a bracket over one bar, such as '1.|-----|' right above a complete tab, is ignored today and must not stop the file. Tests: E H G D A E opens as a guitar in standard tuning with all notes; 'T |', 'Riff 1 e|' and '<pre>e|' in one of six lines open nothing and name the line; '1.|-----|' above a complete six-line tab is ignored and counted; a chord line and a title above a tab stay ignored. Name H in docs/manual/guide.md:686. R12-N04-005: Together with R3-U01-001 and R9-U06-005 in FindBlocks: (1) when every group of the file is one line and single empty lines stand between them, take these empty lines out and read again; two or more empty lines stay the border between two rows. When the rows then stand together without a gap, a row begins where the letters of the first row begin again. (2) A group of one to three lines that all have letters, in a file that has a row with letters and more lines, is a part of that row's strings when its letters stand there next to each other and in the same order at exactly one place (A E, D A E, e B, also a single A): read it as a row with the other lines empty. This is asked before the rule of R9-U06-005 for three lines. (3) Any other group of one to three tab lines that hold a fret stays ignored, but the notice names it: 'Line 9: a tab of 2 lines was left out.' (the first one, then 'and N more'). It does not stop the file: such lines are also examples in a legend and brackets over a bar (|-3-|), which are rightly ignored today (E4-0278). Tests: A and E between two six-line rows keep their notes on the lowest strings and at the right octave; e and B alone the same on the highest; a tab with an empty line after each line, and one with CR CR LF, open like the plain one; two lone lines without a full row are named in the notice; a legend line 'e|--5h7--|' under a complete tab still opens the tab; three ruled lines without letters stay ignored without a word. R12-N04-009: In TextTabReader.Read, right after the text is decoded (R3-D07-003), replace each look-alike by the plain character: the hyphens and dashes U+2010 to U+2015, U+2212 and U+2500 by '-', the upright lines U+2502 and U+00A6 by '|', the spaces U+00A0, U+2007 and U+202F by ' ', and also U+FFFD by '-'. Each is one character for one, so no column moves. U+FFFD is what a long dash or a no-break space becomes in a file saved in the old Windows way (ANSI); a dash and a space mean the same inside a tab line, so '-' is right for both. Tests: a tab with en dashes, one with no-break spaces and the same two as Windows-1252 bytes give the same notes as the plain one; a tab where one line lost a place gets the sentence with the line number of R3-U01-001.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-N04-002, R12-N04-005, R12-N04-009)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/TextTabReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-N04-002 (medium, functional): In German, Polish, Czech and Scandinavian tabs the strings are called E H G D A E. ScoreShaper does not know the letter H, so this line is treated as ordinary text. The line above it is then alone and falls away as well, and the four lines G D A E below open as a bass tab, an octave too low and with a bass sound. The tune, which mostly lies on the two high strings, is gone. The notice only counts the ignored lines. Fix: In TextTabReader allow H (and h) as a string letter and read it as B before NoteNames.TryParse in TuningOf and in the comparisons of R5-U06-001 and R10-L11-005. Extend the loose rule of R3-U01-001: a line with up to ten other characters in front of its first bar line is a faulty tab line when it stands directly beside tab lines and its part from the first bar line on has the same length and the same bar line places as theirs; it is refused with the line number and the text that is not known, for example 'the \"T\" in front of the line is no string letter'. The same length is needed, because a bracket over one bar, such as '1.|-----|' right above a complete tab, is ignored today and must not stop the file. Tests: E H G D A E opens as a guitar in standard tuning with all notes; 'T |', 'Riff 1 e|' and '<pre>e|' in one of six lines open nothing and name the line; '1.|-----|' above a complete six-line tab is ignored and counted; a chord line and a title above a tab stay ignored. Name H in docs/manual/guide.md:686."
+      },
+      {
+        "id": "FR-002",
+        "description": "R12-N04-005 (medium, functional): For riffs on the low strings many people write only the lines that are played, for example just A and E. When such a row stands between full rows, ScoreShaper leaves it out, and that part of the song is missing. The notice says only '2 other lines of the text were ignored', the same as for a comment. Text copied from a web page often gets an empty line after every line; then no two tab lines stand together, and the answer is 'There is no tab in this file.' although the whole tab is there. Fix: Together with R3-U01-001 and R9-U06-005 in FindBlocks: (1) when every group of the file is one line and single empty lines stand between them, take these empty lines out and read again; two or more empty lines stay the border between two rows. When the rows then stand together without a gap, a row begins where the letters of the first row begin again. (2) A group of one to three lines that all have letters, in a file that has a row with letters and more lines, is a part of that row's strings when its letters stand there next to each other and in the same order at exactly one place (A E, D A E, e B, also a single A): read it as a row with the other lines empty. This is asked before the rule of R9-U06-005 for three lines. (3) Any other group of one to three tab lines that hold a fret stays ignored, but the notice names it: 'Line 9: a tab of 2 lines was left out.' (the first one, then 'and N more'). It does not stop the file: such lines are also examples in a legend and brackets over a bar (|-3-|), which are rightly ignored today (E4-0278). Tests: A and E between two six-line rows keep their notes on the lowest strings and at the right octave; e and B alone the same on the highest; a tab with an empty line after each line, and one with CR CR LF, open like the plain one; two lone lines without a full row are named in the notice; a legend line 'e|--5h7--|' under a complete tab still opens the tab; three ruled lines without letters stay ignored without a word."
+      },
+      {
+        "id": "FR-003",
+        "description": "R12-N04-009 (low, functional): Word processors, mail programs and some web pages turn two minus signs into one long dash, and web pages use no-break spaces. To the eye the tab looks right. ScoreShaper says that there is no tab in the file and gives no hint of the reason. Fix: In TextTabReader.Read, right after the text is decoded (R3-D07-003), replace each look-alike by the plain character: the hyphens and dashes U+2010 to U+2015, U+2212 and U+2500 by '-', the upright lines U+2502 and U+00A6 by '|', the spaces U+00A0, U+2007 and U+202F by ' ', and also U+FFFD by '-'. Each is one character for one, so no column moves. U+FFFD is what a long dash or a no-break space becomes in a file saved in the old Windows way (ANSI); a dash and a space mean the same inside a tab line, so '-' is right for both. Tests: a tab with en dashes, one with no-break spaces and the same two as Windows-1252 bytes give the same notes as the plain one; a tab where one line lost a place gets the sentence with the line number of R3-U01-001."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-N04-002: In TextTabReader allow H (and h) as a string letter and read it as B before NoteNames.TryParse in TuningOf and in the comparisons of R5-U06-001 and R10-L11-005. Extend the loose rule of R3-U01-001: a line with up to ten other characters in front of its first bar line is a faulty tab line when it stands directly beside tab lines and its part from the first bar line on has the same length and the same bar line places as theirs; it is refused with the line number and the text that is not known, for example 'the \"T\" in front of the line is no string letter'. The same length is needed, because a bracket over one bar, such as '1.|-----|' right above a complete tab, is ignored today and must not stop the file. Tests: E H G D A E opens as a guitar in standard tuning with all notes; 'T |', 'Riff 1 e|' and '<pre>e|' in one of six lines open nothing and name the line; '1.|-----|' above a complete six-line tab is ignored and counted; a chord line and a title above a tab stay ignored. Name H in docs/manual/guide.md:686. R12-N04-005: Together with R3-U01-001 and R9-U06-005 in FindBlocks: (1) when every group of the file is one line and single empty lines stand between them, take these empty lines out and read again; two or more empty lines stay the border between two rows. When the rows then stand together without a gap, a row begins where the letters of the first row begin again. (2) A group of one to three lines that all have letters, in a file that has a row with letters and more lines, is a part of that row's strings when its letters stand there next to each other and in the same order at exactly one place (A E, D A E, e B, also a single A): read it as a row with the other lines empty. This is asked before the rule of R9-U06-005 for three lines. (3) Any other group of one to three tab lines that hold a fret stays ignored, but the notice names it: 'Line 9: a tab of 2 lines was left out.' (the first one, then 'and N more'). It does not stop the file: such lines are also examples in a legend and brackets over a bar (|-3-|), which are rightly ignored today (E4-0278). Tests: A and E between two six-line rows keep their notes on the lowest strings and at the right octave; e and B alone the same on the highest; a tab with an empty line after each line, and one with CR CR LF, open like the plain one; two lone lines without a full row are named in the notice; a legend line 'e|--5h7--|' under a complete tab still opens the tab; three ruled lines without letters stay ignored without a word. R12-N04-009: In TextTabReader.Read, right after the text is decoded (R3-D07-003), replace each look-alike by the plain character: the hyphens and dashes U+2010 to U+2015, U+2212 and U+2500 by '-', the upright lines U+2502 and U+00A6 by '|', the spaces U+00A0, U+2007 and U+202F by ' ', and also U+FFFD by '-'. Each is one character for one, so no column moves. U+FFFD is what a long dash or a no-break space becomes in a file saved in the old Windows way (ANSI); a dash and a space mean the same inside a tab line, so '-' is right for both. Tests: a tab with en dashes, one with no-break spaces and the same two as Windows-1252 bytes give the same notes as the plain one; a tab where one line lost a place gets the sentence with the line number of R3-U01-001."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C01-B20, SS-QB9-C03-C04: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R12-N04-002: The list of string letters knows only the English names, and a tab line with an unknown text in front of its first bar line is not recognised as a tab line.",
+      "Root cause R12-N04-005: A group of good tab lines that is too small is treated like ordinary text, without a word that names it.",
+      "Root cause R12-N04-009: Only one of several look-alike characters is known.",
+      "Proof R12-N04-002: src/GuitarProWizard.Core/Loading/TextTabReader.cs:48 (TabLine) allows only A to G as the string letter, so 'H|--5--|' is no tab line (:129). FindBlocks (:103-119) then sees a group of one line (E), which it drops at :116, and a group of four lines G D A E, which it keeps. TuningOf (:392) gives four lines the bass tuning 43 38 33 28 and :366 (isBass) the bass sound. Worked through: E H G D A E with a tune on H and a bass line on A gives only the A string's notes, on a bass. The planned repair R3-U01-001 does not reach it: its loose rule is 'an optional string letter, then a colon or a bar line', and H is no string letter for the app, so the line stays ordinary text and the bass still opens. The same gap is there for each line with another text in front of its bar line: the old way to write T, A and B in front of three lines ('T |---', 'A |---', 'B |---': A and B are even taken for string letters, and with two lines below them a six-line tab opens as a bass), 'Riff 1 e|---', '<pre>e|---', where only the first line is lost and B G D A E open as a bass. That these forms are in use is my knowledge of tabs from the web.",
+      "Proof R12-N04-005: src/GuitarProWizard.Core/Loading/TextTabReader.cs:116 (FindBlocks) drops every group of fewer than four tab lines with a bare 'continue', and :103-107 ends a group at each empty line. Worked through: six lines, a row of two lines A and E with frets 0 and 3, six lines: two tracks, the row in the middle is gone, IgnoredLines 2. Six lines with an empty line after each: six groups of one line, no block, NoTab (:24). A file whose line ends were doubled to CR CR LF gives the same, because :76 splits it into a line and an empty line. A row wrapped by a mail program is lost too: its second half has no bar line in front, so each first half stands alone. The repair of R3-U01-001 speaks of lines that are faulty, not aligned or more than eight; good lines in groups of one or two are still dropped. R9-U06-005 lets three lines with letters count as a tab, but takes them for the three highest strings: a row 'D A E' of a guitar's three low strings would then be tuned from 64 59 55, an octave too high for D, A and E.",
+      "Proof R12-N04-009: src/GuitarProWizard.Core/Loading/TextTabReader.cs:48 (TabLine) allows only the minus sign and the plain space between the bar lines, and :129 (IsTabLine) wants a minus sign. A line 'e|–0–2–|' is no tab line, FindBlocks finds nothing and :82 answers NoTab. One no-break space inside a line has the same effect for this line. The loose rule planned in R3-U01-001 looks for dashes too and names no other kind, so such a file would keep this wrong sentence. A single long dash made of two minus signs also shifts the line by one place, which the repair of R3-U01-001 then names.",
+      "Other findings named here: R5-U06-001 = task SS-QB5-C01-B04 (A text tab of a mandolin, ukulele or banjo opens as a bass, two to four octaves too low, and the tune itself changes); R10-L11-005 = task SS-QB10-C01-B02 (A text tab of a six-string bass opens as a guitar, an octave too high, and a guitar tuned seven half tones down opens an octave too high as well); R3-U01-001 = task SS-QB-C01-B20 (One unusual sign or one dash too many in a text tab: strings, whole rows or the octave go wrong, and no line is named); R9-U06-005 = task SS-QB9-C03-C04 (A text tab of a 3-, 9- or 10-string track is written, but opened again ScoreShaper says 'There is no tab in this file').",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R12-N04-002 no longer happens. How to see it: Open a .txt file with six lines E|, H|, G|, D|, A|, E| and some frets. The Editor shows a four-string bass. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R12-N04-005 no longer happens. How to see it: Open a .txt file with a six-line row, then a row of only A|--3--| and E|--1--|, then a six-line row: the middle row is missing. Put an empty line after each line of a tab: 'There is no tab in this file.' A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R12-N04-009 no longer happens. How to see it: Type a tab in a word processor that makes long dashes, save it as plain text (.txt, UTF-8) and open it in the Editor. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TextTabReaderTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

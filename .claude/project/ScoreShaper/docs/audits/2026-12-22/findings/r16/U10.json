@@ -1,0 +1,59 @@
+{
+  "id": "U10",
+  "round": "r16",
+  "checked": [
+    "The four songs read with the shared song reader: 234 Corporal Jigsore Quandary, 525 War, 816 Mr Crowley, 1107 Super Sonic Samurai (bars, tempos, repeats, sections, tracks, names, chord names)",
+    "Start on a shared account without rights: settings, logs, crash box, second window, offer of left-over backup copies, recent songs",
+    "Two screens and a projector: start size and place of the window, smallest size, place of tool windows, drawing of the page after a change of scaling",
+    "Play: which speakers are used, change of headphones, failure of the sound, count-in, loop, added audio file, stop and pause, state after sleep",
+    "MIDI keyboard on a PC with two signed-in users: list, busy device, unplugging",
+    "Greek keyboard: how the Editor, the piano roll and the Settings page read keys, and every box that takes a note name, chord name, key or section letter",
+    "Save, save as, backup copies, power cut while saving, sign-out and shut-down",
+    "Clock that is wrong: every use of the PC's time and of file times in src",
+    "Print and Export: Print window, page pictures, Windows print dialog, names of the exported files, songs without a title",
+    "The next pupil goes on: what is remembered from the pupil before"
+  ],
+  "already_known": [
+    "R1-C01-002", "R1-C04-010", "R1-C09-009", "R1-C09-010", "R1-C12-002", "R1-C12-003", "R1-C12-010", "R1-C14-010", "R1-C18-004", "R1-C18-010",
+    "R1-U03-001", "R1-U03-002", "R1-U10-001", "R1-U10-002", "R1-U10-003", "R1-U10-007", "R1-U10-008", "R1-U10-009", "R1-U10-010", "R1-VC13-001",
+    "R2-U03-003", "R2-U07-003", "R3-D12-004", "R3-U10-002", "R5-F15-002", "R5-F15-003", "R5-U10-001", "R7-H04-005", "R7-H06-001", "R8-U10-003",
+    "R9-U10-001", "R9-U10-002", "R9-U10-003", "R9-U10-004", "R12-U10-001"
+  ],
+  "not_checked": [
+    "Order of work: titles.tsv was searched for the first candidates before the last steps of the walk (Greek keyboard, export, print pages, clock) were finished, so the walk of those last steps was not fully independent of the older rounds",
+    "Nothing was run: no real projector, headphones, printer, sleep, user change or power cut was tried; everything was followed in the code only",
+    "What a certain printer driver does with an A4 page on turned or smaller paper (finding 2 needs one real print)",
+    "Whether Windows keeps playing the sound of a signed-in user after another user has signed in",
+    "The guide's chapters on the piano roll, the audio input and the tutorials were not read line by line for this journey"
+  ],
+  "findings": [
+    {
+      "id": "R16-U10-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With a Greek keyboard switched on, a typed chord such as E7, a note such as E2 or the section letter A is refused although it looks right on the screen",
+      "problem": "The Greek capital letters A, B and E look exactly like the Latin ones, but they are other letters for the computer. Pupils in Athens switch between the two keyboards all day. Who types the chord A7 with the Greek keyboard on reads 'not a chord the tools read: they will ignore it' above a name that looks perfect. If the name is kept, Transpose later moves the notes and leaves this one name in the old key. The same happens with a string in the Tuning window ('Write string 6 as a note name like E2'), with a list of keys ('\"A\" is not a key') and with a section letter in Go to. No text mentions the keyboard, so the user cannot find the reason. Counted over the folder: 73 of the 110 songs with chord names use at least one name that can be typed this way without seeing a difference (Mr. Crowley has A, A5, A7 and E5), and 56 songs have a section named with one such letter.",
+      "proof": "src/GuitarProWizard.Core/Editing/ChordNameTool.cs:38 (ChordName.Normalised) corrects only the letters a to g, and line 255 (ChordNameTool.Preview) writes 'not a chord the tools read' because the pattern of BarChords.ParseName (src/GuitarProWizard.Core/Editing/BarChords.cs:28-29) begins with [A-G]; SetChordNameCommand stores the name as typed (ChordNameTool.cs:71). src/GuitarProWizard.Core/Pitch/ChordNames.cs:14 and 25-28 (Transpose): a name that does not begin with a Latin A to G is given back unchanged; callers src/GuitarProWizard.Core/Editing/RemapCommands.cs:278 and src/GuitarProWizard.Core/Pitch/Repitcher.cs:214. src/GuitarProWizard.Core/Music/NoteNames.cs:18 has the pattern [A-Ga-g], used by TuningWindowState.SetString (src/GuitarProWizard.Core/Editing/TuningWindowState.cs:54-58). src/GuitarProWizard.Core/Pitch/KeyNames.cs:132 says that the text is not a key. src/GuitarProWizard.Core/Editing/EditorGoTo.cs:54 compares the section letter with OrdinalIgnoreCase, where Greek U+0391 is not Latin U+0041. A search over src finds no code that treats letters of another alphabet.",
+      "how_to_see": "Switch Windows to the Greek keyboard, open Mr. Crowley, put the cursor on a note, open Chord name and type Shift+A and 7. The preview shows A7 and says that it is not a chord. Press OK, select the whole song and transpose it up by 2: the notes move, this A7 stays.",
+      "root_cause": "The boxes for chords, notes, keys and section letters compare the typed letters exactly and do not know that some capital letters of other alphabets look the same.",
+      "fix": "Add one small helper in GuitarProWizard.Core/Music, for example LookAlikeLetters.ToLatin, that turns the Greek capitals which look like Latin ones (A, B, E, Z, H, I, K, M, N, O, P, T, Y, X) into the Latin letters. Call it first in NoteNames.TryParse, KeyNames.TryParse and BarChords.ParseName. In ChordName.Normalised use the changed name only when the whole name then reads as a chord name (the pattern of ChordNames), so a Greek word typed there stays Greek. In EditorGoTo compare the section letter with both sides changed. Build it together with the helper planned in R7-H06-004, which reads the printed flat and sharp signs in the same places. Tests: Greek A7 and E/B are stored as Latin names and move with Transpose; NoteNames reads Greek E2 as 40; a Greek word such as the name Eirini in Greek letters stays as typed; Go to with a Greek A finds the section A.",
+      "open_task": null
+    },
+    {
+      "id": "R16-U10-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Print pays no attention to the paper and the direction chosen in the Windows print dialog: on Landscape the lower quarter of every page can be missing",
+      "problem": "After ScoreShaper's own Print window the Windows print dialog opens, where the user can also choose Landscape or a smaller paper for the printer. On a shared school printer such a choice is often still set from the last user. ScoreShaper always sends the same upright page in its full size and never looks at what was chosen. On A4 Landscape the paper is only 210 mm high and the page is 297 mm high, so about a quarter of the music of each full page falls below the paper, unless the printer's own driver makes it fit. ScoreShaper still says 'Sent to the printer.' It does not depend on the song, so it can hit all 1,162 songs of the folder.",
+      "proof": "src/GuitarProWizard.App/Dialogs.cs:254-264 (SendToPrinter) shows the PrintDialog and calls PrintDocument(new PrintedPages(job).DocumentPaginator, job.Title) at line 262; it reads neither PrintTicket nor PrintableAreaWidth or PrintableAreaHeight. src/GuitarProWizard.App/PrintedPages.cs:23 sets the page size from the job alone, and lines 27-36 (GetPage) draw the picture over that size. The size comes from EditorPrint.Make (src/GuitarProWizard.Core/Editing/EditorPrint.cs) through SheetPdfWriter.PageSize (src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:55): 595 x 842 points, with music down to 791 points (margins in lines 29-34). A landscape A4 sheet is 595 points high, so 196 of the 757 points of music height do not fit. A search over src and tests finds no PrintTicket, PageOrientation or PageMediaSize. R1-U03-001 is about the Paper setting of ScoreShaper and R1-U03-002 about the page range; neither repair looks at the paper of the printer.",
+      "how_to_see": "Open Mr. Crowley, press Ctrl+P, choose All tracks and Print. In the Windows print dialog pick a real printer, open its preferences, choose Landscape and print one song. Compare the paper with the PDF from Export: the last lines and the page number are missing.",
+      "root_cause": "The print code passes a page of a fixed size to Windows and leaves out the step that fits the page to the paper chosen in the dialog.",
+      "fix": "Put a small method in Core that takes the page size and the printable size of the paper and gives the place and size of the page picture: unchanged when the page fits, otherwise made smaller with the same proportions and centred. SendToPrinter gives PrintDialog.PrintableAreaWidth and PrintableAreaHeight to PrintedPages after the dialog closes, and GetPage uses the paper as the page size and draws the picture in the rectangle of that method. Do it with R1-U03-002 and R1-C18-004, which change the same method. Tests in Core: A4 on A4 and A4 on slightly larger paper stay at 100 percent; A4 on landscape A4 becomes 595/842 of its size and stays completely on the paper; A4 on Letter keeps its page number on the paper.",
+      "open_task": null
+    }
+  ]
+}

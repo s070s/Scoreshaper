@@ -1,0 +1,78 @@
+{
+  "id": "G15",
+  "round": "r6",
+  "verdicts": {
+    "R6-G15-001": {
+      "verdict": "confirmed",
+      "why": "Followed with exact notes in src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:132: quarter notes 5.6, 5.6, rest, rest with both notes selected: the first finds the second, the second ends at tick 1920 where nothing starts, and that one refusal stops the whole tool; with a third 5.6 on beat 3 all three are tied. Medium stays: a box around both notes is the natural way to select a tie. ADD TO THE TASK: do it together with SS-QB5-C10-C01 (R5-F01-005, the search for the next note allows a small difference in time), as both change the same search; when some notes are tied and others cannot be, the notice says how many were left out."
+    },
+    "R6-G15-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Guitar.cs:93 and its neighbours test only that Model is null, the roll stops reading the song while it is hidden (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:278), and IsDrumTrack reads the drum rows of the last view (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:179), by which src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiImport.cs:49 picks the parts. docs/manual/guide.md:2015 promises the sentence. R3-D03-010, R3-D03-003 and R1-C10-018 are other faults. Low: it needs a hidden roll and a change of track kind, and Undo repairs it."
+    },
+    "R6-G15-003": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "In ArpeggioCommand.Plan work out for each chord the delay all its notes share (the smallest offset of the chord's notes). PlainNote sets every note to that shared delay plus the swing delay, also when velocity and swing change nothing, and clears BrushDuration too. Use the same small helper as the repair of R3-D20-003 in StrumCommand, so that both tools treat the delay of a chord alike. Tests: a chord on the beat, strummed with a string order and then made into an arpeggio, has offset 0 on every note, and only the swing delay on off-beat notes when swing is on; a chord that was humanized or swung as a whole keeps that delay on every note of the arpeggio.",
+      "why": "The leftover is real: src/GuitarProWizard.Core/Editing/ArpeggioCommand.cs:183 (PlainNote) clears only BrushType and adds swing on top of the offsets src/GuitarProWizard.Core/Editing/StrumCommand.cs:71 (WriteOrder) wrote. The fix had to change: 'the swing delay alone' would wipe the human, recorded or swing timing of the whole chord, which is exactly the fault R3-D20-003 names in the strum tool."
+    },
+    "R6-G15-004": {
+      "verdict": "changed",
+      "severity": "low",
+      "title": "Ramp note a second time bends the note further instead of saying that it has this ramp already",
+      "problem": "Ramp note adds a glide of one semitone. The tool has the sentence 'The selected notes ... have this ramp already.', but a second run with the same settings does not find the ramp: it puts another one on top. With the standard bend limit of one semitone down, the glide loses its even shape and stays on the low note for half of its time. With a wider limit each run starts the note one semitone lower. It happens when the tool is run again by R and OK, or by Repeat last tool.",
+      "how_to_see": "Piano roll, one note, R, OK. Then R, OK again (or Repeat last tool): the glide keeps its lowest pitch for half of its length, and no sentence says that the note had this ramp.",
+      "why": "True: src/GuitarProWizard.Core/Editing/PianoRoll/RollCurveCommand.cs:117 (RollCurveRampCommand) sums the glide and the curve that is there and clamps the sum, so -512, -384, -256, -128, 0 becomes -512, -512, -512, -256, 0. Not a key pressed twice by mistake: R opens the Ramp note window (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:58 hands it to the tool runner). Adding to a real bend is on purpose (docs/manual/guide.md:1959 says 'adds') and stays."
+    },
+    "R6-G15-005": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "Give RollBendPresetCommand and RollCurvePasteCommand the limit of the active track (RollBendLimits.OfActiveTrack). When a point of the preset or of the copied curve lies outside it, change nothing and answer with RollCurveLimit.Sentence, which names the limit and says where to change it. This is the owner's decision for bends (E2-0038: refused with the sentence naming the limit) and what the Bend window does; cutting the curve without a word would make another bend out of the chosen one. Show the same sentence in the window's preview, so it is seen before OK. Tests: a preset and a pasted curve above and below the limit are refused with the sentence and make no undo step; one inside the limit works as before; after Bend up is raised to 3 the same preset goes on.",
+      "why": "True: src/GuitarProWizard.Core/Editing/RollCurveTools.cs:101 (ApplyPreset) and PasteCurve in the same file pass no limit, while :89, :106 and :115 do and docs/manual/guide.md:1952 gives the rule without an exception. The fix had to change: decision E2-0038 answers 'Refused with the sentence naming the limit; the limit is the track's Bend up', and src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:116 does that already. R5-F18-001 is about adding a point and stays as it is.",
+      "question": {
+        "text": "What should happen with a bend preset or a pasted curve that goes over the track's bend limit?",
+        "options": [
+          "Refuse it with the sentence that names the limit",
+          "Cut it at the limit and say so"
+        ],
+        "chosen": "Refuse it with the sentence that names the limit",
+        "why": "Decision E2-0038 says that a bend over the limit is refused with the sentence, and a cut would change the curve without being asked.",
+        "owner_question": false
+      }
+    },
+    "R6-G15-006": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ToolDialog.xaml.cs:262 builds a tick box and AddRow returns before the tooltip and the grey line are made, so the four texts (src/GuitarProWizard.Core/Editing/TempoTool.cs:23, src/GuitarProWizard.Core/Editing/SectionTool.cs:233, src/GuitarProWizard.Core/Editing/ChordNameTool.cs:220, src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs:33) are never shown. No kept finding names it."
+    },
+    "R6-G15-007": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:98 makes every button red that is not 'Replace', so 'Keep the frets' from src/GuitarProWizard.Core/Editing/ToolRunner.cs:287 is red, while the side panel's own question at src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:84 is blue. The proposed third value also keeps Pickup bar's 'Cut them off' and the deletes red."
+    },
+    "R6-G15-008": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "In PianoRollViewModel.Extras look at the answer of ApplyToEditor first: when the change was refused, stop there, so that its reason stays on screen. After a change that was made, use host.ShowNotice(result.Skipped); keep ShowMessage for the refusal before the change. Join it with the notice about techniques that ApplyToEditor may have shown, in the same way as the repair of R1-U09-004 and R2-B11-008 (task SS-QB-C13-B09). Tests with a host that records both kinds: a partly done repeat gives a notice and no error; a refused change with skipped notes shows the reason of the refusal and nothing else.",
+      "why": "True: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:181 sends the sentence about skipped notes to ShowMessage, which src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:251 shows as an error. The same lines do not ask whether the change was made, so after a refusal the skipped sentence also covers the real reason; the fix now holds both."
+    },
+    "R6-G15-009": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ToolDialog.Saved.cs:43, :71 and :86 set only ProblemText, while :53 and :99 leave DoneText from the action before; only Report (:99) sets both. A change of a field clears both (src/GuitarProWizard.App/ToolDialog.xaml.cs:309), so it is seen when one button follows another."
+    },
+    "R6-G15-010": {
+      "verdict": "duplicate",
+      "duplicate_of": "R6-G14-003",
+      "why": "R6-G14-003 names the same lists and the same cause (PaneHighlight.RootChoices, src/GuitarProWizard.Core/Editing/PaneHighlight.cs:58, and the roll's own list). What this one adds: Find scale of selection shows 'A# Major' through ScaleFit.Name too, and a test that every root list holds 'A#/Bb'. Its warning about ChordLibraryState.RootName is not needed: the chord name comes from the root number (src/GuitarProWizard.Core/Editing/ChordLibraryState.cs:50)."
+    },
+    "R6-G15-011": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "Write '960 ticks = a quarter note' in TickScaleSentence and in PlaceOf of RollEditTools ('A beat here is 1440 ticks long; a quarter note is 960.') and in the text at RollEditTools.cs:212. Use the same words in the other places that say 960 ticks are one beat: RandomizeTool.cs (two texts), KeyswitchTool.cs (two texts) and guide.md (Randomize, Keyswitches, Exact timing nudge). Best keep the words in one constant that the three tools share. Test with 4/4 and 6/8.",
+      "why": "True: src/GuitarProWizard.Core/Editing/RollEditTools.cs:36 and :118 contradict each other in 6/8. The same sentence also stands in src/GuitarProWizard.Core/Editing/RandomizeTool.cs:46, src/GuitarProWizard.Core/Editing/KeyswitchTool.cs:53 and docs/manual/guide.md:972, :1178 and :1978, so the fix has to name them."
+    },
+    "R6-G15-012": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/RollCurveTools.cs:171 writes '{CyclesPerBeat} swings in a beat' for 1 too. ADD TO THE TASK SS-QB-C05-C15 (R3-D09-005): 'Also RollCurveTools.PreviewVibrato: 1 swing in a beat; test the sentence with speed 1 and 4.' Its list does not hold this place and its test would not find it."
+    }
+  },
+  "extra": []
+}

@@ -1,0 +1,2167 @@
+[
+ {
+  "id": "SS-3-BENCH",
+  "title": "Accuracy check: project, label reader, table",
+  "objective": "Add the accuracy check project tests/GuitarProWizard.Accuracy (developer tool, never shipped) with the in-memory song generator, tab-separated label reader, per-area runner shell and the one-screen table printed by one command.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC-0271..AC-0329)",
+  "fr": [
+   "A new project tests/GuitarProWizard.Accuracy, built from packages the solution already has, runs with one command and prints one table: one row per area in improvement order, no total row.",
+   "Labels are tab-separated text lines with a header, one file per area, read with a line-numbered error on a broken line; cases are named area plus hash or generated name and sorted by id.",
+   "The run is repeatable (no random numbers, no clock, invariant culture) and areas run one after the other in Release."
+  ],
+  "ac": [
+   {
+    "description": "dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run prints a table with one row per area (empty rows allowed until labelled)",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "xUnit tests in the existing test project cover the table writer and the label reader",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "The project builds with no new package and is not part of the shipped release",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0271: Where does the benchmark code live? → A new project tests/GuitarProWizard.Accuracy next to the Audio accuracy project, never shipped",
+   "Settled AC-0272: Does the benchmark need any new package? → No, only packages the solution already has",
+   "Settled AC-0273: What is the one command? → dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+   "Settled AC-0274: Does the command run through the heavy-job wrapper? → Yes, and the library part waits for a heavy slot",
+   "Settled AC-0275: Which columns does the table have? → Area, case count, right, wrong, unclear, main metric, run time",
+   "Settled AC-0276: Where does the table go? → Plain text on screen and the same text in docs/accuracy-baseline.md",
+   "Settled AC-0282: How does the benchmark find the library? → By an argument or the folder input/ of the app repo, never stored in a file",
+   "Settled AC-0283: What does the run do when input/ is missing? → Run the generated cases only and print \"library skipped\"",
+   "Settled AC-0285: How is a case named? → Area plus file hash or generated name, for example KEY-gen-0001",
+   "Settled AC-0286: Where do label files live? → In the benchmark project folder, one text file per area",
+   "Settled AC-0287: Which syntax do labels use? → Tab-separated text lines with a header line",
+   "Settled AC-0288: Where does the generator code live? → In the benchmark project, writing alphaTex strings in memory",
+   "Settled AC-0289: May the benchmark use the xUnit TestSongs helper? → No, the benchmark has its own small generator; sharing code would tie the two projects",
+   "Settled AC-0290: What makes a run repeatable? → No random numbers and no clock in any case; cases sorted by id",
+   "Settled AC-0291: Which culture does the table use? → Invariant culture, dot as the decimal sign",
+   "Settled AC-0292: Do benchmark cases depend on time zones? → No",
+   "Settled AC-0294: How long may the printed table be? → One screen: one row per area and one for the total",
+   "Settled AC-0295: Where do per-case failures go? → A text file in the temp folder, with the path printed in the table footer",
+   "Settled AC-0296: In which order are the areas shown? → The order of the improvements",
+   "Settled AC-0297: Does the table have a total score? → No, an average hides regressions",
+   "Settled AC-0298: Does the benchmark run areas in parallel? → No, one after the other so timings are clean",
+   "Settled AC-0299: Which build does the benchmark use? → Release",
+   "Settled AC-0300: Does the benchmark copy library files? → No, it reads them in place and never writes",
+   "Settled AC-0303: Does the benchmark cache parsed library songs between runs? → No, no hidden state",
+   "Settled AC-0304: What does the run print while working? → One line per area when it finishes",
+   "Settled AC-0308: What happens when a label line is broken? → The run stops with the line number",
+   "Settled AC-0309: Which hash names a library file? → SHA-256 of the file bytes, first 12 characters",
+   "Settled AC-0310: What about byte-identical library files? → Counted once",
+   "Settled AC-0311: What if one library song crashes a detector? → Count it as wrong in that area and list it; the run continues",
+   "Settled AC-0312: Is there a time limit for one song? → 30 seconds, then counted wrong",
+   "Settled AC-0314: What is built first? → Harness, label reader and table, then one area at a time",
+   "Settled AC-0326: How are paths handled? → Always quoted, forward slashes in labels",
+   "Settled AC-0327: Which line endings do label files use? → LF in the repository, CRLF on disk as .gitattributes says",
+   "Settled AC-0328: What is the project and command called in the guide? → \"Accuracy check\" and \"accuracy\"",
+   "Settled AC-0329: Does the benchmark ship with 2.6.0? → No, it is a developer tool and never ships",
+   "Settled AC-0444: How are empty songs treated across areas? → Each area has one empty-song case with the expected plain result",
+   "Settled AC-0445: Is there a very large song case? → Yes, the largest library song and one generated 500-bar song",
+   "Settled AC-0446: Do generated songs include several tracks? → Yes, guitar, bass, drums and keys",
+   "Settled AC-0447: Are song titles printed in reports? → No, only case ids, since library titles are private",
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md for the phases and owner rules; its preset names are old ones, use today's names (BuiltInPresets.OldNames maps them). App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper."
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Accuracy/",
+    "purpose": "NEW project: Program, generator, label reader, table, area runners"
+   },
+   {
+    "path": "tests/GuitarProWizard.AudioAccuracy/",
+    "purpose": "pattern to follow (baseline.json, gate); not changed"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/",
+    "purpose": "new tests for table writer and label reader"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "order": 1249.991,
+  "depends_on": [
+   "SS-PERF"
+  ]
+ },
+ {
+  "id": "SS-3-BENCH-2",
+  "title": "Accuracy check: baseline gate, library fingerprint, quick run, docs",
+  "objective": "Add baseline.json reading, the zero-drop gate with exit codes, the 20 ms time floor and median-of-5 timing, the library fingerprint check, the quick run, the label review rules and the MAINTAINING.md section.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "baseline.json holds one entry per metric and the library hash; the gate fails with exit code 1 for any worse metric and 2 for a missing baseline, and refuses a library hash mismatch.",
+   "Run time is the median of 5 runs per detector, at most +10 percent over the baseline, with differences under 20 ms ignored; the whole run stays under 10 minutes.",
+   "The table keeps counts only, the per-case and per-format detail goes to a temp file whose path is in the footer, and the run stays out of the build and CI."
+  ],
+  "ac": [
+   {
+    "description": "Gate rule tests in the existing test project: equal passes, worse fails, better passes (as AccuracyGateTests)",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "A missing baseline returns exit code 2 and a worse metric exit code 1",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "MAINTAINING.md has a short section next to Benchmarks on rerunning the accuracy check",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0277: Which file does the regression gate read? → baseline.json in the project folder, one entry per metric (as the Audio accuracy project does)",
+   "Settled AC-0278: Who may change baseline.json? → Only an improvement task, in the same commit as the code that improved it",
+   "Settled AC-0279: How much may a metric drop? → Zero: no metric may get worse",
+   "Settled AC-0280: What is the run time check? → Median of 5 runs per detector, at most +10 percent on the baseline run time on this PC",
+   "Settled AC-0281: What if a run time differs by under 20 ms? → It does not count (a floor of 20 ms)",
+   "Settled AC-0284: How does the baseline know which library it was measured on? → It stores a hash of the sorted file hashes and the gate refuses a mismatch",
+   "Settled AC-0293: What exit code means a failed gate? → 1 for any worse metric, 2 for a missing baseline",
+   "Settled AC-0301: Where is the how-to-rerun text? → MAINTAINING.md, a short section next to Benchmarks",
+   "Settled AC-0302: How long may a full benchmark run take? → Under 10 minutes on this PC",
+   "Settled AC-0305: Is the benchmark part of the build or CI? → No, ci is off and it runs locally on request",
+   "Settled AC-0306: Is there an xUnit test for the benchmark code? → Yes: small tests for the table, the label reader and the gate rule in the existing test project",
+   "Settled AC-0307: How is the gate rule tested? → Same way as AccuracyGateTests: equal passes, worse fails, better passes",
+   "Settled AC-0313: Is a smaller library sample used for quick runs? → Yes: every 10th song by hash order, as \"quick\"",
+   "Settled AC-0318: Is the table page in plain words? → Yes, a short sentence per area says what the number means",
+   "Settled AC-0319: What minimum case count per area counts as measured? → At least 30 cases, otherwise the area says \"too few\"",
+   "Settled AC-0320: Are results shown with a confidence range? → No, only counts",
+   "Settled AC-0321: What happens when the agent cannot decide a label? → The case is left out and listed in the label file as \"undecided\"",
+   "Settled AC-0322: Who checks labels? → A second agent pass on 10 percent of cases per area",
+   "Settled AC-0323: What if the reviewer disagrees on 5 percent or more? → Relabel the whole area",
+   "Settled AC-0324: May one song be used for several areas? → Yes, with one label line per area",
+   "Settled AC-0325: Does the table say which songs failed? → Counts only; the detail file lists them",
+   "Settled AC-0443: Does the table split results by file type (gp3, gp4, gp5, gpx, gp)? → Yes for every area, as a detail file only",
+   "Settled AC-0108: If Sections improves, are cut cases re-run automatically? → Yes, the one benchmark command runs all areas every time"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Accuracy/",
+    "purpose": "baseline.json, gate, timing, quick run, detail file"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/",
+    "purpose": "gate tests"
+   },
+   {
+    "path": "MAINTAINING.md",
+    "purpose": "how to rerun the accuracy check"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-BENCH"
+  ],
+  "order": 1249.991310345
+ },
+ {
+  "id": "SS-3-M-KEY",
+  "title": "Accuracy: label and measure Key",
+  "objective": "Add labelled cases for Key to the accuracy check and record its baseline numbers (measure only; no detector code changes).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Key cases are library songs with one fixed signature that agrees with the notes plus generated alphaTex songs in all 24 keys, with case kinds plain, modulating, tied and drums-only.",
+   "The metric is right, wrong and tied counts per case kind, and the benchmark also runs the 'Move every song to C/Am' transpose and checks the result key."
+  ],
+  "ac": [
+   {
+    "description": "The accuracy table shows a Key row with case count, right, wrong, unclear, main metric and run time; the baseline entry is in baseline.json",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Label file for the area reads without errors and the area has at least 30 cases or says 'too few'",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0001: Which test songs does the accuracy check of Key use? → Library songs whose key signature never changes and agrees with the notes, plus generated alphaTex songs in all 24 keys",
+   "Settled AC-0002: How are the test songs for Key kept so that no licence is broken? → Keep library songs out of Git: store only file hash, label and source note; commit the generated songs",
+   "Settled AC-0003: Which label format holds the right answers for Key? → One line per song: file hash or generated case name, key text such as \"C/Am\", and a case kind (plain, modulating, tied, drums-only)",
+   "Settled AC-0004: Who labels the cases for Key, given that the owner does no hands-on steps? → The agent: library labels come from files whose key signature agrees with the notes, generated labels from the generator",
+   "Settled AC-0005: Which metric measures Key? → Right, wrong and tied counts per case kind, with \"tied\" counted right only when the true key is in the tied list",
+   "Settled AC-0012: Should the benchmark count \"C\" and \"Am\" as the same answer? → Yes, one key shown major first as \"C/Am\"",
+   "Settled AC-0013: How should the benchmark label a song that clearly changes key halfway? → Two labels with the bar where the second key starts, plus the main key",
+   "Settled AC-0014: What answer is right for a drums-only song and for a song with only one pitch? → Drums-only: no key; single pitch: tied list of every key that holds it",
+   "Settled AC-0015: How many chromatic passing notes may a generated song hold before the label becomes \"tied\" instead of one key? → Up to 20 percent of the note time off the key still has one key",
+   "Settled AC-0023: Does the benchmark also check the spelling (F sharp versus G flat) of the answer? → Yes, from the file signature when the file really has one, else the common spelling",
+   "Settled AC-0024: What label do songs get whose key signature disagrees with the notes? → Label by the notes and mark the case \"signature wrong\"",
+   "Settled AC-0025: Does the benchmark also run Transpose \"Move every song to C/Am\" and check the resulting key? → Yes, the new key must be C/Am for every library song that has one key"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/KeyFinder.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/KeyNames.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/",
+    "purpose": "labels, generator and area runner"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-BENCH-2"
+  ],
+  "order": 1249.99162069
+ },
+ {
+  "id": "SS-3-M-SECTIONS",
+  "title": "Accuracy: label and measure Section boundaries and naming",
+  "objective": "Add labelled cases for Section boundaries and naming to the accuracy check and record its baseline numbers (measure only; no detector code changes).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Section cases are library songs with markers; the markers are the labels and are hidden in memory when measured, never saved.",
+   "The metrics are boundary precision and recall within 1 bar and the share of matching names; a cut inside a repeat block is a failure, and the marker songs are split by file hash order into a tuning half and a reported half."
+  ],
+  "ac": [
+   {
+    "description": "The accuracy table shows a Section boundaries and naming row with case count, right, wrong, unclear, main metric and run time; the baseline entry is in baseline.json",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Label file for the area reads without errors and the area has at least 30 cases or says 'too few'",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0028: Which test songs does the accuracy check of Section boundaries and naming use? → Library songs that have section markers, with the markers hidden when measured",
+   "Settled AC-0029: How are the test songs for Section boundaries and naming kept so that no licence is broken? → Keep library songs out of Git: store only file hash and marker bar numbers",
+   "Settled AC-0030: Which label format holds the right answers for Section boundaries and naming? → One line per song: file hash, and the bar numbers where each marker sits with its name",
+   "Settled AC-0031: Who labels the cases for Section boundaries and naming, given that the owner does no hands-on steps? → The agent: the markers in the file are the labels, read by the benchmark",
+   "Settled AC-0032: Which metric measures Section boundaries and naming? → Boundary precision and recall within 1 bar, plus the share of names that match the marker name",
+   "Settled AC-0038: Within how many bars does a found boundary count as right? → 1 bar either side, as the prompt says",
+   "Settled AC-0039: How is a section name judged right? → Same letter group as the marker name when markers repeat, otherwise any name that is plain",
+   "Settled AC-0040: Which markers count as labels? → Section markers and rehearsal text of the file",
+   "Settled AC-0041: What do songs without markers do in the benchmark? → They are only checked for stability (no cut inside a repeat block)",
+   "Settled AC-0042: How are markers hidden when measuring? → A copy of the score with markers removed in memory, never saved",
+   "Settled AC-0048: How are the marker songs split? → Half for tuning, half held out for the number that is reported, by file hash order",
+   "Settled AC-0049: Is a cut inside a repeat block ever allowed? → Never, and the benchmark counts it as a failure",
+   "Settled AC-0052: Is there a maximum section count for a song? → No fixed maximum, but a count far above the marker count is counted as an error"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/SectionFinder.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/CutRules.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/RepeatBlockFinder.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/EmptyBarFinder.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/",
+    "purpose": "labels, generator and area runner"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-BENCH-2"
+  ],
+  "order": 1249.991931034
+ },
+ {
+  "id": "SS-3-M-PATTERNS",
+  "title": "Accuracy: label and measure Patterns and duplicates",
+  "objective": "Add labelled cases for Patterns and duplicates to the accuracy check and record its baseline numbers (measure only; no detector code changes).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Pattern cases are generated alphaTex songs with known repeats (exact, transposed, octave, rhythm variation, ghost notes) plus library songs unrolled in memory from their repeat signs, covering every compare mode.",
+   "The metrics are pair precision and recall and false matches, and Remove duplicates must keep a song that plays the same music."
+  ],
+  "ac": [
+   {
+    "description": "The accuracy table shows a Patterns and duplicates row with case count, right, wrong, unclear, main metric and run time; the baseline entry is in baseline.json",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Label file for the area reads without errors and the area has at least 30 cases or says 'too few'",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0055: Which test songs does the accuracy check of Patterns and duplicates use? → Generated alphaTex songs with known repeats (exact, transposed, octave, rhythm variation, ghost notes) plus library songs written out from repeat signs",
+   "Settled AC-0056: How are the test songs for Patterns and duplicates kept so that no licence is broken? → Commit generated songs; keep library files out of Git and store only hash and repeat signs",
+   "Settled AC-0057: Which label format holds the right answers for Patterns and duplicates? → One line per case: song name, list of known repeat pairs as bar ranges, and the match mode that should find them",
+   "Settled AC-0058: Who labels the cases for Patterns and duplicates, given that the owner does no hands-on steps? → The generator writes the labels with the song; for repeat-sign songs the sign positions are the labels",
+   "Settled AC-0059: Which metric measures Patterns and duplicates? → Pair precision and recall, and false matches on near-empty or drum-only bars as a separate count",
+   "Settled AC-0065: Which compare modes does the benchmark cover? → Every mode the app has today",
+   "Settled AC-0066: Is a transposed repeat a known repeat in the labels? → Yes, when the mode allows transposed matches",
+   "Settled AC-0070: What counts as near-empty? → A bar with fewer than 2 notes",
+   "Settled AC-0072: How are written-out copies made from repeat signs? → Unrolled in memory from the repeat signs, never saved",
+   "Settled AC-0073: Is the byte-identical exact copy check part of this benchmark? → Only a guard: it must stay byte-identical, no accuracy number",
+   "Settled AC-0074: Is \"same music\" (not byte-identical) measured? → Yes, with the music fingerprint, on pairs the generator makes",
+   "Settled AC-0075: How are false matches counted? → Pairs the matcher reports that are not in the label list",
+   "Settled AC-0076: Does the order of the pair in the list matter? → No, a pair is the same either way round",
+   "Settled AC-0077: How are overlapping repeats labelled? → As the longest non-overlapping set the generator wrote",
+   "Settled AC-0078: What is the shortest repeat the benchmark labels? → 2 bars",
+   "Settled AC-0079: Does the benchmark run Remove duplicates and check the saved song? → Yes, the kept song must play the same music as the original, by note-by-note check",
+   "Settled AC-0081: How many library songs hold repeat signs? → Count them first and use all of them"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/PatternFinder.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/PatternMatcher.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Duplicates/RepeatScanner.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/",
+    "purpose": "labels, generator and area runner"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-BENCH-2"
+  ],
+  "order": 1249.992241379
+ },
+ {
+  "id": "SS-3-M-CUTS",
+  "title": "Accuracy: label and measure Cut snapping and beat cuts",
+  "objective": "Add labelled cases for Cut snapping and beat cuts to the accuracy check and record its baseline numbers (measure only; no detector code changes).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Cut cases are the section marker songs plus generated songs in 3/4, 6/8, 5/4, 7/8 and with a pickup bar, over the split modes sections, repeats, empty bars, every N bars, every N beats and equal parts.",
+   "The metric is the share of cuts at the expected bar and beat plus the count of cuts inside a repeat block; the agent derives labels from the written rules and re-checks 30 cases by reading the parts."
+  ],
+  "ac": [
+   {
+    "description": "The accuracy table shows a Cut snapping and beat cuts row with case count, right, wrong, unclear, main metric and run time; the baseline entry is in baseline.json",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Label file for the area reads without errors and the area has at least 30 cases or says 'too few'",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0082: Which test songs does the accuracy check of Cut snapping and beat cuts use? → The same marker songs as Sections plus generated songs with odd time signatures and pickup bars",
+   "Settled AC-0083: How are the test songs for Cut snapping and beat cuts kept so that no licence is broken? → Keep library files out of Git; store hashes and expected cut bars",
+   "Settled AC-0084: Which label format holds the right answers for Cut snapping and beat cuts? → One line per case: song, split mode, and the list of expected cut positions as bar and beat",
+   "Settled AC-0085: Who labels the cases for Cut snapping and beat cuts, given that the owner does no hands-on steps? → The agent derives expected cuts from the written rules in the guide, then re-checks 30 cases by reading the parts",
+   "Settled AC-0086: Which metric measures Cut snapping and beat cuts? → Share of cuts at the expected bar and beat, plus count of cuts inside a repeat block",
+   "Settled AC-0092: Which split modes does the benchmark cover? → Sections, repeats, empty bars, every N bars, every N beats, equal parts",
+   "Settled AC-0094: Which time signatures are in the generated songs? → 3/4, 6/8, 5/4, 7/8 and a pickup bar",
+   "Settled AC-0095: How is a pickup bar handled in the label? → It stays with the following bar",
+   "Settled AC-0100: Is a part size limit tested? → Yes, no part below 2 bars unless the song is shorter",
+   "Settled AC-0101: What is the lossless check? → The parts together hold every bar once and the notes are the same as the song",
+   "Settled AC-0103: How is equal parts judged? → The part sizes differ by at most 1 bar",
+   "Settled AC-0105: Can a beat cut fall inside a long note? → Yes, the note is tied across and the benchmark counts the ties",
+   "Settled AC-0106: Is the part name checked? → Yes, it must match the section name when cut by sections"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Splitting/SplitRules.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Splitting/SplitBoundaries.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Building/BeatChunker.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/",
+    "purpose": "labels, generator and area runner"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-BENCH-2"
+  ],
+  "order": 1249.992551724
+ },
+ {
+  "id": "SS-3-M-FACTS",
+  "title": "Accuracy: label and measure Library facts",
+  "objective": "Add labelled cases for Library facts to the accuracy check and record its baseline numbers (measure only; no detector code changes).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Facts cases are generated alphaTex songs with known tempo, length and techniques plus library songs and agent-built easy and hard copies for level pairs.",
+   "The metrics are exact tempo and length (within 1 second), technique list match, fingerprint stability and rank order agreement of level pairs."
+  ],
+  "ac": [
+   {
+    "description": "The accuracy table shows a Library facts row with case count, right, wrong, unclear, main metric and run time; the baseline entry is in baseline.json",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Label file for the area reads without errors and the area has at least 30 cases or says 'too few'",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0109: Which test songs does the accuracy check of Library facts (tempo, length, notes per second, techniques, fingerprint, level) use? → Generated alphaTex songs with known tempo and length, plus library songs and their easy and hard versions",
+   "Settled AC-0110: How are the test songs for Library facts (tempo, length, notes per second, techniques, fingerprint, level) kept so that no licence is broken? → Commit generated songs; keep library files out of Git and store hashes",
+   "Settled AC-0111: Which label format holds the right answers for Library facts (tempo, length, notes per second, techniques, fingerprint, level)? → One line per case: song, expected tempo, length in seconds, notes per second, technique list, and a level range",
+   "Settled AC-0112: Who labels the cases for Library facts (tempo, length, notes per second, techniques, fingerprint, level), given that the owner does no hands-on steps? → The generator writes tempo, length and technique labels; the agent derives level ranks from known easy-hard pairs",
+   "Settled AC-0113: Which metric measures Library facts (tempo, length, notes per second, techniques, fingerprint, level)? → Exact tempo and length match, technique list match, fingerprint stability, and rank order agreement for level pairs",
+   "Settled AC-0119: Which tempo is \"the\" tempo? → The tempo held for most time, shown with the lowest and highest as today",
+   "Settled AC-0120: Is the length measured with repeats played through? → Yes, as SongTiming does today with repeats counted",
+   "Settled AC-0121: How close must the length match? → Within 1 second",
+   "Settled AC-0122: What counts as a note for notes per second? → Every pitched note onset; chords count each note, ties and dead notes not",
+   "Settled AC-0123: Which techniques are checked? → Every one in SongLevel.TechniqueOrder",
+   "Settled AC-0124: How are techniques counted wrong? → Missing or extra names in the list, both",
+   "Settled AC-0125: Does the fingerprint test mean the same music gives the same value? → Yes: same music in different files gives one value, different music never the same",
+   "Settled AC-0128: How are level pairs found? → The agent builds easy and hard copies with the app (tempo-scaled, notes removed)",
+   "Settled AC-0131: How are songs with broken tempo handled in the facts? → TempoFixer repairs first and the fact is read after repair",
+   "Settled AC-0132: Which tracks go into notes per second? → Every pitched track, drums left out",
+   "Settled AC-0133: Does swing change the timing facts? → No, swing is only playback"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Library/SongFacts.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Library/SongLevel.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/",
+    "purpose": "labels, generator and area runner"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-BENCH-2"
+  ],
+  "order": 1249.992862069
+ },
+ {
+  "id": "SS-3-M-TUNINGS",
+  "title": "Accuracy: label and measure Tunings",
+  "objective": "Add labelled cases for Tunings to the accuracy check and record its baseline numbers (measure only; no detector code changes).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Tuning cases are every stringed library track plus generated tracks for 4 to 8 strings, guitar and bass, with a written table of common tunings as the label source.",
+   "The metrics are the share of tracks named as in the table and the count of names that contradict the pitches, including track names such as 'Drop D' with other pitches."
+  ],
+  "ac": [
+   {
+    "description": "The accuracy table shows a Tunings row with case count, right, wrong, unclear, main metric and run time; the baseline entry is in baseline.json",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Label file for the area reads without errors and the area has at least 30 cases or says 'too few'",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0135: Which test songs does the accuracy check of Tunings use? → Every stringed track in the library, listed with the tuning name found, plus generated tracks for 4 to 8 strings",
+   "Settled AC-0136: How are the test songs for Tunings kept so that no licence is broken? → Keep library files out of Git; store hash, track number and expected name",
+   "Settled AC-0137: Which label format holds the right answers for Tunings? → One line per track: file hash or case name, string pitches low to high, bass flag, capo fret, and expected name",
+   "Settled AC-0138: Who labels the cases for Tunings, given that the owner does no hands-on steps? → The agent: pitches come from the file, names from a written table of common tunings checked by the agent",
+   "Settled AC-0139: Which metric measures Tunings? → Share of tracks named as in the table, and count of tuning names that contradict the pitches",
+   "Settled AC-0145: Which string counts does the benchmark cover? → 4, 5, 6, 7 and 8, guitar and bass",
+   "Settled AC-0150: Do songs that put the capo into the tuning pitches exist? → Count them first, then label the true tuning without capo",
+   "Settled AC-0152: How is a bass told from a guitar? → By the family and string count, not by the name",
+   "Settled AC-0159: Does the benchmark compare the tuning with the text in the track name? → Yes, a track named \"Drop D\" with other pitches is listed as a contradiction"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/Tunings.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/",
+    "purpose": "labels, generator and area runner"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-BENCH-2"
+  ],
+  "order": 1249.993172414
+ },
+ {
+  "id": "SS-3-M-FRETTING",
+  "title": "Accuracy: label and measure Fretting",
+  "objective": "Add labelled cases for Fretting to the accuracy check and record its baseline numbers (measure only; no detector code changes).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Fretting cases are library songs with original tab (6-string, 7-string, 4-string bass; drums left out), repitched by -12, -7, -5, -2, -1, +1, +2, +5, +7, +12 and Retune to Drop D, and compared with the original tab moved back by the same steps.",
+   "The metrics are the share of notes at the original string and fret and the hand-jump count (moves over 4 frets) per song, one row per string count, plus a check that every placement is playable."
+  ],
+  "ac": [
+   {
+    "description": "The accuracy table shows a Fretting row with case count, right, wrong, unclear, main metric and run time; the baseline entry is in baseline.json",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Label file for the area reads without errors and the area has at least 30 cases or says 'too few'",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0162: Which test songs does the accuracy check of Fretting use? → Library songs with original tab, repitched by a fixed set of steps and compared with a rebuild from the original tab",
+   "Settled AC-0163: How are the test songs for Fretting kept so that no licence is broken? → Keep library files out of Git; store hashes and the step list",
+   "Settled AC-0164: Which label format holds the right answers for Fretting? → One line per case: song or riff, pitch change, and the string and fret for each note as the original player chose",
+   "Settled AC-0165: Who labels the cases for Fretting, given that the owner does no hands-on steps? → The agent: the original tab in the file is the label, nothing hand-labelled",
+   "Settled AC-0166: Which metric measures Fretting? → Share of notes at the same string and fret as the original, plus hand-jump count (fret moves over 4) per song",
+   "Settled AC-0172: Which instruments does the fretting benchmark cover? → 6-string guitar, 7-string guitar and 4-string bass",
+   "Settled AC-0173: Is the original player's string and fret the only right answer? → Yes for the metric, with a second check that every placement is playable",
+   "Settled AC-0174: What counts as a hand jump? → A move of more than 4 frets between two neighbouring notes",
+   "Settled AC-0180: Which pitch changes does the benchmark use? → -12, -7, -5, -2, -1, +1, +2, +5, +7, +12 and Retune to Drop D",
+   "Settled AC-0181: How is the reference made for a repitched song? → Move the original tab by the same number of semitones back; same string and fret where the tuning allows",
+   "Settled AC-0185: Are drum tracks left out? → Yes, they have no strings",
+   "Settled AC-0186: Are bass and 7-string tracks separate rows in the table? → Yes, one row per string count",
+   "Settled AC-0187: How many library songs go in? → All library songs that have at least one 6-string guitar track"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/TabPlanner.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/",
+    "purpose": "labels, generator and area runner"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-BENCH-2"
+  ],
+  "order": 1249.993482759
+ },
+ {
+  "id": "SS-3-M-MIDI",
+  "title": "Accuracy: label and measure MIDI import (rhythm)",
+  "objective": "Add labelled round-trip cases for MIDI import (guitar, bass, drums) and measure note start, length, triplet and swing bars, and record the baseline.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "MIDI cases are library songs exported to MIDI by the app and re-imported, plus self-made and CC0 files with a source note; the original tab is the label and library MIDI exports stay out of Git.",
+   "The metrics are the share of notes with the same start and length, and the share of triplet and swing bars found."
+  ],
+  "ac": [
+   {
+    "description": "The accuracy table shows a MIDI import row with case count, right, wrong, unclear, main metric and run time; the baseline entry is in baseline.json",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Label file for the area reads without errors and the area has at least 30 cases or says 'too few'",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0189: Which test songs does the accuracy check of MIDI import use? → Library songs exported to MIDI by the app, re-imported and compared with the original tab",
+   "Settled AC-0190: How are the test songs for MIDI import kept so that no licence is broken? → Keep library files and their MIDI export out of Git; commit only CC0 or self-made MIDI with a source note",
+   "Settled AC-0191: Which label format holds the right answers for MIDI import? → The original tab is the label: one line per case with song hash, and the file the MIDI was exported from",
+   "Settled AC-0192: Who labels the cases for MIDI import, given that the owner does no hands-on steps? → The agent: round trip from real tab means no hand labelling",
+   "Settled AC-0193: Which metric measures MIDI import? → Share of notes with the same start, length and voice, share of triplet and swing bars found, and tuning match",
+   "Settled AC-0199: Where do MIDI test files come from, because the library holds no MIDI? → Export of library songs by the app (round trip) plus self-made and CC0 files",
+   "Settled AC-0200: Which export is re-imported? → The app's own MIDI export",
+   "Settled AC-0201: Which licences are accepted for downloaded MIDI? → CC0 and public domain only",
+   "Settled AC-0202: Which instruments does the benchmark import? → Guitar, bass and drums",
+   "Settled AC-0203: Which rhythm types are labelled? → Straight, triplet and swing, per bar",
+   "Settled AC-0204: How much delay makes a swing bar? → The second eighth in a pair lands at 2/3 of the beat, with a tolerance of 1/24 note",
+   "Settled AC-0210: How closely must a start match? → Same grid step as the original (1/48 of a quarter note in steps)",
+   "Settled AC-0211: How close must a note length be? → Same note value and dotted/triplet flag",
+   "Settled AC-0214: Are damaged and odd MIDI files part of this? → The File checks area owns them; this area uses only good files"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Midi/RhythmGrid.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/VoiceBuilder.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/MidiFileReader.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/MidiImporter.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/",
+    "purpose": "labels, generator and area runner"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-BENCH-2"
+  ],
+  "order": 1249.993793103
+ },
+ {
+  "id": "SS-3-M-MIDI-2",
+  "title": "Accuracy: label and measure MIDI import (voices, tuning, tempo)",
+  "objective": "Extend the MIDI import cases and metrics with voice split, tuning match, tempo list, time signatures and hand jumps, and record the baseline.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "The metrics also cover same voice, tuning match, tempo list and bar layout match, and hand jumps counted as in Fretting.",
+   "Track merging stays one track per channel and program, as MidiFileReader does."
+  ],
+  "ac": [
+   {
+    "description": "The accuracy table shows a MIDI import row with case count, right, wrong, unclear, main metric and run time; the baseline entry is in baseline.json",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Label file for the area reads without errors and the area has at least 30 cases or says 'too few'",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0205: What is a right voice split? → Notes that start together are chords, overlapping melodies split into voices as in the original",
+   "Settled AC-0206: How are tracks and channels merged? → One track per channel and program, as MidiFileReader does",
+   "Settled AC-0207: What is right for the tuning of an imported bass or 7-string track? → The tuning that fits the lowest note with the fewest open strings changed",
+   "Settled AC-0208: Are tempo changes in MIDI checked? → Yes, the tempo list must match",
+   "Settled AC-0209: Are time signature changes checked? → Yes, bar layout must match the original",
+   "Settled AC-0213: Are fewer hand jumps measured here too? → Yes with the same count as Fretting"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Midi/RhythmGrid.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/VoiceBuilder.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/MidiFileReader.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/MidiImporter.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/",
+    "purpose": "labels, generator and area runner"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-M-MIDI"
+  ],
+  "order": 1249.994103448
+ },
+ {
+  "id": "SS-3-M-FAMILIES",
+  "title": "Accuracy: label and measure Instrument families",
+  "objective": "Add labelled cases for Instrument families to the accuracy check and record its baseline numbers (measure only; no detector code changes).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Family cases are every library track (name, program, drum flag) plus generated tracks for edge names; where name and program agree the label is certain, and the agent reads the notes of every disagreement to set the family.",
+   "The metrics are the share of tracks with the expected family and a separate count of name-contradicts-family cases."
+  ],
+  "ac": [
+   {
+    "description": "The accuracy table shows a Instrument families row with case count, right, wrong, unclear, main metric and run time; the baseline entry is in baseline.json",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Label file for the area reads without errors and the area has at least 30 cases or says 'too few'",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0217: Which test songs does the accuracy check of Instrument families use? → Every track in the library, with name, program and drum flag, plus generated tracks for edge names",
+   "Settled AC-0218: How are the test songs for Instrument families kept so that no licence is broken? → Keep library files out of Git; store hash, track number, name and label",
+   "Settled AC-0219: Which label format holds the right answers for Instrument families? → One line per track: file hash or case, track number, track name, program, and the expected family",
+   "Settled AC-0220: Who labels the cases for Instrument families, given that the owner does no hands-on steps? → The agent: where name and program agree the label is certain; the agent reads every disagreement and sets the family",
+   "Settled AC-0221: Which metric measures Instrument families? → Share of tracks with the expected family, with a separate count of name-contradicts-family cases",
+   "Settled AC-0237: Which languages do the benchmark names cover? → Those found in the library plus the existing ones",
+   "Settled AC-0238: How are names like \"Guitar + Bass\" labelled? → By the first instrument named",
+   "Settled AC-0241: How are disagreements between name and program resolved when labelling? → The agent reads the track's notes (range, chords, drum map) to decide"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Music/InstrumentFamilies.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/",
+    "purpose": "labels, generator and area runner"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-BENCH-2"
+  ],
+  "order": 1249.994413793
+ },
+ {
+  "id": "SS-3-M-FILES",
+  "title": "Accuracy: label and measure File type and damage checks",
+  "objective": "Add labelled cases for File type and damage checks to the accuracy check and record its baseline numbers (measure only; no detector code changes).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "File cases are every library Guitar Pro file (label 'opens') over gp3, gp4, gp5, gpx and gp; MIDI and MusicXML use generated files.",
+   "The metric is the share of files with the expected result (opens, opens after repair, refused with reason) with false refusals of good files counted separately; password files are only reported as protected."
+  ],
+  "ac": [
+   {
+    "description": "The accuracy table shows a File type and damage checks row with case count, right, wrong, unclear, main metric and run time; the baseline entry is in baseline.json",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Label file for the area reads without errors and the area has at least 30 cases or says 'too few'",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0244: Which test songs does the accuracy check of File type and damage checks use? → Every library file plus generated damaged copies (cut short, bytes flipped, wrong extension, nested archive, broken tempo)",
+   "Settled AC-0245: How are the test songs for File type and damage checks kept so that no licence is broken? → Commit generated damaged files; keep library files out of Git",
+   "Settled AC-0246: Which label format holds the right answers for File type and damage checks? → One line per file: name, true type, and expected result (opens, opens after repair, refused with reason)",
+   "Settled AC-0247: Who labels the cases for File type and damage checks, given that the owner does no hands-on steps? → The generator writes the damage and its label; for library files the label is \"opens\"",
+   "Settled AC-0248: Which metric measures File type and damage checks? → Share of files with the expected result, with false refusals of good files counted separately",
+   "Settled AC-0254: Which types does the benchmark cover? → gp3, gp4, gp5, gpx, gp, MIDI and MusicXML",
+   "Settled AC-0255: Do MIDI and MusicXML files exist in the library? → No, only Guitar Pro; those two types use generated files",
+   "Settled AC-0262: What counts as a false refusal? → Any library file that opens today and is refused after the change",
+   "Settled AC-0267: Is memory measured? → No, only time",
+   "Settled AC-0270: Are password files in scope? → No, only report them as protected"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading/FileSignatures.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Loading/NestingGuard.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Loading/TempoFixer.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/",
+    "purpose": "labels, generator and area runner"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-BENCH-2"
+  ],
+  "order": 1249.994724138
+ },
+ {
+  "id": "SS-3-M-FILES-2",
+  "title": "Accuracy: generate damaged files and time loading",
+  "objective": "Add the damaged-file generator (from library-free alphaTex songs) and the load-time measure to the file checks area, and record the baseline.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Damage kinds are cut short, flipped bytes, wrong extension, empty file, zip inside zip, huge packed gpx and broken tempo, 10 per kind with steps (not random numbers) deciding the bytes.",
+   "Load time is the total to read all library files, 3 runs."
+  ],
+  "ac": [
+   {
+    "description": "The accuracy table shows a File type and damage checks row with case count, right, wrong, unclear, main metric and run time; the baseline entry is in baseline.json",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Label file for the area reads without errors and the area has at least 30 cases or says 'too few'",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0256: Which damage cases are generated? → Cut short, flipped bytes, wrong extension, empty file, zip inside zip, huge packed gpx, broken tempo",
+   "Settled AC-0264: How are the damaged files made? → A generator in the benchmark from library-free alphaTex songs, never from library files",
+   "Settled AC-0265: How many damaged files per kind? → 10 per kind, fixed seed-free (steps decide the bytes)",
+   "Settled AC-0266: How is load time measured? → Total time to read all library files, three runs"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading/FileSignatures.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Loading/NestingGuard.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Loading/TempoFixer.cs",
+    "purpose": "detector measured (read only in this task)"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/",
+    "purpose": "labels, generator and area runner"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-M-FILES"
+  ],
+  "order": 1249.995034483
+ },
+ {
+  "id": "SS-3-I-KEY",
+  "title": "Accuracy: improve Key",
+  "objective": "Improve Key detection (duration weighting, tie-breakers, grace notes) with at most 3 measured changes, no new wrong answers, and no rise in unclear answers unless wrong falls by more.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Weight notes by sounding time and use bass, first and last notes as tie-breakers only together and only when the answer becomes one certain key; ties are still listed, never guessed.",
+   "Grace notes may be left out and a final cadence tie-break is kept only if wrong answers stay zero; the tie-list window does not change."
+  ],
+  "ac": [
+   {
+    "description": "Key metric is better than its baseline, or the area records 'no change possible' with proof",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "No other benchmark row is worse and run time grows at most 10 percent (median of 5, 20 ms floor)",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Each changed rule has an xUnit test",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0006: What target must Key reach? → No wrong answers on certain cases and no fewer right answers than the baseline",
+   "Settled AC-0007: Which improvement approach is used for Key? → Weight notes by duration and use bass, first and last notes as tie-breakers only when the answer becomes certain",
+   "Settled AC-0008: Which numbers of Key count for \"no metric worse\"? → Right count, wrong count and tied count per case kind: none may be worse",
+   "Settled AC-0009: How is the \"at most +10 percent run time\" measured for Key? → Time KeyFinder.Find over all benchmark songs, median of 5 runs, at most +10 percent",
+   "Settled AC-0011: When two keys tie after the improvement, does the song still show every tied key and wait for the second pass? → Yes, list every tied key as today and never guess",
+   "Settled AC-0016: Should a long note count more than a short one when the benchmark compares ways to weigh notes? → Yes, weight by sounding time as today and compare against count-only",
+   "Settled AC-0017: May the lowest note of the song break a tie between two keys? → Only when the result becomes one certain key on the benchmark and no case gets worse",
+   "Settled AC-0018: May the first and last notes of the song break a tie? → Yes, only together with the bass note and only when certain",
+   "Settled AC-0019: Should a final cadence (dominant to tonic) be used as a tie-break? → Try it in the benchmark and keep it only if wrong answers stay zero",
+   "Settled AC-0020: Should grace notes be left out of the key count? → Yes, leave them out and measure",
+   "Settled AC-0026: Does the second-pass choice window change in this task? → No, only the finder changes",
+   "Settled AC-0027: Which tests prove the key change in xUnit? → One alphaTex song per fixed case kind, in TestSongs.cs style, with the exact expected text"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/KeyFinder.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/KeyNames.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/baseline.json",
+    "purpose": "baseline updated in the same commit as the improvement"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~KeyFinderTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-M-KEY",
+   "SS-3-M-SECTIONS",
+   "SS-3-M-PATTERNS",
+   "SS-3-M-CUTS",
+   "SS-3-M-FACTS",
+   "SS-3-M-TUNINGS",
+   "SS-3-M-FRETTING",
+   "SS-3-M-MIDI",
+   "SS-3-M-MIDI-2",
+   "SS-3-M-FAMILIES",
+   "SS-3-M-FILES",
+   "SS-3-M-FILES-2"
+  ],
+  "order": 1249.995344828
+ },
+ {
+  "id": "SS-3-I-KEY-2",
+  "title": "Accuracy: show a key change in the catalog key text",
+  "objective": "Show a clear key change inside a song in the catalog key text only (for example 'C/Am, then D/Bm from bar 65'), when the new key holds at least 8 bars with a clearly better fit than the main key.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "The catalog key text names the second key and its start bar only; the section preview and tie window do not change."
+  ],
+  "ac": [
+   {
+    "description": "A modulating alphaTex song shows the exact key text with the start bar",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "A song with a short key excursion under 8 bars shows only the main key",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "No wrong answers and run time within +10 percent",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0021: Where is a key change inside a song shown? → In the catalog key text only, as \"C/Am, then D/Bm from bar 65\"",
+   "Settled AC-0022: How long must the new key hold before it counts as a change? → At least 8 bars and a clearly better fit than the main key"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/KeyFinder.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/KeyNames.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/baseline.json",
+    "purpose": "baseline updated in the same commit as the improvement"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Library/",
+    "purpose": "catalog key text"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~KeyFinderTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-I-KEY"
+  ],
+  "order": 1249.995655172
+ },
+ {
+  "id": "SS-3-I-SECTIONS",
+  "title": "Accuracy: improve section boundaries (new cues)",
+  "objective": "Add the tracks-entering-or-leaving cue and the note-density cue to the section finder, keep the shortest section at 2 bars unless a marker sits there, and keep only what raises precision and recall on the held-out half.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Precision and recall may not be lower than baseline and the goal is 5 points higher each; run time grows at most 10 percent."
+  ],
+  "ac": [
+   {
+    "description": "Section boundaries and naming metric is better than its baseline, or the area records 'no change possible' with proof",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "No other benchmark row is worse and run time grows at most 10 percent (median of 5, 20 ms floor)",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Each changed rule has an xUnit test",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0033: What target must Section boundaries and naming reach? → Precision and recall each no lower than the baseline, and a goal of 5 points higher",
+   "Settled AC-0034: Which improvement approach is used for Section boundaries and naming? → Add cues such as tracks entering or leaving, note density and dynamics, and tune the point weights on the marker songs",
+   "Settled AC-0035: Which numbers of Section boundaries and naming count for \"no metric worse\"? → Precision, recall and name match each: none may be worse",
+   "Settled AC-0036: How is the \"at most +10 percent run time\" measured for Section boundaries and naming? → Time SectionFinder.Find over the marker songs, median of 5 runs, at most +10 percent",
+   "Settled AC-0043: Which new cue is built first? → Tracks entering or leaving, measured on the marker songs",
+   "Settled AC-0044: Should a density jump count as a boundary cue? → Yes, as a medium cue worth 2 points if it helps the benchmark",
+   "Settled AC-0051: What is the shortest section the finder may return? → 2 bars unless a marker sits there"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/SectionFinder.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/CutRules.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/RepeatBlockFinder.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/EmptyBarFinder.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/baseline.json",
+    "purpose": "baseline updated in the same commit as the improvement"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SectionFinderTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-M-SECTIONS",
+   "SS-3-I-KEY-2"
+  ],
+  "order": 1249.995965517
+ },
+ {
+  "id": "SS-3-I-SECTIONS-2",
+  "title": "Accuracy: improve section boundaries (cues, weights, names, reasons)",
+  "objective": "Add the dynamics and lyrics-gap cues, tune the point weights on a small fixed grid using the tuning half, keep 'Section A' style names, and add the new cues to the existing plain reason text.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "An empty bar starts a section only when the benchmark shows it helps; the preview reason text lists the new cues."
+  ],
+  "ac": [
+   {
+    "description": "Section boundaries and naming metric is better than its baseline, or the area records 'no change possible' with proof",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "No other benchmark row is worse and run time grows at most 10 percent (median of 5, 20 ms floor)",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Each changed rule has an xUnit test",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0045: Should a dynamics change count? → Yes as a medium cue if it helps",
+   "Settled AC-0046: Should a lyrics gap count? → Yes as a medium cue if the song has lyrics",
+   "Settled AC-0047: How are the point weights tuned? → Try a small fixed grid of weights on one half of the marker songs and check on the other half",
+   "Settled AC-0050: Does an empty bar always start a new section? → No, only after the benchmark shows it helps",
+   "Settled AC-0053: Keep the \"Section A\" style names? → Yes, keep them and plain words for the reason",
+   "Settled AC-0054: Is the reason for each boundary shown in the preview in this task? → Yes, reuse the existing reason text and add the new cues to it"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/SectionFinder.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/CutRules.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/RepeatBlockFinder.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/EmptyBarFinder.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/baseline.json",
+    "purpose": "baseline updated in the same commit as the improvement"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SectionFinderTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-I-SECTIONS"
+  ],
+  "order": 1249.996275862
+ },
+ {
+  "id": "SS-3-I-PATTERNS",
+  "title": "Accuracy: improve Patterns and duplicates",
+  "objective": "Fix the benchmark failures of Patterns and duplicates with at most 3 changes that measurably help, keeping only measured improvements (run time at most +10 percent, no metric worse), one change per rule with its xUnit test, and update baseline.json in the same commit.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Allow ghost notes, timing offsets up to 1/32 note and articulation-only differences only where the existing compare mode permits, with no new slider.",
+   "Exact copies stay byte-identical; false matches stay at zero on generated cases."
+  ],
+  "ac": [
+   {
+    "description": "Patterns and duplicates metric is better than its baseline, or the area records 'no change possible' with proof",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "No other benchmark row is worse and run time grows at most 10 percent (median of 5, 20 ms floor)",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Each changed rule has an xUnit test",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0060: What target must Patterns and duplicates reach? → Recall up and false matches at zero on the generated cases; exact copies stay byte-identical",
+   "Settled AC-0061: Which improvement approach is used for Patterns and duplicates? → Allow ghost notes, small timing offsets and articulation-only differences only where the compare mode permits",
+   "Settled AC-0062: Which numbers of Patterns and duplicates count for \"no metric worse\"? → Precision, recall and false matches per match mode: none may be worse",
+   "Settled AC-0063: How is the \"at most +10 percent run time\" measured for Patterns and duplicates? → Time PatternFinder.Find and the duplicate scan on the 50 largest benchmark songs, median of 5, at most +10 percent",
+   "Settled AC-0067: Does a ghost note difference still count as a repeat? → Yes, when the compare mode allows it",
+   "Settled AC-0068: How large a timing offset is still a repeat? → Up to 1/32 note, and only where the mode allows",
+   "Settled AC-0069: Does a bar with only a different articulation match? → Yes where the mode allows",
+   "Settled AC-0071: Are drum-only bars matched with each other? → Yes, but never as a repeat by themselves in a song with other tracks",
+   "Settled AC-0080: Where does a new tolerance live in the app? → In the existing compare mode names, no new slider"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/PatternFinder.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/PatternMatcher.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Duplicates/RepeatScanner.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/baseline.json",
+    "purpose": "baseline updated in the same commit as the improvement"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PatternFinderTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-M-PATTERNS",
+   "SS-3-I-SECTIONS-2"
+  ],
+  "order": 1249.996586207
+ },
+ {
+  "id": "SS-3-I-CUTS",
+  "title": "Accuracy: improve Cut snapping and beat cuts",
+  "objective": "Fix the benchmark failures of Cut snapping and beat cuts with at most 3 changes that measurably help, keeping only measured improvements (run time at most +10 percent, no metric worse), one change per rule with its xUnit test, and update baseline.json in the same commit.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Snap a cut to the nearest allowed boundary within 2 bars, Section start over repeat edge over empty bar, and move a cut out of a repeat block to its nearest edge saying so in the preview reason."
+  ],
+  "ac": [
+   {
+    "description": "Cut snapping and beat cuts metric is better than its baseline, or the area records 'no change possible' with proof",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "No other benchmark row is worse and run time grows at most 10 percent (median of 5, 20 ms floor)",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Each changed rule has an xUnit test",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0087: What target must Cut snapping and beat cuts reach? → Zero cuts inside a repeat block and no fewer correct cuts than the baseline",
+   "Settled AC-0088: Which improvement approach is used for Cut snapping and beat cuts? → Snap to the nearest rule-allowed boundary and prefer section starts over empty bars",
+   "Settled AC-0089: Which numbers of Cut snapping and beat cuts count for \"no metric worse\"? → Correct-cut share per split mode and the inside-repeat count: none may be worse",
+   "Settled AC-0090: How is the \"at most +10 percent run time\" measured for Cut snapping and beat cuts? → Time one split plan per benchmark song, median of 5, at most +10 percent",
+   "Settled AC-0093: What is the allowed cut unit for beat cuts? → A beat, with BeatChunker rules for odd time signatures",
+   "Settled AC-0096: Do tempo changes affect where a cut is allowed? → No, a cut keeps the tempo of its bar in the new part",
+   "Settled AC-0097: What happens when a requested cut falls inside a repeat block? → Move it to the nearest block edge and say so in the preview reason",
+   "Settled AC-0098: How far may a cut move to snap? → At most 2 bars",
+   "Settled AC-0099: Which boundary wins when two are near? → Section start over repeat edge over empty bar",
+   "Settled AC-0102: How is the last short part handled? → It joins the part before it if under half of N, else stays",
+   "Settled AC-0104: Do empty bars at the start or end count as cuts? → No, they are trimmed, not cut"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Splitting/SplitRules.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Splitting/SplitBoundaries.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Building/BeatChunker.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/baseline.json",
+    "purpose": "baseline updated in the same commit as the improvement"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SplitRulesTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-M-CUTS",
+   "SS-3-I-PATTERNS"
+  ],
+  "order": 1249.996896552
+ },
+ {
+  "id": "SS-3-I-TUNINGS",
+  "title": "Accuracy: improve Tunings",
+  "objective": "Fix the benchmark failures of Tunings with at most 3 changes that measurably help, keeping only measured improvements (run time at most +10 percent, no metric worse), one change per rule with its xUnit test, and update baseline.json in the same commit.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Add B standard, Drop A, Drop B, 7 and 8-string standard, common open tunings and bass drop D to the table in Tunings.cs; old names stay valid and the capo is shown separately."
+  ],
+  "ac": [
+   {
+    "description": "Tunings metric is better than its baseline, or the area records 'no change possible' with proof",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "No other benchmark row is worse and run time grows at most 10 percent (median of 5, 20 ms floor)",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Each changed rule has an xUnit test",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0140: What target must Tunings reach? → No contradicting names and every table tuning named",
+   "Settled AC-0141: Which improvement approach is used for Tunings? → Add the missing common names (B standard, Drop A, Drop B, 7-string open tunings) and show the capo separately",
+   "Settled AC-0142: Which numbers of Tunings count for \"no metric worse\"? → Named share and contradiction count per string count: none may be worse",
+   "Settled AC-0143: How is the \"at most +10 percent run time\" measured for Tunings? → Time Tunings.NameOf over all benchmark tracks, median of 5, at most +10 percent",
+   "Settled AC-0146: Which names are added? → B standard, Drop A, Drop B, 7 and 8-string standard, common open tunings, bass drop D",
+   "Settled AC-0147: What is shown for a tuning with no name? → The notes low to high, as today",
+   "Settled AC-0148: How is a half-step-down tuning shown? → \"E flat standard\" style with the common name from the table",
+   "Settled AC-0149: How is a capo shown? → Separately: tuning name plus \"capo 2\"",
+   "Settled AC-0151: What is the rule when two names fit one tuning? → The most common name wins and the table lists the other",
+   "Settled AC-0153: Do Retune presets use the same table? → Yes, RetuneName reads the same table",
+   "Settled AC-0154: Which names do 7 and 8-string drops get? → The same drop name with the string count (\"7-string drop A\")",
+   "Settled AC-0155: Are ukulele, banjo and others named? → Check what the app names today and name nothing new",
+   "Settled AC-0156: Where does the table live? → In Tunings.cs as today",
+   "Settled AC-0157: Do saved catalog filters on the old names keep working? → Yes, old names stay valid and new names are added",
+   "Settled AC-0158: Is a tuning name ever changed for existing songs? → Only when it contradicted the pitches",
+   "Settled AC-0161: Which tests prove the change to Tunings? → One unit test per name and string count with the exact pitches"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/Tunings.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/baseline.json",
+    "purpose": "baseline updated in the same commit as the improvement"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TuningsTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-M-TUNINGS",
+   "SS-3-I-CUTS"
+  ],
+  "order": 1249.997206897
+ },
+ {
+  "id": "SS-3-I-FRETTING",
+  "title": "Accuracy: improve Fretting",
+  "objective": "Fix the benchmark failures of Fretting with at most 3 changes that measurably help, keeping only measured improvements (run time at most +10 percent, no metric worse), one change per rule with its xUnit test, and update baseline.json in the same commit.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Prefer the previous hand position and the original string; a note that cannot be placed fails the song and nothing is written; the search stays within +10 percent of the time."
+  ],
+  "ac": [
+   {
+    "description": "Fretting metric is better than its baseline, or the area records 'no change possible' with proof",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "No other benchmark row is worse and run time grows at most 10 percent (median of 5, 20 ms floor)",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Each changed rule has an xUnit test",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0167: What target must Fretting reach? → Notes the same do not fall, hand-jump count falls, and failed songs stay at zero",
+   "Settled AC-0168: Which improvement approach is used for Fretting? → Prefer the previous hand position and the original string when several places fit",
+   "Settled AC-0169: Which numbers of Fretting count for \"no metric worse\"? → Same-place share, hand-jump total and failed-song count: none may be worse",
+   "Settled AC-0170: How is the \"at most +10 percent run time\" measured for Fretting? → Time StringPlacer on a fixed 12-step repitch of every benchmark song, median of 5, at most +10 percent",
+   "Settled AC-0175: Are open strings preferred when a note could be open or fretted? → Yes when the song used open strings in that part of the original",
+   "Settled AC-0176: What is the highest fret allowed? → The track's fret limit as in the file (24 if none)",
+   "Settled AC-0177: Are whole chord shapes kept when a chord moves? → Yes when the shape still fits, measured by same-place share on chords",
+   "Settled AC-0178: Do bends and slides keep their string? → Yes, they stay on the string of the note they start on",
+   "Settled AC-0179: What happens to a note that cannot be placed? → The song fails and nothing is written, as the owner rule says",
+   "Settled AC-0182: Which hand-position rule is tried first? → Stay near the previous note's position unless the string changes less elsewhere",
+   "Settled AC-0183: May the cost weights be tuned? → Yes, on one half of the songs, reported on the other half",
+   "Settled AC-0184: May the placement search take longer? → No, it must stay inside +10 percent of the time"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/TabPlanner.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/baseline.json",
+    "purpose": "baseline updated in the same commit as the improvement"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~StringPlacerTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-M-FRETTING",
+   "SS-3-I-TUNINGS"
+  ],
+  "order": 1249.997517241
+ },
+ {
+  "id": "SS-3-I-FAMILIES",
+  "title": "Accuracy: improve Instrument families",
+  "objective": "Fix the benchmark failures of Instrument families with at most 3 changes that measurably help, keeping only measured improvements (run time at most +10 percent, no metric worse), one change per rule with its xUnit test, and update baseline.json in the same commit.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "A clear track name beats a disagreeing program number, drum channel 10 stays drums, the nine families stay, and the name list is tested word by word."
+  ],
+  "ac": [
+   {
+    "description": "Instrument families metric is better than its baseline, or the area records 'no change possible' with proof",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "No other benchmark row is worse and run time grows at most 10 percent (median of 5, 20 ms floor)",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Each changed rule has an xUnit test",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0222: What target must Instrument families reach? → All name-contradicts-family cases right and no agreeing track changed",
+   "Settled AC-0223: Which improvement approach is used for Instrument families? → Let a clear track name win over a program number that disagrees, and keep drum channel 10 as drums",
+   "Settled AC-0224: Which numbers of Instrument families count for \"no metric worse\"? → Family match per family and the contradiction count: none may be worse",
+   "Settled AC-0225: How is the \"at most +10 percent run time\" measured for Instrument families? → Time InstrumentFamilies over every benchmark track, median of 5, at most +10 percent",
+   "Settled AC-0227: Does the list of families stay the nine of today? → Yes: Guitars, Bass, Drums, Keys, Vocals, Strings, Winds, Synth, Other",
+   "Settled AC-0228: When does the track name beat the program number? → When the name clearly names an instrument (\"Bass\", \"Kick\", \"Lead\", \"Rhythm\")",
+   "Settled AC-0229: Which words count as clear names? → A written list in code, tested word by word, in English and the existing Greek and Russian vocals words",
+   "Settled AC-0230: What makes a track drums? → Drum channel 10 or the file's drum flag",
+   "Settled AC-0231: Is \"Lead\" a guitar or a lead synth? → Guitar when the track has strings and tab, else by program",
+   "Settled AC-0232: Is \"Rhythm\" always a guitar? → Yes unless it is a drum track",
+   "Settled AC-0233: What if a track named \"Bass\" has a guitar program? → Bass (the name wins) and the track is listed as a contradiction",
+   "Settled AC-0234: Keep the lyric-based vocals rule? → Yes as it is",
+   "Settled AC-0235: Which programs are Keys? → The piano and organ blocks of General MIDI",
+   "Settled AC-0236: When is a track Other? → Only when nothing else fits, and it is counted in the metric",
+   "Settled AC-0239: Are \"Guitar 2\" and \"Gtr. II\" the same as \"Guitar\"? → Yes, trailing numbers and Roman numerals are ignored",
+   "Settled AC-0240: Which tests prove the change to Instrument families? → One test per name rule and per program range",
+   "Settled AC-0242: Do saved catalogs show new families after an update? → Yes after the next catalog rebuild, with a plain notice in the release notes",
+   "Settled AC-0243: Do existing family filters keep their names? → Yes"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Music/InstrumentFamilies.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/baseline.json",
+    "purpose": "baseline updated in the same commit as the improvement"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~InstrumentFamiliesTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-M-FAMILIES",
+   "SS-3-I-FRETTING"
+  ],
+  "order": 1249.997827586
+ },
+ {
+  "id": "SS-3-I-MIDI",
+  "title": "Accuracy: improve MIDI import (rhythm and tests)",
+  "objective": "Improve triplet and swing detection in the MIDI import first, with one MIDI built in the test from numbers per case.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Work in the order rhythm, then voices, then tuning, then fretting reuse; no metric lower than baseline and triplet recall up."
+  ],
+  "ac": [
+   {
+    "description": "MIDI import metric is better than its baseline, or the area records 'no change possible' with proof",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "No other benchmark row is worse and run time grows at most 10 percent (median of 5, 20 ms floor)",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Each changed rule has an xUnit test",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0194: What target must MIDI import reach? → No metric lower than the baseline and triplet recall up",
+   "Settled AC-0195: Which improvement approach is used for MIDI import? → Improve triplet and swing detection, tuning choice for 7 and 8 strings and bass, and melody and chord voice splitting",
+   "Settled AC-0196: Which numbers of MIDI import count for \"no metric worse\"? → Start, length, voice, triplet and tuning match: none may be worse",
+   "Settled AC-0197: How is the \"at most +10 percent run time\" measured for MIDI import? → Time MidiImporter over all benchmark MIDI, median of 5, at most +10 percent",
+   "Settled AC-0215: Which sub-problem goes first? → Rhythm (triplet and swing), then voices, then tuning, then fretting reuse",
+   "Settled AC-0216: Which tests prove the change to MIDI import? → One MIDI built in the test from numbers per case, imported, with exact notes expected"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Midi/RhythmGrid.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/VoiceBuilder.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/MidiFileReader.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/MidiImporter.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/baseline.json",
+    "purpose": "baseline updated in the same commit as the improvement"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RhythmGridTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-M-MIDI-2",
+   "SS-3-I-FAMILIES"
+  ],
+  "order": 1249.998137931
+ },
+ {
+  "id": "SS-3-I-MIDI-2",
+  "title": "Accuracy: improve MIDI import (voices and tuning)",
+  "objective": "Split melody and chords by the highest note per start and improve the tuning choice for imported 7 and 8 string and bass tracks (the tuning that fits the lowest note with the fewest open strings changed).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Voices split as melody and chords by the highest note per start; the imported bass or 7 and 8 string tuning is the one that fits the lowest note with the fewest open strings changed; no metric lower than baseline."
+  ],
+  "ac": [
+   {
+    "description": "MIDI import metric is better than its baseline, or the area records 'no change possible' with proof",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "No other benchmark row is worse and run time grows at most 10 percent (median of 5, 20 ms floor)",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Each changed rule has an xUnit test",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0212: Which voice-splitting idea is tried? → Melody and chord split by highest note per start"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Midi/RhythmGrid.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/VoiceBuilder.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/MidiFileReader.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/MidiImporter.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/baseline.json",
+    "purpose": "baseline updated in the same commit as the improvement"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RhythmGridTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-I-MIDI"
+  ],
+  "order": 1249.998448276
+ },
+ {
+  "id": "SS-3-I-FACTS",
+  "title": "Accuracy: improve Library facts",
+  "objective": "Fix the benchmark failures of Library facts with at most 3 changes that measurably help, keeping only measured improvements (run time at most +10 percent, no metric worse), one change per rule with its xUnit test, and update baseline.json in the same commit.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Calibrate the level formula on the spread over the library, keep levels 1 to 10 with the plain explanation, never change a fingerprint, and report how many library songs changed level."
+  ],
+  "ac": [
+   {
+    "description": "Library facts metric is better than its baseline, or the area records 'no change possible' with proof",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "No other benchmark row is worse and run time grows at most 10 percent (median of 5, 20 ms floor)",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Each changed rule has an xUnit test",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0114: What target must Library facts (tempo, length, notes per second, techniques, fingerprint, level) reach? → Tempo, length, techniques and fingerprint all exact on generated cases; level orders every known pair correctly",
+   "Settled AC-0115: Which improvement approach is used for Library facts (tempo, length, notes per second, techniques, fingerprint, level)? → Calibrate the level formula on the spread over the library, keep 1 to 10 and the plain explanation",
+   "Settled AC-0116: Which numbers of Library facts (tempo, length, notes per second, techniques, fingerprint, level) count for \"no metric worse\"? → Each fact's match count and the pair-order count: none may be worse",
+   "Settled AC-0117: How is the \"at most +10 percent run time\" measured for Library facts (tempo, length, notes per second, techniques, fingerprint, level)? → Time SongFacts.Read over all benchmark songs, median of 5, at most +10 percent",
+   "Settled AC-0126: May improving something change the fingerprint of existing songs? → No, a changed fingerprint is a regression",
+   "Settled AC-0127: Does the level stay 1 to 10? → Yes, keep 1 to 10 and the plain explanation",
+   "Settled AC-0129: What spread is acceptable across the library? → All ten levels used and no level holding over 30 percent of songs",
+   "Settled AC-0130: May library songs change level after calibration? → Yes, but pairs and tempo order must stay correct; the change count is reported",
+   "Settled AC-0134: Which tests prove the change to Library facts (tempo, length, notes per second, techniques, fingerprint, level)? → One alphaTex song per fact with the exact value"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Library/SongFacts.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Library/SongLevel.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/baseline.json",
+    "purpose": "baseline updated in the same commit as the improvement"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongFactsTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-M-FACTS",
+   "SS-3-I-MIDI-2"
+  ],
+  "order": 1249.998758621
+ },
+ {
+  "id": "SS-3-I-FILES",
+  "title": "Accuracy: improve File type and damage checks",
+  "objective": "Fix the benchmark failures of File type and damage checks with at most 3 changes that measurably help, keeping only measured improvements (run time at most +10 percent, no metric worse), one change per rule with its xUnit test, and update baseline.json in the same commit.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Check the signature before the extension, repair only what can be repaired exactly (the broken field only), and refuse in one plain sentence; zero false refusals on the library."
+  ],
+  "ac": [
+   {
+    "description": "File type and damage checks metric is better than its baseline, or the area records 'no change possible' with proof",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "No other benchmark row is worse and run time grows at most 10 percent (median of 5, 20 ms floor)",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Each changed rule has an xUnit test",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0249: What target must File type and damage checks reach? → Zero false refusals on the library and every generated damage case handled as labelled",
+   "Settled AC-0250: Which improvement approach is used for File type and damage checks? → Check the signature before the extension, repair only what can be repaired exactly, and refuse in plain words otherwise",
+   "Settled AC-0251: Which numbers of File type and damage checks count for \"no metric worse\"? → Expected-result share and false-refusal count: none may be worse",
+   "Settled AC-0252: How is the \"at most +10 percent run time\" measured for File type and damage checks? → Time loading all library files, median of 3, at most +10 percent",
+   "Settled AC-0257: What is right for a gp5 saved as .gp3? → Open by signature and name the real type",
+   "Settled AC-0258: Is a RIFF-wrapped MIDI file read? → Yes, as today",
+   "Settled AC-0259: What are the packed size limits? → Keep the limits (LargestUnpackedGpx 200 MB) and test the edge",
+   "Settled AC-0260: What does TempoFixer repair? → Impossible tempos, listed in plain words, and only that",
+   "Settled AC-0261: What does \"repair exactly\" mean? → No note changes; only the broken field is replaced and reported",
+   "Settled AC-0263: How are refusals worded? → One plain sentence with the reason, as ReadFailures does",
+   "Settled AC-0268: Which tests prove the change to File type and damage checks? → One test per damage kind with the exact expected message"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading/FileSignatures.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Loading/NestingGuard.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Loading/TempoFixer.cs",
+    "purpose": "detector to improve"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/baseline.json",
+    "purpose": "baseline updated in the same commit as the improvement"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~FileSignaturesTests\"",
+    "purpose": "scoped tests"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-M-FILES-2",
+   "SS-3-I-FACTS"
+  ],
+  "order": 1249.999068966
+ },
+ {
+  "id": "SS-3-PROVE",
+  "title": "Accuracy: before/after table, preset run and pitch checks",
+  "objective": "Prove no regression: recompute 'before' on the baseline commit in a temp worktree, run the five presets through the CLI over input/ into temp, compare failures, run time and pitch checks, and save the before/after table.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "Before and after for every benchmark metric go in docs/accuracy-baseline.md with the PC named; a metric that got worse is reverted before the proof.",
+   "The five current preset names run in a Release build through heavy.mjs: failed songs not above 0 of 1,162, library hashes unchanged, PitchVerifier passes, two runs byte-equal, time per preset median of 3 at most +10 percent."
+  ],
+  "ac": [
+   {
+    "description": "Table has no worse metric and the failure count is not above baseline",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Each preset's run time is within +10 percent of the saved baseline run",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Library hash is equal before and after and PitchVerifier passes on every preset output",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0316: When is \"after\" measured? → In SS-3-PROVE after all I tasks",
+   "Settled AC-0317: Does docs/accuracy-baseline.md keep both before and after? → Yes, both columns for every metric",
+   "Settled AC-0330: Which five presets run in the proof? → Split + match + remove duplicates, Move every song to C/Am, Retune to Drop D, Whole song → Guitar Pro, Library catalog only (by their current names)",
+   "Settled AC-0331: Which names does the proof use? → The current names from BuiltInPresets, with the old names noted",
+   "Settled AC-0332: What is the pass rule for failures? → No more failed songs than the baseline, and the baseline is zero of 1,162",
+   "Settled AC-0333: Where does the CLI write during the proof? → The temp folder, never the library",
+   "Settled AC-0334: How is it shown that the library did not change? → Hash of every file before and after is equal",
+   "Settled AC-0335: How is the run time compared? → Total CLI time per preset, median of 3 runs, at most +10 percent",
+   "Settled AC-0336: Which build runs the proof? → Release build through heavy.mjs",
+   "Settled AC-0337: Where does the baseline run time come from? → A run of the same presets on the commit before SS-3-BENCH, saved in docs/accuracy-baseline.md",
+   "Settled AC-0338: What does the before-after table show? → Every benchmark metric, before, after, change",
+   "Settled AC-0339: What if one metric is worse after the improvements? → The change that caused it is reverted before the proof",
+   "Settled AC-0340: Do unchanged metrics count as a pass? → Yes",
+   "Settled AC-0341: Are Transpose, retune, key, duplicates and level verified again? → Yes: PitchVerifier passes on every song of the preset runs",
+   "Settled AC-0342: Is the same-input-same-output rule tested? → Yes: two runs of one preset give byte-equal outputs",
+   "Settled AC-0355: When does the proof run? → After every I task is committed",
+   "Settled AC-0358: Which preset takes longest and is it measured separately? → Yes, each preset has its own time row",
+   "Settled AC-0359: Is peak memory part of the proof? → No, only time",
+   "Settled AC-0365: How is one failed song reported? → Name and one plain sentence reason, in the temp folder",
+   "Settled AC-0367: When is the task done? → The table has no worse metric, failures are not above baseline, time is within +10 percent and docs are updated",
+   "Settled AC-0368: What if time is above +10 percent but accuracy is far better? → The change is changed or dropped; the rule stands",
+   "Settled AC-0369: May the benchmark itself change after the baseline? → No, a change restarts the baseline",
+   "Settled AC-0370: May a wrong label be fixed after the baseline? → Yes, both columns are recomputed on the fixed labels with the old code",
+   "Settled AC-0371: How is the \"before\" recomputed? → Check out the baseline commit in a temp worktree and run the same benchmark",
+   "Settled AC-0372: Do timings only compare on this PC? → Yes, the table says the PC",
+   "Settled AC-0428: Do tools using the key (Transpose, scale) get re-tested? → Yes, their scoped tests run in the proof"
+  ],
+  "files": [
+   {
+    "path": "docs/accuracy-baseline.md",
+    "purpose": "before/after table"
+   },
+   {
+    "path": "tests/GuitarProWizard.Accuracy/",
+    "purpose": "accuracy check"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet build -c Release",
+    "purpose": "Release build for the proof"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Accuracy -- run",
+    "purpose": "accuracy check table (one command, one table)"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-I-FILES"
+  ],
+  "order": 1249.99937931
+ },
+ {
+  "id": "SS-3-PROVE-2",
+  "title": "Accuracy: docs, compatibility checks, review and full suite",
+  "objective": "Update README, CHANGELOG, MAINTAINING and the guide for the accuracy changes, check old catalogs and settings still load, run the live look once, get one reviewer pass, and run the full suite once.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AC)",
+  "fr": [
+   "The changelog has one plain line per changed detector, no case counts and no price lines; the manual claims no accuracy numbers and explains only the tied-key choice.",
+   "An old 2.5.0 catalog and old settings files still load, speed budget tests pass, and the full suite passes once with no test removed or skipped."
+  ],
+  "ac": [
+   {
+    "description": "README.md, release/CHANGELOG.txt, MAINTAINING.md and docs/manual/guide.md (where texts changed) are updated",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "Full test suite passes once, including the 2.5.0 catalog test, SettingsCompatibilityTests and the budget tests",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Preview on a hidden desktop shows the new texts for a library song with sections, a key tie and a non-standard tuning",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled AC-0343: Is the full test suite run? → Yes once at the end of the stage",
+   "Settled AC-0344: What do the 431 tests in the prompt mean now? → A floor: the suite passes in full, and no test is removed or skipped",
+   "Settled AC-0345: Which live look happens? → The agent runs Preview once on a hidden desktop and reads the new texts",
+   "Settled AC-0346: Which song is used in the live look? → One library song with sections, a key tie and a non-standard tuning",
+   "Settled AC-0347: Which docs change? → README.md, release/CHANGELOG.txt, MAINTAINING.md, docs/manual/guide.md where texts changed",
+   "Settled AC-0348: How are accuracy changes worded in the changelog? → One plain line per detector that changed, no numbers of cases",
+   "Settled AC-0349: Do store texts mention price? → No price lines",
+   "Settled AC-0353: Which review does the proof get? → One reviewer pass over the accuracy changes before the release",
+   "Settled AC-0354: What does the owner read at the end? → The before-after table in plain words and the failures count",
+   "Settled AC-0357: Does the release script run the accuracy gate? → Yes, a quick run on generated cases and the gate",
+   "Settled AC-0360: Does the Demo edition get the same accuracy? → Yes, the same code",
+   "Settled AC-0361: Is the add-on part of this? → No, it has its own gate",
+   "Settled AC-0362: Does an old catalog still load after changes? → Yes, tested with a catalog written by 2.5.0",
+   "Settled AC-0363: Do old settings files still load? → Yes, SettingsCompatibilityTests keeps passing",
+   "Settled AC-0364: Do the existing speed budget tests stay? → Yes, they stay and pass",
+   "Settled AC-0366: What proof is kept in the repo? → docs/accuracy-baseline.md only",
+   "Settled AC-0384: Is accuracy a store text claim? → No numbers in store texts; one plain line in the changelog",
+   "Settled AC-0432: Does the manual describe accuracy? → No claims, only how the tied key choice works"
+  ],
+  "files": [
+   {
+    "path": "README.md",
+    "purpose": "docs"
+   },
+   {
+    "path": "release/CHANGELOG.txt",
+    "purpose": "one plain line per detector"
+   },
+   {
+    "path": "MAINTAINING.md",
+    "purpose": "rerun instructions"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "changed texts only"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs --cache --gate -- dotnet test -c Release",
+    "purpose": "full suite, once for the item"
+   },
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-PERF",
+   "SS-3-PROVE"
+  ],
+  "order": 1249.999689655
+ }
+]

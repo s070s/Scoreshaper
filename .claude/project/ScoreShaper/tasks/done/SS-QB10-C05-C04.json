@@ -1,0 +1,336 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C05-C04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.12145204,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C05-C15"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T13:02:58Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "dbacad8a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:29Z",
+      "updated_at": "2026-12-27T13:46:12Z",
+      "completed_at": "2026-12-27T13:46:12Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "dbacad8a"
+  },
+  "task": {
+    "title": "Fix R10-L15-006: Several tool windows promise a change when the settings change nothing, for example '5 notes get 0 points louder'",
+    "objective": "R10-L15-006: Change velocity: 'Nothing changes: give the points an amount.' for 0 and 'Nothing changes: 100% keeps the velocities.' for 100. Transpose with a sum of 0 and Rotate with 0: 'Nothing changes: give an amount.' Both ramps: 'Nothing changes: 0% ramp keeps the notes as they are.' for Influence 0; with equal ends and Influence 100 'all get velocity 80' and 'all get 50 cents of bend'; with equal ends and less Influence 'move 50% of the way to velocity 80', because the old value keeps its share. Chord name: count the beats that have a name, and with none say 'These beats have no chord name to delete.' Randomize: 'gets a random length, velocity and pitch', with 'and' before the last word and 'note start' and 'note end' for one note; make the joining a shared helper beside Counts and let the two private copies (ResultSentences.cs:263, NoSongsNotice.cs:55) use it. Backing recording: 'Starts 1.5 s before the start of bar 1' for a negative number and 'at the start of bar 1' for 0. Tests for each of these values; correct the text in RandomizeToolTests. R3-D09-005 changes some of the same sentences: do both together.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L15-006)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChangeVelocityTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/VelocityCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RampVelocityTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BendRampTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TransposeTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RemapCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RotateTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Melodic.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordNameTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RandomizeTool.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-L15-006 (low, language): The line under the settings should say what OK will do. Change velocity with 0 points says '5 notes get 0 points louder.' and with 100 percent, the value the box opens with, '5 notes are scaled to 100%.'; OK then answers that no note changes. Velocity ramp from 80 to 80 says the notes 'go up from 80 to 80', and Bend ramp the same with cents; with Influence 0% both still promise 'go up from 40 to 110', although nothing changes. Transpose with 0 semitones (also 1 octave up and 12 semitones down) says '5 notes move 0 semitones up.', Rotate pitches with 0 'move 0 places later'. Chord name opened on a beat without a name says at once 'Takes the chord name off 1 beat.' Randomize says 'a random length, velocity, note starts, note ends, pitch' without 'and'. A backing recording that begins early is described as 'Starts -1.5 s after the start of bar 1.' Fix: Change velocity: 'Nothing changes: give the points an amount.' for 0 and 'Nothing changes: 100% keeps the velocities.' for 100. Transpose with a sum of 0 and Rotate with 0: 'Nothing changes: give an amount.' Both ramps: 'Nothing changes: 0% ramp keeps the notes as they are.' for Influence 0; with equal ends and Influence 100 'all get velocity 80' and 'all get 50 cents of bend'; with equal ends and less Influence 'move 50% of the way to velocity 80', because the old value keeps its share. Chord name: count the beats that have a name, and with none say 'These beats have no chord name to delete.' Randomize: 'gets a random length, velocity and pitch', with 'and' before the last word and 'note start' and 'note end' for one note; make the joining a shared helper beside Counts and let the two private copies (ResultSentences.cs:263, NoSongsNotice.cs:55) use it. Backing recording: 'Starts 1.5 s before the start of bar 1' for a negative number and 'at the start of bar 1' for 0. Tests for each of these values; correct the text in RandomizeToolTests. R3-D09-005 changes some of the same sentences: do both together."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-L15-006: Change velocity: 'Nothing changes: give the points an amount.' for 0 and 'Nothing changes: 100% keeps the velocities.' for 100. Transpose with a sum of 0 and Rotate with 0: 'Nothing changes: give an amount.' Both ramps: 'Nothing changes: 0% ramp keeps the notes as they are.' for Influence 0; with equal ends and Influence 100 'all get velocity 80' and 'all get 50 cents of bend'; with equal ends and less Influence 'move 50% of the way to velocity 80', because the old value keeps its share. Chord name: count the beats that have a name, and with none say 'These beats have no chord name to delete.' Randomize: 'gets a random length, velocity and pitch', with 'and' before the last word and 'note start' and 'note end' for one note; make the joining a shared helper beside Counts and let the two private copies (ResultSentences.cs:263, NoSongsNotice.cs:55) use it. Backing recording: 'Starts 1.5 s before the start of bar 1' for a negative number and 'at the start of bar 1' for 0. Tests for each of these values; correct the text in RandomizeToolTests. R3-D09-005 changes some of the same sentences: do both together."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C05-C15: this fix stands on it.",
+      "Root cause R10-L15-006: These sentences were written for ordinary values; the value that changes nothing was not thought of.",
+      "Proof R10-L15-006: src/GuitarProWizard.Core/Editing/ChangeVelocityTool.cs:42 (Preview), where 0 and 100 are allowed (:24, :25) and the run refuses with the words of src/GuitarProWizard.Core/Editing/VelocityCommands.cs:139. src/GuitarProWizard.Core/Editing/RampVelocityTool.cs:42 and src/GuitarProWizard.Core/Editing/BendRampTool.cs:42 say 'up' when both values are equal, and :43 of both writes the same words for Influence 0, which their box allows. src/GuitarProWizard.Core/Editing/TransposeTool.cs:41 with Octaves and Semitones that add up to 0 (:20, :21; refused by src/GuitarProWizard.Core/Editing/RemapCommands.cs:303). src/GuitarProWizard.Core/Editing/RotateTool.cs:36 with 0 (:17; refused by src/GuitarProWizard.Core/Editing/Melodic.cs:131). src/GuitarProWizard.Core/Editing/ChordNameTool.cs:248 counts all beats with notes for the sentence at :252, while the command changes only those with another name (:78) and refuses when there is none (:81). src/GuitarProWizard.Core/Editing/RandomizeTool.cs:78 joins with commas only (tests/GuitarProWizard.Tests/Editing/RandomizeToolTests.cs:28 holds the text). src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:61 (BackingNameTip) always says 'after', though negative seconds are allowed (src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:33). Humanize, Swing and Quantize do say 'Nothing changes' (src/GuitarProWizard.Core/Editing/HumanizeTool.cs:52, src/GuitarProWizard.Core/Editing/SwingTool.cs:33, src/GuitarProWizard.Core/Editing/QuantizeTool.cs:43), and Compress velocity says 'stay the same' at 100 (src/GuitarProWizard.Core/Editing/CompressVelocityTool.cs:40).",
+      "Other findings named here: R3-D09-005 = task SS-QB-C05-C15 (More sentences with wrong singular or plural: '1 note get 10 points louder', '2 syllables ... so it was left out', '1 folder(s)').",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-L15-006 no longer happens. How to see it: Select some notes, open Change velocity and type 0 in Points. (text checked against the code)",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RandomizeToolTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

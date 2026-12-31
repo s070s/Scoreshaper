@@ -1,0 +1,350 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C15-C04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.7024448877778,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T15:17:14Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "a096fb3e",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:12Z",
+      "updated_at": "2026-12-26T15:45:35Z",
+      "completed_at": "2026-12-26T15:45:35Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "a096fb3e"
+  },
+  "task": {
+    "title": "Fix R3-D05-004 + R4-U09-004: The Result sentence of the Split page says that short parts join the part before them, but a short last part stays on its own",
+    "objective": "R3-D05-004: When the switch is on, end the sentence with 'A part shorter than 4 bars joins the part before it, except the last part.' When it is off, keep the sentence of today. The short first part can stay in the hint. It does not have to wait for SS-3-I-CUTS, which is about where cuts are placed; if that task changes the rule for a short last part, it changes the sentence too. Tests in ResultSentencesTests: both states of the switch for Every 8 bars and for Equal parts (lines 13 and 27 pin the sentence of today), and one test that compares the sentence with the parts the splitter makes of 18 bars. R4-U09-004: Add one short clause for each of these settings, only when it differs from its usual value and is in force: 'Parts in which nothing plays are left out.', 'Repeats are written out.', 'No part is longer than 8 bars.', 'Music moved to another pitch counts as the same.' Ask the same rules that grey the rows (PartRulesAreUsed, LongestPartIsUsed, UsesSections), or Whole song would promise a longest part it does not use. The sentence of a new install then stays as it is. Build it together with R3-D05-004, which changes the same method for the shorter last part, so that this setting gets one wording. Leave the header of Fine tuning as it is: the clauses already say what is changed inside. Test: a list of every property of the Split, Match and Tracks settings; changing each one, with a method that uses it, changes the Result sentence of its page, except those named as not changing the files.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D05-004, R4-U09-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Settings/ResultSentences.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Splitting/SplitRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Settings/ResultSentencesTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Splitting/SplitRuleTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/PresetGuide.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R3-D05-004 (low, language): With Every 8 bars and the other settings as they come, the page says 'every song is cut into parts of 8 bars. A part shorter than 4 bars joins the part before it.' A song of 18 bars then gives parts of 8, 8 and 2 bars: the 2 bars at the end are not joined. The switch 'Shorter last part', which is on from the start, allows this. A short first part also joins the part after it, not the one before. The sentence is there to tell the user what will happen, and at the end of many songs something else happens. Fix: When the switch is on, end the sentence with 'A part shorter than 4 bars joins the part before it, except the last part.' When it is off, keep the sentence of today. The short first part can stay in the hint. It does not have to wait for SS-3-I-CUTS, which is about where cuts are placed; if that task changes the rule for a short last part, it changes the sentence too. Tests in ResultSentencesTests: both states of the switch for Every 8 bars and for Equal parts (lines 13 and 27 pin the sentence of today), and one test that compares the sentence with the parts the splitter makes of 18 bars."
+      },
+      {
+        "id": "FR-002",
+        "description": "R4-U09-004 (low, ux): A colleague switched on 'Leave out silent parts' and lowered 'Longest part'. The front page only says Custom. The guide says that the Result sentence at the top of each page tells in plain words what its settings do to a song, so the user reads these sentences to find the change. They are word for word the same as before. The Split page never names trimming of empty bars, silent parts, written-out repeats, the longest part, whole repeats or the section switches. Repeats does not say that transposed or not quite equal music also counts, Tracks not where repeats are looked for. Three of these numbers and switches are also inside the closed group Fine tuning. For a sighted user it is a long search over the pages, for a screen reader user a walk through every single control. Fix: Add one short clause for each of these settings, only when it differs from its usual value and is in force: 'Parts in which nothing plays are left out.', 'Repeats are written out.', 'No part is longer than 8 bars.', 'Music moved to another pitch counts as the same.' Ask the same rules that grey the rows (PartRulesAreUsed, LongestPartIsUsed, UsesSections), or Whole song would promise a longest part it does not use. The sentence of a new install then stays as it is. Build it together with R3-D05-004, which changes the same method for the shorter last part, so that this setting gets one wording. Leave the header of Fine tuning as it is: the clauses already say what is changed inside. Test: a list of every property of the Split, Match and Tracks settings; changing each one, with a method that uses it, changes the Result sentence of its page, except those named as not changing the files."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R3-D05-004: When the switch is on, end the sentence with 'A part shorter than 4 bars joins the part before it, except the last part.' When it is off, keep the sentence of today. The short first part can stay in the hint. It does not have to wait for SS-3-I-CUTS, which is about where cuts are placed; if that task changes the rule for a short last part, it changes the sentence too. Tests in ResultSentencesTests: both states of the switch for Every 8 bars and for Equal parts (lines 13 and 27 pin the sentence of today), and one test that compares the sentence with the parts the splitter makes of 18 bars. R4-U09-004: Add one short clause for each of these settings, only when it differs from its usual value and is in force: 'Parts in which nothing plays are left out.', 'Repeats are written out.', 'No part is longer than 8 bars.', 'Music moved to another pitch counts as the same.' Ask the same rules that grey the rows (PartRulesAreUsed, LongestPartIsUsed, UsesSections), or Whole song would promise a longest part it does not use. The sentence of a new install then stays as it is. Build it together with R3-D05-004, which changes the same method for the shorter last part, so that this setting gets one wording. Leave the header of Fine tuning as it is: the clauses already say what is changed inside. Test: a list of every property of the Split, Match and Tracks settings; changing each one, with a method that uses it, changes the Result sentence of its page, except those named as not changing the files."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R3-D05-004: The rule stands in the splitter, in two hints, in the guide and in the Result sentence; the sentence was written from memory of the rule and leaves out its two exceptions.",
+      "Root cause R4-U09-004: The sentences were written for the main choice of each page and were not extended when more switches came.",
+      "Proof R3-D05-004: src/GuitarProWizard.Core/Settings/ResultSentences.cs:55 (Split) writes the sentence without looking at AllowShorterLastPart. src/GuitarProWizard.Core/Splitting/SplitRules.cs:157 (JoinShortParts) keeps the last part when that switch is on, and src/GuitarProWizard.Core/Splitting/SplitRules.cs:164 joins a short first part to the next one. The switch is on by default (src/GuitarProWizard.Core/Settings/WizardSettings.cs:172). The hints further down the page (src/GuitarProWizard.App/SettingsPage.xaml:341 and src/GuitarProWizard.App/SettingsPage.xaml:353) and the guide (docs/manual/guide.md:2192) have the right rule. tests/GuitarProWizard.Tests/Settings/ResultSentencesTests.cs:13 pins the wrong sentence and tests/GuitarProWizard.Tests/Splitting/SplitRuleTests.cs:24 pins the real result (4, 4 and 2 bars).",
+      "Proof R4-U09-004: src/GuitarProWizard.Core/Settings/ResultSentences.cs:38 (Split) uses only Method, its number and MinimumBarsPerPart. Not used: the rows at src/GuitarProWizard.App/SettingsPage.xaml:303, :307, :313, :316, :319, :345, :349 and :353 (section markers, Detect sections, Trim empty bars, Leave out silent parts, Write out repeats, Longest part, Keep repeats whole, Shorter last part), although they change which files are made (src/GuitarProWizard.Core/Batch/SongPlanner.cs:54, src/GuitarProWizard.Core/Batch/PartWriter.cs:59). ResultSentences.cs:70 (Duplicates) reads from Match only MinimumPatternBars, not the rows at SettingsPage.xaml:378-398 (Match by, transposed, octaves, How alike, Longest repeat). ResultSentences.cs:92 (Tracks) leaves out 'Look for repeats in' (SettingsPage.xaml:492). The group is the closed Expander at src/GuitarProWizard.App/SettingsPage.xaml:324, whose header has no word about its values. The promise is docs/manual/guide.md:2182. The text of Custom is fixed: src/GuitarProWizard.Core/Settings/PresetGuide.cs:19. The same fault was repaired for the Output and Library pages in 2.6.0 (QA-L06-005 in known.tsv). R1-C15-011 is about pages without any Result sentence, R3-D05-004 about the short last part.",
+      "Other findings named here: R1-C15-011 = task SS-QB-C15-C07 (The settings part of the guide leaves out a page and some rows, and promises a Result sentence that three pages do not have).",
+      "R3-D05-004 touches open task SS-3-I-CUTS: fix only what is broken today.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R3-D05-004 no longer happens. How to see it: All settings, Split, Every 8 bars, and read the line 'Result:'. Then make a Preview of a song with 18 bars: the last part has 2 bars. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R4-U09-004 no longer happens. How to see it: All settings, Split: read the Result sentence, switch on 'Leave out silent parts' and read it again. It did not change, but the next run writes fewer files. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultSentencesTests|FullyQualifiedName~SplitRuleTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

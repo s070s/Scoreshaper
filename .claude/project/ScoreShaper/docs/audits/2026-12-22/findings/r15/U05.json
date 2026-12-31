@@ -1,0 +1,80 @@
+{
+ "id": "U05",
+ "round": "r15",
+ "checked": [
+  "Walk 'the theatre pit' with the songs at places 817 (Ozzy Osbourne - Over The Mountain .gp5), 1108 (Vinnie Moore - Deep Sea .gp5), 237 (Carcass - Incarnated Solvent Abuse .gp4) and 528 (Judas Priest - All Guns Blazing .gp5), read through the guide, the visible texts and the code",
+  "Numbers cut by some bars: Delete bar, Insert bar and Export of selected bars with held notes, endings, section names and tempo marks of these songs (BarCommands.cs, BarRules.cs)",
+  "Two songs running into each other: copy, cut and paste between songs, bars added at the end, other tracks, meters, tunings, markers (ClipboardCommands.cs)",
+  "Four bars until the actor is ready: Loop these bars, Loop on and off while playing, Next bar and clicks while a loop plays, the repeat count, the speed trainer (EditorViewModel.cs, EditorTransport.cs, RollLoopRules.cs, PlaybackEngine.cs, SongPlayer.cs)",
+  "A tone lower: Transpose in the Editor with its preview, drums, ties, open low strings and chord names (TransposeTool.cs, RemapCommands.cs, PitchCommands.cs)",
+  "A pause before the last chord: Fermata with its three lengths, in Play, in MIDI and in the sound file, with tempo changes inside the bar and with other tracks (FermataCommand.cs, FermataHold.cs, ScoreWriters.cs)",
+  "A drum roll until the curtain: the length of the last hit of song 817 in its short drum bar, Drum roll and its speeds, a roll and a trill under a fermata (DrumRollCommand.cs, TremoloCommand.cs, alphaTab MidiFileGenerator.cs); counted over 1,162 songs",
+  "A click only for the drummer: metronome, count-in, muted tracks and Export as audio with one file per track (ClickTrack.cs, AudioExportJob.cs, AudioRender.cs, EditorAudioExport.cs)",
+  "Cues over the bars: the Text window and section names (BeatTextTool.cs, SectionDuplicate.cs)",
+  "A book in show order and a new order in the interval: One PDF per song, names of the files, Rename file and what is kept beside a song (EditorFileActions.cs, PartStore.cs, TrackColourStore.cs)"
+ ],
+ "already_known": [
+  "R1-C06-002",
+  "R1-C06-012",
+  "R1-C09-005",
+  "R1-C12-004",
+  "R1-C12-011",
+  "R1-C12-012",
+  "R2-B03-002",
+  "R2-B10-001",
+  "R2-B10-005",
+  "R2-B11-007",
+  "R2-U04-002",
+  "R3-D04-002",
+  "R3-D15-005",
+  "R4-E17-007",
+  "R5-U05-004",
+  "R6-G02-001",
+  "R6-G14-001",
+  "R6-G17-001",
+  "R7-H07-001",
+  "R7-U07-001",
+  "R7-U08-001",
+  "R9-U04-001",
+  "R10-L01-002",
+  "R15-S08-001",
+  "R15-VU01-001"
+ ],
+ "not_checked": [
+  "Nothing was run or heard: all statements come from reading the code, the texts and the songs, so how disturbing the slow roll and the gap at the end of the loop sound was not judged by ear",
+  "The Tuning window with Keep the frets for a whole band, and the tone lower through a run instead of the Editor, were not walked for these four songs",
+  "The songs hit by known faults (cutting bars, pasting, transposing) were not counted again over the folder; only fermatas, rolls and trills were counted",
+  "The song PDF of a run was followed only as far as the guide and the names of the files; how the cues look on paper was not looked at",
+  "The Loop button of the Start page was only compared with the one in the Editor; R13-U06-003 and R5-F12-004 are about that page"
+ ],
+ "findings": [
+  {
+   "id": "R15-U05-001",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Switching Loop off while the music plays breaks the music off: it starts again at the beat, with a new count-in when that is on",
+   "problem": "A band repeats four bars until the actor is ready and then goes on. In the Editor you loop the bars, press Play, and press Loop (F9) again when it is time to go on. One expects the round to end and the song to continue. Instead the sound stops at once and starts again from the beginning of the beat that sounds, so a part of that beat is heard twice. With Count-in on, one or two bars of clicks come first in the middle of the number. A long note or a whole-bar rest under the cursor counts as one beat, so the music can jump back almost a whole bar. The guide says the count-in only comes before the first time round. A new speed, the metronome and mute are heard at once without a break.",
+   "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2141-2153 (PlayLoops) calls ChangePlaySetting with restarts: true for on and for off; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2350 calls RestartIfPlaying, and that (:2458-2465) calls Play again. Play stops the player, and BeginPlay (:2439-2455) with Loop off goes to src/GuitarProWizard.Core/Editing/EditorTransport.cs:157-184 (Begin), which starts at the beat of the cursor and gives a new count-in (HasCountIn ? CountInAt(from) : null) without looking whether it was playing already. While the music plays, the cursor stands on the beat that sounds (src/GuitarProWizard.Core/Editing/EditorTransport.cs:436-446, Tick), not at the exact time. Worked through for 'Over The Mountain' (130 BPM, 4/4): bars 1 to 4 looped, Count-in 1 bar, F9 while the note on beat 3 of bar 4 sounds: 1.85 seconds of clicks, then beat 3 again. The engine could leave the loop without a break: src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:305 (SetLoop) takes null while it plays, 'null plays on to the end', and src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:351 (PumpDue) looks at the loop at each step; but SongPlayer (src/GuitarProWizard.App/Sound/SongPlayer.cs:134) calls it only at a start. docs/manual/guide.md:1215 has the sentence about the count-in and says nothing of a break; for Play repeats docs/manual/guide.md:1213 does say that the sound starts again. The restart came with commit 76ea3706, which added the button. No test switches Loop off during a play. Known neighbours that do not cover it: R1-C12-011 (a restart with the cursor after the loop), R6-G14-001 (steps past the last beat) and R13-U06-003 (Pause and speed in the results); the old QA-L07-002 was about the selection being dropped.",
+   "how_to_see": "Open a song in the Editor, choose Loop these bars on four bars, switch Loop and Count-in on, press Play. During the second round press F9: the music stops, the clicks of a count-in come, and the beat starts again.",
+   "root_cause": "Every change of a play setting that touches the loop starts a whole new play, although the loop can be taken off a running one.",
+   "fix": "When Loop is switched off while the song plays, do not start again. Give SongPlayer a method EndLoop(until) that calls PlaybackEngine.SetLoop(null, null) and ends the speed trainer at the speed that plays now, and set transport.Loops as today. The song then goes on past the end of the loop. When what plays is a selection or a stretch of the ruler, it plays to its end and stops there as without Loop: the engine then needs the end of the range set in the same call. An added audio file must go on in the same way: BackingAudioCursor got the loop at the start, so it needs the same change, or, with an added audio file only, the restart stays but without a count-in. Switching Loop on keeps the restart. Say in the guide at docs/manual/guide.md:1215 that switching Loop off lets the music go on after the last bar of the loop. Build it after R1-C12-011, which changes BeginPlay. Tests in PlaybackEngineTests: the loop is taken off in the middle of the second round: no note is ended or struck again, the first note after the loop's end sounds on time, and no click of a count-in is sent; a looped selection stops at its end.",
+   "open_task": null
+  },
+  {
+   "id": "R15-U05-002",
+   "area": "sound",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "A fermata slows a drum roll, a tremolo or a trill under it to a half or a third of its speed instead of making it longer",
+   "problem": "The show ends with a drum roll that is held. The user gives the last hit a roll and puts a fermata on it. The roll should go on at the same speed for a longer time. ScoreShaper plays the same number of strokes and spreads them over the longer time: with a Medium fermata the roll is half as fast, with Long a third as fast, so a tight roll turns into single slow hits. A tremolo-picked last chord and a trill are slowed in the same way. It is heard in Play and is in the MIDI file and the sound file. The guide says of a fermata only that playing holds the time.",
+   "proof": "src/GuitarProWizard.Core/Export/FermataHold.cs:27-35 (Apply) does not touch the notes; it sets a slower tempo from the start of the beat to its end, and the class summary says so: 'The ticks of the notes do not move, so every place in the song stays where it was; only the clock runs slower there.' The strokes of a roll are written before that as notes with a fixed distance in ticks: alphaTab MidiFileGenerator.cs:1808-1826 (_generateTremoloPicking), called for drum tracks too at :1092-1096, and :1790-1806 (_generateTrill). src/GuitarProWizard.Core/Export/ScoreWriters.cs:144-146 (MidiWriter.Draft) runs the generator, then NotePerformanceMidi, then FermataHold. The lengths are in src/GuitarProWizard.Core/Editing/FermataCommand.cs:13-18 (LengthOf: 0.5, 1 and 2). Worked through for the last drum hit of 'Over The Mountain', a quarter note at 130 BPM: Drum roll 1/32 gives three stroke marks (src/GuitarProWizard.Core/Editing/TremoloCommand.cs, StrokesFor), 960 / 8 = 120 ticks between strokes = 58 ms. With Medium it is 115 ms, the speed of plain sixteenths, and with Long 173 ms: 8 strokes in 1.38 seconds, where 24 would be right. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3FermataTests.cs has no roll, tremolo or trill. In the input folder 5 of 1,162 songs have a fermata and none of them has it on a roll or a trill, so today it is met only by users who set the fermata themselves; 179 songs have tremolo picking, 81 of them on drums, and 85 have trills. R6-G02-001 and R4-E17-007 change only how long the slow stretch is, R1-C12-004 only the metronome in it.",
+   "how_to_see": "In a drum track select a quarter snare hit, Tools, Drums and tracks, Drum roll, 1/32, and play it. Then Technique, Marks, Fermata, Long, and play again: the hits are three times as far apart.",
+   "root_cause": "The hold is made by slowing the clock, which is right for one held note but also slows everything that is struck again and again inside the note.",
+   "fix": "In FermataHold, after the spans are known, write the strokes inside a span anew for every beat with TremoloPicking and every note with a trill: from the start of the span to the end of the note, with the distance in ticks divided by the slowdown of the span (a trill goes on changing between its two notes), each with the loudness of the stroke it replaces. The notes of other beats stay as they are. A roll that began before the fermata changes only from the start of the span on. Build it after R4-E17-007 and R6-G02-001, which set the length of the span in the same class, and after R7-H15-006 and R3-D15-005, which change where the strokes end and how fast they are. Tests in Stage3FermataTests: a quarter hit with a roll of 1/32 at 120 BPM under Medium gives 16 strokes 62.5 ms apart instead of 8; under Long 24; a trill under Medium keeps its speed; a plain held note is as before; the note after the fermata starts at the same time as before.",
+   "open_task": null
+  }
+ ]
+}

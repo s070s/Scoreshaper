@@ -1,0 +1,355 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB6-C01-A04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.715780261,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C06-C01",
+      "SS-QB7-C06-B04"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T00:34:10Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "ee46eb3c",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T23:46:14Z",
+      "updated_at": "2026-12-27T00:46:19Z",
+      "completed_at": "2026-12-27T00:46:19Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "ee46eb3c"
+  },
+  "task": {
+    "title": "Fix R6-G03-002 + R6-G03-003: One muted note (x) without a fret number blocks every change in its bar: 'fret -1 cannot be played'",
+    "objective": "R6-G03-002: In the loader (one small step next to DrumKitFixer in ScoreReader.Import) set the fret of a dead note below 0 to 0, and give the notes tied to it the same fret; it is drawn as x and has no pitch, so nothing changes to see, and saved files hold a fret Guitar Pro can use. Do not do it for notes that are not dead: .gp songs with synth tracks have real notes with frets such as -15 (four songs). For those let the snapshot of R2-B15-009 also remember notes below fret 0 that were there before the change. Tests: a .gp5 with two x stored as -1 in one bar and a note tied to one of them opens with fret 0 for all three; typing a fret on another beat of the bar, palm mute and a new tuning with Keep the frets work; a .gp with a real note at fret -5 keeps its pitch, and another note of its bar can be changed. R6-G03-003: In the same small loader step as R6-G03-002, only for .gp3 to .gp5 files: take a note on a stringed staff out of its beat when its fret is below 0 and it is neither dead nor tied, number the beat's notes again (NoteCommand.NumberNotes: alphaTab plays the whammy bar only on the note with number 0, and the false note is the first one of its beat at 37 places), and clear the slide or hammer-on of the grace note that pointed at it. A beat that has no note left becomes a rest. Not for .gp files: there real notes of synth tracks have frets below 0. Tests: a .gp5 with a grace note on string 1 before a chord on strings 2 and 3 opens with exactly the two chord notes and the grace note, the MIDI file has no note below the open string, and typing a fret in the bar works; a .gp with a real note at fret -15 keeps it.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-G03-002, R6-G03-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteEntry.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TuningCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/PitchVerifier.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/NoteCommandTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R6-G03-002 (high, functional): Many tab writers type a muted hit as x without a fret. Old Guitar Pro files store such an x with the number -1. The song opens and plays, but typing a note, palm mute, a new length or any other change anywhere in that bar is refused with a sentence such as 'Bar 12: fret -1 cannot be played; frets go from 0 to 24.' Nobody sees a fret -1 in the bar, so the user cannot know what to do. Such bars have four of these notes on average, so replacing one of them by a real note is refused as well. 43 songs of the input folder have such bars, 1,182 in all; a new tuning or capo with Keep the frets is refused for the whole track. Fix: In the loader (one small step next to DrumKitFixer in ScoreReader.Import) set the fret of a dead note below 0 to 0, and give the notes tied to it the same fret; it is drawn as x and has no pitch, so nothing changes to see, and saved files hold a fret Guitar Pro can use. Do not do it for notes that are not dead: .gp songs with synth tracks have real notes with frets such as -15 (four songs). For those let the snapshot of R2-B15-009 also remember notes below fret 0 that were there before the change. Tests: a .gp5 with two x stored as -1 in one bar and a note tied to one of them opens with fret 0 for all three; typing a fret on another beat of the bar, palm mute and a new tuning with Keep the frets work; a .gp with a real note at fret -5 keeps its pitch, and another note of its bar can be changed."
+      },
+      {
+        "id": "FR-002",
+        "description": "R6-G03-003 (high, functional): In old Guitar Pro songs a grace note can stand on a string on which the chord after it has no note. ScoreShaper adds a note there that nobody wrote: the tab shows '-1' on that string, and a tone one half step below the open string sounds together with the chord. It is written into the Guitar Pro and MIDI files too. Every change in that bar is refused with 'fret -1 cannot be played'. 37 songs of the input folder have this, at 143 places. Fix: In the same small loader step as R6-G03-002, only for .gp3 to .gp5 files: take a note on a stringed staff out of its beat when its fret is below 0 and it is neither dead nor tied, number the beat's notes again (NoteCommand.NumberNotes: alphaTab plays the whammy bar only on the note with number 0, and the false note is the first one of its beat at 37 places), and clear the slide or hammer-on of the grace note that pointed at it. A beat that has no note left becomes a rest. Not for .gp files: there real notes of synth tracks have frets below 0. Tests: a .gp5 with a grace note on string 1 before a chord on strings 2 and 3 opens with exactly the two chord notes and the grace note, the MIDI file has no note below the open string, and typing a fret in the bar works; a .gp with a real note at fret -15 keeps it."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R6-G03-002: In the loader (one small step next to DrumKitFixer in ScoreReader.Import) set the fret of a dead note below 0 to 0, and give the notes tied to it the same fret; it is drawn as x and has no pitch, so nothing changes to see, and saved files hold a fret Guitar Pro can use. Do not do it for notes that are not dead: .gp songs with synth tracks have real notes with frets such as -15 (four songs). For those let the snapshot of R2-B15-009 also remember notes below fret 0 that were there before the change. Tests: a .gp5 with two x stored as -1 in one bar and a note tied to one of them opens with fret 0 for all three; typing a fret on another beat of the bar, palm mute and a new tuning with Keep the frets work; a .gp with a real note at fret -5 keeps its pitch, and another note of its bar can be changed. R6-G03-003: In the same small loader step as R6-G03-002, only for .gp3 to .gp5 files: take a note on a stringed staff out of its beat when its fret is below 0 and it is neither dead nor tied, number the beat's notes again (NoteCommand.NumberNotes: alphaTab plays the whammy bar only on the note with number 0, and the false note is the first one of its beat at 37 places), and clear the slide or hammer-on of the grace note that pointed at it. A beat that has no note left becomes a rest. Not for .gp files: there real notes of synth tracks have frets below 0. Tests: a .gp5 with a grace note on string 1 before a chord on strings 2 and 3 opens with exactly the two chord notes and the grace note, the MIDI file has no note below the open string, and typing a fret in the bar works; a .gp with a real note at fret -15 keeps it."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C06-C01: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "R6-G03-003 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R6-G03-002: The Editor's bar check treats a muted note like a fretted one, and the loader keeps the 'no fret' value of old files.",
+      "Root cause R6-G03-003: alphaTab makes a note of a string that only carries a grace note, and the app does not take it out after reading.",
+      "Proof R6-G03-002: Read from the bytes: 'Angra - Angels Cry (ver 2 by naxo killer).gp5', track 1, bar 1, beat 1, string 3 is 20 03 ff 00 (kind 3 = muted, fret -1) beside fret 9 on string 4 and fret 7 on string 2; 'Arch Enemy - Pilgrim.gp3', track 1, bar 18, beat 2 has three of them. alphaTab's AlphaTab.Importer/Gp3To5Importer.cs (ReadNote) reads the fret as it stands in the file, and nothing the app does after reading (src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112) changes it. src/GuitarProWizard.Core/Editing/BarRules.cs:219 (CheckNotes) leaves out only drums, and :249 (NoteProblem) refuses every note with Fret < 0, dead or not. BarRules.Check runs over the whole bar at the end of the edit commands: src/GuitarProWizard.Core/Editing/NoteCommands.cs:48, src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs:92, src/GuitarProWizard.Core/Editing/NoteEntry.cs:138, src/GuitarProWizard.Core/Editing/TuningCommands.cs:82 and others. The rest of the app knows that a dead note has no pitch: src/GuitarProWizard.Core/Pitch/StringPlacer.cs:354-357 clamps it to 0 and src/GuitarProWizard.Core/Pitch/PitchVerifier.cs:142 (CheckFrets) leaves it out. Counted: 5,186 dead notes below fret 0 in 43 songs (one with -5). In 5 of these songs 78 notes are tied to such an x; alphaTab gives them the fret -1 too, and they are not dead, so they block the bar as well. The fix of R2-B15-009 remembers only notes above the highest fret, so it does not cover these; R2-U06-003 is about the pitch of dead notes in a new tuning. tests/GuitarProWizard.Tests/Editing/NoteCommandTests.cs:85 pins the sentence only for a real note that is moved below fret 0.",
+      "Proof R6-G03-003: Read from the bytes: 'Black Sabbath - Warning.gp5', track 2, bar 150, beat 1 has fret 13 on string 6 (the highest) and, on string 5, a note 08 00 10 00 0a 06 00 03 00: the first byte has only bit 8 (effects), so the file gives it no kind and no fret, and the effect is a grace note with fret 10; string 4 has the same. All 143 such notes have a grace note. alphaTab's AlphaTab.Importer/Gp3To5Importer.cs (ReadNote) makes the note all the same, with its starting value Fret = -1 (AlphaTab.Model/Note.cs) and the string set, and ReadGrace puts the real grace note in a beat of its own before it. AlphaTab.Rendering.Glyphs/NoteNumberGlyph.cs (DoLayout) draws the fret number as it is. AlphaTab.Model/Note.cs (CalculateRealValue) gives fret + open string, so 'open string minus one', and AlphaTab.Midi/MidiFileGenerator.cs (_generateNote) writes it as a normal note. AlphaTab.Exporter/GpifWriter.cs writes Fret -1. In the app src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) repairs drums, bends and the key only. So a normal run puts the false tone into the .gp, the .mid and the sheet, and no check sees it, because it is counted as a note from the start. src/GuitarProWizard.Core/Editing/BarRules.cs:249 (NoteProblem) refuses every edit of the bar. A pitch change in a run gives the false note a real place (src/GuitarProWizard.Core/Pitch/StringPlacer.cs:216, StringsByPreference), so it can take a string a real note needs. In 140 of the 143 places real notes stand on other strings of the same beat. That Guitar Pro shows no main note there follows from the file, which gives the note no kind and no fret; Guitar Pro itself was not opened.",
+      "Other findings named here: R2-B15-009 = task SS-QB-C06-C01 (One very high fret that was already in the song blocks changes of other notes in its bar); R2-U06-003 = task SS-QB-C03-B09 (One muted (dead) note on an open string stops a new tuning or a capo with Keep the sound); R7-H07-005 = task SS-QB7-C01-B10 (In old Guitar Pro songs a tempo change is lost when the same bar already has that tempo at another beat, so a part of the bar plays at the wrong tempo); R11-VM16-002 = task SS-QB11-C01-C02 (The planned repairs on loading contradict each other in their order: in 38 old songs one repair takes notes out and the next one then switches itself off for the whole song).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R6-G03-002: First of all (R7-H14-012): in files of version 3 and 4, by the version in the first bytes, a note in a grace beat with fret -1 on a track with strings is a muted stroke: mark it dead and set its fret to 0. Only after that take out the notes below fret 0 that are neither dead nor tied, and look only at notes of normal beats for that. Then join the grace notes of a chord (R7-H14-002). The whole step runs directly after alphaTab and before DrumKitFixer. Test: a .gp4 with a grace fret of 255 before a main note without kind and fret opens with the x alone, and typing a fret in the bar works.",
+      "R6-G03-002: (R11-M16-001) When the byte reader of R7-H07-005 is there, it matches the song before this step takes notes out; otherwise the counts differ and the reader is switched off for 38 songs.",
+      "The one order of all repairs on loading stands in SS-QB11-C01-C02 (R11-VM16-002, blocks A to L). When this task adds or moves a step of ScoreReader.Import, put it into its block there, and never finish the whole song again after block E.",
+      "R6-G03-002: (R13-P26-002; goes before the plan where the two differ) The small step and its first rule, for muted grace notes (R7-H14-012), are there already from SS-QB7-C06-B04. Add the other rules to this step, after that one, and do not write it again. The test with a main note without kind and fret behind such a grace note is written here."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R6-G03-002 no longer happens. How to see it: Open an old Guitar Pro song with x hits that were typed without a fret, put the cursor on another beat of such a bar and type a fret: the status line says 'fret -1 cannot be played'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R6-G03-003 no longer happens. How to see it: Open an old Guitar Pro song in which a grace note stands on another string than the chord it leads to: the chord has a '-1' on the string of the grace note, and it sounds. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NoteCommandTests|FullyQualifiedName~LoadFixTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "id": "F11",
+  "round": "r5",
+  "checked": [
+    "Basis: one song is open at a time (no song tabs). Every Editor window except Compare songs and the Log is modal, so the user cannot edit behind it; what still runs behind an open window: the play timer (cursor moves), the end of the song, MIDI keys, a take that ends, backups, a song that is still being read, the batch run.",
+    "Tool window (one of every kind of setting) x selection change, undo, delete, close song: not possible while it is open; x playing: finding 001; x Cancel after a shown change that adds or removes bars or tracks: finding 002; x MIDI keys and x recording: known.",
+    "Text, Chord name, Tempo, Section, Jump, Barline, Change clef, Sound change, Lyrics x playing: which bar or beat the window opened for, which one OK writes to (with 'Show the change in the music' on and off).",
+    "Section window opened at bar 5, play line at bar 9 that has a marker, Show the change off: the marker of bar 9 is moved away. Same with the box on: the shown change at a quarter of a second stops the song, so only a bar that has its marker already keeps playing.",
+    "Chord box window x playing, x song ends while open, x selection present (right-click on a note), x notes of the beat read by From notes.",
+    "Chord library x cursor moved by playing, x piano roll shown, x track without strings, x tuning of the track.",
+    "Kit map x undo step taken back by Cancel, x other drum order, x Percussion pane open behind it.",
+    "Tempo changes, Song check: list made again after each change, line clicked for a bar and track, Fix all, song playing.",
+    "Tuning window x track index kept, x keep frets question, x fretboard pane behind it, x undo after it.",
+    "Find scale of selection, Tuner, My scales, Shortcuts, About, Log: values are a copy from the moment of opening and change no music.",
+    "Parts window x hidden tracks, x part on screen deleted, x song without a file.",
+    "Add track, Sound, New song, Insert bars after, Speed trainer top, Export, Export as audio, Print: values are read at OK from the open song; bar and track of the right-click lines Insert bar before, Insert bar after, Ending, Select bar are kept from the moment the menu opened.",
+    "Right-click menu on a chord away from a note head while playing x Delete bar, Clear bar, Dot, Tie, Rest, Paste; the same on a note head (the note is selected, so the menu keeps its place).",
+    "Side panel, typed box x click in the music, Enter, Esc, playing with the same value in the next bar, playing with another value, undo, song closed, song saved, menu line.",
+    "Side panel, drop-down fields x keyboard leaves, x drop-down closed by the song's new value.",
+    "Fretboard pane and keyboard x tuning, number of strings, capo, undo, other track, song closed; Percussion pane x Kit map and its undo.",
+    "Track strip: volume and pan drag x song closed during the drag, x track deleted, x undo; Mute and Solo x deleted and restored track; hidden tracks x added, removed, moved, merged track and the undo of each.",
+    "Loop of bars and time selection of the piano roll x bars added before, inside and after, bars deleted before, inside, all of it, then taken back; with the piano roll never shown and shown. Worked with 4/4 bars: loop bars 1 to 4, Delete bars window at bar 1.",
+    "Piano roll: ruler menu window, tapped tempo, stamp, lane, key guess, live keyboard x song changed, x switched to the score.",
+    "Compare songs (stays open) x song edited, saved with a bar more, closed, other area on show, link to the open song. Log x new run.",
+    "Go to, Find a tool, Tracks box, status line lists, menu bar x song closed, x playing, x track list changed.",
+    "Backing audio row, waveform, overview strip, check bar, notices x song closed and next song opened.",
+    "Backup timer while a tool window shows its change; closing the window of ScoreShaper with a pending text; Windows shutting down.",
+    "Settings page: the preset question answers for the preset that was picked. Notes strip of the Start page x another row chosen while it is read."
+  ],
+  "already_known": [
+    "R1-VC13-002",
+    "R2-B08-001",
+    "R1-C17-018",
+    "R4-E19-002",
+    "R1-C13-003",
+    "R4-E02-004",
+    "R2-B08-005",
+    "R1-C09-002",
+    "R2-B10-002",
+    "R4-U04-003",
+    "R3-D18-006",
+    "R4-E19-001",
+    "R2-B02-004",
+    "R1-C13-001",
+    "R3-D10-001",
+    "R4-E11-010",
+    "R1-C08-013"
+  ],
+  "not_checked": [
+    "The code behind the windows Export, Export as audio, Print, Parts, Tuner and My scales was not read line by line: only what they are given when they open and what the Editor does with their answer.",
+    "Nothing was run: how fast a person types in a window while the song plays is worked out from the bar length (2 seconds for a 4/4 bar at 120), not measured.",
+    "Whether a slider drag can still be held while a question closes the song (mouse capture of Windows) cannot be told from the code."
+  ],
+  "findings": [
+    {
+      "id": "R5-F11-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "While the song plays, an open window, right-click menu or Details box changes the bar the music has reached, not the one it was opened for",
+      "problem": "The cursor travels with the music, also while a window is open. Example: the song plays in 4/4 at 120, you open Chord box on the chord in bar 5, draw it for 12 seconds and press OK: the box is written on the chord in bar 11 and bar 5 has none. Text, Chord name, Tempo and Sound change can land bars too late in the same way, and in Details a tempo typed for bar 5 and confirmed with Enter goes to the bar that sounds at that moment. The worst case is the right-click menu: right-click a chord in bar 3 (beside its note heads), choose Bar, Delete bar, and the bar that sounds now is deleted. Nothing says so; Undo brings it back.",
+      "proof": "1) While the song plays a timer runs src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2543 (OnPlayTick) every 40 ms; :2558 calls src/GuitarProWizard.Core/Editing/EditorTransport.cs:436 (Tick), and :445 moves the cursor to the sounding beat each time. Neither asks whether a window, a menu or a box is open, and opening one does not pause: the calls of Pause are only in StopSound and the play button (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2486 and :2424). A modal window and an open menu keep the message loop, so the timer goes on. 2) Chord box: src/GuitarProWizard.Core/Editing/ToolRunner.cs:235-242 (RunChordBox) makes the window for the beat under the cursor, then src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:225-226 (Write) asks ChordNameTool.Positions again after OK, which is the cursor of now (src/GuitarProWizard.Core/Editing/ChordNameTool.cs:305-312) when nothing is selected. 3) Text: src/GuitarProWizard.Core/Editing/BeatTextTool.cs:97-102 (Run, PositionOf) reads the cursor at OK. The window opens on a beat without a text, so the first shown change is refused (:59) and the song plays on while you type; the change is tried a quarter of a second after the last key (src/GuitarProWizard.App/ToolDialog.xaml.cs:311-337) at the place the cursor has then. Chord name is the same (src/GuitarProWizard.Core/Editing/ChordNameTool.cs:81 and :259-265). Sound change: src/GuitarProWizard.Core/Editing/TrackTools.cs:54 and :59. Tempo: src/GuitarProWizard.Core/Editing/TempoTool.cs:32-35, when 'Show the change in the music' is off (when it is on, its first shown change stops the song). Section with that box off: src/GuitarProWizard.Core/Editing/SectionTool.cs:256-264 compares the bar in the window with the cursor's bar of now; when bar 9 sounds and has a marker, OK for bar 5 counts as a move and takes the marker of bar 9 away (:156). 4) Right-click: src/GuitarProWizard.Core/Editing/EditorMenu.cs:61-80 (Select) puts the cursor on the clicked chord and clears the selection when no note head was hit; Delete bar runs DeleteBars, which reads the bar at the click on the line (:379-384, Bar at :39). Insert bar before, in the same menu, keeps the bar of the moment the menu opened (:227-232), so the menu means the clicked bar. 5) Details: src/GuitarProWizard.App/ViewModels/PanelFieldViewModel.cs:42-52 (Show) sets the text of the new bar; the same value (120 and 120) is no change, so the typed text stays in the box, and Enter (src/GuitarProWizard.App/EditorView.xaml.cs:265) hands it to src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:463-464 (SetTempo), whose Bar is the cursor's bar (:87). With another value in the next bar the typed text is overwritten. Known R4-E19-002 hands the text over before a menu line and R2-B08-005 keeps the bar of tapped tempos; neither covers a window, a menu or Enter in the box while the song plays. tests/GuitarProWizard.Tests/Editing/EditorTransportTests.cs:246 pins only that the cursor follows the sound.",
+      "how_to_see": "Open a song with chords, nothing selected, press Space. While it plays open Note, Chord box, type a name, wait a few bars and press OK: the box stands on a later chord. Then, while it plays, right-click a chord beside its note heads in a bar that was already played and choose Bar, Delete bar: another bar is gone.",
+      "root_cause": "The place a window, menu or box works on is the live cursor, and the play timer goes on moving that cursor while the window, menu or box is open.",
+      "fix": "Give EditorTransport a counted hold (HoldCursor returns an IDisposable). While it is held Tick still works out the play line and the lit notes but leaves screen.Cursor alone, and Follow scrolls to the play line's beat or not at all. The Editor takes the hold around everything that waits for the user at a place: ToolRunner's ask and the ShowChordBox, ShowChordLibrary and ShowTempoChanges windows (one Func on ToolRunner set by the Editor), the right-click menu (from MenuAt or MenuAtCursor until the menu has closed and its line has run), and a box or list of Details from the moment it gets the keyboard until it loses it. MenuAt must take the hold before it puts the cursor on the clicked chord. Pause while held leaves the cursor at the held place; when the hold ends and the song still plays, the next tick moves it on. Tests in EditorTransportTests: a tick while held moves the highlight and not the cursor, and after the hold the cursor follows again; with ToolRunner: ask runs a tick of a later bar, and the text, the chord box and the section are written at the place the window opened on; EditorMenu: Items for a chord, a tick, Delete bar deletes the clicked bar.",
+      "open_task": null,
+      "question": {
+        "text": "What should happen to the song when a window that changes the music is opened while it plays?",
+        "options": [
+          "The song plays on and the window keeps the place it was opened for",
+          "The song pauses when the window opens"
+        ],
+        "chosen": "The song plays on and the window keeps the place it was opened for",
+        "why": "Listening while you fill in a window is useful, and today the song also plays on; only the place is wrong.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R5-F11-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Cancel in a tool window can take away or shift your loop and show hidden tracks again",
+      "problem": "A tool window shows its change a quarter of a second after it opens, and Cancel is meant to leave everything as it was. When the shown change adds or removes bars, the loop set with Loop these bars is gone after Cancel, for example with Repeat selected in a song whose last bars are full. With the piano roll used before, a loop over bars 1 to 4 becomes bars 2 to 4 after you open Delete bars at bar 1 and cancel. When the shown change adds or removes a track (Merge tracks as voices, Split into tracks), all the tracks you had hidden are on screen again, and they also sound again when Mute hidden tracks is on.",
+      "proof": "Loop: src/GuitarProWizard.App/ToolDialog.xaml.cs:337 (ShowChange) runs the tool through src/GuitarProWizard.Core/Editing/ToolTrial.cs:34 (Try). Every edit goes through src/GuitarProWizard.Core/Editing/EditorScreen.cs:679 (RunSynced). While the piano roll was never shown RollSync is null and :635-641 (RunDroppingLoopOnNewBars) clears the loop as soon as the number of bars differs; src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs:43-46 adds bars when the music does not fit. Cancel calls src/GuitarProWizard.Core/Editing/ToolTrial.cs:88-98 (TakeBack): the step is withdrawn and the selection is put back, but nothing puts the loop back. With the roll's keeper the loop is mapped twice by src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:451 (KeepTimeRange): in 4/4, loop 0 to 4 bars, bar 1 deleted gives 0 to 3 (:482-493), and the bar put back at the front pushes the start to bar 2 (:470-474), so the loop is bars 2 to 4. The time selection on the ruler goes the same way (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:210). A loop that lies wholly in the deleted bars is gone. Hidden tracks: the shown change and the taking back both draw the window (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:97), which reaches :1847 (RefreshTrackChoices); the number of tracks differs from the list, so :1873 shows all tracks, although src/GuitarProWizard.Core/Editing/EditorScreen.cs:292 (KeepShownTracksWithTheirTracks) had kept the right ones. Merge tracks as voices opens with two valid track numbers (src/GuitarProWizard.Core/Editing/TrackVoiceTools.cs:34-39), so its change is shown at once. Mute hidden tracks reads the shown tracks at src/GuitarProWizard.Core/Editing/EditorTransport.cs:148. The guide (docs/manual/guide.md:1215) says only that bars really inserted or deleted end the loop, and docs/manual/guide.md:745-746 says that Cancel puts the music back as it was. Known R2-B02-004 covers the parts that lose their tracks, not the view or the loop.",
+      "how_to_see": "1) Open a song and do not show the piano roll. Select a bar, choose Play, Loop these bars. Select the last full bar, open Repeat selected, wait a second, press Cancel: the band over the bar numbers is gone. 2) A song with three tracks: hide the third in Tracks, open Merge tracks as voices, wait until the change shows, Cancel: the third track is back on screen.",
+      "root_cause": "The shown change remembers only the selection, the cursor and the redo list; the loop, the roll's time selection and the shown tracks are changed by it like by a real edit and are not put back.",
+      "fix": "Let ToolTrial keep screen.Loop and the shown tracks (as Track objects) when it is made and put them back in TakeBack after Withdraw, so every new setting starts from them too: screen.SetLoop(loop) and SetTracks with the numbers of the kept tracks. The roll's time selection needs the same, through a small get and set on IRollViewHost. In EditorViewModel.RefreshTrackChoices keep the shown tracks that the screen already has when the change came from a trial or its taking back, instead of showing all; the simplest is a flag on the screen that ToolTrial sets while it works, and after the taking back the ticks are filled from screen.ShownTracks. The Kit map window changes neither bars nor tracks and needs nothing. Tests in ToolTrialTests: a loop, Repeat selected that adds a bar, Cancel, the loop is the same, with and without a RollSync; loop bars 1 to 4, delete bar 1 shown and cancelled, the loop is bars 1 to 4; two of three tracks shown, Merge shown and cancelled, ShownTracks is the same.",
+      "open_task": null
+    }
+  ]
+}

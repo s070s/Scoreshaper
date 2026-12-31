@@ -1,0 +1,86 @@
+{
+  "id": "Q19",
+  "round": "r14",
+  "checked": [
+    "All 167 low findings of round 1 read whole with proof, repair and hints; for each the mistake was put in one sentence without its place, and the code was searched for other places with it",
+    "Sound and playing marks: every place that makes a new note (new Note, AddNote, CopySound), every reader and writer of bends, slides, vibrato, whammy bar, loudness marks and exact values, and the tools that clear marks from one note of a chord",
+    "Rhythm: every user of the time signature and of a beat (6/8), grid tools, pickup bars, bars marked 'repeat the previous bar', second tab staff, tools that say 'nothing changes', generators that can write only rests",
+    "Files and settings: every place that writes, moves or replaces a file, every store and what it does when its file cannot be read, comments and commas in settings files, Recycle Bin questions, every catch that turns an error into a sentence",
+    "Windows: tick boxes and menu lines made in code, buttons that skip the keyboard, lists that react to the mouse only, buttons that hide their own place, small and pale texts, names with an underscore, windows that close before the check, values that stay for the next song",
+    "Text: every search box and name comparison, every place that reads a typed number, singular and plural, messages used outside the place they were written for, guide sentences beside the code they describe",
+    "Members of the code that occur only once, tests without a check, release scripts",
+    "1,162 real songs from the cache for accented section and track names, and for chords with a vibrato or whammy bar of the whole beat"
+  ],
+  "already_known": [
+    "R1-C01-004", "R1-C01-013", "R1-C02-008", "R1-C03-002", "R1-C05-019", "R1-C07-002", "R1-C08-004", "R1-C08-010", "R1-C09-015", "R1-C14-015", "R1-C14-019", "R1-C16-009", "R1-C16-014", "R1-C17-018", "R1-C17-021", "R1-C18-015", "R1-C18-021", "R1-U07-002", "R1-U09-010", "R1-U09-015", "R1-U10-009", "R1-U10-011",
+    "R2-B04-004", "R2-B04-006", "R2-B07-002", "R2-B07-004", "R2-B16-005", "R2-B16-008", "R2-U04-005", "R2-U07-004", "R2-U09-002",
+    "R3-D01-001", "R3-D04-012", "R3-D09-005", "R3-D18-004", "R3-U07-005", "R3-U09-003",
+    "R4-E07-007", "R4-E10-002", "R4-E11-016", "R4-E12-003", "R4-E13-006",
+    "R5-F02-002", "R5-U07-004", "R6-G07-001", "R6-G16-003", "R8-U05-001",
+    "R9-K13-001", "R9-K13-006", "R9-K13-007", "R9-K13-008", "R9-K14-002", "R9-VK13-001",
+    "R10-L06-001", "R10-L06-003", "R10-L11-004", "R10-L14-006", "R10-L15-002", "R10-L18-001", "R10-L19-001", "R10-VL02-001",
+    "R11-M11-004", "R11-M13-001", "R11-M19-002", "R13-U10-003", "R14-Q09-001", "R14-Q09-006", "R14-Q10-002"
+  ],
+  "not_checked": [
+    "Whether a tick line of a menu (Part list, metronome and timing lists) still runs when an assistive tool sets its tick: this needs the running app, and R1-C14-019 already asks for this check",
+    "Nothing was heard or seen in the running app: the loudness of the added small notes was worked out from the code"
+  ],
+  "findings": [
+    {
+      "id": "R14-Q19-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Flam and Grace notes add the small note much louder than the note it leads to, when that note is a ghost note or has its own loudness, as nearly every note of a MIDI song has",
+      "problem": "A flam is a soft tap just before the real hit. In a song opened from a MIDI file, or after Humanize, a recording or a change in the velocity lane, every hit has its own exact loudness. The flam does not take it over: it plays at the loudness mark of the beat, which is always f in a MIDI song. A snare hit of 45 then gets a small hit of 95 in front of it, so the tap is the loud one. The same happens with Grace notes on a guitar or piano, with Add grace note in the piano roll, and with a flam on a ghost note. Nothing says so, and after a Guitar Pro save the small note stands in the page as f before a soft note.",
+      "proof": "src/GuitarProWizard.Core/Editing/FlamCommand.cs:161-165 (WriteGraceBeats) gives the small beat only main.Dynamics and makes the hit with 'new Note { Id = ..., PercussionArticulation = ... }'. src/GuitarProWizard.Core/Editing/GraceNoteCommand.cs:168 (Write) and src/GuitarProWizard.Core/Editing/GraceNoteCommand.cs:191-212 (AddGraceNote) do the same, although GracePlace.Source holds the main note. Neither calls NotePerformances.Copy or NoteCommand.CopySound (src/GuitarProWizard.Core/Editing/NoteCommands.cs:115), which Harmonize, Chord builder and Remap pitches use for the same job. A MIDI song: src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:82 writes the loudness only as an exact velocity, and no code in src/GuitarProWizard.Core/Midi sets a loudness mark, so Beat.Dynamics keeps alphaTab's F (AlphaTab.Model/Beat.cs:446). alphaTab plays a note without an exact value with MidiUtils.DynamicToVelocity, 15 + 5 x 16 = 95 for F; src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:201-221 (Change) sets the velocity only of notes that have a value. Worked through: snare with exact velocity 45 on beat 2, Flam: small hit 95, main hit 45. Ghost note in a Guitar Pro song at f: alphaTab plays the main note one step softer (79), the small note has no ghost mark and plays 95. Guitar Pro save: src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:58-61 rounds only beats that have a note with a value, so the small beat stays f before a p. A third place makes its note the same way: src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:495 (ChangeDrums), where notes of a melodic track pasted into a drum track become hits without the loudness of the copied notes. R1-C05-016 (Reverse, Rotate), R11-M19-002 (Stamp: build chord), R2-B04-004 (another drum in Details) and R8-U05-001 (Pattern library) are the same mistake in other tools, and their repairs do not reach these. R5-U07-004 is about the timing of a flam that is swung afterwards. The tests for flams and grace notes (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRhythmGraceTests.cs, tests/GuitarProWizard.Tests/Editing/Stage2/GraceDialogTests.cs) do not look at the loudness of the added note.",
+      "how_to_see": "1. Open a MIDI file with a drum part whose snare has soft hits. 2. Select a soft snare hit and choose Flam in the Technique or Tools menu. 3. Play the bar, or look at the velocity lane: the small hit before the snare is at 95 while the snare itself is at its soft value.",
+      "root_cause": "The two commands were written for Guitar Pro songs, where the loudness mark of the beat is the whole loudness. The rule that a note made from another note takes over how it sounds (CopySound) was later put only into the chord tools.",
+      "fix": "In FlamCommand.WriteGraceBeats and GraceNoteCommand.AddGraceNote give the new note the exact velocity and the exact start shift of the note it comes from, and its ghost mark, but not its exact length, pitch curve, keyswitch, let ring or accent: these belong to the main note. In ClipboardCommands.ChangeDrums take the exact velocity and the ghost mark of the first copied note of the beat before the notes are removed. Put the choice of what a small note takes into one method beside NoteCommand.CopySound, so both commands share it. Tests: a snare with velocity 45 and a flam plays 45 and 45; a grace note on a guitar note with velocity 40 plays 40; a flam on a ghost note is a ghost note too; a main note that has only a loudness mark gives a small note without an exact value; a bass line with exact velocities pasted into a drum track keeps them; Undo gives the same song.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q19-002",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the Parts window a track ticked by voice control or a screen reader looks ticked but is not put into the part",
+      "problem": "The Parts window has a tick box for each track of the picked part. When a mouse or the Space key ticks a box, the track goes into the part. When voice control or a screen reader sets the tick, only the picture of the box changes: the part stays as it was, and nothing says so. The person closes the window, shows, prints or exports the part, and the track is missing, or one that was taken out is still there. The next time the part is picked the boxes show the old state again.",
+      "proof": "src/GuitarProWizard.App/PartsWindow.xaml.cs:50-51 (the track list of the picked part) makes the CheckBox and sets only 'box.Click += OnTrackClick'; src/GuitarProWizard.App/PartsWindow.xaml.cs:56-66 (OnTrackClick) is the only place that calls SongParts.SetTrack. The app's own comment at src/GuitarProWizard.App/ToolDialog.xaml.cs:267-271 (WhenTicked) says that Click alone misses a tick set through UI Automation, the Toggle that voice control and other assistive tools use, and the helper listens to Checked and Unchecked for that reason. R1-C14-020 is the same mistake in ToolDialog.Pairs.cs and ToolDialog.Slots.cs, where only a preview line stays old; its repair changes those two places only, and WhenTicked is private to ToolDialog. Here the choice itself is lost. The tick boxes of the Export and Print windows are read when the button is pressed, so they are right.",
+      "how_to_see": "1. Open a song with several tracks, open Parts and make a new part. 2. With Windows voice access say the name of a track to untick it (or use the Toggle action of the Accessibility Insights tool on the box). 3. Pick another part and then this one again: the box is ticked again, the track was never taken out.",
+      "root_cause": "The rule 'listen to Checked and Unchecked, not to Click' was found for the tool windows and put into a private helper there; the Parts window was not looked at.",
+      "fix": "Do it with R1-C14-020: move WhenTicked into a small shared class of the App project and use it in PartsWindow too. OnTrackClick sets the box back when the track cannot be taken out (box.IsChecked = part.Tracks.Contains(track)), which would then run the action a second time: return at once when the box already shows what the part holds. The tick boxes must get their first state before the action is connected, as they do now. R1-C14-015 changes the same line for names with an underscore; keep both. Extend the source test of R1-C14-020: no CheckBox or ToggleButton of the App project is connected with Click only.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q19-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Go to a section, the search in your saved patterns and the track names of a track rule also fail when an accent is left out, and the planned repair of the search boxes does not reach them",
+      "problem": "Someone who names a section 'Ρεφρέν' or 'Épilogue' and types 'ρεφρεν' or 'epilogue' in Go to is told to write a bar number, or the letter or name of a section, as if there were no such section. A saved pattern with an accent in its name or folder is not found in the Pattern library when it is typed without the accent. A track rule such as \"Hagstrom\" does not pick the track 'Mårten Hagström', so that track is left out of the run or counted as not chosen. In the input folder 17 of 1,162 songs have a track name with an accent, and in one player's case the same name is written once with and once without it ('Marten Hagström' and 'Mårten Hagström'); section names with an accent are in 3 songs.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorGoTo.cs:54-56 (FindSection) compares letter, name and part of a name with OrdinalIgnoreCase, which ignores only capitals. src/GuitarProWizard.Core/Editing/PatternLibraryStore.cs:79 (Search, used by src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:130) and src/GuitarProWizard.Core/Music/TrackRule.cs:78 (Matches) do the same; src/GuitarProWizard.Core/Music/TrackRuleBuilder.cs:62 repeats the comparison of the rule to see whether names pick exactly the ticked tracks. R1-U10-010 is the same mistake for the results, the Editor's file list, the order of the lists and the catalogue page, and its repair names only ResultFilter, EditorFiles and the page. R6-U09-005 and R7-U09-003 rewrite FindSection for equal names and for brackets, but both keep the comparison letter by letter. The other searches in the code (tools, keys, presets, sounds, scales) look mainly through the app's own English words.",
+      "how_to_see": "1. Open a song, choose Section… in the Bar menu and name bar 5 'Ρεφρέν'. 2. Go to bar 1, press Ctrl+G, type 'ρεφρεν' and press Enter. The answer is the sentence about a bar number, and the cursor stays.",
+      "root_cause": "Each search compares texts by itself with the comparison made for file paths, and there is no shared rule for text that people type.",
+      "fix": "Use the helper that R1-U10-010 makes (it ignores capitals and accents) in FindSection, PatternLibraryStore.Search, TrackRule.Matches and TrackRuleBuilder too; the last two must change together, so that a rule built from ticks still picks exactly the ticked tracks. Build FindSection in the same change as R6-U09-005 and R7-U09-003. Whether two patterns or parts have the same name stays an exact comparison. Tests: 'ρεφρεν' and 'ΡΕΦΡΕΝ' find 'Ρεφρέν'; 'cafe' finds the pattern 'Café'; the rule \"Hagstrom\" picks 'Mårten Hagström'; ticking one of two tracks that differ only in an accent gives a rule by number.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q19-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Clear techniques on one note of a chord also takes the vibrato and the whammy bar off the notes that were not selected, without a word",
+      "problem": "You select one note of a chord, for example a palm-muted low string, and choose Clear techniques. When the whole chord has a vibrato or a whammy bar move, that goes too, also for the notes you did not select. Let ring and palm mute are kept on the other notes on purpose, so the tool treats two marks of the chord in one way and two in the other. Nothing says that the rest of the chord changed. In the input folder 900 chords in 88 songs have a vibrato of the whole chord and 1,025 chords in 135 songs a whammy bar move.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs:20-37 (Write) first calls KeepBeatMarksOnTheOtherNotes, which handles only palm mute and let ring (src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs:62-77), and then for each selected note RollCurveClearCommand.ClearBend and ClearVibrato. ClearBend takes the whammy bar off the beat (src/GuitarProWizard.Core/Editing/PianoRoll/RollVibrato.cs:244-250), ClearVibrato sets note.Beat.Vibrato to none (src/GuitarProWizard.Core/Editing/PianoRoll/RollVibrato.cs:257), and neither asks whether the other notes are selected. The Vibrato line does it right: src/GuitarProWizard.Core/Editing/VibratoMarkCommand.cs:39-43 (Write) first writes the vibrato of the beat on the notes that were not selected. R1-C10-017 is the same mistake for Remove bends and Delete vibrato; its repair is a sentence in the status line of RollCurveClearCommand, which Clear techniques does not run. R1-C07-007 adds the missing marks to Clear techniques and takes marks of the beat off only when all its notes are selected, but it does not name vibrato and whammy bar, which are cleared already. R10-L06-001 is about palm mute and let ring only. tests/GuitarProWizard.Tests/Editing/Stage2/SelectAndClearTechniqueTests.cs tests vibrato only on single notes.",
+      "how_to_see": "1. In a Guitar Pro song find a chord with a whammy bar vibrato (the wavy line of the whole chord). 2. Select one of its notes with Ctrl+click and choose Clear techniques in the Edit menu. 3. The line above the chord is gone and the other notes play without vibrato.",
+      "root_cause": "Clear techniques borrows the clearing methods of the piano roll, which were written for one line of notes and also clear the marks of the whole beat.",
+      "fix": "Build it with R1-C07-007 and give all marks of the beat one rule. When not every note of the beat is selected, write the vibrato of the beat on the notes that were not selected (move the three lines of VibratoMarkCommand.Write into a shared method), and leave the whammy bar, which belongs to the whole chord, in place. When whammy bar or another mark of the whole chord was left, the message says it: 'The whammy bar belongs to the whole chord: select all its notes to take it off.' HasATechnique then counts the whammy bar only when all notes are selected. Tests: a chord of two notes with a vibrato of the beat, one selected: the other keeps the vibrato; with a whammy bar: it stays with one note selected and goes with both; Undo gives the same song.",
+      "open_task": null
+    }
+  ]
+}

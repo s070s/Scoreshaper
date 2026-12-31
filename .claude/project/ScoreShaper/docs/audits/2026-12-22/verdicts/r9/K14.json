@@ -1,0 +1,27 @@
+{
+ "id": "K14",
+ "round": "r9",
+ "verdicts": {
+  "R9-K14-001": {
+   "verdict": "changed",
+   "title": "Fourteen notes in the code and the tests still send the reader to the Edit or Bar menu for the voice tools, which moved to the Voice menu",
+   "proof": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:408 (VoiceMenuTitle) holds Add voice, Remove voice, Move to voice, Copy voice, Split into voices, Merge voices, Merge tracks as voices and Delete empty rests; of the lines named in the notes the Edit menu (src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:332) has only Split into tracks. Wrong 'Bar menu': src/GuitarProWizard.Core/Editing/VoiceTools.cs:203, src/GuitarProWizard.Core/Editing/EditorTools.cs:1540 and :1554, tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceTests.cs:7. Wrong 'Edit menu': src/GuitarProWizard.Core/Editing/VoiceMoveTool.cs:3, src/GuitarProWizard.Core/Editing/SplitIntoVoicesCommand.cs:6, src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:6, src/GuitarProWizard.Core/Editing/TrackVoiceTools.cs:6 (true for Split into tracks only), src/GuitarProWizard.Core/Editing/EditorTools.cs:1561, :1583, :1587 and :1591 (the last one also true for Split into tracks only), tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceSplitTests.cs:7 and tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceMoveTests.cs:8. List of the menus: src/GuitarProWizard.App/EditorView.xaml:172 leaves out Voice and Tools. src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:6 (MenuSetting) speaks of 'the Play menu' and 'the same three' settings, but the list below it has 38, also of the File, Note, View and Track menus.",
+   "fix": "Write 'Voice menu' in the fourteen notes; in TrackVoiceTools.cs:6 and EditorTools.cs:1591 keep 'Edit menu' for Split into tracks. In EditorView.xaml:172 leave out the list and say that EditorMenuBar is the list. In EditorMenuBar.cs:6 write 'A setting that a menu line switches on or off, or a window it opens'. No test needed.",
+   "why": "Every entry opened: all eleven notes are wrong today, TrackVoiceTools.cs:6 and EditorTools.cs:1591 only in part (Split into tracks is in the Edit menu). All other notes that name the Edit or Bar menu were compared with EditorMenuBar.cs and are right. Two corrections: three class notes of the tests have the same fault, and MenuSetting has 38 settings of the File, Note, View, Track and Play menus, not about 25. The second job (comments of the tests and of the release scripts, names checked by script against files, types and members) found nothing else that is gone, so there is no extra finding. EditorMenuBarTests.cs:50-58 already names the menus rightly."
+  },
+  "R9-K14-002": {
+   "verdict": "changed",
+   "fix": "Correct the notes: a drum track gives a new drum track with the same kit; CheckPitched refuses a drum track for changes that need pitches or strings (sound, tuning, capo, staves shown, written pitch, splitting into tracks), while its hits can be edited; a long name is shortened as ShortNameOf does; for swing, bend kinds and the Go to box name SwingMarks, GuitarBendKind.All and EditorGoTo instead of repeating their content; 'a group of a tuplet grid is written as that tuplet, with rests in its empty places'. Join the two descriptions of NoKey. Do it together with R1-C06-022, R2-B17-005 and R1-C03-012. No test needed.",
+   "why": "Every entry opened; all eleven notes are wrong today. One explanation was too narrow: CheckPitched also stands before the staves shown, the written pitch and Split into tracks, so the fix now says it more widely. R1-C06-022 and R2-B17-005 repair the guide and the class note of NewTrackCommand only, R1-C03-012 two other double descriptions, so nothing here is covered. ADD TO SS-QB-C15-C01 (R1-C06-022, R2-B17-005): 'Correct in the same step the three notes in the code that say the same wrong thing: the class note of WritePatternCommand and the notes above euclid-pattern and new-track in EditorTools.cs (R9-K14-002).'"
+  },
+  "R9-K14-003": {
+   "verdict": "confirmed",
+   "why": "Every entry opened and the lists counted: IsKeptAcrossPresets is in MainViewModel.cs:496 and nowhere else; IsPersonalProperty has 19 names, DoesNotChangeRunOutput 7, CopyInto copies 5. Both notes leave out VelocityStep and ReopenLastSong. The other settings files, the third item of the rail and the use of WindowPlacementStore by dialogs are as said. The behaviour is right today: the Editor, look, sound and keyboard settings are carried over in MainViewModel.cs:226-238. Build it with SS-QB-C17-B09 (R1-U03-006), which adds the paper to CopyInto."
+  },
+  "R9-K14-004": {
+   "verdict": "confirmed",
+   "why": "All five notes opened and wrong today: the songs, the live keys and the test tone go through SoundDevice, which sends to Windows' sound or to the sampled one; SongPlayer.Play waits for SoundDevice.Prepare while that one loads. The other notes that name Windows' MIDI output (App.xaml.cs, WindowsMidiOutput.cs, SoundTimeline.cs) are right. For the MIDI keyboard one half sentence helps: until the sampled sound is loaded, the keys sound on Windows' sound."
+  }
+ },
+ "extra": []
+}

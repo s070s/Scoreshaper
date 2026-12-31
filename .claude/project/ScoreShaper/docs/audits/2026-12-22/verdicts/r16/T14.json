@@ -1,0 +1,55 @@
+{
+  "id": "T14",
+  "round": "r16",
+  "verdicts": {
+    "R16-T14-001": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "The second press of a double click on a button reaches whatever stands there afterwards: the gear closes All settings again, Find the notes stops at once, a quick choice takes the first preset, OK of a tool window can run another tool",
+      "problem": "Many people double-click on buttons. Where a button makes something else appear or move under the mouse, the second press goes there. The gear opens All settings, and Done, which lies over nearly the whole gear, closes it at once. On the Audio page 'Find the notes' starts the search and Stop ends it without a word. On the Start page a quick choice such as 'Key and tuning' opens the list of presets over itself, and the second click picks a preset of that group. OK of a tool window closes it, and the second press lands in the piano roll: on a side button such as Strum or Quantize, which then changes the selected notes, or on the grid, where the Pencil writes a note. 'Stop watching' brings 'Open folder' under the mouse. OK of a save notice and 'Accept all unsure notes' let the song strip move up, so the music jumps to a far bar. In the lists of off scale notes, track changes and the chord row the next line is taken too, and Keep note or Delete note also decides the next unsure note.",
+      "root_cause": "A second press that belongs to a double click is treated as a new click on whatever has come to that place in the meantime.",
+      "fix": "One rule for the whole app instead of a guard on each button. A class handler for PreviewMouseLeftButtonDown and PreviewMouseLeftButtonUp of Window, registered once at the start, remembers the last press that hit a button (the button, the time, the place on the screen). A press within the double click time of Windows and a few pixels of that place, which lands on anything other than the same button, is marked as handled, together with its release (the lines of the preset list act on the release). The question itself is a small function in Core with these inputs and tests: the same button passes (bar steps, + and -, zoom), another button or the music is swallowed, a press after the double click time passes, a press far away passes, a first press that hit no button passes. Two buttons stay the same button while the note under them changes: 'Keep note' and 'Delete note' in the Editor get a three-line handler that ignores a press with ClickCount above 1; Next unsure note keeps taking every click. On the Audio page a stopped search says 'Stopped. No notes were saved.' in the quiet line under the buttons. Live check with a double click on each: gear, Find the notes, Start over and Check the notes, a quick choice, Stop watching, OK of a save notice, Accept all unsure notes, OK of Quantize and of Strum over the full piano roll, Off scale, track changes (also Up and Down), the x of a chord row, Keep and Delete note; and that fast clicks on Next bar, + and zoom all count.",
+      "why": "True, with a better number: Done covers nearly the whole gear, not only a part. Gear: src/GuitarProWizard.App/MainWindow.xaml:74-77, 36 wide at the right edge of the header; the settings area lies over the same grid (src/GuitarProWizard.App/MainWindow.xaml:1175), and Done stands at the same right and top edge, at least 88 wide (src/GuitarProWizard.App/SettingsPage.xaml:37-42); only about the last 4 pixels of the gear stay free, in every window size. A second press is a full press of its own in WPF, and the new layout is ready before it is read. My script went through 210 clickable controls. Added to the auditor's places: quick choices src/GuitarProWizard.App/MainWindow.xaml:325 (the list opens below the preset button, over the choices, and its lines act on the release), Stop watching src/GuitarProWizard.App/MainWindow.xaml:490 with Open folder at :531, OK of the save notice and Accept all src/GuitarProWizard.App/EditorView.xaml:414 and :392 above the song strip (:432), OK of a tool window src/GuitarProWizard.App/ToolDialog.xaml:31 over the side buttons of the roll src/GuitarProWizard.App/PianoRollView.xaml:181-190. A property on each button with ClickCount does not work as the auditor planned it: the count begins again at 1 in another window (a pop-up, a closed dialog), and it would have to sit on the thing that appears, which can be anything. The half second for Check the notes is not needed with this rule. Clicks with the right and middle button and with Ctrl or Shift on plain buttons do nothing or the same as a plain click; the special places (results table, song strip, ruler, piano keys) are known or right. One gap there: ADD TO SS-QB5-C14-C02 (R5-F09-002): 'React only when eventArgs.ChangedButton is the left button. Windows WPF raises MouseDoubleClick for the right button too, so two quick right clicks on a line of Find a tool run the tool, and on the report line of the log open the folder. Give OnSongTreeDoubleClick the same line.' R5-F09-005 (double click inside the Chord library) stays its own task."
+    },
+    "R16-T14-002": {
+      "verdict": "duplicate",
+      "duplicate_of": "R16-T14-001",
+      "why": "True: Find the notes src/GuitarProWizard.App/AudioView.xaml:149-151 and Stop :229 lie on each other (the right half of the button), and src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:172-175 goes back to the first page without a sentence. Same cause as R16-T14-001, whose fix now covers it, with the line after a stop."
+    },
+    "R16-T14-003": {
+      "verdict": "duplicate",
+      "duplicate_of": "R16-T14-001",
+      "why": "True: src/GuitarProWizard.App/EditorView.xaml:726-731 (Keep and Delete note stay the same buttons for the next note), src/GuitarProWizard.App/PianoRollView.xaml:99-104 (Off scale), src/GuitarProWizard.App/SettingsPage.xaml:534-545 (track changes). Same cause as R16-T14-001; the lists are covered by its one rule, the two note buttons by its small handler."
+    },
+    "R16-T14-004": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "fix": "Keep Follow in its place and always visible, and grey it while there is nothing to follow: take the Visibility away, bind IsEnabled to ShowsFollowButton and let the tooltip show on the greyed button too (ToolTipService.ShowOnDisabled). Then nothing in the row ever moves. Key and menu line stay as they are. Test over the XAML text: Follow has no Visibility binding. Live check at 1366 pixels and in a narrow window: the row does not wrap worse than today, scroll while playing changes only the colour of Follow, and a double click on Follow switches nothing else.",
+      "why": "True: src/GuitarProWizard.App/EditorView.xaml:304-307 puts Follow before Loop and Metronome with ShowWhenTrue, and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2309 (FollowPlay) hides it inside the click, so Loop comes under the mouse. The planned place at the end of the play group does not remove the cause: the groups of the lengths, dots and marks follow in the same wrapping row and would jump instead. At 1366 pixels the first row ends near 1250 of 1325 with the button away, so there is room for it. The rule of R16-T14-001 would catch the double click, but not the click that hits the neighbour when the song ends, so this stays its own small task. R15-VU01-002 (Follow while paused) changes when the button counts, not where it stands."
+    },
+    "R16-T14-005": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "fix": "Name the Go button and leave it out in GiveKeyboardToMusic, as Tracks and Go to are. The press itself never takes the keyboard from the number box (OnEditorMouseDown), so the box simply keeps it; when the number is right the Closed handler gives the keyboard to the music. After a refused number, by Enter or by the click, select the text in the box, so the next number replaces it. Build it after R1-C14-006 and R1-C14-013, which change the same method. Live check: wrong number and a click, type again, Enter; right number and a click: the music has the keyboard.",
+      "why": "True: src/GuitarProWizard.App/EditorView.xaml:219 (Go) goes through src/GuitarProWizard.App/EditorView.xaml.cs:374 (OnEditorButtonClick) and :392 (GiveKeyboardToMusic), which leaves out only check boxes, Tracks and Go to; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:742 (GoToBar) keeps the box open on a wrong number. An own task: R1-C14-006 and R1-C14-013 speak of the way back to the music, not of a box that is still open. The auditor's extra Core rule is not needed: putting the keyboard back is unnecessary when it never leaves."
+    },
+    "R16-T14-006": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "why": "True: src/GuitarProWizard.App/EditorView.xaml:514, :526 and :529 have no key handler, while the lists beside them give the keyboard back (src/GuitarProWizard.App/EditorView.xaml.cs:408) and the boxes of the Details panel too (:256); :1251 (RunWindowKey) leaves every key to a text box. The fix is the smallest one. An own task: R16-T12-004 is about what Find answers, R1-C14-006 only decides where FocusMusic goes; build it after that one."
+    },
+    "R16-T14-007": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "why": "True: src/GuitarProWizard.App/ToolDialog.xaml.cs:172 (MakeNumber) sets only IsTabStop to false, and that does not stop a button from taking the keyboard with a click; only Focusable does. A button with the keyboard uses Enter itself, so OK, the default button (src/GuitarProWizard.App/ToolDialog.xaml:31), does not get it. The fix is right as written: Focusable false on + and - of MakeNumber (a screen reader can still press them), and after a mouse click on New random (:136, WithRollButton) the keyboard goes to the number box; reached with Tab the button keeps it. The + and - of the lists (slots, notes) stay reachable with Tab and are not touched; R9-K15-006 and R13-P18-001 are other causes."
+    }
+  },
+  "extra": []
+}

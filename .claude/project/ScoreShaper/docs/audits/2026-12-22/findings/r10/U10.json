@@ -1,0 +1,77 @@
+{
+  "id": "U10",
+  "round": "r10",
+  "checked": [
+    "The four songs with their real contents: 147 (Arch Enemy, Ravenous: 5 tracks, 136 bars), 438 (Galneryus, Complicated Crying: 2 tracks, no title or artist, 166 bars), 729 (Mnemic, Liquid: 4 tracks, 235 bars, 10,567 notes) and 1020 (Symphony X, Eve of Seduction: 7 tracks, 229 bars)",
+    "Height of every part of the Editor at 1366 x 768 with 100% and 125% scaling and at full HD with 125% and 150%: tool rows, overview, music, fretboard and percussion pane, track strip, status line; measured in the app's own pictures and added up for all 1,162 songs",
+    "Opening a second and a third song while the first one plays or is being edited: the cover, keys, mouse, files panel, unsaved changes, a song that cannot be read, a song that arrives late",
+    "Playing while editing: what stops the sound and what keeps it going, preparing the sound in the background, the counter beside the play row",
+    "Export as audio of song 1020 with a file for each track: temporary files, stop, a file held by another program such as OneDrive, the message at the end",
+    "The Audio page at work in the background: leaving the page, closing the window, sign-out, a changed songs folder",
+    "A song changed on disk by OneDrive while it is open; saving, renaming and deleting while a song opens; an added audio file while a song opens",
+    "Settings changed while things run: folders and presets during a run and a watch, sound and Editor settings during Play, two copies of the app beside each other",
+    "Greek names in file names, song information, track names, backup names and presets",
+    "Closing the window and Windows signing out with a run, a watch, an unsaved song and an audio job",
+    "Laptop on battery: sound stream after Stop, sleep during a run"
+  ],
+  "already_known": [
+    "R1-C12-014 ('No file was made' although the first exported sound files were already replaced)",
+    "R2-B10-003 (the counter reads 0:00 at every bar until the first Play, also after every edit) and R5-F08-002",
+    "R1-C18-002 (edits made while the app waits for a run to stop before closing)",
+    "R1-C18-003, R1-U08-011 and R8-J05-003 (closing or signing out with an audio job or an unsaved result)",
+    "R5-F15-001 (the notes found are saved in the old songs folder)",
+    "R5-F10-002, R5-F10-003 and R5-F10-006 (saving, renaming or a held MIDI chord while the next song is read)",
+    "R8-U10-001 (Save writes over a song that OneDrive or another computer has changed) and R1-U10-006 (songs that are only in the cloud)",
+    "R1-C09-010 and R1-C08-004 (two copies of the app write over each other's settings and backup copies)",
+    "R1-C14-002, R1-C14-003 and R4-E06-001 (small screen: split view, buttons of the piano roll, lower tracks of a line)",
+    "R1-C14-004, R1-C18-009 and R3-U10-002 (windows higher than a small screen; smallest window size after a change of screen)",
+    "R1-C18-010, R7-H17-002 and R7-H17-001 (Print, Export and big edits stand still)",
+    "R1-C01-002 and R1-C04-010 (Greek letters in old song files and in MIDI track names)",
+    "R1-U10-007 and R2-U02-007 (speakers stay in use on battery; sleep counted as work)"
+  ],
+  "not_checked": [
+    "Real speed, heat and battery use on a slow laptop, and how long the four songs take to open there: the app was not run",
+    "Exact heights on a Windows with Greek fonts: taken from the app's own pictures at 100% and from the sizes in the code"
+  ],
+  "findings": [
+    {
+      "id": "R10-U10-001",
+      "area": "ui",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "title": "Fretboard pane on a laptop screen: the music disappears completely, and the lines under the pane slide out of the window",
+      "problem": "The Fretboard button opens a pane under the music with a row of boxes, the strings and a piano keyboard. For a six-string guitar it needs about 290 units of height. On a 1366 x 768 screen the music has only about 257 units, and about 100 with 125% scaling. The pane always gets its full height, so nothing is left for the music: you see the fretboard, but not one staff, and the status line is pushed out at the bottom. On a full HD laptop at 150% it is the same, and at 125% there is at most a strip of about 80 units, less than one guitar line. The pane shows the notes at the cursor, and a click in it writes a note at the cursor, so here you write without seeing where. Nothing says why the music is gone, and the pane cannot be made smaller. Counted over the folder with the first stringed track: on 1366 x 768 the music is gone in 1,160 of 1,162 songs, and on full HD at 150% in all of them.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:85 (the music is the only row that gives way, height *, with no smallest height) and :499 (the panes, the track strip and the status line stand together in the Auto row below it, so they always take their full height). FretboardPanel at :501 holds the row of boxes, FretboardView (:541) and PianoView (:546) one under the other. src/GuitarProWizard.App/FretboardControl.cs: RowHeight 22 for each string plus NumberRowHeight 18; PianoControl.cs: KeyboardHeight 72; neither looks at the height it is offered. Sum for six strings: margin 8, padding 16, boxes 38, strings 150, keyboard 80 = 292, and about 21 more with a scale. The app's own pictures agree: in release/images/screenshot-11-fretboard.png the pane reaches from y 640 to 945 (with a scale), and on that 1920 x 1080 window one staff and the top line of its tab are left. In release/images/guide-2.10.0-editor.png (1366 x 768, no taskbar) the music area is about 305 high without the pane; the taskbar takes 48 of it. src/GuitarProWizard.App/EditorView.xaml.cs ApplyMusicView and src/GuitarProWizard.Core/Layout/WindowLayout.cs have no rule for this. No test and no line of the guide (docs/manual/guide.md:353) names it. R1-C14-002 is about the split view only, and its task (SS-QB-C14-B02) is checked 'with the Fretboard hidden'. With the piano roll in place of the score the roll loses the same height.",
+      "how_to_see": "Open Symphony X - Eve Of Seduction (ver 2).gp5 in a maximized window on a 1366 x 768 screen (or full HD at 150%) and press Ctrl+F6. The overview is followed directly by the fretboard; there is no music between them, and the status line at the bottom is missing.",
+      "root_cause": "The panes were given fixed heights in an Auto row and only the music gives way. No smallest height for the music and no short form of the pane exists for low windows.",
+      "fix": "In WindowLayout (Core) add a smallest height for the music (about 90 units, the same number as in the task of R1-C14-002) and a function that says for a given free height and number of strings what the pane shows: everything; else without the piano keyboard; else also with string rows of 16 in place of 22 units; and the height the pane may take at most. EditorView gives the music row that smallest height and puts the content of FretboardPanel below its row of boxes into a ScrollViewer with that greatest height. When even that does not fit (1366 x 768 at 125%), hide the overview strip while the pane is open. Ask again when the window, the track or the panes change. Tests in WindowLayoutTests: 6 and 7 strings at window heights 566, 672, 720 and 1032: the music keeps its smallest height, and at 1032 the pane is as it is today. Build it with R1-C14-002, which changes the same rows, and add one sentence to the guide.",
+      "open_task": null,
+      "question": {
+        "text": "What gives way when the fretboard pane does not fit under the music on a laptop screen?",
+        "options": [
+          "The piano keyboard first, then narrower string rows, then the pane scrolls",
+          "The pane floats over the music, as Details does",
+          "The pane is refused with a sentence that says the window is too low"
+        ],
+        "chosen": "The piano keyboard first, then narrower string rows, then the pane scrolls",
+        "why": "The fretboard and the music stay visible together, which is the purpose of the pane; a floating pane would cover the very notes it explains.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R10-U10-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "While the next song is being read, the old song plays on, and neither the mouse nor the Pause key can stop it",
+      "problem": "A song plays and you open another one. Until the new song has been read, the old one goes on sounding. A veil with 'Opening…' lies over the Editor and takes every click, also those on Pause and Stop, and Space does nothing. With a big song on a slow PC this is a moment; with a song that OneDrive must first fetch from the internet it lasts as long as the download. The only way to silence is to go to another page such as Start.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs OpenPath (:1156) sets IsOpening and starts the reading without touching the sound; only Show (:1408, StopSound) ends it, after the reading. src/GuitarProWizard.App/EditorView.xaml:744-745 (OpeningCover, ZIndex 10, all six rows of columns 1 and 2, so also the play row) takes the clicks. src/GuitarProWizard.App/EditorView.xaml.cs OnEditorKeyDown (:1274, a preview handler) marks every key as handled while IsOpening unless the keyboard is in the files panel; there RunWindowKey leaves the keys to the song list and the search box. The app has the opposite rule for the other case: PauseWhenHidden (EditorViewModel.cs:2288) pauses 'so nothing plays that the user cannot stop'. The cover came with commit 2b9425af to protect the old song from changes; the sound is not mentioned there. R5-F10-002 and R5-F10-003 are about saving and renaming in this moment, not about the sound.",
+      "how_to_see": "Play Symphony X - Eve Of Seduction (ver 2).gp5, open a song that is only in the cloud (or any big song on a slow PC) with Open song…, and press Space or click Pause while 'Opening…' is shown: the music goes on.",
+      "root_cause": "The cover locks the whole Editor while a song is read, but the sound is stopped only when the new song is shown.",
+      "fix": "In EditorViewModel.OpenPath, after ConfirmLeave said yes and before IsOpening is set, pause the song as PauseWhenHidden does (give that method a name that fits both uses). If the new song cannot be read, the old one is still there with its cursor where the sound stopped, and Play goes on from it. Check it once in the running app; the order (question, pause, reading) can be tested where the opening rules get their Core class (R1-C16-004).",
+      "open_task": null
+    }
+  ]
+}

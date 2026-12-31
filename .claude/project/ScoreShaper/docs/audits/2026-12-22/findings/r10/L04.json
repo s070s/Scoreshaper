@@ -1,0 +1,124 @@
+{
+  "id": "L04",
+  "round": "r10",
+  "checked": [
+    "Songs: all 1,162, read with the shared song reader; own copies of the rules in rules10/bar-tools.mjs, 18 worked cases right in check-bars.mjs. The counts follow the songs as the files hold them, without the repairs the app makes when it opens a song.",
+    "Insert one bar at every place: 196,772 places. Refused 83,763: a tie that really crosses the place 47,360, a tie that does not cross it 36,386 (R2-B03-002), a pickup bar 17. Broken laws: in 900 songs a bar before bar 1 drops the song to 120 (R1-C06-002), swing missing on the new bar 347 places in 8 songs (R1-C06-014), an ending cut in two 5 (R5-U04-003).",
+    "Delete one bar: 195,610 places. Refused 111,431: a tie that crosses 73,235, one that does not 38,059, a repeat 137. Broken laws: tempo falls to 120 in 668 songs and later bars play another tempo at 1,013 places in 329 songs (R1-C06-002), the start or the end of a repeat goes and other bars play 1,225 times (R6-G17-001), an ending without its repeat 24 (R1-C06-012), a slide that keeps the deleted note 2,037 (R3-D01-002).",
+    "Clear bar: 1,315,903 bars of tracks. Cursor only: 210,187 already empty, 1,683 refused because of a neighbour bar with an old fault (R7-H11-002). With Select bar first: refused on 790,870 bars in 862 songs because of an unused voice (R2-B05-001).",
+    "Copy a bar and paste it on the next bar: 1,105,716 places. Refused: a tied note under the paste 211,379 (R2-U04-002), bar full 26,636 (26,187 of them a longer bar into a shorter one), no such voice there 10,528 (R1-C09-004, R6-U09-001). Paste on the next track: 744,702 places between like tracks; refused 129,429 for ties, 82,320 for a missing voice; 1,824 pastes of bar 1 bring the sound of the other track along (R2-B11-001). Held notes inside the copied bar are struck again on 93,189 bars (R2-U04-001). Into another song only the same rules were read, the time signatures of two songs were not paired.",
+    "Duplicate section: 9,468 sections. Refused: a tie into its first bar 3,339, a tie in the bar after it 1,510 (R2-B03-002), a name too long 2. 4,617 go through; 328 of them have repeat signs, in 20 of these the repeat is cut by the section (R10-L04-005). Names: R10-L04-004.",
+    "Join bars, every two and every four bars next to each other: 194,448 and 192,124 places. Refused most often for a section name (7,010), another time signature (13,040), more than 16 beats (2,965), repeats and endings (2,635), another key (400); bar full 1,882, nearly all because of a grace note at the start (R2-B03-001) or an old fault (R7-H11-002). Notes at another time 310 (R2-B03-012). Bars that rest for a whole bar: R10-L04-003.",
+    "Split bar before every beat of one track in every third bar: 311,092 places. Goes through 109,483; refused: a note of some track passes the place 127,111, a tie that does not cross the new line or lies in the next bar 50,654 (R2-B03-002), inside a tuplet 17,895, a rest that cannot be cut 2,623 (R9-K01-005 is a part of it), an old fault of this or a neighbour bar 3,181 (R7-H11-002).",
+    "Arrange into bars on every third bar: 375,037 voices. Refused: a tie out of the bar 49,188, a tuplet 21,427, a grace note 2,709. Time signature on bar 1 of every song: the notes stay in 639 songs, some tracks move and others stay in 300, nothing moves in 184, all move in 39 (R4-U08-001, R7-H11-001).",
+    "Repeat selected, one bar of every fifteenth: 75,853 places; goes through 28,888; refused for a tuplet 20,524, a grace note 2,075, a tie 2,683, an empty bar later in the song 21,683 (R7-H11-003, R4-E08-003).",
+    "Pickup of one, two and three beats on every song with a full first bar: a note that would fit is cut off in 7, 8 and 5 songs (R9-K01-004). Key signature: no refusal can come from a song's own notes; only 3 songs have staves with a key of their own.",
+    "Repeats, endings and jumps: 296 songs have repeats, 51 open with a faulty one (R7-H11-005), 3 with a jump that cannot be played. A new repeat over four bars was tried at 47,085 places in both orders (R10-L04-001), None on all 1,198 repeat starts and 1,193 repeat ends (R10-L04-002).",
+    "Section names: 778 songs have names, 41 have letters. Renumber markers works in the 41 and says rightly in the others that no bar has a letter."
+  ],
+  "already_known": [
+    "R1-C06-002", "R1-C06-005", "R1-C06-011", "R1-C06-012", "R1-C06-014", "R1-C06-018", "R1-C06-019", "R1-C09-004", "R2-B03-001", "R2-B03-002", "R2-B03-010", "R2-B03-012", "R2-B05-001", "R2-B05-002",
+    "R2-B11-001", "R2-B14-002", "R2-B14-006", "R2-U04-001", "R2-U04-002", "R2-U04-003", "R3-D01-002", "R4-E08-003", "R4-U08-001", "R5-F06-003", "R5-U04-003", "R5-U05-004", "R6-G12-001", "R6-G17-001",
+    "R6-U09-001", "R7-H11-001", "R7-H11-002", "R7-H11-003", "R7-H11-005", "R7-VH11-001", "R7-H20-002", "R9-K01-004", "R9-K01-005", "R9-K13-003", "R9-U04-001", "R9-VU04-001"
+  ],
+  "not_checked": [
+    "Nothing was run in the app or in alphaTab: all counts come from copies of the rules; the findings were then followed in the C#.",
+    "Delete, Clear and Copy ran on one bar at a time; ranges of several bars and copies of several tracks at once were only read in the code.",
+    "Undo and Redo of the bar tools were read, not counted: the copies of the rules do not change the song.",
+    "Paste from one song into another was not counted over pairs of songs.",
+    "The bars and staves marked 'repeat the previous bar', the sustain pedals and the page setup are not in the shared song reader."
+  ],
+  "findings": [
+    {
+      "id": "R10-L04-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A new repeat made with 'Starts here' and then 'Ends here' plays the first bar twice in every round",
+      "problem": "To repeat bars 5 to 8 you go to bar 5, choose Repeat 'Starts here', go to bar 8 and choose 'Ends here'. When no repeat end follows later in the song, ScoreShaper gives bar 5 a repeat end of its own as well, so that no start stands without an end. 'Ends here' on bar 8 is meant to move that end on, but it only adds a second one. The song then plays 5, 5, 6, 7, 8 and all of that once more, in place of 5, 6, 7, 8 twice. Play, the MIDI and sound files and the saved Guitar Pro song all have the wrong order, and no message says so. This is the only way to write a repeat in the Editor, and start before end is the natural order. In the 1,162 real songs I tried it on 47,085 stretches of four bars that lie in no repeat: 41,959 come out wrong, in 1,087 songs. The other way round, the end first and then the start, comes out right nearly always.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:474 (SetRepeat): 'Starts here' on a bar with no repeat end after it sets wantsEnd (:484-485) and runs RepeatCommand.End(Bar, 2) and RepeatCommand.Start(Bar, true) (:501, :506). 'Ends here' on a later bar runs only RepeatCommand.End for that later bar (:501); no line looks at the bar where the repeat starts. The comment at :470-473 promises: '\"Ends here\" on a later bar moves it on'. The check lets it pass: src/GuitarProWizard.Core/Editing/BarCommands.cs:869 (RepeatSnapshot.Finish) asks only for a start without an end and for endings. alphaTab (Score._addMasterBarToRepeatGroups) puts both ends into one group with bar 5 as its start, and MidiPlaybackController plays the first end, goes on to the second and starts the first one again (Iterations set back to 0): 5 5 6 7 8 5 5 6 7 8. Callers: src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:191 (Set), which the Repeat… lines of the menu bar and of the right-click menu open too (src/GuitarProWizard.Core/Editing/EditorMenu.cs:240). tests/GuitarProWizard.Tests/Editing/EditorSidePanelTests.cs:278 (Repeat_StartWithNoEndAfterIt_AddsTheEndInTheSameStep) tests only the first step. R5-U04-002 adds a number of plays to this box and does not touch this.",
+      "how_to_see": "Open any song without repeats. Cursor in bar 5, Bar menu, Repeat…, choose Starts here: the box shows 'Starts and ends here'. Go to bar 8, choose Ends here. Bar 5 still has both signs, and Play from bar 5 plays bar 5 twice before bar 6.",
+      "root_cause": "The first step writes a stand-in end on the start bar, but the second step never takes it away: the promise stands only in a comment.",
+      "fix": "In EditorSidePanel.SetRepeat, for 'Ends here' on a bar without a repeat end: look back for the nearest bar with a repeat sign. When it carries the start and the end on the same bar and has no ending, move the end in the same undo step: first RepeatCommand.End on the new bar with the play count of the old end, then RepeatCommand.End(start bar, 0). Say: 'The repeat now goes from bar 5 to bar 8.' (the message needs R2-U04-003, else the panel drops it). Correct the sentence in docs/manual/guide.md:568-569: 'Starts here repeats that bar alone until you choose Ends here on a later bar.' Tests in EditorSidePanelTests: Starts here on bar 1, Ends here on bar 3 gives one start and one end, and Undo gives the one-bar repeat back, a second Undo the first file; the same behind an earlier repeat; a one-bar repeat that plays three times keeps the 3; a repeat of bars 1 to 2 followed by Ends here on bar 4 is left as it is; end first, then start stays as today. Build it with R5-U04-002, which changes the same method.",
+      "open_task": null,
+      "question": {
+        "text": "What should 'Ends here' do when the bar before it that starts the repeat also ends it?",
+        "options": ["Move the end to the new bar, so the repeat gets longer, and say so", "Leave the one-bar repeat and add a second end, as today"],
+        "chosen": "Move the end to the new bar, so the repeat gets longer, and say so",
+        "why": "It is what the code's own comment promises, and what everybody means who marks the start first. A bar that plays twice inside a longer repeat is very rare and can still be made by setting its end again.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R10-L04-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Taking a repeat off: None on its first bar lets the song repeat from bar 1, and None on its last bar is refused with a sentence that does not help",
+      "problem": "You want to take the repeat of bars 9 to 16 off. In bar 9 you choose Repeat 'None'. The start sign goes, the end in bar 16 stays, and the song now goes back to bar 1 or to an earlier repeat start: more bars are played twice than before, and nothing says so. In bar 16 you choose 'None': when no later repeat follows, it is refused with 'A repeat start has no end.', which does not say that you have to go to bar 9 first. When a later repeat follows, the end goes and a lonely start sign stays without a word. In the 296 real songs with repeats, None on the first bar makes the song play more bars than before for 1,056 of 1,198 repeat starts (270 songs), and None on the last bar is refused with that sentence in 260 songs.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:474 (SetRepeat) changes only the signs of the cursor's bar: :491 takes the start, :496 the end. For the start src/GuitarProWizard.Core/Editing/BarCommands.cs:869 (RepeatSnapshot.Finish) finds nothing, because src/GuitarProWizard.Core/Validation/OutputValidator.cs:161 (CheckRepeatSigns) knows only a start without an end. For the end CheckRepeatSigns gives 'A repeat start has no end.' (:177) as it stands, and only when no later repeat end closes the open start. Worked through for 'Annihilator - I Am In Command (ver 2 by jaul1987).gp5': the repeat runs from bar 50 to bar 70; after None on bar 50 the song goes from bar 70 back to bar 1. alphaTab opens the group at bar 1 when no start sign came before (Score._addMasterBarToRepeatGroups). Callers: src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:191 (Set). R6-G17-001 describes the same lonely end after Delete bars, New part and the MIDI export; its fix does not touch this box or RepeatCommand.",
+      "how_to_see": "Song with a repeat over bars 9 to 16. Cursor in bar 9, Repeat None, Play from bar 1: after bar 16 the song goes back to bar 1. Undo. Cursor in bar 16, Repeat None: refused with 'A repeat start has no end.'",
+      "root_cause": "The Repeat box treats the two signs of a repeat as two separate things and never looks for the partner of the sign it takes away.",
+      "fix": "In EditorSidePanel.SetRepeat, for 'None': find the partner of the sign with the stack rule of R6-G17-001 (one shared helper) and take both signs off in one undo step. Message: 'The repeat of bars 9 to 16 is off.' (needs R2-U04-003). A sign without a partner goes alone. An end in a repeat with several ends goes alone while another end of the same start stays. When the repeat has endings, refuse with: 'The repeat of bars 9 to 16 has endings: take them off first (Bar menu, Ending).' Tests in EditorSidePanelTests: None on the first and on the last bar both give the song without a repeat, also with an earlier and a later repeat; the inner one of two nested repeats; a song opened with only an end sign; a repeat with a first and a second ending; one Undo gives the same bytes. Build it with R6-G17-001 and R10-L04-001.",
+      "open_task": null,
+      "question": {
+        "text": "What should Repeat 'None' do on the first or last bar of a repeat?",
+        "options": ["Take the whole repeat off, both signs, in one step", "Take only this bar's sign off and say what the song plays now"],
+        "chosen": "Take the whole repeat off, both signs, in one step",
+        "why": "Nobody wants half a repeat. To move a start you can set the new start first and then choose None on the old bar, whose sign has no partner any more.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R10-L04-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Join bars counts the rest of a silent bar as four beats: it says that the bar is full in 3/4, and leaves the bar too short in longer time signatures",
+      "problem": "A bar in which an instrument rests is often written with one whole-bar rest, which fills any bar, short or long. When two such bars are joined, the sign stands beside other notes or rests and then means exactly four beats. In 3/4, 2/4 or 6/8 the joined bar becomes too long, and Join bars is refused with 'Bar 144 is full: shorten a note first.', although all bars are right and there is no note to shorten. In bars longer than four beats nothing is refused, but the bar of this instrument then ends too early, and a note that follows the rest would come too early. Few songs are written like this: 8 of the real songs are refused, at 75 places, and one gets bars that are too short, at 46 places. Songs from MusicXML files will join them when the planned repair of R5-F03-001 leaves these rests as one whole rest.",
+      "proof": "src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:256 (JoinBarsCommand.JoinStaff) puts the beats of the bars one after the other as they are. alphaTab Beat.cs:140 (IsFullBarRest): a whole rest that is the only beat of its voice lasts as long as the bar; Beat.cs:640 (_calculateDuration) gives it 3840 ticks as soon as it has a neighbour. 'Nightwish-Ghost Love Score.gp5', bars 144 and 145 in 3/4: Choir has a whole rest in both, 3840 + 3840 = 7680 ticks in a bar of 5760, so src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:162-167 (Apply) refuses. 'Aborted-The Necrotic Manifesto-10-17-2024.gp', bars 39 and 40 in 4/2: the track Solo has a whole rest in both, 7680 ticks in a joined bar of 15360, so half of the bar is missing in this track; src/GuitarProWizard.Core/Editing/BarRules.cs:213 (CheckLength) refuses only bars that are too long. Many files write a dotted whole or dotted half rest instead, and those join rightly. Caller: src/GuitarProWizard.Core/Editing/BarTools.cs:13 (JoinRun). R2-B03-012 fills the missing time of bars that are too short; a whole-bar rest is as long as its bar until it is joined, so that repair does not see it. No test in tests/GuitarProWizard.Tests/Editing joins such a rest in another time signature than 4/4.",
+      "how_to_see": "Open 'Nightwish-Ghost Love Score.gp5', select bars 144 and 145, Tools, Bars and repeats, Join bars: 'Bar 144 is full: shorten a note first.'",
+      "root_cause": "The whole rest means 'the whole bar' only as long as it is alone, and Join bars does not write its real length when it gets neighbours.",
+      "fix": "In JoinStaff, together with R2-B03-012: a part whose only beat is a full-bar rest (Beat.IsFullBarRest) and whose bar is not 3840 ticks long gives rests of the bar's length (BeatChunker.RestPieces), as an unused voice gives EmptySpace; the first rest keeps the text, chord name, lyrics and automations of the old one. Tests in BarToolsJoinSplitTests: two 3/4 bars with a whole-bar rest in both, in the first and in the second; 4/2 and 6/4 with notes after the rest, which keep their place; a text on the rest stays; Undo gives the same bytes; 4/4 as today.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L04-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Duplicate section gives the copy a name that another section already has",
+      "problem": "Duplicate section adds ' 2' to the name of the copy, so that every section has a name of its own. It does not look whether 'Verse 2' is there already. Duplicate 'Verse' twice and the song has 'Verse', 'Verse 2' and 'Verse 2'. In real songs it already happens at the first copy for 79 sections in 54 songs, for example a 'Verse' in a song that has a 'Verse 2' further on. Go to then always finds only the first of the two, and the names of the cut parts no longer tell them apart. The letter of the copy is looked for correctly.",
+      "proof": "src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:45 (DuplicateSectionCommand.Apply) builds the marker: the letter with SectionLetters.NextFree(score), the name always as marker.Name + NameAddition, which is the fixed ' 2' of :12. The decision E2-0271 in docs/questionnaire/2026-12-plan/DECISIONS.md of the handoffs folder is: \"Appends ' 2' to the text and takes the next free letter. Keeps names unique.\" Caller: SectionDuplicateTool.DuplicateRun in the same file. tests/GuitarProWizard.Tests/Editing/Stage2/DuplicateSectionTests.cs has no song in which the name is taken. R6-U09-005 is about Go to and equal names in opened songs.",
+      "how_to_see": "Song with a section 'Verse'. Cursor in it, Bar menu, Duplicate section, twice. The overview strip shows 'Verse 2' two times.",
+      "root_cause": "The addition is a fixed text, while the letter beside it looks for a free place.",
+      "fix": "In DuplicateSectionCommand.Apply take the first free number from 2 on: name + ' 2', and when a section of the song has this name (without regard to capitals) ' 3', ' 4' and on. The length check uses the text that is really added. Guide docs/manual/guide.md:621: 'the name with \" 2\" added, or the next free number'. Tests in DuplicateSectionTests: Verse duplicated twice gives Verse 2 and Verse 3; a song that has Verse and verse 2 gives Verse 3; Undo and Redo give the same names.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L04-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Duplicate section of a verse or chorus that holds only one end of a repeat changes how often the other sections play",
+      "problem": "In some songs a repeat starts in one section and ends in the next, for example it starts at the verse and ends after the chorus. Duplicate section copies the one sign that stands in the section. Copy the chorus, and the song has two repeat ends for one start: verse, chorus, verse, chorus, copy, and then everything once more. Copy the verse, and the start stands there twice, so the first verse is no longer repeated. The sheet shows a sign without a partner, and nothing says so. Of 328 sections with repeat signs in the real songs that can be duplicated, 20 in 10 songs are like this.",
+      "proof": "src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:107-109 (CopyMasterBar) copies IsRepeatStart, RepeatCount and AlternateEndings of every bar, whether the partner is in the section or not, and Apply does not check the repeats afterwards. 'Annihilator - I Am In Command (ver 2 by jaul1987).gp5': the repeat starts at bar 50 (section 'Verse I, II') and ends at bar 70 in the section 'Chorus', bars 58 to 72. After duplicating 'Chorus' the copied end belongs to the same start (alphaTab Score._addMasterBarToRepeatGroups), and the verse plays four times in place of two. After duplicating the verse, the verse plays once and only the copy is repeated. docs/manual/guide.md:620-621 says 'with its time signatures, keys, tempos and repeat signs', which is right for a repeat that lies wholly in the section. Caller: SectionDuplicateTool.DuplicateRun in the same file. R5-F06-003, R1-C06-019 and R6-G16-002 are about pickup, fermatas, tempo and sound of the copy, not about its repeats.",
+      "how_to_see": "Open 'Annihilator - I Am In Command (ver 2 by jaul1987).gp5', cursor in bar 58, Bar menu, Duplicate section, Play from bar 50: after the copy the music goes back to the verse.",
+      "root_cause": "The copy takes repeat signs bar by bar and does not ask whether both ends of the repeat are in the section.",
+      "fix": "Before copying find the partner of every repeat sign of the section with the shared stack rule of R6-G17-001. A start whose end lies after the section, an end whose start lies before it, and the endings of such a repeat are not copied, and a copied end sign moves nothing in the original: with an end in the original's last bar the copy then stands behind the repeat and plays once. Message: 'The repeat that goes past this section was not copied.' Correct the sentence in the guide. Tests in DuplicateSectionTests: verse with the start and chorus with the end, each duplicated: the order of all other bars stays; a repeat wholly inside the section is copied as today, also with a first and a second ending; Undo gives the same bytes.",
+      "open_task": null,
+      "question": {
+        "text": "What should happen to a repeat that is only half in the section you duplicate?",
+        "options": ["The copy gets no repeat sign for it, and a message says so", "The tool refuses and asks you to take the repeat off first"],
+        "chosen": "The copy gets no repeat sign for it, and a message says so",
+        "why": "The rest of the song keeps playing in the same order, and the copy is still made.",
+        "owner_question": false
+      }
+    }
+  ]
+}

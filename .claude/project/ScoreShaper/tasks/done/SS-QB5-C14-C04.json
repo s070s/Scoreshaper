@@ -1,0 +1,394 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C14-C04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.8611997846665,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB11-C08-C01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T06:58:46Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "da05f358",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:28:09Z",
+      "updated_at": "2026-12-27T07:25:24Z",
+      "completed_at": "2026-12-27T07:25:24Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "da05f358"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: Cancel in a tool window can take away or shift your loop and show hidden tracks again; Bend and whammy graph: a right-click whil…",
+    "objective": "R5-F11-002: Let ToolTrial keep screen.Loop and the shown tracks (as Track objects) when it is made and put them back in TakeBack after Withdraw, so every new setting starts from them too: screen.SetLoop(loop) and SetTracks with the numbers of the kept tracks. The roll's time selection needs the same, through a small get and set on IRollViewHost. In EditorViewModel.RefreshTrackChoices keep the shown tracks that the screen already has when the change came from a trial or its taking back, instead of showing all; the simplest is a flag on the screen that ToolTrial sets while it works, and after the taking back the ticks are filled from screen.ShownTracks. The Kit map window changes neither bars nor tracks and needs nothing. Tests in ToolTrialTests: a loop, Repeat selected that adds a bar, Cancel, the loop is the same, with and without a RollSync; loop bars 1 to 4, delete bar 1 shown and cancelled, the loop is bars 1 to 4; two of three tracks shown, Merge shown and cancelled, ShownTracks is the same. R5-F17-004: In BendGraphEditor.Delete set Grabbed to -1 when a point was removed, so the drag ends there; the control can then release the mouse. Test: grab the middle point, delete it, drag: the curve stays start and end with their old heights, and Grabbed is -1. R5-F19-001: Keep a remainder for the Stamp wheel, as OnMusicWheel does: add up the deltas, step once for each full 120, keep the rest, and start again at 0 when the tool, Shift or Ctrl changes. Report the wheel as used also when no full notch is reached, so that the roll does not scroll. Save the settings only when the chord changed. Put the adding up in a small Core helper that both wheels use. Tests: four deltas of 30 give one step; one of 120 gives one; 60 and then -60 give none. R5-U09-007: Handle KeyUp of the splitter for the Up and Down keys with the same function as DragCompleted, and say 'Drag, or use Up and Down' in the tool tip and the guide. Test over the XAML text: a splitter with a DragCompleted handler has a KeyUp handler too.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F11-002, R5-F17-004, R5-F19-001, R5-U09-007)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ToolTrial.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackVoiceTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F11-002 (low, functional): A tool window shows its change a quarter of a second after it opens, and Cancel is meant to leave everything as it was. When the shown change adds or removes bars, the loop set with Loop these bars is gone after Cancel, for example with Repeat selected in a song whose last bars are full. With the piano roll used before, a loop over bars 1 to 4 becomes bars 2 to 4 after you open Delete bars at bar 1 and cancel. When the shown change adds or removes a track (Merge tracks as voices, Split into tracks), all the tracks you had hidden are on screen again, and they also sound again when Mute hidden tracks is on. Fix: Let ToolTrial keep screen.Loop and the shown tracks (as Track objects) when it is made and put them back in TakeBack after Withdraw, so every new setting starts from them too: screen.SetLoop(loop) and SetTracks with the numbers of the kept tracks. The roll's time selection needs the same, through a small get and set on IRollViewHost. In EditorViewModel.RefreshTrackChoices keep the shown tracks that the screen already has when the change came from a trial or its taking back, instead of showing all; the simplest is a flag on the screen that ToolTrial sets while it works, and after the taking back the ticks are filled from screen.ShownTracks. The Kit map window changes neither bars nor tracks and needs nothing. Tests in ToolTrialTests: a loop, Repeat selected that adds a bar, Cancel, the loop is the same, with and without a RollSync; loop bars 1 to 4, delete bar 1 shown and cancelled, the loop is bars 1 to 4; two of three tracks shown, Merge shown and cancelled, ShownTracks is the same."
+      },
+      {
+        "id": "FR-002",
+        "description": "R5-F17-004 (low, functional): In the graph of the Bend and Whammy bar windows the user drags a middle point and presses the right button to call the drag off, as in many programs. The point is deleted, and because the left button is still down, the next movement of the mouse takes hold of the next point of the curve, usually its end. The end height changes without the user having touched it, and OK writes a different bend than intended. The window has no undo for the graph; the curve must be repaired by hand or with a preset. Fix: In BendGraphEditor.Delete set Grabbed to -1 when a point was removed, so the drag ends there; the control can then release the mouse. Test: grab the middle point, delete it, drag: the curve stays start and end with their old heights, and Grabbed is -1."
+      },
+      {
+        "id": "FR-003",
+        "description": "R5-F19-001 (low, functional): With the Stamp tool in the piano roll, the mouse wheel changes the chord, one chord for each notch. A touchpad or a finely stepping wheel sends many small steps for one movement, and each of them changes the chord by a whole step. One short swipe with two fingers runs through many chords, goes round the list and stops at a chance one; the same happens with Shift for the inversion and with Ctrl for the chord family. The settings are also saved again for every tiny step. Fix: Keep a remainder for the Stamp wheel, as OnMusicWheel does: add up the deltas, step once for each full 120, keep the rest, and start again at 0 when the tool, Shift or Ctrl changes. Report the wheel as used also when no full notch is reached, so that the roll does not scroll. Save the settings only when the chord changed. Put the adding up in a small Core helper that both wheels use. Tests: four deltas of 30 give one step; one of 120 gives one; 60 and then -60 give none."
+      },
+      {
+        "id": "FR-004",
+        "description": "R5-U09-007 (low, functional): In the split view the line between the score and the roll can be moved with the mouse, and also with the arrow keys when Tab has reached it. The height made with the mouse is remembered. The height made with the keys is not: after a change to the score alone and back, or after the next start, the old height is there again. The tool tip and the guide speak only of dragging. Fix: Handle KeyUp of the splitter for the Up and Down keys with the same function as DragCompleted, and say 'Drag, or use Up and Down' in the tool tip and the guide. Test over the XAML text: a splitter with a DragCompleted handler has a KeyUp handler too."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F11-002: Let ToolTrial keep screen.Loop and the shown tracks (as Track objects) when it is made and put them back in TakeBack after Withdraw, so every new setting starts from them too: screen.SetLoop(loop) and SetTracks with the numbers of the kept tracks. The roll's time selection needs the same, through a small get and set on IRollViewHost. In EditorViewModel.RefreshTrackChoices keep the shown tracks that the screen already has when the change came from a trial or its taking back, instead of showing all; the simplest is a flag on the screen that ToolTrial sets while it works, and after the taking back the ticks are filled from screen.ShownTracks. The Kit map window changes neither bars nor tracks and needs nothing. Tests in ToolTrialTests: a loop, Repeat selected that adds a bar, Cancel, the loop is the same, with and without a RollSync; loop bars 1 to 4, delete bar 1 shown and cancelled, the loop is bars 1 to 4; two of three tracks shown, Merge shown and cancelled, ShownTracks is the same. R5-F17-004: In BendGraphEditor.Delete set Grabbed to -1 when a point was removed, so the drag ends there; the control can then release the mouse. Test: grab the middle point, delete it, drag: the curve stays start and end with their old heights, and Grabbed is -1. R5-F19-001: Keep a remainder for the Stamp wheel, as OnMusicWheel does: add up the deltas, step once for each full 120, keep the rest, and start again at 0 when the tool, Shift or Ctrl changes. Report the wheel as used also when no full notch is reached, so that the roll does not scroll. Save the settings only when the chord changed. Put the adding up in a small Core helper that both wheels use. Tests: four deltas of 30 give one step; one of 120 gives one; 60 and then -60 give none. R5-U09-007: Handle KeyUp of the splitter for the Up and Down keys with the same function as DragCompleted, and say 'Drag, or use Up and Down' in the tool tip and the guide. Test over the XAML text: a splitter with a DragCompleted handler has a KeyUp handler too."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R5-F19-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R5-F11-002: The shown change remembers only the selection, the cursor and the redo list; the loop, the roll's time selection and the shown tracks are changed by it like by a real edit and are not put back.",
+      "Root cause R5-F17-004: Deleting a point does not tell the running drag that its point is gone.",
+      "Root cause R5-F19-001: ChangeStampByWheel uses only the direction of the wheel step and not its size.",
+      "Root cause R5-U09-007: The height is saved in the event of the mouse drag only.",
+      "Proof R5-F11-002: Loop: src/GuitarProWizard.App/ToolDialog.xaml.cs:337 (ShowChange) runs the tool through src/GuitarProWizard.Core/Editing/ToolTrial.cs:34 (Try). Every edit goes through src/GuitarProWizard.Core/Editing/EditorScreen.cs:679 (RunSynced). While the piano roll was never shown RollSync is null and :635-641 (RunDroppingLoopOnNewBars) clears the loop as soon as the number of bars differs; src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs:43-46 adds bars when the music does not fit. Cancel calls src/GuitarProWizard.Core/Editing/ToolTrial.cs:88-98 (TakeBack): the step is withdrawn and the selection is put back, but nothing puts the loop back. With the roll's keeper the loop is mapped twice by src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:451 (KeepTimeRange): in 4/4, loop 0 to 4 bars, bar 1 deleted gives 0 to 3 (:482-493), and the bar put back at the front pushes the start to bar 2 (:470-474), so the loop is bars 2 to 4. The time selection on the ruler goes the same way (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:210). A loop that lies wholly in the deleted bars is gone. Hidden tracks: the shown change and the taking back both draw the window (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:97), which reaches :1847 (RefreshTrackChoices); the number of tracks differs from the list, so :1873 shows all tracks, although src/GuitarProWizard.Core/Editing/EditorScreen.cs:292 (KeepShownTracksWithTheirTracks) had kept the right ones. Merge tracks as voices opens with two valid track numbers (src/GuitarProWizard.Core/Editing/TrackVoiceTools.cs:34-39), so its change is shown at once. Mute hidden tracks reads the shown tracks at src/GuitarProWizard.Core/Editing/EditorTransport.cs:148. The guide (docs/manual/guide.md:1215) says only that bars really inserted or deleted end the loop, and docs/manual/guide.md:745-746 says that Cancel puts the music back as it was. Known R2-B02-004 covers the parts that lose their tracks, not the view or the loop.",
+      "Proof R5-F17-004: src/GuitarProWizard.App/BendGraphControl.cs:140-146 (OnMouseRightButtonDown) calls editor.Delete without looking whether a drag runs; the mouse stays captured, so :122-130 (OnMouseMove) goes on calling Drag. src/GuitarProWizard.Core/Editing/BendGraph.cs:293-302 (BendGraphEditor.Delete) removes the point but leaves Grabbed as it is, and :282-288 (Drag) moves the point that now has this number. With the points start, middle, end and the middle one (1) grabbed, number 1 is the end after the deletion; :118-119 (BendGraph.Move) keeps its place but gives it the height of the mouse. SetCurve does reset Grabbed (:317), Delete does not. tests/GuitarProWizard.Tests/Editing/BendGraphEditorTests.cs:82-86 deletes only when nothing is grabbed. R4-E15-001 is the same habit of users in the piano roll; its fix is in other code.",
+      "Proof R5-F19-001: src/GuitarProWizard.App/PianoRollView.xaml.cs:292 (OnSurfaceWheel) passes the raw delta on; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:345 (Wheel) gives it to the Stamp first. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Placing.cs:53 (ChangeStampByWheel) lets every delta except 0 through, :59 makes it a full step whatever its size (delta > 0 ? -1 : 1), and :64 calls saveSettings() each time. Worked example: four events of 30, which together are one notch of 120, change the chord four times and save four times. The rest of the same roll divides by the notch (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:350), and the score adds the small steps up, with the comment 'a touchpad sends small steps, which add up' (src/GuitarProWizard.App/EditorView.xaml.cs:848-858, OnMusicWheel). docs/manual/guide.md:1758-1759 says that the wheel steps through the chords, and docs/manual/guide.md:1636 names the two-finger swipe as a way to use the roll.",
+      "Proof R5-U09-007: src/GuitarProWizard.App/EditorView.xaml:476 (RollSplitter) is a normal GridSplitter, which takes the keyboard and moves with the arrow keys, but it saves only through DragCompleted: src/GuitarProWizard.App/EditorView.xaml.cs:217 (OnRollSplitterDragCompleted) is the only place that writes RollSplitShare. A move by key raises no DragCompleted in WPF. src/GuitarProWizard.App/EditorView.xaml.cs:186 (ApplyMusicView), called when the view changes (line 174), sets both rows again from the saved share. The text: src/GuitarProWizard.App/EditorView.xaml:478 and docs/manual/guide.md:1616.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Other findings named here: R2-B02-004 = task SS-QB-C09-B08 (Undo of Merge tracks as voices does not put the tracks back into their parts, and a part that became empty stays deleted); R4-E15-001 = task SS-QB-C13-B16 (A right-click does not cancel a drag of the selection box, the repeat button, the ruler or the velocity lane; it leaves the piano roll stuck in erasing); R6-G06-001 = task SS-QB6-C14-B01 (A change shown by a tool window moves the cursor: after Cancel you type in another bar, and the Section window can take away the marker of a bar you only tried); R11-U06-002 = task SS-QB11-C08-C01 (Duplicate track, Add track, Delete track and their Undo bring all hidden tracks back on the screen, and with 'Mute hidden tracks' they sound again).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-F11-002: Two corrections from R6-G06-001. The root cause says that the shown change remembers the cursor; it remembers only the selection and the redo list, and the cursor comes back only when the shown change touches the cursor's own bar. The fix says that the Kit map window needs nothing; that is right for the loop and the tracks, but its cursor must be put back too (KitMapWindowState.TakeBack), which R6-G06-001 does. R6-G06-001 comes right after this task and changes the same method: ToolTrial keeps screen.Cursor.Place when it is made, and TakeBack restores it at its end.",
+      "R5-F11-002: Build it after R11-U06-002. The flag in RefreshTrackChoices is then not needed any more, because the window only reads the shown tracks from the screen. ToolTrial still has to remember the shown tracks when the trial starts, as tracks and not as numbers, and put them back when the trial is taken back: a track that comes back by Undo counts as new and would be shown although it was hidden. Test: five tracks, 2 and 5 shown, a trial that takes a hidden track away and Cancel: 2 and 5 are shown.",
+      "R5-U09-007: Do not build the KeyUp handler and do not write that Up and Down can be used. Set Focusable to False on RollSplitter in EditorView.xaml instead: a press on the line then leaves the keyboard in the score or the roll (R13-P16-002), and the arrow keys never reach the line, so it cannot jump back. The tool tip and the guide go on naming only dragging. Test over the XAML text: RollSplitter has Focusable False, and every other GridSplitter that is added later has it too or has a KeyUp handler."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R5-F11-002 no longer happens. How to see it: 1) Open a song and do not show the piano roll. Select a bar, choose Play, Loop these bars. Select the last full bar, open Repeat selected, wait a second, press Cancel: the band over the bar numbers is gone. 2) A song with three tracks: hide the third in Tracks, open Merge tracks as voices, wait until the change shows, Cancel: the third track is back on screen. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R5-F17-004 no longer happens. How to see it: Editor, Bend, preset 'Bend and release': hold the left button on the middle point, press the right button, move the mouse up and down with the left button still held: the right end of the curve follows. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R5-F19-001 no longer happens. How to see it: On a laptop with a touchpad open a guitar song, show the piano roll, choose the Stamp tool, put the mouse over the grid and swipe slowly with two fingers. The chord name runs through many chords instead of going one further. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R5-U09-007 no longer happens. How to see it: Show the split view, press Tab until the line between score and roll has the keyboard, press Up several times, then show the score alone and the split view again: the roll has its old height. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolTrialTests|FullyQualifiedName~BendGraphEditorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

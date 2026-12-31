@@ -1,0 +1,136 @@
+{
+  "id": "L21",
+  "round": "r10",
+  "checked": [
+    "All 97 planned repairs of the low findings of sheets and exports, settings and texts (node fixes.mjs L21, numbers 1 to 97) were read, each against the code of today (d56aaf70) and, where it names alphaTab, against the decompiled alphaTab 1.8.4",
+    "9 of the 97 need a correction: R1-C02-016, R1-C04-013, R1-C04-014, R1-C04-015, R1-C15-004 (together with R5-F16-001), R5-F03-007, R5-F14-006, R7-U04-004, R9-K10-003",
+    "Compared among themselves, because they change the same method or the same text: R1-C04-015 with R3-D18-003 and R1-C04-002 (TextTabWriter); R1-C04-013 with R9-U10-002, R5-U02-002 and R4-U02-002 (names and dates of drag files); R1-C15-004 with R3-D07-004, R5-F16-001, R5-F14-006 and R9-K10-009 (SettingsStore); R5-F03-007 with R1-C04-010 and R1-VC04-001 (MidiJoiner); R8-U03-003 with R7-H08-004 (tempo marks on sheets); R7-H15-008 with R1-U07-004; R7-H15-007 with R7-U01-001; R9-K11-004 with R1-C04-006; R9-K12-003 with R3-D07-001; R9-U01-003 with R2-U09-004; R1-C04-016 with R1-C15-009 (two wordings for the same sentence of the guide, both true)"
+  ],
+  "already_known": ["R3-D18-003", "R1-C04-002", "R1-C04-010", "R1-VC04-001", "R4-U02-002", "R3-D07-004", "R5-F16-001", "R2-B14-005", "R1-U07-004"],
+  "not_checked": [
+    "Nothing was run: every repair was worked through by reading. What needs ears or eyes stays open, for example how the swung grace notes of R7-H15-009 and the held notes of R7-H15-007 sound",
+    "How music programs treat a second track with tempos (R10-L21-006) was not tried in one; that the tempos belong in the first track is the rule of the MIDI file format",
+    "R7-H14-011: the meaning of the last byte of a chord in .gp4 and .gp5 files was taken from the known finding and not looked at in files again",
+    "R9-K10-007: only the plan was judged against SoundBankFile and the text of the finding; the reading code of the sound library was not followed again",
+    "The counts of songs in the known findings were taken as they are"
+  ],
+  "findings": [
+    {
+      "id": "R10-L21-001",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-C02-016 (Demo and songs with the same music) would put a wrong sentence into the guide: with the settings as they come, such songs do use up the 10",
+      "problem": "The guide says today that songs with the same music as another song count among the 10 songs of the Demo. The repair moves them to the songs that do not count. That is true only when 'Skip same music' is on, and it is off unless the user turns it on. With it off, the second song is saved like every other one, is only marked, and counts. So a right sentence would become a wrong one for most Demo users.",
+      "proof": "1) src/GuitarProWizard.Core/Settings/WizardSettings.cs:272 (SkipSameMusic) has no starting value, so it is false. 2) src/GuitarProWizard.Core/Batch/SongProcessor.cs:316 asks for a twin only through sameMusic, which is given only with the setting on (comment at src/GuitarProWizard.Core/Batch/SongProcessor.cs:39); with it off the song is saved and gets the status Success. 3) src/GuitarProWizard.Core/Batch/LibraryChecks.cs:132 (MarkSameMusic) then writes the name of the twin into SameMusicAs and skips the song only when the setting is on (line 133). 4) src/GuitarProWizard.Core/Batch/BatchProcessor.cs (UsesUpTheLimit) counts each song with the status Success. 5) The sentence is at docs/manual/guide.md:2340. Example: 12 songs, song 2 has the music of song 1, setting off: Process saves songs 1 to 10, both twins among them, and leaves out 2.",
+      "how_to_see": "Read the task of R1-C02-016, then follow a Demo run of 12 songs with two twins and 'Skip same music' off through BatchProcessor.UsesUpTheLimit.",
+      "root_cause": "The known finding looked only at runs with 'Skip same music' switched on.",
+      "fix": "ADD TO SS-QB-C15-C06 (R1-C02-016): 'Do not move the words as they are. Write: Songs that are already in the save folder count among the 10. A song with the same music as another one counts too, because it is saved, unless Skip same music is on: then it is skipped and does not count. Tests: a Demo run of 12 songs with one pair of twins saves 10 songs with both twins among them when the setting is off, and 10 songs without the second twin when it is on.'"
+    },
+    {
+      "id": "R10-L21-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-C04-013 (drag hands over another song's MIDI) would lose its own code again when the save folder lies deep, and would not see names that only the folder shortens",
+      "problem": "The repair adds a short code to the drag file's name when the song's name is longer than 60 characters. After that the name is still fitted to the longest path Windows allows, and this fitting cuts off the end, which is where the code stands. Names of 60 characters or less get no code at all, although a deep folder shortens them too. In both cases two songs share one drag file again and the music of the wrong song is handed over.",
+      "proof": "1) src/GuitarProWizard.Core/Export/DragSelection.cs:111 fits the finished song name with FileNamer.FitFileName. 2) src/GuitarProWizard.Core/Export/FileNamer.cs:127 works out the room: 250 minus the folder, 1 and the ending ('.mid' and '.partial', 12 characters); src/GuitarProWizard.Core/Export/FileNamer.cs:133 and :118 cut the end of the name. 3) src/GuitarProWizard.Core/Export/FileNamer.cs:259 (NeedsShortening) looks only at the 60 characters. Case A: folder of 180 characters, room 57; a name of 60 characters with ' (a1b2c3)' behind it is cut to its first 57 characters, so the code is gone. Case B: folder of 197 characters, room 40; two names of 50 characters that differ only in the last 5 become the same 40 characters, and NeedsShortening says no for both. 4) src/GuitarProWizard.Core/Export/DragSelection.cs:119 then hands over the file that is there. The same cut takes away the '(gp)' that src/GuitarProWizard.Core/Batch/SongProcessor.cs:913 (SongNameOf) adds to tell two file types apart.",
+      "how_to_see": "Follow TryGetWholeSong with the planned code for two songs with a long common beginning in a save folder whose drag folder has a path of 180 characters.",
+      "root_cause": "The plan names the first of two places that shorten the name; the second one runs after the code is added.",
+      "fix": "ADD TO SS-QB-C04-C08 (R1-C04-013): 'Add the code whenever the final name, after FileNamer.FitFileName, is shorter than the full file name of the song, not only when NeedsShortening is true. Fit the name first with the room for the code taken off (hand the code in as part of the ending that FitFileName keeps free, as WriteUnusedName does with its number) and put the code behind the fitted name, so it is never cut. Tests in addition: a drag folder of 180 characters with two names of 70 characters, and one of 197 characters with two names of 50 characters that differ only in the last 5, each give two files with their own notes.'"
+    },
+    {
+      "id": "R10-L21-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-C04-014 (long section name at the paper's edge) would turn a short last name that can be read today into '…'",
+      "problem": "The repair moves a box to the left only as far as the box before it allows, and cuts the text when it still does not fit. When a long name stands before a short one, the long one takes all the room up to the margin and the short one is cut to nothing. Today that short name stands in the paper's margin, where it can still be read.",
+      "proof": "src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:372-380 (DrawBandText) goes from left to right; firstFreeX is the right end of the box before plus 4 points (line 379, LabelGap at line 40). The side margin is 15 mm, 42.5 points (src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:29). A4 is 595 points wide, so the music ends at 552.5. Example: 'Pre-Chorus (clean guitar)' in the last bar but one gets a box from 430 to 548 and fits, so it is neither moved nor cut. 'Solo' in the last bar begins at 552 and is about 25 points wide: today it ends at 577, on the paper and readable. With the repair 0.5 points are left for it; src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:140 (CutToWidth) then takes away every letter and gives '…'.",
+      "how_to_see": "Follow DrawBandText with the planned rule for a line of music whose last two bars start a section, the first with a long name.",
+      "root_cause": "The rule looks at one box at a time from the left; the room is shared only when the boxes are laid out together.",
+      "fix": "ADD TO SS-QB-C04-C07 (R1-C04-014): 'Work out the places of all boxes of a line before drawing. First left to right as today. When the last box passes the right margin, go back from right to left: each box ends at most at the margin, or at the start of the box after it minus the gap, and moves left when it must. Only when the first box would then pass the left end (behind the bar number) are texts cut, the longest one first, so a short name is never cut while a longer one stands beside it. Test in addition: a long name in the last bar but one and Solo in the last bar: both boxes end inside the margin and Solo is whole.'"
+    },
+    {
+      "id": "R10-L21-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-C04-015 (chord names in text tabs) would move a chord name that stands on a rest or a held note to the next struck note, although it stands right today",
+      "problem": "The repair looks up the place of a chord name in a table of the struck notes, and a chord on a rest takes the next struck note. A chord that is held or that sounds over a rest on beat 1 would then stand above beat 3, and push the next chord name to the right. When no struck note follows in the bar, there is no place for it at all. Today these names stand at their beat.",
+      "proof": "src/GuitarProWizard.Core/Export/TextTabWriter.cs:227-229 (ChordNamesOf) puts every name at the column of its own beat. The planned table comes from Place (src/GuitarProWizard.Core/Export/TextTabWriter.cs:197), which holds only groups with a text: src/GuitarProWizard.Core/Export/TextTabWriter.cs:182 leaves out notes tied from before, a rest has no notes, and src/GuitarProWizard.Core/Export/TextTabWriter.cs:201 skips groups without a text. So a tied note is missing in the table just like a rest, which the plan does not say. Example in 4/4, 3 columns for each eighth: beat 1 is a half rest, or a half note tied from the bar before, with 'Am'; beat 3 is struck with 'G7'. Today: Am at column 1, G7 at column 13. With the plan: Am at 13, and src/GuitarProWizard.Core/Export/TextTabWriter.cs:136 (PutAt) pushes G7 to 16, three columns behind its note. With only a rest or a held note in the bar the table is empty.",
+      "how_to_see": "Follow WriteBar with the planned table for a bar that starts with a held chord with a name and has one struck chord on beat 3.",
+      "root_cause": "The plan moves a name to the next note where it only has to keep behind the notes that were pushed to the right.",
+      "fix": "ADD TO SS-QB-C04-C01 (R1-C04-015): 'In place of the words in brackets: use the table only for a beat that has a placed group of its own. A beat without one (a rest, or only notes tied from before) keeps its own column and moves right only when the last group placed before it reaches past it: the larger one of its own column and the end of that group plus the gap; never on to the next note. Tests in addition: a chord name on a rest on beat 1 with the next note on beat 3 stands at beat 1; the same on a note tied from the bar before; a bar with only a rest and a chord name; a name on a rest behind crowded sixteenths stands behind the last of them.'"
+    },
+    {
+      "id": "R10-L21-005",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repairs of R1-C15-004 and R5-F16-001 together would say that settings could not be read and are back to the defaults when nothing was lost",
+      "problem": "One repair shows a notice whenever the program made a copy of a settings file. The other one makes a copy each time an older version is started after a newer one. In that case every setting this version knows was read well, but the user would be told that some could not be read and are back to the defaults. For saved presets the notice could also come at every start, because that file is not written again by starting.",
+      "proof": "1) src/GuitarProWizard.Core/Settings/SettingsStore.cs:326 (KeepCopy) has two reasons, told apart only by its label: a damaged file (src/GuitarProWizard.Core/Settings/SettingsStore.cs:203, after values were dropped) and a file of a newer version (src/GuitarProWizard.Core/Settings/SettingsStore.cs:210, where the settings were read in full and go on unchanged). 2) R1-C15-004 lets the store 'remember whether it made a copy' and shows one sentence: 'Some of your settings could not be read and are back to the defaults.' 3) R5-F16-001 makes the second kind of copy for every file written by a higher program version, so it will become common, and says that the message of R1-C15-004 can name it. 4) src/GuitarProWizard.Core/Settings/SettingsStore.cs:68 (LoadUserPresets) reads presets.json at every start (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:102) and never writes it, so a damaged preset or a newer file is met again each time; R3-D07-004 then makes no new copy but tells the caller, and no task says whether the notice shows then.",
+      "how_to_see": "Read the tasks of R1-C15-004, R5-F16-001 and R3-D07-004 side by side and follow a start of version 2.11 with a settings.json written by 2.12.",
+      "root_cause": "The two repairs were planned in different rounds and share one flag for two different events.",
+      "fix": "ADD TO SS-QB-C15-C02 (R1-C15-004): 'SettingsStore tells the reason, not only that there is a copy. For a damaged file show the sentence above. For a file of a newer version show: These settings were saved by a newer ScoreShaper. This version uses all it knows; the full file is kept in the settings folder. Show the notice only when a new copy was made, not when the same content was kept before (R3-D07-004), so presets.json does not bring it at every start. Tests: a damaged file gives the first sentence, a file with a higher version gives only the second, a second start with the same presets.json gives none.' ADD TO SS-QB5-C15-C01 (R5-F16-001): 'The copy of a newer version has its own sentence, see R1-C15-004.'"
+    },
+    {
+      "id": "R10-L21-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R5-F03-007 (song title in the MIDI file) would split the tempos of a joined drag file over two tracks when the parts come from several songs",
+      "problem": "Parts dragged together become one MIDI file. The tracks of the parts are put together by their names, and the track with the tempos and time signatures has no name today, so all tempos end up in the first track. With the song title as its name, the tempo track of a second song counts as another track and is added behind the instruments of the first song. By the rules of the MIDI format the tempos belong in the first track, and programs that read them only there would play the second song at the tempo of the first. An empty extra track appears as well.",
+      "proof": "1) src/GuitarProWizard.Core/Export/ScoreWriters.cs:163-185 (AddConductorTrack) makes the first track with tempos and time signatures only; the plan puts the song's title there as its name. 2) src/GuitarProWizard.Core/Export/MidiJoiner.cs:75-79 (ReadTracks) makes the key of each track from its name, its program and a number; for the tempo track this is '|-1|1' in every file today. 3) src/GuitarProWizard.Core/Export/MidiJoiner.cs:48 (Join) puts tracks with the same key together, and src/GuitarProWizard.Core/Export/MidiJoiner.cs:135 writes them in the order they first came. With a part of 'Song A' at 120 and one of 'Song B' at 90 the keys become 'Song A|-1|1' and 'Song B|-1|1', so the 90 stands in a track behind the instruments of Song A. A song without a title beside one with a title does the same. 4) Parts of several songs are a case of their own: src/GuitarProWizard.Core/Export/DragSelection.cs:204 names such a file '5 parts from 2 songs'. 5) The test at tests/GuitarProWizard.Tests/Export/MidiJoinerTests.cs:79 compares tempos with the tracks ignored (line 36), so it would stay green.",
+      "how_to_see": "Follow MidiJoiner.Join with two part files whose first tracks have the names 'Song A' and 'Song B'.",
+      "root_cause": "The joiner knows the tempo track only by its empty name; the plan looked at the writer and the reader, not at the joiner.",
+      "fix": "ADD TO SS-QB5-C04-C01 (R5-F03-007): 'In MidiJoiner.ReadTracks give the tempo track (the first track of a file when it has no notes) one fixed key, whatever its name is, so the tempos and time signatures of all parts stay in the first track. Keep the title event only when all parts have the same title, and then once, at the start; leave it out for parts of several songs. Tests in MidiJoinerTests: two parts with different titles and tempos 120 and 90 give one track without notes, the first one, with both tempos and no title; two parts of one song give one title at time 0; a part without a title beside one with a title gives one tempo track too.'"
+    },
+    {
+      "id": "R10-L21-007",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R5-F14-006 (own preset called 'Convert only') would show the own preset for users who had chosen the built-in one in 2.9.0 or 2.10.0",
+      "problem": "The repair selects 'Convert only (saved)' at the start whenever the last settings carry the name 'Convert only' and the presets file still holds an own preset of that name. This is just as true for someone who has kept the old own preset in the file but chose the built-in 'Convert only' in 2.9.0 or 2.10.0. The window would then show the own preset although the settings of the built-in one are in force: the known fault the other way round. The task's own test asks for the opposite and cannot pass with this rule.",
+      "proof": "1) src/GuitarProWizard.Core/Settings/SettingsStore.cs:92 (LoadUserPresets) gives the own preset its new name only in memory, and so does tag v2.9.0; presets.json keeps the old name until some preset is saved. 2) With 2.9.0 or 2.10.0 the user can choose the built-in preset; settings.json then says 'Convert only' as well. So both stories leave the same two names in the two files. 3) src/GuitarProWizard.App/ViewModels/MainViewModel.cs:371-382 (RefreshPresetNames) selects by the name alone and compares no values. 4) The task says 'the start uses the new name for the chosen preset when the last settings had the old one' and, as a test, 'a folder where the built-in Convert only was chosen in 2.9.0 keeps it'. Only the values can tell the two apart: a change of a value would have turned the name into Custom (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:413-417 with MarkAsCustom).",
+      "how_to_see": "Take a presets.json with an own preset 'Convert only' (MIDI only, for example) and a settings.json with the name 'Convert only' and the values of the built-in preset, and follow the planned start.",
+      "root_cause": "The rule uses the name, and the name is the same in both cases.",
+      "fix": "ADD TO SS-QB5-C15-C03 (R5-F14-006): 'Take the new name for the chosen preset only when the settings in force are those of the own preset. Compare them after the parts a preset never changes were carried over, with the same steps as MainViewModel.ApplyPreset (folders, file types, key choices, editor, look, MIDI input, sound, seen tips and PersonalSettings.CopyInto) in one shared method. When they differ, the built-in preset stays chosen; the own one still gets its new name in presets.json. Test: both files as 2.10.0 leaves them, with the own preset still in presets.json and the built-in one chosen: Convert only stays chosen, now and at the second start.'"
+    },
+    {
+      "id": "R10-L21-008",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R7-U04-004 (MusicXML) would still lose the dotted and Scottish swing signs, which the format can hold, and could lower the volume of a track by a step",
+      "problem": "The task says that MusicXML cannot hold a dotted or Scottish swing and lets these be counted as lost. It can: the sign is a pair of numbers, 3 to 1 or 1 to 3, and ScoreShaper's own reader knows both. A song with such a sign would still come back straight. The task also gives volume as 0 to 100 without saying that it must not be rounded: the reader cuts fractions off, so a rounded volume comes back one step lower.",
+      "proof": "alphaTab 1.8.4, AlphaTab.Importer/MusicXmlImporter.cs, _parseSwing: 2 and 1 give Triplet8th, 3 and 1 Dotted8th, 1 and 3 Scottish8th; with swing-type 16th the same three for sixteenths. In MusicXML 4.0 the elements first and second are any whole numbers from 1. So all six feels of alphaTab can be written and are read. Volume: _interpolatePercent in the same file takes (int) of value / 100 x 16. Level 13 of 16 is 81.25; written as 81 it gives 12.96 and so 12. Level 8 is exactly 50 and pan left exactly -90, so the tests the task names would not show it. The place where both are written is src/GuitarProWizard.Core/Export/MusicXmlWriter.cs:170 (WriteInstrument), where every number so far is a whole number.",
+      "how_to_see": "Compare the task's sentence about dotted and Scottish feels with _parseSwing in the decompiled reader, and work out level 13 through _interpolatePercent.",
+      "root_cause": "The task took the limits of the format from memory, and its test uses values that need no rounding.",
+      "fix": "ADD TO SS-QB7-C04-C04 (R7-U04-004): 'In place of the sentence about a feel that the element cannot hold: write all six feels, first and second as 2 and 1 (triplet), 3 and 1 (dotted) or 1 and 3 (Scottish), with swing-type eighth or 16th; no feel is counted as left out. Write volume and pan as decimal numbers without rounding (level x 6.25, and level x 11.25 - 90), because the reader cuts fractions off. Tests in addition: each of the six feels comes back through ScoreReader, and so does every volume and every pan from 0 to 16.'"
+    },
+    {
+      "id": "R10-L21-009",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R9-K10-003 (repeat sign with a huge number) cannot tell the user anything at the place it names, and at the other place it would not last",
+      "problem": "The repair is to stand next to the other repairs right after reading and give a warning with the bar. The reading method there has no way to give a warning: it returns only the song. The place that does have a list of warnings is a later step. If the repair is put only there, the program can read the file's bytes again for a fresh copy of the song, and the copy has the huge number again, so the endless counting comes back.",
+      "proof": "1) src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import), the place the task names, repairs drum kits, bends and keys and returns a Score; neither it nor Load takes or gives warnings. 2) Warnings about a file are made in src/GuitarProWizard.Core/Batch/SongProcessor.cs:516 (ReadScore), which the runs and the Editor use (src/GuitarProWizard.Core/Editing/EditorSongs.cs:125) and which calls TempoFixer at line 528. 3) When ReadScore does not report the song as changed, src/GuitarProWizard.Core/Batch/SongProcessor.cs:508-509 (ReadSong) keeps the file's own bytes as the source, and src/GuitarProWizard.Core/Loading/ScoreReader.cs:161 (LoadFresh) and :180 (DeepCopy) load them again without ReadScore. A count of 2,000,000,000 that was lowered only in ReadScore is back in each such copy. Other readers call Load alone too, for example src/GuitarProWizard.Core/Playback/PartPlayback.cs:110 and src/GuitarProWizard.Core/Export/DragMidi.cs:162.",
+      "how_to_see": "Try to write the planned step in ScoreReader.Import and look for the list that takes the warning; then follow DeepCopy for a song that was repaired in ReadScore only.",
+      "root_cause": "The task joins two things that are done at two different places in the code.",
+      "fix": "ADD TO SS-QB9-C04-C03 (R9-K10-003): 'Lower the count in ScoreReader.Import, so every reader and every fresh copy gets it. For the warning give ScoreReader.Load an optional list that Import fills; only SongProcessor.ReadScore hands its list over, all other callers stay silent, so a song gives the warning once. Tests in addition: ScoreReader.Load alone gives 99; ReadScore gives 99 and one warning; ScoreSource.LoadFresh and ScoreCopier.DeepCopy of that song give 99 and no second warning.'"
+    }
+  ]
+}

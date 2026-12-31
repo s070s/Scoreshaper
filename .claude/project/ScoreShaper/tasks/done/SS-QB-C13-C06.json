@@ -1,0 +1,348 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C13-C06",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.6836737285,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 2,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T00:04:45Z",
+      "last_error": null,
+      "resume_note": "Lane d group 18 did not get to it."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "f3d2dac1",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:09Z",
+      "updated_at": "2026-12-27T00:33:21Z",
+      "completed_at": "2026-12-27T00:33:21Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "f3d2dac1"
+  },
+  "task": {
+    "title": "Fix 2 small ui issues: With Fold on, Select all draws the selection box and its handles in the wrong place when a selected note is hidden; Compare songs: a tra…",
+    "objective": "R3-D12-006: In AreaOf use RollViewport.RowValueNear for both edges, so a pitch without a row takes the nearest shown row. In ChromeOf give no box, no handles and no button when none of the selected notes has a row. Leave hidden notes out of the vibrato lines (RollSelectionPainter.PaintVibratoHandles) and out of RollVibratoHandle.At. Tests: Fold to C major with a lowest note F sharp and with a highest note F sharp: the top of the area is above its bottom and both are on shown rows; only the F sharp selected: no box and no button. R4-E21-005: Do not send this text through the reader of the help files. Let the text part of Compare return its sentences as blocks (one HelpBlock of kind Paragraph for each sentence) and let Dialogs.ShowTextBeside, which only Compare uses, take the list of blocks instead of a text; TextWindow takes blocks already. The names then stay exactly as they are in the song, with no sign replaced. Move the method that makes the sentences to Core beside SongComparison, because the test project does not reference the App project. Test: a track 'Guitar | left' that only one song has gives only paragraphs, and the name is unchanged in the sentence.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D12-006, R4-E21-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollViewport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollVibratoHandle.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollNotePainter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Help/HelpPage.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/TextWindow.xaml.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R3-D12-006 (low, ui): Fold hides the rows that are not in the chosen scale. Select all still takes the notes on hidden rows. When the lowest or the highest of them is hidden, the box round the selection has no real edge there: it runs down past the last row, or lies upside down below the notes. Some of its handles and the repeat button are then out of reach. Fix: In AreaOf use RollViewport.RowValueNear for both edges, so a pitch without a row takes the nearest shown row. In ChromeOf give no box, no handles and no button when none of the selected notes has a row. Leave hidden notes out of the vibrato lines (RollSelectionPainter.PaintVibratoHandles) and out of RollVibratoHandle.At. Tests: Fold to C major with a lowest note F sharp and with a highest note F sharp: the top of the area is above its bottom and both are on shown rows; only the F sharp selected: no box and no button."
+      },
+      {
+        "id": "FR-002",
+        "description": "R4-E21-005 (low, ui): When a track that only one song has is called, for example, 'Guitar | left', the sentence 'Only in the first song (not compared): …' is cut at the line sign and shown as a bold table row with two columns. The names are then hard to read. Fix: Do not send this text through the reader of the help files. Let the text part of Compare return its sentences as blocks (one HelpBlock of kind Paragraph for each sentence) and let Dialogs.ShowTextBeside, which only Compare uses, take the list of blocks instead of a text; TextWindow takes blocks already. The names then stay exactly as they are in the song, with no sign replaced. Move the method that makes the sentences to Core beside SongComparison, because the test project does not reference the App project. Test: a track 'Guitar | left' that only one song has gives only paragraphs, and the name is unchanged in the sentence."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R3-D12-006: In AreaOf use RollViewport.RowValueNear for both edges, so a pitch without a row takes the nearest shown row. In ChromeOf give no box, no handles and no button when none of the selected notes has a row. Leave hidden notes out of the vibrato lines (RollSelectionPainter.PaintVibratoHandles) and out of RollVibratoHandle.At. Tests: Fold to C major with a lowest note F sharp and with a highest note F sharp: the top of the area is above its bottom and both are on shown rows; only the F sharp selected: no box and no button. R4-E21-005: Do not send this text through the reader of the help files. Let the text part of Compare return its sentences as blocks (one HelpBlock of kind Paragraph for each sentence) and let Dialogs.ShowTextBeside, which only Compare uses, take the list of blocks instead of a text; TextWindow takes blocks already. The names then stay exactly as they are in the song, with no sign replaced. Move the method that makes the sentences to Core beside SongComparison, because the test project does not reference the App project. Test: a track 'Guitar | left' that only one song has gives only paragraphs, and the name is unchanged in the sentence."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R3-D12-006: AreaOf takes for granted that both pitches of the box have a row.",
+      "Root cause R4-E21-005: Names that come from a song go through a reader that gives signs a meaning.",
+      "Proof R3-D12-006: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:120-127 (SelectAllNotes) selects every note, src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:46 has no look at Fold. src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:104-105 (AreaOf) asks YOf for the highest and the lowest pitch. A pitch without a row has the row number -1 (src/GuitarProWizard.Core/Editing/PianoRoll/RollViewport.cs:39, :286-293), which YOf (line 228) turns into the place under the last row of the whole roll. The box, the handles (line 126), the repeat button (line 141) and the click on them use this area (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:47-49). The yellow vibrato line of a hidden note has the same gap (src/GuitarProWizard.Core/Editing/PianoRoll/RollVibratoHandle.cs:24). The note painter does leave hidden rows out (src/GuitarProWizard.Core/Editing/PianoRoll/RollNotePainter.cs:60). No test in PianoRollSelectionExtrasTests uses Fold.",
+      "Proof R4-E21-005: src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs:52-60 puts the track names of the songs into the page text, and line 32 gives it to Dialogs.ShowTextBeside, which reads it with HelpPage.Parse, the reader for the help files. src/GuitarProWizard.Core/Help/HelpPage.cs:119-124 (AddLine) takes any line with ' | ' as a table, and src/GuitarProWizard.App/TextWindow.xaml.cs:131-170 (BuildTable) splits it at every | and makes the first row bold.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R3-D12-006 no longer happens. How to see it: Open a song in C major whose lowest note is an F sharp. In the piano roll choose the scale C major, switch Fold on and press Ctrl+A: the box has no lower edge near the notes. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R4-E21-005 no longer happens. How to see it: Name a track 'Guitar | left' in one of two songs, save, then File > Compare with another song. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollSelectionExtrasTests|FullyQualifiedName~HelpPageTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

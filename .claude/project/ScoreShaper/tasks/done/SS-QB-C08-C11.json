@@ -1,0 +1,340 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C08-C11",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.62752685175,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB12-C12-C03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T02:48:09Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "9af0b68d",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:03Z",
+      "updated_at": "2026-12-27T03:23:48Z",
+      "completed_at": "2026-12-27T03:23:48Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "9af0b68d"
+  },
+  "task": {
+    "title": "Fix 2 small ux issues: A song that begins more than ten minutes into a long live recording cannot be lined up with the score, and the guide does not name the l…",
+    "objective": "R3-U08-001: In BackingAudioStore allow a minus number down to three hours (-10800); the plus side can stay at 600. TryParseOffset, the sentence of CheckOffset and the clamp in Load use the same two limits. Name both limits in the guide's paragraph on Add audio file…. Tests in BackingAudioStoreTests: -1500 is accepted, kept and read back; one second beyond each limit is refused with the sentence that names both. R4-U08-004: Do not move the start by itself. While an audio file is added, let the message after inserting or deleting bars end with 'The recording does not move with the bars: change Audio start when it no longer fits.' (one text in BackingAudioText, added where the Editor view model shows the result). Add to the guide: one start time counts for the whole song, so bars inserted in the middle cannot be matched. Test: the sentence comes with an added file and not without one.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-U08-001, R4-U08-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BackingAudioStore.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/BackingAudioStoreTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BackingAudioText.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R3-U08-001 (low, ux): A concert is often one long sound file. To write down the fifth song you add the file and type in Audio start how many seconds of it to leave out. More than 600 seconds is refused, so any song that begins later than ten minutes into the file cannot be played along with, although the program reads the long file and says it plays along. The guide explains the minus number and even names the memory a very long file takes, but not this limit. You learn it only from the refusal, and the only ways out are to cut the file in another program or to put many empty bars before the song. Fix: In BackingAudioStore allow a minus number down to three hours (-10800); the plus side can stay at 600. TryParseOffset, the sentence of CheckOffset and the clamp in Load use the same two limits. Name both limits in the guide's paragraph on Add audio file…. Tests in BackingAudioStoreTests: -1500 is accepted, kept and read back; one second beyond each limit is refused with the sentence that names both."
+      },
+      {
+        "id": "FR-002",
+        "description": "R4-U08-004 (low, ux): The teacher plays the song together with the old recording. Then he inserts two empty bars at the front, or takes out a bar in the middle. From that place on the recording and the score are apart by the length of those bars. The program keeps the old start time and says nothing, and the guide does not mention it. For bars at the front a new Audio start puts it right; for bars in the middle nothing does, and the user should know that before he starts looking for the mistake. Fix: Do not move the start by itself. While an audio file is added, let the message after inserting or deleting bars end with 'The recording does not move with the bars: change Audio start when it no longer fits.' (one text in BackingAudioText, added where the Editor view model shows the result). Add to the guide: one start time counts for the whole song, so bars inserted in the middle cannot be matched. Test: the sentence comes with an added file and not without one."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R3-U08-001: In BackingAudioStore allow a minus number down to three hours (-10800); the plus side can stay at 600. TryParseOffset, the sentence of CheckOffset and the clamp in Load use the same two limits. Name both limits in the guide's paragraph on Add audio file…. Tests in BackingAudioStoreTests: -1500 is accepted, kept and read back; one second beyond each limit is refused with the sentence that names both. R4-U08-004: Do not move the start by itself. While an audio file is added, let the message after inserting or deleting bars end with 'The recording does not move with the bars: change Audio start when it no longer fits.' (one text in BackingAudioText, added where the Editor view model shows the result). Add to the guide: one start time counts for the whole song, so bars inserted in the middle cannot be matched. Test: the sentence comes with an added file and not without one."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R3-U08-001: One fixed limit of ten minutes was chosen for both directions and is not tied to the length of the file.",
+      "Root cause R4-U08-004: The recording is tied to the start of the song by one number, and the bar tools neither change it nor mention it.",
+      "Proof R3-U08-001: src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:21 (MostOffsetSeconds) is 600, and :36 (TryParseOffset) refuses every number beyond it in both directions. src/GuitarProWizard.App/Dialogs.cs:157 (AskAudioOffset) asks for the number without naming a limit and keeps the window open until the number is accepted. The length of the file itself has no such limit: src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:188 reads the whole file, and :198 refuses only one that does not fit in memory. docs/manual/guide.md:1223 says 'a minus number leaves out the first seconds of the recording' and 'A very long file takes memory (about 10 MB for each minute)', with no word about 600 seconds. The limit came with the feature in commit a8d17a68, which gives no reason, and the owner's answers E4-0222 to E4-0226 ask for a start in seconds without a limit. tests/GuitarProWizard.Tests/Editing/BackingAudioStoreTests.cs:91 and :110 pin 600 and the sentence.",
+      "Proof R4-U08-004: src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:11 (BackingAudioEntry) holds one start time for the whole song. src/GuitarProWizard.Core/Editing/BarCommands.cs:120 (InsertBarsCommand) and the delete command do not know the recording, and src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:130 changes the start only when the user types a new one. src/GuitarProWizard.Core/Editing/BackingAudioText.cs has no sentence about it (all texts read), and neither has the paragraph Add audio file… at docs/manual/guide.md:1223. R2-U08-005 tells the right start once, for a new song; it does not cover later bar changes.",
+      "Other findings named here: R2-U08-005 = task SS-QB-C12-C15 (A recording added to the song made from it starts up to a beat too early, and the right start time is told nowhere).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R4-U08-004: (R13-P23-005; goes before the plan where the two differ) Run BackingAudioMenuTests too, because this class tests the code that changes here."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R3-U08-001 no longer happens. How to see it: Play > Add audio file…, choose a recording of an hour, type -1500 in Audio start: the window answers 'Type a number of seconds from -600 to 600, for example 0 or 1.5.' A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R4-U08-004 no longer happens. How to see it: Add an audio file with Audio start 0, then insert two bars before bar 1 and play: the recording starts at once, the music two bars later, and no message appears. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BackingAudioStoreTests|FullyQualifiedName~BackingAudioMenuTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

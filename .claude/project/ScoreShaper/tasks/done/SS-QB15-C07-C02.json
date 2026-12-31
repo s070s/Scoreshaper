@@ -1,0 +1,322 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C07-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1658469773333,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB10-C10-B01",
+      "SS-QB6-C07-B03",
+      "SS-QB-C09-A16"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T15:47:07Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "ba492404",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:25Z",
+      "updated_at": "2026-12-27T16:00:56Z",
+      "completed_at": "2026-12-27T16:00:56Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "ba492404"
+  },
+  "task": {
+    "title": "Fix R15-U06-001: A slide put on a hammer-on or pull-off does not replace it: the note keeps both marks, on the page, in the sound and in every saved file",
+    "objective": "R15-U06-001: One rule for the mark that leads from a note to the next: a note has either a hammer-on or pull-off or a slide out of it, and the one set second replaces the first. Put it beside BendSlideExclusion as a method that takes the hammer-on off (IsHammerPullOrigin false, HammerPullOrigin of the target and HammerPullDestination null). SlideCommand.Write calls it for Shift, Legato, OutDown and OutUp, not for the two slides into a note, which go together with a hammer-on. RollTechniqueCommand.Write, when it turns a hammer-on on, takes only the slide out of the note off (SlideOutType None and the link to the target), and keeps a slide into the note. Both use BendSlideExclusion.Say: 'The slide replaced the hammer-on or pull-off on 2 notes.' and the other way round. SlideCommand.AlsoTouched and RollTechniqueCommand.AlsoTouched also return the beat of the note the old mark led to, so Undo brings the link back. A song that already has both marks is not changed when it is opened. Add the pair to the examples at docs/manual/guide.md:439. Build it with R10-L06-002 and R6-G16-001, which change the same two commands, and after R3-D15-007, so that no old arc stays. Tests in SlideMenuTests: a shift slide on a hammer-on from 7 to 12 leaves only the slide, the second note has its full loudness in the MIDI file, a save keeps it and one Undo brings back only the hammer-on; a hammer-on on a legato slide leaves only the hammer-on; a slide in from below keeps the hammer-on; the message names the count. Three additions. (a) The plan of SlideCommand must not answer that the notes have this slide already while the note also has a hammer-on, and RollTechniqueCommand the same with a slide out: a second choice of the mark then repairs a note that got both marks from an older version. (b) On a tied note take the other mark off every piece of the tie, as R10-L06-002 plans for the marks themselves. (c) No own code for the piano roll or Apply technique: they use the same two commands. More tests: a note with both marks, Shift slide chosen again, leaves only the slide; the hammer-on set in the piano roll on a sliding note leaves only the hammer-on.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-U06-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SlideCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BendSlideExclusion.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/TextTabWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/SlideMenuTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-U06-001 (low, functional): A player with a hurt finger cannot stretch a hammer-on over five frets and turns it into a slide: note selected, Technique, Shift slide. The slide is added, but the hammer-on stays. The page draws the arc of the hammer-on and the line of the slide over the same two notes, so a shift slide, whose second note is picked again, looks like one that is not picked. The second note also stays one step softer, as after a hammer-on, and a text tab shows '7h/' instead of '7/'. No message says that two marks are there now. The other way round, a hammer-on on a sliding note, does the same. The guide says that marks that cannot be on together replace each other, and for a bend and a slide the app does it and says so. In the 1,162 songs none of the 160,043 hammer-ons and pull-offs has a slide on the same note, and none of the 88,455 slides a hammer-on. The songs have 17,547 hammer-ons and pull-offs between fretted notes four or more frets apart, in 519 songs, 84 of them in 'Harvest' and 21 in 'Lie'. Fix: One rule for the mark that leads from a note to the next: a note has either a hammer-on or pull-off or a slide out of it, and the one set second replaces the first. Put it beside BendSlideExclusion as a method that takes the hammer-on off (IsHammerPullOrigin false, HammerPullOrigin of the target and HammerPullDestination null). SlideCommand.Write calls it for Shift, Legato, OutDown and OutUp, not for the two slides into a note, which go together with a hammer-on. RollTechniqueCommand.Write, when it turns a hammer-on on, takes only the slide out of the note off (SlideOutType None and the link to the target), and keeps a slide into the note. Both use BendSlideExclusion.Say: 'The slide replaced the hammer-on or pull-off on 2 notes.' and the other way round. SlideCommand.AlsoTouched and RollTechniqueCommand.AlsoTouched also return the beat of the note the old mark led to, so Undo brings the link back. A song that already has both marks is not changed when it is opened. Add the pair to the examples at docs/manual/guide.md:439. Build it with R10-L06-002 and R6-G16-001, which change the same two commands, and after R3-D15-007, so that no old arc stays. Tests in SlideMenuTests: a shift slide on a hammer-on from 7 to 12 leaves only the slide, the second note has its full loudness in the MIDI file, a save keeps it and one Undo brings back only the hammer-on; a hammer-on on a legato slide leaves only the hammer-on; a slide in from below keeps the hammer-on; the message names the count. Three additions. (a) The plan of SlideCommand must not answer that the notes have this slide already while the note also has a hammer-on, and RollTechniqueCommand the same with a slide out: a second choice of the mark then repairs a note that got both marks from an older version. (b) On a tied note take the other mark off every piece of the tie, as R10-L06-002 plans for the marks themselves. (c) No own code for the piano roll or Apply technique: they use the same two commands. More tests: a note with both marks, Shift slide chosen again, leaves only the slide; the hammer-on set in the piano roll on a sliding note leaves only the hammer-on."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-U06-001: One rule for the mark that leads from a note to the next: a note has either a hammer-on or pull-off or a slide out of it, and the one set second replaces the first. Put it beside BendSlideExclusion as a method that takes the hammer-on off (IsHammerPullOrigin false, HammerPullOrigin of the target and HammerPullDestination null). SlideCommand.Write calls it for Shift, Legato, OutDown and OutUp, not for the two slides into a note, which go together with a hammer-on. RollTechniqueCommand.Write, when it turns a hammer-on on, takes only the slide out of the note off (SlideOutType None and the link to the target), and keeps a slide into the note. Both use BendSlideExclusion.Say: 'The slide replaced the hammer-on or pull-off on 2 notes.' and the other way round. SlideCommand.AlsoTouched and RollTechniqueCommand.AlsoTouched also return the beat of the note the old mark led to, so Undo brings the link back. A song that already has both marks is not changed when it is opened. Add the pair to the examples at docs/manual/guide.md:439. Build it with R10-L06-002 and R6-G16-001, which change the same two commands, and after R3-D15-007, so that no old arc stays. Tests in SlideMenuTests: a shift slide on a hammer-on from 7 to 12 leaves only the slide, the second note has its full loudness in the MIDI file, a save keeps it and one Undo brings back only the hammer-on; a hammer-on on a legato slide leaves only the hammer-on; a slide in from below keeps the hammer-on; the message names the count. Three additions. (a) The plan of SlideCommand must not answer that the notes have this slide already while the note also has a hammer-on, and RollTechniqueCommand the same with a slide out: a second choice of the mark then repairs a note that got both marks from an older version. (b) On a tied note take the other mark off every piece of the tie, as R10-L06-002 plans for the marks themselves. (c) No own code for the piano roll or Apply technique: they use the same two commands. More tests: a note with both marks, Shift slide chosen again, leaves only the slide; the hammer-on set in the piano roll on a sliding note leaves only the hammer-on."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB10-C10-B01, SS-QB6-C07-B03, SS-QB-C09-A16: this fix stands on it.",
+      "Root cause R15-U06-001: The rule that one mark replaces another was written for bends and slides only; the hammer-on lives in another command that does not share it.",
+      "Proof R15-U06-001: src/GuitarProWizard.Core/Editing/SlideCommand.cs:72 (Write) sets the slide and clears only a bend (BendSlideExclusion.ClearBend); src/GuitarProWizard.Core/Editing/SlideCommand.cs:111 (Write of one note) changes SlideInType, SlideOutType and the slide link and never IsHammerPullOrigin. src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:90 (RollTechniqueCommand.Write) sets IsHammerPullOrigin and never looks at SlideOutType. src/GuitarProWizard.Core/Editing/BendSlideExclusion.cs knows only bends and slides. Worked through for fret 7 with a hammer-on to fret 12 on the same string, then Shift slide: IsKeptByGuitarPro is true, IsHammerPullOrigin stays true and SlideOutType becomes Shift. BarRules.Finish then lets alphaTab finish the note: AlphaTab.Model/Note.cs:783-793 links the hammer-on, :796-810 links the slide, and :814-818 makes the arc of the hammer-on. AlphaTab.Rendering.Glyphs/TabBeatContainerGlyph.cs:98 draws the slide line as well. AlphaTab.Midi/MidiFileGenerator.cs:1304 (_getNoteVelocity) makes the second note one step softer because its HammerPullOrigin is still there. src/GuitarProWizard.Core/Export/TextTabWriter.cs:238 writes 'h' or 'p' and :254 adds the slide sign. AlphaTab.Exporter/GpifWriter.cs:304 and :326 write both marks into the Guitar Pro file, so they are there after opening it again. docs/manual/guide.md:439 has the sentence about marks that replace each other. tests/GuitarProWizard.Tests/Editing/Stage2/SlideMenuTests.cs and GuitarBendDetailTests.cs have no slide on a hammer-on. Counted with a reader of all songs in the input folder. Known neighbours that do not cover it: R10-L06-003 (bend and slide on held notes), R3-D15-007 (arcs that stay after a mark was taken off), R10-L06-002 (marks on held notes).",
+      "Other findings named here: R10-L06-002 = task SS-QB10-C10-B01 (A hammer-on, pull-off or slide on a note that is held by a tie goes to its own held part, not to the next note); R6-G16-001 = task SS-QB6-C07-B03 (A hammer-on or pull-off to a note later in the next bar, or two bars on, is put in without a word, and then the song cannot be saved as Guitar Pro); R3-D15-007 = task SS-QB-C09-A16 (After deleting the first note of a hammer-on, pull-off or legato slide, the sheet cannot be drawn until you undo, and taken-off marks leave their arc behind); R10-L06-003 = task SS-QB10-C07-B01 (A new bend, or a slide that replaces a bend, leaves the bend on the held part of the note, so the pitch jumps in the middle of the note).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R15-U06-001 no longer happens. How to see it: Open 'Dream Theater - Lie.gp5', click the first note of a hammer-on and choose Note, Technique, Shift slide. Then open the Technique list in Details or use Copy as text tab: the note has the hammer-on and the slide. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SlideMenuTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

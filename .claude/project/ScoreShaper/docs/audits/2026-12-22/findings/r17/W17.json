@@ -1,0 +1,64 @@
+{
+  "id": "W17",
+  "round": "r17",
+  "checked": [
+    "Twenty songs read from the first bar to the last and held against what a run makes of them, at places 18, 75, 134, 191, 254, 308, 366, 425, 483, 545, 600, 658, 720, 778, 837, 890, 948, 1005, 1063 and 1125 of the song folder",
+    "For each: sections and their names, cuts of the start preset (16 bars), of By sections and of the printable sheets for each family, left-out repeats, names of parts, key, level, techniques, tunings, tempo, length",
+    "Rules read in the C#: SectionFinder, PatternFinder, RepeatBlockFinder, SongLevel, SongFacts, KeyFinder, Tunings, InstrumentFamilies, BarInfo, MusicReader, SongPlanner, Splitter, SplitBoundaries, DuplicateRemover, PartFixer, BuiltInPresets, PracticeSpeeds, FileNamer, ChordNames; in alphaTab the reader of old Guitar Pro files and the section reader of new ones",
+    "Left-out repeats looked at by eye in songs 545, 658, 720 and 1063: each bar that is left out is the same music as the bar it is said to repeat",
+    "Counts over all 1,162 songs: two tempo marks on the first beat (67 songs), marks without a name (65), marks with letter and name (40), four or more empty bars at the end (17; Guitar Pro counts these bars in the length too, so no finding), chord names that Transpose cannot read, level with and without very short tracks",
+    "All 492 different chord names of the songs put through the pattern of ChordNames.Transpose: what stays unread is covered by the known findings"
+  ],
+  "already_known": [
+    "R5-F03-006: the first tempo of an old Guitar Pro song wins over the tempo change on its first beat (67 songs, for example War Pigs, Damage Inc, Shine On You Crazy Diamond)",
+    "R7-U01-002, R15-S14-002: names made up for marks without a name",
+    "R3-U03-001: the letter of a section is missing on sheets, PDF and PNG (R17-W17-001 names the other places)",
+    "R7-H09-002: sheets of a family that hold only rests (Vocals of song 720, Winds and Synth of song 1125)",
+    "R16-T19-001, R7-VH06-001: sections found from the music that do not stand on the phrases (song 191)",
+    "R7-H06-002: singer, piano and string tracks get guitar tunings (songs 366 and 1005)",
+    "R1-U06-009: names of 5-string bass tunings",
+    "R7-H06-006: the guide names the busiest track, the techniques come from all tracks",
+    "R1-C03-006, R3-D14-003, R7-H06-004, R8-U10-003: chord names that stay in the old key"
+  ],
+  "not_checked": [
+    "Songs 366 and 600: very long bars were cut off in my tab print after about 260 characters; some long bars of other songs after 300 to 420 characters",
+    "Drum tracks were followed through the plan and through counts, not note by note",
+    "The drawing of the sheets, the sound of parts at practice speeds and the practice list were not followed for these songs; nothing was run, so no part was seen or heard",
+    "Easier versions: I found no such function in the program"
+  ],
+  "findings": [
+    {
+      "id": "R17-W17-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Parts lose the letter of their section when the section also has a name: 'A Verse', 'B Verse' and 'C Verse' all become 'Verse', and some songs get parts that are only called '(0:36)'",
+      "problem": "In newer Guitar Pro files a section can have a letter and a name. ScoreShaper uses only the name for its parts and drops the letter. In 'Judas Priest-Electric Eye' the sections 'A Verse', 'B Verse' and 'C Verse' all become 'Verse' in the results and in the file names, and the same happens to its choruses. In nine songs the writer put the real name in the letter box and only the time of the recording in the name box. In 'Aborted-Hellbound' the section 'J | Solo' therefore gives a part called '(2:37)' and nobody can see that it is the solo. In the folder 40 songs have sections with both; in 15 of them the same name stands behind different letters. The names in the ruler of the piano roll have the same gap.",
+      "proof": "src/GuitarProWizard.Core/Music/BarInfo.cs:40-44 (BarInfoReader.Read) takes Section.Text as the marker and looks at Section.Marker, the letter, only when the text is empty. src/GuitarProWizard.Core/Analysis/SectionFinder.cs:66 (FindMarkerStarts) and :210-213 (NameSections) make it the name of the section, src/GuitarProWizard.Core/Splitting/SplitBoundaries.cs:64-68 (SectionNamesIn) and src/GuitarProWizard.Core/Splitting/Splitter.cs:188 (NameOfPart) the name of the part. From there it goes into the results (src/GuitarProWizard.Core/Batch/SongProcessor.cs:695), the heading of the sheet (:717-719) and the file name (:843; the start pattern in src/GuitarProWizard.Core/Settings/WizardSettings.cs:298 is '{song} - {part:00} - {section}'). src/GuitarProWizard.Core/Editing/PianoRoll/RollPaintInput.cs:94-101 (SectionName) has the same rule for the piano roll. alphaTab hands over both texts (AlphaTab.Importer/GpifParser.cs:1445-1447). The overview strip of the Editor shows both (src/GuitarProWizard.Core/Editing/SongOverview.cs:94). Worked through for Aborted-Hellbound, By sections: the marks A, B, C ... 'J | Solo' ... give the parts '(0:01)', '(0:08)', '(0:36)' ... '(2:37)'. R3-U03-001 is about the label above the lines of a sheet; its fix changes only SheetRenderer.SectionName and the overview strip.",
+      "how_to_see": "Preview 'Judas Priest-Electric Eye-05-01-2026.gp' with 'Practice parts by section': three parts are called 'Verse', although Guitar Pro shows A, B and C in front of them. Preview 'Aborted-Hellbound (fully)-03-18-2025.gp': the parts are called '(0:01)', '(0:08)' and so on.",
+      "root_cause": "The letter is treated as a stand-in for a missing name, in three separate copies of the same rule (BarInfoReader, RollPaintInput, SheetRenderer), although a section can have both.",
+      "fix": "Use the one shared text of R3-U03-001 (a small function in SectionMarker that gives letter and name together, for example 'A Verse') in BarInfoReader.Read and in RollPaintInput.SectionName too, and remove their own copies of the rule. A section with only a letter or only a name stays as it is. The letter check planned in R15-S14-002 must then see 'A Verse' as letter A in use. Tests: in SectionFinderTests a section with the letter B and the name Verse is called 'B Verse', one with only a letter and one with only a name keep theirs; a part that goes over 'A Verse' and 'B Verse' names both; in PianoRollRulerTests the ruler shows 'B Verse'."
+    },
+    {
+      "id": "R17-W17-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A few bars of solo on a track of their own raise the level of the whole song by up to three steps, while the same solo written on the guitar's track hardly counts",
+      "problem": "The level from 1 to 10 is meant to follow the speed a player has to keep up: only the fastest tenth of the bars of a track is left aside, so that a short burst does not count. When the writer puts the solo on its own track, this protection does not work, because that track has nothing but the solo. 'The Thing That Should Not Be' by Metallica is a slow song whose guitars and bass play under four notes per second, but six bars of a track called Lead Guitar make it level 8; the other players' parts give level 5. 'Annihilator - Stonewall' is level 9 because of a 16-bar solo in 205 bars, and would be 6 without it. In the folder the level of 66 songs is set higher by a track that plays in less than a tenth of the bars, in 32 of them by two steps or more. A level filter from 1 to 6 leaves such songs out.",
+      "proof": "src/GuitarProWizard.Core/Library/SongLevel.cs:82-98 (SongLevel.NotesPerSecond) collects for each track only the bars in which this track has notes (:94), and takes the highest value of all tracks (:98). :121-130 (Sustained, SustainedShare 0.9 at :71) drops the fastest tenth of these few bars, so of a track with six bars none is dropped: the rank is 6 of 6. How many bars the song has is never asked. src/GuitarProWizard.Core/Library/SongFacts.cs:57 and :75 make the level from it, src/GuitarProWizard.Core/Library/SongFilter.cs:52-53 compares it. Values for The Thing That Should Not Be (ver 7 by paddyirishman): Lead Guitar plays in bars 54 to 59 of 93 with 9.3 notes per second, guitars and bass 3.7, 'Lead Fills 1' 5.4 in 8 bars; with 7 kinds of techniques 9.3 / 2 + 3.5 gives 8, and 3.7 / 2 + 3.5 gives 5. README.md:126 describes the formula and does not name this effect; docs/manual/guide.md:2241-2242 says 'the speed and variety of the busiest track', but the busiest track here is the one that plays least. tests/GuitarProWizard.Tests/Library/LibraryTests.cs:30 and :52 use one track that plays all the time.",
+      "how_to_see": "Run 'Catalog of all songs, no new song files' on a folder with 'Metallica - The Thing That Should Not Be (ver 7 by paddyirishman).gp5': Notes per second is 9.3 and Level 8. The song has 93 bars, and only the track 'Lead Guitar (Distortion)', bars 54 to 59, plays that fast; the guitars and the bass stay under 4 notes per second.",
+      "root_cause": "The 'fastest tenth' is counted within each track, not against the length of the song, so it does nothing for a track that plays only a few bars.",
+      "fix": "In SongLevel.NotesPerSecond leave out a track that has notes in less than a tenth of the song's bars, as long as another pitched track plays in a tenth or more; when none does, count all as today. The levels of the other 1,096 songs stay the same. Add the rule to README.md in the line about Level and in one half sentence to the guide. Tests in LibraryTests: a song of 40 bars with a slow guitar and a second track with 3 fast bars has the level of the slow guitar; the same with 4 fast bars (a tenth) counts them; a song with only the short track keeps its speed.",
+      "question": {
+        "text": "Should a short solo on its own track count for the level of the song?",
+        "options": ["No, a track that plays in less than a tenth of the bars does not count", "Yes, keep the formula and say so in the guide"],
+        "chosen": "No, a track that plays in less than a tenth of the bars does not count",
+        "why": "The formula already leaves the fastest tenth aside on purpose, and the level should not depend on how the writer spread the parts over tracks.",
+        "owner_question": false
+      }
+    }
+  ]
+}

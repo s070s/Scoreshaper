@@ -1,0 +1,320 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C07-A03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.9511043425,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T18:00:47Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "7c01b5a4",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:29Z",
+      "updated_at": "2026-12-24T18:31:19Z",
+      "completed_at": "2026-12-24T18:31:19Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "7c01b5a4"
+  },
+  "task": {
+    "title": "Fix R1-U04-002: A bend that goes up quickly and is then held becomes a slow bend over the whole note",
+    "objective": "R1-U04-002: Do not put the middle points back and do not change the bend type: alphaTab cuts them again at every Finish of the bar, and its tab drawing takes the second point as the end of the bend (TabBendGlyph), so a pre-bend and release with a middle point would be drawn as if it were not released. Use the form Guitar Pro itself uses for its standard bend: two points with their own places. A bend whose end is flat is stored without the flat end (0:0, 15:4 for 'Bend'), and one whose start is flat without the flat start (30:4, 60:0 for 'Pre-bend and release'). alphaTab never moves the start and end points, its MIDI writer holds the first height until the first point and the last height after the last, its file writer keeps both places, and the drawing does not change. One small function in BendGraph does this and one does the reverse for the window (add the points at 0 and 60 again before Load), so the window shows what is on the note. GuitarBendCommand, its 'has this bend already' test and ForFile use them. For opened .gp files read the middle values from score.gpif in ScoreReader.Import and set the place of the end (middle height = end height) or of the start (middle height = start height); this covers 450 of the 647 bends in the real songs. The remaining kinked curves, and bends of .gp3 to .gp5 files, stay simplified: say so in one line of the guide. Tests: 'Bend' on a whole note gives the top of the wheel after a quarter of the note, also after a save and reopen; the same for 'Pre-bend and release' (falls from the half); a file with the middle at 25 % and 50 % reaches its top at 25 %; opening the Bend window on a bend that ends early and pressing OK changes nothing.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-U04-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BendGraph.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/BendGraphTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/BendSimplifier.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-U04-002 (high, sound): The most usual guitar bend goes up in the first quarter or half of the note and then stays there. That is also what the curve 'Bend' in the Bend window shows. As soon as the bend is on the note, the point where it arrives is taken away: only the start and the end stay. So the note creeps up over its whole length and reaches the pitch only when it ends. The same happens to 'Pre-bend and release' (held half way, then released), which starts to fall at once. It happens to bends drawn on the graph and also to bends of a Guitar Pro song that is only opened: the Editor plays them so, MIDI files and split parts have them so, and a .gp save writes them so. Nothing says it, and Guitar Pro can hold this shape. A second way to the same loss: Guitar Pro's own standard bend ends early (at a quarter of the note) and is read correctly, but the Bend window moves its last point to the end of the note, so opening the window on such a bend and pressing OK makes it slow. In the 201 real songs, 647 of 4,601 bends lose a middle point that lies a quarter tone or more off the straight line (86 files), and 2,136 bends end early and would be slowed by the window. Fix: Do not put the middle points back and do not change the bend type: alphaTab cuts them again at every Finish of the bar, and its tab drawing takes the second point as the end of the bend (TabBendGlyph), so a pre-bend and release with a middle point would be drawn as if it were not released. Use the form Guitar Pro itself uses for its standard bend: two points with their own places. A bend whose end is flat is stored without the flat end (0:0, 15:4 for 'Bend'), and one whose start is flat without the flat start (30:4, 60:0 for 'Pre-bend and release'). alphaTab never moves the start and end points, its MIDI writer holds the first height until the first point and the last height after the last, its file writer keeps both places, and the drawing does not change. One small function in BendGraph does this and one does the reverse for the window (add the points at 0 and 60 again before Load), so the window shows what is on the note. GuitarBendCommand, its 'has this bend already' test and ForFile use them. For opened .gp files read the middle values from score.gpif in ScoreReader.Import and set the place of the end (middle height = end height) or of the start (middle height = start height); this covers 450 of the 647 bends in the real songs. The remaining kinked curves, and bends of .gp3 to .gp5 files, stay simplified: say so in one line of the guide. Tests: 'Bend' on a whole note gives the top of the wheel after a quarter of the note, also after a save and reopen; the same for 'Pre-bend and release' (falls from the half); a file with the middle at 25 % and 50 % reaches its top at 25 %; opening the Bend window on a bend that ends early and pressing OK changes nothing."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-U04-002: Do not put the middle points back and do not change the bend type: alphaTab cuts them again at every Finish of the bar, and its tab drawing takes the second point as the end of the bend (TabBendGlyph), so a pre-bend and release with a middle point would be drawn as if it were not released. Use the form Guitar Pro itself uses for its standard bend: two points with their own places. A bend whose end is flat is stored without the flat end (0:0, 15:4 for 'Bend'), and one whose start is flat without the flat start (30:4, 60:0 for 'Pre-bend and release'). alphaTab never moves the start and end points, its MIDI writer holds the first height until the first point and the last height after the last, its file writer keeps both places, and the drawing does not change. One small function in BendGraph does this and one does the reverse for the window (add the points at 0 and 60 again before Load), so the window shows what is on the note. GuitarBendCommand, its 'has this bend already' test and ForFile use them. For opened .gp files read the middle values from score.gpif in ScoreReader.Import and set the place of the end (middle height = end height) or of the start (middle height = start height); this covers 450 of the 647 bends in the real songs. The remaining kinked curves, and bends of .gp3 to .gp5 files, stay simplified: say so in one line of the guide. Tests: 'Bend' on a whole note gives the top of the wheel after a quarter of the note, also after a save and reopen; the same for 'Pre-bend and release' (falls from the half); a file with the middle at 25 % and 50 % reaches its top at 25 %; opening the Bend window on a bend that ends early and pressing OK changes nothing."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-U04-002: alphaTab simplifies bends to a few named shapes for drawing. The app takes this simplified shape as the real one, also for playing and saving.",
+      "Proof R1-U04-002: Worked example, 'Black Sabbath-Into the Void-04-21-2026.gp', bar 19, fourth track, beat 6: a quarter note on fret 5 at 111 BPM (960 ticks, 541 ms). In the file: start 0 at 0 %, middle 50 from 25 % to 50 %, end 50 at 100 %. alphaTab reads value x 0.04 and place x 0.6: points 0:0, 15:2, 30:2, 60:2 (2 quarter tones = 1 semitone). Note.Finish: type Custom, four points, both middles equal, end above start, middle not above end, so the type becomes Bend and both middle points are cut: 0:0, 60:2. MIDI: 512 wheel steps for a semitone, so from 8192 to 8704. As written in the file the top is reached at tick 240 (135 ms); ScoreShaper sends 8192, 8277, 8363, 8448, 8533, 8619, 8704 at ticks 0, 160, 320, 480, 640, 800, 960, so at tick 240 the note is about a sixth of a semitone up and the top comes at 541 ms. Saving: GpifWriter._writeStandardBend gets two points and writes a new middle of 25 at 50 %, a straight line; the check after the save sees no difference, because the song in memory is the same straight line. In the app: src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:17 (Bend: rises in the first quarter, then holds) and :26 (PreBendAndRelease) promise the other shape, and Write at src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:151 sets the type Custom, which starts the cutting. src/GuitarProWizard.Core/Editing/BendGraph.cs:65 (Load) moves the last point to the end of the note, so a bend read as 0:0, 15:4 becomes 0:0, 60:4 in the window, and OK writes it. src/GuitarProWizard.Core/Editing/BendGraph.cs:80 (ForFile) calls the loss what a Guitar Pro file cannot hold, which is not true. tests/GuitarProWizard.Tests/Editing/BendGraphTests.cs:290 (ForFile_KeepsWhatAGuitarProFileKeeps) pins it. src/GuitarProWizard.Core/Loading/BendSimplifier.cs:19 runs after alphaTab has cut the points. docs/manual/guide.md:457 does not mention it.",
+      "Settled (R1-U04-002): What should happen with bends that arrive early and are then held? -> Keep the exact shape in playing and saving (It is the most used bend of the guitar, the window shows it, and Guitar Pro files can hold it.)",
+      "Other findings named here: R7-H03-003 = task SS-QB7-C01-B01 (Whammy bar moves with a bend in the line are played and saved as one straight move, and the app says that the Guitar Pro file does this); R7-H15-003 = task SS-QB7-C04-B05 (A held bend drops back to the unbent pitch when it slides off or shakes, up to a whole tone or more too low); R6-G05-001 = task SS-QB6-C04-A01 (After a legato slide the second note plays at the pitch of the first one when it slides on, has vibrato, or another note is picked with it); R11-VM16-001 = task SS-QB11-C01-A03 (Half of all bends in older Guitar Pro songs open as slow bends: a string that is up after half of the note is only up at its end); R11-M16-001 = task SS-QB11-C01-A01 (In older Guitar Pro songs, changing one note slows down the bends of other notes in the same bar, Undo does not bring them back, and every converted or saved file has the slow bends without any edit); R13-P15-001 = task SS-QB13-C01-C05 (A few bends in Guitar Pro 7 and 8 songs have their end before their middle: they never come down in playback, and changing or copying them in the piano roll ends in the box for unexpected problems).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-U04-002: Count the whammy moves of R7-H03-003 (a move with a kink is straightened) in the same note.",
+      "R1-U04-002: The stretched bend over a held note is also touched by R7-H15-003 (with R6-G05-001): check both together.",
+      "R1-U04-002: The bends of .gp3 to .gp5 files are not left simplified for good: R11-VM16-001 repairs them with the byte reader of old files, because alphaTab slows 15,978 of their 33,192 bends. Write the reduction to two points as one function that takes any list of points, so that R11-M16-001 and R11-VM16-001 can use it. The guide line says old files only until those two are built.",
+      "R1-U04-002: In score.gpif 183 curves in 45 songs have an end place before a middle place, or a start place after it. That is normal there, because the middle places of a plain bend are unused defaults (12 and 12). So use the middle values only by the rule of this task; a middle height strictly between start and end is a plain bend and its middle places are ignored. Only when the middle is a real peak (bend and release) does an end that stands before it go to 60, as in R13-P15-001.",
+      "R1-U04-002: (R13-P26-002; goes before the plan where the two differ) In place of the words to count the whammy moves in the same note: This task makes no note and counts nothing. It only reads the middle values and writes the line in the guide. The note about bends and whammy moves that stay simplified is made in SS-QB7-C01-B01 (R7-H03-003), which uses the reader of this task.",
+      "R1-U04-002: (R14-Q16-001) The test for a bend that is there already reads the note with BendGraph.ReadPoints, as the window does, and does not compare the stored points. A plain bend stands on the note with two points, and a bend and release with four (0:0 30:4 30:4 60:0); both count as the same curve as 0:0 15:4 60:4 and 0:0 30:4 60:0 of the window when they were made by it, and OK then answers that the notes have this bend already."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R1-U04-002 no longer happens. How to see it: Write a whole note at a slow tempo, press B, keep 'Bend' and 1 tone, OK, and play it: the pitch rises until the end of the note instead of arriving after one beat. Open the Bend window again: the point in the middle is gone. For an own song, open 'Black Sabbath-Into the Void-04-21-2026.gp' from the input folder, save it under a new name and compare a bend in Guitar Pro. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BendGraphTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

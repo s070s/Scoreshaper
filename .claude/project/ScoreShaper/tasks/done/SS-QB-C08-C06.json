@@ -1,0 +1,389 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C08-C06",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.6241055555,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T00:51:23Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "be35680a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:03Z",
+      "updated_at": "2026-12-27T01:24:35Z",
+      "completed_at": "2026-12-27T01:24:35Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "be35680a"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: Export selection MIDI cannot replace a file on a USB stick or other drive without a Recycle Bin; Reset of one key can silently t…",
+    "objective": "R1-U07-012: Pass ConfirmedForGood as Save as does, with a question that says the old file is gone for good on such a drive. Add a test with a drive without a Recycle Bin. R2-B13-008: In Reset, look for another action whose own key is the default key. If there is one, take its own key out too and say it: '\"Rest\" has its own key again, so \"Dot\" went back to its own key too.' Test: the case above gives this sentence and leaves no entry behind. R2-U04-007: In EndingCommand.Apply, when the first pass is set, look for the first repeat end at or after the first marked bar. When there is none, refuse with today's sentence 'The ending at bar 5 needs a repeat end after it.' (the tests expect it). When a repeat start stands after that bar and at or before that repeat end, refuse with 'Bar 5 is in no repeat, so it cannot be a first ending.' Do it there and not in the shared RepeatSnapshot check, because an opened song may rightly have a second ending in the bar after its repeat end. Tests in BarCommandTests: Ending on bar 5 after a repeat of bars 1 to 4 with an ending on bar 4 is refused, both without a later repeat and with one from bar 9 to 12; an ending inside each of two repeats works; a two-bar first ending can still be marked bar by bar; a repeat can still be added to an opened song with first and second endings. R3-D04-006: In RollDrumTools.DrumRoll switch off only when every selected hit that can take the chosen speed already has a roll of that speed (TremoloCommand.StrokesFor); otherwise set it. Add a Preview: '3 hits get a roll of 1/32.' or '3 hits lose their roll.' Tests: 1/16 then 1/32 gives three strokes; 1/32 again removes it.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-U07-012, R2-B13-008, R2-U04-007, R3-D04-006)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeyBindings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeyOverrides.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/EditorKeyBindingsTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-U07-012 (low, functional): You choose an existing .mid file on a USB stick, Windows asks whether to replace it and you say yes. The app then answers 'This drive has no Recycle Bin, so the old file would be gone for good. Nothing was saved.' There is no way to agree, only another file name. Save as… can do it on the same drive. Fix: Pass ConfirmedForGood as Save as does, with a question that says the old file is gone for good on such a drive. Add a test with a drive without a Recycle Bin."
+      },
+      {
+        "id": "FR-002",
+        "description": "R2-B13-008 (low, functional): Give Rest another key, then give the free letter R to Dot. Now press Reset at Rest. The page says only that Rest has its own key again. Dot has silently lost R and is back on its old key. If Rest is changed again later, Dot suddenly gets R back. Fix: In Reset, look for another action whose own key is the default key. If there is one, take its own key out too and say it: '\"Rest\" has its own key again, so \"Dot\" went back to its own key too.' Test: the case above gives this sentence and leaves no entry behind."
+      },
+      {
+        "id": "FR-003",
+        "description": "R2-U04-007 (low, functional): After a repeat with a first ending you go to the bar after it and choose Ending, as you would for the second ending. The bar gets a first-ending bracket that belongs to no repeat, and nothing is said. This happens always when the bar before it carries the '1.' too, and else when another repeat follows later in the song. The bracket changes nothing in ScoreShaper's playing, but the score is wrong to read. Fix: In EndingCommand.Apply, when the first pass is set, look for the first repeat end at or after the first marked bar. When there is none, refuse with today's sentence 'The ending at bar 5 needs a repeat end after it.' (the tests expect it). When a repeat start stands after that bar and at or before that repeat end, refuse with 'Bar 5 is in no repeat, so it cannot be a first ending.' Do it there and not in the shared RepeatSnapshot check, because an opened song may rightly have a second ending in the bar after its repeat end. Tests in BarCommandTests: Ending on bar 5 after a repeat of bars 1 to 4 with an ending on bar 4 is refused, both without a later repeat and with one from bar 9 to 12; an ending inside each of two repeats works; a two-bar first ending can still be marked bar by bar; a repeat can still be added to an opened song with first and second endings."
+      },
+      {
+        "id": "FR-004",
+        "description": "R3-D04-006 (low, functional): A snare hit has a roll of 1/16 and you want a faster one. You run Drum roll again, choose 1/32 and press OK. The roll is taken away instead of made faster. The window asks for a speed and has no sentence that says OK will remove the roll. You have to run it a second time. Fix: In RollDrumTools.DrumRoll switch off only when every selected hit that can take the chosen speed already has a roll of that speed (TremoloCommand.StrokesFor); otherwise set it. Add a Preview: '3 hits get a roll of 1/32.' or '3 hits lose their roll.' Tests: 1/16 then 1/32 gives three strokes; 1/32 again removes it."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-U07-012: Pass ConfirmedForGood as Save as does, with a question that says the old file is gone for good on such a drive. Add a test with a drive without a Recycle Bin. R2-B13-008: In Reset, look for another action whose own key is the default key. If there is one, take its own key out too and say it: '\"Rest\" has its own key again, so \"Dot\" went back to its own key too.' Test: the case above gives this sentence and leaves no entry behind. R2-U04-007: In EndingCommand.Apply, when the first pass is set, look for the first repeat end at or after the first marked bar. When there is none, refuse with today's sentence 'The ending at bar 5 needs a repeat end after it.' (the tests expect it). When a repeat start stands after that bar and at or before that repeat end, refuse with 'Bar 5 is in no repeat, so it cannot be a first ending.' Do it there and not in the shared RepeatSnapshot check, because an opened song may rightly have a second ending in the bar after its repeat end. Tests in BarCommandTests: Ending on bar 5 after a repeat of bars 1 to 4 with an ending on bar 4 is refused, both without a later repeat and with one from bar 9 to 12; an ending inside each of two repeats works; a two-bar first ending can still be marked bar by bar; a repeat can still be added to an opened song with first and second endings. R3-D04-006: In RollDrumTools.DrumRoll switch off only when every selected hit that can take the chosen speed already has a roll of that speed (TremoloCommand.StrokesFor); otherwise set it. Add a Preview: '3 hits get a roll of 1/32.' or '3 hits lose their roll.' Tests: 1/16 then 1/32 gives three strokes; 1/32 again removes it."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-U07-012: The answer to the replace question is not handed to the saver.",
+      "Root cause R2-B13-008: Reset does not use the check that every other key change uses.",
+      "Root cause R2-U04-007: The check looks for a repeat end after the ending, not for the repeat the ending is in.",
+      "Root cause R3-D04-006: The on or off choice looks at whether a roll is there, not at the chosen speed.",
+      "Proof R1-U07-012: src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs:67-74 (Run) calls Saver.Save without options; src/GuitarProWizard.Core/Editing/SongSaver.cs:155-160 (CheckOldFile) refuses when ConfirmedForGood is not set. src/GuitarProWizard.App/Dialogs.cs:433-446 (PickMidiSavePath) already asked (OverwritePrompt is on). Save as passes the agreement: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2069.",
+      "Proof R2-B13-008: src/GuitarProWizard.Core/Editing/EditorKeyBindings.cs:113 (Reset) takes the own key out without asking whether another action uses the default key now. src/GuitarProWizard.Core/Editing/EditorKeyOverrides.cs:72 (Apply) then finds the clash and leaves the other action's own key out, without a message, while the entry stays in the settings. A change through src/GuitarProWizard.Core/Editing/EditorKeyBindings.cs:81 (TrySet) does check for a clash and names the other action; Reset does not. The test at tests/GuitarProWizard.Tests/Editing/EditorKeyBindingsTests.cs:105 has no such case.",
+      "Proof R2-U04-007: src/GuitarProWizard.Core/Editing/EditorMenu.cs:249-255 (EndingItem) always writes pass 1 on the cursor's bar, and no other place in src makes an ending. Bars 1 to 4 repeated with Ending on bar 4, then Ending on bar 5: src/GuitarProWizard.Core/Editing/BarCommands.cs:914 (CheckEndings) checks only the first bar of a run of marked bars, that is bar 4, and :927 (CheckEndingRun) finds bar 4's own repeat end, so bar 5 is accepted with or without a later repeat. When bar 4 has no mark of its own (the ending is marked on bar 3), bar 5 starts a run; it is refused without a later repeat, but accepted with one, because :927 takes the first repeat end anywhere after the bar and never asks whether that repeat has begun by then. docs/manual/guide.md:575-576 says Ending 'makes the bar the first ending of its repeat'. The bar still plays once: alphaTab 1.8.4 has no repeat open there (AlphaTab.Midi/MidiPlaybackController.cs, ProcessCurrent: the repeat stack is empty, so ShouldPlay is true). R1-C06-012 is about endings left over after a delete; its fix uses this same check, which would let them pass.",
+      "Proof R3-D04-006: src/GuitarProWizard.Core/Editing/RollDrumTools.cs:87-88 (DrumRoll): the roll goes on only when at least one hit has none; the chosen speed is not compared. The command could change a speed (src/GuitarProWizard.Core/Editing/DrumRollCommand.cs:35), but is told to remove. The registration has no Preview (src/GuitarProWizard.Core/Editing/EditorTools.cs:1214-1220). The guide says each hit gets a roll 'at the Speed you choose' and 'Run it again to take the roll away' (docs/manual/guide.md:1878-1879). tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollTracksTests.cs:372 pins the second run with the same speed only.",
+      "Other findings named here: R1-C06-012 = task SS-QB-C06-B05 (Deleting a repeat, or making a new part, can leave a second ending without its repeat).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R2-B13-008: (R10-L23-005; goes before the plan where the two differ) Repeat the look until no own key is the default key of an action that went back in this Reset; compare the scope too (a key of the piano roll does not clash with one of the Editor). The message names all of them: \"Rest\" has its own key again, so \"Dot\" and \"Tie\" went back to their own keys too. Test: Rest on a key that nothing uses, Dot on R, Tie on the full stop; Reset at Rest leaves no entry and names both. An own key R in the piano roll stays.",
+      "R3-D04-006: (R10-L23-006; goes before the plan where the two differ) Switch off only when at least one selected hit can take the chosen speed and all that can have it already. When none can, set it: the command then says that the length does not fit, and the roll stays. The preview says the same: No selected hit is long enough for a roll of 1/8. Test: an eighth-note hit with a 1/16 roll and the speed 1/8 keeps its roll and gets the sentence."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-U07-012 no longer happens. How to see it: Export selection MIDI twice to the same name on a USB stick. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-B13-008 no longer happens. How to see it: All settings, Editor keys: Rest to X, Dot to R, then Reset at Rest. Look at Dot. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-U04-007 no longer happens. How to see it: Repeat bars 1 to 4 with Ending on bar 4, and repeat bars 9 to 12 with a repeat start on bar 9. Choose Bar, Ending on bar 5: a '1.' bracket appears over bar 5. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D04-006 no longer happens. How to see it: Select a quarter snare hit, Drum roll 1/16, OK. Drum roll again, 1/32, OK: the roll is gone. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolTrialTests|FullyQualifiedName~EditorKeyBindingsTests|FullyQualifiedName~BarCommandTests|FullyQualifiedName~PianoRollTracksTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

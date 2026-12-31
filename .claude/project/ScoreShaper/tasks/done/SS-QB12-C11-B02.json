@@ -1,0 +1,340 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C11-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.510910213,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB10-C05-B02",
+      "SS-QB-C11-B05",
+      "SS-QB8-C09-B02",
+      "SS-QB11-C10-B05"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T04:29:54Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "08506486",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:42:52Z",
+      "updated_at": "2026-12-27T05:11:53Z",
+      "completed_at": "2026-12-27T05:11:53Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "08506486"
+  },
+  "task": {
+    "title": "Fix R12-N14-001: One muted hit (x) on the open lowest string stops the whole selection from moving down in the piano roll, and can stop a paste onto a guitar i…",
+    "objective": "R12-N14-001: Use the rule and the helper of R10-L01-002 here too, and build this after it, after R3-D03-004 (one helper for all moved notes) and with R8-VU06-001 and R11-VU06-001. The rule holds only on tracks with strings: on a drum track a muted hit is a hit on its drum and moves by rows as today. (1) Piano roll: in RollKeyEdits.Move, RollGestureResults.MoveResult and RollOperations (Set pitch, Transpose, Flip upside down, Stretch, Snap to scale) a muted note takes only the move in time; its pitch, string and fret stay, and the limits of the move (lowest and highest note) are counted from the sounding notes. A copy with the mouse that goes only up or down leaves the muted notes out, because the copy would lie on the old x. In LayoutPlanner.ResolveStringed the sounding notes choose first; an x whose string they need goes to a free string on fret 0, and only when none is left the change is refused as now. When only muted notes are selected, Up and Down say 'Muted notes have no pitch, so nothing was changed.' (2) Paste (PasteCommand.PlaceOnStrings, and StringKept with ChooseFreeStrings for the roll and the track tools): an x goes to the string with the same open pitch when the target has one (the helper of R11-VU06-001), else to the string at the same place counted from the highest one, at the nearest fret that exists; when the target has no such string or a sounding note needs it, it takes a free one on fret 0. The checks CheckPitches and RollOperations.PitchProblem leave muted notes out. Onto a track without strings it goes as today. (3) SoloizeCommand.NotesToRemove picks the note to keep among the sounding notes; muted notes in the same span go, and a beat with muted notes only stays as it is; the preview uses the same method. Tests: in PianoRollGuitarTests bar 41 of Winter Dreams as a small song, by key, by drag and with Scale lock: the chords move and the x marks stay, one Undo gives the same bytes; a copy one row down makes no second x; a muted drum hit still moves by a row; in ClipboardTests an x on the open low string from Drop D to standard, and a chord with an x; in PianoRollTracksTests the same with Copy to tracks; for Soloize a chord with an x on the lowest string and 'Lowest note' keeps the real note.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-N14-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SoloizeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteLength.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollGuitarTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-N14-001 (medium, functional): Heavy riffs are full of muted hits, written as x, that have no pitch. Select such a riff in the piano roll and press Down: nothing moves, and the message says that a note 'cannot be played on a free string of this track'. All real notes would fit; only the x on the open lowest string has no lower place. The player sees no such note, only an x. In the real songs this is so in 2,307 bars of 223 songs. An x on another open string jumps to a lower string instead. Paste on the page does the same: riffs from a guitar with a lower string refuse the whole paste onto a normally tuned guitar because of an x (558 bars in 78 songs hold only an x that is too low). Soloize with 'Lowest note' keeps the silent x and deletes the real note above it in the same chord. Fix: Use the rule and the helper of R10-L01-002 here too, and build this after it, after R3-D03-004 (one helper for all moved notes) and with R8-VU06-001 and R11-VU06-001. The rule holds only on tracks with strings: on a drum track a muted hit is a hit on its drum and moves by rows as today. (1) Piano roll: in RollKeyEdits.Move, RollGestureResults.MoveResult and RollOperations (Set pitch, Transpose, Flip upside down, Stretch, Snap to scale) a muted note takes only the move in time; its pitch, string and fret stay, and the limits of the move (lowest and highest note) are counted from the sounding notes. A copy with the mouse that goes only up or down leaves the muted notes out, because the copy would lie on the old x. In LayoutPlanner.ResolveStringed the sounding notes choose first; an x whose string they need goes to a free string on fret 0, and only when none is left the change is refused as now. When only muted notes are selected, Up and Down say 'Muted notes have no pitch, so nothing was changed.' (2) Paste (PasteCommand.PlaceOnStrings, and StringKept with ChooseFreeStrings for the roll and the track tools): an x goes to the string with the same open pitch when the target has one (the helper of R11-VU06-001), else to the string at the same place counted from the highest one, at the nearest fret that exists; when the target has no such string or a sounding note needs it, it takes a free one on fret 0. The checks CheckPitches and RollOperations.PitchProblem leave muted notes out. Onto a track without strings it goes as today. (3) SoloizeCommand.NotesToRemove picks the note to keep among the sounding notes; muted notes in the same span go, and a beat with muted notes only stays as it is; the preview uses the same method. Tests: in PianoRollGuitarTests bar 41 of Winter Dreams as a small song, by key, by drag and with Scale lock: the chords move and the x marks stay, one Undo gives the same bytes; a copy one row down makes no second x; a muted drum hit still moves by a row; in ClipboardTests an x on the open low string from Drop D to standard, and a chord with an x; in PianoRollTracksTests the same with Copy to tracks; for Soloize a chord with an x on the lowest string and 'Lowest note' keeps the real note."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-N14-001: Use the rule and the helper of R10-L01-002 here too, and build this after it, after R3-D03-004 (one helper for all moved notes) and with R8-VU06-001 and R11-VU06-001. The rule holds only on tracks with strings: on a drum track a muted hit is a hit on its drum and moves by rows as today. (1) Piano roll: in RollKeyEdits.Move, RollGestureResults.MoveResult and RollOperations (Set pitch, Transpose, Flip upside down, Stretch, Snap to scale) a muted note takes only the move in time; its pitch, string and fret stay, and the limits of the move (lowest and highest note) are counted from the sounding notes. A copy with the mouse that goes only up or down leaves the muted notes out, because the copy would lie on the old x. In LayoutPlanner.ResolveStringed the sounding notes choose first; an x whose string they need goes to a free string on fret 0, and only when none is left the change is refused as now. When only muted notes are selected, Up and Down say 'Muted notes have no pitch, so nothing was changed.' (2) Paste (PasteCommand.PlaceOnStrings, and StringKept with ChooseFreeStrings for the roll and the track tools): an x goes to the string with the same open pitch when the target has one (the helper of R11-VU06-001), else to the string at the same place counted from the highest one, at the nearest fret that exists; when the target has no such string or a sounding note needs it, it takes a free one on fret 0. The checks CheckPitches and RollOperations.PitchProblem leave muted notes out. Onto a track without strings it goes as today. (3) SoloizeCommand.NotesToRemove picks the note to keep among the sounding notes; muted notes in the same span go, and a beat with muted notes only stays as it is; the preview uses the same method. Tests: in PianoRollGuitarTests bar 41 of Winter Dreams as a small song, by key, by drag and with Scale lock: the chords move and the x marks stay, one Undo gives the same bytes; a copy one row down makes no second x; a muted drum hit still moves by a row; in ClipboardTests an x on the open low string from Drop D to standard, and a chord with an x; in PianoRollTracksTests the same with Copy to tracks; for Soloize a chord with an x on the lowest string and 'Lowest note' keeps the real note."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB10-C05-B02, SS-QB-C11-B05, SS-QB8-C09-B02, SS-QB11-C10-B05: this fix stands on it.",
+      "Root cause R12-N14-001: The rule that a muted note has no pitch stands only in the batch's planner; the piano roll, the paste and Soloize were written without it.",
+      "Proof R12-N14-001: src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:140 (Move) makes a change for every selected note and never looks at IsDead; the drag does the same in src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:168 (MoveResult). src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:191 (StringFor) gives null for fret -1, then src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:748 (ChooseFreeStrings) finds no string and returns the sentence at :764, and src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs (ApplyNotes) refuses the whole change. Worked through for 'Accept-Winter Dreams-11-20-2016.gp', track 3 (standard tuning), bar 41: a power chord 7 7 5 (57, 52, 45) and then x x x on the open strings D, A and E (50, 45, 40). One half step down the chords want 56, 51 and 44, which all fit; the x on the low E wants 39, which no string has, so the bar stays. With Scale lock on, src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:319 (ReasonNotToSetPitch) leaves only that x out, but it then keeps the E string, the x on the open A string wants a scale note below 45, which only the E string has, and the change is refused as well. Paste: src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:138 (Detach) keeps the RealValue of an x as a pitch, and src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:536 (PlaceOnStrings) asks ChooseStrings for it: an x on the open low string of a Drop D guitar is 38, the lowest string of the target is 40, so the paste ends with 'the note D2 cannot be played on the strings of this track'. Paste, Copy to tracks and Move to track in the roll go through src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:397 (StringKept) to the same ChooseFreeStrings. Soloize: src/GuitarProWizard.Core/Editing/SoloizeCommand.cs:57 (NotesToRemove) takes every note that is not tied on, because src/GuitarProWizard.Core/Editing/NoteLength.cs:34 (StartsSound) asks only for ties, and Compare (:86) orders by RealValue. The batch has the right rule: src/GuitarProWizard.Core/Pitch/StringPlacer.cs:354, 'A dead note has no pitch; it stays on its string'. This is the mistake of R10-L01-002, whose repair is in MovePlanner and RefretCommand; the piano roll, the paste and Soloize use neither. R3-D03-004, R11-VU06-001, R8-VU06-001 and R7-H10-005 change the same methods and do not name muted notes. Dead_SurvivesAMoveInTimeAndStaysDead in tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollGuitarTests.cs:393 moves an x only in time. The counts are from the song cache: bars with muted and sounding notes in which every sounding note can go one half step down and a muted one cannot; for the paste, six-string tracks with a string below E.",
+      "Other findings named here: R10-L01-002 = task SS-QB10-C05-B02 (Transpose, the other pitch tools and Refret treat muted strings (x) as real notes: the x jumps to another string, or the whole chord stays behind); R3-D03-004 = task SS-QB-C11-B05 (Moving a chord with open strings up or down in the piano roll gives a fingering no hand can play); R8-VU06-001 = task SS-QB8-C09-B02 (Pasting onto a guitar in another tuning breaks many hammer-ons, pull-offs and slides without a word, and moves notes away from strings that are the same); R11-VU06-001 = task SS-QB11-C10-B05 (Move to track, Copy to tracks and paste in the piano roll put notes on other strings when the other bass or guitar has more or fewer low strings, and hammer-ons and slides break); R7-H10-005 = task SS-QB7-C09-B01 (One harmonic in the copied music stops the whole paste on a track with another tuning or capo).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R12-N14-001: (R15-S26-001; goes before the plan where the two differ) Up and Down use the constant of SS-QB10-C05-B02: Dead notes have no pitch, so nothing was changed. Do not write a second sentence with Muted notes."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R12-N14-001 no longer happens. How to see it: Open 'Accept-Winter Dreams-11-20-2016.gp', track 3, show the piano roll, select all notes of bar 41 and press Down. Expected: the chords go one fret down and the x marks stay. Seen: a refusal and nothing moves. For the paste: write a bar with one x on the open sixth string of a Drop D guitar, copy it and paste it into a guitar in standard tuning. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollGuitarTests|FullyQualifiedName~ClipboardTests|FullyQualifiedName~PianoRollTracksTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

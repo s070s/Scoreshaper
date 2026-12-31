@@ -1,0 +1,85 @@
+{
+  "id": "U10",
+  "round": "r2",
+  "checked": [
+    "Update over the old version: new zip folder beside the old one, settings and presets, sound bank, Audio Add-on, what the guide, quick start and shop texts say about it",
+    "Shared family PC: two Windows users, where settings, backups and logs are kept, what they share in a common save folder",
+    "OneDrive paused: songs that are only online, reading, copy check and the sentences shown",
+    "Process on battery with a 2-core processor and the browser open: songs worked on at once, memory limit, priority, Cancel",
+    "Low disk before a run, in the middle of a run, while watching, at a save in the Editor, at a backup copy, at the settings and the saved lists, at Export as audio",
+    "Sleep in the middle of a run: time limits, time left, total time, watch folder, drives that come back later",
+    "Sleep while a song plays or after it was stopped: engine clock, late notes, lost output, the fallback to Windows' sound, the open speakers",
+    "Sleep during Find the notes in the Audio area: time left, stop, memory",
+    "Crash and recovery: problem log, the message at the next start, the question about backup copies, Restore, Discard and Cancel, what the restored song holds, new songs without a file",
+    "Windows shutdown or empty battery during a run and with unsaved changes: Cancel, report, riff list, order of the writes",
+    "Comma and point: presets and settings from an English PC on a Greek PC and back, tool settings, tempo in New song, side panel, audio start time",
+    "Saved presets from a friend: which values of his PC a preset changes and which it leaves alone",
+    "Export as audio on a small PC: progress, stop, full disk, leftovers"
+  ],
+  "already_known": [
+    "R1-U10-001",
+    "R1-U10-002",
+    "R1-U10-006",
+    "R1-U10-007",
+    "R1-U10-009",
+    "R1-C02-008",
+    "R1-C02-009",
+    "R1-C02-012",
+    "R1-C08-004",
+    "R1-C09-009",
+    "R1-C09-016",
+    "R1-C12-002",
+    "R1-C15-002",
+    "R1-C15-007",
+    "R1-C17-001",
+    "R1-C04-011",
+    "R2-U02-002",
+    "R2-U02-007"
+  ],
+  "not_checked": [
+    "Real sleep and wake, a real empty battery and a real full disk: need the running app on a laptop",
+    "How fast a run and the window are on a 2-core processor: needs a measurement on such a PC",
+    "What the itch.io desktop app does with an Audio Add-on folder when it installs an update: outside the code"
+  ],
+  "findings": [
+    {
+      "id": "R2-U10-001",
+      "area": "data-loss",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A song restored after a crash gets its track colours, parts and pitch ranges from the last save, so they can sit on the wrong tracks",
+      "problem": "You add, move or delete a track, and ScoreShaper closes before you save. At the next start you choose Restore. The music comes back as it was, but the track colours, the parts (your named choices of tracks) and the pitch ranges are taken from the last save and go by the place of the track in the list. So they land on the wrong tracks, and the next save keeps it that way. A pitch range set after the last save is lost. In a new song that was never saved, all three are gone. No message says so.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorBackups.cs:100 (MakeCopy) puts into the copy only the notes, their exact MIDI values (src/GuitarProWizard.Core/Editing/NotePerformanceEntry.cs:26) and the notes to check. EditorBackups.Restore gives the restored song the path of its own file. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1413 then makes the EditorScreen, and src/GuitarProWizard.Core/Editing/EditorScreen.cs:52-54 loads ranges, parts and colours by that path. These lists hold track numbers of the last save: src/GuitarProWizard.Core/Editing/TrackRangeStore.cs:46, src/GuitarProWizard.Core/Editing/PartStore.cs:46, src/GuitarProWizard.Core/Editing/TrackColourStore.cs:49 (Load). A new song has an empty path, for which each Load returns at once. The next save writes the wrong places back (src/GuitarProWizard.Core/Editing/SongSaver.cs:120-122). The tests in tests/GuitarProWizard.Tests/Editing/EditorBackupsTests.cs restore songs without looking at any of the three. Not covered by R1-C09-014 (Don't save after a track change; its repair saves the lists later, which does not help here) nor by R2-B01-005 (its repair adds swing, keyswitch maps and trill speed to the copy, not these lists).",
+      "how_to_see": "1. Open a saved song with three tracks, give track 1 a colour and make a part with track 1 only. Save. 2. Move track 1 to the end and wait until a backup copy is made (1 minute at the shortest setting). 3. End ScoreShaper in the Task Manager. 4. Start it and choose Restore. The colour and the part are now on another track.",
+      "root_cause": "The backup copy does not hold what ScoreShaper keeps beside the song file, and Restore fills the gap with the lists of the last save, which go by track number.",
+      "fix": "Put the ranges, parts and colours (with the track numbers of the copy) into the backup copy, in the same entry that R2-B01-005 adds. When a restored song has that entry, EditorScreen uses it instead of the three lists by path; an older copy without it opens as today. Tests in EditorBackupsTests: a song with a colour, a part and a range, then a track moved: after Restore all three are on the same tracks as before the crash; the same for a new song without a file."
+    },
+    {
+      "id": "R2-U10-002",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "No text says how to change to a new version, and after an update the Audio Add-on seems to be gone",
+      "problem": "Every new version comes in a folder of its own, for example ScoreShaper-2.11.0. The Audio Add-on stays in the old folder, so the new version says 'Audio input needs the free Audio Add-on', although the user has it. He downloads it once more or thinks the update broke something. Nothing tells him that settings, presets and finished parts stay, that the add-on folder can be moved over, or that the old folder and its shortcut can go. An old shortcut keeps opening the old version.",
+      "proof": "release/make-release.ps1:95 names the folder in the zip after the version. src/GuitarProWizard.Core/Audio/AddonLocator.cs:71 (ForApp) and :79 (Find) look only in the folder of the running program and one folder below it, and :83 answers NotInstalled, which gives the title at src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs:25. The only word about updates is release/itch-description.html:92 ('How do updates work?'): download the new version, it is free, Windows asks once more. docs/manual/guide.md:2066-2085 (Get the Audio Add-on) and docs/manual/guide.md:2349 (Questions and problems), release/QUICK-START.txt:73 and :88 and release/itch-install.txt say nothing about it. R1-U01-007 names the same gap for the change from the Demo to the full version only; its three sentences would not be found by an owner who updates. R1-U08-010 is about a new add-on unzipped in the wrong place.",
+      "how_to_see": "1. Use a version with the Audio Add-on beside it. 2. Unzip the next version with Extract All, as the texts say, and start it. 3. Open Audio: it asks for the add-on. 4. Look for 'update' or 'new version' in the guide and in QUICK-START.txt.",
+      "root_cause": "The texts describe the first install only.",
+      "fix": "Add one question 'How do I change to a new version?' to the guide chapter 'Questions and problems', to release/QUICK-START.txt and to the updates answer in release/itch-description.html: 'Close ScoreShaper. Unzip the new version into its own folder and start ScoreShaper.exe there. Your settings, presets and files stay. If you use the Audio Add-on, move its folder over (when the new version says it is too old, download the new one). Then delete the old folder and its shortcut.' Write it together with R1-U01-007. Test: the guide and QUICK-START.txt contain 'new version' with 'Audio Add-on' in the same answer."
+    },
+    {
+      "id": "R2-U10-003",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On a PC with two processor cores a run uses both, although the guide says that one stays free for Windows",
+      "problem": "The guide says that 'Use all processor cores' leaves one core free for Windows. On an old laptop whose processor shows only two cores this is not so: ScoreShaper works on two songs at once and keeps both cores busy. The user reads that one is free, sees his browser get slow, and does not learn that switching this setting off is the answer.",
+      "proof": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs:313 (SongsAtOnce) takes one core less only when there are more than two: 'cores > 2 ? cores - 1 : cores'. It is used at src/GuitarProWizard.Core/Batch/BatchProcessor.cs:284 (ProcessAll) when the setting is on, which it is at first (src/GuitarProWizard.Core/Settings/WizardSettings.cs:522). The threads of the run have normal priority; no code in Core lowers it. docs/manual/guide.md:2236 says 'works on several songs at once and leaves one core free for Windows' with no exception, and src/GuitarProWizard.App/SettingsPage.xaml:818 does not mention it. The comment above SongsAtOnce shows that the rule for two cores is meant; only the text is wrong. No test names the rule.",
+      "how_to_see": "On a PC where the Task Manager shows 2 logical processors: start a run of many songs with 'Use all processor cores' on and look at the processor use, then compare with the sentence in the guide.",
+      "root_cause": "The guide describes the rule for PCs with more than two cores as if it held for all.",
+      "fix": "Correct the sentence in docs/manual/guide.md:2236: 'works on several songs at once; with more than two cores it leaves one free for Windows. On a PC with two cores both are used: switch it off when you want to do something else during a run.' Keep the code as it is, because one song at a time would make a run on such a PC take up to twice as long. Regenerate the guide shown in the app as usual. No new test needed."
+    }
+  ]
+}

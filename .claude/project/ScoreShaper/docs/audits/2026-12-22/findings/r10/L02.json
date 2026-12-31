@@ -1,0 +1,118 @@
+{
+ "id": "L02",
+ "round": "r10",
+ "checked": [
+  "Songs: all 1,162, read with the shared song reader; 6,302 tracks with strings (4,557 six-string guitars, 954 basses, 791 others), 1,042 drum tracks, 18 tracks without strings. Own copies of the rules, 22 worked cases right. 1,416 tracks hold muted notes, 37 tracks have two tab staves (synthesizer, organ and strings parts; the tools change the upper one only).",
+  "Keep the sound, one string lower by a whole step (standard to drop D): 6,302 tracks. Refused: 'Bar N is full' 445, notes that cannot keep their sound 285, the same question without a place 35, 'would not sound right' 80 (muted notes) and 11 (note tied from a harmonic). Broken laws: 4,071 hands 6 to 8 frets and 1,049 hands 9 and more frets wide, 4,058 ties over a beat dropped, 806 natural harmonics made artificial. And back: 4,921 tracks as before, 506 with notes on other places.",
+  "Keep the sound, half a step down: 6,302 tracks. Refused: full bar 392, cannot keep the sound 591, without a place 34, tied from a harmonic 158 (120 songs), muted 16. Broken laws: 11,146 and 8,821 wide hands, 3,693 ties dropped, 3,652 harmonics made artificial. And back: 4,457 as before.",
+  "Keep the sound, half a step up: 6,302 tracks. Refused: cannot keep the sound 3,426 (the lowest open string, right), without a place 57, muted 296, tied from a harmonic 59, full bar 157. Broken laws: 537 bends and 234 vibratos on open strings.",
+  "Keep the sound, a whole step down: 6,302 tracks. Refused: full bar 383, cannot keep the sound 680, without a place 42, tied from a harmonic 146 (113 songs), muted 18, a string outside the MIDI notes 15. Broken laws: 10,743 and 8,516 wide hands. And back: 4,366 as before, 44 refused.",
+  "Keep the sound, one string more at the low end (6 to 7, bass 4 to 5): 6,287 tracks. Refused: full bar 432, cannot keep the sound 283, without a place 20, tied from a harmonic 179 (132 songs), muted 25. Broken laws: 14,370 and 11,300 wide hands. And back: 4,126 as before. One more at the high end: 6,302 tracks, refused 466, 81, 15, 1, 75; 437 wide hands; back 5,022 as before, 194 refused.",
+  "Keep the sound, one string less at the low end: 6,302 tracks, 4,181 refused because notes cannot keep their sound, 70 without a place, 182 muted, 41 tied from a harmonic, 116 full bar; 19,097 wide hands, 670 bends and vibratos on open strings. At the high end: 1,584, 359, 38, 21 and 206 refused; 31,912 wide hands.",
+  "Keep the sound to DADGAD (4,557 guitars: 1,029 cannot keep the sound, 115 without a place, 190 muted, 79 tied from a harmonic, 264 full bar; 7,661 wide hands), to ukulele (4,105 of 4,557 cannot keep the sound, 19 without a place), to standard (2,364 tracks: 1,389, 19, 62, 20 and 40 refused; 3,019 wide hands).",
+  "Capo 1, 2 and 5 with Keep the sound, 6,302 tracks each: 3,453, 3,728 and 4,161 cannot keep the sound (right), 57, 42 and 52 without a place, 296, 256 and 194 muted, 58, 57 and 43 tied from a harmonic. Broken laws: 4,946, 5,075 and 2,486 wide hands, 751, 471 and 1,419 bends and vibratos on open strings. Capo off: 12 tracks, 6 refused.",
+  "Keep the frets, the same tunings and capos: no note changes its place. Refused: full bar 457, a fret outside 0 to 24 that was in the file 446, one string less 4,288 (it names the notes of the highest strings also at the low end), capo 5 'fret cannot be played' 1,809 (right by the rule). Broken laws: 3,958 ties dropped, 499 trills in 60 songs with another step. Notes that newly leave the playable range: 1,861 to 3,020 per half or whole step, 10,808 on a ukulele.",
+  "Change instrument on 6,302 tracks each: in the order Guitar, Bass, Ukulele, Banjo, Mandolin. Done on 2,869, 1,191, 398, 1,200 and 667. Refused for the range 3,178, 4,655, 3,178, 1 and 3,178 (the first note named is a muted one on 89, 16, 89, 0 and 89); cannot keep the sound 32, 204, 2,694, 4,921 and 2,380; full bar 51, 31, 17, 70 and 33; 'would not sound right' 75, 19, 15, 107 and 44, always with 'Nothing was changed.' said twice. One song with a capo above 12 is refused as Banjo with a sentence about the capo.",
+  "Refret, every tenth bar (63,172 bars, 587,155 notes), nine settings (all frets and strings, frets 0-4, 5-9, 7-12, 12-17, 1-24, strings 1-3, 4-6, 2-4). Refused 'No note could move' in 13,700 (defaults), 19,487, 27,085, 26,948 and 33,822 bars for the first five; 65,683 tied notes and 1,865 harmonics stay each time. Broken laws with frets 5-9: 2,826 hammer-ons and 1,289 slides lost or led to another note, 1,948 beats left although a place within four frets exists, 188 chords with a tied note or harmonic made wider than four frets, 1,394 muted notes on another string.",
+  "Commonest cases followed by hand in the C#: ties over a beat, wide hands, too low notes, full bar, harmonics made artificial, muted notes at fret 0, a note tied from a harmonic, a question without a place, tied notes with the default Refret, notes already inside the area. Strangest: a trill whose step goes from 1 to 0 with Keep the frets, a power chord torn to frets 5 and 12, an x at fret 14, fret 24 beside fret 3 (strings 4 to 6), a question that names other notes than the one that has no string."
+ ],
+ "already_known": [
+  "R2-U06-003", "R2-U06-004", "R7-U06-002", "R9-U06-002", "R9-U06-003", "R1-U06-001", "R6-U06-002", "R7-VU02-001", "R7-VU02-002",
+  "R1-U06-010", "R6-U06-005", "R6-U06-001", "R2-B15-009", "R1-C06-010", "R1-C06-013", "R2-B15-001", "R1-U06-004", "R2-B15-002",
+  "R1-U06-003", "R3-D14-002", "R4-E12-001", "R4-E12-002", "R4-U06-002", "R6-G03-002", "R3-U06-001", "R1-C03-011", "R5-F05-004", "R9-U08-001"
+ ],
+ "not_checked": [
+  "Nothing was run in the app or in alphaTab: all counts come from copies of the rules, the findings were then followed in the C#.",
+  "Refret ran on every tenth bar only, always with the whole bar selected.",
+  "The app's own repairs after loading (drum kits, bends, concert key, tempo) were not applied to the songs.",
+  "Chord boxes with a barre (the shared reader has no barre), the clef, the written pitch at a capo and how a retuned song sounds.",
+  "The lower staff of the 37 tracks with two tab staves: only that the tools leave it as it is.",
+  "Undo of the four commands on real songs."
+ ],
+ "findings": [
+  {
+   "id": "R10-L02-001",
+   "area": "functional",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "A held natural harmonic stops a new tuning, a capo and Change instrument with 'would not sound right', although the change is fine",
+   "problem": "When a natural harmonic is held with a tie, the held part is written without its own harmonic sign. With Keep the sound the harmonic gets a new place on the new strings and keeps its pitch. The held part follows it to the new fret, and ScoreShaper then takes that fret for a normal note, finds another pitch and refuses the whole track: 'A note in bar 71 would not sound right, so nothing was changed.' Nothing would sound wrong, no question offers Keep the frets, and the musician cannot see what is wrong with that bar. In the real songs the bar named in this refusal is such a held harmonic on 158 tracks in 120 songs for half a step down, on 146 tracks for a whole step down and on 179 for an added low string. Process retunes the same tracks without trouble. Change instrument also says 'nothing was changed' twice.",
+   "proof": "src/GuitarProWizard.Core/Editing/TuningCommands.cs:65 (SetTuningCommand.Apply) notes RealValue of every note, and :75 compares it after the change. alphaTab's RealValue of a tied note is its own fret plus the string plus its own harmonic. src/GuitarProWizard.Core/Pitch/StringPlacer.cs:348-351 (PlacementOn) gives the tied note the new fret of the held note but 'keeps its own harmonic marks', which are none. Worked through for 'Joe Satriani - Motorcycle Driver.gp3', track 3, bar 71, half a step down: G string 55, natural harmonic of fret 4 sounds 83; the tied note has fret 4 and RealValue 59. New string 54: 83 is 29 above it, no natural place, so src/GuitarProWizard.Core/Pitch/StringPlacer.cs:375 (NaturalHarmonicPlacement) gives an artificial harmonic on fret 1 (54 + 1 + 28 = 83, right); the tied note gets fret 1, RealValue 55 and not 59, refused at :79. The batch check knows the rule: src/GuitarProWizard.Core/Pitch/PitchVerifier.cs:204-205 (PitchOf) 'A tied note sounds at its tie's first note'. The second sentence comes from src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:75 (Apply), which adds 'Nothing was changed.' to every refusal. R2-U06-003 only takes muted notes out of this comparison. No test in tests/GuitarProWizard.Tests/Editing/TuningCommandTests.cs has a tied note or a harmonic.",
+   "how_to_see": "Open 'Joe Satriani - Motorcycle Driver.gp3', put the cursor on track 3, open the tuning window, set every string half a step lower, choose Keep the sound and press Apply.",
+   "root_cause": "The check of the sound asks every written note for its own pitch, but a tied note has none of its own: it sounds as the first note of the tie.",
+   "fix": "In SetTuningCommand.Apply compare what is heard: use MusicReader.TieStart(note).RealValue before and after (or share PitchVerifier.PitchOf), together with R2-U06-003, which changes the same line. In ChangeInstrumentCommand.Apply add ' Nothing was changed.' only when the inner sentence does not say so already. Tests in TuningCommandTests: a natural harmonic on fret 4 of the G string tied to the next beat and over the bar line, half a step down, a whole step down and capo 1 on high strings with Keep the sound succeed, the harmonic keeps its pitch, the tie stays, undo gives the same file; a test for Change instrument that the sentence comes once.",
+   "open_task": null
+  },
+  {
+   "id": "R10-L02-002",
+   "area": "functional",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Refret tears a chord apart when one of its notes is held or a harmonic: one note goes to fret 5, the other stays on fret 12",
+   "problem": "Refret leaves tied notes and harmonics where they are, but moves the other notes of the same chord to the new fret area. It never looks at the distance between them. Out of two notes on frets 14 and 12 it makes frets 5 and 12, which no hand can play, and says only that one note moved and one could not. The guide says that a beat moves only when all its selected notes fit. In every tenth bar of the real songs, frets 5 to 9 move a part of such a chord 612 times; 188 of these chords (87 songs) grow from at most four frets to five and more, 94 of them to seven and more. With frets 12 to 17 it is 582 chords in 165 songs.",
+   "proof": "src/GuitarProWizard.Core/Editing/RefretCommand.cs:66 (PlanBeats) takes the tied notes and harmonics out of the beat and only counts them; :73 plans the rest alone. src/GuitarProWizard.Core/Editing/RefretCommand.cs:94 (PlanBeat) knows of the notes that stay only that their strings are taken; their frets are never read, and :128 (HandPosition) is the middle of the area. Worked through for 'Animals as Leaders - An Infinite Regression.gp5', track 1, bar 11, beat 5: fret 14 on string 4 (E4, 64) with a tied fret 12 on string 5, area 5 to 9, hand 7. Open string 1 costs nothing (src/GuitarProWizard.Core/Midi/TabPlanner.cs:134, FretCost) but is outside the area and falls away (RefretCommand.cs:122); then fret 5 on string 2 costs 2 and is taken. Result: fret 5 and fret 12. docs/manual/guide.md:1170-1171. The test tests/GuitarProWizard.Tests/Editing/TrackToolsRefretTests.cs:135 has only single notes. R2-B15-002 gives the search the fret area, not the notes that stay; R1-U06-004 is about lost hammer-ons; R9-K03-001 repairs another method (MovePlanner.PlanBeat).",
+   "how_to_see": "Open the song above, select bar 11 of track 1, Tools, Strings and tuning, Refret selected notes, lowest fret 5, highest fret 9, OK. Look at the fifth beat.",
+   "root_cause": "The notes that stay are left out before the beat is planned, so the plan does not know that they belong to the same hand.",
+   "fix": "In RefretCommand.PlanBeats hand PlanBeat the frets of all notes of the beat that stay (tied notes, harmonics and notes that are not selected). When the stretch of the whole beat (open strings and muted notes left out) was at most four frets and would be more, look for another place inside the area with at most four frets; when there is none, the beat stays and its notes are counted as staying. Build it after R2-B15-002 in the same method. Add to docs/manual/guide.md:1171 that a chord with a held note or a harmonic moves only when it stays playable. Tests in TrackToolsRefretTests: frets 14 and 12 with the lower note tied, area 5 to 9, stays and is counted; frets 9 and 7 with the lower one tied, area 5 to 9, stays as it is; a chord with a tied open string still moves; a chord without a held note moves as today.",
+   "open_task": null
+  },
+  {
+   "id": "R10-L02-003",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Refret moves muted strings (x) to other strings, and leaves a chord where it is only because its x has no place",
+   "problem": "A muted hit has no pitch; it is a noise on the strings the hand lies on. Refret gives it a new string by its pitch, like a note. A muted power chord on strings 4, 5 and 6 becomes one on strings 3, 4 and 5, while the ringing notes beside it are what the musician wanted to move. When the x finds no place in the fret area, the whole chord stays, although its real notes fit. In every tenth bar of the real songs, frets 5 to 9 put 1,394 muted notes in 209 songs on another string, and 506 chords in 60 songs stay only because of an x.",
+   "proof": "src/GuitarProWizard.Core/Editing/PitchCommands.cs:513 (MovePlanner.CheckMovable) knows ties and harmonics, not IsDead, so src/GuitarProWizard.Core/Editing/RefretCommand.cs:104 (PlanBeat) takes RealValue of a muted note as a pitch to place, and :110-112 gives up the beat when one of them has no string. Worked through for 'Accept-Winter Dreams-11-20-2016.gp', track 3, bar 49, beat 4, frets 0 to 4: x at 7, 7 and 5 on strings 4, 5 and 6 (57, 52, 45); fret 2 on string 3, fret 2 on string 4 and the open string 5 cost least, so the x marks go one string higher. The batch has the rule: src/GuitarProWizard.Core/Pitch/StringPlacer.cs:354-357 (PlacementOn), 'A dead note has no pitch; it stays on its string'. No test in tests/GuitarProWizard.Tests/Editing/TrackToolsRefretTests.cs has a muted note. R10-L01-002 is the same gap in MovePlanner.PlanBeat; Refret has its own method, which that repair does not touch.",
+   "how_to_see": "Open the song above, select bar 49 of track 3, Refret selected notes with lowest fret 0 and highest fret 4, and look at the x marks of the fourth beat.",
+   "root_cause": "The rule for muted notes stands only in the batch's planner; the two planners of the Editor were written without it.",
+   "fix": "Do it with R10-L01-002 and share its helper. In RefretCommand.PlanBeat place the sounding notes first. A muted note stays on its string and fret when that string is inside the chosen string range and no sounding note needs it; else it goes to a free string of the range, at the nearest fret that exists; when there is none it stays, and it never keeps the beat back and is not counted as staying. The check in MovePlanner.Write leaves muted notes out. Tests: a chord with an x on string 6 refretted to frets 5 to 9 moves and the x stays on string 6; three x on strings 4 to 6 with frets 0 to 4 change nothing; the same three with strings 1 to 3 go to these strings.",
+   "open_task": null
+  },
+  {
+   "id": "R10-L02-004",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "A new tuning, a capo and Refret put bent notes on open strings, where a finger cannot bend them",
+   "problem": "With Keep the sound a bent note on fret 1 becomes an open string when the strings go up by half a step or a capo goes on fret 1, although the next lower string often has the same pitch on a fret. Refret even prefers the open string. An open string cannot be bent or shaken by the finger, and no sentence says so. In the real songs a capo on fret 1 does this to 517 bends in 36 songs, a capo on fret 5 to 867 in 66 songs, and Refret with its first settings to 346 bends in 74 songs in every tenth bar.",
+   "proof": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs:67 (PlaceAll) keeps the string of a note whenever its fret fits, and :378 (FitsFrets) looks at the fret and the trill only; no line there reads the bend or the vibrato. Used by src/GuitarProWizard.Core/Editing/TuningCommands.cs:156 (PlaceAll) for tuning, capo and Change instrument and by the batch. Worked through for 'Meshuggah-Corridor of Chameleons.gp3', track 2, bar 61, beat 8: bend on fret 1 of string 7 (34 + 1 = 35), half a step up: 35 - 35 = fret 0. Refret: src/GuitarProWizard.Core/Midi/TabPlanner.cs:134 (FretCost) gives an open string the cost 0; 'Black Sabbath - Warning.gp5', track 2, bar 210, beat 2, a bend on fret 4 of string 3 (59), hand on fret 2: string 3 costs 2, the open string 2 costs 0 and is taken. R10-L01-006 repairs MovePlanner.PlanBeat only, which none of these uses; the search of R1-U06-001 leaves open strings out of the stretch and would choose them even more often.",
+   "how_to_see": "Open 'Black Sabbath - Warning.gp5', select bar 210 of track 2 and run Refret selected notes without changing a setting: the bent second note stands on the open B string.",
+   "root_cause": "The choice of the string knows only frets, not what the hand does with the note; the rule is missing in each of the three places that choose a string.",
+   "fix": "Put the rule of R10-L01-006 in one helper (a sounding note with a bend that rises or with note vibrato, that was not on fret 0, wants a fret above 0) and use it in StringPlacer.PlaceAll (first a free string where every such note of the chain has a fret above 0, then its own string as now) and in RefretCommand (an open string counts as a place of last choice for such a note, also with the default area). Tests in RepitchTests: a bend on fret 1 of string 2, half a step up, goes to string 3 with the same pitch; on the lowest string it stays on the open string; without a bend it stays on its string. In TrackToolsRefretTests: a bend on fret 4 of string 3 with the default settings does not go to the open string 2.",
+   "open_task": null
+  },
+  {
+   "id": "R10-L02-005",
+   "area": "language",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Refret blames the string range and the fret area when the notes only stay because they are held or harmonics",
+   "problem": "Refret says 'No note could move inside that string range and fret area, so nothing was changed.' also when the area is the whole neck. The real reason is another one: the selected notes are tied or harmonics, which Refret never moves, or the other notes already stand where they should. The musician changes the area again and again and gets the same sentence. With the first settings this happens in 13,700 of 63,172 bars of the real songs: in 6,760 every note is tied or a harmonic, in 6,738 the remaining notes are already right, and only in 202 does a note really have no place.",
+   "proof": "src/GuitarProWizard.Core/Editing/RefretCommand.cs:67 (PlanBeats) adds the tied notes and harmonics to the same number 'stayed' as the notes without a place (:76), and :136-143 (NothingMoved) knows only that number: one tied note among right ones is enough for the wrong sentence. Worked through for 'AC_DC-You Shook Me All Night Long-03-07-2026.gp', track 1, bar 111: fret 5 on string 1 tied to the next beat, all settings at their defaults: movable is empty, stayed = 2, moved = 0. The sentence after a change (:133, Sentence) says 'could not move' for the same notes. docs/manual/guide.md:1171 names ties and harmonics as notes that stay. R5-F05-004 changes this method for tracks without strings only.",
+   "how_to_see": "Select two tied notes and run Refret selected notes without changing a setting.",
+   "root_cause": "Notes that the tool never moves and notes that found no place are counted in one number.",
+   "fix": "In RefretCommand count them apart. When every selected note is tied or a harmonic: 'Refret leaves tied notes and harmonics where they are, so nothing was changed.' When the others are already right: 'The other selected notes are already as the string range and fret area ask, and Refret leaves tied notes and harmonics where they are, so nothing was changed.' The present sentence only when a note had no place. After a change: '2 tied notes or harmonics stayed, 3 notes found no place and stayed.' Build it with R5-F05-004, which changes the same method. Tests in TrackToolsRefretTests: one test for each of the three refusals and one for the sentence with both numbers.",
+   "open_task": null
+  },
+  {
+   "id": "R10-L02-006",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Change instrument and the Sound list refuse a track because of a muted hit that is 'outside the range of the new sound'",
+   "problem": "A muted string has no pitch, and the red range marks leave it out for that reason. Change instrument and the Sound list in Details count it all the same: a muted hit on a low string is refused with a sentence such as 'Bar 1: C#2 is outside the range of the new sound (E2 to E6).' There is no C#2 to be heard in that bar, only an x, so the sentence cannot be understood. In the real songs the first note named is a muted one on 89 tracks in 69 songs for Guitar and on 16 tracks in 15 songs for Bass.",
+   "proof": "src/GuitarProWizard.Core/Editing/TrackCommands.cs:75-80 (TrackLayout.CheckRange) walks over all notes and compares RealValue without asking for IsDead. Callers: src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:118 (Check) and src/GuitarProWizard.Core/Editing/TrackCommands.cs:339 (SetInstrumentCommand.Apply). The range marks have the rule: src/GuitarProWizard.Core/Editing/TrackRanges.cs:168 (OutsideNotesOf) and :187 (IsOutside) both skip IsDead. Worked through for 'Trivium - In Waves (ver 3 by Majin Gaara).gp5', track 1, bar 1, beat 2: x on the open string 6, tuned to C#2 (37), below 40, so it is refused there. R1-U06-003 gives the check the range of the new tuning; an x on a string below that tuning would still be refused, because it does not mention muted notes. No test of the two commands has a muted note.",
+   "how_to_see": "Open the song above, put the cursor on track 1 and choose Tools, Strings and tuning, Change instrument, Guitar.",
+   "root_cause": "The same question, is a note outside the range, is answered in two places, and only one of them knows that a muted note has no pitch.",
+   "fix": "In TrackLayout.CheckRange skip notes with IsDead; build it with R1-U06-003 and R3-D14-002, which change the same method and table. Tests in Stage3InstrumentTests: a guitar track in Drop C with sounding notes from E2 up and one x on the open low string can be changed to a guitar in standard tuning (with R2-U06-003 built) and can take another guitar sound; the same track with a sounding C2 is still refused with its bar.",
+   "open_task": null
+  }
+ ]
+}

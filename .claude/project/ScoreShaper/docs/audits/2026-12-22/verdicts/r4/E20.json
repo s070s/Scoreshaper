@@ -1,0 +1,21 @@
+{
+  "id": "E20",
+  "round": "r4",
+  "verdicts": {
+    "R4-E20-001": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "In BuiltInPresets give this preset Shortest part 1 (Split.MinimumBarsPerPart = 1). The old name 'By repeats' follows by itself, and PresetRenameTests (OldName_ResolvesToTheNewPresetWithTheOldSettings) wants the two to be equal, so add nothing to OldNameChanges. Settings saved under this preset's name hold 4 bars: KeepsOldSettings knows old names only, so add a step to SettingsStore.Upgrade that sets 1 when the name (after the renaming) is this preset and the value is 4; a value changed by hand would have made the name 'Custom', so nobody's own choice is touched. Tests: the preset itself on a song with four repeated 2-bar blocks gives four parts of 2 bars; a settings file with this preset name (new and old) and 4 bars loads with 1; 'Custom' with By repeats and 4 bars keeps 4. Add to the descriptions of the presets by section that a section shorter than 4 bars joins its neighbour; the guide says so already (docs/manual/guide.md:2196).",
+      "why": "Followed with the preset's real values: SetMethodOnly (BuiltInPresets.cs:327) sets only the method and Duplicates Off, so MinimumBarsPerPart is 4 (WizardSettings.cs:167) and AllowShorterLastPart is on. ByRepeatsSplit gives 2, 2, 2, 2; Splitter.ApplyRules (Splitter.cs:105) runs JoinShortParts (SplitRules.cs:149): the first joins the next (4, 2, 2), the next joins the one before (6, 2), the last one stays. The result is 6 and 2 bars, and no warning is added. No owner decision wants it for this method: the rule stands in the guide as a general one (docs/manual/guide.md:2192), SS-FIX-AUD-03 calls it a rule against accidental crumbs and already lifted it for Every N bars, and the test at SplitMethodTests.cs:70 wants a 2-bar block as its own part, with Shortest part 1 from its test data. Medium instead of low: the one sentence of the preset is not true for short repeated riffs, which are common in guitar tabs, and that is a partly wrong result, not polish; not high, because blocks of 4 bars and more are right and nothing is lost. The part about saved settings in the fix is corrected."
+    },
+    "R4-E20-002": {
+      "verdict": "confirmed",
+      "why": "BuiltInPresets.cs:222-228 sets Duplicates.Mode to RepeatedParts, while PresetGuide.cs:79-80 and the name speak only of 4-bar parts and speeds; Describe (PresetGuide.cs:95) adds only the sentence about the two file types. Of all presets that leave out repeats this is the only one whose name and description are silent: the others say 'left out', 'leaves out', 'each once' or 'counts once'. release/QUICK-START.txt:40 and release/QUICK-START-Demo.txt:63 are silent too. No kept finding names it. Low is right: the results list each part that was left out, and nothing is lost. The test has to accept the wordings used today ('left out', 'leaves out', 'once')."
+    },
+    "R4-E20-003": {
+      "verdict": "confirmed",
+      "why": "Order of calls: OnSelectedPresetChanged runs with SelectedPreset already the picked name; MayReplaceOwnSettings opens the window (MainViewModel.cs:189); Delete or Rename calls ChangeSavedPresets with SelectedPreset (:312, :325), and RefreshPresetNames writes that name into Settings.PresetName (:384); Cancel gives false, and KeepCustomSelected (:208) sets only SelectedPreset back. Later changes do not repair it, because MarkAsCustom returns at once when SelectedPreset is Custom (:504). SaveLastSettings writes the name, SettingsStore.Upgrade does not compare names with values, and the next start selects it (:130). From then on picking another preset does not ask, since the old value is no longer Custom (:178); in the same session it still asks. Saying No to 'Replace the saved preset' or a failed write after a rename or delete ends the same way (:275, :284), and the fix in KeepCustomSelected covers these too. Low stays: it needs an unusual order of steps. R1-C18-013 and R2-B09-005 are other faults of the same window and of Reset to the preset."
+    }
+  },
+  "extra": []
+}

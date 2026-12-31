@@ -1,0 +1,322 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C01-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.0003137196,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB5-C01-A02",
+      "SS-QB6-C15-B02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T22:58:32Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "d31088fd",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:27:40Z",
+      "updated_at": "2026-12-26T23:57:43Z",
+      "completed_at": "2026-12-26T23:57:43Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "d31088fd"
+  },
+  "task": {
+    "title": "Fix R5-F03-004: Guitar Pro files that a run makes from MIDI songs have every note equally loud, without a word",
+    "objective": "R5-F03-004: Do it after R5-F03-003, because without it only the first use of a bar still has the values. In PartWriter, round the values for the moment the Guitar Pro bytes are made (NotePerformanceRounding.Apply before GuitarProWriter.ToBytes, Restore after, as SongSaver does), so the .mid keeps the exact values, and add its sentence once per song to the report, not once per part. The PDF sheet is made from the same bytes: played loudness differs from note to note, so it would get a new loudness mark at almost every beat. Therefore make the sheet of a MIDI song from bytes without these marks (all beats back to the default loudness, as today). When Notation leaves dynamics out, leave these out of the .gp as well. Rounding also sets Let ring on long notes, which the sentence already names. Tests: a MIDI song with velocities 40 and 110 gives two different loudness marks in the run's .gp and exactly 40 and 110 in its .mid, for the first and the second track; its sheet has no loudness marks; one warning for a song with many parts; one velocity throughout at the default gives no mark and no warning; the notation switch for dynamics still works.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F03-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiNoteValues.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F03-004 (medium, sound): The preset 'Whole songs as Guitar Pro files' turns a folder of MIDI files into tab. In these files every note is written as forte, however soft or loud it was in the MIDI file. The Editor does it better: when it saves an opened MIDI song as Guitar Pro, it gives each note the nearest loudness mark and says that it rounded. A run does neither, although the guide describes the rounding for a Guitar Pro save. Fix: Do it after R5-F03-003, because without it only the first use of a bar still has the values. In PartWriter, round the values for the moment the Guitar Pro bytes are made (NotePerformanceRounding.Apply before GuitarProWriter.ToBytes, Restore after, as SongSaver does), so the .mid keeps the exact values, and add its sentence once per song to the report, not once per part. The PDF sheet is made from the same bytes: played loudness differs from note to note, so it would get a new loudness mark at almost every beat. Therefore make the sheet of a MIDI song from bytes without these marks (all beats back to the default loudness, as today). When Notation leaves dynamics out, leave these out of the .gp as well. Rounding also sets Let ring on long notes, which the sentence already names. Tests: a MIDI song with velocities 40 and 110 gives two different loudness marks in the run's .gp and exactly 40 and 110 in its .mid, for the first and the second track; its sheet has no loudness marks; one warning for a song with many parts; one velocity throughout at the default gives no mark and no warning; the notation switch for dynamics still works."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F03-004: Do it after R5-F03-003, because without it only the first use of a bar still has the values. In PartWriter, round the values for the moment the Guitar Pro bytes are made (NotePerformanceRounding.Apply before GuitarProWriter.ToBytes, Restore after, as SongSaver does), so the .mid keeps the exact values, and add its sentence once per song to the report, not once per part. The PDF sheet is made from the same bytes: played loudness differs from note to note, so it would get a new loudness mark at almost every beat. Therefore make the sheet of a MIDI song from bytes without these marks (all beats back to the default loudness, as today). When Notation leaves dynamics out, leave these out of the .gp as well. Rounding also sets Let ring on long notes, which the sentence already names. Tests: a MIDI song with velocities 40 and 110 gives two different loudness marks in the run's .gp and exactly 40 and 110 in its .mid, for the first and the second track; its sheet has no loudness marks; one warning for a song with many parts; one velocity throughout at the default gives no mark and no warning; the notation switch for dynamics still works."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB5-C01-A02: this fix stands on it.",
+      "Root cause R5-F03-004: The rounding of the exact MIDI values to notation belongs to the Editor's save only; the run's Guitar Pro writer does not know these values.",
+      "Proof R5-F03-004: src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs writes no loudness into the song text (a search for dynamics or velocity in that file finds nothing), so alphaTab gives each beat its default DynamicValue.F; the true velocity goes only into NotePerformances (src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:81-84). The Editor's save turns it into the nearest of ppp to fff with NotePerformanceRounding.Apply (src/GuitarProWizard.Core/Editing/SongSaver.cs:73, src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:111 and :177-180). A run writes src/GuitarProWizard.Core/Batch/PartWriter.cs:184 with GuitarProWriter.ToBytes(score) and never calls it: a search for NotePerformanceRounding finds only files of the Editing folder. Real values: velocities 40 and 110 become p and ff in the Editor's save, and f and f in the run's .gp file; with Guitar Pro + MIDI the .mid of the same part has 40 and 110. docs/manual/guide.md:1187 says 'Velocity becomes the nearest dynamic (ppp to fff)', docs/manual/guide.md:228-230 names the preset for turning MIDI files into tab. R5-F03-003 is about the .mid files of a run; carrying the values there does not put loudness marks into the .gp file.",
+      "Other findings named here: R5-F03-003 = task SS-QB5-C01-A02 (MIDI files made by a run from MIDI songs lose the loudness and timing of the notes, except for the first track or the first use of a bar); R7-VH15-001 = task SS-QB7-C01-B14 (Making one drum or one note of a chord softer makes the whole beat soft in the saved Guitar Pro file); R6-U02-001 = task SS-QB6-C15-B02 (Cutting into 1-bar riffs or 4-bar parts marks nearly every song with repeat signs 'Done, check', although there is nothing to check).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-F03-004: (R8-J01-003; goes before the plan where the two differ) The sentence as a warning is for songs read from a MIDI file or a recording only. For a song that came from a Guitar Pro file the marks of the beats stay as R7-VH15-001 leaves them, and single notes with their own loudness give one information note for the song, in words without MIDI values: Guitar Pro has one loudness for all notes of a beat, so 2,616 notes got the loudness of their beat. A MIDI file keeps them. The note goes on the information-only list of R6-U02-001, so the song stays plain Done and the note stands in the Notes and in the report. Other real losses, such as a trill speed, stay a warning. Making the sheet without loudness marks is for MIDI songs only as well: a Guitar Pro song keeps the marks on its sheet."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R5-F03-004 no longer happens. How to see it: Run 'Whole songs as Guitar Pro files' on a MIDI file with soft and loud notes and open the result: no note has another loudness than f. Open the same MIDI file in the Editor and save it as Guitar Pro: it has p, mf, ff. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongSaverTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

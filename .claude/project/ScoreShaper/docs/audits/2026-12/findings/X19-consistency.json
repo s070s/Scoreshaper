@@ -1,0 +1,196 @@
+{
+  "lane": "X19-consistency",
+  "checked_rows": [],
+  "added_rows": [
+    { "id": "message:editor-message-line", "kind": "message", "component": "editor-basics", "name": "The Editor's one message line over the music (refusals and notices of tools, roll and check), red on a red background", "where": "Editor, top of the music area (over the roll's tool bar when the roll is shown alone)", "source": "src/GuitarProWizard.App/EditorView.xaml:409" },
+    { "id": "gesture:score-alt-drag-box", "kind": "mouse-gesture", "component": "editor-basics", "name": "Score mouse keys: Alt and a drag draws a selection box, Shift+click selects from the cursor, Ctrl+click adds", "where": "Editor, score", "source": "src/GuitarProWizard.App/EditorView.xaml.cs:753" }
+  ],
+  "findings": [
+    {
+      "id": "QA-X19-001",
+      "rows": ["message:editor-message-line", "message:roll-computer-keyboard", "message:no-notes-left-to-check", "message:tool-dialog-problem-line"],
+      "area": "ui",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Every Editor message, good news included, shows in a red error box that can cover the roll's tool bar",
+      "problem": "The Editor has one message line, drawn as red text on a red background at the top of the music. Refusals use it, but so do plain confirmations: \"The notes are coloured by velocity.\", \"The lane shows ...\", \"Computer keyboard velocity: 80.\", \"Added 12 notes from riff.mid.\", a tool's own notice after it worked, and \"No notes are left to check.\", which is good news. A user reads each of these as an error. With the piano roll shown alone, the red box sits over the roll's tool bar and hides the Grid step and Scale boxes. The app already has a notice with four kinds (Info, Success, Warning, Error) and the Start area uses a toast, so this is the one place where every message looks like a failure. The same pattern shows inside tool dialogs, where \"Saved the table ...\" and \"Saved the pattern ...\" are red (QA-L09-023, QA-L11-018), while other places give no sign at all that something worked (QA-L03-016 Copy, QA-L11-002 Pattern Library). This finding is the app-wide pattern behind those.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:409-412 (Border with SystemFillColorCriticalBackgroundBrush around TextBlock EditorMessage, Style ErrorText); src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:149 and :170 (Message = command.Notice when result.Success), :239 (ShowMessage, used by the roll for every message); src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Colours.cs:40 and :62 (success sentences); PianoRollViewModel.Input.cs:82, :159, :239; EditorViewModel.Review.cs:67; src/GuitarProWizard.App/App.xaml:120-198 (InfoBar with Kind Info/Success/Warning/Error, unused here). Picture %TEMP%\\claude\\ss-media\\frames\\roll-walk\\30-record-no-device.png (red box over the roll's tool bar).",
+      "how_to_see": "Open a song, show the piano roll, right-click > Colour notes by > Velocity: the confirmation is red. Press Record with no MIDI keyboard: the red box covers the Grid step and Scale boxes.",
+      "fix": "Give the Editor message a kind: add a MessageKind beside Message in EditorViewModel, set Error only where result.Success is false, and show the line as an InfoBar (Info for notices, Error for refusals) in the notices row above the music instead of over it. In ToolDialog show success lines (\"Saved ...\", \"Loaded ...\") in the Caption style and keep ErrorText for problems."
+    },
+    {
+      "id": "QA-X19-002",
+      "rows": ["ui:MainWindow:(bound: PlayButtonText)", "ui:MainWindow:Loop", "ui:MainWindow:Speed", "ui:MainWindow:Count-in", "ui:EditorView:Play", "ui:EditorView:Stop playing", "ui:EditorView:Loop", "ui:EditorView:Count-in", "ui:EditorView:Speed", "appkey:PlayOrStop", "key:PlayPause"],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Playing a song works and looks different in the Start area and in the Editor",
+      "problem": "The Now playing bar under the results has one round icon button that plays and turns into Stop (back to 0:00), an icon switch for Loop, a 70% / 85% / 100% switch for speed and a small Count-in switch. The Editor has eight wide word buttons (Play that turns into Pause, Stop, First bar, Previous bar, Previous beat, Next beat, Next bar, Last bar), word switches for Loop, Metronome and Count-in, and a drop-down of 50 % to 150 % in tens, written with a space. So Space means \"play or stop\" in one area and \"play or pause\" in the other; 85% exists only in Start, and 50, 60, 90 and everything above 100 only in the Editor; and the Editor's play row, the row used most, is the one built from words where Start uses icons. It reads as two products put together. QA-L08-007 (the speed list has no label) and QA-L03-005 (speed while playing) are single-screen parts of this.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:1065-1078 (IconButton E768 / E71A), :1135-1145 (Loop icon E8EE, SegmentedControl 70%/85%/100%, CountInToggle); src/GuitarProWizard.App/ViewModels/MainViewModel.Practice.cs:14 (SpeedChoices 70, 85, 100); MainViewModel.Play.cs:118-121 and :162-170 (Play becomes Stop and goes back to 0:00); src/GuitarProWizard.App/EditorView.xaml:244-260 (word buttons, ItemStringFormat \"{0} %\"); src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1689 (50 to 150 in tens) and :1725 (Play/Pause); src/GuitarProWizard.Core/Help/AppKeys.cs:48 (Space: Play or stop). Picture release\\images\\guide-2.5.0-editor.png.",
+      "how_to_see": "Play a part in the results and press Space twice: it starts again from 0:00. Open the same song in the Editor and press Space twice: it goes on where it paused. Compare the two speed lists.",
+      "fix": "Build one transport for both areas: icon buttons (Play/Pause, Stop, previous and next bar) from the IconButton style with the key in the tooltip; Loop and Count-in as the same ToolbarToggle in both; one speed list from one source (50 to 150 in tens plus 85, written \"85%\") used by MainViewModel.Practice and EditorViewModel. Keep the beat and first/last bar steps in the Play menu and the keys.",
+      "question": {
+        "text": "How should Play behave in both areas?",
+        "options": ["Play/Pause plus a Stop button in both", "Play/Stop (back to the start) in both", "Leave each area as it is and only match the looks"],
+        "chosen": "Play/Pause plus a Stop button in both",
+        "why": "Practising needs to go on from the same place, and the Start bar has room for one more icon."
+      }
+    },
+    {
+      "id": "QA-X19-003",
+      "rows": ["tool:trill", "tool:roll-trill", "tool:tremolo", "tool:roll-tremolo-picking", "tool:slides", "tool:roll-slide", "tool:invert-intervals", "tool:flip-upside-down", "tool:retrograde", "tool:flip-back-to-front", "tool:chord-builder", "tool:build-chord", "tool:swing", "tool:groove-and-swing", "tool:bend-ramp", "tool:ramp-note", "tool:bend-vibrato", "tool:vibrato-settings"],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The Tools menu mixes the score tools and the roll tools, with many twins under different names",
+      "problem": "The Tools menu has 18 groups. The roll's tools are added to the same list: where a roll group has the same name as a score group they are mixed in one submenu (Pitch, Selection, Pitch Bend), and the rest get groups of their own next to near-twins (Timing and Rhythm and timing; Strum and trill and Guitar techniques; an Edit group inside Tools beside the Edit menu). Lanes already reported the rhythm twins (QA-L13-009), the arpeggio names (QA-L13-010), Copy to track and New Track (QA-L11-012), Humanize and Randomize (QA-L10-007), the two Select tools (QA-L09-011), the two ways to retune (QA-L05-011) and the two name styles (QA-L12-016, QA-L13-014, QA-L14-012). Not yet reported: To Trill and Trill; Convert to Tremolo and Tremolo picking; Slides and Slide (the same code twice); Invert Intervals and Flip upside down; Retrograde Selection and Reverse order; Chord Builder and Stamp: build chord; Apply Swing and Groove and swing; Pitch Bend Ramp and Ramp note; Bend and Vibrato and Vibrato settings. A guitarist sees two lines for one job and cannot tell which to pick. Of everything in the app, this is the clearest sign of features added one by one without a look at the whole.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:298-300 (Tools groups are a GroupBy of the group name, so same-named groups merge); src/GuitarProWizard.Core/Editing/RollNoteTools.cs:16-21 (roll groups Rhythm and timing, Pitch, Edit, Selection, Guitar techniques, and CurveGroup = BendTool.Group 'Pitch Bend'); RollViewTools.cs:95 and :97; EditorTools.cs:285 vs :991 (To Trill / Trill), :293 vs :983 (Convert to Tremolo / Tremolo picking), :301 vs :707 (Slides / Slide, both SlideTool.Run), :171 vs :611, :183 vs :618, :203 vs :573, :317 vs :739, :342 vs :902, :333 vs :935. Picture release\\images\\guide-2.5.0-tools-menu.png (18 groups).",
+      "how_to_see": "Editor > Tools: open Strum and trill, then Guitar techniques: trill, tremolo and slide are in both under other names. Open Pitch: Title Case score tools and sentence-case roll tools in one list.",
+      "fix": "Put every roll tool under one Tools > Piano roll submenu (with its groups inside), so the score groups hold score tools only. Drop the roll line where it runs the same code as a score tool (Slide, keep Slides), and for each pair that stays, name the twin in the tooltip as QA-L13-009 chose. Update the guide's Score tools and Piano roll chapters.",
+      "question": {
+        "text": "How should the twin tools be cleaned up?",
+        "options": ["One Tools > Piano roll submenu for the roll tools, drop exact duplicates, name the twin in tooltips", "Merge every pair into one tool that works in both views", "Leave the menu and only rename"],
+        "chosen": "One Tools > Piano roll submenu for the roll tools, drop exact duplicates, name the twin in tooltips",
+        "why": "It takes the twins out of each other's way at once without rewriting tools; merging every pair is large work, and renaming alone still leaves two lines for one job."
+      }
+    },
+    {
+      "id": "QA-X19-004",
+      "rows": ["gesture:score-alt-drag-box", "gesture:roll-ctrl-drag-box", "gesture:roll-shift-drag-copy"],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The same mouse keys mean different things in the score and in the piano roll",
+      "problem": "In the score, Alt and a drag draws a selection box, Shift+click selects from the cursor to the click, and Ctrl+click adds to the selection. In the piano roll, Ctrl and a drag draws the box, Shift and a drag moves a copy, and Alt while dragging puts a note off the grid. In the split view both are on screen at once, so a user who box-selects with Alt in the score and then Alt-drags in the roll moves notes off the grid instead of selecting them, and Ctrl-drag in the score draws nothing. QA-L07-024 (Esc clears the selection only in the roll) is another case of the same split.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:753-760 (OnMusicClick: Ctrl adds, Alt draws the box, Shift extends); src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:616-617 (Ctrl is a box select with every tool but Cut) and :659 (Shift and a drag = copy); src/GuitarProWizard.App/PianoRollView.xaml:113-114 (Snap tooltip: hold Alt to place a note off the grid); src/GuitarProWizard.Core/Editing/PianoRoll/RollHelp.cs:23 and :25.",
+      "how_to_see": "Open a song in the split view (F3). Alt-drag over notes in the score: a box. Alt-drag a note in the roll: the note moves off the grid. Ctrl-drag in the score: no box.",
+      "fix": "Let Ctrl and a drag draw a box in the score too (keep Alt there as a second way), so the box key is the same in both views, and list the shared mouse keys once in the guide and the Shortcuts window.",
+      "question": {
+        "text": "Which key should draw a selection box everywhere?",
+        "options": ["Ctrl+drag in both (the score keeps Alt too)", "Alt+drag in both (the roll's off-grid drag moves to another key)", "Leave them different"],
+        "chosen": "Ctrl+drag in both (the score keeps Alt too)",
+        "why": "Ctrl already means 'add to the selection' in both views, and changing the roll's Alt would break its off-grid drag."
+      }
+    },
+    {
+      "id": "QA-X19-005",
+      "rows": ["ui:EditorView:Tracks", "ui:EditorView:Active track", "ui:EditorView:Show", "ui:PianoRollView:Show or hide track", "ui:EditorView:Previous bar", "ui:EditorView:Next bar", "ui:EditorView:Transport previous bar", "ui:EditorView:Transport next bar"],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The Editor screen shows the same controls two or three times, each built differently",
+      "problem": "With the piano roll open, the tracks are on screen three times: the Tracks button's list (tick boxes and an Active track drop-down), the track strip under the music (name button, Show tick box, M, S, ...) and the roll's track list (an eye and a name button). Show is a tick box in two places and an eye in the third, where it means something else (the track's faint notes in the roll, not hiding the track). Choosing the active track works three ways with three tooltips (\"Put the cursor in this track\", \"Edit this track in the roll\", \"The track that edits go to\"). Previous bar and Next bar are in the play row and again at the bottom of the Details panel, and the Fretboard and Percussion panes add Previous step and Next step. This repetition is a large part of why the Editor looks crowded and assembled from parts on a 1366-px screen. The names of these moves were reported in QA-L08-006, their screen-reader names in QA-L08-011 and QA-L12-018.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:277-298 (Tracks popup), :479-507 (track strip), :247 and :250 with :555-556 (two Previous bar / Next bar pairs), :425-428 and :461-464 (Previous step / Next step); src/GuitarProWizard.App/PianoRollView.xaml:283-309 (roll track list with the eye). Picture %TEMP%\\claude\\ss-media\\frames\\roll-walk\\22-right-click-menu.png (roll track list, track strip and 'Tracks: all 3' on one screen).",
+      "how_to_see": "Open a song, press F3 for the split view and look at the list right of the roll, the strip under it and the Tracks button.",
+      "fix": "Keep the track strip as the one place for show, mute, solo and the active track. Let the Tracks button keep only Hide empty staves and Add track. In the roll's list use the strip's look and call the eye what it does (\"Show faint notes\"), or drop the list and use the strip. Remove the Details panel's Previous bar / Next bar, which the play row and the keys already have."
+    },
+    {
+      "id": "QA-X19-006",
+      "rows": ["ui:MyScalesWindow:Delete", "ui:PresetNameWindow:Delete", "message:tool-dialog-saved-delete-confirm", "dialog:DialogWindow"],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Deleting or replacing saved things asks in some places and not in others",
+      "problem": "Saved things are deleted five different ways: a saved preset asks first (blue \"Delete preset\" button); a saved tool setting asks and says \"This cannot be undone.\" (blue \"Delete\"); a saved scale in My scales is deleted at once, with no question and no undo; a song file asks with a red button; deleting results asks with a red button and then offers Undo in a toast. Saving over a name that exists asks for presets but not for tool settings (QA-L11-025) or for My scales, and the Pattern Library can delete with a plain OK (QA-L11-001). A user cannot learn what is safe to click, and one mis-click in My scales loses a scale for good.",
+      "proof": "src/GuitarProWizard.App/MyScalesWindow.xaml.cs:72-76 (OnDeleteClick calls store.Delete with no question) and src/GuitarProWizard.Core/Pitch/CustomScaleStore.cs:94-103; src/GuitarProWizard.App/PresetNameWindow.xaml.cs:76; src/GuitarProWizard.App/ToolDialog.Saved.cs:81; src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs:101 (removesFiles: true, the red button); src/GuitarProWizard.App/ViewModels/MainViewModel.cs:624 and MainViewModel.Run.cs:510 (results: red question, then a toast with Undo); MainViewModel.cs:271 (preset replace asks); src/GuitarProWizard.App/Dialogs.cs:139-145 (red only when removesFiles).",
+      "how_to_see": "Fretboard pane > My scales…, pick a saved scale, press Delete: it is gone without a question. Then Start > Save as preset, pick a saved preset, press Delete: it asks.",
+      "fix": "One rule for every saved item (preset, scale, tool setting, pattern): deleting it or saving over it asks with Dialogs.Ask, worded \"Delete <name>?\" / \"Replace <name>?\", with the red Danger button for Delete. Add the question to MyScalesWindow.OnDeleteClick and to the save-over paths of My scales and the tool dialogs; keep the toast with Undo for result files.",
+      "question": {
+        "text": "Should deleting a saved item ask first, or delete at once and offer Undo?",
+        "options": ["Ask first, with a red Delete button, everywhere", "Delete at once and show Undo, everywhere", "Leave each place as it is"],
+        "chosen": "Ask first, with a red Delete button, everywhere",
+        "why": "The question already exists for presets and tool settings; an Undo would need new code in four stores."
+      }
+    },
+    {
+      "id": "QA-X19-007",
+      "rows": ["dialog:DialogWindow", "dialog:NewSongWindow", "dialog:AddTrackWindow", "dialog:TuningWindow", "dialog:MyScalesWindow", "dialog:PresetNameWindow", "dialog:DetailsWindow", "ui:ToolDialog:OK"],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Small windows come in four different shapes",
+      "problem": "Questions and messages have one look: a white band with an 18-px heading, a grey band below with the buttons stretched across the whole width, the title \"ScoreShaper\", 540 px wide. Tool dialogs have another: 400 px, plain labels above the fields, OK and Cancel at the right, no heading. New song, Add track, Tuning and Save as preset use bold headings as field labels, 360 px, with the buttons at the right. My scales puts Save, Rename, Delete and Close in one row of 80-px buttons, 420 px. Details, Shortcuts and the text pages have a 20-px heading inside and margins of 16 or 24. The tool dialogs say OK where every other window names the action (Create, Add, Apply, Save). Each window works, but side by side they look made at different times. Low, because nothing is blocked.",
+      "proof": "src/GuitarProWizard.App/DialogWindow.xaml:17-34 and DialogWindow.xaml.cs:29 (Title = ProductInfo.Name), :57-84 (AddButtons: UniformGrid, stretched buttons); src/GuitarProWizard.App/ToolDialog.xaml:1-32 and ToolDialog.xaml.cs:107 (plain TextBlock label); NewSongWindow.xaml:12-34, AddTrackWindow.xaml:10-26, TuningWindow.xaml:10-37, PresetNameWindow.xaml:10-33 (SectionTitle labels, Width 360); MyScalesWindow.xaml:30-36 (MinWidth 80, four buttons); DetailsWindow.xaml:9-12 (Margin 16, Subtitle heading); TextWindow.xaml:16 and ShortcutsWindow.xaml:10 (Margin 24,20,24,16). Picture release\\images\\guide-2.5.0-tool-dialog.png.",
+      "how_to_see": "Open New song, then a tool dialog (Transpose Selection), then My scales, then close a song with unsaved changes, and compare the four windows.",
+      "fix": "One frame for every small window: content with 24-px padding and a footer band with the buttons at the right (MinWidth 90, main button first, Cancel or Close last); one field-label style (plain 14 px above the field, as in the tool dialogs); a title that names the task; a verb on the tool dialogs' main button where the tool has one (\"Transpose\"), else OK. Move My scales' Rename and Delete next to its list.",
+      "question": {
+        "text": "Which shape should the windows share?",
+        "options": ["The question box's footer band, with right-aligned buttons", "The plain shape of New song and the tool dialogs", "Leave each window as it is"],
+        "chosen": "The question box's footer band, with right-aligned buttons",
+        "why": "The footer band is the Windows 11 look the rest of the app follows; only the stretched buttons change."
+      }
+    },
+    {
+      "id": "QA-X19-008",
+      "rows": ["state:editor-no-song"],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The empty Editor is a blank page with one small line, unlike the empty Start and Audio screens",
+      "problem": "With no song open, the Editor shows the menu bar, an Open song… button in the corner, a Files switch alone at the far right and, in the middle of an empty page, one 12-px line: \"Open a song here to edit it. Nothing changes until you save.\" The empty results table in Start has a 48-px icon, a 20-px headline, a short text and a Get started list; the Audio add-on screen has a 40-px icon, a headline and two buttons. The Editor is where people go to make music, and its first look is the least finished one. Low, because the files panel beside it already lists the songs to open.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:406-407 (one Hint TextBlock); src/GuitarProWizard.App/MainWindow.xaml:925-935 (icon 48, headline, body, Get started); src/GuitarProWizard.App/AudioView.xaml:123-133 (icon 40, headline, buttons). Picture %TEMP%\\claude\\ss-media\\frames\\menus\\menu-Edit.png (empty Editor at 1920 px).",
+      "how_to_see": "Start the app and click Editor in the rail before opening any song.",
+      "fix": "Use the Start area's empty-state block in the Editor: an icon, a headline (\"Open a song to edit it\"), one line, and the buttons Open song… and New song in the middle of the page."
+    },
+    {
+      "id": "QA-X19-009",
+      "rows": ["ui:PianoRollView:Pencil tool", "ui:PianoRollView:Select tool", "ui:PianoRollView:Erase tool", "ui:PianoRollView:Point tool", "ui:PianoRollView:Stamp tool", "ui:PianoRollView:Cut tool", "ui:PianoRollView:Brush tool"],
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The piano roll's tool icons are hand-drawn in a style of their own, with 9-px key letters",
+      "problem": "The rest of the app draws its icons with the Windows icon font: the rail's pencil, Rename, Delete, Undo, Redo, Play. The roll's seven tool buttons, the eye in its track list and the piano-roll button are hand-drawn thin lines instead, so the Editor shows two different pencils on one screen. Some do not look like their job: Cut is a star of three lines, Stamp is three stacked bars (the usual sign for a menu), Brush looks like a paper plane. The key letter in each button's corner is 9 px, in the grey that App.xaml itself keeps for disabled labels because it is too weak for text (3.1:1); the app's smallest text is otherwise 12 px. Low, because every button has a tooltip with its name and key.",
+      "proof": "src/GuitarProWizard.App/PianoRollView.xaml:22-112 (Path icons; TextBlock FontSize 9 with TextFillColorSecondaryBrush), :289-293 (eye Path); src/GuitarProWizard.App/EditorView.xaml:305-314 (piano roll Path); src/GuitarProWizard.App/App.xaml:32-35 (type ramp, Caption 12), :74 and :95 (secondary colour 3.1:1), :40 (IconFont). Picture release\\images\\guide-2.5.0-roll.png.",
+      "how_to_see": "Open a song in the piano roll and look at the tool buttons at the top left and the Editor rail's pencil.",
+      "fix": "Draw the roll tools with Segoe Fluent Icons through the ToolbarToggle style (for example E70F Edit for Pencil, E8C6 Cut, E75C EraseTool, and fitting glyphs for Select, Point, Stamp and Brush), and show the key letter only in the tooltip, as the score toolbar does, or at 12 px in the primary text colour."
+    },
+    {
+      "id": "QA-X19-010",
+      "rows": ["ui:EditorView:More", "ui:MainWindow:More", "ui:MainWindow:Help"],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Menus come in three looks, and the two More buttons look different",
+      "problem": "The Editor's menu bar, its right-click menus and the roll's menus use the app's own menu look with an empty icon column on every line. The files panel menu, the Editor's More menu and the results row menu use the same look with icons. The Help menu, the Start area's More menu and the Save preset menu use the plain Windows look. The Start area's More is a word button with a down arrow; the Editor's is a \"...\" icon button whose tooltip only says \"More\" (QA-L08-031). The mix of '…' and '...' inside menus was reported in QA-L08-005 and QA-L14-024.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:55-72 and :440-456 (ContextMenu without a style), :434-439 (More word button with E70D), :715-721 (IconContextMenu with icons); src/GuitarProWizard.App/EditorView.xaml:107-115 and :192-205 (IconContextMenu with icons); src/GuitarProWizard.App/EditorView.xaml.cs:614-644 and :947-965, PianoRollView.xaml.cs:451-465 (IconMenuItem lines with no Icon). Pictures %TEMP%\\claude\\ss-media\\frames\\roll-walk\\menu-open.png (no icons, empty left column) and release\\images\\screenshot-9-editor-right-click.png.",
+      "how_to_see": "Open the Help menu (?), the Start area's More, the Editor's ... button and a right-click on the music, one after the other.",
+      "fix": "Give every menu the IconContextMenu style; collapse the icon column in a menu where no line has an icon (a trigger on the ContextMenu), and keep icons in the short menus; make both More buttons the same \"...\" IconButton with the tooltip \"More actions\"."
+    },
+    {
+      "id": "QA-X19-011",
+      "rows": ["ui:MainWindow:Include subfolders"],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The same small parts are built several times with different looks",
+      "problem": "Numbered steps are drawn three ways: the Start step circles (28 px, solid green with a white tick when done), the Audio stages (24 px, pale green with a green tick) and the Get started list (18 px, with a tick in fixed white instead of the theme's colour). Pick-one cards are drawn twice, as the Settings radio rows and the Audio choice cards, with different circles and hover (QA-L15-013). Round chips come in three styles (QA-L03-009). The rail and the All settings page list mark the chosen item with different bars and fills. The same setting is a tick box in step 1 (Include subfolders) and a switch in All settings. None of this breaks anything, but each repeat is a place where the app looks assembled rather than designed once.",
+      "proof": "src/GuitarProWizard.App/App.xaml:200-231 (StepBadge), :875-916 (StageListItem), src/GuitarProWizard.App/MainWindow.xaml:950-964 (Get started circle, Foreground=\"White\"); src/GuitarProWizard.App/SettingsPageStyles.xaml:130-169 (RadioRow) and AudioView.xaml:13-60 (ChoiceCard); App.xaml:263-289, :539-571 and :937-942 (ChipButton, FilterChip, CountChip); App.xaml:341-377 (RailItem) against SettingsPageStyles.xaml:171-197 (NavItem); MainWindow.xaml:183 against SettingsPage.xaml:118-119.",
+      "how_to_see": "Compare the step circles of the Start area with the stages of the Audio area, and step 1's Include subfolders with the same row in All settings > Songs and files.",
+      "fix": "Keep one style per part in App.xaml and use it everywhere: StepBadge for the Audio stages and the Get started list too (tick in TextOnAccentFillColorPrimaryBrush); one choice card for Settings and Audio; one chip style with a filter variant; one selected-item marker for the rail and the settings list."
+    },
+    {
+      "id": "QA-X19-012",
+      "rows": ["ui:EditorView:Zoom out", "ui:EditorView:Zoom in", "ui:EditorView:Speed"],
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Numbers are entered in five different ways",
+      "problem": "Tool dialogs: a box followed by \"-\" and \"+\" (a hyphen). Editor zoom: \"−\", the value, then \"+\" (a true minus sign). All settings: a plain box or a slider. New song: a plain Tempo box. Speed, bend limits, grid step and number of strings: a drop-down of numbers. Percent is written \"100 %\" in the Editor and \"100%\" in the Start and Audio areas. QA-L10-014 and QA-L08-007 are single-screen parts of this.",
+      "proof": "src/GuitarProWizard.App/ToolDialog.xaml.cs:137-153 (box, then - and +); src/GuitarProWizard.App/EditorView.xaml:299-301 (− value +) and :257 (ItemStringFormat \"{0} %\"); src/GuitarProWizard.App/SettingsPageStyles.xaml:96-111 (CardNumberBox, InlineNumberBox) and SettingsPage.xaml:359, :911 (Slider); NewSongWindow.xaml:25; PianoRollView.xaml:115-124; TuningWindow.xaml:20; MainWindow.xaml:1140-1142 (\"70%\"); AudioView.xaml:219 (\"{0}%\").",
+      "how_to_see": "Open Transpose Selection, look at the Editor's zoom, then All settings > Split, then the Editor's speed list.",
+      "fix": "One number box with the order \"−  value  +\" (true minus sign) for the tool dialogs and the zoom; drop-downs only where the choices are a short fixed list; one percent format, \"100%\", everywhere."
+    },
+    {
+      "id": "QA-X19-013",
+      "rows": ["dialog:ShortcutsWindow", "popup:roll-help-list"],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Keys are shown in four looks, and there are two separate key lists",
+      "problem": "The Shortcuts window draws its own key caps in code, while App.xaml has a KeyCap style made for it that nothing uses. Menus show the key in grey at the right; tooltips add it in brackets (\"Start (Ctrl+1)\"); the check bar shows it as small text inside the button; the roll's tools show a 9-px letter in the corner. The piano roll also has its own searchable list of keys and mouse moves in a popup, with bold text instead of key caps, beside the Shortcuts window, which has its own search. A user has two places to look and they do not agree (QA-L12-009, QA-L03-003).",
+      "proof": "src/GuitarProWizard.App/App.xaml:573-591 (KeyCap, used in no file); src/GuitarProWizard.App/ShortcutsWindow.xaml.cs:82-92 (own Border key cap); src/GuitarProWizard.Core/Help/AppKeys.cs:69-70 (WithKey, brackets); src/GuitarProWizard.App/EditorView.xaml:326-328; src/GuitarProWizard.App/PianoRollView.xaml:30 and :224-249 (roll help popup, keys in SemiBold).",
+      "how_to_see": "Open Help > Keyboard shortcuts, then the roll's right-click > Piano roll help, and compare.",
+      "fix": "Use the KeyCap style in the Shortcuts window and in the roll's help list. Make Piano roll help open the Shortcuts window filtered to the Piano roll group, with the mouse moves added there, instead of a second list."
+    }
+  ]
+}

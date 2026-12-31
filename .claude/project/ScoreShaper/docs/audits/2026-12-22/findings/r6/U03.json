@@ -1,0 +1,39 @@
+{
+  "id": "U03",
+  "round": "r6",
+  "checked": [
+    "The four songs at the places 264, 555, 846 and 1137, read from their bytes: Death - Misanthrope (ver 4).gp5, Killswitch Engage - Rose Of Sharyn .gp, Pink Floyd - Another Brick In The Wall, Part 1 .gp and Yngwie Malmsteen - Crying .gp5 (tracks, tunings, meters, voices, marks, sections, repeats, tempo marks, ties, lyrics, pickup bar)",
+    "Choosing the bars in the Editor: Print, Export PDF and Export PNG with All bars, Bar range and The selection (PrintWindow, EditorPrint, EditorExport, SongParts, NewPart.KeepBars, BarCommands), counted over the sections of the two .gp songs and over 8-bar passages of the 201 .gp songs of the input folder",
+    "Choosing the bars with a run: parts by section with pickup bar, 1/4 bar, repeats, ties over the cut and tempo marks (SongProcessor, PartFixer, PartWriter, ScoreBuilder)",
+    "Simplify: Soloize, Map to subdivision, Remove overlap and Refret on held notes, arpeggios and power chords of these songs",
+    "Transpose for a beginner: Transpose, Move to key and Retune in a run (PitchPlanner, Repitcher, KeyFinder) on songs in drop C and half a step down, with and without a key signature; Tuning in the Editor",
+    "Chord names and boxes (ChordNameTool, ChordBoxWindowState, ChordShapes, ChordNames) and finger numbers (FingeringCommand, also on held notes)",
+    "Big print and paper (SheetWriter, SheetRenderer, PagePlanner, SheetText), three speeds (TempoScaler, practice speeds with several tempo marks, the song PDF), PDF and MIDI per pupil (names of files, FileNamer, section names with a colon, equal track names)",
+    "The same again with one correction: Save of a .gp5 song, the second run (If file exists, twins of one song in two formats) and a second export",
+    "The guide on Print, Export, Tuning, Fingering, chord tools and Printed sheets"
+  ],
+  "already_known": [
+    "R2-B03-002", "R3-D15-004", "R3-D15-008", "R3-D15-010", "R3-D09-004", "R1-U03-001", "R1-U03-002", "R1-U03-003", "R1-U03-004", "R1-U03-005", "R1-U03-007",
+    "R1-C03-008", "R1-C06-002", "R1-U02-003", "R1-U02-010", "R1-C09-017", "R1-C14-021", "R1-C18-010", "R2-U03-001", "R2-U03-003", "R2-B17-007", "R3-U03-002",
+    "R4-E11-002", "R4-E17-001", "R4-U03-001", "R4-U03-002", "R5-F07-006", "R5-F10-001", "R6-G16-002", "R6-G17-001"
+  ],
+  "not_checked": [
+    "How the pages really look on paper (nothing was drawn or printed; read only)",
+    "The refusal of a bar range in the running app: it is worked out from the code and the bytes of the songs"
+  ],
+  "findings": [
+    {
+      "id": "R6-U03-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Printing or exporting only some bars as PDF or picture fails for nearly every song, because of held notes elsewhere in the song, and the message names a wrong reason",
+      "problem": "A teacher opens Rose Of Sharyn, chooses Print, ticks 'Bar range' and types the bars of the chorus, 99 to 114. Nothing is printed. The app says: 'The sheet could not be made: an unexpected problem. Try again or choose another folder. Nothing was printed.' Trying again never helps. The real reason is a held (tied) note somewhere in the bars that are NOT wanted, or in the first bar that is wanted. Export as PDF and as PNG picture with 'Bar range' or 'The selection' fail in the same way. None of the 11 sections of this song and none of the 7 sections of Another Brick In The Wall can be printed with all tracks, and hardly any with a single track. Of the 201 Guitar Pro 7 and 8 songs in the input folder 199 have held notes, and about 99 of 100 eight-bar passages (3,918 of 3,972) are refused with all tracks, 79 of 100 with one track. What is left is to print the whole song, or to make a New part of the bars first, in which held notes are struck again.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongParts.cs:185 (PrintableBytes) cuts a copy of the song with NewPart.KeepBars. src/GuitarProWizard.Core/Editing/NewPart.cs:89-102 (KeepBars, BarCuts) does it with DeleteBarsCommand for the bars after and before the range and, unlike New part (src/GuitarProWizard.Core/Editing/NewPart.cs:141-146), does nothing about ties first. src/GuitarProWizard.Core/Editing/BarCommands.cs:366 (CheckRange) asks BarLayout.CheckNoTies, and src/GuitarProWizard.Core/Editing/BarCommands.cs:68-73 refuses as soon as any note of the deleted bars or of the bar after them is a tie end. src/GuitarProWizard.Core/Editing/SongParts.cs:188 then throws an InvalidOperationException with the true sentence, but src/GuitarProWizard.Core/Editing/EditorPrint.cs:60-63 (Make) and src/GuitarProWizard.Core/Editing/EditorExport.cs:73-76 (Run) show ErrorText.Describe, and src/GuitarProWizard.Core/Help/ErrorText.cs:45 (Reason) turns this kind of error into 'an unexpected problem. Try again or choose another folder.' docs/manual/guide.md:680 and docs/manual/guide.md:687 promise the bar range and name no limit. The tests tests/GuitarProWizard.Tests/Editing/Stage3/Stage3PrintTests.cs:71 and tests/GuitarProWizard.Tests/Editing/Stage3/Stage3ExportTests.cs:111 use songs without ties. A normal run cuts the same bars without trouble: src/GuitarProWizard.Core/Building/PartFixer.cs:79 (ClearTiesAcrossGap). Known neighbour: R2-B03-002 has the same check for Insert bar and Delete bar, but does not name print or export, and its fix goes on refusing a tie over an edge of the range. The counts come from the tie marks in the song files: after that fix still 1,471 of the 3,972 eight-bar passages would be refused (37 of 100), among them the chorus of Rose Of Sharyn, whose sung note in bar 98 is held into bar 99.",
+      "how_to_see": "Open 'Killswitch Engage-Rose Of Sharyn-04-23-2026.gp' in the Editor, File, Print…, leave All tracks ticked, choose Bar range 99 to 114, Next. Or File, Export…, PDF, Bar range 99 to 114. The same with a small song: four bars with one tie inside bar 4, Print bars 1 to 2.",
+      "root_cause": "The sheet of a bar range is cut with the command that deletes bars from the user's own song. That command refuses to cut a tie to protect the song; on a throw-away copy for paper the tie at the edge should simply be taken off, as New part and a run do. The refusal is also passed on as an unknown error, so its own sentence is lost.",
+      "fix": "In NewPart.KeepBars (used only for print, PDF and PNG) first take off the ties over the two edges on the copy: tie ends in the first kept bar and in the first bar after the range that come from the bar before, and the matching tie starts. PartFixer already has this rule (ClearTiesAcrossGap with ClearTieDestinations and ClearTieOrigins): make it one shared internal method for a bar position and call it at both edges. Then cut. Build R2-B03-002 first or together, so that ties that lie wholly inside the bars taken away are no longer refused; its rule for the user's own song stays as it is there. In SongParts.PrintableBytes throw an InvalidDataException instead of an InvalidOperationException, so that a refusal that is still possible is shown in its own words. Tests in Stage3PrintTests and Stage3ExportTests (PDF and PNG): a tie inside a bar that is cut away, a tie into the first kept bar, a tie out of the last kept bar and a tie inside the kept bars; each gives a sheet with only these bars, the tie inside is still there, and the open song is unchanged byte for byte."
+    }
+  ]
+}

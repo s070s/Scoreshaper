@@ -1,0 +1,339 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C11-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.497828971,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C10-C05",
+      "SS-QB9-C05-B02",
+      "SS-QB-C09-B16"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T20:53:37Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "74de98ed",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:20Z",
+      "updated_at": "2026-12-26T21:34:34Z",
+      "completed_at": "2026-12-26T21:34:34Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "74de98ed"
+  },
+  "task": {
+    "title": "Fix R11-M09-001: After typing to the end of the song in the score, the piano roll pastes and enters notes at the start of the last bar instead of after the las…",
+    "objective": "R11-M09-001: In RollSync.CursorTick return time.SongEnd when screen.Cursor.IsAtEnd. Step entry then adds the bar by itself (RollStepEntry already asks for bars at the end). Give the Insert key and the drum pad the same: RollKeyEdits.Insert makes its command with addsBarsAtEnd: true. Paste at that place then answers with its own sentence about the missing bars, until R2-B11-007 lets a paste add bars; do both in the same way. Let the start marker stand at the end of the song too, as the cursor column of the score does; Play from there still starts in the last bar, as in the score, and tempo texts stay right because RollTimeMap.BarAt gives the last bar for the end of the song. Tests in PianoRollSyncTests: cursor moved after the last beat, CursorTick and the marker are the end of the song; a chord entered there goes to beat 1 of a new bar and Undo takes the bar away; the Insert key and a drum hit the same.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-M09-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorCursor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteEntry.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Drums.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollStepEntry.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-M09-001 (medium, functional): When you write the last note of a song in the score with Enter, the cursor stands in the column after the last bar, and the next note typed there adds a bar. When you now go on in the piano roll, the roll thinks the cursor is at the beginning of the last bar. A chord played on the MIDI or computer keyboard, a chord from the Chord library, a click on a drum pad, the Insert key and Ctrl+V all go to beat 1 of the last bar, among the notes you have just written, instead of behind them. It can also be seen without writing anything: with no note selected, the Right arrow in the roll goes step by step to the last beat, and one more press makes the cursor line jump back to the start of the last bar. Fix: In RollSync.CursorTick return time.SongEnd when screen.Cursor.IsAtEnd. Step entry then adds the bar by itself (RollStepEntry already asks for bars at the end). Give the Insert key and the drum pad the same: RollKeyEdits.Insert makes its command with addsBarsAtEnd: true. Paste at that place then answers with its own sentence about the missing bars, until R2-B11-007 lets a paste add bars; do both in the same way. Let the start marker stand at the end of the song too, as the cursor column of the score does; Play from there still starts in the last bar, as in the score, and tempo texts stay right because RollTimeMap.BarAt gives the last bar for the end of the song. Tests in PianoRollSyncTests: cursor moved after the last beat, CursorTick and the marker are the end of the song; a chord entered there goes to beat 1 of a new bar and Undo takes the bar away; the Insert key and a drum hit the same."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-M09-001: In RollSync.CursorTick return time.SongEnd when screen.Cursor.IsAtEnd. Step entry then adds the bar by itself (RollStepEntry already asks for bars at the end). Give the Insert key and the drum pad the same: RollKeyEdits.Insert makes its command with addsBarsAtEnd: true. Paste at that place then answers with its own sentence about the missing bars, until R2-B11-007 lets a paste add bars; do both in the same way. Let the start marker stand at the end of the song too, as the cursor column of the score does; Play from there still starts in the last bar, as in the score, and tempo texts stay right because RollTimeMap.BarAt gives the last bar for the end of the song. Tests in PianoRollSyncTests: cursor moved after the last beat, CursorTick and the marker are the end of the song; a chord entered there goes to beat 1 of a new bar and Undo takes the bar away; the Insert key and a drum hit the same."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C10-C05, SS-QB9-C05-B02, SS-QB-C09-B16: this fix stands on it.",
+      "Root cause R11-M09-001: The roll turns the cursor into a time without knowing the place 'after the last note', so that place becomes the start of the last bar.",
+      "Proof R11-M09-001: src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:270-281 (RollSync.CursorTick): at the end Cursor.Bar is the number of bars, so Math.Clamp makes it the last bar, and CurrentBeat is null, so the place in the bar becomes 0. Worked example: 4 bars of 4/4, cursor after the last note; the right place is 15360, the answer is 11520. The cursor gets there from src/GuitarProWizard.Core/Editing/EditorCursor.cs:96-115 (NextBeat), called after an entry in src/GuitarProWizard.Core/Editing/NoteEntry.cs:466. Users of the place that write: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:152 (EnterKeys: both keyboards and, through :139, the Chord library), src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:171, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Drums.cs:65 (AddDrumHitAtCursor), src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:42 (Insert) and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:94 (PasteNotes). None of them asks IsAtEnd; no file of the piano roll does. Step entry is even built to add bars behind the end (src/GuitarProWizard.Core/Editing/PianoRoll/RollStepEntry.cs:62, addsBarsAtEnd). docs/manual/guide.md:387 describes the column after the last bar and says typing goes on there. No test asks for the roll's place with the cursor at the end. Play does start at the last bar from there on purpose (src/GuitarProWizard.Core/Editing/EditorTransport.cs:240-246), which is right for listening but not for writing. R2-B11-007 is the paste of the score at the same place, which is refused; its repair does not reach the roll. R3-D04-001 is about windows of the Bar menu.",
+      "Other findings named here: R2-B11-007 = task SS-QB-C09-B16 (Paste at the end of the song is refused, although typing there adds a bar); R3-D04-001 = task SS-QB-C09-A13 (Section, Jump, Barline and Change clef end in the 'unexpected problem' box when the cursor stands at the end of the song).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R11-M09-001: (R12-N19-002; goes before the plan where the two differ) When the cursor stood at the end of the song (Cursor.IsAtEnd asked before the edit) and the Insert key or a drum pad has added a bar, put the cursor on the beat of the new note afterwards, as typing in the score does (NoteEntry goes back into the new bar); RollSync.PlaceCursorOn with the first placed note does it. Paste does not move the cursor: as with the paste of the score it stays at the end, and a second paste goes on behind the first one. Tests in PianoRollSyncTests: two pads clicked one after the other at the end make one chord on beat 1 of one new bar; the Insert key pressed twice adds one bar and the second press says that the note is there already; with the cursor inside the song nothing changes."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-M09-001 no longer happens. How to see it: New song of 4 bars, guitar. In the score, on the staff, write notes with Enter until the cursor stands after bar 4. Press F3 for the piano roll, switch the computer keyboard on and play a note: it is written on beat 1 of bar 4, not in a new bar 5. The same with the Percussion pane on a drum track. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollSyncTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

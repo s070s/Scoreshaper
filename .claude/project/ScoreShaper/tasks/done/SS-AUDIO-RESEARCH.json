@@ -1,0 +1,422 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-AUDIO-RESEARCH",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1223,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": "AUDIO-RESEARCH.md + research/audio: 14 generated cases, 10 methods measured (31 min); stage 1 licence-clean (pYIN, beat, band drums) recommended; Basic Pitch doubt (NC training data); Demucs no weight licence, full mixes out; reviewer pass + re-review fixed; owner questions in section 13 (SS-AUDIO-OK)"
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "abe81eb1",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-11-25T09:30:23Z",
+      "updated_at": "2026-12-06T11:40:18Z",
+      "completed_at": "2026-12-06T11:40:18Z"
+    },
+    "done_date": "2026-12-06",
+    "done_commit": "abe81eb1"
+  },
+  "task": {
+    "title": "Audio input: research, measurements and one proposal (stems, transcription, cross-check)",
+    "objective": "Find out, with measured numbers, how well free offline models can turn audio (single-note lines, chords, several instruments, stems, full mixes) into notes ScoreShaper can use, and propose one pipeline: split the audio into stems, transcribe each stem, transcribe the whole audio too, cross-check the results, mark unsure notes, and let the user correct them before the song counts as input. Ends with a proposal the owner says yes or no to. No app change.",
+    "source": {
+      "type": "user_request",
+      "reference": "HANDOFF.md 'Owner request 2026-11-25' (bullet 2; answers 6a with the stems idea, 7a, 8a)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 1.2.4 is live on itch.io only (USD 17, uploads with butler), with a free Demo edition (10 saved songs per run). The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "C:/Users/GS/Desktop/handoffs/ScoreShaper/media-pipeline/README.md",
+        "purpose": "how demo songs are generated and rendered to sound (make-songs.mjs, FluidSynth, sound bank)"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiImporter.cs",
+        "purpose": "how notes become a ScoreShaper song today (MIDI input)"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/TabPlanner.cs",
+        "purpose": "strings and frets from notes"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/RhythmGrid.cs",
+        "purpose": "note lengths and bars from times"
+      },
+      {
+        "path": "C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/research/AUDIO-RESEARCH.md",
+        "purpose": "NEW: the result"
+      },
+      {
+        "path": "C:/Users/GS/Desktop/handoffs/ScoreShaper/research/audio/",
+        "purpose": "NEW: probe scripts and result files"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "Candidates: for each step (reading audio files; splitting into stems; transcribing single-note lines, chords and piano, guitar and bass, drums, sung melody; tempo, beat, bar and key finding) list the free open-source candidates with: licence of the code, licence of the trained model files and of the data they were trained on (must allow selling the app), size on disk, RAM needed, speed without a graphics card, how it runs from .NET without the user installing anything (for example ONNX), last release, and source link. Every fact comes from the official source checked in this task, not from memory."
+      },
+      {
+        "id": "FR-002",
+        "description": "Limits (owner 8a: nothing bloated, must run on consumer hardware): the reference PC is a 4-core processor from about 2017, 8 GB RAM, no graphics card, Windows 10 or 11. Starting limits: whole add-on download at most about 500 MB, peak RAM at most 4 GB, a 3-minute full mix done in at most 6 minutes. The report proposes final limits from the measurements; a candidate that breaks them is out, however accurate."
+      },
+      {
+        "id": "FR-003",
+        "description": "Test set with known right answers: the generated demo songs (media-pipeline make-songs.mjs, 'Test Track 01' to '12': guitar, bass, drums) and new generated cases (single-note line, two-note and full chords, fast runs, bends and slides, distorted and clean guitar sound, piano, sung-like lead) are rendered to audio with FluidSynth and free sound banks, as single instruments, as stems and as full mixes. The owner may add own recordings with a known tab; the report asks for them once."
+      },
+      {
+        "id": "FR-004",
+        "description": "Measurements per candidate and per case: notes found that are right (precision), right notes that were found (recall), both for start time within 50 ms and for pitch; drums by hit and drum piece; tempo, bar and key right or wrong; time and peak RAM on this PC limited to 4 threads."
+      },
+      {
+        "id": "FR-005",
+        "description": "Cross-check (owner 6a): measure three ways on the same audio: (1) whole audio transcribed; (2) stems first, each stem transcribed; (3) a second, different model. A note all agree on is 'sure', the rest is 'unsure'. Report how many 'sure' notes are really right and how many notes end up 'unsure', per case. This number, not a promise of 100%, is what the app may state."
+      },
+      {
+        "id": "FR-006",
+        "description": "From notes to a ScoreShaper song: propose how tempo, bars and note lengths are set, how tracks and instruments are named, and that strings and frets for guitar and bass come from ScoreShaper's existing tab planner (owner 7a). Say what cannot be heard from audio (exact fingering, some techniques) and how the app shows that."
+      },
+      {
+        "id": "FR-007",
+        "description": "Review step: propose how a transcribed song is marked ('from audio, not yet checked'), how unsure notes are shown and corrected in the editor (SS-EDITOR-RESEARCH stage 1), and the rule that a song with unchecked unsure notes does not enter a run. Whether 'accept all unsure notes' exists is a yes-or-no question for the owner."
+      },
+      {
+        "id": "FR-008",
+        "description": "Delivery (owner 8a): a separate free add-on download that the app finds by itself; the main zip stays as small as now. Propose where it is hosted (itch.io channel), how the app checks the files (SHA-256), what the Demo edition does, and the texts for the Windows warning."
+      },
+      {
+        "id": "FR-009",
+        "description": "The result is saved as C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/research/AUDIO-RESEARCH.md: the candidate table, the measurement tables, one recommended pipeline with its measured accuracy, size, RAM and time, what it cannot do, a draft list of build tasks, and yes-or-no questions for the owner."
+      },
+      {
+        "id": "FR-010",
+        "description": "The probe scripts, the test-set generator and the result files are kept in C:/Users/GS/Desktop/handoffs/ScoreShaper/research/audio/ (without model files and audio, which stay in the temp folder and are listed with source and size) so the measurements can be run again."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Budget 0: free and open source only, no paid service, no online service at all (everything runs offline)."
+      },
+      {
+        "id": "BR-002",
+        "description": "Honest numbers: no program reaches 100% on chords or full mixes; the report states what was measured and never rounds up. Marketing text may only quote these numbers."
+      },
+      {
+        "id": "BR-003",
+        "description": "Only generated music in the test set and in anything public; never real artists' music, never files from input/."
+      },
+      {
+        "id": "BR-004",
+        "description": "Each download (model, tool, sound bank) is named once with source, licence and size before it is fetched (owner rule); everything goes to the temp folder and is listed for clean-up."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Find out, with measured numbers, how well free offline models can turn audio (single-note lines, chords, several instruments, stems, full mixes) into notes ScoreShaper can use, and propose one pipeline: split the audio into stems, transcribe each stem, transcribe the whole audio too, cross-check the results, mark unsure notes, and let the user correct them before the song counts as input. Ends with a proposal the owner says yes or no to. No app change."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 17, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "This task changes no app code; the project's build and test commands apply only if the app repo changed (it must not).",
+      "Model facts change fast and memory of them is unreliable: read each project's own page, licence file and model card in this task.",
+      "Heavy runs go through heavy.mjs, one at a time; the PC has no listed graphics card, which matches the reference PC.",
+      "Model: main session at high effort for the design and the verdict; measurements by scripts, not by the model."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "FR-008",
+        "FR-009",
+        "FR-010"
+      ],
+      "description": "AUDIO-RESEARCH.md holds the candidate table with licences and sources, the measurement tables for every case and all three cross-check ways, one recommended pipeline inside the limits, the draft build tasks and the owner's questions.",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "FR-008",
+        "FR-009",
+        "FR-010"
+      ],
+      "description": "Running the kept probe scripts again on two cases gives the numbers in the report.",
+      "verification_method": "measurement"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "FR-008",
+        "FR-009",
+        "FR-010"
+      ],
+      "description": "Every licence statement has a link to the official licence text; a reviewer pass confirms the recommended pipeline may be sold with the app.",
+      "verification_method": "review"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "FR-008",
+        "FR-009",
+        "FR-010"
+      ],
+      "description": "The app repo is unchanged; temp files are listed or removed; every started process is stopped.",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

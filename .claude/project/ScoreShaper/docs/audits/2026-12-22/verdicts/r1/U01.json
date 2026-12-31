@@ -1,0 +1,36 @@
+{
+  "id": "U01",
+  "round": "r1",
+  "verdicts": {
+    "R1-U01-001": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Loading/SourceScanner.cs:35 leaves out only the save folder of this run. src/GuitarProWizard.Core/Settings/DefaultSaveFolder.cs:28 puts the results beside the songs folder, so choosing the folder around both later reads the earlier results as songs."
+    },
+    "R1-U01-002": {
+      "verdict": "confirmed",
+      "why": "Opening the original from a song row is on purpose (commit 2e940a64, docs/manual/guide.md:114-115), but the text on the screen is the same for both kinds of row, and dragging the same song row gives the song with the run's changes. Saving over the original asks first and names the folder (src/GuitarProWizard.Core/Editing/EditorSaving.cs:53-65), so it is not higher than medium."
+    },
+    "R1-U01-003": {
+      "verdict": "confirmed",
+      "why": "release/QUICK-START.txt:16 names only ScoreShaper.exe, while the sound bank is a file in a Sounds folder beside it (release/make-release.ps1:69-73; src/GuitarProWizard.App/Sound/SampledSound.cs:13-22)."
+    },
+    "R1-U01-004": {
+      "verdict": "confirmed",
+      "why": "In ConfirmLeave (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1953-1975) \"Don't save\" only returns true and closes nothing, so the question protects nothing when the user only changes the page. Closing the app asks on its own (src/GuitarProWizard.App/MainWindow.xaml.cs:1009-1069). The fix must keep ending a running recording when the page is left."
+    },
+    "R1-U01-005": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C17-009",
+      "why": "The same lines (src/GuitarProWizard.App/MainWindow.xaml.cs:546-549, src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:320) and the same fix. Its extra cases, one dropped song and the Demo, are added to R1-C17-009."
+    },
+    "R1-U01-006": {
+      "verdict": "confirmed",
+      "why": "The button has only an icon since the word was removed (src/GuitarProWizard.App/MainWindow.xaml:434), but docs/manual/guide.md:48 and :121 and release/QUICK-START.txt:61-63 still send people to \"More\". R1-C18-020 is about the second button beside it, another cause; both should be done together because they touch the same sentences."
+    },
+    "R1-U01-007": {
+      "verdict": "confirmed",
+      "why": "A search of docs/manual/guide.md finds only \"buy the full version\" with free updates (:2344) and the Windows question for a new copy (:18, :2353); nothing says how to change from the Demo or to a new version."
+    }
+  },
+  "extra": []
+}

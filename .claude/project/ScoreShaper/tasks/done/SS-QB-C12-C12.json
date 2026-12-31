@@ -1,0 +1,359 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C12-C12",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.6738966032942,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T15:43:20Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "8e8262d9",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:08Z",
+      "updated_at": "2026-12-26T16:43:30Z",
+      "completed_at": "2026-12-26T16:43:30Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "8e8262d9"
+  },
+  "task": {
+    "title": "Fix 3 small functional issues: With the metronome or count-in on, Export as audio makes files that hold only clicks; Mute and volume of an added audio file sta…",
+    "objective": "R1-C12-012: Let AudioRender.HasNotes look at the sound events of the stretch and leave out the click chunk and the silent tracks. Add a test with the metronome on and an empty track. R1-C12-016: Set BackingVolume to 100 and BackingMuted to false in the clean-up that runs when a song closes (not when the file is only read again). Add a test that opens a second song. R4-U10-002: After two seconds of zeros keep the microphone and the timer running and show the sentence only as a hint: 'No sound comes from the microphone. Check that it is not muted; if it is not, look in Windows Settings, Privacy & security, Microphone, and turn on Microphone access and Let desktop apps access your microphone.' The big text stays 'Play a string', not 'No microphone'. Show no hint once the microphone has given any sound since the Tuner was opened, and take the hint away with the first sound (also from microphoneProblem, which OnStringClick shows again). Going on listening is not the retry loop that the owner ruled out (E4-0431): nothing is opened again. An error from Start (access denied, no device) stays as it is and belongs to R3-D09-007. Put the rule in a small class in Core (it gets 'all zeros' or 'sound' for each look and says whether to show the hint) and test: silence from the start shows it after two seconds, sound takes it away, silence after sound never shows it. In the Tuner paragraph of docs/manual/guide.md name the mute, and limit 'it does not try again by itself' to a microphone that is missing or cannot be opened.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C12-012, R1-C12-016, R4-U10-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/Sound/AudioRender.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/AudioExportJob.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/ClickTrack.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/MicrophoneListener.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/TunerWindow.xaml.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C12-012 (low, functional): A track without notes should give no sound file, and a song that is muted completely should give the sentence 'There is no sound to export: every track is muted or has no notes there.' With the metronome or the count-in on, a file is made anyway that holds only clicks. Fix: Let AudioRender.HasNotes look at the sound events of the stretch and leave out the click chunk and the silent tracks. Add a test with the metronome on and an empty track."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-C12-016 (low, functional): The guide says that Mute and the volume of the added audio last until the song is closed. They stay until the app is closed. Open another song with its own recording and it is silent, because M was pressed for the song before. Fix: Set BackingVolume to 100 and BackingMuted to false in the clean-up that runs when a song closes (not when the file is only read again). Add a test that opens a second song."
+      },
+      {
+        "id": "FR-003",
+        "description": "R4-U10-002 (low, functional): Many headsets and the noise removal of newer laptops send complete silence while nobody plays, and so does a microphone that is muted in Windows. If the Tuner gets two seconds of complete silence, for example because you are still picking up the guitar, it shows 'No microphone' and tells you to turn on microphone access under Privacy & security. That access is already on. The Tuner has also stopped listening, so playing a string or taking the mute off changes nothing until you close it and open it again. Fix: After two seconds of zeros keep the microphone and the timer running and show the sentence only as a hint: 'No sound comes from the microphone. Check that it is not muted; if it is not, look in Windows Settings, Privacy & security, Microphone, and turn on Microphone access and Let desktop apps access your microphone.' The big text stays 'Play a string', not 'No microphone'. Show no hint once the microphone has given any sound since the Tuner was opened, and take the hint away with the first sound (also from microphoneProblem, which OnStringClick shows again). Going on listening is not the retry loop that the owner ruled out (E4-0431): nothing is opened again. An error from Start (access denied, no device) stays as it is and belongs to R3-D09-007. Put the rule in a small class in Core (it gets 'all zeros' or 'sound' for each look and says whether to show the hint) and test: silence from the start shows it after two seconds, sound takes it away, silence after sound never shows it. In the Tuner paragraph of docs/manual/guide.md name the mute, and limit 'it does not try again by itself' to a microphone that is missing or cannot be opened."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C12-012: Let AudioRender.HasNotes look at the sound events of the stretch and leave out the click chunk and the silent tracks. Add a test with the metronome on and an empty track. R1-C12-016: Set BackingVolume to 100 and BackingMuted to false in the clean-up that runs when a song closes (not when the file is only read again). Add a test that opens a second song. R4-U10-002: After two seconds of zeros keep the microphone and the timer running and show the sentence only as a hint: 'No sound comes from the microphone. Check that it is not muted; if it is not, look in Windows Settings, Privacy & security, Microphone, and turn on Microphone access and Let desktop apps access your microphone.' The big text stays 'Play a string', not 'No microphone'. Show no hint once the microphone has given any sound since the Tuner was opened, and take the hint away with the first sound (also from microphoneProblem, which OnStringClick shows again). Going on listening is not the retry loop that the owner ruled out (E4-0431): nothing is opened again. An error from Start (access denied, no device) stays as it is and belongs to R3-D09-007. Put the rule in a small class in Core (it gets 'all zeros' or 'sound' for each look and says whether to show the hint) and test: silence from the start shows it after two seconds, sound takes it away, silence after sound never shows it. In the Tuner paragraph of docs/manual/guide.md name the mute, and limit 'it does not try again by itself' to a microphone that is missing or cannot be opened."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R4-U10-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R1-C12-012: The check for notes looks at the finished list, where a click cannot be told from a note.",
+      "Root cause R1-C12-016: The two values were left out of the clean-up when a song closes.",
+      "Root cause R4-U10-002: Two seconds of exact zeros are treated as proof of blocked access, although a mute or a headset's noise gate looks the same.",
+      "Proof R1-C12-012: src/GuitarProWizard.App/Sound/AudioRender.cs:116 (HasNotes) is true for any note, also for the clicks of the count-in and the metronome, which are in the same list (src/GuitarProWizard.App/Sound/AudioRender.cs:72 and the song's own timeline). src/GuitarProWizard.App/Sound/AudioExportJob.cs:74 (Run) uses it to decide which files are made; its summary says \"A file with no notes in it is not made\". The clicks have their own chunk number (src/GuitarProWizard.Core/Playback/ClickTrack.cs:25) that is lost when the message is packed.",
+      "Proof R1-C12-016: src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:239 (ForgetBackingAudio) runs when a song closes or another one opens. It clears the file, the entry and the waveform, but not backingVolume (line 50) and backingMuted (line 54). A search over the App project finds no other code that sets the two. docs/manual/guide.md:1223: \"Mute and the volume last until the song is closed.\"",
+      "Proof R4-U10-002: src/GuitarProWizard.App/Sound/MicrophoneListener.cs:98 leaves the samples at zero for a part Windows marks as silent; line 138 (CountSilence) counts each look (20 a second) at which every sample is exactly 0, and at the 40th in a row (line 17, two seconds) line 141 raises the sentence Blocked (line 25), which names only the two privacy switches. Nothing looks at whether the microphone is muted or has given sound before: a sound sets the counter back to 0, and the next two silent seconds raise the problem. src/GuitarProWizard.App/TunerWindow.xaml.cs:76 (OnTimerTick) then stops the timer and the microphone (lines 78-79) and shows 'No microphone' (line 81); nothing starts them again. docs/manual/guide.md:1176 also gives only a missing microphone and Windows' permission as reasons. R3-D09-007 is about errors when the microphone is opened and R1-C12-010 about a microphone that is pulled out; neither fix touches this rule. That a muted or noise-gated microphone gives exact zeros depends on the device, so a live check is needed.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Other findings named here: R3-D09-007 = task SS-QB-C12-C16 (The Tuner says 'No microphone was found. Plug one in' also when the microphone is there but cannot be opened); R1-C12-010 = task SS-QB-C12-C10 (When the microphone or the speakers are unplugged, the Tuner freezes on the last note and an added audio file goes silent without a word); R5-U07-003 = task SS-QB5-C12-A01 (A loop, Play from a bar and an audio export of selected bars leave out the first hit when it sounds a little early); R7-U01-001 = task SS-QB7-C12-C01 (A loop or an audio export that begins on a held note starts with silence, in every round).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C12-012: (R10-L25-001; goes before the plan where the two differ) Once R5-U07-003 and R7-U01-001 are built, HasNotes also counts the notes of the first list (the ones played exactly at the start of the stretch) when their track is not silent, and does not count the notes of the list that is left out at the end. Keep this in one function that MessagesOf and HasNotes both use. Test: a track with only a tied note into the selected bar gives a file with the note at time 0; a track whose only sound near the bar is the early first note of the next bar gives none.",
+      "R1-C12-012: (R14-U07-001) Leave the clicks out of the count only for a file that holds one track. For the one file of the whole mix the clicks of the metronome inside the stretch count as sound; the clicks of the count-in never count, so a muted song with only the count-in on is still refused with the sentence. AudioExportItem gets a yes or no value IsOneTrack, set in PrepareAudioFiles from file.Track, and HasNotes leaves out ClickTrack.ClickChunk only when it is true. Add to Export as audio in docs/manual/guide.md: With every track muted and the metronome on, the file holds the click alone. Tests in AudioExportTests: all tracks muted and the metronome on give one file; the same with only the count-in on gives the sentence and no file; each track in its own file with the metronome on and one empty track gives no file for the empty track."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R1-C12-012 no longer happens. How to see it: Switch the metronome on, add an empty track and choose Export as audio with Each track in its own file: the empty track gets a file with clicks. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R1-C12-016 no longer happens. How to see it: Add an audio file to song A and press M on its card. Open song B, which has an audio file too, and press Play. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R4-U10-002 no longer happens. How to see it: Windows Settings, System, Sound: mute the microphone (microphone access stays on). Open Tools, Strings and tuning, Tuner… and wait two seconds: 'No microphone' and the advice about Privacy & security appear. Take the mute off and play a string: nothing happens until the Tuner is opened again. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioExportTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

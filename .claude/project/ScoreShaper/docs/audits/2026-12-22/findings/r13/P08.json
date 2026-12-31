@@ -1,0 +1,53 @@
+{
+  "id": "P08",
+  "round": "r13",
+  "checked": [
+    "The states around the music were written as a small machine from the C#: cursor (EditorCursor), selection (Selection), history with the cursor's places (EditHistory), the active track box and the track strip, hidden tracks, the two-digit fret (NoteEntry), play, stop, loop and play selection (EditorTransport). File: C:/Users/GS/AppData/Local/Temp/claude/rules10/p08-state-engine.mjs.",
+    "60,000 rows of ten keys, clicks and commands by chance, at most, in one run of 40,000 and one of 20,000, on three made songs: one bar only, two tracks with empty bars, and a band with several voices, a piano track and hidden tracks (rules10/check-p08-rows.mjs). No fault of the machine itself, the cursor never stands on nothing, no selected thing is missing from the song, and Stop always leads back to a real beat.",
+    "Every other broken row was made as short as it could be and followed through the C#. All but one ended in a finding that is known already (see already_known).",
+    "The one new broken law was worked out in seven short rows (rules10/check-p08-track-visit.mjs) and by hand for guitar to bass, and compared with the tests of the cursor, the transport and the track box: none of them pins it.",
+    "Read whole for this: EditorCursor, Selection, EditorScreen, EditorKeyActions, EditHistory, EditorTransport, EditorMouse, PaneEntry, EditorGoTo, EditorKeys, EditorKeyOverrides, NoteEntry, EditorToolbar, EditorMenu, EditorMenuBar, StatusPicks, TrackMixer, RollSync; EditorView and PianoRollView code; the parts Actions, PianoRoll, Panes, Review, Files and MidiKeyboard of the Editor's view model and Keys, Clipboard, Play, Ruler, Mouse, Extras, Input and Recording of the roll's.",
+    "Greyed technique lines run by key on a drum track: the keys do run the command, but palm mute, let ring, dead note, hammer-on and bend are refused there with a sentence, so nothing wrong is written.",
+    "Switching songs: mute, solo and volume belong to the track objects; selection mode, insert mode, the Go to box, tap tempo and the roll's time selection start anew; the note clipboard goes along as the guide says.",
+    "A deleted or inserted bar ends the loop: as the guide says, so no finding."
+  ],
+  "already_known": [
+    "R2-B13-001 (Previous and Next section in the View menu do nothing)",
+    "R4-E19-001 (the active track box stays on the old track; one more way into it: change the track while the song plays, then Stop or let the song end, EditorTransport.Stop puts the cursor back in the first track. The fix named there, in RefreshToolbar, covers it)",
+    "R6-G04-001 (two-digit fret joined across tracks and voices)",
+    "R1-C09-007, R5-F11-001 (right-click on voice 2; the cursor travels while a menu is open)",
+    "R1-C09-003, R1-C11-002 (play from voice 2; a ruler click and the voice)",
+    "R6-G14-001 (loop on and a step past the last beat stops the sound)",
+    "R6-G17-002, R2-B11-005 (Shift+Left at the end of the song)",
+    "R6-G06-005, R6-G06-004, R6-G04-004, R11-U09-001 (Undo in another voice; Stop pulls the cursor back; Stop at the end)",
+    "R5-F12-002, R4-E22-002 (a move or an edit while a selection plays)",
+    "R4-U04-001, R4-E06-003, R11-U06-002 (selection after a track or bar change; hidden track of the cursor; hidden tracks come back)",
+    "R11-M09-002, R5-F11-002, R6-G04-005 (loop and time signature; loop after Cancel; loop band and Esc)",
+    "R1-C13-006, R2-U04-005, R5-F10-005 (copied music and copied loudness after Close song or in the next song)",
+    "R2-B11-008 and R1-U09-004 (a refused paste in the roll wipes its own reason)",
+    "R2-B13-007, R3-VD20-001, R5-F20-001 (greyed lines that look usable; Ghost note on drums)",
+    "R5-F19-002 (the tab can be chosen on a piano track; its fix covers only the choice itself, not the visit to another track, see R13-P08-001)",
+    "R2-U04-003, R2-B05-004, R1-C08-002, R2-B13-002, R2-B13-003, R2-U07-001, R6-G06-001, R6-G06-003"
+  ],
+  "not_checked": [
+    "Not read: the parts Placing, Lane, KeysAndScales, Scale, MidiInput, Drums and Tracks of the roll's view model, and Export, Backups, BackingAudio and Parts of the Editor's. Clipboard, record state, open panes and scroll were followed by reading, not by rows.",
+    "Not in the rows: dialogs that are open, dragging with the mouse, MIDI keyboards, recording with sound and the timing of real playback (the machine moves the play line one quarter note a step).",
+    "The app was not started, so nothing here was seen on the screen."
+  ],
+  "findings": [
+    {
+      "id": "R13-P08-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a visit to another track the cursor comes back on another string, and sometimes on the staff instead of the tab, so the next fret goes to the wrong string",
+      "problem": "Stand on the high E string of a guitar track, go to a 4-string bass track with Ctrl+Down and come back with Ctrl+Up. The cursor is now on the G string, two strings lower. After a visit to a piano or drum track it is on the lowest string. The next fret you type goes there. If the music was played and stopped, or an Undo was made, while you were in the piano track, typing also changes from the tab to the staff, and the app then picks a string by itself. The cursor box shows the new place, but no message says that it moved, and nobody asked for it.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorCursor.cs:326-332 (GoToTrack) calls Refresh, and src/GuitarProWizard.Core/Editing/EditorCursor.cs:298 (Refresh) writes the limited string number back: Math.Clamp(StringNumber, 1, Math.Max(1, StringCount())). Strings count from the lowest. Worked through: guitar, StringNumber 6 (high E); NextTrack to a bass with 4 strings gives 4; PreviousTrack keeps 4, the G string, which the status line calls string 3 (src/GuitarProWizard.Core/Editing/EditorToolbar.cs:219). A piano or drum track has 0 strings, so it gives 1, the low E. A digit then writes on cursor.StringNumber (src/GuitarProWizard.Core/Editing/NoteEntry.cs:208 and :225, TypeFret). Callers: Ctrl+Down and Ctrl+Up at src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:86-87, a click on a track name at src/GuitarProWizard.Core/Editing/EditorScreen.cs:180 (ActiveTrack). The staff has the same trouble: Kind is read through ShownKind (src/GuitarProWizard.Core/Editing/EditorCursor.cs:49), which gives Standard on a piano track, and these places store that answer as the new wish: src/GuitarProWizard.Core/Editing/EditorTransport.cs:445 (Tick) and :428 (Stop), src/GuitarProWizard.Core/Editing/EditorCursor.cs:225 (Place) with :231 (Restore), which Undo and Redo use at src/GuitarProWizard.Core/Editing/EditorScreen.cs:802 (FinishWholeSong). Even Play in the guitar, Ctrl+Down to the piano and Stop ends in the guitar with typing on the staff. A track change alone keeps the staff, and tests/GuitarProWizard.Tests/Editing/EditorCursorTests.cs:106 (TrackMoves_StayInsideTheSong_AndKeepTheSpot) wants that; no test looks at the string, or at the staff after Play or Undo. R5-F19-002 is about choosing the tab on a piano track, R4-E06-007 about the text of the status line; neither fix changes this.",
+      "how_to_see": "Open a song with a 6-string guitar and a 4-string bass. Click the high E string of the guitar in the tab, press Ctrl+Down, then Ctrl+Up: the box is on the G string. With a piano track: click the tab of the guitar, press Ctrl+Down until you are in the piano track, press Play and Stop, go back with Ctrl+Up: the box is on the staff.",
+      "root_cause": "The cursor overwrites the string and the staff that the person chose with what the track of the moment can show.",
+      "fix": "In EditorCursor keep the chosen string in a private field, as the staff kind already is, and let StringNumber give it limited to the strings of the current track; Refresh no longer writes it. StringUp, StringDown and a click set it. Let Place and Restore carry the chosen string and the chosen staff, and let MoveTo take no staff (null) from callers that do not choose one: Tick, Stop, MovePlayPosition, GoToMark, RollSync.PlaceCursorOn and the side panel. Tests in EditorCursorTests: string 6, to a 4-string bass and back gives string 6, and the same with a piano track; string 4 is used while in the bass. In EditorTransportTests: tab on the guitar, Play and Stop in the piano track, back to the guitar is still the tab. One more test for Undo in the piano track. Build it with R5-F19-002, which works on the same field.",
+      "open_task": null
+    }
+  ]
+}

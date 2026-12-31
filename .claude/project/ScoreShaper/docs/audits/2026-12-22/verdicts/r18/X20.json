@@ -1,0 +1,29 @@
+{
+ "id": "X20",
+ "round": "r18",
+ "verdicts": {
+  "R18-X20-001": {
+   "verdict": "changed",
+   "severity": "low",
+   "why": "True. SS-QB7-C04-C02 (place 1455) is the right task: SS-QB6-C04-A01 (279) and SS-QB17-C01-B02 (1001) are there when it is built. The numbers were worked out by hand: fret 5 to 7 gives 9216, and 5, 7, 9 gives 10240 in the first round and 9216 in the second. One case was missing: a target that SS-QB6-C04-A01 already starts as a note of its own would be struck twice. Own count: 152 ties and 3 legato slides lead into the first beat of a repeat or of a later ending (the finding says 150 and 3), one tie carries a bend and no slide target has a vibrato or bend, so low is right. The loose word that X20 names in SS-QB16-C05-B06 is no fault: that task waits for SS-QB5-C05-C01 and is built at place 1291, after SS-QB-C08-C07 (1116), so the rule is there. SS-QB7-C04-C01 needs no words either: its note of R13-P26-002 already says that the byte reader is there from SS-QB7-C01-B10 (95 before 96).",
+   "fix": "ADD TO SS-QB7-C04-C02 (R7-H15-007): 'A note that is struck here counts the pitch wheel from its own pitch. SS-QB6-C04-A01 (R6-G05-001) is there already and adds the distance to the first note of the legato slide to every wheel value of the target in every round: in a round in which this rule strikes the target, that distance is 0, and the distance of the further targets of the same run counts from the struck note. A target that SS-QB6-C04-A01 starts as a note of its own has a note-on in every round already and is not struck a second time. Every struck note gets one wheel event at its start, before its note-on and on its own channel: its own first bend or whammy bar value when it has one, the middle (8192) for a plain note, and for the held part of a note with a bend or a whammy bar move the height that the helper of SS-QB17-C01-B02 (R17-W02-001) gives. Tests in ScoreWritersTests, bar 2 repeated: fret 5 with a legato slide to fret 7 with vibrato: the wheel moves around 9216 in the first round and around 8192 in the second; 5, 7 and 9 with two legato slides, the 7 on the first beat of bar 2: in the second round the 9 has 9216 and not 10240; a note bent by a whole tone in bar 1 and held into bar 2: the second round strikes it with the wheel at 9216; a plain tied note after a round that ends with a bend starts at 8192; a target with a bend of its own has one note-on in each round.'"
+  }
+ },
+ "extra": [
+  {
+   "id": "R18-VX20-001",
+   "area": "maintainability",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "verdict": "duplicate",
+   "duplicate_of": "R15-VS15-002",
+   "title": "Three planned repairs call another repair a later task although it is built before them",
+   "problem": "SS-QB15-C15-C01 (place 2120) calls R17-W18-001 (1004) a later task, SS-QB15-C14-C01 (2109) calls R6-G09-006 (1401) a later task, and SS-QB-C05-B02 (295) calls R2-B03-004 (99) a later task. The one who builds them would look for old code that is changed already, or leave the time signature box as it is, so that typing 7/ is still completed to an entry of the list. All words of this kind were held against the real building order (dependencies counted), sentence by sentence and in pairs of sentences; the others are right, or settled by a newer note, or only name a condition.",
+   "proof": "Places from ss-real.json, the same as in an own simulation of the building order for all 2,335 tasks. The code the words speak of: src/GuitarProWizard.Core/Editing/HalfDoubleCommand.cs:7 (Half time and Double time), src/GuitarProWizard.App/PianoRollView.xaml:47 (the list one can type in whose setting is to be shared), src/GuitarProWizard.Core/Editing/RhythmCommands.cs:43 (the length and rest commands).",
+   "how_to_see": "Compare the words a later task in the three tasks with their places in the building order.",
+   "root_cause": "The words were written from the number of the task and not from the order that counts its dependencies.",
+   "fix": "ADD TO SS-QB15-C15-C01 (R15-VS15-002): 'R17-W18-001 (SS-QB17-C05-B04) is there already, it is no later task: Half time uses the empty bars behind the passage and refuses only when the song is full to its end, with its own sentence. Leave both as they are.' ADD TO SS-QB15-C14-C01 (R15-S02-001): 'R6-G09-006 (SS-QB6-C09-C11) is there already, it is no later task: change its time signature box in Details over to the shared method too.' ADD TO SS-QB-C05-B02 (R1-C05-005): 'R2-B03-004 (SS-QB-C09-A07) is there already: DeleteBeatsCommand takes the grace beat out for the Rest button and Delete, leave that as it is. Only R16-T01-001 (SS-QB16-C05-B01) comes later.'"
+  }
+ ]
+}

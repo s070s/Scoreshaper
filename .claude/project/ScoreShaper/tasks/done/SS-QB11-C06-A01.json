@@ -1,0 +1,321 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C06-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.716046784,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-FIRST-02",
+      "SS-QB-C06-A15"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T04:14:35Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "2ea8b283",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:06Z",
+      "updated_at": "2026-12-25T05:31:26Z",
+      "completed_at": "2026-12-25T05:31:26Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "2ea8b283"
+  },
+  "task": {
+    "title": "Fix R11-M02-001: When a longer time signature leaves the notes in place, every note held over a bar line loses its tie, and Undo does not bring the ties back;…",
+    "objective": "R11-M02-001: Build it with R1-C05-001 first (the snapshot keeps the tie marks) and together with R1-C06-008, with one small helper: BeatSnapshot.Take of the first beat of each voice in given bars. No list of note links is needed: when the mark is back before Settle or Finish runs in Undo, LinkTies makes both links itself. (1) TimeSignatureCommand: take the first beats of every changed bar and of the bar after the last one before the first change; in Undo restore them after the beats are back and before Settle. PickupBarCommand: add the first beats of bar 2 to beatsBefore. FillBarCommand: take the first beat of the same voice in the next bar; this covers Fill bar with rests, Fill with rests and Fix bar lengths. (2) In BarRules.LinkTies, when a tied note loses its start or gets another one, clear the old start's link before TieOrigin is overwritten: if note.TieOrigin is there, is not the new origin and its TieDestination is this note, set that TieDestination to null. (3) The planned repair of R4-U08-001 (carry tuplets along, else refuse with nothing changed) ends the loss in the time signature change itself. For Pickup bar, Fill bar with rests and Fix bar lengths, which must add rests, the message says how many held notes are now struck again. Tests: two bars with a tie over the bar line and a third bar with a triplet, 3/4 to 4/4 and 4/4 to 5/4, on guitar and piano: Undo gives the same bytes, also after Redo and a second Undo; a pickup with a note held into bar 2, set to 0 and made longer; Fill bar with rests and Fix bar lengths on a short bar with a held last note; after the change the first note has no tie partner.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-M02-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteEntry.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/FixBarLengthsCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PickupTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-M02-001 (high, data-loss): One triplet or grace note is enough that a new time signature leaves the notes where they were and only adds rests at the end of each bar. The added rest then stands between the two halves of every note that is held over a bar line, so the app takes the tie off: the second half is struck as a new note, while the first half still sounds over it. Undo takes the rests away, but all these ties stay lost, also after Redo and a second Undo. After Undo the song counts as unchanged, so nothing warns; the file on disk is still good, but the next save writes the loss. The message says only that the notes stay where they were, and no message speaks of ties. In the 1,162 real songs, 541 lose 59,319 ties over bar lines when the first full bar gets one beat more. The same loss, also after Undo, comes from Fill bar with rests and Fix bar lengths in a short bar whose last note is held into the next bar, and from Pickup bar when the pickup is taken away or made longer and its last note is held into bar 2. Fix: Build it with R1-C05-001 first (the snapshot keeps the tie marks) and together with R1-C06-008, with one small helper: BeatSnapshot.Take of the first beat of each voice in given bars. No list of note links is needed: when the mark is back before Settle or Finish runs in Undo, LinkTies makes both links itself. (1) TimeSignatureCommand: take the first beats of every changed bar and of the bar after the last one before the first change; in Undo restore them after the beats are back and before Settle. PickupBarCommand: add the first beats of bar 2 to beatsBefore. FillBarCommand: take the first beat of the same voice in the next bar; this covers Fill bar with rests, Fill with rests and Fix bar lengths. (2) In BarRules.LinkTies, when a tied note loses its start or gets another one, clear the old start's link before TieOrigin is overwritten: if note.TieOrigin is there, is not the new origin and its TieDestination is this note, set that TieDestination to null. (3) The planned repair of R4-U08-001 (carry tuplets along, else refuse with nothing changed) ends the loss in the time signature change itself. For Pickup bar, Fill bar with rests and Fix bar lengths, which must add rests, the message says how many held notes are now struck again. Tests: two bars with a tie over the bar line and a third bar with a triplet, 3/4 to 4/4 and 4/4 to 5/4, on guitar and piano: Undo gives the same bytes, also after Redo and a second Undo; a pickup with a note held into bar 2, set to 0 and made longer; Fill bar with rests and Fix bar lengths on a short bar with a held last note; after the change the first note has no tie partner."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-M02-001: Build it with R1-C05-001 first (the snapshot keeps the tie marks) and together with R1-C06-008, with one small helper: BeatSnapshot.Take of the first beat of each voice in given bars. No list of note links is needed: when the mark is back before Settle or Finish runs in Undo, LinkTies makes both links itself. (1) TimeSignatureCommand: take the first beats of every changed bar and of the bar after the last one before the first change; in Undo restore them after the beats are back and before Settle. PickupBarCommand: add the first beats of bar 2 to beatsBefore. FillBarCommand: take the first beat of the same voice in the next bar; this covers Fill bar with rests, Fill with rests and Fix bar lengths. (2) In BarRules.LinkTies, when a tied note loses its start or gets another one, clear the old start's link before TieOrigin is overwritten: if note.TieOrigin is there, is not the new origin and its TieDestination is this note, set that TieDestination to null. (3) The planned repair of R4-U08-001 (carry tuplets along, else refuse with nothing changed) ends the loss in the time signature change itself. For Pickup bar, Fill bar with rests and Fix bar lengths, which must add rests, the message says how many held notes are now struck again. Tests: two bars with a tie over the bar line and a third bar with a triplet, 3/4 to 4/4 and 4/4 to 5/4, on guitar and piano: Undo gives the same bytes, also after Redo and a second Undo; a pickup with a note held into bar 2, set to 0 and made longer; Fill bar with rests and Fix bar lengths on a short bar with a held last note; after the change the first note has no tie partner."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-FIRST-02, SS-QB-C06-A15: this fix stands on it.",
+      "Root cause R11-M02-001: Finishing the bars drops the mark of a tie that has no partner at that moment, and commands that only add rests think they changed no note, so they do not remember the marks for Undo.",
+      "Proof R11-M02-001: src/GuitarProWizard.Core/Editing/BarCommands.cs:478 (TimeSignatureCommand.Apply) tries ArrangeRun; when that is refused, :488-493 call FitVoice on every voice, which adds a rest at the end of each bar, and :495 calls BarLayout.Settle (:45-57), which finishes the bars. src/GuitarProWizard.Core/Editing/BarRules.cs:107-113 (LinkTies): TieOriginOf (:123-133) looks only at the beat directly before, finds the new rest, and sets note.IsTieDestination = false. The TieDestination of the note before is not cleared, so alphaTab still counts it as the start of a tie (Note.cs:391) and lets it sound to the end of the second note (MidiFileGenerator.cs:1229). Undo (src/GuitarProWizard.Core/Editing/BarCommands.cs:500-523) puts the same beats back and calls Settle; LinkTies (src/GuitarProWizard.Core/Editing/BarRules.cs:103-104) looks only at notes that still have the mark, so nothing gives it back. Real song 'Firewind - Steal Them Blind.gp4', track Lead, bars 1 to 4 in 4/4: the open 6th string, one whole note held through all four bars. After 5/4 on bar 1 each bar is a whole note and a quarter rest and strikes the string again; Undo gives four whole notes without ties; of 8 ties in the song 2 are left. Brothers with the same cause: src/GuitarProWizard.Core/Editing/NoteEntry.cs:101 (FillBarCommand; Undo only takes the rests out), used by Fill bar with rests (:336) and by src/GuitarProWizard.Core/Editing/FixBarLengthsCommand.cs:100; and src/GuitarProWizard.Core/Editing/PickupTool.cs:83-88, whose snapshot holds only the beats of bar 1, not the held notes of bar 2 (:109 restores it). Real cases: 'Marty Friedman - Self Pollution.gp5', Lead Guitar, bar 100 is short and holds a note into bar 101; 'Metallica-Enter Sandman-06-08-2026.gp' and 'Ted Nugent-Cat Scratch Fever-04-21-2026.gp' hold notes from the pickup into bar 2. The test tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs:399 has one bar and no tie.",
+      "Other findings named here: R1-C05-001 = task SS-QB-FIRST-02 (Undoing several steps does not give the song back: values stay changed, undone frets return, and a bar can end up with a beat too many); R1-C06-008 = task SS-QB-C06-A15 (Undo of Remove voice or Copy voice does not bring back a tie into the next bar); R4-U08-001 = task SS-QB-C06-A08 (One triplet anywhere stops a new time signature from laying out the whole song, although the guide says only that bar stays).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-M02-001 no longer happens. How to see it: Open 'Firewind - Steal Them Blind.gp4', track Lead. Bars 1 and 2 are one held note. Set the time signature 5/4 on bar 1, then press Ctrl+Z. The tie between bar 1 and bar 2 is gone, and Play strikes the note twice. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

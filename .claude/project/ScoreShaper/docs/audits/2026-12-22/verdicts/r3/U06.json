@@ -1,0 +1,20 @@
+{
+  "id": "U06",
+  "round": "r3",
+  "verdicts": {
+    "R3-U06-001": {
+      "verdict": "changed",
+      "fix": "Give the capo the same choice as the tuning. When the track has notes and the capo really changes, EditorSidePanel.SetCapo first asks 'Keep the sound' or 'Keep the frets' (with Cancel) and runs SetCapoCommand with that answer. The present question (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:83) knows only yes and no, so it needs a small answer with three values: sound, frets, cancel. When 'Keep the sound' is chosen and a note cannot keep it, the present question with the bars follows as now. A track without notes and a value that is already set ask nothing. Change the guide text at docs/manual/guide.md:566 and the three capo tests in EditorSidePanelTests. New tests there: capo 0 to 2 to 0 with Keep the frets gives the first frets and pitches again and is one undo step each time; Keep the sound works as now; Cancel changes nothing.",
+      "why": "True: src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:426 always tries Keep the sound, and :438, after a refused try, is the only capo call with Keep the frets. Example: open E chord, capo 2, yes keeps the frets; then None fits every note on its own string (StringPlacer tries the old string first), so all frets go up by 2 without a question. No owner decision wants this: HANDOFF.md and SPEC.md say nothing about it, and the task that built it (SS-ED-TRACKS-B, TRK-026) says that on a tuning or capo change the user keeps the written frets or the sounding notes. The guide only describes the present behaviour. Not covered by R1-U06-001, R1-U06-010 or R2-U06-003. Medium stays: the sound is right and Undo works, but the wanted result cannot be reached. The fix is corrected because the present question has only yes and no."
+    },
+    "R3-U06-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:76 (Plan) takes the highest selected note without asking IsDead, and src/GuitarProWizard.Core/Editing/NoteCommands.cs:115 (CopySound) copies six marks but not the dead one, so the added note is a normal sounding note beside the x. src/GuitarProWizard.Core/Editing/HarmonizeTool.cs:70 counts these beats and no Harmonize test has a dead note. R2-U06-003 is about tuning and its fix does not reach this. The fix is right; notes to take out of a rebuilt chord may still include dead ones."
+    },
+    "R3-U06-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/ScaleFinder.cs:33 leaves out only drum hits, while src/GuitarProWizard.Core/Pitch/KeyFinder.cs:179 leaves out dead notes too. In the example (A, C, D and six dead A#) every scale with all four notes has 100% and the most-used root, A#, comes first. The same list feeds 'Selected notes' in src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:222. New against titles.tsv; low is right."
+    }
+  },
+  "extra": []
+}

@@ -1,0 +1,106 @@
+{
+  "id": "U05",
+  "round": "r7",
+  "checked": [
+    "The four songs at places 548, 839, 1130 and 259 (counted from 1, plain character order): Killswitch Engage-Break The Silence-02-15-2026.gp, Periphery - Marigold.gpx, Winger - Seventeen (ver 2 by Loadupongunzz).gp5, Dead by April - Promise Me (ver 2 by Homerg666).gp5. Their bytes were read with scripts: tracks, tunings, sounds, bars, time signatures, drum lists, drum numbers, grace notes. Two of them have no drum track and no keyboard track at all, so the drum steps were walked with Killswitch Engage and Dead by April and the piano steps with Dead by April and a new track",
+    "Writing a groove new on a drum track: Percussion pane, cursor and number keys, painting and Fill drum row in the piano roll, Hi-hat state, Rim shot, Flam, Drum roll, ghost note, Remap pitches",
+    "The Kit map: opening, Standard kit, new names and numbers for the own electronic kit, Save as my kit, Load kit, and what the technique tools find afterwards",
+    "Writing a piano part: Add track, Double staff, notes on two staves, sustain pedal, step entry with a MIDI keyboard",
+    "Play along with the click: count-in and metronome for the first bar of each song, the 7/8 bars of Marigold and the 2/4 first bar of Break The Silence",
+    "Recording a take in the score and in the piano roll, from the device event to the written notes, on a drum track and a piano track, with the reasons a take is refused or shortened",
+    "The guide's chapters Drums, MIDI keyboard in the score, Double staff, Play, Record while playing and the drum part of the roll chapter",
+    "Counted over all 1,162 songs (977 have drums): which snare and kick number is used, grace notes in drum tracks, the same drum twice inside one step, free sound channels for a new track, keyboard tracks with strings, first bars that are shorter than the second, and numbers 22 and 26 in the drum lists"
+  ],
+  "already_known": [
+    "R1-C06-003: the Kit map refuses OK on the usual drum list, and again after Standard kit when half-open hi-hats or rim shots are used",
+    "R4-E13-002, R3-D18-002, R2-B04-005 and R2-B04-006: Load kit, the second Standard kit, and names and numbers changed in the Kit map",
+    "R3-D03-001: a take is refused when one drum is hit twice inside one step. The songs' own drum parts, played as written, have such places in 971 of 977 songs with the step of a quarter note, 947 with an eighth and 693 with a sixteenth",
+    "R1-C10-004 and R1-C10-005: one flam or grace note blocks its bar and the bars beside it, and a refused take is lost. 392 of 977 songs have a grace note in a drum track; Fill drum row over the whole song is refused in them for the same reason",
+    "R5-U09-004: Fill drum row knows only the time stretch of the piano roll or the whole song",
+    "R6-U05-001 and R5-F05-002: Double staff refuses the keyboard tracks of Guitar Pro songs. 404 of the 412 songs with a keyboard or synth sound have such a track with strings; both keyboard tracks of Promise Me are refused",
+    "R1-C09-006 and R1-C11-001: the lower staff of a piano cannot be typed in and is not shown in the roll; Record in the score also always writes to the upper staff",
+    "R1-C09-012: 'too many tracks (16 at most)' although there are fewer. In 193 songs no new piano track can be added, 186 of them have fewer than 16 tracks",
+    "R7-H07-001 and R4-U05-001: count-in at a change of tempo or time signature, and before a pickup",
+    "R1-U05-006: in time signatures over 8 the metronome clicks every eighth note; in Marigold that is 426 clicks a minute",
+    "R4-E17-002, R4-E17-003 and R1-U07-010: recording over early notes, over an old pedal, and with Loop on",
+    "R2-U05-002: the sustain pedal is not heard",
+    "R6-G19-001 and R6-G19-002: the recording line disappears after the first chord, and drum hits are named as chords",
+    "R7-H18-002: Compare and Skip same music do not know that 38 and 40 are both a snare"
+  ],
+  "not_checked": [
+    "Nothing was started, played or heard. All steps come from the code and the guide",
+    "No electronic drum kit or MIDI keyboard was used. That Roland-type kits send 22 and 26 for the edge of the hi-hat, and that some pads end their note at once, is general knowledge about these devices and not measured here",
+    "The printed pages of the two parts were not drawn; the print step was only compared with the known findings",
+    "The speed trainer and the sound at three speeds were not followed again in the code",
+    "Repairing a take was followed only for wrong drums, flams and doubled hits, not for every length and timing tool",
+    "Pasting one groove over many bars was not followed step by step",
+    "Whether Guitar Pro shows the kit changes of the Kit map correctly after a save"
+  ],
+  "findings": [
+    {
+      "id": "R7-U05-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a third of the drum songs the app does not know the song's snare: Rim shot refuses it, and the Snare button writes a second, different snare",
+      "problem": "Many Guitar Pro songs write the snare as number 40 (electric snare) and never as 38. ScoreShaper takes only 38 for a snare. In Dead by April - Promise Me all 170 snare hits are 40: select them and choose Rim shot, and the app answers that you must select snare hits, although you did. In the Percussion pane the button Snare is not lit on these hits, and a click on it puts a second snare on the same line of the staff, at the same place. New fills therefore use another snare sound than the rest of the song, and nobody can see it on the page, because both look the same. Changing or selecting 'the snare' later catches only one of the two. The kick has the same trouble: many songs use only 35, and the button Kick writes 36. Of the 745 older songs with drums (.gp3, .gp4, .gp5), 319 have a drum track with only the 40 snare, and 403 have one where the snare or the kick is only the other number. The snare hits of the 318 songs that use no 38 at all are about 133,000.",
+      "proof": "src/GuitarProWizard.Core/Editing/RimShotCommand.cs:18 (IsSnare) asks for the drum with id 38 and sound 38; :32 (IsSnareHit) and :58-62 (Plan) skip every other hit, and :68 gives SkipReason.NotSnare, whose sentence in src/GuitarProWizard.Core/Editing/SkipRules.cs:230 is 'Select snare hits; a rim shot is a snare hit.' src/GuitarProWizard.Core/Editing/EuclidTool.cs:37 lists Snare as 38 and Kick as 36. src/GuitarProWizard.Core/Editing/DrumKit.cs:33-38 (PiecesOf) leaves 40 and 35 out of the pane, because they are not among the 18 and have only their standard name. src/GuitarProWizard.App/ViewModels/PercussionPaneViewModel.cs:55-56 (Choice) lights a button only for its exact number, and src/GuitarProWizard.Core/Editing/PaneEntry.cs:59-65 (ToggleDrum) looks for exactly that number, finds none and adds a hit. alphaTab's list draws 38 and 40 on the same line with the same head (PercussionMapper: staff line 3, black head). Counted with an own script over all 1,162 songs. The same strict test also fails after a Kit map change: src/GuitarProWizard.Core/Editing/KitMap.cs:154 and :157 (Made) keep the id and change the number, so a snare moved to another number is no snare for Rim shot any more, and a hi-hat moved to another number has no state (src/GuitarProWizard.Core/Editing/HiHatStateCommand.cs:27-33). Different from R2-B04-002 (the cursor turns such a hit into the kick; its fix leaves the pane as it is) and R7-H18-002 (comparing songs).",
+      "how_to_see": "Open 'Dead by April - Promise Me (ver 2 by Homerg666).gp5', go to the drum track, select a snare hit and choose Technique, Drums, Rim shot. Then put the cursor on that hit, open the Percussion pane and click Snare: the beat gets a second snare instead of losing the one it has.",
+      "root_cause": "The snare and the kick are fixed numbers (38 and 36) in several places, while General MIDI and the real songs have two numbers for each. No place asks which of the two the track uses.",
+      "fix": "One small helper beside DrumKit: the main snare and the main kick of a track are the number of the pair 38/40 (35/36) that the track's hits use; when it uses both or none, the usual 38 and 36. PiecesOf gives the pieces Snare and Kick that number, so the pane, the key hint, the number keys and the cursor all enter the drum the song has. Rim shot takes any hit of 38 or 40 as a snare. Turning a rim shot back gives the track's main snare. When a track uses both numbers, the pane also shows the second one as a piece of its own with its full name. Tests: a track with only 40: Rim shot works and goes back to 40, the button Snare is lit on a hit and takes it away, a new hit is 40; a track with only 35 for the kick; a new empty track still uses 38 and 36; a track with both shows both."
+    },
+    {
+      "id": "R7-U05-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Recording an electronic drum kit leaves out every hit on the edge of the hi-hat, and the message does not say which hits are missing",
+      "problem": "Many electronic kits, above all Roland's, send number 22 for a closed hi-hat that is hit on its edge and 26 for an open one. Drummers play much of a rock groove there. ScoreShaper knows only 42, 44 and 46. After the take all edge hits are gone, so the hi-hat has holes or is missing completely. The only sign is a short line such as '96 played keys were left out: not a drum of this track.' It names neither the numbers nor a way out. Step entry refuses such a hit, and there at least the number is told. The Kit map is no real help: a piece added with number 22 becomes one more drum beside the hi-hat, and a normal drum sound has nothing on that number. None of the 209 drum lists in the newer songs of the folder has 22 or 26, and neither has the usual list that older songs and new tracks get.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:98-101 (PlayableNotes) keeps only the keys that are a row of the roll. The rows come from src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumRows.cs:147-152 (KitSounds): the pane's pieces and the numbers of the track's drum list. RollRecordTakeCommand.cs:130-131 (DrumNotice) gives only the count. Step entry: src/GuitarProWizard.Core/Editing/EnterPlayedKeysCommand.cs:69-75 (CheckDrums). A search in src finds no table that turns one played drum number into another. docs/manual/guide.md:523 and :1840 say only that the keys are General MIDI drum numbers. Counted with an own script: 209 drum lists in the .gp and .gpx songs, none with 22 or 26. That these kits send 22 and 26 is general knowledge about the devices and was not measured.",
+      "how_to_see": "Record a drum track with a Roland-type kit and play the hi-hat on its edge, or send notes 22 and 26 from any MIDI program while Record runs. After Stop the hits are missing and the line only counts them.",
+      "root_cause": "Played drum numbers are taken as if every kit used the General MIDI list exactly.",
+      "fix": "One small table for numbers that a track lacks: 22 becomes 42 and 26 becomes 46, used only when the track has no drum with the played number. Use it in one place for the recorded take, step entry and the sound heard while playing. Let the notice name what was left out, for example '12 hits were left out: this track has no drum for MIDI key 58.' One sentence in the guide's two MIDI keyboard parts. Tests: a take with 22, 26 and 36 gives closed, open and kick and no notice; a track that has its own drum with number 22 keeps it; key 58 on a kit without it is named in the notice."
+    },
+    {
+      "id": "R7-U05-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Recorded drum hits of pads that end their note at once are thrown away without a word",
+      "problem": "A take ignores every key that was held for less than 20 milliseconds, because such a short touch on a piano is a slip. A drum pad has no key that is held: the device decides itself when the note ends, and some pads, triggers and phone apps end it at once or after a few milliseconds. With such a device all hits, or only the fast ones, are missing. When all are missing the app says 'Nothing was played, so the song stays as it is.' although the drummer heard every hit. When some are missing it says only how many notes were recorded.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:51 (ShortestNoteMilliseconds = 20), :263-266 (KeyUp) returns without keeping the note and without counting it, for every track. The recorder gets no hint that the track is a drum track: src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordingSession.cs:83 (Start). src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordingSession.cs:117-119 then says that nothing was played. The next step knows better: src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:109 says 'how long the key was held means nothing for a drum'. The rule itself (BR-GH16) speaks of 'very short accidental key touches'. src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:290-293 (ToRecordedNote) also drops a note whose length is 0. How long real pads hold a note depends on the device and was not measured.",
+      "how_to_see": "Send note 38 on and off with 5 milliseconds between them, sixteen times, while Record runs on a drum track. The app answers 'Nothing was played, so the song stays as it is.'",
+      "root_cause": "A rule for piano keys is used for every track, also where the length of the note has no meaning.",
+      "fix": "Tell the recorder at the start whether the track is a drum track (RollDrumRows.IsDrumView). For a drum track the 20 millisecond rule does not apply, also not in LiveNotes, and a hit has at least one tick of length. Piano, guitar and all other tracks stay as they are. Tests: on a drum track hits of 0 and 5 milliseconds are kept with their loudness and are drawn during the take; on a piano track a touch of 5 milliseconds is still left out."
+    },
+    {
+      "id": "R7-U05-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Kick and hi-hat hit together on drum pads can become two beats in step entry",
+      "problem": "With MIDI keyboard entry on, keys that are held together become one beat, and the beat is entered when every key is up. That fits a piano. On drum pads nobody holds a key: when the pad ends its note quickly, the kick is already over before the hi-hat arrives a few milliseconds later. The app then writes the kick on one beat and the hi-hat on the next, and the groove is wrong from there on. The drummer has to undo and cannot enter two drums at once with such pads.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiStepEntry.cs:50-52 (Accept) finishes the chord as soon as no key is held, whatever the window is. The score uses it with NoWindow (src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:28), so nothing else groups the hits there. The piano roll has a window of 40 milliseconds (RollMidiStepEntry.cs:22), but the last key that goes up ends the chord before the window has closed as well. src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:106-109 enters it at once and moves the cursor on. Worked through: kick on at 0, off at 5, hi-hat on at 12, off at 17 milliseconds gives two finished chords. docs/manual/guide.md:517 describes the rule for keys. How long real pads hold a note depends on the device and was not measured.",
+      "how_to_see": "Switch on Note, MIDI keyboard, put the cursor on a drum track and send kick (36) on, off after 5 milliseconds, then hi-hat (42) on 12 milliseconds after the kick. Two beats are written.",
+      "root_cause": "Only the moment when all keys are up ends a chord; hits that are over before the next one starts are not joined.",
+      "fix": "On a drum track join hits by time and not by holding: a chord collects every hit within the existing 40 millisecond window after the first one and is entered when the window has closed, also when all keys are up earlier. The roll has the timer for it already; the score needs the same one for drum tracks. Other tracks stay as they are. Tests: the case above gives one beat with kick and hi-hat; two hits 100 milliseconds apart give two beats; a piano chord in the score still waits until every key is up."
+    },
+    {
+      "id": "R7-U05-005",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When the first bar of a song is a short one, the count-in is too short to come in",
+      "problem": "The count-in lasts as long as the bar where Play starts. Many songs begin with one short bar, for example 2/4 or 1/4, because the writer put the pickup or the drummer's own count into a bar of its own, and then go on in 4/4. Break The Silence starts with a 2/4 bar at 134 beats a minute: the count-in is two clicks, not even one second, and then everybody must play. With a 1/4 bar it is a single click. A band expects a count of four here. The first bar is shorter than the second in 91 of the 1,162 songs, and in 64 of them it is at most half as long.",
+      "proof": "src/GuitarProWizard.Core/Playback/ClickTrack.cs:70-72 (CountInBefore) takes the length from the bar where playing starts, and src/GuitarProWizard.Core/Playback/ClickTrack.cs:77-80 carries that same short bar back before the song. src/GuitarProWizard.Core/Playback/ClickTrack.cs:14 (FullLengthMilliseconds) is beat length times the numerator, so 2/4 gives two beats: 2 x 448 = 896 milliseconds in Break The Silence. The bar is a real 2/4 bar in the file and not marked as a pickup, so the rule for pickups (a full bar of its own signature, planning answer E4-0082) does not help. docs/manual/guide.md:1226 promises 'one bar'. Counted with an own script over all songs. R7-H07-001 (a change of tempo or time signature before the start) and R4-U05-001 (a pickup of an eighth note) do not change the length of the count-in.",
+      "how_to_see": "Open 'Killswitch Engage-Break The Silence-02-15-2026.gp', switch on Count-in and press Play at the start: two quick clicks and the song begins. Count-in length, 2 bars gives four, but it then gives eight in every other place.",
+      "root_cause": "The count-in looks only at the one bar where it starts and not at the time signature the song is really in.",
+      "fix": "Only when playing starts in the first bar of the song and that bar is shorter than the second: count one bar (or two) of the second bar's time signature at the first bar's tempo, placed so that its last beats lie directly before the start. All other starts stay as they are. Do it together with R7-H07-001, which changes the same method. One half sentence in the guide. Tests: 2/4 then 4/4 at 134 gives four clicks before bar 1; 1/4 then 4/4 gives four; 4/4 then 4/4 and a start at bar 2 stay as today; two bars give eight."
+    }
+  ]
+}

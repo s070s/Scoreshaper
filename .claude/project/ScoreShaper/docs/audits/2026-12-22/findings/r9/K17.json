@@ -1,0 +1,59 @@
+{
+ "id": "K17",
+ "round": "r9",
+ "checked": [
+  "All 75 files of the list, each from the first line to the last",
+  "Windows and their code: About, Details, Dialog, Find scale of selection, Keyboard shortcuts, Song check, Tempo changes, Text window, Toast, page styles, key picker, filter list box; callers in Dialogs.cs, Chord library, MainWindow.xaml and SettingsPage.xaml",
+  "Small helpers of the window: CountUnitConverter, EditTiming, FieldLabels, FileTreeCommands, IconMenus, IconText, InfoBar, KeyTextExtension, LazyArea, MenuLineStyleSelector, MenuSizes, Motion, NumberBoxCheck, PaneDrawing, ParagraphConverter, PerfProbes, SettingRow, ShowWhenPageConverter, SoundLength, StageList, StepStateTextConverter, TeachingTip, TrackColourBrushes, AssemblyInfo",
+  "Sound: BackingAudioFile, SoundThread, SwitchedOutput, WindowsMidiInput, and the callers that start, switch and close them; the waveform strip with its 40 looks of a quarter second",
+  "View models: side panel, field errors, file nodes, Get started, notices, piano roll host, bend, colours, tracks, preset and reason chips, row building progress, settings pages, sheet settings, technique marks, toolbar choice, track operations",
+  "Get started list in every state of the empty table: first start, after a run without songs, after Delete results, while watching, with a filter, with results",
+  "Reset all settings and choosing a preset: what happens to the tips and the Get started steps",
+  "Key picker with flat, sharp and minor keys at the edge of the list (Cb, Abm, A#m, D#)",
+  "Audio Add-on by reading against librosa, beat_this and Basic Pitch: Cqt, OnsetDetector, DrumOnsets, BasicPitchInput, BeatThisInput, ModelFiles",
+  "Worked through with a small Node copy of the formulas: Fft against a plain Fourier sum for sizes 1 to 256 (same to 11 decimals), BetaDistribution against a counted integral (same to 7 decimals), beat_this pieces for every length from 1 to 8999 frames (each frame used exactly once), number of Basic Pitch windows for lengths up to 600 frames (always enough, never one too many)"
+ ],
+ "already_known": [
+  "R1-C11-007",
+  "R3-D11-002",
+  "R1-C13-008",
+  "R7-H19-004",
+  "R1-U09-012",
+  "R9-K15-004"
+ ],
+ "not_checked": [
+  "Nothing was run: no app, no .NET code, no tests. The Node check copies the formulas by hand, so it proves the method and not the compiled code",
+  "The keyboard step of R9-K17-002 (Tab puts the focus on a line without choosing it) is known behaviour of WPF, not seen live here",
+  "Real sound devices and MIDI keyboards: unplugging, switching and slow drivers were followed in the code only",
+  "Results of the audio models on real recordings",
+  "How the windows look on a second screen with other scaling; MenuSizes takes its height from the main screen"
+ ],
+ "findings": [
+  {
+   "id": "R9-K17-001",
+   "area": "ux",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "After Delete results, after a run without songs and while watching, 'Show the Get started list' does nothing and says nothing",
+   "problem": "The guide says that the Get started list shows while the results table is empty, and that Help > Show the Get started list brings it back. In truth it shows only together with the very first text 'Your parts will appear here.' When you have deleted the results, when a run found no songs, or while a folder is watched, the table is empty too but has another text, and the list is gone. The menu item then changes nothing on the page and gives no message. A beginner who picked a folder without songs loses the list just when it is needed.",
+   "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs:75 (ShowGetStartedAgain) adds its message only when Results.Count is above 0; the comment at :73 says 'so the menu item never seems to do nothing'. The list stands in a panel at src/GuitarProWizard.App/MainWindow.xaml:937 that shows only when EmptyTableText has a headline, which means a blank line in the text (src/GuitarProWizard.App/ParagraphConverter.cs:19-26). Only FirstRunText has one (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:344). With an empty table the text is another one in three cases: 'The results were moved to the Recycle Bin. Press Preview or Process to make them again.' (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:515, set at :455), the notice 'No songs found in this folder...' (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:897, joined with a single line break at :170), and 'Waiting for new songs…' while watching (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:388, src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:23). In all three Results.Count is 0, so there is neither the list nor the message. Guide: docs/manual/guide.md:116-117. The old finding QA-L01-006 (the item seemed to do nothing from the Editor) was fixed for the other areas and for a filled table only.",
+   "how_to_see": "Choose a folder without songs and press Preview. The table is empty and says 'No songs found in this folder'. Open Help > Show the Get started list: nothing changes. The same after Delete results and while Watch folder is on.",
+   "root_cause": "Whether the list may show is read from the form of the text (does it have a blank line), not from whether the table is empty.",
+   "fix": "In MainViewModel add a property that is true when the table is empty, no run or watching goes on and the list is not closed, and bind the panel at MainWindow.xaml:937 to it instead of to the headline; raise its change together with ShowGettingStarted and ShowGetStarted. In ShowGetStartedAgain add the message whenever that property is still false after reopening, with words that also fit while watching. The example row and the headline stay with the first text. Test: put the decision into a small function in Core (GetStartedList) and check it for first start, no songs found, results deleted, watching, running, and results on screen."
+  },
+  {
+   "id": "R9-K17-002",
+   "area": "accessibility",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": true,
+   "title": "In Find scale of selection and Chord library, Tab to the list and Enter closes the window instead of choosing the line",
+   "problem": "Both windows let you pick a line with Enter. When you come to the list with Tab, the first line has the keyboard but is not chosen yet. Enter then does not take that line: it presses the Close button, and the window is gone without a scale or chord. You must press Space or an arrow key first, and nothing says so. For someone working without a mouse the best scale, which is always the first line, is the hardest to get.",
+   "proof": "src/GuitarProWizard.App/ScaleFinderWindow.xaml.cs:36 (OnListKeyDown) and src/GuitarProWizard.App/ChordLibraryWindow.xaml.cs:85 (OnListKeyDown) act only when the list has a SelectedItem; otherwise the key is not marked as handled. Nothing chooses a line at the start: src/GuitarProWizard.App/ScaleFinderWindow.xaml.cs:20-22 and src/GuitarProWizard.App/ChordLibraryWindow.xaml.cs:44 (ShowRows) only set the lines, and ShowRows clears the choice at every new chord. In WPF Tab gives a line of a list the focus without choosing it. The unhandled Enter goes to the button with IsDefault, which is Close: src/GuitarProWizard.App/ScaleFinderWindow.xaml:34 and src/GuitarProWizard.App/ChordLibraryWindow.xaml:47. The tooltip (src/GuitarProWizard.App/ScaleFinderWindow.xaml:19) and the guide (docs/manual/guide.md:880) promise Enter on a line. The test at tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs:233 only looks for the handler in the text of the file. R1-U09-019 is the same gap in the results table and is repaired there only. R9-K15-004 puts the keyboard on the first line of Find scale when it opens, but in Chord library on the root box, so the way with Tab stays wrong there.",
+   "how_to_see": "Select a few notes, open Tools > Harmony > Find scale of selection, press Tab until the first scale has the frame, press Enter. The window closes and the Fretboard pane shows no new scale. In Chord library: Tab to the first fingering, Enter; the window closes and no chord is written.",
+   "root_cause": "The key handler asks for the chosen line, not for the line that has the keyboard.",
+   "fix": "In both OnListKeyDown methods take the line that has the keyboard: when the key's OriginalSource is a ListBoxItem, use its DataContext, and mark Enter as handled. Enter on the Hear button inside a line must keep playing the chord, so only a ListBoxItem as source counts. Do it together with R1-U09-019 and R9-K15-004. Test: extend Stage2WindowRulesTests so that both handlers read the focused line and not SelectedItem alone, plus a short live check with Tab and Enter."
+  }
+ ]
+}

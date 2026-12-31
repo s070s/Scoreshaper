@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScoreShaper piano roll questions</title>
+<meta name="claude:search" content="A very long decision checklist for adding a piano-roll note editor to a guitar score app: about ten thousand questions on what to build, when, which keys and mouse gestures, how notes save, undo, tests and release. Every question already has the recommended option selected; the reader changes only what they disagree with, and answering No to a feature folds its other questions away. Looks like a survey or settings form grouped by area, with a strip of coloured blocks showing the planned stages.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101315);--ink:light-dark(#15191c,#e8edf0);--soft:light-dark(#57626a,#a0acb3);--line:light-dark(#dde3e6,#273036);--card:light-dark(#f6f8f9,#161c20);--band:#1d2a44;--acc:light-dark(#c2410c,#ff8a4c);--on:light-dark(#1d2a44,#9db7f0);--onink:light-dark(#ffffff,#101315);--s1:#4f8cff;--s2:#8fb3ff;--s3:#c9d8ff;--later:#f2b45a;--no:#5c6670}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:130px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--band);color:#eef3fb;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center;padding:clamp(22px,4vw,44px) max(5vw,16px)}
+.top h1{font-size:clamp(30px,4.6vw,46px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+.top p{margin:0 0 8px;max-width:38em}
+.strip{display:grid;grid-template-columns:repeat(42,minmax(0,1fr));gap:2px}
+.strip i{display:block;aspect-ratio:1/1.2;border-radius:1px}
+.k1{background:var(--s1)}.k2{background:var(--s2)}.k3{background:var(--s3)}.kl{background:var(--later)}.kn{background:var(--no)}
+.lab{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:14px}
+.lab b{font-size:19px;margin-right:4px}
+.lab span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px);display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.count{font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap}
+.count em{font-style:normal;color:var(--acc)}
+.find{flex:1 1 220px;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--on);color:var(--onink);border-color:var(--on);font-weight:500}
+button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+button:focus-visible,.op input:focus-visible+span,.find:focus-visible,.nav a:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.status{font-size:13px;color:var(--soft);flex-basis:100%}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:0 28px;max-width:1240px;margin:0 auto;padding:0 max(3vw,12px)}
+.nav{position:sticky;top:118px;align-self:start;max-height:calc(100vh - 130px);overflow:auto;padding:18px 0 40px}
+.nav h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:14px 0 6px}
+.nav a{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:8px;border:1px solid transparent}
+.nav a small{color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.nav a.cur{border-color:var(--on);background:var(--card)}
+.nav a.ch small{color:var(--acc)}
+main{padding:18px 0 80px}
+.ghead h2{font-size:28px;line-height:1.1;margin:6px 0 4px}
+.gc{margin:0 0 16px;color:var(--soft);font-size:14px}
+.cap{border:1px solid var(--line);border-radius:14px;margin:0 0 14px;background:var(--card)}
+.cap>summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:baseline}
+.cap>summary::-webkit-details-marker{display:none}
+.cid{font-weight:700;color:var(--soft)}
+.cname{font-weight:700;font-size:17px}
+.cplan{font-size:13px;white-space:nowrap;padding:2px 8px;border-radius:6px;border:1px solid var(--line);justify-self:start}
+.cwhat{grid-column:2/4;color:var(--soft);font-size:14px}
+.cap.ch{border-color:var(--acc)}
+.cap.no .cname{text-decoration:line-through;text-decoration-color:var(--soft)}
+.cbody{padding:0 16px 12px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.q{border-top:1px solid var(--line);padding:10px 0 2px}
+.q.ch .qn{color:var(--acc)}
+.qh{display:flex;gap:10px;align-items:baseline}
+.qn{font-weight:700;color:var(--soft);flex:none;min-width:5.2em;font-size:13px}
+.qh p{margin:0;font-weight:500;flex:1}
+.qk{flex:none;font-size:12px;color:var(--soft);white-space:nowrap}
+.hint{margin:3px 0 0 6.1em;font-size:14px;color:var(--soft)}
+.ops{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.op{position:relative;display:inline-flex}
+.op input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.op span{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:7px 13px;border-radius:20px;border:1px solid var(--line);background:var(--bg);font-size:15px;line-height:1.3}
+.op input:checked+span{background:var(--on);color:var(--onink);border-color:var(--on)}
+.op b{font-size:12px;font-weight:500;color:var(--acc);border:1px solid currentColor;border-radius:6px;padding:0 5px;white-space:nowrap}
+.op input:checked+span b{color:var(--onink)}
+.row{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+details.nt{font-size:14px}
+details.nt summary{cursor:pointer;color:var(--soft);min-height:32px;display:flex;align-items:center}
+.back{min-height:32px;padding:0 10px;font-size:13px;color:var(--acc);border-color:var(--acc);display:none}
+.q.ch .back{display:inline-block}
+.note{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
+textarea.note{min-height:120px;resize:vertical}
+.skipped{margin:6px 0 4px;font-size:14px;color:var(--soft)}
+.more{margin:8px 0 0}
+.out{display:none;margin-top:16px}.out.show{display:block}
+.small{font-size:13px;color:var(--soft)}
+.empty{color:var(--soft);padding:20px 0}
+.pager{display:flex;gap:10px;justify-content:space-between;margin-top:22px}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.nav{position:static;max-height:none;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:10px 0}.nav h3{display:none}.nav a{flex:none;border-color:var(--line)}}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}.qh{flex-wrap:wrap}.qk{flex-basis:100%;padding-left:6.1em}.hint{margin-left:0}.cap>summary{grid-template-columns:auto minmax(0,1fr)}.cplan{grid-column:2}.cwhat{grid-column:1/3}}
+@media(max-width:600px){html{scroll-padding-top:180px}.btns{width:100%}.btns button{flex:1 1 auto;padding:0 8px;font-size:14px}}
+</style>
+</head>
+<body>
+<header class="top">
+<div>
+<h1>ScoreShaper piano roll: what, how and when</h1>
+<p>A new piano-roll view in the Editor, with capabilities like MIDISketch's, shaped to ScoreShaper. Every question already has my recommendation selected (<b style="color:#ffb27a">Rec</b>). Change only what you disagree with, or add a note. Changes save as you go.</p>
+<p>Answering <b>No</b> to a capability folds its other questions away. When you are done, tell Claude "answers in"; anything left alone counts as the recommendation.</p>
+</div>
+<div>
+<div class="strip" id="strip" role="img"></div>
+<div class="lab" id="lab"></div>
+</div>
+</header>
+
+<div class="bar">
+<span class="count" id="count">Loading…</span>
+<input class="find" id="find" type="search" placeholder="Search all questions" aria-label="Search all questions">
+<div class="btns">
+<button id="onlych" type="button" aria-pressed="false">Show only changed</button>
+<button class="main" id="copy" type="button">Copy answers</button>
+<button id="reset" type="button">Reset all to Rec</button>
+</div>
+<div class="status" id="status">Loading saved answers…</div>
+</div>
+
+<div class="layout">
+<nav class="nav" id="nav" aria-label="Question groups"></nav>
+<main>
+<div id="view"></div>
+<section style="margin-top:40px">
+<h2 style="font-size:24px;margin:0 0 4px">Anything else</h2>
+<p class="gc">Limits, priorities or wishes the questions missed.</p>
+<textarea class="note" id="gen" aria-label="Anything else"></textarea>
+<div class="out" id="out">
+<p class="small">If copying did not work, select this text and copy it, then paste it in the chat.</p>
+<textarea class="note" id="outText" readonly aria-label="Answers as text"></textarea>
+</div>
+</section>
+</main>
+</div>
+
+<script src="expand.js"></script>
+<script src="features-1.js"></script>
+<script src="features-2.js"></script>
+<script src="features-3.js"></script>
+<script src="features-4.js"></script>
+<script src="features-5.js"></script>
+<script src="general.js"></script>
+<script>
+{
+const data = window.PRQ.expand(window.PRF, window.PRG);
+const groups = data.groups;
+const all = data.all;
+const byId = Object.fromEntries(all.map((q) => [q.id, q]));
+const caps = groups.filter((g) => g.kind === "area").flatMap((g) => g.caps);
+const capById = Object.fromEntries(caps.map((c) => [c.id, c]));
+const groupById = Object.fromEntries(groups.map((g) => [g.id, g]));
+const firstGroup = groups.find((g) => g.kind === "area").id;
+const SEARCH_LIMIT = 150;
+
+let st = { a: {}, n: {}, gen: "" };
+let onlyChanged = false;
+let current = firstGroup;
+
+const $ = (id) => document.getElementById(id);
+const status = (t) => { $("status").textContent = t; };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const same = (p, r) => p.length === r.length && [...p].sort().every((v, i) => v === [...r].sort()[i]);
+const pick = (q) => st.a[q.id] || q.rec;
+const isChanged = (q) => !!st.a[q.id] && !same(st.a[q.id], q.rec);
+const NO = 1; // index of "No" in every build question
+const isSkipped = (q) => !!q.dep && pick(byId[q.dep]).includes(NO);
+const capOff = (c) => pick(byId[c.id + ".build"]).includes(NO);
+
+// ---------- header strip: recommended plan of every capability ----------
+const PLAN = [["k1", "Stage 1", "var(--s1)"], ["k2", "Stage 2", "var(--s2)"], ["k3", "Stage 3", "var(--s3)"], ["kl", "Later", "var(--later)"], ["kn", "Not built", "var(--no)"]];
+function planOf(c) {
+  if (c.build === "N") return 4;
+  if (c.build === "L") return 3;
+  return { A: 0, B: 1, C: 2 }[c.stage];
+}
+const sorted = caps.map(planOf).sort((a, b) => a - b);
+$("strip").innerHTML = sorted.map((k) => `<i class="${PLAN[k][0]}"></i>`).join("");
+const tallies = PLAN.map((_, k) => sorted.filter((x) => x === k).length);
+$("lab").innerHTML = PLAN.map((p, k) => `<span style="--c:${p[2]}"><b>${tallies[k]}</b>${p[1]}</span>`).join("");
+$("strip").setAttribute("aria-label", `${caps.length} capabilities as recommended: ` + PLAN.map((p, k) => `${tallies[k]} ${p[1]}`).join(", "));
+
+// ---------- rendering ----------
+function questionHtml(q, showCap) {
+  const capLabel = showCap && q.cap ? `<p class="hint" style="margin-left:0">${esc(q.cap)} · ${esc(capById[q.cap].name)}</p>` : "";
+  return `<li class="q${isChanged(q) ? " ch" : ""}" id="q-${q.id}">${capLabel}<div class="qh"><span class="qn">${esc(q.id)}</span><p>${esc(q.q)}</p><span class="qk">${q.multi ? "pick any" : "pick one"}</span></div>${q.hint ? `<p class="hint">${esc(q.hint)}</p>` : ""}<div class="ops">${q.opts.map((o, k) => `<label class="op"><input type="${q.multi ? "checkbox" : "radio"}" name="${q.id}" value="${k}"${pick(q).includes(k) ? " checked" : ""}><span>${esc(o.t)}${o.rec ? " <b>Rec</b>" : ""}</span></label>`).join("")}</div><div class="row"><button class="back" type="button" data-back="${q.id}">Back to Rec</button><details class="nt"${st.n[q.id] ? " open" : ""}><summary>Note</summary><input class="note" data-note="${q.id}" value="${esc(st.n[q.id] || "")}" aria-label="Note for ${esc(q.id)}" placeholder="Another answer, or why"></details></div></li>`;
+}
+function planLabel(c) {
+  const k = planOf(c);
+  return PLAN[k][1];
+}
+function capHtml(c) {
+  const off = capOff(c);
+  const changed = c.qs.some(isChanged);
+  const build = c.qs[0];
+  const rest = c.qs.slice(1);
+  const body = off
+    ? `<p class="skipped">${rest.length} more questions are folded away because this capability is answered No.</p>`
+    : `<ol>${rest.map((q) => questionHtml(q, false)).join("")}</ol>`;
+  return `<details class="cap${changed ? " ch" : ""}${off ? " no" : ""}" id="c-${c.id}" data-cap="${c.id}"><summary><span class="cid">${esc(c.id)}</span><span class="cname">${esc(c.name)}</span><span class="cplan">Rec: ${esc(planLabel(c))}</span><span class="cwhat">${esc(c.what)}${c.how ? ` MIDISketch: ${esc(c.how)}.` : ""} ${c.qs.length} questions.</span></summary><div class="cbody"><ol>${questionHtml(build, false)}</ol>${body}</div></details>`;
+}
+function groupCount(g) {
+  const list = g.kind === "area" ? g.caps.flatMap((c) => c.qs) : g.qs;
+  return { total: list.length, changed: list.filter(isChanged).length };
+}
+function renderNav() {
+  const part = (kind, title) => `<h3>${title}</h3>` + groups.filter((g) => g.kind === kind).map((g) => {
+    const n = groupCount(g);
+    return `<a href="#g-${g.id}" data-group="${g.id}" class="${g.id === current && !searchTerm() && !onlyChanged ? "cur" : ""}${n.changed ? " ch" : ""}"><span>${esc(g.id)}. ${esc(g.title)}</span><small>${n.changed ? n.changed + " changed · " : ""}${n.total}</small></a>`;
+  }).join("");
+  $("nav").innerHTML = part("area", "Capabilities") + part("general", "Whole feature");
+}
+function renderGroup(id) {
+  const g = groupById[id];
+  const n = groupCount(g);
+  const idx = groups.indexOf(g);
+  const prev = groups[idx - 1], next = groups[idx + 1];
+  const pager = `<div class="pager">${prev ? `<button type="button" data-go="${prev.id}">← ${esc(prev.id)}. ${esc(prev.title)}</button>` : "<span></span>"}${next ? `<button type="button" data-go="${next.id}">${esc(next.id)}. ${esc(next.title)} →</button>` : ""}</div>`;
+  const head = `<div class="ghead"><h2>${esc(g.id)}. ${esc(g.title)}</h2><p class="gc">${g.kind === "area" ? `${g.caps.length} capabilities, ` : ""}${n.total} questions${n.changed ? `, ${n.changed} changed` : ""}. ${g.kind === "area" ? `<button type="button" id="openAll" style="min-height:32px;font-size:13px;padding:0 10px">Open all</button>` : ""}</p></div>`;
+  const body = g.kind === "area" ? g.caps.map(capHtml).join("") : `<ol class="cap" style="padding:4px 16px 12px">${g.qs.map((q) => questionHtml(q, false)).join("")}</ol>`;
+  $("view").innerHTML = head + body + pager;
+}
+function searchTerm() { return $("find").value.trim().toLowerCase(); }
+function renderList(list, title) {
+  const shown = list.slice(0, SEARCH_LIMIT);
+  $("view").innerHTML = `<div class="ghead"><h2>${esc(title)}</h2><p class="gc">${list.length} questions${list.length > SEARCH_LIMIT ? `, first ${SEARCH_LIMIT} shown; narrow the search` : ""}.</p></div>` +
+    (shown.length ? `<ol class="cap" style="padding:4px 16px 12px">${shown.map((q) => questionHtml(q, true)).join("")}</ol>` : `<p class="empty">Nothing found.</p>`);
+}
+function render() {
+  const term = searchTerm();
+  if (term) {
+    const hits = all.filter((q) => (q.id + " " + q.q + " " + q.hint + " " + q.opts.map((o) => o.t).join(" ") + " " + (q.cap ? capById[q.cap].name + " " + capById[q.cap].what : "")).toLowerCase().includes(term));
+    renderList(hits, `Search: ${term}`);
+  } else if (onlyChanged) {
+    renderList(all.filter((q) => isChanged(q) || st.n[q.id]), "Changed answers and notes");
+  } else {
+    renderGroup(current);
+  }
+  renderNav();
+  tally();
+}
+function tally() {
+  const changed = all.filter(isChanged).length;
+  const notes = Object.keys(st.n).length;
+  const skipped = all.filter(isSkipped).length;
+  $("count").innerHTML = `${all.length.toLocaleString("en")} questions · <em>${changed} changed</em> · ${notes} notes · ${skipped.toLocaleString("en")} folded`;
+}
+// Repaint one capability card after its build answer changed (folds or unfolds its questions).
+function repaintCap(capId) {
+  const el = document.getElementById("c-" + capId);
+  if (!el) return;
+  const wasOpen = el.open;
+  el.outerHTML = capHtml(capById[capId]);
+  document.getElementById("c-" + capId).open = wasOpen;
+}
+function markQuestion(q) {
+  const el = document.getElementById("q-" + q.id);
+  if (el) el.classList.toggle("ch", isChanged(q));
+  if (q.cap) {
+    const card = document.getElementById("c-" + q.cap);
+    if (card) card.classList.toggle("ch", capById[q.cap].qs.some(isChanged));
+  }
+}
+
+// ---------- saving: db when available, browser storage as fallback; only differences from Rec ----------
+const LS = "ss-piano-roll-questions-v1";
+let db = null, ref = null, dbRead = false, saving = false, again = false, timer = 0;
+const touched = new Set();
+try { const raw = localStorage.getItem(LS); if (raw) { const d = JSON.parse(raw); if (d && d.a) st = { a: d.a || {}, n: d.n || {}, gen: d.gen || "" }; } } catch (e) {}
+function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {} }
+async function saveDb() {
+  if (!ref || !dbRead) return;
+  if (saving) { again = true; return; }
+  saving = true; status("Saving…");
+  try { await ref.set({ a: st.a, n: st.n, gen: st.gen, updated: new Date().toLocaleString() }); status("Saved. Claude can read these answers."); }
+  catch (e) { status("Could not save online; kept in this browser. Use Copy answers to send them."); }
+  saving = false; if (again) { again = false; saveDb(); }
+}
+function changed(id) {
+  if (id) touched.add(id);
+  saveLocal(); tally(); renderNav();
+  clearTimeout(timer); timer = setTimeout(saveDb, 1200);
+}
+function setPick(q, sel) { if (same(sel, q.rec)) delete st.a[q.id]; else st.a[q.id] = sel; }
+
+document.addEventListener("change", (e) => {
+  const t = e.target; const q = byId[t.name]; if (!q) return;
+  const boxes = [...document.querySelectorAll(`input[name="${CSS.escape(q.id)}"]`)];
+  setPick(q, boxes.filter((b) => b.checked).map((b) => Number(b.value)));
+  markQuestion(q);
+  if (q.id.endsWith(".build")) repaintCap(q.cap);
+  changed(q.id);
+});
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.id === "find") { render(); return; }
+  if (t.id === "gen") { st.gen = t.value; changed("gen"); return; }
+  const id = t.dataset && t.dataset.note;
+  if (id) { if (t.value) st.n[id] = t.value; else delete st.n[id]; changed("n:" + id); }
+});
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button, a[data-group]");
+  if (!t) return;
+  if (t.dataset.back) {
+    const q = byId[t.dataset.back]; delete st.a[q.id];
+    q.opts.forEach((_, k) => { const box = document.querySelector(`input[name="${CSS.escape(q.id)}"][value="${k}"]`); if (box) box.checked = q.rec.includes(k); });
+    markQuestion(q); if (q.id.endsWith(".build")) repaintCap(q.cap);
+    changed(q.id); status(`${q.id} is back to Rec.`); return;
+  }
+  if (t.dataset.go) { location.hash = "g-" + t.dataset.go; return; }
+  if (t.id === "openAll") { document.querySelectorAll("details.cap").forEach((d) => { d.open = true; }); }
+});
+$("onlych").addEventListener("click", () => { onlyChanged = !onlyChanged; $("onlych").setAttribute("aria-pressed", String(onlyChanged)); render(); });
+let resetArmed = false;
+$("reset").addEventListener("click", () => {
+  if (!resetArmed) { resetArmed = true; $("reset").textContent = "Sure?"; setTimeout(() => { resetArmed = false; $("reset").textContent = "Reset all to Rec"; }, 4000); return; }
+  resetArmed = false; $("reset").textContent = "Reset all to Rec";
+  for (const id of Object.keys(st.a)) touched.add(id);
+  st.a = {}; render(); changed(); status("Every question is back to Rec. Notes were kept.");
+});
+function answersText() {
+  const rows = all.filter((q) => (isChanged(q) || st.n[q.id])).map((q) => {
+    const r = { id: q.id, q: q.q, pick: pick(q).map((k) => q.opts[k].t), rec: q.rec.map((k) => q.opts[k].t), changed: isChanged(q) };
+    if (q.cap) r.capability = capById[q.cap].name;
+    if (isSkipped(q)) r.folded = true;
+    if (st.n[q.id]) r.note = st.n[q.id];
+    return r;
+  });
+  return JSON.stringify({ questionnaire: "ScoreShaper piano roll 2026-12-12", total: all.length, changed: rows.filter((r) => r.changed).length, rule: "Every question not listed here = Rec; questions of a capability answered No are folded and do not count", answers: rows, anythingElse: st.gen || "" }, null, 1);
+}
+$("copy").addEventListener("click", async () => {
+  const text = answersText();
+  $("outText").value = text;
+  try { await navigator.clipboard.writeText(text); status("Copied. Paste it in the chat with Claude."); }
+  catch (e) { $("out").classList.add("show"); $("outText").focus(); $("outText").select(); status("Copy was blocked; the text is selected at the bottom of the page."); }
+});
+
+// ---------- routing: #g-<group> ----------
+function fromHash() {
+  const id = location.hash.replace(/^#g-/, "");
+  if (groupById[id]) { current = id; $("find").value = ""; onlyChanged = false; $("onlych").setAttribute("aria-pressed", "false"); }
+  render();
+  window.scrollTo({ top: 0 });
+}
+window.addEventListener("hashchange", fromHash);
+$("gen").value = st.gen || "";
+fromHash();
+
+(async () => {
+  if (!window.claude?.use) { status("Saved in this browser only. Use Copy answers to send them."); return; }
+  const late = setTimeout(() => { if (!dbRead) status("Online save is slow to answer; answers are kept in this browser meanwhile."); }, 10000);
+  try {
+    db = await window.claude.use("db");
+    if (!db) { clearTimeout(late); status("Saved in this browser only. Use Copy answers to send them."); return; }
+    ref = db.doc("answers/current");
+    const snap = await ref.get();
+    clearTimeout(late);
+    if (snap.exists) {
+      const d = snap.data() || {};
+      const merged = { a: { ...(d.a || {}) }, n: { ...(d.n || {}) }, gen: d.gen || "" };
+      for (const id of touched) {
+        if (id === "gen") merged.gen = st.gen;
+        else if (id.startsWith("n:")) { const k = id.slice(2); if (st.n[k]) merged.n[k] = st.n[k]; else delete merged.n[k]; }
+        else if (st.a[id]) merged.a[id] = st.a[id]; else delete merged.a[id];
+      }
+      st = merged; saveLocal(); $("gen").value = st.gen || ""; render();
+    }
+    dbRead = true;
+    if (touched.size) saveDb(); else status(snap.exists ? "Saved answers loaded." : "Ready. Changes save as you go.");
+  } catch (e) { clearTimeout(late); status("Online save unavailable; kept in this browser. Use Copy answers to send them."); }
+})();
+}
+</script>
+</body>
+</html>

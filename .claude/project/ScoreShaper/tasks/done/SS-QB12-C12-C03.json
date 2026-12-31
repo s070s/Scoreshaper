@@ -1,0 +1,314 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C12-C03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.627184722125,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T14:23:05Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "75886b4a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:43:11Z",
+      "updated_at": "2026-12-26T15:10:31Z",
+      "completed_at": "2026-12-26T15:10:31Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "75886b4a"
+  },
+  "task": {
+    "title": "Fix R12-VN16-001: A long recording added to a song is read whole into memory, up to three and a half times its size while reading, and the sentence 'too long'…",
+    "objective": "R12-VN16-001: In BackingAudioFile.Load ask reader.TotalTime first and work out the samples needed (seconds x speaker rate x 2, plus one second). When this is more than Array.MaxLength, or its bytes are more than a quarter of the memory of the PC (GC.GetGCMemoryInfo().TotalAvailableMemoryBytes), throw InvalidDataException with BackingAudioText.TooLong before reading. Else decode straight into one array of that size, without a list and without a copy; make it larger only when the file is longer than it said (no length known: start with one minute and double). BackingAudioData takes the number of samples that were filled, and Frames, Seconds and Peaks use that number. With 8 GB that allows a little under three hours at 48,000 Hz. Say in the guide that a recording may be as long as fits in a quarter of the memory of the PC. Tests: the rule 'needed samples and memory of the PC give yes or no' as a small function in Core with 2, 3 and 7 hours at 48,000 Hz and 8 GB; a short file read into one array has the same samples and peaks as today; a file whose length is given too short is still read to its end. Build it before R3-U08-001 (SS-QB-C08-C11), which lets people leave out up to three hours of a file.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-VN16-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/Sound/BackingAudioFile.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BackingAudioStore.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/BackingWaveform.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-VN16-001 (low, performance): You add the recording of a whole concert or rehearsal to play one song of it. ScoreShaper keeps the whole file in memory as long as the song is open, and reads it again each time you open the song. Two hours take 1.4 GB, and for a moment 3.5 GB while the file is read; three hours take 2.1 GB and 4.2 GB. On a PC with 8 GB Windows then moves memory to the disk and everything becomes slow, and the only line you see is 'Reading ...'. Most of it can never be heard: today the start can lie at most ten minutes into the file. The guide names 10 MB for each minute, not the much larger need while reading. There is a sentence for a file that is too long, but in practice it comes far too late. Fix: In BackingAudioFile.Load ask reader.TotalTime first and work out the samples needed (seconds x speaker rate x 2, plus one second). When this is more than Array.MaxLength, or its bytes are more than a quarter of the memory of the PC (GC.GetGCMemoryInfo().TotalAvailableMemoryBytes), throw InvalidDataException with BackingAudioText.TooLong before reading. Else decode straight into one array of that size, without a list and without a copy; make it larger only when the file is longer than it said (no length known: start with one minute and double). BackingAudioData takes the number of samples that were filled, and Frames, Seconds and Peaks use that number. With 8 GB that allows a little under three hours at 48,000 Hz. Say in the guide that a recording may be as long as fits in a quarter of the memory of the PC. Tests: the rule 'needed samples and memory of the PC give yes or no' as a small function in Core with 2, 3 and 7 hours at 48,000 Hz and 8 GB; a short file read into one array has the same samples and peaks as today; a file whose length is given too short is still read to its end. Build it before R3-U08-001 (SS-QB-C08-C11), which lets people leave out up to three hours of a file."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-VN16-001: In BackingAudioFile.Load ask reader.TotalTime first and work out the samples needed (seconds x speaker rate x 2, plus one second). When this is more than Array.MaxLength, or its bytes are more than a quarter of the memory of the PC (GC.GetGCMemoryInfo().TotalAvailableMemoryBytes), throw InvalidDataException with BackingAudioText.TooLong before reading. Else decode straight into one array of that size, without a list and without a copy; make it larger only when the file is longer than it said (no length known: start with one minute and double). BackingAudioData takes the number of samples that were filled, and Frames, Seconds and Peaks use that number. With 8 GB that allows a little under three hours at 48,000 Hz. Say in the guide that a recording may be as long as fits in a quarter of the memory of the PC. Tests: the rule 'needed samples and memory of the PC give yes or no' as a small function in Core with 2, 3 and 7 hours at 48,000 Hz and 8 GB; a short file read into one array has the same samples and peaks as today; a file whose length is given too short is still read to its end. Build it before R3-U08-001 (SS-QB-C08-C11), which lets people leave out up to three hours of a file."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R12-VN16-001: The reader does not use the length that the file tells before it is read, neither for the room it needs nor to refuse a file.",
+      "Proof R12-VN16-001: src/GuitarProWizard.App/Sound/BackingAudioFile.cs:135 (Decode) collects the samples in a list without a starting size, and src/GuitarProWizard.App/Sound/BackingAudioFile.cs:149 copies it into an array. At 48,000 Hz stereo that is 192,000 bytes a second. A list doubles its room when it is full and holds the old and the new one meanwhile. Two hours are 691,200,000 samples = 1.38 GB, in a list with room for 1,073,741,824 samples = 2.15 GB; list and array together are 3.53 GB. Three hours: 2.07 GB kept, 4.22 GB while copying. With speakers set to 96,000 Hz all of it is double. One list can hold 2,147,483,591 samples: 6.2 hours at 48,000 Hz, 3.1 hours at 96,000 Hz. Only beyond that, or when Windows has no memory left at all, src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:198 shows the sentence TooLong. Nothing looks at the length before: line 188 reads at once, also for each opened song (line 166). The start is limited to 600 seconds (src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:21). No number overflows: src/GuitarProWizard.Core/Playback/BackingWaveform.cs:30 and the player count inside the length of one array. The Audio page is not touched: src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:96 refuses more than 10 minutes before reading.",
+      "Other findings named here: R3-U08-001 = task SS-QB-C08-C11 (A song that begins more than ten minutes into a long live recording cannot be lined up with the score, and the guide does not name the limit).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R12-VN16-001: (R13-U08-001) TotalTime is only what the file claims, and it can be far too long: a program that could not go back to the head of a WAV leaves the largest possible number there. So never refuse by TotalTime alone. When it says that the file is too long, read the file once without keeping anything, count the frames and stop at the limit: refuse with TooLong only when the limit is really reached, else open the file again and use the counted length for the array. Files whose claimed length fits are read as planned. Test the rule as a small function: claimed too long and counted short is read, claimed too long and counted too long is refused."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R12-VN16-001 no longer happens. How to see it: Add a WAV or MP3 of two hours to a song (Play, Add audio file…) and watch the memory of ScoreShaper in the Task Manager while 'Reading ...' shows, and after it. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BackingAudioFileTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

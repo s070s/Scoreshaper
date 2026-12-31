@@ -1,0 +1,100 @@
+{
+  "id": "U05",
+  "round": "r10",
+  "checked": [
+    "Songs 744 (Mors Principium Est, Inhumanity), 1035 (Symphony X, The Divine Wings Of Tragedy), 164 (Attack Attack!, Smokahontas) and 455 (Galneryus, Rebel Flag): tracks, meters, tempos, sections, repeats, words and tunings read with the shared song reader, then the journey walked on them",
+    "Lead sheet: melody of the singer on a treble staff, words from Lyrics, from the texts of the beats (147 on 'Johnny [Vox]' in song 164) and with grace notes and rests; Chord names and Name from notes",
+    "Rhythm slashes for the guitar: Make slashes and Back to notes read to the drawing in alphaTab, with staff and tab, tab only and staff only; dots, ties, ghost notes, harmonics, whole and half notes, beams; saving as Guitar Pro and MusicXML",
+    "Piano part: Add track, Double staff, Chord progression, Pattern library, Ostinato, Random, Euclidean, Polymeter and Polyrhythm on a piano track and with Write into",
+    "Drums with groove and cues: Duplicate track, Duplicate section, clearing bars, texts as cues",
+    "Another singer: Transpose, Move to key, key signature, chord names and tunings after two changes",
+    "Cuts and repeats of every evening: Delete bars, Duplicate section, repeat signs, endings, jumps, tempo marks, ties over the cut, for example Pre-Breakdown (bars 99 to 109) of song 164 with its tempo mark in bar 107",
+    "All parts new on paper: Parts, Print, Save as each evening (the parts follow the new file: SongSaver saves them under the new path), section names and letters on the sheet",
+    "Counted over all 1,162 songs: dotted beats, beats with several notes, ghost notes, harmonics, slashes already in a file, tracks shown as tab only, tracks without strings"
+  ],
+  "already_known": [
+    "R9-U03-003, R7-U03-002, R1-C07-003, R6-G08-008 (words: grace notes, rests, From bar, bar numbers)",
+    "R3-D04-005, R7-H10-006, R10-L01-005, R4-E05-002, R8-VU06-002, R7-U03-001 (chord names)",
+    "R2-B15-007, R4-U03-001, R3-D04-002 (transposing: chord spelling, key signature, tracks without strings)",
+    "R4-E11-004, R4-E11-008, R4-E11-014 (Chord progression)",
+    "R6-U05-001, R2-U05-001, R1-C06-004 (Double staff and Duplicate track on piano)",
+    "R1-C06-019, R5-F06-003, R10-L04-004, R10-L04-005 (Duplicate section)",
+    "R1-C06-002 with R8-U08-002 (tempo lost with the deleted bars, also in the middle of the song), R2-B03-002, R9-VU04-001, R6-G17-001, R1-C06-012, R6-G16-002, R5-U05-002 (Delete bars)",
+    "R2-B14-002, R7-H02-001 (jumps after a cut)",
+    "R6-U03-001, R3-U03-001, R1-U03-001, R1-U03-002, R2-U01-002, R7-H17-002 (parts on paper)",
+    "R1-C04-004, R3-U03-005, R7-U04-004 (what a MusicXML file loses; slashes are missing in all three, see R10-U05-003)",
+    "R2-B17-005, R1-C06-022 (guide: New track and drums)"
+  ],
+  "not_checked": [
+    "Nothing was run: no sheet was drawn and nothing was printed. The drawing was followed line by line in the code of alphaTab 1.8.4",
+    "How the misplaced dots look on paper was not seen, only worked out from their places"
+  ],
+  "findings": [
+    {
+      "id": "R10-U05-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Make slashes on a track that shows only the tab empties the sheet: 'These bars could not be drawn', and a run with Show: Tab only makes no PDF sheet of such a song",
+      "problem": "A guitarist reads tab, so his track is set to Track > Show > Tab only. You select a few bars and choose Bar > Make slashes to give him rhythm slashes. The step is done, but the whole sheet goes empty and the message says 'These bars could not be drawn. Your song is not changed. Scroll to other bars to go on.' The song is changed. You can undo, but nothing says that the slashes are the reason. Once saved, the song shows the empty page again each time these bars are opened. A PDF sheet of a run with Show: Tab only fails for that song in the same way, also when the slashes were made with the staff on. Slashes with staff and tab together, or with the staff alone, are drawn. In the input folder 21 songs have at least one track that is stored as tab only (90 tracks); any other guitar or bass track gets there with one menu line.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorMenu.cs:288 (SetView with staff off, tab on) and the Track menu line at src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:448 give a staff with ShowStandardNotation false. src/GuitarProWizard.Core/Editing/SlashTool.cs:24 (RunMake) sets Beat.Slashed through Stage3MarkCommand and asks nothing about the view. src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:149 (PrintSettings, also used by the Editor's page) sets the rhythm of the tab to Automatic. In alphaTab 1.8.4 TabBarRenderer.RhythmMode then becomes ShowWithBars when the standard staff is off, so PaintBeams draws stems on the tab. TabBeatGlyph.DoLayout makes a slash head for a slashed beat that is not tied to, and never calls _createNoteGlyph, which is the only place in the tab that calls CollisionHelper.ReserveBeatSlot; the helper is new for each bar (BarHelpers). TabBarRenderer.PaintBeamingStem reads the reserved places of the beat's time: none, so its list stays empty; the test 'Count == 1' is false and the next line reads list[Count - 1], which is list[-1] of a .NET list: ArgumentOutOfRangeException. Both PaintFlag (one beat; HasStem is true for everything shorter than a whole note) and PaintBar (beamed beats) come through there. ScoreRenderer.RenderScore catches it and raises Error; src/GuitarProWizard.Core/Editing/EditorPage.cs:327 turns it into InvalidDataException, src/GuitarProWizard.Core/Editing/EditorScreen.cs:863-866 (DrawSafely) empties the page and shows NotDrawn (line 32). For sheets src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:186 switches the staff off for Tab only and line 103 throws 'This part could not be drawn', caught at src/GuitarProWizard.Core/Batch/PartWriter.cs:241. With the staff shown RhythmMode is Hidden and TabBarRenderer.PaintBeams draws nothing, so all is well there. Whole notes have no stem, a slash that is tied to is drawn as a number, and a note of another voice at the same time fills the list: these three do not fail. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3SlashTests.cs:86-113 draws slashes only on a staff with notation. Not the same as R3-D15-001 and R3-D15-007, which are about links between notes and fail on the standard staff.",
+      "how_to_see": "Open song 744, right-click in Track 1 > Track > Show > Tab only, select bar 1, Bar > Make slashes: the sheet is empty and the sentence stands in the message line. Undo brings it back.",
+      "root_cause": "alphaTab cannot draw the stem of a slash on a tab without a staff, and the app draws slashed beats in this view although nobody ever tried it.",
+      "fix": "Widen the drawing-only step SlashedBeatSigns: for a staff that shows only the tab, also set Slashed to false on its beats while drawing and put it back afterwards. The bars are then drawn with fret numbers and their rhythm under the tab; the song and the file keep the slashes. The step already runs in EditorPage and in SheetRenderer; in SheetRenderer it comes after PrepareForPrint, so it sees the staves as they are printed. Make slashes on such a track adds the sentence 'Slashes are drawn on the standard staff only. This track shows only the tab.' to its result. Guide line 663 gets the same sentence. Tests in Stage3SlashTests: slashes on quarters, on beamed eighths, on a half and a dotted note, each drawn with staff only, tab only and both, in the Editor's page and as a sheet; none fails, and the saved bytes are the same before and after.",
+      "open_task": null,
+      "question": {
+        "text": "What should a track with only the tab show for beats that are slashes?",
+        "options": [
+          "The fret numbers, with one sentence that slashes need the standard staff",
+          "Refuse Make slashes on a track that shows only the tab"
+        ],
+        "chosen": "The fret numbers, with one sentence that slashes need the standard staff",
+        "why": "A refusal does not help when the view is changed after the slashes were made, or when a sheet is printed as Tab only; the drawing must work in every order.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R10-U05-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A dotted slash gets its dots at the heights of the hidden notes: a power chord shows two or three loose dots away from the slash",
+      "problem": "Rhythm slashes stand in the middle of the staff. When the beat is dotted, the dot is not drawn beside the slash but where the hidden notes would be, and a chord gives one dot for each different note. A dotted low power chord made into a slash shows a slash without a dot and two or three dots far below it, so the player cannot be sure of the length. A hidden ghost note also leaves its opening bracket beside the slash, without the closing one, and a pinch or artificial harmonic can leave a sharp or flat. The guide says that a slash draws no accidental, and the notes are meant to be hidden. Dotted beats are common: 1,138 of the 1,162 songs have some in tracks with strings (176,827 beats, 63,851 of them with several notes, in 1,028 songs). Song 1035 has 334 of them, song 164 has 172, song 744 has 29 and song 455 has 25.",
+      "proof": "src/GuitarProWizard.Core/Editing/SlashedBeatSigns.cs:12-21 (Hide) is the only thing the app does for the drawing of a slash: it sets AccidentalMode to ForceNone on the notes; src/GuitarProWizard.Core/Editing/EditorPage.cs:322 and src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:99 call it. The notes stay visible for alphaTab. In alphaTab 1.8.4 ScoreBeatGlyph._createNoteGlyphs puts the slash head at step HeightLineCount - 1, the middle line, for a slashed beat. The block for dots that follows does not look at Slashed: for each dot it goes through all visible notes of the beat and calls _createBeatDot with GetNoteSteps(note), the height of the hidden note. Song 1035, Michael Romeo Lead, bar 25, beat 1: a dotted half with the pitches 56 and 49 is written as G sharp 4 and C sharp 4, two and six steps under the middle line, so its two dots stand there and none at the slash. ScoreBeatPreNotesGlyph._createGlyphs adds the opening parenthesis for each visible ghost note also on a slashed beat, while ScoreBeatGlyph adds the closing one only in the branch without a slash. The same class calls ApplyAccidentalForValue for a harmonic that is not a natural one, which uses the default accidental mode and so gets past ForceNone. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3SlashTests.cs:86-113 uses plain quarter notes only.",
+      "how_to_see": "Song 1035, Michael Romeo Lead, bar 25: select the first beat, Bar > Make slashes: the slash stands on the middle line and two dots stand under it.",
+      "root_cause": "alphaTab hides the note heads of a slash but not what hangs on them, and the app's step for the drawing covers only one of these signs, the accidental.",
+      "fix": "In SlashedBeatSigns.Hide, for the drawing only, set IsVisible to false on every note of a slashed beat except the first, and on the first note switch off the ghost mark and the harmonic, beside ForceNone; Restore puts all of it back. That leaves one dot. To bring it beside the slash, give that note for the drawing the fret at which it is written on the middle line of the bar's clef; leave the fret alone on a drum staff, and on a beat that is tied to while the tab is shown, because the tab prints its number. Rename the class to what it then does (for example SlashDrawing). Do it together with R10-U05-001. Tests: a dotted chord as a slash draws exactly one dot, at the height of the slash; a double dotted one draws two; a ghost note draws no bracket; a pinch harmonic draws no sign; notes, frets and the saved bytes are the same afterwards.",
+      "open_task": null
+    },
+    {
+      "id": "R10-U05-003",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Slashes made with Make slashes come out of a MusicXML file as normal notes, and neither the notice, the guide nor the three planned repairs name them",
+      "problem": "You send the band's lead sheet as MusicXML to the pianist, who uses another program. The guitar slashes are plain notes there, so the guitarist's rhythm part turns into the full chords again. After saving, a notice names what the file does not hold, but not the slashes. The guide's list does not name them either. The repairs planned for that list (R1-C04-004, R3-U03-005 and R7-U04-004) add many marks, but none names slashes.",
+      "proof": "src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:328-357 (CountLeftOut) counts the lost marks of the note and the beat; Beat.Slashed is not among them, and the Export folder of the core neither reads Slashed nor writes a notehead element. docs/manual/guide.md:684 lists what a MusicXML file does not carry, without slashes; docs/manual/guide.md:663 says only that a Guitar Pro file keeps the slash. MusicXML has a note head of the kind 'slash' for this.",
+      "how_to_see": "Make slashes on one bar, File > Export as MusicXML…: the notice does not name them, and the file opened again has normal notes in that bar.",
+      "root_cause": "The list of lost marks was written before Make slashes and was never compared with the marks the Editor can set (Stage3Marks.All).",
+      "fix": "Do it with R1-C04-004: in CountLeftOut add, with the beat marks, CountIf(beat.Slashed, \"slash\"), and add 'slashes' to the list in docs/manual/guide.md:684. Test: a song with one slashed beat gives a notice that names it once, also when the beat is a chord.",
+      "open_task": null
+    },
+    {
+      "id": "R10-U05-004",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide says that all generators can write into a New track, but Chord progression and Pattern library cannot, and it does not say that Chord progression refuses a piano track",
+      "problem": "For the missing piano part you read in the guide: 'The generators write notes into the selected bars … or into a New track (Write into)'. The list under it holds seven tools. In Chord progression and in Pattern library there is no Write into at all, and OK replaces the selected bars. If you add a Piano track first and select its bars, the answer is 'A chord progression goes into a track with strings: select its bars.' The guide names this limit for Random pattern, Chord builder and Chord library, but not here. So the most natural way to a piano part ends twice at something the guide promised or did not mention.",
+      "proof": "docs/manual/guide.md:1106 has the sentence and the table under it lists Pattern library, Random pattern, Euclidean pattern, Ostinato, Polymeter, Polyrhythm and Chord progression. GeneratorSpan.TargetField (src/GuitarProWizard.Core/Editing/GeneratorSpan.cs:19) is used only at src/GuitarProWizard.Core/Editing/RandomPatternTool.cs:51, src/GuitarProWizard.Core/Editing/OstinatoTool.cs:46 and src/GuitarProWizard.Core/Editing/EuclidTool.cs:57; Polymeter and Polyrhythm have their own Write into. ProgressionTool.Fields (src/GuitarProWizard.Core/Editing/ProgressionTool.cs:38-50) has none, and its preview says 'go into the selected bars'. PatternLibraryTool has none either (src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:43-49). src/GuitarProWizard.Core/Editing/ProgressionTool.cs:101 refuses every staff without strings, and src/GuitarProWizard.Core/Editing/PatternInsertCommand.cs:43 does so for a melodic pattern. R2-B17-005 changes only the half sentence about drums in this paragraph.",
+      "how_to_see": "Tools > Generate > Chord progression… (Ctrl+F5): there is no Write into. Add a Piano track, select its bars and press Ctrl+F5, OK: the sentence about strings.",
+      "root_cause": "The paragraph was written for the first generators, and the two that work in another way were added to the table without a word.",
+      "fix": "Together with R2-B17-005 write in the guide: 'The generators write notes into the selected bars (they replace what is there); all but Pattern library and Chord progression can also write into a New track (Write into).' At Chord progression add: 'It needs a track with strings; a piano track is refused.' At Pattern library add: 'A melodic pattern needs a track with strings, a drum pattern a drum track.'",
+      "open_task": null
+    }
+  ]
+}

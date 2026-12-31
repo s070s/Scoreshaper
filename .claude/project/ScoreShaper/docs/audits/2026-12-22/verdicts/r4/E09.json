@@ -1,0 +1,46 @@
+{
+  "id": "E09",
+  "round": "r4",
+  "verdicts": {
+    "R4-E09-001": {
+      "verdict": "confirmed",
+      "why": "Followed with voice 2 = notes | rests and voice 3 = whole note tied over the bar line: VoiceRests.cs:44-48 takes the voice out of bar 2 only and gives voice 3 the index 1 there; BarRules.LinkTies (src/GuitarProWizard.Core/Editing/BarRules.cs:107) then asks BeatBefore (:123-125), which reads index 1 of bar 1, the old voice 2, finds no note on that string and :108 takes the tie mark off. RemoveVoiceCommand (VoiceTools.cs:158-168) does the same for bars that do not use the voice. The class comment wants the voices to move up one number, but nothing accepts the lost tie, and R1-C06-008 repairs only the undo. It needs three voices, so medium and not higher."
+    },
+    "R4-E09-002": {
+      "verdict": "changed",
+      "title": "A new time signature, Arrange into bars, Displace, Retrograde and Half or double time leave a second fermata behind, and Undo does not take it away",
+      "proof": "The bar keeps its fermatas in a list by time (alphaTab MasterBar.Fermata). alphaTab's Voice.Finish adds a beat's own fermata to that list at the beat's new time, gives a beat without one the fermata that the list has at its time, and never takes one out. src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:409 (MakeBeat) keeps the moved beat itself, with its fermata, and :405 makes the new rests without one. :97 (Apply) then finishes the bars. Undo (:112) puts back the beats from the snapshot, whose copies carry no fermata (alphaTab's BeatCloner does not copy it), and finishes again at :128, so they read the list with both entries. No line of the file names Fermata. Built on it: src/GuitarProWizard.Core/Editing/ArrangeIntoBarsCommand.cs:15, src/GuitarProWizard.Core/Editing/HalfDoubleCommand.cs:14, src/GuitarProWizard.Core/Editing/CloseGapsCommand.cs:13, src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs:14, and the time signature change through src/GuitarProWizard.Core/Editing/BarCommands.cs:617 (ArrangeRun). Retrograde is not built on it but has its own copy of the same steps: src/GuitarProWizard.Core/Editing/Retrograde.cs:286 (MakeBeat) keeps the original beat, :73 finishes, and Undo at :87-103 restores the snapshot and finishes. Example with real numbers: quarter notes in 4/4 and a fermata on the first note of bar 2. In 3/4 this note is the second one of bar 2, at 960 ticks. The list of bar 2 then has entries at 0 and at 960, so the last note of the old bar 1, now the first of bar 2, is held as well. Undo leaves both entries, so in 4/4 the notes 1 and 2 of bar 2 have a fermata. Retrograde of one bar with a fermata on its fourth quarter: entries at 2880 and at 0. R2-B02-003 found the same fault in the push and in the length commands; its fix is made in those two places only and does not reach these commands. R1-C06-005 lists the marks that a new time signature must move and does not name the fermata.",
+      "fix": "Make the helper that R2-B02-003 asks for (save the fermata lists of the bars, clear the fermata of the beats, move each entry with the beat it stood on when no other track has a note there, write the saved lists back on undo) a small class of its own and use it in Apply and Undo of DisplaceCommand and of RetrogradeCommand too. The tools built on DisplaceCommand are then right as well. In TimeSignatureCommand and ArrangeIntoBarsCommand run over all tracks an entry moves with its musical time; when Arrange into bars is used on some tracks only, the rule about the other tracks stays. Tests in Stage3FermataTests: the example above for the time signature, Arrange into bars, Displace, Retrograde and Half time: one fermata on the same note afterwards, and the same saved bytes after undo.",
+      "why": "True: alphaTab Voice.cs:238-244 only adds to or reads the bar's list, MasterBar.AddFermata never removes, and BeatCloner has no Fermata. It shares the root of R2-B02-003, but that fix names only the push and the rhythm commands, so this is a place of its own. Retrograde.cs has the same fault in its own copy of the code and the auditor's fix would have missed it, so title, proof and fix now name it."
+    },
+    "R4-E09-003": {
+      "verdict": "confirmed",
+      "why": "After Double staff at C4 the upper staff holds only notes from C4 up, so CheckSides (src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:211), which gets only Staves[0] from :175, refuses with 'Every note is C4 or higher'. TrackLayout.CheckPitched (TrackCommands.cs:39) refuses only drums, so no guard for two staves exists. The fix of R1-C06-004 copies the lower staff but KeepNotes (:197) and KeepOnlyVoice still clean staff 0 only, so without this fix the left hand would then be doubled."
+    },
+    "R4-E09-004": {
+      "verdict": "confirmed",
+      "why": "EditHistory.cs:87-91 looks at the whole song when the number of bars or tracks changed and compares by KeyOf (TrackRanges.cs:214), which holds the bar and track number, so every red note after an inserted bar counts as new. This breaks the promise in the comment at TrackRanges.cs:190. Only a false warning, so low."
+    },
+    "R4-E09-005": {
+      "verdict": "confirmed",
+      "why": "SplitByPitchOperation.cs:96-126 only removes notes and never looks at the beats; DropEmptyGraceBeats has one caller, the Editor's KeepNotes (SplitIntoTracksCommands.cs:50). alphaTab Voice.Finish takes the grace time from the beat before without asking for notes, and SheetCleaner.cs:79-81 leaves bars with a grace beat alone. How it looks needs the app, as the finding says."
+    },
+    "R4-E09-006": {
+      "verdict": "confirmed",
+      "why": "SetStavesCommand.cs:40 merges only when there are exactly two staves; with three, One staff goes straight to the success message at :54-57 and Two staves calls Split, which adds a staff. The MusicXML reader makes as many staves as the file names (MusicXmlImporter.cs:1506). The owner's answer E3-0220 'one or two staves' and guide.md:593 support refusing it."
+    },
+    "R4-E09-007": {
+      "verdict": "confirmed",
+      "why": "TempoRamp.cs:75-86 runs TempoCommand per bar, and TempoCommand (BarCommands.cs:800-808) removes only marks with RatioPosition <= 0, so a mark inside an inner or the last bar stays and wins from there on. Leaving such marks alone is written on purpose for the Tempo window (guide.md:655), but guide.md:656 promises for the ramp that each bar gets one tempo and that the music goes on at the end tempo; no owner answer says otherwise."
+    },
+    "R4-E09-008": {
+      "verdict": "confirmed",
+      "why": "TempoChangesWindow.xaml.cs:72 calls ShowRows with the removed bar, :29 finds no such row and falls back to Rows[0], and :33 scrolls there; the next Remove then meets the first-bar refusal of BarCommands.cs:832."
+    },
+    "R4-E09-009": {
+      "verdict": "confirmed",
+      "why": "BarCommands.cs:808-812 removes the old mark and inserts a new Automation without Text. alphaTab reads the word (GpifParser.cs:547), draws it before the number (BarTempoGlyph.cs:39-44) and writes it (GpifWriter.cs:944), so it is really lost from page and file. One word beside a number the user is changing himself, with Undo at hand: low."
+    }
+  },
+  "extra": []
+}

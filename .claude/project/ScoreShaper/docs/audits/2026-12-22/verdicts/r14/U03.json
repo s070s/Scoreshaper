@@ -1,0 +1,13 @@
+{
+  "id": "U03",
+  "round": "r14",
+  "verdicts": {
+    "R14-U03-001": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "Do it in SheetWriter.Draw, after the step for two bars in a line. Give Draw one optional value: the room for music on page 1 below the heading, which SheetPdfWriter gives out through a small public method (it knows the paper, the margins, the heading and the page number). The tests and previews that call Draw without it stay as they are. When a line would need less than three quarters of its size to fit (the limit PagePlanner already uses for extra shrinking, SmallestExtraShrink; use one constant), draw the whole part again with TryDrawSmaller at the first of the SmallerMusicSizes, below the size used now, at which the tallest line fits, else at the smallest one. All pages then have one note size and the music fills the width. Keep the heading at its normal size (WithNormalHeader). A line that needs three quarters or more is shrunk on the page as today. PagePlanner keeps its shrinking as the last way out. Keep every staff in the first line: do not switch HideEmptyStavesInFirstSystem on. For large notes use the sizes of the method from R10-U01-001. Say in docs/manual/guide.md:177-179 that the sheet of a very large band can get smaller than two thirds so that a line fits the page, and that a sheet for each instrument is the better choice then. Tests: 20 tracks that all play in the first line give lines of one size and the drawn line reaches the right margin; a line that needs 0.9 gives the same pages as today; a song of 5 tracks gives the same pages as today; the first line still shows every track.",
+      "why": "True: the planner scales the finished picture, and only the factor is tested. Counted again with the same lower limit: first line too tall in 15 songs (A4, normal), 17 (Letter, normal), 31 (A4, large) and 41 (Letter, large). Two steps of the plan had to go. Step 1, hiding the resting staves in the first line, goes against the settled answer E3-0358 ('the sheets keep the first line'). Drawing the whole song smaller for every line that is too tall would change songs that lose only a few percent: 11 of the 15 songs on A4 need 0.85 or more. With the limit of three quarters only 3 songs change on A4 and on Letter with normal notes, 11 and 12 with large notes; all other songs keep their look. The settled 'Fit two bars in a line' stays on and untouched. Other findings on sheets of many tracks (R1-C04, R3-D14, R8-J, R10-L) do not look at the height. Build it after R10-U01-001 (SS-QB10-C04-B08), which changes the sizes for large notes in the same method."
+    }
+  },
+  "extra": []
+}

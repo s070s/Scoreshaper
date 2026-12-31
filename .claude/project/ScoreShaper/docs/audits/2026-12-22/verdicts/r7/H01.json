@@ -1,0 +1,25 @@
+{
+  "id": "H01",
+  "round": "r7",
+  "verdicts": {
+    "R7-H01-001": {
+      "verdict": "confirmed",
+      "why": "docs/manual/guide.md:2366 says nothing is written for the failed song, but src/GuitarProWizard.Core/Batch/SongProcessor.cs (WritePart, about line 610-635) marks only the broken part as failed and src/GuitarProWizard.Core/Batch/PartWriter.cs:314-321 (Fail) deletes only the files of that part; the other parts stay. R7-VH16-004 repairs the notice in the app and does not name this sentence of the guide, so it is no duplicate, but both belong in one step. ADD TO R7-VH16-004 (R7-VH16-004): 'Correct the guide in the same step (R7-H01-001): the answer to \"Why does a song say Failed?\" at docs/manual/guide.md:2366 must say that the other parts are saved when only one part goes wrong, in the same words as the new notice.'"
+    },
+    "R7-H01-002": {
+      "verdict": "confirmed",
+      "why": "The code part is right: src/GuitarProWizard.Core/Watching/WatchedFiles.cs:38-56 (TakeSettled) reports a file whose size is 0 on both looks, and src/GuitarProWizard.Core/Watching/FolderWatcher.cs:16 leaves out only by ending. When the .part file is renamed over it, the change is noticed again, so the song is processed afterwards and low is right. Chrome and Edge are not hit (.crdownload). What Firefox writes was not tried, so 'likely' and the live check stay."
+    },
+    "R7-H01-003": {
+      "verdict": "changed",
+      "severity": "low",
+      "title": "Lengthen by does nothing for quarter, half and whole notes at the amounts that stand there when it opens (1/16, and 25 percent), although the window says the notes are made longer",
+      "problem": "The user selects some quarter notes and opens Lengthen by. The window starts with 'Note value' and 1/16, and the line under it says '4 beats are made 1/16 longer, written as the closest note value.' OK then answers 'No selected note changes with this amount.' The same happens with half and whole notes, and with Percent at its starting value of 25 for every note without a dot. A quarter plus a 1/16 lies exactly in the middle between the quarter and the dotted quarter, and the program then takes the one without a dot, which is the note itself. Shorten by has the same fault with a half note and 1/16. 97 of 100 beats with notes in the songs of the test folder have no dot. Nothing is lost, the user only has to try a bigger amount.",
+      "proof": "src/GuitarProWizard.Core/Editing/LengthByCommand.cs:77 (LengthFor) takes the closest valid length and, at the same distance, the one with fewer dots, also when that is the length the note has already. src/GuitarProWizard.Core/Editing/LengthByTool.cs:19 and :22 hold the starting values 1/16 and 25, line 55 makes 'Note value' the first unit. A quarter: 960 + 240 = 1200, 240 away from the quarter and 240 away from the dotted quarter (1440), so it stays and src/GuitarProWizard.Core/Editing/LengthByCommand.cs:66 refuses. 25 percent of a quarter is the same 240. A half note plus 1/16 is 2160, closest to the half itself; a half less 1/16 is 1680, in the middle between 1440 and 1920, and stays too. 26 percent changes every plain note. src/GuitarProWizard.Core/Editing/LengthByTool.cs:90 (Preview) writes its sentence from the number alone. tests/GuitarProWizard.Tests/Editing/LengthByTests.cs uses 50 and 100 percent, 1/4, 1/8 and milliseconds; no test runs a starting value or a tie. Counted again on all 1,162 songs: 5,825,838 of 6,021,660 beats with notes have no dot. The guide (docs/manual/guide.md:1023) says that a result that keeps the written value is refused, but not that the starting values do this.",
+      "root_cause": "At equal distance the rule prefers fewer dots instead of the direction the user asked for, so a tie goes back to the old length; and the preview line does not use the result of the rule.",
+      "fix": "In LengthByCommand.LengthFor, when two lengths are equally close, take the one that lies in the asked direction: the longer one for Lengthen by, the shorter one for Shorten by. The starting values stay as they are. Let Preview use the same rule and count the beats whose written length really changes: '4 of 6 beats are made 1/16 longer, written as the closest note value.' and, when none does, 'No beat changes: 1/16 is too little for another note value.' Tests: a quarter lengthened by 1/16 and by 25 percent becomes a dotted quarter; a half shortened by 1/16 becomes a dotted quarter; a half lengthened by 1/16 stays and the preview says so before OK; the values that are pinned today stay.",
+      "why": "True, but bigger than written: the very first starting value (1/16) does nothing for quarter, half and whole notes too, so another starting percentage alone would not repair it. The rule for ties at src/GuitarProWizard.Core/Editing/LengthByCommand.cs:77 is the cause. Not the same as R3-D03-005 (Fixed length in the piano roll). Low stays: the refusal is told and nothing is changed."
+    }
+  },
+  "extra": []
+}

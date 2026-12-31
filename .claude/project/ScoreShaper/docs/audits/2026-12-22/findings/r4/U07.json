@@ -1,0 +1,102 @@
+{
+ "id": "U07",
+ "round": "r4",
+ "checked": [
+  "Opening a 16-track MIDI film score, and old Guitar Pro songs with five or more tracks: which MIDI channel each track gets, and what Play, the MIDI file, the WAV, typed notes, the mixer and the MIDI keyboard do with it (counted over the 1,068 readable .gp, .gp3, .gp4 and .gp5 songs of the input folder with a small read-only script)",
+  "Tempo map: Tempo window, Tempo ramp, Tempo changes, tempo marks inside a bar, tempo of an opened MIDI file, the clock of Play",
+  "Odd meters (7/8, 5/8, 5/16): metronome, count-in, roll grid, grid of a recorded take, MIDI time signatures",
+  "Long held notes with crescendo and diminuendo, fermata, fade marks, exact velocities",
+  "Instruments that are neither guitar nor drums: New song, Add track, channels, the sound at a bar",
+  "Keyswitches: map, lead time, first note of the song, MIDI save, export of one part, export of a selection, hidden tracks left out",
+  "Takes recorded at half speed: clock, offset, the 20 ms rule, written place and exact time",
+  "MIDI export: whole song, one part, selection, time selection, all tracks, notes only, straight through, hidden tracks",
+  "WAV: whole song, selected bars, each track in its own file, tail of two seconds, count-in and metronome, loudness",
+  "MIDI out to an outside synth: neither the app, the guide nor the store text promises it, so nothing to report"
+ ],
+ "already_known": [
+  "R1-C01-005",
+  "R1-C01-016",
+  "R1-C09-012",
+  "R1-C10-012",
+  "R1-U07-001",
+  "R2-B01-005",
+  "R2-B14-007",
+  "R2-U05-002",
+  "R3-D01-008",
+  "R4-E09-007",
+  "R4-E17-001",
+  "R4-E17-006",
+  "R4-E17-007"
+ ],
+ "not_checked": [
+  "How a wrong instrument or a hanging keyswitch note sounds in the real sound bank",
+  "How each music program treats a note in a MIDI file that never ends",
+  "Whether a single loud track can pass the loudest level, so that the files of 'Each track in its own file' no longer keep their balance",
+  "The timing of a real MIDI keyboard while recording at half speed"
+ ],
+ "findings": [
+  {
+   "id": "R4-U07-001",
+   "area": "sound",
+   "severity": "high",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "In songs with five or more tracks, a later track can take over the instrument of an earlier one, and typing a note in it shows an error",
+   "problem": "MIDI has 16 sound channels, numbered 0 to 15 in the code. When a song is opened, tracks can get channel numbers of 16 and more, and nobody corrects them. In Play, in the saved or dragged MIDI file and in the WAV, channel 16 becomes channel 0, 20 becomes 4, and so on. Two tracks then share one channel: the later one sets the instrument, the volume and the left-right place for both. In an old Guitar Pro song (.gp3, .gp4, .gp5) this already happens with the usual fifth track: in 'Welcome To The Jungle' of the input folder the first rhythm guitar plays with the bass sound. In a MIDI file it happens from the ninth track on, so a film score with 16 tracks plays with many wrong instruments. Of the 1,068 readable .gp, .gp3, .gp4 and .gp5 songs in the input folder, 469 have tracks that share a channel, and in 157 of them the instruments differ. Typing a note in a track with such a number, with the song stopped, shows the 'unexpected problem' window. The fifth track of a MIDI file has a related fault: its bent notes go to the drum channel and sound as drum hits, and its instrument, volume and pan are also sent to the drums.",
+   "proof": "src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (ScoreReader.Import) and :49-50 (ImportAlphaTex) repair drums, bends and the key, but not the channels; a search for PrimaryChannel in src finds only new and added tracks that are given channels (src/GuitarProWizard.Core/Editing/TrackCommands.cs:92-98 FreeChannels, src/GuitarProWizard.Core/Editing/EditorSongs.cs:89-98 GiveFirstChannels, :256-266 AddMidiTracksCommand). alphaTab 1.8.4: Gp3To5Importer.ReadPlaybackInfos gives entry k of the file's channel table the primary channel 2 x k, so the usual pairs 1/2, 3/4, 5/6, 7/8, 9/11 become primary 0, 4, 8, 12, 16; AlphaTexImporter._newTrack (used for every MIDI file through src/GuitarProWizard.Core/Midi/MidiImporter.cs:18) counts 0/1, 2/3 ... 8/9, 10/11 ... 16/17; ModelUtils.Consolidate moves a channel that is taken upwards with no limit at 15 and leaves a second channel of 9 (the drums) as it is. NoteOnEvent, ControlChangeEvent and ProgramChangeEvent.WriteTo write 'Channel & 0xF'. MidiFileGenerator._generateChannel writes instrument, volume and pan of every track at tick 0, and src/GuitarProWizard.Core/Playback/SoundTimeline.cs:145 (InPlayOrder) keeps them in track order, so the last track wins; src/GuitarProWizard.App/Sound/AudioRender.cs:48 (MessagesOf) sends the settings of all tracks, so the separate WAV files are wrong too. MidiFileGenerator._determineChannel puts notes with a bend, whammy bar or beat vibrato on the second channel. The bytes are made in src/GuitarProWizard.Core/Export/ScoreWriters.cs:155 (MidiWriter.Draft). Error when typing: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:877 (after the key) calls HearEntry, then src/GuitarProWizard.Core/Editing/EditorPlayback.cs:510 (PreviewOf) casts the channel to FourBitNumber, which throws ArgumentOutOfRangeException above 15 (DryWetMidi documentation); nothing catches it before src/GuitarProWizard.App/App.xaml.cs:100 (OnUnexpectedError). The same cast is in src/GuitarProWizard.Core/Editing/EditorPlayback.cs:470 (PreviewRunMidi: scales, chords, tuner). Other places that take the number as it is: src/GuitarProWizard.Core/Editing/TrackMixer.cs:117 (LiveMessages: the slider also moves the other track), src/GuitarProWizard.Core/Editing/BendPreview.cs:40 and :59 (the sound after a bend is applied: the same cast), src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:81, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:77, src/GuitarProWizard.Core/Export/ScoreWriters.cs:193-194 (a track on channel 16 gets the name of the track on channel 0 in the MIDI file). R1-C09-012 is only about the sentence when a track is added; R3-U05-001 is only about two drum tracks.",
+   "how_to_see": "Open 'Guns N' Roses - Welcome To The Jungle (ver 3).gp4' from the input folder in the Editor and press Play: rhythm guitar 1 sounds as a bass. Save as MIDI: the tracks 'Rythm Guitar 1' and 'Bass' are both on channel 1. Stop, put the cursor in the bass track and type a fret: the unexpected problem window opens. Or open a MIDI file with nine tracks of different instruments: track 1 plays with the instrument of track 9.",
+   "root_cause": "alphaTab hands out more than 16 channel numbers because its own player can use them, and the app never fits them to the 16 channels of MIDI after reading a song.",
+   "fix": "Add a small class ChannelFixer in Core/Loading and call it in ScoreReader.Import and ImportAlphaTex after DrumKitFixer. When all channels are 0 to 15, no pitched track uses 9 and no two pitched tracks share one, change nothing. Else number the pitched tracks again in song order from the channels 0-8 and 10-15: two each when there are at most seven such tracks; one each (primary = secondary, which alphaTab's writer allows) for the tracks that need it when there are eight to fifteen, two first for the tracks with bends, whammy bar or beat vibrato. With more than fifteen, let tracks of the same instrument, volume and pan share a channel first, and give one plain warning when tracks with different instruments still have to share. Name the MIDI tracks by place, as in the fix of R1-U07-007. FreeChannels must then also offer one single channel, so an eighth track can still be added (together with R1-C09-012). Tests: a .gp5 with five tracks on the usual channels, and a MIDI file with 5, 9 and 15 pitched tracks plus drums: every channel is 0 to 15, none but the drums on 9, none shared, each MIDI track starts with its own instrument; a bend on the fifth track of the MIDI song is not on channel 9; EditorPlayback.PreviewMidi works on the last track; a song with good channels keeps its bytes.",
+   "open_task": null,
+   "question": {
+    "text": "What should happen in a song with more than 15 tracks that are not drums, when MIDI has only 15 channels for them?",
+    "options": [
+     "Let tracks with the same instrument share a channel, and warn when different instruments must share",
+     "Refuse to play or save such a song as MIDI",
+     "Write a second MIDI port for the rest"
+    ],
+    "chosen": "Let tracks with the same instrument share a channel, and warn when different instruments must share",
+    "why": "The song still plays and can be saved, nothing is wrong in silence, and many programs and Windows' own player do not read a second port.",
+    "owner_question": false
+   }
+  },
+  {
+   "id": "R4-U07-002",
+   "area": "sound",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "A keyswitch on the very first note of the song comes too late and its key never stops",
+   "problem": "A keyswitch is a short silent key that tells a sample library which sound to use, so it must come before the note. The first note of a song has no time before it. The app then writes the end of the key first and its start afterwards, both at the same moment and after the real note. The first note is played with the wrong sound, and the keyswitch key is held on, in the MIDI file and in a drag. In Play and in the WAV that low key can be heard as a held note until a later note uses the same keyswitch.",
+   "proof": "src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:225-231 (NotePerformanceMidi.Change): for a note at tick 0, keyswitchOff = Max(0 - 1, 0) = 0 and keyswitchOn = Max(0 - lead, 0) = 0, so both events are at tick 0. :168-169 (ChangeTrack) sorts by tick and then by :177-182 (Rank), which puts a note-off before a note-on, so the key ends before it starts; the sort is stable and the added events come after the track's own, so the keyswitch also starts after the real note. src/GuitarProWizard.Core/Playback/SoundTimeline.cs:145 (InPlayOrder) keeps the same order for Play and the WAV. A note at tick 1, or one moved back to the start by an exact timing shift (:206), gives the same result. src/GuitarProWizard.Core/Editing/KeyswitchCommands.cs:76-85 (SetKeyswitchesCommand.Apply) gives the first note a keyswitch without a check. tests/GuitarProWizard.Tests/Editing/KeyswitchTests.cs:136-152 looks only at a note at tick 960.",
+   "how_to_see": "New song with a violin track, a staccato note on beat 1 of bar 1. Bar 1 selected, Keyswitch (Ctrl+F10), Staccato = C1, OK. Save as MIDI and open it in a music program: C1 starts together with the first note and has no end.",
+   "root_cause": "The start and the end of the key are each cut off at 0 on their own, without keeping the end after the start.",
+   "fix": "In NotePerformanceMidi.Change keep the end at least one tick after the start (keyswitchOff = Max(start - 1, keyswitchOn + 1)), and in Rank put the added keyswitch note-ons before the other note-ons of the same tick (after note-offs and settings), so the key is first even without time before the note. Say in the guide that a keyswitch on the very first note starts together with it, and that an empty bar in front gives it time. Test in KeyswitchTests: a staccato note at tick 0 with lead 11 and 960 gives one keyswitch note with a length of 1 tick or more, whose note-on stands before the note-on of the played note in the track; the keyswitch at tick 960 keeps its bytes.",
+   "open_task": null
+  },
+  {
+   "id": "R4-U07-003",
+   "area": "sound",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "A crescendo over one long held note is drawn but not heard",
+   "problem": "Film music often has one string note held over several bars that grows louder. You select the tied note, choose Crescendo, and the line is drawn under it. The guide says it plays getting louder. Play, the MIDI file and the WAV stay at the same loudness from the first to the last bar, and nothing says so.",
+   "proof": "src/GuitarProWizard.Core/Export/HairpinSwell.cs:75-97 (HairpinSwell.Swell) changes only the velocity of note-ons. The pieces of a tied note after the first have no note-on, and the first piece has share 0 (:80), so its loudness is changed by 0. No other step of src/GuitarProWizard.Core/Export/ScoreWriters.cs:137-157 (MidiWriter.Draft) writes a loudness curve for a hairpin. src/GuitarProWizard.Core/Editing/HairpinCommand.cs:64-92 (Ranges) counts beats that have a note, so a note tied over two bars is enough and the command succeeds. docs/manual/guide.md:471-472 promises 'play it getting louder or softer'. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3HairpinTests.cs has no tied note. R4-E17-006 is the opposite fault (the tied piece changes a later note); its fix skips tied pieces and leaves the held note flat.",
+   "how_to_see": "Violin track, one note tied over four bars. Select it, choose Crescendo, press Play: the loudness does not change. The saved MIDI file has one note and no loudness change.",
+   "root_cause": "The hairpin is played only through how hard each new note is struck, and a held note is struck once.",
+   "fix": "In HairpinSwell, for a hairpin in which every beat after the first is a tied piece, write controller 11 (expression) on the note's channel in small steps from the start to the end of the held note, so that it ends (or, for a diminuendo, starts) at the usual 127, and set it back to 127 at the note's end. Leave hairpins with new notes as they are. When another voice sounds on the same track, do nothing, because the controller would change it too. Say in the guide which case is not heard. Build it with the fix of R4-E17-006. Tests: a note tied over four bars with a crescendo has rising values of controller 11 that end at 127 with the note; a diminuendo falls and is set back to 127; a hairpin over struck notes gives the same bytes as before.",
+   "open_task": null,
+   "question": {
+    "text": "Should a crescendo on a held note be played, or should the app only say that it is not heard?",
+    "options": [
+     "Play it with the expression controller",
+     "Only say it in the guide and in the message after the command"
+    ],
+    "chosen": "Play it with the expression controller",
+    "why": "The guide promises it, every General MIDI instrument and ScoreShaper's own sound follow this controller, and the change stays in one class.",
+    "owner_question": false
+   }
+  }
+ ]
+}

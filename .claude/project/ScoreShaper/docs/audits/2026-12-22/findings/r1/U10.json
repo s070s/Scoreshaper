@@ -1,0 +1,180 @@
+{
+  "id": "U10",
+  "round": "r1",
+  "checked": [
+    "Decimal commas and points: New song, side panel tempo, Tempo changes, audio start, practice speeds, whole-number boxes of All settings, numbers in messages, report.csv and catalog.csv",
+    "Lists with semicolons: practice speeds, tuning and key filters (now tick lists), track rules; each unknown entry gives a sentence",
+    "Greek names: search in results, Editor files and catalogue page, sorting, file names, backup file names",
+    "Long paths: run, sheets, Save, Rename, songs from audio, dragging, Recycle Bin",
+    "OneDrive and read-only places: folder scan, exact copies, Library page, read errors, save errors, templates",
+    "Full disk: settings, songs, backups, templates (runs are in R1-C02-008)",
+    "1366x768 at 125 and 150%: main window placement and minimum size, narrow page with scrolling, tool window height, the fixed sizes of all windows (the too-tall ones are in R1-C14-004, the split view in R1-C14-002)",
+    "8 GB RAM and 2 cores: garbage collector settings, sound bank loading (low-memory runs have the open task SS-PERF-BATCH-LOWRAM)",
+    "Sound without a device, unplugged and after a change (R1-C12-002, R1-C12-003, R1-C12-010), and the state of the stream after Stop",
+    "Power loss and crash: settings, song save, backup copies, a run, the question at the next start, Windows shutting down",
+    "Two copies at once: settings, presets, small lists, backup copies, riff list",
+    "Upgrade from 2.5 to 2.10: settings model, preset names, saved presets with a name that is now built in, tool settings, window place (read with git diff v2.5.0; patterns are in R1-C08-005)"
+  ],
+  "not_checked": [
+    "How much of a file is really lost in a power cut: needs a hard switch-off of a test machine",
+    "Whether Windows' own MIDI sound, opened at the start, also keeps the PC awake: powercfg /requests on the running app",
+    "Real heights of the windows at 125 and 150% and what is left of the Editor's page there: needs the running app",
+    "Delay and sound quality with a Bluetooth headset, also when the Tuner opens its microphone",
+    "Behaviour of the sound output after sleep and wake"
+  ],
+  "findings": [
+    {
+      "id": "R1-U10-001",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "A power cut just after a save can leave an empty or unreadable file: settings, a saved song, a backup copy or a finished part",
+      "problem": "On an old laptop the battery can give out at any moment. ScoreShaper writes a new file, gives it the final name and calls it saved, but it never asks Windows to put the content on the disk first. Windows can keep the content in memory for some seconds, so after a power cut the file can have the right name and size and hold nothing. For the settings file this means folders, own keys, recent songs and all choices are back to the defaults. For a song saved over an old one, the old version is only in the Recycle Bin, and the Editor has already deleted its backup copies. The small file that says which song a backup belongs to is written again with every backup; when that one is hit, all three copies of the song stay on the disk and are never offered. After a cut during a run, the next run finds the broken part, calls it already there and leaves it.",
+      "proof": "src/GuitarProWizard.Core/Export/SafeFile.cs:21 (WriteAllBytes) writes with File.WriteAllBytes and src/GuitarProWizard.Core/Export/SafeFile.cs:22 renames at once; no Flush(true) or WriteThrough exists anywhere in src, although the class text (src/GuitarProWizard.Core/Export/SafeFile.cs:6) promises that a power cut never leaves a cut-off file. Settings: src/GuitarProWizard.Core/Settings/SettingsStore.cs:343 writes through it, and an unreadable file gives new settings at src/GuitarProWizard.Core/Settings/SettingsStore.cs:59. Songs: src/GuitarProWizard.Core/Editing/SongSaver.cs:186 writes, src/GuitarProWizard.Core/Editing/SongSaver.cs:189 moves the old file to the Recycle Bin and src/GuitarProWizard.Core/Editing/SongSaver.cs:197 renames; the backups go at src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:140. Backups: src/GuitarProWizard.Core/Editing/EditorBackups.cs:128 rewrites the .song file each time; LeftOver skips a song whose .song file cannot be read without a word (src/GuitarProWizard.Core/Editing/EditorBackups.cs:183). Runs: src/GuitarProWizard.Core/Batch/PartWriter.cs:289 has its own copy of the same pattern, and with the default Skip (src/GuitarProWizard.Core/Settings/WizardSettings.cs:299) src/GuitarProWizard.Core/Export/FileNamer.cs:276 looks only whether the file exists. How much is lost depends on when Windows writes its memory to the disk, so this part is likely, not certain.",
+      "how_to_see": "In a virtual machine: change some settings, close ScoreShaper and switch the machine off hard within a few seconds. Start again and look at settings.json. For the .song file: fill it with zero bytes while a backup copy exists and start ScoreShaper; no question comes.",
+      "root_cause": "Writing under a temporary name protects against a crash of the program, but not against a power cut, because the content is not forced to the disk before the rename.",
+      "fix": "In SafeFile.WriteAllBytes write through a FileStream and call Flush(flushToDisk: true) before File.Move. Settings, songs, backups and the small lists are then covered at once. In EditorBackups write the .song file only when it is missing or different, and let LeftOver offer copies whose .song file is damaged under the name in their file name. In a run a flush for every small part would cost time, so let Skip treat an existing file that is empty or does not begin like its type as not there. Tests: a zero-filled .song file still leads to an offer; a zero-filled existing part is written again under Skip."
+    },
+    {
+      "id": "R1-U10-002",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When backup copies cannot be written, nobody is told",
+      "problem": "The guide says that a song with unsaved changes is copied every 5 minutes, and that a backup that fails says so in a short sentence. When the disk is full, or the song cannot be written for another reason, ScoreShaper makes that sentence and then throws it away. It tries again every few minutes and fails each time. The user works for hours, believes he is protected, and after a power cut there is nothing to restore.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorBackups.cs:135-139 (Write) and src/GuitarProWizard.Core/Editing/EditorBackups.cs:104-108 (MakeCopy) build the sentence \"The backup copy could not be written: ...\". Both callers only look at its length: src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:74 (MakeBackupOnWindowThread) and src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:123 (MakeBackup) set changedSinceBackup and drop the text; no log keeps the reason either. docs/manual/guide.md:2385 promises \"A save, backup or open fails with a short sentence\", docs/manual/guide.md:1245 promises the copy every 5 minutes. R1-C07-004 and R1-C07-005 name songs that can never be written; for those no backup is ever made.",
+      "how_to_see": "Set Minutes between backups to 1, make %LocalAppData%\\ScoreShaper\\Backups a folder you may not write to, change a song and wait two minutes. Nothing is shown.",
+      "root_cause": "The result of a backup is used only to try again, never to inform the user.",
+      "fix": "Show the sentence once in the Editor's message line when a backup fails, for example 'The backup copy could not be written: the disk is full. Save the song now.', and again only after a backup has worked in between. Put the choice whether to show it in a small class in Core and test it: first failure shown, second failure silent, shown again after a success."
+    },
+    {
+      "id": "R1-U10-003",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With two ScoreShaper windows open, the one closed last writes its old settings over the changes of the other",
+      "problem": "On a slow laptop it is easy to double-click the program twice and get two windows. Each window reads the settings once at its start and writes all of them back, also when it closes. Choose new folders, set your own keys or pin songs in the first window and close it; then close the second one, in which you did nothing. All those changes are gone, without a word.",
+      "proof": "Nothing stops a second start: src/GuitarProWizard.App/App.xaml.cs:43 (OnStartup) has no check for a running copy. Settings are read once (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:101). SaveLastSettings writes the whole set from memory (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:155-159, src/GuitarProWizard.Core/Settings/SettingsStore.cs:65) and is always called at closing (src/GuitarProWizard.App/MainWindow.xaml.cs:1032), whether something was changed or not. Saved presets are read again before each write (src/GuitarProWizard.Core/Settings/SettingsStore.cs:119), so they are not hit. The riff list of the save folder has the same weakness when both windows run at once: src/GuitarProWizard.Core/Batch/PartRegister.cs:91 writes what was read at the start plus the own parts. R1-C08-004 (the small lists) and R1-C09-010 (backup copies) are other results of a second start; neither names the settings.",
+      "how_to_see": "Start ScoreShaper twice. In the first window pin a song and change a key on the Editor keys page, close it, then close the second one. Start again: the pin and the key are gone.",
+      "root_cause": "The app is written as if it ran only once, but nothing makes sure of that.",
+      "fix": "Allow one running copy per Windows user: a named Mutex at the start of App.OnStartup; a second start brings the first window to the front and ends. This also settles R1-C09-010 and the second-window part of R1-C08-004. Test the rule 'second start ends' through a small class that takes the name of the mutex.",
+      "question": {
+        "text": "What should happen when ScoreShaper is started while it is already open?",
+        "options": [
+          "The open window comes to the front and no second one starts",
+          "Two windows stay possible and every save first reads the file again and merges"
+        ],
+        "chosen": "The open window comes to the front and no second one starts",
+        "why": "It is the simplest correct way and removes every two-window problem at once. Merging would have to be built for each kind of file.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R1-U10-004",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Editor cannot save songs with a long path, not even parts that ScoreShaper made itself, and gives a wrong reason",
+      "problem": "Paths get long quickly when the Desktop lies inside OneDrive and folders have long Greek names. A run makes files with a full path of up to 250 letters. The Editor opens such a file and lets you work on it, but Save refuses every path of more than 243 letters. The message says the path would be longer than 259 letters, which is not true, so the user counts 247 and does not understand it.",
+      "proof": "src/GuitarProWizard.Core/Export/FileNamer.cs:36 (MaxPathLength) lets a run write up to 250 letters (used at src/GuitarProWizard.Core/Export/FileNamer.cs:127). src/GuitarProWizard.Core/Editing/SongSaver.cs:145 (CheckTarget) adds the endings \".checking\" and \".saving\", 16 letters together, before it compares with 259 (src/GuitarProWizard.Core/Export/DragMidi.cs:42), so 243 is the real limit. The sentence at src/GuitarProWizard.Core/Editing/SongSaver.cs:35 names 259. Rename allows the full 259 (src/GuitarProWizard.Core/Editing/SongFiles.cs:136), so Rename can give a song a name with which it can no longer be saved. Opening has no check (src/GuitarProWizard.Core/Editing/EditorSongs.cs:104).",
+      "how_to_see": "Make a folder so deep that a part has a full path of 247 letters, open the part in the Editor, change a note and press Ctrl+S.",
+      "root_cause": "The run, Save, Rename and dragging each have their own limit, and the limit of Save counts the letters of its temporary names.",
+      "fix": "Give the temporary file of SongSaver a short name of its own in the same folder (for example a few random letters and .tmp) and check only the target path itself against 259, in Save and in Rename, through one shared method. Tests: a path of 250 and one of 259 letters are saved; 260 is refused with the sentence."
+    },
+    {
+      "id": "R1-U10-005",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "In a very deep save folder a run writes files with paths that are too long for other programs and says Done",
+      "problem": "When the save folder with its subfolders is already very deep, ScoreShaper stops shortening the file names and uses the full name. The files get paths of more than 260 letters. The run says Done, but many other programs cannot open such files, dragging them fails there too, and Delete results cannot move them to the Recycle Bin. Nothing tells the user that the folder is the reason.",
+      "proof": "src/GuitarProWizard.Core/Export/FileNamer.cs:125-131 (FitFileName) gives the name back uncut when fewer than 12 letters are left. The comment at src/GuitarProWizard.Core/Export/FileNamer.cs:123 expects that \"Windows then reports a clear error\", but .NET adds the long-path prefix by itself for file and folder calls, so the write at src/GuitarProWizard.Core/Batch/PartWriter.cs:289 works and no error comes. The callers src/GuitarProWizard.Core/Batch/SongProcessor.cs:857 and src/GuitarProWizard.Core/Batch/SongProcessor.cs:239 do not look at the length afterwards. The check of the save folder asks only whether the name itself is allowed (src/GuitarProWizard.Core/Settings/SettingsValidator.cs:125). The Recycle Bin call (src/GuitarProWizard.Core/Library/ExactCopies.cs:152, SHFileOperation) does not take such paths. The tests cover only a long song name (tests/GuitarProWizard.Tests/Export/FileNamerTests.cs:57).",
+      "how_to_see": "Choose a save folder of about 235 letters, process a song and try to open a result in Guitar Pro.",
+      "root_cause": "The code relies on an error of Windows that current .NET no longer gives.",
+      "fix": "After fitting the name, refuse a path of more than 259 letters in PlanOutputPaths and PlannedSongSheetPath: the song fails with 'The save folder is too deep: the file's path would be longer than 259 characters. Choose a shorter save folder.' Preview then shows it too. Test: a folder of 245 letters gives this reason and writes nothing."
+    },
+    {
+      "id": "R1-U10-006",
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A song that is only in OneDrive's cloud is called missing or protected when there is no internet, and is downloaded without a word when there is",
+      "problem": "With the songs folder in OneDrive, many songs are only in the cloud until they are used. Without internet, or with OneDrive paused, such a song fails with 'Check that the file is still there and not protected, then press Process again'. The file is there and is not protected, so the advice leads nowhere. With internet, just opening the Library page of All settings reads up to 5,000 songs to list their tunings and keys, and so downloads all of them to a small, nearly full disk. Nothing on the page says so.",
+      "proof": "src/GuitarProWizard.Core/Loading/ReadFailures.cs:63-65 (Describe) knows only 'in use' and gives CannotOpen for every other read error, also for Windows' cloud errors; the sentence is at src/GuitarProWizard.Core/Loading/ReadFailures.cs:42. No file in src looks at the cloud mark of a file (FileAttributes.Offline or the recall attributes): src/GuitarProWizard.Core/Loading/SourceScanner.cs:71 reads the attributes of every file but asks only for hidden and system. The page reads the songs by itself when it is shown (src/GuitarProWizard.App/ViewModels/SongLookups.cs:156, limit at src/GuitarProWizard.App/ViewModels/SongLookups.cs:25). The guide and the quick start do not mention OneDrive.",
+      "how_to_see": "Put songs in OneDrive, choose Free up space, switch the network off and press Preview. With the network on, open All settings, Library, and watch OneDrive download.",
+      "root_cause": "The app treats a file that is only in the cloud like any other file.",
+      "fix": "One helper in Core that says whether a file is only in the cloud (Offline or recall-on-data-access attribute). In ReadFailures.Describe use it for the sentence 'Song.gp is only in the cloud (OneDrive) and could not be downloaded. Connect to the internet, or choose Always keep on this device in Explorer, then try again.' In the reading for the Library page leave such files out and say how many. Test both with a file that has the Offline attribute."
+    },
+    {
+      "id": "R1-U10-007",
+      "area": "performance",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "After the first Play, ScoreShaper keeps the speakers in use until it is closed, which can keep a laptop from going to sleep",
+      "problem": "ScoreShaper's own sound opens the speakers at the first Play and then plays silence without end, also hours after the song was stopped. Windows does not go to sleep by itself while a program sends sound, even silent sound. A laptop left on battery with ScoreShaper open then stays awake and runs empty, and a Bluetooth headset stays busy. The program also calculates the silence all the time, which costs power on an old processor.",
+      "proof": "src/GuitarProWizard.App/Sound/SampledOutput.cs:45 (Open) starts the stream; the text at src/GuitarProWizard.App/Sound/SampledOutput.cs:34 says it plays silence until a note comes, and src/GuitarProWizard.App/Sound/SampledOutput.cs:95 renders every block. No code stops or pauses it: SongPlayer's stop reaches only the engine (src/GuitarProWizard.App/Sound/SoundDevice.cs:110), and the output is let go only by src/GuitarProWizard.App/Sound/SampledSound.cs:84 (UseWindows: the user chooses Windows' sound, or the app closes) and when the device fails (src/GuitarProWizard.App/Sound/SampledSound.cs:167). This sound is the default (src/GuitarProWizard.Core/Settings/SoundSettings.cs:13). That Windows holds off sleep during an open audio stream is Windows' own behaviour and must be seen live.",
+      "how_to_see": "Press Play in a song, stop it, wait a minute and run 'powercfg /requests' as administrator: an audio stream is listed as in use. Close ScoreShaper and look again.",
+      "root_cause": "The stream is opened once for the whole session and has no idle state.",
+      "fix": "Stop the player when nothing has played and no voice has sounded for about 30 seconds, and start it again at the next Play or live key (the bank stays loaded, so this is quick). Keep the rule 'idle since' in a small class with a clock that is passed in, and test it: a playing song or a sounding voice keeps the stream, 30 quiet seconds end it, a new note starts it."
+    },
+    {
+      "id": "R1-U10-008",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The question about restoring unsaved changes does not say from when the copy is, nor that the song was saved later",
+      "problem": "After a crash the question names only the song. If you answered Cancel the first time and changed the song meanwhile in Guitar Pro or on another PC, the question still says that your changes were not saved. Restore then shows the older music, and Save puts it in the place of the newer file. The newer file is only in the Recycle Bin.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorBackups.cs:77 (RestoreQuestion) takes only the name. The time of the copy is known (src/GuitarProWizard.Core/Editing/EditorBackups.cs:198 sorts by it) but not shown, and nothing compares it with the time of the song's file: src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:199 (AskRestore) and src/GuitarProWizard.Core/Editing/EditorBackups.cs:223 (Restore). Cancel keeps the copies for the next start (src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:160).",
+      "how_to_see": "End ScoreShaper in the Task Manager with a backup copy present, start it and answer Cancel, close it, save the song in Guitar Pro, start ScoreShaper again and read the question.",
+      "root_cause": "The question was written for the start directly after the crash.",
+      "fix": "Add the time of the copy ('Copy of 21 December, 18:40.') and, when the song's file is newer, 'The song was saved after that.' Pass both times to RestoreQuestion. Tests: with an older and with a newer song file."
+    },
+    {
+      "id": "R1-U10-009",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On Greek Windows the New song window refuses a tempo with a point, although every other tempo box shows and takes one",
+      "problem": "The Editor shows a tempo as 120.5 and takes 120.5 and 120,5 in its own tempo boxes. The New song window on Greek Windows takes only 120,5; for 120.5 it says 'Type the tempo as a number, for example 120'. On English Windows it is the other way round. The Undo line then says 'Set tempo 120,5' while the box shows 120.5, and big numbers appear as 5.000 on one page and 5,000 on another.",
+      "proof": "src/GuitarProWizard.App/NewSongWindow.xaml.cs:115 (OnCreateClick) reads the box with the current culture and NumberStyles.Float only. The shared reader that takes both signs is src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:467 (TryReadTempo); the other boxes write the point (src/GuitarProWizard.Core/Editing/TempoChangesWindowState.cs:10). The Undo text is built with the current culture at src/GuitarProWizard.Core/Editing/BarCommands.cs:790. Counts: current culture at src/GuitarProWizard.App/ViewModels/SongLookups.cs:339, fixed English form at src/GuitarProWizard.Core/Batch/RunSizeNotices.cs:94.",
+      "how_to_see": "On Windows with Greek regional settings: Editor, New song, tempo 120.5, Create.",
+      "root_cause": "There is no single rule for how numbers are read and shown.",
+      "fix": "Use EditorSidePanel.TryReadTempo in NewSongWindow, write the tempo in the Undo text with TempoFormat and the invariant culture, and use the invariant culture for the counts too. Test the Undo text and TryReadTempo under the culture el-GR."
+    },
+    {
+      "id": "R1-U10-010",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Search does not find Greek and French names when the accent is left out, and accented names stand in the wrong place in the lists",
+      "problem": "Greek is written without accents in capitals, and file names often are too. Typing 'αγαπη' or 'ΑΓΑΠΗ' does not find 'Αγάπη.gp', and 'cafe' does not find 'Café.gp'. In the lists all names that begin with an accented capital stand before every other Greek name, so 'Ώρα' comes before 'Αγάπη'. In the catalogue page a half-typed word in capitals that ends in Σ finds nothing: 'ΟΝΕΙΡΩΣ' does not find 'ΟΝΕΙΡΩΣΗ'.",
+      "proof": "src/GuitarProWizard.Core/Batch/ResultFilter.cs:74 (results) and src/GuitarProWizard.Core/Editing/EditorFiles.cs:41 (the Editor's files) compare with OrdinalIgnoreCase, which ignores only the case. The song list is sorted the same way by letter code (src/GuitarProWizard.Core/Loading/SourceScanner.cs:59), and Ά and Ώ have lower codes than Α. The page uses toLowerCase and includes (src/GuitarProWizard.Core/Library/CatalogWriter.cs:177-180); a check in node showed that a final capital Σ becomes ς there and no longer matches σ. The page's own sorting does ignore accents (localeCompare with sensitivity base).",
+      "how_to_see": "Put songs named Αγάπη and Ώρα in the songs folder, open the Editor's files and type 'αγαπη'.",
+      "root_cause": "Names meant for people are compared by letter code.",
+      "fix": "One helper in Core that searches with CultureInfo.InvariantCulture.CompareInfo.IndexOf and IgnoreCase | IgnoreNonSpace, used by ResultFilter and EditorFiles, and the matching comparer for the order of the shown lists (not for comparing paths). In the page normalize both texts (NFD, accents removed, ς to σ) before includes. Tests with Αγάπη/ΑΓΑΠΗ, Café/cafe and Ώρα after Αγάπη."
+    },
+    {
+      "id": "R1-U10-011",
+      "area": "data-loss",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A song template that cannot be saved on a full disk leaves a broken file that blocks its name, and the message is half English, half Windows' language",
+      "problem": "When the disk gets full while a template is saved, a cut-off file stays behind. It does not appear in the list, because it cannot be read, but the next try with the same name says that a template with this name is saved already and that you should rename or delete it. You cannot, because it is not shown. The first message ends with Windows' own text, on Greek Windows in Greek and with the full path.",
+      "proof": "src/GuitarProWizard.Core/Editing/TemplateStore.cs:120 (Write) uses File.WriteAllBytes on the final name, without SafeFile. The catch at src/GuitarProWizard.Core/Editing/TemplateStore.cs:125 shows error.Message, which src/GuitarProWizard.Core/Help/ErrorText.cs:6-7 forbids for this reason. Own leaves out a file that cannot be read (src/GuitarProWizard.Core/Editing/TemplateStore.cs:42), and Save refuses the name because the file exists (src/GuitarProWizard.Core/Editing/TemplateStore.cs:73-75).",
+      "how_to_see": "Put a file 'Test.gp' with random text in the template folder of %AppData%\\ScoreShaper and save a template named Test.",
+      "root_cause": "The template store does not use the shared way of writing files and of telling errors.",
+      "fix": "Write with SafeFile.WriteAllBytes and tell the error with ErrorText.Describe(error, 'The template could not be saved'). Test: a failing write leaves no file with the template's name, and the message has no text from the exception."
+    }
+  ]
+}

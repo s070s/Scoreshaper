@@ -1,0 +1,81 @@
+{
+  "id": "F02",
+  "round": "r5",
+  "checked": [
+    "Loudness marks (ppp to fff) into .gp, MusicXML, MIDI (whole song, one part, selection, hidden tracks left out), PDF/PNG/paper, text tab, audio, batch run on the saved file",
+    "Crescendo and diminuendo into MIDI, play and audio: with tied notes, with legato slides, on drums, in bars that a repeat sign plays again, two lines of the same kind behind each other",
+    "Exact loudness, sound length and early/late start (piano roll, Humanize, Apply swing, ramps) into .gp rounding, MIDI, drag, audio and print",
+    "Exact values on one drum of a beat, on tied notes, on the target of a legato slide, on trills, tremolo picking and ornaments",
+    "Exact values and crescendos in bars marked 'repeat the previous bar' (one-bar and two-bar sign) into MIDI, play, audio",
+    "Apply swing: MIDI delay per note and the swing sign in the .gp, also for a part, New part and selection",
+    "Dead, ghost, palm-muted and let-ring notes into MIDI, MusicXML and text tab",
+    "Ties made by tools into MIDI, selection MIDI, New part, .gp and MusicXML; ties at the edge of a kept bar range",
+    "Slides (shift, legato, in, out) and hammer-ons after deleting, moving, inserting before and undoing the target note, into MIDI, MusicXML and .gp",
+    "Slides and hammer-ons whose other note is not part of the selection: New part (.gp) and Export selection MIDI (selected notes, time selection, all tracks)",
+    "Export selection MIDI with 'Leave out bends': bends, whammy bar, vibrato, pitch curves, slides",
+    "Bends with 2, 3, 4 and more points and whammy moves through alphaTab's Guitar Pro writer, a part export and a MIDI file without hidden tracks",
+    "Texts, lyrics, chord names, chord boxes, finger numbers and barre lines into .gp, MusicXML, text tab and print, also on rests and in a second voice of rests only",
+    "Capo and own tunings into .gp, MusicXML, MIDI and text tab",
+    "Key, tempo and time signature marks, bars added at the end, and a kept bar range in New part, part export and print",
+    "Fermatas into MIDI, play and audio, also with a tempo change inside the note and after the note was moved",
+    "Second voice into MIDI, MusicXML, text tab columns and print",
+    "Hidden and muted tracks into MIDI (with and without 'leave out hidden tracks'), PDF, MusicXML and audio",
+    "Track colours, pitch ranges, parts and bars per line beside the saved file",
+    "Own drum kit into .gp, MIDI and MusicXML",
+    "Keyswitches on the first note, on fast notes with a long lead time, on chords, in a part and in a file without hidden tracks",
+    "Text tab columns for 32nd and 64th notes, grace notes and two voices",
+    "Print path: clefs, short names, staff choice, rests tidied, bar range",
+    "Batch run on the saved file: ScoreBuilder, PartWriter, whole-song MIDI, parts joined for dragging, duplicate search"
+  ],
+  "already_known": [
+    "R1-C01-015", "R1-C02-003", "R1-C03-004", "R1-C04-004", "R1-C04-009", "R1-C06-002", "R1-U03-005", "R1-U04-002", "R1-U07-002", "R1-U07-003",
+    "R2-B01-005", "R2-B02-002", "R2-B02-003", "R2-B04-001", "R3-D01-002", "R3-D15-003", "R3-D15-006", "R3-D15-008", "R3-D18-003", "R3-D18-004",
+    "R3-U03-005", "R3-VU07-001", "R4-E05-002", "R4-E09-002", "R4-E17-001", "R4-E17-006", "R4-E17-007", "R4-U06-002", "R4-U07-002", "R4-VU06-001"
+  ],
+  "not_checked": [
+    "Nothing was run or listened to: every result comes from reading the app's code and the decompiled alphaTab code",
+    "How Guitar Pro itself plays a bar with the repeat sign when only the bar before it has a swing sign",
+    "Drawing details inside alphaTab (where a mark stands on the paper)"
+  ],
+  "findings": [
+    {
+      "id": "R5-F02-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When the other note of a slide or hammer-on is not selected, New part is refused, and Export selection MIDI leaves out a selected note or slides to a note that is not there",
+      "problem": "Select some notes of a song and use New part. If one of them slides or hammers on to a note you did not select, nothing is saved: the message says that the Guitar Pro file would lose the slide (or the hammer-on) in a bar, and gives no hint that the selection is the reason. Export selection MIDI of the same notes writes a file, but the note glides to the pitch of the note that was left out. The other way round is worse: when only the note a legato slide leads to is selected, that note is missing from the MIDI file, and nothing says so.",
+      "proof": "src/GuitarProWizard.Core/Editing/NewPart.cs:119-147 (ClearUnselected) takes the notes that are not selected out of their beats and clears only the ties of the notes that stay; no line touches SlideTarget, SlideOrigin, SlideOutType, IsHammerPullOrigin or HammerPullOrigin, which alphaTab set when src/GuitarProWizard.Core/Editing/NewPart.cs:49 (Build) loaded the copy. Nothing finishes the bars after that: src/GuitarProWizard.Core/Editing/NewPart.cs:85 only runs the commands that delete tracks (SetOrder, no finish) and bars, and those finish only the bar next to a cut (src/GuitarProWizard.Core/Editing/BarCommands.cs:45-65, Settle and Neighbourhood). New part: strings kept as they are, quarters on one string in bar 2 of a three-bar selection, fret 5 with a slide to fret 9, the 9 not selected. src/GuitarProWizard.Core/Editing/Stage2Marks.cs:310 (and :311 for the hammer-on) notes the mark of the 5; the file is read back, alphaTab's Note.Finish finds no next note on the string and takes the mark off; src/GuitarProWizard.Core/Editing/SongSaver.cs:104-107 then returns 'The Guitar Pro file would lose the slide in bar 2, so nothing was saved.' MIDI: src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:64 (Build) uses the same copy and writes it without reading it back. alphaTab's MidiFileGenerator._generateSlide bends to SlideTarget, the note that was taken out, and _getNoteDuration lets a legato slide ring to the end of that note; _generateNote (MidiFileGenerator.cs 1113) starts no note whose SlideOrigin has a legato slide out, so with only the 9 selected the file has no note at that place. No test in tests/GuitarProWizard.Tests/Editing/NewPartTests.cs or tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollMidiExportTests.cs has a slide or a hammer-on. R3-D01-002, R3-D15-003 and R3-D15-008 describe the same leftover links after a delete in the open song. Their repair sits in BarRules.Finish, which New part and the MIDI export never call for the bars that are not next to a cut, so it does not reach this place. R4-E17-001 is about the ties of the same method.",
+      "how_to_see": "Write the frets 5, 7, 9, 7 as quarter notes on one string in the middle bar of three bars, with a legato slide from the 9 to the last 7. Select the three bars without the last 7 of the middle bar and choose New part: it is refused. Then select the three bars without the 9 and use Export selection MIDI: the last 7 of the middle bar is not in the file.",
+      "root_cause": "The copy for a selection takes notes out but keeps the links of the notes that stay to the notes that are gone.",
+      "fix": "Class: links to removed notes. After ClearUnselected and the bar cuts, call BarRules.Finish once for all bars of the part (NewPart.KeepSelectedMusic), together with the link clearing that R3-D01-002 and R3-D15-003 add to BarRules.Finish; a slide or hammer-on whose other note is gone then loses its mark, and a note whose slide start is gone starts by itself. Build it after those two. Tests in NewPartTests: a selection of three bars without the target of a slide, of a legato slide and of a hammer-on in the middle bar is saved and the note has no mark; a target that is selected keeps the mark. Tests in PianoRollMidiExportTests: with only the end of a legato slide selected the file has that note; with only its start selected the pitch wheel stays in the middle and the note has its written length."
+    },
+    {
+      "id": "R5-F02-002",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Swing, humanized timing, exact loudness and crescendos are not heard in the bars marked 'repeat the previous bar'",
+      "problem": "Guitar Pro songs use a percent sign for 'play the bar before again'. When you give the written bar a swing, a humanized feel, exact loudness, exact lengths or a crescendo, the bar itself plays that way, but each bar with the percent sign plays the same notes stiffly, with the old loudness and the old timing. A groove of one written bar and three percent signs swings in the first bar and is straight in the next three. It is the same in Play, in MIDI files and in exported audio.",
+      "proof": "alphaTab's MidiFileGenerator plays the notes of the repeated bar at the marked bar (_getPlaybackBar, MidiFileGenerator.cs 794), but its tick list names the marked bar itself for that stretch of time. src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:77 (FindEvents) changes a note only in the passes where pass.MasterBar is the bar the note is written in, and src/GuitarProWizard.Core/Export/HairpinSwell.cs:84 (Swell) asks the same, so the notes played at the marked bar are never found. src/GuitarProWizard.Core/Export/ScoreWriters.cs:145 and :147 (Draft) are the only calls, used by Play, MIDI files and audio. Worked through: eighth notes in bar 1, percent sign in bar 2, Apply swing at 67 % on both bars. The delay is 480 x 2 x 17 / 100 = 163 ticks (src/GuitarProWizard.Core/Editing/SwingCommand.cs:106, only bar 1 has notes to mark). The off-beats of bar 1 start at 643, 1603, 2563 and 3523; those of bar 2 start at 4320, 5280, 6240 and 7200, exactly on the straight eighths. The same rule is known elsewhere: src/GuitarProWizard.Core/Building/SimileWriter.cs:19 (PlayedBar) is used by src/GuitarProWizard.Core/Music/MusicReader.cs:46. No test of the MIDI writer has a bar with the sign together with exact values or a hairpin. R3-D18-004 is about MusicXML files and text tabs, which leave the marked bars empty; its repair does not touch the MIDI writer.",
+      "how_to_see": "Open a Guitar Pro song with a percent-sign bar, select the bar before it in the piano roll, set the velocity of its notes to 30 and press Play: the written bar is soft, the percent bar is as loud as before.",
+      "root_cause": "The two steps that put exact values and swells into the MIDI look for a note only at its own bar, not at the bars that play it again by a repeat sign.",
+      "fix": "Class: bars marked with the percent sign. Give both classes one shared helper that returns the passes of a bar in a staff: every pass whose bar in that staff has SimileWriter.PlayedBar equal to the note's bar (the bar itself included). Work the list out once per staff, so a long song stays fast. Use it in NotePerformanceMidi.FindEvents and HairpinSwell.Swell. Tests in NotePerformanceTests or ScoreWritersTests: bar 1 with velocity, offset and length, bar 2 with the one-bar sign, and two bars followed by the two-bar sign: the notes of the marked bars have the same loudness, delay and length as the written ones; the same for a crescendo, and inside a repeat."
+    },
+    {
+      "id": "R5-F02-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Export selection MIDI with 'Leave out bends' still writes the pitch glides of slides, and the note a legato slide leads to is missing",
+      "problem": "The choice 'Leave out bends' promises a file with only the notes, for example for a sound that does not follow the pitch wheel in the same way. Bends, vibrato and whammy moves are taken out, but slides stay in as pitch-wheel glides. A sound with a smaller or larger bend range then plays wrong pitches at every slide. The end note of a legato slide is not written as a note at all, because the glide was meant to reach it.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:138-165 (TakeOutBends) clears the bend points, the whammy bar, both vibratos and the exact pitch-wheel points; no line touches SlideInType, SlideOutType, SlideTarget or SlideOrigin. alphaTab's MidiFileGenerator._generateSlide (MidiFileGenerator.cs 1418-1450) makes a glide of a shift or legato slide to the pitch of its target, and of every slide in or out, and writes it as pitch-wheel events. A shift slide from fret 5 to fret 9 is a glide of 4 semitones (value 8 in quarter tones). _generateNote (MidiFileGenerator.cs 1113) writes no note for the target of a legato slide. The guide (docs/manual/guide.md:1859) says 'leaves out bends, whammy bars, vibrato and pitch curves, and writes only the notes'; the window (src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs:33) says 'Writes the notes only, without the bend curves.' tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollMidiExportTests.cs:227 (NotesOnly_WritesNoBendAtAll_ButTheSameNotes) asks that every wheel value is the middle, but its song has a bend, a vibrato and a pitch curve and no slide.",
+      "how_to_see": "Write fret 5 with a legato slide to fret 9 on one string, select both, choose Export selection MIDI with 'Leave out bends' and open the file in a music program: one long note with a pitch-wheel glide instead of two notes.",
+      "root_cause": "The list of things that become pitch-wheel events was written without the slides.",
+      "fix": "Class: complete the list of pitch-wheel sources. In TakeOutBends set SlideInType and SlideOutType to None and clear SlideTarget and SlideOrigin on every note of the copy; the end note of a legato slide then starts by itself. The guide sentence gets the word 'slides'. Test: extend NotesOnly_WritesNoBendAtAll_ButTheSameNotes with a shift slide, a legato slide, a slide in and a slide out: every wheel value is the middle and both notes of the legato slide are in the file with their written lengths."
+    }
+  ]
+}

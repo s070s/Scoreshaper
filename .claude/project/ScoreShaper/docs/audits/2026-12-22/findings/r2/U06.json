@@ -1,0 +1,111 @@
+{
+  "id": "U06",
+  "round": "r2",
+  "checked": [
+    "New song from nothing and Add track: guitar with 6, 7 and 8 strings, bass with 4, 5 and 6 strings, first notes typed on the lowest string",
+    "Typing frets, letters and string numbers on 8 strings (NoteEntry), two-digit frets, end of the song adds a bar",
+    "Details, Track, Tuning, Change: named tuning, one string typed, number of strings at the low and the high end, Hear, Keep the sound, Keep the frets, the question, Apply, Cancel",
+    "Save as my tuning, choosing it again on the same and on another track, in the Tuning window and in the Tuning tool (Save, Load, Rename, Delete)",
+    "Tuning tool (Ctrl+F7): the settings it opens with, the change shown while the dialog is open, the question at OK, Cancel",
+    "Tuning changed in the middle of the work and undone, redone and undone again: notes, chord boxes, capo, written pitch, selection, cursor, fretboard pane",
+    "Notes that no longer fit: a string taken away, a string tuned up, a capo put on, chords, ties, harmonics, trills, dead notes, a bar that is too long",
+    "Change instrument with Keep the sound and its undo",
+    "A song with three tunings: Tuning per track, Copy and Paste between tracks with other strings, Merge tracks as voices, tunings shown above the first line, library filter by tuning, batch New tuning with my own tuning",
+    "Presets that hold an own tuning, and the sentence that sums them up",
+    "Find scale of selection, Highlight the scale, My scales, Fretboard pane clicks and labels, Chord library on another tuning, Tuner strings",
+    "Refret, Transpose, Repeat last tool, Undo and Redo on a solo of notes that were selected one by one",
+    "Pitch range and red notes after a new tuning"
+  ],
+  "already_known": [
+    "R1-C14-001",
+    "R1-C14-011",
+    "R1-C17-018",
+    "R1-C06-010",
+    "R1-U06-001",
+    "R1-U06-005",
+    "R1-U06-006",
+    "R1-U06-008",
+    "R1-U06-010",
+    "R1-C05-001",
+    "R1-U08-003",
+    "R2-B15-001",
+    "R2-B15-009",
+    "R2-B17-002"
+  ],
+  "not_checked": [
+    "Nothing was run: how often the error box of the fretboard pane comes back after a change to fewer strings (R1-C17-018) needs the running app.",
+    "How alphaTab draws the tuning text above the first line for three different tunings was not looked at in a picture."
+  ],
+  "findings": [
+    {
+      "id": "R2-U06-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Redo of a tool changes the notes that are selected now, not the notes the tool changed",
+      "problem": "You select bar 1 and transpose it up 2. You press Ctrl+Z to hear the old version, click a note in bar 5, and press Ctrl+Y to get the change back. Bar 1 stays old and the clicked note in bar 5 is transposed instead. No message says so. If nothing is selected at that moment, Redo says 'Nothing is selected.' and the whole redo list is thrown away, so the change is lost. This is so for nearly all tools that work on a selection: transpose, scale tools, velocity, quantize, slides, bends, half and double time and more.",
+      "proof": "src/GuitarProWizard.Core/Editing/Selection.cs:65 (Items) hands out the selection's own list (line 52), not a copy, and every click, Esc and refresh changes that same list (lines 71, 184, 252, 306). About 70 tool lines give this list to their command, for example src/GuitarProWizard.Core/Editing/TransposeTool.cs:26, src/GuitarProWizard.Core/Editing/DiatonicTransposeTool.cs:35, src/GuitarProWizard.Core/Editing/SetVelocityTool.cs:17, src/GuitarProWizard.Core/Editing/QuantizeTool.cs:29, src/GuitarProWizard.Core/Editing/HalfDoubleTool.cs:17. The commands keep it as it is (src/GuitarProWizard.Core/Editing/RemapCommands.cs:17 and src/GuitarProWizard.Core/Editing/VelocityCommands.cs:44 have no copy) and read it again in every Apply (src/GuitarProWizard.Core/Editing/RemapCommands.cs:47, src/GuitarProWizard.Core/Editing/VelocityCommands.cs:58). Redo is a new Apply of the same command: src/GuitarProWizard.Core/Editing/EditHistory.cs:198. A refusal there clears the redo list: src/GuitarProWizard.Core/Editing/EditHistory.cs:204. It also goes wrong without a click: after the tool, Selection.Refresh (src/GuitarProWizard.Core/Editing/EditorScreen.cs:718) takes single notes that went to another string out of that list, so Redo changes only the rest. Nothing guards it: undo and redo do not put the selection back (src/GuitarProWizard.Core/Editing/EditorScreen.cs:796). One command knows the trap and makes its own copy: src/GuitarProWizard.Core/Editing/RefretCommand.cs:16-17. The toolbar and the keys give copies (src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:255). The redo sweep in tests/GuitarProWizard.Tests/Editing/UndoTests.cs:411 never changes the selection between undo and redo.",
+      "how_to_see": "Select bar 1 on a guitar track, Tools, Transpose, 2 semitones, OK. Ctrl+Z. Click a note in bar 5. Ctrl+Y: the note in bar 5 goes up, bar 1 does not. Do the same with Esc in place of the click: 'Nothing is selected.' and Redo is grey.",
+      "root_cause": "Selection.Items is a live list, and commands that must be repeatable keep it.",
+      "fix": "One place: let Selection.Items give a list that never changes afterwards. Keep the items in an immutable list, or make a new list at each change in Selection (Clear, Add, Remove, Restore, Combine, Refresh, SelectWholeBeats) and never change the old one; then all commands are right without a change, and the copy in RefretCommand can go. Tests: in UndoTests run every tool command that takes a selection through EditorScreen, undo, select another note, redo, and compare the saved content with the first run; the same with an empty selection; and a Transpose of single notes that go to another string.",
+      "open_task": null
+    },
+    {
+      "id": "R2-U06-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Notes selected one by one drop out of the selection when a tool or a new tuning puts them on another string",
+      "problem": "You draw a box around the notes of a solo and move them down 2. The notes that had to go to another string are no longer selected afterwards. When you go on with Repeat last tool, Palm mute or a second move, only the other notes change and the melody is torn apart, without a message. After Refret, where every note changes its string, nothing or hardly anything is still selected. After a new tuning with Keep the sound, another note of the same chord can be selected in place of yours. Undo brings the notes back but not the selection.",
+      "proof": "On a track with strings a selected note is remembered by its string number only: src/GuitarProWizard.Core/Editing/Selection.cs:348-349 (NoteKey). After each edit src/GuitarProWizard.Core/Editing/EditorScreen.cs:718 calls Selection.Refresh, which removes every item that has no note on that string any more (src/GuitarProWizard.Core/Editing/Selection.cs:303-306), and keeps an item when another note now stands on it. The commands that move notes to other strings do not tell the selection: src/GuitarProWizard.Core/Editing/PitchCommands.cs:534 (MovePlanner.PlanBeat, a free string when the fret does not fit) with src/GuitarProWizard.Core/Editing/TransposeTool.cs:26, src/GuitarProWizard.Core/Editing/RefretTool.cs:32, and src/GuitarProWizard.Core/Editing/TuningCommands.cs:71 (Keep the sound). The only code that finds selected notes again by the note itself runs when bars were added or taken out, and only with the piano roll open: src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:146-149 and :556-566. That this is not meant shows in src/GuitarProWizard.Core/Editing/RefretCommand.cs:16 ('The selection follows the notes to their new strings') and in the roll's own tools, which select the moved notes again (src/GuitarProWizard.Core/Editing/RollNoteTools.cs:222-226). Example: G string fret 1 down 2 needs fret -1, so the note goes to the D string fret 4 and its item is dropped. Whole beats and bars (no NoteKey) are not affected. tests/GuitarProWizard.Tests/Editing/TrackToolsRefretTests.cs:42 checks pitches and places, never the selection.",
+      "how_to_see": "Type a line with notes on low frets of several strings, hold Ctrl and draw a box around it. Tools, Transpose, -2 semitones, OK: some notes lose their mark. Ctrl+6 (Repeat last tool): only the notes that are still marked move.",
+      "root_cause": "A selected note is known by its string, and nothing carries the selection along when an edit changes the string.",
+      "fix": "In EditorScreen (Apply, Undo, Redo) remember before the change which Note objects are selected and after it write their new position and string into the selection, as KeptSelection in RollSync already does; use it always, not only for bar changes. An undo puts new copies into the song until R1-C05-001 is fixed, so keep the selection of before each step with the step and put it back on undo. Tests: box selection, Transpose -2 over a string change, then Repeat last tool moves the same notes again; Refret keeps all notes selected; Keep the sound with a seventh low string keeps the same notes selected; undo gives the first selection back.",
+      "open_task": null
+    },
+    {
+      "id": "R2-U06-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "One muted (dead) note on an open string stops a new tuning or a capo with Keep the sound",
+      "problem": "A riff in Drop D has muted hits on the open low string, written as x. You choose Standard and Keep the sound, and all real notes fit. Still nothing is changed, and the message is 'A note in bar 3 would not sound right, so nothing was changed.' A muted hit has no pitch, so nothing can sound wrong. The question 'Keep the frets instead?' does not come either. The same happens from Eb standard to standard, when a capo is put on, and in Change instrument. New tuning in the batch does the same song without trouble.",
+      "proof": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs:354-357 keeps a dead note on its string and pulls its fret to 0 when the string is tuned higher ('A dead note has no pitch'). src/GuitarProWizard.Core/Editing/TuningCommands.cs:65 then notes RealValue for every note, dead ones too, and src/GuitarProWizard.Core/Editing/TuningCommands.cs:75-79 refuses when one differs. Worked through: open low string in Drop D is 38, dead note on fret 0; in standard the string is 40, the wanted fret is -2, it becomes 0, the value is 40 and not 38, so the change is refused. IsQuestion is set only at src/GuitarProWizard.Core/Editing/TuningCommands.cs:61, so src/GuitarProWizard.Core/Editing/TuningWindowState.cs:165 gives the refusal back without the question. The question itself does leave dead notes out (src/GuitarProWizard.Core/Editing/TuningCommands.cs:175), and so does the batch check (src/GuitarProWizard.Core/Pitch/PitchVerifier.cs:199). Also used by src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:70. tests/GuitarProWizard.Tests/Editing/TuningCommandTests.cs has no song with a dead note.",
+      "how_to_see": "Guitar track in Drop D with a dead note on the open low string and other notes from fret 2 up. Details, Track, Tuning, Change, Standard, Keep the sound, Apply: refused.",
+      "root_cause": "The last check of SetTuningCommand compares the pitch of notes that have none.",
+      "fix": "In SetTuningCommand.Apply leave notes with IsDead out of soundBefore, as PitchVerifier does. Tests in TuningCommandTests: Drop D to standard, Eb standard to standard and capo 2 with Keep the sound, each with a dead note on an open string, succeed, the other notes keep their pitch, the dead note stays on its string, and undo gives the same file back.",
+      "open_task": null
+    },
+    {
+      "id": "R2-U06-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "One bar that is too long anywhere in the track blocks a new tuning, a capo and Change instrument",
+      "problem": "Opened songs sometimes have a bar with a little too much music in it. Such a song can be opened and played, but a new tuning or a capo on that track is refused with 'Bar 47 is full: shorten a note first.' A tuning does not change the length of anything, and the bar was like that before. The words do not say what a tuning has to do with a full bar.",
+      "proof": "src/GuitarProWizard.Core/Editing/TuningCommands.cs:67 takes all beats of the track and src/GuitarProWizard.Core/Editing/TuningCommands.cs:82 ends in src/GuitarProWizard.Core/Editing/BarRules.cs:139 (FinishAndCheck), which runs src/GuitarProWizard.Core/Editing/BarRules.cs:213 (CheckLength) on every bar with notes and does not ask whether the bar was too long before. src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:70 goes the same way. For opened songs the app wants only a report (src/GuitarProWizard.Core/Editing/BarRules.cs:184, 'reports only'). R2-B03-001 repairs only the wrong count of grace notes and R2-B15-009 only the check of old high frets; a bar that is really too long still blocks the whole track.",
+      "how_to_see": "Open a Guitar Pro file with five quarters in one 4/4 bar. Details, Track, Capo, fret 2, or a new tuning: refused with the bar's number.",
+      "root_cause": "The shared last check looks at bar lengths also for commands that cannot change a length.",
+      "fix": "In SetTuningCommand check only the notes: split the note part of BarRules.Check into its own method and use it after BarRules.Finish. Test: a song with one bar that is too long takes a new tuning, a capo and Change instrument; a fret above the highest fret is still refused; the length problem is still in the Song check.",
+      "open_task": null
+    },
+    {
+      "id": "R2-U06-005",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Tuning window never shows the name of your own tuning: the list goes blank after you choose or save it",
+      "problem": "You choose 'My low riff' in the list of tunings. The strings change, but the list is empty again at once, as if the choice had failed. After Save as my tuning it is the same: the list stays empty, the typed name stays in its box, and no word says that it was saved. The line under the strings shows only the note letters. With three own tunings in one song you cannot see which one is chosen.",
+      "proof": "src/GuitarProWizard.App/TuningWindow.xaml.cs:131-137 (OnNamedChanged) takes the strings and calls ShowTuning, and src/GuitarProWizard.App/TuningWindow.xaml.cs:106 selects the line only when the list holds state.TuningName. src/GuitarProWizard.Core/Editing/TuningWindowState.cs:41 makes that name with Tunings.NameOf, which knows the built-in tunings only and else gives the note letters (src/GuitarProWizard.Core/Pitch/Tunings.cs:90). The saved names are in the list (src/GuitarProWizard.Core/Editing/TuningWindowState.cs:44) but never match. After saving, src/GuitarProWizard.App/TuningWindow.xaml.cs:148-154 clears the error line and calls the same method. tests/GuitarProWizard.Tests/Editing/TuningWindowStateTests.cs:73 checks only that the saved name is in the list.",
+      "how_to_see": "Details, Track, Tuning, Change. Set the lowest string to C2 and the next to F2, type a name, Save as my tuning: the list at the top is empty. Choose the name in the list: it is empty again.",
+      "root_cause": "The list line is found by the built-in name of the strings, not by the strings themselves.",
+      "fix": "Add to TuningWindowState a property with the name in the list that has exactly these strings: the built-in one first, else the saved one, else none; ShowTuning selects that. Selecting the saved name after Save also shows that it was kept. Test: after SaveAs and after ChooseNamed the property gives the saved name, after a string is changed it gives none, for Drop D it gives 'Drop D'.",
+      "open_task": null
+    }
+  ]
+}

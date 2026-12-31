@@ -1,0 +1,67 @@
+{
+  "id": "M14",
+  "round": "r11",
+  "checked": [
+    "A table of 41 rows (the fields of Score, its style and its display rules, Track, PlaybackInfo and Staff in alphaTab 1.8.4, and the app's own data beside a song: pitch ranges, colours, parts, backing audio, keyswitch maps, bars per line choice) and the 34 columns of M11 to M13.",
+    "alphaTab side: Gp3To5Importer (track part), GpifParser and GpifWriter (score, tracks, sounds, chords), BinaryStylesheet, MusicXmlImporter (header, credits, parts), ScoreLayout and TuningGlyph (what stands above the first line).",
+    "App side: ScoreReader, ScoreBuilder and TrackCopier, PartWriter, SongProcessor.WholeSong, SongParts, NewPart, DuplicateTrackCommand, TrackCommands, TuningCommands, WrittenPitchCommand, StaffNamesTool, BarsPerLineTool, BarNumberTool, TitleFrame, SongInformationTool, TrackMixer, SongCompare, EditorSidePanel, SpokenCursor, EditorPage, SheetRenderer, SheetWriter, SongSaver, EditorScreen, TrackRanges, TrackColours, PartStore, BackingAudioStore, KeyswitchMap and its commands, KitStore, MusicXmlWriter and MusicXmlPart (part list and staff details), TextTabWriter (header).",
+    "Real songs: the 879 readable .gp3, .gp4 and .gp5 files for the 'show the tuning' bit of each track; the 201 .gp files for bars per line and title lines; the 1,162 songs of the shared reader for solo (5 songs), mute (9), hidden tracks (71), two staves (15), sound banks (5) and song texts.",
+    "Looked odd but not reported: a track keeps its sound bank when its sound is changed (4 of 1,162 songs have a bank on a pitched track, and the shipped sounds mostly fall back to the same sound); a track's keyswitch map is not kept with the song (a save drops the keyswitches of the notes as well, and guide.md:1191 says so)."
+  ],
+  "already_known": [
+    "R1-C04-004 (MusicXML holds only the title of the song information; the other marks it loses)",
+    "R7-U04-004, R6-U05-004, R10-VL09-001 (what else MusicXML loses of a track)",
+    "R3-D02-001, R2-U05-001, R3-U05-002 (chord lists when tracks are merged or staves change)",
+    "R3-VD12-001, R3-D12-005 (number of staff lines)",
+    "R1-C06-004, R1-C06-006, R3-D01-008, R9-VK03-001 (what Duplicate track forgets)",
+    "R7-H04-004, R11-M13-005, R7-H03-002, R7-H03-001 (clef and sound of a new or merged track)",
+    "R7-H03-005, R9-K04-001, R9-K14-002, R5-U05-001 (short names)",
+    "R7-H04-005 (hidden tracks), R1-U04-006 (mute and solo of a file)",
+    "R6-G01-002, R3-U05-001, R4-U07-001, R7-H13-005 (shared playback values, channels, several sounds)",
+    "R1-U04-001, R1-U04-005 (backing track inside a Guitar Pro file)",
+    "R2-B01-004, R5-U05-003, R9-VK18-001, R5-U06-003 (transposition, written pitch, capo view)",
+    "R10-VL19-001 (names of the printed tunings)",
+    "R1-C03-011, R10-VL02-001, R10-L11-004 (tracks with two staves in tab and MusicXML)",
+    "R2-U03-002, R3-D15-004 (3 and 4 bars per line in the Editor), R11-M13-004 (bar numbers)",
+    "R1-C09-005, R1-C09-014, R1-C09-015, R3-U02-001, R2-U10-001, R9-K10-013, R3-D17-001, R2-B01-005 (the app's own data beside a song)",
+    "R7-VH03-002, R7-U04-002 (templates), R1-U03-005, R1-U03-003 (staves and chord boxes in print and on the page), R7-H08-005 (the 'Tabbed by' line)",
+    "R4-U04-001, R5-F11-002, R1-C13-001, R2-B11-004 (shown tracks and cursor after tracks move), R2-B02-004, R8-U09-002, R9-VK20-001 (parts and drum kit after an undone merge)"
+  ],
+  "not_checked": [
+    "Nothing was drawn or opened in the app; the page and the prints were followed through the code of the app and of alphaTab only.",
+    "How Guitar Pro 5 itself uses the bit for the tuning was not tried. That .gp3 and .gp4 files do not use it is concluded from the count: 295 of 297 such songs have it on no track.",
+    "The guitar tuning names of alphaTab and the drum lists of real songs were not compared one by one; R10-VL19-001 and earlier rounds did that.",
+    "The commands behind the drum kit window, the chord windows and Double staff were only searched for the fields of this table, not read again in full, because earlier rounds have findings there.",
+    "Some cells of the table name the file and not the line, where the place was found by a search only."
+  ],
+  "findings": [
+    {
+      "id": "R11-M14-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In more than half of the older Guitar Pro songs 'Tunings: Show' shows nothing on the page, while the print of the same song has the tuning",
+      "problem": "The Track names window (View menu) lets you choose whether the tuning stands above the first line. In songs from .gp3, .gp4 and many .gp5 files the window says Show, but there is no tuning on the page, and choosing Hide and Show again changes nothing. The same song printed, exported as PDF or run in a batch does show the tuning, and after saving it as a Guitar Pro file and opening that file the tuning is suddenly on the page too. In other .gp5 songs only some tracks show their tuning; when you move, delete or duplicate a track there, the wrong track can lose or gain it. A player who opens a song in Drop D gets no hint on the page that the strings must be retuned. In the input folder no track shows its tuning in 477 of 879 older songs (110 of 112 .gp3, all 185 .gp4, 182 of 582 .gp5), and only some tracks do in 100 more.",
+      "proof": "alphaTab's reader of the older files writes a yes or no for every track into Stylesheet.PerTrackDisplayTuning, from bit 0x80 of the first byte of the track, whatever the version of the file (AlphaTab.Importer/Gp3To5Importer.cs:420-424). ScoreLayout.cs:282 (AlphaTab.Rendering.Layout) leaves a track out when its entry is false, before it asks for the choice of the whole song at :293. The app sets, reads and compares only the choice of the whole song: src/GuitarProWizard.Core/Editing/StaffNamesTool.cs:31, 54 and 134. A search over src finds no place that reads or clears PerTrackDisplayTuning, and the repairs after loading are only DrumKitFixer, BendSimplifier and ConcertKeyFixer (src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112). GlobalDisplayTuning is true by default (AlphaTab.Model/RenderStylesheet.cs:30) and the old reader never changes it, so the window opens on Show. Values: a .gp4 song with one guitar in D A D G B E has the entry 0 = false; the list of tunings stays empty and nothing is drawn for GlobalDisplayTuning true and false alike. A Guitar Pro save writes only the choice of the whole song (AlphaTab.Importer/BinaryStylesheet.cs:505), as the comment in StaffNamesTool.cs:20 says. Every print from the Editor goes through such bytes (src/GuitarProWizard.Core/Editing/SongParts.cs:179 and 194), and so does every sheet of a run (src/GuitarProWizard.Core/Batch/PartWriter.cs:161 and 238), so the entry is gone there and the tuning is drawn. The map is keyed by Track.Index, the place in the list, and TrackLayout.SetOrder (src/GuitarProWizard.Core/Editing/TrackCommands.cs:51-56) gives tracks new places without touching the map. docs/manual/guide.md:679 promises that the window decides it. The test Stage3StaffNamesTests.Tunings_AreHiddenAndShownAgain_InTheEditor_AndSurviveASave uses a song made in the test, which has no such entries.",
+      "how_to_see": "Open any .gp4 song with a guitar tuned down. Nothing stands above the first line. Choose View, Track names…: Tunings says Show. Choose Hide, then Show: the page stays the same. Choose File, Print: the tuning stands above the music.",
+      "root_cause": "The older files bring in a choice for each track that is stronger than the choice of the song; the app has only the choice of the song and never clears the other one.",
+      "fix": "Add one small repair in ScoreReader.Import beside the other three (for example TuningDisplayFixer.Fix): set Stylesheet.PerTrackDisplayTuning to null, so the choice of the whole song is the only rule on the page, in print and after a save. When the song is a .gp5 and no track with strings has its entry on, set GlobalDisplayTuning to false, so the author's choice stays and the window truthfully says Hide. In .gp3 and .gp4 the bit means nothing, so the tuning is shown. The same step can clear PerTrackChordDiagramsOnTop, which comes in the same way. Tests: a .gp4 song shows its tuning, Hide takes it away and Show brings it back; a .gp5 song with the bit on no track opens on Hide and prints without the tuning; one with the bit on some tracks shows all; the page looks the same after a save and after moving a track.",
+      "open_task": null
+    },
+    {
+      "id": "R11-M14-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Guitar Pro files made by a run forget the song's bars per line and its choice of title lines",
+      "problem": "Set a song to 6 bars per line in the Editor, save it, and run it with 'Whole songs as Guitar Pro files' or cut it into parts. The new files are back on Auto, although the guide says a Guitar Pro file keeps the number. The look of the title lines goes too: a song whose maker had hidden the composer line, or had written it in another form, gets the standard lines in every new file. Track names, tunings and hidden dynamics are kept, so the page of the new file is only partly the one of the song. No notice says so.",
+      "proof": "Every part and every whole song of a run is built by ScoreBuilder.Build (src/GuitarProWizard.Core/Batch/PartWriter.cs:59 and 120, src/GuitarProWizard.Core/Building/RepeatWriter.cs:32). Its CopySongInfo (src/GuitarProWizard.Core/Building/ScoreBuilder.cs:65-78) copies ten texts and the Stylesheet, but not Score.DefaultSystemsLayout, Score.SystemsLayout and Score.Style; TrackCopier.CreateEmptyCopy (:84-106) leaves out the two layout fields of the track. The new Score starts with 3 (AlphaTab.Model/Score.cs:109), and GpifWriter.cs:899-900 and 994-995 (AlphaTab.Exporter) write that 3. BarsPerLineChoice.Of (src/GuitarProWizard.Core/Editing/BarsPerLineTool.cs:69-74) reads 3 as Auto. So 6 goes in and Auto comes out; docs/manual/guide.md:678 says 'A Guitar Pro file keeps the number'. The title lines are read from Score.Style (src/GuitarProWizard.Core/Editing/TitleFrame.cs:99-100) and written from it (AlphaTab.Importer/BinaryStylesheet.cs:569-600); without it the standard lines are used. In the input folder 5 of 201 .gp songs have title, words or music lines of their own wording, and none hides a line that has a text, so the title lines matter less often than the bars per line. R7-H08-005 mentions the missing style only as the reason why its own problem does not show in runs.",
+      "how_to_see": "Open a song, choose View, Bars per line…, 6, and save it as a Guitar Pro file. Run it with 'Whole songs as Guitar Pro files'. Open the new file and choose View, Bars per line…: it says Auto.",
+      "root_cause": "The song information of a new part is a hand-written list of fields, and the two fields for bars per line and title lines are not in it.",
+      "fix": "In ScoreBuilder.CopySongInfo also copy DefaultSystemsLayout, SystemsLayout and Style, and in TrackCopier.CreateEmptyCopy the two layout fields of the track. Build it after R2-U03-002 and R3-D15-004, which decide how a chosen number is told from the 4 of every Guitar Pro 7 and 8 song, and copy the mark of that repair as well. Build it after or with R7-H08-005, so that the 'Tabbed by' line does not come into the sheets of runs. Tests: a song with 6 bars per line and a hidden composer line keeps both through a whole song run and in a part; the PDF sheets of a run stay the same as before.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "U06",
+  "round": "r4",
+  "verdicts": {
+    "R4-U06-001": {
+      "verdict": "changed",
+      "fix": "Add SemiHarmonic and FeedbackHarmonic to RollMark, to AnyHarmonic and Any (its bit count grows by two), to HarmonicMarkOf, to the letters (SH and FH) and to the names of 'Show technique only'. Build it together with R2-B18-003 or after it: with today's way of taking a harmonic off, a semi harmonic on fret 12 would end as a plain note on fret 24, and one above fret 12 would be refused, because RollMarkCommand.HarmonicPlaceOf puts the note where the harmonic sounded. With the shared 'keep the fret' method of R2-B18-003 taking off works for all six kinds. Add the two letters to the sentence of the guide about the small letters. Tests: for every value of HarmonicType except None the roll's mark is not None, and No harmonic takes it off and leaves the fret.",
+      "why": "True: RollMarks.cs:169-176 has no case for Semi and Feedback, so RollMarkCommand.Plan (RollMarkCommand.cs:76) says Already and NoteEffectCommand.cs:86 refuses with 'The selected notes have no harmonic.'. HarmonicTool.cs:19-20 sets both kinds (planned in E2-0093), and guide.md:1930 says No harmonic makes the notes plain. Low: Harmonic… with None is a way out. The fix's 'RollMarkCommand needs nothing else' is wrong as long as R2-B18-003 is open. Not the same as R1-C07-010 or R2-B18-003, whose fixes would never be reached for these kinds."
+    },
+    "R4-U06-002": {
+      "verdict": "changed",
+      "problem": "You take the bass line from a guitar tab and turn the copy into a bass with Change instrument. Sound, strings and tuning become those of a bass, but the notes above the tab stay in the treble clef, so low notes hang on many extra lines. The PDF of the same track shows a bass clef, so paper and screen differ. The other way round it is worse: a bass turned into a guitar keeps the bass clef on the screen, in the saved file and on paper, which no guitarist reads. A new bass track, and an empty track that gets a bass sound, do get the bass clef. Pitches and tab are right, and Track clef… in the Bar menu repairs it by hand.",
+      "fix": "In ChangeInstrumentCommand, when the old and the new instrument have different usual clefs (bass F4, the others G2), change the bars of the staff that have the old usual clef to the new one and take their octave sign off (Bar.ClefOttava to Regular: a guitar in 'Treble 8vb' would else become a bass clef with an 8). Leave bars with any other clef alone. Remember the old clefs and octave signs for Undo, and report every bar whose clef changed in ChangedBars, so the staff is drawn again also where no note moved. Do it together with the written octave of R3-D14-007 so that all of this stands in one place. One sentence in the guide. Tests: guitar to bass gives F4 in every bar, also from treble 8vb; bass to guitar gives G2; a bar with a tenor clef keeps it; Undo brings the old clefs and octave signs back.",
+      "why": "True: ChangeInstrumentCommand.cs:44-88 sets program, strings, octave and first sounds and never a clef; TrackCommands.cs:157 and :384 give new and empty bass tracks F4; SheetRenderer.cs:286-299 changes only G2 bass tracks, so a guitar with F4 is printed so. The saved Guitar Pro file gets the clef of the bar as it is. No decision keeps the clef: E3-0117 says guitar treble and bass bass clef, E3-0216 and E3-0253 speak only of strings, tuning and pitch. 'Every other way to a bass track gives a bass clef' is not true (a changed sound on a track with notes, and a MIDI file, do not), so the text is corrected; the fix lacked the octave sign and the redraw. Low stays."
+    },
+    "R4-U06-003": {
+      "verdict": "changed",
+      "fix": "In SongCheck.HammerOns leave a note out when its HammerPullDestination is in the next beat, is on another string and is a left-hand tap. All other rules stay. The guide (docs/manual/guide.md:305) lists 'the next note is on another string' as a fault: add that a note tapped with the left hand on another string is fine. Test in SongCheckTests: a hammer-on to a left-hand tap on the neighbour string gives no line; the same without the tap mark still gives one (in alphaTex the tap mark of a note is set by code or by its own note property).",
+      "why": "True in the code: for a hammer-on on string 5 and a left-hand tap on string 4 in the next beat, alphaTab's Note.FindHammerPullDestination finds the tapped note, so IsHammerPullOrigin stays and the slur is drawn and saved, while SongCheck.cs:179 looks only at the same string and lists it. The guide sentence and the test at SongCheckTests.cs:192 state the simple rule for plain notes; neither speaks of taps, so this is a gap and not a decision, but the guide must change with the fix. Confidence stays likely, because no real song with this mark was seen. R1-C09-008 is only the string number in the same sentence."
+    }
+  },
+  "extra": [
+    {
+      "id": "R4-VU06-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Bass and drum tracks of a MIDI file or a text tab stand in the treble clef in the Editor and in the saved Guitar Pro file, but not on paper",
+      "problem": "When you open a MIDI file, or a text tab of a bass, the bass staff has a treble clef, so its low notes hang on many extra lines. The drum track of a MIDI file gets a treble clef instead of the drum clef. A Guitar Pro file made from it has the same clefs, also in other programs. Print and PDF show the right clefs, because the printing code corrects them, so screen and paper differ. Bass and drum tracks made in the app have the right clefs.",
+      "proof": "src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:73-77 (AppendTrack) and src/GuitarProWizard.Core/Loading/TextTabReader.cs:367-368 write the instrument and the tuning, and no clef. alphaTab gives a bass sound the bass clef only when the text names no tuning (AlphaTexImporter._detectTuningForStaff stops at StaffHasExplicitTuning), and a drum staff none at all (ApplyPercussionStaff), so every bar keeps the start value G2 of Bar.Clef. Nothing sets it afterwards: src/GuitarProWizard.Core/Midi/MidiImporter.cs:14-22 (ToScore). The app knows it: src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:281-299 (UseBassClefForBass) and src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:312-318 (UseNeutralClefForDrums) say 'Songs from MIDI or alphaTex give a bass track the treble clef ... Only the drawing changes' and repair only the copy that is printed. That code is older than the Editor. alphaTab's Guitar Pro writer saves the clef of each bar as it is. New tracks get F4 and the neutral clef: src/GuitarProWizard.Core/Editing/TrackCommands.cs:155-160 (NewBar). R4-U06-002 is about Change instrument only.",
+      "how_to_see": "Open a MIDI file with a bass and a drum track in the Editor and show notes and tab: both staves begin with a treble clef. Print preview or the PDF shows a bass clef and a drum clef.",
+      "root_cause": "The readers that build a song from text do not say which clef a track needs; only the printing code makes up for it.",
+      "fix": "Write the clef in the text of both readers, after the tuning: '\\clef bass' for a bass track and '\\clef neutral' for a drum track (alphaTab hands the clef of a bar on to the next bars). Leave the two repairs in SheetRenderer, Guitar Pro files of older runs still need them. Tests: a MIDI file with bass and drums gives F4 and Neutral in every bar and G2 for the guitar, the written pitch of the bass stays an octave up, and the clefs are the same after a Guitar Pro save; a text tab of four lines gives F4.",
+      "open_task": null
+    }
+  ]
+}

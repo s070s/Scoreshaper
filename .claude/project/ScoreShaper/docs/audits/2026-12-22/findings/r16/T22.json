@@ -1,0 +1,50 @@
+{
+  "id": "T22",
+  "round": "r16",
+  "checked": [
+    "Read from the first line to the last: ScoreReader.cs, MainWindow.xaml, BatchProcessor.cs, EditorScreen.cs, SettingsPage.xaml, TextTabReader.cs, EditorSongs.cs, ReadFailures.cs, SheetRenderer.cs, ResultRow.cs, EditorSidePanel.cs, KitMapWindow.xaml with its code and state, ByRepeatsSplit.cs",
+    "Read with them, because they set or use the same values: KitMap.cs, KitStore.cs, DrumKit.cs, SheetWriter.cs, WrittenKeySignature.cs, StaffNamesTool.cs, TrackCommands.cs, TemplateStore.cs, SplitBoundaries.cs, SplitRules.cs, Splitter.cs, RepeatBlockFinder.cs, DuplicateRemover.cs, RepeatScanner.cs, SongPlanner.cs, SheetSettings and SheetRules in WizardSettings.cs, ResultSentences.cs, BuiltInPresets.cs, the called parts of EditorViewModel, TempoFixer, BendSimplifier, NestingGuard, FileSignatures",
+    "Counted over the 1,162 songs of the input folder with a small script (t22-repeats.mjs): how often leaving out repeated bars takes away a whole block between repeat signs that stands between two other stretches"
+  ],
+  "already_known": [
+    "R1-C01-013",
+    "R1-C01-017",
+    "R1-C06-003",
+    "R1-C09-011",
+    "R1-C09-012",
+    "R1-C18-020",
+    "R1-U03-008",
+    "R2-B04-004",
+    "R3-D01-011",
+    "R3-D06-001",
+    "R3-D18-002",
+    "R5-U05-001",
+    "R5-U06-001",
+    "R10-VL11-001",
+    "R11-M09-002",
+    "R13-P12-001",
+    "R13-U01-001",
+    "R14-Q03-003",
+    "R14-Q06-003"
+  ],
+  "not_checked": [
+    "Nothing was run: no app, no PDF, no command line. The look of MainWindow.xaml and SettingsPage.xaml on the screen (sizes, wrapping, colours) was judged from the text of the files only.",
+    "MainWindow.xaml.cs and the view models behind All settings were read only where a line of the 13 files needed it."
+  ],
+  "findings": [
+    {
+      "id": "R16-T22-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "By repeats: when a block between repeat signs is left out as a repeat, the music before it and the music after it are joined into one part",
+      "problem": "The choice 'By repeats' on the Split page promises: 'Each section between repeat signs is a part.' When Remove is on 'Repeated bars' or 'Both', a repeated chorus that comes a second time is left out before the song is cut. That is right, but the cut that belongs there is lost with it: the music before the chorus and the music after the chorus become one part, for example a bridge that jumps straight into a solo. The person practises a change that does not exist in the song, and gets one part fewer than the signs ask for. No note says so; only the bar numbers of the part show the hole. 'Both' is what a new install and the first preset have, so choosing only 'By repeats' in All settings is enough. The ready preset 'Practice parts between repeat signs' does not have the problem, because it leaves nothing out. In the input folder it happens at 65 places in 53 of the 296 songs with closed repeat signs, counting only places where both stretches are at least 4 bars long.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongPlanner.cs (Plan): with the modes InWholeSong and Both, DuplicateRemover.RemoveRepeats runs first and Splitter.Split gets only the bars that stay. src/GuitarProWizard.Core/Duplicates/RepeatScanner.cs:115 (CanBeRemoved): a block between repeat signs goes as a whole, so nothing of it stays in the list. src/GuitarProWizard.Core/Splitting/SplitBoundaries.cs:78 (BuildIndex) gives every bar outside a block the same number, Outside = -1 (line 8), and src/GuitarProWizard.Core/Splitting/SplitBoundaries.cs:25-26 (StartsRepeatBoundary) only compares the numbers of the two neighbours: -1 and -1 are the same, so there is no boundary. src/GuitarProWizard.Core/Splitting/ByRepeatsSplit.cs:12-18 (FindParts) therefore makes no cut there. src/GuitarProWizard.Core/Splitting/SplitRules.cs:314 (CutPriority) asks the same question when a long part is cut, so the seam is not preferred there either. Worked through for 'Angra - Temple Of Hate.gp' (188 bars): the block of bars 89-92 has the same music as earlier bars and is left out; the list goes on from bar 88 to bar 93, both outside every block, so both numbers are -1 and bars 88 and 93 stand side by side in one part. With Remove off the list is 88, 89 ... 92, 93, and there is a cut before 89 and before 93. By sections does not have the fault, because each stretch has its own number (src/GuitarProWizard.Core/Splitting/SplitBoundaries.cs:21-22, StartsSection). Default Both: src/GuitarProWizard.Core/Settings/WizardSettings.cs:193 (DuplicateSettings.Mode). The ready preset switches it off: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:327-331 (SetMethodOnly). The promise: src/GuitarProWizard.App/SettingsPage.xaml:254 and src/GuitarProWizard.Core/Settings/ResultSentences.cs:46. The test ByRepeats_EachBlockAndEachGapIsAPart (tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs:69) uses all bars, never a list with a left-out block. The count is from a port of the block finder and the repeat search to the song files (all tracks, same pitch and rhythm, 2 to 16 bars, first copy kept). R14-Q20-003 (a song that is one block) and R11-M06-002 (long second endings) are other faults of the same method; their repairs do not change this one.",
+      "how_to_see": "Choose the first preset, open All settings, Split, and choose 'By repeats' (the page Repeats stays on 'Both'). Press Preview with 'Angra - Temple Of Hate.gp' and look at the part that holds bar 88: it goes on with bar 93. Set Remove to 'Off' and Preview again: now a part ends with bar 88, the block 89-92 is a part of its own, and a new part starts at bar 93.",
+      "root_cause": "All bars outside the repeat signs share one number, so two different stretches look like one as soon as the block between them is gone.",
+      "fix": "In SplitBoundaries.StartsRepeatBoundary also answer yes when both bars are outside every block and a whole block lies between them (its StartBar is after previousBar and its EndBar is before bar). Nothing changes for a list without holes, because then no block can lie between two neighbours. ByRepeatsSplit and SplitRules.CutPriority get it without a change of their own; the rule for the shortest part goes on joining stretches that are too short. Tests in SplitMethodTests: 14 bars with a block at bars 5-8 (index 4 to 7) and the kept bars 0-3 and 8-13 give two parts of 4 and 6 bars; the same with two neighbouring blocks left out; a hole without a block in it (bars 2-3 of a stretch left out) makes no cut. One test through SongPlanner with mode Both: intro, a repeated block, a bridge of 4 bars, the same repeated block, a solo of 4 bars gives four parts, bridge and solo apart.",
+      "open_task": null
+    }
+  ]
+}

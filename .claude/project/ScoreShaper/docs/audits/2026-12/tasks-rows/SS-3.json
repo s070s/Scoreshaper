@@ -1,0 +1,708 @@
+[
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-BENCH",
+  "title": "Accuracy benchmark: harness, label format and one table",
+  "objective": "Add the repeatable accuracy benchmark (Phase 1 frame): labelled cases per detector, one command that prints one accuracy table, baseline saved in docs/accuracy-baseline.md.",
+  "ac": [
+   {
+    "description": "The benchmark runs with one command and prints a table with a row per detector (empty rows allowed until each detector is labelled).",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-M-KEY",
+  "title": "Accuracy: label and measure Key",
+  "objective": "Add labelled cases for Key (src/GuitarProWizard.Core/Pitch/KeyFinder.cs, KeyNames.cs) to the benchmark and record its baseline numbers.",
+  "depends_on": [
+   "SS-3-BENCH"
+  ],
+  "ac": [
+   {
+    "description": "The table shows Key accuracy; the baseline row is in docs/accuracy-baseline.md.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-M-SECTIONS",
+  "title": "Accuracy: label and measure Section boundaries and naming",
+  "objective": "Add labelled cases for Section boundaries and naming (Analysis/SectionFinder.cs, CutRules.cs, RepeatBlockFinder.cs, EmptyBarFinder.cs) to the benchmark and record its baseline numbers.",
+  "depends_on": [
+   "SS-3-BENCH"
+  ],
+  "ac": [
+   {
+    "description": "The table shows Section boundaries and naming accuracy; the baseline row is in docs/accuracy-baseline.md.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-M-PATTERNS",
+  "title": "Accuracy: label and measure Patterns and duplicates",
+  "objective": "Add labelled cases for Patterns and duplicates (Analysis/PatternFinder.cs, PatternMatcher.cs, Duplicates/RepeatScanner.cs, DuplicateRemover.cs) to the benchmark and record its baseline numbers.",
+  "depends_on": [
+   "SS-3-BENCH"
+  ],
+  "ac": [
+   {
+    "description": "The table shows Patterns and duplicates accuracy; the baseline row is in docs/accuracy-baseline.md.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-M-CUTS",
+  "title": "Accuracy: label and measure Cut snapping and beat cuts",
+  "objective": "Add labelled cases for Cut snapping and beat cuts (Splitting/SplitRules.cs, SplitBoundaries.cs, Building/BeatChunker.cs) to the benchmark and record its baseline numbers.",
+  "depends_on": [
+   "SS-3-BENCH"
+  ],
+  "ac": [
+   {
+    "description": "The table shows Cut snapping and beat cuts accuracy; the baseline row is in docs/accuracy-baseline.md.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-M-FACTS",
+  "title": "Accuracy: label and measure Library facts",
+  "objective": "Add labelled cases for Library facts (Library/SongFacts.cs, SongLevel.cs) to the benchmark and record its baseline numbers.",
+  "depends_on": [
+   "SS-3-BENCH"
+  ],
+  "ac": [
+   {
+    "description": "The table shows Library facts accuracy; the baseline row is in docs/accuracy-baseline.md.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-M-TUNINGS",
+  "title": "Accuracy: label and measure Tunings",
+  "objective": "Add labelled cases for Tunings (Pitch/Tunings.cs) to the benchmark and record its baseline numbers.",
+  "depends_on": [
+   "SS-3-BENCH"
+  ],
+  "ac": [
+   {
+    "description": "The table shows Tunings accuracy; the baseline row is in docs/accuracy-baseline.md.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-M-FRETTING",
+  "title": "Accuracy: label and measure Fretting",
+  "objective": "Add labelled cases for Fretting (Pitch/StringPlacer.cs, Midi/TabPlanner.cs) to the benchmark and record its baseline numbers.",
+  "depends_on": [
+   "SS-3-BENCH"
+  ],
+  "ac": [
+   {
+    "description": "The table shows Fretting accuracy; the baseline row is in docs/accuracy-baseline.md.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-M-MIDI",
+  "title": "Accuracy: label and measure MIDI import",
+  "objective": "Add labelled cases for MIDI import (Midi/RhythmGrid.cs, VoiceBuilder.cs, MidiFileReader.cs) to the benchmark and record its baseline numbers.",
+  "depends_on": [
+   "SS-3-BENCH"
+  ],
+  "ac": [
+   {
+    "description": "The table shows MIDI import accuracy; the baseline row is in docs/accuracy-baseline.md.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-M-FAMILIES",
+  "title": "Accuracy: label and measure Instrument families",
+  "objective": "Add labelled cases for Instrument families (Music/InstrumentFamilies.cs) to the benchmark and record its baseline numbers.",
+  "depends_on": [
+   "SS-3-BENCH"
+  ],
+  "ac": [
+   {
+    "description": "The table shows Instrument families accuracy; the baseline row is in docs/accuracy-baseline.md.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-M-FILES",
+  "title": "Accuracy: label and measure File type and damage checks",
+  "objective": "Add labelled cases for File type and damage checks (Loading/FileSignatures.cs, NestingGuard.cs, TempoFixer.cs) to the benchmark and record its baseline numbers.",
+  "depends_on": [
+   "SS-3-BENCH"
+  ],
+  "ac": [
+   {
+    "description": "The table shows File type and damage checks accuracy; the baseline row is in docs/accuracy-baseline.md.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Accuracy\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-I-KEY",
+  "title": "Accuracy: improve Key",
+  "objective": "Fix the benchmark failures of Key (src/GuitarProWizard.Core/Pitch/KeyFinder.cs, KeyNames.cs); keep only changes that measurably improve it and slow it by at most 10%.",
+  "depends_on": [
+   "SS-3-M-KEY"
+  ],
+  "ac": [
+   {
+    "description": "Key accuracy is higher than its baseline, no other row is lower, run time grows at most 10%; each change has xUnit tests.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~KeyFinderTests\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-I-SECTIONS",
+  "title": "Accuracy: improve Section boundaries and naming",
+  "objective": "Fix the benchmark failures of Section boundaries and naming (Analysis/SectionFinder.cs, CutRules.cs, RepeatBlockFinder.cs, EmptyBarFinder.cs); keep only changes that measurably improve it and slow it by at most 10%.",
+  "depends_on": [
+   "SS-3-M-SECTIONS"
+  ],
+  "ac": [
+   {
+    "description": "Section boundaries and naming accuracy is higher than its baseline, no other row is lower, run time grows at most 10%; each change has xUnit tests.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SectionFinderTests\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-I-PATTERNS",
+  "title": "Accuracy: improve Patterns and duplicates",
+  "objective": "Fix the benchmark failures of Patterns and duplicates (Analysis/PatternFinder.cs, PatternMatcher.cs, Duplicates/RepeatScanner.cs, DuplicateRemover.cs); keep only changes that measurably improve it and slow it by at most 10%.",
+  "depends_on": [
+   "SS-3-M-PATTERNS"
+  ],
+  "ac": [
+   {
+    "description": "Patterns and duplicates accuracy is higher than its baseline, no other row is lower, run time grows at most 10%; each change has xUnit tests.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PatternFinderTests\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-I-CUTS",
+  "title": "Accuracy: improve Cut snapping and beat cuts",
+  "objective": "Fix the benchmark failures of Cut snapping and beat cuts (Splitting/SplitRules.cs, SplitBoundaries.cs, Building/BeatChunker.cs); keep only changes that measurably improve it and slow it by at most 10%.",
+  "depends_on": [
+   "SS-3-M-CUTS"
+  ],
+  "ac": [
+   {
+    "description": "Cut snapping and beat cuts accuracy is higher than its baseline, no other row is lower, run time grows at most 10%; each change has xUnit tests.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SplitRulesTests\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-I-FACTS",
+  "title": "Accuracy: improve Library facts",
+  "objective": "Fix the benchmark failures of Library facts (Library/SongFacts.cs, SongLevel.cs); keep only changes that measurably improve it and slow it by at most 10%.",
+  "depends_on": [
+   "SS-3-M-FACTS"
+  ],
+  "ac": [
+   {
+    "description": "Library facts accuracy is higher than its baseline, no other row is lower, run time grows at most 10%; each change has xUnit tests.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongFactsTests\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-I-TUNINGS",
+  "title": "Accuracy: improve Tunings",
+  "objective": "Fix the benchmark failures of Tunings (Pitch/Tunings.cs); keep only changes that measurably improve it and slow it by at most 10%.",
+  "depends_on": [
+   "SS-3-M-TUNINGS"
+  ],
+  "ac": [
+   {
+    "description": "Tunings accuracy is higher than its baseline, no other row is lower, run time grows at most 10%; each change has xUnit tests.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TuningsTests\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-I-FRETTING",
+  "title": "Accuracy: improve Fretting",
+  "objective": "Fix the benchmark failures of Fretting (Pitch/StringPlacer.cs, Midi/TabPlanner.cs); keep only changes that measurably improve it and slow it by at most 10%.",
+  "depends_on": [
+   "SS-3-M-FRETTING"
+  ],
+  "ac": [
+   {
+    "description": "Fretting accuracy is higher than its baseline, no other row is lower, run time grows at most 10%; each change has xUnit tests.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~StringPlacerTests\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-I-MIDI",
+  "title": "Accuracy: improve MIDI import",
+  "objective": "Fix the benchmark failures of MIDI import (Midi/RhythmGrid.cs, VoiceBuilder.cs, MidiFileReader.cs); keep only changes that measurably improve it and slow it by at most 10%.",
+  "depends_on": [
+   "SS-3-M-MIDI"
+  ],
+  "ac": [
+   {
+    "description": "MIDI import accuracy is higher than its baseline, no other row is lower, run time grows at most 10%; each change has xUnit tests.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RhythmGridTests\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-I-FAMILIES",
+  "title": "Accuracy: improve Instrument families",
+  "objective": "Fix the benchmark failures of Instrument families (Music/InstrumentFamilies.cs); keep only changes that measurably improve it and slow it by at most 10%.",
+  "depends_on": [
+   "SS-3-M-FAMILIES"
+  ],
+  "ac": [
+   {
+    "description": "Instrument families accuracy is higher than its baseline, no other row is lower, run time grows at most 10%; each change has xUnit tests.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~InstrumentFamiliesTests\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-I-FILES",
+  "title": "Accuracy: improve File type and damage checks",
+  "objective": "Fix the benchmark failures of File type and damage checks (Loading/FileSignatures.cs, NestingGuard.cs, TempoFixer.cs); keep only changes that measurably improve it and slow it by at most 10%.",
+  "depends_on": [
+   "SS-3-M-FILES"
+  ],
+  "ac": [
+   {
+    "description": "File type and damage checks accuracy is higher than its baseline, no other row is lower, run time grows at most 10%; each change has xUnit tests.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~FileSignaturesTests\"",
+    "purpose": "scoped tests"
+   }
+  ]
+ },
+ {
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/prompts/detection-accuracy.md",
+  "own_commands_only": true,
+  "guidance": [
+   "Follow ScoreShaper/docs/prompts/detection-accuracy.md (phases, owner rules that must not change). Preset names in it are old ones: use today's names (BuiltInPresets.OldNames maps them).",
+   "App repo is C:/Users/GS/Desktop/Dev/ScoreShaper/ScoreShaper (the prompt names an older path).",
+   "Owner run rules: scoped tests per task, full suite once at the end of SS-3."
+  ],
+  "id": "SS-3-PROVE",
+  "title": "Accuracy: before/after table, regression run and docs",
+  "objective": "Phase 3: before/after table; the CLI over input/ with the five named presets fails no more songs than the baseline; README, CHANGELOG and MAINTAINING updated.",
+  "depends_on": [
+   "SS-3-I-KEY",
+   "SS-3-I-SECTIONS",
+   "SS-3-I-PATTERNS",
+   "SS-3-I-CUTS",
+   "SS-3-I-FACTS",
+   "SS-3-I-TUNINGS",
+   "SS-3-I-FRETTING",
+   "SS-3-I-MIDI",
+   "SS-3-I-FAMILIES",
+   "SS-3-I-FILES"
+  ],
+  "ac": [
+   {
+    "description": "Before/after table in docs/accuracy-baseline.md; the CLI run fails no more songs than the baseline; full suite green once.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "commands": [
+   {
+    "command": "dotnet build -c Release",
+    "purpose": "warnings fail the build"
+   }
+  ]
+ }
+]

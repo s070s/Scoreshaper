@@ -1,0 +1,69 @@
+{
+  "id": "J05",
+  "round": "r8",
+  "checked": [
+    "R1-C08-002", "R1-C08-003", "R1-C08-004", "R1-C08-006", "R1-C08-007",
+    "R1-C09-007", "R1-C09-008", "R1-C09-009", "R1-C09-010", "R1-C09-011",
+    "R1-C11-006", "R1-C12-004", "R1-C14-008", "R1-C14-014", "R1-C17-004",
+    "R1-C18-002", "R1-C18-003", "R1-C18-004", "R1-C18-005", "R1-C18-006", "R1-C18-008",
+    "R1-U06-003", "R1-U06-005", "R1-U06-006", "R1-U09-002", "R1-U09-014", "R1-U10-002",
+    "R2-B02-001", "R2-B02-004", "R2-B03-010", "R2-B04-004", "R2-B05-006", "R2-B06-001", "R2-B06-003",
+    "R2-B10-004", "R2-B11-005", "R2-B11-006", "R2-B11-007", "R2-B13-002",
+    "R2-U03-001", "R2-U03-002", "R2-U04-002", "R2-U06-002",
+    "R3-D12-003", "R3-D14-002", "R3-D15-004", "R3-D15-009", "R3-U02-001", "R3-U06-001", "R3-U07-002", "R3-U09-001",
+    "R4-E02-001", "R4-E02-002", "R4-E06-003", "R4-E06-004", "R4-E07-003", "R4-U02-002", "R4-U05-001", "R4-U09-003",
+    "R5-F01-002", "R5-F01-004", "R5-F03-005", "R5-F17-001", "R5-F20-001", "R5-U05-004",
+    "R6-G08-001", "R6-G09-002", "R6-U06-003", "R6-U09-002", "R6-U09-003",
+    "R7-H10-005", "R7-H13-005", "R7-H16-002", "R7-H17-002", "R7-H20-001", "R7-U04-001", "R7-U04-002", "R7-U07-001", "R7-U08-002"
+  ],
+  "already_known": ["R2-B03-010", "R2-U03-002", "R3-D15-004", "R1-C18-003", "R4-E07-002", "R5-F15-003", "R1-C18-002"],
+  "not_checked": [
+    "Nothing was built or run: every fix was worked through on paper only, so timing, focus and what a screen reader really says stay open.",
+    "R1-C18-003: how Windows and WPF behave at a real sign-out (whether Closing is still raised after SessionEnding) was not tried.",
+    "R1-C14-008 with R1-C18-005: whether a screen reader reads a setting's error twice when both are built can only be heard in the running app.",
+    "R3-U07-002: the delay numbers of the swing feels were checked for sense only; alphaTab's own triplet feel code was not read for them.",
+    "R7-H13-005, R7-H16-002, R7-H20-001, R7-U04-002 and R7-U08-002: the counts from the real songs were taken over from the findings, not counted again.",
+    "R6-G08-001 and R6-U09-002: the description of marks they share with R1-C07-007 does not exist yet, so only the plan could be judged, not how well it fits."
+  ],
+  "findings": [
+    {
+      "id": "R8-J05-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R2-B03-010 (paste of a part of a triplet) would refuse to paste a whole group of 7, 9, 11 or 13 notes, which works today",
+      "problem": "The repair wants to compare the time a paste covers with the notes and rests it writes, and to refuse when the two differ, with the advice to copy the whole tuplet. But inside the program a complete group of seven notes is one tick too short, and groups of 9, 11 and 13 are 3 to 11 ticks too short, because their lengths are cut to whole ticks. So a musician who copies a whole group of seven and pastes it on a quarter note would get the refusal and the advice to copy the whole tuplet, which is what he did. Today this paste works.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:94 (ClipboardContent.Copy) takes beat.DisplayDuration, src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:172 (BuildGroups) adds it up, and src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:467 (PasteCommand.Write) takes the gap from it. alphaTab's MidiUtils.ApplyTuplet cuts each beat to a whole tick, as src/GuitarProWizard.Core/Editing/PianoRoll/TupletTime.cs:6 says too. Worked out for a whole group pasted on a quarter (960): 7:4 in 1/16 is 7 x 137 = 959, gap 1; 9:8 in 1/32 is 9 x 106 = 954, gap 6; 11:8 is 11 x 87 = 957, gap 3; 13:8 is 13 x 73 = 949, gap 11; 7:4 in 1/8 on a half note is 7 x 274 = 1918 of 1920, gap 2. src/GuitarProWizard.Core/Building/BeatChunker.cs:487 (RestPieces) has no piece under 30, so the sum is 0 and always differs from the gap; the group is complete, so no rest of the same tuplet can be added, and the plan's 'else refuse' is reached. Even one note of a 7:4 group would be refused: gap 823, six more rests give 822. The covered side has the same mistake: a plain quarter pasted over a 9:8 group finds 954, which is less than 960 - 1, so the loop at src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:429 takes the next beat as well. The app knows this slack elsewhere (src/GuitarProWizard.Core/Editing/SongCheck.cs:168, IsWholeGroups). R4-E07-002 plans exact lengths for the bar checks and for VoiceFlow, not for the paste. No hint and no later finding corrects R2-B03-010, and its tests use triplets only, which come out even.",
+      "how_to_see": "After the repair as planned: make a septuplet of 1/16 notes, select all seven, copy, put the cursor on a quarter note and paste.",
+      "root_cause": "The planned comparison uses alphaTab's cut whole-tick lengths, which are not the written lengths of uneven tuplets.",
+      "fix": "Add to R2-B03-010: 'Measure both sides with the exact written lengths, not with DisplayDuration: the copied time and the covered time are the sums of TupletTime.ExactDuration (or of the shared helper of R4-E07-002, when it is built first), rounded once at the end. Use the same sums in the loop that takes out the covered beats and for the gap. A difference below one tick counts as none.' Tests in ClipboardTests, in addition to the three planned ones: a whole 7:4, 9:8, 11:8 and 13:8 group pasted on a quarter, and a whole 7:4 group of eighths on a half note, are pasted without rests and without a message, and the beats after them keep their exact place; one note of a 7:4 group on a quarter is completed with six rests of the same tuplet; a plain quarter pasted over a whole 9:8 group replaces only the nine notes."
+    },
+    {
+      "id": "R8-J05-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repairs of R2-U03-002 and R3-D15-004 contradict each other: built together as written, a chosen 1, 2 or 5 to 8 bars per line would be forgotten at the next opening",
+      "problem": "Two repairs change how the app remembers the number of bars per line, and they stand in the same task. The first wants to save a mark 'chosen by the user' only when 3 was chosen. The second wants every number without such a mark to count as Auto. Put together, a teacher who chooses 5 bars per line and saves finds Auto again the next time he opens the song. That works today, and the guide promises it. The two texts also name different places for the mark, so the builder has to guess.",
+      "proof": "R2-U03-002 says: keep the mark beside the song like its parts (PartStore), and 'Write it only for a song where 3 was chosen'. R3-D15-004 says: 'keep the choice as a mark of its own in the file' and 'treat a number without that mark as Auto'. Today src/GuitarProWizard.Core/Editing/BarsPerLineTool.cs:69-74 (BarsPerLineChoice.Of) takes every number except 3 as chosen, so 5 survives a save; tests/GuitarProWizard.Tests/Editing/Stage3/Stage3BarsPerLineTests.cs:69 (TheChoice_IsKeptByAGuitarProSave_AndAutoTakesItAway) pins exactly that with a plain Guitar Pro round trip, which a mark kept beside the file never passes through. docs/manual/guide.md:678: 'A Guitar Pro file keeps the number.' With both repairs a saved 5 has no mark and Of gives 0. Songs saved with 2.10.0 and a chosen number would lose it too, because they can have no mark. Only 3 and 4 are doubtful: alphaTab reads 3 for a file without the entry (src/GuitarProWizard.Core/Editing/BarsPerLineTool.cs:50, ReaderDefault), and Guitar Pro writes 4 (199 of the 201 .gp songs of the input folder, the other 2 hold 3, by R3-D15-004). links.json only says that the two are built together and gives no note.",
+      "how_to_see": "After both repairs as planned: View > Bars per line > 5, save, open another song, open this one again: Bars per line says Auto.",
+      "root_cause": "The two repairs were written for opposite faults of the same rule, and nobody set one common rule.",
+      "fix": "One rule for both, written into the task instead of the two sentences: 'The mark is kept in one place, beside the song in the same entry as Every bar (as R2-U03-002 describes; the rename of R1-C09-005 carries it), not in the Guitar Pro file. It is written when 3 or 4 was chosen in the app and taken away when Auto or another number is chosen. BarsPerLineChoice.Of: 3 and 4 count as chosen only with the mark; 1, 2 and 5 to 8 count as chosen without it, as today, because neither alphaTab nor Guitar Pro writes them on its own.' Songs saved with 2.10.0 then keep a chosen 1, 2 or 5 to 8, and the present test with 5 stays as it is. Tests: 3 and 4, chosen, saved with SongSaver and opened again with EditorSongs.Open, come back; a file that holds 4 or 3 without the mark is Auto; 4 chosen, then Auto, saved and opened again, is Auto; 5 survives a plain round trip. Correct the comment above BarsPerLineChoice in this sense, and say in docs/manual/guide.md:678 that ScoreShaper remembers the choice for the song."
+    },
+    {
+      "id": "R8-J05-003",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-C18-003 asks only when the window is closed: when Windows signs out or shuts down, the notes found in a sound file are still thrown away without a word",
+      "problem": "Finding the notes in a sound file can take minutes, and the result is only in memory until it is saved. The repair adds a question when the window is closed. When Windows restarts, for example for an update, or the user signs out, another part of the app runs, and the repair does not touch it. The song in the Editor is asked about there, but the notes of the sound file are gone without a question, although the finding itself names this place.",
+      "proof": "The proof of R1-C18-003 names src/GuitarProWizard.App/MainWindow.xaml.cs:986 (OnSessionEnding) as having the same gap, but its fix says only 'ask in OnClosing after the Editor question'. OnSessionEnding (src/GuitarProWizard.App/MainWindow.xaml.cs:986-1007) asks ConfirmLeave for the Editor, stops watching and a run and saves the settings; it never looks at the Audio area. Its comment at src/GuitarProWizard.App/MainWindow.xaml.cs:983 says that Closing does not come then. If it does come, as R5-F15-003 describes, the question is no help either: that repair makes OnClosing ask nothing more once the Editor question was answered with yes in OnSessionEnding, and WPF does not let the window stop the closing any more. The result is written only by Leave (src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs:220). A second gap in OnClosing: with a run going as well, the window closes itself a second time when the run has stopped (closeWhenStopped, src/GuitarProWizard.App/MainWindow.xaml.cs:1060), so a question that stands after the Editor question would be asked again although it was answered with Don't save. R1-C18-002 solves this for the Editor question only.",
+      "how_to_see": "After the repair as planned: find the notes of a sound file, stay on the result screen, and sign out of Windows. There is no question and no song in the 'From audio' folder.",
+      "root_cause": "The app has two ways to close, and the repair covers only one of them.",
+      "fix": "Add to R1-C18-003: 'Ask the same question, by the same Core rule, in OnSessionEnding too, right after ConfirmLeave and before watching and the run are stopped. Cancel, or a Save that gives no path, sets eventArgs.Cancel to true and returns, so the sign-out stops and the reason stands on the screen; Save writes the song as Later does; Don't save goes on. The flag of R5-F15-003 (leaving is agreed) is set only after both questions have said yes, and it covers both in OnClosing. Remember a Don't save for this result while a run is being stopped, as R1-C18-002 does for the Editor, so the second closing does not ask again; a new result makes it ask again.' Test of the Core rule: result not saved and Windows signing out gives the question; Cancel stops the leaving; after a yes nothing more is asked; a closing that waits for a run asks once."
+    }
+  ]
+}

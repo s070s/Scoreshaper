@@ -1,0 +1,74 @@
+{
+  "id": "U10",
+  "round": "r13",
+  "checked": [
+    "The four songs of the journey (places 156, 447, 738, 1029: Electric Eye 107 bars, Hunting For Your Dream 237, The Unborn 162, Sea Of Lies 157): their values from the shared cache, and what opening, splitting, saving and exporting do with their files on a server, on a stick and on drive C",
+    "A run while the stick or server goes away, while a scanner holds a new file and while the space runs out: SourceScanner, BatchProcessor, SongProcessor, PartWriter, PartRegister, ReportWriter, CatalogWriter, DiskSpace, SafeFile, ErrorText, CrashLog",
+    "Save, Save as, Save a copy, rename and delete in the Editor with the stick pulled out: EditorSaving, SongSaver, SongFiles, EditorFileActions, EditorBackups, closing the window and signing out",
+    "Export as Guitar Pro, MIDI, PDF, PNG, audio, text tab and template with a folder that goes away or a file that is held",
+    "Delete results and its message on a drive without a Recycle Bin, when the drive goes away",
+    "All small settings files when they are held for a moment or cannot be written, and when they are taken to another PC with another drive letter",
+    "A second person at the same PC with the same program: settings, backup copies, MIDI keyboard, sound bank, Audio Add-on",
+    "The check of the Audio Add-on when one of its files is held",
+    "Dragging MIDI and picked keys on a stick whose file times are rounded",
+    "Quick start, itch install text and the guide: first start, results, watch folder, saving, questions about problems"
+  ],
+  "already_known": [
+    "R1-C02-007", "R1-C02-008", "R1-C02-009", "R1-C08-004", "R1-C09-009", "R1-C09-010", "R1-C09-015", "R1-C09-016", "R1-C12-007", "R1-C12-014", "R1-C15-002", "R1-C15-012", "R1-C17-001", "R1-C17-005", "R1-C17-006", "R1-C17-019",
+    "R1-U10-002", "R1-U10-008", "R1-U10-011", "R2-B07-001", "R2-B07-005", "R3-U02-001", "R3-U02-002", "R3-U10-003", "R4-U10-001", "R5-U02-005", "R5-U10-002", "R7-U10-001", "R7-U10-002", "R8-U10-001", "R12-U02-002", "R13-VP09-001"
+  ],
+  "not_checked": [
+    "Nothing was run: how Windows, a real stick or a virus scanner behaves at the moment of the pull is read from the code and from the kinds of error .NET gives, not seen",
+    "Which error a server gives when the space of one person is used up: only the code for a full disk is known to the program (ErrorText.cs:19-20), and whether a server sends another one could not be found out without the network",
+    "Playing with the program itself started from a stick that is then pulled out (Windows reads the program file again when it needs it)",
+    "The audio recognition itself on the old laptop, because no sound or model runs are allowed"
+  ],
+  "findings": [
+    {
+      "id": "R13-U10-001",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When the USB stick is pulled out or the server goes away during Delete results, all files not yet reached count as deleted",
+      "problem": "The results lie on a USB stick and you choose Delete results. On a stick the files are deleted one by one, which takes a while with thousands of files. The stick comes loose after the first few hundred. ScoreShaper then finds none of the other files and takes each one for deleted. The message names the full number, for example '29335 files deleted for good', the table is emptied and says 'The results were deleted', and only the one file that was just being worked on may be named as left over. When the stick is put in again, nearly all files are still there. The same happens with a save folder on a server whose connection breaks, and with an external hard disk, where the message even offers Undo for files that never went to the Recycle Bin.",
+      "proof": "src/GuitarProWizard.Core/Export/OutputCleaner.cs:234 (RemoveOneByOne) asks File.Exists and, when the answer is no, adds one to Removed at :236 and notes the file as moved at :237; the comment at :233 thinks only of files the failed group call has moved. File.Exists also says no when the whole drive is away. Line 197 (Clean) uses this way for every group on a drive without a Recycle Bin, and nothing between two groups looks whether plan.Folder is still there; for an external hard disk the group call fails and line 205 leads to the same loop. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:513-518 (ShowCleanResult) then empties the table and shows the number of Removed. RemoveEmptyFolders (src/GuitarProWizard.Core/Export/OutputCleaner.cs:293) gives up without a word when the folder is gone. It does not depend on what is in a song: results of all 1,162 songs of the folder are hit, with practice sheets that are 29,335 files (README.md:190). The tests in tests/GuitarProWizard.Tests/Export/OutputCleanerTests.cs have locked files and a stop, none has a folder that disappears.",
+      "how_to_see": "As a test: plan a folder with 4 results, hand in a mover for groups that renames the whole folder and answers 'failed'. The result says Removed = 4 and NotMoved is empty, although all 4 files are still in the renamed folder.",
+      "root_cause": "'The file is not there' is taken for 'the file was deleted', without asking whether the folder itself can still be reached.",
+      "fix": "In OutputCleaner.RemoveOneByOne, when a file is not found, look whether plan.Folder is still there (Directory.Exists). If it is, count the file as removed as today. If it is not, stop: put this file and all files not yet reached into NotMoved with the sentence ErrorText.Reason already has for a missing drive ('the folder or drive is not there any more. Check that it is connected, or choose another folder.'), and do not go on with the next group. Look at the folder once more after a group that Windows reports as failed, so an external hard disk takes the same way. ShowCleanResult then needs no change except that it must not say '... stay in the save folder' for a folder that is away: use the words 'could not be deleted, because the folder or drive is not there any more'. Build it with R13-VP09-001, which changes the same method of the window. Tests in OutputCleanerTests: a mover that renames the folder away gives Removed 0, all files in NotMoved and an empty Moved list; a mover that moves half of a group and then fails still counts that half as removed."
+    },
+    {
+      "id": "R13-U10-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With less than 100 MB free, Process refuses even one single song that needs less than one megabyte, and there is no way to go on",
+      "problem": "At school each person has little space on the server, or an old stick is nearly full: 60 MB are left. You want the parts of one song. Process says 'The drive of the save folder is nearly full (60 MB free). Free up at least 100 MB or choose another save folder, then press Process again.' and does nothing. The new files of that song would need about one megabyte. There is only one button, so the job cannot be done at all, although there is room for dozens of songs. Watch folder and the command line refuse in the same way. Neither quick start nor guide names the limit; the quick start only says that Process 'says so', not that it does not start.",
+      "proof": "src/GuitarProWizard.Core/Export/DiskSpace.cs:7 (LeastFreeBytes) is a fixed 100 MB, meant for a 'big run' by its own comment, and ProblemFor (:10) never sees how many songs are to be made. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:650 (RunBatchAsync) shows the sentence and returns, also when only chosen songs are run; src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:64 and src/GuitarProWizard.Cli/Program.cs:70 do the same. For a drive with a letter .NET gives the space that is left for this person, so a small share of a server with a letter is hit. What a song really needs, from the project's own numbers: the biggest split, one-bar riffs of all 1,162 songs, is 215,530 files with 1 GB together (docs/manual/guide.md:162), less than 1 MB for each song; practice sheets are 29,335 PDFs of about 300 KB (README.md:190), about 7.5 MB for each song. So below the limit there is still room for more than 100 songs as riffs or about 13 songs as sheets. The rule is named only at README.md:185. R9-K12-003 is about asking the wrong drive, R1-C02-012 about the watch folder that forgets songs; both keep the limit.",
+      "how_to_see": "Choose a save folder on a small stick with 60 MB free, a songs folder with only 'Electric Eye' in it, and press Process: the message comes and no run starts.",
+      "root_cause": "One fixed number that suits a run over a whole library also stops the smallest run, and the answer is a refusal instead of a question.",
+      "fix": "In the window ask instead of refusing: 'The drive of the save folder is nearly full (60 MB free). A run over many songs may not fit.' with the buttons 'Process anyway' and 'Cancel'. Refuse only below 10 MB, with the sentence of today and that number. Put both limits and both sentences into DiskSpace (one method that answers fine, ask or refuse), so window, watch folder and command line use the same rule: the watch folder and the command line refuse only below 10 MB and name the low space in their log. Build it after R1-C02-008, which stops a run cleanly when the disk is really full, and together with R9-K12-003 and R1-C02-012, whose sentences take the number from here. Change release/QUICK-START.txt:93, release/QUICK-START-Demo.txt:117 and README.md:185. Tests in RobustnessTests with handed-in numbers: 200 MB fine, 60 MB ask, 5 MB refuse, unknown fine.",
+      "question": {
+        "text": "What should Process do when less than 100 MB are free?",
+        "options": ["Ask, with 'Process anyway' and 'Cancel', and refuse only below 10 MB", "Keep the refusal at 100 MB and name the limit in the quick start", "Work out the needed space from the number of songs"],
+        "chosen": "Ask, with 'Process anyway' and 'Cancel', and refuse only below 10 MB",
+        "why": "It lets small jobs through, still warns before a big run, and needs no guess about sizes.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R13-U10-003",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "An Audio Add-on file that is only held by another program for a moment is called damaged, with the advice to download the add-on again",
+      "problem": "You unpack the Audio Add-on and open the Audio page at once. The virus scanner still holds one of the new files, or the zip program is still writing it. The page says 'Download the add-on again: NAudio.Core.dll is damaged.' Nothing is damaged: a second later Check again would be fine. But the sentence sends you to a big download, and a school PC without internet cannot do that at all. The same words come when the stick with the program is pulled out while the files are being checked. When the list of files is the one that is held, the sentence is 'Download the add-on again: its file list (files.sha256) cannot be read.'",
+      "proof": "src/GuitarProWizard.Core/Audio/AddonLocator.cs:197-200 (HasSum) turns every IOException and UnauthorizedAccessException, so also 'used by another process', into 'the sum is wrong'; CheckFiles (:179-181) makes the sentence Damaged (:33) of it. ReadList does the same with the list (:156-159, sentence at :24). Find is called when the page is first shown and by Check again (src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs:109, Check), and the full check runs just then for a new copy, because the version is not stored yet (:99). The guide promises the sentence only for a file that is 'damaged or missing' (docs/manual/guide.md:2083). tests/GuitarProWizard.Tests/Audio/AddonLocatorTests.cs has a damaged and a missing file and a broken list, none has a file in use. R1-C12-007 is about files that are not checked again and R2-U08-004 about too little memory; neither changes these two places. It has nothing to do with the songs, so no count over the folder applies.",
+      "how_to_see": "As a test: install the add-on into the test folder, open NAudio.Core.dll with FileShare.None and call Find: the message says that the file is damaged.",
+      "root_cause": "'Could not be read now' and 'was read and is different' give the same answer.",
+      "fix": "Let HasSum answer only for a file that could be read, and catch the read error in CheckFiles and ReadList with a sentence of its own in AddonMessages: 'ScoreShaper cannot read NAudio.Core.dll right now. It may still be unpacked or checked by your virus scanner. Wait a moment, then press Check again.' (for the list with files.sha256 as name). The version is not stored then, as today, so Check again reads all files. Build it with R1-C12-007, which changes the same method. Add the case to docs/manual/guide.md:2083. Tests in AddonLocatorTests: a file and the list held with FileShare.None give the new sentence and leave CheckedAddonVersion empty; after they are let go, Find gives Ready; a file with changed bytes still says damaged."
+    }
+  ]
+}

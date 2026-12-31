@@ -1,0 +1,17 @@
+{
+  "id": "G10",
+  "round": "r6",
+  "verdicts": {
+    "R6-G10-001": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "Add a 'Copy picture' button beside Hear in the Fretboard pane, on only while there is a fretboard (the pane model's HasNoBoard is false). It draws FretboardControl as it stands (strings, frets, numbers, scale, chord and cursor notes) on the page colour of the score into a picture at twice the size and puts it on the clipboard. Dialogs.CopyText (src/GuitarProWizard.App/Dialogs.cs:510) takes only text, so give it a sister for a picture with the same sentence when another program holds the clipboard; as there, the button says 'Copied'. Do it after R1-C17-018, so the picture has the right strings. Add one sentence to the guide's part about the pane. The test project does not hold the window classes, so no unit test can reach this button: look at it live once in the closing walk (a guitar track, a track without strings, the picture pasted into Paint in light and dark).",
+      "why": "Not dropped. E4-0410 reads 'No; the Fretboard pane shows it live, a picture can be copied with a Copy picture line'; it is a settled point of SS-ED4-SCALE-TEXT, whose resume note ('No key. Live look at release') and commit ec880ceb say nothing about leaving it out. In the handoffs git log the words appear only in the commit that brought the 3,000 answers (a82d41c2) and in this audit, in the app repo in none; the only stage 4 tasks skipped under the owner's rule are AUTO-VOLPAN and FRET-LIMIT (HANDOFF.md, 2026-12-17 22:00). src/GuitarProWizard.App/EditorView.xaml:501-545 has no such button or menu, and src has no SetImage or RenderTargetBitmap. Low: a screenshot does the same, and neither the app nor the guide promises it. Changed is only the fix: the test it asks for cannot be written, because the tests do not reference the pane's model."
+    },
+    "R6-G10-002": {
+      "verdict": "confirmed",
+      "why": "Followed: ExportStart (src/GuitarProWizard.Core/Editing/EditorTransport.cs:196-215) gives SoundNow(), which was made with the switch (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:161 and :183); the switch is remembered. The tooltip at src/GuitarProWizard.App/AudioExportWindow.xaml:20-21 is fixed text, and docs/manual/guide.md:1213 says the opposite of :685. The behaviour is on purpose: E4-0248 says 'Does the export play repeats as written? Yes. Matches playback', guide line 685 names the switch as the way to play straight through, and tests/GuitarProWizard.Tests/Editing/ExportAudioStartTests.cs:30 pins 16 notes instead of 32. So only the texts are wrong and the fix is right to keep the behaviour. Not covered by R1-C12-013 (added audio file) or R4-U05-002 (which bars play with the switch off). Low, not medium: the song plays straight through in the Editor as well, and the window's own line says 'The sound is as you hear it'."
+    }
+  },
+  "extra": []
+}

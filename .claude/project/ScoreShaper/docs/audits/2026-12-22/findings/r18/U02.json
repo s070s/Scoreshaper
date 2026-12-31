@@ -1,0 +1,45 @@
+{
+  "id": "U02",
+  "round": "r18",
+  "checked": [
+    "The journey 'eighteenth' step by step with the four songs at the places 788 (Obscura - Celestial Spheres (ver 4).gp5), 1079 (Tony MacAlpine - Agrionia.gp5), 208 (Blotted Science - Synaptic Plasticity.gp5) and 499 (Jason Becker - Perpetual Burn (ver 4 by Marcelo.S).gp5): bars, tempos, repeats, sections, tracks, tunings and song information listed with the shared song reader.",
+    "The guide: first run, presets, library settings, filters, exact copies, Skip same music, catalogue, Delete results and Undo, the files panel (rename, delete, compare, save, backups), Safety and the questions and answers.",
+    "Finding the songs: SourceScanner, ReadFailures (each sentence for an empty, cut, damaged, locked or foreign file), ResultWords, ReportRows, ReportWriter.",
+    "Finding the doubles: ExactCopies, SongFacts, SameMusicClaims, LibraryChecks (MarkExactCopies, MarkSameMusic, MarkSamePartsAcrossSongs). Counted over all 1,162 songs with the rule copies: one pair with the same music (the two AC_DC - Dirty Deeds files, the same tunings in both), so each known fault of Skip same music can meet at most that pair here; 34 more pairs carry the same artist and title but are not the same music note for note, and the app rightly keeps both of each.",
+    "Choosing the best version: SongCompare on five real pairs, among them Obscura - Anticosmic Overload (places 787 and 808) and Meshuggah - Perpetual Black Second (654 and 681). SongLevel, SongFilter, FoundValues, CatalogWriter and its sorting.",
+    "Correcting names: SongFiles, EditorFileActions, EditorFilesViewModel, SongInformationTool, FileNamer with the name patterns; 91 songs have no title and 118 no artist.",
+    "Correcting tunings: TuningWindowState, SetTuningCommand, Tunings. The tuning names of the four songs are right (D standard and Standard, Standard, Drop A, Standard).",
+    "Correcting tempo marks: TempoTool, TempoCommand, TempoChangesWindowState, SongTiming, with the four songs (Obscura 138 then 132 from bar 78; Jason Becker 110, 220, 110, 100).",
+    "Song check on the four songs with the rule copies: 8, 5, 10 and 4 lines; the lines that are not true faults belong to known findings.",
+    "One preset over everything: BuiltInPresets, BatchProcessor, SongProcessor, SongPlanner, PartWriter; the plan of the default preset for the four songs (8, 5, 9 and 7 parts); retune of the four songs to Standard, Eb, Drop D, D standard and Drop C. Counted over the folder: a retune to Standard is refused for 723 of 1,162 songs, to D standard for 559. That a song fails when one of its notes has no place is an owner decision.",
+    "Taking back: OutputCleaner, RecycleBinRestore, RecycleBinShell, MoveResultsAsync, UndoDeleteAsync, Run again and replace, MergeWithLastRun, the notices and their buttons in MainViewModel.Run.cs.",
+    "That no original is touched: every place that writes, moves or deletes on this way was followed. A run writes only into the save folder, and it moves songs only with Exact copies set to the Recycle Bin, after a question in the window (the command line asks nothing: R2-B09-011). The Editor writes over a .gp or .mid song only after a question and with the old file in the Recycle Bin; a .gp3, .gp4, .gp5 or .gpx song is never written over.",
+    "All candidates of this walk were held against titles.tsv, kept.json, known.tsv and the other files in findings/r18."
+  ],
+  "already_known": [
+    "R1-C02-001",
+    "R1-C02-006",
+    "R1-C02-008",
+    "R1-C09-005",
+    "R1-C09-009",
+    "R1-U02-001",
+    "R2-B16-002",
+    "R3-D09-006",
+    "R4-E03-001",
+    "R4-U02-001",
+    "R7-H09-005",
+    "R7-H16-003",
+    "R7-H16-004",
+    "R7-H18-006",
+    "R7-U02-001",
+    "R7-U08-002",
+    "R14-Q06-001",
+    "R15-U01-001"
+  ],
+  "not_checked": [
+    "Nothing was run in the app: how the windows look, and how Windows answers for the Recycle Bin, were followed only in the code.",
+    "The 1,162 songs hold no broken file, so the sentences for broken files were followed in the code without a real file.",
+    "The counts of refused retunes come from the copied placing rules on the songs as they are read, before the app's own repairs of drums, bends and keys."
+  ],
+  "findings": []
+}

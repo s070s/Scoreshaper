@@ -1,0 +1,355 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB6-C01-A07",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7157846740001,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C01-B18"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T10:27:59Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "dc5cad2f",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T23:46:14Z",
+      "updated_at": "2026-12-26T10:45:51Z",
+      "completed_at": "2026-12-26T10:45:51Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "dc5cad2f"
+  },
+  "task": {
+    "title": "Fix R6-U10-001 + R6-VU10-001: A whole drive, such as a USB stick E:\\, or a network share as songs folder never finds a song",
+    "objective": "R6-U10-001: In SourceScanner.RealFolder return the folder itself, without asking for a link, when its full path equals Path.GetPathRoot of that path (both compared without the last backslash, because the root of a share comes without one): the top of a drive or share is no link. This is the only place in src that asks for a link target. Let the song count pass a list for unreadable folders and say 'This folder could not be opened' when the songs folder itself is in it, so a real reading problem is never called 'No songs found'. Tests in Core, without subst: RealFolder, made visible to the tests, gives the root of the temp folder's drive back without an error; Scan of that root with subfolders off leaves the list of unreadable folders empty; a normal folder and a folder link give the same as now. R6-VU10-001: In SourceScanner.NormalizeFolder use Path.GetFullPath(folder).TrimEnd with both separators and add one backslash, as EditorSongs.IsInside does, and let EditorSongs.IsInside call IsSameOrInside, so the rule stands once. The check of the settings then refuses a save folder E:\\ with songs in E:\\Songs, as its sentence says and as it already does for any other folder. Tests: IsSameOrInside('E:\\Songs', 'E:\\') and ('E:\\', 'E:\\') are true, ('D:\\Songs', 'E:\\') is false, NormalizeFolder('E:\\') is 'E:\\'; CheckFolders reports a save folder that is the drive of the songs folder. Build it together with R6-U10-001 and R3-D07-001, which use the same method.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-U10-001, R6-VU10-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/SourceScanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorFiles.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SongLookups.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Settings/DefaultSaveFolderTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/DragMidi.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSongs.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R6-U10-001 (high, functional): The user keeps the four songs on a USB stick and chooses the stick itself, E:\\, as the songs folder. The guide names this very case and says which save folder it gets. The save folder is filled in correctly, but the card then says 'No songs found in this folder', although the songs lie there. Songs in folders on the stick are not found either. Preview and Process make nothing, and the Editor's files panel shows none of the songs. The same happens with every drive letter, also one given to a network disk, and with the top of a network share. The words send the user to look at the file types, while the real cause is that ScoreShaper cannot read the top of a drive. Fix: In SourceScanner.RealFolder return the folder itself, without asking for a link, when its full path equals Path.GetPathRoot of that path (both compared without the last backslash, because the root of a share comes without one): the top of a drive or share is no link. This is the only place in src that asks for a link target. Let the song count pass a list for unreadable folders and say 'This folder could not be opened' when the songs folder itself is in it, so a real reading problem is never called 'No songs found'. Tests in Core, without subst: RealFolder, made visible to the tests, gives the root of the temp folder's drive back without an error; Scan of that root with subfolders off leaves the list of unreadable folders empty; a normal folder and a folder link give the same as now."
+      },
+      {
+        "id": "FR-002",
+        "description": "R6-VU10-001 (medium, functional): The user picks a drive, such as a USB stick E:\\, as the save folder and saves Guitar Pro files only. The parts are written to E:\\ in a folder per song. Dragging such a part into a music program, or Copy as MIDI, is refused with 'This part cannot be dragged: its file is not inside the save folder.', although the file is there. The same mistake switches off a check: with the save folder E:\\ and the songs folder E:\\Songs nothing is said, although the program's own rule is that the save folder must not contain the songs folder. Fix: In SourceScanner.NormalizeFolder use Path.GetFullPath(folder).TrimEnd with both separators and add one backslash, as EditorSongs.IsInside does, and let EditorSongs.IsInside call IsSameOrInside, so the rule stands once. The check of the settings then refuses a save folder E:\\ with songs in E:\\Songs, as its sentence says and as it already does for any other folder. Tests: IsSameOrInside('E:\\Songs', 'E:\\') and ('E:\\', 'E:\\') are true, ('D:\\Songs', 'E:\\') is false, NormalizeFolder('E:\\') is 'E:\\'; CheckFolders reports a save folder that is the drive of the songs folder. Build it together with R6-U10-001 and R3-D07-001, which use the same method."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R6-U10-001: In SourceScanner.RealFolder return the folder itself, without asking for a link, when its full path equals Path.GetPathRoot of that path (both compared without the last backslash, because the root of a share comes without one): the top of a drive or share is no link. This is the only place in src that asks for a link target. Let the song count pass a list for unreadable folders and say 'This folder could not be opened' when the songs folder itself is in it, so a real reading problem is never called 'No songs found'. Tests in Core, without subst: RealFolder, made visible to the tests, gives the root of the temp folder's drive back without an error; Scan of that root with subfolders off leaves the list of unreadable folders empty; a normal folder and a folder link give the same as now. R6-VU10-001: In SourceScanner.NormalizeFolder use Path.GetFullPath(folder).TrimEnd with both separators and add one backslash, as EditorSongs.IsInside does, and let EditorSongs.IsInside call IsSameOrInside, so the rule stands once. The check of the settings then refuses a save folder E:\\ with songs in E:\\Songs, as its sentence says and as it already does for any other folder. Tests: IsSameOrInside('E:\\Songs', 'E:\\') and ('E:\\', 'E:\\') are true, ('D:\\Songs', 'E:\\') is false, NormalizeFolder('E:\\') is 'E:\\'; CheckFolders reports a save folder that is the drive of the songs folder. Build it together with R6-U10-001 and R3-D07-001, which use the same method."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C01-B18: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R6-U10-001: The question where a folder link leads is asked for the top of a drive too, where .NET answers with an error instead of 'no link', and the scan takes that error for a folder that cannot be opened.",
+      "Root cause R6-VU10-001: The method used to take the last backslash away leaves it there for the top of a drive, so one is added too many.",
+      "Proof R6-U10-001: 1) src/GuitarProWizard.Core/Loading/SourceScanner.cs:42 (Scan) asks RealFolder for each folder before it reads any file in it. 2) src/GuitarProWizard.Core/Loading/SourceScanner.cs:116 (RealFolder) calls DirectoryInfo.ResolveLinkTarget. For the top of a drive .NET throws DirectoryNotFoundException. Tried on this PC with .NET 10.0.16: C:\\, D:\\ and E:\\ all exist (Directory.Exists gives True) and all three throw 'Could not find a part of the path'; the share \\\\localhost\\C$ throws too, with and without the last backslash; C:\\Users gives no error. 3) That error is an IOException, so src/GuitarProWizard.Core/Loading/SourceScanner.cs:53-55 only notes the folder as unreadable. AddMatchingFiles (line 47) and AddSubfolders (line 50) are never reached, so the list stays empty. 4) The check before it lets the drive through: src/GuitarProWizard.Core/Settings/SettingsValidator.cs (CheckInputFolder) only asks Directory.Exists. 5) src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:521 passes null for the unreadable folders, so line 525 shows 'No songs found in this folder. ScoreShaper reads ...'. Only after Preview or Process does src/GuitarProWizard.Core/Batch/BatchProcessor.cs:518 add '1 folder(s) could not be opened, so their songs were left out: E:\\', next to the same 'No songs found' notice (line 547). 6) src/GuitarProWizard.Core/Editing/EditorFiles.cs:47 (Find) uses the same scan for the files panel, and so do the tuning and key lists (src/GuitarProWizard.App/ViewModels/SongLookups.cs:238 and :332). 7) It is meant to work: docs/manual/guide.md:43 describes the save folder 'for a whole drive such as E:\\', and tests/GuitarProWizard.Tests/Settings/DefaultSaveFolderTests.cs:23 pins it. No test scans the top of a drive. R3-D07-001 is about the same function but another fault (songs read twice), and its fix, which follows the path 'from the drive on', would meet this error too.",
+      "Proof R6-VU10-001: src/GuitarProWizard.Core/Loading/SourceScanner.cs:133-141 (NormalizeFolder) takes the last backslash away with Path.TrimEndingDirectorySeparator and then adds one. Microsoft's description says that this method trims only 'beyond the root', so 'E:\\' keeps its backslash and becomes 'E:\\\\' with two. src/GuitarProWizard.Core/Loading/SourceScanner.cs:121-125 (IsSameOrInside) then asks whether 'E:\\Song\\' starts with 'E:\\\\': no, for every folder on the drive. src/GuitarProWizard.Core/Export/DragMidi.cs:177-184 (TargetPath) gives '' and :148-153 shows the sentence. src/GuitarProWizard.Core/Settings/SettingsValidator.cs:82 (CheckFolders) uses the same question and lets the two folders pass; so does the scan (src/GuitarProWizard.Core/Loading/SourceScanner.cs:35). src/GuitarProWizard.Core/Editing/EditorSongs.cs:203-211 (IsInside) answers the same question rightly with TrimEnd. The top of a network share is not hit, since its root has no last backslash. tests/GuitarProWizard.Tests/Settings/DefaultSaveFolderTests.cs:51-52 test only that a folder is not inside, which passes for the wrong reason too. R6-U10-001 is about the songs folder and another line.",
+      "Other findings named here: R3-D07-001 = task SS-QB-C01-B18 (When two linked folders lead to the same songs, every song is read twice, and 'exact copies to the Recycle Bin' then moves the only file away).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R6-U10-001: (R13-P26-001; goes before the plan where the two differ) RealPath of SS-QB-C01-B18 works for the top of a drive or share already. Look first whether RealFolder still asks there. Left for this task: the sentence for a songs folder that cannot be opened, R6-VU10-001, and the tests named here that are missing.",
+      "R6-U10-001: (R15-U10-003) The count on the Start page also says it when only some folders below the songs folder could not be opened: 1,150 songs found; 2 folders could not be opened. The short text beside the step stays 1,150 songs found. Test: a folder with one song and one subfolder that cannot be opened."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R6-U10-001 no longer happens. How to see it: Copy some songs to a USB stick, not into a folder. On the Start page choose the stick itself (E:\\) as songs folder. The save folder becomes E:\\ScoreShaper results, and the card says 'No songs found in this folder'. Put the same songs into E:\\Songs and choose that folder: they are found. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R6-VU10-001 no longer happens. How to see it: Set the save folder to the top of a drive, for example E:\\, save as Guitar Pro only, one folder per song, and run one song. Drag a part from the results into a folder or a music program: the sentence comes. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~DefaultSaveFolderTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

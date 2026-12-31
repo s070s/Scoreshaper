@@ -1,0 +1,66 @@
+{
+  "id": "Q26",
+  "round": "r14",
+  "checked": [
+    "The four songs at places 100 (Earth Departure, no title and no artist), 400 (Leave The Past Behind), 700 (Fight Fire With Fire, 13 tracks, five of them with shared names) and 1000 (My Eternal Dream, 10 tracks, four called Jens Johansson) with the shared song reader: tracks, sections, tempos, time signatures, texts",
+    "Teacher, step by step in the code: Open song, Save as for two easy versions, Fingering, Text, Section, Lyrics, Song information, New part, Soloize, Refret, parts, colours, ranges and the added audio file",
+    "Teacher, what goes on the stick: Export (Guitar Pro, MIDI, PDF, PNG), Export as text tab, Export as MusicXML, Export as audio, Print, the suggested names of all of them, headings of the sheets, a slower sound file from a practice speed run, the reports and the catalogue of a run. ScoreShaper has no setlist, neither in the program nor in the guide",
+    "Pupil, step by step: Open song window, drop, files panel and Recent, the sentence 'Opening ...', the spoken cursor, notices above the music, names of buttons and lines, Go to and section steps, play with an added audio file, save over, Save as, backup and restore of a song on a stick",
+    "Teacher again: Save over a file that changed meanwhile, Compare of two versions (names, links, sentences), lists that ScoreShaper keeps per file path (song-parts.json, track-colours.json, track-ranges.json, backing-audio.json), a WAV, PDF, CSV and TXT file dropped on the Editor",
+    "Count over all 1,162 songs: titles used by more than one file, songs with two or more string tracks of one name"
+  ],
+  "already_known": [
+    "R12-U04-004 (Compare: both names and both links read the same)",
+    "R3-U03-004, R2-U08-003 (Compare says 'No bar differs' although fingerings, texts or marks changed)",
+    "R1-U09-007 (Compare and Pin cannot be reached with the keyboard)",
+    "R8-U10-001 (Save over a file that the other person changed meanwhile)",
+    "R12-U04-003 (colours, parts and ranges on the wrong tracks after the returned file is put in place of the old one)",
+    "R3-U02-001, R1-C09-005, R3-D17-001 (parts, colours, ranges and audio file do not travel with the song, or stay with the old path)",
+    "R10-U01-003 (Export as audio suggests the title for every version and for the slow file)",
+    "R1-C18-006 (the line after a save, export or print is not spoken)",
+    "R1-U09-001, R1-U09-003, R2-B05-009, R6-U09-002 with R10-L16-002 and R10-VU06-002, R6-U09-003, R10-L16-001, R4-U09-003, R11-VU09-001 (what the spoken cursor leaves out: place, track, voice, marks, texts, fingers, sections, keys)",
+    "R7-U10-005 (tracks of one name cannot be told apart), R1-C14-007 (names that hide the value)",
+    "R1-U03-007, R4-U03-002, R4-U03-003, R3-U03-005, R3-U07-001 (fingerings: only on the staff, on wrong frets, lost in MusicXML and MIDI)",
+    "R2-U08-002, R2-B01-005 (list of unsure notes and playing times lost in Export and New part)",
+    "R9-U03-002, R10-U03-001, R3-U03-002, R13-U03-002 (names of parts and exports), R2-U03-003 (song without a title printed as Untitled)",
+    "R1-C13-004, R1-C14-018 (the song name at the top is old, or too long), R9-U09-002",
+    "R6-U09-005, R7-U09-003 (Go to with repeated or bracketed section names)",
+    "R8-U09-001 (catalogue page sorted only with the mouse), R9-U03-001, R12-U01-003 (songs opened out of a zip)"
+  ],
+  "not_checked": [
+    "How a real screen reader speaks the sentences, in which order, and whether 'Opening ...' is heard before the song is there: only the running app can show it",
+    "How the printed pages of the four songs look, and how the PDF sheets sound in a PDF reader with a screen reader",
+    "Whether Guitar Pro 8 shows the fingerings, texts and sections of the saved lesson the same way",
+    "A stick with another file system, a write lock or a pulled plug in the middle of a save",
+    "The lists of the Parts and Export windows were read in the code, not operated by keys",
+    "The tools for easier versions other than New part, Soloize and Refret were not followed through with the values of the four songs"
+  ],
+  "findings": [
+    {
+      "id": "R14-Q26-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Editor never shows the file name of the open song, so two versions of one song look the same, and a screen reader cannot ask which one is open",
+      "problem": "A teacher makes 'My Eternal Dream easy 1.gp' and 'My Eternal Dream easy 2.gp' with Save as. Whichever is open, the top of the Editor says 'My Eternal Dream' and 'Other folder'. The file name stands nowhere on the screen: not beside the title, not in a tooltip, and the files panel does not mark the open song. It is the same with the parts of a run: 'Song - 03 - Verse.gp' and 'Song - 04 - Chorus 1 (70%).gp' both show only 'Song'. The name comes up only in questions, for example after Save has been pressed. For a pupil with a screen reader it is harder: the name is told once, in the line 'Opening ...', and the title of the window, which is where screen reader users ask for the open document, always says only 'ScoreShaper' and the version. So the teacher can add fingerings to the wrong version, and the pupil cannot check which file they are in. In the songs folder 95 of 1,162 files share their title with another file, and 1,071 have a title, so nearly every made part and every second version meets this.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:275 (the name at the top is bound to SongTitle, without a tooltip) and :280 (the pill beside it shows FileLocation, and its tooltip is the same FileLocation). src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1446 sets SongTitle from TitleOf, which returns Score.Title whenever there is one (:1879-1887), and :1443 sets FileLocation from PlaceName, which gives only 'Your songs', 'Made by ScoreShaper', 'Other folder' or 'New song' (:1889-1895). src/GuitarProWizard.App/MainWindow.xaml.cs:73 sets the window title once to product name and version; no other line of the app changes it. src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:129-146 (Rebuild) knows nothing of the open song; a row is only selected by the user. The file name is spoken only by EditorView.xaml:746 while the song is read (EditorViewModel.cs:1168). src/GuitarProWizard.Core/Building/ScoreBuilder.cs:67 copies the title of the song into every part. The design said it differently: the UX proposal in the research folder of the handoffs, line 99, has 'Toolbar, first row: file name with a blue dot while not saved'. Not covered by the planned repairs: R1-C13-004 sets the same TitleOf more often, R1-C14-018 only cuts a long title and shows that title as its tooltip. Counted with the song reader: 46 titles stand in 95 files; 1,071 of 1,162 songs have a title.",
+      "how_to_see": "Open a song that has a title, use Save as twice with the names 'Song easy 1' and 'Song easy 2', then open one and the other from the files panel. The top of the Editor is the same both times, and so are the window title and the text of the taskbar button.",
+      "root_cause": "The top line was made for the title of the music; the file it stands for was reduced to the name of its place, and the window title was made for the version number only.",
+      "fix": "One small function in Core beside EditorSaving.NameOf gives the words for the pill: 'My Eternal Dream easy 1.gp · Other folder', and for a song without a file only 'New song'. FileLocation takes them in the three places that set it (EditorViewModel.cs:1443 and :2086, EditorViewModel.Files.cs:71); the tooltip of the pill is the full path. A second function gives the window title: file name, then product name and version ('My Eternal Dream easy 1.gp - ScoreShaper 2.10.0') while the Editor is on show with a song, a new song by its title, and only product name and version in all other cases, so the version stays for help questions. MainWindow sets it when the song, its path or the shown page changes. Do it together with R1-C13-004 and R1-C14-018 (SS-QB-C13-C05, SS-QB-C14-C03), which change the same line. Tests in Core: two files with one title give different words; a new song gives 'New song'; the window title with and without a song always ends with the product name and version. Add one sentence to 'The screen' in docs/manual/guide.md."
+    },
+    {
+      "id": "R14-Q26-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Export as text tab suggests the same file name for every track of one name, so the second guitar asks to replace the first",
+      "problem": "A pupil who reads by ear or braille gets the tab as text, one file for each guitar. In 'My Eternal Dream' two guitar tracks are called 'Matias Kupiainen'. Export as text tab suggests 'Stratovarius - My Eternal Dream - Matias Kupiainen.txt' for both. For the second one Windows asks whether to replace the file. Who says yes loses the first guitar for good, without the Recycle Bin, and the message says 'Exported' as always. Who says no must think of a name of their own. In 'Fight Fire With Fire' it happens with two tracks 'Acoustic Rhythm' and three tracks 'Acoustic Harmony'. Export and Export as audio with a file for each track give the second file a number by themselves. 146 of the 1,162 songs have at least two string tracks of one name, 44 of them three or more.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTextTab.cs:19 (SuggestedName) joins only the song name and track.Name through EditorExport.BaseName (src/GuitarProWizard.Core/Editing/EditorExport.cs:87-88), without a look at the other tracks. src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:75 gives that name to Dialogs.PickTextTabSavePath, always in the same start folder (ExportFolder), and src/GuitarProWizard.App/Dialogs.cs:80-98 leaves the question to Windows (OverwritePrompt = true). After a yes, EditorTextTab.SaveTo writes over the file with SafeFile.WriteAllBytes. The other exports use a free number: EditorExport.FreeName (EditorExport.cs:94-104). The one test of the name, tests/GuitarProWizard.Tests/Export/TextTabWriterTests.cs:214, uses a song with one track 'Lead'. Not covered by the planned repairs: R7-U10-005 leaves file names with the real track name on purpose, R3-U03-002 and R13-U03-002 are about Export (PDF and PNG), R10-U01-003 changes the song name in front.",
+      "how_to_see": "Open 'My Eternal Dream', put the cursor in the first of the two tracks 'Matias Kupiainen', choose File, Export as text tab… and save. Put the cursor in the second one and choose it again: the same name stands in the box, and Save asks whether to replace the file.",
+      "root_cause": "The suggested name takes the track's name as if it were the only one in the song.",
+      "fix": "In EditorTextTab.SuggestedName use the shown name of the track from the helper of R7-U10-005 (SS-QB7-C03-B07): 'Song - Matias Kupiainen (track 4).txt' when another track of the song has the same name, 'Song - Track 4.txt' for a track without a name, else the name as today. The number belongs to the track, so exporting the same guitar again still offers its own file for replacement. Build it after that task and add there that this one suggested file name uses the shown name. Tests in TextTabWriterTests: two tracks of one name give two different names; a name that stands once stays 'My song - Lead.txt'. Add half a sentence to docs/manual/guide.md:681."
+    }
+  ]
+}

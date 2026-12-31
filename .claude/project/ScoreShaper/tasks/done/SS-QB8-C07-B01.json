@@ -1,0 +1,343 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB8-C07-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.902342068829,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C07-A03",
+      "SS-QB7-C01-B01",
+      "SS-QB14-C07-C01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T00:36:44Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "84e8bdcd",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T04:59:55Z",
+      "updated_at": "2026-12-27T00:58:11Z",
+      "completed_at": "2026-12-27T00:58:11Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "84e8bdcd"
+  },
+  "task": {
+    "title": "Fix R8-U04-001 + R8-VU04-001: The Whammy bar window shows a deep dive or a high rise of a real song too small, and OK makes it that small",
+    "objective": "R8-U04-001: The owner has decided what the window offers: 3 tones down to 1 tone up (E2-0060). Keep that for the Height list, the presets and the graph of a beat without a whammy bar. Only when the window opens on a move that is larger, let the graph grow to the next whole tone that holds all its heights: BendGraph.For(lowest, highest, curve), used in WhammyTool.StartWith and in ToolDialog.MakeCurve (made from the text the window opens with), so the window shows the real curve as Custom curve. In WhammyKind.Problem let a custom curve go from -32 to +32 quarter tones, else OK would be refused for the real curve; this widens no offer, because the graph of a new move still ends at the usual range. Its first sentence then names no range ('... in order, on the grid.'); the sentence about middle points on the way is changed by R7-H03-003. SettingsProblem for a listed height stays. A graph with more than 4 tones draws only the lines of the whole tones (src/GuitarProWizard.App/BendGraphControl.cs:95). The Bend window needs nothing: its graph ends at 3 tones, and of 46,737 bends in the input folder none is higher. OK without a change gives 'have this whammy bar already' only together with R8-VU04-001, because the places of many moves are not on the 12 steps; build both in one task. Tests: the window opens on 0:0 45:8 60:8 and on a dive to -24 with these heights and the type Custom curve; OK without a change adds no undo step; moving the last point leaves the other heights as they are; a curve inside the usual range and a beat without a whammy bar keep the usual graph. tests/GuitarProWizard.Tests/Editing/WhammyGraphTests.cs:158-159 (heights -13 and 5 are refused) must then use heights beyond 8 tones; WhammyDialogTests.cs:66-76 stays. One sentence in the guide: a larger move from a song is shown and kept. R8-VU04-001: Build it with R8-U04-001 and after SS-QB-C07-A03 (R1-U04-002). Give BendGraph.Load a choice to keep the place of the first and the last point, put on the nearest of the 12 steps and at least one step apart; the Whammy bar window uses it for a move that is on the beat. Before the first and after the last point the graph draws a flat line at their height, and ValueAt gives that height there. The first and last point still change only their height, so a new move spans the beat as today. WhammyKind.Problem asks for at least two points in order on the grid, and no longer for the places 0 and 60; the presets stay as they are. IsAsAsked reads the points of the beat the same way as StartWith before it compares, so OK without a change answers that the notes have this whammy bar already and writes nothing, also when a place is not on the 12 steps. Tests: 0:0 6.6:-4 9:-4 15:0 opens as 0:0 5:-4 10:-4 15:0 and OK makes no undo step; changing the depth keeps the end at 15; 30:0 60:-3 stays late; a save as .gp and opening again gives the same places; a beat without a whammy bar gives the usual dive over the whole beat.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R8-U04-001, R8-VU04-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/WhammyCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/WhammyTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BendGraph.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ToolDialog.Graph.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/BendGraphControl.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/WhammyGraphTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R8-U04-001 (medium, functional): Put the cursor on a note with a whammy bar move and open Whammy bar: the window is meant to show the move that is there. It can only show 3 tones down to 1 tone up. A deeper or higher move is cut to that edge without a word. Press OK, or change one point of the curve and press OK, and the song gets the smaller move. In Domination, bar 143 of 'Dime Lead Guitar' rises 2 tones; the window shows 1 tone, and after OK it is 1 tone. A dive of 6 tones, the most common deep one, opens as 3 tones. Undo helps only if you notice it. The old move cannot be set again in this window, because it refuses such heights. Of the 3,839 whammy bar moves in the songs of the input folder, 1,060 are outside the range, in 188 songs. Fix: The owner has decided what the window offers: 3 tones down to 1 tone up (E2-0060). Keep that for the Height list, the presets and the graph of a beat without a whammy bar. Only when the window opens on a move that is larger, let the graph grow to the next whole tone that holds all its heights: BendGraph.For(lowest, highest, curve), used in WhammyTool.StartWith and in ToolDialog.MakeCurve (made from the text the window opens with), so the window shows the real curve as Custom curve. In WhammyKind.Problem let a custom curve go from -32 to +32 quarter tones, else OK would be refused for the real curve; this widens no offer, because the graph of a new move still ends at the usual range. Its first sentence then names no range ('... in order, on the grid.'); the sentence about middle points on the way is changed by R7-H03-003. SettingsProblem for a listed height stays. A graph with more than 4 tones draws only the lines of the whole tones (src/GuitarProWizard.App/BendGraphControl.cs:95). The Bend window needs nothing: its graph ends at 3 tones, and of 46,737 bends in the input folder none is higher. OK without a change gives 'have this whammy bar already' only together with R8-VU04-001, because the places of many moves are not on the 12 steps; build both in one task. Tests: the window opens on 0:0 45:8 60:8 and on a dive to -24 with these heights and the type Custom curve; OK without a change adds no undo step; moving the last point leaves the other heights as they are; a curve inside the usual range and a beat without a whammy bar keep the usual graph. tests/GuitarProWizard.Tests/Editing/WhammyGraphTests.cs:158-159 (heights -13 and 5 are refused) must then use heights beyond 8 tones; WhammyDialogTests.cs:66-76 stays. One sentence in the guide: a larger move from a song is shown and kept."
+      },
+      {
+        "id": "FR-002",
+        "description": "R8-VU04-001 (medium, functional): In songs made with Guitar Pro 6 or newer a whammy bar move often does not fill the beat: a short dip in the first quarter of a note, or a dive that starts half way. The Whammy bar window cannot show this. It pulls the first point to the start and the last point to the end of the beat. A quick dip then comes back slowly over the whole note, and a late dive starts at once. Press OK, also after changing one height only, and the song has the slow move, without a word. OK without any change also writes such a move new, and moves the other points to the nearest of the 12 steps. In the input folder 736 of 4,188 moves, in 44 songs, start later or end earlier. Fix: Build it with R8-U04-001 and after SS-QB-C07-A03 (R1-U04-002). Give BendGraph.Load a choice to keep the place of the first and the last point, put on the nearest of the 12 steps and at least one step apart; the Whammy bar window uses it for a move that is on the beat. Before the first and after the last point the graph draws a flat line at their height, and ValueAt gives that height there. The first and last point still change only their height, so a new move spans the beat as today. WhammyKind.Problem asks for at least two points in order on the grid, and no longer for the places 0 and 60; the presets stay as they are. IsAsAsked reads the points of the beat the same way as StartWith before it compares, so OK without a change answers that the notes have this whammy bar already and writes nothing, also when a place is not on the 12 steps. Tests: 0:0 6.6:-4 9:-4 15:0 opens as 0:0 5:-4 10:-4 15:0 and OK makes no undo step; changing the depth keeps the end at 15; 30:0 60:-3 stays late; a save as .gp and opening again gives the same places; a beat without a whammy bar gives the usual dive over the whole beat."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R8-U04-001: The owner has decided what the window offers: 3 tones down to 1 tone up (E2-0060). Keep that for the Height list, the presets and the graph of a beat without a whammy bar. Only when the window opens on a move that is larger, let the graph grow to the next whole tone that holds all its heights: BendGraph.For(lowest, highest, curve), used in WhammyTool.StartWith and in ToolDialog.MakeCurve (made from the text the window opens with), so the window shows the real curve as Custom curve. In WhammyKind.Problem let a custom curve go from -32 to +32 quarter tones, else OK would be refused for the real curve; this widens no offer, because the graph of a new move still ends at the usual range. Its first sentence then names no range ('... in order, on the grid.'); the sentence about middle points on the way is changed by R7-H03-003. SettingsProblem for a listed height stays. A graph with more than 4 tones draws only the lines of the whole tones (src/GuitarProWizard.App/BendGraphControl.cs:95). The Bend window needs nothing: its graph ends at 3 tones, and of 46,737 bends in the input folder none is higher. OK without a change gives 'have this whammy bar already' only together with R8-VU04-001, because the places of many moves are not on the 12 steps; build both in one task. Tests: the window opens on 0:0 45:8 60:8 and on a dive to -24 with these heights and the type Custom curve; OK without a change adds no undo step; moving the last point leaves the other heights as they are; a curve inside the usual range and a beat without a whammy bar keep the usual graph. tests/GuitarProWizard.Tests/Editing/WhammyGraphTests.cs:158-159 (heights -13 and 5 are refused) must then use heights beyond 8 tones; WhammyDialogTests.cs:66-76 stays. One sentence in the guide: a larger move from a song is shown and kept. R8-VU04-001: Build it with R8-U04-001 and after SS-QB-C07-A03 (R1-U04-002). Give BendGraph.Load a choice to keep the place of the first and the last point, put on the nearest of the 12 steps and at least one step apart; the Whammy bar window uses it for a move that is on the beat. Before the first and after the last point the graph draws a flat line at their height, and ValueAt gives that height there. The first and last point still change only their height, so a new move spans the beat as today. WhammyKind.Problem asks for at least two points in order on the grid, and no longer for the places 0 and 60; the presets stay as they are. IsAsAsked reads the points of the beat the same way as StartWith before it compares, so OK without a change answers that the notes have this whammy bar already and writes nothing, also when a place is not on the 12 steps. Tests: 0:0 6.6:-4 9:-4 15:0 opens as 0:0 5:-4 10:-4 15:0 and OK makes no undo step; changing the depth keeps the end at 15; 30:0 60:-3 stays late; a save as .gp and opening again gives the same places; a beat without a whammy bar gives the usual dive over the whole beat."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C07-A03, SS-QB7-C01-B01: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R8-U04-001: The range that was chosen for the Height list of a new move is also used to read, draw and check a move that is already in the song.",
+      "Root cause R8-VU04-001: The graph was made for a curve that always spans the whole beat, and a move of a song is pressed into this form when it is read.",
+      "Proof R8-U04-001: src/GuitarProWizard.Core/Editing/WhammyCommand.cs:74-75 (WhammySettings) sets the range to -12 and +4 quarter tones. src/GuitarProWizard.Core/Editing/WhammyTool.cs:55-58 (StartWith) loads the points of the selected beat into a BendGraph of that range, and src/GuitarProWizard.Core/Editing/BendGraph.cs:49 (Snap), called from :58 (Load), clamps every height and reports nothing. src/GuitarProWizard.App/ToolDialog.Graph.cs:21 (MakeCurve) builds the graph with the same range. On OK WhammyKind.Problem (WhammyCommand.cs:44-68) finds nothing wrong with the cut curve, WhammyCommand.IsAsAsked (:174-178) sees that it differs from the song, and Write (:123-131) clears the old points and writes the cut ones. Followed byte by byte in 'Pantera - Domination (ver 4 by dreamworld4321).gp5': track 1 (Dime Lead Guitar), bar 143, beat 1: at the bytes 58219, 58228 and 58237 stand the places 0, 45, 60 with the values 0, 200, 200; divided by 25 they are 0:0 45:8 60:8; BendSimplifier.FitsGuitarPro7 and alphaTab Beat.Finish leave three such points; the window gets 0:0 45:4 60:4, and OK writes that: 2 tones become 1. Track 3, bar 138, beat 3 (bytes 55963 to 55981: 0, -400, -400): 0:0 45:-16 60:-16 becomes 0:0 45:-12 60:-12. Track 2, bar 145, beat 1: 0:0 45:10 58:10 60:0 becomes 0:0 45:4 60:0. Recounted with an own reader of all five file kinds on 1,162 songs, no file failed: 4,188 whammy bar moves in 354 songs, 1,102 of them in 188 songs with a point below -12 or above +4; extremes -32 and +24, 477 moves go to -24. The guide (docs/manual/guide.md:459) names the range for a new move and does not say that an existing one is cut.",
+      "Proof R8-VU04-001: src/GuitarProWizard.Core/Editing/WhammyTool.cs:55-58 (StartWith) hands the points of the beat to BendGraph.Load, and src/GuitarProWizard.Core/Editing/BendGraph.cs:64-65 sets the place of the first point to 0 and that of the last to 60. WhammyKind.Problem (src/GuitarProWizard.Core/Editing/WhammyCommand.cs:46) even refuses any other place. IsAsAsked (:174-178) compares the places exactly, so the stretched curve counts as a new one and Write (:123-131) puts it on the beat. Real values: 'Annihilator - Second To None.gpx', track 2, bar 136, beat 5: in the file 0 at 0 %, -100 from 11 % to 15 %, 0 at 25 %; opened as 0:0 6.6:-4 9:-4 15:0; the window gets 0:0 5:-4 10:-4 60:0. The way back takes 50 of 60 parts of the beat instead of 6. 'Aborted-The Shape of Hate (real tab)-03-22-2025.gp', track 3, bar 177, beat 3: a dive of 3 quarter tones from the half of the beat (30:0 60:-3) becomes 0:0 60:-3. Own count over 1,162 songs: 102 moves start late, 674 end early, 736 in 44 songs one or both, 634 of these inside the range of heights of the window; 1,250 moves of 134 songs do not come out of the window as they went in, even without the cut of the heights. The Guitar Pro writer of alphaTab keeps the place of the first and the last point (GpifWriter._writeStandardWhammy), so the file can hold it. R1-U04-002 names the same stretching for the Bend window only, and its repair touches the bend curves; R8-U04-001 is about the heights.",
+      "Other findings named here: R7-H03-003 = task SS-QB7-C01-B01 (Whammy bar moves with a bend in the line are played and saved as one straight move, and the app says that the Guitar Pro file does this); R1-U04-002 = task SS-QB-C07-A03 (A bend that goes up quickly and is then held becomes a slow bend over the whole note).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R8-U04-001 no longer happens. How to see it: Open 'Pantera - Domination (ver 4 by dreamworld4321).gp5', click the note in bar 143 of 'Dime Lead Guitar', choose Technique, Whammy bar…. The curve goes up to 1 tone, although the song has 2 tones. Press OK: Undo now names 'Add whammy bar', and the note rises only 1 tone. Trying to put 2 tones back fails: the graph ends at 1 tone and the Height list too. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R8-VU04-001 no longer happens. How to see it: Open 'Annihilator - Second To None.gpx', click the note on beat 5 of bar 136 of the second track, choose Technique, Whammy bar…: the curve comes back only at the end of the graph. Press OK: Undo names 'Add whammy bar', and the short dip has become a long one. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WhammyGraphTests|FullyQualifiedName~WhammyDialogTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

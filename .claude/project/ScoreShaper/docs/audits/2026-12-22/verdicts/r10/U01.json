@@ -1,0 +1,56 @@
+{
+  "id": "U01",
+  "round": "r10",
+  "verdicts": {
+    "R10-U01-001": {
+      "verdict": "changed",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "why": "True by the code: SmallerMusicSizes (SheetWriter.cs:24) are shares of the chosen size, FitTwoBars is on from the start, and nothing compares Large with Normal, so 8.5 mm becomes 7.2, 6.4 or 5.5 mm while Normal can stay at 7.0. Own recount with the same estimate of the line breaks on a sixth of the songs (193 songs, 832 guitar and bass tracks, whole song): 64 tracks in 50 songs are smaller with Large than with Normal and 140 more are within 0.3 mm of it, the same share as the finding gives for all songs. How wide alphaTab really draws a bar was estimated, so the numbers need one look at real sheets; the cause does not. What the texts promise: the setting says only 'Large is easier to read from a music stand'; the guide (docs/manual/guide.md:177-179) and the comment at SheetWriter.cs:24 do know that the notes may shrink to two thirds of the chosen size, but nowhere is it said, and nothing shows it was wanted, that Large can end below Normal. The Owner's decision of 2026-11-20 is only that the switch is on by default, so fewer pages are printed; it does not speak of Large. The fix of the finding does not repair its own example: in My Own Summer, bars 26-31, one bar stands alone at full Large and none at 0.85, so the sheet would stay at 7.2 mm, which is not visibly larger than Normal; in the sample 110 of 832 tracks would stay there. Better and simpler: the switch works only with Normal. The price is more paper for who chose Large: about 46 percent more lines on the tracks that are shrunk today (another sixth: 345 of 778 tracks, 12,658 to 18,423 lines). ORDER: one task with R10-L12-002, because both change which sizes are tried in the same method; after SS-QB-C09-B18 (R3-D15-004); SS-QB-C13-B05 (R1-U03-001) brings Large to Print and Export of the Editor and then uses the same rule.",
+      "fix": "One task with R10-L12-002, after SS-QB-C09-B18. In src/GuitarProWizard.Core/Sheets/SheetWriter.cs one small method gives the sizes that may be tried: for Normal 1, 0.85, 0.75 and 0.65; for Large 1 and 0.85, so the staff is never lower than the 7.0 mm of Normal. The rule 'Fit at least 2 bars per line' holds only with Normal: SheetRules.FitTwoBarsApplies (src/GuitarProWizard.Core/Settings/WizardSettings.cs:368) also asks for Note size Normal, and UsesFitTwoBars (src/GuitarProWizard.App/ViewModels/SettingsViewModel.Sheets.cs:26) does the same, so the switch is grey with Large; it must be renewed when Note size changes. Its reason (SettingsTexts.FitTwoBarsReason) becomes 'Used when Note size is Normal and Bars per line is 0.' With a fixed number of bars per line the measuring of R10-L12-002 tries only the sizes of that method and then gives a busy line fewer bars. Guide lines 173 and 177-179 and the text at Note size say: with Large the music is never drawn smaller than Normal, a busy bar may stand alone on a line and the sheets have more pages. Tests: a dense part with Large and Bars per line 0 is drawn at 8.5 mm; with Large and 4 bars per line never under 7.0 mm; no part is lower with Large than with Normal; every present test for Normal stays; SheetRulesTests gets the new condition. Look once at real sheets of 'Accept-Fast As A Shark-02-23-2026.gp' with Normal and with Large.",
+      "question": {
+        "text": "What should win for a busy part when Note size is Large: big notes or two bars on a line?",
+        "options": [
+          "Big notes: Large stays Large, busy bars may stand alone on a line, more pages",
+          "Two bars on a line: as today, but say it beside the setting"
+        ],
+        "chosen": "Big notes: Large stays Large, busy bars may stand alone on a line, more pages",
+        "why": "Large is chosen on purpose by a player who cannot read small numbers; the other switch is only on by default. The Owner's decision about that switch was made for Normal and stays as it is there.",
+        "owner_question": false
+      }
+    },
+    "R10-U01-002": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "True. TuningCommands.cs:59-62 sets the question for every failure of PlaceAll and never asks whether Keep the frets would pass; the Yes runs into CheckStrings (:135). Own recount: 257 of 294 basses with more than four strings and 391 of 607 guitars with more than six, in 342 songs, have such notes, and in every one of these cases the notes stand on a string that is taken off, so after the repair of R1-C06-010 (SS-QB-C06-B03) the Yes is always refused. Both examples hold: Fates Warning, 8 notes in bars 3, 5, 7, 9, 21, 23, 25 and 27; Hurt, 6 notes in bars 92 to 96. R1-U06-010 and R6-U06-005 (SS-QB-C06-C06) change the count and the bars in the question, not whether it is asked. The sentence of the fix would sometimes be false: PlaceAll also fails when two notes of a chord want the same string, and then the note is not lower than the new lowest string. The guide has a second error here: line 566-567 says that the Tuning tool of the score asks the same question, but ApplyWithoutQuestion never asks. ORDER: after SS-QB-C06-B03, inside SS-QB-C06-C06.",
+      "fix": "Build it inside SS-QB-C06-C06, after SS-QB-C06-B03. In SetTuningCommand.Apply, when PlaceAll cannot place all notes, run CheckStrings for the new strings first, with the shift of R1-C06-010. When notes would lose their string, IsQuestion stays false and the refusal is the sentence about the notes that cannot keep their sound (count and bars as SS-QB-C06-C06 writes them), followed by 'Keep the frets cannot help: these notes are on a string you take off. Move them to another octave first, or keep the string.' This holds for the low and the high end and for a chord that finds no place. TuningWindowState.ApplyWithoutQuestion passes this sentence on and says 'choose Keep the frets' only when that would work. In every other case the question stays. Correct docs/manual/guide.md:564-567: the window asks only when keeping the frets can work, and the Tuning score tool does not ask but says what to do. Tests in TuningCommandTests: 5 to 4 strings with a note on the low B that finds no place is refused and IsQuestion is false; the same without a note on the low B still asks; a tuning with the same number of strings still asks; the tool gives no advice that is refused afterwards."
+    },
+    "R10-U01-003": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "True: EditorViewModel.Export.cs:150 and :184 suggest the title inside the song, the other three exports the name of the open file (:38, :74, :107), and every made part keeps the title of the whole song (ScoreBuilder.CopySongInfo). Recounted: 1,071 of 1,162 songs have a title. The guide (line 685) and the comment at EditorAudioExport.cs:32 describe the title, so it was written on purpose, but neither gives a reason, and it makes the program ask to replace the sound file made before. No earlier finding covers it: R3-U03-002 (SS-QB-C09-C07) is about the names of PDF and PNG files, R1-C13-004 (SS-QB-C13-C05) about what the title is, R9-U07-001 (SS-QB9-C13-C02) about names that are taken. Low is right, because the program asks before it replaces. Only the form of the bars in the name is changed, so that all exports write it alike. ORDER: before or together with SS-QB9-C13-C02; its question then comes only for the same bars of the same file.",
+      "fix": "One small shared method for the four exports: the name of the open file without its ending, else SongTitle; call it at the lines 38, 74, 107 and 150 of src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs. For Selected bars add the bars in the form that SS-QB-C09-C07 uses for PDF and PNG: 'Song - bars 45-52.wav', and with Each track 'Song - bars 45-52 - Bass.wav'. Change docs/manual/guide.md:685 to 'the name starts as the name of the open file, with the bars when only selected bars are exported', and the comment of EditorAudioExport.SuggestedName. Tests: an open file 'Song - 04 - Chorus 1 (70%).gp' with the title 'Song' suggests 'Song - 04 - Chorus 1 (70%).wav'; a new song without a file suggests its title; bars 45 to 52 give 'Song - bars 45-52.wav'."
+    }
+  },
+  "extra": [
+    {
+      "id": "R10-VU01-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Demo with Watch folder: when more than ten songs arrive at once the rest is left out for good, and the advice is to press Process, which is grey while watching",
+      "problem": "Somebody tries the Demo, switches Watch folder on and copies 12 songs into the songs folder. The Demo takes the first ten and leaves two out. The notice says 'To go on, move the finished songs out of the songs folder, then press Process again.' But Process is grey as long as the watch folder is on, and its tooltip does not say why (known as R1-C17-008). The two songs are never tried again while watching goes on, although the green strip says that new songs are processed as soon as they are complete. The chapter about the watch folder does not speak of the Demo, and the chapter about the Demo not of the watch folder. Songs that arrive one after the other are all made, so the tester cannot see a rule in it.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs (ProcessWaitingSongsAsync) empties the list of waiting songs and starts one run for each group; a song left out is not put back. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:37 and :172 use the Demo's limit for such a run as for any other, and :446-465 (DemoRunNotice) writes the same advice with and without a watch session. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:227 (CanRun) keeps Process grey while IsWatching. docs/manual/guide.md:248-257 (Watch folder), :2338 and :2368 (Demo) say nothing about the two together. R1-C17-008 (SS-QB-C17-C11) repairs the tooltips of grey buttons, not this notice.",
+      "how_to_see": "Demo: choose an empty songs folder and a save folder, More > Watch folder, copy 12 songs into the songs folder in one go. After the run read the notice above the table and look at the Process button.",
+      "root_cause": "The notice was written for a run that the user starts himself; the watch folder uses the same run.",
+      "fix": "Give DemoRunNotice the watch session: while watching the sentence is 'To go on, press Stop, move the finished songs out of the songs folder, then press Process.' Everything else stays, also the limit for each group. Add one sentence to the guide's chapter about Demo and Full: 'With Watch folder the 10 songs count for each group of songs that arrives together.' Test in BatchProcessorTests: 12 songs with a watch session and the limit 10 give the sentence with Stop; without a watch session the present sentence stays.",
+      "open_task": null
+    }
+  ]
+}

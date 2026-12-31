@@ -1,0 +1,107 @@
+{
+  "id": "F06",
+  "round": "r5",
+  "checked": [
+    "Bar kinds followed: pickup of 1, 2, 3, 4 and 15 sixteenths, pickup as the only bar and as the last bar, bar too short, bar too long, empty bar (rests, and voices with alphaTab's empty beat), whole rest, last bar, only bar, 3/8, 7/8, 5/4, 12/8, repeat start, repeat end, both signs in one bar, first and second ending of one and of two bars, change of meter, key or tempo at the start and inside a bar, double line, free time.",
+    "Pickup x Pickup bar window: set, longer, shorter, off, with notes across the end, ties over the end, a fermata, a tempo mark in the middle, sustain pedal marks, one track and several, undo.",
+    "Pickup x typing: overwrite on a rest of 480, 720 and 960 ticks with entry length 1/4, insert mode, rhythm mode, at the end of the song, in a new voice, in a song whose only bar is the pickup.",
+    "Pickup x lengths (longer, shorter, dot, split, tuplet, tie), Fill with rests, Fix bar lengths, Clear bar (one track, several tracks, two voices), Delete, take time out.",
+    "Pickup x Insert bars (before, after, at the end), Delete bars (first, all, middle), Join bars, Split bar, Time signature, Key, Tempo, Tempo ramp, Repeat, Ending, Jump, Barline, Bar numbers, Section, Duplicate section, Renumber markers.",
+    "Pickup x Arrange into bars, Displace, Half and Double time, Swing, Groove, Quantize, Close gaps, Repeat selected, Copy and paste, Insert pattern, Chord progression, Map subdivision, Select with offset, Copy voice, Split notes, New track.",
+    "3/8, 7/8, 5/4 and 12/8 x rest pieces, rest grouping, whole-bar rest, time signature change to and from 4/4, join, split at each beat, push over the bar line, generators, metronome, count-in, MusicXML divisions, text tab.",
+    "Bar too short and bar too long x length check, F4, song check, push, join, split, paste, close gaps, piano roll time map, piano roll layout, MIDI, MusicXML, text tab.",
+    "Repeat signs and endings x insert inside a two-bar ending (alphaTab's player goes on with the ending for a bar without a mark, so it plays right), delete, join, split, duplicate section, new time signature, Play repeats on and off, loop, write out repeats, speed-up file, MusicXML.",
+    "Change of meter, key or tempo inside x insert, delete, join, split, duplicate section, ramp, metronome, loop range, roll time map, MIDI tempo map, MusicXML directions, Every N beats, Equal parts.",
+    "Fermata and sustain pedal x every command that gives a bar another length or copies a bar.",
+    "Empty bar, last bar and only bar x delete, insert, clear, push over the end, append by typing, arrange with added bars, multi-bar rests, player end, exports.",
+    "Double and free-time bars x insert, duplicate section, join, split, multi-bar rests, sheet layout, MusicXML.",
+    "Player and exports x pickup: metronome, count-in, loop, start in the middle, play line, MIDI file, MIDI joiner, drag MIDI, WAV order, MusicXML, text tab, sheet cleaner, page grid."
+  ],
+  "already_known": [
+    "R1-C01-003", "R1-C01-011", "R1-C04-001", "R1-C04-012", "R1-C06-002", "R1-C06-005", "R1-C06-011", "R1-C06-014", "R1-C06-018", "R1-C06-019", "R1-C06-021", "R1-C09-004", "R1-C10-013", "R1-C12-004", "R1-U05-006", "R1-VC06-001",
+    "R2-B01-006", "R2-B03-003", "R2-B03-012", "R2-B03-013", "R2-B11-003", "R2-B11-007", "R2-B12-001", "R2-B14-001", "R2-B14-004", "R2-B14-005", "R2-B14-006", "R2-U04-004", "R3-D01-001", "R3-D01-011",
+    "R4-E06-004", "R4-E08-002", "R4-E09-002", "R4-E09-007", "R4-U05-001", "R4-U05-002"
+  ],
+  "not_checked": [
+    "Nothing was run: every case was followed in the code with values, not in the app.",
+    "Not read for this crossing: Split into voices, Split into tracks, Merge voices, Length by a factor, Lengthen into gaps, Remove overlap, Euclid, Polymeter, Ostinato and Random pattern, Strum and Arpeggio, Speed trainer, the MIDI import and the text tab reader.",
+    "How a saved Guitar Pro file looks in Guitar Pro itself when a pickup has no beats (finding 002) or is longer than its time signature (finding 001)."
+  ],
+  "findings": [
+    {
+      "id": "R5-F06-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A pickup bar grows by itself when you type a note or make a note longer in it, and the other tracks then have silence before bar 2",
+      "problem": "Pickup bar makes the first bar, for example, one eighth long. The person types a fret on the eighth rest while the entry length is a quarter, which is the length the Editor starts with. In every other bar the note would push the music on or the bar would say that it is full. Here the pickup just becomes a quarter. With longer notes it goes on growing, even past a full 4/4 bar. The other tracks keep the old length, so they are silent until bar 2. No message says so, and F4 does not report it.",
+      "proof": "alphaTab's MasterBar.CalculateDuration gives a pickup bar the length of the longest voice in it, so a pickup can never be too long. src/GuitarProWizard.Core/Editing/BarRules.cs:201 (LengthProblems) takes this value as the expected length and src/GuitarProWizard.Core/Editing/BarRules.cs:215 (CheckLength) compares the changed voice with it, that is, with itself. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:97 (RhythmCommand.Apply) starts the push at :103 only when this check refuses, so it never does. Typing: src/GuitarProWizard.Core/Editing/NoteEntry.cs:441 (Enter) adds the steps of :477 (EntryLengthSteps), which give the rest the entry length with SetLengthCommand; the entry length is a quarter at the start (:184). Example: pickup of 2 sixteenths (480 ticks), guitar and bass, a fret typed on the guitar's eighth rest: Resize (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:239) finds no rest after it to use, the voice has 960 ticks, the bar is now 960, the check passes. The bass still has 480. A whole note with a dot gives 5760 ticks in a 4/4 pickup. Insert mode in the same bar does push, because src/GuitarProWizard.Core/Editing/VoiceFlow.cs:92 (Plan) reads the length before the change, so the two ways of typing disagree. src/GuitarProWizard.Core/Editing/SongCheck.cs:112 allows every short voice in bar 1, so the bass is not reported. docs/manual/guide.md:648 says that the length is set in the Pickup bar window. No test in tests/GuitarProWizard.Tests/Editing/Stage3/Stage3PickupTests.cs types into a pickup or changes a length there.",
+      "how_to_see": "Open a song with two tracks and an empty first bar. Bar menu, Pickup bar, 2. Put the cursor on the rest of bar 1 and type 5. Open Pickup bar again: it shows 4 instead of 2, and the second track has a bar that is half as long.",
+      "root_cause": "The length of a pickup bar is worked out from its notes, and the length check reads it after the change instead of before it.",
+      "fix": "Read the length of bar 1 before the change and check against that: in RhythmCommand.Apply (and in BarRules.FinishAndCheck, with the length kept in the BeatSnapshot) hand the old length of a pickup bar to BarRules.Check as the expected length. A longer note then pushes the music into bar 2 as in any other bar, and only the Pickup bar window changes the length. Let SongCheck compare the voices of a pickup bar with each other, so that a track that is shorter than the pickup is reported. Tests in Stage3PickupTests: type a quarter on an eighth pickup, set a longer length and a dot, one and two tracks, the pickup keeps its length, undo gives the same bytes. Do R5-F06-004 with it, because pushes out of a pickup become common then.",
+      "question": {
+        "text": "What should happen when a note typed into the pickup bar is longer than the pickup?",
+        "options": [
+          "The pickup keeps its length; the rest of the note goes on into bar 2, as in every other bar",
+          "The pickup gets longer in every track, and the page says so"
+        ],
+        "chosen": "The pickup keeps its length; the rest of the note goes on into bar 2, as in every other bar",
+        "why": "The guide names one place that sets the pickup's length, and Insert mode already works like this.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R5-F06-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Clear bar on the pickup bar of a one-track song leaves a bar with nothing in it, where no note can be typed any more",
+      "problem": "In a song with one track, the person clears the pickup bar with Shift+Delete to write it anew. The bar should then hold a rest. It holds nothing at all: it has no length, and typing a note there is refused with 'There is no such beat in this song.' Only Undo helps: a new length in the Pickup bar window does not fill it either.",
+      "proof": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs:675 (ClearBarsCommand.Change) takes all beats out first and only then asks for the bar's length at :682. For a pickup alphaTab's MasterBar.CalculateDuration is the longest voice of any track, which is 0 now, so BeatChunker.RestPieces gives no rest. The length check at src/GuitarProWizard.Core/Editing/BarRules.cs:199 (LengthProblems) skips an empty voice, so the command reports success. With a second track the length comes from that track and the result is right. The next typed note finds no beat: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:68 gives the sentence. src/GuitarProWizard.Core/Editing/PickupTool.cs:74 (PickupBarCommand.Apply) leaves out empty voices, so setting another pickup or 0 puts no rest in. R1-C06-021 is the same mistake in DeleteBarsCommand.ClearFirstBar; its fix (take the pickup setting off) is made there only and would be wrong here, because Clear bar has to keep the pickup. The guide says 'one whole-bar rest' for Clear bar.",
+      "how_to_see": "New song with one track. Bar menu, Pickup bar, 4. Type a note in bar 1, press Shift+Delete, then type a note again.",
+      "root_cause": "The length of the bar is read after its notes were taken out, and a pickup bar has its length only from its notes.",
+      "fix": "In ClearBarsCommand.Change read the bar's length before voice.Beats.Clear() and use that value for the rests. When the pickup has two voices, voice 1 gets the length the bar had before the first of them was cleared, so read it once per bar in Prepare. Test in Stage3PickupTests: clear a pickup of 4 sixteenths in a one-track song with one and with two voices: one quarter rest, the bar is still a pickup of 960 ticks, undo gives the same bytes."
+    },
+    {
+      "id": "R5-F06-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Duplicate section turns a pickup into a full bar with silence after it, and leaves out fermatas and sustain pedals",
+      "problem": "A song starts with a pickup, and its first section begins there. Duplicate section copies the section, but the copy of the pickup is a full 4/4 bar that holds only the pickup's quarter note. In the copy the first note sounds and three beats of silence follow before the music goes on. In any section, fermatas and sustain pedals are missing from the copy, although the original has them. No message says so.",
+      "proof": "src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:46 (DuplicateSectionCommand.Apply) adds normal bars after the section. src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:97 (CopyMasterBar) copies the time signature but does nothing about IsAnacrusis or the shorter length, and src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:151 (CopyVoice) replaces the full-bar rest with the pickup's beats. With a pickup of 960 ticks in 4/4 the copied bar lasts 3840 ticks and its voices 960. The bars are not checked, and the check would accept a short bar. Fermatas: CopyMasterBar does not copy MasterBar.Fermata, and alphaTab's beat copy (used by BeatSnapshot.Copy at src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:154) does not copy a beat's fermata, so nothing brings it over. Pedals: CopyMusic (:118) copies clef, key and voices of a bar, not Bar.SustainPedals. src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:93 and :107 move both for a join. docs/manual/guide.md:620 says that the section is copied in every track. tests/GuitarProWizard.Tests/Editing/Stage2/DuplicateSectionTests.cs has no pickup, fermata or pedal. R2-B12-001 is the same silence in the speed-up file and in Write out repeats; its fix is in PartFixer and does not reach this command. R3-D01-001 (repeat-bar signs) and R1-C06-019 (tempo) name other gaps of the same copy.",
+      "how_to_see": "Open a song, Bar menu, Pickup bar, 4. Give bar 1 the marker A. Put a fermata on a note of bar 2. Bar menu, Duplicate section, then play from the start of the copy.",
+      "root_cause": "The copy is made from a list of named fields, and the pickup, the fermatas and the pedal marks are not in that list.",
+      "fix": "In DuplicateSectionCommand give the copy of a pickup bar the time signature of its real length (BeatChunker.TimeSignatureFor, as the fix of R2-B12-001 does) and give the bar after it its own signature back; when no signature can show the length, put the missing time as rests in front of the pickup's notes and say so in the message. Copy MasterBar.Fermata (new Fermata objects at the same offsets) and SustainPedals (new markers with the new bar) of every staff. Taking the added bars out again already undoes all of it. Tests in DuplicateSectionTests: a section that starts with a pickup of 4 and of 3 sixteenths plays as long as the original, a fermata and a pedal stretch are in the copy, a save and reopen keeps them, undo gives the same bytes."
+    },
+    {
+      "id": "R5-F06-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When a pickup is the only bar of the song, music pushed out of it fills the new bars only as far as the pickup is long",
+      "problem": "A new song has one bar. The person makes it a pickup of one quarter and types in Insert mode. The notes that are pushed on go into a new second bar, but this 4/4 bar gets only one quarter and is left three beats short, without rests. Insert pattern in such a song cuts the pattern into pieces of one quarter and puts each into a bar of its own.",
+      "proof": "src/GuitarProWizard.Core/Editing/VoiceFlow.cs:92 (Plan) gives a bar that is still to be added the length of the last bar there is, here the pickup's 960 ticks; :100 fills the added bar up to this length only. src/GuitarProWizard.Core/Editing/BarCommands.cs:184 (InsertBarsCommand.NewColumn) makes the added bar a normal 4/4 bar of 3840 ticks, so its voice holds 960 of 3840. The check at src/GuitarProWizard.Core/Editing/VoiceFlow.cs:146 refuses only bars that are too long. Example: pickup 960 with one quarter note, a quarter inserted before it: bar 1 gets the new note, the old note is placed with capacity 960, the bar counts as full, and bar 2 is 2880 ticks short. src/GuitarProWizard.Core/Editing/PatternInsertCommand.cs:117 (BarTicks) has the same rule: a pattern of one 4/4 bar becomes four groups of 960 ticks for four bars. The new song of the Editor has one bar (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3PickupTests.cs:210).",
+      "how_to_see": "New song, Bar menu, Pickup bar, 4. Type a note, go back to it, turn Insert mode on and type another note. Bar 2 has one quarter note and no rests, and F4 names it.",
+      "root_cause": "The length of a bar that does not exist yet is taken from the length of the last bar, which for a pickup is not the time signature.",
+      "fix": "One small helper for the length of a bar to be added after the last one: alphaTab's CalculateDuration(respectAnacrusis: false) of the last bar. Use it in VoiceFlow.Plan when number >= from.Count and in PatternInsertCommand.BarTicks when the index is past the last bar. Tests: a one-bar song with a pickup, one insert and five inserts in Insert mode, and a pattern of one and of two bars; every added bar is full, undo gives the same bytes."
+    },
+    {
+      "id": "R5-F06-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Setting or removing a pickup moves a tempo change inside the first bar to another beat, and a fermata of a cut-off note comes back on a rest",
+      "problem": "The first bar of an opened song has a tempo change on its third beat. When the bar becomes a pickup of three beats, the tempo changes half a beat earlier than before. When a pickup becomes a full bar again, a change in the middle of the pickup moves to the third beat. A fermata on a note that is cut off stays in the bar without being seen, and appears on the rest that fills this place when the pickup is taken off later.",
+      "proof": "Tempo marks and sustain pedal marks have their place as a share of the bar (RatioPosition), fermatas as ticks. src/GuitarProWizard.Core/Editing/PickupTool.cs:84 (PickupBarCommand.Apply) gives the bar another length, and :85 to :91 only cut and fill the voices; no line reads TempoAutomations, SustainPedals or Fermata. Numbers in 4/4: a mark at 0.5 stands at 1920 of 3840 ticks; with a pickup of 12 sixteenths it stands at 0.5 of 2880, which is 1440, half a beat too early. A mark at 0.5 of a pickup of 960 (480 ticks) is at 1920 after the pickup is removed. A fermata at 1920 stays in MasterBar.Fermata when the pickup is 960; when it is removed, alphaTab's Voice.Finish gives the new rest that starts at 1920 this fermata. src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:314 and :526 work the shares out again for a join and a split, and :107 moves the fermatas. R1-C06-005 asks for this in TimeSignatureCommand and Arrange into bars and does not name the pickup; R4-E09-002 is about fermatas that move with notes.",
+      "how_to_see": "Open a Guitar Pro song whose first bar has a tempo change on beat 3 and a fermata on beat 3. Bar menu, Pickup bar, 12, and look where the tempo stands. For the fermata set 4 and then 0: the rest on beat 3 has the fermata.",
+      "root_cause": "The command changes the length of the bar but not the marks whose place depends on that length.",
+      "fix": "In PickupBarCommand read the old length first. Work out the share of every tempo mark and pedal mark again from its tick, as BarRebuild.Moved does for a join. A tempo mark past the new end goes to the start of bar 2 when bar 2 has no mark there, so that the song goes on at the right tempo; a pedal mark past the end goes to the end of the pickup; a fermata past the end is taken out. Keep the old marks for undo. Tests in Stage3PickupTests: a tempo at 0.5 and at 0.75 with pickups of 12 and 4 sixteenths, a fermata on a cut note and then 0, a pedal over the whole bar, each with undo to the same bytes."
+    }
+  ]
+}

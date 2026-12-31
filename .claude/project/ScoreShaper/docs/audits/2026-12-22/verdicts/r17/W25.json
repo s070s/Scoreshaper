@@ -1,0 +1,22 @@
+{
+  "id": "W25",
+  "round": "r17",
+  "verdicts": {
+    "R17-W25-001": {
+      "verdict": "changed",
+      "fix": "ADD TO SS-QB12-C09-C01 (R12-N08-001): 'The last sentence of R15-S28-003 names the wrong sounds. Hear in the Chord library has a place, the cursor, and takes the instrument, the volume and the pan in force there, as the plan says. Only the drum pads, the tuning window, the Tuner and the scale of the Fretboard pane have no place: they keep the values the track starts with. Test: a track that changes its instrument, its volume and its pan in bar 2, cursor in bar 2: the bytes of HearMidi of the Chord library hold the three values of bar 2, those of the scale the three values of the start.'",
+      "why": "True: the plan of SS-QB12-C09-C01 (1229.152) gives Hear in the Chord library the place of the cursor, and the added words of R15-S28-003 count the chord library among the sounds without a place. The code agrees with the plan: src/GuitarProWizard.Core/Editing/ChordLibraryState.cs:93 (HearMidi) sounds the chord for the track under the cursor, and :81 (Write) writes it at that cursor. SS-QB-C09-C06 (1228.640), built before, lists drum pads, tuning window and scale and not the Chord library. The scale (src/GuitarProWizard.Core/Editing/PaneSound.cs:35) and the Tuner (src/GuitarProWizard.Core/Editing/TunerTool.cs:62) use the same method (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:463), so the words name both groups in full. Low stands."
+    },
+    "R17-W25-002": {
+      "verdict": "changed",
+      "fix": "ADD TO SS-QB-C17-C04 (R2-U02-007): 'With AwakeClock there is no sum over the looks, no rule for a gap and no timer before the scan: Elapsed, AverageSpeed, the time left and the log read the one clock of the run, which starts before the scan. Do not write the two tests with the jump of 8 hours and with looks that add up. In their place: a source rule that BatchProcessor.cs uses AwakeClock and no Stopwatch, and two readings of AwakeClock with a short wait between them, the second one later. The numbers of R10-L26-006 stay as tests with a given clock: 0.8 seconds without a look give 0.8 seconds and a speed, and 40 seconds of scanning count in full. BatchProcessor has one Stopwatch, not two; the two in SongProcessor.cs are changed by SS-QB15-C02-C01 (R15-S06-003), a later task.'",
+      "why": "True: src/GuitarProWizard.Core/Batch/TimeEstimator.cs:37 (Elapsed) and :134 (AverageSpeed) read the given clock and nothing else, so a jump of 8 hours of that clock must show in both numbers once the rule about gaps is gone, and the test asked for by the plan cannot be green. R10-L26-006 goes before the plan and still asks for the looks over the whole run, so the words must say that this is over too. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:65 is its only Stopwatch; the others are src/GuitarProWizard.Core/Batch/SongProcessor.cs:63 and :563, in the hands of SS-QB15-C02-C01 (1229.165), which comes after SS-QB-C17-C04 (1228.729) and is therefore named as a later task. Low stands."
+    },
+    "R17-W25-003": {
+      "verdict": "changed",
+      "fix": "ADD TO SS-QB13-C08-B01 (R13-U04-001): 'SS-QB-C05-B12 has put a stopgap into EditorToolbar.TupletStep: a tuplet whose second number is larger than the first (a duplet, 2:3) is not changed into another kind, with the sentence Take the tuplet off first. Take the refusal, the sentence and its test away (find the test by this sentence and run its class too), because the new command changes duplets like all other groups. In place of that test: a 9/8 bar full with three duplets of eighths, all six notes selected, the triplet button: two triplets, then rests for five eighths, the bar is full, the next bar is unchanged, one Undo gives the same bytes.'",
+      "why": "True: SS-QB-C05-B12 (1227.785) says itself that R13-U04-001 takes the refusal away again, but SS-QB13-C08-B01 (1228.517) says nothing of it, and both change src/GuitarProWizard.Core/Editing/EditorToolbar.cs:97-106 (TupletStep), the only way of all tuplet buttons. Without the words a red test of the older task stands against the new command. Worked by hand: three duplets of eighths are 6 times 720 = 4320 ticks, a full 9/8 bar; as two triplets the six notes take 6 times 320 = 1920, so 2400 ticks or five eighths are left for rests. Low stands."
+    }
+  },
+  "extra": []
+}

@@ -1,0 +1,313 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB14-C06-C03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.842429875381,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB13-C06-C05",
+      "SS-QB6-C01-A03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T10:52:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "eef355d2",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T01:39:36Z",
+      "updated_at": "2026-12-26T11:35:55Z",
+      "completed_at": "2026-12-26T11:35:55Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "eef355d2"
+  },
+  "task": {
+    "title": "Fix R14-Q18-001: Remap pitches on drums changes only the selected part of a held hit: a crash that rings into the next bar becomes two different drums, and the…",
+    "objective": "R14-Q18-001: In RemapDrumsCommand work on whole held hits, with the same helper that the repair of R13-VP06-001 makes for DrumVariantCommand: from each selected note take all parts of its tie, work out the new drum once from the first part, and write it on every part. When one part cannot change (the drum is missing in the kit, or its beat would have the drum twice), leave the whole hit and name it, as today for a single hit. The rows of the window count the parts of one hit as today. Use the same helper for the new drum command of Details (R2-B04-004). Tests: a crash held over a bar line with only the first bar selected, with only the second and with both: both parts are the new drum, the tie is there, one hit is played, also after another edit in the second bar; Undo gives the same bytes; a held part whose beat already has the new drum leaves both parts and names the bar.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q18-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/VelocityCommands.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R14-Q18-001 (low, functional): In many drum tracks a cymbal is held into the next bar with a tie. Select one bar and let Remap pitches turn the crash into another cymbal. Only the part in the selected bar changes. The held part in the next bar stays the old crash, tied to another drum. At first you hear one hit, but as soon as a note is added, deleted or changed in one of the two bars, the tie is dropped and the old crash is struck there: one hit has become two. No message says so. In the .gp and .gpx songs of the input folder 547 drum hits in 39 songs are held over a bar line; in older files there are more. Fix: In RemapDrumsCommand work on whole held hits, with the same helper that the repair of R13-VP06-001 makes for DrumVariantCommand: from each selected note take all parts of its tie, work out the new drum once from the first part, and write it on every part. When one part cannot change (the drum is missing in the kit, or its beat would have the drum twice), leave the whole hit and name it, as today for a single hit. The rows of the window count the parts of one hit as today. Use the same helper for the new drum command of Details (R2-B04-004). Tests: a crash held over a bar line with only the first bar selected, with only the second and with both: both parts are the new drum, the tie is there, one hit is played, also after another edit in the second bar; Undo gives the same bytes; a held part whose beat already has the new drum leaves both parts and names the bar."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R14-Q18-001: In RemapDrumsCommand work on whole held hits, with the same helper that the repair of R13-VP06-001 makes for DrumVariantCommand: from each selected note take all parts of its tie, work out the new drum once from the first part, and write it on every part. When one part cannot change (the drum is missing in the kit, or its beat would have the drum twice), leave the whole hit and name it, as today for a single hit. The rows of the window count the parts of one hit as today. Use the same helper for the new drum command of Details (R2-B04-004). Tests: a crash held over a bar line with only the first bar selected, with only the second and with both: both parts are the new drum, the tie is there, one hit is played, also after another edit in the second bar; Undo gives the same bytes; a held part whose beat already has the new drum leaves both parts and names the bar."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB13-C06-C05, SS-QB6-C01-A03: this fix stands on it.",
+      "Root cause R14-Q18-001: The command treats each written note as a hit of its own, although a held hit is written as several notes.",
+      "Proof R14-Q18-001: Brother of R13-VP06-001 (Hi-hat state and Rim shot); its repair is made in DrumVariantCommand and does not reach this command. src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs:72-75 (DrumNotes) takes the notes from src/GuitarProWizard.Core/Editing/PitchCommands.cs:479-510 (MovePlanner.CollectNotes), which gives exactly the selected notes and does not look for the other parts of a tie. src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs:44 (Apply) then writes PercussionArticulation on these notes only; ties are not looked at and nothing is said. The bars are not finished there, so IsTieDestination of the held part stays and playback still gives one hit. The next edit of the notes in one of the two bars ends in src/GuitarProWizard.Core/Editing/BarRules.cs:100-133 (LinkTies, TieOriginOf): a drum staff has no strings, so the start of the tie is looked for by RealValue, which for a drum is its place in the drum list; the beat before now has another place, no start is found and IsTieDestination becomes false: the old drum is struck. Real place: 'AC_DC-T.N.T.-03-28-2026.gp', drum track, crash 57 on the fifth beat of bar 27, held into bar 28; remap bar 27 only. The tools for loudness do it right: src/GuitarProWizard.Core/Editing/VelocityCommands.cs:33 (VelocityNotes.Collect) goes to the first part of the tie. R2-B04-004 plans to let the Pitch box of Details use this command or one like it, so it would get the same fault. R4-E08-004 is about interval rules on held notes of pitched tracks.",
+      "Other findings named here: R13-VP06-001 = task SS-QB13-C06-C05 (Hi-hat state and Rim shot on a hit that is held into the next beat strike the held part as a second hit, and Undo does not take the extra hit away); R2-B04-004 = task SS-QB-C09-B10 (Choosing another drum in Details throws away the hit's velocity, accent and other marks); R4-E08-004 = task SS-QB-C05-C08 (Remap pitches: an interval rule never works on a held note, and the advice given does not help).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R14-Q18-001 no longer happens. How to see it: Open AC_DC-T.N.T., go to the drum track, select bar 27, Tools > Remap pitches, let the crash (57) become another cymbal of the kit. Bar 28 still shows the old crash, tied. Add or delete a hit in bar 27 or 28: the tie is gone and the old crash is struck in bar 28. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PitchRemapToolTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

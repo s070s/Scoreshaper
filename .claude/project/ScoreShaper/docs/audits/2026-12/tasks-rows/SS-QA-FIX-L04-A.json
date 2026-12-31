@@ -1,0 +1,49 @@
+[
+ {
+  "id": "SS-QA-FIX-L04-001",
+  "title": "Fix QA-L04-001: \"Into 4 equal parts\" silently gives 8 or more parts for any song longer than 128 bars",
+  "objective": "QA-L04-001: In SplitRules.LongestPart, give Equal parts the same treatment as Every N bars: the longest part is at least the equal part length (ceiling of kept bars / NumberOfParts), so the method keeps its promised count. Keep the shortest-part join and its existing \"too short\" note. Grey Longest part for Equal parts with the reason \"Not used by Equal parts: it makes the number of parts asked for.\" Add a test with a 140-bar song and 4 parts. The rule tests that use Equal parts with 1 part to test Longest part (SplitRuleTests.OnePart) must move to another method, such as By sections on a song without sections.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L04-001)",
+  "fr": [
+   "QA-L04-001 (high, functional): Equal parts promises a number of parts, and the preset is even called \"Practice parts of equal length, 4 per song\". But the \"Longest part\" rule (32 bars by default, inside the closed Fine tuning group) still runs after the method, so each equal part longer than 32 bars is cut again. A 140-bar song asked for 4 parts comes out as 8 parts of about 17 bars. No note says so: the only Equal parts note is for songs that are too short, and the Result sentence still says \"cut into 4 parts of about the same length\". Many full songs are longer than 128 bars. Every N bars already has an exception for exactly this (its parts are never cut below the asked length); Equal parts does not. Fix: In SplitRules.LongestPart, give Equal parts the same treatment as Every N bars: the longest part is at least the equal part length (ceiling of kept bars / NumberOfParts), so the method keeps its promised count. Keep the shortest-part join and its existing \"too short\" note. Grey Longest part for Equal parts with the reason \"Not used by Equal parts: it makes the number of parts asked for.\" Add a test with a 140-bar song and 4 parts. The rule tests that use Equal parts with 1 part to test Longest part (SplitRuleTests.OnePart) must move to another method, such as By sections on a song without sections."
+  ],
+  "ac": [
+   {
+    "description": "QA-L04-001 no longer happens: Choose the preset \"Practice parts of equal length, 4 per song\" and Preview a song of 140 bars or more: the song row shows 8 parts, not 4, and no note explains it. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L04-001: src/GuitarProWizard.Core/Splitting/Splitter.cs:40 (Splitter.Split): ApplyRules runs for every method except Whole song and Every N beats. src/GuitarProWizard.Core/Splitting/SplitRules.cs:129 (SplitRules.LongestPart): only EveryNBars is raised to its own length; Equal parts gets MaximumBarsPerPart (32, WizardSettings.cs:162). SplitRules.cs:168 (CutLongParts) cuts every longer part; with KeepRepeatBlocksWhole off (the preset, BuiltInPresets.cs:103) no warning at all is added. Splitter.cs:144 (AddTooShortNote) returns when finalPartCount >= requestedParts, so 8 parts for 4 asked gives no note. ResultSentences.cs:46 says \"cut into 4 parts\". Tests only check songs of 40 bars (tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs EqualParts_EnoughBars_HasNoNote).",
+   "Settled (QA-L04-001): What should Equal parts do when its parts are longer than the Longest part setting? -> Keep the asked number of parts and ignore Longest part for this method (The method and its preset name promise a count; Every N bars already works this way for its length, so both methods behave alike.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Splitting/Splitter.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Splitting/SplitRules.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SplitMethodTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

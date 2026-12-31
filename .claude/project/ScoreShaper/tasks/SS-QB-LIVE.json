@@ -1,0 +1,2012 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-LIVE",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.223359296,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-SUITE"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T12:43:21Z",
+      "updated_at": "2026-12-24T12:43:21Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Audit 2: live look on the hidden desktop at what the code alone could not settle",
+    "objective": "Look at every finding that was judged without running the app, on the hidden desktop with the media-pipeline walk scripts, and fix what is still wrong.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "A finding whose commit names a Core test that was red before the fix and showed the fault itself needs no look in the app; look at all others. What to press and what must be seen stands in the task named at the end of each line (a finished task lies in ScoreShaper/tasks/done): after How to see it, and in every sentence of that task that asks for a look or a check in the running app. When a task asks for such a look in its own words, look, also when a Core test was red before the fix."
+      },
+      {
+        "id": "FR-002",
+        "description": "Look at: R1-C01-010 A small zip file that unpacks to many gigabytes can fill the memory (task SS-QB-C01-B06)"
+      },
+      {
+        "id": "FR-003",
+        "description": "Look at: R1-C01-019 MIDI files with huge chords can keep the reader busy for a very long time (task SS-QB-C01-C08)"
+      },
+      {
+        "id": "FR-004",
+        "description": "Look at: R1-C02-005 Watch folder: one new song in a subfolder makes all songs of that subfolder again and replaces files you edited (task SS-QB-C02-A03)"
+      },
+      {
+        "id": "FR-005",
+        "description": "Look at: R1-C02-009 The watch folder can stop noticing songs while the window still says it is watching (task SS-QB-C02-B05)"
+      },
+      {
+        "id": "FR-006",
+        "description": "Look at: R1-C04-006 Japanese, Chinese, Korean and similar letters are printed as empty boxes on PDF sheets (task SS-QB-C04-B04)"
+      },
+      {
+        "id": "FR-007",
+        "description": "Look at: R1-C08-001 Palm mute, let ring, dead note, ghost note, harmonics and other technique marks do not work on notes of voice 2, 3 or 4 (task SS-QB-C08-A01)"
+      },
+      {
+        "id": "FR-008",
+        "description": "Look at: R1-C08-002 The Editor keys page accepts keys that can never work: Alt with a key, Ctrl or Alt for piano roll actions, and F6 (task SS-QB-C08-B01)"
+      },
+      {
+        "id": "FR-009",
+        "description": "Look at: R1-C08-003 Repeat last tool (Ctrl+6) works on the bar of the last time, not the bar you are in, and also repeats view lines instead of your last edit (task SS-QB-C08-B03)"
+      },
+      {
+        "id": "FR-010",
+        "description": "Look at: R1-C08-006 Delete bars, Insert bars, Bar time signature and Bar key signature open with the bar of the last time, not the bar you are in (task SS-QB-C08-B02)"
+      },
+      {
+        "id": "FR-011",
+        "description": "Look at: R1-C08-008 The music keeps showing the old change in a tool window after you choose an action that cannot be shown (task SS-QB-C14-C03)"
+      },
+      {
+        "id": "FR-012",
+        "description": "Look at: R1-C09-002 Deleting the last track of the list while the song plays ends in the \"unexpected problem\" box, and the Editor keeps failing after it (task SS-QB-C13-A01)"
+      },
+      {
+        "id": "FR-013",
+        "description": "Look at: R1-C09-003 Play starts at the wrong place, or says \"This place cannot be played.\", when the cursor is in voice 2, 3 or 4 (task SS-QB-C09-A01)"
+      },
+      {
+        "id": "FR-014",
+        "description": "Look at: R1-C09-004 Copied bars with two voices cannot be pasted into bars that have only voice 1, nor at the end of the song (task SS-QB-C09-A02)"
+      },
+      {
+        "id": "FR-015",
+        "description": "Look at: R1-C09-005 Renaming a song file loses its parts, track colours, pitch ranges and backing audio (task SS-QB-C09-A03)"
+      },
+      {
+        "id": "FR-016",
+        "description": "Look at: R1-C09-006 The left-hand staff of a piano cannot be typed in: a click there puts the cursor in the right-hand staff (task SS-QB-C09-A04)"
+      },
+      {
+        "id": "FR-017",
+        "description": "Look at: R1-C09-007 A right-click on a note of voice 2 leaves the cursor where it was, so Paste goes to another place (task SS-QB-C08-B05)"
+      },
+      {
+        "id": "FR-018",
+        "description": "Look at: R1-C09-009 When the last step of Save over or Replace fails, the message does not say that the old song is already in the Recycle Bin (task SS-QB-C09-B02)"
+      },
+      {
+        "id": "FR-019",
+        "description": "Look at: R1-C09-010 ScoreShaper can be started twice: the window closed last writes its old settings over the other one, and the second one offers to throw away backup copies that are in use (task SS-QB-C18-B01)"
+      },
+      {
+        "id": "FR-020",
+        "description": "Look at: R1-C09-015 One failed read of the parts, colours, ranges or audio list wipes the entries of all other songs (task SS-QB-C08-A03)"
+      },
+      {
+        "id": "FR-021",
+        "description": "Look at: R1-C09-016 Backup copies that cannot be read at the moment are deleted for good (task SS-QB-C09-C08)"
+      },
+      {
+        "id": "FR-022",
+        "description": "Look at: R1-C11-004 The piano roll gets slow when all notes of a long track are selected (task SS-QB-C11-B02)"
+      },
+      {
+        "id": "FR-023",
+        "description": "Look at: R1-C12-003 The song keeps playing on the old speakers after another sound device is chosen in Windows (task SS-QB-C12-B01)"
+      },
+      {
+        "id": "FR-024",
+        "description": "Look at: R1-C12-006 Notes below the low E of a bass come out an octave too high from a sound file (task SS-QB-C12-B03)"
+      },
+      {
+        "id": "FR-025",
+        "description": "Look at: R1-C12-007 Check again does not check the files of the Audio Add-on, and a missing main file ends in the \"unexpected problem\" box (task SS-QB-C12-B04)"
+      },
+      {
+        "id": "FR-026",
+        "description": "Look at: R1-C12-009 The Tuner cuts off the eighth string button of an 8-string guitar (task SS-QB-C12-B06)"
+      },
+      {
+        "id": "FR-027",
+        "description": "Look at: R1-C12-010 When the microphone or the speakers are unplugged, the Tuner freezes on the last note and an added audio file goes silent without a word (task SS-QB-C12-C10)"
+      },
+      {
+        "id": "FR-028",
+        "description": "Look at: R1-C13-001 Ctrl+Z after adding or duplicating a track shows the \"unexpected problem\" box (task SS-QB-C13-A04)"
+      },
+      {
+        "id": "FR-029",
+        "description": "Look at: R1-C13-008 After \"Reset all settings\" the open Editor keeps the old view, and the Piano roll button does nothing at the first click (task SS-QB-C17-C01)"
+      },
+      {
+        "id": "FR-030",
+        "description": "Look at: R1-C14-003 The buttons and the track list at the right of the piano roll are cut off and cannot be scrolled (task SS-QB-C14-B03)"
+      },
+      {
+        "id": "FR-031",
+        "description": "Look at: R1-C14-004 Several Editor windows are taller than a laptop screen with larger scaling, and their OK button is then out of reach (task SS-QB-C14-B04)"
+      },
+      {
+        "id": "FR-032",
+        "description": "Look at: R1-C14-005 Chord box and Kit map close with OK although a typed number was refused, and keep the old number without a word (task SS-QB-C14-B05)"
+      },
+      {
+        "id": "FR-033",
+        "description": "Look at: R1-C14-010 Tool windows open on the main screen when ScoreShaper is on a second monitor, and can grow below the screen (task SS-QB-C14-B09)"
+      },
+      {
+        "id": "FR-034",
+        "description": "Look at: R1-C14-012 Letting the mouse button go over the fretboard or keyboard pane changes the song even when the press was somewhere else (task SS-QB-C14-B11)"
+      },
+      {
+        "id": "FR-035",
+        "description": "Look at: R1-C14-013 'Hide empty staves' cannot be reached with the keyboard (task SS-QB-C14-B12)"
+      },
+      {
+        "id": "FR-036",
+        "description": "Look at: R1-C14-014 In the dark look the keyboard focus on the Editor's small toggles is almost invisible (task SS-QB-C18-B03)"
+      },
+      {
+        "id": "FR-037",
+        "description": "Look at: R1-C14-015 Track and part names with an underscore lose it in the Parts, Export and Print windows, the Part menu and the roll tool that copies to tracks (task SS-QB-C14-C05)"
+      },
+      {
+        "id": "FR-038",
+        "description": "Look at: R1-C14-017 Making the Kit map, Song check or Tempo changes window taller shows only empty space, not more rows (task SS-QB-C14-C03)"
+      },
+      {
+        "id": "FR-039",
+        "description": "Look at: R1-C14-022 Clicking Go to, Tracks, Keys or Off scale a second time opens its box again instead of closing it (task SS-QB-C14-C01)"
+      },
+      {
+        "id": "FR-040",
+        "description": "Look at: R1-C15-002 If the settings file cannot be read once at the start, all settings are silently replaced by the defaults (task SS-QB-C15-B02)"
+      },
+      {
+        "id": "FR-041",
+        "description": "Look at: R1-C16-015 Several normal tests depend on how busy the PC is (task SS-QB-C16-C06)"
+      },
+      {
+        "id": "FR-042",
+        "description": "Look at: R1-C17-004 Selecting many songs makes a MIDI file of every one of them, cannot be stopped, and freezes the window at the next drag or copy (task SS-QB-C18-B04)"
+      },
+      {
+        "id": "FR-043",
+        "description": "Look at: R1-C17-006 With a songs or save folder on a network drive that is away, every setting change can freeze the window for seconds (task SS-QB-C17-B05)"
+      },
+      {
+        "id": "FR-044",
+        "description": "Look at: R1-C17-007 The Watch folder leaves wrong lines on the page: \"Starting…\" after it was stopped, and lines of the earlier run while it watches (task SS-QB-C17-C09)"
+      },
+      {
+        "id": "FR-045",
+        "description": "Look at: R1-C17-010 The chosen Failed or Skipped view and the search text stay on for the next run, so its table stays empty (task SS-QB-C17-C09)"
+      },
+      {
+        "id": "FR-046",
+        "description": "Look at: R1-C17-011 Stop in the Now playing bar goes grey while a part still sounds (task SS-QB-C17-C13)"
+      },
+      {
+        "id": "FR-047",
+        "description": "Look at: R1-C17-012 The icon of the playing row shows and says \"Stop\", but it pauses (task SS-QB-C17-C14)"
+      },
+      {
+        "id": "FR-048",
+        "description": "Look at: R1-C17-018 The fretboard pane keeps the old strings after a tuning change, and with fewer strings it runs into an error each time it is drawn (task SS-QB-C17-B06)"
+      },
+      {
+        "id": "FR-049",
+        "description": "Look at: R1-C17-019 Delete results looks through the whole save folder on the window's thread before it asks (task SS-QB-C17-C15)"
+      },
+      {
+        "id": "FR-050",
+        "description": "Look at: R1-C17-020 An unusual answer of Windows during Undo of Delete results ends in the \"hit a problem\" box or closes the app (task SS-QB-C18-C08)"
+      },
+      {
+        "id": "FR-051",
+        "description": "Look at: R1-C18-004 A print that the printer refuses, or that you cancel in 'Microsoft Print to PDF', ends in the 'hit a problem' box (task SS-QB-C18-A01)"
+      },
+      {
+        "id": "FR-052",
+        "description": "Look at: R1-C18-005 In All settings a screen reader does not get the description, the reason a row is greyed, or the error of a value (task SS-QB-C18-B07)"
+      },
+      {
+        "id": "FR-053",
+        "description": "Look at: R1-C18-007 The box that asks for a number of bars, a speed or an audio start is called 'New name' for a screen reader (task SS-QB-C18-C09)"
+      },
+      {
+        "id": "FR-054",
+        "description": "Look at: R1-C18-010 Print and Export stand still while they make the pages, and Print shows no sign of work at all (task SS-QB-C13-B04)"
+      },
+      {
+        "id": "FR-055",
+        "description": "Look at: R1-C18-014 Each start and end of a run takes the keyboard away from the open Log window (task SS-QB-C18-C11)"
+      },
+      {
+        "id": "FR-056",
+        "description": "Look at: R1-C18-015 After Undo or Close on the message at the bottom, and after 'Got it', the keyboard starts again at the top of the window (task SS-QB-C18-C01)"
+      },
+      {
+        "id": "FR-057",
+        "description": "Look at: R1-C18-017 Song names in the results are cut off although most of the table is empty, and Key and Level touch each other (task SS-QB-C18-C06)"
+      },
+      {
+        "id": "FR-058",
+        "description": "Look at: R1-U04-005 The audio track of a Guitar Pro 8 song is not played and is missing in split parts, and nothing says so (task SS-QB-C01-B10)"
+      },
+      {
+        "id": "FR-059",
+        "description": "Look at: R1-VU04-001 Tempo changes of old Guitar Pro songs (.gp3, .gp4, .gp5) are saved as gradual ones, so Guitar Pro slides from tempo to tempo (task SS-QB-C01-A05)"
+      },
+      {
+        "id": "FR-060",
+        "description": "Look at: R1-U07-006 Tracks exported in their own files are made quieter one by one, so together they no longer give the song's mix (task SS-QB-C12-C14)"
+      },
+      {
+        "id": "FR-061",
+        "description": "Look at: R1-U08-006 A stretch of a recording in which no beat is heard is squeezed into one beat (task SS-QB-C12-A03)"
+      },
+      {
+        "id": "FR-062",
+        "description": "Look at: R1-U09-008 In Find a tool, the choice made with Up and Down and the reason a tool cannot run are not spoken (task SS-QB-C14-B14)"
+      },
+      {
+        "id": "FR-063",
+        "description": "Look at: R1-U09-010 Scale lock, Degrees, the Stamp's chord preview and the track eyes of the piano roll can only be clicked (task SS-QB-C14-C06)"
+      },
+      {
+        "id": "FR-064",
+        "description": "Look at: R1-U09-012 Rows of several lists are read to a blind user as program words (task SS-QB-C15-B06)"
+      },
+      {
+        "id": "FR-065",
+        "description": "Look at: R1-U09-015 The Windows setting for larger text has no effect, and some texts are very small (task SS-QB-C15-C14)"
+      },
+      {
+        "id": "FR-066",
+        "description": "Look at: R1-U09-017 The Insert keys belong to Narrator and NVDA, and the guide does not say so (task SS-QB-C08-C09)"
+      },
+      {
+        "id": "FR-067",
+        "description": "Look at: R1-U10-001 A power cut just after a save can leave an empty or unreadable file: settings, a saved song, a backup copy or a finished part (task SS-QB-C04-B12)"
+      },
+      {
+        "id": "FR-068",
+        "description": "Look at: R1-U10-005 In a very deep save folder a run writes files with paths that are too long for other programs and says Done (task SS-QB-C04-B14)"
+      },
+      {
+        "id": "FR-069",
+        "description": "Look at: R1-U10-006 A song that is only in OneDrive's cloud is called missing or protected when there is no internet, and is downloaded without a word when there is (task SS-QB-C01-B11)"
+      },
+      {
+        "id": "FR-070",
+        "description": "Look at: R1-U10-007 After the first Play, ScoreShaper keeps the speakers in use until it is closed, which can keep a laptop from going to sleep (task SS-QB-C12-B15)"
+      },
+      {
+        "id": "FR-071",
+        "description": "Look at: R2-B03-003 After Pickup bar the second bar starts at the same time as the pickup: the piano roll and the play line show the wrong place (task SS-QB-C06-A07)"
+      },
+      {
+        "id": "FR-072",
+        "description": "Look at: R2-B03-016 Tying a note that is held for more than two bars shows the old fret in the last bars (task SS-QB-C05-C13)"
+      },
+      {
+        "id": "FR-073",
+        "description": "Look at: R2-B06-001 Going to a far bar of a long song freezes the Editor, and so does scrolling one line up after an undo or a zoom step (task SS-QB-C09-B12)"
+      },
+      {
+        "id": "FR-074",
+        "description": "Look at: R2-B06-002 Split note, Tie, shorter lengths and a new time signature are very slow on a long selection (task SS-QB-C05-B16)"
+      },
+      {
+        "id": "FR-075",
+        "description": "Look at: R2-B06-003 The search box of the Editor's file list freezes the window when the save folder holds tens of thousands of files (task SS-QB-C08-B07)"
+      },
+      {
+        "id": "FR-076",
+        "description": "Look at: R2-B06-004 While a folder is watched, every new song stops the whole app for a moment to clean up memory (task SS-QB-C17-C15)"
+      },
+      {
+        "id": "FR-077",
+        "description": "Look at: R2-B06-005 Every new song in a watched folder rebuilds the whole results table and report: opened songs close, the chosen row is lost, and it gets slower the longer you watch (task SS-QB-C17-B10)"
+      },
+      {
+        "id": "FR-078",
+        "description": "Look at: R2-B06-006 Starting Watch folder after a big run checks every made file on the window's thread (task SS-QB-C17-C15)"
+      },
+      {
+        "id": "FR-079",
+        "description": "Look at: R2-B06-007 Making triplets out of a long selection compares every selected note with every other one (task SS-QB-C05-C14)"
+      },
+      {
+        "id": "FR-080",
+        "description": "Look at: R2-B07-002 A sound file that another program is still using is called 'damaged or empty' in the Editor, and 'Something went wrong' in Audio input (task SS-QB-C12-C06)"
+      },
+      {
+        "id": "FR-081",
+        "description": "Look at: R2-B08-002 A recording that is the first sound of the session is written in the wrong place or not at all (task SS-QB-C13-A05)"
+      },
+      {
+        "id": "FR-082",
+        "description": "Look at: R2-B08-003 At the first Play of a session the music jumps to bar 1, and Pause at that moment leaves the cursor there (task SS-QB-C13-A05)"
+      },
+      {
+        "id": "FR-083",
+        "description": "Look at: R2-B08-004 Speed, mute, solo and metronome changed while the sounds load are not heard, although the buttons show them (task SS-QB-C12-C07)"
+      },
+      {
+        "id": "FR-084",
+        "description": "Look at: R2-B09-007 Ctrl+click on the chosen button of a one-choice row takes the choice away (task SS-QB-C18-C08)"
+      },
+      {
+        "id": "FR-085",
+        "description": "Look at: R2-B12-003 A part that begins with a 'repeat the previous bar' sign fails or gets wrong notes when the song was changed before the cut (task SS-QB-C01-B14)"
+      },
+      {
+        "id": "FR-086",
+        "description": "Look at: R2-B13-009 Own keys on signs and accent letters show programmer names such as Oem3, and keys that wait for a letter are all taken as one key (task SS-QB-C18-C13)"
+      },
+      {
+        "id": "FR-087",
+        "description": "Look at: R2-B14-005 After a D.C. or D.S. the first and the second ending are both played, one after the other (task SS-QB-C04-B16)"
+      },
+      {
+        "id": "FR-088",
+        "description": "Look at: R2-U01-004 After the save folder was renamed or moved, the tooltips of Open folder and Delete results say it was never made (task SS-QB-C17-C12)"
+      },
+      {
+        "id": "FR-089",
+        "description": "Look at: R2-U02-006 A second run builds and checks every part again before it sees that the files are already there (task SS-QB-C02-C16)"
+      },
+      {
+        "id": "FR-090",
+        "description": "Look at: R2-U02-007 When the laptop slept during a run, the hours of sleep count as work, and the next 'Process takes about ...' is far too long (task SS-QB-C17-C04)"
+      },
+      {
+        "id": "FR-091",
+        "description": "Look at: R2-U07-002 A drum clip from a music program cannot be dropped or merged into a drum track, because its drums are not on MIDI channel 10 (task SS-QB-C10-B09)"
+      },
+      {
+        "id": "FR-092",
+        "description": "Look at: R2-U08-004 When memory runs out while the add-on starts, ScoreShaper says the add-on is damaged and must be downloaded again (task SS-QB-C12-C10)"
+      },
+      {
+        "id": "FR-093",
+        "description": "Look at: R2-U09-001 In the piano roll, keys pressed in the Grid, Scale, Bend and Stamp lists change the notes instead of the list (task SS-QB-C14-B19)"
+      },
+      {
+        "id": "FR-094",
+        "description": "Look at: R2-U09-002 After New song, Ctrl+2 or closing All settings the music does not have the keyboard, and the Editor's keys do nothing (task SS-QB-C14-B20)"
+      },
+      {
+        "id": "FR-095",
+        "description": "Look at: R2-U09-003 While an Editor menu is open, a letter still works as a tool key and can change the notes behind the menu (task SS-QB-C14-B21)"
+      },
+      {
+        "id": "FR-096",
+        "description": "Look at: R3-D07-001 When two linked folders lead to the same songs, every song is read twice, and 'exact copies to the Recycle Bin' then moves the only file away (task SS-QB-C01-B18)"
+      },
+      {
+        "id": "FR-097",
+        "description": "Look at: R3-D09-007 The Tuner says 'No microphone was found. Plug one in' also when the microphone is there but cannot be opened (task SS-QB-C12-C16)"
+      },
+      {
+        "id": "FR-098",
+        "description": "Look at: R3-D10-002 After 'Reset all settings' the open score keeps its old zoom, layout and View choices, while the menu ticks and Print already use the new ones (task SS-QB-C17-C01)"
+      },
+      {
+        "id": "FR-099",
+        "description": "Look at: R3-D10-003 'Show the 5' failed songs does nothing you can see while the key choices are open (task SS-QB-C17-C12)"
+      },
+      {
+        "id": "FR-100",
+        "description": "Look at: R3-D10-004 Demo: 'Demo: 6 of 10 songs saved' and its bar come back while Delete results is moving files (task SS-QB-C17-C16)"
+      },
+      {
+        "id": "FR-101",
+        "description": "Look at: R3-D10-005 Fretboard pane: the red line 'Choose a scale first' stays after a scale was chosen (task SS-QB-C17-C16)"
+      },
+      {
+        "id": "FR-102",
+        "description": "Look at: R3-D10-006 All settings, Look: the Result line still says 'light now' after Windows went dark (task SS-QB-C17-C16)"
+      },
+      {
+        "id": "FR-103",
+        "description": "Look at: R3-D11-001 The Stamp's chord preview button shows a piece of program text instead of its loudspeaker picture (task SS-QB-C14-B22)"
+      },
+      {
+        "id": "FR-104",
+        "description": "Look at: R3-D11-005 In the Tuning window the choice 'Add/remove at high end' is cut off at the right (task SS-QB-C14-C04)"
+      },
+      {
+        "id": "FR-105",
+        "description": "Look at: R3-D12-004 The Editor never listens to a change of the screen's scaling: after a move to another monitor clicks and the cursor box are right only because the window's size changes a little as well (task SS-QB-C14-C10)"
+      },
+      {
+        "id": "FR-106",
+        "description": "Look at: R3-D13-002 Songs in 3/4 are often written in 4/4, because one extra or missing beat counts as wrong bars (task SS-QB-C12-B21)"
+      },
+      {
+        "id": "FR-107",
+        "description": "Look at: R3-D13-005 An exported sound file cuts off a last cymbal or bell that still rings (task SS-QB-C12-C14)"
+      },
+      {
+        "id": "FR-108",
+        "description": "Look at: R3-D14-007 Change instrument writes ukulele and mandolin an octave too high on the staff, and banjo an octave too low (task SS-QB-C06-C03)"
+      },
+      {
+        "id": "FR-109",
+        "description": "Look at: R3-D15-005 Tremolo picking on notes that are not quarter notes has another speed in Guitar Pro than in this app (task SS-QB-C10-A09)"
+      },
+      {
+        "id": "FR-110",
+        "description": "Look at: R3-D16-002 Two groups of keyswitch tests change the same shared store while they run at the same time (task SS-QB-C07-C05)"
+      },
+      {
+        "id": "FR-111",
+        "description": "Look at: R3-D17-003 After 'Reset all settings' the MIDI input page still shows the old Timing offset and Tidy takes, and the keyboards keep their old state (task SS-QB-C17-C06)"
+      },
+      {
+        "id": "FR-112",
+        "description": "Look at: R3-U02-002 Keys picked for unclear songs are forgotten when the library is moved to a USB or external drive (task SS-QB-C15-C05)"
+      },
+      {
+        "id": "FR-113",
+        "description": "Look at: R3-U09-003 After Remove on the audio row or x on a chord of a tool window, a keyboard user has lost the place (task SS-QB-C14-C02)"
+      },
+      {
+        "id": "FR-114",
+        "description": "Look at: R3-U09-005 The pan slider is read as a bare number, without left, right or centre (task SS-QB-C14-C07)"
+      },
+      {
+        "id": "FR-115",
+        "description": "Look at: R3-U10-002 Moved from a big monitor to a small laptop screen with larger scaling, the bottom of the window is cut off until ScoreShaper is started again (task SS-QB-C18-C06)"
+      },
+      {
+        "id": "FR-116",
+        "description": "Look at: R3-U10-003 After each summer time change the keys picked for unclear songs on a FAT32 USB stick are forgotten (task SS-QB-C15-C05)"
+      },
+      {
+        "id": "FR-117",
+        "description": "Look at: R4-E02-003 MusicXML files of songs with drums break the format's own order rule, so strict programs warn that the file is not valid (task SS-QB-C04-B20)"
+      },
+      {
+        "id": "FR-118",
+        "description": "Look at: R4-E02-004 Export, Print, text tab, MusicXML, audio and Save as template leave out a value that is still being typed in the side panel, while Save takes it along (task SS-QB-C14-B26)"
+      },
+      {
+        "id": "FR-119",
+        "description": "Look at: R4-E04-001 Undo after Delete results brings no file back unless the PC's clock runs on world time: it says the files are no longer in the Recycle Bin (task SS-QB-C04-A04)"
+      },
+      {
+        "id": "FR-120",
+        "description": "Look at: R4-E06-005 The overview strip keeps its old height when tracks are added or deleted or the first section is named, so its lower rows run into the music (task SS-QB-C14-C04)"
+      },
+      {
+        "id": "FR-121",
+        "description": "Look at: R4-E06-008 With Tab only, a click just before a key change opens the Key box although no key is drawn there (task SS-QB-C09-C11)"
+      },
+      {
+        "id": "FR-122",
+        "description": "Look at: R4-E07-001 In a soft song, notes typed into a new bar, a new voice, in Insert mode or after a push are suddenly loud and print an 'f' (task SS-QB-C05-B23)"
+      },
+      {
+        "id": "FR-123",
+        "description": "Look at: R4-E07-002 A bar with septuplets or other uneven tuplets counts as not full: length changes are refused, it gets a red mark, and Fill with rests changes nothing (task SS-QB-C06-B33)"
+      },
+      {
+        "id": "FR-124",
+        "description": "Look at: R4-E07-003 The tie button on a chord ties or unties all its notes, not the one you chose (task SS-QB-C08-B10)"
+      },
+      {
+        "id": "FR-125",
+        "description": "Look at: R4-E07-004 Insert mode takes a grace note away from its main note (task SS-QB-C05-B24)"
+      },
+      {
+        "id": "FR-126",
+        "description": "Look at: R4-E07-005 A new length for selected notes and rests gives another rhythm when the bar gets too full (task SS-QB-C05-C07)"
+      },
+      {
+        "id": "FR-127",
+        "description": "Look at: R4-E07-006 At the end of the song the triplet button refuses triplets that would fit the bar (task SS-QB-C08-C02)"
+      },
+      {
+        "id": "FR-128",
+        "description": "Look at: R4-E08-006 My scales: Rename throws away the notes you have just ticked, without a word (task SS-QB-C14-C08)"
+      },
+      {
+        "id": "FR-129",
+        "description": "Look at: R4-E09-005 The batch step Split by pitch leaves the empty place of a grace note in the track that does not have it (task SS-QB-C03-C01)"
+      },
+      {
+        "id": "FR-130",
+        "description": "Look at: R4-E10-003 The bend you hear after OK always runs at tempo 120, and a Release or Hold makes no sound (task SS-QB-C07-C06)"
+      },
+      {
+        "id": "FR-131",
+        "description": "Look at: R4-E11-009 Chord box: after the first fret is changed, the box says 'No barre' while OK refuses because of the barre, and it cannot be taken off there (task SS-QB-C14-C09)"
+      },
+      {
+        "id": "FR-132",
+        "description": "Look at: R4-E15-001 A right-click does not cancel a drag of the selection box, the repeat button, the ruler or the velocity lane; it leaves the piano roll stuck in erasing (task SS-QB-C13-B16)"
+      },
+      {
+        "id": "FR-133",
+        "description": "Look at: R4-E18-001 A single melody from a recording can be split over two voices, because a sure note is moved forward but the note before it is not shortened (task SS-QB-C12-B24)"
+      },
+      {
+        "id": "FR-134",
+        "description": "Look at: R4-E18-002 A recording that starts right on its first beat gets an empty one-beat bar in front, or all its bar lines one beat off (task SS-QB-C12-B25)"
+      },
+      {
+        "id": "FR-135",
+        "description": "Look at: R4-E18-003 One wrong low note turns the whole tab into one for a 7- or 8-string or tuned-down guitar, and deleting that note does not bring the normal tuning back (task SS-QB-C01-B27)"
+      },
+      {
+        "id": "FR-136",
+        "description": "Look at: R4-E19-002 A value still being typed in the Details panel goes to another track or bar when the next step is a menu line, the \"…\" of a track or the status line (task SS-QB-C14-B27)"
+      },
+      {
+        "id": "FR-137",
+        "description": "Look at: R4-E21-002 The file window opened from Export or Export as audio belongs to the main window, so the Export window behind it can still be used or closed (task SS-QB-C18-C08)"
+      },
+      {
+        "id": "FR-138",
+        "description": "Look at: R4-E21-003 After full screen is turned off, a maximised window can keep the size of the whole screen, with its lower edge at the taskbar's place (task SS-QB-C18-C06)"
+      },
+      {
+        "id": "FR-139",
+        "description": "Look at: R4-U06-003 The Song check calls a correct hammer-on to a left-hand tap on another string a fault (task SS-QB-C09-C12)"
+      },
+      {
+        "id": "FR-140",
+        "description": "Look at: R4-U08-005 The guide does not say that a recording which is out of tune, such as an old cassette, gives wrong or doubtful notes (task SS-QB-C12-C13)"
+      },
+      {
+        "id": "FR-141",
+        "description": "Look at: R4-U09-005 Typing a preset's first words in the preset list picks a preset at the first space, while Space alone picks none (task SS-QB-C18-C12)"
+      },
+      {
+        "id": "FR-142",
+        "description": "Look at: R4-U10-002 A muted microphone, or a headset that sends no sound while you are quiet, is taken for blocked access: after two seconds the Tuner stops listening and sends you to the wrong Windows setting (task SS-QB-C12-C12)"
+      },
+      {
+        "id": "FR-143",
+        "description": "Look at: R5-F03-008 First and second endings are lost from a MusicXML song when only its first part carries the ending marks (task SS-QB5-C01-C01)"
+      },
+      {
+        "id": "FR-144",
+        "description": "Look at: R5-F09-001 A key held down a little too long acts many times: Space starts and stops the song again and again, and fret 1 becomes fret 11 (task SS-QB5-C14-C02)"
+      },
+      {
+        "id": "FR-145",
+        "description": "Look at: R5-F09-002 In Find a tool, two quick clicks on the scroll bar run the chosen tool (task SS-QB5-C14-C02)"
+      },
+      {
+        "id": "FR-146",
+        "description": "Look at: R5-F09-005 A double click on a line of the Chord library writes the chord twice while the piano roll is on screen (task SS-QB5-C14-C02)"
+      },
+      {
+        "id": "FR-147",
+        "description": "Look at: R5-F10-002 Ctrl+S while the next song is still being read can write the new song over the file of the old one (task SS-QB5-C14-A01)"
+      },
+      {
+        "id": "FR-148",
+        "description": "Look at: R5-F10-003 Renaming a song file while another song is still being read gives the open song the wrong file name (task SS-QB5-C14-B01)"
+      },
+      {
+        "id": "FR-149",
+        "description": "Look at: R5-F12-004 On the Start page a loop goes on although the Loop button is off, when it was switched off before the sound had started again (task SS-QB5-C17-C02)"
+      },
+      {
+        "id": "FR-150",
+        "description": "Look at: R5-F14-001 Fretboard pane: after you rename or delete the scale it shows, the Scale box is empty and the marks are gone, without a word (task SS-QB5-C14-C02)"
+      },
+      {
+        "id": "FR-151",
+        "description": "Look at: R5-F15-002 When Windows restarts or a backup copy is made while a tool window or the Kit map is open, the change it only shows is saved as if you had accepted it (task SS-QB5-C08-C05)"
+      },
+      {
+        "id": "FR-152",
+        "description": "Look at: R5-F15-003 After Windows was shut down with ScoreShaper open, the next start offers to restore changes you had answered 'Don't save' to, or had already undone (task SS-QB5-C08-C05)"
+      },
+      {
+        "id": "FR-153",
+        "description": "Look at: R5-F18-002 A note held on a MIDI keyboard rings on when that keyboard is switched off in Settings (task SS-QB5-C12-C01)"
+      },
+      {
+        "id": "FR-154",
+        "description": "Look at: R5-F18-004 In the Bend and Whammy windows the arrow keys and the mouse wheel on the curve list always load the first curve over your own (task SS-QB5-C14-C05)"
+      },
+      {
+        "id": "FR-155",
+        "description": "Look at: R5-F19-001 With the Stamp tool a touchpad swipe races through the chords, because every tiny wheel step counts as a whole one (task SS-QB5-C14-C04)"
+      },
+      {
+        "id": "FR-156",
+        "description": "Look at: R5-VF20-001 With an old Visual C++ package on the PC the Audio Add-on says that Windows blocked a file, and nothing tells the real reason (task SS-QB5-C12-B03)"
+      },
+      {
+        "id": "FR-157",
+        "description": "Look at: R5-U09-002 In the track strip the pan slider and the … button move away when the mouse comes near them, so a click can land on the volume instead (task SS-QB5-C14-B02)"
+      },
+      {
+        "id": "FR-158",
+        "description": "Look at: R5-U09-003 The Windows Magnifier cannot follow the cursor in the score and in the piano roll (task SS-QB5-C14-B03)"
+      },
+      {
+        "id": "FR-159",
+        "description": "Look at: R5-U09-005 Several buttons have another spoken name than the word on them, so saying 'click Details' or 'click OK' finds nothing (task SS-QB5-C14-C05)"
+      },
+      {
+        "id": "FR-160",
+        "description": "Look at: R5-U10-001 After a move to a screen with larger scaling the Kit map window opens much too small: half as wide, without the drum names and with all buttons under the list out of sight (task SS-QB5-C14-C01)"
+      },
+      {
+        "id": "FR-161",
+        "description": "Look at: R6-G02-003 An old Guitar Pro song whose first bars hold nothing at all cannot be opened, and the Editor then shows the old song under the new song's name (task SS-QB6-C01-C01)"
+      },
+      {
+        "id": "FR-162",
+        "description": "Look at: R6-G03-003 A grace note on a string without a main note adds a wrong note '-1' to the chord and locks the bar (task SS-QB6-C01-A04)"
+      },
+      {
+        "id": "FR-163",
+        "description": "Look at: R6-G05-003 A drum name with & or < typed in the Kit map makes a Guitar Pro file that Guitar Pro cannot read, or that cannot be saved (task SS-QB6-C06-B01)"
+      },
+      {
+        "id": "FR-164",
+        "description": "Look at: R6-G05-004 In MusicXML files the way back of a bend is written as a rise, so other programs can show a second bend up (task SS-QB6-C04-C01)"
+      },
+      {
+        "id": "FR-165",
+        "description": "Look at: R6-G06-006 A refusal that comes a second time in a row is not spoken, so a blind user thinks the key worked (task SS-QB6-C13-C01)"
+      },
+      {
+        "id": "FR-166",
+        "description": "Look at: R6-G06-007 An old red refusal stays above the music after you go somewhere else with the overview strip, Go to, the track list or the bar buttons, and the speed trainer's line stays after Pause (task SS-QB6-C13-C01)"
+      },
+      {
+        "id": "FR-167",
+        "description": "Look at: R6-G10-001 The picture of the fretboard with its scale cannot be copied, although that was decided (task SS-QB6-C14-C01)"
+      },
+      {
+        "id": "FR-168",
+        "description": "Look at: R6-G11-002 A piano chord from a recording is spread over two to four voices when its notes do not stop at exactly the same moment (task SS-QB6-C12-B02)"
+      },
+      {
+        "id": "FR-169",
+        "description": "Look at: R6-G13-013 Ctrl+Delete or Ctrl+Insert pressed while a note is being dragged in the piano roll changes the bars under the drag, and letting go can then move another note (task SS-QB6-C14-C02)"
+      },
+      {
+        "id": "FR-170",
+        "description": "Look at: R6-G15-002 While the score shows, five piano roll tools still run unseen instead of saying 'Show the piano roll first (F3).', and Merge MIDI can then take the wrong part of the file (task SS-QB6-C13-C06)"
+      },
+      {
+        "id": "FR-171",
+        "description": "Look at: R6-G19-001 The line that says a recording is running in the score disappears after the first chord you play (task SS-QB6-C12-C01)"
+      },
+      {
+        "id": "FR-172",
+        "description": "Look at: R6-G19-002 On a drum track the Editor and the piano roll name drum hits as chords, such as 'Chord D5' for snare and crash (task SS-QB6-C12-C01)"
+      },
+      {
+        "id": "FR-173",
+        "description": "Look at: R6-U04-001 Some tapped harmonics of .gp5 songs get a much too high pitch and a wrong number, and are saved that way (task SS-QB6-C15-B03)"
+      },
+      {
+        "id": "FR-174",
+        "description": "Look at: R7-H01-002 Watch folder can take the empty placeholder of a running download for a finished song and mark it Failed (task SS-QB7-C15-C02)"
+      },
+      {
+        "id": "FR-175",
+        "description": "Look at: R7-VH03-001 Fade-outs of old Guitar Pro songs (.gp3, .gp4, .gp5) are played wrongly: the volume jumps at once, and a fade of the whole song silences only one track (task SS-QB7-C01-B15)"
+      },
+      {
+        "id": "FR-176",
+        "description": "Look at: R7-H08-003 A long text above the notes runs off the right side of the paper or over the next text (task SS-QB7-C04-C05)"
+      },
+      {
+        "id": "FR-177",
+        "description": "Look at: R7-H13-007 Drum notes that have no drum in the Guitar Pro file are played and saved as snare hits (task SS-QB7-C01-C06)"
+      },
+      {
+        "id": "FR-178",
+        "description": "Look at: R7-H13-008 Every Guitar Pro file that ScoreShaper writes calls the tuning of a six or seven string guitar a bass tuning and asks for flats in the string names (task SS-QB7-C04-C06)"
+      },
+      {
+        "id": "FR-179",
+        "description": "Look at: R7-H14-005 Artificial harmonics of Guitar Pro 3 songs sound at a wrong pitch that depends on the fret (task SS-QB7-C01-B07)"
+      },
+      {
+        "id": "FR-180",
+        "description": "Look at: R7-H14-006 High artificial harmonics of .gp5 songs sound as another note or an octave too low (task SS-QB7-C01-B13)"
+      },
+      {
+        "id": "FR-181",
+        "description": "Look at: R7-H14-010 The key signature of a Guitar Pro 3 song that is set for the whole song is ignored, so the song is shown in C (task SS-QB7-C01-C02)"
+      },
+      {
+        "id": "FR-182",
+        "description": "Look at: R7-H14-011 Chord boxes that are switched off in a .gp4 or .gp5 song are switched on: on paper, and in the saved file also as empty boxes (task SS-QB7-C04-C01)"
+      },
+      {
+        "id": "FR-183",
+        "description": "Look at: R7-H17-001 With the whole song selected, adding or removing bars freezes the Editor for seconds in big songs, and a planned repair would bring this to every edit (task SS-QB7-C11-C03)"
+      },
+      {
+        "id": "FR-184",
+        "description": "Look at: R7-H17-002 Exporting several parts writes and reads the whole song again for every part while the window stands still (task SS-QB7-C09-B04)"
+      },
+      {
+        "id": "FR-185",
+        "description": "Look at: R7-H17-003 Deleting many single notes found with Select by runs one complete edit for every note (task SS-QB7-C09-C03)"
+      },
+      {
+        "id": "FR-186",
+        "description": "Look at: R7-VH17-001 With 1-bar riffs of a big folder the results table is counted from the beginning twice a second, the window stands still at the end of the run, and the search box answers late (task SS-QB7-C17-C03)"
+      },
+      {
+        "id": "FR-187",
+        "description": "Look at: R7-H20-004 The Off scale list builds a row with two buttons for every note at once, up to about 2,000 rows, so it opens slowly and each Snap or Delete waits again (task SS-QB7-C14-C01)"
+      },
+      {
+        "id": "FR-188",
+        "description": "Look at: R7-U05-002 Recording an electronic drum kit leaves out every hit on the edge of the hi-hat, and the message does not say which hits are missing (task SS-QB7-C10-B05)"
+      },
+      {
+        "id": "FR-189",
+        "description": "Look at: R7-U05-003 Recorded drum hits of pads that end their note at once are thrown away without a word (task SS-QB7-C10-B06)"
+      },
+      {
+        "id": "FR-190",
+        "description": "Look at: R7-U05-004 Kick and hi-hat hit together on drum pads can become two beats in step entry (task SS-QB7-C10-C03)"
+      },
+      {
+        "id": "FR-191",
+        "description": "Look at: R8-U03-002 Tempo marks that a Guitar Pro 5 song hides appear in the Editor, on the sheets and in the files made from it (task SS-QB8-C01-C01)"
+      },
+      {
+        "id": "FR-192",
+        "description": "Look at: R9-K04-001 A long name that is cut in the middle of an emoji keeps half a sign: file names end in a broken character, and with 'Also across songs' the list of saved riffs cannot be written (task SS-QB9-C02-C01)"
+      },
+      {
+        "id": "FR-193",
+        "description": "Look at: R9-K05-003 Ctrl or Shift pressed just before you let go of the mouse in the piano roll is not noticed when the mouse stands still (task SS-QB9-C14-C04)"
+      },
+      {
+        "id": "FR-194",
+        "description": "Look at: R9-VK07-001 In a recording of single notes, about every third note that comes after a rest is written twice: a very short copy stands in front of it (task SS-QB9-C12-B01)"
+      },
+      {
+        "id": "FR-195",
+        "description": "Look at: R9-K10-002 A song file that claims billions of strings, staves or views fills the PC's memory (task SS-QB9-C01-B01)"
+      },
+      {
+        "id": "FR-196",
+        "description": "Look at: R9-K10-003 A repeat sign with a huge number of times keeps ScoreShaper counting in the background until the memory is full (task SS-QB9-C04-C03)"
+      },
+      {
+        "id": "FR-197",
+        "description": "Look at: R9-K10-004 The limit of 10,000 bars does not stop a tiny MIDI file from filling the memory (task SS-QB9-C01-C02)"
+      },
+      {
+        "id": "FR-198",
+        "description": "Look at: R9-K10-006 A text file with one very long line of spaces keeps the Editor on 'Opening…' for many minutes (task SS-QB9-C01-C01)"
+      },
+      {
+        "id": "FR-199",
+        "description": "Look at: R9-K10-008 With a broken sound bank ScoreShaper blames the speakers and never names the bank (task SS-QB9-C12-C02)"
+      },
+      {
+        "id": "FR-200",
+        "description": "Look at: R9-K10-009 The same preset name twice in presets.json keeps ScoreShaper from starting (task SS-QB9-C15-C01)"
+      },
+      {
+        "id": "FR-201",
+        "description": "Look at: R9-K10-015 The part index in a received save folder can point outside the folder, even to another computer (task SS-QB9-C02-C05)"
+      },
+      {
+        "id": "FR-202",
+        "description": "Look at: R9-K11-001 A custom tuning typed with Persian, Indian or other non-Western digits is never marked as wrong, and after closing ScoreShaper cannot start again (task SS-QB9-C03-B01)"
+      },
+      {
+        "id": "FR-203",
+        "description": "Look at: R9-K11-004 Hebrew titles, section names and lyrics stand backwards on the sheets and in the piano roll (task SS-QB9-C04-C01)"
+      },
+      {
+        "id": "FR-204",
+        "description": "Look at: R9-K12-002 With a folder path typed with forward slashes (C:/Music/Songs), Undo of Delete results finds none of the files and says the Recycle Bin may have been emptied (task SS-QB9-C15-C02)"
+      },
+      {
+        "id": "FR-205",
+        "description": "Look at: R9-K15-001 In three tool windows the drop-downs for a note have no name for a screen reader, or the wrong one (task SS-QB9-C14-C06)"
+      },
+      {
+        "id": "FR-206",
+        "description": "Look at: R9-K15-002 Seven lists are an extra, silent stop for the Tab key (task SS-QB9-C14-C06)"
+      },
+      {
+        "id": "FR-207",
+        "description": "Look at: R9-K15-003 In the tool windows and in the track changes a screen reader does not say the explanation of a setting (task SS-QB9-C14-C01)"
+      },
+      {
+        "id": "FR-208",
+        "description": "Look at: R9-K15-004 Nine windows with fields or lists open without the keyboard in any of them, the other windows put it in the first one (task SS-QB9-C14-C02)"
+      },
+      {
+        "id": "FR-209",
+        "description": "Look at: R9-K15-005 Audio page: a screen reader does not learn which step is done, at work or waiting, although the words are written (task SS-QB9-C12-C04)"
+      },
+      {
+        "id": "FR-210",
+        "description": "Look at: R9-K17-002 In Find scale of selection and Chord library, Tab to the list and Enter closes the window instead of choosing the line (task SS-QB9-C14-C03)"
+      },
+      {
+        "id": "FR-211",
+        "description": "Look at: R9-VK18-001 Saving a song changes sharps into flats, or flats into sharps, on trumpet, clarinet, saxophone and other staves with a written pitch (task SS-QB9-C07-B02)"
+      },
+      {
+        "id": "FR-212",
+        "description": "Look at: R9-U03-001 A song opened straight from a phone or out of a zip program is saved into a temporary folder of Windows, and nothing says so (task SS-QB9-C18-B02)"
+      },
+      {
+        "id": "FR-213",
+        "description": "Look at: R9-U06-001 Chord library makes the window stand still for a moment at each choice on tracks with 9 or 10 strings, most with big chords (task SS-QB9-C14-C08)"
+      },
+      {
+        "id": "FR-214",
+        "description": "Look at: R9-U06-004 Fretboard pane: a note above fret 24 is drawn beside the fretboard, where you cannot see it or where it covers something else (task SS-QB9-C09-C03)"
+      },
+      {
+        "id": "FR-215",
+        "description": "Look at: R9-U10-001 When Windows restarts or you sign out during a run, the run is cut off without its report and riff list, and the next start says nothing about it (task SS-QB9-C18-C02)"
+      },
+      {
+        "id": "FR-216",
+        "description": "Look at: R9-U10-003 A power cut in the middle of 'Save over it' can leave the song under a name that ScoreShaper never shows, and nothing says where it is (task SS-QB9-C09-C04)"
+      },
+      {
+        "id": "FR-217",
+        "description": "Look at: R10-L09-008 Triplets in MusicXML files have no bracket or number mark, so programs that follow the file show them as plain notes (task SS-QB10-C04-C10)"
+      },
+      {
+        "id": "FR-218",
+        "description": "Look at: R10-VL12-001 Section names and chord names are printed over each other on the Editor's page, and chord names over a vibrato, 8va or P.M. sign on sheets (task SS-QB10-C04-C09)"
+      },
+      {
+        "id": "FR-219",
+        "description": "Look at: R10-L15-005 Ostinato and Merge voices name every bar of the selection in one sentence, without an end (task SS-QB10-C05-C06)"
+      },
+      {
+        "id": "FR-220",
+        "description": "Look at: R10-VL17-001 Soft mains hum in the pauses of a guitar recording becomes low G notes, and the tab comes out for eight strings (task SS-QB10-C12-B03)"
+      },
+      {
+        "id": "FR-221",
+        "description": "Look at: R10-U01-001 Note size Large often prints no larger than Normal, and sometimes smaller, because of 'Fit at least 2 bars per line' (task SS-QB10-C04-B08)"
+      },
+      {
+        "id": "FR-222",
+        "description": "Look at: R10-VU08-002 A note without an end in a MIDI file is left out without a word (task SS-QB10-C01-C04)"
+      },
+      {
+        "id": "FR-223",
+        "description": "Look at: R10-U09-002 Chord library: Tab never reaches the 'Hear' button of a fingering, and all these buttons have the same spoken name (task SS-QB10-C14-C02)"
+      },
+      {
+        "id": "FR-224",
+        "description": "Look at: R10-U09-003 Buttons that grey themselves when pressed by key leave the keyboard nowhere: Preview and Process on the Start page, Undo and Redo in the Editor, Delete in Parts, Fix all in Song check, Rename and Delete of saved presets (task SS-QB10-C18-C01)"
+      },
+      {
+        "id": "FR-225",
+        "description": "Look at: R10-U09-005 Windows that stay open say nothing when they have done their work: Parts, My scales, Tempo changes, Chord library, Kit map, saved tunings and presets; in the tool windows the line 'Saved the pattern' is not spoken either (task SS-QB10-C14-C04)"
+      },
+      {
+        "id": "FR-226",
+        "description": "Look at: R10-U10-001 On an ordinary laptop the Fretboard pane takes the whole place of the music, and the lines under the pane slide out of the window (task SS-QB10-C14-A01)"
+      },
+      {
+        "id": "FR-227",
+        "description": "Look at: R10-U10-002 While the next song is being read, the old song plays on, and neither the mouse nor the Pause key can stop it (task SS-QB10-C14-C05)"
+      },
+      {
+        "id": "FR-228",
+        "description": "Look at: R10-VU10-001 On the smallest screens the app supports, the Editor shows less than half a line of music with no pane open, and the piano roll not one row of notes (task SS-QB10-C18-B01)"
+      },
+      {
+        "id": "FR-229",
+        "description": "Look at: R10-VU10-002 Start page on a laptop: three notices after a run leave no row of the results table in sight (task SS-QB10-C18-C02)"
+      },
+      {
+        "id": "FR-230",
+        "description": "Look at: R11-M13-001 Printed sheets show bars marked 'repeat the previous bar' as a long rest, or leave the player's staff out of the line, although the player has to play (task SS-QB11-C15-B01)"
+      },
+      {
+        "id": "FR-231",
+        "description": "Look at: R11-M13-002 After a new time signature or Join bars, the beams stay grouped as in the old time signature: 6/8 is beamed in pairs, and after a save the second half of a joined bar has only single flags (task SS-QB11-C06-B05)"
+      },
+      {
+        "id": "FR-232",
+        "description": "Look at: R11-M13-004 In a song opened from MusicXML the Bar numbers window does not reach the bars that carry a rule of their own: with 'Never' the first bar keeps its number (task SS-QB11-C09-C04)"
+      },
+      {
+        "id": "FR-233",
+        "description": "Look at: R11-M18-001 Capella songs (.capx) cannot be opened at all: every file with a note or a rest is called damaged, although ScoreShaper names Capella as a format it reads (task SS-QB11-C01-A02)"
+      },
+      {
+        "id": "FR-234",
+        "description": "Look at: R11-VM18-002 A guitar part with linked notes and tab opens from MusicXML as two staves that hold every note twice, so it plays double and each edit reaches only one of them (task SS-QB11-C01-B08)"
+      },
+      {
+        "id": "FR-235",
+        "description": "Look at: R11-VM18-003 Muted strings (x) in a tab from MusicXML come in as normal ringing notes (task SS-QB11-C01-B09)"
+      },
+      {
+        "id": "FR-236",
+        "description": "Look at: R11-VM18-005 Palm mute and let ring written as a line in a MusicXML file are not heard and not saved, and such a line may never end (task SS-QB11-C02-C04)"
+      },
+      {
+        "id": "FR-237",
+        "description": "Look at: R11-VU04-001 Save as: choosing MIDI in the type list may still save a Guitar Pro file, because the name in the box already ends in .gp (task SS-QB11-C18-C01)"
+      },
+      {
+        "id": "FR-238",
+        "description": "Look at: R11-U07-001 With two equal MIDI keyboards, unplugging one can switch the other off, end its recording and name the wrong keyboard (task SS-QB11-C12-C01)"
+      },
+      {
+        "id": "FR-239",
+        "description": "Look at: R11-U09-002 While the song plays, the screen reader is told to read out every beat, so it talks over the music (task SS-QB11-C13-B02)"
+      },
+      {
+        "id": "FR-240",
+        "description": "Look at: R11-VU09-002 After a note or a rest is entered and the cursor moves on, the screen reader names only the next place, never what was written; with the keyboard piano in the piano roll it is told the next place twice (task SS-QB11-C13-C03)"
+      },
+      {
+        "id": "FR-241",
+        "description": "Look at: R11-VU10-002 Export as PDF, PNG or one audio file per track writes files whose path is too long for other programs and says Exported (task SS-QB11-C09-C03)"
+      },
+      {
+        "id": "FR-242",
+        "description": "Look at: R12-N01-002 Of several bars marked 'repeat the previous bar' in a MusicXML song only the first keeps the sign: the others are silent or written out, and the first is called too long (task SS-QB12-C06-B01)"
+      },
+      {
+        "id": "FR-243",
+        "description": "Look at: R12-N01-005 A change of sound inside a MusicXML part (clean to distorted guitar, flute to piccolo) and the swing sign are lost: the part keeps its first sound and plays straight (task SS-QB12-C01-B02)"
+      },
+      {
+        "id": "FR-244",
+        "description": "Look at: R12-N01-006 In a MusicXML bar that begins with skipped space, the voice or hand written after it starts one bar late (task SS-QB12-C01-B03)"
+      },
+      {
+        "id": "FR-245",
+        "description": "Look at: R12-VN01-001 A bar of a MusicXML song that is shorter or longer than its time signature is played with the length of the signature: a split bar gets silence, a long bar runs into the next one (task SS-QB12-C01-B14)"
+      },
+      {
+        "id": "FR-246",
+        "description": "Look at: R12-VN01-002 MusicXML songs that name the instrument in words and not as a MIDI number open with every part as a piano, and their drums are silent (task SS-QB12-C01-B15)"
+      },
+      {
+        "id": "FR-247",
+        "description": "Look at: R12-VN01-003 The title of a MusicXML song that stands only as text on its first page is lost, and small faults in the other head lines (task SS-QB12-C01-C01)"
+      },
+      {
+        "id": "FR-248",
+        "description": "Look at: R12-VN01-005 When a player changes to an instrument in another pitch inside a MusicXML part, the notes after a change in the middle of a bar sound in the wrong pitch, and otherwise all earlier bars show wrong notes (task SS-QB12-C01-B16)"
+      },
+      {
+        "id": "FR-249",
+        "description": "Look at: R12-VN02-003 Whammy bar dips in MusicXML songs are read as string bends upwards, and a bend whose release is written as 0 never comes down (task SS-QB12-C01-C08)"
+      },
+      {
+        "id": "FR-250",
+        "description": "Look at: R12-N06-002 Chord names of a trumpet, clarinet or saxophone part from MusicXML are taken as sounding chords: Ostinato and Random pattern then play in another key than the song (task SS-QB12-C01-C07)"
+      },
+      {
+        "id": "FR-251",
+        "description": "Look at: R12-N10-002 A Guitar Pro 8 song with its own recording cannot be saved any more after a repeat or a jump is taken away, and the message does not say why (task SS-QB12-C01-B10)"
+      },
+      {
+        "id": "FR-252",
+        "description": "Look at: R12-U01-003 The Editor does not tell a beginner what to do with a zip of songs, a Power Tab or MuseScore file or an MP3, and calls a good MuseScore file damaged (task SS-QB12-C13-C01)"
+      },
+      {
+        "id": "FR-253",
+        "description": "Look at: R12-U02-002 When two PCs make the same song into one save folder at the same time, for example both with Watch folder on, they use the same temporary file: a part then says Failed with 'unexpected problem', or one of its files is missing (task SS-QB12-C02-C04)"
+      },
+      {
+        "id": "FR-254",
+        "description": "Look at: R12-U09-001 On the Split page the Tab key stops at a link nobody can see, and Enter there switches the leaving-out of repeats off (task SS-QB12-C18-C03)"
+      },
+      {
+        "id": "FR-255",
+        "description": "Look at: R12-U09-002 When Delete results could not move a single file, or was stopped at once, the screen reader is told the end of the old run again (task SS-QB12-C18-C01)"
+      },
+      {
+        "id": "FR-256",
+        "description": "Look at: R12-U09-004 Searching the results says nothing to a screen reader, not even when no song is left (task SS-QB12-C18-C02)"
+      },
+      {
+        "id": "FR-257",
+        "description": "Look at: R12-U09-005 A row that says 'Done, check' does not say by ear what to check, and the details below the table give only their title (task SS-QB12-C17-C01)"
+      },
+      {
+        "id": "FR-258",
+        "description": "Look at: R12-U10-001 When the PC goes to sleep during a recording, the take takes away all later notes of the track, and the message only says 'Recorded 12 notes' (task SS-QB12-C12-B01)"
+      },
+      {
+        "id": "FR-259",
+        "description": "Look at: R13-P01-004 A partial capo of Guitar Pro 7 and 8 is ignored without a word, so the strings under it sound too low (task SS-QB13-C01-C02)"
+      },
+      {
+        "id": "FR-260",
+        "description": "Look at: R13-P02-001 A MusicXML song written by the older TuxGuitar (1.x) opens ruined: every note becomes a sixteenth note and every chord is torn into single notes, without a word (task SS-QB13-C01-B01)"
+      },
+      {
+        "id": "FR-261",
+        "description": "Look at: R13-P02-004 Karaoke MIDI songs get the title 'Soft karaoke' instead of their own (task SS-QB13-C01-C03)"
+      },
+      {
+        "id": "FR-262",
+        "description": "Look at: R13-P03-002 Who follows the guide and imports the catalogue into a German Excel gets wrong numbers: 3.5 notes per second becomes a date or 35 (task SS-QB13-C15-C03)"
+      },
+      {
+        "id": "FR-263",
+        "description": "Look at: R13-P09-002 A song saved under a new name does not remember its view, so a song made in the piano roll opens in the score again (task SS-QB13-C13-C01)"
+      },
+      {
+        "id": "FR-264",
+        "description": "Look at: R13-P11-002 A plain line of even eighth notes from a recording is written as dotted 16th notes with a 32nd rest after nearly each one (task SS-QB13-C12-B02)"
+      },
+      {
+        "id": "FR-265",
+        "description": "Look at: R13-P12-001 Concert pitch moves every guitar and bass an octave down as well, so their notes hang far below the staff, on the screen and on paper (task SS-QB13-C09-C04)"
+      },
+      {
+        "id": "FR-266",
+        "description": "Look at: R13-VP15-001 One subfolder with a name that ends in a dot, or that vanishes during the search, makes a run leave out the songs of the folders after it (task SS-QB13-C01-C07)"
+      },
+      {
+        "id": "FR-267",
+        "description": "Look at: R13-P16-001 In a song with a repeat sign the chord names above the piano roll are drawn as outlines, so they look smeared and are hard to read (task SS-QB13-C11-C01)"
+      },
+      {
+        "id": "FR-268",
+        "description": "Look at: R13-P16-002 After dragging the line between score and piano roll, Space no longer plays and the Up and Down keys move that line instead of the cursor or the notes (task SS-QB13-C14-C02)"
+      },
+      {
+        "id": "FR-269",
+        "description": "Look at: R13-P18-001 In the tool windows, typing a name under 'Saved patterns' or 'Saved presets' and pressing Enter changes the song and closes the window instead of saving (task SS-QB13-C14-C03)"
+      },
+      {
+        "id": "FR-270",
+        "description": "Look at: R13-U06-001 With some hiss from the microphone, or while the note dies away, the Tuner shows low strings too high, so they get tuned too low (task SS-QB13-C12-B03)"
+      },
+      {
+        "id": "FR-271",
+        "description": "Look at: R13-U08-001 The Audio page believes the length written in the head of a sound file: a wrong one gets a short song refused as 'longer than 10 minutes', and a half-downloaded file becomes half a song without a word (task SS-QB13-C12-C06)"
+      },
+      {
+        "id": "FR-272",
+        "description": "Look at: R13-U08-003 A 32-bit float recording that is louder than full scale is cut flat while it is read, although such files are made to keep loud moments whole (task SS-QB13-C12-C02)"
+      },
+      {
+        "id": "FR-273",
+        "description": "Look at: R13-VU08-001 A MIDI file whose track says it is shorter than it is opens as half a song without a word, or loses the tracks behind it with a senseless number in the warning (task SS-QB13-C01-C09)"
+      },
+      {
+        "id": "FR-274",
+        "description": "Look at: R13-U09-001 With a contrast theme of Windows the red buttons that delete or move files are empty blocks without words, and the check mark of a finished step cannot be seen (task SS-QB13-C18-B02)"
+      },
+      {
+        "id": "FR-275",
+        "description": "Look at: R13-U09-002 With a black contrast theme everything that is switched on, chosen or a link is written in dark blue on black and can hardly be read (task SS-QB13-C18-B01)"
+      },
+      {
+        "id": "FR-276",
+        "description": "Look at: R13-U09-003 With a contrast theme the second text of the chosen line in Find a tool and in the preset list cannot be read, and the chosen song in the files panel has no mark at all (task SS-QB13-C14-C04)"
+      },
+      {
+        "id": "FR-277",
+        "description": "Look at: R13-U09-005 The tooltips of the fretboard, the keyboard and the bend and whammy graph lie over the strings, keys and points you want to click (task SS-QB13-C14-C05)"
+      },
+      {
+        "id": "FR-278",
+        "description": "Look at: R13-VU09-001 With a contrast theme of Windows ScoreShaper throws away the contrast colours at the start, so frames, fills, menu grounds and the marks of what is chosen are missing (task SS-QB13-C18-A01)"
+      },
+      {
+        "id": "FR-279",
+        "description": "Look at: R14-Q07-002 When Windows runs the speakers at more than 192 kHz or less than 16 kHz, ScoreShaper's own sound never plays, and the app says it could not reach the speakers (task SS-QB14-C12-C02)"
+      },
+      {
+        "id": "FR-280",
+        "description": "Look at: R14-Q08-001 One knock, switch click or pulled plug in a recording makes softly played repeated notes melt into long ones (task SS-QB14-C12-B01)"
+      },
+      {
+        "id": "FR-281",
+        "description": "Look at: R14-VQ08-001 With a microphone or music interface set to 192 kHz the Tuner does 16 times the work and may lag behind the string (task SS-QB14-C12-C10)"
+      },
+      {
+        "id": "FR-282",
+        "description": "Look at: R14-Q13-002 Another speed or another bar during a recording stops the music, although the line says 'Playing started again' (task SS-QB14-C13-C01)"
+      },
+      {
+        "id": "FR-283",
+        "description": "Look at: R14-Q13-003 Hear in the Tuning and Chord box windows, and a click on a sound in Add track, end the song that plays and send the cursor back to where Play began; the Chord library and the Tuner refuse instead, with a Stop you cannot reach (task SS-QB14-C14-C02)"
+      },
+      {
+        "id": "FR-284",
+        "description": "Look at: R14-Q15-001 On a touchscreen a finger cannot scroll the pages of All settings, the three steps, the text windows, the tool windows and the lists; only tables and text boxes scroll (task SS-QB14-C18-C05)"
+      },
+      {
+        "id": "FR-285",
+        "description": "Look at: R14-Q15-002 When a selection box on the score is broken off (another program, the lock screen, or a right-click while you draw it), the box stays on the music until the next click (task SS-QB14-C14-C03)"
+      },
+      {
+        "id": "FR-286",
+        "description": "Look at: R14-VQ16-001 The key of Quantize, Ctrl+Shift+0, can do nothing on a PC with two keyboard languages, and the guide does not say why or what to do (task SS-QB14-C08-C05)"
+      },
+      {
+        "id": "FR-287",
+        "description": "Look at: R14-Q18-002 The tooltip of the Chord box grid lies over the cells you want to click (task SS-QB14-C14-C04)"
+      },
+      {
+        "id": "FR-288",
+        "description": "Look at: R14-U05-001 While a song plays and nobody touches the mouse or keyboard, Windows turns the screen off and the score is gone (task SS-QB14-C13-B01)"
+      },
+      {
+        "id": "FR-289",
+        "description": "Look at: R14-U05-002 With 'Multi-bar rests' on, a long rest unfolds into all its empty bars when the music reaches it, so the number to count is gone and the next entry jumps down the page (task SS-QB14-C09-C09)"
+      },
+      {
+        "id": "FR-290",
+        "description": "Look at: R14-U09-002 In the results table a screen reader user is never told the key and the level of a song, and the arrow keys cannot reach these two columns (task SS-QB14-C17-C05)"
+      },
+      {
+        "id": "FR-291",
+        "description": "Look at: R14-VU09-001 In 130 old Guitar Pro songs notes have a sounding length of their own, longer or shorter than written; ScoreShaper throws it away, so notes that should ring on stop early (task SS-QB14-C01-C01)"
+      },
+      {
+        "id": "FR-292",
+        "description": "Look at: R14-VU09-005 In five Guitar Pro 6 to 8 songs the words were never put under notes; ScoreShaper lays them one by one under drum hits or every track, or drops them without a word (task SS-QB14-C01-C05)"
+      },
+      {
+        "id": "FR-293",
+        "description": "Look at: R14-VU10-001 Some old songs hold a guitar with a seventh string that is tuned to nothing: its normal notes stand in the bass clef, and Chord builder puts the lowest note of a chord on that string, where nobody hears it (task SS-QB14-C04-C04)"
+      },
+      {
+        "id": "FR-294",
+        "description": "Look at: R15-S01-001 In 'Choose keys' the Delete key takes a song out of the list without a question, and it is then not moved with the others (task SS-QB15-C18-C01)"
+      },
+      {
+        "id": "FR-295",
+        "description": "Look at: R15-S01-002 In 'Choose keys' long song names lose their end and no tooltip shows the whole name (task SS-QB15-C18-C01)"
+      },
+      {
+        "id": "FR-296",
+        "description": "Look at: R15-S01-004 After renaming or deleting a song in the files panel no song is chosen any more, so the next F2 or Delete does nothing (task SS-QB15-C13-C02)"
+      },
+      {
+        "id": "FR-297",
+        "description": "Look at: R15-S02-001 A new name for a pattern, preset or folder that begins like a saved one is changed into the saved one while you type (task SS-QB15-C14-C01)"
+      },
+      {
+        "id": "FR-298",
+        "description": "Look at: R15-S02-003 The tuplet box of the piano roll's grid shows a ratio it did not take, or takes one on the way that you did not mean, and says nothing (task SS-QB15-C14-C01)"
+      },
+      {
+        "id": "FR-299",
+        "description": "Look at: R15-S03-001 A right-click on a note in the piano roll does not move the cursor there, so Tempo, Section, Sound change and other bar tools of that menu work on another bar (task SS-QB15-C13-B01)"
+      },
+      {
+        "id": "FR-300",
+        "description": "Look at: R15-S03-004 In the piano roll the menu key opens the menu far away when the first chosen note is scrolled out of sight (task SS-QB15-C13-C09)"
+      },
+      {
+        "id": "FR-301",
+        "description": "Look at: R15-S04-002 Dragging from the results table can hand over one part too many or one too few, because the press also changes which rows are chosen (task SS-QB15-C18-C03)"
+      },
+      {
+        "id": "FR-302",
+        "description": "Look at: R15-S04-006 After a file is dropped from Explorer the keyboard stays in Explorer: Ctrl+Z or Delete then acts on your files, and a question of ScoreShaper can wait unseen while Explorer stands still (task SS-QB15-C14-C02)"
+      },
+      {
+        "id": "FR-303",
+        "description": "Look at: R15-S05-002 After you move a volume or pan slider with the mouse, Space no longer pauses, Ctrl+Z does nothing, and Home or the arrow keys change the volume instead of moving the cursor (task SS-QB15-C14-C03)"
+      },
+      {
+        "id": "FR-304",
+        "description": "Look at: R15-S06-002 The question that comes up in the middle of a big run is answered by the key you just press in the Editor: Esc or Enter stops the whole run (task SS-QB15-C17-C03)"
+      },
+      {
+        "id": "FR-305",
+        "description": "Look at: R15-VS07-001 After every edit the changed line keeps a picture that was drawn on its own: the track name stands at its left edge, its bars are narrower, and a held note at its start looks newly struck (task SS-QB15-C09-A01)"
+      },
+      {
+        "id": "FR-306",
+        "description": "Look at: R15-S08-001 After Insert bar, Delete bar, Join bars, Split bar or Duplicate section the lines below still show the old bars: deleted bars stay on the page, others are missing or stand there twice (task SS-QB15-C09-A01)"
+      },
+      {
+        "id": "FR-307",
+        "description": "Look at: R15-S11-002 On a laptop a long track name pushes the voice, the entry mode and the undo count out of the Editor's status line (task SS-QB15-C14-C05)"
+      },
+      {
+        "id": "FR-308",
+        "description": "Look at: R15-S16-001 The click after a red or blue line above the music selects a whole stretch of notes, because the line goes away and the music slides up while the mouse button is down (task SS-QB15-C14-B01)"
+      },
+      {
+        "id": "FR-309",
+        "description": "Look at: R15-VS16-001 A value that Details refuses goes back without a word when you leave the box by clicking the music (task SS-QB15-C14-B01)"
+      },
+      {
+        "id": "FR-310",
+        "description": "Look at: R15-S18-002 A backup copy is thrown away when the page only turns while the song plays, and after three such times the whole window stands still for the copy (task SS-QB15-C13-C10)"
+      },
+      {
+        "id": "FR-311",
+        "description": "Look at: R15-S18-003 With only the piano roll shown, the hidden score is still drawn after every edit and at every turn of its page (task SS-QB15-C14-C06)"
+      },
+      {
+        "id": "FR-312",
+        "description": "Look at: R15-S18-004 The settings file is written to the disk again at every single step of the zoom and of the Timing offset slider (task SS-QB15-C13-C05)"
+      },
+      {
+        "id": "FR-313",
+        "description": "Look at: R15-VS28-001 When a note that is held over more than one bar line is tied to the note before it, the far part keeps the old fret, and Undo gives the far part the wrong fret (task SS-QB15-C06-C02)"
+      },
+      {
+        "id": "FR-314",
+        "description": "Look at: R15-S29-002 All settings, Library: while the songs are being read, the open list of tunings or keys is emptied and filled again and again, so the keyboard falls out of it and a click can be lost (task SS-QB15-C13-C06)"
+      },
+      {
+        "id": "FR-315",
+        "description": "Look at: R15-U04-002 'Bars per line' changes only one of the four line settings in a Guitar Pro file, so a page with one instrument keeps its old lines in Guitar Pro (task SS-QB15-C09-C02)"
+      },
+      {
+        "id": "FR-316",
+        "description": "Look at: R15-U09-002 After a click on Page or Line the keyboard stays on that switch: Space no longer plays, and the Left and Right keys change the layout instead of moving the cursor (task SS-QB15-C14-C10)"
+      },
+      {
+        "id": "FR-317",
+        "description": "Look at: R15-VU09-002 Start page: Space on a part that cannot be played does nothing and gives a screen reader no reason, although the reason stands in the 'Now playing' bar (task SS-QB15-C18-C05)"
+      },
+      {
+        "id": "FR-318",
+        "description": "Look at: R15-VU09-003 Start page: with the keyboard on the notes strip a screen reader gets a bare number for every second of the music, and is never told the bar or which bars are marked for practice (task SS-QB15-C18-C07)"
+      },
+      {
+        "id": "FR-319",
+        "description": "Look at: R15-U10-002 Watch folder: a new song that cannot be read at its turn, for example because OneDrive has not fetched it yet and the connection is away, is marked Failed and never tried again (task SS-QB15-C02-C04)"
+      },
+      {
+        "id": "FR-320",
+        "description": "Look at: R16-T11-002 With Snap off and a triplet grid, notes entered with a keyboard, drum pads or Record are written as crooked short notes instead of triplets (task SS-QB16-C13-B01)"
+      },
+      {
+        "id": "FR-321",
+        "description": "Look at: R16-T12-001 Typing in the results search while a part plays takes away its marked bars and picture, and the Speed box then does nothing (task SS-QB16-C18-C01)"
+      },
+      {
+        "id": "FR-322",
+        "description": "Look at: R16-T13-001 While the song plays, the sentence about an added or removed audio file is wiped in the same moment it is written, and so is 'audio file not found' after a crash (task SS-QB16-C13-C01)"
+      },
+      {
+        "id": "FR-323",
+        "description": "Look at: R16-VT13-001 Piano roll: tapping the tempo with T, and turning the keyboard piano or keyboard entry on from a menu, say nothing, because their sentence is wiped in the same moment (task SS-QB16-C13-C03)"
+      },
+      {
+        "id": "FR-324",
+        "description": "Look at: R16-VT13-002 When the sound output goes away during a recording, or is missing when it starts, the reason is written over by 'Recorded 12 notes' or 'nothing was played' (task SS-QB16-C12-C03)"
+      },
+      {
+        "id": "FR-325",
+        "description": "Look at: R16-VT13-004 In several windows a red line stays after its cause is gone, such as 'Pick a drum in the list first.' after a drum was picked (task SS-QB16-C14-C05)"
+      },
+      {
+        "id": "FR-326",
+        "description": "Look at: R16-T14-001 The second press of a double click on a button reaches whatever stands there afterwards: the gear closes All settings again, Find the notes stops at once, a quick choice takes the first preset, OK of a tool window can run another tool (task SS-QB16-C18-C02)"
+      },
+      {
+        "id": "FR-327",
+        "description": "Look at: R16-T14-004 The Follow button pushes Loop, Metronome and Count-in to the side when it comes and goes, so a second click on Follow switches Loop or Metronome (task SS-QB16-C14-C04)"
+      },
+      {
+        "id": "FR-328",
+        "description": "Look at: R16-T14-005 Go to: when you click Go with a wrong bar number, the box stays open but the next digits are written into the song as frets (task SS-QB16-C14-C01)"
+      },
+      {
+        "id": "FR-329",
+        "description": "Look at: R16-T14-006 In the Fretboard pane Enter and Esc do nothing in the boxes Find and Frets, so the frets you type next go into the box and not into the song (task SS-QB16-C14-C02)"
+      },
+      {
+        "id": "FR-330",
+        "description": "Look at: R16-T14-007 Tool windows: after a click on + or - or 'New random', Enter presses that button again instead of OK (task SS-QB16-C14-C04)"
+      },
+      {
+        "id": "FR-331",
+        "description": "Look at: R16-T15-001 The Point tool of the piano roll cannot take hold of any bend point while Fold is on or Curve points are hidden, says nothing, and a drag can move the note instead (task SS-QB16-C10-B02)"
+      },
+      {
+        "id": "FR-332",
+        "description": "Look at: R16-VT15-003 Looking at another track while the song plays breaks the music off: it starts the beat again, with a new count-in when that is on, and ends the speed trainer (task SS-QB16-C13-C05)"
+      },
+      {
+        "id": "FR-333",
+        "description": "Look at: R16-T23-001 In the tool windows Save keeps a pattern with a wrong number in it and says 'Saved the pattern', and Load later leaves that setting out without a word (task SS-QB16-C14-C03)"
+      },
+      {
+        "id": "FR-334",
+        "description": "Look at: R16-T24-001 A click on many tempo marks does not open the Tempo box: not on the number after a word such as 'Moderate = 120', and not on a mark inside a bar; at 12/8 half of the time signature cannot be clicked either (task SS-QB16-C09-C03)"
+      },
+      {
+        "id": "FR-335",
+        "description": "Look at: R16-U10-002 Print pays no attention to the paper and the direction chosen in the Windows print dialog: on Landscape the lower quarter of every full page can be missing, on Letter the page number (task SS-QB16-C13-B03)"
+      },
+      {
+        "id": "FR-336",
+        "description": "Look at: R16-VU10-001 The Audio page, the guide and the shop text tell you to click 'Run anyway' for the Audio Add-on, but Windows never shows that box for it (task SS-QB16-C12-C04)"
+      },
+      {
+        "id": "FR-337",
+        "description": "Look at: R17-VU09-001 In the preset list, the 'Remove' list and the three cards of the Audio page a screen reader says only the name of a choice, not the line that explains it (task SS-QB17-C18-C01)"
+      },
+      {
+        "id": "FR-338",
+        "description": "Look at: R17-VU10-001 Songs that were deleted on a phone, a Mac or a Linux PC come back as songs, because ScoreShaper reads the trash those systems leave on a stick or memory card (task SS-QB17-C01-C01)"
+      },
+      {
+        "id": "FR-339",
+        "description": "Look at: R17-VU10-002 When Windows restarts and nobody answers the Save question of ScoreShaper, the changes since the last backup copy and the settings changed since the last save are lost (task SS-QB17-C18-C02)"
+      },
+      {
+        "id": "FR-340",
+        "description": "Look at: R17-W03-001 In songs whose file sets the beams, which is every MusicXML song with beams, cut notes get single flags instead of beams, and a note made longer leaves its neighbour with a beam stub (task SS-QB17-C01-B03)"
+      },
+      {
+        "id": "FR-341",
+        "description": "Look at: R17-W11-001 When the piano roll turns the page while you drag a note in a playing song, the note lands bars away from where you put it (task SS-QB17-C13-B02)"
+      },
+      {
+        "id": "FR-342",
+        "description": "Look at: R17-VW11-001 In the piano roll, Quantize, Join, palm mute and every other quick tool stop the playing song, while a drag, Delete or an arrow key lets it play on (task SS-QB17-C09-C02)"
+      },
+      {
+        "id": "FR-343",
+        "description": "Look at: R18-X16-001 The tip 'Drag parts out' lies over the song names in 'Choose keys' and points at a table that is not on the screen (task SS-QB18-C18-C01)"
+      },
+      {
+        "id": "FR-344",
+        "description": "Look at: R18-VX16-001 While the tip 'Drag parts out' is showing, choosing a song further down makes the results table jump back to the top, and after scrolling the tip points at the wrong row (task SS-QB18-C18-C01)"
+      },
+      {
+        "id": "FR-345",
+        "description": "Look at: R18-VX16-002 On the Audio page two tips lie on top of each other, and in the Editor the tip 'Edit songs in the Editor' covers the list of songs (task SS-QB18-C17-C01)"
+      },
+      {
+        "id": "FR-346",
+        "description": "Look at: R18-X18-001 In a MusicXML file a bar with too much music, even one rest too many, becomes longer in other programs and an unfinished bar becomes shorter, so everything after it stands at another time, and nothing says so (task SS-QB18-C04-B01)"
+      },
+      {
+        "id": "FR-347",
+        "description": "Look at: R18-X18-002 The Keyswitch map has no line for a normal note, so after the first palm-muted note a sample library goes on playing muted (task SS-QB18-C08-B01)"
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Look at every finding that was judged without running the app, on the hidden desktop with the media-pipeline walk scripts, and fix what is still wrong."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "FR-008",
+        "FR-009",
+        "FR-010",
+        "FR-011",
+        "FR-012",
+        "FR-013",
+        "FR-014",
+        "FR-015",
+        "FR-016",
+        "FR-017",
+        "FR-018",
+        "FR-019",
+        "FR-020",
+        "FR-021",
+        "FR-022",
+        "FR-023",
+        "FR-024",
+        "FR-025",
+        "FR-026",
+        "FR-027",
+        "FR-028",
+        "FR-029",
+        "FR-030",
+        "FR-031",
+        "FR-032",
+        "FR-033",
+        "FR-034",
+        "FR-035",
+        "FR-036",
+        "FR-037",
+        "FR-038",
+        "FR-039",
+        "FR-040",
+        "FR-041",
+        "FR-042",
+        "FR-043",
+        "FR-044",
+        "FR-045",
+        "FR-046",
+        "FR-047",
+        "FR-048",
+        "FR-049",
+        "FR-050",
+        "FR-051",
+        "FR-052",
+        "FR-053",
+        "FR-054",
+        "FR-055",
+        "FR-056",
+        "FR-057",
+        "FR-058",
+        "FR-059",
+        "FR-060",
+        "FR-061",
+        "FR-062",
+        "FR-063",
+        "FR-064",
+        "FR-065",
+        "FR-066",
+        "FR-067",
+        "FR-068",
+        "FR-069",
+        "FR-070",
+        "FR-071",
+        "FR-072",
+        "FR-073",
+        "FR-074",
+        "FR-075",
+        "FR-076",
+        "FR-077",
+        "FR-078",
+        "FR-079",
+        "FR-080",
+        "FR-081",
+        "FR-082",
+        "FR-083",
+        "FR-084",
+        "FR-085",
+        "FR-086",
+        "FR-087",
+        "FR-088",
+        "FR-089",
+        "FR-090",
+        "FR-091",
+        "FR-092",
+        "FR-093",
+        "FR-094",
+        "FR-095",
+        "FR-096",
+        "FR-097",
+        "FR-098",
+        "FR-099",
+        "FR-100",
+        "FR-101",
+        "FR-102",
+        "FR-103",
+        "FR-104",
+        "FR-105",
+        "FR-106",
+        "FR-107",
+        "FR-108",
+        "FR-109",
+        "FR-110",
+        "FR-111",
+        "FR-112",
+        "FR-113",
+        "FR-114",
+        "FR-115",
+        "FR-116",
+        "FR-117",
+        "FR-118",
+        "FR-119",
+        "FR-120",
+        "FR-121",
+        "FR-122",
+        "FR-123",
+        "FR-124",
+        "FR-125",
+        "FR-126",
+        "FR-127",
+        "FR-128",
+        "FR-129",
+        "FR-130",
+        "FR-131",
+        "FR-132",
+        "FR-133",
+        "FR-134",
+        "FR-135",
+        "FR-136",
+        "FR-137",
+        "FR-138",
+        "FR-139",
+        "FR-140",
+        "FR-141",
+        "FR-142",
+        "FR-143",
+        "FR-144",
+        "FR-145",
+        "FR-146",
+        "FR-147",
+        "FR-148",
+        "FR-149",
+        "FR-150",
+        "FR-151",
+        "FR-152",
+        "FR-153",
+        "FR-154",
+        "FR-155",
+        "FR-156",
+        "FR-157",
+        "FR-158",
+        "FR-159",
+        "FR-160",
+        "FR-161",
+        "FR-162",
+        "FR-163",
+        "FR-164",
+        "FR-165",
+        "FR-166",
+        "FR-167",
+        "FR-168",
+        "FR-169",
+        "FR-170",
+        "FR-171",
+        "FR-172",
+        "FR-173",
+        "FR-174",
+        "FR-175",
+        "FR-176",
+        "FR-177",
+        "FR-178",
+        "FR-179",
+        "FR-180",
+        "FR-181",
+        "FR-182",
+        "FR-183",
+        "FR-184",
+        "FR-185",
+        "FR-186",
+        "FR-187",
+        "FR-188",
+        "FR-189",
+        "FR-190",
+        "FR-191",
+        "FR-192",
+        "FR-193",
+        "FR-194",
+        "FR-195",
+        "FR-196",
+        "FR-197",
+        "FR-198",
+        "FR-199",
+        "FR-200",
+        "FR-201",
+        "FR-202",
+        "FR-203",
+        "FR-204",
+        "FR-205",
+        "FR-206",
+        "FR-207",
+        "FR-208",
+        "FR-209",
+        "FR-210",
+        "FR-211",
+        "FR-212",
+        "FR-213",
+        "FR-214",
+        "FR-215",
+        "FR-216",
+        "FR-217",
+        "FR-218",
+        "FR-219",
+        "FR-220",
+        "FR-221",
+        "FR-222",
+        "FR-223",
+        "FR-224",
+        "FR-225",
+        "FR-226",
+        "FR-227",
+        "FR-228",
+        "FR-229",
+        "FR-230",
+        "FR-231",
+        "FR-232",
+        "FR-233",
+        "FR-234",
+        "FR-235",
+        "FR-236",
+        "FR-237",
+        "FR-238",
+        "FR-239",
+        "FR-240",
+        "FR-241",
+        "FR-242",
+        "FR-243",
+        "FR-244",
+        "FR-245",
+        "FR-246",
+        "FR-247",
+        "FR-248",
+        "FR-249",
+        "FR-250",
+        "FR-251",
+        "FR-252",
+        "FR-253",
+        "FR-254",
+        "FR-255",
+        "FR-256",
+        "FR-257",
+        "FR-258",
+        "FR-259",
+        "FR-260",
+        "FR-261",
+        "FR-262",
+        "FR-263",
+        "FR-264",
+        "FR-265",
+        "FR-266",
+        "FR-267",
+        "FR-268",
+        "FR-269",
+        "FR-270",
+        "FR-271",
+        "FR-272",
+        "FR-273",
+        "FR-274",
+        "FR-275",
+        "FR-276",
+        "FR-277",
+        "FR-278",
+        "FR-279",
+        "FR-280",
+        "FR-281",
+        "FR-282",
+        "FR-283",
+        "FR-284",
+        "FR-285",
+        "FR-286",
+        "FR-287",
+        "FR-288",
+        "FR-289",
+        "FR-290",
+        "FR-291",
+        "FR-292",
+        "FR-293",
+        "FR-294",
+        "FR-295",
+        "FR-296",
+        "FR-297",
+        "FR-298",
+        "FR-299",
+        "FR-300",
+        "FR-301",
+        "FR-302",
+        "FR-303",
+        "FR-304",
+        "FR-305",
+        "FR-306",
+        "FR-307",
+        "FR-308",
+        "FR-309",
+        "FR-310",
+        "FR-311",
+        "FR-312",
+        "FR-313",
+        "FR-314",
+        "FR-315",
+        "FR-316",
+        "FR-317",
+        "FR-318",
+        "FR-319",
+        "FR-320",
+        "FR-321",
+        "FR-322",
+        "FR-323",
+        "FR-324",
+        "FR-325",
+        "FR-326",
+        "FR-327",
+        "FR-328",
+        "FR-329",
+        "FR-330",
+        "FR-331",
+        "FR-332",
+        "FR-333",
+        "FR-334",
+        "FR-335",
+        "FR-336",
+        "FR-337",
+        "FR-338",
+        "FR-339",
+        "FR-340",
+        "FR-341",
+        "FR-342",
+        "FR-343",
+        "FR-344",
+        "FR-345",
+        "FR-346",
+        "FR-347"
+      ],
+      "description": "Each item has a picture or a recorded result; the release walks of Full and Demo have 0 FAIL. Sound stays for the owner's ears.",
+      "verification_method": "manual_verification"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "pwsh -NoProfile -File ScoreShaper/media-pipeline/capture-release-smoke.ps1",
+        "purpose": "smoke walk; use the matching capture-*.ps1 walk for each screen",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

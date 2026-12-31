@@ -1,0 +1,312 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C09-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.715942071,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C09-A10",
+      "SS-QB6-C01-A06",
+      "SS-QB-C09-B11",
+      "SS-QB-C03-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T10:29:22Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "b6589db8",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:56:47Z",
+      "updated_at": "2026-12-25T10:59:50Z",
+      "completed_at": "2026-12-25T10:59:50Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "b6589db8"
+  },
+  "task": {
+    "title": "Fix R7-U08-001: Copied empty bars are left out: the music is pasted some bars too early or on the wrong track, and old notes stay where silence was copied",
+    "objective": "R7-U08-001: Build it with R2-B11-003 (SS-QB-C09-A10) and after the helper of R6-U09-001 (SS-QB6-C01-A06). ClipboardContent.Copy keeps the first and the last selected bar and the first and the last selected track. For each selected track and staff whose voice 1 is empty in a selected bar it keeps a group without beats that only says 'this bar is silent', also when another voice of that bar has music (15 songs). BuildGroups and WholeBarMarkers count from the first selected bar, BuildGroups counts track offsets from the first selected track, and BarCount and TrackCount go to the last selected ones. A copy that holds single notes only (a box, or notes chosen in the piano roll) has no silent groups, because the user chose notes and not bars; its offsets follow the same rule from its first and last selected note. PasteCommand empties voice 1 of the target bar for a silent group: from the start of the bar, or from the cursor's beat in the first bar, the notes become rests, with the length read from the target bar and never from the short stand-in beat; a tie that reaches in is handled as R2-U04-002 says; a bar that is empty already stays as it is; other voices are not touched. A silent group is left out of the checks for strings, drums and a missing voice (CheckTracks, CheckDrums, FindTargets) and does not open the Piece window, but its track must exist. A bar marked 'repeat the previous bar' is empty in the file and yet it sounds: Copy takes the notes of the bar it plays (copies, with the helper of R1-C03-002), never a silent group; Dream Theater - Caught In A Web (ver 5), Electric Bass, bars 9 to 12 is an example. When only empty bars are selected, 'Select notes or rests to copy first.' stays. Cut uses the same copy. Tests in ClipboardTests, with bars whose voice 1 is one empty quarter: two empty bars and then music, pasted at bar 5: the music starts in bar 7; an empty bar in the middle and at the end: the old notes there are gone; two tracks of which the first is empty in all copied bars: the music lands on the second track; a drum track that is silent there does not stop the paste; notes, sign, sign gives three bars with notes; a section marker on a bar after an empty one keeps its place; past the end of the song the right number of bars is added; one Undo gives the same saved content.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-U08-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Selection.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/EmptySpaceTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-U08-001 (high, functional): You take bars of one version of a song into another version. In old Guitar Pro songs, and in some newer ones, a bar in which an instrument does not play is empty and holds not even a rest. Copy leaves such bars out without a word. When the copied music starts with empty bars, everything after them is pasted that many bars too early: in 'Racer X - Viking Kong (ver 2 by Lafit86).gp5' the bass (John Alderete) is empty in bars 1 to 3, so bars 1 to 8 of the bass, copied and pasted at bar 1, put the music of bar 4 into bar 1. When the empty bar stands later in the copy, or when another copied track plays there, the bar it goes to keeps its old notes: the bass is also empty in bars 62, 64, 66 and 68 to 75, and there the old bass of the other version plays on under the new solo. No message says that bars were left out. Copying a track, a section or a riff over another version is the main step of this work. Counted over the 1,162 songs: 1,814 tracks in 494 songs begin with empty bars and play later; of the 44,747 times that a track plays in a named section, the section begins with an empty bar 1,622 times (297 songs) and has an empty bar later 3,410 times (389 songs). Fix: Build it with R2-B11-003 (SS-QB-C09-A10) and after the helper of R6-U09-001 (SS-QB6-C01-A06). ClipboardContent.Copy keeps the first and the last selected bar and the first and the last selected track. For each selected track and staff whose voice 1 is empty in a selected bar it keeps a group without beats that only says 'this bar is silent', also when another voice of that bar has music (15 songs). BuildGroups and WholeBarMarkers count from the first selected bar, BuildGroups counts track offsets from the first selected track, and BarCount and TrackCount go to the last selected ones. A copy that holds single notes only (a box, or notes chosen in the piano roll) has no silent groups, because the user chose notes and not bars; its offsets follow the same rule from its first and last selected note. PasteCommand empties voice 1 of the target bar for a silent group: from the start of the bar, or from the cursor's beat in the first bar, the notes become rests, with the length read from the target bar and never from the short stand-in beat; a tie that reaches in is handled as R2-U04-002 says; a bar that is empty already stays as it is; other voices are not touched. A silent group is left out of the checks for strings, drums and a missing voice (CheckTracks, CheckDrums, FindTargets) and does not open the Piece window, but its track must exist. A bar marked 'repeat the previous bar' is empty in the file and yet it sounds: Copy takes the notes of the bar it plays (copies, with the helper of R1-C03-002), never a silent group; Dream Theater - Caught In A Web (ver 5), Electric Bass, bars 9 to 12 is an example. When only empty bars are selected, 'Select notes or rests to copy first.' stays. Cut uses the same copy. Tests in ClipboardTests, with bars whose voice 1 is one empty quarter: two empty bars and then music, pasted at bar 5: the music starts in bar 7; an empty bar in the middle and at the end: the old notes there are gone; two tracks of which the first is empty in all copied bars: the music lands on the second track; a drum track that is silent there does not stop the paste; notes, sign, sign gives three bars with notes; a section marker on a bar after an empty one keeps its place; past the end of the song the right number of bars is added; one Undo gives the same saved content."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-U08-001: Build it with R2-B11-003 (SS-QB-C09-A10) and after the helper of R6-U09-001 (SS-QB6-C01-A06). ClipboardContent.Copy keeps the first and the last selected bar and the first and the last selected track. For each selected track and staff whose voice 1 is empty in a selected bar it keeps a group without beats that only says 'this bar is silent', also when another voice of that bar has music (15 songs). BuildGroups and WholeBarMarkers count from the first selected bar, BuildGroups counts track offsets from the first selected track, and BarCount and TrackCount go to the last selected ones. A copy that holds single notes only (a box, or notes chosen in the piano roll) has no silent groups, because the user chose notes and not bars; its offsets follow the same rule from its first and last selected note. PasteCommand empties voice 1 of the target bar for a silent group: from the start of the bar, or from the cursor's beat in the first bar, the notes become rests, with the length read from the target bar and never from the short stand-in beat; a tie that reaches in is handled as R2-U04-002 says; a bar that is empty already stays as it is; other voices are not touched. A silent group is left out of the checks for strings, drums and a missing voice (CheckTracks, CheckDrums, FindTargets) and does not open the Piece window, but its track must exist. A bar marked 'repeat the previous bar' is empty in the file and yet it sounds: Copy takes the notes of the bar it plays (copies, with the helper of R1-C03-002), never a silent group; Dream Theater - Caught In A Web (ver 5), Electric Bass, bars 9 to 12 is an example. When only empty bars are selected, 'Select notes or rests to copy first.' stays. Cut uses the same copy. Tests in ClipboardTests, with bars whose voice 1 is one empty quarter: two empty bars and then music, pasted at bar 5: the music starts in bar 7; an empty bar in the middle and at the end: the old notes there are gone; two tracks of which the first is empty in all copied bars: the music lands on the second track; a drum track that is silent there does not stop the paste; notes, sign, sign gives three bars with notes; a section marker on a bar after an empty one keeps its place; past the end of the song the right number of bars is added; one Undo gives the same saved content."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C09-A10, SS-QB6-C01-A06: this fix stands on it.",
+      "Root cause R7-U08-001: The copy keeps only beats that hold something and counts its bars from the first of them, so silence that was selected as whole bars does not exist in it.",
+      "Proof R7-U08-001: src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:81 (ClipboardContent.Copy) skips every beat of a voice in which nothing stands, and nothing remembers the bar. src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:160 (BuildGroups) then takes the first bar that has a piece as the first copied bar, not the first selected bar, so every bar offset is too small; :103 (WholeBarMarkers) does the same for the section markers. PasteCommand.FindTargets goes only over the groups that exist (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:400-418), so a bar without a group is never touched and keeps its notes; :225 also adds too few bars when the copy ends with empty bars. Apply returns success without a sentence (:272). The selection does hold these bars: src/GuitarProWizard.Core/Editing/Selection.cs:258 (SelectBars) and ExtendTo take every beat, the stand-in beats of empty bars too. alphaTab marks the beat of such a bar as empty (Gp3To5Importer.cs:579, GpifParser.cs:3001), and a voice with only such beats is an empty voice. The comment at :80 wants the opposite for space inside a bar ('so the notes after it keep their place'), and the test CopyAndPaste_OfABarWithEmptySpace_KeepTheLaterNotesInPlace in tests/GuitarProWizard.Tests/Editing/EmptySpaceTests.cs has only a bar that also holds notes. The line came with commit a238283c, whose message names only space inside a bar. R2-B11-003 (task SS-QB-C09-A10) is about gaps between copied beats and rests before the first beat of a later bar; its fix works on beats that are in the copy, so bars that are not in it stay lost. R6-U09-001 and R1-C09-004 are about the empty bar one pastes into.",
+      "Other findings named here: R2-B11-003 = task SS-QB-C09-A10 (Copying notes that do not follow each other directly loses the time between them, so the paste has another rhythm); R6-U09-001 = task SS-QB6-C01-A06 (Typing into an empty bar of a Guitar Pro song leaves room for only one note: the next note lands in the next bar and the bar stays too short); R2-U04-002 = task SS-QB-C09-B19 (Paste over bars with a held note is refused, although the held notes are about to be replaced); R1-C03-002 = task SS-QB-C03-B01 (Merging tracks loses the music of bars marked 'repeat the previous bar'); R1-C09-004 = task SS-QB-C09-A02 (Copied bars with two voices cannot be pasted into bars that have only voice 1, nor at the end of the song).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-U08-001: (R8-J08-001; goes before the plan where the two differ) Goes before the plan where the two differ. Silent groups follow the voice rule of SS-QB-C09-B11. When all copied music comes from one voice, Copy keeps a silent group for the bars in which this voice is empty (not always voice 1), and Paste empties only the voice the music goes into, which is the voice of the cursor; a voice the target bar does not have needs nothing. Notes in the other voices stay. Only when the copied music comes from several voices is it as planned: voice 1 is emptied where voice 1 was silent. Silent groups do not count when Paste asks whether the music comes from one voice only. Tests in addition: bars with music, silence, music of voice 1 pasted with the cursor in voice 2, where every target bar has notes in both voices: voice 1 of all three bars is unchanged and voice 2 has rests in the second; two bars whose music stands only in voice 2 pasted at voice 1 and at voice 2: all notes are there, and the other voice is unchanged; one Undo."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R7-U08-001 no longer happens. How to see it: Open 'Racer X - Viking Kong (ver 2 by Lafit86).gp5'. Drag over bars 1 to 8 of John Alderete in the overview strip and press Ctrl+C. Put the cursor on bar 20 of the same track (a bar with notes) and press Ctrl+V: the music of bar 4 stands in bar 20 and not in bar 23. Then copy bars 60 to 67 and paste them over other bars with notes: the bars that should be silent (62, 64, 66) keep the old notes. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EmptySpaceTests|FullyQualifiedName~ClipboardTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

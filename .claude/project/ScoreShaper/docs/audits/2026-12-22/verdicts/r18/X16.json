@@ -1,0 +1,40 @@
+{
+  "id": "X16",
+  "round": "r18",
+  "verdicts": {
+    "R18-X16-001": {
+      "verdict": "confirmed",
+      "why": "True in the code and new. In MainWindow.xaml the trigger for IsKeysViewOpen stands on the table only (:640); the line about earlier settings (:893), the text for the empty table (:898) and the tip (:1030) are in the same cell, the tip last and so on top. ShowDragTip looks at the settings and at the finished run only, and IsKeysViewOpen changes without any call of PlaceDragTip. Low is right: it is there once in the life of an installation, and Got it takes it away. The repair is the simplest one; one Grid with the trigger is enough and no code asks for more than the second call of PlaceDragTip. Known findings on the tips are others: R1-C18-015 (keyboard after Got it), R1-C17-010 (the chosen view stays for the next run), R1-C13-008 (tips after Reset all settings), R3-D10-003 (Show the failed songs closes the key list). The other tips were followed too: the Drag tip has a second fault of its own and the Editor tip lies over the Audio tip, see the two extras. On the page All settings all three are hidden as they should be."
+    }
+  },
+  "extra": [
+    {
+      "id": "R18-VX16-001",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "While the tip 'Drag parts out' is showing, choosing a song further down makes the results table jump back to the top, and after scrolling the tip points at the wrong row",
+      "problem": "After the first run the tip stands under the first song. You scroll down and click a song to see its details. The details open below the table, the table gets a little lower, and at once it jumps back to the first song: the song you chose is out of sight. The same happens when you change the size of the window. The other way round, when you only scroll, search, open a song or choose another view such as Failed, the tip stays where it was and its arrow points at another song or at nothing. Both go on until you press Got it or have dragged a part once.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml.cs:85 calls PlaceDragTip at every change of the size of ResultsArea. PlaceDragTip (:901) calls ResultsGrid.ScrollIntoView with the first row that can be dragged, each time. The details (src/GuitarProWizard.App/MainWindow.xaml:1037, DetailsStrip) stand in the row below the table, show only when a row with details is chosen, and their height goes with their text up to 96, so choosing a row changes the height of ResultsArea. The only other call is at a change of ShowDragTip (:1091): nothing calls it when the table is scrolled, filtered (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:275, ApplyResultFilter) or a song is opened. When no row can be dragged in the present view the method returns early (:918) and the tip, whose Visibility asks only ShowDragTip, stays at its old place.",
+      "how_to_see": "With new settings run a folder with more songs than fit in the table and do not press Got it. Scroll down and click a song that has a warning: the table jumps to the first song. Then scroll with the wheel: the tip stays and points at another row.",
+      "root_cause": "One method both brings the row into sight, which is right only when the tip appears, and places the tip, which is needed after every change of the table.",
+      "fix": "Scroll to the row only when the tip appears (the call at the change of ShowDragTip, and the one after the key list closes from R18-X16-001). At a change of size, and when the table was scrolled or its rows changed (ScrollChanged of the ScrollViewer inside ResultsGrid), only place the tip: under the row when its handle is inside the table, otherwise hide it with Visibility Hidden set in code on a wrapper around it, so that the binding on the tip stays. Do nothing when ShowDragTip is off, so that scrolling costs nothing later. Build it together with R18-X16-001. Check with one live look: choose a song far down, scroll, search for a word without a hit, clear the search.",
+      "open_task": null
+    },
+    {
+      "id": "R18-VX16-002",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On the Audio page two tips lie on top of each other, and in the Editor the tip 'Edit songs in the Editor' covers the list of songs",
+      "problem": "At the first start the tip 'Edit songs in the Editor' stands beside the bar on the left. If you do not press Got it but go to Audio, a second tip opens there, 60 points lower. The first one is still there and is higher than that, so the second one covers its lower part with the button Got it. You must close the second to reach the first. If you go to the Editor, the tip goes with you: it lies over the files panel and tells you to open the Editor, where you already are.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:187 (ShowEditorTip) asks only ShowSteps, which is true on every page but All settings (:35), and not for the Start page. :200 (ShowAudioTip) asks ShowAudioArea; its comment says never at the same time as the Editor tip, which shows on the front page. Both tips stand in the same cell of src/GuitarProWizard.App/MainWindow.xaml:1177-1187, at the same left edge, 124 and 184 from the top, 300 wide; a tip holds a title, two or three lines and a button and is much higher than 60, and the Audio tip comes later in the file, so it is drawn on top. The Editor tip covers all columns (Grid.ColumnSpan 2), so in the Editor it lies over the files panel.",
+      "how_to_see": "Start with new settings, do not press Got it, and click Audio in the bar on the left: two tips lie on each other. Click Editor: the first tip lies over the list of songs.",
+      "root_cause": "The Editor tip was made when only the front page and All settings existed and never got the question which page is on show.",
+      "fix": "ShowEditorTip asks ShowStartArea in place of ShowSteps, and selectedArea announces ShowEditorTip as it does ShowAudioTip. The text and place of both tips stay. Keep the list of tips announced after Reset all settings (R1-C13-008) as it is. The view model cannot be made in the tests, so check with one live look: Start, Audio, Editor, Start.",
+      "open_task": null
+    }
+  ]
+}

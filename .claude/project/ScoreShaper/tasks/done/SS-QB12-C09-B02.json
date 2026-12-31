@@ -1,0 +1,333 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C09-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.508783706,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T21:22:17Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "6509f36a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:42:49Z",
+      "updated_at": "2026-12-26T21:37:16Z",
+      "completed_at": "2026-12-26T21:37:16Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "6509f36a"
+  },
+  "task": {
+    "title": "Fix R12-U01-001: A broken song file that holds only zeros opens as an empty song without a word, a run says that the song 'has no notes', and a backup copy of…",
+    "objective": "R12-U01-001: In ScoreReader.Load (not only in SongProcessor.ReadScore, because templates, playing a part and dragging read through Load directly) begin with one small check: after a possible UTF-8 mark, go over spaces, tabs and line ends; when the next byte is a zero or the file ends there, the file holds no song. Throw InvalidDataException with a sentence of ReadFailures: a file of 0 bytes keeps ReadFailures.Empty; only zeros: 'This file holds no data (only zeros); it was probably not copied or downloaded completely. Download or export it again.'; only blanks: 'This file is empty. Download or export it again.'; anything else: NotASong(\"\"). A text with the mark 00 00 FE FF (UTF-32) may pass as today. NestingGuard needs no change. No kind of song that ScoreShaper reads begins like this. Tests next to the cases in RobustnessTests: a .gp of zeros, a .gp5 of blanks, blanks followed by zeros and a file that starts with 00 00 00 18 'ftyp' fail with these sentences, in a run and in EditorSongs.Open; a real alphaTex song still opens. In EditorBackupsTests: the newest copy is all zeros and an older one is good, then the older one is offered. In the template tests: a template file of zeros is not listed.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-U01-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSongs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/NestingGuard.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioCheckFile.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Splitting/Splitter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ReadFailures.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorBackups.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-U01-001 (medium, reliability): After a power cut, a USB stick pulled out too early or an unfinished download, a file can have the right name and size but hold only zeros. ScoreShaper does not notice this. The Editor opens an empty song with one empty bar and puts it under Recent, with no message. A run lists the song as skipped with 'Nothing to save: the chosen tracks have no notes in this song.', not as failed. The user looks for the mistake in the tracks he chose, or believes that ScoreShaper lost the music, and does not learn that he must download or copy the file again. The same happens with every file whose first byte is a zero, such as an M4A recording chosen under 'All files', and with a file of blanks. The Editor's own safety copies are read the same way: when a power cut leaves the newest copy full of zeros, it counts as a good copy and is offered, although two older good copies lie beside it; when the empty song is then saved or closed, the good copies are removed too. Fix: In ScoreReader.Load (not only in SongProcessor.ReadScore, because templates, playing a part and dragging read through Load directly) begin with one small check: after a possible UTF-8 mark, go over spaces, tabs and line ends; when the next byte is a zero or the file ends there, the file holds no song. Throw InvalidDataException with a sentence of ReadFailures: a file of 0 bytes keeps ReadFailures.Empty; only zeros: 'This file holds no data (only zeros); it was probably not copied or downloaded completely. Download or export it again.'; only blanks: 'This file is empty. Download or export it again.'; anything else: NotASong(\"\"). A text with the mark 00 00 FE FF (UTF-32) may pass as today. NestingGuard needs no change. No kind of song that ScoreShaper reads begins like this. Tests next to the cases in RobustnessTests: a .gp of zeros, a .gp5 of blanks, blanks followed by zeros and a file that starts with 00 00 00 18 'ftyp' fail with these sentences, in a run and in EditorSongs.Open; a real alphaTex song still opens. In EditorBackupsTests: the newest copy is all zeros and an older one is good, then the older one is offered. In the template tests: a template file of zeros is not listed."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-U01-001: In ScoreReader.Load (not only in SongProcessor.ReadScore, because templates, playing a part and dragging read through Load directly) begin with one small check: after a possible UTF-8 mark, go over spaces, tabs and line ends; when the next byte is a zero or the file ends there, the file holds no song. Throw InvalidDataException with a sentence of ReadFailures: a file of 0 bytes keeps ReadFailures.Empty; only zeros: 'This file holds no data (only zeros); it was probably not copied or downloaded completely. Download or export it again.'; only blanks: 'This file is empty. Download or export it again.'; anything else: NotASong(\"\"). A text with the mark 00 00 FE FF (UTF-32) may pass as today. NestingGuard needs no change. No kind of song that ScoreShaper reads begins like this. Tests next to the cases in RobustnessTests: a .gp of zeros, a .gp5 of blanks, blanks followed by zeros and a file that starts with 00 00 00 18 'ftyp' fail with these sentences, in a run and in EditorSongs.Open; a real alphaTex song still opens. In EditorBackupsTests: the newest copy is all zeros and an older one is good, then the older one is offered. In the template tests: a template file of zeros is not listed."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R12-U01-001: The alphaTex reader of alphaTab takes any text that has nothing but blanks before its end or its first zero byte as a song without bars, and ScoreShaper does not check whether the file had any content before it trusts that answer.",
+      "Proof R12-U01-001: src/GuitarProWizard.Core/Editing/EditorSongs.cs:125 (Open) and every run read through src/GuitarProWizard.Core/Batch/SongProcessor.cs:516-533 (ReadScore): no MIDI, src/GuitarProWizard.Core/Loading/NestingGuard.cs:22-43 (Check) looks only at files with a known start, then src/GuitarProWizard.Core/Loading/ScoreReader.cs:107 (Import) hands the bytes to alphaTab. Its readers in their order, for 20,000 zeros: Gp3To5Importer.ReadVersion reads the length 0, so an empty text, 'Unsupported format'; GpxFileSystem._readBlock finds neither BCFZ nor BCFS; Gp7To8Importer finds no zip entry; MusicXmlImporter takes the bytes as text, XmlParser makes one text node of them, there is no first element; CapellaImporter the same. All five throw UnsupportedFormatError, which ScoreLoader passes over. AlphaTexLexer._readToken runs 'while (_codepoint != 0.0 && !FatalError)', so the first zero is the end of the text without an error; AlphaTexImporter._bars then finds no bar and makes one (_getBar), and a valid song comes back. Blanks are passed over by _whitespace with the same end (from 31 bytes on; a shorter file ends in the first reader with an error). No warning is added in ReadScore, and src/GuitarProWizard.Core/Audio/AudioCheckFile.cs answers null for a file that is no zip. In a run src/GuitarProWizard.Core/Splitting/Splitter.cs:81-103 (LeaveOutEmptyBars, on by default in src/GuitarProWizard.Core/Settings/WizardSettings.cs:173) leaves no part and src/GuitarProWizard.Core/Batch/SongProcessor.cs:977-984 (OverallStatus) gives 'Nothing to save' and Skipped; with that setting off an empty song file is written as a success. The sentence for an empty file (src/GuitarProWizard.Core/Loading/ReadFailures.cs:105-108) needs 0 bytes and an error. Backups: src/GuitarProWizard.Core/Editing/EditorBackups.cs:201-216 (Newest, CanRead) takes the newest copy that EditorSongs.Open can read, so a copy of zeros wins over an older good one, and src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:130-146 (ForgetBackups, RemoveBackups) removes all copies when the song is left or saved. A song file of zeros also gets no offer of its backup, because src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1214 asks only when no song came back. tests/GuitarProWizard.Tests/RobustnessTests.cs:101-104 sets the first byte of its random file to 1, so no test meets a zero at the start.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R12-U01-001: The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this is no step of Import; it stands in ScoreReader.Load, before all of it."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R12-U01-001 no longer happens. How to see it: Make a file of 20,000 zero bytes named Song.gp. Editor, Open song…: an empty song named Song opens. Put it into a songs folder and press Process: the row is Skipped with 'Nothing to save: the chosen tracks have no notes in this song.' A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RobustnessTests|FullyQualifiedName~EditorBackupsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

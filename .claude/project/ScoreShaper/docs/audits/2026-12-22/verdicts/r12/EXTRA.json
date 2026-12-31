@@ -1,0 +1,98 @@
+{
+ "id": "EXTRA",
+ "round": "r12",
+ "verdicts": {
+  "R12-VN01-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator."
+  },
+  "R12-VN01-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator."
+  },
+  "R12-VN01-003": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator."
+  },
+  "R12-VN01-004": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator."
+  },
+  "R12-VN01-005": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator."
+  },
+  "R12-VN03-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator."
+  },
+  "R12-VN02-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator."
+  },
+  "R12-VN02-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator."
+  },
+  "R12-VN02-003": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator; stays marked as likely."
+  },
+  "R12-VN05-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator, with its count over the real chord boxes."
+  },
+  "R12-VN09-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the same loss as in the piano roll, on another way."
+  },
+  "R12-VN15-001": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator: RollNoteBox.Of goes from the earliest heard start to the latest reach, and the same factor is used for the written start in StretchedBoxNote."
+  },
+  "R12-VN16-001": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator: Decode collects all samples in a list without a size and copies it into an array; nothing asks for the length before."
+  },
+  "R12-VN18-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a mark of the opened file that is gone after the next save without a word; low, 3 songs."
+  },
+  "R12-VN18-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a drag inwards must never make a chord longer; low."
+  },
+  "R12-VN20-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator; the three settled answers are corrected in the verdicts and in the tasks."
+  },
+  "R12-VN20-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator."
+  },
+  "R12-VN20-003": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator."
+  },
+  "R12-VN20-004": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the defaults count, nobody waits."
+  },
+  "R12-VN20-005": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: nothing is posted outside."
+  },
+  "R12-VN21-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: one sentence in the later task settles it."
+  },
+  "R12-VN22-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the closing tasks named only the guide pictures. It becomes a closing task of its own, SS-QB-PICTURES, between the live look and the release."
+  },
+  "R12-VU05-001": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator: NoteRefretter.Place takes string and fret off for a track without strings and leaves the slide marks, which the writer cannot bring back; the save check then stops the save."
+  }
+ }
+}

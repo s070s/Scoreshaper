@@ -1,0 +1,116 @@
+{
+  "id": "L07",
+  "round": "r10",
+  "checked": [
+    "Songs: all 1,162, read with the shared song reader; own copies of the rules in rules10/new-music-rules.mjs, chord-rules.mjs and kit-rules.mjs, about 25 worked cases right in check-new-music.mjs. The counts follow the songs as the files hold them, before the repairs the app makes when it opens a song.",
+    "Generators over one selected bar (Ostinato, Polymeter, Euclidean, Random, Pattern library, Chord progression write the same way): 1,133,235 bars with strings. Refused: a held note in the bar 205,839 (R2-U04-002), voice 1 is empty space 198,223 (R6-U09-001).",
+    "Ostinato with the bar itself as motif: 635,006 bars with notes, 387,364 written. Refused: held note 193,102 (R2-U04-002), tuplets 48,355 (R1-C05-007), grace notes 5,798 and 387 (R4-E13-003). Notes left out and named 9,077. 517 notes missing without a word, looked at by hand: they lie behind the bar end in bars that are too long in the file, no fault of the tool.",
+    "Ostinato over four bars on the chord names of the song: every tenth bar, 38,361 places, 927,140 beats written, 484 with a stretch over five frets that could be avoided; too few for a finding of its own.",
+    "Endless loops: every loop of these tools followed for a length of 0. One found, in Ostinato: 8,742 grace beats in 518 songs, each when it is the only thing selected (R10-L07-001). Safe: rest pieces, random rhythm, Euclidean, Polymeter, Polyrhythm, pattern insert, strum rhythm, chord shapes, string choice, progression. No real bar has length 0.",
+    "Polymeter with 'First selected bar': 635,006 bars with strings and 155,858 drum bars, each with the settings as the window opens (5 steps of 1/8) and with 16 steps of 1/16: R10-L07-004.",
+    "Chord to arpeggio: 914,921 chords, five note lengths. 1/16 written 506,763; length does not divide 198,062, held 169,048, tuplet 40,472, grace 576, all skipped and named. Bar length and pitches right everywhere. Chord notes that never sound 153,213 (R10-L07-005). Slides, bends, lyrics, hairpins and tremolo repeated on every piece (R1-C05-011).",
+    "Chord to strum, all four speeds, and the strum rhythm D-DU-UDU (694,790 written, 10,035 do not divide): the only broken law is notes that stop before they start, at the speed the window opens with in 40,064 chords of 502 songs, mostly muted ones (R7-H15-004).",
+    "Harmonize, whole voice 1 with Third, Third below, Sixth, Sixth below, Octave, Triad and Seventh: 2,951,483 beats with a third above. Pitches and scale steps right everywhere; the note itself never moved. Stretches: R10-L07-002. Harmony on muted notes R3-U06-002. A held note whose first part was not harmonized is struck again (4,256), as the tool states.",
+    "Chord builder on whole bars: 6,734,634 beats; 1,403,367 chords would go into voices that were empty, in 862 songs (R2-B05-001); 406,453 held beats skipped and named; 8,699 grace beats get the chord, as the guide says 'every selected beat'.",
+    "Chord progression I-vi-IV-V as the window opens: 25,356 chords placed on 6,339 staves, 22 cannot be played, on six odd tunings, and are named. The plan and the writing always agree on whether a chord can be placed, over all 24 hand places. Repeated sentence about the voicing: R4-E11-014 with R10-L22-009.",
+    "Chord names read by Ostinato and Random pattern: 13,694 in 110 songs, 8,547 not known (R7-H06-001, R7-H06-004, R3-D05-002).",
+    "Drum patterns Rock beat, Four on the floor and Tom fill in each of 176,915 drum bars: 159,807 written, refused for a held note 8,478, for an empty voice 8,629, and 1 for a bar of an odd length. No kit of these songs lacks a drum of these patterns. Walking bass, Folk arpeggio and Off-beat stabs on 6,339 staves: 586 notes left out, all named.",
+    "Kit map on 1,042 drum tracks: OK refused as opened on 1,041, and on 145 also after Standard kit (R1-C06-003).",
+    "Remap of drum sounds, five common pairs: about 1.49 million hits changed, 69,142 skipped; 5,343 of those only because another drum of the beat is doubled (R9-U05-001).",
+    "Flam on 1,513,062 drum beats: R10-L07-003. Ghost note and Humanize: read line by line, each undo step puts back every value, loudness stays 1 to 127, no fault found."
+  ],
+  "already_known": [
+    "R1-C05-007", "R1-C05-011", "R1-C05-014", "R1-C05-015", "R1-C06-003", "R2-B05-001", "R2-U04-002", "R3-D05-001", "R3-D05-002",
+    "R3-U06-002", "R4-E08-005", "R4-E11-014", "R4-E13-003", "R4-E13-004", "R5-F08-003", "R6-G15-003", "R6-U09-001", "R7-H06-001",
+    "R7-H06-004", "R7-H11-002", "R7-H15-004", "R8-U05-001", "R9-U05-001", "R10-L22-009"
+  ],
+  "not_checked": [
+    "Nothing was seen or heard in the running program; everything comes from the code and from copies of its rules.",
+    "Humanize, Random pattern, Euclidean pattern, Polyrhythm and the ghost note were followed in the code, but not run over the songs; their random numbers were not copied.",
+    "Triad, Seventh, Sixth and Octave of Harmonize were run on every third track only; the four-bar Ostinato on every tenth bar.",
+    "Drum tracks were read before the app's own repair of old drum lists."
+  ],
+  "findings": [
+    {
+      "id": "R10-L07-001",
+      "area": "reliability",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Ostinato hangs the program for good when only a grace note is selected",
+      "problem": "Click a grace note, so that only it is selected, and open Ostinato. With the settings the window opens with, the motif is that one grace note, and a grace note takes no time in the bar. The tool then repeats a motif of length zero until the bar is full, which never happens. The window does not even appear: the program stops answering while it works out the sentence for it, the memory fills up, and only closing the program by force helps. Changes since the last backup copy are lost. In the real songs 8,742 grace notes in 518 of 1,162 songs can start this. It needs exactly this selection: a whole bar with a grace note is refused instead.",
+      "proof": "src/GuitarProWizard.Core/Editing/OstinatoPattern.cs:30 (Build): the loop runs while repeat * motif.LengthTicks is smaller than the bar. With a length of 0 the left side stays 0, so it never ends, and src/GuitarProWizard.Core/Editing/OstinatoPattern.cs:46 (AddRepeat) adds one more step to the list each round. The length comes from src/GuitarProWizard.Core/Editing/PatternCapture.cs:57 (FromSelection): start of the last selected beat + DisplayDuration - start of the first. alphaTab gives a grace beat a DisplayDuration of 0 (Beat.UpdateDurations), so for one grace beat it is 0. PatternCapture.cs refuses only a selection without beats, with two voices or without notes. src/GuitarProWizard.Core/Editing/OstinatoTool.cs:132 (BarMotif) takes only the selected beats of the first bar, not the whole bar, and hands the motif on unchecked at src/GuitarProWizard.Core/Editing/OstinatoTool.cs:99 and :112 (Plan). The check that a pattern is longer than 0 (src/GuitarProWizard.Core/Editing/PatternLibrary.cs:90, NotesProblem) is used for saved patterns, not here. The target bars have their full length (src/GuitarProWizard.Core/Editing/GeneratorSpan.cs:37). Callers: src/GuitarProWizard.Core/Editing/OstinatoTool.cs:71 (Preview), called on the window's thread by src/GuitarProWizard.App/ToolDialog.xaml.cs:308 (OnChanged), and src/GuitarProWizard.Core/Editing/OstinatoTool.cs:57 (Run), also through Repeat last tool. Example: 'AC_DC-Back In Black-04-07-2026.gp', track 1, bar 23, beat 1. R4-E13-003 (low) knows only the wrong refusal of a bar with a grace note; it does not name this hang. No test in tests/GuitarProWizard.Tests/Editing/OstinatoToolTests.cs has a grace note.",
+      "how_to_see": "Save first. Give a guitar note a grace note, click only the grace note, and press Ctrl+Shift+F12 (Ostinato): the window no longer answers.",
+      "root_cause": "The loop trusts that a motif has a length, but a motif made only of grace notes has none.",
+      "fix": "In OstinatoTool.Plan refuse a motif whose LengthTicks is not above 0, with a sentence such as 'Only grace notes are selected: select the whole bar of the motif.', and let OstinatoPattern.Build throw an ArgumentException for such a motif, so no later caller can loop. Do it together with R4-E13-003, which leaves grace notes out of the captured pattern in PatternCapture.FromSelection. Tests in OstinatoToolTests, each with a time limit: only a grace note selected, two grace notes selected; Preview and Run both give the sentence and the song stays as it was.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L07-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Harmonize writes chords no hand can reach, such as fret 3 with fret 11, even where the next string has the same note at fret 2",
+      "problem": "Harmonize leaves your note where it is and looks for a free string for the new note. It looks for a fret near the note before, not near the note it belongs to. After a jump the two notes of the chord end up far apart, and nothing says so. Two real examples: a note on fret 3 gets its third on fret 11, although the string beside it has that third on fret 2; a note on fret 7 gets its third on fret 14 instead of fret 5. Counted on every third track of all songs, a third above gives a stretch of more than five frets on 140,163 of 1,201,648 notes, in 1,074 of 1,162 songs. In 31,887 of them another free string would do. In most others there is no nearer free string, because the note already stands on the highest string, and only playing the note itself on another string would help. With Triad 429,284 of 1,074,134 chords are too wide. The guitarist only finds out with the guitar in hand.",
+      "proof": "src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:95 (Plan) calls StaffPitch.ChooseStrings with the string of the source note closed and StaffPitch.HandPositionBefore(beat) as the place of the hand. src/GuitarProWizard.Core/Editing/PitchCommands.cs:58 (HandPositionBefore) is the average fret of the earlier beat. src/GuitarProWizard.Core/Midi/TabPlanner.cs:134 (FretCost) counts only the distance to that place. The fret of the source note (HarmonizeCommand.cs:76) is never used, and nothing measures the stretch before src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:113 returns the change. The only reason to skip is a pitch without any string (src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:96), and src/GuitarProWizard.Core/Editing/HarmonizeTool.cs:58 (Preview) says nothing about places. Worked example 1: 'AC_DC-Highway To Hell-03-12-2026.gp', track 1, bar 14, beat 2, open strings 63 58 54 49 44 39: the note is 65 (string 2, fret 7), its third 68. The hand is at 10 from bar 13. String 1 fret 5 costs 5, string 3 fret 14 costs 4, so 14 is written beside 7. Worked example 2: 'AC_DC-Back In Black-04-07-2026.gp', track 1, bar 13, beat 7: the note is 62 (string 2, fret 3), its third 66, the hand at 10. String 3 fret 11 costs 1, string 1 fret 2 costs 8, so 11 is written beside 3. R9-K03-001 and R1-U06-001 are the same kind of fault in Transpose and in a new tuning; their repairs change MovePlanner and the tuning code, not HarmonizeCommand. The tests (tests/GuitarProWizard.Tests/Editing/HarmonizeTests.cs) check pitches and that the strings differ, never the frets of the new notes.",
+      "how_to_see": "In standard tuning write fret 10 on the highest string and then fret 3 on the B string (a D). Set the song to G major, select the second note and choose Harmonize, Third, Above: the new F sharp stands on fret 11 of the G string instead of fret 2 of the highest string.",
+      "root_cause": "The place for the new notes is chosen by the hand of the beat before, without the note that stays.",
+      "fix": "In HarmonizeCommand.Plan choose the strings with the helper that R1-U06-001 and R9-K03-001 plan (smallest stretch first, then lowest frets; open strings do not count), with the source note and the tied harmony notes held in place. When the best stretch is still over five frets, search again with the source note free to change its string, but only when it is a plain note: not tied, no harmonic, bend, slide or hammer-on on it. When that does not help either, write the best place and name the bars in the message. Say in docs/manual/guide.md:895 that the note may change its string. Do it after R1-U06-001. Tests in HarmonizeTests: the two worked examples give frets 7 with 5 and 3 with 2; a note on fret 5 of the highest string with a third above ends within five frets and keeps its pitch; a tied note stays on its string and its bar is named.",
+      "open_task": null,
+      "question": {
+        "text": "Your note stands on the highest string, and the harmony note above it would be more than five frets away on every other string. What should Harmonize do?",
+        "options": [
+          "Play both notes on other strings, with the same pitches, so that one hand can reach them",
+          "Leave your note where it is, write the wide chord and name the bars",
+          "Leave such a beat out and name it"
+        ],
+        "chosen": "Play both notes on other strings, with the same pitches, so that one hand can reach them",
+        "why": "The pitches stay the same and the result can be played, which is what a harmony on a guitar is for. Most melodies stand on the highest string, so leaving such notes out would empty much of the harmony.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R10-L07-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Flam on a drum hit deletes the grace hit of another drum before it instead of adding a flam",
+      "problem": "A flam is a short extra hit of the same drum. The Flam command takes any short extra hit before the note for one, also when it is another drum. Choose Flam on a snare that has a small kick before it: no flam is added, the kick is deleted, and nothing says so. When other hits are selected too, the snare is passed over without a word. In the real songs 603 hits in 101 songs have such a hit of another drum before them. When two or three short hits stand before the note (a drag or a ruff, 173 hits in 16 songs), Flam takes away only the last one and the others stay.",
+      "proof": "src/GuitarProWizard.Core/Editing/FlamCommand.cs:180-186 (FlamBefore) returns the beat before when it is a grace beat; it never compares its drums with those of the hit. src/GuitarProWizard.Core/Editing/RollDrumTools.cs:65 (Flam) uses it to choose: when every selected hit 'has a flam', isOn is false and FlamCommand.TurnOff runs (src/GuitarProWizard.Core/Editing/FlamCommand.cs:104 and :120), which removes that grace beat with all its notes. With isOn true the hit is left out of the plan at src/GuitarProWizard.Core/Editing/FlamCommand.cs:76 without an entry in the skip report. TurnOff looks one beat back only, so of several grace beats only the last goes. The guide (docs/manual/guide.md:1876) and the class text (FlamCommand.cs:7) both say 'of the same drum'. Example: 'Angra - Spread Your Fire (ver 2).gp4', Aquiles Priester, bar 22: a kick (36) as grace beat 5 before the snare (40) of beat 6. Three small hits: 'Dream Theater - New Millenium.gp', track 19, bar 22, beat 4. The tests in tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollTracksTests.cs:214-285 use one drum only.",
+      "how_to_see": "Open 'Angra - Spread Your Fire (ver 2).gp4', the drum track, bar 22, click the last snare hit and choose Tools, Drums and tracks, Flam: the small kick before it is gone and the snare has no flam.",
+      "root_cause": "The command asks whether there is a grace beat before the hit, not whether it is a flam of that drum.",
+      "fix": "Give FlamBefore the selected hits: a flam is a grace beat before the hit that holds the same drum (same place in the drum list), and look back over all grace beats that stand directly before the hit. TurnOff removes only the grace notes of the selected drums and the beat when it is empty after that. TurnOn adds the drum to a grace beat that already stands there with other drums. Tests in PianoRollTracksTests: snare with a kick as grace hit gets a flam and keeps the kick; Flam again takes the snare's grace note away and keeps the kick; three grace hits of the snare all go; Undo gives the same bytes.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L07-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Polymeter with 'First selected bar' takes the note just before a step and drops the note on the step, without a word",
+      "problem": "Polymeter can take its cycle from the first selected bar. A note between two steps goes to the nearer step. When a note already stands there, the later one is dropped, even when it lies exactly on the step and the other one does not. With a kick on beat 3 and a snare a sixteenth before it, the cycle gets the snare on beat 3 and the kick is gone. Nothing says that notes are missing. With the settings the window opens with (5 steps of 1/8) this happens in 139,869 of 635,006 guitar and bass bars and in 58,411 of 155,858 drum bars. With 16 steps of 1/16, which fits most music, it still happens in 8,826 and 6,181 bars. Counting also the notes that simply find no step of their own, 25,585 and 12,471 bars lose something there.",
+      "proof": "src/GuitarProWizard.Core/Editing/PolymeterTool.cs:189 (SelectedCycle) rounds the start to a step; Math.Round sends a half to the even step, so a note at 1.5 or 3.5 steps goes up to step 2 or 4. src/GuitarProWizard.Core/Editing/PolymeterTool.cs:192 writes 'cycle[index] ??= ...', so the first note on a step stays and every later one is dropped. The steps come in order of time (src/GuitarProWizard.Core/Editing/PatternCapture.cs:49), so the one before the step wins. Neither SelectedCycle nor Preview (src/GuitarProWizard.Core/Editing/PolymeterTool.cs:88) nor Run counts what was dropped. Worked example: 'AC_DC-Back In Black-04-07-2026.gp', drums, bar 6, steps of 480: the snare at 1680 is step 3.5 and goes to step 4, the kick and open hi-hat at 1920 are exactly step 4 and are dropped; the kick and open hi-hat at 1200 are step 2.5, go to step 2, where the snare of 960 stands, and are dropped too. R4-E13-003 knows this line only for grace notes; the counts here leave grace notes out. The one test (tests/GuitarProWizard.Tests/Editing/PolymeterToolTests.cs:74) has quarter notes on quarter steps.",
+      "how_to_see": "In a drum bar write a snare a sixteenth before beat 3 and a kick on beat 3. Select the bar, open Polymeter, choose 'First selected bar' and a step of 1/8: beat 3 of the result has the snare and no kick.",
+      "root_cause": "The first note that reaches a step keeps it, whether or not it is the one that belongs there.",
+      "fix": "In SelectedCycle give each step the note that starts nearest to it; on a tie the later one, so a note on the step always wins. Count the notes left out and say it in the sentence under the settings and in the result: '3 notes of the bar lie between the steps and are left out: choose a shorter step length.' Do it together with R1-C05-015 and R4-E13-003, which change the same method. Tests in PolymeterToolTests: the drum bar above with 1/8 keeps the kick on beat 3 and names the notes left out; with 1/16 nothing is left out and there is no sentence.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L07-005",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Chord to arpeggio leaves out the top notes of a chord that is too short for all of them, and does not say so",
+      "problem": "An arpeggio plays the notes of a chord one after the other. A chord of six notes that lasts a quarter note has room for only four sixteenths, the note length the window opens with. The arpeggio then plays the four lowest notes, and the two highest, often the melody, are gone. The window says '1 chord becomes an arpeggio' and the result says nothing. In the real songs 153,213 chord notes in 843 of 1,162 songs would go this way. Filling exactly the length of the chord is right; the missing word is the problem, since a shorter note length would play them all.",
+      "proof": "src/GuitarProWizard.Core/Editing/ArpeggioCommand.cs:159 (Plan) makes as many notes as fit into the chord; the only limits are at least two and no rest left over (src/GuitarProWizard.Core/Editing/ArpeggioCommand.cs:161). src/GuitarProWizard.Core/Editing/ArpeggioCommand.cs:124 (Order, Up) takes the notes from the lowest up, so with 4 places and 6 notes the notes 5 and 6 are never used; Down leaves out the lowest ones. src/GuitarProWizard.Core/Editing/BeatSplitting.cs:143 (KeepNotes) then removes them from every piece. The result names only skipped beats and beats that are no chord (src/GuitarProWizard.Core/Editing/BeatSplitting.cs:72), and src/GuitarProWizard.Core/Editing/ArpeggioTool.cs:104 (Preview) counts the chord as one that becomes an arpeggio. The guide (docs/manual/guide.md:907) says 'Plays the chord's notes one after the other', and docs/manual/guide.md:913 names no limit. Example: 'AC_DC-Dirty Deeds Done Dirt Cheap-02-20-2026.gp', track 2, bar 19, beat 2: six notes on a quarter.",
+      "how_to_see": "Write a chord of six notes as a quarter note, select it, open Chord to arpeggio and press OK: four notes are written, the two highest are missing, and there is no message.",
+      "root_cause": "The number of notes that fit is never compared with the number of notes in the chord.",
+      "fix": "Count, for Up, Down, Up-Down, Down-Up and Random, the chords in which some note of the chord is never played, in one helper that Preview and the result both use, and say it: '3 chords are too short to play all their notes: choose a shorter note length.' Leave Custom out, where the person chooses the notes. The music stays as it is today. Add one sentence to docs/manual/guide.md:913. Tests in ArpeggioToolTests: six notes on a quarter with 1/16 give the sentence, with 1/32 none; a custom order gives none.",
+      "open_task": null
+    }
+  ]
+}

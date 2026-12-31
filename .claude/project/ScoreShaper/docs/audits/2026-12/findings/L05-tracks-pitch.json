@@ -1,0 +1,419 @@
+{
+  "lane": "L05-tracks-pitch",
+  "checked_rows": [
+    "setting:KeyChoice.File",
+    "setting:KeyChoice.Key",
+    "setting:KeyChoice.Stamp",
+    "setting:TrackSettings.KeepTracks",
+    "setting:TrackSettings.AnalysisMode",
+    "setting:TrackSettings.AnalysisRule",
+    "setting:TrackSettings.OutputFiles",
+    "setting:TrackSettings.Operations",
+    "setting:TrackOperationSettings.Kind",
+    "setting:TrackOperationSettings.Rule",
+    "setting:TrackOperationSettings.Copies",
+    "setting:TrackOperationSettings.ReplaceText",
+    "setting:TrackOperationSettings.WithText",
+    "setting:TrackOperationSettings.FamilyOrder",
+    "setting:TrackOperationSettings.NewName",
+    "setting:TrackOperationSettings.SplitNote",
+    "setting:TrackOperationSettings.PitchRanges",
+    "setting:TrackOperationSettings.When",
+    "setting:KeepSettings.Lyrics",
+    "setting:KeepSettings.ChordNames",
+    "setting:KeepSettings.SectionMarkers",
+    "setting:KeepSettings.Dynamics",
+    "setting:KeepSettings.PlayingTechniques",
+    "setting:PitchSettings.Mode",
+    "setting:PitchSettings.Semitones",
+    "setting:PitchSettings.TargetKey",
+    "setting:PitchSettings.Direction",
+    "setting:PitchSettings.Retune",
+    "setting:PitchSettings.CustomTuning",
+    "setting:PitchSettings.RetuneTracks",
+    "setting:PracticeSettings.Speeds",
+    "setting:PracticeSettings.SpeedUpFile",
+    "ui:KeyPicker:Key root",
+    "ui:KeyPicker:Major or minor",
+    "ui:SettingsPage:(bound: Text)",
+    "ui:SettingsPage:(bound: Settings.KeepTracks)",
+    "ui:SettingsPage:(no name)#7",
+    "ui:SettingsPage:(bound: Settings.AnalysisRule)",
+    "ui:SettingsPage:(no name)#8",
+    "ui:SettingsPage:Track change",
+    "ui:SettingsPage:Tracks this change applies to",
+    "ui:SettingsPage:Up",
+    "ui:SettingsPage:Down",
+    "ui:SettingsPage:Delete",
+    "ui:SettingsPage:When it is done",
+    "ui:SettingsPage:(bound: Copies)",
+    "ui:SettingsPage:(bound: ReplaceText)",
+    "ui:SettingsPage:(bound: WithText)",
+    "ui:SettingsPage:(bound: FamilyOrder)",
+    "ui:SettingsPage:(bound: NewName)",
+    "ui:SettingsPage:(bound: SplitNote)",
+    "ui:SettingsPage:(bound: PitchRanges)",
+    "ui:SettingsPage:Add track change",
+    "ui:SettingsPage:(no name)#9",
+    "ui:SettingsPage:(bound: Settings.Semitones)",
+    "ui:SettingsPage:(no name)#10",
+    "ui:SettingsPage:(no name)#11",
+    "ui:SettingsPage:(bound: Settings.CustomTuning)",
+    "ui:SettingsPage:(bound: Settings.RetuneTracks)",
+    "ui:SettingsPage:(bound: Settings.PracticeSpeeds)",
+    "ui:SettingsPage:(bound: Settings.SpeedUpFile)",
+    "ui:TuningWindow:Named tuning",
+    "ui:TuningWindow:Add or remove strings at",
+    "ui:TuningWindow:Number of strings",
+    "ui:TuningWindow:Keep the sound",
+    "ui:TuningWindow:Keep the frets",
+    "ui:TuningWindow:Apply",
+    "ui:TuningWindow:Cancel",
+    "dialog:TuningWindow"
+  ],
+  "added_rows": [
+    {
+      "id": "ui:TuningWindow:String box",
+      "kind": "control",
+      "component": "pitch",
+      "name": "String N (note name box, one per string, made in code)",
+      "where": "TuningWindow",
+      "source": "src/GuitarProWizard.App/TuningWindow.xaml.cs:80"
+    },
+    {
+      "id": "ui:TuningWindow:Hear string",
+      "kind": "control",
+      "component": "pitch",
+      "name": "Hear (one per string, made in code)",
+      "where": "TuningWindow",
+      "source": "src/GuitarProWizard.App/TuningWindow.xaml.cs:72"
+    },
+    {
+      "id": "message:settings-result-tracks",
+      "kind": "message",
+      "component": "tracks",
+      "name": "Result sentence of the Tracks page",
+      "where": "SettingsPage > Tracks",
+      "source": "src/GuitarProWizard.Core/Settings/ResultSentences.cs:84"
+    },
+    {
+      "id": "message:settings-result-pitch",
+      "kind": "message",
+      "component": "pitch",
+      "name": "Result sentence of the Pitch page",
+      "where": "SettingsPage > Pitch",
+      "source": "src/GuitarProWizard.Core/Settings/ResultSentences.cs:94"
+    },
+    {
+      "id": "message:track-change-errors",
+      "kind": "message",
+      "component": "tracks",
+      "name": "Problem line under a track change row",
+      "where": "SettingsPage > Tracks > Track changes",
+      "source": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs:248"
+    },
+    {
+      "id": "hint:pitch-key-found-from-notes",
+      "kind": "message",
+      "component": "pitch",
+      "name": "Hint under Direction (key found from the notes, unclear keys wait)",
+      "where": "SettingsPage > Pitch > Transpose",
+      "source": "src/GuitarProWizard.App/SettingsPage.xaml:598"
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-L05-001",
+      "rows": [
+        "setting:TrackOperationSettings.Kind",
+        "ui:SettingsPage:Track change",
+        "ui:SettingsPage:Tracks this change applies to",
+        "setting:TrackOperationSettings.Rule"
+      ],
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "title": "Reorder still obeys a hidden Tracks box left over from the row's earlier choice",
+      "problem": "A Reorder row hides its Tracks box, so it looks like it reorders every track. But the row keeps whatever was typed while it was another change (for example Remove the tracks Drums), and Reorder then moves only those tracks. With Family order \"Vocals, Guitars, Bass, Drums\" only the drums move to the top and the rest stay where they were. If the leftover text is not a valid rule, the row shows a red problem about a box the user cannot see.",
+      "proof": "src/GuitarProWizard.App/ViewModels/TrackOperationViewModel.cs:36 (Kind setter changes only Kind, Rule is kept); src/GuitarProWizard.Core/Settings/SettingEnums.cs:79 (UsesTrackRule is false for Reorder, so SettingsPage.xaml:497 hides the box); src/GuitarProWizard.Core/Tracks/ReorderOperation.cs:28 (Apply calls TrackListEditor.SelectTracks with settings.Rule and only places selected tracks, :52) and :22 (Validate checks the hidden rule).",
+      "how_to_see": "All settings > Tracks > Add track change. Leave Remove, type Drums. Change Remove to Reorder and type Family order Vocals, Guitars, Bass, Drums. Process a song with vocals, guitars, bass and drums: only the drums track moves.",
+      "fix": "Make Reorder ignore the Tracks rule: in ReorderOperation.Apply select every track (and drop the rule check from its Validate), so what the row shows is what it does.",
+      "question": {
+        "text": "How should a Reorder row treat tracks text typed while the row was another change?",
+        "options": [
+          "Reorder ignores the Tracks rule and works on every track",
+          "Clear the Tracks box when the change becomes Reorder",
+          "Show the Tracks box for Reorder too"
+        ],
+        "chosen": "Reorder ignores the Tracks rule and works on every track",
+        "why": "The row already shows no Tracks box and the guide says other tracks keep their order, so ignoring the rule matches what the user sees with the smallest change."
+      }
+    },
+    {
+      "id": "QA-L05-002",
+      "rows": [
+        "setting:KeepSettings.PlayingTechniques"
+      ],
+      "area": "sound",
+      "severity": "high",
+      "confidence": "confirmed",
+      "title": "Playing techniques off turns muted (x) notes into normal ringing notes",
+      "problem": "The switch says it removes marks such as bends, slides and palm mute. It also clears the dead-note flag, so every muted strum (x in the tab) becomes a full fretted note at the fret it was written on. The new files then sound and read differently from the song; a muted note is a kind of note, not a mark, and the description does not list it. The preset Whole songs, plain notes only turns this switch off.",
+      "proof": "src/GuitarProWizard.Core/Building/OptionalContentFilter.cs:123 (ClearNoteTechniques sets note.IsDead = false); called for every note by FilterBeat when keep.PlayingTechniques is false. SettingsPage.xaml:655 lists bends, slides, hammer-ons, palm mute, harmonics and similar marks; muted notes are not named.",
+      "how_to_see": "All settings > Notation > Playing techniques off (or preset Whole songs, plain notes only). Process a song with muted strums and open the result: the x notes now show fret numbers and play as real notes. Judged from the code; nobody listened.",
+      "fix": "In ClearNoteTechniques stop clearing IsDead: it decides whether a pitch sounds at all. Add a test to OptionalContentFilterTests that a dead note stays dead.",
+      "question": {
+        "text": "What should happen to muted notes when playing techniques are removed?",
+        "options": [
+          "Keep them as muted notes",
+          "Turn them into rests",
+          "Leave it and name muted notes in the switch text"
+        ],
+        "chosen": "Keep them as muted notes",
+        "why": "They are part of the rhythm, not decoration, and keeping them is the smallest change that keeps the sound right."
+      }
+    },
+    {
+      "id": "QA-L05-003",
+      "rows": [
+        "setting:TrackSettings.KeepTracks",
+        "ui:SettingsPage:(bound: Settings.KeepTracks)",
+        "ui:SettingsPage:(bound: Text)",
+        "setting:TrackOperationSettings.When",
+        "message:settings-result-tracks"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Track changes run before Keep tracks, but the page says the opposite; a Rename can drop ticked tracks",
+      "problem": "The Result line says \"only ... go into the new files. 1 track change follows in the order shown\", and the tick boxes show the song's tracks as they are. In fact every track change set to Before split (the default, and the only one used when songs are not cut) runs first, and Keep tracks is then matched against the changed tracks. Ticking writes track names, so a Rename or Merge row makes the ticked names stop matching: those tracks vanish, or the song is skipped with \"No track matches the Keep tracks rule\".",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:344 (LoadSong ends with ApplyBeforeSplitOperations) runs before :125 (ProcessSong selects outputTracks with the Keep tracks rule on the changed score); TrackRule.Matches compares names (src/GuitarProWizard.Core/Music/TrackRule.cs:78). Sentence: src/GuitarProWizard.Core/Settings/ResultSentences.cs:89-91.",
+      "how_to_see": "Tracks page: tick only Lead Guitar. Add track change Rename, tracks All, Replace Lead, With Solo. Process: the song is skipped because no track is named Lead Guitar any more.",
+      "fix": "Match Keep tracks against the tracks as loaded (by song track number, which SongTrackNumbers already keeps through changes) and pass the kept set through the before-split changes; tracks a change makes from a kept track stay kept. Then the Result sentence is true as written.",
+      "question": {
+        "text": "Which order should Keep tracks and the track changes have?",
+        "options": [
+          "Keep tracks first, by the song's own tracks; changes follow",
+          "Changes first, then Keep tracks; reword the Result line and the guide",
+          "Ask the user per row"
+        ],
+        "chosen": "Keep tracks first, by the song's own tracks; changes follow",
+        "why": "It matches the tick boxes and the Result line the user already sees, so a rename can never silently drop a ticked track."
+      }
+    },
+    {
+      "id": "QA-L05-004",
+      "rows": [
+        "setting:PitchSettings.Retune",
+        "ui:SettingsPage:(no name)#11",
+        "setting:PitchSettings.Mode"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Same frets with Transpose Off does nothing, with no warning",
+      "problem": "Same frets only moves the strings by the transpose step. With Mode Off the step is 0, so nothing changes, yet the Result line says \"guitar and bass are retuned to the same frets\" and Process gives no hint. The user thinks the songs were retuned.",
+      "proof": "src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:135 (Same frets target = each string + semitones; semitones is 0 when Mode is Off, :48-50); src/GuitarProWizard.Core/Settings/SettingsValidator.cs:280-301 (CheckPitch has no check for this); ResultSentences.cs:106-110.",
+      "how_to_see": "All settings > Pitch: Mode Off, New tuning Same frets. The Result line says the songs are retuned; Process writes them unchanged.",
+      "fix": "In SettingsValidator.CheckPitch add a problem on Pitch.Retune when Retune is SameFrets and Mode is Off: \"Same frets follows a transpose. Choose By semitones or To key under Mode.\""
+    },
+    {
+      "id": "QA-L05-005",
+      "rows": [
+        "setting:PitchSettings.RetuneTracks",
+        "ui:SettingsPage:(bound: Settings.RetuneTracks)",
+        "message:settings-result-pitch"
+      ],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Pitch Result line always says \"guitar and bass are retuned\", whatever Retune tracks says",
+      "problem": "The Result line ignores Retune tracks: with Retune tracks set to Bass, or #2, it still says guitar and bass are retuned. With Same frets every tab track is retuned (keys written as tab too), and the line reads \"retuned to the same frets\", which is not a tuning. Together with the transpose part it also reads \"... down and guitar and bass are retuned ...\".",
+      "proof": "src/GuitarProWizard.Core/Settings/ResultSentences.cs:109 (fixed text \"guitar and bass are retuned to {retune}\"); PitchPlanner.cs:126 (Same frets picks every tab track; other targets use the Retune tracks rule). Picture release/images/screenshot-5-pitch.png shows the line.",
+      "how_to_see": "All settings > Pitch: New tuning Drop D, Retune tracks Bass. The Result line still names guitar and bass.",
+      "fix": "Build the retune part from the setting: \"the tracks {RetuneTracks} are retuned to Drop D\" (\"every track\" when All or empty), and for Same frets \"the strings move with the notes, so every fret stays\"."
+    },
+    {
+      "id": "QA-L05-006",
+      "rows": [
+        "setting:PracticeSettings.Speeds",
+        "ui:SettingsPage:(bound: Settings.PracticeSpeeds)",
+        "message:settings-result-pitch"
+      ],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Result line says files are \"also\" made at the speeds, even when no full-speed files are made",
+      "problem": "With Speeds 70, 85 the Result line says \"Files are also made at 70, 85 % of the tempo.\" Only the 70 % and 85 % files are written; there are no normal-speed files. The word \"also\" promises files that never come.",
+      "proof": "src/GuitarProWizard.Core/Settings/ResultSentences.cs:114 (\"also\" whenever any speed is not 100); src/GuitarProWizard.Core/Batch/SongProcessor.cs:804-805 (one output per listed speed only).",
+      "how_to_see": "All settings > Pitch > Speeds (%) 70, 85. Read the Result line, then Process: no file without a speed in its name.",
+      "fix": "Say \"Files are made at 70, 85 % of the tempo\" and add \"(no normal-speed files)\" when 100 is not in the list."
+    },
+    {
+      "id": "QA-L05-007",
+      "rows": [
+        "setting:PracticeSettings.SpeedUpFile",
+        "ui:SettingsPage:(bound: Settings.SpeedUpFile)"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Speed-up file can be on with one speed and then silently does nothing",
+      "problem": "The Speed-up file switch stays usable when Speeds holds one speed (the default 100). It then makes nothing and nothing says so; the Result line never mentions the speed-up file at all. Every other setting that does not apply is greyed with its reason.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:622-623 (no IsEnabled or Reason on the row); src/GuitarProWizard.Core/Batch/SongProcessor.cs:806 (only when speeds.Count > 1); ResultSentences.cs:113-115 (no speed-up text).",
+      "how_to_see": "All settings > Pitch: Speeds 100, Speed-up file on. Process: no speed-up file, no message.",
+      "fix": "Grey the row while fewer than two speeds are listed, with Reason \"Needs at least two speeds above.\", like the other greyed rows (a UsesSpeedUp property and a SettingsTexts reason); add \"and one speed-up file per part\" to the Result line when it applies."
+    },
+    {
+      "id": "QA-L05-008",
+      "rows": [
+        "hint:pitch-key-found-from-notes",
+        "setting:PitchSettings.TargetKey",
+        "setting:KeyChoice.Key"
+      ],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Pitch page sends the user to a \"Keys\" place in the results that does not exist",
+      "problem": "The hint under Direction says songs with an unclear key \"wait under Keys in the results\". The results have no Keys tab or list: the songs show behind a notice button called Choose keys, and the guide and the song's own message say Choose keys.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:599 (\"wait under Keys in the results\"); the real place: MainViewModel.Run.cs:910 and :939 (notice button \"Choose keys (n)\"), MainWindow.xaml:976; PitchPlanner.cs:78 (\"Pick its key with Choose keys in the results\").",
+      "how_to_see": "All settings > Pitch > Mode To key, read the hint; process songs with an unclear key and look for Keys in the results.",
+      "fix": "Change the hint to: \"... Songs that fit several keys equally well are not moved: press Choose keys above the results, pick each song's key and press Move chosen songs.\""
+    },
+    {
+      "id": "QA-L05-009",
+      "rows": [
+        "message:track-change-errors",
+        "ui:SettingsPage:(bound: PitchRanges)",
+        "ui:SettingsPage:(bound: SplitNote)",
+        "ui:SettingsPage:Add track change"
+      ],
+      "area": "language",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Track change rows are called \"Track operation\" and their \"Note ranges\" are called \"pitch ranges\" in the messages",
+      "problem": "The page says Track changes and Add track change, but the red line under a row starts with \"Track operation 1:\". The box is labelled Note ranges, but its messages say \"Enter pitch ranges\", \"is not a pitch range\" and \"outside every pitch range\". Two names for one thing make the user wonder whether the message is about this box.",
+      "proof": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs:248 (\"Track operation {index + 1}: ...\"); src/GuitarProWizard.Core/Tracks/PitchRanges.cs:24 and :73, SplitByPitchOperation.cs:119 (\"pitch range\"); SettingsPage.xaml:554 (label Note ranges).",
+      "how_to_see": "Tracks > Add track change, choose Split by pitch, type xyz in Note ranges: the line reads \"Track operation 1: \"xyz\" is not a pitch range...\".",
+      "fix": "Use \"Track change 1:\" in SettingsValidator, and \"note range\" in PitchRanges and SplitByPitchOperation messages (the guide's Settings reference already says track changes)."
+    },
+    {
+      "id": "QA-L05-010",
+      "rows": [
+        "ui:TuningWindow:Add or remove strings at",
+        "ui:TuningWindow:Number of strings",
+        "dialog:TuningWindow"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "likely",
+      "title": "Tuning window: the \"Low end\" box has no visible label",
+      "problem": "Next to the number of strings sits a box that just says Low end or High end. What it means (where a string is added or taken away) is only in its tooltip; the visible line reads \"Strings  6  Low end\". The same choice in the Tuning tool is labelled \"Add or remove strings at\".",
+      "proof": "src/GuitarProWizard.App/TuningWindow.xaml:15-22 (EndBox has only a tooltip and a screen-reader name; the only visible label is \"Strings\").",
+      "how_to_see": "Editor: Details > Track > Tuning > Change. Look at the Strings line.",
+      "fix": "Put a short visible label before the box, \"Add or remove at\", or name the items \"Add/remove at low end\" and \"Add/remove at high end\"."
+    },
+    {
+      "id": "QA-L05-011",
+      "rows": [
+        "dialog:TuningWindow",
+        "ui:TuningWindow:Named tuning",
+        "ui:TuningWindow:Apply"
+      ],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Two ways to retune a track behave differently: the window cannot save a tuning, and the tool cannot hear or ask",
+      "problem": "The tuning window (Details > Change) has Hear buttons and, when some notes cannot keep their sound, asks whether to keep the frets. The Tuning tool (Ctrl+F7) can save, load, rename and delete your own tunings but has no Hear buttons, and in the same case refuses and changes nothing. A tuning typed in the window can be picked there later only if it was saved in the tool. Users meet two dialogs for one job with different abilities.",
+      "proof": "src/GuitarProWizard.Core/Editing/TuningWindowState.cs:154 (Apply asks askKeepFrets) and :175 (ApplyWithoutQuestion refuses); TuningWindow.xaml has no save control; TuningTool.cs Run handles Save/Rename/Delete (SaveTuning, Store.Save).",
+      "how_to_see": "Change a track's tuning to one that does not fit some notes, once from Details > Tuning > Change and once with Ctrl+F7: one asks, the other refuses. Try to save a tuning from the window.",
+      "fix": "Make the tool ask the same question as the window (pass askKeepFrets to its Apply), and add a Save as my tuning button to the window that calls TuningTool.Store.Save with a typed name.",
+      "question": {
+        "text": "How should the two tuning dialogs be made consistent?",
+        "options": [
+          "Same question in both, and a Save button in the window",
+          "Remove the Tuning tool and send Ctrl+F7 to the window",
+          "Leave both and explain the difference in the guide"
+        ],
+        "chosen": "Same question in both, and a Save button in the window",
+        "why": "Both stay where users already find them, and they then act the same with two small changes."
+      }
+    },
+    {
+      "id": "QA-L05-012",
+      "rows": [
+        "setting:PitchSettings.RetuneTracks",
+        "ui:SettingsPage:(bound: Settings.RetuneTracks)"
+      ],
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "With Same frets, a mistake in the greyed Retune tracks box still blocks Process",
+      "problem": "Retune tracks is greyed with \"Not used while New tuning is Off or Same frets\", but the settings check still reads it when Same frets is chosen. A typing mistake left there (for example an unclosed quote) shows a red problem on a box the user cannot edit, until New tuning is changed back. Low because it needs an earlier typing mistake.",
+      "proof": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs:292-297 (returns only for Off, then CheckRule on Pitch.RetuneTracks); src/GuitarProWizard.App/ViewModels/SettingsTexts.cs:58 and SettingsViewModel.Library.cs:59 (box greyed for Same frets).",
+      "how_to_see": "Pitch: New tuning Drop D, Retune tracks \"Lead (no closing quote). Switch New tuning to Same frets: the greyed box keeps its red line.",
+      "fix": "In CheckPitch return early for RetuneTarget.SameFrets too (use the same Retunes rule as the page)."
+    },
+    {
+      "id": "QA-L05-013",
+      "rows": [
+        "setting:TrackSettings.OutputFiles",
+        "ui:SettingsPage:(no name)#8",
+        "message:settings-result-tracks"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Tracks Result line never says the tracks go into separate files",
+      "problem": "With Files set to File per track or File per family, the Result line still says \"every track goes into the new files.\", which reads as one file. The page's main choice is missing from its own summary.",
+      "proof": "src/GuitarProWizard.Core/Settings/ResultSentences.cs:84-92 (Tracks uses only KeepTracks and the change count).",
+      "how_to_see": "All settings > Tracks > Files: File per track. Read the Result line.",
+      "fix": "Add \", one file per track\" or \", one file per instrument family\" to the kept part when OutputFiles is not AllTogether."
+    },
+    {
+      "id": "QA-L05-014",
+      "rows": [
+        "ui:SettingsPage:Track change",
+        "setting:TrackOperationSettings.Kind"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The track change row reads \"Copy track the tracks Drums\"",
+      "problem": "Each row is built as a sentence \"1. [change] the tracks [rule]\". For Copy track it reads \"Copy track the tracks Drums\" and for Split by pitch \"Split by pitch the tracks Piano\", which is clumsy next to \"Remove the tracks Drums\".",
+      "proof": "src/GuitarProWizard.Core/Settings/SettingEnums.cs:63 (\"Copy track\"); SettingsPage.xaml:493-498 (\"the tracks\" text after the drop-down).",
+      "how_to_see": "Tracks > Add track change, choose Copy track.",
+      "fix": "Name the choice \"Copy\" (the drop-down then reads \"Copy the tracks Drums\"); for Split by pitch put \"Split the tracks ... by pitch\" or keep \"Split by pitch\" and change the filler to \"tracks\"."
+    },
+    {
+      "id": "QA-L05-015",
+      "rows": [
+        "ui:SettingsPage:Up",
+        "ui:SettingsPage:Down"
+      ],
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Up on the first track change and Down on the last look usable but do nothing",
+      "problem": "The arrows are always enabled. On the first row Up, on the last row Down (and both on a single row) do nothing when pressed, with no greyed look.",
+      "proof": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:324-346 (MoveOperationUp/Down return early; RelayCommand without CanExecute).",
+      "how_to_see": "Tracks > Add track change once, press Up or Down.",
+      "fix": "Give both commands a CanExecute (index > 0, index < count - 1) and raise NotifyCanExecuteChanged in OnOperationsChanged."
+    },
+    {
+      "id": "QA-L05-016",
+      "rows": [
+        "ui:SettingsPage:Add track change",
+        "ui:SettingsPage:(no name)#9"
+      ],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The same sentence twice: Track changes heading and the Pitch page hints",
+      "problem": "\"Changes are done from top to bottom.\" is the tooltip of the Track changes heading and also the line right under it. On the Pitch page \"Every changed song is checked note by note\" opens the page and is said again, longer, under Retune.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:471-472 and :581 with :615.",
+      "how_to_see": "All settings > Tracks (hover the Track changes heading) and All settings > Pitch.",
+      "fix": "Drop the heading tooltip at :471, and shorten the top hint at :581 to \"Change the key or the tuning.\""
+    }
+  ]
+}

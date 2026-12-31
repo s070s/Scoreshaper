@@ -1,0 +1,55 @@
+{
+  "id": "P24",
+  "round": "r13",
+  "checked": [
+    "Script over kept.json, links.json and task-map.json: 1,855 repairs, 17,963 pairs that name the same method or lines within 40 of each other; 854 of them name each other or are spoken of in R11-M22 or R12-N21 and were left out",
+    "The repair texts of 1,542 findings (6,064 pairs, very large groups on one shared line left out) read in the order of their tasks, the low ones too; doubtful pairs read in full with their added words and followed in the C#",
+    "Guide: all 530 pairs that change the same place of docs/manual/guide.md without naming each other: no two sentences that contradict each other",
+    "Members that one repair deletes and another one uses (script over all repairs): every use comes before the deletion or does not need the member",
+    "Pairs that quote the same sentence of the program: the changes go together",
+    "Pairs with alike words in their repairs (1,022 pairs above a limit): the top read by title, more than 100 of their repairs read in full. Among them clefs and written octave, harmonics, swing, arpeggio and strum, slides over rests, text tabs, tunings, Remap and Kit map, speed keys, results after a stopped Preview, long paths, real folder paths, voices joined from tracks, lyrics, length by an amount, insert mode, Refret, barre lists",
+    "Followed in the code: MergeTracksAsVoicesCommand.cs, DisplaceCommand.cs, LengthenIntoGapsCommand.cs, ArpeggioCommand.cs, SwingCommand.cs, BeatSnapshot.cs, DiskSpace.cs, ExactCopies.cs (HasRecycleBin), EditorTransport.cs, EditorViewModel.cs (end of play, copied music)"
+  ],
+  "already_known": [
+    "R2-U04-005 and R1-C13-006 are one repair (copied music after Close song); R12-N21 has it in its list of checked pairs",
+    "Repairs that an earlier task has built already: R12-VN20-003, R13-P22-001, R13-P23-002",
+    "Tasks that use what only a later task makes: R12-N20-004, R12-VN20-002, R13-P23-003",
+    "R3-D05-001 and R9-K03-004 (Roman numerals), R4-E13-005 and R8-U05-001 (drum ids in patterns), R10-L05-002 and R11-VU06-001 (one helper for lost slides): their added words settle it"
+  ],
+  "not_checked": [
+    "About 11,000 of the pairs, nearly all from very large groups on one shared line or method (for example the one line where a song is opened), were not read pair by pair",
+    "Pairs with little likeness in their words were read once in the reading list and not followed in the C#",
+    "Findings of round 13 have no place in the order yet; they were compared as if they are built last",
+    "Nothing was built or run"
+  ],
+  "findings": [
+    {
+      "id": "R13-P24-001",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Chord to arpeggio on a swung chord would get its swing twice once both planned repairs are built",
+      "problem": "This is about R6-G15-003 (an arpeggio keeps the small delays of an earlier strum) and R3-D05-003 (the swing of an arpeggio is not known as swing). R3-D05-003 is built first and lets the arpeggio put its swing on by the place in the bar, so a later Apply swing never doubles it. R6-G15-003 comes much later and says that every note gets the delay the chord had as a whole plus the swing, and that a swung chord keeps its delay on every note. When the chord was swung before, its delay is that same swing. So the notes after the beat come late by twice the swing, and a note that stands right on a beat comes late too. The two repairs do not name each other.",
+      "proof": "Plans: R3-D05-003 (SS-QB-C05-B21, place 299) puts swing on by the place in the bar and tests a dotted quarter chord on the second eighth: delay on its first and third note. R6-G15-003 (SS-QB6-C07-C03, place 1230): 'PlainNote sets every note to that shared delay plus the swing delay' and the test 'a chord that was humanized or swung as a whole keeps that delay on every note of the arpeggio'. Code: src/GuitarProWizard.Core/Editing/SwingCommand.cs:109 (Apply) writes the swing into OffsetTicks, 153 ticks for eighths at 66 (:128 DelayTicks). src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:66 (Copy) gives each cut piece the values of the chord. src/GuitarProWizard.Core/Editing/ArpeggioCommand.cs:197 (PlainNote) adds the new swing to that value. After both plans the example chord, swung at 66 and made into eighths with swing 66, has 306, 153 and 306 ticks in place of 153, 0 and 153. The added words of R1-C05-002 say the same wrong thing for this tool: Chord to arpeggio adds to the delay and leaves SwingTicks alone.",
+      "how_to_see": "After both repairs: put a dotted quarter chord on the second eighth of a bar, Apply swing at 1/8 and 66, then Chord to arpeggio with eighths and swing 66. The first note comes 306 ticks late, almost two thirds of an eighth note, and the second one is late although it stands on the beat.",
+      "root_cause": "The later plan treats the swing of a chord like a human delay, although the earlier plans keep the swing apart for just this reason.",
+      "fix": "ADD TO SS-QB6-C07-C03 (R6-G15-003): 'The delay that all notes of the chord share is counted here without its swing, that is without SwingTicks (SS-QB-C05-A01). What is left goes on every note. The swing then goes on once, by the method of SwingCommand that SS-QB-C05-B21 made, and only on the notes which that method counts as off-beats: with a swing chosen in the window, that amount in the note length of the arpeggio; with swing at 50, the swing the chord had, counted in eighths when the chord starts on a second eighth and in sixteenths when it starts on a second sixteenth. All other notes have SwingTicks 0. For triplets and 1/32 a swing chosen in the window stays a plain delay, as SS-QB-C05-B21 says. This takes the place of the words that a chord swung as a whole keeps that delay on every note, also in the test, and of the words in SS-QB-C05-A01 that Chord to arpeggio leaves SwingTicks alone. A delay from Humanize stays on every note. Tests: a dotted quarter chord on the second eighth, swung at 66 and made into eighths, has 153, 0 and 153 ticks with swing 66 and also with swing 50; Apply swing at 50 afterwards gives 0 on all three; the same chord with a shared human delay of 10 ticks has 163, 10 and 163.'",
+      "open_task": null
+    },
+    {
+      "id": "R13-P24-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Merge tracks as voices into an empty track: two planned repairs both want voice 1 in a bar of rest that carries words",
+      "problem": "This is about R13-VP05-001 (texts, chord names and lyrics on bars of rest are deleted when tracks are joined as voices) and R12-U05-003 (tracks joined to a new, empty track become voices 2 to 4). R12-U05-003 is built first: with an empty first track the first joined track becomes voice 1, but in a bar where it only rests, the rest of the empty track stays as voice 1. R13-VP05-001 then puts the joined rest itself into the bar when words stand on it, and says that its place is reserved. In this case the place is taken by the rest of the empty track. The bar then gets one voice more than the others, so the next joined track moves to another voice there, and with four joined tracks the bar has five voices where four are allowed. Or the builder keeps the old rest and the words are lost again.",
+      "proof": "Plans: R12-U05-003 (SS-QB12-C06-C04): 'the kept voices are 0 and the first joined voice becomes voice 1. In a bar where that joined voice has only rests, the first track's own rest voice stays as voice 1'. R13-VP05-001: 'put the joined voice itself into the bar ... its place in the bar is reserved already, so the limit of four voices does not change'. Code: src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:157-173 (MoveVoices) adds the kept voices and then one voice for each joined voice, so a voice more moves every later one in this bar; :52 (Apply) compares only the kept voices plus the joined ones with the limit of four, so it does not see the fifth.",
+      "how_to_see": "After both repairs: an empty new piano track, a guitar with the chord name Am over a bar of rest and a bass that plays in this bar. Merge tracks as voices: either Am is gone, or the bass stands in voice 3 in this bar and in voice 2 everywhere else.",
+      "root_cause": "The newer plan was written for a first track with music and does not name the rule for an empty one.",
+      "fix": "ADD TO R13-VP05-001 (R13-VP05-001): 'Build it after SS-QB12-C06-C04 (R12-U05-003). When the first track is empty and the first joined voice has only rests in a bar but a text, a chord name or lyrics on them, this joined voice is voice 1 of the bar and the rest voice of the first track goes, never both. The sound, volume and pan changes of the first track go to its first beat, as in the bars with notes. When there are no such words, the rest voice of the first track stays as SS-QB12-C06-C04 says. Every bar has the same number of voices. Tests: an empty piano track, a guitar with a chord name on a bar of rest and a bass that plays there: the chord name is in voice 1, the bass in voice 2 as in all other bars, a volume change of the piano in this bar is still there, all of it also after a save and reopen; four joined tracks still give four voices in this bar; Undo gives the same bytes.'",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,318 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C14-C07",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1668560400908,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB9-C14-C04",
+      "SS-QB13-C13-C02",
+      "SS-QB13-C13-C04"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:38Z",
+      "updated_at": "2026-12-24T04:34:38Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R15-U10-003: The Editor's files panel says 'No songs found.' while it is still reading, and waits with the whole list until all recent songs and all songs…",
+    "objective": "R15-U10-003: 1) FactsOf no longer reads: a song without a known answer counts as there and has no number yet. 2) RefreshAsync works in two steps, both off the window's thread and both with the number of the reading from R9-K09-001: first the scan and then Rebuild with the answers known from before; then the answers for recent, pinned and 'From audio' songs, and one second Rebuild that fills in the numbers and takes out recent songs that are gone (Rebuild keeps the rows, so nothing jumps). 3) A song that was just opened or saved is read in the same way in the background, then Rebuild. 4) Until the first scan has ended the panel says 'Reading the folders…'; after it 'No songs found.' as today, also when the search leaves nothing. 5) A file that is only in the cloud is not opened for its number (helper of R1-U10-006, built earlier); it gets its number when it was opened. Build it after R9-K09-001 (SS-QB9-C14-C04), R13-P13-002 (SS-QB13-C13-C02, use its Core class for the remembered answers) and R13-P20-002 (SS-QB13-C13-C04). Tests in Core: the choice of the sentence (not read yet, nothing there, search finds nothing, songs there); a song without an answer is shown without a number and is not opened; a cloud file is not opened; an older reading that ends late changes nothing.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-U10-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioCheckFile.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RecentSongs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-U10-003 (low, ui): When the Editor is opened for the first time, the left panel at once says 'No songs found.', although the folder has 1,162 songs. The songs appear only when the panel has looked into each recent and pinned song and into each song under 'From audio' to count the notes that are still to check. On a normal disk that is a short moment. With files that are only in OneDrive each of them is downloaded for this first, one after the other and without a word, so on a slow connection the wrong sentence can stand there for a minute and longer. The musician thinks that ScoreShaper does not see his folder and chooses it again. Fix: 1) FactsOf no longer reads: a song without a known answer counts as there and has no number yet. 2) RefreshAsync works in two steps, both off the window's thread and both with the number of the reading from R9-K09-001: first the scan and then Rebuild with the answers known from before; then the answers for recent, pinned and 'From audio' songs, and one second Rebuild that fills in the numbers and takes out recent songs that are gone (Rebuild keeps the rows, so nothing jumps). 3) A song that was just opened or saved is read in the same way in the background, then Rebuild. 4) Until the first scan has ended the panel says 'Reading the folders…'; after it 'No songs found.' as today, also when the search leaves nothing. 5) A file that is only in the cloud is not opened for its number (helper of R1-U10-006, built earlier); it gets its number when it was opened. Build it after R9-K09-001 (SS-QB9-C14-C04), R13-P13-002 (SS-QB13-C13-C02, use its Core class for the remembered answers) and R13-P20-002 (SS-QB13-C13-C04). Tests in Core: the choice of the sentence (not read yet, nothing there, search finds nothing, songs there); a song without an answer is shown without a number and is not opened; a cloud file is not opened; an older reading that ends late changes nothing."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-U10-003: 1) FactsOf no longer reads: a song without a known answer counts as there and has no number yet. 2) RefreshAsync works in two steps, both off the window's thread and both with the number of the reading from R9-K09-001: first the scan and then Rebuild with the answers known from before; then the answers for recent, pinned and 'From audio' songs, and one second Rebuild that fills in the numbers and takes out recent songs that are gone (Rebuild keeps the rows, so nothing jumps). 3) A song that was just opened or saved is read in the same way in the background, then Rebuild. 4) Until the first scan has ended the panel says 'Reading the folders…'; after it 'No songs found.' as today, also when the search leaves nothing. 5) A file that is only in the cloud is not opened for its number (helper of R1-U10-006, built earlier); it gets its number when it was opened. Build it after R9-K09-001 (SS-QB9-C14-C04), R13-P13-002 (SS-QB13-C13-C02, use its Core class for the remembered answers) and R13-P20-002 (SS-QB13-C13-C04). Tests in Core: the choice of the sentence (not read yet, nothing there, search finds nothing, songs there); a song without an answer is shown without a number and is not opened; a cloud file is not opened; an older reading that ends late changes nothing."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB9-C14-C04, SS-QB13-C13-C02, SS-QB13-C13-C04: this fix stands on it.",
+      "Root cause R15-U10-003: The quick part (the names in the folders) and the slow part (looking into song files) are one step, the panel has no words for the time before the first answer, and showing the list can itself read files.",
+      "Proof R15-U10-003: src/GuitarProWizard.App/EditorView.xaml:165-166 shows 'No songs found.' whenever HasNoGroups is true. HasGroups starts as false and is set only in Rebuild (src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:44, :49 and :144); there is no state for 'still reading'. src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:56-69 (RefreshAsync) lists the folders, then calls ReadFacts for every recent, pinned and 'From audio' song in one loop, and only after the loop shows the list. ReadFacts (line 72) calls CountToCheck, which opens the .gp file as a zip (src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:55); reading it makes Windows fetch a file that is only in the cloud. Up to 12 recent songs (src/GuitarProWizard.Core/Editing/RecentSongs.cs:8), all pinned ones and all songs made from audio are read this way each time the Editor is shown (src/GuitarProWizard.App/EditorView.xaml.cs:489). How many songs: only .gp files are opened, 201 of the 1,162; the songs of this walk are .gp5 and join them after they were saved in the Editor as .gp. While a file is awaited, the names of all 1,162 songs are missing. R1-U10-006 is about the message and about the Library page; its repair does not touch this reading. R9-K09-001 is about two readings that overtake each other, R13-P20-002 about when the panel reads.",
+      "Other findings named here: R9-K09-001 = task SS-QB9-C14-C04 (After a change of the songs folder the Editor's file list can jump back to the old folder, or become empty, when the old folder answers late); R1-U10-006 = task SS-QB-C01-B11 (A song that is only in OneDrive's cloud is called missing or protected when there is no internet, and is downloaded without a word when there is); R13-P13-002 = task SS-QB13-C13-C02 (A song from a USB stick or network drive that was connected after the Editor was shown does not appear under Recent, although it was just opened); R13-P20-002 = task SS-QB13-C13-C04 (A song that is put into the songs folder while the Editor is open does not appear in the files panel, and nothing there reads the folder again).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R15-U10-003 no longer happens. How to see it: With several recent songs on a slow network drive or freed up in OneDrive, start ScoreShaper and press Ctrl+2: 'No songs found.' stands in the panel until the last recent song has been read. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioCheckFileTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

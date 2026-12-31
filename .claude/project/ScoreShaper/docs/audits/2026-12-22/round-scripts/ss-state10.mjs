@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+const older = process.argv[2];
+const p = 'ScoreShaper/HANDOFF.md';
+let t = fs.readFileSync(p, 'utf8');
+const nl = t.includes('\r\n') ? '\r\n' : '\n';
+const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const line = `- **2026-12-23 ${time} Audit round 10 done: 136 more confirmed issues (0 critical, 5 high, 49 medium, 82 low), 1,620 in all (14 critical, 136 high, 614 medium, 856 low); no app code changed.** New tasks: 34 parents with 120 subtasks \`SS-QB10-*\`, in the same order bands before SS-QB-SUITE; ${older} older tasks got words of round 10 or wait for a new one. This round ran copies of the app's rules over all 1,162 real songs, read the planned repairs of all 774 low findings against the code (about 80 corrected), and the ten end users walked with 40 other real songs. Fix tasks now: 1,248 (SS-QB, SS-QB5 to SS-QB10). Resume the fixes at SS-QB-FIRST-01. The audit is not at its finish line (a complete round with nothing new): round 11 follows (made songs, one tool after another, every field in every place, songs from other programs, the planned repairs of rounds 9 and 10, the ten end users with other songs; plan in \`docs/audits/2026-12-22/lanes.json\`, \`chains\`).`;
+const mark = `## State${nl}`;
+if (t.split(mark).length !== 2) throw new Error('no single State heading');
+const before = t;
+t = t.replace(/ The audit is not at its finish line \(a complete round with nothing new\): round 10 follows \([^\n]*?`trials`\)\./, '');
+if (t === before) throw new Error('older sentence not found');
+t = t.replace(mark, () => mark + line + nl);
+fs.writeFileSync(p, t);

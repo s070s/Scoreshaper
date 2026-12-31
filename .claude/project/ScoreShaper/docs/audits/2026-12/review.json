@@ -1,0 +1,41 @@
+{
+  "note": "The main session's verdicts on the lanes' findings (SS-QA-AUDIT step 6). confirmed: Critical/High read again in the code. dropped: id -> reason. merged: id -> the finding it joins. severity: id -> new level. open_task: id -> open task that already covers it.",
+  "confirmed": {
+    "QA-L10-001": "RandomizeCommand.SoundLength (RandomizeCommand.cs:165) uses note.Beat.PlaybackDuration of the first tied beat; NoteLength.WrittenTicks walks the tie.",
+    "QA-L09-001": "UnitPitchesCommand.Prepare (Melodic.cs:45) copies only when source and target unit sizes match, so a moved pitch is lost and another kept twice.",
+    "QA-L09-002": "DiatonicStep.SongRoot gives the minor root for a minor song while HarmonizeTool/DiatonicTransposeTool default the scale to Major.",
+    "QA-L11-001": "ToolRunner.Run saves every value (ToolRunner.cs:97) incl. PatternLibraryTool's Action; the default branch of Run deletes without asking; Repeat Last reruns it.",
+    "QA-L13-001": "RollTies.TieToNext passes onlyString only for one note (RollTechniques.cs:144); TieCommand.Tie then rewrites the fret of every note of the next beat (RhythmCommands.cs:845-852).",
+    "QA-L13-002": "RollOperations.SetLength (RollOperations.cs:222) calls Make without stepTicks/tripletGrid, unlike Duplicate after (:35).",
+    "QA-L12-001": "RollGestures.Locked (RollGestures.Stamp.cs:75) snaps whenever ScaleLock is set; no modifier is read; tooltip PianoRollView.xaml:166 and guide.md:1322 promise Ctrl.",
+    "QA-L14-001": "RollVibratoCommand.CurveFor (RollVibrato.cs:80) returns only the wave and ignores the current curve, so a bend is replaced.",
+    "QA-L08-001": "EditorView.OnEditorKeyDown (EditorView.xaml.cs:1072) takes every F6 with any modifier for area moves; Close Gaps (Shift+F6) and Slides (Ctrl+Shift+F6) never run.",
+    "QA-L04-001": "SplitRules.LongestPart (SplitRules.cs:129) raises only EveryNBars past MaximumBarsPerPart (32), so Equal parts of a song over 128 bars are cut again without a note.",
+    "QA-L05-001": "ReorderOperation.Apply (ReorderOperation.cs:28) selects tracks by settings.Rule, which the row keeps from its earlier kind while the page hides the box.",
+    "QA-L05-002": "OptionalContentFilter.ClearNoteTechniques sets note.IsDead = false (OptionalContentFilter.cs:123).",
+    "QA-L15-001": "AudioSongSaver.Save (AudioSongSaver.cs:35) combines an empty songs folder with \"From audio\" into a relative path, no check.",
+    "QA-L01-001": "MainWindow.OnPreviewKeyDown passes e.Key.ToString() to AppKeys.Find (exact match on \"Enter\"); EditorKeys.Normalize already maps \"Return\" to \"Enter\" because WPF gives either name.",
+    "QA-L01-003": "No SessionEnding handler anywhere (rg); the save question and settings save live only in MainWindow.OnClosing. Editor backup copies limit the loss, so High stays."
+  },
+  "dropped": {},
+  "merged": {
+    "QA-L07-001": "QA-L08-001",
+    "QA-L11-021": "QA-X17-001",
+    "QA-L12-016": "QA-X17-001",
+    "QA-L13-014": "QA-X17-001",
+    "QA-L14-024": "QA-X17-002",
+    "QA-L08-005": "QA-X17-002"
+  },
+  "severity": {
+    "QA-X17-003": "high",
+    "QA-L03-023": "medium",
+    "QA-L11-014": "low"
+  },
+  "open_task": {},
+  "severity_why": {
+    "QA-X17-003": "Raised to High so it lands in band A: every wording fix of a drop-down would otherwise reset users saved tool settings.",
+    "QA-L03-023": "Sample check: the notice shows a raw Windows error and does not say what to do (HelpTexts.cs:73).",
+    "QA-L11-014": "Sample check: the guide explains ticks (guide.md:637); two lines in niche tools."
+  },
+  "sample_check": "30 random Medium/Low findings re-read by the reviewer agent 2026-12-14: 28 correct, 2 re-rated, QA-L14-010 fix corrected (Fill drum row is in the right-click menu)."
+}

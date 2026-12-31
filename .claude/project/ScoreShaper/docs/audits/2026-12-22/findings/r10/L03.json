@@ -1,0 +1,95 @@
+{
+  "id": "L03",
+  "round": "r10",
+  "checked": [
+    "Songs: all 1,162, read with the shared song reader; every rule ran on own copies of the app's rules (55 worked cases right). Whole bar chosen: tools that shorten on every bar (947,500 on strings, 175,039 on drums), tools that lengthen on every tenth bar (94,359 and 17,442). Single beats: every 60th bar. The numbers below are for tracks with strings unless drums are named; drums gave the same picture.",
+    "Lengths 1/1, 1/2, 1/4, 1/8, 1/16 (94,359 bars each): 83,543, 84,292, 85,203, 87,195 and 88,598 done; 1/32 (947,500 bars): 890,832 done. Refused: a triplet or other tuplet in the bar 4,977 of 94,359 (759 songs), 'does not fill its bar exactly' 102 to 2,220, 'Bar N is full' up to 1,211 (grace notes), a fret above the limit that was there before about 2,214. Single beats at 1/4: 12,948 of 14,270 done.",
+    "Longer and Shorter: Longer 49,054 of 94,359 done (45,734 of them pushed music on; 32,562 refused because the note is 1/1 already); Shorter 890,459 of 947,500.",
+    "Dots: Dot 80,862 and Double dot 78,035 of 94,359 done; No dot 891,374 of 947,500.",
+    "Shorten by: 1/16 559,260 of 947,500 done (332,550 'No selected note changes'), 100 ms 669,416, 25% 890,836. Broken: 100 ms leaves 16,881 bars not full and moves later notes in 11,783 bars (117 songs), known as R9-K01-002. Lengthen by: 1/16 40,770 of 94,359, 100 ms 43,278, 25% 13,593 (73,217 'No selected note changes').",
+    "Length changes that push music on, extra count (Length 1/4 and Dot on every tenth bar, 223,968 places, 115,596 pushes): 66 pushes in 16 songs lose the start of a note (R10-L03-001). Not full afterwards: 3,051 pushes, mostly bars with grace notes, uneven tuplets and wrongly counted groups, all known.",
+    "Rest key at the cursor, on every note of every tenth bar with the starting length 1/4 (599,260 notes): 467,066 refused with 'Bar N is full' (1,153 songs, R10-L03-002), 56,358 refused as part of a tuplet (known), 10,127 took a rest behind the note, 64,555 notes of 1/4 or longer worked. Rest for a selection (each beat keeps its length): 940,181 of 947,500 bars done, no law broken.",
+    "Triplet button (466,006 places, every tenth bar): 211,215 done, 250,941 'Select whole groups of 3 notes in a row with the same length', the rest tuplets and full bars; drums 88,045 of 153,208 done.",
+    "Remove triplet (every one of 461,593 tuplet beats): 4,288 done, 455,690 refused with 'Bar N is full: shorten a note first' (963 songs), because no rest follows. The class comment names this refusal as wanted, so it is no finding. Wrong group taken 17,095 times (402 songs, known). Drums: 1,051 of 122,860 done.",
+    "Tie (5,328,595 notes and rests): 3,350,822 done, 1,150,665 'no note on this string before it', 827,108 'no note before this one'. A rest tied to a muted note (x) gets a plain fret number instead of the x: 2,246 (233 songs), a rare wish and only a matter of looks, not reported.",
+    "Lengthen into gaps (legato): by bar 81,395 of 947,500 done, 665,957 no rest there, 143,120 refused for a tie that reaches out of the bar (1,130 songs), 50,253 for a tuplet, 5,459 for a grace note; by single note 15,411 of 449,312; whole voice 1,612 of 6,525. Slides or hammer-ons lost although the next note now follows directly: R10-L03-003.",
+    "Close gaps: 26,175 of 94,359 bars done, 26,953 refused because a tuplet comes later (939 songs). Half time: 24,686 of 94,359 bars, 205 of 6,525 whole voices. Double time: 51,089 bars, 1,720 voices.",
+    "Remove overlaps: the song files hold only Let ring as a cause, 140,498 notes, all cleared, no law broken.",
+    "Quantise, whole track, 100% (4,298,096 beats on strings): moved 2,590,538 (1/4), 1,260,568 (1/8), 369,638 (1/16), 304,352 (1/32), 300,230 (1/64), 3,234,505 (1/4 triplet), 2,371,591 (1/8 triplet), 987,458 (1/16 triplet), 91,801 (1/32 triplet), 25,490 (1/64 triplet). At 1/16, 113,781 notes land on the same time as the note before, a grace note lands on its main note 5,856 times (459 songs), and the last note goes into the next bar 4,356 times: all known.",
+    "Quantise with 'Also move written notes': 1/8 74,691 moved and 877,408 left ('no written length'), 1/8 triplet 1,358 moved and 2,243,571 left. The guide describes this limit.",
+    "Swing: 1/8 swings 1,329,970 notes; at 66% a note sounds after the next one 15,040 times (529 songs); at 75% 387,910 fall together with the next note (1,099 songs). 1/16: 890,930 notes, 26,463 together at 75%. Grace note swung without its main note 782 (67 songs). All known.",
+    "Groove accent: 1,736,056 notes accented; the grace note instead of its main note 3,221 times (368 songs), known.",
+    "Insert mode (1/2, 1/4, 1/8 and 1/16 before the first beat, 94,359 bars per length): about 72,650 done each. Refused: about 7,100 'A tied note cannot be pushed here', 6,400 inside a tie, 2,600 inside a tuplet, 2,600 'a tuplet is longer than its bar' (nearly always untrue: R10-L03-004), 1,000 full because the next bar starts with a grace note (known). Broken laws: a tuplet group cut 3,961 (145 songs), bar not full 957 (167 songs), both known.",
+    "Delete with pull: no button or key of the app uses this rule, only tests; it ran on 947,500 bars and 886,304 worked.",
+    "Looked at by hand in the C#: the ten commonest refusals above, and notes that lose their start, slides lost over rests, the Rest key, the untrue tuplet sentence and the tie on a rest after a muted note."
+  ],
+  "already_known": [
+    "R1-C05-002", "R1-C05-005", "R1-C05-006", "R1-C05-011", "R1-C05-013", "R1-C06-013", "R2-B03-001", "R2-B03-005", "R2-B03-006", "R2-B03-007", "R2-B03-008", "R2-B03-009", "R2-B03-011", "R2-B03-016", "R2-B05-001", "R3-D02-002", "R3-D04-010", "R3-U07-002", "R4-E07-002", "R4-E07-004", "R4-E08-001", "R4-E08-002", "R4-E08-008", "R5-F01-004", "R5-F06-001", "R5-U03-001", "R5-U07-004", "R6-G12-001", "R6-U09-001", "R7-H01-003", "R7-H07-004", "R7-H10-001", "R7-H10-002", "R7-H10-003", "R7-H10-008", "R7-H11-002", "R7-H11-003", "R7-U04-003", "R9-K01-002", "R9-K16-001", "R10-L22-005", "R10-L22-006", "R10-L22-007"
+  ],
+  "not_checked": [
+    "Nothing was run in the app or in alphaTab: all counts come from copies of the rules, the findings were then followed in the C#.",
+    "The app's own repairs after loading (drum kits, bends, concert key, tempo) were not applied to the songs.",
+    "Single beats ran on every 60th bar only; lengthening, triplet, insert mode, gaps, half and double time on every tenth bar.",
+    "Exact sound lengths and overlaps from MIDI files and recorded takes: the 1,162 songs have none.",
+    "Selections with holes or over several tracks at once, and the same tools started from the piano roll.",
+    "Swing and groove were counted as moved start times and loudness, not listened to."
+  ],
+  "findings": [
+    {
+      "id": "R10-L03-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Making a note longer can silence the start of another note many bars later: it becomes a held note",
+      "problem": "When a longer note finds no room, the later music moves on, and a note that no longer fits its bar is tied over the bar line. If only a tiny bit of the bar is left, smaller than the shortest note the program can write, nothing is written there, and the whole note goes to the next bar as a held note. It is then no longer struck: a held note continues the one before it, or stands there tied to nothing. Its text, chord name and lyrics are gone too, and the bar before is a little too short. This happens far away from the note you changed, without a message. In the real songs, Length 1/4 or Dot on every tenth bar pushed music on 115,596 times; 66 times, in 16 songs, a note was lost this way.",
+      "proof": "src/GuitarProWizard.Core/Editing/VoiceFlow.cs:204-211 (Place) cuts a note at the bar end: line 208 puts the time after the line into the queue as tied copies, line 209 writes the time before the line with keepsOld: true. src/GuitarProWizard.Core/Editing/VoiceFlow.cs:367-376 (NotePieces) builds that part from BeatChunker.RestPieces, whose smallest piece is 30 ticks (src/GuitarProWizard.Core/Building/BeatChunker.cs:487-501). With 10 or 20 ticks left the list is empty, the test pieces.Count > 0 at line 370 fails, and the song's own beat is used nowhere. Only the copies are left, and TiedCopy (src/GuitarProWizard.Core/Editing/VoiceFlow.cs:428-445) clears text, chord name and lyrics and sets IsTieDestination. The odd rest of time comes from triplet notes that stand apart from the rest of their group, with a plain note between them. Worked through for 'Stratovarius - Speed Of Light (ver 6 by Andrews Viana).gpx', track 2, dot on bar 70: bar 72 holds a 1/16 triplet rest, a plain 1/8 and then triplet eighths; after the push the bar line falls between them, bar 73 has 10 ticks left, and its dotted quarter (fret 20, string 3) stands in bar 74 only as tied pieces. 'As I Lay Dying - The Sound Of Truth (ver 4 by KillrBuckeye).gp5', track 2, 1/4 on bar 20: the note in bar 131, beat 6 is lost the same way. The planned repairs of R4-E07-002 (rounded tuplets) and R2-B03-007 (groups of unequal notes) do not reach these bars: every one of the 66 cases has a group that is not complete in one row. tests/GuitarProWizard.Tests/Editing/LengthPushTests.cs has no tuplet that stands apart.",
+      "how_to_see": "Open the Stratovarius song above, track 2, select bar 70 and press Dot. In bar 74 the note on fret 20 is only a held note; before the change it was struck in bar 73. Undo brings it back.",
+      "root_cause": "A note is cut at every bar line, also where the time left cannot be written, and the part that keeps the struck note is then empty.",
+      "fix": "In VoiceFlow give triplet beats that stand apart one common group with everything between them, so that no bar line falls inside: start at the first tuplet beat that is not in a complete group and go on until the exact time since then is a whole number of 1/128 notes (30 ticks). Such a block moves whole and the bar is filled up with rests, as for a triplet today. Build it on the shared group rule of R2-B03-007 and the exact lengths of R4-E07-002. As a safety net, NotePieces with keepsOld must never return an empty list for a song's own beat: in Place, when the time left gives no piece, move the note whole and uncut to the next bar with its own beat (Old) kept. Tests in LengthPushTests: a 1/16 triplet rest, a plain eighth and one triplet eighth pushed over a bar line stay together; a note that meets 10 ticks of free time is still struck and keeps its text; every bar is full; one Undo gives the old song back.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L03-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Rest button and its key refuse to silence a short note: 'Bar 5 is full: shorten a note first'",
+      "problem": "Put the cursor on an eighth note and press R or the Rest button to make it silent. The program wants to write a rest of the chosen length, which is 1/4 when the Editor starts. That does not fit when another note follows, so nothing changes and the sentence tells you to shorten a note, although you want to take one away. Typing another fret on the same note works, because typing keeps the note's length. In the real songs this refuses 467,066 of the 478,347 notes that are shorter than 1/4 and not in a tuplet (98 of 100, in 1,153 songs). You have to choose the matching length first, or use Delete.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs:141 (Rest) calls NoteEntry.EnterRest when nothing is selected. src/GuitarProWizard.Core/Editing/NoteEntry.cs:302-306 (EnterRest) calls Enter with makeNote null. In Enter, isOnExistingBeat at line 409 needs a makeNote, so isOnNote (line 411) is false and replaced (line 417) is null; line 418 then uses Length, the chosen length (Duration.Quarter at the start, line 184), where a typed note uses replaced.Duration. RestCommand (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:546) does not push music, so src/GuitarProWizard.Core/Editing/RhythmCommands.cs:103 returns the sentence of src/GuitarProWizard.Core/Editing/BarRules.cs:216. The guide says 'Rest puts a rest there' (docs/manual/guide.md:409) and names no condition. The tests (tests/GuitarProWizard.Tests/Editing/NoteEntryTests.cs:455, tests/GuitarProWizard.Tests/Editing/EditorToolbarTests.cs:170) use a 1/4 note with the length 1/4. R2-B03-009 names the Rest key only for notes of a triplet.",
+      "how_to_see": "Open a song with a bar of eighth notes, put the cursor on the first one without a selection and press R.",
+      "root_cause": "The rule that an entry over a note keeps that note's length was built for notes only, not for rests.",
+      "fix": "In NoteEntry.Enter, when a rest is entered in overwrite mode on a note or rest that is shorter than the chosen length, keep the length and dots of that beat: use DeleteBeatsCommand.LeaveRests, as the plan of R2-B03-009 does for a triplet note (one change for both). A beat as long as the chosen length or longer stays as today, and so do empty space, the end of the song and insert mode. Add to docs/manual/guide.md:409: 'a note shorter than the chosen length keeps its length'. Tests in NoteEntryTests: R with 1/4 on the first of eight eighths gives one 1/8 rest and leaves the other seven where they are; on a dotted eighth; on a tied note; with 1/8 on a quarter as today; one Undo.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L03-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Lengthen into gaps and Close gaps delete a slide or hammer-on that goes over a rest, just when its two notes come together",
+      "problem": "In some songs a note slides or hammers on to the next note although a short rest stands between them. Lengthen into gaps and Close gaps remove that rest, so the two notes now stand side by side, which is just what a slide needs. But the program takes the slide off and says 'Dropped 1 slide or hammer-on that lost their next note', which is not true. In the real songs this happens in 277 bars with Lengthen into gaps (19 songs) and in 38 bars with Close gaps (3 songs).",
+      "proof": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:352 (Commit) remembers for each beat the beat right after it, here the rest. src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:434-449 (DropLostLinks) compares it with the new next beat (line 437); the rest is gone, so the test fails and SlideOutType and IsHammerPullOrigin are cleared, with the sentence of line 107. The real target of a slide or hammer-on is not the next beat but the next note on the string: alphaTab passes over rests when it looks for it (Note.NextNoteOnSameLine and Note.FindHammerPullDestination). Worked through for 'Angra - Rebirth (ver 2).gp4', track 3, bar 91: frets 24, 22, 20, 22 with a 1/16 rest after each note and a hammer-on or pull-off from the first to the second; after Lengthen into gaps the second note follows directly and the mark is gone. R1-C05-013 repairs only the last note of the selection, and R6-G12-001 only slides that lead nowhere; it even says that a Shift slide whose next note changed still goes.",
+      "how_to_see": "Open 'Pink Floyd-Comfortably Numb.gp5', track 2, select bar 9 (note with a slide, rest, note, rest) and choose Lengthen into gaps: the slide between the two notes is gone and the message says it lost its next note.",
+      "root_cause": "The tools compare the next beat, not the next note the slide or hammer-on leads to.",
+      "fix": "In DisplaceCommand.Commit store as follower the next beat after it that has notes (pass over rests), and in DropLostLinks compare it with the next placed piece that has notes, or with the first beat with notes behind the range. Do the same in DropOutsideLinks for the note before the range. Put it into the same change as R1-C05-013 and R6-G12-001. Tests in LengthenIntoGapsCommandTests and CloseGapsCommandTests: note with a Shift slide, rest, note keeps the slide and gives no message; the same with a hammer-on; a slide whose target is really another note now still goes with the message.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L03-004",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Insert mode says 'a tuplet is longer than its bar' when a plain long note does not fit the next, shorter bar",
+      "problem": "Insert mode pushes the later music on. When a whole note comes into a shorter bar, for example from 4/4 into 3/4, it does not fit and the insert is refused. The sentence then speaks of a tuplet: 'Bar 2 of Guitar: a tuplet is longer than its bar, so it cannot be pushed here.' There is no tuplet in that bar, so you look for something that is not there. In the real songs the sentence came 2,978 times on 111,984 places, and 2,938 times (in 224 songs) a plain note was the reason.",
+      "proof": "src/GuitarProWizard.Core/Editing/VoiceFlow.cs:212-215 (Place) returns TooLongForBar for every piece that is longer than an empty bar. In insert mode notes are not cut (cutsNotes is false, src/GuitarProWizard.Core/Editing/VoiceFlow.cs:65), so a plain 1/1 note (3,840 ticks) in a 3/4 bar (2,880 ticks) comes there too. src/GuitarProWizard.Core/Editing/VoiceFlow.cs:97 (Plan) has only the sentence about a tuplet for it. The guide (docs/manual/guide.md:421) names a triplet, a tie and a tied pair as reasons for a refusal, not this one. No test covers the sentence.",
+      "how_to_see": "Open 'AC_DC-Riff Raff-12-09-2025.gp', track 2, switch Insert mode on, put the cursor on the first beat of bar 100 with the length 1/4 and type a fret: the sentence names bar 218 and a tuplet.",
+      "root_cause": "The check was written with tuplets in mind and gives the same sentence for every piece that is too long.",
+      "fix": "In VoiceFlow.Plan choose the sentence by the first slot left in the queue: with a tuplet group as today, else '{bar}: a note is longer than this bar, so it cannot be pushed here: switch insert mode off.' Add this reason to docs/manual/guide.md:421. Tests in NoteEntryTests: insert mode before a whole note in 4/4 with a 3/4 bar after it gives the new sentence and changes nothing; a triplet longer than its bar keeps the old one.",
+      "open_task": null
+    }
+  ]
+}

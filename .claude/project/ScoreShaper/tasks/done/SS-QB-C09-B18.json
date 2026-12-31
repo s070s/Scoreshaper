@@ -1,0 +1,337 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C09-B18",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.8469355015714,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C09-A03",
+      "SS-QB-C09-B17"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T11:52:37Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "3da4a7aa",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:44Z",
+      "updated_at": "2026-12-26T12:39:31Z",
+      "completed_at": "2026-12-26T12:39:31Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "3da4a7aa"
+  },
+  "task": {
+    "title": "Fix R2-U03-002 + R3-D15-004: 3 bars per line is forgotten when the song is saved and opened again",
+    "objective": "R2-U03-002: Save the mark with the song in the same way its parts are kept beside it (PartStore, called from SongSaver and EditorScreen), and call BarsPerLineChoice.SetChosen when the song is opened. Write it only for a song where 3 was chosen, so every other song prints as before. Keep the mark for a chosen 'Every bar' (BarNumberChoice, see R2-U03-001) in the same entry, because it is lost at a save in the same way. The rename fix of R1-C09-005 must carry this entry too. Tests: 3 bars per line, saved and opened again, gives the same line sizes; Every bar, saved and opened again, still prints every bar; an untouched song stays Auto. R3-D15-004: Decide together with R2-U03-002, because the number alone cannot tell a choice from a default: keep the choice as a mark of its own in the file, next to the app's other own data, and treat a number without that mark as Auto. Correct the comment. Tests: a song whose file holds 4 without the mark is Auto in the Editor and follows the sheet settings in print; 3 and 4 chosen in the app come back after a save.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R2-U03-002, R3-D15-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarsPerLineTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPage.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongParts.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3BarsPerLineTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R2-U03-002 (medium, functional): In the View menu a teacher sets Bars per line to 3, so that an exercise fills its page neatly. The Editor and the print follow it. The next week he opens the same saved song: Bars per line stands on Auto again and the lines and pages are filled differently, with no word about it. The numbers 1, 2 and 4 to 8 are kept; only 3 is lost. The guide says that a Guitar Pro file keeps the number. Fix: Save the mark with the song in the same way its parts are kept beside it (PartStore, called from SongSaver and EditorScreen), and call BarsPerLineChoice.SetChosen when the song is opened. Write it only for a song where 3 was chosen, so every other song prints as before. Keep the mark for a chosen 'Every bar' (BarNumberChoice, see R2-U03-001) in the same entry, because it is lost at a save in the same way. The rename fix of R1-C09-005 must carry this entry too. Tests: 3 bars per line, saved and opened again, gives the same line sizes; Every bar, saved and opened again, still prints every bar; an untouched song stays Auto."
+      },
+      {
+        "id": "FR-002",
+        "description": "R3-D15-004 (medium, functional): Guitar Pro writes the number 4 for bars per line into its songs, chosen or not. The app takes that as your own choice. So the Editor puts exactly four bars on each line of nearly every Guitar Pro song instead of as many as fit, and a print or PDF from the Editor ignores the Bars per line of your Printed sheets settings. Fix: Decide together with R2-U03-002, because the number alone cannot tell a choice from a default: keep the choice as a mark of its own in the file, next to the app's other own data, and treat a number without that mark as Auto. Correct the comment. Tests: a song whose file holds 4 without the mark is Auto in the Editor and follows the sheet settings in print; 3 and 4 chosen in the app come back after a save."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R2-U03-002: Save the mark with the song in the same way its parts are kept beside it (PartStore, called from SongSaver and EditorScreen), and call BarsPerLineChoice.SetChosen when the song is opened. Write it only for a song where 3 was chosen, so every other song prints as before. Keep the mark for a chosen 'Every bar' (BarNumberChoice, see R2-U03-001) in the same entry, because it is lost at a save in the same way. The rename fix of R1-C09-005 must carry this entry too. Tests: 3 bars per line, saved and opened again, gives the same line sizes; Every bar, saved and opened again, still prints every bar; an untouched song stays Auto. R3-D15-004: Decide together with R2-U03-002, because the number alone cannot tell a choice from a default: keep the choice as a mark of its own in the file, next to the app's other own data, and treat a number without that mark as Auto. Correct the comment. Tests: a song whose file holds 4 without the mark is Auto in the Editor and follows the sheet settings in print; 3 and 4 chosen in the app come back after a save."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C09-A03, SS-QB-C09-B17: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R2-U03-002: The number 3 stands both for 'chosen' and for 'nothing chosen', and the mark that tells them apart is not saved.",
+      "Root cause R3-D15-004: The app assumes that a file without a choice reads as 3. That is alphaTab's own default for songs without the entry, while Guitar Pro always writes the entry, with 4.",
+      "Proof R2-U03-002: src/GuitarProWizard.Core/Editing/BarsPerLineTool.cs:52 keeps the mark 'the user chose this' only in memory. After opening the file, src/GuitarProWizard.Core/Editing/BarsPerLineTool.cs:69 (BarsPerLineChoice.Of) answers 0 (Auto) for the number 3, because 3 is also what the app itself writes for Auto (src/GuitarProWizard.Core/Editing/BarsPerLineTool.cs:30). The number 3 does stand in the file; it is only not believed. The Editor's page (src/GuitarProWizard.Core/Editing/EditorPage.cs:235), the print (src/GuitarProWizard.Core/Editing/SongParts.cs:231) and the window (src/GuitarProWizard.Core/Editing/BarsPerLineTool.cs:103) all use that answer. The comment at src/GuitarProWizard.Core/Editing/BarsPerLineTool.cs:43 describes the loss, but the user is promised something else at docs/manual/guide.md:678 ('A Guitar Pro file keeps the number'). tests/GuitarProWizard.Tests/Editing/Stage3/Stage3BarsPerLineTests.cs:65 tests a save only with 5, and the test at line 77 of that file uses 3 only without a save.",
+      "Proof R3-D15-004: Read from the files: of the 201 .gp songs in the input folder, 199 hold ScoreSystemsDefaultLayout 4 and 2 hold 3 (all 165 from Guitar Pro 8 hold 4). GpifParser.cs 286 puts it into Score.DefaultSystemsLayout. src/GuitarProWizard.Core/Editing/BarsPerLineTool.cs:72 (BarsPerLineChoice.Of) counts every number other than 3 as chosen. src/GuitarProWizard.Core/Editing/EditorPage.cs:235 (BarsPerRow) then fixes four bars per line, and src/GuitarProWizard.Core/Editing/SongParts.cs:231 (PrintedSheet) replaces the user's sheet setting by it. The comment at src/GuitarProWizard.Core/Editing/BarsPerLineTool.cs:45 says every other song prints and shows as before, but the test for it, tests/GuitarProWizard.Tests/Editing/Stage3/Stage3BarsPerLineTests.cs:35, uses a song made from text, which gets 3. R2-U03-002 is the opposite case (a chosen 3 is forgotten); its repair alone would not change this.",
+      "Other findings named here: R2-U03-001 = task SS-QB-C09-B17 (The choice 'Every bar' for bar numbers never reaches a print, PDF or PNG); R1-C09-005 = task SS-QB-C09-A03 (Renaming a song file loses its parts, track colours, pitch ranges and backing audio).",
+      "Settled (R3-D15-004): Should a Guitar Pro song that holds the usual four bars per line be shown with four bars, or with as many as fit? -> As many as fit, unless the number was chosen in this app (It is what the guide's Auto and the app's own comment promise, and the user's sheet settings work again.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R2-U03-002: (R8-J05-002; goes before the plan where the two differ) This goes before both fixes where they differ. The choice is kept beside the song in the store of its parts (PartStore), not in the Guitar Pro file, and holds the number itself. It is written when 3 or 4 was chosen in the app and taken away for Auto and every other number. BarsPerLineChoice.Of: 1, 2 and 5 to 8 count as chosen without the entry, as today; 3 and 4 only when the entry holds the same number as the file. Keep version 1 of song-parts.json and add the new values as an entry of their own, because PartStore.Read drops everything in a file with another version. Tests: 3 and 4 come back after a save; 4 or 3 without the entry is Auto; 4 chosen, then Auto, is Auto after a save; 5 survives a plain round trip; an old song-parts.json keeps its parts. The guide says that ScoreShaper remembers the choice for the song on this PC.",
+      "R3-D15-004: (R8-J05-002; goes before the plan where the two differ) Not every number without a mark is Auto: only 3 and 4 are. The words added for R2-U03-002 are the one rule for both findings."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R2-U03-002 no longer happens. How to see it: View > Bars per line > 3, save, open another song, open this one again: Bars per line says Auto. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R3-D15-004 no longer happens. How to see it: Set Bars per line to 0 or 2 in the Printed sheets settings. Open a song made by Guitar Pro 8 in the Editor, change nothing, and look at View > Bars per line: it says 4. Export a PDF: each line has four bars, however full they are. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3BarsPerLineTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

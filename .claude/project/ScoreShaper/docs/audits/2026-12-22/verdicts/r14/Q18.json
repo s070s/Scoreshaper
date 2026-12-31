@@ -1,0 +1,55 @@
+{
+  "id": "Q18",
+  "round": "r14",
+  "verdicts": {
+    "R14-Q18-001": {
+      "verdict": "confirmed",
+      "why": "TRUE, and held drum hits do exist: E2-0512 only says that the app itself writes no ties on drums; opened songs have them. COUNTED AGAIN with a count of my own over 1,162 songs: .gp 1,149 held parts in 50 songs (533 over a bar line in 33), .gpx 199 in 11 songs (14 in 6), together the 547 in 39 songs of the finding; .gp5 8,854 in 193 songs, .gp4 7,430 in 76, .gp3 3,756 in 50. So 380 songs have one somewhere. The old files come right only after R6-G03-001. AC_DC-T.N.T.: the crash 57 on beat 5 of bar 27 is held into bar 28, and there are six more like it (bars 38, 59, 69, 78, 96 and 114). CODE: src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs:27-49 and :72-76 write only the notes of src/GuitarProWizard.Core/Editing/PitchCommands.cs:479-510, which are the selected ones; src/GuitarProWizard.Core/Editing/BarRules.cs:100-133 then looks for the start of the tie by RealValue (for a drum its place in the list) at the next edit and drops the tie. NOT KNOWN: R13-VP06-001 (SS-QB13-C06-C05) repairs only DrumVariantCommand, R4-E08-004 the interval tools. Low is right: one hit too many, only when a part of a held hit is selected, and Undo works. The fix is right: one helper for both. ADD TO SS-QB-C09-B10 (R2-B04-004): 'When the hit is held (tied), the new drum goes on every part of it, with the helper of R13-VP06-001 that finds all parts of a held hit.'"
+    },
+    "R14-Q18-002": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "why": "TRUE from the code: src/GuitarProWizard.App/ChordBoxWindow.xaml:31-32 gives the whole grid one tooltip of 132 letters and no Placement, so WPF opens it at the mouse; the grid is 256 by 178 for six strings (src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:155-157). Not a duplicate: the repair of R13-U09-005 (SS-QB13-C14-C05) names only FretboardView, PianoView and BendGraphControl. How many rows it covers was worked out and not seen on the screen, so likely. FIX: Right, not Top: above the grid stand the boxes First fret, Barre and the name, which a tooltip on top would cover.",
+      "fix": "Do it in the same task as R13-U09-005: set ToolTipService.Placement to Right on BoxGrid in src/GuitarProWizard.App/ChordBoxWindow.xaml, so the sentences stand beside the grid and cover neither the cells nor the boxes above it. No unit test; look at it once in the running app with the largest mouse pointer."
+    },
+    "R14-Q18-003": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "why": "TRUE: src/GuitarProWizard.Core/Editing/VoiceRests.cs:9 (IsRestOnly) asks only for notes and :36-51 takes the voice out with its beats, without a message. COUNTED AGAIN over 1,162 songs: 12,141 second to fourth voices of only rests; 42 texts, all in Nevermore - The River Dragon Has Come.gp5 (they also stand in voice 1), and 2 changes of sound in bar 134 of Blotted Science - Vermicular Asphyxiation; no chord name, no syllable and no slap in any of them. So low is right. PLANNED REPAIRS do not reach it: R13-VP05-001 (SS-QB13-C06-C04) is about MoveVoices of Merge tracks as voices, R13-VP21-002 (SS-QB13-C05-C02) makes the shared question 'is this a rest' but does not list VoiceRests, R4-E09-001 (SS-QB-C06-B35) is about ties and R5-F17-001 (SS-QB5-C09-A01) about the bars. FIX: the names of kept bars need a limit (the Nevermore song would name 42 bars), and the refusal is untrue when all voices of rests are kept. ADD TO SS-QB13-C06-C04 (R13-VP05-001): 'A joined bar in which the player only slaps the strings (dead slap) also counts as music: move this voice as it is and do not put an empty voice in its place.'",
+      "fix": "Split the question. For Delete empty rests a voice is empty only when no beat has a note, a dead slap (the shared question of R13-VP21-002), a text, a chord name, a syllable or an automation of its own. The voices that are kept for such a mark are named in one sentence after the change, with at most five bars: 'Voice 2 stays in bars 33, 34, 35, 36, 37 and 37 more: texts, chord names or sound changes stand on its rests.' When nothing can be taken out because all voices of rests have such a mark, the refusal says this sentence and not 'The selected bars have no voice 2, 3 or 4 that holds only rests.' Hide empty rests (src/GuitarProWizard.Core/Editing/EditorPage.cs:303) and MergeTracksAsVoicesCommand.MoveVoices need only the part about the dead slap. Build it with R4-E09-001 and R5-F17-001, which change the same method. Tests: a voice 2 of rests with a text, one with a sound change and one with a dead slap stay and the bar is named; with seven such bars five are named and 'and 2 more' follows; only such voices selected gives the new refusal; a plain one goes; Undo gives the same bytes."
+    }
+  },
+  "extra": [
+    {
+      "id": "R14-VQ18-001",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With 'Catalogue only' the Stop button and four settings pages also speak of parts and new files that are never made",
+      "problem": "A catalogue run makes one list and no song files. Stop run still says 'Stop after the part being written; files already written stay.' and then 'Stopping after the current part…'. In All settings the Output page says 'no song files are written; only the catalogue is made.', but the Result line of the Tracks page says 'every track goes into the new files', the Notation page 'the new files keep the notes and lyrics', the Pitch page 'Files are made at 70, 85% of the tempo' and the Split page 'every song is cut into parts of 8 bars.' The person cannot tell which of the pages is right.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:380 (StoppingText) and :383-385 (StopRunHint) know a run and Delete results only. src/GuitarProWizard.App/ViewModels/SettingsTexts.cs:30, :34 and :36 give ResultSentences.Split, Tracks and Pitch no kind of output; :38 gives it to Notation, but src/GuitarProWizard.Core/Settings/ResultSentences.cs (Notation) uses it only for the sentence about PDF sheets, and the first half still says 'the new files keep'. src/GuitarProWizard.Core/Settings/ResultSentences.cs (Output) has the right words for this case. src/GuitarProWizard.Core/Batch/SongProcessor.cs:324-329 ends each song of such a run before pitch, tracks and split. Brother of R13-VU01-002, whose repair names MakingLine, the end line and PlanNotice only. The set-up 'Catalog of all songs, no new song files' starts from the defaults, so the lines of Tracks and Notation are wrong with it at once.",
+      "how_to_see": "Choose the set-up 'Catalog of all songs, no new song files', open All settings and read the Result line of Tracks, Notation and Output one after the other. Start Process and rest the mouse on Stop run.",
+      "root_cause": "The kind of output that writes no songs was added to the Output page and one half sentence of Notation only; the other sentences do not know it.",
+      "fix": "ADD TO SS-QB13-C02-C03 (R13-VU01-002): 'With Catalogue only StoppingText is Stopping after the current song… and StopRunHint is Stop after the song being read; the catalogue is made of the songs read so far. In SettingsTexts the Result lines of Split, Repeats, Tracks, Pitch and Notation then say one shared sentence of ResultSentences in place of their own: not used while Save as is Catalogue only (Output page); no song files are written. The controls of these pages stay as they are. Tests: the five lines and the two Stop texts with CatalogOnly, and the present sentences with GuitarProAndMidi.'",
+      "open_task": null
+    },
+    {
+      "id": "R14-VQ18-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Join bars tells you to take off a section marker first, although the bars cannot be joined anyway: with five or more 4/4 bars the marker is lost for nothing",
+      "problem": "Select five or more bars of 4/4 with a section marker in one of them and choose Join bars. It answers for example 'Bar 25 has a section marker or a jump, which a join would lose: take it off first.' You take the marker off and try again, and only now it says 'The joined bar would have 20 beats. A bar can have at most 16: join fewer bars.' The first answer sent you to delete something, although no join was possible. With two markers this happens twice. The same comes when a later bar has another time signature or key. Of all places of five bars in a row in the 1,162 real songs where the marker is named first, 26,750 of 27,283 cannot be joined for another reason; with four bars it is 1,834 of 20,752.",
+      "proof": "src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:186-209 (Check) goes from bar to bar and returns the first problem of CheckBar; the number of beats is looked at only after the loop (:208). src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:236-239 (CheckBar) names the marker before the key of the same bar (:243) and before everything in later bars. MostBeats is 16 (:130), so five bars of 4/4 never join. Marker and jump are the only reasons the person is told to take away. R1-C06-011 changes the marks a join loses, R12-N17-002 only adds tests; neither changes the order. Counted with a script of my own over all rows of two to eight bars.",
+      "how_to_see": "A Dark Halo - Burn It All.gp5: select bars 21 to 25, Tools > Bars and repeats > Join bars. Read the sentence, take the marker off and choose Join bars again.",
+      "root_cause": "The checks stand in the order of the bars, so a reason a person can remove comes before one that no step can remove.",
+      "fix": "In JoinBarsCommand.Check look first at everything that cannot be taken off, for all bars: pickup, time signature, repeat between the bars, endings, key, clef and voices, and the number of beats. Only when all of this fits, look for markers and jumps, and name all bars that have one in one sentence: 'Bars 23 and 24 have a section marker or a jump, which a join would lose: take them off first.' Build it with R1-C06-011 (SS-QB-C06-B04) and R12-N17-002 (SS-QB12-C06-C02), which change the same lines. Tests: five bars of 4/4 with a marker in bar 3 give the sentence with 20 beats; two bars with a marker give the marker sentence; three bars with a marker in bar 2 and 3/4 in bar 3 give the time signature; two markers in four bars are named together.",
+      "open_task": null
+    }
+  ]
+}

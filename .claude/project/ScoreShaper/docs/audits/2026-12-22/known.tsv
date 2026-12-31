@@ -1,0 +1,584 @@
+kind	id	title	note
+old-finding	QA-L01-001	Ctrl+Enter never runs Process	fixed in 2.6.0
+old-finding	QA-L01-002	F5 starts a Start-area Preview from the Editor, the Audio area and All settings	fixed in 2.6.0
+old-finding	QA-L01-003	Shutting down Windows with ScoreShaper open skips the save question and the settings save	fixed in 2.6.0
+old-finding	QA-L01-004	A problem on a background thread closes the app without a word	fixed in 2.6.0
+old-finding	QA-L01-005	"Copy details" copies folder paths, and the box sends the musician to public comments without the warning	fixed in 2.6.0
+old-finding	QA-L01-006	Help > Get started seems to do nothing from the Editor or Audio area	fixed in 2.6.0
+old-finding	QA-L01-007	All settings is fully locked while Watch folder is on, even Look and MIDI input	fixed in 2.6.0
+old-finding	QA-L01-008	"Back to the three steps" is wrong when All settings was opened from the Editor or Audio area	fixed in 2.6.0
+old-finding	QA-L01-009	The Look page ignores Windows high contrast	fixed in 2.6.0
+old-finding	QA-L01-010	Demo: every song row shows greyed Rename and Delete icons with no reason	fixed in 2.6.0
+old-finding	QA-L01-011	The Demo's About line and Buy tooltip name only the 10-song limit	fixed in 2.6.0
+old-finding	QA-L01-012	The product is described four different ways, and the Editor is still "basic"	fixed in 2.6.0
+old-finding	QA-L01-013	Quick start says "Your songsFrom audio"	fixed in 2.6.0
+old-finding	QA-L01-014	The Help and gear tooltips list less than their menu and page	fixed in 2.6.0
+old-finding	QA-L01-015	"Quick start" and "Get started" sit next to each other in the Help menu	fixed in 2.6.0
+old-finding	QA-L01-016	"editor" and "Editor" are mixed	fixed in 2.6.0
+old-finding	QA-L01-017	Choosing a preset forgets that the Audio Add-on was already checked	fixed in 2.6.0
+old-finding	QA-L01-018	The guide tells buyers about a command line they do not have	fixed in 2.6.0
+old-finding	QA-L01-019	The command line tool has no --help and its usage line explains nothing	fixed in 2.6.0
+old-finding	QA-L01-020	Command line: a second Ctrl+C cannot end a run, and a bad settings file gives no reason	fixed in 2.6.0
+old-finding	QA-L01-021	The problem logs have four names, and Support asks to paste a folder name it forbids	fixed in 2.6.0
+old-finding	QA-L01-022	Space is listed as "Play or stop", but on a song row it opens or closes the song	fixed in 2.6.0
+old-finding	QA-L02-001	Choosing a preset quietly resets the Editor backup minutes, the drag gap, "Use all processor cores" and "Verify files"	fixed in 2.6.0
+old-finding	QA-L02-002	Ticking Include subfolders or a file type in step 1 turns the preset into "Custom" and later asks "Replace your settings?"	fixed in 2.6.0
+old-finding	QA-L02-003	"Custom" can be picked in the preset list, sits under "My presets", and picking it only changes the label	fixed in 2.6.0
+old-finding	QA-L02-004	Preset search for "midi" (an example the guide gives) or "guitar" keeps almost every preset	fixed in 2.6.0
+old-finding	QA-L02-005	Preset descriptions in the list are cut to one line with "…" and no tooltip	fixed in 2.6.0
+old-finding	QA-L02-006	Two preset descriptions say "Like the one above", which makes no sense under the button or in search results	fixed in 2.6.0
+old-finding	QA-L02-007	"Practice parts of about 16 bars, one set of files per instrument" leaves out repeats but its name does not say so	fixed in 2.6.0
+old-finding	QA-L02-008	Preset names use two words for one thing: "loops" and "parts", "instrument" and "family"	fixed in 2.6.0
+old-finding	QA-L02-009	Save as preset: Save with an empty or built-in name closes the window, then shows a separate message; you must start again	fixed in 2.6.0
+old-finding	QA-L02-010	After renaming or deleting a saved preset, "Reset to the preset" can still offer the old name and then does nothing but show it on the button	fixed in 2.6.0
+old-finding	QA-L02-011	Help menu has "Quick start" and "Get started" next to each other, and the guide explains neither	fixed in 2.6.0
+old-finding	QA-L02-012	Guide and Quick start send people to All settings > Output for Editor backups, but the setting is on Songs and files; Settings reference also leaves out the Look and MIDI input pages	fixed in 2.6.0
+old-finding	QA-L02-013	Quick start text has a broken folder name and names that differ from the app	fixed in 2.6.0
+old-finding	QA-L02-014	Clearing the save folder shows "Pick your songs first, then this fills in", but songs are picked and it never fills in	fixed in 2.6.0
+old-finding	QA-L02-015	Screen readers hear the step circles as "Step 1, Active" or "Waiting" (program words)	fixed in 2.6.0
+old-finding	QA-L02-016	Step card hints: "Runs only read them", "the editor" in small letters, and "Ready-made jobs" for presets	fixed in 2.6.0
+old-finding	QA-L02-017	During Delete results, Stop run's tooltip talks about "the part being written"	fixed in 2.6.0
+old-finding	QA-L02-018	The "About N minutes for N songs on this PC" line ignores the chosen preset	fixed in 2.6.0
+old-finding	QA-L02-019	The tuning and key filter drop-downs cannot be used with the keyboard	fixed in 2.6.0
+old-finding	QA-L02-020	Nothing on the card lights up while a folder is dragged over it	fixed in 2.6.0
+old-finding	QA-L02-021	After moving with the arrow keys and pressing Esc, the preset list later highlights a preset that is not the chosen one	fixed in 2.6.0
+old-finding	QA-L03-001	The guide's chapter The results describes four things the app no longer does	fixed in 2.6.0
+old-finding	QA-L03-002	The guide never explains the practice controls, the search box or the row menu	fixed in 2.6.0
+old-finding	QA-L03-003	The Shortcuts window misses the keys of the results table and the notes strip	fixed in 2.6.0
+old-finding	QA-L03-004	Count-in is never heard when the loop starts after bar 1	fixed in 2.6.0
+old-finding	QA-L03-005	Changing Speed while a part plays does nothing until Stop and Play	fixed in 2.6.0
+old-finding	QA-L03-006	Dragging a new mark while Loop is on restarts the sound for every bar the drag passes	fixed in 2.6.0
+old-finding	QA-L03-007	Searching for a part name shows only closed song rows, not the parts found	fixed in 2.6.0
+old-finding	QA-L03-008	Open in the editor on a song row opens only its first part	fixed in 2.6.0
+old-finding	QA-L03-009	Two rows of look-alike chips count the same songs, and only the second row can be clicked	fixed in 2.6.0
+old-finding	QA-L03-010	Changing 'Gap between dragged parts' greys the results as out of date	fixed in 2.6.0
+old-finding	QA-L03-011	Every key picker says 'This song was already moved to its key', also the ones still waiting	fixed in 2.6.0
+old-finding	QA-L03-012	The 'Choose the key' placeholder looks like a chosen value	fixed in 2.6.0
+old-finding	QA-L03-013	Keys are written 'Eb/Cm' in the results but 'Eb Major' / 'C Minor' in the settings	fixed in 2.6.0
+old-finding	QA-L03-014	The 'Open folder' button is called 'Open results' for screen readers and voice control	fixed in 2.6.0
+old-finding	QA-L03-015	'Details' names two different things right under each other	fixed in 2.6.0
+old-finding	QA-L03-016	Copy in the Details window and Copy as MIDI show nothing when they worked	fixed in 2.6.0
+old-finding	QA-L03-017	When Copy fails, the Details window gives advice that does not work	fixed in 2.6.0
+old-finding	QA-L03-018	Greyed 'Open report folder' and 'Open last report' do not say why they are off	fixed in 2.6.0
+old-finding	QA-L03-019	The Now playing bar and the search row do not fit a 1100 to 1300 px wide window	fixed in 2.6.0
+old-finding	QA-L03-020	The right-click line 'Play' stops the sound when the part is playing	fixed in 2.6.0
+old-finding	QA-L03-021	Rows of different instruments get the same play name, for example 'Play song.gp, part 3'	fixed in 2.6.0
+old-finding	QA-L03-022	'Your first practice parts are ready.' also shows after a run that made whole songs or sheets	fixed in 2.6.0
+old-finding	QA-L03-023	Open with your default program shows the full path and Windows' raw error	fixed in 2.6.0
+old-finding	QA-L03-024	The details strip cannot be scrolled with the keyboard	fixed in 2.6.0
+old-finding	QA-L04-001	"Into 4 equal parts" silently gives 8 or more parts for any song longer than 128 bars	fixed in 2.6.0
+old-finding	QA-L04-002	"Repeats to keep" and "Which repeats" are greyed as unused while "Also across songs" still uses them; its own line says "the first one is kept" whatever they say	fixed in 2.6.0
+old-finding	QA-L04-003	The Repeats page "Result:" says "nothing is left out" while Also across songs is leaving parts out	fixed in 2.6.0
+old-finding	QA-L04-004	"Use section markers" and "Detect sections" are greyed as "Used when the method is By sections" but still change the parts of every other method	fixed in 2.6.0
+old-finding	QA-L04-005	Every N beats counts quarter notes, so in 6/8 and 12/8 songs it cuts through the middle of a beat	fixed in 2.6.0
+old-finding	QA-L04-006	A dead "Move cuts (bars)" row stays on screen, greyed, saying "Not used any more"	fixed in 2.6.0
+old-finding	QA-L04-007	With Whole song, the Fine tuning rules stay enabled and checked although a whole song never uses them	fixed in 2.6.0
+old-finding	QA-L04-008	A wrong number left in the box of a method you are not using locks Preview and Process	fixed in 2.6.0
+old-finding	QA-L04-009	Two Split texts promise more than the rules do: markers "always" start a part, and Every N bars parts are "never longer" than asked	fixed in 2.6.0
+old-finding	QA-L04-010	Small wording slips on the Split and Repeats pages	fixed in 2.6.0
+old-finding	QA-L04-011	The note "Repeat block bars X-Y was cut, because a part may have at most 32 bars" uses program words and can give the wrong number	fixed in 2.6.0
+old-finding	QA-L05-001	Reorder still obeys a hidden Tracks box left over from the row's earlier choice	fixed in 2.6.0
+old-finding	QA-L05-002	Playing techniques off turns muted (x) notes into normal ringing notes	fixed in 2.6.0
+old-finding	QA-L05-003	Track changes run before Keep tracks, but the page says the opposite; a Rename can drop ticked tracks	fixed in 2.6.0
+old-finding	QA-L05-004	Same frets with Transpose Off does nothing, with no warning	fixed in 2.6.0
+old-finding	QA-L05-005	Pitch Result line always says "guitar and bass are retuned", whatever Retune tracks says	fixed in 2.6.0
+old-finding	QA-L05-006	Result line says files are "also" made at the speeds, even when no full-speed files are made	fixed in 2.6.0
+old-finding	QA-L05-007	Speed-up file can be on with one speed and then silently does nothing	fixed in 2.6.0
+old-finding	QA-L05-008	Pitch page sends the user to a "Keys" place in the results that does not exist	fixed in 2.6.0
+old-finding	QA-L05-009	Track change rows are called "Track operation" and their "Note ranges" are called "pitch ranges" in the messages	fixed in 2.6.0
+old-finding	QA-L05-010	Tuning window: the "Low end" box has no visible label	fixed in 2.6.0
+old-finding	QA-L05-011	Two ways to retune a track behave differently: the window cannot save a tuning, and the tool cannot hear or ask	fixed in 2.6.0
+old-finding	QA-L05-012	With Same frets, a mistake in the greyed Retune tracks box still blocks Process	fixed in 2.6.0
+old-finding	QA-L05-013	Tracks Result line never says the tracks go into separate files	fixed in 2.6.0
+old-finding	QA-L05-014	The track change row reads "Copy track the tracks Drums"	fixed in 2.6.0
+old-finding	QA-L05-015	Up on the first track change and Down on the last look usable but do nothing	fixed in 2.6.0
+old-finding	QA-L05-016	The same sentence twice: Track changes heading and the Pitch page hints	fixed in 2.6.0
+old-finding	QA-L06-001	While watching, Exact copies and Skip same music only compare the new songs with each other, never with the songs already in the folder	fixed in 2.6.0
+old-finding	QA-L06-002	Watch folder misses the songs inside a folder that is moved into the songs folder	fixed in 2.6.0
+old-finding	QA-L06-003	Printed sheets number the bars 1, 3, 5 … while the heading says 'bars 31-40'	fixed in 2.6.0
+old-finding	QA-L06-004	With Save as = Catalog only, PDF sheets, the folder switches, File name, If file exists and Verify files stay active although nothing is written	fixed in 2.6.0
+old-finding	QA-L06-005	The Result lines of the Output and Library pages leave out what several of their settings do, and one reads 'the new files are no song files'	fixed in 2.6.0
+old-finding	QA-L06-006	'Fit at least 2 bars per line' stays switchable when Bars per line is not 0, where it does nothing	fixed in 2.6.0
+old-finding	QA-L06-007	Keys filter: the row asks for 'C Major, E Minor', but its drop-down lists and writes 'C/Am'	fixed in 2.6.0
+old-finding	QA-L06-008	'Found in 12 songs.' does not say what was found, and the filter drop-down is an empty box without a songs folder	fixed in 2.6.0
+old-finding	QA-L06-009	The Filters hint says 'Empty or 0 = any', but an empty tempo or level box is an error that stops Preview and Process	fixed in 2.6.0
+old-finding	QA-L06-010	catalog.html sorts Length by whole minutes only, and file names that start with a number sort oddly	fixed in 2.6.0
+old-finding	QA-L06-011	catalog.csv lets Excel read a song title or file name that starts with = + - or @ as a formula	fixed in 2.6.0
+old-finding	QA-L06-012	The guide never explains Verify files or Use all processor cores, and its Output paragraph leaves out the Dragging and Processing groups	fixed in 2.6.0
+old-finding	QA-L06-013	File name errors speak as 'I' ('{sng} is not a name I know') and call the box a 'template'	fixed in 2.6.0
+old-finding	QA-L06-014	Folder per song says it keeps the input subfolders, which happens with it off too; 'Instrument folders (Guitars, Bass...)' uses three dots	fixed in 2.6.0
+old-finding	QA-L06-015	Note values are written two ways in the Advanced sheet settings: '16th rests' and 'Up to 1/16'	fixed in 2.6.0
+old-finding	QA-L07-002	Turning Loop on or off while the selection plays drops the selection: the rest of the song plays	fixed in 2.6.0
+old-finding	QA-L07-003	Spell sharp, flat, natural and automatic ignore a bar, range or song selection	fixed in 2.6.0
+old-finding	QA-L07-004	On a US or UK keyboard 'Ctrl+Plus' as people press it speeds playback up instead of zooming in	fixed in 2.6.0
+old-finding	QA-L07-005	Space after writing at the end of a song only says 'Place the cursor on a note or rest first.'	fixed in 2.6.0
+old-finding	QA-L07-006	After a mouse choice in the speed list, the line timing list or a Details list, the Editor's keys go to that list	fixed in 2.6.0
+old-finding	QA-L07-007	The menu bar titles carry access-key underscores, so Alt shows underlined letters	fixed in 2.6.0
+old-finding	QA-L07-008	Menu lines without a key show the words 'No key' where the key goes	fixed in 2.6.0
+old-finding	QA-L07-009	Ctrl+G is described as 'Go to a bar or page', but the box only takes a bar number	fixed in 2.6.0
+old-finding	QA-L07-010	Delete bar (Ctrl+Delete) removes only the cursor's bar, even with several bars selected	fixed in 2.6.0
+old-finding	QA-L07-011	Ctrl+Shift+Z undoes again instead of redoing	fixed in 2.6.0
+old-finding	QA-L07-012	F5 and Ctrl+Enter start a Preview or a Process run of the Start page while the Editor is on show	fixed in 2.6.0
+old-finding	QA-L07-013	The same file actions and play switches have different names in the menu bar and in the More menu	fixed in 2.6.0
+old-finding	QA-L07-014	One move has two or three names: First bar / Start of song, Last bar / End of song / Last beat of the song, Previous bar / Back one bar	fixed in 2.6.0
+old-finding	QA-L07-015	In the split view, View > Piano roll is unticked, and choosing it hides the roll	fixed in 2.6.0
+old-finding	QA-L07-016	F8 works only while the music has the keyboard, Shift+F8 everywhere; on a normal song F8 says 'No notes are left to check.'	fixed in 2.6.0
+old-finding	QA-L07-017	Quintuplet, Sextuplet or Septuplet on a triplet removes the triplet instead of making that tuplet	fixed in 2.6.0
+old-finding	QA-L07-018	- and + on a selection of mixed lengths give every note one length	fixed in 2.6.0
+old-finding	QA-L07-019	Window keys win inside lists and the files panel: F4 toggles Loop instead of opening a list, Ctrl+Shift+Delete in the files panel deletes the open song	fixed in 2.6.0
+old-finding	QA-L07-020	Some on/off lines of the menu bar show a tick and others never do	fixed in 2.6.0
+old-finding	QA-L07-021	The guide sends users to an 'Add' submenu that the right-click menu no longer has	fixed in 2.6.0
+old-finding	QA-L07-022	Key help gaps: the Checking chapter skips F9, Shift+F9, Ctrl+F9, Shift+F8 and the Check menu; Add a track sits under Edit; F6 is in no list	fixed in 2.6.0
+old-finding	QA-L07-023	Some key words are hard to read: 'the other way', 'as Delete does', 'Piano roll: switch ... the piano roll'	fixed in 2.6.0
+old-finding	QA-L07-024	Esc clears the selection in the piano roll but does nothing in the score	fixed in 2.6.0
+old-finding	QA-L07-025	With no song open, View > Fit width, Piano roll, Split view and Velocity lane stay on	fixed in 2.6.0
+old-finding	QA-L08-001	Shift+F6 (Close Gaps) and Ctrl+Shift+F6 (Slides) never run: the Editor uses every F6 to move between its parts	fixed in 2.6.0
+old-finding	QA-L08-002	Keyboard users cannot reach the fretboard pane, the percussion pane, the track strip or the check bar with F6	fixed in 2.6.0
+old-finding	QA-L08-003	The three play switches have two sets of names: More menu and Play menu say different things	fixed in 2.6.0
+old-finding	QA-L08-004	The file actions have different names in the File menu, the More menu and the files panel	fixed in 2.6.0
+old-finding	QA-L08-006	The same cursor moves have three or four names: Previous beat, Previous step, Beat before, Back one bar	fixed in 2.6.0
+old-finding	QA-L08-007	The speed drop-down has no label: it shows only '100 %', right above the zoom's '100 %'	fixed in 2.6.0
+old-finding	QA-L08-008	'Line +0 ms' in the toolbar is technical shorthand a guitarist does not understand	fixed in 2.6.0
+old-finding	QA-L08-009	Moving a track up or down while some tracks are hidden hides the wrong track	fixed in 2.6.0
+old-finding	QA-L08-010	The cursor can go into a hidden track, and typing then changes notes nobody can see	fixed in 2.6.0
+old-finding	QA-L08-011	Screen readers hear 'Show', 'Mute', 'Solo' and 'Track menu' for every track, without the track's name	fixed in 2.6.0
+old-finding	QA-L08-012	Opening or pinning a song rebuilds the files tree: the user loses their place, and closed groups open again	fixed in 2.6.0
+old-finding	QA-L08-013	Every letter typed in 'Find a song' re-opens song files on the window's thread	fixed in 2.6.0
+old-finding	QA-L08-014	Renaming the open song reloads it: the window freezes on a big song, the cursor goes back to bar 1 and Undo is empty	fixed in 2.6.0
+old-finding	QA-L08-015	The guide says Go to can jump to a page in the page view; it only takes bar numbers	fixed in 2.6.0
+old-finding	QA-L08-016	The menu bar titles show underlined letters when Alt is pressed, against the owner's no-underline rule	fixed in 2.6.0
+old-finding	QA-L08-017	Esc does not close the Go to box or the Tracks list	fixed in 2.6.0
+old-finding	QA-L08-018	Fretboard, Percussion and Details look like plain text, not buttons; the toolbar has four toggle styles	fixed in 2.6.0
+old-finding	QA-L08-019	View > Fit width stays clickable in the Line view and with no song, where it does nothing	fixed in 2.6.0
+old-finding	QA-L08-020	Hide empty staves switches itself off at every song open	fixed in 2.6.0
+old-finding	QA-L08-021	The overview strip tells screen readers how many milliseconds it took to draw	fixed in 2.6.0
+old-finding	QA-L08-022	The overview strip takes the keyboard with F6 but the arrow keys do nothing there	fixed in 2.6.0
+old-finding	QA-L08-023	Guide and tooltips miss or misdescribe small parts of the Editor screen	fixed in 2.6.0
+old-finding	QA-L08-024	The metronome volume can only be changed from a piano roll tool	fixed in 2.6.0
+old-finding	QA-L08-025	The Editor keeps playing after the user switches to Start or Audio, where no Stop is shown	fixed in 2.6.0
+old-finding	QA-L08-026	The check actions are named differently in the check bar, the Check menu and Details; one tooltip ends in 'Your choice'	fixed in 2.6.0
+old-finding	QA-L08-027	New song asks about the open song's unsaved changes only after the New song box is filled in	fixed in 2.6.0
+old-finding	QA-L08-028	A song with many tracks fills several rows of the track strip and squeezes the music	fixed in 2.6.0
+old-finding	QA-L08-029	The status line's hint is cut off or hidden on a narrow window	fixed in 2.6.0
+old-finding	QA-L08-030	Long instrument names are cut off in Details with no way to read them	fixed in 2.6.0
+old-finding	QA-L08-031	The More button's tooltip only repeats 'More', and Close is the one line of its menu with no tooltip	fixed in 2.6.0
+old-finding	QA-L08-032	Screen readers hear 'Crash drum', 'Hand clap drum', 'Ride drum' in the percussion pane	fixed in 2.6.0
+old-finding	QA-L09-001	Rotate Selection loses a pitch and doubles another when the selection mixes chords and single notes; Reverse Pitch Only gives a wrong order	fixed in 2.6.0
+old-finding	QA-L09-002	"Song key" with the default scale Major gives the parallel major in every song written in a minor key	fixed in 2.6.0
+old-finding	QA-L09-003	After the first setting change, the sentence under the settings describes the music already changed by the shown change	fixed in 2.6.0
+old-finding	QA-L09-004	Select Alternating and Select with Offset count notes, not beats, so "every second beat" picks every second note	fixed in 2.6.0
+old-finding	QA-L09-005	Notes added by Harmonize, Chord Builder and Remap Pitches (voice 2) play at the default loudness and without the beat's techniques	fixed in 2.6.0
+old-finding	QA-L09-006	Harmonize strikes the harmony note again on each tied part of a held note	fixed in 2.6.0
+old-finding	QA-L09-007	Chord Builder with "No label" leaves the old chord name above a rebuilt beat	fixed in 2.6.0
+old-finding	QA-L09-008	Remap Pitches opens with the example rule D>G: every D in the selection becomes a G unless the user notices	fixed in 2.6.0
+old-finding	QA-L09-009	Remap Pitches lists drum rows for a mixed selection but OK ignores them	fixed in 2.6.0
+old-finding	QA-L09-010	Rows that do nothing with the other settings stay on screen, with notes in brackets instead	fixed in 2.6.0
+old-finding	QA-L09-011	Select Alternating is Select with Offset with Every Nth and offset 0, and Odd means two things	fixed in 2.6.0
+old-finding	QA-L09-012	One choice, two names: Steps and Pick for Odd/Even; 16th and Sixteenth for one length	fixed in 2.6.0
+old-finding	QA-L09-013	The tool dialogs name every black key with a sharp (A#, D#), also in flat keys	fixed in 2.6.0
+old-finding	QA-L09-014	"Undo Move by 1 semitones" and "8 beats turn round by 1 place forward"	fixed in 2.6.0
+old-finding	QA-L09-015	Invert Selection silently selects nothing when the whole range is selected	fixed in 2.6.0
+old-finding	QA-L09-016	"First selected note" is the first in selection order and the top of a chord, not the first in time	fixed in 2.6.0
+old-finding	QA-L09-017	Chord Builder switches to another voicing without saying so	fixed in 2.6.0
+old-finding	QA-L09-018	Remap Pitches: a typed-rules heading above note pickers, and the saved names repeated in the sentence	fixed in 2.6.0
+old-finding	QA-L09-019	Chord Builder's Roman numeral counts from the relative major in a minor song	fixed in 2.6.0
+old-finding	QA-L09-020	The sentence says "0 notes match" where OK would explain the reason	fixed in 2.6.0
+old-finding	QA-L09-021	Note pickers are two drop-downs, but the error says "type a note name"	fixed in 2.6.0
+old-finding	QA-L09-022	Uneven tool names: some end in "Selection", and two different tools are both "Invert"	fixed in 2.6.0
+old-finding	QA-L09-023	"Saved the table ..." and "Loaded the table ..." are shown in the red error colour	fixed in 2.6.0
+old-finding	QA-L10-001	Randomize (length, starts, ends) and Quantize with note ends cut a tied note short	fixed in 2.6.0
+old-finding	QA-L10-002	Bend and Vibrato on a tied note stops at the tie and the pitch hangs bent	fixed in 2.6.0
+old-finding	QA-L10-003	After a strum with a String order, 'No brush' is refused and a new brush strums twice	fixed in 2.6.0
+old-finding	QA-L10-004	Apply Swing adds to the swing already there instead of setting it	fixed in 2.6.0
+old-finding	QA-L10-005	'Bend range (semitones)' changes nothing in the sound; it only blocks deeper depths	fixed in 2.6.0
+old-finding	QA-L10-006	Two swing scales: 0 = straight in Chord to Arpeggio, 50 = straight in Apply Swing	fixed in 2.6.0
+old-finding	QA-L10-007	Humanize and Randomize do the same thing with different units and wording	fixed in 2.6.0
+old-finding	QA-L10-008	Ticks and cents are shown without saying how big they are	fixed in 2.6.0
+old-finding	QA-L10-009	'Move written notes off the grid' reads as the opposite of what it does	fixed in 2.6.0
+old-finding	QA-L10-010	Strum rhythm: '-' is called a rest but the strum before rings on	fixed in 2.6.0
+old-finding	QA-L10-011	Convert to Tremolo skips long notes (a whole note at sixteenths), but the guide says only short ones	fixed in 2.6.0
+old-finding	QA-L10-012	The two longest Chord to Strum labels are cut off in the 400-pixel dialog	fixed in 2.6.0
+old-finding	QA-L10-013	Guide names a 'Humanize' menu group and choice names that the app does not show	fixed in 2.6.0
+old-finding	QA-L10-014	Change Velocity: one Amount range for points and percent	fixed in 2.6.0
+old-finding	QA-L10-015	Accented arpeggio accents every chord-size step, not the start of each pattern round	fixed in 2.6.0
+old-finding	QA-L10-016	Chord to Strum: Speed shows when it does nothing, and the preview reads oddly	fixed in 2.6.0
+old-finding	QA-L10-017	Preview sentences with machine-made grammar and needless asides	fixed in 2.6.0
+old-finding	QA-L10-018	Velocity, bend and timing tools say 'The selection has no note to move.'	fixed in 2.6.0
+old-finding	QA-L10-019	Undo tooltips name these tools differently and in mixed capitals	fixed in 2.6.0
+old-finding	QA-L10-020	Menu group 'Pitch Bend' is in Title Case among sentence-case groups	fixed in 2.6.0
+old-finding	QA-L10-021	Same kind of row written three ways across these dialogs	fixed in 2.6.0
+old-finding	QA-L10-022	Chord to Arpeggio always shows the Seed row, though only Random uses it	fixed in 2.6.0
+old-finding	QA-L11-001	Pattern Library remembers Delete or Save as its action, so a plain OK later deletes or overwrites a saved pattern without asking	fixed in 2.6.0
+old-finding	QA-L11-002	Saving, renaming, moving or deleting a library pattern shows no sign that it worked	fixed in 2.6.0
+old-finding	QA-L11-003	Polymeter and Polyrhythm save their settings a different way from the other generators, and the guide says they work like the others	fixed in 2.6.0
+old-finding	QA-L11-004	Pitch Range shows "Show the change in the music", but the box never shows anything	fixed in 2.6.0
+old-finding	QA-L11-005	Pitch Range opens with the last range typed for any track, not the range this track has now	fixed in 2.6.0
+old-finding	QA-L11-006	Keyswitch needs selected notes, though the guide says the Instrument tools need only an open song	fixed in 2.6.0
+old-finding	QA-L11-007	Euclidean Pattern does not restart at each bar, so with its own defaults it drifts in 3/4, 6/8 and 12/8 and does the same as Polymeter	fixed in 2.6.0
+old-finding	QA-L11-008	Polyrhythm refuses "Line A only" because of line B's settings	fixed in 2.6.0
+old-finding	QA-L11-009	"New track" from a 7-string, 5-string bass or drop-tuned track drops the low notes the generator chose	fixed in 2.6.0
+old-finding	QA-L11-010	Chord progression refuses one chord per bar in 5/4 or 7/4, and "Each beat" writes quarter notes in 6/8	fixed in 2.6.0
+old-finding	QA-L11-011	Close Gaps moves each selected voice and track by its own rests, so tracks fall out of time with each other	fixed in 2.6.0
+old-finding	QA-L11-012	"Copy to track" in the same submenu does what New Track does, under another name	fixed in 2.6.0
+old-finding	QA-L11-013	The generator dialogs name the same setting two or three ways	fixed in 2.6.0
+old-finding	QA-L11-014	"Ticks" in labels and messages a guitarist does not know	fixed in 2.6.0
+old-finding	QA-L11-015	Messages tell the user to type into rows that are drop-downs and tick boxes	fixed in 2.6.0
+old-finding	QA-L11-016	Long setting names are cut off at the dialog's right edge	fixed in 2.6.0
+old-finding	QA-L11-017	Setting names carry programmer notes in brackets	fixed in 2.6.0
+old-finding	QA-L11-018	"Saved the pattern ..." and "Loaded ..." show in red, like an error	fixed in 2.6.0
+old-finding	QA-L11-019	Polymeter shows Seed with Roll and the hit pitch even when they do nothing	fixed in 2.6.0
+old-finding	QA-L11-020	Half-sentence and one-word setting names	fixed in 2.6.0
+old-finding	QA-L11-022	Small wording slips in the tool sentences	fixed in 2.6.0
+old-finding	QA-L11-023	Previews and root lists spell flat keys with sharps	fixed in 2.6.0
+old-finding	QA-L11-024	Find a tool says "Select some music first." when no song is open	fixed in 2.6.0
+old-finding	QA-L11-025	Save over an existing saved name replaces it without asking, while Delete asks	fixed in 2.6.0
+old-finding	QA-L11-026	Guide group sections do not match the menu groups	fixed in 2.6.0
+old-finding	QA-L12-001	Holding Ctrl does not place a note off the scale with Scale Lock on	fixed in 2.6.0
+old-finding	QA-L12-002	The Pencil draws notes of the score's note length, not the grid step the guide and help promise	fixed in 2.6.0
+old-finding	QA-L12-003	The guide promises a grid step that follows the zoom; the grid list has no such choice	fixed in 2.6.0
+old-finding	QA-L12-004	Computer keyboard as a piano: a second key cuts the first note off, so held keys never sound as a chord	fixed in 2.6.0
+old-finding	QA-L12-005	A scale saved, renamed or deleted in My scales does not change the roll's Scale list until the app restarts	fixed in 2.6.0
+old-finding	QA-L12-006	The roll keeps one scale, Scale Lock and Fold for every song, so the next song opens in the previous song's key	fixed in 2.6.0
+old-finding	QA-L12-007	The computer keyboard features have three names each, and the guide sends people to a menu line that does not exist	fixed in 2.6.0
+old-finding	QA-L12-008	The key and scale controls are named differently on the tool bar, in the menu, in Tools and in the guide	fixed in 2.6.0
+old-finding	QA-L12-009	The roll's help list leaves out the Ctrl keys and several mouse moves, and its own search hint 'copy' does not find Ctrl+C	fixed in 2.6.0
+old-finding	QA-L12-010	'Copy lane values' also pastes, but only after choosing 'Paste' in its window	fixed in 2.6.0
+old-finding	QA-L12-011	Clicking a key, and the keyboard piano, are silent when 'Hear notes as I enter them' is off, with no hint	fixed in 2.6.0
+old-finding	QA-L12-012	On a drum track some tools are greyed out and others stay live but do nothing	fixed in 2.6.0
+old-finding	QA-L12-013	The roll's tool bar reflows when the tool changes, so the Scale box and Velocity lane jump between the two rows	fixed in 2.6.0
+old-finding	QA-L12-014	Zoomed out on a drum track, the hits merge into one black band	fixed in 2.6.0
+old-finding	QA-L12-015	Z fits the selected notes when there are any, but its key text and the guide say all the notes of the track	fixed in 2.6.0
+old-finding	QA-L12-017	Grammar slips in roll tool sentences: '1 note become', 'a Augmented chord', 'Added 1 notes'	fixed in 2.6.0
+old-finding	QA-L12-018	Screen readers hear the same name on every row's buttons in the track list and the off-scale list	fixed in 2.6.0
+old-finding	QA-L12-019	Roll tooltips end without a full stop, while most of the app's tooltips (and My scales) end with one	fixed in 2.6.0
+old-finding	QA-L12-020	Remove duplicate notes works on the whole track with nothing selected; the guide says the note tools refuse	fixed in 2.6.0
+old-finding	QA-L12-021	The record timing offset does not say which way to turn it when takes land late	fixed in 2.6.0
+old-finding	QA-L12-022	My scales can only be opened from the Fretboard pane, and Enter in its name box does not save	fixed in 2.6.0
+old-finding	QA-L12-023	The status line hint says 'zoom pitch' where the help and guide say 'zoom the rows', and it is cut off when a notice comes first	fixed in 2.6.0
+old-finding	QA-L12-024	The octave-up key is listed as '+' but is the Equals key	fixed in 2.6.0
+old-finding	QA-L12-025	The tempo button's tooltip ends with an unclear half sentence	fixed in 2.6.0
+old-finding	QA-L12-026	'Likeliest keys of the selected bars' means the ruler's time selection, not the selected notes	fixed in 2.6.0
+old-finding	QA-L12-027	With the Cut tool, Ctrl and a drag does not draw a selection box, though help and guide say 'with any tool'	fixed in 2.6.0
+old-finding	QA-L12-028	With 'Song key' lit, Fold uses the first bar's key for the whole song	fixed in 2.6.0
+old-finding	QA-L13-001	Tie to next with two or more notes selected ties every note of the next chord and silently changes the pitch of notes that were not selected	fixed in 2.6.0
+old-finding	QA-L13-002	Set length with a triplet length, and Chop notes into 3 parts, never write triplets	fixed in 2.6.0
+old-finding	QA-L13-003	Hammer-on/pull-off tells the user to 'write the note to slide to' or 'choose a slide in or out'	fixed in 2.6.0
+old-finding	QA-L13-004	Selecting both notes of a hammer-on marks the second note too, linking it to whatever comes next on that string	fixed in 2.6.0
+old-finding	QA-L13-005	Groove and swing puts the 'accent on the beat' on the wrong notes in 6/8, 9/8 and 12/8	fixed in 2.6.0
+old-finding	QA-L13-006	Legato stretches the last selected note across long rests, up to the end of the song	fixed in 2.6.0
+old-finding	QA-L13-007	Duplicate after (Ctrl+D) puts the copy of a one-bar riff that ends in a rest in the middle of the next bar	fixed in 2.6.0
+old-finding	QA-L13-008	The guitar techniques are split between the note menu's Guitar submenu and a long flat list	fixed in 2.6.0
+old-finding	QA-L13-009	The Tools menu has two sets of near-twin rhythm tools with different names, groups and rules	fixed in 2.6.0
+old-finding	QA-L13-010	One arpeggio tool has four names, and the note menu shows two of them	fixed in 2.6.0
+old-finding	QA-L13-011	The key list shows dozens of 'No key' rows without the tool's name	fixed in 2.6.0
+old-finding	QA-L13-012	With one note selected, the dialog previews say '1 note are cut', '1 note get', '1 note move'	fixed in 2.6.0
+old-finding	QA-L13-013	The same refusal is worded in several ways across the roll's tools	fixed in 2.6.0
+old-finding	QA-L13-015	Field labels of Tremolo picking, Trill and Stretch to tempo are uneven	fixed in 2.6.0
+old-finding	QA-L13-016	Exact timing nudge uses 'ticks' and Change string up uses 'up' without saying what they mean	fixed in 2.6.0
+old-finding	QA-L13-017	Exact timing nudge to a place measures from a grace or tuplet note it then leaves behind	fixed in 2.6.0
+old-finding	QA-L13-018	Untie says 'Select a note first.' when the selected note is the second half of a tie	fixed in 2.6.0
+old-finding	QA-L14-001	Adding vibrato to a bent note throws the bend away	fixed in 2.6.0
+old-finding	QA-L14-002	Export selection MIDI with 'All tracks' leaves out the other tracks' notes after the last selected note starts	fixed in 2.6.0
+old-finding	QA-L14-003	Hear stamp chord is silent while the song plays or when 'Hear entered notes' is off, and says nothing	fixed in 2.6.0
+old-finding	QA-L14-004	Keyboard piano makes no sound while the song plays, and switching it on does not say it needs 'Hear entered notes'	fixed in 2.6.0
+old-finding	QA-L14-005	Computer keyboard velocity goes back to 100 at every start while its window still shows the number you chose	fixed in 2.6.0
+old-finding	QA-L14-006	Stop all sound does not let go of the MIDI keyboard's notes, and sends nothing when no song or preview is playing	fixed in 2.6.0
+old-finding	QA-L14-007	Tap tempo in the menus and Find a tool cannot be tapped in rhythm	fixed in 2.6.0
+old-finding	QA-L14-008	With the score shown, the roll's tools are offered but refuse with 'The piano roll shows no track.'	fixed in 2.6.0
+old-finding	QA-L14-009	Open in roll is greyed out when no song is open	fixed in 2.6.0
+old-finding	QA-L14-010	The roll chapter of the guide sends users to Tools submenus that do not exist, and to a Fill drum row line the right-click menu does not have	fixed in 2.6.0
+old-finding	QA-L14-011	On a drum hit the right-click menu offers every pitch-curve tool, though the guide says they are greyed out there	fixed in 2.6.0
+old-finding	QA-L14-012	The roll's tools have one name in the Tools menu and another in the roll's menus and tool bar	fixed in 2.6.0
+old-finding	QA-L14-013	Bend preset makes you type a preset's name by hand	fixed in 2.6.0
+old-finding	QA-L14-014	Move to track asks for a track number, starts at track 1, and its sentence promises a move into the same track	fixed in 2.6.0
+old-finding	QA-L14-015	Zoomed out on a drum track, the hits melt into a solid black band	fixed in 2.6.0
+old-finding	QA-L14-016	Every Ramp note, and every Tension curve that slides down, is dropped by a Guitar Pro save, while the Pitch curves section says a .gp save keeps curves	fixed in 2.6.0
+old-finding	QA-L14-017	The side bar's Velocity and Length buttons open a window, though the guide says each button runs at once with the last settings	fixed in 2.6.0
+old-finding	QA-L14-018	A refusal because of the bend limit does not say where to change it, and Ramp note with a down limit of 0 makes an empty undo step	fixed in 2.6.0
+old-finding	QA-L14-019	Vibrato settings and L ignore the track's bend limit, while pulling the vibrato line keeps inside it	fixed in 2.6.0
+old-finding	QA-L14-020	Colour notes by and Lane shows open with the last choice made in their window, not the one in force	fixed in 2.6.0
+old-finding	QA-L14-021	Small wording slips in this lane's windows	fixed in 2.6.0
+old-finding	QA-L14-022	Drum row names are cut to words like 'Closed.'	fixed in 2.6.0
+old-finding	QA-L14-023	Tapping a slow tempo (under 50 bpm) sets the tempo after every second tap	fixed in 2.6.0
+old-finding	QA-L14-025	A hand-edited settings file with an empty bend-limit list or a blank track name breaks Ramp note and Tension curve	fixed in 2.6.0
+old-finding	QA-L15-001	Without a songs folder, a song made from audio is saved in a random folder, not in Your songs \ From audio	fixed in 2.6.0
+old-finding	QA-L15-002	The result screen counts different notes to check than the Editor then shows (33 on screen 10, 32 in the check bar)	fixed in 2.6.0
+old-finding	QA-L15-003	Notes that do not fit the instrument are dropped from the song without a word	fixed in 2.6.0
+old-finding	QA-L15-004	Screen 10 says the song is "Saved" before it is, and Start over then throws the result away without asking	fixed in 2.6.0
+old-finding	QA-L15-005	For drums the result screen claims "both checks agree" and the choose screen promises a check, but drums get one check and nothing to check	fixed in 2.6.0
+old-finding	QA-L15-006	An unexpected error after the job leaves the Audio area stuck on the working screen; Stop does nothing	fixed in 2.6.0
+old-finding	QA-L15-007	The key card names keys two ways: "G/Em" in the text, "G" + "Major" in the boxes beside it	fixed in 2.6.0
+old-finding	QA-L15-008	An add-on unzipped one folder too deep is reported as "not installed" with no hint	fixed in 2.6.0
+old-finding	QA-L15-009	"Back" on the choose screen does not go back anywhere: it removes the chosen file	fixed in 2.6.0
+old-finding	QA-L15-010	A damaged, too old or too new add-on still gets the title "Audio input needs the free Audio Add-on" and the first-install text	fixed in 2.6.0
+old-finding	QA-L15-011	The song is built, saved to Guitar Pro in memory and read back on the window's thread after the job and on every Half/Double press	fixed in 2.6.0
+old-finding	QA-L15-012	The tempo on screen 10 (99 bpm) is not the tempo the song gets (100)	fixed in 2.6.0
+old-finding	QA-L15-013	The two choice cards show no change on mouse-over and only the system's thin dotted focus box	fixed in 2.6.0
+old-finding	QA-L15-014	"Save the song in" looks like a folder box you can click, but it is fixed text	fixed in 2.6.0
+old-finding	QA-L15-015	The guide names a "Choose a sound file" button that shows as "Choose" / "Change", and never mentions Back	fixed in 2.6.0
+old-finding	QA-L15-016	Names drift inside the Audio area: Audio / Audio input / Bring in audio, Voice / Vocals, editor / Editor	fixed in 2.6.0
+old-finding	QA-L15-017	In the Demo, screen 08 mentions the run limit but not that checked notes cannot be saved	fixed in 2.6.0
+old-finding	QA-L16-001	The Shortcuts window cannot find a score tool by its own name	fixed in 2.6.0
+old-finding	QA-L16-002	The Shortcuts window does not say which keys work only in the Editor or only in the piano roll	fixed in 2.6.0
+old-finding	QA-L16-003	Two in-app key lists that overlap, search differently and open differently	fixed in 2.6.0
+old-finding	QA-L16-004	Pressing Enter after typing a search closes the Shortcuts window	fixed in 2.6.0
+old-finding	QA-L16-005	The key lists write 'Escape' where every other text says 'Esc'	fixed in 2.6.0
+old-finding	QA-L16-006	The guide's contents list has no entries inside the Editor and Piano roll chapters	fixed in 2.6.0
+old-finding	QA-L16-007	The guide's title shows below the version line and the contents box	fixed in 2.6.0
+old-finding	QA-L16-008	The guide never names the main window's keys Ctrl+, and Ctrl+/, and its key list covers only the Editor	fixed in 2.6.0
+old-finding	QA-L16-009	The guide promises every new file is checked, but 'Verify files' can turn that off and the guide never names it	fixed in 2.6.0
+old-finding	QA-L16-010	The Quick start page is out of date in several places	fixed in 2.6.0
+old-finding	QA-L16-011	The guide talks about a command line option buyers do not have	fixed in 2.6.0
+old-finding	QA-L16-012	F1 on the All settings page opens the top of the guide, not the Settings reference	fixed in 2.6.0
+old-finding	QA-L16-013	About, the header, the guide and the Quick start each describe the program differently, and three leave out the Editor, piano roll and audio	fixed in 2.6.0
+old-finding	QA-L16-014	The Help button's tooltip names F1, though F1 opens the guide and not this menu, and lists the menu only in part	fixed in 2.6.0
+old-finding	QA-L16-015	The Editor is called 'the editor' in about a dozen help texts	fixed in 2.6.0
+old-finding	QA-L16-016	Teaching tips say 'New:' to first-time buyers and use the word 'Runs'	fixed in 2.6.0
+old-finding	QA-L16-017	The problem logs button has two names	fixed in 2.6.0
+old-finding	QA-L16-018	The guide splits one topic over two sections in several places, and some headings mislead	fixed in 2.6.0
+old-finding	QA-L16-019	'Ctrl+/' is the wrong name for the shortcuts key on many non-US keyboards	fixed in 2.6.0
+old-finding	QA-X17-001	Tool names follow no single capitalisation rule; everything else in the app is sentence case	fixed in 2.6.0
+old-finding	QA-X17-002	Lines that open a window end in '…' in some places and '...' in others, and two lanes proposed opposite fixes	fixed in 2.6.0
+old-finding	QA-X17-003	Tool dialogs use their shown words as the saved values, so every wording fix quietly resets the user's last settings	fixed in 2.6.0
+old-finding	QA-X17-004	Program words a guitarist does not know appear across the Editor: ticks, raw MIDI ranges, 'alphaTab', MIDI channels	fixed in 2.6.0
+old-finding	QA-X17-005	About 25 error messages pass on Windows' own error text and say nothing about what to do	fixed in 2.6.0
+old-finding	QA-X17-006	The files a run makes are called 'parts' in the results and 'practice loops' in the presets, and 'loop' means a playback repeat everywhere else	fixed in 2.6.0
+old-finding	QA-X17-007	'Instrument' means three different things, and the same grouping is called 'instrument' and 'family'	fixed in 2.6.0
+old-finding	QA-X17-008	'Roll' names the piano roll, a drum roll and the dice button of the tool dialogs	fixed in 2.6.0
+old-finding	QA-X17-009	The button says 'Process' but the texts call the same thing a 'run', a word the app also uses for tools and notes	fixed in 2.6.0
+old-finding	QA-X17-010	Note values are written three ways, even inside one list: 1/16, 16th and Sixteenth	fixed in 2.6.0
+old-finding	QA-X17-011	Keys are written four ways across the app: 'Eb/Cm', 'C Major', 'C major' and 'G' plus 'Major'	fixed in 2.6.0
+old-finding	QA-X17-012	British and American spelling are mixed: colour, practise, recognise next to catalog and license	fixed in 2.6.0
+old-finding	QA-X17-013	The app's voice changes: 'Please' in 7 of over 200 instructions, and 'I' means the app, the developer or the user	fixed in 2.6.0
+old-finding	QA-X17-014	Singular and plural are handled in about 140 separate places, and the gaps show as '1 notes' and '1 note are'	fixed in 2.6.0
+old-finding	QA-X17-015	Almost a third of the tool dialog rows carry an explanation in brackets, and direction is written as 'negative' or 'minus'	fixed in 2.6.0
+old-finding	QA-X17-016	Units are written two ways: 'percent' and '%' (with and without a space), 'BPM' and 'bpm'	fixed in 2.6.0
+old-finding	QA-X17-017	Track and filter names with an underscore lose it and get an underlined letter in five lists	fixed in 2.6.0
+old-finding	QA-X18-001	Play from the cursor, Play selection and a loop can leave out their own first note	fixed in 2.6.0
+old-finding	QA-X18-002	At the end of Play selection the first note after the selection is struck and cut at once	fixed in 2.6.0
+old-finding	QA-X18-003	The Editor's count-in clicks are lined up with the cursor, not with the song's beats	fixed in 2.6.0
+old-finding	QA-X18-004	The first sound of a session opens Windows' synth on the window's thread	fixed in 2.6.0
+old-finding	QA-X18-005	Every heard note rewrites the whole sound log file on the window's thread	fixed in 2.6.0
+old-finding	QA-X18-006	Two Play paths still build the whole song's sound on the window's thread	fixed in 2.6.0
+old-finding	QA-X18-007	A part playing from the results keeps playing in the Editor and Audio areas, where its Stop is not shown	fixed in 2.6.0
+old-finding	QA-X18-008	The Editor keeps drawing the play line, panels and whole pages while the window is minimised	fixed in 2.6.0
+old-finding	QA-X18-009	When the sound output fails while playing, the song goes on silently, then comes back with the wrong instruments	fixed in 2.6.0
+old-finding	QA-X18-010	Click loudness differs between the results and the Editor and follows the song's drum track	fixed in 2.6.0
+old-finding	QA-X19-001	Every Editor message, good news included, shows in a red error box that can cover the roll's tool bar	fixed in 2.6.0
+old-finding	QA-X19-002	Playing a song works and looks different in the Start area and in the Editor	fixed in 2.6.0
+old-finding	QA-X19-003	The Tools menu mixes the score tools and the roll tools, with many twins under different names	fixed in 2.6.0
+old-finding	QA-X19-004	The same mouse keys mean different things in the score and in the piano roll	fixed in 2.6.0
+old-finding	QA-X19-005	The Editor screen shows the same controls two or three times, each built differently	fixed in 2.6.0
+old-finding	QA-X19-006	Deleting or replacing saved things asks in some places and not in others	fixed in 2.6.0
+old-finding	QA-X19-007	Small windows come in four different shapes	fixed in 2.6.0
+old-finding	QA-X19-008	The empty Editor is a blank page with one small line, unlike the empty Start and Audio screens	fixed in 2.6.0
+old-finding	QA-X19-009	The piano roll's tool icons are hand-drawn in a style of their own, with 9-px key letters	fixed in 2.6.0
+old-finding	QA-X19-010	Menus come in three looks, and the two More buttons look different	fixed in 2.6.0
+old-finding	QA-X19-011	The same small parts are built several times with different looks	fixed in 2.6.0
+old-finding	QA-X19-012	Numbers are entered in five different ways	fixed in 2.6.0
+old-finding	QA-X19-013	Keys are shown in four looks, and there are two separate key lists	fixed in 2.6.0
+open-task	SS-3-BENCH-2	Accuracy check: baseline gate, library fingerprint, quick run, docs	todo
+open-task	SS-3-BENCH	Accuracy check: project, label reader, table	todo
+open-task	SS-3-I-CUTS	Accuracy: improve Cut snapping and beat cuts	todo
+open-task	SS-3-I-FACTS	Accuracy: improve Library facts	todo
+open-task	SS-3-I-FAMILIES	Accuracy: improve Instrument families	todo
+open-task	SS-3-I-FILES	Accuracy: improve File type and damage checks	todo
+open-task	SS-3-I-FRETTING	Accuracy: improve Fretting	todo
+open-task	SS-3-I-KEY-2	Accuracy: show a key change in the catalog key text	todo
+open-task	SS-3-I-KEY	Accuracy: improve Key	todo
+open-task	SS-3-I-MIDI-2	Accuracy: improve MIDI import (voices and tuning)	todo
+open-task	SS-3-I-MIDI	Accuracy: improve MIDI import (rhythm and tests)	todo
+open-task	SS-3-I-PATTERNS	Accuracy: improve Patterns and duplicates	todo
+open-task	SS-3-I-SECTIONS-2	Accuracy: improve section boundaries (cues, weights, names, reasons)	todo
+open-task	SS-3-I-SECTIONS	Accuracy: improve section boundaries (new cues)	todo
+open-task	SS-3-I-TUNINGS	Accuracy: improve Tunings	todo
+open-task	SS-3-M-CUTS	Accuracy: label and measure Cut snapping and beat cuts	todo
+open-task	SS-3-M-FACTS	Accuracy: label and measure Library facts	todo
+open-task	SS-3-M-FAMILIES	Accuracy: label and measure Instrument families	todo
+open-task	SS-3-M-FILES-2	Accuracy: generate damaged files and time loading	todo
+open-task	SS-3-M-FILES	Accuracy: label and measure File type and damage checks	todo
+open-task	SS-3-M-FRETTING	Accuracy: label and measure Fretting	todo
+open-task	SS-3-M-KEY	Accuracy: label and measure Key	todo
+open-task	SS-3-M-MIDI-2	Accuracy: label and measure MIDI import (voices, tuning, tempo)	todo
+open-task	SS-3-M-MIDI	Accuracy: label and measure MIDI import (rhythm)	todo
+open-task	SS-3-M-PATTERNS	Accuracy: label and measure Patterns and duplicates	todo
+open-task	SS-3-M-SECTIONS	Accuracy: label and measure Section boundaries and naming	todo
+open-task	SS-3-M-TUNINGS	Accuracy: label and measure Tunings	todo
+open-task	SS-3-PROVE-2	Accuracy: docs, compatibility checks, review and full suite	todo
+open-task	SS-3-PROVE	Accuracy: before/after table, preset run and pitch checks	todo
+open-task	SS-3	Detection-accuracy pass: measure, improve, prove no regressions	todo
+open-task	SS-ED2-BEND-GRACE	Grace-note bend	blocked_owner
+open-task	SS-ED2-DRUM-STICKING	Sticking R and L	blocked_owner
+open-task	SS-MED210-OLD	Owner deletes the old videos on YouTube, Instagram, TikTok	blocked_owner
+open-task	SS-MED210-RENDER	2.10 videos: render and check	todo
+open-task	SS-MED210-SCENES	2.10 videos: capture every scene	todo
+open-task	SS-MED210-UPLOAD	2.10 videos: upload to YouTube, Instagram, TikTok and link the trailer on itch.io	todo
+open-task	SS-NET12	Move from .NET 10 to .NET 12 LTS (Nov 2027 - Nov 2028)	blocked
+open-task	SS-PERF-BATCH-GUARD	Batch: throughput guard and identical-output check	todo
+open-task	SS-PERF-BATCH-LOWRAM	Batch: free-RAM scheduling for low-memory PCs	todo
+open-task	SS-PERF-BATCH-MEASURE	Batch: measure the memory and speed split	todo
+open-task	SS-PERF-BATCH-RELEASE	Batch: finished songs are released before the next is read	todo
+open-task	SS-PERF-BATCH	Perf: batch run, PDF sheets, catalog, watch folder, audio add-on	todo
+open-task	SS-PERF-DOCS	Docs of the item	todo
+open-task	SS-PERF-FINAL-TABLE	Final before, accepted and after table	todo
+open-task	SS-PERF-FREEZE	Perf: window freezes	todo
+open-task	SS-PERF-FRZ-COLLECT	Freeze: the compacting collection after a big open	todo
+open-task	SS-PERF-FRZ-DRAW	Freeze: first draw of a big song	todo
+open-task	SS-PERF-FRZ-GUARD	Freeze: guard tests at the figure of the outcome	todo
+open-task	SS-PERF-FRZ-OPEN	Freeze: reads off the window thread and the cover rules	todo
+open-task	SS-PERF-FRZ-PAGE	Freeze: build the first Editor page on idle	todo
+open-task	SS-PERF-FRZ-PLAYOPEN	Freeze: no glitch while a song opens during play	todo
+open-task	SS-PERF-FRZ-SAVE	Freeze: save and backup of a big song	todo
+open-task	SS-PERF-MEM-CLOSE	Memory: free renderers when a song closes	todo
+open-task	SS-PERF-MEM-EDITOR	Memory: where the Editor's 456 MB goes	todo
+open-task	SS-PERF-MEM-GUARD	Memory: guard tests at the figure of the outcome	todo
+open-task	SS-PERF-MEM-LIBRARY	Memory: the Library window and scan	todo
+open-task	SS-PERF-MEM-ROLL	Memory: bound the piano roll bitmaps	todo
+open-task	SS-PERF-MEM-TAKE	Memory: recording test and take cap	todo
+open-task	SS-PERF-MEM-UNDO	Memory: undo history limit by memory	todo
+open-task	SS-PERF-MEMORY	Perf: memory budgets and no leaks	todo
+open-task	SS-PERF-OPEN-GUARD	Open-time budget and its guard test	todo
+open-task	SS-PERF-RDR-BARS	Reader step 8: master bars, bars, voices, repeats, tempo, key and sections	todo
+open-task	SS-PERF-RDR-BUDGETS	Reader step 18: new budget tests	todo
+open-task	SS-PERF-RDR-CHECK	Reader step 0: paper checks (newer alphaTab, licence, add-on use, id counters)	todo
+open-task	SS-PERF-RDR-COMPARE	Reader step 5: the Score comparison command, working with alphaTab alone	todo
+open-task	SS-PERF-RDR-CORPUS	Reader step 2: extend the corpus and fix the library sample	todo
+open-task	SS-PERF-RDR-DECIDE	Reader step 21: switch on, or accept today's levels	todo
+open-task	SS-PERF-RDR-DRUMS	Reader step 12: drum tracks and kit tables	todo
+open-task	SS-PERF-RDR-EFFECTS	Reader step 11: bends, effects, grace notes, trills, lyrics and chords	todo
+open-task	SS-PERF-RDR-FINISH	Reader step 13: ids, finishing steps, import lock and parallel reads	todo
+open-task	SS-PERF-RDR-KIT	Reader step 1: the measuring kit (repeats, cold and warm, timing marks, perf.log limits)	todo
+open-task	SS-PERF-RDR-LIMITS	Reader step 15: time limit, memory retry and warm-up	todo
+open-task	SS-PERF-RDR-NOTES	Reader step 9: beats, rhythms, notes, ties, tuplets and dynamics	todo
+open-task	SS-PERF-RDR-PREFILTER	Reader step 4: try the XML pre-filter once	todo
+open-task	SS-PERF-RDR-REVIEW	Reader step 20: the Opus review	todo
+open-task	SS-PERF-RDR-ROUND1	Reader step 10: first comparison round to find the big gaps	todo
+open-task	SS-PERF-RDR-ROUND2	Reader step 19: the full library comparison and one fix round	todo
+open-task	SS-PERF-RDR-SAFETY	Reader step 16: damaged and fuzzed files	todo
+open-task	SS-PERF-RDR-SOAK	Soak with the reader as set	todo
+open-task	SS-PERF-RDR-SWITCH	Reader step 14: the switch, the fallback and the log lines	todo
+open-task	SS-PERF-RDR-TABLES	Reader step 6: GpifReader skeleton, lookup tables and safe XML reading	todo
+open-task	SS-PERF-RDR-TESTS	Reader step 17: the test set and coverage	todo
+open-task	SS-PERF-RDR-TRACE	Reader step 3: where time and memory go inside one open	todo
+open-task	SS-PERF-RDR-TRACKS	Reader step 7: tracks, staves, tuning, capo, sounds and names	todo
+open-task	SS-PERF-REAL	Real-device notes: synth and MIDI keyboard	todo
+open-task	SS-PERF-RECHECK	Recheck the other budgets after the reader	todo
+open-task	SS-PERF-REL-BUILD	Release step: build and check Full and Demo	todo
+open-task	SS-PERF-REL-CHANGELOG	Release step: changelog line	todo
+open-task	SS-PERF-REL-PUSH	Release step: butler push and git push	todo
+open-task	SS-PERF-REL-WALK	Release step: live look on the hidden desktop	todo
+open-task	SS-PERF-SIMPLIFY-2	Second app-wide /simplify over the changed folders	todo
+open-task	SS-PERF	Perfect ScoreShaper's performance: the own streaming reader and the final table	todo
+open-task	SS-REL-260-DEVLOG	Post the short devlog	blocked_owner
+open-task	SS-REL-260-STORE-PASTE	Paste the description on the itch.io page	blocked_owner
+open-task	SS-UPKEEP-MONTHLY	Monthly: merge green Dependabot PRs (recurring, local check)	todo
+open-task	SS-UPKEEP-YEARLY	Yearly check (about 30 minutes, recurring, local)	todo
+done-note	SS-1-CODES	Owner: start the 14-day launch discount (itch.io 25% sale)	Dropped by the Owner 2026-12-11.
+done-note	SS-1-LISTINGS	Owner: submit free directory listings	Dropped by the Owner 2026-12-11.
+done-note	SS-1-POSTS	Owner: post in guitar and MIDI communities	Dropped by the Owner 2026-12-11.
+done-note	SS-1-TEACHERS	Owner: write to the creators and teachers in CREATORS.md	Dropped by the Owner 2026-12-11.
+done-note	SS-1A	Owner: test an itch.io download key (old TASKS 1a)	Dropped by the Owner 2026-12-11.
+done-note	SS-1C	Owner: check that itch.io lists the ScoreShaper page (old TASKS 1c)	2026-12-11: itch.io search 'scoreshaper' lists the page first (owner screenshot, USD 10.99, Tools, Windows), so it is indexed and not waiting for review. Not on the first results page for 'guitar pro', 'guitar tab' or 'midi' (agent check); that is reach, covered by the launch tasks.
+done-note	SS-1D	Owner: ask a Greek accountant about registering a business activity (old TASKS 1d)	Dropped by the Owner 2026-12-11.
+done-note	SS-9-DECISION	Owner + agent: apply the 4-week decision table	Dropped by the Owner 2026-12-11.
+done-note	SS-9-MEASURE	Owner: measure the itch.io page every Monday (recurring)	Dropped by the Owner 2026-12-11.
+done-note	SS-AU-READ	Audio add-on project, its contract in Core, and reading WAV, MP3, FLAC and M4A	App ae44170 + 88ca77c. Add-on project GuitarProWizard.AudioAddon (net10.0-windows, own lock file, not referenced by App; make-release.ps1 keeps only ScoreShaper.exe so it cannot enter the main zip); Core/Audio/AudioContract.cs (+ContractVersion); AudioFile.Read via MediaFoundationReader, mono, 22,050 Hz, ReadSeconds from the header. Package NAudio.Wasapi 3.3.0 + NAudio.Core 3.3.0 (MIT, 0.81 MB), a
+done-note	SS-AU-RUNRULE	Unsure marks stored in the song file, and no unchecked song in a run	AudioCheckFile: 'ScoreShaper/audio-check.json' zip entry inside the .gp (safe write; AddTo replaces it), ScoreReader ignores it; SkipKinds.NeedsChecking ('needs checking: 12 notes'), checked in SongProcessor.LoadSong before reading the score; missing entry = normal input, damaged entry = skipped. AudioSongBuilder leaves out notes with no place ('3 notes outside the guitar's range were left out.').
+done-note	SS-AU2-GO	Record the owner go and make the first task check it	Owner 2026-12-20 03:40 accepted the training-music doubt (and yes to ONNX Runtime in the add-on). Sentence in HANDOFF.md and SPEC.md section 6; ScoreShaper/tools/check-au2-go.mjs exits 1 without it (checked on a copy); SS-AU2-PKG runs it first.
+done-note	SS-AU2-PKG	Ask the owner for ONNX Runtime and add the package	Microsoft.ML.OnnxRuntime 1.32.0 in the add-on only; only onnxruntime.dll (win-x64) ships; add-on zip limit 10 to 40 MB (zip not built yet).
+done-note	SS-AU2-RELEASE	Push the add-on	Owner go 2026-12-20 18:04. Tag v2.10.0. Butler 2.10.0: windows #2792063, windows-demo #2792070, windows-audio-addon #2792077. Full suite 19,469/0/16; zip smoke Full 22, Demo 10. SHA-256 Full 938092D5..., Demo B66BD526..., add-on 5CDD2875... (release/itch-install.txt).
+done-note	SS-AUD-14	Audit: the Windows warning and every free way to remove or soften it	Report docs/audits/SS-AUD-14.md; owner checks: itch.io app route (itch.io 429), Store individual paid-app question
+done-note	SS-AUD-ED-GP	Audit the Editor as a Guitar Pro user: every UX issue of existing features, owner approves	Owner ticked all 48 findings on the approval page 2026-12-08 (no notes; meta/state done). Report docs/audits/SS-AUD-ED-GP.md. Fix tasks SS-ED-UX-01..12, shipped in 2.0.1 (SS-DND-JOIN-REL).
+done-note	SS-AUD-REL	Release 1.2.2 with every audit finding fixed	1.2.2 zips (Full A1696E08…, Demo ADDEB113…), pictures, SHA texts, site images, SUMMARY statuses; owner songs run 1162 done / 1 failed (Mind Storm damaged); itch.io windows + windows-demo at 1.2.2 via butler; Gumroad files and store texts are the owner's
+done-note	SS-AUD-SUM	Merge all audit reports into one ranked list and fix batches	docs/audits/SUMMARY.md: 268 findings (5 Critical, 19 High), 21 fix batches SS-FIX-AUD-01..21, 25 owner questions; release does not wait for the answers (unanswered = owner decision pending)
+done-note	SS-AUDIO-OK	Owner: yes or no to the audio input proposal	Owner answers 2026-12-06: stage 1 now, stage 2 later (after written permission from Spotify and JKU, a lawyer's opinion, or accepting the training-music doubt); Accept-all button always shown, no setting; no own recordings. Recorded in HANDOFF.md, SPEC.md section 6 and AUDIO-RESEARCH.md section 13.
+done-note	SS-AUDIO-RESEARCH	Audio input: research, measurements and one proposal (stems, transcription, cross-check)	AUDIO-RESEARCH.md + research/audio: 14 generated cases, 10 methods measured (31 min); stage 1 licence-clean (pYIN, beat, band drums) recommended; Basic Pitch doubt (NC training data); Demucs no weight licence, full mixes out; reviewer pass + re-review fixed; owner questions in section 13 (SS-AUDIO-OK)
+done-note	SS-DND-JOIN-B	Drag window side: new rules for drag and Copy as MIDI, gap setting, docs	Done in app a95cc38 (not pushed; ships in 2.0.1). Drag and Copy as MIDI share one list from DragSelection.Collect; song rows no longer expand into parts; All settings > Output > Dragging: Gap between dragged parts (No gap, 1-4 bars). Scoped 384 pass. Live hidden desktop (AC-001): gap 2 bars saved and read back after restart; song row -> one whole-song MIDI (2634 notes = all parts); parts 1-2 -> on
+done-note	SS-DND	Drag result parts from the results table into a DAW as MIDI	Owner 2026-12-08: drag into the DAW works. One change asked: a dragged song row stacked its part files on top of each other (noise) -> new tasks SS-DND-JOIN-A/B/REL (song row = whole song with the run's changes; several parts = one file side by side; gap 0-4 bars in All settings; Copy as MIDI the same).
+done-note	SS-ED-ENTRY-A	Note entry on tab and staff as equals: frets, letters, string numbers, length and overwrite	NoteEntry (TypeFret with a two-digit window on an injected clock, TypeLetter near the note before, TypeString in Guitar Pro numbering, SetLength, EnterRest) through EntryCommand (one undo step; in the sweep). An entry replaces the whole beat. Not built: a longer length overwriting following beats (refused 'Bar N is full'), entry over tuplet/tied beats (refused), T before typing. Not pushed.
+done-note	SS-ED-KEYS	Editor keyboard: ScoreShaper's own key list and keyboard-only use	Key list (EditorKeys, EditorKeyActions) unit-tested for every key; untie and remove-tuplet commands with toggles on T and L; F6/Shift+F6 cycle files panel, toolbar, music. 807 lines (key table + tests). Not live-checked: no key was pressed in the running app (hidden desktop cannot send keys); goes to SS-V2-CHECK. T at the end of the song before notes exist is not built; Ctrl+O still uses the windo
+done-note	SS-ED-RECOVER	Editor backup copies and restore after a crash	App 7fba7a4 + 53143d3. EditorBackups in Core: a Guitar Pro copy every N minutes (Output.BackupMinutes 1-30, default 5, on the Songs and files page) while unsaved, last 3 per song, removed on save/close/rename/delete; Restore/Discard/Cancel after a crash; damaged copies are skipped (older one offered) or removed with one sentence; Demo keeps none. 818 scoped tests pass; hidden-desktop crash check (
+done-note	SS-ED-RHYTHM-B	Editor commands for ties, triplets and other tuplets, clearing bars and deleting notes	466 lines. Tie, Tuplet (3:2, 2:3, 5:4, 6:4, 7:4, 9:8 on existing beats; 3:2 and 5:4 proven end to end), ClearBars, DeleteBeats (LeaveRests/CloseGap). Not built: tuplet before entering (needs entry mode: SS-ED-KEYS T key / SS-ED-ENTRY). Length and note edits still refuse tuplet beats and tied notes. BarRules.LinkTies relinks ties before every Finish (Voice.Finish needs it); rest beats take the next
+done-note	SS-ED-SAVE-A	Save an edited song as Guitar Pro or MIDI with the reopen check (Core)	SongSaver: save over (.gp/.mid, reopen check on the bytes before writing, old file to the Recycle Bin, a .checking staging file then rename), no-Recycle-Bin drives need 'confirmed for good', save as / copy, MIDI without hidden tracks, plain messages for locked/read-only/missing/too long/failed check. Demo refused in Core too. FR-004 repeats: alphaTab's MidiFileGenerator has no switch (it always wr
+done-note	SS-ED-STAGE2	Editor stage 2 (release 2.7.0): guitar techniques, drums, song structure and texts	2.7.0 live; SS-ED2-BEND-GRACE and SS-ED2-DRUM-STICKING wait for the owner
+done-note	SS-ED-TIE-CRASH	Editor: fix the crash when scrolling a song with ties (alphaTab TieGlyph)	Done 2026-12-08: alphaTab 1.8.4 throws in TieGlyph.DoLayout when a tied note in the first drawn bar has its first note before the window (proved: 65/65 window starts failed before, all draw after). EditorPage.CutTiesFromBefore clears IsTieDestination for the draw only (restored in finally, song unchanged: save/reload keeps all ties, test); EditorScreen.DrawSafely shows a plain sentence and logs on
+done-note	SS-ED-UI-A	Left rail with Start and Editor; the Start page in its own area	4fde0fb (rail with Start and Editor, Start area unchanged except step 1 line and the tagline, empty Editor page, tip once) and 4fdbf95 (startup crash from SS-V2-DESIGN-A fixed: brushes in App.xaml cannot take DynamicResource colours; fixed text colours per mode, accent from SystemColors in code). Hidden-desktop check (media-pipeline/run-on-desktop.ps1, script in temp ss-ed-ui-a/check-rail.ps1): 14
+done-note	SS-ED-UX-11	Plain words in undo, messages and the status line	Done in app ff8364a (not pushed; ships in 2.0.1). E38 plain undo words (sweep test: no enum names, (s) or ratios); E39 tempo sentence; E42 click clears the refusal, LiveText announces it; E43 Beat n by the time signature's beat (6/8 = 2); E34 plain playback-failure sentence cleared on Stop; E23 Go to always a bar number. Editing 617 pass. Docs pass: items above. Smoke: n/a (owner reduced release c
+done-note	SS-ED3-ALLROWS-TEST	One large generated song uses every built row	skipped rows listed in the test summary
+done-note	SS-ED3-BAR-BARLINE	Barline types	built: double barline only (Normal/Double); skipped by owner 2026-12-16: Final, dashed, dotted, heavy, none (BAR-030, BAR-033 lost by a Guitar Pro save)
+done-note	SS-ED3-BAR-KEYTIME	Key and time signature limits	limits 1-32 over 1-32 were built in stage 1, now tested; common/cut time (BAR-010, BAR-012) and local key (BAR-017) skipped by owner 2026-12-16: lost by a Guitar Pro save
+done-note	SS-ED3-BAR-NUMBERS	Bar numbers	built: song-wide Bar numbers window (Every bar, First bar of each line, Never; New song default First of each line; print follows it); skipped by owner 2026-12-16: per-bar show/hide and offset (BAR-029, LAY-025 lost by a Guitar Pro save); alphaTab counts a pickup bar as bar 1
+done-note	SS-ED3-BAR-REPEAT	Repeat count text, nested repeats, ending text	nested and several ends tested, crossed-repeat check added; count text drawn by alphaTab; ending text, winged signs, jump/marker text (REP-002, REP-006, REP-009) skipped by owner 2026-12-16: lost by a Guitar Pro save
+done-note	SS-ED3-LAY-BREAKS	Line and page breaks, layout marks	skipped by owner 2026-12-16: line and page breaks are lost by a Guitar Pro save (LAY-012, probe 'layout: breaks'); page margins lost (LAY-002); layout marks would show only skipped things; short bars already show (pickup, BAR-025)
+done-note	SS-ED3-LAY-LOOK	Looks Classic and Jazz, notation details, chord diagrams	skipped by owner 2026-12-16: the Guitar Pro file keeps none of its rows (LAY-036, VOI-002 lost)
+done-note	SS-ED3-LAY-PAGE	Page setup window: paper, orientation, margins	skipped by owner 2026-12-16: a Guitar Pro file keeps no paper size, orientation or margins (probe rows LAY-001, LAY-002 = no); nothing buildable
+done-note	SS-ED3-LAY-SCALE	Scale, spacing, bars per line, first indent	built only Bars per line (LAY-013 = yes, View menu, kept in the file); skipped by owner 2026-12-16: scale (LAY-004), spacing (LAY-005, LAY-015), first-line indent (LAY-011) = no
+done-note	SS-ED3-RHY-HEAD	Notehead shapes	skipped by owner 2026-12-16: all 8 notehead shapes read back normal after a Guitar Pro save (rows TRK-040, EDT-028, LAY-049, probe: 0 of 8 kept); nothing buildable, no code
+done-note	SS-ED3-RHY-MBREST	Multi-bar rests	built: View > Multi-bar rests (screen only, cursor opens the run); skipped: break at a hand-chosen bar (LAY-051 part, not stored)
+done-note	SS-ED3-RHY-SLASH	Slash notation	built: Make slashes / Back to notes on beats; skipped (file loses): slash rows, numbered notation, head schemes, slashes above/below staff (TRK-040, LAY-049, RHY-017, NOT-026 part)
+done-note	SS-ED3-RHY-STEM	Stem direction and hidden stems	stem up/down/auto built (RHY-015); skipped by owner 2026-12-16: flipped stem, hidden stems TRK-038
+done-note	SS-ED3-RHY-TUPLET	Custom tuplets and tuplet look	RHY-007 built (3:2 to 13:8); skipped by owner 2026-12-16: tuplet look RHY-010, nested RHY-008
+done-note	SS-ED3-TRK-TABRHYTHM	Tab rhythm display	skipped by owner 2026-12-16: a Guitar Pro file loses the tab rhythm display (TRK-038 no: render setting only, LAY-029 no); nothing buildable
+done-note	SS-ED3-TXT-HEADER	Header and footer	skipped by owner 2026-12-16: LAY-018, LAY-019, LAY-020 lost by a Guitar Pro save
+done-note	SS-ED3-TXT-STYLES	Text styles, fonts and music font	skipped by owner 2026-12-16: text font/size/style TXT-003, fonts of every text LAY-024, lyrics style LAY-026, music font LAY-063 are lost by a Guitar Pro save; Bravura OFL is already listed in About; lyrics already draw below only
+done-note	SS-ED4-AUTO-VOLPAN	Volume and pan at a bar	Skipped (owner rule 2026-12-16 'Skip them'): SS-ED4-PROBE showed a .gp save loses volume and pan automation.
+done-note	SS-ED4-FRET-LIMIT	Highest fret per track	Skipped (owner rule 2026-12-16 'Skip them'): SS-ED4-PROBE found no highest-fret property in alphaTab, so a .gp save cannot keep it.
+done-note	SS-ED4-PKG-ASK	Ask the owner about the packages	Owner 2026-12-19 22:35: yes, add all three (MeltySynth, the rest of NAudio, GeneralUser GS bank, ~30 MB larger download). Package rows may start after RELEASE-PUSH 2.9.0.
+done-note	SS-ED4-PROBE	Check what alphaTab's .gp writer stores	Kept by a .gp save: track volume and balance, instrument change at a bar (program mapped through the writer's sound table, e.g. 29 comes back 25), text above a bar (as beat text), tempo changes. Lost: volume automation, pan automation. Not in alphaTab: highest fret per track, MusicXML writer (importer only). Per the owner's stage 3 rule (skip what a GP save loses), stage 4 rows needing the lost it
+done-note	SS-EDITOR-OK	Owner: yes or no to the editor proposal and its stages	Owner answers 2026-12-06 recorded in HANDOFF.md, SPEC.md section 6 and EDITOR-PROPOSAL.md section 8; stages merged 8 to 4.
+done-note	SS-FEAT-PLAY	Play any result part inside the app with Windows' built-in MIDI sound	Owner check left: hear the part, first note within ~1 s, Space plays/stops
+done-note	SS-FEAT-PREVIEW	Preview strip of the selected part with a draggable playback line	Owner checks: live light/dark switch and high contrast; GP-only 300-bar part picture ~1 s (alphaTab read), MIDI parts meet 300 ms
+done-note	SS-FIX-AUD-04	Release texts: Windows warning, Smart App Control, store texts, guide	AUD-11-02 pictures: guide now needs versioned pictures (guide-1.2.2-*.png) from SS-AUD-REL; AUD-16-03 itch.io refund line: owner checks itch.io refund rules before pasting
+done-note	SS-FIX-AUD-08	Repeats: say what was left out and where it is kept	review 1 Medium + 5 Low fixed, checked by main session; Q03 summary/Hide skipped → SS-FIX-AUD-27; 722 tests
+done-note	SS-FIX-AUD-16	Window size, clipping and sharp display	review High+Medium+3 Low fixed ab53213; re-review Medium (column after shrinking) + Low fixed by main session 8407f88^2, live-checked 1280->1090; owner hand check: 125/150 % and two monitors; 714 tests
+done-note	SS-FIX-AUD-30	Redesign step 7: check pass on every size, theme and input	check pass: dark table, Tab/reader order, focus, icon names, empty state; review 2 Medium + 2 Low fixed; owner checks scaling/2 monitors/high contrast/dark/Narrator in OWNER-STEPS
+done-note	SS-ISS-DELETE-KEEP	Delete keeps rest lengths; Backspace no longer deletes	No rest merge or split could be reproduced (the owner's rest change came from the old delete-a-rest closing the gap, replaced by empty space in GAP-MODEL); one fix: a selection mixing notes and empty space was refused.
+done-note	SS-ISS-ROLL-TUPLET-UNSTICK	Notes follow a changed grid	Causes: VoiceLayout.FindRefusal refused any time edit in a bar with a tuplet; LayoutWriter copied the old beat's tuplet numbers. Fixed. Left: moving into the middle of a group dissolves it; Chop and Set length still skip tuplet notes.
+done-note	SS-ISS-SNAP-SCALE	Snap all into the scale works	Owner's exact error not reproduced; simple guitar cases worked. Fixed three refusals found by a randomized run: capo fret limit, nearest scale note off the neck, chord note with no free string (now skipped and reported). If the owner still sees an error, ask for its text and the song.
+done-note	SS-MED210-ITCH	itch.io page: 2.10 text, pictures, covers	itch.io page updated on 2.10.0: new description (New in 2.10 first, 3 inline pictures: results, Drop D pitch settings, library), new 630x500 cover, 16 screenshots 1-6 and 8-17 (sheet left out per owner rule 2026-11-24); price, files, video and tags unchanged; checked on the public page
+done-note	SS-MED210-MUSIC	2.10 videos: background MIDI from the owner	Owner 2026-12-20 20:20: use the three MIDI tracks in media-pipeline/music as background: Country of Ludites.mid, Country of Satanists.mid, Desecretion.mid.
+done-note	SS-MSIX-SCRIPT	Write the MSIX package script (release/make-msix.ps1)	Dropped by the Owner 2026-12-11.
+done-note	SS-MSIX-SUBMIT	Owner: open the Microsoft developer account and submit the MSIX	Dropped by the Owner 2026-12-11.
+done-note	SS-OWN-CHECKS-22	Owner: hands-on checks of 2.2.0 with a real song	Dropped by the Owner 2026-12-11.
+done-note	SS-OWN-PRICE	Owner: drop itch.io from USD 19 to about USD 17 to match EUR 15?	Owner set itch.io to USD 17 minimum (seen live 2026-11-06)
+done-note	SS-OWN-VIDEO-22	Owner: post the 2.2 videos on YouTube, TikTok and Instagram	Owner 2026-12-11: done; trailer 75wzrNSnoQc and how-tos on youtube.com/@ScoreShaper, trailer on the itch.io page; TikTok and Instagram posted.
+done-note	SS-OWN-VIDEO	Owner: remake the demo video for 1.2.0, yes or no?	Owner 2026-11-06: yes, remake plus 3 shorts and a GIF
+done-note	SS-PERF-SIMPLIFY-APP	Perf: /simplify over the Windows app	One /simplify pass over the code this program changed (diff 79ace27..main, Core/App/Cli). Scope narrowed by the agent (not the owner) because a whole-folder pass found nothing: analyzers clean on all 21 Core folders. Kept 5 small Core cleanups (ec517ee, -14/+12); measured hot paths and id scans left alone on purpose. Whole test project 11428 green.
+done-note	SS-PERF-SIMPLIFY-CORE	Perf: /simplify over the Core library	One /simplify pass over the code this program changed (diff 79ace27..main, Core/App/Cli). Scope narrowed by the agent (not the owner) because a whole-folder pass found nothing: analyzers clean on all 21 Core folders. Kept 5 small Core cleanups (ec517ee, -14/+12); measured hot paths and id scans left alone on purpose. Whole test project 11428 green.
+done-note	SS-PERF-SIMPLIFY-REST	Perf: /simplify over the CLI, the Audio Add-on and test helpers	One /simplify pass over the code this program changed (diff 79ace27..main, Core/App/Cli). Scope narrowed by the agent (not the owner) because a whole-folder pass found nothing: analyzers clean on all 21 Core folders. Kept 5 small Core cleanups (ec517ee, -14/+12); measured hot paths and id scans left alone on purpose. Whole test project 11428 green.
+done-note	SS-PR-ANSWERS	Piano roll: the owner answers the question page	Owner 2026-12-12 18:45: go with the recommended answers (db answers/current empty = all Rec)
+done-note	SS-PR-Q	Piano roll: question page (about 10,000 questions, recommended answers preselected)	Question page published 2026-12-12: https://claude.ai/artifact/EBEXwXrsqxBycJRaTsCbVm (9,802 questions); next SS-PR-ANSWERS (owner)
+done-note	SS-REL-260-BUILD-ZIP	Build the Full and Demo zips for the walk	Full + Demo 2.6.0 zips built 16:26 (make-release -Edition Both -SkipTests)
+done-note	SS-REL-260-WALK-RUN	Run the live walk on the built Full zip	Full zip: smoke 22 PASS, tools PASS, audio PASS, audit 40/0/1 skip, menus 10/10, roll walk 29/31 (28 wheel and 29 MIDI device not testable); script renames 1354b802
+done-note	SS-REL-260	Release 2.6.0: the audit fixes	2.6.0 live on itch.io; store paste and devlog stay with the owner
+done-note	SS-SALE-01	Audit the store pages as a buyer and write click-by-click owner checklists	docs/audits/SS-SALE-01.md, docs/OWNER-STEPS.md
+done-note	SS-SALE-04	Owner: answer the threads from THREADS.md, 5 a day	Dropped by the Owner 2026-12-11.
+done-note	SS-SALE-05	List 40 guitar creators and teachers with a personal mail each	docs/CREATORS.md (43); owner reveals YouTube business emails himself
+done-note	SS-SALE-09-PUBLISH	Owner: publish the small website on Cloudflare Pages (free)	Dropped by the Owner 2026-12-11.
+done-note	SS-SALE-09	Small public website with one page per search phrase	Site merged main f9f72eb; review 3 Medium + 10 Low fixed; media copied after REL (release/SITE-MEDIA.md); publish = SS-SALE-09-PUBLISH (owner)
+done-note	SS-STORE-GUIDE-22	Write the 2.2.0 itch.io page guide, one click at a time	Owner 2026-12-11: done; the page was updated without a separate guide file.
+done-note	SS-TL-CHD-BUILDER-b	Guitar voicings on the track tuning	ChordShapes/ChordPlacement/ChordCommands: guitar shape or pitch voicing on the track tuning, fallback order, span <= 4 frets, skip+list.
+done-note	SS-TL-CHD-BUILDER	Harmony: Chord Builder with omission, bass, inversion, voicing, added intervals and Roman numeral names	Done 2026-12-09 lane A (app b471e6d..dbdb5b3; not pushed). Rebuilds every selected beat incl. rests; skips tied beats and stringless tracks. Docs pass: Tools > Harmony group, Chord Builder (Ctrl+Shift+W), labels. Live-only: dialog, label rendering, playback.
+done-note	SS-TL-GO	Owner: go to build the score tools (SS-TL-*)	Owner 2026-12-09: go ('resume implementation'); one release 2.1.0 at the end (SS-TL-REL); same minimal-steps and 60% usage rules.
+done-note	SS-TL-HUM-RANDOM-c	Randomize pitch	Randomize pitch in semitone or scale-step range, playable, skipped beats listed.
+done-note	SS-TL-LEN-DURATION-a	Durations without overlap	Change Durations: MIDI sound length set to a length or % of current; notation unchanged; tie continuations skipped.
+done-note	SS-TL-MEL-INVERT-a	Invert command	Invert command (Melodic.cs on RemapNotesCommand + Prepare hook): mirror around axis, chromatic or diatonic (snap Up/Down), rhythm kept, chords note by note, skip+list.
+done-note	SS-TL-PIT-DIATONIC-a	Diatonic transpose command	TransposeDiatonicallyCommand (RemapCommands.cs) via DiatonicStep, snap Up/Down first, chords from original pitches, skip+list, one undo step.
+done-note	SS-TL-PIT-REMAP-b	Same-pitch collisions stay separate	RemapPitchesCommand (2069c70) on shared RemapNotesCommand base + MovePlanner; collision -> free string, else voice 2 same beat (empty voice 2, no tuplets), else skipped+listed; fix 94b28d7: voice-2 notes free their string.
+done-note	SS-TL-PIT-SCALE-b	Scale remap command with playable placement	RemapScaleCommand (PitchCommands.cs) from original pitches, one undo step; shared MovePlanner placement with transpose; beats with unplayable/tied/harmonic changed notes skipped whole and listed (5 + 'and N more').
+done-note	SS-TL-PIT-SCALE-c	Remap to another scale: dialog, key, menus, guide	Remap to Scale... tool (Ctrl+Shift+M, Tools > Pitch + right-click); roots default to song key; Custom = mask 1-4095; RunMenu now shows result.Message on success too (skipped list).
+done-note	SS-TL-PIT-SCALE	Pitch: Remap notes to another scale	Done 2026-12-09 (app 17c28ef, 6896b2e, 357afdd; not pushed). Docs pass: Tools > Pitch > Remap to Scale... (Ctrl+Shift+M), new Pitch group, dialog fields From/To scale, root, custom notes, Notes outside the scale. Live-only: dialog, skipped-beats message stays visible, Demo build.
+done-note	SS-TL-PIT-TRANSPOSE	Pitch: Transpose Selection (chromatic)	Done 2026-12-09 (app 574114a; not pushed). Transpose Selection... (Ctrl+Shift+J): octaves -10..10 + semitones -12..12; TransposeNotesCommand on RemapNotesCommand (skip+list); old TransposeSelectionCommand untouched (no key/menu). Docs pass: Tools > Pitch > Transpose Selection. Live-only: dialog.
+done-note	SS-TL-REL	Release 2.1.0: the 58 score tools	Done 2026-12-09: 2.1.0 live on itch.io (Full #2653715, Demo #2653717), suite 3281 green, smoke on built zips passed, app repo pushed (a5ace49). Owner steps: docs/STORE-GUIDE-2.1.0.md.
+done-note	SS-TL-TEC-TREMOLO-a	Tremolo command	TremoloCommand 1/8, 1/16, 1/32; beats needing <1 or >3 strokes skipped+listed (GP writer keeps 1-3).
+done-note	SS-TL-TIM-MAPSUB-b	Map to subdivision: chords and target choice	Chords as units, triplet grids (whole groups of three), unmappable beats listed (target >= beat skipped).
+done-note	SS-TL-TIM-QUANTIZE-b	Quantize notation notes and note ends	Optional end snap (MIDI sound length) and optional written move onto the grid (previous beat absorbs); tuplets/grace/first beats/unwritable lengths skipped+listed.
+done-note	SS-UX-OK	Owner: yes or no to the overhaul proposal	Owner answers 2026-12-06 in UX-PROPOSAL.md section 8, SPEC.md section 6, HANDOFF.md.
+done-note	SS-UX-PROPOSAL	Overhaul proposal: one window that holds batch work, audio input and the editor (pictures first)	docs/research/UX-PROPOSAL.md with 60 pictures; owner questions wait in SS-UX-OK.
+done-note	SS-UX-RESULTS-A	Results: search box, count chips and status pills	Done 2026-12-07 (app 5d736e1, not pushed). Core ResultFilter (chip, search, counts, pill kind) + 18 tests; search 'Find a song or part' (Ctrl+F on the results area), chips All/Failed/Skipped with song counts, StatusPill pills (Skipped and 'Done, unchanged' now grey, Stopped amber). Today's boxes were never saved, so the chip is kept for the session like they were. Empty sentences: 'No failed songs
+done-note	SS-UX-UNDO-DELETE	Undo after Delete results	Done 2026-12-07 (app efef7df, not pushed). OutputCleaner.Clean records moved files (path, time); Core RecycleBinRestore matches bin items by original path and nearest deletion time (1 min tolerance), never overwrites a taken name; App RecycleBinShell uses late-bound Shell.Application, InvokeVerb("undelete") (canonical, not a caption; no fallback), re-creates the folder first. Toast 'N files moved 
+done-note	SS-V2-CHECK-ACCESS	Check pass 2: screen reader, keyboard only and the walks	Done 2026-12-07 headless (hidden desktop, UIA + posted messages). Fixes: bf56fcb live regions on Audio and the check bar; 2ef8a35 names for scroll-bar/slider page buttons; a619ac2 tuning-mark click opens the tuning window; 927bc4d side panel/toolbar groups no longer empty Tab stops; 0ef01cf hidden Details link no longer takes Tab. UIA: 0 nameless controls in every area. Keys: Tab, arrows, Enter, F
+done-note	SS-V2-CHECK-DISPLAY	Check pass 1: scaling, screens, monitors, themes and contrast	Done 2026-12-07. Part 1: 10 fixes (abbdfe8..17dc767), all areas pass light/dark at 1920x1080, 1366x768, 900x600; ContrastTests check ~50 colour pairs per theme. Part 2: 14 of 15 items pass live on a hidden desktop; fixes a2f808e (unclear-key hint wording, tied-key tests), ff28162 (Start recounts songs), 35e57c3 (untitled song shows its file name). Tied key: unit tests only (no test sound gives a t
+done-note	SS-V2-REL	Release the new version with the editor, audio input and the overhaul	Released 2026-12-07 ~19:50 on the owner's go: butler push Full->windows (build #2629622), Demo->windows-demo (#2629624), add-on->new channel windows-audio-addon (upload #21189044, build #2629625), all --userversion 2.0.0; butler status shows the three at 2.0.0. App repo pushed to origin main (eba078c). Full suite 2276/2276 on 8a0d0ec; later commits are version, texts, price sentence (scoped 59/59)
+done-note	SS-V2-SALES	Update the sales plan and every waiting store step for the new version	Done 2026-12-08 (owner scope 17:44: texts + new screenshots, videos stay). Found while making pictures: 2.0.1 menu-bar menus with dividers showed a problem window (Separator got the MenuItem container style) -> hotfix 2.0.2 (fix 3165d14, version a8a749d), full suite 2404/2404, smoke on the zip: all 8 menus + right-click open, fret saved/reopened, Demo starts; uploaded 2.0.2 to windows + windows-de
+done-note	SS-VIDEO-22	Make the 2.2 videos: trailer, shorts and Editor how-tos	Owner 2026-12-11: done; the 2.2 trailer ('ScoreShaper 2.2: tab editor and practice-part maker for guitar') and the how-tos are public on youtube.com/@ScoreShaper.

@@ -1,0 +1,62 @@
+{
+  "id": "U07",
+  "round": "r18",
+  "checked": [
+    "The four songs with their real values: 191 (War Pigs, .gp3, 171 bars, 6/4 then 4/4, two repeats, 4 tracks), 482 (Hacksaw Surgery, .gp5, 139 bars at 180 BPM, 4 tracks), 773 (Pharaoh Sails to Orion, .gp3, 213 bars, 150 down to 45 BPM, 9 tracks), 1064 (Laments Of An Icarus, .gp5, 138 bars in many time signatures, 120 to 172 BPM, 4 tracks)",
+    "One MIDI file for each instrument: Parts…, Export… (EditorExport, SongParts, SongSaver, MidiWriter, track names, track ends, fermatas, hairpins, exact values), the start of each file, the tempo map in each file",
+    "One sound file for each instrument: Export as audio… with Whole song, Selected bars and Each track in its own file, names, Replace and Keep both, the start and the length of the files, Play repeats on and off",
+    "Drum notes for another drum program: Remap pitches on a drum track, the Kit map, the drum list of old Guitar Pro files",
+    "Feel in the piano roll: Exact timing nudge (all units), Groove and swing, Apply swing, Humanize, Quantize, Stretch to tempo, Fixed length percent, copy and paste of notes, lane values and curves from one song to another",
+    "Curves: Point tool, Copy curve, Ramp note, Bend preset, the bend limit of a track, tied notes",
+    "Correcting notes by ear: the sound is made again after each edit, the preview sound of a note, moving, lengthening and shortening",
+    "A change of tempo and the export after it: Tempo…, Tempo changes…, Tempo ramp, Tap tempo, then Export… and Export as audio… again; dragging as MIDI from the results (DragMidi, DragSelection)",
+    "Counted over all 1,162 songs: channels above 15, shared channels, a grace note before bar 1, fermatas held for different lengths, drum tracks with notes in voice 2, tempo changes of a tenth and more, tracks whose last note ends with the song"
+  ],
+  "already_known": [
+    "R1-C06-003",
+    "R1-C10-015",
+    "R1-U07-004",
+    "R1-U07-006",
+    "R2-B04-001",
+    "R3-U05-001",
+    "R4-U07-001",
+    "R5-F10-005",
+    "R6-G10-002",
+    "R9-K01-001",
+    "R14-Q17-001",
+    "R18-X09-002"
+  ],
+  "not_checked": [
+    "Nothing was run or heard: no test, no app, no sound. All results come from reading the code and from the song reader.",
+    "The run (batch) as another way to one MIDI file for each instrument was only looked at in the presets and the dragging code, not walked step by step with these songs.",
+    "How a music program lines up the files after import was not tried."
+  ],
+  "findings": [
+    {
+      "id": "R18-U07-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Exact timing nudge in milliseconds is right only at the tempo of the first selected note: where the song is slower or faster, the notes move by another time, and nothing says so",
+      "problem": "A producer selects the whole drum track and moves it 10 milliseconds earlier, for a tighter feel or to make up for a late sound. The window says 'by -10 milliseconds'. ScoreShaper works out the step once, at the tempo of the first selected note, and uses it for every note. In 'Pharaoh Sails to Orion' (place 773) the drums begin at 150 beats per minute and end at 45. The first notes move by 10 milliseconds, the last ones by 33, which you can hear. Humanize, Shorten by and Lengthen by, which also take milliseconds, use the tempo of each note's own bar. In 436 of the 1,162 songs the tempo changes by a tenth or more, in 278 by half or more.",
+      "proof": "1. src/GuitarProWizard.Core/Editing/RollEditTools.cs:147-167 (AmountTicks) takes the tempo of the bar of the earliest selected note (line 164) and makes one number of ticks of the milliseconds (line 165). 2. src/GuitarProWizard.Core/Editing/RollEditTools.cs:88-89 (ExactNudge) hands this one number to src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:81 (NudgeBy), whose loop at lines 95-104 moves every note by it. 3. Worked through with place 773, track 6 (drums): first note in bar 9 at 150 BPM, so 10 ms are 10 x 150 x 960 / 60000 = 24 ticks. Bars 212 and 213 stand at 45 BPM, where a tick is 60000 / (45 x 960) = 1.389 ms, so the 29 drum notes there move by 33.3 ms. In bars 204 to 208 (80 BPM) it is 18.8 ms. 4. The sister tools do it note by note: src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:108 and src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:245 ask RollPlayLine.TempoAt for the bar of each note. 5. The words: src/GuitarProWizard.Core/Editing/RollEditTools.cs:117-119 (PreviewNudge) says '... notes move by -10 milliseconds', and docs/manual/guide.md:1977 'moves them by milliseconds'; the rule of the first note stands only in a comment of the code (line 147). 6. The test tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollEditCommandTests.cs:514 uses one note at one tempo. 7. The fix of R1-C11-006 gives these tools the tempo at a place inside a bar, but still for the first note only; R9-K01-001, R17-W09-002 and R18-VX11-001 are about the written place, End only and the sentence.",
+      "how_to_see": "New song with a guitar, bars 1 to 2 at 150 BPM and bars 3 to 4 at 50 BPM, filled with quarter notes. In the piano roll select all notes but the first, Shift+A, Unit Milliseconds, Amount -10, OK. Save as MIDI and look at the times: the notes of bars 1 and 2 stand 10 ms earlier, those of bars 3 and 4 stand 30 ms earlier.",
+      "root_cause": "The milliseconds are turned into ticks once for the whole selection, not for each note.",
+      "fix": "Let NudgeBy take the ticks of each note from a function in place of one number. For Milliseconds the function uses the tempo where the note is written (the TempoAt for a tick that R1-C11-006 makes); for ticks, grid steps and an exact position it gives the same number for all, as now. All notes of one beat ask for the same written start, so a chord stays together. The sentence that a time is too short to count comes only when it is 0 ticks for every selected note. Build it after R1-C11-006 and R9-K01-001. Tests in PianoRollEditCommandTests: notes at 150 and at 50 BPM nudged by -10 ms get the offsets -24 and -8; a strummed chord keeps its distances; ticks and grid steps stay as today."
+    },
+    {
+      "id": "R18-U07-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A whole track cannot be moved a few milliseconds later when its last note ends with the song: Exact timing nudge refuses everything and asks for a new empty bar",
+      "problem": "To give the drums a laid-back feel you select the whole track and move it 10 milliseconds later. In 'War Pigs' (place 191) the last drum hit is held to the very end of the last bar, so the tool refuses all 171 bars: 'The notes would last past the end of the song. Add 1 bar at the end of the song first, then try again.' The way out is an extra silent bar in the song and in every file you export, or leaving out the last hit. Humanize moves the same notes by the same time without a word. In 616 of the 1,162 songs at least one track ends like this, 1,694 tracks in all.",
+      "proof": "1. src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:111-115 (NudgeBy) refuses the whole change when the new end of one note is even one tick behind the end of the song; it takes the sounding start plus the written or sounding length (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:155, ReachTicks). 2. Worked through with place 191, track 3 (drums): bar 171 holds one beat of 3840 ticks with three drums, so it ends exactly at the end of the song. At 88 BPM, 10 ms are 14 ticks, so the end lies 14 ticks behind the song, and src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:158-166 (PastSongEnd) rounds this up to 1 bar. 3. The written note would not move at all: 14 ticks are less than half a 1/64 (30 ticks), so src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:330 (OnGrid) would leave it in its place and only the exact offset would hold the 14 ticks. 4. src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:111-116 (Apply) writes such an offset on the same last note with no look at the end of the song. 5. The rule BR-GL17 of the piano roll requirements (in the hand-off folder), to refuse and name the bars, is about pasting more notes than fit. 6. The test for it (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollEditCommandTests.cs:470) moves by a whole bar. The planned repairs R9-K01-001 and R17-W09-002 change the written place and the end that is measured, and the second one keeps this check as it is.",
+      "how_to_see": "New song with a drum track or a guitar, two bars of 4/4 with a whole note in the last bar. In the piano roll select all, Shift+A, Unit Milliseconds, Amount 10, OK: the sentence above comes and no note has moved. Humanize on the same notes does its work.",
+      "root_cause": "The check against the end of the song looks at the exact sound and not at the written note, so a tiny shift counts as a missing bar.",
+      "fix": "In NudgeBy hold the written end of each note against the end of the song, using the new written start of the helper from R9-K01-001 and the written length: a note that stays written inside the last bar is allowed, and its sound may ring over the end by its small offset, as after Humanize. A move that really writes a note behind the last bar is refused as today. Build it after R9-K01-001 and with R17-W09-002, whose text says that ReachTicks stays for this check; that sentence must be changed to this rule. Tests in PianoRollEditCommandTests: a whole note in the last bar nudged by 14 ticks is done, stays written on its beat and has the offset 14; the MIDI file holds its note and its end; the nudge by a whole bar is still refused with the sentence about the bars."
+    }
+  ]
+}

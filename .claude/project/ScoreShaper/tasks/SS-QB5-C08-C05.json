@@ -1,0 +1,343 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C08-C05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.813504994889,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C13-B07",
+      "SS-QB-C18-B05",
+      "SS-QB-C18-B06"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:55:02Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:28:03Z",
+      "updated_at": "2026-12-27T18:09:37Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R5-F15-002 + R5-F15-003: When Windows restarts or a backup copy is made while a tool window or the Kit map is open, the change it only shows is saved as if…",
+    "objective": "R5-F15-002: Give EditorScreen one place that says how a shown change is taken back, for example an Action TakeBackShown that ToolTrial and KitMapWindowState set while they show something and clear on Keep, Commit and Cancel. ConfirmLeave calls it as its very first step, before the lines that end a take, because a shown change is taken back by its number of steps. For the backup copies do not simply wait while a window is open: real changes made before the window was opened would then have no copy for as long as it stays open. Instead ToolTrial and KitMapWindowState note whether the song had unsaved changes before the shown change: when it had none, OnBackupTick makes no copy; when it had some, the copy is made as today and the next tick after the window closes replaces it (changedSinceBackup is set by the taking back). In addition, when a tick finds the song clean again (History.IsModified is false) although it changed since the last copy, remove the copies this session wrote; that also covers changes undone by hand (R5-F15-003). Tests in Core: with a shown change the screen says so, taking it back makes the song unmodified, Keep clears it; the rule for a tick (make a copy, make none, remove the copies) as a small method beside EditorBackups.IsDue. R5-F15-003: After ConfirmLeave has said yes in OnSessionEnding, remember that leaving is agreed, so OnClosing asks nothing more, and remove the open song's backup copies as Dispose does (one public method of EditorViewModel around ForgetBackups). Nothing is needed for a shutdown that another program stops: WPF calls Application.Shutdown itself when SessionEnding is not cancelled, so ScoreShaper closes in any case after a yes. Changes undone back to the saved state: remove this session's copies at the next backup tick, see the fix of R5-F15-002. Keep left-over copies nobody answered for, as the fix of R1-VC13-001 says. Put the decision (ask, or already agreed) into the same small rule that R1-C18-002 needs and test it in Core; look once at a real sign-out.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F15-002, R5-F15-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ToolTrial.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/KitMapWindowState.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditHistory.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F15-002 (low, data-loss): While a tool window is open, the music already shows what OK would do. That shown change counts as a real change of the song. If Windows restarts at that moment, ScoreShaper asks to save, even when you changed nothing yourself, and Save writes the change you never accepted into your song. The automatic backup copy has the same fault: made while the window is open, it holds the shown change. After Cancel the copy is not made again when the song has no other changes. If ScoreShaper then crashes, the next start offers to restore 'the unsaved changes', and Restore opens the song with, for example, everything one octave higher and nothing in Undo. Fix: Give EditorScreen one place that says how a shown change is taken back, for example an Action TakeBackShown that ToolTrial and KitMapWindowState set while they show something and clear on Keep, Commit and Cancel. ConfirmLeave calls it as its very first step, before the lines that end a take, because a shown change is taken back by its number of steps. For the backup copies do not simply wait while a window is open: real changes made before the window was opened would then have no copy for as long as it stays open. Instead ToolTrial and KitMapWindowState note whether the song had unsaved changes before the shown change: when it had none, OnBackupTick makes no copy; when it had some, the copy is made as today and the next tick after the window closes replaces it (changedSinceBackup is set by the taking back). In addition, when a tick finds the song clean again (History.IsModified is false) although it changed since the last copy, remove the copies this session wrote; that also covers changes undone by hand (R5-F15-003). Tests in Core: with a shown change the screen says so, taking it back makes the song unmodified, Keep clears it; the rule for a tick (make a copy, make none, remove the copies) as a small method beside EditorBackups.IsDue."
+      },
+      {
+        "id": "FR-002",
+        "description": "R5-F15-003 (low, ux): You shut Windows down, ScoreShaper asks about the song in the Editor, and you answer Don't save. At the next start it says that ScoreShaper closed before the changes were saved and asks whether to restore them. That is not true: you had decided. It also asks when the song had no unsaved changes any more, because you had undone them after a backup copy was made; then the shutdown itself asked nothing. A normal close of the window does not do this. The song would come back with changes you had thrown away. Fix: After ConfirmLeave has said yes in OnSessionEnding, remember that leaving is agreed, so OnClosing asks nothing more, and remove the open song's backup copies as Dispose does (one public method of EditorViewModel around ForgetBackups). Nothing is needed for a shutdown that another program stops: WPF calls Application.Shutdown itself when SessionEnding is not cancelled, so ScoreShaper closes in any case after a yes. Changes undone back to the saved state: remove this session's copies at the next backup tick, see the fix of R5-F15-002. Keep left-over copies nobody answered for, as the fix of R1-VC13-001 says. Put the decision (ask, or already agreed) into the same small rule that R1-C18-002 needs and test it in Core; look once at a real sign-out."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F15-002: Give EditorScreen one place that says how a shown change is taken back, for example an Action TakeBackShown that ToolTrial and KitMapWindowState set while they show something and clear on Keep, Commit and Cancel. ConfirmLeave calls it as its very first step, before the lines that end a take, because a shown change is taken back by its number of steps. For the backup copies do not simply wait while a window is open: real changes made before the window was opened would then have no copy for as long as it stays open. Instead ToolTrial and KitMapWindowState note whether the song had unsaved changes before the shown change: when it had none, OnBackupTick makes no copy; when it had some, the copy is made as today and the next tick after the window closes replaces it (changedSinceBackup is set by the taking back). In addition, when a tick finds the song clean again (History.IsModified is false) although it changed since the last copy, remove the copies this session wrote; that also covers changes undone by hand (R5-F15-003). Tests in Core: with a shown change the screen says so, taking it back makes the song unmodified, Keep clears it; the rule for a tick (make a copy, make none, remove the copies) as a small method beside EditorBackups.IsDue. R5-F15-003: After ConfirmLeave has said yes in OnSessionEnding, remember that leaving is agreed, so OnClosing asks nothing more, and remove the open song's backup copies as Dispose does (one public method of EditorViewModel around ForgetBackups). Nothing is needed for a shutdown that another program stops: WPF calls Application.Shutdown itself when SessionEnding is not cancelled, so ScoreShaper closes in any case after a yes. Changes undone back to the saved state: remove this session's copies at the next backup tick, see the fix of R5-F15-002. Keep left-over copies nobody answered for, as the fix of R1-VC13-001 says. Put the decision (ask, or already agreed) into the same small rule that R1-C18-002 needs and test it in Core; look once at a real sign-out."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C13-B07, SS-QB-C18-B05: this fix stands on it.",
+      "R5-F15-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "R5-F15-003 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R5-F15-002: A change that is only shown is a normal step in the undo list, and saving and backup do not know that it is not accepted.",
+      "Root cause R5-F15-003: The shutdown path repeats only a part of the closing steps, and the answer to the leave question is not kept.",
+      "Proof R5-F15-002: src/GuitarProWizard.Core/Editing/ToolTrial.cs:46 (Try) runs the tool on the open song as normal undo steps and src/GuitarProWizard.Core/Editing/KitMapWindowState.cs:167 (Show) does the same for the Kit map. EditHistory.IsModified (src/GuitarProWizard.Core/Editing/EditHistory.cs:47) only counts steps, so the song is 'not saved' while the change is shown. Shutdown: src/GuitarProWizard.App/MainWindow.xaml.cs:988 (OnSessionEnding) calls ConfirmLeave whatever window is open, src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1958 sees an unsaved song and line 1971 saves it as it is on screen. ConfirmLeave first ends a running take, but does nothing about a shown change. Backup: the timer goes on behind the window, src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:50 finds a changed song and writes the copy. After Cancel the step is withdrawn (src/GuitarProWizard.Core/Editing/ToolTrial.cs:92), the song is clean again, and IsDue is false, so the copy stays until the song is closed. With other unsaved changes a clean copy follows at the next interval. Nothing outside ToolTrial and KitMapWindowState knows that a change is only shown. Different from R2-B08-001 (a take that ends while a tool window is open) and R5-F11-002 (loop and hidden tracks after Cancel).",
+      "Proof R5-F15-003: The backup copies are deleted when the app closes only through EditorViewModel.Dispose (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:167), which runs when the window has closed (src/GuitarProWizard.App/MainWindow.xaml.cs:94). At a shutdown the closing steps run in src/GuitarProWizard.App/MainWindow.xaml.cs:986 (OnSessionEnding), because Windows' framework does not promise the normal close there (its own comment at line 983 says so). That method asks the question, stops the run and saves the settings, but does not remove the copies. ConfirmLeave (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1972) returns true for Don't save and leaves no trace of the answer. At the next start every copy found is offered (src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:152). If the framework does close the window after all before Windows ends the app, the copies go, but then OnClosing (src/GuitarProWizard.App/MainWindow.xaml.cs:1012) asks the same Save question a second time, and the question about a run as well, since nothing remembers that they were answered. Which of the two happens needs a real sign-out; both are wrong. Not R1-C18-002 (edits while a run stops) and not R1-VC13-001 (Cancel at the start).",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Other findings named here: R1-VC13-001 = task SS-QB-C13-B07 (Answering Cancel to \"Restore the unsaved changes\" and then opening that song deletes the backup copy without a word); R1-C18-002 = task SS-QB-C18-B05 (Edits made while the app waits for a run to stop before closing are lost without a question); R2-B08-001 = task SS-QB-C14-A02 (Opening a tool window during a recording: Cancel throws the recorded take away and keeps the tool's change); R5-F11-002 = task SS-QB5-C14-C04 (Cancel in a tool window can take away or shift your loop and show hidden tracks again).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-F15-003: (R8-J05-003; goes before the plan where the two differ) Leaving is agreed, and the backup copies are removed, only when the Editor question and the question about the notes of a sound file (R1-C18-003) have both been answered with yes; the flag covers both questions in OnClosing. After a Cancel at the second question the backup copies are still there.",
+      "R5-F15-003: The wait for a stopped run (R9-U10-001) is the last step of OnSessionEnding, after the settings and the window place are saved."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R5-F15-002 no longer happens. How to see it: Set Minutes between backups to 1. Open a saved song, open Transpose with 'Show the change in the music' on, choose an octave up, and leave the window open for over a minute. Press Cancel, then end ScoreShaper with the Task Manager and start it again: it offers to restore unsaved changes, and Restore shows the song an octave higher. For the other case sign out of Windows while the Transpose window is open. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R5-F15-003 no longer happens. How to see it: Set Minutes between backups to 1, open a song, change a note, wait over a minute, sign out of Windows and answer Don't save. Sign in and start ScoreShaper. Do it once more with Ctrl+Z before the sign-out. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolTrialTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

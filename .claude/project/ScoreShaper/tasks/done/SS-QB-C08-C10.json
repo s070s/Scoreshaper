@@ -1,0 +1,369 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C08-C10",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.6268425925,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T09:18:52Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "1c6f5d4e",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:03Z",
+      "updated_at": "2026-12-27T11:11:19Z",
+      "completed_at": "2026-12-27T11:11:19Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "1c6f5d4e"
+  },
+  "task": {
+    "title": "Fix 3 small language issues: The Editor keys page names actions by inner names that no menu has; New song, Insert bar after, Delete track and Tuning open a win…",
+    "objective": "R2-B13-010: In ActionName use the label of the menu bar line when there is one (without the sign … at the end), and a short written name for the few actions that have no line, such as the piano roll's keys (Pencil tool, Select tool). Test: every action with a menu line has that line's name, and no two rows of one scope have the same name. R2-B13-011: Make the four labels constants with the sign (New song…, Insert bar after…, Delete track…, Tuning…) and use them in EditorMenuBar (also in StringedTrackLines and as the TrackLine names, which find the entry by its label) and in EditorMenu; change the two New song buttons and the names in the guide with them. Tests that look the lines up by label change too. Add the four to the test of the rule. R3-D04-012: Use WithArticle and Plural in the three previews ('An open hi-hat hit on every grid step in the whole song.', 'Writes 1 syllable of verse 1 in bar 3.', 'it is written as a 1/8 note' or the plural). In Fill drum row one helper gives the words 'every grid step' or 'every 2 grid steps' to the preview and to the refusal ('Every grid step in the song already has a kick.'). Extend the wording tests with the number 1 for each of the four sentences.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R2-B13-010, R2-B13-011, R3-D04-012)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeyBindings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeyOverrides.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/EditorMenuBarTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollDrumTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Drums.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/LyricsTool.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R2-B13-010 (low, language): The page lists actions as Extend left, Next to check, Keep unsure, Rename song, Toggle files and Bar start. The menus call the same things Select left, Next unsure note, Keep note, Rename file…, Files panel and Start of bar. When a key is refused, the message uses the inner name too, for example that a key is already the key of \"Next to check\". A person who looks for that name in the menus or in Find a tool does not find it. Fix: In ActionName use the label of the menu bar line when there is one (without the sign … at the end), and a short written name for the few actions that have no line, such as the piano roll's keys (Pencil tool, Select tool). Test: every action with a menu line has that line's name, and no two rows of one scope have the same name."
+      },
+      {
+        "id": "FR-002",
+        "description": "R2-B13-011 (low, language): In the menus a line that opens a window or asks first ends in …, such as Delete song… and Add track…. Four lines break the rule: New song opens the New song window, Insert bar after asks how many bars, Delete track asks if you are sure, and Tuning opens the Tuning window. A person expects them to act at once. Fix: Make the four labels constants with the sign (New song…, Insert bar after…, Delete track…, Tuning…) and use them in EditorMenuBar (also in StringedTrackLines and as the TrackLine names, which find the entry by its label) and in EditorMenu; change the two New song buttons and the names in the guide with them. Tests that look the lines up by label change too. Add the four to the test of the rule."
+      },
+      {
+        "id": "FR-003",
+        "description": "R3-D04-012 (low, language): Three windows build their sentence without looking at the number or the word: 'A open hi-hat hit on every 1 grid steps in the whole song.', 'Writes 1 syllables of verse 1 from bar 3 to bar 3.' and 'Each selected note gets 1 grace note, before the beat; they are written as 1/8 notes.' The refusal of Fill drum row has the same fault: 'Every 1 steps in the song already has a kick.' It looks careless. Fix: Use WithArticle and Plural in the three previews ('An open hi-hat hit on every grid step in the whole song.', 'Writes 1 syllable of verse 1 in bar 3.', 'it is written as a 1/8 note' or the plural). In Fill drum row one helper gives the words 'every grid step' or 'every 2 grid steps' to the preview and to the refusal ('Every grid step in the song already has a kick.'). Extend the wording tests with the number 1 for each of the four sentences."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R2-B13-010: In ActionName use the label of the menu bar line when there is one (without the sign … at the end), and a short written name for the few actions that have no line, such as the piano roll's keys (Pencil tool, Select tool). Test: every action with a menu line has that line's name, and no two rows of one scope have the same name. R2-B13-011: Make the four labels constants with the sign (New song…, Insert bar after…, Delete track…, Tuning…) and use them in EditorMenuBar (also in StringedTrackLines and as the TrackLine names, which find the entry by its label) and in EditorMenu; change the two New song buttons and the names in the guide with them. Tests that look the lines up by label change too. Add the four to the test of the rule. R3-D04-012: Use WithArticle and Plural in the three previews ('An open hi-hat hit on every grid step in the whole song.', 'Writes 1 syllable of verse 1 in bar 3.', 'it is written as a 1/8 note' or the plural). In Fill drum row one helper gives the words 'every grid step' or 'every 2 grid steps' to the preview and to the refusal ('Every grid step in the song already has a kick.'). Extend the wording tests with the number 1 for each of the four sentences."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Which plan counts: The words are every grid step for 1 and every 2 grid steps for 2, never every 2nd grid step. One helper writes them for both places; test it with 1 and 2.",
+      "Root cause R2-B13-010: The page builds names from the code instead of taking the words of the menu bar.",
+      "Root cause R2-B13-011: The rule is checked for tools only.",
+      "Root cause R3-D04-012: These sentences do not use the shared helpers for number and article.",
+      "Proof R2-B13-010: src/GuitarProWizard.Core/Editing/EditorKeyBindings.cs:23 (ActionName) takes the menu name only for tools and makes every other name from the program's own word for the action. The refusal uses it as well (src/GuitarProWizard.Core/Editing/EditorKeyOverrides.cs:98), and so do the messages at src/GuitarProWizard.Core/Editing/EditorKeyBindings.cs:55 and src/GuitarProWizard.Core/Editing/EditorKeyBindings.cs:107. The menu names are in src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:346 and src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:527, and one function already gives them (src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:729, LabelOf).",
+      "Proof R2-B13-011: The rule is written at src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:202. The lines without the sign: src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:312, src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:387, src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:443, src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:454, src/GuitarProWizard.Core/Editing/EditorMenu.cs:276 and src/GuitarProWizard.Core/Editing/EditorMenu.cs:298. What they open: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1266 (NewSong), src/GuitarProWizard.App/Dialogs.cs:368 (AskBarCount), src/GuitarProWizard.Core/Editing/EditorMenu.cs:354 (DeleteTrack asks) and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:949 (RunMenu opens the tuning window). The test tests/GuitarProWizard.Tests/Editing/EditorMenuBarTests.cs:387 checks only the tools.",
+      "Proof R3-D04-012: src/GuitarProWizard.Core/Editing/RollDrumTools.cs:52 (PreviewFill): fixed 'A' and 'steps'; the smallest step is 1 (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Drums.cs:9), and src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Drums.cs:46 (FillDrumRow) has the fixed plural in its refusal. src/GuitarProWizard.Core/Editing/LyricsTool.cs:57: fixed 'syllables'. src/GuitarProWizard.Core/Editing/GraceNoteTool.cs:41: fixed 'they are written as'. The helpers exist: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:168 (Plural) and :177 (WithArticle).",
+      "The same fault, seen at another place (R3-D03-013); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: Fill drum row says 'on every 1 grid steps'. src/GuitarProWizard.Core/Editing/RollDrumTools.cs:52 (PreviewFill) and src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Drums.cs:46 (FillDrumRow) put the number before a fixed plural; src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Drums.cs:9 (FewestFillSteps) allows 1. Its older plan: For 1 write 'on every grid step' and 'Every grid step ... already has a kick'; for more 'on every 2nd grid step' or 'every 2 grid steps'. One helper for both sentences, with a test for 1 and 2. Checker: Same sentence at src/GuitarProWizard.Core/Editing/RollDrumTools.cs:52, found by both auditors. The second sentence named here (RollOperations.Drums.cs:46) was added to R3-D04-012.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R2-B13-010: (R10-L23-004; goes before the plan where the two differ) The four actions MoveToVoice1 to MoveToVoice4 keep the label of the tool, Move to voice 1 to Move to voice 4, because their menu lines are short for the submenu they stand in. The test reads: every other action with a menu line has the name of that line; no name on the page is the name of a menu line that does something else."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R2-B13-010 no longer happens. How to see it: All settings, Editor keys, Print, Change, press F8. The message names \"Next to check\"; the Check menu calls it Next unsure note. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R2-B13-011 no longer happens. How to see it: Open the File, Bar and Track menus and choose the three lines. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R3-D04-012 no longer happens. How to see it: Piano roll, drum track, select an open hi-hat hit, Fill drum row, Every 1. Lyrics: type one word. Grace notes: one step. (text checked against the code)",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorKeyBindingsTests|FullyQualifiedName~EditorMenuBarTests|FullyQualifiedName~DrumListTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

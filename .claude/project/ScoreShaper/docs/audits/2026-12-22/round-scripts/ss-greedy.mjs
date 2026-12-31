@@ -1,0 +1,4 @@
+// lists ADD TO texts of this round where the closing quote was not the first one that ends a sentence (the rest of a report was taken along)
+import fs from 'node:fs';const A='ScoreShaper/docs/audits/2026-12-22/verdicts/';
+for(const r of process.argv.slice(2))for(const f of fs.readdirSync(A+r).filter(x=>x.endsWith('.json'))){const v=JSON.parse(fs.readFileSync(A+r+'/'+f,'utf8'));const all=[...Object.entries(v.verdicts||{}).flatMap(([id,x])=>[[id,x.why||''],[id,x.fix||'']]),...(v.extra||[]).map(e=>[e.id,e.fix||''])];
+for(const [id,t] of all)for(const part of t.split(/ADD TO /).slice(1)){const g=part.match(/^(\S+?)(?: \(([^)]*)\))?(, in place of [^:]*)?: '([\s\S]*)'/);if(!g)continue;const s=part.match(/^(\S+?)(?: \(([^)]*)\))?(, in place of [^:]*)?: '((?:[^']|(?<=\w)'(?=\w))*)'/);if(!s||s[4].length!==g[4].length)console.log(r,f,id,g[1],g[4].length,s?s[4].length:'-','| REST:',s?g[4].slice(s[4].length,s[4].length+160):'')}}

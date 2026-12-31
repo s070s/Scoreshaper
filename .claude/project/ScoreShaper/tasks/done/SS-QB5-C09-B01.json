@@ -1,0 +1,335 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C09-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.1013445572498,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T12:25:52Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "9ca932f1",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:27:48Z",
+      "updated_at": "2026-12-26T13:13:23Z",
+      "completed_at": "2026-12-26T13:13:23Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "9ca932f1"
+  },
+  "task": {
+    "title": "Fix R5-F01-002: Deleting, moving or drawing a slurred note in the piano roll, the Rest button and Join leave the slur ending on a rest, on a wrong note, or gon…",
+    "objective": "R5-F01-002: Call SlurFollowsDelete at the end of RollChangeCommand.Apply for its track, staff and voice (undone first in Undo) and in the Rest button's command (put the step into DeleteBeatsCommand or use DeleteSelectionCommand for a selection). In LayoutWriter.StyleFor let a new beat take the slur mark of the old beat that sounded at its tick, together with the crescendo and octave line of R4-E14-004, so a note drawn inside a slur does not cut it. In JoinCommand.Join, and for the roll's Join, the last piece of the joined note takes the slur mark of the last joined beat; the pieces before it have the mark when a slur comes into or goes on through the joined note, so it reaches the end of the tie, and none when the slur lay only inside the joined notes. Tests: the slur after delete of the first, a middle, the last and the last two notes in the roll equals the slur after the same delete in the score; a note drawn in the middle keeps one slur; Rest button on the last slurred note; Join of the last two of four slurred notes and of the only two, in a middle bar and at the end of the song, drawn with the standard staff; Undo gives the same bytes for each.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F01-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SlurCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3SlurTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F01-002 (medium, functional): The guide says that a slur ends on the nearest note that is left when you delete a note at its end. That is true for Delete and Cut in the score only. Delete the last of four slurred notes in the piano roll and the slur is drawn to the rest that is left; delete the last two and it runs on to a note of the next bar that was never part of it. Delete the first one and the slur disappears from the page, although the song still holds it. Moving the last note away does the same, and a note drawn between two slurred notes cuts the slur in two. The Rest button of the score, used on selected notes, has the same fault. Join has another one, in both views: join the last two notes of a slur and the slur now runs on to the next note. When a slur covers just two notes and you join them at the very end of the song, there is no next note, and the sheet shows 'These bars could not be drawn'. Undo helps. The Slur line alone does not: with only that note selected it asks for two notes, and with the note before it selected it first draws a slur. The wrong slur is saved in the Guitar Pro file, so the bars cannot be drawn after opening it again either. Fix: Call SlurFollowsDelete at the end of RollChangeCommand.Apply for its track, staff and voice (undone first in Undo) and in the Rest button's command (put the step into DeleteBeatsCommand or use DeleteSelectionCommand for a selection). In LayoutWriter.StyleFor let a new beat take the slur mark of the old beat that sounded at its tick, together with the crescendo and octave line of R4-E14-004, so a note drawn inside a slur does not cut it. In JoinCommand.Join, and for the roll's Join, the last piece of the joined note takes the slur mark of the last joined beat; the pieces before it have the mark when a slur comes into or goes on through the joined note, so it reaches the end of the tie, and none when the slur lay only inside the joined notes. Tests: the slur after delete of the first, a middle, the last and the last two notes in the roll equals the slur after the same delete in the score; a note drawn in the middle keeps one slur; Rest button on the last slurred note; Join of the last two of four slurred notes and of the only two, in a middle bar and at the end of the song, drawn with the standard staff; Undo gives the same bytes for each."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F01-002: Call SlurFollowsDelete at the end of RollChangeCommand.Apply for its track, staff and voice (undone first in Undo) and in the Rest button's command (put the step into DeleteBeatsCommand or use DeleteSelectionCommand for a selection). In LayoutWriter.StyleFor let a new beat take the slur mark of the old beat that sounded at its tick, together with the crescendo and octave line of R4-E14-004, so a note drawn inside a slur does not cut it. In JoinCommand.Join, and for the roll's Join, the last piece of the joined note takes the slur mark of the last joined beat; the pieces before it have the mark when a slur comes into or goes on through the joined note, so it reaches the end of the tie, and none when the slur lay only inside the joined notes. Tests: the slur after delete of the first, a middle, the last and the last two notes in the roll equals the slur after the same delete in the score; a note drawn in the middle keeps one slur; Rest button on the last slurred note; Join of the last two of four slurred notes and of the only two, in a middle bar and at the end of the song, drawn with the standard staff; Undo gives the same bytes for each."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R5-F01-002: The step that keeps slurs on notes belongs to one command instead of to every command that removes, moves or joins beats.",
+      "Proof R5-F01-002: A slur is the mark IsLegatoOrigin on every beat but its last. Only src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:626 (DeleteSelectionCommand.Apply, also used by CutCommand) calls SlurFollowsDelete (src/GuitarProWizard.Core/Editing/SlurCommand.cs:115). Roll Delete and Cut (src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:87), Erase (src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:156) and Move (src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:141) go through src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:244-251 (StyleFor): the beat at a tick is a copy of the old beat at that tick with its slur mark, also when it is a rest now, and a beat where none started before is new and has no mark. Four quarters slurred have the mark on beats 1 to 3. Without note 4: beat 3 points to the rest at beat 4. Without notes 3 and 4: one half rest with the mark of beat 3, so the slur goes on to the first beat of the next bar. Without note 1: the mark sits on a rest; alphaTab makes slurs only while it goes through the notes of a beat (BeatContainerGlyph.CreateBeatTies), so nothing starts there, and beat 2 starts none because the beat before it has the mark (ScoreBeatContainerGlyph.cs 151-153); the end piece is painted only on another line of music (TieGlyph.DoLayout). Rest button: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:144 calls DeleteBeatsCommand.LeaveRests directly, without the slur step. Join in the score: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:792-811 (JoinCommand.Join) keeps the first beat with its mark and removes the beat that ended the slur, so the mark points to the beat after it. Join in the roll takes over the first beat through StyleFor in the same way. The failed drawing: ScoreBeatContainerGlyph.cs 151-161 asks nextBeat.NextBeat without asking whether there is a next beat, but only for the first beat of a slur. So a slur over notes 1 to 4 with 3 and 4 joined at the end of the song still draws, to the joined note; a slur over notes 3 and 4 only, joined there, is a first beat without a next one and fails (src/GuitarProWizard.Core/Editing/EditorScreen.cs:856, DrawSafely). Taking the slur off: src/GuitarProWizard.Core/Editing/SlurCommand.cs:66 (Slurs) refuses one selected note, and :28 never touches the last selected beat. GpifParser reads the mark back from the file. docs/manual/guide.md:475 has the promise. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3SlurTests.cs:118 tests only DeleteSelectionCommand. The fix of R4-E14-004 takes over crescendos and octave lines only; R3-D15-010 is the same failed drawing after Delete bars, and its fix names only that command and opening a song.",
+      "Other findings named here: R4-E14-004 = task SS-QB-C10-A11 (A note drawn or moved in the piano roll under a crescendo or an 8va line cuts the line in two); R3-D15-010 = task SS-QB-C06-B31 (Deleting the last bars of a song can leave a slur that points past the end, and the last bar can no longer be drawn, also after saving); R6-G09-002 = task SS-QB6-C09-B02 (Copying, moving, removing or turning round part of a slur leaves a slur to a wrong note or a rest, and at the end of the song the bars can no longer be drawn, also after saving).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-F01-002: One shared step for three tasks (this one, R3-D15-010 and R6-G09-002): the first of them that is worked on builds it as the fix of R6-G09-002 describes, the others only use it. SlurFollowsDelete is not called in RollChangeCommand and in the Rest button's command one by one; it is built once in EditHistory.Do (never in BarRules.Finish, which cannot record what it took off, so Undo would lose the slur). What stays here is the mark in LayoutWriter.StyleFor and in Join. Run the tests through EditorScreen.",
+      "R5-F01-002: The last piece of the joined note also keeps the tie into the next note when string and fret are the same (R6-G18-003)."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R5-F01-002 no longer happens. How to see it: Four 1/4 notes with one slur. Piano roll: delete note 4, go back to the score: the slur ends on the rest. Undo, select notes 3 and 4 in the score and press J: the slur runs to the first note of the next bar. For the drawing: in the last bar of the song put a slur on notes 3 and 4 only, select both and press J, with the standard staff shown: the bars can no longer be drawn. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3SlurTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "N11",
+  "round": "r12",
+  "verdicts": {
+    "R12-N11-001": {
+      "verdict": "confirmed",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "Holds in the code: VelocityCommands.cs:76 leaves the beat's dynamic alone, NoteFilter.cs:290-291 gives one number for both kinds, RollChangeCommand.cs:353 and :393 keep only that number, and SetPlacedAndDynamics (:416-444) sets the dynamic once per arriving note, in the order of pitch (LayoutPlanner.GroupByStart). Own values: (120 - 15) / 16 = 6.6 gives step 7, so the other notes go from 79 to 127. An issue of its own and not only a correction: the place is really empty, and copy, duplicate and split do it too, which R6-U07-001 does not name. Right by the owner's decisions: a made note gets the dynamic nearest to its velocity, but nothing lets a note with its own value change notes that were not touched. The fix is the smallest one and sits in the same method as R6-U07-001, whose planned words 'the loudest one counts' would keep the fault and bring it to a louder lowest note as well. Build both together. R7-VH15-001 (SS-QB7-C01-B14) is the rounding at the save and stays as it is. ADD TO SS-QB6-C11-A01 (R6-U07-001): 'For a beat that is not kept look first only at the arriving notes without an exact velocity: the beat gets their loudest dynamic. Only when every arriving note has an exact velocity is the dynamic worked out from these, the loudest one. This takes the place of the words that the loudest one counts and not the last one in the list (R12-N11-001).'"
+    },
+    "R12-N11-002": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "fix": "Let the piano roll remember the loudness of the last note that was clicked, drawn, moved or changed in the velocity lane, with a mark whether it was an exact value or came from a dynamic (cleared when another song, track or voice is shown), and hand it to the Pencil, the Brush, the drum hits, Fill drum row, the Stamp and the key that inserts a note. RollNoteChange.Velocity always writes an exact value, so give RollNoteChange a second field for the remembered loudness and let PlanAddition use it in place of the note before: an exact one is written as an exact value, one from a dynamic only gives the new beat its dynamic. When nothing was touched yet, take a note that starts at the same place, and only then the note before, as today. A note that joins a chord keeps the chord's dynamic, as now. Typed and played notes and notes with their own velocity stay as they are. Tests: touch a note with 40 in bar 1, draw in bar 6 behind a note with 110: 40; touch a note at p without an exact value and draw on an empty place: the new beat is p and the note has no exact value; draw above a note with 45 without touching anything: 45; no touched note and an empty place: the note before, so the present tests stay green; after a change of track nothing is remembered.",
+      "why": "It is a break of an owner's decision: D-vel stands in PIANO-ROLL-REQUIREMENTS.md:693 and PIANO-ROLL-SPEC.md:131, the guide says it at guide.md:1725, and RollChangeCommand.cs:356-375 takes the latest note with an earlier start instead. No later decision takes D-vel back, so the program is to be changed and not the guide. Low and not medium: a new note comes out somewhat too loud or too soft, its bar in the velocity lane shows it at once and one drag puts it right, no note that was there changes, and in a song where all notes are equally loud there is no difference; the same kind of fault in the chord tool, R11-M19-002 (SS-QB11-C11-C02), is low too. In the chord case a note without an exact value joins the dynamic of the chord, so that case goes wrong only when the note before has an exact value. Changed: the Stamp and Fill drum row (RollChordStamp.cs:132 and :221, RollOperations.Drums.cs:72) also make notes without a velocity, and the remembered value needs a field of its own. ADD TO SS-QB11-C11-C02 (R11-M19-002): 'The words that RollChangeCommand stays as it is, so that the Pencil and the Stamp on an empty place keep taking the loudness of the note before, hold only until R12-N11-002 is built: from then on both take the loudness of the last touched note, and the note before only when nothing was touched.' ORDER R12-N11-002 after SS-QB6-C11-A01 (R6-U07-001) and R12-N11-001, which change the same method."
+    }
+  },
+  "extra": []
+}

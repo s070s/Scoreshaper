@@ -1,0 +1,29 @@
+{
+  "id": "F09",
+  "round": "r5",
+  "verdicts": {
+    "R5-F09-001": {
+      "verdict": "changed",
+      "problem": "Windows sends a key again and again while it is held, about half a second after the press. The Editor takes each of these as a new press. With Space held, the song starts and pauses many times in a second, and it is chance whether it plays when the key is let go. F9, F11, F12 and F3 (loop, count-in, metronome, piano roll) flicker in the same way. On the tab a digit held for more than half a second counts as the second digit: 1 becomes 11 and 2 becomes 22, and then the fret jumps between the two. A text box in Windows also repeats a held digit, so this part is not strange by itself, but here it gives a wrong fret that the person did not type twice.",
+      "fix": "Keep repeating as the normal case (holding an arrow, +, -, Undo, Delete or a move key is meant to repeat, BR-GE42) and name the few keys that must not: play and pause, stop, play selection, the on/off keys (loop, metronome, count-in, piano roll and the other view switches) and the digits. Put that short list in EditorKeys as one function (for example ActsOncePerPress(action)) and let OnMusicKeyDown, RunWindowKey and the key handlers of the piano roll swallow a message with IsRepeat for these actions (handled, but not run). A list of keys that may repeat, as proposed first, would be long and would stop note moves and nudges that people hold today. Test: the list holds Space, Shift+Space, F3, F9, F11, F12 and the digits, and does not hold the arrows, Page Up and Down, Undo, Redo, Delete and the length keys.",
+      "why": "True: src/GuitarProWizard.App/EditorView.xaml.cs:1192 and :1251 never read IsRepeat, src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2277 turns playing round on each message, and src/GuitarProWizard.Core/Editing/NoteEntry.cs:211-228 joins a second digit within one second, so the first repeat at about 500 ms makes 11. Repeating is wanted for moves in the roll (src/GuitarProWizard.App/PianoRollView.xaml.cs:136, BR-GE42 in docs/PIANO-ROLL-REQUIREMENTS.md), which speaks of arrows, not of play or on/off keys, so no owner decision covers this. How Guitar Pro treats a held digit could not be checked here. Severity stays low; only the fix is turned round (name the keys that act once, not those that may repeat). Nothing in titles.tsv is about held keys of the Editor."
+    },
+    "R5-F09-002": {
+      "verdict": "confirmed",
+      "why": "WPF raises MouseDoubleClick from a class handler of Control that also sees presses already handled, for every Control above the click, so the ListBox gets it when the scroll bar's button has used the press; src/GuitarProWizard.App/EditorView.xaml:185 and src/GuitarProWizard.App/EditorView.xaml.cs:1031 then run ChosenFoundTool without a look at the source, and src/GuitarProWizard.App/DetailsWindow.xaml.cs:89 uses SelectedItem in the same way. These are the only lists with this event besides the song tree, which checks its row (src/GuitarProWizard.App/EditorView.xaml.cs:519). One Undo takes the change back, so low is right. No kept finding covers it."
+    },
+    "R5-F09-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/EditorTools.cs:638 registers the line without Needs, so src/GuitarProWizard.Core/Editing/EditorTools.cs:86 needs a selection, while src/GuitarProWizard.Core/Editing/ToolRunner.cs:120 runs RepeatLast before its own check and :223 asks the last tool. Tuning (:504) and Select by pitch (:115) need only the song. The test RepeatLastToolTests pins the grey line without naming a tool, so it is not a decision for this case. R1-C08-003 (which bar), R1-C08-009 (usable lines that refuse) and R4-E08-007 (own scale) have other causes."
+    },
+    "R5-F09-004": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/RollTrackTools.cs:126 reads only the digits before the colon and :120 only numbers, ToolRunner.RepeatLast (src/GuitarProWizard.Core/Editing/ToolRunner.cs:223) hands the old text over without StartWith, and MoveProblem (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Tracks.cs:186) refuses only a missing, the same or a drum track. R1-C08-003 has the neighbouring cause (values of the last run used as they are), but its fix takes the place from StartWith, which gives the first other track here and would still be the wrong one, so this is a finding of its own. When R1-C08-003 is built, the track keys must not be marked as place keys."
+    },
+    "R5-F09-005": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ChordLibraryWindow.xaml:38 acts on every release, src/GuitarProWizard.App/ChordLibraryWindow.xaml.cs:75 has no click count, and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:166-169 moves the play line one step on, so the second release writes at the next step and the guard for notes already there (src/GuitarProWizard.Core/Editing/PianoRoll/RollStepEntry.cs:53) does not meet it. R4-E11-010 changes only the words and the message. The guide (docs/manual/guide.md:886) speaks of one click. The fix is right; three quick clicks count as 3, so only a new, slower click writes again."
+    }
+  },
+  "extra": []
+}

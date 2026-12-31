@@ -1,0 +1,119 @@
+{
+  "id": "H09",
+  "round": "r7",
+  "checked": [
+    "All 41 built-in presets with their settings, names and descriptions, followed through the code: loading, track changes, keys and tunings, sections, repeats, cutting, silent parts, building, notation switches, writing and the plan check",
+    "All 1,162 songs of the input folder, read with a script (no song failed to read); the script follows the family rule, the section finder, the joining and cutting of parts, the beat cutter, the merge, the retune and the trimming of silent bars",
+    "Ten songs one by one with those results: AC_DC-Highway To Hell-03-12-2026.gp, Aborted-The Golgothan-04-21-2025.gp, Accept-Breaker-04-23-2025.gp, Metallica - Fight Fire With Fire (ver 9 by tomfassnidge).gpx, Dream Theater - Vacant.gp4, Black Sabbath - Sleeping Village.gp5, Angra - Temple Of Hate.gp, After Forever-Discord.gp5, Animals as Leaders - Arithmophobia.gpx, Tony MacAlpine - Key To The City.gp5",
+    "Good: N-bar presets, equal parts, whole songs as Guitar Pro and as MIDI, tracks in standard order, guitars/bass/drums only (a song without the instrument is skipped with a reason), the 1-bar riffs (silent bars are left out there) and the catalogue do what name and description say, apart from the known findings",
+    "Good: a song without the instrument in a backing-track preset (5 songs without guitars, 185 without bass, 185 without drums) is written with a note that nothing was removed",
+    "Good: cut at empty bars: only 63 songs have a pause of two empty bars or more in the middle; the others say so in a note",
+    "Good: repeat signs written out: 21 songs have D.C., D.S. or Coda jumps, and the song gets a note that these are not written out"
+  ],
+  "already_known": [
+    "R1-C15-001: whole-song presets cut silent bars at the ends (counted here: 303 songs lose such bars in Convert only; the backing track without guitars loses its opening in 252 songs, in 157 of them 4 bars or more; without drums 117 songs, without bass 12)",
+    "R4-E20-001: short repeated blocks are joined (counted here: 126 of the 296 songs with repeat signs have a block shorter than 4 bars); its fix also adds the sentence about joined short sections (211 songs)",
+    "R4-E20-002: the speed preset leaves out repeated parts without saying so",
+    "R4-E03-002: the note about empty bars that are only at the start or end",
+    "R1-C01-014: marks that Playing techniques off leaves in the song",
+    "R7-H03-001, R1-C03-001, R1-C03-002, R3-D02-001: sound, harmonics, repeat bars and chord names in the merge",
+    "R1-U06-001, R1-C03-005, R1-C03-011, R6-U06-004: how Retune places notes",
+    "R2-B12-004: jumps in cut parts; R1-C01-003 and R2-B14-001: writing out repeats; R6-U02-001: Done, check for songs with repeat signs; R4-E09-005: grace notes in Split by pitch"
+  ],
+  "not_checked": [
+    "Nothing was run: all numbers come from scripts that follow the code, not from ScoreShaper itself; the counts of sections found from the music, of refused chords in Retune and of cut beats are close, not exact",
+    "Songs moved to C Major: how many songs wait for a key or fail was not counted, only the code was read",
+    "How many files the leaving out of repeats takes away in each preset was not counted, so the silent parts of the 16-bar preset are counted before that step",
+    "The look of the finished PDF sheets, the file names of very long songs, and MIDI, MusicXML and text tab songs (the folder holds only Guitar Pro songs)",
+    "The report table and its words were read only where a preset's result depends on them"
+  ],
+  "findings": [
+    {
+      "id": "R7-H09-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In songs without section names, 'Section B' on the guitar sheet is other music than 'Section B' on the bass or drum sheet",
+      "problem": "The preset 'Printable practice sheets, one per family' makes separate sheets for guitars, bass, drums and so on, one per section. When the song has no section names of its own, ScoreShaper finds the sections from the music, but it does that for each instrument alone. The guitar sheets are then cut at other bars than the bass and drum sheets, and the same letter stands for different music. In Accept-Breaker-04-23-2025.gp, Section B is bars 9 to 37 for the guitars and bars 5 to 36 for the bass, and Section C starts at bar 38 for the guitars and at bar 37 for the bass. A band or a teacher with pupils cannot say 'now Section B'. The preset 'Practice parts of about 16 bars, repeats left out, one set of files per family' puts the same wrong letters into its file names. Of the 375 songs without section names in the folder, 324 have two or more kinds of instrument, and in 320 of these the sections differ.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongPlanner.cs:128 (SongPlanner.Analyze) runs the section finder once per output file group, and src/GuitarProWizard.Core/Batch/SongPlanner.cs:139-141 (ChooseAnalysisTracks) gives it only the tracks of that group, because 'Look for repeats in' is 'the saved tracks' in every preset. src/GuitarProWizard.Core/Analysis/SectionFinder.cs (ScoreCandidate) gives points for the edges of silence and for the start of a repeated pattern, and both are different for each instrument; NameSections then gives the letters A, B, C in the order found in that group. The preset: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:119 (OnePerFamily with By sections), the 16-bar preset: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:173. The name goes into the file name (src/GuitarProWizard.Core/Batch/SongProcessor.cs:843) and into the line under the sheet's title (src/GuitarProWizard.Core/Batch/SongProcessor.cs:719). README.md:175 describes that each file is planned with its own sections, but neither the preset's description (src/GuitarProWizard.Core/Settings/PresetGuide.cs:47) nor the guide's chapter about the sheets tells the user. Songs with section names are fine: names and starts come from the song. tests/GuitarProWizard.Tests/Batch/PresetTests.cs:101 checks only that each instrument gets a sheet. Counted with a script that follows SectionFinder and PatternFinder.",
+      "how_to_see": "Take a band song without section names, for example Accept-Breaker-04-23-2025.gp, choose 'Printable practice sheets, one per family' and press Preview. Compare the bars of Section B for Guitars, Bass and Drums.",
+      "root_cause": "Sections belong to the song, but they are looked for in each output file's tracks alone.",
+      "fix": "In SongPlanner find the sections once for the whole song, with all its tracks, and give every group the same list when songs are cut into files per family or per track and 'Look for repeats in' is 'the saved tracks'. Repeats, empty bars and the leaving out of repeated parts stay per group, so each sheet still comes once. Correct README.md:175. Tests in the planner tests: a song without section names, with a bass that starts 4 bars late and repeats in other places than the guitar, gives the same section starts and letters for both; a song with section names gives the same parts as today; one file for all tracks gives the same parts as today.",
+      "question": {
+        "text": "Should all instruments of a song share the same sections?",
+        "options": [
+          "Yes: sections are found once from the whole band and used for every instrument",
+          "Only in the preset for printed sheets",
+          "No: say in the description and the guide that the letters of two instruments do not belong together"
+        ],
+        "chosen": "Yes: sections are found once from the whole band and used for every instrument",
+        "why": "A section is a place in the song, and songs with section names already work this way.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R7-H09-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The presets with one set of files per family write parts and PDF sheets that hold only rests",
+      "problem": "An instrument that is silent for a while still gets a file for that stretch. With 'Printable practice sheets, one per family' the user gets a Guitar Pro file and a PDF that show nothing but rests, for example 12 empty keyboard sheets and 1 empty drum sheet among the 51 sheets of After Forever-Discord.gp5. Such parts count as done, and nothing says that they are empty. In the folder 518 of 1,162 songs get at least one empty sheet, 118 songs get ten or more, together about 3,700 of 53,500 sheets before repeats are left out. The preset 'Practice parts of about 16 bars, repeats left out, one set of files per family' does the same in 384 songs with about 2,000 parts. They are not left out as repeats either, because silence never counts as a repeat.",
+      "proof": "src/GuitarProWizard.Core/Settings/WizardSettings.cs:176 (SplitSettings.LeaveOutSilentParts) is off unless a preset sets it, and only the riff preset does (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:280). The two presets with files per family do not: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:119 and src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:173. src/GuitarProWizard.Core/Batch/SongPlanner.cs:54 leaves silent parts out only when the switch is on. src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs:250 (MarkSameParts) and src/GuitarProWizard.Core/Duplicates/RepeatScanner.cs:118 pass over silent bars, so a second and third empty part stay too. src/GuitarProWizard.Core/Splitting/Splitter.cs:81 trims only the silent bars before the first and after the last note of the instrument. The description promises 'One part per section, each once' (src/GuitarProWizard.Core/Settings/PresetGuide.cs:47). R1-C15-001 sets this switch only in the whole-song presets, which these two are not. Counted with a script that follows the section finder, the joining of short parts and the cutting of long ones.",
+      "how_to_see": "Choose 'Printable practice sheets, one per family' with After Forever-Discord.gp5 (or any song where the keyboard pauses for a verse), press Process and open the PDF of that section in the folder of the keyboard.",
+      "root_cause": "The switch for silent parts was made for the riff library and was not set in the presets that write each kind of instrument on its own.",
+      "fix": "Set Split.LeaveOutSilentParts to true in the two presets with OutputFilesMode.OnePerFamily and a cutting method. Settings saved under these two names need the same step in SettingsStore.Upgrade as R4-E20-001 describes, or they open as Custom. Say in both descriptions that parts without a note are left out. Tests in PresetTests: a song whose keyboard rests in the second section gives no keyboard part for it and the other instruments keep theirs; settings saved under both names load with the switch on; 'Custom' keeps its value."
+    },
+    {
+      "id": "R7-H09-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The preset 'Guitar tracks merged into one track' writes two guitars that play the same riff twice on top of each other, and doubled guitars make whole songs fail",
+      "problem": "In rock and metal songs the two rhythm guitars mostly play the same riff. The merge puts both into the new track as two voices, so every note stands there twice: the same fret number on the same string at the same moment, struck twice in playback. In the folder 852 of the 1,092 songs with two or more guitars have such bars, 42 percent of all merged bars are doubled, and in 486 songs it is more than half of the song. The doubled voices also use up the four voices a bar can hold: 83 songs fail completely because a bar would need five or more voices, and 43 of them would need no more than four if equal voices were written once. Together with notes that do not fit on the first guitar's strings, the preset fails for 134 songs, about one in eight. The description says only 'Joins all guitar tracks into one track.'",
+      "proof": "src/GuitarProWizard.Core/Tracks/MergeOperation.cs (CollectNoteVoices) takes every voice with a note from every guitar and never compares them; src/GuitarProWizard.Core/Tracks/MergeOperation.cs:106 (MergeBar) stops the whole song when there are more than four, and src/GuitarProWizard.Core/Tracks/NoteRefretter.cs (Place) stops it when a note has no free string. src/GuitarProWizard.Core/Batch/SongProcessor.cs:72 turns that into a failed song. Preset: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:194, description: src/GuitarProWizard.Core/Settings/PresetGuide.cs:73. Examples: Accept-Breaker-04-23-2025.gp has two guitars that play the same in 61 percent of the bars; Aborted-Condemned to rot (fully)-03-18-2025.gp needs 5 voices in bar 84 and fails, although some of them are equal. tests/GuitarProWizard.Tests/Tracks/TrackOperationTests.cs (MergeMoreThanFourVoicesFails) pins the failure for five voices and has no test for equal ones. R7-H03-001, R1-C03-001, R1-C03-002 and R3-D02-001 are about sound, harmonics, repeat bars and chord names of the same class; their fixes leave equal voices as they are. Two voices count as equal here when all beats, sounding notes, ties and muted notes of the bar are the same.",
+      "how_to_see": "Run the preset on Accept-Breaker-04-23-2025.gp and open the new file: in most bars two voices hold the same notes. Run it on Aborted-Condemned to rot (fully)-03-18-2025.gp: the song is Failed because bar 84 would need 5 voices.",
+      "root_cause": "The merge collects voices without asking whether one of them already holds the same music.",
+      "fix": "In MergeOperation leave a voice out of a bar when an earlier voice of that bar has the same beats, sounding pitches, ties and muted notes; when the voice is tied into or out of the bar, only when the neighbouring bar is equal too, so that no held note loses its start. Count the voices after that. Add one note to the song such as 'Guitar 2 plays the same as Guitar 1 in 40 bars, which are written once.' Add to the description that a song whose guitars need more than four voices or do not fit on the first guitar's strings fails. Tests in TrackOperationTests: two equal guitars give one voice and the note; five guitars of which three are equal are merged; five different ones still fail; a tie over the bar line between an equal and a different bar keeps the tie."
+    },
+    {
+      "id": "R7-H09-004",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Whole songs, plain notes only' changes the pitch of natural harmonics without a word",
+      "problem": "The preset promises 'just the notes', and the settings page says 'Notes, tuning and tempo are always kept.' But when the harmonic sign is taken off, the fret number stays and the note sounds different. A natural harmonic on fret 7 sounds an octave higher than the plain note on fret 7, and one on fret 5 becomes a completely different note: on the low E string the harmonic is a high E and the plain note is a low A. In the folder this changes about 5,600 notes in 235 songs, for example 64 notes in Aborted-Death cult fully-03-18-2025.gp. The switch 'Playing techniques' on the Notation page does the same. No message says it.",
+      "proof": "src/GuitarProWizard.Core/Building/OptionalContentFilter.cs:121 (OptionalContentFilter.ClearNoteTechniques) sets the harmonic to none and leaves string and fret. alphaTab sounds a natural harmonic as open string plus the harmonic's height (24 half steps for fret 5, 19 for fret 7, 28 for fret 4), and a plain note as open string plus fret. Worked through on the low E string (40): fret 5 is 64 as a harmonic and 45 after the change, fret 7 is 59 and then 47; fret 12 stays 52. The check after building compares only bars, tracks and the number of notes (src/GuitarProWizard.Core/Batch/PartWriter.cs, ExpectedContent), so the change passes. Preset: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:151, description: src/GuitarProWizard.Core/Settings/PresetGuide.cs:61, sentence on the settings page: src/GuitarProWizard.App/SettingsPage.xaml:674. tests/GuitarProWizard.Tests/Building/OptionalContentFilterTests.cs has tests for a tied bend and for a muted note, which stays muted; none has a harmonic. R1-C01-014 is about marks that are left in the song and does not touch this. Artificial and pinch harmonics fall to the fretted note, which is the note a player reads there, so they are not counted.",
+      "how_to_see": "Take a song with a natural harmonic on fret 5 or 7, run 'Whole songs, plain notes only' and play the old and the new file: the note is another one.",
+      "root_cause": "A natural harmonic is treated as a decoration, but it decides which note sounds.",
+      "fix": "In ClearNoteTechniques move a natural harmonic to a plain note with the same pitch when a free string of the beat has it up to fret 24 (the place with the lowest fret); when there is none, keep the harmonic, as a muted note stays muted. The filter then gives a note such as '3 natural harmonics have no plain note with the same pitch and were kept.' Tests in OptionalContentFilterTests: fret 12 becomes plain fret 12; fret 7 and fret 5 sound the same before and after; a harmonic in a chord with no free string stays a harmonic and the note is given; an artificial harmonic keeps its fret as today.",
+      "question": {
+        "text": "What should happen to natural harmonics when playing techniques are taken out?",
+        "options": [
+          "Write the same pitch as a plain note where the strings allow it, else keep the harmonic",
+          "Always keep natural harmonics",
+          "Keep today's result and say how many notes now sound different"
+        ],
+        "chosen": "Write the same pitch as a plain note where the strings allow it, else keep the harmonic",
+        "why": "The settings page promises that the notes are always kept, and the user asked for plain notes.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R7-H09-005",
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The descriptions of the retune, beat and section presets promise results that many songs do not get",
+      "problem": "Some descriptions leave out the rule that decides the result. 'Songs retuned to standard tuning' says 'Rewrites guitar and bass parts for standard tuning; every note sounds the same.' But a song with a note below the new lowest string fails, and that is nearly every song tuned lower: of the 725 songs in the folder that are not in standard tuning, 680 fail and only 45 are rewritten. With Drop D about 370 of 1,107 songs fail. 'Practice parts of 1 beat' says 'one part per beat', but no cut is made where any track holds a note, so in half of the songs less than half of the beats get their own part. 'Practice parts by section' says 'One part per section', but a section longer than 32 bars is cut in pieces, which happens in 285 of the 787 songs with section names. The user learns this only after the run, from many failed songs or other parts than expected.",
+      "proof": "src/GuitarProWizard.Core/Settings/PresetGuide.cs:77 and src/GuitarProWizard.Core/Settings/PresetGuide.cs:78 (retune), src/GuitarProWizard.Core/Settings/PresetGuide.cs:39 (1 beat), src/GuitarProWizard.Core/Settings/PresetGuide.cs:42 (sections). The rules: src/GuitarProWizard.Core/Pitch/StringPlacer.cs (Problem: 'it is lower than the lowest string') fails the song; src/GuitarProWizard.Core/Building/BeatChunker.cs (ChooseCuts) needs every written track to allow the cut; src/GuitarProWizard.Core/Splitting/SplitRules.cs (CutLongParts) cuts at Longest part, 32 bars by default. That such a song fails is an owner decision and right; the guide explains it only under 'Why does Retune or Move to C/Am refuse so many songs?', and docs/manual/guide.md:2192-2195 names the longest part and the rule for beats. A user of a preset sees only the description. R4-E20-001 already adds the sentence that a short section joins its neighbour; it does not cover long sections, beats or tunings. Counted with a script: lowest notes against the new tuning for each guitar and bass track, cuts per bar as in BeatChunker (median 49 percent of the possible cuts), sections as in SplitRules.",
+      "how_to_see": "Read the sentence under 'Songs retuned to standard tuning', then press Preview with a folder of songs in Drop C or D standard: nearly all of them are Failed.",
+      "root_cause": "The descriptions tell the normal case only, and no test compares them with the rules that change the result.",
+      "fix": "Change four descriptions in PresetGuide: retune: add 'A song with a note lower than the new lowest string fails, so songs in lower tunings mostly do.'; 1 beat and 2 beats: 'about one part per beat; where a note is held in any track, the part is longer'; both section presets and both sheet presets: 'a section longer than 32 bars is cut'. Update docs/manual/guide.md where the presets are listed if it repeats the old words. Add the new sentences to the preset text tests."
+    }
+  ]
+}

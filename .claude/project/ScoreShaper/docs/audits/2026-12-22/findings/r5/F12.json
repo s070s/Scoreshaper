@@ -1,0 +1,92 @@
+{
+  "id": "F12",
+  "round": "r5",
+  "checked": [
+    "Edit in the score, in the piano roll and in a tool window while the song plays, in the count-in and in a loop; what plays again and from where",
+    "Undo and Redo while playing: from the key, the button and the menu; of a note, of a volume step, of a tempo; with a selection, a time selection, a loop and the speed trainer",
+    "Save, Save a copy and the automatic backup while playing, looping and recording",
+    "A tool window with its shown change, its Cancel and its OK while playing; redo list given back",
+    "Tempo change, tapped tempo, meter change and bars put in or taken out while a loop plays",
+    "Play repeats, Loop, Loop these bars and Clear the loop switched while playing, with a selection and with a time selection",
+    "Mute, solo, hidden tracks, volume and pan while playing; notes that sound when a track goes silent; the next play after it",
+    "Instrument change, track change and track delete while playing",
+    "Cursor keys, a click on a note, a click on an empty place, the step buttons and a click on the roll's ruler while a selection, a time selection, a loop and the whole song play",
+    "Metronome on and off, its volume and sound: in the count-in, in the first 10 ms, between two notes and in a loop; count-in length",
+    "Speed list and Slower and Faster keys while playing, in the count-in, with the speed trainer and with an audio file",
+    "Speed trainer: 60 to 100 percent pass by pass, start at or above the top, metronome changed on the way, ended by a click, an undo and a speed key",
+    "Loops: start before, inside, on the end and after the loop; shorter than 50 ms; ending in rests of 0.75, 1.5 and 2 seconds at 50 and 100 percent; sound change before, inside and after the loop",
+    "End of the song: last note, tail of 1.5 seconds, rests after it, stop place of the cursor, play line",
+    "First play of a session while the sounds still load: position, pause, mute, speed, metronome, recording",
+    "MIDI take in the score and in the roll: edit, undo, save, volume step, speed change, play setting and end of the song during the take",
+    "Audio file under the song: added, taken away, read again, start time changed, muted while playing; speed held at 100; loop wrap and pause",
+    "Start area player: loop switched on and off, marks changed, speed changed and place moved while it plays and while the sound is still being made; count-in before a later loop; minimised window; another part chosen",
+    "Highlighted beat, beat dot, counter, play line and following in each of these cases"
+  ],
+  "already_known": [
+    "R2-B10-002", "R2-B08-001", "R2-B08-002", "R2-B08-003", "R2-B08-004", "R2-B08-005", "R2-B10-001", "R2-B10-003", "R2-B10-006", "R2-B10-007", "R2-B10-009",
+    "R2-B17-001", "R1-C12-003", "R1-C12-010", "R1-C12-011", "R1-C12-015", "R1-C12-017", "R3-U05-001", "R4-E22-002", "R1-C09-002"
+  ],
+  "not_checked": [
+    "Nothing was run or heard: how a jump, a cut note or a late note sounds was only worked out from the code",
+    "How long the Start area needs to make the sound of a long song (it decides how easily R5-F12-004 is met)",
+    "Sound outputs that are taken away or changed in the middle of a play, beyond what R1-C12-003 and R1-C12-010 say"
+  ],
+  "findings": [
+    {
+      "id": "R5-F12-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Saving the song stops the music",
+      "problem": "When the song plays, or a loop goes round while you practise, and you press Ctrl+S, the music stops. Saving changes nothing in the song, so there is no reason for it, and nothing says why it stopped. The next Play also has to make the sound again. A recording that is running is ended by it too.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2088 (Write) calls src/GuitarProWizard.Core/Editing/EditHistory.cs:50-55 (MarkSaved), which raises Changed although the song is the same (SongRevision does not move). ChangeKeepsPlaying is only set in RaiseChanged (src/GuitarProWizard.Core/Editing/EditHistory.cs:101-112), so it is false here. src/GuitarProWizard.Core/Editing/EditorTransport.cs:547-557 (OnSongChanged) takes it for an edit: it throws the made sound away (line 549), pauses (line 554) and raises SongChanged, which is StopSound (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1424). Save a copy does not come here (line 2079), so it lets the song play on: the two do not match. The owner's decision E4-0103 is that a change of the song stops the sound; a save is no change. What happens to the notes of a recording is R2-B10-002: its fixed copy of the times saves the take, but the music and the take still end at the save. No test calls MarkSaved while a transport plays, and the guide does not say that a save stops the sound.",
+      "how_to_see": "Open a song that has a file, change a note, press Space, then Ctrl+S and answer Save if asked. The music stops. Do the same with File, Save a copy: the music goes on.",
+      "root_cause": "One event, EditHistory.Changed, tells both that the song changed and that only the saved mark or the undo list changed.",
+      "fix": "In EditorTransport remember History.SongRevision and let OnSongChanged do nothing when it is still the same. SongRevision goes up with every do, undo, redo and withdraw, before Changed is raised, so real changes still stop the sound; a save, and joining steps into one, then leave the play and the made sound alone. Check that every place that raises Changed after a real change counts the revision first. Tests in EditorTransportTests: MarkSaved while playing keeps IsPlaying and does not raise SongChanged; an edit still stops it; JoinLast after an edit raises nothing more.",
+      "open_task": null
+    },
+    {
+      "id": "R5-F12-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "While a selection plays, moving to another place stops the music with 'Select the notes to play first.', or starts the old stretch again",
+      "problem": "In the Editor you can move while the music plays: an arrow key, the step buttons or a click lets it go on from the new place. When you started it with Play selection this does not work. The move takes the selection away, so the sound stops and the status line asks you to select notes, as if you had asked for that. With a stretch chosen on the ruler of the piano roll it is different again: a click on another bar of the ruler, or an arrow key, puts the cursor there but starts the old stretch from its beginning, also after you cleared the stretch with Esc.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2458-2465 (RestartIfPlaying) plays 'the same kind of play again' for every caller: for a changed setting (line 2350), where that is right, but also after a cursor key (line 880), a click (line 603), a step button (line 2305) and a click on the roll's ruler (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:314, MovePlayPosition). Each of these moves ends the selection first: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:181 (MoveCursor), src/GuitarProWizard.Core/Editing/EditorTransport.cs:471 (Step), src/GuitarProWizard.Core/Editing/EditorMouse.cs:78 (Press on an empty place). Play(selectionOnly: true) then reaches src/GuitarProWizard.Core/Editing/EditorTransport.cs:160-163 (Begin), which refuses with 'Select the notes to play first.', and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2422-2428 (Play) pauses. A click on a note (src/GuitarProWizard.Core/Editing/EditorMouse.cs:82) selects that one note, so only that note is played. With a time selection PlayedTimeSelection is still set and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2443 (BeginPlay) starts it with fromRangeStart true, so the new place is not used; clearing the stretch (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs:122) does not reach the transport. Against this stand the comments at src/GuitarProWizard.Core/Editing/EditorTransport.cs:126 ('the sound starts again from the new place') and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs:103 ('playing that goes on starts again there'). It came with commit dd95f63a of 2026-12-14, which was about switching Loop; before it a move played on from the new place. tests/GuitarProWizard.Tests/Editing/EditorTransportTests.cs:96 only checks that the kind of play is remembered. R4-E22-002 is the other side of it (an edit loses the stretch) and changes only PlayAgainIfWasPlaying.",
+      "how_to_see": "Select two bars, press Ctrl+Space, and while they play press the Right arrow: the music stops and the status line says 'Select the notes to play first.' In the piano roll drag a stretch on the ruler, press Ctrl+Space and click a later bar on the ruler: the stretch starts again from its beginning.",
+      "root_cause": "One restart function serves both a changed setting and a move to another place, but only the first should keep what was playing.",
+      "fix": "Two small functions: RestartIfPlaying for changed settings, as today, and PlayFromNewPlace for the moves (cursor key, click, step button, ruler click). The second one calls a plain Play(), which starts at the cursor and still goes into a set loop. For a click that itself makes a selection (Shift or Ctrl and a click) a plain play from the cursor is right too. Build it together with R4-E22-002. Put the choice in a small method of EditorTransport so that it can be tested: after Begin(selectionOnly) and Step(NextBar), what plays next starts at the cursor's bar and has no end; after BeginTicks of a time selection and a move, the same; after a changed setting the selection and the stretch are kept.",
+      "open_task": null
+    },
+    {
+      "id": "R5-F12-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "During the speed trainer the 'Faster' key can make the music slower",
+      "problem": "The speed trainer makes each round 5 percent faster, but the speed list keeps the speed it began with. The keys for Slower and Faster count from the list and not from the speed you hear. When you began at 60 percent and the loop is now at 90, Faster gives 70: the music becomes much slower. Slower gives 50 and not 85.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2359-2368 (StepSpeed) steps from PlaySpeedPercent, which is the stored setting (line 2228). The trainer changes only the engine: src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:360 (PumpDue) sets SpeedPercent for the pass and nothing writes it back (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1752-1762, ShowTrainerSpeed, only shows it in the status line). Numbers: start 60, top 100; pass 7 plays at 60 + 6 x 5 = 90 percent (src/GuitarProWizard.Core/Playback/SpeedTrainer.cs, SpeedAtPass). Ctrl+Shift+Page Up: PlaybackSpeeds.Step(60, 1) in src/GuitarProWizard.Core/Playback/PlaybackSpeeds.cs:19 gives 70, the setter ends the trainer (line 2241) and sends 70 to the player (line 2243). The key list calls the keys 'Play 10% faster' and 'Play 10% slower' (src/GuitarProWizard.Core/Editing/EditorKeys.cs:517-518). The owner decided that the trainer starts at the speed of the list (E4-0108) and that a speed chosen by hand ends it; what the two keys count from was not asked. Of the tests only tests/GuitarProWizard.Tests/Playback/SpeedTrainerTests.cs is about the trainer, and it checks the speeds of the passes.",
+      "how_to_see": "Set the speed list to 60%, start the speed trainer on a short loop, wait until the status line says 90%, then press Ctrl+Shift+Page Up: the list shows 70% and the music slows down.",
+      "root_cause": "The keys count from the stored speed, although during the trainer another speed is heard.",
+      "fix": "In StepSpeed count from player.SpeedPercent while a trainer runs (it is 0 while the sounds still load: then use the stored speed), else from PlaySpeedPercent. At 85 or 95 the step then goes to the next choice of the list as usual. Make sure that the result is sent even when it equals the stored speed (Slower at 70 with 60 in the list), because the setter must still end the trainer and set the speed; it does so today, as it does not compare. Put 'which speed is stepped from' in a small function of PlaybackSpeeds and test it: trainer at 90 and Faster gives 100, trainer at 90 and Slower gives 85, no trainer gives the step from the list.",
+      "open_task": null
+    },
+    {
+      "id": "R5-F12-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "On the Start page a loop goes on although the Loop button is off, when it was switched off before the sound had started again",
+      "problem": "When you press Loop for marked bars while a part plays, ScoreShaper stops the sound and makes it again with the loop. This takes a moment, and longer for a long song. If you press Loop again in that moment, or clear the mark with Esc, the button goes off but the loop still starts. It then goes round and round with the button off, until you press Stop or change something else.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Practice.cs:85-93 (RestartForLoop) does nothing when activeLoop is null and IsLooping is false. activeLoop is null while the sound is being made: src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:251 (StopPlaying) clears it and line 230 (StartPlayAsync) sets it only after the work of lines 208-213 (read, convert and write the song's notes). The request was fixed at line 207 with the loop's bars. Order: Loop on, so RestartPlaying and the request with bars 5 to 8; Loop off, so OnIsLoopingChanged and RestartForLoop return at line 89, and playRequest stays the same; the work is done, line 215 lets it through, and line 241 plays with the loop. Clearing the mark goes the same way: src/GuitarProWizard.App/ViewModels/MainViewModel.Practice.cs:51 switches the loop off first. The other settings are not touched by this: a new speed always starts again (line 82). No test covers this file.",
+      "how_to_see": "On the Start page choose a part of a long song, press Play, mark some bars by dragging and press Loop twice quickly. The button is off, but the marked bars play again and again.",
+      "root_cause": "The check asks whether a loop sounds now and forgets a loop that is on its way.",
+      "fix": "Keep the loop that was asked for last (the bars of the running or waiting request, set where CurrentPracticeRequest is taken and cleared in StopPlaying) and return in RestartForLoop only when that is empty too and IsLooping is false. Put the question 'must the sound start again' into PracticeLoopCheck in Core and test it: loop on its way and button off gives yes; no loop, none on its way and button off gives no.",
+      "open_task": null
+    }
+  ]
+}

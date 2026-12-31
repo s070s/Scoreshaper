@@ -1,0 +1,66 @@
+{
+  "id": "U01",
+  "round": "r11",
+  "checked": [
+    "Songs of the walk: 295 (DevilDriver, End Of The Line), 586 (Linkin Park, Forgotten), 877 (Queensryche, The Whisper), 6 (AC/DC, Highway To Hell), with their real tracks, names, tunings, bars, sections, repeats, tempos and first notes",
+    "The front page as a beginner reads it: title line, the three steps, captions of the action bar, expander, faint example row, Get started list, table headings, Now playing bar, log link, the Help menu, and what a first click on each button does before a folder is chosen, with a folder, after Preview and after Process",
+    "From a song in the mail to a file: choosing a folder, dropping a folder, one song and several songs on step 1, dropping on the Editor, Open song, the file list of the Editor in a wide and a small window",
+    "Hearing it: Play, Pause and Stop in the results and in the Editor, where the sound starts for the score, the split view and the piano roll, and what restarts it (click, arrow keys, track choice, bar buttons, overview strip, Go to bar); first notes of all 7,345 tracks with notes of the 1,162 songs",
+    "Seeing it: files panel, track strip with the four songs' track names, red bar marks, hover hints, status line, switch between score, split and piano roll",
+    "Changing one wrong note: click, typed fret, second digit, tied notes, typing on the staff, undo, leaving the Editor and coming back",
+    "Playing it slower: speed list of the results and of the Editor",
+    "Printing one page: Print window, its parts and bars, the page pictures, the Windows print dialog, remembered choices"
+  ],
+  "already_known": [
+    "R1-U03-002 (the page range of the Windows print dialog is ignored)",
+    "R6-U01-003 and R2-U01-002 (Print offers the whole band, and All tracks stays ticked)",
+    "R6-U03-001 (printing only some bars fails for held notes elsewhere)",
+    "R1-C18-012 (a wrong bar number closes the Print window)",
+    "R1-C18-010 (Print shows no sign of work)",
+    "R1-C04-016 and R1-C15-009 (the guide says the Editor has no print button)",
+    "R1-C17-009 and R1-U01-005 (dropped songs take their whole folder and are called several folders)",
+    "R9-U03-001 (a song opened out of a zip or from a phone is saved into a temporary folder)",
+    "R1-C18-020 and R1-U01-006 (two equal three-dot buttons)",
+    "R1-U01-004 (leaving the Editor says that the changes will be lost)",
+    "R7-H19-004 and R9-K17-001 (the Get started list)",
+    "R9-U09-002 (the file list stays over the music when the title is the same)",
+    "R7-U10-005 (tracks with the same name cannot be told apart)",
+    "R2-B15-003 (a new fret on a natural harmonic changes nothing)",
+    "R7-H03-006 and R1-C09-003 (Play knows only the first voice of the first staff)",
+    "R1-U01-002 and R2-U01-003 (Open in the Editor on a song row, double-click on a result)"
+  ],
+  "not_checked": [
+    "Nothing was run: no window was seen, no sound was heard and no page was printed",
+    "The seconds in R11-U01-001 are worked out from the tempo marks with every bar played once, before the app's own repairs on loading; repeats before the first note would make the jump longer",
+    "What a mail program really hands over when an attachment is dragged into the window",
+    "All settings, the Audio page and the New song window were not walked again in this round",
+    "The full text of the user guide: only the chapters the steps lead to were compared"
+  ],
+  "findings": [
+    {
+      "id": "R11-U01-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the split view and the piano roll, Play jumps over the opening of a band song when the chosen track comes in later, and a click or a track change while it plays throws the music forward",
+      "problem": "The user opens Highway To Hell, switches on the piano roll or the split view to see the notes, and presses Play in bar 1. The famous guitar opening is not heard: the music starts in bar 10, 18 seconds later, because the first track is the singer and he starts there. The button's own hint says 'Play from the cursor'. A click in bar 3, or the button to the first bar, does not help: Play starts in bar 10 again. It also happens while the song plays: whoever picks the backing singers in bar 12 is thrown to bar 27. In the score view alone the same song plays from bar 1, so it looks as if the piano roll were broken. In 454 of the 1,162 real songs the first track, which is the chosen one after opening, comes in in a later bar, more than a second after the first note of the song; half of these lose 17 seconds or more, 147 lose 30 seconds or more, and 63 more than a minute. With any of the later tracks chosen, 1,046 songs are hit.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2453 (BeginPlay) calls Begin with fromFirstNote: ShowsRoll && !atCursor; ShowsRoll is true for the split view too (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:133). src/GuitarProWizard.Core/Editing/EditorTransport.cs:171 (Begin) takes the start from StartPlace, and :249-255 moves a cursor before playback.FirstNote(cursor.Track) to that note. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:238 (FirstNote) looks at the one track of the cursor. The sound that starts there is the whole band: SilentChunks (EditorTransport.cs:146-150) leaves out only muted, unsoloed and hidden tracks. After opening, the chosen track is the first one (EditorViewModel.cs:1459, ShowActiveTrack(0)). atCursor is true only for 'Play from bar' of the roll's ruler (EditorViewModel.PianoRoll.cs:248). While the song plays, RestartIfPlaying (EditorViewModel.cs:2458-2464) calls Play without atCursor, so the same jump follows a click in the score (:603), a new Active track (:1346), the bar and beat buttons (:2305), the arrow keys (:880), the overview strip (:680), Go to bar (:759) and a click on the roll's ruler (EditorViewModel.PianoRoll.cs:314). Values of song 6: first notes of its tracks in bars 10, 27, 64, 1, 25, 25 and 6; bar 10 is 17.6 s after the first note of the song, bar 27 is 52.5 s. Counted with the shared song reader over all songs. The requirement (FR-M21, line 1227 of the piano roll requirements in the handoffs repo) says only 'before the first note'; docs/manual/guide.md:2013 repeats it and does not say that it is the first note of one track. The hint of the button is at EditorViewModel.cs:2272 (PlayToolTip). The tests (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollPlaybackTests.cs:134-175) use a song with one track, where both readings are the same. Not the same as R7-H03-006: that one repairs which notes of the chosen track are seen, and this jump stays after its repair.",
+      "how_to_see": "Open 'AC_DC-Highway To Hell-03-12-2026.gp' from the input folder in the Editor, press F3 (piano roll) or choose the split view and press Play: the counter starts at bar 10. Press Stop, go back to the score alone and press Play: it starts at bar 1. In the split view choose the fourth track, play from bar 1, and pick 'Backing Vocals' as the active track in bar 12: the music goes on in bar 27.",
+      "root_cause": "The rule 'start at the first note' was made for a roll with one track, but it is asked of the chosen track while the whole band sounds, and it is applied again at every restart.",
+      "fix": "1. In EditorTransport.StartPlace ask for the first note that will be heard: the earliest first note, in time, among the tracks that are not silent (the same list SilentChunks uses: mixer and hidden tracks). Move the start only when the cursor is before that note; the start is then that note's bar and beat in its own track, so StartsInMilliseconds gets that track too. With one track, or one soloed track, nothing changes. 2. In BeginPlay skip the rule when the call comes from RestartIfPlaying (pass atCursor: true there), so a click or a new track goes on from the cursor. 3. Build it with SS-QB7-C09-C01 (R7-H03-006), which changes the same FirstNote to all voices and staves. 4. Guide line 2013: 'In the roll, Play starts at the first note you can hear when the cursor is before it.' Tests in PianoRollPlaybackTests: two tracks, track 1 from bar 3 and track 2 from bar 1, cursor in bar 1 on track 1: Begin(fromFirstNote: true) starts at 0; both tracks from bar 3: starts in bar 3; track 1 soloed: starts in bar 3; the present tests stay as they are.",
+      "question": {
+        "text": "Where should Play start in the piano roll when the chosen track rests at the beginning but other tracks already play?",
+        "options": [
+          "At the first note that is heard, so only real silence is skipped",
+          "Exactly at the cursor, as in the score view",
+          "At the first note of the chosen track, as today, but say it in the button's hint"
+        ],
+        "chosen": "At the first note that is heard, so only real silence is skipped",
+        "why": "It keeps the wish behind FR-M21 (no waiting through silence) and never drops music that would sound.",
+        "owner_question": false
+      },
+      "open_task": null
+    }
+  ]
+}

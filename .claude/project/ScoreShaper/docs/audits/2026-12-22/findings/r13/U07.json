@@ -1,0 +1,90 @@
+{
+  "id": "U07",
+  "round": "r13",
+  "checked": [
+    "Journey field thirteenth of U07, on paper, with the four songs at the places 979 (Slayer - Raining Blood, .gp, 191 bars, 9 tempos, no repeats), 108 (Animals as Leaders - Tooth And Claw, .gp5, 154 bars, 5/4, 6/4 and 7/4, gradual tempo marks), 399 (Fates Warning - In A Word, .gp5, 94 bars, bars 1-6 twice) and 690 (Meshuggah - Transfixion, .gp3, 67 bars, ten repeats): tracks, first notes, time signatures, tempos and repeats read from songs/cache",
+    "Guide: Add audio file, Loop, Speed trainer, count-in, Tempo, Tempo ramp, Tempo changes, Tap tempo, Export as audio, Save",
+    "Adding the recording, its start and level: src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs, src/GuitarProWizard.App/Dialogs.cs (AskAudioOffset, PickBackingAudioFile), src/GuitarProWizard.Core/Editing/BackingAudioStore.cs, BackingAudioText.cs, the Audio card in src/GuitarProWizard.App/EditorView.xaml",
+    "Playing both together, count-in, loop, played range, repeats: src/GuitarProWizard.Core/Playback/BackingAudioCursor.cs, PlaybackEngine.cs, SoundTimeline.cs, src/GuitarProWizard.App/Sound/BackingAudioPlayer.cs, BackingAudioFile.cs, SongPlayer.cs, SoundDevice.cs, SampledOutput.cs, src/GuitarProWizard.Core/Editing/EditorTransport.cs, EditorPlayback.cs",
+    "The waveform strip: src/GuitarProWizard.App/EditorWaveform.cs, src/GuitarProWizard.Core/Playback/BackingWaveform.cs, columns against src/GuitarProWizard.App/EditorOverview.cs, worked out for all songs with a small script (repeats and endings; 21 songs with jumps left out)",
+    "Following the recording: src/GuitarProWizard.Core/Editing/TempoTool.cs, TempoRamp.cs, src/GuitarProWizard.Core/Editing/PianoRoll/RollTapTempo.cs, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs (tapping while it plays)",
+    "Slowing down while a recording is added: speed list, Slower, Faster, Speed trainer in src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+    "Bars put in or taken out at the front: src/GuitarProWizard.Core/Editing/BarCommands.cs (InsertBarsCommand, DeleteBarsCommand)",
+    "Tab and click for the studio: src/GuitarProWizard.Core/Editing/EditorAudioExport.cs, src/GuitarProWizard.App/Sound/AudioExportJob.cs",
+    "Save, Save as, rename and a moved song folder: EditorViewModel.cs (Write, Show), src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs, BackingAudioStore.KeyOf",
+    "Compared with titles.tsv, kept.json and the files in findings/r13 at the end"
+  ],
+  "already_known": [
+    "R1-C06-002",
+    "R1-C09-005",
+    "R1-C09-015",
+    "R1-C12-010",
+    "R1-C12-012",
+    "R1-C12-013",
+    "R1-C12-016",
+    "R1-C12-017",
+    "R1-U04-003",
+    "R1-U04-005",
+    "R1-U07-009",
+    "R2-B08-005",
+    "R2-B08-007",
+    "R2-B10-001",
+    "R2-B10-003",
+    "R2-B10-006",
+    "R2-B14-007",
+    "R3-D08-002",
+    "R3-D17-001",
+    "R3-U02-001",
+    "R3-U08-001",
+    "R4-U08-004",
+    "R7-H07-001",
+    "R11-U01-001",
+    "R11-U08-001",
+    "R12-VN16-001",
+    "R13-P13-001"
+  ],
+  "not_checked": [
+    "How far notes and recording really lie apart on a sound card, with Bluetooth speakers and after ten minutes (needs the running app and ears)",
+    "What Windows does with damaged or unusual MP3 and FLAC files",
+    "The look of the waveform strip with a real recording",
+    "Songs with D.C., D.S. or Coda (21 of 1,162) in the count for the waveform strip"
+  ],
+  "findings": [
+    {
+      "id": "R13-U07-001",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Waveform strip: the last bar of every repeat shows the recording of the whole second time round, squeezed into one bar",
+      "problem": "Under the overview the recording is drawn bar by bar, so that you can see whether it fits the song. In a song with repeats, which play as written unless you switch that off, the last bar of each repeat shows not only its own sound but everything that is heard until the song goes on after the repeat. In 'Fates Warning - In A Word' bar 6 lasts 0.75 seconds, and its column shows 15.75 seconds of the recording. In 'Meshuggah - Transfixion' this happens ten times. In these places the strip looks loud and full although the bar may be quiet, and it cannot be used to check the start of the recording.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTransport.cs:352 (BarStartSeconds) gives for each bar only the time at which it is first played (:364) and at the end the end of the last bar (:370). src/GuitarProWizard.App/EditorWaveform.cs:98 (LevelAt) takes the first time of the next bar as the end of a bar. For the last bar of a repeat the next bar is first played only after all rounds, so the column covers this bar and every later round. The same for a first ending: the bar after it is first played after the second round. src/GuitarProWizard.Core/Playback/BackingWaveform.cs:39 (PeakBetween) then takes the loudest sample of that long stretch for each pixel. Worked out: place 399, bars 1 to 6 played twice at 80 BPM, one round 15.0 s: bar 6 starts at 14.25 s, bar 7 at 30.0 s, so the column shows 15.75 s for a bar of 0.75 s. Place 690 at 136 BPM: bars 5, 9, 17, 21, 25, 29, 33 and 52 show 8.82 s for 1.76 s, bars 62 and 66 show 10.59 s for 2.65 s. Over all songs without jumps: 260 of 1,141 songs have such a column, 1,129 bars together. tests/GuitarProWizard.Tests/Editing/BackingAudioBarTimesTests.cs:49 (WithRepeats_ABarIsPlacedAtItsFirstTime_AndStraightThroughHasNoGap) checks the starts and only that the numbers never go down, not how long a bar is shown. docs/manual/guide.md:1223 promises a strip with the same bar columns. R2-B10-003 is about when the strip appears, not about this.",
+      "how_to_see": "Open a song with a repeat sign and Play repeats on, add a recording, press Play once so that the strip is drawn, and look at the column of the last bar before the repeat end: it holds the picture of the whole next round. Switch Play repeats off: the column is normal.",
+      "root_cause": "The end of a bar is taken from the first start of the next written bar, which is only right when no repeat stands between them.",
+      "fix": "Let EditorTransport give a start and an end for each bar: the start as now, the end where the bar ends in that same first round (EditorPlayback.RangeOfTicks for the bar already gives both). A bar that is never played gets an empty stretch. EditorWaveform takes the list of pairs and draws each bar from its own start to its own end; the time of the later rounds is not drawn. Build it with or after R2-B10-003, which touches the same call. Correct the class comment of EditorWaveform. Tests in BackingAudioBarTimesTests: with bars 2 and 3 played twice at 100 BPM every bar is 2.4 s long, and bar 3 ends at 7.2 s; with a first and a second ending the first ending is as long as its own bars; the test without repeats keeps its times."
+    },
+    {
+      "id": "R13-U07-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "To slow the song down you must remove the recording, and its start time that you found by ear is deleted without a word",
+      "problem": "While a recording is added, the song plays only at full speed. The tooltip and the message advise: 'Remove the audio file to change the speed.' Who does that to practise a hard passage slowly, and adds the same recording again afterwards, is asked for the start time and sees 0. The start that was found by ear, for example -7.35 seconds for a recording that begins with talking, is gone. The question before removing says only that the file itself is not deleted. Mute does not help, because the speed stays locked while the recording is muted.",
+      "proof": "src/GuitarProWizard.Core/Editing/BackingAudioText.cs:7 (SpeedOff) gives the advice; src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:66 (CanChangeSpeed) looks only at whether a file is added, not at Mute. RemoveBackingAudio (:138) deletes the entry with its start from backing-audio.json (:145, src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:60 Remove) and ForgetBackingAudio (:245) clears it in memory. AddBackingAudioFile (:109) then offers 'backingEntry?.OffsetSeconds ?? 0', which is 0. The question src/GuitarProWizard.Core/Editing/BackingAudioText.cs:13 (RemoveQuestion) does not name the start. R1-U07-009 has the same 0, but its repair keeps the start only when the file is missing at opening; here the entry is deleted on purpose, so it does not help.",
+      "how_to_see": "Add a recording with Audio start -7.35. Hold the pointer over the speed list: it says to remove the audio file. Press Remove, choose 80%, practise, then add the same file again: Audio start shows 0.",
+      "root_cause": "Removing a recording is the only way to change the speed, but it is built as a final delete.",
+      "fix": "In EditorViewModel.BackingAudio keep the path and the start of the recording removed last for the open song, and offer that start when the same file is added again (compare full paths without regard to capitals); another song clears it. Let the question name the number, so that it is not lost after the song is closed either: 'Remove the audio file? The song plays alone again. The audio file itself is not deleted. It started at -7.35 s.' (BackingAudioText.RemoveQuestion becomes a function of the start). Put the choice of the offered start into one small function in Core, used by R1-U07-009 too. Tests: the same file gets its old start, another file gets 0, after another song was opened 0; the question holds the number.",
+      "question": {
+        "text": "Should Mute unlock the speed instead?",
+        "options": [
+          "Keep the start and offer it again",
+          "Unlock the speed while the recording is muted"
+        ],
+        "chosen": "Keep the start and offer it again",
+        "why": "It does not change the decided rule that the speed stays at 100% while a recording is added, and it needs no new state while playing.",
+        "owner_question": false
+      }
+    }
+  ]
+}

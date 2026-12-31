@@ -1,0 +1,130 @@
+{
+ "id": "EXTRA",
+ "round": "r18",
+ "verdicts": {
+  "R18-VX01-001": {
+   "verdict": "confirmed",
+   "why": "NewTrackCommand sets copy.ChordId to null and writes nothing back; the strings of the new track are those of the old one, so name and box fit. E2-0027, E2-0030 and E2-0353 want them kept."
+  },
+  "R18-VX04-001": {
+   "verdict": "confirmed",
+   "why": "Wheel and ScrollSideways scroll and repaint only; the edge timer calls the move again, the wheel does not."
+  },
+  "R18-VX04-002": {
+   "verdict": "confirmed",
+   "why": "LayoutPlanner.ChooseFreeStrings counts the strings of the same beat and voice only; no file of the planner names the other voices."
+  },
+  "R18-VX08-001": {
+   "verdict": "confirmed",
+   "why": "A selected note is remembered by the number of its beat and its string; Undo of a RollChangeCommand restores other beat numbers, and Selection.Refresh drops only items that do not exist any more."
+  },
+  "R18-VX09-001": {
+   "verdict": "confirmed",
+   "why": "PartScore and NewPart keep the pickup mark on the first bar; a whole-bar rest is as long as its bar and a pickup is as long as its music, so with only such tracks both are 0. Read in the real file of Whole Lotta Love."
+  },
+  "R18-VX11-001": {
+   "verdict": "confirmed",
+   "why": "PreviewNudge puts the number of all selected notes before one place, while NudgeTo moves all by the distance of the first; PreviewPreset never asks whether a preset is chosen."
+  },
+  "R18-VX14-001": {
+   "verdict": "confirmed",
+   "why": "Read in SustainPedalCommand (Save and Undo know only the bars that get a mark) and in Bar.Finish of alphaTab 1.8.4 (a bar without marks behind a bar whose last mark is not Up gets a Hold mark); SpansOf takes a Hold with the pedal up as a press."
+  },
+  "R18-VX14-002": {
+   "verdict": "confirmed",
+   "why": "PedalRange takes the sounding start and end of the selected notes; the ruler holds its times inside the song, this way does not."
+  },
+  "R18-VX15-001": {
+   "verdict": "confirmed",
+   "why": "Read in SplitCommand: it overrides neither TiesToRelease nor ReleaseTies, so RhythmCommand.Apply takes the ties off on both sides, unlike the length commands."
+  },
+  "R18-VX15-002": {
+   "verdict": "confirmed",
+   "why": "Read in EditorViewModel.Write: everything that belongs to a save of the open song stands under 'if (!isCopy)', and the path is never compared with the file of the open song."
+  },
+  "R18-VX16-001": {
+   "verdict": "confirmed",
+   "why": "PlaceDragTip runs at every change of size of ResultsArea and scrolls to the first row each time; nothing calls it when the table is scrolled or filtered."
+  },
+  "R18-VX16-002": {
+   "verdict": "confirmed",
+   "why": "ShowEditorTip asks ShowSteps, which is true on every page but All settings, so it also stands under the Audio tip and over the files panel."
+  },
+  "R18-VX17-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R3-D03-003",
+   "why": "True, but the same comparison in the same places; the words go to its task."
+  },
+  "R18-VX17-002": {
+   "verdict": "duplicate",
+   "duplicate_of": "R17-VU09-001",
+   "why": "True, one more list with the same fault; the words go to its task."
+  },
+  "R18-VX17-003": {
+   "verdict": "duplicate",
+   "duplicate_of": "R17-W16-005",
+   "why": "True, two more questions for the same chapter; the words go to its task."
+  },
+  "R18-VX19-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R17-W02-001",
+   "why": "True: the exact loudness and length at the places that work on a copy; the words go to the task that already touches these places."
+  },
+  "R18-VX20-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R15-VS15-002",
+   "why": "True: three words about the order that do not fit the real order of work; the words go to the three tasks."
+  },
+  "R18-VU01-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R5-F08-001",
+   "why": "True: the start value 0 is taken as the track's own volume, and the first change on the first note is multiplied by 0 after both repairs; the words go to the four tasks."
+  },
+  "R18-VU02-001": {
+   "verdict": "confirmed",
+   "why": "Read in XmlParser of alphaTab 1.8.4: the text may end between two tags or inside a text without an error, and ReadScore has no warning for it."
+  },
+  "R18-VU02-002": {
+   "verdict": "confirmed",
+   "why": "Classify says CutShort for a .gpx only when the error speaks of the end of the data, and the unpacking ends quietly there."
+  },
+  "R18-VU04-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R1-U04-004",
+   "why": "True: the planned list is made from a table without the tools' keys; the words go to that task."
+  },
+  "R18-VU06-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R10-U01-002",
+   "why": "True: the capo asks the same false question; the planned repair looks only at strings that are taken off. The words go to that task."
+  },
+  "R18-VU06-002": {
+   "verdict": "duplicate",
+   "duplicate_of": "R1-U06-007",
+   "why": "True: nine songs have basses with a low F or E below the planned limit; the words go to that task."
+  },
+  "R18-VU10-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R1-C01-002",
+   "why": "True: the planned repair always takes the alphabet of the PC and would write Greek letters into Spanish, French and Swedish names; the words go to that task."
+  },
+  "R18-VU07-001": {
+   "verdict": "confirmed",
+   "why": "Read again: NudgedNote moves the written start with the sound and OnGrid writes it on the next 1/64 from 30 ticks on; Humanize stores only an offset."
+  },
+  "R18-VU07-002": {
+   "verdict": "confirmed",
+   "why": "Read again: CutAt measures the room up to the written place of the next group, not up to its sounding start, and AddBeatNote stores the shorter length as an exact one."
+  },
+  "R18-VU08-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R1-U08-002",
+   "why": "True: the planned repair makes a note sure as soon as a tool for all notes changes it; the words go to that task."
+  },
+  "R18-VU08-002": {
+   "verdict": "duplicate",
+   "duplicate_of": "R1-U08-006",
+   "why": "True: the filled holes cure it when every way to build the song fills them; the words go to that task."
+  }
+ }
+}

@@ -1,0 +1,313 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB6-C09-B03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.2342444781334,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T15:25:28Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "a6edb0a7",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T23:46:43Z",
+      "updated_at": "2026-12-26T16:54:25Z",
+      "completed_at": "2026-12-26T16:54:25Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "a6edb0a7"
+  },
+  "task": {
+    "title": "Fix R6-U09-002: Playing marks are never spoken: palm mute, bend, slide, hammer-on, harmonic, vibrato, slap and all others",
+    "objective": "R6-U09-002: Add the marks at the end of the sentence, after the name and the extras of R4-U09-003, in the words of the Technique menu and only when they are there: 'Bar 13, beat 2, string 5, fret 7, eighth note, C sharp, bend'. Then the text on the beat ('text: slowly') and the chord name. Take the marks from the same list as the fix of R6-G08-001, so the panel and the voice know the same marks. A note without marks stays word for word as now. Tests: one note for each mark of the list, a note with two marks, a beat with a text and one with a chord name. Add one example to the guide.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-U09-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SpokenCursor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R6-U09-002 (medium, accessibility): A blind musician who follows a song with the arrow keys hears bar, beat, string, fret, length and note name, but never how the note is played. In 'The Silent Life', bar 13 of Rhythm Guitar 1 has eight chords: seven are palm muted and the fourth is bent. All eight are read as the same plain note. In that track 1,193 of 3,368 notes have at least one mark that is not spoken, in Lead Guitar 3 it is 82 of 139. After putting a palm mute or a bend on a note, the reader cannot tell whether it is there. Words written above the music and chord names are not spoken either. Fix: Add the marks at the end of the sentence, after the name and the extras of R4-U09-003, in the words of the Technique menu and only when they are there: 'Bar 13, beat 2, string 5, fret 7, eighth note, C sharp, bend'. Then the text on the beat ('text: slowly') and the chord name. Take the marks from the same list as the fix of R6-G08-001, so the panel and the voice know the same marks. A note without marks stays word for word as now. Tests: one note for each mark of the list, a note with two marks, a beat with a text and one with a chord name. Add one example to the guide."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R6-U09-002: Add the marks at the end of the sentence, after the name and the extras of R4-U09-003, in the words of the Technique menu and only when they are there: 'Bar 13, beat 2, string 5, fret 7, eighth note, C sharp, bend'. Then the text on the beat ('text: slowly') and the chord name. Take the marks from the same list as the fix of R6-G08-001, so the panel and the voice know the same marks. A note without marks stays word for word as now. Tests: one note for each mark of the list, a note with two marks, a beat with a text and one with a chord name. Add one example to the guide."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R6-U09-002: The sentence was made for the place and the pitch only.",
+      "Proof R6-U09-002: src/GuitarProWizard.Core/Editing/SpokenCursor.cs:19-65 (Sentence) uses only the place, note.Fret, the length and the note name; it reads no mark of the note or the beat, no beat.Text and no chord name. It is the only text that speaks when the cursor moves (src/GuitarProWizard.App/EditorView.xaml:678). The Details panel is no way out: its Technique row knows four marks (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:225, R6-G08-001). R4-U09-003 adds only held notes, dead notes and the size of a chord. Read from the files: The Silent Life, Bass: 121 hammer-ons or pull-offs, 51 slapped and 39 popped notes, 2 harmonics; Strange Deja Vu, Guitar, bar 68: a whammy bar and three harmonics; Organic Shadows, Guitar Solo, bars 97 to 103: hammer-ons, vibrato and taps. The guide gives the spoken cursor as the way to follow the music (docs/manual/guide.md:380).",
+      "Settled (R6-U09-002): Should the spoken sentence also name the playing marks of a note? -> Yes, at the end and only when there are any (Decision E4-0468 fixed the words for a plain note, and these stay the same. The marks come last, so a user who moves on quickly is not held up.)",
+      "Other findings named here: R4-U09-003 = task SS-QB-C09-A06 (The spoken cursor reads held notes and dead notes as normal new notes, and never says that a beat is a chord); R6-G08-001 = task SS-QB6-C09-B01 (The Technique list in Details knows only four marks: a note with a bend, slide, vibrato, harmonic or trill shows 'None'); R10-U06-001 = task SS-QB10-C07-B04 (Finger numbers are drawn otherwise than typed: 1 2 3 4 becomes t 1 2 3 on a violin or flute track without strings, and 1 2 3 becomes 2 3 4 on a keyboard track with strings).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R6-U09-002: (R10-L16-002) The voice says the marks of the panel list of R6-G08-001 and after them the marks that list leaves out on purpose: the four of NoteFlag.Articulations (accent, heavy accent, tenuto, staccato), and from the beat the octave sign (8va, 8vb, 15ma, 15mb), crescendo or diminuendo, wah open or closed, golpe, rasgueado and fermata, in the words of the Technique menu. The panel itself stays without them (E2-0131). Accents and staccato are said on drum hits too. Stems, beams, forced accidentals and the circled string number are not said. Tests in addition: a staccato note, a drum hit with an accent, a beat with 8va; the summary of the panel for the staccato note stays None.",
+      "R6-U09-002: (R10-VU06-002) After the other marks also say the fingers of the note under the cursor and the barre line of the beat, only when they are there: finger 2, thumb, right hand p, barre fret 5, half barre fret 5. The number is the one that is drawn (the helper of R10-U06-001: 1 to 5 with a piano or organ sound, else thumb and 1 to 4); the value for no finger (NoOrDead) is not said. The Details panel stays without them. Tests: a guitar note with left index and right thumb says finger 1, right hand p; a piano note with the thumb says finger 1; a beat with a full barre on fret 5; a note without fingers is as before.",
+      "R6-U09-002: (R12-N20-004; goes before the plan where the two differ) The helper of R10-U06-001 is not there yet. Make CountsThumbAsOne in InstrumentFamilies here, true for the sounds 0 to 7 and 16 to 23, and use it for the spoken finger number."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R6-U09-002 no longer happens. How to see it: Open Rivers Of Nihil - The Silent Life.gp5, track Rhythm Guitar 1, bar 13, and press Right with a screen reader on: the bent fourth chord sounds like the palm-muted ones around it. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorCursorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

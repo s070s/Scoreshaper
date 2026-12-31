@@ -1,0 +1,31 @@
+{
+  "id": "S29",
+  "round": "r15",
+  "verdicts": {
+    "R15-S29-001": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "fix": "",
+      "why": "True for the file, and a script proves it on files this program wrote: 224 .gp files made by ScoreShaper lie on this PC (ss-media/work), and all 224 tracks in them have the AutoBrush element and MultiVoice 1>. alphaTab's GpifWriter.cs:996 writes AutoBrush for every track and :903 MultiVoice 1>; the app only packs the file again. Real files: 201 .gp songs with 1,469 tracks; only 76 tracks in 16 songs have AutoBrush (74 guitars, 2 basses, never a piano or drums), and all 201 have MultiVoice 0>, also the 24 with several voices, so 0> is right with two voices too. alphaTab reads neither element, so ScoreShaper itself never shows it. What Guitar Pro does with it was not heard: no file on this PC says it, so likely and low stay. No own task: these are two more wrong values in the same text that R7-H13-008 corrects. ADD TO SS-QB7-C04-C06 (R7-H13-008): 'Also take the AutoBrush element out of every track, and write MultiVoice as 0>, as all real files have it, also those with several voices. Test: a written song with a guitar, a piano and a drum track and two voices holds no AutoBrush element and MultiVoice 0>, and it opens again with the same notes and voices.'"
+    },
+    "R15-S29-002": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "fix": "In SongLookups.Refill keep the FilterChoice objects whose text is still in the list and put only the new ones in at their place, with ListMerge.Sync in the form it has when this is built (SS-QB-C08-B07, R2-B06-003, gives it a key function in place of the comparison). Tunings are sorted by name and the keys stand in a sorted set, so entries are only put in between and none ever moves; the tick box with the keyboard stays the same object. Hook PropertyChanged only for the new objects. In FilterListBox make the border of the pop-up focusable and put the keyboard on it when the list is still empty, so Esc works; move it into the first tick box when the first entries come while the border still has the keyboard. Tests: filling the list with one more tuning in the middle keeps the same objects in the same order and their ticks, and a tick on a new entry changes the filter text once. Try it once with the keyboard in the running app.",
+      "why": "True by reading, and its own finding. SongLookups.Refill (lines 395-409) clears the list and makes all entries anew at each progress step (300 ms apart while songs are read), and OnChoicesOpened puts the keyboard into the list only once. None of R1-C13, R1-C15, R1-U09, R3-U09 and R7-U09 holds it: R1-C13-002 is only about reading that stops, R3-U09-003 about Remove on an audio row, and the finding that names FilterListBox.xaml:38 is about a stop with Tab. Where the keyboard goes when the box under it is removed is WPF behaviour, so likely and one look in the running app. The numbers of 142 tunings and 110 songs were not counted again. The fix is changed in two points: it names the later form of ListMerge.Sync, so that nobody writes against the old one, and it says why no entry has to move."
+    },
+    "R15-S29-003": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "fix": "",
+      "why": "True: alphaTex writes TrillValue as string plus fret without the shift (AlphaTex1LanguageHandler.cs:2023), Note.TrillFret takes the open string off again (Note.cs:700), and the MIDI writer plays open string plus TrillFret (MidiFileGenerator.cs:1793), so with a shift of -2 the first note sounds 67 and the second 71 in place of 69 after the repair as planned. THE COUNT OF PLACES IS COMPLETE with TrillValue: it is the only other field that holds a finished pitch. Bend, whammy and harmonic values are distances; natural harmonics are the matter of R8-J07-006 in the same task; chord boxes and barres hold frets that are drawn without the shift today and stay. The page does not change either, because NoteNumberGlyph takes the shift off for the fret, the harmonic, the tied fret and the trill alike. One thing is missing in the words: a staff without strings, where TrillValue is the sounding pitch itself. ADD TO SS-QB-C15-B07 (R2-B01-004): 'For every note with a trill (IsTrill) take the shift off TrillValue too: on a staff without strings, when the shift goes into the frets, and when it goes into the tuning. When the second note would then lie below the open string, take the way through the tuning. TrillValue is the only other place that holds a finished pitch; bends, harmonics and whammy points stay as they are. Test: an alphaTex guitar track with \\transpose -2 and a trill from fret 5 to fret 7 on the high E string, once alone and once with a natural harmonic on the staff, and a piano track with a trill: on the guitar the trill sounds 67 and 69 after opening, saving and opening again, in both ways of the repair.' ALSO FROM THE REST OF ROUND 14 (bar commands read whole): a bar put into a song whose time signature is drawn as C (from MusicXML, Capella or alphaTex) shows 4/4, and the next bar shows C again, because InsertBarsCommand.NewColumn (src/GuitarProWizard.Core/Editing/BarCommands.cs:180) copies only the two numbers. ADD TO SS-QB-C06-B07 (R1-C06-014): 'Copy TimeSignatureCommon too: alphaTab draws a time signature again when it changes, so a bar put into a song in C shows 4/4 today and the bar after it C again. Test: one bar put into the middle of such a song has the C as well, and neither it nor the bar after it counts as a change of the time signature.'"
+    }
+  },
+  "extra": []
+}

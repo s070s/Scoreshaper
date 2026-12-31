@@ -1,0 +1,328 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C03-A02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.8752240000001,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C06-B03",
+      "SS-QB12-C03-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T17:04:56Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "e726fa84",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:26Z",
+      "updated_at": "2026-12-24T17:35:57Z",
+      "completed_at": "2026-12-24T17:35:57Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "e726fa84"
+  },
+  "task": {
+    "title": "Fix R1-C03-001: Merging tracks with different tunings changes the pitch of natural harmonics and breaks ties, slides and hammer-ons",
+    "objective": "R1-C03-001: Place the notes of a merged voice with StringPlacer (the whole source staff across all bars, with the target staff's open strings and capo) and drop the string choice in NoteRefretter; keep NoteRefretter for drums and for merges where the source or the target is a piano-style staff, because StringPlacer handles only notes that already have a string. StringPlacer adds the transposition of the staff it reads (src/GuitarProWizard.Core/Pitch/StringPlacer.cs:332 and src/GuitarProWizard.Core/Pitch/StringPlacer.cs:407), which here is the source staff, so give it the target staff's transposition as a value of its own. Turn its PitchException into the merge's own sentence with bar and note. After the merge compare the sounding pitch and the tie of every note with those before it and fail with bar and note when one differs. Tests in TrackOperationTests and Stage3VoiceTrackTests: natural and artificial harmonic, tie into a chord, tie over a bar line, slide and hammer-on, each with another tuning, with a capo and with a transposing staff.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C03-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Tracks/NoteRefretter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/BarPool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Tracks/MergeOperation.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Tracks/TrackOperationTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C03-001 (high, functional): When a track is merged into a track with another tuning or capo, every note gets a new string and fret. That step does not know that a natural harmonic sounds by its string and not by its fret, so the harmonic lands on another string and sounds a different note: a 12th-fret harmonic on a low D string (D3) becomes one an octave higher (D4). It also chooses the string for each beat on its own, so a note that is held or slid can jump to another string in the middle: the held note is then struck again, or takes the fret of another note, and the slide or hammer-on is lost. No message says so. The same happens in the Editor with 'Merge tracks as voices'. Fix: Place the notes of a merged voice with StringPlacer (the whole source staff across all bars, with the target staff's open strings and capo) and drop the string choice in NoteRefretter; keep NoteRefretter for drums and for merges where the source or the target is a piano-style staff, because StringPlacer handles only notes that already have a string. StringPlacer adds the transposition of the staff it reads (src/GuitarProWizard.Core/Pitch/StringPlacer.cs:332 and src/GuitarProWizard.Core/Pitch/StringPlacer.cs:407), which here is the source staff, so give it the target staff's transposition as a value of its own. Turn its PitchException into the merge's own sentence with bar and note. After the merge compare the sounding pitch and the tie of every note with those before it and fail with bar and note when one differs. Tests in TrackOperationTests and Stage3VoiceTrackTests: natural and artificial harmonic, tie into a chord, tie over a bar line, slide and hammer-on, each with another tuning, with a capo and with a transposing staff."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C03-001: Place the notes of a merged voice with StringPlacer (the whole source staff across all bars, with the target staff's open strings and capo) and drop the string choice in NoteRefretter; keep NoteRefretter for drums and for merges where the source or the target is a piano-style staff, because StringPlacer handles only notes that already have a string. StringPlacer adds the transposition of the staff it reads (src/GuitarProWizard.Core/Pitch/StringPlacer.cs:332 and src/GuitarProWizard.Core/Pitch/StringPlacer.cs:407), which here is the source staff, so give it the target staff's transposition as a value of its own. Turn its PitchException into the merge's own sentence with bar and note. After the merge compare the sounding pitch and the tie of every note with those before it and fail with bar and note when one differs. Tests in TrackOperationTests and Stage3VoiceTrackTests: natural and artificial harmonic, tie into a chord, tie over a bar line, slide and hammer-on, each with another tuning, with a capo and with a transposing staff."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-C03-001: Merging has its own small string chooser instead of the one Transpose and Retune use, which already handles harmonics and keeps tied and slid notes on one string.",
+      "Proof R1-C03-001: src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:71 (SourcePitch) takes fret + open string for every note and src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:101 sets the new string and fret but keeps the harmonic marks; alphaTab sounds a natural harmonic as open string + harmonic and ignores the fret. Low D string, fret 12, natural: true sound 50; the code reads 38 + 12 = 50, FindString picks the lowest fret, the open D string (50, fret 0), and the kept harmonic 12 gives 62. Ties: src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:52 (FitBeat) and src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:109 (FindString) work per beat; D4 alone goes to the B string fret 3, and in the next beat C4 + tied D4 puts C4 on the B string and D4 on the G string fret 7. Then src/GuitarProWizard.Core/Building/BarPool.cs:174 clears the tie links and alphaTab finds a tie only on the same string. Callers: src/GuitarProWizard.Core/Tracks/MergeOperation.cs:120 and src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:130. No pitch check runs after a track change: the expected counts are taken from the changed song (src/GuitarProWizard.Core/Batch/PartWriter.cs:67). The tests at tests/GuitarProWizard.Tests/Tracks/TrackOperationTests.cs:179 and tests/GuitarProWizard.Tests/Tracks/TrackOperationTests.cs:194 have no harmonic, tie or slide; the tie test at tests/GuitarProWizard.Tests/Tracks/TrackOperationTests.cs:209 uses one tuning.",
+      "Other findings named here: R1-C06-010 = task SS-QB-C06-B03 (Adding or removing a low string moves every note to another string, with Keep the frets and with Keep the sound); R12-U05-001 = task SS-QB12-C03-B01 (Merge tracks as voices plays a guitar's harmonics at the wrong height when the first track is a piano, and the planned repair would refuse such songs instead).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C03-001: (R11-U06-002) When the first track has another number of strings, StringPlacer must first try the string with the same open pitch, not the one with the same number: hand it the shift of R1-C06-010, worked out by matching the open pitches. Build it after SS-QB-C06-B03. Tests: a four-string bass line merged into a five-string bass (B E A D G) and into a six-string bass (B E A D G C) keeps its strings and frets; a five-string line without notes below E merged into a four-string bass does too.",
+      "R1-C03-001: Hand the bar to TrackOperationException as a value of its own, not only inside the sentence (R12-N07-001), so that a part of a run names the bar of the song.",
+      "R1-C03-001: (R12-N14-001) The comparison after the merge leaves muted notes (IsDead) out of the pitch check, as PitchVerifier.Check does, but still counts them: StringPlacer keeps an x on its string and pulls its fret to 0 when that string is tuned higher on the first track, so its value changes although it has no pitch (Marty Friedman - Dragon Mistress.gp4). Test: a guitar in Drop D with an x on the open low string merged into a guitar in standard tuning works, and the x stands on the low string at fret 0.",
+      "R1-C03-001: Build the rule of R12-U05-001 before the comparison, or in the same change: for a first track without strings NoteRefretter writes the heard pitch, else the comparison refuses every merge with a harmonic. The comparison takes the heard pitch on both sides, MusicReader.TieStart(note).RealValue, not the RealValue of the note itself: the held part of a harmonic mostly has no harmonic mark (1,867 held parts in the real songs), so its own value changes when it goes to another string although the sound is right. The tie is compared as planned. Muted notes stay out of the pitch check but are counted (R12-N14-001), also for a first track without strings. The comparison looks at pitch, tie and number of notes only; marks that were taken off on purpose for a track without strings are no difference. Tests: a natural harmonic on fret 5 tied over a bar line to a part without the mark, merged into a guitar with another tuning and into a piano track: the merge works, both parts stay tied and sound the same."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R1-C03-001 no longer happens. How to see it: Make a song with a standard guitar and a drop D guitar. Give the second one a 12th-fret natural harmonic on its lowest string, and a D4 that is held into a chord with C4. Settings, Tracks, add the change Merge for Guitars, Process, open the result: the harmonic is an octave too high and the held D4 is struck again. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TrackOperationTests|FullyQualifiedName~Stage3VoiceTrackTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

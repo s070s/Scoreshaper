@@ -1,0 +1,63 @@
+{
+  "id": "W25",
+  "round": "r17",
+  "checked": [
+    "All 140 tasks of rounds 1 to 15 whose guidance got words from findings of rounds 15 and 16, listed by script and read whole (plan, older added words, words of rounds 15 and 16, files, tests, acceptance)",
+    "By script: every sentence of the added words that calls another task earlier or later, against the build order with depends_on; every class or method name in the words of rounds 15 and 16 that is not in the code of today, against the task that makes it; every test class named in these words, against the test command of its task",
+    "By script: the tasks that only name a finding of rounds 15 or 16 as a later task, for the order they claim",
+    "In the code: EditorPlayback, ChordLibraryState, PaneSound, TunerTool (sounds of Hear); RemapNotesCommand.Apply and WrittenBeats; EditorKeys (Insert, Enter); EditorToolbar.TupletStep, TupletCommand, RemoveTupletCommand; SongParts.TempoBefore and KeepTempo with the test of the bar range; EndSound and its callers; BatchProcessor and TimeEstimator clocks; ChordQualities.All; DisplaceCommand and the tests that hold its sentence"
+  ],
+  "already_known": [
+    "SS-QB-C10-A01: the words about BendUnderSwing point to a later task; R13-P23-004 has corrected it",
+    "SS-QB14-C01-C01 begins with listening in Guitar Pro; its look is in SS-QB-LIVE and the rule for what cannot be heard here stands in the task",
+    "SS-QB8-C02-B01 and SS-QB-C15-C14 wait for the yes of the owner (R15-S25-003, R15-S25-002); the chosen answers are in QUESTIONS.md"
+  ],
+  "not_checked": [
+    "Nothing was built or run, so whether the planned tests turn green was only followed by reading",
+    "The size of a task was judged by reading its plan, not measured"
+  ],
+  "findings": [
+    {
+      "id": "R17-W25-001",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned repair of the preview sounds: Hear in the Chord library would take the instrument from the cursor's place, but the volume and the pan from the start of the track",
+      "problem": "R12-N08-001 (SS-QB12-C09-C01) has two sentences about Hear in the Chord library that do not agree. The plan gives it the instrument, the volume and the pan in force at the place of the cursor, and leaves only the drum pads, the tuning window and the scale of the Fretboard pane with the values the track starts with. The words added by R15-S28-003, which go before the plan, count the Chord library among the sounds without a place and forget the scale of the Fretboard pane. Built as written, a chord heard at a quiet or a distorted place has the instrument of that place with the loudness and the side of the beginning of the song. That is the very fault this task repairs.",
+      "proof": "src/GuitarProWizard.Core/Editing/ChordLibraryState.cs:93 (HearMidi) makes the sound for the track under the cursor of the open song, and :81 (Write) writes the chord at this cursor, so this sound has a place. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:463 (PreviewRunMidi) is the one method behind it, behind src/GuitarProWizard.Core/Editing/PaneSound.cs:35 (ScaleMidi, the scale of the Fretboard pane) and behind src/GuitarProWizard.Core/Editing/TunerTool.cs:62 (the Tuner), so the caller has to say which of the two rules holds. The plan of the task reads: Hear in the Chord library with the cursor's place; and: Drum pads, tuning window and the scale of the Fretboard pane keep the sound the track starts with. The added words read: A sound without a place in the song (drum pads, the tuning window, the chord library) keeps the values kept with the track. SS-QB-C09-C06 (R4-E16-002) also lists drum pads, tuning window and scale, without the Chord library.",
+      "how_to_see": "Read the plan and the words of R15-S28-003 in tasks/SS-QB12-C09-C01.json one after the other. In the program after the repair: a song whose volume goes down in bar 20, cursor in bar 20, Chord library, Hear: the chord is as loud as in bar 1.",
+      "root_cause": "The correction of round 15 wrote the list of sounds without a place anew instead of taking it from the plan.",
+      "fix": "ADD TO SS-QB12-C09-C01 (R12-N08-001): 'The list in the last sentence of R15-S28-003 is wrong. Hear in the Chord library has a place, the cursor, where a click writes the chord: it takes the instrument, the volume and the pan in force there, as the plan says. Only the drum pads, the tuning window, the Tuner and the scale of the Fretboard pane have no place and keep the values the track starts with. Test: a track that changes its instrument, its volume and its pan in bar 2, cursor in bar 2: the bytes of HearMidi of the Chord library hold the three values of bar 2, and those of the scale the three values of the start.'",
+      "open_task": null
+    },
+    {
+      "id": "R17-W25-002",
+      "area": "test-health",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned repair of the run time after sleep: one test is asked for that cannot be green once the new clock takes the place of the rule it tests",
+      "problem": "R2-U02-007 (SS-QB-C17-C04) first planned to add up the time between the looks of the timer and to leave out a gap of more than 30 seconds. Later words put a clock in its place that stands still while the PC sleeps, say that the sum and the rule for the gap are not needed, and end with: the tests stay, with a clock given by the test. But the first of these tests lets the given clock jump by 8 hours and expects that neither the speed nor the total time changes. Without the rule for the gap a given clock that jumps is simply believed, so this test stays red. The builder then either builds the sum and the rule again beside the new clock, with a timer that starts before the scan as R10-L26-006 asks, or changes the test without knowing whether that is meant. The rule would also do harm there: work of more than 30 seconds without a look would be thrown away.",
+      "proof": "src/GuitarProWizard.Core/Batch/TimeEstimator.cs:37 (Elapsed) and :134 (AverageSpeed) read the given clock and nothing else; src/GuitarProWizard.Core/Batch/BatchProcessor.cs:97 takes the clock of the test in place of the stopwatch, :387 writes it as Elapsed and :388 takes the speed from the estimator. A jump of the given clock therefore is a jump of both numbers. The words of the task: a jump of 8 hours between two looks changes neither the average speed nor the total time (plan); The sum over the looks and the rule about a gap between two looks are then not needed; the tests stay, with a clock given by the test (added after R14-Q11-001). The words of R10-L26-006 before them, marked as going before the plan, still ask for the looks over the whole run. The added words also speak of the two stopwatches of BatchProcessor; there is one (:65), and the two others are in src/GuitarProWizard.Core/Batch/SongProcessor.cs:63 and :563, which SS-QB15-C02-C01 (R15-S06-003) changes.",
+      "how_to_see": "Read tasks/SS-QB-C17-C04.json: the tests in the plan of R2-U02-007, the words of R10-L26-006 and the words that begin with Use the clock of R14-Q11-001.",
+      "root_cause": "The way of the repair was changed in round 14, but the test that belongs to the old way was kept.",
+      "fix": "ADD TO SS-QB-C17-C04 (R2-U02-007): 'With AwakeClock there is no sum over the looks, no rule for a gap and no timer before the scan: Elapsed, AverageSpeed, the time left and the log read the one clock of the run. So these two tests are not written: the jump of 8 hours between two looks, and looks that add up. In their place: a source rule that BatchProcessor.cs uses AwakeClock and no Stopwatch; two readings of AwakeClock never go back, and over a short wait it goes on like a Stopwatch within some tens of milliseconds. From R10-L26-006 the numbers stay as tests with a given clock: a run of 0.8 seconds has 0.8 seconds and a speed, and 40 seconds of scanning count in full. BatchProcessor has one Stopwatch, not two; the two in SongProcessor.cs are changed by SS-QB15-C02-C01 (R15-S06-003), a later task.'",
+      "open_task": null
+    },
+    {
+      "id": "R17-W25-003",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned change of one tuplet into another: the task does not say that it must take away a refusal and its test that an earlier task puts into the same method",
+      "problem": "R13-U04-001 (SS-QB13-C08-B01) changes a tuplet of one kind into another in one step. SS-QB-C05-B12 (R2-B03-008), built before it, puts a stopgap into the same method: a duplet cannot be changed into another kind, with the sentence Take the tuplet off first, and a test that three selected duplets and the triplet button change nothing. Its words say that R13-U04-001 takes this away again, but the task of R13-U04-001 does not say so. Its builder finds a refusal and a green test that forbid what one of his own tests asks for (two duplets with a rest behind to other groups). If he keeps the old test, duplets stay the one kind that cannot be changed. Since R15-S10-001 a person can type 2:3, so this can really be met.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs:97-106 (TupletStep) is the only way of all tuplet buttons and of the window Other tuplet (:91 and :94), and both tasks change it. tasks/SS-QB-C05-B12.json: TupletStep refuses to change a tuplet whose second number is larger than the first into another kind; Test: three duplets selected and the triplet button pressed changes nothing; R13-U04-001 comes later and takes this refusal away again. tasks/SS-QB13-C08-B01.json waits for SS-QB-C05-B12, but names neither the refusal nor the test in its plan or its added words. Worked out for 9/8: three duplets of eighths take 9 eighths; as two triplets the six notes take 4 eighths, so there is room and the rest is filled with rests.",
+      "how_to_see": "Search for the words Take the tuplet off first in the folder tasks: only SS-QB-C05-B12 has them.",
+      "root_cause": "The stopgap was written only into the task that makes it, not into the one that ends it.",
+      "fix": "ADD TO SS-QB13-C08-B01 (R13-U04-001): 'SS-QB-C05-B12 has put a stopgap into EditorToolbar.TupletStep: a tuplet whose second number is larger than the first (a duplet, 2:3) is not changed into another kind, with the sentence Take the tuplet off first. Take the refusal, its sentence and its test away here, because the new command changes duplets like all other groups. In place of that test: a 9/8 bar full with three duplets of eighths, all six notes selected, and the triplet button: two triplets and rests for the time that is left over, the bar is full, the next bar is unchanged, and one Undo gives the same bytes.'",
+      "open_task": null
+    }
+  ]
+}

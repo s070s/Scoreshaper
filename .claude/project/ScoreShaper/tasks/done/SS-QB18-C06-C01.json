@@ -1,0 +1,317 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB18-C06-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.185850344,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB5-C06-C03",
+      "SS-QB7-C06-C02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T10:40:56Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "965b7e60",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T12:43:03Z",
+      "updated_at": "2026-12-27T12:59:25Z",
+      "completed_at": "2026-12-27T12:59:25Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "965b7e60"
+  },
+  "task": {
+    "title": "Fix R18-U05-001: Taking the pickup off, which the app itself advises before bars can go in front, moves the upbeat to beat 1 and leaves silence before bar 2",
+    "objective": "R18-U05-001: In PickupBarCommand, for 0 and for a pickup that is made longer: read the length of the bar before the flag is changed. The added time is the new length less this old length, one value for all voices. (1) Every used voice that has a note gets rests of this length in front of its first beat (BeatChunker.RestPieces, inserted from place 0, before a grace note too). After that FitVoice runs as today and fills only a voice that was itself shorter than the bar, at its end. So all voices and tracks move by the same time and every note keeps its distance to bar 2. A voice of rests only is made again as today. (2) Marks: a tempo mark at the very start of the bar (share 0) stays at 0, because it is the tempo of the song from its first tick. Every other tempo mark, the sustain pedal marks and the fermatas of the bar go later by the added time; the new shares are worked out from the old tick plus this time, in the method that R5-F06-005 (SS-QB5-C06-C03) makes. Volume, pan and sound changes on the old first beat of a voice go to its new first rest, so that they count from the start of the song. (3) A last note that is tied or slides into bar 2 is still the last beat, so the tie and the slide stay, and the message of R11-M02-001 about held notes that are struck again is not shown for it. Undo stays as it is: the old beats, flag and marks come back. Build it after SS-QB5-C06-C03 and SS-QB7-C06-C02. InsertBarsCommand still refuses a bar before a pickup, but the sentence ends with: 'take the pickup off first (Bar menu, Pickup bar…, 0); its notes keep their place before bar 2.' Leave out 'or insert after it', which gives no lead-in. In docs/manual/guide.md:648 add that the rests go in front of the notes. Change the expected order in Stage3PickupTests (ZeroMakesTheBarFullAgain_TheRestsAreCompleted_AndUndoAndRedoWork, ALongerPickup_GetsRestsAtItsEnd, which also gets another name), the pickup case of SS-QB11-C06-A01 (the tie now stays) and the sentence in Stage3BarTests. New tests: a pickup of three eighths in two tracks and rests only in a third, 0: the notes start at 2400, 2880 and 3360, also after save and open; the same with a second voice that is shorter than the pickup: both voices move by the same time; a pickup note tied into bar 2, with 0 and made longer, stays tied; a tempo mark at 0 stays at 0 and one in the middle stays on its note; a pickup of a quarter made from rests and one note (R7-H11-004) and then 0 gives the first bar again; two bars inserted afterwards; Undo of each step gives the same bytes.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R18-U05-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PickupTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3PickupTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3BarTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R18-U05-001 (low, functional): Some songs begin with an upbeat: a short first bar, a pickup, whose notes lead straight into bar 2. A teacher who wants two empty bars in front of such a song as a lead-in is refused: 'The first bar is a pickup bar, so no bar can go before it: take the pickup off first, or insert after it.' He takes the pickup off by typing 0 in the Pickup bar window, which promises to make 'a full bar again'. The missing time is then filled with rests behind the notes, not in front of them. The upbeat now stands on beat 1 and a hole follows before bar 2, in every track. In Highway To Hell the three upbeat notes are followed by two and a half beats of silence, more than a second. The other advice, to insert after the bar, tears the upbeat away from the song too. So neither way that the message names gives a lead-in, and nothing says that the music has moved. In the test folder 19 songs have a pickup bar, and 16 of them are hit, among them Thunderstruck, Enter Sandman, In The End, Ride The Lightning and Chop Suey!. Undo brings the old state back. Fix: In PickupBarCommand, for 0 and for a pickup that is made longer: read the length of the bar before the flag is changed. The added time is the new length less this old length, one value for all voices. (1) Every used voice that has a note gets rests of this length in front of its first beat (BeatChunker.RestPieces, inserted from place 0, before a grace note too). After that FitVoice runs as today and fills only a voice that was itself shorter than the bar, at its end. So all voices and tracks move by the same time and every note keeps its distance to bar 2. A voice of rests only is made again as today. (2) Marks: a tempo mark at the very start of the bar (share 0) stays at 0, because it is the tempo of the song from its first tick. Every other tempo mark, the sustain pedal marks and the fermatas of the bar go later by the added time; the new shares are worked out from the old tick plus this time, in the method that R5-F06-005 (SS-QB5-C06-C03) makes. Volume, pan and sound changes on the old first beat of a voice go to its new first rest, so that they count from the start of the song. (3) A last note that is tied or slides into bar 2 is still the last beat, so the tie and the slide stay, and the message of R11-M02-001 about held notes that are struck again is not shown for it. Undo stays as it is: the old beats, flag and marks come back. Build it after SS-QB5-C06-C03 and SS-QB7-C06-C02. InsertBarsCommand still refuses a bar before a pickup, but the sentence ends with: 'take the pickup off first (Bar menu, Pickup bar…, 0); its notes keep their place before bar 2.' Leave out 'or insert after it', which gives no lead-in. In docs/manual/guide.md:648 add that the rests go in front of the notes. Change the expected order in Stage3PickupTests (ZeroMakesTheBarFullAgain_TheRestsAreCompleted_AndUndoAndRedoWork, ALongerPickup_GetsRestsAtItsEnd, which also gets another name), the pickup case of SS-QB11-C06-A01 (the tie now stays) and the sentence in Stage3BarTests. New tests: a pickup of three eighths in two tracks and rests only in a third, 0: the notes start at 2400, 2880 and 3360, also after save and open; the same with a second voice that is shorter than the pickup: both voices move by the same time; a pickup note tied into bar 2, with 0 and made longer, stays tied; a tempo mark at 0 stays at 0 and one in the middle stays on its note; a pickup of a quarter made from rests and one note (R7-H11-004) and then 0 gives the first bar again; two bars inserted afterwards; Undo of each step gives the same bytes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R18-U05-001: In PickupBarCommand, for 0 and for a pickup that is made longer: read the length of the bar before the flag is changed. The added time is the new length less this old length, one value for all voices. (1) Every used voice that has a note gets rests of this length in front of its first beat (BeatChunker.RestPieces, inserted from place 0, before a grace note too). After that FitVoice runs as today and fills only a voice that was itself shorter than the bar, at its end. So all voices and tracks move by the same time and every note keeps its distance to bar 2. A voice of rests only is made again as today. (2) Marks: a tempo mark at the very start of the bar (share 0) stays at 0, because it is the tempo of the song from its first tick. Every other tempo mark, the sustain pedal marks and the fermatas of the bar go later by the added time; the new shares are worked out from the old tick plus this time, in the method that R5-F06-005 (SS-QB5-C06-C03) makes. Volume, pan and sound changes on the old first beat of a voice go to its new first rest, so that they count from the start of the song. (3) A last note that is tied or slides into bar 2 is still the last beat, so the tie and the slide stay, and the message of R11-M02-001 about held notes that are struck again is not shown for it. Undo stays as it is: the old beats, flag and marks come back. Build it after SS-QB5-C06-C03 and SS-QB7-C06-C02. InsertBarsCommand still refuses a bar before a pickup, but the sentence ends with: 'take the pickup off first (Bar menu, Pickup bar…, 0); its notes keep their place before bar 2.' Leave out 'or insert after it', which gives no lead-in. In docs/manual/guide.md:648 add that the rests go in front of the notes. Change the expected order in Stage3PickupTests (ZeroMakesTheBarFullAgain_TheRestsAreCompleted_AndUndoAndRedoWork, ALongerPickup_GetsRestsAtItsEnd, which also gets another name), the pickup case of SS-QB11-C06-A01 (the tie now stays) and the sentence in Stage3BarTests. New tests: a pickup of three eighths in two tracks and rests only in a third, 0: the notes start at 2400, 2880 and 3360, also after save and open; the same with a second voice that is shorter than the pickup: both voices move by the same time; a pickup note tied into bar 2, with 0 and made longer, stays tied; a tempo mark at 0 stays at 0 and one in the middle stays on its note; a pickup of a quarter made from rests and one note (R7-H11-004) and then 0 gives the first bar again; two bars inserted afterwards; Undo of each step gives the same bytes."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB5-C06-C03, SS-QB7-C06-C02: this fix stands on it.",
+      "Root cause R18-U05-001: PickupBarCommand uses the filling step of the time signature tool, which always adds rests at the end of a bar. A pickup is the end of a bar whose beginning is missing, so its missing time belongs in front.",
+      "Proof R18-U05-001: src/GuitarProWizard.Core/Editing/BarCommands.cs:141 (InsertBarsCommand.Apply) refuses a bar before a pickup, with the sentence at :143. src/GuitarProWizard.Core/Editing/PickupTool.cs:63 (PickupBarCommand.Apply) sets newTicks to the full bar for 0, :84 takes the flag off, and :88 calls TimeSignatureCommand.FitVoice for every used voice. FitVoice (src/GuitarProWizard.Core/Editing/BarCommands.cs:642) puts the missing rests at voice.Beats.Count (:654), so always behind the last beat. With values: Highway To Hell (.gp, 116 BPM, 4/4), pickup of 1440 ticks with notes at 0, 480 and 960. After 0 the notes still start at 0, 480 and 960, rests of 2400 ticks follow, and bar 2 starts at 3840 instead of 1440. Two tests hold today's behaviour: tests/GuitarProWizard.Tests/Editing/Stage3/Stage3PickupTests.cs:87 (ZeroMakesTheBarFullAgain_TheRestsAreCompleted_AndUndoAndRedoWork) expects the note first and the rest behind it, and tests/GuitarProWizard.Tests/Editing/Stage3/Stage3BarTests.cs has the refusal. The task that built it (SS-ED3-BAR-PICKUP) only says 'removing it completes the bar rests', not on which side. Counted with the shared song reader: 19 of 1,162 songs have the pickup flag; in 16 the bar is shorter than its time signature and holds notes. Known and different: R7-H11-004 (setting a pickup keeps the wrong end of the bar), R5-F06-005 (only tempo marks and fermatas move when a pickup is set or removed), R4-U08-003 (a short first bar without the flag), R1-C06-002 (the tempo of bars put in before bar 1). None of their repairs changes where these rests go or the refusal.",
+      "Other findings named here: R5-F06-005 = task SS-QB5-C06-C03 (Setting or removing a pickup moves a tempo change inside the first bar to another beat, and a fermata of a cut-off note comes back on a rest); R11-M02-001 = task SS-QB11-C06-A01 (When a longer time signature leaves the notes in place, every note held over a bar line loses its tie, and Undo does not bring the ties back; the same after Fill bar with rests, Fix bar lengths and a changed pickup bar); R7-H11-004 = task SS-QB7-C06-C02 (Pickup bar cuts off exactly the pickup notes when the song starts with rests and a lead-in, and calls them 'longer than the pickup'); R4-U08-003 = task SS-QB-C12-C09 (The Pickup bar window does not know the short first bar of a song made from a recording, and nothing explains how to move wrong bar lines); R1-C06-002 = task SS-QB-C06-A01 (Deleting the first bars, or making a new part from later bars, loses the tempo).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R18-U05-001 no longer happens. How to see it: Open a Guitar Pro song with a pickup bar, for example Highway To Hell. Put the cursor in bar 1 and press Ctrl+Insert: the refusal names the way out. Choose Bar, Pickup bar…, type 0 and press OK. The upbeat notes stand at the start of bar 1 with rests behind them. Play: there is a hole before bar 2. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3PickupTests|FullyQualifiedName~Stage3BarTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

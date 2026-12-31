@@ -1,0 +1,35 @@
+{
+  "lane": "d",
+  "message": "A sound file in use or without a decoder says so, the Tuner tells a microphone in use from a missing one, colours and parts never end up on another track, the sentence on a deleted part comes with its change, Follow keeps its place, the old song stops while the next one is read, the songs list is read again on return",
+  "done": [
+    "SS-QB-C12-C06",
+    "SS-QB-C12-C16",
+    "SS-QB-C09-C01",
+    "SS-QB8-C09-C02",
+    "SS-QB10-C14-C05"
+  ],
+  "reopen": {
+    "SS-QB16-C14-C04": "2026-12-27 (lane d group 51): Follow (R16-T14-004) is done and joined; R16-T14-007 (+ and - and New random in the tool windows take the keyboard) is left.",
+    "SS-QB13-C13-C04": "2026-12-27 (lane d group 51): the songs list is read again on return, after a run, a save and an export (done and joined). Left: the list after Export selection MIDI, and a plain save starts two readings."
+  },
+  "changelog": {
+    "Sound": [
+      "A sound file that another program is using says so and is no longer called damaged; a file whose sound this Windows cannot decode gets its own sentence.",
+      "The Tuner says when the microphone is in use by another program and no longer calls it missing.",
+      "The Sound page no longer says 'Loading sounds…' after the sounds are loaded.",
+      "While the next song is being read, the old one stops playing."
+    ],
+    "Editing": [
+      "A track colour or a part set after an unsaved track change no longer ends up on another track when the change is not saved.",
+      "The sentence that a part had no track left comes with the change that deleted it."
+    ],
+    "Files": [
+      "The Editor's songs list is read again when you come back to ScoreShaper and after a save, an export or a run."
+    ],
+    "Windows": [
+      "The Follow button keeps its place in the Editor and is grey while there is nothing to follow."
+    ]
+  },
+  "note": "LIVE: a sound file held by another program in the Editor and in Audio input; the Tuner with a microphone in use; Sound page after the first Play; Follow at 1366 pixels and in a narrow window; open a song while another plays; copy a song into the songs folder and come back; colour a track after adding one, then close without saving.",
+  "handoffs": "ScoreShaper: sound file and microphone sentences, colours and parts beside the file, part notes, Follow, old song stops, songs list read again done"
+}

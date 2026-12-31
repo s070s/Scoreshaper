@@ -1,0 +1,15 @@
+{
+ "id": "U04",
+ "round": "r10",
+ "verdicts": {
+  "R10-U04-001": {
+   "verdict": "confirmed",
+   "why": "Read again: src/GuitarProWizard.Core/Editing/LengthenIntoGapsCommand.cs:23-32 and :34-65 have no limit and read no repeat sign, and no Note is set. 'To the end of the voice' stands only in the code comment at :7 (correct it with the change); the tooltip, docs/manual/guide.md:1026 and the owner's rule in SS-TL-LEN-GAPS speak only of the next note. The same fault in the piano roll (old finding QA-L13-006, Legato to the end of the song) was accepted as a defect and repaired with SS-QA-FIX-L13-006; the score's tool was left out. Own recount over 1,162 songs: with drum tracks 3,728 voices without tuplets and grace notes, 1,291 in 482 songs end in silent bars that the last note would fill (median 14 bars), 182 voices in 84 songs go over a repeat end; the auditor's 1,077 in 413 and 173 in 83 leave drums out and fit. Medium: the change is large and far from the place looked at, but Undo takes it back. The fix is right: a silent bar between two notes is still filled up to the next note, because the guide and the test TheRestsOfTheNextBarsAreTakenToo want it. R7-H15-007 repairs only the playing over a jump, not what is written. No earlier finding covers it."
+  },
+  "R10-U04-002": {
+   "verdict": "confirmed",
+   "why": "SplitVoice does what is described, and the comment that voice 1 is never unused is wrong. Recounted: exactly 616 songs (390 .gp5, 107 .gp4, 49 .gpx, 47 .gp3, 23 .gp) have a bar in which one staff has an unused first voice while another plays. Bar 22 of Forsaken checked: Keyboard, Lead, Solo and Filler Guitar hold one empty beat that is shorter than the bar. Only the look is wrong, so low. For the builder: SetBeats must still replace the rests that the inserted bar gets in voice 1 (BarCommands.FillWithRests). R7-H20-002, R10-L04-003 and R2-B03-012 are about other cases of the same two tools."
+  }
+ },
+ "extra": []
+}

@@ -1,0 +1,56 @@
+{
+  "id": "N17",
+  "round": "r12",
+  "checked": [
+    "Script lists over src and tests: the 1,185 classes of src with the test files that name them, 1,523 public Core members no test names, 606 sentences of the program no test names, tools that at most one test file names, and members of src that only tests use",
+    "Script over all 5,740 test methods: none without a check, 6 that return early, 163 that check only inside loops or helpers (about 120 of them read), the 3 ways of skipping, and tests whose name promises something the body never mentions (about 280 hits, looked through by name, 24 read)",
+    "Shared helpers of the edit tests: EditTestHelper, AssertProven, AssertTimed, the two sweeps over all tools, the undo sweeps, the save helpers of Stage2 and Stage3",
+    "Tests of lengths, pitch commands, melodic tools, bars, join and split, clipboard, undo, techniques and vibrato marks, saving, cutting into parts, sheets, Retune and Transpose, dragging, and the file checks of a run",
+    "The checks the program makes on its own results: PlanChecker, OutputValidator, PitchVerifier, SheetVerifier, with every place that calls them and every test that calls them"
+  ],
+  "already_known": [
+    "R3-D16-001",
+    "R3-D16-005",
+    "R1-C16-004",
+    "R1-C16-014",
+    "R1-C16-015",
+    "R9-K13-006",
+    "R9-K13-008",
+    "R9-VK13-001",
+    "R1-C05-019",
+    "R4-E07-007"
+  ],
+  "not_checked": [
+    "No test was run, so every broken rule was followed on paper only",
+    "The tests of the piano roll, of reading files and of the runs were read in part (the ones the scripts pointed at), not every one of the 564 test files in full",
+    "Tests of the audio add-on and of the speed budgets: only the results of the scripts were looked at"
+  ],
+  "findings": [
+    {
+      "id": "R12-N17-001",
+      "area": "test-health",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Most of the checks ScoreShaper makes on its own files are only ever tested with good files, so they could stop finding lost bars or notes and every test would still pass",
+      "problem": "Before a file counts as done, ScoreShaper checks its own work: no bar lost or written twice in the cut, the same number of bars, tracks and notes after opening the new file again, a MusicXML file with all its tracks, a text tab that is not empty, and after a new tuning the right strings and frets. These checks are the last net under every run and every save in the Editor. Nearly all tests hand them a good file and expect 'no problem'. If one of them stopped working, for example the count of notes, no test would turn red. A later mistake that loses music would then be marked Done in a run, or be saved over a song, without a word. No fault in the checks themselves is known today.",
+      "proof": "(1) The cut of a song: src/GuitarProWizard.Core/Validation/PlanChecker.cs:12 (Check) has two sentences, 'Bar N would be written twice' and 'Bar N would be lost'. The run calls it at src/GuitarProWizard.Core/Batch/SongPlanner.cs:69 and stops the song when the answer is not empty. The only test that calls it is tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs:152, and it expects \"\". With 'return \"\";' as the first line of Check that test stays green; no test holds either sentence or the name PlanException. (2) The count of bars, tracks and notes: src/GuitarProWizard.Core/Validation/OutputValidator.cs:180 (CompareCounts) serves CheckBuiltScore (:19) and CheckGuitarPro (:63). Callers: src/GuitarProWizard.Core/Batch/PartWriter.cs:76 and :186, src/GuitarProWizard.Core/Batch/SongProcessor.WholeSong.cs:66, src/GuitarProWizard.Core/Editing/SongSaver.cs:94, src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs:177. Every test that calls the two methods wants \"\" back, and the words 'instead of' of the three sentences are in no test of them. The tests that give the saver wrong bytes do not reach the count: tests/GuitarProWizard.Tests/Editing/SongSaverTests.cs:192 uses the four bytes 1, 2, 3, 4, which already fail when the file is read; tests/GuitarProWizard.Tests/Editing/Stage2/Stage2SaveCompareTests.cs:37 and :52 use songs with the same numbers of bars, tracks and notes, because they expect the sentence about a lost mark, which comes only after the count (src/GuitarProWizard.Core/Editing/SongSaver.cs:94-108). With CompareCounts always \"\" all of them stay green. (3) src/GuitarProWizard.Core/Validation/OutputValidator.cs:79 (CheckMusicXml: number of parts, broken XML) and :96 (CheckTextTab: empty file) are named by no test; only runs with good songs pass through them (src/GuitarProWizard.Core/Batch/PartWriter.cs:211 and :218). CheckMidi (:98) gets a bad file in one test only, the four bytes at tests/GuitarProWizard.Tests/Editing/SongSaverTests.cs:200, which end at 'The MIDI output is empty'; a MIDI file that is cut off after a good start, or has no tracks, is never tried. Of CheckPdf (:130) only the number of pages is tried (tests/GuitarProWizard.Tests/Sheets/SheetTests.cs:213). (4) So what a run does when a check fails (src/GuitarProWizard.Core/Batch/PartWriter.cs:293-297: the unfinished file is deleted, the part fails) is not shown to work either. (5) src/GuitarProWizard.Core/Pitch/PitchVerifier.cs is called after Transpose, Retune and Move to key (src/GuitarProWizard.Core/Batch/SongProcessor.cs:372 and :383). The one test with a wrong song, tests/GuitarProWizard.Tests/Pitch/RepitchTests.cs:275 (Verifier_CatchesAWrongNote), gives it wrong pitches. Another number of notes, a changed technique, a tuning that was not set, a fret or string the neck does not have, and two notes on one string are never tried. (6) src/GuitarProWizard.Core/Sheets/SheetVerifier.cs: a longer note and a changed fret are tried (tests/GuitarProWizard.Tests/Sheets/SheetTests.cs:131 and :142); a note missing on the sheet, a shorter note and another time signature are not.",
+      "how_to_see": "Search the tests for 'would be lost', 'would be written twice', 'instead of', 'does not hold the song' and 'output is empty': no hit belongs to these checks.",
+      "root_cause": "The checks are used in the tests as a tool ('does this file pass?'). Nobody wrote tests for the checks themselves.",
+      "fix": "Add tests only; the program does not change. (a) PlanCheckerTests: a bar in two parts gives 'Bar 3 would be written twice', a bar with music in no part gives 'Bar 3 would be lost'; the same bar removed on purpose, or empty in the output tracks, gives \"\". (b) OutputValidatorTests, one case each: a Guitar Pro file with one bar, one track or one note fewer than expected names the right numbers; MusicXML with one part too few, with another root and with broken XML; an empty text tab; a MIDI file cut off after its header and one without tracks; a PDF without its start mark and one without its end mark. (c) In SongSaverTests a saver whose bytes come from the same song with one note fewer: the message says 7 notes instead of 8, the old file is untouched and no .checking file stays. (d) In RepitchTests change a song rightly, then spoil it by hand (take a note out, add a palm mute, put the old tuning back, set a fret above the limit, put two notes on one string) and check the sentence of PitchVerifier for each. (e) In SheetTests a copy with a note missing, one with a shorter note and one with another time signature. R6-G05-003 and R7-H02-005 change some of these checks: build this after them, with their sentences."
+    },
+    {
+      "id": "R12-N17-002",
+      "area": "test-health",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Join bars and Split bar: the refusals for a section marker, another key or clef and a pickup bar are not tested, although the names of the tests promise the key and the pickup",
+      "problem": "Join bars refuses when a join would lose or mix something: a section marker in a later bar, another key, another clef, a pickup bar. Split bar refuses a pickup bar. The two tests named after these refusals never try any of them. If one of these rules broke, for example while the planned repair for the double line and the jump changes the same lines, all tests would stay green. A person who joins bars would then lose a section name such as 'Chorus' without a word, or see the notes of the later bar under the clef of the first one.",
+      "proof": "tests/GuitarProWizard.Tests/Editing/BarToolsJoinSplitTests.cs:83 is named Join_IsRefusedForAnotherTimeSignatureARepeatBetweenTheBarsAnotherKeyMoreThanSixteenBeatsOrOneBar_AndChangesNothing. Its cases are: another time signature, a repeat start between the bars, a repeat end between the bars, five bars with 20 beats, and one bar. No song in it changes the key. Rules of CheckBar that no test reaches: src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:216 (pickup bar), :236 (section marker or jump in a later bar), :241 (another key) and :246 (another key, clef or number of voices in one staff). For the marker: when the condition at :236 is never true, CheckBar goes on to \"\" for a plain song whose second bar begins a section, the join keeps the first bar and takes the later ones out, and the marker goes with them. tests/GuitarProWizard.Tests/Editing/BarToolsJoinSplitTests.cs:173 is named Split_IsRefusedForANoteOrTupletAcrossTheCutAPickupTheFirstBeatOrATieIntoTheNextBar_AndChangesNothing and has the cases note, tuplet, first beat and tie, but no pickup; the rule is at src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:430 (CheckCut). Outside this file the tests use the two commands only at tests/GuitarProWizard.Tests/Editing/UndoTests.cs:232-233, which joins and splits plain bars. The tests planned in R1-C06-011 (double line, jump, swing) and R11-VM02-001 (endings) do not hold these cases.",
+      "how_to_see": "Compare the list of cases in the two tests with the names of the tests. In the program the rules work today: with a section marker on bar 2 and bars 1 and 2 selected, Join bars says 'Bar 2 has a section marker or a jump, which a join would lose: take it off first.'",
+      "root_cause": "The names of the tests were written from the list of rules, but not every rule got a case. The same kind of fault as R3-D16-005, in two other tests.",
+      "fix": "In BarToolsJoinSplitTests add to the cases of the join test: bar 2 with a section marker, bar 2 with another key, bar 2 with another clef in one of two tracks, and a pickup as first bar; each checks a word of its own sentence ('section marker', 'another key', 'clef' with the name of the track, 'pickup'), no undo step and unchanged content, as the other cases do. In the split test add a pickup bar ('A pickup bar cannot be split.'). Build it with R1-C06-011, which changes the same lines."
+    }
+  ]
+}

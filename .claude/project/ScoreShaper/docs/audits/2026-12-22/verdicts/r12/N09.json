@@ -1,0 +1,54 @@
+{
+  "id": "N09",
+  "round": "r12",
+  "verdicts": {
+    "R12-N09-001": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C05-011",
+      "why": "The fault is real, but it is known with the same cause and the same places: the tied copies of a cut note are full copies of the beat (VoiceFlow.TiedCopy, DisplaceCommand.MakeBeat, BeatSplitter.Cut, RhythmCommand.InsertCopy). The task of R1-C05-011 already holds the whammy bar, bend and strum (R6-G18-002) and pick stroke, slap, pop, tap, golpe, rasgueado and the fade (R11-VM12-001), with tests for these tools. Saving and opening keep the copies as they are, and alphaTab plays what the song says: it sets the wheel to the first whammy point on every beat, tied or not, so only the tools can do it right. The auditor's rule for the fade (the first piece keeps it) is not taken: the known plan is right that a fade in and a swell belong on the first piece and a fade out on the last. Real addition from the check of alphaTab: MidiFileGenerator._generateNote plays the turn or mordent of a note before it asks whether the note is tied, so a copy would strike it again; none of the 1,162 songs has one, but .gp 7 and 8 and MusicXML files can. ADD TO SS-QB-C05-B08 (R1-C05-011): 'A later tied piece also has no turn or mordent (Note.Ornament: alphaTab strikes it again also on a tied note), no beat timer (ShowTimer) and no finger numbers; the first piece keeps them. Test: a quarter with a turn that is moved over a bar line plays its turn once, and Undo gives the same bytes.'"
+    },
+    "R12-N09-002": {
+      "verdict": "duplicate",
+      "duplicate_of": "R3-U04-001",
+      "why": "The fault is real, but the task of R3-U04-001 already holds it (R11-M12-004): the same marks to clear (whammy bar, tremolo picking, beat vibrato, brush, pick stroke, slap, pop, fade, golpe, rasgueado, wah, barre), the same marks that stay (text, chord name, lyrics, loudness, crescendo, octave line), the same places (Resize when the beat becomes a rest, RemoveNoteCommand, DrumHitCommands, RemapCommands) and the same reason not to do it in BarRules.Finish. The one place it does not name is ChordWriting.Write (src/GuitarProWizard.Core/Editing/ChordCommands.cs:64). ADD TO SS-QB-C05-A06 (R3-U04-001): 'ChordWriting.Write is one more place: when it leaves a beat without any note (Soloize), it clears the same marks through the same helper. The same helper also sets DeadSlapped to false (R12-N09-005). Test: Soloize that empties a beat with tremolo picking leaves a plain rest; Undo brings notes and mark back.'"
+    },
+    "R12-N09-003": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "True: src/GuitarProWizard.Core/Editing/StrumCommand.cs:86 writes the spread into the notes, src/GuitarProWizard.Core/Editing/ChordCommands.cs:64 and src/GuitarProWizard.Core/Editing/NoteCommands.cs:341 leave it on the notes that stay, and src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:206 adds it. 240 ticks are an eighth of a second at tempo 120, as said. R3-D20-003 and R6-G15-003 do not cover a chord that loses notes. The repair had to change: 'move the others by the difference of the smallest offsets' would harm every chord with a human timing. In a chord from a MIDI recording with the offsets -100, 0 and 0, deleting the first note would move the two others 100 ticks early, although they were right. So the rule may only work on a spread that looks like a string order.",
+      "fix": "When notes leave a chord (ChordWriting.Write with notes to remove, RemoveNoteCommand, and through it Delete of single notes), move the notes that stay earlier by the difference between the smallest offset before and the smallest offset after, but only when the chord's offsets are the spread of a string order: sorted, they lie evenly apart (within one tick of rounding), they are not all the same, and either the chord has three notes or more or the whole spread is one of the four strum speeds (60, 120, 240, 480). All other offsets stay as they are, because they are a human or recorded timing. Put the question 'is this a string order' and the shared delay of the chord into one method beside StrumSettings, and let R3-D20-003 and R6-G15-003 use the same method for the shared delay. A swing delay that all notes share stays; when R1-C05-002 keeps the swing apart from the offset, only the offset is changed. Tests: strum in the order 6 to 1, slow, then Soloize highest: offset 0; the first struck note deleted: the next one has offset 0 and the others keep their distance; a middle note deleted: nothing moves; two notes with a slow strum, the first deleted: offset 0; a recorded chord with the offsets -100, 0 and 0, the first note deleted: the others keep 0; a swung chord keeps its swing delay; Undo gives the old offsets back."
+    },
+    "R12-N09-004": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "why": "True: src/GuitarProWizard.Core/Editing/TrillCommand.cs:44 refuses a harmonic through MovePlanner.CheckMovable, but HarmonicCommand (WhyNot :48, PlaceOf :71, KeepFret :98) and RollMarkCommand never look at TrillValue. alphaTab's _generateTrill goes between the sounding note (64) and the open string plus the trill's fret (53), so the example is right. The way is open to anyone: To trill, then Harmonic. 669 trills in 85 of the 1,162 songs, none with a harmonic, so it is rare. R2-B15-001 lists moved and retuned notes and not this place. The repair is right as written; on a tied note it follows R7-H10-004 (the whole held note)."
+    },
+    "R12-N09-005": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "True: src/GuitarProWizard.Core/Editing/NoteCommands.cs:103 clears only IsEmpty, no file of the app names DeadSlapped, and alphaTab's MidiFileGenerator plays the slap in place of the notes. R4-E14-005 covers the piano roll only. One sentence was not right: Delete does take the slap away outside a tuplet, because IsRemovableRest (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:642) treats the beat as a rest and makes it empty space, which is silent. In a tuplet, and with the rest button (RhythmCommand.Resize), the slap stays and is still heard, so the repair needs these places too. No dead slap in 1,162 songs.",
+      "problem": "Songs made in Guitar Pro 7 or 8 can have dead slaps: a beat without notes on which the player slaps the strings. When you type a fret there, the note stands in the tab, but Play, the MIDI file and the WAV still play the slap and not the note. Delete inside a triplet and the rest button leave the slap in place too, so it is still heard. Nothing in the app says so.",
+      "fix": "Set DeadSlapped to false in NoteCommand.AddNote, which every way to add a note in the score passes (the piano roll can use the same line for R4-E14-005), and in the shared helper that clears the marks of a beat that becomes a rest (R3-U04-001 with R11-M12-004), which must run in RhythmCommand.Resize also when the beat had no notes to take away. When Delete makes the beat empty space, clear it there too, so that a note written into that space later is heard. Tests: a fret typed on a dead slap gives one note event with its pitch and no slap; the rest button on a dead slap, and Delete on one in a triplet, leave a silent rest; Delete outside a tuplet and then a typed note is heard; a dead slap that is not touched stays when another beat of the bar is edited; Undo brings the slap back each time."
+    }
+  },
+  "extra": [
+    {
+      "id": "R12-VN09-001",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A note with a bend from Pitch bend ramp or a curve from Bend and vibrato loses the bend, or wobbles into the next notes, when it is made shorter in the score",
+      "problem": "Pitch bend ramp on a half note lets the note reach its bend in the middle. When you then make it a quarter note, the bend is not heard any more: the note ends just when it would arrive. A vibrato on a half note that is made an eighth note goes on after the note, over the notes that follow. The bends of the Bend window do not have this fault, because they are kept as a part of the note's length.",
+      "proof": "src/GuitarProWizard.Core/Editing/BendRampCommand.cs:80-81 (NewBend) writes the points at 0 and at half of the length in ticks; Bend and vibrato writes its points over the whole length in ticks (src/GuitarProWizard.Core/Editing/BendCurve.cs:101). src/GuitarProWizard.Core/Editing/RhythmCommands.cs:239 (Resize) changes Duration and Dots and nothing in the exact values. src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:242-245 (AddWheel) sends every point, also after the note's end, and centres the wheel only at the last point or the end, whichever is later; it is cut off only by a next note that has a curve of its own (:185, NewestWheelOnly). Worked through: half note 1920 ticks, points at 0 and 960 with 2 semitones; as a quarter it ends at 960, so the wheel moves only when the note is over. Known neighbours: R3-D03-002 has this for the piano roll only (its guard in AddWheel also stops the wobble here, but the lost bend stays), R8-U07-001 for Half/double time only, and R1-C05-004 clears only the exact length and says that the curve stays.",
+      "how_to_see": "Type a half note, Tools, Pitch bend ramp with 0 and 200 cents. Play: the note bends up. Now make it a quarter note (or press the shorter-length key) and play: no bend. The same with Bend and vibrato and four quarter notes after it: the vibrato goes on over the next notes.",
+      "root_cause": "The exact curve is kept in ticks from the note's start, and the length commands of the score do not know about it.",
+      "fix": "Where the repair of R1-C05-004 sees that the written length of a whole held note has changed (NoteLength.WrittenTicks of the first note of the tie before and after), and the note has no exact length that stays, also fit its curve with the helper that R3-D03-002 makes for the piano roll: a shorter note keeps the part of the curve inside its new length, with a last point at the end that has the curve's value there; a longer note keeps its curve. So the score and the piano roll follow one rule. Half/double time keeps the rule of R8-U07-001 (stretched) and must not be fitted a second time. A note that is only moved, or cut in tied pieces, keeps its curve. Build it after R3-D03-002 and R1-C05-004. Tests: a half note with a ramp made a quarter has no point after 960 and its last point has the curve's height there; a vibrato on a half note made an eighth leaves the wheel at the centre when the next note starts; made longer again it keeps the shorter curve; a tied note whose second piece is shortened; Undo brings the old curve back.",
+      "open_task": null
+    }
+  ]
+}

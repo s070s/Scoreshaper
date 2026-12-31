@@ -1,0 +1,388 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-AU-STAGE2",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.78,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-ED-STAGE4",
+      "SS-AU2-GO",
+      "SS-AU2-PKG",
+      "SS-AU2-CONTRACT",
+      "SS-AU2-MODELS",
+      "SS-AU2-LOADER",
+      "SS-AU2-BP-INPUT",
+      "SS-AU2-BP-NOTES",
+      "SS-AU2-OVERTONE",
+      "SS-AU2-CROSS3",
+      "SS-AU2-GATE-BP",
+      "SS-AU2-JOB-BP",
+      "SS-AU2-CHORD-CORE",
+      "SS-AU2-CHORD-BUILD",
+      "SS-AU2-CHORD-GATE",
+      "SS-AU2-CARD",
+      "SS-AU2-REVIEW",
+      "SS-AU2-BT-INPUT",
+      "SS-AU2-BT-TEMPO",
+      "SS-AU2-TIMESIG",
+      "SS-AU2-GATE-TEMPO",
+      "SS-AU2-LIMITS",
+      "SS-AU2-FAILS",
+      "SS-AU2-NOTICES",
+      "SS-AU2-PACK",
+      "SS-AU2-DOCS",
+      "SS-AU2-LIVE",
+      "SS-AU2-RELEASE"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": "Built as the SS-AU2 rows and released in 2.10.0 (tag v2.10.0, itch.io 2026-12-20)."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "8c7412c3",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-15T06:50:42Z",
+      "updated_at": "2026-12-20T16:53:33Z",
+      "completed_at": "2026-12-20"
+    },
+    "done_date": "2026-12-20",
+    "done_commit": "8c7412c3"
+  },
+  "task": {
+    "title": "Audio input stage 2: chords with Basic Pitch and better tempo with beat_this",
+    "objective": "Deliver Audio input stage 2 as its own release (2.10.0, app and add-on) after Editor stage 4: Basic Pitch and beat_this in ONNX, chords for guitar and piano, time signatures 3/4 and 6/8, all gated against the research numbers. AU-STEMS waits for a sellable splitter and is not built.",
+    "source": {
+      "type": "specification",
+      "reference": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "Release: own release after Editor stage 4 (2.9.0); order per PG-0001 is audit fixes 2.6.0, Editor stages 2-4, then this item, the performance reader, detection accuracy."
+      },
+      {
+        "id": "FR-002",
+        "description": "Monthly merges come before the release; the yearly check follows."
+      },
+      {
+        "id": "FR-003",
+        "description": "Subtasks run scoped tests only; the full suite runs once at the end of the item."
+      },
+      {
+        "id": "FR-004",
+        "description": "Limits: add-on at most 150 MB, memory at most 2 GB, a 3-minute mix within 6 minutes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Deliver Audio input stage 2 as its own release (2.10.0, app and add-on) after Editor stage 4: Basic Pitch and beat_this in ONNX, chords for guitar and piano, time signatures 3/4 and 6/8, all gated against the research numbers. AU-STEMS waits for a sellable splitter and is not built."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Release number (PG-0001 wins over answers that say 2.6.0): this item is its own release after Editor stage 4 (2.9.0), so it is 2.10.0 and the add-on version is 2.10.0; read 2.6.0 as 2.10.0 in the guidance below.",
+      "Settled PG-0001: depends_on SS-ED-STAGE4 (Audio stage 2 comes after Editor stage 4; AU-0008 and AU-0290 say it has no dependency on the editor stages, PG-0001 wins).",
+      "Settled AU-0004: Does stage 2 start only after release 2.6.0 is shipped, or inside it? → After the Editor stages, in its own release (app and add-on)",
+      "Settled AU-0005: Which part is built first inside stage 2? → ONNX Runtime and Basic Pitch notes (AU-ONNX), then chords, then beat_this",
+      "Settled AU-0007: What does the stage 2 split look like in size? → About 12 build tasks of 100 to 300 changed lines, shared parts first",
+      "Settled AU-0008: Should the stage 2 build tasks depend on the editor stages 2 to 4? → No, only on the stage 1 audio tasks that exist",
+      "Settled AU-0011: If Spotify or JKU later object in writing, what happens? → Ship an add-on update that removes that model and falls back to stage 1 methods",
+      "Settled AU-0012: Is a lawyer's opinion still wanted before the first public stage 2 add-on? → No, the owner accepted the doubt and it costs money",
+      "Settled AU-0150: Does stage 2 release without AU-STEMS? → Yes, AU-STEMS waits and may never ship",
+      "Settled AU-0233: Does the full suite run once at the end of the stage? → Yes",
+      "Settled AU-0277: Which release carries stage 2? → 2.6.0",
+      "Settled AU-0278: Does the add-on ship before the app? → Together in the same release run",
+      "Settled AU-0279: Order of tasks: what is first? → 1 package ask and owner go, 2 runtime and model loader, 3 Basic Pitch notes, 4 chords card and kind, 5 beat_this, 6 time signature, 7 gate, 8 pack, 9 docs",
+      "Settled AU-0290: What waits for editor stages 2 to 4? → Nothing",
+      "Settled AU-0291: Does the detection pass (SS-3) run before or after stage 2? → After, so its numbers include the new methods",
+      "Settled AU-0292: Does upkeep (yearly) include a model and licence recheck? → Yes, once a year: licence pages, new versions, sellable splitter",
+      "Settled AU-0293: If a model task slips, does 2.6.0 ship without that model? → Yes, the add-on ships with what is done and the missing model's card hidden",
+      "Settled AU-0295: Do we keep a downgrade path to stage 1 add-on after release? → The stage 1 zip stays in the build output folder, not on the store",
+      "Out AU-0006: Is AU-STEMS cut into build tasks now or only recorded as waiting? → Recorded as waiting with its condition, no build task",
+      "Out AU-0135: What counts as a sellable stem splitter? → Weights with a licence that explicitly allows commercial use and shipping, read from the project's own page",
+      "Out AU-0136: How often is the market checked for such a splitter? → At each yearly upkeep, not between",
+      "Out AU-0137: Who decides a splitter is acceptable? → The agent checks licence and size; the owner says go",
+      "Out AU-0138: Does a candidate need to match Demucs-like quality? → At least the 41-53 / 84-90 mix scores the research measured with Demucs",
+      "Out AU-0139: What size may a splitter add to the add-on? → Up to the 150 MB limit including everything else",
+      "Out AU-0140: What is the pass line for stem results on the three test tracks? → Within 2 points of what the chosen splitter gave in its own measurement",
+      "Out AU-0141: What is the drum gate level? → -20 dB against the mix, as the task says",
+      "Out AU-0142: What does the gate do when the drum stem is below -20 dB? → Skip drum transcription and say no drums found",
+      "Out AU-0143: Which stems get transcribed? → Drums, bass, other (guitar and keys) and vocals if the splitter has them",
+      "Out AU-0144: Do stem results enter the same review step? → Yes, all notes unsure unless the cross-check agrees",
+      "Out AU-0145: Is a new Full mix card added? → Yes only when AU-STEMS ships, with a plain draft warning",
+      "Out AU-0146: What does the Full mix card say about quality? → A draft: about half of the found notes are right and you check them",
+      "Out AU-0147: Are the stems saved as separate sound files? → No, nothing is saved",
+      "Out AU-0148: How much memory may a splitter use? → Inside the 2 GB total",
+      "Out AU-0149: How long may a splitter take on a 3-minute mix? → Within the 6 minute total, with notes",
+      "Out AU-0151: Do we ask Meta for permission to use Demucs weights? → No",
+      "Out AU-0152: Where would a future splitter's model file live? → The same models folder with its own hash line"
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "All SS-AU2 subtasks are done",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "The full suite passes once at the end",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "The release steps (changelog, guide, live walk, butler push of Full and Demo add-on) are done after the owner go",
+      "verification_method": "manual_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

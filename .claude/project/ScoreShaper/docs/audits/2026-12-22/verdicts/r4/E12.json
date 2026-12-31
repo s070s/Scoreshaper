@@ -1,0 +1,34 @@
+{
+  "id": "E12",
+  "round": "r4",
+  "verdicts": {
+    "R4-E12-001": {
+      "verdict": "confirmed",
+      "why": "Worked through with a copy of the search (src/GuitarProWizard.Core/Midi/TabPlanner.cs:118-128) and the strings 69, 64, 60, 67 that src/GuitarProWizard.Core/Editing/PitchCommands.cs:48-49 hands over: C (C4 E4 G4 and 0003), F 2010, G 0232, G7 0212, Am 2000 and the five open banjo strings each lose one note, and one lost note refuses the chord. With the strings sorted by pitch all of them get their usual frets and an open C on a guitar stays 3 2 0 1 0. A G chord of three different notes (D4 G4 B4) works today. The sorting also helps the other callers of ChooseStrings (Harmonize, the melodic tools, Remap, pattern insert). R3-D12-003 is another place. Medium stays: single notes and typed frets work."
+    },
+    "R4-E12-002": {
+      "verdict": "confirmed",
+      "why": "With capo 2 the open strings are 66, 61, 57, 52, 47, 42; D#5 (75) with the hand on fret 21 costs 2 on fret 23 and 3 on fret 18, so 23 wins and FretFits (highest fret 22, src/GuitarProWizard.Core/Editing/BarRules.cs:175) throws it away; with 22 as the limit of the search the copy gives fret 18 on string 3. Not a duplicate: the fix of R2-B15-002 keeps 0 to 24 for the other callers, and R3-D03-004 changes only StringFor of the piano roll."
+    },
+    "R4-E12-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs:128-136 and WhyNotMovable never compare the target with the note's own string, FindClash leaves the moved notes out, and src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:150-209 returns Done, so the history gets a step. SetFret in the same file refuses this case (line 260). A note that is left out of the move counts as taken in FindClash by itself, as the fix wants."
+    }
+  },
+  "extra": [
+    {
+      "id": "R4-VE12-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On a ukulele Chord builder and Chord library do not know the usual open chords: C is written as 5433 instead of 0003",
+      "problem": "On a ukulele track Chord builder writes a C chord with the frets 5 4 3 3, and F with 5 5 3 on three strings. Every ukulele player knows C as 0003 and F as 2010. Chord library does not list these two under C and F at all; 0003 stands under the second inversion and gets the name C/G. Chord progression and 'From name' in the Chord box window draw the same shapes. The inversion is not true either: the shape 5433 is offered as 'root lowest', but its lowest note is E.",
+      "proof": "src/GuitarProWizard.Core/Pitch/ChordShapes.cs:87 (Search.Run) asks for the bass note on the first string of the shape, that is the string with the lowest number. On the app's ukulele (src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:20: 67, 60, 64, 69) this is the high G string, not the lowest sounding one, so a C chord may only start with fret 5 on it, or leave it silent. Worked through with a copy of the search: C gives 5 4 3 3 (lowest note E), F gives x 5 5 3, C7 gives 5 4 3 1; 0 0 0 3 as C and 2 0 1 0 as F are never found. Callers: src/GuitarProWizard.Core/Editing/ChordPlacement.cs:104 (Guitar shape, the first voicing of Chord builder and Chord progression), src/GuitarProWizard.Core/Editing/ChordCommands.cs:268 (ChordBox.FromName), src/GuitarProWizard.Core/Editing/ChordLibrary.cs:56, whose comment at line 42 says that the inversion names the tone that sounds lowest. docs/manual/guide.md:883 says 'which tone is the lowest'. The banjo's short string has the same effect: C gives 5 2 0 1 2 instead of 0 2 0 1 2. No test and no owner decision speaks of these tunings. R4-E12-001 is the search that puts given notes on strings; its fix does not touch this one.",
+      "how_to_see": "Guitar track without notes, Change instrument, Ukulele. Chord builder, Root note C, Major: the frets are 5 4 3 3. Chord library, C, Major, Inversion 0: 0003 is not in the list.",
+      "root_cause": "The search takes the first string for the lowest sounding one, which is not true for a ukulele or a banjo.",
+      "fix": "In ChordShapes, only when the open strings do not rise from the first to the last: for a chord with its root as bass (no inversion, no slash bass) ask for no special note on the first string, and prefer shapes that play every string; for an inversion or a slash bass ask that the lowest sounding note of the shape is that note. The callers say which of the two it is. Tunings that rise stay exactly as they are. One sentence about it in the guide at Chord library. Tests: on a ukulele C, F, G, Am and C7 give 0003, 2010, 0232, 2000 and 0001 and Chord library lists them under the plain chord; C on a banjo gives 0 2 0 1 2; an inversion on a ukulele has that tone as its lowest note; the shapes on guitar, drop D, bass and 7 strings are unchanged.",
+      "open_task": null
+    }
+  ]
+}

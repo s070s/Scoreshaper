@@ -1,0 +1,330 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C09-C08",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.64001919,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB13-C09-C09"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:28:45Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "18538d2e",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:04Z",
+      "updated_at": "2026-12-27T17:54:21Z",
+      "completed_at": "2026-12-27T17:54:21Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "18538d2e"
+  },
+  "task": {
+    "title": "Fix 2 small data-loss issues: Backup copies that cannot be read at the moment are deleted for good; Exporting parts whose names differ only in a sign like / or…",
+    "objective": "R1-C09-016: Never delete a copy because it did not open: rename it to .unreadable (removed after a few weeks) and name the folder in the message; change the sentence of EditorBackups.UnreadableMessage, which says \"so it was removed\". The test tests/GuitarProWizard.Tests/Editing/EditorBackupsTests.cs:335 expects damaged copies to be removed: change it to expect that they are set aside and not offered again. R1-C09-017: Give FreeName the names already taken by this export too. Test: two parts with the same cleaned name give two PDF files, the second with 2 at its end.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C09-016, R1-C09-017)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorBackups.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSongs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/EditorBackupsTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorExport.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C09-016 (low, data-loss): After a crash ScoreShaper tries to open each backup copy. If opening fails for any reason, also because the PC is short of memory just then, it deletes all copies of that song, although they may be fine and are the only copy of the work. Fix: Never delete a copy because it did not open: rename it to .unreadable (removed after a few weeks) and name the folder in the message; change the sentence of EditorBackups.UnreadableMessage, which says \"so it was removed\". The test tests/GuitarProWizard.Tests/Editing/EditorBackupsTests.cs:335 expects damaged copies to be removed: change it to expect that they are set aside and not offered again."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-C09-017 (low, data-loss): File names cannot hold signs such as / ? or :, so ScoreShaper writes _ instead. Two parts named Lead/1 and Lead?1 get the same file name, the second PDF replaces the first, and the export still says both were made. Fix: Give FreeName the names already taken by this export too. Test: two parts with the same cleaned name give two PDF files, the second with 2 at its end."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C09-016: Never delete a copy because it did not open: rename it to .unreadable (removed after a few weeks) and name the folder in the message; change the sentence of EditorBackups.UnreadableMessage, which says \"so it was removed\". The test tests/GuitarProWizard.Tests/Editing/EditorBackupsTests.cs:335 expects damaged copies to be removed: change it to expect that they are set aside and not offered again. R1-C09-017: Give FreeName the names already taken by this export too. Test: two parts with the same cleaned name give two PDF files, the second with 2 at its end."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R1-C09-016 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R1-C09-016: A copy that is damaged and a copy that could not be read this time are treated alike.",
+      "Root cause R1-C09-017: The free name is looked up before the earlier files of the same export exist.",
+      "Proof R1-C09-016: Newest removes all copies when none opens (src/GuitarProWizard.Core/Editing/EditorBackups.cs:212). CanRead is only \"did it open\" (src/GuitarProWizard.Core/Editing/EditorBackups.cs:216), and EditorSongs.Open turns every exception, also OutOfMemoryException, into \"no song\" (src/GuitarProWizard.Core/Editing/EditorSongs.cs:128). LeftOver asks this for every song at each start (src/GuitarProWizard.Core/Editing/EditorBackups.cs:188), and so does For when some other song cannot be opened (src/GuitarProWizard.Core/Editing/EditorBackups.cs:220).",
+      "Proof R1-C09-017: Clean changes each such sign to _ (src/GuitarProWizard.Core/Editing/EditorExport.cs:278). FreeName looks only at files on the disk (src/GuitarProWizard.Core/Editing/EditorExport.cs:94), and MakePdfFiles and MakePngFiles ask it for all parts before any file is written (src/GuitarProWizard.Core/Editing/EditorExport.cs:194, src/GuitarProWizard.Core/Editing/EditorExport.cs:209). The writer then replaces the first file (src/GuitarProWizard.Core/Editing/EditorExport.cs:114). The Guitar Pro and MIDI export writes each file before it asks for the next name, so it is right (src/GuitarProWizard.Core/Editing/EditorExport.cs:228).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C09-016: (R10-L24-002; goes before the plan where the two differ) EditorBackups.Remove leaves files that end in .unreadable alone, on a save, on closing and on Discard; only the clean-up by age takes them away. When a copy is set aside and its name is taken, use the next free number and never replace the older one. Tests: set all copies of a song aside, then Remove for that song: the set-aside files are still there and the .gp copies are gone; set a copy aside twice in a row: both files are there; a set-aside file older than the limit goes at the next start.",
+      "R1-C09-016: (R11-U10-002) This goes before the words about removing after a few weeks, the clean-up by age and the next free number, and the test with a set-aside file older than the limit is not built. No clean-up by age: a renamed file keeps the date of the edit, and the clock may have been wrong. The set-aside files are counted instead: the 20 that were set aside last stay, whatever their dates say. The order comes from a running number in the name, one count for the whole folder, the highest number there plus one: Song-1A2B3C4D.000007.0001.unreadable, then 0002. So no name is ever taken twice. The clean-up runs once at the start of the app, before the copies are looked at, so a copy set aside in this start is never deleted in the same start. When all copies of a song were set aside, its .song file goes, as today. Tests: a copy with a date of a year ago and one with a date in the next year are set aside and both are still there after three more starts; with 21 set-aside files the one with the lowest number goes at the next start, whatever the dates say; 25 copies set aside in one start are all there until the next start.",
+      "R1-C09-017: The second file of the same name has (2) with brackets at its end in place of a plain 2 (R13-U03-002)."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R1-C09-016 no longer happens. How to see it: Not easy by hand; a test can give EditorBackups a reader that fails once. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R1-C09-017 no longer happens. How to see it: Make two parts named Lead/1 and Lead?1, open Export, tick both and choose PDF. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorBackupsTests|FullyQualifiedName~Stage3AllRowsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

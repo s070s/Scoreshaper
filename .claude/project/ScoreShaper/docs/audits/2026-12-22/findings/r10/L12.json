@@ -1,0 +1,87 @@
+{
+  "id": "L12",
+  "round": "r10",
+  "checked": [
+    "How: the sheet rules (SheetPdfWriter.LayOutTitle, WrapWords, CutToWidth, headings, DrawBandText; PagePlanner.Plan; SheetRenderer.GiveShortNames, ShortOf, SectionName; WrittenKeySignature.Shown; BarsPerLineChoice.Of; EditorExport and FileNamer names; alphaTab's BuildMultiBarRestInfo) were rebuilt in Node (rules10/sheet-rules.mjs); 23 worked cases come out right (check-sheets.mjs). Letter widths come from the Windows font files (Segoe UI, Arial, Georgia); the real drawing may round each letter, so they are a careful estimate (about 3 %). Which bars stand on which line, and the height of a line, are an ESTIMATE made with alphaTab's own spring formula. Songs: all 1,162, read with the shared song reader; sheets: 1,142 with all tracks (20 songs have only one) and 7,362 with one track.",
+    "Titles: 1,162 on A4 and on Letter. Two lines: 1 song (place 219), cut: 0, letters the font does not have: 0. The Editor prints 'Untitled' for 91 songs (known, R2-U03-003).",
+    "Line under the title: 69,771 lines (every section of every song, every track). Wider than the music: 10 on A4, 9 on Letter, all in one song (place 847); cut on both sides of the paper: 4 and 3 (known, R1-C04-007).",
+    "Section names: 9,465 names, 66,140 boxes on sheets of one track and 9,386 on sheets of all tracks. Past the paper's edge: 184 boxes in 58 songs on A4, 113 in 36 songs on Letter (one track), 7 and 5 with all tracks (known, R1-C04-014). Pushed more than 1 cm to the right by the name before: 422 in 67 songs (same cause).",
+    "Track names: 7,362 short names. 59 of the group 'Other' are cut to six letters ('Track 8' becomes 'Track .', 'Effect 3' becomes 'Effect. 2'); cured by the planned repair of R5-U05-001. Letters without a picture in the font: 86 names in 41 songs, all of them the damaged-letter sign of known R1-C01-002.",
+    "Joined empty bars: 45,541 long rests on sheets of one track, 134 on sheets of all tracks. A tempo mark inside: 8,249 marks in 580 songs (4,272 of them on the first bar of the rest), and 9 with all tracks (known, R7-H08-001). Text inside: 188 in 68 songs, chord name 33 in 5 songs (known, R4-E05-002). A repeat that ends the rest and plays more than twice: 340 on 196 tracks in 68 songs and 1 with all tracks, every one printed as 'x0' (R10-L12-001).",
+    "Lines without the first track (all tracks, Hide empty staves on, line breaks estimated): 10,573. Marks lost there: tempo 902 in 167 songs, endings 89 in 27 songs, jumps 12 in 3 songs, swing 8 in 2 songs (known, R7-H08-002).",
+    "Bars per line: 0 (as many as fit) breaks no law, because the drawing then gives every bar its natural width. Fixed numbers on the first pitched track of every song (lines with three or more numbers over each other, estimated): 2 bars 473 of 80,618 lines, 3 bars 1,624 of 53,931, 4 bars 3,377 of 40,598 (521 songs), 5 bars 4,960 of 32,606, 6 bars 6,517 of 27,247, 8 bars 9,333 of 20,604 (R10-L12-002).",
+    "Page breaks: 252,725 lines of music on 148,226 pages, one track and all tracks, A4 and Letter, with estimated line heights. No line missing, none twice, none over another, none past the end of the page, none with size 0. Shrunk to fit: about 2,700 (all tracks), below half size 20 on A4 and 21 on Letter, in at most 17 songs with very many tracks.",
+    "Chord boxes: 2,724 different chords on sheets of one track, 2,013 with a box. A dot above the grid: 94 in 10 songs (known, R7-H13-004); a dot below the grid: 0; a box without a name: 0; two names over each other: 1 (place 864).",
+    "Key signature for instruments with a written pitch: 9 staves in 4 songs (places 69, 795, 1023, 1027) go through it; each smaller drawing moves the key again (known, R3-D06-001).",
+    "File names of PDF and PNG: 1,162 songs. None too long, none with a forbidden sign, none ends in a dot or a space; 33 song names are cut to 60 letters in a run, as designed.",
+    "Read by hand: tuning list (each block is as wide as its widest text, so nothing lies over it), bar numbers, page numbers and bookmarks of the song PDF (PdfBookmarks, SongSheetBook), A4 and Letter: no broken law found.",
+    "Followed by hand in the C#: places 14, 50, 223 (x0), 157, 894, 988 (numbers over each other), 847, 504, 650 (long texts), 69, 795 (keys), 5, 16, 188 (first track hidden), 3, 516, 709 (tempo in a rest)."
+  ],
+  "already_known": [
+    "R1-C04-006",
+    "R1-C04-007",
+    "R1-C04-014",
+    "R1-C04-016",
+    "R1-C09-017",
+    "R1-U03-001",
+    "R1-U03-004",
+    "R2-U03-001",
+    "R2-U03-002",
+    "R2-U03-003",
+    "R2-U03-006",
+    "R3-D06-001",
+    "R3-D15-004",
+    "R4-E05-001",
+    "R4-E05-002",
+    "R5-U05-001",
+    "R7-H08-001",
+    "R7-H08-002",
+    "R7-H13-004"
+  ],
+  "not_checked": [
+    "No sheet was drawn: the app must not be started. Line breaks, line heights and the numbers over each other are estimates; the rules without line breaks are exact copies.",
+    "Marks above the music (bends, long texts, palm mute) were not measured against each other; R7-H08-003 and R7-H08-004 cover two cases.",
+    "The Large note size was not counted by itself; it makes every squeezed line of R10-L12-002 worse.",
+    "Fixed bars per line were counted over all songs on the first pitched track only."
+  ],
+  "findings": [
+    {
+      "id": "R10-L12-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A repeat that ends on empty bars is printed with 'x0' instead of 'x3' or 'x4', so the player does not know how often to repeat",
+      "problem": "A riff is played four times, and one player has nothing to do in it. His sheet joins the empty bars into one long rest with a number, with the repeat sign behind it. Above the repeat sign the sheet should say 'x4', but it says 'x0'. The other players read 'x4' on their sheets. The player with the rest cannot see how often the rest is repeated, counts wrongly and comes in at the wrong moment. Joined rests are on by default, also for Print, PDF and PNG from the Editor, and the Editor's page shows the same with View > Multi-bar rests. In the 1,162 songs of the input folder this stands on 340 rests, on the sheets of 196 tracks in 68 songs, and once also on a sheet with all tracks: 'Cacophony - Black Cat.gp3', bars 3 and 4.",
+      "proof": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:197-198 (PrepareForPrint) switches the joined rests on; the setting is on by default (src/GuitarProWizard.Core/Settings/WizardSettings.cs:337). alphaTab 1.8.4 ends a run of rests with, not before, the bar that ends a repeat (AlphaTab.Model/ModelUtils.cs, end of the inner loop of BuildMultiBarRestInfo: 'if (masterBar.IsRepeatEnd) break;' comes after the bar was added), so the bar with the count is the last bar of the run. For the text it asks the last bar whether the count is above 2, but prints the count of the first one: AlphaTab.Rendering/LineBarRenderer.cs:619-621 (CreatePostBeatGlyphs) tests lastBar.MasterBar.RepeatCount and then makes RepeatCountGlyph with Bar.MasterBar.RepeatCount. The first bar of a joined run never ends a repeat, or the run would stop there, so its count is always 0, and AlphaTab.Rendering.Glyphs/RepeatCountGlyph.cs:22 and :36 write 'x' and that number. The sheet does not hide this text: src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:46-52 (ElementsOnOurHeader) has no RepeatCount, and AlphaTab/NotationSettings.cs:32 shows everything but one other element by default. The comment at src/GuitarProWizard.Core/Editing/EditorPage.cs:221 says the print settings leave repeat counts out, which is not so. Worked by hand: 'Aborted-Condemned to rot', Guitar 4, bars 108 to 111 are empty, the repeat starts at 108 and ends at 111 with a count of 3: one rest of 4 bars with 'x0'. The app's copy of the rule, src/GuitarProWizard.Core/Editing/MultiBarRestRuns.cs:38 (Runs), stops at the same bar. The only test with a repeat, tests/GuitarProWizard.Tests/Editing/Stage3/Stage3MultiBarRestTests.cs:50 (ARun_BreaksAtASectionName_ATimeChange_AndARepeat), uses a count of 2, for which no text is drawn. The planned helper of R4-E05-001, R4-E05-002 and R7-H08-001 does not name this bar.",
+      "how_to_see": "Open 'Aborted-Condemned to rot (fully)-03-18-2025.gp', print only Guitar 4 and look at the repeat sign after bars 108 to 111.",
+      "root_cause": "alphaTab takes the count from the first bar of a joined rest instead of the last one, and the app lets a repeat with a count end inside such a rest.",
+      "fix": "Add one reason to the shared helper planned for R4-E05-001, R4-E05-002 and R7-H08-001 (a bar that must stay out of the joining is marked as a pickup bar for the drawing only and put back afterwards): a rest bar that ends a repeat and is played more than twice (RepeatCount > 2). alphaTab then joins the bars before it and draws the last bar alone, with the right count. A repeat that plays twice stays joined, because it has no text. Use the same reason in MultiBarRestRuns (BreaksRun), so the Editor's page agrees, and correct the comment in EditorPage.ElementSettings. Tests in Stage3MultiBarRestTests: four empty bars with a repeat that plays 4 times give the run of the first three bars and the last bar alone; the drawn sheet holds the text 'x4' and no 'x0'; with a count of 2 all four bars are one rest; the song is unchanged after the drawing.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L12-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With a fixed number of bars per line, busy bars are pressed together until the fret numbers lie on top of each other, instead of being drawn smaller as the guide says",
+      "problem": "A teacher sets Bars per line to 4, so that every line of the sheet holds a phrase. In calm bars this looks good. When a line has fast notes, the bars get no more room and the notes no smaller size: the fret numbers and note heads move into each other and cannot be read any more. The guide and the hint in the settings say something else: 'above 4 the notes get small', 'Many bars on a line make small notes'. In truth they never get smaller, and it happens with 3 or 4 bars too, where no hint is shown. The switch 'Fit at least 2 bars per line', which does draw busy music smaller, is off as soon as a number is chosen. Estimated on one track of each of the 1,162 songs: with 4 bars per line about 3,400 of 40,600 lines in 521 songs have three or more numbers over each other; with 8 bars nearly every second line. Print, PDF and PNG from the Editor do the same with View > Bars per line.",
+      "proof": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:146 (PrintSettings) hands the number to alphaTab. AlphaTab.Rendering.Layout/VerticalLayoutBase.cs (_createStaffSystem) looks at the width of a line only when the number is -1; with a fixed number it adds bars until the number is reached. _scaleToWidth in the same file then shares the width of the page between the bars, and AlphaTab.Rendering.Glyphs/MultiVoiceContainerGlyph.cs:59-63 (ScaleToWidth) turns that width into the distance of the notes with SpaceToForce (AlphaTab.Rendering.Staves/BarLayoutingInfo.cs:370) without comparing it with MinStretchForce, the smallest distance at which the numbers do not touch; only the first layout uses that value (MultiVoiceContainerGlyph.cs:149). The size of the music stays 1: src/GuitarProWizard.Core/Settings/WizardSettings.cs:368 (FitTwoBarsApplies) switches the smaller drawing off when a number is set, src/GuitarProWizard.Core/Sheets/SheetWriter.cs:67 obeys it, and the test tests/GuitarProWizard.Tests/Sheets/SheetTests.cs:436 (SheetWriter_FitTwoBarsPerLineWithFixedBarsPerLine_KeepsTheNoteSize) expects it, with one bar per line, where nothing can be too narrow. The texts that say the opposite: docs/manual/guide.md:176 and src/GuitarProWizard.App/SettingsPage.xaml:720 (shown only above 4: src/GuitarProWizard.App/ViewModels/SettingsViewModel.Sheets.cs:59). Worked out for 'Soundgarden-Spoonman', Lead Guitar, bars 1 to 4 on A4 at normal size: the 92 numbers on one string alone are 965 drawing units wide in Arial 14, the whole width of the music is 926 units, so they must overlap whatever the layout does. R3-D15-004 is why many Guitar Pro songs get four bars without being asked; its repair does not help a user who chooses the number.",
+      "how_to_see": "Open 'Soundgarden-Spoonman-05-24-2026.gp', set View > Bars per line to 4, print the Lead Guitar as PDF and look at the first line.",
+      "root_cause": "A fixed number of bars is passed on without asking whether the bars have room, and the step that draws busy music smaller works only without a fixed number.",
+      "fix": "Use the smaller drawing for a fixed number too. In SheetWriter, when BarsPerLine is N > 0, find the largest size of 1, 0.85, 0.75 and 0.65 at which the bars have room: draw with the number set to 0 (as many as fit) and see whether every line but the last holds at least N bars; then draw with N at that size, and keep the tuning and chord boxes at the normal size as FitTwoBarsPerLine does (WithNormalHeader). When even 0.65 is not enough, draw at 0.65 and give the busy lines fewer bars, through alphaTab's own list of bars for each line (SystemsLayoutMode.UseModelLayout with SystemsLayout of the drawn copy: the track's list for one track, the score's for several). SheetRules.FitTwoBarsApplies keeps its meaning. Correct the words: 'Bars per line' in the guide (176 and 678) and in the settings: a busy line is drawn smaller, and when that is not enough it gets fewer bars; the hint above 4 can then go. Tests in SheetTests: a part with four bars of 1/16 notes on fret 12 and BarsPerLine 4 is drawn with MusicSize below 1; the same part with 8 bars per line has fewer than 8 bars on a line at 0.65; a calm part with BarsPerLine 4 keeps size 1 and four bars on every line; the existing test with 1 bar per line stays.",
+      "open_task": null,
+      "question": {
+        "text": "You ask for 8 bars on every line, but the fast bars of a song cannot be read that way even at the smallest note size. What should the sheet do?",
+        "options": [
+          "Draw the notes smaller, and put fewer bars on a line that is still too full",
+          "Always keep the number, even when the notes lie on top of each other"
+        ],
+        "chosen": "Draw the notes smaller, and put fewer bars on a line that is still too full",
+        "why": "A sheet is made to be read. Calm lines keep the chosen number, and only lines that nobody could read get fewer bars.",
+        "owner_question": false
+      }
+    }
+  ]
+}

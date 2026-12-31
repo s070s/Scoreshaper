@@ -1,0 +1,349 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C04-C05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.771800427146,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T10:13:46Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "a04af8a1",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:57:09Z",
+      "updated_at": "2026-12-25T11:30:02Z",
+      "completed_at": "2026-12-25T11:30:02Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "a04af8a1"
+  },
+  "task": {
+    "title": "Fix 3 small ui issues: A long text above the notes runs off the right side of the paper or over the next text; Tempo marks that follow each other quickly insid…",
+    "objective": "R7-H08-003: alphaTab can draw a text in several lines when it holds line breaks, so wrap long texts on the drawing's own copy of the song. After the first drawing the place of each beat is known (BoundsLookup, as WithSectionLabels uses it): for a text whose end passes the right margin or the start of the next text of the same track, break it at word gaps to the room that is there, but not narrower than about 25 mm, and draw once more. Songs without such a text are drawn once as today. The song itself is not changed. Tests: a text of 100 letters on the last beat of a line ends on the paper; two long texts on neighbouring bars do not overlap; a short text stays on one line; the song's texts are the same after the drawing. R7-H08-004: For the drawing only, hide the marks that have no room: go through the marks of a bar from left to right, keep the first and the last, and set IsVisible to false on a mark in between that stands closer than a quarter of the bar to the kept one before it or to the last one; when the first and the last are that close themselves, keep the last. Put the flags back afterwards, as the drawing does with its other changes. Use one Core function for SheetRenderer.Draw and the Editor's page. Playback and saving keep every step. Tests: nine marks in one bar give two drawn marks, the first and the last; two marks at the first and the third quarter both stay; the marks are all visible again after the drawing. R7-H08-005: In SheetRenderer.Draw set the visibility of ScoreSubElement.Transcriber in the score's header style to false for the drawing, and put the old value back in the finally block beside the other display rules. Correct the comment in TitleFrame.cs. The Editor's page keeps showing the line, because it shows the song's own title frame. Test in SheetTests: a song with a transcriber and the style switched on draws no text with 'Tabbed by', and its style is unchanged afterwards.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H08-003, R7-H08-004, R7-H08-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongParts.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TitleFrame.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/ScoreBuilder.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-H08-003 (low, ui): Many tabs carry playing hints as a text above a note, often a whole sentence. The sheet prints it in one piece from its note to the right. Near the end of a line the rest of the sentence leaves the page and cannot be read, and when the next text comes soon after, both are printed over each other. In the songs of the input folder 224 songs have a text longer than about one bar. By an estimate of the bar widths 59 texts in 36 songs run off the paper and 173 texts in 41 songs run into the next one. In Deftones-My Own Summer (Shove It)-05-21-2026.gp five texts are longer than a whole line, so they are cut wherever they stand. Fix: alphaTab can draw a text in several lines when it holds line breaks, so wrap long texts on the drawing's own copy of the song. After the first drawing the place of each beat is known (BoundsLookup, as WithSectionLabels uses it): for a text whose end passes the right margin or the start of the next text of the same track, break it at word gaps to the room that is there, but not narrower than about 25 mm, and draw once more. Songs without such a text are drawn once as today. The song itself is not changed. Tests: a text of 100 letters on the last beat of a line ends on the paper; two long texts on neighbouring bars do not overlap; a short text stays on one line; the song's texts are the same after the drawing."
+      },
+      {
+        "id": "FR-002",
+        "description": "R7-H08-004 (low, ui): A song can slow down step by step inside one bar, mostly at the end or before a new part. The sheet and the Editor's page print every step as its own tempo mark at its place in the bar. When the steps are closer together than the mark is wide, the numbers lie over each other as a black heap. In the songs of the input folder this happens in 52 bars of 38 songs; in 7 songs three to nine marks lie on one heap, for example at bar 167 of Blotted Science - Ingesting Blattaria (ver 2 by Omega Cluster).gp5. Fix: For the drawing only, hide the marks that have no room: go through the marks of a bar from left to right, keep the first and the last, and set IsVisible to false on a mark in between that stands closer than a quarter of the bar to the kept one before it or to the last one; when the first and the last are that close themselves, keep the last. Put the flags back afterwards, as the drawing does with its other changes. Use one Core function for SheetRenderer.Draw and the Editor's page. Playback and saving keep every step. Tests: nine marks in one bar give two drawn marks, the first and the last; two marks at the first and the third quarter both stay; the marks are all visible again after the drawing."
+      },
+      {
+        "id": "FR-003",
+        "description": "R7-H08-005 (low, ui): The sheet has its own heading with title and part, and leaves the other names of the song out on purpose. In some Guitar Pro 6 to 8 songs one line slips through: at the right side below the heading stands 'Tabbed by' and a name. It appears in Print, PDF and PNG from the Editor when the maker of the tab had switched this line on in Guitar Pro, while composer and artist stay away. The user cannot switch it off in ScoreShaper. In the input folder it hits 11 of the 283 newer songs, for example Fates Warning - Firefly.gpx. Fix: In SheetRenderer.Draw set the visibility of ScoreSubElement.Transcriber in the score's header style to false for the drawing, and put the old value back in the finally block beside the other display rules. Correct the comment in TitleFrame.cs. The Editor's page keeps showing the line, because it shows the song's own title frame. Test in SheetTests: a song with a transcriber and the style switched on draws no text with 'Tabbed by', and its style is unchanged afterwards."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-H08-003: alphaTab can draw a text in several lines when it holds line breaks, so wrap long texts on the drawing's own copy of the song. After the first drawing the place of each beat is known (BoundsLookup, as WithSectionLabels uses it): for a text whose end passes the right margin or the start of the next text of the same track, break it at word gaps to the room that is there, but not narrower than about 25 mm, and draw once more. Songs without such a text are drawn once as today. The song itself is not changed. Tests: a text of 100 letters on the last beat of a line ends on the paper; two long texts on neighbouring bars do not overlap; a short text stays on one line; the song's texts are the same after the drawing. R7-H08-004: For the drawing only, hide the marks that have no room: go through the marks of a bar from left to right, keep the first and the last, and set IsVisible to false on a mark in between that stands closer than a quarter of the bar to the kept one before it or to the last one; when the first and the last are that close themselves, keep the last. Put the flags back afterwards, as the drawing does with its other changes. Use one Core function for SheetRenderer.Draw and the Editor's page. Playback and saving keep every step. Tests: nine marks in one bar give two drawn marks, the first and the last; two marks at the first and the third quarter both stay; the marks are all visible again after the drawing. R7-H08-005: In SheetRenderer.Draw set the visibility of ScoreSubElement.Transcriber in the score's header style to false for the drawing, and put the old value back in the finally block beside the other display rules. Correct the comment in TitleFrame.cs. The Editor's page keeps showing the line, because it shows the song's own title frame. Test in SheetTests: a song with a transcriber and the style switched on draws no text with 'Tabbed by', and its style is unchanged afterwards."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R7-H08-003 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R7-H08-003: Neither alphaTab nor the app compares the length of a beat text with the room on the line.",
+      "Root cause R7-H08-004: Every step of a slow-down is drawn as a full mark, and nobody checks whether there is room for it.",
+      "Root cause R7-H08-005: The list of alphaTab texts to switch off covers only texts that have a switch, and the one without a switch follows the song's file.",
+      "Proof R7-H08-003: alphaTab hands the text over as it is: AlphaTab.Rendering.Effects/TextEffectInfo.cs:31 (CreateNewGlyph), and AlphaTab.Rendering.Glyphs/TextGlyph.cs:27 breaks it only where it holds a line break; the width of a text plays no part in the width of the beats (AlphaTab.Rendering.Glyphs/BeatContainerGlyph.cs, RegisterLayoutingInfo, knows only notes and ties). The app does not look at beat texts anywhere before a sheet is drawn: src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:178-226 (PrepareForPrint) has no step for them. The picture of the line is placed at the left margin with no width check (src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:330-338). R1-C04-014 is the same fault for section names, which the app draws itself; its fix in DrawBandText does not touch beat texts. Counted with the widths of Georgia italic 12 from the font file and alphaTab's own formula for the bar widths, each track printed alone; the exact place on a real page was not seen.",
+      "Proof R7-H08-004: alphaTab 1.8.4 paints all visible tempo marks of a bar in one loop, each at its share of the bar's width, and never compares a mark with the one before it: AlphaTab.Rendering.Glyphs/BarTempoGlyph.cs:30-60 (Paint). A mark such as '= 120' is about 55 drawing units wide, a bar on a line with two to four bars 200 to 440 units, so two marks closer than an eighth of the bar always overlap. The app hands the marks over unchanged: src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:178-226 (PrepareForPrint) has no step for them. alphaTab does have a switch for a single mark, Automation.IsVisible, which the drawing obeys (AlphaTab.Rendering.Effects/TempoEffectInfo.cs:35). R1-C11-006 is the same fault in the ruler of the piano roll, with its own drawing code; its fix does not reach the page. Counted: neighbouring tempo marks with different values less than an eighth of the bar apart, without bar 1.",
+      "Proof R7-H08-005: src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:46-52 (ElementsOnOurHeader) lists the title texts that are switched off for the sheet, and line 150 applies them. The transcriber has no such switch in alphaTab: AlphaTab.Rendering.Layout/ScoreLayout.cs:65 (HeaderElements) gives it no notation element, so _createHeaderFooterGlyph takes the visibility from the song's own style. That is off by default (AlphaTab.Model/ScoreStyle.cs:29), but a Guitar Pro file can switch it on: AlphaTab.Importer/BinaryStylesheet.cs:337 ('Header/drawTabber'). A save by the app writes the flag again (AlphaTab.Importer/BinaryStylesheet.cs:598), so it survives the copy that Print and Export make (src/GuitarProWizard.Core/Editing/SongParts.cs:177, PrintableBytes). KeepMusicPieces (src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:128) drops only what stands after the last line. The app's own comment assumes the opposite: src/GuitarProWizard.Core/Editing/TitleFrame.cs:27 ('hidden by alphaTab's default style'). Parts made by Process do not have it, because src/GuitarProWizard.Core/Building/ScoreBuilder.cs:65 (CopySongInfo) does not copy the song's style. Counted: songs whose stylesheet has Header/drawTabber on and whose transcriber field is filled.",
+      "Other findings named here: R1-C04-014 = task SS-QB-C04-C07 (A long section name near the end of a line is cut off by the paper's edge on PDF sheets); R1-C11-006 = task SS-QB-C09-B03 (Tempo changes inside a bar are written on top of each other in the piano roll, and the tempo shown is that of the end of the bar).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-H08-004: (R8-U03-003) Before the check for room, the same function hides for the sheet only each mark that repeats the tempo already in force and has no word. The first mark of the sheet stays, and so does the first mark at or after a repeat start, an ending, a Segno or a Coda. A mark hidden in the song stays hidden and is never counted as the kept neighbour. On the Editor page only the check for room runs, not this one."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R7-H08-003 no longer happens. How to see it: Write a sentence of about 100 letters as a text on the last note of a line (Note > Text) and export the track as PDF: the end of the sentence is missing at the right edge. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R7-H08-004 no longer happens. How to see it: Open Blotted Science - Ingesting Blattaria (ver 2 by Omega Cluster).gp5 from the input folder, go to bar 167 and look at the tempo marks above the first staff, then export it as PDF. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R7-H08-005 no longer happens. How to see it: Open Fates Warning - Firefly.gpx from the input folder and export the whole song as PDF: below the title, at the right, stands a line that begins with 'Tabbed by'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SheetTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

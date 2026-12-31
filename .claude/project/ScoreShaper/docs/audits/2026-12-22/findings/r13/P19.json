@@ -1,0 +1,48 @@
+{
+  "id": "P19",
+  "round": "r13",
+  "checked": [
+    "All 287 medium findings of rounds 4 to 9 and 12 were read with their cause and the start of their planned fix. The mistakes were put into families, the code was searched for each family below, and places that looked the same were compared with the titles, proofs and planned fixes of all rounds and of the round 13 files that were there (P01 to P18).",
+    "Taking 'has strings' or 'has no strings' for the kind of instrument: the places in Core that ask for strings or a tuning, with the merge of tracks and the string rules of the piano roll read in full.",
+    "Only voice 1 or only the upper staff: the uses of the first voice and the first staff in Core, with New track, Tie, the Details panel and the toolbar read.",
+    "One refusal sentence for two different reasons: the places that compare the staff number of a selected beat (this gave the one finding).",
+    "Where a note sounds against where it is written: the piano roll's string moves, typed frets, step entry, Insert, MIDI merge, duplicate, length by an amount, and Apply swing.",
+    "Muted hits (x) counted as notes, the highest fret with a capo, bars marked 'repeat the previous bar', and the length of a pickup bar: every place in Core that uses these.",
+    "Beats cut in pieces: the shared cutter of the arpeggio and strum rhythm tools was read against R1-C05-004 and R1-C05-011, which name it.",
+    "A limit for new values that also changes old ones, settings of now used instead of those of the run, digits of other scripts, lists with double keys, milliseconds and tempo, file paths compared by their written name, and clocks and timers.",
+    "Strum, trill, tremolo, harmonic and grace note tools, note entry, playback places, the backing track's waveform, sound changes, the text tab writer, opening of songs and backup copies."
+  ],
+  "already_known": [
+    "Strings and tunings: R1-C06-006, R4-E12-001, R6-U05-001, R7-H06-002, R7-U04-001, R7-U04-002, R7-U04-003, R7-VU04-001, R7-VU04-002, R10-L14-001",
+    "First staff or first voice only: R1-C06-004, R2-B05-007, R4-E09-003, R7-H03-006, R10-VL02-001, R11-M17-001",
+    "Sounding against written place: R3-D03-003, R4-E15-004, R5-U07-001, R7-VU05-002, R11-M04-002, R11-M07-001",
+    "Old values left after a change: R1-C05-004, R1-C05-011, R3-D20-003, R6-G15-003, R8-U07-001, R12-VN09-001",
+    "Muted hits: R2-U06-003, R3-U06-002, R3-U06-003, R10-L01-002, R10-L02-006, R12-N14-001",
+    "Repeat-bar signs and pickup bars: R1-C01-004, R3-D01-001, R3-D18-004, R7-VU08-001, R11-M13-001, R4-E08-002, R5-F06-001, R7-H04-002",
+    "Limits, settings and digits: R4-E04-004, R6-G04-003, R8-U04-001, R8-VU04-002, R9-K11-001",
+    "Side panel and drums: R1-C09-011, R2-B04-002, R2-B04-004, R6-G08-001, R10-L01-003"
+  ],
+  "not_checked": [
+    "Nothing was run: no app, no tests, no sound. Everything comes from reading.",
+    "Program names inside texts, special signs in written web and XML files, and the undo of whole-bar lists were compared only by the titles of known findings, not searched place by place.",
+    "The Audio Add-on and the command line were only searched for the same patterns, not read line by line.",
+    "How often songs have a tempo outside 20 to 400, which the Tempo tool would change, was not counted.",
+    "Mistakes that have no pattern to search for cannot be found by looking for brothers."
+  ],
+  "findings": [
+    {
+      "id": "R13-P19-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "New track refuses piano music with two staves with a wrong reason: 'Only the first voice of a track can be copied', although every note is in the first voice",
+      "problem": "Piano music can have two staves, one for each hand. When you select a bar, a range or the whole song there, both staves are selected, and New track then always refuses. The guide says that a second staff is refused, but the sentence on the screen speaks of voices. Somebody whose music has only one voice in each hand looks for a second voice that is not there, and never learns that selecting only the notes of the upper staff would work.",
+      "proof": "src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:64 (CopyTrack) asks 'item.Position.Staff != 0 || item.Position.Voice != 0' in one line, and :66 answers both cases with 'Only the first voice of a track can be copied to a new track.' Followed through: a piano track with two staves, each with voice 1 only, one bar selected. src/GuitarProWizard.Core/Editing/Selection.cs:258 (SelectBars) takes 'every beat of every voice and staff', and so do SelectTrack, SelectSong and ExtendTo in the same file, which filter by track and time only. The beats of the lower staff have Position.Staff 1 and Position.Voice 0, so the first half of the question is true, the second is false, and the sentence names the second. The callers pass the sentence on as it is: src/GuitarProWizard.Core/Editing/TrackTools.cs:16 (RunNewTrack) for the score and src/GuitarProWizard.Core/Editing/RollTrackTools.cs:146 (CopyToNewTrack) for the piano roll. docs/manual/guide.md:1090-1092 names 'a second voice and a second staff' as two separate refusals, so the refusal itself is as planned and only the reason is wrong. No test in tests/GuitarProWizard.Tests/Editing/NewTrackCommandTests.cs has a second staff or a second voice. Known brothers: R2-B05-008 is the same slip in Paste (a missing staff is called a missing track), and its fix changes only PasteCommand.CheckTracks. R2-B05-001 takes the empty placeholder beats of unused voices out of the selection; the lower staff of a piano holds real beats, so New track would still answer with this sentence. R1-C06-022 corrects the guide's words about drum tracks only.",
+      "how_to_see": "Make a new song with a piano, write C5 and C3, and choose Tools > Drums and tracks > Double staff with Two staves. Press Ctrl+A and then Ctrl+Shift+N. The answer is 'Only the first voice of a track can be copied to a new track.', although there is only one voice.",
+      "root_cause": "Two different reasons share one refusal sentence, as in R2-B05-008.",
+      "fix": "In NewTrackCommand.CopyTrack ask about the staff first, with its own sentence, for example: 'The track Piano has two staves, and New track copies only the upper one. Select notes of the upper staff only.' Keep the sentence about the first voice for a selection in voice 2 to 4. Do it together with R2-B05-008 so that both sentences use the same words for the staves. Tests in NewTrackCommandTests: a track with two staves with one bar selected gets the sentence about staves; only upper staff beats selected works; a selection in voice 2 gets the sentence about voices.",
+      "open_task": null
+    }
+  ]
+}

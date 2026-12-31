@@ -1,0 +1,313 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C07-B04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.4743370136,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T21:35:48Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "e6ea3629",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:13Z",
+      "updated_at": "2026-12-26T22:06:23Z",
+      "completed_at": "2026-12-26T22:06:23Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "e6ea3629"
+  },
+  "task": {
+    "title": "Fix R10-U06-001: Finger numbers are drawn otherwise than typed: 1 2 3 4 becomes t 1 2 3 on a violin or flute track without strings, and 1 2 3 becomes 2 3 4 on…",
+    "objective": "R10-U06-001: One rule for finger numbers: the number typed is the number drawn, and the sound of the track decides, as in alphaTab. Add a small helper to InstrumentFamilies, for example CountsThumbAsOne(int program): SoundFamilyOf(program) is Piano or Organ (sounds 0 to 7 and 16 to 23, the same as alphaTab's internal GeneralMidi.IsPiano). FingerMarks.Read and the refusal at src/GuitarProWizard.Core/Editing/FingeringCommand.cs:94 take its answer for Track.PlaybackInfo.Program of the note's track in place of IsStringed. For such a sound 1 to 5 are thumb to little finger, with or without strings; for any other sound 1 to 4 are index to little finger and T is the thumb. FingerMarks.Check stays as it is (it only asks whether a character can mean anything). In the text of the field (FingeringCommand.cs:152), in the sentence at line 46 and in docs/manual/guide.md:476 say 'a piano or organ sound' for 'a keyboard', and add to the guide that on such a sound p i m a c are printed as 1 to 5 too, and that a later change of the sound changes how the same fingers are numbered. Correct the comments at FingeringCommand.cs:6 and :18 and at src/GuitarProWizard.Core/Editing/EditorTools.cs:1327. Tests: a six-string track with program 19 takes 1 2 5 and stores thumb, index, little finger; a track without strings with program 40 stores index to little finger for 1 2 3 4, takes T and refuses 5 with '1 to 4'; guitar and piano as today; the helper is true for exactly the 16 programs above.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-U06-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/FingeringCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/FingeringDialogTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-U06-001 (medium, functional): Add a violin, flute or synth track in the Editor (it gets no strings), select four notes, open Fingering and type 1 2 3 4: the score and the printed sheet show t 1 2 3. The other way round, old Guitar Pro songs write organ and piano parts on a track with six strings: there 1 2 3 is drawn as 2 3 4, T as 1, and 5 is refused although the drawing has a 5. The window says '1 to 4 and T for the left hand (1 to 5 on a keyboard)', so nobody expects other numbers. In the input folder 285 tracks in 212 songs are keyboard tracks with strings, among them both of King Diamond's Blue Eyes; tracks without strings and with another sound are rare there (5 songs), but every such track made in ScoreShaper or read from a MusicXML file is one. Fix: One rule for finger numbers: the number typed is the number drawn, and the sound of the track decides, as in alphaTab. Add a small helper to InstrumentFamilies, for example CountsThumbAsOne(int program): SoundFamilyOf(program) is Piano or Organ (sounds 0 to 7 and 16 to 23, the same as alphaTab's internal GeneralMidi.IsPiano). FingerMarks.Read and the refusal at src/GuitarProWizard.Core/Editing/FingeringCommand.cs:94 take its answer for Track.PlaybackInfo.Program of the note's track in place of IsStringed. For such a sound 1 to 5 are thumb to little finger, with or without strings; for any other sound 1 to 4 are index to little finger and T is the thumb. FingerMarks.Check stays as it is (it only asks whether a character can mean anything). In the text of the field (FingeringCommand.cs:152), in the sentence at line 46 and in docs/manual/guide.md:476 say 'a piano or organ sound' for 'a keyboard', and add to the guide that on such a sound p i m a c are printed as 1 to 5 too, and that a later change of the sound changes how the same fingers are numbered. Correct the comments at FingeringCommand.cs:6 and :18 and at src/GuitarProWizard.Core/Editing/EditorTools.cs:1327. Tests: a six-string track with program 19 takes 1 2 5 and stores thumb, index, little finger; a track without strings with program 40 stores index to little finger for 1 2 3 4, takes T and refuses 5 with '1 to 4'; guitar and piano as today; the helper is true for exactly the 16 programs above."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-U06-001: One rule for finger numbers: the number typed is the number drawn, and the sound of the track decides, as in alphaTab. Add a small helper to InstrumentFamilies, for example CountsThumbAsOne(int program): SoundFamilyOf(program) is Piano or Organ (sounds 0 to 7 and 16 to 23, the same as alphaTab's internal GeneralMidi.IsPiano). FingerMarks.Read and the refusal at src/GuitarProWizard.Core/Editing/FingeringCommand.cs:94 take its answer for Track.PlaybackInfo.Program of the note's track in place of IsStringed. For such a sound 1 to 5 are thumb to little finger, with or without strings; for any other sound 1 to 4 are index to little finger and T is the thumb. FingerMarks.Check stays as it is (it only asks whether a character can mean anything). In the text of the field (FingeringCommand.cs:152), in the sentence at line 46 and in docs/manual/guide.md:476 say 'a piano or organ sound' for 'a keyboard', and add to the guide that on such a sound p i m a c are printed as 1 to 5 too, and that a later change of the sound changes how the same fingers are numbered. Correct the comments at FingeringCommand.cs:6 and :18 and at src/GuitarProWizard.Core/Editing/EditorTools.cs:1327. Tests: a six-string track with program 19 takes 1 2 5 and stores thumb, index, little finger; a track without strings with program 40 stores index to little finger for 1 2 3 4, takes T and refuses 5 with '1 to 4'; guitar and piano as today; the helper is true for exactly the 16 programs above."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R10-U06-001: The app decides 'keyboard' by the strings of the staff, the drawing decides it by the sound of the track.",
+      "Proof R10-U06-001: src/GuitarProWizard.Core/Editing/FingeringCommand.cs:90 asks only whether the staff has strings, and src/GuitarProWizard.Core/Editing/FingeringCommand.cs:19-23 (FingerMarks.Read) turns 1 into the index finger with strings and into the thumb without. alphaTab decides by the sound instead: AlphaTab.Rendering.Glyphs/FingeringGroupGlyph.cs:40 uses the numbers 1 to 5 when GeneralMidi.IsPiano(program) is true (programs 0 to 7 and 16 to 23), there thumb = 1 and index = 2; for every other sound lines 63 to 72 draw thumb = t and index = 1. Followed through for 'King Diamond - Blue Eyes', track 4, program 19 (church organ), six strings: '1 2 3' is stored as IndexFinger, MiddleFinger, AnnularFinger and drawn as 2, 3, 4. For a track without strings with program 48: '1 2 3' is stored as Thumb, IndexFinger, MiddleFinger and drawn as t, 1, 2. The loader changes neither strings nor sound of such tracks (src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112). Counted with the shared reader: 285 tracks with strings, notes and a piano or organ sound in 212 songs (.gp 47, .gpx 12, .gp5 125, .gp4 49, .gp3 52). The tests see only the two cases that fit: a guitar with strings, and \\instrument 0 without strings (tests/GuitarProWizard.Tests/Editing/Stage2/FingeringDialogTests.cs:82), and they compare the stored finger, not the drawn number.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-U06-001: (R12-N20-004; goes before the plan where the two differ) CountsThumbAsOne is there already from SS-QB6-C09-B03 (R6-U09-002). Use it and do not write it again."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-U06-001 no longer happens. How to see it: Open 'King Diamond - Blue Eyes.gp3', go to one of the two King keyboard tracks (4 or 7), select three notes that follow each other, open Note > Technique > Fingering > Fingering… and type 1 2 3. The standard staff shows 2 3 4. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~FingeringDialogTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

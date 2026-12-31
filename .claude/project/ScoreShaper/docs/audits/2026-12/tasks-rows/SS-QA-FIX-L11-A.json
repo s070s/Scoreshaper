@@ -1,0 +1,41 @@
+[
+ {
+  "id": "SS-QA-FIX-L11-001",
+  "title": "Fix QA-L11-001: Pattern Library remembers Delete or Save as its action, so a plain OK later deletes or overwrites a saved pattern without asking",
+  "objective": "QA-L11-001: Do not remember the Action of the Pattern Library (open on \"Insert the pattern\" every time), and ask \"Delete the pattern X? This cannot be undone.\" before a delete on OK. Leave library-only actions out of Repeat Last Tool (record only runs that changed the song).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L11-001)",
+  "fr": [
+   "QA-L11-001 (high, ux): The dialog opens with the settings of the last OK, and that includes the Action. After one delete or save, the next time the Pattern Library opens it is already on \"Delete the pattern\" or \"Save the selection as the pattern\". Picking a pattern and pressing Enter (as for an insert) then deletes it, or overwrites it with the current selection. There is no question before a delete, no undo (the library is not in the undo history), and Repeat Last Tool (Ctrl+6) repeats such a save on whatever is selected now. Fix: Do not remember the Action of the Pattern Library (open on \"Insert the pattern\" every time), and ask \"Delete the pattern X? This cannot be undone.\" before a delete on OK. Leave library-only actions out of Repeat Last Tool (record only runs that changed the song)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L11-001 no longer happens: Save a few notes as pattern A, then choose Pattern Library again: the Action shows the save. Choose Delete the pattern, pattern A, OK. Open the Pattern Library again: Action is Delete; pick pattern B from the list and press Enter: B is gone, nothing asked, Ctrl+Z does not bring it back. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L11-001: src/GuitarProWizard.Core/Editing/ToolRunner.cs:97 (ToolRunner.Run saves every chosen value, Action included); ToolSettingsStore.cs:27 (Load merges them back); PatternLibraryTool.cs:69-76 (Run: Save/Rename/Move/Delete happen on OK, the default branch deletes with no confirmation); PatternLibraryStore.cs:52-70 (Save replaces a pattern of the same name silently); ToolRunner.cs:116-124 (RepeatLast reruns the last values). The saved-items row of the other generators asks first: ToolDialog.Saved.cs:81.",
+   "Settled (QA-L11-001): How should the Pattern Library stop a remembered action from deleting or overwriting a pattern? -> Always open on Insert and ask before Delete (Smallest change that removes the trap; Insert is what people open the library for.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ToolRunner.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolRunnerTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

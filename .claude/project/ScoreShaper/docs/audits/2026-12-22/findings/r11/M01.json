@@ -1,0 +1,65 @@
+{
+  "id": "M01",
+  "round": "r11",
+  "checked": [
+    "Maker of random songs written for M02 to M06: rules10/made-songs.mjs with worked cases in check-made-songs.mjs (16 checks fine; 99 of 100 real songs come back the same through it).",
+    "Laws for pitch and string tools: rules10/pitch-laws.mjs with check-pitch-laws.mjs (5 checks fine). Read completely in C#: RemapCommands, Melodic, PitchCommands, BarRules, TieRelease, RefretCommand, TuningCommands, TuningWindowState, ChangeInstrumentCommand, Retrograde, PitchRangeCommand, WrittenPitchCommand, HarmonizeCommand, StringPlacer, Repitcher, PitchVerifier, HarmonicPitches, TabPlanner, ScaleRemap, DiatonicStep.",
+    "Transpose, octave, diatonic, scale remap, mirror, reverse and rotate pitches: 8,000 made songs for all laws and 48,000 more for single laws. No wrong new pitch, no changed neighbour, no two notes on one string in a voice, taking it back gives the start.",
+    "Pitch and Octave of Details (6,000 made songs), String of Details (5,000), Refret (6,000), new tuning with both choices, capo and number of strings (6,000), Change instrument (5,000), move of a whole track by semitones as the batch does it (6,000), Retrograde (6,000).",
+    "Scale arithmetic on 5,000 random pairs of scales: up and down again gives the start, mirror twice gives the start, the same scale changes nothing, the result is always in the new scale and never more than an octave away, the order of the notes stays.",
+    "Held notes whose first part is a harmonic, counted in all 1,162 real songs, and every bar of them played backwards with the copy of the rule."
+  ],
+  "already_known": [
+    "R6-G18-001: a chord that is skipped late loses its note to voice 2 (Remap pitches).",
+    "R1-C05-017 and R2-B03-001: a grace note makes the whole change refused with 'Bar is full'.",
+    "R1-U06-004, R3-D01-002, R6-G08-005: hammer-ons and slides lost or led to another note after a move to another string.",
+    "R2-B15-001: trills keep their old second note.",
+    "R2-B15-008: a tie that is selected whole and needs another string is called tied.",
+    "R9-K03-001: chords refused or made too wide although a better place exists (also seen here in real songs: 554 chord moves of one or two semitones are refused although they fit).",
+    "R4-E12-001: chords on crossed strings (ukulele, banjo) are refused.",
+    "R2-B15-002 and R10-L02-002: Refret and its fret area.",
+    "R7-VU02-002: 'no free string' in the batch although a place exists.",
+    "R2-U06-003 and R10-L02-001: muted notes and held harmonics stop a new tuning.",
+    "R10-L01-001: Reverse and Rotate lose pitches after a skipped beat.",
+    "R10-L01-003: Pitch and Octave in Details cut held notes.",
+    "R10-VL02-001: only the upper staff gets the new tuning.",
+    "R1-C06-013: a tie over a beat in between is dropped."
+  ],
+  "not_checked": [
+    "Nothing was started or heard: everything is read from the code and worked out with copies of the rules.",
+    "Harmonize, Randomize pitch, Notes into range and the entry of written pitches were read but not run on made songs. Retrograde inversion was checked only through its two halves.",
+    "The pitch tools of the piano roll were not covered.",
+    "Chord boxes, chord names and barre lines after a move were not looked at again (known findings exist).",
+    "Tracks without strings were run only for Pitch and Octave and for Retrograde; the other tools refuse them (R3-D04-002)."
+  ],
+  "findings": [
+    {
+      "id": "R11-M01-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A held harmonic becomes a plain note, mostly an octave or more lower, when it is played backwards, untied, or its first part is deleted",
+      "problem": "A harmonic that rings on over a tie is two written notes, and in many songs only the first one carries the harmonic mark. As long as the tie is there you hear one high note. When Retrograde turns the tie round, the second part comes first and is struck: you now hear the plain fret, for example A4 instead of A5, and the harmonic is gone. The same happens when you take the tie off, delete or cut the first part, or make the first part shorter. The message names no loss, although Retrograde lists the slides and bends that it drops. The program itself says at this place that a note without its tie 'sounds the same'. Of the 1,162 real songs 289 have such notes, 2,969 in all; 640 bars in 162 songs change their pitch when just that bar is played backwards. In 60 more bars a held muted hit (x) becomes a clear note.",
+      "proof": "Retrograde: src/GuitarProWizard.Core/Editing/Retrograde.cs:256 (Commit, endsTie) and src/GuitarProWizard.Core/Editing/Retrograde.cs:296-302 (MakeBeat) only turn the tie signs round; the harmonic mark stays on the note that had it, which is now the held one. src/GuitarProWizard.Core/Editing/Retrograde.cs:308-323 (DropForwardEffects) and DroppedSentence in the same file do not know harmonics. Untie: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1092 (UntieCommand.Apply) calls TieRelease.ReleaseFromBefore in src/GuitarProWizard.Core/Editing/TieRelease.cs, which only takes the links off; the class comment there says 'A released note keeps its string and fret, so it sounds the same'. A shorter first part: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:57 (ReleaseTiesOfShorterBeat). Deleted first part: LinkTies in src/GuitarProWizard.Core/Editing/BarRules.cs drops the tie and leaves the note as it is. alphaTab's Note.RealValue adds the harmonic only from the note's own HarmonicType, and its reader of old files sets only IsTieDestination on a held note (Gp3To5Importer.ReadNote). Worked through: 'Joe Satriani - Summer Song.gp4', track Lead, bar 57: beat 2 is fret 5 on the high E string (64) with an artificial harmonic of 12, so 64 + 5 + 12 = 81 (A5); beat 3 is its held part, fret 5 without a mark, 64 + 5 = 69 (A4). Select beats 2 and 3, Retrograde: beat 3 comes first with IsTieDestination false and is struck as 69, beat 2 follows as its held part. Untie on beat 3 gives 81 and then 69. Same song, track 'Clean Guitar - Echo', bar 16, the whole bar: natural harmonic of fret 5 on the A string, 69 becomes 50. Counted with rules10/retrograde.mjs and rules10/pitch-laws.mjs over all songs; 2,951 of the 2,969 notes become lower. tests/GuitarProWizard.Tests/Editing/TieReleaseTests.cs:14 (AndKeepsThePitch) has only plain notes. R10-L02-001 is about the same notes, but only about the check of a new tuning; R7-H10-004 is about setting a mark on held notes. R11-M11-003 (accent, loudness and timing after Retrograde) names the harmonic only in its repair of Retrograde; the wrong pitch and the ways without Retrograde (untie, delete, shorter) stand only here. R11-M11-001 is the same kind of note in a split by pitch.",
+      "how_to_see": "Open 'Joe Satriani - Summer Song.gp4', track Lead, bar 57. Select the second and third beat (fret 5 with the harmonic, and its held part), press Ctrl+Shift+G and play: A4 instead of A5. Or undo, put the cursor on the held part and press L to take the tie off: the second note sounds an octave lower.",
+      "root_cause": "The kind of harmonic (and the x of a muted note) belongs to the whole held note, but it is stored on the first written part only, and no command that makes another part the first one hands it on.",
+      "fix": "Class TieRelease: add HandOnSound(Note first, Note next): when next has no harmonic of its own, it takes HarmonicType and HarmonicValue of the first note of the tie (MusicReader.TieStart); when that note is dead, IsDead too. Call it (1) in ReleaseFromBefore and ReleaseToAfter before the links are cut, (2) in RemoveNoteCommand and DeleteBeatsCommand for the note after, before the first part goes, (3) in RetrogradeCommand.Commit for every tie of the range, before the tie signs are turned round. The undo snapshots must hold the beats of these notes (TieRelease.Partners finds them). Correct the class comment. Part (3) is one step with R11-M11-003, which exchanges the other marks of the attack at the same place: write it once. Build it with R10-L02-001 and R7-H10-004, which write one kind on every part of a held harmonic. Tests in TieReleaseTests: an artificial harmonic on fret 5 tied to a plain held part: untie, shorter first part, delete of the first part; each time the second note sounds the same pitch as before. In MelodicTests: Retrograde over a tied harmonic of two and of three parts and over a bar line keeps the pitch; a held x stays an x. Undo gives the same bytes in all of them.",
+      "open_task": null
+    },
+    {
+      "id": "R11-M01-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On the held part of a harmonic, Details, the spoken cursor and Select by criteria name a note that is not heard",
+      "problem": "Put the cursor on the second, held part of a harmonic. You hear A5, but Pitch and Octave in Details say A and 4, the screen reader says the same, and Select by criteria finds the note under A4 and leaves it out under A5. For natural harmonics even the letter can be wrong: fret 5 on the A string sounds A4, and its held part is called D. A new octave chosen there is worked out from the wrong note, and choosing the octave that is wrongly shown does nothing. Of the 1,162 real songs 289 have such notes.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:305 (PitchName) and src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:125 (PanelField.Octave) use note.RealValue of the held part, which has no harmonic of its own. The same in src/GuitarProWizard.Core/Editing/EditorCursor.cs:94 (SoundOf), used by src/GuitarProWizard.Core/Editing/SpokenCursor.cs:61, and in src/GuitarProWizard.Core/Editing/NoteFilter.cs:248 (MatchesPitch). src/GuitarProWizard.Core/Editing/PitchCommands.cs:413 (SetNotePitchCommand.NewPitch) starts from the same value, src/GuitarProWizard.Core/Editing/PitchCommands.cs:426 (CheckSettable) sees no harmonic, and src/GuitarProWizard.Core/Editing/PitchCommands.cs:433 (PlanMoves) leaves a note out whose wrong value is the wanted one. Other places know the rule: src/GuitarProWizard.Core/Pitch/KeyFinder.cs:185, src/GuitarProWizard.Core/Pitch/PitchVerifier.cs:204 ('A tied note sounds at its tie's first note'), src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:39. Worked through: 'Joe Satriani - Summer Song.gp4', Lead, bar 57, beat 3: 64 + 5 = 69, shown as A and 4, heard is 81. Track 'Clean Guitar - Echo', bar 16, last beat: A string 45 + 5 = 50, shown as D and 3, heard is 69 (A4).",
+      "how_to_see": "Open 'Joe Satriani - Summer Song.gp4', track 'Clean Guitar - Echo', last beat of bar 16, and look at Pitch and Octave in Details: D and 3, while the note before, which it only holds, says A and 4.",
+      "root_cause": "These places ask the written part for its pitch and not the note that sounds, the first note of the tie.",
+      "fix": "In EditorSidePanel (Pitch and Octave), SpokenCursor and NoteFilter.MatchesPitch use MusicReader.TieStart(note).RealValue. EditorCursor.SoundOf stays as it is for the place of the cursor, because it must fit the place where the sheet draws the note. In SetNotePitchCommand take the same heard pitch in NewPitch and in the comparison of PlanMoves, so that a held part which is taken out of its tie gets the chosen note. The repair of R11-M11-001 asks in half a sentence for the same in EditorSidePanel and in EditorCursor.SoundOf: do the panel once, and leave SoundOf alone, because src/GuitarProWizard.Core/Editing/EditorCursor.cs:91 (MatchingNote) finds the note on the staff with it. Do it after R11-M01-001 and R10-L01-003, which change what happens to the tie. Tests: a natural harmonic on fret 5 of the A string tied to a plain held part shows A and 4 on both beats; Select by criteria with A4 finds both; octave 3 on the held part gives A3.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,370 @@
+[
+ {
+  "id": "SS-QA-FIX-L05-003",
+  "title": "Fix QA-L05-003: Track changes run before Keep tracks, but the page says the opposite; a Rename can drop ticked tracks",
+  "objective": "QA-L05-003: Match Keep tracks against the tracks as loaded (by song track number, which SongTrackNumbers already keeps through changes) and pass the kept set through the before-split changes; tracks a change makes from a kept track stay kept. Then the Result sentence is true as written.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-003)",
+  "fr": [
+   "QA-L05-003 (medium, functional): The Result line says \"only ... go into the new files. 1 track change follows in the order shown\", and the tick boxes show the song's tracks as they are. In fact every track change set to Before split (the default, and the only one used when songs are not cut) runs first, and Keep tracks is then matched against the changed tracks. Ticking writes track names, so a Rename or Merge row makes the ticked names stop matching: those tracks vanish, or the song is skipped with \"No track matches the Keep tracks rule\". Fix: Match Keep tracks against the tracks as loaded (by song track number, which SongTrackNumbers already keeps through changes) and pass the kept set through the before-split changes; tracks a change makes from a kept track stay kept. Then the Result sentence is true as written."
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-003 no longer happens: Tracks page: tick only Lead Guitar. Add track change Rename, tracks All, Replace Lead, With Solo. Process: the song is skipped because no track is named Lead Guitar any more. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-003: src/GuitarProWizard.Core/Batch/SongProcessor.cs:344 (LoadSong ends with ApplyBeforeSplitOperations) runs before :125 (ProcessSong selects outputTracks with the Keep tracks rule on the changed score); TrackRule.Matches compares names (src/GuitarProWizard.Core/Music/TrackRule.cs:78). Sentence: src/GuitarProWizard.Core/Settings/ResultSentences.cs:89-91.",
+   "Settled (QA-L05-003): Which order should Keep tracks and the track changes have? -> Keep tracks first, by the song's own tracks; changes follow (It matches the tick boxes and the Result line the user already sees, so a rename can never silently drop a ticked track.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Music/TrackRule.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/ResultSentences.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongProcessorTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L05-004",
+  "title": "Fix QA-L05-004: Same frets with Transpose Off does nothing, with no warning",
+  "objective": "QA-L05-004: In SettingsValidator.CheckPitch add a problem on Pitch.Retune when Retune is SameFrets and Mode is Off: \"Same frets follows a transpose. Choose By semitones or To key under Mode.\"",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-004)",
+  "fr": [
+   "QA-L05-004 (medium, functional): Same frets only moves the strings by the transpose step. With Mode Off the step is 0, so nothing changes, yet the Result line says \"guitar and bass are retuned to the same frets\" and Process gives no hint. The user thinks the songs were retuned. Fix: In SettingsValidator.CheckPitch add a problem on Pitch.Retune when Retune is SameFrets and Mode is Off: \"Same frets follows a transpose. Choose By semitones or To key under Mode.\""
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-004 no longer happens: All settings > Pitch: Mode Off, New tuning Same frets. The Result line says the songs are retuned; Process writes them unchanged. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-004: src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:135 (Same frets target = each string + semitones; semitones is 0 when Mode is Off, :48-50); src/GuitarProWizard.Core/Settings/SettingsValidator.cs:280-301 (CheckPitch has no check for this); ResultSentences.cs:106-110.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/PitchPlanner.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PitchPlannerTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L05-005",
+  "title": "Fix QA-L05-005: Pitch Result line always says \"guitar and bass are retuned\", whatever Retune tracks says",
+  "objective": "QA-L05-005: Build the retune part from the setting: \"the tracks {RetuneTracks} are retuned to Drop D\" (\"every track\" when All or empty), and for Same frets \"the strings move with the notes, so every fret stays\".",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-005)",
+  "fr": [
+   "QA-L05-005 (medium, help): The Result line ignores Retune tracks: with Retune tracks set to Bass, or #2, it still says guitar and bass are retuned. With Same frets every tab track is retuned (keys written as tab too), and the line reads \"retuned to the same frets\", which is not a tuning. Together with the transpose part it also reads \"... down and guitar and bass are retuned ...\". Fix: Build the retune part from the setting: \"the tracks {RetuneTracks} are retuned to Drop D\" (\"every track\" when All or empty), and for Same frets \"the strings move with the notes, so every fret stays\"."
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-005 no longer happens: All settings > Pitch: New tuning Drop D, Retune tracks Bass. The Result line still names guitar and bass. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-005: src/GuitarProWizard.Core/Settings/ResultSentences.cs:109 (fixed text \"guitar and bass are retuned to {retune}\"); PitchPlanner.cs:126 (Same frets picks every tab track; other targets use the Retune tracks rule). Picture release/images/screenshot-5-pitch.png shows the line.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/ResultSentences.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultSentencesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L05-006",
+  "title": "Fix QA-L05-006: Result line says files are \"also\" made at the speeds, even when no full-speed files are made",
+  "objective": "QA-L05-006: Say \"Files are made at 70, 85 % of the tempo\" and add \"(no normal-speed files)\" when 100 is not in the list.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-006)",
+  "fr": [
+   "QA-L05-006 (medium, help): With Speeds 70, 85 the Result line says \"Files are also made at 70, 85 % of the tempo.\" Only the 70 % and 85 % files are written; there are no normal-speed files. The word \"also\" promises files that never come. Fix: Say \"Files are made at 70, 85 % of the tempo\" and add \"(no normal-speed files)\" when 100 is not in the list."
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-006 no longer happens: All settings > Pitch > Speeds (%) 70, 85. Read the Result line, then Process: no file without a speed in its name. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-006: src/GuitarProWizard.Core/Settings/ResultSentences.cs:114 (\"also\" whenever any speed is not 100); src/GuitarProWizard.Core/Batch/SongProcessor.cs:804-805 (one output per listed speed only).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/ResultSentences.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultSentencesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L05-007",
+  "title": "Fix QA-L05-007: Speed-up file can be on with one speed and then silently does nothing",
+  "objective": "QA-L05-007: Grey the row while fewer than two speeds are listed, with Reason \"Needs at least two speeds above.\", like the other greyed rows (a UsesSpeedUp property and a SettingsTexts reason); add \"and one speed-up file per part\" to the Result line when it applies.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-007)",
+  "fr": [
+   "QA-L05-007 (medium, ux): The Speed-up file switch stays usable when Speeds holds one speed (the default 100). It then makes nothing and nothing says so; the Result line never mentions the speed-up file at all. Every other setting that does not apply is greyed with its reason. Fix: Grey the row while fewer than two speeds are listed, with Reason \"Needs at least two speeds above.\", like the other greyed rows (a UsesSpeedUp property and a SettingsTexts reason); add \"and one speed-up file per part\" to the Result line when it applies."
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-007 no longer happens: All settings > Pitch: Speeds 100, Speed-up file on. Process: no speed-up file, no message. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-007: src/GuitarProWizard.App/SettingsPage.xaml:622-623 (no IsEnabled or Reason on the row); src/GuitarProWizard.Core/Batch/SongProcessor.cs:806 (only when speeds.Count > 1); ResultSentences.cs:113-115 (no speed-up text).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsPageTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L05-008",
+  "title": "Fix QA-L05-008: Pitch page sends the user to a \"Keys\" place in the results that does not exist",
+  "objective": "QA-L05-008: Change the hint to: \"... Songs that fit several keys equally well are not moved: press Choose keys above the results, pick each song's key and press Move chosen songs.\"",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-008)",
+  "fr": [
+   "QA-L05-008 (medium, help): The hint under Direction says songs with an unclear key \"wait under Keys in the results\". The results have no Keys tab or list: the songs show behind a notice button called Choose keys, and the guide and the song's own message say Choose keys. Fix: Change the hint to: \"... Songs that fit several keys equally well are not moved: press Choose keys above the results, pick each song's key and press Move chosen songs.\""
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-008 no longer happens: All settings > Pitch > Mode To key, read the hint; process songs with an unclear key and look for Keys in the results. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-008: src/GuitarProWizard.App/SettingsPage.xaml:599 (\"wait under Keys in the results\"); the real place: MainViewModel.Run.cs:910 and :939 (notice button \"Choose keys (n)\"), MainWindow.xaml:976; PitchPlanner.cs:78 (\"Pick its key with Choose keys in the results\").",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsPageTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L05-009",
+  "title": "Fix QA-L05-009: Track change rows are called \"Track operation\" and their \"Note ranges\" are called \"pitch ranges\" in the messages",
+  "objective": "QA-L05-009: Use \"Track change 1:\" in SettingsValidator, and \"note range\" in PitchRanges and SplitByPitchOperation messages (the guide's Settings reference already says track changes).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-009)",
+  "fr": [
+   "QA-L05-009 (medium, language): The page says Track changes and Add track change, but the red line under a row starts with \"Track operation 1:\". The box is labelled Note ranges, but its messages say \"Enter pitch ranges\", \"is not a pitch range\" and \"outside every pitch range\". Two names for one thing make the user wonder whether the message is about this box. Fix: Use \"Track change 1:\" in SettingsValidator, and \"note range\" in PitchRanges and SplitByPitchOperation messages (the guide's Settings reference already says track changes)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-009 no longer happens: Tracks > Add track change, choose Split by pitch, type xyz in Note ranges: the line reads \"Track operation 1: \"xyz\" is not a pitch range...\". (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-009: src/GuitarProWizard.Core/Settings/SettingsValidator.cs:248 (\"Track operation {index + 1}: ...\"); src/GuitarProWizard.Core/Tracks/PitchRanges.cs:24 and :73, SplitByPitchOperation.cs:119 (\"pitch range\"); SettingsPage.xaml:554 (label Note ranges).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Tracks/PitchRanges.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsValidatorTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L05-010",
+  "title": "Fix QA-L05-010: Tuning window: the \"Low end\" box has no visible label",
+  "objective": "QA-L05-010: Put a short visible label before the box, \"Add or remove at\", or name the items \"Add/remove at low end\" and \"Add/remove at high end\".",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-010)",
+  "fr": [
+   "QA-L05-010 (medium, ux): Next to the number of strings sits a box that just says Low end or High end. What it means (where a string is added or taken away) is only in its tooltip; the visible line reads \"Strings  6  Low end\". The same choice in the Tuning tool is labelled \"Add or remove strings at\". Fix: Put a short visible label before the box, \"Add or remove at\", or name the items \"Add/remove at low end\" and \"Add/remove at high end\"."
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-010 no longer happens: Editor: Details > Track > Tuning > Change. Look at the Strings line. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-010: src/GuitarProWizard.App/TuningWindow.xaml:15-22 (EndBox has only a tooltip and a screen-reader name; the only visible label is \"Strings\").",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/TuningWindow.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TuningWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L05-011",
+  "title": "Fix QA-L05-011: Two ways to retune a track behave differently: the window cannot save a tuning, and the tool cannot hear or ask",
+  "objective": "QA-L05-011: Make the tool ask the same question as the window (pass askKeepFrets to its Apply), and add a Save as my tuning button to the window that calls TuningTool.Store.Save with a typed name.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-011)",
+  "fr": [
+   "QA-L05-011 (medium, ai-feel): The tuning window (Details > Change) has Hear buttons and, when some notes cannot keep their sound, asks whether to keep the frets. The Tuning tool (Ctrl+F7) can save, load, rename and delete your own tunings but has no Hear buttons, and in the same case refuses and changes nothing. A tuning typed in the window can be picked there later only if it was saved in the tool. Users meet two dialogs for one job with different abilities. Fix: Make the tool ask the same question as the window (pass askKeepFrets to its Apply), and add a Save as my tuning button to the window that calls TuningTool.Store.Save with a typed name."
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-011 no longer happens: Change a track's tuning to one that does not fit some notes, once from Details > Tuning > Change and once with Ctrl+F7: one asks, the other refuses. Try to save a tuning from the window. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-011: src/GuitarProWizard.Core/Editing/TuningWindowState.cs:154 (Apply asks askKeepFrets) and :175 (ApplyWithoutQuestion refuses); TuningWindow.xaml has no save control; TuningTool.cs Run handles Save/Rename/Delete (SaveTuning, Store.Save).",
+   "Settled (QA-L05-011): How should the two tuning dialogs be made consistent? -> Same question in both, and a Save button in the window (Both stay where users already find them, and they then act the same with two small changes.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TuningWindowState.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TuningWindowStateTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

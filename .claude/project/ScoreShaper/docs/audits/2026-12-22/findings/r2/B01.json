@@ -1,0 +1,112 @@
+{
+  "id": "B01",
+  "round": "r2",
+  "checked": [
+    "Guitar Pro save and reopen: SongSaver, Stage2Marks, Stage3Marks, NotePerformanceRounding, EmptySpaceFile, GuitarProSounds, OutputValidator against alphaTab's Gp7Exporter, GpifWriter, BinaryStylesheet, PartConfiguration, LayoutConfiguration and GpifParser, property by property",
+    "Marks: bends, whammy, vibrato, slides, harmonics, trills, tremolo, grace notes, slurs, fermatas, octave lines, accidentals, stems, beams, slashes, dynamics, hairpins, chord boxes, lyrics, texts, sections, jumps, repeats, bar lines, keys, clefs, pedal marks",
+    "Exact playback values (loudness, start, length, wheel curve, keyswitch), swing marks, keyswitch maps and trill speed through .gp, .mid, backup copy, part export, New part and Export selection MIDI",
+    "Values kept beside the song: track ranges, colours, parts, keyswitch maps, bars per line, bar numbers",
+    "Save as, save a copy, save as .mid, backup copy and restore, templates",
+    "MusicXML out (MusicXmlWriter, MusicXmlPart, MusicXmlNotes, MusicXmlPitch, MusicXmlTiming) and in (alphaTab MusicXmlImporter)",
+    "MIDI in (MidiFileReader, MidiToAlphaTex, MidiNoteValues, MidiImporter, BarLayout) and out (MidiWriter, NotePerformanceMidi)",
+    "Reading of .gp3 to .gp5, .gpx, .gp and Capella as far as values reach the song and the next .gp file; BendSimplifier, DrumKitFixer, ConcertKeyFixer, TempoFixer",
+    "Text tab export from the Editor (EditorTextTab)"
+  ],
+  "already_known": [
+    "R1-C01-005", "R1-C01-006", "R1-C01-008", "R1-C01-016", "R1-VC01-002", "R1-C04-004", "R1-C04-009", "R1-C04-012", "R1-C05-002", "R1-C06-002", "R1-C06-011", "R1-C06-014", "R1-VC06-001",
+    "R1-C07-001", "R1-C07-002", "R1-C07-004", "R1-C07-005", "R1-C09-014", "R1-U04-001", "R1-U04-002", "R1-U04-003", "R1-VU04-001", "R1-U05-001", "R1-U05-002", "R1-U07-005"
+  ],
+  "not_checked": [
+    "Nothing was run: every result comes from reading the code of the app and of alphaTab 1.8.4",
+    "How Guitar Pro 7 and 8 themselves show the written files",
+    "A real Capella file with a transposing part (no sample at hand), so which of the two pitches is the right one is open; only the change of pitch by the save is certain",
+    "The inside of TextTabWriter and TextTabReader, line by line",
+    "Kit map, tuning names, song information fields and chord box fingerings only through the writer and reader, not every edit path"
+  ],
+  "findings": [
+    {
+      "id": "R2-B01-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A quarter note with the standard curve of 'Bend and vibrato' stops the song from being saved as a Guitar Pro file",
+      "problem": "Select a quarter note, open Bend and vibrato and press OK without changing anything. From then on every Guitar Pro save stops with 'The Guitar Pro file would lose the bend in bar N, so nothing was saved.' The guide promises the opposite: the curve becomes the nearest bend and one warning says so. The same happens with a dotted eighth note, and with curves of more than four points that are drawn with the Point tool of the piano roll and rise and fall once. The person has to find the note and take the curve off, or can save only as MIDI.",
+      "proof": "src/GuitarProWizard.Core/Editing/BendTool.cs:78-82 (Fields): the window starts with Up, 100 cents, Sine, cycle 1/4, repeats 0. src/GuitarProWizard.Core/Editing/BendCurve.cs:93 and :165 (SineSteps, SineBreakpoints) make 8 points for each cycle. On a quarter note (960 ticks) that is 0:0, 120:75, 240:256, 360:437, 480:512, 600:437, 720:256, 840:75. src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:186-187 (RoundWheel): the curve turns only once, and only two turns make a vibrato. So :196 (BendPointsOf, :236-258) makes a bend with one point for every curve point, here 8 bend points (0:0, 8:0, 15:1, 22:2, 30:2, 38:2, 45:1, 52:0), and :207 puts them on the note. alphaTab's writer writes a bend only when it has at most 4 points (GpifWriter._writeBend: 'note.BendPoints.Count <= 4') and otherwise writes nothing. src/GuitarProWizard.Core/Editing/SongSaver.cs:73-76 reads the marks after this rounding, src/GuitarProWizard.Core/Editing/Stage2Marks.cs:296-298 (ReadNote) lists the bend, and src/GuitarProWizard.Core/Editing/SongSaver.cs:104-108 with src/GuitarProWizard.Core/Editing/Stage2Marks.cs:62 (LostSentence) refuses the save because it did not come back. The limit is known in the app: src/GuitarProWizard.Core/Loading/BendSimplifier.cs:15 (MostPoints = 4) and :72 (KeyPoints) reduce such curves, but only when a song is opened. A half note passes because its two cycles become a vibrato; an eighth note passes with 4 points. The tests save triangle curves only (tests/GuitarProWizard.Tests/Editing/BendCurveTests.cs:103). docs/manual/guide.md:1190 promises 'the nearest bend'.",
+      "how_to_see": "New song, enter a quarter note, select it, Tools, Pitch bend, Bend and vibrato, OK with the first settings. Save as a .gp file: it is refused with 'would lose the bend in bar 1'.",
+      "root_cause": "The rounding turns every point of the wheel curve into a bend point and does not reduce them to the few points a Guitar Pro file can hold.",
+      "fix": "In NotePerformanceRounding.RoundWheel reduce the rounded bend with the same rule as BendSimplifier (make its KeptBend/KeyPoints step usable for one list of points: start, first and last point at the peak, end) before it is put on the note. Do it together with R1-C07-002, which wants the same rounded curve on the page. Tests: the default settings on a quarter and on a dotted eighth note are saved, the file reopens with a bend that goes up one semitone and back, and the warning names one rounded curve; a drawn curve with 6 points and one peak; a curve of 4 points whose middle points have different heights.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B01-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A MusicXML song with sf, sfz, fp, pppp or ffff cannot be saved as a Guitar Pro file, and Convert only makes it wrongly loud without a word",
+      "problem": "Scores from MuseScore and similar programs often hold loudness marks such as sfz or fp. The Editor opens such a song and shows the marks. Saving it as a Guitar Pro file is refused: 'would lose the dynamic in bar N, so nothing was saved.' The person must find and replace the mark, and is then told about the next one. Convert only does not refuse: it writes the file, and all music from that mark to the next loudness mark is set to f, also in a soft passage, with no notice. A tremolo with four or more strokes blocks the save in the same way.",
+      "proof": "alphaTab's MusicXML reader knows these marks (MusicXmlImporter._parseDynamics) and gives the value to every following beat until the next mark (_currentDynamics). GpifWriter._writeBeatNode writes the name as it is, but the Guitar Pro reader (GpifParser, case 'Dynamic') knows only PPP to FFF, so the beat comes back with the default f. src/GuitarProWizard.Core/Editing/LoudnessTools.cs:36 (Dynamic) is one of the compared marks (src/GuitarProWizard.Core/Editing/Stage3Mark.cs:26, All) and has no RoundedWhat, src/GuitarProWizard.Core/Editing/DynamicCommand.cs:79 (MarkOf) gives 'SFZ' as its value, src/GuitarProWizard.Core/Editing/Stage2Marks.cs:230-233 lists it, and src/GuitarProWizard.Core/Editing/SongSaver.cs:104-108 refuses the save. The comment at src/GuitarProWizard.Core/Editing/LoudnessTools.cs:7 says the app knows that a save loses these marks and therefore does not offer them; songs that bring them were not thought of. Rounding in src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:111 is only for exact loudness values. In a run src/GuitarProWizard.Core/Batch/PartWriter.cs:184 writes the file and src/GuitarProWizard.Core/Validation/OutputValidator.cs:75 (CheckGuitarPro) compares only the numbers of bars, tracks and notes. Tremolo: src/GuitarProWizard.Core/Editing/Stage2Marks.cs:266 lists the strokes, while GpifWriter writes only 1, 2 or 3. The MusicXML test song in tests/GuitarProWizard.Tests/Editing/Stage2/OtherFormatsReadLossTests.cs:23 has no loudness marks.",
+      "how_to_see": "Open a MusicXML file with p on bar 1 and sfz on bar 2 in the Editor and save it as .gp: refused. Run Convert only to Guitar Pro on the same file: it is written, and from bar 2 on everything is f.",
+      "root_cause": "Loudness marks and strokes that MusicXML can hold and Guitar Pro cannot are neither rounded nor named; the save check only finds the loss at the very end.",
+      "fix": "Add one small step that every Guitar Pro write uses (the Editor's rounding and the batch): loudness marks outside ppp to fff become the nearest that Guitar Pro has. pppp and softer become ppp, ffff and louder fff. For accent-like marks (sf, sfz, fp, rf and so on) the beat itself gets f, or p for sfp-like marks that end soft, and the beats after it get the loudness in force before the mark, because the mark counts for one note only. More than 3 tremolo strokes become 3. Name it in the one warning ('2 loudness marks became the nearest one Guitar Pro has') and in the run's notices, and add a line to 'What a Guitar Pro save keeps'. Tests: a MusicXML text with p, sfz, fp and ffff opens, is saved, and comes back as described with the warning; the same through Convert only; a tremolo with 4 strokes.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B01-003",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Volume and pan changes of Guitar Pro 3 to 5 and MusicXML songs vanish in a Guitar Pro save, and nothing says so",
+      "problem": "In an old Guitar Pro song a track gets louder for a solo or fades in. ScoreShaper reads these changes, and they are heard on Play. After a save as a Guitar Pro file they are gone and the track keeps one loudness; the save says only 'Saved', although it does name other sounds that change. In the same songs a change of instrument in the middle of a bar moves to the start of that bar, also without a word.",
+      "proof": "alphaTab's Gp3To5Importer puts volume, balance and instrument changes on the beat where they happen, with a place in the bar of 0; MusicXmlImporter does the same for volume and pan. GpifWriter._writeSoundsAndAutomations writes only instrument changes, with the place stored in the change (0), not that of its beat. src/GuitarProWizard.Core/Editing/GuitarProSounds.cs:28-33 and :44-52 (ChangedParts, ChangedBarParts), the only check of sounds in a save, looks at the track's sound and at an instrument change on the first beat of a bar; volume, pan and changes on later beats are never compared. src/GuitarProWizard.Core/Editing/Stage2Marks.cs:236-282 has no such mark either. The loss itself is known: tests/GuitarProWizard.Tests/Editing/WriterProbeTests.cs:106-114 pins it and README.md:193 names it, but buyers do not get the README, and 'What a Guitar Pro save keeps' in docs/manual/guide.md:1180 does not list it. R1-U04-001 repairs only the silence for .gp files, by looking into their score.gpif; a .gp5 or MusicXML file has none. The owner's decision to skip this feature (SS-ED4-AUTO-VOLPAN) is about making such changes, not about being silent when a song loses them.",
+      "how_to_see": "Open a .gp5 song with a volume change in the middle of a track, press Play and listen, save as .gp, open the new file and play the same place: the change is missing and the saved line named nothing.",
+      "root_cause": "The save looks only at instrument changes at the start of a bar, so the other changes that alphaTab's writer leaves out or moves are not noticed.",
+      "fix": "In GuitarProSounds.ChangedParts count the volume and pan changes on the beats of the written song after the start and add one part to the warning, for example 'the volume and pan changes inside the song are left out (3 tracks)'. Give the same notice in a run that writes Guitar Pro files, and add the point to the guide. For an instrument change inside a bar, set its RatioPosition from the beat's place in the bar for the moment of the write and put it back after, as the rounding does, so Guitar Pro plays it at the right place. Tests: a song with a volume and a pan change on a beat gives the sentence; one without gives none; an instrument change on beat 3 of 4 is written with position 0.5.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B01-004",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Notes of a transposing instrument in a Capella song change their pitch when the song is saved as a Guitar Pro file",
+      "problem": "A Capella song can hold an instrument such as a clarinet, whose notes are written higher or lower than they sound. ScoreShaper plays the opened song with this shift. In the Guitar Pro file saved or converted from it the shift is missing, so the reopened part sounds higher or lower than before while the other instruments stay, and the part no longer fits them. Nothing says it.",
+      "proof": "alphaTab's CapellaParser is the only reader that fills Staff.TranspositionPitch (from the layout's 'transpose'), and Note.CalculateRealValue takes it off every note that sounds. GpifWriter writes the note's own Octave and Tone and the other value, DisplayTranspositionPitch, which the Capella reader sets to 0; TranspositionPitch is written nowhere and GpifParser never sets it. So after reopening the shift is 0 and each note sounds TranspositionPitch semitones away from before. src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) runs three repairs and none looks at this value. src/GuitarProWizard.Core/Building/ScoreBuilder.cs:114 copies the value into parts, where the Guitar Pro writer loses it again, while a MIDI file made from the same part has the shift. src/GuitarProWizard.Core/Validation/OutputValidator.cs:75 compares only numbers of bars, tracks and notes, and src/GuitarProWizard.Core/Editing/Stage2Marks.cs:294 (ReadNote) does not list pitches, so neither check sees it. No test opens a Capella file with music.",
+      "how_to_see": "Open a .capx song whose staff layout has a 'transpose' other than 0, note the pitch in the piano roll, save as .gp and open that file: the notes of this staff are shifted.",
+      "root_cause": "The shift of sounding pitch exists only in the song in memory; the Guitar Pro format of alphaTab has no place for it, and the app does not move it into the notes.",
+      "fix": "Add a small repair to ScoreReader.Import: for every staff that is not a drum staff and has a TranspositionPitch other than 0, move the shift into the notes (octave and tone minus the shift), set DisplayTranspositionPitch so that the page still shows the written notes, and set TranspositionPitch to 0. Before that, check with one real Capella file that alphaTab's direction of the shift is right, and correct it there if it is not. Also let the save check compare the sounding pitches of the written and the reopened song, so a changed pitch can never be saved silently. Tests: a small .capx text with transpose -2 keeps the sounding pitch over open, save and reopen, and the .gp and .mid of a part have the same pitches.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B01-005",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A part exported on its own, a New part and a song restored after a crash lose their swing sign, trill speed and keyswitch timing",
+      "problem": "Swing a song with Apply swing and save it: the Guitar Pro file has the swing sign and swings. Export its parts as single Guitar Pro files, or make a New part from it, and these files have no sign and play straight. The same is true when ScoreShaper closed unexpectedly and the song is restored from its backup copy: it sounds right, but the next Guitar Pro save is straight. A fast trill plays slower in the MIDI file of a part than in that of the whole song, and a keyswitch lead time that was set for the track goes back to the standard.",
+      "proof": "Swing is kept beside the song for each bar (src/GuitarProWizard.Core/Editing/SwingCommand.cs:38, SwingMarks.Table), and only a Guitar Pro save turns it into the sign (src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:76). Keyswitch maps are kept beside the track (src/GuitarProWizard.Core/Editing/KeyswitchMap.cs:117) and their lead time is used for MIDI (src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:94). The copies are made by writing and reading a Guitar Pro file and then taking over only the exact values of the notes: src/GuitarProWizard.Core/Editing/EditorExport.cs:263-264 (PartScore), src/GuitarProWizard.Core/Editing/NewPart.cs:49-50 (Build, used also by src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:64) and the backup copy, src/GuitarProWizard.Core/Editing/EditorBackups.cs:100 and :231 with src/GuitarProWizard.Core/Editing/NotePerformanceEntry.cs:35 (loudness, start, length, keyswitch and wheel only). A search for SwingMarks.Set finds only SwingCommand. The trill speed is a value of the note (src/GuitarProWizard.Core/Editing/TrillCommand.cs:58) that the Guitar Pro file does not hold, so the copy has 1/16 again. The swing tests (tests/GuitarProWizard.Tests/Editing/SwingCommandTests.cs:39) save the whole song only. R1-C05-002 may move the swing delay to the notes, but the bar's mark would still be left behind.",
+      "how_to_see": "Make a song with two parts, swing all eighth notes with 67, export the whole song and each part as .gp and open them: only the whole song has the triplet sign. For the backup: swing, wait for a copy, end the program in Task Manager, restore, save as .gp.",
+      "root_cause": "Three places copy a song through a Guitar Pro file and each brings along only one of the things that are kept beside the song.",
+      "fix": "Make one method, for example EditorExtras.CopyAll(from, to), that copies the note values, the swing marks by bar, the keyswitch map by track and the trill speed by note, and use it in PartScore and NewPart.Build before tracks and bars are taken out. Add the same three lists to the entry of the backup copy and read them in ApplyTo; an older copy without them still opens. Tests: export of one part of a swung song has the triplet feel in its .gp; New part from bar 5 to 8 too; a backup copy written and restored gives the same .gp and .mid bytes as the song it was made from, with swing, a 1/32 trill and a lead time of 60.",
+      "open_task": null
+    },
+    {
+      "id": "R2-B01-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Double bar lines of MusicXML and Capella songs vanish in every Guitar Pro file made from them",
+      "problem": "A song from MuseScore marks its sections with double bar lines. The Editor shows them. After a save as a Guitar Pro file, or after Convert only, all of them are plain lines and nothing says so, although the guide says that every mark is compared and nothing is saved if one would be lost.",
+      "proof": "alphaTab's MusicXmlImporter (_parseBarStyle) and CapellaParser put a double line only on the bar of each staff (BarLineRight or BarLineLeft), while GpifWriter writes it only from the master bar's IsDoubleBar flag, which these two readers never set. src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) does not bring the two together. The app knows both places: src/GuitarProWizard.Core/Music/BarInfo.cs:100-102 (IsDoubleBar) reads the bar lines, src/GuitarProWizard.Core/Editing/BarlineTool.cs:18 (IsDouble) the flag. src/GuitarProWizard.Core/Editing/Stage2Marks.cs:172 goes through the master bars but lists no bar line, so the save check is silent. R1-VC06-001 names this loss, but its repair changes only the Barline window, so a song that is just opened and saved, or converted, still loses the lines.",
+      "how_to_see": "Open a MusicXML file with a light-light bar line after bar 8, save it as .gp and open that file: the line after bar 8 is single.",
+      "root_cause": "alphaTab keeps a double line in two places, two of its readers fill one and its Guitar Pro writer reads the other.",
+      "fix": "In ScoreReader.Import set the flag of a bar (SetBarlineCommand.SetDouble) when the first staff's BarLineRight is LightLight or the next bar's BarLineLeft is LightLight. Add the double line to the marks that Stage2Marks lists for a bar. Tests: a MusicXML text with a double line at the end of one bar and at the start of another keeps both over a save and through Convert only. Do it together with R1-VC06-001.",
+      "open_task": null
+    }
+  ]
+}

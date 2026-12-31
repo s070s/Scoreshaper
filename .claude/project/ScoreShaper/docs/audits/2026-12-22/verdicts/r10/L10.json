@@ -1,0 +1,17 @@
+{
+  "id": "L10",
+  "round": "r10",
+  "verdicts": {
+    "R10-L10-001": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-U07-004",
+      "why": "The fault is true, but its repair is already planned word for word. alphaTab's _generateWhammy puts the first wheel event at tick -1 without the guard that bends have (MidiFileGenerator.cs:1650-1653 against :1501); the distance -1 is written as one byte 127 and the next distance is 1, so the whole track is 128 ticks late. Play, WAV and MIDI files all take the bytes of src/GuitarProWizard.Core/Export/ScoreWriters.cs:137-157 (MidiWriter.Draft), so all three have it. My own count: 1 song today, 'Avenged Sevenfold - The Stage.gpx', track 12; 61 bars in 20 songs begin like this and can become the start of a part. The task of R1-U07-004 (SS-QB-C04-B11) says in its notes 'A single wheel event at -1 (alphaTab writes it for a whammy bar that begins above the pitch) is set to 0' and has the test 'no event has a time below 0'. Only a test for a song without a grace note is missing. ADD TO SS-QB-C04-B11 (R1-U07-004): 'The wheel event at -1 is set to 0 also in a song or part that does not begin with a grace note; without this the whole track plays 128 ticks late (Avenged Sevenfold - The Stage.gpx, track 12). Test: two tracks, a whammy bar from +2 to 0 on the first beat of one of them, no grace note: the first notes of both tracks are at 0 and the second ones at 960; the same move on the first beat of bar 2 gives the same bytes as before.'"
+    },
+    "R10-L10-002": {
+      "verdict": "duplicate",
+      "duplicate_of": "R7-H15-002",
+      "why": "True, with the same cause and the same place of repair as R7-H15-002: one chain of if and else if in alphaTab's _generateNote (MidiFileGenerator.cs:1097-1112), bend, then whammy bar, then slide, then vibrato. The proof of R7-H15-002 already names the whammy bar in this chain; only its fix and tests leave it out. R7-H15-006 and the R4-E10 findings are other faults. It is alphaTab's own way, but the app can change it: it builds the pitch line of a note itself in MidiWriter.Draft in that task, so the whammy bar is one more curve to add, a small cost there and a second rebuild later. My own count is of the same size: 281 beats in 75 songs with bend, slide or vibrato under a whammy bar move (54, 53 and 187; legato slides left out), against 226 in 64. ADD TO SS-QB7-C04-B04 (R7-H15-002): 'The whammy bar curve of the beat is one more part of the pitch line: add its height at each moment to that of the bend or slide, then put the vibrato of the note or of the beat on top, and keep the sum inside the range of the wheel. alphaTab writes the whammy bar only with the first note of a beat; for a chord add it once for each channel. Notes with one mark keep their bytes. More tests: a dive with note vibrato swings around the falling pitch; a bend of one tone with a dive of one tone ends at the pitch of the note; a dip with a slide out goes down at its end; a whammy bar alone gives the same bytes as before. In the real songs this concerns about 250 beats in some 70 songs, for example Arch Enemy - Nemesis (ver 3 by Mx159Guitar).gp5, Lead, bar 29, beat 2.'"
+    }
+  },
+  "extra": []
+}

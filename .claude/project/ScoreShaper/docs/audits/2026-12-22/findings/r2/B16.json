@@ -1,0 +1,141 @@
+{
+  "id": "B16",
+  "round": "r2",
+  "checked": [
+    "One run with a done song, a song with one failed part, a song skipped for each reason (Demo limit, exact copy, same music, files exist, unclear key, nothing to save, needs checking, filter), a failed song and a stopped song: status, reason and notes worked out in SongProcessor, LibraryChecks, BatchProcessor, ReportRows, ResultRow and SkipKinds",
+    "report.csv: every column, file paths inside the save folder, bars as words, warnings only on the first row, the rows of a song without parts and of the song PDF",
+    "log.txt and the Log page: lines of start, songs, notices, summary and time estimate checks; the 'Report saved in' line opens the folder it names",
+    "catalog.csv and catalog.html: every column, status text, sorting (the page's compare rule was recalculated with sample values), search, escaping",
+    "Riff library (_reports/part-index.tsv): load, claim, save, a second run, deleted files",
+    "Second run with Skip, Overwrite and Add number; second run with PDF sheets or 'One PDF per song' switched on after the first run",
+    "Preview against Process: file count line, stopped Preview, notices and their buttons, Demo notices",
+    "Reports of a watch session: one folder, newest row of each song, log lines",
+    "Command line: every option, missing values, old preset names, settings file, exit codes 0 to 4 against the help text, dry run, chosen keys, Ctrl+C, summary and notices",
+    "The same run in the window and on the command line: both use the same BatchProcessor and settings, so the files are the same; only the question before the Recycle Bin and the question for very big runs are missing on the command line"
+  ],
+  "already_known": [
+    "R1-C02-001",
+    "R1-C02-002",
+    "R1-C02-008",
+    "R1-C02-013",
+    "R1-C02-014",
+    "R1-C02-015",
+    "R1-C15-014",
+    "R1-C15-017",
+    "R1-C17-002",
+    "R1-C17-013",
+    "R1-U02-005",
+    "R1-U02-006",
+    "R2-B09-011"
+  ],
+  "not_checked": [
+    "Nothing was run: no real report, catalogue page or command line output was looked at, only the code that writes them",
+    "How Excel, LibreOffice and different browsers show the two csv files and the catalogue page"
+  ],
+  "findings": [
+    {
+      "id": "R2-B16-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A song whose song PDF was just made is reported as skipped because its files already exist",
+      "problem": "The user has processed a folder and then switches on 'One PDF per song (all parts)' and presses Process again, with 'If file exists' on Skip. ScoreShaper makes the new PDF of every song. But every song gets the status Skipped, the card says that no parts were made, and the notice says the songs were skipped because their files already exist, with the button 'Run again and replace'. A user who believes this presses the button and writes over all parts for nothing. The same happens when the user only deleted a song PDF to have it made again. The line 'Process will write ... files' after a Preview does not count the song PDFs either; in this case the line is missing although one PDF per song will be written.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:148 writes the song PDF also when all parts were skipped (src/GuitarProWizard.Core/Batch/PartWriter.cs:145 draws the sheets of skipped parts for it on purpose), and src/GuitarProWizard.Core/Batch/SongProcessor.cs:231 stores the path of the new file. Right after that src/GuitarProWizard.Core/Batch/SongProcessor.cs:963 (OverallStatus) looks only at the parts, so src/GuitarProWizard.Core/Batch/SongProcessor.cs:984 gives Skipped with the reason of the first part. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:522 then counts the song for the notice, although its comment says 'Only songs that wrote nothing'. The file count has the same gap: src/GuitarProWizard.Core/Batch/RunSizeNotices.cs:87 adds up the files of the parts only. The test tests/GuitarProWizard.Tests/Sheets/SongPdfTests.cs:214 pins that the PDF is made in this case, but does not look at the status.",
+      "how_to_see": "Process one song with PDF sheets on and 'One PDF per song' off. Switch 'One PDF per song' on, leave 'If file exists' on Skip, press Preview and then Process. The new '... - sheets.pdf' is in the song's folder, while the page shows the song as Skipped and offers to replace the files.",
+      "root_cause": "The status of a song and the file count are worked out from its parts, and the song's own PDF, which belongs to no part, was never added to them.",
+      "fix": "In OverallStatus count a song PDF that was written in this run (or that Preview plans: a full path in SongSheet) as 'wrote something', so the song is Done or Ready; the parts keep their own Skipped rows. In RunSizeNotices.PlannedFilesOf(FileReport) add 1 when SongSheet is a full path. Tests: in OptionTurnedOnAfterAnEarlierRun check Status Success, no 'already exist' notice; a second run with the PDF there stays Skipped; FileCountLine for a song with a planned song PDF counts one file more."
+    },
+    {
+      "id": "R2-B16-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The catalogue page sorts Key fit and Tempo in the wrong order",
+      "problem": "On the catalogue page a click on 'Key fit' puts 100% before 88% and 95%. A click on 'Tempo (BPM)' mixes up the songs as soon as one song has more than one tempo: for example 120 (100-140), 80, 90, 100, 200, 95 (90-100). The guide and the README say that the page sorts by a click on a column heading. Sorting by tempo is one of the main uses of a song catalogue.",
+      "proof": "src/GuitarProWizard.Core/Library/CatalogWriter.cs:166 turns the cell text into a number and src/GuitarProWizard.Core/Library/CatalogWriter.cs:169 compares as text when one of the two is not a number. '95%' (src/GuitarProWizard.Core/Pitch/KeyFinder.cs:32) and '120 (100-140)' (src/GuitarProWizard.Core/Library/SongFacts.cs:49) are not numbers. Only the Length column gets a value to sort by (src/GuitarProWizard.Core/Library/CatalogWriter.cs:126). The compare rule run with sample values gives 100%, 8%, 88%, 95% and 120 (100-140), 80, 90, 100, 200, 95 (90-100). The promise is at docs/manual/guide.md:239 and README.md:124.",
+      "how_to_see": "Make a catalogue of a folder with songs of different key fit and at least one song with a tempo change, open catalog.html and click 'Key fit' and then 'Tempo (BPM)'.",
+      "root_cause": "The sort script expects a bare number in the cell, and only the Length column was given a separate value to sort by.",
+      "fix": "Give the cells of 'Key fit' and 'Tempo (BPM)' a data-sort value too: the percent as a number and the main tempo. Test: the page holds data-sort=\"95\" next to 95% and data-sort=\"120\" next to 120 (100-140)."
+    },
+    {
+      "id": "R2-B16-003",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A stopped Preview says that songs are partly written and that finished files are kept",
+      "problem": "The user stops a Preview in the middle of a song. The notice says, for example, 'Stopped by you: 1 song is only partly written, 40 songs were not started. Finished files are kept.' A Preview writes nothing, so there are no written songs and no files to keep. A careful user will look for files that do not exist.",
+      "proof": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs:576 adds the sentence for every stopped run, and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:586 (StoppedNotice) is not told whether it was a Preview. src/GuitarProWizard.Core/Batch/BatchTypes.cs:171 also counts planned parts as written. The reason of the song itself already makes the difference (src/GuitarProWizard.Core/Batch/SongProcessor.cs:971). R1-C17-013 is about the plan line and the file count of a stopped Preview; its fix does not touch this sentence.",
+      "how_to_see": "Choose a folder with many songs, press Preview and then Cancel before it is finished; read the notice above the table.",
+      "root_cause": "The sentence for a stopped run was written for Process only.",
+      "fix": "Pass previewOnly to StoppedNotice; for a Preview say 'Preview stopped by you: 1 song is only partly looked at, 40 songs were not started. Nothing was written.' Test for both kinds. Do it together with R1-C17-013."
+    },
+    {
+      "id": "R2-B16-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The catalogue says only Skipped, without the reason, for most skipped songs",
+      "problem": "In the catalogue the Status column gives the reason for songs left out by a filter, as an exact copy or as the same music. A song skipped because its files already exist, because its key is unclear, because of the Demo limit, because there was nothing to save or because it still needs checking shows only 'Skipped'. The README says that a left-out song says why, and the results card in the window has a short name for each of these reasons.",
+      "proof": "src/GuitarProWizard.Core/Library/CatalogWriter.cs:67 (SkipCause) knows three reasons and gives an empty text for all others, although the comment at src/GuitarProWizard.Core/Library/CatalogWriter.cs:54 says that a skipped song says why. The short names exist at src/GuitarProWizard.Core/Batch/SkipKinds.cs:48. README.md:124 promises the reason. The test tests/GuitarProWizard.Tests/Library/LibraryTests.cs:292 only wants that such a song is not called an exact copy; it has to be changed to the new text.",
+      "how_to_see": "Process a folder twice with 'Write catalogue' on and 'If file exists' on Skip; in the second catalogue every song says only 'Skipped'.",
+      "root_cause": "The catalogue has its own list of reasons, which is shorter than the list the results card uses.",
+      "fix": "When the reason is no filter, take the short name from SkipKinds (for example 'Skipped - already there', 'Skipped - key unclear'), after SkipKinds is corrected as R1-U02-006 says, so that an exact copy skipped for another reason is named right. Change the test to expect 'Skipped - already there'."
+    },
+    {
+      "id": "R2-B16-005",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The catalogue page of one song says '1 songs.'",
+      "problem": "With one song in the folder, or one song made while watching, the catalogue page starts with '1 songs. Click a column heading to sort'. The rest of the program takes care of one and many.",
+      "proof": "src/GuitarProWizard.Core/Library/CatalogWriter.cs:111 writes the number followed by the fixed word 'songs.'. The old finding QA-X17-014 about one and many was fixed in 2.6.0, but this place was left.",
+      "how_to_see": "Make a catalogue of a folder with one song and open catalog.html.",
+      "root_cause": "This sentence does not use a rule for one and many.",
+      "fix": "Write '1 song' for one song and '... songs' otherwise. Test with one and with two songs."
+    },
+    {
+      "id": "R2-B16-006",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Command line: a wrong settings file is accepted and the run silently uses the default settings",
+      "problem": "This tool is used only by the maker. If --settings gets the file with the saved presets (presets.json, in the same folder as settings.json), an empty object, or any other JSON object, the run starts with the default settings, makes files the user did not ask for and says nothing. Single values that cannot be read are also replaced by the defaults without a word.",
+      "proof": "src/GuitarProWizard.Core/Settings/SettingsStore.cs:293 reads the file without refusing unknown names (src/GuitarProWizard.Core/Settings/SettingsJsonContext.cs:10 sets no rule for them), so every value of the new object keeps its default. The only check after that, src/GuitarProWizard.Core/Settings/SettingsStore.cs:175 with src/GuitarProWizard.Core/Settings/WizardSettings.cs:66, asks whether a section is null, which the defaults never are. Values that cannot be read are filled with defaults at src/GuitarProWizard.Core/Settings/SettingsStore.cs:200, and src/GuitarProWizard.Core/Settings/SettingsStore.cs:174 switches off the copy that is kept in the window's case; no message is given. The test tests/GuitarProWizard.Tests/SettingsCompatibilityTests.cs:133 only covers a text that is no JSON.",
+      "how_to_see": "Start the command line tool with --settings and the path of presets.json together with --dry-run: it plans parts of about 16 bars instead of refusing the file.",
+      "root_cause": "Reading settings is made to forgive everything, which is right for the start of the window but not for a file named on the command line.",
+      "fix": "In LoadFile refuse an object that holds none of the names of the settings sections ('... is not a ScoreShaper settings file.'), and when values had to be replaced by defaults, print one line that says so. Tests: {} and a presets file are refused; a file with only PresetName still loads (it is pinned by a test)."
+    },
+    {
+      "id": "R2-B16-007",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Command line: exit code 0 means 'all fine' also when no songs were found or the report could not be saved",
+      "problem": "This tool is used only by the maker, among other things for the check before a release. The help says that exit code 0 means all fine. The program also ends with 0 when the folder holds no songs, when folders could not be opened and their songs were left out, and when the report could not be saved. A script that looks at the code takes such a run for a good one.",
+      "proof": "src/GuitarProWizard.Cli/Program.cs:152 looks only at the number of failed songs. The three cases are only notices: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:547 (no songs), src/GuitarProWizard.Core/Batch/BatchProcessor.cs:518 (folders that could not be opened) and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:496 (report not saved). The meaning of the codes is at src/GuitarProWizard.Cli/Program.cs:201.",
+      "how_to_see": "Start the command line tool with an empty input folder and look at the exit code.",
+      "root_cause": "The exit code is made from the failed songs only; the other problems of a run are kept as text.",
+      "fix": "Return a code of its own, for example '5 no songs found, or something was left out (see the text above)', when no songs were found, a folder could not be opened, or the report of a real run could not be saved, and add it to the help. Test together with R1-C02-015."
+    },
+    {
+      "id": "R2-B16-008",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Command line: messages tell the user to press buttons that are only in the window",
+      "problem": "This tool is used only by the maker. After a second run it says to choose Overwrite under 'the gear, All settings, Output page' or to use 'More > Delete results…'; for an unclear key it says to pick the key in the results and press 'Move chosen songs'; with a full disk it says to press Process again. None of these exist on the command line. Wrong settings are printed with the internal name of the value in front, such as 'Output.OutputFolder:'.",
+      "proof": "src/GuitarProWizard.Cli/Program.cs:135 prints the notices of the window as they are: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:527 (Overwrite, Delete results) and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:555 (Move chosen songs). src/GuitarProWizard.Cli/Program.cs:73 prints src/GuitarProWizard.Core/Export/DiskSpace.cs:20 (press Process again). src/GuitarProWizard.Cli/Program.cs:66 prints the internal name.",
+      "how_to_see": "Run the command line tool twice with the same folders and read the last lines.",
+      "root_cause": "The sentences for the window are used for both programs.",
+      "fix": "Each notice already carries its action (NoticeAction). In the command line print for these actions a line of its own: for files that exist, to use a settings file with Overwrite or another output folder; for unclear keys only the '--key' lines that follow anyway. For wrong settings print only the message. Test that no command line text holds 'press', 'gear' or 'More >'."
+    }
+  ]
+}

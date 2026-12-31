@@ -1,0 +1,35 @@
+{
+  "id": "M15",
+  "round": "r11",
+  "verdicts": {},
+  "extra": [
+    {
+      "id": "R11-VM15-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Keyswitch window opens with the map of the last track, also on a track that has its own map, and OK replaces that map",
+      "problem": "You gave the violin track the keyswitches of one sound library and the guitar track those of another. When you go back to the violin and open Keyswitch, the rows show the map and the lead time of the guitar. With OK the violin notes get the keys of the wrong library, so the wrong sounds play, and the guitar's map becomes the map of the violin track. The sentence in the window tells how many notes get a keyswitch, but not that the track has another map and loses it. To use the track's own map you would first have to take away every tick. Undo brings all back.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTools.cs:560-568 registers the tool without StartWith and without ForgottenKeys, so src/GuitarProWizard.Core/Editing/ToolRunner.cs:157 opens it with the values saved after the last OK, on any track and in any song. src/GuitarProWizard.Core/Editing/KeyswitchTool.cs:147-149 (MapOf) takes the track's own map only when the field Map is empty; after the first use it is never empty. The lead time always comes from the window. The help text of the field says 'With no technique checked the track's own map is used'. SetKeyswitchesCommand in src/GuitarProWizard.Core/Editing/KeyswitchCommands.cs:93-97 then makes this map the map of the track. Its lead time is used for all keyswitches of the track that are there already (src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:94), so those move too. Pitch range, a neighbour in the same menu, opens with the values of the track. The test Tool_AddsWithTheTrackMapWhenNoneIsTyped in tests/GuitarProWizard.Tests/Editing/KeyswitchTests.cs:204 covers only an empty field. R3-D01-005 and R10-VL18-002 are about other faults of this window, and R1-U06-005 is the same fault in the Tuning window only.",
+      "how_to_see": "Give track 1 a map (palm mute = C1) and track 2 another one (palm mute = D1). Go back to track 1 and open Keyswitch: the row shows D1.",
+      "root_cause": "The window remembers the map of the last use, but nobody lets the track's own map come first.",
+      "fix": "Give the keyswitch tool a StartWith: when the active track has a map, the fields Map and Lead time open with it (KeyswitchMaps.Of(track), its Text and LeadTicks); a track without a map opens with the last map as today, because one library is often used for several tracks. Test: after a run on track 2, track 1 opens with its own map and lead time, and a third track without a map opens with the last one.",
+      "open_task": null
+    },
+    {
+      "id": "R11-VM15-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Move to track opens with 'Copy instead of move' and the ticks of the last song, so notes can be copied into instruments you did not choose",
+      "problem": "You copy notes to tracks 2 and 3 of one song. In the next song you choose Move to track: the window is on copy, and tracks 2 and 3 of this song are ticked, whatever they are, for example the singer and the piano. The sentence below says only '4 notes are copied to 2 tracks.' and names none. With a quick OK the notes land in both tracks, which may not be on the page. Without copy, the window opens on a track of this song and names it.",
+      "proof": "src/GuitarProWizard.Core/Editing/RollTrackTools.cs:44 (StartWith) sets only the single track and says why: 'not the track typed last'. The ticks are kept as bare numbers ('2 3'); src/GuitarProWizard.Core/Editing/ToolRunner.cs:157 brings them back, and MakeSongTicks in src/GuitarProWizard.App/ToolDialog.xaml.cs:199 ticks the boxes with these numbers in any song. PreviewMove (src/GuitarProWizard.Core/Editing/RollTrackTools.cs:101) gives the number of tracks only. The tool has no ForgottenKeys (src/GuitarProWizard.Core/Editing/EditorTools.cs:1236-1245), while the track ticks of a neighbour are forgotten on purpose (src/GuitarProWizard.Core/Editing/EditorTools.cs:1599). R5-F09-004 is about Repeat last tool, where no window opens; it calls the window safe, and its fix does not reach it.",
+      "how_to_see": "In one song choose Move to track, tick Copy instead of move and tracks 2 and 3, OK. Open another song, select notes and choose Move to track: Copy instead of move and tracks 2 and 3 are ticked.",
+      "root_cause": "The repair that opens the window on a track of this song was made for the single track before the tick boxes came.",
+      "fix": "ADD TO SS-QB5-C08-C01 (R5-F09-004): 'The window has the same fault for the ticked tracks. Give move-to-track ForgottenKeys for the field Copy to tracks, so it opens with no track ticked and asks for one; Copy instead of move stays remembered. Repeat last tool keeps its own values with the names of the tracks. PreviewMove names the ticked tracks: 4 notes are copied to 2: Bass and 3: Piano. Test: after a copy to tracks 2 and 3 the window opens in another song with no tick, and the sentence names the tracks after they are ticked.'",
+      "open_task": null
+    }
+  ]
+}

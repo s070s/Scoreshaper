@@ -1,0 +1,298 @@
+From 725eddfcac15d44f16fe756aeb8936956720ba1c Mon Sep 17 00:00:00 2001
+From: s070s <gsotiro@hotmail.com>
+Date: Sun, 13 Dec 2026 19:26:41 +0200
+Subject: [PATCH] Batch: songs run side by side only while their estimated
+ memory fits a 400 MB budget (the biggest run alone)
+
+---
+ .../Batch/BatchProcessor.cs                   |  34 ++++--
+ .../Batch/SongMemoryBudget.cs                 |  94 +++++++++++++++
+ .../Batch/SongMemoryBudgetTests.cs            | 110 ++++++++++++++++++
+ 3 files changed, 227 insertions(+), 11 deletions(-)
+ create mode 100644 src/GuitarProWizard.Core/Batch/SongMemoryBudget.cs
+ create mode 100644 tests/GuitarProWizard.Tests/Batch/SongMemoryBudgetTests.cs
+
+diff --git a/src/GuitarProWizard.Core/Batch/BatchProcessor.cs b/src/GuitarProWizard.Core/Batch/BatchProcessor.cs
+index 6d83cabd..f8ff497b 100644
+--- a/src/GuitarProWizard.Core/Batch/BatchProcessor.cs
++++ b/src/GuitarProWizard.Core/Batch/BatchProcessor.cs
+@@ -13,8 +13,8 @@ public sealed class BatchProcessor
+ {
+     private static readonly double[] EstimateCheckpoints = [0.25, 0.50, 0.75];
+     private static readonly TimeSpan ProgressInterval = TimeSpan.FromSeconds(1);
+-    /// <summary>Memory one song may need at its peak: alphaTab needed about 650 MB to load the largest test song.</summary>
+-    private const long MemoryPerSongBytes = 700L * 1024 * 1024;
++    /// <summary>What the songs running at the same time may need together (see SongMemoryBudget); a bigger song runs alone.</summary>
++    private const long MemoryForSongsBytes = 400L * 1024 * 1024;
+     /// <summary>Folders named in the after-run notice; the log lists them all.</summary>
+     private const int MostFoldersNamed = 3;
+     /// <summary>Songs skipped before the run that get their own line in the window's log.</summary>
+@@ -287,6 +287,7 @@ public sealed class BatchProcessor
+                 .ThenBy(index => files[index], StringComparer.OrdinalIgnoreCase)
+                 .ToList();
+             var partitioner = Partitioner.Create(order, EnumerablePartitionerOptions.NoBuffering);
++            var budget = CreateBudget();
+             Parallel.ForEach(partitioner, options, index =>
+             {
+                 if (token.IsCancellationRequested)
+@@ -296,21 +297,32 @@ public sealed class BatchProcessor
+                     return;
+                 }
+ 
+-                ProcessOne(index, sizes[index], usedPaths);
++                // A big song waits here until the songs running leave room for it (small ones run side by side).
++                long weight = SongMemoryBudget.WeightOf(files[index]);
++                budget.Enter(weight, token);
++                try
++                {
++                    ProcessOne(index, sizes[index], usedPaths);
++                }
++                finally
++                {
++                    budget.Leave(weight);
++                }
+             });
+         }
+ 
+-        /// <summary>
+-        /// Songs worked on at the same time: every core but one (kept for the window and Windows) on PCs with more than
+-        /// two cores, and never more than half of the PC's memory allows.
+-        /// </summary>
++        /// <summary>Songs worked on at the same time: every core but one (kept for the window and Windows) on PCs with more than two cores.</summary>
+         private static int SongsAtOnce()
+         {
+             int cores = Environment.ProcessorCount;
+-            int byCores = cores > 2 ? cores - 1 : cores;
+-            long memoryForSongs = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 2;
+-            int byMemory = (int)Math.Max(1, memoryForSongs / MemoryPerSongBytes);
+-            return Math.Max(1, Math.Min(byCores, byMemory));
++            return cores > 2 ? cores - 1 : cores;
++        }
++
++        /// <summary>The memory the songs running together may need: a fixed size, never more than half of the PC's memory.</summary>
++        private static SongMemoryBudget CreateBudget()
++        {
++            long halfOfMemory = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 2;
++            return new SongMemoryBudget(Math.Min(MemoryForSongsBytes, halfOfMemory));
+         }
+ 
+         private void ProcessOne(int index, long size, ISet<string> usedPaths)
+diff --git a/src/GuitarProWizard.Core/Batch/SongMemoryBudget.cs b/src/GuitarProWizard.Core/Batch/SongMemoryBudget.cs
+new file mode 100644
+index 00000000..b4b99b43
+--- /dev/null
++++ b/src/GuitarProWizard.Core/Batch/SongMemoryBudget.cs
+@@ -0,0 +1,94 @@
++using System.IO.Compression;
++using GuitarProWizard.Core.Loading;
++
++namespace GuitarProWizard.Core.Batch;
++
++/// <summary>
++/// Lets songs run at the same time only while their estimated memory fits a budget. A big song (a Guitar Pro file whose XML
++/// unpacks to tens of MB) needs about a GB while it loads and is written, so the biggest songs run alone and the small
++/// ones run side by side. A song bigger than the whole budget still runs, but only when nothing else is running.
++/// </summary>
++public sealed class SongMemoryBudget(long budgetBytes)
++{
++    /// <summary>Memory every song needs whatever its size (settings, the parts built from it, the output).</summary>
++    private const long BaseBytes = 8L * 1024 * 1024;
++    /// <summary>
++    /// Measured peak working set of one song alone (reading it, writing it and reading the output again to check it) for each
++    /// byte of XML: 937 MB for a Guitar Pro file with 20 MB of XML, 470 MB for the 8.5 MB of XML a 172 KB .gp5 is written as.
++    /// </summary>
++    private const long BytesPerUnpackedByte = 40;
++    /// <summary>The XML of the Guitar Pro 7 output of an old binary song (.gp3, .gp4, .gp5): measured 49 times the size of the file.</summary>
++    private const long XmlBytesPerBinaryFileByte = 50;
++    /// <summary>How often a waiting song looks at the stop request.</summary>
++    private static readonly TimeSpan WaitSlice = TimeSpan.FromMilliseconds(250);
++    private const int GpxHeaderBytes = 8;
++
++    private readonly object gate = new();
++    private long inFlight;
++
++    /// <summary>The estimated peak memory of one song: from the unpacked size in the zip's file list, or the file size.</summary>
++    public static long WeightOf(string path)
++    {
++        try
++        {
++            return BaseBytes + BytesPerUnpackedByte * UnpackedBytesOfFile(path);
++        }
++        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
++        {
++            // The song fails later with its own reason; here it only needs a weight.
++            return BaseBytes;
++        }
++    }
++
++    /// <summary>Reads only the file list of a zip (or the header of a .gpx), never the whole file.</summary>
++    private static long UnpackedBytesOfFile(string path)
++    {
++        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
++        byte[] header = new byte[GpxHeaderBytes];
++        int read = stream.ReadAtLeast(header, GpxHeaderBytes, throwOnEndOfStream: false);
++        if (read < 4)
++        {
++            return stream.Length * XmlBytesPerBinaryFileByte;
++        }
++
++        if (FileSignatures.IsPackedGpx(header))
++        {
++            return read >= GpxHeaderBytes ? BitConverter.ToInt32(header, 4) : 0;
++        }
++
++        if (!FileSignatures.IsZip(header))
++        {
++            return stream.Length * XmlBytesPerBinaryFileByte;
++        }
++
++        stream.Position = 0;
++        using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
++        // Only the XML is parsed into notes; recorded audio inside the file is not.
++        return archive.Entries
++            .Where(entry => entry.FullName.EndsWith(".gpif", StringComparison.OrdinalIgnoreCase) || entry.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
++            .Sum(entry => entry.Length);
++    }
++
++    /// <summary>Waits until the weight fits (or nothing else runs); stops waiting when the run is stopped.</summary>
++    public void Enter(long weight, CancellationToken token)
++    {
++        lock (gate)
++        {
++            while (inFlight > 0 && inFlight + weight > budgetBytes && !token.IsCancellationRequested)
++            {
++                Monitor.Wait(gate, WaitSlice);
++            }
++
++            inFlight += weight;
++        }
++    }
++
++    public void Leave(long weight)
++    {
++        lock (gate)
++        {
++            inFlight -= weight;
++            Monitor.PulseAll(gate);
++        }
++    }
++}
+diff --git a/tests/GuitarProWizard.Tests/Batch/SongMemoryBudgetTests.cs b/tests/GuitarProWizard.Tests/Batch/SongMemoryBudgetTests.cs
+new file mode 100644
+index 00000000..903f30fd
+--- /dev/null
++++ b/tests/GuitarProWizard.Tests/Batch/SongMemoryBudgetTests.cs
+@@ -0,0 +1,110 @@
++using System.IO.Compression;
++using GuitarProWizard.Core.Batch;
++
++namespace GuitarProWizard.Tests.Batch;
++
++public sealed class SongMemoryBudgetTests : IDisposable
++{
++    private const long Megabyte = 1024 * 1024;
++    private readonly TempFolder temp = new("song-budget");
++
++    private string folder => temp.Path;
++
++    public void Dispose() => temp.Dispose();
++
++    private string MakeZip(string name, int gpifBytes, int audioBytes)
++    {
++        string path = Path.Combine(folder, name);
++        using var archive = ZipFile.Open(path, ZipArchiveMode.Create);
++        using (var gpif = archive.CreateEntry("Content/score.gpif").Open())
++        {
++            gpif.Write(new byte[gpifBytes]);
++        }
++
++        using var audio = archive.CreateEntry("Content/Assets/audio.mp3").Open();
++        audio.Write(new byte[audioBytes]);
++        return path;
++    }
++
++    [Fact]
++    public void WeightOf_ZipSong_GrowsWithTheUnpackedXmlOnly()
++    {
++        string small = MakeZip("small.gp", 1000, 0);
++        string big = MakeZip("big.gp", (int)(10 * Megabyte), (int)(50 * Megabyte));
++
++        long smallWeight = SongMemoryBudget.WeightOf(small);
++        long bigWeight = SongMemoryBudget.WeightOf(big);
++
++        Assert.True(bigWeight > 350 * Megabyte, $"10 MB of XML weighs {bigWeight}");
++        Assert.True(bigWeight < 450 * Megabyte, "the 50 MB of audio does not count");
++        Assert.True(smallWeight < 10 * Megabyte);
++    }
++
++    [Fact]
++    public void WeightOf_OldBinarySong_CountsTheXmlItIsWrittenAs()
++    {
++        string path = Path.Combine(folder, "old.gp5");
++        File.WriteAllBytes(path, new byte[100 * 1024]);
++
++        // 100 KB of old binary song is written as about 5 MB of XML.
++        Assert.InRange(SongMemoryBudget.WeightOf(path), 150 * Megabyte, 250 * Megabyte);
++    }
++
++    [Fact]
++    public void WeightOf_MissingFile_IsTheBaseWeight()
++    {
++        long weight = SongMemoryBudget.WeightOf(Path.Combine(folder, "gone.gp"));
++
++        Assert.InRange(weight, 1, 16 * Megabyte);
++    }
++
++    private static async Task<bool> FinishesWithin(Task task, int milliseconds) =>
++        await Task.WhenAny(task, Task.Delay(milliseconds)) == task;
++
++    [Fact]
++    public async Task Enter_WaitsUntilTheSongsRunningLeave()
++    {
++        var budget = new SongMemoryBudget(100 * Megabyte);
++        budget.Enter(70 * Megabyte, CancellationToken.None);
++
++        var second = Task.Run(() => budget.Enter(70 * Megabyte, CancellationToken.None));
++
++        Assert.False(await FinishesWithin(second, 400), "the second song fits only after the first one left");
++        budget.Leave(70 * Megabyte);
++        Assert.True(await FinishesWithin(second, 5000));
++    }
++
++    [Fact]
++    public async Task Enter_SongsThatFitTogetherDoNotWait()
++    {
++        var budget = new SongMemoryBudget(100 * Megabyte);
++        budget.Enter(40 * Megabyte, CancellationToken.None);
++
++        var second = Task.Run(() => budget.Enter(40 * Megabyte, CancellationToken.None));
++
++        Assert.True(await FinishesWithin(second, 5000));
++    }
++
++    [Fact]
++    public async Task Enter_SongBiggerThanTheBudgetRunsWhenAlone()
++    {
++        var budget = new SongMemoryBudget(100 * Megabyte);
++
++        var alone = Task.Run(() => budget.Enter(900 * Megabyte, CancellationToken.None));
++
++        Assert.True(await FinishesWithin(alone, 5000));
++    }
++
++    [Fact]
++    public async Task Enter_StopsWaitingWhenTheRunIsStopped()
++    {
++        var budget = new SongMemoryBudget(100 * Megabyte);
++        budget.Enter(90 * Megabyte, CancellationToken.None);
++        using var source = new CancellationTokenSource();
++
++        var waiting = Task.Run(() => budget.Enter(90 * Megabyte, source.Token));
++        source.Cancel();
++
++        Assert.True(await FinishesWithin(waiting, 5000));
++    }
++}
+-- 
+2.56.1.windows.2
+

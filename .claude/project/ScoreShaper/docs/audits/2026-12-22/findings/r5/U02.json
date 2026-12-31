@@ -1,0 +1,117 @@
+{
+  "id": "U02",
+  "round": "r5",
+  "checked": [
+    "Step 1: one songs folder and one save folder on a shared drive: choosing them, subfolders, reading (guide Start, SourceScanner, ExactCopies, LibraryChecks)",
+    "Step 2: a preset per person: save, choose, rename, what a preset keeps (MainViewModel presets, SettingsStore, PersonalSettings)",
+    "Step 3: different tunings and tracks for each guitarist: Tracks page boxes and rule, songs with 2 to 14 guitar tracks (SongLookups, TrackRuleBuilder, TrackRule, OutputFileGroups, PitchPlanner)",
+    "Step 4: file names from artist, song, title, tuning, track and part (FileNamer, SongProcessor.PlanOutputPaths, hint and guide text)",
+    "Step 5: the same song in four versions: file types, same names, Skip, Overwrite, Add number (SongNameOf, ResolveConflicts, SameMusicClaims, PartRegister)",
+    "Step 6: runs from the command line every night, five presets one after another and at the same time (Cli Program.cs, BatchProcessor, ReportWriter, PartRegister)",
+    "Step 7: reports and catalogue in a spreadsheet (ReportWriter, ReportRows, CatalogWriter)",
+    "Step 8: a clean-up of 20,000 files with Delete results, exact copies and Undo (OutputCleaner, ExactCopies, RecycleBin, MainViewModel)"
+  ],
+  "already_known": [
+    "R1-C02-002", "R1-C02-004", "R1-C02-006", "R1-C02-008", "R1-C02-010", "R1-C02-013", "R1-C04-003", "R1-C09-010", "R1-C15-010",
+    "R1-C17-006", "R1-U01-001", "R1-U02-001", "R1-U02-002", "R1-U02-003", "R1-U02-010", "R1-U10-005", "R2-B09-011", "R2-B16-006",
+    "R2-B16-007", "R2-U02-001", "R2-U02-002", "R2-U02-006", "R2-U03-006", "R3-U02-004", "R4-E04-001"
+  ],
+  "not_checked": [
+    "Whether a spreadsheet with a decimal comma turns report and catalogue numbers such as 5.3 into dates: needs that spreadsheet program",
+    "How long Delete results takes for 20,000 files, and how it behaves on a real network drive: needs the running app",
+    "Two computers really running into one shared save folder: followed in the code only"
+  ],
+  "findings": [
+    {
+      "id": "R5-U02-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Ticking a track such as 'Guitar 1' also keeps 'Guitar 10' to 'Guitar 14' in other songs",
+      "problem": "On the Tracks page the user ticks the tracks of the first song that he wants to keep. The page says that this applies by name to every song. In fact ScoreShaper keeps every track whose name only contains the ticked name. If the first song has Guitar 1 to Guitar 4 and he ticks Guitar 1, a song with 14 guitars gives him Guitar 1 and Guitar 10, 11, 12, 13 and 14. If he ticks 'Guitar' in a song that has only one, other songs also give 'Rhythm Guitar' and 'Guitar solo'. The boxes show the right tracks for the first song, so he only finds out in the results.",
+      "proof": "src/GuitarProWizard.Core/Music/TrackRule.cs:78 (Matches) takes a track when its name contains the quoted text. src/GuitarProWizard.Core/Music/TrackRuleBuilder.cs:59-67 (ByNames) checks that the names pick exactly the ticked tracks, but only among the tracks of the first song; the caller src/GuitarProWizard.App/ViewModels/SongLookups.cs:296 gives it no others. The page promises 'it applies by name to every song' (src/GuitarProWizard.App/SettingsPage.xaml:477) and so does docs/manual/guide.md:2213; neither says 'contains'. tests/GuitarProWizard.Tests/Tracks/TrackRuleBuilderTests.cs:32 covers a name inside another name only within one song.",
+      "how_to_see": "Songs folder with a first song that has the tracks Guitar 1, Guitar 2 and Bass, and a second one with Guitar 1 to Guitar 14. Tracks page: tick only Guitar 1, then Preview with one file per track. The second song lists parts for Guitar 1 and Guitar 10 to 14.",
+      "root_cause": "The boxes write their choice in the language of the typed rule, where a quoted name means 'contains', so an exact choice cannot be written down.",
+      "fix": "Give TrackRule a form for a whole name, for example =\"Guitar 1\" (compared without spaces at the ends and without looking at capitals), and let TrackRuleBuilder write that form. The typed \"Lead\" keeps meaning 'contains', so saved presets work as before. In the row text and docs/manual/guide.md say: \"Lead\" = the name contains Lead, =\"Lead\" = exactly this name. Tests in TrackRuleBuilderTests: the rule from ticking Guitar 1 picks only Guitar 1 in a song with Guitar 1 to 14; a typed \"Lead\" still picks Lead Guitar.",
+      "open_task": null,
+      "question": {
+        "text": "What should a ticked track name mean in the other songs?",
+        "options": ["Exactly this name", "Every name that contains it, and the page says so"],
+        "chosen": "Exactly this name",
+        "why": "A tick on one track means that track; people who want more can type the shorter text.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R5-U02-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A file name that is too long loses its end first, so the track and the part number disappear and the files differ only by (2), (3)",
+      "problem": "The user names the files by artist, song, tuning, track and part. In a folder that is a little deep the full name does not fit, and ScoreShaper cuts it at the end. The end holds the track and the part number, the only things that tell the files of one song apart. All parts of all guitars then get the same name, followed by (2), (3) and so on. The results say 'File name shortened to fit', but nobody can tell which guitar or which part a file is without opening it.",
+      "proof": "src/GuitarProWizard.Core/Export/FileNamer.cs:133 (FitFileName) cuts the finished name from the right; it no longer knows which piece is the part number. The caller src/GuitarProWizard.Core/Batch/SongProcessor.cs:857 keeps only the practice speed whole. src/GuitarProWizard.Core/Export/FileNamer.cs:252 (TemplateWithTrack) even puts the track name at the very end when the pattern has none. Artist, title, album and song are cut to 60 letters each (src/GuitarProWizard.Core/Batch/SongProcessor.cs:840 and src/GuitarProWizard.Core/Batch/SongProcessor.cs:895), the list of tunings and the section not at all (src/GuitarProWizard.Core/Batch/SongProcessor.cs:898). Equal names then get numbers at src/GuitarProWizard.Core/Export/FileNamer.cs:279. Worked out by hand: with a song folder of 139 letters there is room for 106; an artist, a song name of 55 letters and four tunings fill that, and ' - Guitar 1 - 01' and ' - Guitar 2 - 01' both fall off. tests/GuitarProWizard.Tests/Export/FileNamerTests.cs:57 checks only the length. R1-C02-006 is about what happens with equal names on a second run and R1-U10-005 about folders with no room at all; neither keeps the names apart here.",
+      "how_to_see": "File name {artist} - {song} - {tuning} - {track} - {part:00}, one file per track, Folder per track off, a save folder with artist and album folders, a song with a long name and several tunings. Preview: the parts have the same name with (2), (3) and the note 'File name shortened to fit'.",
+      "root_cause": "The name is shortened as one text after the pattern is filled, instead of shortening the long values in it.",
+      "fix": "When the filled name is too long, shorten the long text values first (tunings, section, album, artist, title, song, the longest one first) and fill the pattern again; {part}, {parts}, {start}, {end} and {track} are kept whole, and only if that is still too long is the end cut as today. Put this in FileNamer beside Render and FitFileName and call it from PlanOutputPaths. Tests in FileNamerTests: two parts and two tracks with a long song name and little room give different names that hold the track and the number, all within MaxPathLength.",
+      "open_task": null
+    },
+    {
+      "id": "R5-U02-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With one file per track, {tuning} in the file name lists the tunings of all tracks of the song, not the tuning of the track in the file",
+      "problem": "A band saves one file per guitar and puts {tuning} in the file name, so that each guitarist sees how to tune. The file of a guitar in Drop D is named 'Standard, Drop D', because the bass and the other guitars are counted too. Every file of the song gets the same list, so the name does not help and can lead to the wrong tuning.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:898 (AddSongValues) joins facts.TuningNames, which src/GuitarProWizard.Core/Library/SongFacts.cs:66 collects from all stringed tracks of the original song. PlanOutputPaths knows the tracks of the file (job.Group, used at src/GuitarProWizard.Core/Batch/SongProcessor.cs:846 and src/GuitarProWizard.Core/Batch/SongProcessor.cs:850), but does not use them for the tuning. The hint at src/GuitarProWizard.App/SettingsPage.xaml:806 shows only '{tuning}'. R1-U02-002 is about the old tuning after a retune; its fix stores the new list of the whole song, so this stays.",
+      "how_to_see": "A song with a guitar in Standard, a guitar in Drop D and a bass. One file per track, file name {song} - {track} - {tuning}, Preview: both guitars show the same list of tunings.",
+      "root_cause": "The tuning is taken as a fact of the song, although it belongs to the track.",
+      "fix": "Do it together with R1-U02-002: in PlanOutputPaths take the distinct tuning names of the stringed tracks in job.Group.TrackIndexes, after the retune (SongFacts.StringedTracks and TuningName on the changed song), instead of the list of the song. Tests: one file per track with two tunings gives each file its own tuning; all tracks together still gives the list; a drum file has none.",
+      "open_task": null
+    },
+    {
+      "id": "R5-U02-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Riff library: when a riff's Guitar Pro file was already there and only its MIDI file or PDF is new, the riff never gets into the list of saved riffs",
+      "problem": "A user has a folder of riffs as Guitar Pro files. Later he turns on 'Also across songs' and also asks for MIDI files or PDF sheets. The run makes the new files beside the old ones and says Done. But the list that should remember the saved riffs gets a line that points to a file that does not exist, and the next run throws that line away. Songs that come in later through the watch folder then save the same riffs again.",
+      "proof": "src/GuitarProWizard.Core/Batch/PartRegister.cs:96 (Save) takes part.Outputs[0] as the file of the riff. For a file that was left alone that entry is not a path but the text 'name.gp (exists, skipped)' (src/GuitarProWizard.Core/Batch/PartWriter.cs:143 and src/GuitarProWizard.Core/Batch/PartWriter.cs:282); the part still counts as Success because another file was written (src/GuitarProWizard.Core/Batch/PartWriter.cs:102). src/GuitarProWizard.Core/Batch/PartRegister.cs:56 (Load) drops lines whose file is not there. tests/GuitarProWizard.Tests/Duplicates/AcrossSongsTests.cs:108 makes exactly this case, but checks only the sentence shown in the results, not the list. R2-U02-002 is about a run that was cut off; the line it asks for would be written with the same wrong file.",
+      "how_to_see": "Run a riff preset with Save as Guitar Pro and 'Also across songs' off. Turn it on, choose Guitar Pro + MIDI and run again into the same folder. Open _reports/part-index.tsv: the last column holds '... (exists, skipped)' instead of a file.",
+      "root_cause": "One list holds both real paths and sentences for the screen, and this reader does not tell them apart.",
+      "fix": "In PartRegister.Save take the first output that is a real file (PartWriter.IsSkippedOutputText is false), as LibraryChecks already does for the sentence in the results. Later runs then find it. Do it together with R2-U02-002. Extend the test AcrossSongsTests.OneBarRiffs_KeptPartWithASkippedFirstFile_NamesAFileThatWasWritten: after the second run, a third run with only a new song that has the same riff must leave the riff out.",
+      "open_task": null
+    },
+    {
+      "id": "R5-U02-005",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When two computers run into the same save folder at the same time, the riffs saved by one of them are missing from the list of saved riffs",
+      "problem": "A band keeps one save folder on a shared drive. Two members run ScoreShaper at the same time with 'Also across songs' on. Each run reads the list of saved riffs at its start and writes the whole list at its end. The run that ends last overwrites what the other one has just added. Those riffs are then unknown, and later runs can save them again, although the guide says that later runs remember the riffs already saved.",
+      "proof": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs:140 loads the list once before the songs, src/GuitarProWizard.Core/Batch/BatchProcessor.cs:153 saves it after them. src/GuitarProWizard.Core/Batch/PartRegister.cs:91 starts from the entries read at the start, and src/GuitarProWizard.Core/Batch/PartRegister.cs:105 replaces the file without reading it again. Nothing in the save folder marks a run in progress. The promise is at docs/manual/guide.md:148. The fix of R1-C09-010 (one window per Windows user) does not reach a second computer, and the fix of R2-U02-002 still writes the whole list at the end.",
+      "how_to_see": "Two computers, one save folder, a different songs folder on each. Start a long riff run on the first, start and finish a short one on the second meanwhile. When the first has ended, _reports/part-index.tsv no longer holds the riffs of the second.",
+      "root_cause": "The list is treated as if only one run at a time could change it.",
+      "fix": "In PartRegister.Save open the list for this run alone (no sharing; wait and try again for a few seconds when it is in use), read it again, add the entries of this run and write it. Do it with R2-U02-002 and R1-C02-008, which change the same method. Test: load two registers from one folder, save part A through the first and part B through the second; the list then holds both.",
+      "open_task": null
+    },
+    {
+      "id": "R5-U02-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "{title} in the file name is left empty for a song without a title, so its files carry no song name at all",
+      "problem": "Many MIDI files and old tabs have no title inside. With a file name such as {artist} - {title} - {part:00} their files are called only '01', '02' and so on, or just the artist and a number. When the songs share one folder, the parts of several songs stand there as '01', '01 (2)', '01 (3)'. Nothing before the run says that songs have no title.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:840 fills the title from the song and uses nothing else when it is empty. src/GuitarProWizard.Core/Export/FileNamer.cs:86-88 (Render) then takes the separators away, so the gap is not visible either. The example under the box always shows a title, because it uses the song's file name for it (src/GuitarProWizard.Core/Export/FileNamer.cs:232). The title of a MIDI file is found only when its first track has a name and no notes (src/GuitarProWizard.Core/Midi/MidiFileReader.cs:344). R2-U03-003 is the same gap on the printed page, in another class.",
+      "how_to_see": "A MIDI file without a title in the songs folder, Folder per song off, file name {title} - {part:00}, Preview: the new files are 01, 02 and so on.",
+      "root_cause": "An empty title is treated like an optional detail, although the user chose it as the name of the song.",
+      "fix": "In PlanOutputPaths use the song's file name (songName) when the title is empty or only spaces. Say in the hint: '{title} song title (the file name when the song has none)'. Test in the batch tests: a song without a title and the pattern {title} - {part:00} gives files with the song's file name; a song with a title is unchanged.",
+      "open_task": null
+    }
+  ]
+}

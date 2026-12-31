@@ -1,0 +1,317 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C07-C04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1510373393332,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB6-C06-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:43:05Z",
+      "updated_at": "2026-12-23T19:43:05Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R12-VN18-001: Stems that were turned over in a Guitar Pro 6 song point the other way again after a save, and Stem auto says that there is nothing to take o…",
+    "objective": "R12-VN18-001: Put the sign back into the finished file, in the step of GuitarProWriter.ToBytes on the text of score.gpif that R6-G05-003 (SS-QB6-C06-B01) builds: for every beat of the score with InvertBeamDirection, add XProperty 1124204545 with Int 1 to the XProperties of the Beat element with the same id (alphaTab writes Beat.Id there). Only read the score, because backups are written on another thread. No new menu line for turning stems is made. In StemTool let Stem auto also take InvertBeamDirection off and count it as something to take off, and in CleanUpCommand name it in NeedsCleaning and Reset. Tests: a score with one turned beat has it after saving and opening again, and the other beats do not; Stem auto and Clean up take it off, and Undo brings it back; the line 'stem: flipped' of Stage3WriterProbeTests tests alphaTab's own writer and stays as it is. Build it after R6-G05-003.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-VN18-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/StemTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Stage3Mark.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/CleanUpCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3WriterProbeTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-VN18-001 (low, functional): In Guitar Pro 6 a writer can turn the stems and the beam of a group of notes over, for example so that they do not run into a second voice. ScoreShaper shows such a song right when it opens it. In the Guitar Pro file it saves, and in every part of a run, the mark is missing: opened again, the stems of these notes point the other way. No sentence says so, although the guide says that a save which would lose a mark is refused. While the song is open, Stem auto and Clean up do not see the mark either: Stem auto answers 'The selected notes have no stem.' and the stems stay turned. It is rare: 3 of the 1,162 real songs have it, all .gpx files, with 26 beats in the files (a .gpx file uses the same beat in several bars). Fix: Put the sign back into the finished file, in the step of GuitarProWriter.ToBytes on the text of score.gpif that R6-G05-003 (SS-QB6-C06-B01) builds: for every beat of the score with InvertBeamDirection, add XProperty 1124204545 with Int 1 to the XProperties of the Beat element with the same id (alphaTab writes Beat.Id there). Only read the score, because backups are written on another thread. No new menu line for turning stems is made. In StemTool let Stem auto also take InvertBeamDirection off and count it as something to take off, and in CleanUpCommand name it in NeedsCleaning and Reset. Tests: a score with one turned beat has it after saving and opening again, and the other beats do not; Stem auto and Clean up take it off, and Undo brings it back; the line 'stem: flipped' of Stage3WriterProbeTests tests alphaTab's own writer and stays as it is. Build it after R6-G05-003."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-VN18-001: Put the sign back into the finished file, in the step of GuitarProWriter.ToBytes on the text of score.gpif that R6-G05-003 (SS-QB6-C06-B01) builds: for every beat of the score with InvertBeamDirection, add XProperty 1124204545 with Int 1 to the XProperties of the Beat element with the same id (alphaTab writes Beat.Id there). Only read the score, because backups are written on another thread. No new menu line for turning stems is made. In StemTool let Stem auto also take InvertBeamDirection off and count it as something to take off, and in CleanUpCommand name it in NeedsCleaning and Reset. Tests: a score with one turned beat has it after saving and opening again, and the other beats do not; Stem auto and Clean up take it off, and Undo brings it back; the line 'stem: flipped' of Stage3WriterProbeTests tests alphaTab's own writer and stays as it is. Build it after R6-G05-003."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB6-C06-B01: this fix stands on it.",
+      "Root cause R12-VN18-001: alphaTab reads this sign but does not write it, and the app knows only the stem direction that its own menu sets.",
+      "Proof R12-VN18-001: Counted in the files with a script of my own: the sign 1124204545 with the value 1 stands on 23 beats of 'Cynic - Veil Of Maya.gpx', 1 of 'In Flames - Cloud Connected (ver 8 by kenny12345).gpx' and 2 of 'Obscura - Ethereal Skies.gpx'; none of these beats has a stem direction beside it, so nothing else keeps the look. alphaTab 1.8.4: GpifParser._parseBeatXProperties (AlphaTab.Importer/GpifParser.cs:2096) reads it into Beat.InvertBeamDirection, ScoreBarRenderer._invertBeamDirection turns the group over when it draws, and GpifWriter._writeBeatXProperties (AlphaTab.Exporter/GpifWriter.cs:639) writes only the brush length and the beam breaks, never this sign. The app: src/GuitarProWizard.Core/Editing/StemTool.cs:10 says in its comment that a flipped stem is lost and therefore has no menu line, but the case of a song that brings one along is not looked at. The Stem mark reads only PreferredBeamDirection (src/GuitarProWizard.Core/Editing/StemTool.cs:20), so the save check finds no difference, and Stage3MarkCommand gives the sentence 'have no stem' (src/GuitarProWizard.Core/Editing/Stage3Mark.cs:50, NothingChangesSentence). src/GuitarProWizard.Core/Editing/CleanUpCommand.cs:45 (NeedsCleaning) and :50 (Reset) do not name the sign. A test pins the loss: tests/GuitarProWizard.Tests/Editing/Stage3/Stage3WriterProbeTests.cs:493. The promise: docs/manual/guide.md:481. R11-M13-002 and R11-M13-003 are about how notes are grouped under beams, not about the side the stems are on.",
+      "Other findings named here: R6-G05-003 = task SS-QB6-C06-B01 (A drum name with & or < typed in the Kit map makes a Guitar Pro file that Guitar Pro cannot read, or that cannot be saved); R11-M13-002 = task SS-QB11-C06-B05 (After a new time signature or Join bars, the beams stay grouped as in the old time signature: 6/8 is beamed in pairs, and after a save the second half of a joined bar has only single flags); R11-M13-003 = task SS-QB11-C01-C06 (Parts cut from the middle of a song lose its special beam groups, so 7/8 written as 2+2+3 is beamed 4+3 in the part and on its sheet).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R12-VN18-001: (R14-Q25-003; goes before the plan where the two differ) MoveToVoiceCommand takes InvertBeamDirection off the moved beats too, in the same place where SS-QB13-C07-B01 (R13-P02-002) sets their direction to null, and Undo brings it back. CopyVoiceCommand does the same for the copied beats and, for Swap, for the beats of both voices. Test: a beat with InvertBeamDirection that is moved to voice 2 has the mark no longer, the beats that stay keep theirs, and Undo gives the old bytes; the same with Copy voice and with Swap."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R12-VN18-001 no longer happens. How to see it: Open 'Cynic - Veil Of Maya.gpx', save it as a Guitar Pro file under a new name and open that file: the groups that had their stems on the unusual side have them on the other side. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3WriterProbeTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

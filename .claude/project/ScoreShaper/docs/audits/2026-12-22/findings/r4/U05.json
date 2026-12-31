@@ -1,0 +1,97 @@
+{
+  "id": "U05",
+  "round": "r4",
+  "checked": [
+    "Guide chapters the church and wedding drummer reads: double staff, lyrics, pickup bar, Bar menu, Jump, Apply swing, Transpose, Play, Loop, Metronome, Count-in, Kit map, Add audio file",
+    "Hymn on two staves with four voices: SetStavesCommand (split, merge, undo), DuplicateTrackCommand.CopyMusic, TrackSplitting.KeepNotes, SplitVoicesIntoTracks, MergeTracksAsVoices, VoiceCommands, VoiceFlow",
+    "Four verses: LyricsTool, LyricsText, SetLyricsCommand, and which staff alphaTab draws lyrics and marks under",
+    "Key change for the singer: TransposeTool, RemapCommands, PitchCommands, KeySignatureCommand",
+    "D.S. al Coda: JumpTool, JumpCheck, alphaTab MidiPlaybackController, StraightThrough, MidiWriter.Draft, Play from a bar in EditorTransport and EditorPlayback",
+    "Pick-up bars: PickupTool, BarLayout.Relink, TimeSignatureCommand, RollTimeMap, loop and counter, ClickTrack, count-in",
+    "Swing: SwingCommand, SwingTool, InsertBarsCommand, triplet feel of an opened Guitar Pro file",
+    "Brushes and percussion: DrumKit, KitMap, KitMapWindowState, DrumKitFixer, DrumHitCommands, reading a drum track from MIDI, a new and a duplicated drum track",
+    "Click for the drummer: ClickTrack (metronome, count-in, beat dot), EditorTransport.Begin, RememberStart and CountInAt, EditorPlayback.PlayedBarOf",
+    "20 songs one after the other: EditorViewModel.OpenPath, ReadAndShow, ShowRead, Show and CloseWithoutAsking, what stays from song to song (speed, loop, count-in, repeats, view, audio file), RecentSongs, EditorFilesViewModel, backups"
+  ],
+  "already_known": [
+    "R2-B14-002",
+    "R2-B03-003",
+    "R1-C06-018",
+    "R2-B14-006",
+    "R4-E08-002",
+    "R3-U07-002",
+    "R1-C06-014",
+    "R3-D04-002",
+    "R1-C09-006",
+    "R1-C09-003",
+    "R2-B10-006",
+    "R2-U05-001",
+    "R1-C06-016",
+    "R1-C06-003",
+    "R1-C09-005",
+    "R1-VC13-001",
+    "R1-C12-016",
+    "R1-C12-017",
+    "R3-D08-002",
+    "R1-U05-006"
+  ],
+  "not_checked": [
+    "How the metronome and the brush kit really sound on the two sound outputs: no sound run is allowed",
+    "How four verses under a hymn look on screen and in print: needs the running app",
+    "How fast 20 songs open one after the other and what stays in memory: needs the running app"
+  ],
+  "findings": [
+    {
+      "id": "R4-U05-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a song that begins with a pickup of an eighth note, the count-in and the first metronome clicks are half a beat off",
+      "problem": "Many hymns and songs begin with one eighth note, or three, before the first full bar. A pickup is the end of a bar, but the metronome counts it like the beginning of one. With one eighth note the four clicks of the count-in, and the click on the note itself, fall between the beats of the song: the last click comes only half a beat before beat 1. With three eighth notes both metronome clicks in the pickup are beside the beat. The beat dot lights at the same wrong moments. A drummer who comes in with this click comes in wrong. In every pickup, also one of whole beats, the high 'one' click falls on the upbeat, and beat 1 of the next bar is a second 'one'.",
+      "proof": "src/GuitarProWizard.Core/Playback/ClickTrack.cs:172 (BarClicks) puts click number n at the start of the bar plus n beats and gives n = 0 the high key and the first-beat loudness; src/GuitarProWizard.Core/Playback/ClickTrack.cs:169 (BeatCount) only lowers the number of clicks for a short bar. src/GuitarProWizard.Core/Playback/ClickTrack.cs:125 (BeatAt, the dot) counts in the same way. src/GuitarProWizard.Core/Playback/ClickTrack.cs:61 (CountInBefore) carries full bars back from the start of the pickup (:77), so its clicks have the same shift. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:257 (PlayedBarOf) makes the PlayedBar and never looks at MasterBar.IsAnacrusis, so the click code cannot know that the bar is a pickup. Callers: src/GuitarProWizard.Core/Editing/EditorTransport.cs:408 (SoundNow) and :411 (CountInAt), also for Export as audio. Worked through for 4/4 with a beat of 500 ms: a pickup of one eighth lasts from 0 to 250 ms, so the real beats are at -1750, -1250, -750, -250 and 250 ms; the clicks come at -2000, -1500, -1000, -500, 0 and 250 ms. A pickup of three eighths (0 to 750 ms) has real beats at 250 and 750 ms; the clicks come at 0, 500 and 750 ms. Pickup bar offers these lengths on purpose (steps of 1/16, planning answer E3-0139). Planning answer E4-0082 settles only how long the count-in is (one full bar); docs/manual/guide.md:1227 promises that it clicks 'on the song's own beats'. The tests use only pickups of whole beats (tests/GuitarProWizard.Tests/Playback/SoundTimelineTests.cs:339, tests/GuitarProWizard.Tests/Playback/PlaybackEngineTests.cs:608). R4-E08-002 is the same mistake in the swing, groove and quantize tools; its fix does not touch the click.",
+      "how_to_see": "New song, 4/4, Pickup in 1/16 = 2. Write one eighth note in the pickup and four quarter notes in bar 2. Switch on Metronome and Count-in and press Play at the start: the click at the pickup note and the click on beat 1 of bar 2 are only half a beat apart, and the four count-in clicks do not fit the quarter notes. Pickup in 1/16 = 6 shows two clicks beside the beat in the pickup.",
+      "root_cause": "The click code takes the start of every played bar as its beat 1, but a pickup bar has its beats counted from its end.",
+      "fix": "Give PlayedBar the time by which its first beat lies before its start (0 for normal bars). In EditorPlayback.PlayedBarOf set it for a bar with IsAnacrusis: the full length of the signature minus the real length of the bar. BarClicks and BeatAt count the beats from that earlier point, leave out those before the bar, and give the high click only to the real beat 1. In CountInBefore carry the bars back from that same point and keep the length of one full bar, as the owner decided. Tests: 4/4 with a pickup of one eighth has no click in the pickup and count-in clicks at 250, 750, 1250 and 1750 ms of 2000 ms, the first one high; a pickup of three eighths has one click, on its second note; a pickup of one quarter gets a normal click, not a high one; full bars stay as they are. The two tests that name a pickup change with it.",
+      "open_task": null,
+      "question": {
+        "text": "Where should the high 'one' click of the count-in be when a song begins with a pickup of one whole beat?",
+        "options": [
+          "On the real beat 1, so the count is 4 1 2 3 and the pickup note is beat 4",
+          "On the first click as today, so the count is 1 2 3 4 and then the pickup note"
+        ],
+        "chosen": "On the real beat 1, so the count is 4 1 2 3 and the pickup note is beat 4",
+        "why": "The count-in already works like this when playing starts in the middle of a bar, and the guide says it follows the song's own beats. The length of one full bar stays.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R4-U05-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With Play repeats off, bars behind a D.C. al Fine or D.S. al Fine are not played at all",
+      "problem": "Play repeats off should play the song straight through, each bar once. When a song has more bars after a bar with D.C. al Fine or D.S. al Fine, for example a part you are still working on or a tag for the end, those bars stay silent and the song ends at the jump. Play from one of these bars says 'This place cannot be played.' although the switch is off. The guide and the tooltip both promise every bar once, with no jumps.",
+      "proof": "src/GuitarProWizard.Core/Export/ScoreWriters.cs:137 (MidiWriter.Draft) always makes the MIDI with alphaTab's repeats and jumps and then calls src/GuitarProWizard.Core/Export/StraightThrough.cs:17 (Apply), which only takes the second and later passes of a bar out (:23 to :33). A bar without any pass cannot come back. alphaTab's MidiPlaybackController ends the song at the Fine after such a jump (MidiPlaybackController.cs:188-193), so the bars behind the jump have no pass. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:402 (StartTicks) then finds no start for a cursor there, and src/GuitarProWizard.Core/Editing/EditorTransport.cs:174 (Begin) gives the sentence. An ending with a number that the repeat never reaches is left out for the same reason. src/GuitarProWizard.Core/Validation/JumpCheck.cs:95 (Check) does not object to bars behind the jump. The straight-through tests use a plain repeat only (tests/GuitarProWizard.Tests/Playback/SoundTimelineTests.cs:419). Promise: docs/manual/guide.md:1213 and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2138.",
+      "how_to_see": "A song of 12 bars with notes: Fine on bar 4, D.C. al Fine on bar 8. Switch Play repeats off and play from the start: the sound ends after bar 8. Put the cursor in bar 9 and press Space: 'This place cannot be played.'",
+      "root_cause": "Straight through is made by cutting the written playing order, so it can only hold bars that the repeats and jumps reach.",
+      "fix": "In MidiWriter.Draft, when repeats are off, make the MIDI from a copy of the song whose bars have no repeat signs, endings and jumps, and point the played bars back to the bars of the real song by their number. StraightThrough.Apply is then not needed. The open song must not be changed, because the work runs beside the window. Tests: the song above plays bars 1 to 12 once each and Begin works from bar 9; a third ending of a repeat that plays twice is heard once; the existing repeat test stays green.",
+      "open_task": null
+    },
+    {
+      "id": "R4-U05-003",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A MIDI song with a brush or jazz drum kit is played and saved with the standard kit, and nothing says so",
+      "problem": "Backing files for weddings often use the brush kit or the jazz kit: the drum channel of the MIDI file chooses it with an instrument number, as every other channel does. ScoreShaper reads that number and throws it away for drums. The song then plays with the normal rock kit, and every MIDI part made from it has the normal kit too. No message says it. Duplicate track does the same with a drum track of an older Guitar Pro file that has another kit: the copy sounds different from the original.",
+      "proof": "src/GuitarProWizard.Core/Midi/MidiFileReader.cs:280 (KeyFor) finds the program of the drum channel and src/GuitarProWizard.Core/Midi/MidiFileReader.cs:261 (AddParts) keeps it in MidiPart.Program. src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:73 (AppendTrack) writes only '\\instrument percussion' for drums, and alphaTab sets the program of such a track to 0 (AlphaTexImporter.cs:853). src/GuitarProWizard.Core/Midi/MidiImporter.cs:14 (ToScore) does not put it back and adds no warning. alphaTab's MIDI writer sends the program of every track, drums too (MidiFileGenerator.cs:462), and the sound engine picks the drum kit by it (MeltySynth Channel.cs:72, bank 128), so a kept number would be heard and saved. Duplicate track: src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs:30 hands the program over, src/GuitarProWizard.Core/Editing/TrackCommands.cs:111 (TrackLayout.NewTrack) sets it to 0 for drums, and CopyTrackSettings does not set it again. Planning answer E4-0067 says that a kit cannot be chosen in the app; it does not say that the kit of an opened file is taken away. R1-C01-005 is about instrument changes later in a track, bends and the key; its fix does not reach the first number of the drum channel.",
+      "how_to_see": "Open a MIDI file whose channel 10 begins with program 40 (brush kit, counted from 0) and play it: normal sticks. Save it as MIDI and look at channel 10: program 0.",
+      "root_cause": "The program number of a drum track is treated as without meaning, although it names the drum kit.",
+      "fix": "In MidiImporter.ToScore set PlaybackInfo.Program of each drum track to the Program of its MidiPart (the tracks are in the order of the parts). In DuplicateTrackCommand.CopyTrackSettings copy the program of a drum track. No choice of kits is added. Tests: a MIDI file with program 40 on channel 10 gives a drum track with program 40, and the MIDI saved from it has program 40 on channel 10; a file without a program gives 0; a duplicated drum track keeps the program of its source.",
+      "open_task": null
+    }
+  ]
+}

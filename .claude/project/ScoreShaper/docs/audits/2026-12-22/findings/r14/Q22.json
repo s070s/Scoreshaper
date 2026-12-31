@@ -1,0 +1,95 @@
+{
+  "id": "Q22",
+  "round": "r14",
+  "checked": [
+    "All 302 low findings of rounds 8 to 12 from fixes.mjs Q22: the mistake of each named without its place, then its brothers searched in src and in docs/manual/guide.md",
+    "Time a grace note takes from the beat before it: every use of PlaybackDuration in Core/Editing and the sheet cleaner",
+    "Sounding start or written start used to choose a bar: piano roll tools and keys",
+    "a or an before a changeable word or number in Core sentences",
+    "Controls that jump back without a word: track strip and the eye in the piano roll's track list (the eye's tooltip explains it, so it is no finding)",
+    "Whole-bar rest counted as four beats: VoiceFlow, Displace, Half or double time, Retrograde, Split bar (rests that do not fit are cut to the right length there)",
+    "New notes made without the loudness of their source: chord builder, remap, drum hits, played keys, ties, pattern insert (Flam and Grace notes are R14-Q19-001)",
+    "Tools that remember settings of the last time, tool previews on drum tracks, late answers of background work, order of undo steps, null entries in stored JSON lists, name templates, release scripts"
+  ],
+  "already_known": [
+    "R1-C06-004", "R5-F06-003", "R8-VU05-001", "R3-D01-001", "R11-M13-001", "R3-D01-008", "R9-VK03-001", "R4-E02-001", "R11-M13-002", "R11-M13-003",
+    "R5-F05-001", "R5-F05-004", "R5-F14-008", "R1-C15-006", "R12-N10-003", "R9-VK20-001", "R9-K09-002", "R13-P13-003", "R2-B15-001", "R5-U07-002",
+    "R4-E15-004", "R11-M04-001", "R11-M03-001", "R10-L04-003", "R5-U05-004", "R4-E07-001", "R11-M19-002", "R14-Q19-001", "R1-C16-010"
+  ],
+  "not_checked": [
+    "Bar numbers counted from the start of a part in every warning (brothers of R12-N07-001)",
+    "Trill value together with every other mark that changes the pitch (brothers of R12-N09-004)",
+    "Numbered copy names of parts, tracks and patterns (brothers of R10-L04-004)",
+    "Order of backup copies by the PC clock outside the place of R9-U10-002",
+    "Mouse wheel and clicks in the lanes against the grid (brothers of R9-K05-010)",
+    "Texts cut in the middle of a special character such as an emoji",
+    "Nothing was tried in the running app; how the findings look and sound was worked out from the code"
+  ],
+  "findings": [
+    {
+      "id": "R14-Q22-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Printed sheets: a bar is not tidied when the next bar begins with a grace note, so its strings of tiny rests stay",
+      "problem": "The sheet setting that tidies rests and closes small gaps leaves out a whole bar when the bar after it begins with a small grace note before the beat. The bar is full and has no grace note itself, but it stays full of tiny rests while the bars around it are tidy. The same happens to a bar with a group of seven, nine, eleven or thirteen notes, because the parts of a tick are cut off when the lengths are added up.",
+      "proof": "src/GuitarProWizard.Core/Sheets/SheetCleaner.cs:69-82 (CanRewrite): a bar is rewritten only when it has no grace note itself and VoiceTicks(voice) == MeterGrid.BarTicks(master). src/GuitarProWizard.Core/Sheets/SheetCleaner.cs:85 (VoiceTicks) adds up (int)beat.PlaybackDuration, the played length. The comment says that a grace note borrows time from the beat before it, but hasGraceNotes looks only at the same bar. alphaTab AlphaTab.Model/Voice.cs:201-208 (Finish) runs 'beat3.PreviousBeat.PlaybackDuration -= num5' for grace notes before the beat, and the branch 'beat3.PreviousBeat.Voice != this' shows that the beat before may be the last beat of the bar before. A 4/4 bar followed by a bar with one such grace note: 3840 - 120 = 3720, not 3840, so CanRewrite is false. A group of seven eighths in the time of four: each is 274.28 ticks, cut to 274 (AlphaTab.Midi/MidiUtils.cs:67, ApplyTuplet), 1918 instead of 1920. Callers: src/GuitarProWizard.Core/Sheets/SheetWriter.cs:58 (Draw) and :112 (DrawWithFallback), on a score that is freshly read and finished. The setting is on by default: src/GuitarProWizard.Core/Settings/WizardSettings.cs:333 (TidyRests). Brothers of R9-K01-004, R10-L14-002 and R2-B03-011; R4-E09-005 names CanRewrite only for grace notes in the same bar.",
+      "how_to_see": "Take a song with a bar of short notes and many small rests, and put a grace note before the first note of the next bar. Make its PDF sheet: the bar before the grace note keeps its small rests, and without the grace note it is tidied.",
+      "root_cause": "Played lengths, which a grace note of the next bar shortens and which are cut to whole ticks, are compared with the written length of the bar.",
+      "fix": "In SheetCleaner.VoiceTicks add up the written lengths (DisplayDuration) instead of the played ones. Use written lengths also where it adds up rests and gaps (SheetCleaner.cs:141, :213 and :234), because the last beat of such a bar is the one that is shortened. alphaTab itself cuts the length of a note in a group to whole ticks (AlphaTab.Midi/MidiUtils.cs:67), so for uneven groups let the sum be short by less than one tick for each note in a group: seven parts of 274 ticks then count as 1920. Tests: a full 4/4 bar of short notes and tiny rests followed by a bar that begins with one and with two grace notes before the beat is tidied like the same bar without them; the bar with the grace note itself is left as today; a bar with a group of seven is accepted and its group stays as it is."
+    },
+    {
+      "id": "R14-Q22-002",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Play selection with Loop comes round a little early when the note right after the selection has a grace note",
+      "problem": "When you loop selected notes and the first note after them has a small grace note before the beat, the loop ends too early by the time of that grace note. At 120 beats a minute that is about 0.06 seconds in every round, so the loop does not stay in time and you cannot play along evenly.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs:279 (RangeOf): the end is the start of the last beat plus found.Beat.PlaybackDuration. alphaTab AlphaTab.Model/Voice.cs:207 (Finish) takes the time of a grace note before the beat away from the PlaybackDuration of the beat before it, also over the bar line. A selected bar of 4/4 with a grace eighth on the next bar: AlphaTab.Model/Beat.cs:658 (UpdateDurations) gives the grace note a 32nd, 120 ticks, so the range is 3720 instead of 3840 ticks, 62 ms too short at 120 bpm. src/GuitarProWizard.Core/Editing/EditorTransport.cs:170 and :181 use this range as the loop. The fix of R7-VU08-002 covers only empty bars and repeat signs of one bar, and the fix of R2-B10-004 only repeats; both keep PlaybackDuration for a normal beat.",
+      "how_to_see": "Select one full bar whose next bar begins with a grace note before the beat, switch Loop on and play the selection with the metronome. Each round starts a little before the click; without the grace note it stays in time.",
+      "root_cause": "The end of the range is taken from the played length of the last beat, which the grace note after it has shortened.",
+      "fix": "In EditorPlayback.RangeOf use the written end of the last beat: when the beat lost time to a grace note after it, its end is the start of the played bar plus DisplayStart plus DisplayDuration. Build it together with R7-VU08-002 (SS-QB-C09-B13). Tests: a selected 4/4 bar followed by a bar with one and with two grace notes before the beat gives exactly the length of a bar; a selection inside one bar with a grace note on the next beat ends at the written end; a selection without grace notes gives the same numbers as today."
+    },
+    {
+      "id": "R14-Q22-003",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Wrong 'a' in three sentences: 'a eighth-tone sine vibrato', 'a 11:8 tuplet' and 'a 11 in 8 tuplet'",
+      "problem": "Three sentences always write 'a' before a changing word or number. The Bend and vibrato window says '3 notes get a eighth-tone sine vibrato', the Song check says 'beats of a 11:8 tuplet do not fill it', and a refused tuplet says 'for a 11 in 8 tuplet'. It should be 'an' each time.",
+      "proof": "src/GuitarProWizard.Core/Editing/RollCurveTools.cs:171 (PreviewVibrato): 'a {Hyphenated(values.Text(DepthKey))} ... vibrato'; the first depth of the list is 'Eighth tone' (:40, Depths). src/GuitarProWizard.Core/Editing/SongCheck.cs:147: 'beats of a {run[0].TupletNumerator}:{run[0].TupletDenominator} tuplet do not fill it'; 11 is a normal number of Guitar Pro songs. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1047 (CheckGroups): 'for a {notes} in {inTimeOf} tuplet'; the Other tuplet window can give 11 in 8. src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:177 (WithArticle) is the helper for this, but it looks only at letters, so it would write 'a 11' too. R10-L15-003 and R3-D04-012 name the same mistake in the sentences of the drum pane, Fill drum row, Lyrics and Grace notes, not here.",
+      "how_to_see": "Select notes in the piano roll, open the vibrato window and choose the depth Eighth tone: the line under it says 'a eighth-tone'. Or select three eighths and choose Other tuplet, 11 in 8.",
+      "root_cause": "The article is written fixed into the sentence, and the helper that chooses it does not know numbers.",
+      "fix": "Let RollOperationSupport.WithArticle also give 'an' for the numbers 8, 11 and 18 and for 80 to 89, and use it in these three sentences, together with R10-L15-003. Tests: eighth tone, quarter tone, 3, 8, 11, 12 and 18 give the right word; the three sentences are compared as a whole."
+    },
+    {
+      "id": "R14-Q22-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Piano roll: Legato does not lengthen the last selected note when it stands on the first beat of a bar and sounds a little early",
+      "problem": "Legato stretches notes to the next note, up to the end of the bar with the last selected note. When that last note stands on beat 1 but sounds a hair early, as in recorded or humanized music, the tool takes the bar before it. The note stays short, and when it is selected alone the tool says 'Nothing to lengthen'. Moving by a beat, moving by milliseconds and Length by milliseconds look at the wrong bar for the same reason, which matters only where the tempo or the time signature changes at that bar.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:143 (Legato): mostTick is the end of BarAt of the greatest note.Start, and Start is where the note sounds, not where it is written. In 4/4 a note written at 3840 that sounds at 3820 gives bar 1 and mostTick 3840; its new length is 3840 - 3820 = 20, which is not more than it has, so it is skipped, and with no other note the sentence 'Nothing to lengthen. The selected notes already reach the next note.' comes. docs/manual/guide.md:1980 says that the note is stretched to the next note, never past the end of the bar of the last selected note. The same choice of the bar: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:245 (LengthBy, tempo), src/GuitarProWizard.Core/Editing/RollEditTools.cs:164 (AmountTicks, tempo) and src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:67 (MoveInTime, length of a beat). Other tools do it rightly: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:59-60 and src/GuitarProWizard.Core/Editing/RollEditTools.cs:103 use WrittenStart. The fix of R4-E15-004 changes the lengths and the start of the next note in Legato, not the bar that limits it; R5-U07-002 and R9-K05-002 name other places.",
+      "how_to_see": "In the piano roll put a short note on beat 1 of a bar with rests after it, give it a start offset a little before the beat, select it and choose Legato: it says that there is nothing to lengthen. With the offset at 0 it is lengthened to the next note.",
+      "root_cause": "The bar of a note is looked up from the time it sounds, although a note that sounds early belongs to the bar it is written in.",
+      "fix": "Use note.WrittenStart in these four places when the bar is looked up, together with R4-E15-004. Tests with a note on beat 1 and an offset of -20 ticks: Legato alone and with notes before it reaches the next note or the end of its own bar; Length by and the move by milliseconds use the tempo that begins at that bar; the move by a beat uses the beat of that bar at a change from 4/4 to 6/8; notes without an offset as today."
+    },
+    {
+      "id": "R14-Q22-005",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Track strip: the box of the only shown track cannot be switched off, and nothing says why",
+      "problem": "In the strip under the music the box beside a track name shows or hides the track. When only one track is shown, a click on its box does nothing: the tick comes straight back, with no message. The tooltip and the guide name no exception, so the box looks broken.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1609-1617 (OnTrackShownChanged): when no track is left, 'changed.IsShown = true; return;' with the comment 'At least one track stays on screen.' and no message. src/GuitarProWizard.App/EditorView.xaml:597: the tooltip of the box is only 'Show or hide this track.'. docs/manual/guide.md:345-346 says 'the check box shows or hides it'. The eye in the piano roll's track list has the same rule for the active track, but its tooltip says so: src/GuitarProWizard.App/PianoRollView.xaml:196, '(the active track always shows)'. Brother of R11-VU01-001 (All settings, Tracks only); the fix of R4-E06-003 moves the cursor when its track is hidden and does not cover the last track.",
+      "how_to_see": "Open a song in the Editor, hide all tracks but one in the strip under the music, then click the box of the last one: the tick stays and no text appears.",
+      "root_cause": "The refusal is made in the code only and never told to the person.",
+      "fix": "Show 'At least one track stays on screen.' in the Editor's status line when this happens, and make the tooltip 'Show or hide this track. At least one track always stays shown.' Add the same half sentence to the guide. Test: hiding the only shown track leaves it shown and sets the message; hiding one of two tracks sets no message."
+    }
+  ]
+}

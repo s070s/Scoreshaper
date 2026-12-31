@@ -1,0 +1,35 @@
+{
+  "id": "W12",
+  "round": "r17",
+  "checked": [
+    "List made with a script (scratch files w12-list.mjs, w12-table.mjs, w12-table.tsv): the 233 registered tools of EditorTools.cs plus the menu, key, toolbar and side panel actions, 386 rows, every row filled: what it writes, what it writes by the way, whether label, tooltip, preview, message or guide tell it, what is promised but not done, one ordinary and one awkward real place from the 1,162 songs (only 'barre' has no real place)",
+    "Rows that change the song followed in the code of their command: notes, lengths, dots, tuplets, ties, rests, delete, insert, join, split, slurs, hammer-ons, slides, bends, whammy bar, vibrato, trill, tremolo picking, harmonics, dead and ghost notes, accents, strokes, grace notes, loudness and swells, texts, chord names, lyrics, fingerings, clear techniques",
+    "Bar and song rows: insert, delete, clear, join and split bars, time and key signature, tempo, tempo ramp, swing, pickup, repeats, endings, jumps, sections, barline, clef, octave lines, beams and stems, accidentals, song information, track names, bar numbers",
+    "Track and voice rows: add, duplicate, delete, move, rename, merge as voices, split into tracks, new track from a selection, change instrument, sound list, tuning, capo, strings, octave, voices copy, move and merge, double staff, volume and pan",
+    "Tool rows with settings: transpose, scale and pitch remap, harmonize, arpeggio, strum, swing, displace, retrograde, half and double time, repeat, quantize, humanize, randomize, polymeter, pattern generators, pattern library, chord builder and chord library, kit map, keyswitch map, clean up; for each the sentence of the dialog compared with what the run writes",
+    "Piano roll rows: draw, move, stretch, copy, paste, cut, glue, erase, stamp, brush, string and fret, curves, tension, velocity lane, ruler bars, recording, step entry from MIDI keyboard and computer keyboard, merge MIDI, off scale notes, tap tempo",
+    "ToolTrial and ToolDialog: when a change is shown before OK, taken back at Cancel and written at OK",
+    "The guide's sentences about these tools held against the commands",
+    "Doubt that turned out wrong: a key played on a MIDI keyboard at a beat with notes seems to change the loudness of the notes there; the entry takes the old notes away first, as the guide says",
+    "Doubt that turned out wrong: Velocity and Length in Details change only the note under the cursor although more are selected; the guide says 'for the note under the cursor'",
+    "Doubt that turned out wrong: the command 'capo with the notes as written' would move notes without a word; no menu, key or button reaches it (R1-C05-019, R5-U06-003)",
+    "Counted for the last doubt: real texts that begin with Save, Move, Delete or Rename and so switch the shown change off: two song titles (songs 457 and 556) and one text of a beat (song 831, bar 170); this is R1-C08-011",
+    "The titles of all findings of W01 to W11 read; nothing here repeats them"
+  ],
+  "already_known": [
+    "R1-C08-011", "R1-C05-002", "R1-C05-011", "R1-C05-016", "R1-C06-011", "R1-C06-014", "R1-C07-003", "R1-C07-007", "R1-C10-017", "R1-C11-010", "R1-VC11-001",
+    "R2-B08-005", "R2-B18-003", "R3-D01-006", "R3-D01-007", "R3-D02-004", "R3-D03-005", "R3-D04-007", "R3-D20-003", "R4-E09-007", "R4-E09-009", "R4-E14-003", "R4-U04-001",
+    "R5-F01-003", "R5-F06-003", "R5-F06-005", "R5-F07-002", "R5-F07-003", "R5-F11-002", "R5-U03-001", "R6-G06-001", "R7-H07-003", "R7-H10-004", "R7-H12-008", "R7-U08-002", "R8-VU05-001",
+    "R10-L01-003", "R10-L04-005", "R10-L06-001", "R10-L07-003", "R11-M01-001", "R11-M02-001", "R11-M09-003", "R11-U06-002", "R13-P18-002", "R13-VP05-001",
+    "R14-Q03-003", "R14-Q17-001", "R14-Q19-004", "R14-Q20-001", "R16-U01-001", "R16-U09-001", "R17-W02-002", "R17-W05-003", "R17-W07-003", "R17-W09-003"
+  ],
+  "not_checked": [
+    "Nothing was run: no app, no tests, no sound. Every answer in the table comes from reading the code",
+    "Only searched, not read from end to end: EditorViewModel.cs (its places where an edit is applied were looked at) and EditorView.xaml, so the words on the toolbar buttons were compared by search",
+    "Rows that only change the selection, the view, playing or files are in the table, but followed only as far as needed to see that they write nothing into the song",
+    "The places in the table were picked by a script from the song list; the outcome at each place was worked out from the rule in the code, not note by note for all 386 rows",
+    "'barre' has no real place in the 1,162 songs",
+    "Clear techniques on only the first part of a held harmonic leaves the sign on the held part; the planned repair of R11-M01-001 names this case, so it was not followed further"
+  ],
+  "findings": []
+}

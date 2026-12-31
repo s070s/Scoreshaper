@@ -1,0 +1,65 @@
+{
+  "id": "L20",
+  "round": "r10",
+  "verdicts": {
+    "R10-L20-001": {
+      "verdict": "confirmed",
+      "why": "Checked with my own copy of ChordSearch against one that remembers the result per pair (next note, first free string): 60,000 random chords of 1 to 10 notes on 6 tunings gave no difference, 49 notes need 266 pairs and place 6, 60 notes on eight strings need 390 pairs and place 8. The planned cut (highest and lowest notes, up to twice the strings) places only 4 of the 49. ADD TO SS-QB-C01-C08 (R1-C01-019): 'Do not cut notes before the search. In ChordSearch the rest of a chord depends only on the next note and the first free string: remember the cheapest result for each pair and work it out once. Try the strings in the order of today, then leaving the note out, and replace a result only by a strictly cheaper one, so the places of every chord stay the same. The words about notes cut before the search fall away; R7-H19-003 counts the notes left out. Tests: all 49 notes from 40 to 88 on six strings give a note on each string, and 60 notes on eight strings are done at once and name the notes left out; the places in the present tests do not change.'"
+    },
+    "R10-L20-002": {
+      "verdict": "changed",
+      "why": "True: Quote is used for every cell and the planned reader takes Song and New files back out of the cells. Two corrections: the report reader (SS-QB-C04-A02) is built before the sign is added (SS-QB-C02-C08), so the words belong to the later task; and a New files cell holds several paths, so the sign is taken off the whole cell first. None of the 1,162 real song names starts with such a sign, so it stays low. ADD TO SS-QB-C02-C08 (R1-C02-013): 'The report reader of R1-U02-001 (SS-QB-C04-A02) reads the Song and New files cells back, so it must take the sign off again in this same change: put a function beside the one Quote function that removes the leading single quote of a cell only when one of the formula signs follows it, and call it on the whole cell before the paths are parted at the line between them. Reports of older versions have no such sign and are read as they are. Test: songs named -Intro-.gp and =1.gp, a folder for each song, processed and then Delete results: all their parts move, with a report of this version and with one as 2.10.0 writes it; a song whose own name starts with a single quote and a letter keeps it.'",
+      "fix": "ADD TO SS-QB-C02-C08 (R1-C02-013): 'The report reader of R1-U02-001 (SS-QB-C04-A02) reads the Song and New files cells back, so it must take the sign off again in this same change: put a function beside the one Quote function that removes the leading single quote of a cell only when one of the formula signs follows it, and call it on the whole cell before the paths are parted at the line between them. Reports of older versions have no such sign and are read as they are. Test: songs named -Intro-.gp and =1.gp, a folder for each song, processed and then Delete results: all their parts move, with a report of this version and with one as 2.10.0 writes it; a song whose own name starts with a single quote and a letter keeps it.'"
+    },
+    "R10-L20-003": {
+      "verdict": "confirmed",
+      "why": "Confirmed: the later groups are cut from song.Source.LoadFresh() (SongProcessor.cs:259), which copies no marks; only DeepCopy does, and the tracks to compare are chosen anew for each group. song.Score still holds its marks at that point, so the copy can be marked from it. ADD TO SS-QB5-C02-C04 (R5-F04-003): 'In SongProcessor.CutAndWriteGroupByGroup the copies for the second and later groups come from song.Source.LoadFresh(), which carries no marks: call KeptTracks.CopyMarks(song.Score, copy) for each of them (it must copy the second kind of mark too), before the copy is cut and before the tracks of These tracks are chosen. Test: tracks Drums, Rhythm, Lead, Bass, Remove #1 before the cut, These tracks #2, Every 2 beats and one file for each track: the repeats of all three files are looked for in Rhythm.'"
+    },
+    "R10-L20-004": {
+      "verdict": "changed",
+      "why": "True, but a simpler repair is enough: SoundRemark feeds both the note and the Tracks column, and the information-only list of R6-U02-001 (SS-QB6-C15-B02, built earlier) already takes this note unless Keep tracks names a family or one file per family is made. So no rule for keyboards is needed at all. ADD TO SS-QB7-C02-C01 (R7-H16-006): 'Do not build the first sentence of the fix: InstrumentFamilies.SoundRemark stays as it is, with no exception for keyboards. The information list of R6-U02-001 is enough, because a song with only such notes is then plain Done. In place of the test that Keyboards with sound 81 has no remark: with all tracks kept the song is plain Done, has the note as information and the Tracks column says (synth sound); with Keep tracks Keys it is skipped and the note explains it; with one file per family the note is a warning.'",
+      "fix": "ADD TO SS-QB7-C02-C01 (R7-H16-006): 'Do not build the first sentence of the fix: InstrumentFamilies.SoundRemark stays as it is, with no exception for keyboards. The information list of R6-U02-001 is enough, because a song with only such notes is then plain Done. In place of the test that Keyboards with sound 81 has no remark: with all tracks kept the song is plain Done, has the note as information and the Tracks column says (synth sound); with Keep tracks Keys it is skipped and the note explains it; with one file per family the note is a warning.'"
+    }
+  },
+  "extra": [
+    {
+      "id": "R10-VL20-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-U02-010 (a song keeps its name after its twin was deleted) needs a name that no report holds",
+      "problem": "When Song.gp and Song.gp5 lie in one folder, the results of the second are called Song (gp5). The repair wants to keep that name after the other file was deleted and says the report gives it. The report and the planned list beside it hold only the paths of the files, not the name, and guessing it from folder names is forbidden by the same task. The builder has no source for the name.",
+      "proof": "src/GuitarProWizard.Core/Batch/ReportWriter.cs:66 and src/GuitarProWizard.Core/Batch/ReportWriter.cs:72 write the path in the songs folder and the paths of the new files; the list planned in R1-U02-004 (R8-J02-001) has path in the save folder, songs folder, song path, time and size. The name is made at src/GuitarProWizard.Core/Batch/SongProcessor.cs:907 and is stored nowhere.",
+      "how_to_see": "By reading: try to write the planned lookup with the columns of report.csv and of the planned list.",
+      "root_cause": "The planned list was made for deleting and watching, and the name repair counts on a column it does not have.",
+      "fix": "ADD TO SS-QB-C02-C02 (R1-U02-010): 'The list beside report.csv (R1-U02-004) gets one more column: the song name that SongNameOf gave in this run. SongNameOf takes the name from the newest list line of this song in this songs folder, read once per run. For a report without the list (2.10.0 and older): when a path in New files of this song holds its name with the file type in brackets, use that name, else the name without it. Test in addition: the same with a report as 2.10.0 writes it, and after a twin was added: the first song keeps its name, the new one gets the file type.'"
+    },
+    {
+      "id": "R10-VL20-002",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R4-U05-003 (drum kit of a MIDI song) would still lose the kit when the Editor exports one part or saves without the hidden tracks",
+      "problem": "The repair puts the brush or jazz kit back when a MIDI file is opened, and says that saving as MIDI from the Editor is then right. Two ways of saving work on a copy that went through the Guitar Pro format, and there the kit number becomes 0 again. The exported drum part and the MIDI file without hidden tracks would play the standard kit.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorExport.cs:263 (PartScore) and src/GuitarProWizard.Core/Editing/SongSaver.cs:246 (WithoutHiddenTracks) read the copy back from Guitar Pro bytes; Track.Finish of alphaTab sets the program of a drum track to 0. src/GuitarProWizard.Core/Editing/EditorExport.cs:264 and src/GuitarProWizard.Core/Editing/SongSaver.cs:247 bring back only the values of the notes (NotePerformances.CopyAll). src/GuitarProWizard.Core/Editing/NewPart.cs:49 does the same, but its song is saved as Guitar Pro, which cannot hold the kit.",
+      "how_to_see": "Open a MIDI file with program 40 on channel 10, hide another track, save as MIDI without hidden tracks and look at the program of channel 10.",
+      "root_cause": "The plan looked at the open song only, not at the copies the Editor makes for these two files.",
+      "fix": "ADD TO SS-QB-C01-C04 (R4-U05-003): 'EditorExport.PartScore and SongSaver.WithoutHiddenTracks read their copy back from Guitar Pro bytes, which sets the program of drum tracks to 0: right after NotePerformances.CopyAll put the program of each drum track of the open song on the same track of the copy, in one shared helper. Tests: with program 40, Export of the drum part as MIDI and a save with a hidden track left out both have program 40 on channel 10.'"
+    },
+    {
+      "id": "R10-VL20-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R4-E03-002 (song silent only at its start or end) changes the sentence but leaves the song at 'Done, check'",
+      "problem": "The finding complains of two things: a wrong sentence, and the mark 'Done, check' although there is nothing to check. The repair only writes a better sentence. It is still a note like any other, so the song is still marked.",
+      "proof": "src/GuitarProWizard.Core/Splitting/Splitter.cs:134 (AddNothingFoundNote) puts the sentence among the warnings of the song, and src/GuitarProWizard.Core/Batch/BatchTypes.cs:102 (UnchangedNote.KindOf) makes Check of every note that is not a nothing-changed note. The information-only list of R6-U02-001 (SS-QB6-C15-B02, built before this task) names other notes, not this one.",
+      "how_to_see": "Split a song with four empty bars at its start at empty bars and look at its status.",
+      "root_cause": "The fix takes up only the words of the finding, not the status.",
+      "fix": "ADD TO SS-QB-C02-C12 (R4-E03-002): 'Put the new sentence about the start or end on the information list of R6-U02-001 (SS-QB6-C15-B02), so it gives neither check nor unchanged. Test: a song silent only at its start is plain Done and has the sentence in its notes; a song without empty bars stays Done, check.'"
+    }
+  ]
+}

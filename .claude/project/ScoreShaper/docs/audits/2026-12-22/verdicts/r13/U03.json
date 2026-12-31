@@ -1,0 +1,16 @@
+{
+  "id": "U03",
+  "round": "r13",
+  "verdicts": {
+    "R13-U03-001": {
+      "verdict": "duplicate",
+      "duplicate_of": "R3-U03-004",
+      "why": "True, and the same fault as R3-U03-004: Compare does not say what it leaves out. src/GuitarProWizard.Core/Editing/SongCompare.cs:68 (Find) reads only the notes of each written bar, and the two sentences of CountSentence (:26-27) do not say so. Counted again over the 1,162 songs: 299 with repeat signs, 151 with endings, 21 with jumps, 303 with any of them. The list planned there is too short in other ways as well: key signatures, chord names, lyrics, section names, sounds and volume are not compared either, and tuning and capo are not when the sounding pitch stays the same. One full sentence settles all of them. The owner settled that Compare looks at the notes by pitch and length (E4-0449), so a list of changed signs is not needed. ADD TO SS-QB-C09-C14 (R3-U03-004): 'Use one constant sentence in place of the shorter list: Only the notes are compared: pitch, place and length. Strings, playing marks, fingerings, texts, chord names, lyrics, sections, tempo, key and time signatures, repeats, endings, jumps, tuning, sounds and volume are not compared. Show it after both answers, also when bars differ, not only when none does. Say the same in docs/manual/guide.md:275. Tests in SongCompareTests: two songs that differ only in a repeat, and two that differ only in the tempo, give the answer that no bar differs with this sentence; two songs that differ in one note give the answer that 1 bar differs and the same sentence after it.'"
+    },
+    "R13-U03-002": {
+      "verdict": "confirmed",
+      "why": "True: src/GuitarProWizard.Core/Editing/EditorExport.cs:98 (FreeName) puts a plain number behind the name of the part, and SongParts.cs:46 allows the parts 'Guitar' and 'Guitar 2' side by side. Counted again: 52 songs have a track name that is another track's name plus a number, 47 with exactly 2. The brackets are right, because a run writes them for a taken file name (src/GuitarProWizard.Core/Export/FileNamer.cs:314) and for a second track of the same name (src/GuitarProWizard.Core/Tracks/OutputFileGroups.cs:76). A corrected export does not replace the old file and does not ask, neither today nor after this repair; that is the owner's settled answer (E3-0395: number the new file), so the user deletes the old one himself. The other names with a number: Export as audio asks 'Replace or keep both', and Keep both numbers the song ('Song 2 - Guitar'), which is clear. There a second track of the same name gets ' 2' where a run gives ' (2)'; none of the 152 songs with tracks of one name also has a track called that name with a 2, and R9-U07-001 relies on that name, so it stays. New part keeps ' 2' (R10-U03-001). ADD TO SS-QB-C09-C07 (R3-U03-002): 'A second export of the same bars gets (2) with brackets in place of the plain number 2 (R13-U03-002).' ADD TO SS-QB-C09-C08 (R1-C09-017): 'The second file of the same name has (2) with brackets at its end in place of a plain 2 (R13-U03-002).'"
+    }
+  },
+  "extra": []
+}

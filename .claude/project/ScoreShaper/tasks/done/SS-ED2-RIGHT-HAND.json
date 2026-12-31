@@ -1,0 +1,395 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-ED2-RIGHT-HAND",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.743408451,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-REL-260",
+      "SS-ED2-PROBE",
+      "SS-ED2-REOPEN-COMPARE",
+      "SS-ED2-TECH-MENU"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "6989516c",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-15T06:50:40Z",
+      "updated_at": "2026-12-15T21:02:20Z",
+      "completed_at": "2026-12-15T21:02:20Z"
+    },
+    "done_date": "2026-12-15",
+    "done_commit": "6989516c"
+  },
+  "task": {
+    "title": "Tapping, tremolo picking, slap, pop, pick strokes, strums",
+    "objective": "List the existing right-hand tools in the Technique menu with their rules for the same beat.",
+    "source": {
+      "type": "specification",
+      "reference": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E2-0080..E2-0081, E2-0106..E2-0108, E2-0110, E2-0112..E2-0114, E2-0492..E2-0494)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TremoloCommand.cs",
+        "purpose": "tremolo speeds"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/StrumCommand.cs",
+        "purpose": "strum"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs",
+        "purpose": "tapping slap pop pick stroke"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/RightHandMenuTests.cs",
+        "purpose": "menu and reopen"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "Tapping: Yes, as it does now."
+      },
+      {
+        "id": "FR-002",
+        "description": "Tapping: alphaTab's 'T' over the note."
+      },
+      {
+        "id": "FR-003",
+        "description": "Tremolo picking: A Technique menu line for the existing tool with 1/8, 1/16, 1/32."
+      },
+      {
+        "id": "FR-004",
+        "description": "Tremolo picking: Yes, like the existing 'runs at once' entries."
+      },
+      {
+        "id": "FR-005",
+        "description": "Slap, pop and golpe: Slap, Pop and None; golpe and dead slap only if the writer stores them."
+      },
+      {
+        "id": "FR-006",
+        "description": "Slap, pop and golpe: Yes, as now."
+      },
+      {
+        "id": "FR-007",
+        "description": "Pick strokes: alphaTab's symbol over the note; the tool names Down and Up."
+      },
+      {
+        "id": "FR-008",
+        "description": "Pick strokes: Yes, as now."
+      },
+      {
+        "id": "FR-009",
+        "description": "/ GTR-026 / GTR-027 Strums and brushes: No; menu entries only for the existing tools."
+      },
+      {
+        "id": "FR-010",
+        "description": "/ GTR-023 / GTR-024 Right-hand in detail: Yes."
+      },
+      {
+        "id": "FR-011",
+        "description": "/ GTR-023 / GTR-024 Right-hand in detail: Yes, strum direction and a pick stroke are separate fields."
+      },
+      {
+        "id": "FR-012",
+        "description": "/ GTR-023 / GTR-024 Right-hand in detail: Refused."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "List the existing right-hand tools in the Technique menu with their rules for the same beat."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Settled E2-0080: Does tapping apply to the beat so a whole chord takes it? → Yes, as it does now",
+      "Settled E2-0081: How is a tapped note drawn on the tab in the Editor? → alphaTab's 'T' over the note",
+      "Settled E2-0106: What does stage 2 add for tremolo picking? → A Technique menu line for the existing tool with 1/8, 1/16, 1/32",
+      "Settled E2-0107: Does the tremolo picking menu line take the last speed without a dialog? → Yes, like the existing 'runs at once' entries",
+      "Settled E2-0108: Which slap marks are offered? → Slap, Pop and None; golpe and dead slap only if the writer stores them",
+      "Settled E2-0110: Do slap and pop replace tapping on the same beat? → Yes, as now",
+      "Settled E2-0112: How are down and up strokes shown? → alphaTab's symbol over the note; the tool names Down and Up",
+      "Settled E2-0113: Does a pick stroke apply to the whole beat? → Yes, as now",
+      "Settled E2-0114: Does stage 2 add an arpeggio-or-brush mark apart from the existing Chord to strum tool? → No; menu entries only for the existing tools",
+      "Settled E2-0492: May tapping and a hammer-on be on the same beat? → Yes",
+      "Settled E2-0493: May a pick stroke and a strum on the same beat? → Yes, strum direction and a pick stroke are separate fields",
+      "Settled E2-0494: Does slap apply to a drum track? → Refused",
+      "Writer probe report: build only what the probe shows as stored; report the rest to the owner (SS-ED2-PROBE)."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "FR-008",
+        "FR-009",
+        "FR-010",
+        "FR-011",
+        "FR-012"
+      ],
+      "description": "Saving to .gp and reopening gives the same mark; undo gives the same Guitar Pro bytes",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "FR-008",
+        "FR-009",
+        "FR-010",
+        "FR-011",
+        "FR-012"
+      ],
+      "description": "Build passes with no warnings",
+      "verification_method": "build"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RightHandMenuTests|FullyQualifiedName~TremoloToolTests|FullyQualifiedName~StrumToolTests\"",
+        "purpose": "scoped tests",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

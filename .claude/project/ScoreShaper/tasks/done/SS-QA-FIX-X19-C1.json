@@ -1,0 +1,384 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QA-FIX-X19-C1",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.9998284317498,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "067d6143",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-14T13:32:54Z",
+      "updated_at": "2026-12-14T20:23:32Z",
+      "completed_at": "2026-12-14T20:23:32Z"
+    },
+    "done_date": "2026-12-14",
+    "done_commit": "067d6143"
+  },
+  "task": {
+    "title": "Fix 4 ai-feel findings: QA-X19-007, QA-X19-010, QA-X19-011, QA-X19-013",
+    "objective": "QA-X19-007: One frame for every small window: content with 24-px padding and a footer band with the buttons at the right (MinWidth 90, main button first, Cancel or Close last); one field-label style (plain 14 px above the field, as in the tool dialogs); a title that names the task; a verb on the tool dialogs' main button where the tool has one (\"Transpose\"), else OK. Move My scales' Rename and Delete next to its list. QA-X19-010: Give every menu the IconContextMenu style; collapse the icon column in a menu where no line has an icon (a trigger on the ContextMenu), and keep icons in the short menus; make both More buttons the same \"...\" IconButton with the tooltip \"More actions\". QA-X19-011: Keep one style per part in App.xaml and use it everywhere: StepBadge for the Audio stages and the Get started list too (tick in TextOnAccentFillColorPrimaryBrush); one choice card for Settings and Audio; one chip style with a filter variant; one selected-item marker for the rail and the settings list. QA-X19-013: Use the KeyCap style in the Shortcuts window and in the roll's help list. Make Piano roll help open the Shortcuts window filtered to the Piano roll group, with the mouse moves added there, instead of a second list.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X19-007, QA-X19-010, QA-X19-011, QA-X19-013)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/DialogWindow.xaml",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ToolDialog.xaml",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/App.xaml",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPageStyles.xaml",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ShortcutsWindow.xaml.cs",
+        "purpose": "named in the finding's proof"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "QA-X19-007 (low, ai-feel): Questions and messages have one look: a white band with an 18-px heading, a grey band below with the buttons stretched across the whole width, the title \"ScoreShaper\", 540 px wide. Tool dialogs have another: 400 px, plain labels above the fields, OK and Cancel at the right, no heading. New song, Add track, Tuning and Save as preset use bold headings as field labels, 360 px, with the buttons at the right. My scales puts Save, Rename, Delete and Close in one row of 80-px buttons, 420 px. Details, Shortcuts and the text pages have a 20-px heading inside and margins of 16 or 24. The tool dialogs say OK where every other window names the action (Create, Add, Apply, Save). Each window works, but side by side they look made at different times. Low, because nothing is blocked. Fix: One frame for every small window: content with 24-px padding and a footer band with the buttons at the right (MinWidth 90, main button first, Cancel or Close last); one field-label style (plain 14 px above the field, as in the tool dialogs); a title that names the task; a verb on the tool dialogs' main button where the tool has one (\"Transpose\"), else OK. Move My scales' Rename and Delete next to its list."
+      },
+      {
+        "id": "FR-002",
+        "description": "QA-X19-010 (low, ai-feel): The Editor's menu bar, its right-click menus and the roll's menus use the app's own menu look with an empty icon column on every line. The files panel menu, the Editor's More menu and the results row menu use the same look with icons. The Help menu, the Start area's More menu and the Save preset menu use the plain Windows look. The Start area's More is a word button with a down arrow; the Editor's is a \"...\" icon button whose tooltip only says \"More\" (QA-L08-031). The mix of '…' and '...' inside menus was reported in QA-L08-005 and QA-L14-024. Fix: Give every menu the IconContextMenu style; collapse the icon column in a menu where no line has an icon (a trigger on the ContextMenu), and keep icons in the short menus; make both More buttons the same \"...\" IconButton with the tooltip \"More actions\"."
+      },
+      {
+        "id": "FR-003",
+        "description": "QA-X19-011 (low, ai-feel): Numbered steps are drawn three ways: the Start step circles (28 px, solid green with a white tick when done), the Audio stages (24 px, pale green with a green tick) and the Get started list (18 px, with a tick in fixed white instead of the theme's colour). Pick-one cards are drawn twice, as the Settings radio rows and the Audio choice cards, with different circles and hover (QA-L15-013). Round chips come in three styles (QA-L03-009). The rail and the All settings page list mark the chosen item with different bars and fills. The same setting is a tick box in step 1 (Include subfolders) and a switch in All settings. None of this breaks anything, but each repeat is a place where the app looks assembled rather than designed once. Fix: Keep one style per part in App.xaml and use it everywhere: StepBadge for the Audio stages and the Get started list too (tick in TextOnAccentFillColorPrimaryBrush); one choice card for Settings and Audio; one chip style with a filter variant; one selected-item marker for the rail and the settings list."
+      },
+      {
+        "id": "FR-004",
+        "description": "QA-X19-013 (low, ai-feel): The Shortcuts window draws its own key caps in code, while App.xaml has a KeyCap style made for it that nothing uses. Menus show the key in grey at the right; tooltips add it in brackets (\"Start (Ctrl+1)\"); the check bar shows it as small text inside the button; the roll's tools show a 9-px letter in the corner. The piano roll also has its own searchable list of keys and mouse moves in a popup, with bold text instead of key caps, beside the Shortcuts window, which has its own search. A user has two places to look and they do not agree (QA-L12-009, QA-L03-003). Fix: Use the KeyCap style in the Shortcuts window and in the roll's help list. Make Piano roll help open the Shortcuts window filtered to the Piano roll group, with the mouse moves added there, instead of a second list."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "QA-X19-007: One frame for every small window: content with 24-px padding and a footer band with the buttons at the right (MinWidth 90, main button first, Cancel or Close last); one field-label style (plain 14 px above the field, as in the tool dialogs); a title that names the task; a verb on the tool dialogs' main button where the tool has one (\"Transpose\"), else OK. Move My scales' Rename and Delete next to its list. QA-X19-010: Give every menu the IconContextMenu style; collapse the icon column in a menu where no line has an icon (a trigger on the ContextMenu), and keep icons in the short menus; make both More buttons the same \"...\" IconButton with the tooltip \"More actions\". QA-X19-011: Keep one style per part in App.xaml and use it everywhere: StepBadge for the Audio stages and the Get started list too (tick in TextOnAccentFillColorPrimaryBrush); one choice card for Settings and Audio; one chip style with a filter variant; one selected-item marker for the rail and the settings list. QA-X19-013: Use the KeyCap style in the Shortcuts window and in the roll's help list. Make Piano roll help open the Shortcuts window filtered to the Piano roll group, with the mouse moves added there, instead of a second list."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Proof QA-X19-007: src/GuitarProWizard.App/DialogWindow.xaml:17-34 and DialogWindow.xaml.cs:29 (Title = ProductInfo.Name), :57-84 (AddButtons: UniformGrid, stretched buttons); src/GuitarProWizard.App/ToolDialog.xaml:1-32 and ToolDialog.xaml.cs:107 (plain TextBlock label); NewSongWindow.xaml:12-34, AddTrackWindow.xaml:10-26, TuningWindow.xaml:10-37, PresetNameWindow.xaml:10-33 (SectionTitle labels, Width 360); MyScalesWindow.xaml:30-36 (MinWidth 80, four buttons); DetailsWindow.xaml:9-12 (Margin 16, Subtitle heading); TextWindow.xaml:16 and ShortcutsWindow.xaml:10 (Margin 24,20,24,16). Picture release\\images\\guide-2.5.0-tool-dialog.png.",
+      "Proof QA-X19-010: src/GuitarProWizard.App/MainWindow.xaml:55-72 and :440-456 (ContextMenu without a style), :434-439 (More word button with E70D), :715-721 (IconContextMenu with icons); src/GuitarProWizard.App/EditorView.xaml:107-115 and :192-205 (IconContextMenu with icons); src/GuitarProWizard.App/EditorView.xaml.cs:614-644 and :947-965, PianoRollView.xaml.cs:451-465 (IconMenuItem lines with no Icon). Pictures %TEMP%\\claude\\ss-media\\frames\\roll-walk\\menu-open.png (no icons, empty left column) and release\\images\\screenshot-9-editor-right-click.png.",
+      "Proof QA-X19-011: src/GuitarProWizard.App/App.xaml:200-231 (StepBadge), :875-916 (StageListItem), src/GuitarProWizard.App/MainWindow.xaml:950-964 (Get started circle, Foreground=\"White\"); src/GuitarProWizard.App/SettingsPageStyles.xaml:130-169 (RadioRow) and AudioView.xaml:13-60 (ChoiceCard); App.xaml:263-289, :539-571 and :937-942 (ChipButton, FilterChip, CountChip); App.xaml:341-377 (RailItem) against SettingsPageStyles.xaml:171-197 (NavItem); MainWindow.xaml:183 against SettingsPage.xaml:118-119.",
+      "Proof QA-X19-013: src/GuitarProWizard.App/App.xaml:573-591 (KeyCap, used in no file); src/GuitarProWizard.App/ShortcutsWindow.xaml.cs:82-92 (own Border key cap); src/GuitarProWizard.Core/Help/AppKeys.cs:69-70 (WithKey, brackets); src/GuitarProWizard.App/EditorView.xaml:326-328; src/GuitarProWizard.App/PianoRollView.xaml:30 and :224-249 (roll help popup, keys in SemiBold).",
+      "Settled (QA-X19-007): Which shape should the windows share? -> The question box's footer band, with right-aligned buttons (The footer band is the Windows 11 look the rest of the app follows; only the stretched buttons change.)",
+      "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+      "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "QA-X19-007 no longer happens: Open New song, then a tool dialog (Transpose Selection), then My scales, then close a song with unsaved changes, and compare the four windows. A test pins the fixed behaviour.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "QA-X19-010 no longer happens: Open the Help menu (?), the Start area's More, the Editor's ... button and a right-click on the music, one after the other. A test pins the fixed behaviour.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "QA-X19-011 no longer happens: Compare the step circles of the Start area with the stages of the Audio area, and step 1's Include subfolders with the same row in All settings > Songs and files. A test pins the fixed behaviour.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "QA-X19-013 no longer happens: Open Help > Keyboard shortcuts, then the roll's right-click > Piano roll help, and compare. A test pins the fixed behaviour.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~DialogWindowTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AppTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

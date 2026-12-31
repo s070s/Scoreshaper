@@ -1,0 +1,71 @@
+{
+  "id": "N12",
+  "round": "r12",
+  "checked": [
+    "Every place that turns a written place into a time was read in full and held against each other: MidiWriter, StraightThrough, HairpinSwell, FermataHold, NotePerformanceMidi, EditorPlayback, PracticePlayback, SpeedTrainer, ClickTrack, TempoClock, PracticeMarking, SongPlayer, AudioRender, TempoScaler, SongTiming and SongFacts, RepeatWriter.ExpandOrder, RollPlayOrder, RollNote, RollModel, TupletTime, NoteLength, RollTakeRecorder, RollRecordingSession, RollRecordTakeCommand, and alphaTab's MidiFileGenerator and Voice.Finish",
+    "All 1,162 real songs, played through the rule copies: shift at the start by a grace note (7 songs), drift between tracks (3 songs with more than 20 ticks, all known), drift of the tempo track (at most 7 ticks, not audible), fermatas (6 in 5 songs, each found by its beat), silence after the last note, songs with a swing sign (8)",
+    "Length of all 1,162 songs in three ways: as the catalogue shows it today, as the planned repair would show it, and as it is really played (repeats, endings, jumps, fermatas, tempo marks inside a bar)",
+    "All 21 real songs with jump signs, with and without the jump: bars and seconds played",
+    "Made cases for a take recorded in bars with a swing sign: triplet, dotted and Scottish, eighths and sixteenths, light and hard swing, grids of 1/8 and 1/16, and without a sign",
+    "Grace notes on the beat in the real songs (4,183 in 195 songs): place in the MIDI against the place in the piano roll; one bar read out note by note (song 52, bar 5: grace note at 3360, main note at 3480, drawn at 3360)",
+    "Loop with both ends in the results player, stems of one sound export (all equally long), clock of the speed trainer against the guide, fermata help text against the length of a held note: these agree"
+  ],
+  "already_known": [
+    "R1-U07-004", "R7-H15-008", "R2-B10-001", "R1-C12-001", "R2-B10-008", "R6-G13-006", "R1-C12-004", "R7-H07-001", "R4-U05-001", "R7-U05-005", "R1-U05-006",
+    "R4-E17-007", "R6-G02-001", "R5-F13-003", "R10-L10-001", "R1-C04-001", "R2-B10-004", "R1-C11-006", "R6-VG12-002", "R1-C12-005", "R9-K02-002", "R2-B10-007",
+    "R6-VG12-001", "R2-B03-011", "R11-M09-004", "R9-K19-003", "R4-U05-002", "R5-F13-001", "R9-K02-001", "R1-U04-003", "R5-U07-003", "R7-U01-001", "R7-VU08-002",
+    "R7-H15-004", "R7-H13-002", "R7-H15-006", "R1-C10-012", "R4-E17-002", "R2-B08-002", "R3-U07-002", "R7-H15-009", "R6-G10-002", "R5-F13-004", "R1-U02-005",
+    "R4-U02-001", "R3-D06-004", "R5-U04-001", "R2-B14-005", "R7-H02-001", "R1-C01-003"
+  ],
+  "not_checked": [
+    "Nothing was listened to and the app was not started: all times come from reading the C# and from rule copies in JavaScript",
+    "The time the sound card itself adds, and whether the backing recording drifts against the synthesizer over a long song",
+    "Notes entered one by one or by tapping from a MIDI keyboard in bars with a swing sign (only Record was worked through)",
+    "MIDI export of a piano roll selection in bars that hold a fermata, a tempo change inside the bar and exact note times all at once: read, not calculated",
+    "The played order of the bars was taken from the checked copy of alphaTab's rule; its known faults (R5-U04-001, R2-B14-005, R7-H02-001) are part of the played lengths given here"
+  ],
+  "findings": [
+    {
+      "id": "R12-N12-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a song with a swing sign, off-beat notes recorded on a MIDI keyboard are swung a second time and play back late",
+      "problem": "A song with a swing sign is heard swung, so you play along swung. ScoreShaper stores your off-beat note with the delay you played, and when the song plays, the swing sign delays the same note once more. At 120 beats per minute a note played exactly with the swing comes back 83 milliseconds too late, clearly beside the band. This happens to every off-beat eighth when the take is rounded to eighths, and with the preset 1/16 to those that are swung lightly. Many Guitar Pro songs in shuffle have such a sign, and so has every song swung in ScoreShaper, saved as Guitar Pro and opened again.",
+      "proof": "1. A quarter note has 960 ticks. In a bar with the sign Triplet8th alphaTab plays the second of two plain eighths at 640 instead of 480 (MidiFileGenerator._generateBeat and _calculateTripletFeelInfo; PlayTripletFeel is on and no line of src switches it off). The player hears that and presses the key at 640. 2. src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:287-298 (ToRecordedNote) takes the heard tick 640 as the exact start and, with a grid of 1/8, 480 as the written start (:322, RoundToGrid). Tidying (:297) compares with 480 too, not with the swung place. 3. src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:105-117 (ChangeOf) hands both on, and src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:405 (OffsetOf) stores the difference, 160, as the note's own shift. 4. On playing, alphaTab puts the written eighth at 640 because of the sign, and src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:206 adds 160: the note sounds at 800. 5. With the preset grid 1/16 (src/GuitarProWizard.Core/Editing/PianoRoll/RollChoices.cs:8) an off-beat played at 576 (a light swing of 60 percent) is written at 480 with the shift 96 and sounds at 736. A second eighth in a bar with Triplet16th and one in a bar with Scottish8th go wrong in the same way (played at 384, heard at 144). Without a sign the note sounds where it was played. No file in src/GuitarProWizard.Core/Editing/PianoRoll names TripletFeel, and no test records into a bar with a sign. Record in the score uses the same recorder and rounds to the length buttons (docs/manual/guide.md:529), so it does the same. Eight of the 1,162 real songs have a swing sign, four of them in every bar.",
+      "how_to_see": "Open a Guitar Pro song with a triplet-feel sign, choose a note length of 1/8, press Record in the Play menu and play even swung eighths with the song on a MIDI keyboard. Stop and play the song: every second eighth of the take comes after the band.",
+      "root_cause": "The recorder measures the shift of a note from its written place, but in a bar with a swing sign the written place is not where alphaTab plays the note.",
+      "fix": "In RollRecordTakeCommand, after the notes are written and in the same undo step, take the delay that the sign gives a note off its own shift: new shift = played start - (written start + delay of the sign). Use the one helper that R3-U07-002 needs anyway (which beats alphaTab moves and by how much: 160 or 80, 240 or 120, -240 or -120), because only the finished bar shows whether two beats form such a pair. Light tidying must compare with the swung place, so a note close to it gets the shift 0. Build it after R3-U07-002 and together with R1-C10-012, which changes the same lines. The roll then draws the note at its written place, as decided with R6-G13-006. Tests in PianoRollRecordTakeTests on the note starts in the MIDI bytes: in a bar with Triplet8th notes played at 576 and at 640 sound at 576 and 640, with the grids 1/8 and 1/16; the same for Triplet16th and Scottish8th; a quarter note on the off-beat, which the sign does not move, stays where it was played; a bar without a sign gives the same bytes as before.",
+      "open_task": null
+    },
+    {
+      "id": "R12-N12-002",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the piano roll a flam on the first beat of a bar cannot be seen, and a grace note on the beat stands under its main note instead of before it",
+      "problem": "The guide says that a flam is drawn as a smaller diamond before the hit, and that grace notes stand just before their main note. For a grace note that is played on the beat this is not so: it and the main note are drawn at the same place, although the main note sounds a little later. For a flam both hits lie in the same row, so the small diamond sits inside the big one and is as good as invisible. ScoreShaper itself writes every flam and every added grace note on the first beat of a bar in this way.",
+      "proof": "1. src/GuitarProWizard.Core/Editing/FlamCommand.cs:189 (GraceTypeBefore) and src/GuitarProWizard.Core/Editing/GraceNoteCommand.cs:189 (GraceTypeFor) make a grace note on the first beat of a bar GraceType.OnBeat. 2. alphaTab then leaves the grace beat on the beat and starts the main note after it (Voice.Finish, case GraceType.OnBeat): grace note at 0, main note at 120. Real song 52, bar 5: the MIDI has the grace note at 3360 and the main note at 3480. 3. src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs:87-91 (Of) gives the grace note its played place (GraceStart, 0) but the main note its written place (TupletTime.StartInBar uses DisplayStart, also 0). 4. src/GuitarProWizard.Core/Editing/PianoRoll/RollNotePainter.cs:67-95 (PaintHit) draws both diamonds around the same point, the grace hit 0.6 times as big (:35), in the same colour; src/GuitarProWizard.Core/Editing/PianoRoll/RollNotePainter.cs:130-150 (PaintNote) draws both bars from the same left edge. 5. docs/manual/guide.md:1876-1877 and :1993 promise 'before the hit' and 'just before their main note', and so does requirement FR-H19 (Grace notes shown) of the piano roll. The tests look only at a grace note before the second beat (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRhythmGraceTests.cs:332) and, for the first beat, only at the kind of grace note (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollTracksTests.cs:236). The real songs hold 4,183 grace notes on the beat in 195 songs; 529 of them are flams on one drum.",
+      "how_to_see": "Open the piano roll on a drum track, select a snare hit on beat 1 of a bar and run Flam: nothing seems to happen in the roll. Do the same on beat 2: the small diamond appears before the hit.",
+      "root_cause": "The roll takes the played place for the grace note and the written place for its main note; the two differ only for grace notes on the beat.",
+      "fix": "Give RollNote one more value: how long the grace notes on the beat before it last (0 for all other notes; from Beat.GraceGroup, only for GraceType.OnBeat). RollNotePainter draws the main note later by this value, with the same end, and the main hit of a flam as well. Start, WrittenStart and all edits keep the written place, so nothing changes in the song. Tests in PianoRollRhythmGraceTests and PianoRollTracksTests: after Flam on beat 1 the picture has a small diamond at the bar line and the big one 120 ticks later; a grace note on the beat of a guitar note ends where the main note begins; a grace note before the beat is drawn as today.",
+      "open_task": null
+    },
+    {
+      "id": "R12-N12-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-U02-005 would still show too short a length in the catalogue for songs with D.S., D.C. and Coda signs",
+      "problem": "The planned repair counts the bars of repeats and endings as often as they are played. It takes them from the tool that writes out repeats, and that tool leaves jump signs alone. A song that goes back with D.S. al Coda is therefore still listed without the part that is played again. In the folder 18 of the 21 songs with such signs would stay too short, by up to 56 seconds.",
+      "proof": "1. The task SS-QB-C02-B08 says: count LengthSeconds over the bars in RepeatWriter.ExpandOrder. 2. src/GuitarProWizard.Core/Building/RepeatWriter.cs:52 (ExpandOrder) knows repeat signs and endings, but no Segno, Coda, Fine or jump, and R1-C01-003, which repairs its order, does not add them; for its own tool that is right, because there the jump signs stay in the song. 3. alphaTab follows the jumps, so Play, the clock, MIDI and sound files are longer. Calculated with alphaTab's order for the real songs, without and with the jump: 'Firewind - Falling To Pieces' 182 and 238 seconds, 'Nightwish - Gethsemane' 248 and 297, 'Judas Priest - A Touch Of Evil' 271 and 319, 'Dream Theater - In The Presence Of Enemies' 481 and 523. 4. src/GuitarProWizard.Core/Library/SongLevel.cs:18-49 (SongTiming.Read) also counts a pickup bar as a full bar; that is at most 5 seconds.",
+      "how_to_see": "After the planned repair: write a catalogue of a folder with a song that has D.S. al Coda and compare its Length with the time shown when the song is opened in the Editor.",
+      "root_cause": "The played order of the bars is planned in two places: once for writing out repeats (without jumps) and once for playing (with jumps). The length needs the second one.",
+      "fix": "ADD TO SS-QB-C02-B08 (R1-U02-005): 'Take the order of the bars not from RepeatWriter.ExpandOrder but from the one method that works out the played order, planned with R5-U04-001 (SS-QB5-C04-B04), so jumps count as they are played; build this part after it. A pickup bar counts with its real length (MasterBar.CalculateDuration). Tests in LibraryTests: 4 bars with Segno on bar 2 and D.S. al Fine at the end give the length of the bars played; a song with a pickup of one beat is one beat and not one bar longer than its full bars.'",
+      "open_task": "SS-QB-C02-B08"
+    }
+  ]
+}

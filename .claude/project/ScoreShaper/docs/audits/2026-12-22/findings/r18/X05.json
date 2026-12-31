@@ -1,0 +1,38 @@
+{
+  "id": "X05",
+  "round": "r18",
+  "checked": [
+    "A table of 45 places where a person types a text that is kept or searched, each with 10 kinds of text (empty, only blanks, blanks at the ends, line break, very long, same as another, quotes and signs, Greek, emoji, right-to-left): 450 cells, none empty.",
+    "Song information (title, subtitle, artist, album, words, music, copyright, transcriber, notices, instructions), New song and its two settings: trimmed, limited with a sentence, back the same after save and open.",
+    "Track names and their short names, section letters and names, free text, lyrics in 5 verses, chord names: limits, refusals, status line, .gp, MIDI, MusicXML and text tab.",
+    "Kit map: drum names from the cell to the drum list, the Percussion pane, Details, the piano roll and the saved file.",
+    "Saved names: kits, tunings, bend presets, keyswitch maps, pitch tables, patterns and folders, own scales, parts, templates, batch presets.",
+    "Texts of the batch: track rules, rename and merge, file name pattern, file names, sheet headings, PDF bookmarks, results, report.csv, catalogue (.csv and .html).",
+    "Searches: Go to, songs, results, presets, tools, sounds, scales, patterns.",
+    "How alphaTab 1.8.4 writes and reads each text in the Guitar Pro file, and which texts the check after a save compares.",
+    "On purpose and so no finding: non-Latin letters in MIDI track names, the song information other than the title missing in MusicXML (the guide says so), the short track name that ends in three dots."
+  ],
+  "already_known": [
+    "R1-C01-007", "R1-C02-013", "R1-C04-004", "R1-C04-006", "R1-C04-007", "R1-C04-010", "R1-C04-014", "R1-C14-015", "R1-U10-010", "R2-B04-005", "R2-B04-006", "R2-U06-005", "R5-F14-007", "R6-G05-003", "R6-U09-005", "R7-H03-005", "R7-H08-003", "R7-H16-008", "R7-U10-005", "R9-K04-001", "R9-K11-004", "R10-L14-004", "R13-P04-001", "R13-P09-003", "R15-S09-002", "R16-U10-001"
+  ],
+  "not_checked": [
+    "Nothing was run: how the fonts of the window look with emoji and right-to-left letters, and what a screen reader really says, was read in the code only.",
+    "Whether Guitar Pro itself opens files with unusual signs was not tried."
+  ],
+  "findings": [
+    {
+      "id": "R18-X05-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Cabasa, Claves and Vibraslap added in the Kit map get no button in the Percussion pane, and a drum you name China or Tom High loses its name and button",
+      "problem": "The guide says that the Percussion pane has a button for every drum the Kit map adds. Add Cabasa, Claves or Vibraslap and press OK: no button comes, and the cursor cannot sit on that drum, so number keys cannot write it either. The same happens when you add the Chinese cymbal and call it China, or the high-mid tom and call it Tom High. Open the Kit map again and your name is gone too: it says Chinese cymbal again. If you leave the name Chinese cymbal as it is, the button does come. No message says any of this.",
+      "proof": "src/GuitarProWizard.Core/Editing/KitMapWindowState.cs:67-78 (Add) makes the new row with the General MIDI word of the number; src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumRows.cs:66, :77 and :83 give Vibraslap, Cabasa and Claves. src/GuitarProWizard.Core/Editing/KitMap.cs:155 (Made) stores the row's name as the drum's ElementType. src/GuitarProWizard.Core/Editing/KitMap.cs:101 (IsTypedName) counts a name as given by the person only when alphaTab's own list has no such word (src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:40, IsStandardElementType). alphaTab 1.8.4, AlphaTab.Model/PercussionMapper.cs has exactly these words: 'Vibraslap' for 58 (line 200), 'Cabasa' for 69 (line 206), 'Claves' for 75 (line 209), 'China' for 52 (line 158), 'Tom High' for 48 (line 148). So src/GuitarProWizard.Core/Editing/DrumKit.cs:37 (PiecesOf) leaves the drum out, because its number is not one of the 18 and its name does not count as given, and src/GuitarProWizard.Core/Editing/KitMap.cs:98 (NameOf) shows the General MIDI word instead of the typed one. The pane makes its buttons from that list (src/GuitarProWizard.App/ViewModels/PercussionPaneViewModel.cs:35), and src/GuitarProWizard.Core/Editing/DrumKit.cs:61-65 (ChosenSound) puts the cursor on the first drum instead. Guide: docs/manual/guide.md:369-370 ('the 18 pieces of the standard kit, and any piece the Kit map adds'). The tests add Cowbell (one of the 18) and Mute triangle (a word alphaTab does not have): tests/GuitarProWizard.Tests/Editing/Stage2/KitMapWindowTests.cs:108 and :148. Neighbour R2-B04-005 is the same test of the word after a changed NUMBER; its repair (the word counts as typed when alphaTab has no such drum on that number) does not help here, because word and number are alphaTab's own. The repair of R2-B04-002 shows such a drum only once the song has hits of it.",
+      "how_to_see": "Editor, new song with a drum track, Track > Kit map, Standard kit. Choose 'Cabasa (69)' and press Add piece, then choose 'Chinese cymbal (52)', press Add piece and type China as its name. Press OK and open the Percussion pane: neither has a button. Open the Kit map again: the cymbal is called Chinese cymbal.",
+      "root_cause": "Whether a person put a drum in the kit is guessed from its word, and some words of the app's own Add piece list, and some that drummers type, are also words of alphaTab's list.",
+      "fix": "Do it together with R2-B04-005. In DrumKit.PiecesOf hide the drums without a given name only when the track still has alphaTab's full list (a drum for every number of that list); a shorter list was made in the Kit map or belongs to the song, so every drum of it is a piece. In KitMap.NameOf show the drum's own word when its number is outside the 18 and the word is alphaTab's for that number (China, Tom High), so what was typed is what is shown. In a track with the full list, let the Kit map answer such a name with a sentence: 'China is the built-in name of this drum. Add a word, such as China cymbal, to give it a button.' Tests in KitMapWindowTests: Standard kit plus Cabasa, Claves and Vibraslap gives three more pieces; 52 named China has a piece called China, also after a Guitar Pro save and reopening; a new drum track still shows 18 pieces.",
+      "open_task": null
+    }
+  ]
+}

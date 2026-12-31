@@ -1,0 +1,101 @@
+{
+  "id": "P01",
+  "round": "r13",
+  "checked": [
+    "The whole way a Guitar Pro file is opened: src/GuitarProWizard.Core/Loading (ScoreReader, FileSignatures, NestingGuard, ReadFailures, DrumKitFixer, BendSimplifier, ConcertKeyFixer, TempoFixer, SourceScanner) and alphaTab's readers Gp3To5Importer, GpBinaryHelpers, GpxImporter, GpxFileSystem, Gp7To8Importer, ZipReader, GpifParser, PartConfiguration, LayoutConfiguration, BinaryStylesheet (first half), XmlParser, XmlNode.",
+    "The 1,162 songs by the version text in the file: .gp5 5.10 (455), .gp5 5.00 (126), .gp4 4.00 (23) and 4.06 (162), .gp3 3.00 (110), two .gp3 names that hold version 5.00 and one .gp5 name that holds version 4.06 (all three open, because the content decides, not the name); .gp written as 7 (35), 7.6.0, 8.1.0, 8.1.2 (one each) and 8.1.3 (163); .gpx (82).",
+    "All score.gpif texts of the 283 .gp and .gpx songs unpacked and every element listed with its values: order of the elements in a track, unknown elements, automations without a unit, several tempo marks at one place, sync points, partial capo, transposition, nominal key, missing parts.",
+    "Tempo marks that stand at the very end of a bar (52 in .gpx, 2 in .gp songs): src/GuitarProWizard.Core/Music/BarInfo.cs:81-89 takes the right tempo for the start of a part.",
+    "Tempo of 0 (song 93, bar 180): src/GuitarProWizard.Core/Batch/SongProcessor.cs:528 takes it out, and the Editor uses the same way in (src/GuitarProWizard.Core/Editing/EditorSongs.cs:125), so both are safe.",
+    "Tracks with a string tuned to note number 0 (16 tracks; seven-string guitars where the seventh string was never set, and four old drum tracks written as guitar): no note stands on such a string of a guitar; the only effect is an odd tuning name, which is what the file says.",
+    "Bass clef on low-tuned guitars in .gp3, .gp4 and .gp5 songs (398 tracks in 129 songs): alphaTab does it on purpose, because Guitar Pro 3 to 6 changes to a bass clef when a string is below B1; not a mistake of the app.",
+    "Sound numbers outside 0 to 127 (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:472 would throw): no song has one.",
+    "A lyrics track number higher than the number of tracks, a tempo automation without a unit, several score.gpif copies in one .gpx: alphaTab would fail or guess, but no song has it and I do not know a program that writes it, so nothing is reported.",
+    "Other zip compression, stored entries, extra files, comments and other entry order: ZipReader and the second try in src/GuitarProWizard.Core/Loading/ScoreReader.cs:62-78 read them.",
+    "Drum numbers of main notes and grace notes, compared for all old songs; the rule copy for the drum sound (rules10) was held against DrumKitFixer.cs:107-113 and Gp3To5Importer first."
+  ],
+  "already_known": [
+    "R1-C01-002 old letters shown as question signs",
+    "R1-C01-009 and R1-C01-010",
+    "R1-U04-001 a save loses sounds, effects and page settings (also names the partial capo, on the save side)",
+    "R1-U04-005 audio track",
+    "R2-VB01-001 sound changes inside a bar",
+    "R4-E01-001 wrong key when a transposing instrument is the first track (also true for song 1023 from Guitar Pro)",
+    "R5-F03-006, R7-H07-005, R7-H07-006, R11-M06-001 tempo marks of old files",
+    "R6-G01-002 tracks that share one MIDI channel",
+    "R6-G02-003 empty first bars",
+    "R6-G03-001, R6-G03-002, R6-G03-003 held drum hits, muted notes and false notes of old files",
+    "R7-H13-001 to R7-H13-007 what is lost from .gp and .gpx",
+    "R7-H14-001 to R7-H14-013 what is lost from .gp3, .gp4 and .gp5",
+    "R7-H15-001, R7-H16-001 (a drum track marked only by its channel)",
+    "R9-K10-001, R9-K10-002, R9-K10-003, R9-K10-011 huge numbers and the same track id twice",
+    "R9-K11-002 hexadecimal letter codes in XML",
+    "R10-L13-002 the first tempo of an old file is counted twice",
+    "R12-N06-001 capo of -1",
+    "R12-U01-001 and R12-U04-002"
+  ],
+  "not_checked": [
+    "No file made by TuxGuitar, MuseScore, Soundslice, Songsterr, Go PlayAlong, Power Tab converters, DGuitar or a web converter could be told apart for certain in the song folder: these programs leave no safe mark in the old formats. What they write differently is from memory and was only checked against what the readers accept.",
+    "How Guitar Pro itself shows these files (it was not opened).",
+    "How the tone of drum number 32 sounds with the app's sound bank (no sound was made).",
+    "BinaryStylesheet.cs from line 331 on, BigLoadMemory.cs, GcLatency.cs and TextTabReader.cs."
+  ],
+  "findings": [
+    {
+      "id": "R13-P01-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A track with two staves that is written higher or lower than it sounds opens with only its upper staff moved; the lower staff has the wrong height and key signature",
+      "problem": "A keyboard track can have two staves and also be written at another pitch than it sounds, for example 2 semitones higher (tool Written pitch) or an octave higher. On the screen both staves are right. After saving and opening the song again only the upper staff is written higher. The lower staff goes back to the sounding notes, and in a track that is not the first one it even keeps the key signature of the higher writing: in a song in C the left hand stands under two sharps with the notes of C. The printed page is wrong in the same way. The same happens with a song from Guitar Pro 7 or 8 that has such a track. The sound is right. The code says that a Guitar Pro save keeps the written pitch.",
+      "proof": "src/GuitarProWizard.Core/Editing/WrittenPitchCommand.cs:50 (Apply) sets DisplayTranspositionPitch on every staff of the track, and line 9 says 'a Guitar Pro save keeps it'. src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:196 gives a new second staff the shift of the first. The file holds one Transpose element for each track: alphaTab 1.8.4 AlphaTab.Exporter/GpifWriter.cs:1416-1423 writes it from Staves[0] and at line 1002, before the staves (line 1020). Guitar Pro does the same: in all 1,469 tracks of the 201 .gp songs Transpose stands before Staves. On reading, AlphaTab.Importer/GpifParser.cs:580 gives the track one staff, line 656 calls _parseTranspose, and lines 1362-1365 set the shift 'foreach staff in track.Staves', which is only the first one at that time; the second is made later by _parseStaves (line 924, EnsureStaveCount) with shift 0. Only an instrument name that ends in '-gs' or 'GrandStaff' makes two staves earlier (line 606, old .gpx). Values: track 2, written +2, so shift -2: the writer writes Chromatic 10, Octave -1; the reader gives staff 1 the shift -2 and staff 2 the shift 0, and _transposeKeySignaturePerTrack gets 10. Lines 2932-2937 move the key of the bars of both staves by it: C becomes two sharps (row 10 of the table in ModelUtils.cs). src/GuitarProWizard.Core/Loading/ConcertKeyFixer.cs:33 (FixMovedKeys) puts the key back only on staves whose shift is not 0 or an octave, so staff 1 gets C again (and is drawn with two sharps and moved notes, right), but staff 2 keeps two sharps with notes that are not moved. src/GuitarProWizard.Core/Sheets/SheetWriter.cs:56 reads the saved bytes, so the PDF has it too. The tests (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3WrittenKeyFileTests.cs:94) use tracks with one staff only. In the song folder 37 tracks of .gp songs have two staves, all with a shift of 0, so no song there shows it.",
+      "how_to_see": "Open a song in C, make a piano track with music as the second track, choose Tools, Strings and tuning, Written pitch 2, and Double staff. Both staves show two sharps and moved notes. Save as a new song and open it: the upper staff is the same, the lower staff shows two sharps but the notes stand two semitones lower.",
+      "root_cause": "The file has the written pitch once for the track, before its staves. alphaTab gives it to the staves that exist at that moment, which is only the first, and the app's key repair looks at each staff alone.",
+      "fix": "In src/GuitarProWizard.Core/Loading/ConcertKeyFixer.cs, at the start of Fix and only for .gp and .gpx files (FileSignatures.IsZip or IsPackedGpx), give every staff after the first of a track that is not percussion the DisplayTranspositionPitch of the track's first staff. FixMovedKeys then puts the key back on both staves by itself. Leave MusicXML, Capella and alphaTex alone: there each staff can have its own. When the planned step for the first track (R4-E01-001) changes the key repair, do this before it. Tests in Stage3WrittenKeyFileTests: a two-staff piano as second track written +2 comes back from save and open with shift -2 on both staves and key C in the bars of both, and both are drawn with two sharps; the same with +12; a two-staff track with shift 0 is unchanged; a .gp whose Transpose stands before two Staff elements opens the same way.",
+      "open_task": null
+    },
+    {
+      "id": "R13-P01-002",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A grace note on the stick click, or on the other renumbered drums of Guitar Pro 5, becomes a different drum than the same hit as a normal note",
+      "problem": "Guitar Pro 3 to 5 uses a few drum numbers of its own. When a song is opened, a normal hit with such a number is turned into the right drum, but a grace note (the small hit before the main one) keeps the raw number. So the same stick click is one drum as a normal hit and another, nameless drum as a grace note. It gets its own line in the Kit map and is written with the wrong number into the Guitar Pro and MIDI files. One song of the folder has it, at three places.",
+      "proof": "alphaTab 1.8.4 AlphaTab.Importer/Gp3To5Importer.cs:17-24 holds the table (27 to 42, 28 to 60, 32 to 31; 29 and 30 stay), and line 1219 (ReadNote) uses it for main notes only. ReadGrace (line 1340) makes a string note with the raw fret and does not use the table. src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:112 (SoundId) then takes 'note.RealValue' for a string note, which is the raw number. Number 32 is not in the standard list, so lines 89-95 add a new drum with Id 32, sound 32 and the line of the list's first drum. A normal hit with 32 is 31 at that point and becomes the list's 'Sticks' (sound 40). Real song: 'Megadeth - A Tout Le Monde (ver 4).gp5', track 7, bars 33, 58 and 83: a grace note with 32 before the chord with kick, the click (31 after the table) and hi-hat; the track has 261 such clicks as normal hits. The planned repairs do not cover it: R7-H14-002 only joins grace notes, R7-H14-012 only deals with fret -1.",
+      "how_to_see": "Open 'Megadeth - A Tout Le Monde (ver 4).gp5', go to track 7, bar 33 and open the Kit map: there is an extra drum with sound 32 that is used only by the grace notes, next to the Sticks of the normal hits.",
+      "root_cause": "alphaTab renumbers the special drum numbers in the reader of main notes only, and the app's drum step trusts the raw number of grace notes.",
+      "fix": "In src/GuitarProWizard.Core/Loading/DrumKitFixer.cs, SoundId: for a drum note that is still a string note (IsStringed) and stands in a grace beat, use the same small table (27 to 42, 28 to 60, 32 to 31), with a comment that alphaTab does this for main notes. Only string notes, so MIDI and MusicXML drums are untouched. Tests in tests/GuitarProWizard.Tests next to the other drum loading tests: a .gp5 drum track with a grace note 32 before a hit 32 gives both the same place in the list and adds no drum 32; a grace note 36 stays a kick.",
+      "open_task": null
+    },
+    {
+      "id": "R13-P01-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A good .gp3, .gp4 or .gp5 song with more than 1,000 bars, 100 tracks or 100 notes in one bar is called damaged",
+      "problem": "For the old Guitar Pro formats the reader stops when a song has more than 1,000 bars, more than 100 tracks or more than 100 beats in one voice of a bar. ScoreShaper then says 'The file is damaged and cannot be read'. The file is fine; it is only too long, for example a big exercise book in one file or a free solo written into one bar. The musician looks for a better copy that does not exist. The advice to save it as .gp in Guitar Pro is right, but the reason is false. No song of the folder is over a limit; the closest has 91 beats in a bar and 804 bars.",
+      "proof": "alphaTab 1.8.4 AlphaTab.Importer/Gp3To5Importer.cs: ReadScore calls _ensureLoopBoundary(_barCount, 1000, 'bar count') and (_trackCount, 100, 'track count'), ReadVoice calls it with 100, 'beat count'; above that it throws OverflowError with the text 'bar count' with value 1200 has exceeded the internal safety threshold of 1000. ScoreLoader.cs:55-63 passes every error on that is not UnsupportedFormatError. src/GuitarProWizard.Core/Loading/ReadFailures.cs:110 (Classify) looks only for 'end of data' in the message; the file starts with FICHIER GUITAR PRO, so lines 132-135 return Damaged (line 17). Both ways in use it: src/GuitarProWizard.Core/Batch/SongProcessor.cs:303 and src/GuitarProWizard.Core/Editing/EditorSongs.cs:130. Closest real songs: 'Yngwie Malmsteen - Voodoo.gp5', bar 159, with 91 beats in one voice; the longest .gp3 has 804 bars.",
+      "how_to_see": "Open a .gp5 song with more than 1,000 bars, or change the number of bars in the bytes of a test song: the message says that the file is damaged.",
+      "root_cause": "The sentence is chosen from the kind of file only, and the reader's own safety limit is not told apart from a broken file.",
+      "fix": "In src/GuitarProWizard.Core/Loading/ReadFailures.cs: one more sentence, for example 'This older Guitar Pro file is too long to be read (more than 1,000 bars, 100 tracks or 100 notes in one bar). Open it in Guitar Pro and save it as .gp, or split it.', chosen in Classify when the file is an old Guitar Pro file and the error text holds 'internal safety threshold'. A broken file can also show a false huge number, so choose the sentence only when the value in the text is below a sensible size (10,000), else keep Damaged. Test in the ReadFailures tests: a .gp5 whose bar count says 1,200 gives the new sentence, one that says 900,000,000 gives Damaged.",
+      "open_task": null
+    },
+    {
+      "id": "R13-P01-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "A partial capo of Guitar Pro 7 and 8 is ignored without a word, so the strings under it sound too low",
+      "problem": "Guitar Pro 7 and 8 can put a capo on only some of the strings (partial capo). ScoreShaper opens such a song as if that capo were not there: these strings play, print and export at a wrong pitch, and nothing tells the musician. R1-U04-001 names the partial capo only as something a save loses, and its planned warning does not list it. No song of the folder uses one.",
+      "proof": "The file stores it for each staff as the properties PartialCapoFret and PartialCapoStringFlags, for example with Fret 0 and Bitset 000000 in every guitar track of the .gp songs here. alphaTab 1.8.4 AlphaTab.Importer/GpifParser.cs:989 and :1213 read only 'CapoFret'; the word PartialCapo is nowhere in the reader. AlphaTab.Exporter/GpifWriter.cs:1232-1233 always writes 0 and zeros. src/GuitarProWizard.Core/Loading/ScoreReader.cs:100-114 (Import) does not look at it, and src/GuitarProWizard.Core/Editing/EditorSongs.cs:125 gives the Editor only the warnings of a broken tempo. All partial capos in the 201 .gp songs are 0, so this follows from the code and the names in the file. Not certain: how Guitar Pro counts the frets behind a partial capo, and which end of the string list the flags start at.",
+      "how_to_see": "In Guitar Pro 8, set a partial capo on fret 2 for three strings, save, and open the file in ScoreShaper: the open strings under the capo sound two semitones lower than in Guitar Pro, and no line says so.",
+      "root_cause": "alphaTab has no place for a partial capo and drops it, and the app does not look for it.",
+      "fix": "Say it instead of guessing the pitch. In the small score.gpif look-through that R1-U04-001 plans, also report a track whose PartialCapoFret is above 0 and whose PartialCapoStringFlags holds a 1. SongProcessor.ReadScore adds one warning for each such track, for example 'Guitar 1: the partial capo is not supported, so some strings sound lower than in Guitar Pro.'; the Editor and the run report show it already as they show the tempo warnings. Name it in the save question of R1-U04-001 too. Tests: a score.gpif with fret 2 and flags 000111 gives the warning, one with 0 and 000000 gives none.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,351 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C05-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.0480280159334,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 2,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T17:40:43Z",
+      "last_error": null,
+      "resume_note": "R5-F01-003 (Join) is done in be9d1cc8. Left: R5-U03-001, marks on rests that are used up (push in VoiceFlow, Lengthen into gaps, Close gaps, Split bar and the length commands, each with its own message); RemovedBeatMarks.HandOver is ready for it."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "19fa4fef",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:27:44Z",
+      "updated_at": "2026-12-26T19:53:05Z",
+      "completed_at": "2026-12-26T19:53:05Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "19fa4fef"
+  },
+  "task": {
+    "title": "Fix R5-F01-003 + R5-U03-001: Join in the score deletes the texts, chord names and lyrics of the later joined notes without a word",
+    "objective": "R5-F01-003: In JoinCommand.Join, before the beats are removed, hand their text, chord name, lyrics and automations over: to the joined note when it has none of that kind, or to the later tied piece when one starts at that place. What finds no place is named in the message of the result, for example 'The text \"slower\" was removed with the joined note.' Tests: Join with a text, a chord name and a lyric on the second note keeps each; when both notes have a text the first stays and the message names the other; Undo gives the same bytes. R5-U03-001: Build it in one task with R5-F01-003 and with one shared helper, used in RhythmCommand.UseRestsAfter, SetLengthCommand.Redivide, UseEmptySpaceCommand, VoiceFlow (GiveNewLengths and Place), LengthenIntoGapsCommand and CloseGapsCommand. (1) When a beat or tied piece starts at the old place of the rest afterwards, it takes the text, chord name and lyrics (this covers new rests and typed notes). (2) Lengthen into gaps: cut the long note into tied pieces at a rest that carries such a mark, as the piano roll does, so a chord name stays at its beat; the command writes tied pieces already. (3) A length button, dot, + and Close gaps keep the length the user chose: the note that took the time (for Close gaps the beat that now follows) gets the mark when it has none of that kind, else the mark goes; both cases are named in the message, for example 'The chord name \"G\" now stands on the longer note.' or 'The chord name \"G\" was removed with the rest.' Do not move a chord name to an earlier beat without saying so. Sound changes are left to the helper of R3-D02-002. Tests, each with a rest that has a text, a chord name and a lyric: a length button with rests enough, one that pushes the music on, a new length for two selected rests, a note typed on a deleted rest, Lengthen into gaps, Close gaps: each mark is there once or the message names it, and Undo gives the same bytes.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F01-003, R5-U03-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/LengthActionTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/VoiceFlow.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/LengthenIntoGapsCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/CloseGapsCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/LengthenIntoGapsCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F01-003 (medium, data-loss): Select two notes, the second with a text, a chord name or a lyric syllable above or below it, and press J. The second note's text, chord name and syllable are gone from the song and no message says so. The same step in the piano roll (Join notes) keeps them: it writes the long note as two tied notes, so the text has a place. Only Undo brings them back, and in a long song the loss is easy to miss. Fix: In JoinCommand.Join, before the beats are removed, hand their text, chord name, lyrics and automations over: to the joined note when it has none of that kind, or to the later tied piece when one starts at that place. What finds no place is named in the message of the result, for example 'The text \"slower\" was removed with the joined note.' Tests: Join with a text, a chord name and a lyric on the second note keeps each; when both notes have a text the first stays and the message names the other; Undo gives the same bytes."
+      },
+      {
+        "id": "FR-002",
+        "description": "R5-U03-001 (medium, data-loss): A teacher makes an easy version of a song: she deletes every second note and makes the notes that stay longer. After Delete, the chord names, texts and lyric syllables of the deleted notes still stand above and below the rests, so all looks well. As soon as the note before is made longer with a length button, the dot or +, the rest is used up, and its chord name, text and syllable are gone from the song. Lengthen into gaps and Close gaps do this for a whole selection at once. No message says so, and the guide only says that the rests disappear. The piano roll keeps these things when it makes a note longer. Fix: Build it in one task with R5-F01-003 and with one shared helper, used in RhythmCommand.UseRestsAfter, SetLengthCommand.Redivide, UseEmptySpaceCommand, VoiceFlow (GiveNewLengths and Place), LengthenIntoGapsCommand and CloseGapsCommand. (1) When a beat or tied piece starts at the old place of the rest afterwards, it takes the text, chord name and lyrics (this covers new rests and typed notes). (2) Lengthen into gaps: cut the long note into tied pieces at a rest that carries such a mark, as the piano roll does, so a chord name stays at its beat; the command writes tied pieces already. (3) A length button, dot, + and Close gaps keep the length the user chose: the note that took the time (for Close gaps the beat that now follows) gets the mark when it has none of that kind, else the mark goes; both cases are named in the message, for example 'The chord name \"G\" now stands on the longer note.' or 'The chord name \"G\" was removed with the rest.' Do not move a chord name to an earlier beat without saying so. Sound changes are left to the helper of R3-D02-002. Tests, each with a rest that has a text, a chord name and a lyric: a length button with rests enough, one that pushes the music on, a new length for two selected rests, a note typed on a deleted rest, Lengthen into gaps, Close gaps: each mark is there once or the message names it, and Undo gives the same bytes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F01-003: In JoinCommand.Join, before the beats are removed, hand their text, chord name, lyrics and automations over: to the joined note when it has none of that kind, or to the later tied piece when one starts at that place. What finds no place is named in the message of the result, for example 'The text \"slower\" was removed with the joined note.' Tests: Join with a text, a chord name and a lyric on the second note keeps each; when both notes have a text the first stays and the message names the other; Undo gives the same bytes. R5-U03-001: Build it in one task with R5-F01-003 and with one shared helper, used in RhythmCommand.UseRestsAfter, SetLengthCommand.Redivide, UseEmptySpaceCommand, VoiceFlow (GiveNewLengths and Place), LengthenIntoGapsCommand and CloseGapsCommand. (1) When a beat or tied piece starts at the old place of the rest afterwards, it takes the text, chord name and lyrics (this covers new rests and typed notes). (2) Lengthen into gaps: cut the long note into tied pieces at a rest that carries such a mark, as the piano roll does, so a chord name stays at its beat; the command writes tied pieces already. (3) A length button, dot, + and Close gaps keep the length the user chose: the note that took the time (for Close gaps the beat that now follows) gets the mark when it has none of that kind, else the mark goes; both cases are named in the message, for example 'The chord name \"G\" now stands on the longer note.' or 'The chord name \"G\" was removed with the rest.' Do not move a chord name to an earlier beat without saying so. Sound changes are left to the helper of R3-D02-002. Tests, each with a rest that has a text, a chord name and a lyric: a length button with rests enough, one that pushes the music on, a new length for two selected rests, a note typed on a deleted rest, Lengthen into gaps, Close gaps: each mark is there once or the message names it, and Undo gives the same bytes."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R5-F01-003: Join removes whole beats, although a beat also carries things that belong to its place in the bar and not to its notes.",
+      "Root cause R5-U03-001: The commands that use up a rest treat it as empty time, although a rest can carry things that belong to its place in the bar.",
+      "Proof R5-F01-003: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:798-801 (JoinCommand.Join) takes every beat after the first out of the voice with voice.Beats.RemoveAt and reads nothing from it; text, chord name, lyrics and automations are settings of that beat. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:60-109 (RhythmCommand.Apply) adds no message and hands nothing over. The roll keeps them on purpose: src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:182-201 (TickMarkOffsets, HasTickMarks) splits the pieces at such a place, 'so the marks have a beat to stay on even when no note starts there any more'. docs/manual/guide.md:411 and docs/manual/guide.md:1310 say only that the notes become one. The tests at tests/GuitarProWizard.Tests/Editing/LengthActionTests.cs:28 check pitches and lengths only. R3-D02-002 (sound changes) does not name Join, and R3-D02-004 is the same loss in another tool (Merge voices into chords) with a fix only there.",
+      "Proof R5-U03-001: Delete only takes the notes out of a beat (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:244-250, RhythmCommand.Resize, reached from DeleteBeatsCommand.LeaveRests), so text, chord name and lyrics stay on the rest. A longer beat then calls src/GuitarProWizard.Core/Editing/RhythmCommands.cs:269-285 (UseRestsAfter), which removes the rest with voice.Beats.RemoveAt and puts plain new rests in for the time left; nothing is read from the old rest. When the music has to move on, src/GuitarProWizard.Core/Editing/VoiceFlow.cs:328-335 (GiveNewLengths) drops the rest in the same way, and src/GuitarProWizard.Core/Editing/VoiceFlow.cs:196-203 (Place) makes a rest that is cut at a bar line anew. src/GuitarProWizard.Core/Editing/LengthenIntoGapsCommand.cs:45-49 (Spans) adds the rest's time to the note and src/GuitarProWizard.Core/Editing/CloseGapsCommand.cs:71-75 (Spans) skips the rest; src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:343-398 (Commit) writes only what is in the spans, and the message at src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:107 names only lost slides and hammer-ons. IsPlainRest looks at notes and tuplets only (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:327, src/GuitarProWizard.Core/Editing/LengthenIntoGapsCommand.cs:67). Two more places with the same cause: a new length for two or more selected rests (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:451-483, SetLengthCommand.Redivide) and a note typed where a rest was deleted (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:612-638, UseEmptySpaceCommand.Change) both take the beats out and put new ones in. RhythmCommand.Apply gives no message (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:60-109). The piano roll keeps such marks on purpose: src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:182-201 (TickMarkOffsets, HasTickMarks). docs/manual/guide.md:404 and docs/manual/guide.md:1026-1028 speak of the rests only. The tests of these commands use songs without texts, chord names or lyrics (tests/GuitarProWizard.Tests/Editing/LengthenIntoGapsCommandTests.cs, tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs). R5-F01-003 is the same loss in Join only and its fix is inside JoinCommand.Join. R3-D02-002 names some of these commands, but its helper carries only sound changes and the text the app wrote for them. R4-E11-002 is about the Lyrics window.",
+      "Other findings named here: R3-D02-002 = task SS-QB-C06-B27 (Clear bar, typing over a deleted rest, a new length for several rests, Retrograde and Displace lose or move a sound change); R3-D02-004 = task SS-QB-C06-B28 (Merge voices into chords drops the texts, chord names, lyrics and beat techniques of the joined voice without a word); R4-E11-002 = task SS-QB-C07-A05 (Syllables on held (tied) notes are missing in the Lyrics window and are deleted when you change any word of the verse).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-U03-001: SplitBarCommand (SplitVoice and Pieces) uses the same helper: when a split cuts a rest, the first piece takes the text, chord name and lyrics of the old rest, so no message is needed (R7-H20-002)."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R5-F01-003 no longer happens. How to see it: Two 1/4 notes, the text 'let it sound' on the second. Select both, press J: the text is gone. Undo, open the piano roll with both notes at the same pitch, press J: the text is still there. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R5-U03-001 no longer happens. How to see it: Editor, a bar with four 1/4 notes, chord name G and a lyric syllable on the second note. Select the second note, Delete: G and the syllable still stand at the rest. Put the cursor on the first note and press the length button 1/2: G and the syllable are gone, with no message. Undo, select the first note, Tools > Note length > Lengthen into gaps: the same. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LengthActionTests|FullyQualifiedName~LengthenIntoGapsCommandTests|FullyQualifiedName~RhythmCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

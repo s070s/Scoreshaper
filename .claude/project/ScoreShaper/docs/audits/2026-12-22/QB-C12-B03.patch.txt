@@ -1,0 +1,279 @@
+diff --git a/src/GuitarProWizard.AudioAddon/AudioAddonJob.cs b/src/GuitarProWizard.AudioAddon/AudioAddonJob.cs
+index bc7d9bb6..d6075f63 100644
+--- a/src/GuitarProWizard.AudioAddon/AudioAddonJob.cs
++++ b/src/GuitarProWizard.AudioAddon/AudioAddonJob.cs
+@@ -13,8 +13,8 @@ namespace GuitarProWizard.AudioAddon;
+ public sealed class AudioAddonJob : IAudioAddon
+ {
+     // The accuracy numbers were measured with a search from E1 to C7 for every instrument (AccuracyCase runner), so the
+-    // product searches the same range instead of the narrower PitchRanges per kind.
+-    private static readonly PitchRange SearchRange = new(LowestMidi: 28, HighestMidi: 96);
++    // product searches that range, and lower only where the instrument goes lower (the low B of a bass).
++    private const int HighestSearchedMidi = 96;
+ 
+     // Seconds of work per second of sound, for each step, measured in a Release build on the 7 test-set cases (41 s and 70 s
+     // of sound; whole job about 4 s). The time-left estimate scales them by how fast the finished steps really ran (see StepRunner).
+@@ -116,7 +116,7 @@ public sealed class AudioAddonJob : IAudioAddon
+ 
+         TempoChoice found = tempo.Tempos.Found;
+         return new AudioJobResult(notes, found.BeatSeconds, found.BeatsPerMinute, tempo.Tempos.Half, tempo.Tempos.Double,
+-            tempo.TimeSignatureBeats, tempo.TimeSignatureUnit, tempo.Unsure, tempo.FirstBarStartSeconds, tempo.TimeSignatureMixed);
++            tempo.TimeSignatureBeats, tempo.TimeSignatureUnit, tempo.Unsure, tempo.FirstBarStartSeconds, tempo.TimeSignatureMixed, tempo.CommonBarBeats);
+     }
+ 
+     // beat_this finds the beats and downbeats; the stage 1 tracker runs too, as the second opinion and the fallback.
+@@ -140,22 +140,25 @@ public sealed class AudioAddonJob : IAudioAddon
+     // Single notes: pYIN is the main finder; the spectrum method and Basic Pitch (overtones left out) are the other two ways.
+     private static IReadOnlyList<FoundNote> FindSingleNotes(StepRunner runner, AudioSamples audio, OnnxModel basicPitch, AudioKind kind, CancellationToken cancellation)
+     {
++        var searchRange = new PitchRange(LowestMidiFor(kind), HighestSearchedMidi);
+         IReadOnlyList<FoundNote> pyinNotes = runner.Run(
+             AudioStepNames.Notes,
+-            () => NoteCutter.Transcribe(audio.Samples, audio.SampleRate, SearchRange, cancellation),
++            () => NoteCutter.Transcribe(audio.Samples, audio.SampleRate, searchRange, cancellation),
+             found => $"{Count(found.Count, "note")} so far");
+ 
+         return runner.Run(
+             AudioStepNames.CrossCheck,
+             () =>
+             {
+-                IReadOnlyList<FoundNote> spectrumNotes = SpectrumNotes.Transcribe(audio.Samples, audio.SampleRate, cancellation);
++                IReadOnlyList<FoundNote> spectrumNotes = SpectrumNotes.Transcribe(audio.Samples, audio.SampleRate, searchRange.LowestMidi, cancellation);
+                 IReadOnlyList<FoundNote> basicPitchNotes = BasicPitchNotes.ToFoundNotes(FindBasicPitchNotes(runner, AudioStepNames.CrossCheck, audio, basicPitch, kind, cancellation));
+                 return CrossCheck.Mark(pyinNotes, spectrumNotes, basicPitchNotes);
+             },
+             marked => $"{Count(marked.Count, "note")}, {marked.Count(note => !note.Sure)} to check");
+     }
+ 
++    private static int LowestMidiFor(AudioKind kind) => Math.Min(SpectrumNotes.LowestMidi, PitchRanges.For(kind)!.LowestMidi);
++
+     // Chords and piano: Basic Pitch finds the notes (every note of its own is unsure until the spectrum method agrees), then they are grouped into chords.
+     private static IReadOnlyList<FoundNote> FindChordNotes(StepRunner runner, AudioSamples audio, OnnxModel basicPitch, AudioKind kind, double beatsPerMinute, CancellationToken cancellation)
+     {
+diff --git a/src/GuitarProWizard.AudioAddon/SpectrumNotes.cs b/src/GuitarProWizard.AudioAddon/SpectrumNotes.cs
+index 929d334c..40ef3c41 100644
+--- a/src/GuitarProWizard.AudioAddon/SpectrumNotes.cs
++++ b/src/GuitarProWizard.AudioAddon/SpectrumNotes.cs
+@@ -19,16 +19,25 @@ public static class SpectrumNotes
+     private const double AmplitudeFloor = 1e-5; // amplitude_to_db's amin
+     private const double TopDecibels = 80;
+     private const double LoudDecibels = -30; // below the loudest point of the whole file
+-    private const double JumpDecibels = 6; // the rise from 2 frames before the start to 3 frames after it
+-    private const int FramesBefore = 2;
+-    private const int FramesAfter = 3;
++    private const double JumpDecibels = 6; // the rise from before the start to after it
++    private const int LeastFramesBefore = 2;
++    private const int LeastFramesAfter = 3;
++    private const double WindowShare = 0.25; // of the window a pitch is measured with, on each side of the start
+     private const double OvertoneToleranceDecibels = 3;
+     private static readonly int[] OvertoneSteps = [12, 19, 24];
+ 
+-    /// <summary>The notes of a mono signal.</summary>
+-    public static IReadOnlyList<FoundNote> Transcribe(float[] samples, int sampleRate, CancellationToken cancellation = default)
++    /// <summary>The notes of a mono signal, from <see cref="LowestMidi"/> up.</summary>
++    public static IReadOnlyList<FoundNote> Transcribe(float[] samples, int sampleRate, CancellationToken cancellation = default) =>
++        Transcribe(samples, sampleRate, LowestMidi, cancellation);
++
++    /// <summary>The notes of a mono signal, from the given note up.</summary>
++    public static IReadOnlyList<FoundNote> Transcribe(float[] samples, int sampleRate, int lowestMidi, CancellationToken cancellation = default)
+     {
+-        double[][] decibels = ToDecibels(Cqt.Magnitudes(samples, sampleRate, HopLength, PitchRange.MidiToHertz(LowestMidi), BinCount, BinsPerOctave, cancellation));
++        // Bin 0 is one note below the lowest one, so the lowest note has a neighbour on both sides; the top stays where it was.
++        int firstMidi = lowestMidi - 1;
++        int binCount = LowestMidi + BinCount - firstMidi;
++        double[][] decibels = ToDecibels(Cqt.Magnitudes(samples, sampleRate, HopLength, PitchRange.MidiToHertz(firstMidi), binCount, BinsPerOctave, cancellation));
++        int[] windowFrames = WindowShareFrames(firstMidi, binCount, sampleRate);
+         double endSeconds = (double)samples.Length / sampleRate;
+         var notes = new List<FoundNote>();
+         var openNotes = new Dictionary<int, double>(); // bin -> start seconds
+@@ -37,13 +46,14 @@ public static class SpectrumNotes
+             cancellation.ThrowIfCancellationRequested();
+             double start = (double)(onsetFrame * OnsetDetector.HopLength) / sampleRate;
+             int frame = FrameOf(start, sampleRate);
+-            int after = Math.Min(decibels[0].Length - 1, frame + FramesAfter);
+-            List<int> peaks = FindPeaks(decibels, after, Math.Max(0, frame - FramesBefore));
++            int[] after = [.. windowFrames.Select(frames => Math.Min(decibels[0].Length - 1, frame + Math.Max(LeastFramesAfter, frames)))];
++            int[] before = [.. windowFrames.Select(frames => Math.Max(0, frame - Math.Max(LeastFramesBefore, frames)))];
++            List<int> peaks = FindPeaks(decibels, after, before);
+             foreach (int bin in openNotes.Keys.ToList())
+             {
+-                if (decibels[bin][after] <= LoudDecibels || peaks.Contains(bin))
++                if (decibels[bin][after[bin]] <= LoudDecibels || peaks.Contains(bin))
+                 {
+-                    notes.Add(MakeNote(openNotes[bin], start, bin));
++                    notes.Add(MakeNote(openNotes[bin], start, firstMidi + bin));
+                     openNotes.Remove(bin);
+                 }
+             }
+@@ -54,10 +64,20 @@ public static class SpectrumNotes
+             }
+         }
+ 
+-        notes.AddRange(openNotes.Select(open => MakeNote(open.Value, endSeconds, open.Key)));
++        notes.AddRange(openNotes.Select(open => MakeNote(open.Value, endSeconds, firstMidi + open.Key)));
+         return notes.Where(note => note.EndSeconds - note.StartSeconds >= NoteCutter.MinNoteSeconds).OrderBy(note => note.StartSeconds).ToList();
+     }
+ 
++    // A low pitch is measured with a long window, so its loudness rises slowly: how many frames that share of each bin's window is.
++    private static int[] WindowShareFrames(int firstMidi, int binCount, int sampleRate)
++    {
++        double step = Math.Pow(2, 2.0 / BinsPerOctave);
++        double quality = (step + 1) / (step - 1);
++        return [.. Enumerable.Range(0, binCount)
++            .Select(bin => quality * sampleRate / PitchRange.MidiToHertz(firstMidi + bin))
++            .Select(window => (int)Math.Round(window * WindowShare / HopLength))];
++    }
++
+     // librosa.time_to_frames: whole samples (truncated), then whole hops.
+     private static int FrameOf(double seconds, int sampleRate) => (int)((long)(seconds * sampleRate) / HopLength);
+ 
+@@ -79,14 +99,15 @@ public static class SpectrumNotes
+     }
+ 
+     // A pitch is a peak of the column (not the shoulder of a neighbour) that is loud and rose; overtones of a kept peak go.
+-    private static List<int> FindPeaks(double[][] decibels, int after, int before)
++    private static List<int> FindPeaks(double[][] decibels, int[] after, int[] before)
+     {
+         var peaks = new List<int>();
+         for (int bin = 1; bin < decibels.Length - 1; bin++)
+         {
+-            double level = decibels[bin][after];
+-            bool isPeak = level >= decibels[bin - 1][after] && level >= decibels[bin + 1][after];
+-            if (isPeak && level > LoudDecibels && level - decibels[bin][before] > JumpDecibels)
++            int column = after[bin];
++            double level = decibels[bin][column];
++            bool isPeak = level >= decibels[bin - 1][column] && level >= decibels[bin + 1][column];
++            if (isPeak && level > LoudDecibels && level - decibels[bin][before[bin]] > JumpDecibels)
+             {
+                 peaks.Add(bin);
+             }
+@@ -96,12 +117,12 @@ public static class SpectrumNotes
+     }
+ 
+     // Leaves out a peak 12, 19 or 24 bins above a kept peak that is about as loud (octave, twelfth, double octave).
+-    private static List<int> DropOvertones(List<int> peaks, double[][] decibels, int frame)
++    private static List<int> DropOvertones(List<int> peaks, double[][] decibels, int[] after)
+     {
+         var kept = new List<int>();
+         foreach (int bin in peaks)
+         {
+-            bool isOvertone = kept.Any(lower => OvertoneSteps.Contains(bin - lower) && decibels[lower][frame] >= decibels[bin][frame] - OvertoneToleranceDecibels);
++            bool isOvertone = kept.Any(lower => OvertoneSteps.Contains(bin - lower) && decibels[lower][after[lower]] >= decibels[bin][after[bin]] - OvertoneToleranceDecibels);
+             if (!isOvertone)
+             {
+                 kept.Add(bin);
+@@ -111,9 +132,8 @@ public static class SpectrumNotes
+         return kept;
+     }
+ 
+-    private static FoundNote MakeNote(double start, double end, int bin)
++    private static FoundNote MakeNote(double start, double end, int pitch)
+     {
+-        int pitch = LowestMidi + bin;
+         return new FoundNote(pitch, start, end, Sure: true, HeardAsPitch: pitch, AfterBend: false);
+     }
+ }
+diff --git a/tests/GuitarProWizard.Tests/Audio/AudioAddonTests.cs b/tests/GuitarProWizard.Tests/Audio/AudioAddonTests.cs
+index e24917e9..94fe5fec 100644
+--- a/tests/GuitarProWizard.Tests/Audio/AudioAddonTests.cs
++++ b/tests/GuitarProWizard.Tests/Audio/AudioAddonTests.cs
+@@ -91,9 +91,9 @@ public sealed class AudioAddonTests : IDisposable
+     }
+ 
+     [Fact]
+-    public void ContractVersion2_HasTheNewKindsAndResultFields()
++    public void ContractVersion3_HasTheNewKindsAndResultFields()
+     {
+-        Assert.Equal(2, AudioContract.Version);
++        Assert.Equal(3, AudioContract.Version);
+         Assert.True(Enum.IsDefined(AudioKind.Chords));
+         Assert.True(Enum.IsDefined(AudioKind.Piano));
+         Assert.Equal("Piano (from audio)", AudioMidiWriter.TrackName(AudioKind.Piano));
+@@ -344,6 +344,19 @@ public sealed class AudioAddonTests : IDisposable
+     }
+ 
+     // A sequence of notes of a steady pitch each, rising and falling, written as a mono WAV file.
++    [Fact]
++    public void Bass_FindsTheLowBOfAFiveString()
++    {
++        float[] silence = new float[FileRate / 2];
++        float[] lowB = Sine(30.87, FileRate, 1);
++        string path = WriteWav([.. silence, .. lowB, .. silence, .. lowB, .. silence], FileRate);
++
++        AudioJobResult result = new AudioAddonJob().Transcribe(path, AudioKind.Bass, new RecordingProgress([]), CancellationToken.None);
++
++        Assert.NotEmpty(result.Notes);
++        Assert.All(result.Notes, note => Assert.Equal(23, note.Pitch));
++    }
++
+     private string MakeTones(double seconds, int rate)
+     {
+         float[] samples = new float[(int)(seconds * rate)];
+diff --git a/tests/GuitarProWizard.Tests/Audio/SpectrumNotesTests.cs b/tests/GuitarProWizard.Tests/Audio/SpectrumNotesTests.cs
+index 37ec016d..a059779a 100644
+--- a/tests/GuitarProWizard.Tests/Audio/SpectrumNotesTests.cs
++++ b/tests/GuitarProWizard.Tests/Audio/SpectrumNotesTests.cs
+@@ -12,6 +12,9 @@ public sealed class SpectrumNotesTests
+     private const double FadeSeconds = 0.03; // a soft start and end, so no click of its own is mistaken for a note start
+     private const double GapSeconds = 0.3;
+     private const double StartToleranceSeconds = 0.06;
++    private const double LowNoteSeconds = 0.7;
++    private const double LowGapSeconds = 0.5; // longer than half the longest window of a low note
++    private const double PluckDecaySeconds = 0.4;
+ 
+     private static float[] Tone(int midi, double seconds)
+     {
+@@ -63,4 +66,53 @@ public sealed class SpectrumNotesTests
+     {
+         Assert.Empty(SpectrumNotes.Transcribe(Silence(2.0), SampleRate));
+     }
++
++    // A plucked string: it starts at once and dies away.
++    private static float[] Pluck(int midi, double seconds)
++    {
++        float[] samples = Tone(midi, seconds);
++        for (int index = 0; index < samples.Length; index++)
++        {
++            samples[index] *= (float)Math.Exp(-index / (PluckDecaySeconds * SampleRate));
++        }
++
++        return samples;
++    }
++
++    [Fact]
++    public void Transcribe_PluckedLowNotesBetweenSilencesAreFoundAtTheirPitch()
++    {
++        int[] pitches = [28, 29, 31, 33, 35];
++        float[] samples = [.. Silence(LowGapSeconds), .. pitches.SelectMany(pitch => Pluck(pitch, LowNoteSeconds).Concat(Silence(LowGapSeconds)))];
++
++        IReadOnlyList<FoundNote> notes = SpectrumNotes.Transcribe(samples, SampleRate);
++
++        Assert.Equal(pitches, notes.Select(note => note.Pitch));
++    }
++
++    [Fact]
++    public void Transcribe_AHeldLowNoteIsNotFoundAgainWhenAnotherNoteStarts()
++    {
++        float[] samples = [.. Silence(LowGapSeconds), .. Tone(28, 3 * LowNoteSeconds)];
++        float[] second = Pluck(47, LowNoteSeconds);
++        int start = (int)((LowGapSeconds + LowNoteSeconds) * SampleRate);
++        for (int index = 0; index < second.Length; index++)
++        {
++            samples[start + index] += second[index];
++        }
++
++        IReadOnlyList<FoundNote> notes = SpectrumNotes.Transcribe(samples, SampleRate);
++
++        Assert.Equal([28, 47], notes.Select(note => note.Pitch));
++    }
++
++    [Fact]
++    public void Transcribe_FromNote23FindsTheLowBOfAFiveStringBass()
++    {
++        float[] samples = [.. Silence(LowGapSeconds), .. Pluck(23, LowNoteSeconds), .. Silence(LowGapSeconds)];
++
++        IReadOnlyList<FoundNote> notes = SpectrumNotes.Transcribe(samples, SampleRate, 23);
++
++        Assert.Equal([23], notes.Select(note => note.Pitch));
++    }
+ }

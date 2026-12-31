@@ -1,0 +1,526 @@
+[
+ {
+  "id": "SS-QA-FIX-L10-002",
+  "title": "Fix QA-L10-002: Bend and Vibrato on a tied note stops at the tie and the pitch hangs bent",
+  "objective": "QA-L10-002: Use NoteLength.SoundTicks(note) (which walks the tie) as the note length in BendCommand.Apply and BendRampCommand.NewBend.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L10-002)",
+  "fr": [
+   "QA-L10-002 (medium, sound): 'Repeats 0 = to the end of the note' fills only the first piece of a tied note. The wheel then stays at whatever value the curve had at that point until the tied note ends, so a long vibrato note held over a bar line stops shaking at the bar line and may stay slightly sharp. Pitch Bend Ramp puts the bend's top at the middle of the first piece, not of the held note. Medium: playback and MIDI only, and undo works. Fix: Use NoteLength.SoundTicks(note) (which walks the tie) as the note length in BendCommand.Apply and BendRampCommand.NewBend."
+  ],
+  "ac": [
+   {
+    "description": "QA-L10-002 no longer happens: Tie a quarter note to a whole note, select it, Bend and Vibrato with Up and down, depth 50, cycle Sixteenth note, repeats 0. Save a MIDI file and look at the pitch-wheel events: they stop after the first quarter and the last value is held. Judged from the code; nobody listened. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L10-002: src/GuitarProWizard.Core/Editing/BendCommand.cs:35 (length = now.LengthTicks ?? note.Beat.DisplayDuration, the first beat only); src/GuitarProWizard.Core/Editing/BendRampCommand.cs:80 (same); src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:245 (the wheel goes back to the centre only at the end of the whole sound).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BendCommand.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BendRampCommand.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BendCommandTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L10-003",
+  "title": "Fix QA-L10-003: After a strum with a String order, 'No brush' is refused and a new brush strums twice",
+  "objective": "QA-L10-003: In StrumSettings.Write, when no string order is used (or the direction is No brush), set the chord notes' OffsetTicks back to 0 (keep other values), so the brush alone decides the strum.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L10-003)",
+  "fr": [
+   "QA-L10-003 (medium, sound): A String order writes a timing shift on every note of the chord. Running Chord to Strum again without a string order never clears those shifts: 'No brush' (the notes sound together) is refused with 'the selected beats have this strum already', and Downstroke or Upstroke adds a brush on top of the old shifts, so the chord is strummed twice as slowly and in the old order. Fix: In StrumSettings.Write, when no string order is used (or the direction is No brush), set the chord notes' OffsetTicks back to 0 (keep other values), so the brush alone decides the strum."
+  ],
+  "ac": [
+   {
+    "description": "QA-L10-003 no longer happens: Select a six-note chord, Chord to Strum with String order 6 5 4 3 2 1, OK. Open Chord to Strum again, clear the String order, choose No brush, OK: refused. Choose Downstroke instead and play: the chord is strummed with the brush plus the old spread. Judged from the code; nobody listened. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L10-003: src/GuitarProWizard.Core/Editing/StrumCommand.cs:55-64 (the brush branch sets BrushType and BrushDuration only; the note offsets written at :84 stay) and :288-294 (Changes compares brush and offsets: with the order run the brush is already None and the offsets do not change, so 'No brush' counts as no change, refused at :227).",
+   "Settled (QA-L10-003): When a strum without a string order runs on a chord that has one, what happens to the old note spread? -> Clear it on every strum without a string order (The dialog shows one strum; the result should be that strum and nothing left from an earlier run.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/StrumCommand.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~StrumCommandTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L10-004",
+  "title": "Fix QA-L10-004: Apply Swing adds to the swing already there instead of setting it",
+  "objective": "QA-L10-004: Before adding the new delay, take off the delay of the bar's earlier swing mark (SwingMarks.Get) for the same unit, so the amount set is the amount heard; 50 then removes the swing.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L10-004)",
+  "fr": [
+   "QA-L10-004 (medium, functional): The dialog asks for an amount where 50 is straight, which reads as 'make the swing this much'. But every run adds its delay to the note's timing, so trying 60 and then 66 gives far more than 66 (about 75 percent and beyond), and the bar's swing mark only remembers the last amount. A Guitar Pro save then writes the triplet feel for 66 while the sound is much harder. Medium because undo takes it back. Fix: Before adding the new delay, take off the delay of the bar's earlier swing mark (SwingMarks.Get) for the same unit, so the amount set is the amount heard; 50 then removes the swing."
+  ],
+  "ac": [
+   {
+    "description": "QA-L10-004 no longer happens: Select a bar of eighths, Apply Swing 60, OK, then Apply Swing 66, OK. The off-beats are now 96 + 153 ticks late (about 76 percent), not 66 percent. Judged from the code; nobody listened. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L10-004: src/GuitarProWizard.Core/Editing/SwingCommand.cs:108 (OffsetTicks = now.OffsetTicks + delay) and :142 (the bar mark is replaced, not added).",
+   "Settled (QA-L10-004): What should a second Apply Swing on swung music do? -> Replace the earlier swing (The amount is shown as a state (50 = straight), so the result should match the number typed, and 50 becomes a simple way back.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/SwingCommand.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SwingCommandTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L10-005",
+  "title": "Fix QA-L10-005: 'Bend range (semitones)' changes nothing in the sound; it only blocks deeper depths",
+  "objective": "QA-L10-005: Remove the row (keep the field in saved presets for old files) and let Depth go up to 1600 cents, or make the range really write its own MIDI bend range.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L10-005)",
+  "fr": [
+   "QA-L10-005 (medium, functional): The guide says to set the range your sound expects (2 is usual), so a user changes it to match a synth. The MIDI file always sets the wheel to 16 semitones and the curve always uses that, so the row has no effect on the result. Its only effect is to refuse a depth above it ('The depth is 1 to 200 cents'), which looks like a limit of the tool. Fix: Remove the row (keep the field in saved presets for old files) and let Depth go up to 1600 cents, or make the range really write its own MIDI bend range."
+  ],
+  "ac": [
+   {
+    "description": "QA-L10-005 no longer happens: Bend and Vibrato with range 2, depth 100, OK; undo; range 12, depth 100, OK. Both give the same pitch-wheel values in a MIDI file. With range 2, depth 300 is refused. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L10-005: src/GuitarProWizard.Core/Editing/BendCurve.cs:91 (WheelPerSemitone = 512, the fixed 16-semitone range) and :103 (the peak ignores RangeSemitones); RangeSemitones is used only at :57-64 (Problem). src/GuitarProWizard.Core/Editing/BendTool.cs:80 (the row); docs/manual/guide.md:602 (the range your sound expects).",
+   "Settled (QA-L10-005): What should happen to the Bend range row? -> Remove it; depth up to 1600 cents (The MIDI file already sets its own range, so the row is a setting nobody needs; fewer rows is simpler.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BendCurve.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BendTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BendCurveTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L10-006",
+  "title": "Fix QA-L10-006: Two swing scales: 0 = straight in Chord to Arpeggio, 50 = straight in Apply Swing",
+  "objective": "QA-L10-006: Use one scale everywhere: Apply Swing's 'Amount (percent, 50 = straight)' with 50-75 in Chord to Arpeggio (and the roll's Groove), converting old saved values once.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L10-006)",
+  "fr": [
+   "QA-L10-006 (medium, ai-feel): Chord to Arpeggio's 'Swing (percent, 0 = straight)' runs 0-66, where 66 means triplet feel. Apply Swing's 'Amount (percent, 50 = straight)' runs 50-75, where 66 also means triplet feel. The same word and unit mean different things in two tools of the same menu, so 50 percent is half swing in one and straight in the other. Fix: Use one scale everywhere: Apply Swing's 'Amount (percent, 50 = straight)' with 50-75 in Chord to Arpeggio (and the roll's Groove), converting old saved values once."
+  ],
+  "ac": [
+   {
+    "description": "QA-L10-006 no longer happens: Open Chord to Arpeggio and Apply Swing and compare the swing rows. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L10-006: src/GuitarProWizard.Core/Editing/ArpeggioTool.cs:53; src/GuitarProWizard.Core/Editing/SwingTool.cs:16; src/GuitarProWizard.Core/Editing/SwingCommand.cs:27 and :41 (AmountOfRollPercent converts 0-66 to 50-66). The roll's Groove and swing uses the 0-66 scale too (RollRhythmTools.cs:35).",
+   "Settled (QA-L10-006): Which swing scale should all tools use? -> 50 = straight, up to 75 (as Apply Swing) (It is the usual swing-percent convention in music programs and the one the guide explains.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ArpeggioTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/SwingTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/SwingCommand.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ArpeggioToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L10-007",
+  "title": "Fix QA-L10-007: Humanize and Randomize do the same thing with different units and wording",
+  "objective": "QA-L10-007: Give both tools the same unit and wording for the same property (velocity in points, timing in ticks, labels 'Velocity changes by up to' and 'Starts move by up to (ticks)'), and say in Humanize's menu words that it is the quick version of Randomize.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L10-007)",
+  "fr": [
+   "QA-L10-007 (medium, ai-feel): Both tools sit side by side and both randomize velocity and note starts. Humanize gives velocity in points ('up or down by at most'), Randomize in percent ('changes by up to (percent)'); the timing rows are worded differently again. A user cannot tell which to use or compare their amounts. Fix: Give both tools the same unit and wording for the same property (velocity in points, timing in ticks, labels 'Velocity changes by up to' and 'Starts move by up to (ticks)'), and say in Humanize's menu words that it is the quick version of Randomize."
+  ],
+  "ac": [
+   {
+    "description": "QA-L10-007 no longer happens: Open Humanize, then Randomize, and compare the velocity and timing rows. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L10-007: src/GuitarProWizard.Core/Editing/HumanizeTool.cs:19-20; src/GuitarProWizard.Core/Editing/RandomizeTool.cs:42-44; both in the Velocity group (HumanizeCommands.cs:9).",
+   "Settled (QA-L10-007): How should the overlap be resolved? -> Keep both, same units and words (Humanize is the quick common case with a key; making the shared rows identical removes the confusion without taking a tool away.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/HumanizeTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RandomizeTool.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~HumanizeToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L10-008",
+  "title": "Fix QA-L10-008: Ticks and cents are shown without saying how big they are",
+  "objective": "QA-L10-008: Add the scale to the labels: '(ticks, 960 = a quarter note)' and '(cents, 100 = a semitone)'.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L10-008)",
+  "fr": [
+   "QA-L10-008 (medium, language): A guitarist does not know what a tick is. The dialogs ask for '(ticks)' with no scale; only the guide says a quarter note is 960. Pitch Bend Ramp asks for '(cents)' without the '100 = a semitone' hint that Bend and Vibrato's Depth row has, so a user typing 2 for a whole-tone bend gets almost nothing. Fix: Add the scale to the labels: '(ticks, 960 = a quarter note)' and '(cents, 100 = a semitone)'."
+  ],
+  "ac": [
+   {
+    "description": "QA-L10-008 no longer happens: Open Humanize, Randomize (note starts on) and Pitch Bend Ramp and read the labels. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L10-008: src/GuitarProWizard.Core/Editing/HumanizeTool.cs:20; RandomizeTool.cs:44 and :46; BendRampTool.cs:23-24; compare BendTool.cs:81 ('Depth (cents, 100 = a semitone)').",
+   "Settled (QA-L10-008): How should timing amounts be shown? -> Keep ticks, add '960 = a quarter note' to the label (Smallest change, no stored values change, and it matches the guide.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/HumanizeTool.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~HumanizeToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L10-009",
+  "title": "Fix QA-L10-009: 'Move written notes off the grid' reads as the opposite of what it does",
+  "objective": "QA-L10-009: Rename the label to 'Also move written notes onto the grid' (and the guide line 654-656).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L10-009)",
+  "fr": [
+   "QA-L10-009 (medium, language): The switch moves written notes that sit off the grid onto it. Read plainly, 'Move written notes off the grid' says it moves notes away from the grid, the opposite of quantizing, so users will leave it off when they need it. Fix: Rename the label to 'Also move written notes onto the grid' (and the guide line 654-656)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L10-009 no longer happens: Open Quantize and read the last switch. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L10-009: src/GuitarProWizard.Core/Editing/QuantizeTool.cs:25; meaning in QuantizeCommand.cs:43-46 and :156.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/QuantizeTool.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~QuantizeToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L10-010",
+  "title": "Fix QA-L10-010: Strum rhythm: '-' is called a rest but the strum before rings on",
+  "objective": "QA-L10-010: Call it a hold: label 'Strum rhythm (D down, U up, - hold, > accent; none = one strum)' and the guide; name the drop-down item 'hold' or show it as '.' so it differs from the remove button.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L10-010)",
+  "fr": [
+   "QA-L10-010 (medium, help): The label and the guide say '-' is a rest. The tool writes no rest: the strum before it simply lasts longer. A user who wants a silent gap (D-D-) gets ringing chords instead. The '-' choice also sits right before the '-' button that removes the last step, two meanings for one sign in one row. Fix: Call it a hold: label 'Strum rhythm (D down, U up, - hold, > accent; none = one strum)' and the guide; name the drop-down item 'hold' or show it as '.' so it differs from the remove button."
+  ],
+  "ac": [
+   {
+    "description": "QA-L10-010 no longer happens: Chord to Strum with rhythm D - D -, OK: the bar shows two chords, each twice as long, no rests. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L10-010: src/GuitarProWizard.Core/Editing/StrumTool.cs:47 (label); src/GuitarProWizard.Core/Editing/StrumCommand.cs:109-111 (doc: the strum before rings on) and :264-265 (the strum's slice runs to the next strum); docs/manual/guide.md:582; src/GuitarProWizard.App/ToolDialog.Slots.cs:17 (the '-' button).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/StrumTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/StrumCommand.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.Slots.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~StrumToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L10-011",
+  "title": "Fix QA-L10-011: Convert to Tremolo skips long notes (a whole note at sixteenths), but the guide says only short ones",
+  "objective": "QA-L10-011: Say it in the guide and the skip sentence ('a whole note takes eighth notes at most; split it first'); if the format allows, write long notes as tied pieces that each take the mark.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L10-011)",
+  "fr": [
+   "QA-L10-011 (medium, help): The guide says 'A beat as short as the speed is skipped.' The tool also skips any note that needs more than 3 strokes: a whole note at sixteenths or thirty-seconds and a half note at thirty-seconds, which are the usual tremolo-picked notes in metal and surf. The skip sentence 'a note must last 2, 4 or 8 strokes' does not tell the user that the note is too long. Likely: whether Guitar Pro itself can keep more strokes was not checked. Fix: Say it in the guide and the skip sentence ('a whole note takes eighth notes at most; split it first'); if the format allows, write long notes as tied pieces that each take the mark."
+  ],
+  "ac": [
+   {
+    "description": "QA-L10-011 no longer happens: Write a whole note, Convert to Tremolo with Sixteenth, OK: the beat is skipped. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L10-011: src/GuitarProWizard.Core/Editing/TremoloCommand.cs:40-50 (StrokesFor: 1 to 3 strokes only); src/GuitarProWizard.Core/Editing/SkipRules.cs:187; docs/manual/guide.md:589.",
+   "Settled (QA-L10-011): What should Tremolo do with a whole note at sixteenths? -> Explain the limit in the guide and the message (Smallest safe change; splitting notes changes the notation, which this tool otherwise never does.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TremoloCommand.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/SkipRules.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TremoloCommandTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L10-012",
+  "title": "Fix QA-L10-012: The two longest Chord to Strum labels are cut off in the 400-pixel dialog",
+  "objective": "QA-L10-012: Give the row labels TextWrapping=Wrap in ToolDialog.AddRow; also shorten these two labels.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L10-012)",
+  "fr": [
+   "QA-L10-012 (medium, ui): Row labels are plain one-line text in a dialog 400 pixels wide. 'Strum rhythm (D down, U up, - a rest, > an accent; none = one strum)' (69 characters) and 'String order (1 is the highest string; none = by direction)' (59) are wider than the row, so the legend that explains D, U and - is cut off. Likely: judged from the dialog width and the letter width in the Transpose Selection picture, no picture of this dialog. Fix: Give the row labels TextWrapping=Wrap in ToolDialog.AddRow; also shorten these two labels."
+  ],
+  "ac": [
+   {
+    "description": "QA-L10-012 no longer happens: Open Chord to Strum and read the Strum rhythm and String order labels. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L10-012: src/GuitarProWizard.App/ToolDialog.xaml:5 (Width=400); src/GuitarProWizard.App/ToolDialog.xaml.cs:107 (TextBlock without TextWrapping); src/GuitarProWizard.Core/Editing/StrumTool.cs:47-48; release/images/guide-2.5.0-tool-dialog.png (about 6.5 px per letter).",
+   "Settled (QA-L10-012): Wrap long labels or shorten them? -> Wrap all row labels (One line of code protects every tool dialog, including future labels.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/StrumTool.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolDialogTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L10-013",
+  "title": "Fix QA-L10-013: Guide names a 'Humanize' menu group and choice names that the app does not show",
+  "objective": "QA-L10-013: Move Humanize and Randomize under '#### Velocity' in the guide (or give them their own menu group), use the dialog's exact choice names, and add Chord to Arpeggio's Swing row.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L10-013)",
+  "fr": [
+   "QA-L10-013 (medium, help): The guide has a '#### Humanize' group, but the Tools menu puts Humanize and Randomize under Velocity. Several choices have other names in the dialog than in the guide: Change by 'Points'/'Percent' (dialog: 'Add or subtract points'/'Scale by percent'), Centre 'Average'/'Chosen' ('Average of the notes'/'Chosen velocity'), swing 'Eighths'/'Sixteenths' ('Eighth notes'/'Sixteenth notes'), Half/Double 'Half'/'Double' ('Half time (twice as long)'/'Double time (half as long)'). Chord to Arpeggio's Swing row is not in the guide. Fix: Move Humanize and Randomize under '#### Velocity' in the guide (or give them their own menu group), use the dialog's exact choice names, and add Chord to Arpeggio's Swing row."
+  ],
+  "ac": [
+   {
+    "description": "QA-L10-013 no longer happens: Open the Tools menu and the guide's Score tools chapter side by side. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L10-013: docs/manual/guide.md:630, :624, :627, :657, :662, :579-580; src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:9 (Group = Velocity); ChangeVelocityTool.cs:11-12; CompressVelocityTool.cs:12-13; SwingTool.cs:8-9; HalfDoubleTool.cs:7-8; ArpeggioTool.cs:53; release/images/guide-2.5.0-tools-menu.png (no Humanize group).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/HumanizeCommands.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~HumanizeCommandsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

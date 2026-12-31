@@ -1,0 +1,103 @@
+{
+ "id": "EXTRA",
+ "round": "r16",
+ "verdicts": {
+  "R16-VT01-001": {
+   "verdict": "confirmed",
+   "why": "Read again: Enter goes on with NextBeat once, and NextBeat stops at every beat of the voice, grace beats too; the next entry finds notes there and writes over them at the grace beat's own length."
+  },
+  "R16-VT06-001": {
+   "verdict": "confirmed",
+   "why": "Read again: MovedNote keeps the string of the note and moves by one step only, and a place taken on that string is refused, so the next press asks for the same place again."
+  },
+  "R16-VT12-001": {
+   "verdict": "confirmed",
+   "why": "Read again: RandomPatternTool.Plan takes BarChords.Read as it is, while Ostinato passes the same list through CarryForward first; a bar without a chord name falls back to the scale, and nothing says so."
+  },
+  "R16-VT12-002": {
+   "verdict": "confirmed",
+   "why": "Read again: the two rows are shown only for Envelope, but their numbers are read and checked for every shape."
+  },
+  "R16-VT13-001": {
+   "verdict": "confirmed",
+   "why": "Read again: TapTempo shows its sentence itself and gives back a result without a text, and RunMenu then writes the empty text of the result into the line."
+  },
+  "R16-VT13-002": {
+   "verdict": "confirmed",
+   "why": "Read again: OnSoundFinished ends the take first and writes the problem afterwards, while the take is written by a queued step that replaces it. Only a live look can show what is drawn; the task starts with it."
+  },
+  "R16-VT13-003": {
+   "verdict": "confirmed",
+   "why": "The sentence stands only in the Editor's line, which the next opened song empties."
+  },
+  "R16-VT13-004": {
+   "verdict": "confirmed",
+   "why": "The five places write the red line and have no handler that empties it at a new choice."
+  },
+  "R16-VT16-001": {
+   "verdict": "confirmed",
+   "why": "Read again: the watcher runs only the songs it reported, a song that was left out has no status Success and is never looked at again, and its row keeps the old reason."
+  },
+  "R16-VT15-001": {
+   "verdict": "confirmed",
+   "why": "Begin and BeginTicks set IsFollowPaused to false at every start, also when a restart belongs to an edit."
+  },
+  "R16-VT15-002": {
+   "verdict": "confirmed",
+   "why": "Read again: GoToTrack keeps the number of the beat when the other track has one with that number, else takes the first; the start of the beat is never looked at."
+  },
+  "R16-VT15-003": {
+   "verdict": "confirmed",
+   "why": "The change of the track calls RestartIfPlaying, and which tracks sound does not depend on the cursor's track."
+  },
+  "R16-VT17-001": {
+   "verdict": "confirmed",
+   "why": "The name of the report folder has seconds only, and CreateDirectory is content with a folder that is already there; a watch session keeps the folder of its first group."
+  },
+  "R16-VT22-001": {
+   "verdict": "confirmed",
+   "why": "Same kind of fault as R16-T22-001 in the search for silence: it counts neighbours in the list that is left as neighbours in the song."
+  },
+  "R16-VT22-002": {
+   "verdict": "confirmed",
+   "why": "RepeatsBarsStillBeforeIt asks for the first bar of a two-bar sign only at its second bar, never the other way round."
+  },
+  "R16-VT24-001": {
+   "verdict": "confirmed",
+   "why": "FieldRegions.Of makes the signature and capo fields for the one top staff of a bar only, while the guide promises a click on every such mark."
+  },
+  "R16-VT27-001": {
+   "verdict": "confirmed",
+   "why": "Read again: MenuAtCursor and the menus of the piano roll go other ways than MenuAt, so the planned hold of the cursor does not reach them."
+  },
+  "R16-VT27-002": {
+   "verdict": "confirmed",
+   "why": "Two planned repairs meet: the end of the old selection inside EndSound and the pause from Hear in a window."
+  },
+  "R16-VT27-003": {
+   "verdict": "duplicate",
+   "duplicate_of": "R16-T01-001",
+   "why": "Both findings of this round; the words were put into the repairs of R16-T01-001 and R16-VT01-001 by hand."
+  },
+  "R16-VU01-001": {
+   "verdict": "confirmed",
+   "why": "The Tools menu puts all groups of the piano roll under one line, Piano roll; the guide leaves this step out in 21 places."
+  },
+  "R16-VU05-001": {
+   "verdict": "confirmed",
+   "why": "The Tuner opens as a modal window without ending the sound, so the microphone hears the song and Stop cannot be reached."
+  },
+  "R16-VU07-001": {
+   "verdict": "confirmed",
+   "why": "NameAt takes only the notes that sound at the one tick of the written start, and Humanize or a strum moves notes behind it."
+  },
+  "R16-VU08-001": {
+   "verdict": "confirmed",
+   "why": "SoloizeCommand never asks for IsDead and orders by the hidden pitch, so a muted hit can win over all sounding notes."
+  },
+  "R16-VU10-001": {
+   "verdict": "confirmed",
+   "why": "The zip of the add-on holds no program to start, so the way through Run anyway cannot be right; one live try is still needed."
+  }
+ }
+}

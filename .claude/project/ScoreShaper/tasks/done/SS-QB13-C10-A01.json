@@ -1,0 +1,355 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB13-C10-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7160572445,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C10-B04",
+      "SS-QB14-C11-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T10:27:59Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "9577f002",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T22:39:57Z",
+      "updated_at": "2026-12-26T10:50:18Z",
+      "completed_at": "2026-12-26T10:50:18Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "9577f002"
+  },
+  "task": {
+    "title": "Fix R13-U05-002 + R13-U05-001: Recording over a repeat: when you play only the first time round and let the second one pass, what you played is thrown away wit…",
+    "objective": "R13-U05-002: In RollTakeRecorder.NotesOf let a later round replace an earlier one bar by bar, and only where something was played: a note of an earlier round is left out when its written start lies in the played part of a later run and that run has a finished note in the same written bar. A bar also counts as played when a note of the later run is held into it by at least one grid step; otherwise notes of round one would come to lie under a held note. A bar in which the later round has nothing keeps the earlier round. The bars come from the time map that R1-C10-012 gives the recorder. The pedal of an earlier round follows the same rule (R4-E17-003). Build it after R13-U05-001, so that an early first beat counts for the right round, and use the written start and the run from there. One sentence in the guide after 'The take replaces the notes of the active track': 'When a repeat plays a bar twice, the last time you played something in that bar counts.' Tests in PianoRollRecordingRepeatTests: the test of today (ABarPlayedTwice_WithNothingPlayedTheSecondTime_KeepsTheFirstPass) also with Stop at the end of the second round; notes in both rounds of a bar keep only the later ones, as today; round one plays bars 2 and 3, round two only bar 3: bar 2 has the notes of round one and bar 3 those of round two; round two holds one note from bar 2 through bar 3: bar 3 has nothing of round one; three rounds with the middle one silent; NoteCount is the number of the notes written. R13-U05-001: In RollTakeRecorder settle for each note the run it was meant for before anything else is decided. Find the run of the press (PassOf). When the written start, rounded by the bar, reaches the end of the last bar of that run (taken from the time map, because UntilTick can be 1 to 3 ticks short) and another run follows in the take, the note belongs to the following run. Its written start is the first tick of that run. Its exact start is that tick less the time the hit came early (end of the old run less the exact tick of the press), never below tick 0: do not set it to the first tick itself, because the exact time that was played is kept for playback, and Light tidying decides as for every other note whether it is pulled onto the beat. The exact length is the time played along the runs: when the release lies in the new run, the rest of the old run plus the way from the start of the new run to the release; when it lies in the old run, the plain difference. The written length is at least one grid step. A note that rounds down, and a note with no run behind it (the take ends there), stay as today. NotesOf then uses this run as the round of the note, and it compares the written start with the later runs, not the exact one: a hit of round one that is played early on the first beat of a repeated part inside the same run (exact 3750, written 3840) is not found by the later run from 3840 on today, and both hits would stay. All of it is in this class. Tests in PianoRollRecordingRepeatTests: a hit at 5985 ms is written on the first beat of bar 2 with the loudness of the second round and nothing in bar 4, also when it ends before the jump and when the take stops soon after it; with Tidy Off it keeps its early start; the hit of round one on that beat, played early too, is gone; with two endings the kicks at 2005 and 5985 ms stand on the first beats of bars 2 and 3; a repeat of one bar played three times keeps the first beat of the last round; a D.S. and a jump to the Coda; a repeat that goes back to bar 1 never gives a start below 0; a hit half a beat before the jump stays in its bar; Stop before the jump gives the same as today; a song without repeats gives the same take as before.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-U05-002, R13-U05-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayOrder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordingSession.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRecordingRepeatTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R13-U05-002 (high, data-loss): You record a part that has a repeat sign, play it once, and stop playing while the music goes through the same bars again. ScoreShaper then takes the silence of the second round for the better version: everything you played in these bars the first time is thrown away, and the old notes are gone as well. When you press Stop in the middle of the second round, only the bars that were not reached again are left. When the whole take was inside the repeat, the line says that nothing was played. In all other cases it says 'Recorded 30 notes' and not that more were left out. Undo cannot bring them back, because they were never written. The guide does not say that the last round counts. In the input folder 296 of 1,162 songs have repeat signs; in song 1044 each of the bars 53 to 56 is repeated by itself. Fix: In RollTakeRecorder.NotesOf let a later round replace an earlier one bar by bar, and only where something was played: a note of an earlier round is left out when its written start lies in the played part of a later run and that run has a finished note in the same written bar. A bar also counts as played when a note of the later run is held into it by at least one grid step; otherwise notes of round one would come to lie under a held note. A bar in which the later round has nothing keeps the earlier round. The bars come from the time map that R1-C10-012 gives the recorder. The pedal of an earlier round follows the same rule (R4-E17-003). Build it after R13-U05-001, so that an early first beat counts for the right round, and use the written start and the run from there. One sentence in the guide after 'The take replaces the notes of the active track': 'When a repeat plays a bar twice, the last time you played something in that bar counts.' Tests in PianoRollRecordingRepeatTests: the test of today (ABarPlayedTwice_WithNothingPlayedTheSecondTime_KeepsTheFirstPass) also with Stop at the end of the second round; notes in both rounds of a bar keep only the later ones, as today; round one plays bars 2 and 3, round two only bar 3: bar 2 has the notes of round one and bar 3 those of round two; round two holds one note from bar 2 through bar 3: bar 3 has nothing of round one; three rounds with the middle one silent; NoteCount is the number of the notes written."
+      },
+      {
+        "id": "FR-002",
+        "description": "R13-U05-001 (medium, functional): You record a groove in a song with repeat signs. When the music jumps back, you hit the kick for the first beat a hundredth of a second early, as everybody does about half of the time. ScoreShaper counts this hit to the bar before the jump. It is left out, the kick of the first round on that beat is left out too, and the old kick was replaced, so the first beat of the repeated part is empty. With a first and a second ending it is worse: the hit for the second ending is written on the first beat of the first ending. When the same drum was also played there in the first round, two equal hits stand on one place and the whole take is refused. Nothing tells you the reason. The same happens with a piano or a guitar. In the input folder 296 of 1,162 songs have repeat signs, 192 of them with a drum hit on the first beat of a repeated part; 51 songs have the same drum on the first beat of both endings. Songs 753 (seven repeats) and 1044 (four repeated single bars) are among them. Fix: In RollTakeRecorder settle for each note the run it was meant for before anything else is decided. Find the run of the press (PassOf). When the written start, rounded by the bar, reaches the end of the last bar of that run (taken from the time map, because UntilTick can be 1 to 3 ticks short) and another run follows in the take, the note belongs to the following run. Its written start is the first tick of that run. Its exact start is that tick less the time the hit came early (end of the old run less the exact tick of the press), never below tick 0: do not set it to the first tick itself, because the exact time that was played is kept for playback, and Light tidying decides as for every other note whether it is pulled onto the beat. The exact length is the time played along the runs: when the release lies in the new run, the rest of the old run plus the way from the start of the new run to the release; when it lies in the old run, the plain difference. The written length is at least one grid step. A note that rounds down, and a note with no run behind it (the take ends there), stay as today. NotesOf then uses this run as the round of the note, and it compares the written start with the later runs, not the exact one: a hit of round one that is played early on the first beat of a repeated part inside the same run (exact 3750, written 3840) is not found by the later run from 3840 on today, and both hits would stay. All of it is in this class. Tests in PianoRollRecordingRepeatTests: a hit at 5985 ms is written on the first beat of bar 2 with the loudness of the second round and nothing in bar 4, also when it ends before the jump and when the take stops soon after it; with Tidy Off it keeps its early start; the hit of round one on that beat, played early too, is gone; with two endings the kicks at 2005 and 5985 ms stand on the first beats of bars 2 and 3; a repeat of one bar played three times keeps the first beat of the last round; a D.S. and a jump to the Coda; a repeat that goes back to bar 1 never gives a start below 0; a hit half a beat before the jump stays in its bar; Stop before the jump gives the same as today; a song without repeats gives the same take as before."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R13-U05-002: In RollTakeRecorder.NotesOf let a later round replace an earlier one bar by bar, and only where something was played: a note of an earlier round is left out when its written start lies in the played part of a later run and that run has a finished note in the same written bar. A bar also counts as played when a note of the later run is held into it by at least one grid step; otherwise notes of round one would come to lie under a held note. A bar in which the later round has nothing keeps the earlier round. The bars come from the time map that R1-C10-012 gives the recorder. The pedal of an earlier round follows the same rule (R4-E17-003). Build it after R13-U05-001, so that an early first beat counts for the right round, and use the written start and the run from there. One sentence in the guide after 'The take replaces the notes of the active track': 'When a repeat plays a bar twice, the last time you played something in that bar counts.' Tests in PianoRollRecordingRepeatTests: the test of today (ABarPlayedTwice_WithNothingPlayedTheSecondTime_KeepsTheFirstPass) also with Stop at the end of the second round; notes in both rounds of a bar keep only the later ones, as today; round one plays bars 2 and 3, round two only bar 3: bar 2 has the notes of round one and bar 3 those of round two; round two holds one note from bar 2 through bar 3: bar 3 has nothing of round one; three rounds with the middle one silent; NoteCount is the number of the notes written. R13-U05-001: In RollTakeRecorder settle for each note the run it was meant for before anything else is decided. Find the run of the press (PassOf). When the written start, rounded by the bar, reaches the end of the last bar of that run (taken from the time map, because UntilTick can be 1 to 3 ticks short) and another run follows in the take, the note belongs to the following run. Its written start is the first tick of that run. Its exact start is that tick less the time the hit came early (end of the old run less the exact tick of the press), never below tick 0: do not set it to the first tick itself, because the exact time that was played is kept for playback, and Light tidying decides as for every other note whether it is pulled onto the beat. The exact length is the time played along the runs: when the release lies in the new run, the rest of the old run plus the way from the start of the new run to the release; when it lies in the old run, the plain difference. The written length is at least one grid step. A note that rounds down, and a note with no run behind it (the take ends there), stay as today. NotesOf then uses this run as the round of the note, and it compares the written start with the later runs, not the exact one: a hit of round one that is played early on the first beat of a repeated part inside the same run (exact 3750, written 3840) is not found by the later run from 3840 on today, and both hits would stay. All of it is in this class. Tests in PianoRollRecordingRepeatTests: a hit at 5985 ms is written on the first beat of bar 2 with the loudness of the second round and nothing in bar 4, also when it ends before the jump and when the take stops soon after it; with Tidy Off it keeps its early start; the hit of round one on that beat, played early too, is gone; with two endings the kicks at 2005 and 5985 ms stand on the first beats of bars 2 and 3; a repeat of one bar played three times keeps the first beat of the last round; a D.S. and a jump to the Coda; a repeat that goes back to bar 1 never gives a start below 0; a hit half a beat before the jump stays in its bar; Stop before the jump gives the same as today; a song without repeats gives the same take as before."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C10-B04: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R13-U05-002: A later round replaces an earlier one by the time that passed, not by what was played in it.",
+      "Root cause R13-U05-001: The written start of a recorded note is rounded as a number on paper; at a jump the next beat that sounds is not the next beat on paper.",
+      "Proof R13-U05-002: src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:168-184 (NotesOf) leaves out a note when its start lies in any later run of the take; it does not ask whether anything was played in that later run. The runs come only from the time the take lasted (:161-162 RunsUntil, src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayOrder.cs:48-71 RunsBetween). Worked through with the song of the existing test (played order of the bars 1, 2, 3, 2, 3, 4, 2000 ms each): take from bar 2 at 2000 ms, one note at 2500 ms (tick 4800), nothing more, Stop at 8000 ms. Runs: 3840 to 11520 and 3840 to 7680. 4800 lies in the second run, so the note is left out, the take has no notes, and src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordingSession.cs:116-120 (Stop) answers with NothingPlayed. With one more note in bar 3 the take is written: src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:121-128 (RemovalsIn) removes the old notes of both bars, bar 2 stays empty, and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:185 and src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:279 count only the notes that are left. The program's own test wants the opposite: tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRecordingRepeatTests.cs:91-101 is called ABarPlayedTwice_WithNothingPlayedTheSecondTime_KeepsTheFirstPass and says 'the later pass has no note there, but it did not replace what was played', but it stops the take 100 ms into the second round, before the place of the note, so it is green by chance; with Stop one beat later it would be red. The rule BR-GH22 in the requirements of the piano roll speaks only of existing notes. docs/manual/guide.md:1828-1846 (Record while playing) and :527-531 (Record in the score) do not speak of repeats. R4-E17-003 covers only the pedal.",
+      "Proof R13-U05-001: 1) src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:285-298 (ToRecordedNote) turns the time of the press into the written tick that sounds at that moment (:309-315 ExactTick, src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayOrder.cs:31-42 TickAt, src/GuitarProWizard.Core/Editing/EditorPlayback.cs:288-306 WrittenTickAt) and then rounds this number (:322 RoundToGrid). Rounded up at the end of a bar this gives the first beat of the next bar on paper, not of the bar that is played next. 2) Jump back, with the song of the existing test (120 bpm, played order of the bars 1, 2, 3, 2, 3, 4, grid 240): the jump to bar 2 is at 6000 ms. Hit at 5985 ms, up at 6100 ms: press 11491, release 3840 + 192 = 4032, length below 0, so :290-293 returns nothing and the hit is gone. A hit that ends before the jump has a length, but :177-178 (NotesOf) leaves it out when the second round plays that bar again, because 11491 lies in the later run; when the take stops before that, it is written at 11520, the first beat of bar 4, a bar the take never played. The hit of the first round on the first beat of bar 2 (3840) lies in the later run too and is left out by the same line, and src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:121-128 (RemovalsIn) removes the old one. 3) Second ending: bars 1, first ending 2, second ending 3, played 1, 2, 1, 3, with 2000 ms each. Kick at 2005 ms: tick 3850, written at 3840. Kick for the second ending at 5985 ms, up at 6015: press 3811, release 7709, written at (3811 + 120) / 240 * 240 = 3840, again the first ending. No later run holds 3811, so it stays. Both kicks go to one beat (LayoutPlanner.GroupByStart), and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:794-800 (ResolveUnstringed) refuses the take with 'Two notes of one chord would have the same pitch'; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:180-183 returns and the take is gone (R1-C10-005). 4) At the very start of a take the same early hit is taken as played on the beat: src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordingSession.cs:86-93 (EarlyWindowMilliseconds). At a jump nothing does this. 5) The known plans do not cure it: R4-E17-005 ends a note that is held over a jump at the end of its run, so the early kick becomes a very short note of the bar before the jump and is still left out or written in the wrong bar; R3-D03-001 makes one hit of the two kicks at 3840, so the second ending stays without its kick; R4-E17-002 looks only at old notes. 6) The existing tests (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRecordingRepeatTests.cs) play no hit just before a jump. Counted with the shared song reader over all songs.",
+      "Other findings named here: R1-C10-012 = task SS-QB-C10-B04 (Recorded notes are rounded to a grid counted from the start of the song, not from the bar); R4-E17-003 = task SS-QB-C10-B22 (Recording a piano part again, or over a repeat, melts the pedal changes of both passes into one long pedal); R4-E17-005 = task SS-QB-C10-C02 (A key or pedal held while the song jumps ahead during a recording is written across all the bars that were skipped); R3-D03-001 = task SS-QB-C10-A08 (A whole recorded take is refused when one key is hit twice within one grid step); R4-E17-002 = task SS-QB-C10-B21 (Recording over notes that sound a little early leaves the old note on the first beat, or the whole take is refused); R14-Q01-001 = task SS-QB14-C11-B01 (In a slow song with a repeat or a jump (62 beats per minute or slower), or with a fermata right before it, a take mixes both rounds or is refused, and can delete notes of bars you never played).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R13-U05-001: Build after R14-Q01-001. The end of a run is then the exact written end of its last bar, so the remark that UntilTick can be 1 to 3 ticks short no longer holds and no allowance for it is needed."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R13-U05-002 no longer happens. How to see it: Song 1044, drum track, piano roll: put the cursor on bar 53, press Record, play the bar once, listen while it is repeated, and press Stop when bar 54 begins. The line says that nothing was played. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R13-U05-001 no longer happens. How to see it: Song 753, drum track, piano roll with grid 1/16: record from bar 1 through the repeat of bars 1 to 8 and play the kick of the second round a little early. After Stop bar 1 has no kick on its first beat. For the endings take any song with a first and a second ending and play the kick on the first beat of both, the second one early. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollRecordingRepeatTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

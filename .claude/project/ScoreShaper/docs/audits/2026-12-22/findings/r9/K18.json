@@ -1,0 +1,53 @@
+{
+  "id": "K18",
+  "round": "r9",
+  "checked": [
+    "All 63 files of the lane, from first line to last: src/GuitarProWizard.AudioAddon (5 files), src/GuitarProWizard.Core/Analysis (3), Audio (2), Batch (7), Building/TempoScaler.cs, Editing (32) and Editing/PianoRoll (13)",
+    "For each method: what its callers expect against what it gives with a normal value, nothing, the largest and an unusual one",
+    "The callers of these files in Core and App, among them the Fretboard pane, the editor's tool bar and tools, the run and its notices, the song count of the Start page, the chord lists of the tool windows and the drawing of the velocity lane",
+    "alphaTab 1.8.4 source where a result depends on it: bar length of a pickup bar, song tempo, dynamics of rests, reading of Guitar Pro 3 to 5"
+  ],
+  "already_known": [
+    "R4-E06-004 (Select with offset after a bar with half a grid step)",
+    "R3-D12-003 (keyboard under the fretboard on banjo and ukulele)",
+    "R5-U06-002 (Hear in the Fretboard pane on banjo and ukulele)",
+    "R1-C17-018 (Fretboard and percussion pane keep the old strings, frets and drums)",
+    "R4-E15-007 (loudness band jumps at rests)",
+    "R4-E11-011 (3rd inversion of a chord of three notes)",
+    "R7-H10-003 (advice 'Select both notes of the tie')"
+  ],
+  "not_checked": [
+    "Nothing was run: no build, no test and no start of the program, as the rules of this round say. All results come from reading the code and working the values through by hand.",
+    "Accidentals in 'As the key says' on staves that are written in another key than they sound (AccidentalCommand.SignOf): no wrong result could be proved, so it is not reported."
+  ],
+  "findings": [
+    {
+      "id": "R9-K18-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Map to subdivision gives a wrong reason for the drum hits and tied notes it leaves: 'on a drum track' or 'with a tied note', while the grid is what does not fit",
+      "problem": "Map to subdivision works on drum tracks and on tied notes: a drum hit is shortened, and a tied note is untied and shortened. Only a note that the chosen length does not fit is left. When that note is a drum hit, the message says 'Skipped 1 beat on a drum track ... Drum notes are drum sounds, so this tool leaves them', although the other hits of the same track were changed by the same click. When it is a tied note, the message says 'with a tied note' and tells you to untie it. If you do that and try again, the note is left again, now with the true reason: its length does not divide that way.",
+      "proof": "src/GuitarProWizard.Core/Editing/MapSubdivisionCommand.cs:102-113 (CanMap) decides by the grid, a grace note and Check. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:204-218 (Check) refuses only an empty bar and a tuplet, not a tie and not a drum track; the ties of the changed beats are taken off at src/GuitarProWizard.Core/Editing/RhythmCommands.cs:81-87 (Apply), with the comment at :39 that a tie never blocks the change. The reason of a left beat is asked elsewhere: src/GuitarProWizard.Core/Editing/MapSubdivisionCommand.cs:118 (SkippedSentence) takes SkipRules.CutReasonFor first and 'does not divide' only when that gives nothing. src/GuitarProWizard.Core/Editing/SkipRules.cs:139-157 (CutReasonFor) gives Drum for every beat of a drum track and Tied for every tied note, rules of Split notes that this tool does not have. Worked through: drum bar with a 1/4 and two 1/8 hits, subdivision 1/8. The 1/4 has 960 ticks, 480 fits, it is changed. For the 1/8 hits 480 >= 480, so they are left, and CutReasonFor gives Drum for both. The same with a tied 1/8 on a guitar gives Tied. The sentences are at src/GuitarProWizard.Core/Editing/SkipRules.cs:186-189 (WhatOf) and :212-215 (FixFor). src/GuitarProWizard.Core/Editing/QuantizeCommand.cs:241 shows the right way: it takes from CutReasonFor only the reasons that are its own. Three comments still say that a tied beat is left: src/GuitarProWizard.Core/Editing/MapSubdivisionCommand.cs:9-10 and :99-100, and src/GuitarProWizard.Core/Editing/EditorTools.cs:399. The tests try the message only with plain guitar notes (tests/GuitarProWizard.Tests/Editing/MapSubdivisionCommandTests.cs:75-86). R7-H10-003 is about the advice after the reason and takes for granted that this tool always leaves ties; its fix changes the words of the advice and keeps the wrong reason.",
+      "how_to_see": "On a drum track write a 1/4 hit and two 1/8 hits, select the bar and choose Map to subdivision (Shift+F2) with 1/8. The first hit becomes a 1/8 with a rest, and the message says that the other two were skipped because they are on a drum track.",
+      "root_cause": "The tool decides with one set of rules which beats it can change, and names the reason with the rules of another tool.",
+      "fix": "In MapSubdivisionCommand.SkippedSentence use only the reasons that CanMap really has: a tuplet, a grace note, and else NoEvenSplit, as QuantizeCommand does. Correct the three comments: a tied beat is untied and mapped. Add to the Map to subdivision line of the guide that a tied note is untied first. Tests in MapSubdivisionCommandTests: a drum bar with a 1/4 and two 1/8 hits at 1/8 changes the first and says of the others 'whose length does not divide that way'; a tied 1/8 at 1/8 gives the same sentence; a tied 1/4 at 1/8 is mapped and no longer tied; a triplet and a grace note keep their own reasons.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K18-002",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A folder of MusicXML songs saved as .xml is answered with 'export them as MusicXML first' instead of the tick box that reads them",
+      "problem": "Many programs save MusicXML with the ending .xml. ScoreShaper can read these files, but the tick box for them is off at first. Someone who chooses a folder with only such files reads on the Start page: 'No songs found in this folder. ScoreShaper reads Guitar Pro, MIDI, MusicXML, Capella and alphaTex files (...). Other formats (.cap, .ptb, .tg, .mscz) cannot be read: export them as MusicXML or MIDI first.' The files are MusicXML already, and the page does not say that one tick under File types is all that is missing. The same advice comes for songs whose own file type was unticked, and when only a hidden file was left out. With every file type unticked the sentence has holes: 'ScoreShaper reads  files ().'",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:520-526 (LookForSongs) counts what the scan left out, but uses only whether anything was left out: NoSongsNotice.For(input, notRead.Describe().Length > 0). src/GuitarProWizard.Core/Loading/SourceScanner.cs:153-163 (SkippedFiles.CountOtherType) keeps readable but unticked endings apart from really other ones, and :170-194 (Describe) also returns text for unticked, hidden and Office temp files, so the condition is true for all of them. src/GuitarProWizard.Core/Batch/NoSongsNotice.cs:20-26 (For) then adds the sentence about other formats, although its own comment at :20 says that it is for files of other types only. Plain .xml is off by default: src/GuitarProWizard.Core/Settings/WizardSettings.cs:115-120 (Defaults, All). The text is shown on the Your songs card, src/GuitarProWizard.App/MainWindow.xaml:166. The run has the same condition at src/GuitarProWizard.Core/Batch/BatchProcessor.cs:547, but there the line 'Not read: 4 .xml files (check .xml under File types to read them)' stands before it (:540-543); the Start page does not have that line. Holes: with no type ticked src/GuitarProWizard.Core/Batch/NoSongsNotice.cs:31-53 (ChosenKinds) gives two empty lists, and For puts them into the sentence; the last box can be unticked (src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:444-464, SetFileType). The line above the boxes does handle this case ('Reads no file type', src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:426). The tests try an empty folder, a text file, MIDI only and .xml ticked, but no unticked song file and no empty choice (tests/GuitarProWizard.Tests/Batch/NoSongsNoticeTests.cs:34-72).",
+      "how_to_see": "Put two MusicXML files with the ending .xml in a new folder and choose it as the songs folder on the Start page: the card says to export them as MusicXML. Then untick every box under File types: the card says 'ScoreShaper reads  files ().'",
+      "root_cause": "The notice is told only that something was left out, not what, and it has no words for the case that no file type is chosen.",
+      "fix": "Give NoSongsNotice.For the SkippedFiles instead of a yes or no. With no type ticked say only 'Choose at least one file type under File types.' When unticked song files were met, add on the Start page the words the run already uses ('4 .xml files (check .xml under File types to read them)'), and add the sentence about other formats only when files of really other types were met. In a run keep the 'Not read' line once, not twice. Tests in NoSongsNoticeTests: a folder with only .xml files names the tick box and does not say 'Other formats'; a folder with only a hidden file has neither; a .txt or .ptb file still brings 'Other formats'; no type ticked gives the sentence without empty brackets.",
+      "open_task": null
+    }
+  ]
+}

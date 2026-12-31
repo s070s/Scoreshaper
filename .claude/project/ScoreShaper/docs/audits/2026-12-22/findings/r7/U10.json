@@ -1,0 +1,113 @@
+{
+  "id": "U10",
+  "round": "r7",
+  "checked": [
+    "The four songs of the journey (places 1113, 242, 533, 824 of the 1,162 files of the input folder, sorted by relative path, counted from 1): Vinnie Moore - Last Chance.gp3, Coroner-I Want You (She's So Heavy)-07-16-2025.gp, Judas Priest - The Sentinel.gp3, Pantera - Hollow (ver 2 by alicenchains).gp5. Tracks, names, tunings, time signatures, tempos, repeats, sections, frets and texts read with an own script",
+    "The settings folder copied to a new PC with another user name and other drive letters: settings.json, presets.json, own keys, kits, patterns (riff library), templates, tunings, scales, window place; which stores hold plain names (they move) and which hold full paths (they do not)",
+    "Songs folder and save folder that are not there on the new PC: the messages, choosing the new folder, the save folder that follows, part-index.tsv (relative paths, still works after a move)",
+    "The catalogue (catalog.csv, catalog.html): only relative paths and no links, so it opens unchanged on the new PC",
+    "Recovery copies carried over: the question at the start, Restore, Save, Save as, Cancel, and what becomes of the copies after Save as",
+    "Another screen: WindowPlacement and WindowPlacementStore",
+    "No sound card at first, then headphones: SampledSound, SwitchedOutput, WindowsMidiOutput, the sentences; a chosen sound bank that is not on the new PC",
+    "The Audio Add-on on the new PC: AddonLocator, the version that settings.json remembers",
+    "Keys picked for unclear songs after a trip over a USB stick; counted over the folder: 8 of 1,162 songs have an unclear key, none of the four is one of them",
+    "A run over the four songs: reading, tracks, planning, file names, folders, retune messages; track names that come twice, counted over the folder",
+    "The Editor on the new PC: open, recent songs, save, save as, close; the Print window and the pages sent to Windows"
+  ],
+  "already_known": [
+    "R3-U02-001",
+    "R3-U02-002",
+    "R3-U10-003",
+    "R1-C12-002",
+    "R1-C15-012",
+    "R1-C15-009",
+    "R1-U03-002",
+    "R1-C18-004",
+    "R1-C18-010",
+    "R1-U10-008",
+    "R1-U10-011",
+    "R2-U10-002",
+    "R5-U10-001"
+  ],
+  "not_checked": [
+    "Nothing was run: no window was seen, no sound heard and no page printed; all is read from the code",
+    "How Windows itself copies the files (time stamps on FAT32 and exFAT, a Greek folder name on the stick) was not tried",
+    "What Windows' own MIDI output answers on a PC with no sound card at all was only read in the code, not heard",
+    "The result of the run was not worked out part by part for the four songs (where each section or pattern begins); only names, folders, messages and refusals were followed",
+    "How the printed pages of the four songs look (line breaks, number of pages) and how long an old laptop needs for them",
+    "Letters that are not plain English in the texts of the old Guitar Pro files (the notices of Last Chance are written in a Chinese code page) were seen but not followed through the reader",
+    "The songs made by the Audio area and the speed of the add-on on a small laptop"
+  ],
+  "findings": [
+    {
+      "id": "R7-U10-001",
+      "area": "data-loss",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Settings copied from the old PC into the settings folder while ScoreShaper is open are overwritten when it closes",
+      "problem": "On the new PC the musician starts ScoreShaper, opens All settings and presses 'Show settings folder', because no text says where else to put his old files. He copies everything from the USB stick into the folder that opens and closes ScoreShaper. At that moment ScoreShaper writes its own, still empty settings over the settings.json he just copied. At the next start the look, his own Editor keys, the picked keys, the recent and pinned songs and the sound choice are those of a new install, while his presets, kits and templates are there. Nothing tells him why half of it is missing. His stick still has the file, so nothing is lost for good, but he must guess that ScoreShaper has to be closed first.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:49 (ShowSettingsFolder) opens the folder of the running app at line 57 and says nothing about closing. settings.json is read only once, at the start (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:101 and :666, LoadStartSettings). src/GuitarProWizard.App/MainWindow.xaml.cs:1032 (OnClosing) saves the settings at every close, and also opening a song or changing the look saves them; src/GuitarProWizard.App/ViewModels/MainViewModel.cs:159 (SaveLastSettings) and src/GuitarProWizard.Core/Settings/SettingsStore.cs:65 (SaveLast) write what is in memory over the file without looking whether it changed on the disk. The other lists are read again from the disk before they are written (for example SaveUserPreset in the same file), so they survive. docs/manual/guide.md:2393 names the folder but not that ScoreShaper must be closed. The repair of R1-C15-012 adds the sentence 'copy the whole folder' without this warning, and R1-C09-010 is about two open windows.",
+      "how_to_see": "On a PC with a fresh ScoreShaper: open All settings, Songs and files, Show settings folder. With the app still open, copy a settings.json with another look and other keys into the folder. Close ScoreShaper and start it again: the look and keys are the fresh ones, and settings.json has the time of the closing.",
+      "root_cause": "The settings live in memory for the whole session and are written back at the end, while the button invites people to change the files on the disk.",
+      "fix": "In SettingsStore remember the last write time and size of settings.json when it is read or written. When SaveLast finds that the file was changed by somebody else, do not write over it, and say once 'The settings file was changed outside ScoreShaper. Start ScoreShaper again to use it.' Add to the sentence that R1-C15-012 puts in the guide: 'Close ScoreShaper on both computers first.' Tests: a file changed between LoadLast and SaveLast stays as it is; without an outside change SaveLast writes as before.",
+      "open_task": null
+    },
+    {
+      "id": "R7-U10-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A restored song whose old folder does not exist cannot be saved with Save, and the message names neither the folder nor what to press",
+      "problem": "The laptop stopped in the middle of work on Coroner's 'I Want You'. The recovery copies are carried to the new PC, where the songs lie in another folder. ScoreShaper offers the copy and opens it, which is good. But the song still belongs to the old place, for example D:\\Songs. Save, and also 'Save' in the question when closing, only answers 'The folder is not there. Choose a folder that exists.' No window to choose a folder opens, and the message does not say which folder is meant or that Save as is the way out. The other three songs of this move are older Guitar Pro files; for them Save opens the file window, so the same situation behaves in two ways. The same happens when a song was opened from a USB stick that has been taken out.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorBackups.cs:234 (Restore) gives the opened copy the old full path. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1939 (Save) goes with that path to SaveTo; EditorSaving.StepFor (src/GuitarProWizard.Core/Editing/EditorSaving.cs) answers Write because no file is there, so src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2045 calls Write, and src/GuitarProWizard.Core/Editing/SongSaver.cs:151 (CheckTarget) returns the sentence. Only another file type reaches ChooseFile (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2026). In the input folder 201 of 1,162 songs are .gp files and would meet the message; the other 961 would get the file window. When Save as is used, the copies are removed correctly (RemoveBackups and RemoveFor in Write).",
+      "how_to_see": "Open a .gp song in D:\\Songs (or on a stick), change it and wait for a recovery copy. End ScoreShaper in the Task Manager, rename the folder, start ScoreShaper and choose Restore. Press Ctrl+S: the red line comes, and pressing it again changes nothing.",
+      "root_cause": "Save treats 'the file is not there' as 'write it there' and never asks whether the folder still exists; the sentence was written for a folder the user has just typed.",
+      "fix": "Let EditorSaving.StepFor answer ChooseFile when the folder of the path does not exist, and show before the file window opens: 'The folder of this song, D:\\Songs, is not there any more. Choose where to save it.' ChooseFileAndSave should start in the songs folder when the old folder is gone (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs, ChooseFileAndSave). Tests: StepFor with a missing folder gives ChooseFile for .gp and .mid; with an existing folder it gives Write as before.",
+      "open_task": null
+    },
+    {
+      "id": "R7-U10-003",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With settings brought from an old PC, a newly downloaded Audio Add-on is never checked for damaged files",
+      "problem": "The install text says that ScoreShaper checks the add-on's files itself the first time. On the new PC that check does not happen: the copied settings say that this version was checked already, although that was another copy on another computer. If a file is damaged or was taken away by the virus scanner while unzipping, the Audio area says the add-on is ready, and the first job fails with a message that blames the sound file. The same happens on one PC when the add-on is downloaded once more, for example after a new version of ScoreShaper in a new folder.",
+      "proof": "src/GuitarProWizard.Core/Audio/AddonLocator.cs:99 (Find) reads the files only when the add-on's version differs from settings.CheckedAddonVersion. That value is one line of settings.json (src/GuitarProWizard.Core/Settings/WizardSettings.cs:49) without the folder or the PC it belongs to, and it stays even after Reset all settings (src/GuitarProWizard.Core/Settings/SettingsReset.cs:19). release/itch-install.txt:15 promises the check the first time. R1-C12-007 is about files that change after a good check and about the button Check again; its repair looks at the start only whether the files exist, so a damaged file of a new copy would still pass without a word.",
+      "how_to_see": "Install the add-on, open the Audio area once and close ScoreShaper. Put a new copy of the program and of the same add-on version in another folder and change one byte of a large file of the add-on. Start the new copy and open the Audio area: no message.",
+      "root_cause": "The memory 'this version is good' is kept for the version and not for the copy of the add-on that was looked at.",
+      "fix": "Remember the version together with the add-on's full folder, the computer name and the write time of files.sha256 (one text, for example a short sum of the four), and check again when one of them differs. An old value that holds only the version counts as not checked, so each user has one extra check of some seconds. Tests: the same version in another folder is checked again; the same copy is not checked twice (CheckedOncePerVersion stays true).",
+      "open_task": null
+    },
+    {
+      "id": "R7-U10-004",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When the chosen sound bank is not on this PC, songs play with Windows' simple sound although ScoreShaper's own better bank is there",
+      "problem": "The musician had chosen his own sound bank on the old laptop, for example D:\\Sounds\\Rock.sf2. On the new PC this file is not there. At the first Play ScoreShaper says 'The sound bank you chose could not be read' and plays Windows' simple sound for the whole session and at every later start. Its own, fuller bank lies beside the program and would work. The sentence also points the wrong way: the file is not damaged, it is missing, and only the Sound page says so in grey letters behind the name.",
+      "proof": "src/GuitarProWizard.App/Sound/SampledSound.cs:99 and :100 (Load) use one sentence for every problem of a chosen bank and throw away what SoundBankFile.Problem found, although it has the right words (src/GuitarProWizard.Core/Settings/SoundBankFile.cs:16, 'That sound bank file is not there any more.'). BuiltInBankPath is tried only when no bank is chosen. Line 111 then marks the bank as failed, so Windows' sound stays. settings.json keeps the full path with the drive letter (src/GuitarProWizard.Core/Settings/SoundSettings.cs:16). Only src/GuitarProWizard.App/ViewModels/SoundViewModel.cs (BankText) writes 'the file is not there any more'.",
+      "how_to_see": "Choose a sound bank under All settings, Sound. Close ScoreShaper, rename the .sf2 file, start it and press Play in a song.",
+      "root_cause": "The way back from a bank that cannot be used goes straight to Windows' sound and jumps over the built-in bank.",
+      "fix": "In SampledSound.Load try BuiltInBankPath when the chosen bank has a problem and say: 'The sound bank Rock.sf2 is not there any more, so ScoreShaper's own sounds play. Choose another bank in Settings, Sound.' (or '... could not be read ...' for a damaged file). Keep the choice in the settings, so the bank is used again when the drive is back. Windows' sound follows only when the built-in bank fails too. Put the choice of bank and sentence in a small class in Core and test it: missing, damaged and good bank, with and without the built-in one.",
+      "open_task": null
+    },
+    {
+      "id": "R7-U10-005",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Messages about a track give only its name, so in songs with several tracks of the same name nobody knows which one is meant",
+      "problem": "In 'Vinnie Moore - Last Chance' all three guitars are called 'Vinnie Moore'. When the songs are retuned to C standard, the song fails with 'Bar 26, track \"Vinnie Moore\": the note C#6 would be higher than fret 24, the highest this track can play.' The musician must look through three guitars to find it. When a tuning is already right, the row says 'Already in standard tuning (Vinnie Moore)' three times, and the catalogue lists 'Vinnie Moore: Standard' three times. In Coroner's song two guitars are called 'Track 3'. 146 of the 1,162 songs have two or more guitar or bass tracks with one name, 44 of them three or more.",
+      "proof": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs:400 (Problem) and src/GuitarProWizard.Core/Pitch/Repitcher.cs:167 build the place from the bar and track.Name only; src/GuitarProWizard.Core/Pitch/PitchVerifier.cs:91, :115 and :144, src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:140 and :147, src/GuitarProWizard.Core/Batch/SongProcessor.cs:448 and src/GuitarProWizard.Core/Library/SongFacts.cs:65 do the same. The files themselves are told apart: src/GuitarProWizard.Core/Tracks/OutputFileGroups.cs (UniqueName) adds ' (2)' and ' (3)', but no message uses those names. In Last Chance the notes above fret 24 are in bars 26, 30, 54 and 58 of the first guitar and in bars 98 and 99 of the second. R7-H16-008 is about tracks without a name.",
+      "how_to_see": "Retune 'Vinnie Moore - Last Chance.gp3' with a custom tuning of C standard (C F Bb Eb G C) and read the reason in the results.",
+      "root_cause": "The name is taken as if it were unique; the track number, which track rules already use as #2, is not in the texts.",
+      "fix": "Add one small helper that gives the name of a track for messages: the name alone when it is the only one in the song, else with its number, 'Vinnie Moore (track 2)'. Use it in the places above. Tests: a song with three tracks of one name gives the right number in the refusal, a song with different names gives the same texts as today.",
+      "open_task": null
+    }
+  ]
+}

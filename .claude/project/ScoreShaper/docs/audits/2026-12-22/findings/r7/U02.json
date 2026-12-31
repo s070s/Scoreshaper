@@ -1,0 +1,53 @@
+{
+  "id": "U02",
+  "round": "r7",
+  "checked": [
+    "Songs of the journey, read from their bytes (places 209, 500, 791, 1082 by name): Blotted Science - Vermicular Asphyxiation.gp5, Jason Becker - Serrana.gp4, Obscura - Diluvium.gpx, Tony MacAlpine - Freedom To Fly.gp4; the whole folder of 1162 songs was read for the counts, no read errors",
+    "Double songs: no byte-identical files in the folder; 34 pairs carry the same artist and title inside",
+    "One name pattern: {artist} - {title} with Folder per song off: 90 songs have neither artist nor title",
+    "One tuning for all guitars: rules for which tracks are retuned, string placing, tuning names; read against the four songs' tunings",
+    "Too easy songs: level filter, its texts and where the level goes in the file name",
+    "Riff files of 4 to 8 bars: By sections with Shortest part 4 and Longest part 8, worked through with an own copy of SplitRules for the four songs and all 787 songs with section names",
+    "Next month: a second run and the watch folder with If file exists = Skip, with new songs beside old ones",
+    "Editor repair: Refret selected notes (settings, planning, messages, guide text), notes that stay"
+  ],
+  "already_known": ["R1-C02-006", "R1-U02-002", "R1-U02-010", "R5-U02-003", "R5-U02-006", "R1-U06-001", "R7-H09-001", "R7-H09-005", "R7-H18-006", "R1-U06-004", "R2-B15-002", "R6-U06-001"],
+  "not_checked": [
+    "The app was not run; the results come from reading the code and from own scripts",
+    "Retune was not calculated note by note for the four songs; the counts of failing songs are in R7-H09-005",
+    "The part plan was worked out with all tracks in one file and with leaving out repeats switched off; files per track and left-out repeats give other bars",
+    "Songs without section names (Serrana among them) were not cut with the own copy, because finding sections from the music has open tasks and known findings",
+    "Of the Editor repairs only Refret was read in full; sections, time signatures such as 21/16 and titles of the new files were not walked through",
+    "Not counted: how many of the 34 pairs Skip same music would find, and how many songs each level leaves out"
+  ],
+  "findings": [
+    {
+      "id": "R7-U02-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A new version of a song with the same artist and title is not saved, or only its last parts are, when the files are named by artist and title",
+      "problem": "The user puts all riffs in one folder and names them by artist and title, not by the song's file name. Next month he adds another version of a song he already has. Its parts get the same names as the parts of the old version, so ScoreShaper thinks they are already there. When the new version is not longer, nothing of it is saved and it is called 'Already there'. When it is longer, only its last parts are saved and the song says Done, so the folder then holds the beginning of one version and the end of another. In the input folder 34 pairs of songs have the same artist and title inside, and 15 of these pairs have different lengths. If both versions are there in the first run, both are saved; it goes wrong only when one comes later.",
+      "proof": "src/GuitarProWizard.Core/Export/FileNamer.cs:276 (ResolveConflicts): with Skip, a file that exists and was not used in this run gives null, whoever made it; ownedPaths only knows the files of the same song in a watch session (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:328) and is empty in a normal run. src/GuitarProWizard.Core/Batch/PartWriter.cs:134 then writes nothing and gives the reason 'The files already exist.' (line 34). src/GuitarProWizard.Core/Batch/BatchProcessor.cs:523 names only songs that wrote nothing at all, so a song that wrote its last parts is plain Done. The names come from src/GuitarProWizard.Core/Batch/SongProcessor.cs:831 (PlanOutputPaths), with the title and artist from inside the song. Examples in the folder: 'Pink Floyd - Comfortably Numb.gp3' has 93 bars and 'Pink Floyd-Comfortably Numb.gp5' has 107; 'Necrophagist - Advanced Corpse Tumor (1).gp5' has 33 and 'Necrophagist - Advanced Corpse Tumor.gp5' has 251. This is a new place of R1-C02-006: its fix numbers the names by the order of the songs in one run. That does not help in the watch folder, where a run holds only the new song, nor when the new song sorts before the old one: the new one then takes the plain name and is skipped, and the old one is saved again as (2).",
+      "how_to_see": "Folder per song off, file name {artist} - {title} - {part:00}, Every 8 bars, If file exists = Skip. Process a folder with only 'Pink Floyd - Comfortably Numb.gp3', add 'Pink Floyd-Comfortably Numb.gp5' and process again: the second song is Done, but only its last parts are new; the others say 'The files already exist.'",
+      "root_cause": "Skip asks only whether a file with this name exists, not whether it was made from this song.",
+      "fix": "Do it with R1-C02-006 and use the small report reader planned in R1-U02-001, which says from which song each file in the save folder was made. In FileNamer.ResolveConflicts, with Skip: a file that a report names for another song counts as taken, so the part gets the next free number; a file made from this song, also one with a number, is already there and is skipped; a file that no report names is skipped as today. Tests: song A saved, then song B with the same artist and title and more parts in a second run: all parts of B are written with (2); a third run writes nothing; the same when B sorts before A, and in a watch run that holds only B.",
+      "open_task": null
+    },
+    {
+      "id": "R7-U02-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When a song has a bar or two before its first section, short parts are cut one or two bars beside the phrase",
+      "problem": "Many tabs have one bar before the first section name, for example a count-in or an upbeat. With riffs of 4 to 8 bars by section, this bar is joined to the first section, as the settings say. Then the part is too long and is cut again, but the groups of four bars are counted from the extra bar and not from the start of the section. In 'Tony MacAlpine - Freedom To Fly' the intro is bars 2 to 9. The files hold bars 1 to 4 and 5 to 9, so the second riff begins with the last bar of the first phrase. Bars 1 to 5 and 6 to 9 would have been right and are allowed too. The same happens when a very short section is joined to a long one. With 4 to 8 bars it hits about 43 of the 787 songs with section names, with the start values (4 to 32 bars) 4 songs.",
+      "proof": "src/GuitarProWizard.Core/Splitting/SplitRules.cs:166 (JoinShortParts) puts the short first part in front of the next one. src/GuitarProWizard.Core/Splitting/SplitRules.cs:319-320 (CutPriority) then counts the 4-bar groups from the first bar of the joined part; only a real pickup bar is left out of the count (src/GuitarProWizard.Core/Analysis/CutRules.cs:18, PickupOffset), and a full bar before the first section is none (src/GuitarProWizard.Core/Music/BarInfo.cs, IsShortFirstBar). Worked through for bars 1 to 9 with the limits 4 and 8: only cuts after bar 4 or 5 are possible; after 4 counts as a group border, after 5 does not. Counted with an own copy of these rules, all tracks together and leaving out repeats switched off; other examples: 'After Forever - Energize Me.gp5' and 'Andromeda - Periscope (ver 2).gp5', both 1-4 and 5-9 with the section at bar 2. README.md:161 says that parts start on the first full bar of a phrase. SS-3-I-CUTS changes the same class but asks for moving cuts to sections, repeats and empty bars, not for this count.",
+      "how_to_see": "Songs folder with 'Tony MacAlpine - Freedom To Fly.gp4', By sections, Shortest part 4, Longest part 8, leaving out repeats off, Preview: the first two parts are bars 1-4 and 5-9, although the section Intro starts at bar 2.",
+      "root_cause": "The 4-bar groups are counted from the start of the part, also when a section starts inside it.",
+      "fix": "In SplitRules.CutPriority count the 4-bar groups from the last section start inside the part before the cut; when there is none, count from the start of the part with the pickup bar, as now. With this change in the own copy, every one of the 43 songs that has a better cut inside the limits gets it. Test in SplitRuleTests: 9 bars, a section at bar 2, shortest 4, longest 8, By sections gives 5 and 4 bars; the existing 4-bar tests stay as they are.",
+      "open_task": null
+    }
+  ]
+}

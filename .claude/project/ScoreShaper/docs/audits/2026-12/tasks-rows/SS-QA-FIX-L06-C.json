@@ -1,0 +1,296 @@
+[
+ {
+  "id": "SS-QA-FIX-L06-006",
+  "title": "Fix QA-L06-006: 'Fit at least 2 bars per line' stays switchable when Bars per line is not 0, where it does nothing",
+  "objective": "QA-L06-006: Add UsesFitTwoBars => UsesSheets && SheetBarsPerLine == 0 (raise it from the SheetBarsPerLine setter), bind IsEnabled to it with the reason 'Used when Bars per line is 0.', and shorten the description to 'Busy songs get 2 bars per line instead of 1, so fewer pages.'",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L06-006)",
+  "fr": [
+   "QA-L06-006 (low, ux): The switch only works with Bars per line 0, and its own description says so, but it is not greyed when another number is typed, unlike the rest of the app. The description also starts with 'On by default:', which reads like a note to the developer rather than what the switch does. Fix: Add UsesFitTwoBars => UsesSheets && SheetBarsPerLine == 0 (raise it from the SheetBarsPerLine setter), bind IsEnabled to it with the reason 'Used when Bars per line is 0.', and shorten the description to 'Busy songs get 2 bars per line instead of 1, so fewer pages.'"
+  ],
+  "ac": [
+   {
+    "description": "QA-L06-006 no longer happens: All settings > Output > PDF sheets on; Notation > Bars per line = 4: the Fit switch can still be flipped, and the sheets do not change. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L06-006: src/GuitarProWizard.App/SettingsPage.xaml:688-691 (IsEnabled only bound to UsesSheets); src/GuitarProWizard.Core/Sheets/SheetWriter.cs:65 (used only when BarsPerLine == 0).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/SheetWriter.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsPageTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L06-C2",
+  "title": "Fix 4 language findings: QA-L06-007, QA-L06-008, QA-L06-013, QA-L06-014",
+  "objective": "QA-L06-007: Use one form on this row, the one the results table uses (QA-L03-013 keeps 'C/Am'): description 'For example: C/Am or G/Em. A major key and its relative minor share the notes, so C/Am matches C Major and A Minor songs. Songs whose key is unclear never match.' and error 'Write keys like C/Am, G/Em or Bb/Gm.' (typed 'C Major' keeps working). Update guide.md:189 to match. QA-L06-008: doneText: 'Tunings and keys found in 12 songs.' / 'Tunings and keys of the first 5,000 songs.'; when the folder does not exist set ReadingSongsText = 'Choose a songs folder to see its tunings and keys.' QA-L06-013: '{sng} cannot be used in a file name. Did you mean {song}?' and 'Type a file name, for example {song} - {part:00}.' QA-L06-014: Folder per song: 'Put the parts of each song in a folder named after the song.' Add to the page hint: 'Folders inside your songs folder are made again in the save folder.' Title: 'Instrument folders (Guitars, Bass…)'.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L06-007, QA-L06-008, QA-L06-013, QA-L06-014)",
+  "fr": [
+   "QA-L06-007 (low, language): The description and the red error line say keys are written like 'C Major' or 'E Minor', and the guide calls 'C/Am' the older form. The drop-down next to the box lists the keys found in the songs as 'C/Am', 'G/Em', and ticking one writes exactly that into the box. One row shows two spellings for one thing. Related to QA-L03-013 (results table uses 'Eb/Cm'). Fix: Use one form on this row, the one the results table uses (QA-L03-013 keeps 'C/Am'): description 'For example: C/Am or G/Em. A major key and its relative minor share the notes, so C/Am matches C Major and A Minor songs. Songs whose key is unclear never match.' and error 'Write keys like C/Am, G/Em or Bb/Gm.' (typed 'C Major' keeps working). Update guide.md:189 to match.",
+   "QA-L06-008 (low, language): After the songs are read, the line under 'Only songs that match are processed.' says only 'Found in 12 songs.' (or 'Read the first 5,000 songs.'), which reads like a result count of the filter. When no songs folder is chosen, the line is empty and the tunings and keys drop-downs open to a blank box with no word of why. Fix: doneText: 'Tunings and keys found in 12 songs.' / 'Tunings and keys of the first 5,000 songs.'; when the folder does not exist set ReadingSongsText = 'Choose a songs folder to see its tunings and keys.'",
+   "QA-L06-013 (low, language): Everywhere else the app talks about the music and the user, never about itself; only this red line says 'I'. The empty-box message 'Enter a file name template.' uses 'template', a word the row ('File name') does not use. Fix: '{sng} cannot be used in a file name. Did you mean {song}?' and 'Type a file name, for example {song} - {part:00}.'",
+   "QA-L06-014 (low, language): The description of Folder per song ties keeping the songs folder's subfolders to this switch, but they are always kept, so a user who switches it off to get one flat folder is surprised. The Instrument folders title writes 'Bass...' with three dots while its own description and the guide use the single '…' character. Fix: Folder per song: 'Put the parts of each song in a folder named after the song.' Add to the page hint: 'Folders inside your songs folder are made again in the save folder.' Title: 'Instrument folders (Guitars, Bass…)'."
+  ],
+  "ac": [
+   {
+    "description": "QA-L06-007 no longer happens: All settings > Library > Keys: open the drop-down and tick a key. The box now holds 'C/Am' while the line under the title says 'For example: C Major, E Minor'. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L06-008 no longer happens: All settings > Library with a songs folder: read the line under the Filters hint. Then clear the songs folder on Songs and files, come back and open the Tunings drop-down. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L06-013 no longer happens: All settings > Output > File name: type {sng}; then clear the box. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L06-014 no longer happens: Songs in a subfolder, Folder per song off, Process: the subfolder is still made in the save folder. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L06-007: src/GuitarProWizard.App/SettingsPage.xaml:829 (description); src/GuitarProWizard.Core/Pitch/KeyNames.cs:129 (error 'Write keys like C Major, E Minor or Bb Major.'); src/GuitarProWizard.Core/Library/FoundValues.cs:37 (drop-down texts from MusicalKey.Text, which is 'C/Am', KeyNames.cs:13); src/GuitarProWizard.App/ViewModels/SongLookups.cs:461 (ticking adds that text); docs/manual/guide.md:189.",
+   "Proof QA-L06-008: src/GuitarProWizard.App/ViewModels/SongLookups.cs:338 (doneText), :321-324 (no folder: returns without any text); src/GuitarProWizard.App/SettingsPage.xaml:823-824; src/GuitarProWizard.App/FilterListBox.xaml:28-46 (popup shows StatusText and the empty list). release/images/screenshot-6-library.png shows the line.",
+   "Proof QA-L06-013: src/GuitarProWizard.Core/Settings/SettingsValidator.cs:353-354 (UnknownNameMessage) and :338.",
+   "Proof QA-L06-014: src/GuitarProWizard.App/SettingsPage.xaml:752 and :759; src/GuitarProWizard.Core/Batch/SongProcessor.cs:921 (OutputFolderFor always adds the input's subfolder).",
+   "Settled (QA-L06-007): Which spelling should the Keys filter use? -> 'C/Am', like the drop-down and the results table (The filter matches a major key and its relative minor together, which 'C/Am' shows at a glance, and it matches the rest of the app.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/KeyNames.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Library/FoundValues.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/SongLookups.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/FilterListBox.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsPageTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongLookupsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsValidatorTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L06-015",
+  "title": "Fix QA-L06-015: Note values are written two ways in the Advanced sheet settings: '16th rests' and 'Up to 1/16'",
+  "objective": "QA-L06-015: Choices 'Up to a 32nd' and 'Up to a 16th'; guide.md:141 'a rest of up to a 32nd or a 16th'.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L06-015)",
+  "fr": [
+   "QA-L06-015 (low, language): Simplify rests says 'two 16th rests on a beat become one 8th rest', and the row just below offers 'Up to 1/32' and 'Up to 1/16'. A guitarist reads both, but the same page uses two notations for one thing. Fix: Choices 'Up to a 32nd' and 'Up to a 16th'; guide.md:141 'a rest of up to a 32nd or a 16th'."
+  ],
+  "ac": [
+   {
+    "description": "QA-L06-015 no longer happens: All settings > Notation > Advanced: compare the Simplify rests text with the Join tiny rests drop-down. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L06-015: src/GuitarProWizard.App/ViewModels/Choices.cs:84-85 (SheetGapLimits); src/GuitarProWizard.App/SettingsPage.xaml:702; docs/manual/guide.md:141.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/Choices.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ChoicesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L06-C4",
+  "title": "Fix 2 help findings: QA-L06-009, QA-L06-012",
+  "objective": "QA-L06-009: Change the hint to 'Only songs that match are processed. Leave a list empty or a number at 0 for any.' QA-L06-012: Add to guide.md's Output paragraph: '**Gap between dragged parts** (see The results); **Use all processor cores** works on several songs at once and leaves one core free for Windows; **Verify files** opens every new file again (also each PDF) and checks its bars, tracks and notes; a file that fails is deleted and named in the results. Switch it off only to save time on a very large run.'",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L06-009, QA-L06-012)",
+  "fr": [
+   "QA-L06-009 (low, help): Someone who clears the Lowest tempo box to mean 'any', as the hint suggests, gets 'Please type a whole number from 0 to 999.' and the run buttons lock. Only the Tunings and Keys boxes may be empty; the number boxes need 0. The earlier audit (SS-AUD-09-09) asked for empty to mean any; 0 was fixed, empty was not. Fix: Change the hint to 'Only songs that match are processed. Leave a list empty or a number at 0 for any.'",
+   "QA-L06-012 (low, help): The Settings reference lists the Output page's settings but stops at 'what to do when a file exists'. Verify files (what is checked, that a failed file is deleted, what switching it off risks) and Use all processor cores (one core stays free) appear nowhere in the guide; Gap between dragged parts is only explained in The results. Fix: Add to guide.md's Output paragraph: '**Gap between dragged parts** (see The results); **Use all processor cores** works on several songs at once and leaves one core free for Windows; **Verify files** opens every new file again (also each PDF) and checks its bars, tracks and notes; a file that fails is deleted and named in the results. Switch it off only to save time on a very large run.'"
+  ],
+  "ac": [
+   {
+    "description": "QA-L06-009 no longer happens: All settings > Library > Lowest tempo: delete the 0. A red line appears and Preview and Process are greyed. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L06-012 no longer happens: Search the guide (F1) for 'Verify'. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L06-009: src/GuitarProWizard.App/SettingsPage.xaml:816 (hint); src/GuitarProWizard.App/NumberBoxCheck.cs:38-46 and :72 (empty text is not a whole number, so the field is reported unreadable); src/GuitarProWizard.Core/Settings/SettingsValidator.cs:273-277 (ranges 0 to 999 and 0 to 10).",
+   "Proof QA-L06-012: docs/manual/guide.md:1780-1782 (Output paragraph); no 'Verify files' or 'processor cores' anywhere in docs/manual/guide.md; src/GuitarProWizard.App/SettingsPage.xaml:773-784; src/GuitarProWizard.Core/Batch/BatchProcessor.cs:307-314 (SongsAtOnce keeps one core free); src/GuitarProWizard.Core/Batch/PartWriter.cs:243-250 (Verify files also covers every PDF).",
+   "Settled (QA-L06-009): Fix the hint or let the number boxes be empty? -> Change the hint (One text change, and the number boxes keep behaving like every other number box in the app.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/NumberBoxCheck.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsPageTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L06-C5",
+  "title": "Fix 2 functional findings: QA-L06-010, QA-L06-011",
+  "objective": "QA-L06-010: Write a data-sort attribute on each td (seconds for Length, the number for numeric columns, nothing for text) and sort by it; for other cells treat the text as a number only when the whole text is a number (Number(text) is not NaN). QA-L06-011: In BuildCsv, put an apostrophe before a cell that starts with =, +, -, @, tab or carriage return (catalog.html stays as it is).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L06-010, QA-L06-011)",
+  "fr": [
+   "QA-L06-010 (low, functional): A click on the Length heading orders 3:59 and 3:01 as equal, because only the minutes are read as a number. In the File and Title columns, names that start with a number ('01 Intro.gp', '1979') are compared as numbers and the rest as text, so the order jumps between the two. Fix: Write a data-sort attribute on each td (seconds for Length, the number for numeric columns, nothing for text) and sort by it; for other cells treat the text as a number only when the whole text is a number (Number(text) is not NaN).",
+   "QA-L06-011 (low, functional): Titles and artists come from downloaded song files. A title such as '-Live-' or '=Intro=' opens in Excel as #NAME? or a calculated value instead of the text, and a crafted title can carry a formula that Excel runs after a warning. The cells are only wrapped in quotes, which Excel ignores for this. Fix: In BuildCsv, put an apostrophe before a cell that starts with =, +, -, @, tab or carriage return (catalog.html stays as it is)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L06-010 no longer happens: Write a catalog of songs of 3:01 and 3:59, open catalog.html and click Length twice: the two keep their file order. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L06-011 no longer happens: Give a song the title '=1+1' in Guitar Pro, write a catalog and open catalog.csv in Excel: the Title cell shows 2. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L06-010: src/GuitarProWizard.Core/Library/CatalogWriter.cs:155 (parseFloat on the cell text: '3:59' gives 3, '01 Intro.gp' gives 1); src/GuitarProWizard.Core/Library/SongFacts.cs:51 (LengthText 'm:ss').",
+   "Proof QA-L06-011: src/GuitarProWizard.Core/Library/CatalogWriter.cs:92 (Quote only doubles quote marks); :31-46 (Cells writes Title, Artist, Album and File as read). Confidence likely: Excel behaviour, not run here.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Library/CatalogWriter.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Library/SongFacts.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~CatalogWriterTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

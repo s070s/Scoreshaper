@@ -1,0 +1,90 @@
+{
+  "id": "U08",
+  "round": "r7",
+  "checked": [
+    "The four songs of the journey (places 887, 16, 307, 598 of the 1,162 files of the input folder, sorted by relative path, counted from 1): Racer X - Viking Kong (ver 2 by Lafit86).gp5, Aborted-Dreadbringer (fully)-03-16-2026.gp, Dio - The Last In Line (ver 2 by Strider7).gp5, Marty Friedman - Dragon Mistress.gp4. Tracks, tunings, time signatures, tempos, repeats, endings, sections, keys, empty bars, triplets and ties read with an own script",
+    "Compare: SongCompare with the real track names (only the Bass tracks of Dio and Friedman have the same name), the list of at most 60 lines, the links into the Editor",
+    "Take the best bars of each into one song: select bars, copy, open the other song, paste into empty bars, into bars of another length, over ties, on a track with other strings, past the end; drums into another kit",
+    "Repair the bars: Join bars, Split bar, Insert and Delete bar, bar lengths, time signature, Arrange into bars, Duplicate section with the sections that have an empty name (Dio, bars 47 and 63)",
+    "Repair the tempo: Tempo window, Tempo changes window, Tempo ramp, with the tempo changes inside bars 68, 70 and 74 of Viking Kong and bar 14 of The Last In Line",
+    "Repeats and endings with the ten repeats and second endings of Dreadbringer (RepeatSnapshot checks)",
+    "Tuning and strings: Tuning tool, Refret, the choice of strings of a paste from D standard and B standard into standard tuning",
+    "Chord names: Name from notes, Chord name, the key it spells with; counted over the folder: only 106 chords in 11 songs get another sign than the key signature of their bar, so not reported",
+    "Parts of a song: SongParts and PartStore, save, open again, delete a track",
+    "The unsure notes one by one: Next, Previous, Keep, Delete, Accept all, and what paste and the bar tools do to the list",
+    "The recording as backing audio: add, start time, save, save as, open again, missing file, waveform strip after edits",
+    "Several evenings: Save, Save as, Save a copy, the backup copies, restore, rename",
+    "Join bars and a different number of voices per bar: no song of the folder is refused for it, because Guitar Pro 6 to 8 files always have four voices and older files the same number in every bar"
+  ],
+  "already_known": [
+    "R1-C09-004",
+    "R6-U09-001",
+    "R7-H11-001",
+    "R7-H11-002",
+    "R5-U05-004",
+    "R2-U04-001",
+    "R2-U04-002",
+    "R2-U08-002",
+    "R1-U08-002",
+    "R1-U08-003",
+    "R2-B11-003",
+    "R2-B11-006",
+    "R7-H18-004",
+    "R2-U04-006",
+    "R5-U04-002",
+    "R3-D09-006",
+    "R4-E09-007",
+    "R1-C09-011",
+    "R1-C06-019",
+    "R2-B10-003",
+    "R3-D17-001",
+    "R1-C09-005",
+    "R7-U01-002",
+    "R5-F03-006"
+  ],
+  "not_checked": [
+    "Nothing was run or heard: every step was followed in the code and in the bytes of the songs only",
+    "Lists of unsure notes in real files: none of the four songs was made from audio, so that step was followed in the code only",
+    "Whether three real transcriptions of one song from ScoreShaper's own audio input fit together bar by bar (no sound or note model runs allowed)",
+    "How a recording and a song drift apart over a whole song: only the calculation of the start time was read",
+    "The piano roll side of copy, paste and tempo was only read where it uses the same commands"
+  ],
+  "findings": [
+    {
+      "id": "R7-U08-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Copied empty bars are left out: the music is pasted some bars too early, and old notes stay where silence was copied",
+      "problem": "You take bars of one version of a song into another version. In old Guitar Pro songs, and in some newer ones, a bar in which an instrument does not play is empty and holds not even a rest. Copy leaves such bars out without a word. When the copied music starts with empty bars, everything after them is pasted that many bars too early: in 'Racer X - Viking Kong (ver 2 by Lafit86).gp5' the bass (John Alderete) is empty in bars 1 to 3, so bars 1 to 8 of the bass, copied and pasted at bar 1, put the music of bar 4 into bar 1. When the empty bar stands later in the copy, or when another copied track plays there, the bar it goes to keeps its old notes: the bass is also empty in bars 62, 64, 66 and 68 to 75, and there the old bass of the other version plays on under the new solo. No message says that bars were left out. Copying a track, a section or a riff over another version is the main step of this work. Counted over the 1,162 songs: 1,814 tracks in 494 songs begin with empty bars and play later; of the 44,747 times that a track plays in a named section, the section begins with an empty bar 1,622 times (297 songs) and has an empty bar later 3,410 times (389 songs).",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:81 (ClipboardContent.Copy) skips every beat of a voice in which nothing stands, and nothing remembers the bar. src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:160 (BuildGroups) then takes the first bar that has a piece as the first copied bar, not the first selected bar, so every bar offset is too small; :103 (WholeBarMarkers) does the same for the section markers. PasteCommand.FindTargets goes only over the groups that exist (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:400-418), so a bar without a group is never touched and keeps its notes; :225 also adds too few bars when the copy ends with empty bars. Apply returns success without a sentence (:272). The selection does hold these bars: src/GuitarProWizard.Core/Editing/Selection.cs:258 (SelectBars) and ExtendTo take every beat, the stand-in beats of empty bars too. alphaTab marks the beat of such a bar as empty (Gp3To5Importer.cs:579, GpifParser.cs:3001), and a voice with only such beats is an empty voice. The comment at :80 wants the opposite for space inside a bar ('so the notes after it keep their place'), and the test CopyAndPaste_OfABarWithEmptySpace_KeepTheLaterNotesInPlace in tests/GuitarProWizard.Tests/Editing/EmptySpaceTests.cs has only a bar that also holds notes. The line came with commit a238283c, whose message names only space inside a bar. R2-B11-003 (task SS-QB-C09-A10) is about gaps between copied beats and rests before the first beat of a later bar; its fix works on beats that are in the copy, so bars that are not in it stay lost. R6-U09-001 and R1-C09-004 are about the empty bar one pastes into.",
+      "how_to_see": "Open 'Racer X - Viking Kong (ver 2 by Lafit86).gp5'. Drag over bars 1 to 8 of John Alderete in the overview strip and press Ctrl+C. Put the cursor on bar 20 of the same track (a bar with notes) and press Ctrl+V: the music of bar 4 stands in bar 20 and not in bar 23. Then copy bars 60 to 67 and paste them over other bars with notes: the bars that should be silent (62, 64, 66) keep the old notes.",
+      "root_cause": "The copy keeps only beats that hold something and counts its bars from the first of them, so silence that was selected as whole bars does not exist in it.",
+      "fix": "Build it with R2-B11-003 (SS-QB-C09-A10) and after the helper of R6-U09-001 (SS-QB6-C01-A06). In ClipboardContent.Copy keep the first and the last selected bar and, for each selected track and staff whose voice 1 is empty in a selected bar, a group without beats that only says 'this bar is silent'. BuildGroups and WholeBarMarkers count bar offsets from the first selected bar; BarCount goes to the last selected bar. PasteCommand empties voice 1 of the target bar for such a group: its notes become rests of the bar's length, read from the target bar and never from the short stand-in beat; a tie that reaches into the bar is handled as R2-U04-002 says; a bar that is empty already stays as it is; other voices are not touched. When only empty bars are selected, 'Select notes or rests to copy first.' stays. Cut uses the same copy. Tests in ClipboardTests, with bars whose voice 1 is one empty quarter: two empty bars and then music, pasted at bar 5: the music starts in bar 7; an empty bar in the middle and at the end: the old notes there are gone; two tracks of which one is empty in the first bar; a section marker on a bar after an empty one keeps its place; past the end of the song the right number of bars is added; one Undo gives the same saved content."
+    },
+    {
+      "id": "R7-U08-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A tempo change in the middle of a bar cannot be changed or taken off, and the Tempo window says that such a bar has none",
+      "problem": "Real songs often change the tempo in the middle of a bar. In 'Racer X - Viking Kong (ver 2 by Lafit86).gp5' bar 68 goes to 80 at its middle and to 95 a beat later. You want to take that out. Tempo with 'Same as the bar before' answers 'Bar 68 has no tempo change: it plays the tempo of the bar before already.', which is not true. Typing a tempo for bar 68 works, but the bar still goes to 80 and 95, and so do the bars after it until the next change. The Tempo changes list does not show these changes, and the piano roll has no other way. So the speed of the song cannot be repaired there, unless you split the bar exactly at that place, take the tempo off the second half and join the bars again, which nothing tells you and which is refused when a note of any track crosses that place. The guide says such a tempo 'is left alone' and comes from a MIDI file. In fact 171 of the 1,162 Guitar Pro songs have tempo marks inside a bar, 1,284 in all (Viking Kong has 4, 'Dio - The Last In Line' has 1).",
+      "proof": "Every tool that sets a tempo ends in TempoCommand (src/GuitarProWizard.Core/Editing/TempoTool.cs:35, src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:464, src/GuitarProWizard.Core/Editing/TempoChangesWindowState.cs:52 and :56, src/GuitarProWizard.Core/Editing/TempoRamp.cs:75, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:354), and src/GuitarProWizard.Core/Editing/BarCommands.cs:800 takes only marks at the start of the bar. CheckRemove in the same class gets the number of these start marks (:801) and gives the untrue sentence when it is 0. src/GuitarProWizard.Core/Editing/TempoChangesWindowState.cs:81 leaves the other marks out of the list. A search for removals from TempoAutomations in src finds no other editing command except Join bars and Split bar, which move the marks (src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:525, SplitMasterBar). docs/manual/guide.md:655 says a tempo in the middle of a bar (from a MIDI file) is left alone. The decision E4-0144 says that a tempo is put in at the start of a bar; it says nothing about marks that are there already, and E4-0309 keeps all tempo changes of a file because 'Delete tools exist for any edit'. The known findings change only what is shown (R1-C09-011, R1-C11-006, R3-D09-006, whose fix writes 'Changes inside a bar are not listed.') and Tempo ramp (R4-E09-007). The numbers come from an own script that reads all 1,162 files.",
+      "how_to_see": "Open 'Racer X - Viking Kong (ver 2 by Lafit86).gp5', go to bar 68, press Ctrl+M, tick 'Same as the bar before' and press OK: the sentence above comes. Then open Tools > Tempo changes…: bars 68, 70 and 74 are not in the list, but Play changes its speed inside bars 68 and 74 (the mark in bar 70 has the same tempo as before).",
+      "root_cause": "The program reads, plays and saves tempo changes inside a bar, but its only tempo command knows the start of the bar.",
+      "fix": "Do it with R3-D09-006 (SS-QB-C09-C15), and change the sentence planned there. Let the Tempo changes window list every tempo mark; a mark inside a bar gets its beat ('68, beat 3'). Change sets the number of that mark, Remove takes it off; nothing is added for putting a new one in the middle of a bar, as E4-0144 decided. For this TempoCommand gets an optional position in the bar (0 as today). In the Tempo window, CheckRemove says for a bar that has only marks inside it 'Bar 68 changes its tempo inside the bar. Use Tools > Tempo changes… to change or remove it.', and after typing a tempo for a bar with such marks the result says 'The tempo still changes inside bar 68.' (seen with R2-U04-003). Correct docs/manual/guide.md:655 and the paragraph on Tempo changes: such tempos are in Guitar Pro songs too, and where to take them off. Tests in TempoToolTests: a bar with marks at its middle and at beat 4: three rows, Change and Remove of each, the first bar cannot lose its start tempo but can lose one inside it, Undo, and a save as .gp and .mid without the removed mark; the new sentence of the Tempo window.",
+      "question": {
+        "text": "How should tempo changes inside a bar be repaired?",
+        "options": [
+          "List them in the Tempo changes window, where they can be changed and removed",
+          "Let the Tempo window take off all changes inside the bar when a tempo is typed for it"
+        ],
+        "chosen": "List them in the Tempo changes window, where they can be changed and removed",
+        "why": "The window exists already, nothing is removed without being asked for, and a wanted slow-down inside a bar stays.",
+        "owner_question": false
+      }
+    }
+  ]
+}

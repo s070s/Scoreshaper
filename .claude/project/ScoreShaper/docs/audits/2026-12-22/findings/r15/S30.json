@@ -1,0 +1,126 @@
+{
+  "id": "S30",
+  "round": "r15",
+  "checked": [
+    "All 94 findings of round 14 on the list of fixes.mjs S30 were read with their proof, their planned fix and every added word, and each fix was held against the code of today",
+    "Every pair of a finding of round 14 with any other finding whose proof or fix names the same method, or lines within 40 of each other, was listed with a script; the pairs that change the same behaviour were read as two plans built one after the other",
+    "The task files of the SS-QB14 tasks were checked with a script: every source file and test class they name is there, except the places that say the builder makes a new test class",
+    "Every code name in the 94 fixes was looked up in the app; the ones that are missing are names the plans make themselves or names of Windows and of libraries",
+    "The words about the order of building (before, after, together with) were compared with the build order and the dependencies of the tasks",
+    "The words that R14-VU09-002 and R14-VU10-001 wanted in other tasks are really there (SS-QB11-C06-B05 and SS-QB11-C01-C02)",
+    "The claim of R14-Q12-001 that each part of the one-line layout holds the layout of the whole row was followed in alphaTab and is right",
+    "Own counts over the song collection: struck notes of old songs that have an own length and are held on into the next note (267 in 43 songs), and songs without any title text (90 of 1,162)"
+  ],
+  "already_known": [
+    "R15-S22-001 to 003: the bars that Duplicate section puts in and their ties",
+    "R15-S26-002, 006 and 007, R15-S27-003, 004 and 007, R15-S28-001 to 008, R15-S29-001 to 003: other plans that do not fit together",
+    "R15-S07-001, S08-001, S06-003, S04-003, S04-007, S14-001, S13-001, VS03-001, VS07-001, VS11-001 and VS17-001: places next to repairs of round 14 that this round already has",
+    "R1-C05-004 with its added words already covers the exact length when a tie is taken off by the tools for notes; only the tools for bars are new here"
+  ],
+  "not_checked": [
+    "Nothing was built or run: all values were followed by reading and with small scripts over the song files",
+    "Pairs that only share a file or a very common method and do not change the same behaviour were looked at by their titles and fixes only, not followed line by line",
+    "Whether Guitar Pro itself plays the own length of a note in old songs, for single notes as for held ones (the task of R14-VU09-001 begins with this listening test)",
+    "In songs of versions 3 and 4 the own length never has a dot, also when the written note has one (46 notes that this could cut short); whether Guitar Pro means it so could not be settled without listening"
+  ],
+  "findings": [
+    {
+      "id": "R15-S30-001",
+      "area": "data-loss",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned repairs of held notes: after Delete bar or Insert bar cuts a held note, Undo would bring the tie back but not the exact length and loudness of the note",
+      "problem": "R14-Q10-002 (SS-QB14-C05-B02) gives a note that is no longer held the loudness of the note it belonged to, and says that the undo record of every caller already keeps the old values. That is true for the callers of today. R9-VU04-001 (SS-QB9-C06-B03), which is built before it, adds new callers: Delete bar, Insert bar and Duplicate section. Their undo remembers only the ties, not the values. By then taking a tie off also clears the exact sounding length of the first note (R1-C05-004). So after Delete bar and Undo the song looks as before, but a held note has lost its own length and sounds as long as it is written, and its second part keeps a loudness of its own.",
+      "proof": "Build order: SS-QB-C04-A06 (R1-C05-004, its added words let TieRelease.ReleaseFromBefore and ReleaseToAfter clear LengthTicks on the first note of the tie), then SS-QB9-C06-B03 (R9-VU04-001), then SS-QB14-C05-B02 (R14-Q10-002). The callers of today take a BeatSnapshot, which copies the values: src/GuitarProWizard.Core/Editing/NoteCommands.cs:45 (NoteCommand.Apply), src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1088 (UntieCommand.Apply) and the one in SetNotePitchCommand in src/GuitarProWizard.Core/Editing/PitchCommands.cs:382. src/GuitarProWizard.Core/Editing/BarCommands.cs:312 (DeleteBarsCommand.Undo) puts back the bars and the automations only, and InsertBarsCommand.Undo (:169) takes the new bars out; neither has a BeatSnapshot. The fix of R9-VU04-001 names exactly three things to put back: IsTieDestination, TieOrigin and TieDestination. Followed with values: a note in bar 4 with velocity 40 and LengthTicks 2800 is held into bar 5. Delete bar 5 with a note held over both edges, or Insert bar between them: ReleaseFromBefore clears 2800 on the first note and, with R14-Q10-002, writes 40 on the later one. Undo sets the three links; LengthTicks stays empty and the later note keeps its 40. The test 'Undo gives the same bytes' of R9-VU04-001 has notes without exact values and would pass.",
+      "how_to_see": "Read the sentence about undo in R14-Q10-002 next to the list of things to put back in R9-VU04-001 and DeleteBarsCommand.Undo of today.",
+      "root_cause": "The two plans were made apart: one counts the callers of today, the other adds callers that keep no values of notes.",
+      "fix": "ADD TO SS-QB9-C06-B03 (R9-VU04-001): 'TieRelease changes exact values too: it clears LengthTicks on the first note of the tie (R1-C05-004), and later it also gives the freed note a velocity (R14-Q10-002). The bar commands take no BeatSnapshot, so the one method that cuts the ties remembers, before it cuts, all values in NotePerformances of three notes for each tie: the first note of the tie, the note before the cut and the note after it, also when a note has none. Undo puts these values back together with IsTieDestination, TieOrigin and TieDestination. This holds for DeleteBarsCommand, InsertBarsCommand with the switch and Duplicate section. Tests: a note with velocity 40 and LengthTicks 2800 held over the edge, with Delete bar, Insert bar and Duplicate section: Undo gives the same values on all notes of the tie and the same MIDI bytes; the same with a tie of three notes cut in the middle.' ADD TO SS-QB14-C05-B02 (R14-Q10-002): 'Since SS-QB9-C06-B03 the commands for bars (DeleteBarsCommand, InsertBarsCommand, Duplicate section) call TieRelease too, without a BeatSnapshot. Check that their Undo puts back the values of the freed note, and add a test for it: velocity 40 on a note held out of a deleted bar into the next one; after Delete bar the freed note has 40, after Undo it has no value of its own.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S30-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned repair of the dot on a rest: on the last rest of a bar the Dot button would still be refused with 'Bar 1 is full', so a dotted note over the bar line cannot be chosen",
+      "problem": "R14-Q05-003 (SS-QB14-C08-C01) lets Dot and Double dot choose the dots of the next typed note, together with the dots of the rest under the cursor. On the last rest of a bar there is no room to make the rest longer, so the dot is refused and nothing is chosen. The same trap is repaired for the length buttons only (R14-Q05-004). The plan asks for a test with a dotted note over the bar line, and that is exactly the case that cannot be reached.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs:75 (ToggleDot) runs DotCommand on the rest under the cursor. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:96-103 (RhythmCommand.Apply) finds the bar too long, takes the change back and pushes the music on only when a target beat has notes; for a rest it returns the problem of the bar. src/GuitarProWizard.Core/Editing/BarRules.cs:216 gives 'Bar 1 is full: shorten a note first.' Followed for a 4/4 bar with three quarter notes and a quarter rest on beat 4: Dot asks for 1440 ticks where 960 are left, so it is refused. A note may be longer than the bar's rest, because typed notes are held over the bar line. R14-Q05-004 (SS-QB14-C05-C03) names NoteEntry.SetLength and SetLengthCommand only.",
+      "how_to_see": "Three quarter notes in a 4/4 bar, cursor on the last quarter rest, press the Dot button: the message says that the bar is full.",
+      "root_cause": "The plan ties the choice for the next note to a change of the rest, and the rest cannot always change.",
+      "fix": "ADD TO SS-QB14-C08-C01 (R14-Q05-003): 'When nothing is selected, the beat under the cursor is a plain rest and DotCommand is refused because the bar has no room, do as R14-Q05-004 does for the length buttons: keep the chosen dots, change nothing in the song, make no undo step and answer as a success with one sentence: The next note is a dotted 1/4 note. The rest keeps its length. With two dots: The next note is a double dotted 1/4 note. Use the same code as SS-QB14-C05-C03, whichever of the two is built first. A selected rest and a rest in a tuplet keep their refusal. Tests: a quarter rest on beat 4 of a 4/4 bar, 1/4 and Dot, then a fret: a dotted quarter held over the bar line, with one Undo; the same with Double dot; Dot a second time takes the choice back.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S30-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned repair of the message of Join bars: read word for word it would refuse a section marker on the first bar, which joins well today",
+      "problem": "R14-VQ18-002 (SS-QB14-C06-C07) says: look for markers and jumps and name all bars that have one. Today a marker on the first of the joined bars is allowed, because the joined bar keeps it, and many sections begin just there. The plan does not say that this stays, and it does not say either that a jump at the end of the last bar is allowed while one at the end of an earlier bar is refused, which is what R1-C06-011 (SS-QB-C06-B04) makes shortly before. No test would show the mistake, because none of the tests of Join bars has a marker or a jump.",
+      "proof": "src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:214 (CheckBar, isInner is index > firstBar) and :236 ask for the marker and the directions only in bars after the first. JoinMasterBars (:305) keeps the first master bar with its section. The fix of R14-VQ18-002 moves this question into a step of its own over all bars and speaks of 'all bars that have one'; its four tests have markers in bars 2 and 3 only, or give no place. R1-C06-011: 'refuse a jump at the end of any bar but the last, and refuse (or name) different swing or free time.' tests/GuitarProWizard.Tests/Editing/BarToolsJoinSplitTests.cs has no section marker and no direction.",
+      "how_to_see": "Read the fix of R14-VQ18-002 next to the word isInner in CheckBar.",
+      "root_cause": "The plan leaves out an exception of today's code that no test protects.",
+      "fix": "ADD TO SS-QB14-C06-C07 (R14-VQ18-002): 'Which marks count does not change, only the order and the sentence. A section marker and the signs that mark the start of a bar (Segno, Coda) count only on bars after the first one: the joined bar keeps those of the first bar. A jump or Fine at the end of a bar counts on every bar but the last one, as R1-C06-011 made it. The refusal for different swing or free time from R1-C06-011 belongs to the first group, the things that cannot be taken off with a marker. Tests: bars 1 and 2 with a marker on bar 1 join and the joined bar has the marker, Undo gives the same bytes; markers on bars 1 and 2: the sentence names bar 2 only; a jump at the end of the last bar joins and stays; a jump at the end of the first bar is refused and bar 1 is named.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S30-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned repair of the click on the tuning: in a song without title, artist or other header text the tuning would stand on the page but could not be clicked",
+      "problem": "R14-Q12-002 (SS-QB14-C09-B01) says to make the click place of the tuning only when a title frame is drawn, because only then the tuning is on the page. That is true today. But R1-U03-003 (SS-QB-C09-A05), built before it, shows the tuning above the first line also in songs that have no title text at all, and gives it its click place there. Built word for word, the later repair takes this click place away again. 90 of the 1,162 songs of the collection have no title, artist, album, words or music text.",
+      "proof": "src/GuitarProWizard.Core/Editing/TitleFrame.cs:59-76 (Rows) gives one row for each header text that exists, so none for such a song. src/GuitarProWizard.Core/Editing/EditorPage.cs:461 (LinesOf) then has no title piece and :474 sets frame to null. The added words of R1-U03-003 (R7-H05-004) say: when the drawing begins at bar 1 and the layout is Page, 'use this condition by itself ... and do not hang it on the title rows, so it also holds for a song without title text', and take the tuning's click box from the tuning piece itself. Build order: SS-QB-C09-A05 comes well before SS-QB14-C09-B01. The tests of R14-Q12-002 have a first line under a title only. Counted with a script over the song collection: 90 songs have all six texts empty, among them A Dark Halo - Burn It All.gp5 with a tuning that is not standard.",
+      "how_to_see": "Compare the condition 'frame is not null' in the fix of R14-Q12-002 with the condition in the added words of R1-U03-003.",
+      "root_cause": "The plan was written for the code of today, where the tuning hangs on the title frame; an earlier task changes that.",
+      "fix": "ADD TO SS-QB14-C09-B01 (R14-Q12-002): 'In place of the condition frame is not null: work out the tuning box only for the line above which the tuning piece itself is drawn. Since SS-QB-C09-A05 (R1-U03-003) this is the line that starts with bar 1 when the drawing begins at bar 1 in the page layout, also in a song without any title text. Use the same condition as that task, not a second one. One more test: a song in Drop D whose title, subtitle, artist, album, words and music are all empty: the first line shows the tuning and has a Tuning field at that place, and every other line has none, also after RedrawChangedLine of the second line.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S30-005",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned repair of the sounding length in old songs: a note that is held on into the next note would stop after its first part (267 notes in 43 songs)",
+      "problem": "R14-VU09-001 (SS-QB14-C01-C01) gives struck notes of old Guitar Pro songs the length that the file holds for them. It leaves out tied notes, but it does not name the struck note that is held on into a tied one. In ScoreShaper the exact length of the first note stands for the whole held note, while the number in the file is about the first part only. So such a note would end in the middle, although it sounds right today.",
+      "proof": "src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:205-220 (Change) sets the end of the whole sounding note to its start plus LengthTicks; there is one on and one off message for a whole tie. The fix lists what is left out: 'drums, grace notes, tied notes, and notes with palm mute, staccato, let ring, dead or a trill'. In the readers a tied note is the later one (IsTieDestination); the first one has only a TieDestination. The count behind R14-VU09-001 skipped these notes, so they are in none of its numbers. Counted over the .gp3, .gp4 and .gp5 songs with the same reader and the same limits: 267 struck notes have an own length more than 30 ticks away from the written one and are followed by a tied note on their string, in 43 songs. Example: As I Lay Dying - The Sound Of Truth (ver 4 by KillrBuckeye).gp5, track 1, bar 78, beat 1: written 2880, own length 1920, held on into the next bar for at least 3360 ticks together; with the plan it would stop after 1920. The rule 'a longer note ends where the next note on its string starts' would also cut a longer one at its own tied part.",
+      "how_to_see": "Read the list of notes that are left out in the fix, then NotePerformanceMidi.Change.",
+      "root_cause": "The word tied covers only the later notes of a tie, and the count that led to the plan had left the first ones out without saying so.",
+      "fix": "ADD TO SS-QB14-C01-C01 (R14-VU09-001): 'Leave out also a struck note that is held on into the next note, so one with a TieDestination or one whose next note on the same string is a tied note in the file: LengthTicks on the first note stands for the whole tie, but the number in the file is about its first part only. Ask this after the ties of the song are linked. 267 notes in 43 songs are of this kind, for example As I Lay Dying - The Sound Of Truth (ver 4 by KillrBuckeye).gp5, track 1, bar 78, beat 1. Test: a .gp5 note with the share 0.5 that is tied to a note in the next bar has no LengthTicks and sounds to the end of the second note; the same in a .gp4; the same note without the tie gets its own length.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S30-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "Planned repair of takes in slow songs: its rule for the edges would take back the part behind the end of the song that an earlier repair lets you record",
+      "problem": "R14-Q01-001 (SS-QB14-C11-B01) keeps every edge of a recorded stretch inside the written start and end of its bar, and says that the last stretch of a take that goes to the end of the song ends there too. R2-B10-001 (SS-QB-C12-A04), built before it, lets a recording go on behind the last bar and lets the stretch of the take go on there as well. The later plan does not know this. A builder who follows it word for word cuts that stretch off again, and the two repairs contradict each other in the same method.",
+      "proof": "The fix of R2-B10-001: 'RollPlayOrder must count on after the last bar: today TickAt gives the last tick for every later time ... and RunsBetween has no stretch for them. Count the ticks on from the end of the last bar at its tempo, in both functions.' The fix of R14-Q01-001: 'Keep such an edge inside the written start and end of its own bar' and 'The last run of a take that goes to the end of the song then ends there too.' Both change src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayOrder.cs:48-71 (RunsBetween). The stretches are used by src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:161 (RunsUntil) for which notes belong to which round. Build order: SS-QB-C12-A04 first. The note times themselves come from TickAt (RollTakeRecorder.cs:314), so the notes stay when only the stretch is cut; how much is lost depends on how the first repair is built, therefore 'likely'. No test of R14-Q01-001 goes behind the last bar.",
+      "how_to_see": "Read the two fixes one after the other; both speak of the end of the last bar in RunsBetween.",
+      "root_cause": "The plan was written against the code of today, where nothing can be recorded behind the last bar.",
+      "fix": "ADD TO SS-QB14-C11-B01 (R14-Q01-001): 'The stretch behind the last played bar that R2-B10-001 (SS-QB-C12-A04) made stays. Only an edge that lies inside the time of a played bar is kept inside the written start and end of this bar. When the take goes on after the end of the last played bar, the last run goes on without a break from the written end of that bar, with the ticks counted on at its tempo. Only a take that stops at or before the end of the song ends its last run at the written end. Run the tests of R2-B10-001 too. One more test, at 60 and at 120: a take over the last bar and one bar more gives one run that ends one bar behind the song, and the note played there is written in the added bar with its length.'",
+      "open_task": null
+    },
+    {
+      "id": "R15-S30-007",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned repair of Tie to next: it is told to share a number that another planned repair deletes before it",
+      "problem": "R5-F01-005 (SS-QB5-C10-C01) lets Tie to next accept a neighbour that starts up to 2 ticks later and says to share the constant JoinToleranceTicks of the played order. R14-Q01-001 (SS-QB14-C11-B01) is built earlier and deletes this constant, because two bars then join only when their ticks are equal. The builder of the later task finds nothing to share and could bring the constant back into the played order, which would open the way for the fault that was just repaired.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayOrder.cs:25 is the only place that makes JoinToleranceTicks, and :60 the only place that uses it. The fix of R14-Q01-001: 'JustBeforeBarEndMilliseconds and JoinToleranceTicks go away.' The fix of R5-F01-005: 'one named constant, shared with RollPlayOrder.JoinToleranceTicks'. Build order: SS-QB14-C11-B01 has 1227.72 and SS-QB5-C10-C01 has 1228.83.",
+      "how_to_see": "Search for JoinToleranceTicks in the planned fixes and in the code.",
+      "root_cause": "An earlier plan leans on a name that a newer plan with an earlier place takes away.",
+      "fix": "ADD TO SS-QB5-C10-C01 (R5-F01-005): 'RollPlayOrder.JoinToleranceTicks is gone since SS-QB14-C11-B01 (R14-Q01-001); do not bring it back there, because the played bars join only when their ticks are equal. Give RollTies a private named constant of its own of 2 ticks, with a comment that the written starts in 7:4 and 9:8 groups are rounded to whole ticks.'",
+      "open_task": null
+    }
+  ]
+}

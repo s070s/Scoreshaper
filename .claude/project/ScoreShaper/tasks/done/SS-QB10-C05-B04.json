@@ -1,0 +1,322 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C05-B04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.4706830466666,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C03-A03",
+      "SS-QB9-C05-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T04:36:40Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "ae718794",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:10Z",
+      "updated_at": "2026-12-27T05:32:25Z",
+      "completed_at": "2026-12-27T05:32:25Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "ae718794"
+  },
+  "task": {
+    "title": "Fix R10-L07-002: Harmonize writes chords no hand can reach, such as fret 3 with fret 11, even where the next string has the same note at fret 2",
+    "objective": "R10-L07-002: In HarmonizeCommand.Plan choose the strings with the helper that R1-U06-001 and R9-K03-001 plan (smallest stretch first, then lowest frets; open strings do not count), with the source note and the tied harmony notes held in place. When the best stretch is still over five frets, search again with the source note free to change its string, but only when it is a plain note: not tied, no harmonic, bend, slide or hammer-on on it or leading to it. BeatChange gets the new string and fret of the source note, so that ChordWriting.Write writes it and Undo brings the old one back. When that does not help either, write the best place and name the bars in the message. The message also says how many notes went to another string, for example '12 notes went to another string so that one hand can reach the chord.' Change the class text of HarmonizeCommand ('The note stays where it is') and say in docs/manual/guide.md:895 that the note may change its string but not its pitch. Do it after R1-U06-001. Tests in HarmonizeTests: the two worked examples give frets 7 with 5 and 3 with 2; a note on fret 5 of the highest string with a third above ends within five frets, keeps its pitch and is counted in the message; a tied note stays on its string and its bar is named; Undo gives the same bytes.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L07-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/TabPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HarmonizeTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/HarmonizeTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-L07-002 (medium, functional): Harmonize leaves your note where it is and looks for a free string for the new note. It looks for a fret near the note before, not near the note it belongs to. After a jump the two notes of the chord end up far apart, and nothing says so. Two real examples: a note on fret 3 gets its third on fret 11, although the string beside it has that third on fret 2; a note on fret 7 gets its third on fret 14 instead of fret 5. Counted on every third track of all songs, a third above gives a stretch of more than five frets on 140,163 of 1,201,648 notes, in 1,074 of 1,162 songs. In 31,887 of them another free string would do. In most others there is no nearer free string, because the note already stands on the highest string, and only playing the note itself on another string would help. With Triad 429,284 of 1,074,134 chords are too wide. The guitarist only finds out with the guitar in hand. Fix: In HarmonizeCommand.Plan choose the strings with the helper that R1-U06-001 and R9-K03-001 plan (smallest stretch first, then lowest frets; open strings do not count), with the source note and the tied harmony notes held in place. When the best stretch is still over five frets, search again with the source note free to change its string, but only when it is a plain note: not tied, no harmonic, bend, slide or hammer-on on it or leading to it. BeatChange gets the new string and fret of the source note, so that ChordWriting.Write writes it and Undo brings the old one back. When that does not help either, write the best place and name the bars in the message. The message also says how many notes went to another string, for example '12 notes went to another string so that one hand can reach the chord.' Change the class text of HarmonizeCommand ('The note stays where it is') and say in docs/manual/guide.md:895 that the note may change its string but not its pitch. Do it after R1-U06-001. Tests in HarmonizeTests: the two worked examples give frets 7 with 5 and 3 with 2; a note on fret 5 of the highest string with a third above ends within five frets, keeps its pitch and is counted in the message; a tied note stays on its string and its bar is named; Undo gives the same bytes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-L07-002: In HarmonizeCommand.Plan choose the strings with the helper that R1-U06-001 and R9-K03-001 plan (smallest stretch first, then lowest frets; open strings do not count), with the source note and the tied harmony notes held in place. When the best stretch is still over five frets, search again with the source note free to change its string, but only when it is a plain note: not tied, no harmonic, bend, slide or hammer-on on it or leading to it. BeatChange gets the new string and fret of the source note, so that ChordWriting.Write writes it and Undo brings the old one back. When that does not help either, write the best place and name the bars in the message. The message also says how many notes went to another string, for example '12 notes went to another string so that one hand can reach the chord.' Change the class text of HarmonizeCommand ('The note stays where it is') and say in docs/manual/guide.md:895 that the note may change its string but not its pitch. Do it after R1-U06-001. Tests in HarmonizeTests: the two worked examples give frets 7 with 5 and 3 with 2; a note on fret 5 of the highest string with a third above ends within five frets, keeps its pitch and is counted in the message; a tied note stays on its string and its bar is named; Undo gives the same bytes."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C03-A03, SS-QB9-C05-B01: this fix stands on it.",
+      "Root cause R10-L07-002: The place for the new notes is chosen by the hand of the beat before, without the note that stays.",
+      "Proof R10-L07-002: src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:95 (Plan) calls StaffPitch.ChooseStrings with the string of the source note closed and StaffPitch.HandPositionBefore(beat) as the place of the hand. src/GuitarProWizard.Core/Editing/PitchCommands.cs:58 (HandPositionBefore) is the average fret of the earlier beat. src/GuitarProWizard.Core/Midi/TabPlanner.cs:134 (FretCost) counts only the distance to that place. The fret of the source note (HarmonizeCommand.cs:76) is never used, and nothing measures the stretch before src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:113 returns the change. The only reason to skip is a pitch without any string (src/GuitarProWizard.Core/Editing/HarmonizeCommand.cs:96), and src/GuitarProWizard.Core/Editing/HarmonizeTool.cs:58 (Preview) says nothing about places. Worked example 1: 'AC_DC-Highway To Hell-03-12-2026.gp', track 1, bar 14, beat 2, open strings 63 58 54 49 44 39: the note is 65 (string 2, fret 7), its third 68. The hand is at 10 from bar 13. String 1 fret 5 costs 5, string 3 fret 14 costs 4, so 14 is written beside 7. Worked example 2: 'AC_DC-Back In Black-04-07-2026.gp', track 1, bar 13, beat 7: the note is 62 (string 2, fret 3), its third 66, the hand at 10. String 3 fret 11 costs 1, string 1 fret 2 costs 8, so 11 is written beside 3. R9-K03-001 and R1-U06-001 are the same kind of fault in Transpose and in a new tuning; their repairs change MovePlanner and the tuning code, not HarmonizeCommand. The tests (tests/GuitarProWizard.Tests/Editing/HarmonizeTests.cs) check pitches and that the strings differ, never the frets of the new notes.",
+      "Settled (R10-L07-002): Your note stands on the highest string, and the harmony note above it would be more than five frets away on every other string. What should Harmonize do? -> Play both notes on other strings, with the same pitches, so that one hand can reach them (The pitches stay the same and the result can be played, which is what a harmony on a guitar is for. Most melodies stand on the highest string, so leaving such notes out would empty much of the harmony.)",
+      "Other findings named here: R1-U06-001 = task SS-QB-C03-A03 (Retune, Transpose and a capo change can turn an ordinary chord into one no hand can play, such as fret 18 next to fret 1); R9-K03-001 = task SS-QB9-C05-B01 (Moving a chord in the Editor can write one no hand can play: an open C one semitone down becomes frets 14, 2, 1, 8 and 0).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-L07-002 no longer happens. How to see it: In standard tuning write fret 10 on the highest string and then fret 3 on the B string (a D). Set the song to G major, select the second note and choose Harmonize, Third, Above: the new F sharp stands on fret 11 of the G string instead of fret 2 of the highest string. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~HarmonizeTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

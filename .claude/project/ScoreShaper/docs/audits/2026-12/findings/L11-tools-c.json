@@ -1,0 +1,736 @@
+{
+  "lane": "L11-tools-c",
+  "checked_rows": [
+    "key:FindTool",
+    "tool:pattern-library",
+    "tool:random-pattern",
+    "tool:euclid-pattern",
+    "tool:ostinato",
+    "tool:polymeter",
+    "tool:polyrhythm",
+    "tool:chord-progression",
+    "tool:tuning",
+    "tool:pitch-range",
+    "tool:keyswitch",
+    "tool:change-durations",
+    "tool:remove-overlap",
+    "tool:lengthen-gaps",
+    "tool:close-gaps",
+    "tool:soloize",
+    "tool:split-notes",
+    "tool:arrange-bars",
+    "tool:fill-rests",
+    "tool:repeat-selected",
+    "tool:repeat-last",
+    "tool:new-track",
+    "tool:new-part",
+    "field:change-durations/Change by",
+    "field:change-durations/Length",
+    "field:change-durations/Percent",
+    "field:change-durations/Let the sound overlap the next note",
+    "field:euclid-pattern/Hits",
+    "field:euclid-pattern/Steps",
+    "field:euclid-pattern/Rotation (steps later, negative = earlier)",
+    "field:euclid-pattern/Step length",
+    "field:euclid-pattern/Pitch of a hit",
+    "field:euclid-pattern/Drum sound (in a drum track)",
+    "field:GeneratorSpan/Write into",
+    "field:keyswitch/Do",
+    "field:keyswitch/Map (tick a technique and pick its keyswitch note; none = the track's map)",
+    "field:keyswitch/Lead time (ticks before the note)",
+    "field:keyswitch/Saved map name",
+    "field:keyswitch/New name (to rename)",
+    "field:ostinato/Motif",
+    "field:ostinato/Motif pattern",
+    "field:ostinato/Scale of the key",
+    "field:ostinato/Root note of the key",
+    "field:ostinato/Custom notes (the steps above the root)",
+    "field:ostinato/Chords (none = the song's chord names)",
+    "field:pattern-library/Action",
+    "field:pattern-library/Pattern name",
+    "field:pattern-library/Folder",
+    "field:pattern-library/New name",
+    "field:pattern-library/Search the library",
+    "field:pattern-library/Move into the key",
+    "field:pattern-library/Scale of that key",
+    "field:pitch-range/Range",
+    "field:pitch-range/Lowest note",
+    "field:pitch-range/Highest note",
+    "field:polymeter/Cycle length (steps)",
+    "field:polymeter/Step length (quarter = one beat)",
+    "field:polymeter/Cycle comes from",
+    "field:polymeter/Hits (Euclidean)",
+    "field:polymeter/Rotation (Euclidean; steps later, negative = earlier)",
+    "field:polymeter/Density (random; percent of steps with a note)",
+    "field:polymeter/Pitch of a hit (not for the bar)",
+    "field:polymeter/Drum sound (in a drum track)",
+    "field:polymeter/Tracks",
+    "field:polyrhythm/Line A notes in the span",
+    "field:polyrhythm/Line B notes in the span",
+    "field:polyrhythm/Span",
+    "field:polyrhythm/Write",
+    "field:polyrhythm/Pitch of line A",
+    "field:polyrhythm/Pitch of line B",
+    "field:polyrhythm/Drum sound of line A (in a drum track)",
+    "field:polyrhythm/Drum sound of line B (in a drum track)",
+    "field:chord-progression/Chords",
+    "field:chord-progression/Scale of the key",
+    "field:chord-progression/Root note of the key",
+    "field:chord-progression/Custom notes (the steps above the root)",
+    "field:chord-progression/Chords per bar",
+    "field:chord-progression/Rhythm of each chord",
+    "field:chord-progression/Voicing",
+    "field:chord-progression/Root octave (middle C is C4)",
+    "field:chord-progression/Write above the chord",
+    "field:random-pattern/Note grid",
+    "field:random-pattern/Density (percent of steps with a note)",
+    "field:random-pattern/Longest note (steps)",
+    "field:random-pattern/Lowest pitch",
+    "field:random-pattern/Highest pitch",
+    "field:random-pattern/Notes allowed",
+    "field:random-pattern/Scale",
+    "field:random-pattern/Root note",
+    "field:random-pattern/Custom notes (the steps above the root)",
+    "field:random-pattern/Chords for chord tones (none = the song's chord names)",
+    "field:repeat-selected/Copies",
+    "field:soloize/Keep the",
+    "field:split-notes/Split",
+    "field:split-notes/Subdivision",
+    "field:split-notes/The pieces are",
+    "field:ToolLibrary/Pattern library",
+    "field:ToolLibrary/Library pattern name",
+    "field:tuning/Strings ({AsNow} = as now, else {Tunings.MinimumStrings}-{Tunings.MostStrings})",
+    "field:tuning/Add or remove strings at",
+    "field:tuning/Tuning (a note per string, lowest string first; none = as now)",
+    "field:tuning/Notes",
+    "field:tuning/Saved tunings",
+    "field:tuning/Saved tuning name",
+    "field:tuning/New name (to rename)",
+    "ui:ToolDialog:Show the change in the music",
+    "ui:ToolDialog:OK",
+    "ui:ToolDialog:Cancel"
+  ],
+  "added_rows": [
+    {
+      "id": "control:tool-dialog-saved-row",
+      "kind": "control",
+      "component": "tools-dialog",
+      "name": "Saved patterns / tunings / maps row: name box with Load, Save, Rename… and Delete",
+      "where": "Tool dialog of Random Pattern, Euclidean Pattern, Ostinato, Chord progression, Tuning, Keyswitch",
+      "source": "src/GuitarProWizard.App/ToolDialog.Saved.cs:12"
+    },
+    {
+      "id": "message:tool-dialog-saved-delete-confirm",
+      "kind": "message",
+      "component": "tools-dialog",
+      "name": "Delete the pattern X? This cannot be undone.",
+      "where": "Tool dialog, Saved row, Delete",
+      "source": "src/GuitarProWizard.App/ToolDialog.Saved.cs:81"
+    },
+    {
+      "id": "control:tool-dialog-rename-prompt",
+      "kind": "control",
+      "component": "tools-dialog",
+      "name": "Rename the pattern X (name box)",
+      "where": "Tool dialog, Saved row, Rename…",
+      "source": "src/GuitarProWizard.App/ToolDialog.Saved.cs:66"
+    },
+    {
+      "id": "control:tool-dialog-roll-button",
+      "kind": "control",
+      "component": "tools-dialog",
+      "name": "Roll button beside Seed",
+      "where": "Random Pattern and Polymeter dialogs",
+      "source": "src/GuitarProWizard.App/ToolDialog.xaml.cs:117"
+    },
+    {
+      "id": "control:tool-dialog-number-steppers",
+      "kind": "control",
+      "component": "tools-dialog",
+      "name": "- and + buttons beside a number",
+      "where": "Every tool dialog with a number",
+      "source": "src/GuitarProWizard.App/ToolDialog.xaml.cs:137"
+    },
+    {
+      "id": "control:tool-dialog-pitch-picker",
+      "kind": "control",
+      "component": "tools-dialog",
+      "name": "Note and octave drop-downs",
+      "where": "Every tool dialog with a pitch",
+      "source": "src/GuitarProWizard.App/ToolDialog.xaml.cs:169"
+    },
+    {
+      "id": "control:tool-dialog-chord-rows",
+      "kind": "control",
+      "component": "tools-dialog",
+      "name": "Chord rows: root, kind, added note, inversion, slash bass, x, + Chord",
+      "where": "Chord progression, Ostinato and Random Pattern dialogs",
+      "source": "src/GuitarProWizard.App/ToolDialog.Chords.cs:114"
+    },
+    {
+      "id": "menu:tool-dialog-chords-that-fit",
+      "kind": "menu",
+      "component": "tools-dialog",
+      "name": "Chords that fit... (menu built in code)",
+      "where": "Chord progression, Ostinato and Random Pattern dialogs",
+      "source": "src/GuitarProWizard.App/ToolDialog.Chords.cs:235"
+    },
+    {
+      "id": "control:tool-dialog-note-set",
+      "kind": "control",
+      "component": "tools-dialog",
+      "name": "Custom notes: twelve step buttons (1, b2 ... 7)",
+      "where": "Random Pattern, Ostinato and Chord progression dialogs",
+      "source": "src/GuitarProWizard.App/ToolDialog.Slots.cs:134"
+    },
+    {
+      "id": "control:tool-dialog-note-list",
+      "kind": "control",
+      "component": "tools-dialog",
+      "name": "Tuning rows with + (a string a fourth higher) and -",
+      "where": "Tuning dialog",
+      "source": "src/GuitarProWizard.App/ToolDialog.Slots.cs:72"
+    },
+    {
+      "id": "control:tool-dialog-named-notes",
+      "kind": "control",
+      "component": "tools-dialog",
+      "name": "Keyswitch map rows: a tick box per technique and its note",
+      "where": "Keyswitch dialog",
+      "source": "src/GuitarProWizard.App/ToolDialog.Pairs.cs:241"
+    },
+    {
+      "id": "message:tool-dialog-problem-line",
+      "kind": "message",
+      "component": "tools-dialog",
+      "name": "Red line under the preview (problems, refusals of the shown change, saved-row results)",
+      "where": "Every tool dialog",
+      "source": "src/GuitarProWizard.App/ToolDialog.xaml:26"
+    },
+    {
+      "id": "control:find-a-tool-popup",
+      "kind": "control",
+      "component": "tools",
+      "name": "Find a tool box: text box, list of tools with group and key, message line",
+      "where": "Under the menu bar (Ctrl+Q)",
+      "source": "src/GuitarProWizard.App/EditorView.xaml:137"
+    },
+    {
+      "id": "message:tool-needs-selection",
+      "kind": "message",
+      "component": "tools",
+      "name": "Select some music first.",
+      "where": "Message line after a tool that needs a selection",
+      "source": "src/GuitarProWizard.Core/Editing/ToolRunner.cs:36"
+    },
+    {
+      "id": "menu:tools-submenus-of-lane",
+      "kind": "menu",
+      "component": "tools",
+      "name": "Tools submenus Generate, Instrument, Note Length, Bars and repeats, Drums and tracks (they also hold roll tools)",
+      "where": "Tools menu and right-click > Tools",
+      "source": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:299"
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-L11-001",
+      "rows": [
+        "tool:pattern-library",
+        "field:pattern-library/Action",
+        "field:pattern-library/Pattern name",
+        "tool:repeat-last"
+      ],
+      "area": "ux",
+      "severity": "high",
+      "confidence": "confirmed",
+      "title": "Pattern Library remembers Delete or Save as its action, so a plain OK later deletes or overwrites a saved pattern without asking",
+      "problem": "The dialog opens with the settings of the last OK, and that includes the Action. After one delete or save, the next time the Pattern Library opens it is already on \"Delete the pattern\" or \"Save the selection as the pattern\". Picking a pattern and pressing Enter (as for an insert) then deletes it, or overwrites it with the current selection. There is no question before a delete, no undo (the library is not in the undo history), and Repeat Last Tool (Ctrl+6) repeats such a save on whatever is selected now.",
+      "proof": "src/GuitarProWizard.Core/Editing/ToolRunner.cs:97 (ToolRunner.Run saves every chosen value, Action included); ToolSettingsStore.cs:27 (Load merges them back); PatternLibraryTool.cs:69-76 (Run: Save/Rename/Move/Delete happen on OK, the default branch deletes with no confirmation); PatternLibraryStore.cs:52-70 (Save replaces a pattern of the same name silently); ToolRunner.cs:116-124 (RepeatLast reruns the last values). The saved-items row of the other generators asks first: ToolDialog.Saved.cs:81.",
+      "how_to_see": "Save a few notes as pattern A, then choose Pattern Library again: the Action shows the save. Choose Delete the pattern, pattern A, OK. Open the Pattern Library again: Action is Delete; pick pattern B from the list and press Enter: B is gone, nothing asked, Ctrl+Z does not bring it back.",
+      "fix": "Do not remember the Action of the Pattern Library (open on \"Insert the pattern\" every time), and ask \"Delete the pattern X? This cannot be undone.\" before a delete on OK. Leave library-only actions out of Repeat Last Tool (record only runs that changed the song).",
+      "question": {
+        "text": "How should the Pattern Library stop a remembered action from deleting or overwriting a pattern?",
+        "options": [
+          "Always open on Insert and ask before Delete",
+          "Move Save, Rename, Move and Delete onto buttons like the other generators' saved row",
+          "Only ask before Delete"
+        ],
+        "chosen": "Always open on Insert and ask before Delete",
+        "why": "Smallest change that removes the trap; Insert is what people open the library for."
+      }
+    },
+    {
+      "id": "QA-L11-002",
+      "rows": [
+        "tool:pattern-library",
+        "field:pattern-library/Action"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Saving, renaming, moving or deleting a library pattern shows no sign that it worked",
+      "problem": "After OK with Save, Rename, Move or Delete the dialog closes and nothing is said: the message line stays empty and the song does not change, so the user cannot tell whether the pattern was saved.",
+      "proof": "src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:76 (EditResult.Done([]) with no message); src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:712 (Message = result.Message, empty) and :719-724 (only redraws).",
+      "how_to_see": "Select notes, Pattern Library, Action Save the selection as the pattern, type a name, OK: the window looks exactly as before.",
+      "fix": "Return a message from PatternLibraryTool.Run for these actions, such as \"Saved the pattern Riff 1 in the folder Rock.\", \"Renamed ...\", \"Moved ...\", \"Deleted ...\" (the same sentences the saved row of the other dialogs uses)."
+    },
+    {
+      "id": "QA-L11-003",
+      "rows": [
+        "tool:polymeter",
+        "tool:polyrhythm",
+        "field:ToolLibrary/Pattern library",
+        "field:ToolLibrary/Library pattern name"
+      ],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Polymeter and Polyrhythm save their settings a different way from the other generators, and the guide says they work like the others",
+      "problem": "Random Pattern, Euclidean Pattern, Ostinato and Chord progression have the row \"Saved patterns\" with Load, Save, Rename… and Delete that act at once. Polymeter and Polyrhythm instead show two older rows, \"Pattern library\" (Use the settings / Load the library pattern / Save the settings to the library) and a typed \"Library pattern name\"; their save happens only on OK, together with writing notes, and they cannot rename or delete. Because the choice is remembered, the next OK saves again over the same name. The guide says all generators except the Pattern Library have Saved patterns.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTools.cs:402-416 (polymeter and polyrhythm have no SavedItems, unlike :380, :389, :398, :423); PolymeterTool.cs:53 and PolyrhythmTool.cs:58 (ToolLibrary.Fields shown); ToolLibrary.cs:68-69; docs/manual/guide.md:753.",
+      "how_to_see": "Open Euclidean Pattern, then Polymeter: the bottom of the two dialogs differs.",
+      "fix": "Give both tools SavedItems = ToolLibrary.Saved(PatternKinds.Polymeter / Polyrhythm, LibraryFolder, Fields, SettingKeys), as EuclidTool.Saved does; the dialog then hides the two old rows by itself."
+    },
+    {
+      "id": "QA-L11-004",
+      "rows": [
+        "tool:pitch-range",
+        "ui:ToolDialog:Show the change in the music"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Pitch Range shows \"Show the change in the music\", but the box never shows anything",
+      "problem": "The Pitch Range dialog has the tick box, ticked, yet the music never shows the new red notes while the dialog is open, because the tool is on the never-tried list. The box does nothing in this dialog. Rated Medium, not High, because OK still works and the preview sentence counts the notes outside the range.",
+      "proof": "src/GuitarProWizard.Core/Editing/ToolTrial.cs:156 (NeverTried holds \"pitch-range\"); EditorTools.cs:437-444 (no NoTrial, so ToolRunner.cs:83 hands the dialog a trial and ToolDialog.xaml.cs:51 shows the box).",
+      "how_to_see": "Ctrl+F8, change the lowest note so notes fall outside: nothing turns red until OK.",
+      "fix": "Set NoTrial = true on the Pitch Range tool so the box is hidden (or drop it from NeverTried so the red notes show live).",
+      "question": {
+        "text": "Hide the box for Pitch Range, or make it show the red notes live?",
+        "options": [
+          "Hide the box (NoTrial = true)",
+          "Show the red notes live"
+        ],
+        "chosen": "Hide the box (NoTrial = true)",
+        "why": "One line, and it keeps whatever reason the tool was excluded from trying."
+      }
+    },
+    {
+      "id": "QA-L11-005",
+      "rows": [
+        "tool:pitch-range",
+        "field:pitch-range/Lowest note",
+        "field:pitch-range/Highest note"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Pitch Range opens with the last range typed for any track, not the range this track has now",
+      "problem": "The dialog starts with E2 to E6 or the numbers last used on another track. On a bass track the user sees a guitar range and cannot tell what range the bass has now; the preview only describes the new range.",
+      "proof": "src/GuitarProWizard.Core/Editing/PitchRangeTool.cs:19-20 (fixed defaults E2, E6); ToolRunner.cs:73 and :112-113 (values come from the tool's saved settings, one set for all tracks); PitchRangeTool.cs:45 (preview names only the new range).",
+      "how_to_see": "Set a range on the guitar track, move the cursor to the bass, Ctrl+F8: the guitar's range is shown.",
+      "fix": "Open the dialog with the active track's range (TrackRanges.Of(track)), e.g. through ToolRunner.StartNextRunWith for the low and high keys, and start the preview with \"Now: E1-G4.\""
+    },
+    {
+      "id": "QA-L11-006",
+      "rows": [
+        "tool:keyswitch",
+        "field:keyswitch/Do"
+      ],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Keyswitch needs selected notes, though the guide says the Instrument tools need only an open song",
+      "problem": "The guide's Instrument section says these tools change the track under the cursor and need only an open song, but Keyswitch is greyed until notes are selected, even for \"Only set the track's map\", which touches no note. The guide also contradicts itself: the Score tools intro lists only Tuning and Pitch Range as song-only.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTools.cs:446-453 (no Needs = ToolNeeds.Song); EditorTools.cs:55-56 (IsEnabled needs a selection); docs/manual/guide.md:785 versus :416.",
+      "how_to_see": "Open a song, select nothing, open Tools > Instrument: Keyswitch... is greyed.",
+      "fix": "Give Keyswitch Needs = ToolNeeds.Song (Add and Remove already refuse with a sentence when no note is selected) and add Keyswitch to the list at guide line 416.",
+      "question": {
+        "text": "Make Keyswitch work without a selection, or change the guide?",
+        "options": [
+          "Needs = Song, so Only set the track's map works without a selection",
+          "Keep it greyed and change the guide line 785"
+        ],
+        "chosen": "Needs = Song, so Only set the track's map works without a selection",
+        "why": "Setting a track's map has nothing to do with selected notes."
+      }
+    },
+    {
+      "id": "QA-L11-007",
+      "rows": [
+        "tool:euclid-pattern",
+        "field:euclid-pattern/Steps",
+        "field:euclid-pattern/Step length"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Euclidean Pattern does not restart at each bar, so with its own defaults it drifts in 3/4, 6/8 and 12/8 and does the same as Polymeter",
+      "problem": "The step counter runs on across bar lines. The defaults (8 steps of an eighth) fill a 4/4 bar, but in a 3/4 or 6/8 song the pattern falls on different beats in every bar, although the tool says it fills the bars and the guide says the pattern repeats over the bars. Running on across bar lines is exactly what Polymeter (Euclidean rhythm) does, so the two tools give the same notes.",
+      "proof": "src/GuitarProWizard.Core/Editing/EuclidTool.cs:168-187 (HitNotes: step keeps counting over barTicks); defaults at :71-72 and :94; same loop as PolymeterTool.cs:197-216; docs/manual/guide.md:764-765.",
+      "how_to_see": "In a 3/4 song select 4 bars, Euclidean Pattern with 3 hits, 8 steps: bar 1 is x..x.., bar 2 is x.x..x.",
+      "fix": "Restart the step count at every bar start in EuclidTool.HitNotes (step = 0 per bar), and say in the guide that Polymeter is the tool for a pattern that runs across bar lines.",
+      "question": {
+        "text": "Should Euclidean Pattern restart at each bar line?",
+        "options": [
+          "Restart at each bar line",
+          "Keep running across bar lines and explain it in the guide"
+        ],
+        "chosen": "Restart at each bar line",
+        "why": "\"Fill the selected bars\" reads as per bar, and Polymeter already covers the drifting case."
+      }
+    },
+    {
+      "id": "QA-L11-008",
+      "rows": [
+        "tool:polyrhythm",
+        "field:polyrhythm/Write",
+        "field:polyrhythm/Line B notes in the span",
+        "field:polyrhythm/Pitch of line B"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Polyrhythm refuses \"Line A only\" because of line B's settings",
+      "problem": "With Write = Line A only, the tool still checks line B: an unwritable line B count (such as 11) or a line B pitch the track cannot play refuses the whole run with a sentence about line B, although line B is not written.",
+      "proof": "src/GuitarProWizard.Core/Editing/PolyrhythmTool.cs:125-130 (Plan builds soundB and stepsB whatever the Write choice; a null stops everything).",
+      "how_to_see": "Polyrhythm, Line A notes 3, Line B notes 11, Write Line A only: the preview says Line B cannot be written and OK writes nothing.",
+      "fix": "In Plan, only build and check the lines the Write choice uses (A for Line A only, B for Line B only, both otherwise)."
+    },
+    {
+      "id": "QA-L11-009",
+      "rows": [
+        "field:GeneratorSpan/Write into",
+        "tool:random-pattern",
+        "tool:polymeter",
+        "tool:polyrhythm",
+        "tool:euclid-pattern",
+        "tool:ostinato"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "\"New track\" from a 7-string, 5-string bass or drop-tuned track drops the low notes the generator chose",
+      "problem": "The generators choose pitches that the selected track can play, then write them into a new track with the usual 6-string or 4-string tuning. Low notes of a 7-string, a 5-string bass or a lowered tuning then cannot be played and are left out, so Random Pattern's promise that it never picks an unplayable pitch does not hold. New Track (Ctrl+7) copies the strings, so the two kinds of new track also differ. The guide states the default tuning on purpose; this finding is about the notes that get lost because of it.",
+      "proof": "src/GuitarProWizard.Core/Editing/WritePatternCommand.cs:93 (new AddTrackCommand(family, program, name) without the source tuning); TrackCommands.cs:118-119 (null tuning = usual tuning); RandomPatternTool.cs:133 and GeneratorSpan.cs:43 (playability checked on the source staff); docs/manual/guide.md:740.",
+      "how_to_see": "On a 7-string track select bars, Random Pattern with Lowest pitch B1, Write into New track: the message lists left-out notes.",
+      "fix": "Pass the source staff's tuning (low to high) as lowToHigh to AddTrackCommand in WritePatternCommand.Apply, like New Track does, and update guide line 740.",
+      "question": {
+        "text": "Which tuning should a generator's new track get?",
+        "options": [
+          "The selected track's tuning",
+          "The default tuning, choosing pitches for it"
+        ],
+        "chosen": "The selected track's tuning",
+        "why": "The pitches were chosen for it, and New Track already works this way."
+      }
+    },
+    {
+      "id": "QA-L11-010",
+      "rows": [
+        "tool:chord-progression",
+        "field:chord-progression/Chords per bar",
+        "field:chord-progression/Rhythm of each chord"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Chord progression refuses one chord per bar in 5/4 or 7/4, and \"Each beat\" writes quarter notes in 6/8",
+      "problem": "Each chord's time in the bar must be one written note value, even when the rhythm is Each beat, so a 5/4 bar with 1 chord per bar is refused for every rhythm (\"cannot be shared by 1 chords\"). A beat is always a quarter note, so in 6/8 or 12/8 Each beat strikes three or six quarter-note chords that cut across the dotted-quarter beats.",
+      "proof": "src/GuitarProWizard.Core/Editing/ProgressionTool.cs:132-137 (IsWritten(slotTicks) is required whatever the rhythm); :33 and :171 (BeatTicks = 960 for every time signature).",
+      "how_to_see": "In a 5/4 bar run Chord progression with 1 chord per bar and Each beat: refused. In a 6/8 song with Each beat: three chords per bar.",
+      "fix": "Check only the step length for Each beat and Each half beat, and write a Held chord whose length is no single value as tied pieces; take the beat from the time signature (a dotted quarter in 6/8, 9/8, 12/8)."
+    },
+    {
+      "id": "QA-L11-011",
+      "rows": [
+        "tool:close-gaps"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Close Gaps moves each selected voice and track by its own rests, so tracks fall out of time with each other",
+      "problem": "Each voice drops its own rests and pulls its own later music earlier up to its next empty bar (usually the song end). When several tracks or two voices are selected and their rests differ, they are shifted by different amounts and no longer line up. The guide does not warn about this, and the message does not say it happened. Undo puts it back, so Medium.",
+      "proof": "src/GuitarProWizard.Core/Editing/CloseGapsCommand.cs:75-79 (each voice on its own) and :92-103 (LastBeatOf runs on to the next empty bar); docs/manual/guide.md:687-688.",
+      "how_to_see": "Select bars 4-6 of guitar and bass where only the guitar has a rest, Shift+F6: from bar 6 on the guitar is earlier than the bass.",
+      "fix": "When the selected voices move by different amounts, say so in the result message (\"Lead Guitar moved 1 beat earlier, Bass did not move\") and add one guide sentence; or refuse in that case.",
+      "question": {
+        "text": "What should Close Gaps do when the selected voices have different rests?",
+        "options": [
+          "Do it and say it in the message and the guide",
+          "Refuse and name the voices",
+          "Close only rests shared by all selected voices"
+        ],
+        "chosen": "Do it and say it in the message and the guide",
+        "why": "Keeps the tool useful for one voice and two-voice staves; one undo step takes it back."
+      }
+    },
+    {
+      "id": "QA-L11-012",
+      "rows": [
+        "tool:new-track"
+      ],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "\"Copy to track\" in the same submenu does what New Track does, under another name",
+      "problem": "Tools > Drums and tracks lists New Track (\"Copy the selection into a new track\") and, a few lines below, Copy to track (\"Copy the selected notes into a new track\"), which is New Track for the roll's selection. Two lines, two names and two capitalisations for one job; \"to track\" also hides that it makes a new track.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTools.cs:510-513 and :1071-1077 (both in TrackTools.Group); EditorMenuBar.cs:299 (every tool of a group is listed).",
+      "how_to_see": "Open Tools > Drums and tracks.",
+      "fix": "Show one line: let New Track use the roll's selection when the roll has the keyboard, and drop Copy to track from the Tools menu (keep it in the roll's own menu if needed)."
+    },
+    {
+      "id": "QA-L11-013",
+      "rows": [
+        "field:GeneratorSpan/Write into",
+        "field:polymeter/Tracks",
+        "field:polyrhythm/Write",
+        "field:random-pattern/Scale",
+        "field:random-pattern/Root note",
+        "field:ostinato/Scale of the key",
+        "field:pattern-library/Scale of that key",
+        "field:random-pattern/Lowest pitch",
+        "field:pitch-range/Lowest note",
+        "field:euclid-pattern/Step length",
+        "field:polymeter/Step length (quarter = one beat)",
+        "field:random-pattern/Note grid"
+      ],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The generator dialogs name the same setting two or three ways",
+      "problem": "Where the notes go is \"Write into\" (Selected bars (replace) / New track) in four tools, \"Tracks\" (One track (replace the selected bars) / Two tracks (cycle on a new track)) in Polymeter and \"Write\" in Polyrhythm. The key is \"Scale\" + \"Root note\" in Random Pattern, \"Scale of the key\" + \"Root note of the key\" in Ostinato and Chord progression, \"Move into the key\" + \"Scale of that key\" in the Pattern Library. The step size is \"Note grid\", \"Step length\" or \"Step length (quarter = one beat)\". Pitches are \"Lowest pitch\" here and \"Lowest note\" in Pitch Range.",
+      "proof": "src/GuitarProWizard.Core/Editing/GeneratorSpan.cs:13-19; PolymeterTool.cs:29-30, :44, :51; PolyrhythmTool.cs:53; RandomPatternTool.cs:41, :44-48; OstinatoTool.cs:42-43; ProgressionTool.cs:43-44; PatternLibraryTool.cs:48-49; EuclidTool.cs:94; PitchRangeTool.cs:19-20.",
+      "how_to_see": "Open Euclidean Pattern, Polymeter and Polyrhythm one after the other.",
+      "fix": "Use one label per idea in every generator: \"Write into\" (keeping each tool's choices), \"Scale\" and \"Root note\", \"Step length\", \"Lowest note\" / \"Highest note\"; update guide lines 761-775."
+    },
+    {
+      "id": "QA-L11-014",
+      "rows": [
+        "field:polyrhythm/Span",
+        "tool:polyrhythm",
+        "field:keyswitch/Lead time (ticks before the note)",
+        "tool:keyswitch"
+      ],
+      "area": "language",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "\"Ticks\" in labels and messages a guitarist does not know",
+      "problem": "Polyrhythm says \"A bar of 3360 ticks is not a whole number of beats\" and \"5 notes in a bar of 3360 ticks cannot be written\"; Keyswitch asks for \"Lead time (ticks before the note)\" and its preview says \"120 ticks before the note\". Nothing in the app says what a tick is (960 to a quarter note).",
+      "proof": "src/GuitarProWizard.Core/Editing/PolyrhythmTool.cs:165 and :172-173; KeyswitchTool.cs:53 and :118.",
+      "how_to_see": "Polyrhythm in a 7/8 bar with Span One beat; open Keyswitch.",
+      "fix": "Name the bar by its time signature (\"A 7/8 bar is not a whole number of beats\"); for the lead time show a note value (such as 1/64 = 60 ticks) or add \"(960 = one beat)\" to the label."
+    },
+    {
+      "id": "QA-L11-015",
+      "rows": [
+        "field:pitch-range/Highest note",
+        "field:chord-progression/Chords",
+        "field:tuning/Tuning (a note per string, lowest string first; none = as now)",
+        "field:keyswitch/Map (tick a technique and pick its keyswitch note; none = the track's map)",
+        "control:tool-dialog-saved-row"
+      ],
+      "area": "language",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Messages tell the user to type into rows that are drop-downs and tick boxes",
+      "problem": "Notes, chords, tunings and keyswitch maps are now picked with drop-downs, + buttons and tick boxes, but the messages still talk about typing: \"Highest note: type a note name such as E3 or C#4.\" (after picking B9, which is above the MIDI range), \"Type the chords of the progression, such as I-vi-IV-V.\" (after taking every chord row off), \"Type the tuning's notes first (lowest string first), then save it.\", \"Type the map first, such as Palm Mute=C1, Staccato=D1, then save it.\" and \"Write 3 to 10 notes with octave numbers ...\".",
+      "proof": "src/GuitarProWizard.Core/Editing/ToolField.cs:176; ChordProgression.cs:55; TuningTool.cs:97; KeyswitchTool.cs:126; src/GuitarProWizard.Core/Pitch/Tunings.cs:219; the pickers: src/GuitarProWizard.App/ToolDialog.xaml.cs:169, ToolDialog.Chords.cs:114, ToolDialog.Slots.cs:72, ToolDialog.Pairs.cs:241.",
+      "how_to_see": "Chord progression: press x on every chord, then OK. Tuning: press Save in the saved row with no strings listed.",
+      "fix": "Reword for the pickers: \"Pick a note up to G9.\", \"Add a chord with + Chord.\", \"Add the strings with + first, then save.\", \"Tick a technique under Map first, then save.\"; keep the typed wording only where a box takes typing (a chord list shown as text)."
+    },
+    {
+      "id": "QA-L11-016",
+      "rows": [
+        "ui:ToolDialog:OK",
+        "field:keyswitch/Map (tick a technique and pick its keyswitch note; none = the track's map)",
+        "field:tuning/Tuning (a note per string, lowest string first; none = as now)",
+        "field:polymeter/Rotation (Euclidean; steps later, negative = earlier)",
+        "field:random-pattern/Chords for chord tones (none = the song's chord names)"
+      ],
+      "area": "ui",
+      "severity": "medium",
+      "confidence": "likely",
+      "title": "Long setting names are cut off at the dialog's right edge",
+      "problem": "The tool dialog is a fixed 400 pixels wide and cannot be resized, and the name above each row does not wrap. The longest names (about 55 to 75 letters, such as the Keyswitch \"Map (tick a technique and pick its keyswitch note; none = the track's map)\") are wider than the 356 pixels left, so their ends, where the explanation is, are cut off. No picture of these dialogs exists, so this is judged from the code.",
+      "proof": "src/GuitarProWizard.App/ToolDialog.xaml:5-6 (Width 400, NoResize), :19 (horizontal scrolling off); ToolDialog.xaml.cs:107 (label TextBlock without TextWrapping).",
+      "how_to_see": "Open Keyswitch or Tuning (Ctrl+F10, Ctrl+F7) and read the row names.",
+      "fix": "Set TextWrapping = Wrap on the row label in ToolDialog.AddRow (and shorten the names, see QA-L11-017)."
+    },
+    {
+      "id": "QA-L11-017",
+      "rows": [
+        "field:tuning/Strings ({AsNow} = as now, else {Tunings.MinimumStrings}-{Tunings.MostStrings})",
+        "field:tuning/Tuning (a note per string, lowest string first; none = as now)",
+        "field:keyswitch/Map (tick a technique and pick its keyswitch note; none = the track's map)",
+        "field:polymeter/Pitch of a hit (not for the bar)",
+        "field:polymeter/Rotation (Euclidean; steps later, negative = earlier)",
+        "field:polymeter/Density (random; percent of steps with a note)",
+        "field:random-pattern/Chords for chord tones (none = the song's chord names)",
+        "field:ostinato/Chords (none = the song's chord names)"
+      ],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Setting names carry programmer notes in brackets",
+      "problem": "Names such as \"Strings (0 = as now, else 3-10)\", \"Tuning (... none = as now)\", \"Pitch of a hit (not for the bar)\" and \"Rotation (Euclidean; steps later, negative = earlier)\" read like code comments. \"0 = as now\" and \"not for the bar\" are hard to understand; the guide already says \"Strings (as now, or 3 to 10)\".",
+      "proof": "src/GuitarProWizard.Core/Editing/TuningTool.cs:57, :59; KeyswitchTool.cs:52; PolymeterTool.cs:47-49; RandomPatternTool.cs:50; OstinatoTool.cs:45.",
+      "how_to_see": "Open Tuning, Keyswitch and Polymeter.",
+      "fix": "Short names with the explanation in the preview or a tooltip; for Strings use a drop-down \"As now, 3, 4 ... 10\"; hide rows that do not apply (QA-L11-019) instead of saying \"not for the bar\"."
+    },
+    {
+      "id": "QA-L11-018",
+      "rows": [
+        "control:tool-dialog-saved-row",
+        "message:tool-dialog-problem-line"
+      ],
+      "area": "ui",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "\"Saved the pattern ...\" and \"Loaded ...\" show in red, like an error",
+      "problem": "The saved row's success sentences go into the dialog's problem line, which uses the red error style, so a good save looks like a failure.",
+      "proof": "src/GuitarProWizard.App/ToolDialog.Saved.cs:53, :56, :69, :83, :90 (success text into ProblemText); ToolDialog.xaml:26 (Style ErrorText); App.xaml:109-110 (critical colour).",
+      "how_to_see": "Random Pattern, type a name in Saved patterns, Save.",
+      "fix": "Show success sentences in a normal-coloured line (for example the preview line's Caption style) and keep red for problems."
+    },
+    {
+      "id": "QA-L11-019",
+      "rows": [
+        "tool:polymeter",
+        "field:polymeter/Pitch of a hit (not for the bar)",
+        "control:tool-dialog-roll-button"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Polymeter shows Seed with Roll and the hit pitch even when they do nothing",
+      "problem": "The Seed row and its Roll button are always shown, but only the random rhythm uses them; pressing Roll with a Euclidean cycle changes nothing. The hit pitch row is also shown when the cycle comes from the first selected bar, where it is ignored.",
+      "proof": "src/GuitarProWizard.Core/Editing/PolymeterTool.cs:49 and :52 (no ShownOnlyWhen); :127 and :169 (only the Euclidean and random sources read them).",
+      "how_to_see": "Polymeter, Cycle comes from Euclidean rhythm, press Roll.",
+      "fix": "Add ShownOnlyWhen(SourceKey, RandomSource) to the seed row and ShownOnlyWhen(SourceKey, EuclidSource, RandomSource) to the pitch and drum rows."
+    },
+    {
+      "id": "QA-L11-020",
+      "rows": [
+        "field:soloize/Keep the",
+        "field:split-notes/The pieces are",
+        "field:split-notes/Split",
+        "field:keyswitch/Do",
+        "field:tuning/Notes"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Half-sentence and one-word setting names",
+      "problem": "\"Keep the\" + \"Highest note\" and \"The pieces are\" + \"Attack again\" read as broken sentences (capital letter mid-sentence, \"are Attack again\"); \"Do\" and \"Notes\" say nothing on their own.",
+      "proof": "src/GuitarProWizard.Core/Editing/SoloizeTool.cs:78; SplitNotesTool.cs:127, :129; KeyswitchTool.cs:51; TuningTool.cs:60.",
+      "how_to_see": "Open Soloize, Split Notes, Keyswitch and Tuning.",
+      "fix": "Use full names: \"Note to keep\", \"Split at\", \"Pieces\" (Played again / Tied), \"Action\" for Keyswitch's \"Do\", \"Existing notes\" for Tuning's \"Notes\"; update guide lines 689-692, 794, 799."
+    },
+    {
+      "id": "QA-L11-021",
+      "rows": [
+        "tool:chord-progression",
+        "tool:new-track",
+        "tool:arrange-bars",
+        "tool:change-durations",
+        "menu:tools-submenus-of-lane"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Mixed capitalisation in the Tools submenus of this lane",
+      "problem": "Tool names are Title Case (Random Pattern, New Track), but \"Chord progression\" is not, and the roll tools in the same submenus are sentence case (Fill drum row, Drum roll, Move to track, Copy to track, Ghost note, Bar time signature, Insert bars, Delete bars). Group lines are sentence case (Bars and repeats, Drums and tracks) except \"Note Length\" (and \"Pitch Bend\" of another lane).",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTools.cs:418; :1039-1100 and :1136-1157 (roll tools in TrackTools.Group and BarTools.Group); NoteLength.cs:13; picture release/images/guide-2.5.0-tools-menu.png.",
+      "how_to_see": "Open Tools > Drums and tracks and Tools > Bars and repeats.",
+      "fix": "Rename to \"Chord Progression\" and \"Note length\", and give the roll tools listed in these submenus Title Case (or move them to the roll groups); update the guide tables."
+    },
+    {
+      "id": "QA-L11-022",
+      "rows": [
+        "field:repeat-selected/Copies",
+        "tool:polyrhythm",
+        "tool:chord-progression",
+        "tool:tuning",
+        "tool:ostinato",
+        "tool:polymeter",
+        "control:tool-dialog-saved-row"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Small wording slips in the tool sentences",
+      "problem": "\"1 copy of the selection go straight after it\"; Polyrhythm \"1 notes go\"; Chord progression \"cannot be shared by 1 chords\"; Tuning \"(E2 A2 ...); The notes keep their sound\" (capital after a semicolon); Ostinato \"No chord before bar 1, bar 2: ...\"; Polymeter and Ostinato with an empty first bar say \"so there is nothing to save\" though nothing is being saved; the saved row says \"Rename…\" with one ellipsis character while the rest of the app writes \"...\".",
+      "proof": "src/GuitarProWizard.Core/Editing/RepeatTool.cs:204; PolyrhythmTool.cs:106; ProgressionTool.cs:136; TuningTool.cs:141-144; OstinatoTool.cs:110-112; PatternCapture.cs:57 (used by OstinatoTool.BarMotif :121 and PolymeterTool :177); src/GuitarProWizard.App/ToolDialog.Saved.cs:23 versus ToolDialog.Chords.cs:126.",
+      "how_to_see": "Repeat Selected with Copies 1; Tuning dialog preview.",
+      "fix": "\"goes\" for one copy; singular note/chord; lower-case \"the\" after the semicolon; \"Bars 1 and 2 have no chord yet: the motif stays as written there.\"; \"The first selected bar has only rests.\"; \"Rename...\"."
+    },
+    {
+      "id": "QA-L11-023",
+      "rows": [
+        "tool:chord-progression",
+        "tool:ostinato",
+        "field:random-pattern/Root note",
+        "field:ostinato/Root note of the key",
+        "field:chord-progression/Root note of the key"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Previews and root lists spell flat keys with sharps",
+      "problem": "The Chord progression and Ostinato previews always use sharps (A# D# G#) while the chord names written into the score follow the song's key (Bb Eb Ab); the root note lists offer only A#, D#, G#, so a guitarist looking for Bb or Eb has to translate.",
+      "proof": "src/GuitarProWizard.Core/Editing/ProgressionTool.cs:88 (ChordLabel.Name(..., false)) versus :158 (useFlats); OstinatoTool.cs:79; ScaleRemapTool.cs:32 (PitchClassName(root, false)).",
+      "how_to_see": "In an F major song run Chord progression with I-IV-V in Bb: the preview says A#, the score says Bb.",
+      "fix": "Pass the song key's useFlats to the previews; list roots as \"A#/Bb\" or by the song's spelling."
+    },
+    {
+      "id": "QA-L11-024",
+      "rows": [
+        "key:FindTool",
+        "control:find-a-tool-popup"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "Find a tool says \"Select some music first.\" when no song is open",
+      "problem": "Every greyed tool in the Find a tool list gives the same reason, \"Select some music first.\", also when the real reason is that no song is open, so the advice does not help.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.ToolFinder.cs:13 and :78 (fallback reason for every off tool); EditorTools.cs:55-56 (a tool is also off without a song).",
+      "how_to_see": "Close the song, press Ctrl+Q, choose Tuning, Enter.",
+      "fix": "Use \"Open a song first.\" when MenuBarState().HasSong is false."
+    },
+    {
+      "id": "QA-L11-025",
+      "rows": [
+        "control:tool-dialog-saved-row",
+        "field:pattern-library/Pattern name"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Save over an existing saved name replaces it without asking, while Delete asks",
+      "problem": "Typing or picking a name that is already saved and pressing Save (or OK with Save the selection as the pattern) replaces that pattern, tuning or map at once; Delete in the same row asks first. A user who meant to make a second preset loses the first one.",
+      "proof": "src/GuitarProWizard.Core/Editing/PatternLibraryStore.cs:52-70 (Save replaces a pattern of that name); src/GuitarProWizard.App/ToolDialog.Saved.cs:56 (no question) versus :81 (Delete asks).",
+      "how_to_see": "Random Pattern, pick an existing name in Saved patterns, Save.",
+      "fix": "When the name exists, ask \"Replace the pattern X?\" with Replace and Cancel before saving."
+    },
+    {
+      "id": "QA-L11-026",
+      "rows": [
+        "tool:new-part",
+        "tool:new-track",
+        "tool:arrange-bars",
+        "tool:fill-rests",
+        "field:ostinato/Motif pattern"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Guide group sections do not match the menu groups",
+      "problem": "The guide says the Tools menu and the guide use the same groups, but its \"Bars and repeats\" and \"Drums and tracks\" sections say \"Neither has a dialog\" and list two tools each, while those submenus also hold Repeat Selected..., Bar time signature..., Insert bars..., Fill drum row..., Drum roll..., Move to track... and more; Repeat Selected and Repeat Last Tool sit under a separate \"Repeat\" heading although they are in Bars and repeats. The Ostinato text names a row \"Motif pattern name\" that the dialog calls \"Motif pattern\".",
+      "proof": "docs/manual/guide.md:414, :694-728, :766; src/GuitarProWizard.Core/Editing/EditorTools.cs:499-509, :1039-1100, :1136-1157; OstinatoTool.cs:41.",
+      "how_to_see": "Compare Tools > Drums and tracks with the guide's Drums and tracks table.",
+      "fix": "List every line of each submenu in its guide table (the roll tools with a pointer to the roll chapter), fold \"Repeat\" into \"Bars and repeats\", and write \"Motif pattern\"."
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "M05",
+  "round": "r11",
+  "checked": [
+    "Rule copies in rules10 (musicxml-rules, midi-rules, texttab-rules, sheet-rules, audio-song importMidi, live-song, live-links, made-songs) held by eye against the C# of Export, Loading, Midi, Validation and Sheets: no difference found",
+    "MusicXML out and back: made songs (runs of 6,000 to 8,000) and all 1,162 real songs, writer copy plus a new copy of what alphaTab's MusicXmlImporter makes of it; compared start, length, pitch, ties, slides, tempos, repeats and endings of every note",
+    "Text tab out and back: 6,000 made songs and the real songs",
+    "MIDI out and back through the app's own reader and importer: 3,000 made songs and real songs 1-105; note-ons and note-offs in the written file: real songs 1-1,162",
+    "The saver's check after writing: SongSaver, Stage2Marks.LostSentence, OutputValidator (all kinds of file), DragMidi, DragSelection, PartWriter",
+    "Texts of the sheet: 20,000 made titles and all real file names through the title layout, word wrapping and cutting (no letter lost without the sign for it, nothing wider than the page)"
+  ],
+  "already_known": [
+    "R1-C01-012",
+    "R1-C01-016",
+    "R1-C04-004",
+    "R1-C04-009",
+    "R1-C04-012",
+    "R1-U05-001",
+    "R3-D18-003",
+    "R4-E17-004",
+    "R5-F03-001",
+    "R5-U06-001",
+    "R6-G01-001",
+    "R6-U01-001",
+    "R7-H02-005",
+    "R7-H07-002",
+    "R7-H15-004",
+    "R9-U06-005",
+    "R10-L09-001",
+    "R10-L09-002",
+    "R10-L09-009",
+    "R10-L11-001",
+    "R10-L11-003",
+    "R10-L11-005",
+    "R10-L11-007"
+  ],
+  "not_checked": [
+    "MIDI out and back of real songs 106-1,162 (only the pairs of note-on and note-off were counted there)",
+    "Exact note values (NotePerformance), held fermatas and swing in the MIDI round trip: the copies do not hold them",
+    "One real song (place 864, track 2, bars 87-88) in which two notes come back struck again after MusicXML: not followed",
+    "Section and chord names of the sheet with made texts (round 10, L12 covered the real ones); the page plan was run without a law of its own",
+    "How other programs (MuseScore, Guitar Pro) show the written files: needs those programs"
+  ],
+  "findings": [
+    {
+      "id": "R11-M05-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a MusicXML file is opened, two held notes of the same pitch are joined crosswise: one lasts too long and the other is drawn on a wrong fret and pitch",
+      "problem": "Guitarists often hold the same note on two strings, for example the open first string and fret 5 of the second. When such a chord is held over two ties or more, or when two voices hold the same note, ScoreShaper joins the wrong halves when it opens the MusicXML file. One of the two notes then sounds longer than written, sometimes by several bars, and a held note gets the fret of the other string, so its head stands on a wrong line. This happens with ScoreShaper's own files too, although the guide says that Open song reads them back with the same notes. In the real songs 1,330 held notes in 99 songs get a wrong fret and 259 notes in 55 songs a wrong length.",
+      "proof": "Writing: src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:199-209 (WriteTied) writes only type=\"stop\" or type=\"start\", no number and nothing else that tells two ties of one pitch apart. Reading, alphaTab 1.8.4: MusicXmlImporter._parseTied (AlphaTab.Importer/MusicXmlImporter.cs:3558) takes for a stop without a number the first open start of the staff with the same Octave and Tone; string and voice are not looked at. The open starts are a .NET HashSet (AlphaTab.Core.EcmaScript/Set.cs), which puts a new entry into the place freed last. Values, 4/4, standard tuning, strings 1 and 2: (0 5) quarter, tied to (0 5) quarter, tied to (0 5) half, all E4. Open after beat 1: [A1, A2]. Beat 2, string 1: takes A1, its own start B1 goes into the freed first place: [B1, A2]. Beat 2, string 2: the first E4 is now B1, a note of the same beat, so B2 is tied to B1 and A2 stays open. Beat 3: C1 takes B2, C2 takes A2. Note.Chain (AlphaTab.Model/Note.cs:1112, :1162-1172) keeps a TieOrigin that is set and copies its Fret: B2 becomes fret 0 on string 2, B3 instead of E4, and RealValue (:479), which draws the head, follows the fret. Length (AlphaTab.Midi/MidiFileGenerator.cs:1229-1247, _getNoteDuration): A1 = 960 + (B1 960 + B2 960 + C1 1920) = 4800 ticks instead of 3840, a quarter into the next bar. The app does not look at ties after reading: src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) runs the drum, bend and key fixers only. Real songs: 'Meshuggah - Sublevels.gpx', first track, bar 17: 16,320 ticks instead of 10,560; 'Dream Theater - Lines In The Sand (ver 4 by dreamworld4321).gp5', first track, bars 37-38 (two voices). R6-G01-001 is another fault (a normal run loses every tie of a tab); its planned step calls Score.Finish with the reader's links, which Chain keeps, so the crossed ties stay. tests/GuitarProWizard.Tests/Export/MusicXmlWriterTests.cs:229 (RoundTrip_Ties_AcrossBarsAndInsideABar_AreTheSame) has no two equal pitches.",
+      "how_to_see": "On a guitar track write fret 0 on string 1 and fret 5 on string 2 as a quarter chord, then the same chord tied as a quarter and tied again as a half. Export as MusicXML and open the file: on beat 2 the held note on string 2 stands on the line of B instead of E, and the chord rings a quarter into the next bar.",
+      "root_cause": "The reader matches ties by pitch alone, and the app takes its links as they are.",
+      "fix": "In the MusicXML step of ScoreReader.Import that R6-G01-001 adds, after the string lists of the beats are filled and before Score.Finish: go through the held notes in reading order and choose the start again. Take the note on the same string (on a staff without strings the note of the same pitch) in the beat before in the same voice, with the same Octave and Tone; keep the reader's start only when there is none, which leaves real ties between two voices alone. Set TieOrigin and TieDestination of both notes and clear a TieDestination that still points to a note with another start. Set Fret from the new start, because alphaTab has already copied the wrong one. This repairs files of other programs too, so the writer needs no change. Tests in MusicXmlWriterTests: the chord of this finding, a unison held over a bar line and two ties, and two voices that hold the same pitch come back with the same strings, frets and lengths; a tie that goes from voice 1 to voice 2 stays.",
+      "open_task": null
+    },
+    {
+      "id": "R11-M05-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R5-F03-001 (pauses in MusicXML songs) has no rule for a pause that is only a rounding rest: after three groups of seven, the second voice comes late and the bar gets too long",
+      "problem": "When a bar has groups of seven notes and a second voice, the computer's sums do not end exactly at the bar line. Opening the MusicXML file then puts a pause of practically no length before the second voice. When the song is saved as a Guitar Pro file, this pause becomes a real rest, a 1/256 note long: the second voice starts late and its bar is longer than the time signature allows. The planned repair for such pauses says that the lengths must add up exactly, which is not possible here. In the real songs it happens in 2 bars, for example in the drums of 'Killing in the Name'.",
+      "proof": "Reading, alphaTab 1.8.4: _musicXmlDivisionsToAlphaTabTicks (AlphaTab.Importer/MusicXmlImporter.cs:3047) gives divisions * 960 / divisions per quarter as a broken number, and the place in the bar is the sum of the beats (:2546). src/GuitarProWizard.Core/Export/MusicXmlTiming.cs:34 writes divisions that hold every seventh exactly, for example 28: a sixteenth of a group of seven is 4, a quarter 28. Values: 21 times 4 * 960 / 28 and one quarter add up to 3840.000000000001; the backup of 112 (:2306, _parseBackup) leaves 9.1E-13. The first beat of voice 2 finds a gap above 0 (:2436-2437), so an empty beat of Duration.TwoHundredFiftySixth with OverrideDisplayDuration 9.1E-13 is put before it. src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) leaves it; ExportGuitarPro (src/GuitarProWizard.Core/Loading/ScoreReader.cs:201-202) uses GpifWriter, which writes only the Duration: a rest of 15 ticks, so the voice has 3,855 ticks in a bar of 3,840. Real songs through the copies of writer and reader: 'Rage Against The Machine-Killing in the Name.gp', drums, bar 98, and 'Blotted Science - Vermicular Asphyxiation.gp5', track 7, bar 157, both 2.3E-12. The fix of R5-F03-001 puts beats of real lengths in the place of every such beat and takes tuplet rests for what is left over; nothing real is 9.1E-13 long, and it does not say that such a beat has to go.",
+      "how_to_see": "Write a 4/4 bar with three groups of seven sixteenths and a quarter in voice 1 and a whole note in voice 2. Export as MusicXML, open that file, save it as a Guitar Pro file and open it again: voice 2 begins with a 1/256 rest.",
+      "root_cause": "alphaTab compares two sums of broken numbers with 0, without room for rounding.",
+      "fix": "Add one sentence to the task of R5-F03-001: a beat without notes whose OverrideDisplayDuration is shorter than 1 tick is taken out of its voice (when the voice keeps another beat), and the lengths of real pauses are rounded to whole ticks before they are divided into rests. The shortest written length, a 1/256, has 15 ticks, so nothing real is lost. Test: the bar of this finding comes back from MusicXML with the whole note as the only beat of voice 2, also after a save as .gp.",
+      "open_task": null
+    },
+    {
+      "id": "R11-M05-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A text tab with a fret above 24 is written without a word, but ScoreShaper then refuses to open its own file, all tracks of it",
+      "problem": "Many lead guitar parts of real songs have notes above fret 24. ScoreShaper writes them into a text tab and says nothing. When the same file is opened, the answer is that this fret cannot be played and nothing was opened. A normal run writes all tracks into one text file, so one high note makes the bass and the rhythm guitar unreadable as well. Someone who keeps songs as text finds out only when the song is needed again. In 215 of the 1,162 real songs at least one track has such a note.",
+      "proof": "Writing: src/GuitarProWizard.Core/Export/TextTabWriter.cs:236 writes the fret of the note as it is. src/GuitarProWizard.Core/Editing/EditorTextTab.cs:34-49 (SaveTo) returns no warning, and src/GuitarProWizard.Core/Batch/PartWriter.cs:210-211 only checks that the text is not empty (OutputValidator.CheckTextTab). Reading: src/GuitarProWizard.Core/Loading/TextTabReader.cs:460-462 (NoteText) throws for a fret above MusicLimits.HighestFret (24, src/GuitarProWizard.Core/Music/MusicLimits.cs:13), and that stops the whole text, not the one track. Example: fret 25 on the highest string in bar 2 gives 'Bar 2, line 1: fret 25 cannot be played (the highest fret is 24). Nothing was opened.' (tests/GuitarProWizard.Tests/Loading/TextTabReaderTests.cs:236). docs/manual/guide.md:686 names the limit for opening, but docs/manual/guide.md:682, on what a text tab cannot carry, says 'Everything else stands exactly: every fret on every string'. Counted with the copies of writer and reader: 361 tracks in 215 songs. R6-G03-005 corrects only the words of another warning and leaves the limit.",
+      "how_to_see": "Open a song with a note on fret 25 or higher, choose File, Export as text tab, then open the .txt file with Open song.",
+      "root_cause": "The writer takes every fret, the reader only frets up to 24, and nobody tells the user between the two.",
+      "fix": "Keep the limit of the reader: in tabs from the web it finds two frets that stand together without a dash, such as 57. Say it when the text is written: when a written track has a note above MusicLimits.HighestFret that is not dead, add one sentence to the notices of the text tab (the same list as R1-C04-005 and R10-L11-003, for the Editor's export, Copy as text tab and a run): 'Lead has 12 notes above fret 24, so ScoreShaper cannot open this text tab again. Keep the Guitar Pro file.' Add half a sentence to docs/manual/guide.md:682. Tests: a track with fret 25 gives the notice with the count, a track with fret 24 and one with a dead note on fret 25 give none.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+ "id": "Q26",
+ "round": "r14",
+ "verdicts": {
+  "R14-Q26-001": {
+   "verdict": "changed",
+   "why": "True and low. The code is as quoted: SongTitle and FileLocation are all the top line has, the window title is set once. Recounted: 46 titles stand in 95 files, 1,071 of 1,162 songs have a title. No decision of the owner against the file name was found; the version in the window title is on purpose (comment in MainWindow.xaml.cs) and stays. The words of the fix change, because a long pill is not right: it is cut at its end, just where the names of two versions differ (easy 1, easy 2, - 03 - Verse), it says the title a second time right beside the title, and in a window of 900 to 1,100 pixels there is little room left. The window title is always there, is what a screen reader reads out, and is also shown on the taskbar; the tooltip of the pill holds the full path. EditorViewModel cannot be made in tests (note R13-P22-003), so the words come from a function in Core. R1-C13-004 (SS-QB-C13-C05) and R1-C14-018 (SS-QB-C14-C03) are built before.",
+   "fix": "The window title names the open file, and the pill gets the full path as its tooltip; the words of the pill stay (Your songs, Made by ScoreShaper, Other folder, New song). One small function in Core beside EditorSaving.NameOf gives the window title: while the Editor is on show with a song, first the file name, then product name and version, for example 'My Eternal Dream easy 1.gp - ScoreShaper 2.10.0'; a new song by its title; in all other cases only product name and version, so the version stays for help questions. MainWindow sets it when the song, its path or the shown page changes. The tooltip and the spoken help text of the pill come from the same path; for a new song they say 'New song, not saved yet'. Set the path together with the title in the one method that R1-C13-004 (SS-QB-C13-C05) makes, so Save as and Rename change it too; build it after that task and after R1-C14-018 (SS-QB-C14-C03). Tests in Core: two files with one title give different window titles; a new song; no song; every title ends with product name and version. One sentence in 'The screen' of docs/manual/guide.md: the name of the open file stands in the title of the window, and the mouse on the place beside the title shows the whole path."
+  },
+  "R14-Q26-002": {
+   "verdict": "confirmed",
+   "why": "True and low: Windows asks before the file is replaced, but it is a wrong name to offer. Recounted: 146 songs have at least two string tracks of one name, 44 of them three or more. The fix is the simplest one. A free number, as Export gives it, would be worse here, because exporting the same guitar again would then never offer its own file. R7-U10-005 leaves file names with the real track name on purpose, so this one suggested name is an exception; it stands in this new task, which is built after SS-QB7-C03-B07 (the helper for the shown name), and that older task needs no added words: read the last half of the build sentence in the fix in this way. It does not clash with R10-U01-003 (song name in front), R3-U03-002 or R13-U03-002 (PDF and PNG). The one test of the name (Lead, one track) stays right."
+  }
+ },
+ "extra": []
+}

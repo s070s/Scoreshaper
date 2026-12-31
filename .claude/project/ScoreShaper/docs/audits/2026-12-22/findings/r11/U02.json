@@ -1,0 +1,88 @@
+{
+  "id": "U02",
+  "round": "r11",
+  "checked": [
+    "Songs of the walk: 408 (Fates Warning, The Sorceress), 699 (Metallica, Fade To Black ver 4), 990 (Spastic Ink, See And Its Sharp), 119 (Annihilator, Never Neverland ver 2), with their real titles, artists, tracks, tunings, tempos, bars, sections and repeats",
+    "The archive with 60 folders: what the scan reads, what it leaves out (hidden, other kinds, .rmi, .xml), broken, empty, locked and read-only files, linked folders, and the sentences for them",
+    "Find the same songs: exact copies (Keep, Skip, Recycle Bin, the question before moving, which file stays), Skip same music, and the twins of all 1,162 songs counted by bytes and by the text ScoreShaper compares (1 pair with the same music, 0 with the same bytes, 4 songs that lie there as .gp and .gp5)",
+    "Name everything alike: every code of the file name box with the values of the four songs, 60-letter limit, equal names, second run with Skip, Overwrite and Add number",
+    "Find songs by tuning, tempo and level: filters, the lists of found values, the catalogue, and the counts over all songs",
+    "One folder of riffs for each tuning, the riff list _reports/part-index.tsv, and new songs every week by a second run and by the watch folder",
+    "Undo a wrong choice made last month: copies in the Recycle Bin, Delete results and its Undo, song files changed or moved, and what ScoreShaper remembers for each song (parts, colours, ranges, backing audio, picked keys)"
+  ],
+  "already_known": [
+    "R1-C02-001 (Skip same music compares with a song that was never saved; also through the tuning filter)",
+    "R4-E03-001 and R7-H18-006 (which of two equal songs is kept)",
+    "R1-C02-010 (Cancel is not looked at while reading the folder and moving copies)",
+    "R1-U02-006 (label Exact copies counts songs skipped for another reason)",
+    "R1-C02-002 (riff list: first really written file)",
+    "R1-C02-005 and R1-C02-011 (watch folder: subfolders and .rmi)",
+    "R7-U02-001, R1-C02-006, R5-U02-002, R5-U02-006 (versions of a song and long or empty titles in file names)",
+    "R1-U02-003 (old and new results mixed in the save folder)",
+    "R1-U02-010 (removing a duplicate in another format gives new file names)",
+    "R7-H06-002, R5-U02-003, R4-U02-001, R1-U02-005, R1-U02-007 (tunings, tempo and length in filters, names and catalogue)",
+    "R10-L13-002, R9-K06-003, R7-H18-002, R1-C02-003 (what counts as the same music across file types)",
+    "R3-U02-001 and R3-U02-002 (things kept for a song are lost when the library is moved)",
+    "R3-D07-001 and R3-D07-002 (linked folders and empty files as exact copies)",
+    "R1-U02-001 and R4-E04-001 (Delete results and its Undo)",
+    "R1-C01-002 (accented letters of old files)"
+  ],
+  "not_checked": [
+    "Nothing was run: no window was seen, no file was moved to the Recycle Bin and no run was made",
+    "The input folder is flat and holds only Guitar Pro songs, so the 60 folders, the broken files and the unknown kinds were walked in the code only"
+  ],
+  "findings": [
+    {
+      "id": "R11-U02-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When a song that is already saved comes in again under a shorter or earlier name, the next run saves it a second time and calls the old one the copy",
+      "problem": "The guitarist adds new songs every week and has Exact copies on Skip and Skip same music on, so that nothing is made twice. Last month 'Metallica - Fade To Black (ver 4).gp5' was cut and saved. This week the same file comes in as 'Fade To Black.gp5' in another folder. ScoreShaper keeps the file with the shorter name, so it makes all parts again under the new name and reports the old song as 'Exact copy of ...'. The parts from last month stay, so the save folder now holds the song twice, and no notice says so. The same happens with Skip same music when the new file comes first by folder and name. A second download is such a case: 'Song (1).gp' comes before 'Song.gp'. The watch folder (for the same music) and the riff list do it right: there the song that was saved first stays.",
+      "proof": "src/GuitarProWizard.Core/Library/ExactCopies.cs:58 (KeptFile) orders by the length of the file name, then by age, then by path; nothing asks whether one of the files has results. src/GuitarProWizard.Core/Batch/LibraryChecks.cs:29 (MarkExactCopies) skips the others, so the old song is not processed and the new one is. src/GuitarProWizard.Core/Batch/SameMusicClaims.cs:32 (IsBefore) and src/GuitarProWizard.Core/Batch/LibraryChecks.cs:120 (MarkSameMusic) take the first path of the run. Values: 'Fade To Black.gp5' has 17 letters and 'Metallica - Fade To Black (ver 4).gp5' has 37, so the new file wins; its folder and file names come from its own path (src/GuitarProWizard.Core/Batch/SongProcessor.cs:907, SongNameOf, and SongProcessor.cs:917, OutputFolderFor), so 'If file exists: Skip' finds nothing. For a new song in the watch folder MarkSameMusic puts the songs of earlier runs first (OrderBy(batch.Contains)), and src/GuitarProWizard.Core/Batch/PartRegister.cs:67 (EarlierRunOwner) lets the earlier run win for riffs. In the input folder the one pair with the same music hits it: 'AC_DC-Dirty Deeds Done Dirt Cheap-02-20-2026 (1).gp' comes before the file without '(1)'. 458 of the 1,162 songs have a '(ver ...)' in their name, so any copy of them with a plain name takes their place. The planned repairs do not cover it: R4-E03-001 and R7-H18-006 make one order out of copies and names only, R1-C02-001 asks only whether the kept song was saved in this run, and the notice of R1-U02-003 looks at songs that were written or failed, not at skipped ones. Promise: docs/manual/guide.md:237 ('leaves out songs whose music equals an earlier song').",
+      "how_to_see": "Folder with 'Metallica/Metallica - Fade To Black (ver 4).gp5', Exact copies = Skip, Process. Copy the file to 'New/Fade To Black.gp5' and press Process again: the new song is Done, the old one says 'Exact copy of New\\Fade To Black.gp5.', and the save folder holds both sets of parts.",
+      "root_cause": "The choice which of several equal songs is kept is made new in every run and does not look at what earlier runs have saved.",
+      "fix": "Do it with R4-E03-001 (one rank per song) and the small report reader planned in R1-U02-001. Put a song first in the rank when the newest report of the save folder names files for it that are still there; among such songs, and among songs without results, the order stays as planned (exact copies: shortest name, oldest, path; same music: path). ExactCopies.KeptFile, SameMusicClaims.IsBefore and LibraryChecks.MarkSameMusic use this rank, in Process, Preview and the watch folder. Say it in docs/manual/guide.md:236 and docs/manual/guide.md:2239: 'a song that is already saved stays'. Tests in BatchProcessorTests: save 'Long name (ver 4).gp', add the same bytes as 'Short.gp', run again with Skip: nothing new is written and Short.gp is the copy; the same with Skip same music and a new file that sorts first; without earlier results the shortest name wins as today; after the old results were deleted the shortest name wins.",
+      "open_task": null,
+      "question": {
+        "text": "Which of several identical song files should stay when one of them was already saved by an earlier run?",
+        "options": [
+          "The one that was already saved, also when copies go to the Recycle Bin",
+          "Always the shortest name, and only the results are recognised as already there"
+        ],
+        "chosen": "The one that was already saved, also when copies go to the Recycle Bin",
+        "why": "Files, results and reports then keep one name, and nothing is made twice.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R11-U02-002",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When exact copies go to the Recycle Bin, the parts, track colours, pitch ranges, backing audio and picked key of the moved file are gone from the song that stays",
+      "problem": "The guitarist has worked on 'Metallica - Fade To Black (ver 4).gp5' in the Editor: he made parts for the two lead guitars, chose track colours, added a recording and picked the key. ScoreShaper keeps these things for the file, not inside it, so the file is still the same as an untouched copy called 'Fade To Black.gp5'. When he cleans up with Exact copies on Recycle Bin, the file with the shorter name stays and the one he worked on is moved. The song that is left opens without parts, colours, ranges and recording, and a run asks for its key again. Neither the question before moving nor the report says a word about it. The only way back is to restore the old file from the Recycle Bin.",
+      "proof": "src/GuitarProWizard.Core/Library/ExactCopies.cs:58 (KeptFile) knows only name, age and path. src/GuitarProWizard.Core/Batch/LibraryChecks.cs:94 (CopyReason) moves the other file with RecycleBin.Move and does nothing else. The four lists find a song by its full path: src/GuitarProWizard.Core/Editing/PartStore.cs:64, src/GuitarProWizard.Core/Editing/TrackColourStore.cs:62, src/GuitarProWizard.Core/Editing/TrackRangeStore.cs:63 and src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:85 (KeyOf); src/GuitarProWizard.Core/Editing/EditorScreen.cs:52-54 asks them with the path of the song that stays and gets nothing. The picked key hangs on the path in the songs folder: src/GuitarProWizard.Core/Batch/SongProcessor.cs:461 (KeyChoiceFor). The parts are saved for the opened file as soon as the Parts window closes, and the file itself is not changed (src/GuitarProWizard.App/ViewModels/EditorViewModel.Parts.cs:50), so the two files stay equal. No code of the batch or of src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs touches these lists after a move. The two known findings do not reach it: R1-C09-005 is called from Rename and Delete in the Editor, R3-U02-001 when another songs folder is chosen. docs/manual/guide.md:604 says the parts are kept 'beside the song'. In the input folder 458 of 1,162 names have a '(ver ...)', so a plain copy of any of them is the one that stays.",
+      "how_to_see": "Two identical files 'Fade To Black.gp5' and 'Metallica - Fade To Black (ver 4).gp5'. Open the second in the Editor, make a part with Parts... and close it. All settings, Library, Exact copies = Recycle Bin, Process, Move copies. Open 'Fade To Black.gp5': View > Part has only All tracks.",
+      "root_cause": "The clean-up of copies treats two files with the same bytes as fully equal and does not know that ScoreShaper keeps more for a song than its file.",
+      "fix": "After RecycleBin.Move has worked, carry the things of the moved file over to the file that stays: with the copy step planned in R3-U02-001 for the four per-song lists, and for the picked key a new entry with the path and the stamp of the kept file. Copy only what the kept song does not have yet, and leave the old entries, so that a file restored from the Recycle Bin has everything again. When both files have entries, keep those of the file that stays and add one warning to the row: 'The copy had its own parts or colours; restore it from the Recycle Bin to see them.' Core gets one method for this (path of the copy, path of the kept file), called from LibraryChecks.CopyReason. Tests: parts and a key on the copy only are found under the kept file after the move; entries of the kept file are not replaced; a copy that could not be moved changes nothing; Skip and Keep change nothing.",
+      "open_task": null
+    },
+    {
+      "id": "R11-U02-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The question before copies go to the Recycle Bin names files without their folders, so with equal names it does not say which one stays",
+      "problem": "In a collection with many folders most copies have the same name: 'Metallica/Fade To Black.gp5' and 'Old/Fade To Black.gp5'. The question then says 'Move 1 identical copy to the Recycle Bin? Kept: Fade To Black.gp5'. The user cannot see whether the file in his tidy folder stays or the one in the old folder. Kept files with the same name in different folders are also counted as one, so 'and 2 more' can be too low. He has to say No, look the songs up in a Preview, and start again.",
+      "proof": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs:71 (MayMoveCopies) takes Path.GetFileName of the kept files and removes equal names with Distinct; src/GuitarProWizard.Core/Batch/RecycleBinQuestion.cs:32 (TextFor) builds the sentence from these names; src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:76 shows it. With equal names the oldest file stays (src/GuitarProWizard.Core/Library/ExactCopies.cs:58, KeptFile), which nobody can tell from the question. The report has the full path inside the songs folder (LibraryChecks.cs:45), but it comes after the move. The tests use files of one folder only (tests/GuitarProWizard.Tests/Library/LibraryTests.cs:232 and 312).",
+      "how_to_see": "Put the same song file with the same name into two subfolders, Exact copies = Recycle Bin, Process: the question names the file without a folder.",
+      "root_cause": "The question was written for copies that lie side by side with different names.",
+      "fix": "Give the question the paths inside the songs folder instead of the bare names, with Distinct on these paths: 'Move 1 identical copy to the Recycle Bin? Kept: Metallica\\Fade To Black.gp5'. Songs directly in the songs folder look as today. Add one sentence: 'Preview lists every copy.' Tests in LibraryTests: two folders with the same file name give the folder in the sentence; two pairs with the same name in four folders name two kept files; the three existing sentences get only the added sentence.",
+      "open_task": null
+    }
+  ]
+}

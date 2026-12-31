@@ -1,0 +1,132 @@
+{
+  "id": "U04",
+  "round": "r1",
+  "checked": [
+    "Guide: the whole Editor part with its key list, What a Guitar Pro save keeps, the save chapters; the Guitar Pro key table; store page questions; known limits in the README",
+    "Opening a .gp file: every part of the file alphaTab reads, and every part it passes over (sounds, effects, mixer, automations, page set-up, style settings, chord fingerings, capo, tempo, audio track)",
+    "Saving a .gp file: every part alphaTab writes, the rounding before it, the check after it, the question before saving over a song and the line after it",
+    "201 real Guitar Pro 7 and 8 songs of the input folder, read only as data, to see which of the lost things real songs contain and how often",
+    "Bends: the Bend window and its graph, what stays on the note, what is played, what is saved; whammy bar curves by the same path",
+    "Tempo changes at the bar and inside a bar, gradual tempo changes, other beat units",
+    "Instrument changes in the song, also inside a bar; mute, solo, volume and pan from the file and in the track strip",
+    "The Guitar Pro 8 audio track in the Editor, in a save and in split parts",
+    "The score keys against Guitar Pro 8, the exceptions the guide names, own keys in Editor keys",
+    "Chord boxes with one and two barres through the check after a save; none of the 1,880 real boxes with fingerings has its barres in an order the check would refuse"
+  ],
+  "not_checked": [
+    "A saved file was not opened in Guitar Pro 8 itself; what it shows and plays follows from what is written in the file",
+    "No song with a Guitar Pro 8 audio track was at hand; that path was followed in the code only",
+    "How the keys feel on keyboards other than the US layout",
+    "Partial capo: no real song had one; the code writes it back as none"
+  ],
+  "findings": [
+    {
+      "id": "R1-U04-001",
+      "area": "data-loss",
+      "severity": "critical",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Saving your own Guitar Pro song throws away its sounds, effects, volume changes and page settings without a word",
+      "problem": "A Guitar Pro 8 user opens his own song, corrects one note and presses Save. In the saved file every track is switched from Guitar Pro's realistic sound (RSE) to plain MIDI sound. The chosen sound banks, the amps and effect pedals, the equaliser and the master effects are gone. So are all volume and pan changes along the song (fade-ins, louder solos), the page set-up, most style sheet settings and most chord box fingerings. A tempo written for a dotted quarter comes back for a quarter, and nearly every track's volume moves down a little, to one of 16 steps. ScoreShaper says none of this when the song is opened, before it saves over the file or after it. The question only says that the old version goes to the Recycle Bin, and the line after it says 'Saved'. The guide says every save is compared with the song and nothing is saved if a mark would be lost, and the store page says every mark survives. The musician finds out in Guitar Pro, perhaps after the Recycle Bin was emptied. Of 201 real songs in the input folder nearly all use the realistic sound, about 190 have effect chains, and 15 have volume changes after bar 1.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongSaver.cs:76 (Save) lists the marks of the song in memory and lines 100-111 compare them with the file just written; nothing looks at the file that was opened, so what the reader passed over is never missed. src/GuitarProWizard.Core/Editing/Stage2Marks.cs:9 says it itself: a mark the Editor cannot show is never compared. src/GuitarProWizard.Core/Loading/ScoreReader.cs:100 (Import) returns alphaTab's score and tells nobody what was left out. alphaTab reader (GpifParser.cs): _parseAutomation keeps only Tempo, SyncPoint, Sound and SustainPedal, so volume and pan automations (DSPParam_11 and 12) are dropped; _parseSound reads only name, path, role and MIDI program; _parseChannelStripParameters reads only values 11 and 12 and rounds them down to 16 steps; the master RSE part is not read. alphaTab BinaryStylesheet.cs knows only 43 of the 652 different style settings found in the 201 songs; paper direction (PageSetup/pageOrientation), staff size (Global/spaceSizeMM), margins and all fonts are among those dropped. alphaTab writer (GpifWriter.cs): line 1018 always writes AudioEngineState MIDI, _writeRseNode writes fixed values for all but volume and pan, lines 895-898 write empty page headers and footers, line 1232 writes the partial capo as 0. Texts: src/GuitarProWizard.Core/Editing/EditorSaving.cs:53 (SaveOverQuestion) names only the Recycle Bin; docs/manual/guide.md:1198 and release/STORE-LISTING.md:185 promise that every mark is kept; release/STORE-LISTING.md:293 names only MIDI values. Only README.md:168, which buyers do not get, says that Guitar Pro 8 details are lost. Counted in 201 songs of the input folder: 1,431 of 1,469 tracks have a volume that is not on one of the 16 steps.",
+      "how_to_see": "Open a song from the input folder that has volume changes, for example 'Archspire - Drone Corpse Aviator.gp', and save it under a new name. Unpack both files (a .gp file is a zip) and compare Content/score.gpif: AudioEngineState RSE became MIDI, and the EffectChain and DSPParam_12 parts are gone, and Content/BinaryStylesheet is much shorter. In Guitar Pro 8 the new file plays with thin MIDI sounds. No message appeared at any step.",
+      "root_cause": "The check after a save compares the file with the song in memory. What alphaTab leaves out while opening the file is not known to the program, so it cannot be named.",
+      "fix": "Add one small reader beside ConcertKeyFixer, which already reads the same file, that looks through score.gpif and the style sheet at opening and lists what a save here cannot keep: realistic sounds and effects, volume and pan changes, page set-up and style settings, chord fingerings. Keep that list with the open song. When a .gp file is saved over, add one sentence to the question, for example 'Guitar Pro's own sounds, effects and volume changes in this file cannot be kept', and put 'Save as a new song' first. When it is saved as a new file, put the same sentence in the saved line. Add these points to 'What a Guitar Pro save keeps' in the guide and to the store answer, and correct the 'every mark' sentences to 'every mark the Editor shows'. Tests: a small score.gpif with an RSE sound, an effect, a volume automation and a style sheet with a paper direction gives these names; the save-over question contains them; a file made by ScoreShaper gives none.",
+      "question": {
+        "text": "What should ScoreShaper do about Guitar Pro sounds, effects, volume changes and page settings that a save cannot keep?",
+        "options": [
+          "Name them before saving over the song and suggest saving as a new song",
+          "Copy the untouched parts of the old file into the new one"
+        ],
+        "chosen": "Name them before saving over the song and suggest saving as a new song",
+        "why": "It is a small and safe change that protects the musician at once. Copying parts back is a large step that can damage a file when tracks or bars were added, moved or deleted.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R1-U04-002",
+      "area": "sound",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A bend that goes up quickly and is then held becomes a slow bend over the whole note",
+      "problem": "The most usual guitar bend goes up in the first quarter or half of the note and then stays there. That is also what the curve 'Bend' in the Bend window shows. As soon as the bend is on the note, the point where it arrives is taken away: only the start and the end stay. So the note creeps up over its whole length and reaches the pitch only when it ends. The same happens to 'Pre-bend and release' (held half way, then released), which starts to fall at once. It happens to bends drawn on the graph and also to bends of a Guitar Pro song that is only opened: the Editor plays them so, MIDI files and split parts have them so, and a .gp save writes them so. Nothing says it; the guide only says that a file keeps at most four points, and Guitar Pro can hold this shape. In 201 real songs, 73 contain such bends, about 700 of them.",
+      "proof": "alphaTab Model/Note.cs (Finish) drops the middle points of a bend whose type is Custom when the middle is not higher than both ends; the MIDI writer then draws a straight line between the two points left (MidiFileGenerator.cs:1512), and _writeStandardBend in GpifWriter.cs:470 writes a new middle point at half time and half height. src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:16 and :17 (Bend: 'rises to the height in the first quarter of the note, then holds it') and :26 (PreBendAndRelease) promise the other shape, and Write at line 151 sets the type to Custom, which starts the dropping. src/GuitarProWizard.Core/Editing/BendGraph.cs:80 (ForFile) knows it and calls it what a Guitar Pro file cannot hold, but the file format has a middle height with two times for exactly this, and real songs use it. tests/GuitarProWizard.Tests/Editing/BendGraphTests.cs:290 (ForFile_KeepsWhatAGuitarProFileKeeps) pins the lost points. src/GuitarProWizard.Core/Loading/BendSimplifier.cs:19 runs after alphaTab has dropped them. docs/manual/guide.md:457 does not mention it. Only bends that alphaTab marks as Custom are cut, so the app can prevent it.",
+      "how_to_see": "Write a whole note at a slow tempo, press B, keep 'Bend' and 1 tone, OK, and play it: the pitch rises until the end of the note instead of arriving after one beat. Open the Bend window again: the point in the middle is gone. For an own song, open 'Black Sabbath-Into the Void-04-21-2026.gp' from the input folder, save it under a new name and compare a bend in Guitar Pro.",
+      "root_cause": "alphaTab simplifies bends to a few named shapes for drawing. The app takes this simplified shape as the real one, also for playing and saving.",
+      "fix": "Keep the full points. After alphaTab has finished a bar, put the start, middle and end points back and leave the bend type at Bend or Pre-bend and release, so alphaTab does not cut them again; its MIDI writer and its file writer both use all the points that are there. For opened songs read the middle values from score.gpif at the same place where ConcertKeyFixer reads the file. Do the same after every edit, undo and reopen. Check the drawing of the bend in the tab. Then correct ForFile and the tests that pin the loss. Tests: the curve 0:0 15:4 60:4 is the same on the note, after a save and reopen, and the pitch wheel in the MIDI file reaches its top after a quarter of the note; the same for pre-bend and release and for a file with BendMiddleOffset 25 and 50.",
+      "question": {
+        "text": "What should happen with bends that arrive early and are then held?",
+        "options": [
+          "Keep the exact shape in playing and saving",
+          "Leave it and say in the guide and in the Bend window that such bends become an even rise"
+        ],
+        "chosen": "Keep the exact shape in playing and saving",
+        "why": "It is the most used bend of the guitar, the window shows it, and Guitar Pro files can hold it.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R1-U04-003",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A gradual tempo change from Guitar Pro is played as one sudden jump",
+      "problem": "In Guitar Pro a tempo change can be set to go gradually to the next one, for example a slowing down over the last bars. ScoreShaper reads this setting and writes it back into .gp files, but it does not play it: the old tempo stays until the next mark and then jumps. This is so in the Editor, in the results, in MIDI files and in sound files, and the lengths shown for such songs are wrong. The musician hears an ending that no longer slows down, and nothing tells him why. The guide's list of limits does not name it. 6 of 201 real songs in the input folder have such changes.",
+      "proof": "alphaTab reads the setting (GpifParser.cs:486, IsLinear) and writes it (GpifWriter.cs:939), but its MIDI writer (MidiFileGenerator.cs, the loop with _handler.AddTempo over masterBar.TempoAutomations) sends one tempo per mark and never looks at IsLinear; there is no other use of it in the playing code. src/GuitarProWizard.Core/Export/ScoreWriters.cs:106 (Generate) takes that MIDI for playing and for files and adds nothing for the tempo. src/GuitarProWizard.Core/Library/SongLevel.cs:30 and src/GuitarProWizard.Core/Editing/PianoRoll/RollTempoMap.cs:60 also count each mark as a step. In src the setting is only copied (src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:113) or set to false.",
+      "how_to_see": "Open 'Metallica - Welcome Home Sanitarium (ver 8 by fguzramm).gp' from the input folder and play from bar 164. In Guitar Pro the tempo falls evenly from 110 to 70 until the middle of bar 166; here it stays 110 and then jumps to 70.",
+      "root_cause": "alphaTab has no gradual tempo in its MIDI writer, and the app neither fills it in nor says so.",
+      "fix": "In MidiWriter, after alphaTab has made the MIDI, add tempo events for each gradual mark: one per beat (or finer) in even steps up to the next mark, on every played pass of the bars. Do not change the song itself, so a .gp save keeps the gradual mark. Use the same small helper for the lengths, the roll's time line and the play line, so sound and line stay together. Tests: a song with a gradual mark 110 at bar 1 and 70 at bar 3 has falling tempo events between them, its length matches them, and the .gp save still has the mark as gradual."
+    },
+    {
+      "id": "R1-U04-004",
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide promises Guitar Pro's keys, but H, S, T and Insert do something else and change the rhythm",
+      "problem": "The guide tells people who come from Guitar Pro that, where ScoreShaper has the same action, the score uses Guitar Pro's key, and that only a few keys differ: the voices, P, Ctrl+P and Alt+Insert. That is not true for everyday keys. In Guitar Pro H is a hammer-on, S is a legato slide, T writes a text and Insert adds a bar. ScoreShaper has all four actions, but here H halves the length of every selected note, S cuts the note in two, T makes a triplet and Insert switches Insert mode. A Guitar Pro player who trusts the guide and presses H on a riff gets a changed rhythm instead of a hammer-on. He can undo it, but he must first notice it. The project's own key table records all these differences; the user is told the opposite.",
+      "proof": "docs/manual/guide.md:1257 ('Where ScoreShaper has the same action as Guitar Pro 8, the Editor's score uses Guitar Pro's key') and docs/manual/guide.md:1262 (the only exceptions it names). Keys: src/GuitarProWizard.Core/Editing/EditorKeys.cs:439 (S splits), src/GuitarProWizard.Core/Editing/EditorKeys.cs:441 (H halves), src/GuitarProWizard.Core/Editing/EditorKeys.cs:447 (Insert mode). The same actions exist without those keys: src/GuitarProWizard.Core/Editing/EditorTools.cs:841 (Hammer-on/pull-off, no key), src/GuitarProWizard.Core/Editing/EditorTools.cs:340 (Slides, Ctrl+F11), src/GuitarProWizard.Core/Editing/EditorTools.cs:1479 (text on a beat, no key). docs/manual/keys-guitar-pro.md:38, docs/manual/keys-guitar-pro.md:40, docs/manual/keys-guitar-pro.md:42 and docs/manual/keys-guitar-pro.md:48 name Guitar Pro's meaning of T, S, H and Insert and call hammer-on and slide 'a technique without a key here'.",
+      "how_to_see": "Read 'Score keys follow Guitar Pro 8' in the guide. Select four eighth notes in a guitar track and press H: they become sixteenths. Press S on a quarter note: it becomes two eighths.",
+      "root_cause": "The sentence in the guide was written from the rule, not from the table of keys, and the exceptions list was not checked against that table.",
+      "fix": "Correct the paragraph: say that the keys for moving, note lengths, bars, playing and files follow Guitar Pro, and add a short list 'Different from Guitar Pro' with H, S, T, Insert, Ctrl+Space, F11 and Ctrl+R, each with what it does here and where the Guitar Pro action is. Point to Editor keys for those who want H and S as in Guitar Pro (the action that has the letter must get another key first). Test: a check that every row of keys-guitar-pro.md whose note names another Guitar Pro meaning for the same key is in that list of the guide.",
+      "question": {
+        "text": "Should H and S become hammer-on and slide, as in Guitar Pro, or should only the guide be corrected?",
+        "options": [
+          "Correct the guide and list the keys that differ",
+          "Give H and S to hammer-on and slide and find new keys for Halve and Split"
+        ],
+        "chosen": "Correct the guide and list the keys that differ",
+        "why": "The keys were chosen on purpose and people use them now; everybody can still set his own keys.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R1-U04-005",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "title": "The audio track of a Guitar Pro 8 song is not played and is missing in split parts, and nothing says so",
+      "problem": "Guitar Pro 8 songs can hold a recording as an audio track, for example the band to play along with. ScoreShaper reads this recording but never plays it, shows no sign of it and does not mention it in the guide. When the song is split, the parts are written without the recording, and the report has no note about it. When the song is saved in the Editor the recording stays, but its own pitch change and volume are set back to the standard. A user who practises with the recording thinks his song is complete and finds silence.",
+      "proof": "alphaTab reads the audio track into score.BackingTrack (GpifParser.cs:332) and writes it when it is there (GpifWriter.cs:107), with Semitones 0, Cents 0 and a fixed volume. src/GuitarProWizard.Core/Building/ScoreBuilder.cs:65 (CopySongInfo) copies the title, the other texts and the style sheet into a new part, but not BackingTrack, so each part loses it. A search for BackingTrack and RawAudioFile in src finds no use of the song's own recording; the 'Add audio file' of the Editor (src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:79) knows only a file the user picks. docs/manual/guide.md:1223 describes that feature and does not mention audio tracks inside a song. src/GuitarProWizard.Core/Loading/ScoreReader.cs:84 speaks of Guitar Pro files with recorded audio, so they are expected.",
+      "how_to_see": "In Guitar Pro 8 add an audio track to a song and save it. Open it in the Editor and play: only the notes sound. Split the song and open a part in Guitar Pro 8: the audio track is gone. The running program should confirm it, because no such song was at hand.",
+      "root_cause": "alphaTab's audio track was never connected to the app, and there is no message for parts of a file that are not used.",
+      "fix": "Say it: add 'Audio track of the song (not played here)' to the list of R1-U04-001 when the open song has one. In a run, add a warning to the song's row when parts are made from a song with an audio track: 'The parts do not hold the song's audio track'. Add one line to the guide in the play-along section, with the way round it: Add audio file. Playing the song's own recording would be a new feature and is not asked for. Tests: a score with a small BackingTrack gives the warning in a run, and the Editor's list names it."
+    },
+    {
+      "id": "R1-U04-006",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A track that is muted or soloed in the Guitar Pro file plays here as if it were not",
+      "problem": "When a track was muted or soloed in Guitar Pro, the file keeps that. In the Editor the M and S buttons are off and all tracks sound. After a save the track is still muted in Guitar Pro, although the user heard it here and there is no button that shows or changes it. On a drum track muted in the file, the song plays the drums but a click on a drum pad stays silent. The guide says Mute and Solo are not saved, so nobody expects an old one in the file.",
+      "proof": "src/GuitarProWizard.Core/Editing/TrackMixer.cs:30 and :31 start with no muted and no soloed track, and src/GuitarProWizard.Core/Editing/TrackMixer.cs:140 (IsMuted) looks only there; PlaybackInfo.IsMute and IsSolo of the file are never read into it. src/GuitarProWizard.Core/Editing/EditorScreen.cs:64 makes the mixer. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:501 (PadMidi) is the only place that looks at the file's mute, so the pad is silent while the song sounds. alphaTab reads the state (GpifParser.cs:645) and writes it back (GpifWriter.cs:1006). docs/manual/guide.md:329 says Mute and Solo are not saved.",
+      "how_to_see": "Open 'Marty Friedman - Horrors.gp' from the input folder, which has one muted track: its M button is off and it sounds. Save it as a new file and open that in Guitar Pro: the track is muted.",
+      "root_cause": "The Editor has its own mute and solo, and the state in the file is neither taken over nor cleared.",
+      "fix": "Let TrackMixer start with the tracks the file has muted or soloed, so M and S show it and what plays is what Guitar Pro plays. Let PadMidi ask the mixer instead of the file. Add to the guide that a mute or solo from the file is shown at the start and stays in the file as it was. Tests: a score with one muted track opens with that track muted in the mixer; the pad of a drum track sounds after Unmute."
+    }
+  ]
+}

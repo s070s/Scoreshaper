@@ -1,0 +1,41 @@
+{
+  "id": "U05",
+  "round": "r18",
+  "checked": [
+    "The four songs with their real values: 1127 (Here I Go Again, 90 BPM, no repeats), 256 (The Treason Wall, 185 BPM, four repeated sections), 547 (Unbroken, 220 BPM, 3/4 and 5/4 bars), 838 (Jeremy, first bar 3/8, two drum tracks)",
+    "Two staves and two players: Double staff, One staff, split by pitch and by voices into tracks, Move and Copy to track, Duplicate track, New track from a selection, Merge tracks as voices, for the keyboard tracks of 1127 and 256 and the drum tracks of 256, 547 and 838",
+    "Notes from the left to the right hand: click in the lower staff, cut and paste between staves and voices, a second split at another pitch",
+    "Sticking: Lyrics on a drum track, Text above a beat, Fingering and its refusal on drums and its characters on keyboard tracks",
+    "Pedal marks: sustain pedal down and up, pedals in a recorded take, pedals in copied bars and tracks",
+    "Hi-hat patterns: fill a drum row, Euclidean pattern, hi-hat state, flam, drum roll, accents and ghost notes on drum hits, Select by criteria, Select on odd and even beats, Select with offset",
+    "The lead-in of two bars: Insert bars before bar 1, its tempo and time signature, the refusal before a pickup bar and the way out that it names, Undo, the added audio file",
+    "Repeats: Duplicate section for the four repeated sections of 256, repeat signs off, the repeat check, Write out repeats of a run",
+    "Recording one part while the other plays: count-in, latency, repeats and jumps, the written take, the time map of the player",
+    "Counts over all 1,162 songs: a tempo other than 120 at the start 1,090; repeat signs 296; a pickup bar 19 (all .gp files), 16 of them shorter than a full bar and with notes; a first bar with a shorter time signature than bar 2, 90"
+  ],
+  "already_known": [
+    "R1-C06-002", "R1-C06-004", "R1-C06-012", "R1-C06-014", "R1-C06-016", "R1-C06-022", "R1-C09-004", "R1-C09-006", "R1-C11-001", "R1-U07-011",
+    "R2-B05-008", "R2-U05-001", "R2-U05-002", "R3-D04-007", "R3-U05-001", "R3-U05-002", "R4-E09-003", "R4-E17-003", "R4-E17-005", "R4-U08-004",
+    "R5-F05-002", "R5-F06-003", "R5-F20-001", "R5-U04-002", "R6-G03-001", "R6-U05-001", "R7-U04-001", "R7-VU04-002", "R8-VU05-001", "R9-U03-003",
+    "R10-L04-002", "R10-L05-004", "R10-U06-001", "R11-M08-002", "R12-U05-002", "R13-P19-001", "R13-U05-001", "R18-X07-003"
+  ],
+  "not_checked": [
+    "Nothing was run: how the pedal line, the two staves and the accents look on the page, and how a take feels with a real keyboard, was only read in the code.",
+    "Whether Guitar Pro itself shows the rests in front of an upbeat after the proposed repair was not tried."
+  ],
+  "findings": [
+    {
+      "id": "R18-U05-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Taking the pickup off, which the app itself advises before bars can go in front, moves the upbeat to beat 1 and leaves silence before bar 2",
+      "problem": "Some songs begin with an upbeat: a short first bar, a pickup, whose notes lead straight into bar 2. A teacher who wants two empty bars in front of such a song as a lead-in is refused: 'The first bar is a pickup bar, so no bar can go before it: take the pickup off first, or insert after it.' He takes the pickup off by typing 0 in the Pickup bar window, which promises to make 'a full bar again'. The missing time is then filled with rests behind the notes, not in front of them. The upbeat now stands on beat 1 and a hole follows before bar 2, in every track. In Highway To Hell the three upbeat notes are followed by two and a half beats of silence, more than a second. The other advice, to insert after the bar, tears the upbeat away from the song too. So neither way that the message names gives a lead-in, and nothing says that the music has moved. In the test folder 19 songs have a pickup bar, and 16 of them are hit, among them Thunderstruck, Enter Sandman, In The End, Ride The Lightning and Chop Suey!. Undo brings the old state back.",
+      "proof": "src/GuitarProWizard.Core/Editing/BarCommands.cs:141 (InsertBarsCommand.Apply) refuses a bar before a pickup, with the sentence at :143. src/GuitarProWizard.Core/Editing/PickupTool.cs:63 (PickupBarCommand.Apply) sets newTicks to the full bar for 0, :84 takes the flag off, and :88 calls TimeSignatureCommand.FitVoice for every used voice. FitVoice (src/GuitarProWizard.Core/Editing/BarCommands.cs:642) puts the missing rests at voice.Beats.Count (:654), so always behind the last beat. With values: Highway To Hell (.gp, 116 BPM, 4/4), pickup of 1440 ticks with notes at 0, 480 and 960. After 0 the notes still start at 0, 480 and 960, rests of 2400 ticks follow, and bar 2 starts at 3840 instead of 1440. Two tests hold today's behaviour: tests/GuitarProWizard.Tests/Editing/Stage3/Stage3PickupTests.cs:87 (ZeroMakesTheBarFullAgain_TheRestsAreCompleted_AndUndoAndRedoWork) expects the note first and the rest behind it, and tests/GuitarProWizard.Tests/Editing/Stage3/Stage3BarTests.cs has the refusal. The task that built it (SS-ED3-BAR-PICKUP) only says 'removing it completes the bar rests', not on which side. Counted with the shared song reader: 19 of 1,162 songs have the pickup flag; in 16 the bar is shorter than its time signature and holds notes. Known and different: R7-H11-004 (setting a pickup keeps the wrong end of the bar), R5-F06-005 (only tempo marks and fermatas move when a pickup is set or removed), R4-U08-003 (a short first bar without the flag), R1-C06-002 (the tempo of bars put in before bar 1). None of their repairs changes where these rests go or the refusal.",
+      "how_to_see": "Open a Guitar Pro song with a pickup bar, for example Highway To Hell. Put the cursor in bar 1 and press Ctrl+Insert: the refusal names the way out. Choose Bar, Pickup bar…, type 0 and press OK. The upbeat notes stand at the start of bar 1 with rests behind them. Play: there is a hole before bar 2.",
+      "root_cause": "PickupBarCommand uses the filling step of the time signature tool, which always adds rests at the end of a bar. A pickup is the end of a bar whose beginning is missing, so its missing time belongs in front.",
+      "fix": "In PickupBarCommand, for 0 on a first bar that is a pickup: in every used voice that has a note put the missing time as rests in front of the first beat (BeatChunker.RestPieces, inserted from place 0, before a grace note too); a voice of rests only is made again as today. Every note then keeps its place before bar 2. Move the fermatas of the bar later by the same time, and let the new share of tempo and pedal marks that R5-F06-005 (SS-QB5-C06-C03) works out start from the old tick plus this time; build it after that repair and after R7-H11-004 (SS-QB7-C06-C02). Making a pickup longer (for example 4 to 10 sixteenths) has the same fault and gets its rests in front in the same way. Keep the refusal of Insert bars, because its first advice is right then, but end it with: 'take the pickup off first (Bar menu, Pickup bar…, 0); its notes keep their place before bar 2.' Leave out 'or insert after it', which gives no lead-in. In docs/manual/guide.md:648 add that the rests go in front of the notes. Change the expected order in Stage3PickupTests (lines 87 to 98, and ALongerPickup_GetsRestsAtItsEnd) and the sentence in Stage3BarTests. New tests: a pickup of three eighths in two tracks and rests only in a third, 0: the notes start at 2400, 2880 and 3360 and the time from each note to bar 2 is as before, also after save and open; a pickup note tied into bar 2 stays tied; two bars inserted afterwards; Undo of both steps gives the same bytes."
+    }
+  ]
+}

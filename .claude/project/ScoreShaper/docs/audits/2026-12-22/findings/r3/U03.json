@@ -1,0 +1,92 @@
+{
+  "id": "U03",
+  "round": "r3",
+  "checked": [
+    "Journey 'third', walked on paper: guide paragraphs on section markers, texts, chord names and boxes, fingering, strum signs, bar numbers, bars per line, track names, Export, Export as text tab, Export as MusicXML, Print, Open a text tab and Compare against the code behind them",
+    "Writing the lesson book: Section window and its command, letters, Duplicate section, Text, Chord name, Chord box, Fingering, Strum, Song information",
+    "Changing the look: Bars per line, Bar numbers, Track names, title frame, staff or tab per track, and what of it reaches the sheet",
+    "Export as PDF and PNG and Print for all bars, a bar range and the selection: request, checks, file names, cutting of bars, tempo and repeat signs at the cut, heading, section names, page pictures",
+    "Text tab: writer (columns, marks, blanks, chord names, notes before the beat) and reader; MusicXML: writer, notice and what it counts",
+    "Files that come back: opening gp, text tab and MusicXML, save steps for a file that is not .gp or .mid, the save check of marks, song parts kept beside the file, rename and delete, Compare"
+  ],
+  "already_known": [
+    "R1-U03-001", "R1-U03-003", "R1-U03-004", "R1-U03-005", "R1-U03-007", "R1-C04-002", "R1-C04-004", "R1-C04-015", "R1-C04-016",
+    "R1-C09-017", "R2-U03-001", "R2-U03-002", "R2-U03-003", "R3-D18-003"
+  ],
+  "not_checked": [
+    "Nothing was run: how the pages look on paper and how other programs show the files was only followed in the code",
+    "How notation programs on the market read the text tab and MusicXML files"
+  ],
+  "findings": [
+    {
+      "id": "R3-U03-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The letter of a section is missing on paper, PDF and PNG when the section also has a name",
+      "problem": "A teacher marks the exercises of a lesson book A, B, C and gives each a name. The Editor shows letter and name, for example '[B] Alternate picking'. The print, the PDF and the PNG show only 'Alternate picking'. 'Start at letter B' means nothing to a pupil with the page in front of him. The window gives every new section a letter by itself, so this happens to nearly every named section, and no message says that the letter is left out.",
+      "proof": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:251 (SectionName) gives the text of the section, and its letter only when there is no text; WithSectionLabels (:234) builds every label of the page with it. src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:51 switches off alphaTab's own marker, which would write '[B] Name' (MarkerEffectInfo.CreateNewGlyph), so nothing else draws the letter. The Editor page switches that marker on: src/GuitarProWizard.Core/Editing/EditorPage.cs:229. The overview strip shows letter and name too (src/GuitarProWizard.Core/Editing/SongOverview.cs:94). A new section gets the next free letter by itself: src/GuitarProWizard.Core/Editing/SectionTool.cs:240 (StartWith). The tooltip of PDF in src/GuitarProWizard.App/ExportWindow.xaml:24 says 'The song as the Editor prints it', and docs/manual/guide.md:613 calls the letter the rehearsal mark. The commit that brought the labels (a1e28120) speaks of section names only and gives no reason to drop the letter. tests/GuitarProWizard.Tests/Sheets/SheetTests.cs, SheetWriter_SectionsInOneLine_AreLabelledAtTheirBars, uses sections without letters.",
+      "how_to_see": "Bar > Section…, keep the letter A, type the name Warm-up, OK: the page shows '[A] Warm-up'. File > Export…, PDF: the label above the line says 'Warm-up'.",
+      "root_cause": "The sheet's own label was made for section names and treats the letter as a stand-in for a missing name.",
+      "fix": "Let SheetRenderer.SectionName give letter and name together, for example 'A  Warm-up', as the overview strip does; best is one small function in SectionMarker for this text that the strip and the sheet both use. A section with only a letter or only a name stays as it is. Test: a sheet of a song with the section A Warm-up has the label with both, one with only a letter and one with only a name have that alone.",
+      "open_task": null
+    },
+    {
+      "id": "R3-U03-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Exercises exported one by one from a song get file names that do not tell them apart",
+      "problem": "A lesson book has 20 short exercises in one song and each goes to the pupils as its own PDF, with a bar range. The files are called 'Lesson book - All tracks.pdf', 'Lesson book - All tracks 2.pdf', 'Lesson book - All tracks 3.pdf' and so on. The number is only the order of exporting: after one exercise is exported again it no longer fits. To know which file holds which exercise you must open each one. The notice after the export names no bars either.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorExport.cs:192-196 (MakePdfFiles) and :209 (MakePngFiles) build the name with BaseName (:87) from the song and the part only; the chosen bars are known there (the parameter bars) but not used. FreeName (:94) then adds 2, 3 and so on. With one PDF for all parts it is the same (:187, 'Song - sheets'). src/GuitarProWizard.Core/Editing/SongParts.cs:220 (PrintedHeading) writes no bars under the title either. ExportWindow has no box for a file name (src/GuitarProWizard.App/ExportWindow.xaml:63 is the folder only). tests/GuitarProWizard.Tests/Editing/Stage3/Stage3ExportTests.cs:144 checks the number for a name that is taken with all bars, which stays right.",
+      "how_to_see": "File > Export…, PDF, Bars 1 to 4, Export; again with Bars 5 to 8, Export: 'Song - All tracks.pdf' and 'Song - All tracks 2.pdf'.",
+      "root_cause": "The bar range was added to the export but not to the name of the file.",
+      "fix": "When only some bars are exported, add them to the name in EditorExport, for example 'Lesson book - All tracks - bars 5-8.pdf', for PDF (one per part and all parts) and PNG. All bars keeps the name it has now. Add one line to the guide's Export paragraph. Test: a PDF and a PNG of bars 2 to 3 have the bars in their names, a second export of the same bars gets the number 2.",
+      "open_task": null
+    },
+    {
+      "id": "R3-U03-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A new section typed for another bar replaces the section that is already there without a word",
+      "problem": "The Section window has a box for the bar. If the cursor stands in a bar without a section and you type the number of a bar that already has one, its letter, name and signs (Segno, Coda, Fine) are replaced and nothing says so. Moving a section onto such a bar is refused with a clear sentence, so you expect the same protection here. With 20 exercises one wrong bar number wipes the name of another exercise that is off the screen. Undo brings it back if you notice.",
+      "proof": "src/GuitarProWizard.Core/Editing/SectionTool.cs:263 (Run) counts it as a move only when the cursor's bar has a marker; otherwise it runs SetSectionCommand without movedFrom. Check (:191-202) refuses a bar that has a marker only for a move ('has a marker already: delete it first, or move this one to another bar'); without a move it only refuses the very same marker. Apply (:143) then writes over the old marker and gives back no message. The window opened with the marker of the cursor's bar (StartWith, :240), so the old section of the typed bar was never shown. The tooltip of the box says only 'Another number moves the marker to that bar'. tests/GuitarProWizard.Tests/Editing/Stage2/SectionTests.cs:148 tests the refusal for a move only.",
+      "how_to_see": "Give bar 5 the section 'Exercise 2'. Put the cursor in bar 1 (no section), Bar > Section…, Bar 5, Name 'Exercise 3', OK: 'Exercise 2' is gone, without a message.",
+      "root_cause": "The rule 'one bar, one marker' is checked for a moved marker but not for a new one that is sent to another bar.",
+      "fix": "In SectionTool.Run, when the typed bar is not the cursor's bar, the cursor's bar has no marker and the typed bar has one, refuse with the same kind of sentence: 'Bar 5 has a marker already: put the cursor in that bar to change it.' Changing the marker of the cursor's own bar and Delete marker stay as they are. Test: the case above is refused and the old marker stays; a new marker on an empty other bar still works.",
+      "open_task": null
+    },
+    {
+      "id": "R3-U03-004",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Compare says 'No bar differs' although strings, fingerings, texts or playing marks were changed",
+      "problem": "A pupil or colleague sends a corrected copy back: the same notes on other strings, other fingerings, a bend or a text added. The teacher uses Compare to find what changed and reads 'No bar differs in the 2 tracks that both songs have by name.' Compare looks only at pitch, place and length. When it finds something the sentence says 'by pitch or length'; when it finds nothing these words are missing, just when they matter most.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongCompare.cs:26 (CountSentence) is the sentence without 'by pitch or length', the other branch below it has the words. SongCompare.cs:119 (WhatDiffers) compares the notes that src/GuitarProWizard.Core/Music/MusicReader.cs:58 (AddVoiceNotes) reads: start, length and sounding pitch; string and fret are never read and the technique text stays empty in the mode NotesAndRhythm that Compare uses. src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs:44 (TextOf) shows the sentence with nothing after it. The guide (docs/manual/guide.md:275) says that pitch, length and place are compared, so the limit itself is meant; the window does not tell it. tests/GuitarProWizard.Tests/Editing/SongCompareTests.cs (CountSentence_AgreesWithTheCounts_OneBarDiffers_TwoBarsDiffer) holds the sentence as it is. R2-U08-003 is about held and struck notes only; its fix does not change this sentence.",
+      "how_to_see": "Save a copy of a song, move a note in the copy to another string with the same pitch or add a bend, save, then right-click the first song > Compare… and choose the copy.",
+      "root_cause": "The sentence for 'nothing found' leaves out what was looked at.",
+      "fix": "Change the sentence in SongComparison.CountSentence to: 'No bar differs by pitch or length in the 2 tracks that both songs have by name. Strings, playing marks, fingerings and texts are not compared.' Say the same in the guide's Compare paragraph. Change the expected text in SongCompareTests.",
+      "open_task": null
+    },
+    {
+      "id": "R3-U03-005",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Fingerings, barre lines and circled string numbers vanish in a MusicXML file, and neither the notice nor the guide names them",
+      "problem": "The teacher writes fingerings, barre lines and circled string numbers for the pupils and sends the song as MusicXML to one who uses another program. None of these marks is in the file. The notice after saving, which should name what is left out, does not mention them, and the guide's list of what a MusicXML file does not carry does not either. The same goes for the flamenco marks (golpe, rasgueado) and wah.",
+      "proof": "No line of src/GuitarProWizard.Core/Export/MusicXmlNotes.cs, src/GuitarProWizard.Core/Export/MusicXmlPart.cs or src/GuitarProWizard.Core/Export/MusicXmlWriter.cs reads LeftHandFinger, RightHandFinger, ShowStringNumber, BarreShape, Golpe, Rasgueado or WahPedal, so they are neither written nor counted. CountLeftOut (src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:328) is the only place that counts marks of notes. docs/manual/guide.md:684 lists the marks that are left out, without these, and ends with 'a notice names each of these that the song had, with how many'. R1-C04-004 is the same gap for lyrics, chord names, texts, dynamics, sections and jumps; its fix lists what to count and does not name these marks.",
+      "how_to_see": "Write a fingering on a few notes and a barre line, File > Export as MusicXML…: the notice says only 'Exported …'.",
+      "root_cause": "The list of left-out marks was not completed when fingering, barre lines and the other later marks were added to the Editor.",
+      "fix": "Build it with R1-C04-004: in CountLeftOut also count 'fingering' (left and right hand), 'string number', and for the beat 'barre line', 'golpe', 'rasgueado' and 'wah'. Add the same names to the list in docs/manual/guide.md:684. Test: a song with one of each gives a notice with every name and its count.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "id": "S09",
+  "round": "r15",
+  "checked": [
+    "Five lists made with a script over src (Core, App, Cli, AudioAddon) and read to the end: 962 lines that sort, group, remove doubles or build sets and dictionaries; 599 lines that search or compare text; 237 lines with a tolerance; 144 methods named Same, Match, Near or Tolerance; 354 lines with == between two values; and the 434 record types, to find those that hold a list and are compared as a whole",
+    "Same music: PatternMatcher, MusicReader, PatternFinder, RepeatScanner, DuplicateRemover, SectionFinder, PartFingerprint, PartRegister, SongFacts.FingerprintText, LibraryChecks, SameMusicClaims, SongCompare",
+    "Same file and same path: ExactCopies, OutputCleaner, RecycleBinRestore, RecentSongs, SongFiles.SamePath, EditorBackups, EditorSongs.PlaceOf, WatchedFiles, FolderWatcher, DragSelection, the rows of the files panel",
+    "Same tempo, bar and time: SongTiming, BarInfo, TempoFixer, MultiBarRestRuns, SongOverview, MusicXmlPart, JoinSplitBarCommands, AddMidiTracksCommand, MidiImporter, Retime, RollPlayOrder, RollSustainPedals",
+    "Same tuning, key and chord: Tunings, TuningStore, TuningWindowState, SetTuningCommand, ChangeInstrumentCommand, SongFilter, SongLookups, KeyNames, KeyFinder, RollKeyGuess, KeyPick, BarChords, ChordNameTool, RollChordNames, ChordFit, ScaleFinder, Harmonize",
+    "Same drum: DrumKit, KitMap, DrumKitFixer, DrumSounds, RollDrumRows, the Percussion pane, Details, the Piece window of Paste, HitTest on the drum staff. A script worked out DrumKit.SoundAt for alphaTab's standard drum list and for the own drum lists of all 209 drum tracks of the .gp files in the input folder",
+    "Has it already: bend, whammy bar, trill, harmonic, jump, sustain pedal, chord name, tuning, instrument, randomize, soloize, remap",
+    "Which of two equals wins: every MinBy, MaxBy and sort without a second rule (note under the mouse, staff under the mouse, stem of the velocity lane, main tempo, key ties, nearest string, nearest drum)",
+    "A second script made the music text of all 1,162 readable songs of the input folder with and without repeated tempo marks: one pair of songs has the same music, and no further pair is missed only because of a repeated mark"
+  ],
+  "already_known": [
+    "R10-L13-002",
+    "R3-D01-011",
+    "R4-E09-004",
+    "R3-D05-002",
+    "R1-C03-003",
+    "R1-C03-004",
+    "R2-U08-003",
+    "R3-U03-004",
+    "R7-H16-002",
+    "R4-E13-003",
+    "R1-U04-002",
+    "R14-Q16-001",
+    "R1-U06-009",
+    "R7-H18-002"
+  ],
+  "not_checked": [
+    "Nothing was started: both findings were proved by reading the code and working it out with a script, not on the screen",
+    "The comparisons inside alphaTab and MeltySynth were read only where a path of the program led there",
+    "Many of the about 2,300 listed lines were judged from the line itself, without reading the code around it; they were not counted",
+    "Only their comparison lines were looked at, not the whole files: AudioAddon (the tolerances of the sound recognition; whether the numbers are good needs sound runs), Harmonize, HarmonicCommand, ArpeggioCommand, ChordShapes, ChordVoicings, SongTemplates, RollLane, RollPlayOrder, RollCurveCommand, and the files that watch folders (WatchedFiles, FolderWatcher)",
+    "The input folder holds no song in two file types, so 'same music' between file types was worked out in the code only"
+  ],
+  "findings": [
+    {
+      "id": "R15-S09-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On the drum staff a click on the snare line chooses the side stick: the tooltip names it and a number key writes it instead of the snare",
+      "problem": "You write a drum part with the mouse: click on the line of the snare, press a number key. ScoreShaper writes a side stick (a click on the rim), not a snare. Before that the tooltip over the same place says 'Side stick, MIDI 37', while the guide gives 'Snare, MIDI 38' as its example. Side stick, snare, hand clap and tambourine share this place on the staff, and the program always takes the first of them in the order of the Percussion pane. The snare is one of the main drums of nearly every beat, and on an empty place it can never be chosen with a click on the staff; only the Up and Down keys or the Percussion pane reach it. It is so in every new drum track and in all 209 drum tracks of the Guitar Pro 7 and 8 songs in the input folder.",
+      "proof": "src/GuitarProWizard.Core/Editing/DrumKit.cs:89 (SoundAt) takes the piece with the smallest distance to the clicked place with MinBy; of several equal ones MinBy keeps the first. The pieces come from src/GuitarProWizard.Core/Editing/DrumKit.cs:20 (PiecesOf), which puts them in the order of src/GuitarProWizard.Core/Editing/EuclidTool.cs:35 (DrumSounds): Kick 36, Side stick 37, Snare 38, Hand clap 39 and so on. The staff line comes from the track's drum list (DrumKit.StaffLineOf); in alphaTab's PercussionMapper, which every new or old drum track gets through DrumKitFixer, Snare 38, Snare 37 (the side stick), Hand Clap 39 and Tambourine 54 all have staff line 3. Worked out for a click on line 3: distances Kick 4, Side stick 0, Snare 0, Hand clap 0, Tambourine 0, so 37 is the answer. A script did the same with the own drum lists of all .gp files: 209 of 209 drum tracks give the side stick on the snare's line. Way of the click: src/GuitarProWizard.Core/Editing/HitTest.cs:211 (OnEmptyStaff) puts this sound into the Hit, src/GuitarProWizard.Core/Editing/EditorMouse.cs:52 (Press) moves the cursor to it, src/GuitarProWizard.Core/Editing/EditorCursor.cs:73 (Pitch) keeps it because the kit has a side stick, and src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:122 (TypeFret) and :135 (EnterCursorNote) write it with PaneEntry.ToggleDrum. The cursor box is drawn on the same line for both drums, so nothing shows the difference before the hit is there. The tooltip takes the same sound (src/GuitarProWizard.Core/Editing/EditorScreen.cs:774, DrumTipAt). docs/manual/guide.md:493 promises 'Snare, MIDI 38'. The other shared places give the usual drum (closed hi-hat before open hi-hat and Crash 2, Crash before Splash, Ride before Ride bell and Cowbell). The test OverADrumStaff_TheTooltipNamesThePieceAndItsMidiNumber in tests/GuitarProWizard.Tests/Editing/Stage2/DrumStaffEntryTests.cs asks only for the kick and the closed hi-hat; no test clicks on the snare line.",
+      "how_to_see": "New song, instrument Drums. Hold the mouse over an empty bar in the second space from the top of the staff, where the snare is drawn: the tooltip says 'Side stick, MIDI 37'. Click there and press 1: an x head appears and you hear the rim, not the snare.",
+      "root_cause": "Several drums share one place on the drum staff, and which one a click means is decided by the order of the buttons in the Percussion pane, where the side stick stands before the snare.",
+      "fix": "In DrumKit.SoundAt decide between pieces at the same nearest place by one rule instead of by the order of the pane: the snare (38) comes before all others on its place, else the first piece as now. Write it as a small named list of the main drums (kick 36, snare 38, closed hi-hat 42, crash 49, ride 51), so the rule can be read, and leave the order of the pane as it is. The click, the tooltip and the hover note all use SoundAt, so nothing else changes. Tests in DrumKitTests: for a new drum track SoundAt gives 38 on line 3, 42 on line -1, 49 on line -2, 51 on line 0 and 36 on line 7; with the snare deleted in the Kit map line 3 gives the side stick. In DrumStaffEntryTests, in an empty bar, the tooltips hold 'Snare, MIDI 38' and not 'Side stick, MIDI 37', and a click on the snare line followed by a digit writes sound 38.",
+      "open_task": null
+    },
+    {
+      "id": "R15-S09-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When two drums have the same name in the Kit map, Details and the Piece window of Paste always take the first of them",
+      "problem": "In the Kit map you may give two drums the same name, for example 'Tom' for the low tom and for the floor tom. The list in Details and the list Piece at a paste then show 'Tom' twice, and nothing tells the two apart. Whichever you choose, the first one is used: choosing the second 'Tom' for a snare hit makes a low tom, and changing a low tom into the floor tom does nothing at all. No message says why.",
+      "proof": "src/GuitarProWizard.Core/Editing/KitMap.cs:104 (Check) refuses an empty name and two pieces on one MIDI number, but not two pieces with one name. src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:314 (PitchChoices) hands only the names to the list, and src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:358 (SetDrum) finds the drum again with FirstOrDefault(candidate.Name == name). With 45 and 43 both named 'Tom' the order of DrumKit.PiecesOf is 45, then 43, so 'Tom' always means 45. When the hit is 45 already, the chosen text is the text that is shown, src/GuitarProWizard.App/ViewModels/PanelFieldViewModel.cs (OnTextChanged) is not called and nothing happens. src/GuitarProWizard.Core/Editing/PastePieceChooser.cs:27 and :34 (Choose) do the same for a melody pasted into a drum track. The Percussion pane is right, because its buttons carry the MIDI number (src/GuitarProWizard.App/ViewModels/PercussionPaneViewModel.cs:66). The repair of R2-B04-006 will fill the choices of Remap pitches and Fill drum row from the same list and would take over this fault.",
+      "how_to_see": "Drum track, Kit map, Standard kit, name Low tom and Floor tom both 'Tom', OK. Put the cursor on a snare hit, open the Pitch list in Details and choose the second 'Tom': the hit becomes a low tom (45), not a floor tom (43).",
+      "root_cause": "The lists give back only the name of the drum, and a name is taken as if each drum had its own.",
+      "fix": "Add one function to DrumKit that gives the words of the pieces for a list: the name, and for a name that occurs twice the MIDI number behind it ('Tom (45)', 'Tom (43)'). Use it in EditorSidePanel.PitchChoices, PitchName and SetDrum and in PastePieceChooser, and find the piece by its place in that list. Do not forbid equal names in the Kit map: a saved kit or a Guitar Pro file may have them. Use the same function when R2-B04-006 is built. Tests: with two pieces called 'Tom' the choices are different, each one gives its own sound in Details and in the Piece window, and names that occur once stay as they are.",
+      "open_task": null
+    }
+  ]
+}

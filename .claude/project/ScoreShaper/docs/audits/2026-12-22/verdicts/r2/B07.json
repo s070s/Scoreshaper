@@ -1,0 +1,44 @@
+{
+  "id": "B07",
+  "round": "r2",
+  "verdicts": {
+    "R2-B07-001": {
+      "verdict": "changed",
+      "fix": "Two small changes, so the file is judged once and in one place. 1) In AudioCheckFile.SkipReason catch only InvalidDataException for the check-list sentence; IOException and UnauthorizedAccessException go out to the caller. 2) In SongProcessor.LoadSong move the call of SkipReason inside the try that already stands around ReadSong: its catch then gives the right sentence through ReadFailures.Describe ('is being used by another program' or 'cannot open') and marks the song Failed. The song is not read when the check failed, so an audio song with unsure notes can never slip through and no second check is needed. Also add UnauthorizedAccessException to the catch in CountToCheck and in EditorSongs.ReadAudioCheck. Tests: a .gp file held open without sharing gives Failed with the 'being used by another program' sentence and not 'Needs checking'; a damaged check list is still skipped; CountToCheck gives 0 for a file it may not open.",
+      "why": "True: LoadSong asks SkipReason first and outside its try (src/GuitarProWizard.Core/Batch/SongProcessor.cs:285), ZipFile.OpenRead (src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:55) throws IOException for a held file, and line 114 turns it into the check-list sentence, so the song is Skipped and the command line ends with success. No test or comment asks for this for a file that cannot be opened (the comment speaks of a damaged entry only). The fix proposed asks the check twice; letting the error reach the existing catch is simpler and has no gap."
+    },
+    "R2-B07-002": {
+      "verdict": "changed",
+      "fix": "Decide the sentence only after the reading failed, so no file that can be read today is refused: when MediaFoundationReader fails in either Open method with an error that is not 'Media Foundation is missing' or 'unknown kind', try to open the file once with File.OpenRead (closed at once). If that gives IOException or UnauthorizedAccessException, throw InvalidDataException with the sentence ReadFailures already has for a file in use or one that cannot be opened (ending 'then try again', as R1-C01-013 asks); if it opens, keep 'damaged or empty'. The two Open methods must also catch IOException and UnauthorizedAccessException there, not only COMException. In LoadBackingAudioAsync use the same helper for the two exceptions instead of Damaged. Give the Editor its own sentence for an unknown kind: 'Use a WAV, MP3 or FLAC file.' Tests: a good WAV that is held open gives the 'being used by another program' sentence in both readers; an empty file still gives 'damaged or empty'.",
+      "why": "True: every way out of src/GuitarProWizard.App/Sound/BackingAudioFile.cs:118 and src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:202 gives Damaged, and in the add-on src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:82 gives Unexpected or line 82 of AudioFile.cs gives Damaged; no path names a file in use. The fix proposed opens the file with File.OpenRead before reading, which could refuse a file that another program holds for writing but that Windows' reader can read, so the look must come after the failure."
+    },
+    "R2-B07-003": {
+      "verdict": "changed",
+      "fix": "Say what is true: 'Your song files were not changed, and the app is still open.' When a song is open in the Editor add 'Look at the song in the Editor before you save it: your last step may be done or not.' Use one constant in the three places and correct the guide line. In EditHistory, when Apply or Undo throws, set the two saved-state fields as MarkUnsaved does but without raising Changed, then pass the error on: the listeners would draw a half-changed song and could throw a second error that hides the first, and Changed would also make a new backup copy due that replaces the last good one. Tests: a command that throws in Apply leaves IsModified true and raises no Changed; the box text for an open song has the second sentence.",
+      "why": "True: the sentence is fixed text (src/GuitarProWizard.App/Dialogs.cs:492 and :503, src/GuitarProWizard.App/App.xaml.cs:132, docs/manual/guide.md:2408) and EditHistory.Do records the step before it tells the listeners (src/GuitarProWizard.Core/Editing/EditHistory.cs:95 and :97), so R1-C09-002 and R1-C13-001 show it while the song did change. Their fixes do not touch the text, so it is no duplicate. MarkUnsaved raises Changed (src/GuitarProWizard.Core/Editing/EditHistory.cs:62), which is unsafe at that moment, so the fix is narrowed."
+    },
+    "R2-B07-004": {
+      "verdict": "confirmed",
+      "why": "IsFromScoreShaper is asked for this only in src/GuitarProWizard.Core/Batch/SongProcessor.cs:300; the four other callers of Describe (src/GuitarProWizard.Core/Editing/EditorSongs.cs:130 and :186, src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1183, src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiImport.cs:37) end in Classify, which gives Damaged for a good .gp or MIDI file, and none writes a log. OutOfMemoryException has no line in Describe. R1-C15-003 speaks of the support text, not of this. The sentence that Unexpected gives must be corrected at the same time (see R2-VB07-001)."
+    },
+    "R2-B07-005": {
+      "verdict": "confirmed",
+      "why": "SaveFolderMaker.TryCreate (src/GuitarProWizard.Core/Settings/SaveFolderMaker.cs:13) only calls CreateDirectory, which gives no error for a folder that is there, DiskSpace reads only the free bytes, and nothing in BatchProcessor writes to the save folder before the first part; each part then fails at src/GuitarProWizard.Core/Batch/SongProcessor.cs:621 with the 'open in another program' sentence of src/GuitarProWizard.Core/Help/ErrorText.cs:41. R1-C02-008 is about a disk that gets full. Low is right: it needs an unusual folder and nothing is lost but time."
+    }
+  },
+  "extra": [
+    {
+      "id": "R2-VB07-001",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The 'unexpected problem with this song' text says 'Send that file through Help > Support', but Support has no way to send a file and asks not to paste logs",
+      "problem": "When ScoreShaper itself fails on a song during a run, the results name the saved problem log and say 'Send that file through Help > Support.' The Support page has nothing to send a file with: it asks for a public comment on itch.io and says not to paste log files or folder names. The user looks for a button that does not exist, or puts the log in public.",
+      "proof": "src/GuitarProWizard.Core/Loading/ReadFailures.cs:50 (Unexpected) holds the sentence; it reaches the results from src/GuitarProWizard.Core/Batch/SongProcessor.cs:92, src/GuitarProWizard.Core/Batch/SongProcessor.cs:302 and src/GuitarProWizard.Core/Batch/SongProcessor.cs:631. src/GuitarProWizard.App/SupportPage.cs:13 says 'do not paste log files or folder names' and that the newest file of the problem logs folder is asked for when it is needed. R1-C15-003 is the same contradiction for the sentences about log.txt; its list of places does not have this one, and its test looks only for 'log.txt', so its fix would leave this text as it is.",
+      "how_to_see": "By reading, or with a test: call ReadFailures.Unexpected with a log path and compare the sentence with the text of Help > Support.",
+      "root_cause": "The sentence is older than the move of support to public comments (as in R1-C15-003) and stands in another class.",
+      "fix": "Do it together with R1-C15-003: end the sentence with 'If it happens again, write to me through Help > Support and say which song it was.' and keep the path of the log as information ('Details were saved in ...'). Extend the test of R1-C15-003 so that no text in the program or the guide asks to send a log or 'that file' through Help > Support, except the Support page's own explanation."
+    }
+  ]
+}

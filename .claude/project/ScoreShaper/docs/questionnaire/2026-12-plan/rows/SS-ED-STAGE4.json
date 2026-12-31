@@ -1,0 +1,3538 @@
+[
+ {
+  "id": "SS-ED4-PROBE",
+  "title": "Check what alphaTab's .gp writer stores",
+  "objective": "Save a probe song with alphaTab 1.8.4 and report whether the .gp writer keeps track volume and balance, mid-song instrument changes, a text above a bar, volume and pan automation and a highest fret per track; also whether alphaTab 1.8.4 has a MusicXML writer.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0006, E4-0037, E4-0156, E4-0160, E4-0286, E4-0339)",
+  "fr": [
+   "Build one probe song that carries a track volume and balance, an instrument change at a bar, a text above a bar, a volume automation, a pan automation, a highest fret and tempo automations.",
+   "Save it to .gp, read it back and write down for each item whether it survived.",
+   "Check whether alphaTab 1.8.4 contains a MusicXML writer.",
+   "Report the result to the owner in plain words; a feature the writer cannot store is reported, not built."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (WriterProbe), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0006: Does alphaTab's writer keep a track's volume and balance in a .gp save? → Check it with a save test first; build the saved mix only if it does",
+   "Settled E4-0037: Does alphaTab's writer keep mid-song instrument changes in .gp? → Verify with a save test; build only if kept, else report to the owner",
+   "Settled E4-0156: Does alphaTab's writer keep a text above a bar in .gp? → Check with a save test; if it cannot, the text is dropped and the owner told",
+   "Settled E4-0160: Is a volume or pan automation stored in .gp by alphaTab's writer? → Verify with a save test; report to the owner if not",
+   "Settled E4-0286: Where does the MusicXML writer come from? → Check if alphaTab 1.8.4 has one; else write one in Core for notes, rests, ties, bars, key, time and tempo only",
+   "Settled E4-0339: Where is it saved? → With the track in the song if alphaTab keeps it; otherwise in settings by file path",
+   "The rows that depend on this one read its result before building their saved part: If the probe shows alphaTab's .gp writer drops this, build nothing for it, tell the owner and stop that part; report it, do not work around it."
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/WriterProbeTests.cs",
+    "purpose": "new: probe song saved and read back, one test per item"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+    "purpose": "the existing save path used by the probe"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~WriterProbe\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.761,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-ACTIONSEARCH",
+  "title": "Find a tool also lists menu actions",
+  "objective": "Extend Find a tool (Ctrl+Q) so it lists every action that has a menu line, with its key, ordered by starts-with, contains, recent; actions that cannot run are shown greyed with the reason.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0438, E4-0439, E4-0440, E4-0443, E4-0444, E4-0447)",
+  "fr": [
+   "Find a tool lists every action with a menu line and shows its key.",
+   "Matches rank: name starts with, then contains, then recent.",
+   "An action that cannot run now is listed greyed with the reason."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (ToolSearch), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0438: Is a box that runs any action by typing built? → Extend Find a tool (Ctrl+Q) so it also lists menu actions, not only tools",
+   "Settled E4-0439: How are matches ordered? → Name starts with, then contains, then recent",
+   "Settled E4-0440: Which actions are in it? → Every action that has a menu line, with its key shown",
+   "Settled E4-0443: How is the extended search tested? → Core tests for matches and ranking over the real action list",
+   "Settled E4-0444: Are actions that cannot run now shown? → Yes, greyed with the reason",
+   "Settled E4-0447: When does the extended search come? → With the first Stage 4 build as it helps find new lines"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ToolSearch.cs",
+    "purpose": "match and rank menu actions too"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+    "purpose": "source of the action list"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/ToolSearchTests.cs",
+    "purpose": "matches and ranking over the real action list"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolSearch\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.761152542,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-MIXER-CORE",
+  "title": "Track volume and pan in the song",
+  "objective": "Give each track a volume and a pan stored in the song's track, played live, saved to .gp when the probe says it is kept and to .mid as controllers 7 and 10, with Reset and one undo step per drag.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0003, E4-0004, E4-0005, E4-0007, E4-0008, E4-0009, E4-0011, E4-0013, E4-0016, E4-0490)",
+  "fr": [
+   "Volume runs 0 to 100 percent where 100 is the track's own written volume; pan runs Left 100 to Right 100 with Centre at 0.",
+   "Both go into the track, the .mid as controller 7 and 10 at the start of the track's channel, and the .gp if the probe says alphaTab keeps them.",
+   "A change while playing sounds at once; Reset returns the song's own values; one drag is one undo step."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (TrackMixer, ChannelState), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0003: What does 100 percent volume mean for a track? → The track's own written volume in the song (no change)",
+   "Settled E4-0004: How is pan shown and limited? → Left 100 to Right 100 with Centre at 0",
+   "Settled E4-0005: Where is a track's volume and pan stored? → In the song's track (saved in .gp and .mid) and used by playback",
+   "Settled E4-0007: How do volume and pan go into a saved .mid file? → As controller 7 and 10 at the start of the track's channel",
+   "Settled E4-0008: How does a track get back to the song's own volume and pan? → A Reset line in the track's menu (…)",
+   "Settled E4-0009: Is a volume or pan change an undo step? → Yes, one step for a whole drag",
+   "Settled E4-0011: What happens when volume or pan is moved while the song plays? → The sound changes at once",
+   "Settled E4-0013: What does Mute do to the volume slider? → The slider keeps its value; Mute just silences the track",
+   "Settled E4-0016: How is the mixer's sound checked? → Core tests on the controller messages the playback sends, plus a live look",
+   "Settled E4-0490: Does More, Mute hidden tracks keep working with the mixer? → Yes, unchanged: hidden tracks are silent and the mixer values stay",
+   "If the probe shows alphaTab's .gp writer drops this, build nothing for it, tell the owner and stop that part; report it, do not work around it. (volume and balance in .gp: E4-0006)."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TrackMixer.cs",
+    "purpose": "volume and pan values and commands"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Playback/ChannelState.cs",
+    "purpose": "controller messages sent to playback"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+    "purpose": "undoable volume, pan and reset commands"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/TrackMixerTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TrackMixer|FullyQualifiedName~ChannelState\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-PROBE"
+  ],
+  "order": 1226.761305085
+ },
+ {
+  "id": "SS-ED4-MIXER-STRIP",
+  "title": "Mixer controls in the track strip",
+  "objective": "Show a narrow volume and pan control next to M and S in each track's strip, full controls on hover or focus, a Reset line in the track menu, a View menu line Mixer to show or hide them, and Mute keeping the slider value.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0001, E4-0002, E4-0014, E4-0015, E4-0019, E4-0020, E4-0022, E4-0023, E4-0012, E4-0017)",
+  "fr": [
+   "The strip shows a volume slider with its number and a pan control; one row per track, no sections.",
+   "The View menu Mixer line shows or hides them and has its key in All the keys.",
+   "The Demo has the mixer; only saving is off."
+  ],
+  "ac": [
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "Live look at the strip at 1366 pixels width is done at the item's release walk",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0001: Where does the mixer with each track's volume and pan live? → In the track strip under the music: a small volume and pan control next to M and S",
+   "Settled E4-0002: How is a track's volume set? → A slider from 0 to 100 percent with the number shown",
+   "Settled E4-0014: How does the track strip fit volume and pan on a 1366-pixel window? → A narrow slider pair that shows full controls on hover or focus",
+   "Settled E4-0015: Which keys change the active track's volume and pan? → None; the mouse and the arrow keys on a focused slider only",
+   "Settled E4-0019: How is the mixer shown or hidden? → A Mixer line in the View menu that shows or hides the volume and pan controls in the strip, with its key in All the keys",
+   "Settled E4-0020: Does the mixer have hideable sections? → No, one row per track",
+   "Settled E4-0022: Does the Demo have the mixer? → Yes, only saving is off in the Demo",
+   "Settled E4-0023: Does the Start area's Now playing bar use the mixer values? → No, it plays song files as they are",
+   "Settled E4-0012: Are Mute and Solo saved in the song when the mixer arrives? → No, they stay session only as today",
+   "Settled E4-0017: Does each drum piece get its own volume, pan, mute and solo? → No; the drum track has one volume and pan"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "track strip controls"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "wiring to the mixer commands"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+    "purpose": "Mixer line in View and Reset line in the track menu"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-MIXER-CORE"
+  ],
+  "order": 1226.761457627
+ },
+ {
+  "id": "SS-ED4-SOUND-CORE",
+  "title": "Change a track's sound",
+  "objective": "Change an existing track's General MIDI program as one undo step, stored as the track's program number in .gp and .mid, with the 128 sounds in 16 families plus Drums and sentence-case names.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0025, E4-0026, E4-0027, E4-0028, E4-0029, E4-0033, E4-0045, E4-0046, E4-0047)",
+  "fr": [
+   "A command sets only the track's program; tuning and staff type stay.",
+   "The list of an existing track hides the Drums switch both ways.",
+   "Core test: program in the track and in the written .gp and .mid, undo and redo."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (TrackCommand, AddTrackChoices), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0025: How many sounds does the list offer? → All 128 General MIDI sounds grouped in their 16 families, plus Drums",
+   "Settled E4-0026: Is changing a track's sound one undo step? → Yes",
+   "Settled E4-0027: Does changing the sound change the tuning or the staff type? → No, only the sound; a guitar stays a guitar",
+   "Settled E4-0028: May a pitched track be switched to Drums or back? → No; the Sound list of an existing track hides that switch",
+   "Settled E4-0029: How is a track's sound stored in Guitar Pro and MIDI saves? → As the track's program number, in both formats",
+   "Settled E4-0033: Does a new track start with a default tone by instrument kind? → Yes: the Sound chosen in Add track is the start sound; nothing more",
+   "Settled E4-0045: How is changing a sound checked? → Core test: program changes in the track and in the written file, undo and redo",
+   "Settled E4-0046: Which spelling are the sound names shown in? → The General MIDI names in sentence case (Acoustic guitar (steel))",
+   "Settled E4-0047: In which stage-4 task does Sound per track come? → First after the mixer: it is a small change and the mixer shares the strip"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+    "purpose": "ChangeSound command"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/AddTrackChoices.cs",
+    "purpose": "the sound list of Add track"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Music/InstrumentFamilies.cs",
+    "purpose": "families and names"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/TrackCommandTests.cs",
+    "purpose": "program change in the track, in the written file, undo and redo"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TrackCommand|FullyQualifiedName~AddTrackChoices\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-MIXER-STRIP"
+  ],
+  "order": 1226.761610169
+ },
+ {
+  "id": "SS-ED4-SOUND-LIST",
+  "title": "Sound line, list preview and search",
+  "objective": "Add a Sound… line in the track menu that opens the same Sound list as Add track, with a Find box, a click that plays a short chord on the track's middle note, and the sound name in the strip tooltip and Details.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0024, E4-0030, E4-0031, E4-0032, E4-0044, E4-0048)",
+  "fr": [
+   "Sound… in the track menu opens the Add track list; a click on a line plays a short chord on that sound, no hover sound.",
+   "A Find box filters the list as in Find a song.",
+   "One track at a time."
+  ],
+  "ac": [
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0024: Where does a person change the sound of an existing track? → A Sound… line in the track's menu (…) that opens the same Sound list as Add track",
+   "Settled E4-0030: Does the Sound list play a sound when the mouse is over it? → A click on a line plays a short chord on that sound; no hover sound",
+   "Settled E4-0031: What does the preview play? → The track's middle note in a short chord",
+   "Settled E4-0032: Is the sound list searchable? → Yes, a Find box above the list as in Find a song",
+   "Settled E4-0044: Where is a track's sound name shown? → In the track strip's tooltip and in Details",
+   "Settled E4-0048: Can one sound be applied to several selected tracks at once? → No, one track at a time"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/AddTrackWindow.xaml",
+    "purpose": "list with Find box and click preview"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "Sound… menu line"
+   },
+   {
+    "path": "src/GuitarProWizard.App/DetailsWindow.xaml",
+    "purpose": "sound name"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-SOUND-CORE"
+  ],
+  "order": 1226.761762712
+ },
+ {
+  "id": "SS-ED4-SOUND-CHANGE",
+  "title": "Sound change at a bar",
+  "objective": "Add a Sound change… tool that puts an instrument change at the start of a bar, shown by the sound name above the bar, removable with Back to the track's sound.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0034, E4-0035, E4-0036, E4-0038)",
+  "fr": [
+   "The tool sets an instrument change at a bar start and removes it again with undo and redo.",
+   "The .gp keeps it only if the probe says so; otherwise report to the owner."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (TrackTools, TrackCommand), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0034: Can a track change its sound at a bar mid-song (clean to distorted)? → Yes, as an instrument change at a bar, using a Sound change… tool",
+   "Settled E4-0035: At which positions can a sound change be put? → At the start of a bar",
+   "Settled E4-0036: Does a sound change have its own label text on the score? → No, the sound name is shown above the bar",
+   "Settled E4-0038: How is a sound change removed? → The same tool with 'Back to the track's sound'",
+   "If the probe shows alphaTab's .gp writer drops this, build nothing for it, tell the owner and stop that part; report it, do not work around it. (instrument changes: E4-0037)."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TrackTools.cs",
+    "purpose": "Sound change tool"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+    "purpose": "set and remove command"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/TrackToolsTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TrackTools|FullyQualifiedName~TrackCommand\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-PROBE",
+   "SS-ED4-SOUND-CORE"
+  ],
+  "order": 1226.761915254
+ },
+ {
+  "id": "SS-ED4-TEMPO-CORE",
+  "title": "Tempo change at a bar",
+  "objective": "Set, change and remove a tempo (20 to 400, quarter note) at the start of any bar including bar 1, as one command shared by the score and the roll, one undo step, written into .gp and .mid.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0144, E4-0145, E4-0147, E4-0149, E4-0150, E4-0151, E4-0165, E4-0166, E4-0167, E4-0168, E4-0495)",
+  "fr": [
+   "A tempo number from 20 to 400 can be set at any bar; Same as the bar before removes it.",
+   "The speed list scales every tempo; repeated bars play the tempo as written each pass.",
+   "The roll's tempo edit and the score use the same command."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (BarCommand, BarRules), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0144: Which tempo changes can be put in the score Editor? → At the start of any bar, with a number of beats per minute; a Tempo… line in the Bar menu and the right-click menu",
+   "Settled E4-0145: Which beat unit does the tempo use? → Quarter note only",
+   "Settled E4-0147: How is a tempo change removed? → Set it to Same as the bar before, like the key and time lines",
+   "Settled E4-0149: What tempo range is allowed? → 20 to 400 per minute",
+   "Settled E4-0150: How does the speed list combine with tempo changes? → It scales all of them",
+   "Settled E4-0151: Is a tempo change an undo step? → Yes, one per change",
+   "Settled E4-0165: How does a tempo change go into a .mid save? → As tempo events (already done by the writer)",
+   "Settled E4-0166: How are tempo changes tested? → Core tests for set, remove, ramp, undo and the written .gp and .mid",
+   "Settled E4-0167: Do tempo edits in the roll and the score use one command? → Yes, the same command",
+   "Settled E4-0168: How does a tempo at a repeated bar play? → As written each pass",
+   "Settled E4-0495: How is the song's first tempo edited? → With the same Tempo… line at bar 1"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+    "purpose": "tempo command"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+    "purpose": "tempo limits"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs",
+    "purpose": "set, remove, undo, written .gp and .mid"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarCommand|FullyQualifiedName~BarRules\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.762067797,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-TEMPO-MENU",
+  "title": "Tempo… line and tempo mark",
+  "objective": "Add a Tempo… line to the Bar menu and the right-click menu, no key, drawn as alphaTab's tempo mark above the bar.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0148, E4-0172)",
+  "fr": [
+   "Tempo… opens a small window with the number and Same as the bar before."
+  ],
+  "ac": [
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0148: How is a tempo change drawn on the sheet? → alphaTab's tempo mark above the bar",
+   "Settled E4-0172: Does Tempo… get a key? → No, menu and right-click only"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "menu lines"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+    "purpose": "Bar menu entry"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-TEMPO-CORE"
+  ],
+  "order": 1226.762220339
+ },
+ {
+  "id": "SS-ED4-TEMPO-RAMP",
+  "title": "Tempo ramp tool",
+  "objective": "Add a Tempo ramp tool from one tempo to another over 2 to 64 bars, one tempo per bar, with the text rit. or accel. above its first bar when the writer keeps text.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0152, E4-0153, E4-0155, E4-0173, E4-0174, E4-0175, E4-0497)",
+  "fr": [
+   "Start and end tempo each 20 to 400; direction is Slow down (ritardando) or Speed up (accelerando); the last bar gets the end tempo and no a tempo text.",
+   "The roll's tempo line shows the ramp from the same bar tempos.",
+   "If the probe says text above a bar is not stored, drop the text and tell the owner."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (BarCommand, BarTools), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0152: Are gradual tempo changes (ritardando, accelerando) built? → Yes, as a Tempo ramp… tool: from this bar to a later bar, going from one tempo to another in steps per bar",
+   "Settled E4-0153: How smooth is the ramp? → One tempo per bar",
+   "Settled E4-0155: Is a rit. or accel. line drawn on the score? → Text rit. or accel. above the ramp's first bar, written with the Tempo ramp tool",
+   "Settled E4-0173: What limits does the ramp have? → Start and end tempo each 20 to 400, 2 to 64 bars",
+   "Settled E4-0174: What are the ramp's two directions called? → Slow down (ritardando) and Speed up (accelerando) as the one tool's title Tempo ramp",
+   "Settled E4-0175: Is an a tempo text added after a ramp? → The tool's last bar gets the end tempo and the text a tempo is not written",
+   "Settled E4-0497: Does the roll's tempo line show a written ramp without extra work? → Yes, it reads the same bar tempos",
+   "If the probe shows alphaTab's .gp writer drops this, build nothing for it, tell the owner and stop that part; report it, do not work around it. (text above a bar: E4-0156)."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BarTools.cs",
+    "purpose": "Tempo ramp tool"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+    "purpose": "writes the per-bar tempos"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs",
+    "purpose": "ramp tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarCommand|FullyQualifiedName~BarTools\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-PROBE",
+   "SS-ED4-TEMPO-CORE"
+  ],
+  "order": 1226.762372881
+ },
+ {
+  "id": "SS-ED4-TEMPO-LIST",
+  "title": "Tempo changes list window",
+  "objective": "Add a Tempo changes… window listing bar and tempo with edit and remove, showing at most 400 rows with a scroll bar.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0157, E4-0169)",
+  "fr": [
+   "The window lists every tempo change with bar and tempo and edits or removes it with the tempo command."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (BarCommand), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0157: Is there one place to see and edit all tempo changes? → Yes, a Tempo changes… list window with bar and tempo, edit and remove",
+   "Settled E4-0169: How many tempo changes are allowed? → No limit but 400 shown with a scroll bar"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/TextWindow.xaml",
+    "purpose": "window pattern to reuse"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+    "purpose": "edit and remove"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarCommand\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-TEMPO-CORE"
+  ],
+  "order": 1226.762525424
+ },
+ {
+  "id": "SS-ED4-AUTO-VOLPAN",
+  "title": "Volume and pan at a bar",
+  "objective": "Add Volume at this bar… and Pan at this bar… lines in the Track menu that write a track automation, tagged above the bar (Vol 80, Pan L20), removable with Back to the track's value, copied with the bar.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0159, E4-0161, E4-0162, E4-0164, E4-0176, E4-0496)",
+  "fr": [
+   "Volume shows as percent 0 to 100; the automation is stored in .gp only if the probe says so.",
+   "Copy, cut and paste carry volume, pan and tempo marks with the bar; automations cannot be pasted alone."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (TrackMixer, Clipboard), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0159: Can volume or pan change at a bar mid-song? → Yes, a Volume at this bar… and Pan at this bar… line in the Track menu, writing a track automation",
+   "Settled E4-0161: How is an automation shown on the score? → A small tag above the bar with Vol 80 or Pan L20",
+   "Settled E4-0162: How is it removed? → Same line with Back to the track's value",
+   "Settled E4-0164: Is paste of automations without notes built? → No; copying a bar copies its automations with it",
+   "Settled E4-0176: How are volume values shown? → Percent, 0 to 100",
+   "Settled E4-0496: Are volume, pan and tempo marks copied with a bar? → Yes, they travel with the bar in copy, cut and paste",
+   "If the probe shows alphaTab's .gp writer drops this, build nothing for it, tell the owner and stop that part; report it, do not work around it. (volume and pan automation: E4-0160)."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TrackMixer.cs",
+    "purpose": "automation commands"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+    "purpose": "automations travel with a bar"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ScoreOverlay.cs",
+    "purpose": "tag above the bar"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/TrackMixerTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TrackMixer|FullyQualifiedName~Clipboard\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-PROBE",
+   "SS-ED4-MIXER-CORE",
+   "SS-ED4-TEMPO-CORE"
+  ],
+  "order": 1226.762677966
+ },
+ {
+  "id": "SS-ED4-METRO-CLICK",
+  "title": "Metronome click sound",
+  "objective": "Offer two click sounds, Click and Wood block, in a More menu Metronome sound list, on the drum channel, beats only.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0076, E4-0077, E4-0078, E4-0079, E4-0084, E4-0085, E4-0086, E4-0092, E4-0093, E4-0094, E4-0095)",
+  "fr": [
+   "Both sounds give the expected SoundEvents (key, velocity, time).",
+   "Volume steps stay Off and 25 to 100 percent."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (SoundTimeline, ClickTrack), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0076: What of the metronome is still missing? → A sound choice, a count-in length and showing it in audio export; on, off and volume exist",
+   "Settled E4-0077: How many click sounds are offered? → Two: Click (the current one) and Wood block",
+   "Settled E4-0078: Where is the click sound chosen? → More menu, a Metronome sound list next to Metronome volume",
+   "Settled E4-0079: How are the two sounds named? → Click and Wood block",
+   "Settled E4-0084: Can the metronome click on eighths or sixteenths? → No, only beats",
+   "Settled E4-0085: In 6/8 and similar, which pulse does the click follow? → Every eighth, as today",
+   "Settled E4-0086: At 50 percent speed, does the click slow too? → Yes, as today",
+   "Settled E4-0092: Does the click stay on the drum channel? → Yes",
+   "Settled E4-0093: Does muting the drum track silence the click? → No, as today (chunk number of clicks)",
+   "Settled E4-0094: How are click sound and count-in length tested? → Core tests on the SoundEvents (keys, velocities, times) for both sounds and both lengths",
+   "Settled E4-0095: Are the volume steps changed? → No, Off and 25 to 100%"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Playback/ClickTrack.cs",
+    "purpose": "click keys and velocities"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "More menu list"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Playback/SoundTimelineTests.cs",
+    "purpose": "SoundEvents for both sounds"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SoundTimeline|FullyQualifiedName~ClickTrack\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.762830508,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-METRO-COUNTIN",
+  "title": "Count-in of one or two bars",
+  "objective": "Add a More menu Count-in length with 1 bar and 2 bars, and a one-bar count-in of a pickup's own signature.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0080, E4-0081, E4-0082)",
+  "fr": [
+   "Count-in of 1 and 2 bars gives the right click times, including a pickup start."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (SoundTimeline, ClickTrack), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0080: How long can the count-in be? → One bar, as today, or two bars",
+   "Settled E4-0081: Where is the two-bar choice set? → More menu: Count-in length with 1 bar and 2 bars",
+   "Settled E4-0082: If the song starts with a pickup bar, how long is the count-in? → One full bar of the pickup's own signature"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Playback/ClickTrack.cs",
+    "purpose": "count-in length"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Playback/SoundTimelineTests.cs",
+    "purpose": "SoundEvents for both lengths"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SoundTimeline|FullyQualifiedName~ClickTrack\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-METRO-CLICK"
+  ],
+  "order": 1226.762983051
+ },
+ {
+  "id": "SS-ED4-METRO-DOT",
+  "title": "Visual metronome dot",
+  "objective": "Show one small dot in the play row that lights on each beat and brighter on beat 1 while Metronome or Count-in is on, also when the click volume is Off, without fading under reduce animation.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0087, E4-0088, E4-0089, E4-0090)",
+  "fr": [
+   "The dot follows the click beats; no own switch."
+  ],
+  "ac": [
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0087: Is a flashing visual metronome built? → Yes, one small dot in the play row that lights on each beat and is brighter on beat 1",
+   "Settled E4-0088: How is the visual dot switched? → It shows while the Metronome or Count-in is on; no own switch",
+   "Settled E4-0089: Can the dot flash while the click is silent (volume Off)? → Yes, volume Off silences only the click, the dot keeps going when the Metronome is on",
+   "Settled E4-0090: Does the dot respect Windows' reduce animation setting? → Yes: it changes colour without fading"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "dot"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Motion.cs",
+    "purpose": "reduce animation check"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-METRO-CLICK"
+  ],
+  "order": 1226.763135593
+ },
+ {
+  "id": "SS-ED4-LOOP-CORE",
+  "title": "Set a loop of bars",
+  "objective": "Add a Loop these bars line in the Play menu and the right-click menu, one session-only loop shared by score and roll, played by F4, repeats played as written.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0096, E4-0097, E4-0098, E4-0099, E4-0101, E4-0102, E4-0103, E4-0104, E4-0122)",
+  "fr": [
+   "Core test of the loop's start and end times with repeats, speed and count-in.",
+   "A song change while looping stops the sound."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (EditorPlayback, EditorTransport), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0096: What of the loop is missing in the score Editor? → Hand-set loop markers on the bar ruler of the score; loop of the selection and of the whole song exist",
+   "Settled E4-0097: How are the loop markers set in the score? → Select bars, then a Loop these bars line in the Play menu and the right-click menu; the loop shows as a band above the music",
+   "Settled E4-0098: How many loops may be set at once? → One",
+   "Settled E4-0099: Is the loop saved with the song? → No, session only",
+   "Settled E4-0101: What does F4 do when a loop is set? → Plays the set loop; without one it loops the selection or the whole song as today",
+   "Settled E4-0102: Are the score loop and the roll loop the same thing? → Yes, one loop shared between both views",
+   "Settled E4-0103: What if the song changes while the loop plays? → The sound stops as with any change",
+   "Settled E4-0104: How does a loop behave over a repeated bar? → It plays the repeat as written inside the loop",
+   "Settled E4-0122: How is the score loop checked? → Core test for the loop's start and end times with repeats, speed and count-in; a live look at the band"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+    "purpose": "loop state"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+    "purpose": "F4"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/EditorPlaybackTests.cs",
+    "purpose": "loop start and end times"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorPlayback|FullyQualifiedName~EditorTransport\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.763288136,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-LOOP-BAND",
+  "title": "Loop band above the music",
+  "objective": "Draw one thin accent-blue band on the bar numbers with the loop's start and end bars, cleared by a Clear the loop line and by Esc while the band is focused.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0100, E4-0501)",
+  "fr": [
+   "The band shows the loop; Clear the loop and Esc remove it."
+  ],
+  "ac": [
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "Live look at the band at the release walk",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0100: How is the loop cleared? → Clear the loop line in the same menu, and Esc while the band is focused",
+   "Settled E4-0501: How does the loop band look above the music? → One thin coloured band on the bar numbers with the start and end bars, in the accent blue"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ScoreOverlay.cs",
+    "purpose": "band"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+    "purpose": "clear"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-LOOP-CORE"
+  ],
+  "order": 1226.763440678
+ },
+ {
+  "id": "SS-ED4-TRAINER",
+  "title": "Speed trainer",
+  "objective": "Add a Speed trainer… line in the Play menu: a loop that speeds up 5 percent each pass from the shown speed to a top speed (default 100), count-in only on the first pass.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0106, E4-0107, E4-0108, E4-0109, E4-0110, E4-0121, E4-0491)",
+  "fr": [
+   "Core test of the speeds per pass with the top speed reached; at the top speed the loop goes on."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (PracticePlayback), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0106: Is a speed trainer built (loop that gets faster each pass)? → Yes, as a small part of Loop: Speed up each pass by 5 percent to a top speed",
+   "Settled E4-0107: Which settings does the trainer have? → Step (5% fixed) and top speed (100% default), set in one small window",
+   "Settled E4-0108: At which speed does the trainer start? → The speed shown in the speed list",
+   "Settled E4-0109: Where is the trainer switched on? → A Speed trainer… line in the Play menu that opens the small window",
+   "Settled E4-0110: What happens at the top speed? → The loop goes on at that speed",
+   "Settled E4-0121: How is the speed trainer tested? → Core test of the pass sequence of speeds with the top speed reached",
+   "Settled E4-0491: Does each pass of the speed trainer have a count-in? → Only the first pass; the loop then runs on"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Playback/PracticePlayback.cs",
+    "purpose": "pass sequence"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.xaml",
+    "purpose": "small window"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Playback/PracticePlaybackTests.cs",
+    "purpose": "pass sequence"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PracticePlayback\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-LOOP-CORE"
+  ],
+  "order": 1226.76359322
+ },
+ {
+  "id": "SS-ED4-REPEATS",
+  "title": "Play repeats switch",
+  "objective": "Add a Play repeats switch under More, on by default and remembered, that plays the song straight through when off.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0118, E4-0119)",
+  "fr": [
+   "With the switch off the repeats and jumps are not played; the setting is saved."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (SoundTimeline), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0118: Is playing the song straight through (repeats and jumps off) built? → Yes, a Play repeats switch under More that is on by default",
+   "Settled E4-0119: Is the switch remembered? → Yes, like the other More switches"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Playback/SoundTimeline.cs",
+    "purpose": "straight-through timeline"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Playback/SoundTimelineTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SoundTimeline\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-LOOP-CORE"
+  ],
+  "order": 1226.763745763
+ },
+ {
+  "id": "SS-ED4-COUNTERS",
+  "title": "Position counter and tempo text",
+  "objective": "Show one small text right of the play row reading Bar 12 beat 3  1:42 (real time at the chosen speed) and the current tempo next to it in the score.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0111, E4-0112, E4-0113, E4-0115, E4-0502)",
+  "fr": [
+   "The counter text and the clock follow the speed list."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (EditorTransport), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0111: Which counters are shown? → Bar and beat as in the Now playing bar, and elapsed time minutes:seconds",
+   "Settled E4-0112: Where is the counter? → Right of the play row, one small text",
+   "Settled E4-0113: Does the clock follow the speed list? → It shows real time at the chosen speed",
+   "Settled E4-0115: Is the current tempo shown during play? → Yes, in the existing tempo button of the roll and as text next to the counter in the score",
+   "Settled E4-0502: How does the counter read? → Bar 12 beat 3  1:42"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/InfoBar.cs",
+    "purpose": "counter text"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+    "purpose": "position and time"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/EditorTransportTests.cs",
+    "purpose": "text form and time"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorTransport\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-REPEATS"
+  ],
+  "order": 1226.763898305
+ },
+ {
+  "id": "SS-ED4-CHECK-BARLEN",
+  "title": "Check bar lengths",
+  "objective": "Add Check bar lengths to the Check menu: a Song check list of bars that do not fill their time signature (pickup and last bar before a repeat end allowed), a + or - mark above the bar number, Fix all (add rests, remove trailing rests, never remove notes) as one undo step.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0366, E4-0367, E4-0368, E4-0369, E4-0370, E4-0371, E4-0379, E4-0380, E4-0381, E4-0382, E4-0387, E4-0388, E4-0389)",
+  "fr": [
+   "Each problem lists track, bar and voice and a click goes to the bar; the list shows at most 500 lines then Showing the first 500.",
+   "A 300-bar, 6-track song is checked in under 2 seconds."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (BarRules), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0366: Is a check for bars that do not fill their time signature built? → Yes, as a line Check bar lengths in the Check menu that lists track, bar and voice",
+   "Settled E4-0367: How does the result show? → A list window with each problem; a click goes to the bar",
+   "Settled E4-0368: Is a first short bar an error? → No, a short first bar is a pickup; a short last bar before a repeat end is also allowed",
+   "Settled E4-0369: Are bars of the wrong length marked in the score? → Yes, a small + or - above the bar's number while the Check is on",
+   "Settled E4-0370: Which fixes are offered? → Add rests to a short bar and remove trailing rests of a long bar; never remove notes",
+   "Settled E4-0371: What if a long bar has notes at the end? → Leave it, the list says why it was not fixed",
+   "Settled E4-0379: Does a text tab import run the check at once? → Yes, and a notice says how many problems were found",
+   "Settled E4-0380: Does saving run the checks? → No",
+   "Settled E4-0381: Where is the Check lines placement? → Check menu: Check song…, it now also shows without audio",
+   "Settled E4-0382: Is Fix all one undo step? → Yes",
+   "Settled E4-0387: How is the result named? → Song check",
+   "Settled E4-0388: What is the time limit? → Under 2 seconds for a 300-bar, 6-track song",
+   "Settled E4-0389: Does the list cap its lines? → Yes, 500 then Showing the first 500"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Validation/PlanChecker.cs",
+    "purpose": "checks home"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+    "purpose": "bar length rule"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/BarRulesTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarRules\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.764050847,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-CHECK-MORE",
+  "title": "More song checks",
+  "objective": "Add to the Song check: invalid tuplets, impossible hammer-ons, frets above the track's highest fret, overlapping notes of the same pitch and the out-of-range notes, all in one list that names each kind.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0372, E4-0373, E4-0374, E4-0375, E4-0376, E4-0377, E4-0378, E4-0385)",
+  "fr": [
+   "Songs with one fault each give one line of that kind; a clean song gives none."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (RangeWarning, BarRules), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0372: Is the out-of-range check separate from the red notes? → No, same rule; the list adds them",
+   "Settled E4-0373: Is a check for invalid tuplets built? → Yes",
+   "Settled E4-0374: What is an impossible hammer-on? → One whose next note is on another string or at a lower fret, or whose two notes are the same fret",
+   "Settled E4-0375: Is a check for unreachable bars (after a jump) built? → No; no jumps exist until stage 2's D.S. and D.C. are in",
+   "Settled E4-0376: Can each check be switched off? → No, all run together and each line in the list names its kind",
+   "Settled E4-0377: Is a fret above the track's highest fret listed? → Yes",
+   "Settled E4-0378: Are overlapping notes of the same pitch listed? → Yes",
+   "Settled E4-0385: How are the checks tested? → Core tests with songs that have one fault each, plus a clean song giving none"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Validation/PlanChecker.cs",
+    "purpose": "checks"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/RangeWarningTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RangeWarning|FullyQualifiedName~BarRules\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-CHECK-BARLEN"
+  ],
+  "order": 1226.76420339
+ },
+ {
+  "id": "SS-ED4-TRACK-COLOUR",
+  "title": "Track colour",
+  "objective": "Add a Colour line to the track menu with the eight roll colours, kept in the settings by song path and used in the strip name box, overview row and roll note colour.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0333, E4-0334, E4-0344)",
+  "fr": [
+   "The colour is saved in the settings keyed by song file path, not in the song."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (PersonalSettings), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0333: Can a track's colour be chosen? → Yes, from the eight colours the roll already uses, one line Colour in the track menu",
+   "Settled E4-0334: Is the colour saved in the song? → No, in the settings by song file path (not storable in .gp)",
+   "Settled E4-0344: Where is the colour used? → Strip name box, overview strip row and roll note colour"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/PersonalSettings.cs",
+    "purpose": "colour by file path"
+   },
+   {
+    "path": "src/GuitarProWizard.App/PianoRollColours.cs",
+    "purpose": "the eight colours"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorOverview.cs",
+    "purpose": "overview row colour"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PersonalSettings\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.764355932,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-TUNING-HEAR",
+  "title": "Hear the strings of a tuning",
+  "objective": "Add a Hear button per string in the Tuning window playing the string with the track's own sound.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0336, E4-0337)",
+  "fr": [
+   "The notes sent for each string match the tuning."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (TuningWindowState), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0336: Can the strings of a tuning be heard? → Yes, a Hear button per string in the Tuning window",
+   "Settled E4-0337: Which sound is used for hearing strings? → The track's own sound"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/TuningWindow.xaml",
+    "purpose": "Hear buttons"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TuningWindowState.cs",
+    "purpose": "notes sent"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/TuningWindowStateTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TuningWindowState\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.764508475,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-FRET-LIMIT",
+  "title": "Highest fret per track",
+  "objective": "Add a highest fret number box (default 24) in the Tuning window used by entry and checks; an entry above it is refused with a status line, a new limit below existing notes is refused naming the first bar.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0338, E4-0341, E4-0342, E4-0343, E4-0340)",
+  "fr": [
+   "Core tests of the limit refusals and of the notes sent for each string."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (TuningCommand, TuningWindowState), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0338: Can a highest fret be set for a track? → Yes, a number box in the Tuning window (default 24), used by entry and checks",
+   "Settled E4-0341: What happens to an entered fret above the limit? → The entry is refused with a status line",
+   "Settled E4-0342: What if the new limit is below existing notes? → Refuse the change and name the first bar that has one",
+   "Settled E4-0343: How are these tested? → Core tests of the limit refusal and of the notes sent for each string",
+   "Settled E4-0340: Is a bass string marked open only? → No",
+   "Where the limit is saved follows the probe result (E4-0339): with the track if alphaTab keeps it, otherwise in the settings by file path."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/TuningWindow.xaml",
+    "purpose": "number box"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TuningCommands.cs",
+    "purpose": "limit command"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/TuningCommandTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TuningCommand|FullyQualifiedName~TuningWindowState\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-PROBE"
+  ],
+  "order": 1226.764661017
+ },
+ {
+  "id": "SS-ED4-MOVE-TRACK",
+  "title": "Move to track and copy to tracks",
+  "objective": "Add a Move to track… line in the Edit menu and right-click menu that cuts and pastes in one undo step, with Copy instead of move and tick boxes for several tracks.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0349, E4-0351, E4-0352, E4-0353)",
+  "fr": [
+   "Notes keep their pitch (checked note by note); a note that cannot be played refuses the whole copy; drum to pitched is refused with a notice."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (Clipboard, TabPlanner), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0349: Can a passage be moved to another track? → Yes, Cut and Paste already; add a Move to track… line in the right-click menu that does both as one undo step",
+   "Settled E4-0351: Is Copy onto several tracks at once built? → Yes, in the Move to track… window: Copy instead of move, with tick boxes for tracks",
+   "Settled E4-0352: What happens when the target track has another tuning? → The notes keep their pitch and get the TabPlanner's string and fret; any note that cannot be played refuses the whole copy",
+   "Settled E4-0353: Can notes be copied between a drum track and a pitched one? → No, refused with a notice"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+    "purpose": "move and copy commands"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/TabPlanner.cs",
+    "purpose": "string and fret choice"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/ClipboardTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Clipboard|FullyQualifiedName~TabPlanner\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.764813559,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-JOIN-SPLIT",
+  "title": "Join bars and Split bar",
+  "objective": "Add Join bars and Split bar before the cursor as two tools in Bars and repeats, each one undo step, menu and Find a tool only.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0355, E4-0356, E4-0357, E4-0358, E4-0361, E4-0363, E4-0364)",
+  "fr": [
+   "Join is refused for different repeats, time or key at inner bars, or a result over 16 beats; split keeps the second bar's signature on every track."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (BarCommand, BarTools), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0355: Are Join bars and Split bar built? → Yes, as two tools in Bars and repeats: Join bars (selected, same time signature) and Split bar before the cursor",
+   "Settled E4-0356: What if bars cannot be joined? → Refuse: different repeats, time or key at the inner bars, or the result is over 16 beats",
+   "Settled E4-0357: Where can a bar be split? → Before any beat of the cursor's bar, on every track; the second bar keeps the signature",
+   "Settled E4-0358: Are both tools one undo step? → Yes",
+   "Settled E4-0361: How are the new edit tools checked? → Core tests with exact note lists before and after, undo and redo, and a refusal case each",
+   "Settled E4-0363: Do these tools get keys? → No, menu and Find a tool only",
+   "Settled E4-0364: Where do they show in menus? → Tools menu groups and Edit menu for Move to track…"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BarTools.cs",
+    "purpose": "tools"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+    "purpose": "commands"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs",
+    "purpose": "exact note lists before and after"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarCommand|FullyQualifiedName~BarTools\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.764966102,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-REFRET",
+  "title": "Refret selected notes",
+  "objective": "Add a tool that keeps pitch and changes string and fret within a string range or fret area using TabPlanner; notes that cannot move stay and the tool says how many.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0436, E4-0437, E4-0445, E4-0446)",
+  "fr": [
+   "Sounding pitches before and after are equal note by note."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (TrackOperation, TrackTools), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0436: Is Refret selected notes (keep the pitch, change string and fret) built? → Yes, a tool: choose a string range or a fret area, notes move only where every note fits",
+   "Settled E4-0437: How is the new fingering picked? → TabPlanner's choice within the given area; a note that cannot move stays and the tool says how many",
+   "Settled E4-0445: How is Refret tested? → Core tests of pitch equality note by note and of refusal",
+   "Settled E4-0446: When does Refret come? → In the edit tools task"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Tracks/NoteRefretter.cs",
+    "purpose": "existing refret logic"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TrackTools.cs",
+    "purpose": "tool"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Tracks/TrackOperationTests.cs",
+    "purpose": "pitch equality note by note"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TrackOperation|FullyQualifiedName~TrackTools\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.765118644,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-TECH-BULK",
+  "title": "Apply a technique over a range",
+  "objective": "Add one tool that applies let ring or palm mute over chosen strings and bars, on or off only.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0383, E4-0384)",
+  "fr": [
+   "The tool sets or clears the technique in range with undo."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (NoteCommand), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0383: Is the bulk let ring or palm mute tool built? → Yes, as one tool Apply a technique over a range: let ring or palm mute, chosen strings, bars",
+   "Settled E4-0384: Does it set palm mute strength? → No, on or off"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs",
+    "purpose": "effect command"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TrackTools.cs",
+    "purpose": "tool"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/NoteCommandTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NoteCommand\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.765271186,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-CLEAR-PLAYBACK",
+  "title": "Clear exact playback",
+  "objective": "Add the Clear exact playback tool in the Tools Timing group that restores timing and velocity to grid values in one undo step.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0136, E4-0137, E4-0140, E4-0141, E4-0142)",
+  "fr": [
+   "Timing and velocity return to grid values; one undo step."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (NotePerformance), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0136: Is there a reset for changed note playback values? → Yes, a Clear exact playback values tool",
+   "Settled E4-0137: Are exact playback values kept in .gp saves? → No, rounded as the guide says; kept in .mid",
+   "Settled E4-0140: How is Clear exact playback values tested? → Core test: timing and velocity restored to grid values, one undo step",
+   "Settled E4-0141: What is the tool called? → Clear exact playback",
+   "Settled E4-0142: In which Tools group does it sit? → Timing"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/NotePerformance.cs",
+    "purpose": "performance values"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/HumanizeTool.cs",
+    "purpose": "tool pattern"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/NotePerformanceTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NotePerformance\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.765423729,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-ASCII-EXPORT",
+  "title": "Export as text tab",
+  "objective": "Add File, Export as text tab… writing the active string track as 80-character rows of six or more lines with bar numbers, bar lines, technique marks and chord names, to a .txt (UTF-8 no BOM, CRLF) or to the clipboard.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0264, E4-0265, E4-0266, E4-0267, E4-0268, E4-0269, E4-0270, E4-0271, E4-0272, E4-0273, E4-0274, E4-0499)",
+  "fr": [
+   "Exact expected text for a small song and for every mark h p b r / \\ ~ x and ( ).",
+   "The line is greyed for tracks without strings."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (ScoreWriters), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0264: Is exporting the active track as an ASCII tab built? → Yes: File, Export as text tab…",
+   "Settled E4-0265: How wide are the lines? → 80 characters, then the next row",
+   "Settled E4-0266: How are the bars drawn? → Six or more lines of dashes with fret numbers and bar lines with |",
+   "Settled E4-0267: Which technique marks are written? → h, p, b, r, /, \\, ~, x and ( ) for ghost notes",
+   "Settled E4-0268: Is the rhythm shown? → No; spacing shows time only roughly, with the bar number above",
+   "Settled E4-0269: Are bar numbers written? → Yes, above each row",
+   "Settled E4-0270: Are chord names and lyrics written above and below? → Chord names yes (above), lyrics no",
+   "Settled E4-0271: What about piano and drum tracks? → Only tracks with strings export; the line is greyed for others",
+   "Settled E4-0272: Where does the text go? → A .txt file in the save folder, and a Copy line that puts it on the clipboard",
+   "Settled E4-0273: What encoding does the text file use? → UTF-8 without BOM, CRLF line ends",
+   "Settled E4-0274: How is the text tab tested? → Core tests with exact expected text of a small song and for every technique mark",
+   "Settled E4-0499: Which extension does the text tab use? → .txt"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+    "purpose": "text writer"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Export/ScoreWritersTests.cs",
+    "purpose": "exact expected text and every technique mark"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreWriters\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.765576271,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-MUSICXML-EXPORT",
+  "title": "Export as MusicXML",
+  "objective": "Add File, Export as MusicXML… writing .musicxml (4.0) and .mxl, with notes, rests, ties, tuplets, bars, repeats, key, time, tempo, names, tuning, drums as unpitched notes and the listed technical marks.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0287, E4-0288, E4-0289, E4-0290, E4-0291, E4-0292, E4-0293, E4-0295, E4-0296, E4-0298, E4-0498)",
+  "fr": [
+   "The round trip compares notes bar by bar; known losses are listed and any other loss fails the test.",
+   "Techniques not listed are dropped with a notice."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (ScoreWriters), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0287: What does the export keep? → Notes, rests, ties, tuplets, bars, repeats, key, time, tempo, track names and tuning",
+   "Settled E4-0288: Do bends, slides, hammer-ons, palm mute and so on go in? → Hammer-on, pull-off, slide, bend and harmonic as technical marks; others dropped with a notice",
+   "Settled E4-0289: Is .mxl (compressed) offered? → Yes, as a second choice in the save list",
+   "Settled E4-0290: Which MusicXML version is written? → 4.0",
+   "Settled E4-0291: Where is it saved from? → File, Export as MusicXML…",
+   "Settled E4-0292: How are drum tracks written? → As a percussion part with unpitched notes and the GM key as the instrument id",
+   "Settled E4-0293: How is the output checked without other programs? → Core test reads it back with the app's own MusicXML reader and compares notes bar by bar; and validates against the XSD if it can be had free",
+   "Settled E4-0295: What if the reader loses a technique on the round trip? → The test lists known losses; any other loss fails it",
+   "Settled E4-0296: Are manual line and page breaks written? → No",
+   "Settled E4-0298: When does MusicXML export ship? → With ASCII tab export, in the exports task of stage 4",
+   "Settled E4-0498: Which extension does the plain export use? → .musicxml (the app already lists it) and .mxl for compressed",
+   "The MusicXML writer source follows the probe result (E4-0286): use alphaTab's if it has one, else write one in Core."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+    "purpose": "writer, from alphaTab if it has one, else own"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Export/ScoreWritersTests.cs",
+    "purpose": "round trip with the app's own reader"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreWriters\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-PROBE"
+  ],
+  "order": 1226.765728814
+ },
+ {
+  "id": "SS-ED4-CONVERT-ONLY",
+  "title": "Convert only batch preset",
+  "objective": "Add a Convert only preset in the Process step with every Change option off, add MusicXML and a text tab (one file per song, every string track) to the output formats.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0297, E4-0299, E4-0300, E4-0301, E4-0302, E4-0303, E4-0304, E4-0310, E4-0311, E4-0312, E4-0314, E4-0315, E4-0316)",
+  "fr": [
+   "Notes of every output match the input; collisions use the existing numbering rule."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (BatchProcessor, BuiltInPresets), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0297: Can batch runs write MusicXML? → Yes, as one more output format in the run's format list",
+   "Settled E4-0299: What is missing from batch runs for converting? → A Convert only choice that saves each song in other formats without splitting or changing it; runs and Output formats exist",
+   "Settled E4-0300: Where is the plain conversion? → The existing Process step with all Change options off (a preset named Convert only)",
+   "Settled E4-0301: How is the preset named? → Convert only",
+   "Settled E4-0302: Does a run give a report? → Yes, the existing results list and report file",
+   "Settled E4-0303: Does the run include subfolders? → Yes, as today",
+   "Settled E4-0304: Is a terminal run with a job file built? → The CLI project exists; add no job file: its options stay as they are",
+   "Settled E4-0310: Where do converted files go? → The run's save folder, as today",
+   "Settled E4-0311: Which formats can a run write in stage 4? → The current ones plus MusicXML and a text tab",
+   "Settled E4-0312: Does a run write ASCII tabs of every track? → Yes, one file per song with each string track in turn",
+   "Settled E4-0314: How is the Convert only mode tested? → Core tests that the notes of every output match the input (pitch checked note by note)",
+   "Settled E4-0315: What if two songs convert to the same name? → Existing numbering rule",
+   "Settled E4-0316: When does Convert only ship? → With the exports task"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
+    "purpose": "Convert only preset"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+    "purpose": "new formats"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Batch/",
+    "purpose": "pitch checked note by note"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessor|FullyQualifiedName~BuiltInPresets\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-ASCII-EXPORT",
+   "SS-ED4-MUSICXML-EXPORT"
+  ],
+  "order": 1226.765881356
+ },
+ {
+  "id": "SS-ED4-ASCII-IMPORT",
+  "title": "Open an ASCII tab",
+  "objective": "Open a .txt file (Open song… or a drop) with a strict reader of six-line tabs with numbers, bar lines, h p b / \\ ~ x and tuning letters; every note an eighth by column spacing, Check rhythm notice, first tab track 1, the next track 2, then the Song check runs.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0275, E4-0276, E4-0277, E4-0278, E4-0279, E4-0280, E4-0281, E4-0282, E4-0283, E4-0284)",
+  "fr": [
+   "Core tests from a few sample texts: strings, techniques, tuning from letters, several tabs, comment lines counted, no tab gives There is no tab in this file and opens nothing.",
+   "A note that cannot be played fails the song and nothing is written."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (MidiImport, SongFiles), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0275: Is importing an ASCII tab built? → Yes: open a .txt file as a song with the strict reader below",
+   "Settled E4-0276: What does the reader understand? → Six-line tabs with numbers, bar lines, h p b / \\ ~ x and tuning letters; no rhythm, every note an eighth with spacing by column",
+   "Settled E4-0277: How are note lengths set on import? → By column spacing, rounded to the nearest eighth, and the song marked Check rhythm in a notice",
+   "Settled E4-0278: How are non-tab lines treated? → Ignored, with a count in the notice",
+   "Settled E4-0279: What if the file has several tabs? → The first is read as track 1, the next as track 2, and so on",
+   "Settled E4-0280: How is the file opened? → Open song… accepts .txt; a drop works too",
+   "Settled E4-0281: What if the text has no tab? → Say There is no tab in this file and open nothing",
+   "Settled E4-0282: Must a note that cannot be played fail the song? → Yes, the rule for pitch changes applies; frets are exact so nothing changes",
+   "Settled E4-0283: How is the tuning found? → From the string letters when written, else standard guitar",
+   "Settled E4-0284: How is the importer tested? → Core tests from a few sample texts made for the tests (no real artists' tabs)"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Midi/MidiImporter.cs",
+    "purpose": "reader pattern and note-by-note safety"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/SongFiles.cs",
+    "purpose": "open .txt"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Midi/MidiImportTests.cs",
+    "purpose": "sample texts made for the tests, no real artists tabs"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MidiImport|FullyQualifiedName~SongFiles\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-ASCII-EXPORT",
+   "SS-ED4-CHECK-MORE"
+  ],
+  "order": 1226.766033898
+ },
+ {
+  "id": "SS-ED4-MIDIKEY-STEP",
+  "title": "MIDI keyboard step entry in the score",
+  "objective": "Add a MIDI keyboard line in the Note menu that turns step entry on in the score: keys held together become one chord in the cursor's beat, guitar strings from TabPlanner, drums as GM keys, sound through MidiLiveSound.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0177, E4-0178, E4-0179, E4-0180, E4-0181, E4-0183, E4-0185, E4-0186, E4-0187, E4-0188, E4-0189, E4-0190, E4-0191, E4-0196, E4-0199, E4-0200, E4-0201, E4-0202, E4-0203, E4-0204, E4-0213)",
+  "fr": [
+   "Core tests for chord, rests, drums, strings refused and undo.",
+   "Unplugging releases every held note and says so in the status line."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (MidiInput, NoteEntry), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0177: What is missing for the MIDI keyboard? → Step entry and recording in the score Editor (staff and tab); the piano roll has both",
+   "Settled E4-0178: How does a played key become a note in the score? → Into the cursor's beat with the length of the length box (same as typing), then the cursor moves on",
+   "Settled E4-0179: How is MIDI entry turned on in the score Editor? → A MIDI keyboard line in the Note menu, remembered, with a tick; same switch as the roll's Keyboard entry",
+   "Settled E4-0180: What do keys held together become? → One chord in one beat",
+   "Settled E4-0181: How close in time must keys be to count as one chord? → The beat is entered when all keys are up, as the roll does; no time window",
+   "Settled E4-0183: On a guitar or bass track, which string and fret does a key get? → The same TabPlanner choice as for recording; when no string can play it, the key is refused with a status note",
+   "Settled E4-0185: Is MIDI guitar input supported? → Only as a keyboard (notes), no string information",
+   "Settled E4-0186: How is a rest entered from the MIDI keyboard? → The computer keyboard's R key, as in the roll",
+   "Settled E4-0187: How is the note length set while playing? → By the length keys of the Editor (the keyboard stays on the music), as when typing",
+   "Settled E4-0188: What does beat by beat entry mean here? → Same as step entry above; no separate feature",
+   "Settled E4-0189: Is the played velocity kept as the note's dynamic? → Yes in MIDI saves and as rounded dynamics in .gp, as the roll does",
+   "Settled E4-0190: Does the sustain pedal do anything in score entry? → Ignored, as in the roll's step entry",
+   "Settled E4-0191: Can a MIDI keyboard enter drum hits? → Yes: keys are GM drum numbers, entered into the drum track's lines",
+   "Settled E4-0196: Is there a MIDI input on/off switch in the Editor? → It is the keyboard's switch in Settings, MIDI input; no second one",
+   "Settled E4-0199: Does the Demo have MIDI entry in the score? → Yes",
+   "Settled E4-0200: What if the keyboard is unplugged while keys are held? → Release every held note (ReleaseAll) and say it in the status line",
+   "Settled E4-0201: What if another program uses the keyboard? → The line in Settings says In use by another program (as now)",
+   "Settled E4-0202: Does a played key sound through the active track's sound? → Yes, via MidiLiveSound",
+   "Settled E4-0203: How is score MIDI entry tested? → Core tests with fed MidiInputEvent lists for chord, rests, drums, strings refused and undo; a live look on a hidden desktop with a virtual keyboard if one is installed, else a note to the owner",
+   "Settled E4-0204: How is real input tested without hardware? → Core tests only; the device code (WindowsMidiInput) stays tested as it is",
+   "Settled E4-0213: How are keyboards named in the Editor? → By Windows device name as in Settings"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Playback/MidiInput.cs",
+    "purpose": "events"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs",
+    "purpose": "entry"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Playback/MidiLiveSound.cs",
+    "purpose": "sound"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Playback/MidiInputTests.cs",
+    "purpose": "fed MidiInputEvent lists"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MidiInput|FullyQualifiedName~NoteEntry\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.766186441,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-MIDIKEY-DRUM",
+  "title": "Drum key hints",
+  "objective": "Show a small key number or note name next to each Percussion pane button.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0192)",
+  "fr": [
+   "Each button shows its GM key."
+  ],
+  "ac": [
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0192: Does the Percussion pane show which key plays which drum? → Yes, a small key number or note name next to each button"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/PianoControl.cs",
+    "purpose": "labels"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PaneEntry.cs",
+    "purpose": "key names"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-MIDIKEY-STEP"
+  ],
+  "order": 1226.766338983
+ },
+ {
+  "id": "SS-ED4-MIDIKEY-RECORD",
+  "title": "Record in the score",
+  "objective": "Add a Record line in the Play menu that records a take like the roll (count-in, metronome, Tidy takes, rounding to the length box, overwrite of the active track), notes appearing after Stop.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0091, E4-0193, E4-0194, E4-0206, E4-0207, E4-0208, E4-0209, E4-0210)",
+  "fr": [
+   "The take is rounded to the grid and replaces notes of the active track only; one undo step."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (LiveKeyPlayer, EditorPlayback), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0091: What does real-time entry with the metronome mean in the score? → Record while playing already uses the Editor's count-in and metronome in the roll; the score Editor gets the same Record in the MIDI keyboard group",
+   "Settled E4-0193: Can a take be recorded live in the score Editor? → Yes: a Record line in the Play menu that does the same as the roll's Record while playing",
+   "Settled E4-0194: Where does the take show? → Notes appear after Stop; the score is not redrawn while playing",
+   "Settled E4-0206: Does score Record use the count-in and metronome switches? → Yes, as the roll does",
+   "Settled E4-0207: Does score Record use the existing Tidy takes setting? → Yes",
+   "Settled E4-0208: What does Record round to in the score? → The grid step of the Editor's note length box, as the roll does with its grid",
+   "Settled E4-0209: Does Record replace notes in the time it records? → Yes, of the active track only, as in the roll",
+   "Settled E4-0210: Does the status line name the held chord as in the roll? → Yes"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+    "purpose": "record"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Playback/LiveKeyPlayer.cs",
+    "purpose": "take"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Playback/LiveKeyPlayerTests.cs",
+    "purpose": "take tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LiveKeyPlayer|FullyQualifiedName~EditorPlayback\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-MIDIKEY-STEP",
+   "SS-ED4-METRO-COUNTIN"
+  ],
+  "order": 1226.766491525
+ },
+ {
+  "id": "SS-ED4-SCALE-TEXT",
+  "title": "Scale library text and Hear",
+  "objective": "Show the intervals (1 b2 2) and note names of a scale, add a Hear button, a Find box, a fret range from 0 to 24, and the Selected notes scale in the Fretboard pane.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0406, E4-0407, E4-0408, E4-0409, E4-0410, E4-0411, E4-0413, E4-0417, E4-0418, E4-0419, E4-0421)",
+  "fr": [
+   "Interval text is exact for the catalog scales.",
+   "Hear plays the scale up one octave with the active track's sound."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (Fretboard), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0406: What of the scale library is missing? → Showing the intervals and notes of a scale in text, and hearing it; the list, My scales and Song key exist",
+   "Settled E4-0407: How is a scale heard? → A Hear button that plays it up one octave with the active track's sound",
+   "Settled E4-0408: Is the scale list searchable? → Yes, a Find box above the list",
+   "Settled E4-0409: How are intervals shown? → As degrees 1 b2 2 and so on, next to the note names",
+   "Settled E4-0410: Is a printed or saved scale diagram built? → No; the Fretboard pane shows it live, a picture can be copied with a Copy picture line",
+   "Settled E4-0411: Can the strings or frets be limited? → Fret range yes (from 0 to 24, two boxes), strings no",
+   "Settled E4-0413: Is a fretboard diagram of a scale from selected notes built? → Yes, the pane shows the selected notes' scale when Scale is Selected notes",
+   "Settled E4-0417: Which scales are in the list? → The current catalog",
+   "Settled E4-0418: How is the scale text and Hear button tested? → Core tests of interval text and the scale found for notes of a known scale",
+   "Settled E4-0419: Where is the tool? → Tools, Harmony, plus the pane",
+   "Settled E4-0421: Is an arpeggio diagram offered? → Yes, as Chord in the pane exists; no more"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/Fretboard.cs",
+    "purpose": "scale text"
+   },
+   {
+    "path": "src/GuitarProWizard.App/FretboardControl.cs",
+    "purpose": "pane"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/FretboardTests.cs",
+    "purpose": "interval text"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Fretboard\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.766644068,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-SCALE-FIND",
+  "title": "Find the scale of the selection",
+  "objective": "Add a tool Find the scale of the selection listing the best 5 scales by fit (share of notes in the scale, then the most-used root), using RollKeyGuess; a click sets the Fretboard pane's Scale and root.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0414, E4-0415, E4-0416)",
+  "fr": [
+   "Notes of a known scale give that scale first."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (Melodic), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0414: Is finding likely keys and scales for selected bars built? → Yes, a tool Find the scale of the selection, with the best 5 by fit, using the roll's RollKeyGuess",
+   "Settled E4-0415: How is fit measured? → Share of notes inside the scale, then the root being the most-used note",
+   "Settled E4-0416: What can a person do with a result? → Click it to set the Fretboard pane's Scale and root"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/Melodic.cs",
+    "purpose": "fit"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/MelodicTests.cs",
+    "purpose": "scale found for known notes"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Melodic\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-SCALE-TEXT"
+  ],
+  "order": 1226.76679661
+ },
+ {
+  "id": "SS-ED4-CHORD-LIB",
+  "title": "Chord library",
+  "objective": "Add Tools, Harmony, Chord library… showing computed fingerings (4-fret span, sorted by span then lowest fret) for the Chord builder's types, with Hear and click to write the chord at the cursor or the roll's play line.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0390, E4-0391, E4-0392, E4-0393, E4-0394, E4-0398, E4-0399, E4-0400, E4-0401, E4-0403, E4-0404, E4-0405, E4-0397, E4-0503)",
+  "fr": [
+   "Every note's pitch is checked for standard guitar, drop D, bass and 7-string."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (ChordBuilderTool, ChordFit), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0390: What is missing from the chord tools? → A chord library window that shows the fingerings of a chord on the active track's strings; Chord builder and chord names in the roll exist",
+   "Settled E4-0391: How are fingerings made? → Computed from the tuning by a search of frets within a 4-fret span, never stored by hand",
+   "Settled E4-0392: Which chord types does it cover? → The ones the Chord builder has",
+   "Settled E4-0393: How are fingerings sorted? → By lowest span, then by lowest fret",
+   "Settled E4-0394: How does a person put a fingering into the song? → Click a fingering to write its notes at the cursor as one chord",
+   "Settled E4-0398: Is a typed custom chord name kept? → Yes, as the chord name text",
+   "Settled E4-0399: Is Turn chord names into notes built? → Yes, as the Chord progression tool does for typed names; no new tool",
+   "Settled E4-0400: Where is the library opened? → Tools, Harmony, Chord library… and Find a tool",
+   "Settled E4-0401: Can a chord be heard in the library? → Yes, a Hear button strums it with the track's sound",
+   "Settled E4-0403: How is the library tested? → Core tests of the computed fingerings for standard guitar, drop D, bass and 7-string; every note's pitch checked",
+   "Settled E4-0404: When does the chord library come? → After scales, one task of tools",
+   "Settled E4-0405: How are chords named? → As the Chord builder does, sharps and flats by the key",
+   "Settled E4-0397: Does the builder add extensions, alterations, inversions and omitted notes? → No more than the Chord builder has; check what it offers and add only inversion",
+   "Settled E4-0503: Does the chord library also write into the roll? → Yes, the same command writes at the roll's play line when the roll has the keyboard"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ChordBuilderTool.cs",
+    "purpose": "chord types"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ChordFit.cs",
+    "purpose": "fingering search"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/ChordBuilderToolTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ChordBuilderTool|FullyQualifiedName~ChordFit\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-SCALE-TEXT"
+  ],
+  "order": 1226.766949153
+ },
+ {
+  "id": "SS-ED4-TEMPLATES",
+  "title": "Song templates",
+  "objective": "Add a Start from list in New song with four templates (Guitar and bass, Band, Piano, Drums) holding tracks, sounds and tunings, the last one used as default.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0317, E4-0318, E4-0319, E4-0324, E4-0331)",
+  "fr": [
+   "Key, time and tempo come from the New song boxes."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (NewPart, NewSongChoices), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0317: Are song templates built? → Yes, as a Start from list in New song with a few ready choices: Guitar and bass, Band, Piano, Drums",
+   "Settled E4-0318: How many templates ship? → Four",
+   "Settled E4-0319: What does a template hold? → Tracks with sound and tuning; a key, time and tempo come from the New song boxes",
+   "Settled E4-0324: Is a default start template chosen? → Yes, the last one used is the default",
+   "Settled E4-0331: How are templates tested? → Core tests for each template's tracks, tunings, sounds and written file"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/NewSongChoices.cs",
+    "purpose": "templates"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/NewPart.cs",
+    "purpose": "track parts"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/NewPartTests.cs",
+    "purpose": "each template's tracks, tunings, sounds and written file"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NewPart|FullyQualifiedName~NewSongChoices\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-SOUND-CORE"
+  ],
+  "order": 1226.767101695
+ },
+ {
+  "id": "SS-ED4-TEMPLATES-OWN",
+  "title": "Own templates",
+  "objective": "Add File, Save as template… keeping tracks only as .gp files in a folder next to the settings file, listed after the four, with Rename and Delete (Recycle Bin) in the right-click menu.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0321, E4-0322, E4-0323)",
+  "fr": [
+   "A saved template appears in the list and creates a song with the same tracks."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (EditorFiles), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0321: Can a person save a song as a template? → Yes: File, Save as template… keeps the tracks only, listed after the four",
+   "Settled E4-0322: Where are own templates stored? → A folder next to the settings file, one file each (.gp)",
+   "Settled E4-0323: How are templates renamed or deleted? → Right-click in the list: Rename, Delete (to the Recycle Bin)"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorFiles.cs",
+    "purpose": "template folder"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/EditorFilesTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorFiles\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-TEMPLATES"
+  ],
+  "order": 1226.767254237
+ },
+ {
+  "id": "SS-ED4-REOPEN-LAST",
+  "title": "Reopen last song",
+  "objective": "Add a setting Reopen last song on the Editor's page (Off by default) that opens the last song at start if its file still exists.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0329, E4-0330)",
+  "fr": [
+   "With the setting on and the file present the song opens; otherwise nothing happens."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (RecentSongs), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0329: Does the Editor reopen the last song at start? → Yes, the last open song, if its file still exists, with a setting Reopen last song on the Editor's page",
+   "Settled E4-0330: What is that setting's default? → Off"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RecentSongs.cs",
+    "purpose": "last song"
+   },
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "setting row"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/RecentSongsTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RecentSongs\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.76740678,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-COMPARE",
+  "title": "Compare two songs",
+  "objective": "Add a Compare… window in the files panel's right-click menu listing bars that differ per same-named track by pitch and length; a click opens both in the roll; a transposed copy counts as different.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0448, E4-0449, E4-0450, E4-0451, E4-0452, E4-0453)",
+  "fr": [
+   "Songs changed in known bars list exactly those bars."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (SongOverview), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0448: Is a compare two songs view built? → Yes, a Compare… window in the files panel's right-click menu for two chosen songs, listing bars that differ",
+   "Settled E4-0449: What is compared? → Notes per bar of every track with the same name, by pitch and length",
+   "Settled E4-0450: How is the difference shown? → A list: track, bar, what differs; a click opens both in the roll",
+   "Settled E4-0451: How is the song comparison tested? → Core tests with songs changed in known bars",
+   "Settled E4-0452: Does it treat a transposed copy as the same? → No, it lists them as different",
+   "Settled E4-0453: When does the song comparison come? → Last of the tool tasks, optional"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/SongOverview.cs",
+    "purpose": "per-bar comparison"
+   },
+   {
+    "path": "src/GuitarProWizard.App/TextWindow.xaml",
+    "purpose": "list window"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/SongOverviewTests.cs",
+    "purpose": "songs changed in known bars"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongOverview\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.767559322,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-VIEW-MISC",
+  "title": "Full screen, high contrast, reset settings",
+  "objective": "Add a View menu Full screen line with a free key, High contrast following Windows' mode, and a Settings page Reset all settings (confirm, keeps songs and folders) and Show settings folder line.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0456, E4-0458, E4-0459, E4-0470, E4-0471, E4-0472)",
+  "fr": [
+   "The key and menu line are listed; reset keeps songs and the folders."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (Contrast, EditorKeys), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0456: Is a full screen mode built? → Yes, a View menu line Full screen with a free key picked from the key list when built",
+   "Settled E4-0458: What of the look is missing? → High contrast and an accent colour; Light, Dark and Windows exist",
+   "Settled E4-0459: Does a High contrast option follow Windows' high contrast mode? → Yes, automatic when Windows is in it (ContrastColours exists), no new switch",
+   "Settled E4-0470: Is Reset all settings built? → Yes, a Settings page line with a confirm; keeps songs and the folders",
+   "Settled E4-0471: Is a Show settings folder line added? → Yes, same page",
+   "Settled E4-0472: How is the full screen mode checked? → Core test that the key and menu line are listed; live look"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+    "purpose": "full screen"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/ContrastColours.cs",
+    "purpose": "high contrast"
+   },
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "reset and show folder lines"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Settings/ContrastTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Contrast|FullyQualifiedName~EditorKeys\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.767711864,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-SPOKEN-CURSOR",
+  "title": "Spoken cursor text",
+  "objective": "Announce the status line as a live region as the cursor moves, in the form Bar 3, beat 2, string 4, fret 5, quarter note, C sharp.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0467, E4-0468, E4-0469)",
+  "fr": [
+   "Core test of the sentence; UI Automation name checked at the release walk."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (EditorCursor), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0467: Does the music read aloud as the cursor moves? → Yes, the status line text is announced as a live region (bar, beat, string, fret)",
+   "Settled E4-0468: What does it say for a note? → Bar 3, beat 2, string 4, fret 5, quarter note, C sharp",
+   "Settled E4-0469: How is the spoken cursor text checked? → Core test of the sentence; a live look at the UI Automation name"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorCursor.cs",
+    "purpose": "sentence"
+   },
+   {
+    "path": "src/GuitarProWizard.App/LiveText.cs",
+    "purpose": "live region"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/EditorCursorTests.cs",
+    "purpose": "the sentence"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorCursor\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "order": 1226.767864407,
+  "depends_on": [
+   "SS-ED-STAGE3"
+  ]
+ },
+ {
+  "id": "SS-ED4-RELEASE-DOCS",
+  "title": "Guide, feature list and key list",
+  "objective": "Update guide.md, the key list and EDITOR-FEATURES (not-built features recorded with the reason, rebuilt with make-features.mjs) and write the changelog for 2.9.0.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0486)",
+  "fr": [
+   "Every built feature is in the guide and the key list; every not-built feature has its reason in EDITOR-FEATURES."
+  ],
+  "ac": [
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "The changelog names 2.9.0 and what is new",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0486: How is the feature list kept true? → Update notes and rebuild with make-features.mjs"
+  ],
+  "files": [
+   {
+    "path": "EDITOR-FEATURES.md",
+    "purpose": "notes, then make-features.mjs"
+   },
+   {
+    "path": "guide.md",
+    "purpose": "new lines and screens"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-PROBE",
+   "SS-ED4-ACTIONSEARCH",
+   "SS-ED4-MIXER-CORE",
+   "SS-ED4-MIXER-STRIP",
+   "SS-ED4-SOUND-CORE",
+   "SS-ED4-SOUND-LIST",
+   "SS-ED4-SOUND-CHANGE",
+   "SS-ED4-TEMPO-CORE",
+   "SS-ED4-TEMPO-MENU",
+   "SS-ED4-TEMPO-RAMP",
+   "SS-ED4-TEMPO-LIST",
+   "SS-ED4-AUTO-VOLPAN",
+   "SS-ED4-METRO-CLICK",
+   "SS-ED4-METRO-COUNTIN",
+   "SS-ED4-METRO-DOT",
+   "SS-ED4-LOOP-CORE",
+   "SS-ED4-LOOP-BAND",
+   "SS-ED4-TRAINER",
+   "SS-ED4-REPEATS",
+   "SS-ED4-COUNTERS",
+   "SS-ED4-CHECK-BARLEN",
+   "SS-ED4-CHECK-MORE",
+   "SS-ED4-TRACK-COLOUR",
+   "SS-ED4-TUNING-HEAR",
+   "SS-ED4-FRET-LIMIT",
+   "SS-ED4-MOVE-TRACK",
+   "SS-ED4-JOIN-SPLIT",
+   "SS-ED4-REFRET",
+   "SS-ED4-TECH-BULK",
+   "SS-ED4-CLEAR-PLAYBACK",
+   "SS-ED4-ASCII-EXPORT",
+   "SS-ED4-MUSICXML-EXPORT",
+   "SS-ED4-CONVERT-ONLY",
+   "SS-ED4-ASCII-IMPORT",
+   "SS-ED4-MIDIKEY-STEP",
+   "SS-ED4-MIDIKEY-DRUM",
+   "SS-ED4-MIDIKEY-RECORD",
+   "SS-ED4-SCALE-TEXT",
+   "SS-ED4-SCALE-FIND",
+   "SS-ED4-CHORD-LIB",
+   "SS-ED4-TEMPLATES",
+   "SS-ED4-TEMPLATES-OWN",
+   "SS-ED4-REOPEN-LAST",
+   "SS-ED4-COMPARE",
+   "SS-ED4-VIEW-MISC",
+   "SS-ED4-SPOKEN-CURSOR"
+  ],
+  "order": 1226.768016949
+ },
+ {
+  "id": "SS-ED4-RELEASE-WALK",
+  "title": "Full suite and live walk",
+  "objective": "Run the full test suite once, then walk every new screen on the hidden desktop and take the guide pictures for the new mixer, tempo list and check list.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0500)",
+  "fr": [
+   "The full suite passes; every new screen is walked and listed."
+  ],
+  "ac": [
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "Full suite passes once at the end of the item",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Every new screen walked on the hidden desktop",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0500: How are the guide's pictures updated for new screens? → Taken on the hidden desktop at release, only for the new mixer, tempo list, check list and sound page"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Tests/",
+    "purpose": "full suite"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-RELEASE-DOCS"
+  ],
+  "order": 1226.768169492
+ },
+ {
+  "id": "SS-ED4-RELEASE-PUSH",
+  "title": "Release 2.9.0 build and butler push",
+  "objective": "Build the Full and Demo editions of 2.9.0 and push both with butler to itch.io.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json",
+  "fr": [
+   "Full and Demo 2.9.0 are pushed with butler."
+  ],
+  "ac": [
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "Both butler pushes report success",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [],
+  "files": [
+   {
+    "path": "release/",
+    "purpose": "release build and butler push"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-RELEASE-WALK"
+  ],
+  "order": 1226.768322034
+ },
+ {
+  "id": "SS-ED4-PKG-ASK",
+  "title": "Ask the owner about the packages",
+  "objective": "Ask the owner in one question, before the first package task: MeltySynth, NAudio in the app, and the GeneralUser GS bank, with licence texts and sizes attached. Ask the owner first; nothing below runs without a yes.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0074, E4-0216)",
+  "fr": [
+   "The owner's yes or no is written down before any package row starts; on no, the package rows stay blocked and stage 4 stays shipped without them."
+  ],
+  "ac": [
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0074: When is the owner's OK for the package asked? → Before the engine task starts, in one question with licence texts and size attached",
+   "Settled E4-0216: When is the owner asked to allow NAudio in the main app? → Before the audio-file task, with the licence text and the size",
+   "Ask the owner first."
+  ],
+  "files": [
+   {
+    "path": "docs/",
+    "purpose": "licence texts for the question"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-RELEASE-PUSH"
+  ],
+  "order": 1226.768474576
+ },
+ {
+  "id": "SS-ED4-ENGINE-OUT",
+  "title": "Sampled sound engine",
+  "objective": "Add a sampled engine behind ISoundOutput (MeltySynth, GeneralUser GS about 30 MB, WASAPI via NAudio), loaded at the first Play, with a fallback to Windows' sound.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0049, E4-0050, E4-0051, E4-0052, E4-0057, E4-0058, E4-0059, E4-0060, E4-0061, E4-0062, E4-0075, E4-0492, E4-0493, E4-0494)",
+  "fr": [
+   "A short song renders to samples with the right length, not silent, no clipping; extra memory under 150 MB.",
+   "Stop all sound stops every source."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (SoundLog, PlaybackEngine), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0049: Does stage 4 replace Windows' built-in MIDI sound with a sound engine of its own? → Not by default: keep Windows' sound; add a sampled engine only as the last task, after the owner's OK for the package",
+   "Settled E4-0050: Which package would run a sound bank if the owner allows one? → MeltySynth (MIT, pure C#, no native files)",
+   "Settled E4-0051: Which sound bank is bundled with such an engine? → GeneralUser GS (free, may be used in commercial products; check the licence text first)",
+   "Settled E4-0052: How large may the bundled bank be? → About 30 MB, shipped with the app",
+   "Settled E4-0057: What happens if the bundled bank cannot be loaded? → Play with Windows' sound and say so once in a notice",
+   "Settled E4-0058: What start time may the engine add when the Editor opens? → Load the bank only at the first Play, with a short 'Loading sounds' note; no change to start time",
+   "Settled E4-0059: What memory limit applies to the loaded bank? → Under 150 MB extra, checked by a Core test with a timing/size probe",
+   "Settled E4-0060: How does the engine reach the speakers? → Through WASAPI via NAudio, shared with the add-on",
+   "Settled E4-0061: Where does the engine code live? → App/Sound behind the existing ISoundOutput interface, so Core playback code does not change",
+   "Settled E4-0062: Do MIDI keyboard and computer-keyboard notes use the same engine? → Yes, via the same output",
+   "Settled E4-0075: How is the engine checked without hearing it? → Core-style test renders a short song to samples with the bank and checks the length, non-silence and no clipping; a hidden-desktop live look for Play",
+   "Settled E4-0492: Does Stop all sound also silence the new sound engine? → Yes, the same line stops every sound source",
+   "Settled E4-0493: Does the sound.log still get a line per play with the new engine? → Yes, same line plus the engine's name",
+   "Settled E4-0494: Does the Play line later setting stay with the new engine? → Yes, unchanged; the engine's own delay is measured once and added automatically",
+   "Ask the owner first: this row needs the package yes from SS-ED4-PKG-ASK."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/Sound/SoundDevice.cs",
+    "purpose": "ISoundOutput engine"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Sound/SongPlayer.cs",
+    "purpose": "engine choice"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/SoundLog.cs",
+    "purpose": "engine name in the log line"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SoundLog|FullyQualifiedName~PlaybackEngine\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-PKG-ASK"
+  ],
+  "order": 1226.768627119
+ },
+ {
+  "id": "SS-ED4-ENGINE-SETTINGS",
+  "title": "Sound page in Settings",
+  "objective": "Add a Settings Sound page with Windows (simple) or ScoreShaper (fuller), Choose a sound bank… (SF2) and Use the built-in bank, licences in About's Third-party notices.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0054, E4-0055, E4-0056, E4-0063, E4-0064, E4-0066, E4-0071, E4-0072)",
+  "fr": [
+   "The choice is saved; the built-in bank is the default when the engine exists."
+  ],
+  "ac": [
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0054: How is the choice named in Settings? → Sound: Windows (simple) or ScoreShaper (fuller)",
+   "Settled E4-0055: Where is the sound choice set? → Settings, a new Sound page",
+   "Settled E4-0056: Which sound is the default after the change? → ScoreShaper's sound when its engine exists, else Windows",
+   "Settled E4-0063: Can a person add their own SoundFont file? → Yes: Settings, Sound, Choose a sound bank… (one file), and Use the built-in bank",
+   "Settled E4-0064: Which sound bank formats are accepted? → SF2 only",
+   "Settled E4-0066: Are chosen sounds saved with the song? → Only the program numbers (as in Sound per track); the bank is app-wide",
+   "Settled E4-0071: Does the person choose a folder for sound banks? → No; the chosen bank file's path is saved",
+   "Settled E4-0072: How are third-party licences for the bank and engine shown? → In the About window's Third-party notices, as for NAudio",
+   "Ask the owner first: this row needs the package yes from SS-ED4-PKG-ASK."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "Sound page"
+   },
+   {
+    "path": "src/GuitarProWizard.App/AboutWindow.xaml",
+    "purpose": "Third-party notices"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-ENGINE-OUT"
+  ],
+  "order": 1226.768779661
+ },
+ {
+  "id": "SS-ED4-EXPORT-AUDIO-CORE",
+  "title": "Render the song to WAV",
+  "objective": "Render the whole song at 100 percent (44.1 kHz, 16 bit, stereo, peak at most 0 dB, 2-second tail) as heard with mixer, mute and solo, repeats as written, metronome and count-in following their switches, whole song or selected bars, optionally each track in its own file.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0083, E4-0241, E4-0242, E4-0243, E4-0244, E4-0247, E4-0248, E4-0250, E4-0251, E4-0252, E4-0253, E4-0254, E4-0255, E4-0257, E4-0258)",
+  "fr": [
+   "A short song renders with the right header, length, not silent, peak under 0 dB; the same song twice gives the same bytes.",
+   "A 4-minute song renders in under 20 seconds on this PC, measured once and noted."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (SoundTimeline), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0083: Is the metronome added when the song is exported to audio? → Only if the metronome is on at that moment",
+   "Settled E4-0241: Is a song exported as an audio file? → Yes, as WAV, only after the sound engine task exists (the Windows synth cannot be recorded)",
+   "Settled E4-0242: Which audio formats are offered? → WAV only",
+   "Settled E4-0243: What sample rate and depth does the WAV use? → 44.1 kHz, 16 bit, stereo",
+   "Settled E4-0244: Is loudness set or normalised? → No; the song's mix as it plays, without clipping (peak limited to 0 dB)",
+   "Settled E4-0247: Is the export made at the chosen speed or loop? → No, always the whole song at 100 percent",
+   "Settled E4-0248: Does the export play repeats as written? → Yes",
+   "Settled E4-0250: What is the export's speed target? → A 4-minute song renders in under 20 seconds on this PC; measured once and noted",
+   "Settled E4-0251: Does the export use mixer volume, mute and solo? → Yes, as heard",
+   "Settled E4-0252: Can only selected bars be exported? → Yes, if bars are selected the window offers Selected bars or Whole song",
+   "Settled E4-0253: Is each track exported separately? → Yes, a tick in the window: Each track as its own file, named song – track",
+   "Settled E4-0254: Is the metronome and count-in in the audio file? → Count-in and metronome follow their switches",
+   "Settled E4-0255: Does the file end right after the last note? → It adds a 2-second tail for ringing sound",
+   "Settled E4-0257: May audio exports be sold or shared? → Yes, the bank licence must allow it; checked and written in the About notices",
+   "Settled E4-0258: How is the audio export tested? → Core-style test renders a short song: file header, length, not silent, peak under 0 dB; the same song twice gives the same bytes",
+   "Ask the owner first: this row needs the package yes from SS-ED4-PKG-ASK."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Playback/SoundTimeline.cs",
+    "purpose": "events to render"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Sound/SongPlayer.cs",
+    "purpose": "engine render"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SoundTimeline\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-ENGINE-OUT"
+  ],
+  "order": 1226.768932203
+ },
+ {
+  "id": "SS-ED4-EXPORT-AUDIO-UI",
+  "title": "Export as audio window",
+  "objective": "Add File, Export as audio… (Full only) with a progress line and Stop that leaves no file, default name the song title in the Made by ScoreShaper folder, Replace or keep both.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0245, E4-0246, E4-0249, E4-0256, E4-0260, E4-0263)",
+  "fr": [
+   "Stop leaves no file behind; the export runs off the window thread."
+  ],
+  "ac": [
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0245: Where is the export? → File menu: Export as audio…",
+   "Settled E4-0246: What is the default file name? → The song's title, in the Made by ScoreShaper save folder",
+   "Settled E4-0249: How is a long export run? → In the background with a progress line and a Stop button, off the window thread",
+   "Settled E4-0256: What if the file exists? → Ask Replace or keep both, as other exports",
+   "Settled E4-0260: Does the Demo export audio? → No, Full only, saving being a Full feature",
+   "Settled E4-0263: Can an export be stopped? → Yes, with no file left behind",
+   "Ask the owner first: this row needs the package yes from SS-ED4-PKG-ASK."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "menu line and window"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Export/FileNamer.cs",
+    "purpose": "name"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-EXPORT-AUDIO-CORE"
+  ],
+  "order": 1226.769084746
+ },
+ {
+  "id": "SS-ED4-AUDIO-READ",
+  "title": "Add a backing audio file",
+  "objective": "Add Add audio file… (WAV, MP3, FLAC; NAudio shipped in the App, same version as the add-on) in the Track or Play menu and by drop, keeping the path in the settings by song path and an offset in seconds.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0214, E4-0215, E4-0217, E4-0218, E4-0219, E4-0220, E4-0221, E4-0222)",
+  "fr": [
+   "A missing file lets the song open and the status line says so."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (PersonalSettings), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0214: Is playing a recording together with the score built? → Yes, one audio file per song as a play-along track, played by the app (NAudio from the add-on's package set, only after the owner's OK to use it in the main app)",
+   "Settled E4-0215: Where does the audio reading code live? → App project, using the same NAudio version as the add-on, shipped with the app",
+   "Settled E4-0217: Which audio formats open? → WAV, MP3 and FLAC, like the add-on",
+   "Settled E4-0218: How is the audio added? → Track menu or Play menu: Add audio file…, plus a drop of the file on the Editor",
+   "Settled E4-0219: Is the audio embedded in the .gp? → No; the song keeps the path (and a note that the file is needed) in a sidecar settings entry",
+   "Settled E4-0220: Where is the path kept? → In the settings file keyed by the song's file path",
+   "Settled E4-0221: What if the audio file is missing when the song opens? → The song opens; the status line says the audio was not found and the line Add audio file… is offered",
+   "Settled E4-0222: How is the audio lined up with bar 1? → A start offset in seconds, set in a small window, with a Tap to align… button in no case: numeric only",
+   "Ask the owner first: this row needs the package yes from SS-ED4-PKG-ASK."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/AudioView.xaml",
+    "purpose": "reuse of audio reading"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/PersonalSettings.cs",
+    "purpose": "path and offset by song path"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PersonalSettings\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-PKG-ASK"
+  ],
+  "order": 1226.769237288
+ },
+ {
+  "id": "SS-ED4-AUDIO-SYNC",
+  "title": "Play the audio with the song",
+  "objective": "Play the audio together with the MIDI sound (two outputs, offset corrects the delay), starting after the count-in, in the loop's time range, speed list off with a tooltip.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0229, E4-0230, E4-0232, E4-0233, E4-0234, E4-0235, E4-0236)",
+  "fr": [
+   "The audio starts within 20 ms of the first note and a note goes in sound.log."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (PlaybackEngine), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0229: What does the speed list do to the audio? → The audio plays at 100% only; the speed list is off while an audio file is on, with a tooltip saying so",
+   "Settled E4-0230: Does the loop work with audio? → Yes, the loop's time range plays from the audio",
+   "Settled E4-0232: Does the count-in come before the audio? → Yes, the audio starts after the count-in",
+   "Settled E4-0233: How is audio file sound mixed with the MIDI sound? → Two outputs at once: Windows' MIDI and NAudio; the offset corrects their delay",
+   "Settled E4-0234: How is the sync between the two sounds checked? → A test that the audio starts at the same time stamp as the first note, within 20 ms, with a note in sound.log",
+   "Settled E4-0235: How is the audio track tested? → Core tests of the offset and loop time maths; App code live-looked on a hidden desktop",
+   "Settled E4-0236: Does the Demo get audio play-along? → Yes",
+   "Ask the owner first: this row needs the package yes from SS-ED4-PKG-ASK."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs",
+    "purpose": "offset and loop time maths"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Playback/PlaybackEngineTests.cs",
+    "purpose": "tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PlaybackEngine\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-AUDIO-READ"
+  ],
+  "order": 1226.769389831
+ },
+ {
+  "id": "SS-ED4-AUDIO-WAVE",
+  "title": "Audio row and waveform",
+  "objective": "Add an Audio row with volume and Mute in the mixer strip and a thin waveform strip under the overview strip following the score's zoom.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0223, E4-0224, E4-0231)",
+  "fr": [
+   "The strip and the row show only while an audio file is added."
+  ],
+  "ac": [
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0223: Is the waveform drawn? → Yes, one thin strip under the overview strip, with bar lines, only while an audio file is added",
+   "Settled E4-0224: Does the waveform zoom on its own? → No; it follows the score's zoom",
+   "Settled E4-0231: How is the audio's loudness set? → A row in the mixer strip named Audio with volume and Mute",
+   "Ask the owner first: this row needs the package yes from SS-ED4-PKG-ASK."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorOverview.cs",
+    "purpose": "waveform strip"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "audio row"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-AUDIO-SYNC",
+   "SS-ED4-MIXER-STRIP"
+  ],
+  "order": 1226.769542373
+ },
+ {
+  "id": "SS-ED4-TUNER-PITCH",
+  "title": "Pitch finding code",
+  "objective": "Write a plain YIN-style pitch function in Core, about 150 lines, no package.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0423, E4-0432, E4-0433)",
+  "fr": [
+   "Steady sine and guitar-like waves from 70 to 1000 Hz are within 3 cents."
+  ],
+  "ac": [
+   {
+    "description": "The scoped tests of this task pass (TunerPitch), including a refusal or undo case where the answers name one",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0423: Where does the pitch finding come from? → Own YIN-style code in Core (a plain function on a buffer, about 150 lines, no package)",
+   "Settled E4-0432: What accuracy is required? → Within 3 cents for steady tones from 70 to 1000 Hz in tests",
+   "Settled E4-0433: How is the tuner tested? → Core tests with made sine and guitar-like waves"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Audio/TunerPitch.cs",
+    "purpose": "new"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Audio/TunerPitchTests.cs",
+    "purpose": "new"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TunerPitch\"",
+    "purpose": "scoped tests only; the full suite runs once at the end of the item"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-RELEASE-PUSH"
+  ],
+  "order": 1226.769694915
+ },
+ {
+  "id": "SS-ED4-TUNER-WINDOW",
+  "title": "Tuner window",
+  "objective": "Add Tools, Tuner… showing note and cents (-50 to +50, green within 5), nearest string of the active track's tuning plus a Free tuning mode, reference-tone buttons per string at A4 440, microphone through NAudio; without NAudio, reference tones only.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E4-0422, E4-0424, E4-0425, E4-0426, E4-0427, E4-0428, E4-0429, E4-0430, E4-0431, E4-0434)",
+  "fr": [
+   "The window opens and shows No microphone or a note."
+  ],
+  "ac": [
+   {
+    "description": "dotnet build -c Debug finishes with no warning",
+    "verification_method": "build"
+   },
+   {
+    "description": "guide.md and the key list name the new line or screen in this same change",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E4-0422: Is a tuner built? → Yes, as a Tuner… window that listens to the microphone and shows the note and cents",
+   "Settled E4-0424: How does the app reach the microphone? → Through NAudio's WASAPI capture, after the owner OKs NAudio in the main app (same OK as audio play-along)",
+   "Settled E4-0425: What if the owner declines NAudio? → Build the tuner as reference tones only (hear each string)",
+   "Settled E4-0426: How are cents shown? → A needle bar from -50 to +50 and the number, green within 5 cents",
+   "Settled E4-0427: Which notes does it tune to? → The active track's tuning, nearest string, plus a Free tuning mode for any note",
+   "Settled E4-0428: Is a reference tone played on a click? → Yes, each string name is a button",
+   "Settled E4-0429: Can the reference pitch (440) be changed? → No, fixed at 440",
+   "Settled E4-0430: Where is it opened? → Tools menu, Tuner…",
+   "Settled E4-0431: What if Windows blocks the microphone? → Say it plainly with the Windows setting's name, no retry loop",
+   "Settled E4-0434: How is the live tuner checked on a hidden desktop? → Only that the window opens and shows No microphone or a note; no sound input is assumed",
+   "Ask the owner first: the microphone needs NAudio (PKG-ASK); if declined, build reference tones only (E4-0425)."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/TextWindow.xaml",
+    "purpose": "window pattern"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/TunerPitch.cs",
+    "purpose": "pitch"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE3",
+   "SS-ED4-TUNER-PITCH",
+   "SS-ED4-PKG-ASK"
+  ],
+  "order": 1226.769847458
+ }
+]

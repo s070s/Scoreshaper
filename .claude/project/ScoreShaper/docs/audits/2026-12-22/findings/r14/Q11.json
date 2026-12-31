@@ -1,0 +1,64 @@
+{
+  "id": "Q11",
+  "round": "r14",
+  "checked": [
+    "List made with rg over src, tests and release: every DateTime, DateTimeOffset, TimeProvider, Stopwatch, TickCount, DispatcherTimer, Timer, Delay, Sleep, Join and wait limit, file date, date in a name or text; about 60 places in 33 files, each read with its callers",
+    "Watch folder (FolderWatcher, WatchedFiles, WatchSession): quiet time, start time, look through the folder, one report folder over midnight; clock back in autumn, clock corrected, folder on a stick",
+    "Delete results and Undo (OutputCleaner, RecycleBinRestore, RecycleBinShell): the two times, the minute of tolerance, a group of 200 files, a journey to another time zone between move and Undo",
+    "Files to drag (DragMidi, DragSelection), key picks (KeyChoice.StampOf), exact copies (creation and write time): file from the future, two-second steps, local time on FAT32, clock back",
+    "Problem logs, last-start.txt, sound.log, perf.log, run log, copies of the settings file, report folder names: midnight, month and year end, autumn hour, order by name",
+    "A run (BatchProcessor, TimeEstimator, RunInfoTexts, RememberSpeed), its time left, total time and expected time with 8 hours of sleep in the middle; the progress lines of the command line",
+    "Audio page and add-on (StepRunner, AudioProgress, AudioViewModel.Job) with 8 hours of sleep in each of the four steps, worked out with numbers for 180 s of sound",
+    "Play, loop, count-in, speed trainer, lost output, MIDI keyboard clock, recording, tap tempo, two-digit frets, chord window with sleep and with a corrected clock",
+    "Backups (interval, order of the copies, retry), the 60 second limit of the writers, all window timers, texts of lengths and times over an hour",
+    "Tests that use the clock or file dates (WatchTests, OutputCleanerTests, DragMidiTests, DragSelectionTests, LibraryTests, NoteEntryTests); dates in release scripts, licence years and the .NET support dates of MAINTAINING.md"
+  ],
+  "already_known": [
+    "R2-U02-007",
+    "R3-U02-002",
+    "R3-U10-003",
+    "R4-E04-001",
+    "R4-E21-001",
+    "R5-F16-002",
+    "R5-U10-002",
+    "R9-U10-002",
+    "R9-U10-004",
+    "R1-C02-009",
+    "R10-L15-007",
+    "R12-U10-001",
+    "R3-D07-004"
+  ],
+  "not_checked": [
+    "Whether Windows leaves the time of sleep out of the 60 second limit of the writers (Thread.Join); Microsoft describes it so for Windows 8 and later, it was not tried",
+    "How long Windows needs to move a group of 200 files to the Recycle Bin on a slow disk: over one minute the first files of the group would fall outside the tolerance of Undo",
+    "Real sleep and waking of a PC, and a real change of the clock while the app runs"
+  ],
+  "findings": [
+    {
+      "id": "R14-Q11-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When the laptop slept while the Audio page looks for notes, it says 'About 7 hours left' for work of a few seconds, and later 'Took 28838 s'",
+      "problem": "The user starts Find the notes, closes the laptop for the night and opens it in the morning. ScoreShaper counts the hours of sleep as slow work and expects the rest to be just as slow. For a recording of three minutes the page then says 'About 6 hours 57 minutes left' although 18 seconds of work are left, and after the next step 'About 2 hours 24 minutes left' for 9 seconds. A user who believes it presses Stop and loses the work. At the end the page says 'Took 28838 s' for a job of about 38 seconds, and the line of the step that was running shows the night as its time.",
+      "proof": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:228-233 (StepRunner.Run) measures each step with a Stopwatch, which on Windows goes on during sleep, and adds it to _actualOfFinished; :245-249 (TimeLeft) multiplies the expected seconds of all later steps by actual / expected. Worked out with the costs at :21-29 for a guitar of 180 s: the steps are expected at 2.5, 18, 9 and 8.8 s. Sleep of 8 hours in the second step: actual 28,821 s against 20.5 s gives a factor of 1,404; 17.8 s x 1,404 = 25,029 s. src/GuitarProWizard.Core/Audio/AudioProgress.cs:98-105 (TimeLeftText) says it in words through src/GuitarProWizard.Core/Batch/TimeEstimator.cs:142 (AboutText), and :82-94 (Percent) gives 53 percent. After the third step: factor 977 x 8.8 s = 8,614 s. Sleep in the first step gives about 113 hours. src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:17 and :145 (jobClock) is a Stopwatch too, and :171 hands it to ShowResult ('Took ... s', src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs:169). Nothing limits the factor. R2-U02-007 is the same mistake in a run and R12-U10-001 in playing and recording; their repairs change only TimeEstimator and PlaybackEngine, so this place stays. R6-G11-004 is about the share of the running step and R10-L15-007 about how the time is written.",
+      "how_to_see": "Audio page, a recording of some minutes, One instrument, Find the notes; put the PC to sleep during Finding the beat and tempo for ten minutes or longer, wake it and read the time left when that step is done.",
+      "root_cause": "The add-on and the Audio page measure work with a clock that also counts the hours in which the PC sleeps.",
+      "fix": "Add a small class in Core (for example AwakeClock) that reads Windows' QueryUnbiasedInterruptTime, a clock that stands still while the PC sleeps. StepRunner measures the steps with it and AudioViewModel uses it in place of jobClock, for the progress as well as for 'Took'. The clock of BatchProcessor can be the same class; then the sum over the looks proposed in R2-U02-007 is not needed. Give StepRunner the clock as a parameter so a test can move it. Tests: with a clock that does not count a pause, the time left after the second step stays at the expected seconds; no step time and no 'Took' holds the pause; a source rule that AudioAddonJob does not use Stopwatch."
+    },
+    {
+      "id": "R14-Q11-002",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When the clock goes back in autumn, the command line shows no progress for up to an hour; and after a small correction of the clock two frets typed one after the other become one",
+      "problem": "Two more places measure a short time with the clock on the wall. 1) The command line prints a line about once a second. When the clock goes from 4:00 back to 3:00 during a long night run, no line comes until it is 4:00 again; only failed songs are named. The run looks stuck, and somebody may stop it. 2) In the Editor a second digit within one second makes a two-digit fret. When Windows sets a clock that runs ahead back by five seconds just between two digits, the second digit still counts as quick some seconds later: a 1 that you correct to 2 becomes 12. The second case is very rare, the first comes once a year for whoever has a run going that night.",
+      "proof": "1) src/GuitarProWizard.Cli/Program.cs:161 keeps lastLineTime, :173 (ConsoleProgress.Report) returns while 'DateTime.Now - lastLineTime' is less than one second, and :178 sets it from DateTime.Now, which is local time. Greece, 25 October 2026: last line at 03:59:59.9, the next report one second later at 03:00:00.9 gives -3,599 s, which is less than one second, so every report returns until 04:00:00.9, one hour later. Failures are printed before this test (:167-171). 2) src/GuitarProWizard.Core/Editing/NoteEntry.cs:178 takes TimeProvider.System, :227 notes GetUtcNow() with the first digit and :351 (CanJoin) calls the second quick when the difference is at most one second (:173); a negative difference passes too. On the tab the cursor stays on the beat (:224), so bar, beat, string and undo steps are the same. World time has no summer time, so only a correction of the clock does this. The test clock (tests/GuitarProWizard.Tests/Editing/NoteEntryTests.cs:16) only goes forward. R5-U10-002 is the same mistake in the watch folder; its repair changes only FolderWatcher and WatchedFiles. All other short times in the app use a Stopwatch or TickCount64; the line for the start in src/GuitarProWizard.Core/Settings/PerfLog.cs:120 is only for the developer.",
+      "how_to_see": "Start the command line on a big folder and set the clock of Windows back by some minutes: the progress lines stop for as long.",
+      "root_cause": "A length of time is worked out from two readings of a clock that can be set back.",
+      "fix": "ConsoleProgress: use a Stopwatch that is restarted with each line, and print the first line at once. NoteEntry: keep the TimeProvider, but note clock.GetTimestamp() in PendingFret and ask clock.GetElapsedTime(earlier.At); this never goes back. HandClock in the tests then overrides GetTimestamp and TimestampFrequency. Do it with R5-U10-002, and widen the source rule proposed there: outside texts, names and file dates no code uses DateTime.Now or GetUtcNow. Tests: the present two-digit tests with the new clock; ConsoleProgress prints a first line at once and no second one within the same second."
+    }
+  ]
+}

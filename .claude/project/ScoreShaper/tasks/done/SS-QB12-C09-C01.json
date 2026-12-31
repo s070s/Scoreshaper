@@ -1,0 +1,337 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C09-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1518864646,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C04-B17",
+      "SS-QB11-C01-B02",
+      "SS-QB7-C09-B02",
+      "SS-QB-C09-C06"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T16:20:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "8e4196af",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:43:08Z",
+      "updated_at": "2026-12-27T16:35:14Z",
+      "completed_at": "2026-12-27T16:35:14Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "8e4196af"
+  },
+  "task": {
+    "title": "Fix R12-N08-001: A note you type, draw or play on a MIDI keyboard is heard with the sound kept with the track, not with the sound at that place",
+    "objective": "R12-N08-001: Add to SoundCarrier one method that gives the instrument, the volume and the pan in force at a tick of a track: the last valid change at or before that tick, in any voice of the first staff, else the sound the track starts with (the function of R7-H13-005) and its own volume and pan; an instrument value of -1 counts as no change, as in ReadSoundsAtBarStarts. It must use the place where a change is heard (SoundPlace of R2-VB01-001). Used by: EditorPlayback.PreviewMidi(Beat) with the beat; PlayPreview in EditorViewModel, where HearPitches and HearChord hand over the tick of the drawn, moved or clicked note, and a click on the key column the cursor's; the two makers of LiveVoice with the cursor's place, published again only when the cursor comes to a place with other values; Hear in the Chord library with the cursor's place and in the Chord box window with its beat. Drum pads, tuning window and the scale of the Fretboard pane keep the sound the track starts with. The instrument of drum tracks stays as it is. Build it after R2-VB01-001, R11-M17-001 and R7-H13-005 and together with R4-E16-002; R7-H03-002 and R6-G16-002 ask the same question and should call the same method. Tests: a track with a sound change in bar 3 and in the middle of bar 5: the preview of a beat in bar 4 holds the new program, one in bar 1 the first, one in bar 5 before the change the old one; a value of -1 changes nothing; the volume and pan in force are in the preview; the piano roll and the live voice give the same program as the typed note at the same place; the live voice is published once when the cursor passes the change and not on every step; a drum track keeps its instrument bytes.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-N08-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/SoundCarrier.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BendPreview.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/EditorPlaybackTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-N08-001 (low, sound): Many songs change the sound of a track on the way, for example from a clean to a distorted guitar for the chorus. When you type a note in the chorus you hear the clean guitar, while Play plays the same note distorted. The same happens with notes drawn, moved or clicked in the piano roll, with a MIDI keyboard while no song plays, and with Hear in the Chord library and in the Chord box window. Changes of volume and of left and right are left out in the same way. 420 of the 1,162 songs of the input folder have notes that sound with another instrument than their preview. Fix: Add to SoundCarrier one method that gives the instrument, the volume and the pan in force at a tick of a track: the last valid change at or before that tick, in any voice of the first staff, else the sound the track starts with (the function of R7-H13-005) and its own volume and pan; an instrument value of -1 counts as no change, as in ReadSoundsAtBarStarts. It must use the place where a change is heard (SoundPlace of R2-VB01-001). Used by: EditorPlayback.PreviewMidi(Beat) with the beat; PlayPreview in EditorViewModel, where HearPitches and HearChord hand over the tick of the drawn, moved or clicked note, and a click on the key column the cursor's; the two makers of LiveVoice with the cursor's place, published again only when the cursor comes to a place with other values; Hear in the Chord library with the cursor's place and in the Chord box window with its beat. Drum pads, tuning window and the scale of the Fretboard pane keep the sound the track starts with. The instrument of drum tracks stays as it is. Build it after R2-VB01-001, R11-M17-001 and R7-H13-005 and together with R4-E16-002; R7-H03-002 and R6-G16-002 ask the same question and should call the same method. Tests: a track with a sound change in bar 3 and in the middle of bar 5: the preview of a beat in bar 4 holds the new program, one in bar 1 the first, one in bar 5 before the change the old one; a value of -1 changes nothing; the volume and pan in force are in the preview; the piano roll and the live voice give the same program as the typed note at the same place; the live voice is published once when the cursor passes the change and not on every step; a drum track keeps its instrument bytes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-N08-001: Add to SoundCarrier one method that gives the instrument, the volume and the pan in force at a tick of a track: the last valid change at or before that tick, in any voice of the first staff, else the sound the track starts with (the function of R7-H13-005) and its own volume and pan; an instrument value of -1 counts as no change, as in ReadSoundsAtBarStarts. It must use the place where a change is heard (SoundPlace of R2-VB01-001). Used by: EditorPlayback.PreviewMidi(Beat) with the beat; PlayPreview in EditorViewModel, where HearPitches and HearChord hand over the tick of the drawn, moved or clicked note, and a click on the key column the cursor's; the two makers of LiveVoice with the cursor's place, published again only when the cursor comes to a place with other values; Hear in the Chord library with the cursor's place and in the Chord box window with its beat. Drum pads, tuning window and the scale of the Fretboard pane keep the sound the track starts with. The instrument of drum tracks stays as it is. Build it after R2-VB01-001, R11-M17-001 and R7-H13-005 and together with R4-E16-002; R7-H03-002 and R6-G16-002 ask the same question and should call the same method. Tests: a track with a sound change in bar 3 and in the middle of bar 5: the preview of a beat in bar 4 holds the new program, one in bar 1 the first, one in bar 5 before the change the old one; a value of -1 changes nothing; the volume and pan in force are in the preview; the piano roll and the live voice give the same program as the typed note at the same place; the live voice is published once when the cursor passes the change and not on every step; a drum track keeps its instrument bytes."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C04-B17, SS-QB11-C01-B02, SS-QB7-C09-B02, SS-QB-C09-C06: this fix stands on it.",
+      "Root cause R12-N08-001: The short previews and the live keyboard take the one sound that is stored with the track, although a track can have another sound at every place; the optional value for the sound is left out by callers that know the place.",
+      "Proof R12-N08-001: 1. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:437 PreviewMidi(Beat) knows the beat, but calls PreviewOf without the optional value program (:441). PreviewOf (:508) then writes program ?? track.PlaybackInfo.Program (:513), which is the sound of the track at the start of the song. Later changes stand as Instrument automations on the beats (src/GuitarProWizard.Core/Building/SoundCarrier.cs, ApplyChanges); nobody asks for them here. 2. Typed notes: src/GuitarProWizard.Core/Editing/EditorTransport.cs:499 EntrySound finds the entered beat and gives it to PreviewMidi. 3. Piano roll: src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:448 PlayPreview calls PreviewPitchesMidi without program; it serves HearPitches (:428; drawing, dragging and moving by key, from src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:472 and PianoRollViewModel.Keys.cs:290) and HearChord (:437). 4. MIDI keyboard: src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:81 and PianoRollViewModel.MidiInput.cs:78 give LiveVoice the same PlaybackInfo.Program. 5. The counterpart that does it right: src/GuitarProWizard.Core/Editing/BendPreview.cs:80 keeps every program change before the note from the song's own MIDI. 6. Real song: 'Nirvana-Smells Like Teen Spirit-06-11-2026.gp', track 2, starts with program 27 (clean guitar), has program 30 (distortion) from bar 4 and 27 again from bar 13; a note typed in bar 5 is previewed with 27. Tests: PreviewHoldsExactlyThePitchesOfTheBeatOnTheTracksInstrument (tests/GuitarProWizard.Tests/Editing/EditorPlaybackTests.cs:318) uses a song without a change, and the tests of EntrySound (EditorTransportTests.cs:378 and :398) only look whether there is a sound. The guide (docs/manual/guide.md:1096) says that after Sound change the track plays the new sound from that bar on, and names no exception. Not covered by R4-E16-002 (loudness and pan of the same previews), R7-H03-002 (sound of a new track) or R11-M08-001.",
+      "Other findings named here: R7-H13-005 = task SS-QB7-C09-B02 (When a Guitar Pro track lists several sounds, the app names and uses the first in the list, not the one the song starts with); R2-VB01-001 = task SS-QB-C04-B17 (A sound change in the middle of a bar of a Guitar Pro 6, 7 or 8 song plays from the start of the bar, and of several changes in one bar only one is saved); R11-M17-001 = task SS-QB11-C01-B02 (A sound, volume or pan change that stands in a bar whose first voice is unused is never heard: a guitar stays very quiet for 155 bars, and a cut part plays the wrong instrument); R4-E16-002 = task SS-QB-C09-C06 (Typed notes and other short previews take over the loudness and the left-right place of the song that played before); R7-H03-002 = task SS-QB7-C06-B01 (New track from a selection plays the sound the track has at the start of the song, not the sound at the selected bars); R6-G16-002 = task SS-QB6-C06-A01 (Delete bars, New part, Export selection as MIDI and Duplicate section lose the sound, volume or pan that was in force); R11-M08-001 = task SS-QB11-C06-B02 (After Double staff, a new sound for the piano track is not heard: it goes on playing the old sound, also in the saved file); R15-S28-003 = task SS-QB-C09-C06 (Typed notes and other short previews take over the loudness and the left-right place of the song that played before).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R12-N08-001: (R15-S28-003; goes before the plan where the two differ) Since SS-QB-C09-C06 the previews and LiveVoice get volume and pan as values of the call, today those kept with the track. Give them the values in force at the place here, together with the instrument; the rule for a volume of 0 stays and works on the value in force. A sound without a place in the song (drum pads, the tuning window, the chord library) keeps the values kept with the track.",
+      "R12-N08-001: (R17-W25-001; goes before the plan where the two differ) The last sentence of R15-S28-003 names the wrong sounds. Hear in the Chord library has a place, the cursor, and takes the instrument, the volume and the pan in force there, as the plan says. Only the drum pads, the tuning window, the Tuner and the scale of the Fretboard pane have no place: they keep the values the track starts with. Test: a track that changes its instrument, its volume and its pan in bar 2, cursor in bar 2: the bytes of HearMidi of the Chord library hold the three values of bar 2, those of the scale the three values of the start."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R12-N08-001 no longer happens. How to see it: Open 'Nirvana-Smells Like Teen Spirit-06-11-2026.gp', choose track 2, go to bar 5 and type a fret with 'Hear notes while entering them' on: a clean guitar sounds. Press Play in the same bar: the guitar is distorted. Or in a new song: Sound change at bar 3 to a very different sound, then type a note in bar 4. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorPlaybackTests|FullyQualifiedName~EditorTransportTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

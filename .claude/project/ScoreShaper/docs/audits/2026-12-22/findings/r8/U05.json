@@ -1,0 +1,73 @@
+{
+  "id": "U05",
+  "round": "r8",
+  "checked": [
+    "Songs read with own scripts: places 645 (Meshuggah, Closed Eye Visuals ver 2), 936 (Rings of Saturn, Mental Prolapse), 65 (All Shall Perish, Royalty Into Exile ver 2) and 356 (Dream Theater, On The Backs Of Angels ver 6). Counts were made over all 1,162 songs",
+    "Guide: tracks, two staves, parts, score tools (New track, Move to track, Pattern library), copy and paste, the piano roll with its tracks and pedal parts",
+    "Bringing two guitars and the bass to a piano: Move to track, Copy to tracks, copy and paste in the roll and in the score, Merge tracks as voices, Double staff, Duplicate track, New track, Split into tracks, the Sound list",
+    "The singer's melody to the right hand (Move to track), the sustain pedal commands, Soloize as the only tool that thins chords",
+    "The drum part: Duplicate track, Remap drums, saving one bar in the Pattern library and inserting it in another song"
+  ],
+  "already_known": [
+    "R2-B11-002: guitar or bass notes cannot be moved to a piano track in the piano roll, and a paste there writes wrong notes. Met at the first step with the Dream Theater song; 1,157 of the 1,162 songs have a guitar track with strings and notes",
+    "R7-U04-001: the paste in the score between a track with strings and a piano track without them is refused",
+    "R6-U05-001 and R5-F05-002: Double staff refuses Keyboard 1 and Keyboard 2 of the Dream Theater song",
+    "R1-C06-004: Duplicate track drops the lower staff",
+    "R4-E09-003: Split into tracks looks only at the upper staff",
+    "R1-C09-006 and R1-C11-001: the left-hand staff cannot be typed in and is not shown in the piano roll",
+    "R3-D03-006 and R1-C10-014: Move to track leaves triplet and grace notes behind without a word. The singer's part of the Dream Theater song has 37 grace notes",
+    "R1-C10-003 and R1-C10-010: held notes are cut, and a longer note of the same pitch in the other track stops the move",
+    "R1-C03-001: Merge tracks as voices changes natural harmonics and breaks ties",
+    "R2-U05-002: the sustain pedal is not heard",
+    "R1-C05-007, R3-D18-001, R4-E13-003, R4-E13-004 and R4-E13-005: a groove with triplets, longer than one bar, with a flam, for a kit that lacks a drum, or with a half-open hi-hat or rim shot",
+    "R1-C09-004: copied drum bars with two voices cannot be pasted into bars with one voice",
+    "R1-C06-022: the guide says New track refuses a drum track, but it works"
+  ],
+  "not_checked": [
+    "Nothing was started, played, printed or heard. All steps come from the code, the guide and the bytes of the songs",
+    "Practising with one player muted and the sheets for the two players were only compared with the known findings, not followed again line by line in the code",
+    "The guide has no function called cues. Text above the notes and small cue notes on a sheet were not followed",
+    "What Merge tracks as voices does with sustain pedal marks of the joined tracks was seen to be uncovered, but not followed to an outcome",
+    "The counts use the reader of an own script. They count places where the case occurs, not runs of the app"
+  ],
+  "findings": [
+    {
+      "id": "R8-U05-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A groove saved in the Pattern library loses its ghost notes, accents and loud and soft hits without a word",
+      "problem": "A drummer selects a bar with soft ghost notes, accents or different loudness marks, chooses Pattern library, 'Save the selection as the pattern', and gets 'Saved the pattern ...'. When he inserts it into another song, every hit has the same loudness: the one that stands at the cursor there. The ghost and accent marks are gone too. In a song with exact loudness values, such as a MIDI file, each beat keeps only its loudest value, so a soft hi-hat becomes as loud as the kick it is played with. Nothing says so, and the guide says that the saved pattern 'keeps the selected notes'. In the input folder 707 of the 974 songs with a drum bar that could be saved (no triplet, no grace note) have at least one bar that loses something: 307 songs have ghost notes in such a bar, 328 have accents and 586 have more than one loudness. In the Meshuggah song of this walk it is 108 of 189 bars. The first selected bar as a motif in Ostinato and Polymeter is read in the same way.",
+      "proof": "src/GuitarProWizard.Core/Editing/PatternCapture.cs:70 (AddStep) keeps start, length and pitches; src/GuitarProWizard.Core/Editing/PatternCapture.cs:81 reads only the exact velocity (NotePerformances) of the notes, and the next line stores the highest one for the whole beat. Note.Dynamics, IsGhost and Accentuated are never read. src/GuitarProWizard.Core/Editing/PatternLibrary.cs:43 (PatternStep) has one velocity for a step and no field for a mark. src/GuitarProWizard.Core/Editing/PatternInsertCommand.cs:210 (NoteBeat) and src/GuitarProWizard.Core/Editing/PatternInsertCommand.cs:214 give the beat and every note cursor.Dynamics, the loudness of the place the pattern goes to, and the one velocity is then set on all notes of the beat. alphaTab plays a ghost note one step softer and an accent one or two steps louder (MidiFileGenerator._getNoteVelocity), so the loss is heard. src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:105 (DoneSentence) has no word about it. The ordinary paste copies whole beats and keeps the marks (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:447). Ostinato and Polymeter: src/GuitarProWizard.Core/Editing/OstinatoTool.cs:134 (BarMotif) and src/GuitarProWizard.Core/Editing/PolymeterTool.cs:180. The capture test sets one exact velocity on a beat with one note only (tests/GuitarProWizard.Tests/Editing/PatternInsertTests.cs:135). R4-E13-005 adds only the drum id to a step, not the loudness. Guide: docs/manual/guide.md:1126.",
+      "how_to_see": "Open 'Meshuggah - Closed Eye Visuals (ver 2 by Stuart XIV).gp5', select bar 105 of the drum track (a ghost note on beat 1, two different loudness marks), save it with Pattern library, open 'All Shall Perish - Royalty Into Exile (ver 2 by LuiyiSixX).gp5' and insert it in a bar of the drum track: no ghost note, all hits equally loud.",
+      "root_cause": "A pattern step was planned as start, length, pitches and one optional exact velocity. The loudness mark of the beat and the marks of the single notes have no place in it.",
+      "fix": "Give PatternStep optional fields, written only when they are used so that older files keep working: the loudness mark of the beat, and for each pitch its exact velocity, ghost mark and accent. Build it together with the drum id of R4-E13-005, so there is one list of note entries. AddStep fills them, and NoteBeat uses them and takes cursor.Dynamics only when the step has no loudness mark. Let Ostinato and Polymeter hand the values on to the notes they write. Tests in PatternInsertTests: a bar with a ghost note, an accent, a p beat and an f beat comes back the same after save, reload of the library file and insert; a kick at 110 with a hi-hat at 60 keeps both values; a pattern file without the new fields loads as before.",
+      "open_task": null
+    },
+    {
+      "id": "R8-U05-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Moving a second part onto a piano track is refused as a whole when both parts share one note, and the planned repairs leave that",
+      "problem": "To make a piano part out of two guitars, a musician moves the first guitar to the piano track and then the second one. As soon as one note of the second part has the same pitch at the same moment as a note that is already there, nothing is moved: 'Two notes of one chord would have the same pitch (the note ...): remove one.' Only the first such note is named, so he would have to remove them one after the other. Today this happens between tracks without strings, such as two piano or strings tracks of a MIDI song. For guitars it comes to light when R2-B11-002 is repaired, because its repair opens the way from strings to a piano. The planned repair of R7-VU05-002 leaves out such notes only for a paste and a duplicate, and says that a move keeps the refusal. It also looks only at notes that already stand there, so one guitar chord with the same note on two strings still stops a move, a copy and a paste. In the input folder the first two guitar tracks share a note at the same moment in 977 of the 1,090 songs with two guitars, in the Dream Theater song in 40 bars. 178 songs have a chord with the same note on two strings.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Tracks.cs:143 (MoveToTrack) pastes the notes into the other track with PasteAt (:159) and does not look for notes that stand there. src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:213 (ShortenEarlierOverlaps) leaves notes with the same start alone. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:796-800 (ResolveUnstringed) refuses two equal pitches in one beat of a staff without strings, also when both come from the same copy, and with it the whole command. src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Tracks.cs:182 (PitchProblem) compares the number of written notes with the number of copied notes, so leaving a double note out needs a change there too. The fix text of R7-VU05-002 (task SS-QB7-C10-B08) names PasteAt, the duplicates and Repeat and says 'Moving notes keeps the refusal, because a move onto another note would delete one of them'; that of R2-B11-002 (task SS-QB-C10-A07) does not name equal pitches. The planned repair for the paste in the score (R7-U04-001) already makes one note out of two equal ones, so the two ways would behave differently.",
+      "how_to_see": "Today: open a MIDI song with two piano tracks that share a note at the same moment, select all notes of the second track in the piano roll and use Move to track to the first. After the repair of R2-B11-002: in 'Dream Theater - On The Backs Of Angels (ver 6 by GOTOR12).gp5' add a piano track, move Acoustic Guitar 1 to it, then Acoustic Guitar 2: refused because of bar 3, where both play G4 on the second half of beat 2.",
+      "root_cause": "A track without strings can hold a pitch only once in a beat, and Move to track has no rule for two parts that meet on one note.",
+      "fix": "Add to SS-QB-C10-A07 and SS-QB7-C10-B08: for a target track without strings, Move to track and Copy to tracks make one note out of equal pitches with the same start, both inside the copied music and with a note that stands there. The longer length and the louder velocity stay. The moved note leaves its old track, because its sound is in the new one. The result says how many: '12 notes were there already and became one note.' PitchProblem compares the copied notes without the ones that were joined. PasteAt gets the same rule for equal pitches inside the copy. Moving a note by mouse or key onto another note of its own track keeps the refusal. Tests: two piano tracks with one shared note; a guitar chord with the same note on two strings to a piano; the pitches after save and reopen; one Undo brings both tracks back.",
+      "open_task": null,
+      "question": {
+        "text": "When notes are moved to a piano track and the same note is already there at the same moment, what should happen?",
+        "options": [
+          "Make one note of the two and say how many",
+          "Refuse the whole move, as now"
+        ],
+        "chosen": "Make one note of the two and say how many",
+        "why": "A piano can play the note only once, and almost every pair of guitars shares notes, so a refusal would block nearly every such arrangement.",
+        "owner_question": false
+      }
+    }
+  ]
+}

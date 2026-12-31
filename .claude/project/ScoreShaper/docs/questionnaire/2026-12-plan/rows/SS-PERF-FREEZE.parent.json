@@ -1,0 +1,49 @@
+[
+ {
+  "id": "SS-PERF-FREEZE",
+  "title": "Perf: window freezes",
+  "status": "todo",
+  "objective": "Meet the freeze budget: no edit over 100 ms (worst-case note length under 250 ms), an open under a cover of at most 500 ms, library opens accepted up to 300 ms under the cover, and no freeze over 50 ms while playing.",
+  "fr": [
+   "Release and order follow SS-PERF (PG-0001).",
+   "The full suite runs once at the end of the item in SS-PERF.",
+   "Songs up to 1000 bars; larger songs list their own figure; a freeze is reported in perf.log only."
+  ],
+  "ac": [
+   {
+    "description": "All SS-PERF-FRZ-* subtasks are done",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Freezes meet the budgets or are accepted at the guard figures, in the final table",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "This parent closes after SS-PERF-RDR-DECIDE",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled by the parent: depends_on SS-AU-STAGE2 (PG-0001); closes after MEMORY and BATCH (PF-0360).",
+   "Settled PF-0019: Is the 100 ms limit kept for the open of a big song? → Relax it for the open only: an \"Opening…\" cover may block input up to 500 ms",
+   "Settled PF-0020: Which freezes count as a miss? → Any over 100 ms at p95 in an edit, an open and the Editor first visit",
+   "Settled PF-0022: How should the 0.1-0.3 s freezes when opening library songs count? → Accepted up to 300 ms while a cover shows",
+   "Settled PF-0024: Which probe measures a freeze? → The existing heartbeat probe in perf.log",
+   "Settled PF-0025: Over what song size does the freeze budget apply? → Songs up to 1000 bars; larger songs list their own figure",
+   "Settled PF-0333: If only the freezes are to be fixed, what is the plan? → Move the forced collect and the first Editor page build off the window thread, no reader",
+   "Settled PF-0384: Should a freeze be reported to the user as a problem report? → Only in perf.log; no user message"
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-FRZ-PAGE",
+   "SS-PERF-FRZ-COLLECT",
+   "SS-PERF-FRZ-OPEN",
+   "SS-PERF-FRZ-DRAW",
+   "SS-PERF-FRZ-SAVE",
+   "SS-PERF-FRZ-PLAYOPEN",
+   "SS-PERF-FRZ-GUARD"
+  ],
+  "order": 1229.966,
+  "owner_required": false
+ }
+]

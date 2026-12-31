@@ -1,0 +1,101 @@
+{
+  "id": "U07",
+  "round": "r5",
+  "checked": [
+    "Guide chapters for this journey: score tools (Swing, Humanize, Randomize, Pattern library, generators), the piano roll chapters (selection, ruler and loops, drums, MIDI files in the roll, recording), Export as audio and dragging out",
+    "Loops of 1, 2 and 4 bars over each other: Duplicate after, Duplicate before, Repeat and its button, Duplicate into time, Repeat selected, Polymeter, Loop these bars and Loop selection, double-click on the ruler",
+    "Drums at 174 BPM: rolls (tremolo picking), flams, ghost notes, Fill drum row, exact velocity per drum, Humanize amounts turned into ticks at the tempo of the bar",
+    "Swing at 58 percent in 1/8 and 1/16, on one track and then on the next, Groove and swing with its feel, what a Guitar Pro save makes of 58 percent (straight, with the warning)",
+    "Volume curves: velocity lane, crescendo and fades, what is written to MIDI and WAV",
+    "Bass glides: Tension curve, Ramp note, bend presets, copy and paste of a curve, the bend limit, which curves a .gp and a .mid save keep",
+    "Chords from one finger: the chord stamp with inversion, voicing and bass modes, Build chord on selected notes, chord progression, step entry from the computer and MIDI keyboard",
+    "Humanize, Randomize and Random pattern with the same seed twice: the same result",
+    "Patterns: capture, saving, insert into another song, melodic and drum patterns, tracks without strings",
+    "Into the DAW and back: drag of a MIDI file, Export selection MIDI with its three choices, opening the changed file, Drop and Merge MIDI on the grid",
+    "Stems: Export as audio with each track in its own file, selected bars; all files get the same length"
+  ],
+  "already_known": [
+    "R1-C01-005",
+    "R1-C05-002",
+    "R1-C05-007",
+    "R1-C10-009",
+    "R1-C10-013",
+    "R1-C12-001",
+    "R1-C12-012",
+    "R1-U07-001",
+    "R1-U07-002",
+    "R1-U07-006",
+    "R2-B04-001",
+    "R2-U07-002",
+    "R2-U07-004",
+    "R3-D03-003",
+    "R3-D03-010",
+    "R3-D18-001",
+    "R3-VU07-001",
+    "R4-E13-003",
+    "R4-E13-005",
+    "R4-E15-004",
+    "R4-E17-001",
+    "R4-E17-004"
+  ],
+  "not_checked": [
+    "How it sounds: nothing was played or rendered; the sound findings come from the code and worked-out ticks",
+    "What real DAWs do with the dragged files (Ableton, FL Studio, Reaper) and how each writes its changed MIDI file",
+    "Tap tempo and the Pattern library's file store on disk were not walked step by step",
+    "A saved pattern keeps one loudness per step and no swing or human timing; the guide only says that it 'keeps the selected notes', so this was left as a limit and not reported"
+  ],
+  "findings": [
+    {
+      "id": "R5-U07-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Duplicate after and the repeat button leave an empty bar after a swung loop, and put a humanized loop beside the beat",
+      "problem": "You make a one-bar loop, give it swing and choose Duplicate after or click the repeat button. The copy should start on the next bar line, as the guide says. After a swing the last off-beat note sounds a little past the end of the bar, so the app takes the loop for two bars long and leaves an empty bar before the copy. In a two-bar song the copy is refused instead, although it fits. After Humanize the first note is often a few thousandths of a second early or late. Then the app does not see that the loop starts on a bar line: the whole copy is moved by that small time, and when the last note also ends a little late, the copy comes one grid step too late.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Copy.cs:153-154 (RoundedSpan) measures from the earliest sounding start to the latest sounding start plus length (note.Start), and :157 asks whether that sounding start is exactly the bar line. src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs:91: Start is the written start plus the exact offset. Swing: eighths over a 4/4 bar at 58 % give a delay of 480 * 2 * 8 / 100 = 76 ticks (src/GuitarProWizard.Core/Editing/SwingCommand.cs:128); the last eighth is written 3360 to 3840, so its end is counted as 3916, line 159 gives 2 bars and the copy starts at 7680 instead of 3840. src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:26-31 (DuplicateAfter) and src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Copy.cs:109-113 (Repeat) then refuse it in a song of two bars, because 3916 + 7680 is past the end. Humanize (first note +7, last sixteenth +5, grid 1/16): the start is 7 and not 0, so line 163 rounds the end 3845 up to 4080 and the distance is 4073: the copy of the first note is written at 4080, a sixteenth late. When the end is not late the distance is 3833 and every copied note sounds 7 ticks earlier than its original. RepeatGhosts, RepeatDistance and DuplicateBefore (lines 24-25) use the same distance. The promise: docs/manual/guide.md:1691. The tests use notes without offsets (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollOperationsTests.cs:106); the one with offsets, tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollReviewFixTests.cs:563, does not start on a bar line. R1-C10-013 is about a new time signature inside the selection; its fix takes the bar in which the selection ends and would still find the next bar here. R4-E15-004 is the same mix-up in other tools and does not list this place. Repeat selected of the score tools counts in written lengths and is right.",
+      "how_to_see": "A new song of four bars, eight eighth notes in bar 1, Apply swing 1/8 with 58. Double-click bar 1 on the ruler of the piano roll and choose Duplicate after: bar 2 stays empty and the copy stands in bar 3. Without the swing it stands in bar 2.",
+      "root_cause": "The length of the selection is measured by when the notes sound, not by where they are written.",
+      "fix": "In RoundedSpan, DuplicateAfter, DuplicateBefore, Repeat and DuplicateIntoTimeSelection count from the earliest WrittenStart to the latest WrittenStart + WrittenTicks, also for the check against the end of the song; each copy keeps its own offset because CopyMovedBy moves Start and WrittenStart by the same whole distance. Do it in one change with R1-C10-013, which rewrites the same method. Tests: a one-bar loop swung at 58 and at 66 percent and one with offsets of +7 and -7 on the first note and +5 on the last: Duplicate after, Repeat with two copies and Duplicate before put every copy on a bar line with the same offsets, and Duplicate after works in a song of two bars."
+    },
+    {
+      "id": "R5-U07-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Selecting a bar or a stretch of time on the ruler misses a first note that sounds a little early, and takes the early first note of the next bar",
+      "problem": "Double-click a bar on the ruler, or drag over some bars, and the piano roll should select the notes of those bars. After Humanize, in a recorded take or in a MIDI file, many notes sound a few thousandths of a second before their beat. When the first note of the bar is such a note, it is not selected, and the first note of the bar after it is selected in its place. A copy, a delete or a move then leaves out the first kick and takes a wrong one along. Export selection MIDI with 'The time selection' has the same fault: the loop you bring into the music program has no first hit, and one bar too many at its end.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollLoopRules.cs:75-81 (NotesIn) keeps the notes whose Start, the time they sound, lies in the stretch; src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs:91 makes Start from the written start plus the exact offset. Worked through for bar 2 of a 4/4 song (3840 to 7680): a kick written at 3840 with offset -10 has Start 3830 and is left out; a kick written at 7680 with offset -10 has Start 7670 and is taken. It is used by the double-click (src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:259-267, NotesOfBarAt), the drag on the ruler (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs:117, SelectTime) and the export (src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:91, NotesInTime, and :133-134, NotesInTimeOfSelection, for All tracks). The exported file ends with the last bar that holds a chosen note (docs/manual/guide.md:1861), so the wrong note adds a bar. Early notes are normal: Humanize moves starts by up to 8 ms either way with its standard settings (src/GuitarProWizard.Core/Editing/HumanizeTool.cs:16, src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:114), so about half of the first notes, and src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:77 keeps the offset of every imported note. The score view, where the note stands in its bar, selects it. The guide says 'the notes of that bar' (docs/manual/guide.md:1683). tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRulerTests.cs:269 and :280 use notes without offsets. R4-E17-002 (recording) and R3-D03-003 (drum tools, Insert, Merge MIDI) are the same mix-up in other places; their fixes do not change NotesIn.",
+      "how_to_see": "Drum song with a kick on the first beat of every bar; Humanize all notes. Double-click the bars on the ruler one after the other: in about half of them the kick on the first beat is not selected, and the kick of the next bar often is.",
+      "root_cause": "The notes of a bar are chosen by the time they sound instead of the place where they are written.",
+      "fix": "In RollLoopRules.NotesIn keep the notes whose WrittenStart lies in the stretch, and look for candidates in the bars of the stretch and one bar on each side (RollModel.NotesIn finds notes by their sound). In RollMidiExport.NotesInTimeOfSelection make the span from the written starts and written ends. A drag with snap off then also goes by the written place; say so in the comment. Tests: kicks with offset -10 and +10 on the first beats of bars 2 and 3: the double-click on bar 2, a time selection of bar 2 and the export of it (active track and All tracks) hold the kick of bar 2 and not that of bar 3, and the file has one bar."
+    },
+    {
+      "id": "R5-U07-003",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A loop, Play from a bar and an audio export of selected bars leave out the first hit when it sounds a little early",
+      "problem": "In a humanized, pushed, recorded or imported part, the first note of a bar can sound a few thousandths of a second before the bar line. When you loop these bars, that note is never heard, in no round. In an audio export of selected bars it is missing from the file, so a drum loop for the music program can begin without its kick. At the end the opposite happens: when the note after the loop is early too, a short click of it is heard just before the loop starts again, or at the end of the file. With the feel 'Pushing' this happens to every loop, because all its notes are early.",
+      "proof": "Player: src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:489 (StartAt) begins with the messages from 1 ms before the start (line 60, EdgeToleranceMilliseconds) and every round of a loop goes through it; NoteOnsBefore (:449) leaves out only notes in the last 1 ms, so an earlier one is sent and ended when the loop turns (:353). Export: src/GuitarProWizard.App/Sound/AudioRender.cs:44-52 (MessagesOf) drops every note-on before the start, and :54 keeps every one before the end. The start is the exact bar line: src/GuitarProWizard.Core/Editing/EditorTransport.cs:219-230 (SelectedBarsMilliseconds), :178 and :271 (loops), through src/GuitarProWizard.Core/Editing/EditorPlayback.cs:361-389 (RangeOfLoopTicks); none of them looks at the exact offsets of the notes written there. Pushing moves every note 30 ticks earlier (src/GuitarProWizard.Core/Editing/GrooveCommand.cs:26 and :96): 16 ms at 120 and 11 ms at 174 beats per minute, both more than 1 ms. Humanize moves starts by up to 8 ms either way (src/GuitarProWizard.Core/Editing/HumanizeTool.cs:16). R1-C12-001 is about rounding at some tempos; its fix, the same 1 ms in AudioRender, does not reach these notes. No test of the player or of the audio export has a note with an offset at the start of the stretch.",
+      "how_to_see": "Drum loop with a kick on every first beat, Groove and swing with the feel Pushing. Select bar 2, Loop these bars: the kick on the first beat is not heard. Export as audio, Selected bars: the file has no kick at its start.",
+      "root_cause": "The start and the end of a stretch are cut by the clock, and nothing knows that a note written on the bar line sounds before it.",
+      "fix": "When EditorPlayback works out the start and the end of a stretch, let it also list the notes written on the start tick and on the end tick that sound before it (track, key and time, from NotePerformances). PlayStart carries the two lists. The player (each round of the loop too) and AudioRender.MessagesOf play the notes of the first list exactly at the start and leave out those of the second. The length of the loop and of the file stays the same, so stems still fit. Do it with R1-C12-001. Tests with offsets of -30 on the first beats of bars 2 and 3: a loop of bar 2 sends its kick once per round and never the kick of bar 3; the audio messages of selected bar 2 begin with the kick at 0 and hold one kick; the same for Play selection and Play from bar."
+    },
+    {
+      "id": "R5-U07-004",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A flam on a swung off-beat is pulled apart: the main hit moves later and the small hit before it stays",
+      "problem": "A flam is two hits so close together that they sound as one fat hit. When you add swing to a part with a flam on an off-beat, only the main hit is moved. The small hit stays at its old place, so the two are heard as two separate hits. The harder the swing, the wider the gap. A laid-back or pushing feel moves the main hits without their small hits too, but only a little.",
+      "proof": "src/GuitarProWizard.Core/Editing/SwingCommand.cs:106-113 (Apply) moves only notes whose own beat is on the off-beat (:138-142, IsOffBeat); the grace beat of a flam starts before its main hit (alphaTab Voice.Finish, GraceType.BeforeBeat), so it is not one of them. src/GuitarProWizard.Core/Editing/RollRhythmTools.cs:99 (GrooveItems) leaves the grace notes out of Groove and swing altogether, and src/GuitarProWizard.Core/Editing/GrooveCommand.cs:64-69 then moves the main notes only. The exact offset is applied to each note by itself. src/GuitarProWizard.Core/Editing/FlamCommand.cs:189 writes every flam that is not on the first beat of a bar as a grace beat before the beat. The main hit of an off-beat eighth moves 76 ticks at 58 % and 153 ticks at 66 % (src/GuitarProWizard.Core/Editing/SwingCommand.cs:128), which is 27 and 55 ms at 174 and 40 and 80 ms at 120 beats per minute on top of the flam's own gap. R2-B03-011 is about the note after a grace note on the beat, which Swing skips; its fix moves the grace note along only in Quantize. No test swings a part with a flam.",
+      "how_to_see": "Drum bar in eighths, a snare with a flam on the 'and' of beat 2, Apply swing 1/8 with 66: in the piano roll the small diamond stays where it was while the snare moves right.",
+      "root_cause": "The timing tools treat the grace hit as a note of its own and not as a part of the hit it belongs to.",
+      "fix": "In SwingCommand and GrooveCommand give the notes of the grace beats right before a moved beat (Beat.GraceGroup) the same change of the offset as the main note, whether or not they are selected; undo goes through the same PerformanceChanges. Do it with R2-B03-011. Tests: a flam on an off-beat keeps its distance after 58 and 66 percent, after swinging it again with another amount and after 50; Laid back and Pushing keep it too; undo gives the song back."
+    }
+  ]
+}

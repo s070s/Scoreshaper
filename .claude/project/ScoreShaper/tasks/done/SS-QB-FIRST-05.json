@@ -1,0 +1,343 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-FIRST-05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.7703059857142,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T14:04:57Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "397955de",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:24Z",
+      "updated_at": "2026-12-24T14:31:25Z",
+      "completed_at": "2026-12-24T14:31:25Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "397955de"
+  },
+  "task": {
+    "title": "Fix R1-U04-001 + R4-E23-004: Saving your own Guitar Pro song throws away its sounds, effects, volume changes and page settings without a word",
+    "objective": "R1-U04-001: Tell the user before the first overwrite. When Save goes over an existing .gp file, look through that old file on the disk just before the question is asked (EditorViewModel, step AskSaveOver), not when the song is opened: then nothing has to be remembered, a Save as over another song is covered too, and a file that ScoreShaper wrote itself gives no warning the second time. One small class beside ConcertKeyFixer reads Content/score.gpif with a streaming XmlReader (real files unpack to 20 MB and more, so no XDocument, and not on the window's thread) and reports only what is really there: realistic sounds and effects (AudioEngineState RSE, EffectChain), volume or pan changes after the start (automations DSPParam_11 and DSPParam_12), an audio track that is switched off (R1-U04-005), and page and style settings (names in Content/BinaryStylesheet that alphaTab does not know). When the list is not empty, SaveOverQuestion gets one more sentence, for example 'Guitar Pro's own sounds, effects, volume changes and page settings in this file cannot be kept.', and 'Save as a new song', which is already a button of that question, becomes the first and suggested one. For a save under a new name, look through the file the song was opened from and put the same sentence behind the saved line, where the changed MIDI sounds (GuitarProSounds.ChangedParts) are named already. Add the points to 'What a Guitar Pro save keeps' and to the store answer, and change 'every mark' to 'every mark the Editor shows'. An extra copy of the original is not needed on a normal drive (the old file is in the Recycle Bin); it is only lost at once on a drive without one, and there the new sentence matters most. Copying parts of the old file over is not part of this fix: the style settings are a plain list of names and values and could be merged safely later, but sounds, effects and volume changes hang on track and bar numbers and go wrong after a track or bar was moved, added or deleted. Tests: a small score.gpif with an RSE track, an effect, a volume automation at bar 5 and a style sheet with a paper direction gives these names; the question holds the sentence and suggests the new song; a file made by ScoreShaper gives no sentence. R4-E23-004: In release/itch-description.html:27 write: 'These marks are kept when you save and open the song again; the guide lists the few that a Guitar Pro file cannot hold.' Use the same sentence at release/STORE-LISTING.md:185 and :633 (or drop those blocks, if R1-C16-008 removes the copies). Change it together with R1-U04-001. Test: the shop page does not contain 'Every mark survives'.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-U04-001, R4-E23-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Stage2Marks.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSaving.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/STORE-LISTING.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/itch-description.html",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-U04-001 (critical, data-loss): A Guitar Pro 8 user opens his own song, corrects one note and presses Save. In the saved file every track is switched from Guitar Pro's realistic sound (RSE) to plain MIDI sound. The chosen sound banks, the amps and effect pedals, the equaliser and the master effects are gone. So are all volume and pan changes along the song (fade-ins, louder solos), the page set-up, most style sheet settings and most chord box fingerings. A tempo written for a dotted quarter comes back for a quarter, and nearly every track's volume moves down a little, to one of 16 steps. ScoreShaper says none of this when the song is opened, before it saves over the file or after it. The question only says that the old version goes to the Recycle Bin, and the line after it says 'Saved'. The guide says every save is compared with the song and nothing is saved if a mark would be lost, and the store page says every mark survives. The musician finds out in Guitar Pro, perhaps after the Recycle Bin was emptied. Of 201 real songs in the input folder nearly all use the realistic sound, about 190 have effect chains, and 15 have volume changes after bar 1. Fix: Tell the user before the first overwrite. When Save goes over an existing .gp file, look through that old file on the disk just before the question is asked (EditorViewModel, step AskSaveOver), not when the song is opened: then nothing has to be remembered, a Save as over another song is covered too, and a file that ScoreShaper wrote itself gives no warning the second time. One small class beside ConcertKeyFixer reads Content/score.gpif with a streaming XmlReader (real files unpack to 20 MB and more, so no XDocument, and not on the window's thread) and reports only what is really there: realistic sounds and effects (AudioEngineState RSE, EffectChain), volume or pan changes after the start (automations DSPParam_11 and DSPParam_12), an audio track that is switched off (R1-U04-005), and page and style settings (names in Content/BinaryStylesheet that alphaTab does not know). When the list is not empty, SaveOverQuestion gets one more sentence, for example 'Guitar Pro's own sounds, effects, volume changes and page settings in this file cannot be kept.', and 'Save as a new song', which is already a button of that question, becomes the first and suggested one. For a save under a new name, look through the file the song was opened from and put the same sentence behind the saved line, where the changed MIDI sounds (GuitarProSounds.ChangedParts) are named already. Add the points to 'What a Guitar Pro save keeps' and to the store answer, and change 'every mark' to 'every mark the Editor shows'. An extra copy of the original is not needed on a normal drive (the old file is in the Recycle Bin); it is only lost at once on a drive without one, and there the new sentence matters most. Copying parts of the old file over is not part of this fix: the style settings are a plain list of names and values and could be merged safely later, but sounds, effects and volume changes hang on track and bar numbers and go wrong after a track or bar was moved, added or deleted. Tests: a small score.gpif with an RSE track, an effect, a volume automation at bar 5 and a style sheet with a paper direction gives these names; the question holds the sentence and suggests the new song; a file made by ScoreShaper gives no sentence."
+      },
+      {
+        "id": "FR-002",
+        "description": "R4-E23-004 (low, release-docs): A buyer reads 'Every mark survives save and reopen, batch runs, transpose and paste.' The guide has a chapter of its own about what a Guitar Pro save does not keep: a trill comes back at another speed, a fast bend as a normal bend, a buzz drum roll as a normal roll, and text or a chord name on an empty beat is left out. The promise on the page is stronger than the program. Fix: In release/itch-description.html:27 write: 'These marks are kept when you save and open the song again; the guide lists the few that a Guitar Pro file cannot hold.' Use the same sentence at release/STORE-LISTING.md:185 and :633 (or drop those blocks, if R1-C16-008 removes the copies). Change it together with R1-U04-001. Test: the shop page does not contain 'Every mark survives'."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-U04-001: Tell the user before the first overwrite. When Save goes over an existing .gp file, look through that old file on the disk just before the question is asked (EditorViewModel, step AskSaveOver), not when the song is opened: then nothing has to be remembered, a Save as over another song is covered too, and a file that ScoreShaper wrote itself gives no warning the second time. One small class beside ConcertKeyFixer reads Content/score.gpif with a streaming XmlReader (real files unpack to 20 MB and more, so no XDocument, and not on the window's thread) and reports only what is really there: realistic sounds and effects (AudioEngineState RSE, EffectChain), volume or pan changes after the start (automations DSPParam_11 and DSPParam_12), an audio track that is switched off (R1-U04-005), and page and style settings (names in Content/BinaryStylesheet that alphaTab does not know). When the list is not empty, SaveOverQuestion gets one more sentence, for example 'Guitar Pro's own sounds, effects, volume changes and page settings in this file cannot be kept.', and 'Save as a new song', which is already a button of that question, becomes the first and suggested one. For a save under a new name, look through the file the song was opened from and put the same sentence behind the saved line, where the changed MIDI sounds (GuitarProSounds.ChangedParts) are named already. Add the points to 'What a Guitar Pro save keeps' and to the store answer, and change 'every mark' to 'every mark the Editor shows'. An extra copy of the original is not needed on a normal drive (the old file is in the Recycle Bin); it is only lost at once on a drive without one, and there the new sentence matters most. Copying parts of the old file over is not part of this fix: the style settings are a plain list of names and values and could be merged safely later, but sounds, effects and volume changes hang on track and bar numbers and go wrong after a track or bar was moved, added or deleted. Tests: a small score.gpif with an RSE track, an effect, a volume automation at bar 5 and a style sheet with a paper direction gives these names; the question holds the sentence and suggests the new song; a file made by ScoreShaper gives no sentence. R4-E23-004: In release/itch-description.html:27 write: 'These marks are kept when you save and open the song again; the guide lists the few that a Guitar Pro file cannot hold.' Use the same sentence at release/STORE-LISTING.md:185 and :633 (or drop those blocks, if R1-C16-008 removes the copies). Change it together with R1-U04-001. Test: the shop page does not contain 'Every mark survives'."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R1-U04-001: The check after a save compares the new file with the song in memory. What alphaTab left out while opening the old file is not in memory, so the program does not know that it is about to be lost, and no text tells the user.",
+      "Root cause R4-E23-004: The sentence was written for the marks new in 2.7 and was not limited to them.",
+      "Proof R1-U04-001: src/GuitarProWizard.Core/Editing/SongSaver.cs:76 (Save) lists the marks of the song in memory and lines 100-111 compare them with the file just written; nothing looks at the file that was opened, so what the reader passed over is never missed. src/GuitarProWizard.Core/Editing/Stage2Marks.cs:9 says it itself: a mark the Editor cannot show is never compared. src/GuitarProWizard.Core/Loading/ScoreReader.cs:100 (Import) returns alphaTab's score and tells nobody what was left out. alphaTab reader (GpifParser.cs): _parseAutomation keeps only Tempo, SyncPoint, Sound and SustainPedal, so volume and pan automations (DSPParam_11 and 12) are dropped; _parseSound reads only name, path, role and MIDI program; _parseChannelStripParameters reads only values 11 and 12 and rounds them down to 16 steps; the master RSE part is not read. alphaTab BinaryStylesheet.cs knows only 43 of the 652 different style settings found in the 201 songs; paper direction (PageSetup/pageOrientation), staff size (Global/spaceSizeMM), margins and all fonts are among those dropped. alphaTab writer (GpifWriter.cs): line 1018 always writes AudioEngineState MIDI, _writeRseNode writes fixed values for all but volume and pan, lines 895-898 write empty page headers and footers, line 1232 writes the partial capo as 0. Texts: src/GuitarProWizard.Core/Editing/EditorSaving.cs:53 (SaveOverQuestion) names only the Recycle Bin; docs/manual/guide.md:1198 and release/STORE-LISTING.md:185 promise that every mark is kept; release/STORE-LISTING.md:293 names only MIDI values. Only README.md:168, which buyers do not get, says that Guitar Pro 8 details are lost. Counted in 201 songs of the input folder: 1,431 of 1,469 tracks have a volume that is not on one of the 16 steps.",
+      "Proof R4-E23-004: release/itch-description.html:27 against docs/manual/guide.md:1180-1200 (What a Guitar Pro save keeps: trill speed, fast bend, buzz roll, text and chord names on an empty beat). The same promise in other words: release/STORE-LISTING.md:633 ('Marks stay: they survive save and reopen, batch runs, transpose and paste'). R1-U04-001 corrects it in the guide and in release/STORE-LISTING.md:185, but names neither of these two places.",
+      "Settled (R1-U04-001): What should ScoreShaper do about Guitar Pro sounds, effects, volume changes and page settings that a save cannot keep? -> Name them before saving over the song and suggest saving as a new song (It is a small and safe change that protects the musician at once. Copying parts back is a large step that can damage a file when tracks or bars were added, moved or deleted.)",
+      "Other findings named here: R1-C16-008 = task SS-QB-C16-C03 (The store text file is behind the version it describes); R7-H10-009 = task SS-QB7-C07-B03 (Slides and hammer-ons to a later note of the next bar are gone as soon as a song is opened, and nothing says so); R13-P01-004 = task SS-QB13-C01-C02 (A partial capo of Guitar Pro 7 and 8 is ignored without a word, so the strings under it sound too low); R1-U04-005 = task SS-QB-C01-B10 (The audio track of a Guitar Pro 8 song is not played and is missing in split parts, and nothing says so).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-U04-001: The look through the old file also counts slides, hammer-ons and pull-offs whose next note on the string is after the first beat of the next bar (R7-H10-009, 118 real songs): alphaTab drops them while reading, so the check after the save cannot see them. Name them in the warning and in the guide list.",
+      "R1-U04-001: The look through score.gpif also reports a partial capo (PartialCapoFret above 0 and a 1 in PartialCapoStringFlags); the question before Save names it. R13-P01-004 uses the same class for a warning when the song is read.",
+      "R1-U04-001: (R13-P04-001) The old file on the disk may not be proper XML: ScoreShaper up to 2.10.0 wrote control characters in texts and a bare & in drum names (R6-G05-003). When the XmlReader stops with an XmlException, use what was found up to there and go on with the save; it must never block it. Test: an old .gp with U+0011 in a beat text can be saved over.",
+      "R1-U04-001: (R18-VX21-005; goes before the plan where the two differ) Do the look through the old file where the save runs today, on the same thread, and stop reading as soon as every kind was found; making the save wait in the background is the job of SS-PERF-FRZ-SAVE, much later. When the look itself fails (locked or damaged file), ask the question as today. Only when the new sentence is shown, Save as a new song is the first button: then the first answer means a new song and the second means save over it, so turn the two answers round in SaveAfterWarning as well. Tests of the question in EditorSavingTests, the test of the shop texts in AddonPackTests beside those that read the texts already."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R1-U04-001 no longer happens. How to see it: Open a song from the input folder that has volume changes, for example 'Archspire - Drone Corpse Aviator.gp', and save it under a new name. Unpack both files (a .gp file is a zip) and compare Content/score.gpif: AudioEngineState RSE became MIDI, and the EffectChain and DSPParam_12 parts are gone, and Content/BinaryStylesheet is much shorter. In Guitar Pro 8 the new file plays with thin MIDI sounds. No message appeared at any step. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R4-E23-004 no longer happens. How to see it: Read the list 'New in 2.7' on the shop page, then the guide's chapter What a Guitar Pro save keeps. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongSaverTests|FullyQualifiedName~EditorSavingTests|FullyQualifiedName~AddonPackTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,393 @@
+{
+  "lane": "L04-split-repeats",
+  "checked_rows": [
+    "setting:SplitSettings.Method",
+    "setting:SplitSettings.BarsPerPart",
+    "setting:SplitSettings.BeatsPerPart",
+    "setting:SplitSettings.UseSectionMarkers",
+    "setting:SplitSettings.FindSectionsFromMusic",
+    "setting:SplitSettings.NumberOfParts",
+    "setting:SplitSettings.EmptyBarsInRow",
+    "setting:SplitSettings.MinimumBarsPerPart",
+    "setting:SplitSettings.MaximumBarsPerPart",
+    "setting:SplitSettings.SnapWithinBars",
+    "setting:SplitSettings.KeepRepeatBlocksWhole",
+    "setting:SplitSettings.AllowShorterLastPart",
+    "setting:SplitSettings.LeaveOutEmptyBars",
+    "setting:SplitSettings.WriteOutRepeats",
+    "setting:SplitSettings.LeaveOutSilentParts",
+    "setting:MatchSettings.Compare",
+    "setting:MatchSettings.TransposedCopiesMatch",
+    "setting:MatchSettings.OctaveCopiesMatch",
+    "setting:MatchSettings.SimilarityPercent",
+    "setting:MatchSettings.MatchAcrossTracks",
+    "setting:MatchSettings.MinimumPatternBars",
+    "setting:MatchSettings.MaximumPatternBars",
+    "setting:DuplicateSettings.Mode",
+    "setting:DuplicateSettings.CopiesToKeep",
+    "setting:DuplicateSettings.Keep",
+    "setting:DuplicateSettings.AcrossSongs",
+    "ui:SettingsPage:Whole song",
+    "ui:SettingsPage:Every N bars",
+    "ui:SettingsPage:Bars per part",
+    "ui:SettingsPage:Every N beats",
+    "ui:SettingsPage:Beats per part",
+    "ui:SettingsPage:By sections",
+    "ui:SettingsPage:By repeats",
+    "ui:SettingsPage:Equal parts",
+    "ui:SettingsPage:Number of parts",
+    "ui:SettingsPage:By empty bars",
+    "ui:SettingsPage:Empty bars",
+    "ui:SettingsPage:Stop leaving out repeated bars, so the whole song is kept.",
+    "ui:SettingsPage:(bound: Settings.UseSectionMarkers)",
+    "ui:SettingsPage:(bound: Settings.FindSectionsFromMusic)",
+    "ui:SettingsPage:(bound: Settings.LeaveOutEmptyBars)",
+    "ui:SettingsPage:(bound: Settings.LeaveOutSilentParts)",
+    "ui:SettingsPage:(bound: Settings.WriteOutRepeats)",
+    "ui:SettingsPage:Fine tuning",
+    "ui:SettingsPage:(no name)",
+    "ui:SettingsPage:(no name)#2",
+    "ui:SettingsPage:(bound: Settings.MinimumBarsPerPart)",
+    "ui:SettingsPage:(bound: Settings.MaximumBarsPerPart)",
+    "ui:SettingsPage:(bound: Settings.SnapWithinBars)",
+    "ui:SettingsPage:(bound: Settings.KeepRepeatBlocksWhole)",
+    "ui:SettingsPage:(bound: Settings.AllowShorterLastPart)",
+    "ui:SettingsPage:(no name)#3",
+    "ui:SettingsPage:(bound: Settings.TransposedCopiesMatch)",
+    "ui:SettingsPage:(bound: Settings.OctaveCopiesMatch)",
+    "ui:SettingsPage:How alike",
+    "ui:SettingsPage:(bound: Settings.MinimumPatternBars)",
+    "ui:SettingsPage:(bound: Settings.MaximumPatternBars)",
+    "ui:SettingsPage:Remove",
+    "ui:SettingsPage:(no name)#4",
+    "ui:SettingsPage:(no name)#5",
+    "ui:SettingsPage:(bound: Settings.CopiesToKeep)",
+    "ui:SettingsPage:(no name)#6",
+    "ui:SettingsPage:(bound: Settings.AcrossSongs)"
+  ],
+  "added_rows": [
+    {
+      "id": "message:split-shortest-part-note",
+      "kind": "message",
+      "component": "split",
+      "name": "Note under Every N bars: \"Parts of N bars are shorter than the shortest part ...\"",
+      "where": "All settings > Split > Every N bars",
+      "source": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:172"
+    },
+    {
+      "id": "message:split-method-switch-note",
+      "kind": "message",
+      "component": "split",
+      "name": "Note \"\\\"By repeats\\\" cannot be used while \\\"Write out repeats\\\" is on, so \\\"Every N bars\\\" is chosen.\"",
+      "where": "All settings > Split, under the methods",
+      "source": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:407"
+    },
+    {
+      "id": "state:split-greyed-reasons",
+      "kind": "state",
+      "component": "split",
+      "name": "Greyed-setting reasons on the Split page (part rules, section switches, By repeats)",
+      "where": "All settings > Split",
+      "source": "src/GuitarProWizard.App/ViewModels/SettingsTexts.cs:48"
+    },
+    {
+      "id": "state:repeats-greyed-reason",
+      "kind": "state",
+      "component": "repeats",
+      "name": "Greyed reason \"Used when Remove is not Off.\" on Repeats to keep and Which repeats",
+      "where": "All settings > Repeats",
+      "source": "src/GuitarProWizard.App/ViewModels/SettingsTexts.cs:54"
+    },
+    {
+      "id": "message:split-result-sentence",
+      "kind": "message",
+      "component": "split",
+      "name": "Result sentence of the Split page",
+      "where": "All settings > Split, top",
+      "source": "src/GuitarProWizard.Core/Settings/ResultSentences.cs:38"
+    },
+    {
+      "id": "message:repeats-result-sentence",
+      "kind": "message",
+      "component": "repeats",
+      "name": "Result sentence of the Repeats page",
+      "where": "All settings > Repeats, top",
+      "source": "src/GuitarProWizard.Core/Settings/ResultSentences.cs:67"
+    },
+    {
+      "id": "control:repeats-remove-after-cutting",
+      "kind": "control",
+      "component": "repeats",
+      "name": "Fifth Remove choice \"After cutting (older setting)\", shown only while saved",
+      "where": "All settings > Repeats > Remove",
+      "source": "src/GuitarProWizard.App/ViewModels/Choices.cs:36"
+    },
+    {
+      "id": "message:split-validation",
+      "kind": "message",
+      "component": "split",
+      "name": "Split checks: \"Longest part must be at least the shortest part.\", By repeats with Write out repeats, number ranges",
+      "where": "All settings > Split, red lines; Preview and Process locked",
+      "source": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs:188"
+    },
+    {
+      "id": "message:repeats-validation",
+      "kind": "message",
+      "component": "repeats",
+      "name": "Repeats checks: \"Longest repeat must be at least the shortest repeat.\", How alike range, Repeats to keep range",
+      "where": "All settings > Repeats, red lines",
+      "source": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs:216"
+    },
+    {
+      "id": "state:split-fine-tuning-auto-open",
+      "kind": "state",
+      "component": "split",
+      "name": "Fine tuning opens by itself when one of its numbers is wrong",
+      "where": "All settings > Split > Fine tuning",
+      "source": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs:493"
+    },
+    {
+      "id": "message:split-run-notes",
+      "kind": "message",
+      "component": "split",
+      "name": "Notes on a song after splitting (\"No repeat signs found ...\", \"This song is too short for N parts ...\", \"Bars X-Y kept together ...\", \"Repeat block bars X-Y was cut ...\")",
+      "where": "Results table, notes strip and log",
+      "source": "src/GuitarProWizard.Core/Splitting/Splitter.cs:118"
+    },
+    {
+      "id": "message:every-n-beats-held-notes",
+      "kind": "message",
+      "component": "split",
+      "name": "Note \"N cuts were left out so held notes stay whole; those parts are longer.\"",
+      "where": "Results notes after Every N beats",
+      "source": "src/GuitarProWizard.Core/Building/BeatChunker.cs:46"
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-L04-001",
+      "rows": [
+        "setting:SplitSettings.NumberOfParts",
+        "ui:SettingsPage:Equal parts",
+        "ui:SettingsPage:Number of parts",
+        "setting:SplitSettings.MaximumBarsPerPart",
+        "message:split-run-notes"
+      ],
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "title": "\"Into 4 equal parts\" silently gives 8 or more parts for any song longer than 128 bars",
+      "problem": "Equal parts promises a number of parts, and the preset is even called \"Practice parts of equal length, 4 per song\". But the \"Longest part\" rule (32 bars by default, inside the closed Fine tuning group) still runs after the method, so each equal part longer than 32 bars is cut again. A 140-bar song asked for 4 parts comes out as 8 parts of about 17 bars. No note says so: the only Equal parts note is for songs that are too short, and the Result sentence still says \"cut into 4 parts of about the same length\". Many full songs are longer than 128 bars. Every N bars already has an exception for exactly this (its parts are never cut below the asked length); Equal parts does not.",
+      "proof": "src/GuitarProWizard.Core/Splitting/Splitter.cs:40 (Splitter.Split): ApplyRules runs for every method except Whole song and Every N beats. src/GuitarProWizard.Core/Splitting/SplitRules.cs:129 (SplitRules.LongestPart): only EveryNBars is raised to its own length; Equal parts gets MaximumBarsPerPart (32, WizardSettings.cs:162). SplitRules.cs:168 (CutLongParts) cuts every longer part; with KeepRepeatBlocksWhole off (the preset, BuiltInPresets.cs:103) no warning at all is added. Splitter.cs:144 (AddTooShortNote) returns when finalPartCount >= requestedParts, so 8 parts for 4 asked gives no note. ResultSentences.cs:46 says \"cut into 4 parts\". Tests only check songs of 40 bars (tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs EqualParts_EnoughBars_HasNoNote).",
+      "how_to_see": "Choose the preset \"Practice parts of equal length, 4 per song\" and Preview a song of 140 bars or more: the song row shows 8 parts, not 4, and no note explains it.",
+      "fix": "In SplitRules.LongestPart, give Equal parts the same treatment as Every N bars: the longest part is at least the equal part length (ceiling of kept bars / NumberOfParts), so the method keeps its promised count. Keep the shortest-part join and its existing \"too short\" note. Grey Longest part for Equal parts with the reason \"Not used by Equal parts: it makes the number of parts asked for.\" Add a test with a 140-bar song and 4 parts. The rule tests that use Equal parts with 1 part to test Longest part (SplitRuleTests.OnePart) must move to another method, such as By sections on a song without sections.",
+      "question": {
+        "text": "What should Equal parts do when its parts are longer than the Longest part setting?",
+        "options": [
+          "Keep the asked number of parts and ignore Longest part for this method",
+          "Keep cutting long parts but add a note naming the new number of parts",
+          "Make the Longest part box part of the Equal parts row"
+        ],
+        "chosen": "Keep the asked number of parts and ignore Longest part for this method",
+        "why": "The method and its preset name promise a count; Every N bars already works this way for its length, so both methods behave alike."
+      }
+    },
+    {
+      "id": "QA-L04-002",
+      "rows": [
+        "setting:DuplicateSettings.AcrossSongs",
+        "ui:SettingsPage:(bound: Settings.AcrossSongs)",
+        "setting:DuplicateSettings.CopiesToKeep",
+        "ui:SettingsPage:(bound: Settings.CopiesToKeep)",
+        "setting:DuplicateSettings.Keep",
+        "ui:SettingsPage:(no name)#6",
+        "state:repeats-greyed-reason"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "\"Repeats to keep\" and \"Which repeats\" are greyed as unused while \"Also across songs\" still uses them; its own line says \"the first one is kept\" whatever they say",
+      "problem": "With Remove = Off and Also across songs on, the two rows Repeats to keep and Which repeats are greyed with \"Used when Remove is not Off.\", yet the across-songs check reads both: with Which repeats = Last it keeps the part of the last song, not the first. The user cannot see or change the values that decide which song keeps the music, short of turning Remove on first. The Also across songs line also says \"(the first one is kept)\", which is wrong when Which repeats is Last or Repeats to keep is more than 1 (the guide tutorial says \"Which repeats = Last keeps the last one\", the settings reference says \"the first one is kept\").",
+      "proof": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs:211-214 (MarkSamePartsAcrossSongs): ordered by duplicates.Keep, kept = written.Take(duplicates.CopiesToKeep). src/GuitarProWizard.Core/Batch/SongPlanner.cs:75 (SongPlanner.Plan): AcrossSongs runs whatever the Remove mode. src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:77 (RemovesDuplicates) and SettingsPage.xaml:401-407 grey both rows on Off; SettingsTexts.cs:54 (RepeatsReason). SettingsPage.xaml:409 description \"(the first one is kept)\"; docs/manual/guide.md:1754.",
+      "how_to_see": "All settings > Repeats: set Which repeats to Last, set Remove to Off, turn on Also across songs. Both rows turn grey with \"Used when Remove is not Off.\", but a Preview over two songs with the same part keeps the second song's part, not the first as the line says.",
+      "fix": "Grey the two rows only when Remove is Off and Also across songs is off (RemovesDuplicates || AcrossSongs), with the reason \"Used when Remove is not Off or Also across songs is on.\" Change the Also across songs line to \"... is not written (Which repeats says whether the first or the last is kept).\" and the same words in guide.md:1754."
+    },
+    {
+      "id": "QA-L04-003",
+      "rows": [
+        "message:repeats-result-sentence",
+        "setting:DuplicateSettings.AcrossSongs",
+        "setting:DuplicateSettings.Mode",
+        "ui:SettingsPage:Remove"
+      ],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The Repeats page \"Result:\" says \"nothing is left out\" while Also across songs is leaving parts out",
+      "problem": "The Result sentence is meant to say in plain words what the page will do. It never mentions Also across songs. With Remove = Off and Also across songs on it reads \"repeated music stays in; nothing is left out.\", but parts whose music is in another song are skipped. With any other Remove choice the across-songs effect is also missing, so the user cannot tell from the sentence that whole parts of later songs will not be written.",
+      "proof": "src/GuitarProWizard.Core/Settings/ResultSentences.cs:67-82 (ResultSentences.Duplicates): reads Mode, Keep, CopiesToKeep and MinimumPatternBars only; settings.Duplicates.AcrossSongs is never read. The check itself runs on any mode: SongPlanner.cs:75 and LibraryChecks.cs:204.",
+      "how_to_see": "All settings > Repeats: Remove = Off, turn on Also across songs. The Result line still says \"repeated music stays in; nothing is left out.\"",
+      "fix": "In ResultSentences.Duplicates, when AcrossSongs is on, add \"A part with the same music as a part of another song is not written.\" and, for Off, start with \"repeated music inside a song stays in\" instead of \"nothing is left out\". Add the two cases to tests/GuitarProWizard.Tests/Settings/ResultSentencesTests.cs."
+    },
+    {
+      "id": "QA-L04-004",
+      "rows": [
+        "setting:SplitSettings.UseSectionMarkers",
+        "ui:SettingsPage:(bound: Settings.UseSectionMarkers)",
+        "setting:SplitSettings.FindSectionsFromMusic",
+        "ui:SettingsPage:(bound: Settings.FindSectionsFromMusic)",
+        "state:split-greyed-reasons"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "\"Use section markers\" and \"Detect sections\" are greyed as \"Used when the method is By sections\" but still change the parts of every other method",
+      "problem": "The sections are worked out for every song whatever the method. Every other method names its parts from the section markers (the guide's \"Song - 02 - Verse.gp\") and cuts an over-long part at a section start first. So turning Use section markers off under By sections and then choosing Every N bars removes every part name from the file names, while the switch is greyed and says it is not used, and cannot be turned back on without going back to By sections. Detect sections also changes where Equal parts, By repeats and By empty bars cut a long part. The group title \"Section names\" hides that these switches also decide cuts.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongPlanner.cs:128 (Analyze): SectionFinder.Find runs for every method. src/GuitarProWizard.Core/Analysis/SectionFinder.cs:63: a marker counts only when split.UseSectionMarkers. src/GuitarProWizard.Core/Splitting/Splitter.cs:180 (NameOfPart) and SplitBoundaries.cs:50 (SectionNamesIn, markersOnly) name parts only from Marker sections. SplitRules.cs:286 (CutPriority): section starts come first for every method. src/GuitarProWizard.App/SettingsPage.xaml:268-276 greys both with IsEnabled=\"{Binding Settings.IsBySections}\"; SettingsTexts.cs:52.",
+      "how_to_see": "All settings > Split: choose By sections, turn off Use section markers, choose Every N bars. Preview a song with markers: the parts have no section names and the file names lose \" - Verse\"; the switch is grey with \"Used when the method is By sections.\"",
+      "fix": "Keep both switches enabled for every method except Whole song and Every N beats (which name nothing), rename the group \"Sections\", and change the descriptions to say what they do for all methods: \"Markers written in Guitar Pro name the parts; with By sections they also start a new part.\" and \"Where the song has no markers, find sections from the music (used by By sections, and to choose where a long part is cut).\"",
+      "question": {
+        "text": "How should the section switches behave for methods other than By sections?",
+        "options": [
+          "Keep them enabled with descriptions that say what they do for all methods",
+          "Only use them for By sections, so the other methods always use markers and never detect sections",
+          "Leave them greyed but turn them back on by themselves when another method is chosen"
+        ],
+        "chosen": "Keep them enabled with descriptions that say what they do for all methods",
+        "why": "It shows the real behaviour without changing any result the user already gets; the other options change results or hide state."
+      }
+    },
+    {
+      "id": "QA-L04-005",
+      "rows": [
+        "setting:SplitSettings.BeatsPerPart",
+        "ui:SettingsPage:Every N beats",
+        "ui:SettingsPage:Beats per part"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Every N beats counts quarter notes, so in 6/8 and 12/8 songs it cuts through the middle of a beat",
+      "problem": "A guitarist counts a 12/8 shuffle or a 6/8 ballad in dotted-quarter beats (4 or 2 per bar). The method counts quarter notes: \"Every 1 beat\" cuts a 6/8 bar into three pieces of two eighths, and \"Every 2 beats\" in 12/8 cuts after the fourth eighth, inside the second beat. The words on screen say \"beats\" and the guide says \"Every N beats counts beats, not bars\", so the user expects musical beats. Medium, not High: 4/4 and 3/4 songs, most of the library, are cut correctly.",
+      "proof": "src/GuitarProWizard.Core/Building/BeatChunker.cs:67 (BeatChunker.Cut): chunkTicks = beatsPerPart * TicksPerQuarter (960) whatever the time signature; WizardSettings.cs:155 comment \"quarter beats per part\". SettingsPage.xaml:198-207 and guide.md:1742 say \"beats\".",
+      "how_to_see": "Preset \"Practice loops of 1 beat\" on a 6/8 song with running eighth notes: Preview shows three pieces per bar (\"beat 1\", \"beat 2\", \"beat 3\") instead of two.",
+      "fix": "In BeatChunker.ChooseCuts, use the bar's own beat: a dotted quarter (1440 ticks) when the time signature is 6/8, 9/8 or 12/8, else a quarter; update the BeatChunk.Label beat numbers the same way and add tests for 6/8 and 12/8.",
+      "question": {
+        "text": "What is a \"beat\" for Every N beats in 6/8, 9/8 and 12/8?",
+        "options": [
+          "The dotted quarter, as musicians count it",
+          "Keep quarter notes and say \"quarter notes\" on screen and in the guide"
+        ],
+        "chosen": "The dotted quarter, as musicians count it",
+        "why": "Practice loops must follow the beat the player feels; a loop that ends in the middle of a beat is useless for practice."
+      }
+    },
+    {
+      "id": "QA-L04-006",
+      "rows": [
+        "setting:SplitSettings.SnapWithinBars",
+        "ui:SettingsPage:(bound: Settings.SnapWithinBars)",
+        "state:split-fine-tuning-auto-open"
+      ],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "A dead \"Move cuts (bars)\" row stays on screen, greyed, saying \"Not used any more\"",
+      "problem": "Fine tuning shows a greyed number box whose own description says it does nothing and exists only so old settings load. Keeping the value in the settings file does not need a visible row; showing it looks like leftover code and makes the user wonder what it once did. Low: the row sits in a closed group.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:315-318 (SettingRow \"Move cuts (bars)\", IsEnabled=\"False\"); no code reads SplitSettings.SnapWithinBars (WizardSettings.cs:164; rg finds only the view model and the page). MainViewModel.cs:493 still opens Fine tuning for a \"Split.SnapWithinBars\" problem that SettingsValidator never reports. guide.md:1741-1742 describes the dead row.",
+      "how_to_see": "All settings > Split > open Fine tuning: the third row is grey and says \"Not used any more\".",
+      "fix": "Remove the SettingRow from SettingsPage.xaml, the SnapWithinBars property from SettingsViewModel.cs:260, the \"Split.SnapWithinBars\" check in MainViewModel.cs:493 and the \"Move cuts\" sentence from guide.md:1741; keep SplitSettings.SnapWithinBars so older settings files still load."
+    },
+    {
+      "id": "QA-L04-007",
+      "rows": [
+        "ui:SettingsPage:Whole song",
+        "ui:SettingsPage:Fine tuning",
+        "setting:SplitSettings.MinimumBarsPerPart",
+        "setting:SplitSettings.MaximumBarsPerPart",
+        "setting:SplitSettings.KeepRepeatBlocksWhole",
+        "setting:SplitSettings.AllowShorterLastPart",
+        "ui:SettingsPage:(bound: Settings.MinimumBarsPerPart)",
+        "ui:SettingsPage:(bound: Settings.MaximumBarsPerPart)",
+        "ui:SettingsPage:(bound: Settings.KeepRepeatBlocksWhole)",
+        "ui:SettingsPage:(bound: Settings.AllowShorterLastPart)",
+        "message:split-validation"
+      ],
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "With Whole song, the Fine tuning rules stay enabled and checked although a whole song never uses them",
+      "problem": "Whole song skips the part rules, and the Result sentence knows it, but the four Fine tuning rows stay enabled (only Every N beats greys them) and a Shortest part larger than Longest part still turns red and locks Preview and Process for a Whole song run. Low: the rows are in a closed group and most users never open it with Whole song.",
+      "proof": "src/GuitarProWizard.Core/Splitting/Splitter.cs:40: rules skipped for WholeSong and EveryNBeats. src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:189 (PartRulesAreUsed) is only Method != EveryNBeats; SettingsTexts.cs:48 reason names only Every N beats. src/GuitarProWizard.Core/Settings/SettingsValidator.cs:195 checks the part rules for every method except Every N beats.",
+      "how_to_see": "All settings > Split: choose Whole song, open Fine tuning: all four rows are enabled. Type 40 in Shortest part: the red line appears and Preview is locked.",
+      "fix": "PartRulesAreUsed => Method is not (WholeSong or EveryNBeats); PartRulesReason \"Not used by Whole song or Every N beats.\"; in SettingsValidator.CheckSplit skip CheckPartRules for WholeSong too."
+    },
+    {
+      "id": "QA-L04-008",
+      "rows": [
+        "setting:SplitSettings.BarsPerPart",
+        "ui:SettingsPage:Bars per part",
+        "ui:SettingsPage:Beats per part",
+        "ui:SettingsPage:Number of parts",
+        "ui:SettingsPage:Empty bars",
+        "message:split-validation"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "A wrong number left in the box of a method you are not using locks Preview and Process",
+      "problem": "Type 0 in \"Every [ ] bars\", then pick By sections: the box turns grey because that method does not use it, but its red line stays and Preview and Process stay locked until you pick Every N bars again and fix it. The app already promises the opposite for unreadable text (\"A box that is hidden ... disabled ... is not used, so it cannot block a run\") and for the part rules under Every N beats. Low: the red line is shown next to the box, so the way out is visible.",
+      "proof": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs:190-193 (CheckSplit) checks BarsPerPart, BeatsPerPart, NumberOfParts and EmptyBarsInRow for every method. src/GuitarProWizard.App/NumberBoxCheck.cs:36-38 only forgives unreadable text in a disabled box, not an out-of-range whole number.",
+      "how_to_see": "All settings > Split: with Every N bars chosen type 0 in its box, then choose By sections. The box is grey, the red line stays, Preview stays locked.",
+      "fix": "In SettingsValidator.CheckSplit, check each method's number only when that method is chosen (BarsPerPart for EveryNBars, BeatsPerPart for EveryNBeats, NumberOfParts for EqualParts, EmptyBarsInRow for ByEmptyBars). A preset or saved file then still loads, and the run only checks what it uses."
+    },
+    {
+      "id": "QA-L04-009",
+      "rows": [
+        "ui:SettingsPage:(bound: Settings.UseSectionMarkers)",
+        "ui:SettingsPage:Fine tuning",
+        "setting:SplitSettings.BarsPerPart"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Two Split texts promise more than the rules do: markers \"always\" start a part, and Every N bars parts are \"never longer\" than asked",
+      "problem": "\"Markers written in Guitar Pro always start a new part\" is not true when the marked section is shorter than Shortest part (4 bars by default): a 2-bar \"Intro\" joins the next part, named \"Intro + Verse\". The guide says \"with Every N bars a part is never longer than Bars per part\", but Keep repeats whole (on by default) moves a cut and makes a longer part (the app even adds a note \"so this part has 8 bars\"), the pickup bar is counted with the first part, and Shorter last part off joins the last part to the one before it. The guide sentence probably means that the shortest part is lowered to Bars per part.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:269 (Use section markers description). src/GuitarProWizard.Core/Splitting/SplitRules.cs:137 (JoinShortParts) runs for By sections (Splitter.cs:40). docs/manual/guide.md:1739-1740; SplitRules.cs:39 (KeepRepeatBlocksWhole), SplitRules.cs:102 (AddMovedCutNotes), SplitRules.cs:129 (LongestPart adds the pickup bar).",
+      "how_to_see": "Preview a song whose \"Intro\" marker covers 2 bars with By sections: the first part is \"Intro + Verse\". Preview a song with an 8-bar repeat across bars 3-10 with Every 4 bars: one part has 8 bars.",
+      "fix": "Description: \"Markers written in Guitar Pro start a new part and name it (a section shorter than Shortest part joins its neighbour).\" Guide.md:1740: \"with Every N bars the shortest part is never more than Bars per part.\""
+    },
+    {
+      "id": "QA-L04-010",
+      "rows": [
+        "message:repeats-result-sentence",
+        "ui:SettingsPage:(no name)#6",
+        "ui:SettingsPage:Every N bars",
+        "ui:SettingsPage:Whole song"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Small wording slips on the Split and Repeats pages",
+      "problem": "(1) After \"Result:\" every page starts in lower case (\"every song is cut ...\"), but the Repeats page starts with a capital for four of its five choices (\"Result: A part with the same music ...\") and lower case for Off. (2) \"Which repeats\" reads \"Keep the first or the last times each repeat comes.\", which is hard to read. (3) \"Every [16] bars\" has the caption \"Cut every few bars.\", which only repeats the label, while every other method says something new. (4) \"Whole song\": \"One part per song: conversion, track changes and leaving out repeats.\" reads like a list of program steps.",
+      "proof": "src/GuitarProWizard.Core/Settings/ResultSentences.cs:78 (Duplicates builds the sentence from RemoveMeaning, which starts with a capital, ResultSentences.cs:58-64); picture release/images/screenshot-4-duplicates.png. src/GuitarProWizard.App/SettingsPage.xaml:405, :192, :181.",
+      "how_to_see": "All settings > Repeats with Remove = Repeated parts, then All settings > Split.",
+      "fix": "(1) Lower-case the first letter of the Repeats sentence (as the other pages do). (2) \"Keep the first ones or the last ones.\" (3) \"Each part has this many bars; a song with a short first bar counts it with the next.\" or drop the caption. (4) \"The song is not cut: use it to convert, change tracks or leave out repeats.\""
+    },
+    {
+      "id": "QA-L04-011",
+      "rows": [
+        "message:split-run-notes",
+        "setting:SplitSettings.KeepRepeatBlocksWhole"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The note \"Repeat block bars X-Y was cut, because a part may have at most 32 bars\" uses program words and can give the wrong number",
+      "problem": "The 1.2.2 fixes replaced \"repeat block\" with plain words in the settings (\"between repeat signs\"), but this run note still says \"Repeat block bars 5-60 was cut\". With Every N bars above 32 the longest part is N, yet the note always names the Longest part setting, so \"Every 48 bars\" says \"at most 32 bars\" while its parts have 48.",
+      "proof": "src/GuitarProWizard.Core/Splitting/SplitRules.cs:213-216 (AddBlockCutWarning) prints settings.MaximumBarsPerPart; the real limit is SplitRules.LongestPart (SplitRules.cs:129, used by IsTooLong at :201).",
+      "how_to_see": "Every 48 bars, Keep repeats whole on, a song with a 60-bar section between repeat signs: the note says \"at most 32 bars\".",
+      "fix": "Write \"Bars X-Y (between repeat signs) were cut, because a part may have at most {LongestPart(settings, 0)} bars.\" and pass the real limit."
+    }
+  ]
+}

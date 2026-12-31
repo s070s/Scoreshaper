@@ -1,0 +1,100 @@
+{
+  "id": "C05",
+  "round": "r1",
+  "verdicts": {
+    "R1-C05-001": {
+      "verdict": "changed",
+      "severity": "critical",
+      "area": "data-loss",
+      "needs_live": false,
+      "title": "Undoing several steps does not give the song back: values stay changed, undone frets return, and a bar can end up with a beat too many",
+      "proof": "BeatSnapshot.Restore puts NEW copies of beat, notes and automations into the voice (src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:58), so every object an older undo step still holds is no longer in the song. It shows in three ways. (A) Steps that write old values into the objects they kept do nothing on undo: PerformanceChanges (src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:66; Humanize, Randomize, Quantize, Change durations, Remove overlap, Swing, Groove, Clear exact playback, Bend, Bend ramp, roll curves), VelocityCommand (src/GuitarProWizard.Core/Editing/VelocityCommands.cs:88), RemoveOverlapCommand let ring (src/GuitarProWizard.Core/Editing/RemoveOverlapCommand.cs:61), SetKeyswitchesCommand (src/GuitarProWizard.Core/Editing/KeyswitchCommands.cs:106), FingeringCommand (src/GuitarProWizard.Core/Editing/FingeringCommand.cs:121), RemapDrumsCommand (src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs:61), SetKitMapCommand (src/GuitarProWizard.Core/Editing/KitMap.cs:227), chord names (src/GuitarProWizard.Core/Editing/ChordNameTool.cs:100, src/GuitarProWizard.Core/Editing/ChordNameTool.cs:380, src/GuitarProWizard.Core/Editing/ChordCommands.cs:379, src/GuitarProWizard.Core/Editing/TuningCommands.cs:281), lyrics (src/GuitarProWizard.Core/Editing/Lyrics.cs:259), rit. text (src/GuitarProWizard.Core/Editing/TempoRamp.cs:96), sound changes (src/GuitarProWizard.Core/Editing/TrackCommands.cs:365, src/GuitarProWizard.Core/Editing/TrackCommands.cs:468, src/GuitarProWizard.Core/Editing/TrackCommands.cs:574, src/GuitarProWizard.Core/Editing/TrackCommands.cs:621). (B) Steps that keep the original beats and put them back bring a later, already undone change back with them: VoiceFlow (src/GuitarProWizard.Core/Editing/VoiceFlow.cs:130 and src/GuitarProWizard.Core/Editing/VoiceFlow.cs:161; only beats with a new length are also copied, src/GuitarProWizard.Core/Editing/VoiceFlow.cs:379), Copy voice (src/GuitarProWizard.Core/Editing/CopyVoiceCommand.cs:83), Move to voice (src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:161), Join and Split bar (src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:46), Time signature (src/GuitarProWizard.Core/Editing/BarCommands.cs:512). (C) Steps that take their own new beat out by object do not find it: Add grace note (src/GuitarProWizard.Core/Editing/GraceNoteCommand.cs:96) and Flam (src/GuitarProWizard.Core/Editing/FlamCommand.cs:47). Four quarters, a grace note on the second, then another fret on the grace note, two undos: Remove finds nothing, the voice still has 5 beats, Restore writes the first 4, and the old last quarter stays as a fifth: the bar is one quarter too long. The history drops the step all the same and IsModified becomes false (src/GuitarProWizard.Core/Editing/EditHistory.cs:47). A cancelled tool window runs the same undo (src/GuitarProWizard.Core/Editing/ToolTrial.cs:92). DynamicCommand looks its beats up by position and is safe (src/GuitarProWizard.Core/Editing/DynamicCommand.cs:70). UndoTests undo one command only (tests/GuitarProWizard.Tests/Editing/UndoTests.cs:392) or a list of fret edits (tests/GuitarProWizard.Tests/Editing/UndoTests.cs:530).",
+      "root_cause": "Undo steps remember Beat, Note and Automation objects, while BeatSnapshot.Restore replaces those objects with copies.",
+      "fix": "One fix in BeatSnapshot.Restore, which cures (A), (B) and (C). Take keeps, beside the copy, the original Beat, its original Note objects in order and its original Automation objects. Restore puts the ORIGINAL beat back at its index (never writes into whatever beat stands at that index now, because beats may have been added or moved) and gives it the saved content: every settable property from a fresh copy (one reflection helper; the only state without a setter are the two note lookups, which are cleared and filled again by AddNote), the original notes with their saved properties, ids and NotePerformances, and the original automations with their saved values. Links between beats and notes are then rebuilt by BarRules.Finish as today. If that helper is not wanted, two changes are needed, and either one alone leaves half of the problem: commands of (A) and (C) store BeatPosition plus note or automation index and look the object up on undo, AND commands of (B) store copies of every beat they keep, as PickupBarCommand does (src/GuitarProWizard.Core/Editing/PickupTool.cs:82). Test in UndoTests, for every case of AllCases: apply the case, apply SetFretCommand on a beat it touched, undo both, and compare saved bytes, beat count per voice, NotePerformances and drum numbers with the start; the same with the order reversed, with Withdraw in place of the second undo, and then redo both.",
+      "why": "Confirmed in the code. Velocity 80 to 40, new fret, Ctrl+Z twice: NoteCommands.cs:59 restores copies that carry 40, then VelocityCommands.cs:88 writes 80 to a note that is no longer in the song. R1-C09-001 (group A) and R1-C06-001 (group B and part of A) have the same root cause. ONE fix covers all three only when it is the identity-keeping Restore: the kept objects then stay the song's own objects, so late writes reach them and beats that are put back hold the restored content. The other fix, looking notes up by position, covers R1-C09-001 but NOT the commands of R1-C06-001 that put whole beats back, nor VoiceFlow here; storing copies covers those but not R1-C09-001. The identity fix is possible: alphaTab's Beat and Note have public setters for all copied state. Keep this finding as the merged one and fold R1-C09-001 and R1-C06-001 into it. Critical, because the song is silently wrong on a common path (R1-C09-001 has the same severity). Group C is new."
+    },
+    "R1-C05-002": {
+      "verdict": "confirmed",
+      "why": "SwingCommand.cs:109 takes EarlierDelay from every selected off-beat note, and SwingCommand.cs:134 reads it from the MasterBar that all tracks share. Drums at 66 mark the bar; a straight guitar at 66 gets 0 - 153 + 153 = 0, so Write returns false and SwingCommand.cs:115 refuses; at 60 it gets 96 - 153 = -57. ClearPlaybackCommand.cs:37 leaves the mark. High holds: swinging one track after the other is normal use, and the guide says the amount you set is the amount you hear (guide.md:996). The fix works: eighth and sixteenth off-beats are never the same note, so one value per note keeps the test for a second swing of the other unit valid."
+    },
+    "R1-C05-003": {
+      "verdict": "confirmed",
+      "needs_live": false,
+      "why": "PitchCommands.cs:374-376 returns Done with 'before' still null, EditHistory.Do records it, and Undo calls before!.Restore() (PitchCommands.cs:396). EditHistory.Undo removes the step only after command.Undo returned, so it stays on top. The one guard, the same text as the box (EditorSidePanel.Set), compares with the cursor's note only, so it lets both examples through; PlanMoves skips notes that have the pitch already. Medium is right: a crash and a stuck undo that need an unusual start. The code settles it without the app."
+    },
+    "R1-C05-004": {
+      "verdict": "changed",
+      "needs_live": false,
+      "fix": "One shared helper in NoteLength that every write of a new written length calls: it clears LengthTicks on the FIRST note of the tie (SkipRules.FirstOfTie) of each changed note, because the exact length is kept there and stands for the whole tie. Clearing only the changed beat's own notes would miss a change to a later piece of a tied note. The undo record must include the beat of that first note, which can be in an earlier bar. Tests: for SetLengthCommand (with and without a push), HalfDoubleCommand, LengthenIntoGapsCommand, SplitCommand and ArpeggioCommand, a note with LengthTicks 1440 sounds as long as it is written afterwards; the same when the second piece of a tied note gets the new length; undo brings 1440 back.",
+      "why": "True: NotePerformanceMidi.cs:205 uses LengthTicks before the written length, MidiNoteValues.cs:84 sets it for every pitched MIDI note that differs by a tick or more from the written length, and none of the cited writers touches it; only SplitNotesCommand.cs:109 does. No test or guide line keeps it on purpose. Medium holds: the score is right, only the sound is wrong. The fix missed ties: NoteLength.WrittenTicks counts the notes tied after the first one, and the tools write the exact length on that first note."
+    },
+    "R1-C05-005": {
+      "verdict": "changed",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "fix": "RhythmCommand leaves grace beats out of its target beats for the length commands (SetLength, Dot, ScaleLengths, LengthBy, Split) when other beats are selected, and refuses with a sentence when only grace notes are selected; alphaTab sets the length of a grace beat itself, so a typed length could never stay. RestCommand must not leave a selected grace note in front of a new rest: it takes the selected grace beat out. Test in RhythmCommandTests: each of these commands on a bar with a grace note keeps every other note on its expected start and the bar full.",
+      "why": "Settled with the alphaTab 1.8.4 source: Beat.UpdateDurations sets DisplayDuration to 0 for a grace beat, Beat.Finish sets its written length to 1/8 again, and rests put in after it count in full. Bar of four quarters with one grace note, all halved: the grace note 1/8 to 1/16 leaves a rest of 240 ticks, 4080 is more than 3840, so the push runs (RhythmCommands.cs:103). VoiceFlow.cs:321 then gives the grace beat 240 ticks although its slot had 0, so later bars start a sixteenth late, and the first bar is 240 short, which BarRules.cs:215 does not refuse. EditorToolbar.Targets does not filter grace beats. Medium: visible and undoable, in a less common selection."
+    },
+    "R1-C05-006": {
+      "verdict": "confirmed",
+      "why": "The loop at DisplaceCommand.cs:68 stops at the first problem, and Layout returns SpanProblem for a single voice (DisplaceCommand.cs:247). CloseGapsCommand.cs:83 sets it before moves.Add, so a move of 0 ticks never exists and 'did not move' (CloseGapsCommand.cs:30) cannot appear. The class comments say each voice is changed on its own, and the refusal tests use one voice. In the fix, CloseGapsCommand must still add a voice without rests to 'moves' with 0 ticks, or the message stays silent about it. HalfDoubleCommand.cs:69 does overwrite Note for each voice."
+    },
+    "R1-C05-007": {
+      "verdict": "changed",
+      "fix": "PatternCapture gives each step of a tuplet beat its StepTuplet (numerator, denominator, written ticks) and refuses, for a save and for Ostinato, when a tuplet group is not complete in the selection. A rest inside a tuplet needs its own step (tuplet set, no pitches), because PatternInsertCommand can only write the time between steps as plain rests: allow such a step in LibraryPattern.NotesProblem (it wants at least one pitch today, src/GuitarProWizard.Core/Editing/PatternLibrary.cs:104), leave it out where steps are counted as notes, and treat it as a miss in Polymeter. Tests in PatternLibraryTests and OstinatoToolTests: capture and insert of 3:2, 5:4, a triplet of a quarter and an eighth, and a triplet with a rest inside give the same lengths and pitches.",
+      "why": "True: AddStep passes no tuplet (PatternCapture.cs:82). On insert 320 ticks become a 240 piece, AddRests(80) finds only 60, and PatternInsertCommand.cs:198 refuses. Ostinato captures the same way and writes through the same insert. The proposed fix alone would still refuse a triplet with a rest inside, which its own test asks for."
+    },
+    "R1-C05-008": {
+      "verdict": "confirmed",
+      "why": "NoteEntry.cs:496 lists only the beats of Voices[0], and TakeWhile(beat != current) never stops for a beat of voice 2, so LastOrDefault gives the last note of the song. The cursor does stand in the active voice when the bar has it (EditorCursor.VoiceIndex), and no caller corrects the pitch. Letters write notes only on tracks without strings, so piano and similar tracks are hit; medium is right."
+    },
+    "R1-C05-009": {
+      "verdict": "confirmed",
+      "why": "RandomizeCommand.cs:77 ignores the returned problem, and MovePlanner.CollectNotes returns at the first key it cannot find with what it has so far (PitchCommands.cs:490). PlaceNotes keeps the same Note objects and RandomizePitchCommand never sends notes to voice 2 (CanUseSecondVoice is false), so keeping the first list is safe. It also cures a second effect: the new search sorts a chord by its NEW pitches, so even with whole beats the notes can get other draws than without Pitch, against the promise in the class comment. Add a whole-beat chord to the test."
+    },
+    "R1-C05-010": {
+      "verdict": "confirmed",
+      "why": "PolyrhythmTool.cs:37 fixes 960 ticks, and lines 176-177 use it as the span and for the refusal: 6/8 (2880) gives three spans, 9/8 (4320) is refused. The app counts a dotted quarter elsewhere (BeatChunker.BeatTicksFor; guide.md:1143 and guide.md:2194), and the only meter test is 7/8 (PolyrhythmToolTests.cs:38), which stays refused. With the fix, 5, 7 and 9 notes per beat in these meters become a clear refusal; the guide's Polyrhythm lines should name the dotted quarter."
+    },
+    "R1-C05-011": {
+      "verdict": "confirmed",
+      "why": "DisplaceCommand.cs:409 and Retrograde.cs:288 use BeatSnapshot.Copy and clear nothing, and alphaTab's BeatCloner copies Text, ChordId, Lyrics and Automations. DropLostLinks returns early while the same beat goes on, so the slide stays on the first tied piece too. BeatSplitting.cs:154-158 leaves out Lyrics and the slide-out. No later step cleans them and no test has such marks. One addition for the shared helper: RhythmCommand.InsertCopy clears the whammy bar but not the bend of the later piece, so Split repeats bends too."
+    },
+    "R1-C05-012": {
+      "verdict": "confirmed",
+      "why": "Three quarters and two triplet eighths are 3520 of 3840: RestPieces(320) gives 240 + 60 and 20 ticks are missing, which is over the tolerance of 1 tick, so the bar stays marked. FillBarCommand checks only for a bar that is too long. The second run finds the 20 ticks, makes no piece, and still returns Done, which the history records. Low: nothing is damaged."
+    },
+    "R1-C05-013": {
+      "verdict": "confirmed",
+      "why": "For the last piece 'next' is null (DisplaceCommand.cs:373) while followers holds afterRange (DisplaceCommand.cs:352), so the test at DisplaceCommand.cs:437 never finds them equal and the link is removed. With Lengthen into gaps the note after the selection has not moved, so the message is untrue. The fix is right: when another beat ends up last, its follower is not afterRange and the link is still dropped."
+    },
+    "R1-C05-014": {
+      "verdict": "confirmed",
+      "why": "OstinatoPattern.cs:29 gives 0 steps, but Move always calls DiatonicStep.Step (OstinatoPattern.cs:51), which snaps first (DiatonicStep.cs:34): E flat in C major becomes E. The class comment and the sentence at OstinatoTool.cs:111 both say the motif stays as written. The insert does not move the pitches again, because the key is passed as null."
+    },
+    "R1-C05-015": {
+      "verdict": "confirmed",
+      "why": "BarMotif refuses only a bar with nothing but rests; SelectedCycle then drops every step at or after the cycle length and returns all nulls (PolymeterTool.cs:196). WritePatternCommand accepts a pattern without steps and pastes rests over the bars. The dialog's preview does draw the cycle as dots and one undo brings the music back, so low is right."
+    },
+    "R1-C05-016": {
+      "verdict": "confirmed",
+      "why": "PlanResize returns a BeatChange without SoundFrom (Melodic.cs:106), and WriteResized sets only Dynamics (RemapCommands.cs:146), while ChordWriting.Write copies the sound with CopySound (ChordCommands.cs:86). Units of equal size keep their Note objects, so only chords of different sizes lose the marks. Low is right."
+    },
+    "R1-C05-017": {
+      "verdict": "changed",
+      "confidence": "confirmed",
+      "why": "Settled with the alphaTab 1.8.4 source: a grace beat takes no display time and Beat.Finish gives a single grace beat the written length 1/8, so PrepareVoice (RemapCommands.cs:438) puts a plain rest of 480 ticks into voice 2. Voice 2 is then 4320 of 3840, FinishAndCheck finds it too long, and the whole remap is refused. TryAdd (RemapCommands.cs:356) leaves out tuplets only. The fix is right: the beat is then skipped and named. Only the confidence changes."
+    },
+    "R1-C05-018": {
+      "verdict": "confirmed",
+      "why": "SwingTool.cs:31-34 returns the sentence for 50 without looking at the notes, while SwingCommand at 50 sets the offset back and guide.md:996 promises it. Do it together with R1-C05-002, which moves the swing to the note: the preview should ask the note, not the bar mark."
+    },
+    "R1-C05-019": {
+      "verdict": "changed",
+      "root_cause": "Three commands lost their callers to newer ones or never got one, and SetNotationAtCapoCommand was never connected to the Editor at all; the old Editor audit already listed all four without a caller.",
+      "fix": "Delete the four commands with their cases and move MoveWords to TransposeNotesCommand. More tests use them than UndoTests and PitchCommandTests: NoteCommandTests, TuningCommandTests, NoteFilterTests, SelectionTests, PianoRollSyncTests and GuitarBendDetailTests. Where such a test checks something else (selection, roll sync, bends), change it to TransposeNotesCommand or SetPitchCommand and do not delete it. Correct the comments that name the commands (src/GuitarProWizard.Core/Editing/PitchCommands.cs:342, src/GuitarProWizard.Core/Editing/RemapCommands.cs:255, src/GuitarProWizard.Core/Editing/TuningCommands.cs:199). Keep the capo rule in SetStaff: an opened file or the written pitch setting can still give a staff that shift.",
+      "why": "A search of src finds no 'new' for any of the four; only the static MoveWords is used (RemapCommands.cs:265). The git history of src never had a caller of SetNotationAtCapoCommand, and docs/audits/SS-AUD-ED-GP.md:609 said so. No guide line promises that staff, so it is dead code and not a missing feature. The fix named too few tests."
+    }
+  },
+  "extra": []
+}

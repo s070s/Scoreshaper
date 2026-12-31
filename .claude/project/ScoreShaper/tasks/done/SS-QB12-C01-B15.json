@@ -1,0 +1,311 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C01-B15",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5026335132943,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB12-C01-B06",
+      "SS-QB11-C01-C02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T04:41:26Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "1f0795c5",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:42:40Z",
+      "updated_at": "2026-12-27T05:15:20Z",
+      "completed_at": "2026-12-27T05:15:20Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "1f0795c5"
+  },
+  "task": {
+    "title": "Fix R12-VN01-002: MusicXML songs that name the instrument in words and not as a MIDI number open with every part as a piano, and their drums are silent",
+    "objective": "R12-VN01-002: In block D of the MusicXML step, for each part whose first instrument has no midi-program: take the sound from the start of its instrument-sound by a short table (pluck.guitar.acoustic 25, pluck.guitar.electric 27, pluck.bass.electric 33, pluck.bass.acoustic 32, keyboard.piano 0, wind.flutes.flute 73 and so on, one line per General MIDI family at least); without one use the rule of R12-N03-002 on the part name (guitar, bass, voice), and its warning for the parts that stay a piano. For a drum instrument without midi-unpitched take the drum number from a second short table for the names that begin with drum. and metal. (bass drum 36, snare 38, closed and open hi-hat 42 and 46, toms, crash 49, ride 51), else from the instrument-name. A part that names a MIDI number is read as today. Build it after R12-N03-002 and before the drum steps. Tests: guitar, bass and flute by sound name; Guitar by part name only; a drum part by sound names plays kick and snare; midi-program 1 with the name Guitar stays a piano.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-VN01-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/DrumKitFixer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Music/InstrumentFamilies.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-VN01-002 (medium, functional): A MusicXML file can say which instrument a part has in two ways: with a MIDI number, or with a sound name such as 'pluck.guitar.electric'. Some programs write only the name, and small programs write only the title of the part. ScoreShaper knows the number only. Guitar, bass and flute then all play as a piano. Presets that work on guitars or bass pass these parts by, because a piano sound counts as keys. In a drum part of this kind no hit has a sound. No message says so. Fix: In block D of the MusicXML step, for each part whose first instrument has no midi-program: take the sound from the start of its instrument-sound by a short table (pluck.guitar.acoustic 25, pluck.guitar.electric 27, pluck.bass.electric 33, pluck.bass.acoustic 32, keyboard.piano 0, wind.flutes.flute 73 and so on, one line per General MIDI family at least); without one use the rule of R12-N03-002 on the part name (guitar, bass, voice), and its warning for the parts that stay a piano. For a drum instrument without midi-unpitched take the drum number from a second short table for the names that begin with drum. and metal. (bass drum 36, snare 38, closed and open hi-hat 42 and 46, toms, crash 49, ride 51), else from the instrument-name. A part that names a MIDI number is read as today. Build it after R12-N03-002 and before the drum steps. Tests: guitar, bass and flute by sound name; Guitar by part name only; a drum part by sound names plays kick and snare; midi-program 1 with the name Guitar stays a piano."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-VN01-002: In block D of the MusicXML step, for each part whose first instrument has no midi-program: take the sound from the start of its instrument-sound by a short table (pluck.guitar.acoustic 25, pluck.guitar.electric 27, pluck.bass.electric 33, pluck.bass.acoustic 32, keyboard.piano 0, wind.flutes.flute 73 and so on, one line per General MIDI family at least); without one use the rule of R12-N03-002 on the part name (guitar, bass, voice), and its warning for the parts that stay a piano. For a drum instrument without midi-unpitched take the drum number from a second short table for the names that begin with drum. and metal. (bass drum 36, snare 38, closed and open hi-hat 42 and 46, toms, crash 49, ride 51), else from the instrument-name. A part that names a MIDI number is read as today. Build it after R12-N03-002 and before the drum steps. Tests: guitar, bass and flute by sound name; Guitar by part name only; a drum part by sound names plays kick and snare; midi-program 1 with the name Guitar stays a piano."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB12-C01-B06, SS-QB11-C01-C02: this fix stands on it.",
+      "The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this stands at the end of (D), before (F).",
+      "R12-VN01-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R12-VN01-002: alphaTab reads the instrument only from the MIDI numbers, which the format does not ask for, and the app does not look at the names.",
+      "Proof R12-VN01-002: alphaTab 1.8.4, AlphaTab.Importer/MusicXmlImporter.cs: _parseScoreInstrument (:530-538) reads only the id; instrument-sound and instrument-name are nowhere in the file. The program comes from midi-program alone (:556-558); without it OutputMidiProgram stays -1 (AlphaTab.Importer/InstrumentArticulationWithPlaybackInfo.cs), the test at :504 leaves it out and PlaybackInformation.Program keeps 0, the grand piano. A drum without midi-unpitched keeps OutputMidiNumber 0 (:559-561 is the only place that sets it), and that number is what MidiFileGenerator plays. src/GuitarProWizard.Core/Loading/ScoreReader.cs:107 (Import) adds nothing; src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:47 (Fix) gives the standard drums only to a track with an empty list, and this one has a list. src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:71 (Of) answers Keys for program 0 also when the name holds Guitar or Bass. R12-N03-002 is the same result for MIDI files and repairs only their reader; R2-B04-003 is about pitched notes. That Sibelius writes instrument-sound without midi-instrument, and that notation apps on the web and programs that read sheet pictures often write a part name only, is from knowledge, not tried on a file.",
+      "Other findings named here: R12-N03-002 = task SS-QB12-C01-B06 (A guitar or bass track of a MIDI file that sets no instrument opens as a piano without a tab, also when the track is called Guitar or Bass); R2-B04-003 = task SS-QB-C01-A06 (A MusicXML part that changes instruments (flute and piccolo) loses all its pitches).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R12-VN01-002 no longer happens. How to see it: Open a MusicXML file whose score-part has the name Electric Guitar, a score-instrument with instrument-sound pluck.guitar.electric and no midi-instrument, and press Play: a piano plays. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LoadFixTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

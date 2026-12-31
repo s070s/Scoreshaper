@@ -1,0 +1,392 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-FEAT-ONE-PDF",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1008.17,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-AUD-REL"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": "built for 1.2.3 (unreleased): option on the Output page, song PDF in addition to part PDFs, bookmarks per part; Opus review 2 Medium + 4 Low fixed; 1111 tests"
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "326a8c1",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-11-20T06:29:13Z",
+      "updated_at": "2026-11-20T16:22:56Z",
+      "completed_at": "2026-11-20T16:22:56Z"
+    },
+    "done_date": "2026-11-20",
+    "done_commit": "326a8c1"
+  },
+  "task": {
+    "title": "One PDF per song (all parts), after 1.2.2",
+    "objective": "Add the option \"One PDF per song (all parts)\" next to \"PDF sheets\", off by default (owner answer Q13, 2026-11-20: yes, after 1.2.2, as a new feature of the next version). Finding AUD-07-04.",
+    "source": {
+      "type": "specification",
+      "reference": "C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SUMMARY.md section 7 (Q13) and 7a; report SS-AUD-07 (AUD-07-04) in the same folder"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 1.2.0 is built and live on Gumroad (EUR 15) and itch.io (USD 19), with a free Demo edition (10 saved songs per run). The stores have been live since 2026-10-07 and after three weeks had about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "purpose": "New setting, off by default; older settings files load it off"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "PDF sheets step: collect the parts of one song"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs",
+        "purpose": "One PDF with every part, a new page and a bookmark per part"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs",
+        "purpose": "Part title at the start of each part"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.Sheets.cs",
+        "purpose": "The new setting"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "One settings card next to \"PDF sheets\" on the Output page"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "The option"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Sheets",
+        "purpose": "One PDF per song"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "A new option \"One PDF per song (all parts)\" next to \"PDF sheets\", off by default and greyed (with the reason) while PDF sheets is off."
+      },
+      {
+        "id": "FR-002",
+        "description": "When it is on, each song gets one PDF \"<song> - sheets.pdf\" with every part in part order, each part starting on a new page with its title and a bookmark, in addition to the one PDF per part (owner 2026-11-20: in addition, not instead)."
+      },
+      {
+        "id": "FR-003",
+        "description": "Sheets are still checked note by note; a part whose sheet fails is left out of the song PDF with the usual warning, and the song PDF says which part is missing on its first page."
+      },
+      {
+        "id": "FR-004",
+        "description": "Results, report.csv and the catalog list the song PDF next to the per-part PDFs; the Demo limit counts songs as before."
+      },
+      {
+        "id": "FR-005",
+        "description": "The guide explains the option; store texts and the version number follow in the next release task."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Owner rules stay (SPEC.md section 6): key rule C/Am, a note that cannot be played fails the song and nothing is written, the Start tab (the front page) has exactly 3 steps, labels of 1 to 3 plain musician words, the Demo stays a separate build with 10 saved songs per run, no code signing, no licence check, no new package."
+      },
+      {
+        "id": "BR-002",
+        "description": "A new feature after 1.2.2: it is not part of SS-AUD-REL."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "A new option \"One PDF per song (all parts)\" next to \"PDF sheets\", off by default and greyed (with the reason) while PDF sheets is off.",
+        "When it is on, each song gets one PDF \"<song> - sheets.pdf\" with every part in part order, each part starting on a new page with its title and a bookmark, instead of one PDF per part. If the owner wants both, he says so before the build starts (ask once at the start).",
+        "Sheets are still checked note by note; a part whose sheet fails is left out of the song PDF with the usual warning, and the song PDF says which part is missing on its first page.",
+        "Results, report.csv and the catalog list the one PDF per song; the Demo limit counts songs as before.",
+        "The guide explains the option; store texts and the version number follow in the next release task."
+      ],
+      "out_of_scope": [
+        "Findings of other batches and other redesign steps (SUMMARY.md sections 6 and 7a)",
+        "Version number, CHANGELOG, zips, store images and store texts (SS-AUD-REL)",
+        "Store pages (owner checklist SS-OWN-STORE-122)"
+      ]
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 17, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Read AUD-07-04 in C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/audits/SS-AUD-07.md (377 PDFs for 12 songs today).",
+      "Window changes are checked live on a Debug build through UI Automation (skill terminator-desktop); Demo checks use a Debug build with -p:Edition=Demo. Tests cover the Core library (tests/GuitarProWizard.Tests, xUnit): logic that moves into Core gets its test first and sees it fail.",
+      "New shown texts follow the term table of SS-AUD-12 section 4 (save folder, repeats, copies, Done, US spelling \"practice\") and plain English; a doctor's office is never called a practice."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "xUnit, red first: a 3-part test song with the option on gives the 3 per-part PDFs plus one song PDF with 3 bookmarks and the parts in order; with it off the files are as before; an old settings file loads it off.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-003"
+      ],
+      "description": "xUnit: a part whose sheet fails is left out and named on the first page; the warning is in the notes.",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-004"
+      ],
+      "description": "Live check: the option card on the Output page, greyed while PDF sheets is off; results and report.csv list one PDF per song.",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004",
+        "FR-005"
+      ],
+      "description": "dotnet build passes with no warnings and dotnet test passes; new tests failed before the change.",
+      "verification_method": "build"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests --filter \"FullyQualifiedName~GuitarProWizard.Tests.Sheets\"",
+        "purpose": "Scoped tests of this feature",
+        "required": true
+      },
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

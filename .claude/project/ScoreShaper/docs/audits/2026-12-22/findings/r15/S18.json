@@ -1,0 +1,99 @@
+{
+ "id": "S18",
+ "round": "r15",
+ "checked": [
+  "One arrow key: the cursor moves, then the overlay, the toolbar, the side panel, the track states, the strip of the whole song and the roll are worked out again; the music is drawn again only when the cursor leaves the window",
+  "One typed fret: the history step, the length check of all bars, the changed line (about 4 ms), the bitmap, the strip (about 10 ms for a 1,000-bar song), then the whole window once more when idle (17 to 24 ms); the sound is made again after a quiet second on a pool thread",
+  "One mouse move over the score: the whole overlay is built again, also when the pointer stays on the same spot. Counted with the song reader: the bars of one drawn window hold 808 beats in the middle song, 1,900 in the 99th of 100 and 2,437 at most, twice that with notation and tab; every one is asked for its marks. By estimate 1 to 5 ms on the window's thread, so no finding",
+  "One wheel step: one window drawn (25 to 55 ms by the comment in the code), no disk",
+  "One tick of playing (every 40 ms): only counter and beat dot; at each new beat the overlay, toolbar, side panel, strip and roll. New beats come 6.4 times a second in the middle song and 15.6 at most, a few milliseconds each by estimate, so no finding beyond the known R11-U09-002",
+  "One Undo and Redo: all lines drawn again, length check, strip, sound",
+  "A click on another track, a change of zoom, a click on another page and back, one changed setting (check of the folders, file name example, saving)",
+  "One finished song of a run (list row, progress, report) and one new file in the folder (watch folder: look at the folder, exact copies, one run)",
+  "Opening a song: recent list, settings file, backup timer, sound made ahead, first drawing",
+  "All timers of the app: what each does while nothing happens. The look for MIDI keyboards every 2 seconds and the watch folder timer are short; performance and sound logs are off or write one line for each play",
+  "Compared with titles.tsv, known.tsv and kept.json (rounds 1 to 14) and the files S01 to S17 and S19 of round 15"
+ ],
+ "already_known": [
+  "R1-C11-004",
+  "R1-C17-006",
+  "R1-U10-001",
+  "R1-U10-007",
+  "R2-B06-001",
+  "R2-B06-003",
+  "R2-B06-004",
+  "R2-B06-005",
+  "R2-B10-003",
+  "R2-U02-006",
+  "R4-E06-002",
+  "R7-H17-002",
+  "R7-VH17-001",
+  "R11-U09-002",
+  "R13-P13-002",
+  "R13-P20-002"
+ ],
+ "not_checked": [
+  "Nothing was measured: all milliseconds are estimates, scaled by the number of notes from the times in docs/perf/baseline-2.5.0 of the handoffs and from the comments in the code",
+  "How long the drawing on the graphics side of Windows takes after the program has handed over its shapes (overlay, strip, roll)",
+  "How much longer each write of the settings file takes with an antivirus program or on a slow disk",
+  "What alphaTab does inside while it draws or writes a song"
+ ],
+ "findings": [
+  {
+   "id": "R15-S18-001",
+   "area": "performance",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The sound made ahead for Play is thrown away as soon as the music is scrolled or zoomed, so Play makes it a second time and the window waits",
+   "problem": "One second after a song is opened or changed, ScoreShaper makes its sound in the background so that Play starts at once. But if you then turn the wheel once, zoom, or go to another place, the finished sound counts as spoiled, although nothing in the song changed. Nobody makes it again in the meantime. When you press Play, the app throws the good sound away and makes it a second time while the window stands still. By estimate that is about 50 ms for a middle song, 200 ms for the biggest of the 1,162 songs and 0.4 to 0.7 seconds for a song of 1,000 bars; with the metronome on, the clicks are then mixed in on the window's thread too. Opening a song, scrolling to a place and pressing Play is the most usual way to listen, so the work done ahead is easily lost.",
+   "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:106 (prepareTimer, one second after opening at :1433 or after an edit at :1428) calls PrepareAheadInBackground (src/GuitarProWizard.Core/Editing/EditorTransport.cs:143). src/GuitarProWizard.Core/Editing/EditorPlayback.cs:151 (StartPrepare) remembers the number of touches, say 1 (:157 and :158), and the pool thread reads the song inside gate.Read (:179). The work ends; its result stays in inFlight, because only TryPrepare takes it over (:118). Now one wheel step: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:388 and :390 draw a window, and every drawing calls gate.MarkTouched (src/GuitarProWizard.Core/Editing/EditorPage.cs:274), so Touches is 2. No timer starts again, and PrepareInBackground would do nothing anyway while inFlight is not null (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:145). Play: src/GuitarProWizard.Core/Editing/EditorTransport.cs:165 calls TryPrepare, which compares 1 with 2 (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:106), throws the result away and starts again (:109), this time without the clicks, and waits for it with Work.Result (:104) on the window's thread. The reading was finished long before the drawing, so it cannot have seen the short change that the drawing makes; the comparison is right only for a drawing DURING the reading. The estimate: docs/perf/baseline-2.5.0/core-baseline.md of the handoffs measured 431 ms (middle) and 685 ms (95 of 100) for 'make the song's sound after an edit' with about 64,000 notes; the biggest real song has 30,517 notes, the middle one 6,383. No test draws between the preparation and Play (tests/GuitarProWizard.Tests/Editing/EditorPlaybackTests.cs:209 to :300). R2-B10-003 is about the readers that never see the finished sound; its planned repair asks the same question ('not touched since') and would lose the sound in the same way.",
+   "how_to_see": "Open a song of several hundred bars, wait two seconds, turn the wheel once and press Play; then the same without the wheel. With SCORESHAPER_PERF=1 the log shows 'Song sound: MIDI written on a pool thread' twice in the first case.",
+   "root_cause": "Whether the song was disturbed is asked when the sound is used, not when the reading of the song ended.",
+   "fix": "In EditorPlayback.MakeFromScore read gate.Touches as the last thing inside gate.Read and put into Made whether it still equals touchesAtStart. TryPrepare throws the result away only when Made says so. A real edit still clears everything through MarkChanged. The repair of R2-B10-003 (TryAdoptPrepared) uses the same answer. When a finished preparation turns out spoiled, let the prepare timer start it once more. Tests in EditorPlaybackTests: prepare, wait for the end, gate.MarkTouched, TryPrepare gives the sound without a second reading; a MarkTouched during the reading still makes it again.",
+   "open_task": null
+  },
+  {
+   "id": "R15-S18-002",
+   "area": "performance",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": true,
+   "title": "A backup copy is thrown away when the page only turns while the song plays, and after three such times the whole window stands still for the copy",
+   "problem": "Every 5 minutes the Editor makes a backup copy of a changed song beside the window. If you type meanwhile, the copy is thrown away, and after three failures in a row it is made with the window held still, so that nonstop typing still gets a copy. But drawing the music counts as a change too. When the changed song plays and the page follows, or when you scroll through it, copies are thrown away although not one note was touched. For big songs that costs work and battery again every 30 seconds, and in the unlucky case the window stands still, by estimate about 2.4 seconds for the biggest of the 1,162 songs and 5 seconds for a song of 1,000 bars, while you only listen. For a middle song a copy takes about half a second and this hardly ever happens.",
+   "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:84 (MakeBackup) takes gate.MarkNow (:91) and reads with ReadWithoutHolding (:96). src/GuitarProWizard.Core/Editing/SongReadGate.cs:67 calls the reading good only when Edits AND Touches are the same as before. Every drawing raises Touches (src/GuitarProWizard.Core/Editing/EditorPage.cs:274), and drawings happen at each turn of the page while playing (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2566 to :2568) and at each wheel step (:388 to :390). The copy is then null, spoiledBackups.Spoiled counts it (src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:114) and the next try comes after 30 seconds (:115). At the third in a row (src/GuitarProWizard.Core/Editing/EditorBackups.cs:29) IsNextMadeOnWindowThread is true and OnBackupTick makes the copy on the window's thread (src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:57 to :59, 'about 5 seconds for a 1000-bar song' at :66). The class says itself what it is meant for: 'A copy was thrown away because an edit changed the song while it was made' (src/GuitarProWizard.Core/Editing/EditorBackups.cs:36). Throwing away a copy during a drawing is right, because a drawing changes the song for a moment; counting it as nonstop typing is not. The estimate goes by notes: 5 seconds for about 64,000 notes. The fallback itself is decided and stays (PF-0282). The open task SS-PERF-FRZ-SAVE waits for a pause in the input before a copy; while a song plays there is no input, so the page still turns during the copy.",
+   "how_to_see": "Set Minutes between backups to 1, change one note of a song with 600 or more bars, zoom in far and let it play with following on for some minutes. With SCORESHAPER_PERF=1 the log says 'Backup copy made on a pool thread, thrown away: the song changed meanwhile', and now and then 'made on the window's thread after 3 spoiled copies'.",
+   "root_cause": "The counter for copies spoiled by edits does not ask whether it was an edit or only a drawing, although the gate counts the two apart.",
+   "fix": "ReadWithoutHolding stays as it is. In MakeBackup compare start.Edits with gate.MarkNow().Edits when the copy is null: only when they differ call spoiledBackups.Spoiled. When only drawings came between, try again after a few seconds instead of 30, best right after a page has turned, when the next turn is farthest away. Do it together with SS-PERF-FRZ-SAVE. Put the decision into SpoiledBackups in Core (Spoiled(bool byEdit)) and test it: three times by drawing does not lead to the window's thread, three times by an edit does.",
+   "open_task": null
+  },
+  {
+   "id": "R15-S18-003",
+   "area": "performance",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "With only the piano roll shown, the hidden score is still drawn after every edit and at every turn of its page",
+   "problem": "When the view is set to Piano roll only, the score cannot be seen. ScoreShaper still draws it: after each note added, moved or deleted in the roll it draws the changed line and then all lines of the window again, and while the song plays it draws a whole new window each time the invisible page would turn. By the times noted in the code that is about 20 to 55 ms on the window's thread each time. At a page turn it can make the moving play line of the roll jerk a little, and it uses battery for a picture nobody sees.",
+   "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:198 hides ScorePane in the view Roll, but nothing tells the drawing side. A roll edit ends in Finished (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:169), which calls ShowFrame and later SettleWindow (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1132 and :1133): ShowFrame draws the bitmap and copies all its pixels (:1670 and :1679), SettleWindow draws the whole window (src/GuitarProWizard.Core/Editing/EditorScreen.cs:743) and then ShowFrame runs a second time (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1644). While playing, OnPlayTick moves the roll's play line (:2561 to :2564) and then asks transport.Follow (:2566), which looks at the lines of the hidden score (src/GuitarProWizard.Core/Editing/EditorTransport.cs:460, src/GuitarProWizard.Core/Editing/EditorScreen.cs:489) and draws a new window when the bar has left them (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2568). The size is the last size of the hidden pane, or 1000 by 600 when the score was never shown (:70), because the empty pane sends no size (:370). The only question about visibility is for the whole page or a minimised window (:2528), not for the view. The times: 25 to 55 ms for one window (src/GuitarProWizard.Core/Editing/EditorPage.cs:79), 17 to 24 ms for the settling after an edit (docs/perf/baseline-2.5.0/hotspots-ui.md of the handoffs).",
+   "how_to_see": "In the code: with the view Roll, count the calls of EditorPage.DrawWindow while a note is added and while the song plays past the last bar of the window. In the app: set the view to Piano roll only, let a big song play and compare the processor time in the Task Manager at the page turns.",
+   "root_cause": "The view model does not know that the score pane is hidden; the choice of the view reaches only the visibility of the pane.",
+   "fix": "Give EditorViewModel one question ShowsScore (MusicView is not Roll). When it is false, ShowFrame leaves out screen.Draw and the copying of the pixels and only does the rest (strip, UpdateOverlay), SettleWindow does nothing, and a flag scoreIsDue is set; Follow still moves FirstBar. The MusicView setter (EditorViewModel.PianoRoll.cs:36) calls Redraw when the score comes back and the flag is set. The strip of the whole song, the counter and the side panel must go on as now. Test: with the view Roll an edit and a page turn do not draw a window; switching to Split draws exactly one, with the edit in it.",
+   "open_task": null
+  },
+  {
+   "id": "R15-S18-004",
+   "area": "performance",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": true,
+   "title": "The settings file is written to the disk again at every single step of the zoom and of the Timing offset slider",
+   "problem": "Zooming the score with Ctrl and the wheel writes the complete settings file at each notch, also when the zoom is at its end and nothing changes any more. Dragging the slider 'Timing offset' on the MIDI input page writes it for each millisecond it passes, up to some 300 times in one drag. Each write copies all settings, makes the text, writes a new file and puts it in place of the old one, all while the window waits. By estimate that is 2 to 10 ms on a fast disk, more with an antivirus program, so the slider can feel sticky. The planned repair that makes each save safe against a power cut (R1-U10-001) forces every write to the disk and makes each of these steps clearly slower.",
+   "proof": "Zoom: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:393 (ChangeZoom) calls RememberView at every step without asking whether the zoom changed; at 200 % src/GuitarProWizard.Core/Editing/EditorScreen.cs:406 keeps the last step and the file is written all the same. RememberView calls saveSettings (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:535). Slider: src/GuitarProWizard.App/SettingsPage.xaml:952 has no snapping and binds straight to RecordOffsetMilliseconds, whose setter saves at each new whole number (src/GuitarProWizard.App/ViewModels/MidiInputViewModel.cs:59) between -150 and 150 (src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:47 and :48). Both end in SaveLastSettings on the window's thread (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:155): a full copy of the settings (src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:53), the JSON text (src/GuitarProWizard.Core/Settings/SettingsStore.cs:343), a new temporary file and a rename (src/GuitarProWizard.Core/Export/SafeFile.cs:21 and :22). The piano roll already does it better and says why: 'saved a moment after the last change, so a wheel burst writes the settings file once' (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:714 to :718, 500 ms).",
+   "how_to_see": "Watch %AppData%\\ScoreShaper\\settings.json with Process Monitor, drag the Timing offset slider from one end to the other, then zoom with Ctrl and the wheel past 200 %.",
+   "root_cause": "Each place saves for itself at once; only the piano roll waits for the end of a burst.",
+   "fix": "Put the waiting into one place: a method SaveSoon beside SaveLastSettings in MainViewModel (one timer, 500 ms after the last call, written at once when the window closes, a settings change is imported or a run starts). Hand SaveSoon to RememberView and to the Timing offset; the roll's own timer can then go. In ChangeZoom return early when the zoom and Fit width did not change. Do it before or together with R1-U10-001. Test the small waiting class: 300 calls in a row write once, closing writes what is still waiting.",
+   "open_task": null
+  }
+ ]
+}

@@ -1,0 +1,337 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB17-C15-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.534563428,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C08-A01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T21:35:48Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "e6ea3629",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T10:13:05Z",
+      "updated_at": "2026-12-26T22:06:23Z",
+      "completed_at": "2026-12-26T22:06:23Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "e6ea3629"
+  },
+  "task": {
+    "title": "Fix R17-W16-001: A mark such as palm mute, bend or slide cannot be put on the note under the cursor, for example the fret you have just typed: the guide says t…",
+    "objective": "R17-W16-001: Give the tools of TechniqueMenu.Groups, 'clear-techniques' and 'other-tuplet' one shared rule in Core: when nothing is selected and the cursor stands on a note, they work on that note (EditorCursor.MatchingNote; on a tab the note of the cursor's string, on a drum track the hit of the cursor's drum); the marks of a beat (Dynamics, Fermata, Wah-wah, Golpe, Rasgueado, Whammy bar) also take a rest under the cursor, as they do when it is selected. Write one helper in ToolRunner that selects this note as a right-click does (Selection.SelectNote or SelectBeat), and call it before the selection check in RunOnce, RunSaved and RepeatLast, so that window, preview and result work as with a clicked note. When the window is cancelled or the tool refuses, clear the selection again. EditorMenuState gets one more fact, 'a note or a rest is under the cursor', and EditorTools.IsEnabled uses it for these tools, so the menu bar, Find a tool and the keys agree. Slur, 8va, Crescendo and Diminuendo go the same way; where they need two notes their own sentence says so. The other score tools keep the rule 'selected music'. The piano roll keeps its rule 'Select notes first.': the view model tells the runner whether the keyboard is in the roll, because Ctrl+U, Ctrl+H and the menu lines use the same runner there. Build it after SS-QB-C08-A01. Correct the guide in the same change: docs/manual/guide.md:445 ('The other lines have no key' is not true for Bend and Chord to strum); docs/manual/guide.md:1971-1972 (the marks say 'Select notes first' only in the piano roll); docs/manual/guide.md:723-726: in place of the list of tools the rule that SS-QB-C15-C09 (R2-B17-008) writes, with half a sentence more: the marks of the Technique menu need only the cursor on a note. Tests: in ToolRunnerTests a typed fret and Palm mute give a palm mute, and one Undo takes it off; Bend with Cancel leaves the song and the empty selection as they were; on a chord only the note of the cursor's string gets the mark; Repeat last tool works on the note under the cursor too; at the end of the song the sentence 'Select some music first.' stays; with the keyboard in the piano roll and nothing selected nothing changes; in EditorMenuBarTests the lines of Technique are on with the cursor on a note and off with the cursor behind the last note, and Transpose stays off without a selection.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-W16-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ToolRunner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollNoteTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollGuitarTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollLaneTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R17-W16-001 (medium, functional): Type a fret, for example 7, and press P for palm mute or B for a bend. The cursor still stands on the note, but nothing is written: P answers 'Select notes first.' and B 'Select some music first.' In the Note menu most lines of Technique are grey. The guide says the opposite: 'Select the notes (or leave the cursor on one), then choose the mark'. The same happens after you walk to a note with the arrow keys, because both typing and walking end the selection. The menu key opens the right-click menu on this note with all marks looking usable, and each one refuses. With the mouse one extra click on the note helps. With the keyboard alone there is no simple way to choose one single note of a chord; Shift and an arrow always take whole beats. Copy, Delete, the length buttons, dot, tie and accidentals do work on the note under the cursor, so nobody expects the marks to be different. Fix: Give the tools of TechniqueMenu.Groups, 'clear-techniques' and 'other-tuplet' one shared rule in Core: when nothing is selected and the cursor stands on a note, they work on that note (EditorCursor.MatchingNote; on a tab the note of the cursor's string, on a drum track the hit of the cursor's drum); the marks of a beat (Dynamics, Fermata, Wah-wah, Golpe, Rasgueado, Whammy bar) also take a rest under the cursor, as they do when it is selected. Write one helper in ToolRunner that selects this note as a right-click does (Selection.SelectNote or SelectBeat), and call it before the selection check in RunOnce, RunSaved and RepeatLast, so that window, preview and result work as with a clicked note. When the window is cancelled or the tool refuses, clear the selection again. EditorMenuState gets one more fact, 'a note or a rest is under the cursor', and EditorTools.IsEnabled uses it for these tools, so the menu bar, Find a tool and the keys agree. Slur, 8va, Crescendo and Diminuendo go the same way; where they need two notes their own sentence says so. The other score tools keep the rule 'selected music'. The piano roll keeps its rule 'Select notes first.': the view model tells the runner whether the keyboard is in the roll, because Ctrl+U, Ctrl+H and the menu lines use the same runner there. Build it after SS-QB-C08-A01. Correct the guide in the same change: docs/manual/guide.md:445 ('The other lines have no key' is not true for Bend and Chord to strum); docs/manual/guide.md:1971-1972 (the marks say 'Select notes first' only in the piano roll); docs/manual/guide.md:723-726: in place of the list of tools the rule that SS-QB-C15-C09 (R2-B17-008) writes, with half a sentence more: the marks of the Technique menu need only the cursor on a note. Tests: in ToolRunnerTests a typed fret and Palm mute give a palm mute, and one Undo takes it off; Bend with Cancel leaves the song and the empty selection as they were; on a chord only the note of the cursor's string gets the mark; Repeat last tool works on the note under the cursor too; at the end of the song the sentence 'Select some music first.' stays; with the keyboard in the piano roll and nothing selected nothing changes; in EditorMenuBarTests the lines of Technique are on with the cursor on a note and off with the cursor behind the last note, and Transpose stays off without a selection."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R17-W16-001: Give the tools of TechniqueMenu.Groups, 'clear-techniques' and 'other-tuplet' one shared rule in Core: when nothing is selected and the cursor stands on a note, they work on that note (EditorCursor.MatchingNote; on a tab the note of the cursor's string, on a drum track the hit of the cursor's drum); the marks of a beat (Dynamics, Fermata, Wah-wah, Golpe, Rasgueado, Whammy bar) also take a rest under the cursor, as they do when it is selected. Write one helper in ToolRunner that selects this note as a right-click does (Selection.SelectNote or SelectBeat), and call it before the selection check in RunOnce, RunSaved and RepeatLast, so that window, preview and result work as with a clicked note. When the window is cancelled or the tool refuses, clear the selection again. EditorMenuState gets one more fact, 'a note or a rest is under the cursor', and EditorTools.IsEnabled uses it for these tools, so the menu bar, Find a tool and the keys agree. Slur, 8va, Crescendo and Diminuendo go the same way; where they need two notes their own sentence says so. The other score tools keep the rule 'selected music'. The piano roll keeps its rule 'Select notes first.': the view model tells the runner whether the keyboard is in the roll, because Ctrl+U, Ctrl+H and the menu lines use the same runner there. Build it after SS-QB-C08-A01. Correct the guide in the same change: docs/manual/guide.md:445 ('The other lines have no key' is not true for Bend and Chord to strum); docs/manual/guide.md:1971-1972 (the marks say 'Select notes first' only in the piano roll); docs/manual/guide.md:723-726: in place of the list of tools the rule that SS-QB-C15-C09 (R2-B17-008) writes, with half a sentence more: the marks of the Technique menu need only the cursor on a note. Tests: in ToolRunnerTests a typed fret and Palm mute give a palm mute, and one Undo takes it off; Bend with Cancel leaves the song and the empty selection as they were; on a chord only the note of the cursor's string gets the mark; Repeat last tool works on the note under the cursor too; at the end of the song the sentence 'Select some music first.' stays; with the keyboard in the piano roll and nothing selected nothing changes; in EditorMenuBarTests the lines of Technique are on with the cursor on a note and off with the cursor behind the last note, and Transpose stays off without a selection."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C08-A01: this fix stands on it.",
+      "Root cause R17-W16-001: The marks were built as score tools, whose rule is 'selected music', while note entry works with a cursor. The guide was written after the entry rule and nobody tried the sentence with nothing selected.",
+      "Proof R17-W16-001: Promise: docs/manual/guide.md:431-432 (Marks on notes). Typing clears the selection: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:118 (TypeFret) and the letters below it; every plain move clears it too: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:179 (MoveCursor). A tool needs a selection unless it says otherwise: src/GuitarProWizard.Core/Editing/EditorTool.cs:25. Bend (src/GuitarProWizard.Core/Editing/EditorTools.cs:1337), the slides (:1276-1296), Accent to Tenuto (:1306-1315), Dynamics (:1377) and Fermata (:1394) say nothing, so src/GuitarProWizard.Core/Editing/ToolRunner.cs:151 and :232 (IsMissingSelection) refuse with 'Select some music first.' (:45), and src/GuitarProWizard.Core/Editing/EditorTools.cs:86 (IsEnabled) greys the menu line. Palm mute, Let ring, Dead note, Ghost note and Hammer-on need only a song (:841-863, :1737), but take their notes from screen.Selection alone (src/GuitarProWizard.Core/Editing/RollNoteTools.cs:186, SelectedItems) and refuse: src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:94 and src/GuitarProWizard.Core/Editing/RollLaneTools.cs:25-27 ('Select notes first.', src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:23). No tool of the Technique menu looks at the cursor. The other commands do: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:251 (Targets: the selection, else the note under the cursor). A right-click selects the note first (src/GuitarProWizard.Core/Editing/EditorMenu.cs:71), the menu key does not (:90, TargetAtCursor), and the lines of that menu are greyed only by the kind of track (:181). Only the Technique list of Details works on the cursor's note (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:236), and it knows four marks (R6-G08-001). R3-U09-002 and R1-C08-009 are about the reasons on greyed lines, not about this.",
+      "Other findings named here: R3-U09-002 = task SS-QB-C18-C04 (Greyed menu lines and buttons of the Editor never show why they are off, although the reasons are written); R1-C08-009 = task SS-QB-C08-C01 (Lines that cannot work are shown as usable: guitar techniques on a drum track in Find a tool, and Kit map on a piano track).",
+      "Settled (R17-W16-001): Shall the marks work on the note under the cursor, or shall the guide say that a note must be selected first? -> The marks work on the note under the cursor when nothing is selected (The guide promises it, all other note commands do it, and people who write with the keyboard have no other simple way to reach one note of a chord.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R17-W16-001 no longer happens. How to see it: Open a guitar song, click an empty beat on the tab, type 7, then press P: 'Select notes first.' Press B: 'Select some music first.' Open Note, Technique, Accents: grey. Now click the note and press P: it works. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ToolRunnerTests|FullyQualifiedName~EditorMenuBarTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

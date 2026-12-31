@@ -1,0 +1,65 @@
+{
+  "id": "S15",
+  "round": "r15",
+  "checked": [
+    "The 20 songs at the places 46, 104, 163, 223, 274, 337, 394, 456, 514, 565, 628, 685, 746, 804, 856, 918, 975, 1034, 1094 and 1145, printed as text tabs: song 46 read whole, 104, 163, 223, 274, 456 and 514 read in long parts of every track, the other 13 read at the start of their first track and at the bars that a check pointed to",
+    "Song key, level, instrument family, tuning name, range and key guess of every track of the 20 songs, held against the music",
+    "Song check: every line of all six kinds for the 20 songs, each looked up in the tab",
+    "Name from notes: the names for all chords of the 1,162 songs with and without the muted strings",
+    "Find scale of selection: whole tracks of the 20 songs, and passages of 2, 4 and 8 bars and whole tracks of all songs",
+    "Refret over all guitar and bass tracks of the folder with all frets, frets 5 to 12 and frets 0 to 12",
+    "The strings chosen for a chord that is played on a MIDI keyboard or pasted: 369,882 chords of guitars and basses",
+    "New tuning (half a tone down, low string down, a tone up), capo 2 and Change instrument on every string track of the 20 songs: each refusal and each chord that became too wide was followed to its cause",
+    "Overview strip: tempo marks that stand at the very end of a bar (34 bars in 12 songs); the strip marks the bar in which the sign is drawn, so this is no fault"
+  ],
+  "already_known": [
+    "R1-C09-008", "R1-U06-001", "R1-U06-004", "R1-U06-006", "R2-B03-001", "R2-B15-002", "R2-U06-003", "R3-D14-004", "R3-U06-003", "R4-E02-001", "R4-E11-007", "R4-U09-003", "R6-U06-002", "R6-U06-003", "R6-U08-001", "R6-U09-002", "R6-U09-004", "R7-H06-001", "R7-H06-005", "R7-H11-003", "R7-H14-012", "R7-H16-002", "R7-H16-003", "R7-H16-004", "R9-K03-001", "R9-U08-001", "R9-VK16-001", "R10-L01-002", "R10-L02-001", "R10-L02-002", "R10-L14-001", "R12-U06-001", "R13-P05-001"
+  ],
+  "not_checked": [
+    "How the pages really look and sound (accidentals, beams, rests, drum heads), because nothing could be started; only the rules were followed",
+    "13 of the 20 songs were not read from the first bar to the last in every track, only at the start and where a check pointed",
+    "Half and double time, Transpose diatonically and a new key were followed only in the code, not worked out bar by bar on the 20 songs",
+    "Easier versions: the program and the guide have no such feature",
+    "The list of known titles was opened before the reading of the last 13 songs was finished; the checks after that were still run over all 20 songs"
+  ],
+  "findings": [
+    {
+      "id": "R15-S15-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Find scale of selection names a jazz bebop scale for most rock and metal music, because scales with eight tones hold more notes by themselves",
+      "problem": "You select a guitar part and ask which scale it is in. Real parts nearly always have a few passing notes outside their scale. A scale with eight tones holds one tone more than a normal one, so it catches some of these passing notes and wins, however well the normal scale fits. For the rhythm guitar of 'Silent Civilian - Live Again' the first line is 'D# Bebop Major (99% of the notes)', and C Natural Minor with 98% stands below it. For 'Obscura - The Seventh Aeon', which is written in C minor, D# Bebop Major stands above C Harmonic Minor. For 'Skin O My Teeth' of Megadeth all five lines are bebop scales, and A Natural Minor is not in the list at all. A click on the first line then lights the wrong scale on the fretboard. In the 1,162 songs an eight-tone scale stands first for 42 of 100 passages of eight bars and for 79 of 100 whole tracks. In 2,313 of 5,941 whole tracks all five lines are such scales.",
+      "proof": "src/GuitarProWizard.Core/Editing/ScaleFinder.cs:77 (Best) sorts by the share of the notes first, and src/GuitarProWizard.Core/Editing/ScaleFinder.cs:79 looks at the number of tones only when the share and the root are exactly equal. src/GuitarProWizard.Core/Editing/ScaleFinder.cs:66 leaves out only the scale with all twelve tones, so the five scales with eight tones of src/GuitarProWizard.Core/Pitch/ScaleTable.cs (two Diminished, three Bebop) take part, and so does every own scale with eight to eleven tones. Bebop Major is the major scale plus one tone, so its share can never be lower than that of the major scale and its relative minor. Worked through with a copy of the rule on the real file 'Silent Civilian - Live Again.gp5', track Rythm Guitar 1: of 1,217 notes 99.2 percent are in D# Bebop Major and 98.2 percent in C Natural Minor. 'Megadeth - Skin O My Teeth (ver 3 by buckethead_jr).gp5', Dave Mustaine, 1,464 notes: G Bebop Dominant 98.1, D Bebop Dorian 98.1, C Bebop Major 97.7, G Bebop Dorian 96.6, C Bebop Dominant 96.6; A Natural Minor has 96.5. 'Obscura - The Seventh Aeon.gpx' has the key signature of C minor: D# Bebop Major 100.0, C Harmonic Minor 99.0. Counted over all tracks without drums, passages of eight bars with at least 16 notes and five different tones: 28,275 of 66,738 have an eight-tone scale first, and in 9,012 of these a major or natural minor scale holds at least 95 percent. Whole tracks: 4,699 of 5,941, and 1,472 with at least 95 percent. docs/manual/guide.md:878-880 promises 'the 5 best'. The order by share comes from decision E4-0415, which does not speak of scales of different size. tests/GuitarProWizard.Tests/Editing/MelodicScaleFinderTests.cs tries scales only with their own few notes, never a long passage with passing notes. R9-VK16-001 is about the rounding of the number, R3-U06-003 about muted hits, R13-P05-001 about the key guess of the piano roll, which has no eight-tone scales.",
+      "how_to_see": "Open 'Megadeth - Skin O My Teeth (ver 3 by buckethead_jr).gp5' in the Editor, select all bars of the track Dave Mustaine and choose Tools, Harmony, Find scale of selection. All five lines are bebop scales, although the song is in A minor.",
+      "root_cause": "The share of the notes inside a scale is compared between scales of different size without any allowance for the size.",
+      "fix": "Class ScaleFinder. In Best sort first by the share minus 0.05 for each tone above seven, held in one named constant with a short reason; the rest of the order stays, and the number shown stays the true share. Tried with a copy of the rule: every scale of the table is still found first from its own notes with the root played twice, the three examples give C Natural Minor, A Natural Minor and C Harmonic Minor first, and eight-tone scales stand first in 13 instead of 42 of 100 passages and in 23 instead of 79 of 100 whole tracks. Correct the class comment, the sentence in ScaleFinderState.Heading (src/GuitarProWizard.Core/Editing/ScaleFinderTool.cs:8) and docs/manual/guide.md:879: a scale with more than seven tones stands lower, because it holds more notes by itself, so a line with a smaller number can stand above one with a larger number. Tests in MelodicScaleFinderTests: 98 notes of A natural minor with A played most and 2 notes on G sharp give A Natural Minor first; the notes of a bebop scale with its extra tone played as often as the others still give that scale first; an own scale with eleven tones does not come first for notes that fit A natural minor but for one.",
+      "open_task": null,
+      "question": {
+        "text": "Find scale of selection puts jazz scales with eight tones first for most rock songs. You accepted earlier: 'Share of notes inside the scale, then the root being the most-used note' (E4-0415). Should scales with more than seven tones stand lower in the list?",
+        "options": [
+          "Yes, a scale with more than seven tones must hold clearly more notes (5 of 100 for each extra tone) to stand above a normal one",
+          "No, keep the plain order by the share of the notes"
+        ],
+        "chosen": "Yes, a scale with more than seven tones must hold clearly more notes (5 of 100 for each extra tone) to stand above a normal one",
+        "why": "The rule you accepted stays for all normal scales. A guitarist then reads A minor for a song in A minor, and music that really uses a bebop scale still finds it.",
+        "owner_question": true
+      }
+    },
+    {
+      "id": "R15-S15-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A chord played on a MIDI keyboard or pasted onto a guitar in another tuning can get frets no hand can reach, such as 1 and 8 together, although frets 1 and 3 play the same notes",
+      "problem": "ScoreShaper chooses the strings of a chord you play on a MIDI keyboard, paste onto a guitar with another tuning or move with Refret on one beat. The guide says that it chooses the strings together and that the hand stays near where it was. But it only looks how far each note is from the place of the hand, never how far the notes are from each other. In bar 43 of 'Speed Metal Symphony' the hand is around fret 6 and the next chord is a low F with the F above it, which every guitarist plays on frets 1 and 3. ScoreShaper writes frets 1 and 8 on two neighbouring strings. The notes sound right, but the chord must be put right by hand. This is rare: of 369,882 different chords of the real guitar and bass tracks, 2,959 in 307 songs would come out wider than four frets, 772 of them wider than five.",
+      "proof": "src/GuitarProWizard.Core/Midi/TabPlanner.cs:134 (ChordSearch.FretCost): the price of a note is only its distance from the hand, and src/GuitarProWizard.Core/Midi/TabPlanner.cs:127 adds the prices note by note; nothing compares the frets of one chord. Callers: src/GuitarProWizard.Core/Editing/PitchCommands.cs:46 (StaffPitch.ChooseStrings), used by src/GuitarProWizard.Core/Editing/EnterPlayedKeysCommand.cs:89 (CheckStrings), src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:546 (PlaceOnStrings), src/GuitarProWizard.Core/Editing/RefretCommand.cs:109 (PlanBeat) and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:758. None of the first three looks at the stretch afterwards. Worked through for 'Cacophony - Speed Metal Symphony (ver 2 by Adam Musial).gp5', Marty Friedman, bar 43, beat 2: the beat before has frets 5 and 7, hand 6. F3 (53) costs 3 on fret 3 of the D string and 2 on fret 8 of the A string; F2 (41) has only fret 1 of the low E string, price 5. 5 and 2 make 7, 5 and 3 make 8, so frets 1 and 8 win against 1 and 3. Counted with a copy of the search over all chords without ties, harmonics and muted strings that span at most four frets in the real tab and differ from the chord before. docs/manual/guide.md:521 makes the promise. tests/GuitarProWizard.Tests/Midi/TabPlannerTests.cs:30 and :50 try one open chord and one single note. The planned repairs do not cover this: R6-U08-001 gives a price for the reach of the hand only to the new search over a whole voice and keeps this one for a single beat in the Editor; R1-U06-001, R9-K03-001 and R10-L07-002 change the new tuning, Transpose and Harmonize; R9-U08-001 only finds the hand behind open strings, and with it 3,017 chords are still wider than four frets.",
+      "how_to_see": "Open 'Cacophony - Speed Metal Symphony (ver 2 by Adam Musial).gp5', track Marty Friedman, bar 43. Delete the chord on the second beat, switch on Note, MIDI keyboard and play F2 and F3 together there: the tab shows fret 1 on the lowest string and fret 8 on the string beside it.",
+      "root_cause": "The search for one chord adds up distances from the hand and has no price for the stretch between the notes.",
+      "fix": "Class TabPlanner. In ChordSearch.Run keep the lowest and highest fretted fret of the notes placed so far (open strings do not count), and when the row of notes is complete add 50 for each fret of stretch over four; 50 is more than any way of the hand and, for the usual stretches, less than the 1,000 for leaving a note out. Add at most 800 in all, so that a note is never left out only because of the stretch. Share the number four with R1-U06-001. Every chord whose cheapest place spans at most four frets keeps its place. Build it with R2-B15-002, which changes the same search. Tests in TabPlannerTests: F2 and F3 with the hand at 6 give frets 1 and 3; the open E major chord and one single note stay as they are; two notes that can only be played far apart are both still placed. One test in ScoreMidiStepEntryTests with the chord of bar 43.",
+      "open_task": null
+    }
+  ]
+}

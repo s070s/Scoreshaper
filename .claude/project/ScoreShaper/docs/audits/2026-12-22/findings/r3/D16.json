@@ -1,0 +1,96 @@
+{
+  "id": "D16",
+  "round": "r3",
+  "checked": [
+    "All 540 test files and their 5,738 test methods were listed by a script. These groups were then read in full, body by body: tests with no check of their own or checks only inside a helper (234, with the helpers), tests that only check that something is absent (188), checks only inside a loop (102, except a few at the end of Watching/WatchTests.cs), Assert.All only (47), long names with one check (117), time-measuring and probe tests, and tests that use the clock, sleep, random numbers, fixed paths, culture, static stores or broad exceptions",
+    "Editing (root folder): EditTestHelper, EditTestHelperTests, all callers of AssertSavedAs and AssertProven that speak of ties, dots, triplets or rests, UndoTests, LengthRulesTests, LengthAuditTests, AllToolsSweepTests with its empty KnownGaps list, EditorKeysTests, EditorBackupsTests, SavedToolItemsTests, KeyswitchTests, TuningToolTests, BendToolTests, PitchRangeTests, TrackColourTests",
+    "Editing/PianoRoll, Editing/Stage2, Editing/Stage3: names of every test, bodies of the groups above, both writer probes, window rules, voice colour",
+    "Audio, Batch, Budgets, Building, Duplicates, Export, Help, Library, Loading, Midi, Pitch, Playback, Settings, Sheets, Splitting, Tracks, Watching and the root files: names (all of Audio and Batch, elsewhere the tests with one check or none) and the bodies of the groups above; the text-guard tests KeyShownTests and UserTextInControlsTests and their patterns",
+    "Which test classes change a static store and in which collection they run; that no xunit.runner.json or CollectionBehavior changes the default parallel run",
+    "release/make-release.ps1, the first half of release/make-addon.ps1 (accuracy gate and packing start), the test and budget parts of MAINTAINING.md"
+  ],
+  "already_known": [
+    "R1-C16-004",
+    "R1-C16-007",
+    "R1-C16-011",
+    "R1-C16-012",
+    "R1-C16-013",
+    "R1-C16-014",
+    "R1-C16-015",
+    "R1-C02-015",
+    "R1-U08-012"
+  ],
+  "not_checked": [
+    "No test was run and the program was not started, as the brief says; the failing order of R3-D16-002 is read from the code, not seen",
+    "Bodies of tests with several direct checks were read only in part; for them mostly the names were compared with the number of checks",
+    "The scripts in tests/audio-set, the AudioAccuracy and Benchmarks projects and the second half of make-addon.ps1 were not read line by line",
+    "The promises of docs/manual/guide.md were not compared one by one with the tests"
+  ],
+  "findings": [
+    {
+      "id": "R3-D16-001",
+      "area": "test-health",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The shared 'saved as expected' check of the edit tests does not see ties, dots, triplets or rests, so many tests pass with a wrong rhythm",
+      "problem": "About 175 places in 24 test files prove an edit by saving the song, opening it again and comparing it with a song written in the test. The comparison looks at each note's place, string, fret, pitch and basic length, but not at ties, dots, triplets, rests or empty space. So tests with names such as 'turns a tie round', 'keeps a triplet together' or 'becomes tied pieces' stay green when the tie, dot or triplet is lost or the rests are wrong. Two tests already compare with a wrong expected song and still pass. A mistake that damages the rhythm of a user's song could reach a release unseen.",
+      "proof": "tests/GuitarProWizard.Tests/Editing/EditTestHelper.cs:114-127: NoteFacts keeps only track, bar, voice, beat number, string, fret, pitch and (int)beat.Duration; Dots, TupletNumerator, IsTieDestination and beats without notes are left out. AssertSavedAs (:40-50) compares only this list and, through CheckGuitarPro (src/GuitarProWizard.Core/Validation/OutputValidator.cs:63), the numbers of bars, tracks and notes. Proof inside the tests that the check is blind: tests/GuitarProWizard.Tests/Editing/HalfDoubleCommandTests.cs:33 expects \"3.6.2 | 3.6.2\" (two separate notes) and passes, while :37 of the same test asserts that the second note IS tied. tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:107 sets two dots, expects \"0.6.8 2.6.8\" without dots and passes, while :112 asserts 2 dots. Tests whose main claim nothing checks: tests/GuitarProWizard.Tests/Editing/MelodicTests.cs:222 (turns a tie round, also across the bar line), :233 (keeps a triplet together) and :241 (cut into tied pieces); no other test looks at ties or triplets after Play backwards. tests/GuitarProWizard.Tests/Editing/LengthenIntoGapsCommandTests.cs:42 (tied pieces over the bar line); tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:206 (tie only the note on the given string, after saving), :67-75 (the first case is a song of rests only, so two empty lists are compared), :78, :116 (dot and tie over the bar line), :123, :139; tests/GuitarProWizard.Tests/Editing/MapSubdivisionCommandTests.cs:66 ('saves and reopens as triplets'; :60 checks triplets only before saving); tests/GuitarProWizard.Tests/Editing/ClipboardTests.cs:61 (leaves rests); tests/GuitarProWizard.Tests/Editing/PitchCommandTests.cs:409 (both notes of the tie move as one). Right for comparison: tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:155-168 (AssertTimed and BeatFacts) compares start, length, triplet and number of tied notes, but only a few tests of that one file use it.",
+      "how_to_see": "Read HalfDoubleCommandTests.cs lines 33 and 37 one after the other: the expected song has no tie, the next check says there is one, and both pass. Or set note.IsTieDestination to false at src/GuitarProWizard.Core/Editing/Retrograde.cs:299 in a trial copy: from the code, the three Retrograde tests should stay green (not run in this audit).",
+      "root_cause": "NoteFacts was written for tests that change pitches. Later tests about rhythm reuse it although it holds no rhythm beyond the note value.",
+      "fix": "Add a list of beats to AssertSavedAs: bar, voice, beat number, start, played length, dots, triplet ratio, rest or empty, and for each note whether it is tied (move BeatFacts of RhythmCommandTests into EditTestHelper and extend it to all tracks and voices). Then correct the expected songs that turn out wrong, at least HalfDoubleCommandTests.cs:33 and RhythmCommandTests.cs:107, and look at each other new failure: it is either a wrong text in the test or a real fault. Add one test to EditTestHelperTests that the helper fails when only a tie, a dot, a triplet or a rest differs."
+    },
+    {
+      "id": "R3-D16-002",
+      "area": "test-health",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "Two groups of keyswitch tests change the same shared store while they run at the same time",
+      "problem": "The saved keyswitch maps live in one shared place in the program. Two test groups swap that place for a folder of their own, and nothing stops them from running side by side. If one swaps it in the middle of a test of the other, the saved map seems to be gone and the test fails although the program is right. A failed run stops the release.",
+      "proof": "src/GuitarProWizard.Core/Editing/KeyswitchTool.cs:27-34 is one static store. tests/GuitarProWizard.Tests/Editing/KeyswitchTests.cs:18 replaces it before each test and never puts the old one back; :229-240 saves a map and then expects to find it. tests/GuitarProWizard.Tests/Editing/SavedToolItemsTests.cs:13 replaces it before each test and :19 puts the earlier one back after it; :59-66 saves, loads and deletes a map. Neither class has a Collection attribute (KeyswitchTests.cs:11, SavedToolItemsTests.cs:5) and the tests have no xunit.runner.json, so xUnit runs the two classes in parallel. The project knows the rule: tests/GuitarProWizard.Tests/Editing/PatternStoreCollection.cs:3-8 exists for exactly this case, and the other classes that swap this store use it (tests/GuitarProWizard.Tests/Editing/AllToolsSweepTests.cs:14).",
+      "how_to_see": "Compare the two constructors. Running only these two classes together many times should show the failure now and then.",
+      "root_cause": "The rule that tests which swap a shared store run one at a time is kept by hand, and these two classes were left out.",
+      "fix": "Put [Collection(PatternStoreCollection.Name)] on both classes and let KeyswitchTests put the earlier store back in Dispose."
+    },
+    {
+      "id": "R3-D16-003",
+      "area": "test-health",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "More tests of the normal run depend on how busy the PC is, among them one that compares two drawing times",
+      "problem": "The known finding R1-C16-015 lists seven speed tests that can fail on a busy PC without a fault. Five more places have the same weakness and are not in its list. The most fragile one demands that drawing with colours takes at most 20 percent longer than without, measured from six drawings each, one after the other: a short load from another program during the second half is enough to fail it, and a failed run stops the release.",
+      "proof": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceColourTests.cs:224-228 (20 percent, TimedDraws = 6 at :24); tests/GuitarProWizard.Tests/Editing/SongOverviewTests.cs:223 (under 2,000 ms); tests/GuitarProWizard.Tests/Midi/NotePreviewTests.cs:495 (under 5 ms per frame); tests/GuitarProWizard.Tests/Audio/AudioAddonTests.cs:228 (under 2 s) and :323 with the limit of 1 s at :22. All are normal tests, not BudgetFact; the reason for that attribute is written at tests/GuitarProWizard.Tests/Budgets/BudgetSupport.cs:8-11. release/make-release.ps1:42-43 stops when any test fails.",
+      "how_to_see": "Run Stage3VoiceColourTests while another heavy job starts, and read the three times it prints.",
+      "root_cause": "Same as R1-C16-015: speed checks are written into the normal tests instead of the budget group.",
+      "fix": "Do it together with R1-C16-015: make the voice colour, song overview and note preview checks BudgetFact tests. Keep the two stop tests of the add-on in the normal run, because they check that Stop works, but with a wide limit such as 15 seconds, and check the 1 and 2 seconds in the budget group."
+    },
+    {
+      "id": "R3-D16-004",
+      "area": "test-health",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Three more tests measure or list something but judge nothing",
+      "problem": "The known finding R1-C16-014 names tests that count as passed without judging a result. Three more are not in its list. One saves a song with every playing mark and writes down which marks are lost, but passes whatever is lost, so an update of the notation library that drops more marks would not be noticed by it. Two only print a time although their text names a target.",
+      "proof": "tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WriterProbeTests.cs:619-629 (writes the report to the temp folder, then checks only the number of rows, that each verdict is one of the allowed words and that every group is present); tests/GuitarProWizard.Tests/Editing/EditTestHelperTests.cs:35-52 ('speed target under 1 ms median', printed at :52, never compared); tests/GuitarProWizard.Tests/Editing/HitTestTests.cs:338-360 (:349 says 'target 0.01 ms each; no assert, the number is printed').",
+      "how_to_see": "Read the last lines of the three tests: none of them can fail when more marks are lost or the time grows.",
+      "root_cause": "Same as R1-C16-014: one-time measurements stayed in the test list after they had been read.",
+      "fix": "Do it together with R1-C16-014: keep the expected verdict of each row beside the probe and compare it, as proposed there for the Stage 3 probe. Move the two timing tests to the budget group with their target, or delete them."
+    },
+    {
+      "id": "R3-D16-005",
+      "area": "test-health",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Four tests promise more in their name than they check",
+      "problem": "The names of four tests say that a rule is proved, but the checks do not touch it. Whoever changes that code trusts the names and gets no warning. The rules are: notes dragged in the piano roll never leave the lowest or highest key; removing the safety copies of one song leaves those of other songs; Play still sends the settings the sound device does not have; a file per track in its own folder is made at all.",
+      "proof": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollGestureTests.cs:627-635 'KeepsEveryPitchInRange' moves the notes only 10 rows down, far from the lowest key, and checks only that the start is not below 0; it also passes with no notes shown. The limit itself (src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:507-510) is reached by no test of that file. tests/GuitarProWizard.Tests/Editing/EditorBackupsTests.cs:120-130 'FindsTheCopiesByTheSongsPathOnly' has copies of one song only, so a version that deletes every song's copies passes (the neighbour test at :102 checks two songs, but for Remove, not for RemoveFor). tests/GuitarProWizard.Tests/Playback/PlaybackEngineTests.cs:167-174 '...AndSendsTheOthers' checks only that nothing is sent. tests/GuitarProWizard.Tests/Batch/OutputNamesTests.cs:75-84 checks only that no name contains Bass or Drums, which is also true when no file was written.",
+      "how_to_see": "Compare each name with the last lines of the test.",
+      "root_cause": "The tests check the easy half of the rule, or that something is absent, without a second check that something is there.",
+      "fix": "Piano roll: drag to the lowest and to the highest key, and check the pitches of the notes shown and that there are notes. Safety copies: add a second song and check that its copy stays. Play: use a song with two instruments, let the device hold one, and check that the other one is sent. File names: first check that there are files for all three tracks."
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+[
+ {
+  "id": "SS-QA-FIX-L04-002",
+  "title": "Fix QA-L04-002: \"Repeats to keep\" and \"Which repeats\" are greyed as unused while \"Also across songs\" still uses them; its own line says \"the first one is kept\"…",
+  "objective": "QA-L04-002: Grey the two rows only when Remove is Off and Also across songs is off (RemovesDuplicates || AcrossSongs), with the reason \"Used when Remove is not Off or Also across songs is on.\" Change the Also across songs line to \"... is not written (Which repeats says whether the first or the last is kept).\" and the same words in guide.md:1754.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L04-002)",
+  "fr": [
+   "QA-L04-002 (medium, ux): With Remove = Off and Also across songs on, the two rows Repeats to keep and Which repeats are greyed with \"Used when Remove is not Off.\", yet the across-songs check reads both: with Which repeats = Last it keeps the part of the last song, not the first. The user cannot see or change the values that decide which song keeps the music, short of turning Remove on first. The Also across songs line also says \"(the first one is kept)\", which is wrong when Which repeats is Last or Repeats to keep is more than 1 (the guide tutorial says \"Which repeats = Last keeps the last one\", the settings reference says \"the first one is kept\"). Fix: Grey the two rows only when Remove is Off and Also across songs is off (RemovesDuplicates || AcrossSongs), with the reason \"Used when Remove is not Off or Also across songs is on.\" Change the Also across songs line to \"... is not written (Which repeats says whether the first or the last is kept).\" and the same words in guide.md:1754."
+  ],
+  "ac": [
+   {
+    "description": "QA-L04-002 no longer happens: All settings > Repeats: set Which repeats to Last, set Remove to Off, turn on Also across songs. Both rows turn grey with \"Used when Remove is not Off.\", but a Preview over two songs with the same part keeps the second song's part, not the first as the line says. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L04-002: src/GuitarProWizard.Core/Batch/LibraryChecks.cs:211-214 (MarkSamePartsAcrossSongs): ordered by duplicates.Keep, kept = written.Take(duplicates.CopiesToKeep). src/GuitarProWizard.Core/Batch/SongPlanner.cs:75 (SongPlanner.Plan): AcrossSongs runs whatever the Remove mode. src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:77 (RemovesDuplicates) and SettingsPage.xaml:401-407 grey both rows on Off; SettingsTexts.cs:54 (RepeatsReason). SettingsPage.xaml:409 description \"(the first one is kept)\"; docs/manual/guide.md:1754.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/SongPlanner.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LibraryChecksTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L04-003",
+  "title": "Fix QA-L04-003: The Repeats page \"Result:\" says \"nothing is left out\" while Also across songs is leaving parts out",
+  "objective": "QA-L04-003: In ResultSentences.Duplicates, when AcrossSongs is on, add \"A part with the same music as a part of another song is not written.\" and, for Off, start with \"repeated music inside a song stays in\" instead of \"nothing is left out\". Add the two cases to tests/GuitarProWizard.Tests/Settings/ResultSentencesTests.cs.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L04-003)",
+  "fr": [
+   "QA-L04-003 (medium, help): The Result sentence is meant to say in plain words what the page will do. It never mentions Also across songs. With Remove = Off and Also across songs on it reads \"repeated music stays in; nothing is left out.\", but parts whose music is in another song are skipped. With any other Remove choice the across-songs effect is also missing, so the user cannot tell from the sentence that whole parts of later songs will not be written. Fix: In ResultSentences.Duplicates, when AcrossSongs is on, add \"A part with the same music as a part of another song is not written.\" and, for Off, start with \"repeated music inside a song stays in\" instead of \"nothing is left out\". Add the two cases to tests/GuitarProWizard.Tests/Settings/ResultSentencesTests.cs."
+  ],
+  "ac": [
+   {
+    "description": "QA-L04-003 no longer happens: All settings > Repeats: Remove = Off, turn on Also across songs. The Result line still says \"repeated music stays in; nothing is left out.\" (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L04-003: src/GuitarProWizard.Core/Settings/ResultSentences.cs:67-82 (ResultSentences.Duplicates): reads Mode, Keep, CopiesToKeep and MinimumPatternBars only; settings.Duplicates.AcrossSongs is never read. The check itself runs on any mode: SongPlanner.cs:75 and LibraryChecks.cs:204.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/ResultSentences.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultSentencesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L04-004",
+  "title": "Fix QA-L04-004: \"Use section markers\" and \"Detect sections\" are greyed as \"Used when the method is By sections\" but still change the parts of every other method",
+  "objective": "QA-L04-004: Keep both switches enabled for every method except Whole song and Every N beats (which name nothing), rename the group \"Sections\", and change the descriptions to say what they do for all methods: \"Markers written in Guitar Pro name the parts; with By sections they also start a new part.\" and \"Where the song has no markers, find sections from the music (used by By sections, and to choose where a long part is cut).\"",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L04-004)",
+  "fr": [
+   "QA-L04-004 (medium, functional): The sections are worked out for every song whatever the method. Every other method names its parts from the section markers (the guide's \"Song - 02 - Verse.gp\") and cuts an over-long part at a section start first. So turning Use section markers off under By sections and then choosing Every N bars removes every part name from the file names, while the switch is greyed and says it is not used, and cannot be turned back on without going back to By sections. Detect sections also changes where Equal parts, By repeats and By empty bars cut a long part. The group title \"Section names\" hides that these switches also decide cuts. Fix: Keep both switches enabled for every method except Whole song and Every N beats (which name nothing), rename the group \"Sections\", and change the descriptions to say what they do for all methods: \"Markers written in Guitar Pro name the parts; with By sections they also start a new part.\" and \"Where the song has no markers, find sections from the music (used by By sections, and to choose where a long part is cut).\""
+  ],
+  "ac": [
+   {
+    "description": "QA-L04-004 no longer happens: All settings > Split: choose By sections, turn off Use section markers, choose Every N bars. Preview a song with markers: the parts have no section names and the file names lose \" - Verse\"; the switch is grey with \"Used when the method is By sections.\" A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L04-004: src/GuitarProWizard.Core/Batch/SongPlanner.cs:128 (Analyze): SectionFinder.Find runs for every method. src/GuitarProWizard.Core/Analysis/SectionFinder.cs:63: a marker counts only when split.UseSectionMarkers. src/GuitarProWizard.Core/Splitting/Splitter.cs:180 (NameOfPart) and SplitBoundaries.cs:50 (SectionNamesIn, markersOnly) name parts only from Marker sections. SplitRules.cs:286 (CutPriority): section starts come first for every method. src/GuitarProWizard.App/SettingsPage.xaml:268-276 greys both with IsEnabled=\"{Binding Settings.IsBySections}\"; SettingsTexts.cs:52.",
+   "Settled (QA-L04-004): How should the section switches behave for methods other than By sections? -> Keep them enabled with descriptions that say what they do for all methods (It shows the real behaviour without changing any result the user already gets; the other options change results or hide state.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Batch/SongPlanner.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Analysis/SectionFinder.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Splitting/Splitter.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongPlannerTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L04-005",
+  "title": "Fix QA-L04-005: Every N beats counts quarter notes, so in 6/8 and 12/8 songs it cuts through the middle of a beat",
+  "objective": "QA-L04-005: In BeatChunker.ChooseCuts, use the bar's own beat: a dotted quarter (1440 ticks) when the time signature is 6/8, 9/8 or 12/8, else a quarter; update the BeatChunk.Label beat numbers the same way and add tests for 6/8 and 12/8.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L04-005)",
+  "fr": [
+   "QA-L04-005 (medium, functional): A guitarist counts a 12/8 shuffle or a 6/8 ballad in dotted-quarter beats (4 or 2 per bar). The method counts quarter notes: \"Every 1 beat\" cuts a 6/8 bar into three pieces of two eighths, and \"Every 2 beats\" in 12/8 cuts after the fourth eighth, inside the second beat. The words on screen say \"beats\" and the guide says \"Every N beats counts beats, not bars\", so the user expects musical beats. Medium, not High: 4/4 and 3/4 songs, most of the library, are cut correctly. Fix: In BeatChunker.ChooseCuts, use the bar's own beat: a dotted quarter (1440 ticks) when the time signature is 6/8, 9/8 or 12/8, else a quarter; update the BeatChunk.Label beat numbers the same way and add tests for 6/8 and 12/8."
+  ],
+  "ac": [
+   {
+    "description": "QA-L04-005 no longer happens: Preset \"Practice loops of 1 beat\" on a 6/8 song with running eighth notes: Preview shows three pieces per bar (\"beat 1\", \"beat 2\", \"beat 3\") instead of two. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L04-005: src/GuitarProWizard.Core/Building/BeatChunker.cs:67 (BeatChunker.Cut): chunkTicks = beatsPerPart * TicksPerQuarter (960) whatever the time signature; WizardSettings.cs:155 comment \"quarter beats per part\". SettingsPage.xaml:198-207 and guide.md:1742 say \"beats\".",
+   "Settled (QA-L04-005): What is a \"beat\" for Every N beats in 6/8, 9/8 and 12/8? -> The dotted quarter, as musicians count it (Practice loops must follow the beat the player feels; a loop that ends in the middle of a beat is useless for practice.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Building/BeatChunker.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BeatChunkerTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

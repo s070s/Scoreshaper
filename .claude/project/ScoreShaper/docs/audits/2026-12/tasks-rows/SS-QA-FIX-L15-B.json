@@ -1,0 +1,307 @@
+[
+ {
+  "id": "SS-QA-FIX-L15-002",
+  "title": "Fix QA-L15-002: The result screen counts different notes to check than the Editor then shows (33 on screen 10, 32 in the check bar)",
+  "objective": "QA-L15-002: In AudioResultScreen, take the counts from the built song: NotesFound = song.Marks.Count, NotesToCheck = song.UnsureMarks.Count(), NotesSure the rest; SaveLine and the notice in AudioViewModel.Leave then follow.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L15-002)",
+  "fr": [
+   "QA-L15-002 (medium, functional): Screen 10 counts the raw notes the add-on heard. The song itself merges notes that round to the same place and drops notes that do not fit the instrument, and the Editor counts the notes of the song. So the three numbers and the save line (\"until its 33 notes are checked\") do not match what the Editor says right after (\"32 notes to check\"). The guide's own pictures show it for the same song mix. Medium, not High: the song is right, only the promised count is off. Fix: In AudioResultScreen, take the counts from the built song: NotesFound = song.Marks.Count, NotesToCheck = song.UnsureMarks.Count(), NotesSure the rest; SaveLine and the notice in AudioViewModel.Leave then follow."
+  ],
+  "ac": [
+   {
+    "description": "QA-L15-002 no longer happens: Find the notes in a guitar recording with fast notes, read \"to check in the editor\", press Check the notes and compare with the number in the check bar. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L15-002: src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:41-45 (NotesFound, NotesToCheck, NotesSure use job.Notes); the song stores song.UnsureMarks, built in src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs:102-129 (MarkNotes merges found notes per song note and skips unmatched ones); src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs:137 uses the same raw count. Pictures: release/images/guide-2.5.0-audio-result.png (33 to check) and release/images/guide-2.5.0-audio-check.png (32 notes to check), both of mix.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioResultScreenTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L15-003",
+  "title": "Fix QA-L15-003: Notes that do not fit the instrument are dropped from the song without a word",
+  "objective": "QA-L15-003: Expose song.LeftOutNotice on AudioResultScreen and show it on screen 10 under the three numbers (a caution line, hidden when empty); refresh it after a Half/Double rebuild.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L15-003)",
+  "fr": [
+   "QA-L15-003 (medium, functional): When the add-on hears notes the chosen instrument cannot play (for example bass notes in a guitar recording), the song leaves them out. The code builds a sentence for this (\"3 notes outside the guitar's range were left out.\") but nothing ever shows it, so the musician does not know notes are missing and still sees them counted under \"notes found\". Fix: Expose song.LeftOutNotice on AudioResultScreen and show it on screen 10 under the three numbers (a caution line, hidden when empty); refresh it after a Half/Double rebuild."
+  ],
+  "ac": [
+   {
+    "description": "QA-L15-003 no longer happens: Choose Guitar for a bass recording with notes below low E, Find the notes, and compare the notes in the Editor with the count on screen 10; no line on screen 10 mentions left-out notes. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L15-003: src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs:32 (AudioSong.LeftOutNotice) and :63 (Build fills it from LeftOutSentence); no other file reads LeftOutNotice (rg over src finds only these lines). The class comment at AudioSongBuilder.cs:40 says a left-out note is \"left out and told\".",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioSongBuilderTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L15-004",
+  "title": "Fix QA-L15-004: Screen 10 says the song is \"Saved\" before it is, and Start over then throws the result away without asking",
+  "objective": "QA-L15-004: Write the line in the future tense (\"Later or Check the notes saves it in Your songs \\ From audio as mix.gp.\") and give Start over the tooltip \"Nothing is saved\"; change guide.md:1672 and :1677 to match.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L15-004)",
+  "fr": [
+   "QA-L15-004 (medium, ux): The line under the key reads \"Saved in Your songs \\ From audio, named mix.gp ...\" in the past tense, but nothing is written until Later or Check the notes. A musician who believes it is saved and presses Start over loses the result (a long recording can take minutes to find again), with no question and no message. The guide also says \"The song is saved in ...\" at this step and only \"Start over goes back to the first stage\". Fix: Write the line in the future tense (\"Later or Check the notes saves it in Your songs \\ From audio as mix.gp.\") and give Start over the tooltip \"Nothing is saved\"; change guide.md:1672 and :1677 to match."
+  ],
+  "ac": [
+   {
+    "description": "QA-L15-004 no longer happens: Finish a job, read the grey line under the key, press Start over, then look in the From audio folder: no song. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L15-004: src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:114 (SaveLine starts \"Saved in\"); src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs:115-120 (StartOver clears Result and the file, writes nothing); docs/manual/guide.md:1672 and :1677. Picture: release/images/guide-2.5.0-audio-result.png.",
+   "Settled (QA-L15-004): How should Start over protect the finished result? -> Future-tense save line and a tooltip that nothing is saved (The real cause is the wrong tense; once the screen tells the truth, an extra dialog on a deliberate button is friction.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioResultScreenTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L15-005",
+  "title": "Fix QA-L15-005: For drums the result screen claims \"both checks agree\" and the choose screen promises a check, but drums get one check and nothing to check",
+  "objective": "QA-L15-005: For Drums, show one card \"drum hits found\" (hide the sure and to-check cards) and make CheckLine say for drums that the song can go into runs straight away; keep the One instrument texts as they are.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L15-005)",
+  "fr": [
+   "QA-L15-005 (medium, language): Drum hits are found by one method only and every hit is marked sure. Screen 10 still labels them \"sure: both checks agree\" and \"notes found\", shows 0 \"to check in the editor\", and screen 08 says \"You check the notes in the editor before the song can go into a run\". A drum song goes straight into runs without any check, so both texts are untrue for drums. Fix: For Drums, show one card \"drum hits found\" (hide the sure and to-check cards) and make CheckLine say for drums that the song can go into runs straight away; keep the One instrument texts as they are."
+  ],
+  "ac": [
+   {
+    "description": "QA-L15-005 no longer happens: Choose Drums, Find the notes in a drum loop: the middle card says \"sure: both checks agree\" and the right card 0. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L15-005: src/GuitarProWizard.AudioAddon/DrumOnsets.cs:43 (every hit Sure: true); src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:63-65 (drums skip CrossCheck); src/GuitarProWizard.App/AudioView.xaml:249, :255, :261 (fixed labels); src/GuitarProWizard.Core/Audio/AudioChoice.cs:27-29 (CheckLine shown for both cards).",
+   "Settled (QA-L15-005): Should drum hits be checked like notes? -> Change the words for drums: one count, no check promised (Drums have no second method to compare with; forcing hundreds of hits through the check bar adds work without a reason to doubt them.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.AudioAddon/DrumOnsets.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/AudioView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioChoice.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~DrumOnsetsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L15-006",
+  "title": "Fix QA-L15-006: An unexpected error after the job leaves the Audio area stuck on the working screen; Stop does nothing",
+  "objective": "QA-L15-006: Add a catch for any other exception in FindNotesAsync that writes CrashLog and sets ChoiceProblem = AudioFailures.Unexpected and Page = AudioPage.Choose, so the musician is back on screen 08 with one sentence.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L15-006)",
+  "fr": [
+   "QA-L15-006 (medium, functional): Find the notes only catches \"stopped\" and the plain-sentence error. Any other error while the song is built from the result (MIDI import, Guitar Pro check, key finder) is shown by the app's general error dialog, but the Audio area stays on screen 09 with a frozen bar, and Stop no longer does anything because the job has ended. Leaving and returning shows the same screen; only a restart helps. Medium, not Critical: it needs an error the app does not expect, and the app does report it. Fix: Add a catch for any other exception in FindNotesAsync that writes CrashLog and sets ChoiceProblem = AudioFailures.Unexpected and Page = AudioPage.Choose, so the musician is back on screen 08 with one sentence."
+  ],
+  "ac": [
+   {
+    "description": "QA-L15-006 no longer happens: Not reproducible on demand; reading the code: an exception other than the two caught types from new AudioResultScreen(...) at AudioViewModel.Job.cs:134 leaves Page = Working. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L15-006: src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:132-150 (FindNotesAsync: catch OperationCanceledException and InvalidDataException only; Page is set to Finished or Choose only inside try/catch; finally sets cancellation = null); :154 (Stop uses cancellation?.Cancel()).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L15-007",
+  "title": "Fix QA-L15-007: The key card names keys two ways: \"G/Em\" in the text, \"G\" + \"Major\" in the boxes beside it",
+  "objective": "QA-L15-007: Say the suggestion as the picker does: \"Key: G Major or E Minor (suggested)\" for a clear key, and list the tied keys the same way in KeyHint; leave the boxes empty for a suggestion so keeping it does not quietly choose major.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L15-007)",
+  "fr": [
+   "QA-L15-007 (medium, language): Every key picker in the app uses \"G Major\" / \"E Minor\", but the key card's line and hint use the older slash names (\"Key: G/Em (suggested)\", \"The song fits C/Am, F/Dm and G/Em equally\"). A suggestion then shows \"G\" \"Major\" in the boxes next to \"G/Em\", which looks like a disagreement, and keeping it writes the song as G major even if it is E minor. Fix: Say the suggestion as the picker does: \"Key: G Major or E Minor (suggested)\" for a clear key, and list the tied keys the same way in KeyHint; leave the boxes empty for a suggestion so keeping it does not quietly choose major."
+  ],
+  "ac": [
+   {
+    "description": "QA-L15-007 no longer happens: Finish a job on a melody with a clear key: the line says \"Key: G/Em (suggested)\" while the boxes say G and Major. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L15-007: src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:83 (PickedKey shows a suggestion as major), :87-91 (KeyText uses key.Text, which is \"G/Em\" from src/GuitarProWizard.Core/Pitch/KeyNames.cs:13), :93-95 (KeyHint uses Suggestion.FitText); src/GuitarProWizard.Core/Pitch/KeyPick.cs:13 says keys are shown as \"C Major\" in every key place. Picture: release/images/guide-2.5.0-audio-result.png.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/KeyNames.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/KeyPick.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioResultScreenTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L15-008",
+  "title": "Fix QA-L15-008: An add-on unzipped one folder too deep is reported as \"not installed\" with no hint",
+  "objective": "QA-L15-008: In AddonLocator.Find, when <app>\\Audio Add-on is missing, look one level down for a folder that holds Audio Add-on\\files.sha256 and return a Problem sentence such as \"The add-on is in the folder ScoreShaper-Audio-Addon-2.0.0-win-x64. Move its Audio Add-on folder next to ScoreShaper.exe, then press Check again.\"",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L15-008)",
+  "fr": [
+   "QA-L15-008 (medium, ux): The zip holds the folder \"Audio Add-on\". Windows Extract All and most unzip tools suggest a new folder named after the zip, which gives ScoreShaper\\ScoreShaper-Audio-Addon-...\\Audio Add-on. Check again only looks right beside ScoreShaper.exe, so the musician sees the same \"needs the free Audio Add-on\" screen again and has no idea why. Fix: In AddonLocator.Find, when <app>\\Audio Add-on is missing, look one level down for a folder that holds Audio Add-on\\files.sha256 and return a Problem sentence such as \"The add-on is in the folder ScoreShaper-Audio-Addon-2.0.0-win-x64. Move its Audio Add-on folder next to ScoreShaper.exe, then press Check again.\""
+  ],
+  "ac": [
+   {
+    "description": "QA-L15-008 no longer happens: Download the add-on zip, Extract All with the suggested folder inside the ScoreShaper folder, press Check again: nothing changes. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L15-008: src/GuitarProWizard.Core/Audio/AddonLocator.cs:73 (Find looks only for <app folder>\\Audio Add-on and returns NotInstalled with no message); release/make-addon.ps1:4 and :164 (the zip holds one folder \"Audio Add-on\"); guide.md:1639 relies on the user picking the exact folder.",
+   "Settled (QA-L15-008): What should happen when the add-on is found one folder too deep? -> Say where it was found and what to move (One clear sentence fixes the common mistake without making the app search and trust more places.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AddonLocator.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AddonLocatorTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

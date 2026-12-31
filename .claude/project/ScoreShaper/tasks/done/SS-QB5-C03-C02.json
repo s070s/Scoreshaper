@@ -1,0 +1,370 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C03-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.772730106,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T16:06:36Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "c878e3ec",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:27:57Z",
+      "updated_at": "2026-12-27T16:26:48Z",
+      "completed_at": "2026-12-27T16:26:48Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "c878e3ec"
+  },
+  "task": {
+    "title": "Fix 3 small functional issues: An own scale may be called 'Selected notes', and the Fretboard pane then shows another scale under that name; A forgotten comma…",
+    "objective": "R5-F14-002: Keep the words in one place (constants next to ScaleCatalog that PaneHighlight, the roll and CustomScaleStore all use) and add 'Selected notes' to the refused names. CheckName is also used when the file is read and would then drop an existing scale with that name for good at the next save, so give such a scale the name 'Selected notes (saved)' on reading, as presets do. Tests: one more row in Save_RefusesANameTheListsAlreadyUse, and a file with that name is read with '(saved)'. R5-F18-003: In TrackRule.AddNameText refuse a part whose inner text holds a quote, with a sentence such as: Put a comma between two names, like \"Lead\", \"Bass\". Add \"Lead\" \"Bass\" and \"Lead\"\"Bass\" to the refused rules in TrackRuleTests, and check the sentence. R5-U01-001: Look at the words only when they are printed: PDF sheets are on and Lyrics is on under Notation. Then a part, or a block of repeated bars, is left out only when its words on the kept tracks are the same as those of the one that stays, or when it has no words itself (look at the one that is really left out, because Which repeats = Last keeps the later one). Keep this apart from the note comparison: a small Core function that gives the words of a list of bars as one text (all verses, trimmed), asked in DuplicateRemover.MarkSameParts and RepeatScanner.FindEarlierCopy after SameMusic said yes; a group then holds only parts with the same words. Runs without sheets stay as they are: there the point is to practise each riff once, and a guitarist would otherwise get the same riff again for every verse. Leave 'Also across songs', the riff list and Skip same music alone. Add to the Repeats paragraph of the guide: 'Words do not count, except when PDF sheets are made: then a verse with other words stays.' Tests with sheets on: same notes and other words give two parts, both in the song PDF; same words give one; a later part without words is left out; with Keep = Last the part with words is not lost; Lyrics off gives one; sheets off gives one as today.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F14-002, R5-F18-003, R5-U01-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/CustomScaleStore.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PaneHighlight.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Pitch/CustomScaleStoreTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Music/TrackRule.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Tracks/TrackListEditor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Tracks/TrackRuleTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Music/TrackRuleBuilder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Music/MusicReader.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F14-002 (low, functional): My scales refuses names that the scale lists use for something else, such as 'Song key' or 'Off'. The word 'Selected notes', which the Fretboard pane got later, was forgotten. A scale saved under that name stands in the pane's list a second time, and choosing it marks the scale of the notes that are selected at that moment, or nothing, instead of your own notes. In the tool windows the same name works as your scale. Fix: Keep the words in one place (constants next to ScaleCatalog that PaneHighlight, the roll and CustomScaleStore all use) and add 'Selected notes' to the refused names. CheckName is also used when the file is read and would then drop an existing scale with that name for good at the next save, so give such a scale the name 'Selected notes (saved)' on reading, as presets do. Tests: one more row in Save_RefusesANameTheListsAlreadyUse, and a file with that name is read with '(saved)'."
+      },
+      {
+        "id": "FR-002",
+        "description": "R5-F18-003 (low, functional): In Keep tracks and in the track changes you can type names in quotes, separated with commas. When the comma between two names is forgotten, as in \"Lead\" \"Bass\", the app shows no error although it does so for every other typing slip. It takes the whole thing as one strange name that no track has. The run then skips every song with 'No track matches the \"Keep tracks\" rule, so there is nothing to save.', or the track change does nothing, and nothing points to the missing comma. Fix: In TrackRule.AddNameText refuse a part whose inner text holds a quote, with a sentence such as: Put a comma between two names, like \"Lead\", \"Bass\". Add \"Lead\" \"Bass\" and \"Lead\"\"Bass\" to the refused rules in TrackRuleTests, and check the sentence."
+      },
+      {
+        "id": "FR-003",
+        "description": "R5-U01-001 (low, functional): You print a song for singing together. The two presets for printable sheets make one part per section, 'each once'. When verse 2 has the same notes as verse 1 in every track, drums too, but other words, it counts as a repeat: it gets no sheet and is missing in the PDF for the whole song. The results do list it, as 'Same music as' the first one, but nothing says that other words were left out. It needs a song in which no track changes a single note between the verses, so it is not common, and the original song keeps its words. Fix: Look at the words only when they are printed: PDF sheets are on and Lyrics is on under Notation. Then a part, or a block of repeated bars, is left out only when its words on the kept tracks are the same as those of the one that stays, or when it has no words itself (look at the one that is really left out, because Which repeats = Last keeps the later one). Keep this apart from the note comparison: a small Core function that gives the words of a list of bars as one text (all verses, trimmed), asked in DuplicateRemover.MarkSameParts and RepeatScanner.FindEarlierCopy after SameMusic said yes; a group then holds only parts with the same words. Runs without sheets stay as they are: there the point is to practise each riff once, and a guitarist would otherwise get the same riff again for every verse. Leave 'Also across songs', the riff list and Skip same music alone. Add to the Repeats paragraph of the guide: 'Words do not count, except when PDF sheets are made: then a verse with other words stays.' Tests with sheets on: same notes and other words give two parts, both in the song PDF; same words give one; a later part without words is left out; with Keep = Last the part with words is not lost; Lyrics off gives one; sheets off gives one as today."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F14-002: Keep the words in one place (constants next to ScaleCatalog that PaneHighlight, the roll and CustomScaleStore all use) and add 'Selected notes' to the refused names. CheckName is also used when the file is read and would then drop an existing scale with that name for good at the next save, so give such a scale the name 'Selected notes (saved)' on reading, as presets do. Tests: one more row in Save_RefusesANameTheListsAlreadyUse, and a file with that name is read with '(saved)'. R5-F18-003: In TrackRule.AddNameText refuse a part whose inner text holds a quote, with a sentence such as: Put a comma between two names, like \"Lead\", \"Bass\". Add \"Lead\" \"Bass\" and \"Lead\"\"Bass\" to the refused rules in TrackRuleTests, and check the sentence. R5-U01-001: Look at the words only when they are printed: PDF sheets are on and Lyrics is on under Notation. Then a part, or a block of repeated bars, is left out only when its words on the kept tracks are the same as those of the one that stays, or when it has no words itself (look at the one that is really left out, because Which repeats = Last keeps the later one). Keep this apart from the note comparison: a small Core function that gives the words of a list of bars as one text (all verses, trimmed), asked in DuplicateRemover.MarkSameParts and RepeatScanner.FindEarlierCopy after SameMusic said yes; a group then holds only parts with the same words. Runs without sheets stay as they are: there the point is to practise each riff once, and a guitarist would otherwise get the same riff again for every verse. Leave 'Also across songs', the riff list and Skip same music alone. Add to the Repeats paragraph of the guide: 'Words do not count, except when PDF sheets are made: then a verse with other words stays.' Tests with sheets on: same notes and other words give two parts, both in the song PDF; same words give one; a later part without words is left out; with Keep = Last the part with words is not lost; Lyrics off gives one; sheets off gives one as today."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R5-F14-002: The words of the lists are written a second time in the store, so a new word in the pane did not reach the check.",
+      "Root cause R5-F18-003: The check for text after the closing quote looks only at the end of the part, not at a quote in its middle.",
+      "Root cause R5-U01-001: The rule for the same music knows only notes, and the choice to leave a part out of the output uses it without asking whether something else that is printed differs.",
+      "Proof R5-F14-002: src/GuitarProWizard.Core/Pitch/CustomScaleStore.cs:26 (ListWords) holds only Custom, Song key and Off; CheckName at src/GuitarProWizard.Core/Pitch/CustomScaleStore.cs:113 uses that list. The pane's list starts with Off, Song key and Selected notes: src/GuitarProWizard.Core/Editing/PaneHighlight.cs:36 (ScaleChoices), and ScaleOf at src/GuitarProWizard.Core/Editing/PaneHighlight.cs:71 answers the word 'Selected notes' before it looks for a saved scale. The word came on 2026-12-19 (commit ec880ceb), the list of refused names is from 2026-12-10 (commit 702d729b). The test at tests/GuitarProWizard.Tests/Pitch/CustomScaleStoreTests.cs:43 covers 'song key' and 'Custom' only.",
+      "Proof R5-F18-003: src/GuitarProWizard.Core/Music/TrackRule.cs:102-139 (TrySplitParts) splits only at commas outside quotes, so \"Lead\" \"Bass\" stays one part, and its quotes are even in number, so the check at :126 is happy. src/GuitarProWizard.Core/Music/TrackRule.cs:170-186 (AddNameText) looks only at the first and the last sign of the part; both are quotes, so the text between them, Lead\" \"Bass, is added as a name at :184. src/GuitarProWizard.Core/Music/TrackRule.cs:78 (Matches) then looks for a track name that holds this text. src/GuitarProWizard.Core/Settings/SettingsValidator.cs:381 uses the same reading, so the page shows no problem. The song is skipped at src/GuitarProWizard.Core/Batch/SongProcessor.cs:130; a track change only warns at src/GuitarProWizard.Core/Tracks/TrackListEditor.cs:25. The near case \"Lead\" x is refused with a clear sentence (TrackRule.cs:175), and the list of refused rules in tests/GuitarProWizard.Tests/Tracks/TrackRuleTests.cs:49 has only that one. The app's own rule writer never writes a name that holds a quote (src/GuitarProWizard.Core/Music/TrackRuleBuilder.cs:47), so no good rule looks like this.",
+      "Proof R5-U01-001: src/GuitarProWizard.Core/Music/MusicReader.cs:70 (AddVoiceNotes) keeps only start, length, pitch and technique of a note, never the lyrics of the beat, so no comparison built on it can see other words, also not with Match by = Exact. src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs:255 (MarkSameParts) puts two parts in one group when matcher.SameMusic says so, and all but one are dropped. src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:296 (SetPrintableSheets) turns this on for both sheet presets (Duplicates.Mode = RepeatedParts). Lyrics are kept in the new files otherwise (src/GuitarProWizard.Core/Settings/WizardSettings.cs:235, on by default). docs/manual/guide.md:202 says that left-out parts are not in the song PDF. docs/manual/guide.md:2379 says the part 'has exactly the same music as Part 9, so it is left out and you practice that riff once'; no text mentions the words. R1-C03-004 is about ties and bends that the comparison does not see; its fix adds nothing for lyrics. R4-E20-002 is about one preset that does not say that it leaves out repeats.",
+      "Other findings named here: R1-C03-004 = task SS-QB-C03-B03 ('The same music' ignores ties and the height of bends, whammy moves and trills, so different bars and songs can be left out); R4-E20-002 = task SS-QB-C15-C17 (The preset for 70, 85 and 100 percent speed leaves out repeated parts without saying so).",
+      "Settled (R5-U01-001): What should happen with a verse that has the same notes but other words when repeats are left out? -> Keep it, because its words are different (The words cannot be got back from the other part, and a sheet with one verse too many does less harm than a song with a missing verse.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-F18-003: (R10-L27-002; goes before the plan where the two differ) Refuse the part only when its inner text holds two quotes that stand next to each other or have only spaces between them (Lead\" \"Bass, Lead\"\"Bass). One quoted word inside a name stays allowed. More tests: the rule \"Phil Rudd | Gretsch \"Phonics\" Custom Kit | Drums\" and a name that ends with a quoted word (... SG Special \"Monkey\") are accepted and match their track.",
+      "R5-U01-001: (R13-P23-005; goes before the plan where the two differ) Run DuplicateRemoverTests too, because this class tests the code that changes here."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R5-F14-002 no longer happens. How to see it: Fretboard pane, My scales…, tick some notes, name 'Selected notes', Save, Close. The Scale list has the name twice; choose the last one with no note selected: nothing is marked. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R5-F18-003 no longer happens. How to see it: All settings, Tracks, Keep tracks: type \"Lead\" \"Bass\" without a comma. No error appears. Start a run: every song is skipped because no track matches. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R5-U01-001 no longer happens. How to see it: Take a song with a singer's track and two sections, Verse 1 and Verse 2, with the same notes in all tracks and different lyrics. Choose 'Printable practice sheets, whole band on one sheet' and press Process: only Verse 1 gets a sheet, Verse 2 is listed as the same music. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~CustomScaleStoreTests|FullyQualifiedName~TrackRuleTests|FullyQualifiedName~HiHatStateTests|FullyQualifiedName~DuplicateRemoverTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

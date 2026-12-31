@@ -1,0 +1,59 @@
+{
+  "id": "L04",
+  "round": "r10",
+  "verdicts": {
+    "R10-L04-001": {
+      "verdict": "changed",
+      "fix": "EditorSidePanel remembers the bar (the MasterBar itself, not its number) on which 'Starts here' wrote a stand-in end. In SetRepeat, for 'Ends here' on a later bar without a repeat end: when the remembered bar still has both signs and no ending, and no other repeat sign lies between it and this bar, move the end in the same undo step: first RepeatCommand.End on the new bar with the play count of the stand-in end, then RepeatCommand.End(start bar, 0). Say: 'The repeat now goes from bar 5 to bar 8.' (the message needs R2-U04-003, else the panel drops it). A one-bar repeat that was made with 'Starts and ends here' or came with the file is left alone. Correct the sentence in docs/manual/guide.md:568-569: 'Starts here repeats that bar alone until you choose Ends here on a later bar.' Tests in EditorSidePanelTests: Starts here on bar 1, Ends here on bar 3 gives one start and one end, one Undo gives the one-bar repeat back, a second Undo the first file, and Redo twice gives the same again; the same behind an earlier repeat and before a later one; a stand-in whose play count was set to 3 keeps the 3; a one-bar repeat on bar 2 that came with the file, then Ends here on bar 8 and Starts here on bar 5: bar 2 keeps its repeat; a repeat of bars 1 to 2 followed by Ends here on bar 4 is left as it is; end first, then start stays as today. Build it with R5-U04-002, which changes the same method.",
+      "question": {
+        "text": "What should 'Ends here' do after 'Starts here' was chosen on an earlier bar?",
+        "options": ["Move the end that Starts here wrote by itself to the new bar, and say so", "Add a second end, as today"],
+        "chosen": "Move the end that Starts here wrote by itself to the new bar, and say so",
+        "why": "It is what the code's own comment promises, and what everybody means who marks the start first. A one-bar repeat that somebody made on purpose is not touched.",
+        "owner_question": false
+      },
+      "why": "True and High: src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:474 is the only place that writes a repeat (menu, right-click, Ctrl+R, a click on the sign and the tool finder all open this box), and step by step alphaTab's player gives 5 5 6 7 8 5 5 6 7 8. My own count: 41,012 of 45,900 new four-bar repeats wrong, in 1,085 songs. With an older repeat later in the song no stand-in is written and the order is right. Not critical: both signs are visible and Undo works. The fix had to change: taking the nearest bar with both signs would also take the end away from an older one-bar repeat (135 in 48 real songs) when somebody sets the end of a new repeat first. R6-G17-001 touches other tools."
+    },
+    "R10-L04-002": {
+      "verdict": "changed",
+      "fix": "In EditorSidePanel.SetRepeat, for 'None': find the partner of the sign with the stack rule of R6-G17-001 (one shared helper) and take both signs off in one undo step, the start before the end, so that no step leaves a start without an end. Message: 'The repeat of bars 9 to 16 is off.' (needs R2-U04-003). A sign without a partner goes alone. None on a start: when an earlier start has no end of its own, only this start goes, and the repeat then begins at the earlier one; when the repeat has several ends, all ends of this start go. None on an end: it goes alone while another end of the same start stays. When the repeat has endings, refuse with: 'The repeat of bars 9 to 16 has endings: take them off first (Bar menu, Ending).' Tests in EditorSidePanelTests: None on the first and on the last bar both give the song without a repeat, also with an earlier and a later repeat; the inner one of two nested repeats; a start with two ends, None on the start, on the first and on the second end; a repeat 9 to 16 whose start is moved to bar 5 and one whose start is moved to bar 11 (new start first, then None on bar 9); a song opened with only an end sign; a repeat with a first and a second ending; one Undo gives the same bytes. Build it with R6-G17-001 and R10-L04-001.",
+      "question": {
+        "text": "What should Repeat 'None' do on the first or last bar of a repeat?",
+        "options": ["Take the whole repeat off, both signs, in one step", "Take only this bar's sign off and say what the song plays now"],
+        "chosen": "Take the whole repeat off, both signs, in one step",
+        "why": "Nobody wants half a repeat. To move a start you can still set the new start first and then choose None on the old bar.",
+        "owner_question": false
+      },
+      "why": "True: src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:489-497 takes only the sign of this bar, and src/GuitarProWizard.Core/Validation/OutputValidator.cs:161 knows only a start without an end. My own count: more bars play after None for 1,181 of 1,333 starts in 280 songs. The fix had two holes: a start moved to an earlier bar (starts at 5 and 9, end at 16) would lose its end with None on bar 9 and be refused, and a start with several ends had no rule."
+    },
+    "R10-L04-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:256 puts the beats together as they are, and a lone whole rest counts as the bar only while it is alone (alphaTab Beat.cs:140). The two Nightwish bars are as described. R2-B03-012 only fills bars that are too short, so it is not the same, but both belong in one change of JoinStaff. A looser count of mine finds 350 such pairs of bars in 27 songs, so still rare: low."
+    },
+    "R10-L04-004": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:12 and :45 always add ' 2', against the decision E2-0271 'Keeps names unique'. In my count at least 93 real songs already have a pair such as Verse and Verse 2. The fix is simple; Undo and Redo give the same names, because the name is worked out from the same song again."
+    },
+    "R10-L04-005": {
+      "verdict": "changed",
+      "severity": "medium",
+      "why": "True: src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:107-109 copies each sign without its partner. Played through for 'Annihilator - I Am In Command (ver 2 by jaul1987).gp5': after duplicating the chorus, bars 50 to 70 play again after the copy. Medium in place of low: the order of the whole song changes in Play and in every saved file without a word, the same weight as R5-F06-003 and R1-C06-019 for this tool. The fix is right with the shared stack rule of R6-G17-001; its message is seen like the other messages of this tool."
+    }
+  },
+  "extra": [
+    {
+      "id": "R10-VL04-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Whole bars that are copied and pasted lose their repeat signs and first and second endings, and nothing says so",
+      "problem": "Copy a repeated part with a first and a second ending, for one or for several tracks, and paste it further on or into another song. The notes and the section names come along, but the repeat signs and endings do not. The pasted part plays once, with the first and the second ending one after the other. That the signs stay behind is sensible, because they hold for all tracks, but neither a message nor the guide says it.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:101-116 (WholeBarMarkers) keeps only the section marks of bars copied whole, src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:276-287 (PasteMarkers) writes only those, and no line of the file reads IsRepeatStart, RepeatCount or AlternateEndings. The result message at src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:272 names only chord boxes. R9-U04-001 (swing) and R5-U05-004 (time signature) say the same about two other things of the bar, not about repeats.",
+      "how_to_see": "Copy a repeat with two endings, paste it at the end of the song and play it.",
+      "root_cause": "The copy buffer holds beats and section marks only, and the message does not name what stays behind.",
+      "fix": "ADD TO SS-QB9-C09-C02 (R9-U04-001): 'ClipboardContent also notes whether a bar that was copied whole has a repeat sign or an ending. They are not pasted; the result message then has one more sentence: The repeat signs and endings of the copied bars were not pasted, so this part plays once. Half a sentence in the guide at docs/manual/guide.md:541 says the same. Tests in ClipboardTests: a repeat with two endings copied whole, from one and from two tracks, into the same and into another song gives the sentence and no sign; bars without signs and a copy of only some beats give no sentence.'",
+      "open_task": null
+    }
+  ]
+}

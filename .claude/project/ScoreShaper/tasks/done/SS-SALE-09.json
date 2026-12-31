@@ -1,0 +1,367 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-SALE-09",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1165,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-AUD-REL"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-11-20T09:59:57Z",
+      "last_error": null,
+      "resume_note": "Site merged main f9f72eb; review 3 Medium + 10 Low fixed; media copied after REL (release/SITE-MEDIA.md); publish = SS-SALE-09-PUBLISH (owner)"
+    },
+    "git": {
+      "base_commit": "87f835d",
+      "completion_commit": "f9f72eb",
+      "branch": "sale/09-site"
+    },
+    "timestamps": {
+      "created_at": "2026-11-16T09:13:23Z",
+      "updated_at": "2026-11-20T10:09:39Z",
+      "completed_at": "2026-11-20T10:09:39Z"
+    },
+    "done_date": "2026-11-20",
+    "done_commit": "f9f72eb"
+  },
+  "task": {
+    "title": "Small public website with one page per search phrase",
+    "objective": "Build a small static website in a new folder site/ of the repo: a home page and one page per search phrase, each with the GIF or a short video, the free demo download and the buy link, so searches and posts land on a page that is not a game store.",
+    "source": {
+      "type": "user_request",
+      "reference": "Owner request 2026-11-16 (itch.io analytics: 13 views since 2026-10-01, 0 payments); C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md section 0"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 1.2.1 is live on Gumroad (s070s.gumroad.com/l/scoreshaper) and itch.io (s070s.itch.io/scoreshaper) at USD 17, with a free Demo edition (Process saves 10 songs per run). On 2026-11-16 itch.io showed 13 views since 2026-10-01, 0 payments and not one visit from outside itch.io. The owner asked that day for a consumer-side audit of the whole app first and then sales work; community posts, the launch discount and the directory listings wait until every audit finding is fixed and version 1.2.2 is on the stores. The owner does every store step himself. Tasks, specification and the sales plan are in C:/Users/GS/Desktop/handoffs/ScoreShaper.",
+    "relevant_files": [
+      {
+        "path": "site",
+        "purpose": "New folder, created by this task: plain HTML and CSS, no build step"
+      },
+      {
+        "path": "release/STORE-LISTING.md",
+        "purpose": "Texts, FAQ and links to reuse (sections 3 and 9)"
+      },
+      {
+        "path": "release/images",
+        "purpose": "Screenshots, cover, sample sheet and GIF to reuse"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "Pages: home, and one each for transpose Guitar Pro files in batch, retune tabs to Drop D and other tunings, MIDI to guitar tab, split songs into practice loops, print tabs as PDF sheets, find duplicate tabs and catalog a library."
+      },
+      {
+        "id": "FR-002",
+        "description": "Each page answers its phrase in the first screen with a picture of the result, three steps, the free demo button and the buy button, the FAQ, and the trademark note."
+      },
+      {
+        "id": "FR-003",
+        "description": "Plain HTML and CSS without trackers, cookies, external scripts or a build step; readable on a phone; every page has a title, description and one h1 that match its phrase."
+      },
+      {
+        "id": "FR-004",
+        "description": "Recommend one free host and write the click-by-click publish steps into docs/OWNER-STEPS.md; import the owner task SS-SALE-09-PUBLISH for publishing."
+      },
+      {
+        "id": "FR-005",
+        "description": "The hosting recommendation names one host that meets both owner limits (free for good with a free address, and not the owner's PC), with the host's current terms as the source (link and date), what the free plan limits (traffic, size, commercial use allowed), and what the address will look like."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Every claim matches version 1.2.2; pictures show generated demo songs only."
+      },
+      {
+        "id": "BR-002",
+        "description": "The Guitar Pro trademark note is on every page that names Guitar Pro."
+      },
+      {
+        "id": "BR-003",
+        "description": "Hosting costs nothing at all (owner, 2026-11-16): a free plan that stays free, no trial that later charges, no payment card on file, and no bought domain; the address is the free one the host gives."
+      },
+      {
+        "id": "BR-004",
+        "description": "The site is never served from the owner's PC: it lives on an outside host and stays online when the PC is off."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Build a small static website in a new folder site/ of the repo: a home page and one page per search phrase, each with the GIF or a short video, the free demo download and the buy link, so searches and posts land on a page that is not a game store."
+      ],
+      "out_of_scope": [
+        "Publishing (owner step)",
+        "A blog, comments, analytics, payment on the site itself"
+      ]
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 19, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Search takes weeks to bring visitors; the page is useful at once as the link in posts, videos and creator mails.",
+      "Check the pages in a browser at phone and desktop width before finishing (skill web-quality-audit for contrast and headings).",
+      "The app repo is private and must stay private: publish the site from a separate public place that holds only the site files (no source code, no songs, nothing from input/).",
+      "Compare the free static hosts available at that time (for example GitHub Pages, Cloudflare Pages, Netlify) from their own current terms, and prefer the one where the owner already has an account, so no new account is needed. Creating an account or publishing is the owner's step.",
+      "A static site needs no server: plain files are enough, so no host with a paid server or a database comes into question."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "site/ holds the home page and the six phrase pages; each opens locally with working demo and buy links",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-003"
+      ],
+      "description": "`rg -n '<script|cookie' site` finds nothing; each page has a unique title and one h1",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-004"
+      ],
+      "description": "docs/OWNER-STEPS.md has the publish steps and the task SS-SALE-09-PUBLISH exists",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-005"
+      ],
+      "description": "docs/OWNER-STEPS.md names the host with a link to its current free-plan terms showing commercial use is allowed, no card and no domain purchase are needed, and gives the resulting address",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

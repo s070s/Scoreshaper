@@ -1,0 +1,324 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C02-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.014140979111,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB5-C02-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T21:22:17Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "6509f36a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:27:41Z",
+      "updated_at": "2026-12-26T21:37:16Z",
+      "completed_at": "2026-12-26T21:37:16Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "6509f36a"
+  },
+  "task": {
+    "title": "Fix R5-F04-001: Track changes set to 'After split' are unknown to the Preview, the family folders and 'Also across songs'",
+    "objective": "R5-F04-001: Do R5-F04-004 first, so that a track's family is known from the whole song and the planning and every part decide alike. In SongProcessor, only when there is a change with When = After split and its result is needed before writing (Preview, Family folders or Also across songs), apply these changes once per track group to a copy of the song that holds only the group's tracks (after the Every N beats cut when that is used), before the parts are planned as files. Take the track names, the families for the folder and the music for MarkPartMusic from this copy. When the copy is left with no track, mark the group's parts as skipped with today's sentence, in Preview and Process alike. Any other TrackOperationException on the copy marks the group's parts as failed with today's text and does not fail the whole song. Warnings of the copy are not reported, because writing the parts reports them. The search for repeats inside a song stays on the unchanged tracks. Tests in BatchProcessorTests: Files per family with Keep only Guitars after split gives the same parts and files in Preview and Process; Remove Drums after split with Family folders writes to 'Guitars'; two songs with one guitar riff and other drums, Remove Drums after split and Also across songs give one file; a change that fails in one group leaves the other groups as they are.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F04-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/RunSizeNotices.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F04-001 (medium, functional): A track change can be done after the song is cut. Only the writing of the files knows about it. The Preview still lists parts and files that Process will not make, and shows the tracks from before the change. With Family folders, a file that holds only guitar after 'Remove Drums' still goes into the folder 'Guitars+Drums'. With Also across songs, two songs with the same guitar riff but other drums give two files with exactly the same music, although the drums were taken out of both. Fix: Do R5-F04-004 first, so that a track's family is known from the whole song and the planning and every part decide alike. In SongProcessor, only when there is a change with When = After split and its result is needed before writing (Preview, Family folders or Also across songs), apply these changes once per track group to a copy of the song that holds only the group's tracks (after the Every N beats cut when that is used), before the parts are planned as files. Take the track names, the families for the folder and the music for MarkPartMusic from this copy. When the copy is left with no track, mark the group's parts as skipped with today's sentence, in Preview and Process alike. Any other TrackOperationException on the copy marks the group's parts as failed with today's text and does not fail the whole song. Warnings of the copy are not reported, because writing the parts reports them. The search for repeats inside a song stays on the unchanged tracks. Tests in BatchProcessorTests: Files per family with Keep only Guitars after split gives the same parts and files in Preview and Process; Remove Drums after split with Family folders writes to 'Guitars'; two songs with one guitar riff and other drums, Remove Drums after split and Also across songs give one file; a change that fails in one group leaves the other groups as they are."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F04-001: Do R5-F04-004 first, so that a track's family is known from the whole song and the planning and every part decide alike. In SongProcessor, only when there is a change with When = After split and its result is needed before writing (Preview, Family folders or Also across songs), apply these changes once per track group to a copy of the song that holds only the group's tracks (after the Every N beats cut when that is used), before the parts are planned as files. Take the track names, the families for the folder and the music for MarkPartMusic from this copy. When the copy is left with no track, mark the group's parts as skipped with today's sentence, in Preview and Process alike. Any other TrackOperationException on the copy marks the group's parts as failed with today's text and does not fail the whole song. Warnings of the copy are not reported, because writing the parts reports them. The search for repeats inside a song stays on the unchanged tracks. Tests in BatchProcessorTests: Files per family with Keep only Guitars after split gives the same parts and files in Preview and Process; Remove Drums after split with Family folders writes to 'Guitars'; two songs with one guitar riff and other drums, Remove Drums after split and Also across songs give one file; a change that fails in one group leaves the other groups as they are."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB5-C02-B01: this fix stands on it.",
+      "Root cause R5-F04-001: The plan of a part (tracks, families, music, files) is made from the tracks before the changes that come after the cut, and is never corrected.",
+      "Proof R5-F04-001: src/GuitarProWizard.Core/Batch/PartWriter.cs:63 (Write) is the only place of a run that applies the changes with When = After split; line 67 then corrects the report's Tracks. A Preview returns before that: src/GuitarProWizard.Core/Batch/SongProcessor.cs:583 (WritePart) calls PreviewOutputs, which makes every planned file 'ready' (src/GuitarProWizard.Core/Batch/SongProcessor.cs:682), and Tracks keeps the names of src/GuitarProWizard.Core/Batch/SongProcessor.cs:701. In Process a part that loses all its tracks is skipped with 'Nothing to save for this part.' (src/GuitarProWizard.Core/Batch/SongProcessor.cs:603). Values: a song with guitars, bass and drums, 12 parts, Files = one per family, Keep only Guitars after split, Guitar Pro + MIDI. Preview: 36 parts ready and, through src/GuitarProWizard.Core/Batch/RunSizeNotices.cs:23 (CountFilesToWrite), 'Process will write 72 files'; Process writes 24 files and skips 24 parts. Family folder: src/GuitarProWizard.Core/Batch/SongProcessor.cs:850 (PlanOutputPaths) takes the families of the tracks before the change (src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs:20 gives 'Guitars+Drums') and src/GuitarProWizard.Core/Batch/SongProcessor.cs:921 makes the folder from it. Across songs: src/GuitarProWizard.Core/Batch/SongPlanner.cs:77 and :101 (MarkPartMusic) read the music and the families before the change, so the drums that are not written still make the two parts different. That repeats inside one song are found on the unchanged tracks is on purpose (src/GuitarProWizard.App/SettingsPage.xaml:550) and is not meant here. tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs:178 covers only Process, and the test that Preview equals Process (tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs:196) has no track change.",
+      "Other findings named here: R5-F04-004 = task SS-QB5-C02-B01 (A track change for 'Vocals' after the split works in some parts of a song and not in others).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R5-F04-001 no longer happens. How to see it: Tracks page: Files = one per family; add the change Keep only, Guitars, When = After split. Split every 8 bars and press Preview on a song with guitars, bass and drums: all three families are listed as Ready. Press Process: only the guitar files are made, the other parts say Skipped. For the folder: one file for all tracks, change Remove Drums after split, Family folders on: the guitar files lie in 'Guitars+Drums'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

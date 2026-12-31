@@ -1,0 +1,2268 @@
+[
+ {
+  "id": "RL-0001",
+  "item": "Release 2.6.0",
+  "topic": "REL-01 When to ship",
+  "kind": "when",
+  "question": "Does 2.6.0 ship now, with only the SS-QA-FIX audit fixes, or wait for other items?",
+  "options": [
+   "After SS-3 detection accuracy",
+   "After every open item",
+   "Now: 2.6.0 is the audit fixes alone, before Editor stage 2",
+   "After Editor stage 2, as one release"
+  ],
+  "recommended": 2,
+  "why": "The fixes are done, tested and unreleased since 2.5.0; the one rule says bundle fixes, and they already are one bundle.",
+  "source": "HANDOFF.md State 2026-12-14; MAINTAINING.md \"Make a release\" \"One rule\""
+ },
+ {
+  "id": "RL-0002",
+  "item": "Release 2.6.0",
+  "topic": "REL-01 When to ship",
+  "kind": "when",
+  "question": "Where does 2.6.0 stand against Editor stage 2 (SS-ED-STAGE2)?",
+  "options": [
+   "Stage 2 inside 2.6.0 if it finishes within a week",
+   "2.6.0 first, stage 2 becomes 2.7.0",
+   "Stage 2 first, then one release holding both"
+  ],
+  "recommended": 1,
+  "why": "Stage 2 is blocked for the owner and large; a release should not wait on it.",
+  "source": "TASKS.md SS-ED-STAGE2 blocked_owner"
+ },
+ {
+  "id": "RL-0003",
+  "item": "Release 2.6.0",
+  "topic": "REL-01 When to ship",
+  "kind": "when",
+  "question": "Where does 2.6.0 stand against Editor stages 3 and 4?",
+  "options": [
+   "Both come after 2.6.0, each in its own release",
+   "Stages 3 and 4 join stage 2 in one release",
+   "They wait until all three are done"
+  ],
+  "recommended": 0,
+  "why": "Each stage is a coherent release as piano roll stages were (2.3.0, 2.4.0, 2.5.0).",
+  "source": "HANDOFF 2.3.0-2.5.0 history"
+ },
+ {
+  "id": "RL-0004",
+  "item": "Release 2.6.0",
+  "topic": "REL-01 When to ship",
+  "kind": "when",
+  "question": "Where does 2.6.0 stand against Audio input stage 2 (Basic Pitch chords, beat_this)?",
+  "options": [
+   "Together, so the add-on changes once",
+   "After the audio stage",
+   "2.6.0 first; the add-on gets its next content change in the audio release"
+  ],
+  "recommended": 2,
+  "why": "The audio stage has an open licence question, and a delay would hold back the fixes.",
+  "source": "SS-AU-STAGE2; SS-AUDIO-OK in HANDOFF"
+ },
+ {
+  "id": "RL-0005",
+  "item": "Release 2.6.0",
+  "topic": "REL-01 When to ship",
+  "kind": "when",
+  "question": "Where does 2.6.0 stand against the performance tasks that wait for the owner (SS-PERF-BATCH, -MEMORY, -FREEZE, SS-PERF)?",
+  "options": [
+   "2.6.0 ships and states the known limits in the changelog",
+   "2.6.0 ships without them; their result goes into a later release",
+   "2.6.0 waits for the streaming reader decision"
+  ],
+  "recommended": 1,
+  "why": "Their open question (big-song open 1.34 s, library run about 2 GB) is not a fix and has an answer only from the owner.",
+  "source": "memory scoreshaper-state 2026-12-14 00:40; docs/perf/RESULT-SS-PERF.md"
+ },
+ {
+  "id": "RL-0006",
+  "item": "Release 2.6.0",
+  "topic": "REL-01 When to ship",
+  "kind": "when",
+  "question": "Where does 2.6.0 stand against the detection-accuracy pass SS-3 (22 subtasks)?",
+  "options": [
+   "2.6.0 first; SS-3 changes what detection finds, so it gets its own release",
+   "SS-3 inside 2.6.0",
+   "After SS-3"
+  ],
+  "recommended": 0,
+  "why": "SS-3 changes detector output, which belongs in a release the library check can compare.",
+  "source": "SS-3 objective; MAINTAINING.md \"Make a release\""
+ },
+ {
+  "id": "RL-0007",
+  "item": "Release 2.6.0",
+  "topic": "REL-01 When to ship",
+  "kind": "when",
+  "question": "Does the SS-PERF performance work already on main (cold start 3.1 to 1.15 s, memory 456 MB) count as part of 2.6.0?",
+  "options": [
+   "No, it waits for the other perf tasks",
+   "It ships without a mention",
+   "Yes, it ships in 2.6.0 and the changelog says so briefly"
+  ],
+  "recommended": 2,
+  "why": "It is on main since ef4fbf3, was never released, and buyers will feel the faster start.",
+  "source": "docs/perf/RESULT-SS-PERF.md; HANDOFF.md State 2026-12-14 SS-PERF done"
+ },
+ {
+  "id": "RL-0008",
+  "item": "Release 2.6.0",
+  "topic": "REL-01 When to ship",
+  "kind": "when",
+  "question": "Should the release be split so audit fixes and the performance changes get separate versions?",
+  "options": [
+   "Yes, performance first",
+   "No, one version 2.6.0 with all of main",
+   "Yes, 2.6.0 audit fixes and 2.6.1 performance"
+  ],
+  "recommended": 1,
+  "why": "They are mixed in the same 624 changed files and cannot be cleanly separated.",
+  "source": "git diff --shortstat 0e18af48..HEAD"
+ },
+ {
+  "id": "RL-0009",
+  "item": "Release 2.6.0",
+  "topic": "REL-01 When to ship",
+  "kind": "when",
+  "question": "Do the monthly Dependabot merge and the yearly check come before the 2.6.0 walk?",
+  "options": [
+   "The merge first when a green pull request waits, the yearly check after the release",
+   "Neither before; both after",
+   "Both before"
+  ],
+  "recommended": 0,
+  "why": "A package change after the walk voids it; the yearly check is not needed to ship.",
+  "source": "SS-UPKEEP-MONTHLY; MAINTAINING.md \"Make a release\""
+ },
+ {
+  "id": "RL-0010",
+  "item": "Release 2.6.0",
+  "topic": "REL-01 When to ship",
+  "kind": "when",
+  "question": "Which month does the changelog heading carry?",
+  "options": [
+   "2027-01",
+   "The month the walk ends",
+   "2026-12, as it ships this month"
+  ],
+  "recommended": 2,
+  "why": "Releases carry the month they ship (2.5.0 is \"2026-12\").",
+  "source": "release/CHANGELOG.txt heads"
+ },
+ {
+  "id": "RL-0011",
+  "item": "Release 2.6.0",
+  "topic": "REL-01 When to ship",
+  "kind": "when",
+  "question": "How much time between the prerequisite start-up fix and the walk?",
+  "options": [
+   "A week",
+   "None: fix, then walk the same day",
+   "A day to soak"
+  ],
+  "recommended": 1,
+  "why": "The walk is the proof that the fix works; there is nothing to soak on.",
+  "source": "memory scoreshaper-state \"fix before the next release walk\""
+ },
+ {
+  "id": "RL-0012",
+  "item": "Release 2.6.0",
+  "topic": "REL-01 When to ship",
+  "kind": "when",
+  "question": "Is the 2.6.0 release done within one session or split over several?",
+  "options": [
+   "One run, with wip.md notes and resumable steps",
+   "Split: build, then walk, then upload on separate days",
+   "Upload on the owner's say-so"
+  ],
+  "recommended": 0,
+  "why": "The owner wants no hands-on steps; a resumable single run avoids stale builds.",
+  "source": "global rules wip.md; owner rule no hands-on steps"
+ },
+ {
+  "id": "RL-0013",
+  "item": "Release 2.6.0",
+  "topic": "REL-02 Version and scope",
+  "kind": "what",
+  "question": "Is the version 2.6.0 or does the size of the changes call for 3.0.0?",
+  "options": [
+   "3.0.0, since menus and shortcuts changed",
+   "2.5.1, since these are fixes",
+   "2.6.0, as the plan says"
+  ],
+  "recommended": 2,
+  "why": "No file format changes and no new product part; \"free updates\" with no version limit stays simple.",
+  "source": "HANDOFF.md State 2026-12-14; memory scoreshaper-state \"next release would be 2.6.0\""
+ },
+ {
+  "id": "RL-0014",
+  "item": "Release 2.6.0",
+  "topic": "REL-02 Version and scope",
+  "kind": "what",
+  "question": "Do old settings and presets files from 2.5.0 keep working in 2.6.0 without a message?",
+  "options": [
+   "A message tells buyers to check their settings",
+   "Yes, checked by loading a 2.5.0 settings.json and presets.json",
+   "Only settings, presets reset"
+  ],
+  "recommended": 1,
+  "why": "The audit changed tool names to sentence case and QA-X17-003 was to keep saved tool settings; the walk must prove it.",
+  "source": "memory scoreshaper-state QA-X17-003; Core/Settings/SettingsStore.cs"
+ },
+ {
+  "id": "RL-0015",
+  "item": "Release 2.6.0",
+  "topic": "REL-02 Version and scope",
+  "kind": "what",
+  "question": "Does a changed key or menu name break saved key settings from 2.5.0?",
+  "options": [
+   "Saved custom keys keep working; a moved default key is listed in the changelog",
+   "Custom keys reset once",
+   "Custom keys are kept and defaults are not changed"
+  ],
+  "recommended": 0,
+  "why": "Close gaps Ctrl+F12, Slides Ctrl+F11 and Ctrl+F1 for Shortcuts changed.",
+  "source": "HANDOFF.md State 2026-12-14 (key changes)"
+ },
+ {
+  "id": "RL-0016",
+  "item": "Release 2.6.0",
+  "topic": "REL-02 Version and scope",
+  "kind": "what",
+  "question": "Which audit changes does the owner notice first, and are they listed by name in the changelog?",
+  "options": [
+   "Only the headline",
+   "Only the new keys",
+   "Yes: Play pauses and Stop returns to the start, key moves, removed Select alternating, renamed items"
+  ],
+  "recommended": 2,
+  "why": "These are visible behaviour changes buyers will otherwise report as bugs.",
+  "source": "HANDOFF.md State 2026-12-14 \"Changes the owner will notice\""
+ },
+ {
+  "id": "RL-0017",
+  "item": "Release 2.6.0",
+  "topic": "REL-02 Version and scope",
+  "kind": "what",
+  "question": "Is \"Select alternating\" removal (Ctrl+Shift+L now opens Select with offset) noted as a removal?",
+  "options": [
+   "In the guide only",
+   "Yes, one line in the changelog",
+   "No"
+  ],
+  "recommended": 1,
+  "why": "A removed menu line is the most likely support question.",
+  "source": "HANDOFF.md State 2026-12-14"
+ },
+ {
+  "id": "RL-0018",
+  "item": "Release 2.6.0",
+  "topic": "REL-02 Version and scope",
+  "kind": "what",
+  "question": "Are the 282 fix subtasks named as a count in the changelog or store texts?",
+  "options": [
+   "No, plain feature lines only",
+   "Yes, \"282 fixes\"",
+   "Only in the devlog"
+  ],
+  "recommended": 0,
+  "why": "Buyers read what changed for them; a count adds nothing checkable.",
+  "source": "release/CHANGELOG.txt style"
+ },
+ {
+  "id": "RL-0019",
+  "item": "Release 2.6.0",
+  "topic": "REL-02 Version and scope",
+  "kind": "what",
+  "question": "Are the performance numbers (start 1.15 s, memory 456 MB) quoted in the store texts?",
+  "options": [
+   "Yes, the measured numbers",
+   "Only start-up",
+   "No numbers, a sentence that start-up and editing are faster"
+  ],
+  "recommended": 2,
+  "why": "The measures are on this PC; a buyer's PC differs, and honest marketing is a stated rule.",
+  "source": "docs/perf/RESULT-SS-PERF.md; HANDOFF honest marketing"
+ },
+ {
+  "id": "RL-0020",
+  "item": "Release 2.6.0",
+  "topic": "REL-02 Version and scope",
+  "kind": "what",
+  "question": "Is the EULA or the third-party notices text changed for 2.6.0?",
+  "options": [
+   "Both re-read",
+   "Only the notices if the lock files differ from 2.5.0",
+   "Both unchanged"
+  ],
+  "recommended": 1,
+  "why": "The release script checks notices against lock files; no new package is known.",
+  "source": "release/make-release.ps1 notices check; release/THIRD-PARTY-NOTICES.txt"
+ },
+ {
+  "id": "RL-0021",
+  "item": "Release 2.6.0",
+  "topic": "REL-02 Version and scope",
+  "kind": "what",
+  "question": "Is the app's Guitar Pro or MIDI output different from 2.5.0 in a way a buyer's existing songs notice?",
+  "options": [
+   "Checked by the library check against the 2.5.0 build and any difference is explained",
+   "Not checked",
+   "Only the changelog explains"
+  ],
+  "recommended": 0,
+  "why": "Pitch changes must stay 100% correct; the audit changed Tie, Randomize and Quantize sound lengths.",
+  "source": "HANDOFF constraint pitch correctness; FINDINGS tie fixes"
+ },
+ {
+  "id": "RL-0022",
+  "item": "Release 2.6.0",
+  "topic": "REL-02 Version and scope",
+  "kind": "what",
+  "question": "Does 2.6.0 raise the Guitar Pro rounding warnings or the list of \"MIDI-only values\"?",
+  "options": [
+   "Yes by default",
+   "No, ever",
+   "Not unless a fix added a MIDI-only value; then a line in NotePerformanceRounding.cs"
+  ],
+  "recommended": 2,
+  "why": "The state notes require a line for each new MIDI-only value.",
+  "source": "memory scoreshaper-state gotchas NotePerformanceRounding.cs"
+ },
+ {
+  "id": "RL-0023",
+  "item": "Release 2.6.0",
+  "topic": "REL-03 Start-up fix",
+  "kind": "what",
+  "question": "What exactly fails today on the hidden desktop after a force-stopped run?",
+  "options": [
+   "The settings backup in session.ps1 blocks the run",
+   "A crash-recovery copy in %LOCALAPPDATA%\\ScoreShaper\\Backups makes the next start show a recovery question that blocks opening a song",
+   "The song path T: is not mapped"
+  ],
+  "recommended": 1,
+  "why": "Memory and HANDOFF both name the Backups restore copy as the blocker; only the roll walk answers it.",
+  "source": "memory scoreshaper-state 2026-12-13; session.ps1 line 26; HANDOFF.md State 2026-12-14"
+ },
+ {
+  "id": "RL-0024",
+  "item": "Release 2.6.0",
+  "topic": "REL-03 Start-up fix",
+  "kind": "how",
+  "question": "Where is the fix: in the app, in the media-pipeline scripts, or both?",
+  "options": [
+   "In the scripts: every capture script clears or answers the recovery copy through a shared helper",
+   "In the app: a start option that skips the question",
+   "Both"
+  ],
+  "recommended": 0,
+  "why": "The recovery question is a real feature of the app; test harness code must not change product behaviour.",
+  "source": "media-pipeline/capture-roll-walk.ps1 (answers it); capture-lib.ps1"
+ },
+ {
+  "id": "RL-0025",
+  "item": "Release 2.6.0",
+  "topic": "REL-03 Start-up fix",
+  "kind": "how",
+  "question": "How does the helper answer the recovery question?",
+  "options": [
+   "Delete the Backups folder before each run",
+   "Choose \"Restore\"",
+   "Press the existing \"Discard\" choice through UI Automation, as capture-roll-walk.ps1 does"
+  ],
+  "recommended": 2,
+  "why": "Deleting the folder would erase real buyer-style data; answering keeps one path.",
+  "source": "capture-roll-walk.ps1; Core crash recovery"
+ },
+ {
+  "id": "RL-0026",
+  "item": "Release 2.6.0",
+  "topic": "REL-03 Start-up fix",
+  "kind": "how",
+  "question": "Is the Backups folder cleaned by session.ps1 at the end of every run?",
+  "options": [
+   "All files in it",
+   "Yes, only the copies the run made, listed before and after",
+   "Never touch it"
+  ],
+  "recommended": 1,
+  "why": "The owner's real data must not be touched.",
+  "source": "session.ps1 restore; global rules delete only what the session created"
+ },
+ {
+  "id": "RL-0027",
+  "item": "Release 2.6.0",
+  "topic": "REL-03 Start-up fix",
+  "kind": "what",
+  "question": "Does the same fix cover capture-menus, capture-editor, capture-shots and capture-release-smoke?",
+  "options": [
+   "Yes, all of them use the shared helper",
+   "Only the smoke script",
+   "Only the scripts the walk needs"
+  ],
+  "recommended": 0,
+  "why": "Any of them may follow a force-stopped run.",
+  "source": "media-pipeline scripts listing"
+ },
+ {
+  "id": "RL-0028",
+  "item": "Release 2.6.0",
+  "topic": "REL-03 Start-up fix",
+  "kind": "how",
+  "question": "What proves the fix works?",
+  "options": [
+   "A dry run of the smoke script",
+   "Reading the code",
+   "Force-stop a run, start the next one, and the song opens in the same script with no human step"
+  ],
+  "recommended": 2,
+  "why": "It is the exact failure reported.",
+  "source": "memory scoreshaper-state: hidden-desktop captures fail to open a song after force-stopped runs"
+ },
+ {
+  "id": "RL-0029",
+  "item": "Release 2.6.0",
+  "topic": "REL-03 Start-up fix",
+  "kind": "how",
+  "question": "How is the force stop reproduced?",
+  "options": [
+   "Reboot",
+   "Stop the app process by PID mid-run, as the earlier failures happened",
+   "Close the window"
+  ],
+  "recommended": 1,
+  "why": "Only a process kill leaves the recovery copy.",
+  "source": "memory scoreshaper-state"
+ },
+ {
+  "id": "RL-0030",
+  "item": "Release 2.6.0",
+  "topic": "REL-03 Start-up fix",
+  "kind": "what",
+  "question": "Is the fix part of 2.6.0 content (changelog line) or invisible?",
+  "options": [
+   "Invisible: it is a test script change",
+   "A changelog line",
+   "A store text line"
+  ],
+  "recommended": 0,
+  "why": "It changes no product behaviour.",
+  "source": "media-pipeline README"
+ },
+ {
+  "id": "RL-0031",
+  "item": "Release 2.6.0",
+  "topic": "REL-03 Start-up fix",
+  "kind": "what",
+  "question": "Does the walk also test the real recovery question once, as a buyer would see it?",
+  "options": [
+   "No",
+   "Only by unit test",
+   "Yes, one scripted step that answers it with Restore and checks the song comes back"
+  ],
+  "recommended": 2,
+  "why": "The recovery question is a product feature the audit touched and the walk should see it work.",
+  "source": "memory scoreshaper-state Backups restore copy"
+ },
+ {
+  "id": "RL-0032",
+  "item": "Release 2.6.0",
+  "topic": "REL-03 Start-up fix",
+  "kind": "what",
+  "question": "Is a hidden-desktop failure that cannot be fixed a release blocker?",
+  "options": [
+   "Only for the pictures",
+   "Yes, the walk is the proof; fix or find another way before shipping",
+   "No, ship on the built-zip smoke alone"
+  ],
+  "recommended": 1,
+  "why": "WPF-only changes are build-checked only; nobody has looked at them.",
+  "source": "HANDOFF.md State 2026-12-14 \"Not checked in the running app\""
+ },
+ {
+  "id": "RL-0033",
+  "item": "Release 2.6.0",
+  "topic": "REL-03 Start-up fix",
+  "kind": "what",
+  "question": "Is the AppData copy rule (Claude desktop %APPDATA% is a private copy) kept?",
+  "options": [
+   "Yes, runs write there and the owner's real settings stay untouched",
+   "Run against the real AppData",
+   "Use a separate user profile"
+  ],
+  "recommended": 0,
+  "why": "It is the existing safe behaviour.",
+  "source": "memory scoreshaper-state lesson 2026-12-14"
+ },
+ {
+  "id": "RL-0034",
+  "item": "Release 2.6.0",
+  "topic": "REL-03 Start-up fix",
+  "kind": "what",
+  "question": "Where is the fix committed?",
+  "options": [
+   "With the app commit",
+   "After the release",
+   "In the .claude/project folder, first, since the walk depends on it"
+  ],
+  "recommended": 2,
+  "why": "The walk script change is not a product change; handoffs commits go last by owner rule, but the walk must run from a saved state.",
+  "source": "memory feedback-handoffs-commit-last"
+ },
+ {
+  "id": "RL-0035",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Which build is walked: the built zip, or the development build?",
+  "options": [
+   "Both",
+   "The built Full zip, unpacked from release/out",
+   "The development build"
+  ],
+  "recommended": 1,
+  "why": "The zip is what buyers get, including ReadyToRun and the embedded guide.",
+  "source": "memory scoreshaper-state release recipe; capture-release-smoke.ps1"
+ },
+ {
+  "id": "RL-0036",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Which window and menu changes are build-checked only and need a first look?",
+  "options": [
+   "Every menu in the icon menu style, both More buttons, KeyCap shortcut chips, transport with speed list, Get started tick, Shortcuts",
+   "Only the menus",
+   "Only the transport"
+  ],
+  "recommended": 0,
+  "why": "These changes were not seen in the running app.",
+  "source": "git log 067d6143, 5545bd45; HANDOFF.md State 2026-12-14"
+ },
+ {
+  "id": "RL-0037",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "how",
+  "question": "How is each window change checked?",
+  "options": [
+   "Pictures only",
+   "Text values only",
+   "A UI Automation walk with a picture of each window plus read text values"
+  ],
+  "recommended": 2,
+  "why": "A picture shows layout and text shows names; both are cheap on the hidden desktop.",
+  "source": "media-pipeline/capture-lib.ps1; capture-menus.ps1"
+ },
+ {
+  "id": "RL-0038",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Which scripts make up the walk?",
+  "options": [
+   "Smoke and roll walk",
+   "capture-release-smoke, capture-release-tools, capture-release-audio, capture-roll-walk, capture-menus",
+   "Smoke only"
+  ],
+  "recommended": 1,
+  "why": "Together they cover menus, tools, audio pages and the roll.",
+  "source": "memory scoreshaper-media-pipeline 2.1.0; capture-roll-walk.ps1"
+ },
+ {
+  "id": "RL-0039",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Is a new walk script written for the audit changes (transport, Shortcuts, renamed tools)?",
+  "options": [
+   "Yes, capture-audit-walk.ps1 with one step per changed behaviour",
+   "No, extend the smoke",
+   "No, only manual look"
+  ],
+  "recommended": 0,
+  "why": "The existing scripts do not know the new transport and key moves.",
+  "source": "HANDOFF.md State 2026-12-14"
+ },
+ {
+  "id": "RL-0040",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "How many steps may a wall-clock walk take?",
+  "options": [
+   "Under 10 minutes",
+   "No limit",
+   "At most about 30 minutes, run alone on a quiet PC"
+  ],
+  "recommended": 2,
+  "why": "A parallel build starves the below-normal app; steps must run alone.",
+  "source": "memory scoreshaper-state lesson 2026-12-14"
+ },
+ {
+  "id": "RL-0041",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Which steps are marked \"not testable\" and accepted?",
+  "options": [
+   "Anything that fails",
+   "Wheel and swipe on the hidden desktop, a real MIDI keyboard take",
+   "None"
+  ],
+  "recommended": 1,
+  "why": "Posted wheel messages do not reach WPF there, and no real take was played.",
+  "source": "memory scoreshaper-state 2026-12-13; HANDOFF 2.5.0"
+ },
+ {
+  "id": "RL-0042",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Does the walk need the real MIDI keyboard (Focusrite USB MIDI) with an actual take?",
+  "options": [
+   "No, the Core is tested with fake events; one scripted check that the device list loads",
+   "Yes, play a real take",
+   "Yes, but only if the owner is nearby"
+  ],
+  "recommended": 0,
+  "why": "The owner does no hands-on steps and a keyboard needs hands.",
+  "source": "HANDOFF 2.5.0; owner rule no hands-on"
+ },
+ {
+  "id": "RL-0043",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Is the GS Wavetable synth (winmm 1 refusal) tested?",
+  "options": [
+   "Fix it now",
+   "Skip it",
+   "One step opens it and reports the refusal text; no fix in 2.6.0"
+  ],
+  "recommended": 2,
+  "why": "It stopped opening after the setup probe and a restart is the cure; the walk should just show the app copes.",
+  "source": "memory scoreshaper-state 2026-12-14 GS Wavetable refused"
+ },
+ {
+  "id": "RL-0044",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Does the walk include the Demo edition?",
+  "options": [
+   "Yes, the same full walk",
+   "Yes, a shorter walk: start, open, edit, the limit message, no save",
+   "No, smoke only"
+  ],
+  "recommended": 1,
+  "why": "The Demo is a separate build with different behaviours.",
+  "source": "release/make-release.ps1 Edition; capture-release-smoke.ps1"
+ },
+ {
+  "id": "RL-0045",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "how",
+  "question": "What is recorded per step?",
+  "options": [
+   "A pass or fail line, one picture and the text found, in a temp folder and summarised in HANDOFF",
+   "A video",
+   "Only failures"
+  ],
+  "recommended": 0,
+  "why": "It lets a later reader see what was checked.",
+  "source": "capture-roll-walk.ps1 style"
+ },
+ {
+  "id": "RL-0046",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Does a failed walk step block the release or only the fix list?",
+  "options": [
+   "Release anyway with a note",
+   "Skip steps that fail twice",
+   "A failed step is fixed and the walk is rerun from that step"
+  ],
+  "recommended": 2,
+  "why": "The walk is the gate that WPF-only changes need.",
+  "source": "HANDOFF.md State 2026-12-14"
+ },
+ {
+  "id": "RL-0047",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Is the audit finding list reread to pick walk steps?",
+  "options": [
+   "Only High",
+   "Yes, one step per confirmed High finding and each visible Medium",
+   "No, only the changed areas"
+  ],
+  "recommended": 1,
+  "why": "The Critical and High findings were confirmed in code, never in the app.",
+  "source": "docs/audits/2026-12/FINDINGS.md"
+ },
+ {
+  "id": "RL-0048",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "How is the transport (Play pauses, Stop returns to the start, speed list 50-150 percent) checked?",
+  "options": [
+   "Read play position through the app's own status and a playback probe in two steps",
+   "A picture",
+   "Only unit tests"
+  ],
+  "recommended": 0,
+  "why": "Both the Start and Editor pages share it, so both are visited.",
+  "source": "HANDOFF.md State 2026-12-14"
+ },
+ {
+  "id": "RL-0049",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "How is the shortcut list (Ctrl+F1) checked?",
+  "options": [
+   "A picture",
+   "Skip",
+   "Open it, search a key, and compare the list text with the generated guide block"
+  ],
+  "recommended": 2,
+  "why": "The guide key block is generated from the key table; a difference shows a mismatch.",
+  "source": "docs/manual/guide.md key block"
+ },
+ {
+  "id": "RL-0050",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "How are the renamed tools (sentence case, one … sign) checked?",
+  "options": [
+   "A picture of the menu",
+   "Read every Tools menu name through UI Automation and compare to the registry",
+   "Spot check ten tools"
+  ],
+  "recommended": 1,
+  "why": "The names come from one registry, so a full compare is cheap.",
+  "source": "Core EditorTools.cs registry"
+ },
+ {
+  "id": "RL-0051",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Is the walk also run on the 1,234-song folder for the library run (Scoreshaper Input)?",
+  "options": [
+   "No, the CLI library check covers it",
+   "Yes, one real run",
+   "Yes, 60 seconds"
+  ],
+  "recommended": 0,
+  "why": "It is a ~10-minute heavy job that adds nothing to window checks.",
+  "source": "memory scoreshaper-media-pipeline; MAINTAINING.md Library check"
+ },
+ {
+  "id": "RL-0052",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Does the walk save and reopen a song in each file type (gp, mid, musicxml)?",
+  "options": [
+   "Only gp",
+   "No",
+   "Yes, one save and reopen each, in the Full only"
+  ],
+  "recommended": 2,
+  "why": "Smoke already has save and reopen; three types cover the writers.",
+  "source": "capture-release-smoke.ps1"
+ },
+ {
+  "id": "RL-0053",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Does the walk repeat the old 2.5.0 piano-roll walk (30 steps)?",
+  "options": [
+   "No",
+   "Yes, unchanged, with 23 and 27 recorded as the earlier harness limits",
+   "Only 10 steps"
+  ],
+  "recommended": 1,
+  "why": "It is the existing check of the roll and covers the audit edits to it.",
+  "source": "HANDOFF 2.5.0 live walk 27/30"
+ },
+ {
+  "id": "RL-0054",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Does the walk run the Audio pages with the add-on installed and missing?",
+  "options": [
+   "Both: missing shows the install text, installed finishes a check",
+   "Installed only",
+   "Missing only"
+  ],
+  "recommended": 0,
+  "why": "Audit fixes L15-010 and L01-017 changed these states.",
+  "source": "SS-QA-FIX-L15-010; L01-017"
+ },
+ {
+  "id": "RL-0055",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Does the walk check the Get started page and the Help menu from the Editor?",
+  "options": [
+   "No",
+   "Only Help",
+   "Yes, QA-L01-006 fix"
+  ],
+  "recommended": 2,
+  "why": "The fix was build-only.",
+  "source": "SS-QA-FIX-L01-006"
+ },
+ {
+  "id": "RL-0056",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Does the walk watch the problem logs (%LocalAppData%\\ScoreShaper\\logs) for new files?",
+  "options": [
+   "Only crash files",
+   "Yes, none may appear",
+   "No"
+  ],
+  "recommended": 1,
+  "why": "A new problem file is a direct red.",
+  "source": "MAINTAINING.md Problem logs"
+ },
+ {
+  "id": "RL-0057",
+  "item": "Release 2.6.0",
+  "topic": "REL-04 Live walk",
+  "kind": "what",
+  "question": "Is the startup time re-measured on the zip?",
+  "options": [
+   "Yes, once, with SCORESHAPER_PERF=1, against 1.15 s",
+   "No",
+   "Only the budget test"
+  ],
+  "recommended": 0,
+  "why": "The budget tests do not measure cold start.",
+  "source": "MAINTAINING.md Performance; capture-perf-baseline.ps1"
+ },
+ {
+  "id": "RL-0058",
+  "item": "Release 2.6.0",
+  "topic": "REL-05 Sound by measuring",
+  "kind": "what",
+  "question": "Which sound fixes are checked by measuring the output?",
+  "options": [
+   "Only the Critical",
+   "Only those with a unit test missing",
+   "Every one in the SS-QA-FIX sound set: tied note lengths, bend range, chord on the keyboard piano, Stop all sound, loop drag, X18 playback findings"
+  ],
+  "recommended": 2,
+  "why": "Nobody listened to any of them.",
+  "source": "HANDOFF.md State 2026-12-14; SS-QA-FIX-L10-005, L12-004, L14-004, L14-006, L03-006, X18-C2"
+ },
+ {
+  "id": "RL-0059",
+  "item": "Release 2.6.0",
+  "topic": "REL-05 Sound by measuring",
+  "kind": "how",
+  "question": "What is measured for a played note?",
+  "options": [
+   "A listening panel",
+   "The MIDI events the app sends (note, velocity, length) captured through a MIDI loopback and the rendered audio level",
+   "Only audio levels"
+  ],
+  "recommended": 1,
+  "why": "Events prove the content; levels prove something sounded.",
+  "source": "Core/Playback; App/Sound"
+ },
+ {
+  "id": "RL-0060",
+  "item": "Release 2.6.0",
+  "topic": "REL-05 Sound by measuring",
+  "kind": "how",
+  "question": "How is the app's own sound captured without speakers?",
+  "options": [
+   "Render the MIDI the app played with FluidSynth to a WAV (as the media pipeline does)",
+   "Record the loopback of the sound card",
+   "Mic"
+  ],
+  "recommended": 0,
+  "why": "The media pipeline already renders part.mid with FluidSynth; no hardware needed.",
+  "source": "memory scoreshaper-media-pipeline 9b/9c"
+ },
+ {
+  "id": "RL-0061",
+  "item": "Release 2.6.0",
+  "topic": "REL-05 Sound by measuring",
+  "kind": "what",
+  "question": "Which numbers are checked in the WAV?",
+  "options": [
+   "Only peak",
+   "Only duration",
+   "Duration of each note against the written length, peak level, and silence where a Stop was"
+  ],
+  "recommended": 2,
+  "why": "These show each fixed bug (cut-off, stuck note, tie).",
+  "source": "FINDINGS tie fix; QA-L14-006"
+ },
+ {
+  "id": "RL-0062",
+  "item": "Release 2.6.0",
+  "topic": "REL-05 Sound by measuring",
+  "kind": "what",
+  "question": "What tolerance is accepted for a note duration?",
+  "options": [
+   "Exact",
+   "Within 10 ms of the written length",
+   "Within 50 ms"
+  ],
+  "recommended": 1,
+  "why": "The earlier budgets were milliseconds; 10 ms is below hearing for sustain.",
+  "source": "docs/perf budgets; Core MIDI ticks"
+ },
+ {
+  "id": "RL-0063",
+  "item": "Release 2.6.0",
+  "topic": "REL-05 Sound by measuring",
+  "kind": "what",
+  "question": "How is the tied-note fix (Randomize, Quantize) measured?",
+  "options": [
+   "Save MIDI of a half note tied to a whole note after the tool and read the length in ticks",
+   "Listen",
+   "Skip, tests cover it"
+  ],
+  "recommended": 0,
+  "why": "The finding states the exact repro.",
+  "source": "FINDINGS Randomize/Quantize tie; Core Editing/NoteLength.cs"
+ },
+ {
+  "id": "RL-0064",
+  "item": "Release 2.6.0",
+  "topic": "REL-05 Sound by measuring",
+  "kind": "what",
+  "question": "How is the bend range fix (QA-L10-005) measured?",
+  "options": [
+   "Check the dialog only",
+   "Listen",
+   "Send the bend through the MIDI output and read pitch bend values and the range message"
+  ],
+  "recommended": 2,
+  "why": "The finding says the setting changed nothing in the sound.",
+  "source": "SS-QA-FIX-L10-005"
+ },
+ {
+  "id": "RL-0065",
+  "item": "Release 2.6.0",
+  "topic": "REL-05 Sound by measuring",
+  "kind": "what",
+  "question": "How is the keyboard-piano chord fix (L12-004, L14-004) measured?",
+  "options": [
+   "Unit test only",
+   "Press two keys through UI Automation key events and read two overlapping note-ons",
+   "Listen"
+  ],
+  "recommended": 1,
+  "why": "The bug was a second key cutting the first.",
+  "source": "SS-QA-FIX-L12-004; L14-004"
+ },
+ {
+  "id": "RL-0066",
+  "item": "Release 2.6.0",
+  "topic": "REL-05 Sound by measuring",
+  "kind": "what",
+  "question": "How is Stop all sound measured?",
+  "options": [
+   "After a held note, trigger it and read an all-notes-off or note-off on every channel",
+   "Listen",
+   "No"
+  ],
+  "recommended": 0,
+  "why": "The fix is about messages.",
+  "source": "SS-QA-FIX-L14-006"
+ },
+ {
+  "id": "RL-0067",
+  "item": "Release 2.6.0",
+  "topic": "REL-05 Sound by measuring",
+  "kind": "what",
+  "question": "How is Loop drag (L03-006) measured?",
+  "options": [
+   "Listen",
+   "No",
+   "Count loop restarts in the playback event log while a mark is dragged"
+  ],
+  "recommended": 2,
+  "why": "The bug restarted sound per bar passed.",
+  "source": "SS-QA-FIX-L03-006"
+ },
+ {
+  "id": "RL-0068",
+  "item": "Release 2.6.0",
+  "topic": "REL-05 Sound by measuring",
+  "kind": "what",
+  "question": "Is the Windows GS Wavetable synth or a rendered soundfont used for the proof?",
+  "options": [
+   "Both",
+   "The app's MIDI events are the proof; a soundfont render is only for levels",
+   "Real synth"
+  ],
+  "recommended": 1,
+  "why": "The Windows synth can refuse to open.",
+  "source": "memory scoreshaper-state GS Wavetable"
+ },
+ {
+  "id": "RL-0069",
+  "item": "Release 2.6.0",
+  "topic": "REL-05 Sound by measuring",
+  "kind": "what",
+  "question": "Is a recorded take of a real keyboard needed?",
+  "options": [
+   "No, replay a MIDI file as fake input",
+   "Yes",
+   "Yes, once"
+  ],
+  "recommended": 0,
+  "why": "The owner does no hands-on steps.",
+  "source": "HANDOFF 2.5.0"
+ },
+ {
+  "id": "RL-0070",
+  "item": "Release 2.6.0",
+  "topic": "REL-05 Sound by measuring",
+  "kind": "what",
+  "question": "Are the numbers kept after the release?",
+  "options": [
+   "Not kept",
+   "In MAINTAINING.md",
+   "A table in HANDOFF.md State with the sound fix id and its measured value"
+  ],
+  "recommended": 2,
+  "why": "It helps the next audit.",
+  "source": "HANDOFF.md"
+ },
+ {
+  "id": "RL-0071",
+  "item": "Release 2.6.0",
+  "topic": "REL-05 Sound by measuring",
+  "kind": "what",
+  "question": "Is a sound fix that cannot be measured listed as untested in the changelog?",
+  "options": [
+   "Yes, in the devlog",
+   "No; it is fixed or reverted before release",
+   "Yes, as known"
+  ],
+  "recommended": 1,
+  "why": "Buyers get tested content only.",
+  "source": "global rules"
+ },
+ {
+  "id": "RL-0072",
+  "item": "Release 2.6.0",
+  "topic": "REL-05 Sound by measuring",
+  "kind": "what",
+  "question": "Does the audio-to-MIDI add-on accuracy score count as a sound check?",
+  "options": [
+   "Yes, the gate must not drop more than 2 points",
+   "No",
+   "Only if the add-on is rebuilt"
+  ],
+  "recommended": 0,
+  "why": "It is the sound input side and the gate exists.",
+  "source": "MAINTAINING.md step 4"
+ },
+ {
+  "id": "RL-0073",
+  "item": "Release 2.6.0",
+  "topic": "REL-06 Checks and process",
+  "kind": "what",
+  "question": "When does the full suite run for release 2.6.0?",
+  "options": [
+   "On every subtask",
+   "Never, scoped tests only",
+   "Once on the release commit through heavy.mjs --cache --gate"
+  ],
+  "recommended": 2,
+  "why": "Per the owner's rule, once at the end of a stage.",
+  "source": "global rules; owner rule"
+ },
+ {
+  "id": "RL-0074",
+  "item": "Release 2.6.0",
+  "topic": "REL-06 Checks and process",
+  "kind": "what",
+  "question": "Does make-release.ps1 run its tests, or -SkipTests since the full suite just passed?",
+  "options": [
+   "Skip and never rerun",
+   "-SkipTests after a pass on the same clean tree",
+   "Run them again"
+  ],
+  "recommended": 1,
+  "why": "The cache proves the same tree; a rerun wastes ten minutes.",
+  "source": "release/make-release.ps1 -SkipTests; global --cache"
+ },
+ {
+  "id": "RL-0075",
+  "item": "Release 2.6.0",
+  "topic": "REL-06 Checks and process",
+  "kind": "what",
+  "question": "Are the budget tests run for the release?",
+  "options": [
+   "Yes, once on a quiet PC",
+   "No",
+   "On the first build only"
+  ],
+  "recommended": 0,
+  "why": "Many fixes changed speed paths.",
+  "source": "MAINTAINING.md Budget tests"
+ },
+ {
+  "id": "RL-0076",
+  "item": "Release 2.6.0",
+  "topic": "REL-06 Checks and process",
+  "kind": "what",
+  "question": "Is the library check run for 2.6.0?",
+  "options": [
+   "No",
+   "Only on 100 songs",
+   "Yes, six presets over the input songs, against a new 2.6.0 baseline"
+  ],
+  "recommended": 2,
+  "why": "Readers and writers changed in the audit.",
+  "source": "MAINTAINING.md \"Make a release\"; MAINTAINING.md Library check"
+ },
+ {
+  "id": "RL-0077",
+  "item": "Release 2.6.0",
+  "topic": "REL-06 Checks and process",
+  "kind": "what",
+  "question": "Is the library baseline compared to a run of the 2.5.0 build too?",
+  "options": [
+   "No",
+   "Yes, same songs, same presets, so a diff is real",
+   "No, to the 1.2.0 numbers"
+  ],
+  "recommended": 1,
+  "why": "Changes since 1.2.0 are many.",
+  "source": "MAINTAINING.md baseline 1.2.0"
+ },
+ {
+  "id": "RL-0078",
+  "item": "Release 2.6.0",
+  "topic": "REL-06 Checks and process",
+  "kind": "what",
+  "question": "Is a review of the whole release diff done by the reviewer agent?",
+  "options": [
+   "One Opus review of the whole diff against 2.5.0, focused on files of the release scripts and settings",
+   "No, per-task reviews were enough",
+   "A review only of App code"
+  ],
+  "recommended": 0,
+  "why": "Review before a push is never below the reviewer.",
+  "source": "global rules Agents"
+ },
+ {
+  "id": "RL-0079",
+  "item": "Release 2.6.0",
+  "topic": "REL-06 Checks and process",
+  "kind": "what",
+  "question": "What does the review not cover?",
+  "options": [
+   "Nothing is excluded",
+   "The tests",
+   "Pictures, store text wording (owner's taste)"
+  ],
+  "recommended": 2,
+  "why": "Taste decisions are the owner's.",
+  "source": "global rules"
+ },
+ {
+  "id": "RL-0080",
+  "item": "Release 2.6.0",
+  "topic": "REL-06 Checks and process",
+  "kind": "what",
+  "question": "Is a git tag 2.6.0 made?",
+  "options": [
+   "A tag after the upload",
+   "Yes, v2.6.0 on the release commit",
+   "No tags are used"
+  ],
+  "recommended": 1,
+  "why": "It gives the rollback point; no tags exist today.",
+  "source": "git tag shows none"
+ },
+ {
+  "id": "RL-0081",
+  "item": "Release 2.6.0",
+  "topic": "REL-06 Checks and process",
+  "kind": "when",
+  "question": "Which comes first: the app push to GitHub or the butler upload?",
+  "options": [
+   "Push the app commit, then upload",
+   "Upload, then push",
+   "Both together"
+  ],
+  "recommended": 0,
+  "why": "The pushed commit is the proof for what was uploaded.",
+  "source": "HANDOFF 2.5.0 repo pushed and butler"
+ },
+ {
+  "id": "RL-0082",
+  "item": "Release 2.6.0",
+  "topic": "REL-06 Checks and process",
+  "kind": "what",
+  "question": "Is the app pushed to the private repo as s070s?",
+  "options": [
+   "Only the tag",
+   "Not pushed",
+   "Yes, main and the tag"
+  ],
+  "recommended": 2,
+  "why": "The owner allowed pushes in the last run.",
+  "source": "memory cyberjank/feedback; HANDOFF pushed"
+ },
+ {
+  "id": "RL-0083",
+  "item": "Release 2.6.0",
+  "topic": "REL-06 Checks and process",
+  "kind": "what",
+  "question": "Is the .claude/project folder committed after the release as s070s?",
+  "options": [
+   "Never",
+   "Yes, once at the end",
+   "Before"
+  ],
+  "recommended": 1,
+  "why": "Owner rule: handoffs commits last.",
+  "source": "memory feedback-handoffs-commit-last"
+ },
+ {
+  "id": "RL-0084",
+  "item": "Release 2.6.0",
+  "topic": "REL-06 Checks and process",
+  "kind": "what",
+  "question": "Does the \"second PC\" zip test in the release checklist still apply?",
+  "options": [
+   "No, replaced by the hidden-desktop smoke on the built zip",
+   "Yes, at a friend's PC",
+   "Yes, a second user account"
+  ],
+  "recommended": 0,
+  "why": "The owner does no hands-on steps.",
+  "source": "STORE-LISTING.md section 8; memory scoreshaper-media-pipeline"
+ },
+ {
+  "id": "RL-0085",
+  "item": "Release 2.6.0",
+  "topic": "REL-06 Checks and process",
+  "kind": "what",
+  "question": "Does the release script run while another session builds?",
+  "options": [
+   "Yes",
+   "Only with -SkipTests",
+   "No: wait for a quiet PC; heavy.mjs gates it"
+  ],
+  "recommended": 2,
+  "why": "A Release build fails when bin/Release is in use.",
+  "source": "HANDOFF Release build fails while a CLI run uses bin/Release"
+ },
+ {
+  "id": "RL-0086",
+  "item": "Release 2.6.0",
+  "topic": "REL-07 Changelog",
+  "kind": "what",
+  "question": "How is the 2.6.0 entry headed?",
+  "options": [
+   "2.6.0 (unreleased)",
+   "2.6.0 (2026-12) and one line saying what the release is, like the earlier ones",
+   "2.6.0 with a list only"
+  ],
+  "recommended": 1,
+  "why": "Matches 2.5.0 format and the script refuses \"(unreleased)\".",
+  "source": "release/CHANGELOG.txt; release/make-release.ps1 line 18"
+ },
+ {
+  "id": "RL-0087",
+  "item": "Release 2.6.0",
+  "topic": "REL-07 Changelog",
+  "kind": "what",
+  "question": "What is the one-line headline?",
+  "options": [
+   "\"Tidier menus, fewer rough edges and a faster start.\"",
+   "\"The audit release.\"",
+   "\"A fix release.\""
+  ],
+  "recommended": 0,
+  "why": "Plain words for buyers.",
+  "source": "CHANGELOG.txt 2.5.0 \"A MIDI keyboard in the piano roll.\""
+ },
+ {
+  "id": "RL-0088",
+  "item": "Release 2.6.0",
+  "topic": "REL-07 Changelog",
+  "kind": "what",
+  "question": "How are the entries grouped?",
+  "options": [
+   "By audit lane L01-L15",
+   "By severity",
+   "By area: Start, Editor, Piano roll, Audio, Menus and keys, Speed"
+  ],
+  "recommended": 2,
+  "why": "Buyers know the areas, not the lanes.",
+  "source": "CHANGELOG.txt sections"
+ },
+ {
+  "id": "RL-0089",
+  "item": "Release 2.6.0",
+  "topic": "REL-07 Changelog",
+  "kind": "what",
+  "question": "How many lines at most?",
+  "options": [
+   "No limit, all 282",
+   "About 30",
+   "About 10"
+  ],
+  "recommended": 1,
+  "why": "2.4.0 has about 25; people read the top.",
+  "source": "CHANGELOG.txt 2.4.0"
+ },
+ {
+  "id": "RL-0090",
+  "item": "Release 2.6.0",
+  "topic": "REL-07 Changelog",
+  "kind": "what",
+  "question": "Which fixes get their own line?",
+  "options": [
+   "Visible behaviour changes and anything that changed a song's notes or sound",
+   "Everything",
+   "Only the Critical and High"
+  ],
+  "recommended": 0,
+  "why": "The rest is noise.",
+  "source": "HANDOFF.md State 2026-12-14"
+ },
+ {
+  "id": "RL-0091",
+  "item": "Release 2.6.0",
+  "topic": "REL-07 Changelog",
+  "kind": "what",
+  "question": "Is the Critical (Tie to next with several notes rewrote other notes' pitch) named?",
+  "options": [
+   "No",
+   "Only in the devlog",
+   "Yes, plainly, since it altered notes"
+  ],
+  "recommended": 2,
+  "why": "Honest marketing; buyers who used it should know.",
+  "source": "SS-QA-FIX-L13-001"
+ },
+ {
+  "id": "RL-0092",
+  "item": "Release 2.6.0",
+  "topic": "REL-07 Changelog",
+  "kind": "what",
+  "question": "Are known limits (big-song open 1.34 s with short freezes, library run about 2 GB) in the changelog?",
+  "options": [
+   "Only in the devlog",
+   "No, they are in the guide's Performance notes if at all",
+   "Yes"
+  ],
+  "recommended": 1,
+  "why": "The changelog lists changes, not known limits.",
+  "source": "docs/perf/RESULT-SS-PERF.md"
+ },
+ {
+  "id": "RL-0093",
+  "item": "Release 2.6.0",
+  "topic": "REL-07 Changelog",
+  "kind": "what",
+  "question": "Is the one … sign and fraction style (1/8) used in the changelog?",
+  "options": [
+   "Yes, the same style rules as the app",
+   "Plain",
+   "Only in the headline"
+  ],
+  "recommended": 0,
+  "why": "Owner style rules.",
+  "source": "BRIEF owner rules"
+ },
+ {
+  "id": "RL-0094",
+  "item": "Release 2.6.0",
+  "topic": "REL-07 Changelog",
+  "kind": "what",
+  "question": "Is the changelog copied into the store text and the guide?",
+  "options": [
+   "Whole changelog",
+   "None",
+   "Store text gets a \"New in 2.6\" short list of 6 lines; the guide stays as is"
+  ],
+  "recommended": 2,
+  "why": "2.5 did \"New in 2.5\".",
+  "source": "release/itch-description.html"
+ },
+ {
+  "id": "RL-0095",
+  "item": "Release 2.6.0",
+  "topic": "REL-07 Changelog",
+  "kind": "what",
+  "question": "Where is the changelog shown to buyers?",
+  "options": [
+   "Only in the zip",
+   "In the zip as CHANGELOG.txt and in the store description",
+   "Only on the store page"
+  ],
+  "recommended": 1,
+  "why": "The file is already in the zip.",
+  "source": "release/make-release.ps1 files"
+ },
+ {
+  "id": "RL-0096",
+  "item": "Release 2.6.0",
+  "topic": "REL-07 Changelog",
+  "kind": "what",
+  "question": "Is a price or discount mentioned?",
+  "options": [
+   "No price anywhere",
+   "Yes in the devlog",
+   "Yes"
+  ],
+  "recommended": 0,
+  "why": "No price lines in store texts.",
+  "source": "memory scoreshaper-butler-push"
+ },
+ {
+  "id": "RL-0097",
+  "item": "Release 2.6.0",
+  "topic": "REL-07 Changelog",
+  "kind": "what",
+  "question": "Is the change in the key layout also noted in the guide's Shortcuts page?",
+  "options": [
+   "By hand",
+   "No",
+   "Yes, regenerated from the key table"
+  ],
+  "recommended": 2,
+  "why": "Generated blocks are never edited.",
+  "source": "docs/manual/guide.md generated key block"
+ },
+ {
+  "id": "RL-0098",
+  "item": "Release 2.6.0",
+  "topic": "REL-08 Store texts",
+  "kind": "what",
+  "question": "Which store texts change for 2.6.0?",
+  "options": [
+   "Everything",
+   "itch-description.html \"New in 2.6\", itch-install.txt checksums, STORE-LISTING 9a",
+   "Only the checksums"
+  ],
+  "recommended": 1,
+  "why": "Same files as 2.5.0.",
+  "source": "release/itch-description.html; itch-install.txt; STORE-LISTING.md 9a"
+ },
+ {
+  "id": "RL-0099",
+  "item": "Release 2.6.0",
+  "topic": "REL-08 Store texts",
+  "kind": "what",
+  "question": "Does the itch page description repeat the full changelog?",
+  "options": [
+   "No, a short \"New in 2.6\" of about 6 lines",
+   "Yes",
+   "No change"
+  ],
+  "recommended": 0,
+  "why": "The description is a sales page.",
+  "source": "itch-description.html \"New in 2.5\""
+ },
+ {
+  "id": "RL-0100",
+  "item": "Release 2.6.0",
+  "topic": "REL-08 Store texts",
+  "kind": "how",
+  "question": "Who pastes the new description into the itch.io page, given the owner does no hands-on steps?",
+  "options": [
+   "The owner pastes it",
+   "Leave the page text as it is",
+   "The agent, through the Browser pane signed in as s070s; if not signed in, report it as the one step only the owner can do"
+  ],
+  "recommended": 2,
+  "why": "butler uploads files only; the page text has no API. The Browser pane keeps sign-ins.",
+  "source": "memory scoreshaper-butler-push; owner rule no hands-on steps"
+ },
+ {
+  "id": "RL-0101",
+  "item": "Release 2.6.0",
+  "topic": "REL-08 Store texts",
+  "kind": "what",
+  "question": "Is the SHA-256 of Full, Demo and Audio Add-on updated in itch-install.txt and STORE-LISTING 9a?",
+  "options": [
+   "Not needed",
+   "Yes, after the butler push, from the .sha256.txt files",
+   "Before the push"
+  ],
+  "recommended": 1,
+  "why": "The recipe says so.",
+  "source": "memory scoreshaper-butler-push \"update the SHA-256\""
+ },
+ {
+  "id": "RL-0102",
+  "item": "Release 2.6.0",
+  "topic": "REL-08 Store texts",
+  "kind": "what",
+  "question": "Does itch-install.txt keep the Smart App Control and \"More info\" steps unchanged?",
+  "options": [
+   "Yes",
+   "Update them",
+   "Remove"
+  ],
+  "recommended": 0,
+  "why": "No signing was added.",
+  "source": "release/itch-install.txt"
+ },
+ {
+  "id": "RL-0103",
+  "item": "Release 2.6.0",
+  "topic": "REL-08 Store texts",
+  "kind": "what",
+  "question": "Is a devlog posted for 2.6.0?",
+  "options": [
+   "No",
+   "Only for big versions",
+   "Yes, a short one from STORE-LISTING 9b, type Release"
+  ],
+  "recommended": 2,
+  "why": "The listing says to post a devlog on each update.",
+  "source": "STORE-LISTING.md section 6 step 2"
+ },
+ {
+  "id": "RL-0104",
+  "item": "Release 2.6.0",
+  "topic": "REL-08 Store texts",
+  "kind": "what",
+  "question": "Who posts the devlog?",
+  "options": [
+   "Nobody",
+   "The agent, through the signed-in Browser pane, or reported as the owner's step",
+   "The owner"
+  ],
+  "recommended": 1,
+  "why": "Same as the description.",
+  "source": "STORE-LISTING.md 9b"
+ },
+ {
+  "id": "RL-0105",
+  "item": "Release 2.6.0",
+  "topic": "REL-08 Store texts",
+  "kind": "what",
+  "question": "Do YouTube, TikTok, Instagram posts happen for 2.6.0?",
+  "options": [
+   "No, outside this release",
+   "Yes, one short video",
+   "Yes, all channels"
+  ],
+  "recommended": 0,
+  "why": "The owner dropped launch and sales work.",
+  "source": "memory scoreshaper-state Task list 2026-12-11"
+ },
+ {
+  "id": "RL-0106",
+  "item": "Release 2.6.0",
+  "topic": "REL-08 Store texts",
+  "kind": "what",
+  "question": "Does STORE-GUIDE-2.6.0.md for the owner get written?",
+  "options": [
+   "Yes, step by step",
+   "Only the devlog",
+   "No, the agent does the store steps"
+  ],
+  "recommended": 2,
+  "why": "The owner does no hands-on steps.",
+  "source": "memory scoreshaper-butler-push (older practice replaced)"
+ },
+ {
+  "id": "RL-0107",
+  "item": "Release 2.6.0",
+  "topic": "REL-09 Pictures and videos",
+  "kind": "what",
+  "question": "Which pictures must be retaken for 2.6.0?",
+  "options": [
+   "Only the guide ones",
+   "The eight guide pictures guide-2.5.0-*.png (the guide build refuses old names) and the store screenshots that show changed menus",
+   "Every picture"
+  ],
+  "recommended": 1,
+  "why": "make-manual.ps1 refuses pictures without the version in the file name, and the menu style changed on screen.",
+  "source": "release/make-manual.ps1 line 18; release/images"
+ },
+ {
+  "id": "RL-0108",
+  "item": "Release 2.6.0",
+  "topic": "REL-09 Pictures and videos",
+  "kind": "what",
+  "question": "Which store screenshots show changed menus?",
+  "options": [
+   "screenshot-8-editor-menu-bar, -9 right-click, -10 tools menu, -11 fretboard",
+   "All eleven",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "Those show the icon menu style and sentence case names.",
+  "source": "release/images listing"
+ },
+ {
+  "id": "RL-0109",
+  "item": "Release 2.6.0",
+  "topic": "REL-09 Pictures and videos",
+  "kind": "what",
+  "question": "Are the Start page screenshots 1-6 and the sheet 7 retaken?",
+  "options": [
+   "No",
+   "Only 1",
+   "Yes, the transport and Start changed; script capture-shots.ps1 does it"
+  ],
+  "recommended": 2,
+  "why": "Start shares a transport with the Editor.",
+  "source": "HANDOFF.md State 2026-12-14; capture-shots.ps1"
+ },
+ {
+  "id": "RL-0110",
+  "item": "Release 2.6.0",
+  "topic": "REL-09 Pictures and videos",
+  "kind": "what",
+  "question": "Are the covers, banner, thumbnail, avatar rebuilt?",
+  "options": [
+   "Only the cover",
+   "Yes, with make-images.ps1 after new screenshots",
+   "No"
+  ],
+  "recommended": 1,
+  "why": "They are built from the sheet picture.",
+  "source": "release/make-images.ps1"
+ },
+ {
+  "id": "RL-0111",
+  "item": "Release 2.6.0",
+  "topic": "REL-09 Pictures and videos",
+  "kind": "how",
+  "question": "Which scripts retake the guide pictures?",
+  "options": [
+   "capture-release-tools, capture-release-audio, capture-roll and capture-editor",
+   "All capture scripts",
+   "By hand"
+  ],
+  "recommended": 0,
+  "why": "The previous releases did this.",
+  "source": "memory scoreshaper-media-pipeline; HANDOFF 2.3.0"
+ },
+ {
+  "id": "RL-0112",
+  "item": "Release 2.6.0",
+  "topic": "REL-09 Pictures and videos",
+  "kind": "what",
+  "question": "Does the audio guide need the generated plucked melody as mix.wav?",
+  "options": [
+   "Download FluidSynth again",
+   "Skip the audio pictures",
+   "Yes, regenerate it if the temp copy is gone"
+  ],
+  "recommended": 2,
+  "why": "Known workaround.",
+  "source": "memory scoreshaper-state piano-roll stage lessons"
+ },
+ {
+  "id": "RL-0113",
+  "item": "Release 2.6.0",
+  "topic": "REL-09 Pictures and videos",
+  "kind": "what",
+  "question": "Is the 60-second demo video redone?",
+  "options": [
+   "Yes, a new 2.6 video",
+   "No, the video of 2.2.0 stays; no new video for 2.6.0",
+   "Yes, a new demo"
+  ],
+  "recommended": 1,
+  "why": "No new feature to show; the real run took 10 minutes and needs a quiet PC.",
+  "source": "memory scoreshaper-media-pipeline 60 s demo; release/video 2.2.0"
+ },
+ {
+  "id": "RL-0114",
+  "item": "Release 2.6.0",
+  "topic": "REL-09 Pictures and videos",
+  "kind": "what",
+  "question": "Is the demo GIF redone?",
+  "options": [
+   "No",
+   "Yes",
+   "Only if the Start page changed"
+  ],
+  "recommended": 2,
+  "why": "The Start page changed with the transport.",
+  "source": "release/images/demo-loop.gif"
+ },
+ {
+  "id": "RL-0115",
+  "item": "Release 2.6.0",
+  "topic": "REL-09 Pictures and videos",
+  "kind": "what",
+  "question": "Are the how-to videos remade?",
+  "options": [
+   "Yes, the ten TikTok clips",
+   "Yes, three",
+   "No"
+  ],
+  "recommended": 2,
+  "why": "Owner dropped launch work.",
+  "source": "memory scoreshaper-state"
+ },
+ {
+  "id": "RL-0116",
+  "item": "Release 2.6.0",
+  "topic": "REL-09 Pictures and videos",
+  "kind": "what",
+  "question": "Is the website media (site/media) updated?",
+  "options": [
+   "Everything",
+   "Yes, the pictures that changed, sizes updated in SITE-MEDIA.md",
+   "No"
+  ],
+  "recommended": 1,
+  "why": "The site shows the app; stale menus look wrong.",
+  "source": "release/SITE-MEDIA.md"
+ },
+ {
+  "id": "RL-0117",
+  "item": "Release 2.6.0",
+  "topic": "REL-09 Pictures and videos",
+  "kind": "what",
+  "question": "Are old versioned pictures removed?",
+  "options": [
+   "Yes, the 2.5.0 guide pictures go to the Recycle Bin after the build passes",
+   "Kept",
+   "Deleted"
+  ],
+  "recommended": 0,
+  "why": "The recycle practice is named; the Bin allows an undo.",
+  "source": "memory scoreshaper-state recycle previous zips"
+ },
+ {
+  "id": "RL-0118",
+  "item": "Release 2.6.0",
+  "topic": "REL-09 Pictures and videos",
+  "kind": "when",
+  "question": "When are pictures retaken relative to the live walk?",
+  "options": [
+   "Before",
+   "Never",
+   "After the walk passes, on the same built zip"
+  ],
+  "recommended": 2,
+  "why": "A picture of a broken window is useless.",
+  "source": "memory scoreshaper-state retake first"
+ },
+ {
+  "id": "RL-0119",
+  "item": "Release 2.6.0",
+  "topic": "REL-09 Pictures and videos",
+  "kind": "what",
+  "question": "Is the 2.2.0 video folder kept in release/video?",
+  "options": [
+   "Replace",
+   "Yes, it is not in git and still shows the product",
+   "Delete"
+  ],
+  "recommended": 1,
+  "why": "No video remake.",
+  "source": "release/video"
+ },
+ {
+  "id": "RL-0120",
+  "item": "Release 2.6.0",
+  "topic": "REL-10 Full and Demo",
+  "kind": "what",
+  "question": "Are both Full and Demo built by one make-release.ps1 run?",
+  "options": [
+   "Yes, Edition Both",
+   "Two runs",
+   "Demo only"
+  ],
+  "recommended": 0,
+  "why": "The script does it.",
+  "source": "release/make-release.ps1 Edition"
+ },
+ {
+  "id": "RL-0121",
+  "item": "Release 2.6.0",
+  "topic": "REL-10 Full and Demo",
+  "kind": "what",
+  "question": "Is the Demo edition smoke-tested on its zip?",
+  "options": [
+   "Only Full",
+   "No",
+   "Yes, capture-release-smoke.ps1 on both zips"
+  ],
+  "recommended": 2,
+  "why": "2.2.0 did both.",
+  "source": "HANDOFF 2.2.0"
+ },
+ {
+  "id": "RL-0122",
+  "item": "Release 2.6.0",
+  "topic": "REL-10 Full and Demo",
+  "kind": "what",
+  "question": "Does the Demo QUICK-START need changes?",
+  "options": [
+   "Remove",
+   "No, unless the Start or transport text changed",
+   "Yes"
+  ],
+  "recommended": 1,
+  "why": "Verify by reading it.",
+  "source": "release/QUICK-START-Demo.txt (not checked in the app or code; confirm when building)"
+ },
+ {
+  "id": "RL-0123",
+  "item": "Release 2.6.0",
+  "topic": "REL-10 Full and Demo",
+  "kind": "what",
+  "question": "In which order are the channels pushed?",
+  "options": [
+   "windows, windows-demo, then windows-audio-addon",
+   "Demo first",
+   "Add-on first"
+  ],
+  "recommended": 0,
+  "why": "Matches the recipe.",
+  "source": "memory scoreshaper-butler-push"
+ },
+ {
+  "id": "RL-0124",
+  "item": "Release 2.6.0",
+  "topic": "REL-10 Full and Demo",
+  "kind": "what",
+  "question": "What proves the pushes worked?",
+  "options": [
+   "The page loads",
+   "The log",
+   "butler status shows each channel at 2.6.0"
+  ],
+  "recommended": 2,
+  "why": "Named in the recipe.",
+  "source": "memory scoreshaper-butler-push"
+ },
+ {
+  "id": "RL-0125",
+  "item": "Release 2.6.0",
+  "topic": "REL-10 Full and Demo",
+  "kind": "what",
+  "question": "Is the download counter kept?",
+  "options": [
+   "Manual",
+   "Yes, push to the same upload with butler",
+   "New upload"
+  ],
+  "recommended": 1,
+  "why": "Rule of section 6.",
+  "source": "STORE-LISTING.md section 6"
+ },
+ {
+  "id": "RL-0126",
+  "item": "Release 2.6.0",
+  "topic": "REL-10 Full and Demo",
+  "kind": "what",
+  "question": "Does the zip contain the guide HTML and its version?",
+  "options": [
+   "Yes, ScoreShaper-Guide.html built for 2.6.0",
+   "Old guide",
+   "No guide"
+  ],
+  "recommended": 0,
+  "why": "The release script builds it.",
+  "source": "release/make-release.ps1 line 40"
+ },
+ {
+  "id": "RL-0127",
+  "item": "Release 2.6.0",
+  "topic": "REL-10 Full and Demo",
+  "kind": "what",
+  "question": "Is the Windows \"protected your PC\" count considered?",
+  "options": [
+   "No",
+   "Ignore",
+   "Yes, it is the reason for bundling fixes into one release"
+  ],
+  "recommended": 2,
+  "why": "A new exe resets the count.",
+  "source": "MAINTAINING.md \"One rule\""
+ },
+ {
+  "id": "RL-0128",
+  "item": "Release 2.6.0",
+  "topic": "REL-11 Audio Add-on",
+  "kind": "what",
+  "question": "Which version does the Audio Add-on get?",
+  "options": [
+   "2.1.0 (its own number)",
+   "2.6.0, rebuilt, because AudioAddonJob.cs changed since 2.5.0",
+   "Stays 2.0.0"
+  ],
+  "recommended": 1,
+  "why": "The add-on version equals the app version in the build, and its file list changed.",
+  "source": "git diff 0e18af48..HEAD AudioAddonJob.cs; MAINTAINING.md step 4"
+ },
+ {
+  "id": "RL-0129",
+  "item": "Release 2.6.0",
+  "topic": "REL-11 Audio Add-on",
+  "kind": "what",
+  "question": "Is the add-on pushed to windows-audio-addon at 2.6.0?",
+  "options": [
+   "Yes",
+   "No, only on a bigger change",
+   "Only if the gate result changes"
+  ],
+  "recommended": 0,
+  "why": "A changed file means buyers need the new files for the app's integrity check.",
+  "source": "AddonLocator files.sha256"
+ },
+ {
+  "id": "RL-0130",
+  "item": "Release 2.6.0",
+  "topic": "REL-11 Audio Add-on",
+  "kind": "what",
+  "question": "Does the add-on work with the 2.5.0 app and older?",
+  "options": [
+   "Only with 2.6.0",
+   "Unknown",
+   "Yes, the contract version stays 1 and is checked"
+  ],
+  "recommended": 2,
+  "why": "AudioContract.Version is 1 and the install text says \"and later\".",
+  "source": "Core/Audio/AudioContract.cs:67 (not checked in the app or code; confirm when building)"
+ },
+ {
+  "id": "RL-0131",
+  "item": "Release 2.6.0",
+  "topic": "REL-11 Audio Add-on",
+  "kind": "what",
+  "question": "Does the 2.6.0 app accept the 2.0.0 add-on a buyer already has?",
+  "options": [
+   "Only with a warning",
+   "Yes, verified by the walk with the 2.0.0 zip",
+   "No, a new add-on is required"
+  ],
+  "recommended": 1,
+  "why": "Buyers must not need a new download after an app update.",
+  "source": "AddonLocator.cs; QA-L15-010 (not checked in the app or code; confirm when building)"
+ },
+ {
+  "id": "RL-0132",
+  "item": "Release 2.6.0",
+  "topic": "REL-11 Audio Add-on",
+  "kind": "what",
+  "question": "Is the accuracy gate run for the release?",
+  "options": [
+   "Yes, make-addon.ps1 runs it, must not drop more than 2 points",
+   "No",
+   "Skip the download"
+  ],
+  "recommended": 0,
+  "why": "It is part of the script.",
+  "source": "MAINTAINING.md step 4"
+ },
+ {
+  "id": "RL-0133",
+  "item": "Release 2.6.0",
+  "topic": "REL-11 Audio Add-on",
+  "kind": "what",
+  "question": "Is the \"same add-on works with ScoreShaper 2.0.0 and later\" line updated?",
+  "options": [
+   "No",
+   "Remove",
+   "Yes, the new add-on works with 2.0.0 and later"
+  ],
+  "recommended": 2,
+  "why": "The text names the add-on file and a version.",
+  "source": "release/itch-install.txt Audio Add-on part"
+ },
+ {
+  "id": "RL-0134",
+  "item": "Release 2.6.0",
+  "topic": "REL-11 Audio Add-on",
+  "kind": "what",
+  "question": "Does the old 2.0.0 add-on stay on itch?",
+  "options": [
+   "Yes archived",
+   "No, the channel holds the newest only",
+   "Yes both"
+  ],
+  "recommended": 1,
+  "why": "Channels have one latest build.",
+  "source": "memory scoreshaper-butler-push"
+ },
+ {
+  "id": "RL-0135",
+  "item": "Release 2.6.0",
+  "topic": "REL-11 Audio Add-on",
+  "kind": "what",
+  "question": "Does Audio stage 2 change the add-on version rule?",
+  "options": [
+   "No, the add-on keeps following the app version",
+   "Own version number",
+   "Skipped"
+  ],
+  "recommended": 0,
+  "why": "MAINTAINING.md says so.",
+  "source": "MAINTAINING.md step 4"
+ },
+ {
+  "id": "RL-0136",
+  "item": "Release 2.6.0",
+  "topic": "REL-12 Guide rebuild",
+  "kind": "what",
+  "question": "How is the guide HTML rebuilt?",
+  "options": [
+   "By hand",
+   "From the site",
+   "By make-release.ps1 (make-manual.ps1) from docs/manual/guide.md"
+  ],
+  "recommended": 2,
+  "why": "The build step exists.",
+  "source": "release/make-release.ps1 line 40"
+ },
+ {
+  "id": "RL-0137",
+  "item": "Release 2.6.0",
+  "topic": "REL-12 Guide rebuild",
+  "kind": "what",
+  "question": "Does the guide change for the audit changes?",
+  "options": [
+   "Only keys",
+   "Yes: transport, Shortcuts, key moves, renamed tools, error sentences",
+   "No"
+  ],
+  "recommended": 1,
+  "why": "Docs follow changes.",
+  "source": "HANDOFF.md State 2026-12-14"
+ },
+ {
+  "id": "RL-0138",
+  "item": "Release 2.6.0",
+  "topic": "REL-12 Guide rebuild",
+  "kind": "what",
+  "question": "Is the generated key block regenerated and not hand-edited?",
+  "options": [
+   "Yes",
+   "By hand",
+   "Skipped"
+  ],
+  "recommended": 0,
+  "why": "Generated.",
+  "source": "ST gotchas EditorKeys"
+ },
+ {
+  "id": "RL-0139",
+  "item": "Release 2.6.0",
+  "topic": "REL-12 Guide rebuild",
+  "kind": "what",
+  "question": "Is the Help > guide (F1) opened on the walk to check it loads and shows 2.6.0?",
+  "options": [
+   "No",
+   "Only in smoke",
+   "Yes"
+  ],
+  "recommended": 2,
+  "why": "The guide is embedded.",
+  "source": "capture-release-smoke.ps1"
+ },
+ {
+  "id": "RL-0140",
+  "item": "Release 2.6.0",
+  "topic": "REL-12 Guide rebuild",
+  "kind": "what",
+  "question": "Are the old picture names removed from guide.md?",
+  "options": [
+   "Both",
+   "Yes, all -2.5.0 names replaced by -2.6.0",
+   "No"
+  ],
+  "recommended": 1,
+  "why": "Build refuses old names.",
+  "source": "make-manual.ps1"
+ },
+ {
+  "id": "RL-0141",
+  "item": "Release 2.6.0",
+  "topic": "REL-13 Rollback",
+  "kind": "what",
+  "question": "What counts as a reason to roll back 2.6.0?",
+  "options": [
+   "A crash on start, a song written with changed notes, or a failed save and reopen reported after the push",
+   "A visual defect",
+   "A bad review"
+  ],
+  "recommended": 0,
+  "why": "The first three harm songs; a look defect can be fixed forward.",
+  "source": "memory scoreshaper-state; HANDOFF 2.0.1 menu crash"
+ },
+ {
+  "id": "RL-0142",
+  "item": "Release 2.6.0",
+  "topic": "REL-13 Rollback",
+  "kind": "how",
+  "question": "How is the rollback done on itch.io?",
+  "options": [
+   "Delete the 2.6.0 build",
+   "Ask itch support",
+   "Push the saved 2.5.0 zips again to the same channels with --userversion 2.5.0"
+  ],
+  "recommended": 2,
+  "why": "butler keeps one latest build per channel; pushing the old zip makes it latest.",
+  "source": "memory scoreshaper-butler-push"
+ },
+ {
+  "id": "RL-0143",
+  "item": "Release 2.6.0",
+  "topic": "REL-13 Rollback",
+  "kind": "what",
+  "question": "How long are the 2.5.0 zips and checksums kept?",
+  "options": [
+   "Kept forever",
+   "In release/out until 2.6.0 has run one week without a report",
+   "Recycled at the build"
+  ],
+  "recommended": 1,
+  "why": "The recycle habit ends only after proof.",
+  "source": "memory scoreshaper-state recycle previous version zips"
+ },
+ {
+  "id": "RL-0144",
+  "item": "Release 2.6.0",
+  "topic": "REL-13 Rollback",
+  "kind": "what",
+  "question": "What does the git rollback look like?",
+  "options": [
+   "A revert commit of the release commit, no history rewrite",
+   "Reset to the 2.5.0 tag",
+   "Force push"
+  ],
+  "recommended": 0,
+  "why": "No history rewrite on pushed commits.",
+  "source": "global rules Git"
+ },
+ {
+  "id": "RL-0145",
+  "item": "Release 2.6.0",
+  "topic": "REL-13 Rollback",
+  "kind": "what",
+  "question": "Does the tag v2.5.0 exist for the old state?",
+  "options": [
+   "The log is enough",
+   "No",
+   "Create v2.5.0 on 0e18af48 now"
+  ],
+  "recommended": 2,
+  "why": "No tags exist; the rollback needs a named point.",
+  "source": "git log 0e18af48"
+ },
+ {
+  "id": "RL-0146",
+  "item": "Release 2.6.0",
+  "topic": "REL-13 Rollback",
+  "kind": "what",
+  "question": "Do 2.6.0 settings files open in 2.5.0?",
+  "options": [
+   "Documented as not supported",
+   "Checked in the walk: a 2.6.0 settings.json loads in the 2.5.0 build",
+   "Not checked"
+  ],
+  "recommended": 1,
+  "why": "A rollback must not strand buyers' settings.",
+  "source": "WizardSettings.cs sections (not checked in the app or code; confirm when building)"
+ },
+ {
+  "id": "RL-0147",
+  "item": "Release 2.6.0",
+  "topic": "REL-13 Rollback",
+  "kind": "what",
+  "question": "Is a devlog posted when a rollback happens?",
+  "options": [
+   "Yes, plain and short",
+   "No",
+   "Only a page note"
+  ],
+  "recommended": 0,
+  "why": "Buyers should be told.",
+  "source": "STORE-LISTING.md"
+ },
+ {
+  "id": "RL-0148",
+  "item": "Release 2.6.0",
+  "topic": "REL-13 Rollback",
+  "kind": "what",
+  "question": "How long is the release watched?",
+  "options": [
+   "One day",
+   "No watch",
+   "Seven days for buyer reports on the page and the problem logs they send"
+  ],
+  "recommended": 2,
+  "why": "Few buyers; a week is enough.",
+  "source": "HANDOFF 0 sales"
+ },
+ {
+  "id": "RL-0149",
+  "item": "Release 2.6.0",
+  "topic": "REL-13 Rollback",
+  "kind": "what",
+  "question": "Who decides a rollback?",
+  "options": [
+   "Never",
+   "The agent, when one of the three reasons is true, reported to the owner after",
+   "The owner"
+  ],
+  "recommended": 1,
+  "why": "The owner does no hands-on steps.",
+  "source": "global rules Reports"
+ },
+ {
+  "id": "RL-0150",
+  "item": "Release 2.6.0",
+  "topic": "REL-13 Rollback",
+  "kind": "what",
+  "question": "Is the audio add-on rolled back with the app?",
+  "options": [
+   "Only if its own file caused the fault",
+   "Always",
+   "Never"
+  ],
+  "recommended": 0,
+  "why": "Independent channel.",
+  "source": "memory scoreshaper-butler-push"
+ },
+ {
+  "id": "RL-0151",
+  "item": "Release 2.6.0",
+  "topic": "REL-13 Rollback",
+  "kind": "what",
+  "question": "Is a hotfix 2.6.1 prepared the same way?",
+  "options": [
+   "Skip checks",
+   "Just butler push",
+   "Yes, same recipe, with the changed files only"
+  ],
+  "recommended": 2,
+  "why": "Same process.",
+  "source": "HANDOFF 2.0.1 → 2.0.2"
+ }
+]

@@ -1,0 +1,69 @@
+{
+  "id": "U05",
+  "round": "r13",
+  "checked": [
+    "Walk of the drummer with the songs at places 753 (Necrophagist, Epitaph, .gp4), 1044 (System of a Down, Toxicity, .gp4), 173 (Avenged Sevenfold, I Won't See You Tonight Part 1, .gp5) and 464 (Galneryus, The Promised Flag, .gpx, no drum track); bars, repeats, tempo marks, drum sounds, flams, ghosts and channels read with the shared song reader",
+    "What the MIDI input reads from an e-kit: note on, note off, control 64; other controls and aftertouch are left out, and the guide promises nothing for them",
+    "Recording in the piano roll and in the score: start with and without count-in, joining a running song, early hits at the start, rounding to the grid, Tidy takes, Timing offset, play speed, repeats and endings, the stretch that is replaced, Stop, end of the song, lost keyboard, refusal, messages",
+    "Playing order of repeats and endings in the recorder (RollPlayOrder, RollTakeRecorder.NotesOf), worked through with ticks, and counted over the whole folder (1,162 songs that open)",
+    "Two hits at once, ghost notes, flams, hi-hat states, a missed bar, bars added at the end, loudness of a recorded beat, step entry with pads and with piano keys",
+    "Kit map: list, numbers, names, OK, Load kit, Save kit; which played keys count as a drum of the track; a new drum track for a song without drums",
+    "Guide chapters Drums, MIDI keyboard in the score, MIDI keyboard in the roll, Record while playing, Drums in the roll",
+    "Compared with titles.tsv, the texts in kept.json and the other files of findings/r13"
+  ],
+  "already_known": [
+    "R3-D03-001 (two hits of one drum in one grid step, such as a flam or a fast roll, refuse the whole take)",
+    "R1-C10-005 (a take that cannot be written is gone)",
+    "R7-U05-002 (hi-hat edge, keys 22 and 26, left out)",
+    "R7-U05-003 (pads that end their note at once)",
+    "R7-U05-004 (kick and hi-hat become two beats in step entry)",
+    "R4-E17-002 (old notes at the edges of the take stay or refuse it; its plan covers both ends)",
+    "R4-E17-003 (pedal of both passes)",
+    "R4-E17-005 (a key held over a jump)",
+    "R1-C10-003 (held notes of a take are cut)",
+    "R1-C10-012 (grid counted from the start of the song)",
+    "R1-U07-010 (Record refused while Loop is on)",
+    "R2-B08-002, R2-B10-001, R2-B10-002, R2-B08-001 (Record as first sound, bars without notes, volume moved, tool window during a take)",
+    "R6-G19-002 (drum hits named as chords)",
+    "R7-VH15-001 and R12-N11-001 (one loudness for a beat with a soft and a loud hit)",
+    "R1-C06-003, R11-U05-001, R11-U05-002, R2-B04-005, R3-D18-002, R4-E13-002 (Kit map)",
+    "R4-U07-001 (channels of 16 and more, such as Piano Left and Piano Right of song 173)",
+    "R1-C09-006 and R6-G13-001 (left-hand staff, second voice)",
+    "R7-H18-002 (Compare and the two numbers of snare and kick)",
+    "R12-U10-001 (sleep during a take)"
+  ],
+  "not_checked": [
+    "Nothing was run: no program, no MIDI device, no sound. How early or late a person really plays at a repeat was not measured; the findings hold for every hit that comes before the jump.",
+    "Whether a certain e-kit sends the half-open hi-hat or a choke in another way than with notes of its own."
+  ],
+  "findings": [
+    {
+      "id": "R13-U05-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Recording over a repeat: a first beat that is played a hair early at the jump back is lost, and at a second ending the hit lands in the first ending or the whole take is refused",
+      "problem": "You record a groove in a song with repeat signs. When the music jumps back, you hit the kick for the first beat a hundredth of a second early, as everybody does about half of the time. ScoreShaper counts this hit to the bar before the jump. It is left out, the kick of the first round on that beat is left out too, and the old kick was replaced, so the first beat of the repeated part is empty. With a first and a second ending it is worse: the hit for the second ending is written on the first beat of the first ending. When the same drum was also played there in the first round, two equal hits stand on one place and the whole take is refused. Nothing tells you the reason. The same happens with a piano or a guitar. In the input folder 296 of 1,162 songs have repeat signs, 192 of them with a drum hit on the first beat of a repeated part; 51 songs have the same drum on the first beat of both endings. Songs 753 (seven repeats) and 1044 (four repeated single bars) are among them.",
+      "proof": "1) src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:285-298 (ToRecordedNote) turns the time of the press into the written tick that sounds at that moment (:309-315 ExactTick, src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayOrder.cs:31-42 TickAt, src/GuitarProWizard.Core/Editing/EditorPlayback.cs:288-306 WrittenTickAt) and then rounds this number (:322 RoundToGrid). Rounded up at the end of a bar this gives the first beat of the next bar on paper, not of the bar that is played next. 2) Jump back, with the song of the existing test (120 bpm, played order of the bars 1, 2, 3, 2, 3, 4, grid 240): the jump to bar 2 is at 6000 ms. Hit at 5985 ms, up at 6100 ms: press 11491, release 3840 + 192 = 4032, length below 0, so :290-293 returns nothing and the hit is gone. A hit that ends before the jump has a length, but :177-178 (NotesOf) leaves it out when the second round plays that bar again, because 11491 lies in the later run; when the take stops before that, it is written at 11520, the first beat of bar 4, a bar the take never played. The hit of the first round on the first beat of bar 2 (3840) lies in the later run too and is left out by the same line, and src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:121-128 (RemovalsIn) removes the old one. 3) Second ending: bars 1, first ending 2, second ending 3, played 1, 2, 1, 3, with 2000 ms each. Kick at 2005 ms: tick 3850, written at 3840. Kick for the second ending at 5985 ms, up at 6015: press 3811, release 7709, written at (3811 + 120) / 240 * 240 = 3840, again the first ending. No later run holds 3811, so it stays. Both kicks go to one beat (LayoutPlanner.GroupByStart), and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:794-800 (ResolveUnstringed) refuses the take with 'Two notes of one chord would have the same pitch'; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:180-183 returns and the take is gone (R1-C10-005). 4) At the very start of a take the same early hit is taken as played on the beat: src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordingSession.cs:86-93 (EarlyWindowMilliseconds). At a jump nothing does this. 5) The known plans do not cure it: R4-E17-005 ends a note that is held over a jump at the end of its run, so the early kick becomes a very short note of the bar before the jump and is still left out or written in the wrong bar; R3-D03-001 makes one hit of the two kicks at 3840, so the second ending stays without its kick; R4-E17-002 looks only at old notes. 6) The existing tests (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRecordingRepeatTests.cs) play no hit just before a jump. Counted with the shared song reader over all songs.",
+      "how_to_see": "Song 753, drum track, piano roll with grid 1/16: record from bar 1 through the repeat of bars 1 to 8 and play the kick of the second round a little early. After Stop bar 1 has no kick on its first beat. For the endings take any song with a first and a second ending and play the kick on the first beat of both, the second one early.",
+      "root_cause": "The written start of a recorded note is rounded as a number on paper; at a jump the next beat that sounds is not the next beat on paper.",
+      "fix": "In RollTakeRecorder give the note to the run it was meant for: find the run of the press (PassOf). When the rounded start reaches the end of that run (UntilTick, with the join tolerance of 2 ticks) and another run follows, the note belongs to the following run: written start and exact start are the first tick of that run, and the length counts from there to the release, at least one grid step. Use this run also as the pass in NotesOf, so the hit replaces the one of the earlier round. A note that rounds down stays where it is. Write it after R1-C10-012 (rounding by the bar) and together with R4-E17-005 (a key held over a jump), and before the check for equal places of R3-D03-001 looks at the notes; all are in this class. The picture of the running take may stay as it is. Tests in PianoRollRecordingRepeatTests: a hit at 5985 ms is written on the first beat of bar 2 with the loudness of the second round and nothing in bar 4, also when it ends before the jump and when the take stops soon after it; with two endings the kicks at 2005 and 5985 ms stand on the first beats of bars 2 and 3; a hit half a beat before the jump stays in its bar; a song without repeats gives the same take as before.",
+      "open_task": null
+    },
+    {
+      "id": "R13-U05-002",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Recording over a repeat: when you play only the first time round and let the second one pass, what you played is thrown away without a word",
+      "problem": "You record a part that has a repeat sign, play it once, and stop playing while the music goes through the same bars again. ScoreShaper then takes the silence of the second round for the better version: everything you played in these bars the first time is thrown away, and the old notes are gone as well. When you press Stop in the middle of the second round, only the bars that were not reached again are left. When the whole take was inside the repeat, the line says that nothing was played. In all other cases it says 'Recorded 30 notes' and not that more were left out. Undo cannot bring them back, because they were never written. The guide does not say that the last round counts. In the input folder 296 of 1,162 songs have repeat signs; in song 1044 each of the bars 53 to 56 is repeated by itself.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:168-184 (NotesOf) leaves out a note when its start lies in any later run of the take; it does not ask whether anything was played in that later run. The runs come only from the time the take lasted (:161-162 RunsUntil, src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayOrder.cs:48-71 RunsBetween). Worked through with the song of the existing test (played order of the bars 1, 2, 3, 2, 3, 4, 2000 ms each): take from bar 2 at 2000 ms, one note at 2500 ms (tick 4800), nothing more, Stop at 8000 ms. Runs: 3840 to 11520 and 3840 to 7680. 4800 lies in the second run, so the note is left out, the take has no notes, and src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordingSession.cs:116-120 (Stop) answers with NothingPlayed. With one more note in bar 3 the take is written: src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:121-128 (RemovalsIn) removes the old notes of both bars, bar 2 stays empty, and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:185 and src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:279 count only the notes that are left. The program's own test wants the opposite: tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRecordingRepeatTests.cs:91-101 is called ABarPlayedTwice_WithNothingPlayedTheSecondTime_KeepsTheFirstPass and says 'the later pass has no note there, but it did not replace what was played', but it stops the take 100 ms into the second round, before the place of the note, so it is green by chance; with Stop one beat later it would be red. The rule BR-GH22 in the requirements of the piano roll speaks only of existing notes. docs/manual/guide.md:1828-1846 (Record while playing) and :527-531 (Record in the score) do not speak of repeats. R4-E17-003 covers only the pedal.",
+      "how_to_see": "Song 1044, drum track, piano roll: put the cursor on bar 53, press Record, play the bar once, listen while it is repeated, and press Stop when bar 54 begins. The line says that nothing was played.",
+      "root_cause": "A later round replaces an earlier one by the time that passed, not by what was played in it.",
+      "fix": "In RollTakeRecorder.NotesOf let a later round replace an earlier one bar by bar, and only where something was played: a note of an earlier round is left out when its start lies in the played part of a later run and at least one finished note of that later run starts in the same written bar. A bar in which the later round has no note keeps the earlier round. The bars come from the time map that R1-C10-012 gives the recorder. The pedal of an earlier round follows the same rule (R4-E17-003). Build it together with R13-U05-001, after it, so that an early first beat counts for the right round. One sentence in the guide after 'The take replaces the notes of the active track': 'When a repeat plays a bar twice, the last time you played something in that bar counts.' Tests in PianoRollRecordingRepeatTests: today's test with Stop at the end of the second round keeps the note; notes in both rounds of a bar keep only the later ones, as today; round one plays bars 2 and 3, round two only bar 3: bar 2 has the notes of round one and bar 3 those of round two; NoteCount is the number of the notes written.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "id": "U10",
+  "round": "r18",
+  "checked": [
+    "The four songs with their real values: 530 (Judas Priest - Hell Patrol, .gp5, 7 tracks, 111 bars), 821 (Pagan's Mind - Into the Aftermath, .gp5, 6 tracks with 7-string guitars and a 6-string bass, 166 bars), 1112 (Vinnie Moore - Into The Future, .gp5, 5 tracks, 135 bars), 241 (Coal Chamber - Loco, .gp5, 5 tracks, 129 bars)",
+    "Updating: new version beside the old one, settings file of the person before, saved presets, window place, Audio Add-on after the change of the folder, sound bank that is gone, what is left on an almost full disk",
+    "Taking over: songs folder and save folder of the other person, Recent and Pinned songs, unfinished work after a crash (Restore, Discard, Cancel, more than one song), presets, templates, tunings, kits, scales, patterns, bend presets, keyswitch maps, tool values, Reset all settings",
+    "Throwing away: Delete results, rename and delete of songs, templates, scales, kits, presets and parts, Recycle Bin and drives without one",
+    "Working without a mouse wheel: scroll bars, zoom buttons and keys of the score and of the piano roll, choosing the chord of the Stamp",
+    "The four songs through a run and through the Editor: file names from their titles and section names, families, repeats, several tempo marks in one bar, the tempo in Details, the counter and the Tempo window, saving on a full disk or in a folder that is gone",
+    "Printing: Print window, the pages, the Windows print dialog",
+    "Closing the program during a run, while watching and with unsaved changes",
+    "Count over all 1,162 songs: the Tempo box of Details shows a wrong tempo in 110 songs (R1-C09-011; of the four songs only 1112, bars 6 and 7: 145 instead of 130); in 29 songs a bar has two different tempos at its last place and a part that goes on after it gets the first one (known from R11-M06-001)"
+  ],
+  "already_known": [
+    "R1-C01-002",
+    "R1-VC13-001",
+    "R1-C08-004",
+    "R1-C09-011",
+    "R1-C15-004",
+    "R1-C15-012",
+    "R1-U10-001",
+    "R1-U10-002",
+    "R1-U10-011",
+    "R1-C02-008",
+    "R2-U10-002",
+    "R3-D17-002",
+    "R4-E01-002",
+    "R4-E02-005",
+    "R5-U01-003",
+    "R5-U09-004",
+    "R7-U08-002",
+    "R7-U10-002",
+    "R11-M06-001",
+    "R1-U03-002",
+    "R1-C18-004",
+    "R1-C18-010",
+    "R16-U10-002",
+    "R1-C04-016",
+    "R13-VU06-001"
+  ],
+  "not_checked": [
+    "Nothing was run: no app, no print, no sound. All results come from the code, the visible texts, the guide and scripts that only read songs.",
+    "How a cheap printer cuts the edge of a page, and what Windows shows when the disk is too full to unpack the program at its first start, cannot be seen in the code.",
+    "Only the parts of a run that depend on names, sections, repeats and tempos were followed with the four songs; not every preset was followed with each of them."
+  ],
+  "findings": [
+    {
+      "id": "R18-U10-001",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Renaming or deleting a song in the files panel throws away its unsaved work from a crash that still waits for an answer, and the question does not say so",
+      "problem": "After crashes ScoreShaper still keeps copies with unsaved changes of two songs. At the start you restore one song, so the other one is never asked about, or you press Cancel to decide later. Then you tidy up and rename the other song in the files panel. The song itself is safe under its new name, but the copy with the unsaved changes is deleted for good. The rename window asks only for the new name. Delete is worse to read: it says 'You can get it back from there', which is true for the song file but not for the unsaved work. The planned repair of R1-VC13-001 keeps such copies only when a song is opened and closed; renaming and deleting go another way and would still lose them.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:152 (OfferLeftOverBackups) returns after the first Restore and after Cancel, so the copies of the other songs stay for the next start. Rename in the files panel: src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs:38 (RenameFile) calls src/GuitarProWizard.Core/Editing/EditorFileActions.cs:62 (Rename), and after the file has its new name src/GuitarProWizard.Core/Editing/EditorFileActions.cs:109 calls backups.RemoveFor(path). src/GuitarProWizard.Core/Editing/EditorBackups.cs:160 (RemoveFor) deletes every copy of that path, whoever wrote it and whether anybody answered for it. Delete does the same at src/GuitarProWizard.Core/Editing/EditorFileActions.cs:144. The questions are src/GuitarProWizard.Core/Editing/EditorFileActions.cs:38 (RenameQuestion) and src/GuitarProWizard.Core/Editing/EditorFileActions.cs:51 (DeleteQuestion). The comment at src/GuitarProWizard.Core/Editing/EditorFileActions.cs:108 gives as reason that copies under the old path 'would never be found again'. That is not so: src/GuitarProWizard.Core/Editing/EditorBackups.cs:166 (LeftOver) goes through all copies in the folder at every start, whatever their song is called now. The guide says it in half a sentence (docs/manual/guide.md:1247-1248, 'saved, closed, renamed or deleted loses its copies'), but does not say that this also takes work that was never answered for. The plan of R1-VC13-001 (task SS-QB-C13-B07) speaks of closing without a save, a save and Discard only.",
+      "how_to_see": "Set Minutes between backups to 1, change a saved song, wait for the copy and end ScoreShaper in the Task Manager. Start it and answer Cancel. Do not open the song; rename it in the files panel. Close and start again: no question comes, and the folder %LocalAppData%\\ScoreShaper\\Backups holds no copy of the song.",
+      "root_cause": "Rename and Delete treat every backup copy as rubbish of the open song, also the copies of a crash that still wait for an answer.",
+      "fix": "Build it with the task of R1-VC13-001. Rename: let the waiting copies follow the song, that is write them again under the new path (a method EditorBackups.MoveTo(oldPath, newPath) that keeps the order of the copies and puts the new path and name into the small info file); for the open song the copies of this session are made again as today. Rename over another song: the waiting copies of the replaced song have to go, or they would be offered for the wrong music. Delete: when copies are waiting that this session did not write, add one sentence to the question: 'Unsaved changes that ScoreShaper kept for this song are deleted for good.' Correct the comment and docs/manual/guide.md:1247-1248. Tests: a waiting copy, rename without opening, the copy is offered under the new name and Restore saves to the new file; rename over a song with a waiting copy drops that copy; the delete question has the extra sentence only when a copy waits. The present test Rename_DropsTheCopiesOfTheOldPathSoNoneIsOfferedForASongThatIsGone has to change: none is offered under the old name.",
+      "open_task": null
+    },
+    {
+      "id": "R18-U10-002",
+      "area": "release-docs",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Each version of ScoreShaper leaves 21 MB of unpacked program files in the Windows temp folder, and neither today's texts nor the planned text about removing it name the place",
+      "problem": "ScoreShaper is one file, but at the first start it unpacks six helper files of 21 MB together into a folder of their own under %TEMP%\\.net\\ScoreShaper. Every new version makes another such folder, and the old ones stay, also when the old version is deleted. On a small laptop with an almost full disk, after some updates, that is a hundred megabytes that nobody can explain. The planned answer 'How do I remove ScoreShaper?' (R5-U01-003) names only the program folder, %AppData% and %LocalAppData%\\ScoreShaper, so the files would stay after a careful removal too.",
+      "proof": "release/make-release.ps1:60 (New-ReleaseZip) publishes with PublishSingleFile and IncludeNativeLibrariesForSelfExtract. With these two .NET unpacks the native files at the first start to %TEMP%\\.net\\<program name>\\<code of this build> and never removes them. Seen on this PC, where many builds were started: 94 folders under %TEMP%\\.net\\ScoreShaper, 366 MB together; one complete folder holds D3DCompiler_47_cor3.dll, PenImc_cor3.dll, PresentationNative_cor3.dll, libSkiaSharp.dll, vcruntime140_cor3.dll and wpfgfx_cor3.dll with 21,091,488 bytes. No line of docs/manual/guide.md, release/QUICK-START.txt or release/itch-install.txt speaks of it; docs/manual/guide.md:15 says 'There is no installer'. The objective of the task of R5-U01-003 (SS-QB5-C15-C02) names the two other folders only, and R2-U10-002 (changing the version) does not name it either.",
+      "how_to_see": "Start two different versions of ScoreShaper once each, close them, press Windows+R and type %TEMP%\\.net\\ScoreShaper: there are two folders with about 21 MB each. Delete the old version: its folder stays.",
+      "root_cause": "The one-file build keeps its unpacked parts in a place that ScoreShaper itself never mentions.",
+      "fix": "Text only, together with R5-U01-003 and R2-U10-002: add to 'How do I remove ScoreShaper?' and to 'How do I change to a new version?' in the guide and the quick starts: 'ScoreShaper unpacks about 20 MB of its own files into %TEMP%\\.net\\ScoreShaper, one folder for each version. When ScoreShaper is closed you can delete them; the version you use makes its folder again.' Do not delete them from the program: another copy of ScoreShaper could be running from one of them. Check on the finished build that the Demo uses the same folder name. Test: the guide and both quick starts contain '%TEMP%\\.net\\ScoreShaper'.",
+      "open_task": null
+    }
+  ]
+}

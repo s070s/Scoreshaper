@@ -1,0 +1,95 @@
+{
+  "id": "T17",
+  "round": "r16",
+  "checked": [
+    "All 10 switches of the command line (--input, --output, --preset, --settings, --key, --dry-run, --only-chosen-keys, --help, -h, /?), alone (right, doubled, capitals, missing, empty, blank, with =, Greek letters and spaces) and in all 45 pairs: 110 rows made by a script from a copy of the option reading (rules10/t17-cli-options.mjs, check-t17-cli-options.mjs; table in t17-work/table.tsv); four lines were really split by cmd.exe with node as the program",
+    "19 questions about behaviour (checks, paths, both outputs, exit codes, Ctrl+C, the Demo, output into a file, the same switch in the window) for every switch, answered from the code (t17-work/table-behaviour.tsv)",
+    "src/GuitarProWizard.Cli/Program.cs and its project file, src/GuitarProWizard.Core/Batch/BatchProcessor.cs, BatchTypes.cs, RunSizeGuard.cs, RunSizeNotices.cs, ReportWriter.cs, TimeEstimator.cs, NoSongsNotice.cs, Loading/SourceScanner.cs, Settings/SettingsStore.cs, SettingsJsonContext.cs, BuiltInPresets.cs, FolderPaths.cs, SaveFolderMaker.cs, CrashLog.cs, ProductInfo.cs, Export/DiskSpace.cs, Pitch/KeyNames.cs, read completely",
+    "Read in the parts a run from the command line reaches: SettingsValidator.cs, WizardSettings.cs, LibraryChecks.cs, SongProcessor.cs, PitchPlanner.cs, KeyPick.cs, SongFilter.cs; the window's run in MainViewModel.Run.cs for comparison",
+    "The help text of the program, README.md, MAINTAINING.md and release/make-release.ps1 against the code"
+  ],
+  "already_known": [
+    "R1-C02-014",
+    "R1-C02-015",
+    "R1-C15-017",
+    "R2-B09-011",
+    "R2-B16-006",
+    "R2-B16-007",
+    "R2-B16-008",
+    "R9-K10-010"
+  ],
+  "not_checked": [
+    "Whether the console stays on UTF-8 after the program ends (Program.cs:21 sets it and never puts the old one back) and then spoils the next lines of a batch file saved in the old Greek code page: needs a real console",
+    "A start without any console by the Windows scheduler (whether setting the output encoding can fail there): needs a real start",
+    "Greek letters when PowerShell catches the output in a variable: depends on the PowerShell version",
+    "Two runs, or a run and the open program, writing into the same save folder at the same moment: read only as far as the files are swapped in whole",
+    "The splitting of the command line was tried with node, not with the program itself"
+  ],
+  "findings": [
+    {
+      "id": "R16-T17-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Command line: --dry-run promises to show what would be made, but shows only how many songs were looked at",
+      "problem": "This tool is used only by the maker. The help says that --dry-run shows what would be made and writes nothing. The program prints only a line such as 'Planned 40 · Failed 0 · Skipped 2': no file name, no number of files, not even which songs would be skipped or why. As a dry run also saves no report, the plan cannot be seen anywhere. The Preview of the window, which is meant to be the same thing, lists every part and says how many files Process will write.",
+      "proof": "The promise: src/GuitarProWizard.Cli/Program.cs:196 ('show what would be made, write nothing'); README.md:45 calls it 'Preview only'. The output: src/GuitarProWizard.Cli/Program.cs:131-145 (RunAsync) prints the four counts, the time, the notices and the unclear keys, and never reads result.Files with their Parts and Outputs, where the plan is. src/GuitarProWizard.Cli/Program.cs:167-171 (ConsoleProgress.Report) prints the line of a song only when it failed, so the reason of a skipped song is dropped. No report either: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:403 returns before SaveReport for a Preview. The sentence with the number of files exists (src/GuitarProWizard.Core/Batch/RunSizeNotices.cs:27, FileCountLine), but only the window uses it (src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:87).",
+      "how_to_see": "Start the command line tool with --input and a folder of a few songs, --output and an empty folder, and --dry-run. Compare the text with what Preview shows in the window for the same folder.",
+      "root_cause": "The command line prints the same summary for a dry run and a real run and leaves out the plan the engine gives back.",
+      "fix": "In RunAsync, when dryRun is on, print for each song one line with its name and below it the planned files (the full paths in Parts[].Outputs, shown inside the save folder), or the reason when it is skipped, and then RunSizeNotices.FileCountLine(result, ProductInfo.SongsPerRunLimit). Put the text into one small method that gives the lines, so a test can read it. Test: a result with one planned song of two parts and one skipped song gives the names of the files, the reason and 'Process will write 2 files (1 song, 2 parts).'"
+    },
+    {
+      "id": "R16-T17-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Command line: an empty name after --settings runs the default preset instead of stopping",
+      "problem": "This tool is used only by the maker. In a script the settings file often stands in a variable, as in --settings \"%MYFILE%\". When that variable is empty, the program does not say that the file name is missing. It cuts all songs into parts of about 16 bars and leaves out repeats, writes those files into the save folder and ends as if all went well. A name made only of spaces after --input or --output is not caught either: it ends with 'an unexpected problem' and a problem log instead of the message about a missing value.",
+      "proof": "src/GuitarProWizard.Cli/Program.cs:245 (Parse) only asks whether another word follows that does not begin with --; an empty text passes. src/GuitarProWizard.Cli/Program.cs:278 stores it, and src/GuitarProWizard.Cli/Program.cs:85 (LoadSettings) takes an empty SettingsFile as 'not given' and goes on to the preset, whose standard value is set at src/GuitarProWizard.Cli/Program.cs:212. For --input and --output only the length is checked (src/GuitarProWizard.Cli/Program.cs:259), so a text of spaces reaches Path.GetFullPath at src/GuitarProWizard.Cli/Program.cs:108-109, which refuses an empty path with an exception; Main turns it into exit code 4 at src/GuitarProWizard.Cli/Program.cs:26-36. Tried with cmd.exe: --settings \"%NOT_SET%\" arrives as an empty word.",
+      "how_to_see": "Start the command line tool with --input, --output, --dry-run and --settings \"\": it plans parts of about 16 bars and ends with code 0.",
+      "root_cause": "Parse checks that a value is there, but not that it holds anything.",
+      "fix": "In Parse let hasValue also need !string.IsNullOrWhiteSpace(args[index + 1]), so every switch answers 'Missing value after --settings.' with exit code 2. Test: an empty text and a single space after each of the five switches with a value give that message."
+    },
+    {
+      "id": "R16-T17-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Command line: a --key for the right song is dropped without a word when the run moves no song to a key, or when the song's key is already clear",
+      "problem": "This tool is used only by the maker. The program prints a ready --key option for a song whose key is unclear. When it is used without the preset that moves songs, for example because --preset was forgotten, the songs are cut into practice parts and the chosen key does nothing. When the song's key is clear and somebody gives another one, the program keeps its own key. In both cases nothing says that the option was not used, and the run ends with 'all fine'. The known finding R1-C02-014 is about names that fit no song; its repair would not catch this, because here the song is there.",
+      "proof": "src/GuitarProWizard.Cli/Program.cs:110-114 adds the choice whatever the settings are. src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:48-51 (PlanMove) returns with no warning when the mode is not ToKey, so the key it was given is never read. src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:84-87 (SongKey) returns the found key before it looks at the chosen one, also with no warning; only a chosen key that does not fit an unclear song gets a sentence (src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:99). The printed line to copy, src/GuitarProWizard.Cli/Program.cs:139, does not name the preset it belongs to. In the window this cannot happen: Choose keys is offered only after a run that moves songs, and only for songs with an unclear key.",
+      "how_to_see": "Start the command line tool with --input, --output, --key \"Some Song.gp5=G/Em\" and --only-chosen-keys, without --preset: the song is cut into parts of about 16 bars and stays in its key.",
+      "root_cause": "The command line takes --key without checking that the run can use it.",
+      "fix": "After the settings are loaded, end with exit code 2 and '--key only works when songs are moved to a key, for example with --preset \"Songs moved to C Major\".' when a --key was typed and settings.Pitch.Mode is not ToKey. After the run print one line for each typed song whose key was clear: 'Key of X is clear (C/Am); --key was not used.' Do it together with R1-C02-014. Tests: --key with the default preset is refused; --key with 'Songs moved to C Major' runs; a clear song gives the line. Leave the picks saved in a settings file out of the check, because the window saves them with other settings too."
+    },
+    {
+      "id": "R16-T17-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Command line: a folder in quotes that ends with a backslash gives 'Both --input and --output are required' although both are there",
+      "problem": "This tool is used only by the maker. In a batch file it is usual to write --input \"%~dp0\" for 'the folder of this file'; that text always ends with a backslash. Windows then reads the backslash and the closing quote as a quote sign inside the name, so the rest of the line becomes part of the folder. The program answers that both folders are required, which they are, and prints the whole help. Nothing is written, but nothing points to the backslash.",
+      "proof": "Tried with cmd.exe: --input \"C:\\My songs\\\" --output \"D:\\out\" arrives as two words, '--input' and 'C:\\My songs\" --output D:\\out'. src/GuitarProWizard.Cli/Program.cs:252 (Parse) stores the second one as the input folder; Output stays empty, and src/GuitarProWizard.Cli/Program.cs:259-262 gives the message. A quote sign can never be part of a Windows path, so the mistake can be recognised for sure, but Parse never looks for one.",
+      "how_to_see": "In a Command Prompt start the tool with --input \"C:\\My songs\\\" --output \"D:\\out\".",
+      "root_cause": "Parse does not look at a value that holds a quote sign, the clear mark of this well-known Windows trap.",
+      "fix": "In Parse, when the value of --input, --output or --settings holds a double quote, end with: 'The folder after --input ends with \\\" . Leave out the last backslash, or write two.' (exit code 2, as today). Test: the two words above give this message; a folder without a quote sign is read as today."
+    },
+    {
+      "id": "R16-T17-005",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Command line: --only-chosen-keys also processes the songs picked earlier in the window when --settings names the saved settings, but the help says only those given with --key",
+      "problem": "This tool is used only by the maker. The help says that --only-chosen-keys processes only the songs given a key with --key. With the program's own settings file, every song whose key was ever picked in the window is processed too. Somebody who names one song gets files of others that he did not ask for.",
+      "proof": "The help: src/GuitarProWizard.Cli/Program.cs:198; README.md:45 says 'process only those songs' right after --key. The code: src/GuitarProWizard.Cli/Program.cs:110-114 adds the typed choices to those of the settings file, and src/GuitarProWizard.Cli/Program.cs:77 takes the files of all of them. The window saves its picks in the same list (src/GuitarProWizard.App/ViewModels/SettingsViewModel.Library.cs:161, src/GuitarProWizard.Core/Settings/WizardSettings.cs:133). That this is meant stands only in a comment, src/GuitarProWizard.Cli/Program.cs:215.",
+      "how_to_see": "Pick keys for two songs in the window. Then start the command line tool on the same songs folder with --settings and the path of settings.json, --key for a third song, and --only-chosen-keys: three songs are processed.",
+      "root_cause": "The option also covers the settings file, but its help line and the README were written for --key alone.",
+      "fix": "Say it in both texts: 'process only the songs given a key with --key or picked earlier in the settings file'. No change of the code. No test needed beyond R1-C02-015."
+    }
+  ]
+}

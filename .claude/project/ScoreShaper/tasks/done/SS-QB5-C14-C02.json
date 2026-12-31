@@ -1,0 +1,397 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C14-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.8605998923333,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T16:50:22Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "830e1351",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:28:09Z",
+      "updated_at": "2026-12-27T17:16:27Z",
+      "completed_at": "2026-12-27T17:16:27Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "830e1351"
+  },
+  "task": {
+    "title": "Fix 4 small ux issues: A key held down a little too long acts many times: Space starts and stops the song again and again, and fret 1 becomes fret 11; In Find…",
+    "objective": "R5-F09-001: Keep repeating as the normal case (holding an arrow, +, -, Undo, Delete or a move key is meant to repeat, BR-GE42) and name the few keys that must not: play and pause, stop, play selection, the on/off keys (loop, metronome, count-in, piano roll and the other view switches) and the digits. Put that short list in EditorKeys as one function (for example ActsOncePerPress(action)) and let OnMusicKeyDown, RunWindowKey and the key handlers of the piano roll swallow a message with IsRepeat for these actions (handled, but not run). A list of keys that may repeat, as proposed first, would be long and would stop note moves and nudges that people hold today. Test: the list holds Space, Shift+Space, F3, F9, F11, F12 and the digits, and does not hold the arrows, Page Up and Down, Undo, Redo, Delete and the length keys. R5-F09-002: In OnFoundToolDoubleClick and OnLogDoubleClick go on only when the click came from a row: look for a ListBoxItem above eventArgs.OriginalSource with the FindAncestor helper MainWindow already has (move it to a shared place) and take the item of that row, not the chosen one. Check it live in both lists: arrow, free part of the bar, a row, a greyed row. R5-F09-005: Write on the press instead of the release and only when ClickCount is 1 (MouseLeftButtonDown on the row), so the second press of a double click does nothing. A later single click still writes the next chord. Check it live with the score and with the roll on screen: one click, a double click, and two slow clicks. R5-F14-001: In FretboardPaneViewModel.RefreshScaleChoices check the chosen name with ScaleCatalog.Find when it is not one of the pane's own words. If it is gone, set the choice to Song key and show the same kind of sentence as the roll. Call RebuildHighlight in every case, so changed notes of a scale with the same name are drawn at once too. Better still after a rename: let MyScalesWindow report old and new name, so pane and roll follow it. There is no test for this class; keep the change small and look at it once in the app.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F09-001, R5-F09-002, R5-F09-005, R5-F14-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteEntry.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PartPreview.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.ToolFinder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/DetailsWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/DetailsWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ChordLibraryWindow.xaml",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F09-001 (low, ux): Windows sends a key again and again while it is held, about half a second after the press. The Editor takes each of these as a new press. With Space held, the song starts and pauses many times in a second, and it is chance whether it plays when the key is let go. F9, F11, F12 and F3 (loop, count-in, metronome, piano roll) flicker in the same way. On the tab a digit held for more than half a second counts as the second digit: 1 becomes 11 and 2 becomes 22, and then the fret jumps between the two. A text box in Windows also repeats a held digit, so this part is not strange by itself, but here it gives a wrong fret that the person did not type twice. Fix: Keep repeating as the normal case (holding an arrow, +, -, Undo, Delete or a move key is meant to repeat, BR-GE42) and name the few keys that must not: play and pause, stop, play selection, the on/off keys (loop, metronome, count-in, piano roll and the other view switches) and the digits. Put that short list in EditorKeys as one function (for example ActsOncePerPress(action)) and let OnMusicKeyDown, RunWindowKey and the key handlers of the piano roll swallow a message with IsRepeat for these actions (handled, but not run). A list of keys that may repeat, as proposed first, would be long and would stop note moves and nudges that people hold today. Test: the list holds Space, Shift+Space, F3, F9, F11, F12 and the digits, and does not hold the arrows, Page Up and Down, Undo, Redo, Delete and the length keys."
+      },
+      {
+        "id": "FR-002",
+        "description": "R5-F09-002 (low, ux): The list of Find a tool is long and has a scroll bar. When you click its arrow or the free part of the bar twice in a row to scroll on, the app takes it as a double click on the list and runs the tool that is chosen at that moment. That is the first usable line, which was chosen by the app and may have been scrolled out of sight. The box closes, and a tool without a window changes the song at once. The log list has the same fault: when its 'Report saved in' line is chosen, two quick clicks on the scroll bar open the report folder. Fix: In OnFoundToolDoubleClick and OnLogDoubleClick go on only when the click came from a row: look for a ListBoxItem above eventArgs.OriginalSource with the FindAncestor helper MainWindow already has (move it to a shared place) and take the item of that row, not the chosen one. Check it live in both lists: arrow, free part of the bar, a row, a greyed row."
+      },
+      {
+        "id": "FR-003",
+        "description": "R5-F09-005 (low, ux): In the Chord library one click on a fingering writes the chord. Many people double-click a line in a list. With the score on screen that does no harm, because the same chord is written on the same beat again. With the piano roll on screen the play line moves on one grid step after the first click, so the second click writes the chord again right after the first one. The window covers part of the music and says nothing, so the extra chord is easy to miss; it takes two undo steps to get rid of both. Fix: Write on the press instead of the release and only when ClickCount is 1 (MouseLeftButtonDown on the row), so the second press of a double click does nothing. A later single click still writes the next chord. Check it live with the score and with the roll on screen: one click, a double click, and two slow clicks."
+      },
+      {
+        "id": "FR-004",
+        "description": "R5-F14-001 (low, ux): The Fretboard pane shows one of your own scales. Press My scales…, give that scale another name (or delete it) and close the window. The Scale box is then empty, all scale marks disappear from the strings and keys, and nothing says why. After a rename the scale still exists, but you have to find it in the list again. Hear answers 'Choose a scale first'. The piano roll handles the same case properly: it goes to Song key and says that the scale is gone. Fix: In FretboardPaneViewModel.RefreshScaleChoices check the chosen name with ScaleCatalog.Find when it is not one of the pane's own words. If it is gone, set the choice to Song key and show the same kind of sentence as the roll. Call RebuildHighlight in every case, so changed notes of a scale with the same name are drawn at once too. Better still after a rename: let MyScalesWindow report old and new name, so pane and roll follow it. There is no test for this class; keep the change small and look at it once in the app."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F09-001: Keep repeating as the normal case (holding an arrow, +, -, Undo, Delete or a move key is meant to repeat, BR-GE42) and name the few keys that must not: play and pause, stop, play selection, the on/off keys (loop, metronome, count-in, piano roll and the other view switches) and the digits. Put that short list in EditorKeys as one function (for example ActsOncePerPress(action)) and let OnMusicKeyDown, RunWindowKey and the key handlers of the piano roll swallow a message with IsRepeat for these actions (handled, but not run). A list of keys that may repeat, as proposed first, would be long and would stop note moves and nudges that people hold today. Test: the list holds Space, Shift+Space, F3, F9, F11, F12 and the digits, and does not hold the arrows, Page Up and Down, Undo, Redo, Delete and the length keys. R5-F09-002: In OnFoundToolDoubleClick and OnLogDoubleClick go on only when the click came from a row: look for a ListBoxItem above eventArgs.OriginalSource with the FindAncestor helper MainWindow already has (move it to a shared place) and take the item of that row, not the chosen one. Check it live in both lists: arrow, free part of the bar, a row, a greyed row. R5-F09-005: Write on the press instead of the release and only when ClickCount is 1 (MouseLeftButtonDown on the row), so the second press of a double click does nothing. A later single click still writes the next chord. Check it live with the score and with the roll on screen: one click, a double click, and two slow clicks. R5-F14-001: In FretboardPaneViewModel.RefreshScaleChoices check the chosen name with ScaleCatalog.Find when it is not one of the pane's own words. If it is gone, set the choice to Song key and show the same kind of sentence as the roll. Call RebuildHighlight in every case, so changed notes of a scale with the same name are drawn at once too. Better still after a rename: let MyScalesWindow report old and new name, so pane and roll follow it. There is no test for this class; keep the change small and look at it once in the app."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Which plan counts: One list of keys in EditorKeys, with the tool keys of the roll that the added words name. Take over the extra test: a held T runs TapTempo once.",
+      "The list also holds the keys of the piano roll that run a tool: Tap tempo (T), Join notes (J), Chop notes (K), pitch glide (R), vibrato (L), Quantize (Q, Shift+Q), Strum (G, Shift+G) and Curve points (Shift+P). HandleRollScopeKey swallows their repeated messages, as its comment promises. The arrows, Delete, Insert and the octave keys (Minus, Equals) go on repeating. Without this a held T writes 400 BPM into the bar of the cursor about a second later, and a held K slices the notes again and again (R5-U09-006).",
+      "R5-F09-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "R5-F09-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "R5-F14-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R5-F09-001: The key handlers of the Editor do not tell a repeated key message from a new press, although only moves and step by step edits are meant to repeat.",
+      "Root cause R5-F09-002: The double click is caught on the whole list and not on its rows.",
+      "Root cause R5-F09-005: The line acts on each release of the mouse button, and in the roll each write also moves the place for the next one.",
+      "Root cause R5-F14-001: The pane reads the list again but does not check its own choice against it, as the piano roll does.",
+      "Proof R5-F09-001: src/GuitarProWizard.App/EditorView.xaml.cs:1192 (OnMusicKeyDown) hands every key message to PressKey and src/GuitarProWizard.App/EditorView.xaml.cs:1251 (RunWindowKey) does the same for the keys of the window; neither looks at IsRepeat. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:827 (PressKey) runs src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2277 (PlayPause), which turns playing round each time. src/GuitarProWizard.Core/Editing/NoteEntry.cs:173 (TwoDigitWindow) is one second and src/GuitarProWizard.Core/Editing/NoteEntry.cs:211 (TypeFret) joins any second digit within it, so the first repeat after about 500 ms makes 11; src/GuitarProWizard.Core/Editing/NoteEntry.cs:226 then forgets the pair, so the next repeat writes 1 again. Two other places do look at it: src/GuitarProWizard.App/MainWindow.xaml.cs:511 (F5 and Ctrl+Enter) and src/GuitarProWizard.App/PartPreview.cs:340 (the arrow keys of the preview strip). No test holds a key.",
+      "Proof R5-F09-002: src/GuitarProWizard.App/EditorView.xaml:185 puts MouseDoubleClick on the whole list, and WPF raises it for a double click on any part inside the list, also when the scroll bar has already used the press. src/GuitarProWizard.App/EditorView.xaml.cs:1031 (OnFoundToolDoubleClick) runs the tool without a look at what was clicked; src/GuitarProWizard.App/ViewModels/EditorViewModel.ToolFinder.cs:39 (RunFoundTool) takes ChosenFoundTool, which src/GuitarProWizard.App/ViewModels/EditorViewModel.ToolFinder.cs:87 (FillFoundTools) sets to the first usable line. The same in src/GuitarProWizard.App/DetailsWindow.xaml:20 and src/GuitarProWizard.App/DetailsWindow.xaml.cs:89 (OnLogDoubleClick). Two other lists do it right: src/GuitarProWizard.App/EditorView.xaml.cs:519 (OnSongTreeDoubleClick) asks for a song under the mouse and src/GuitarProWizard.App/MainWindow.xaml.cs:829 (OnResultsMouseDown) leaves the scroll bar out.",
+      "Proof R5-F09-005: src/GuitarProWizard.App/ChordLibraryWindow.xaml:38 writes on MouseLeftButtonUp of the text and src/GuitarProWizard.App/ChordLibraryWindow.xaml.cs:75 (OnLineClick) does not look whether the click is the second one of a double click. src/GuitarProWizard.Core/Editing/ChordLibraryState.cs:83 (Write) hands the pitches to the roll, and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:144 (EnterKeys) enters them at the step place and moves the play line on at :167-169. R4-E11-010 is about the words 'at the cursor' and the missing message, not about the second chord. No test clicks twice.",
+      "Proof R5-F14-001: src/GuitarProWizard.App/EditorView.xaml.cs:422 (OpenMyScales) tells the pane and the roll that the scales changed. src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:46 (RefreshScaleChoices) only reads the list again and never looks whether the chosen name still exists. When the drop-down lets go of its choice, src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:185 (OnScaleNameChanged) puts the old name back, which is no longer in the list. src/GuitarProWizard.Core/Editing/PaneHighlight.cs:72 (ScaleOf) then finds no scale and marks nothing. The drop-down shows only names of its list: src/GuitarProWizard.App/EditorView.xaml:517. The roll has the missing step: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:51 (RefreshScaleChoices). R3-D18-005 is about changed notes in the roll only; R3-D10-005 is about the red line of Hear.",
+      "The same fault, seen at another place (R5-U09-006); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: Holding T a little too long in the piano roll sets the tempo of the bar to 400. src/GuitarProWizard.App/PianoRollView.xaml.cs:137 (HandleRollScopeKey) does not look at IsRepeat, although its comment (line 136) says that the tools do not repeat. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:65 (RunToolKey) runs the tool each time, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:321 (TapTempo) counts a tap with the clock. src/GuitarProWizard.Core/Editing/PianoRoll/RollTapTempo.cs:46 (Tap) takes the average of the last 8 gaps: at about 33 ms that is 1,818, limited to TempoCommand.HighestTempo, 400. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:354 (SetTappedTempo) writes it when the wait is over. The tests in tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollPlaybackTests.cs:183 use taps far apart. Its older plan: Do it with R5-F09-001, with one more function call in HandleRollScopeKey and these actions in its list: TapTempo (T), JoinRollNotes (J), ChopNotes (K), RampNote (R), VibratoQuick (L), RollQuantize and RollQuantizeSettings (Q, Shift+Q), RollStrum and RollStrumSettings (G, Shift+G) and ToggleCurvePoints (Shift+P). Extra test: with T held (one press, then repeated messages) TapTempo is run once and no tempo is written. Checker: True: src/GuitarProWizard.App/PianoRollView.xaml.cs:137 runs T for every repeated message, although its own comment (:136) leaves the tools out, and src/GuitarProWizard.Core/Editing/PianoRoll/RollTapTempo.cs:46 turns gaps of about 33 ms into 1,818, limited to 400 (src/GuitarProWizard.Core/Editing/BarCommands.cs:781). It is the same mistake as R5-F09-001 (the key handlers do not tell a repeated message from a new press), and its fix already goes through the roll's key handlers; only its list does not name T. Put these words into the task of R5-F09-001: 'The list also holds the keys of the piano roll that run a tool: Tap tempo (T), Join notes (J), Chop notes (K), pitch glide (R), vibrato (L), Quantize (Q, Shift+Q), Strum (G, Shift+G) and Curve points (Shift+P). HandleRollScopeKey swallows their repeated messages, as its comment promises. The arrows, Delete, Insert and the octave keys (Minus, Equals) go on repeating. Without this a held T writes 400 BPM into the bar of the cursor about a second later, and a held K slices the notes again and again.' R2-B08-005 (which bar a tapped tempo goes to) is another cause.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Other findings named here: R4-E11-010 = task SS-QB-C07-C07 (Chord library with the piano roll on screen says 'at the cursor' but writes at the play line, and is silent when nothing was written); R3-D18-005 = task SS-QB-C13-C04 (After you change the notes of a scale in My scales, the piano roll still lights and locks to the old notes); R3-D10-005 = task SS-QB-C17-C16 (Fretboard pane: the red line 'Choose a scale first' stays after a scale was chosen); R2-B08-005 = task SS-QB-C13-B08 (A tempo tapped while the song plays is written some bars too late).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-F09-005: (R10-L26-012; goes before the plan where the two differ) Keep the handler on the TextBlock inside the line and only change its event from MouseLeftButtonUp to MouseLeftButtonDown with ClickCount 1; there the press arrives before the row takes it, and Hear stays apart. Do not put it on the ListBoxItem (it handles the press itself) and do not use the Preview event of the row (Hear would write too). Live check also: a click on Hear only plays.",
+      "R5-F09-001: (R15-U01-004) The keys of the group Everywhere of AppKeys (F1, Ctrl+F1, Ctrl+comma, Ctrl+1 to 3), Ctrl+/ and Ctrl+O and Ctrl+S of the main window act once per press. In MainWindow.OnPreviewKeyDown mark a repeated message (IsRepeat) of one of these keys as handled, before the binding sees it, through the same function in Core that holds the list. A repeated F5 or Ctrl+Enter is marked as handled there too; today it goes on to the control with the keyboard. In the Editor the list of keys that act once per press also holds Dot, Double dot, Triplet, Quintuplet, Sextuplet, Septuplet, Tie, Split note, Join notes, Insert mode, the staff switch (Tab), Selection mode (F7), Check bar lengths (F4), the ending key (Ctrl+E), full screen (Alt+Enter), Insert bar and Delete bar, Keep note and Delete note of the unsure notes, Show in folder, the letters A to G and Enter. These go on repeating: arrows, + and -, velocity, zoom, Page Up and Page Down, the steps to sections, tracks and unsure notes, Undo, Redo, Delete of a note, octaves and the speed keys. The form of the plan stays: one list of the actions that act once, everything else repeats. Tests: every key of the group Everywhere and every action named here is in the list, so a new key of that group cannot be forgotten; the ones that go on repeating are not in it.",
+      "R5-F09-002: (R16-T14-001) React only when eventArgs.ChangedButton is the left button. Windows WPF raises MouseDoubleClick for the right button too, so two quick right clicks on a line of Find a tool run the tool, and on the report line of the log open the folder. Give OnSongTreeDoubleClick the same line."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R5-F09-001 no longer happens. How to see it: Open a song in the Editor, click a note on the tab and hold 1 for about one second: the fret shows 11 or 1, and Undo has several steps. Then hold Space for two seconds: the play button changes between Play and Pause all the time. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R5-F09-002 no longer happens. How to see it: Open a song, select some notes, press Ctrl+Q and click twice quickly on the free part of the scroll bar below the slider. The box closes and the first tool of the list runs. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R5-F09-005 no longer happens. How to see it: Show the piano roll of a guitar track, grid 1/16, play line at the start of an empty bar. Open Chord library and double-click the first line: the chord stands at the first and at the second sixteenth. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R5-F14-001 no longer happens. How to see it: Editor, Ctrl+F6 for the Fretboard pane. My scales…: save a scale 'Mine' and choose it in Scale. My scales… again: pick Mine, type 'Mine 2', Rename, Close. Look at the Scale box and the strings. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NoteEntryTests|FullyQualifiedName~ChordFitLibraryTests|FullyQualifiedName~PaneHighlightTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

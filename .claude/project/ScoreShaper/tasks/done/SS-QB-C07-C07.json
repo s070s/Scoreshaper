@@ -1,0 +1,362 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C07-C07",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.6151691950834,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T06:58:46Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "da05f358",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:02Z",
+      "updated_at": "2026-12-27T07:25:24Z",
+      "completed_at": "2026-12-27T07:25:24Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "da05f358"
+  },
+  "task": {
+    "title": "Fix 3 small ux issues: Chord library with the piano roll on screen says 'at the cursor' but writes at the play line, and is silent when nothing was written; Ch…",
+    "objective": "R4-E11-010: Let WriteInRoll return an EditResult (EnterChordAtPlayLine gives the refusal back instead of only showing it) and return it from Write. In the sentence write 'at the play line' when WriteInRoll is set; it must be set before the first Refresh, or Sentence worked out when it is read. Tests in the Chord library tests: the sentence in both cases, and a refusal of the roll comes back from Write. R4-E11-012: In ChordBoxWindowState.Problem, when the highest and the lowest fretted dot are 5 or more frets apart, say 'The dots on fret 2 and fret 7 are too far apart: a chord box shows 5 frets. Take one of them off.' and give the string of the one that is not shown. Keep the present sentence when another first fret works. Tests: frets 2 and 7 give the new sentence, frets 3 and 7 the box, frets 3 and 7 with the first fret 5 the present sentence. R4-U03-003: Let the minus take off only the hand that the other characters of the line are for: with p i m a c in the line it clears the right hand, with numbers or T the left hand; a line of only minus signs, or one with characters for both hands, clears both, as today. Say this in the text of the field and in docs/manual/guide.md:477, change the comment at FingeringCommand.cs:53, and let the sentence under the field say how many notes get a finger and how many lose one. The test AMinusTakesBothFingersOff_AndACharacterForOneHandLeavesTheOtherHand (tests/GuitarProWizard.Tests/Editing/Stage2/FingeringDialogTests.cs:71) still passes with its values ('2 i', then 'p -'), but needs a new name. New tests: 1 2 3 4 and then p - i - keeps all four numbers; 1 2 3 4, then p i m a, then - - - - clears both hands; undo is one step.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R4-E11-010, R4-E11-012, R4-U03-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordLibraryState.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Dialogs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ChordLibraryWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/FingeringCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/FingeringDialogTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R4-E11-010 (low, ux): While the piano roll is shown, a click on a fingering writes the chord at the roll's play line. The sentence above the list still says 'Click one to write it at the cursor.' When the chord stands there already, nothing is written and the window says nothing; the message goes to the main window behind it, which is easy to miss. Fix: Let WriteInRoll return an EditResult (EnterChordAtPlayLine gives the refusal back instead of only showing it) and return it from Write. In the sentence write 'at the play line' when WriteInRoll is set; it must be set before the first Refresh, or Sentence worked out when it is read. Tests in the Chord library tests: the sentence in both cases, and a refusal of the roll comes back from Write."
+      },
+      {
+        "id": "FR-002",
+        "description": "R4-E11-012 (low, ux): When the notes of a chord lie five or more frets apart, for example fret 2 and fret 7, From notes fills a box that the grid cannot show. OK says 'The dot on fret 7 is outside the 5 frets that start at fret 2: change the first fret.' With any other first fret the other dot is outside, so the advice leads in a circle. Fix: In ChordBoxWindowState.Problem, when the highest and the lowest fretted dot are 5 or more frets apart, say 'The dots on fret 2 and fret 7 are too far apart: a chord box shows 5 frets. Take one of them off.' and give the string of the one that is not shown. Keep the present sentence when another first fret works. Tests: frets 2 and 7 give the new sentence, frets 3 and 7 the box, frets 3 and 7 with the first fret 5 the present sentence."
+      },
+      {
+        "id": "FR-003",
+        "description": "R4-U03-003 (low, ux): A teacher first types the left-hand numbers for a phrase and then the right-hand letters for the same notes. The window wants one character for each selected note, so he types a minus where he wants no letter, for example 'p - i -'. The two notes with a minus lose their left-hand number as well. The window says '- for none', and the sentence under it says that every note gets a finger, so the loss is only seen later on the sheet. Fix: Let the minus take off only the hand that the other characters of the line are for: with p i m a c in the line it clears the right hand, with numbers or T the left hand; a line of only minus signs, or one with characters for both hands, clears both, as today. Say this in the text of the field and in docs/manual/guide.md:477, change the comment at FingeringCommand.cs:53, and let the sentence under the field say how many notes get a finger and how many lose one. The test AMinusTakesBothFingersOff_AndACharacterForOneHandLeavesTheOtherHand (tests/GuitarProWizard.Tests/Editing/Stage2/FingeringDialogTests.cs:71) still passes with its values ('2 i', then 'p -'), but needs a new name. New tests: 1 2 3 4 and then p - i - keeps all four numbers; 1 2 3 4, then p i m a, then - - - - clears both hands; undo is one step."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R4-E11-010: Let WriteInRoll return an EditResult (EnterChordAtPlayLine gives the refusal back instead of only showing it) and return it from Write. In the sentence write 'at the play line' when WriteInRoll is set; it must be set before the first Refresh, or Sentence worked out when it is read. Tests in the Chord library tests: the sentence in both cases, and a refusal of the roll comes back from Write. R4-E11-012: In ChordBoxWindowState.Problem, when the highest and the lowest fretted dot are 5 or more frets apart, say 'The dots on fret 2 and fret 7 are too far apart: a chord box shows 5 frets. Take one of them off.' and give the string of the one that is not shown. Keep the present sentence when another first fret works. Tests: frets 2 and 7 give the new sentence, frets 3 and 7 the box, frets 3 and 7 with the first fret 5 the present sentence. R4-U03-003: Let the minus take off only the hand that the other characters of the line are for: with p i m a c in the line it clears the right hand, with numbers or T the left hand; a line of only minus signs, or one with characters for both hands, clears both, as today. Say this in the text of the field and in docs/manual/guide.md:477, change the comment at FingeringCommand.cs:53, and let the sentence under the field say how many notes get a finger and how many lose one. The test AMinusTakesBothFingersOff_AndACharacterForOneHandLeavesTheOtherHand (tests/GuitarProWizard.Tests/Editing/Stage2/FingeringDialogTests.cs:71) still passes with its values ('2 i', then 'p -'), but needs a new name. New tests: 1 2 3 4 and then p - i - keeps all four numbers; 1 2 3 4, then p i m a, then - - - - clears both hands; undo is one step."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R4-E11-010: The way into the roll was added beside the way into the score and gives no result back.",
+      "Root cause R4-E11-012: The sentence does not look at whether any first fret can show all dots.",
+      "Root cause R4-U03-003: The window has a sign for 'take everything off' and none for 'leave this note as it is', although it must be told something about every note.",
+      "Proof R4-E11-010: src/GuitarProWizard.Core/Editing/ChordLibraryState.cs:77 (Refresh) has the fixed words 'at the cursor'; src/GuitarProWizard.Core/Editing/ChordLibraryState.cs:83-87 (Write) calls WriteInRoll and always returns Done. The roll's answer is shown by src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs (EnterKeys: host.ShowMessage(edit.Message)) and not given back. The window is modal (src/GuitarProWizard.App/Dialogs.cs:297) and has its own line for such messages (src/GuitarProWizard.App/ChordLibraryWindow.xaml.cs:94-95). docs/manual/guide.md:886 describes the play line correctly.",
+      "Proof R4-E11-012: src/GuitarProWizard.Core/Editing/ChordCommands.cs:313-317 (FirstFretFor) starts the grid at the lowest fret, whatever the highest is. src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:144 (FillFromNotes) shows it without a word, and src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:162-165 (Problem) always advises another first fret. A grid shows 5 frets (src/GuitarProWizard.Core/Editing/ChordCommands.cs:246). The dot that is outside is not drawn, so the user does not see which string to change.",
+      "Proof R4-U03-003: src/GuitarProWizard.Core/Editing/FingeringCommand.cs:129 and src/GuitarProWizard.Core/Editing/FingeringCommand.cs:130 set both hands to none for a minus. A letter or number leaves the other hand as it is. A character is required for every note (src/GuitarProWizard.Core/Editing/FingeringCommand.cs:82). The help text of the field says only '- for none' (src/GuitarProWizard.Core/Editing/FingeringCommand.cs:152), the sentence under it counts the minus signs too as 'get a finger each' (src/GuitarProWizard.Core/Editing/FingeringCommand.cs:175), and docs/manual/guide.md:477 has the same words as the field. The comment at src/GuitarProWizard.Core/Editing/FingeringCommand.cs:53 shows that taking off both was meant, but there is no way to leave a note alone.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R4-E11-010 no longer happens. How to see it: Show the piano roll, open Chord library, read the sentence; click a fingering, then set the play line back to the same place and click it again. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R4-E11-012 no longer happens. How to see it: A chord with fret 2 on the A string and fret 7 on the B string, Chord box, From notes, OK; then try the first frets 3 to 7. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R4-U03-003 no longer happens. How to see it: Select four notes, Fingering, type 1 2 3 4, OK. Open Fingering again, type p - i -, OK. The second and the fourth note have no finger number any more. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ChordFitLibraryTests|FullyQualifiedName~ChordBoxTests|FullyQualifiedName~FingeringDialogTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

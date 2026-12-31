@@ -1,0 +1,323 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C01-B09",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.2948640785626,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB6-C01-A05",
+      "SS-QB10-C01-B05"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T07:12:25Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "16494d84",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:56:49Z",
+      "updated_at": "2026-12-27T07:39:06Z",
+      "completed_at": "2026-12-27T07:39:06Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "16494d84"
+  },
+  "task": {
+    "title": "Fix R7-H19-002: Tab made from a MIDI file or a recording puts two notes that sound together on the same string when they do not start and end together",
+    "objective": "R7-H19-002: In MidiToAlphaTex.PlaceOnStrings choose the strings by moments and not by voices, with one hand place for the whole track: go through the starts in order of time and place all notes that start at the same moment, of all voices together, as one chord; give the string choice the strings that earlier notes still hold at that time. A held string costs more than any fret, but less than leaving a note out, so no note is lost; when a chord cannot avoid it, end the ringing note where the new one starts, as on a real string. When the notes of one moment do not all fit as one chord, the notes left over are placed voice by voice as today, so no note is lost that is written now. The same pitch twice at one moment may share its string. Then hand the places back to the chords of the voices. Build it into PlaceVoice of R6-U08-001, whose row of chords becomes the row of moments and whose input gets the held strings. Tests in MidiImportTests: G3 held under E4 gives two strings; a picked C major chord whose notes all ring gives one string for each note; C3 G3 C4 E4 G4 C5 struck together with three different ends gives six strings; a run whose notes each last a 32nd note into the next one changes no pitch and never has two notes on a string; two voices without overlap and one voice alone give the same places as before; a chord that needs the held string is written and the ringing note ends there.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H19-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/TabPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/VoiceBuilder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Midi/MidiImportTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-H19-002 (medium, functional): A guitarist lets one note ring and plays the next ones over it, as in nearly every picked chord, or strikes a chord and lets go of its notes one after the other. When such music comes from a MIDI file, ScoreShaper writes these notes in several voices and looks for the strings of each voice alone. Two of them can then stand on the same string at the same moment, which nobody can play. Example 1: the clean opening of Metallica's To Live Is To Die (ver 3) has an open G string that rings while a high E is picked; the tab made from the same notes writes the G open on the third string and the E at fret 9 of that same string. Example 2, notes that start together: in bar 2 of the same track B4 and D4 are struck together and D4 stops earlier; both are written on the second string, at frets 12 and 3. A full C major barre chord whose six notes are not released at the same moment comes out with two strings used twice. Nothing says so. Worked out for the guitar and bass tracks of the input folder as if they were MIDI files: about 6,000 such notes in about 435 of 1,162 songs, about 1,000 of them (225 songs) between notes that start together; about 30,000 in 575 songs when the notes marked 'let ring' are held to the end of the bar. Fix: In MidiToAlphaTex.PlaceOnStrings choose the strings by moments and not by voices, with one hand place for the whole track: go through the starts in order of time and place all notes that start at the same moment, of all voices together, as one chord; give the string choice the strings that earlier notes still hold at that time. A held string costs more than any fret, but less than leaving a note out, so no note is lost; when a chord cannot avoid it, end the ringing note where the new one starts, as on a real string. When the notes of one moment do not all fit as one chord, the notes left over are placed voice by voice as today, so no note is lost that is written now. The same pitch twice at one moment may share its string. Then hand the places back to the chords of the voices. Build it into PlaceVoice of R6-U08-001, whose row of chords becomes the row of moments and whose input gets the held strings. Tests in MidiImportTests: G3 held under E4 gives two strings; a picked C major chord whose notes all ring gives one string for each note; C3 G3 C4 E4 G4 C5 struck together with three different ends gives six strings; a run whose notes each last a 32nd note into the next one changes no pitch and never has two notes on a string; two voices without overlap and one voice alone give the same places as before; a chord that needs the held string is written and the ringing note ends there."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-H19-002: In MidiToAlphaTex.PlaceOnStrings choose the strings by moments and not by voices, with one hand place for the whole track: go through the starts in order of time and place all notes that start at the same moment, of all voices together, as one chord; give the string choice the strings that earlier notes still hold at that time. A held string costs more than any fret, but less than leaving a note out, so no note is lost; when a chord cannot avoid it, end the ringing note where the new one starts, as on a real string. When the notes of one moment do not all fit as one chord, the notes left over are placed voice by voice as today, so no note is lost that is written now. The same pitch twice at one moment may share its string. Then hand the places back to the chords of the voices. Build it into PlaceVoice of R6-U08-001, whose row of chords becomes the row of moments and whose input gets the held strings. Tests in MidiImportTests: G3 held under E4 gives two strings; a picked C major chord whose notes all ring gives one string for each note; C3 G3 C4 E4 G4 C5 struck together with three different ends gives six strings; a run whose notes each last a 32nd note into the next one changes no pitch and never has two notes on a string; two voices without overlap and one voice alone give the same places as before; a chord that needs the held string is written and the ringing note ends there."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB6-C01-A05: this fix stands on it.",
+      "Root cause R7-H19-002: The strings are chosen voice by voice. No step knows which strings the other voices use at the same moment, not even for notes that start together but end apart, because VoiceBuilder joins only notes with the same start and the same end to one chord.",
+      "Proof R7-H19-002: src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:106-127 (PlaceOnStrings) goes through the voices one after the other, starts each with its own hand place (src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:111) and gives src/GuitarProWizard.Core/Midi/TabPlanner.cs:68 (PlaceChord) only the pitches of one chord of one voice; a string that a chord of another voice still holds is not known there. src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:92 (AssignVoices) puts every chord that overlaps the one before it into another voice, so ringing notes always meet this case. Checked with a copy of these rules: To Live Is To Die (ver 3).gp4, track Acoustic Guitar, bar 1: G3 (55) from beat 3 to the end of the bar goes to string 3 fret 0, E4 (64) from the second half of beat 3 goes to string 3 fret 9; in the real tab they are on two strings. The recording side uses the same method through src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs:59. src/GuitarProWizard.Core/Editing/BarRules.cs:219 (CheckNotes) and the pitch check look at one beat at a time, so nothing notices it. R1-C03-005 is the same fault in StringPlacer (Transpose and Retune) and R2-B15-010 in the Editor's note moves; their fixes do not touch the import. The fix of R6-U08-001 (PlaceVoice) chooses the places for a whole voice, still one voice at a time. tests/GuitarProWizard.Tests/Midi/MidiImportTests.cs:44 has an overlapping high note but does not look at its string.",
+      "Other findings named here: R6-U08-001 = task SS-QB6-C01-A05 (Tab made from a recording or a MIDI file climbs up the thick strings: a simple riff ends at fret 17 to 23 of the low E string, and the same riff gets other frets each time it comes back); R1-C03-005 = task SS-QB-C03-B04 (Transpose and Retune can put notes of two voices on the same string at the same time); R2-B15-010 = task SS-QB-C05-C03 (Moving notes by semitones in the Editor can put notes of two voices on the same string at the same time).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-H19-002: (R8-VJ01-002; goes before the plan where the two differ) When the ringing note is one of several notes of a chord, only this note ends: cut the chord in two at the new start, both pieces in the same voice. The second piece holds the other notes on the same strings and is written as tied notes from its first beat, as a chord is that goes on into the next bar (AppendChord with tiedFromBefore); only when no other note is left, there is no second piece. MidiNoteValues gives the second piece no values of its own and compares the exact length of a note with the whole tied chain. Tests: C3 G3 C4 E4 G4 C5 held for a bar with D5 on beat 3: D5 stands on the first string, C5 is a half note, the other five notes are tied over beat 3 to the end of the bar and keep their strings, and the MIDI file made from it has the same starts, pitches and lengths as the original.",
+      "R7-H19-002: (R13-P25-001; goes before the plan where the two differ) SS-QB6-C01-A05 hands the row of moments and the held strings to PlaceVoice already. Compare the code with this text. Left for this task: the end of the ringing note when a chord cannot avoid its string, with the two pieces of the added words, and the tests named here that are missing."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R7-H19-002 no longer happens. How to see it: Open a MIDI file with a guitar sound in which G3 is held for a half note and E4 starts an eighth note later. Both notes stand on the third string: 0 in one voice and 9 in the other. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MidiImportTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

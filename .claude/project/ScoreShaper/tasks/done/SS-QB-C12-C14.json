@@ -1,0 +1,369 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C12-C14",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.6745460371765,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T15:43:20Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "8e8262d9",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:08Z",
+      "updated_at": "2026-12-26T16:43:30Z",
+      "completed_at": "2026-12-26T16:43:30Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "8e8262d9"
+  },
+  "task": {
+    "title": "Fix 3 small sound issues: Tracks exported in their own files are made quieter one by one, so together they no longer give the song's mix; An exported sound fil…",
+    "objective": "R1-U07-006: Write each file as now and remember its peak. When one of them is over full scale, take the smallest gain of all and write all files of the export again with it (or measure all peaks in a first pass). Do not keep all rendered tracks in memory: one track of 4 minutes is about 85 MB. Say in the guide that the tracks together give the song's mix. Add a test with one loud and one quiet track: both files get the same gain. R3-D13-005: Keep the length (song plus two seconds, a settled choice) and in AudioRender.Render fade the last half second of the tail evenly to zero, on both channels. Nothing changes for a song whose sound has died away by then, and the guide sentence becomes true. Tests: a crash on the last beat gives a file whose last samples are zero and which does not jump just before the end; the length tests in tests/GuitarProWizard.Tests stay as they are; nothing before the last half second changes. R3-D14-006: Change only the shown name of the second choice to 'Claves' (ClickSounds.Label, the menu comment and docs/manual/guide.md:1229) and keep the saved value and both sounds, so nobody's metronome changes. Adjust the two label tests.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-U07-006, R3-D13-005, R3-D14-006)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/Sound/WavFile.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/AudioExportJob.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/AudioRender.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/Sounds/GeneralUser-GS.sf2",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/ClickSound.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/ClickTrack.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumRows.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Playback/SoundTimelineTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-U07-006 (low, sound): With 'Each track in its own file' a home producer puts all files on tracks at the same level and expects the song's mix. If one track is too loud for a file, only that file is made quieter. The balance between the tracks is then not the mixer's any more, and nothing says it. Fix: Write each file as now and remember its peak. When one of them is over full scale, take the smallest gain of all and write all files of the export again with it (or measure all peaks in a first pass). Do not keep all rendered tracks in memory: one track of 4 minutes is about 85 MB. Say in the guide that the tracks together give the song's mix. Add a test with one loud and one quiet track: both files get the same gain."
+      },
+      {
+        "id": "FR-002",
+        "description": "R3-D13-005 (low, sound): Many songs end with a crash cymbal on the last beat. The sound of the crash lasts almost four seconds, but the file always stops two seconds after the end of the last note, in the middle of the sound and without a fade. The guide says these two seconds are there so the sound can die away. Fix: Keep the length (song plus two seconds, a settled choice) and in AudioRender.Render fade the last half second of the tail evenly to zero, on both channels. Nothing changes for a song whose sound has died away by then, and the guide sentence becomes true. Tests: a crash on the last beat gives a file whose last samples are zero and which does not jump just before the end; the length tests in tests/GuitarProWizard.Tests stay as they are; nothing before the last half second changes."
+      },
+      {
+        "id": "FR-003",
+        "description": "R3-D14-006 (low, sound): Under More, Metronome sound, there are two choices. 'Wood block' plays the claves, two wooden sticks with a sharp high sound. The real high and low wood block are what 'Click' plays. So whoever chooses 'Wood block' gets another instrument, and loses the higher first beat that the wood blocks have. Fix: Change only the shown name of the second choice to 'Claves' (ClickSounds.Label, the menu comment and docs/manual/guide.md:1229) and keep the saved value and both sounds, so nobody's metronome changes. Adjust the two label tests."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-U07-006: Write each file as now and remember its peak. When one of them is over full scale, take the smallest gain of all and write all files of the export again with it (or measure all peaks in a first pass). Do not keep all rendered tracks in memory: one track of 4 minutes is about 85 MB. Say in the guide that the tracks together give the song's mix. Add a test with one loud and one quiet track: both files get the same gain. R3-D13-005: Keep the length (song plus two seconds, a settled choice) and in AudioRender.Render fade the last half second of the tail evenly to zero, on both channels. Nothing changes for a song whose sound has died away by then, and the guide sentence becomes true. Tests: a crash on the last beat gives a file whose last samples are zero and which does not jump just before the end; the length tests in tests/GuitarProWizard.Tests stay as they are; nothing before the last half second changes. R3-D14-006: Change only the shown name of the second choice to 'Claves' (ClickSounds.Label, the menu comment and docs/manual/guide.md:1229) and keep the saved value and both sounds, so nobody's metronome changes. Adjust the two label tests."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R1-U07-006 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "R3-D13-005 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R1-U07-006: The gain belongs to a file, not to the export.",
+      "Root cause R3-D13-005: The tail is a fixed time and does not look at whether something still sounds.",
+      "Root cause R3-D14-006: The second sound was named after a neighbouring instrument of the drum list.",
+      "Proof R1-U07-006: src/GuitarProWizard.App/Sound/WavFile.cs:24 (GainOf) works out the gain from the peak of one file and :55 uses it; src/GuitarProWizard.App/Sound/AudioExportJob.cs:80-91 (Run) renders and writes each file alone, with no shared peak. docs/manual/guide.md:685 says 'a mix that would be too loud is made quieter as a whole'. How often a single track goes over the limit with the built-in sound bank was not measured.",
+      "Proof R3-D13-005: src/GuitarProWizard.App/Sound/AudioRender.cs:18 (TailMilliseconds = 2000) and :125 (Render) make the file exactly the song plus two seconds; :153-154 return the samples as they are, and nothing in src/GuitarProWizard.App/Sound/WavFile.cs fades the end. In the shipped bank release/Sounds/GeneralUser-GS.sf2 the crash (note 49) plays a sample of 3.80 s once, with a release of 48 s, so the end of the note does not shorten it; two seconds in, it is only 34 dB below its loudest point (at 3 s: 47 dB). The ride is 31 dB below. Timpani, tubular bells and glockenspiel have releases of 5 to 9 s. docs/manual/guide.md:685 promises 'so the sound can die away'.",
+      "Proof R3-D14-006: src/GuitarProWizard.Core/Playback/ClickSound.cs:23 (ClavesKey = 75), :30 (Label: 'Wood block') and :36 and :39 (75 on every beat). 'Click' uses src/GuitarProWizard.Core/Playback/ClickTrack.cs:29 (FirstBeatKey = 76) and :30 (BeatKey = 77), which General MIDI and the app's own list call 'High wood block' and 'Low wood block' (src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumRows.cs:83 to :85). Planning answers E4-0077 and E4-0079 chose the two names because the name 'describes what they are'. tests/GuitarProWizard.Tests/Playback/SoundTimelineTests.cs:233 pins the claves key under this name; line 277 pins the labels.",
+      "Settled (R3-D14-006): How should the metronome choice 'Wood block' be put right? -> Call it 'Claves' and keep the sound (Nobody's metronome sounds different after the update.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R1-U07-006 no longer happens. How to see it: Export a song with a dense, loud guitar track with each track in its own file, add the files up at equal level and compare with the whole-song file. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R3-D13-005 no longer happens. How to see it: New song with a drum track, a crash on the last beat of the last bar, File, Export as audio: play the end of the file loud, or look at it in a sound editor: the wave stops at once. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R3-D14-006 no longer happens. How to see it: Editor, More, Metronome sound, 'Wood block', then play with the metronome on, and compare with the note 'Claves' (75) in a drum track. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioExportTests|FullyQualifiedName~SoundTimelineTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

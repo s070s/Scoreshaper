@@ -1,0 +1,366 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C10-C03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.0200806064001,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T02:06:44Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "ea4ba23b",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:57:17Z",
+      "updated_at": "2026-12-27T02:32:26Z",
+      "completed_at": "2026-12-27T02:32:26Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "ea4ba23b"
+  },
+  "task": {
+    "title": "Fix 3 small functional issues: An edit in the piano roll of a drum track turns the rest of a ringing hit in the next bar into silence on the page; Join notes d…",
+    "objective": "R7-H12-006: In LayoutPlanner.Plan call CutAtBarEnd only for notes that are not in unchangedNotes. An old tied hit then goes through the same path as a held note on other tracks. Tests in PianoRollDrumTests: a crash tied into the next bar stays when another hit of its bar, of the next bar and of the bar before is moved, and both bars that were not touched are the same bytes; a hit drawn at the end of a bar still ends with the bar. R7-H12-008: In the roll let the joined change name the last note too, and take SlideOutType and IsHammerPullOrigin from it, as NoteCopies.Detach does for ties. In JoinCommand.Join take both from the last joined beat for the notes on the same string and fret, before the pieces are made. Tests: join before a slide, before a hammer-on and before a slide out, in the roll and in the score; the mark is on the end of the joined note and one undo brings the old notes back; a join whose last note has no mark clears a mark that led from the first note to the second. R7-U05-004: On a drum track join hits by time and not by holding: a chord collects every hit within the existing 40 millisecond window after the first one and is entered when the window has closed, also when all keys are up earlier. The roll has the timer for it already; the score needs the same one for drum tracks. Other tracks stay as they are. Tests: the case above gives one beat with kick and hi-hat; two hits 100 milliseconds apart give two beats; a piano chord in the score still waits until every key is up.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H12-006, R7-H12-008, R7-U05-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniqueKeeper.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/NoteCopies.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiStepEntry.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-H12-006 (low, functional): A crash that rings on is often written as a hit tied into the next bar. When any note of a bar near it is changed in the piano roll, the tied hit in the next bar is taken away and rests stand in its place, although neither the hit nor that bar was touched. Nothing says so. The drum sound itself is the same, but the written part is changed and saved that way. 205 of the songs have such ties in bars the roll can edit today, 2,309 bars; with the bars that wait for other repairs 243 songs and 4,444 bars. Fix: In LayoutPlanner.Plan call CutAtBarEnd only for notes that are not in unchangedNotes. An old tied hit then goes through the same path as a held note on other tracks. Tests in PianoRollDrumTests: a crash tied into the next bar stays when another hit of its bar, of the next bar and of the bar before is moved, and both bars that were not touched are the same bytes; a hit drawn at the end of a bar still ends with the bar."
+      },
+      {
+        "id": "FR-002",
+        "description": "R7-H12-008 (low, functional): Two notes of the same pitch follow each other and the second one slides or hammers on to the next note. Join them to one longer note: the long note no longer slides or hammers on, although the note it led to still follows it. Only the first note's marks are kept. It happens in the piano roll and in the score, and no message says it, although it was decided that a technique is kept when it still makes sense and is otherwise dropped with a one-line note. 854 of the 1,162 songs have such pairs, 21,671 in all. Fix: In the roll let the joined change name the last note too, and take SlideOutType and IsHammerPullOrigin from it, as NoteCopies.Detach does for ties. In JoinCommand.Join take both from the last joined beat for the notes on the same string and fret, before the pieces are made. Tests: join before a slide, before a hammer-on and before a slide out, in the roll and in the score; the mark is on the end of the joined note and one undo brings the old notes back; a join whose last note has no mark clears a mark that led from the first note to the second."
+      },
+      {
+        "id": "FR-003",
+        "description": "R7-U05-004 (low, functional): With MIDI keyboard entry on, keys that are held together become one beat, and the beat is entered when every key is up. That fits a piano. On drum pads nobody holds a key: when the pad ends its note quickly, the kick is already over before the hi-hat arrives a few milliseconds later. The app then writes the kick on one beat and the hi-hat on the next, and the groove is wrong from there on. The drummer has to undo and cannot enter two drums at once with such pads. Fix: On a drum track join hits by time and not by holding: a chord collects every hit within the existing 40 millisecond window after the first one and is entered when the window has closed, also when all keys are up earlier. The roll has the timer for it already; the score needs the same one for drum tracks. Other tracks stay as they are. Tests: the case above gives one beat with kick and hi-hat; two hits 100 milliseconds apart give two beats; a piano chord in the score still waits until every key is up."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-H12-006: In LayoutPlanner.Plan call CutAtBarEnd only for notes that are not in unchangedNotes. An old tied hit then goes through the same path as a held note on other tracks. Tests in PianoRollDrumTests: a crash tied into the next bar stays when another hit of its bar, of the next bar and of the bar before is moved, and both bars that were not touched are the same bytes; a hit drawn at the end of a bar still ends with the bar. R7-H12-008: In the roll let the joined change name the last note too, and take SlideOutType and IsHammerPullOrigin from it, as NoteCopies.Detach does for ties. In JoinCommand.Join take both from the last joined beat for the notes on the same string and fret, before the pieces are made. Tests: join before a slide, before a hammer-on and before a slide out, in the roll and in the score; the mark is on the end of the joined note and one undo brings the old notes back; a join whose last note has no mark clears a mark that led from the first note to the second. R7-U05-004: On a drum track join hits by time and not by holding: a chord collects every hit within the existing 40 millisecond window after the first one and is entered when the window has closed, also when all keys are up earlier. The roll has the timer for it already; the score needs the same one for drum tracks. Other tracks stay as they are. Tests: the case above gives one beat with kick and hi-hat; two hits 100 milliseconds apart give two beats; a piano chord in the score still waits until every key is up."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R7-U05-004 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R7-H12-006: A rule for new and moved drum hits is applied to all hits that are read.",
+      "Root cause R7-H12-008: Join treats the first note as the whole answer, although the end of the new note is the end of the last one.",
+      "Root cause R7-U05-004: Only the moment when all keys are up ends a chord; hits that are over before the next one starts are not joined.",
+      "Proof R7-H12-006: src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:122 sends every note of a drum staff through CutAtBarEnd (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:206), also the unchanged ones. The shortened copy is no longer equal to the note as read, so src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:148 (ChangedBars) counts both bars as changed, and the next bar is written again without the tied hit. Because the copy is not in unchangedNotes either, the hit also counts as a changed note that may cut other held notes (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:241, HasChangedNote). The rule behind it, FR-R05, is that the length of a drum hit cannot be dragged; it does not ask to change hits that are there. docs/manual/guide.md:493 says a drum hit cannot be tied in the app, which is about new hits. No open finding names drum ties.",
+      "Proof R7-H12-008: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:356 (JoinedNote) hands on only the first note of the group, so src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:332 copies that note's template with its own ending. The keeper that names dropped marks looks only at notes that are written (src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniqueKeeper.cs:15, Linked), so the lost mark is not named. In the score src/GuitarProWizard.Core/Editing/RhythmCommands.cs:792 (JoinCommand.Join) keeps the first beat and removes the others with their marks. For tied notes the roll does it right: src/GuitarProWizard.Core/Editing/PianoRoll/NoteCopies.cs:26 (Detach) takes the start from the first and the slide or hammer-on from the last note. The decisions are FR-E24 and BR-GB46. Counted on voice 1, without tuplets and drums: a note with a slide or hammer-on right after a note on the same string and fret. Known faults of Join are other ones: R4-E14-003 (chords), R5-F01-002 (slurs), R6-G18-003 (ties).",
+      "Proof R7-U05-004: src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiStepEntry.cs:50-52 (Accept) finishes the chord as soon as no key is held, whatever the window is. The score uses it with NoWindow (src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:28), so nothing else groups the hits there. The piano roll has a window of 40 milliseconds (RollMidiStepEntry.cs:22), but the last key that goes up ends the chord before the window has closed as well. src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:106-109 enters it at once and moves the cursor on. Worked through: kick on at 0, off at 5, hi-hat on at 12, off at 17 milliseconds gives two finished chords. docs/manual/guide.md:517 describes the rule for keys. How long real pads hold a note depends on the device and was not measured.",
+      "Other findings named here: R4-E14-003 = task SS-QB-C10-B17 (Join notes in the piano roll removes the second note of two chords and does not make the first one longer); R5-F01-002 = task SS-QB5-C09-B01 (Deleting, moving or drawing a slurred note in the piano roll, the Rest button and Join leave the slur ending on a rest, on a wrong note, or gone from the page); R6-G18-003 = task SS-QB6-C05-B01 (Join cuts ties it need not touch: a note held into the joined note is struck again, and selected notes that are not joined lose their ties); R11-M04-003 = task SS-QB11-C10-B03 (On drum tracks a hit on the first beat that sounds a little early shrinks to a 1/64 note with rests when it or a note near it is changed in the piano roll).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-H12-006: Build R11-M04-003 in the same change: CutAtBarEnd finds the bar with WrittenStart; the written length ends at the bar end counted from WrittenStart, the sound at the bar end counted from Start. Test: a kick on beat 1 that sounds 10 early keeps its quarter when its whole bar is moved one bar on.",
+      "R7-U05-004: (R12-N22-001; goes before the plan where the two differ) Guide, docs/manual/guide.md:517: the sentence on having no time limit holds only for tracks that are not drums. Add: On a drum track the hits that fall within 40 milliseconds make one beat, and it is entered when that time is over, also while a pad is still held."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R7-H12-006 no longer happens. How to see it: Open 'AC_DC-T.N.T.-03-28-2026.gp', drum track, bars 27 and 28: the last crash of bar 27 is tied to a whole note in bar 28. In the piano roll move the first kick of bar 27 by one step. In the score bar 28 holds only a rest. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R7-H12-008 no longer happens. How to see it: On one string write a quarter on fret 5, a quarter on fret 5 with a slide to the next note, and a quarter on fret 7. Select the first two in the piano roll and press J. The half note on fret 5 has no slide. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R7-U05-004 no longer happens. How to see it: Switch on Note, MIDI keyboard, put the cursor on a drum track and send kick (36) on, off after 5 milliseconds, then hi-hat (42) on 12 milliseconds after the kick. Two beats are written. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollDrumTests|FullyQualifiedName~PianoRollOperationsTests|FullyQualifiedName~PianoRollMidiStepEntryTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

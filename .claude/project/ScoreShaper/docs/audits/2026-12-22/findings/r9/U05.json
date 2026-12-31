@@ -1,0 +1,56 @@
+{
+  "id": "U05",
+  "round": "r9",
+  "checked": [
+    "Journey 'ninth' on paper with the songs at places 742, 1033, 162 and 453 of the sorted input folder (1,162 files), read from their bytes: 'Mors Principium Est-Dead Winds Of Hope.gp' (234 bars, four guitars, no drums and no keyboard), 'Symphony X - The Accolade.gp5' (273 bars, four keyboard tracks, 2,944 drum hits, many time signatures and tempo changes), 'At the Gates - Slaughter of The Soul.gp5' (118 bars, 2,071 drum hits, mostly triplets) and 'Galneryus - Raid Again.gp5' (191 bars, 3,700 drum hits, a strings track with 222 three-note chords and 165 ties)",
+    "First reading and simplifying the drum part: DrumKitFixer, DrumKit, DrumHitCommands, PercussionPaneViewModel, RollDrumRows, RollOperations.Drums, RollGestures.Drums",
+    "Fills: FlamCommand, DrumRollCommand, DrumVariantCommand, HiHatStateCommand, RimShotCommand, EuclidTool, GrooveCommand",
+    "To another program's drum map and back: RemapDrumsCommand, RemapMixedCommand, RemapRows, PitchRemapTool, the rows of the window (ToolDialog.Pairs), KitMap, KitStore, KitMapWindowState, KitMapWindow",
+    "Sticks to brushes: the kit number of the drum track through reading, playing, copying a track and saving (alphaTab Track.Finish, GuitarProSounds, DuplicateTrackCommand)",
+    "Long rests: MultiBarRestRuns with the drum rests of the songs (bars 171 to 223 of The Accolade with a new time signature and a new tempo inside): no fault found",
+    "Tambourine in the refrain: Fill drum row in a time selection, with the triplet bars of Slaughter of The Soul",
+    "Organ and strings in one part: SetStavesCommand, SplitIntoTracksCommands, SplitByPitchOperation, MergeTracksAsVoicesCommand; swells and pedal: HairpinCommand, HairpinSwell, RollSustainPedals; tied chords: NotePerformanceMidi",
+    "Sending the parts: RollMidiExport, DragMidi, MidiTrackNamer, FermataHold, the MusicXML writer (parts, notes, pitch, time), ScoreWriters; the guide chapters on drums, double staff, parts, voices and export",
+    "Counted over the 879 songs in .gp3, .gp4 and .gp5 (606 were read to the end by the counting script, 504 of them with drums): 76 songs with 5,873 drums that cannot be remapped because another drum of the beat is doubled (R9-U05-001); for known faults: 220 songs use only the 40 snare, 51 have a drum track with a kit number other than the standard kit, 577 have a tied note followed at once by a new note of the same pitch, 98 have keyboard tracks with strings"
+  ],
+  "already_known": [
+    "R1-C06-003 (the Kit map refuses OK on a normal drum track)",
+    "R1-C06-004 (Duplicate track leaves out the lower staff)",
+    "R1-U05-003 (MusicXML drums without note heads)",
+    "R2-B04-006 (Remap pitches and Fill drum row know only the 18 drums and say 'Drum 40')",
+    "R2-U05-001 (Double staff doubles lyrics and texts)",
+    "R2-U05-002 (the sustain pedal is not heard)",
+    "R3-D04-007 (the sentence of Remap pitches counts drums wrongly)",
+    "R3-U05-002 (One staff drops the signs of the left hand)",
+    "R4-E09-003 (Split into tracks looks only at the upper staff)",
+    "R4-E13-001 (one row for a drum and a note with the same number)",
+    "R4-E13-002 (Load kit)",
+    "R4-E17-006 (a tied note under a crescendo moves the loudness by one note)",
+    "R4-U05-003 (the brush kit is lost)",
+    "R6-U05-001 (Double staff refuses keyboard tracks of Guitar Pro songs)",
+    "R6-U05-002 (the piano roll refuses bars with a doubled drum)",
+    "R7-U05-001 (the 40 snare and Rim shot)",
+    "R8-VU05-001 (the pedal is lost when tracks are merged)"
+  ],
+  "not_checked": [
+    "Nothing was run or heard: the sound of the kits, swells and pedal, and the look of the printed parts",
+    "How other programs read the saved MIDI and MusicXML files",
+    "273 of the 879 old songs could not be read to the end by the counting script, so the counts are lower limits; the .gp and .gpx songs were not counted for R9-U05-001"
+  ],
+  "findings": [
+    {
+      "id": "R9-U05-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Remap pitches cannot change any drum of a beat in which another drum is doubled, and gives a wrong reason",
+      "problem": "Many Guitar Pro songs write the same drum twice in one beat, mostly the kick, to make it louder. When you change drums with Remap pitches, for example to fit another program's drum map, every hit of such a beat stays as it was, also the cymbal or snare that has nothing to do with the doubled kick. The part then uses the old and the new drum side by side. The message says that the kit has no such drum or that the beat would have the same drum twice, and asks for another drum. Neither helps, because no other drum is accepted in that beat either. The doubled drum itself cannot be changed at all. The same happens when two rules are used at once and only one of them meets a drum that is there already: the other one is left out too. At least 76 of 504 old songs with drums have such beats, with 5,873 drums in them; Galneryus - Silent Revelation alone has 1,598.",
+      "proof": "src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs:32-33 (Apply) lists the drums of the whole beat after the change and sets one mark, isTwice, for the beat as soon as any drum stands there twice. It does not ask whether it was twice before, or whether the changed hit is one of the two. src/GuitarProWizard.Core/Editing/RemapDrumsCommand.cs:37-41 then skips every changed hit of the beat, and :69 (SkippedSentence) gives the reason. Worked through with bar 6 of Avenged Sevenfold - Bat Country (ver 7 by dvssk8boarder10).gp5, a beat with 57, 49, 36 and 36: the rule 49>51 gives 57, 51, 36, 36, four hits and three different drums, so isTwice is true and the 49 stays. With 36>43 (kick to floor tom) the beat has 43 twice, again skipped, although it had one drum twice before. Two rules at once, 40>38 and 35>36, on a beat with 35, 36 and 40: only the kick meets another hit, but the snare stays 40 too. The doubled hits are kept when the song is read: src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:115 (MakeDrumNote) puts back each note, and alphaTab's Beat.AddNote adds without a check. The selection hands over all hits of the beat: src/GuitarProWizard.Core/Editing/PitchCommands.cs:479 (CollectNotes). The guide (docs/manual/guide.md:836-837) says that the hits change drum and names only a drum the kit lacks as a reason to stay. tests/GuitarProWizard.Tests/Editing/PitchRemapToolTests.cs:42 tests only the missing drum. Counted from the bytes of the old songs. R6-U05-002 is the same kind of beat in the piano roll; its fix is in LayoutPlanner and does not reach this command. R4-E13-004 is about patterns.",
+      "how_to_see": "Open Avenged Sevenfold - Bat Country (ver 7 by dvssk8boarder10).gp5, select bar 6 of the drum track, Tools, Pitch, Remap pitches, set 'Crash becomes' to 'Ride' and press OK. The crash on the beats with the doubled kick stays, and the message says the beat would have the same drum twice.",
+      "root_cause": "The rule 'a beat never has one drum twice' is asked for the whole beat after the change, not for the hits that the change would put on top of another one.",
+      "fix": "In RemapDrumsCommand.Apply decide for each changed hit: it stays only when its new drum is also played, after the change, by a hit of the beat that played a different drum before. Hits of one drum that was doubled before move together and stay doubled. When a hit has to stay, look at the other changed hits of the beat again, because it keeps its old drum. Give the two reasons as two sentences: hits whose new drum the kit lacks, and hits whose new drum is in the beat already. Tests in PitchRemapToolTests: a beat with crash, kick and kick, crash to ride changes the crash and keeps both kicks; kick 36>35 moves both; 40>38 with 35>36 on a beat with 35, 36 and 40 changes the snare and names only the kick; a swap 36>38, 38>36 works; a hit that would land on another drum of the beat still stays; Undo gives the old hits.",
+      "open_task": null
+    }
+  ]
+}

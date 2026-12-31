@@ -1,0 +1,1780 @@
+[
+ {
+  "id": "SS-PERF-RDR-CHECK",
+  "title": "Reader step 0: paper checks (newer alphaTab, licence, add-on use, id counters)",
+  "objective": "Do the one-day paper checks that decide the reader plan before any code: newer alphaTab release notes, the licence note, whether the Audio add-on uses ScoreReader, whether alphaTab's global id counters can be avoided, whether a slim XML tree can feed alphaTab's builder. Write the answers as one short section in docs/perf.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0071, 0168, 0233, 0287-0291, 0293, 0310)",
+  "fr": [
+   "Read the latest alphaTab release notes once for a lighter GPIF reader; no package update unless it clearly helps.",
+   "Check once with a search whether the Audio add-on uses ScoreReader.",
+   "Check alphaTab's source for a reset-free way around its global id counters.",
+   "Check whether alphaTab's builder can take a slim tree; if not, record no.",
+   "Run one open and library table on a separate branch with a newer alphaTab only if the notes promise a gain; no merge unless it wins and is exact.",
+   "Record the licence check: the reader is own code, no alphaTab code copied."
+  ],
+  "ac": [
+   {
+    "description": "A dated section in docs/perf names each check and its result in plain words",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "No package or lockfile change is in the diff",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0071: Should a newer alphaTab version be checked first? → Check the latest release notes once for a lighter GPIF reader, no update unless it helps",
+   "Settled PF-0168: Which step happens first after the owner's answer? → Check the binary readers and a newer alphaTab version (one day), then decide the reader's plan",
+   "Settled PF-0233: Are alphaTab's global id counters avoidable? → Check alphaTab's source for a reset-free way, else keep the lock",
+   "Settled PF-0287: Which version of alphaTab is the base? → Stay on 1.8.4 for this work",
+   "Settled PF-0288: Should a newer alphaTab be tested in a separate branch for its speed? → Yes, one run of the open and library tables on a branch, no merge unless it wins and is exact",
+   "Settled PF-0289: Is the licence of alphaTab affected by a reader that fills its model? → Check once: the reader is our own code, with no alphaTab code copied",
+   "Settled PF-0290: Should the reader be written without reading alphaTab's source code line by line? → It may read the public file format notes and alphaTab's behaviour through tests, no copy",
+   "Settled PF-0291: Is the Guitar Pro file format description available to us? → Use only what alphaTab writes and reads and test files, no outside documents",
+   "Settled PF-0293: Can the XML be read once into a slim tree, then given to alphaTab's model builder? → Check if alphaTab's builder can take a slim tree; if not, no",
+   "Settled PF-0310: Does the Audio add-on use ScoreReader? → Check once with a search; if it does, run its tests with the reader"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/docs/perf (.claude/project folder)/RESULT-SS-PERF.md",
+    "purpose": "result section for the checks"
+   },
+   {
+    "path": "src/GuitarProWizard.AudioAddon",
+    "purpose": "search for ScoreReader use"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "rg -n \"ScoreReader\" src/GuitarProWizard.AudioAddon",
+    "purpose": "does the add-on use ScoreReader"
+   },
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "nothing broke"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2"
+  ],
+  "order": 1229.981
+ },
+ {
+  "id": "SS-PERF-RDR-KIT",
+  "title": "Reader step 1: the measuring kit (repeats, cold and warm, timing marks, perf.log limits)",
+  "objective": "Give every later step one way to measure: seven-run medians, cold and warm opens, parse/build/model timing marks in PerfLog, noisy-run detection, and the perf.log rules.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0044-0048, 0050-0058, 0270, 0272-0274, 0341-0347)",
+  "fr": [
+   "Timing marks for read, parse tree, score build, model build, collect and draw exist in PerfLog, active only in measure runs.",
+   "One figure is seven runs; median and max are shown and the first run is kept separately.",
+   "A run where another process used over 30% CPU is flagged and repeated.",
+   "perf.log is cut to the last 1 MB at start and stays off unless the developer switch is set; the heartbeat is a light timer only when the log is on; nothing leaves the PC."
+  ],
+  "ac": [
+   {
+    "description": "A test shows the marks are written only when the measure switch is on, and perf.log is cut to 1 MB",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "The Benchmarks project prints median, max and the first run for one open",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0044: How many repeats make one measured figure? → Seven runs, median and max shown, the first run kept separately",
+   "Settled PF-0045: What counts as cold and what as warm? → Cold = first open after starting the app; warm = after the warm-up and one earlier open",
+   "Settled PF-0046: On what machine and priority are timings taken? → This PC through heavy.mjs at below-normal priority, hidden desktop, nothing else running",
+   "Settled PF-0047: What counts as a noisy run that is repeated? → A run where another process used over 30% CPU, noted by the script",
+   "Settled PF-0048: Which memory tool measures the library run? → The existing measure-library-run.ps1 script with working set samples",
+   "Settled PF-0050: Is a new profiler package or tool allowed for the reader work? → No new tool: use dotnet-trace, dotnet-counters, dotnet-dump and the Benchmarks project",
+   "Settled PF-0051: Where do measuring scripts and raw results live? → Scripts in the app repo benchmarks project, raw tables in docs/perf in the .claude/project folder",
+   "Settled PF-0052: How is one open split into parts (read, parse, build, collect, draw)? → Add timing marks to PerfLog around each part, only in the measure runs",
+   "Settled PF-0053: Should the time to build alphaTab's score be separated from the XML parse? → Yes: parse tree time, score-build time and our model-build time are listed apart",
+   "Settled PF-0054: Which result file records each run? → One new dated file per measure session in docs/perf, never overwriting an older one",
+   "Settled PF-0055: What is a pass for a budget test in the suite? → With SCORESHAPER_BUDGETS=1, three runs with tolerance, as the 13 budget tests do",
+   "Settled PF-0056: How much tolerance does a budget test allow on a busy PC? → Fail only when the median is over 1.5 times the budget",
+   "Settled PF-0057: Where is the time limit checked for the real app open, not only Core? → By the hidden-desktop script capture-perf-baseline.ps1 once per stage",
+   "Settled PF-0058: How long may the full measure take? → About 10 minutes for the app script plus the library run as separate tasks",
+   "Settled PF-0270: Is perf.log kept in the released app? → Yes, off unless a developer switch is set, as now (to be checked)",
+   "Settled PF-0272: How long is perf.log kept? → Cut to the last 1 MB at start",
+   "Settled PF-0273: Does the heartbeat probe stay in release builds? → Yes, a light timer used only when the log is on",
+   "Settled PF-0274: Is any performance data sent anywhere? → No: nothing leaves the PC",
+   "Settled PF-0341: How is a library run's peak sampled? → The working set every 250 ms, max shown, by the existing script",
+   "Settled PF-0342: Is the peak measured for the process or the whole app including child processes? → The process the app runs in; no child processes exist (not checked)",
+   "Settled PF-0343: Which Windows setting is fixed for runs (power plan, antivirus)? → Note them in the result; the antivirus scans stay on (ESET)",
+   "Settled PF-0344: Where do measure runs write their files? → The temp folder, never the repo or the Metal folder",
+   "Settled PF-0345: Is the Metal library ever written to by the runs? → No, the batch writes to a temp output folder",
+   "Settled PF-0346: How is the output folder cleaned after a run? → The agent deletes only the folder it made, after the results are copied",
+   "Settled PF-0347: How many presets does each library comparison use? → All six for the final, the Guitar Pro file one for scoped"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/PerfLog.cs",
+    "purpose": "timing marks and 1 MB cut"
+   },
+   {
+    "path": "tests/GuitarProWizard.Benchmarks",
+    "purpose": "seven-run harness and noisy-run flag"
+   },
+   {
+    "path": "ScoreShaper/docs/perf (.claude/project folder)/measure-library-run.ps1",
+    "purpose": "existing library-run script, reused"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PerfLog\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2"
+  ],
+  "order": 1229.981272727
+ },
+ {
+  "id": "SS-PERF-RDR-CORPUS",
+  "title": "Reader step 2: extend the corpus and fix the library sample",
+  "objective": "Add the generated songs and the fixed 150-song sample the reader needs: 10,000 bars, 40 tracks, 8 voices per bar, unusual text, GP 8.1, a .gpx, and the sample list.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0034-0043, 0246, 0247, 0249-0251)",
+  "fr": [
+   "Three stress songs are added: 10,000 bars, 40 tracks, 8 voices per bar.",
+   "One generated .gp with accents, emoji and very long lyrics; one or two .gpx songs for correctness only.",
+   "The library sample is every eighth file in name order and its list is written to docs/perf.",
+   "GP 7.0, 7.5, 8.0 and 8.1 files are present; a missing 8.1 is made with alphaTab's writer and the result says so."
+  ],
+  "ac": [
+   {
+    "description": "The corpus generator writes the new songs and each opens with alphaTab alone",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "The sample list has the same 150 names on two runs",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0034: Which song is the open-time budget song? → long-1000-bars-6-tracks.gp from the corpus, as in the baseline",
+   "Settled PF-0035: Which real songs stand for the big-song case beyond the generated ones? → The ten biggest .gp songs by unpacked size from the Metal library",
+   "Settled PF-0036: Which library is used for every library measure? → C:\\Users\\GS\\Desktop\\Metal with its 1,163 files",
+   "Settled PF-0037: Should a fixed sample of the library be kept as a quick run beside the full 1,163-song run? → Yes: a fixed 150-song sample for scoped checks, the full run once at the end",
+   "Settled PF-0038: How is the sample chosen so it stays the same between runs? → Every eighth file in name order, written to docs/perf as a list",
+   "Settled PF-0039: Should the damaged Mind Storm file stay in the library run? → Yes, it must fail with the same plain message and not change memory or time figures",
+   "Settled PF-0040: Which file types does the open-time measure cover? → .gp (7/8) first, then .gp5, .gp4, .gp3 and MusicXML with their own table lines",
+   "Settled PF-0041: Should a Guitar Pro 6 (.gpx) song be in the measured set? → Yes: one or two generated or owned .gpx songs for the correctness comparison, not for speed",
+   "Settled PF-0042: Should the stress corpus be extended for the reader? → Add three songs: a 10,000-bar one, a 40-track one and a song with 8 voices per bar",
+   "Settled PF-0043: Should songs with unusual text (accents, emoji, very long lyrics) be added to the corpus? → Yes: one generated .gp with such text for the comparison",
+   "Settled PF-0246: Which Guitar Pro versions must the comparison include? → 7.0, 7.5, 8.0 and 8.1 files, generated or from the library",
+   "Settled PF-0247: What if the library has no GP 8.1 file? → Make one with alphaTab's writer and say so in the result",
+   "Settled PF-0249: Do .gp files from other tools (TuxGuitar, MuseScore export) matter? → Include two of them in the comparison, if present in the library",
+   "Settled PF-0250: Is a song with a huge number of tracks (over 40) a case? → Yes, a 40-track generated file",
+   "Settled PF-0251: Is a song with over 10 MB of unpacked text (not 200 MB) a case? → Yes, the 10,000-bar generated song"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Benchmarks",
+    "purpose": "corpus generator additions"
+   },
+   {
+    "path": "ScoreShaper/docs/perf (.claude/project folder)/CORPUS.md",
+    "purpose": "corpus description and sample list"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Benchmarks",
+    "purpose": "Benchmarks project run, output to the temp folder"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Corpus\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-KIT"
+  ],
+  "order": 1229.981545455
+ },
+ {
+  "id": "SS-PERF-RDR-TRACE",
+  "title": "Reader step 3: where time and memory go inside one open",
+  "objective": "Measure with dotnet-trace and dotnet-counters where one big open and the binary readers spend time and memory, and the read versus write split of the library run, before any reader code.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0049, 0160-0166, 0366, 0367, 0389)",
+  "fr": [
+   "One allocation-sampling trace of the 1000-bar song and one run on a .gp5 are recorded.",
+   "The binary readers (.gp3/.gp4/.gp5), MIDI and the writer are measured in the same tables; a binary reader is changed only if a cost is over 100 ms per song.",
+   "The read and write split of the library run is listed.",
+   "No new tool: dotnet-trace, dotnet-counters, dotnet-dump and the Benchmarks project."
+  ],
+  "ac": [
+   {
+    "description": "Table lines exist for .gp, .gp5, .gp4, .gp3, MusicXML, MIDI and the 1000-bar save",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "The read/write split is a listed figure",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0049: Which tool finds where memory goes inside one big song load? → dotnet-trace with allocation sampling on the one song, plus dotnet-counters",
+   "Settled PF-0160: Should the .gp3, .gp4 and .gp5 binary readers be examined for memory and time? → Measure them in the same tables, change only if a cost is over 100 ms per song",
+   "Settled PF-0161: Do the binary readers explain any part of the 2 GB peak? → Find out with the trace before deciding, one run on .gp5 only",
+   "Settled PF-0163: What about MIDI reading speed? → Keep it; only measure and list it",
+   "Settled PF-0164: Which file types does the app save? → Guitar Pro (.gp) by alphaTab's writer, unchanged by the reader",
+   "Settled PF-0165: Should the writer's memory and time be measured too? → Yes, one line for save of the 1000-bar song",
+   "Settled PF-0166: Is .gp (7/8) written by alphaTab as a normal zip? → Yes, keep it; the reader does not change writing",
+   "Settled PF-0366: Which tool finds the hot spots in the reader? → dotnet-trace sampling on the 1000-bar song",
+   "Settled PF-0367: Which tool measures allocations in the reader? → dotnet-counters and GC.GetAllocatedBytesForCurrentThread",
+   "Settled PF-0389: Which part of the library run is spent reading and which writing? → Measure the split with the trace before the reader starts",
+   "Out PF-0162: Should MusicXML files get a reader review? → No: out of scope unless the measure shows a miss"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/docs/perf (.claude/project folder)/RESULT-SS-PERF.md",
+    "purpose": "new table lines"
+   },
+   {
+    "path": "tests/GuitarProWizard.Benchmarks",
+    "purpose": "measure runs"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Benchmarks",
+    "purpose": "Benchmarks project run, output to the temp folder"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-KIT",
+   "SS-PERF-RDR-CORPUS"
+  ],
+  "order": 1229.981818182
+ },
+ {
+  "id": "SS-PERF-RDR-PREFILTER",
+  "title": "Reader step 4: try the XML pre-filter once",
+  "objective": "Try once whether stripping unused elements before alphaTab reads the XML makes alphaTab's own tree cheap enough; record the figures and keep nothing unless it passes the reader's gain targets with identical output.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0292)",
+  "fr": [
+   "A throw-away pre-filter is run on the 1000-bar song and ten library songs; time, memory and model equality are listed.",
+   "The code is not kept unless it gains at least 30% in time and 40% in memory with identical output."
+  ],
+  "ac": [
+   {
+    "description": "The result lists time, memory and model equality with and without the filter",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0292: Can alphaTab's own tree be made cheaper by passing it smaller XML (pre-filter)? → Try once: strip unused elements before alphaTab reads"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Benchmarks",
+    "purpose": "experiment only"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Benchmarks",
+    "purpose": "Benchmarks project run, output to the temp folder"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-TRACE"
+  ],
+  "order": 1229.982090909
+ },
+ {
+  "id": "SS-PERF-RDR-COMPARE",
+  "title": "Reader step 5: the Score comparison command, working with alphaTab alone",
+  "objective": "Build the comparison command in the Benchmarks project before any reader code: it walks two Score models field by field, names each difference by path, writes the full list to temp and a short table to docs/perf, and also compares saved .gp files.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0069, 0083-0087, 0091, 0248, 0285, 0286, 0363-0365, 0368-0370, 0393)",
+  "fr": [
+   "A difference is named like track 2, bar 14, voice 1, beat 3, note 2, field.",
+   "Equal means the model matches on every compared property and the saved .gp equals alphaTab's save; saves of ten songs are also compared bytewise.",
+   "Run with alphaTab on both sides it reports zero differences.",
+   "A test lists every element name alphaTab reads in the library and shows which the reader handles.",
+   "The command runs in the background through heavy.mjs with its gate and cache flags."
+  ],
+  "ac": [
+   {
+    "description": "alphaTab against alphaTab gives zero differences on the generated corpus",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "A planted difference is found and named by its path",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0069: Should the reader accept XML that alphaTab accepts but is not strictly valid? → Accept the same set: compare on the whole library and note each difference",
+   "Settled PF-0083: What does \"equal to alphaTab\" mean for the comparison? → The score model matches field by field on every compared property, and the saved .gp equals alphaTab's save",
+   "Settled PF-0084: On which songs is the comparison run? → All 201 .gp songs of the library plus the generated corpus .gp files",
+   "Settled PF-0085: Is a difference from alphaTab ever acceptable? → Only when alphaTab's value is wrong and the owner is told first",
+   "Settled PF-0086: How are differences found and listed? → A comparison command in the Benchmarks project writing a list to temp",
+   "Settled PF-0087: Where do the comparison results live? → A short table in docs/perf, the full list in temp",
+   "Settled PF-0091: Should saved files be compared bytewise or by re-reading? → Re-read and compare the model, plus a bytewise check on ten songs",
+   "Settled PF-0248: Does a song saved by ScoreShaper's own writer go through the reader on reopen? → Yes: compare every saved-and-reopened song as part of the test",
+   "Settled PF-0285: Does the reader change the save path? → No, saving stays the alphaTab writer",
+   "Settled PF-0286: Should the save also be compared before and after the reader? → Yes: saves of ten songs read by both readers are equal",
+   "Settled PF-0169: What is the first deliverable of the reader plan? → The comparison command, working with alphaTab alone, before any reader code",
+   "Settled PF-0363: Which tool compares two Score models? → A small comparison in the Benchmarks project walking both objects",
+   "Settled PF-0364: How does the comparison name a difference? → Path such as track 2, bar 14, voice 1, beat 3, note 2, field",
+   "Settled PF-0365: Is a JSON dump of a Score kept for diffing? → Yes, in temp, one per song, deleted after",
+   "Settled PF-0368: Can the heavy-job tool run the comparison in the background? → Yes, with its gate and cache flags",
+   "Settled PF-0369: Is the comparison result cached? → Yes, on a clean tree, as the cache rule allows",
+   "Settled PF-0370: Does the CLI gain a command for the comparison? → No: it lives in the Benchmarks project",
+   "Settled PF-0393: How is the reader's coverage of GPIF elements checked? → A test that lists every element name alphaTab reads in the library and shows which the reader handles"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Benchmarks",
+    "purpose": "comparison command"
+   },
+   {
+    "path": "ScoreShaper/docs/perf (.claude/project folder)",
+    "purpose": "short comparison table"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Benchmarks",
+    "purpose": "Benchmarks project run, output to the temp folder"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreComparer\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-CORPUS"
+  ],
+  "order": 1229.982363636
+ },
+ {
+  "id": "SS-PERF-RDR-TABLES",
+  "title": "Reader step 6: GpifReader skeleton, lookup tables and safe XML reading",
+  "objective": "Create the Loading/Gpif folder: GpifReader on a forward-only XmlReader over the zip entry, the lookup tables, the size and depth guards, and the skip rules for unknown parts.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0059-0068, 0075, 0076, 0090, 0152-0155, 0229-0231, 0236-0240, 0252, 0253, 0375, 0376, 0390-0392)",
+  "fr": [
+   "The reader uses System.Xml XmlReader with DTD processing off, on the zip entry stream; the file bytes are read first and the current unpacking and NestingGuard run before it.",
+   "Lookup lists are read into small tables first; the current track, bar and voice are the only parts held.",
+   "Numbers use the invariant culture; repeated names are interned, lyrics are not; unknown elements are skipped and their names listed once in perf.log; a depth limit is added.",
+   "About 1,500 lines in total, each file under 300 lines; classes internal with one summary comment each."
+  ],
+  "ac": [
+   {
+    "description": "A tiny .gp passes through the skeleton and the unknown-element list is written once",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "A test under a Greek culture reads the same numbers",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "A deeply nested file is refused with the plain message",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0059: Should the reader replace alphaTab's whole Guitar Pro 7/8 import or only fill alphaTab's model? → Read the zip's GPIF XML ourselves and produce alphaTab's own Score model",
+   "Settled PF-0060: Which parts of the GPIF file must the reader read? → Every part alphaTab reads and the app uses (tracks, bars, voices, beats, notes, rhythms, automations, drums, repeats)",
+   "Settled PF-0061: Should things the app never uses (layout hints, sounds data) be read? → Read only what alphaTab's model stores and the app needs for saving",
+   "Settled PF-0062: Are Guitar Pro 7 and 8 files both in scope? → Yes, both through the same GPIF path with a version check",
+   "Settled PF-0064: Should the reader be written as part of Core or as a separate project? → A folder inside Core (Loading), no new project",
+   "Settled PF-0065: How many lines may the first version of the reader be? → About 1,500 lines in files under 300 lines each",
+   "Settled PF-0066: Does the reader also read the zip or reuse the current unpacking? → Reuse the current unpacking and its size guard (NestingGuard)",
+   "Settled PF-0067: Should the reader work on a stream or on the full byte array? → Stream the zip entry through an XmlReader, no full text in memory",
+   "Settled PF-0068: Which XML reader is used? → System.Xml's XmlReader (forward-only), already part of .NET",
+   "Settled PF-0075: How much of the song is held while reading? → Only the current track, bar and voice; finished parts go straight into the model",
+   "Settled PF-0076: How are the id references in GPIF resolved (notes point to rhythms, bars to voices)? → Read the lookup lists first into small tables, then build beats and notes in one pass",
+   "Settled PF-0090: What does the reader do with a song that has fields alphaTab ignores? → Ignore them as alphaTab does and list the field names once in the notes",
+   "Settled PF-0152: How should the reader handle embedded assets such as a backing track or images? → Ignore them, keep the zip entries as they are for saving (ScoreSource)",
+   "Settled PF-0153: How should the reader handle elements it does not know? → Skip unknown elements and list their names once in perf.log",
+   "Settled PF-0154: How should the reader treat XML special cases (entities, CDATA, namespaces, odd encodings)? → Use XmlReader's own handling with DTD processing off",
+   "Settled PF-0155: How is a crafted or damaged .gp (deep nesting, huge text, zip bomb) kept safe with the reader? → Keep the NestingGuard checks before the reader, and add a depth limit in the reader",
+   "Settled PF-0229: How are numbers and decimals parsed? → Invariant culture everywhere, with a test run under a Greek culture",
+   "Settled PF-0230: How are text values kept in memory? → Interned for repeated names (instrument names, effects), not for lyrics",
+   "Settled PF-0231: Does the reader use pooled buffers (ArrayPool) or plain arrays? → Plain arrays and small objects, no pooling",
+   "Settled PF-0236: How does the reader deal with GPIF properties stored as name/value pairs? → Read each property into the model by a table of names, unknown names skipped",
+   "Settled PF-0237: Does the reader keep a source line number for error messages? → Yes, the XmlReader line number in the log only",
+   "Settled PF-0238: How is cancellation handled? → No cancellation token; the read is short",
+   "Settled PF-0239: Is the reader async? → No: synchronous, called on a pool thread by the open",
+   "Settled PF-0240: How is a very large unpacked file (over 200 MB) refused? → Same NestingGuard limit with the same message",
+   "Settled PF-0252: Does the reader need to handle Windows file locks and read-only files? → The same as today: read all bytes first, then parse",
+   "Settled PF-0253: Should the reader read from a stream of the file instead of the byte array? → No, keep the byte array",
+   "Settled PF-0375: What does the reader do with a very long single line of XML? → It streams it with no line limit",
+   "Settled PF-0376: What does the reader do with a byte order mark or a UTF-16 file? → Whatever XmlReader detects, compared against alphaTab on a generated pair",
+   "Settled PF-0387: Should the reader also feed the Library facts (SongFacts) without making a full Score? → No, same Score model; one reader",
+   "Settled PF-0390: Should the reader's code be named GpifReader and live in Loading/Gpif? → Yes, a folder Loading/Gpif with GpifReader, GpifTables and one file per part",
+   "Settled PF-0391: Should public types of the reader be internal? → Internal, with InternalsVisibleTo for tests if the project already uses it",
+   "Settled PF-0392: How is the reader documented? → Short why-comments and one summary comment per class, as the Loading folder does",
+   "Out PF-0063: Is the older Guitar Pro 6 .gpx format in scope? → No: .gpx keeps alphaTab's reader, since the library has none",
+   "Out PF-0070: Is a faster alphaTab setting or patched copy of alphaTab an option before a reader? → No: alphaTab stays a package at 1.8.4, unmodified"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading/Gpif/GpifReader.cs",
+    "purpose": "entry point"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Loading/Gpif/GpifTables.cs",
+    "purpose": "lookup tables"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Loading/NestingGuard.cs",
+    "purpose": "kept in front of the reader"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GpifReaderSkeleton\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-COMPARE"
+  ],
+  "order": 1229.982636364
+ },
+ {
+  "id": "SS-PERF-RDR-TRACKS",
+  "title": "Reader step 7: tracks, staves, tuning, capo, sounds and names",
+  "objective": "The reader fills tracks and staves like alphaTab: names, colours, visibility, tuning, string count, capo, program, bank, channel and port.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0146-0148)",
+  "fr": [
+   "Every listed field matches alphaTab on the generated songs, with a test for a 7-string and a drop-tuned song."
+  ],
+  "ac": [
+   {
+    "description": "Comparison shows zero differences in the track and staff fields on ten generated songs",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0146: How should the reader handle capo, tuning and string count? → Read them exactly, with a test for a 7-string and a drop-tuned song",
+   "Settled PF-0147: How should the reader handle instrument sounds and MIDI channel and port data? → Read program, bank, channel and port as alphaTab does",
+   "Settled PF-0148: How should the reader handle track and bar names, colours and visibility flags? → Read all and compare"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading/Gpif/GpifTrackReader.cs",
+    "purpose": "tracks and staves"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GpifTrack\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-TABLES"
+  ],
+  "order": 1229.982909091
+ },
+ {
+  "id": "SS-PERF-RDR-BARS",
+  "title": "Reader step 8: master bars, bars, voices, repeats, tempo, key and sections",
+  "objective": "The reader fills master bars and bars: time signatures, free time, anacrusis, up to four voices, repeats and endings, tempo and key automations, section markers, text and metadata.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0139-0142, 0149, 0372, 0377)",
+  "fr": [
+   "Every listed part matches alphaTab on the repeat songs, changes-200-tempo-and-key and a bar-length check.",
+   "A song with 0 bars or 0 tracks gives the same result and plain message as alphaTab."
+  ],
+  "ac": [
+   {
+    "description": "Comparison shows zero differences in bar, voice, repeat and automation fields",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0139: How should the reader handle multiple voices in a bar? → Read all four voices, not only the first",
+   "Settled PF-0140: How should the reader handle tempo and key changes? → Read every tempo and key automation, compared on changes-200-tempo-and-key",
+   "Settled PF-0141: How should the reader handle repeats and alternate endings? → Read repeat marks and endings exactly, compared on the repeat songs of the library",
+   "Settled PF-0142: How should the reader handle section markers, text and directions? → Read them as alphaTab does",
+   "Settled PF-0149: How should the reader handle master-bar data such as time signatures, free time and anacrusis? → Read all, with a bar-length check as the corpus does",
+   "Settled PF-0372: What does the reader do with a song of 0 bars or 0 tracks? → The same result as alphaTab, with its plain message",
+   "Settled PF-0377: How does the reader treat time (title, date) metadata? → As alphaTab does, same fields"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading/Gpif/GpifBarReader.cs",
+    "purpose": "master bars, bars, voices"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Loading/Gpif/GpifAutomationReader.cs",
+    "purpose": "tempo, key, sections"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GpifBar\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-TRACKS"
+  ],
+  "order": 1229.983181818
+ },
+ {
+  "id": "SS-PERF-RDR-NOTES",
+  "title": "Reader step 9: beats, rhythms, notes, ties, tuplets and dynamics",
+  "objective": "The reader fills beats and notes: rhythms with tuplet fields, pitches, ties across bars, dynamics, accents and staccato.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0135, 0138, 0150, 0151)",
+  "fr": [
+   "Ties, tuplets and dynamics match alphaTab on the tied songs and tuplets-300-bars."
+  ],
+  "ac": [
+   {
+    "description": "Comparison shows zero differences in beat and note fields on the tie and tuplet songs",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0135: How should the reader handle ties between notes across bars? → Set the same tie fields alphaTab sets and compare on the tied songs",
+   "Settled PF-0138: How should the reader handle tuplets and unusual rhythms? → Read every rhythm entry with its tuplet fields and compare on tuplets-300-bars",
+   "Settled PF-0150: How should the reader handle dynamics, accents and staccato? → Read them",
+   "Settled PF-0151: How should the reader handle pick strokes, brush strokes and arpeggio marks? → Read them"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading/Gpif/GpifBeatReader.cs",
+    "purpose": "beats and rhythms"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Loading/Gpif/GpifNoteReader.cs",
+    "purpose": "notes and ties"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GpifNote\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-BARS"
+  ],
+  "order": 1229.983454545
+ },
+ {
+  "id": "SS-PERF-RDR-ROUND1",
+  "title": "Reader step 10: first comparison round to find the big gaps",
+  "objective": "As soon as tracks, bars and notes are read, run the comparison on all 201 .gp songs even though effects are missing and list the gaps by kind.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0362)",
+  "fr": [
+   "One library comparison runs in the background through heavy.mjs; the gaps are grouped by field.",
+   "This is round one of the two allowed rounds."
+  ],
+  "ac": [
+   {
+    "description": "A gap table by field exists in docs/perf",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0362: When is the first reader comparison run? → As soon as a first version reads tracks and notes, even if effects are missing, to find the big gaps early"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/docs/perf (.claude/project folder)",
+    "purpose": "gap table"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Benchmarks",
+    "purpose": "Benchmarks project run, output to the temp folder"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-NOTES"
+  ],
+  "order": 1229.983727273
+ },
+ {
+  "id": "SS-PERF-RDR-EFFECTS",
+  "title": "Reader step 11: bends, effects, grace notes, trills, lyrics and chords",
+  "objective": "The reader fills bends and whammy points (then BendSimplifier as today), slides, hammer-ons, harmonics, vibrato, palm mute, grace notes, trills, tremolo picking, pick and brush strokes, arpeggios, lyrics and chord diagrams.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0136, 0143-0145)",
+  "fr": [
+   "One comparison list per effect shows zero differences; the TrillTool and TremoloTool songs are used as tests."
+  ],
+  "ac": [
+   {
+    "description": "Comparison shows zero differences for every effect on the effect songs",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0136: How should the reader handle bends and whammy bars? → Read all bend points as alphaTab does, then run BendSimplifier as today",
+   "Settled PF-0143: How should the reader handle lyrics and chord diagrams? → Read both and compare",
+   "Settled PF-0144: How should the reader handle effects such as slides, hammer-ons, harmonics, vibrato and palm mute? → Read every effect alphaTab stores, one comparison list per effect",
+   "Settled PF-0145: How should the reader handle grace notes, trills and tremolo picking? → Read them and compare, using the TrillTool and TremoloTool songs as tests"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading/Gpif/GpifEffectReader.cs",
+    "purpose": "note and beat effects"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Loading/Gpif/GpifBendReader.cs",
+    "purpose": "bend points"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Loading/Gpif/GpifTextReader.cs",
+    "purpose": "lyrics and chords"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GpifEffect\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-ROUND1"
+  ],
+  "order": 1229.984
+ },
+ {
+  "id": "SS-PERF-RDR-DRUMS",
+  "title": "Reader step 12: drum tracks and kit tables",
+  "objective": "The reader reads the percussion mapping and kit tables and runs DrumKitFixer as today.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0137)",
+  "fr": [
+   "Drum songs match alphaTab after DrumKitFixer."
+  ],
+  "ac": [
+   {
+    "description": "Comparison shows zero differences on the drum songs",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0137: How should the reader handle drum tracks and their kit tables? → Read the percussion mapping and run DrumKitFixer as today"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading/Gpif/GpifDrumReader.cs",
+    "purpose": "percussion mapping"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Loading/DrumKitFixer.cs",
+    "purpose": "run after the reader"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GpifDrum\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-EFFECTS"
+  ],
+  "order": 1229.984272727
+ },
+ {
+  "id": "SS-PERF-RDR-FINISH",
+  "title": "Reader step 13: ids, finishing steps, import lock and parallel reads",
+  "objective": "Make the model finish exactly as alphaTab's importer does: same id order, same finish and fix steps, the import lock, and safe parallel reads for batches.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0072-0074, 0232, 0234, 0235, 0379, 0380)",
+  "fr": [
+   "Same id order so saved files stay byte-equal; the same finish steps (RenderStyle, ids, ties, bends) run, compared in a test.",
+   "The import lock stays; parallel reads are allowed only if no alphaTab global counter is used.",
+   "One thread per song; the same ten songs on 1, 2 and 6 threads give equal results; 6 parallel reads of 20 songs repeated 20 times are equal."
+  ],
+  "ac": [
+   {
+    "description": "Saved files of ten songs equal alphaTab's",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "The thread tests pass",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0072: Does the reader fill alphaTab's model with the same ids as alphaTab does? → Yes, same id order, so saved files stay byte-equal where alphaTab's would be",
+   "Settled PF-0073: Does the reader keep the import lock? → Yes: one import at a time, as alphaTab's global counters require",
+   "Settled PF-0074: Can the reader run in parallel for a batch? → Yes if it creates the model without alphaTab's global counters",
+   "Settled PF-0232: Does the reader run as one thread per song or use several threads? → One thread per song, many songs in parallel for batches",
+   "Settled PF-0234: How does the reader build Score, Track, Staff, Bar, Voice, Beat and Note objects? → Through alphaTab's public classes and finish with its own finish step (score.Finish)",
+   "Settled PF-0235: Which alphaTab finishing step must run after building the model? → The same finish and fix steps as the importer (RenderStyle, ids, ties, bends), compared in a test",
+   "Settled PF-0379: Do read results differ by CPU count (parallel batch)? → No: a test runs the same ten songs on 1, 2 and 6 threads and compares",
+   "Settled PF-0380: How is thread-safety proven for the reader? → A stress test of 6 parallel reads of 20 songs, repeated 20 times, with equal results"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading/Gpif/GpifModelFinisher.cs",
+    "purpose": "finish steps"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+    "purpose": "import lock"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GpifFinish\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-DRUMS"
+  ],
+  "order": 1229.984545455
+ },
+ {
+  "id": "SS-PERF-RDR-SWITCH",
+  "title": "Reader step 14: the switch, the fallback and the log lines",
+  "objective": "Wire the reader into ScoreReader behind SCORESHAPER_GPIF_READER (off or on): one small function calls the reader and then alphaTab on any failure, logs one line, and treats a half-read song as failed.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0077-0080, 0092, 0093, 0097-0100, 0214, 0271, 0348-0350, 0373, 0374)",
+  "fr": [
+   "The switch is an environment variable only, no CLI option; it ships on only if the comparison has zero differences.",
+   "Any reader failure retries with alphaTab silently and logs one line to perf.log; the batch summary counts fallbacks; no message shows in the app.",
+   "The BigLoadMemory code stays for the other readers and is tested.",
+   "If neither reader opens the file the plain message with alphaTab's error shows; a binary .gp5 named .gp uses the right reader by signature."
+  ],
+  "ac": [
+   {
+    "description": "A broken reader input gives alphaTab's result and one logged line",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "A song with one unreadable bar falls back whole",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "BigLoadMemory tests still pass",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0077: What happens to the memory-region code (BigLoadMemory) if the reader works? → Keep it for the other readers and test it still",
+   "Settled PF-0078: Should the reader work only on songs over a size, or all .gp songs? → All .gp songs, one code path",
+   "Settled PF-0079: Should the old alphaTab path stay selectable? → Yes: one internal switch, off in release, used for the comparison test",
+   "Settled PF-0080: How are warnings and tolerated damage reported? → Same plain messages and warning list as today",
+   "Settled PF-0092: What happens when the reader fails on a file alphaTab can read? → The app silently retries with alphaTab's reader and logs one line to perf.log",
+   "Settled PF-0093: Is a silent fallback allowed in the batch run too? → Yes, and the batch summary counts how many songs fell back",
+   "Settled PF-0097: Where does the fallback decision live? → One small function in ScoreReader that calls the reader, then alphaTab on failure",
+   "Settled PF-0098: How is the fallback tested? → A test with a deliberately broken reader input expecting alphaTab's result and a logged line",
+   "Settled PF-0099: What if the reader finds a bar it cannot read in an otherwise good song? → Treat the whole song as failed and fall back, not a half song",
+   "Settled PF-0100: What happens if neither reader can open the file? → The same plain message as today, with the error from alphaTab",
+   "Settled PF-0214: Should the app show a message when it fell back to alphaTab's reader? → No, only perf.log",
+   "Settled PF-0271: Does the reader write its own lines to perf.log? → Only the read time and a fallback line",
+   "Settled PF-0348: Is the CLI option for the reader's switch needed? → No: an environment variable only, for the comparison and the fallback test",
+   "Settled PF-0349: Which name has the switch? → SCORESHAPER_GPIF_READER with values off or on",
+   "Settled PF-0350: Does the hidden switch ever ship set to on without the owner's say? → It ships on only if the comparison has zero differences, as the decision recorded here",
+   "Settled PF-0373: What does the reader do with a file that has the .gp name but is a binary Guitar Pro 5? → Detect by the file signature as today and use the right reader",
+   "Settled PF-0374: What does the reader do with a zip that has two score files? → Read the one alphaTab reads, the standard entry name",
+   "Settled PF-0378: What happens to a song opened in the Demo edition? → The same reader; the Demo only limits saves"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+    "purpose": "fallback function"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Loading/BigLoadMemory.cs",
+    "purpose": "kept"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreReaderFallback\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-FINISH"
+  ],
+  "order": 1229.984818182
+ },
+ {
+  "id": "SS-PERF-RDR-LIMITS",
+  "title": "Reader step 15: time limit, memory retry and warm-up",
+  "objective": "Add the 60-second read limit, the out-of-memory retry and the warm-up of the reader on idle.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0101, 0156, 0241-0245, 0371, 0395)",
+  "fr": [
+   "The read runs on a pool thread and the open gives up after 60 s with the plain message.",
+   "An out-of-memory open retries once after a compacting collection, then shows the plain message.",
+   "Songs read by the reader get no forced collect and no no-GC region; the latency mode is left as is.",
+   "One tiny .gp runs through the reader at warm-up on the same thread, on idle after the window shows, so the start stays under 1.5 s."
+  ],
+  "ac": [
+   {
+    "description": "A stuck read test ends with the plain message",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "The cold-start guard still passes with SCORESHAPER_BUDGETS=1",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0101: Does a memory-limit failure during a big open fall back to a smaller path? → Yes: an out-of-memory open retries once after a compacting collection, then shows the plain message",
+   "Settled PF-0156: How many seconds may a read take before it stops? → 60 seconds for any song, then the plain message",
+   "Settled PF-0241: How is memory returned after the open if the reader holds no tree? → No forced compacting collect for songs read by the reader",
+   "Settled PF-0242: Is the no-GC region used with the reader? → No; the reader allocates little",
+   "Settled PF-0243: How is the GC latency mode treated during a read? → Left as is (sustained low latency during play)",
+   "Settled PF-0244: Does the reader need the same warm-up as alphaTab (static constructor in ScoreReader)? → Run one tiny .gp through the reader at the warm-up, on the same thread",
+   "Settled PF-0245: Should the warm-up move after the first window so the start time stays under 1.5 s? → Yes, on idle after the window shows, as other warm-ups do",
+   "Settled PF-0371: What happens to a song whose unpacked size is between 4 MB and 200 MB with the reader? → The reader reads it with no region and no forced collect",
+   "Settled PF-0395: Which timeout kills a stuck read? → The read runs on a pool thread and the open gives up after 60 s with the plain message"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+    "purpose": "limits"
+   },
+   {
+    "path": "src/GuitarProWizard.App",
+    "purpose": "warm-up on idle"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreReaderLimits\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-SWITCH"
+  ],
+  "order": 1229.985090909
+ },
+ {
+  "id": "SS-PERF-RDR-SAFETY",
+  "title": "Reader step 16: damaged and fuzzed files",
+  "objective": "Prove damaged files are safe: the corpus damaged files plus fixed-seed fuzzed copies never crash, hang or use over 1 GB.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0157, 0158, 0394)",
+  "fr": [
+   "Ten fuzzed copies of one song with a fixed seed, and 100 fixed-seed copies in a quick test under 10 s."
+  ],
+  "ac": [
+   {
+    "description": "No unhandled exception, hang or over 1 GB on any damaged or fuzzed file",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0157: How is the reader tested against damaged files? → Reuse the corpus damaged files plus ten fuzzed copies of one song with a fixed seed",
+   "Settled PF-0158: What must a damaged-file read never do? → Throw an unhandled exception, hang, or use over 1 GB",
+   "Settled PF-0394: Is the reader fuzzed with random byte changes during tests? → Fixed-seed fuzz of 100 copies, no crash or hang, runs under 10 s"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Tests/Loading/GpifSafetyTests.cs",
+    "purpose": "fuzz and damaged tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GpifSafety\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-LIMITS"
+  ],
+  "order": 1229.985363636
+ },
+ {
+  "id": "SS-PERF-RDR-TESTS",
+  "title": "Reader step 17: the test set and coverage",
+  "objective": "Complete the reader tests: about 60 xUnit tests (one per feature group, fallback, safety limits, ten-song comparison); every Core test that opens a .gp runs on both readers.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0088, 0089, 0319-0323, 0325, 0326)",
+  "fr": [
+   "Ten generated .gp songs cover rhythms, ties, bends, drums, repeats and tuplets; small real songs only if the owner made them.",
+   "Core tests that open a .gp run as a theory with the switch off and on.",
+   "Tests need no Metal library, take under 20 s in total, and pin culture and time zone.",
+   "Line coverage over 85% for the Gpif folder."
+  ],
+  "ac": [
+   {
+    "description": "Coverage report shows over 85% for the Gpif folder",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "The reader tests take under 20 seconds",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0088: Which small songs enter the xUnit tests for the reader? → Ten generated .gp songs covering rhythms, ties, bends, drums, repeats and tuplets",
+   "Settled PF-0089: Should every Core test that opens a .gp run on both readers? → Yes, with the hidden switch, in a theory with both values",
+   "Settled PF-0319: How many new xUnit tests does the reader need? → About 60: one per feature group, the fallback, the safety limits and the comparison on 10 songs",
+   "Settled PF-0320: Do the comparison tests need the Metal library? → No: only generated songs and a few small checked-in test songs",
+   "Settled PF-0321: May small real songs be checked into the test project? → Only songs the owner made himself",
+   "Settled PF-0322: How long may the reader tests take in total? → Under 20 seconds",
+   "Settled PF-0323: Do the tests pin the culture and time zone? → Yes, both pinned",
+   "Settled PF-0325: Is code coverage measured for the reader? → Yes, line coverage over 85% for the reader folder",
+   "Out PF-0326: Is mutation testing used? → No"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Tests/Loading",
+    "purpose": "reader tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Gpif\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-SAFETY"
+  ],
+  "order": 1229.985636364
+ },
+ {
+  "id": "SS-PERF-RDR-BUDGETS",
+  "title": "Reader step 18: new budget tests",
+  "objective": "Add the reader's budget tests to the Budgets folder: open time of the big song, allocated bytes on it, and the ten-song .gp comparison, each proved to fail with a deliberate slowdown.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0128-0133, 0301)",
+  "fr": [
+   "Allocated bytes are measured by the GC.GetAllocatedBytesForCurrentThread difference around the read; the limit is under 400 MB for the 1000-bar .gp.",
+   "Budget tests run only with SCORESHAPER_BUDGETS=1; the comparison tests always run; the 13 existing budget tests stay."
+  ],
+  "ac": [
+   {
+    "description": "With a deliberate slowdown each new budget test fails",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Without the variable the budget tests are skipped",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0128: Which new budget tests does the reader add? → Open time of the big song, peak allocated bytes on it and a .gp comparison on ten songs",
+   "Settled PF-0129: How is allocated memory measured in a test? → GC.GetAllocatedBytesForCurrentThread difference around the read",
+   "Settled PF-0130: What allocation limit is set for the big song read? → Under 400 MB allocated for the 1000-bar .gp",
+   "Settled PF-0131: Do the budget tests run in the normal suite? → No: off unless SCORESHAPER_BUDGETS=1, but the comparison tests run always",
+   "Settled PF-0132: Is each new budget test proved to fail with a deliberate slowdown? → Yes, as the first 13 were",
+   "Settled PF-0133: Where are the new budget tests kept? → In tests/GuitarProWizard.Tests/Budgets with the others",
+   "Settled PF-0301: Are all 2.5.0 budgets that passed locked in as guard tests? → Yes, the 13 budget tests stay and cover the reader too"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Tests/Budgets/ReaderBudgetTests.cs",
+    "purpose": "new budget tests"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ReaderBudgetTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-TESTS"
+  ],
+  "order": 1229.985909091
+ },
+ {
+  "id": "SS-PERF-RDR-ROUND2",
+  "title": "Reader step 19: the full library comparison and one fix round",
+  "objective": "Run the comparison on the 201 .gp songs plus the corpus once per reader version, in the background; fix differences and rerun at most once more.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0172, 0357-0359)",
+  "fr": [
+   "Each run is about 10 minutes through heavy.mjs; two rounds in total including round one.",
+   "No night runs; the agent works as steps come, using heavy slots; the owner does not wait."
+  ],
+  "ac": [
+   {
+    "description": "The comparison table shows zero differences, or the two rounds are used up and the table says so",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0172: When does the library run comparison happen? → Once per reader version, in the background with the heavy-job tool",
+   "Settled PF-0357: How much time is planned for the reader's comparison and fix loop? → Two rounds, each with a library run of about 10 minutes plus fixes",
+   "Settled PF-0358: Do the reader steps run in the background at night? → No: the agent works as the steps come, using heavy slots",
+   "Settled PF-0359: Does the reader's first step need the owner to wait? → No: the owner's answers are all that is needed"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/docs/perf (.claude/project folder)",
+    "purpose": "comparison table"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Benchmarks",
+    "purpose": "Benchmarks project run, output to the temp folder"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-BUDGETS"
+  ],
+  "order": 1229.986181818
+ },
+ {
+  "id": "SS-PERF-RDR-REVIEW",
+  "title": "Reader step 20: the Opus review",
+  "objective": "One reviewer-agent pass over the reader and its comparison, all findings fixed in one round, before the reader is switched on.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0159, 0170, 0275-0279)",
+  "fr": [
+   "The reviewer looks first at fields the reader skips that alphaTab reads and runs the comparison itself on the 201 songs through heavy.mjs.",
+   "A second round only if a Critical or High was fixed, at most once."
+  ],
+  "ac": [
+   {
+    "description": "Every finding of every severity is fixed or answered in the report",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0159: Who reviews the reader code before it is used? → The Opus reviewer agent plus a comparison on the whole library",
+   "Settled PF-0170: When does the Opus review run? → Once, after the reader passes the comparison, before it is switched on",
+   "Settled PF-0275: How many findings from the Opus review must be fixed? → All of them, every severity, one fix round",
+   "Settled PF-0276: What does the reviewer look at first? → Comparison gaps: fields the reader skips that alphaTab reads",
+   "Settled PF-0277: Does the reviewer run the comparison itself? → Yes, on the 201 .gp songs through the heavy-job tool",
+   "Settled PF-0278: Is a second review round allowed? → Only if a Critical or High was fixed, at most once",
+   "Settled PF-0279: Does an independent second reader (a different model) check the comparison list? → No, the comparison itself is the check"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading/Gpif/",
+    "purpose": "whole reader"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Gpif\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-ROUND2"
+  ],
+  "order": 1229.986454545
+ },
+ {
+  "id": "SS-PERF-RDR-DECIDE",
+  "title": "Reader step 21: switch on, or accept today's levels",
+  "objective": "Judge the reader against its targets: merged and switched on only if every comparison passes and the gains are reached; otherwise stop and accept today's levels (the guard rows of the three budget parents then use the accepted figures).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0094-0096, 0173, 0294-0300, 0307, 0311)",
+  "fr": [
+   "If the reader fails its comparison on two attempts, stop and accept today's levels (the parent holds the call).",
+   "The branch perf-gpif-reader is merged by the main session only after the comparison is clean."
+  ],
+  "ac": [
+   {
+    "description": "A one-line outcome (reader on, or accepted) with the measured figures is in docs/perf",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "When on, zero differences on all 201 .gp songs and every budget passes",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0094: When must the reader be switched off in a release? → When any compared library song differs, the release uses alphaTab's reader only",
+   "Settled PF-0095: What is the stop rule for the reader program? → Stop after two failed comparison rounds and report to the owner",
+   "Settled PF-0096: What is the stop rule if the reader is slower than alphaTab? → Keep it only if open time and memory are both better on the big song",
+   "Settled PF-0173: When is the reader switched on by default? → Only after zero differences on all 201 .gp songs and every budget passes",
+   "Settled PF-0294: What counts as \"reader worked\" for open time? → The 1000-bar song opens in at most 0.9 s p50 and at most 1.2 s max in the app",
+   "Settled PF-0295: What counts as \"reader worked\" for memory? → The library run peaks at most 1 GB on every preset and the biggest song under 400 MB",
+   "Settled PF-0296: What counts as \"reader worked\" for freezes? → No open freeze over 150 ms on the 1000-bar song and library opens under 100 ms p95",
+   "Settled PF-0297: Is a reader that gains 10% worth its risk? → No: it must gain at least 30% in time and 40% in memory",
+   "Settled PF-0298: Is a smaller gain acceptable if it removes the forced collect? → Yes, if freezes drop under 150 ms",
+   "Settled PF-0299: What if the reader matches memory but is slower to open? → Not acceptable: both must pass",
+   "Settled PF-0300: How is the 1000-bar target scaled to the 5000-bar song? → Linear: five times the 1000-bar time at most",
+   "Settled PF-0307: Is the release held if the reader differs on one library song? → Yes, the reader stays off and the release goes out",
+   "Settled PF-0311: How is a failed live check handled? → Switch the reader off, release with alphaTab, fix after"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+    "purpose": "default of the switch"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreReaderFallback\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-REVIEW"
+  ],
+  "order": 1229.986727273
+ },
+ {
+  "id": "SS-PERF-OPEN-GUARD",
+  "title": "Open-time budget and its guard test",
+  "objective": "Set the open-time budget and guard tests at the figure of the outcome: the reader's 0.9 s (p50) when it is on, else the accepted 2 s for the 1000-bar song; add the per-bar rule, the .mid budget and the typical and stress targets to the result.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0010-0017, 0338, 0381, 0382)",
+  "fr": [
+   "Judge the median of seven; the goal is 1 s and the guard fails only above 1.5 s (or the accepted 2 s).",
+   "First open under 2 s and later opens under 1.5 s; the open ends when the first screen is drawn and editing works; open plus piano roll first draw stay within 1.5 s.",
+   "Per bar rule 1 ms per bar plus 0.3 s; the table shows first, median and max.",
+   "Typical 90 KB song under 0.3 s; 5000-bar and 20-track songs under 3 s; every corpus .mid under 5 s, fixed separately if over; the 1.5 s cold start guard stays."
+  ],
+  "ac": [
+   {
+    "description": "The open guard tests pass with SCORESHAPER_BUDGETS=1 at the outcome's figure",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "The table lists first, median and max per song",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0010: Is the 1 s open budget for the 1000-bar, 6-track song still the right line? → Keep 1 s as the goal, judge the median, and fail only above 1.5 s",
+   "Settled PF-0011: Should the open budget be judged on the first open after the start or on later opens? → Both: first open under 2 s, later opens under 1.5 s",
+   "Settled PF-0012: Which moment ends the open time? → The first screen is drawn and editing works",
+   "Settled PF-0013: Does the piano roll first draw (F3) stay inside the open budget? → Yes, open plus F3 first draw stay within 1.5 s",
+   "Settled PF-0014: What open time is the target for a typical library song of about 90 KB? → Under 0.3 s, listed in the result",
+   "Settled PF-0015: What open time is the target for the 5000-bar and the 20-track stress songs? → Under 3 s, listed in the result",
+   "Settled PF-0016: Should opening a .mid file get an open budget (wide-20 .mid took 14.8 s once)? → Yes: under 5 s for every corpus .mid, fixed separately if over",
+   "Settled PF-0017: Is the cold-start budget of 1.5 s kept now that it passes at 1.15 s? → Keep 1.5 s and the guard test",
+   "Settled PF-0338: What is the new accepted open-time guard if accepted? → 2 s for the 1000-bar song with the tolerance as before",
+   "Settled PF-0381: Should the open budget be tied to the song's byte size instead of bars? → Per bar: 1 ms per bar plus 0.3 s, so the 1000-bar song gets 1.3 s",
+   "Settled PF-0382: Which three numbers are shown for each open: first, median and max? → Yes, all three in the table"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Tests/Budgets/OpenAndMemoryBudgetTests.cs",
+    "purpose": "open budgets"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~OpenAndMemoryBudgetTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-DECIDE"
+  ],
+  "order": 1229.987
+ },
+ {
+  "id": "SS-PERF-RDR-SOAK",
+  "title": "Soak with the reader as set",
+  "objective": "Run a 30-minute soak on the hidden desktop with the final reader setting, including 20 big-song opens, the ten biggest songs, the stress songs and five damaged files in rotation.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0202-0206)",
+  "fr": [
+   "Pass line: 0 crashes, 0 problem reports, memory growth under 10%, no freeze over 100 ms."
+  ],
+  "ac": [
+   {
+    "description": "The soak report shows the pass line met",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0202: Is the one-hour soak repeated after the reader? → Yes, a 30-minute soak with the reader on, including 20 big-song opens",
+   "Settled PF-0203: What is checked in the soak? → Memory growth, freezes over 100 ms, problem reports and crashes",
+   "Settled PF-0204: Which songs does the soak open? → The ten biggest .gp songs, the stress songs and five damaged files in rotation",
+   "Settled PF-0205: Where does the soak run? → On the hidden desktop through the existing script",
+   "Settled PF-0206: What pass line does the soak have? → 0 crashes, 0 problem reports, growth under 10%"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/docs/perf (.claude/project folder)",
+    "purpose": "soak result"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs --pwsh -- <the existing hidden-desktop perf script in the handoffs perf folder>",
+    "purpose": "the existing soak script"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-DECIDE"
+  ],
+  "order": 1229.987272727
+ },
+ {
+  "id": "SS-PERF-REAL",
+  "title": "Real-device notes: synth and MIDI keyboard",
+  "objective": "Re-run the Play-to-sound probe after a PC restart and record the figure; test MIDI input with a recorded or loopback source; where only the Core figure is possible, note that the device part is not measured.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0124-0127)",
+  "fr": [
+   "The result line and the release checklist carry the device notes."
+  ],
+  "ac": [
+   {
+    "description": "The release checklist has a result line for the synth and the MIDI source",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0124: Is the Windows GS synth check still wanted? → Yes: re-run the Play-to-sound probe after a PC restart and record the figure",
+   "Settled PF-0125: Is a real MIDI keyboard needed for the input timing check? → Use a recorded or loopback MIDI source on the hidden desktop, no hardware",
+   "Settled PF-0126: What counts as passing when only the Core figure is possible? → The Core figure plus a note that the device part is not measured",
+   "Settled PF-0127: Where is the real-device note kept? → In the release checklist for 2.6.0 with a result line"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/docs/perf (.claude/project folder)/RESULT-SS-PERF.md",
+    "purpose": "device lines"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-DECIDE"
+  ],
+  "order": 1229.987545455
+ },
+ {
+  "id": "SS-PERF-SIMPLIFY-2",
+  "title": "Second app-wide /simplify over the changed folders",
+  "objective": "Run /simplify once more over the folders the reader or the budget tests touched (files changed since ef4fbf3), after the switch is final and before the final table.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0178-0187)",
+  "fr": [
+   "One commit per folder with a message naming it; public file formats, saved settings keys, key lists and the guide text are not touched.",
+   "BigLoadMemory is removed only after the reader has been on for a full release.",
+   "XAML files are included but checked with a build and a live look only."
+  ],
+  "ac": [
+   {
+    "description": "Scoped tests of each folder and the budget tests with SCORESHAPER_BUDGETS=1 pass",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "A build, the 13 budget tests and the hidden-desktop script show zero problem reports",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "One reviewer pass over the whole second-pass diff is done",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0178: Is the app-wide /simplify step run again after the decision? → Once more only over files changed since ef4fbf3 (including the reader)",
+   "Settled PF-0179: Which folders does the second pass cover? → Only the folders the reader or the budget tests touched",
+   "Settled PF-0180: How is a simplify change kept safe? → Scoped tests of the folder plus the budget tests with SCORESHAPER_BUDGETS=1",
+   "Settled PF-0181: How are simplify commits grouped? → One commit per folder with a message naming it",
+   "Settled PF-0182: What may /simplify not touch? → Public file formats, saved settings keys, key lists and the guide text",
+   "Settled PF-0183: Should /simplify remove the BigLoadMemory code if the reader replaces it? → Only after the reader is on for a full release",
+   "Settled PF-0184: Should the review of simplify changes be self-review or a reviewer pass? → A reviewer pass over the whole second pass diff, once",
+   "Settled PF-0185: When does the second /simplify run? → After the reader's switch is on and before the final table",
+   "Settled PF-0186: Does /simplify include the XAML files? → Yes, but checked with a build and a live look only",
+   "Settled PF-0187: How is \"no behaviour change\" proven for the App folders? → A build, the 13 budget tests and the hidden-desktop script with zero problem reports"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Loading",
+    "purpose": "touched folders"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "SCORESHAPER_BUDGETS=1 dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Budgets\"",
+    "purpose": "budget tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-SOAK"
+  ],
+  "order": 1229.987818182
+ },
+ {
+  "id": "SS-PERF-RECHECK",
+  "title": "Recheck the other budgets after the reader",
+  "objective": "Rerun the budgets the reader could move and list the rest as baseline: the 66-tool table, key-to-screen, cold start, Play and MIDI (not remeasured), watch folder, catalog, PDF sheets, audio add-on, zip size, six library presets.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0188-0201, 0267)",
+  "fr": [
+   "One run of the 66-tool table on the 1000-bar song; one hidden-desktop run for key-to-screen (50 ms p95); one cold start run; Repeat Selected 1.2 s stays accepted and listed.",
+   "The full zip stays under 150 MB; no Demo-only figures; the add-on, watch folder and catalog costs are listed once, PDF sheets at least the baseline per preset.",
+   "All six library presets are rerun once at the end plus the sample after each step."
+  ],
+  "ac": [
+   {
+    "description": "Each line of the recheck list has a figure or a 'kept, not remeasured' note in docs/perf",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0188: Is the accepted Repeat Selected time of 1.2 s on the whole song kept? → Keep it accepted and listed",
+   "Settled PF-0189: Should the score tools and Undo budgets be rechecked after the reader? → Yes, one run of the 66-tool table on the 1000-bar song",
+   "Settled PF-0190: What limit applies to a tool on a 5000-bar song? → Under 5 s, listed, not a budget",
+   "Settled PF-0191: Should the Editor key-to-screen budget of 50 ms p95 be rechecked? → Yes, rerun the hidden-desktop script once at the end",
+   "Settled PF-0192: Is the Play budget of 30 ms kept? → Keep and do not remeasure unless Playback code changes",
+   "Settled PF-0193: Is the MIDI keyboard budget kept? → Keep, no remeasure",
+   "Settled PF-0194: Should the startup budget be rechecked after the reader? → Yes, one cold start run, because a bigger Core can slow JIT",
+   "Settled PF-0195: Does a bigger release zip size matter? → Keep the full zip under 150 MB",
+   "Settled PF-0196: Should the Demo edition have its own perf figures? → No, same code and same budgets",
+   "Settled PF-0197: Should the Audio add-on's run time be part of this decision? → Only measured and listed, no budget",
+   "Settled PF-0198: How is the watch folder rescan cost judged? → Keep as the baseline, listed once",
+   "Settled PF-0199: How is the catalog build cost judged? → Keep as the baseline, listed once",
+   "Settled PF-0200: Is PDF sheet rendering speed a budget? → At least the baseline, listed per preset",
+   "Settled PF-0201: How is a regression after 2.6.0 caught later? → The budget tests run in the end-of-stage full suite with the variable on",
+   "Settled PF-0267: Which Library check presets are rerun after changes? → All six, once at the end, plus the sample after each step"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/docs/perf (.claude/project folder)",
+    "purpose": "recheck table"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Benchmarks",
+    "purpose": "Benchmarks project run, output to the temp folder"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-SIMPLIFY-2"
+  ],
+  "order": 1229.988090909
+ },
+ {
+  "id": "SS-PERF-FINAL-TABLE",
+  "title": "Final before, accepted and after table",
+  "objective": "Rerun the scenarios and write the final table against every budget in plain words, with before, accepted and after columns, and the not-measured line.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0280, 0312-0318, 0351-0353, 0356)",
+  "fr": [
+   "Scenarios: the 9.1-minute hidden-desktop script, the Core benchmark and the library run, plus an open of a damaged .gp, a fallback open, and an open while another song plays (no glitch).",
+   "Opening by drag, Recent and from batch results is not timed separately.",
+   "The main session confirms the table from the measure files; no owner step.",
+   "The owner report is under 15 lines, figures only for the three budgets, with one line for what was not measured."
+  ],
+  "ac": [
+   {
+    "description": "Every budget has before, accepted and after figures",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0280: Who confirms the final table? → The main session, from the measure files, no owner step",
+   "Settled PF-0312: Which scenarios make up the final rerun? → The 9.1-minute hidden-desktop script plus the Core benchmark and the library run",
+   "Settled PF-0313: Are scenarios added for the reader? → Yes: open of a damaged .gp and a fallback open",
+   "Settled PF-0314: Should a scenario open a song while another song plays? → Yes: the sound thread holds the latency mode, so opening while playing must not glitch",
+   "Settled PF-0315: Should playback glitches be measured while a big song opens in the background? → Yes, as dropped notes in the Core test",
+   "Settled PF-0316: Is opening via drag and drop timed too? → Same path, no separate timing",
+   "Settled PF-0317: Is opening from Recent files timed? → Same path, no separate timing",
+   "Settled PF-0318: Is opening a song from the batch results timed? → No: it is a separate small step",
+   "Settled PF-0351: How is the final result shown to the owner? → The same table as before, with before, accepted and after columns, in plain words",
+   "Settled PF-0352: How long is the owner report? → Under 15 lines, figures only for the three budgets",
+   "Settled PF-0353: Does the report list what was not measured? → Yes, one line (real synth, real MIDI keyboard)",
+   "Settled PF-0356: Which perf step must happen before release 2.6.0's build? → The final table rerun and the full suite"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/docs/perf (.claude/project folder)/RESULT-SS-PERF.md",
+    "purpose": "final table"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Benchmarks",
+    "purpose": "Benchmarks project run, output to the temp folder"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RECHECK",
+   "SS-PERF-REAL",
+   "SS-PERF-MEMORY",
+   "SS-PERF-BATCH",
+   "SS-PERF-FREEZE"
+  ],
+  "order": 1229.988363636
+ },
+ {
+  "id": "SS-PERF-DOCS",
+  "title": "Docs of the item",
+  "objective": "Record the decision and keep docs true: Owner decision section in RESULT-SS-PERF.md, MAINTAINING.md lines, resume notes of the tasks replaced by the outcome.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0134, 0213, 0215, 0217-0220, 0354)",
+  "fr": [
+   "MAINTAINING.md names the reader switch, the comparison command and the budget command, and where perf.log is.",
+   "The Open for the owner section is replaced by an Owner decision paragraph with the date; the guide does not change; BASELINE-2.5.0.md stays unchanged; no docs/perf README."
+  ],
+  "ac": [
+   {
+    "description": "The docs hold the lines above",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0134: What is added to MAINTAINING.md? → The reader's switch, the comparison command and the budget command",
+   "Settled PF-0213: Does the guide change for this item? → No change: the app looks the same",
+   "Settled PF-0215: Is perf.log's location and content documented for users? → In MAINTAINING.md only, not the guide",
+   "Settled PF-0217: Which doc records the final decision? → A new section \"Owner decision\" in RESULT-SS-PERF.md with the date",
+   "Settled PF-0218: Are the three tasks' resume_notes rewritten? → Yes, replaced by the decision and the outcome line",
+   "Settled PF-0219: Should the docs/perf folder gain a README? → No: the result and corpus files explain it",
+   "Settled PF-0220: Is the BASELINE-2.5.0.md kept after the reader? → Kept unchanged as the baseline",
+   "Settled PF-0354: Is the Open for the owner section removed from the result after the call? → Replaced by an \"Owner decision\" paragraph"
+  ],
+  "files": [
+   {
+    "path": "MAINTAINING.md",
+    "purpose": "reader switch, commands"
+   },
+   {
+    "path": "ScoreShaper/docs/perf (.claude/project folder)/RESULT-SS-PERF.md",
+    "purpose": "Owner decision"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-FINAL-TABLE"
+  ],
+  "order": 1229.988636364
+ },
+ {
+  "id": "SS-PERF-REL-CHANGELOG",
+  "title": "Release step: changelog line",
+  "objective": "Write the release notes: one plain line if the reader is on; speeds are only in docs/perf, never in the store text.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0216, 0308)",
+  "fr": [
+   "Line: Big songs open faster and use less memory (only if the reader is on); otherwise no performance line."
+  ],
+  "ac": [
+   {
+    "description": "The changelog and the store text hold no figures",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0216: Do the release notes mention the reader? → One plain line if it is on: \"Big songs open faster and use less memory\"",
+   "Settled PF-0308: Where are the release speeds noted? → Only in docs/perf, not in the store text"
+  ],
+  "files": [
+   {
+    "path": "CHANGELOG.md",
+    "purpose": "release line"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-DOCS"
+  ],
+  "order": 1229.988909091
+ },
+ {
+  "id": "SS-PERF-REL-BUILD",
+  "title": "Release step: build and check Full and Demo",
+  "objective": "Build the release for Full and Demo with the reader as set, and check each before upload.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0302, 0303, 0305, 0309)",
+  "fr": [
+   "Release build, a one-song open of each file type, and the hidden-desktop perf script; the old alphaTab path stays in the zip as the fallback; the Audio add-on is not rebuilt."
+  ],
+  "ac": [
+   {
+    "description": "Each build opens one song of each type and the perf script shows no problem report",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0302: Which store builds carry the reader? → Full and Demo, uploaded with butler, same build rules as every release",
+   "Settled PF-0303: How is the build checked before upload? → Release build, a one-song open of each type, and the hidden-desktop perf script",
+   "Settled PF-0305: Does the release zip carry the old alphaTab path? → Yes, kept as the fallback",
+   "Settled PF-0309: Is the Audio add-on rebuilt? → No: it stays 2.0.0 unless the reader changes its input"
+  ],
+  "files": [
+   {
+    "path": "release",
+    "purpose": "build output in temp, not the repo"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet build -c Release",
+    "purpose": "release build"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-REL-CHANGELOG"
+  ],
+  "order": 1229.989181818
+ },
+ {
+  "id": "SS-PERF-REL-WALK",
+  "title": "Release step: live look on the hidden desktop",
+  "objective": "Open five library songs and the 1000-bar song, edit, save, reopen and compare; on a failed look switch the reader off and release with alphaTab.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0304)",
+  "fr": [
+   "The live look is done on the Release build of Full and Demo."
+  ],
+  "ac": [
+   {
+    "description": "The walk report shows no problem",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0304: Which live look is made for the reader? → Open five library songs and the 1000-bar song, edit, save, reopen, and compare"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/docs/perf (.claude/project folder)",
+    "purpose": "walk report"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-REL-BUILD"
+  ],
+  "order": 1229.989454545
+ },
+ {
+  "id": "SS-PERF-REL-PUSH",
+  "title": "Release step: butler push and git push",
+  "objective": "After the owner go, upload Full and Demo with butler as every release, and push main with no force push.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0227)",
+  "fr": [
+   "Channels windows and windows-demo; the owner go comes first; the push of main follows when the tasks are closed."
+  ],
+  "ac": [
+   {
+    "description": "butler status shows both channels updated",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0227: Is a push needed after the decision? → Push main after the tasks close, no force push"
+  ],
+  "files": [
+   {
+    "path": "release",
+    "purpose": "butler upload folder"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-REL-WALK"
+  ],
+  "order": 1229.989727273
+ }
+]

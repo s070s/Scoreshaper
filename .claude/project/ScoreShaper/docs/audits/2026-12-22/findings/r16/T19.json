@@ -1,0 +1,68 @@
+{
+ "id": "T19",
+ "round": "r16",
+ "checked": [
+  "The tracks of 78, 139, 602, 777, 836, 1067 and 1126 (836 its first guitar), and parts of 195, 487, 721 and 950, read as tabs by script: riffs, repeats, sections, key, tempo and tracks that hold the same music",
+  "The main guitar or bass line of 20, 255, 311, 369, 430, 546, 660, 892 and 1010, read more quickly (the first track only or two tracks, in part)",
+  "What the default run and the presets for sections, 4-bar parts and sheets make of the twenty songs, worked out with rule copies: parts, names, bars left out, warnings, key, level, tempo",
+  "src/GuitarProWizard.Core/Analysis: SectionFinder.cs, PatternFinder.cs, PatternMatcher.cs; the rule copies analysis-rules.mjs and batch-plan-rules.mjs held against the C# by reading, no difference found",
+  "src/GuitarProWizard.Core: Splitting/SplitRules.cs and Splitter.cs, Library/SongLevel.cs and SongFacts.cs, Pitch/KeyFinder.cs, Music/MusicReader.cs and InstrumentFamilies.cs, Batch/SongPlanner.cs, SongProcessor.cs, ReportRows.cs, PartWriter.cs and PartRegister.cs, Settings/BuiltInPresets.cs, PresetGuide.cs and PracticeSpeeds.cs, Building/PartFixer.cs, RepeatWriter.cs and TempoScaler.cs, Export/FileNamer.cs, Sheets/SheetWriter.cs, SheetCleaner.cs and most of SheetRenderer.cs, Editing/Lyrics.cs in part",
+  "A count over the readable songs of the folder: sections found from the music in the 375 songs without section names, and the same search with the names hidden in the songs that have at least three",
+  "Texts above the notes: only 6 of the 384 songs without a section name (counted by any marker) carry section words such as Verse or Chorus as plain text, too few for a finding"
+ ],
+ "already_known": [
+  "R7-VH02-001",
+  "R7-VH06-001",
+  "R7-H09-001",
+  "R7-H09-003",
+  "R7-H06-006",
+  "R7-U01-002",
+  "R7-U02-002",
+  "R7-U10-005",
+  "R15-S14-001",
+  "R15-S14-002",
+  "R10-L13-001",
+  "R1-C02-003",
+  "R1-U02-005",
+  "R1-VU04-001",
+  "R4-U02-001",
+  "R5-F08-001",
+  "R6-U02-001",
+  "R8-U03-003"
+ ],
+ "not_checked": [
+  "Nothing was started: no run, no sheet, no sound. All results are worked out from the code and from rule copies",
+  "Whole tabs of 20, 255, 311, 369, 430, 546, 660, 892 and 1010: only one or two tracks each; the drums of 195, 602 and 950 only looked over",
+  "How the sheets of these songs look (line breaks, sizes, collisions): the page writer SheetPdfWriter.cs, PagePlanner.cs and MeterGrid.cs were not read",
+  "Practice list, easier versions, the technique list and chord names were not worked through song by song",
+  "RepeatBlockFinder, DuplicateRemover, CutRules in C# (its rule copy was used), Tunings, OutputCleaner and CatalogWriter were not read"
+ ],
+ "findings": [
+  {
+   "id": "R16-T19-001",
+   "area": "functional",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "In songs without section names, ScoreShaper makes the most cuts exactly where the music gives no sign: a new 'section' every 4 bars, up to 48 in a row",
+   "problem": "Many songs have no names such as Verse or Chorus. For these, ScoreShaper looks for signs of a new section: a repeat sign, a double line, a change of key or tempo, a silent bar, a returning pattern. When it sees no sign at all in the next 32 bars, it should leave the music in long pieces. Instead it cuts after the shortest allowed length, 4 bars, then does the same again and again. Rush's 'Animate' (178 bars) becomes 34 sections, and 28 of them follow each other in steps of 4 bars, from 'Section G' on. A musician hears about seven sections there: verse, riff, verse, riff, chorus, bridge, verse. The presets 'Practice parts by section' and the printable sheets promise 'one part per section (intro, verse, chorus ...)' but give many scraps with their own names, files and pages. In the test folder, 375 songs have no section names; in 106 of them five or more such cuts follow each other, and in 78 at least half of the sections are of this kind.",
+   "proof": "1) The preset 'Practice parts by section' (src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:105) sets only the method; shortest part 4 and longest part 32 stay (src/GuitarProWizard.Core/Settings/WizardSettings.cs:167-168). src/GuitarProWizard.Core/Settings/PresetGuide.cs:42 promises 'One part per section (intro, verse, chorus …), from the song's markers or found from the music.' 2) src/GuitarProWizard.Core/Analysis/SectionFinder.cs:100-113 (AddMusicStarts) searches from the last start for the next one and begins again there. 3) SectionFinder.cs:152 (ScoreCandidate) gives 1 point (GridPoints, line 13) to every fourth bar counted from the last start, so the bar 4 bars on always has a point. 4) SectionFinder.cs:127 (FindBestCandidate, 'if (score <= bestScore) continue;') keeps the first of equal places. When no real sign stands in the window of 4 to 32 bars, all places have 0 or 1 point, so the bar 4 bars on wins: the shortest part. 5) Line 112 sets this as the new start and the next round has the same result, until a real sign comes within 32 bars. 6) The rule for 'no sign' (line 109-110, CutRules.EvenCutLength: cut near the longest part) works only when best is null, which with the start settings never happens while more than 32 bars are left, because a fourth bar is always there. Worked through for Rush - Animate.gp3 (all tracks): sections start at bars 1, 17, 25, 29, 33, 63, 67, 71, 75 ... 171, 175; the 28 starts from bar 67 on have only the grid point. Counted with a copy of the rules held against the C#: 375 songs without names, 5,999 sections, 1,880 cuts with only the grid point. Most in a row: Yngwie Malmsteen - Far Beyond The Sun (ver 3) 48 of 53 sections, Deep Purple - Pictures Of Home 46 of 47, Accept - Losing More Than You've Ever Had 38 of 40, Steve Vai - For The Love Of God (ver 3) 33 of 36. Judged on songs that have three or more names of their own, with the names hidden (9,105 named places): only 210 of 2,663 such cuts (7.9 percent) stand where a named section begins. Tried to disprove: README.md:172 calls the search 'a rule-based estimate', but nothing says that the shortest length is used when there is no sign; the test Music_GridTie_TakesEarliest (tests/GuitarProWizard.Tests/Splitting/SectionFinderTests.cs:106) and the design text ('tie -> earliest') fix the behaviour for two equal signs, and a run of such cuts was not considered. R7-VH06-001 is the opposite fault (real signs are jumped over), R9-VK06-001 is about crumbs when shortest and longest part are close together.",
+   "how_to_see": "Take Rush - Animate.gp3 (a song without section names), choose the preset 'Practice parts by section' and press Preview: from bar 63 on nearly every part is 4 bars long, 'Section G', 'Section H' and so on up to 'Section AH' (names may repeat a letter where the music is the same). Pictures Of Home by Deep Purple shows it from the first bar.",
+   "root_cause": "The point for the 4-bar grid is meant to break a tie between real signs, but it also counts as a sign of its own. With no other sign, the earliest grid place always wins, and that is the shortest part.",
+   "fix": "In SectionFinder.cs treat a best score of GridPoints alone as 'no sign': (a) when no more than 16 bars are left (or the longest part, if that is shorter), make no further cut; (b) otherwise cut at the grid place 16 bars on, never beyond the longest part, never nearer than the shortest part, and leave at least the shortest part for the rest (go back in steps of 4). A place with any real sign wins as today. Keep BoundaryReason.EveryN. Measured with this rule, names hidden: cuts that are right 42.4 -> 50.5 percent, named places found 50.0 -> 48.4 percent, 361 songs better and 69 worse; the 375 songs without names go from 5,999 to 4,586 sections, songs with five or more such cuts in a row from 106 to 14, 'Animate' from 34 to 13. With 8 bars in place of 16: 47.1 and 49.1 percent, 287 better, 50 worse. Build it with R7-VH06-001, which changes the same loop, and measure again after both. Tests in SectionFinderTests: change Music_GridTie_TakesEarliest (12 bars, 4 and 8) to starts 0, 8; add 40 plain bars with 4 and 32 -> 0, 16, 32; 12 plain bars with 4 and 32 -> one section; 40 bars with a double line at bar 7 -> the double line still wins. Change the sentence in the design document ('tie -> earliest') to say what happens without a sign.",
+   "open_task": "SS-3-I-SECTIONS",
+   "question": {
+    "text": "How long should a section be when a song has no section names and the music gives no sign?",
+    "options": [
+     "16 bars (or less when the song ends sooner)",
+     "8 bars",
+     "As today: 4 bars",
+     "No cut before the longest part, 32 bars"
+    ],
+    "chosen": "16 bars (or less when the song ends sooner)",
+    "why": "It gives the best share of right cuts and the fewest scraps, and 16 bars is a usual length of a verse or chorus. It costs a little: 1.6 percent fewer of the named places are met. The open task SS-3-I-SECTIONS asks that neither number gets worse, so the new cues of that task have to win this back; 8 bars is the careful choice if they do not.",
+    "owner_question": false
+   }
+  }
+ ]
+}

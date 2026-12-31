@@ -1,0 +1,62 @@
+{
+ "id": "X15",
+ "round": "r18",
+ "checked": [
+  "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+  "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+  "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+  "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+  "src/GuitarProWizard.Core/Editing/EditorMouse.cs"
+ ],
+ "already_known": [
+  "R1-C13-006",
+  "R2-U04-005",
+  "R4-E19-001",
+  "R4-U04-001",
+  "R1-U02-002",
+  "R1-C13-001",
+  "R1-C13-004",
+  "R1-C02-001",
+  "R2-U02-001",
+  "R5-F12-002",
+  "R6-G04-004",
+  "R6-G04-006",
+  "R6-G06-002",
+  "R2-B03-006",
+  "R2-B03-007",
+  "R2-B03-008",
+  "R13-U04-002",
+  "R1-C05-005",
+  "R5-F06-002",
+  "R4-E07-003",
+  "R4-E07-005",
+  "R3-D02-002",
+  "R3-D12-001",
+  "R11-U06-002",
+  "R4-E06-002",
+  "R15-S08-001",
+  "R2-B05-007",
+  "R7-VH16-001",
+  "R8-U09-002",
+  "R13-U04-001",
+  "R10-L15-001",
+  "R15-U05-001"
+ ],
+ "not_checked": [],
+ "findings": [
+  {
+   "id": "R18-X15-001",
+   "area": "ui",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "After bars are put in or taken out, the scroll bar of the score still shows the old length of the song",
+   "problem": "You have a short song of 8 bars and put 50 bars after the last one with 'Insert bar after'. The score has 58 bars now, but the scroll bar beside it still has the size and the range for 8 bars: it looks as if there were nothing more below. If you drag it to its lower end you land at bar 8, not at the end; only then does it change to the right size, under your mouse. In a song of one bar it cannot be dragged at all. After Delete bar it is the other way round: it still shows the longer song. In the same way the bar for scrolling sideways at a big zoom does not come when your edit makes a bar wider than the window, so the end of that bar is cut off and nothing shows that there is more. The wheel, a zoom step, Undo or a move of the cursor to a place out of sight puts it right.",
+   "proof": "1) The range and the thumb of the scroll bar are written in one place only, src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1658 (Redraw: ScrollMaximum = bars of the song - 1) and :1664 (BarsInView); the sideways bar only in :1381-1389 (UpdateSideScroll), which is called only from Redraw (:1662). The view binds to these values: src/GuitarProWizard.App/EditorView.xaml:465-476. 2) An edit that names its bars does not go to Redraw. The menu, the right-click menu and Alt+Insert run src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:938 (RunMenu); only a result with no changed bars is drawn by Redraw (:968-974), every other one goes to Finished (:976). Finished (:1128-1137) calls ShowFrame and later SettleWindow (:1640-1646), which calls ShowFrame again. ShowFrame (:1668) draws the picture and calls UpdateOverlay, and UpdateOverlay (:1701) goes to Redraw only when IsRedrawDue is true, which is for Edit one voice and an opened multi-bar rest (src/GuitarProWizard.Core/Editing/EditorScreen.cs:162-166). 3) Insert bar after: src/GuitarProWizard.Core/Editing/EditorMenu.cs:372-376 (InsertBarsAfter) runs InsertBarsCommand, which names the new bars (src/GuitarProWizard.Core/Editing/BarCommands.cs:166), so the result has 50 changed bars and takes the way of step 2. The cursor stays in its bar. With 8 bars ScrollMaximum stays 7. 4) A drag of the thumb to its end gives the value 7, OnScrollValueChanged (:1357-1367) scrolls to bar 8 and calls Redraw, and only now the maximum becomes 57. With one bar the maximum is 0, so the thumb has no way to go. 5) Sideways: Draw works out WidestLinePixels anew at each drawing (src/GuitarProWizard.Core/Editing/EditorScreen.cs:553), so SideScrollPixels (:509) is right at once, but ShowsSideScroll keeps its old value. Buttons take the same way through Run (:1102-1126), keys through PressKey (:889-896), the boxes of the side panel through :1094. No test names ScrollMaximum or BarsInView.",
+   "how_to_see": "Open a song of 8 bars, put the cursor in the last bar, press Alt+Insert, type 50 and press OK. Look at the scroll bar at the right of the score: size and range are as before. Drag it to the bottom: bar 8 comes, then the thumb shrinks.",
+   "root_cause": "The values of the scroll bars are worked out in the full Redraw only, while the quick way after an edit (Finished and SettleWindow) draws the picture without them.",
+   "fix": "In EditorViewModel move the lines of Redraw that set ScrollMaximum, ScrollValue and BarsInView, and the call of UpdateSideScroll, into one small method UpdateScrollBars (under isUpdatingScroll, as today). Call it from Redraw after ShowFrame, from Finished after ShowFrame and from SettleWindow after ShowFrame. ScrollRollWithScore stays in Redraw only, so an edit does not move the roll. Not part of R15-S08-001, which changes only EditorPage.DrawWindow, nor of R3-D12-001, which changes how BarsInView is counted; build it after R3-D12-001 so that the new count is used in one place. To test it without the window, put the three values into one small Core method of EditorScreen (last bar number, bars in view, sideways pixels) and test in EditorScreenTests: after InsertBarsCommand of 50 bars and Draw it gives 57 for a song of 8 bars, after DeleteBarsCommand the smaller number, and after an edit that makes a bar wider than the area more than 0 sideways pixels.",
+   "open_task": null
+  }
+ ]
+}

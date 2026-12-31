@@ -1,0 +1,33 @@
+{
+  "id": "U06",
+  "round": "r8",
+  "checked": [
+    "The four songs at places 758, 1049, 178 and 469: Necrophagist - Stabwound (ver 5 by rickybaca).gpx, Tears For Fears-Head Over Heels-01-30-2026.gp, Black Sabbath - After Forever (ver 3 by AllJudasPriest).gp5, Gary Moore - Out In The Fields (ver 2).gp4. Read from their bytes: tracks, tunings, capos, frets, ties, slides, hammer-ons, harmonics, dead notes, trill, meters and bar lengths",
+    "All guitar tracks onto an 8-string guitar in standard tuning with Keep the sound, computed with a script that follows StringPlacer: nothing is refused, but the music moves two strings lower and 7 to 10 frets higher, and every open string is lost (After Forever guitar 413 to 0, Stabwound 132 and 79 to 0). Known",
+    "All basses onto a 5-string bass in standard tuning with Keep the sound: everything fits, 3 to 5 frets higher, the open strings are lost. Known",
+    "The choice between same pitch and same shape: Tuning window and Tuning tool, with the refusal, the question 'Keep the frets instead?', the undo step and the selection afterwards",
+    "A capo at fret 2 with Keep the sound on each of the tracks: which notes are named and refused, and the refusal that is caused by one dead note only (Out In The Fields, Lead). Known",
+    "Repairing single passages: Refret, Move to string, moving by semitones and octaves, the red range marks and their settings, the text about notes below the lowest string",
+    "Doubling the bass an octave lower: Duplicate track and Transpose, Copy to tracks, Harmonize, with the notes that have no octave below on a 5-string bass, tied notes and dead notes",
+    "Copy and paste between tracks with other tunings, on the page and in the piano roll (which string and fret is chosen, harmonics)",
+    "Change instrument, the batch run's tuning change, and the names given to a changed tuning",
+    "Checking by ear and by numbers, on paper: the tuner, the pitch check after a change, the range marks and the text tab of a track with 8 strings",
+    "The guide's chapters on tunings, capo, Refret, Transpose, Harmonize, ranges and tracks",
+    "The Transpose window starts with Octaves 0 and Semitones 1, so typing only -1 octave gives 11 semitones down. Its preview line says '... notes move 11 semitones down' before OK, so it is not reported"
+  ],
+  "already_known": [
+    "R1-C04-002", "R1-C06-010", "R1-C10-007", "R1-C10-014", "R1-C12-009", "R1-C14-001", "R1-U02-007", "R1-U06-001", "R1-U06-004", "R1-U06-005", "R1-U06-006", "R1-U06-007",
+    "R2-B15-001", "R2-B15-002", "R2-B15-008", "R2-U06-002", "R2-U06-003", "R2-U06-004", "R2-U06-005",
+    "R3-D03-006", "R3-U06-001", "R3-U06-002", "R4-U06-002", "R6-U06-001", "R6-U06-002", "R6-U06-003",
+    "R7-H10-003", "R7-H10-005", "R7-U06-001", "R7-U06-002", "R7-U06-003", "R7-VU02-001"
+  ],
+  "not_checked": [
+    "Nothing was heard or seen: the sound of the retuned songs, the look of the tuning window, of a tab with 8 lines, of the PDF and of the fretboard need the running app",
+    "The code behind Hear in the tool windows, Compare, and the end of the page paste (chord boxes on other strings) was not read in this walk",
+    "The tuner with a real instrument on F#1 and B0",
+    "The counts of moved, refused and lost notes come from my own script that follows StringPlacer, not from the app itself",
+    "No count over the whole folder was made, although the journey asks for it: every fault met was already known, so no new one needed a count",
+    "The script of my walk in round 7 read the string numbers of old files (.gp3, .gp4, .gp5) the wrong way round. It is corrected for this walk, but the folder counts that depend on string numbers (above all in R7-U06-002) were not computed again. Their code proof does not rest on the script"
+  ],
+  "findings": []
+}

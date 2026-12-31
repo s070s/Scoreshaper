@@ -1,0 +1,343 @@
+[
+ {
+  "id": "SS-QA-FIX-L02-005",
+  "title": "Fix QA-L02-005: Preset descriptions in the list are cut to one line with \"…\" and no tooltip",
+  "objective": "QA-L02-005: Let the description wrap to two lines (MaxHeight about two lines) and give the item a ToolTip with the full description.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L02-005)",
+  "fr": [
+   "QA-L02-005 (low, ui): Each list line shows the description on one line with an ellipsis. At the 400-440 px column most descriptions (about 100-200 characters with the added format sentence) are cut after roughly 55 characters, and there is no tooltip to read the rest, so the line that explains the preset is mostly hidden while choosing. Fix: Let the description wrap to two lines (MaxHeight about two lines) and give the item a ToolTip with the full description."
+  ],
+  "ac": [
+   {
+    "description": "QA-L02-005 no longer happens: Open the preset list in a normal window: the grey lines under the names end in \"…\". (Judged from the layout; no current picture of the open list exists.) A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L02-005: src/GuitarProWizard.App/MainWindow.xaml:306 (TextBlock Text=\"{Binding Description}\" Style=Caption TextTrimming=\"CharacterEllipsis\", no TextWrapping, no ToolTip); popup width = PresetButton width (:261).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L02-C2",
+  "title": "Fix 4 language findings: QA-L02-006, QA-L02-007, QA-L02-013, QA-L02-016",
+  "objective": "QA-L02-006: Write each description on its own: \"One part per section, each once, as a Guitar Pro file plus one printable PDF sheet with the whole band (longer: …).\" and \"Keeps whole songs, leaves out bars that repeat earlier music, also when repeated higher or lower.\" Write \"C Major / A Minor\". QA-L02-007: Rename to \"Practice parts of about 16 bars, repeats left out, one set of files per instrument\" (add the current name to BuiltInPresets.OldNames so saved setups and the command line keep working, and to the guide table), and shorten the description to its first sentence; the File per track hint already sits in the guide. QA-L02-013: Write \"Your songs \\ From audio\", \"Delete results…\", \"All settings > MIDI input\" and \"leaves out repeated music\" in QUICK-START.txt (and the Demo copy where the same lines exist). QA-L02-016: \"Preview and Process only read them. The Editor changes a song only when you save it.\" and \"Ready-made presets. Pick one; change details later if you like.\"",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L02-006, QA-L02-007, QA-L02-013, QA-L02-016)",
+  "fr": [
+   "QA-L02-006 (low, language): The description also shows alone under the preset button and in a filtered list, where there is no \"one above\". \"Printable practice sheets, whole band on one sheet\" then reads \"Like the one above, with the whole band on one sheet\", and \"Whole songs, repeats left out in any key\" reads \"Like the one above, and music repeated higher or lower…\". Also \"Songs moved to C Major\" is described as \"C major / A minor\" (small m), while the app writes keys as \"C Major\". Fix: Write each description on its own: \"One part per section, each once, as a Guitar Pro file plus one printable PDF sheet with the whole band (longer: …).\" and \"Keeps whole songs, leaves out bars that repeat earlier music, also when repeated higher or lower.\" Write \"C Major / A Minor\".",
+   "QA-L02-007 (low, language): Its sister preset is called \"Practice parts of about 16 bars, repeats left out\". This one leaves repeats out too (it starts from the same defaults), but its name drops \"repeats left out\", so a user comparing the two names expects it to keep repeated music. Its description is also two long sentences that explain a setting on the Tracks page. Fix: Rename to \"Practice parts of about 16 bars, repeats left out, one set of files per instrument\" (add the current name to BuiltInPresets.OldNames so saved setups and the command line keep working, and to the guide table), and shorten the description to its first sentence; the File per track hint already sits in the guide.",
+   "QA-L02-013 (low, language): In the Quick start page (Help > Quick start): \"The song is saved in \"Your songsFrom audio\"\" has lost the separator (the guide says \"Your songs \\ From audio\"); \"Delete...\" is called \"Delete results…\" in the app; \"(Settings, MIDI input)\" should be All settings; the opening says \"removes duplicates\" while the app everywhere says \"repeats left out\". Fix: Write \"Your songs \\ From audio\", \"Delete results…\", \"All settings > MIDI input\" and \"leaves out repeated music\" in QUICK-START.txt (and the Demo copy where the same lines exist).",
+   "QA-L02-016 (low, language): Step 1's hint \"Runs only read them. The editor changes a song only when you save it.\" uses \"runs\" (program talk) and writes \"editor\" small, while the rail, menus and guide say Editor. Step 2's hint calls presets \"Ready-made jobs\" while the button, search box, menu and guide say preset. Fix: \"Preview and Process only read them. The Editor changes a song only when you save it.\" and \"Ready-made presets. Pick one; change details later if you like.\""
+  ],
+  "ac": [
+   {
+    "description": "QA-L02-006 no longer happens: Pick \"Printable practice sheets, whole band on one sheet\": the line under the button begins \"Like the one above\". (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L02-007 no longer happens: Open the preset list, group Instruments: compare the name with the default preset's name, then read its description under the button. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L02-013 no longer happens: Help > Quick start, read the AUDIO and GOOD TO KNOW parts. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L02-016 no longer happens: Look at the hints under \"Your songs\" and \"What to do\". (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L02-006: src/GuitarProWizard.Core/Settings/PresetGuide.cs:50, :55 and :75; shown under the button by MainViewModel.SelectedPresetDescription (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:135, MainWindow.xaml:316).",
+   "Proof QA-L02-007: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:161 only sets Tracks.OutputFiles; Duplicates.Mode stays Both (WizardSettings.cs:187). src/GuitarProWizard.Core/Settings/PresetGuide.cs:62-64 (description).",
+   "Proof QA-L02-013: release/QUICK-START.txt (embedded as Help.QuickStart.txt, src/GuitarProWizard.App/GuitarProWizard.App.csproj:32): AUDIO section \"Your songsFrom audio\"; GOOD TO KNOW \"\\\"Delete...\\\" moves only\"; EDITOR section \"(Settings, MIDI input)\"; first paragraph \"removes duplicates\". Compare docs/manual/guide.md:1672.",
+   "Proof QA-L02-016: src/GuitarProWizard.App/MainWindow.xaml:146 and :236.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/PresetGuide.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/GuitarProWizard.App.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PresetGuideTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BuiltInPresetsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GuitarProWizardTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L02-008",
+  "title": "Fix QA-L02-008: Preset names use two words for one thing: \"loops\" and \"parts\", \"instrument\" and \"family\"",
+  "objective": "QA-L02-008: Use one word each: either \"parts\" everywhere (e.g. \"Practice parts of 4 bars, repeats left out\") or keep \"loops\" only for the beat presets; and label the Tracks choice \"File per instrument\" to match the presets. Add renamed presets to BuiltInPresets.OldNames and the guide table.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L02-008)",
+  "fr": [
+   "QA-L02-008 (low, ai-feel): A 4-bar \"practice loop\" and a 4-bar \"practice part\" are the same kind of file (the results table calls both parts); only \"repeats left out\" differs. Likewise the presets say \"one file per instrument\" while the Tracks page choice they set is called \"File per family\". Two names for one thing make the list feel generated. Fix: Use one word each: either \"parts\" everywhere (e.g. \"Practice parts of 4 bars, repeats left out\") or keep \"loops\" only for the beat presets; and label the Tracks choice \"File per instrument\" to match the presets. Add renamed presets to BuiltInPresets.OldNames and the guide table."
+  ],
+  "ac": [
+   {
+    "description": "QA-L02-008 no longer happens: Open the preset list (Practice parts group), then All settings > Tracks > Files. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L02-008: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:79-94 (\"Practice parts of 4 bars\" and \"Practice loops of 4 bars, repeats left out\" both SetEveryNBars); :150-161 set OutputFilesMode.OnePerFamily, labelled \"File per family\" in src/GuitarProWizard.App/ViewModels/Choices.cs:59.",
+   "Settled (QA-L02-008): Which word should the short presets use? -> \"parts\" everywhere (The results table, file names and guide all call them parts, so one word matches what the user sees after the run.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/Choices.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BuiltInPresetsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L02-C4",
+  "title": "Fix 2 functional findings: QA-L02-010, QA-L02-018",
+  "objective": "QA-L02-010: In RenameSavedPreset set presetToResetTo to the new name when it held the old one; in DeleteSavedPreset set it to null when it held the deleted name. Also let CanResetToPreset check that the preset still exists. QA-L02-018: Keep the measured speed per preset (or per split method + sheets on/off) and fall back to the assumed speed for a preset not measured yet; write \"Process takes about …\" so it is clear Preview is faster.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L02-010, QA-L02-018)",
+  "fr": [
+   "QA-L02-010 (low, functional): When the settings became Custom while a saved preset was chosen, the app remembers that preset's name for \"Reset to the preset\". Renaming or deleting that saved preset does not update the remembered name. Reset then says \"Put the settings of \"old name\" back\", changes no setting, and the preset button shows a name that no longer exists. Rare, so Low. Fix: In RenameSavedPreset set presetToResetTo to the new name when it held the old one; in DeleteSavedPreset set it to null when it held the deleted name. Also let CanResetToPreset check that the preset still exists.",
+   "QA-L02-018 (low, functional): The expected time uses only the song file sizes and one speed (assumed, or taken from the last clean Process run, whatever its preset). 1-bar riffs or PDF sheets take much longer than whole songs to MIDI or a catalog, so the line can be several times off, and it sits above both Preview and Process although it only fits Process. Kept Low: the text says \"About\". Fix: Keep the measured speed per preset (or per split method + sheets on/off) and fall back to the assumed speed for a preset not measured yet; write \"Process takes about …\" so it is clear Preview is faster."
+  ],
+  "ac": [
+   {
+    "description": "QA-L02-010 no longer happens: Save a preset \"Bass\", pick it, change any setting (now Custom). Save as preset…: pick Bass, type \"Bass 8\", Rename. All settings > Reset to the preset says \"Bass\"; press it: nothing changes and step 2 shows \"Bass\". A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L02-018 no longer happens: With the same folder, compare the line for the default preset and for \"1-bar riffs from all songs, repeats left out\": it is the same; the real run times differ a lot. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L02-010: src/GuitarProWizard.App/ViewModels/MainViewModel.cs:295-313 (RenameSavedPreset, DeleteSavedPreset) never touch presetToResetTo (MainViewModel.FrontPage.cs:209); ResetToPreset (FrontPage.cs:221-234) sets SelectedPreset = name, then ApplyPreset returns early because CreatePresetSettings (MainViewModel.cs:236-249) finds no such preset.",
+   "Proof QA-L02-018: src/GuitarProWizard.Core/Batch/RunInfoTexts.cs:25-35 (ExpectedLine: sizes / workPerSecond); RememberSpeed (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:821-829) keeps one speed for every preset; DefaultWorkPerSecond measured \"with the first-use settings\" (RunInfoTexts.cs:9-15). guide.md:111: 1,162 songs of 1-bar riffs took 41 minutes.",
+   "Settled (QA-L02-018): How exact should the estimate be? -> Remember the speed per preset (Small change in one place, and after one run each preset gives a fair figure.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/RunInfoTexts.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RunInfoTextsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L02-C5",
+  "title": "Fix 4 ux findings: QA-L02-014, QA-L02-015, QA-L02-020, QA-L02-021",
+  "objective": "QA-L02-014: Show \"Pick your songs first, then this fills in\" only while there is no songs folder; otherwise show \"Type a folder or press Change…\", or fill the default in again when the box is left empty (DefaultSaveFolder.For). QA-L02-015: Bind ItemStatus to plain text: \"to do now\", \"not yet\", \"done\". QA-L02-020: On DragEnter/DragLeave of the card set a highlight (the hover tint and an accent border); on a drop of several folders, use the first and say \"Several folders were dropped; using …\" in the song count line. QA-L02-021: In OnPresetListOpened (or when the list closes) set PresetList.SelectedValue back to viewModel.SelectedPreset.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L02-014, QA-L02-015, QA-L02-020, QA-L02-021)",
+  "fr": [
+   "QA-L02-014 (low, ux): The grey hint shows whenever the save folder box is empty. After songs are chosen, a user who empties the box sees an instruction that is no longer true; the box only fills in again when the songs folder changes. Fix: Show \"Pick your songs first, then this fills in\" only while there is no songs folder; otherwise show \"Type a folder or press Change…\", or fill the default in again when the box is left empty (DefaultSaveFolder.For).",
+   "QA-L02-015 (low, ux): The state of each step circle is given to screen readers straight from the program's internal names Waiting, Active and Done. \"Active\" does not tell a blind user that this is the step to do now. Fix: Bind ItemStatus to plain text: \"to do now\", \"not yet\", \"done\".",
+   "QA-L02-020 (low, ux): Dropping a folder on the Your songs card works, but the card and the dashed \"drop one here\" area do not change while a folder is held over them; only the mouse pointer changes. Many people let go only when they see the target react. Dropping several folders silently takes the first one. Fix: On DragEnter/DragLeave of the card set a highlight (the hover tint and an accent border); on a drop of several folders, use the first and say \"Several folders were dropped; using …\" in the song count line.",
+   "QA-L02-021 (low, ux): The arrows move the list's highlight without choosing (as intended). But the list is only told the chosen preset when it changes, so after Esc the highlight stays on the arrowed line; the next time the list opens it marks that line and Down starts from there, not from the chosen preset. Fix: In OnPresetListOpened (or when the list closes) set PresetList.SelectedValue back to viewModel.SelectedPreset."
+  ],
+  "ac": [
+   {
+    "description": "QA-L02-014 no longer happens: Choose a songs folder, then delete the text in step 3's box. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L02-015 no longer happens: With Narrator on, Tab to the first card on a fresh start. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L02-020 no longer happens: Drag a folder from Explorer over step 1 and watch the card. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L02-021 no longer happens: Open the list, press Down a few times, press Esc, open it again. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L02-014: src/GuitarProWizard.App/MainWindow.xaml:378-390 (hint shown when Settings.OutputFolder is \"\"); FillInSaveFolder runs only on an InputFolder change (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:412-415).",
+   "Proof QA-L02-015: src/GuitarProWizard.App/MainWindow.xaml:142, :232, :362 (AutomationProperties.ItemStatus=\"{Binding SongsStep}\" etc.), values from enum StepState { Waiting, Active, Done } (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:13).",
+   "Proof QA-L02-020: src/GuitarProWizard.App/MainWindow.xaml.cs:440-461 (OnSongsFolderDragOver / OnSongsFolderDrop set only Effects); DropZoneButton style (src/GuitarProWizard.App/App.xaml:234-260) has hover but no drag state.",
+   "Proof QA-L02-021: src/GuitarProWizard.App/MainWindow.xaml:284 (SelectedValue=\"{Binding SelectedPreset, Mode=OneWay}\"); MainWindow.xaml.cs:512-524 (FocusPresetListItem uses PresetList.SelectedIndex); closing (MainViewModel.FrontPage.cs:499-510) does not put the selection back.",
+   "Settled (QA-L02-014): What should an emptied save folder box do? -> Fill in the default again when the box is left empty (The box then always holds a usable folder, as it does after choosing songs, and no new hint text is needed.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/App.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L02-017",
+  "title": "Fix QA-L02-017: During Delete results, Stop run's tooltip talks about \"the part being written\"",
+  "objective": "QA-L02-017: Bind the tooltip to a view-model text: \"Stop after the current group of files; files already moved stay in the Recycle Bin.\" while IsMovingResults, else the present text.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L02-017)",
+  "fr": [
+   "QA-L02-017 (low, help): Delete results… also shows Stop run, but its tooltip stays \"Stop after the part being written; files already written stay.\", which is wrong while files are being moved to the Recycle Bin (the progress line itself says \"Stopping after the current group of files…\"). Fix: Bind the tooltip to a view-model text: \"Stop after the current group of files; files already moved stay in the Recycle Bin.\" while IsMovingResults, else the present text."
+  ],
+  "ac": [
+   {
+    "description": "QA-L02-017 no longer happens: Make some results, More > Delete results…, confirm, hover Stop run while it moves files. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L02-017: src/GuitarProWizard.App/MainWindow.xaml:429-431 (fixed ToolTip); MoveResultsAsync sets IsRunning (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:470-471); StoppingText (:378) already has both texts.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

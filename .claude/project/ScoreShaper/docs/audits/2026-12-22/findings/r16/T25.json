@@ -1,0 +1,103 @@
+{
+  "id": "T25",
+  "round": "r16",
+  "checked": [
+    "All 91 findings of round 15 were read with their proof and planned repair (node fixes.mjs T25 1 40 and the pages after it) and put into one sentence each without the place; src and the guide were then searched for other places with the same mistake, and each hit was held against titles.tsv, the text of the repair in kept.json and the files of round 16",
+    "Class 'asks first and refuses afterwards' (R15-VS17-001, R15-S17-001): every call of Dialogs.Ask, AskThreeWay and AskName, the saved-item buttons of the tool windows, the exports and the Demo checks",
+    "Class 'a value typed in another form is taken as wrong' (R15-S02-003, R15-S02-004, R15-S10-002): every folder box and FolderPaths.Clean, the limits of tempo, whammy, bend, written pitch and chord box windows",
+    "Class 'only a click is left of the note' (R15-VS10-001, R15-VU03-001): every place that writes a sound length (Quantize, Humanize, Randomize, Change durations, Remove overlap, Legato, the retime and copy operations of the piano roll); Quantize was worked out for eight strengths",
+    "Class 'made-up names and letters' (R15-S14-002, R15-U03-002): every place that makes a letter, a number or ' copy' for a section, track, part, song or export file; counted over 778 songs with section marks",
+    "Class 'one instrument moves against the band' (R15-VS15-002): all users of VoiceFlow and DisplaceCommand and what they say before and after; the length of the moved stretch was counted over 1,142 songs with two or more tracks",
+    "Class 'long names are cut without a sign or a tooltip' (R15-S11-001, R15-S01-002, R15-VS01-001, R15-VS11-001): all TextTrimming, tables, combo boxes and all places that draw text in the Editor and the piano roll",
+    "Class 'playing starts anew without need' (R15-U05-001) in the results and the Editor, class 'settings written at every step' (R15-S18-004) for all sliders, class 'a slightly shaky click is a drag' (R15-S20-001) for all surfaces with a mouse",
+    "Class 'rests that hide the beat' (R15-U04-001): all 34 calls of RestPieces were held against the list in the repair",
+    "Class 'marks that exclude each other' (R15-U06-001), 'a song value used for a part' (R15-U02-001), 'the first staff stands for the track', caches and remembered answers (R15-U02-004), notices that say none (R15-VU10-001, R15-U10-003), lists that lose the chosen row (R15-S01-004)"
+  ],
+  "already_known": [
+    "R1-C14-003",
+    "R2-B14-007",
+    "R2-B17-002",
+    "R3-U03-003",
+    "R4-E09-008",
+    "R4-U03-002",
+    "R5-F14-003",
+    "R6-VG12-001",
+    "R7-U10-005",
+    "R8-U04-001",
+    "R10-L04-004",
+    "R12-N01-004",
+    "R13-U06-003",
+    "R14-Q09-006",
+    "R14-Q16-001",
+    "R14-VQ22-002",
+    "R16-T10-002",
+    "R16-T14-004",
+    "R16-T20-001",
+    "R16-T23-001",
+    "R16-VT15-003"
+  ],
+  "not_checked": [
+    "Nothing was started: how windows, focus, tooltips and mouse behave on the screen stands on the code only, so brothers of the findings about the keyboard place, the screen reader and dropped files (R15-S04-006, R15-S05-001 to 004, R15-U09-002, R15-VU09-002 and 003) were searched only in the code",
+    "Brothers of the findings about sound inside alphaTab and the synthesizer (R15-VU05-001, R15-U05-002) were looked for only in the app's own steps after alphaTab, not in all of alphaTab",
+    "{key} and {level} in file names and the Key column are the song's values also for a part in another key. The texts call them values of the song, so this was left as a wish and is not reported",
+    "Long names of own presets on the Start page and of the current song on the progress card are cut and their tooltips do not show the name. How often this happens in real use is not known, so it is not reported"
+  ],
+  "findings": [
+    {
+      "id": "R16-T25-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "My scales and the Kit map ask whether to replace a saved scale or kit, and only after your Yes say that it cannot be saved as it is",
+      "problem": "When you save under a name that exists, both windows ask first: 'Replace the scale Phrygian?' or 'Replace the kit My kit?'. After Yes the save is refused, because no second note is ticked, a drum has no name, or two drums use the same MIDI number. So you decide about losing something, and then nothing happens. The planned repair of R15-VS17-001 lets Delete track and the tools look first and ask second, and the one of R16-T23-001 does the same for the saved items of the tool windows. These two windows have their own Save button and are in neither of them.",
+      "proof": "src/GuitarProWizard.App/MyScalesWindow.xaml.cs:69 (OnSaveClick) asks as soon as the name is saved already, and :74 calls the store afterwards; src/GuitarProWizard.Core/Pitch/CustomScaleStore.cs:117 (CheckNotes), called from Save, then refuses with 'A scale needs its root and at least one other note.' src/GuitarProWizard.App/KitMapWindow.xaml.cs:107 (OnSaveClick) asks, and :112 calls KitMapWindowState.SaveAs; src/GuitarProWizard.Core/Editing/KitMap.cs:104 (Check), called from KitStore.Save, refuses a piece without a name ('Give every piece a name.'), a wrong number, and two pieces with one MIDI number ('... both use MIDI number 38. Give one of them another number.'). R15-VS17-001 says that all other calls of a question check first; its repair is a check in EditorTool that ToolRunner asks, and neither window goes through ToolRunner. R16-T23-001 changes ToolDialog.SaveSaved only. R2-B17-002 names both windows as good examples of asking, not the order.",
+      "how_to_see": "Tools, My scales: save a scale 'Test'. Take off all ticks except the root, leave the name 'Test' and press Save: the question 'Replace the scale Test?' comes, and after Replace the red line 'A scale needs its root and at least one other note.' In the Kit map: save a kit 'Test', give two drums the same MIDI number and press Save again under 'Test'.",
+      "root_cause": "The question is asked in the window from the name alone, and the check of the content is hidden inside the save of the store.",
+      "fix": "Look first, ask second, in both windows. CustomScaleStore gets a public method that gives the sentence of a refusal for a name and a set of notes (CheckName, then CheckNotes); Save uses it too. KitStore gets the same for a name and a list of pieces (the length of the name, then KitMap.Check), and KitMapWindowState passes it on. In both OnSaveClick methods show this sentence in the red line and return before the question. Build it together with R15-VS17-001. Tests in the tests of the two stores: a saved name with only the root, with an unnamed drum and with two drums on one number gives the sentence, a good one gives nothing, and Save gives the same sentences as before.",
+      "open_task": null
+    },
+    {
+      "id": "R16-T25-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a song whose sections are named A, B and C the Section window offers the letter A for a new section, so two different sections are called A",
+      "problem": "The Section window opens on a bar without a marker with 'the next free letter'. It looks only at the letter field of the other sections. Guitar Pro 3 to 5 files have no such field: there the A, B and C that the writer gave stand in the name. So the window calls A free and fills it in, although the song has a section A already. If you press OK, two different places are called A. Go to 'A' then goes to the new one only, because letters win over names, and a cut by sections gives two different parts the name A. The save warning about a letter used twice does not come either. R15-S14-002 is the same mistake in the names that a run makes up; its repair changes only that place.",
+      "proof": "src/GuitarProWizard.Core/Editing/SectionTool.cs:106 (NextFree) collects only masterBar.Section.Marker; src/GuitarProWizard.Core/Editing/SectionTool.cs:244 (StartWith) puts the result into the box Letter. alphaTab 1.8.4, AlphaTab.Importer/Gp3To5Importer.cs:342-344, puts the text of the file into Section.Text and sets Section.Marker to an empty text. src/GuitarProWizard.Core/Editing/SectionTool.cs, DuplicateParts, looks at Marker only, so there is no warning. src/GuitarProWizard.Core/Editing/EditorGoTo.cs:47 (FindSection) looks for the same letter first and for the same name second. The run reads the letter when a section has no name (tests/GuitarProWizard.Tests/Editing/Stage2/SectionTests.cs, TheSplitterReads_TheEditedName_AndTheLetterWhenThereIsNoName). Counted over the 778 songs with section marks: in 16 songs the offered letter A is already a name of the song (A, [A], A1, A2 or 'Section A'), for example 'Animals as Leaders - Tooth And Claw.gp5' (A in bars 16 and 47), 'Blotted Science - Synaptic Plasticity.gp5' (bars 1 and 110) and 'Jeff Loomis - Azure Haze.gp5' (bars 1 and 127). The test TheNextFreeLetter_GoesAToZ_ThenAAAndAB has only letters. R10-L04-004 is about the name of a duplicated section, R12-N01-004 about names that stand in the letter field.",
+      "how_to_see": "Open 'Blotted Science - Synaptic Plasticity.gp5' in the Editor, put the cursor in a bar without a section and choose Bar, Section: the box Letter says A, although bar 1 and bar 110 are section A. Press OK, then Ctrl+G and A: you land on the new section.",
+      "root_cause": "The letter of a section can stand in two fields of the file, and the search for a free letter reads one of them.",
+      "fix": "In SectionLetters.NextFree a letter also counts as used when the name of a section is this letter: take off brackets and a leading 'Section ' or 'Part '; when the rest is a letter alone or followed only by digits, an apostrophe, a colon, a dot or a hyphen, it is taken. Use the small function that R15-S14-002 makes for SectionFinder, so that the rule stands in one place; build it after that. Duplicate section uses NextFree too and gets it by itself. Letters and names that are in the song are not changed. Tests in SectionTests: names A, B and [C] without letters give D; 'A1' takes A; 'Section A:' takes A; 'A Living Reflection' and 'Verse A' take nothing; a song with letters gives the same as today.",
+      "open_task": null
+    },
+    {
+      "id": "R16-T25-003",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Quantize with 'Snap note ends too' and a strength just under 100 percent turns short notes into clicks: at 90 percent a 1/32 note keeps a tenth of its sound",
+      "problem": "Strength is there to move notes only part of the way to the grid. With 'Snap note ends too' the start of a short note moves almost onto the next grid line, while its end already stands on that line and stays there. What is left is a click that nobody hears as a note. At exactly 100 percent the program sees the case and gives the note one full step of the grid, so 100 percent sounds right and 95 percent does not. With the normal grid 1/16 it meets every second 1/32 note, with the grid 1/8 every second 1/16 note. The planned repair of R15-VS10-001 keeps a shortest sound for Randomize and Humanize only.",
+      "proof": "src/GuitarProWizard.Core/Editing/QuantizeCommand.cs:145 (SoundLength): the grid line for the end is moved one step on only when it is not after the start that was already moved by the strength (target <= soundStart), and the length is kept at 1 tick or more. Worked through for a 1/32 note at 120 ticks, 120 long, grid 1/16 (240), strength 90: Snapped (:121) gives the start 120 + 90 % of 120 = 228; the end is 240, its grid line is 240, that is after 228, so the end stays; length 12 ticks, which is 6 milliseconds at 120 BPM. With strength 100 the start is 240, the line of the end is not after it, so it becomes 480 and the note gets 240 ticks. Lengths for this note at strength 75, 80, 90, 95, 99 and 100: 30, 24, 12, 6, 1 and 240 ticks; for a 1/16 note at 240 on the grid 1/8: 60, 48, 24, 12, 2 and 480. src/GuitarProWizard.Core/Editing/QuantizeTool.cs, Fields: Strength is 0 to 100, 'Snap note ends too' is off at first. src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs, Change, writes the length as it is. 739 of the 1,162 songs have struck 1/32 notes on such places. The tests of Quantize with ends (tests/GuitarProWizard.Tests/Editing/QuantizeCommandTests.cs) use strength 100 only. R16-T03-001 is about slides, R2-B03-011 about grace notes.",
+      "how_to_see": "Write eight 1/32 notes, select them, Quantize with Grid 1/16, Strength 90 and 'Snap note ends too', and press Play: every second note is only a click. Undo and take 100: every note sounds.",
+      "root_cause": "The line that the end goes to is chosen from the place the start has after the partial move, not from the line that the start is going to.",
+      "fix": "In QuantizeSound first work out both goals at full strength: the grid line of the old start, and the grid line of the old end, at least one step after the first. Then move start and end by the strength toward their own goal. The length then goes evenly from the old length to the length at 100 percent and is never shorter than the shorter of the two. Strength 100 gives the same as today, and without 'Snap note ends too' nothing changes. Tests in QuantizeCommandTests: the note above gives 180, 210, 228 and 240 ticks at strength 50, 75, 90 and 100; a 1/16 note at 240 on the grid 1/8 with 90 percent gives 456; the three tests with ends at 100 percent stay as they are; one Undo gives the old values back.",
+      "open_task": null
+    },
+    {
+      "id": "R16-T25-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A longer note in a full bar, Insert mode, Repeat selected and Close gaps shift the rest of one instrument against the band, and nothing says so",
+      "problem": "Make one eighth note of the guitar a quarter note in a bar that is full: all later music of the guitar moves on by an eighth, up to its next silent bar, while drums and bass stay. From there on the guitar is out of step with the band. The same happens with the dot, Double lengths and Lengthen by, with each note typed in Insert mode, with Repeat selected and with Close gaps. The rule is wanted and stands in the guide, but the status line stays empty, and when only the guitar is on the page nothing looks wrong. You notice it when you play the song, often many edits later, when Undo is no longer an easy way back. R15-VS15-002 found this for Double time and Half time; its repair gives a message to these two only.",
+      "proof": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs:152 (Push) runs a VoiceFlow for the changed voice only, when the bar has no room (:103), and :181 returns EditResult.Done without a message; it is used by the length buttons (:403), the dot (:506) and Halve and Double lengths (:524). The music moves until the first silent bar: src/GuitarProWizard.Core/Editing/VoiceFlow.cs:110 and :353 (IsSilent). Insert mode: src/GuitarProWizard.Core/Editing/NoteEntry.cs:53 (InsertBeatCommand), the same VoiceFlow without a message. Repeat selected: src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs, summary, 'Only the selected tracks move; the others keep their bars'; the window says only 'the music after it moves on' (src/GuitarProWizard.Core/Editing/RepeatTool.cs:30). Close gaps: src/GuitarProWizard.Core/Editing/CloseGapsCommand.cs:23-24 has a sentence only when two chosen voices move by different amounts, not when the other tracks stay. Lengthen by: the preview in src/GuitarProWizard.Core/Editing/LengthByTool.cs:90 names only the length. docs/manual/guide.md:402-406, :420, :1028 and :1059 describe the moving. How far it goes, counted over 1,142 songs with two or more tracks at 99,665 places (every eighth bar of each track): at half of the places 31 bars or more follow before the next silent bar, at a quarter of them 73 or more.",
+      "how_to_see": "Open a band song, show only the guitar, put the cursor on an eighth note in the middle of a verse and press 1/4. The status line says nothing. Press Play some bars later: the guitar comes an eighth late.",
+      "root_cause": "Commands that move the music of one voice know how far it moved, but only two of them are planned to tell the user that the other tracks did not move with it.",
+      "fix": "Words only, the rule stays. Take the test that R15-VS15-002 needs ('later notes of this voice moved, and another track has notes behind this place that did not') into one small helper and give it to all commands that move later music: the push in RhythmCommand, InsertBeatCommand, RepeatSelectedCommand and CloseGapsCommand. When it is true, the message names it once: 'The later music of Lead Guitar moved on by 1/2 beat, up to bar 43. The other tracks did not move.' or, after Close gaps, 'moved 1 beat earlier'. In Insert mode say it only for the first note of a row of entries. The preview of Repeat selected says 'the music after it in the same tracks moves on.' No sentence when only rests were used up, in a song with one track, and when the same bars were changed in all tracks that play there. Build it after R15-VS15-002. Tests: an eighth made a quarter in a full bar of one of two tracks gives the sentence with the right bar; the same with a rest behind the note gives none; one track gives none; Repeat selected and Close gaps on one of two tracks give it, on both tracks not; Undo gives the old song.",
+      "open_task": null
+    }
+  ]
+}

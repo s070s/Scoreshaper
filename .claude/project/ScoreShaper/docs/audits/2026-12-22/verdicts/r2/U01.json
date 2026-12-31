@@ -1,0 +1,43 @@
+{
+  "id": "U01",
+  "round": "r2",
+  "verdicts": {
+    "R2-U01-001": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs:582 names a Notes column; the table has none (src/GuitarProWizard.App/MainWindow.xaml:831-889) and report.csv has none either (its column is Warnings, src/GuitarProWizard.Core/Batch/ReportWriter.cs:19). For a part whose sheet is missing the Section cell shows the section, not the notes (src/GuitarProWizard.App/ViewModels/ResultRow.cs:101-104). R1-C15-010 corrects only the guide. The status word in the proposed sentence is right for every such row only together with R2-VU01-001."
+    },
+    "R2-U01-002": {
+      "verdict": "changed",
+      "why": "True: src/GuitarProWizard.App/PrintWindow.xaml.cs:22 and src/GuitarProWizard.App/ExportWindow.xaml.cs:46 add All tracks as a ticked box beside the parts, no handler unticks it, and src/GuitarProWizard.Core/Editing/EditorPrint.cs:57 makes the pages of every ticked box. No owner decision asks for both. Two points of the fix are corrected: 'All tracks' is the app's one name for this part (docs/manual/guide.md:597, View > Part), so it must not get a second name; and someone who printed All tracks last time meets the same trap, because Recall ticks it again as a remembered choice.",
+      "fix": "Keep the name All tracks and give its box the tooltip 'One sheet with every track of the song'. When the window opens with All tracks as the only ticked box (first use or remembered) and the user ticks a part before touching All tracks, take its tick away; a tick the user sets there himself stays, and a remembered choice with parts opens as it was. Use one small Core class with the list and its ticks for the Print and the Export window. Tests: opens with only All tracks; ticking a part clears it; ticking All tracks again keeps both; a remembered 'All tracks and Guitar' stays."
+    },
+    "R2-U01-003": {
+      "verdict": "confirmed",
+      "why": "ResultsGrid (src/GuitarProWizard.App/MainWindow.xaml:692-696) has no double-click handler and OnResultsMouseDown (src/GuitarProWizard.App/MainWindow.xaml.cs:822-843) ignores the click count, while Enter opens the row (src/GuitarProWizard.App/MainWindow.xaml.cs:712) and the files panel opens on a double-click (src/GuitarProWizard.App/EditorView.xaml.cs:517). No decision against it in HANDOFF.md, SPEC.md or the git log. On a song row it follows whatever R1-U01-002 decides; R1-U09-019 is only about the focused row and Enter."
+    },
+    "R2-U01-004": {
+      "verdict": "changed",
+      "title": "After the save folder was renamed or moved, the tooltips of Open folder and Delete results say it was never made",
+      "problem": "A user renames the save folder or moves it to the Desktop. At the next start Open folder and Delete results are grey, and their tooltip says 'Not available yet: the save folder does not exist; Process makes it when it saves.' That is the text for someone who never pressed Process. It does not say that the folder may have been renamed or moved, or that it can be chosen again. If he presses Process, a new folder with the old name is made and all songs are made again there.",
+      "root_cause": "One text was written for a folder that was not made yet, and it is also shown for a folder that is gone.",
+      "fix": "Change only SaveFolderMissingHint so that it is true in both cases: 'The save folder is not there. Process makes it; if you renamed or moved it, press Change… in step 3 and choose it.' No new setting and no question before the run. A short look at the two tooltips is enough.",
+      "why": "The text is wrong for a folder that is gone (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:67, 93 and 95). But making a missing save folder without asking is on purpose: SS-AUD-08-02 in docs/audits/SS-AUD-08.md of the handoffs ('a missing folder on an existing drive is created without asking') and the comment at src/GuitarProWizard.Core/Settings/SettingsValidator.cs:109. Remembering the last save folder and a new line on the card would be a new feature; the wording alone repairs what is wrong."
+    }
+  },
+  "extra": [
+    {
+      "id": "R2-VU01-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When only the new PDF sheet of a part could not be made, the part and the song say 'Skipped: the files already exist'",
+      "problem": "The user has the parts of his songs already, turns on PDF sheets and presses Process again, with 'If file exists' on Skip. For one part the sheet cannot be made. That part has no PDF, but it is marked Skipped with 'The files already exist.', and a song in which nothing else was written is counted among the songs that already have files, with the button 'Run again and replace'. The status 'Done, sheet missing', made for this case, does not show, so the missing sheet is easy to overlook.",
+      "proof": "src/GuitarProWizard.Core/Batch/PartWriter.cs:141 leaves the existing .gp alone; src/GuitarProWizard.Core/Batch/PartWriter.cs:162 tries the sheet, and WriteSheet (src/GuitarProWizard.Core/Batch/PartWriter.cs:256) adds the warning, counts SheetsMissing and returns false. So nothing was written, and src/GuitarProWizard.Core/Batch/PartWriter.cs:102 gives Skipped with ExistsReason (line 105) without looking at SheetsMissing. src/GuitarProWizard.Core/Batch/SongProcessor.cs:976 copies that reason to the song, and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:522 counts the song as one whose files exist. 'Done, sheet missing' is only said for a part that was written (src/GuitarProWizard.Core/Batch/ReportRows.cs:17). A sheet can fail through a missing symbol (src/GuitarProWizard.Core/Sheets/SheetWriter.cs:80) or the time limit (src/GuitarProWizard.Core/Sheets/SheetWriter.cs:38). tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs:584 has a missing sheet only with a new .gp. R2-B16-001 is the opposite case (a song PDF that was made).",
+      "how_to_see": "Process a song without sheets, turn on PDF sheets and lock the planned .pdf.partial name as the test at BatchProcessorTests.cs:584 does, then process again with Skip: the part says Skipped, 'The files already exist.'",
+      "root_cause": "'Nothing was written' is taken to mean 'everything was there', although a sheet that failed also writes nothing.",
+      "fix": "In PartWriter.Write set the part to Success also when nothing was written but SheetsMissing is above 0, so the row and the song say 'Done, sheet missing' and the note gives the reason. PartRegister.Save must then pass over a part without a really written file (see the fix of R1-C02-002). Test next to Process_ASheetThatCannotBeWritten: the same with the .gp already there and Skip: status 'Done, sheet missing', no 'already exist' notice.",
+      "open_task": null
+    }
+  ]
+}

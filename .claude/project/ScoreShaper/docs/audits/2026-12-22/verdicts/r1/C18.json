@@ -1,0 +1,110 @@
+{
+  "id": "C18",
+  "round": "r1",
+  "verdicts": {
+    "R1-C18-001": {
+      "verdict": "changed",
+      "severity": "low",
+      "why": "True: ChapterOfSelectedArea (src/GuitarProWizard.App/ViewModels/MainViewModel.Help.cs:21-26) never looks at IsSettingsOpen, commit 34f40f67 changed only a comment there, and GuideLink.SettingsChapter is used by a test alone. The Help button's tooltip even promises 'F1 opens the guide at what is on screen' (src/GuitarProWizard.App/MainWindow.xaml:53). Low, as QA-L16-012 was: the guide does open and the chapter is one click away in it."
+    },
+    "R1-C18-002": {
+      "verdict": "confirmed",
+      "why": "Followed: Save or Don't save, then 'Stop and close' sets closeWhenStopped (src/GuitarProWizard.App/MainWindow.xaml.cs:1060); the Editor stays usable; at the end of the run :1126 calls Close, :1012 skips ConfirmLeave, and Dispose removes the backup copies (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:167). A take still being recorded is lost too, because only ConfirmLeave finishes it (EditorViewModel.cs:1956-1957). Real loss of work, but only for somebody who goes on editing in the seconds after choosing to close, so medium and not critical. The fix is right; the remembered 'Don't save' answer is needed, because that answer leaves the song marked as changed."
+    },
+    "R1-C18-003": {
+      "verdict": "changed",
+      "fix": "Give AudioViewModel one property that says what would be lost (working, or a result not saved) and ask in OnClosing after the Editor question: while working 'Stop finding the notes and close?'; on the result screen the three answers Save, Don't save and Cancel (Dialogs.AskThreeWay), where Save runs the same write as Later. When that write gives no path (it failed, or the tempo is still being changed, src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs:220-233), the window stays open with the reason on the screen. Put the choice of the question in Core and test it.",
+      "why": "True: OnClosing and OnSessionEnding (src/GuitarProWizard.App/MainWindow.xaml.cs:986-1069) never look at viewModel.Audio, and only Leave writes the song. Medium holds under the data-loss lines: the sound file is untouched and the result can be made again, but minutes of work and the choices on the screen are gone. The screen does say that Later or Check the notes saves the song (src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:217), so a user on the result screen has a hint; the fix must also cover a save that fails."
+    },
+    "R1-C18-004": {
+      "verdict": "confirmed",
+      "why": "Dialogs.SendToPrinter (src/GuitarProWizard.App/Dialogs.cs:254-264) and OpenPrint have no try, so an error goes to OnUnexpectedError (src/GuitarProWizard.App/App.xaml.cs:100). Microsoft documents PrintingCanceledException for a cancelled job and warns WPF programs to handle it; it derives from PrintSystemException, so it must be caught first, as the fix does. What a Cancel in the file-name box of Microsoft Print to PDF raises exactly stays a live check."
+    },
+    "R1-C18-005": {
+      "verdict": "changed",
+      "proof": "The row's texts are TextBlocks inside the control template (src/GuitarProWizard.App/SettingsPageStyles.xaml:31-35). WPF leaves TextBlocks that are part of a control template out of the view that screen readers use. NameTheControl (src/GuitarProWizard.App/SettingRow.cs:65-72) hands only the Title to the control, and nothing sets AutomationProperties.HelpText from Description, Reason or Error (a search for HelpText in SettingRow.cs, SettingsPage.xaml and SettingsPageStyles.xaml finds nothing). SettingRow makes no automation peer of its own. 25 rows of src/GuitarProWizard.App/SettingsPage.xaml bind an Error, for example Keep tracks at :488-491. The access check SS-V2-CHECK-ACCESS looked for controls without a name, not for this.",
+      "why": "True for Description, Reason and Error, and no caller adds them another way. The Timing offset example is wrong and is taken out of the proof: its slider has a name of its own (src/GuitarProWizard.App/SettingsPage.xaml:954). The controls can still be used, so medium and not a blocker. In the fix, a control that already has its own HelpText or a ToolTip must keep it when all three texts are empty."
+    },
+    "R1-C18-006": {
+      "verdict": "changed",
+      "title": "The song count, the plan line, the save notice and the answers on the settings pages are marked to be spoken but never are",
+      "problem": "Many lines of the main window, the Editor and All settings are marked to be spoken when they change, but nothing tells the screen reader that they changed. After choosing a songs folder it says nothing about '12 songs found' or 'No songs found'. After Preview the plan line is silent, in the Editor the line after a save, export or print is silent, and when a new Editor key is refused the reason is silent.",
+      "proof": "WPF does not raise the live-region event by itself; src/GuitarProWizard.App/LiveText.cs:12 says so and exists for that reason. The event is raised in three places only: LiveText.cs:62, src/GuitarProWizard.App/NoticeText.cs:100 and src/GuitarProWizard.App/MainWindow.xaml.cs:1162, which is called for three other notices (:1098, :1103, :1108). These lines set only AutomationProperties.LiveSetting: src/GuitarProWizard.App/MainWindow.xaml:166 (song count), :282 (no preset matches), :404 (expected time), :569 (plan); src/GuitarProWizard.App/EditorView.xaml:417 (the notice after save, export and print); src/GuitarProWizard.App/AudioExportWindow.xaml:29 (progress); src/GuitarProWizard.App/SettingsPage.xaml:113, 206, 372, 455, 611, 672, 771, 838 and 899 (Result lines), 464, 861, 863, 936, 947, 1001 (Editor key accepted or refused) and 1049 (sound); src/GuitarProWizard.App/FilterListBox.xaml:36. The red lines without any live setting are R1-C14-008.",
+      "fix": "Replace the plain LiveSetting on these lines with app:LiveText.Announces=True; leave the expected time (MainWindow.xaml:404) quiet, because it changes with every choice. For the Result lines, which are made of several runs, let LiveText also take a bound text to watch. AudioExportWindow opens and closes, so it needs the clean-up on Unloaded described at R1-C14-008. Add a test that no XAML file uses AutomationProperties.LiveSetting outside the lines MainWindow announces.",
+      "why": "Not a duplicate of R1-C14-008: there the error style never asks to be spoken, here the lines ask and nobody sends the event, so the change to the ErrorText style repairs none of them. The red lines named here (MainWindow.xaml:165, 214, 393, DialogWindow, PresetNameWindow, ExportWindow) all use that style and belong to R1-C14-008, so they are taken out. Two more places have the same fault: the Editor's save notice, a plain TextBlock unlike its neighbour at :407, and the progress of Export as audio."
+    },
+    "R1-C18-007": {
+      "verdict": "changed",
+      "severity": "low",
+      "title": "The box that asks for a number of bars, a speed or an audio start is called 'New name' for a screen reader",
+      "problem": "One small window serves every question that needs a typed answer. Its box was named for Rename, so in Insert bars, Speed trainer and Audio start a screen reader user hears 'New name' where a number is asked for. All questions also carry the window title 'ScoreShaper' instead of what they ask.",
+      "proof": "The box has the fixed name 'New name' in src/GuitarProWizard.App/DialogWindow.xaml:27, and it is also used by AskAudioOffset, AskBarCount and AskSpeedTrainerTop (src/GuitarProWizard.App/Dialogs.cs:162, 371 and 384). src/GuitarProWizard.App/DialogWindow.xaml.cs:32 sets the title of every question to the product name; the question itself is in HeadingText and BodyText (:33-37).",
+      "how_to_see": "With Narrator on, choose Insert bars in the Editor: the box is read as 'New name'. Then change a song and close the window, and listen whether the question is read after the title.",
+      "fix": "Name the box by a label carried in DialogInput (for example 'Number of bars', 'Top speed in percent', 'Audio start in seconds', 'New name'). Set AutomationProperties.Name of the window to the heading. Add the body as HelpText only when a live check shows that Narrator or NVDA leaves it out, else it is read twice.",
+      "why": "The wrong box name is certain. That the question is never heard is not shown: every question opens with ShowDialog, WPF's WindowAutomationPeer has its own IsDialogCore for this, and Microsoft describes that a screen reader speaks the title and then the content of a dialog, unlike a plain window. HeadingText and BodyText are ordinary texts it can read, not parts of a control template. What is left is a wrong label, so low; the spoken question stays a live check."
+    },
+    "R1-C18-008": {
+      "verdict": "confirmed",
+      "why": "The names are fixed words in the row templates (src/GuitarProWizard.App/MainWindow.xaml:1005; src/GuitarProWizard.App/SettingsPage.xaml:528, 531, 535, 539, 543), while the tooltips do not name the row either and the rows have File and Number to bind to. The Change and Reset buttons of the Editor keys page in the same file already do it with StringFormat. KeyChoiceRow.File and TrackOperationViewModel.Number exist, so the fix works; 'When it is done' (:553) in the same row should get the number too."
+    },
+    "R1-C18-009": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C14-004",
+      "why": "True, and the same root cause and the same fix as R1-C14-004: the small windows have no shared frame that knows the height of the screen. The kept finding must also cover src/GuitarProWizard.App/ExportWindow.xaml:5-6 (about 590 units with PDF chosen and one part, about 670 with several), PrintWindow.xaml, PresetNameWindow.xaml (about 500), AboutWindow.xaml and DialogWindow.xaml. Its proposed test (every window with SizeToContent uses the frame) already catches them. The example of 1366 x 768 at 150% is below the smallest window the app supports; Export misses a full HD screen at 175% instead."
+    },
+    "R1-C18-010": {
+      "verdict": "changed",
+      "fix": "Make the pages of Print, and the files of Export as PDF or PNG, on a pool thread, as Export as audio does: a small window over the app with 'Making page 12 of 60' and Cancel. It is modal, so nobody can edit the song meanwhile; read the song through the history's read gate as the backup copy does. Let EditorPrint.Make and EditorExport take a progress callback and a cancellation token and test both in Core (a cancelled job gives no pages and leaves no half-written file). Do not move the drawing into PagePaginator.GetPage: PrintDocument asks for the pages on the window's thread, so the window would stand still after the print dialog instead of before it.",
+      "why": "True: src/GuitarProWizard.App/ViewModels/EditorViewModel.Print.cs:26 and src/GuitarProWizard.App/ExportWindow.xaml.cs:92-95 do all the work on the window's thread, and SheetPdfWriter.PreviewPage (src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:235-248) draws and packs a full page at 300 dots per inch for each page. No open SS-PERF task names Print or Export. The second half of the proposed fix would only move the wait, so it is replaced. How many seconds it takes needs the running app."
+    },
+    "R1-C18-011": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C14-014",
+      "why": "True, and the same root cause and the same fix as R1-C14-014 in the same file: own styles with an own template that lost the theme's focus outline. The kept finding must also cover src/GuitarProWizard.App/App.xaml:235 (DropZoneButton), :265 (ChipButton), :343 (RailItem) and :541 (FilterChip), and the notes strip (src/GuitarProWizard.App/PartPreview.cs:107, OnRender :231). Its title should then name the front page as well as the Editor, and its test must look at Button and RadioButton styles too, not only at ToggleButton and ListBoxItem. With these, every own button template of the App has a focus mark; PageStyles.xaml, AudioView.xaml and the tree already have one."
+    },
+    "R1-C18-012": {
+      "verdict": "changed",
+      "fix": "Give PrintWindow a ProblemText line and a check function in its constructor (PrintRequest in, sentence or \"\" out), as ExportWindow gets its run function: PrintWindow knows only whether there is a selection, not the selected items that EditorExport.CheckBars needs. Move the two checks at the start of EditorPrint.Make into EditorPrint.Check, call it from both places, and in OnNextClick stay open with the sentence when it is not empty. Test EditorPrint.Check for no part, bars 30 to 400 of 40, and a good choice.",
+      "why": "Followed with 30 to 400 in a song of 40 bars: OnNextClick (src/GuitarProWizard.App/PrintWindow.xaml.cs:42-48) closes, EditorPrint.Make refuses (src/GuitarProWizard.Core/Editing/EditorPrint.cs:48-52), OpenPrint shows the notice, and the next window starts with 1 and the last bar again, because Remember keeps only the parts and that a range was on. Low is right. The proposed call does not work from inside the window as it is."
+    },
+    "R1-C18-013": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/PresetNameWindow.xaml:37 is the only default button; picking a preset fills NameBox (PresetNameWindow.xaml.cs, OnSavedPresetSelected), and Enter runs OnSaveClick, after which TrySavePreset (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:274-287) asks only for a name that exists. The hint in the window says 'press Rename', and the extra preset can be deleted there, so low. Of the two fixes take the rename question of its own (Dialogs.AskName): a default button that changes while Save keeps the main colour would surprise again."
+    },
+    "R1-C18-014": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/MainWindow.xaml.cs:1111-1115 checks only IsKeyboardFocusWithin, which is false while the Log (src/GuitarProWizard.App/Dialogs.cs:538, Show with an owner) has the keyboard, and IsRunning changes twice for each watched batch (src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:151-157). Setting the keyboard focus into another window of the same thread activates that window in Windows; that last step stays a live check. IsActive is enough for the case the line was written for."
+    },
+    "R1-C18-015": {
+      "verdict": "confirmed",
+      "why": "Dismiss in src/GuitarProWizard.App/Toast.xaml.cs only sets Visibility, for Undo, Close and Esc alike, and the tip and the cross at src/GuitarProWizard.App/MainWindow.xaml:943-944 hide themselves through a binding. The comments at src/GuitarProWizard.App/MainWindow.xaml.cs:1130-1145 describe the same effect for the two places that were repaired. When the remembered element is hidden or greyed by then, the fix needs the search box as the second choice."
+    },
+    "R1-C18-016": {
+      "verdict": "refuted",
+      "why": "The facts are right (App.OnStartup in src/GuitarProWizard.App/App.xaml.cs:43 reads no arguments), but this is a wish for a new feature, which RUBRIC.md ('What is not a finding') excludes unless the app, guide or store text promises it. Nothing does: the app registers no file type, and guide.md, QUICK-START.txt, itch-install.txt and STORE-LISTING.md only say to double-click ScoreShaper.exe and to open songs inside the app. What two open copies do to each other is kept as R1-C09-010 and R1-C08-004."
+    },
+    "R1-C18-017": {
+      "verdict": "confirmed",
+      "why": "The picture shows it: 9 of 12 song names end in dots beside about 700 empty pixels, and 'Db/Bbm6' and 'F#/D#m6' run together. src/GuitarProWizard.App/MainWindow.xaml:831 is a fixed 230, :842 takes the rest, :888-889 are Auto with no space. The full name is in the tooltip and the column can be dragged wider, so low."
+    },
+    "R1-C18-018": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:547-549 marks every further part of the song in work as cancelled, while src/GuitarProWizard.App/MainWindow.xaml.cs:1048 promises that the current songs are finished; StoppingText and StopRunHint (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:380-385) say it correctly."
+    },
+    "R1-C18-019": {
+      "verdict": "confirmed",
+      "why": "A search for IsCancel and IsDefault in all windows shows Cancel first only in src/GuitarProWizard.App/ExportWindow.xaml:69, PrintWindow.xaml:37 and AudioExportWindow.xaml:34; every other window with two answers, and DialogWindow, has the main button first. No owner decision asks for it."
+    },
+    "R1-C18-020": {
+      "verdict": "changed",
+      "root_cause": "Both buttons were made in the same change (commit ccc85919), when the first one still showed the word 'More' and an arrow. It later became an icon with the same three dots, and nobody compared the two.",
+      "fix": "Remove the second button and put 'Save as preset…' into the first three-dot menu. Change the two texts that send people to the second button in the same task: docs/manual/guide.md:49 and release/QUICK-START.txt:60.",
+      "why": "True: src/GuitarProWizard.App/MainWindow.xaml:434 and :445 have the same style and icon, and the picture shows both. The stated cause is wrong: the preset menu has had this one line since it was made. The guide and the Quick start name the button, so they must follow."
+    },
+    "R1-C18-021": {
+      "verdict": "confirmed",
+      "why": "A search of src and tests for each of the eleven names finds only its definition in src/GuitarProWizard.App/App.xaml, and no code builds these names from parts: the FindResource and TryFindResource calls with fixed names use others, and those that take a name as a parameter read brushes only. The table builds its own style from StatusPill (src/GuitarProWizard.App/MainWindow.xaml:864). The comment above StatusPill (App.xaml:501) must be corrected too."
+    }
+  },
+  "extra": []
+}

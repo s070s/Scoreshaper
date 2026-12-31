@@ -1,0 +1,385 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QA-FIX-X17-C2",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.9996470586,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "8e1b2fef",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-14T13:32:53Z",
+      "updated_at": "2026-12-14T20:23:31Z",
+      "completed_at": "2026-12-14T20:23:31Z"
+    },
+    "done_date": "2026-12-14",
+    "done_commit": "8e1b2fef"
+  },
+  "task": {
+    "title": "Fix 4 language findings: QA-X17-011, QA-X17-012, QA-X17-014, QA-X17-016",
+    "objective": "QA-X17-011: One key text for display, made in KeyNames: 'C major / A minor' in sentences and hints (small letters, as music is written in English), and the short 'C / Am' only in narrow table columns and file names. Pickers keep their two boxes but say 'Key' and 'Major or minor' in the same words. Type-in boxes keep accepting every form. QA-X17-012: Use British spelling with -ize (Oxford) in every visible text: 'catalogue' in labels and messages (the file names catalog.csv and catalog.html may stay), 'Licence agreement', 'licences', and 'recognize'. Update the guide and the Licence menu line's tests. QA-X17-014: Add one Core helper that writes a count with its noun and, when given, its verb (Count(1, \"note\", \"moves\", \"move\") gives '1 note moves'), use it in the sites listed above and in RollOperationSupport.Plural's callers, and fold the other helpers into it. Add a test that runs every tool preview with one selected note and looks for '1 [a-z]+s ' patterns. QA-X17-016: Write '%' with no space after numbers in sentences and labels ('70%', 'Swing (%)'), keeping 'percent' only where no number stands before it, and write 'BPM' everywhere (the guide uses it). Make both constants in one Core place used by the formatting code.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X17-011, QA-X17-012, QA-X17-014, QA-X17-016)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/KeyNames.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/PartFixer.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/KeyPicker.xaml",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/PracticePlayback.cs",
+        "purpose": "named in the finding's proof"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "QA-X17-011 (low, language): The results, the catalog, the Library filter and the Audio key card write a key as 'Eb/Cm'. Settings hints, preset names and error messages write 'C Major' and 'E Minor' with capital letters. Two texts write 'C major / A minor' in small letters, one of them in the description of the preset named 'Songs moved to C Major'. The key pickers are two boxes ('G' and 'Major'), and the side panel asks for 'G and Major'. QA-L03-013, QA-L06-007 and QA-L15-007 reported three of these screens; the cause is that each screen formats the key itself instead of using one function. Fix: One key text for display, made in KeyNames: 'C major / A minor' in sentences and hints (small letters, as music is written in English), and the short 'C / Am' only in narrow table columns and file names. Pickers keep their two boxes but say 'Key' and 'Major or minor' in the same words. Type-in boxes keep accepting every form."
+      },
+      {
+        "id": "FR-002",
+        "description": "QA-X17-012 (low, language): Most texts use British spelling: 'colour' (13 times), 'practise' as a verb, 'recognise', 'neighbouring'. But the catalog feature is 'catalog' everywhere ('Write catalog', 'Catalog only', 'The catalog is ready'), and the Help menu and About say 'License agreement' and 'licenses' where British English writes 'licence' for the noun. Tool names use -ize (Quantize, Randomize, Harmonize, Humanize, Soloize) while one hint uses 'recognise'; -ize with British -our is accepted Oxford spelling, so only 'recognise' needs to follow. Fix: Use British spelling with -ize (Oxford) in every visible text: 'catalogue' in labels and messages (the file names catalog.csv and catalog.html may stay), 'Licence agreement', 'licences', and 'recognize'. Update the guide and the Licence menu line's tests."
+      },
+      {
+        "id": "FR-003",
+        "description": "QA-X17-014 (low, language): The app has at least seven small helpers for '1 song' / '2 songs' plus about 138 inline 'count == 1 ?' choices. The shared roll helper fixes only the noun, so its sentences read '1 note are re-timed', '1 note get' (QA-L13-012), and some sentences have no check at all: 'Added 1 notes from ...' (QA-L12-017), 'Undo Move by 1 semitones' (QA-L09-014), and an import warning '1 notes overlapped more than 4 voices allow'. Each lane found its own cases; the cause is that there is no single way to write a count with its noun and verb. Fix: Add one Core helper that writes a count with its noun and, when given, its verb (Count(1, \"note\", \"moves\", \"move\") gives '1 note moves'), use it in the sites listed above and in RollOperationSupport.Plural's callers, and fold the other helpers into it. Add a test that runs every tool preview with one selected note and looks for '1 [a-z]+s ' patterns."
+      },
+      {
+        "id": "FR-004",
+        "description": "QA-X17-016 (low, language): Tool dialogs write the word 'percent' (42 texts), other places the sign, once as '100 %' and once as '100%'; one preset shows 'Practice loops at 70, 85 and 100%' in its name and '... 100 percent speed' in its description. Tempo is 'BPM' on the Library filters, the results and two messages, but 'bpm' in the roll, the Audio key card and Stretch to tempo, and 'beats per minute' in the Tempo error. Fix: Write '%' with no space after numbers in sentences and labels ('70%', 'Swing (%)'), keeping 'percent' only where no number stands before it, and write 'BPM' everywhere (the guide uses it). Make both constants in one Core place used by the formatting code."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "QA-X17-011: One key text for display, made in KeyNames: 'C major / A minor' in sentences and hints (small letters, as music is written in English), and the short 'C / Am' only in narrow table columns and file names. Pickers keep their two boxes but say 'Key' and 'Major or minor' in the same words. Type-in boxes keep accepting every form. QA-X17-012: Use British spelling with -ize (Oxford) in every visible text: 'catalogue' in labels and messages (the file names catalog.csv and catalog.html may stay), 'Licence agreement', 'licences', and 'recognize'. Update the guide and the Licence menu line's tests. QA-X17-014: Add one Core helper that writes a count with its noun and, when given, its verb (Count(1, \"note\", \"moves\", \"move\") gives '1 note moves'), use it in the sites listed above and in RollOperationSupport.Plural's callers, and fold the other helpers into it. Add a test that runs every tool preview with one selected note and looks for '1 [a-z]+s ' patterns. QA-X17-016: Write '%' with no space after numbers in sentences and labels ('70%', 'Swing (%)'), keeping 'percent' only where no number stands before it, and write 'BPM' everywhere (the guide uses it). Make both constants in one Core place used by the formatting code."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Proof QA-X17-011: 'C/Am' form: src/GuitarProWizard.Core/Pitch/KeyNames.cs:13 (MusicalKey.Text). Capital 'Major': Pitch/KeyNames.cs:129; Settings/SettingsValidator.cs:289; Editing/RollBarTools.cs:64; Settings/BuiltInPresets.cs:60-61 and PresetGuide.cs:74 ('Songs moved to C Major'); src/GuitarProWizard.App/SettingsPage.xaml:592, :829. Small 'major': src/GuitarProWizard.Core/Building/PartFixer.cs:230; Settings/PresetGuide.cs:75 (the description of the same preset). Two boxes: src/GuitarProWizard.App/KeyPicker.xaml:8; src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:418.",
+      "Proof QA-X17-012: British: src/GuitarProWizard.App/SettingsPage.xaml:867-870 ('Main colour', 'Windows colour'); ViewModels/PianoRollViewModel.Colours.cs:13, :40; src/GuitarProWizard.Core/Editing/EditorTools.cs:921, :1118-1119; Editing/RollViewTools.cs:67, :121; Settings/ResultSentences.cs:169; src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:25 ('practise'); src/GuitarProWizard.Core/Playback/PracticePlayback.cs:38, :57, :78 ('practised'); src/GuitarProWizard.App/PresetNameWindow.xaml:13 ('recognise'); Editing/PianoRoll/RollTension.cs:33 ('neighbouring'). American: src/GuitarProWizard.App/SettingsPage.xaml:800, :806, :811; ViewModels/Choices.cs:93; ViewModels/MainViewModel.Run.cs:917; src/GuitarProWizard.Core/Library/CatalogWriter.cs:101 ('Song catalog'); src/GuitarProWizard.App/MainWindow.xaml:68 and ViewModels/MainViewModel.Help.cs:44 ('License agreement'); AboutWindow.xaml:43 ('licenses'). List: rg -n -i 'colou?r|catalog|licen[cs]e|recogni[sz]e|practi[cs]e' src/GuitarProWizard.App src/GuitarProWizard.Core",
+      "Proof QA-X17-014: Helpers: src/GuitarProWizard.Core/Batch/ResultWords.cs:12, :14, :22; Editing/PianoRoll/RollOperationSupport.cs:167 (noun only); Editing/PianoRoll/RollCurves.cs:296; Validation/OutputValidator.cs:57; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:113; Editing/TrackRanges.cs:208 (inline). No check: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:239; src/GuitarProWizard.Core/Editing/RemapCommands.cs:218 (Editing/PitchCommands.cs:263-269 handles 1 and -1, RemapCommands does not); src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:111. Verb after the noun-only helper: Editing/RollEditTools.cs:102, :116, :124; Editing/RollRhythmTools.cs:89; Editing/RollCurveTools.cs:133, :165. Count: rg -c '== 1 \\?' src/GuitarProWizard.Core src/GuitarProWizard.App",
+      "Proof QA-X17-016: Sign: src/GuitarProWizard.App/SettingsPage.xaml:357 ('100 %'); src/GuitarProWizard.Core/Editing/EditorKeys.cs:401-402 ('10 % slower'); Batch/PartWriter.cs:84 ('{speed}% speed'); Editing/RollEditTools.cs:124; Settings/BuiltInPresets.cs:64 (name '100%' and description '100 percent speed'); Settings/PresetGuide.cs:79. Word: e.g. Editing/SwingTool.cs:16, :33; Editing/ChangeDurationTool.cs:49; Playback/PracticePlayback.cs:89. BPM: src/GuitarProWizard.App/SettingsPage.xaml:833, :836; src/GuitarProWizard.Core/Batch/ResultWords.cs:65; Library/SongFilter.cs:48; Loading/TempoFixer.cs:24. bpm: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:333; src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:50; Editing/PianoRoll/RollOperations.Retime.cs:63; Editing/PianoRoll/RollPaintInput.cs:38; Editing/PianoRoll/RollPlayLine.cs:66; Editing/RollEditTools.cs:102, :155. Words: Editing/BarCommands.cs:663.",
+      "Settled (QA-X17-011): How should a key be written in sentences and lists? -> 'C major / A minor' in sentences, 'C/Am' in narrow columns (It is correct English and plain to beginners, and the short form stays where space is tight.)",
+      "Settled (QA-X17-012): Which spelling should the app use? -> British with -ize (colour, catalogue, licence, recognize) (It needs the fewest changes (about 12 texts) and keeps the tool names Quantize and Randomize as they are.)",
+      "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+      "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "QA-X17-011 no longer happens: Start page, Presets: 'Songs moved to C Major' and its description 'Moves every song to C major / A minor'. Then press Preview: the results show keys as 'C/Am'. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "QA-X17-012 no longer happens: All settings > Look: 'Main colour'. All settings > Library: 'Write catalog'. Help menu: 'License agreement'. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "QA-X17-014 no longer happens: Piano roll: select one note, choose Rhythm and timing > Exact timing nudge: the sentence says '1 note move by ...'. Editor: Tools > Pitch > Transpose Selection by 1 semitone, then hover Undo. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "QA-X17-016 no longer happens: Start page, Presets: 'Practice loops at 70, 85 and 100%' and its description. Piano roll tempo button ('120 bpm') against All settings > Library ('Lowest tempo (BPM)'). (text checked against the code)",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~KeyNamesTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsPageTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultWordsTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

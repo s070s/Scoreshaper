@@ -1,0 +1,78 @@
+{
+  "id": "T15",
+  "round": "r16",
+  "checked": [
+    "A list of 372 yes/no fields and remembered values, made by a script from all .cs files of the app and of Core/Editing and from WizardSettings.cs (scratch file t15-states.tsv); every one that lasts longer than one call was put in a row of the table",
+    "A table of 81 lasting states (scratch file t15-table.md: play switches, loop, trainer, count-in, metronome, mute, solo, hidden tracks, speed, follow, recording, MIDI step entry, keyboard piano, selection mode, insert mode, view choices, panes, audio file, roll tools, scale, fold, curve points, technique view, results filters, watch folder, full screen, tips, tuner, audio job), with the seven questions for each and no empty cell",
+    "The code behind each row was read from switch-on to every end: all EditorViewModel and PianoRollViewModel files, EditorTransport, EditorScreen, Selection, NoteEntry, ToolTrial, ToolDialog, KitMapWindowState, SongPlayer, the MainViewModel files (watch, run, practice, play, preview), MainWindow closing, audio, sound, MIDI input, song reading, key page, tuner",
+    "Every wrong cell was worked through with real steps and held against the tests, the guide and the known findings; 3 were left"
+  ],
+  "already_known": [
+    "R1-VC13-002",
+    "R2-B18-001",
+    "R5-F10-006",
+    "R1-C10-018",
+    "R1-C12-016",
+    "R1-C13-005",
+    "R1-C13-007",
+    "R1-C17-007",
+    "R16-T13-004",
+    "R4-E22-002",
+    "R6-G04-004",
+    "R6-G04-005",
+    "R15-U05-001",
+    "R2-B10-007",
+    "R2-B11-009",
+    "R11-U06-002",
+    "R15-U01-003"
+  ],
+  "not_checked": [
+    "Nothing was seen or heard in the running app; all three findings come from reading the code",
+    "Whether Windows sends a MIDI keyboard's keys to ScoreShaper while another program is in front",
+    "The seconds between 'Stop the run and close' and the end of the run: an edit made in them is not asked about when the window closes; it was not worked further because the run usually ends at once"
+  ],
+  "findings": [
+    {
+      "id": "R16-T15-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Point tool of the piano roll cannot take hold of any bend point while Fold is on or Curve points are hidden, says nothing, and a drag can move the note instead",
+      "problem": "The Point tool is there to drag the dots of a bend. It works only while the view switch 'Curve points' is on and 'Fold' is off, and nothing says so. With Fold on the dots are still drawn, but a drag that begins on one draws a selection box, or moves the whole note when the dot lies on the note. A double-click on a dot adds another point there instead of deleting it, and a right-click opens the menu. With the dots hidden (Shift+P, next to P for the tool) it is the same, only without dots. 'Shape in piano roll' in the Bend and whammy tools leads straight into this: it opens the roll with the Point tool, but does not bring the dots back or unfold the rows. The guide says that Curve points and Fold change only what you see.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:239 (PointAt): gives no point when view.Fold is set or ShowCurvePoints is off. src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Point.cs:28-44 (StartPoint): with no point found a double-click becomes CurveAdd, everything else goes to ChooseForPencilOrSelect. src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:343 and 353: that is a box on an empty place and a move on a note. src/GuitarProWizard.Core/Editing/PianoRoll/RollCurvePainter.cs:32 (Paint): the dots are left out only for ShowCurvePoints, not for Fold. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Bend.cs:34-42 (ShapeBendInRoll) and PianoRollViewModel.Keys.cs:164-172 (ChoosePointByKey): only the tool is chosen. docs/manual/guide.md:1752 and 1949-1950. The tests PianoRollCurveTests.cs:261 and 647 pin that no point is found then; none looks at what the drag does or what is said.",
+      "how_to_see": "Open a song with a bent note in the piano roll, light a scale and press Fold. Press P and drag the dot at the top of the bend: a selection box comes. Drag the dot at the start of the note: the note moves. Or switch Fold off, press Shift+P and then P: no dots, and no word about it.",
+      "root_cause": "Two view switches also switch off the work of a tool, and the tool does not know it.",
+      "fix": "The class is: a tool must not be chosen while a view switch makes it useless. When the Point tool is chosen (button, P, Shape in piano roll), set View.ShowCurvePoints to true. While Fold is on, let StartPoint and StartPointDelete answer a press near a dot with the drag kind Forbidden and one sentence, 'Switch Fold off to edit bend points.', and let Shape in piano roll switch Fold off. For this RollCurves.PointAt gets a second method that finds the dot also when folded (the place is already worked out by PlaceOf). Hiding the points again while the Point tool is on stays allowed. Add half a sentence to the guide at both places. Tests in PianoRollCurveTests: with Fold on a drag that begins on a dot changes neither the note nor the selection and gives the sentence, a double-click there adds nothing; choosing the Point tool shows the dots again.",
+      "open_task": null
+    },
+    {
+      "id": "R16-T15-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With Count-in on, every note you change in the piano roll while the song plays, and every Undo, is followed by one or two bars of clicks before the music goes on",
+      "problem": "In the piano roll you can correct notes while the song plays: the sound starts again at the same place so that you hear the change at once. When Count-in is on (it is remembered from the last time, for example from recording), each of these small restarts begins with one bar of clicks, or two bars when Count-in length says so. Move three notes one after the other and you hear three times clicks and hardly any music. The same happens with a bend point, a drag in the velocity lane, a tapped tempo, and with Undo or Redo in the score. The guide says that Count-in clicks before the music, and with a loop only before the first time round.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:192-199 (PlayAgainIfWasPlaying): 'playing starts again at the cursor so the new music is heard at once', done with a plain Play(); called at 170, 215, 233, in EditorViewModel.PianoRollCurve.cs:31 and in EditorViewModel.cs:885, 1006 and 1014. src/GuitarProWizard.Core/Editing/EditorTransport.cs:184 and 296 (Begin, BeginTicks): every start gets a count-in while HasCountIn is on. docs/manual/guide.md:1215 and 1226-1227. The planned repair of R15-U05-001 takes the count-in only from RestartIfPlaying and leaves it in Play, which is what is called here; R4-E22-002 and R6-G04-004 change this call for other reasons.",
+      "how_to_see": "Switch Count-in on, open the piano roll, press Play and drag a note one row up while it plays: the music breaks off and a bar of clicks comes first. Press Ctrl+Z: the same again.",
+      "root_cause": "The restart that the program makes by itself after an edit looks like a Play that the person pressed.",
+      "fix": "Let the restart after an edit start without a count-in, with the same mark that R15-U05-001 gives to RestartIfPlaying and R6-G04-004 to Begin ('continues'): one mark for 'this is not a new start' that keeps the starting place and leaves out the count-in. Play, Record and the moves of the cursor keep it. Build it together with R6-G04-004. Test in EditorTransportTests: with HasCountIn on, a start marked as continued has CountIn null, a plain start has one.",
+      "open_task": null
+    },
+    {
+      "id": "R16-T15-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Keyboard entry in the piano roll also turns the letter keys into a piano without saying so, and they stay a piano after you switch it off again",
+      "problem": "To enter notes from a MIDI keyboard in the piano roll the guide tells you to switch Keyboard entry on. That also switches on Keyboard piano, the letter keys as a piano. The message speaks only of 'played keys'. When you then press C for the Cut tool, B for the Brush or Q for Quantize, no tool comes: a note is written into the song at the cursor. When you switch Keyboard entry off, the message is 'Played keys no longer enter notes.', but the letters go on playing notes instead of choosing tools, until you find Keyboard piano in a submenu and switch that off too. Nothing on the screen shows that it is on. The way back is not the way in.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:199-213 (ToggleKeyboardEntry): line 207 'isKeyboardPiano |= EntersKeyboardNotes' switches the piano on, and nothing switches it off; the two sentences do not name it. The same file, 52-80 (PianoKeyDown) and 83-98 (PianoKeyUp): the letters sound and are entered. src/GuitarProWizard.App/PianoRollView.xaml.cs:88 and 126-134 (HandlePianoKey): it runs before the roll's own keys, so C, B, V, E, S, X, Z, Q and G are lost. The only mark is the tick in the submenu, PianoRollViewModel.Input.cs:311. docs/manual/guide.md:1805 and 1823 do not name it. R2-B18-001 describes the other direction (switching the piano off stops the MIDI entry, and R does nothing after a restart); its planned repair leaves this line as it is.",
+      "how_to_see": "In the piano roll choose Tools, Piano roll playback, Keyboard entry. Press C: a note is entered. Choose Keyboard entry again to switch it off, and press C: a note sounds and the Cut tool is not chosen.",
+      "root_cause": "Two switches are tied together in one direction when they go on and in the other when they go off.",
+      "fix": "Untie them together with R2-B18-001. Keyboard entry only says whether played keys enter notes and never touches Keyboard piano; its message says what to do when Keyboard piano is off: 'Keys played on a MIDI keyboard now enter notes. For the letter keys switch Keyboard piano on too.' The guide says the same at both places. Tests: Keyboard entry on and off leaves IsKeyboardPiano as it was, and with it on and Keyboard piano off the key C chooses the Cut tool.",
+      "open_task": null
+    }
+  ]
+}

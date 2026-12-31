@@ -1,0 +1,312 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C01-B10",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.000177637702,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C01-A02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T03:17:54Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "ccf30308",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:56:49Z",
+      "updated_at": "2026-12-25T03:40:10Z",
+      "completed_at": "2026-12-25T03:40:10Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "ccf30308"
+  },
+  "task": {
+    "title": "Fix R7-H07-005: In old Guitar Pro songs a tempo change is lost when the same bar already has that tempo at another beat, so a part of the bar plays at the wron…",
+    "objective": "R7-H07-005: alphaTab's reader class is internal, so repair it after the import with the shared byte reader of R7-VH03-001; this is its first and smallest user. It hands over bar, beat and number of each tempo change. For every bar with at least two changes in the file build the tempo marks anew: each change at the place alphaTab gives its beat (PlaybackStart over the length of the bar), sorted by place; at one place the last one counts; a mark with the number of the one before it is left out. In bar 1 the start tempo of the head comes first and a change on the first beat replaces it, so the rule of R5-F03-006 is not needed for these files any more. When the reader does not fit the song, leave the marks alone. Then sort (R7-H07-006). Report the fault to alphaTab. Tests with small .gp5 bytes: 120 at beat 1, 60 at beat 2, 120 at beat 3 keeps three marks and plays 120 in bar 2; the same change stored in two tracks gives one mark; start tempo 280, 240 on the first beat and 280 an eighth later plays 280 from there on; start tempo 120 with 140 on the first beat plays 140.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H07-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/TempoFixer.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-H07-005 (low, sound): A .gp3, .gp4 or .gp5 song can change the tempo more than once in a bar, for example down for one beat and back again. If the tempo it goes back to was already set earlier in the same bar, the second change is dropped when the song is read, and the slower or faster tempo goes on. 21 of the 879 old songs lose such a mark. In most of them nothing changes; in 6 a part of a bar plays at the wrong tempo, and in 'Yngwie Malmsteen - Disciples Of Hell.gp3', bar 38, this lasts to the end of the bar. One more song, 'Racer X - Street Lethal (ver 2 by Lafit86).gp5', is right only by luck: once the known fault R5-F03-006 is repaired as planned, it plays 249 bars at 240 instead of 280. Files written from such songs have the wrong tempo too, and nothing says so. Fix: alphaTab's reader class is internal, so repair it after the import with the shared byte reader of R7-VH03-001; this is its first and smallest user. It hands over bar, beat and number of each tempo change. For every bar with at least two changes in the file build the tempo marks anew: each change at the place alphaTab gives its beat (PlaybackStart over the length of the bar), sorted by place; at one place the last one counts; a mark with the number of the one before it is left out. In bar 1 the start tempo of the head comes first and a change on the first beat replaces it, so the rule of R5-F03-006 is not needed for these files any more. When the reader does not fit the song, leave the marks alone. Then sort (R7-H07-006). Report the fault to alphaTab. Tests with small .gp5 bytes: 120 at beat 1, 60 at beat 2, 120 at beat 3 keeps three marks and plays 120 in bar 2; the same change stored in two tracks gives one mark; start tempo 280, 240 on the first beat and 280 an eighth later plays 280 from there on; start tempo 120 with 140 on the first beat plays 140."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-H07-005: alphaTab's reader class is internal, so repair it after the import with the shared byte reader of R7-VH03-001; this is its first and smallest user. It hands over bar, beat and number of each tempo change. For every bar with at least two changes in the file build the tempo marks anew: each change at the place alphaTab gives its beat (PlaybackStart over the length of the bar), sorted by place; at one place the last one counts; a mark with the number of the one before it is left out. In bar 1 the start tempo of the head comes first and a change on the first beat replaces it, so the rule of R5-F03-006 is not needed for these files any more. When the reader does not fit the song, leave the marks alone. Then sort (R7-H07-006). Report the fault to alphaTab. Tests with small .gp5 bytes: 120 at beat 1, 60 at beat 2, 120 at beat 3 keeps three marks and plays 120 in bar 2; the same change stored in two tracks gives one mark; start tempo 280, 240 on the first beat and 280 an eighth later plays 280 from there on; start tempo 120 with 140 on the first beat plays 140."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Which plan counts: Bars with at least two changes count, not only those with more than two. The rule of R5-F03-006 is not needed for bar 1 of these files. This task builds the reader for the bytes of old Guitar Pro files.",
+      "Do this after SS-QB7-C01-A02: this fix stands on it.",
+      "This task builds the one shared reader for the bytes of .gp3, .gp4 and .gp5 files (it is its first user). It runs in ScoreReader.Import straight after alphaTab and before DrumKitFixer, because later the drum notes have lost their string. It hands over: the version; the key number of the song head; mute and solo of each track; and for each bar, track, voice that has beats and beat (alphaTab's grace beats are left out when beats are counted): the mix table change with tempo, volume and pan, their lengths and the mark for all tracks; in version 3 the vibrato bits 1 and 2 and the depth of the whammy bar dive; the last byte of a chord box; and for each note in the order of the file its string line, own loudness, accent bit 0x40, grace note transition and the three bytes of an artificial harmonic. When the number of tracks, bars, beats or notes is not that of alphaTab's song, use nothing of it. Later users: R7-H15-001, R7-H14-001 (accents under a dot), -003, -004, -006, -010, -011, -013, R7-VH03-001.",
+      "Root cause R7-H07-005: alphaTab looks for double marks (the same change stored in every track) before it knows where in the bar the marks stand.",
+      "Proof R7-H07-005: alphaTab's Gp3To5Importer.ReadMixTableChange (AlphaTab.Importer/Gp3To5Importer.cs:1149) adds a tempo only when the bar has no mark with the same place and the same tempo yet. At that moment the place of every mark is still 0; the real place is set later in Beat.FinishTuplet (AlphaTab.Model/Beat.cs:724-726), which also takes the tempo marks off the beats, so afterwards nothing is left to repair it from. src/GuitarProWizard.Core/Loading/ScoreReader.cs:110 (Import) runs three fixers after the reader and none is about tempos, and src/GuitarProWizard.Core/Loading/TempoFixer.cs:20 only removes marks below 1. More cases: 'Yngwie Malmsteen - Disciples Of Hell.gp3' bar 38 plays 89 for 150 to the end of the bar; 'Annihilator - Stonewall.gp4' bar 109 gets 175 later than written; 'Obscura-Incarnated.gp5' bar 48. R5-F03-006 is about the first beat of the song, where the reader adds its start tempo a second time; its repair takes a mark away and would not bring these back. In the Racer X song the file starts with 280, sets 240 on the first beat and 280 again an eighth later. The last one is dropped, and only the start tempo that the reader adds a second time (AlphaTab.Importer/Gp3To5Importer.cs:141-146) brings 280 back; the planned repair removes exactly that mark.",
+      "The same fault, seen at another place (R7-H14-014); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: When an old Guitar Pro song slows down and returns to the first tempo inside the same bar, the return is lost. alphaTab 1.8.4, AlphaTab.Importer/Gp3To5Importer.cs:1149-1152 (ReadMixTableChange) adds a tempo mark to the bar only when no mark with the same position and the same value is there. While the file is read every mark has position 0; the real position is set only later (AlphaTab.Model/Beat.cs:724-726, Finish). So the test compares the number alone. 'Yngwie Malmsteen - Disciples Of Hell.gp3', track 1, bar 38: 150 on beat 1, 89 on beat 8, 150 on beat 10. The third is dropped, and beats 10 to the end of the bar and the first beat of bar 39 play at 89. The beat still holds the mark at that moment, but AlphaTab.Model/Beat.cs:722-733 takes all tempo marks off the beats at the end of reading, so the finished song has no trace of it and src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) cannot see it. R5-F03-006 has the same line of alphaTab for the first beat of bar 1; its repair takes marks away there and does not bring this one back. Its older plan: Only together with the byte reader of R7-VH03-001, which walks all mix table changes anyway; alone it is not worth the work. Let it hand over bar, beat and number of each tempo change, build the tempo marks of a bar with more than two changes from them, sorted by position, and leave out a mark only when the one before it has the same number. Keep the start tempo of the song for bar 1 as R5-F03-006 says. Tests: a .gp3 with 150, 89 and 150 in one bar has three marks at the right places and plays them; the same tempo on several tracks at one place gives one mark. Checker: The same line of alphaTab (Gp3To5Importer.cs:1149) and the same repair. R7-H07-005 counts wider: it looks at every mark with a number that the bar already has, not only at a return to the first tempo of the bar. My own count: 21 songs lose a mark; 'Yngwie Malmsteen - Disciples Of Hell.gp3' bar 38 (150, 89, 150) is one of them, and the only one where the wrong tempo lasts to the end of the bar and is not the fault of R5-F03-006. The useful part of this finding, that the reader builds the marks of a bar from the file and sorts them, is in the fix of R7-H07-005.",
+      "Other findings named here: R5-F03-006 = task SS-QB5-C01-B02 (A tempo change on the very first beat of a .gp3, .gp4 or .gp5 song is ignored, so the song plays at the wrong tempo); R7-VH03-001 = task SS-QB7-C01-B15 (Fade-outs of old Guitar Pro songs (.gp3, .gp4, .gp5) are played wrongly: the volume jumps at once, and a fade of the whole song silences only one track); R7-H15-001 = task SS-QB7-C01-B14 (In old Guitar Pro songs all notes and drums struck together get one loudness, so soft and accented hits are lost); R7-H14-001 = task SS-QB7-C01-A02 (In .gp3 and .gp4 songs every dotted note gets a heavy accent that nobody wrote: it is drawn, played too loud and saved); R11-VM16-001 = task SS-QB11-C01-A03 (Half of all bends in older Guitar Pro songs open as slow bends: a string that is up after half of the note is only up at its end); R11-VM16-002 = task SS-QB11-C01-C02 (The planned repairs on loading contradict each other in their order: in 38 old songs one repair takes notes out and the next one then switches itself off for the whole song); R7-H07-006 = task SS-QB7-C11-C02 (When several tracks of an old song change the tempo in the same bar, the app shows and calculates with the wrong one of these tempos).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-H07-005: (R8-U03-002) The byte reader also hands over the hide byte: one byte after the length of each tempo change and one byte after the start tempo, both only in version 5.10. Marks that are built anew keep it: a mark is visible unless every track that sets this tempo at this place hides it. The number of a mark is compared as today; a hidden mark is never left out only because it is hidden.",
+      "R7-H07-005: (R11-M16-001) The reader compares its counts before any repair takes notes out or joins grace notes, and hands its values over tied to the note and beat objects, not to their numbers. It also hands over the bend points of each note as they stand in the file, for R11-VM16-001.",
+      "The one order of all repairs on loading stands in SS-QB11-C01-C02 (R11-VM16-002, blocks A to L). When this task adds or moves a step of ScoreReader.Import, put it into its block there, and never finish the whole song again after block E.",
+      "R7-H07-005: (R12-VN20-005; goes before the plan where the two differ) In place of the words Report the fault to alphaTab: Post nothing outside. Write three sentences about the fault of alphaTab into a comment beside the repair, so that it can be taken out when a later version is right.",
+      "R7-H07-005: (R13-VP26-001; goes before the plan where the two differ) Two commits. First the byte reader alone, with its comparison of the counts and tests on small files of version 3, 4 and 5; no song changes by it. Then the tempo marks as its first user."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R7-H07-005 no longer happens. How to see it: Open 'Yngwie Malmsteen - Disciples Of Hell.gp3' and play bar 38: the last beats stay at 89, although the file goes back to 150 before the bar ends. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LoadFixTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

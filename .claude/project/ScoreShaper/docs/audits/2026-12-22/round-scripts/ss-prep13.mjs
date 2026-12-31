@@ -1,0 +1,20 @@
+// makes the round 13 versions of the working scripts and adapts check-audit.mjs, fixes.mjs and BRIEF.md; run once from the audit folder
+import fs from 'node:fs';import path from 'node:path';const T=import.meta.dirname+path.sep;
+const put=(from,to,change)=>{const old=fs.readFileSync(from,'utf8');const next=change(old);if(next===old)throw new Error('nothing changed: '+from);fs.writeFileSync(to,next);console.log('ok',path.basename(to))};
+const must=(s,a,b)=>{if(!s.includes(a))throw new Error('not found: '+a);return s.replaceAll(a,b)};
+const chain=(s,...pairs)=>pairs.reduce((t,[a,b])=>must(t,a,b),s);
+put(T+'ss-addto12.mjs',T+'ss-addto13.mjs',s=>chain(s,["ROUND = 'r12'","ROUND = 'r13'"],["startsWith('R12')","startsWith('R13')"],['.dives.filter((t) => /N19|N20|N21|N22/.test(t.id))','.searches.filter((t) => /P21|P22|P23|P24/.test(t.id))']));
+put(T+'ss-close12.sh',T+'ss-close13.sh',s=>chain(s,['ss-close12','ss-close13'],['ss-addto12','ss-addto13'],['round 12','round 13'],['ss-step.mjs r12','ss-step.mjs r13'],['/r12/','/r13/']));
+put(T+'ss-ex12.mjs',T+'ss-ex13.mjs',s=>must(s,'verdicts/r12/','verdicts/r13/'));
+put(T+'ss-order12.mjs',T+'ss-order13.mjs',s=>chain(s,['verdicts/r12','verdicts/r13'],['ss-links12','ss-links13']).replaceAll('round 12','round 13'));
+put(T+'ss-link12add.mjs',T+'ss-link13add.mjs',s=>must(s,'ss-links12','ss-links13').replaceAll('ss-link12add','ss-link13add'));
+put(T+'ss-tog12.mjs',T+'ss-tog13.mjs',s=>must(s,'ss-links12','ss-links13').replaceAll('ss-tog12','ss-tog13').replaceAll('R12-','R13-'));
+put(T+'ss-run12.sh',T+'ss-run13.sh',s=>chain(s,['round 12','round 13'],['findings/r12','findings/r13'],['twelfth round','thirteenth round'],['ss-run12','ss-run13']));
+put(T+'ss-links12.mjs',T+'ss-links13.mjs',s=>must(s,'ss-links12','ss-links13').replaceAll('ss-before12','ss-before13').replaceAll('round 12','round 13').replaceAll("startsWith('R12')","startsWith('R13')").replace(/const after = \{[^]*?\n\};/,'const after = {\n};').replace(/const before = \{[^]*?\n\};/,'const before = {\n};').replace(/const together = \[[^]*?\n\];/,'const together = [\n];'));
+put('check-audit.mjs','check-audit.mjs',s=>must(s,'[CUBDEFGHJKLMN]','[CUBDEFGHJKLMNP]'));
+put('fixes.mjs','fixes.mjs',s=>chain(s,['...(plan.dives ?? [])]','...(plan.dives ?? []), ...(plan.searches ?? [])]'],['or one of round 11 or 12 (all findings of a round)','or one of round 11 to 13 (all findings of some rounds, or only those of one severity)'],['? review.rounds.some((round) => finding.id.startsWith(`${round}-`))','? review.rounds.some((round) => finding.id.startsWith(`${round}-`)) && (!review.severity || finding.severity === review.severity)']));
+put('BRIEF.md','BRIEF.md',s=>must(s,'or a user with the journey in `users[].twelfth`.','or a user with the journey in `users[].twelfth`. In round 13 it is a search (`P01`..., `searches` in `lanes.json`: whole files as other programs write them, rows of steps chosen by chance, every place of one kind in the code, the quietest files, or planned repairs) or a user with the journey in `users[].thirteenth`.'));
+const helper=(s)=>s.replaceAll('round 12','round 13').replaceAll('findings\\r12','findings\\r13').replaceAll('findings/r12','findings/r13').replaceAll('verdicts/r12','verdicts/r13').replaceAll('verdicts\\r12','verdicts\\r13').replaceAll('ids R12-','ids R13-');
+const copies=(s)=>must(s,'made by the auditors of rounds 10 and 11 and of this round lie','made by the auditors of rounds 10 to 12 and of this round lie');
+put(T+'r12-auditor.md',T+'r13-auditor.md',s=>copies(chain(helper(s),['`dives` for N01-N22, `users[].twelfth` for U01-U10','`searches` for P01-P24, `users[].thirteenth` for U01-U10'],['About 1,700 findings','About 1,800 findings'])));
+put(T+'r12-checker.md',T+'r13-checker.md',s=>copies(helper(s)));

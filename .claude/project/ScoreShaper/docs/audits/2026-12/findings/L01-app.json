@@ -1,0 +1,532 @@
+{
+  "lane": "L01-app",
+  "checked_rows": [
+    "appkey:Guide",
+    "appkey:Settings",
+    "appkey:StartArea",
+    "appkey:EditorArea",
+    "appkey:AudioArea",
+    "appkey:Shortcuts",
+    "appkey:Preview",
+    "appkey:Process",
+    "appkey:PlayOrStop",
+    "appkey:OpenInEditor",
+    "appkey:CopyAsMidi",
+    "appkey:FindSong",
+    "setting:WizardSettings.FormatVersion",
+    "setting:WizardSettings.PresetName",
+    "setting:WizardSettings.Input",
+    "setting:WizardSettings.Split",
+    "setting:WizardSettings.Match",
+    "setting:WizardSettings.Duplicates",
+    "setting:WizardSettings.Tracks",
+    "setting:WizardSettings.Keep",
+    "setting:WizardSettings.Pitch",
+    "setting:WizardSettings.Practice",
+    "setting:WizardSettings.Library",
+    "setting:WizardSettings.Output",
+    "setting:WizardSettings.Sheets",
+    "setting:WizardSettings.Run",
+    "setting:WizardSettings.SeenTips",
+    "setting:WizardSettings.Editor",
+    "setting:WizardSettings.Look",
+    "setting:WizardSettings.MidiInput",
+    "setting:WizardSettings.CheckedAddonVersion",
+    "ui:AboutWindow:Product page",
+    "ui:AboutWindow:Support",
+    "ui:AboutWindow:Close",
+    "dialog:AboutWindow",
+    "ui:App:(no name)",
+    "ui:App:Got it",
+    "ui:App:Chevron",
+    "ui:App:(no name)#2",
+    "ui:App:Rename",
+    "ui:App:Delete",
+    "ui:DialogWindow:New name",
+    "dialog:DialogWindow",
+    "ui:SettingsPage:Back to the three steps",
+    "ui:SettingsPage:Reset to the preset",
+    "ui:SettingsPage:Done",
+    "ui:SettingsPage:Settings pages",
+    "ui:SettingsPage:Theme",
+    "ui:SettingsPage:Main colour",
+    "ui:SettingsPage:Motion",
+    "ui:TextWindow:ExtraButton",
+    "ui:TextWindow:Close",
+    "dialog:TextWindow",
+    "ui:Toast:Undo",
+    "ui:Toast:Close",
+    "cli:--dry-run",
+    "cli:--only-chosen-keys",
+    "cli:--output",
+    "cli:--input",
+    "cli:--preset",
+    "cli:--settings",
+    "cli:--key"
+  ],
+  "added_rows": [
+    {
+      "id": "menu:help",
+      "kind": "menu",
+      "component": "app-window",
+      "name": "Help menu (? button: User guide ... About ScoreShaper)",
+      "where": "Window header",
+      "source": "src/GuitarProWizard.App/MainWindow.xaml:51"
+    },
+    {
+      "id": "menu:help:get-started",
+      "kind": "menu-item",
+      "component": "app-window",
+      "name": "Get started",
+      "where": "Help menu",
+      "source": "src/GuitarProWizard.App/MainWindow.xaml:60"
+    },
+    {
+      "id": "menu:help:quick-start",
+      "kind": "menu-item",
+      "component": "app-window",
+      "name": "Quick start",
+      "where": "Help menu",
+      "source": "src/GuitarProWizard.App/MainWindow.xaml:59"
+    },
+    {
+      "id": "dialog:ProblemDialog",
+      "kind": "dialog",
+      "component": "app-window",
+      "name": "ScoreShaper hit a problem",
+      "where": "Any screen, after an unexpected error",
+      "source": "src/GuitarProWizard.App/Dialogs.cs:249"
+    },
+    {
+      "id": "dialog:SupportPage",
+      "kind": "dialog",
+      "component": "app-window",
+      "name": "Support page (Copy support details, Open problem logs)",
+      "where": "Help > Support, About > Support",
+      "source": "src/GuitarProWizard.App/SupportPage.cs:119"
+    },
+    {
+      "id": "event:background-crash",
+      "kind": "state",
+      "component": "app-window",
+      "name": "A problem on a background thread ends the app",
+      "where": "Whole app",
+      "source": "src/GuitarProWizard.App/App.xaml.cs:50"
+    },
+    {
+      "id": "event:windows-shutdown",
+      "kind": "state",
+      "component": "app-window",
+      "name": "Windows shuts down or logs off with ScoreShaper open",
+      "where": "Whole app",
+      "source": "src/GuitarProWizard.App/MainWindow.xaml.cs:868"
+    },
+    {
+      "id": "state:demo-file-tree-actions",
+      "kind": "state",
+      "component": "app-window",
+      "name": "Demo: Rename and Delete icons on a file tree row",
+      "where": "Editor files panel (Demo)",
+      "source": "src/GuitarProWizard.App/App.xaml:815"
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-L01-001",
+      "rows": [
+        "appkey:Process"
+      ],
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "title": "Ctrl+Enter never runs Process",
+      "problem": "The guide, the Shortcuts window and the Process button's tooltip all say Ctrl+Enter runs Process, but pressing it does nothing. The window looks the key up by WPF's name for it, and WPF calls the Enter key \"Return\", while the key list stores \"Enter\", so the lookup never matches.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml.cs:418 (MainWindow.OnPreviewKeyDown) calls AppKeys.Find(e.Key.ToString(), ...); src/GuitarProWizard.Core/Help/AppKeys.cs:47 stores new(\"Enter\", true, AppKeyAction.Process, ...). On .NET 10, Key.Enter.ToString() and Key.Return.ToString() both give \"Return\" (checked with [System.Windows.Input.Key]::Enter.ToString() in PowerShell 7.6 / .NET 10.0.16). The Editor already knows this and maps \"Return\" to \"Enter\" (src/GuitarProWizard.Core/Editing/EditorKeys.cs:454, EditorKeys.Normalize); AppKeys.Find does not. The test tests/GuitarProWizard.Tests/Help/AppKeysTests.cs (EveryAction_HasOneKey_AndFindGivesItBack) only passes the stored name \"Enter\", so it cannot catch this. Guide: docs/manual/guide.md:55; tooltip: MainViewModel.cs:75 (ProcessButtonHint).",
+      "how_to_see": "Choose a songs folder on Start, then press Ctrl+Enter: no run starts. F5 (Preview) works.",
+      "fix": "In MainWindow.OnPreviewKeyDown pass EditorKeys.Normalize(e.Key.ToString()) (or make AppKeys.Find normalise the name the same way). Add a test that AppKeys.Find(System.Windows.Input.Key.Enter.ToString(), true) returns the Process key."
+    },
+    {
+      "id": "QA-L01-002",
+      "rows": [
+        "appkey:Preview",
+        "appkey:Process"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "F5 starts a Start-area Preview from the Editor, the Audio area and All settings",
+      "problem": "The Shortcuts window lists F5 and Ctrl+Enter under \"Start and results\", but the window acts on them everywhere. Pressing F5 while editing a song or on the Audio page quietly starts a Preview of the whole songs folder on the hidden Start page (busy PC, a run the musician did not ask for), and F5 can never be used by the Editor. Once QA-L01-001 is fixed, Ctrl+Enter would start a real Process run the same way. Medium, not High: Preview writes nothing.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml.cs:413-430 (MainWindow.OnPreviewKeyDown) runs PreviewCommand/ProcessCommand without checking the area and marks the key handled even when nothing runs; CanRun (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:226) only checks IsRunning, IsWatching and HasProblems. AppKeys.cs:36 names the group \"Start and results\".",
+      "how_to_see": "Choose a songs folder, go to Editor (Ctrl+2), press F5, then go back to Start (Ctrl+1): a Preview has run.",
+      "fix": "In OnPreviewKeyDown return early (without setting Handled) unless viewModel.ShowStartArea is true."
+    },
+    {
+      "id": "QA-L01-003",
+      "rows": [
+        "dialog:DialogWindow",
+        "event:windows-shutdown",
+        "setting:WizardSettings.Editor"
+      ],
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "title": "Shutting down Windows with ScoreShaper open skips the save question and the settings save",
+      "problem": "When the musician shuts down or logs off Windows with ScoreShaper open, the app is ended without its closing steps: an Editor song with unsaved changes is not asked about (up to 5 minutes of work since the last backup copy is lost), a run is not stopped properly, and the settings and window place changed since the last run are not saved. WPF does not raise Window.Closing when the Windows session ends, and the app has no SessionEnding handler.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml.cs:868 (MainWindow.OnClosing) holds the Editor question, the run stop, SaveLastSettings and WindowPlacementKeeper.Save; no file handles Application.SessionEnding (rg SessionEnding finds nothing); App.OnExit (src/GuitarProWizard.App/App.xaml.cs:35) saves nothing. Microsoft docs, Window.Closing remarks: \"If a session ends because a user logs off or shuts down, Closing is not raised; handle SessionEnding\". Settings are otherwise saved only at a run start, a Look change and a few tips (MainViewModel.Run.cs:660, MainViewModel.cs:389).",
+      "how_to_see": "Open a song in the Editor, change a note, change a setting in All settings, then restart Windows from the Start menu: no question appears; after the restart the setting is back to its old value and the change is only in a backup copy (if one was made).",
+      "fix": "Handle Application.SessionEnding in App.xaml.cs: ask the Editor's save question (Cancel = true when the musician presses Cancel), stop a run, and always call SaveLastSettings and WindowPlacementKeeper.Save.",
+      "question": {
+        "text": "What should happen when Windows shuts down while the Editor has unsaved changes?",
+        "options": [
+          "Ask the same Save / Don't save / Cancel question as closing the window",
+          "Save a backup copy silently and let Windows end",
+          "Do nothing for the song; only save settings"
+        ],
+        "chosen": "Ask the same Save / Don't save / Cancel question as closing the window",
+        "why": "It is what closing the window already does, and it is what Windows' own \"this app is preventing shutdown\" screen expects; nothing is lost silently."
+      }
+    },
+    {
+      "id": "QA-L01-004",
+      "rows": [
+        "event:background-crash",
+        "dialog:ProblemDialog"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "A problem on a background thread closes the app without a word",
+      "problem": "When an unexpected problem happens in background work, the app writes a log and then simply disappears; no message is shown, and the next start does not mention it either. The guide promises that the app shows \"ScoreShaper hit a problem\" and stays open, so the musician has no idea what happened or that a log exists to send.",
+      "proof": "src/GuitarProWizard.App/App.xaml.cs:50-51 (AppDomain.CurrentDomain.UnhandledException only calls CrashLog.Write with \"background work (the app had to close)\"); nothing at start looks for such a log (MainWindow.OnFirstRendered, MainWindow.xaml.cs, only offers editor backups). Guide: docs/manual/guide.md Support section, \"ScoreShaper hit a problem\" paragraph.",
+      "how_to_see": "Only by forcing an error in background work (not reproducible by a normal user on purpose); read the two code places.",
+      "fix": "At start, when the newest problem log says \"the app had to close\" and is newer than the last start, show one notice: \"ScoreShaper closed because of a problem last time. Nothing in your songs was changed.\" with Support and Open log folder. Add one sentence to the guide's problem paragraph.",
+      "question": {
+        "text": "How should the musician learn about a background crash?",
+        "options": [
+          "A notice at the next start",
+          "Try to show a message box before the app ends",
+          "Only a sentence in the guide"
+        ],
+        "chosen": "A notice at the next start",
+        "why": "A message box from a dying background thread is unreliable; the next start always has a window to show it."
+      }
+    },
+    {
+      "id": "QA-L01-005",
+      "rows": [
+        "dialog:ProblemDialog",
+        "dialog:SupportPage"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "\"Copy details\" copies folder paths, and the box sends the musician to public comments without the warning",
+      "problem": "The \"ScoreShaper hit a problem\" box offers Copy details and tells the musician to write a comment on the itch.io page. The copied text is the whole problem log, whose error text often holds full paths such as C:\\Users\\<Windows name>\\Music\\... The Support page and the guide warn \"do not paste log files or folder names\" into the public comments, but this box does not, so the natural next step (paste what was just copied) publishes the person's Windows user name and folder names.",
+      "proof": "src/GuitarProWizard.App/Dialogs.cs:251-257 (Dialogs.ShowUnexpectedProblem: supportDetails = SupportDetails + CrashLog.ReadForSupport(logPath); body text points to itch.io comments); src/GuitarProWizard.Core/Settings/CrashLog.cs:120 (Describe writes problem.ToString() unchanged); CrashLog.FolderForSupport (CrashLog.cs:62) masks only the logs folder line. Warning exists only in src/GuitarProWizard.App/SupportPage.cs:114 and the guide's Support section.",
+      "how_to_see": "Read the box text and the copied text after any unexpected problem (Help > Support > Open problem logs shows earlier logs with their paths).",
+      "fix": "Add to the box text: \"Please do not paste the details into the public comment; I reply with how to send them.\" and replace the user's profile folder in the copied text with %UserProfile% (the same idea as FolderForSupport).",
+      "question": {
+        "text": "How should the problem box protect people who paste the details publicly?",
+        "options": [
+          "One warning sentence in the box",
+          "Hide folder paths in the copied text",
+          "Both"
+        ],
+        "chosen": "Both",
+        "why": "The sentence guides most people; hiding the user folder protects those who paste anyway, at no cost to support."
+      }
+    },
+    {
+      "id": "QA-L01-006",
+      "rows": [
+        "menu:help:get-started"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Help > Get started seems to do nothing from the Editor or Audio area",
+      "problem": "The Help button is in the header of every area. Choosing Get started brings the list back on the Start page's empty results area, but the app stays in the Editor or Audio area, so nothing visible happens. The code even says the item must \"never seem to do nothing\". Choosing it again while results are on screen adds the same notice a second and third time.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs:59-71 (ShowGetStartedAgain: reopens the list and adds GetStartedBackText to RunNotices, never changes SelectedArea and never checks whether the notice is already there).",
+      "how_to_see": "Go to Editor (Ctrl+2), open Help (the ? button), choose Get started: nothing changes on screen. On Start with results, choose it three times: three identical notices.",
+      "fix": "In ShowGetStartedAgain call ShowArea(AppArea.Start) first, and add the notice only when RunNotices does not already hold it."
+    },
+    {
+      "id": "QA-L01-007",
+      "rows": [
+        "ui:SettingsPage:Settings pages",
+        "ui:SettingsPage:Theme",
+        "ui:SettingsPage:Main colour",
+        "ui:SettingsPage:Motion"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "All settings is fully locked while Watch folder is on, even Look and MIDI input",
+      "problem": "While a run goes on or Watch folder is on, the whole All settings page is greyed, including the list of pages. Watch folder is meant to stay on for hours, so during that time the musician cannot even read a setting, change the theme, or switch on a MIDI keyboard for the piano roll, although none of these affect a run.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:44 (<Grid Grid.Row=\"1\" IsEnabled=\"{Binding IsIdle}\"> wraps the navigation list and all pages); src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:201 (IsIdle => !IsRunning && !IsWatching).",
+      "how_to_see": "Start, More > Watch folder, then the gear: every page and the page list are grey with \"Settings are locked during a run.\".",
+      "fix": "Leave the page list, Look and MIDI input enabled; put IsEnabled=\"{Binding IsIdle}\" only on the eight run pages (Songs and files to Library), keeping their tooltip.",
+      "question": {
+        "text": "What should stay usable in All settings during a run or Watch folder?",
+        "options": [
+          "Page list, Look and MIDI input usable; run pages locked",
+          "Everything usable, changes count from the next run",
+          "Keep everything locked"
+        ],
+        "chosen": "Page list, Look and MIDI input usable; run pages locked",
+        "why": "Run settings must not change under a running run, but the look and the keyboard have nothing to do with it."
+      }
+    },
+    {
+      "id": "QA-L01-008",
+      "rows": [
+        "ui:SettingsPage:Back to the three steps",
+        "ui:SettingsPage:Done",
+        "appkey:Settings"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "\"Back to the three steps\" is wrong when All settings was opened from the Editor or Audio area",
+      "problem": "The gear and Ctrl+, open All settings from every area, and closing it returns to that area. The back arrow's name and tooltip and the Done tooltip still say \"Back to the three steps\", which a screen reader reads out and which is simply not where the button goes from the Editor.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:34-40 (AutomationProperties.Name and ToolTip \"Back to the three steps\"); src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:196 (CloseSettings only sets IsSettingsOpen = false, the area stays); the header with the gear shows in every area (MainWindow.xaml:29, ShowSteps).",
+      "how_to_see": "Ctrl+2 (Editor), Ctrl+, (All settings), hover the back arrow: \"Back to the three steps (Ctrl+,)\"; click it: the Editor shows.",
+      "fix": "Name and tooltip \"Back\" / \"Close All settings (Ctrl+,)\" for both buttons; update the guide sentence \"goes back to the three steps\" (guide.md, The three steps)."
+    },
+    {
+      "id": "QA-L01-009",
+      "rows": [
+        "ui:SettingsPage:Theme",
+        "ui:SettingsPage:Main colour",
+        "setting:WizardSettings.Look"
+      ],
+      "area": "ui",
+      "severity": "medium",
+      "confidence": "likely",
+      "title": "The Look page ignores Windows high contrast",
+      "problem": "With Windows high contrast on, the app still paints its own colours: the default \"ScoreShaper blue\" replaces the accent colours of the high-contrast theme (accent text #0067C0 on a black high-contrast window is about 3.6:1, under the 4.5:1 minimum), Light or Dark on the Look page replaces the high-contrast theme completely, and the Editor's score uses the fixed light or dark colours. The Result line even says \"light now\". The piano roll and the notices already follow high contrast, so the app is uneven. Likely, not confirmed: no high-contrast picture exists.",
+      "proof": "src/GuitarProWizard.App/AppLook.cs:66-78 (AppLook.Refresh: no SystemParameters.HighContrast check; UseFluentDictionary forces Fluent.Light/Dark.xaml; UseAccentBrushes writes ScoreShaper blue over the theme keys; UseScoreColours picks the Light/Dark pair); src/GuitarProWizard.Core/Settings/LookSettings.cs:45-62; compare src/GuitarProWizard.App/PianoRollColours.cs:26 and InfoBar.cs:33, which do check high contrast.",
+      "how_to_see": "Windows Settings > Accessibility > Contrast themes > Night sky, then look at the Process button, the About links and an open song; then choose Look > Light.",
+      "fix": "In AppLook.Refresh, when SystemParameters.HighContrast is true: load Fluent.xaml whatever the Theme choice, remove the accent overrides (as for the Windows colour), and take the score colours from SystemColors. Add one line on the Look page: \"High contrast is on, so Windows' colours are used.\"",
+      "question": {
+        "text": "How should Look behave under Windows high contrast?",
+        "options": [
+          "Follow high contrast automatically and say so on the Look page",
+          "Add a fourth Theme choice \"High contrast\"",
+          "Leave the choices as they are"
+        ],
+        "chosen": "Follow high contrast automatically and say so on the Look page",
+        "why": "People who switch on high contrast need it everywhere without a second setting; the piano roll already works this way."
+      }
+    },
+    {
+      "id": "QA-L01-010",
+      "rows": [
+        "ui:App:Rename",
+        "ui:App:Delete",
+        "state:demo-file-tree-actions"
+      ],
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Demo: every song row shows greyed Rename and Delete icons with no reason",
+      "problem": "In the Demo, hovering a song in the Editor's files panel shows the Rename and Delete icons greyed, with tooltips that only say \"Rename\" and \"Delete\". The code comment says the Demo has neither icon; it has both, disabled, and nothing says why.",
+      "proof": "src/GuitarProWizard.App/App.xaml:815-820 (Actions panel) and its triggers at App.xaml:836-845 (shown on hover and focus, regardless of whether the commands can run); src/GuitarProWizard.App/EditorView.xaml:90-93 (comment \"the Demo has neither\"); src/GuitarProWizard.App/EditorView.xaml.cs:520-524 (OnTreeCanChangeFiles returns false in the Demo).",
+      "how_to_see": "Demo build, Editor, hover a song in Your songs.",
+      "fix": "Collapse the Actions panel when EditorViewModel.CanChangeFiles is false (a trigger on a binding to it), as the comment says."
+    },
+    {
+      "id": "QA-L01-011",
+      "rows": [
+        "dialog:AboutWindow",
+        "ui:MainWindow:Buy the full version"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The Demo's About line and Buy tooltip name only the 10-song limit",
+      "problem": "The Demo has two limits: Process saves 10 songs per run, and the Editor never saves. The About line (\"This is the free Demo: it saves 10 songs per run.\") and the Buy button's tooltip mention only the first, so a Demo user who edits a song learns about the second only when closing it.",
+      "proof": "src/GuitarProWizard.App/AboutWindow.xaml.cs:30 (ShowDemoLine); src/GuitarProWizard.Core/Settings/ProductInfo.cs:21 (BuyTooltip); the guide's Demo and Full chapter and release/QUICK-START-Demo.txt name both limits.",
+      "how_to_see": "Demo build: Help > About ScoreShaper; hover Buy the full version.",
+      "fix": "\"This is the free Demo: Process saves 10 songs per run, and the Editor does not save.\" in both places (one constant in ProductInfo)."
+    },
+    {
+      "id": "QA-L01-012",
+      "rows": [
+        "dialog:AboutWindow",
+        "menu:help:quick-start"
+      ],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The product is described four different ways, and the Editor is still \"basic\"",
+      "problem": "The header says \"Cut, transpose, convert and edit Guitar Pro and MIDI songs\"; About says \"Cuts, transposes, retunes and converts many Guitar Pro, MIDI and MusicXML songs at once, and prints practice sheets\" (no Editor, piano roll or Audio); the Quick start opens with a third text and calls the Editor \"a basic editor\"; the guide's first paragraph calls it \"A basic Editor\". An editor with 145 score tools, a piano roll and MIDI recording is not basic, and four versions of one sentence read as generated.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:42; src/GuitarProWizard.App/AboutWindow.xaml:30; release/QUICK-START.txt:3-6 and :68; docs/manual/guide.md:3-6.",
+      "how_to_see": "Compare the header, Help > About and Help > Quick start.",
+      "fix": "One short description (for example \"Cut, transpose, convert and edit Guitar Pro and MIDI songs, and turn recordings into tab\") kept in ProductInfo and used by the header and About; drop \"basic\" in the Quick start and the guide."
+    },
+    {
+      "id": "QA-L01-013",
+      "rows": [
+        "dialog:TextWindow",
+        "menu:help:quick-start"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Quick start says \"Your songsFrom audio\"",
+      "problem": "The Audio part of the full version's Quick start reads \"The song is saved in \"Your songsFrom audio\".\": the separator between the two folder names is missing.",
+      "proof": "release/QUICK-START.txt:123 (embedded as Help.QuickStart.txt, src/GuitarProWizard.App/GuitarProWizard.App.csproj:32); the guide and the Audio page write \"Your songs \\ From audio\" (guide.md:1663).",
+      "how_to_see": "Help > Quick start, section AUDIO.",
+      "fix": "Write \"Your songs \\ From audio\" as on the Audio page."
+    },
+    {
+      "id": "QA-L01-014",
+      "rows": [
+        "menu:help",
+        "ui:MainWindow:All settings"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The Help and gear tooltips list less than their menu and page",
+      "problem": "The Help button's tooltip lists seven things, but the menu has twelve lines (Editor guide, Get started, Product page and Third-party notices are missing). The gear's tooltip lists the run pages but not Look and MIDI input, which are also there.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:53 (Help tooltip) against MainWindow.xaml:56-72 (menu); MainWindow.xaml:77 (gear tooltip) against SettingsPage.xaml:62-93 (ten pages).",
+      "how_to_see": "Hover the ? and the gear in the header.",
+      "fix": "Shorten both to what they are: \"Help, guides and About (F1)\" and \"All settings (Ctrl+,)\", rather than keeping long lists in step."
+    },
+    {
+      "id": "QA-L01-015",
+      "rows": [
+        "menu:help:get-started",
+        "menu:help:quick-start"
+      ],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "\"Quick start\" and \"Get started\" sit next to each other in the Help menu",
+      "problem": "Two neighbouring Help lines with near-identical names do different things: Quick start opens a text page, Get started brings back the checklist on the Start page. A musician cannot tell them apart from the names.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:59-60.",
+      "how_to_see": "Open Help (the ? button).",
+      "fix": "Rename the second line \"Show the Get started list\".",
+      "question": {
+        "text": "How should the two Help lines be told apart?",
+        "options": [
+          "Rename Get started to \"Show the Get started list\"",
+          "Rename Quick start to \"Quick start guide\"",
+          "Drop the Quick start line (the guide covers it)"
+        ],
+        "chosen": "Rename Get started to \"Show the Get started list\"",
+        "why": "It says what happens and keeps both features; only one menu text changes."
+      }
+    },
+    {
+      "id": "QA-L01-016",
+      "rows": [
+        "appkey:OpenInEditor",
+        "appkey:EditorArea"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "\"editor\" and \"Editor\" are mixed",
+      "problem": "The rail, the guide and the Quick start name the area \"Editor\", but most app texts write \"the editor\" in lower case (about 19 strings against 4), for example \"Open in the editor\", \"The editor changes a song only when you save it.\" and \"The Demo editor does not save\".",
+      "proof": "src/GuitarProWizard.Core/Help/AppKeys.cs:49; src/GuitarProWizard.App/MainWindow.xaml:146 and :717; src/GuitarProWizard.App/ViewModels/SettingsTexts.cs:28; rail item MainWindow.xaml:86 (\"Editor\").",
+      "how_to_see": "Right-click a result row (\"Open in the editor\") and look at the rail (\"Editor\").",
+      "fix": "Write \"Editor\" wherever the area is meant, as the guide does."
+    },
+    {
+      "id": "QA-L01-017",
+      "rows": [
+        "setting:WizardSettings.CheckedAddonVersion",
+        "setting:WizardSettings.PresetName",
+        "ui:SettingsPage:Reset to the preset"
+      ],
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Choosing a preset forgets that the Audio Add-on was already checked",
+      "problem": "Choosing a preset or Reset to the preset replaces the whole settings object. The look, the MIDI keyboards, the tips and the Editor lists are carried over, but the remembered Audio Add-on check is not, so after the next start the add-on's files are checked again. The add-on is under 10 MB, so the cost is small; it is a state that should belong to the person, not to the preset.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs:217-226 (ApplyPreset copies Input, OutputFolder, ShowAllSettings, SeenTips, Editor, Look, MidiInput, not CheckedAddonVersion); src/GuitarProWizard.Core/Audio/AddonLocator.cs:90 (hashes every file when the version differs).",
+      "how_to_see": "Not visible beyond a slightly longer first Audio check after a preset change; read the code.",
+      "fix": "Add presetSettings.CheckedAddonVersion = Settings.CurrentSettings.CheckedAddonVersion; in ApplyPreset."
+    },
+    {
+      "id": "QA-L01-018",
+      "rows": [
+        "cli:--preset"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The guide tells buyers about a command line they do not have",
+      "problem": "The guide's old preset names section says old names still work with \"the command line option --preset\" and that \"the command line prints one line\". The command line tool is a developer tool and is not in the buyer's zip.",
+      "proof": "docs/manual/guide.md:1847-1849; release/make-release.ps1:52 publishes only src/GuitarProWizard.App; README.md:39-45 documents the tool for developers.",
+      "how_to_see": "Guide, Presets > Old preset names.",
+      "fix": "Drop the command line part of the sentence from the guide (keep it in README.md)."
+    },
+    {
+      "id": "QA-L01-019",
+      "rows": [
+        "cli:--input",
+        "cli:--output",
+        "cli:--dry-run",
+        "cli:--only-chosen-keys",
+        "cli:--settings",
+        "cli:--key"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The command line tool has no --help and its usage line explains nothing",
+      "problem": "\"ScoreShaper.Cli --help\" answers \"Unknown option --help.\" and exits with code 2. The usage text lists the option names only: it does not say what --dry-run or --only-chosen-keys do, which presets exist, or the exit codes, all of which are only in README.md.",
+      "proof": "src/GuitarProWizard.Cli/Program.cs:217-220 (CommandLineOptions.Parse: any unknown name is an error) and Program.cs:181-183 (CommandLineOptions.Usage).",
+      "how_to_see": "dotnet run --project src/GuitarProWizard.Cli -- --help",
+      "fix": "Accept --help, -h and /? : print the usage with one line per option and the exit codes (the README text), and exit 0."
+    },
+    {
+      "id": "QA-L01-020",
+      "rows": [
+        "cli:--settings",
+        "cli:--dry-run"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Command line: a second Ctrl+C cannot end a run, and a bad settings file gives no reason",
+      "problem": "Every Ctrl+C is turned into a polite stop request, so when a song takes long the user cannot force the tool to end with a second Ctrl+C. \"Could not read the settings file\" is printed for a missing file, an unreadable file and a JSON file that is not a settings file alike.",
+      "proof": "src/GuitarProWizard.Cli/Program.cs:117-121 (CancelKeyPress always sets eventArgs.Cancel = true); Program.cs:84 and src/GuitarProWizard.Core/Settings/SettingsStore.cs:152-157 (LoadFile returns null for every case).",
+      "how_to_see": "Run a large folder and press Ctrl+C twice; pass --settings with a missing path, then with any other JSON file.",
+      "fix": "Set eventArgs.Cancel = false when cancellation was already requested; say \"not found\", \"could not be read\" or \"is not a ScoreShaper settings file\"."
+    },
+    {
+      "id": "QA-L01-021",
+      "rows": [
+        "dialog:ProblemDialog",
+        "dialog:SupportPage"
+      ],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The problem logs have four names, and Support asks to paste a folder name it forbids",
+      "problem": "The same folder is called \"Open log folder\" (problem box), \"Open problem logs\" (Support page), \"the problem log folder\" and \"the problem logs folder\" (error texts). The Support page also says \"please do not paste ... folder names\" while the support details it asks to paste end with \"Problem logs: %LocalAppData%\\ScoreShaper\\logs\".",
+      "proof": "src/GuitarProWizard.App/Dialogs.cs:256; src/GuitarProWizard.App/SupportPage.cs:114, :127 and :152; src/GuitarProWizard.App/HelpTexts.cs:85.",
+      "how_to_see": "Help > Support, and the problem box.",
+      "fix": "One name, \"Open problem logs\", in both places and in the error texts; drop the Problem logs line from the support details (support asks for the log separately anyway)."
+    },
+    {
+      "id": "QA-L01-022",
+      "rows": [
+        "appkey:PlayOrStop"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Space is listed as \"Play or stop\", but on a song row it opens or closes the song",
+      "problem": "The Shortcuts window lists Space as \"Play or stop\" under Start and results. On a song row of the results table Space opens or closes the song's parts instead; only on a part row does it play.",
+      "proof": "src/GuitarProWizard.Core/Help/AppKeys.cs:48; src/GuitarProWizard.App/MainWindow.xaml.cs:590-597 (OnPartsKeyDown: Space on a song row calls SetSongOpen).",
+      "how_to_see": "Process a folder, select a song row, press Space.",
+      "fix": "Words \"Play or stop a part; open or close a song\"."
+    }
+  ]
+}

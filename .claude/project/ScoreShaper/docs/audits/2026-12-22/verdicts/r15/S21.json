@@ -1,0 +1,34 @@
+{
+  "id": "S21",
+  "round": "r15",
+  "verdicts": {
+    "R15-S21-001": {
+      "verdict": "duplicate",
+      "duplicate_of": "R4-E15-004",
+      "why": "True in the code: src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.CutBrush.cs:78 (CutsNow) compares the snapped cut with the place where the note sounds, so a quarter written 960 to 1920 that sounds from 950 is cut at 960, and tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollCutBrushTests.cs:134 pins the right result for an exact note only. But the task that stays already says it: its added words of R11-M04-001 ask that Split at grid, Chop notes and the Cut tool choose their cuts strictly between WrittenStart and WrittenStart + WrittenTicks. What is missing are the place, the case without snapping and the tests, so words are enough and no own task is needed. ADD TO SS-QB-C10-B20 (R4-E15-004): 'For the Cut tool the place is RollGestures.CutsNow (RollGestures.CutBrush.cs:78). Make one shared test in RollOperations and use it in CutPoints and in CutsNow: a cut counts only when its place on the 64th grid lies after that of the written start and before that of the written end, and when the cut lies inside the sound as well. It holds with Alt and with Snap off too. A cut that does not count is left out, and the other notes of the same drag are still cut. Tests in PianoRollCutBrushTests: a quarter written at 960 that sounds 10 ticks early, clicked 140 ticks after its beginning with a grid of 1/8: no edit; one that sounds 10 ticks late, clicked at 1750: no edit; both clicked in the middle: two pieces; a drag over one early note at its beginning and over two others in their middle cuts the two; an Alt click 10 ticks behind the beginning: no edit.'"
+    }
+  },
+  "extra": [
+    {
+      "id": "R15-VS21-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Split at empty bars glues a short phrase to the one before it and drops the long silence between them, so music that is many bars apart runs together without a pause",
+      "problem": "With 'At [2] empty bars in a row' a song is cut where the music stops, and the silent bars are left out. A phrase shorter than Shortest part (4 bars) then joins the part before it, but the silence between the two stays away. So the part goes from one phrase straight into another that comes many bars later. For the track 'Lead' of 'Absu - Pillars of Mercy' one part is made of bars 2 to 11, 19 to 20, 93, 102, 111, 121 to 122 and 127 to 128, played as 19 bars in a row. The same happens when Keep repeats whole takes a cut back: the repeated block stays together but has lost its silent bars, so each round is too short. Nothing says so. With all tracks saved it is rare (7 of 1,162 songs), with one instrument alone it is common: 994 of 6,320 tracks that are not drums, in 547 songs; inside a repeat it is 10 tracks.",
+      "proof": "src/GuitarProWizard.Core/Splitting/ByEmptyBarsSplit.cs:27 leaves the bars of a long run out before any rule has looked at the parts. src/GuitarProWizard.Core/Splitting/SplitRules.cs:149-173 (JoinShortParts) then adds the bars of the short part to the end of the part before (line 172) or in front of the next one (line 166) and never asks whether bars were left out between them. src/GuitarProWizard.Core/Splitting/SplitRules.cs:237 (MoveBlockBarsForward) does the same for a repeat block: a block over bars 1 to 16 with silence in bars 7 to 10 becomes one part of bars 1 to 6 and 11 to 16. Splitter.AddNothingFoundNote and AddMovedCutNotes say nothing in these cases. The page promises 'Cut where that many empty bars follow each other; the empty bars themselves are left out' (src/GuitarProWizard.App/SettingsPage.xaml:288); here nothing is cut and the bars are left out all the same. README.md:162 names the reason why silence in the middle stays everywhere else: the timing. tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs:118, :139 and :156 have only parts of at least four bars and no repeat. Counted with an own script over the copied split rules and the 1,162 songs, start values (2 empty bars, 4 to 32 bars, repeats kept whole). R4-E03-002 is only about the sentence when a song is silent at its edges, R4-E20-001 about the preset between repeat signs, R15-S14-001 about where a section begins.",
+      "how_to_see": "Open 'Absu - Pillars of Mercy', choose the track Lead only and the preset 'Practice parts cut at empty bars', then Preview: the first part lists bars 2-11, 19-20, 93, 102, 111, 121-122, 127-128.",
+      "root_cause": "The silent bars are taken out when the parts are first made, but the rules after that join parts again as if they stood next to each other.",
+      "fix": "In SplitRules.JoinShortParts join a short part only to a part that it really touches: when bars of the song were left out between the two because of 'At empty bars', the short part stays a part of its own (a short part that touches its neighbour on the other side joins that one as today; the other methods do not change, also not after repeats were left out of the whole song). In MoveBlockBarsForward put the kept silent bars between the two pieces of a block back, because a block that is kept whole keeps its length; it is never longer than the longest part. Hand the bars left out by ByEmptyBarsSplit over in the SplitContext or the PartDraft, and do not guess them from the bar numbers. Say it on the Split page at Shortest part and in the guide at the sentence about short parts: with 'At empty bars' a phrase between two silences stays a part of its own. Build it after R4-E03-002 (SS-QB-C02-C12), which makes the search for long runs usable outside the class. Tests in SplitMethodTests: ten bars, two silent, one with music, two silent, five with music give parts of 10, 1 and 5 bars; a repeat block of 12 bars with two silent bars in it stays one part of 12 bars; a silent run in which a saved track still plays is as today; parts by section and by repeat signs shorter than four bars join as today.",
+      "open_task": null,
+      "question": {
+        "text": "When a song is cut at empty bars, what should happen to a phrase that is shorter than Shortest part and stands alone between two silences?",
+        "options": ["It stays a part of its own", "It joins the part before it, with the silence between them kept", "It joins the part before it without the silence, as now"],
+        "chosen": "It stays a part of its own",
+        "why": "The choice asks for cuts where the music stops, and a short lick is worth its own file. Keeping the silence would write dozens of empty bars into a practice part.",
+        "owner_question": false
+      }
+    }
+  ]
+}

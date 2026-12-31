@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScoreShaper plan: 3,000 settled questions</title>
+<meta name="claude:search" content="A searchable list of the questions that settle what, how and when for ScoreShaper's next work: Editor stages 2 to 4, audio input stage 2, performance, detection accuracy, upkeep and release 2.6.0. Each question shows its options with the accepted answer marked and a one-line reason. Filter by work item and by what, how or when, or search the text. A decision log or questionnaire.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#e9edf1);--muted:light-dark(#566270,#9aa6b2);--line:light-dark(#e2e6ea,#26303a);--card:light-dark(#f6f7f9,#161d24);--yellow:#ffd84a;--pick:light-dark(#101418,#ffd84a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+main,header>div{max-width:1240px;margin:0 auto;padding:0 16px}
+header{border-bottom:1px solid var(--line);padding:28px 0 22px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 10px;font-weight:800}
+h1 span{background:var(--yellow);color:#101418;padding:0 .15em}
+header p{margin:0;max-width:70ch;color:var(--muted)}
+.bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px 28px;margin-top:20px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:14px;cursor:pointer;background:none;border:0;color:inherit;font:inherit;text-align:start;padding:6px 0;min-height:44px}
+.bar i{display:block;height:8px;background:var(--line);margin-top:4px}
+.bar i b{display:block;height:100%;background:var(--ink)}
+.bar[aria-pressed=true] i b{background:var(--yellow)}
+.bar em{font-style:normal;text-align:end;font-weight:700}
+.tools{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0;z-index:2}
+.tools div{max-width:1240px;margin:0 auto;padding:0 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button.k{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;border-radius:6px}
+input{flex:1 1 240px}
+button.k[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+#n{color:var(--muted);font-size:14px;margin-inline-start:auto}
+ol{list-style:none;padding:0;margin:18px 0}
+li.q{border-bottom:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 18px}
+.meta{font-size:13px;color:var(--muted)}
+.meta b{display:block;color:var(--ink);font-size:14px}
+.q h3{font-size:17px;margin:0 0 8px;font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:0;list-style:none}
+.opts li{border:1px solid var(--line);border-radius:6px;padding:3px 10px;font-size:14px;color:var(--muted)}
+.opts li.on{border-color:var(--pick);color:var(--ink);font-weight:700;box-shadow:inset 4px 0 0 var(--yellow)}
+.why{margin:0;font-size:15px}
+.src{margin:4px 0 0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+#more{display:block;margin:10px auto 40px}
+@media(max-width:600px){li.q{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div>
+<h1><span>3,000</span> questions, every answer settled</h1>
+<p>What, how and when for ScoreShaper's next work. The owner accepted every recommended answer (marked) on 15 December 2026, and the build tasks follow them. Pick a work item below, or search.</p>
+<div class="bars" id="bars"></div>
+</div></header>
+<div class="tools"><div>
+<input id="s" type="search" placeholder="Search questions, answers, topics" aria-label="Search">
+<button class="k" data-k="" aria-pressed="true">All</button>
+<button class="k" data-k="what" aria-pressed="false">What</button>
+<button class="k" data-k="how" aria-pressed="false">How</button>
+<button class="k" data-k="when" aria-pressed="false">When</button>
+<span id="n" aria-live="polite">Loading the questions…</span>
+</div></div>
+<main>
+<ol id="list"></ol>
+<button class="k" id="more" hidden>Show 100 more</button>
+</main>
+<script>
+{
+const counts=[["Editor stage 2",594],["Editor stage 3",494],["Editor stage 4",503],["Audio input stage 2",307],["Performance",400],["Detection accuracy",448],["Upkeep",103],["Release 2.6.0",151]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bars=document.getElementById("bars"),list=document.getElementById("list"),n=document.getElementById("n"),more=document.getElementById("more"),s=document.getElementById("s");
+const max=Math.max(...counts.map(c=>c[1]),1);
+let all=[],item="",kind="",shown=100;
+try{const saved=JSON.parse(localStorage.getItem("ssq")||"{}");item=saved.item||"";kind=saved.kind||""}catch(e){}
+bars.innerHTML=counts.map(([name,count])=>`<button class="bar" data-i="${esc(name)}" aria-pressed="false"><span>${esc(name)}<i><b style="width:${count/max*100}%"></b></i></span><em>${count}</em></button>`).join("");
+const save=()=>{try{localStorage.setItem("ssq",JSON.stringify({item,kind}))}catch(e){}};
+const card=q=>`<li class="q"><div class="meta"><b>${esc(q.id)}</b>${esc(q.kind)}</div><div><div class="meta">${esc(q.item)} · ${esc(q.topic)}</div><h3>${esc(q.question)}</h3><ul class="opts">${q.options.map((o,i)=>`<li class="${i===q.recommended?"on":""}">${i===q.recommended?"✓ ":""}${esc(o)}</li>`).join("")}</ul><p class="why">${esc(q.why)}</p><p class="src">Source: ${esc(q.source)}</p></div></li>`;
+const render=()=>{
+  for(const b of bars.children)b.setAttribute("aria-pressed",String(b.dataset.i===item));
+  for(const b of document.querySelectorAll("button[data-k]"))b.setAttribute("aria-pressed",String(b.dataset.k===kind));
+  const words=s.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const hits=all.filter(q=>(!item||q.item===item)&&(!kind||q.kind===kind)&&words.every(w=>q.text.includes(w)));
+  list.innerHTML=hits.slice(0,shown).map(card).join("");
+  n.textContent=`${hits.length.toLocaleString("en-GB")} of ${all.length.toLocaleString("en-GB")} questions`;
+  more.hidden=hits.length<=shown;
+};
+bars.addEventListener("click",e=>{const b=e.target.closest(".bar");if(!b)return;item=item===b.dataset.i?"":b.dataset.i;shown=100;save();render()});
+for(const b of document.querySelectorAll("button[data-k]"))b.addEventListener("click",()=>{kind=b.dataset.k;shown=100;save();render()});
+s.addEventListener("input",()=>{shown=100;render()});
+more.addEventListener("click",()=>{shown+=100;render()});
+fetch("questions.json").then(r=>r.json()).then(data=>{all=data.map(q=>({...q,text:[q.id,q.topic,q.question,q.why,...q.options].join(" ").toLowerCase()}));render()}).catch(()=>{n.textContent="The questions could not be loaded."});
+}
+</script>
+</body>
+</html>

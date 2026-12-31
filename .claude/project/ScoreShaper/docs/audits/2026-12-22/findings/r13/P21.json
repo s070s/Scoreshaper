@@ -1,0 +1,113 @@
+{
+  "id": "P21",
+  "round": "r13",
+  "checked": [
+    "All 96 planned repairs of round 12 were read in full, with their proof and the hints that already stand in their tasks.",
+    "Every method, class and value a repair names was searched by script in the app, its tests and alphaTab 1.8.4. What is missing is only what the repairs create themselves.",
+    "Every known finding a repair names was looked up. Three of them were merged into other findings, and each task text already says where they went.",
+    "Repairs for opening and saving songs (text tabs, MusicXML, Guitar Pro 6 and 8) were read against ScoreReader, TextTabReader, the MusicXML reader and the Guitar Pro writer of alphaTab, SongSaver, EditorBackups, NewPart and SongParts.",
+    "Repairs for the Editor's tools (merge, instrument, tuning, trill, harmonic, bends, chords, tuplets, length of a note, undo and the preview of a tool window) were read against the commands, and the places that do the same were searched.",
+    "Repairs for the piano roll (loudness of a moved chord, muted hits, reverse order, selection box, grace notes, recording) were read against the code they change.",
+    "Repairs for the batch, the results page, the Audio page, the screen reader texts, and the tests they ask for were read against the code they change."
+  ],
+  "already_known": [
+    "Rows of a text tab: R3-U01-002, R12-N04-004",
+    "Writing the Guitar Pro file: R6-G05-003, R12-VN18-001",
+    "Note heads from MusicXML: R9-K19-005, R11-VM18-003",
+    "Dead slaps: R4-E14-005, R3-U04-001",
+    "Marks of a song's own recording: R13-P07-002"
+  ],
+  "not_checked": [
+    "Nothing was run: no app, no tests, no sound. Everything comes from reading.",
+    "The counts over the 1,162 songs in the proofs of round 12 were not made again.",
+    "For the repairs of the results page, the Audio page and the piano roll that are long and have many cases, the named places were read, but not every test case was worked through with numbers.",
+    "What Narrator really says after the planned changes can only be heard in the running app.",
+    "No real file with a dead slap, with marks of its own recording, or with a tuning line in every spelling was at hand."
+  ],
+  "findings": [
+    {
+      "id": "R13-P21-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair for text tabs takes the section name 'Solo' for the name of an instrument, so a one-guitar tab falls apart into two tracks again",
+      "problem": "R12-N04-003 plans that a line above a row counts as the name of a track when it holds a word such as guitar, bass, lead, rhythm, solo or acoustic. But [Solo], [Guitar Solo], [Bass Solo] and Intro (acoustic) are among the most common names of song sections in tabs from the web. In a tab for one guitar without bar numbers, the row under [Solo] would become a second track that starts at bar 1, and all rows after it would go on in that second track. The song then plays its first and its last half at the same time. This is the very mistake that R3-U01-002 repairs.",
+      "proof": "The fix of R12-N04-003, rule (3), lists 'guitar, gtr, gtrs, guit, bass, lead, rhythm, solo or acoustic' and says 'rows with different names never join'; the only section names it tests are [Verse] and [Chorus]. Worked through with rows of the same six letters and no bar numbers: row 1 under [Verse] starts track 1; row 2 under [Solo] has a name that track 1 does not have, so it starts track 2; row 3 under [Chorus] has no name, and by rule (2) it goes to 'the newest track without numbers' with the same lines and letters, which is track 2. In the code of today src/GuitarProWizard.Core/Loading/TextTabReader.cs:315 (JoinRows) gives each new track its own bars from bar 1 on. R3-U01-002 (SS-QB-C01-B21) wants one track for such rows and has no list of words.",
+      "how_to_see": "After both repairs, open a text tab for one guitar with rows under [Verse], [Solo] and [Chorus] and without bar numbers: it has two tracks instead of one.",
+      "root_cause": "The list of words mixes names of players with names of sections, and the tests hold only section names that are not in the list.",
+      "fix": "ADD TO SS-QB12-C01-B09 (R12-N04-003): 'This changes rule (3). The word solo is not in the list of name words. A line that holds a section word (intro, verse, pre-chorus, chorus, refrain, bridge, solo, interlude, breakdown, outro, ending, riff, lick, fill) is never a name, also when it holds an instrument word too or stands in square brackets; upper and lower case are alike and only whole words count. Such a line changes nothing: the row goes on by rules (1) and (2). Tests in addition: rows of one guitar without numbers under [Verse], [Solo], [Guitar Solo], Intro (acoustic) and [Chorus] are one track with all bars in order; Lead guitar, Gtr 1 and [Gtr 1] above a row are still names.'",
+      "open_task": null
+    },
+    {
+      "id": "R13-P21-002",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair for the time marks of Guitar Pro 6 songs changes the open song while a backup is written in the background",
+      "problem": "R12-N05-001 plans to change the time marks in the open song for the moment of the write and to put them back afterwards. But backups are written in the background while the person goes on working, and nothing holds the song still meanwhile. The page could draw a time mark as 0:00 in that moment, and Play, which works out these times anew in the background too, could have its value overwritten, or the file could get a time a thousand times too large. It is simpler and safer to change only the text of the file that is written.",
+      "proof": "The fix says 'In GuitarProWriter.ToBytes: set Timer to whole seconds ... for the moment of the write and put the old value back afterwards ... as NotePerformanceRounding does'. src/GuitarProWizard.Core/Editing/SongSaver.cs:73 calls NotePerformanceRounding only on the way of a save, not in ToBytes. ToBytes is also called by src/GuitarProWizard.Core/Editing/EditorBackups.cs:100 (MakeCopy), which src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:96 (MakeBackup) runs on a pool thread through ReadWithoutHolding: src/GuitarProWizard.Core/Editing/SongReadGate.cs:7 says that edits go on meanwhile. src/GuitarProWizard.Core/Editing/EmptySpaceFile.cs:10 names the rule: 'only that flag changes, never a beat, because a backup is written on a pool thread while the musician may edit'. On another pool thread src/GuitarProWizard.Core/Editing/EditorPlayback.cs:183 (MakeFromScore) runs alphaTab's MIDI writer on the same song, and AlphaTab.Midi/MidiFileGenerator.cs:866-868 writes beat.Timer. The number goes into the file as plain text: AlphaTab.Exporter/GpifWriter.cs:618-620. R6-G05-003 (SS-QB6-C06-B01) already plans a step in ToBytes that works on the text of score.gpif, with the reason 'The song's own objects are then never touched, which matters because backups are written on another thread', and R12-N10-002 says 'ToBytes must only read'.",
+      "how_to_see": "Read the fix of R12-N05-001 beside the comment at src/GuitarProWizard.Core/Editing/EmptySpaceFile.cs:10.",
+      "root_cause": "The repair follows the example of the save, where the window waits, and not that of the backup, where it does not.",
+      "fix": "ADD TO SS-QB12-C01-C06 (R12-N05-001): 'This stands in place of the sentence that sets Timer in GuitarProWriter.ToBytes and puts the old value back. The writer never changes a beat, because backups are written on a pool thread while the song is open and Play writes the same numbers on another one. In the step of R6-G05-003 (SS-QB6-C06-B01), which works on the text of score.gpif between the export of alphaTab and the packing, divide the number in each Timer element of a Beat by 1,000 and round it to whole seconds. Build it after SS-QB6-C06-B01. The half for opening stays as planned. Test in addition: after ToBytes every beat of the open song still has the Timer value it had before.'",
+      "open_task": null
+    },
+    {
+      "id": "R13-P21-003",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair for special note heads in MusicXML songs forgets that Undo and every copy of a note lose the head altogether, and it covers only two of the places that change a length",
+      "problem": "R12-VN02-002 wants an x or a diamond to get the right shape after a new length, and the old shape back with Undo. But Undo puts back a copy of the notes, and the copies do not hold the special head at all, so after Undo a diamond is an ordinary round note. The same happens to the second half of a split note and to notes changed in the piano roll. The repair also names only two places that change a length, while splitting, joining, quantizing and several other tools set the length themselves.",
+      "proof": "src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:63-65 (Copy) and src/GuitarProWizard.Core/Editing/PianoRoll/NoteCopies.cs:17 (Clone) use alphaTab's own copy, AlphaTab.Generated.Model/NoteCloner.cs:9-49, which copies every value of a note except Style, and the head stands in Note.Style.NoteHead. BeatSnapshot.Restore puts such copies into the song at every Undo. A search for NoteHead in src finds only src/GuitarProWizard.Core/Editing/VoiceStyleKeeper.cs. The fix names 'the one place where the length commands end (Resize and VoiceFlow.Write)'. Lengths of beats with notes are also set at src/GuitarProWizard.Core/Editing/RhythmCommands.cs:300 (InsertCopy), :715 (split into two) and :805 (join), src/GuitarProWizard.Core/Editing/QuantizeCommand.cs:172, src/GuitarProWizard.Core/Editing/MapSubdivisionCommand.cs:85, src/GuitarProWizard.Core/Editing/BeatSplitting.cs:145, src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:410, src/GuitarProWizard.Core/Editing/Retrograde.cs:289 and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:226. The test 'with Undo the old one' of the plan would fail as written.",
+      "how_to_see": "Open a MusicXML song with diamond heads on a track without strings, change the length of one note and press Undo: the head is round.",
+      "root_cause": "The plan looks at the length only and not at how the Editor copies notes.",
+      "fix": "ADD TO SS-QB12-C05-C01 (R12-VN02-002): 'First let copies keep the head: BeatSnapshot.Copy and NoteCopies.Clone give each copied note a new NoteStyle with NoteHead and NoteHeadCenterOnStem of the original when it has a head, because the note copy of alphaTab leaves Style out; without this Undo, a split and the piano roll make every special head round. Then replace the words about Resize and VoiceFlow.Write: one small helper sets Duration and Dots of a beat and changes a head that stands in the table to the sign of the new length, and every place in Editing that gives a beat with notes a new length uses it: Resize, InsertCopy, the split into two and the join in RhythmCommands, VoiceFlow.Write, QuantizeCommand, MapSubdivisionCommand, BeatSplitting, DisplaceCommand, Retrograde and LayoutWriter (there after the notes are added). A beat whose length does not change keeps its heads as they are. Tests in addition: a diamond keeps its head after Undo of a pitch change, in both halves of a split, after a join, and after a move in the piano roll.'",
+      "open_task": null
+    },
+    {
+      "id": "R13-P21-004",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair for notes on a dead slap misses the tie and Merge voices into chords, which put notes on a slap in another way",
+      "problem": "R12-N09-005 plans to take the slap mark off in one method 'which every way to add a note in the score passes'. That is not so. Tie on a slapped beat and Merge voices into chords add their notes directly. After these two the notes stand on the page but the slap is heard and the notes are silent, as before the repair.",
+      "proof": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs:962 calls TieRestToBefore (:983) for every beat without notes; it sets IsEmpty to false at :985 and adds the tied notes at :988 with alphaTab's AddNote, not with NoteCommand.AddNote (src/GuitarProWizard.Core/Editing/NoteCommands.cs:103). src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:95 picks a beat of voice 1 with the same start and end; CanJoin (:117) does not ask for notes or for the slap, and :105 adds the notes with alphaTab's AddNote. A dead slap has no notes, so both take it. AlphaTab.Midi/MidiFileGenerator.cs:885 plays the slap in place of the notes when DeadSlapped is true. Of the other places that add notes directly, the ones for drums and for tracks without strings cannot meet a slap.",
+      "how_to_see": "In a song with a dead slap after a note, put the cursor on the slap and press Tie, then Play: the slap is heard and the note stops before it.",
+      "root_cause": "The plan takes one of several places that add notes for the only one.",
+      "fix": "ADD TO SS-QB12-C05-C02 (R12-N09-005): 'NoteCommand.AddNote is not the only way: clear DeadSlapped also in RhythmCommands.TieRestToBefore, which adds the tied notes itself. In MergeVoicesCommand.CanJoin a beat of voice 1 that is a dead slap is no partner, so the slap stays and the beat of the other voice is counted with those that were not joined. Tests in addition: Tie on a dead slap after a note gives one long note and no slap, and Undo brings the slap back; Merge voices into chords with a slap in voice 1 and a note at the same time in voice 2 leaves both as they are and names the bar.'",
+      "open_task": null
+    },
+    {
+      "id": "R13-P21-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned notice about the tuning line of a text tab also tells people to set a tuning that is already right",
+      "problem": "R12-N04-006 plans the notice 'The line ... was not used: set the tuning and the capo in the Track menu' for every line with the word tuning that does not hold the word standard. The most common line of this kind is 'Tuning: E A D G B E', which is the standard tuning, already in use. It also appears when the letters in front of the strings gave the right tuning, for example D A D G B e with 'Tuning: Drop D' above. The person is then sent to change something that is right.",
+      "proof": "The fix of R12-N04-006 leaves out only lines with 'standard', 'no capo' or 'capo: none', and its tests hold only 'Standard tuning'. src/GuitarProWizard.Core/Loading/TextTabReader.cs:390 (TuningOf) gives the standard tuning when a string has no letter, and otherwise moves each string to its letter, so a tab with the letters D A D G B e is in Drop D already.",
+      "how_to_see": "After the repair, open a text tab with 'Tuning: E A D G B E' at the top: the notice says that the line was not used and that the tuning has to be set.",
+      "root_cause": "The rule looks at one word in the line and not at the tuning that was used.",
+      "fix": "ADD TO SS-QB12-C01-C05 (R12-N04-006): 'Say nothing about a tuning line when the song has that tuning already: (a) when the note names in the line, read in either direction and without looking at octaves, are the strings of the first track, or (b) when the letters in front of the strings gave the first track a tuning other than the standard one. A line that also holds a capo other than none is still named. Tests in addition: Tuning: E A D G B E and Tuning: EADGBE above a tab with and without letters give no sentence; Tuning: Drop D above rows with the letters e B G D A D gives none; Tuning: Drop D above rows without letters gives the sentence; Tuning: E A D G B E, Capo 2 gives it.'",
+      "open_task": null
+    },
+    {
+      "id": "R13-P21-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair for the marks of a song's own recording forgets the preview of a tool window: after Cancel the marks of the second round stay away",
+      "problem": "R12-N10-002 plans to work out the marks that tie a song to its recording again after every change, undo and redo. A tool window shows its change in the song while it is open and takes it back on Cancel in a fourth way, which is neither undo nor redo. When the Jump window has shown the song without its Da Capo and is then cancelled, the marks of the second round stay left out. If the song is then saved as a copy without another change, they are missing in the file.",
+      "proof": "The fix says 'Call it on the window's thread after every do, undo and redo, after opening (ScoreReader.Import) and in NewPart'. src/GuitarProWizard.Core/Editing/EditHistory.cs:138-156 (Withdraw) is a method of its own beside Undo (:171) and Redo (:190): it calls command.Undo itself. It is used by src/GuitarProWizard.Core/Editing/ToolTrial.cs:92 (TakeBack, for Cancel and for each new setting) and src/GuitarProWizard.Core/Editing/KitMapWindowState.cs:206. The Jump window is shown that way: src/GuitarProWizard.Core/Editing/EditorTools.cs:1617-1625 registers it without NoTrial, and src/GuitarProWizard.Core/Editing/JumpTool.cs:119 offers None, which takes the jump away.",
+      "how_to_see": "After the repair: open a Guitar Pro 8 song with its own recording and a Da Capo, open Jump, choose None, press Cancel and save a copy: the marks of the second round are missing in the copy.",
+      "root_cause": "The plan names the three usual ways the song changes and not the one for previews.",
+      "fix": "ADD TO SS-QB12-C01-B10 (R12-N10-002): 'EditHistory has a fourth way to change the song: Withdraw, which takes back what a tool window has only shown (ToolTrial, KitMapWindowState). Call SyncPointRule.Apply there too, inside the same ReadGate.Edit as in do, undo and redo. The sentence about marks that were left out comes only with a save, never while a tool window shows its change. Test in addition: a Da Capo with marks for both rounds, taken off with ToolTrial.Try and then Cancel: all marks are there again and the saved bytes are the same as before.'",
+      "open_task": null
+    }
+  ]
+}

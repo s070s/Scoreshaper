@@ -1,0 +1,316 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C11-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.4983122679998,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C03-B14"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T15:09:05Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "191844f7",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:20Z",
+      "updated_at": "2026-12-26T15:20:36Z",
+      "completed_at": "2026-12-26T15:20:36Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "191844f7"
+  },
+  "task": {
+    "title": "Fix R11-M19-001: The Stamp's 'Guitar shape' is the same as 'Close': it does not write a guitar shape, and on low notes the chord jumps an octave up",
+    "objective": "R11-M19-001: In RollChordStamp keep GuitarShape in the spec when the staff has strings; the stand-in Close stays for staffs without strings. The wanted lowest note is the clicked root, or the tone of the inversion above it. Do not filter the list of ChordShapes.FindAll for it: after R9-U06-001 that list holds only the best 30 shapes. Give ChordShapes.Find (and the search behind it) an optional exact lowest pitch: only shapes whose lowest sounding note is exactly this pitch count, also on ukulele and banjo, whose strings do not rise in order. When there is no such shape, try Close and the other layouts in the clicked octave before any octave shift, then go on as today. With 'Chord with bass below' a shape counts only when the note an octave below its lowest note fits on a string the shape leaves free; when there is none, take the chord an octave higher, so that its bass below is the clicked note, as today. Keep the shapes found in a cache, because the outline asks at each mouse move. Keep the list of voicings as it is, because it is one fixed list and 'Guitar shape' is the saved default; say in the hover text that on tracks without strings it is the same as Close. Tests: C major on C3 is x32010 with Guitar shape and three notes with Close; E major on E2 is 022100; C7 on C3 has C3 as its lowest note; each inversion has its tone lowest; 'Stamp: build chord' on E2 keeps that note with its marks; E major on E2 with the bass below still writes a chord; a high root with no such shape (dominant 7 on 75 and 76) gives today's notes. Change the test that asks for three notes with GuitarShape (PianoRollScaleAndChordTests.cs:323) to Close.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-M19-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollChordStamp.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordPlacement.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PianoRollView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollScaleAndChordTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-M19-001 (medium, functional): In the piano roll the Stamp and 'Stamp: build chord' offer five voicings, and 'Guitar shape' is the one they start with. On a guitar track it gives the same notes as 'Close': three notes for C major, where the Chord builder with the same words writes the open C chord on five strings. On the low notes, where most guitar chords begin, the close notes often do not fit on the strings, and the whole chord is then written an octave higher. C7 on the low C becomes frets 10, 9, 8 and 6 high on the neck, although the open C7 has that very C. With 'Stamp: build chord' on a low E the E itself is gone afterwards, although the guide says the chord has that note as its root. Fix: In RollChordStamp keep GuitarShape in the spec when the staff has strings; the stand-in Close stays for staffs without strings. The wanted lowest note is the clicked root, or the tone of the inversion above it. Do not filter the list of ChordShapes.FindAll for it: after R9-U06-001 that list holds only the best 30 shapes. Give ChordShapes.Find (and the search behind it) an optional exact lowest pitch: only shapes whose lowest sounding note is exactly this pitch count, also on ukulele and banjo, whose strings do not rise in order. When there is no such shape, try Close and the other layouts in the clicked octave before any octave shift, then go on as today. With 'Chord with bass below' a shape counts only when the note an octave below its lowest note fits on a string the shape leaves free; when there is none, take the chord an octave higher, so that its bass below is the clicked note, as today. Keep the shapes found in a cache, because the outline asks at each mouse move. Keep the list of voicings as it is, because it is one fixed list and 'Guitar shape' is the saved default; say in the hover text that on tracks without strings it is the same as Close. Tests: C major on C3 is x32010 with Guitar shape and three notes with Close; E major on E2 is 022100; C7 on C3 has C3 as its lowest note; each inversion has its tone lowest; 'Stamp: build chord' on E2 keeps that note with its marks; E major on E2 with the bass below still writes a chord; a high root with no such shape (dominant 7 on 75 and 76) gives today's notes. Change the test that asks for three notes with GuitarShape (PianoRollScaleAndChordTests.cs:323) to Close."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-M19-001: In RollChordStamp keep GuitarShape in the spec when the staff has strings; the stand-in Close stays for staffs without strings. The wanted lowest note is the clicked root, or the tone of the inversion above it. Do not filter the list of ChordShapes.FindAll for it: after R9-U06-001 that list holds only the best 30 shapes. Give ChordShapes.Find (and the search behind it) an optional exact lowest pitch: only shapes whose lowest sounding note is exactly this pitch count, also on ukulele and banjo, whose strings do not rise in order. When there is no such shape, try Close and the other layouts in the clicked octave before any octave shift, then go on as today. With 'Chord with bass below' a shape counts only when the note an octave below its lowest note fits on a string the shape leaves free; when there is none, take the chord an octave higher, so that its bass below is the clicked note, as today. Keep the shapes found in a cache, because the outline asks at each mouse move. Keep the list of voicings as it is, because it is one fixed list and 'Guitar shape' is the saved default; say in the hover text that on tracks without strings it is the same as Close. Tests: C major on C3 is x32010 with Guitar shape and three notes with Close; E major on E2 is 022100; C7 on C3 has C3 as its lowest note; each inversion has its tone lowest; 'Stamp: build chord' on E2 keeps that note with its marks; E major on E2 with the bass below still writes a chord; a high root with no such shape (dominant 7 on 75 and 76) gives today's notes. Change the test that asks for three notes with GuitarShape (PianoRollScaleAndChordTests.cs:323) to Close."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C03-B14: this fix stands on it.",
+      "Root cause R11-M19-001: The Stamp began as a layout of pitches without strings, where a guitar shape does not exist and Close stands in for it. The stand-in was kept for tracks with strings.",
+      "Proof R11-M19-001: src/GuitarProWizard.Core/Editing/PianoRoll/RollChordStamp.cs:270 (SpecOn): turns GuitarShape into Close before the chord is placed; the outline, the click and BuildChordOn all come through it (Notes, RollChordStamp.cs:73). src/GuitarProWizard.Core/Editing/ChordPlacement.cs:34-43 (Place) then tries Close first, and ChordPlacement.cs:53-77 (PlaceVoiced) tries the octave shifts 0, 1 and -1 before any other voicing, so a guitar shape is reached only when Close fails in three octaves. Worked out for standard tuning with the shared chord rules: C major on C3 gives A string 3, D string 2, G string 0 for both words, while ChordShapes.Find gives x32010. E major on E2: E2 and G#2 both lie only on the lowest string, so the chord goes to E3 (D string 2, G string 1, B string 0) and E2 is missing; the shape 022100 has it. C7 on C3 (48) gives 60, 64, 67, 70 on frets 10, 9, 8, 6; x32310 has C3. Of the 37 roots from E2 to E5 the root itself is missing for 3 in major and minor and for 10 in dominant 7 and minor 7. RollChordStamp.cs:173 (BuildChordOn) keeps the selected note only when its pitch is in the chord. Promised in docs/manual/guide.md:1757 (the shape on a guitar track) and docs/manual/guide.md:1765 (that note as its root), in the hover text src/GuitarProWizard.App/PianoRollView.xaml:152, and in the requirement FR-I16 ('Stamped chords on guitar tracks use playable guitar shapes'). tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollScaleAndChordTests.cs:323 asks for three notes with GuitarShape and so holds the wrong result fast.",
+      "Other findings named here: R9-U06-001 = task SS-QB9-C14-C08 (Chord library makes the window stand still for a moment at each choice on tracks with 9 or 10 strings, most with big chords).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-M19-001 no longer happens. How to see it: Open a guitar song in standard tuning, piano roll, Stamp, Major, Guitar shape, and click on C3: three notes. Undo, choose Close and click again: the same three. Then Dominant 7 on C3: the chord stands an octave above the mouse. In the score, Chord builder with C, Major, Guitar shape writes 0-1-0-2-3 from the highest string down. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollScaleAndChordTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

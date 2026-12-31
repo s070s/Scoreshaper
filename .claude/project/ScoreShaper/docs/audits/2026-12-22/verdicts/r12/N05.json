@@ -1,0 +1,33 @@
+{
+  "id": "N05",
+  "round": "r12",
+  "verdicts": {
+    "R12-N05-001": {
+      "verdict": "changed",
+      "severity": "low",
+      "how_to_see": "Open 'Annihilator - Second To None.gpx', second track, bar 23: the box says 0:00 instead of 0:49; a PDF sheet of the track says the same. Wait until the sound is prepared (no Play is needed), save as .gp and look at Timer in Content/score.gpif: a number near 49,000. A run that writes only Guitar Pro files keeps 49.",
+      "why": "Counted again with a script of its own over the score.gpif of all 283 newer songs: 11 marks in 3 songs, all .gpx (49, 159, 203, 313; 347; 41, 60, 70, 102, 112, 251 seconds), none in a .gp file. GpifParser (:2035-2041) keeps the whole seconds, BeatTimerGlyph draws thousandths, so the page and every sheet show 0:00. Does a run write them wrong? No: src/GuitarProWizard.Core/Export/PartWriter.cs:183 makes the Guitar Pro bytes before the MIDI, so the .gp of a run holds 49, right; only its sheet is wrong. The Editor does: it prepares the sound by itself after opening and after each change (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:140-215), the generator puts the real time in thousandths into the song (MidiFileGenerator.cs:866-868), and GpifWriter (:618-620) writes it as it is, with a fraction, for example 48931.03. So nearly every save in the Editor is wrong, not only one after Play; a program that wants whole seconds shows a time more than 13 hours long. Low stays: a rare label, no note, no sound. The fix is right, both halves in one task; the reading half stands in block C and takes the text from ScoreText.Of of SS-QB7-C16-B01 (R7-H13-001). In the test compare whole numbers, and write no fraction."
+    },
+    "R12-N05-002": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "why": "Counted again from the raw text: 1,000 whammy moves in 283 songs, 24 of them in 7 songs are a move of one quarter tone whose middle height is cut to a whole step that equals the start or the end; none of these has a real corner in the file. All other heights from -24 to 24 quarter tones keep a middle of their own and are reduced to two points, so only this one step is hit. Bends of a quarter tone do not have the fault: Note.Finish takes the middle out also when it equals an end, Beat.Finish (AlphaTab.Model/Beat.cs:900 on) does not. Songs made here have it too, because GpifWriter (:855-880) writes the middle at half height. Low: a quarter tone late by half a note. Not covered: R11-M16-002 is about the points of old files, R8-VU04-001 about the window, R7-H14-003 about the depth in .gp3, R7-H03-003 about real corners that get lost, the opposite case, so the test with 0, -25 at 25 %, -25 matters. Block H, before BendSimplifier, with the text from ScoreText.Of (SS-QB7-C16-B01) and through the one reduction of points of R11-M16-001. A task of its own."
+    }
+  },
+  "extra": [
+    {
+      "id": "R12-VN05-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A chord box with two barres loses the second one when you press OK in the Chord box window, even if you only change the name",
+      "problem": "Some chords are held with two barres, for example the first finger on fret 5 and the ring finger on fret 7. Guitar Pro draws both, and so does the printed sheet (on the page of the Editor no box is drawn at all, R1-U03-003). The Chord box window knows one barre only: it shows the first, and OK writes the box back without the other. Nothing says so. In the real songs 47 of 2,368 chord boxes in 5 songs have two barres; 7 of them are read with both today, the other 40 follow when the planned repair of the ring finger is built.",
+      "proof": "src/GuitarProWizard.Core/Editing/ChordCommands.cs:257 (ChordBox.Of) takes the first entry of BarreFrets, src/GuitarProWizard.Core/Editing/ChordCommands.cs:239 has room for one, and src/GuitarProWizard.Core/Editing/ChordCommands.cs:330 (ToChord) writes one back; src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:88 (Show) and the list in src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:68 have one too. alphaTab keeps a list: GpifParser.cs:1147 adds each barre, ChordDiagramGlyph.cs:144 draws each, GpifWriter.cs:1280-1315 writes each. Counted in the Fingering positions of all diagrams of the 283 newer songs: two different frets with one finger on two or more strings, 47 boxes in 5 songs, 7 in 2 songs without the ring finger that R7-H13-006 repairs. R4-E11-009, R1-C07-004 and R7-H13-006 are other faults of the barre.",
+      "how_to_see": "Open 'Dream Theater - Hells Kitchen (ver 6 by Khashoggi).gp', open Chord box on a chord with two barres, press OK: one barre is left on the printed sheet and in the saved file.",
+      "root_cause": "The window's model was made for the one barre the window can set, and it throws away what it cannot show.",
+      "fix": "Let ChordBox keep the other barres of the box it was made from in a list of its own, draw them in the grid, and write them back in ToChord when their fret still has at least two dots. The drop-down goes on setting one barre (the first). 'From notes' and 'From name' empty the list. Build it after R7-H13-006 and R1-C07-004. Tests: a box with barres on frets 5 and 7 keeps both after a change of the name and after a save and reopen; taking the dots off fret 7 takes that barre away; choosing No barre takes both away; Undo gives both back.",
+      "open_task": null
+    }
+  ]
+}

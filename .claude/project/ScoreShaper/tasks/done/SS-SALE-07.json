@@ -1,0 +1,349 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-SALE-07",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1162,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-AUD-REL"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": "5 how-to videos 16:9+9:16, thumbnails, .srt in release/video (not in git); 9c texts; site/media videos"
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "3b0dd3e",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-11-16T09:13:23Z",
+      "updated_at": "2026-11-20T17:01:08Z",
+      "completed_at": "2026-11-20T17:01:08Z"
+    },
+    "done_date": "2026-11-20",
+    "done_commit": "3b0dd3e"
+  },
+  "task": {
+    "title": "Five how-to videos named after what guitarists search for",
+    "objective": "Make five short how-to videos from version 1.2.2, each answering one search phrase, in 16:9 and 9:16 in release/video, with title, description and tags in release/STORE-LISTING.md section 9c.",
+    "source": {
+      "type": "user_request",
+      "reference": "Owner request 2026-11-16 (itch.io analytics: 13 views since 2026-10-01, 0 payments); C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md section 0"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 1.2.1 is live on Gumroad (s070s.gumroad.com/l/scoreshaper) and itch.io (s070s.itch.io/scoreshaper) at USD 17, with a free Demo edition (Process saves 10 songs per run). On 2026-11-16 itch.io showed 13 views since 2026-10-01, 0 payments and not one visit from outside itch.io. The owner asked that day for a consumer-side audit of the whole app first and then sales work; community posts, the launch discount and the directory listings wait until every audit finding is fixed and version 1.2.2 is on the stores. The owner does every store step himself. Tasks, specification and the sales plan are in C:/Users/GS/Desktop/handoffs/ScoreShaper.",
+    "relevant_files": [
+      {
+        "path": "release/STORE-LISTING.md",
+        "purpose": "Section 6b (how the videos are made) and 9c (YouTube texts, to be extended)"
+      },
+      {
+        "path": "release/video",
+        "purpose": "Existing videos; the five new ones are created here (not in Git)"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "Five videos of 30 to 60 seconds: 'How to transpose a Guitar Pro file (or a whole folder)', 'Convert MIDI to guitar tab', 'Change the tuning of a Guitar Pro tab without changing the notes', 'Slow down a Guitar Pro tab for practice', 'Print a Guitar Pro tab as a PDF sheet'."
+      },
+      {
+        "id": "FR-002",
+        "description": "Each video shows the result within the first 5 seconds, then the three clicks, with large captions readable on a phone, in 16:9 and 9:16."
+      },
+      {
+        "id": "FR-003",
+        "description": "Each has a title that starts with the search phrase, a 3-line description, tags and the description footer of section 9c, written into release/STORE-LISTING.md."
+      },
+      {
+        "id": "FR-004",
+        "description": "Only generated demo songs are shown; the app shown is 1.2.2."
+      },
+      {
+        "id": "FR-005",
+        "description": "Sound: each video carries the sound of what it shows, rendered from the generated demo songs (the riff, then the same riff slowed down, retuned or transposed), so the viewer hears the feature. All videos have one loudness (about -14 LUFS) and no third-party music; every video still makes sense with the sound off."
+      },
+      {
+        "id": "FR-006",
+        "description": "Each 16:9 video comes with a thumbnail picture (the result plus three or four words), a subtitle file (.srt), visibly highlighted clicks and a two-second end card 'Free demo, link in description'; each also has a two-sentence voice-over text the owner may record, and works without it."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Make five short how-to videos from version 1.2.2, each answering one search phrase, in 16:9 and 9:16 in release/video, with title, description and tags in release/STORE-LISTING.md section 9c."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 19, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Pipeline: release/STORE-LISTING.md section 6b (alphaTex demo songs, subst drive, UI Automation, PrintWindow frames, FFmpeg from C:/Program Files/FileOptimizer/Plugins64/ffmpeg.exe).",
+      "Check each video frame by frame for a convincing result (the owner once caught a demo where every song gave one part only).",
+      "Remove the subst drive and restore the app settings at the end.",
+      "Rendering the demo songs to audio needs a synthesizer and a sound bank whose license allows commercial use: ask the owner once (name, source, size, license) before downloading or installing anything. If none is approved, deliver the videos silent with captions and say so in the report.",
+      "No commercial or trending songs: business posts on TikTok and Instagram may only use those apps' commercial music libraries, and YouTube puts claims on copyrighted tracks.",
+      "A desktop window is tiny on a phone: highlight or slightly zoom every click."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-004"
+      ],
+      "description": "release/video holds 10 new MP4 files (5 videos in 2 formats) that play and match their titles",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-003"
+      ],
+      "description": "release/STORE-LISTING.md section 9c has a row per new video",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-005"
+      ],
+      "description": "Each of the five videos plays the demo song audio that matches its picture at the same loudness, or the report states that they are silent because no sound tool was approved",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-006"
+      ],
+      "description": "release/video holds a thumbnail and an .srt file per how-to video, the end card is in each video, and the voice-over texts are in release/STORE-LISTING.md section 9c",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

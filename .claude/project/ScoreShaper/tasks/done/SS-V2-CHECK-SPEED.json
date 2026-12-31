@@ -1,0 +1,330 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-V2-CHECK-SPEED",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.73,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-V2-CHECK-ACCESS"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": "Done 2026-12-07, all targets met (Release, affinity 0xF, PC shared, heavy.mjs-queued, runs repeated). Editor 6 tracks x 300 bars all shown: 20 typed edits median 15-18 ms, worst 37-44 ms; 20 toolbar clicks median 11 ms, worst 13 ms (one 45 ms outlier); clicks via UIA (posted mouse messages do not reach WPF buttons on the hidden desktop), so click timing starts at the editor. Audio 41 s takes, 4 cores: 3.0-5.5 s, peak 95-140 MB; add-on zip 470,800 B. TimeEstimator default 120,000 B/s (8a0d0ec, measured 118-123k on 12 first-use songs; mixed library ~205k). Expected-time line stays one line at 1099/1000/900 px. Opt-in edit timer c41234d (SCORESHAPER_EDIT_TIMING). Not verified: real mouse clicks, screen composition (~17 ms vsync)."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "8a0d0ec",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-06T18:57:11Z",
+      "updated_at": "2026-12-07T16:14:10Z",
+      "completed_at": "2026-12-07T16:14:10Z"
+    },
+    "done_date": "2026-12-07",
+    "done_commit": "8a0d0ec"
+  },
+  "task": {
+    "title": "Check pass 3: editor speed on 4 cores and audio time and memory",
+    "objective": "Measure the editor's speed target with the app limited to 4 cores on a 6-track 300-bar song, and the add-on's time and memory, on the release candidate; fix what misses.",
+    "source": {
+      "type": "specification",
+      "reference": "docs/research/V2-PLAN.md (SS-V2-PLAN 2026-12-06); UX-PROPOSAL 7: UX-7.6; EDITOR-PROPOSAL 4: EP-4; EDITOR-PROPOSAL 8 answer 2: EP-OA2; AUDIO-RESEARCH 2: AR-2a"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 1.2.4 is live on itch.io only (USD 17, uploads with butler), with a free Demo edition (10 saved songs per run). The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/research/EDITOR-PROPOSAL.md",
+        "purpose": "section 4"
+      },
+      {
+        "path": "C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/research/AUDIO-RESEARCH.md",
+        "purpose": "sections 2 and 7"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPage.cs",
+        "purpose": "fallbacks if missed"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "Editor: Release build, app process limited to 4 cores (affinity 0xF), generated 6-track 300-bar song with all tracks shown: 20 typed and 20 clicked edits; from input to pixels median at most 100 ms and worst at most 150 ms. If missed: fewer bars per step, changed line first, keep unchanged lines (EDITOR-PROPOSAL 4), then measure again."
+      },
+      {
+        "id": "FR-002",
+        "description": "Audio: a 38-second generated take in at most 31 s and at most 0.4 GB peak memory with 4 threads; add-on zip under 10 MB."
+      }
+    ],
+    "non_functional": [
+      {
+        "id": "NFR-001",
+        "category": "performance",
+        "description": "Editor edit to pixels on 4 cores",
+        "target": "median at most 100 ms, worst at most 150 ms",
+        "verification_method": "measurement"
+      },
+      {
+        "id": "NFR-002",
+        "category": "performance",
+        "description": "Audio 38-second take",
+        "target": "at most 31 s, at most 0.4 GB",
+        "verification_method": "measurement"
+      }
+    ],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Editor speed target: a typed or clicked change shows within 100 ms median and 150 ms worst with all tracks shown, on an office laptop (4 cores, 8 GB, built-in graphics), checked with the app limited to 4 cores of this PC on a generated 6-track, 300-bar song (SS-EDITOR-OK 2; EDITOR-PROPOSAL 4)."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Measure the editor's speed target with the app limited to 4 cores on a 6-track 300-bar song, and the add-on's time and memory, on the release candidate; fix what misses."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 17, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point).",
+      "No new package in this task; adding any package is an ask-first item (packages are locked)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Size: about 120 changed lines with tests (limit about 300); bigger in practice: split it with tasks.mjs split before going on.",
+      "Run on an idle PC through heavy.mjs; the PC is shared, so repeat once when another heavy job ran at the same time.",
+      "Ships with the V2 release (SS-V2-REL); commit to main in the repo's style when done, no push."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "NFR-001",
+        "NFR-002"
+      ],
+      "description": "Numbers (median, worst, memory) in the report with the commands used; every target met.",
+      "verification_method": "measurement"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

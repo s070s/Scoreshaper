@@ -1,0 +1,70 @@
+{
+  "id": "S17",
+  "round": "r15",
+  "checked": [
+    "Every place where the Demo differs in the code (IsDemo, DEMO, SongsPerRunLimit, the Demo sentences), in the release script and in the project file, against what the shop page, STORE-LISTING, both quick starts, the guide (Demo and Full, backups, New part, exports), About, Support and the notices promise",
+    "Which songs the Demo takes: the first ten by name order, the same each time, also with 5, 10, 11 and 300 songs, in a second run, after finished songs were moved out, and with damaged, filtered, already saved, exact copy and key-unclear songs",
+    "The limit in Preview, Process, watch folder, Move chosen songs, Run again and replace, catalogue only, riff library, command line (not shipped), drag and copy as MIDI",
+    "The Demo Editor: Save, Save as, Rename, Delete, Export, text tab, MusicXML, audio, Print, templates, selection as MIDI, New part, Audio result, leaving a changed song, backup copies",
+    "Full version put beside or over the Demo and the Demo started after it: settings, presets, results, part register, riff library, templates, backup copies, open songs",
+    "Every sentence that names the purchase: the notice with Buy, the Editor's line, About, the quick start; all lead to the same itch.io page",
+    "The Demo's quick start as the Help window builds it (headings, table, link)",
+    "Compared with titles.tsv (rounds 1 to 14) and the files S01 to S14 and S16 of round 15"
+  ],
+  "already_known": [
+    "R1-C02-016",
+    "R1-C09-010",
+    "R1-C16-003",
+    "R1-C16-012",
+    "R1-C17-015",
+    "R1-U01-007",
+    "R1-VC13-001",
+    "R2-B16-004",
+    "R2-B18-005",
+    "R2-U10-002",
+    "R3-D10-004",
+    "R4-E03-003",
+    "R5-U08-003",
+    "R10-VU01-001",
+    "R13-U01-001",
+    "R13-U01-002",
+    "R13-VU01-001",
+    "R14-Q06-003"
+  ],
+  "not_checked": [
+    "The running Demo: how the notices, the Buy button and the greyed lines look (no app start allowed)",
+    "The live itch.io page and which files are uploaded there (no web)",
+    "The packed Demo zip itself, only the script that makes it",
+    "What the itch.io app does when a buyer changes from the Demo to the full version"
+  ],
+  "findings": [
+    {
+      "id": "R15-S17-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Demo: New part first asks for a songs folder or another selection, and only when that is done says that the Demo does not save",
+      "problem": "In the Demo's Editor 'New part' can be chosen like every other tool. Somebody who opened a single song and has not chosen a songs folder yet reads 'Choose a songs folder in the settings first: the new song is saved there.' They leave the Editor, choose a folder, come back, select the music again and press New part again. Now it says 'The Demo does not save songs.' The same happens when the selection has something New part refuses: the person changes the selection and is then refused anyway. The guide says that New part is refused in the Demo, but the first answer promises that it will work.",
+      "proof": "src/GuitarProWizard.Core/Editing/TrackTools.cs:19-30 (RunNewPart) never asks whether this is the Demo. src/GuitarProWizard.Core/Editing/NewPart.cs:25-28 returns the sentence about the songs folder first, :30-34 builds the part and returns its refusals second, and only :37 calls the saver, which refuses in the Demo (src/GuitarProWizard.Core/Editing/SongSaver.cs:56). The songs folder is empty until one is chosen (src/GuitarProWizard.Core/Settings/WizardSettings.cs:125) and a song can be opened without one (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1142); the window hands the empty folder on (:1416). The rule for this case is written down and kept by the sister tool: 'a tool that would save asks this first' (src/GuitarProWizard.Core/Editing/SongSaver.cs:42), src/GuitarProWizard.Core/Editing/RollMidiExportTool.cs:55-58. The guide: docs/manual/guide.md:1102. The tests try the Demo only with a folder and a good selection (tests/GuitarProWizard.Tests/Editing/NewPartTests.cs:80, tests/GuitarProWizard.Tests/Editing/TrackToolsTests.cs:195). R1-C16-003 is about the lists of Demo limits and the reason of the greyed lines, and does not change this order.",
+      "how_to_see": "Start the Demo with no songs folder chosen, open one song with Open, select a few notes, press Ctrl+Shift+3: it asks for a songs folder. Choose one, select the notes again, press Ctrl+Shift+3: 'The Demo does not save songs.'",
+      "root_cause": "New part finds out only at the very end, from the saver, that it runs in the Demo.",
+      "fix": "In TrackTools.RunNewPart, right after the check of PartTarget, return EditResult.Refused(SongSaver.DemoMessage) when target.Saver.IsDemo, as RollMidiExportTool.Run does. Test in TrackToolsTests: with SongSaver(isDemo: true) the answer is SongSaver.DemoMessage with an empty songs folder and also with a selection that New part refuses; with isDemo: false the sentence about the songs folder stays.",
+      "open_task": null
+    },
+    {
+      "id": "R15-S17-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Demo: when keys were picked for more than ten songs, Move chosen songs takes the songs after the tenth out of 'Choose keys' although they were not moved",
+      "problem": "In the Demo somebody uses 'Move to key', picks a key for 15 songs in 'Choose keys' and presses Move chosen songs. Ten songs are moved, which is the limit. The other five are gone from the list too, although nothing was made for them. So the button cannot be pressed again for them, and a wrongly picked key can no longer be changed there. The only way left is the one in the notice: move the finished songs out of the folder and run the whole folder again.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:612-621 runs only the picked songs, and the limit counts for that run too (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:112-114 and 172-204). The songs after the tenth get only the status Skipped and the reason of the limit (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:215-222); the mark that a key is needed is set only when a song is worked on (src/GuitarProWizard.Core/Batch/SongProcessor.cs:358-361). src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:784 empties the key list, :1046 adds only songs with that mark, :1052 leaves out the kept rows of all songs that are in the result, and :1062 shows only successful songs as moved. So a song past the limit is in none of the three groups. R1-C17-015 describes the same loss for Stop run and for an error; its repair puts back a kept row 'when its song was stopped or failed', and a song past the limit is neither, it is Skipped.",
+      "how_to_see": "In the Demo choose a folder with more than ten songs whose key is unclear, turn on 'Move to key', press Process, open 'Choose keys', pick a key for each of them and press Move chosen songs. Ten rows say 'Moved', the others are missing.",
+      "root_cause": "The key list is built again from the songs that were moved or looked at in this pass; a song that the Demo limit left out is not thought of.",
+      "fix": "Build it together with R1-C17-015: in ShowKeyChoices also put a kept row back, with its picked key, when its song was left out by the Demo limit in this pass. Let the report carry this as a mark (for example FileReport.LeftOutByLimit, set in BatchProcessor.LeaveOutSongs) and do not compare the text of the reason. Move chosen songs then takes the next ten at the next press, because moved rows are not picked again. Test in the Core class of R1-C17-002: twelve picked songs and a limit of ten give ten moved rows and two waiting rows with their keys.",
+      "open_task": null
+    }
+  ]
+}

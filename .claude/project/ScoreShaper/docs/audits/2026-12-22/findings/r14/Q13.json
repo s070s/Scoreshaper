@@ -1,0 +1,88 @@
+{
+  "id": "Q13",
+  "round": "r14",
+  "checked": [
+    "One small machine of everything that sounds, written from the C# into rules10/q13-play-engine.mjs: the playback engine (clock, lead, lateness, loop, range, count-in, speed, speed trainer, silent tracks, change of the metronome, end and tail), SongPlayer, SoundDevice and the loading of the sound bank, EditorTransport with its map of times, the Editor's Play, Pause, Stop, restart and edit rules, recording (session, recorder, play order) and keys held on a MIDI keyboard",
+    "Six worked cases counted by hand from the C# (rules10/check-q13.mjs), all right, then 60,000 rows of ten actions by chance (play, pause, stop, next bar, click, select, play selection, loop, metronome, count-in, speed, trainer, mute, volume, edit in the roll, edit in the score, Play repeats, record, play a key, minimise, other page, speakers unplugged, a Hear button in a window, a held key and pedal), with and without the bank loaded at the start",
+    "Laws held against each row: the button shows what is true, the line stands where the sound is, no note hangs, mute, speed and metronome heard are the ones shown, the same kind of play goes on, a take is written where it was heard. Every kind of broken row was shortened and followed through the C#; all but three are known, are what the guide says, or cannot be heard (next line)",
+    "No finding, but useful for whoever builds R1-C12-015: in 16 of the 60,000 rows a note stays counted as sounding after the metronome is switched off while a click sounds (60 ms). PlaybackEngine.ChangeTimeline takes the new song, which has no clicks, so the end of that click is never sent; the cure of R1-C12-015 (first send what is due) does not cover it. It is not heard, because the clicks are wood blocks and claves (keys 75 to 77), which die away by themselves, and the next Play or Stop clears the count. No other row left a note hanging",
+    "Read by hand, not in the machine: the results player (practice file, loop, count-in jump, line timer, switching rows), the added audio file (reading, change of rate, start, loop, volume, stop), Stop all sound, typed notes, the Hear buttons of the Tuning, Chord box, Add track, Chord library, Tuner and Fretboard windows, keyboard piano, step entry from a MIDI keyboard while playing, change of page, opening a song",
+    "The guide's chapters Play, MIDI keyboard in the score, The play line, Hear notes, Play notes with the computer keyboard, Record while playing held against the code"
+  ],
+  "already_known": [
+    "R1-C10-018",
+    "R1-C12-002",
+    "R1-C12-003",
+    "R1-C12-010",
+    "R1-C12-015",
+    "R1-C12-017",
+    "R1-C15-007",
+    "R2-B08-002",
+    "R2-B08-003",
+    "R2-B08-004",
+    "R2-B10-002",
+    "R2-B10-007",
+    "R2-B10-009",
+    "R2-B10-010",
+    "R2-B17-001",
+    "R3-D08-001",
+    "R3-D08-002",
+    "R4-E22-002",
+    "R5-F11-001",
+    "R5-F12-002",
+    "R6-G04-004",
+    "R12-U10-001"
+  ],
+  "not_checked": [
+    "Nothing was played: no real speakers, no pulled plug, no MIDI keyboard, no sleep. The findings are proved from the code only",
+    "A take that is ended by an edit, by Undo or by Play repeats is lost whole today, for the reason given in R2-B10-002 (the map of times is thrown away before the take is closed). The cure there (a fixed copy of the map in the take) covers it, so it is no finding of its own; the tests named there move only a volume slider",
+    "The results player and the added audio file were read and thought through, but are not part of the random rows",
+    "Export of sound while the song plays, and closing the app while something sounds, were not worked through with values",
+    "Songs with repeats and jumps in the random rows: the song of the machine is played straight through",
+    "How WASAPI and Windows' own synth behave between two messages (thread timing below 2 ms)"
+  ],
+  "findings": [
+    {
+      "id": "R14-Q13-001",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Playing along on a MIDI keyboard: the chord you hold is cut when the song ends or stops, and a held pedal is lifted each time the whole song loops",
+      "problem": "You play along with the song on a MIDI keyboard (or with the keyboard piano) and hold the last chord. One and a half seconds after the song's last message your chord is cut off, although the keys are still down. The same happens when you press Pause or Stop, when a click on another bar starts the sound again there, and when a short preview, such as a note you just drew, has run out. With Loop on, the sustain pedal is let go each time the whole song goes round, or a loop with a bend or a sound change in it, although your foot is still down; it works again only after you press it anew. The guide says that each note rings as long as its key is held, also while the song plays.",
+      "proof": "The keys of a MIDI keyboard and of the keyboard piano go to the same output and the same MIDI channel as the active track: src/GuitarProWizard.Core/Playback/LiveKeyPlayer.cs:16 (Play), src/GuitarProWizard.Core/Playback/MidiLiveSound.cs:102 (NoteOn) and :75 (PedalDown). End of the song: src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:383 (PumpDue) ends the play 1500 ms after the last message; src/GuitarProWizard.App/Sound/SongPlayer.cs:247 (OnEngineFinished) tells the Editor; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2507 (OnSoundFinished) stops the player; src/GuitarProWizard.App/Sound/SongPlayer.cs:205 (Stop) and src/GuitarProWizard.App/Sound/SoundDevice.cs:110 (Release) call src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:240 (Stop). There line 250 sends 'all notes off' (123) and line 252 'reset all controllers' (121) to all 16 channels (:611-622, SendToEveryChannel), without asking whether a key is held there. src/GuitarProWizard.App/Sound/SampledSynth.cs:90 (Send) ends every note of the channel on 123, and MeltySynth's Channel.ResetAllControllers sets holdPedal to false on 121. Worked through with a last message at 31970 ms and a key pressed at 31900 ms: the key is cut at 33480 ms. A restart by a click goes the same way through src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2418 (Play), and the end of a preview through :113. Loop: at the end of each round src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:366 (PumpDue) calls StartAt, and :494 resets all channels when the loop holds any message that is not a note (:460, LoopHasSettings). A loop over the whole song always does, because the instruments and volumes of the tracks stand at its start; a loop over some bars does when they hold a bend or a sound change. Nothing sends the pedal again: MidiLiveSound still counts it as down. Against this stands docs/manual/guide.md:1802 ('each note rings as long as its key is held').",
+      "how_to_see": "Needs a MIDI keyboard, or the keyboard piano of the piano roll (Computer keyboard, Keyboard piano), and a track with an organ sound. Play the last bars of a song, press a chord on the last beat and keep it down: it stops about one and a half seconds after the song's last note.",
+      "root_cause": "The engine cleans whole channels to end notes it might not know of, but the channels are shared with keys that a person is holding, and it does not ask about them.",
+      "fix": "Let MidiLiveSound tell which channels have a held key or a pedal down (it keeps both already), and give PlaybackEngine a function 'isPlayedLive(channel)' that says false when none is given. In SilenceAll and ResetControllers leave out 'all notes off' and 'reset all controllers' for such a channel. The engine's own notes are ended one by one anyway (SilenceNotes). In place of the reset send only what the song may have left there: pitch bend to the middle, modulation 0 and expression 127, and the pedal as the person's foot has it. Stop all sound and the release after an unplugged keyboard stay as they are. Tests in PlaybackEngineTests with a list as output: Stop, the end of the song and the jump of a loop with a bend send no 123 and no 121 to a channel with a held key, but still end the engine's own notes and set the bend back; with no key held everything is sent as today (the test Stop_WithAnOpenOutput_StillEndsEveryNoteAndResetsEveryChannel stays).",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q13-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Another speed or another bar during a recording stops the music, although the line says 'Playing started again'",
+      "problem": "While you record from a MIDI keyboard you choose a slower speed, press Next bar, click another bar or switch Loop on. The recording ends there, and what you played is kept, as planned. The music should go on, and the status line says so: 'Playing started again, so recording stopped. Recorded 5 notes.' But the music has stopped: it sounds for a moment at the new speed or place and then breaks off, and the button shows Play again. If you had not played a note yet, the music does go on. So the same step has two results, and the sentence is wrong in the more common one.",
+      "proof": "Speed: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2239-2243 (PlaySpeedPercent) ends the take with the sentence 'Playing started again, so recording stopped.' and sets the new speed on the running song. Another bar, a click or Loop: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2458 (RestartIfPlaying) calls Play, which ends the take in the same way (:2412-2416) and then starts the sound at the new place (:2433). In both cases the take is written a moment later: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:150 (FinishRecording) for the piano roll, src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:231 (FinishScoreTake) for the score. By then the song plays again. The write is an ordinary edit: src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:181 (ApplyRollTake) calls screen.Apply; src/GuitarProWizard.Core/Editing/EditorTransport.cs:552-555 (OnSongChanged) pauses and raises SongChanged, because only volume and pan changes keep the song playing; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1424 has StopSound on that event. ApplyRollTake ends without PlayAgainIfWasPlaying, which the other edits of the roll in the same file call (:170, :215, :233). The line is then made of the sentence and the number of notes (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:185-186, src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:279-280). With no note played there is no command, nothing is written and the song goes on (src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordingSession.cs:117-120). Shortest row: record, play one key, Next bar.",
+      "how_to_see": "Record with a MIDI keyboard, play a few notes, then press Next bar or choose 70% in the speed list without pressing Stop. The music breaks off after a moment, and the line says 'Playing started again, so recording stopped. Recorded 3 notes.'",
+      "root_cause": "The take is written after the song has started again, and writing it is an edit that stops the song; the method that writes it was made for a song that has already stopped.",
+      "fix": "In EditorViewModel.ApplyRollTake note before screen.Apply whether the song plays, and after Finished(result) call PlayAgainIfWasPlaying with it, as ApplyRollEdit does. A take that ended by Stop, by the end of the song, by an edit or by a lost keyboard is written while nothing plays, so nothing starts there. The callers show their line after that, so it is not wiped by Play. Build it after R4-E22-002 and R6-G04-004, which make that restart keep the stretch that plays and the starting place. Look once in the running app, in the score and in the piano roll: Next bar and another speed during a take go on playing and the notes are written; Stop during a take stays stopped.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q13-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Hear in the Tuning and Chord box windows, and a click on a sound in Add track, end the song that plays and send the cursor back to where Play began",
+      "problem": "While the song plays you open Tuning, Chord box, Add track or the Sound window of a track and listen to a string, a chord or an instrument. The song stops for good, without a word, and the cursor and the music jump back to the place where you pressed Play, perhaps 40 bars earlier. A recording that is running ends too. The other Hear buttons of the Editor (Fretboard pane, Chord library, Tuner) leave the song alone and say 'Stop playing to hear it.' So the same button does two different things.",
+      "proof": "src/GuitarProWizard.App/TuningWindow.xaml.cs:183 (Hear), src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:134 (OnHearClick) and src/GuitarProWizard.App/AddTrackWindow.xaml.cs:102 (OnLineClick; also the Sound window, src/GuitarProWizard.App/Dialogs.cs:198) play with a SongPlayer of their own and do not ask whether the song plays. The windows open with ShowDialog (src/GuitarProWizard.App/Dialogs.cs:192, :199, :270, :277), which lets the song go on. Order of events: src/GuitarProWizard.App/Sound/SongPlayer.cs:127 (StartSound) claims the sound; src/GuitarProWizard.App/Sound/SoundDevice.cs:59 (Claim) tells the Editor's player; src/GuitarProWizard.App/Sound/SongPlayer.cs:238 (OnTakenAway) reports 'finished' with an empty sentence; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2507 (OnSoundFinished) treats that as the end of the song: EndSound(backToStart: true), and src/GuitarProWizard.Core/Editing/EditorTransport.cs:428 (Stop) moves the cursor to the starting place. The rule of the other buttons: src/GuitarProWizard.App/ViewModels/EditorViewModel.Panes.cs:114-119 (HearPaneSound, 'it never stops the song') and src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:437-442 (HearChord). R5-F11-001 is about the cursor that moves on while a window is open; its hold keeps the cursor in place, but the song would still stop without a word.",
+      "how_to_see": "Play a song from bar 1. In bar 20 choose Add track and click a sound in the list: the song stops, and behind the window the music is back at bar 1.",
+      "root_cause": "Three windows bring a player of their own, so the rule 'a preview never stops the song' has to be known in each window; and a sound that is taken away is treated like a song that has ended.",
+      "fix": "Give the three windows the Editor's own function for hearing a short sound (HearPaneSound, as the Chord library and the Tuner get it through Dialogs) in place of their own SongPlayer. While the song plays the window shows 'Stop playing to hear it.' in its line for problems. Then no window can take the sound from the song. Also let the Editor pause (EndSound with backToStart false) when its sound was taken away, so the place is kept if that ever happens again: SongPlayer tells the two apart, for example with an event of its own for OnTakenAway. Look once in the running app at the three windows, with and without a song playing.",
+      "open_task": null
+    }
+  ]
+}

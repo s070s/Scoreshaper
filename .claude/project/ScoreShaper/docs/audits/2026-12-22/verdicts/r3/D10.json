@@ -1,0 +1,35 @@
+{
+  "id": "D10",
+  "round": "r3",
+  "verdicts": {
+    "R3-D10-001": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:207 reads the key again only for another song object, and edits and Undo keep the same one (src/GuitarProWizard.Core/Editing/EditorScreen.cs:75). The class comment at line 13 shows a choice made to save time, not an owner decision: none is in HANDOFF.md, SPEC.md or the tasks, and docs/manual/guide.md:364 names no limit. The fix of R1-C17-018 compares strings, capo and staff and leaves the key alone."
+    },
+    "R3-D10-002": {
+      "verdict": "confirmed",
+      "why": "SettingsViewModel.Load swaps the whole settings object (src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:42), while the score gets its view only in ShowSavedView, called once when a song is shown (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1460), so tick, print and screen differ as described. R1-C13-008 has the same start, but its fix (announce, PianoRoll.Show, ApplyPlaySettings) calls neither ShowSavedView nor a redraw, so these places would stay wrong; build both in one task."
+    },
+    "R3-D10-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:968-972 leaves IsKeysViewOpen on, src/GuitarProWizard.App/MainWindow.xaml:640 then keeps the whole table hidden, and the notices with their buttons stand in the row above it (src/GuitarProWizard.App/MainWindow.xaml:501). Nothing disables the button, and the fix of R1-C17-010 works in PrepareForRun only."
+    },
+    "R3-D10-004": {
+      "verdict": "changed",
+      "problem": "In the Demo, the count of saved songs is hidden when a Process run ends, but not forgotten. When the user then presses Delete results, the card says that the files are being moved to the Recycle Bin and at the same time 'Demo: 6 of 10 songs saved' with its bar. It looks as if a run were going on that saves songs.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:114 (ShowDemoRun) is true when IsRunning is true and the text is not empty. The text is written by ShowDemoCount (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:824-835): with 0 at the start of a run (PrepareForRun) and with each progress of it; a Preview empties it, the end of a Process run does not. MoveResultsAsync sets IsMovingResults and then IsRunning for Delete results (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:471-480), so the old text shows again (src/GuitarProWizard.App/MainWindow.xaml:555). The card's title already leaves Delete results out by asking IsMovingResults (src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:46); this line does not.",
+      "root_cause": "IsRunning stands for two kinds of work, and this line does not ask which one is going on.",
+      "fix": "Let ShowDemoRun ask the same as CardTitle: IsRunning && !IsMovingResults && DemoRunText.Length > 0. Nothing else is needed, because IsMovingResults is set before IsRunning goes on and is cleared after it goes off. Do not empty the text in PrepareForRun: that would take away the '0 of 10' a run starts with. A short live look in the Demo build is enough.",
+      "why": "The fault is real, but PrepareForRun does set the text (ShowDemoCount with 0), so that part of the proof was wrong and the proposed fix there would remove the count at the start of a run or do nothing."
+    },
+    "R3-D10-005": {
+      "verdict": "confirmed",
+      "why": "HearProblem is written only in HearScale (src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:162-171). OnScaleNameChanged, OnScaleRootChanged and Refresh rebuild the marks and the scale's line but leave it, and src/GuitarProWizard.App/EditorView.xaml:540 shows it whenever it is not empty."
+    },
+    "R3-D10-006": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/SettingsTexts.cs:18 announces only on a change of a setting. A change in Windows runs AppLook.Refresh (src/GuitarProWizard.App/App.xaml.cs:63), which never reaches SettingsTexts, and the page is made once and bound one way (src/GuitarProWizard.App/SettingsPage.xaml:899). There is one SettingsViewModel for the life of the app (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:103), so listening to the static event leaks nothing."
+    }
+  },
+  "extra": []
+}

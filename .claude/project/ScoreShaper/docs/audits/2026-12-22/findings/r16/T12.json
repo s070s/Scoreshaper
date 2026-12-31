@@ -1,0 +1,76 @@
+{
+  "id": "T12",
+  "round": "r16",
+  "checked": [
+    "A table of 25 places where the app searches, filters or sorts, with 8 answers each (200 cells, none empty), worked out from the code: presets (search and buttons), results (search, All/Failed/Skipped, open and closed songs), song files in the Editor, Find a tool, the Keyboard shortcuts window, the Editor keys page, the four song filters of the Library page, the catalogue page (search and headings), Go to, Select by criteria, Find a sound, Find in the Fretboard pane, the Pattern library, lists of saved items, tunings and templates, the Kit map headings, the Song check, the unsure notes, the Chord library, the Scale finder and the recent songs",
+    "For each place: what is searched and whether the text says so; several words, part of a word, capitals, accents, signs, spaces around; nothing, one or all found; two filters together; counts; whether it stays after a change, a new run, another page or a restart; chosen rows that are hidden; order; Enter and Escape",
+    "The search rules of the Keyboard shortcuts window and of the Editor keys page, rebuilt in a small script and run over the 256 lines of the key list in the guide",
+    "Section names that are only a number: 6 of the 777 songs with sections in the test folder. Go to takes every number as a bar, as decided, and the box says 'Bar number or section', so this is no finding",
+    "Closing a song in the results while one of its parts is chosen: the song row is chosen instead, so nothing is lost there",
+    "Kit map: sorting by a heading is only a view and does not change the kit; a new piece is scrolled to"
+  ],
+  "already_known": ["R1-C17-010", "R1-C17-011", "R2-U02-003", "R4-E04-002", "R12-U09-004", "R1-U10-010", "R2-B06-003", "R2-B06-005", "R2-U02-004", "R6-U01-002", "R15-S01-003", "R5-F09-002", "R9-U01-001", "R14-VU04-001", "R1-U09-008", "R4-U09-005", "R6-U09-005", "R7-U09-003", "R2-B16-002", "R8-U09-001", "R7-H06-002", "R15-VU10-001", "R4-U02-001", "R5-U02-001", "R5-F18-003", "R11-VU01-001", "R15-S29-002", "R3-D04-007", "R16-T02-001", "R16-T10-002", "R10-L15-004", "R2-B13-010", "R3-U09-001", "R3-U09-004", "R15-S02-001", "R15-S04-005", "R9-K17-002", "R9-VK16-001", "R15-S15-001"],
+  "not_checked": [
+    "Nothing was seen in the running app; that a hidden row loses its choice follows from the way Windows tables work and from the known finding R1-C17-011",
+    "A riff search, a practice list, a search for settings and a 'Find in the song' do not exist in the app, so there was nothing to check",
+    "How the lists behave with a screen reader, and how the Windows typing help in lists with many equal beginnings behaves"
+  ],
+  "findings": [
+    {
+      "id": "R16-T12-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Typing in the results search while a part plays takes away its marked bars and picture, and the Speed box then does nothing",
+      "problem": "You practise a few marked bars of a part with Loop on and meanwhile type in 'Find a song or part' to look for the next song, or press Failed or Skipped. As soon as the playing part is no longer in the list, its picture, the moving line and the marked bars are gone and the Loop button is off and grey. The sound goes round all the same. Another speed in the Speed box is shown but not heard. The bar still names the playing part, so it looks as if the controls belong to it. When you clear the search, the part is back in the list but not chosen, and the marked bars have to be marked again.",
+      "proof": "The table hands its choice to SelectedResult (src/GuitarProWizard.App/MainWindow.xaml:693), and a hidden row loses it when src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:231 (OnResultSearchChanged) or :229 (OnChosenChipChanged) filters again. src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:80 (OnSelectedResultChanged) then clears MarkedBars, and :136 to :143 (ShowPreviewAsync) the picture; src/GuitarProWizard.App/ViewModels/MainViewModel.Practice.cs:51 (OnMarkedBarsChanged) switches Loop off. The sound is left on on purpose: src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:157 (SwitchSoundToSelection) returns when no row is chosen. RestartPlaying in src/GuitarProWizard.App/ViewModels/MainViewModel.Practice.cs:98 returns when the playing row is not the chosen one, so neither Loop off nor the new speed (:82, OnPracticeSpeedPercentChanged) reaches the sound, and the line stands still (src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:258, OnLineTick). The bar goes on naming the playing part (src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:50, NowPlayingTitle). The guide says that Speed is heard at once and that clearing the search brings the songs back (docs/manual/guide.md:108 and :112). Closing the song in the table has a guard for this (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:324), the search and the buttons have none. R1-C17-011 names the same moment but repairs only the Stop button; R5-F12-004 is a loop that was switched off before the sound started.",
+      "how_to_see": "Results: press Play on a part, mark two bars, switch Loop on, then type another song's name in the search box. The marks and the picture go, the loop is still heard; choose Speed 70%: nothing changes.",
+      "root_cause": "The practice controls belong to the chosen row and not to the row that plays, and the filter can take the choice away without the person choosing anything.",
+      "fix": "When the choice becomes empty while a part plays and this part is still in the table, keep the marked bars, Loop, the picture and the line. Use 'the chosen row, or else the playing row' in RestartPlaying, OnLineTick, OnPlayerFinished and for the start place in StartPlayAsync, as NowPlayingTitle does. When the filter shows the playing row again and nothing else was chosen, choose it again without clearing the marks. Do it together with R1-C17-011. Put the question 'which row do the controls belong to' into a small function in Core and test it: chosen row, none chosen with a playing part, none at all. Live check: play a loop, search for something else, change the speed, clear the search.",
+      "open_task": null
+    },
+    {
+      "id": "R16-T12-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the Keyboard shortcuts window a search for 'Ctrl+.' or 'Ctrl+,' lists every key with Ctrl",
+      "problem": "The search box finds a key when you type it, for example Ctrl+Z gives one line. For the two keys that end in a dot or a comma it does not: 'Ctrl+.' (Double dot) and 'Ctrl+,' (All settings) each give 129 of the 256 lines, that is every line with Ctrl in it. Somebody who wants to know what Ctrl+. does gets a long list in which Double dot is the tenth line. The Editor keys page in All settings finds Double dot alone with the same text.",
+      "proof": "src/GuitarProWizard.Core/Help/AppKeys.cs:43 (WordBreaks) cuts the typed text at spaces, commas, dots and hyphens, and :144 (Filter) looks for the pieces, so 'Ctrl+.' becomes 'Ctrl+'. Only a search made of nothing but such signs is taken as typed (:145 to :147). The window calls it at src/GuitarProWizard.App/ShortcutsWindow.xaml.cs:27. The two keys are written that way in the list (src/GuitarProWizard.Core/Editing/EditorKeys.cs:443 and docs/manual/guide.md:1272 and :1313). Counted with the same rule over the 256 lines of the key list in the guide: 129 for 'Ctrl+.' and for 'Ctrl+,', 1 for 'Ctrl+Z'. src/GuitarProWizard.Core/Editing/EditorKeyBindings.cs:36 (Rows) cuts only at spaces and gives 1. The tests in tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRulerViewsTests.cs:309, :319 and :335 fix 'double-click', 'double click' and a single dot; none has a whole key with a dot or a comma.",
+      "how_to_see": "Editor, Help, Keyboard shortcuts: type Ctrl+. and compare with Ctrl+Z.",
+      "root_cause": "The dot, the comma and the hyphen are taken as gaps between words also where they are the key itself.",
+      "fix": "In AppKeys.Filter a dot, comma or hyphen that stands directly after a plus sign belongs to the key and does not cut the text; all others cut as now. 'Ctrl+-' is read as 'Ctrl+Minus', the way the list writes it. Tests: 'Ctrl+.' gives only Double dot, 'ctrl+,' only All settings, 'Ctrl+-' the two zoom lines; the present tests stay.",
+      "open_task": null
+    },
+    {
+      "id": "R16-T12-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Pattern library: a search text goes on working after its box has gone, so Save, Rename, Move and Delete say 'No pattern matches the search.'",
+      "problem": "In the Pattern library window you search for 'funk' and find nothing, so you decide to save your own notes and choose 'Save the selection as the pattern'. The search box disappears, but the sentence below reads 'Saves the selected notes as Funk 1. No pattern matches the search.' With Rename, Move and Delete it is the same: 'Deletes Funk 1 from the library. No pattern matches the search.' looks as if the pattern to delete was not found, although it will be. When the search does find something, only those patterns are listed, and nothing on the screen says that the list is narrowed. The search text is remembered after OK, so it can also come from an earlier day.",
+      "proof": "src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:47 (Fields) shows 'Search the library' only for Insert, but :130 to :133 (Preview) uses its text for every action. A hidden row keeps its text: src/GuitarProWizard.App/ToolDialog.xaml.cs:278 to :286 (ReadValues) reads all rows, and :302 (OnChanged) only hides them. After OK the text is kept for the next opening, because src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:54 (ForgottenKeys) names only the action (src/GuitarProWizard.Core/Editing/ToolSettingsStore.cs:35, Save). tests/GuitarProWizard.Tests/Editing/PatternLibraryToolTests.cs:48 has the search only with Insert. R10-L15-004 is about empty names in the same sentence, and R16-T10-002 about the Scale row of this window; neither changes the search.",
+      "how_to_see": "Editor, Tools, Generate, Pattern library: type funk in 'Search the library', then choose 'Save the selection as the pattern' under Action.",
+      "root_cause": "The sentence does not ask whether the search box is on the screen.",
+      "fix": "In PatternLibraryTool.Preview use the search text only for Insert; for the other actions list all patterns. Add the search to ForgottenKeys, so the window opens with the whole library. Do it together with R10-L15-004. Tests: with a search that finds nothing the sentences of Save, Rename, Move and Delete name the patterns of the library, Insert goes on saying 'No pattern matches the search.', and the search is empty at the next opening.",
+      "open_task": null
+    },
+    {
+      "id": "R16-T12-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Two search boxes say nothing when nothing fits: the Editor keys page is blank, and Find in the Fretboard pane leaves only the old scale in the list",
+      "problem": "Type a word that no action has on the Editor keys page, for example 'vibratto' with a typing mistake: all lines disappear and the page is blank below the box, without a word. In the Fretboard pane, type a scale that is not there, for example 'spanish', into Find: nothing on the screen changes, and the Scale list, when opened, holds one line, the scale that was chosen before. That looks as if this scale were the answer. All other search boxes of the app say in a sentence that nothing was found.",
+      "proof": "Editor keys: src/GuitarProWizard.App/ViewModels/EditorKeysViewModel.cs:50 to :55 (ShowRows) empties the list and takes only the message of the last key change; src/GuitarProWizard.App/SettingsPage.xaml:1000 to :1002 has the message and the list and no text for an empty one. Fretboard pane: src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:40 and :41 (ScaleChoices) always keep the chosen scale, and src/GuitarProWizard.App/EditorView.xaml:514 has only the box and its tooltip, which does not name the case. The others: 'No shortcut matches.' (src/GuitarProWizard.App/ShortcutsWindow.xaml.cs:54), 'No sound matches' (src/GuitarProWizard.App/AddTrackWindow.xaml.cs:75), 'No preset matches' (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:569), 'No song or part matches.' (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:348), 'No songs found.' (src/GuitarProWizard.App/EditorView.xaml:165), 'Nothing has these words in its name.' (src/GuitarProWizard.App/ViewModels/EditorViewModel.ToolFinder.cs:90). The missing sentence of the catalogue page is R8-U09-001.",
+      "how_to_see": "All settings, Editor keys: type zzz. Editor, Fretboard pane: type zzz into Find and open the Scale list.",
+      "root_cause": "The two boxes were built without the case that nothing fits.",
+      "fix": "Editor keys page: when the list is empty show 'No action matches.' in its place. Fretboard pane: when no scale name has the typed text, show 'No scale matches.' beside the Find box; the chosen scale stays chosen as now. Tests: the text is there for a word that is nowhere and is gone for an empty box and for one that finds something.",
+      "open_task": null
+    }
+  ]
+}

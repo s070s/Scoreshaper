@@ -1,0 +1,119 @@
+{
+ "id": "G09",
+ "round": "r6",
+ "checked": [
+  "All 494 answers E3-0001 to E3-0494 were read; 218 of them say how the app behaves and are still in force, and these were looked up in the code (the ids below). The rest are order of work, tests, releases, features decided against, or features dropped later",
+  "Voices, looked up: E3-0021 to E3-0031, E3-0033 to E3-0051, E3-0053, E3-0054, E3-0056 to E3-0063, E3-0397 to E3-0402, E3-0403, E3-0404, E3-0406 to E3-0410",
+  "Loudness marks and hairpins, looked up: E3-0064 to E3-0068, E3-0070 to E3-0075, E3-0104, E3-0105, E3-0337, E3-0412, E3-0419 to E3-0422",
+  "Octave lines, slurs, fermatas, accidentals, looked up: E3-0080 to E3-0082, E3-0084 to E3-0086, E3-0088, E3-0089, E3-0092 to E3-0094, E3-0101 to E3-0103, E3-0423 (changed later: S splits a note) to E3-0430",
+  "Rules for all marks, looked up: E3-0106 to E3-0110, E3-0112, E3-0417, E3-0418",
+  "Clefs, signatures, pickup bar, bar numbers, barlines, repeats, looked up: E3-0115 to E3-0122, E3-0124, E3-0125, E3-0131, E3-0132, E3-0138 to E3-0144 (E3-0141 changed: the New song field was taken out on purpose), E3-0147 with E3-0330 and E3-0435 (first bar of each line counts), E3-0149 to E3-0151, E3-0158, E3-0160, E3-0161, E3-0432, E3-0434, E3-0436, E3-0437",
+  "Rhythm and beams, looked up: E3-0171 to E3-0173, E3-0179 to E3-0181, E3-0183, E3-0184, E3-0188 to E3-0193, E3-0198 to E3-0200, E3-0203, E3-0204, E3-0206, E3-0213, E3-0214, E3-0438, E3-0439",
+  "Tracks and parts, looked up: E3-0215 to E3-0219, E3-0224 (parts are kept in the app's own file) to E3-0229, E3-0231, E3-0234, E3-0236 to E3-0241, E3-0248, E3-0249, E3-0251, E3-0254 to E3-0256, E3-0445",
+  "Names, titles, staves, song information, looked up: E3-0307 to E3-0309, E3-0351, E3-0353, E3-0357, E3-0358",
+  "Export and print, looked up: E3-0374 to E3-0384, E3-0386 to E3-0389, E3-0394 to E3-0396, E3-0449, E3-0457 to E3-0461",
+  "General rules, looked up on the stage 3 lines and windows: E3-0011 to E3-0014, E3-0017, E3-0480 to E3-0485, E3-0490, E3-0491",
+  "Rare states followed through the code by reading: a second voice with longer notes under a mark, a mark on a rest, the note with the mark deleted, part of a slur copied to the last beat of the song, moved to another voice or clicked away, a beam broken and joined twice, a signature typed twice, a voice that pauses for a bar"
+ ],
+ "already_known": [
+  "R1-C06-017", "R3-D01-007", "R1-C06-004", "R4-E09-003", "R1-C06-016", "R3-U05-002", "R2-U05-001", "R3-U05-003", "R5-F05-002",
+  "R1-C09-006", "R1-C09-017", "R2-U03-001", "R2-U03-002", "R1-U03-001", "R1-C04-016", "R1-C15-009", "R3-D02-004", "R1-C06-015",
+  "R5-F07-002", "R3-D04-003", "R3-D01-006", "R1-C06-008", "R1-C09-014", "R2-U10-001", "R1-C09-005", "R3-U02-001", "R3-D15-010",
+  "R5-F01-002", "R3-D15-009", "R4-E10-001", "R4-E07-001", "R4-E09-001", "R5-F17-001", "R2-U01-002", "R4-U06-002", "R3-D14-007",
+  "R5-U05-003", "R1-U03-008", "R2-B09-004", "R1-C09-004", "R2-B05-006", "R1-C07-005", "R2-B02-003", "R4-E09-002", "R6-G02-001",
+  "R4-U07-003", "R4-E17-006", "R2-B05-007", "R1-VC11-001", "R1-C11-001", "R2-B03-003", "R2-B03-013", "R1-U05-001"
+ ],
+ "not_checked": [
+  "How the drawn page looks (stem directions, merged rests, shared note heads, clefs in print): only the settings the code hands to alphaTab were read, no picture was made",
+  "Decisions about order of work, releases, tests, live looks and rows decided against were read but not looked up in the code",
+  "The sentence for a file with more than four voices on one staff (E3-0405): no such sentence was found in the code, but no real file was at hand to show that it is missed",
+  "How a Guitar Pro program shows files with these marks"
+ ],
+ "findings": [
+  {
+   "id": "R6-G09-001",
+   "area": "sound",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Dynamics on 'All voices of the staff' leaves a voice at its old loudness when that voice has no note starting at the same moment",
+   "problem": "In the Dynamics window you can put a mark on all voices of the staff. The mark only reaches a voice that has a note or rest starting at exactly the same moment. A voice with a longer note over that place is left out and keeps its old loudness until its own next mark. Nothing is said, so the melody gets soft and the bass stays loud.",
+   "proof": "src/GuitarProWizard.Core/Editing/DynamicCommand.cs:97-101 (OtherVoicesAtTheSameTime) takes only beats with Math.Abs(other.PlaybackStart - beat.PlaybackStart) < 1; :41-44 (Apply) adds nothing for a voice without such a beat and gives no message. Real values: 4/4, voice 1 four quarters, voice 2 two half notes, pp on beat 2 with All voices: voice 2 has beats at 0 and 1920 ticks, the mark is at 960, so voice 2 gets no target and its half note on beat 3 and everything after it stays F, while voice 1 is PP from beat 2 on. The guide docs/manual/guide.md:470 says the mark goes on 'All voices of the staff' with no limit. The test tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DynamicsTests.cs:127 covers only two voices whose beats start together. Decisions E3-0057 and E3-0056. The repair of R4-E10-001 only steps over placeholders of unused voices and does not reach this.",
+   "how_to_see": "In a bar with four quarter notes in voice 1 and two half notes in voice 2, select the second quarter note, Note menu, Technique, Loudness, Dynamics…, pp, All voices of the staff. Play: from beat 3 on voice 2 is still loud.",
+   "root_cause": "The other voices are looked up by an equal start time instead of by the time from which the mark holds.",
+   "fix": "In DynamicCommand.OtherVoicesAtTheSameTime take, for each other voice that is used, the beat that starts at the mark or else the first beat of that voice that starts after it, also in the next bars. Leave the voice out when it has a mark of its own at that beat or no later beat. Taking the mark off with None uses the same beats. Tests in Stage3DynamicsTests: quarters over half notes with pp on beat 2 gives voice 2 F,PP; a whole note in voice 2 gives PP from the next bar; Undo gives the old song back.",
+   "question": {
+    "text": "What does a loudness mark on all voices do to a voice whose long note is sounding at that moment?",
+    "options": ["The voice takes the new loudness from its next note on", "Only voices with a note at that very moment change, and the message names the voices left out"],
+    "chosen": "The voice takes the new loudness from its next note on",
+    "why": "That is what the choice says, and how one mark under a piano or guitar staff is played.",
+    "owner_question": false
+   }
+  },
+  {
+   "id": "R6-G09-002",
+   "area": "reliability",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Copying, moving or removing part of a slur leaves a slur to a wrong note or a rest, and pasted on the last beat of the song the bars can no longer be drawn",
+   "problem": "A slur belongs to the note where it starts and goes to the next note. Copy only the first note of a slur and paste it somewhere: the pasted note has a slur to whatever comes next, also to a rest. Paste it on the last beat of the song and there is nothing after it: the music area then says the bars could not be drawn. Move to voice, and a click on the fretboard or the keyboard that takes a note away, also leave slurs that point to a rest.",
+   "proof": "The slur is Beat.IsLegatoOrigin. src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:118-139 (ClipboardContent.Detach) takes ties off the copy but keeps this mark (BeatSnapshot.Copy clones the whole beat, src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:63), and PasteCommand (ClipboardCommands.cs:188, the beat is made at :447) never looks at slurs. alphaTab ScoreBeatContainerGlyph lines 151-156 reads Beat.NextBeat of a slurred beat and then nextBeat.NextBeat without asking whether there is a next beat; on the last beat of the song that is null, and EditorScreen shows the sentence of src/GuitarProWizard.Core/Editing/EditorScreen.cs:32. The app knows this trap in the batch only: src/GuitarProWizard.Core/Building/PartFixer.cs:169 ('alphaTab cannot draw it'). The same gap: src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:263 and :283 (moved beats keep the mark, the source voice gets a plain rest, the beat before still points to it), src/GuitarProWizard.Core/Editing/PaneEntry.cs:25 and :41 (RemoveNoteCommand turns the last slurred beat into a rest), src/GuitarProWizard.Core/Editing/CopyVoiceCommand.cs:131. The only caller of SlurFollowsDelete (src/GuitarProWizard.Core/Editing/SlurCommand.cs:115) is DeleteSelectionCommand (ClipboardCommands.cs:626). Decisions E3-0107, E3-0108 ('no slur points to nothing') and E3-0424 (a slur may not end on a rest); docs/manual/guide.md:475. R3-D15-010 (Delete bars) and R5-F01-002 (piano roll, Rest button, Join) have the same mark, but their repairs name other commands and leave these places as they are.",
+   "how_to_see": "Show the staff with standard notation. Slur two quarter notes, select only the first, Ctrl+C, put the cursor on the last beat of the song and press Ctrl+V: the music area says the bars could not be drawn until you undo or scroll away. For the second case select the second slurred note and choose Voice, Move to voice, Voice 2: the slur now ends on a rest.",
+   "root_cause": "The rule that a slur ends on a note is called by one command only; every other command that copies or takes away beats leaves the mark as it was.",
+   "fix": "In ClipboardContent.Copy take IsLegatoOrigin off a copied beat when the beat that follows it in its voice is not in the copy. Call SlurFollowsDelete as the last step (undone first) in PasteCommand, MoveToVoiceCommand, CopyVoiceCommand and for RemoveNoteCommand in PaneEntry, for the voices they changed. Do it together with R3-D15-010 and R5-F01-002, so there is one rule. Tests in Stage3SlurTests: first note of a slur pasted in the middle, before a rest and on the last beat of the song (no mark, and the page draws); a whole slur pasted keeps its slur; Move to voice of the first, a middle and the last slurred note; a slurred note clicked away on the fretboard; Undo gives the same bytes."
+  },
+  {
+   "id": "R6-G09-003",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "A loudness mark that was set on a rest shows under the next note, but None on that note says there is no mark",
+   "problem": "A loudness mark may sit on a rest. The page then draws the letters under the next note, because rests show no letters. When you select that note and choose None, the answer is 'The selected beats have no dynamic mark.', although you see the mark right there. The hover tip is missing too. The same happens when you delete the note that carried the mark, because it becomes a rest.",
+   "proof": "src/GuitarProWizard.Core/Editing/DynamicCommand.cs:79 and :82 (MarkOf, CarriedTo) compare a beat with the beat before it, rests included; :104-126 (Plan) gives a mark on a rest to the notes after it, so the rest and the note have the same loudness and the note counts as unmarked; :50 is the refusal. alphaTab DynamicsEffectInfo (_internalShouldCreateGlyph, _getPreviousDynamicsBeat) skips rests and draws the letters at the first note whose loudness differs from the last note before it. Values: note, rest, note, note, all F; pp on the rest gives F,PP,PP,PP; the page draws pp at beat 3, MarkOf(beat 3) is null, None on beat 3 plans PP to PP, so nothing changes. The hover tip uses the same MarkOf (src/GuitarProWizard.Core/Editing/LoudnessTools.cs:28, src/GuitarProWizard.Core/Editing/Stage3Mark.cs:29). Decisions E3-0419, E3-0068, E3-0109 and E3-0110. The repair of R4-E10-001 steps over unused voices only, not over rests inside a voice.",
+   "how_to_see": "Bar with note, rest, note, note. Select the rest, Dynamics…, pp. The pp stands under the third beat. Select the third beat, Dynamics…, None: the refusal appears and the pp stays.",
+   "root_cause": "The Editor and the page use two different rules for which beat carries a mark.",
+   "fix": "Give DynamicCommand one rule for where a mark is seen: for a note, compare with the last beat with notes before it, as the page does. None on such a note also goes back over the rests directly before it that have the same loudness and takes the mark off there. MarkOf of a rest with a mark of its own stays as it is. Tests in Stage3DynamicsTests: pp on a rest, then None on the next note takes the mark off; the tip of that note names pp; the note with the mark deleted, then None on the next note; Undo."
+  },
+  {
+   "id": "R6-G09-004",
+   "area": "language",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The hover tip of an octave line shows a program name: 'Octave line: _8va'",
+   "problem": "When the mouse is over a note under an octave line, the tip reads 'Octave line: _8va' or 'Octave line: _15ma', with an underscore that belongs to the program code. The menu calls the same lines 8va and 15ma. The tip of a loudness mark reads 'Dynamic: PP', while the window and the page write pp.",
+   "proof": "src/GuitarProWizard.Core/Editing/OctaveLineCommand.cs:56-60 (OctaveTools.Octave) reads the mark as beat.Ottava.ToString(), the name of the alphaTab value; src/GuitarProWizard.Core/Editing/Stage3Mark.cs:29-36 (Stage3Marks.TipFor) puts that text into the tip; src/GuitarProWizard.Core/Editing/EditorOverlay.cs:184 (MarkTips) gives it to the page and src/GuitarProWizard.App/EditorView.xaml.cs:891 sets it as the ToolTip. src/GuitarProWizard.Core/Editing/DynamicCommand.cs:79 gives 'PP' in the same way, while LoudnessTools.Words has the lower-case name. The tests tests/GuitarProWizard.Tests/Editing/Stage3/Stage3OctaveTests.cs:121 and tests/GuitarProWizard.Tests/Editing/Stage3/Stage3MarkTests.cs:189 expect the wrong text. Decision E3-0110 (one short tip with the name of the mark).",
+   "how_to_see": "Select some notes, Note menu, Technique, Marks, 8va, then rest the mouse on one of these notes.",
+   "root_cause": "The text that is meant for the save check is also used as the text for the user.",
+   "fix": "Give Stage3Mark an optional function for the words of the tip and use it in Stage3Marks.TipFor: 8va, 8vb, 15ma, 15mb for the octave line, LoudnessTools.Words for the dynamic. The text for the save check stays. Change the two tests to 'Octave line: 8va' (15mb in the other) and 'Dynamic: pp'."
+  },
+  {
+   "id": "R6-G09-005",
+   "area": "ux",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "'Break beam here' keeps its name when it joins the beam",
+   "problem": "You decided on one menu line that changes its name: Break beam here, and Join beam here when the beam is broken already. The line does both jobs, but it always says 'Break beam here'. On a note with a broken beam the same words do the opposite, so nobody looking for Join finds it in the menu.",
+   "proof": "src/GuitarProWizard.Core/Editing/EditorTools.cs:1425 registers the tool 'beam-break' with the fixed name 'Break beam here'; src/GuitarProWizard.Core/Editing/BeamTool.cs:52-53 (RunBreakOrJoin) joins when every selected beat is broken; src/GuitarProWizard.Core/Editing/TechniqueMenu.cs:25 shows the registered name, and no code gives another label. Decision E3-0214: 'Yes, one line that changes name'; also E3-0179, and the objective of the task SS-ED3-RHY-BEAM. The right-click menu does this already for the ending line (src/GuitarProWizard.Core/Editing/EditorMenu.cs:248, 'Remove ending'). The guide docs/manual/guide.md:475 describes the line without the second name.",
+   "how_to_see": "Select a note inside a beam of eighth notes, Note menu, Technique, Marks, Break beam here. Open the same menu again: the line still says Break beam here, and choosing it joins the notes.",
+   "root_cause": "A registered tool has one fixed name, so the part of the decision about the changing name was not carried out.",
+   "fix": "When the Technique submenu is opened, show 'Join beam here' for the tool 'beam-break' if every selected beat that can have a beam is broken (one public test in BeamTool, also used by RunBreakOrJoin). Let Find a tool find it by 'join beam' too, and name both in the guide. Test: the label for a beam that is whole, broken, and for a selection with both."
+  },
+  {
+   "id": "R6-G09-006",
+   "area": "ux",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The time signature box does not remember the last five time signatures",
+   "problem": "You decided that the time signature box remembers the last five signatures instead of a saved list. The box in the side panel is a plain text box with no list, so a rare signature such as 7/8 or 11/16 has to be typed again each time.",
+   "proof": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:139-160 (Choices) has no case for PanelField.TimeSignature and returns an empty list; :441-450 (SetTimeSignature) stores nothing. The other places have fixed lists: src/GuitarProWizard.Core/Editing/BarCommands.cs:410 (Presets 2/4, 3/4, 4/4, 6/8, 12/8), src/GuitarProWizard.App/ViewModels/PianoRollViewModel.RulerBars.cs:23 (the same with 5/4 and 7/8) and src/GuitarProWizard.Core/Editing/NewSongChoices.cs:34. No setting for recent signatures exists in src. Decision E3-0132: 'No; the time signature box remembers the last five'. The task SS-ED3-BAR-KEYTIME names it in its objective, and its closing note speaks only of the limits 1 to 32 and of the parts that were dropped, not of this one.",
+   "how_to_see": "Set a bar to 7/8 with Ctrl+T, go to another bar and press Ctrl+T again: no list with 7/8 is offered.",
+   "root_cause": "The task was closed with the limits tested, and this part of the answer was forgotten.",
+   "fix": "Keep the last five accepted signatures, newest first and each once, in the settings next to the other remembered editor values, and return them from EditorSidePanel.Choices for PanelField.TimeSignature, with free typing kept. Tests: six signatures keep the last five; the same one twice stands once; a refused one is not kept; a broken settings value gives an empty list."
+  }
+ ]
+}

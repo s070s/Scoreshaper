@@ -1,0 +1,90 @@
+{
+  "id": "J03",
+  "round": "r8",
+  "checked": [
+    "R1-C05-003", "R1-C05-005", "R1-C05-006", "R1-C05-007", "R1-C05-008", "R1-C05-009", "R1-C05-010", "R1-C05-011",
+    "R1-C07-004", "R1-C07-005", "R1-C07-006", "R1-C07-007", "R1-C07-008", "R1-C07-009", "R1-C07-010", "R1-U05-004",
+    "R2-B01-002", "R2-B01-005", "R2-B03-006", "R2-B03-007", "R2-B03-008", "R2-B03-009", "R2-B03-011", "R2-B05-004",
+    "R2-B06-002", "R2-B15-003", "R2-B15-004", "R2-B15-005", "R2-B18-003", "R3-D01-002", "R3-D02-003", "R3-D04-002",
+    "R3-D04-004", "R3-D05-001", "R3-D05-003", "R3-D20-003", "R3-U06-002", "R3-U07-004", "R4-E01-001", "R4-E07-001",
+    "R4-E07-004", "R4-E08-001", "R4-E08-002", "R4-E09-002", "R4-E10-002", "R4-E11-001", "R4-E11-004", "R4-E11-007",
+    "R4-E11-008", "R4-U03-002", "R5-F01-003", "R5-F05-001", "R5-F06-002", "R5-U03-001", "R5-U05-003", "R5-U07-004",
+    "R6-G08-002", "R6-G09-001", "R6-G16-001", "R6-G18-003", "R7-H06-001", "R7-H10-001", "R7-H10-002", "R7-H10-004",
+    "R7-H10-009", "R7-H13-004", "R7-U04-003", "R7-VU08-001", "R7-U09-001"
+  ],
+  "already_known": [],
+  "not_checked": [
+    "Nothing was built or run: every repair was worked through on paper with the app's code and alphaTab's decompiled source, so drawing, sound and what Guitar Pro itself shows were not seen or heard.",
+    "R2-B01-002, R2-B15-004, R4-E01-001, R4-E11-001, R5-F05-001, R6-G08-002, R7-H10-009, R7-U09-001 and R7-VU08-001: the plan was weighed against its proof, its examples and the code around it, but not every file and line it names was opened.",
+    "R4-E01-001: the key numbers of clarinet and saxophone were taken over from the finding; alphaTab's key table was not worked out again for every key.",
+    "R7-VU08-001: whether the list of commands that write into a marked bar will be complete can be seen only when the task is built.",
+    "R7-H06-001, R7-H13-004 and R7-H10-002: the counts from the real songs were taken over from the findings, not counted again."
+  ],
+  "findings": [
+    {
+      "id": "R8-J03-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R2-B03-007 (Remove triplet) would cut every sextuplet in two halves, so Remove tuplet refuses or takes off only half of it, which works today",
+      "problem": "The repair and its hint say that a group ends where its written lengths add up to the tuplet number times one plain note value. In a normal sextuplet of 1/16 notes that point comes after three notes already. So the tuplet button, pressed again on a fresh sextuplet, would answer 'Bar 1 is full: shorten a note first.' instead of making the six notes plain. With the cursor in the second half only three of the six notes would change. A sextuplet that is pushed on to a bar line would be torn apart there. Groups of 10:8 and 12:8 are cut in the same way.",
+      "proof": "Three sixteenths are 3 x 240 = 720 written ticks, and 720 = 6 x 120, a plain 1/32; 10:8 closes after 5 equal notes and 12:8 after 3. Today src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1167 (RemoveTupletCommand.Group) counts the beats, line 1183, and takes all six. Worked through with the planned rule: a 4/4 bar with six 1/16 notes of 6:4 (960 ticks), a rest of 480 and 2400 ticks of other music; all six are selected. The two halves are two groups, last one first: beat 6 grows by 720 - 480 = 240 and takes that from the rest. The end of the first half is beat 3; the beat after it has notes, so the loop at src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1148 takes nothing. The bar has 1440 + 240 + 2400 = 4080 of 3840 ticks, and src/GuitarProWizard.Core/Editing/BarRules.cs:213 (CheckLength) refuses it. Today one group of six takes 480 from the rest and the bar is full. src/GuitarProWizard.Core/Editing/VoiceFlow.cs:291 (AddBar), which gets the same groups, then lets one half stay and the other go over the bar line, because VoiceFlow.cs:233 (PieceLength) keeps only one group together. R8-J06-003 found the same slip for the piano roll (TupletCells); its words go only to SS-QB7-C10-B01, while the task of R2-B03-007 is another one and holds the wrong rule in its hint.",
+      "how_to_see": "Build the repair as written. Write six 1/16 notes followed by enough rest, make them a sextuplet, then press the same tuplet button again.",
+      "root_cause": "For an even tuplet number half of the group also adds up to the number times a plain value, and the shared rule closes at the first such point.",
+      "fix": "ADD TO SS-QB-C05-B11 (R2-B03-007), in place of the plain rule in its hint: 'The shared rule reads a run in two steps. First as today: a stretch whose written lengths add up to the tuplet number times its shortest note is one group, so six sixteenths of 6:4, ten of 10:8 and twelve of 12:8 stay whole. Only when this does not divide the run into whole groups, read it once more and close at the first point where the lengths add up to the tuplet number times one plain note value (dotted eighth + sixteenth + eighth in 3:2). It is the same method that SS-QB7-C10-B01 uses for the piano roll (R8-J06-003); write it once.' Tests in addition: a sextuplet of sixteenths before a rest becomes six plain sixteenths with the bar full, with all six selected and with the cursor on the first and on the last note; the same for 10:8 and 12:8; a sextuplet pushed to a bar line moves on whole; undo."
+    },
+    {
+      "id": "R8-J03-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-C05-007 (patterns with triplets) forgets tied notes: a note tied into, out of or inside a triplet is still refused, or comes back with a wrong rhythm without a word",
+      "problem": "The repair gives each note of a triplet its triplet mark. But when a note is tied to the one before, the pattern keeps only one longer note, and the repair does not say what that note's mark is. A quarter note tied into a triplet still gives a pattern that can be saved and never inserted, and an Ostinato that is always refused. When the first two notes of a triplet are tied, the pattern is inserted, but the triplet has only two short notes, everything after it comes a third of a beat too early, and the bar is too short. Nothing says so.",
+      "proof": "src/GuitarProWizard.Core/Editing/PatternCapture.cs:74-79 (AddStep) adds the length of a tied beat to the step before and returns, before the place where the repair sets the tuplet. Case 1, a quarter tied to the first of three triplet eighths: the first step gets 960 + 320 = 1280 ticks and no tuplet. On insert src/GuitarProWizard.Core/Editing/PatternInsertCommand.cs:170 takes the first piece of 1280, a quarter, and line 168 asks for a rest of 320 ticks before the next step; no written rests add up to 320, so line 198 refuses with 'A rest of the pattern has a length that cannot be written.' Case 2, the first triplet eighth tied to the second: the step has 640 ticks but keeps the tuplet of the first beat with 480 written ticks. src/GuitarProWizard.Core/Editing/PatternInsertCommand.cs:170 writes one eighth in 3:2, which plays 320, while line 187 moves the time on by 640. The group then has two eighths, the bar is 320 ticks short, and src/GuitarProWizard.Core/Editing/BarRules.cs:213 (CheckLength) refuses only bars that are too long. src/GuitarProWizard.Core/Editing/OstinatoTool.cs:130 (BarMotif) uses the same capture. The planned tests (3:2, 5:4, quarter and eighth, a rest inside) have no tie.",
+      "how_to_see": "Build the repair as written. Write three triplet eighths of the same pitch, tie the first two, save the bar as a pattern and insert it in another bar.",
+      "root_cause": "Capture melts tied beats into one step by their played length, and a triplet needs the written length and a place in its group.",
+      "fix": "ADD TO SS-QB-C05-B04 (R1-C05-007): 'AddStep melts a tied note into the step before only when both are plain, or when both are in the same tuplet group and their written lengths add up to one written value (two triplet eighths become one quarter of the triplet: WrittenTicks 480 + 480 = 960, length 640). In every other case with a tuplet (a tie into the group, out of it, or a sum that is no written value) refuse, for a save and for Ostinato, with the place: \"The tie at the triplet in bar 2 cannot be kept in a pattern: untie it first.\"' Tests: the first two and the last two notes of a triplet tied are captured and inserted as a quarter and an eighth, or an eighth and a quarter, and the bar is full; a quarter tied into a triplet and a triplet tied into a quarter are refused with that sentence, both in Save pattern and in Ostinato; a plain quarter tied to an eighth is as today."
+    },
+    {
+      "id": "R8-J03-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R7-H10-002 (leave out the notes that cannot change) skips them only on the first try: when longer notes push the music on, the triplet is changed after all and its bar ends too short, and a 1/1 note stops the command with a program error",
+      "problem": "The repair leaves triplet notes out when the length of many notes is changed, and names them. But when the longer notes do not fit the bar, the command starts again from the whole selection to push the music on, and that second way does not check any note. A triplet of eighths then becomes a triplet of quarters, although the message says it was left out; the program counts these notes as plain quarters, so their bar ends a whole beat too short. When a 1/1 note is in the selection, the second way tries to make it longer still and fails with a program error. Today both selections are refused before anything happens.",
+      "proof": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs:102-103 (RhythmCommand.Apply): after a bar that is too long, TargetBeats is asked again for all beats, and Push gets them all. RhythmCommands.cs:161 (Push) takes LengthFor of each, without Check. The repair speaks only of collecting the refused beats in Apply, and all its tests make notes shorter, which never pushes. Worked through: 4/4, quarter, quarter, three triplet eighths, quarter, all selected, Longer. The first try (triplet left out) gives 1920 + 1920 + 960 + 1920 = 6720 ticks, so it goes to Push. src/GuitarProWizard.Core/Editing/VoiceFlow.cs:71 says that the beats with a new length must not be in a tuplet, and VoiceFlow.cs:320 counts each as a plain quarter: 3 x 960 = 2880. Bar 2 gets these three and 960 of the last half note, 3840 on paper; the triplet quarters play 3 x 640 = 1920, so the bar really has 2880 of 3840 ticks. src/GuitarProWizard.Core/Editing/BarRules.cs:213 (CheckLength) refuses only bars that are too long. Second case: a 1/1 note in bar 1 and four quarters in bar 2: bar 2 is too long, Push runs, and src/GuitarProWizard.Core/Editing/RhythmCommands.cs:541 (Scaled) gives 1 / 2 = 0 as the length, by which RhythmCommands.cs:386 (Ticks) divides.",
+      "how_to_see": "After the repair as planned: write two quarters, a triplet of eighths and a quarter in a 4/4 bar, select the bar and press the key for longer notes.",
+      "root_cause": "The command has two ways to write, and the selection is read again for the second one; the repair changes only the first.",
+      "fix": "ADD TO SS-QB7-C05-B02 (R7-H10-002): 'Leave the refused beats out in one method that both ways use: the first try and the Push after a bar that is too long (TargetBeats is asked again there, because the undo put copies of the beats back). TiesToRelease, Prepare and RememberChanged get the same shorter list, and the sentence about the beats left out is added to the result of the push too. Notes that may not change still move on with the push, a tuplet as a whole group.' Tests in addition: quarter, quarter, triplet of eighths, quarter in 4/4, all made longer: the quarters are half notes, the triplet is still eighths, every bar is full and the message names the triplet; a 1/1 note and four quarters selected: the quarters get longer, the 1/1 note is named and stays; undo gives the same bytes."
+    },
+    {
+      "id": "R8-J03-004",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R7-H13-004 (open strings of chord boxes) can stop a song from being saved: a box made in the app is read back wrongly when a note under it is on the fret just below the box",
+      "problem": "A chord box high on the neck stores an open string in the same way as a string pressed on the fret just below the box. The repair tells the two apart by the notes: when a note under this chord is played on that fret, the string counts as pressed. But the box and the notes are independent in the app; under an E5 box from fret 7 a melody may well touch fret 6. After the repair such a box comes back changed when the app reads its own file to check it, so the save is refused with 'would lose the chord diagram in bar 1'. Today this song is saved and opens right. The same happens in an opened song as soon as somebody writes such a note under a box.",
+      "proof": "Worked through: box 0-7-9-9-0-0 with first fret 7 (src/GuitarProWizard.Core/Editing/ChordCommands.cs:313, ChordBox.FirstFretFor, gives 7) on a beat that has a note on fret 6 of the highest string. Today alphaTab writes 0 - 7 + 1 = -6 for the open strings and reads 6 - 6 = 0, so the box is unchanged. The repair writes 0 instead; the reader makes base 6 + 0 = 6 of it, which is the first fret less 1. The planned step after the import then finds a beat with this chord and a note of that string on fret 6, keeps the 6 and lowers the first fret to 6. src/GuitarProWizard.Core/Validation/OutputValidator.cs:68 reopens the file through the same reader, src/GuitarProWizard.Core/Editing/Stage2Marks.cs:284 (PutChord) compares all frets and the first fret, and src/GuitarProWizard.Core/Editing/SongSaver.cs:104-108 stops the save with the sentence of src/GuitarProWizard.Core/Editing/Stage2Marks.cs:62. src/GuitarProWizard.Core/Editing/ChordCommands.cs:236 (ChordBox) says that a box is a drawing that never changes unless it is edited, whatever the notes do. No planned test has a note under the box.",
+      "how_to_see": "After the repair as planned: write a note on fret 6 of the highest string, put the chord box 0-7-9-9-0-0 on it and save as Guitar Pro.",
+      "root_cause": "The number 0 in a box above fret 1 has two meanings in files, and the repair lets the app's own files, where the meaning is known, be guessed from the notes too.",
+      "fix": "ADD TO SS-QB7-C07-B04 (R7-H13-004): 'Look at the notes only for files that the app did not write. In a file with the app's own mark (the one R4-E01-001, SS-QB-C07-B12, writes into every new file) a string on the first fret less 1 is always open, because the app writes a pressed string always as 1 or more: a box with a pressed string below its first fret had its first fret lowered when it was opened. Build it after SS-QB-C07-B12, or bring the mark in here.' Tests in addition: the box 0-7-9-9-0-0 with first fret 7 on a beat with a note on fret 6 of an open string is saved and comes back the same; a file without the mark with base 6, fret 0 and a note on fret 6 opens as a pressed string with first fret 6, and is the same after a save and reopen."
+    },
+    {
+      "id": "R8-J03-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R2-B15-003 (new fret on a natural harmonic) contradicts its own test: by its rule fret 6 is a harmonic, by its test a plain note",
+      "problem": "The repair says that a new fret keeps the harmonic when the string rings there, and names the app's own table for that question. In this table the string rings on fret 6. The test in the same text wants a plain note on fret 6. Whoever builds it cannot follow both and has to guess, and a guess for the test would make a second rule beside the table that the Harmonic window uses.",
+      "proof": "src/GuitarProWizard.Core/Pitch/HarmonicPitches.cs:29 (Above) gives 34 for values above 5 up to 6, and src/GuitarProWizard.Core/Pitch/HarmonicPitches.cs:49 (Rings) is 'Above(value) > 0', so Rings(6) is true. The fix of R2-B15-003 says 'set HarmonicValue to the new fret when HarmonicPitches.Rings says the string rings there, else make the note plain' and 'Tests: ... 12 to 6 is a plain fret 6'. The Harmonic window and the piano roll use the same question (src/GuitarProWizard.Core/Editing/HarmonicCommand.cs:106 and src/GuitarProWizard.Core/Editing/PianoRoll/RollMarkCommand.cs:216), so there a natural harmonic on fret 6 is allowed. Whole frets where nothing rings are 0 to 2, 11, 13, 18, 20 and 21.",
+      "how_to_see": "Compare the rule and the second test in the task SS-QB-C05-B17 with HarmonicPitches.Above.",
+      "root_cause": "The example fret of the test was not looked up in the table that the rule names.",
+      "fix": "CHANGE IN SS-QB-C05-B17 (R2-B15-003): replace the test '12 to 6 is a plain fret 6' by '12 to 11 is a plain fret 11; 12 to 6 stays a natural harmonic and sounds 34 semitones above the open string, as the Harmonic window makes it on fret 6'. The rule with HarmonicPitches.Rings stays the only one."
+    }
+  ]
+}

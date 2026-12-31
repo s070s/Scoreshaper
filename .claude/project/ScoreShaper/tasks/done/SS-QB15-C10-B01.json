@@ -1,0 +1,334 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C10-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.52641709,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C10-A10",
+      "SS-QB10-C06-B07",
+      "SS-QB5-C06-C03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T08:15:57Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "b23e788e",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:09Z",
+      "updated_at": "2026-12-27T08:32:15Z",
+      "completed_at": "2026-12-27T08:32:15Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "b23e788e"
+  },
+  "task": {
+    "title": "Fix R15-S22-001: New track cuts held notes short when they were chosen in the piano roll, and strikes them again when they were chosen in the score",
+    "objective": "R15-S22-001: (1) One small helper in SkipRules gives, for a list of chosen notes, the places of all pieces of each tie (built on SkipRules.TieOf, src/GuitarProWizard.Core/Editing/SkipRules.cs:172). RollTrackTools.CopyToNewTrack gives this list to NewTrackCommand and selects all pieces in the new track afterwards. When R4-E17-001 has already made such a step for RollMidiExport.Build, move that one into the helper and do not write a second. (2) In NewTrackCommand.CopyBar keep IsTieDestination when the piece before it is copied too, and clear only the two links; BarRules.Finish links the copies again. A piece whose beginning was not copied starts a new sound, as today. The same rule for New part is step 2 of R4-E17-001. Build it after R4-E17-001, R10-VL05-001 and R5-F07-003, which change the same method or its selection. Correct the class comment of NewTrackCommand and docs/manual/guide.md:1091 ('A tie is kept when both of its notes are copied'). Tests in NewTrackCommandTests and PianoRollTracksTests: a tie inside a bar, a tie over the bar line whose note is the last one chosen, a tie over three bars, only the second piece chosen in the score, a note held on a piano track, and Undo.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S22-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollTrackTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NewTrackCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/NewTrackCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollSyncTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SkipRules.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-S22-001 (medium, functional): A note that is held over a bar line is written as two notes with a tie, but the piano roll shows it as one long note. When you choose such a note in the piano roll and use New track, only its first piece is copied: a half note that starts on the last beat of a bar becomes a quarter note, and the rest of it is silence. Nothing says so, and the new track then plays other lengths than the track it was copied from. In the score, where all pieces are chosen, New track keeps them but takes the ties off, so the held note is struck a second time at the bar line. Fix: (1) One small helper in SkipRules gives, for a list of chosen notes, the places of all pieces of each tie (built on SkipRules.TieOf, src/GuitarProWizard.Core/Editing/SkipRules.cs:172). RollTrackTools.CopyToNewTrack gives this list to NewTrackCommand and selects all pieces in the new track afterwards. When R4-E17-001 has already made such a step for RollMidiExport.Build, move that one into the helper and do not write a second. (2) In NewTrackCommand.CopyBar keep IsTieDestination when the piece before it is copied too, and clear only the two links; BarRules.Finish links the copies again. A piece whose beginning was not copied starts a new sound, as today. The same rule for New part is step 2 of R4-E17-001. Build it after R4-E17-001, R10-VL05-001 and R5-F07-003, which change the same method or its selection. Correct the class comment of NewTrackCommand and docs/manual/guide.md:1091 ('A tie is kept when both of its notes are copied'). Tests in NewTrackCommandTests and PianoRollTracksTests: a tie inside a bar, a tie over the bar line whose note is the last one chosen, a tie over three bars, only the second piece chosen in the score, a note held on a piano track, and Undo."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-S22-001: (1) One small helper in SkipRules gives, for a list of chosen notes, the places of all pieces of each tie (built on SkipRules.TieOf, src/GuitarProWizard.Core/Editing/SkipRules.cs:172). RollTrackTools.CopyToNewTrack gives this list to NewTrackCommand and selects all pieces in the new track afterwards. When R4-E17-001 has already made such a step for RollMidiExport.Build, move that one into the helper and do not write a second. (2) In NewTrackCommand.CopyBar keep IsTieDestination when the piece before it is copied too, and clear only the two links; BarRules.Finish links the copies again. A piece whose beginning was not copied starts a new sound, as today. The same rule for New part is step 2 of R4-E17-001. Build it after R4-E17-001, R10-VL05-001 and R5-F07-003, which change the same method or its selection. Correct the class comment of NewTrackCommand and docs/manual/guide.md:1091 ('A tie is kept when both of its notes are copied'). Tests in NewTrackCommandTests and PianoRollTracksTests: a tie inside a bar, a tie over the bar line whose note is the last one chosen, a tie over three bars, only the second piece chosen in the score, a note held on a piano track, and Undo."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C10-A10, SS-QB10-C06-B07, SS-QB5-C06-C03: this fix stands on it.",
+      "Root cause R15-S22-001: CopyToNewTrack hands over the address of each roll note, which names only the first written piece of a tie, and NewTrackCommand takes every tie off instead of only those whose beginning was not copied.",
+      "Proof R15-S22-001: src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs:43 (Item) addresses a whole tie by its first written piece. src/GuitarProWizard.Core/Editing/RollTrackTools.cs:145 (CopyToNewTrack) makes the list 'notes.Select(note => note.Item)' and :146 gives it to NewTrackCommand, although the shared selection holds all pieces at that moment (src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:345, EditorItems). src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:141 (CopyBar) keeps only the notes in the list, so the tied pieces are removed and their beats become rests, and :150-155 sets IsTieDestination to false and clears both links on every copied note. Worked through in 4/4: a quarter on beat 4 of bar 1 tied to a quarter on beat 1 of bar 2 is one RollNote with Item = bar 1, beat 4. The copy has the quarter in bar 1 and a rest in bar 2: 960 ticks in place of 1920. A tie inside a bar loses its second piece in the same way. In the score with both pieces chosen both stay, without the tie: two strokes. docs/manual/guide.md:1909 says that New track with the roll open 'copies the notes selected in the roll into a new track (as it does in the score)' and names no shortening; docs/manual/guide.md:1091 says 'Ties are not copied.' tests/GuitarProWizard.Tests/Editing/NewTrackCommandTests.cs has no tied note. Own count over 1,162 songs: 307,454 of 7,756,451 sounds of voice 1 are held over more than one written note, in 1,153 songs; 134,899 of them go over a bar line, in 1,131 songs. New part does not cut a note short that was chosen in the roll: src/GuitarProWizard.Core/Editing/TrackTools.cs:26 (RunNewPart) takes the shared selection, and there a click, a box and Select all put every piece of a held note (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollSyncTests.cs:379 pins it).",
+      "Other findings named here: R4-E17-001 = task SS-QB-C10-A10 (Export selection MIDI writes only the first piece of a tied note, so notes held over a bar line come out too short); R10-VL05-001 = task SS-QB10-C06-B07 (New track and Paste keep the hammer-on or slide mark of a note whose second note was not copied: it leads to a wrong note, or the song can no longer be saved as Guitar Pro); R5-F07-003 = task SS-QB5-C06-C03 (New track also copies the texts, lyrics and swell signs of beats that were not selected).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R15-S22-001 no longer happens. How to see it: Open a song with a note held over a bar line, open the piano roll, choose that note and run New track (Tools, Drums and tracks). The copy ends at the bar line. In the score, choose both bars and run New track: the held note is struck again at the bar line. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NewTrackCommandTests|FullyQualifiedName~PianoRollTracksTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

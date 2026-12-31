@@ -1,0 +1,94 @@
+{
+  "id": "N09",
+  "round": "r12",
+  "checked": [
+    "Rows of 3 to 8 tools by chance, fixed seeds, on made songs (about 7,600 to 20,900 rows in each run) and on cut pieces of real songs (4,117 rows): typing over, typing in Insert mode, length, dot, tuplet and its removal, tie and untie, rests, delete, remove note, join, split beats, split notes, arpeggio, strum, strum rhythm, legato, close gaps, half and double time, displace, map, quantize, swing, humanize, velocity, transpose, scale, refret, other string, grace, flam, copy and paste, and the playing marks (bend, slide, hammer-on, harmonic, trill, tremolo, palm mute, let ring, dead, staccato, accent, slur, dynamics, hairpin)",
+    "After every step: bars full, ties with a real partner, marks that fit the note, struck notes and sounding pitches equal where the tool must not change them; at the end undo step by step against the kept states, then redo",
+    "The same rows with the known undo faults repaired in the copy: what is left is explained by known findings (originals put back by VoiceFlow, hammer-on marks)",
+    "The rule copies for the marks were written from the C# and held against it: BeatSnapshot, VoiceFlow, BeatSplitting, DisplaceCommand, Retrograde, RhythmCommands, ClipboardCommands (delete), NoteEntry, NoteCommands, StrumCommand, WhammyCommand, HarmonicCommand, TrillCommand, SlideCommand, SwingCommand, HumanizeCommands; the sound was read in alphaTab's MidiFileGenerator",
+    "Counts over all 1,162 real songs: whammy moves, fades and tremolo beats, how many of them a pushed bar would cut, and playing marks that stand on rests",
+    "Worked cases of the five findings: rules10/check-n09-rows.mjs (helpers check-n09-helpers.mjs, engine n09-row-engine.mjs, all right)",
+    "Slides between two notes of the same fret are accepted like the hammer-on of R10-L06-004; not reported, because a shift slide there does no harm and a legato slide does what its name says"
+  ],
+  "already_known": [
+    "R1-C05-001", "R1-C05-002", "R1-C05-004", "R1-C05-005", "R1-C05-011", "R1-C06-013", "R2-B02-002", "R2-B03-005", "R2-B03-008", "R2-B15-001", "R3-D15-002", "R3-D15-005", "R3-D20-003", "R3-U04-001", "R4-E07-002", "R4-E14-005", "R5-F01-004", "R6-G07-001", "R6-G15-003", "R7-H10-002", "R7-H10-004", "R7-H10-007", "R7-H15-006", "R8-U07-001", "R11-M01-001", "R11-M07-001", "R11-M07-004"
+  ],
+  "not_checked": [
+    "The real program was not started: the rows ran on copies of the rules, and only the broken rows were followed through the C# by reading",
+    "Not in the rows by chance: drum tools (Drum roll, Rim shot, Hi-hat state), Bend ramp, chord box, fingering, texts, lyrics, sounds and tempo on beats (auditor N10 has those), the piano roll (auditor N11), Retrograde and Repeat selected",
+    "Whammy bar, fade, pick stroke, slap and pop were not set by the tools in the rows by chance; they were followed by reading and in the worked cases",
+    "The new Guitar Pro reader leaves dead slaps in only for Guitar Pro 7 and 8 files, and none of the 1,162 songs holds one, so that finding has no real song"
+  ],
+  "findings": [
+    {
+      "id": "R12-N09-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A whammy bar dive or a fade is played again on every piece when a tool cuts the note in tied pieces",
+      "problem": "Make a note longer and the music after it moves on. A long note that then crosses the bar line is cut into two tied pieces, which should sound like one note. When that note has a whammy bar dive, the second piece jumps back to the start pitch and dives a second time. With a fade in, the sound drops to silence in the middle of the held note and swells again. The same happens with Half or double time, Displacement, Close gaps, Lengthen into gaps, Arrange and Split notes when they cut a note. The real songs hold 3,668 whammy moves in 353 songs; in 84 songs, making just one earlier eighth note of the bar a quarter note is enough to cut such a dive.",
+      "proof": "1. src/GuitarProWizard.Core/Editing/VoiceFlow.cs:428 (VoiceFlow.TiedCopy), used at :398 for every later piece, copies the beat and clears only Automations, Text, ChordId, Lyrics and SlideIn. WhammyBarPoints, Fade, PickStroke, Slap, Pop, Tap, Golpe and Rasgueado stay. 2. src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:401 (MakeBeat) clears nothing on a copy. 3. src/GuitarProWizard.Core/Editing/BeatSplitting.cs:124 (Cut) clears Text, ChordId and Automations at :156 and the brush of a held piece at :163, but not the whammy bar or the fade. 4. The one place that knows the rule: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:298 (InsertCopy) calls WhammyCommand.Clear(copy) with the comment 'the first piece keeps the whammy bar; a later piece is plain'; it still leaves the fade. 5. Sound, alphaTab MidiFileGenerator._generateNote: a note of a beat with a whammy bar sets the pitch wheel to WhammyBarPoints[0], also when the note is tied, and then plays the whole move; a tied note without one keeps the wheel where it is. _generateFade runs for every beat with a fade, tied or not. 6. Real song, worked through: 'Avenged Sevenfold - Nightmare (ver 8 by slash.r0cks).gp5', Guitar 3, bar 58: 4th string fret 3 as a dotted quarter, an eighth, and a half note with the dive 0 to -24. Length 1/4 on the eighth gives a dotted quarter in bar 58 and a tied eighth in bar 59, and both hold the points [[0,0],[60,-24]]. The notes of bar 59 were held at the bottom of the dive before; now the pitch jumps up a whole octave and falls again. 7. R1-C05-011 is about the same cut but names only texts, chord names, lyrics, slides and bends, and its helper has no rule for whammy bar, fade and right-hand marks. src/GuitarProWizard.Core/Editing/Retrograde.cs drops the whammy bar, so it is right there. tests/GuitarProWizard.Tests/Editing/LengthPushTests.cs, DisplaceCommandTests.cs and SplitNotesCommandTests.cs have no whammy bar and no fade.",
+      "how_to_see": "Open the song named above, go to Guitar 3, bar 58, put the cursor on the second note and choose the length 1/4. Play: the note dives, jumps back up at the bar line and dives once more. The whammy bar line is drawn in both bars.",
+      "root_cause": "Each tool that cuts a beat has its own list of what a later piece must not carry, and three of the four lists forgot the whammy bar and all four the fade.",
+      "fix": "Add this to the shared helper of R1-C05-011: a later held piece of a cut beat gets no whammy bar (WhammyCommand.Clear), no fade, no pick stroke, brush, rasgueado, slap, pop, tap or golpe; the first piece keeps them. Use the helper in VoiceFlow.TiedCopy, DisplaceCommand.MakeBeat, BeatSplitter.Cut (held pieces only) and RhythmCommand.InsertCopy. A tied beat of the song that has its own dive and is not cut stays as it is. Tests: a half note with a dive pushed over the bar line has the points on the first piece only and the pitch wheel does not go back to the middle at the bar line; the same with Half or double time and Displacement; a fade in is on the first piece only; undo brings the one note with its dive back.",
+      "open_task": null
+    },
+    {
+      "id": "R12-N09-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A note typed where another was deleted gets the old note's tremolo picking, whammy dive, strum or fade",
+      "problem": "Delete a note with tremolo picking and type a new note at the same place. The new note is played as a row of fast strokes, although you typed a plain note. With a whammy bar dive the new note dives, with a fade it fades in, and a new chord is strummed as the old one was. The marks stay on the rest after the delete, and nothing tells you that they wait there.",
+      "proof": "1. Delete: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:308 runs DeleteSelectionCommand, which uses DeleteBeatsCommand.LeaveRests (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:597). It ends in src/GuitarProWizard.Core/Editing/RhythmCommands.cs:239 (Resize), where :244 only takes the notes out; TremoloPicking, WhammyBarPoints, BrushType, Fade, PickStroke, Slap, Pop, Vibrato, Rasgueado, Golpe and the wah stay on the beat. src/GuitarProWizard.Core/Editing/NoteCommands.cs:341 (RemoveNoteCommand.Change) does the same for the last note of a beat. 2. Typing a fret on that rest uses the same beat: src/GuitarProWizard.Core/Editing/NoteCommands.cs:103 (AddNote) sets IsEmpty to false and adds the note, and src/GuitarProWizard.Core/Editing/NoteEntry.cs:477 (EntryLengthSteps) changes only the length. 3. The beat has notes again, so alphaTab's MidiFileGenerator plays tremolo picking, whammy bar, brush and fade of the beat. Worked through: quarter with tremolo picking, Delete, fret 5 with entry length 1/8: an eighth with the tremolo picking of the old note. 4. R3-U04-001 names the same leftover for tapping only, and its fix clears only Tap. In the 1,162 real songs such marks almost never stand on a rest (3 fades, 6 pick strokes, 1 whammy bar), so clearing them after an edit takes nothing a song needs. No test deletes a note with one of these marks and types a new one.",
+      "how_to_see": "Set Tremolo picking on a quarter note, press Delete, go back to the rest and type 5. Play the bar: the new note is repeated quickly.",
+      "root_cause": "The marks belong to the beat in the file format but to the note for the user; taking the last note out does not take them along.",
+      "fix": "Do it together with R3-U04-001. When an edit takes the last note of a beat, clear all playing marks of the beat, not only Tap: tremolo picking, whammy bar, brush, rasgueado, pick stroke, slap, pop, golpe, vibrato, fade and wah. Text, chord name, lyrics, loudness, hairpin, tempo and sound changes stay. Do it in the edits that take the note (Resize with BecomesRest, RemoveNoteCommand, ChordWriting.Write) through one small helper, not in BarRules.Finish, so a rest that came with such a mark from a file stays as it is. Tests: tremolo picking, whammy bar, strum and fade each on a note that is deleted, then a typed note is plain; one note of a chord deleted keeps the marks; undo brings note and marks back; a text above the deleted note stays.",
+      "open_task": null
+    },
+    {
+      "id": "R12-N09-003",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a strum with a string order, the note that Soloize keeps, or the rest of a chord after a delete, plays late",
+      "problem": "Chord to strum with a string order gives every note of the chord its own small delay. When you later take notes out of the chord, the others keep their delay. Soloize with 'Highest note' after a slow downstroke leaves one single note that comes half an eighth note late, in every chord. When you delete the note that was struck first, the whole chord is late. Nothing in the score shows it.",
+      "proof": "src/GuitarProWizard.Core/Editing/StrumCommand.cs:72 (WriteOrder) writes OffsetTicks = position x speed / (notes - 1) into each note, so the last string of a six-string chord gets 60, 120, 240 or 480 ticks for the four speeds (an eighth note has 480). src/GuitarProWizard.Core/Editing/SoloizeCommand.cs:23 (SoloizeCommand) removes the other notes through ChordWriting.Write (src/GuitarProWizard.Core/Editing/ChordCommands.cs:64), and src/GuitarProWizard.Core/Editing/NoteCommands.cs:341 (RemoveNoteCommand.Change) takes one note out; neither looks at the offsets of the notes that stay. src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:206 (Change) adds the offset to the start as it is. Worked through: E major chord on six strings, downstroke with the order 6 5 4 3 2 1 and Slow (240), Soloize with Highest note: the kept note has 240 ticks and sounds an eighth of a second late at tempo 120. Known findings about the same delays are R6-G15-003 (arpeggio) and R3-D20-003 (a new strum), and their repairs do not touch a chord that loses notes. tests/GuitarProWizard.Tests/Editing/StrumToolTests.cs has no such case.",
+      "how_to_see": "Select some six-string chords, Chord to strum, Downstroke, String order 6 5 4 3 2 1, speed Slow. Then Soloize with Highest note. Play with the metronome: every note comes late.",
+      "root_cause": "A string order is kept as a fixed delay in each note and not as a mark of the chord, so it stays when the chord it was made for is gone.",
+      "fix": "Use the shared delay helper planned in R3-D20-003 and R6-G15-003 here too: when notes leave a chord whose notes have different offsets (ChordWriting.Write with notes to remove, RemoveNoteCommand, Delete of single chord notes), move the remaining notes earlier by the difference between the smallest offset before and the smallest offset after. A swing or human delay that all notes share stays. Tests: strum in the order 6 to 1, then Soloize highest: offset 0; the first struck note deleted: the next one has offset 0 and the others keep their distance; a swung chord keeps its swing delay; undo gives the old offsets back.",
+      "open_task": null
+    },
+    {
+      "id": "R12-N09-004",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A harmonic set on a trilled note makes a trill of almost an octave",
+      "problem": "To trill refuses a note that is a harmonic. The other way round the app says nothing: set a trill first and then an artificial, pinch or natural harmonic on a low fret. The first note now rings an octave or more higher, the second one stays where it was. A trill of one half step becomes a jump of eleven half steps, played again and again.",
+      "proof": "src/GuitarProWizard.Core/Editing/TrillCommand.cs:44 (Plan) asks MovePlanner.CheckMovable (src/GuitarProWizard.Core/Editing/PitchCommands.cs:513), which refuses a harmonic. src/GuitarProWizard.Core/Editing/HarmonicCommand.cs:48 (WhyNot) and src/GuitarProWizard.Core/Editing/PianoRoll/RollMarkCommand.cs:166 (WriteHarmonic) never ask about a trill and leave TrillValue as it is. Values: fret 7 on the A string sounds 52, a half-step trill has TrillValue 53. Artificial harmonic: HarmonicCommand.PlaceOf (:71) wants fret 7 - 12 = -5, which does not exist, so KeepFret (:98) sets the harmonic on fret 7 and the note sounds 64. alphaTab's _generateTrill then alternates 64 and StringTuning + TrillFret = 53. Where the note finds a fret an octave lower (fret 12 and up) its pitch stays and the trill stays right. R2-B15-001 is about moved and retuned notes and its list of places has no harmonic. No test of the harmonic tools has a trilled note.",
+      "how_to_see": "Fret 7 on the A string, To trill with a half step up, then Harmonic, Artificial. Play the note.",
+      "root_cause": "The rule 'a trill and a harmonic do not go together' stands only in the trill tool.",
+      "fix": "In HarmonicCommand and RollMarkCommand, when the harmonic changes the sounding pitch of a trilled note (the KeepFret case), take the trill off and say so in the message, as a slide does with a bend. Where the pitch stays, the trill stays too. Tests: trill on fret 7 and an artificial harmonic: the harmonic is on, the trill is gone and the message names it; a trill on fret 15 keeps its trill and both pitches; undo gives the trill back.",
+      "open_task": null
+    },
+    {
+      "id": "R12-N09-005",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A note typed on a dead slap in the score is not heard: the slap is played instead",
+      "problem": "Songs made in Guitar Pro 7 or 8 can have dead slaps: a beat without notes on which the player slaps the strings. When you type a fret there, the note stands in the tab, but Play, the MIDI file and the WAV still play the slap and not the note. Nothing in the app says so, and no tool takes the slap off.",
+      "proof": "src/GuitarProWizard.Core/Editing/NoteCommands.cs:103 (NoteCommand.AddNote) sets only IsEmpty to false and adds the note; DeadSlapped stays true. No file in src/GuitarProWizard.Core names DeadSlapped. alphaTab's GpifParser sets it when a .gp file has the property, and MidiFileGenerator plays 'if IsRest ... else if DeadSlapped the slap, else the notes', so the notes of such a beat are never reached. Typing goes through SetFretCommand to AddNote. R4-E14-005 describes the same for a note drawn in the piano roll, and its repair (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs) does not reach the score. The 1,162 songs of the input folder hold no dead slap, so it is rare.",
+      "how_to_see": "Make a beat with a dead slap in Guitar Pro 8, open the file here, put the cursor on it, type 5 and press Play.",
+      "root_cause": "The app does not know the dead slap, so a beat that gets a note keeps it.",
+      "fix": "In NoteCommand.AddNote set DeadSlapped to false; every way to add a note in the score passes there, and the piano roll can use the same line for R4-E14-005. Tests: a fret typed on a dead slap gives one note event with its pitch and no slap; undo brings the slap back.",
+      "open_task": null
+    }
+  ]
+}

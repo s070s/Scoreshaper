@@ -1,0 +1,54 @@
+{
+  "id": "Q02",
+  "round": "r14",
+  "checked": [
+    "All 1,162 songs with a script (Temp/claude/q02-work/q02-scan.mjs, q02-loops.mjs, q02-five.mjs; rule copies in Temp/claude/rules10/q02-played-time.mjs with worked cases in q02-played-time-check.mjs, which pass): 299 are not played simply from bar 1 to the last bar; 52,987 bars are played in them",
+    "Play order: a copy of alphaTab's MidiPlaybackController against the C# text; 2 songs have bars that are never played (place 93 bar 174, place 993 bars 43 and 44)",
+    "Editor sound, play line, highlight, follow, counter and tempo text: EditorPlayback.cs, EditorTransport.cs, RollPlayLine.cs, RollPlayOrder.cs, RollFollow.cs, RollTimeMap.cs, RollTempoMap.cs",
+    "Loop, speed trainer, Play selection, time selection, export of selected bars: every loop of up to 16 bars in the 299 songs (666,776); 3,344 in 130 songs are refused and 54,614 play bars outside the loop, both known; the whole song as a loop is refused in none of these songs",
+    "Clicks: metronome, count-in (ClickTrack.cs), Play repeats off (StraightThrough.cs), fermatas, swells and exact timing in each round (FermataHold.cs, HairpinSwell.cs, NotePerformanceMidi.cs)",
+    "Results page: strip, bar and beat text, time, marked bars, loop and practice MIDI (NotePreview.cs, PracticePlayback.cs, PracticeMarking.cs, PartPlayback.cs, MainViewModel.Preview.cs, MainViewModel.Practice.cs)",
+    "Audio under the song, waveform strip, overview, recording a take over a repeat (RollTakeRecorder.cs, RollRecordingSession.cs), sound and stem export, MIDI export and drag",
+    "Song length, tempo and level in catalogue and results (SongFacts.cs, SongLevel.cs, CatalogWriter.cs), Write out repeats (RepeatWriter.cs), speed-up and practice files (PartWriter.cs, TempoScaler.cs)",
+    "Five songs through all of it with numbers: places 93, 105, 274, 687 and 993. Example place 105: bars 38 to 42 are played twice, bar 43 is written at 60.28 s and played at 68.53 s, the Editor says Bar 43 and the results say Bar 48, the length is 4:16 played and 4:07 written"
+  ],
+  "already_known": [
+    "R1-C01-003", "R1-C01-011", "R1-C12-011", "R1-U02-005", "R2-B10-004", "R2-B10-006", "R2-B12-001", "R2-B12-004", "R2-B14-001", "R2-B14-005", "R2-B17-001",
+    "R4-U05-002", "R5-F13-001", "R5-U04-001", "R5-VU04-001", "R7-H02-001", "R8-VU03-001", "R9-VK02-001", "R12-U07-001", "R13-U05-001", "R13-U07-001"
+  ],
+  "not_checked": [
+    "Nothing was started or heard; everything is worked out from the code and from the plain song data",
+    "Parts of a real run: the bar numbers of the results were counted for whole songs only",
+    "Command-line reports, the sheet renderer's own line breaks and the text tab writer were only searched for uses of played time (there are none), not read line by line",
+    "Fermatas: the shared data has six in five songs, none at a jump back, so holds at a jump were followed in the code only",
+    "The sound of Windows' own synthesizer at a jump"
+  ],
+  "findings": [
+    {
+      "id": "R14-Q02-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the piano roll and the split view, Loop refuses a whole song that ends with D.C. al Fine or D.S. al Fine, and the planned repair would leave out the way back",
+      "problem": "Many pieces end on the page with 'D.C. al Fine': the music goes back to the start and stops at the sign Fine. With the piano roll shown, Loop on and no loop set, Play should go round the whole song. For such a piece nothing plays, and the message is 'This stretch of time cannot be played.' The speed trainer is refused in the same way, and so is Loop these bars with all bars selected, also in the score. Because Loop is remembered, the next such song cannot be played there either until Loop is switched off. The repair planned for loops at a first ending would make a sound again, but it stops at the last written bar, so the part after the D.C. would be missing from every round.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:52 (EffectiveLoop) gives the whole written song as the loop when Loop is on and none is set, and :63 (PrepareLoop) even stores it as the song's loop, which the score then uses too. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2448 (BeginPlay) plays it with BeginTicks. src/GuitarProWizard.Core/Editing/EditorTransport.cs:271 asks EditorPlayback.RangeOfLoopTicks. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:378-380 looks for a time the last bar is played that is not followed by a bar inside the loop. Worked through with a copy of the play order: four bars, Fine on bar 2, D.C. al Fine on bar 4 are played 1 2 3 4 1 2. Bar 4 is played once and is followed by bar 1, which is inside, so the method returns null and EditorTransport.cs:274 gives the sentence. The same for five bars with Segno on 2, Fine on 3 and D.S. al Fine on 5 (1 2 3 4 5 2 3), and for the first song with one empty bar added behind it: bar 5 is never played, so :369 finds no last bar. A plain D.C. on the last bar works (1 2 3 1 2 3). In the score without a loop set the whole song goes round correctly, because EditorTransport.cs:178 (Begin) uses the time from 0 to the end of the song. src/GuitarProWizard.Core/Validation/JumpCheck.cs:95 (Check) accepts these jumps, and the Jump window offers them. R2-B10-004 (SS-QB-C09-B13), with the addition from R8-VU03-001, ends the loop at the last time the last bar is played: that is 1 2 3 4, without the way back 1 2. The test tests/GuitarProWizard.Tests/Editing/EditorPlaybackTests.cs:430 (LoopOfTheWholeSongEndingInRests_EndsAtTheLastBarsEnd) has no jump. docs/manual/guide.md:1215 says that a repeat inside the loop is played as written. None of the 1,162 songs in the folder ends like this, therefore low.",
+      "how_to_see": "Open a song of 8 bars. Give bar 4 the target Fine and bar 8 the jump D.C. al Fine (Bar menu, Jump…). Show the split view, switch Loop on with F9 and press Play. Nothing plays and the status line says that this stretch of time cannot be played. Switch to the score only, clear the loop and press Play: the song goes round, bars 1 to 8 and then 1 to 4.",
+      "root_cause": "The end of a loop is looked for at the last written bar, but with an 'al Fine' jump the song ends in another bar.",
+      "fix": "Do this together with or after SS-QB-C09-B13, in the one function that finds the stretch for EditorPlayback.RangeOfLoopTicks. First case: a loop that begins at the start of bar 1 and ends at the end of the last written bar is the whole song: give the time from 0 to the end of the last played bar, whatever bar that is. Second case: when the music ends inside the stretch (its last played bar is the last one of the song) and the last chosen bar was played in it, the loop ends where the music ends. All other loops stay as that task says. Tests in EditorPlaybackTests: Fine on 2 and D.C. al Fine on 4 of four bars: a loop of 1 to 4 plays 1 2 3 4 1 2, a loop of 1 to 3 plays 1 2 3; the same song with an empty fifth bar loops as a whole; D.S. al Fine on the last bar; a loop of 1 to 4 in a song without jumps keeps its times."
+    },
+    {
+      "id": "R14-Q02-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the results, the bar number of a song or part with repeats is not the number in the Editor and on the sheet",
+      "problem": "The Now playing bar on the Start page shows the place while music plays, for example 'Bar 48, beat 1'. It counts every bar that is heard, so after the first repeat the number is too high. The Editor and the printed sheet count the bars as they are written and call the same place bar 43. A player who hears a wrong or hard place in the results and wants to find it on the sheet or in the Editor looks in the wrong bar. The guide and the tips do not say that the numbers differ.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:288-296 (BarText) shows NotePreview.BarBeatAt. src/GuitarProWizard.Core/Midi/NotePreview.cs:76 (TempoClock.BarBeatAtTick) counts bars from the time signatures of the MIDI data only. That data is made by src/GuitarProWizard.Core/Playback/PartPlayback.cs:110 (MidiBytesOf) with MidiWriter.ToBytes, which writes every round of a repeat one after the other, and nothing hands over which written bar sounds. The Editor turns the time back into the written bar: src/GuitarProWizard.Core/Editing/EditorTransport.cs:308 (CounterAt). Worked through with whole songs: Animals as Leaders - Song Of Solomon (bars 38 to 42 twice): written bar 43 is shown as Bar 48. Meshuggah - Straws Pulled at Random (bars 1 to 4 four times): bar 5 is shown as Bar 17. Strapping Young Lad - Love: the last bar, 73, is shown as Bar 108. Of the 1,162 songs 299 have repeats, endings or jumps; in 157 of them the number is 20 or more off at some place. R10-L19-001 repairs only the beat number of the same text. The tests in tests/GuitarProWizard.Tests/Midi/NotePreviewTests.cs:340-435 have no repeats.",
+      "how_to_see": "Run the preset for whole songs on a song with a repeat near the start and save it as Guitar Pro. Play it in the results and stop just after the repeat, and note the bar number. Open the same row in the Editor and go to that bar: it is other music, later in the song.",
+      "root_cause": "The results read the bar from the MIDI data, where repeats are written out, and the list of played bars that MidiWriter already has is not passed on.",
+      "fix": "Let PartPlayback.TryReadSong also give the played bars (start tick and written number) from MidiWriter.Draft when the part has a Guitar Pro file, also when the MIDI file of the same part and speed is the one that plays. Give the list to NotePreview.From and add a method there that names the written bar at a time; BarText uses it. In a bar that is played more than once add the round: 'Bar 38, beat 1 (2nd time)'. Marked bars, the loop and the practice file keep counting played bars, because they stand for places in time. For a part saved only as MIDI the numbers stay, because that file really holds the bars written out; one sentence in the guide at 'Practise a part' says so. Build it after R10-L19-001. Tests in NotePreviewTests and PartPlaybackTests: bars 2 and 3 played twice give 1 2 3 2 3 4; first and second ending; a song without repeats shows the same numbers as before."
+    }
+  ]
+}

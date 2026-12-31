@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScoreShaper 2.2 videos: storyboard</title>
+<meta name="claude:search" content="Storyboard for the ScoreShaper 2.2 videos: a 56 second trailer shot by shot with captions and sound, ten shorts, twelve how-to videos, store screenshots, thumbnails and the YouTube, itch.io, TikTok and Instagram texts. Each block has a notes box; the notes are copied to paste back in the chat.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the same production sheet as the questions page, now a shot list to approve.
+   IDEA: a film storyboard: timecode column, picture, caption, sound.
+   COLOUR and TYPE: white, black, signal red; Archivo wide for timecodes and titles. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mute:light-dark(#666,#9a9a9a);--line:light-dark(#ddd,#2c2c2c);--red:#e4002b;--chip:light-dark(#f3f3f3,#1c1c1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.slate{background:#111;color:#fff;border-top:10px solid var(--red)}
+.slate h1{font-stretch:112%;font-weight:800;font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+.slate p{max-width:70ch;margin:0 0 8px;color:#ccc}
+button{font:600 15px Archivo,sans-serif;min-height:44px;padding:0 18px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+button.main{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.tools{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px;align-items:center}
+#copied{color:#9f9;font-weight:700}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:2px solid var(--ink)}
+nav .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);overflow-x:auto}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 10px;white-space:nowrap}
+nav a:hover{background:var(--chip)}
+h2{font-stretch:112%;font-weight:800;font-size:32px;line-height:1.05;margin:48px 0 6px;scroll-margin-top:64px}
+.lead{color:var(--mute);margin:0 0 16px;max-width:72ch}
+.shot{display:grid;grid-template-columns:110px minmax(0,1.3fr) minmax(0,1fr) minmax(0,.9fr);gap:0 18px;border-top:1px solid var(--line);padding:16px 0}
+.shot.head{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);border-top:2px solid var(--ink);padding:8px 0}
+.tc{font-stretch:125%;font-weight:800;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.cap{font-stretch:112%;font-weight:800;font-size:20px;line-height:1.2}
+.snd{color:var(--mute);font-size:14px}
+.item{border-top:1px solid var(--line);padding:14px 0}
+.item h3{font-size:18px;margin:0 0 4px}
+.item p{margin:0 0 6px;max-width:80ch}
+.kv{display:grid;grid-template-columns:180px minmax(0,1fr);gap:4px 16px;margin:0}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+textarea{display:block;width:100%;margin:10px 0 0;min-height:44px;font:16px Archivo,sans-serif;padding:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.note{background:var(--chip);padding:14px 18px;border-left:6px solid var(--red);max-width:80ch}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:760px){.shot{grid-template-columns:1fr}.shot.head{display:none}.tc{margin-bottom:4px}.kv{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="band slate"><div class="wrap">
+  <h1>ScoreShaper 2.2 videos: the storyboard</h1>
+  <p>Built from your answers (second version, warm tone, slides between shots). Read it, write in a notes box where you want a change, then press <b>Copy my notes</b> and paste them in the chat. After your OK the videos are made and uploaded straight away, as you chose.</p>
+  <p>Everything is filmed on the hidden desktop in the dark theme with the dark sheet, window 1920x1080, then cut at 1080p and 60 fps in 16:9 and 9:16. No voice: big captions at the top, up to six words, Segoe UI, the app's accent colour. Your loop is the music; the app's own sound fades in from it and back out to it.</p>
+  <div class="tools"><button class="main" id="copy">Copy my notes</button><span id="copied" role="status"></span></div>
+</div></header>
+<nav aria-label="Sections"><div class="scroll">
+  <a href="#trailer">Trailer</a><a href="#shorts">Shorts</a><a href="#howto">How-to videos</a><a href="#catalog">Catalog video</a><a href="#shots">Screenshots</a><a href="#thumbs">Thumbnails</a><a href="#texts">Titles and texts</a><a href="#accounts">Accounts</a><a href="#plan">How it gets made</a>
+</div></nav>
+<main class="band"><div class="wrap">
+
+<h2 id="trailer">Trailer, 56 seconds</h2>
+<p class="lead">Batch first, Editor second: hook, batch run, Editor, playback, tools, end card. Long steps run 1.5 to 2 times faster. Keys pressed show as key caps; the pointer is enlarged, eases and tilts as it moves, pulses once before a click and rings on it; clicked parts get the yellow box. Behind the window: a blurred copy of it. Slow zooms to where the action is, slides between shots, nothing lingers.</p>
+<div class="shot head"><div>Time</div><div>Picture</div><div>Caption</div><div>Sound</div></div>
+<div id="t-shots"></div>
+<textarea data-note="trailer" aria-label="Notes on the trailer" placeholder="Notes on the trailer (a time, then what to change)"></textarea>
+
+<h2 id="shorts">Ten shorts, 10 to 15 seconds</h2>
+<p class="lead">9:16 for TikTok, Instagram Reels and YouTube Shorts, all posted at once. Each opens with a bold question, mixes two or three features, and ends on "Link in profile" (no Gumroad link). Your own loops only; only the itch.io link.</p>
+<div id="s-list"></div>
+<textarea data-note="shorts" aria-label="Notes on the shorts" placeholder="Notes on the shorts (number, then what to change)"></textarea>
+
+<h2 id="howto">How-to videos, 30 to 60 seconds each</h2>
+<p class="lead">The five old ones are remade with the 2.2 look; two are new for the Editor, the two you ticked. Each shows the result in the first five seconds, then the clicks that get there.</p>
+<div id="h-list"></div>
+<textarea data-note="howto" aria-label="Notes on the how-to videos" placeholder="Notes on the how-to videos"></textarea>
+
+<h2 id="catalog">Catalog video for the site</h2>
+<div class="item"><p>Remade in the 2.2 look, with the same music as the old clip: the Library catalog of the 1,234 songs, a filter by key ("E Minor") and tuning ("Drop D"), the list narrowing, one song opening in the Editor and playing. 30 s, 16:9, captions "Every song, listed." / "Filter by key and tuning." / "Open it. Play it."</p></div>
+<textarea data-note="catalog" aria-label="Notes on the catalog video" placeholder="Notes on the catalog video"></textarea>
+
+<h2 id="shots">itch.io screenshots (six)</h2>
+<div class="item"><ol>
+  <li>The results list after the real run on your library, a part playing with the notes strip.</li>
+  <li>The Editor, dark sheet, guitar, bass and drums, track strip with Mute and Solo.</li>
+  <li>A tool dialog (Chord progression, I-V-vi-IV) with its change shown in the music.</li>
+  <li>The Tools menu open on a group, and the Find a tool box.</li>
+  <li>The Fretboard pane with a scale marked and the Scale list (42 scales and My scales).</li>
+  <li>The Library catalog filtered by key and tuning.</li>
+</ol></div>
+<textarea data-note="shots" aria-label="Notes on the screenshots" placeholder="Notes on the screenshots"></textarea>
+
+<h2 id="thumbs">Thumbnails: a screenshot plus three big words</h2>
+<div id="th-list"></div>
+<textarea data-note="thumbs" aria-label="Notes on the thumbnails" placeholder="Notes on the thumbnail words"></textarea>
+
+<h2 id="texts">Titles and texts</h2>
+<div class="item">
+<dl class="kv">
+  <dt>Trailer title</dt><dd>ScoreShaper 2.2: tab editor and practice-part maker for guitar</dd>
+  <dt>First line</dt><dd>Point ScoreShaper at your tab folder and every song comes out cut into practice parts, ready to play.</dd>
+  <dt>Chapters</dt><dd>0:00 A whole library · 0:05 The batch run · 0:20 The Editor · 0:35 Playback · 0:42 Tools · 0:53 Get it</dd>
+  <dt>Tags</dt><dd>guitar tabs, guitar pro, gp file, tab editor, practice parts, guitar practice, transpose tabs, drop d, midi to tab, tab to pdf, guitar teacher, metal guitar, scoreshaper</dd>
+  <dt>Pinned comment</dt><dd>Free demo and full version: https://s070s.itch.io/scoreshaper</dd>
+  <dt>Playlist</dt><dd>"ScoreShaper" with every video, on your existing channel. The old demo video is deleted once the new one is up; I ask you once more before deleting, since it cannot be undone.</dd>
+  <dt>itch.io</dt><dd>The page video becomes the trailer's YouTube link; the devlog embeds it.</dd>
+</dl></div>
+<textarea data-note="texts" aria-label="Notes on titles and texts" placeholder="Notes on the titles, tags and texts"></textarea>
+
+<h2 id="accounts">Accounts</h2>
+<div class="note">YouTube: your existing channel. TikTok and Instagram: your current profiles changed, or new ones for the app (the store-text questions ask which). Signing up, passwords and codes are yours; when the shorts are ready I tell you to open TikTok and Instagram, and once you are signed in I fill in the name, bio, link (the itch.io page only) and picture, then post.</div>
+<textarea data-note="accounts" aria-label="Notes on the accounts" placeholder="Notes on the accounts"></textarea>
+
+<h2 id="plan">How it gets made</h2>
+<div class="item"><ol>
+  <li>The real run is filmed again on 2.2 on the library you provide, with its live timer; every song must come out clean, with no warnings, before filming.</li>
+  <li>Demo songs come from a copy of your Metal folder in a temporary folder (never into git), deleted when the videos are done.</li>
+  <li>The app's playback is recorded from Windows' own sound; rendered parts use the same Windows sound bank.</li>
+  <li>Each video gets an .srt subtitle file; loudness -14 LUFS.</li>
+  <li>The scripts stay in the handoffs media folder.</li>
+</ol></div>
+<textarea data-note="plan" aria-label="Notes on how it is made" placeholder="Anything else"></textarea>
+
+<footer><p>ScoreShaper 2.2 storyboard, made from the answers of 10 December 2026.</p></footer>
+</div></main>
+<script>
+const trailer=[
+["0:00","The result first: a clean dark sheet of a metal song playing, the cursor running across the bars, guitar, bass and drums.","All my tabs. Ready to practice.","The song itself, from Windows' sound"],
+["0:03","Logo fades in on black, then the version.","ScoreShaper 2.2","Your loop starts"],
+["0:05","Start page: pick the tab folder, the preset \"Practice parts of about 16 bars\", Process. Timer starts.","Point it at your tab folder.","Loop; soft tick on clicks"],
+["0:09","The real run, sped up 2x: the results list filling, the timer counting.","Real run. Real timer.","Loop"],
+["0:13","The run ends; slow zoom onto the finished list and its count.","Every song, cut into parts.","Loop"],
+["0:15","Click a part: it plays at once, the notes strip line moving; the window slides to the Editor as it ends.","Click a part. It plays.","Loop fades out, the part fades in, then back to the loop"],
+["0:19","Editor: a quarter note made a whole note; the bar makes room and ties over the bar line.","Longer note? The bar makes room.","Tick"],
+["0:23","Click one note of a chord, then Pitch and Octave in Details move it to another string.","Change one note of a chord.","Tick"],
+["0:26","Track strip: + adds a drum track, a hit typed in, Mute and Solo clicked.","Tracks, drums, mute and solo.","Tick, then a drum hit"],
+["0:29","Zoom from 100 % out to the whole page, then back; the dark sheet is full screen for a moment.","Page sized. Dark if you like.","Loop"],
+["0:32","Details: key picked as E and Minor; the Scale list scrolls through 42 scales.","Any key. 42 scales.","Loop"],
+["0:35","Select four bars, Ctrl+Space plays them, F4 loops, F12 metronome, F11 count-in.","Loop it with a click track.","App sound with metronome and count-in"],
+["0:39","The speed control drops to 70 %; the sound slows down.","Slow it down. Keep the pitch.","App sound, slower"],
+["0:42","Ctrl+Q, type \"strum\", Enter: the dialog opens beside the music.","Type a tool's name.","Loop back up"],
+["0:45","Chord progression I-V-vi-IV: the chords appear in the music while the dialog is open; OK.","See it before you press OK.","Tick"],
+["0:49","A tool runs on a selection with a tied note; the status line says what it skipped and how to fix it.","It tells you what it skipped.","Tick"],
+["0:53","End card: logo, \"Get ScoreShaper\", \"Free demo, link in description\".","Get ScoreShaper. Free demo below.","Loop ends on its last bar"]];
+const shorts=[
+["Your tab folder, one click?","Batch run with timer; the results list; a part playing"],
+["Bar full? Not anymore.","Longer note pushing music; rest deleted; split and join"],
+["Fix one wrong note in a chord?","Click one chord note; Pitch and Octave; play it"],
+["Practice slower, same pitch?","Play selection; loop; speed to 70 %"],
+["Drums in your tabs?","Add a drum track; type hits; mute and solo"],
+["Whole song in another key?","Transpose a song; key as root and Minor; play"],
+["58 tools. Which one?","Ctrl+Q find a tool; live preview; OK"],
+["I-V-vi-IV in two clicks?","Chord progression rows; chords that fit; play"],
+["A lesson plan in four bars?","Select bars; loop; metronome and count-in"],
+["Tabs too big on screen?","Page-sized sheet; zoom; dark sheet"]];
+const howtos=[
+["Remade","MIDI to tab","A MIDI file in, a Guitar Pro tab out, with the strings chosen."],
+["Remade","Print a sheet","A song or a folder to PDF sheets."],
+["Remade","Retune","Songs moved to Drop D or standard, every note checked."],
+["Remade","Slow down","Practice loops at 70, 85 and 100 % speed."],
+["Remade","Transpose","One song or a whole folder moved to C Major or up and down."],
+["New","A tool with live preview","Find a tool, change settings, watch the music, OK or Cancel."],
+["New","Keys and scales","Key as root and quality; 42 scales; My scales with 12 notes."]];
+const thumbs=[["Trailer","TABS TO PRACTICE"],["Live preview","SEE IT FIRST"],["Keys and scales","FORTY-TWO SCALES"],["MIDI to tab","MIDI TO TAB"],["Print","TABS TO PDF"],["Retune","DROP D, DONE"],["Slow down","SLOW IT DOWN"],["Transpose","ANY KEY, FAST"]];
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+document.getElementById("t-shots").innerHTML=trailer.map(r=>`<div class="shot"><div class="tc">${r[0]}</div><div>${esc(r[1])}</div><div class="cap">${esc(r[2])}</div><div class="snd">${esc(r[3])}</div></div>`).join("");
+document.getElementById("s-list").innerHTML=shorts.map((r,i)=>`<div class="item"><h3>${i+1}. ${esc(r[0])}</h3><p>${esc(r[1])}</p></div>`).join("");
+document.getElementById("h-list").innerHTML=howtos.map(r=>`<div class="item"><h3>${esc(r[1])} <small style="color:var(--mute);font-weight:600">${r[0]}</small></h3><p>${esc(r[2])}</p></div>`).join("");
+document.getElementById("th-list").innerHTML=`<div class="item"><dl class="kv">${thumbs.map(r=>`<dt>${esc(r[0])}</dt><dd><b>${esc(r[1])}</b></dd>`).join("")}</dl></div>`;
+const key="ss22-storyboard-notes";
+const boxes=[...document.querySelectorAll("textarea[data-note]")];
+try{const saved=JSON.parse(localStorage.getItem(key)||"{}");for(const b of boxes)b.value=saved[b.dataset.note]||""}catch(e){}
+for(const b of boxes)b.addEventListener("input",()=>{const o={};for(const x of boxes)o[x.dataset.note]=x.value;try{localStorage.setItem(key,JSON.stringify(o))}catch(e){}});
+document.getElementById("copy").onclick=async()=>{const lines=boxes.filter(b=>b.value.trim()).map(b=>`${b.dataset.note}: ${b.value.trim()}`);const text=lines.length?lines.join("\n"):"Storyboard OK, no changes.";const out=document.getElementById("copied");try{await navigator.clipboard.writeText(text);out.textContent="Copied. Paste it in the chat."}catch(e){out.textContent="Copy was blocked: select the notes by hand."}};
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+{
+  "id": "U05",
+  "round": "r14",
+  "checked": [
+    "Songs: places 811 (Obscura - When Stars Collide), 1102 (Van Halen - Atomic Punk), 231 (Cacophony - The Ninja) and 522 (Satriani - Mystical Potato Head Groove Thing), read with the shared song reader: tracks, bars, repeats, endings, jumps, tempo marks, empty bars. None of them has a voice or words; 811 has no drums and no bass, so those steps were followed through the guide and the code only",
+    "Big sheet that follows: EditorScreen (zoom, page and line view, ShowCursor, sideways scroll), EditorPage, EditorSheet, EditorTransport.Tick and Follow, EditorOverlay.Playing, EditorViewModel.OnPlayTick",
+    "Playing hands-free: count-in, metronome, loop over a fill, speeds, speed trainer, muted drums with the click on: ClickTrack, ClickSound, SpeedTrainer, PlaybackSpeeds, PlaybackEngine, SoundTimeline, EditorPlayback, EditorTransport, SongPlayer",
+    "At the piano: parts of the voice and the bass, Double staff, words, repeats with two verses, jump to the end: guide, SongParts, StaffTools, EditorPlayback; what goes wrong there is known",
+    "Printing for page turns: PagePlanner, SheetWriter, EditorPrint, EditorExport, EditorViewModel.Print, PrintedPages, PrintWindow. No text promises page turns at rests, so that is a wish and not a finding; the same holds for clicks on the off-beats only",
+    "Multi-bar rests while playing: MultiBarRestRuns, EditorScreen.OpenRunChanged, EditorPage, counted over all 1,162 songs",
+    "Four bars per line at 200 percent zoom (R3-D15-004 with R10-L12-002): estimated for the 201 .gp songs in a music area of 1,336 pixels, 5,212 of 61,486 lines have three or more numbers or drum hits that touch; at 100 percent 2,549"
+  ],
+  "already_known": [
+    "R1-C12-004", "R1-U05-006", "R2-B10-005", "R2-B10-001", "R2-B10-004", "R2-B17-001", "R2-B10-006", "R7-H07-001", "R7-U05-005",
+    "R3-D12-001", "R4-E06-001", "R4-E06-002", "R2-B06-001", "R1-C09-003", "R1-C09-006", "R1-C11-001", "R7-H03-006", "R2-B14-002",
+    "R7-H02-001", "R5-U04-001", "R1-U04-003", "R2-U05-001", "R6-U05-001", "R12-U05-002", "R12-U05-003", "R1-C07-003", "R1-C07-009", "R4-E11-002",
+    "R8-U10-002", "R1-U03-001", "R1-U03-002", "R6-U03-001", "R2-U03-001", "R10-U01-001", "R10-L12-001", "R10-L12-002", "R3-D15-004",
+    "R4-E05-002", "R14-Q12-003", "R11-VM14-001", "R1-U10-007", "R12-U10-001", "R5-F13-004", "R5-F11-001"
+  ],
+  "not_checked": [
+    "When a real laptop turns its screen off during Play (needs the app and a power setting of one minute)",
+    "How the page looks in the moment a long rest opens and closes while playing (needs the app)",
+    "Whether a very busy bar at 200 percent is wider than a small window, so that the play line runs out at the right in the page view: the page follows bars only, but no real song was found that proves it by reading",
+    "Sound, timing by ear and the Windows print dialog"
+  ],
+  "findings": [
+    {
+      "id": "R14-U05-001",
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "While a song plays and nobody touches the mouse or keyboard, Windows turns the screen off and the score is gone",
+      "problem": "A drummer puts the laptop on a stand, presses Play and plays along with the score, which follows by itself. He does not touch the laptop. After the time set in Windows, often only a few minutes, the screen goes dark in the middle of the song. The sound goes on, but he has to stop playing and touch the laptop to see the notes again. With a loop or the speed trainer, which are made to run long without a hand on the laptop, it happens every time. It also happens while recording from a MIDI keyboard, because Windows does not count piano keys as using the PC. Written out once without repeats, 1,030 of the 1,162 songs are longer than 3 minutes and 414 are longer than 5 minutes.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2433-2435 (Play) starts the sound and the timer of the play line and tells Windows nothing. A search over src for SetThreadExecutionState, ExecutionState, DisplayRequired and DisplayRequest finds nothing, and the only Windows calls of the app are those in WindowPlacementKeeper, WindowsMidiOutput, WindowsMidiInput, SoundThread and ExactCopies. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2543 (OnPlayTick) only moves the picture, which Windows does not count as use. The guide promises that the page follows while it plays (docs/manual/guide.md:1212, Follow), so playing without touching the PC is meant. From memory of Windows, to be seen live: an open sound stream keeps the PC from sleeping but does not keep the screen on, and MIDI input does not restart the screen timer. R1-U10-007 is the opposite case (the PC stays awake after playing) and R12-U10-001 is about a PC that did go to sleep; neither speaks of the screen.",
+      "how_to_see": "In Windows set 'turn my screen off after' to 1 minute. Open a song in the Editor, press Play and do not touch mouse or keyboard: after a minute the screen is dark while the song plays on.",
+      "root_cause": "The app never asks Windows to keep the screen on while the user reads along.",
+      "fix": "Add one small class in src/GuitarProWizard.App/Sound, for example ScreenAwake, that calls SetThreadExecutionState with ES_CONTINUOUS, ES_DISPLAY_REQUIRED and ES_SYSTEM_REQUIRED for on, and with ES_CONTINUOUS alone for off. The request belongs to the thread that made it, so always call it from the window's thread. Let EditorViewModel.ShowPlayState, which runs after every start, pause, stop and end, turn it on while transport.IsPlaying and off otherwise; closing the song or the window passes there through StopSound. It then covers play, loop, speed trainer and recording, and a paused song lets the screen go dark as usual. Leave the Start page and the small preview players as they are. Keep it apart from the repair of R1-U10-007, which closes the sound stream when nothing plays. Say it in one sentence in the guide's Play part. Tests with a handed-in call in place of Windows: on is asked once at the first start, off once at the stop; two starts in a row ask once; off without on asks nothing.",
+      "open_task": null
+    },
+    {
+      "id": "R14-U05-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "title": "With 'Multi-bar rests' on, a long rest unfolds into all its empty bars when the music reaches it, so the number to count is gone and the next entry jumps down the page",
+      "problem": "A band musician switches on Multi-bar rests, so that a rest of 16 bars is one box with the number 16 and the next entry stands right beside it. During Play the page changes by itself in exactly this place. When the play line reaches the rest, the box is replaced by 16 empty bars, about four lines. The number is gone, and the notes he has to get ready for move down several lines or off the page. When the rest is over, the empty bars fold up again and everything jumps back, just as he starts to play. In The Ninja the bass and the drums rest from bar 1 to 16, so it happens at the very start. Counted in the 1,162 songs with each track shown alone: 4,005 tracks in 977 songs have a rest of 8 bars or more with music after it, and 2,476 tracks in 725 songs one of 16 or more. The choice is off at first.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTransport.cs:436-445 (Tick) moves the cursor with the sound, so it enters the rest. src/GuitarProWizard.Core/Editing/EditorScreen.cs:364-377 (OpenRunChanged, OpenRunStart) looks only at the cursor's bar and does not know whether the song plays. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1701-1707 (UpdateOverlay) sees IsRedrawDue and draws the music again; src/GuitarProWizard.Core/Editing/EditorScreen.cs:538-542 (Draw) forgets the page, and src/GuitarProWizard.Core/Editing/EditorPage.cs draws the run of the cursor's bar bar by bar. With The Ninja, bass alone: in bar 1 OpenRunStart is 0, so bars 1 to 16 are drawn one by one; at bar 17 it is -1, so they become one box. The guide says that the bars under the cursor open (docs/manual/guide.md:666), which is needed for typing and says nothing about playing. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3MultiBarRestTests.cs:78 opens and closes a rest by moving the cursor only; no test plays. R14-Q12-003 is about the number of bars taken for the page and its number at the page's edge; its repair keeps the opening.",
+      "how_to_see": "Open The Ninja, show only the bass, switch on View > Multi-bar rests, put the cursor in bar 17 and note that bars 1 to 16 are one box. Press Play from bar 1: the box unfolds into 16 empty bars, and at bar 17 it folds up again.",
+      "root_cause": "The rest opens for the cursor so that it can be edited, and the play line moves the same cursor.",
+      "fix": "While the song plays, keep rests closed: EditorScreen gets a switch that EditorTransport sets at the start of playing and takes back at Pause and Stop, and OpenRunStart as well as the bar handed to EditorPage answer 'no open rest' while it is on. After Pause the rest under the cursor opens as today. Recording from a MIDI keyboard into the score keeps the opening, because notes are written there. The closed box holds only the place of its first bar, so EditorOverlay.Playing must take the box of the run for every bar in it: draw the play line across the box according to the part of the rest that has passed, or the whole box with 'Play line as a bar'. ShowCursor needs no change, because a line already counts all bars of its closed rest. Build it with or after R14-Q12-003. Add to the guide's line that rests stay closed while playing. Tests in Stage3MultiBarRestTests: a song with notes in bar 1, rests in bars 2 to 17 and notes after it, playing: ticks in bars 1, 2, 10 and 18 leave the same lines and ask for no new drawing, and the overlay has a play line inside the box in bar 10; after Pause in bar 10 the rest is open; with a recording it opens as today.",
+      "open_task": null
+    }
+  ]
+}

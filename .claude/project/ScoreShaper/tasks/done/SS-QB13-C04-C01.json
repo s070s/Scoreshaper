@@ -1,0 +1,313 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB13-C04-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1568058593334,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C04-A02",
+      "SS-QB-C04-A04"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 2,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:14:27Z",
+      "last_error": null,
+      "resume_note": "Done with f g2: files not reached are counted, the table stays, Undo covers only moved files. Left: the reason line of Undo in Core/Library/RecycleBinRestore.cs: The drive is not connected. The file is still in the Recycle Bin of that drive. (drive check as a Func parameter before the CancellationToken). In f g3 with SS-QB-C18-C08."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "12d226f5",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T22:40:48Z",
+      "updated_at": "2026-12-27T17:34:38Z",
+      "completed_at": "2026-12-27T17:34:38Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "12d226f5"
+  },
+  "task": {
+    "title": "Fix R13-U10-001: When the USB stick is pulled out or the server goes away during Delete results, all files not yet reached count as deleted",
+    "objective": "R13-U10-001: In OutputCleaner give CleanResult two new values: FolderGone (yes or no) and NotReached (a number). In RemoveOneByOne, when a file is not found, ask Directory.Exists for plan.Folder. If the folder is there, count the file as removed as today. If it is not, set FolderGone, stop this loop and the loop over the groups, count this file and all files after it in NotReached, and skip RemoveEmptyFolders. A file that removeOne fails on while the folder is away is counted in NotReached too. No second look after a failed group is needed, because the one-by-one way already asks for every file. Do not put the files that were not reached into NotMoved: ShowCleanResult (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:531) writes one log line for each entry on the thread of the window, and there can be tens of thousands. The window shows one red notice and writes one log line: 'The save folder is not there any more, so 29,000 files were not deleted. Check that the drive is connected, then use Delete results again.' Build this sentence in a small Core helper, so that a test can read it, with the singular for one file. Undo is offered only for the files really moved. In src/GuitarProWizard.Core/Library/RecycleBinRestore.cs:54 a file with no entry in the Recycle Bin gets its own reason when its drive is not there: 'The drive is not connected. The file is still in the Recycle Bin of that drive.' instead of the sentence that the bin may have been emptied. Build it with R13-VP09-001, which changes the same method of the window. Tests in OutputCleanerTests: a mover that renames the folder away gives Removed 0, Moved empty, FolderGone and NotReached = all files; a mover that moves half of a group and then fails while the folder is there still counts that half as removed; a folder that goes away in the second group keeps the count of the first and does not start a third.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-U10-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Export/OutputCleaner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Export/OutputCleanerTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Library/RecycleBinRestore.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R13-U10-001 (low, reliability): The results lie on a USB stick and you choose Delete results. On a stick the files are deleted one by one, which takes a while with thousands of files. The stick comes loose after the first few hundred. ScoreShaper then finds none of the other files and takes each one for deleted. The message names the full number, for example '29335 files deleted for good', the table is emptied and says 'The results were deleted', and only the one file that was just being worked on may be named as left over. When the stick is put in again, nearly all files are still there. The same happens with a save folder on a server whose connection breaks, and with an external hard disk, where the message even offers Undo for files that never went to the Recycle Bin. Fix: In OutputCleaner give CleanResult two new values: FolderGone (yes or no) and NotReached (a number). In RemoveOneByOne, when a file is not found, ask Directory.Exists for plan.Folder. If the folder is there, count the file as removed as today. If it is not, set FolderGone, stop this loop and the loop over the groups, count this file and all files after it in NotReached, and skip RemoveEmptyFolders. A file that removeOne fails on while the folder is away is counted in NotReached too. No second look after a failed group is needed, because the one-by-one way already asks for every file. Do not put the files that were not reached into NotMoved: ShowCleanResult (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:531) writes one log line for each entry on the thread of the window, and there can be tens of thousands. The window shows one red notice and writes one log line: 'The save folder is not there any more, so 29,000 files were not deleted. Check that the drive is connected, then use Delete results again.' Build this sentence in a small Core helper, so that a test can read it, with the singular for one file. Undo is offered only for the files really moved. In src/GuitarProWizard.Core/Library/RecycleBinRestore.cs:54 a file with no entry in the Recycle Bin gets its own reason when its drive is not there: 'The drive is not connected. The file is still in the Recycle Bin of that drive.' instead of the sentence that the bin may have been emptied. Build it with R13-VP09-001, which changes the same method of the window. Tests in OutputCleanerTests: a mover that renames the folder away gives Removed 0, Moved empty, FolderGone and NotReached = all files; a mover that moves half of a group and then fails while the folder is there still counts that half as removed; a folder that goes away in the second group keeps the count of the first and does not start a third."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R13-U10-001: In OutputCleaner give CleanResult two new values: FolderGone (yes or no) and NotReached (a number). In RemoveOneByOne, when a file is not found, ask Directory.Exists for plan.Folder. If the folder is there, count the file as removed as today. If it is not, set FolderGone, stop this loop and the loop over the groups, count this file and all files after it in NotReached, and skip RemoveEmptyFolders. A file that removeOne fails on while the folder is away is counted in NotReached too. No second look after a failed group is needed, because the one-by-one way already asks for every file. Do not put the files that were not reached into NotMoved: ShowCleanResult (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:531) writes one log line for each entry on the thread of the window, and there can be tens of thousands. The window shows one red notice and writes one log line: 'The save folder is not there any more, so 29,000 files were not deleted. Check that the drive is connected, then use Delete results again.' Build this sentence in a small Core helper, so that a test can read it, with the singular for one file. Undo is offered only for the files really moved. In src/GuitarProWizard.Core/Library/RecycleBinRestore.cs:54 a file with no entry in the Recycle Bin gets its own reason when its drive is not there: 'The drive is not connected. The file is still in the Recycle Bin of that drive.' instead of the sentence that the bin may have been emptied. Build it with R13-VP09-001, which changes the same method of the window. Tests in OutputCleanerTests: a mover that renames the folder away gives Removed 0, Moved empty, FolderGone and NotReached = all files; a mover that moves half of a group and then fails while the folder is there still counts that half as removed; a folder that goes away in the second group keeps the count of the first and does not start a third."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C04-A02, SS-QB-C04-A04: this fix stands on it.",
+      "Root cause R13-U10-001: 'The file is not there' is taken for 'the file was deleted', without asking whether the folder itself can still be reached.",
+      "Proof R13-U10-001: src/GuitarProWizard.Core/Export/OutputCleaner.cs:234 (RemoveOneByOne) asks File.Exists and, when the answer is no, adds one to Removed at :236 and notes the file as moved at :237; the comment at :233 thinks only of files the failed group call has moved. File.Exists also says no when the whole drive is away. Line 197 (Clean) uses this way for every group on a drive without a Recycle Bin, and nothing between two groups looks whether plan.Folder is still there; for an external hard disk the group call fails and line 205 leads to the same loop. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:513-518 (ShowCleanResult) then empties the table and shows the number of Removed. RemoveEmptyFolders (src/GuitarProWizard.Core/Export/OutputCleaner.cs:293) gives up without a word when the folder is gone. It does not depend on what is in a song: results of all 1,162 songs of the folder are hit, with practice sheets that are 29,335 files (README.md:190). The tests in tests/GuitarProWizard.Tests/Export/OutputCleanerTests.cs have locked files and a stop, none has a folder that disappears.",
+      "Other findings named here: R13-VP09-001 = task SS-QB13-C17-C02 (Delete results in another save folder empties the results table of the run before and says that its results were moved, although they are all still there).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R13-U10-001 no longer happens. How to see it: As a test: plan a folder with 4 results, hand in a mover for groups that renames the whole folder and answers 'failed'. The result says Removed = 4 and NotMoved is empty, although all 4 files are still in the renamed folder. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~OutputCleanerTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,303 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C06-B03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.874168,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T16:31:14Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "4410ea54",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:41Z",
+      "updated_at": "2026-12-24T17:03:51Z",
+      "completed_at": "2026-12-24T17:03:51Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "4410ea54"
+  },
+  "task": {
+    "title": "Fix R1-C06-010: Adding or removing a low string moves every note to another string, with Keep the frets and with Keep the sound",
+    "objective": "R1-C06-010: Pass the end at which strings were added or removed to SetTuningCommand (both callers: the tuning window and the Tuning score tool, through TuningWindowState.Apply, also for the 'Keep the frets instead?' answer). For Keep the frets at the low end shift every note's string number by the difference, chord boxes too, and report as lost only the notes on the strings that really go. Change the test KeepFrets_ANoteOnAStringThatIsGone_IsRefusedNamingTheBar, which takes off the low E and expects the notes of the highest string to be named. New tests: 6 to 7 and 7 to 6 strings at both ends, with undo. The same shift for Keep the sound: hand it to StringPlacer.PlaceAll (for a typed tuning work it out by matching the open pitches of the old and the new tuning), which tries the old string plus the shift first. Tests: 4 to 5, 6 to 8 and 7 to 6 strings at the low end with Keep the sound leave every note on the same-sounding string and fret where it fits.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C06-010)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TuningCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C06-010 (medium, functional): The guide says that with Keep the frets every note stays where it is. When a seventh low string is added, a note on the low E string becomes a note on the new low B string, and every other note moves down one string too. When the lowest string is removed, the notes of the highest string are reported as lost although that string is still there. Fix: Pass the end at which strings were added or removed to SetTuningCommand (both callers: the tuning window and the Tuning score tool, through TuningWindowState.Apply, also for the 'Keep the frets instead?' answer). For Keep the frets at the low end shift every note's string number by the difference, chord boxes too, and report as lost only the notes on the strings that really go. Change the test KeepFrets_ANoteOnAStringThatIsGone_IsRefusedNamingTheBar, which takes off the low E and expects the notes of the highest string to be named. New tests: 6 to 7 and 7 to 6 strings at both ends, with undo. The same shift for Keep the sound: hand it to StringPlacer.PlaceAll (for a typed tuning work it out by matching the open pitches of the old and the new tuning), which tries the old string plus the shift first. Tests: 4 to 5, 6 to 8 and 7 to 6 strings at the low end with Keep the sound leave every note on the same-sounding string and fret where it fits."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C06-010: Pass the end at which strings were added or removed to SetTuningCommand (both callers: the tuning window and the Tuning score tool, through TuningWindowState.Apply, also for the 'Keep the frets instead?' answer). For Keep the frets at the low end shift every note's string number by the difference, chord boxes too, and report as lost only the notes on the strings that really go. Change the test KeepFrets_ANoteOnAStringThatIsGone_IsRefusedNamingTheBar, which takes off the low E and expects the notes of the highest string to be named. New tests: 6 to 7 and 7 to 6 strings at both ends, with undo. The same shift for Keep the sound: hand it to StringPlacer.PlaceAll (for a typed tuning work it out by matching the open pitches of the old and the new tuning), which tries the old string plus the shift first. Tests: 4 to 5, 6 to 8 and 7 to 6 strings at the low end with Keep the sound leave every note on the same-sounding string and fret where it fits."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Which plan counts: Same change: the window hands over the end of its stretch, and open pitches are matched only for a typed tuning. The tests of the older plan are already in the requirement.",
+      "Root cause R1-C06-010: String numbers count from the low end and are not shifted when strings are added or removed there; the window knows which end was chosen, the command does not.",
+      "Proof R1-C06-010: src/GuitarProWizard.Core/Editing/TuningCommands.cs:21-22 (SetTuningCommand): 'Keep.Frets leaves every string and fret as it is (strings count from the lowest)'. The Apply path for frets changes only the tuning (:69-74), so string 1 is always the lowest string of the new tuning. CheckStrings (:135-139) reports 'note.String > lowToHigh.Count', which are the highest strings. docs/manual/guide.md:564-565 offers 'Add/remove at low end' next to Keep the frets: 'every note stays where it is and sounds different'.",
+      "The same fault, seen at another place (R1-U06-002); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: Adding a low string with Keep the sound rewrites the whole song one string lower and five frets higher. src/GuitarProWizard.Core/Pitch/StringPlacer.cs:67 (PlaceAll) first tries chain.OriginalString, the number of the string counted from the lowest one (src/GuitarProWizard.Core/Pitch/StringPlacer.cs:144). src/GuitarProWizard.Core/Editing/TuningCommands.cs:156 (PlaceAll) hands over the new, longer list of strings, so number 1 now means the new low B and not the old low E. Example 28 33 38 43 to 23 28 33 38 43: G1 (31) on string 1 fret 3 is tried on the new string 1, 31 - 23 = fret 8 fits, so it goes there; everything up to fret 19 fits and moves. The defaults are Low end and Keep the sound: src/GuitarProWizard.Core/Editing/TuningTool.cs:68 and src/GuitarProWizard.Core/Editing/TuningTool.cs:70. The tests compare only the pitches (tests/GuitarProWizard.Tests/Editing/TuningCommandTests.cs:95). R1-C06-010 is the same mistake about string numbers for Keep the frets; one fix can solve both. Its older plan: Let SetTuningCommand work out how many strings were added or removed at the low end (from the window's choice, or by matching the open pitches of the old and new tuning) and hand that shift to StringPlacer, which tries OriginalString plus the shift first. Use the same shift for Keep the frets (R1-C06-010). Tests: 4 to 5 strings, 6 to 8 and 7 to 6 at the low end with Keep the sound leave every note on the same-sounding string and fret where it fits. Checker: True in the code: 28 on a 5-string bass goes to the B string fret 5 and 31 to fret 8, and every note up to fret 19 moves (src/GuitarProWizard.Core/Pitch/StringPlacer.cs:67, src/GuitarProWizard.Core/Editing/TuningCommands.cs:156). It has the same root cause as R1-C06-010: strings are known by their number from the low end, and SetTuningCommand never learns at which end strings were added or removed. One repair solves both, so it is a duplicate. IMPORTANT for the kept finding: the fix of R1-C06-010 covers Keep the frets only and must be widened to Keep the sound: hand the shift (or, for a typed tuning, a match of the open pitches) to StringPlacer, which tries the old string plus the shift first; tests 4 to 5, 6 to 8 and 7 to 6 strings at the low end keep string and fret where they fit. Its title should name both choices. Medium, not high: the pitches are right, the result can be played, and docs/manual/guide.md:564-566 says that frets and strings move with Keep the sound. One claim is wrong: taking the low string away again does bring the old places back for notes up to fret 19.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C06-010: (R10-U09-001) The chosen end and the difference of the numbers are not enough: the user can take a string off at the low end, switch to the high end and add one, and the number is the same although every string has moved by one. Let TuningWindowState count the strings taken off (minus) and added (plus) at the low end over all steps since the window opened, and hand this net number to SetTuningCommand as the shift. 6 to 5 to 6 at the low end gives 0, one off at the low end and one on at the high end gives minus 1. Test both."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R1-C06-010 no longer happens. How to see it: A six-string guitar with an open low E. Track, Tuning, Change: choose 7 strings, Add/remove at low end, Keep the frets, Apply. The open E is now an open B on the seventh string. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TuningCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

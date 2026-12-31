@@ -1,0 +1,87 @@
+{
+  "id": "K11",
+  "round": "r9",
+  "checked": [
+    "Full lists of every place in src that changes letter case (94), uses a pattern (72), reads a number or date from text (90), sorts (395), compares texts with a rule (181) or without one (54), cuts or splits texts (1,042, of which the ranges, Substring and Split calls were looked at), formats (47), reads or writes with an encoding (172), and of the texts with values put into them that name no culture (2,675, of which 902 different ones were looked at).",
+    "Sorting: every sort of names is by plain letter value or by letter value without case; only the names of the user's presets (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:296 and :375) sort by the language of Windows, and both places do it the same way. No two places that must agree use different rules.",
+    "Letter case: changes of case use the invariant rules, so the Turkish i does not break file endings, key names or commands.",
+    "Encodings: every file the app writes is UTF-8 (CSV with the mark at the start, the others without), track names in MIDI files are Latin-1 and bookmark titles in PDF files UTF-16; each was compared with the place that reads it.",
+    "Names of files, tracks and sections: src/GuitarProWizard.Core/Export/FileNamer.cs, src/GuitarProWizard.Core/Export/MidiTrackNamer.cs, src/GuitarProWizard.Core/Music/TrackRule.cs, src/GuitarProWizard.Core/Music/TrackRuleBuilder.cs, src/GuitarProWizard.Core/Music/InstrumentFamilies.cs, src/GuitarProWizard.Core/Settings/FolderPaths.cs.",
+    "Notes, tunings, speeds and keys typed as text: src/GuitarProWizard.Core/Music/NoteNames.cs, src/GuitarProWizard.Core/Pitch/Tunings.cs, src/GuitarProWizard.Core/Tracks/PitchRanges.cs, src/GuitarProWizard.Core/Settings/PracticeSpeeds.cs, src/GuitarProWizard.Core/Pitch/KeyNames.cs, and every caller of the note reader, with ASCII, Persian, Arabic, Thai and full-width digits.",
+    "Reports: src/GuitarProWizard.Core/Library/CatalogWriter.cs and src/GuitarProWizard.Core/Batch/ReportWriter.cs. The comma between the columns opens as one column in Excel on a Greek, German or French Windows; the guide says so and gives the way round (docs/manual/guide.md:2390), so it is no finding.",
+    "Reading songs: src/GuitarProWizard.Core/Midi/MidiFileReader.cs, src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs, src/GuitarProWizard.Core/Loading/ScoreReader.cs, src/GuitarProWizard.Core/Loading/TextTabReader.cs, src/GuitarProWizard.Core/Loading/NestingGuard.cs, src/GuitarProWizard.Core/Loading/ConcertKeyFixer.cs, and alphaTab's own text, XML and number readers.",
+    "alphaTab writes and reads its numbers with the invariant rules everywhere, so a decimal comma in Windows does not change a saved song.",
+    "Drawing of texts: src/GuitarProWizard.Core/Sheets/SheetText.cs, src/GuitarProWizard.Core/Sheets/SheetFonts.cs, src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs, src/GuitarProWizard.Core/Editing/PianoRoll/RollDrawing.cs and its painters, src/GuitarProWizard.App/EditorOverview.cs.",
+    "Restoring from the Recycle Bin (src/GuitarProWizard.App/RecycleBinShell.cs) reads the date as a date and not as text, so no language of Windows changes it.",
+    "The 1,162 songs of the input folder: 28 file names have letters outside plain English, none has split accents, hidden signs or right-to-left letters. In the 283 .gp and .gpx songs no text has a split accent, a special space or other digits; one has Asian letters."
+  ],
+  "already_known": [
+    "R1-C01-002", "R1-C01-006", "R1-C01-007", "R1-C01-009", "R1-C01-017", "R1-C02-013", "R1-C02-014", "R1-C04-006", "R1-C04-010", "R1-C14-015",
+    "R1-U10-009", "R1-U10-010", "R1-VC04-001", "R2-B14-007", "R2-B16-002", "R3-D07-003", "R5-F14-007", "R5-F14-008", "R5-F16-002",
+    "R6-G01-004", "R9-K04-001"
+  ],
+  "not_checked": [
+    "Nothing was run: how the windows look on a Windows in another language was judged from the code only.",
+    "That WPF catches an error thrown while a text box hands over its text is taken from how WPF is documented, not from a test.",
+    "The texts with values in them were looked at one by one only where the value can be a decimal or negative number, a date or a name; the others are whole numbers.",
+    "How many real MusicXML files name another alphabet than UTF-8 could not be counted: there is none among the owner's songs."
+  ],
+  "findings": [
+    {
+      "id": "R9-K11-001",
+      "area": "reliability",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "title": "A custom tuning typed with Persian, Indian or other non-Western digits is never marked as wrong, and after closing ScoreShaper cannot start again",
+      "problem": "A Persian keyboard, for example, types its own digits. When one of them stands in the custom tuning (E and a Persian 2), ScoreShaper should say that this is not a note. Instead the check itself breaks off: no red line appears, and the messages and buttons stay as they were before. The text is kept, and closing the program saves it. From then on every start ends with 'The app could not start', until the user finds and removes settings.json by hand. The Split note and Note ranges boxes of the track change 'Split by pitch' do the same. In the Editor's Tuning window such a digit in the box of a string opens the 'unexpected problem' window as soon as the box is left. It is rare, because the digits must come from such a keyboard or a copied text.",
+      "proof": "1. src/GuitarProWizard.Core/Music/NoteNames.cs:18 (NotePattern) uses \\d, which in .NET matches the digits of every script. src/GuitarProWizard.Core/Music/NoteNames.cs:36 (TryParse) then calls int.Parse, which accepts only 0 to 9 and throws FormatException. So a method that should answer false throws. 2. src/GuitarProWizard.Core/Pitch/Tunings.cs:226 (TryParseCustom) calls it for each note without a catch, and src/GuitarProWizard.Core/Settings/SettingsValidator.cs:320 calls that when New tuning is Custom. src/GuitarProWizard.Core/Settings/SettingsValidator.cs:257 reaches the same method for each track change through src/GuitarProWizard.Core/Tracks/SplitByPitchOperation.cs:82 (split note) and src/GuitarProWizard.Core/Tracks/PitchRanges.cs:82 (ranges; its own pattern in line 16 has the same \\d). 3. Typing: src/GuitarProWizard.App/ViewModels/SettingsViewModel.Library.cs:65 stores the text first and then raises the change, and src/GuitarProWizard.App/ViewModels/MainViewModel.cs:437 (OnSettingsChanged) runs CheckSettings at once. The error comes at src/GuitarProWizard.App/ViewModels/MainViewModel.cs:520, before Errors and the buttons are set anew; WPF catches errors of a bound property, so nothing is shown. 4. Closing: src/GuitarProWizard.App/MainWindow.xaml.cs:1032 (OnClosing) calls SaveLastSettings, which writes the settings without a check (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:159). 5. Next start: src/GuitarProWizard.App/MainWindow.xaml.cs:22 makes the view model, whose constructor calls CheckSettings (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:132). The same exception now ends the making of the window, and src/GuitarProWizard.App/App.xaml.cs:100 (OnUnexpectedError) shows 'The app could not start' and closes. Nothing takes the bad text out of the file. 6. Tuning window: src/GuitarProWizard.App/TuningWindow.xaml.cs:119 (Commit) runs when a string's box is left and calls src/GuitarProWizard.Core/Editing/TuningWindowState.cs:55 (SetString); no binding stands between, so the error reaches the 'unexpected problem' window. The note rows of the other tool windows are drop-downs and are safe. R9-K10-009 ends in the same message for another reason, and its repair in the reading of the file does not reach this.",
+      "how_to_see": "All settings, Pitch, New tuning: Custom. Copy this text into Custom tuning: D۲ A2 D3 G3 B3 E4 (the first digit is a Persian 2). No red line appears. Close ScoreShaper and start it again: 'The app could not start.' Rename settings.json in %AppData%\\ScoreShaper to get it back.",
+      "root_cause": "The pattern accepts more digits than the number reader behind it, and the settings check trusts that a Try method never throws.",
+      "fix": "In NoteNames.NotePattern and PitchRanges.RangePattern write [0-9] in place of \\d; do the same in TextTabReader.NumberLine (src/GuitarProWizard.Core/Loading/TextTabReader.cs:49), whose number is read the same way. TryParse then answers false and the usual red sentence appears. An existing settings.json with such a text opens again and shows that sentence. Tests: NoteNames.TryParse, Tunings.TryParseCustom and PitchRanges.TryParse answer false for a Persian, an Arabic, a Thai and a full-width digit, and SettingsValidator.Validate gives the problem Pitch.CustomTuning and does not throw.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K11-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "MusicXML files that are not in UTF-8 lose their accented letters, and letters written as hexadecimal codes become an invisible zero character",
+      "problem": "A MusicXML file says in its first line which alphabet it uses, and older files can name ISO-8859-1 or a Windows alphabet. ScoreShaper does not look at that line and reads every file as UTF-8. Every accented letter in the title, the artist, the track names, the section names and the lyrics then becomes a broken sign, and is saved like that into the new files without a word. The format also allows a letter to be written as a code, for example &#xE9; for é. The hexadecimal form of these codes becomes an invisible zero character instead of the letter. The other form, &#233;, is read correctly.",
+      "proof": "1. src/GuitarProWizard.Core/Loading/ScoreReader.cs:100 (Import) hands the bytes of the file to alphaTab as they are, with the untouched settings of src/GuitarProWizard.Core/Loading/ScoreReader.cs:39 (CreateAlphaTabSettings), where Importer.Encoding is 'utf-8'. No code in src reads the encoding a MusicXML file declares. 2. alphaTab 1.8.4, AlphaTab.Importer/MusicXmlImporter.cs line 131 (plain file) and line 175 (.mxl) call IOHelper.ToString with that setting. AlphaTab.IO/IOHelper.cs line 171 looks only for the marks of UTF-16 and UTF-32. In ISO-8859-1 the letter é is the single byte E9, which is not valid UTF-8, so it becomes the sign U+FFFD. The first line of the file is skipped by the XML reader (AlphaTab.Xml/XmlParser.cs, state Header). 3. AlphaTab.Xml/XmlParser.cs line 363 reads &#xE9; as Number.ParseInt(\"0xE9\", 10). AlphaTab.Core.EcmaScript/Number.cs line 40 gives that to int.TryParse with plain digits only, which fails, and the answer is NaN. AlphaTab.Core.EcmaScript/String.cs line 10 casts NaN to a character, which is the zero character. 4. No test reads such a file: the MusicXML texts in the tests all declare UTF-8. R1-C01-002 is about Guitar Pro 3 to 5 and its repair reads only those files a second time with the alphabet of the PC, so MusicXML stays broken; the right alphabet is also written in the file here and need not be guessed.",
+      "how_to_see": "Save a small MusicXML file in a text editor as ISO-8859-1 (ANSI), with encoding=\"ISO-8859-1\" in the first line and the title Café. Open it in the Editor: the last letter of the title is a broken sign. In a UTF-8 file write the title as Caf&#xE9;: the last letter is missing.",
+      "root_cause": "alphaTab's small XML reader knows neither the declared encoding nor hexadecimal codes, and the app does not prepare the file for it.",
+      "fix": "In ScoreReader.Import, before alphaTab gets the bytes of a MusicXML file (plain, or the score entry of an .mxl file): when the first line names an encoding other than UTF-8, or the text holds '&#x', turn it into UTF-8 with the letters written out. .NET knows ISO-8859-1 by itself; the Windows alphabets need the one registration that R1-C01-002 brings. Hexadecimal codes can be replaced by the same number in the decimal form, which alphaTab reads. Everything else in the file stays as it is. Tests: a title with é read from an ISO-8859-1 file, from a windows-1253 file with Greek letters, and from a UTF-8 file with &#xE9;, each plain and as .mxl.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K11-003",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "title": "Japanese, Chinese and Korean section and chord names are empty boxes in the piano roll, although the overview strip above it shows them",
+      "problem": "The ruler of the piano roll shows the names of the song's sections and chords. Names in Japanese, Chinese or Korean are drawn as a row of empty boxes there. The overview strip of the same window shows the same section names correctly. The planned repair for the PDF sheets (R1-C04-006) changes another drawing class and would leave the piano roll as it is.",
+      "proof": "1. src/GuitarProWizard.Core/Editing/PianoRoll/RollDrawing.cs:18 (TextTypeface) is the one font Segoe UI, which has no Japanese, Chinese or Korean letters, and src/GuitarProWizard.Core/Editing/PianoRoll/RollDrawing.cs:41 (DrawText) gives the text to SKCanvas.DrawText. That call uses only the font it gets and never looks for another one. 2. src/GuitarProWizard.Core/Editing/PianoRoll/RollRulerPainter.cs:120 (PaintSections) and src/GuitarProWizard.Core/Editing/PianoRoll/RollRulerPainter.cs:185 (PaintChords) draw the names of the song this way. 3. src/GuitarProWizard.App/EditorOverview.cs:125 draws the section names with FormattedText of WPF, which takes missing letters from another installed font. 4. A search for MatchCharacter in src finds nothing. R1-C04-006 names src/GuitarProWizard.Core/Sheets/SheetText.cs and SheetPdfWriter; RollDrawing uses neither.",
+      "how_to_see": "Open a song in the Editor, give bar 1 the section name イントロ and switch to the piano roll. The ruler shows empty boxes; the overview strip shows the name.",
+      "root_cause": "The piano roll draws its texts with one fixed font, in a drawing helper of its own.",
+      "fix": "Put the search for a font that has the letter, which R1-C04-006 adds to SheetText, into SheetFonts (one method that splits a text into runs with a font each), and let RollDrawing.DrawText and its measuring use it too. Keep the runs of a name, as the ruler is drawn many times a second. Test: the run of a Japanese section name in the ruler does not use Segoe UI when another installed font has the letter.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K11-004",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "title": "Hebrew titles, section names and lyrics stand backwards on the sheets and in the piano roll",
+      "problem": "Hebrew is written from right to left. On the PDF sheets, on the page of the Editor and in the ruler of the piano roll the letters are set from left to right in the order they are stored, so every Hebrew word reads backwards. The font has the Hebrew letters, so there are no empty boxes, and nothing warns. The planned repair of R1-C04-006 speaks of missing letters and of letters that join, such as Arabic; Hebrew has neither problem and would stay backwards.",
+      "proof": "1. src/GuitarProWizard.Core/Sheets/SheetText.cs:50 (OutlineOf) makes the outline of the whole text with SKFont.GetTextPath, which sets one letter shape after the other from left to right and does not know the direction of a script. SheetText is the only way texts reach the page (src/GuitarProWizard.Core/Sheets/SheetCanvas.cs:123, FillText) and the heading of the PDF sheet. 2. src/GuitarProWizard.Core/Editing/PianoRoll/RollDrawing.cs:41 (DrawText) uses SKCanvas.DrawText, which does the same. 3. No code in src looks at the direction of a letter, and the app has no package that shapes text. 4. Segoe UI, the font of the headings (src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs:284) and of the piano roll, has Hebrew letters, so the check for missing letters that R1-C04-006 plans finds nothing.",
+      "how_to_see": "Give a song the title שלום and make its PDF sheet. In the title box of the Editor the word begins at the right with ש; on the sheet that letter stands at the left end.",
+      "root_cause": "The drawing library sets letters in the order they are stored, and the app does not put right-to-left words into the order for the eye first.",
+      "fix": "With R1-C04-006: when a text has letters of a right-to-left script, turn the order of each run of such letters round before it is drawn, keep numbers and Latin words inside it as they are, and keep a vowel sign behind its letter. Do it in the one method that splits a text into runs, so sheets and piano roll both get it. No package is needed for Hebrew; Arabic stays with the notice that R1-C04-006 plans. Tests: the letters of a Hebrew word come out in the opposite order, a Hebrew title with '(Live 2024)' keeps the bracketed part readable, and a Latin text is unchanged.",
+      "open_task": null
+    }
+  ]
+}

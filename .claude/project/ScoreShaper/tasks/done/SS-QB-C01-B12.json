@@ -1,0 +1,342 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C01-B12",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7133847215714,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C01-A03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T01:41:28Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "abf5544f",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:37Z",
+      "updated_at": "2026-12-25T02:16:10Z",
+      "completed_at": "2026-12-25T02:16:10Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "abf5544f"
+  },
+  "task": {
+    "title": "Fix R1-VC01-001 + R2-B12-002: A song with a repeat inside a repeat gets its outer repeat broken in every file a run makes",
+    "objective": "R1-VC01-001: In RepeatFixer.CloseBrokenRepeats and RepeatBlockFinder.Find keep a stack of open starts: a repeat end closes the newest start that is still open and the outer start stays open; starts still open at the end of the part are removed with today's notice. An ending that directly follows a closed inner block (|: A |: B 1. C :| 2. D :| E :|) still belongs to that inner block, also while the outer repeat is open: today that rule (ExtendsPreviousBlock) is asked only when no start is open. An end with no open start keeps today's rule. List the blocks in the order they close, inner before outer: SplitBoundaries.BuildIndex lets the later block win, so a cut then keeps the outer block whole. Use the same rules as the repaired RepeatWriter.ExpandOrder (R1-C01-003). Tests: a whole song with nested repeats keeps all its signs without a warning; the same with first and second endings in the inner repeat; a part that holds only the inner repeat keeps that one; a part that begins inside the outer repeat loses only the outer end. R2-B12-002: In CloseBrokenRepeats, when a kept repeat has no start sign and does not begin on the first bar of the part, set IsRepeatStart on the bar it begins on. Leave a whole song in its own order as it is, so Convert only changes nothing. Build it together with R1-VC01-001, which changes the same method. Tests: the speed-up file of a part with an end sign only has a start sign at the start of rounds 2 and 3; the part 17-32 of the example has a start sign on bar 25; a whole song gets no new sign.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-VC01-001, R2-B12-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Building/PartFixer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Analysis/RepeatBlockFinder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/ScoreBuilder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Building/ScoreBuilderTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-VC01-001 (medium, functional): A run takes the start sign of the outer repeat away when a second repeat starts inside it. The new file then plays the music in another order than the song. This also happens with Convert only, which promises that nothing in the music changes. The run does give a notice, but it says that the repeat had no end, which is not true. Fix: In RepeatFixer.CloseBrokenRepeats and RepeatBlockFinder.Find keep a stack of open starts: a repeat end closes the newest start that is still open and the outer start stays open; starts still open at the end of the part are removed with today's notice. An ending that directly follows a closed inner block (|: A |: B 1. C :| 2. D :| E :|) still belongs to that inner block, also while the outer repeat is open: today that rule (ExtendsPreviousBlock) is asked only when no start is open. An end with no open start keeps today's rule. List the blocks in the order they close, inner before outer: SplitBoundaries.BuildIndex lets the later block win, so a cut then keeps the outer block whole. Use the same rules as the repaired RepeatWriter.ExpandOrder (R1-C01-003). Tests: a whole song with nested repeats keeps all its signs without a warning; the same with first and second endings in the inner repeat; a part that holds only the inner repeat keeps that one; a part that begins inside the outer repeat loses only the outer end."
+      },
+      {
+        "id": "FR-002",
+        "description": "R2-B12-002 (medium, functional): Many songs have a repeat at the beginning with only an end sign. When the bars before such a repeat are not the same any more in the new file, the repeat goes back too far. In the speed-up file, the repeat in the second round goes back to the very first bar, so the slow round is played again and again: a part of 4 bars at three speeds plays 56 bars instead of 24. In a normal part, a second repeat without its own start sign repeats from the first bar of the part and not from where the repeat begins. No message says so. Fix: In CloseBrokenRepeats, when a kept repeat has no start sign and does not begin on the first bar of the part, set IsRepeatStart on the bar it begins on. Leave a whole song in its own order as it is, so Convert only changes nothing. Build it together with R1-VC01-001, which changes the same method. Tests: the speed-up file of a part with an end sign only has a start sign at the start of rounds 2 and 3; the part 17-32 of the example has a start sign on bar 25; a whole song gets no new sign."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-VC01-001: In RepeatFixer.CloseBrokenRepeats and RepeatBlockFinder.Find keep a stack of open starts: a repeat end closes the newest start that is still open and the outer start stays open; starts still open at the end of the part are removed with today's notice. An ending that directly follows a closed inner block (|: A |: B 1. C :| 2. D :| E :|) still belongs to that inner block, also while the outer repeat is open: today that rule (ExtendsPreviousBlock) is asked only when no start is open. An end with no open start keeps today's rule. List the blocks in the order they close, inner before outer: SplitBoundaries.BuildIndex lets the later block win, so a cut then keeps the outer block whole. Use the same rules as the repaired RepeatWriter.ExpandOrder (R1-C01-003). Tests: a whole song with nested repeats keeps all its signs without a warning; the same with first and second endings in the inner repeat; a part that holds only the inner repeat keeps that one; a part that begins inside the outer repeat loses only the outer end. R2-B12-002: In CloseBrokenRepeats, when a kept repeat has no start sign and does not begin on the first bar of the part, set IsRepeatStart on the bar it begins on. Leave a whole song in its own order as it is, so Convert only changes nothing. Build it together with R1-VC01-001, which changes the same method. Tests: the speed-up file of a part with an end sign only has a start sign at the start of rounds 2 and 3; the part 17-32 of the example has a start sign on bar 25; a whole song gets no new sign."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C01-A03: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R1-VC01-001: The run's repeat rules keep one open repeat, while the Editor, Guitar Pro and the player know repeats inside repeats.",
+      "Root cause R2-B12-002: The fix-up decides where the repeat begins but does not write that down in the file, and the player uses another rule for repeats without a start sign.",
+      "Proof R1-VC01-001: src/GuitarProWizard.Core/Building/PartFixer.cs:255-262 (RepeatFixer.CloseBrokenRepeats) remembers one open repeat start only; when the next start comes before an end, RemoveUnclosedStart (:333-342) removes the first one with 'had no end in this part'. Example |: 1 |: 2 :| 3 :| 4 as a whole song: the start on bar 1 is removed, the repeat of bar 2 stays, and for the end on bar 3 SongBlockStartInPart (:292) gets the block 'bar 3 only' from src/GuitarProWizard.Core/Analysis/RepeatBlockFinder.cs:20-41, which also keeps one start, so the end sign stays. By alphaTab's play rules the song plays 1 2 2 3 1 2 2 3 4 and the new file 1 2 2 3 2 2 3 4. Every part and whole song goes this way: src/GuitarProWizard.Core/Batch/PartWriter.cs:59 calls ScoreBuilder.Build, which calls PartFixer.Apply (src/GuitarProWizard.Core/Building/ScoreBuilder.cs:43). docs/manual/guide.md:231 says that Convert only changes nothing in the music; docs/manual/guide.md:651 says that repeats may be nested. The tests for nested repeats cover the Editor's save only.",
+      "Proof R2-B12-002: src/GuitarProWizard.Core/Building/PartFixer.cs:269-279 (RepeatFixer.CloseBrokenRepeats) finds the bar where a repeat end without a start sign really begins (SongBlockStartInPart, :292) and keeps the end sign, but never writes a start sign on that bar. alphaTab (Score._addMasterBarToRepeatGroups and MidiPlaybackController), which plays the part and makes its MIDI file, sends such an end back to the first bar of the file. Speed-up: src/GuitarProWizard.Core/Batch/PartWriter.cs:118-120 (BuildSpeedUp) puts the part's bars down once per speed. With a repeat end x2 at bar 4 and no start sign the play order, worked out with alphaTab's rules, is 1-4 1-4 5-8 1-4 1-4 5-8 9-12 1-4 1-4 5-8 1-4 1-4 5-8 9-12; with a start sign it is 1-4 1-4 5-8 5-8 9-12 9-12. Normal part: end signs at bars 24 and 32 without start signs, cut every 16 bars with 'keep repeats whole' off: in the part 17-32 the sign of bar 24 is removed with a warning and the sign of bar 32 stays, so 17-32 is played twice, although the code itself says that this repeat is 25-32 (src/GuitarProWizard.Core/Analysis/RepeatBlockFinder.cs:38). The test Build_KeepsASecondRepeatWithoutStartSign (tests/GuitarProWizard.Tests/Building/ScoreBuilderTests.cs:350) covers only a part that begins exactly at the repeat. Not covered by R1-VC01-001, whose fix says that an end without an open start 'keeps today's rule'.",
+      "Other findings named here: R6-U02-001 = task SS-QB6-C15-B02 (Cutting into 1-bar riffs or 4-bar parts marks nearly every song with repeat signs 'Done, check', although there is nothing to check); R1-C01-003 = task SS-QB-C01-A03 (Write out repeats leaves out passes of nested repeats and of a repeat with only a first ending).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-VC01-001: Put the search for the partner of a repeat sign (stack of open starts) in one place that DeleteBarsCommand and NewPart can use too (R6-G17-001).",
+      "R1-VC01-001: In place of 'are removed with today's notice': a start still open at the end of the part is removed; when the song closes it, or an end or ending lost its start, the part gets the one information note of R6-U02-001 (it does not count as something to check); a start that the song never closes is removed without a note. R6-U02-001: 283 of 1,162 real songs are marked 'Done, check' with 1-bar riffs although there is nothing to check.",
+      "R2-B12-002: (R8-J01-002; goes before the plan where the two differ) In place of the first sentence of the fix: write a start sign only when the bar on which the repeat begins has none and is not the first bar of the part. An end sign that comes after a closed repeat with a start sign goes back to that start sign, as the player does: when this start sign is in the part and no bar between is missing, change nothing; when it is outside the part, take the end sign off with the note for a cut repeat. Tests: start on 1, ends on 2 and 4, 8 bars, parts of 5 bars, Keep repeats whole off: no new sign, the first part plays 1 2 1 2 3 4 1 2 1 2 3 4 5; cut so that bar 1 is missing, the end sign of bar 4 goes.",
+      "R1-VC01-001: (R8-J01-002; goes before the plan where the two differ) In place of the sentence that an end with no open start keeps the rule of today: such an end belongs to the last start sign that an end has closed on the same level and lengthens that block to this bar, as Score._addMasterBarToRepeatGroups of alphaTab does; a new start sign on that level ends this. Only when the song has no start sign before it, the rule of today holds. RepeatBlockFinder.Find and CloseBrokenRepeats use this one rule. Tests: start on 1, ends on 2 and 4: Find gives one block 1 to 4; |: 1 |: 2 :| 3 :| 4 :| 5 keeps all signs and its last end belongs to bar 1.",
+      "R2-B12-002: (R11-M06-002) Test in addition, in SplitRuleTests: a start sign, a first ending with sign, a second ending of three bars with the sign on its last bar and a third ending form one block; with Keep repeats whole the song is not cut inside the second ending, and when Longest part forces a cut there, the part that begins inside the ending has no repeat sign and the note says so."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R1-VC01-001 no longer happens. How to see it: Make a four-bar song with a repeat over bars 1 to 3 and a second repeat on bar 2, save it, and run the preset Convert only: the start sign on bar 1 is gone in the new file. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R2-B12-002 no longer happens. How to see it: Make a song of 4 bars with a repeat end (2 times) on bar 4 and no repeat start, then more bars. Process it with 'Practice parts of 4 bars at 70, 85 and 100 percent speed' and play the '(speed-up)' file of part 1: after the first four bars at 85% it goes back to 70%. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarFinderTests|FullyQualifiedName~ScoreBuilderTests|FullyQualifiedName~SplitRuleTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

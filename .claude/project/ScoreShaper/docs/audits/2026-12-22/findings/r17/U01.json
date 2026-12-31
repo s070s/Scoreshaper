@@ -1,0 +1,53 @@
+{
+  "id": "U01",
+  "round": "r17",
+  "checked": [
+    "The songs at the places 638 (Megadeth, Symphony Of Destruction), 929 (Rhapsody of Fire, Wisdom Of The Kings), 58 (After The Burial, Berzerker) and 349 (Dream Theater, Learning To Live): tracks, tempo marks, metres, sections, chord names and boxes, words, singer range, free MIDI channels",
+    "A track for the acoustic guitar: AddTrackCommand, AddTrackChoices, TrackLayout; over all 1,162 songs 142 are refused because fewer than two MIDI channels are free",
+    "Chords to sing to: ProgressionTool, ProgressionCommand, ChordProgression, ChordFit, ChordBuilderTool, ChordCommands, ChordPlacement, ChordShapes, ChordLibrary, ChordLibraryState, ChordLibraryWindow, ChordNameTool, BarChords, ChordNames, ChordLabel, ChordBoxWindowState; every chord kind on all twelve roots worked out for standard tuning, half a step down, capo 2, drop D, drop C and seven strings with the shared copy of the search",
+    "One strumming pattern: StrumTool, StrumCommand, StrumRhythm, BeatSplitting, BeatSnapshot and alphaTab's BeatCloner",
+    "Words: LyricsTool, Lyrics, ToolDialog; over all songs 122 have words, 105 of them with words on held notes, 2 with two words on a note",
+    "A key for the own voice and a capo: TransposeTool, PitchCommands, RemapCommands, TuningCommands, EditorSidePanel, PitchPlanner, Repitcher, KeyFinder (part)",
+    "On paper: EditorPrint, PrintWindow, SongParts, EditorExport, SheetRenderer, SheetWriter (part), SheetCleaner",
+    "A slow and a normal version: TempoScaler, and the guide on Practice speeds and Play",
+    "The guide on the three steps, tracks, lyrics, chord names, harmony, strum, generate, print, export, the presets and the questions"
+  ],
+  "already_known": [
+    "R1-C05-011",
+    "R1-C07-003",
+    "R1-C07-009",
+    "R1-C09-012",
+    "R1-U03-001",
+    "R1-U03-003",
+    "R1-U06-001",
+    "R3-D05-002",
+    "R3-U06-001",
+    "R4-E11-002",
+    "R4-E11-007",
+    "R4-E11-014",
+    "R7-H06-005",
+    "R10-U05-004"
+  ],
+  "not_checked": [
+    "Nothing was started: how the windows look and how the pages come out is read from the code only",
+    "How many songs Move to key refuses for each target key was not counted again",
+    "How far the chords, the words and the boxes of one song fit on one printed page was not measured",
+    "The key of a song was worked out with an own, simpler count (the major scale that holds most of the sounding time), not with a copy of KeyFinder"
+  ],
+  "findings": [
+    {
+      "id": "R17-U01-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The 'Guitar shape' of F#, C7 and other chords needs five fingers, although an ordinary shape with four or fewer exists",
+      "problem": "A beginner lets ScoreShaper write the chords of a song. Chord builder and Chord progression start with 'Guitar shape'. For F# major they write the frets 2-1-4-3-2-2 (low string first), which needs five fingers, so nobody can play it; the usual barre chord 2-4-4-3-2-2 needs three. C7 becomes x-3-2-3-1-3, also five fingers. The chord box gets the same drawing from 'From name'. No message says anything, because the notes themselves are right. The app only looks at how far the frets lie apart and never at how many fingers are needed. 'After The Burial - Berzerker' is in F# by its notes, so there both tools begin with this chord. In about 200 of the 1,162 songs F# is the first, fourth or fifth chord of the key. The Chord library also lists such shapes, under the words 'the easiest first', but there another line can be chosen.",
+      "proof": "src/GuitarProWizard.Core/Pitch/ChordShapes.cs:104 (FitsTheHand) accepts every shape whose fretted notes lie within 4 frets (MostHandSpan, :14); no line counts fingers. src/GuitarProWizard.Core/Pitch/ChordShapes.cs:125-127 (Consider): cost = (highest fret + silent strings) x 1000 + sum of the frets. F# (tones F# A# C#) on E A D G B E: 2-1-4-3-2-2 costs 4,014 and 2-4-4-3-2-2 costs 4,017, so the first one wins by three frets in the sum. In 2-1-4-3-2-2 one finger cannot hold fret 2 on the low E string and on the two high strings, because the A string between them is at fret 1: that makes fingers for the low E, the A, the D, the G and the two high strings, five in all. C7: x-3-2-3-1-3 costs 4,012; its three notes at fret 3 have fret 2 and fret 1 between them, so again five fingers. Way of the user: src/GuitarProWizard.Core/Editing/ChordBuilderTool.cs:60 and src/GuitarProWizard.Core/Editing/ProgressionTool.cs:46 (default 'Guitar shape'), src/GuitarProWizard.Core/Editing/ProgressionTool.cs:35 (default I-vi-IV-V) and :147, src/GuitarProWizard.Core/Editing/ChordPlacement.cs:104 (FindShape). Chord box: src/GuitarProWizard.Core/Editing/ChordCommands.cs:268-271 (FromName). Chord library: src/GuitarProWizard.Core/Pitch/ChordShapes.cs:53 (FindAll) sorts by the span first. Counted with a copy of the search, letting one finger hold several strings at any fret when no string between them is open or pressed lower: 15 of the 276 first choices in standard tuning need five fingers (the same 15 half a step down and with capo 2), 21 in drop D, 36 on seven strings; for each of the 15 in standard tuning a shape for four fingers or fewer exists within the same span. The tests check C, D in drop D and C/G only (tests/GuitarProWizard.Tests/Editing/ChordPlacementTests.cs:31, :51 and :63).",
+      "how_to_see": "New song with a guitar in standard tuning, select a bar, Chord builder: Root note F#, Chord Major, Voicing Guitar shape, OK. The tab shows 2 1 4 3 2 2. The same with C and Dominant 7 gives x 3 2 3 1 3.",
+      "root_cause": "The search knows the stretch of the hand but not the number of fingers, and between equally low shapes the smaller sum of frets decides, which favours a lower single note over a barre.",
+      "fix": "Class: a chord shape that is chosen by single frets and not by the hand. In ChordShapes count the fingers a shape needs (one finger may hold several strings at the same fret when every string between them is not played or pressed at that fret or higher) and refuse shapes with more than four, in Find and in FindAll; only when nothing is left, take today's shape, so no chord loses its place. Build it in the same step as R4-VE12-001 (SS-QB-C03-B14), R9-K03-002 (SS-QB9-C03-C01) and R9-U06-001 (SS-QB9-C14-C08), which change the same search, and use it for the guitar shape that R11-M19-001 brings to the Stamp. Add half a sentence to the Chord library paragraph of docs/manual/guide.md. Tests in ChordPlacementTests: F# major is 2-4-4-3-2-2; C7 needs at most four fingers; every chord kind on every root in standard tuning, drop D and seven strings that has a shape today still has one, with at most four fingers wherever such a shape exists; C, D, E, G, Am and Em stay as they are.",
+      "open_task": null
+    }
+  ]
+}

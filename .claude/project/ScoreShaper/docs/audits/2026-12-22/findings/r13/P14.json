@@ -1,0 +1,61 @@
+{
+  "id": "P14",
+  "round": "r13",
+  "checked": [
+    "Scripts listed the quiet fallbacks in Core and App: ??, ?. before a step, FirstOrDefault, LastOrDefault, TryParse, TryGetValue, default: and _ =>, Math.Clamp, guards that end in return or continue, standard values and empty lists instead of an error. All lists were read; the places where something could get lost were followed in the code.",
+    "Reading songs: finding the song files in a folder, MIDI files (reader, conversion to a song, strings and frets, drum sounds), text tabs, MusicXML parts, tempo repair, key repair, drum kit repair, track names, bends.",
+    "A run: planning, splitting and its rules, tempo, transposition and refretting, chord names, joining and naming MIDI files, sheets, file names, result files, exact copies, notices.",
+    "Editor tools: voices, clipboard, tempo, double bar lines, clefs, fermatas, grace notes, fingerings, section and track duplicates, dynamics, whole copies of notes, beats and bars (which properties each copy takes along), number boxes.",
+    "Piano roll: dropping and merging MIDI files (that a dropped file gives only its first track is written in the guide), dynamics lane, grid.",
+    "Sound: play-ahead, sound banks, Windows MIDI output, practice speed, rendering to a file. From audio: building the song from the found notes, the marks and the sentence about left-out notes.",
+    "Stores: settings, presets, templates, backup copies, recent songs, parts, track colours, ranges, old names of settings.",
+    "Measured on all 1,162 songs: songs without drums, clefs of the first bar, fermatas, marks on rests under another voice. The last case would lose something when voices are moved, but exists only once in all songs, so it was not reported.",
+    "Neighbours that do the same work were compared for the same standard value. Where they differ, the difference was already known (see already_known)."
+  ],
+  "already_known": [
+    "R1-U03-008 (the second try to draw a sheet forgets Concert pitch)",
+    "R6-U01-001 (the Editor and the piano roll throw away the warnings of the MIDI reader)",
+    "R1-C01-005 (parts of a MIDI file are dropped without a word)",
+    "R4-E17-004, R7-H07-002, R7-H19-002 (notes of a MIDI file that melt together or share a string)",
+    "R6-U08-001, R6-U08-002, R1-C12-006, R4-E18-003 (strings and tuning chosen for a MIDI file or a recording)",
+    "R3-D01-011 (Add MIDI tracks cannot be reached)",
+    "R2-U07-002 (a drum clip on another channel is refused)",
+    "R1-C03-006, R3-D14-003, R7-H06-004, R4-E11-006, R3-D05-002, R8-U10-003 (chord names that stay as they were)",
+    "R11-M06-001, R5-F03-006, R7-H07-006, R10-L13-002 (two tempos at one place)",
+    "R1-C03-011, R10-VL02-001, R13-P01-001 (tuning and transposition of a second staff)",
+    "R1-C08-004, R1-C09-015, R1-C15-002, R1-C15-004, R1-C15-005, R3-D07-004, R1-U10-001 (saved lists and settings that read as empty after a failure)",
+    "R3-U02-001, R1-C09-005 (lists that hang on the path of a song)",
+    "R5-F04-003, R5-F04-002, R12-N13-004 (These tracks matches nothing)",
+    "R10-L11-003, R10-L11-004, R10-L11-006, R11-M05-003, R3-D18-003, R3-D18-004 (text tab)",
+    "R1-C06-011, R1-VC06-001, R2-B01-006 (double bar lines)",
+    "R1-U03-006 (a preset resets the paper size)",
+    "R5-F13-004 (the counter says bar 1 beat 1 at the end)",
+    "R3-D01-007 (clef windows show a clef they do not offer as Treble)",
+    "R3-D02-002, R3-D02-004, R5-U03-001, R5-F01-003, R7-H20-002, R11-M08-002, R12-N10-001, R13-P05-002, R13-P06-001, R13-P07-001 (marks and sound changes on rests and moved voices)",
+    "R1-C09-016, R1-U10-002, R12-U01-001 (backup copies)",
+    "R2-B11-001 (paste carries sound)",
+    "R3-U10-001, R9-K18-002, R11-VU02-001 (other files a scan leaves out or takes in)"
+  ],
+  "not_checked": [
+    "The app was not started; everything comes from reading the code and from scripts over the song data.",
+    "Read only in part: join and split of bars, the track commands. Seen only through the lists, not read whole: the ostinato tool, stamp choices of the piano roll, key picker, grid select, the settings page for libraries, title frame, playing single parts, the Audio Add-on and the command line program.",
+    "Fallbacks that need a real device or a real disturbance (sound card taken away, locked files, network drive gone) were judged from the code only."
+  ],
+  "findings": [
+    {
+      "id": "R13-P14-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Songs in a hidden folder are left out without a word, although hidden files are counted and named",
+      "problem": "When a run leaves files out, it says so at the end, for example 'Not read: 1 hidden file, 5 files of other types.' A subfolder that is marked as hidden in Windows is left out as a whole, with all songs in it, and nothing mentions it: not the end notice, not the log and not the number of songs on the Start page. The guide speaks only of hidden files. Someone whose folder got this mark, for example from another program, sees songs missing and finds no reason.",
+      "proof": "src/GuitarProWizard.Core/Loading/SourceScanner.cs:102-111 (AddSubfolders): a subfolder with the hidden or system mark is not added and nothing is counted; the method does not even get the list of left-out things (call at :50). In the same class src/GuitarProWizard.Core/Loading/SourceScanner.cs:87-90 (AddMatchingFiles) counts every hidden song file, :53-56 (Scan) notes every folder that cannot be opened, and the description at :12 says 'Files that are left out are counted in skipped, so the run can say what was not read.' src/GuitarProWizard.Core/Loading/SourceScanner.cs:170-194 (Describe) has no part for folders. Users of the scan: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:108 (Run) and src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:521 (LookForSongs). The guide names only hidden files: docs/manual/guide.md:70-71. The test tests/GuitarProWizard.Tests/RobustnessTests.cs:144-167 (FilesThatAreNotRead_AreCountedInTheNotice) covers a hidden file, not a hidden folder.",
+      "how_to_see": "Put songs in a folder and in a subfolder. In Windows Explorer open the Properties of the subfolder and tick Hidden. Choose the upper folder on the Start page and press Preview: the songs of the subfolder are missing, and the notice at the end does not mention them.",
+      "root_cause": "The counting of left-out things was built for files only; the older check for hidden folders was not joined to it.",
+      "fix": "Give AddSubfolders the SkippedFiles of the scan. For a hidden subfolder that directly holds at least one file of a readable type call a new SkippedFiles.CountHiddenFolder(), so that folders such as .git or the Recycle Bin of a drive are not mentioned; a hidden folder that cannot be opened is passed over, and __MACOSX (R3-U10-001) is not counted. Describe adds '1 hidden folder' or 'N hidden folders' after the hidden files. The songs stay left out as now. In the guide sentence write 'hidden files and folders'. Tests: add a hidden subfolder with one song to FilesThatAreNotRead_AreCountedInTheNotice and expect '1 hidden folder'; a hidden subfolder without song files gives no word.",
+      "open_task": null,
+      "question": null
+    }
+  ]
+}

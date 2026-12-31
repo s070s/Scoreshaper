@@ -1,0 +1,125 @@
+{
+  "id": "F01",
+  "round": "r5",
+  "checked": [
+    "Table of cases first: move, pitch, octave, length, delete, cut, copy, paste, duplicate, tie, untie, split, join, velocity, quantise, legato, mute, marks, each in the score and in the roll, on three bars (plain 4/4; a bar with a triplet and a tie; a drum bar)",
+    "Pitch by one semitone and by an octave: score Up and Down (MovePlanner), Set note pitch, roll Up and Down, roll drag, roll Set pitch; plain note, tied note, chord note, natural harmonic on fret 12, 7 and 5",
+    "Move in time by a 1/16: roll keys and drag, one note of a chord, one drum of a chord, a harmonic, a slurred note",
+    "Length: score length keys, dot, half and double against roll Resize, Set length, Shorten by, Lengthen by and Legato, also on a tied note and in a triplet",
+    "Delete and Cut: one plain note, one chord note, a drum hit, a tuplet note, the first, a middle and the last note of a slur, a rest; score Delete, score Cut, toolbar Rest with a selection, roll Delete, roll Cut, Eraser",
+    "Tie and Untie: score Tie on one note and on a chord, roll Tie to next in triplets, 5:4, 7:4 and 9:8 groups, Untie of a chain; undo names",
+    "Split: score Split of slurred notes, roll Split at grid and the Cut tool (which piece keeps hammer-on, slide and bend)",
+    "Join: score Join of two notes with a text, chord name or lyric on the second, of the last two notes of a slur, over five eighths (two written pieces); roll Join over a place with a text, and of two notes of one pitch",
+    "Copy and paste: score to score, roll to roll, roll copy pasted in the score and the other way round (newest copy wins), natural harmonics on fret 12, 7 and 5, drum hits",
+    "Duplicate after and Shift drag of a harmonic and of a marked note",
+    "Palm mute (P), Let ring (Ctrl+U) and Dead note (Ctrl+H): same commands in score and roll; on a tied note with one or both written parts selected; the marks of the Details panel beside them",
+    "Accent, staccato, tapping, pick stroke and harmonic marks of the roll on a tied note (first note only)",
+    "Velocity tools and Quantize: the same commands in both views, same result on plain, triplet and drum bars",
+    "Drum bar: toggle, paint, move by rows, delete of one hit of a chord, join of equal hits",
+    "Undo of RollChangeCommand, RhythmCommand and DeleteSelectionCommand: number of beats, notes and marks are restored; the undo sentence of each pair",
+    "Scale lock with the Up and Down keys in the roll",
+    "How alphaTab draws a slur (ScoreBeatContainerGlyph) and times a tied note with palm mute or dead note (MidiFileGenerator)"
+  ],
+  "already_known": [
+    "R1-C05-004", "R1-C05-011", "R1-C08-001", "R1-C10-001", "R1-C10-004", "R1-C10-007", "R1-C10-008", "R1-C10-011", "R1-C10-015",
+    "R2-B03-006", "R2-B11-002", "R2-B11-008", "R2-U04-001", "R3-D01-002", "R3-D02-003", "R3-D03-002", "R3-D03-004", "R3-D03-006",
+    "R3-D03-007", "R3-D04-002", "R3-D15-002", "R3-D15-007", "R4-E07-003", "R4-E14-002", "R4-E14-003", "R4-E14-004", "R4-E14-006",
+    "R4-E15-002", "R4-E15-004"
+  ],
+  "not_checked": [
+    "How a slur that ends on a rest looks on the sheet (its exact shape) needs the running app; that it is drawn to the rest is read from alphaTab's code"
+  ],
+  "findings": [
+    {
+      "id": "R5-F01-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Moving a harmonic up or down in the piano roll turns it into a plain note without a word, and so does copy and paste on fret 7 or 5",
+      "problem": "A natural harmonic (a bell-like note, written NH) is selected in the piano roll and moved up or down with an arrow key, by an octave, or by dragging. It becomes a normal fretted note, and no message says so. The guide promises that the status line says which technique was dropped. In the score the same step is refused with a sentence, and the piano roll's own Set pitch also leaves a harmonic alone. Copy and paste loses it too when the harmonic is on fret 7, 5 or 4, even when nothing about the note changes: it comes back as a plain note at another fret. On fret 12 the copy is right, so it looks random. Cut and paste therefore takes the harmonic out of the song.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:72 (MoveInPitch) and src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:140 (Move) take every selected note, with no question about harmonics; a drag does the same at src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:168 (MoveResult). src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:364-385 (PlaceNote) sets HarmonicType.None and HarmonicValue 0 on a note that counts as moved. The only message comes from src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs:275 (Notice = RollTechniqueKeeper.Dropped), and src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniqueKeeper.cs:15-37 counts only hammer-ons, pull-offs and slides; its summary says that every other technique travels with the note. The score refuses: src/GuitarProWizard.Core/Editing/PitchCommands.cs:522-524 (CheckMovable) and src/GuitarProWizard.Core/Editing/PitchCommands.cs:426 (CheckSettable). The roll's Set pitch skips it: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:327-329 (ReasonNotToSetPitch). Paste: src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:397-402 (StringKept) keeps the string only when the fret for the sounding pitch equals the note's fret. A natural harmonic on fret 7 sounds 19 semitones above the open string (src/GuitarProWizard.Core/Pitch/HarmonicPitches.cs:15), so 19 is compared with 7, the string is dropped, src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:748 (ChooseFreeStrings) picks a plain fret and PlaceNote removes the harmonic. On fret 12 it is 12 against 12 and the harmonic stays. A move in time keeps it, because src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:720-721 (UseGivenString) uses the note's own fret. docs/manual/guide.md:2048 promises the message, docs/manual/guide.md:2022 that a pasted note keeps its techniques. R1-C10-007 is about marks missing from the copy; here the copy holds the harmonic and the writing drops it, so its fix does not cover this.",
+      "how_to_see": "Guitar track: a natural harmonic on fret 7. Open the piano roll, select it, press Up: the NH is gone and no message appears. Undo, press Ctrl+C, put the cursor in the next bar, press Ctrl+V: the copy is a plain note. In the score, Up on the same note is refused with a sentence.",
+      "root_cause": "The layout writer drops the harmonic of a moved note, but the class that reports dropped techniques knows only hammer-ons and slides, and the paste rule compares a harmonic's fret with the fret of its sounding pitch.",
+      "fix": "Paste: in RollChangeCommand.StringKept return the template's string for a harmonic when the pitch stays and that string of the target staff has the same open pitch as the string it came from (or, simpler, when the template's string and fret with its harmonic give the same sounding pitch there). LayoutPlanner.UseGivenString then keeps the fret. Pitch moves: let LayoutWriter count the harmonics it takes off and hand the number to RollTechniqueKeeper.Dropped, which adds '1 harmonic' to the line with its own reason (the new pitch is a plain note). Tests in PianoRollGuitarTests: Up, octave and drag of a harmonic give the notice; copy and paste of harmonics on frets 12, 7 and 5 keep fret, string and mark; paste on a staff with another tuning keeps the pitch and gives the notice.",
+      "open_task": null,
+      "question": {
+        "text": "What should the piano roll do when a harmonic is moved to another pitch?",
+        "options": ["Make it a plain note at the new pitch and say so in the status line", "Refuse the move with a sentence, as the score does"],
+        "chosen": "Make it a plain note at the new pitch and say so in the status line",
+        "why": "The guide describes exactly this for the piano roll, and a move of many notes is not stopped by one harmonic.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R5-F01-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Deleting or moving a slurred note in the piano roll, the Rest button and Join leave the slur hanging on a rest or on a wrong note",
+      "problem": "The guide says that a slur ends on the nearest note that is left when you delete a note at its end. That is true for Delete and Cut in the score only. Delete the last of four slurred notes in the piano roll and the slur ends on the rest that is left; delete the first one and the slur starts on a rest. Moving the last note away in the roll does the same. The Rest button of the score, used on selected notes, also leaves the slur on the rests. Join has the opposite fault, in both views: join the last two notes of a slur and the slur now runs on to the next note, which was never part of it. When the joined note is the last one of the song, there is no next note, and the sheet shows 'These bars could not be drawn' until you undo or take the slur off. The wrong slur is saved in the Guitar Pro file.",
+      "proof": "A slur is the mark IsLegatoOrigin on every beat but its last. Only src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:626 (DeleteSelectionCommand.Apply, also used by CutCommand) calls SlurFollowsDelete (src/GuitarProWizard.Core/Editing/SlurCommand.cs:115). Roll Delete and Cut (src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:87), Erase (src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:156) and Move (src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:141) go through src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:244-246 (StyleFor): the beat at a tick is a copy of the old beat at that tick, with its slur mark, also when it is a rest now. Four quarters slurred have the mark on beats 1 to 3; without note 4, beat 3 still points to the rest at beat 4. Rest button: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:144 calls DeleteBeatsCommand.LeaveRests directly, without the slur step. Join in the score: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:792-811 (JoinCommand.Join) keeps the first beat with its mark and removes the beat that ended the slur, so the mark points to the beat after it; StopLeading (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:318) does not touch the slur. Join in the roll takes over the first beat through StyleFor in the same way. alphaTab's ScoreBeatContainerGlyph.cs 151-161 draws from the first marked beat to the beat after the last marked one, rest or not, and reads nextBeat.NextBeat without asking whether there is a next beat, so a mark on the last beat of the song fails. docs/manual/guide.md:475 has the promise. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3SlurTests.cs:118 tests only DeleteSelectionCommand. The fix of R4-E14-004 takes over crescendos and octave lines only; R3-D15-010 is the same failed drawing after Delete bars, and its fix names only that command and opening a song.",
+      "how_to_see": "Four 1/4 notes with one slur. Piano roll: delete note 4, go back to the score: the slur ends on the rest. Undo; score: select notes 3 and 4 in the last bar of the song and press J: the bars can no longer be drawn. In an earlier bar the slur runs to the first note of the next bar.",
+      "root_cause": "The step that keeps slurs on notes belongs to one command instead of to every command that removes, moves or joins beats.",
+      "fix": "Call SlurFollowsDelete at the end of RollChangeCommand.Apply (for its track, staff and voice, undone first in Undo) and in the Rest button's command (use DeleteSelectionCommand for a selection of notes, or put the step into DeleteBeatsCommand). In JoinCommand.Join, and for the roll's Join, give the joined beat (its last piece) the slur mark of the last joined beat instead of the first one's; the pieces before it keep the mark only when the slur goes on. Tests: the slur after delete of the first, a middle and the last note in the roll equals the slur after the same delete in the score; Rest button on the last slurred note; Join of the last two slurred notes in a middle bar and in the last bar of the song, drawn with the standard staff; Undo gives the same bytes for each.",
+      "open_task": null
+    },
+    {
+      "id": "R5-F01-003",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Join in the score deletes the texts, chord names and lyrics of the later joined notes without a word",
+      "problem": "Select two notes, the second with a text, a chord name or a lyric syllable above or below it, and press J. The second note's text, chord name and syllable are gone from the song and no message says so. The same step in the piano roll (Join notes) keeps them: it writes the long note as two tied notes, so the text has a place. Only Undo brings them back, and in a long song the loss is easy to miss.",
+      "proof": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs:798-801 (JoinCommand.Join) takes every beat after the first out of the voice with voice.Beats.RemoveAt and reads nothing from it; text, chord name, lyrics and automations are settings of that beat. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:60-109 (RhythmCommand.Apply) adds no message and hands nothing over. The roll keeps them on purpose: src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:182-201 (TickMarkOffsets, HasTickMarks) splits the pieces at such a place, 'so the marks have a beat to stay on even when no note starts there any more'. docs/manual/guide.md:411 and docs/manual/guide.md:1310 say only that the notes become one. The tests at tests/GuitarProWizard.Tests/Editing/LengthActionTests.cs:28 check pitches and lengths only. R3-D02-002 (sound changes) does not name Join, and R3-D02-004 is the same loss in another tool (Merge voices into chords) with a fix only there.",
+      "how_to_see": "Two 1/4 notes, the text 'let it sound' on the second. Select both, press J: the text is gone. Undo, open the piano roll with both notes at the same pitch, press J: the text is still there.",
+      "root_cause": "Join removes whole beats, although a beat also carries things that belong to its place in the bar and not to its notes.",
+      "fix": "In JoinCommand.Join, before the beats are removed, hand their text, chord name, lyrics and automations over: to the joined note when it has none of that kind, or to the later tied piece when one starts at that place. What finds no place is named in the message of the result, for example 'The text \"slower\" was removed with the joined note.' Tests: Join with a text, a chord name and a lyric on the second note keeps each; when both notes have a text the first stays and the message names the other; Undo gives the same bytes.",
+      "open_task": null
+    },
+    {
+      "id": "R5-F01-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Palm mute, let ring and dead note on a tied note change only its first written part, so they cannot be taken off completely",
+      "problem": "A note tied over a bar line is two written notes. In many Guitar Pro songs both carry the mark. Select both and press P to take palm mute off: the first loses it, the second keeps its P.M., and the note still stops early in playback instead of sounding for its full length. Pressing P again puts it back on the first note, so the mark on the second can never be taken off this way. Setting the mark with both parts selected writes it on the first only. Let ring (Ctrl+U) and Dead note (Ctrl+H) behave the same, in the score and in the piano roll. The marks in the Details panel do change each selected note.",
+      "proof": "src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:93 (Toggle) turns the selection into roll notes; src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:73-101 (SelectedNotes, FindThroughTie) replaces a tied part by the first note of its chain. src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:104 decides on or off from that first note only and src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:105 gives only it to the command. src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:86-110 (RollTechniqueCommand.Write) changes the given note and no tied part. alphaTab draws the mark for each written note (PalmMuteEffectInfo.ShouldCreateGlyphForNote). For the sound its MidiFileGenerator._getNoteDuration adds the length of the tied note, and that one is cut to 80 ms when it is palm muted and to 30 ms when it is dead. The Details panel uses src/GuitarProWizard.Core/Editing/NoteMarkCommand.cs:62 with the selected notes as they are. R1-C10-015 has the same picture for vibrato and bends, but its fix is only about the length of curves.",
+      "how_to_see": "Open a Guitar Pro song with a palm muted note tied to a palm muted note. Select both in the score and press P: P.M. stays over the second. Press P again: it is back on the first.",
+      "root_cause": "In the piano roll a tied chain is one note, but these commands write their mark only on the chain's first written note.",
+      "fix": "In RollTechniqueCommand, for palm mute, let ring and dead note, write the mark on every note of the tied chain (SkipRules.TieOf), and let Has be true only when all of them have it; hammer-on and pull-off stay as they are. Tests in PianoRollGuitarTests: on and off for a chain of two and of three notes, from the first and from the second part, when only one part had the mark; Undo gives the same bytes.",
+      "open_task": null
+    },
+    {
+      "id": "R5-F01-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Tie to next in the piano roll is refused for some neighbours in 7:4 and 9:8 groups, although the next note is right there",
+      "problem": "Seven equal 1/16 notes of one pitch in a septuplet: Tie to next works for most of them, but for the fourth note it says that the note 'has no note of the same pitch right after it to tie to'. That is not true, and the Tie button of the score ties the same two notes. In a 9:8 group it happens for the second note of every three.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:134-135 (RollTies.TieToNext) looks for a note whose WrittenStart is exactly WrittenStart + WrittenTicks. Both are rounded on their own: the start at src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs:87 and the length at src/GuitarProWizard.Core/Editing/NoteLength.cs:24. A 7:4 sixteenth lasts 137.14 ticks: the starts are 0, 137, 274, 411, 549, 686, 823 and the length is 137. 411 + 137 = 548, not 549, so the fourth note finds nothing. In 9:8 (213.33 ticks) the second note ends at 213 + 213 = 426 and the third starts at 427. src/GuitarProWizard.Core/Editing/PianoRoll/TupletTime.cs:5-9 explains the rounding, and another place of the roll already allows two ticks for it (src/GuitarProWizard.Core/Editing/PianoRoll/RollPlayOrder.cs:25). R1-C10-011 and R4-E07-002 are about writing such groups and about full bars, not about this comparison.",
+      "how_to_see": "Write a septuplet of seven 1/16 notes of the same pitch, open the piano roll, select the fourth note, Tools, Tie to next: it is refused. The score's Tie on the fifth note works.",
+      "root_cause": "Two separately rounded numbers are compared for exact equality.",
+      "fix": "In RollTies.TieToNext accept a next note whose written start is at most 2 ticks from the end (one named constant, shared with RollPlayOrder.JoinToleranceTicks), and take the nearest one. Test in PianoRollGuitarTests: every neighbour pair of a 7:4 and of a 9:8 group of one pitch can be tied, and a note 1/64 later still cannot.",
+      "open_task": null
+    },
+    {
+      "id": "R5-F01-006",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After Cut in the piano roll, Undo says 'Delete notes', after Cut in the score it says 'Cut'",
+      "problem": "Press Ctrl+X in the piano roll and the tip of the Undo button says 'Undo Delete notes'. After the same key in the score it says 'Undo Cut'. Someone who looks for the cut in the Undo tip thinks that something else was done.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:75 (CutNotes) applies RollKeyEdits.Delete, whose name is fixed as 'Delete notes' at src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:87. The score's cut is src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:654 with the name 'Cut'. src/GuitarProWizard.Core/Editing/EditHistory.cs:66 (UndoText) shows the name and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1831 puts it in the tip.",
+      "how_to_see": "Piano roll: select a note, press Ctrl+X, point at the Undo button.",
+      "root_cause": "The roll's cut borrows the delete edit together with its name.",
+      "fix": "Give RollKeyEdits.Delete an optional name and let CutNotes pass 'Cut', as in the score. Test: the undo text after a cut in the roll is 'Undo Cut'.",
+      "open_task": null
+    }
+  ]
+}

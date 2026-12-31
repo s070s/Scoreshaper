@@ -1,0 +1,106 @@
+{
+  "id": "U01",
+  "round": "r5",
+  "checked": [
+    "lanes.json, U01, field fifth, walked step by step",
+    "docs/manual/guide.md: start, results, Printable practice sheets, Editor files and backups, All the keys, All settings, presets, questions, support",
+    "release/QUICK-START.txt, release/CHANGELOG.txt (2.0.1 to 2.10.0), release/itch-install.txt, release/itch-description.html, release/make-release.ps1",
+    "src/GuitarProWizard.Core/Settings: SettingsStore, SettingsReset, PersonalSettings, LookSettings, WizardSettings, BuiltInPresets, PresetGuide, ResultSentences, WindowPlacementStore",
+    "src/GuitarProWizard.App: App.xaml.cs, AppLook.cs, HelpTexts.cs, SettingsPage.xaml (Look), PrintWindow, MainViewModel (start, Help, SettingsFile), EditorKeysViewModel, EditorViewModel.Print, EditorViewModel.Backups",
+    "src/GuitarProWizard.Core/Editing: EditorKeys (compared with tags v2.6.0, v2.8.0, v2.9.0), EditorKeyOverrides, EditorTools (keys), EditorBackups, EditorPrint, PartStore, SongParts",
+    "src/GuitarProWizard.Core: Sheets/SheetCleaner, SheetWriter, SheetRenderer; Batch/SongPlanner; Duplicates/DuplicateRemover; Music/MusicReader; Analysis/PatternMatcher (bar key); Library/SongFacts (same-music text); Export/OutputCleaner",
+    "All places the program writes to outside the save folder"
+  ],
+  "already_known": [
+    "R4-E05-002",
+    "R1-U03-001",
+    "R1-U03-004",
+    "R1-U03-005",
+    "R2-U10-002",
+    "R1-C15-012",
+    "R1-C15-009",
+    "R1-C15-007",
+    "R1-C04-016",
+    "R1-U02-001",
+    "R4-E04-001",
+    "R3-D17-002",
+    "R1-C18-001",
+    "R3-U02-001",
+    "R3-D10-006",
+    "R5-F14-006",
+    "R4-E20-002"
+  ],
+  "not_checked": [
+    "How the dark look and the colours really look on a screen (no app may be started)",
+    "Which files the single-file program unpacks into the Windows temp folder on a real PC (known from the build options only)",
+    "How many songs of the input folder have two verses with the same notes and other words (no run allowed)"
+  ],
+  "findings": [
+    {
+      "id": "R5-U01-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Parts and printed sheets leave out the second verse when its notes are the same, although its words are different",
+      "problem": "You want to print a song for singing together. The two presets for printable sheets make one part per section 'each once'. When verse 2 has the same notes as verse 1 but other words, which can happen in simple songs, verse 2 counts as the same music. It gets no file and no sheet, and it is also missing in the PDF for the whole song. The results only say 'Same music as' the first one; nothing says that other words were left out. The same happens with every preset that leaves out repeats, also the one that is chosen at the first start.",
+      "proof": "src/GuitarProWizard.Core/Music/MusicReader.cs:70 (AddVoiceNotes) keeps only start, length, pitch and technique of a note, never the lyrics of the beat, so no comparison built on it can see other words, also not with Match by = Exact. src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs:255 (MarkSameParts) puts two parts in one group when matcher.SameMusic says so, and all but one are dropped. src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:296 (SetPrintableSheets) turns this on for both sheet presets (Duplicates.Mode = RepeatedParts). Lyrics are kept in the new files otherwise (src/GuitarProWizard.Core/Settings/WizardSettings.cs:235, on by default). docs/manual/guide.md:202 says that left-out parts are not in the song PDF. docs/manual/guide.md:2379 says the part 'has exactly the same music as Part 9, so it is left out and you practice that riff once'; no text mentions the words. R1-C03-004 is about ties and bends that the comparison does not see; its fix adds nothing for lyrics. R4-E20-002 is about one preset that does not say that it leaves out repeats.",
+      "how_to_see": "Take a song with a singer's track and two sections, Verse 1 and Verse 2, with the same notes in all tracks and different lyrics. Choose 'Printable practice sheets, whole band on one sheet' and press Process: only Verse 1 gets a sheet, Verse 2 is listed as the same music.",
+      "root_cause": "The rule for the same music knows only notes, and the choice to leave a part out of the output uses it without asking whether something else that is printed differs.",
+      "fix": "When repeats are left out inside one song (Remove = Repeated bars, Repeated parts, Both or After cutting), let two blocks count as the same only when the lyrics on their kept tracks are the same too, or when the later one has none. Keep this check apart from the note comparison: a small function in Core that gives the words of a list of bars as one text (all verses, spaces and empty syllables trimmed), used in MarkSameParts and in RepeatScanner after SameMusic said yes. Skip it when Lyrics is off under Notation, because the words are not written then. Leave 'Also across songs', the riff list and Skip same music as they are. Add one sentence to the Repeats paragraph of the guide: 'A verse with the same notes but other words is not a repeat.' Tests: two sections with the same notes and different words are both written and both are in the song PDF; same words: one is left out; Lyrics off: one is left out; a second verse without any words is left out as today.",
+      "open_task": null,
+      "question": {
+        "text": "What should happen with a verse that has the same notes but other words when repeats are left out?",
+        "options": [
+          "Keep it, because its words are different",
+          "Leave it out, but say in the results that its words are different"
+        ],
+        "chosen": "Keep it, because its words are different",
+        "why": "The words cannot be got back from the other part, and a sheet with one verse too many does less harm than a song with a missing verse.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R5-U01-002",
+      "area": "release-docs",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'What's new' leaves out eight keys that moved in 2.9.0, and some of the old keys now do something else to the song",
+      "problem": "Somebody who comes back after some months opens Help > What's new to see which keys moved. The list for 2.9.0 names only a part of them. Not named are: Time signature (Ctrl+M became Ctrl+T), write a note with a sharp, a flat or a natural (Ctrl+Shift+3, B and N became Ctrl+9, 7 and 8), Fretboard (Ctrl+9 became Ctrl+F6), New track (Ctrl+7 became Ctrl+Shift+N), New part (Ctrl+8 became Ctrl+Shift+3) and Double dot (Shift+. became Ctrl+.). The old keys are not free: with notes selected, Ctrl+Shift+3 for a sharp now saves the selection as a new song file and opens it, Ctrl+Shift+N for a natural makes a new track, and Ctrl+9 for the fretboard writes sharps.",
+      "proof": "release/CHANGELOG.txt:26 and release/CHANGELOG.txt:27 are the only lines on moved and new score keys of 2.9.0. The keys now: src/GuitarProWizard.Core/Editing/EditorKeys.cs:443 (Double dot), src/GuitarProWizard.Core/Editing/EditorKeys.cs:496 (Time signature), src/GuitarProWizard.Core/Editing/EditorKeys.cs:499 to 501 (sharp, flat, natural), src/GuitarProWizard.Core/Editing/EditorKeys.cs:533 (fretboard), src/GuitarProWizard.Core/Editing/EditorTools.cs:643 (New track) and src/GuitarProWizard.Core/Editing/EditorTools.cs:647 (New part). The keys before are in tag v2.8.0: EditorKeys.cs lines 414, 467, 471 to 473 and 498, EditorTools.cs lines 563 and 567. docs/manual/keys-guitar-pro.md has a table with old and new keys, but it is not part of the guide. src/GuitarProWizard.App/ViewModels/MainViewModel.Help.cs:41 (ShowChangelog) shows the CHANGELOG as What's new. An earlier version did have a line 'Moved keys' (release/CHANGELOG.txt:199). R1-U04-004 is about keys that differ from Guitar Pro, not about keys that moved.",
+      "how_to_see": "Open Help > What's new, 2.9.0, Keys, and look for Time signature, Fretboard or New part.",
+      "root_cause": "The line about keys was written as a description of the Guitar Pro keys and not made from the list of changes.",
+      "fix": "Add one line 'Moved keys' to the 2.9.0 block of release/CHANGELOG.txt, in the way of line 199: Time signature Ctrl+T (was Ctrl+M), sharp, flat and natural Ctrl+9, Ctrl+7 and Ctrl+8 (were Ctrl+Shift+3, B and N), Fretboard Ctrl+F6 (was Ctrl+9), New track Ctrl+Shift+N (was Ctrl+7), New part Ctrl+Shift+3 (was Ctrl+8), Double dot Ctrl+. (was Shift+.), Loop F9 (was F4), Keep note Ctrl+F4 (was F9). End with 'You can choose your own keys under All settings > Editor keys.' Add one step to the release list: compare the default keys with those of the last tag and name each change in the CHANGELOG.",
+      "open_task": null
+    },
+    {
+      "id": "R5-U01-003",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Nothing says how to remove ScoreShaper, and deleting its folder leaves settings, song copies and logs behind",
+      "problem": "ScoreShaper has no installer, so there is no uninstaller either. The guide, the quick start and the shop page do not say what to do. Somebody who deletes the program folder thinks everything is gone. Settings with the names of recent songs, own presets, parts, templates and patterns stay in one hidden folder; problem logs, a copy of the guide and, after a crash, up to three whole copies of a song stay in another. A beginner cannot find the two folders without being told, and one who gives the PC away leaves them there.",
+      "proof": "No text in docs/manual/guide.md, release/QUICK-START.txt, release/itch-install.txt or release/itch-description.html speaks of removing the program; docs/manual/guide.md:15 only says that there is no installer. docs/manual/guide.md:2393 names the settings folder and the logs as an answer to another question. Places that stay: src/GuitarProWizard.Core/Settings/SettingsStore.cs:39 (%AppData%\\ScoreShaper, also used by the other small lists), src/GuitarProWizard.Core/Editing/EditorBackups.cs:67 (DefaultFolder, %LocalAppData%\\ScoreShaper\\Backups), src/GuitarProWizard.Core/Settings/CrashLog.cs:24 (logs) and src/GuitarProWizard.App/HelpTexts.cs:44 (help). R2-U10-002 asks for a text about changing to a new version, which keeps these folders; R1-C15-012 asks for the full list of settings files. Neither says how to leave.",
+      "how_to_see": "Open the guide with F1 and search for 'uninstall' or 'remove ScoreShaper'.",
+      "root_cause": "The texts explain how to start without an installer, but not that the user then has to clean up himself.",
+      "fix": "Add one question 'How do I remove ScoreShaper?' to 'Questions and problems' in the guide and two lines to both quick starts: 'Close ScoreShaper and delete its folder and its shortcut. To remove your settings, presets, logs and backup copies too, press Windows+R, type %AppData%, press Enter and delete the folder ScoreShaper there; then do the same with %LocalAppData%. Your songs and results are in your own folders and stay. The Demo and the full version share these two folders.' Write it together with R2-U10-002, so the texts for changing the version and for leaving do not get mixed up. No new button is needed. Test: guide and quick starts contain the question and both folder names.",
+      "open_task": null
+    },
+    {
+      "id": "R5-U01-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Restore the unsaved changes' does not say from when the copy is, nor that the song was changed since",
+      "problem": "After a power cut or a crash ScoreShaper offers the kept copy at the next start, and that next start can be months later. The question names only the song. The user no longer knows whether the copy is from yesterday or from last spring, and the song file may have been changed since, for example in Guitar Pro. Discard deletes the copy at once, and Restore followed by a save puts the old state over the newer song. The program could read both dates but does not show them.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorBackups.cs:76 (RestoreQuestion) takes only the name and says 'ScoreShaper closed before they were saved, but it kept a copy. Discard deletes the copy.' src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:200 (AskRestore) passes nothing else. src/GuitarProWizard.Core/Editing/EditorBackups.cs:171 (LeftOver) already reads the time of each copy to sort them, has no limit for the age, and never looks at the time of the song file. src/GuitarProWizard.Core/Editing/EditorBackups.cs:223 (Restore) opens the copy with the path of the song, so Save goes to the song's own file. The question at the save (src/GuitarProWizard.Core/Editing/EditorSaving.cs:64) says where the song is, but not that it is newer. R1-VC13-001, R5-F15-003 and R4-E02-005 are about copies that are offered or removed wrongly; none of them gives the question a date.",
+      "how_to_see": "End ScoreShaper in the Task Manager after a backup copy was made, change and save the song in another program, and start ScoreShaper again days later: the question shows neither date.",
+      "root_cause": "The question was written for a restart directly after a crash.",
+      "fix": "Give RestoreQuestion the time of the copy and the time of the song file. Text: 'The copy is from 14 April 2026, 21:35.' When the song file is newer, add 'The song file was changed after that, on 2 May 2026: Restore shows the older state. Use Save as to keep both.' Leave the second sentence out when the file is missing or older. Times in the PC's own time and the app's usual date form. Tests for the text with a copy newer than the file, with a file newer than the copy and with a missing file, with a fixed clock and time zone.",
+      "open_task": null
+    }
+  ]
+}

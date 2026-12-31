@@ -1,0 +1,119 @@
+{
+  "id": "J06",
+  "round": "r8",
+  "checked": [
+    "R1-C10-008", "R1-C10-010", "R1-C10-011", "R1-C10-012", "R1-C10-013", "R1-C10-014", "R1-C10-015",
+    "R1-C11-002", "R1-C11-003", "R1-C11-004", "R1-C11-005", "R1-C12-011", "R1-C13-002", "R1-VC13-001",
+    "R1-C16-004", "R1-C18-010", "R1-U03-001", "R1-U03-005", "R1-U09-003",
+    "R2-B08-003", "R2-B08-005", "R2-B11-008", "R2-B13-003", "R2-U04-003", "R2-U04-005", "R2-U05-002", "R2-U07-002", "R2-U08-002",
+    "R3-D03-002", "R3-D03-003", "R3-D03-004", "R3-D03-005", "R3-D03-006", "R3-D03-007", "R3-D03-008", "R3-D03-009", "R3-D03-010",
+    "R3-D12-002", "R3-D20-002", "R3-U07-001",
+    "R4-E14-003", "R4-E14-004", "R4-E14-005", "R4-E15-001", "R4-E15-002", "R4-E15-003", "R4-E15-004", "R4-E17-002", "R4-E17-003",
+    "R4-E19-001", "R4-E22-001", "R4-E22-002", "R4-U09-001", "R4-U09-002",
+    "R5-F01-001", "R5-F02-003", "R5-F18-001", "R5-U07-001", "R5-U07-002", "R5-U09-001", "R5-U09-004",
+    "R6-G06-002", "R6-G06-003", "R6-G15-001", "R6-U05-002", "R6-U05-003",
+    "R7-H07-003", "R7-H12-001", "R7-H12-002", "R7-H12-003", "R7-H16-001", "R7-U05-002", "R7-U05-003",
+    "R7-VU05-001", "R7-VU05-002", "R7-VU05-003"
+  ],
+  "already_known": ["R3-U07-004", "R7-H12-006"],
+  "not_checked": [
+    "Nothing was built or run: every fix was worked through on paper only, so what a screen reader says, how a drag feels and how a pedal sounds stay open.",
+    "R2-U05-002: whether alphaTab's player passes on every new pedal event on a jump was taken over from the finding, not followed through its sound code.",
+    "R7-H12-001, R7-H12-002, R7-H12-003 and R6-U05-002: the counts from the real songs were taken over from the findings, not counted again.",
+    "R1-U03-005: whether a staff that has neither notes nor tablature switched on (slash or numbers only) exists in real songs and would print empty was not proved.",
+    "R4-E14-005: a dead slap that stands inside a triplet group was not worked through to the end."
+  ],
+  "findings": [
+    {
+      "id": "R8-J06-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R6-U05-002 (same drum twice in one beat) still refuses a hit that is added while the doubled hits last",
+      "problem": "The repair lets two equal hits stay when both are among the notes that did not change. But before that question is asked, the roll shortens every note over which a new hit starts, and a shortened note no longer counts as unchanged. A drummer who has the kick twice as a quarter on beat 1 and draws a snare half a beat later would still read that two notes have the same pitch, and nothing is written. The same happens in a piano chord from MusicXML that holds one pitch twice, when a note is drawn under it.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:130 (CutOverlaps) runs before src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:794-800 (ResolveUnstringed), and BuildBeats fills beat.Placed from the cut notes (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:349). src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:298 (CutAt) and :215 (CutAtBarEnd) make a new record with other lengths, and unchangedNotes finds a note by the values of its record, so the copy is not in it. Worked by hand: kick 36 twice at 0, written 960; a snare is added at 480. The group at 480 holds a changed note and is no own piece of the kicks, so CutsHeldNote (:265-276) is true and both kicks become 480 long. unchangedNotes.Contains is false for both, so by the repair's own rule at least one of the equal notes is changed, and the command is refused. R7-H12-006 takes away only the cut at the bar's end, not this one.",
+      "how_to_see": "Build the repair as written. Drum track, bar 1: the kick twice as a quarter on beat 1. Draw a snare on the second eighth of beat 1 with grid 1/16. The roll refuses with 'Two notes of one chord would have the same pitch'.",
+      "root_cause": "The repair asks for equality with the notes as read, at a point where the notes have already been shortened.",
+      "fix": "ADD TO SS-QB6-C10-B02 (R6-U05-002): 'Do not ask unchangedNotes.Contains(note) in ResolveUnstringed: CutOverlaps and CutAtBarEnd have already put shortened copies in the place of the notes, and a copy is not in that set. Keep the Template objects of the unchanged notes in a set by reference when the planner starts (a shortened copy keeps its Template; a moved, copied or new note has a clone or a new one) and refuse only when the Template of at least one of the equal notes is not in it.' Tests in addition: the kick twice as a quarter and a snare added an eighth later is written, both kicks stay, each an eighth long; the same with a piano chord that has one pitch twice; a second kick drawn on the place of a kick is still refused."
+    },
+    {
+      "id": "R8-J06-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R4-E15-004 (crooked rhythm after a resize) would write a single note resized on a triplet grid as a crooked length, which works today",
+      "problem": "The repair wants the end of a resized or cut note rounded to a 64th in every case. A triplet place is no 64th. When a musician makes a lone quarter one triplet eighth long on the 1/8 triplet grid, today a triplet eighth with triplet rests is written. After the repair the length would be 300 instead of 320 ticks, which the roll no longer knows as a triplet: the score would show a sixteenth tied to a 64th with small rests.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:545-578 (UpdateResize, SetDraftWritten): with the 1/8 triplet grid a quarter at 0 whose end is dragged to 320 gets the written length 320 today. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:584-593 (NotesFillExactly) makes a triplet of a lone note only when its length is a whole number of places within 2 ticks. The repair says 'written length = written end on the 64th grid minus WrittenStart': 320 is 5.33 steps of 60 and becomes 300, and 300 is no place of 320, so no group is made. LayoutPieces.Cut then writes 240 + 60. A note at 0 dragged to the second triplet place gives 660 instead of 640, also crooked. The one test that resizes a triplet note (tests/GuitarProWizard.Tests/Editing/PianoRoll/RollTupletNoteTests.cs, Pencil_ResizingTheTripletNoteToTwoPlaces_WritesItAsAQuarterInTheGroup) ends at 960, which is also a 64th line, so it would stay green.",
+      "how_to_see": "Build the repair as written. Empty 4/4 bar, a quarter on beat 1, grid 1/8 triplet, drag its end back to the first triplet line. The score shows a sixteenth tied to a 64th; today it shows a triplet eighth.",
+      "root_cause": "The helper rounds the written end to the 64th grid without asking whether the caller already gave a line of a tuplet grid.",
+      "fix": "ADD TO SS-QB-C10-B20 (R4-E15-004): 'The 64th grid is only for an end that is no line of the tool's grid. An end that the caller took from the grid (a resize or a cut with snapping on) is kept to the tick, also on a triplet or other tuplet grid, and the written end of a note that sits in a tuplet group is kept as it is. So the helper gets the written end ready rounded from the caller and does not round it again.' Tests in addition: on the 1/8 triplet grid a lone quarter resized to 320 is written as a triplet eighth with triplet rests and one resized to 640 as a triplet quarter; the same with 1/16 5:4 and a length of 192; a lone quarter cut at 320 gives a triplet eighth and a triplet quarter."
+    },
+    {
+      "id": "R8-J06-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R7-H12-001 (triplets of different note lengths) would cut every sextuplet in two halves, so moving a note from one half to the other pushes its neighbours off the beat",
+      "problem": "The repair closes a group at the first point where its lengths add up to the tuplet number times one plain note value. In a sextuplet that point comes after three notes already, because six times a 32nd is as long as three sixteenths. So every normal sextuplet would be read as two groups. When a musician then moves a note from the first half to the free place in the second half, the second group counts as disturbed, and its other notes are written on 64th places instead of sextuplet places. Today the sextuplet is one group and the move works. Groups of 10:8 and 12:8 are cut in the same way.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/TupletCells.cs:87-95 (TryClose) today closes at the number of notes times the shortest note, so six sixteenths of 6:4 (6 x 240 = 1440) are one group. With the repair's rule the run closes at 3 x 240 = 720 = 6 x 120, a plain 32nd; 10:8 closes after 5 notes and 12:8 after 3. Worked by hand: sextuplet of sixteenths on beat 1 with notes at 0, 160, 320, a rest at 480, notes at 640 and 800, grid 1/16 6:4, the note at 160 moved to 480. Today the note stays in its group (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:482, StaysInCell) and all is written as a sextuplet. With two groups the moved note is not held by its own group and lies in the second one, so src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:485-497 (KeptCells) drops the second. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:523 (GridCells) cannot make the 6:4 group again, because it overlaps the first half that was kept. So 640 is written at 660 and 800 at 780. The hint of the task ('a ratio such as 6:4 may also close as 3:2', for the Song check) does not forbid it.",
+      "how_to_see": "Build the repair as written. Write a sextuplet of sixteenths whose fourth place is a rest, set the grid to 1/16 6:4 in the piano roll and drag the second note to the fourth place. The last two notes are no longer sextuplet notes.",
+      "root_cause": "For an even tuplet number half of the group also adds up to the number times a plain value, and the repair takes the first such point.",
+      "fix": "ADD TO SS-QB7-C10-B01 (R7-H12-001): 'Keep the rule of today first: a run that adds up to the tuplet number times its shortest note is one group, so six sixteenths of 6:4 stay one group. Only when that rule calls the run broken (too long, not a multiple, or it ends too early) read the same beats once more from the first beat of the run, and close at the first point where the lengths add up to the tuplet number times one plain note value.' Tests in addition: six sixteenths of 6:4, ten of 10:8 and twelve of 12:8 give one group each; in a sextuplet with a rest on the fourth place the second note moved there keeps the whole sextuplet; three eighths of 6:4 alone (a half sextuplet) are read as one group by the second reading."
+    },
+    {
+      "id": "R8-J06-004",
+      "area": "accessibility",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R5-U09-004 (time selection without a mouse) also selects the notes, so the next arrow key moves the music instead of the cursor",
+      "problem": "The two new commands 'Time selection starts here' and 'ends here' are meant for people who work with the keyboard. The repair lets both call the method of the mouse drag, and that one also selects every note that starts in the stretch. In the piano roll the arrow keys move the selected notes, and only without a selection the cursor. So after 'starts here' on a beat with a note, Right on the way to the end place moves that note in time instead of the cursor. Esc would free the notes, but takes the time selection away too. The person cannot reach the end place with the arrows and changes the song without wanting to.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs:114-119 (SelectTime) calls host.SelectFromRoll with all notes of the range. The repair says 'with only one of them given, the stretch is that beat; both call the existing SelectTime', so the note on the cursor's beat is selected at once. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:210-215 (MoveNotesOrCursor) edits the notes when any is selected, and Shift with an arrow does the same (:224-229). src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:247-257 (ClearSelectionByKey) clears both selections with Esc. The bar keys of the score are not in the roll's list (src/GuitarProWizard.App/PianoRollView.xaml.cs:65-66). After 'ends here' all notes of bars 2 to 4 are selected, so the repair's own example ('then a note of bar 1 is selected and Duplicate into time') cannot be reached with the arrows either.",
+      "how_to_see": "Build the repair as written. In the piano roll put the cursor on a beat with a note, choose 'Time selection starts here' in Find a tool, press Right. The note moves one grid step, the cursor stays.",
+      "root_cause": "SelectTime does two things, and the second one takes the arrow keys away from the cursor.",
+      "fix": "CHANGE IN SS-QB5-C13-B01 (R5-U09-004): instead of 'both call the existing SelectTime' write 'both set only the stretch of time (SetTimeSelection) and clear the selection of notes (host.ClearSelectionFromRoll), so that the arrow keys go on moving the cursor; SelectTime with its selection of the notes stays for the mouse drag. The status line says the stretch: Time selection: bar.beat 2.1 to 5.1.' Tests in addition: 'starts here' on a beat with a note, then Right moves the cursor one beat, no undo step is made and the time selection is still there; 'ends here' leaves no note selected; a drag along the ruler selects the notes as today."
+    },
+    {
+      "id": "R8-J06-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "One of the two ways that the planned repair of R1-C10-008 allows would spread tremolo picking or vibrato from the first beat of a tied note to the next",
+      "problem": "The repair leaves the builder a choice: skip empty effects, or let the reading give nothing for a beat without effects. With the second way the roll can no longer tell 'this tied beat had no effect' from 'this tied beat is new', and for a new one it takes the effects of the first beat. So a half note with tremolo picking that is tied to a plain quarter would get tremolo picking on the quarter too, as soon as anything else in that bar is changed in the piano roll.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:282-283 (EffectsOf): a tied piece takes the effects of its original piece and, when there are none (null), the first beat's effects without their attack; BeatEffects.WithoutAttack (src/GuitarProWizard.Core/Editing/PianoRoll/BeatEffects.cs:42) keeps the tremolo picking and the beat vibrato. Today BeatEffects.Of (src/GuitarProWizard.Core/Editing/PianoRoll/BeatEffects.cs:25) always gives an object, so an original piece without effects stays without. ChainPiece (src/GuitarProWizard.Core/Editing/PianoRoll/PlacedNote.cs:41) holds that object for each piece of the chain. With 'let Of return null when the beat has none' the original piece gives null and the second half of the line takes over.",
+      "how_to_see": "Build the second way. Half note with tremolo picking tied to a quarter without it, another quarter on beat 4. Move the note on beat 4 in the piano roll: the tied quarter now has tremolo picking.",
+      "root_cause": "Null already has a meaning in that line: the piece is new.",
+      "fix": "CHANGE IN SS-QB-C10-B01 (R1-C10-008): strike 'or let Of return null when the beat has none'. Write instead: 'Add IsEmpty to BeatEffects and let the loop in EffectsOf go on to the next note when the effects are null or empty. BeatEffects.Of goes on giving an object for every beat, because a null means there that the tied piece is new and takes the effects of the first beat.' Test in addition: a half note with tremolo picking tied to a plain quarter; after a change on another beat of the bar the quarter is still plain."
+    },
+    {
+      "id": "R8-J06-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After the planned repair of R4-E17-003 (pedals of two takes melt) the pedal still melts at the place where the new take begins or ends",
+      "problem": "The repair cuts an old pedal exactly at the start of the new take and lets it go on exactly at its end. But the method that writes a pedal joins stretches that only touch each other. A pianist who holds the pedal when the recording begins, or when it stops, gets a new stretch that touches the old one, and both become one long pedal. The pedal change at the seam is lost, and the harmonies on both sides run into each other.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSustainPedals.cs:107-108 (Apply) takes every stretch with Start <= endTick and End >= startTick, so also one that ends just where the new one starts, and src/GuitarProWizard.Core/Editing/PianoRoll/RollSustainPedals.cs:133-148 (SetPedal) puts one stretch in the place of both. src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:158 uses that command. A press never lies before the take's start (src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:308-318, ExactTick), and R1-U07-011 will let a pedal pressed in the count-in begin exactly at the start; a pedal still held ends exactly at the stop (src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:151). Worked by hand: old pedal 0 to 7680, take from 3840 to 5760 with presses 3840 to 4800 and 4900 to 5760. Cut, the old pedal is 0 to 3840 and 5760 to 7680; the first press joins to 0 to 4800, the second to 4900 to 7680. The changes at 3840 and at 5760 are gone. The numbers in the repair's tests (0-1900, 1950-3800, take from 10) do not show it.",
+      "how_to_see": "Build the repair as written. Piano track with one pedal over bars 1 and 2, record from bar 2 with the pedal down from the first beat. The pedal line goes from bar 1 through bar 2 without a change on the bar line.",
+      "root_cause": "The command is made for the tool Sustain pedal down, where joining is wanted; for a take the seam is a pedal change.",
+      "fix": "ADD TO SS-QB-C10-B22 (R4-E17-003): 'The presses of a take must not be joined with a stretch that only touches them. Give SustainPedalCommand a switch for it (the tool goes on joining, the take does not): then only stretches that really overlap are joined, and an up mark and a down mark stand at the same place, up first, as R3-D03-008 orders them. At a bar line the up mark stays in the bar before and the down mark goes into the bar after, as AddMark does today.' Test in addition: old pedal 0 to 7680, take 3840 to 5760 with presses 3840 to 4800 and 4900 to 5760 gives 0-3840, 3840-4800, 4900-5760 and 5760-7680, also after save and open; Undo gives the one old stretch back."
+    },
+    {
+      "id": "R8-J06-007",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "The planned repair of R1-C10-012 (recorded notes on the bar's grid) does not say that lengths must stay out of it, although one method rounds both",
+      "problem": "The repair says to use the roll's snapping in the recorder. The recorder has one rounding method, and it rounds the start of a note and also its length. The roll's snapping takes its number for a place in the song and counts from the bar line before it. For a length that is wrong: in a song in 7/8 a note held a little over a bar would be written half a beat too long.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:295 and :296 (ToRecordedNote) both call RoundToGrid (:322). src/GuitarProWizard.Core/Editing/PianoRoll/RollGrid.cs:120-133 (Snap) looks for the bar of the tick, rounds the distance from its start and never goes past its end. Worked by hand: 7/8 bars of 3360 ticks, grid 1/4 (960), a key held 3900 ticks. Today the length is 3840. Read as a place, 3900 lies in bar 2, 540 ticks after its start, and becomes 3360 + 960 = 4320. In 4/4 with a plain grid nothing shows, so the tests of today stay green.",
+      "how_to_see": "Replace RoundToGrid by RollGrid.Snap as the repair says, song in 7/8, grid 1/4, hold a key for 3900 ticks from the start of a bar: the written length is 4320 instead of 3840.",
+      "root_cause": "The task names the method for the start only in its proof, not in the repair.",
+      "fix": "ADD TO SS-QB-C10-B04 (R1-C10-012): 'Only the written start uses RollGrid.Snap. The written length stays a whole number of steps, at least one, rounded without the time map (RollGrid.SnapDelta with the exact step).' Test in addition: 7/8, grid 1/4, a key held 3900 ticks has the written length 3840."
+    }
+  ]
+}

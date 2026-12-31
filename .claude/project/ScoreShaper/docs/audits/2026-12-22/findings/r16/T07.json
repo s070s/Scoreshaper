@@ -1,0 +1,61 @@
+{
+  "id": "T07",
+  "round": "r16",
+  "checked": [
+    "Editor commands that read a value from the note, beat or bar before the selection, plan all beats before writing the first, or take a first or last selected item: bends, whammy bar, harmonics, slides, slurs, octave lines, hairpins, loudness marks, velocity tools, Humanize, Randomize, Quantize, swing and groove, strum, arpeggio, harmonize, remap, transpose, refret, displace, retrograde, half and double time, lengths and the push, fill rests, close gaps, split and merge, soloize, fermata, keyswitches, clef, tuning",
+    "Editor tools that work on whole bars: Euclidean and random pattern, polymeter, ostinato, chord progression, write pattern, clean up, delete empty rests, join and split bars, duplicate section, tempo ramp, copy, cut and paste, new track, new part",
+    "Piano roll operations with a value taken from the first note or from the whole selection: Chop notes, Legato, Stretch to tempo, nudges, snap to scale, change string",
+    "Selection order (Ctrl and click against a frame, forwards against backwards): the order in which MovePlanner.CollectNotes gives the notes to every command",
+    "The run: BatchProcessor, SongProcessor, SongPlanner, the part register, same-music claims, file names, Splitter with its borders and rules, duplicates, PartFixer, SoundCarrier, SimileWriter, RepeatWriter, TempoScaler: one song alone against a folder, one run against two, a section whole against cut into parts",
+    "What a part carries over its first bar: sound, volume, pan, tempo, key, time signature, clef, loudness, ties, percent bars, hairpins",
+    "Sheets and exports: pages of one part against several parts, bar ranges, the song PDF, text tab, MIDI of one part against parts joined for dragging, export of single tracks, print",
+    "Counted over the 1,162 real songs: 399 crescendos and diminuendos with two or more struck beats in 70 songs; 130 of them (41 songs) go over the border of a four-bar part; none fills a repeat from its last beat into its first (scratch script C:/Users/GS/AppData/Local/Temp/claude/t07-hairpin.mjs)",
+    "Every difference held against titles.tsv, kept.json, known.tsv, HANDOFF.md and T01 to T06 of this round"
+  ],
+  "already_known": [
+    "R1-C05-002",
+    "R1-C05-009",
+    "R1-C02-001",
+    "R1-C02-004",
+    "R1-C02-006",
+    "R1-U02-003",
+    "R2-B11-003",
+    "R2-B17-003",
+    "R4-E03-001",
+    "R4-E07-005",
+    "R4-E08-005",
+    "R5-F07-001",
+    "R5-F17-001",
+    "R5-F17-002",
+    "R5-F17-003",
+    "R6-G14-002",
+    "R6-U08-001",
+    "R7-H18-006",
+    "R7-U02-001",
+    "R9-K01-003",
+    "R9-U08-001",
+    "R10-L22-001",
+    "R11-U02-001"
+  ],
+  "not_checked": [
+    "Nothing was run, drawn or heard: the results follow from the code and from the notes in the songs",
+    "Read only where a candidate led there, not in full: the texts of all tools in EditorTools.cs, the track window, polyrhythm, chord names, lyrics, note entry, the drawing gestures of the piano roll, MusicXML and the split methods by lyrics, silence and tempo",
+    "The velocity and timing tools change a note that is held over a bar line when either bar is selected, so an amount is added twice when the two halves are done one after the other. The code says on purpose that a held note counts as its first note, so this is not a finding here"
+  ],
+  "findings": [
+    {
+      "id": "R16-T07-001",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A crescendo or fade that goes over the end of a part starts anew in the next part, so the parts one after another jump in loudness where the song does not",
+      "problem": "When a song gets slowly louder or softer over several bars and a run cuts it in the middle, each MIDI part does the whole change by itself. 'Back In Black' ends with a fade over the bars 91 to 100. In parts of 4 bars the rhythm guitar fades from 79 to 47 in the bars 91 and 92, is suddenly back at 79 in bar 93, fades to 47 again up to bar 96, and is back at 79 in bar 97. In the song it goes down once, by about 5 steps up to bar 92. Parts that are dragged together into a music program are heard with these jumps. In the 1,162 real songs, 130 of the 399 crescendos and diminuendos go over the border of a four-bar part, in 41 songs. New part and a MIDI export of some bars of such a line do the same.",
+      "proof": "1) src/GuitarProWizard.Core/Building/ScoreBuilder.cs:49-63 (MoveBar) moves the bars into the part with the crescendo mark on every beat; nothing keeps where in the line a beat stood. SoundCarrier (src/GuitarProWizard.Core/Building/SoundCarrier.cs:11) carries only instrument, volume and pan. 2) src/GuitarProWizard.Core/Batch/PartWriter.cs:184 writes the part with MidiWriter, and src/GuitarProWizard.Core/Export/ScoreWriters.cs:147 (Draft) calls HairpinSwell on it. 3) src/GuitarProWizard.Core/Export/HairpinSwell.cs:38-65 (HairpinsOf) collects the beats with the mark in the part only, and :77-93 (Swell) spreads the full change of 32 (src/GuitarProWizard.Core/Editing/HairpinCommand.cs:15) over them: the first beat gets 0, the last 32. Worked through for 'AC_DC-Back In Black-04-07-2026.gp', Rhythm Guitar, bars 91-100: 78 beats with the diminuendo, 8, 6, 8, 10, 8, 6, 8, 10, 8 and 6 a bar, written loudness 79 up to bar 99. Whole song: the last beat of bar 92 is number 13 of 0 to 77, 32 x 13 / 77 = 5, so 74; the first of bar 93 is 73; the last of bar 96 and the first of bar 97 are both 60. Parts of 4 bars: the bars 91-92 are a line of 14 beats, the last one is 79 - 32 = 47; bar 93 begins at 79 and bar 96 ends at 47 (32 beats); bar 97 begins at 79. When only one beat of the line falls into a part, :69 (AddRun) leaves it out and it has no change at all. The tests look at a line inside one song only (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3HairpinTests.cs:58), and the run's test only checks that the mark is kept (tests/GuitarProWizard.Tests/Editing/Stage3BatchTests.cs:127). R4-E17-006, R4-U07-003, R5-F02-002 and R11-M12-003 are about ties, one long note, percent bars and lines cut by an edit; their fixes do not reach this.",
+      "how_to_see": "Run 'AC_DC-Back In Black-04-07-2026.gp' with parts of 4 bars and MIDI files, drag the parts of the Rhythm Guitar for the bars 89 to 100 into a music program and look at the velocities: they fall to 47, jump to 79 at bar 93, fall again and jump again at bar 97. The song row dragged the same way falls once.",
+      "root_cause": "How far a crescendo has come is worked out from the bars that are left in the file, not from the line in the song.",
+      "fix": "Let HairpinSwell remember the place of each beat in its line before the bars are taken out: a small side table from beat to share (0 to 1), as SwingMarks keeps a value beside a bar, filled by one method that uses the existing HairpinsOf. BarPool calls it for every song copy it loads, and NewPart.Build calls it before it takes bars and notes out (New part and Export selection MIDI use it). Swell takes the remembered shares when every beat of a line has one and counts by itself otherwise, so a line drawn in the Editor or a mark that was changed later works as today; AddRun then also accepts a line with one beat that has a remembered share. A Guitar Pro file has no room for the share, so a part that is read again from its Guitar Pro file stays as today. Tests: a crescendo over eight quarters in two bars, cut after bar 1: the MIDI of the two parts has the same eight velocities as the MIDI of the song; one beat of the line alone in a part; a line inside one part is unchanged; New part of the second bar.",
+      "open_task": null
+    }
+  ]
+}

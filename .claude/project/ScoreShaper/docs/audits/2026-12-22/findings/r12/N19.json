@@ -1,0 +1,99 @@
+{
+  "id": "N19",
+  "round": "r12",
+  "checked": [
+    "All 88 planned repairs of round 11 read with their proof, their fix and the hints of their tasks (node fixes.mjs N19)",
+    "Held against the code of today: the piano roll (R11-M04-001 to -006, R11-VM04-001 and -002, R11-M07-001 to -004, R11-M09-001 to -004, R11-M10-001 and -002, R11-M19-001 and -002), with every caller of RollOperations.PasteAt, RollSync.CursorTick, RollKeyEdits.Insert and RollStepEntry",
+    "Held against the code of today: ties, Retrograde, Join and Split bars, time signatures, beams and the parts of a run (R11-M01-001, R11-M02-001, R11-VM02-001, R11-M03-001, R11-M05-001 and -003, R11-M06-001 and -003, R11-M08-001 and -002, R11-M11-003 to -005, R11-M12-001 to -003, R11-M13-001 to -005), with alphaTab's own finishing step for beats, bars and beam groups",
+    "Held against the code of today: page, sheets and sound (R11-M14-001 and -002, R11-VM14-001, R11-VM15-001, R11-M16-001 to -003, R11-M17-001)",
+    "Held against the code of today: playing and the windows (R11-U01-001 with all callers of Play, R11-VU02-001, R11-U04-001, R11-U05-001 and -002, R11-U06-002, R11-VU06-001, R11-U07-001 and -002, R11-U08-001 and -002, R11-U09-001 and -002, R11-VU09-001 and -002, R11-VU10-002)",
+    "Counted over all songs of the cache: 291,505 ties, 26,157 of them with another loudness mark on the last beat than on the first; 209 own drum lists of Guitar Pro files, none with a hi-hat or snare id on a foreign number apart from the two drums the plan of R11-U05-001 already names",
+    "The hints that tasks of round 11 already got from round 12 (R12-N01, R12-N02, R12-N06, R12-N09, R12-VN01, R12-VN02) were read together with the repairs they belong to"
+  ],
+  "already_known": [
+    "R11-M22-002 (RestartIfPlaying and PlayFromNewPlace start at the cursor; the restart after an edit is not named there, see R12-N19-004)",
+    "R10-L02-001 (new tuning and held harmonics after R11-M01-001; its hint is there already)",
+    "R5-U07-001 and R12-N15-001 (the same mix-up of written and heard places in Duplicate and Reverse order)",
+    "R2-B11-007 (paste behind the end of the song may add bars)",
+    "R1-C05-011 (what a cut piece keeps)"
+  ],
+  "not_checked": [
+    "The 16 repairs for MusicXML and Capella files (R11-M18-001 to -006 and -009, R11-VM18-001 to -006 and -008; also R11-M18-007 and -008) were read as plans and compared with each other and with the order of R11-VM16-002, but alphaTab's MusicXML and Capella readers were only searched for the named elements, not read again line by line",
+    "R11-VM16-001 (raw bend points of old files) and the parts of R11-VM16-002 that hang on the byte reader of R7-H07-005: that reader does not exist yet, so only the plan could be judged",
+    "R11-U02-001 to -003, R11-VU01-001 and R11-U03-001: the named methods exist and the plans fit them, but not every caller was followed",
+    "R11-VU04-001: whether the Windows save window changes the ending needs a look at the running app, as its task already says",
+    "Nothing was built, run or heard"
+  ],
+  "findings": [
+    {
+      "id": "R12-N19-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of the piano roll's paste (R11-M04-002) would make Move to track and Copy to tracks put a phrase beside the beat, which they do right today",
+      "problem": "This is about the planned repair of R11-M04-002 (a pasted phrase lands beside the beat when its first note is swung or played a little early or late). The repair makes the copied notes count from the written place of the first note instead of from the place where it sounds. Two other tools use the same copy and the same paste: Move to track and Copy to tracks. They still say 'put it at the place where the first note sounds'. Today both sides use the sounding place, so the phrase arrives in the other track at exactly the same time. After the repair as it is written, the whole phrase would be too late or too early in the other track by the swing or the human timing of its first note, in the sound and in the score, and the guitar would no longer be together with the band. No existing test would notice it.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Tracks.cs:125 (CopyToTracks) and src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Tracks.cs:159 (MoveToTrack) both call PasteAt with the tick chosen.Notes.Min(note => note.Start), the earliest sounding start. src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Paste.cs:27 takes the same value as zero point today, so tick + Offset is the old sounding start and tick + Offset - TimingOffset (:83) the old written start: right. The plan of R11-M04-002 makes the earliest WrittenStart the zero point and puts the written start on tick + Offset, but names only Copy and PastedNote and not these two callers. Worked through: first note written at 2880 and sounding at 2920 (40 late), second note written and sounding at 3840. New clipboard: 0 with timing 40, and 960. Tick handed over: 2920. The first note is written at 2920, which LayoutPlanner.OnGrid (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:330) makes 2940, a 1/64 late, and sounds at 2960; the second one is written and sounds at 3880 instead of 3840. With a swing of 58 percent on an off-beat eighth (76 ticks) every note comes 76 ticks late, and the score is full of 1/64 pieces and ties. The other user of PasteAt, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:96, gives the cursor's place and is right after the repair. The tests of Move to track (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollTracksTests.cs:706) use notes that sound where they are written, so they stay green.",
+      "how_to_see": "After the planned repair: in the piano roll select a phrase that begins on a swung off-beat (or use Humanize first), choose Move to track, and look at the other track: all notes stand a little behind the beat with ties and tiny rests. Today they stand where they were.",
+      "root_cause": "The copy and the two callers share a rule (count from the earliest sounding start) that stands in three places, and the plan changes it in one.",
+      "fix": "ADD TO SS-QB11-C10-B02 (R11-M04-002): 'MoveToTrack and CopyToTracks in RollOperations.Tracks.cs also call PasteAt and hand over the earliest sounding start of the chosen notes. Both pass the earliest WrittenStart instead, in the same change, so that the notes keep their written places and their timing in the other track. Tests in PianoRollTracksTests, for Move to track and for Copy to tracks: a phrase whose first note is 76 late, one whose first note is 40 early and a strummed chord have the same written starts, the same sounding starts and the same offsets in the other track as before.'",
+      "open_task": null
+    },
+    {
+      "id": "R12-N19-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After the planned repair of R11-M09-001 each drum pad or Insert key at the end of the song makes a new bar, so a kick and a hi-hat land one bar apart",
+      "problem": "This is about the planned repair of R11-M09-001 (after typing to the end of the song the piano roll enters notes at the start of the last bar). The repair lets the Insert key and the drum pads add a new bar at the end. But the cursor stays 'behind the last bar', and after the new bar was added that is the end of the new bar. So a click on the kick pad writes the kick on beat 1 of a new bar 5, and the next click on the hi-hat pad does not go to the same beat: it makes bar 6. Four clicks make four bars with one hit each. The Insert key does the same with every press. The score itself does it right: typing at the end adds the bar and puts the cursor into it.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorCursor.cs:294-305 (Refresh): 'A cursor at the end stays at the (new) end', and EditorScreen.Finish calls it after every edit (src/GuitarProWizard.Core/Editing/EditorScreen.cs:717). src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Drums.cs:65-73 (AddDrumHitAtCursor) and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:42 (Insert) go through ApplyKeyEdit (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:263-294) and src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:150-171 (ApplyRollEdit), which select the new notes but do not move the cursor: src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:369-390 (SelectFromRoll) changes only the selection. Worked through with the plan (CursorTick gives SongEnd at the end): 4 bars of 4/4, SongEnd 15360. Kick: written at 15360, bar 5 is added, SongEnd is 19200, the cursor is at the end. Hi-hat: tick 19200, bar 6 is added. The test for 'a hit is there already' (Drums.cs:66) never finds the kick either. Step entry does not have this, because it moves the cursor on by itself (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:166-169). The score: src/GuitarProWizard.Core/Editing/NoteEntry.cs:453-457 calls cursor.PreviousBar() after it added a bar.",
+      "how_to_see": "After the planned repair: drum track, cursor behind the last bar, piano roll open, click the kick pad and then the hi-hat pad: the song has two more bars with one hit each.",
+      "root_cause": "The plan moves the place where the note goes, but not the cursor, which is the place of the next note.",
+      "fix": "ADD TO SS-QB11-C11-B01 (R11-M09-001): 'When the cursor stood at the end of the song and the Insert key or a drum pad has added a bar, put the cursor on the beat of the new note afterwards, as typing in the score does (NoteEntry goes back into the new bar); RollSync.PlaceCursorOn with the first placed note does it. Do the same for Paste once it may add bars (R2-B11-007). Tests: two pads clicked one after the other at the end make one chord on beat 1 of one new bar; the Insert key pressed twice adds one bar and the second press says that the note is there already; the same with the cursor inside the song is as today.'",
+      "open_task": null
+    },
+    {
+      "id": "R12-N19-003",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R11-M11-003 forgets the loudness mark: after Retrograde a loud held note is struck at the loudness written on its held end",
+      "problem": "This is about the planned repair of R11-M11-003 (Retrograde leaves the accent, the exact loudness and the fine timing on the part that is not struck any more). It exchanges the accent, the staccato dot, the ghost brackets and the exact values from MIDI. The ordinary loudness mark (p, mf, f) is not in the list. Each written part of a held note has its own mark, but only the mark of the struck part is heard. When the held end carries another mark, which is common in real songs, Retrograde makes that end the struck part, and the note changes its loudness: a chord struck at f and held into a bar marked p is struck at p, and the other way round.",
+      "proof": "The loudness belongs to the beat: alphaTab's Beat.Finish gives every note the Dynamics of its beat, src/GuitarProWizard.Core/Editing/BarRules.cs:20-34 (Finish) runs it after every edit, the MIDI writer plays it, and a Guitar Pro file stores only the value of the beat. src/GuitarProWizard.Core/Editing/Retrograde.cs:286-305 (MakeBeat) puts the beats in the new order with their own values, and the plan of R11-M11-003 lists Accentuated, IsStaccato, IsGhost, the NotePerformances, harmonic and mute, and nothing about Dynamics. Worked through: AC/DC, 'Shoot To Thrill', track 4 (Malcolm Young), a chord in bar 140 at f (velocity 95) tied to bar 141 at p (47): after Retrograde of both bars the part from bar 141 comes first and is struck at 47. Counted over the 1,162 real songs: of 291,505 held notes 26,157 have another mark on the last part than on the first, in 518 songs; in 22,010 of them, in 488 songs, both beats hold nothing but held notes, so the marks can be exchanged without touching another note. 8,486 of these differ by two marks or more. Notes with exact MIDI values are right after the plan.",
+      "how_to_see": "Select bars 140 and 141 of track 4 of that song and choose Retrograde: the chord is much softer than before, also after the planned repair. Or write a quarter at f tied to a half note at pp and turn them round.",
+      "root_cause": "The list of what belongs to the attack was made from the marks of the note; the loudness mark sits on the beat.",
+      "fix": "ADD TO SS-QB11-C05-C03 (R11-M11-003): 'The loudness mark belongs to the attack too, and it sits on the beat (Beat.Dynamics; alphaTab gives it to the notes again at every finish, so setting Note.Dynamics alone does nothing). Exchange Beat.Dynamics of the first and the last beat of a tie when all notes of both beats belong to ties between these two beats; when another note sounds in one of them, leave both marks. Tests: a quarter at f tied to a half note at pp is struck at f after Retrograde, also after a save and reopen; a chord whose notes are all held on; a beat with one more note keeps its mark; twice Retrograde gives the first state; Undo gives the same bytes.'",
+      "open_task": null
+    },
+    {
+      "id": "R12-N19-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R11-U01-001 leaves one way for the jump to the first note: an edit, Undo or Redo while the piano roll plays",
+      "problem": "This is about the planned repair of R11-U01-001 (Play in the piano roll jumps over the opening and throws the music forward). It ends the jump during playing for a click, another track and the step buttons. A change of the notes while it plays starts the music again in another way, and this way is not named. So with one soloed track that comes in at bar 10, a person who listens from bar 3 and draws a note in bar 7, or presses Undo, is thrown to bar 7 or bar 10 instead of hearing on from bar 3. The comment in the program says that playing starts again at the cursor.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:193-199 (PlayAgainIfWasPlaying) calls Play() without atCursor. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2453 (BeginPlay) then hands on fromFirstNote: ShowsRoll && !atCursor, which is true in the piano roll and the split view, and src/GuitarProWizard.Core/Editing/EditorTransport.cs:249-255 (StartPlace) moves a cursor that stands before the first note. The method runs after every edit in the roll (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:170, :215 and :233), after a drawn curve (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRollCurve.cs:31) and after Undo, Redo and tools (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:885, :1006 and :1014). The plan and its hint (R11-M22-002) name RestartIfPlaying and PlayFromNewPlace only. The first half of the plan (the first note of all tracks that are heard) makes the case rare: it stays with a soloed track, with a song of one track and with a silent opening. R4-E22-002 rebuilds the same call for a chosen stretch and says 'after a plain play it starts at the cursor as today', which is not so in the roll.",
+      "how_to_see": "After the planned repair: split view, solo a track that begins in bar 10, press Play, click in bar 3 (it plays on from bar 3), draw a note in bar 7 while it plays: the music jumps to bar 7.",
+      "root_cause": "There are three ways to start again while playing, and the plan names two of them.",
+      "fix": "ADD TO SS-QB11-C13-B01 (R11-U01-001): 'PlayAgainIfWasPlaying (EditorViewModel.PianoRoll.cs), which starts again after an edit, Undo and Redo while playing, passes atCursor: true too; when R4-E22-002 has put the choice into EditorTransport, set it there. Test: one soloed track from bar 10, playing in bar 3, a note drawn in bar 7, and Undo: both go on from the cursor in bar 3.'",
+      "open_task": null
+    },
+    {
+      "id": "R12-N19-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After the planned repair of R11-M01-001, Clear techniques on the held end of a harmonic changes the first part too, and Undo would not bring its harmonic back",
+      "problem": "This is about the planned repair of R11-M01-001 (the held part of a harmonic has no harmonic sign). It lets Clear techniques take the harmonic and the x off every part of a held note. Clear techniques remembers for Undo the selected note and the parts after it, but not the parts before it. When only the held end is selected, the first part loses its harmonic as well, and Undo gives it back to the held end only. The note is then struck an octave or more too low, and nobody is told.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs:40-41 (AlsoTouched) hands the beats for Undo to the base class, and LinkedNotes at :50-60 gives hammer-on and slide partners and then goes only forward, over note.TieDestination; TieOrigin is never asked. src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs:89-91 takes the snapshot of the written beats and of these and nothing else. The plan says 'Clear techniques takes the harmonic and the x off every part of the tie' and its test names only 'Clear techniques on the first part'. Worked through with a natural harmonic on fret 5 of the A string (it sounds A4), tied over the bar line, second part selected: the snapshot holds the beat of part 2; HarmonicType of parts 1 and 2 becomes None; Undo restores part 2; part 1 stays a plain fret 5, which is D3, and is the part that is struck. To leave the first part alone is no way out: BarRules.LinkTies hands its harmonic on to the held part again at the end of the same command, so nothing would be cleared.",
+      "how_to_see": "After the planned repair: tie a harmonic over a bar line, select only the second part, Clear techniques, then Undo, and play: the harmonic is gone.",
+      "root_cause": "The list of beats for Undo was made for bends, which only have to be followed forward.",
+      "fix": "ADD TO SS-QB11-C06-B01 (R11-M01-001): 'Clear techniques remembers for Undo all parts of the tie, also those before the selected note: LinkedNotes starts at the first note of the tie (MusicReader.TieStart) and goes to its end. Test: Clear techniques with only the second part of a tied harmonic, and with only the second part of a tied x, selected: no part has the sign, and Undo gives the same bytes.'",
+      "open_task": null
+    }
+  ]
+}

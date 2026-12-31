@@ -1,0 +1,126 @@
+{
+  "id": "L27",
+  "round": "r10",
+  "checked": [
+    "All 69 planned repairs of the low findings of parts C18 and C03 (fixes.mjs L27, 1 to 69) read with their hints against the code of today (d56aaf70); none skipped.",
+    "8 of the 69 need a correction: R2-B09-008, R5-F18-003, R9-K03-003, R7-VU02-001, R7-H16-008, R1-U01-006, R2-B07-003, R1-C18-017.",
+    "Compared among themselves, because they change the same method or text: Print and Export windows (R1-C18-012, R2-U01-002, R9-U09-001, R1-C18-019 with R6-U01-003 and R9-K15-004); the message at the bottom (R1-C17-016, R1-C18-015, R1-C17-020); results table (R1-U09-016, R1-C18-017, R1-U09-018, R1-U09-019, R2-U01-003); closing and signing out (R1-C18-018, R9-U10-001 with R5-F15-003 and R1-C18-003); preview strip (R4-E05-003, R9-K08-007, R9-K08-008); shown names of tracks (R7-H16-008 with R7-U10-005); comparing songs (R7-H18-002, R9-K06-002); track rule texts (R5-F18-003 with R5-F14-002); chord names (R9-K03-003, R8-U10-003); full screen and window size (R4-E21-003, R3-U10-002); the three-dot buttons (R1-C18-020, R1-U01-006); size values and styles in App.xaml (R1-C18-021 with R3-D11-004 and R3-U09-002).",
+    "Looked harmless, tried to break, found buildable: R9-K03-002 (own script: 276 root chords on guitar, drop D, 7 strings, Drop A and DADGAD, 180 on a 4-string and 216 on a 5-string bass; none loses its last shape), R9-U06-002 (41 artificial harmonics on fret 0 stand in real songs; the plan's 'did not stand on fret 0 before' keeps them), R3-D11-003 (opening the group inside CheckSettings calls it once more, and it ends there), R2-B09-007 (the empty choice is written for a moment, then the last one comes back), R9-U10-001 (the run writes on its own thread and only posts to the window, so waiting cannot block it), R4-E21-002 (all eleven places read), R1-C18-019 (all windows with a Cancel button searched: only the three named have it first).",
+    "Songs counted with an own reader over the 1,162 songs: 43 tracks have two or more quotes in their name, 152 songs have two or more tracks of one name (434 tracks), 37 tracks have two staves with strings (all keyboards)."
+  ],
+  "already_known": [
+    "R1-C03-011: the report of a tuning looks only at the first staff; the 37 real tracks with two such staves are keyboards, which R7-VU04-001 covers.",
+    "R1-U09-018: F5 while the watch folder is on has no reason to show today; R1-C17-008 adds it.",
+    "R9-K03-003: RollChordStamp.NameOn has no caller (R10-L24-008)."
+  ],
+  "not_checked": [
+    "Nothing was started: how WPF gives the keyboard back to the main window after a run started while the Log window was active (R1-C18-014), what a screen reader says for the step badge (R3-D11-004), a real sign-out during a run (R9-U10-001) and the full-screen change with the taskbar shown (R4-E21-003).",
+    "R2-B13-009: which character Windows gives for the sign keys on other keyboards was not tried."
+  ],
+  "findings": [
+    {
+      "id": "R10-L27-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R2-B09-008 (text tab only at full speed) writes no file at all when 100 is not among the practice speeds, and drops the PDF sheets of the slower speeds",
+      "problem": "The plan writes only the full-speed file for a text tab. The Speeds box may hold '70, 85' without 100; the app allows it and even says 'no normal-speed files'. After the repair such a run makes nothing, and every part says 'The files already exist.', which is not true. With '70, 85, 100' and PDF sheets on, the PDF sheets for 70 and 85 are gone too, although the setting promises one for every practice speed.",
+      "proof": "src/GuitarProWizard.Core/Settings/PracticeSpeeds.cs:11-44 (TryParse) accepts any speeds from 10 to 400 and does not ask for 100; src/GuitarProWizard.Core/Settings/ResultSentences.cs:137 has the words '(no normal-speed files)' for this case. src/GuitarProWizard.Core/Batch/SongProcessor.cs:809-817 (PlanOutputs) makes one variant for each speed, and the text tab and the PDF of a speed belong to the same variant (src/GuitarProWizard.Core/Export/ScoreWriters.cs:42-68, ExtensionsFor, adds .txt and .pdf). Without the variant 100 the list is empty: src/GuitarProWizard.Core/Batch/PartWriter.cs:85-104 writes nothing, sets Skipped and the reason ExistsReason ('The files already exist.', line 34); the Preview does the same at src/GuitarProWizard.Core/Batch/SongProcessor.cs:669-683. The promise for the PDF: src/GuitarProWizard.App/SettingsPage.xaml, row 'PDF sheets' ('for every part and practice speed').",
+      "how_to_see": "After the planned repair: Save as = Text tab, Speeds = 70, 85, Process: no file, every song 'already there'.",
+      "root_cause": "The plan takes it for granted that 100 is always one of the speeds, and that a speed stands for the text tab only.",
+      "fix": "ADD TO SS-QB-C18-C05 (R2-B09-008): 'Write the text tab once for each part, not at the speed 100: take the variant with 100 when it is among the speeds, else the first one, and leave the .txt out of the paths of the other variants and of the speed-up file. The PDF sheets of all speeds stay as today. A variant that has no path left is dropped before the writing and before the files are counted for the question about a very large run; Preview shows the same files. Name the .txt without a speed, because it holds none. More tests: Speeds 70, 85 with a text tab gives one .txt per part and the part is Done; Speeds 70, 85, 100 with PDF sheets gives one .txt and three PDF files.'"
+    },
+    {
+      "id": "R10-L27-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R5-F18-003 (forgotten comma in a track rule) refuses good rules for tracks whose own name holds a quoted word",
+      "problem": "Some tracks have quotes in their name, for example 'Tony Iommi | Guitar (L) | 1965 Gibson SG Special \"Monkey\"'. A rule with this whole name in quotes works today. The plan refuses every quoted text that has a quote inside, so the rule, and a saved preset with it, is no longer valid, and the message 'Put a comma between two names' sends the user the wrong way.",
+      "proof": "src/GuitarProWizard.Core/Music/TrackRule.cs:170-186 (AddNameText) takes the text between the first and the last quote as it is, and the quotes of such a name are even in number, so the check for an open quote in TrySplitParts is content too; Matches (:76-82) then finds the track, because its name contains the text. Counted over the 1,162 songs: 43 tracks have two or more quotes in their name, among them Black Sabbath-Into the Void-04-21-2026.gp (two guitars '... \"Monkey\"'), AC_DC-Highway To Hell ('Phil Rudd | Gretsch \"Phonics\" Custom Kit | Drums'), Metallica-Enter Sandman and Linkin Park ('Dave \"Phoenix\" Farrell | Bass'). The finding's sentence 'no good rule looks like this' is right only for rules the app writes itself.",
+      "how_to_see": "After the planned repair: Keep tracks, type the full name of the guitar of Into the Void in quotes: red text, Process is off.",
+      "root_cause": "The plan looks for any quote inside, not for two names that stand side by side.",
+      "fix": "ADD TO SS-QB5-C03-C02 (R5-F18-003): 'Refuse the part only when its inner text holds two quotes that stand next to each other or have only spaces between them (Lead\" \"Bass, Lead\"\"Bass). One quoted word inside a name stays allowed. More tests: the rule \"Phil Rudd | Gretsch \"Phonics\" Custom Kit | Drums\" and a name that ends with a quoted word (... SG Special \"Monkey\") are accepted and match their track.'"
+    },
+    {
+      "id": "R10-L27-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R9-K03-003 (names of Drop 2 and Drop 3) writes a wrong name when the chord cannot be laid that way and another voicing is written",
+      "problem": "The plan leaves the bass note out of the name as soon as Drop 2 or Drop 3 is chosen. But when the chosen way cannot be played, the app writes the chord in another way. C major, inversion 1, Drop 3: a chord of three tones has no Drop 3, so the guitar shape with E at the bottom is written. Its right name is C/E, as today; after the plan it would be C.",
+      "proof": "src/GuitarProWizard.Core/Pitch/ChordVoicings.cs:73 (Lay) gives nothing for Drop 3 with fewer than four tones. src/GuitarProWizard.Core/Editing/ChordPlacement.cs:32-51 (Place) then goes on with the other voicings and hands back usedVoicing. The name is made before that and from the chosen voicing: src/GuitarProWizard.Core/Editing/ChordBuilderTool.cs:73-79 (Run) and :116 (Preview) give src/GuitarProWizard.Core/Editing/ChordCommands.cs:123 (ChordBuilderCommand) one finished text, and usedVoicing is known only at src/GuitarProWizard.Core/Editing/ChordCommands.cs:160-170. src/GuitarProWizard.Core/Editing/ProgressionTool.cs:147 places the chords of a progression without asking for the used voicing at all. src/GuitarProWizard.Core/Pitch/ChordLabel.cs:49 (Slash) sees only the ChordSpec.",
+      "how_to_see": "After the planned repair: Chord builder on a guitar, C, major, inversion 1, Drop 3: the notes are 0 3 2 0 1 0 with E at the bottom, the name is C.",
+      "root_cause": "The name goes by what was chosen, the notes by what could be played.",
+      "fix": "ADD TO SS-QB9-C03-C05 (R9-K03-003): 'The name must follow the voicing that is really placed, not the chosen one: ChordBuilderCommand makes the name of each beat, and ProgressionTool that of each chord, after ChordPlacement.Place, from the ChordSpec with usedVoicing; the previews do the same for the first beat. More tests: C with inversion 1 and Drop 3 on a guitar is written with E at the bottom and named C/E in Chord builder and in Chord progression; Cmaj7 with inversion 1 and Drop 3, where it can be laid, is named Cmaj7.'"
+    },
+    {
+      "id": "R10-L27-004",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R7-VU02-001 (chords no hand can reach) speaks of a new tuning also after Transpose and Move to key, and its place does not see the Editor's Transpose",
+      "problem": "The planned line says that chords cannot be reached 'in the new tuning' and tells the user to choose another tuning. The plan wants the same line after Transpose, where no tuning was changed, and in a run the same code also works for Move to key and Transpose. The user then looks for a tuning setting that has nothing to do with it. And the Editor's Transpose does not use the part of the program that is to measure the stretch, so nothing would be counted there.",
+      "proof": "src/GuitarProWizard.Core/Pitch/Repitcher.cs:103 places the notes for a new tuning and for a move by semitones alike (plan.Semitones). The placer the plan asks for the stretch (the addition to SS-QB-C03-A03) is made only there and at src/GuitarProWizard.Core/Editing/TuningCommands.cs:156. The Editor's Transpose is src/GuitarProWizard.Core/Editing/RemapCommands.cs, TransposeNotesCommand, whose notes are placed by RemapNotesCommand.Apply through its own TryPlan and MovePlanner.Write (src/GuitarProWizard.Core/Editing/RemapCommands.cs:44-116), never by StringPlacer.",
+      "how_to_see": "After the planned repair: a run with Move to C/Am and no Retune: the note of a song says 'in the new tuning ... or choose another tuning'.",
+      "root_cause": "One sentence and one measuring place were planned for three different changes.",
+      "fix": "ADD TO SS-QB7-C03-C04 (R7-VU02-001): 'Use two endings of the sentence: with a changed tuning or capo as planned; when only the pitch moved: Track \"Rhythm Guitar\": 6 chords cannot be reached by one hand after the move, first in bar 3. Check them in the Editor or move the song by another amount. When both changed, use the first one. Measure the stretch with one small function in Core that compares the chords of a staff before and after, not inside StringPlacer, because the Editor's Transpose (TransposeNotesCommand) does not use StringPlacer; call it from Repitcher, from the tuning command and from TransposeNotesCommand. More tests: a move without a new tuning gives the second sentence; Transpose in the Editor gives it too.'"
+    },
+    {
+      "id": "R10-L27-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R7-H16-008 (tracks without a name) puts the shown name into the file names, which would rename the files of all songs with two tracks of one name",
+      "problem": "The plan uses the new shown name also where the file names are made, and its hint gives that name a number when two tracks are called the same. With one file per track, 'Rhythm Guitar 2 (2)' would become 'Rhythm Guitar 2 (track 2)', and the first one 'Rhythm Guitar 2 (track 1)'. The next run then makes a second set of files beside the old ones instead of skipping them. The neighbouring repair R7-U10-005 in the same task says the opposite: file names keep the real name.",
+      "proof": "The fix names src/GuitarProWizard.Core/Tracks/OutputFileGroups.cs:69-73 (TrackName) as a user of the method, and its hint says 'the shown name is \"Vinnie Moore (track 2)\"'. That name goes into the group (src/GuitarProWizard.Core/Tracks/OutputFileGroups.cs:42-43) and from there into the file and folder name (src/GuitarProWizard.Core/Batch/SongProcessor.cs, PlanOutputPaths: Track = job.Group.Name). tests/GuitarProWizard.Tests/Tracks/OutputFileGroupsTests.cs:39 wants 'Gtr' and 'Gtr (2)'. Counted: 152 of the 1,162 songs have 434 such tracks, for example After The Burial-Berzerker.gp5 with two tracks 'Rhythm Guitar 2'.",
+      "how_to_see": "After the planned repair: Berzerker.gp5 with one file per track, processed over the files of the old version: two more files for the same tracks.",
+      "root_cause": "The two repairs share one method, but only one of them says where it must not be used.",
+      "fix": "ADD TO SS-QB7-C03-B07 (R7-H16-008): 'OutputFileGroups does not use the shown name with a number. Give the method two steps: the name or Track N (for OutputFileGroups, whose files keep exactly the names of today, also Gtr and Gtr (2)), and on top of it the number for tracks of one name, for everything that is only shown. The test of OutputFileGroups stays as it is.'"
+    },
+    {
+      "id": "R10-L27-006",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-U01-006 (the button 'More' that is not on the screen) leaves two places in the guide that still name it",
+      "problem": "The plan lists the texts to change and a test for them. Two places are missing: the chapter about the watch folder still says 'Press More next to Process, then Watch folder', and the chapter about repeats still says 'Delete results… (under More)'. The planned test looks only at the guide's part about the front page, so it stays green.",
+      "proof": "docs/manual/guide.md:252 ('Press **More** next to Process, then **Watch folder**') and docs/manual/guide.md:150 ('**Delete results…** (under **More**) clears the list too') are not in the list of R1-U01-006, which names docs/manual/guide.md:48-49 and :121, release/QUICK-START.txt:63, release/QUICK-START-Demo.txt:83-86 and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:528. tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs:433 wants the words 'More > Delete results…' in the notice and has to change with it.",
+      "how_to_see": "After the planned repair: read 'Watch folder: new songs are processed by themselves' in the guide.",
+      "root_cause": "The list of places was not made with a search over the whole guide.",
+      "fix": "ADD TO SS-QB-C18-C02 (R1-U01-006): 'Also change docs/manual/guide.md:150 (Delete results…) and docs/manual/guide.md:252 (Press the three-dot button next to Process, then Watch folder), and the words the test BatchProcessorTests.cs:433 wants. The test looks at the whole guide: no line with Process, Watch folder or Delete results names a button More. The Editor's own More (guide.md:110, 301, 1212, 1229, 1236, 1793) stays.'"
+    },
+    {
+      "id": "R10-L27-007",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R2-B07-003 (words of the 'hit a problem' box) makes the box after a crash say that the app is still open",
+      "problem": "The plan wants one constant sentence, 'Your song files were not changed, and the app is still open.', in three places. One of them is the box at the next start after ScoreShaper had closed by itself. It would read: 'ScoreShaper closed because of a problem last time. Your song files were not changed, and the app is still open.'",
+      "proof": "src/GuitarProWizard.App/Dialogs.cs:499-507 (ShowClosedLastTime) says 'ScoreShaper closed because of a problem last time. Nothing in your songs was changed.' and never that the app is open; it comes from src/GuitarProWizard.App/MainWindow.xaml.cs:158-161 at the start. Only src/GuitarProWizard.App/Dialogs.cs:492 (ShowUnexpectedProblem) has the second half today. The box at src/GuitarProWizard.App/App.xaml.cs:132 has only the first half too.",
+      "how_to_see": "After the planned repair: the first start after the app was closed by a problem in the background.",
+      "root_cause": "The shared part of the three texts is only the first half of the sentence.",
+      "fix": "ADD TO SS-QB-C18-C08 (R2-B07-003): 'The shared constant is only: Your song files were not changed. The words that the app is still open, and the sentence about the song in the Editor, stand only in the two boxes that come while the app runs (Dialogs.ShowUnexpectedProblem and App.ShowProblemDialog). ShowClosedLastTime uses the constant alone. Test: the text of ShowClosedLastTime does not contain still open.'"
+    },
+    {
+      "id": "R10-L27-008",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-C18-017 (wider song column) moves the table's headings away from the example row that a new user sees",
+      "problem": "Before the first run the table shows one pale example row, so that the headings make sense. It has fixed widths copied from the columns of today. When the song column grows with the window, the headings Bars, Section and Status move to the right, but the example stays: on a wide window '1-16' then stands under 'Song / part' and 'Intro' far left of 'Section'.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:903-922 is the example row, with the comment 'so the table's columns make sense before there is a real row'; its widths are 56, 230, 50, *, 149 and 90 (:907-912), the fixed 230 of the song column at :831. With Width 2* for the song column and 3* for Section (:842) and about 1,010 free pixels the song column is about 400 wide and the example's still 230. The app always starts maximised (src/GuitarProWizard.Core/Settings/WindowPlacement.cs, Resolve: StartsMaximised), so this is the first picture on every big screen.",
+      "how_to_see": "After the planned repair: first start on a 1920 pixel wide screen, look at the row 'Your song - 01 - Intro' under the headings.",
+      "root_cause": "The example row repeats the widths of the table by hand, and the plan does not name it.",
+      "fix": "ADD TO SS-QB-C18-C06 (R1-C18-017): 'Give the example row in MainWindow.xaml:906-913 the same widths as the table: song column 2* with MinWidth 230, Section 3*, and the right margins of Key and Level. Test beside the other window rules: the star widths of the example row are those of the columns Song / part and Section. Look once at the first start on a wide and on a narrow window.'"
+    }
+  ]
+}

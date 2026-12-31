@@ -1,0 +1,322 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C01-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.715884702,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C01-C05"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T00:59:09Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "83ebdab3",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:56:43Z",
+      "updated_at": "2026-12-27T01:32:47Z",
+      "completed_at": "2026-12-27T01:32:47Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "83ebdab3"
+  },
+  "task": {
+    "title": "Fix R7-H09-004: 'Whole songs, plain notes only' changes the pitch of natural harmonics without a word",
+    "objective": "R7-H09-004: In OptionalContentFilter, before a natural harmonic that is not muted loses its mark: when its height above the open string is the fret itself (12, 19, 24), take off the mark only. Otherwise look for a string that no other note of the beat uses and that has the same sounding pitch from fret 0 to the highest fret the staff allows, and take the lowest fret; a capo needs no extra step, because it counts for both. Notes tied to it are moved together with it, or the whole chain keeps its harmonic. When there is no place, the note keeps its harmonic, as a muted note stays muted, and the song gets a note such as '3 natural harmonics have no plain note with the same pitch and were kept.' Set HarmonicValue to 0 when the mark goes. Do not use this in the Editor's tools: R2-B18-003 decides that they leave the fret. Do it together with R1-C01-014 (SS-QB-C01-C05), which changes the same two methods. Tests in OptionalContentFilterTests: fret 12 becomes plain fret 12; fret 7, 5 and 4 sound the same before and after, also with a capo; a harmonic in a chord with no free string stays and the note is given; a held harmonic keeps its tie; an artificial harmonic keeps its fret as today. Add a check to the preset's test that every sounding pitch of a natural harmonic is the same in the new file.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H09-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Building/OptionalContentFilter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/PresetGuide.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Building/OptionalContentFilterTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-H09-004 (high, functional): The preset promises 'just the notes', and the settings page says 'Notes, tuning and tempo are always kept.' But when the harmonic sign is taken off, the fret number stays and the note sounds different. A natural harmonic on fret 7 sounds an octave higher than the plain note on fret 7, and one on fret 5 becomes a completely different note: on the low E string the harmonic is a high E and the plain note is a low A. In the folder this changes about 5,600 notes in 235 songs, for example 64 notes in Aborted-Death cult fully-03-18-2025.gp. The switch 'Playing techniques' on the Notation page does the same. No message says it. Fix: In OptionalContentFilter, before a natural harmonic that is not muted loses its mark: when its height above the open string is the fret itself (12, 19, 24), take off the mark only. Otherwise look for a string that no other note of the beat uses and that has the same sounding pitch from fret 0 to the highest fret the staff allows, and take the lowest fret; a capo needs no extra step, because it counts for both. Notes tied to it are moved together with it, or the whole chain keeps its harmonic. When there is no place, the note keeps its harmonic, as a muted note stays muted, and the song gets a note such as '3 natural harmonics have no plain note with the same pitch and were kept.' Set HarmonicValue to 0 when the mark goes. Do not use this in the Editor's tools: R2-B18-003 decides that they leave the fret. Do it together with R1-C01-014 (SS-QB-C01-C05), which changes the same two methods. Tests in OptionalContentFilterTests: fret 12 becomes plain fret 12; fret 7, 5 and 4 sound the same before and after, also with a capo; a harmonic in a chord with no free string stays and the note is given; a held harmonic keeps its tie; an artificial harmonic keeps its fret as today. Add a check to the preset's test that every sounding pitch of a natural harmonic is the same in the new file."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-H09-004: In OptionalContentFilter, before a natural harmonic that is not muted loses its mark: when its height above the open string is the fret itself (12, 19, 24), take off the mark only. Otherwise look for a string that no other note of the beat uses and that has the same sounding pitch from fret 0 to the highest fret the staff allows, and take the lowest fret; a capo needs no extra step, because it counts for both. Notes tied to it are moved together with it, or the whole chain keeps its harmonic. When there is no place, the note keeps its harmonic, as a muted note stays muted, and the song gets a note such as '3 natural harmonics have no plain note with the same pitch and were kept.' Set HarmonicValue to 0 when the mark goes. Do not use this in the Editor's tools: R2-B18-003 decides that they leave the fret. Do it together with R1-C01-014 (SS-QB-C01-C05), which changes the same two methods. Tests in OptionalContentFilterTests: fret 12 becomes plain fret 12; fret 7, 5 and 4 sound the same before and after, also with a capo; a harmonic in a chord with no free string stays and the note is given; a held harmonic keeps its tie; an artificial harmonic keeps its fret as today. Add a check to the preset's test that every sounding pitch of a natural harmonic is the same in the new file."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C01-C05: this fix stands on it.",
+      "Root cause R7-H09-004: A natural harmonic is treated as a decoration, but it decides which note sounds.",
+      "Proof R7-H09-004: src/GuitarProWizard.Core/Building/OptionalContentFilter.cs:121 (OptionalContentFilter.ClearNoteTechniques) sets the harmonic to none and leaves string and fret. alphaTab sounds a natural harmonic as open string plus the harmonic's height (24 half steps for fret 5, 19 for fret 7, 28 for fret 4), and a plain note as open string plus fret. Worked through on the low E string (40): fret 5 is 64 as a harmonic and 45 after the change, fret 7 is 59 and then 47; fret 12 stays 52. The check after building compares only bars, tracks and the number of notes (src/GuitarProWizard.Core/Batch/PartWriter.cs, ExpectedContent), so the change passes. Preset: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:151, description: src/GuitarProWizard.Core/Settings/PresetGuide.cs:61, sentence on the settings page: src/GuitarProWizard.App/SettingsPage.xaml:674. tests/GuitarProWizard.Tests/Building/OptionalContentFilterTests.cs has tests for a tied bend and for a muted note, which stays muted; none has a harmonic. R1-C01-014 is about marks that are left in the song and does not touch this. Artificial and pinch harmonics fall to the fretted note, which is the note a player reads there, so they are not counted.",
+      "Settled (R7-H09-004): What should happen to natural harmonics when playing techniques are taken out? -> Write the same pitch as a plain note where the strings allow it, else keep the harmonic (The settings page promises that the notes are always kept, and the user asked for plain notes.)",
+      "Other findings named here: R2-B18-003 = task SS-QB-C07-B07 (Natural harmonic pressed twice does not give the note back: fret 5 ends on fret 24 and fret 7 on fret 19); R1-C01-014 = task SS-QB-C01-C05 (Switching Playing techniques off leaves some of them in the song).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-H09-004: (R14-VQ10-001) Goes before the plan where the two differ: take the harmonics out before the pitch step, not when a part is built, because ChangePitch turns natural harmonics into artificial ones. When Playing techniques is off, SongProcessor does one step on the whole loaded song before ChangePitch: natural harmonics get a plain place with the same sound as written in the plan, every other harmonic loses its sign and keeps its fret, and trills are taken off. When the step changed something, the song is saved and read again in the same way as after ChangePitch. A natural harmonic without a plain place keeps its sign, and OptionalContentFilter then leaves all harmonic signs alone, because the ones still there must stay to sound right, also when the pitch step has made them artificial. The level and the catalogue are worked out before this step, as today. Tests in addition: the harmonic on fret 7 of the low E string, Playing techniques off and D standard with Keep the sound, sounds 59 in the new file as a plain note; the same with a move of 2 semitones down sounds 57; an artificial harmonic on fret 2 is the plain note of fret 2 before the pitch step; a song with a trill to fret 24 that moves up 2 semitones is written when Playing techniques is off and refused as today when it is on."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R7-H09-004 no longer happens. How to see it: Take a song with a natural harmonic on fret 5 or 7, run 'Whole songs, plain notes only' and play the old and the new file: the note is another one. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~OptionalContentFilterTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

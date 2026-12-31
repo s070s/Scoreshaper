@@ -1,0 +1,182 @@
+[
+ {
+  "id": "SS-QA-FIX-L13-C1",
+  "title": "Fix 3 language findings: QA-L13-012, QA-L13-013, QA-L13-015",
+  "objective": "QA-L13-012: Add a helper next to RollOperationSupport.Plural that also gives the verb ('1 note is'/'2 notes are', '1 note gets'/'2 notes get', '1 note moves'/'2 notes move', '1 note sounds ... its'/'2 notes sound ... their') and use it in every preview; '1 grid steps' should read '1 grid step'. QA-L13-013: Use one constant per refusal: 'Select notes first.' (with a full stop, also in the guide), one time-selection sentence, and the drum sentence of RollMarkTools for every guitar technique on a drum track (check IsPercussion before IsStringed in RollGuitarTools.Toggle). QA-L13-015: Label the tremolo list 'Speed' with the off choice 'No tremolo picking' kept; use the same speed words in both ('Sixteenth notes', 'Thirty-second notes', 'Sixty-fourth notes'); rename 'Fret (for the chosen fret)' to 'Fret'; rename 'Source tempo' to 'Source tempo (bpm)'.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L13-012, QA-L13-013, QA-L13-015)",
+  "fr": [
+   "QA-L13-012 (low, language): The sentence under the settings joins '1 note' with a plural verb: '1 note are cut into 2 even parts each.', '1 note get the length 1/8.', '1 note move by 1 grid steps (whole note).', '1 note sound 80% of their written length.', '1 note are re-timed...', '1 note of the selection get...', '1 note get the shift slide'. One selected note is a common case, and other parts of the app already say '1 note is'. Fix: Add a helper next to RollOperationSupport.Plural that also gives the verb ('1 note is'/'2 notes are', '1 note gets'/'2 notes get', '1 note moves'/'2 notes move', '1 note sounds ... its'/'2 notes sound ... their') and use it in every preview; '1 grid steps' should read '1 grid step'.",
+   "QA-L13-013 (low, language): With nothing selected most roll tools say 'Select notes first' (no full stop), but the string tools and Tie to next and Untie say 'Select a note first.'. A missing time selection is 'Select a stretch of time on the ruler first.' in Duplicate into time and 'Drag on the ruler to choose a stretch of time first.' in Loop selection. On a drum track Palm mute, Let ring, Dead note and Hammer-on/pull-off say 'This track has no strings.' while Accent and the other marks say 'A drum hit takes no guitar techniques, accents or trills.'. Fix: Use one constant per refusal: 'Select notes first.' (with a full stop, also in the guide), one time-selection sentence, and the drum sentence of RollMarkTools for every guitar technique on a drum track (check IsPercussion before IsStringed in RollGuitarTools.Toggle).",
+   "QA-L13-015 (low, language): In Tremolo picking the speed list is labelled 'Tremolo picking' (the tool's own name) and offers 'Sixteenth notes'; in Trill the same kind of list is labelled 'Speed' and offers 'Sixteenth'. Trill's fret box reads 'Fret (for the chosen fret)', which repeats itself. Stretch to tempo's 'Source tempo' gives no unit, while its preview says bpm. Fix: Label the tremolo list 'Speed' with the off choice 'No tremolo picking' kept; use the same speed words in both ('Sixteenth notes', 'Thirty-second notes', 'Sixty-fourth notes'); rename 'Fret (for the chosen fret)' to 'Fret'; rename 'Source tempo' to 'Source tempo (bpm)'."
+  ],
+  "ac": [
+   {
+    "description": "QA-L13-012 no longer happens: Select one note in the roll, press K: the dialog says '1 note are cut into 2 even parts each.' (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L13-013 no longer happens: With nothing selected, run Set length, then Change string up; on a drum track run Palm mute, then Accent. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L13-015 no longer happens: Open Tools > Guitar techniques > Tremolo picking..., then Trill..., then Rhythm and timing > Stretch to tempo.... (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L13-012: src/GuitarProWizard.Core/Editing/RollRhythmTools.cs:79 and :89; RollEditTools.cs:102, :116, :124; RollNoteTools.cs:140; SlideTool.cs:43; RollOperationSupport.Plural returns only the noun. Correct pattern: src/GuitarProWizard.Core/Editing/TuningCommands.cs:137 and Validation/OutputValidator.cs:57. The same pattern is in the other roll previews (RollNoteTools.cs:99, :132, RollCurveTools.cs:133-165, RollLaneTools.cs:50-54, RollTrackTools.cs:54).",
+   "Proof QA-L13-013: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:22; RollStrings.cs:52; RollTechniques.cs:116; RollOperations.Copy.cs:10; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Guitar.cs:14; src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:21 and :82-85; RollMarkTools.cs:23.",
+   "Proof QA-L13-015: src/GuitarProWizard.Core/Editing/RollMarkTools.cs:57-63, 73-78, 88, 94-95; src/GuitarProWizard.Core/Editing/RollEditTools.cs:40.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RollRhythmTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TuningCommands.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Guitar.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RollGuitarTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RollMarkTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RollEditTools.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollRhythmToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollOperationSupportTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollMarkToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L13-016",
+  "title": "Fix QA-L13-016: Exact timing nudge uses 'ticks' and Change string up uses 'up' without saying what they mean",
+  "objective": "QA-L13-016: Add to the Amount label or the preview 'a quarter note is 960 ticks', and in the guide's note tools list; make the tooltips 'Move the selected notes to the next higher string (as in the tab), same pitch' and '... next lower string ...', and say the same in the guide's Guitar and bass section.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L13-016)",
+  "fr": [
+   "QA-L13-016 (low, help): Exact timing nudge offers the unit 'Ticks' and a 'Place (bar.beat.tick)', but neither the dialog nor the guide says how long a tick is (a quarter note is 960). 'Change string up' moves a note to the next higher-sounding (thinner) string at a lower fret, the string drawn above it in the tab; neither the tooltip nor the guide says so, and a guitarist can read 'up' either way. Fix: Add to the Amount label or the preview 'a quarter note is 960 ticks', and in the guide's note tools list; make the tooltips 'Move the selected notes to the next higher string (as in the tab), same pitch' and '... next lower string ...', and say the same in the guide's Guitar and bass section."
+  ],
+  "ac": [
+   {
+    "description": "QA-L13-016 no longer happens: Shift+A in the roll: the Unit list shows 'Ticks' with no hint. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L13-016: src/GuitarProWizard.Core/Editing/RollEditTools.cs:29-31, 45-47; docs/manual/guide.md:1550-1551 and :1496-1497; src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs:117-150 (direction +1 = alphaTab's next higher string).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RollEditTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollEditToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L13-C3",
+  "title": "Fix 2 functional findings: QA-L13-017, QA-L13-018",
+  "objective": "QA-L13-017: In RollOperations.NudgeTo take the reference from RollOperationSupport.Choose(...).Notes (the notes that will move) instead of SelectedNotes. QA-L13-018: Use RollOperationSupport.SelectedNotes (which goes through FindThroughTie) in RollTies.SelectedNotes.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L13-017, QA-L13-018)",
+  "fr": [
+   "QA-L13-017 (low, functional): With 'Exact position', the move is measured from the earliest selected note, counting grace notes and tuplet notes, but those notes are not moved. When the selection starts with a grace note or a tuplet, the first moved note does not land on the typed place. Fix: In RollOperations.NudgeTo take the reference from RollOperationSupport.Choose(...).Notes (the notes that will move) instead of SelectedNotes.",
+   "QA-L13-018 (low, functional): In the score, selecting the tied (second) note and choosing Tools > Rhythm and timing > Untie is refused with 'Select a note first.' although a note is selected. The other roll tools find the tie through its later notes; these two do not. Fix: Use RollOperationSupport.SelectedNotes (which goes through FindThroughTie) in RollTies.SelectedNotes."
+  ],
+  "ac": [
+   {
+    "description": "QA-L13-017 no longer happens: Select a grace note and the notes after it, Shift+A, Exact position 2.1.0: the main notes land later than beat 1 of bar 2. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L13-018 no longer happens: Score view: tie two notes, click the second one, Tools > Rhythm and timing > Untie. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L13-017: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:126-134 (NudgeTo uses SelectedNotes, all notes) and :88 (NudgeBy then uses Choose, which leaves grace and tuplet notes).",
+   "Proof QA-L13-018: src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:176-177 (RollTies.SelectedNotes uses model.Find only); RollModel.cs:83-92 (Find matches only the first note of a tie chain); compare RollOperationSupport.cs:79 and :89-100 (FindThroughTie).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollOperationsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollTechniquesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

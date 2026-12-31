@@ -1,0 +1,133 @@
+{
+  "id": "U09",
+  "round": "r5",
+  "checked": [
+    "Typing on the tab, the staff and a drum track with slow key presses and sticky keys: from the key press in EditorView.xaml.cs through PressKey, EditorKeyActions and NoteEntry; the second digit of a fret has to come within one second, but the Fret box of the Details panel (guide line 559) and Set fret take the number without a time limit, and the one second is a recorded decision",
+    "Keys held a little too long in the score, the piano roll and the results (already known as R5-F09-001, except for Tap tempo)",
+    "Choosing own keys on the Editor keys page with sticky keys: Ctrl, Shift and Alt pressed alone wait for the key they go with",
+    "Adding to a selection without holding Ctrl: the Select switch and F7 do it",
+    "The score with a shaky hand: a click counts as a drag only after 4 pixels and only when another beat is reached",
+    "The piano roll with a shaky hand: notes, ruler, right button, selection box, repeat button, velocity lane; a click on the repeat button makes one copy also when the hand moves a little; a right-click that moves 4 pixels or more erases, as the guide says for a right-drag, and one undo takes it back",
+    "Every gesture of the guide's piano roll mouse table that is made by dragging or by the wheel: is there a key or a menu line for the same thing",
+    "The line between score and roll, with the mouse and with the arrow keys",
+    "The mixer in the track strip with a big, slow pointer; small buttons of the toolbar, the track strip and the overview",
+    "Menus and lists: the menus stay open until a choice or Esc; the lists of Keys, Off scale and Go to close on a click outside; the message at the bottom stays until it is closed",
+    "Tool tips: no own times are set except on the overview, so the Windows times are used",
+    "Windows speech input: the visible words of the buttons against their spoken names in all XAML files",
+    "The Windows Magnifier: what the score and the roll tell Windows about the place of the cursor",
+    "Count-in (one or two bars), Tap tempo and the double-clicks: each double-click has Enter, a key or a menu line beside it"
+  ],
+  "already_known": ["R5-F09-001", "R1-U09-010", "R4-E15-001", "R3-U04-002", "R1-C14-014", "R1-U09-009", "R3-VD20-002", "R2-B08-005", "R1-C14-022"],
+  "not_checked": [
+    "How the Windows Magnifier, Voice Access and Windows speech recognition really behave with the running app; only what the app offers them was read",
+    "Whether a tool tip is covered by a very big mouse pointer; WPF places it, and the code sets nothing",
+    "Whether the pointer stays over the mixer panel for a moment while it opens and closes (worked out from the widths in the XAML only)"
+  ],
+  "findings": [
+    {
+      "id": "R5-U09-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the piano roll a press on the outer half of a handle of the selection box changes pitches, although the mouse was hardly moved or only moved sideways",
+      "problem": "Select two or more notes of different pitch and take hold of a handle at the top or bottom of the box, or at one of its four corners. Half of each handle lies outside the box, on the row above or below the notes. When you press there and the mouse moves by a single pixel, the app thinks you dragged the box one semitone higher or lower. When you let go, the highest or lowest notes, and often some in between, get another pitch. The same happens when you drag a corner only sideways to make the notes longer: the pitches change too. A person with an unsteady hand meets this on many clicks, but anyone who takes the outer half of a corner does.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:104 (AreaOf) puts the box edge on the edge of the row, src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:126 (HandleAt) takes a press up to 6 pixels (HandleGrab, line 72) on both sides of it. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:132 (ExtrasMouseMove) hands the row under the mouse, View.PitchAt(y), to src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:150 (Dragged), which uses it as the new top or bottom pitch as it is; where on the handle the press was is not kept. src/GuitarProWizard.Core/Editing/PianoRoll/RollViewport.cs:283 (ValueAt) rounds up, so a point just above the top edge is the highest pitch plus 1, and a point on or just below the bottom edge, even the exact middle of the bottom handle, is the lowest pitch minus 1. There is no smallest distance for this drag: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:166 (ExtrasMouseUp) leaves the song alone only when the box is still the same, while the drags of notes and of the ruler start after 4 pixels (src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs, src/GuitarProWizard.Core/Editing/PianoRoll/RollRulerDrag.cs). Tests: tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollSelectionExtrasTests.cs:161 calls Dragged with ready pitches and never goes from a press on the handle to the box.",
+      "how_to_see": "In the piano roll select the notes C, E and G. Press the lower right corner handle a little below the box edge, drag only to the right and let go: the notes are longer, and the C has become a B. Undo, press the same handle and move the mouse one pixel: the C becomes a B again.",
+      "root_cause": "The drag of a handle uses the row under the mouse instead of how far the mouse has moved since the press.",
+      "fix": "Keep the place of the press in StartBoxDrag. Do nothing until the mouse has moved 4 pixels (the same number as the other drags, RollGestures.DragThresholdPixels), then give Dragged the box edge plus the rows moved since the press, and for the time the edge plus the ticks moved, snapped as now. Tests: a press 3 pixels above the top edge and below the bottom edge with a move of 1 pixel gives the same box, for all eight handles; a corner pressed in its outer half and dragged only sideways keeps both pitches; a drag of one row height changes the pitch by one.",
+      "open_task": null
+    },
+    {
+      "id": "R5-U09-002",
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "In the track strip the pan slider and the … button move away when the mouse comes near them: a click lands on the volume, and … cannot be reached from the left",
+      "problem": "The volume and pan sliders of a track are narrow and become wide as soon as the mouse is over them. By the widths in the layout everything to the right then jumps. If you aim at the narrow pan slider, the wide volume slider is under the pointer a moment later, and a click there can change the volume. The … button jumps about 140 pixels to the right when you cross the sliders to reach it; when the pointer has left the sliders to go to it, they become narrow again and the button jumps back. So coming from the left you chase it. All tracks to the right jump along. This is hard for a big, slow or unsteady pointer and for the Magnifier, and a surprise for everybody else.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:602 (MixerPanel) holds, from left to right, the volume slider of 48 (line 604), its number of at least 26, the pan slider of 36 (line 608) and a hidden pan text; the … button stands after it (line 614). src/GuitarProWizard.App/EditorView.xaml:618 widens on IsMouseOver of the same panel to 110 and 80 and shows the pan text of at least 34. Worked out from the left edge of the panel: the narrow pan slider is at about 82 to 118, and in the wide panel the volume slider covers 0 to 110; the … button starts at about 122 when narrow and at about 264 when wide, and the wide panel ends at 260, so the pointer leaves the panel just before it is on the button. The panel stays open only while the keyboard is in it (line 623). The guide describes the widening (docs/manual/guide.md:335) but not that the neighbours move.",
+      "how_to_see": "Open a song with several tracks and the mixer shown. Move the mouse slowly from S of the first track along the strip to its … button: the button moves away, and jumps back when you leave the sliders. Then point at a narrow pan slider from above: the volume slider is under the pointer.",
+      "root_cause": "The panel changes its own width in the row while the mouse points at it, so the targets move under the pointer.",
+      "fix": "Give the two sliders one fixed width that does not depend on the mouse (the strip scrolls sideways already), or open the wide sliders in a small pop-up over the strip that moves nothing. Test over the XAML text of EditorView.xaml: no trigger on IsMouseOver changes a Width or a Visibility inside the track strip.",
+      "open_task": null,
+      "question": {
+        "text": "The mixer sliders of a track are narrow so that a track fits one row on a small screen. How should they stay in place?",
+        "options": ["One fixed middle width for all tracks", "Narrow, and the wide sliders open in a small pop-up", "Leave them as they are"],
+        "chosen": "One fixed middle width for all tracks",
+        "why": "It is the smallest change, nothing jumps any more, and the strip can already be scrolled sideways when it is too long.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R5-U09-003",
+      "area": "accessibility",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "The Windows Magnifier cannot follow the cursor in the score and in the piano roll",
+      "problem": "At 300 percent the Magnifier shows only a ninth of the screen. When you type or move with the keys, it follows the place that a program reports as the one with the keyboard or the text cursor. The Editor reports only the whole music area. Its own cursor, the small box on a string, is just drawn into the picture. So with the arrow keys the cursor walks out of the enlarged part, and the user has to move the mouse after it at every few beats.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:457 (MusicArea) is one control that has the keyboard for the whole score, and src/GuitarProWizard.App/EditorView.xaml:461-462 are a picture and src/GuitarProWizard.App/ScoreOverlay.cs:57, which draws the cursor box. The piano roll is the same: src/GuitarProWizard.App/PianoRollView.xaml:173 is only a drawn line. A search of src/GuitarProWizard.App for a Windows caret (CreateCaret, SetCaretPos), for a text pattern and for a peer with its own place of the cursor finds none; the peers that exist (src/GuitarProWizard.App/DrawnElementPeer.cs:11 and others) give the whole control. The spoken line src/GuitarProWizard.App/EditorView.xaml:678 has no place on the screen either (1 x 1 at the lower edge).",
+      "how_to_see": "Switch the Windows Magnifier on at 300 percent with 'Keyboard focus' and 'Text insertion point' ticked, open a song, click the first note and press Right ten times: the enlarged part stays where it is while the cursor box leaves it.",
+      "root_cause": "The cursor of the music is only a drawing; Windows is never told where it is.",
+      "fix": "When the cursor box is drawn and the music has the keyboard, set the Windows caret (a hidden one, CreateCaret and SetCaretPos with the place of the box) for the score and for the cursor line of the roll, and destroy it when the keyboard leaves. Put the place in one function that turns the overlay's cursor box into window pixels and test that function at 100 and 150 percent; check once with the Magnifier in the live round.",
+      "open_task": null
+    },
+    {
+      "id": "R5-U09-004",
+      "area": "accessibility",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Some things in the piano roll can be done only by dragging or with the wheel: choosing a stretch of time, making the rows taller, and the height of the velocity lane",
+      "problem": "A person who cannot drag or hold a key while turning the wheel cannot choose a stretch of time on the ruler. Duplicate into time then always answers 'Select a stretch of time on the ruler first.', and playing or exporting just that stretch is not possible. Taller rows, which also help to see and hit the notes, exist only as Alt and the wheel; Ctrl+Plus and Ctrl+Minus change only the time. Z makes the rows fit the notes but does not let you choose. The height of the velocity lane changes only by dragging its upper edge.",
+      "proof": "The stretch of time is set in two places, both mouse drags: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs:114 (SelectTime, called at line 75 for a drag on the ruler) and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:126 (its arrows). The ruler's right-click menu has only loop lines (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs:142, :145, :146). Tools that need it: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Copy.cs:51 (Duplicate into time) and src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:86. The rows: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:358 (Wheel, with Alt) is the only caller of ZoomPitchAt, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:391 (ZoomTime) is for the time only; docs/manual/guide.md:1598 names only the wheel. The lane: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Lane.cs:61. R1-U09-010 is about four buttons without a menu line and its test looks at buttons only, so it does not cover these.",
+      "how_to_see": "Without dragging, try to use Tools > Duplicate into time in the piano roll: it is refused, and no key or menu line makes the stretch it asks for. Look in the View menu and in Find a tool for a way to make the rows taller.",
+      "root_cause": "These three were built as mouse gestures only, without a command behind them that a key or a menu line could run.",
+      "fix": "Add three pairs of small commands to the roll's tools, so that the menus and Find a tool have them: 'Choose the time of the selected notes' and 'Choose the time of this bar' (they call the existing SelectTime), 'Taller rows' and 'Lower rows' (ZoomPitchAt around the middle), and 'Taller velocity lane' and 'Lower velocity lane'. Name them in the guide's list beside the drags. Tests: with notes selected the first command gives the stretch from their first start to their last end, and Duplicate into time then works; the row commands change the row height and keep to its limits.",
+      "open_task": null
+    },
+    {
+      "id": "R5-U09-005",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Several buttons have another spoken name than the word on them, so saying 'click Details' or 'click OK' finds nothing",
+      "problem": "Windows speech input looks for the name a program gives a button, not for the word painted on it. On some buttons the two differ: the button 'Details' is called 'Side panel', the 'OK' of the save message is called 'Dismiss save notice', 'Degrees' is 'Scale degree numbers', and the roll's record button is still called 'Record' while 'Stop' stands on it. A person who speaks the word they see gets no answer and has to use numbers instead. A screen reader user also hears a name that the guide never uses.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:260 (Details / Side panel), src/GuitarProWizard.App/EditorView.xaml:412 (Open folder / Open the export folder), src/GuitarProWizard.App/EditorView.xaml:414 (OK / Dismiss save notice), src/GuitarProWizard.App/PianoRollView.xaml:77 (Degrees / Scale degree numbers), src/GuitarProWizard.App/PianoRollView.xaml:89 (Snap all into the scale / Snap all notes into the scale), src/GuitarProWizard.App/PianoRollView.xaml:121 (the changing text / Record), src/GuitarProWizard.App/ExportWindow.xaml:38 and src/GuitarProWizard.App/PrintWindow.xaml:25 (Bars / Bar range), src/GuitarProWizard.App/AudioView.xaml:218 (Choose folder / Choose the songs folder), src/GuitarProWizard.App/MainWindow.xaml:151, :159 and :371 and src/GuitarProWizard.App/SettingsPage.xaml:120 and :155 (Change… / Browse for the … folder), src/GuitarProWizard.App/SettingsPage.xaml:191 (Show folder / Show settings folder). Found by comparing every fixed Content with the fixed name in all XAML files. The accessibility rule for this is WCAG 2.5.3, Label in Name. R1-C14-007 is about names that hide a changing value, not about these.",
+      "how_to_see": "Open a song, start Windows Voice Access and say 'click Details'. With Narrator, Tab to the button: it says 'Side panel'.",
+      "root_cause": "The names were written as descriptions of their own, without the rule that the visible words must be part of them.",
+      "fix": "Let each name begin with the words on the button and add the rest after it: 'Details panel', 'OK, close the save message', 'Open folder of the export', 'Degrees, scale degree numbers', 'Change… songs folder'; bind the record button's name to its text. Test over all XAML files: a fixed name of a button, toggle, radio button or check box contains its fixed text, without the three dots.",
+      "open_task": null
+    },
+    {
+      "id": "R5-U09-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Holding T a little too long in the piano roll sets the tempo of the bar to 400",
+      "problem": "T is the key for Tap tempo. When it is held for longer than about half a second, Windows sends it again about thirty times a second, and each of these counts as a tap. The app works out a huge tempo, limits it to the highest one, and about a second after the key is let go it writes 400 BPM into the bar of the cursor. The line of text says 400 BPM for a moment, and Undo takes it back, but a person who presses keys slowly can never use the key. This is the held key problem of R5-F09-001; its list of keys that must act only once does not name T, so its fix would leave this one.",
+      "proof": "src/GuitarProWizard.App/PianoRollView.xaml.cs:137 (HandleRollScopeKey) does not look at IsRepeat, although its comment (line 136) says that the tools do not repeat. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:65 (RunToolKey) runs the tool each time, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:321 (TapTempo) counts a tap with the clock. src/GuitarProWizard.Core/Editing/PianoRoll/RollTapTempo.cs:46 (Tap) takes the average of the last 8 gaps: at about 33 ms that is 1,818, limited to TempoCommand.HighestTempo, 400. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:354 (SetTappedTempo) writes it when the wait is over. The tests in tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollPlaybackTests.cs:183 use taps far apart.",
+      "how_to_see": "Show the piano roll, put the cursor on a bar, hold T for one second and let go: about a second later the tempo of the bar is 400.",
+      "root_cause": "The key handler of the roll does not tell a repeated key message from a new press, also for keys that run a tool.",
+      "fix": "Do it with the fix of R5-F09-001: put Tap tempo, and the other tools of the roll that have a key, into the list of actions that act once for each press (EditorKeys), as the comment at HandleRollScopeKey already promises; the arrows, Delete and the length keys go on repeating. Test: the list holds TapTempo and every registered tool with a key of the roll.",
+      "open_task": null
+    },
+    {
+      "id": "R5-U09-007",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The line between score and piano roll, moved with the arrow keys, jumps back the next time the split view is shown",
+      "problem": "In the split view the line between the score and the roll can be moved with the mouse, and also with the arrow keys when Tab has reached it. The height made with the mouse is remembered. The height made with the keys is not: after a change to the score alone and back, or after the next start, the old height is there again. The tool tip and the guide speak only of dragging.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:476 (RollSplitter) is a normal GridSplitter, which takes the keyboard and moves with the arrow keys, but it saves only through DragCompleted: src/GuitarProWizard.App/EditorView.xaml.cs:217 (OnRollSplitterDragCompleted) is the only place that writes RollSplitShare. A move by key raises no DragCompleted in WPF. src/GuitarProWizard.App/EditorView.xaml.cs:186 (ApplyMusicView), called when the view changes (line 174), sets both rows again from the saved share. The text: src/GuitarProWizard.App/EditorView.xaml:478 and docs/manual/guide.md:1616.",
+      "how_to_see": "Show the split view, press Tab until the line between score and roll has the keyboard, press Up several times, then show the score alone and the split view again: the roll has its old height.",
+      "root_cause": "The height is saved in the event of the mouse drag only.",
+      "fix": "Handle KeyUp of the splitter for the Up and Down keys with the same function as DragCompleted, and say 'Drag, or use Up and Down' in the tool tip and the guide. Test over the XAML text: a splitter with a DragCompleted handler has a KeyUp handler too.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "U04",
+  "round": "r8",
+  "checked": [
+    "The four songs at the places 532, 823, 1114 and 243 (names in ordinal order, counted from 1), read from their bytes: Judas Priest - Painkiller (ver 2).gp5, Pantera - Domination (ver 4 by dreamworld4321).gp5, Vinnie Moore - Lifeforce (ver 4 by Di€ KÄtz€).gpx and Cynic - Evolutionary Sleeper.gp5",
+    "Change, copy, take off and undo of the marks in these songs: bends, whammy bar, slides, harmonics, slurs, octave lines, instrument changes inside a track, jumps, repeats and endings, with the code of their commands and windows",
+    "Copy and paste of bars with ties, tuplets, instrument changes and unused voices",
+    "Typing a guitar solo of sixteen bars from the page: Painkiller bars 54 to 69 and Domination bars 129 to 144, note by note against note entry, lengths, tuplets, ties, bends and the push of later music",
+    "The way to Guitar Pro and back: what the opening of a song simplifies, what the Guitar Pro writer of alphaTab writes, and what the check after a save compares",
+    "Count over all 1,162 songs of the input folder: height of every whammy bar move after the opening rules of the app and of alphaTab, against the range of the Whammy bar window"
+  ],
+  "already_known": [
+    "R1-C06-013",
+    "R1-C09-004",
+    "R1-U04-003",
+    "R1-VU04-001",
+    "R2-B01-003",
+    "R2-B03-010",
+    "R2-B11-001",
+    "R2-B14-002",
+    "R2-U04-001",
+    "R2-U04-002",
+    "R5-F18-001",
+    "R6-U09-001",
+    "R7-H10-001",
+    "R7-H10-002",
+    "R7-H10-007",
+    "R7-U08-001",
+    "R7-VH03-001"
+  ],
+  "not_checked": [
+    "Nothing was run: how Guitar Pro 8 itself opens and writes the files between the five rounds is not known, only what the app writes and reads",
+    "Loudness marks, text, brush strokes, grace notes, drum rolls and the tempo and section windows were only held against the list of known titles after the walk, not read line by line again",
+    "The Compare window at the end was not read again; its known faults were looked up by title only",
+    "Bends higher than the graph of the Bend window (3 tones) were not counted; there OK is refused as soon as the bend is above the limit of the track"
+  ],
+  "findings": [
+    {
+      "id": "R8-U04-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Whammy bar window shows a deep dive or a high rise of a real song too small, and OK makes it that small",
+      "problem": "Put the cursor on a note with a whammy bar move and open Whammy bar: the window is meant to show the move that is there. It can only show 3 tones down to 1 tone up. A deeper or higher move is cut to that edge without a word. Press OK, or change one point of the curve and press OK, and the song gets the smaller move. In Domination, bar 143 of 'Dime Lead Guitar' rises 2 tones; the window shows 1 tone, and after OK it is 1 tone. A dive of 6 tones, the most common deep one, opens as 3 tones. Undo helps only if you notice it. The old move cannot be set again in this window, because it refuses such heights. Of the 3,839 whammy bar moves in the songs of the input folder, 1,060 are outside the range, in 188 songs.",
+      "proof": "src/GuitarProWizard.Core/Editing/WhammyCommand.cs:74-75 (WhammySettings) sets the range to -12 and +4 quarter tones. src/GuitarProWizard.Core/Editing/WhammyTool.cs:55-58 (StartWith) loads the points of the selected beat into a BendGraph of that range, and src/GuitarProWizard.Core/Editing/BendGraph.cs:49 (Snap), called from :58 (Load), clamps every height to it and reports nothing. src/GuitarProWizard.Core/Editing/ToolRunner.cs:156-157 hands this curve to the window. src/GuitarProWizard.App/ToolDialog.Graph.cs:21 (MakeCurve) builds the graph with the same range. On OK WhammyTool.Read (src/GuitarProWizard.Core/Editing/WhammyTool.cs:110-118) takes the cut curve; WhammyKind.Problem (WhammyCommand.cs:44-68) finds nothing wrong with it; WhammyCommand.IsAsAsked (:174-178) sees that it differs from the song, so Plan answers Write and Write (:123-131) clears the old points and writes the cut ones. Real values: Domination, track 1, bar 143 holds (0,0) (45,8) (60,8) after the opening. BendSimplifier.FitsGuitarPro7 (src/GuitarProWizard.Core/Loading/BendSimplifier.cs:68) and alphaTab Beat.Finish leave these three points alone. The window gets '0:0 45:4 60:4'. Track 3, bar 138, third beat: (0,0) (45,-16) (60,-16) becomes '0:0 45:-12 60:-12'. Track 2, bar 145: a rise of 10 quarter tones becomes 4. Count with a reader of my own that repeats the opening rules: 3,839 moves in 354 songs, 1,060 of them in 188 songs have a point below -12 or above +4; the largest are -32 and +24, and 472 moves go to -24. WhammyGraphTests.TheDialog_OpensOnTheWhammyBarOfTheSelectedBeat (tests/GuitarProWizard.Tests/Editing/WhammyGraphTests.cs:305) uses heights inside the range only. The guide (docs/manual/guide.md:459) names the range for a new move and does not say that an existing one is cut. R5-F18-001 is another place (adding a point in the piano roll), and its repair does not touch this window.",
+      "how_to_see": "Open 'Pantera - Domination (ver 4 by dreamworld4321).gp5', click the note in bar 143 of 'Dime Lead Guitar', choose Technique, Whammy bar…. The curve goes up to 1 tone, although the song has 2 tones. Press OK: Undo now names 'Add whammy bar', and the note rises only 1 tone. Trying to put 2 tones back fails: the graph ends at 1 tone and the Height list too.",
+      "root_cause": "The range that was chosen for the Height list of a new move is also used to read, draw and check a move that is already in the song.",
+      "fix": "Keep the Height list as it is (3 tones down to 1 tone up) and let the graph grow for a curve that is larger. Add BendGraph.For(lowest, highest, curve): a graph whose range is the usual one, widened to the next whole tone that holds every height of the curve. Use it in WhammyTool.StartWith and in ToolDialog.MakeCurve (made from the text the window opens with), so the window shows the real curve as Custom curve and all its points can be moved in the larger range. In WhammyKind.Problem allow heights from -32 to +32 quarter tones instead of the range of the list (the input folder goes from -32 to +24) and change its sentence to 'from 8 tones down to 8 tones up'; the check of a listed height in WhammyCommand.SettingsProblem stays. Without this second part OK would be refused for the real curve. The graph draws a line for each quarter tone (BendGraphControl.cs:95); with a wider range draw only the whole tones, so it stays readable. Tests: the window opens on '0:0 45:8 60:8' and on a dive to -24 with these heights and the type Custom curve; OK without a change says that the notes have this whammy bar already and adds no undo step; moving the last point leaves the other heights as they are; a curve inside the usual range keeps the usual graph. WhammyGraphTests.cs:158-159 (heights -13 and 5 are refused) must then use heights beyond 8 tones; WhammyDialogTests.cs:66-76 stays. Add one sentence to the guide: a larger move from a song is shown and kept.",
+      "open_task": null
+    }
+  ]
+}

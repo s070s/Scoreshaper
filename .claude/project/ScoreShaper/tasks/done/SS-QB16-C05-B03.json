@@ -1,0 +1,323 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB16-C05-B03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5282717238572,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C05-B14",
+      "SS-QB9-C05-C05",
+      "SS-QB6-C05-C03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T13:47:57Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "795271d4",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T07:30:30Z",
+      "updated_at": "2026-12-27T14:28:16Z",
+      "completed_at": "2026-12-27T14:28:16Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "795271d4"
+  },
+  "task": {
+    "title": "Fix R16-T10-001: Split notes opens with 'At the cursor', a choice that cannot cut any note of the voice the cursor is in, so OK is refused in ordinary use",
+    "objective": "R16-T10-001: In SplitNotesTool put 'At every beat' first and make it the default, and keep the cursor choice as the last one under the name 'At the cursor (over another voice)'. The saved keys stay as they are, so a setting that was used before comes back. Let Preview use CutPoints: say how many of the selected notes are cut, and when none is, the reason: for the cursor 'The cursor stands at the edge of the selected notes. Put it on a note of another voice, or choose At every beat.' The refusal of the command uses the same words for the cursor. Correct the Split notes line of the guide (docs/manual/guide.md:1033). Tests: the default settings cut a selected bar with a long note; one voice with the cursor on each beat gives the new sentence; a whole note in voice 1 with the cursor on beat 2 of voice 2 is still cut there; tests/GuitarProWizard.Tests/Editing/SplitNotesToolTests.cs:39 and :56 are changed to this. Build it after R2-B03-011 (starts of notes after a grace note), R9-K19-003 (the cut at the right tick) and R6-G16-003 (the beat in 6/8), which change the same two files; 'At every beat' is only a good first choice in 6/8 once R6-G16-003 is in.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-T10-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SplitNotesTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMouse.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SplitNotesCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/SplitNotesToolTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/SplitNotesCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R16-T10-001 (medium, ux): Until you have used another choice, Split notes opens with 'Split at: At the cursor', and the line below promises 'The selected notes are cut at the cursor; the pieces are attacked again.' The cursor always stands at the beginning of a note or rest, never inside one. So a note of the same voice either begins or ends there, or lies elsewhere, and there is nothing to cut. OK answers 'No selected note lasts over a split point, so nothing was changed.' It can only work on a long note of another voice, staff or track, while the cursor stands on a shorter note beside it. Neither the window nor the guide says so. In a song with one voice for each track, most people who open the tool and press OK get a refusal they cannot understand. Fix: In SplitNotesTool put 'At every beat' first and make it the default, and keep the cursor choice as the last one under the name 'At the cursor (over another voice)'. The saved keys stay as they are, so a setting that was used before comes back. Let Preview use CutPoints: say how many of the selected notes are cut, and when none is, the reason: for the cursor 'The cursor stands at the edge of the selected notes. Put it on a note of another voice, or choose At every beat.' The refusal of the command uses the same words for the cursor. Correct the Split notes line of the guide (docs/manual/guide.md:1033). Tests: the default settings cut a selected bar with a long note; one voice with the cursor on each beat gives the new sentence; a whole note in voice 1 with the cursor on beat 2 of voice 2 is still cut there; tests/GuitarProWizard.Tests/Editing/SplitNotesToolTests.cs:39 and :56 are changed to this. Build it after R2-B03-011 (starts of notes after a grace note), R9-K19-003 (the cut at the right tick) and R6-G16-003 (the beat in 6/8), which change the same two files; 'At every beat' is only a good first choice in 6/8 once R6-G16-003 is in."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R16-T10-001: In SplitNotesTool put 'At every beat' first and make it the default, and keep the cursor choice as the last one under the name 'At the cursor (over another voice)'. The saved keys stay as they are, so a setting that was used before comes back. Let Preview use CutPoints: say how many of the selected notes are cut, and when none is, the reason: for the cursor 'The cursor stands at the edge of the selected notes. Put it on a note of another voice, or choose At every beat.' The refusal of the command uses the same words for the cursor. Correct the Split notes line of the guide (docs/manual/guide.md:1033). Tests: the default settings cut a selected bar with a long note; one voice with the cursor on each beat gives the new sentence; a whole note in voice 1 with the cursor on beat 2 of voice 2 is still cut there; tests/GuitarProWizard.Tests/Editing/SplitNotesToolTests.cs:39 and :56 are changed to this. Build it after R2-B03-011 (starts of notes after a grace note), R9-K19-003 (the cut at the right tick) and R6-G16-003 (the beat in 6/8), which change the same two files; 'At every beat' is only a good first choice in 6/8 once R6-G16-003 is in."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C05-B14, SS-QB9-C05-C05, SS-QB6-C05-C03: this fix stands on it.",
+      "Root cause R16-T10-001: The cursor stands on beats and not on times, so a cut at the cursor needs music in a second voice, staff or track; it was made the first choice all the same, and the sentence in the window does not work out the cut.",
+      "Proof R16-T10-001: src/GuitarProWizard.Core/Editing/SplitNotesTool.cs:21 (Fields): 'At the cursor' is the first and default choice of 'Split at'. src/GuitarProWizard.Core/Editing/SplitNotesTool.cs:66 (CursorTick) gives the start of the beat under the cursor (bar start plus beat.PlaybackStart); the cursor has no place inside a beat, and a click puts it on the clicked beat (src/GuitarProWizard.Core/Editing/EditorMouse.cs:52, Press). src/GuitarProWizard.Core/Editing/SplitNotesCommand.cs:69 (CutPoints) cuts only when that tick is after the note's start and before its end. The beats of one voice follow each other without a gap, so the start of one of them is never strictly inside another. With values: a half note on beat 1 and a half note on beat 3, both selected. Cursor on the first: tick 0, the notes are 0 to 1920 and 1920 to 3840, no cut. Cursor on the second: tick 1920, again an edge, no cut. The list of notes to cut is empty and src/GuitarProWizard.Core/Editing/SplitNotesCommand.cs:51 (Apply) refuses. The sentence in the window comes from src/GuitarProWizard.Core/Editing/SplitNotesTool.cs:41 (Preview), which does not look whether a note is cut. The tests know it: tests/GuitarProWizard.Tests/Editing/SplitNotesToolTests.cs:56 expects the default settings to fail on a selected bar, while tests/GuitarProWizard.Tests/Editing/SplitNotesToolTests.cs:39 fixes the promise for the same bar; the command's own tests pass a tick by hand that no cursor can have in those songs (tests/GuitarProWizard.Tests/Editing/SplitNotesCommandTests.cs:19). docs/manual/guide.md:1033 names the choice without a condition. R9-K19-003 is about the cut landing a little late when it does work, with two voices; its repair does not change this.",
+      "Settled (R16-T10-001): What should Split notes do about 'At the cursor', which only works on a long note of another voice? -> Keep it as the last choice with a clear name, and open with 'At every beat' (It is useful for two voices and costs nothing to keep, and the tool then works at once for everybody else.)",
+      "Other findings named here: R2-B03-011 = task SS-QB-C05-B14 (Split notes, Quantize, Swing and Groove treat the note after a grace note as if it started late); R9-K19-003 = task SS-QB9-C05-C05 (Split notes at the cursor cuts a little too late when the note under the cursor has a grace note on the beat, and the planned repair of R2-B03-011 would add a new wrong cut); R6-G16-003 = task SS-QB6-C05-C03 (Split notes 'At every beat' cuts at every eighth note in 6/8, 9/8 and 12/8, where a beat is a dotted quarter).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R16-T10-001 no longer happens. How to see it: New song, one guitar, type two half notes, drag over both to select them, press Shift+F11 and then OK without changing anything: 'No selected note lasts over a split point, so nothing was changed.' Put the cursor on any other note of that track and try again: the same. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SplitNotesToolTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

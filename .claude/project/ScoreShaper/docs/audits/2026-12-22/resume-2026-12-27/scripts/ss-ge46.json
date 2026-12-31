@@ -1,0 +1,27 @@
+{
+  "lane": "e",
+  "message": "On a track with a written pitch the screen reader and Details name the note of the staff, bars per line reach every line setting of a Guitar Pro file, a part prints the track names of the full score, Export warns about the songs folder, Tab walks past the bar boxes, PNG pages carry their resolution, Compare tells two equal names apart, a screen reader hears the explanations of settings, searches say when nothing fits, windows with lists keep their buttons in sight",
+  "done": ["SS-QB-C14-C03", "SS-QB15-C09-C02", "SS-QB13-C09-C05", "SS-QB18-C09-C01", "SS-QB9-C08-C07", "SS-QB9-C14-C01", "SS-QB9-C18-C01", "SS-QB14-C18-C01", "SS-QB13-C18-C01", "SS-QB12-C13-C02", "SS-QB-C14-C10", "SS-QB-C17-C12", "SS-QB16-C13-C06"],
+  "reopen": {},
+  "changelog": {
+    "Editing": [
+      "On a track with a written pitch, such as a clarinet, a screen reader says the note the staff shows and then what sounds, and Details names the written note under Pitch and Octave.",
+      "A tool window takes the old change off the music as soon as a setting cannot be shown."
+    ],
+    "Files": [
+      "Bars per line also changes the line settings of each track in a Guitar Pro file, so a page with one instrument follows it.",
+      "Export and Export as MusicXML say when the files land in your songs folder, where Process would read them as songs.",
+      "A page exported as PNG holds its dots per inch, so other programs open it at its paper size.",
+      "The sheet of a part names its tracks as the full score does."
+    ],
+    "Windows": [
+      "In Print and Export, walking past the bar boxes with Tab no longer changes the chosen bars.",
+      "Compare songs names the folder of each song when both files have the same name.",
+      "The Editor keys page and the Fretboard pane's Find say when nothing matches.",
+      "A screen reader also says the explanation of a setting in the tool windows.",
+      "In Kit map, Song check and Tempo changes the list takes the room that is left, so the buttons stay in sight."
+    ]
+  },
+  "note": "LIVE: Kit map, Song check, Tempo changes made small and large; Print and Export with Tab; a clarinet track with a screen reader; Export into the songs folder; Find in the Fretboard pane and on the Editor keys page with nothing found. PICTURES: Kit map, Song check, Tempo changes.",
+  "handoffs": "ScoreShaper: written pitch by ear, bars per line in every setting, part names, songs folder line, bar boxes, PNG resolution, equal names in Compare, searches and list windows done"
+}

@@ -1,0 +1,111 @@
+{
+  "id": "U02",
+  "round": "r10",
+  "checked": [
+    "The four songs with their real values: 405 'Fates Warning - The Apparition.gp5' (196 bars, 5 tracks, 160 BPM, tempo marks from 90 to 160, Eb standard), 696 'Metallica - Disposable Heroes (ver 5 by paddyirishman).gp5' (201 bars, 11 tracks, 92 BPM, bars in 3/4, 4/4, 5/4, 2/4 and 15/16), 987 'Soundgarden-Black Hole Sun-05-23-2026.gp' (79 bars, 8 tracks, 53 BPM, Standard and Drop D, track names with '|') and 116 'Annihilator - Imperiled Eyes (ver 2 by jaul1987).gp5' (233 bars, 4 tracks, 180 BPM)",
+    "The walk before the run: the line with the expected time, the question above 2,000 files, the preset for 1-bar riffs with PDF sheets, One PDF per song and practice speeds on top",
+    "The order of the work (biggest file first) and what a stop at a third means for the four songs: 696 and 116 are done, 405 is begun or just done, 987 has not started; the bar then stands at about 58%, because the biggest third of the songs holds 58% of the bytes",
+    "The run that goes on: which parts are 'already there', which are drawn again for the song PDF, which are left out because of the riff list, and that a stopped song gets its song PDF in the second run",
+    "File names of all 1,162 songs: 33 are longer than 60 letters, no two shortened names fall together, and the 4 pairs with the same name as .gp and .gp5 get the ending added",
+    "The 1-bar riffs of all 1,162 songs, counted in the order of the work and with the rule of 'Also across songs': 223,042 riffs are written, 7,254 are taken away after the run, 215,788 stay (the guide names 215,530 from a real run)",
+    "The search for 170 BPM in drop C: 66 songs have a Drop C track, 1 of them has 170 BPM as its main tempo, 6 lie between 165 and 175",
+    "The three reports line by line in the code: report.csv (rows of the parts and of the song, status, time), log.txt (the summary counts songs) and the catalogue (one row for each song)"
+  ],
+  "already_known": [
+    "R2-U02-001 (the question about a very big run waits all night)",
+    "R1-U02-009 (the expected time never learns)",
+    "R2-U02-007 (sleep counts as work)",
+    "R7-VH16-001 (wrong numbers in the notice after Stop run)",
+    "R7-VH16-003 (empty rows in the catalogue of a stopped run)",
+    "R7-VH16-004 (a song with one failed part, no word about its song PDF)",
+    "R2-U02-002 (a run that was cut off has no riff list)",
+    "R2-U02-006 (the second run builds every part again)",
+    "R1-U02-003 (a second run mixes parts of other settings)",
+    "R1-C02-001 (the original of 'same music' failed, was stopped or was filtered out)",
+    "R1-C02-002 (the riff list after a song was changed; also the text 'exists, skipped' in the list)",
+    "R4-E03-001 (Also across songs together with Skip same music)",
+    "R1-C02-006 (two parts with the same file name)",
+    "R1-C02-007 (a PDF that is open in a viewer)",
+    "R1-C02-008 (a full disk)",
+    "R2-B16-001 (song PDF made, song says the files already exist)",
+    "R2-B16-002 (the catalogue sorts Tempo and Key fit wrongly)",
+    "R2-B16-004 (the catalogue says only Skipped)",
+    "R4-U02-001 (the tempo with the most beats)",
+    "R5-U02-003 ({tuning} in file names)",
+    "R1-U02-007 (names of Drop tunings)",
+    "R2-U02-003 (the search does not find a song by its file name)",
+    "R6-U02-001 (nearly every song 'Done, check')",
+    "R10-L15-007 (number and time formats)"
+  ],
+  "not_checked": [
+    "Nothing was run: no file was made, no time was measured, no window was seen. The times come from the guide and the README",
+    "In the count of the riffs the songs are worked on one after another, biggest first; in the app several run at once, so the 7,254 can differ a little from run to run",
+    "The texts for a full disk and for songs that cannot be read were not read again (Export/DiskSpace.cs, Loading/ReadFailures.cs)",
+    "How long the results table and Excel need for report.csv with over a million rows"
+  ],
+  "findings": [
+    {
+      "id": "R10-U02-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The expected time before a run is the same for every preset and every output: 'about 15 minutes' for a run that the guide measured at 41 minutes, and longer still with sheets and practice speeds",
+      "problem": "Before the first run the action bar says 'Process takes about 15 minutes for 1162 songs on this PC'. This number comes only from the size of the song files. It does not change when the user picks 1-bar riffs, switches on PDF sheets, MIDI, One PDF per song or three practice speeds. For exactly these 1,162 songs ScoreShaper's own texts name 41 minutes for the riffs, 23 minutes for the practice sheets and 45 minutes for the sheets of each instrument. A user who plans his evening by this line stops a good run because he thinks that it hangs. After a run it can be wrong the other way too: all settings of his own share one measured speed, so after a quick own run (for example a catalogue only) the line promises the same speed for the next own run with everything on.",
+      "proof": "src/GuitarProWizard.Core/Batch/RunInfoTexts.cs:25 (ExpectedLine) takes only the file sizes, a speed and the Demo limit; src/GuitarProWizard.Core/Batch/RunInfoTexts.cs:33 divides the work by the speed. src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:372 (ShowExpectedTime) gives it the speed of src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:367 (WorkPerSecondOfPreset), which is DefaultWorkPerSecond = 120,000 (src/GuitarProWizard.Core/Batch/RunInfoTexts.cs:16, measured with the first-use settings) for every preset that has not been measured since the start of the app. The comment at src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:363 says itself that one speed does not fit all. Values: the work of the 1,162 songs, each counted as at most 20 middle sizes (src/GuitarProWizard.Core/Batch/TimeEstimator.cs:44, WorkPerFile), is 93,248,168 bytes; divided by 120,000 that is 777 seconds, rounded to 5 minutes 'about 15 minutes'. Against it: docs/manual/guide.md:161 (41 minutes, 1-bar riffs, Guitar Pro only) and README.md:190 (23 minutes and 45 minutes for the two sheet presets; sheets make a run about 1.5 times as long). As soon as one setting is changed the preset becomes 'Custom' (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:512), and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:850 (RememberSpeed) keeps one speed under that one name for all such settings. tests/GuitarProWizard.Tests/Batch/RunInfoTextsTests.cs:55 pins only the start value for 12 songs. R1-U02-009 is about runs that are not measured; its repair changes nothing before the first run and nothing for 'Custom'.",
+      "how_to_see": "Choose a folder with many songs. Read the line beside Process with 'Convert only', then with '1-bar riffs from all songs, repeats left out', then switch on PDF sheets and practice speeds: the line never changes.",
+      "root_cause": "The guess knows how big the songs are, but not how much is made from them.",
+      "fix": "Build it together with R1-U02-009 (RememberSpeed). (1) Keep the measured speed under a key made from the settings that change the amount of work (split method and bars per part, one file per track or family, format, PDF sheets, One PDF per song, practice speeds, speed-up file), not under the name of the preset. (2) As long as these settings have no measured speed, say 'Process takes at least about 15 minutes for 1162 songs on this PC'; keep today's sentence only for a measured speed. Make the choice of the sentence in RunInfoTexts.ExpectedLine. Correct docs/manual/guide.md:75 in the same change. Tests: without a measured speed the line has 'at least'; a measured speed counts only for the same amount of work; two own settings, one with sheets and one without, do not share a speed.",
+      "open_task": null,
+      "question": {
+        "text": "What should the line say before ScoreShaper has measured a run with these settings?",
+        "options": [
+          "'at least about 15 minutes', and the measured time after the first run",
+          "A guess worked out from the settings (number of parts, sheets, speeds)",
+          "Nothing until a run was measured"
+        ],
+        "chosen": "'at least about 15 minutes', and the measured time after the first run",
+        "why": "It is honest and needs no table of guessed speeds that gets old. A Preview is quick, and the time left during the run is measured for real.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R10-U02-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Riff library with One PDF per song: the song PDF still shows riffs that the run left out as repeats of another song, although the guide says that it does not",
+      "problem": "With '1-bar riffs from all songs, repeats left out' and One PDF per song, the guide says that left-out parts are not in the song PDF. In fact the PDF of 'Metallica - Disposable Heroes (ver 5)' has 360 riffs, while the results show 352 saved ones. The other 8 stand there as 'Skipped: Same music as …', their own files are gone, and the PDF does not say so. The songs are worked on by size, biggest first, but a riff belongs to the first song by name. So a big song writes a riff first, a smaller song that comes earlier in the alphabet gets it later, and the files of the big song are deleted after the run, but not its page in the song PDF. Counted over the folder this happens in 786 of the 1,162 songs, with 7,254 riffs. In The Apparition 7 riffs are too many, in Imperiled Eyes 2, in Black Hole Sun none.",
+      "proof": "The promise: docs/manual/guide.md:202. The order of the work: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:289 (ProcessAll, biggest file first, also with one song at a time). While the run goes on a part is refused only when an earlier song has already claimed it (src/GuitarProWizard.Core/Batch/SongProcessor.cs:665, SamePartElsewhere); otherwise it is written and its sheet goes into the book (src/GuitarProWizard.Core/Batch/PartWriter.cs:261). The song PDF is written at the end of the song (src/GuitarProWizard.Core/Batch/SongProcessor.cs:181, WriteSongSheet). Only after all songs src/GuitarProWizard.Core/Batch/LibraryChecks.cs:213 (MarkSamePartsAcrossSongs) takes the part away and deletes its files (src/GuitarProWizard.Core/Batch/LibraryChecks.cs:290, SkipAsSamePart); the song PDF is touched only when no part of the song is left (src/GuitarProWizard.Core/Batch/LibraryChecks.cs:251). One riff followed: 'Disposable Heroes' is the 16th biggest file, so it is among the first ones. Bar 17 of its 'Guitar 1 (Distortion)' is written and drawn. Later 'AC_DC-Riff Raff-12-09-2025.gp', which is earlier by name, claims the same riff and writes it as well. After the run the riff of Disposable Heroes is skipped as the same music as Riff Raff and its files are deleted; its page stays. The count was made with a script that follows these rules for all songs; it leaves 215,788 riffs, and the guide names 215,530 from a real run (docs/manual/guide.md:162). tests/GuitarProWizard.Tests/Sheets/SongPdfTests.cs:189 covers only Which repeats = Last with a song that loses all its parts.",
+      "how_to_see": "Two songs that share one riff: 'A.gp' small, 'B.gp' bigger. Preset '1-bar riffs from all songs, repeats left out', PDF sheets and One PDF per song on, songs one after another. B's riff is 'Skipped' in the results and has no file, but it is in 'B - sheets.pdf'.",
+      "root_cause": "The song PDF is finished before it is settled which song keeps a riff, and the guide describes only the parts that are refused before they are written.",
+      "fix": "Correct docs/manual/guide.md:202: 'With Also across songs the song PDF can also show riffs that are saved with another song, because it is made before all songs are compared.' In MarkSamePartsAcrossSongs give a song that keeps its song PDF and lost at least one written part one note (information only, so that it does not turn the song into 'Done, check'; see R6-U02-001): '8 riffs in the song PDF are saved with other songs.' Tests in SongPdfTests: a small A.gp and a bigger B.gp with one shared riff and one own riff each: B has the note with the right number and keeps its PDF; without a shared riff there is no note.",
+      "open_task": null,
+      "question": {
+        "text": "What should happen to the pages of riffs that turn out to belong to another song?",
+        "options": [
+          "They stay in the song PDF; the guide and a note say so",
+          "The song PDFs are made again after the run without these pages"
+        ],
+        "chosen": "They stay in the song PDF; the guide and a note say so",
+        "why": "The extra pages are music of this song, so they do no harm. To make 786 of 1,162 song PDFs again would make the run much longer.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R10-U02-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In report.csv the column 'Time taken (s)' counts a song twice as soon as it has a song PDF, so the column cannot be added up",
+      "problem": "The user adds up 'Time taken (s)' in the morning to see which songs cost the night. For a normal song each row holds the time of one part. A song with a song PDF, and a song that was stopped, has one more row at the end, and that row holds the time of the whole song, with all its parts in it once more. So the time of the parts is counted twice for these songs and once for the others. With One PDF per song on, that is every finished song. Nothing in the file tells which rows are sums, and the README describes the file as 'one row per part'.",
+      "proof": "src/GuitarProWizard.Core/Batch/ReportRows.cs:58 (NeedsSongRow) adds a song row below the parts for a stopped song, for a failed song that no part explains and for every song with a song PDF. src/GuitarProWizard.Core/Batch/ReportWriter.cs:68 (AppendRow) writes the time of the song into it, src/GuitarProWizard.Core/Batch/ReportWriter.cs:76 the time of the part into the others. The time of the song runs from its start to its end, all parts included (src/GuitarProWizard.Core/Batch/SongProcessor.cs:63 and src/GuitarProWizard.Core/Batch/SongProcessor.cs:96); the time of a part is measured inside it (src/GuitarProWizard.Core/Batch/SongProcessor.cs:635). Followed for 'Annihilator - Imperiled Eyes (ver 2 by jaul1987).gp5' with 1-bar riffs: 238 different riffs in 4 tracks, each written one with its own time, then the row of 'Annihilator - Imperiled Eyes (ver 2 by jaul1987) - sheets.pdf' with the sum of all of them, the reading and the song PDF. README.md:147 names the columns and says 'one row per part'. No test reads this column.",
+      "how_to_see": "Process one song with PDF sheets and One PDF per song, open report.csv in a spreadsheet and add up 'Time taken (s)': the sum is about twice the time that the last row names.",
+      "root_cause": "Two kinds of rows, a part and a whole song, share one column with two meanings.",
+      "fix": "In ReportWriter.AppendRow give the song row only the time that no part row has: the time of the song minus the times of its parts, never below 0 (reading, looking for parts and the song PDF). A song without parts keeps its whole time, as today. Say in README.md:147 that a song with a song PDF, a stopped song and a song without parts has a row of its own, and that the times of one song add up. Test: a song of 10 seconds with three parts of 2 seconds and a song PDF gives 2, 2, 2 and 4; a failed song without parts gives its whole time.",
+      "open_task": null
+    }
+  ]
+}

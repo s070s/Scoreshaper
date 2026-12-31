@@ -1,0 +1,46 @@
+{
+  "id": "U01",
+  "round": "r18",
+  "checked": [
+    "The journey 'eighteenth' step by step with the four songs at the places 675 (Meshuggah - Erroneous Manipulation.gp5), 966 (Scorpions - Rock You Like A Hurricane .gp), 95 (Angra - Waiting Silence.gp4) and 386 (Evergrey - The Masterplan.gp3): their bars, tempos, repeats, sections, tracks, volumes, tunings and marks were listed with the shared song reader.",
+    "Finding the easy part: SongLevel, SongFacts, SongFilter. The rule copies give the levels 5, 8, 9 and 7. Track by track the numbers are lower: in the Scorpions song the rhythm guitar has 4 and the bass 3, in the Angra song Rafael Bittencourt's guitar has 3 while the song has 9.",
+    "Eight bars a week: EveryNBarsSplit, SplitRules and Splitter, with the rule copies on the four songs at 8 bars per part and repeats left out: 10, 16, 20 and 16 parts of 4 to 9 bars or a short last part; the two longer parts of song 675 (bars 33-36 and 54-55 kept whole) carry their note.",
+    "Loops of eight bars in the Editor: EditorPlayback.RangeOfLoopTicks and EditorTransport, counted over all 1,162 songs. Of 24,943 loops of eight bars counted from bar 1, 480 in 198 songs also play bars outside the loop, among them bars 17-24, 57-64 and 121-123 of song 675. This is R2-B10-004, now with a count.",
+    "Hearing the own part louder: TrackMixer, the track strip, PlaybackEngine, ChannelState, SongPlayer, ClickTrack, PracticePlayback. Tracks saved at volume 0 that hold notes: 10 in 6 songs. This is R5-F08-001, now with a count.",
+    "Printing for the music stand: PrintWindow, EditorPrint, PrintedPages, Dialogs.SendToPrinter, PagePlanner, SheetRenderer, SheetPdfWriter, SheetWriter and SongSheetBook; the missing page was followed as printing one page again.",
+    "Yesterday's changes are gone: EditorSaving, SongSaver, EditorBackups, the restore question at the start (MainWindow.OnFirstRendered, MainViewModel.OfferBackups), closing and leaving, PartWriter (files replaced by a run) and 'Run again and replace'.",
+    "What the words on the screen mean: the tooltips written directly in MainWindow.xaml and EditorView.xaml, and the guide chapters on the Start page, results, sheets, Editor, play row, settings and problems.",
+    "Tracks without a name, counted over the folder: 15 tracks in 6 songs, among them track 8 of the Angra song. The same numbers stand in R7-H16-008.",
+    "Pause and Play with Loop on go back to the start of the loop in the Editor: not a finding, because it is decided in requirement FR-M29 ('With the loop on, Space starts at the loop's start').",
+    "Every candidate of the walk was held against titles.tsv and known.tsv after the walk, and against the titles in findings/r18/X01 to X21."
+  ],
+  "already_known": [
+    "R1-U03-001",
+    "R1-U03-002",
+    "R1-U03-008",
+    "R1-C18-004",
+    "R16-U10-002",
+    "R5-F08-001",
+    "R2-B10-004",
+    "R1-C12-005",
+    "R7-H16-008",
+    "R7-H06-006",
+    "R1-C01-002",
+    "R1-C04-016",
+    "R1-C15-007",
+    "R1-C15-009",
+    "R14-Q06-001",
+    "R1-C02-005",
+    "R1-U10-008",
+    "R8-U10-001"
+  ],
+  "not_checked": [
+    "Nothing was run: no printer, no sound and no window was tried. Everything is judged from the code, the texts and the song data.",
+    "Buying the program: the store page was read only at its start, and the step from the Demo to the Full version was not followed in the code this time.",
+    "Export as audio of the own part, and delete, rename and Recycle Bin restore of a song, were not walked through again in this round.",
+    "The tooltips and help lines that are put together in the view models (bindings) and the texts of All settings were read only where the journey touched them, and the guide was read in the chapters of the journey, not from beginning to end.",
+    "The split into parts of eight bars and the levels come from the rule copies in rules10, not from the app itself.",
+    "In the count of the loops, songs whose file or play order could not be read by the script would have been passed over without a line; the script does not say how many there were."
+  ],
+  "findings": []
+}

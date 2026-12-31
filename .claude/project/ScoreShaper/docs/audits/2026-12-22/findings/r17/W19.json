@@ -1,0 +1,51 @@
+{
+  "id": "W19",
+  "round": "r17",
+  "checked": [
+    "All 43 files of the list read from the first line to the last: 35 in Core/Editing and Core/Editing/PianoRoll and the scale store, ChannelState, CrossCheck and BasicPitchNotes, and the App files PianoRollViewModel.Guitar.cs, PianoRollViewModel.Scale.cs, KeyTextExtension.cs and KeyPicker.xaml.cs",
+    "Their callers, where the state they are called in matters: RollChangeCommand, LayoutPlanner (overlaps), NoteEffectCommand, BeatSnapshot, BarRules, ToolRunner, LastToolStore, RepeatLastTool, PitchRemapTool, PitchRemap, ToolDialog.Pairs, KeyswitchTool, OstinatoTool, BarChords, KeyPick, FlamCommand, DrumRollCommand, DrumVariantCommand, HiHatStateCommand, TrillCommand, RandomPitches, RandomRhythm, RollCurveClearCommand, DisplaceCommand, RepeatSelectedCommand, HalfDoubleCommand, ArrangeIntoBarsCommand",
+    "Retrograde.Layout rebuilt in whole numbers and run over the songs: 336 selections of up to five bars in 45 songs never end (known: R13-P20-001); whole-bar rests beside a longer bar counted in all songs (R17-W19-001)",
+    "Found right: BasicPitchNotes against the original Python rules, the arithmetic of harmonic places, undo of rim shot and hi-hat, the order in which ChannelState sends the sounds, tuplet cells, Clear playback, the names on keys, the length check of a library motif for Ostinato"
+  ],
+  "already_known": [
+    "R13-P20-001: Retrograde can freeze the Editor with groups of seven (also with whole bars of 2/4 and 2/4 before a 4/4 bar with two such groups)",
+    "R9-VK01-001, R2-B03-014, R11-M11-003, R11-M11-004: other results of Retrograde",
+    "R3-D18-005: the roll keeps the old notes of an own scale",
+    "R1-C08-003: the Piece window of a paste into drums takes away the last tool",
+    "R3-D03-011: Tension curve over a note between the two",
+    "R16-T26-001: Velocity ramp with an influence is one step too soft",
+    "R6-G13-003: a pick scrape drawn as a slide",
+    "R5-F08-003: Random pattern counts the bar from the selection",
+    "R5-F08-004: the limit that is only 256 ticks",
+    "R3-D01-005: Keyswitch refuses with a wrong reason",
+    "R11-M19-002: Stamp: build chord takes the loudness of the note before",
+    "R1-C07-007: Clear techniques leaves trills, tapping and others",
+    "R3-D09-005, R3-D04-012: '1 note get', '1 grid steps'",
+    "R4-E23-002: rules of Remap pitches that no row shows",
+    "R4-E11-016: the second chord progression that nothing starts",
+    "R10-L17-005: which check names the other pitch when both heard it at the same moment",
+    "R5-F14-008, R1-C08-004: the file of own scales",
+    "R16-T20-001: Song key is one key for the whole song",
+    "R3-D14-008: Cb is missing in the list of keys (the boxes of KeyPicker never get this key, so only its comment is wrong)"
+  ],
+  "not_checked": [
+    "Nothing was run or heard; every result was followed through the C# and, for Retrograde, counted with a scratch script",
+    "The fret of a note with a trill that gets a harmonic (the second trill note stays at its old pitch): the sound was not followed to the end; R12-N09-004 names the same pair of marks"
+  ],
+  "findings": [
+    {
+      "id": "R17-W19-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Retrograde over a change of time signature is refused with 'Bar 85 is full' when the shorter bar is silent",
+      "problem": "Select a 4/4 bar with notes and the silent 2/4 bar beside it, and choose Retrograde. The tool refuses and says 'Bar 85 is full: shorten a note first.', although both bars are right and no note is too long. A silent bar is often written with one whole-bar rest, the sign that fills any bar. When Retrograde puts this rest beside the notes of the longer bar, it counts as four beats and no longer as two. Nothing is lost, but the user looks for a fault that is not there. It is rare: in 9 of the 1,162 real songs such a silent bar stands beside a longer bar with notes, at 20 places.",
+      "proof": "src/GuitarProWizard.Core/Editing/Retrograde.cs:188 (Layout) takes the real length of the rest (DisplayDuration, 1920 in a 2/4 bar), but src/GuitarProWizard.Core/Editing/Retrograde.cs:216 (AddPieces) keeps the written length, a whole note, for a beat that is not cut, and src/GuitarProWizard.Core/Editing/Retrograde.cs:289 (MakeBeat) writes it. alphaTab Beat.cs:140 (IsFullBarRest) and Beat.cs:643-653 (_calculateDuration): a whole rest lasts as long as its bar only while it is alone in the voice; with a neighbour it lasts 3840 ticks. Followed with 'Mudvayne-Dig-04-21-2026.gp', track Chad Gray | Vocals, bar 85 in 4/4 (960 480 480 720 720 480) and bar 86 in 2/4 (one whole-bar rest): the rooms are 3840 and 1920; the rest comes first and goes uncut into bar 85, then 480, 720 and 720 fill that bar, and the other three notes fill bar 86. Bar 85 now holds 3840 + 1920 = 5760 ticks, so src/GuitarProWizard.Core/Editing/Retrograde.cs:74 (Apply, BarRules.Check) refuses with the sentence of src/GuitarProWizard.Core/Editing/BarRules.cs:216. The same with 'Metallica-Master of Puppets-06-09-2026.gp', James Hetfield, bars 207 (2/4, silent) and 208, and with 'Cynic - Veil Of Maya.gpx', Gtr. III, bars 103 and 104. The sister tools do it right: src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:266 (Layout; also used by Repeat selected, Half or double time and Arrange into bars) always writes the pieces of the real length. In bars longer than 4/4 the same line would leave the longer bar too short without a word, since BarRules refuses only bars that are too long; no real song has that case. Caller: src/GuitarProWizard.Core/Editing/EditorTools.cs:208, and Retrograde inversion. R11-M03-001 (typing on such a rest) and R10-L04-003 (Join bars) are the same trap in other tools and do not name this one.",
+      "how_to_see": "Open 'Mudvayne-Dig-04-21-2026.gp', select bars 85 and 86 of the vocals track, choose Retrograde in Find a tool: 'Bar 85 is full: shorten a note first.'",
+      "root_cause": "A beat that is not cut keeps its written length, and for a rest that fills a whole bar this is not its real length.",
+      "fix": "Build it after R11-M03-001 and together with R9-VK01-001, which changes the same method. In RetrogradeCommand.AddPieces treat a beat that is a full-bar rest (Beat.IsFullBarRest) and whose written length with its dots is not its real length like a cut beat: write it as the pieces of BeatChunker.RestPieces for its real length; the first piece keeps its text and marks. When the rest is alone in a bar of its own length again, leave it as the one whole rest it was. Tests: 4/4 notes and a silent 2/4 bar, in both orders; a silent 5/4 bar beside a 6/4 bar with notes; every bar is full afterwards and one Undo gives the same bytes; two 3/4 bars, one of them silent, as today.",
+      "open_task": null
+    }
+  ]
+}

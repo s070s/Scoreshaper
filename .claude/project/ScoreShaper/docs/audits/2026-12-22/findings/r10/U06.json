@@ -1,0 +1,91 @@
+{
+  "id": "U06",
+  "round": "r10",
+  "checked": [
+    "Songs 857 (Queensryche, Another Rainy Night), 1148 (Yngwie Malmsteen, I'll See The Light Tonight), 277 (Deep Purple, Burn) and 568 (King Diamond, Blue Eyes): tracks, tunings, meters, tempos, sections, ties, slides and hammer-ons read with the shared song reader, then the journey walked on them",
+    "Fretboard pane: which notes it shows, following the cursor and the play line, frets box, scale marks, clicks, other tuning, other number of strings, muted strings, notes below the open string",
+    "Tuner before each song: strings of the track, E flat bass, 7 and 8 strings, lowest pitch it hears",
+    "Loops and speed steps: Loop these bars, loop from the selection, speed trainer with loop, with a selection and with neither, stopping it by hand, the loop while a track is added",
+    "Fingering, Barre line and Circled string number: every character, chords, both hands, tracks with and without strings, what alphaTab draws for each, and what a Guitar Pro save keeps; counted over all 1,162 songs",
+    "Own easier fingerings: Refret worked out with the rule copies on every riff that jumps five frets or more in ten bass and guitar parts, once with the settings as they come and once with every area of six frets from 0 to 12; hammer-ons, slides, ties and strings used twice compared before and after",
+    "Duplicate track beside the old one and its free MIDI channels, counted over all songs; which parts Export and Print offer for old and new fingering",
+    "All stringed tracks of the four songs in three other tunings (two half tones down, drop, one more low string), with Keep the sound and with Keep the frets",
+    "Guide: Marks on notes, Tracks, Strings and tuning, Score tools, Play, practice speeds, printed sheets, Export",
+    "Fingers read from MusicXML files by alphaTab against what the Fingering window stores and the score draws"
+  ],
+  "already_known": [
+    "R1-U03-007 (finger numbers are not drawn with Tab only)",
+    "R1-C09-012 (Duplicate track says 16 tracks at most in a song with far fewer: song 568 takes one copy and refuses the second; worked out over the folder, 142 songs refuse the first copy and 272 the second)",
+    "R2-B17-001, R2-B10-010 (speed trainer and Loop ignore the selection)",
+    "R1-C17-018 (fretboard pane keeps the old strings after a new tuning)",
+    "R6-G03-002 (muted note at fret -1 blocks changes, a new tuning and Refret: song 277, bass, bar 94)",
+    "R2-U06-004 (an over-full bar blocks a new tuning: song 857, first track, bar 110)",
+    "R1-U06-004 (Refret loses hammer-ons and slides: songs 277, 568 and 857)",
+    "R6-U08-001, R9-U08-001, R2-B15-002 (Refret with the settings as they come makes more jumps than before: song 1148, first track, 12 of 28 riffs)",
+    "R4-U03-002, R2-B15-005 (finger numbers and barre lines stay as they were after a move)"
+  ],
+  "not_checked": [
+    "Nothing was run: no window, sheet or sound was seen or heard; what alphaTab draws is read from its code.",
+    "How Guitar Pro itself shows a finger stored as -1 was not looked up (no web search); that it stands for 'not given' is concluded from the 1,162 songs and from the app's own Compare rule.",
+    "Refret was worked out with the rule copies on riffs of four bars, not on whole tracks.",
+    "The printed pages of the old and the new fingering side by side were not worked out."
+  ],
+  "findings": [
+    {
+      "id": "R10-U06-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On a keyboard track that has strings, the fingers 1 2 3 are drawn as 2 3 4, and on a keyboard track with another sound as t 1 2",
+      "problem": "Old Guitar Pro songs write organ and piano parts on a track with six strings. If you select three notes there, open Fingering and type 1 2 3, the score and the printed sheet show 2 3 4. T shows as 1, and 5 is refused although the drawing would need it. The other way round, on a track without strings whose sound is strings, synth or brass, 1 2 3 is drawn as t 1 2. The window itself says '1 to 4 and T for the left hand (1 to 5 on a keyboard)', so nobody expects other numbers. In the input folder 285 tracks in 212 songs are of the first kind, among them both keyboard tracks of King Diamond's Blue Eyes.",
+      "proof": "src/GuitarProWizard.Core/Editing/FingeringCommand.cs:90 asks only whether the staff has strings, and src/GuitarProWizard.Core/Editing/FingeringCommand.cs:19-23 (FingerMarks.Read) turns 1 into the index finger with strings and into the thumb without. alphaTab decides by the sound instead: AlphaTab.Rendering.Glyphs/FingeringGroupGlyph.cs:40 uses the numbers 1 to 5 when GeneralMidi.IsPiano(program) is true (programs 0 to 7 and 16 to 23), there thumb = 1 and index = 2; for every other sound lines 63 to 72 draw thumb = t and index = 1. Followed through for 'King Diamond - Blue Eyes', track 4, program 19 (church organ), six strings: '1 2 3' is stored as IndexFinger, MiddleFinger, AnnularFinger and drawn as 2, 3, 4. For a track without strings with program 48: '1 2 3' is stored as Thumb, IndexFinger, MiddleFinger and drawn as t, 1, 2. The loader changes neither strings nor sound of such tracks (src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112). Counted with the shared reader: 285 tracks with strings, notes and a piano or organ sound in 212 songs (.gp 47, .gpx 12, .gp5 125, .gp4 49, .gp3 52). The tests see only the two cases that fit: a guitar with strings, and \\instrument 0 without strings (tests/GuitarProWizard.Tests/Editing/Stage2/FingeringDialogTests.cs:82), and they compare the stored finger, not the drawn number.",
+      "how_to_see": "Open 'King Diamond - Blue Eyes.gp3', go to one of the two King keyboard tracks (4 or 7), select three notes that follow each other, open Note > Technique > Fingering > Fingering… and type 1 2 3. The standard staff shows 2 3 4.",
+      "root_cause": "The app decides 'keyboard' by the strings of the staff, the drawing decides it by the sound of the track.",
+      "fix": "Let FingerMarks.Read take whether the drawing numbers the track as a piano, and not whether it has strings: one small helper in Core (programs 0 to 7 and 16 to 23, the same as alphaTab's GeneralMidi.IsPiano, which is internal) that gets the program of the note's track. For such a sound 1 to 5 are thumb to little finger, with or without strings; for any other sound 1 to 4 are index to little finger and T is the thumb. The refusal at FingeringCommand.cs:94 uses the same answer for '1 to 4' or '1 to 5'. In the text of the field (line 152) and in docs/manual/guide.md:476 say '1 to 5 on a track with a piano or organ sound'. Tests: a six-string track with program 19 takes 1 2 5 and stores thumb, index, little finger; a track without strings with program 48 stores index for 1, takes T and refuses 5 with '1 to 4'; guitar and piano as today; for all 128 programs the number typed is the number that alphaTab's rule draws. R1-U03-007 (Tab only) is about something else and does not cover this.",
+      "open_task": null
+    },
+    {
+      "id": "R10-U06-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "In old Guitar Pro songs with right-hand fingers, a finger number 0 stands beside every fretted note",
+      "problem": "Some .gp4 and .gp5 songs hold only right-hand fingers (p i m a). The score and the PDF sheets then draw a 0 beside each of these notes too. 0 is the sign for an open string, but the notes are on frets such as 4, 11 or 20, so the reader gets a wrong hint at every note. Animals as Leaders, The Brain Dance has 517 of them. After a save as a new Guitar Pro file the zeros are gone, so the old and the new file print differently. 9 of the 1,162 songs have it, 700 fretted notes in all.",
+      "proof": "The old formats store both hands as soon as one is given, and -1 for the hand that is not: AlphaTab.Importer/Gp3To5Importer.cs:1199-1200 casts the byte to Fingers, so -1 becomes NoOrDead, not Unknown. AlphaTab.Rendering.Glyphs/FingeringGroupGlyph.cs:66 draws NoOrDead of the left hand as Fingering0 for every sound that is no piano; for the right hand it draws nothing. Nothing in src changes this after loading (src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112). That -1 means 'not given' is seen in the songs: in the whole folder 739 notes have -1 for the left hand, all 739 have a right-hand finger, none has -1 for both, and 700 of them are on a fret above 0. The other way round 250 notes with a left-hand finger have -1 for the right hand. Examples: 'Tony MacAlpine - Freedom To Fly.gp4', track Lead, bar 34, beat 1, fret 11; 'Arch Enemy - Machtkampf.gp4', bar 53, beat 3, fret 20; 'Animals as Leaders - The Brain Dance.gp5', bar 206, beat 2, fret 4. The app itself treats this value as none: src/GuitarProWizard.Core/Editing/Stage2Marks.cs:292 (FingerText) leaves it out of Compare, and the test AnOpenStringMark_IsNotOffered_BecauseAGuitarProSaveDoesNotKeepIt (tests/GuitarProWizard.Tests/Editing/Stage2/FingeringDialogTests.cs:96) names that a save drops it.",
+      "how_to_see": "Open 'Tony MacAlpine - Freedom To Fly.gp4' in the Editor, track Lead, bar 34, with notes and tab shown: look for a 0 beside the notes, next to the letters of the right hand. Save as .gp and open that file: the zeros are gone.",
+      "root_cause": "The value 'no finger given' of the old files is taken over as the mark for an open string.",
+      "fix": "In the loader, one small step next to DrumKitFixer in ScoreReader.Import: when a note has NoOrDead for a hand, set it to Unknown. Do it for old Guitar Pro files only, because in MusicXML a fingering 0 is really written as 0 (AlphaTab.Importer/MusicXmlImporter.cs:3441). The 39 notes on open strings lose their 0 too, as they already do in a saved file. Tests: a .gp5 with left -1 and right 1 on fret 4 opens with no left finger and the index finger of the right hand; left 2 and right -1 keeps the left one; a MusicXML note with fingering 0 keeps it.",
+      "open_task": null
+    },
+    {
+      "id": "R10-U06-003",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "title": "Fretboard pane: a note below the open string is drawn to the left of the fretboard, over the string names or outside the pane, and the planned repair for high notes leaves it there",
+      "problem": "Synth and organ parts of some .gp songs have notes that are lower than the lowest open string, stored with frets such as -3, -15 or -29. When the cursor stands on such a note, the Fretboard pane draws its circle left of the open strings: a little way outside it lies on the string names, further out it lies beside the pane or cannot be seen. The piano keyboard below begins at the lowest open string and marks no key. In the input folder 417 notes in 8 .gp songs are like this. The planned repair of R9-U06-004 widens the board for notes above fret 24 only.",
+      "proof": "src/GuitarProWizard.Core/Editing/Fretboard.cs:116-121 (CentreOf) puts fret -3 at -2.5 columns and fret -29 at -28.5 columns of a board with 25. src/GuitarProWizard.App/FretboardControl.cs:145-153 (DrawNotes) draws every spot at LabelWidth (28 points, line 31) plus that value without a check, and nothing cuts the picture off (src/GuitarProWizard.App/EditorView.xaml:541). With a pane 1,000 points wide a column is about 39 points, so already fret -1 has its middle at 9 points, on the string name at 14, and fret -3 is at -69, outside. src/GuitarProWizard.Core/Editing/PianoKeyboard.cs:63-75 (ForStaff) starts at the lowest open string. Examples: 'Dream Theater - Caught In A Web (ver 5 by Khashoggi).gp', Dist. Synthesizer, bar 100, fret -3; 'Dream Theater - New Millenium.gp', Synthesizer, 185 notes, first in bar 128; 'Dream Theater - Take The Time (ver 5 by Khashoggi).gp', Strings / Pad, bar 1, fret -15; 'Queensryche - I Will Remember (ver 2 by Growlnutz).gp', Intro - Low, bar 1, fret -29. Notes with fret -1 in .gp3, .gp4 and .gp5 files are left out of this count; R6-G03-002 sets the muted ones and the notes held from them to 0 and leaves the real notes of the .gp songs as they are. The repair of R9-U06-004 adds ShownFrets, 'the higher of HighestFret and the highest fret used', and says nothing of the low side, although its own test asks that every spot at the cursor lies inside the picture.",
+      "how_to_see": "Open 'Dream Theater - New Millenium.gp', go to the Synthesizer track, bar 128, beat 3, and show the Fretboard pane.",
+      "root_cause": "The fretboard has no place for a note that no fret of the string can play, and the drawing does not check for it.",
+      "fix": "In the step of R9-U06-004: no columns for frets below 0, there is no such place on a neck. Leave spots below fret 0 out of DrawNotes, and let the pane say in one short line that the note is lower than the lowest open string, for example '1 note is lower than its open string and cannot be shown here.' In PianoKeyboard.ForStaff let the keyboard begin at the lowest sounding pitch of the track when that is lower than the lowest open string (in the same step as R3-D12-003). Tests: a beat with fret -3 gives no spot and the line; a beat with fret -3 and fret 5 draws the 5 and says 1 note; the keyboard of such a track has a key for the low note; a track without such notes is as today.",
+      "open_task": null
+    },
+    {
+      "id": "R10-U06-004",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A guitar, bass or violin part from a MusicXML file opens with wrong finger numbers: 1 2 3 4 becomes t 1 2 3",
+      "problem": "Classical guitar scores often come as MusicXML files with the left-hand fingers written in. ScoreShaper opens them with every finger one too low: 1 is shown as t (thumb), 2 as 1, 3 as 2 and 4 as 3. The sheets print it like that, and a saved Guitar Pro file keeps the wrong fingers. Nothing says so. A piano part comes in right.",
+      "proof": "AlphaTab.Importer/MusicXmlImporter.cs:3311-3316 gives every <fingering> to _parseFingering (from line 3430), which knows only the piano way of counting: '1' is Thumb, '2' IndexFinger, '3' MiddleFinger, '4' AnnularFinger, '5' LittleFinger, for every instrument. AlphaTab.Rendering.Glyphs/FingeringGroupGlyph.cs:63-72 draws a left-hand Thumb as t and IndexFinger as 1 for every sound that is no piano or organ (line 40). So a part with midi-program 25 (program 24, nylon guitar) and <fingering>1</fingering> is stored as Thumb and drawn as t; 2, 3, 4 are drawn as 1, 2, 3. AlphaTab.Exporter/GpifWriter.cs:191-203 then writes P for the 1 and I for the 2 into the .gp file, where I is the finger 1. Nothing in the app corrects it: after the import ScoreReader.Import runs only the drum, bend and concert key steps (src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112), and the word fingering does not occur in src/GuitarProWizard.Core/Loading. The letters p i m a of <pluck> are read right. The app's own Fingering window stores 1 on a guitar as the index finger (src/GuitarProWizard.Core/Editing/FingeringCommand.cs:19), so the two ways in disagree. R3-U03-005 is about fingers missing in a MusicXML file that ScoreShaper writes, not about reading one. No MusicXML file is in the input folder, so no count.",
+      "how_to_see": "Write a small MusicXML file with one guitar part (midi-program 25) and four notes with <technical><fingering>1</fingering></technical> to 4, and open it in the Editor: the staff shows t 1 2 3.",
+      "root_cause": "The library reads finger numbers as piano fingers for every instrument, and the app has no step that puts it right.",
+      "fix": "In ScoreReader.Import, for MusicXML files only (the bytes are at hand, as for ConcertKeyFixer), move the left-hand finger of every note one up when the track's sound is not a piano or organ: Thumb to index, index to middle, middle to ring, ring to little finger; a 5 has no finger on such an instrument and is taken off. Use the same helper for 'piano or organ sound' as R10-U06-001. Leave 0, right-hand letters and piano parts alone. The letter t is read as the thumb too and cannot be told from 1 afterwards; look into the file and leave a part alone when its fingerings hold a t. Tests: a guitar part with 1 2 3 4 stores index to little finger, before and after a save as .gp; a piano part with 1 to 5 stays; p i m a stay; a .gp file is not touched.",
+      "open_task": null
+    }
+  ]
+}

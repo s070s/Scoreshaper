@@ -1,0 +1,321 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C02-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1479915603334,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB5-C02-B01",
+      "SS-QB5-C02-B02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T15:34:09Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "e430540c",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:42:57Z",
+      "updated_at": "2026-12-27T15:58:29Z",
+      "completed_at": "2026-12-27T15:58:29Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "e430540c"
+  },
+  "task": {
+    "title": "Fix R12-N13-001: With Family folders on and Lyrics off, the parts of one song land in two folders: the first ones under Vocals, the later ones under Winds or S…",
+    "objective": "R12-N13-001: SongPlanner.Plan already keeps the families of the group's tracks in SongJob.TrackFamilies, worked out before anything is built. Use them in SongProcessor.PlanOutputPaths: join the different families of job.TrackFamilies in the same order as InstrumentKey (one small overload of PartFingerprint.InstrumentKey that takes the families, used by both). When R5-F04-001 is built, the families of its changed copy go the same way. Test in OutputNamesTests: a song with a track 'Melody', saxophone sound and words under 60 percent of its notes, 4 parts, Lyrics off, Family folders on: Preview and Process name the same one folder with 'Vocals' for all parts, with one file for all tracks and with one file per track.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-N13-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Music/InstrumentFamilies.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/BarPool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/ScoreBuilder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/OptionalContentFilter.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-N13-001 (low, functional): Many songs have a singer's track that carries the singer's own name and a saxophone or synth sound. ScoreShaper knows that it is the singer by the words under the notes. When Lyrics is switched off on the Notation page, the words are taken out while the parts are written, and ScoreShaper asks again for every part which instrument it is. After some parts too few words are left and the singer becomes a wind player. In 'Black Sabbath - Sweet Leaf (ver 5).gp5' with the normal cut of 16 bars, parts 1 and 2 go into the folder 'Guitars+Bass+Drums+Vocals' and parts 3 to 7 into 'Guitars+Bass+Drums+Winds'. With one file per track, 'ZP Theart' of 'Dragonforce - Through the Fire and Flames.gp' can go into Vocals for parts 1 to 5 and into Winds for the rest. The Preview shows Vocals for all of them, so it promises other folders than Process makes. Nine of the 1,162 songs have such a singer. Fix: SongPlanner.Plan already keeps the families of the group's tracks in SongJob.TrackFamilies, worked out before anything is built. Use them in SongProcessor.PlanOutputPaths: join the different families of job.TrackFamilies in the same order as InstrumentKey (one small overload of PartFingerprint.InstrumentKey that takes the families, used by both). When R5-F04-001 is built, the families of its changed copy go the same way. Test in OutputNamesTests: a song with a track 'Melody', saxophone sound and words under 60 percent of its notes, 4 parts, Lyrics off, Family folders on: Preview and Process name the same one folder with 'Vocals' for all parts, with one file for all tracks and with one file per track."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-N13-001: SongPlanner.Plan already keeps the families of the group's tracks in SongJob.TrackFamilies, worked out before anything is built. Use them in SongProcessor.PlanOutputPaths: join the different families of job.TrackFamilies in the same order as InstrumentKey (one small overload of PartFingerprint.InstrumentKey that takes the families, used by both). When R5-F04-001 is built, the families of its changed copy go the same way. Test in OutputNamesTests: a song with a track 'Melody', saxophone sound and words under 60 percent of its notes, 4 parts, Lyrics off, Family folders on: Preview and Process name the same one folder with 'Vocals' for all parts, with one file for all tracks and with one file per track."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB5-C02-B01, SS-QB5-C02-B02: this fix stands on it.",
+      "Root cause R12-N13-001: The family of a track is asked again for every part from a song whose words were already taken out by the parts before, although the run has decided it once for the whole song.",
+      "Proof R12-N13-001: src/GuitarProWizard.Core/Batch/SongProcessor.cs:850 (PlanOutputPaths) works out PartFingerprint.InstrumentKey(song.Score, ...) anew for every part, after the earlier parts were built. src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs:20 (InstrumentKey) asks InstrumentFamilies.Of, and src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:90 and :255 (Of, SingsLyrics) want words under at least half of the beats with notes. song.Score is the first copy in the pool (src/GuitarProWizard.Core/Building/BarPool.cs:22), and TakeCopyFor (:62) gives its bars to the first part that uses them. ScoreFacts.MoveInto puts the same bar object into the part and does not take it out of the song's staff, so src/GuitarProWizard.Core/Building/ScoreBuilder.cs:44 with src/GuitarProWizard.Core/Building/OptionalContentFilter.cs:57 (beat.Lyrics = null) also empties the words in song.Score. The folder is then built at SongProcessor.cs:917 (OutputFolderFor). In a Preview nothing is built (SongProcessor.cs:585), so the words stay. Values from the real songs, default cut and repeats, one file for all tracks: place 10 'AC_DC-T.N.T.' parts 1-2 / 3-7, 189 'Sweet Leaf' 1-2 / 3-7, 212 'Diary of Jane' 1-2 / 3-5, 329 'Through the Fire and Flames' 1-7 / 8-22, 491 'Deja Vu' 1-2 / 3-7, 492 'Powerslave' 1-3 / 4-15, 559 'The Arms Of Sorrow' 1-3 / 4-8, 919 'Holy Thunderforce' 1-7 / 8, 998 'Father Time' 1-4 / 5-9. With one file per track it happens when the singer's file is the first one that uses the bars. Close to R5-F04-004 (the same family question for track changes after the split) and R5-F04-001 (family folders do not know track changes after the split); both repairs leave this place as it is when there is no track change after the split.",
+      "Other findings named here: R5-F04-001 = task SS-QB5-C02-B02 (Track changes set to 'After split' are unknown to the Preview, the family folders and 'Also across songs'); R5-F04-004 = task SS-QB5-C02-B01 (A track change for 'Vocals' after the split works in some parts of a song and not in others).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R12-N13-001 no longer happens. How to see it: Songs folder with Black Sabbath - Sweet Leaf (ver 5).gp5. Notation: Lyrics off. Output: Family folders on. Everything else as it comes. Preview: all parts under 'Guitars+Bass+Drums+Vocals'. Process: parts 1 and 2 are there, the others under 'Guitars+Bass+Drums+Winds'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~OutputNamesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

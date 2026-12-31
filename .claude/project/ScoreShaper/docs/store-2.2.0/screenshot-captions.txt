@@ -1,0 +1,6 @@
+1. Every song, cut into parts. Click one to hear it.
+2. The Editor: guitar, bass and drums, with Mute and Solo on every track.
+3. Chord progression, with its change shown in the music before you press OK.
+4. The Tools menu, and the Find a tool box (Ctrl+Q).
+5. The Fretboard pane with a scale marked. 42 scales, plus your own.
+6. The library catalog, filtered by key and tuning.

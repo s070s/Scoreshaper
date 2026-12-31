@@ -1,0 +1,67 @@
+{
+  "id": "U05",
+  "round": "r11",
+  "checked": [
+    "The whole journey on paper with the real values of songs 747 (Mudvayne - Happy, .gp5), 1038 (Symphony X - The Odyssey, .gp3), 167 (Avenged Sevenfold - Almost Easy, .gp5) and 458 (Galneryus - Shiver With Graceless, .gp5)",
+    "Copy, cut and paste of single drum bars into one new song (ClipboardCommands.cs): held hits, drums found by id, number and name, section names, texts, bars past the end, other time signatures",
+    "New song with Drums, New part, Insert bar, Delete bar, Duplicate section, Section, Tempo and Time signature for a book of short exercises",
+    "Variations: Ghost note, Flam, Drum roll, Hi-hat state, Rim shot, Remap pitches and the drum choice in Details, on the drums these songs really use",
+    "Stickings as Text and as Lyrics on drum hits, and what stays on the rests after Cut and Delete",
+    "Loop these bars, Count-in, Metronome and Speed trainer for one-bar loops",
+    "Kit map: other pad numbers, Add piece, Standard kit, Save as my kit, Load kit, the number in the MIDI file, a save and reopen as Guitar Pro",
+    "Counts over the whole folder: 977 songs with drums, 1,042 drum tracks, 155,938 drum bars with hits",
+    "All titles of titles.tsv, the texts of the near ones in kept.json, and all files in findings/r11"
+  ],
+  "already_known": [
+    "R6-G03-001 (held drum hits become 'Drum 0' and new hits: 1,392 hits in song 1038; 264 songs)",
+    "R7-U05-001 (snare 40: Rim shot and the button Snare do not know the snare of 747 and 1038; 326 songs in my count)",
+    "R1-C06-003, R3-D18-002, R4-E13-002, R2-B04-005, R2-B04-006 (Kit map: OK refused, second press of Standard kit, Load kit, lost names)",
+    "R1-C17-018 (the Percussion pane keeps the old drums after the Kit map)",
+    "R2-B04-002, R2-B04-004 (drums outside the 18 pieces; another drum in Details)",
+    "R2-U04-001, R2-U04-002 (held notes in copy and paste)",
+    "R1-C09-004 (bars with two voices cannot be pasted; 52 drum songs)",
+    "R5-U05-004, R9-U04-001 (time signature, tempo and swing sign stay behind when bars are pasted)",
+    "R2-B11-001, R2-B11-007 (paste of bar 1, paste at the end)",
+    "R2-B03-002, R9-VU04-001, R11-M20-001 (bars and sections refused because of a tie)",
+    "R1-C06-002, R1-C06-019, R10-L04-004 (tempo and name of a new part or a copied section)",
+    "R2-U04-004, R4-U08-001 (a new time signature lays out the music after it)",
+    "R7-H11-003, R10-L07-003, R2-B03-001 (triplets, grace notes and flams in the way)",
+    "R5-F20-001, R6-G08-006, R9-U03-003 (Ghost note grey, Text missing in the right-click menu, words on grace notes)",
+    "R2-B17-001, R5-U07-003, R2-B10-005, R7-H07-001 (Speed trainer, first hit of a loop, click volume, count-in)",
+    "R6-U05-002, R9-U05-001 (the same drum twice in one beat; 316 songs)",
+    "R11-M12-004 (signs that stay above the rest after Delete or Cut)"
+  ],
+  "not_checked": [
+    "How the loops, the click and the changed drum numbers sound, and what an electronic kit does with the MIDI file: only the running app and a real kit can show it",
+    "How two exercises to a page look on paper",
+    "Which drum, if any, Guitar Pro plays for a hit with the number 0 in the old files"
+  ],
+  "findings": [
+    {
+      "id": "R11-U05-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After the Kit map gave the hi-hat or the snare the number of an electronic kit's pad, Hi-hat state and Rim shot refuse them or write the old number",
+      "problem": "The Kit map lets a drummer give each drum the MIDI number of the pad on his own kit, for example 22 for the closed and 26 for the open hi-hat. The hits stay hi-hat hits and are still called so. But when he then selects them and chooses Hi-hat state, ScoreShaper refuses with 'Skipped 8 beats with no hi-hat hit selected' and 'Select closed, half-open or open hi-hat hits', although only hi-hat hits are selected. Rim shot says the same about a snare with another number. When only the open hi-hat was changed, it is worse: closed hits become half open with the number 46 and then open with the number 46, not with his 26. The kit then has more than one drum called Open hi-hat, and in the MIDI file these hits do not have the number of his pad. Nothing says so. 946 of the 977 drum songs in the folder have hi-hat hits, and 646 have the normal snare.",
+      "proof": "src/GuitarProWizard.Core/Editing/KitMap.cs:154-157 (Made) keeps the drum's id and writes the new number, so the closed hi-hat (id 42, number 42) becomes (42, 22). src/GuitarProWizard.Core/Editing/HiHatStateCommand.cs:27-33 (HiHatStates.Of) knows only the pairs (42, 42), (92, 46) and (46, 46), so it gives null; Plan (:77-81) finds no hit and skips the beat, SkipReasonFor (:86-87) gives NotHiHat, src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs:86 refuses, with the words of src/GuitarProWizard.Core/Editing/SkipRules.cs:203 and :229. src/GuitarProWizard.Core/Editing/RimShotCommand.cs:18 and :21 ask for number 38 in the same way. Second case, after Standard kit (it drops the half-open drum when it has no hits, src/GuitarProWizard.Core/Editing/KitMap.cs:64) with only the open hi-hat on 26: a closed hit (42, 42) goes to HalfOpen; the list has none, so src/GuitarProWizard.Core/Editing/DrumVariantCommand.cs:54 adds the standard drum (92, 46). The next step looks for (46, 46); the track's own open hi-hat is (46, 26) and does not match, so (46, 46) is added too. The MIDI file takes the drum's number, so these hits go out as 46. The guide promises both things without a limit: docs/manual/guide.md:494-495 (edit the MIDI number) and :501-502 (Hi-hat state, Rim shot). tests/GuitarProWizard.Tests/Editing/Stage2/HiHatStateTests.cs has no case with a changed number. R2-B04-005 is about the lost name and button, R7-U05-001 about songs that use drum 40 as the snare; its rule (id and number 38, or id and number 40) does not reach a snare with id 38 and another number, and nothing there is about the hi-hat. Folder: a script over all 1,162 songs found hits with number 42 or 46 in 946 songs and with 38 in 646; one song (1027) comes with an own half-open hi-hat of number 92, which is not known either.",
+      "how_to_see": "Open 'Galneryus - Shiver With Graceless.gp5', put the cursor on the track Drums, open Kit map… in the Track menu, press Standard kit, type 26 as MIDI number of Open hi-hat, OK. Select a bar with open hi-hat hits and choose Technique, Drums, Hi-hat state: refused. Then select one closed hit and choose Hi-hat state twice: the Kit map now has more drums called Open hi-hat, with number 46, and the hit plays one of those.",
+      "root_cause": "The two tools recognise a drum by its id and its usual number together, but the Kit map exists to change the number.",
+      "fix": "Recognise the drum by its id alone: 42 closed, 92 half open, 46 open, 38 snare, 91 rim shot. One exception: a drum with id 91 or 92 whose number is the same as its id is such a hit only when its ElementType is the one of the standard drum with that id, because a piece the person adds with the number 91 or 92 gets that id too (KitMap.Made). When the list lacks the next state, add a copy of the standard drum, never the shared object itself, with the number the track uses: the half-open hi-hat takes the number of the track's open hi-hat, the open one that of the half-open one, the rim shot that of the snare it is made from, and the snare that of the rim shot; without such a drum the standard number stays. Build it after R1-C06-003 (drums with different ids may share a number) and together with R7-U05-001, which changes RimShots.IsSnare in the same lines and adds the snare 40. Tests in HiHatStateTests and beside the tests of Rim shot: hi-hat on 22 and 26 steps closed, half open, open, closed with the numbers 22, 26, 26, 22 and the list gets only the half-open drum; the same with only the open one changed; a snare with id 38 on number 40 becomes a rim shot with number 40 and goes back; a new piece with number 92 is still refused; one Undo gives the old list; the numbers in the MIDI bytes; a second track's list and the standard list are unchanged."
+    },
+    {
+      "id": "R11-U05-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When a pasted drum bar is refused, the message says 'Add the drum in the Kit map first', but the Kit map's Add piece list never has that drum",
+      "problem": "In some old Guitar Pro songs a few drum hits have a number that is no General MIDI drum, mostly 0. Copy bar 18 of 'Arch Enemy - Ravenous (ver 2 by TheRime).gp5' and paste it into the drum track of a new song: 'This drum track has no drum 0 to paste into, so nothing was pasted. Add the drum in the Kit map first.' But the list beside Add piece holds only the drums 35 to 81. A new drum track has all of these already, so Add piece also answers every choice with '... uses MIDI number ... already.' The only way is one that nothing names: press Standard kit, add any other drum, and type 0 over its number. 43 songs have such hits that are struck and not held, 4,089 hits in 561 bars. None of these bars can be pasted into a new drum track, although their other hits would all fit.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:376-381 (CheckDrums) refuses the whole paste when one drum has no place and always ends with the same advice. src/GuitarProWizard.App/KitMapWindow.xaml.cs:26 and :71 fill and read the Add list from KitMap.GeneralMidi, which is 35 to 81 (src/GuitarProWizard.Core/Editing/KitMap.cs:42-43). A new drum track and every opened old song have alphaTab's list of 95 drums (src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:75-105); its numbers cover 35 to 81 without a gap, and also 82, 85, 86 and 87. So on such a track a drum the paste misses is never in the Add list, and KitMapWindowState.Add (src/GuitarProWizard.Core/Editing/KitMapWindowState.cs:69-72) refuses all 47 choices. Add itself takes any number (its comment at :66 says 'or any number 0 to 127'), only the window does not offer it. Arch Enemy, track Daniel Erlandson, bar 18: a beat with the numbers 0 and 36. Folder count without held hits: number 0 in 17 songs (3,932 hits), other numbers outside the list, 1 to 34, in 30 songs (157 hits), 43 songs together. The held hits with number 0 (264 songs) are R6-G03-001 and are not counted; its repair leaves struck hits with number 0 as they are. The refusal itself is as the guide says (docs/manual/guide.md:505-506); only the way out is wrong.",
+      "how_to_see": "Open 'Arch Enemy - Ravenous (ver 2 by TheRime).gp5', select bar 18 of the drum track, Ctrl+C. Make a new song with the instrument Drums, Ctrl+V: the refusal. Then open Kit map… in the Track menu and look for drum 0 in the list beside Add piece; choose any other drum there and press Add piece.",
+      "root_cause": "The message was written for a small kit that lacks a normal drum, but the list the app gives to nearly all drum tracks has every normal drum, so what is missing is always something the Add list does not have.",
+      "fix": "In KitMapWindow offer in the Add list only what can be added: the General MIDI drums whose number no row has, and as the last line 'Another number…', which adds a piece named 'New drum' with the lowest number no row has and starts the edit of its MIDI number cell. KitMapWindowState gives this list, so it can be tested. In CheckDrums keep the refusal and end it by the number: for 35 to 81 as today, for the others 'To paste it, add a drum with MIDI number 0 in the Kit map (Add piece, Another number…).' with the number that is missing. Say it in the guide at Add piece. Build it after R1-C06-003, because OK is refused on these lists until then. Tests: on a track from AddTrackCommand (Drums) the list is only 'Another number…'; after Standard kit it has the 29 other drums; a piece set to number 0 lets the refused bar be pasted and its hits point at it; the sentence for a missing cowbell and for number 0."
+    }
+  ]
+}

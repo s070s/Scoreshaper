@@ -1,0 +1,362 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C06-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.0030659714,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T08:32:58Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "f751e604",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:57:12Z",
+      "updated_at": "2026-12-27T09:24:31Z",
+      "completed_at": "2026-12-27T09:24:31Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "f751e604"
+  },
+  "task": {
+    "title": "Fix 3 small functional issues: New track from a selection forgets the octave sign of the clef and the choice to show only the tab; Pickup bar cuts off exactly…",
+    "objective": "R7-H04-004: Give the look of a staff (tab, standard notation) and of a bar (clef, octave sign) one helper each, and use them in DuplicateTrackCommand, NewTrackCommand and SectionDuplicate. In StaffLook keep the octave sign next to the clef and set it to Regular in Restring; undo puts it back. Tests: New track from a treble 8vb track keeps clef and octave sign in every selected bar; from a tab-only track it shows only the tab; an empty 8vb guitar track that becomes a bass has a plain bass clef, and undo brings 8vb back. R7-H11-004: In PickupBarCommand look first whether the cut at the end would lose a note, as Lost does. When it would, and every used voice of the first bar begins with rests for at least the time that has to go, take that time off the front instead: remove the rests, make a rest that is only partly in the way shorter, and move tempo marks and fermatas of the bar earlier by the same time (what lies in the time that goes moves to the start of the bar). No question is needed then, and the refusal for a tied note (PickupTool.cs:75) is asked only for the cut at the end, so a lead-in note that is tied into bar 2 stays tied. In every other case work as today, but say 'These notes of the first bar come after the end of the pickup or reach over it, and are cut off:'. Same words in docs/manual/guide.md:648, with one sentence that rests in front of a lead-in are taken off first. Tests: a 4/4 bar with a dotted half rest and a quarter note in two tracks, pickup 4: both notes stay and the bar is a quarter long; the same with a whole-bar rest in a third track; the lead-in note tied into bar 2; a half rest and a half note, pickup 4: the question as today; a bar with rests at the end only: nothing is moved; Undo gives the same bytes. R7-H11-005: Let the check give back all problems as a list, each with its kind and its bar next to the sentence. RepeatSnapshot keeps the list from before, and Finish refuses with the first problem whose kind and bar were not in it; the words are not compared, because they hold the play count and change with it. Bars that a command adds or takes out do not go through RepeatSnapshot, so the bar numbers stay comparable. Build it with R5-U04-002 (SS-QB5-C06-B05), which changes two of the rules. Tests: a song with two faulty endings: removing the first works, and then the second; raising the play count of a repeat that is still too low for its ending works; adding a repeat start inside a later ending of a song with an older fault is refused.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H04-004, R7-H11-004, R7-H11-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NewTrackCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PickupTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3RepeatTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-H04-004 (low, functional): New track promises the same strings and bars, clefs included. A track with a treble clef 8vb gets a copy with a plain treble clef, so the same notes stand an octave lower on the staff with many extra lines. A track that shows only the tab gets a copy with a staff above the tab. The pitches are right, and both can be repaired by hand. The octave sign also stays behind the other way round: an empty track in treble 8vb that gets a bass sound ends with a bass clef with an 8. In the 201 .gp songs one song uses such a clef. Fix: Give the look of a staff (tab, standard notation) and of a bar (clef, octave sign) one helper each, and use them in DuplicateTrackCommand, NewTrackCommand and SectionDuplicate. In StaffLook keep the octave sign next to the clef and set it to Regular in Restring; undo puts it back. Tests: New track from a treble 8vb track keeps clef and octave sign in every selected bar; from a tab-only track it shows only the tab; an empty 8vb guitar track that becomes a bass has a plain bass clef, and undo brings 8vb back."
+      },
+      {
+        "id": "FR-002",
+        "description": "R7-H11-004 (low, functional): Many songs write the lead-in as a full first bar: rests first, then one or two notes just before bar 2. This is the bar people want to turn into a pickup. The tool always keeps the start of the bar and cuts the end, so it keeps the rests and removes the lead-in notes. It does ask first, but the question says that these notes 'are longer than the pickup', which is not true: they only come later. In 102 of the 1,162 songs (9 of 100) all notes of the first bar are in its second half. There is no hint how to get the pickup. Fix: In PickupBarCommand look first whether the cut at the end would lose a note, as Lost does. When it would, and every used voice of the first bar begins with rests for at least the time that has to go, take that time off the front instead: remove the rests, make a rest that is only partly in the way shorter, and move tempo marks and fermatas of the bar earlier by the same time (what lies in the time that goes moves to the start of the bar). No question is needed then, and the refusal for a tied note (PickupTool.cs:75) is asked only for the cut at the end, so a lead-in note that is tied into bar 2 stays tied. In every other case work as today, but say 'These notes of the first bar come after the end of the pickup or reach over it, and are cut off:'. Same words in docs/manual/guide.md:648, with one sentence that rests in front of a lead-in are taken off first. Tests: a 4/4 bar with a dotted half rest and a quarter note in two tracks, pickup 4: both notes stay and the bar is a quarter long; the same with a whole-bar rest in a third track; the lead-in note tied into bar 2; a half rest and a half note, pickup 4: the question as today; a bar with rests at the end only: nothing is moved; Undo gives the same bytes."
+      },
+      {
+        "id": "FR-003",
+        "description": "R7-H11-005 (low, functional): The Editor lets you work on a song whose repeats were already faulty: a change is refused only when it makes a new problem. But it looks only at the first problem in the song. When you put the first one right, it finds the second, takes it for new and refuses your correction with a sentence about another bar. The other way round, a new mistake behind an old one goes through without a word. 51 of the 1,162 songs have such a problem when they are opened, 6 have two or more. Fix: Let the check give back all problems as a list, each with its kind and its bar next to the sentence. RepeatSnapshot keeps the list from before, and Finish refuses with the first problem whose kind and bar were not in it; the words are not compared, because they hold the play count and change with it. Bars that a command adds or takes out do not go through RepeatSnapshot, so the bar numbers stay comparable. Build it with R5-U04-002 (SS-QB5-C06-B05), which changes two of the rules. Tests: a song with two faulty endings: removing the first works, and then the second; raising the play count of a repeat that is still too low for its ending works; adding a repeat start inside a later ending of a song with an older fault is refused."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-H04-004: Give the look of a staff (tab, standard notation) and of a bar (clef, octave sign) one helper each, and use them in DuplicateTrackCommand, NewTrackCommand and SectionDuplicate. In StaffLook keep the octave sign next to the clef and set it to Regular in Restring; undo puts it back. Tests: New track from a treble 8vb track keeps clef and octave sign in every selected bar; from a tab-only track it shows only the tab; an empty 8vb guitar track that becomes a bass has a plain bass clef, and undo brings 8vb back. R7-H11-004: In PickupBarCommand look first whether the cut at the end would lose a note, as Lost does. When it would, and every used voice of the first bar begins with rests for at least the time that has to go, take that time off the front instead: remove the rests, make a rest that is only partly in the way shorter, and move tempo marks and fermatas of the bar earlier by the same time (what lies in the time that goes moves to the start of the bar). No question is needed then, and the refusal for a tied note (PickupTool.cs:75) is asked only for the cut at the end, so a lead-in note that is tied into bar 2 stays tied. In every other case work as today, but say 'These notes of the first bar come after the end of the pickup or reach over it, and are cut off:'. Same words in docs/manual/guide.md:648, with one sentence that rests in front of a lead-in are taken off first. Tests: a 4/4 bar with a dotted half rest and a quarter note in two tracks, pickup 4: both notes stay and the bar is a quarter long; the same with a whole-bar rest in a third track; the lead-in note tied into bar 2; a half rest and a half note, pickup 4: the question as today; a bar with rests at the end only: nothing is moved; Undo gives the same bytes. R7-H11-005: Let the check give back all problems as a list, each with its kind and its bar next to the sentence. RepeatSnapshot keeps the list from before, and Finish refuses with the first problem whose kind and bar were not in it; the words are not compared, because they hold the play count and change with it. Bars that a command adds or takes out do not go through RepeatSnapshot, so the bar numbers stay comparable. Build it with R5-U04-002 (SS-QB5-C06-B05), which changes two of the rules. Tests: a song with two faulty endings: removing the first works, and then the second; raising the play count of a repeat that is still too low for its ending works; adding a repeat start inside a later ending of a song with an older fault is refused."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R7-H04-004: Each command that copies a staff lists the fields by hand, and these lists differ.",
+      "Root cause R7-H11-004: The tool was made for a new song, where the pickup is typed at the start of the bar.",
+      "Root cause R7-H11-005: The check gives back only its first problem, and that one sentence is compared instead of the whole list.",
+      "Proof R7-H04-004: src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:128 (CopyBar) copies Clef but not ClefOttava, and src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:122 (CopyStaff) copies ShowTablature but not ShowStandardNotation; the fresh track comes from src/GuitarProWizard.Core/Editing/TrackCommands.cs:155 (NewBar), which sets no octave sign. Duplicate track copies both: src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs:72 and src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs:121. An empty track with a new sound: src/GuitarProWizard.Core/Editing/TrackCommands.cs:396 (SetLook) sets only Clef. Known neighbours in the same command are R7-H03-002 (the sound) and R5-F07-003 (texts); R4-U06-002 repairs clef and octave sign in ChangeInstrumentCommand only.",
+      "Proof R7-H11-004: src/GuitarProWizard.Core/Editing/PickupTool.cs:114 (KeptBeats) counts from the start of each voice, src/GuitarProWizard.Core/Editing/PickupTool.cs:132 (CutAfter) removes everything behind. The question is at src/GuitarProWizard.Core/Editing/PickupTool.cs:172. The guide has the same untrue words (docs/manual/guide.md:648). When the last lead-in note is tied into bar 2 the tool is refused instead (src/GuitarProWizard.Core/Editing/PickupTool.cs:75). R4-U08-003 is about a first bar that is short already, R2-B03-013 about ties to notes that are cut; neither changes which end is cut.",
+      "Proof R7-H11-005: src/GuitarProWizard.Core/Editing/BarCommands.cs:857 (RepeatSnapshot) keeps one sentence from before the change and src/GuitarProWizard.Core/Editing/BarCommands.cs:869-879 (Finish) allows a change only when the first sentence is empty or the same as before. src/GuitarProWizard.Core/Editing/BarCommands.cs:882-943 (Check, CheckCrossed, CheckEndings, CheckEndingRun) all stop at the first problem. R5-U04-002 changes two of the rules and so lowers the number of problems, but not this comparison. No test in tests/GuitarProWizard.Tests/Editing/Stage3/Stage3RepeatTests.cs or tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs has a song with two problems.",
+      "Other findings named here: R5-U04-002 = task SS-QB5-C06-B05 (The Editor can only write a first ending and a repeat that plays twice: no second ending, no third time); R7-H03-002 = task SS-QB7-C06-B01 (New track from a selection plays the sound the track has at the start of the song, not the sound at the selected bars); R5-F07-003 = task SS-QB5-C06-C03 (New track also copies the texts, lyrics and swell signs of beats that were not selected); R4-U06-002 = task SS-QB-C06-C03 (Change instrument keeps the old clef: a guitar turned into a bass stays in the treble clef, and a bass turned into a guitar stays in the bass clef, also in the PDF); R4-U08-003 = task SS-QB-C12-C09 (The Pickup bar window does not know the short first bar of a song made from a recording, and nothing explains how to move wrong bar lines); R2-B03-013 = task SS-QB-C06-C07 (Pickup bar: a note tied to a cut-off note rings on, and a tie inside the cut part blocks the change with a wrong reason).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-H11-005: (R10-L23-002; goes before the plan where the two differ) For endings the list holds one entry for every marked bar that is wrong, not only for the first bar of its run: each bar of a run without a repeat end, and each bar whose highest pass is above the count. The sentence shown stays the one of the first entry that is new. Test: bars 4 and 5 marked as ending 1 and 3 with a repeat that plays 2 times: Remove ending on bar 4 works, then on bar 5; the same for two marked bars with no repeat end after them.",
+      "R7-H04-004: (R10-VL23-001; goes before the plan where the two differ) Restring sets the octave sign to Regular only when the clef it gives is another one than the bar has or when the strings change; when an empty track keeps its strings and its clef, it keeps the octave sign too. Test in addition: an empty treble 8vb guitar track that gets another guitar sound still has treble 8vb in every bar, with undo.",
+      "R7-H04-004: New track: set clef and octave sign in every bar of the new staff, not only in the selected bars (R11-M13-005), before the notes are copied, and take the line out of CopyBar. Test: a bass clef track with a tenor clef from bar 6, selection in bars 5 to 8 of 12: all 12 bars have the clefs of the source."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R7-H04-004 no longer happens. How to see it: Set a guitar track to the clef Treble 8vb (Bar menu, Track clef…), select a bar and press Ctrl+Shift+N: the new track has a plain treble clef and its notes stand an octave lower. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R7-H11-004 no longer happens. How to see it: Open 'Accept-London Leatherboys-11-02-2016.gp': the only note of bar 1 is in its last eighth. Bar menu, Pickup bar…, 2: the question offers to cut off that one note, and the pickup would hold only rests. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R7-H11-005 no longer happens. How to see it: Open 'Annihilator - King Of The Kill.gp3', where the endings of bars 9, 14, 27 and 60 name a third pass. Click bar 9 and choose Remove ending: refused with 'The ending at bar 14 plays on pass 3, but the repeat plays only 2 times.' Starting with the last of them works. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NewTrackCommandTests|FullyQualifiedName~Stage3PickupTests|FullyQualifiedName~Stage3RepeatTests|FullyQualifiedName~BarCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "N08",
+  "round": "r12",
+  "checked": [
+    "List made with a script from the 872 C# files of src: 8,420 declarations, of which 1,908 methods and constructors under 937 names have an optional parameter (307 names), a bool parameter (446), a parameter that can be null (438) or an overload with fewer values (83); 9,234 calls were matched to them by name",
+    "The 139 names with an optional parameter whose callers give a different number of values: all calls read, and for each it was asked what the caller that gives less knows and leaves out",
+    "Sound of short previews: every caller of PreviewMidi, PreviewPitchMidi, PreviewPitchesMidi, PreviewRunMidi, PadMidi and LiveVoice, against the bend preview and the MIDI of the whole song",
+    "Values for 'nothing chosen': key signature null or 0, track -1, fret -1, program null, string 0, bar -1, empty text and default tuplet, at the calls of the names in the list",
+    "Fret limits: callers of BarRules.HighestFret, MusicLimits.HighestFret and RollStrings.ViewOf without fretLimit; ViewOf falls back to the limit with the capo counted, which is right",
+    "Next step in error texts: all calls of ErrorText.Describe and ErrorText.Reason with and without the third value (known: R3-D09-004)",
+    "Looked at and right: SongProcessor.PreviewOutputs without ownedPaths, LoadedSong without bar labels, the Demo limit defaults, undo and redo with redrawsAll, EditorPlayback.StartPrepare without click values, hand position 0 for a chord progression, Make without a grid step in Join, Set pitch, Legato and Shorten overlaps, GraceNoteCommand with its default settings, Dialogs.Ask with removesFiles, AskName, status words with DoneKind",
+    "Looked at and pinned by a test: the Brush that never paints past the end of the song"
+  ],
+  "already_known": [
+    "R1-C09-003", "R1-C10-011", "R2-B04-006", "R2-B05-007", "R2-B15-007", "R3-D03-012", "R3-D04-004", "R3-D05-001", "R3-D09-004", "R3-D14-004",
+    "R4-E07-003", "R4-E11-004", "R4-E11-015", "R4-E11-016", "R4-E16-002", "R6-G14-003", "R7-H03-002", "R7-H03-006", "R7-H04-004", "R9-K05-001",
+    "R10-L19-003", "R11-M04-005", "R11-M13-005", "R11-M19-001", "R11-M19-002"
+  ],
+  "not_checked": [
+    "Nothing was heard or seen in the running app",
+    "Names that many classes share (Write, Read, Run, Find, Of, Add, Select, Key, Line, Text, Apply): calls were matched by name only and read in groups, so not every single call of them was opened",
+    "Calls made from XAML (converters, bindings, command parameters) are not in the script's list; only the methods behind them are"
+  ],
+  "findings": [
+    {
+      "id": "R12-N08-001",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A note you type, draw or play on a MIDI keyboard is heard with the sound the track has at the start of the song, not with the sound at that place",
+      "problem": "Many songs change the sound of a track on the way, for example from a clean to a distorted guitar for the chorus. When you type a note in the chorus you hear the clean guitar, while Play plays the same note distorted. When you then put a bend on this note, the bend is heard distorted. The same happens with notes drawn or moved in the piano roll and with a MIDI keyboard. In 401 of the 1,162 songs of the input folder at least one track has notes after such a change.",
+      "proof": "1. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:437 PreviewMidi(Beat) knows the beat, but calls PreviewOf without the optional value program (:441). PreviewOf (:508) then writes program ?? track.PlaybackInfo.Program (:513), which is the sound of the track at the start of the song. Later changes stand as Instrument automations on the beats (src/GuitarProWizard.Core/Building/SoundCarrier.cs, ApplyChanges); nobody asks for them here. 2. Typed notes: src/GuitarProWizard.Core/Editing/EditorTransport.cs:499 EntrySound finds the entered beat and gives it to PreviewMidi. 3. Piano roll: src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:448 PlayPreview calls PreviewPitchesMidi without program; it serves HearPitches (:428; drawing, dragging and moving by key, from src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:472 and PianoRollViewModel.Keys.cs:290) and HearChord (:437). 4. MIDI keyboard: src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:81 and PianoRollViewModel.MidiInput.cs:78 give LiveVoice the same PlaybackInfo.Program. 5. The counterpart that does it right: src/GuitarProWizard.Core/Editing/BendPreview.cs:80 keeps every program change before the note from the song's own MIDI. 6. Real song: 'Nirvana-Smells Like Teen Spirit-06-11-2026.gp', track 2, starts with program 27 (clean guitar), has program 30 (distortion) from bar 4 and 27 again from bar 13; a note typed in bar 5 is previewed with 27. Tests: PreviewHoldsExactlyThePitchesOfTheBeatOnTheTracksInstrument (tests/GuitarProWizard.Tests/Editing/EditorPlaybackTests.cs:318) uses a song without a change, and the tests of EntrySound (EditorTransportTests.cs:378 and :398) only look whether there is a sound. The guide (docs/manual/guide.md:1096) says that after Sound change the track plays the new sound from that bar on, and names no exception. Not covered by R4-E16-002 (loudness and pan of the same previews), R7-H03-002 (sound of a new track) or R11-M08-001.",
+      "how_to_see": "Open 'Nirvana-Smells Like Teen Spirit-06-11-2026.gp', choose track 2, go to bar 5 and type a fret with 'Hear notes while entering them' on: a clean guitar sounds. Press Play in the same bar: the guitar is distorted. Or in a new song: Sound change at bar 3 to a very different sound, then type a note in bar 4.",
+      "root_cause": "The short previews and the live keyboard take the one sound that is stored with the track, although a track can have another sound at every place; the optional value for the sound is left out by callers that know the place.",
+      "fix": "Add to SoundCarrier one method that gives the sound of a track in force at a beat: the last valid instrument change at or before that beat, else PlaybackInfo.Program, with the same rule as ReadSoundsAtBarStarts. EditorPlayback.PreviewMidi(Beat) passes it on as program. PlayPreview in EditorViewModel gets the place too: HearPitches and HearChord take the tick of the drawn or moved note, or of the cursor. The two places that make a LiveVoice use the sound at the cursor and publish it again when the cursor comes to a place with another sound. Drum tracks stay as they are. Pads, the tuning window, the chord library and the scale pane have no place in the song and keep the sound of the track. Build it together with R7-H03-002, which needs the same question answered for a new track. Tests: a track with a sound change in bar 3; the preview of a beat in bar 4 holds the new program, that of a beat in bar 1 the first one, a change in the middle of a bar counts only from its beat on, an instrument value of -1 changes nothing, and a drum track gives the same bytes as before.",
+      "open_task": null
+    }
+  ]
+}

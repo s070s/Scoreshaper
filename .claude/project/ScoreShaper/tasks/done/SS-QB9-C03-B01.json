@@ -1,0 +1,334 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB9-C03-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.4334145275002,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T17:30:46Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "6b5e9f97",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T09:40:44Z",
+      "updated_at": "2026-12-26T19:21:50Z",
+      "completed_at": "2026-12-26T19:21:50Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "6b5e9f97"
+  },
+  "task": {
+    "title": "Fix R9-K11-001: A custom tuning typed with Persian, Indian or other non-Western digits is never marked as wrong, and after closing ScoreShaper cannot start aga…",
+    "objective": "R9-K11-001: In NoteNames.NotePattern and PitchRanges.RangePattern write [0-9] in place of \\d; do the same in TextTabReader.NumberLine (src/GuitarProWizard.Core/Loading/TextTabReader.cs:49), whose number is read the same way. TryParse then answers false and the usual red sentence appears. An existing settings.json with such a text opens again and shows that sentence. Tests: NoteNames.TryParse, Tunings.TryParseCustom and PitchRanges.TryParse answer false for a Persian, an Arabic, a Thai and a full-width digit, and SettingsValidator.Validate gives the problem Pitch.CustomTuning and does not throw.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-K11-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Music/NoteNames.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/Tunings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Tracks/SplitByPitchOperation.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Tracks/PitchRanges.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.Library.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/App.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/TuningWindow.xaml.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R9-K11-001 (medium, reliability): A Persian keyboard, for example, types its own digits. When one of them stands in the custom tuning (E and a Persian 2), ScoreShaper should say that this is not a note. Instead the check itself breaks off: no red line appears, and the messages and buttons stay as they were before. Opening or closing All settings can then bring up the 'unexpected problem' window, which does not name the tuning. The text is kept, and closing the program saves it. From then on every start ends with 'The app could not start', until the user finds and removes settings.json by hand. The Split note and Note ranges boxes of the track change 'Split by pitch' do the same. In the Editor's Tuning window such a digit in the box of a string opens the 'unexpected problem' window as soon as the box is left. It is rare, because the digits must come from such a keyboard or a copied text. Fix: In NoteNames.NotePattern and PitchRanges.RangePattern write [0-9] in place of \\d; do the same in TextTabReader.NumberLine (src/GuitarProWizard.Core/Loading/TextTabReader.cs:49), whose number is read the same way. TryParse then answers false and the usual red sentence appears. An existing settings.json with such a text opens again and shows that sentence. Tests: NoteNames.TryParse, Tunings.TryParseCustom and PitchRanges.TryParse answer false for a Persian, an Arabic, a Thai and a full-width digit, and SettingsValidator.Validate gives the problem Pitch.CustomTuning and does not throw."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R9-K11-001: In NoteNames.NotePattern and PitchRanges.RangePattern write [0-9] in place of \\d; do the same in TextTabReader.NumberLine (src/GuitarProWizard.Core/Loading/TextTabReader.cs:49), whose number is read the same way. TryParse then answers false and the usual red sentence appears. An existing settings.json with such a text opens again and shows that sentence. Tests: NoteNames.TryParse, Tunings.TryParseCustom and PitchRanges.TryParse answer false for a Persian, an Arabic, a Thai and a full-width digit, and SettingsValidator.Validate gives the problem Pitch.CustomTuning and does not throw."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R9-K11-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R9-K11-001: The pattern accepts more digits than the number reader behind it, and the settings check trusts that a Try method never throws.",
+      "Proof R9-K11-001: 1. src/GuitarProWizard.Core/Music/NoteNames.cs:18 (NotePattern) uses \\d, which in .NET matches the digits of every script. src/GuitarProWizard.Core/Music/NoteNames.cs:36 (TryParse) then calls int.Parse, which accepts only 0 to 9 and throws FormatException. So a method that should answer false throws. 2. src/GuitarProWizard.Core/Pitch/Tunings.cs:226 (TryParseCustom) calls it for each note without a catch, and src/GuitarProWizard.Core/Settings/SettingsValidator.cs:320 calls that when New tuning is Custom. src/GuitarProWizard.Core/Settings/SettingsValidator.cs:257 reaches the same method for each track change through src/GuitarProWizard.Core/Tracks/SplitByPitchOperation.cs:82 (split note) and src/GuitarProWizard.Core/Tracks/PitchRanges.cs:82 (ranges; its own pattern in line 16 has the same \\d). 3. Typing: src/GuitarProWizard.App/ViewModels/SettingsViewModel.Library.cs:65 stores the text first and then raises the change, and src/GuitarProWizard.App/ViewModels/MainViewModel.cs:437 (OnSettingsChanged) runs CheckSettings at once. The error comes at src/GuitarProWizard.App/ViewModels/MainViewModel.cs:520, before Errors and the buttons are set anew; WPF catches errors of a bound property, so nothing is shown. 4. Closing: src/GuitarProWizard.App/MainWindow.xaml.cs:1032 (OnClosing) calls SaveLastSettings, which writes the settings without a check (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:159). 5. Next start: src/GuitarProWizard.App/MainWindow.xaml.cs:22 makes the view model, whose constructor calls CheckSettings (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:132). The same exception now ends the making of the window, and src/GuitarProWizard.App/App.xaml.cs:100 (OnUnexpectedError) shows 'The app could not start' and closes. Nothing takes the bad text out of the file. 6. Tuning window: src/GuitarProWizard.App/TuningWindow.xaml.cs:119 (Commit) runs when a string's box is left and calls src/GuitarProWizard.Core/Editing/TuningWindowState.cs:55 (SetString); no binding stands between, so the error reaches the 'unexpected problem' window. The note rows of the other tool windows are drop-downs and are safe. R9-K10-009 ends in the same message for another reason, and its repair in the reading of the file does not reach this.",
+      "Other findings named here: R9-K10-009 = task SS-QB9-C15-C01 (The same preset name twice in presets.json keeps ScoreShaper from starting).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R9-K11-001 no longer happens. How to see it: All settings, Pitch, New tuning: Custom. Copy this text into Custom tuning: D۲ A2 D3 G3 B3 E4 (the first digit is a Persian 2). No red line appears. Close ScoreShaper and start it again: 'The app could not start.' Rename settings.json in %AppData%\\ScoreShaper to get it back. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TextTabReaderTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

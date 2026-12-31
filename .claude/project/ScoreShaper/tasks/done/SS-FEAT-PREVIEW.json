@@ -1,0 +1,501 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-FEAT-PREVIEW",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1008.006,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-FEAT-PLAY"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-11-20T03:09:54Z",
+      "last_error": null,
+      "resume_note": "Owner checks: live light/dark switch and high contrast; GP-only 300-bar part picture ~1 s (alphaTab read), MIDI parts meet 300 ms"
+    },
+    "git": {
+      "base_commit": "1b7a9ee",
+      "completion_commit": "07a2003",
+      "branch": "feat/preview"
+    },
+    "timestamps": {
+      "created_at": "2026-11-16T09:30:32Z",
+      "updated_at": "2026-11-20T04:27:49Z",
+      "completed_at": "2026-11-20T04:27:49Z"
+    },
+    "done_date": "2026-11-20",
+    "done_commit": "07a2003"
+  },
+  "task": {
+    "title": "Preview strip of the selected part with a draggable playback line",
+    "objective": "Show a small preview strip next to the Play button with every note of the selected part fitted to its width, whatever the part's length, and a vertical playback line that follows the sound and can be dragged or clicked to move through the part, during playback and while stopped. It must cost almost nothing while playing and nothing while idle, and take its colours from the app's light or dark theme.",
+    "source": {
+      "type": "user_request",
+      "reference": "Owner request 2026-11-16: a small MIDI preview of the whole part regardless of size, with a vertical playback line that can be moved left and right during playback; very light on the PC; follows the light or dark theme. Owner's choice the same day: one strip for the selected part, not a picture in every row."
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Task SS-FEAT-PLAY adds one Play button that plays the selected part of the Parts list through Windows' built-in MIDI sound. This task adds the picture to it: a small strip that shows all notes of the selected part and a line that shows and sets where playback is. The Parts list can hold over 200,000 rows after a riff-library run, so the strip sits outside the list and is drawn for the selected part only. The app uses WPF's built-in Fluent look, which follows the Windows light or dark setting (src/GuitarProWizard.App/App.xaml). Both features ship in version 1.2.2 and are covered by the consumer audit SS-AUD-10. Tasks, specification and the sales plan are in C:/Users/GS/Desktop/handoffs/ScoreShaper.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "Results area (Parts tab, from line 726): the strip next to the Play button of SS-FEAT-PLAY"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PartPreview.cs",
+        "purpose": "New file, created by this task: the strip control (one picture plus one line)"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiSong.cs",
+        "purpose": "Note model to reuse: MidiNote (StartTick, EndTick, Pitch), MidiPart (IsDrums), MidiSong (Tempos, TicksPerQuarter)"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiFileReader.cs",
+        "purpose": "Reads the part's MIDI into a MidiSong"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/NotePreview.cs",
+        "purpose": "New file, created by this task: notes to pixel columns, and tick to time mapping; pure code with tests"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Midi",
+        "purpose": "xUnit tests for the new Core code"
+      },
+      {
+        "path": "src/GuitarProWizard.App/App.xaml",
+        "purpose": "Theme brushes to use (DynamicResource), no fixed colours"
+      },
+      {
+        "path": "src/GuitarProWizard.App/HelpTexts.cs",
+        "purpose": "Tooltip of the strip"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "User guide: the strip and the line, in the 'Listen to a part' section"
+      },
+      {
+        "path": "release/CHANGELOG.txt",
+        "purpose": "1.2.2 entry"
+      },
+      {
+        "path": "README.md",
+        "purpose": "Product manual: the feature and its limits"
+      },
+      {
+        "path": "Directory.Packages.props",
+        "purpose": "Must stay unchanged: no new package"
+      }
+    ],
+    "existing_components": [
+      "MainWindow Parts tab",
+      "PartPreview (new)",
+      "NotePreview (new)",
+      "MidiFileReader",
+      "MidiSong"
+    ]
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "A preview strip next to the Play button shows the selected part: time from left to right, pitch from low to high, every note a small bar, each track in its own colour, drums in their own band."
+      },
+      {
+        "id": "FR-002",
+        "description": "The whole part always fills the strip's width, whether it is one bar or a 300-bar song; notes narrower than a pixel are merged per pixel column so the picture stays readable."
+      },
+      {
+        "id": "FR-003",
+        "description": "A vertical line shows the playback position and moves with the sound; the elapsed and total time are shown next to the strip."
+      },
+      {
+        "id": "FR-004",
+        "description": "Dragging the line left or right, or clicking anywhere in the strip, moves playback to that place at once, while playing and while stopped (Play then starts from there); the Left and Right arrow keys move it by one beat."
+      },
+      {
+        "id": "FR-005",
+        "description": "Selecting another row replaces the picture and puts the line at the start; with no row selected, after Preview, or for a failed row the strip shows a short hint instead."
+      },
+      {
+        "id": "FR-006",
+        "description": "A part saved only as Guitar Pro uses the same temporary MIDI as playback (SS-FEAT-PLAY); nothing is written into the output folder."
+      },
+      {
+        "id": "FR-007",
+        "description": "All colours come from the app's theme brushes: the strip looks right in light and in dark mode, changes at once when Windows switches, and stays readable in high-contrast mode."
+      },
+      {
+        "id": "FR-008",
+        "description": "The strip has a screen-reader name and reports its position as a value; its tooltip says in plain words what it shows and that it can be dragged."
+      },
+      {
+        "id": "FR-009",
+        "description": "With a tempo change inside the part (for example a speed-up file) the line stays over the notes that are sounding."
+      }
+    ],
+    "non_functional": [
+      {
+        "id": "NFR-001",
+        "category": "performance",
+        "description": "Time from selecting a row to the finished picture, built off the window's thread",
+        "target": "<= 100 ms for a 4-bar part, <= 300 ms for a 300-bar song with 8 tracks",
+        "verification_method": "benchmark"
+      },
+      {
+        "id": "NFR-002",
+        "category": "performance",
+        "description": "Processor use of the app while a part plays with the line moving",
+        "target": "<= 2 % of the whole CPU on average on the owner's PC (6 cores)",
+        "verification_method": "benchmark"
+      },
+      {
+        "id": "NFR-003",
+        "category": "performance",
+        "description": "Work while nothing plays",
+        "target": "no timer and no redraw running; 0 % CPU from the strip",
+        "verification_method": "source_inspection"
+      },
+      {
+        "id": "NFR-004",
+        "category": "memory",
+        "description": "Memory after 5 minutes of playback and after stepping through 1,000 rows",
+        "target": "no steady growth; only the selected part's picture is kept",
+        "verification_method": "benchmark"
+      },
+      {
+        "id": "NFR-005",
+        "category": "responsiveness",
+        "description": "Holding the Down arrow through 1,000 rows of the list",
+        "target": "the list keeps scrolling smoothly; earlier picture builds are cancelled, none queue up",
+        "verification_method": "manual_verification"
+      }
+    ],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "No new package (packages are locked)."
+      },
+      {
+        "id": "BR-002",
+        "description": "The strip is one picture plus one line: never one screen element per note, and never a picture per row of the list."
+      },
+      {
+        "id": "BR-003",
+        "description": "Listen-only and look-only: the strip changes no file."
+      },
+      {
+        "id": "BR-004",
+        "description": "The Start tab keeps its 3 steps; the strip lives in the results area."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Show a small preview strip next to the Play button with every note of the selected part fitted to its width, whatever the part's length, and a vertical playback line that follows the sound and can be dragged or clicked to move through the part, during playback and while stopped. It must cost almost nothing while playing and nothing while idle, and take its colours from the app's light or dark theme."
+      ],
+      "out_of_scope": [
+        "A small picture in every row of the list (owner chose one strip, 2026-11-16)",
+        "Editing notes, zooming, a loop region, bar numbers, notation or tab in the strip",
+        "Audio waveforms, mixing or muting tracks, a tempo slider",
+        "Previewing the original input songs"
+      ]
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 19, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Reduce first, draw second: a Core function turns the MidiSong into, per pixel column, the pitch spans that sound there, for a given width and height. It is pure, fast (one pass over the notes) and tested: empty part, one note, a 300-bar song, width 1, notes outside the usual range, zero-length notes.",
+      "Draw the reduced data once into a frozen bitmap or drawing at the strip's pixel size (DrawingVisual with RenderTargetBitmap, or WriteableBitmap), on a background task; redraw only when the selection, the strip's size, the display scaling or the theme changes.",
+      "The playback line is a single element moved by a transform; update it at most 30 times a second from one DispatcherTimer that runs only while a part plays and stops when playback stops or the window is minimised. Do not use CompositionTarget.Rendering.",
+      "Wait about 100 ms after the last selection change before building a picture and cancel the build in progress, so holding an arrow key does no wasted work.",
+      "Tempo changes: playback position comes in time, notes are in ticks. Map ticks to time with MidiSong.Tempos (and TicksPerQuarter) when laying out the picture, so the horizontal axis is time; test it with a speed-up file, where a tick-based axis puts the line in the wrong place.",
+      "Seeking uses the route SS-FEAT-PLAY chose: MediaPlayer.Position, or the MCI sequencer with 'set time format milliseconds' and 'play from'. Check that seeking a MIDI file works on this Windows build and leaves no hanging notes; if it does, stop and play again from the new place.",
+      "While dragging, move the line with the mouse at once but send a seek at most about 10 times a second, and one final seek on release.",
+      "Pitch range: fit the picture to the part's lowest and highest note with a minimum span of one octave, so a one-note riff is not a full-height block.",
+      "Colours: read the Fluent theme brushes when drawing (text, accent and neutral fills; one accent tint per track) and redraw when the theme changes; never hard-code a colour.",
+      "Measure with the skills measure and optimize-performance (dotnet-counters or Performance Monitor for CPU and memory) and put the numbers into the report.",
+      "The view models have no test project (ask before adding one): keep the logic in Core with xUnit tests and check the window in the running app with UI Automation."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-005"
+      ],
+      "description": "In the running app a 1-bar riff and the longest demo song each fill the strip's width, tracks are told apart by colour, and an unselected or failed row shows the hint",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "During playback the line moves and the time counts; dragging the line to the middle, clicking near the end and pressing Left and Right each move the sound to that place, also while stopped",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-009"
+      ],
+      "description": "For a speed-up file the line is within one beat of the sounding notes at the start, the middle and the end (unit test of the tick-to-time mapping plus a check in the app)",
+      "verification_method": "unit_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-007"
+      ],
+      "description": "Switching Windows between light and dark while the app is open changes the strip at once; it is readable in both and in a high-contrast theme; no colour value is hard-coded in the new files",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-005",
+      "requirement_ids": [
+        "NFR-001",
+        "NFR-002",
+        "NFR-003",
+        "NFR-004",
+        "NFR-005"
+      ],
+      "description": "The measured numbers meet every performance, memory and responsiveness target and are written in the report, with the PC, the part sizes and the method",
+      "verification_method": "benchmark"
+    },
+    {
+      "id": "AC-006",
+      "requirement_ids": [
+        "FR-006",
+        "FR-008"
+      ],
+      "description": "UI Automation finds the strip by name and reads its position value; the tooltip is present; with 'Save as: Guitar Pro' only the strip still shows and the output folder is unchanged",
+      "verification_method": "integration_test"
+    },
+    {
+      "id": "AC-007",
+      "requirement_ids": [
+        "FR-002",
+        "FR-009"
+      ],
+      "description": "`dotnet build` and `dotnet test` pass with the new Core tests; `git diff -- Directory.Packages.props '*/packages.lock.json'` is empty",
+      "verification_method": "unit_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

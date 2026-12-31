@@ -1,0 +1,353 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-FIRST-01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.8210835832501,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T15:51:22Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "ffdb7126",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:27:31Z",
+      "updated_at": "2026-12-24T16:30:57Z",
+      "completed_at": "2026-12-24T16:30:57Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "ffdb7126"
+  },
+  "task": {
+    "title": "Fix R5-F03-001 + R5-VF03-001: Songs from MusicXML: notes that come after a pause in a second voice jump to the start of the bar in the Guitar Pro file",
+    "objective": "R5-F03-001: Add one small fixer to ScoreReader.Import, next to BendSimplifier (the same fixer as for R5-VF03-001). For every beat without notes whose OverrideDisplayDuration differs from the length of its own Duration, dots and tuplet, put beats of real lengths in its place, keep IsEmpty on all of them and texts and other marks on the first, and clear the override. The lengths must add up exactly: BeatChunker.RestPieces knows no tuplets and drops what is left under 30 ticks, so a gap of one triplet eighth (320 ticks) would become 300 and the notes after it would come early; when something is left, use tuplet rests. A rest without a type that is alone in its voice stays the one whole rest it is (it fills the bar after saving); only its override is cleared. Finish the song with alphaTab's Score.Finish, not with ScoreFacts.FinishChanges, which takes tie links off. Correct the comment in EmptySpaceFile. Tests: the bar above, once with a forward and once with a short backup, has the half note at tick 1920 after a run's .gp and after the Editor's save; a gap of one triplet eighth keeps the next note's start; a 3/4 bar with an untyped measure rest is still full; the .mid of a transposed run has the note on beat 3; a song with empty space through the app's MusicXML and then .gp keeps every note start. R5-VF03-001: In the fixer of R5-F03-001 (one step in ScoreReader.Import, for all beats): when OverrideDisplayDuration equals the length of Duration, dots and tuplet (one tick of slack for tuplets), clear it. When it differs on a beat with notes, which happens for notes without a type, set the written length with dots or a tuplet that gives these ticks (an untyped dotted quarter is read as a quarter today) or tied pieces when no single length fits, and clear it as well. Then no song in the app has fixed lengths, and no command needs to know about them. Finish the song afterwards. Tests: after opening a MusicXML song no beat has OverrideDisplayDuration and every note start is the same as before; a quarter made a half in a full bar pushes the music on, and after saving and reopening every bar is full; shorten, dot, split, triplet and a resize in the piano roll work as in the same song opened from .gp; an untyped dotted quarter keeps its 1440 ticks in the .gp.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F03-001, R5-VF03-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EmptySpaceFile.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Validation/OutputValidator.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorExport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorBackups.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/MusicXmlPart.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Export/MusicXmlWriterTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F03-001 (critical, data-loss): Piano and guitar songs often have a second voice that begins later in the bar, for example a low note on beat 3. Many MusicXML files write such a pause as a jump and not as a rest. ScoreShaper opens and plays the song right. In the Guitar Pro file it saves, the pause has almost no length, so the later notes of that voice sound at the start of the bar. This happens in a run and in the Editor's Save, and no message says so. PDF sheets of a run have the same mistake, and so do its MIDI files when the run also transposes or retunes the song. ScoreShaper's own MusicXML files have the same pauses wherever the song had empty space. Fix: Add one small fixer to ScoreReader.Import, next to BendSimplifier (the same fixer as for R5-VF03-001). For every beat without notes whose OverrideDisplayDuration differs from the length of its own Duration, dots and tuplet, put beats of real lengths in its place, keep IsEmpty on all of them and texts and other marks on the first, and clear the override. The lengths must add up exactly: BeatChunker.RestPieces knows no tuplets and drops what is left under 30 ticks, so a gap of one triplet eighth (320 ticks) would become 300 and the notes after it would come early; when something is left, use tuplet rests. A rest without a type that is alone in its voice stays the one whole rest it is (it fills the bar after saving); only its override is cleared. Finish the song with alphaTab's Score.Finish, not with ScoreFacts.FinishChanges, which takes tie links off. Correct the comment in EmptySpaceFile. Tests: the bar above, once with a forward and once with a short backup, has the half note at tick 1920 after a run's .gp and after the Editor's save; a gap of one triplet eighth keeps the next note's start; a 3/4 bar with an untyped measure rest is still full; the .mid of a transposed run has the note on beat 3; a song with empty space through the app's MusicXML and then .gp keeps every note start."
+      },
+      {
+        "id": "FR-002",
+        "description": "R5-VF03-001 (critical, functional): Open a MusicXML file in the Editor and make a note longer in a full bar. The note looks longer, but it plays as before, the notes after it are not pushed on, and the bar gets no red mark. When you save the song as Guitar Pro, that bar has too many beats, and no message says so. Making a note shorter, splitting it or making a triplet in a full bar is refused with 'Bar 1 is full: shorten a note first.', although it would fit. This lasts until the song is saved as Guitar Pro and opened again. Fix: In the fixer of R5-F03-001 (one step in ScoreReader.Import, for all beats): when OverrideDisplayDuration equals the length of Duration, dots and tuplet (one tick of slack for tuplets), clear it. When it differs on a beat with notes, which happens for notes without a type, set the written length with dots or a tuplet that gives these ticks (an untyped dotted quarter is read as a quarter today) or tied pieces when no single length fits, and clear it as well. Then no song in the app has fixed lengths, and no command needs to know about them. Finish the song afterwards. Tests: after opening a MusicXML song no beat has OverrideDisplayDuration and every note start is the same as before; a quarter made a half in a full bar pushes the music on, and after saving and reopening every bar is full; shorten, dot, split, triplet and a resize in the piano roll work as in the same song opened from .gp; an untyped dotted quarter keeps its 1440 ticks in the .gp."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F03-001: Add one small fixer to ScoreReader.Import, next to BendSimplifier (the same fixer as for R5-VF03-001). For every beat without notes whose OverrideDisplayDuration differs from the length of its own Duration, dots and tuplet, put beats of real lengths in its place, keep IsEmpty on all of them and texts and other marks on the first, and clear the override. The lengths must add up exactly: BeatChunker.RestPieces knows no tuplets and drops what is left under 30 ticks, so a gap of one triplet eighth (320 ticks) would become 300 and the notes after it would come early; when something is left, use tuplet rests. A rest without a type that is alone in its voice stays the one whole rest it is (it fills the bar after saving); only its override is cleared. Finish the song with alphaTab's Score.Finish, not with ScoreFacts.FinishChanges, which takes tie links off. Correct the comment in EmptySpaceFile. Tests: the bar above, once with a forward and once with a short backup, has the half note at tick 1920 after a run's .gp and after the Editor's save; a gap of one triplet eighth keeps the next note's start; a 3/4 bar with an untyped measure rest is still full; the .mid of a transposed run has the note on beat 3; a song with empty space through the app's MusicXML and then .gp keeps every note start. R5-VF03-001: In the fixer of R5-F03-001 (one step in ScoreReader.Import, for all beats): when OverrideDisplayDuration equals the length of Duration, dots and tuplet (one tick of slack for tuplets), clear it. When it differs on a beat with notes, which happens for notes without a type, set the written length with dots or a tuplet that gives these ticks (an untyped dotted quarter is read as a quarter today) or tied pieces when no single length fits, and clear it as well. Then no song in the app has fixed lengths, and no command needs to know about them. Finish the song afterwards. Tests: after opening a MusicXML song no beat has OverrideDisplayDuration and every note start is the same as before; a quarter made a half in a full bar pushes the music on, and after saving and reopening every bar is full; shorten, dot, split, triplet and a resize in the piano roll work as in the same song opened from .gp; an untyped dotted quarter keeps its 1440 ticks in the .gp."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R5-F03-001: alphaTab's MusicXML reader keeps the true length of a gap in a field that a Guitar Pro file does not have, and the app never turns these beats into beats of real length.",
+      "Root cause R5-VF03-001: alphaTab's MusicXML reader stores a fixed length on every beat that wins over the written length, and the app neither clears it after reading nor in the commands that change a length.",
+      "Proof R5-F03-001: Reading: alphaTab's MusicXmlImporter._parseNote (AlphaTab.Importer/MusicXmlImporter.cs:2433-2463) compares the place in the bar with the end of the voice's last beat and fills a gap with one empty beat of Duration.TwoHundredFiftySixth; the true length stands only in OverrideDisplayDuration. Beat._calculateDuration (AlphaTab.Model/Beat.cs:643-648) uses that value, so the song in memory is right. Nothing in the app changes these beats after reading: src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) runs only the drum, bend and key fixers, and a search for OverrideDisplayDuration in src finds nothing. Writing: src/GuitarProWizard.Core/Loading/ScoreReader.cs:201-202 (ExportGuitarPro) uses alphaTab's GpifWriter, whose _writeRhythm (AlphaTab.Exporter/GpifWriter.cs:776-840) writes only Duration, dots and tuplet. Real values, 4/4: voice 1 four quarters, then backup 4 beats, forward 2 beats, voice 2 a half note. In memory: an empty beat of 1920 ticks, the half note at tick 1920 (beat 3). In the .gp file: a 256th rest (15 ticks) and the half note at tick 15, on beat 1. A backup of only 2 beats without a forward gives the same. The Editor's own step for empty space, src/GuitarProWizard.Core/Editing/EmptySpaceFile.cs:19-32 (Write), only makes alphaTab write the voice and does not touch the lengths, so its comment that a gap is written as rests of the right lengths is wrong for these beats. The save checks do not see it: src/GuitarProWizard.Core/Validation/OutputValidator.cs:180-194 (CompareCounts) counts bars, tracks and notes, and src/GuitarProWizard.Core/Editing/SongSaver.cs:100-108 compares marks, not times. Outputs of a run: the .gp (src/GuitarProWizard.Core/Batch/PartWriter.cs:184) and the PDF sheet made from its bytes (src/GuitarProWizard.Core/Batch/PartWriter.cs:161) are always wrong. The .mid, .musicxml and text tab are right when they are written from the song as read, and wrong when the song went through Guitar Pro bytes before: transpose and retune (src/GuitarProWizard.Core/Batch/SongProcessor.cs:403), the speed-up file (src/GuitarProWizard.Core/Batch/PartWriter.cs:116), and the second use of a bar after track changes before the split or after a broken tempo was removed (src/GuitarProWizard.Core/Batch/SongProcessor.cs:481 and :505). Editor: Save as .gp (src/GuitarProWizard.Core/Editing/SongSaver.cs:237), single parts (src/GuitarProWizard.Core/Editing/EditorExport.cs:263), backup copies (src/GuitarProWizard.Core/Editing/EditorBackups.cs:100) and a MIDI save without the hidden tracks (src/GuitarProWizard.Core/Editing/SongSaver.cs:246). How often: MuseScore writes visible and hidden rests as real rests, but a voice 2 to 4 whose rests were deleted comes with backup and forward only (from knowledge of its format, not tried on a file); programs that leave out hidden rests do it regularly, and so does the app's own writer at src/GuitarProWizard.Core/Export/MusicXmlPart.cs:429. The test tests/GuitarProWizard.Tests/Export/MusicXmlWriterTests.cs:202 (RoundTrip_EmptySpaceInTheMiddleOfABar_KeepsTheNotesAfterItInPlace) stops after reading the MusicXML back and does not save it as .gp. R3-D20-001 is about edits in the piano roll and its fix does not reach the save.",
+      "Proof R5-VF03-001: alphaTab's MusicXmlImporter gives every beat that is not a grace note a fixed length: _parseNote calls _applyBeatDurationFromTicks with applyDisplayDuration true (AlphaTab.Importer/MusicXmlImporter.cs:2544, :3073-3093), which sets OverrideDisplayDuration, also when it is the same as the written length. Beat._calculateDuration (AlphaTab.Model/Beat.cs:643-648) returns this value before it looks at Duration, dots or tuplet, and Beat.Finish works it out again the same way. The Editor opens such a song as it was read (src/GuitarProWizard.Core/Editing/EditorSongs.cs:125, src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112), and a search for OverrideDisplayDuration in src finds nothing, so no command ever clears it. Longer: 4/4 with quarters C D E F, C to a half note. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:239-263 (Resize) sets Duration to Half; there is no rest to use up. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:96-97 finishes and checks the bar: C still counts 960, the sum is 3840, so src/GuitarProWizard.Core/Editing/BarRules.cs:213 (CheckLength) finds no problem and the push at src/GuitarProWizard.Core/Editing/RhythmCommands.cs:103 is not reached. GpifWriter writes the written lengths: a half and three quarters, 4800 ticks in a bar of 3840. src/GuitarProWizard.Core/Editing/SongSaver.cs:94 compares only the numbers of bars, tracks and notes. Shorter: C to an eighth. Resize adds an eighth rest, C still counts 960, the sum is 4320, the check refuses; the second try through src/GuitarProWizard.Core/Editing/VoiceFlow.cs:144-151 (Apply) ends the same way. Split (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:712-719) puts in a copy that has the fixed length too, because BeatSnapshot.Copy copies it: 4800. A triplet (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1021-1039) adds a rest while its notes keep 960 each. The piano roll starts each new beat from a copy of the old beat at that tick (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:244-247), so a shortened note has the same fault. The tests that open MusicXML in the Editor only open it or save it without an edit (tests/GuitarProWizard.Tests/Editing/EditorSongsTests.cs:103, tests/GuitarProWizard.Tests/Editing/Stage2/OtherFormatsReadLossTests.cs:114). R5-F03-001 is about gaps; its fix as the auditor wrote it leaves the notes as they are.",
+      "Other findings named here: R3-D20-001 = task SS-QB-FIRST-09 (Any piano roll edit in a bar with empty space moves notes that were not touched); R11-VM16-002 = task SS-QB11-C01-C02 (The planned repairs on loading contradict each other in their order: in 38 old songs one repair takes notes out and the next one then switches itself off for the whole song).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-F03-001: (R11-M05-002) A beat without notes whose length (OverrideDisplayDuration) is shorter than 1 tick is no pause but a rounding rest of the reader: take it out when the voice keeps another beat. When a real pause is divided into rests, do not round its length first; the rests are complete when less than 1 tick is left over, so the rule that the lengths add up exactly means: to less than 1 tick. Test: a 4/4 bar with three groups of seven sixteenths and a quarter in voice 1 and a whole note in voice 2 comes back from MusicXML with the whole note as the only beat of voice 2, also after a save as .gp; a pause of one seventh in voice 2 becomes one sixteenth rest of a group of seven.",
+      "R5-F03-001: (R11-M16-001) The step stands before DrumKitFixer and BendSimplifier, not after them, because it finishes the whole song.",
+      "The one order of all repairs on loading stands in SS-QB11-C01-C02 (R11-VM16-002, blocks A to L). When this task adds or moves a step of ScoreReader.Import, put it into its block there, and never finish the whole song again after block E."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R5-F03-001 no longer happens. How to see it: Make a MusicXML file with one 4/4 bar: voice 1 four quarter notes, a backup of 4 beats, a forward of 2 beats, voice 2 a half note. Open it in the Editor: the half note plays on beat 3. Save it as Guitar Pro and open the saved file: the half note plays on beat 1. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R5-VF03-001 no longer happens. How to see it: Make a MusicXML file with one 4/4 bar of four quarter notes and open it in the Editor. Set the first note to a half note: it plays as before and nothing is pushed. Save as Guitar Pro and open the saved file: the bar holds five beats. In the first song, set the second note to an eighth: the app says that the bar is full. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MusicXmlWriterTests|FullyQualifiedName~EditorSongsTests|FullyQualifiedName~OtherFormatsReadLossTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

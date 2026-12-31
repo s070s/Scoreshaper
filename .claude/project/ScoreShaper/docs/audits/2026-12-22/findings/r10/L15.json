@@ -1,0 +1,133 @@
+{
+  "id": "L15",
+  "round": "r10",
+  "checked": [
+    "All 1,867 texts in src that are put together from values (App, command line, audio add-on, Core with the Editor and the piano roll) listed by script and read one by one, with the texts of the windows' own files (StringFormat) and the texts joined with plus signs",
+    "Every suspicious text followed in the code with 0, 1, 2, 11, 1,000, an empty name, one bar, equal first and last value, and a selection over a whole song",
+    "Places named in messages against the status line, on the 1,162 songs of the input folder: 4,508,598 notes and chords counted",
+    "String numbers in messages against the status line, on the same songs",
+    "Right today and therefore not listed: tempo change headings, the words of the Audio page, song building from a recording, jump check, preset summary, deleting results, Recycle Bin question, run size notices, a or an before instruments (no instrument in those lists starts with a vowel)",
+    "PitchVerifier.cs:148 and :153 also count strings from the low side, but these texts only come when the program's own safety check finds a fault it made itself; no song or setting was found that shows them"
+  ],
+  "already_known": [
+    "R1-C08-007 beats in messages counted as notes: still so in SkipRules.cs:106, TrackRanges.cs:206, TuningCommands.cs:147 and GuitarBendCommand.cs:107, no fifth place found. In the 1,162 songs 3,663,187 of 4,508,598 notes and chords (81 percent) get another beat number in a message than in the status line, and 2,324,480 (52 percent) a number the bar does not have. HalfDoubleCommandTests.cs:59 holds such a text too ('bar 1 beat 7' in 4/4) and has to change with it",
+    "R1-C09-008 strings counted from the wrong side in the Song check",
+    "R5-F08-003 Random pattern names the wrong bar",
+    "R1-C17-021 'Parts of 1 bar is shorter'",
+    "R2-B16-005 '1 songs.' in the catalogue",
+    "R3-D04-012 Fill drum row, Lyrics and Grace notes",
+    "R3-D09-005 '1 note get', '1 folder(s)' and the places named there",
+    "R1-C15-013 '1 empty bar come in a row'",
+    "R6-G15-012 '1 swings in a beat'",
+    "R3-D18-007 moving a pattern 'to the folder .'",
+    "R3-D01-004 grace notes and 'a semitone below'",
+    "R4-E08-003 'so it cannot be displaced' said by other tools; its repair takes away the case in which the sentence comes",
+    "R4-E08-008 'leave it out of the selection'",
+    "R2-B05-008 'track(s)' in a refused paste",
+    "R7-U03-002 Lyrics says it takes a verse off"
+  ],
+  "not_checked": [
+    "How the long lines of R10-L15-005 look on the screen: no window could be opened",
+    "Texts that Windows or a library writes itself"
+  ],
+  "findings": [
+    {
+      "id": "R10-L15-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With 'Every N beats' the note about left-out repeats counts pieces as bars and names the same bar several times: '2 bars left out: 1 repeat of bars 1, 1'",
+      "problem": "When songs are cut every few beats and repeats are left out, the Notes column says how much is missing. It counts the short pieces and calls them bars. Two equal 4/4 bars cut every 2 beats give '2 bars left out: 1 repeat of bars 1, 1', although one bar was left out. Cut at every beat it says '4 bars left out: 1 repeat of bars 1, 1, 1, 1'. When only half a bar comes back, the note still speaks of whole bars. The same text stands in the details of the part and in report.csv. You cannot see what is really missing from your files.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:492 (CutIntoBeats) gives every piece the number of its bar, so several pieces have the same number. src/GuitarProWizard.Core/Batch/SongProcessor.cs:698 and :699 pass these numbers to DescribeMerged and Summarize. src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs:44 (Summarize) counts the pieces and writes 'bars'; :42 and :49 (BlockName) turn the pieces into bar numbers without taking doubles away, while :52 (BarsOf) does take them away for the left-out side. src/GuitarProWizard.Core/Music/BarRanges.cs:14 (Format) joins only numbers that go up by one, so 1, 1 stays '1, 1', and :30 (Describe) says 'bars' because there are two entries. It is shown by src/GuitarProWizard.App/ViewModels/ResultRow.cs:280 (Notes) and :189, and written by src/GuitarProWizard.Core/Batch/ReportWriter.cs:74. The settings as they come leave out repeated blocks of 2 pieces or more (src/GuitarProWizard.Core/Settings/WizardSettings.cs:187 and :193), so choosing Every N beats is enough; the ready-made presets with beats compare whole parts or leave nothing out and do not show it. The label of a part does name the beats (src/GuitarProWizard.Core/Batch/SongProcessor.cs:746, BeatsLabel). tests/GuitarProWizard.Tests/Duplicates/DuplicateRemoverTests.cs:56 tests numbers that come back with Write out repeats, where every played bar is counted on purpose, but no test has several pieces of one bar.",
+      "how_to_see": "A song whose first two 4/4 bars are the same, with four different notes in each. All settings, Split: Every N beats, 2. Leave Remove as it is and run. Read the Notes column.",
+      "root_cause": "The two sentences were written for whole bars; the cut into beats came later and gives them pieces.",
+      "fix": "Tell DescribeMerged and Summarize when the numbers are pieces (LoadedSong.BarLabels is set). Then write 'pieces' for the count and name each bar once, with its beats when the block does not cover the bar: '2 pieces left out: 1 repeat of bar 1' and 'of bar 5 (beats 1-2)'. Take doubles away before BarRanges.Describe in both places. The words for whole bars and for Write out repeats stay as they are. Say 'pieces' in the Result sentence of the Duplicates page too when Every N beats is chosen (src/GuitarProWizard.Core/Settings/ResultSentences.cs:88). Tests in DuplicateRemoverTests: two bars in 2 pieces each, two bars in 4 pieces each, half a bar that comes back; and one run with Every 2 beats that reads the Notes text.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L15-002",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "More texts say 'bars 5' for one bar or '1 songs', among them the heading of every printed one-bar part",
+      "problem": "A part of one bar is called 'bars 5' in the heading of its PDF sheet, in report.csv and in what a screen reader says for its row. With the preset for 1-bar riffs that is every part. Other places say 'Tunings and keys found in 1 songs.', '1 cells selected', '1 cuts were left out', '+1 cents', 'The song has bars 1 to 1.', '1 beat that are not on a drum track', '1 file could not be deleted and stay in the save folder' or 'the first 2 stays in'.",
+      "proof": "Fixed 'bars': src/GuitarProWizard.Core/Batch/SongProcessor.cs:724 (SheetHeadingFor), src/GuitarProWizard.Core/Batch/ReportWriter.cs:88 (BarsText), src/GuitarProWizard.App/ViewModels/ResultRow.cs:207 (ToString), although src/GuitarProWizard.Core/Music/BarRanges.cs:28 (Describe) knows 'bar 5'. With beats the same places say 'bars 1 (beats 3-4)' (src/GuitarProWizard.Core/Batch/SongProcessor.cs:694). Fixed plural: src/GuitarProWizard.App/ViewModels/SongLookups.cs:339, src/GuitarProWizard.App/EditorOverview.cs:160 (help text for screen readers), src/GuitarProWizard.Core/Building/BeatChunker.cs:46 with :106, src/GuitarProWizard.App/TunerWindow.xaml.cs:107, src/GuitarProWizard.Core/Editing/BarCommands.cs:23 (NoSuchBar), src/GuitarProWizard.Core/Batch/BatchProcessor.cs:117, :228 and :278 ('and 1 more songs skipped'), src/GuitarProWizard.Core/Sheets/SheetVerifier.cs:45. Wrong verb or pronoun: src/GuitarProWizard.Core/Editing/SkipRules.cs:198, :200 and :202 (WhatOf, always 'are' and 'them' after '1 beat' of :108), src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:529 ('and stay'), src/GuitarProWizard.Core/Settings/ResultSentences.cs:82 with :85 ('the first 2 stays in'). None of these places is in R3-D09-005, R3-D04-012, R2-B16-005, R1-C15-013 or R6-G15-012, and the test R3-D09-005 asks for looks only at '1 note' and '(s)' in the Editor's tools.",
+      "how_to_see": "Run the preset '1-bar riffs from all songs, repeats left out' with PDF sheets on and read the heading of a sheet, or the column with the bars in report.csv.",
+      "root_cause": "Each text writes its own word after the number, although Counts.Of and BarRanges.Describe exist.",
+      "fix": "Give PartReport its bars once in words, made with BarRanges.Describe plus the pickup or beats label ('bar 5', 'bars 5-8', 'bar 1 (beats 3-4)'), and use it in the heading, the report and the row name. Use Counts.Of in the other places. In WhatOf write words that fit one and many ('not on a drum track', 'with no whammy bar before it' or 'before them'). For the repeats to keep write 'the first 2 stay in'. RunSizeNotices finds the warning again by the words in BeatChunker.LeftOutCutsText: change both together. Tests with 1 and 2 for each text; the existing tests with 'bars 1-8' stay as they are.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L15-003",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The drum pane says 'Put a open hi-hat hit at the cursor', and a refused drum hit says 'This beat has a Open hi-hat hit already'",
+      "problem": "The tooltip of the Open hi-hat button in the drum pane has 'a' instead of 'an'. The messages for a drum that is already on the beat have the same mistake and also write the drum with a capital letter in the middle of the sentence: 'This beat has a Kick hit already.'",
+      "proof": "src/GuitarProWizard.App/ViewModels/PercussionPaneViewModel.cs:54 (Choice) writes a fixed 'a' before the name; Open hi-hat is one of the standard drums (src/GuitarProWizard.Core/Editing/EuclidTool.cs:38). src/GuitarProWizard.Core/Editing/DrumHitCommands.cs:28 (AddDrumHitCommand) and src/GuitarProWizard.Core/Editing/EnterPlayedKeysCommand.cs:80 write 'a' and the name as it stands in the list; DrumHitCommands.cs:57 has the capital too ('This beat has no Kick hit.'). The first is reached from the Details panel when a hit is changed to a drum that the beat has already (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:365), the second when a drum is played in from MIDI keys. R3-D04-012 repairs only Fill drum row. The helper exists: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:177 (WithArticle).",
+      "how_to_see": "Open a drum track in the Editor and hold the mouse over Open hi-hat in the drum pane.",
+      "root_cause": "The names of the drums are put into sentences without a shared rule for the article and the first letter.",
+      "fix": "Use WithArticle with the name in small letters in the three texts, together with R3-D04-012. A name the user typed in the Kit map keeps its own letters. Tests: open hi-hat and kick for the tooltip and for both messages.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L15-004",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Pattern library shows broken sentences while a name is still empty: 'Renames  to .' and 'Deletes  from the library.'",
+      "problem": "As soon as you choose Rename or Delete in the Pattern library window, before you have typed or chosen a name, the line under the settings reads 'Renames  to .' or 'Deletes  from the library.' Move says 'Moves  to the folder .' It looks broken and does not say what is still missing. OK then answers 'There is no saved pattern called .'",
+      "proof": "src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:126, :127 and :128 (Preview) put the name and the new name into the sentence without a look at an empty one; the lines for Insert and Save just above (:124, :125) do make the difference. The boxes start empty and have no check of their own (src/GuitarProWizard.Core/Editing/PatternLibraryTool.cs:44 and :46, src/GuitarProWizard.Core/Editing/ToolField.cs:185), so the window takes the settings as ready and shows the sentence (src/GuitarProWizard.App/ToolDialog.xaml.cs:307). The answer after OK comes from src/GuitarProWizard.Core/Editing/PatternLibraryStore.cs:88 (Rename) and :133 (Delete). R3-D18-007 repairs only the empty folder of Move. The windows with their own row for saved items (bends, tunings, keyswitches, remap tables) hide these boxes and are not touched.",
+      "how_to_see": "Editor, Pattern library, Action: Rename the pattern. Read the line under the settings before typing.",
+      "root_cause": "The preview does not ask whether the names it needs are there.",
+      "fix": "In Preview and in Run: when the name is empty say 'Choose the pattern first.', when only the new name is empty say 'Type the new name.' Do it together with R3-D18-007. Tests in PatternLibraryToolTests: each action with an empty name, and Rename with an empty new name, for the preview and for OK.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L15-005",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "title": "Ostinato and Merge voices name every bar of the selection in one sentence, without an end",
+      "problem": "With a whole song of 200 bars selected, the line under the settings of Ostinato lists 200 chord names one after another. Merge voices into chords lists the number of every bar in which a note could not be joined. Other tools name a few places and then say 'and 12 more'. Nobody reads such a list, and in the Ostinato window it takes room from the settings above it.",
+      "proof": "src/GuitarProWizard.Core/Editing/OstinatoTool.cs:80 (Preview) joins the chord of every bar; src/GuitarProWizard.Core/Editing/OstinatoTool.cs:77 shows that there is one per selected bar. The sister tool stops after 8 names (src/GuitarProWizard.Core/Editing/ProgressionTool.cs:87). src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:159 (Bars) joins all different bar numbers; it is used in the refusal (:153) and in the warning (:156, :157). In the song folder a track has up to 305 bars with a second voice. src/GuitarProWizard.Core/Editing/SkipRules.cs:106 and :107 show the usual form with 'and N more'. In the tool window the sentence wraps in a row that grows with the text, while the settings are in the row that has to shrink (src/GuitarProWizard.App/ToolDialog.xaml:14, :15, :19 and :24), and the height of the window is limited (src/GuitarProWizard.App/ToolDialog.xaml.cs:64). tests/GuitarProWizard.Tests/Editing/OstinatoToolTests.cs:88 and :150 test 3 and 4 bars.",
+      "how_to_see": "Open a long song with chord names, select everything on a guitar track and open Ostinato. For the other: select everything on a drum track with two voices and run Merge voices into chords.",
+      "root_cause": "These two lists were made without the limit that the other tools have.",
+      "fix": "Ostinato: name the first 8 chords and then 'and N more', as Chord progression does. Merge voices: write the bars as ranges with BarRanges.Describe and name at most the first few, then 'and N more'. Tests with 9 and more bars for both; the texts for few bars stay as they are.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L15-006",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Several tool windows promise a change when the settings change nothing, for example '5 notes get 0 points louder'",
+      "problem": "The line under the settings should say what OK will do. Change velocity with 0 points says '5 notes get 0 points louder.' and with 100 percent '5 notes are scaled to 100%.', and OK then answers that no note changes. Velocity ramp from 80 to 80 says the notes 'go up from 80 to 80', and Bend ramp the same with cents. Chord name with an empty name says 'Takes the chord name off 12 beats' also when only two or none of them have a name. Randomize says 'a random length, velocity, note starts, note ends, pitch' without 'and'. A backing recording that begins early is described as 'Starts -1.5 s after the start of bar 1.'",
+      "proof": "src/GuitarProWizard.Core/Editing/ChangeVelocityTool.cs:42 (Preview), where 0 and 100 are allowed (:24, :25) and the run refuses with the words of src/GuitarProWizard.Core/Editing/VelocityCommands.cs:139. src/GuitarProWizard.Core/Editing/RampVelocityTool.cs:42 and src/GuitarProWizard.Core/Editing/BendRampTool.cs:42 say 'up' when both values are equal. src/GuitarProWizard.Core/Editing/ChordNameTool.cs:248 counts all beats with notes for the sentence at :252, while the command changes only those with another name (:78) and refuses when there is none (:81). src/GuitarProWizard.Core/Editing/RandomizeTool.cs:78 joins with commas only (tests/GuitarProWizard.Tests/Editing/RandomizeToolTests.cs:28 holds the text). src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:61 (BackingNameTip) always says 'after', though negative seconds are allowed (src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:33). Humanize, Swing and Quantize do say 'Nothing changes' (src/GuitarProWizard.Core/Editing/HumanizeTool.cs:52, src/GuitarProWizard.Core/Editing/SwingTool.cs:33, src/GuitarProWizard.Core/Editing/QuantizeTool.cs:43).",
+      "how_to_see": "Select some notes, open Change velocity and type 0 in Points.",
+      "root_cause": "These sentences were written for ordinary values; the value that changes nothing was not thought of.",
+      "fix": "Change velocity: 'Nothing changes: give the points an amount.' for 0 and 'Nothing changes: 100% keeps the velocities.' for 100. Ramps with equal values: 'all get velocity 80' and 'all get 50 cents of bend'. Chord name: count the beats that have a name, and with none say 'These beats have no chord name to delete.' Randomize: 'gets a random length, velocity and pitch', with 'and' before the last word. Backing recording: 'Starts 1.5 s before the start of bar 1' for a negative number and 'at the start of bar 1' for 0. Tests for each of these values; correct the text in RandomizeToolTests. R3-D09-005 changes some of the same sentences: do both together.",
+      "open_task": null
+    },
+    {
+      "id": "R10-L15-007",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Long times and big numbers are written in two ways: 'Took 394 s' on the Audio page but '6 min 34 s' after a run, '1162 songs' beside '10,000 songs'",
+      "problem": "After a recording was read, the Audio page says 'Took 394 s', and its steps show times such as '215 s'. You must work out the minutes yourself. After a run the same length is written '6 min 34 s'. The Start page writes '1162 songs found' without a comma, but 'More than 10,000 songs found' with one, and the line about tunings and keys says '1,162 songs'.",
+      "proof": "Times: src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs:169 (ShowResult) and src/GuitarProWizard.Core/Audio/AudioProgress.cs:108 (ElapsedText, shown per step by :54) write seconds only; src/GuitarProWizard.Core/Batch/TimeEstimator.cs:167 (FormatDuration) has the form with minutes and is used after a run (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:908). Numbers: src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:534 against :530 and against src/GuitarProWizard.App/ViewModels/SongLookups.cs:339.",
+      "how_to_see": "Choose a folder with more than 1,000 songs and read the line on the Start page; then read a recording of some minutes on the Audio page.",
+      "root_cause": "The shared way to write a time and a big number is not used in these places.",
+      "fix": "Use TimeEstimator.FormatDuration in both places of the Audio page and keep 'under 1 s'. Write the number of songs on the Start page with the same comma as in SongLookups. Tests: 59 s, 60 s and 394 s for a step; 999 and 1,162 songs.",
+      "open_task": null
+    }
+  ]
+}

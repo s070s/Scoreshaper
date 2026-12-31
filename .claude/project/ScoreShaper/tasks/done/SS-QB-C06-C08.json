@@ -1,0 +1,377 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C06-C08",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.6023119250667,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T07:34:40Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "68f6a5b0",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:01Z",
+      "updated_at": "2026-12-27T08:15:36Z",
+      "completed_at": "2026-12-27T08:15:36Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "68f6a5b0"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: The clef windows show a clef they do not offer as Treble, so OK without a change turns it into a treble clef; A new section type…",
+    "objective": "R3-D01-007: Give both windows one fixed first line, 'As it is now', and start on it when the song's clef is not one of the offered clefs (the lists are fixed when the program starts, so a line made for each song would need more code). OK on this line changes nothing and is refused with the 'has this clef already' sentence. For an offered clef the window starts on that clef as today. The offered clefs stay as decided (octave shifts for treble only). Test: a bar with F4 and 8vb; both windows start on 'As it is now', OK keeps the clef, and choosing Bass sets the plain bass clef. R3-U03-003: In SectionTool.Run, when the typed bar is not the cursor's bar, the cursor's bar has no marker and the typed bar has one, refuse with the same kind of sentence: 'Bar 5 has a marker already: put the cursor in that bar to change it.' Changing the marker of the cursor's own bar and Delete marker stay as they are. Test: the case above is refused and the old marker stays; a new marker on an empty other bar still works. R3-U05-003: In Split, only when the track had one staff before (not when it is merged and split again, where a bass clef in the upper staff is the user's own), set the bars of the upper staff that have a bass clef to the treble clef without octave shift, leave other clefs as they are, and put the old clefs back in Undo. Test in Stage3DoubleStaffTests: a piano track in the bass clef gets a treble clef above and a bass clef below, and Undo gives the old clefs; a two-staff track with a bass clef in one bar of the upper staff keeps it after a split at another pitch. R4-E09-006: In Check refuse a track with more than two staves, for both choices, with one plain sentence: 'Name has 3 staves. Double staff works on a track with one or two.' Test: a track with three staves is refused for both choices, the song is unchanged and no undo step is made.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D01-007, R3-U03-003, R3-U05-003, R4-E09-006)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ClefTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3ClefTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SectionTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/SectionTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SetStavesCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DoubleStaffTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R3-D01-007 (low, functional): A bass part from Guitar Pro or MusicXML can have a bass clef with an 8 under it. ScoreShaper offers the bass clef only without the 8. When you open Track clef or Change clef on such a part, the window shows Treble as the clef it has now. Press OK without a change and the bass part gets a treble clef. Fix: Give both windows one fixed first line, 'As it is now', and start on it when the song's clef is not one of the offered clefs (the lists are fixed when the program starts, so a line made for each song would need more code). OK on this line changes nothing and is refused with the 'has this clef already' sentence. For an offered clef the window starts on that clef as today. The offered clefs stay as decided (octave shifts for treble only). Test: a bar with F4 and 8vb; both windows start on 'As it is now', OK keeps the clef, and choosing Bass sets the plain bass clef."
+      },
+      {
+        "id": "FR-002",
+        "description": "R3-U03-003 (low, functional): The Section window has a box for the bar. If the cursor stands in a bar without a section and you type the number of a bar that already has one, its letter, name and signs (Segno, Coda, Fine) are replaced and nothing says so. Moving a section onto such a bar is refused with a clear sentence, so you expect the same protection here. With 20 exercises one wrong bar number wipes the name of another exercise that is off the screen. Undo brings it back if you notice. Fix: In SectionTool.Run, when the typed bar is not the cursor's bar, the cursor's bar has no marker and the typed bar has one, refuse with the same kind of sentence: 'Bar 5 has a marker already: put the cursor in that bar to change it.' Changing the marker of the cursor's own bar and Delete marker stay as they are. Test: the case above is refused and the old marker stays; a new marker on an empty other bar still works."
+      },
+      {
+        "id": "FR-003",
+        "description": "R3-U05-003 (low, functional): The guide says that Double staff makes an upper staff with a treble clef and a lower staff with a bass clef. The upper staff simply keeps the clef the track had. A keyboard track that was written in the bass clef, such as a left-hand part of its own, gets two staves with a bass clef, and the high notes stand on many extra lines. The clef tools cannot repair it afterwards, because they change both staves together. Fix: In Split, only when the track had one staff before (not when it is merged and split again, where a bass clef in the upper staff is the user's own), set the bars of the upper staff that have a bass clef to the treble clef without octave shift, leave other clefs as they are, and put the old clefs back in Undo. Test in Stage3DoubleStaffTests: a piano track in the bass clef gets a treble clef above and a bass clef below, and Undo gives the old clefs; a two-staff track with a bass clef in one bar of the upper staff keeps it after a split at another pitch."
+      },
+      {
+        "id": "FR-004",
+        "description": "R4-E09-006 (low, functional): An organ part from a MusicXML file often has three staves: two for the hands and one for the pedals. One staff changes nothing there, but the message says that the track has one staff, and an undo step appears. Two staves does not join the staves: it adds a fourth staff with the low notes of the first one. The guide says that a track never has more than two. Fix: In Check refuse a track with more than two staves, for both choices, with one plain sentence: 'Name has 3 staves. Double staff works on a track with one or two.' Test: a track with three staves is refused for both choices, the song is unchanged and no undo step is made."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R3-D01-007: Give both windows one fixed first line, 'As it is now', and start on it when the song's clef is not one of the offered clefs (the lists are fixed when the program starts, so a line made for each song would need more code). OK on this line changes nothing and is refused with the 'has this clef already' sentence. For an offered clef the window starts on that clef as today. The offered clefs stay as decided (octave shifts for treble only). Test: a bar with F4 and 8vb; both windows start on 'As it is now', OK keeps the clef, and choosing Bass sets the plain bass clef. R3-U03-003: In SectionTool.Run, when the typed bar is not the cursor's bar, the cursor's bar has no marker and the typed bar has one, refuse with the same kind of sentence: 'Bar 5 has a marker already: put the cursor in that bar to change it.' Changing the marker of the cursor's own bar and Delete marker stay as they are. Test: the case above is refused and the old marker stays; a new marker on an empty other bar still works. R3-U05-003: In Split, only when the track had one staff before (not when it is merged and split again, where a bass clef in the upper staff is the user's own), set the bars of the upper staff that have a bass clef to the treble clef without octave shift, leave other clefs as they are, and put the old clefs back in Undo. Test in Stage3DoubleStaffTests: a piano track in the bass clef gets a treble clef above and a bass clef below, and Undo gives the old clefs; a two-staff track with a bass clef in one bar of the upper staff keeps it after a split at another pitch. R4-E09-006: In Check refuse a track with more than two staves, for both choices, with one plain sentence: 'Name has 3 staves. Double staff works on a track with one or two.' Test: a track with three staves is refused for both choices, the song is unchanged and no undo step is made."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R3-D01-007: A clef without words in the list falls back to the first choice instead of saying what it is.",
+      "Root cause R3-U03-003: The rule 'one bar, one marker' is checked for a moved marker but not for a new one that is sent to another bar.",
+      "Root cause R3-U05-003: Split sets the clef of the new staff only and takes for granted that the first staff has a treble clef.",
+      "Root cause R4-E09-006: The command knows only the counts one and two.",
+      "Proof R3-D01-007: src/GuitarProWizard.Core/Editing/ClefTool.cs:173 (ChoiceOf): 'OfferedWords(bar.Clef, bar.ClefOttava) ?? Treble'. The list (src/GuitarProWizard.Core/Editing/ClefTool.cs:106-114) has octave shifts for the treble clef only and lacks 15ma, 15mb and the neutral clef. Both windows start with it (:139 and :143), and RunTrack (:145-148) sets what is shown. The comment at src/GuitarProWizard.Core/Editing/ClefTool.cs:131 promises 'Both windows open on the song's own clef ... so a plain OK changes nothing by mistake'. alphaTab reads F4 with 8vb from a Guitar Pro file. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3ClefTests.cs:176 checks the offered list, not a clef outside it. R1-C06-017 names the lower staff of a piano only.",
+      "Proof R3-U03-003: src/GuitarProWizard.Core/Editing/SectionTool.cs:263 (Run) counts it as a move only when the cursor's bar has a marker; otherwise it runs SetSectionCommand without movedFrom. Check (:191-202) refuses a bar that has a marker only for a move ('has a marker already: delete it first, or move this one to another bar'); without a move it only refuses the very same marker. Apply (:143) then writes over the old marker and gives back no message. The window opened with the marker of the cursor's bar (StartWith, :240), so the old section of the typed bar was never shown. The tooltip of the box says only 'Another number moves the marker to that bar'. tests/GuitarProWizard.Tests/Editing/Stage2/SectionTests.cs:148 tests the refusal for a move only.",
+      "Proof R3-U05-003: src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:184 (Split) sets a clef only on the bars of the new second staff (:209-213) and never on those of the first. docs/manual/guide.md:586 promises 'an upper staff with a treble clef'. src/GuitarProWizard.Core/Editing/ClefTool.cs:65 (SetClefCommand.Apply) changes every staff of the track (this part is R1-C06-017). tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DoubleStaffTests.cs:129 starts from a track with a treble clef only.",
+      "Proof R4-E09-006: src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:40 (Apply) joins the staves only when there are exactly two. With three, isDouble false skips both steps and :56 still gives the message '... has one staff.'; isDouble true goes straight to Split (:51), which adds one more staff (:198) and calls the result two staves. Check (:91-114) refuses only a track that has one staff already. MusicXML files open with as many staves as they name (alphaTab MusicXmlImporter, 'staves', EnsureStaveCount). docs/manual/guide.md:593: 'Only keyboard tracks can have two staves, and never more than two.' No test has a track with three staves.",
+      "Other findings named here: R1-C06-017 = task SS-QB-C06-B10 (Changing the clef of a piano track changes both staves).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R3-U03-003: (R12-N22-001; goes before the plan where the two differ) Guide, docs/manual/guide.md:613, at the Bar of the Section window: another number moves the marker there; when that bar already has a marker, nothing is changed and the message says so.",
+      "R3-D01-007: (R14-Q20-001) Call the first line Keep as it is, the words the Jump window already uses for the same thing, not As it is now."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D01-007 no longer happens. How to see it: Open a Guitar Pro song with a bass clef 8vb. Bar menu > Track clef…: the window says Treble. Press OK: the staff is drawn with a treble clef. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-U03-003 no longer happens. How to see it: Give bar 5 the section 'Exercise 2'. Put the cursor in bar 1 (no section), Bar > Section…, Bar 5, Name 'Exercise 3', OK: 'Exercise 2' is gone, without a message. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-U05-003 no longer happens. How to see it: Set the clef of a piano track to Bass with Track clef, then choose Double staff, Two staves. Both staves have a bass clef. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R4-E09-006 no longer happens. How to see it: Open a MusicXML organ part with three staves, Tools > Double staff, One staff: the message says it has one staff, the page still shows three. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3ClefTests|FullyQualifiedName~SectionTests|FullyQualifiedName~Stage3DoubleStaffTests|FullyQualifiedName~Stage3AllRowsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

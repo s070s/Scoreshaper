@@ -1,0 +1,329 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C03-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.873112,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T16:05:03Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "7fa416bd",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:26Z",
+      "updated_at": "2026-12-24T16:30:51Z",
+      "completed_at": "2026-12-24T16:30:51Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "7fa416bd"
+  },
+  "task": {
+    "title": "Fix R1-C02-003: Held notes and struck notes, and small and big bends, count as \"the same music\", so different riffs and songs are left out",
+    "objective": "R1-C02-003: In MusicReader: mark a note that is tied to a note before it in the same bar, in both compare modes (it is rhythm). A note held over from the bar before gets the mark too, except in the first bar of a part, where the cut part strikes it (PartFixer.DropTiesWithoutTheirNote). In Exact add the bend points, the whammy points, the trill note and speed, the tremolo speed, and tap, slap and pop as different marks. In SongFacts.FingerprintText add repeat start, repeat count and endings per bar. The same note list also finds the repeats that decide cut points, so compare the parts of the test songs before and after and accept only changes caused by a tie or a technique. The riff index then holds old keys: put a version in its first line and start a new list when it is older. Tests: pairs that differ in only one of these must not be the same; the same pair written twice must stay the same.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C02-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Music/MusicReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Analysis/PatternMatcher.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Library/SongFacts.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C02-003 (high, functional): ScoreShaper leaves out repeats, riffs and whole songs that are \"exactly the same\". But it does not notice whether a note is held on (tied) or struck again, nor how high a bend goes, which note a trill uses or how fast a tremolo is. A riff with a half-tone bend is thrown away as a copy of the riff with a full bend, and a held note as a copy of two struck ones. The guide says rhythm and playing techniques must be the same. Fix: In MusicReader: mark a note that is tied to a note before it in the same bar, in both compare modes (it is rhythm). A note held over from the bar before gets the mark too, except in the first bar of a part, where the cut part strikes it (PartFixer.DropTiesWithoutTheirNote). In Exact add the bend points, the whammy points, the trill note and speed, the tremolo speed, and tap, slap and pop as different marks. In SongFacts.FingerprintText add repeat start, repeat count and endings per bar. The same note list also finds the repeats that decide cut points, so compare the parts of the test songs before and after and accept only changes caused by a tie or a technique. The riff index then holds old keys: put a version in its first line and start a new list when it is older. Tests: pairs that differ in only one of these must not be the same; the same pair written twice must stay the same."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C02-003: In MusicReader: mark a note that is tied to a note before it in the same bar, in both compare modes (it is rhythm). A note held over from the bar before gets the mark too, except in the first bar of a part, where the cut part strikes it (PartFixer.DropTiesWithoutTheirNote). In Exact add the bend points, the whammy points, the trill note and speed, the tremolo speed, and tap, slap and pop as different marks. In SongFacts.FingerprintText add repeat start, repeat count and endings per bar. The same note list also finds the repeats that decide cut points, so compare the parts of the test songs before and after and accept only changes caused by a tie or a technique. The riff index then holds old keys: put a version in its first line and start a new list when it is older. Tests: pairs that differ in only one of these must not be the same; the same pair written twice must stay the same."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-C02-003: The note list used for comparing was made for finding similar bars and drops details that change the sound.",
+      "Proof R1-C02-003: src/GuitarProWizard.Core/Music/MusicReader.cs:70 (AddVoiceNotes) adds a tied note as a normal note with its own start and length and gives no sign that it is tied, in both compare modes; src/GuitarProWizard.Core/Music/MusicReader.cs:118 writes only the bend's type, not its points; line 130 only that there is a trill, line 131 only that there is a tremolo, line 132 only that the whammy bar is used, line 133 puts tap, slap and pop together. All comparisons use this list: src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs:65 (riffs across songs), src/GuitarProWizard.Core/Analysis/PatternMatcher.cs:211 (repeats inside a song), src/GuitarProWizard.Core/Library/SongFacts.cs:118 (Skip same music). The song text also has no repeat signs or endings (src/GuitarProWizard.Core/Library/SongFacts.cs:97), although its comment says two songs with the same text sound the same. LibraryChecks.IsSameMusic (src/GuitarProWizard.Core/Batch/LibraryChecks.cs:315) confirms with the same text, so it cannot catch the mistake. docs/manual/guide.md:152 promises notes, rhythm, playing techniques and dynamics. No test compares two bends of different height or a tied with a struck note.",
+      "Settled (R1-C02-003): Riffs already saved were compared the old way. What should happen to the list of saved riffs after this fix? -> Start a new list at the first run; riffs already saved can then be saved once more (Old and new comparison keys can never match, so keeping the old list would do nothing useful; existing files are not touched because Skip is the default.)",
+      "Other findings named here: R6-G20-001 = task SS-QB6-C03-B01 (A swung and a straight version of the same notes count as 'the same music', so one of the two is left out); R15-U02-004 = task SS-QB15-C02-C03 (Riff library: after a change of Match by, Match transposed or Match octaves no saved riff is recognised any more, and nothing says so).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C02-003: Start and length of a note become the ones it sounds with in a bar with a swing sign (R6-G20-001: a swung and a straight version of the same notes count as the same music today). Build both in one change, so the riff list gets one new version; mark or join ties on the sounded values. In Exact also add what is still missing in DescribeTechnique: the strum or arpeggio and its direction (beat.BrushType), beat.Rasgueado, the fade (beat.Fade), the ornament (note.Ornament), note.IsLeftHandTapped, and slight and wide vibrato as two marks. In the input songs about 90 bars in 57 songs equal another bar of the same track except for the strum or arpeggio sign. Tests: a chord strummed down, up and not at all are three different bars in Exact and one in Notes and rhythm.",
+      "R1-C02-003: Add in Exact also strum or arpeggio (kind and direction), pick stroke, fade, wah-wah, rasgueado, golpe, left-hand tap and the crescendo or diminuendo sign (R7-H02-002), in the same change, so the list of saved riffs gets one new version.",
+      "R1-C02-003: The one new version of part-index.tsv also covers the way a drum is struck (R7-H18-003), so build that in the same change.",
+      "R1-C02-003: Sort the notes of a bar by start, pitch, length and then technique (ordinal), so that two voices with the same note give the same list whichever comes first (R9-K06-002). Same new version of the riff list. In SongFacts.FingerprintText build one text per track and join them in ordinal order, as PartFingerprint.MusicKey does, so that a song with its tracks in another order is the same music (R9-K06-003). Test: the same song with two tracks changed round is the same music, with one other note it is not.",
+      "R1-C02-003: In SongFacts.FingerprintText write a tempo mark only when the same text (place and tempo) is not there yet for this bar: alphaTab lists the first tempo of every .gp3, .gp4 and .gp5 file twice, so such a song never equals its .gp file (R10-L13-002). Test: a first bar with the same mark twice gives the fingerprint of the song with one mark; two different tempos on the first beat still differ. In MusicReader.AddVoiceNotes give the last beat of a bar back the time that grace notes before the beat at the start of the next bar take from it (the sum of their PlaybackDuration), so a bar does not change because the next one begins with a grace note (R10-L14-002). Same new version of the riff list. Tests: two songs that differ only in such a grace note in bar 3 differ in bar 3 only; a riff whose second copy is followed by a grace note is found as a repeat.",
+      "R1-C02-003: (R12-N21-003; goes before the plan where the two differ) The exception for the first bar of a part holds in the same way for the first bar after bars that were left out: use the rule of PartFixer (StartsAfterGap) and do not write a second one. Test: a part made of bars 1, 2 and 5 whose bar 5 begins with a note held over from bar 4 has the same key as a part in which this note is struck.",
+      "R1-C02-003: (R13-P23-002; goes before the plan where the two differ) How a note gets the start and length it sounds with in a bar with a swing sign, also in a bar marked repeat the previous bar, stands in full in the task SS-QB6-C03-B01 (R6-G20-001): read its requirement and build it here. (R13-P23-005; goes before the plan where the two differ) Run PatternMatcherTests, LibraryTests and SongCompareTests too, because these classes test the code that changes here.",
+      "R1-C02-003: (R15-S19-001) Put the version into each line and not into a first line: the first of the four columns begins with it, for example 2|guitar. ScoreShaper 2.10.0 drops a line that has not four columns and writes the list again, so on two PCs with different versions a version line would be lost and the list would start anew each time. Lines of another version, older or newer, never count, but Save writes them back unchanged; only a line whose file this run wrote is taken out. Tests: a list with lines of version 1, 2 and 3: only those of version 2 leave a riff out, all others are still there after Save; read and written by the rule of 2.10.0, the lines of version 2 are still there.",
+      "R1-C02-003: (R15-S28-006; goes before the plan where the two differ) Two commits, each with its tests. First SongFacts.FingerprintText (repeats, endings, tempo marks, one text for each track in a fixed order), which does not touch the list of riffs. Then everything in MusicReader (ties, swing, grace notes, playing marks, the order of the notes) together with the new version in each line of the list of riffs, because the version may change only once.",
+      "R1-C02-003: Write the first column in one small method and read it in one small method, because R15-U02-004, a later task, puts the compare settings between the version and the instrument.",
+      "R1-C02-003: Leave out tracks without a note, in the same two commits. First commit, SongFacts.FingerprintText: write no text for a track that has no note in the whole song, unless the song has no note at all. Second commit, PartFingerprint.MusicKey and SongPlanner.MarkPartMusic: write no line for a track that has no note in the bars of the part, and leave it out of the instrument key of that part; when no track of the part has a note, keep both as they are. This falls under the same new version of the riff list. The folder name call in SongProcessor stays. Tests: two guitars against the same two and a silent third are one part; a third guitar with one note makes two; a silent guitar part and a silent drum part are not the same; a song with an empty track more is the same music (R16-T08-004)."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R1-C02-003 no longer happens. How to see it: Make a song with two bars: the same note with a 1/2-tone bend, then with a full bend (same bend type). Run \"1-bar riffs from all songs, repeats left out\": only the first bar is saved, the second says \"Same music as ...\". The same happens with two tied quarter notes against two struck quarter notes. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~HiHatStateTests|FullyQualifiedName~PatternMatcherTests|FullyQualifiedName~LibraryTests|FullyQualifiedName~SongCompareTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

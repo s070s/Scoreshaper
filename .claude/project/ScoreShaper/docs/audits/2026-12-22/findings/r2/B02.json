@@ -1,0 +1,94 @@
+{
+  "id": "B02",
+  "round": "r2",
+  "checked": [
+    "Every class that implements IEditCommand (203 classes, list made with rg): Apply, Undo, what the undo record holds, what a second Apply (redo) uses",
+    "src/GuitarProWizard.Core/Editing/EditHistory.cs, src/GuitarProWizard.Core/Editing/EditorScreen.cs, src/GuitarProWizard.Core/Editing/BeatSnapshot.cs, src/GuitarProWizard.Core/Editing/BarRules.cs, src/GuitarProWizard.Core/Editing/VoiceFlow.cs, src/GuitarProWizard.Core/Editing/NoteEntry.cs (joined steps), src/GuitarProWizard.Core/Editing/EditorToolbar.cs (triplet at the end)",
+    "Tool windows that show their change: ToolTrial.cs, ToolRunner.cs, ToolDialog.xaml.cs, KitMapWindowState.cs (OK, Cancel, refused, held redo list)",
+    "Shown tracks, cursor, selection, mixer, parts and colours after undo and redo: EditorScreen.cs, EditorCursor.cs, Selection.cs, TrackMixer.cs, SongParts.cs, TrackColours.cs, EditorViewModel.cs (RefreshTrackChoices)",
+    "Places that change the song without a command: mixer drag (ends in one command), saving (rounding put back), drawing (display rules put back), title of a new song, parts and colours (kept beside the song by design)",
+    "Save mark: EditHistory.MarkSaved, MarkUnsaved, IsModified and their callers",
+    "AudioReview.cs commands (keep, delete, change, accept all)",
+    "tests/GuitarProWizard.Tests/Editing/UndoTests.cs and the undo parts of ClipboardTests, Stage3FermataTests, PianoRollGuitarTests"
+  ],
+  "already_known": [
+    "R1-C05-001",
+    "R1-C05-003",
+    "R1-C06-004",
+    "R1-C06-008",
+    "R1-C06-013",
+    "R1-C08-013"
+  ],
+  "not_checked": [
+    "Nothing was run: all results come from reading the code of the app and of alphaTab 1.8.4",
+    "How the empty drawing area of R2-B02-001 looks in the app",
+    "Memory of a very long undo list (open task SS-PERF-MEM-UNDO)"
+  ],
+  "findings": [
+    {
+      "id": "R2-B02-001",
+      "area": "reliability",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After undoing a paste that ran past the end of the song, or after such a paste was refused, bars with ties or triplets can no longer be drawn or played",
+      "problem": "When you paste several bars near the end, the app adds the bars that are missing. Ctrl+Z takes them away again, but the older bars that were pasted over come back only half: they are not made ready for drawing and playing. If one of them holds a triplet or a tied note, the Editor cannot draw those bars and Play or a MIDI export fails, until something in that bar is edited or the song is opened again. The same happens when the paste itself is refused because it would cover a tied note.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:314 (PasteCommand.Undo) puts new copies of all covered beats into their voices; src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:317-321: when bars were added it calls addedBars.Undo and returns, so BarRules.Finish(bars) at :323 never runs. addedBars.Undo finishes only the last old bar (src/GuitarProWizard.Core/Editing/BarCommands.cs:176, Settle(score, beforeBar, 0), with Neighbourhood at src/GuitarProWizard.Core/Editing/BarCommands.cs:60 = one bar before the place). Every earlier pasted bar keeps unfinished copies. alphaTab's BeatCloner and NoteCloner do not copy TupletGroup, TieOrigin, NextBeat or PreviousBeat (src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:58 stores such copies). Drawing then reads Beat.TupletGroup.Beats[0] for a beat with HasTuplet (alphaTab BeatContainerGlyph.IsFirstOfTupletGroup) and TieOrigin.HasBend for a tied note (alphaTab ScoreBeatContainerGlyph.CreateTies), both on null; the error reaches src/GuitarProWizard.Core/Editing/EditorPage.cs:327 and EditorScreen shows 'these bars could not be drawn' (src/GuitarProWizard.Core/Editing/EditorScreen.cs:863). MidiFileGenerator walks TieOrigin of every tied note the same way. PasteCommand.Fail (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:327) uses the same Undo, and Write refuses a covered tie only after bars were added and the snapshot was taken (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:432). The test Paste_PastTheEnd_AddsBarsAndUndoTakesThemAway (tests/GuitarProWizard.Tests/Editing/ClipboardTests.cs:69) covers one old bar only, has no tie or tuplet, and compares saved bytes, which do not show it.",
+      "how_to_see": "Open a song of 8 bars with a triplet in bar 7. Select bars 1 to 3, Ctrl+C, put the cursor at the start of bar 7, Ctrl+V (bar 9 is added), then Ctrl+Z: bar 7 cannot be drawn. With a tied note inside bar 7 instead of the triplet the paste is refused, and Play then says that the song cannot be played.",
+      "root_cause": "The undo of a paste skips the finishing of its own bars when it also takes added bars away.",
+      "fix": "In PasteCommand.Undo remove the early return: after addedBars.Undo(score) run BarRules.Finish and NoteCommand.RefreshBars on the pasted bars that are still in the song (bars whose index is below score.MasterBars.Count and that the staff still holds). Test in ClipboardTests: three bars pasted on the second-last bar, which holds a triplet, then undo: every tuplet beat has a TupletGroup, the page draws and MidiWriter.ToBytes works; the same for a paste refused because of a tie in that bar."
+    },
+    {
+      "id": "R2-B02-002",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Undo of deleting or moving the second note of a hammer-on or pull-off brings the note back but not the hammer-on",
+      "problem": "Take 5 hammered to 7 on one string. Click the 7, press Delete, then Ctrl+Z: the 7 is back, but the hammer-on or pull-off between the two notes is gone, and nothing says so. It happens when no other note is played on that string in the rest of the bar and the next three bars. Moving the second note to another string and undoing it does the same.",
+      "proof": "src/GuitarProWizard.Core/Editing/NoteCommands.cs:43-45 (NoteCommand.Apply) saves only the edited beat and the beats tied to it. src/GuitarProWizard.Core/Editing/BarRules.cs:32 then finishes every beat of the bar, and alphaTab's Note.Finish sets IsHammerPullOrigin to false on a note that finds no next note on its string (FindHammerPullDestination looks three bars ahead). That note is in the beat before, which was not saved, so Undo (src/GuitarProWizard.Core/Editing/NoteCommands.cs:57-62) cannot give the mark back. Reached by Delete on a selected note head (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:594, RemoveNoteCommand), by a click that removes a note in the instrument panes (src/GuitarProWizard.Core/Editing/PaneEntry.cs:25) and by the String box of the side panel (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:272). The same pattern, saving only the beats of the plan, is in src/GuitarProWizard.Core/Editing/PitchCommands.cs:579 (moves by semitones and Refret), src/GuitarProWizard.Core/Editing/ChordCommands.cs:66 and src/GuitarProWizard.Core/Audio/AudioReview.cs:223. Length changes and whole-beat deletes save the whole voice and are safe (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:84); the piano roll too, its test is PianoRollGuitarTests.Move_ToAnotherStringDropsTheHammerOnWithAOneLineNote_AndUndoBringsItBack. No score command has such a test. R1-C06-008 names the sister case, a tie into the next bar; its fix keeps only the ties of the bar after, so it would not cure this.",
+      "how_to_see": "In the last bar of a song write 5 and 7 on the G string, set Hammer-on on the 5, then a note on another string. Click the 7, press Delete, press Ctrl+Z, and look at the 5 and the 7: the arc is gone.",
+      "root_cause": "Finishing a bar changes marks of notes the command did not touch, and the undo record holds only the touched beats.",
+      "fix": "Use one helper for this and R1-C06-008: BarRules.Finish (or a small record made before it) remembers IsHammerPullOrigin, SlideOutType and IsTieDestination of the notes in the finished bars and the bar after, and Undo writes those marks back by position after the snapshot is restored and before finishing. Simplest place: BeatSnapshot.Take adds these marks for the bars of its beats, and Restore puts them back. Tests in UndoTests: the two-note hammer-on in the last bar, with remove note, move to other string, transpose and Refret of the second note, each undone: same saved bytes as before."
+    },
+    {
+      "id": "R2-B02-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Changing a length or inserting a note before a fermata copies the fermata to other beats, and Undo leaves the copies in the song",
+      "problem": "A fermata belongs to a time in the bar. When an edit pushes the note with the fermata to a later place, the old place keeps its fermata and the new place gets one too, on every track. Undo moves the note back but takes none of the extra fermatas away, so they stay in the sheet, hold the time in Play, and are saved in the file.",
+      "proof": "alphaTab's Voice.Finish adds a beat's own fermata to the bar's list at the beat's new time and gives every beat without one the fermata the list has at its time (Voice.Finish, MasterBar.AddFermata and MasterBar.GetFermata). It never removes one. The push moves the same Beat objects, with their Fermata, to new places (src/GuitarProWizard.Core/Editing/VoiceFlow.cs:416-422) and then finishes the bars; VoiceFlow.Undo (src/GuitarProWizard.Core/Editing/VoiceFlow.cs:157-168) puts beats and automations back but not MasterBar.Fermata. RhythmCommand.Apply finishes the over-full bar once more before it decides to push (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:96-103), and its Undo (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:122-146) does not touch the list either. Only Join bars and Split bar move the list with an undo step (src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:103-112) and FermataCommand sets it; rg for Fermata finds no other command. The GP writer writes the bar's list (alphaTab GpifWriter._writeFermatas) and Play holds every entry (src/GuitarProWizard.Core/Export/FermataHold.cs:48). Stage3FermataTests has no edit before a fermata.",
+      "how_to_see": "In a 4/4 bar of four quarters put a fermata on the fourth one, with another bar after it. Make the first quarter a half note: the fourth note moves to the next bar with its fermata, and the third note, now at the old place, has one too. Press Ctrl+Z: the next bar still starts with a fermata on every track.",
+      "root_cause": "The bar's fermata list is written by alphaTab as a side effect of finishing, and the commands that move beats neither move nor save it.",
+      "fix": "Keep the list right in one place. In the push and in the rhythm commands save the fermata lists of the changed bars before the first finish; after the beats are placed set beat.Fermata to null on every beat of these bars, move each saved fermata with the beat it stood on when that beat moved and no other track has a note at the old time, else leave it, and finish. Undo writes the saved lists back and clears beat.Fermata before it finishes. Tests in Stage3FermataTests: a length push, insert mode and a triplet before a fermata leave one fermata, and undo gives the same saved bytes."
+    },
+    {
+      "id": "R2-B02-004",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Undo of Merge tracks as voices does not put the tracks back into their parts, and a part that became empty stays deleted",
+      "problem": "You can keep named parts, such as Guitars or Rhythm section. When tracks are merged, the merged tracks leave their parts, and a part left with no track is deleted. Ctrl+Z brings the tracks back, but not the parts: the track is missing from them or the whole part is gone. Undo of Delete track does this right. In the same way a track that was added, coloured or put in a part, then undone and redone, comes back without its colour and outside its part.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorScreen.cs:303-311 drops the tracks that left the song from every part (SongParts.DropGoneTracks) and deletes empty parts. DeleteTrackCommand keeps the parts and restores them (src/GuitarProWizard.Core/Editing/TrackCommands.cs:231 and src/GuitarProWizard.Core/Editing/TrackCommands.cs:242). MergeTracksAsVoicesCommand takes its source tracks out (src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:64) and its Undo (src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:69-87) restores tracks, voices and automations but not the parts; rg shows SongParts.Snapshot in DeleteTrackCommand only. The second case: AddTrackCommand makes a new Track object at every Apply (src/GuitarProWizard.Core/Editing/TrackCommands.cs:198), while parts and colours belong to the Track object (src/GuitarProWizard.Core/Editing/SongParts.cs:16, src/GuitarProWizard.Core/Editing/TrackColours.cs:18), and Undo has dropped the old object from the parts.",
+      "how_to_see": "Make a part Lead that holds only track 2. Run Merge tracks as voices on tracks 1 and 2, then press Ctrl+Z. Track 2 is back; the part Lead is not.",
+      "root_cause": "The screen changes the parts when a track goes, outside the command, and only one command knows that.",
+      "fix": "Let the merge keep SongParts.Snapshot before it takes tracks out and call SongParts.Restore in Undo, as DeleteTrackCommand does. For added tracks reuse the Track object of the first run on Redo and keep and restore the parts around it. Tests: merge and undo with a part that holds one of the tracks and a part that holds only the merged track; add, colour, undo, redo."
+    },
+    {
+      "id": "R2-B02-005",
+      "area": "reliability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The triplet button at the end of the song, when refused, leaves three steps in Redo and throws the old redo steps away",
+      "problem": "At the end of the song the triplet button first enters three rests and then makes them a triplet. With half or whole notes the three rests do not fit one bar, so the app refuses and takes them back. But Redo now offers 'Enter rest' steps you never made, and steps you had undone before can no longer be redone.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs:173-190 (NewTriplet) enters the rests as three real history steps, which clears the redo list (src/GuitarProWizard.Core/Editing/EditHistory.cs, Do), and on refusal calls TakeBack, which uses screen.Undo (src/GuitarProWizard.Core/Editing/EditorToolbar.cs:197-203), so each step goes to the redo list. With half notes in 4/4 the rests stand in two bars, and TupletCommand.CheckGroups refuses a group that is not in one voice of one bar (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1047). ToolTrial does the same job right with HoldRedo, Withdraw and RestoreRedo (src/GuitarProWizard.Core/Editing/ToolTrial.cs:42 and :92). The test Triplet_AtTheEndOfTheSong_EntersThreeNewBeatsAsATriplet checks only the case that works.",
+      "how_to_see": "Undo one edit, move the cursor behind the last bar, choose the half note, click the triplet button: it is refused, and Redo is now the entry of a rest, not your undone edit.",
+      "root_cause": "Taking back a failed joined action uses the user's Undo instead of the silent take-back.",
+      "fix": "In NewTriplet hold the redo list first, take the rests back with screen.Withdraw and restore the list. Test in EditorToolbarTests: a refused triplet at the end leaves UndoSteps, RedoSteps and RedoText as they were."
+    }
+  ]
+}

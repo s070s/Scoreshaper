@@ -1,0 +1,383 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C03-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.567469366111,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T03:38:59Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "fb55ab60",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:58Z",
+      "updated_at": "2026-12-27T04:35:41Z",
+      "completed_at": "2026-12-27T04:35:41Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "fb55ab60"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: A hidden chord diagram gets the new chord name but keeps the old finger positions; Key finding does not count the notes of bars…",
+    "objective": "R1-C03-009: In MoveDiagram skip only a chord with no strings and move the frets of a hidden diagram too. When the shape no longer fits, clear its strings and barres, so no old shape is left under the new name; this also belongs in the branch for shown diagrams (src/GuitarProWizard.Core/Pitch/Repitcher.cs:253-257), which today hides the diagram but keeps the old frets. Give the warning only when the diagram was shown. Tests in RepitchTests: ShowDiagram off and it fits, ShowDiagram off and it does not fit, shown and it does not fit. R1-C03-010: In KeyFinder.PitchClassTime go bar by bar and use SimileWriter.PlayedBar, as MusicReader does. Test in KeyTests with the example above. R1-C03-011: Plan and check the new tuning per staff (key: track and staff) in PitchPlanner, Repitcher and PitchVerifier; a staff with no matching tuning stays as it is and is named in the warning. Tests in RepitchTests: 6 + 7 strings with Drop D, two tunings with Same frets. R3-D14-008: In Parse accept the offered roots and also the roots that KeyNames uses for its 15 signatures, which adds only 'Cb'; the offered list stays as it is. Work out the note of 'Cb' in KeyPick.Key properly (11), not from the 'not found' value -1. Tests: 'Cb Major' reads back as seven flats; 'Cb Minor' gives the key of B minor; for all 15 signatures KeyPick.Of(...).Text read by Parse gives the same signature; 'E# Minor' and 'H Major' are still refused.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C03-009, R1-C03-010, R1-C03-011, R3-D14-008)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/Repitcher.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/KeyFinder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Music/MusicReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/PitchPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/PitchVerifier.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/KeyPick.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/KeyNames.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NewSongChoices.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C03-009 (low, functional): After a transpose or retune the diagrams that are shown move with the chords. A diagram that is hidden in the song keeps its old frets while its name changes. When someone shows it later in Guitar Pro or in the Editor, a chord called D is drawn with the fingers of C. Fix: In MoveDiagram skip only a chord with no strings and move the frets of a hidden diagram too. When the shape no longer fits, clear its strings and barres, so no old shape is left under the new name; this also belongs in the branch for shown diagrams (src/GuitarProWizard.Core/Pitch/Repitcher.cs:253-257), which today hides the diagram but keeps the old frets. Give the warning only when the diagram was shown. Tests in RepitchTests: ShowDiagram off and it fits, ShowDiagram off and it does not fit, shown and it does not fit."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-C03-010 (low, functional): The key is found from how long each note sounds. Bars with the percent sign count as silent there, although they play the bar before again. In a song that uses many of them the weight of the notes is not what is heard, so a close result can name another key or say that the key is unclear. Fix: In KeyFinder.PitchClassTime go bar by bar and use SimileWriter.PlayedBar, as MusicReader does. Test in KeyTests with the example above."
+      },
+      {
+        "id": "FR-003",
+        "description": "R1-C03-011 (low, functional): A track can hold two tab staves with different strings, for example six strings and seven. Retune looks only at the first. The other staff is left alone, and the check at the end then says that the track 'did not get its new tuning' and nothing is saved for the song. With Same frets, two staves with the same number of strings but different tunings both get the first staff's tuning, so the frets of the second change although they should stay. Such songs are rare. Fix: Plan and check the new tuning per staff (key: track and staff) in PitchPlanner, Repitcher and PitchVerifier; a staff with no matching tuning stays as it is and is named in the warning. Tests in RepitchTests: 6 + 7 strings with Drop D, two tunings with Same frets."
+      },
+      {
+        "id": "FR-004",
+        "description": "R3-D14-008 (low, functional): A song can be in C flat major (seven flats): New song offers it and opened files can have it. In the Details panel the key is shown as Cb and Major. Choosing Minor there is refused with the sentence 'Choose a key from the lists, like G and major.', although the choice came from the list. Every other key can be switched, because a root without its own signature takes the usual spelling of the same key. Fix: In Parse accept the offered roots and also the roots that KeyNames uses for its 15 signatures, which adds only 'Cb'; the offered list stays as it is. Work out the note of 'Cb' in KeyPick.Key properly (11), not from the 'not found' value -1. Tests: 'Cb Major' reads back as seven flats; 'Cb Minor' gives the key of B minor; for all 15 signatures KeyPick.Of(...).Text read by Parse gives the same signature; 'E# Minor' and 'H Major' are still refused."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C03-009: In MoveDiagram skip only a chord with no strings and move the frets of a hidden diagram too. When the shape no longer fits, clear its strings and barres, so no old shape is left under the new name; this also belongs in the branch for shown diagrams (src/GuitarProWizard.Core/Pitch/Repitcher.cs:253-257), which today hides the diagram but keeps the old frets. Give the warning only when the diagram was shown. Tests in RepitchTests: ShowDiagram off and it fits, ShowDiagram off and it does not fit, shown and it does not fit. R1-C03-010: In KeyFinder.PitchClassTime go bar by bar and use SimileWriter.PlayedBar, as MusicReader does. Test in KeyTests with the example above. R1-C03-011: Plan and check the new tuning per staff (key: track and staff) in PitchPlanner, Repitcher and PitchVerifier; a staff with no matching tuning stays as it is and is named in the warning. Tests in RepitchTests: 6 + 7 strings with Drop D, two tunings with Same frets. R3-D14-008: In Parse accept the offered roots and also the roots that KeyNames uses for its 15 signatures, which adds only 'Cb'; the offered list stays as it is. Work out the note of 'Cb' in KeyPick.Key properly (11), not from the 'not found' value -1. Tests: 'Cb Major' reads back as seven flats; 'Cb Minor' gives the key of B minor; for all 15 signatures KeyPick.Of(...).Text read by Parse gives the same signature; 'E# Minor' and 'H Major' are still refused."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-C03-009: Hidden was read as 'has no diagram'.",
+      "Root cause R1-C03-010: The key finder has its own walk over the bars.",
+      "Root cause R1-C03-011: Tunings are planned per track, but they belong to a staff.",
+      "Root cause R3-D14-008: The list of roots is used both for what a picker offers and for what can be read, and the one key outside it was only added to the picker.",
+      "Proof R1-C03-009: src/GuitarProWizard.Core/Pitch/Repitcher.cs:238 (MoveDiagram) returns at once when ShowDiagram is off, after src/GuitarProWizard.Core/Pitch/Repitcher.cs:214 has moved the name. The Guitar Pro writer saves the frets of hidden diagrams too, with ShowDiagram false.",
+      "Proof R1-C03-010: src/GuitarProWizard.Core/Pitch/KeyFinder.cs:158 (PitchClassTime) goes over the written beats, while src/GuitarProWizard.Core/Music/MusicReader.cs:46 reads the bar that is really played. The summary at src/GuitarProWizard.Core/Pitch/KeyFinder.cs:56 promises 'the pitches it really plays'.",
+      "Proof R1-C03-011: src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:124 takes the first staff with strings and src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:150 stores one tuning per track. src/GuitarProWizard.Core/Pitch/Repitcher.cs:75 skips a staff with another number of strings, but src/GuitarProWizard.Core/Pitch/PitchVerifier.cs:113 asks every staff of a guitar or bass track for that tuning.",
+      "Proof R3-D14-008: src/GuitarProWizard.Core/Pitch/KeyPick.cs:22 (Roots) has 17 roots without 'Cb', and Parse at src/GuitarProWizard.Core/Pitch/KeyPick.cs:68 returns nothing for a root that is not in it, while KeyPick.Of (:91) makes 'Cb Major' from src/GuitarProWizard.Core/Pitch/KeyNames.cs:32. src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:153 adds the missing root to the list it shows, but src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:190 reads 'Cb Minor' with Parse and SetKey (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:453 to :457) refuses. KeyPick.Key (:36 to :49) could already turn such a root into the usual key (B minor). New song has the key: src/GuitarProWizard.Core/Editing/NewSongChoices.cs:31 (all 15 signatures).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C03-011: The tunings per staff also hold the moved strings of tracks that are not played on strings (R7-VU04-001)."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C03-009 no longer happens. How to see it: In Guitar Pro hide the diagram of a C chord, save, transpose the song by +2 in ScoreShaper, open the result and show the diagram again: it is named D and drawn as C. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C03-010 no longer happens. How to see it: One guitar track in 4/4. Bar 1: a quarter note F and rests. Bars 2 to 8: the percent sign. Bar 9: a half note F sharp, then the sixteenths C, D, E, G, A, B, C, D. The key found is G/Em, although F sounds for eight quarters and F sharp for two; it should be C/Am. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-C03-011 no longer happens. How to see it: A guitar track with two tab staves, six strings and seven strings. Settings, Pitch, New tuning: Drop D, Process: the song fails with 'Pitch check failed: track ... did not get its new tuning.' A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D14-008 no longer happens. How to see it: New song with the key of seven flats (Cb major). In Details, change the key's Major to Minor: the message appears and nothing changes. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RepitchTests|FullyQualifiedName~KeyTests|FullyQualifiedName~KeyPickTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

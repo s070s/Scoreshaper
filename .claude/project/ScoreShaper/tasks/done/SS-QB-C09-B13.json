@@ -1,0 +1,314 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C09-B13",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.8442321258572,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T09:53:42Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "4c0f8d40",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:44Z",
+      "updated_at": "2026-12-25T10:29:14Z",
+      "completed_at": "2026-12-25T10:29:14Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "4c0f8d40"
+  },
+  "task": {
+    "title": "Fix R2-B10-004: Loop these bars, Play selection and Export of selected bars also play bars before the selection when a repeat goes back past it",
+    "objective": "R2-B10-004: Split the bars in play order into unbroken stretches that stay inside the chosen bars. Take the first stretch that holds the first bar and reaches the last bar after it. Loop and export: from the first time the first bar is played in it to the last time the last bar is played in it, so repeats inside the loop play as written. Play selection and the roll's time selection use the same stretch but end at the first time the last bar is played in it after the start, because a range that is played once is meant to stop before a repeat (src/GuitarProWizard.Core/Editing/EditorTransport.cs:269). When there is no such stretch (some alternate endings) keep today's result. One function finds the stretch for all four callers. Tests: order 1 2 1 2 3 with bars 2 to 3 gives 2, 3 for all four callers; the row (2, 3) changes to 14400 to 19200; the row (1, 2) stays 2400 to 16800.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R2-B10-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/EditorPlaybackTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R2-B10-004 (medium, functional): Take a song whose bars 1 and 2 repeat, and select bars 2 and 3. You expect to hear 2, 3. You hear 2, 1, 2, 3: the loop runs back to bar 1, which is not in it. The same happens with Play selection, the time selection of the piano roll and Export as audio of the selected bars, so the WAV file holds bars that were not chosen. With long repeated sections that can be most of the song. Fix: Split the bars in play order into unbroken stretches that stay inside the chosen bars. Take the first stretch that holds the first bar and reaches the last bar after it. Loop and export: from the first time the first bar is played in it to the last time the last bar is played in it, so repeats inside the loop play as written. Play selection and the roll's time selection use the same stretch but end at the first time the last bar is played in it after the start, because a range that is played once is meant to stop before a repeat (src/GuitarProWizard.Core/Editing/EditorTransport.cs:269). When there is no such stretch (some alternate endings) keep today's result. One function finds the stretch for all four callers. Tests: order 1 2 1 2 3 with bars 2 to 3 gives 2, 3 for all four callers; the row (2, 3) changes to 14400 to 19200; the row (1, 2) stays 2400 to 16800."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R2-B10-004: Split the bars in play order into unbroken stretches that stay inside the chosen bars. Take the first stretch that holds the first bar and reaches the last bar after it. Loop and export: from the first time the first bar is played in it to the last time the last bar is played in it, so repeats inside the loop play as written. Play selection and the roll's time selection use the same stretch but end at the first time the last bar is played in it after the start, because a range that is played once is meant to stop before a repeat (src/GuitarProWizard.Core/Editing/EditorTransport.cs:269). When there is no such stretch (some alternate endings) keep today's result. One function finds the stretch for all four callers. Tests: order 1 2 1 2 3 with bars 2 to 3 gives 2, 3 for all four callers; the row (2, 3) changes to 14400 to 19200; the row (1, 2) stays 2400 to 16800."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R2-B10-004: A range of written bars is turned into one stretch of played time from its first place to its last, and the bars played in between are not checked.",
+      "Proof R2-B10-004: The bars are played in the order 1 2 1 2 3. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:368 (RangeOfLoopTicks) starts at the first time bar 2 is played and src/GuitarProWizard.Core/Editing/EditorPlayback.cs:380 ends at the last bar, and nothing looks at whether the bars between lie inside the loop; everything in that stretch of time is played. Its own comment says a repeat that goes back to a bar before the loop is not played (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:359). src/GuitarProWizard.Core/Editing/EditorPlayback.cs:278 (RangeOf, used by Play selection) and src/GuitarProWizard.Core/Editing/EditorPlayback.cs:324 (RangeOfTicks, used by the roll's time selection) take the first time of the first and of the last place, with the same result; the comment at src/GuitarProWizard.Core/Editing/EditorPlayback.cs:315 says the repeat is not played. Export: src/GuitarProWizard.Core/Editing/EditorTransport.cs:229 (SelectedBarsMilliseconds). docs/manual/guide.md:1225 says Play selection plays only the selected notes. One test holds the present behaviour of the loop against the comment: tests/GuitarProWizard.Tests/Editing/EditorPlaybackTests.cs:448 (bars 3 to 4 in the order 1 2 3 2 3 2 3 4 play from the first bar 3, so bar 2 sounds twice).",
+      "Settled (R2-B10-004): A loop over bars 2 and 3 crosses a repeat that goes back to bar 1. What should play? -> Only bars of the loop: 2, 3 (The band over the bars, the guide and the comment in the code all promise that only the chosen bars play; repeats that lie inside the loop still play as written.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R2-B10-004: The end of the stretch for Play selection is the end of the bar when the last selected beat is only the stand-in of an empty bar (R7-VU08-002).",
+      "R2-B10-004: (R8-VU03-001) The stretch ends at the last time the last bar is played in it, also when the music goes back into the chosen bars after that and leaves through another bar, as at a first ending. Keep the result of today only when no stretch holds the first bar and later the last one. ExportStart tells two cases apart: nothing selected gives the sentence of today; bars selected but no stretch gives: These bars are not played one after the other because of the endings or jumps. Choose other bars, or switch Play repeats off. BeginTicks uses the same sentence for a loop. Tests: bars 1 to 4 with a repeat start on 1, a first ending with the repeat sign on 2 and a second ending on 3: a loop, the Speed trainer and an export of bars 1 to 2 play 1, 2; a loop over 1 to 3 plays 1, 2, 1, 3; bar 2 alone plays; a first ending for rounds 1 and 2 with three rounds plays 1, 2, 1, 2; a selected bar that is never played gives the new sentence and not Select the bars to export first.",
+      "R2-B10-004: (R12-N20-008; goes before the plan where the two differ) In place of the words bars selected but no stretch gives: Three steps in this order, for all four callers. First, the unbroken stretch. Second, when there is none, the result of today, if today gives one: bars 2 and 3 as first and second ending play 2, 1, 3, because the second ending is never reached from the first one directly. Third, only when today gives nothing either, for example because a chosen bar is never played, the refusal: These bars are not played one after the other because of the endings or jumps. Choose other bars, or switch Play repeats off. Test in addition: the order 1 2 1 3 with bars 2 to 3 plays and exports 2, 1, 3 as before this change.",
+      "R2-B10-004: (R14-Q02-001) Two more rules for a loop and for an export of selected bars. First, before the three steps: a loop from the start of bar 1 to the end of the last written bar is the whole song, so give the time from 0 to the end of the last played bar, also when the last written bar is never played. Second, when the unbroken stretch that was found runs to the end of the music (its last played bar is the last one played at all), the loop ends there and not at the last time the last chosen bar is played. Play selection and the time selection of the piano roll do not get these two rules. Tests: Fine on 2 and D.C. al Fine on 4 of four bars: a loop of 1 to 4 plays 1 2 3 4 1 2, 1 to 3 plays 1 2 3, 2 to 4 plays 2 3 4; the same song with an empty fifth bar loops as a whole; Segno on 2, Fine on 3 and D.S. al Fine on 5 of five bars: 1 to 5 plays 1 2 3 4 5 2 3 and 2 to 5 plays 2 3 4 5 2 3; a song without jumps keeps its times.",
+      "R2-B10-004: (R18-X09-001) Between the second step (today's result) and the refusal comes one more step: when both chosen bars are played but no stretch was found, because the last bar is the first ending of a later repeat, play from the first time the first bar is played to the last time the last bar is played before a bar behind it is played. The refusal is then only for a chosen bar that is never played after the first one. Test: a song of six bars with two repeats, each with two endings, played 1 2 1 3 4 5 4 6: bars 2 to 5 give 2 1 3 4 5, for the loop, for Export as audio and for Play selection alike; a real check is Condemned to rot, bars 7 to 14."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R2-B10-004 no longer happens. How to see it: Four bars, a repeat over bars 1 and 2. Select bars 2 and 3, choose Loop these bars and press Play: bar 1 sounds in the loop. Export the selected bars as WAV: the file is four bars long and not two. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorPlaybackTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

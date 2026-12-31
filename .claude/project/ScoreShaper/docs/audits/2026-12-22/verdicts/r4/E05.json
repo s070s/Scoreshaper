@@ -1,0 +1,20 @@
+{
+  "id": "E05",
+  "round": "r4",
+  "verdicts": {
+    "R4-E05-001": {
+      "verdict": "changed",
+      "fix": "For the drawing only, mark a bar as a pickup bar when its time signature or triplet feel differs from the bar before it and it lies in the rest that starts at the first drawn bar. Do the same for the first drawn bar itself when it has a bar before it, so that the drawing and MultiBarRestRuns agree wherever the window begins. alphaTab then draws the changed bar on its own with its new sign and joins the bars after it, exactly as it does for a change later in the song. src/GuitarProWizard.Core/Editing/EditorPage.cs (OpenRunOfCursor) already uses this way and puts the flag back; alphaTab's drawing reads the flag nowhere else. Make one shared helper beside MultiBarRestRuns, call it in SheetRenderer.Draw and in the Editor's page, put the flags back in the finally block (a sheet is drawn several times from the same copy), and take 'runStart > firstBar' out of BreaksRun. Tests: rests in bars 1 to 6 with a change at bar 3 give the runs 1-2 and 4-6 with bar 3 alone; the drawn sheet of such a part shows both time signatures; a window that starts at a changed bar gives the same runs in the model and in the drawing; the song is unchanged after the drawing.",
+      "why": "True: AlphaTab.Model/ModelUtils.cs:606 compares the time signature only when 'num4 > startIndex', ScoreBarRenderer.cs:188 draws a sign only against the bar directly before, and SheetRenderer.cs:197-198 switches the joining on by default. The cleaning (SheetCleaner.cs:14) never touches bars or signs, and per-track batch files keep their opening rests (Splitter.cs:78). It is against the owner's own answer E3-0190 ('It breaks at a bar with a marker, section name or time change'). Counted again from the song files with a script of my own: up to 58 tracks in 11 of the 201 songs. Only the fix is made more exact: the changed bar stands alone, and the first drawn bar has to be treated the same."
+    },
+    "R4-E05-002": {
+      "verdict": "confirmed",
+      "why": "SheetCleaner keeps a rest's text, chord and lyrics on the first rest of the bar (SheetCleaner.cs:168-181), so the sheet copy still holds them; then AlphaTab.Rendering/BarRendererBase.cs:555-559 makes only the long rest for joined bars and skips CreateVoiceGlyphs, the only caller of the text and chord effects. ModelUtils.cs:616 asks only IsRestOnly, which looks at notes. Counted again from the song files: 33 bars in 20 of the 201 songs, for example 'Fade Out' and 'Use your whammy on 111-112'. No owner decision allows losing them. Nothing in titles.tsv covers it."
+    },
+    "R4-E05-003": {
+      "verdict": "confirmed",
+      "why": "PartPreview.cs:342 sets isKeyHeld on a repeated arrow key and only OnKeyUp (PartPreview.cs:357) clears it; a click on the Play button moves the keyboard there, so the key up never reaches the strip, and PartPreview.cs:426 and :564 then ignore every new position. A click on the strip changes only isDragging. No handler for lost keyboard focus exists. The piano roll finding R1-VC13-003 is another class and another fix."
+    }
+  },
+  "extra": []
+}

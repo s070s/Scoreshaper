@@ -1,0 +1,304 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB16-C06-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.528636646,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB9-C06-C05"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T10:40:56Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "965b7e60",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T07:30:31Z",
+      "updated_at": "2026-12-27T12:59:25Z",
+      "completed_at": "2026-12-27T12:59:25Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "965b7e60"
+  },
+  "task": {
+    "title": "Fix R16-T04-001: Pickup bar on a song whose first bar is empty in every track gives a bar with no length, whatever number was typed",
+    "objective": "R16-T04-001: In PickupBarCommand.Apply (src/GuitarProWizard.Core/Editing/PickupTool.cs): when the number is above 0 and no voice of bar 1 is in use, take the first voice of every staff as the list of voices. The rest of the method then works as it is: CutAfter and FitVoice replace the stand-in beat with rests of the new length, and Undo puts it back. When the stand-in beat has sound changes (Automations) or a text, the first new rest takes them over. When at least one voice of bar 1 is in use, nothing changes. Tests in Stage3PickupTests: a song whose first bar holds one empty beat in each of two tracks, pickup 8: the bar is 1,920 ticks long in both tracks, the window opens with 8, two quarters typed there stand in bar 1 and the third in bar 2; a second change to 4; 0 makes it an ordinary full bar; a tempo mark and a text on the stand-in beat are still there; one Undo gives the same bytes. A song in which one track has notes in bar 1 gives the same result as today.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-T04-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PickupTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R16-T04-001 (medium, functional): Some Guitar Pro songs begin with a bar that is empty in all tracks. Making it a pickup and then writing the lead-in is a natural way to use it. The Pickup bar window accepts the length and shows no refusal, but the bar then has no time at all: playback goes past it at once, and when the window is opened again it shows 0. The first note typed there sets the length of the bar, a quarter in nearly all these songs, so a pickup of two beats becomes one beat and the second note lands in bar 2. 25 of the 1,162 songs begin with such a bar. Fix: In PickupBarCommand.Apply (src/GuitarProWizard.Core/Editing/PickupTool.cs): when the number is above 0 and no voice of bar 1 is in use, take the first voice of every staff as the list of voices. The rest of the method then works as it is: CutAfter and FitVoice replace the stand-in beat with rests of the new length, and Undo puts it back. When the stand-in beat has sound changes (Automations) or a text, the first new rest takes them over. When at least one voice of bar 1 is in use, nothing changes. Tests in Stage3PickupTests: a song whose first bar holds one empty beat in each of two tracks, pickup 8: the bar is 1,920 ticks long in both tracks, the window opens with 8, two quarters typed there stand in bar 1 and the third in bar 2; a second change to 4; 0 makes it an ordinary full bar; a tempo mark and a text on the stand-in beat are still there; one Undo gives the same bytes. A song in which one track has notes in bar 1 gives the same result as today."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R16-T04-001: In PickupBarCommand.Apply (src/GuitarProWizard.Core/Editing/PickupTool.cs): when the number is above 0 and no voice of bar 1 is in use, take the first voice of every staff as the list of voices. The rest of the method then works as it is: CutAfter and FitVoice replace the stand-in beat with rests of the new length, and Undo puts it back. When the stand-in beat has sound changes (Automations) or a text, the first new rest takes them over. When at least one voice of bar 1 is in use, nothing changes. Tests in Stage3PickupTests: a song whose first bar holds one empty beat in each of two tracks, pickup 8: the bar is 1,920 ticks long in both tracks, the window opens with 8, two quarters typed there stand in bar 1 and the third in bar 2; a second change to 4; 0 makes it an ordinary full bar; a tempo mark and a text on the stand-in beat are still there; one Undo gives the same bytes. A song in which one track has notes in bar 1 gives the same result as today."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB9-C06-C05: this fix stands on it.",
+      "Root cause R16-T04-001: The command leaves out empty voices because another track normally gives the bar its length, and has no case for a bar in which no track does.",
+      "Proof R16-T04-001: src/GuitarProWizard.Core/Editing/PickupTool.cs:74 (PickupBarCommand.Apply) takes only the voices of bar 1 that are not empty. When bar 1 is empty in every track the list has nothing in it, so :84 sets IsAnacrusis and the loop at :85-89 (CutAfter, FitVoice) never runs; :91-92 settles the bars and answers Done. alphaTab's MasterBar.CalculateDuration (AlphaTab.Model/MasterBar.cs:209-228) gives a pickup the length of its longest bar, and Voice.CalculateDuration gives 0 for an empty voice, so the bar is 0 ticks long, not the length that was asked for. CurrentSixteenths (PickupTool.cs:29) then gives 0, and StartWith opens the window with 0. A fret typed there meets the one empty stand-in beat: UseEmptySpaceCommand (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:594, SpaceTicks) knows only the stand-in's length, 960 ticks in 24 of the 25 songs (in the other one the tracks have quarters and wholes), and the pickup becomes that long. The bar without length is also what makes the hang of R10-L08-003 possible. Counted with the shared song reader: bar 1 is empty in every voice of every track in 25 songs, and in 24 of them bar 2 has something in it. R5-F06-002 (Clear bar) and R1-C06-021 (Delete all bars) reach such a bar in another way and repair only their own command; R5-F06-002 names PickupTool.cs:74 only to say that a new pickup does not help there. The helper planned in R6-U09-001 falls back to the stand-in's own length for a pickup in which no track has anything, so it does not bring the asked length back either. Stage3PickupTests has only songs with notes or rests in bar 1.",
+      "Other findings named here: R10-L08-003 = task SS-QB10-C11-B02 (Drawing drum hits with a drag in a cleared pickup bar hangs the program for good); R5-F06-002 = task SS-QB5-C05-B02 (Clear bar on the pickup bar of a one-track song leaves a bar with nothing in it, where no note can be typed any more); R1-C06-021 = task SS-QB-C06-C04 (Deleting every bar of a song with a pickup can leave a bar with nothing in it); R6-U09-001 = task SS-QB6-C01-A06 (Typing into an empty bar of a Guitar Pro song leaves room for only one note: the next note lands in the next bar and the bar stays too short).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R16-T04-001 no longer happens. How to see it: Open 'Blotted Science - Cretaceous Chasm.gp5' (bar 1 is empty in every track). Bar menu, Pickup bar, 8, OK. Open the window again: it shows 0. Choose the length quarter and type 5, Right, 7 in bar 1: the 7 stands in bar 2. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3PickupTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

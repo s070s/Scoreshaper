@@ -1,0 +1,101 @@
+{
+ "id": "T20",
+ "round": "r16",
+ "checked": [
+  "Whole songs read as a text tab, all tracks, first to last bar: places 47 (Teutonic Terror), 106 (Tempting Time), 395 (Eye To Eye), 515 (Love Thing), 632 (The Killing Road), 749 (Dig), 858 (Anybody Listening), 1147 (Icarus' Dream Suite); in large part: 805 (Vortex Omnivium) and 1095 (My Will Be Done); single passages only: 165, 224, 276, 338, 919, 977, 1036",
+  "All 20 songs: overview by script (meters, keys, sections, tempos, counts of rare marks per track), key found from the notes, three likeliest keys per track, speed and level, range, and every line of the Song check, answered with copies of the app's rules (scratch: t20-over.txt, t20-answers.txt)",
+  "Change of tuning for every stringed track of the 20 songs: half a tone down, low string down, a tone up, capo 2, other instrument; Refret of all chords into three fret areas (rule copies). All refusals and wide grips that came up belong to known findings",
+  "Slow a passage down (Tempo, Tempo ramp, Tempo changes, speed list) and write a second guitar (Harmonize, Duplicate track) followed through the C#",
+  "Read completely: SongCheck.cs, SongOverview.cs, SpokenCursor.cs, TempoTool.cs, TempoRamp.cs, TempoChangesWindowState.cs, Fretboard.cs, FingeringCommand.cs, RefretCommand.cs, ChordNameTool.cs, ScaleFinder.cs, RollKeyGuess.cs, HarmonizeCommand.cs, HarmonizeTool.cs, DuplicateTrackCommand.cs, WrittenKeySignature.cs, TuningCommands.cs, Lyrics.cs, LyricsTool.cs, CleanUpCommand.cs, ChordLabel.cs, KeySpelling.cs, Harmonize.cs, KeyFinder.cs, DiatonicStep.cs, SpeedTrainer.cs, PlaybackSpeeds.cs, PracticePlayback.cs; in part: TrackCommands.cs, BarCommands.cs, ChordBuilderTool.cs, ScaleRemapTool.cs, RollScale.cs",
+  "Counts over all 1,162 songs for the two findings (scratch: t20-count.mjs, t20-tri.mjs) and for lyrics on held notes and in second voices (t20-lyr.mjs)"
+ ],
+ "already_known": [
+  "R7-H16-002",
+  "R7-H16-004",
+  "R1-C09-008",
+  "R10-L14-007",
+  "R4-U06-003",
+  "R3-D09-005",
+  "R3-D09-006",
+  "R4-E09-007",
+  "R7-U08-002",
+  "R9-U07-002",
+  "R8-U03-003",
+  "R1-C06-004",
+  "R1-C09-012",
+  "R10-VL02-001",
+  "R6-U06-001",
+  "R2-U06-003",
+  "R2-U06-004",
+  "R10-L02-006",
+  "R10-L02-001",
+  "R13-P05-001",
+  "R10-L19-003",
+  "R4-U09-003",
+  "R6-U09-002",
+  "R6-U09-004",
+  "R4-E11-002",
+  "R16-T09-001",
+  "R4-E11-003",
+  "R4-E11-004"
+ ],
+ "not_checked": [
+  "Nothing was started: no app, no sound, no print. Every answer is worked out from the code and from rule copies",
+  "Not read bar by bar: 165, 224 (only bars 1-26 and 145-170 of one guitar), 276, 338, 459, 567, 686, 919, 977 and 1036; of these only the overview by script, all Song check lines and single passages were looked at. A wrong result that shows only by reading the whole tab of these ten songs can be missed",
+  "The end of 805 (tracks 3 and 4) and of 1095 (from the middle of track 3 on)",
+  "Taking a solo out (New part, Split into tracks) and correcting a bar were held only against known findings, not followed through the C# again; EditorPlayback, EditorTransport and FixBarLengthsCommand were not read",
+  "Beams, stem directions and how close signs stand on the page: alphaTab draws them, and nothing was drawn"
+ ],
+ "findings": [
+  {
+   "id": "R16-T20-001",
+   "area": "functional",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "In a song that changes key, 'Song key' is one key for the whole song, so a second guitar written over a verse or chorus gets wrong notes, and Name from notes writes Db over a C# chord",
+   "problem": "Some songs have the verse in one key and the chorus in another. Harmonize, Transpose diatonically, Remap to scale and the other tools with a scale start with 'Song key', and that is one single key for the whole song, taken from all notes together. In Dream Theater's 'Caught In A Web' the verses are in E and the choruses in B flat; the notes of both together give A flat, a key in which no part of the song stands. A third above the melody of the chorus is then a third of A flat: over the D of the steel guitar it writes a G and not an F. No window says which key is used. The chord names have the same fault: in 'Surfing With The Alien' the file itself says C# in the passage with four sharps, and Name from notes writes Db there. The piano roll does it right: with 'Song key' it lights the key of each bar. 108 of the 1,162 songs change their key signature. In 61 of them there are passages whose notes clearly follow the key printed there and not the 'Song key'; in these passages nearly half of the notes (22,611 of 50,145) would get another third.",
+   "proof": "1) src/GuitarProWizard.Core/Editing/HarmonizeTool.cs:82 (HarmonizeTool.Read) calls src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs:82 (ReadChoice), which hands over DiatonicStep.SongRoot(screen.Score) and SongScaleOf(screen.Score): the whole song, not the selected bars. 2) src/GuitarProWizard.Core/Pitch/DiatonicStep.cs:70 (SongRoot) and :79 (SongScaleOf) use src/GuitarProWizard.Core/Pitch/KeyFinder.cs:69 (Find), which adds up all bars of all tracks, and SongKey.Of (src/GuitarProWizard.Core/Pitch/KeyPick.cs:96), the first bar. 3) The same ReadChoice serves TrillTool.cs:78, DiatonicTransposeTool.cs:54, InvertTool.cs:78, RandomPatternTool.cs:127, RandomizeTool.cs:97, OstinatoTool.cs:98 and ProgressionTool.cs:105 in src/GuitarProWizard.Core/Editing; the Fretboard pane reads it once per song (src/GuitarProWizard.Core/Editing/PaneHighlight.cs:76). 4) Sharps or flats of a chord name: src/GuitarProWizard.Core/Editing/ChordNameTool.cs:339 (NameFromNotesCommand.Apply) and src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:175 take ChordBuilderTool.SongKey(score).UseFlats, one answer for the song, while src/GuitarProWizard.Core/Pitch/KeySpelling.cs:17 (NameOf) spells a single note by the key of its bar. The piano roll: src/GuitarProWizard.Core/Editing/PianoRoll/RollScale.cs:132 (Following) makes one scale per bar. Followed with 'Dream Theater - Caught In A Web (ver 5 by Khashoggi).gp': four sharps from bar 1, two flats from 37, four sharps from 45, two flats from 65 and so on; Find gives Ab/Fm with only 66% of the notes inside; bar 1 is written as E major, so SongRoot stays at A flat. Steel Guitar, bar 37, beat 1: string 5 fret 5 = D3. D is not in A flat major, 'Up' moves it to E flat, two steps on is G; in B flat major two steps from D are F. 'Nightwish-Gethsemane.gp5': song key G/Em, bars 103-120 in two flats, 273 of 569 notes of the strings get another third. Names: 'Surfing With The Alien', Rhythm Gtr. (elec.), bar 43, beat 6, four sharps, name in the file C#, song key one flat, so the app writes Db. The guide says 'the key the notes suggest' and 'starting on its minor note' (docs/manual/guide.md:820-823), and that names are 'spelled with the key's sharps or flats' (docs/manual/guide.md:696); it says that one scale cannot fit every bar only for Fold (docs/manual/guide.md:1752). Neighbours that do not reach this: R16-T09-001 (ties in short pieces), R4-E11-003 (song without notes), R3-D04-004 (minor numerals), R4-E11-004 (chords typed by the user), R2-B15-007 (Transpose), R10-L19-003 (names of single notes). No test of DiatonicStep or of the tools has a song with two key signatures.",
+   "how_to_see": "Open 'Dream Theater - Caught In A Web (ver 5 by Khashoggi).gp', select bar 37 of the Steel Guitar (the first bar with two flats), Harmonize, scale and root 'Song key', a third above: over the D stands a G. Choose Major on A#/Bb instead: over the D stands an F. For the names: 'Surfing With The Alien', Rhythm Gtr. (elec.), select the chord of bar 43 beat 6, Name from notes: C# becomes Db.",
+   "root_cause": "The key of a song is worked out as one value for the whole song, although a song can change key and the bar the tool works on is known.",
+   "fix": "Add one function to DiatonicStep that gives the key at a bar: in a song without a change of key signature it is exactly today's song key; else the key is counted with KeyFinder's own count (PitchClassTime already takes a first and a last bar) over the run of bars with the same key signature around that bar, a tie or a run without notes goes to the printed key, and minor is taken from the type of that run and not of bar 1. ScaleRemapTool.ReadChoice(screen, ...), ToolRunner's SongRoot and SongScaleName and the Fretboard pane ask it for the first selected bar, or the cursor's bar when nothing is selected; ChordBuilderTool.SongKey gets the bar too, and NameFromNotesCommand asks for each beat's own bar. The Fretboard pane reads it again when the cursor enters another key. The sentence of the tool windows names the key when 'Song key' is chosen, for example 'in Bb/Gm' (the same sentence as in R16-T09-001; build it after that one and after R4-E11-003, in the same function). Process, the catalogue and the printed key stay as they are. One sentence at docs/manual/guide.md:820: in a song that changes key it is the key of the passage. Tests in DiatonicStepTests, HarmonizeToolTests and ChordNameFromNotesTests: E major for eight bars, then B flat major for eight; a D in the second part gets F as its third above; C#m in the first part and Bb in the second keep their spelling; a song with one key signature gives the same answers as before.",
+   "open_task": null,
+   "question": {
+    "text": "What should 'Song key' use when the selected notes reach over a change of key?",
+    "options": [
+     "The key of the first selected bar, for all selected notes",
+     "The key of each note's own bar",
+     "Refuse and ask to choose a scale"
+    ],
+    "chosen": "The key of the first selected bar, for all selected notes",
+    "why": "The tools work with one scale, and the sentence in the window can name it. The musician sees which key is meant and selects the second part on its own when he wants the other key.",
+    "owner_question": false
+   }
+  },
+  {
+   "id": "R16-T20-002",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "In songs that write the same tempo again in every bar, a new tempo or a slow-down lasts only until the next bar line, although the Tempo ramp window says that the music goes on at the end tempo",
+   "problem": "Many tab writers put the tempo into every bar although it never changes. In Slayer's 'Angel Of Death' 180 bars set the tempo that is already in force, mostly 210. When you set bar 9 to 150 to practise the riff slower, only bar 9 is slow: bar 10 says 210 again. The Tempo window promises 150 'until the next tempo change', and for a musician the next change is much later. A Tempo ramp from 210 down to 140 over bars 9 to 12 jumps back to 210 in bar 13, although its window says that the music goes on at the end tempo. To slow a passage you have to set or remove the tempo bar by bar. The Tempo changes window speaks of 183 tempo changes. 187 of the 1,162 songs hold such repeated tempos, 34 of them ten or more; 'Ghost Love Score' has 271.",
+   "proof": "src/GuitarProWizard.Core/Editing/BarCommands.cs:778 (TempoCommand.Apply) takes away the marks at the start of its own bar (line 808), puts in the new one (line 812) and does not look at the bars behind it. Tempo (src/GuitarProWizard.Core/Editing/TempoTool.cs:35), the Tempo box of Details (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:464), the tapped tempo (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:354) and the Tempo changes window (src/GuitarProWizard.Core/Editing/TempoChangesWindowState.cs:52) all end there. src/GuitarProWizard.Core/Editing/TempoRamp.cs:75 runs the same command for each bar of the ramp and nothing after it, but its window says 'The music goes on at this tempo after it.' (src/GuitarProWizard.Core/Editing/TempoRamp.cs:133) and the guide 'the music goes on at the end tempo after it' (docs/manual/guide.md:656). The sentence of the Tempo window is at src/GuitarProWizard.Core/Editing/TempoTool.cs:43. Followed with the .gp3 file of 'Angel Of Death': marks of 210 at the start of the bars 8 to 16 and on; TempoCommand(8, 150) changes bar 9, and RollPlayLine.TempoAt and the player read the 210 of bar 10. src/GuitarProWizard.Core/Editing/TempoChangesWindowState.cs:84 lists each of these bars as a row. Elsewhere the app says that such a mark is no change: src/GuitarProWizard.Core/Music/BarInfo.cs:29 ('Only a real change counts'). Counted are marks at the start of a bar with the tempo that is already in force, without the first bar. Neighbours: R8-U03-003 hides these marks on paper only and keeps them in the song; R4-E09-007 is about marks in the middle of a bar inside the ramp; R3-D09-006 is about the wording of the count. The ramp test in TempoToolTests has no song with repeated tempos.",
+   "how_to_see": "Open 'Angel Of Death' by Slayer (.gp3), put the cursor in bar 9, Ctrl+M, type 150, OK. Play from bar 9: bar 10 is fast again, and the 210 stands above it. Or Tempo ramp in bar 9 from 210 to 140 over 4 bars: bar 13 plays at 210.",
+   "root_cause": "The command takes a mark that only repeats the old tempo for a change of tempo.",
+   "fix": "In TempoCommand, when a tempo is set, also take away the marks at the start of the following bars that only repeat the tempo this bar had before, up to the first mark with another value or with a word of its own, and stop at a repeat start, an ending, or a Segno or Coda, where the mark can be a real change on the second round. Keep all of them for Undo. When some were taken away the message says it: 'The next bars only repeated the old tempo, so they now follow bar 9.' The ramp gets this from its last bar: it hands over the tempo that was in force before the ramp. Songs without repeated tempos behave as before. Tests in TempoToolTests: 210 in each of eight bars, 150 in bar 3 holds to bar 8 and one Undo brings all marks back; a real change to 180 in bar 6 stays and ends it; a mark at a repeat start stays; a ramp over bars 3 to 4 goes on at its end tempo.",
+   "open_task": null,
+   "question": {
+    "text": "What should happen to the later bars that only repeat the old tempo?",
+    "options": [
+     "They follow the new tempo, and the message says so",
+     "They stay, and the message says that the old tempo comes back in the next bar",
+     "Add a box 'Last bar' to the Tempo window"
+    ],
+    "chosen": "They follow the new tempo, and the message says so",
+    "why": "The song then behaves like every song that writes its tempo once, and the promise of both windows is true. The old tempo can be set again in the bar where the passage ends.",
+    "owner_question": false
+   }
+  }
+ ]
+}

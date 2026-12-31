@@ -1,0 +1,43 @@
+{
+  "id": "U09",
+  "round": "r17",
+  "checked": [
+    "Walk with the songs 380 (Emmure, Solar Flare Homicide, .gp, 124 bars), 671 (Meshuggah, Concatenation, .gp5, 227 bars in 5/8, 13/16 and others), 962 (Scar Symmetry, Artificial Sun Projection, .gp5, no title and no section names) and 91 (Angra, Shadow Hunter, .gp5, 268 bars), all values taken from the song reader: time signatures, tempos, repeats, sections, tracks",
+    "Find places by ear and by reading out: SpokenCursor, EditorGoTo, EditorTransport, EditorPlayback, the status line, LiveText and NoticeText",
+    "Mark and name: SectionTool, SectionLetters, SetSectionCommand, the tool window (ToolDialog) with the keyboard",
+    "Cut as parts: NewPart, SongParts, SectionFinder, Splitter, SplitRules, SplitBoundaries, BySectionsSplit, SongProcessor, PartWriter. The parts of 380, 671 and 91 with 'By sections' were worked out with the shared copy of the cutting rules: 12, 12 and 17 parts",
+    "Change tempo and key of some: TempoTool, TransposeTool, SongSaver, ScoreBuilder and PartFixer (tempo carried into a part)",
+    "Export all at once: AudioExportWindow, EditorAudioExport, AudioExportJob, AudioRender, EditorExport, ExportWindow and the batch run (BatchProcessor, MainViewModel.Run)",
+    "Selected bars that end on a first ending: bars 220 to 226 of 671 are refused by Export as audio with 'Select the bars to export first.' although they are selected, because bar 226 is always followed by a jump back into the stretch. Counted with the copy of the play order over all 1,162 songs: a repeat up to its first ending is refused in 100 songs, a whole named section in 6 songs (known, R8-VU03-001 with R2-B10-004)",
+    "Check the list of files: ResultRow, ReportRows, ReportWriter, ResultWords, the results table in MainWindow with its keys, the strip below it, the Now playing bar, PartPlayback and PartPreview",
+    "Correct two wrong ones and do the same again a week later with the same names: FileNamer (ResolveConflicts, NextFreePaths), Skip, Overwrite and Add number, Run again and replace, PartRegister. Section names that come back in one song, as 'Breakdown' in 380 and 'Ponte' and 'Refrao' in 91, are in 485 of 1,162 songs, so a file name with only the section name meets the known fault R1-C02-006 there; 384 songs have no section names at all",
+    "Guide: the chapters about the Editor, bars and sections, export, splitting, output, and keyboard and screen readers held against the code"
+  ],
+  "already_known": [
+    "R1-C02-006", "R1-C06-002", "R1-C12-001", "R1-C12-012", "R1-C12-014", "R1-C14-007", "R1-C14-008", "R1-C18-006", "R1-U02-003", "R1-U02-010",
+    "R1-U09-003", "R1-U09-019", "R2-B10-004", "R2-U02-003", "R3-U03-003", "R4-E09-007", "R5-F10-001", "R6-G17-001", "R6-U09-003",
+    "R6-U09-005", "R8-VU03-001", "R9-U03-002", "R9-U07-001", "R10-U01-003", "R10-U03-001", "R12-U09-005", "R14-Q06-001", "R14-U09-002",
+    "R15-U01-001", "R15-VU09-003", "R1-C01-002"
+  ],
+  "not_checked": [
+    "Nothing was heard or seen in the running app: Narrator, NVDA, windows and sound were followed in the code only, and no file was made",
+    "Whether Narrator and NVDA read the name of the row, of the cell or both when the arrow keys go down the results table; this needs a live try",
+    "The numbers of refused stretches and of parts come from rebuilt copies of the rules, not from the app"
+  ],
+  "findings": [
+    {
+      "id": "R17-U09-001",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the results table the spoken name of a part leaves out its section, and the planned repair of the spoken rows leaves it out too",
+      "problem": "A blind sound maker names the places in the song himself: Verse, Breakdown, Pre-Chorus. After the run he goes down the list to check his pieces. The spoken name of each row says the long file name of the song, 'part 6', the bars and 'Done', but not the name 'Breakdown' that he gave the place. A person who sees the table has it in the column Section. To hear it he must press Right twice in a row of the table to reach that column, and Left does not bring him back: it closes the song and puts him on the song's row. In Solar Flare Homicide this concerns 12 parts, in Shadow Hunter 17. It is the same for every part of every run, because each part of a cut song has a section name or none at all.",
+      "proof": "src/GuitarProWizard.App/ViewModels/ResultRow.cs:195 (RowName) takes src/GuitarProWizard.App/ViewModels/ResultRow.cs:198-209 (ToString); for a part it returns PlayName, the bars and the status, and PlayName (:161) is the song's file name and the part's number. Section (:88) is filled for every part (:266) and shown in the column Section, src/GuitarProWizard.App/MainWindow.xaml:842. The row's name for a screen reader is bound to RowName at src/GuitarProWizard.App/MainWindow.xaml:761. The strip below the table (ResultRow.cs:182-192, Details) does not list the section either; the only other place is the second line of the Now playing bar (ResultRow.cs:164-176, NowPlayingDetail), which is not announced. Keys: src/GuitarProWizard.App/MainWindow.xaml.cs:721-725 and :726-735 (OnPartsKeyDown): Right is taken only on a song row, so on a part it moves to the next cell (part, bars, section), and Left on a part always closes the song. Worked through with part 6 of 'Emmure - Solar Flare Homicide (ver 2 by pretendevour).gp': Section 'Breakdown', bars 37-44, spoken 'Emmure - Solar Flare Homicide (ver 2 by pretendevour).gp, part 6, bars 37-44, Done'. No test holds the spoken name; the test project does not refer to the app project. Known beside it: R14-U09-002 adds key and level to the song rows and says 'the part rows stay as they are', with a test for 'a part row that is unchanged'; R12-U09-005 adds only the notes and the strip.",
+      "how_to_see": "Run a song with section names with the preset 'Practice parts by section', open the song in the results with Right and go down with the arrow keys while Narrator runs, or read the name of a part's row with a UI Automation viewer: the section is not in it.",
+      "root_cause": "The spoken name was made from the name that the Now playing bar used, and the section was put only into a column of its own.",
+      "fix": "Do it together with R14-U09-002. In ResultRow.ToString, for a part row, put the section after the part's number when it is not empty: 'Song.gp, part 6, Breakdown, bars 37-44, Done'. A part without a section stays as it is now. PlayName and the names of the play buttons stay. In the task of R14-U09-002 change 'the part rows stay as they are' and its test 'a part row that is unchanged' to this new sentence. Make the sentence in a small function in Core beside ResultWords, so it can be tested. Tests: a part with a section, a part without one, a part of an instrument ('Guitar, 3'), a part left out as a repeat, a failed part. Live check with Narrator: going down the parts says each section once.",
+      "open_task": null
+    }
+  ]
+}

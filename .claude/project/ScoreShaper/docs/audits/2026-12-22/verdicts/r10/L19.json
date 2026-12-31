@@ -1,0 +1,39 @@
+{
+  "id": "L19",
+  "round": "r10",
+  "verdicts": {
+    "R10-L19-001": {
+      "verdict": "confirmed",
+      "why": "Followed in the code: src/GuitarProWizard.Core/Midi/NotePreview.cs:76 divides by the lower number of the signature, src/GuitarProWizard.Core/Sheets/MeterGrid.cs:39 by three of them in 6/8, 9/8 and 12/8. My own count over the songs is the same: 188 songs, 6,489 bars. The Editor is the right one: the decision E4-0111 wants the counter of the Editor to read as in the Now playing bar, so the two must agree, and the guide says 'in 6/8 two beats to a bar' (docs/manual/guide.md:426). The decision E4-0085 (the click follows every eighth) is about the metronome and stays, so the count-in must stay on the lower number as the fix says. No decision keeps the eighths; the test at tests/GuitarProWizard.Tests/Midi/NotePreviewTests.cs:352 only holds what was built first. Same beat rule as R6-G16-003 (SS-QB6-C05-C03) and R6-G15-011, other places. R9-K02-002 (SS-QB9-C12-C02) changes FirstBeatTicks and FirstBarBeats in the same class: do one after the other. Low is right, the sound is not touched."
+    },
+    "R10-L19-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/EditorTransport.cs:313 works the bar out again from the time, src/GuitarProWizard.Core/Editing/EditorToolbar.cs:162 takes the bar of the cursor; past the bar line they differ, and the tempo beside the counter goes with the wrong bar (:336). My own count is the same: 24 songs, 299 notes that begin at or after the end of their bar. The cursor's own bar is right, since the guide says the counter shows the cursor's bar and beat while nothing plays (docs/manual/guide.md:1219). The fix is the smallest one and can be built as written; it shares its method with R5-F08-002 (SS-QB5-C09-C02) and must follow R7-H04-002 (SS-QB7-C11-C01), whose number for a pickup goes into BeatNumber and so comes along. Neither of the two repairs this. R5-F13-004 (end of the song) is another place."
+    },
+    "R10-L19-003": {
+      "verdict": "changed",
+      "why": "True: src/GuitarProWizard.Core/Pitch/KeySpelling.cs:17 knows the key, src/GuitarProWizard.Core/Music/NoteNames.cs:50 only sharps, and one line of the piano roll joins both (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:443-444). My own count gives 88 songs and 82,899 notes instead of 86 and 81,504, the same size; the key was taken a little differently. The rule wanted is the decision E3-0200, flats for flat keys. Not a duplicate: R2-B15-007 and R10-L01-005 are chord names, R4-E11-015 the Stamp, R6-G14-003 lists of root notes, R3-D14-004 with R10-L22-010 scales. The finding also names undo steps and messages, but its list of places leaves them out: src/GuitarProWizard.Core/Editing/PitchCommands.cs:85, :104, :161 and :171, where the beat and so its bar is known. Choosing Bb in Details would otherwise still give 'Set note A#3' in Undo. Only the fix gets this added.",
+      "fix": "Add to KeySpelling a name with octave for a bar (NameOf plus OctaveOf) and use it in the places above, where the bar of the note is known; the piano roll already has the key signature of a place (KeySignatureAt). Use it also in SetPitchCommand (src/GuitarProWizard.Core/Editing/PitchCommands.cs:85, :104, :161 and :171): the three messages have the beat, and the undo name keeps the spelling of the bar when the command is applied, so that choosing Bb in Details no longer gives the step 'Set note A#3'. Leave ToName where no bar is known: tunings, ranges, settings and files. Do it with R1-C11-008, which changes the same two texts of the piano roll. Tests: in F major pitch 70 is 'Bb4' in the Song check, in the tip of a red note, in the status line of the roll and in the undo step, in C major 'A#4'; the range text beside it stays as it is."
+    },
+    "R10-L19-004": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:512 gives the short name, src/GuitarProWizard.Core/Editing/AddTrackChoices.cs:60 the full one, and the list at EditorSidePanel.cs:62 holds both for five sounds. My own count is the same: 768 songs, 1,303 tracks with programs 0, 25, 27, 33 and 48. The decision E4-0046 says which is right: 'The General MIDI names in sentence case (Acoustic guitar (steel))'. The guide's 'all 128 General MIDI sounds, the common ones first' (docs/manual/guide.md:553) stays true with the fix. Accepting the short names in SetInstrument (EditorSidePanel.cs:394) is needed, as the fix says. R7-H13-005 (which of several sounds of a track is named) is another cause."
+    }
+  },
+  "extra": [
+    {
+      "id": "R10-VL19-001",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide says that the tuning name of the Tuning window is printed above the tab, but songs that were not retuned print another name or none",
+      "problem": "The guide promises that the name shown in the Tuning window stands above the tab. That is so only after a tuning was set in ScoreShaper. A song opened from a file prints the name that the drawing part of the program knows: 'Guitar Tune down 1/2 step' (with the half as one sign) where the window says 'Eb standard', 'Guitar Dropped C Tuning' where it says 'Drop C'. Many tunings, such as Drop A on seven strings or Drop C#, print no name at all, only the strings. In 460 of the 1,162 songs at least one track has no printed name (1,466 of 6,339 staves with tab). The list of strings always uses flats, so after a retune to Drop C# the page says 'Drop C#' and below it '6 = Db'.",
+      "proof": "docs/manual/guide.md:612 'The name a track's tuning has in the Tuning window is printed above its tab.' The window's name is Tunings.NameOf (src/GuitarProWizard.Core/Editing/TuningWindowState.cs:41, src/GuitarProWizard.Core/Pitch/Tunings.cs:70). It is written into the song only when a tuning is set: src/GuitarProWizard.Core/Editing/TuningCommands.cs:190 and src/GuitarProWizard.Core/Editing/TrackCommands.cs:120. Otherwise alphaTab names it when the song is read: Tuning.Finish looks the strings up in a list of 49 fixed names and leaves the name empty when they are not in it; TuningGlyph then draws this name and, unless the tuning is a standard one, the strings from the fixed names 'C, Db, D, Eb, ...'. No code of ScoreShaper sets the name before a page is drawn. tests/GuitarProWizard.Tests/Editing/Stage2/TuningLabelTests.cs tests only tunings that were set in ScoreShaper. The decision E2-0278 is about a tuning of one's own and is met. Counted over the songs with the list from alphaTab: 624 staves 'Guitar Tune down 1/2 step', 253 'Guitar Dropped C Tuning', 1,466 without a name. Where song files carry a label of their own it is printed; in these songs only one track has one. R7-H13-008 is about marks inside the saved file, R1-U06-009 about the filter.",
+      "how_to_see": "Open a song tuned half a step down, look at the Tuning window ('Eb standard') and at the text above the tab in the Editor or in a PDF ('Guitar Tune down 1/2 step').",
+      "root_cause": "The sentence describes what happens after a change in the Tuning window as if it were true for every song.",
+      "fix": "Correct the guide only: 'After you set a tuning in the Tuning window or with Retune, its name is printed above the tab. A song you have not retuned keeps the name from its file, or the usual name of its strings, such as Guitar Dropped D Tuning; some tunings show only their strings. The strings are always written with flats (Db for C#).' Build the HTML guide again. Do not write names into opened songs, because that would change files nobody asked to change.",
+      "open_task": null
+    }
+  ]
+}

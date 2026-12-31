@@ -1,0 +1,338 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB17-C01-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5318274728,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C09-A12",
+      "SS-QB11-C06-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T06:05:38Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "f63244fa",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T10:12:45Z",
+      "updated_at": "2026-12-27T07:11:24Z",
+      "completed_at": "2026-12-27T07:11:24Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "f63244fa"
+  },
+  "task": {
+    "title": "Fix R17-W02-001: The held end of a bent note is struck at the unbent pitch when its tie goes: at the start of a part of a normal run, and after Untie, Delete o…",
+    "objective": "R17-W02-001: One small helper, for example HeldBend.KeepHeight(Note held), called before the link is cut: when the held note has no bend points of its own, go back through the tie to the last note with bend points; when that bend ends at a height other than 0, give the held note two flat points at that height (a pre-bend). A held note with points of its own is left as it is. The same for the whammy bar of the beat, but only when no note of that beat stays held. Call it in PartFixer.DropTiesWithoutTheirNote for one voice, directly before TieOrigin is set to null; both the pass over the whole part and ClearTieDestinations, which SimileWriter calls first, go through that method, and the bars are moved and not copied, so the note before can still be reached there. Call it too in both methods of TieRelease, and in ClipboardCommands.Detach, NewTrackCommand.CopyBar and NewPart for a held note whose first note is not copied (read the note of the song, not the copy). When R11-M07-002 is built, its step takes this flat bend off again in commands that also change the pitch; Undo already saves the beats at both ends. Tests: a part that begins on the held bar sounds at the bent height; a held bar after a bar that was left out; Untie, Delete of the first note, a shorter first note, paste and New track of the held end alone do the same; Untie and then another fret leaves no bend; a bend that comes back to 0 leaves the held note plain; a held note with a release of its own keeps it; a whammy dive that ends low; Undo gives the same bytes.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-W02-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Building/PartFixer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/SimileWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TieRelease.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NewTrackCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NewPart.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Building/ScoreBuilderTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/TieReleaseTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R17-W02-001 (medium, sound): A guitarist bends a note up and holds it over the bar line. In the song you hear one note that stays up. When a part of a normal run begins with the second bar, the held end has to be struck again there, and it is struck at the fret, without the bend: with a full bend it is two half steps too low, and no message says so. The same happens in the Editor when you take the tie off, delete the first note, make it shorter, copy only the held end, or take only the held end into a new track or part. A note held after a whammy bar move has the same trouble. With the default split (a part every 16 bars) it happens 190 times in the 1,162 real songs, in 141 of 9,940 parts and in 104 songs, and 28 times after a whammy move. In the songs as a whole there are 7,779 such held ends in 725 songs that an edit can reach. Fix: One small helper, for example HeldBend.KeepHeight(Note held), called before the link is cut: when the held note has no bend points of its own, go back through the tie to the last note with bend points; when that bend ends at a height other than 0, give the held note two flat points at that height (a pre-bend). A held note with points of its own is left as it is. The same for the whammy bar of the beat, but only when no note of that beat stays held. Call it in PartFixer.DropTiesWithoutTheirNote for one voice, directly before TieOrigin is set to null; both the pass over the whole part and ClearTieDestinations, which SimileWriter calls first, go through that method, and the bars are moved and not copied, so the note before can still be reached there. Call it too in both methods of TieRelease, and in ClipboardCommands.Detach, NewTrackCommand.CopyBar and NewPart for a held note whose first note is not copied (read the note of the song, not the copy). When R11-M07-002 is built, its step takes this flat bend off again in commands that also change the pitch; Undo already saves the beats at both ends. Tests: a part that begins on the held bar sounds at the bent height; a held bar after a bar that was left out; Untie, Delete of the first note, a shorter first note, paste and New track of the held end alone do the same; Untie and then another fret leaves no bend; a bend that comes back to 0 leaves the held note plain; a held note with a release of its own keeps it; a whammy dive that ends low; Undo gives the same bytes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R17-W02-001: One small helper, for example HeldBend.KeepHeight(Note held), called before the link is cut: when the held note has no bend points of its own, go back through the tie to the last note with bend points; when that bend ends at a height other than 0, give the held note two flat points at that height (a pre-bend). A held note with points of its own is left as it is. The same for the whammy bar of the beat, but only when no note of that beat stays held. Call it in PartFixer.DropTiesWithoutTheirNote for one voice, directly before TieOrigin is set to null; both the pass over the whole part and ClearTieDestinations, which SimileWriter calls first, go through that method, and the bars are moved and not copied, so the note before can still be reached there. Call it too in both methods of TieRelease, and in ClipboardCommands.Detach, NewTrackCommand.CopyBar and NewPart for a held note whose first note is not copied (read the note of the song, not the copy). When R11-M07-002 is built, its step takes this flat bend off again in commands that also change the pitch; Undo already saves the beats at both ends. Tests: a part that begins on the held bar sounds at the bent height; a held bar after a bar that was left out; Untie, Delete of the first note, a shorter first note, paste and New track of the held end alone do the same; Untie and then another fret leaves no bend; a bend that comes back to 0 leaves the held note plain; a held note with a release of its own keeps it; a whammy dive that ends low; Undo gives the same bytes."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C09-A12, SS-QB11-C06-B01: this fix stands on it.",
+      "Root cause R17-W02-001: A held note does not carry the height it sounds at; that stands only on the note before it. The places that cut a tie take off the link and do not hand the height on.",
+      "Proof R17-W02-001: src/GuitarProWizard.Core/Building/PartFixer.cs:141-153 (DropTiesWithoutTheirNote): only IsTieDestination and TieOrigin are cleared, the bend of the note before is not looked at; called for every part at src/GuitarProWizard.Core/Building/PartFixer.cs:45 (Apply), and through ClearTieDestinations (:99-105) from :87 and from src/GuitarProWizard.Core/Building/SimileWriter.cs:106, which runs before it. src/GuitarProWizard.Core/Editing/TieRelease.cs:48-70 (ReleaseFromBefore, ReleaseToAfter) does the same in the Editor, although the comment on line 7 promises that a released note 'sounds the same'; it is used by src/GuitarProWizard.Core/Editing/RhythmCommands.cs:43, :57 and :1092 (Untie) and src/GuitarProWizard.Core/Editing/NoteCommands.cs:46. src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:129-134 (Detach), src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:150-155 (CopyBar) and src/GuitarProWizard.Core/Editing/NewPart.cs:141-146 take the links off a copy. Why it sounds right with the tie: alphaTab's MidiFileGenerator.cs:1062-1076 makes no bend event for a tied note without a bend of its own, so the height of the first note stays to the end of the tie. A held note with points of its own (hold, release) keeps them after the cut and sounds right. Worked through: 'AC_DC-Highway To Hell-03-12-2026.gp', track 'Angus Young | 1970/71 Gibson SG Custom | Solo Guitar', bar 64, last eighth: fret 7, sounding 61, bend from 0 to 4 (a whole tone), tied into bar 65, the first bar of the section 'Guitar Solo', where the held note has no bend data. In the song this note is on its way from 61 to 63 or already there in bar 65 (alphaTab spreads the bend over the whole tie, NotationSettings.cs:65) and it ends at 63; a part that begins with that section strikes 61 and stays there. R11-M01-001 is the same gap for harmonics, and its repair hands on only the kind of harmonic, its value and the x. R11-M07-002 is the opposite case (an old bend that stays on a note that gets another pitch). The tests in tests/GuitarProWizard.Tests/Building/ScoreBuilderTests.cs:203 and :216 and tests/GuitarProWizard.Tests/Editing/TieReleaseTests.cs look at the ties only.",
+      "Other findings named here: R11-M07-002 = task SS-QB11-C05-B03 (A fret typed over the held part of a bent note plays up to a whole tone or more too high, because the new note starts with the old bend); R11-M01-001 = task SS-QB11-C06-B01 (The held part of a harmonic has no harmonic sign in most old songs, so ScoreShaper draws, names and splits it as another, mostly much lower note, and strikes that wrong note as soon as the tie goes).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R17-W02-001: (R18-X19-002; goes before the plan where the two differ) The commands for bars use TieRelease too, since SS-QB9-C06-B03, and take no BeatSnapshot. The one method there that remembers the exact values before the first cut also remembers the bend of each later note (points, highest point, kind and style) and the whammy bar of its beat, and Undo puts them back with the tie. In Duplicate section the note behind the section that is tied again to the copy gets these old values back in the same step. Two more places strike a held note without TieRelease: the first bar of the copy in Duplicate section, and DisplaceCommand, where a piece that is no continuation loses its tie (the further copies of Repeat selected) or the note right behind the range is struck. Let the helper return the height for the held note of the song, never for a copy, and work the heights out before SetLinks clears the links. Tests in BarCommandTests, DuplicateSectionTests and RepeatSelectedCommandTests, a note bent by a whole tone and held over the bar line, and the same with a whammy bar move: delete the bar with the bend: the freed note sounds a whole tone above its fret; Insert bar between the two: the same; Duplicate section and Repeat selected twice on the bar with the held end: every copy strikes the bent height and the original stays held; Duplicate section on the bar with the bend: the held note behind the copy has no bend of its own; one Undo each gives the same saved bytes. (R18-VX19-001; goes before the plan where the two differ) At the places named here that work on a copy or on a part of the song (PartFixer, Detach, CopyBar, New part, the further copies of Repeat selected) the exact values go the way of TieRelease too. A held note that is struck there and has no exact velocity gets that of the first note of its tie, with the helper of SS-QB14-C05-B02 (R14-Q10-002). A note whose held part is not copied, or lies in another part, loses LengthTicks, because that length stands for the whole tie (R1-C05-004). Tests: a quarter with velocity 40 and LengthTicks 2350 held over the bar line: copy and paste, New track, New part and a part of a run with only the second bar strike it at 40; with only the first bar it ends as written; Repeat selected twice on each of the two bars gives the same."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R17-W02-001 no longer happens. How to see it: Open 'AC_DC-Highway To Hell-03-12-2026.gp' in the Editor, choose the solo guitar and listen to bars 64 and 65. Select the first note of bar 65 and use Untie: the note is struck two half steps lower than it sounded before. Or make parts by section and compare the first note of the part 'Guitar Solo' with the song. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreBuilderTests|FullyQualifiedName~TieReleaseTests|FullyQualifiedName~BarCommandTests|FullyQualifiedName~DuplicateSectionTests|FullyQualifiedName~RepeatSelectedCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

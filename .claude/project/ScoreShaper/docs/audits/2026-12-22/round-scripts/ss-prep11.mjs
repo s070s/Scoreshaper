@@ -1,0 +1,17 @@
+// makes the round 11 versions of the working scripts and adapts check-audit.mjs, fixes.mjs and BRIEF.md; run once from the audit folder after round 10 is closed
+import fs from 'node:fs';import path from 'node:path';const T=import.meta.dirname+path.sep;
+const put=(from,to,change)=>{const old=fs.readFileSync(from,'utf8');const next=change(old);if(next===old)throw new Error('nothing changed: '+from);fs.writeFileSync(to,next);console.log('ok',path.basename(to))};
+const must=(s,a,b)=>{if(!s.includes(a))throw new Error('not found: '+a);return s.replaceAll(a,b)};
+put(T+'ss-addto10.mjs',T+'ss-addto11.mjs',s=>must(must(must(must(s,"ROUND = 'r10'","ROUND = 'r11'"),"startsWith('R10')","startsWith('R11')"),"ss-addto10.mjs","ss-addto11.mjs"),".trials.filter((t) => t.taskLanes)",".chains.filter((t) => t.rounds)"));
+put(T+'ss-close10.sh',T+'ss-close11.sh',s=>must(must(must(must(must(s,'ss-close10','ss-close11'),'ss-addto10','ss-addto11'),'round 10','round 11'),'ss-step.mjs r10','ss-step.mjs r11'),'/r10/','/r11/'));
+put(T+'ss-ex10.mjs',T+'ss-ex11.mjs',s=>must(s,'verdicts/r10/','verdicts/r11/'));
+put(T+'ss-order10.mjs',T+'ss-order11.mjs',s=>must(must(s,'verdicts/r10','verdicts/r11'),'ss-links10','ss-links11').replaceAll('round 10','round 11'));
+put(T+'ss-link10add.mjs',T+'ss-link11add.mjs',s=>must(s,'ss-links10','ss-links11').replaceAll('ss-link10add','ss-link11add').replaceAll('round 10','round 11'));
+put('check-audit.mjs','check-audit.mjs',s=>must(s,'[CUBDEFGHJKL]','[CUBDEFGHJKLM]'));
+put('fixes.mjs','fixes.mjs',s=>must(must(must(s,'...(plan.trials ?? [])]','...(plan.trials ?? []), ...(plan.chains ?? [])]'),'if (!review?.taskLanes)','if (!review?.taskLanes && !review?.rounds)'),
+ 'readJson("kept.json").filter((finding) => finding.severity === (review.severity ?? "medium") && review.taskLanes.includes(laneOf(finding)))',
+ 'readJson("kept.json").filter((finding) => (review.rounds\n  ? review.rounds.some((round) => finding.id.startsWith(`${round}-`))\n  : finding.severity === (review.severity ?? "medium") && review.taskLanes.includes(laneOf(finding))))').replace('or 10 (low findings) has to read','or 10 (low findings), or one of round 11 (all findings of a round), has to read'));
+put('BRIEF.md','BRIEF.md',s=>must(s,'journey in `users[].tenth` (other real songs, another job). Earlier rounds found more','journey in `users[].tenth` (other real songs, another job). In round 11 it is a chain (`M01`..., `chains` in `lanes.json`: made songs with everything\nthe model can hold, one tool after another, one field in every place, songs from other programs, or the planned repairs of the last rounds) or a user with\nthe journey in `users[].eleventh`. Earlier rounds found more'));
+const helper=(s)=>s.replaceAll('round 10','round 11').replaceAll('findings\\r10','findings\\r11').replaceAll('findings/r10','findings/r11').replaceAll('verdicts/r10','verdicts/r11').replaceAll('verdicts\\r10','verdicts\\r11').replace('ids R10-','ids R11-');
+put(T+'r10-auditor.md',T+'r11-auditor.md',s=>must(must(must(helper(s),'`trials` for L01-L27, `users[].tenth` for U01-U10','`chains` for M01-M22, `users[].eleventh` for U01-U10'),'About 1,500 findings','About 1,600 findings'),'made by earlier auditors of this round lie','made by the auditors of round 10 and of this round lie'));
+put(T+'r10-checker.md',T+'r11-checker.md',s=>must(helper(s),'made by earlier auditors of this round lie','made by the auditors of round 10 and of this round lie'));

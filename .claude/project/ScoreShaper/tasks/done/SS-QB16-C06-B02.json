@@ -1,0 +1,328 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB16-C06-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.528771091,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB16-C13-A01",
+      "SS-QB11-C06-A01",
+      "SS-QB-C06-A08"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T00:51:23Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "be35680a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T07:30:31Z",
+      "updated_at": "2026-12-27T01:24:35Z",
+      "completed_at": "2026-12-27T01:24:35Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "be35680a"
+  },
+  "task": {
+    "title": "Fix R16-T06-002: Trying a time signature, key or loudness and setting it back wipes out the next one in the song when both had the same value",
+    "objective": "R16-T06-002: One rule for the three commands, with the helper of R16-T06-001 (the plain command of the step before, and a new command or nothing). When the last undo step is the same kind of command at the same bar (for loudness: the same chosen notes and the same scope), a new choice there starts from the song as it was before that step. When the song without that step already has the chosen value at this place (or, for Remove and None, already has no sign of its own there), the step is only the taking back; the refusals 'already' must not be shown for this. Else the taking back and the new command are one step. Undo and Redo go through each choice one by one. A third choice in a row again starts from the song before the first. For the case with other edits in between, say it at the first choice, for time signature and key only: when the changed stretch now runs into a later one that had the same value already, the message is 'Bars 36 to 64 are all in 3/4 now, because 3/4 stood at bar 49 already. A new time signature at bar 36 changes them all.' and the same for the key. It stands beside the sentence about notes that could not be laid out. Put it where the command is made ready, so that Details, the Bar menu, the roll and its ruler all get it. Tests: bars A A A B B with B and back to A at bar 2 give the old bytes, for time signature with notes laid out again, key and loudness, by choosing the value and by Remove or None; A, B, C, A at one bar; a triplet in the stretch; an edit in between gives the sentence at the first choice and then today's result; Undo and Redo step by step.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R16-T06-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DynamicCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollBarTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.RulerBars.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/LoudnessTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R16-T06-002 (medium, functional): A song is in 4/4 and goes to 3/4 at bar 49. You try 3/4 at bar 36 and then choose 4/4 again. Bar 36 is right again, but the 3/4 part from bar 49 on is now 4/4 too, and its notes are laid out in the wrong bars. The same happens with the key, and with loudness: put f on a note, take it off with None, and the f that stood four bars later is gone, so the rest of that part plays at the old loudness. Nothing says that a later place was changed, and it is often far off the screen. In the songs folder 676 of 1,162 songs have a later change of time signature, 114 a later change of key, and 897 a later change of loudness (3,249 tracks). Examples: 'Misanthrope' bars 49 to 64, 'I Am Legend/Out For Blood' bars 72 to 127 (key), 'Bloodstained Cross' drums from bar 7 on (581 beats from loud to soft). Fix: One rule for the three commands, with the helper of R16-T06-001 (the plain command of the step before, and a new command or nothing). When the last undo step is the same kind of command at the same bar (for loudness: the same chosen notes and the same scope), a new choice there starts from the song as it was before that step. When the song without that step already has the chosen value at this place (or, for Remove and None, already has no sign of its own there), the step is only the taking back; the refusals 'already' must not be shown for this. Else the taking back and the new command are one step. Undo and Redo go through each choice one by one. A third choice in a row again starts from the song before the first. For the case with other edits in between, say it at the first choice, for time signature and key only: when the changed stretch now runs into a later one that had the same value already, the message is 'Bars 36 to 64 are all in 3/4 now, because 3/4 stood at bar 49 already. A new time signature at bar 36 changes them all.' and the same for the key. It stands beside the sentence about notes that could not be laid out. Put it where the command is made ready, so that Details, the Bar menu, the roll and its ruler all get it. Tests: bars A A A B B with B and back to A at bar 2 give the old bytes, for time signature with notes laid out again, key and loudness, by choosing the value and by Remove or None; A, B, C, A at one bar; a triplet in the stretch; an edit in between gives the sentence at the first choice and then today's result; Undo and Redo step by step."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R16-T06-002: One rule for the three commands, with the helper of R16-T06-001 (the plain command of the step before, and a new command or nothing). When the last undo step is the same kind of command at the same bar (for loudness: the same chosen notes and the same scope), a new choice there starts from the song as it was before that step. When the song without that step already has the chosen value at this place (or, for Remove and None, already has no sign of its own there), the step is only the taking back; the refusals 'already' must not be shown for this. Else the taking back and the new command are one step. Undo and Redo go through each choice one by one. A third choice in a row again starts from the song before the first. For the case with other edits in between, say it at the first choice, for time signature and key only: when the changed stretch now runs into a later one that had the same value already, the message is 'Bars 36 to 64 are all in 3/4 now, because 3/4 stood at bar 49 already. A new time signature at bar 36 changes them all.' and the same for the key. It stands beside the sentence about notes that could not be laid out. Put it where the command is made ready, so that Details, the Bar menu, the roll and its ruler all get it. Tests: bars A A A B B with B and back to A at bar 2 give the old bytes, for time signature with notes laid out again, key and loudness, by choosing the value and by Remove or None; A, B, C, A at one bar; a triplet in the stretch; an edit in between gives the sentence at the first choice and then today's result; Undo and Redo step by step."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB16-C13-A01, SS-QB11-C06-A01, SS-QB-C06-A08: this fix stands on it.",
+      "Root cause R16-T06-002: The song keeps no sign where a stretch begins, only the value of every bar and beat, and the second choice does not know how far the first one went.",
+      "Proof R16-T06-002: Three commands find the end of a stretch by looking for the next bar or beat with another value. src/GuitarProWizard.Core/Editing/BarCommands.cs:576-592 (TimeSignatureCommand.FindRun) goes on while the numbers are the same as in the first bar; :469-474 (Apply) writes the new signature into all of them and :478 (ArrangeRun) lays the music out again. src/GuitarProWizard.Core/Editing/BarCommands.cs:765-770 (KeySignatureCommand.FindRun) does the same for the key, written at :753-754. src/GuitarProWizard.Core/Editing/DynamicCommand.cs:104-126 (Plan) goes on while the next beat has the old loudness. Step by step with bars A A A B B: choosing B at bar 2 gives A B B B B; the border before bar 4 is no longer in the song, because a border is only a difference between two neighbours. Choosing A at bar 2 then changes bars 2 to 5: A A A A A. Remove and None take the same way (src/GuitarProWizard.Core/Editing/BarCommands.cs:452 and :741, src/GuitarProWizard.Core/Editing/DynamicCommand.cs:112). The callers add nothing: src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:450 and :460 (Details), src/GuitarProWizard.Core/Editing/RollBarTools.cs:58 and :67, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.RulerBars.cs:61 and :70, src/GuitarProWizard.Core/Editing/LoudnessTools.cs:46. The result has a message only when notes could not be laid out (src/GuitarProWizard.Core/Editing/BarCommands.cs:497). docs/manual/guide.md:1044-1045 says 'until the next change'. Tempo is safe, because it is kept as a mark on its bar (src/GuitarProWizard.Core/Editing/BarCommands.cs:778). R2-U04-004 is about empty bars left behind and R1-C06-005 about repeats and tempo marks that stay on their bar numbers; neither fix keeps the later signature.",
+      "Other findings named here: R16-T06-001 = task SS-QB16-C13-A01 (Moving a note with the arrow keys in the piano roll shortens it, or the long note it passes, at every step, and the lengths do not come back); R2-U04-004 = task SS-QB-C06-B26 (Giving one bar another time signature leaves a long tail of empty bars at the end of the song); R1-C06-005 = task SS-QB-C06-A04 (A new time signature moves the music but leaves repeats, endings, tempo and key changes on the old bar numbers).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R16-T06-002: (R17-W22-002) Take SetClefCommand (Change clef with a clef or with Same as before, and Track clef) as the fourth command into the rule, with the same helper: when the last undo step is a clef change at the same bar and track, the new choice starts from the song as it was before that step. With other edits in between the message at the first choice says for example: Bars 16 to 48 are all in the treble clef now, because it stood at bar 20 already. Tests in Stage3ClefTests: bass, and treble from bar 20; treble at bar 16 and then Same as before gives the old bytes; the same by choosing Bass; Track clef changed and set back; an edit in between gives the sentence; Undo and Redo step by step.",
+      "R16-T06-002: (R17-W24-001; goes before the plan where the two differ) The last undo step can be the command of SS-QB-C06-B31 that holds the user command and the slur step. Look inside it for the kind of command and the bar, hand all of it to ReplaceLastStepCommand as the step before, and put the new command into the same class. Test: a new time signature that lets a slur end on a rest, then the old one again: the old bytes with the slur."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R16-T06-002 no longer happens. How to see it: Open 'I Am Legend/Out For Blood'. Click bar 53, choose G major as Key in Details, then choose C major again. Go to bar 72: the key change to G major that stood there is gone, up to bar 127. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarCommandTests|FullyQualifiedName~Stage3ClefTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

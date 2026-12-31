@@ -1,0 +1,112 @@
+{
+  "id": "J07",
+  "round": "r8",
+  "checked": [
+    "R1-C12-002", "R1-C12-003", "R1-C12-005", "R1-C12-006", "R1-C12-007", "R1-C12-008", "R1-C12-009", "R1-C13-003", "R1-VC13-002", "R1-C14-002",
+    "R1-C14-003", "R1-C14-004", "R1-C14-005", "R1-C14-006", "R1-C14-007", "R1-C14-009", "R1-C14-010", "R1-C14-011", "R1-C14-012", "R1-C14-013",
+    "R1-C15-001", "R1-C15-002", "R1-C15-003", "R1-C17-001", "R1-C17-002", "R1-C17-003", "R1-C17-005", "R1-C17-006", "R1-C17-018", "R1-U01-001",
+    "R1-U01-002", "R1-U01-004", "R1-U03-006", "R1-U04-004", "R1-U06-007", "R1-U08-004", "R1-U08-005", "R1-U08-007", "R1-U08-008", "R1-U08-009",
+    "R1-U08-010", "R1-U09-007", "R1-U09-008", "R1-U09-009", "R1-U09-012", "R1-U09-013", "R1-U10-007", "R2-B01-004", "R2-B06-005", "R2-B09-001",
+    "R2-B09-002", "R2-B10-003", "R2-B10-005", "R2-B13-004", "R2-B13-005", "R2-B13-006", "R2-B17-001", "R2-B17-002", "R2-B18-001", "R2-B18-002",
+    "R2-U07-001", "R2-U08-001", "R2-U09-001", "R2-U09-002", "R2-U09-003", "R3-D11-001", "R3-D13-001", "R3-D13-002", "R3-D13-003", "R3-D13-004",
+    "R3-U02-003", "R3-U04-002", "R3-U05-001", "R4-E04-003", "R4-E04-004", "R4-E13-001", "R4-E16-001", "R4-E18-001", "R4-E18-002", "R4-E19-002",
+    "R4-E20-001", "R4-E23-002", "R4-U08-002", "R5-F10-003", "R5-F15-001", "R5-VF20-001", "R5-U08-001", "R5-U09-002", "R5-U09-003", "R6-G04-003",
+    "R6-G04-004", "R6-G06-001", "R6-G11-001", "R6-G11-002", "R6-VG12-001", "R6-U02-001", "R6-U04-001", "R6-U08-003", "R7-VH06-001", "R7-H07-001",
+    "R7-H09-005"
+  ],
+  "already_known": ["R2-B17-001", "R2-B13-005", "R1-U01-001", "R1-C12-008", "R1-U08-005", "R2-B01-004", "R1-U02-001"],
+  "not_checked": [
+    "Nothing was built or run: every repair was worked through on paper only, so focus, pop-ups, drawing and what a screen reader or the Windows Magnifier really does (R1-U09-007, R1-U09-012, R5-U09-002, R5-U09-003) stay open.",
+    "R1-C12-008: the flipping between two channels was computed with a copy of the pitch search in a small script of my own and made-up tones. How equal the two channels of real laptop microphones are was not measured.",
+    "R1-C12-007 with its hint from R7-U10-003: whether Windows gives files.sha256 a new creation time when a new download is unpacked over the old folder was not tried. If it does not, only the button Check again finds a damaged file there.",
+    "R3-D13-002, R3-D13-004, R6-U08-003, R6-U02-001, R6-U04-001, R7-VH06-001 and R7-H09-005: the counts from real songs and recordings were taken over from the findings, not counted again.",
+    "R2-B01-004: no real Capella file was at hand, so the direction of alphaTab's shift stays open, as the task itself says.",
+    "R3-U05-001 and R2-B10-005: how loud keys played on a MIDI keyboard on a drum track sound once the drum channel stays at full was not judged."
+  ],
+  "findings": [
+    {
+      "id": "R8-J07-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After the planned repair of R2-B17-001 the speed trainer still ignores the selection in the piano roll from the second start on, because switching Loop on has stored the whole song as the loop",
+      "problem": "The repair takes the set loop first and the selection only when no loop is set. But while the piano roll or the split view is on screen, switching Loop on always stores a loop in the song: without a time selection that is the whole song. The trainer itself switches Loop on, and so does F9. So a musician who selects bars 5 to 8 and starts the trainer gets bars 5 to 8 once; at the next start there is a set loop, bars 1 to 40, and the trainer plays the whole song from bar 1 again, also later in the score view. When Loop was switched on with F9 in the roll before, it goes wrong at the first start already. That is the fault the task wants to remove.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1790 (OpenSpeedTrainer) sets PlayLoops = true. The setter at src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2141-2149 calls PianoRoll.PrepareLoop when Loop was off and the roll is shown. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:56-65 (PrepareLoop) calls screen.SetLoop with src/GuitarProWizard.Core/Editing/PianoRoll/RollLoopRules.cs:15-28 (WhenSwitchedOn): the time selection, else the loop that is there, else the whole song. screen.Loop is the one loop of the song that both views use (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2446-2447, BeginPlay). Worked through with 40 bars, roll shown, Loop off, notes of bars 5 to 8 selected: first start, the planned method chooses bars 5 to 8, then line 1790 stores ticks 0 to the end of the song as the loop. Second start: 'the set loop' is there, so it wins over the selection. F9 goes through the same setter. The task says 'Do not store the selection as the song's loop', but not that the whole song must not be stored, and its tests ('with a loop, with a selection, with neither') all sit in EditorTransport, where PrepareLoop never runs. No hint in links.json and no later finding covers this; R2-B10-010 is only about the tip of the button.",
+      "how_to_see": "After the repair as planned: open a song of 40 bars, show the piano roll, Loop off, select the notes of bars 5 to 8, Play menu, Speed trainer, OK. Stop. Start the Speed trainer again: it plays from bar 1.",
+      "root_cause": "The order 'set loop before selection' does not know that switching Loop on in the roll creates a set loop nobody asked for.",
+      "fix": "ADD TO R2-B17-001: 'The trainer switches looping on without PianoRoll.PrepareLoop (as the ruler does with isSettingLoop), so it never writes the whole song or a stretch as the loop of the song. A stored loop that covers the whole song counts as no loop when music or a time stretch is selected, because F9 in the piano roll stores the whole song. The small method in EditorTransport gets the range of the whole song for this comparison. Tests: a stored loop over the whole song and a selection of bars 5 to 8 give bars 5 to 8; a stored loop of bars 9 to 12 and the same selection give bars 9 to 12; with the roll shown and bars 5 to 8 selected the trainer is started twice and plays bars 5 to 8 both times, and the song has no loop afterwards.'",
+      "open_task": null
+    },
+    {
+      "id": "R8-J07-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R2-B13-005 (Editor keys in the piano roll) leaves out Dot, Double dot, the tuplet keys and Halve and Double lengths, so its own test cannot pass",
+      "problem": "The repair names 13 actions to pass on from the piano roll, and a test that every Editor key with a menu line works in the roll or has a key of the roll. Seven more keys with a menu line do nothing in the roll and are not in the list: the dot, Ctrl and dot, Shift+5, Shift+6 and Shift+7 for five, six and seven notes, H and Shift+H for half and double length. They change the selected notes, just like the two length keys that already work there. The builder would have a red test and would have to guess whether to add the keys or to weaken the test.",
+      "proof": "Menu lines: src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:354-359 (Dot, Double dot, Quintuplet, Sextuplet, Septuplet) and :367-368 (Halve lengths, Double lengths). Keys: src/GuitarProWizard.Core/Editing/EditorKeys.cs:436 and :441-446, all without the Roll scope, and no row of the Roll scope has '.', 'H', Shift+5, Shift+6 or Shift+7. src/GuitarProWizard.App/PianoRollView.xaml.cs:65-66 (EditorKeysInRoll) holds seven actions and :188 (HandleEditorKey) passes on only those. src/GuitarProWizard.App/EditorView.xaml.cs:1251 (RunWindowKey) runs only what EditorKeys.IsRunByWindow allows (src/GuitarProWizard.Core/Editing/EditorKeys.cs:639, the list at :416-426), and none of the seven is in it or is a registered tool. The list in the fix does not name them. Three more rows have a menu line and cannot follow the rule: Tab (EditorMenuBar.cs, 'Tab or staff', which has no meaning in the roll), Page Up and Page Down (the fix itself keeps them out, but their menu lines are at EditorMenuBar.cs:489-490), and Ctrl+O and Ctrl+S, which the main window runs (src/GuitarProWizard.App/MainWindow.xaml:14-15).",
+      "how_to_see": "After the repair as planned: select a note in the piano roll and press the dot key or H. Nothing happens, although the Note menu shows these keys.",
+      "root_cause": "The list in the fix was made from moves and bar actions; the note keys were not compared with the menu.",
+      "fix": "ADD TO R2-B13-005: 'Also add Dot, DoubleDot, Quintuplet, Sextuplet, Septuplet, HalveLengths and DoubleLengths to EditorKeysInRoll: they change the selected notes as ShorterNote and LongerNote do. The test names its exceptions one by one: Tab (the roll has no tab and staff), Page Up and Page Down (they get rows of the roll) and Ctrl+O and Ctrl+S (the main window runs them). Test: with one quarter note selected in the roll, the dot key makes it a dotted quarter and H an eighth, each as one undo step.'",
+      "open_task": null
+    },
+    {
+      "id": "R8-J07-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-U01-001 (results taken as new songs) also leaves out the user's own songs that lie in a folder once used as save folder",
+      "problem": "The repair leaves out a whole subfolder as soon as it holds a _reports folder. But the save folder can be any folder the user picks, also one with his own songs in it; R1-U02-001 (high) exists because people do that. Example: 30 own .gp5 files in D:\\Guitar\\Ideas, which was once the save folder. Later the songs folder is D:\\Guitar. Today these 30 songs are read (together with the old results). After the repair all 30 are missing from the run, the watch folder and the files list, and the only word about it is 'Left out: 1 folder with ScoreShaper results', which does not say that own songs are in there.",
+      "proof": "src/GuitarProWizard.Core/Loading/SourceScanner.cs:28-60 (Scan) and :102-111 (AddSubfolders) would skip the folder with everything below it. src/GuitarProWizard.Core/Settings/SettingsValidator.cs:82 (CheckFolders) forbids only a save folder that is the songs folder or contains it, so a folder with own songs is allowed. A run writes _reports straight into the save folder (src/GuitarProWizard.Core/Batch/ReportWriter.cs:13). The same Scan serves the count on the Start page (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:521), the run (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:108) and the files panel (src/GuitarProWizard.Core/Editing/EditorFiles.cs:47). The kept repair of R1-U02-001 already plans a reader that tells which files in a save folder ScoreShaper made; R1-U01-001 does not use it, and links.json has no note about it.",
+      "how_to_see": "After the repair as planned: put own songs into a folder, use it once as save folder for other songs, then choose the folder above it as songs folder. The own songs are not counted and not made.",
+      "root_cause": "A _reports folder says that results are in the folder, not that everything in it is a result.",
+      "fix": "IN R1-U01-001 replace the first sentence of the fix by: 'In SourceScanner.Scan a subfolder that holds a _reports folder with ScoreShaper's reports (unless it is the chosen songs folder itself) is still read, but these files in it are left out: every file that a report in its _reports names under New files, also when it was changed later, and everything in its folders _reports and MIDI for dragging. All other songs in it count as songs. Use the report reader of R1-U02-001 and build this task after it. Count the files in SkippedFiles, so the line under step 1 can say: Left out: 214 files made by ScoreShaper.' Add the test: a subfolder with a report that names 3 files, and 2 own songs beside them, gives the 2 own songs.",
+      "open_task": null
+    },
+    {
+      "id": "R8-J07-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "The planned repair of R1-C12-008 (loudest input channel for the Tuner) would make the needle jump when both channels of a microphone are about equally loud",
+      "problem": "The repair takes the loudest channel anew for each small block of sound. A laptop often has two microphones a few centimetres apart, which are about equally loud but hear the string a tiny moment one after the other. Then the choice jumps to and fro many times a second, and each jump cuts the wave. The Tuner is steady on such a computer today, because it always takes channel 1; after the repair it would show wrong values of 8 to 16 cents.",
+      "proof": "src/GuitarProWizard.App/Sound/MicrophoneListener.cs:93-111 (OnData) gets blocks of about 10 ms and :118 (Add) joins them to one frame, in which src/GuitarProWizard.Core/Audio/TunerPitch.cs:22 (FrameLength) needs two periods of the lowest note without a break. 'Keep it while it stays the loudest' changes the channel as soon as the other one is louder by any amount. Worked out with a copy of TunerPitch.Find in a script: 48 kHz, blocks of 480 samples, two channels with the same tone, 0.15 ms apart (5 cm), equally loud, a little noise. For E2, A2, D3, G3, B3 and E4 the channel changed 23 to 90 times in 100 blocks, and 8 to 14 of 19 readings were more than 5 cents off, the worst 9.6 cents; with 8 cm the worst was 16.3 cents. Channel 1 alone had no such reading. With 5 percent difference in loudness there was no change of channel, so it happens only with nearly equal channels; how often real microphones are that equal was not measured. The planned test (silence on channel 1, tone on channel 2) does not see it.",
+      "how_to_see": "After the repair as planned: use the Tuner with a laptop that has two microphones, play an open string straight in front of it and watch the needle.",
+      "root_cause": "The choice has no margin and is made on single blocks, although the pitch is read from a longer frame.",
+      "fix": "IN R1-C12-008 replace 'use the loudest channel of each block (keep it while it stays the loudest, so the wave is not cut)' by: 'start with channel 1 and keep the chosen channel until another one is clearly louder, with at least four times the energy (6 dB) over a whole frame of TunerPitch.FrameLength; when the channel changes, start the frame anew, so two channels are never mixed in one reading.' Add the test: the same tone of 110 Hz on two equally loud channels, the second 0.15 ms later, keeps channel 1 and gives the pitch within 1 cent in every reading.",
+      "open_task": null
+    },
+    {
+      "id": "R8-J07-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R1-U08-005 (6/8 chosen for a recording) has no rule for the way from 6/8 to 4/4, so a song found as 6/8 still gets bars that are far too short",
+      "problem": "The repair wants new beats whenever the choice changes between quarter and eighth beats, and gives the rule for 3/4 to 6/8, for 6/8 to 3/4 and for 4/4 to 6/8. The fourth change, a song found as 6/8 for which 4/4 is chosen, has no rule, but the list on the page offers it and the planned test asks for the right bar length 'for each change'. The builder would have to guess. Left as today, the eighth beats become quarter notes: with eighths of 0.25 seconds a bar of 4/4 lasts 1 second in place of 3, the tempo shown is 240, and the bar lines hit the old downbeats only at every third bar.",
+      "proof": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:14-16 offers 4/4, 3/4 and 6/8 whatever was found, :143-161 (ChooseTimeSignature) and :269-280 (JobFor) keep the beats and change only beats and unit. src/GuitarProWizard.Core/Audio/AudioTimeline.cs:72-73 makes each beat a quarter note when the unit is 4. src/GuitarProWizard.AudioAddon/BeatThisTempo.cs:120-139 (FindTimeSignature) gives 6/8 only when the beats are eighth notes, six to a bar. Example: six beats of 0.25 s in a bar of 1.5 s, 4/4 chosen: a bar has 4 x 0.25 = 1.0 s, bar lines at 0, 1, 2 and 3 s, old downbeats at 0, 1.5 and 3 s. The fix of R1-U08-005 names three changes only; R4-U08-002, R6-U08-003 and R1-U08-007 do not name this one, and links.json has no note about it.",
+      "how_to_see": "After the repair as planned: open the result of a recording that is found as 6/8 and choose 4/4.",
+      "root_cause": "The fix lists the changes one by one and forgets one of the four between quarter and eighth beats.",
+      "fix": "ADD TO R1-U08-005: '6/8 to 4/4 keeps every third beat, counted from the first downbeat, as the way back from 4/4 to 6/8: two bars of 6/8 become one bar of 4/4 and the eighths become triplets. The new beats are always made from the beats that were found, never from those of the last choice, so 6/8, 4/4, 6/8 one after the other gives the first song again. A song found as 4/4 in which the most common number of beats is none of 2, 4 and 6 keeps its beats when 6/8 is chosen. Tests: eighth beats every 0.25 s, 6/8 found, 4/4 chosen: a bar lasts 3 s, the tempo shown is 80, and every second old downbeat starts a bar; 6/8 chosen again gives the first bars back.'",
+      "open_task": null
+    },
+    {
+      "id": "R8-J07-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R2-B01-004 (transposing instruments of Capella and alphaTex songs) changes the pitch of natural harmonics, because their sound does not depend on the fret",
+      "problem": "The repair moves the shift of a transposing track into the frets when all frets stay at 0 or above. For a natural harmonic the player's fret plays no part in the pitch: only the string and the place of the harmonic count. So when the shift is taken out of the track and put into the fret, such a note loses it. A guitar written 2 half steps higher with a harmonic on fret 12 would sound 2 half steps too high after the repair, in the program, in the MIDI file and in the saved song, which is exactly the fault the task is about.",
+      "proof": "src/GuitarProWizard.Core/Loading/ScoreReader.cs:100-114 (Import) is where the repair goes; no step there knows harmonics on a shifted staff. alphaTab 1.8.4 (AlphaTab.Model/Note.cs:700-733, CalculateRealValue): a fretted note is 'Fret + StringTuning - TranspositionPitch', but a natural harmonic is 'HarmonicPitch + StringTuning - TranspositionPitch', and HarmonicPitch is worked out from HarmonicValue only. Example: \\transpose -2 gives TranspositionPitch 2 (AlphaTab.Importer.AlphaTex/AlphaTex1LanguageHandler.cs:501, value * -1); high E string 64, harmonic at 12: today 12 + 64 - 2 = 74. After the planned repair the fret is 10, the shift 0 and HarmonicValue still 12: 12 + 64 = 76. A plain note on fret 12 stays right: 12 + 64 - 2 = 74 and 10 + 64 = 74. The planned check at saving compares the song with the reopened file, and both have the wrong 76 by then, so it says nothing. The other way in the same fix, taking the shift off the tuning, is right for both kinds: 12 + 62 = 74. The planned tests have no harmonic.",
+      "how_to_see": "After the repair as planned: open an alphaTex song with \\transpose -2 and a natural harmonic on fret 12 and compare its pitch with the same song before the repair.",
+      "root_cause": "The fix treats all notes on strings as fret plus tuning.",
+      "fix": "ADD TO R2-B01-004: 'Take the shift off the frets only when the staff has no natural harmonic; with one, take it off the tuning, because the pitch of a natural harmonic comes from the string and not from the fret. Test: an alphaTex guitar track with \\transpose -2, a plain note on fret 12 and a natural harmonic on fret 12 keeps both sounding pitches (74 and 74 on the high E string) after opening, saving and opening again.'",
+      "open_task": null
+    }
+  ]
+}

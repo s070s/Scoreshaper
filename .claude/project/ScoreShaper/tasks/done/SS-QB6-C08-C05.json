@@ -1,0 +1,349 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB6-C08-C05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.936508594125,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:24:50Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "2fd23864",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T23:47:05Z",
+      "updated_at": "2026-12-27T17:49:58Z",
+      "completed_at": "2026-12-27T17:49:58Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "2fd23864"
+  },
+  "task": {
+    "title": "Fix 2 small language issues: The root lists of the Fretboard pane, the Chord library and the piano roll offer only sharps (A#, D#), not Bb or Eb; Exact timing…",
+    "objective": "R6-G14-003: Use KeyNames.PitchClassNameBothWays in PaneHighlight.RootChoices, PianoRollViewModel.RootNames and ScaleFit.Name. PaneHighlight.RootOf looks the name up in the same list, and the piano roll saves the root as a number, so nothing saved breaks. Make the three boxes wide enough for 'A#/Bb' (56 wide in the pane and the roll). Tests: root 10 is 'A#/Bb' in PaneHighlight.RootChoices and is read back as 10; the scale finder's line for that root says 'A#/Bb Major'. R6-G15-011: Write '960 ticks = a quarter note' in TickScaleSentence and in PlaceOf of RollEditTools ('A beat here is 1440 ticks long; a quarter note is 960.') and in the text at RollEditTools.cs:212. Use the same words in the other places that say 960 ticks are one beat: RandomizeTool.cs (two texts), KeyswitchTool.cs (two texts) and guide.md (Randomize, Keyswitches, Exact timing nudge). Best keep the words in one constant that the three tools share. Test with 4/4 and 6/8.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-G14-003, R6-G15-011)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PaneHighlight.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordLibraryState.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ChordLibraryWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ScaleFinder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollEditTools.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R6-G14-003 (low, language): In the tool windows a black key is listed under both names, for example A#/Bb, since 2.6.0 (QA-L09-013). Four places still show only the sharp name: the two root lists of the Fretboard pane, the root list of the Chord library, the root list of the piano roll's scale and the lines of Find scale of selection. A guitarist who looks for Bb or Eb does not find it. In a song with flats the Chord library even contradicts itself: you pick A# and the line above the list speaks of Bb. Fix: Use KeyNames.PitchClassNameBothWays in PaneHighlight.RootChoices, PianoRollViewModel.RootNames and ScaleFit.Name. PaneHighlight.RootOf looks the name up in the same list, and the piano roll saves the root as a number, so nothing saved breaks. Make the three boxes wide enough for 'A#/Bb' (56 wide in the pane and the roll). Tests: root 10 is 'A#/Bb' in PaneHighlight.RootChoices and is read back as 10; the scale finder's line for that root says 'A#/Bb Major'."
+      },
+      {
+        "id": "FR-002",
+        "description": "R6-G15-011 (low, language): In 6/8 the piano roll counts dotted beats, and the bar.beat.tick numbers go up to 1439. The window says '960 ticks = one beat.' and, when the tick is too high, 'A beat here is 1440 ticks long (960 = one beat)'. The two halves of that sentence contradict each other. Fix: Write '960 ticks = a quarter note' in TickScaleSentence and in PlaceOf of RollEditTools ('A beat here is 1440 ticks long; a quarter note is 960.') and in the text at RollEditTools.cs:212. Use the same words in the other places that say 960 ticks are one beat: RandomizeTool.cs (two texts), KeyswitchTool.cs (two texts) and guide.md (Randomize, Keyswitches, Exact timing nudge). Best keep the words in one constant that the three tools share. Test with 4/4 and 6/8."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R6-G14-003: Use KeyNames.PitchClassNameBothWays in PaneHighlight.RootChoices, PianoRollViewModel.RootNames and ScaleFit.Name. PaneHighlight.RootOf looks the name up in the same list, and the piano roll saves the root as a number, so nothing saved breaks. Make the three boxes wide enough for 'A#/Bb' (56 wide in the pane and the roll). Tests: root 10 is 'A#/Bb' in PaneHighlight.RootChoices and is read back as 10; the scale finder's line for that root says 'A#/Bb Major'. R6-G15-011: Write '960 ticks = a quarter note' in TickScaleSentence and in PlaceOf of RollEditTools ('A beat here is 1440 ticks long; a quarter note is 960.') and in the text at RollEditTools.cs:212. Use the same words in the other places that say 960 ticks are one beat: RandomizeTool.cs (two texts), KeyswitchTool.cs (two texts) and guide.md (Randomize, Keyswitches, Exact timing nudge). Best keep the words in one constant that the three tools share. Test with 4/4 and 6/8."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Which plan counts: Both names of a black key are shown everywhere (KeyNames.PitchClassNameBothWays), and ScaleFit.Name never takes the spelling of the song. The list of ScaleRemapTool gets the same names. The warning of ChordLibraryState.RootName is not needed; its test of chord names stays as it is.",
+      "Find scale of selection shows 'A# Major' through ScaleFit.Name too; add a test that every root list holds 'A#/Bb' (from R6-G15-010, merged into this one).",
+      "Root cause R6-G14-003: The names of the twelve notes are made in several places, and the repair changed only the lists of the tool windows.",
+      "Root cause R6-G15-011: 960 ticks are a quarter note; the sentence calls that a beat whatever the time signature is.",
+      "Proof R6-G14-003: src/GuitarProWizard.Core/Editing/PaneHighlight.cs:42 (RootChoices) uses KeyNames.PitchClassName(root, false); it fills both lists of the pane (src/GuitarProWizard.App/EditorView.xaml:519 and 534) and the Chord library (src/GuitarProWizard.Core/Editing/ChordLibraryState.cs:29, src/GuitarProWizard.App/ChordLibraryWindow.xaml.cs:25), while the library's sentence follows the song's key (ChordName, with useFlats). src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:24 (RootNames) and src/GuitarProWizard.Core/Editing/ScaleFinder.cs:10 (ScaleFit.Name) do the same. The repaired lists use KeyNames.PitchClassNameBothWays (src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs:33). The guide promises 'a black key is one entry under both spellings' for the tools (docs/manual/guide.md:820). R3-D14-004 is about the notes of a scale on a white key and leaves these lists as they are.",
+      "Proof R6-G15-011: src/GuitarProWizard.Core/Editing/RollEditTools.cs:36 (TickScaleSentence, used at line 118 for ticks and for an exact position) and src/GuitarProWizard.Core/Editing/RollEditTools.cs:212 (PlaceOf), where beatTicks comes from src/GuitarProWizard.Core/Editing/RollEditTools.cs:202. Old findings QA-L10-008 and QA-X17-004 asked for this scale. R2-B17-008 names labels in the guide only.",
+      "The same fault, seen at another place (R6-G15-010); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: The piano roll, the Fretboard pane, the Chord library and Find scale still offer only sharp root notes (A#, D#, G#). Sharps only: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:24, src/GuitarProWizard.Core/Editing/PaneHighlight.cs:42 (used by src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:50 and src/GuitarProWizard.Core/Editing/ChordLibraryState.cs:29) and src/GuitarProWizard.Core/Editing/ScaleFinder.cs:10. Both names: src/GuitarProWizard.Core/Pitch/KeyNames.cs:170 (PitchClassNameBothWays), used by src/GuitarProWizard.Core/Editing/ScaleRemapTool.cs:33. Old finding QA-L11-023; R3-D14-004 is about the notes of a scale, not about these lists. Its older plan: Keep one list of shown root names (KeyNames, both spellings) and use it in PaneHighlight.RootChoices, PianoRollViewModel.RootNames and ScaleRemapTool. The settings keep the root as a number, so nothing saved changes; check callers that build a chord name from the shown root (ChordLibraryState.RootName) and give them the plain name. ScaleFit.Name uses both names or the song's spelling. Tests: every root list holds 'A#/Bb'; a chord put in from the Chord library is still called 'Bb' or 'A#', never both. Checker: R6-G14-003 names the same lists and the same cause (PaneHighlight.RootChoices, src/GuitarProWizard.Core/Editing/PaneHighlight.cs:58, and the roll's own list). What this one adds: Find scale of selection shows 'A# Major' through ScaleFit.Name too, and a test that every root list holds 'A#/Bb'. Its warning about ChordLibraryState.RootName is not needed: the chord name comes from the root number (src/GuitarProWizard.Core/Editing/ChordLibraryState.cs:50).",
+      "Other findings named here: R3-D14-004 = task SS-QB-C07-C02 (The notes of flat-side modes are spelled with sharps: C Mixolydian shows A# instead of Bb, and D melodic minor shows Db instead of C#); R2-B17-008 = task SS-QB-C15-C09 (Eleven small places of the guide name a label, a list or a place that the app does not have like that).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R6-G15-011: (R13-P23-005; goes before the plan where the two differ) Run PianoRollToolsTests too, because this class tests the code that changes here."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R6-G14-003 no longer happens. How to see it: Open a song in F major. Tools > Harmony > Chord library: the Root list has A#, no Bb. Choose A# and Major: the sentence above the list says 'of Bb'. The Fretboard pane's root lists and the piano roll's scale root show A# too. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R6-G15-011 no longer happens. How to see it: In a 6/8 song select a note in the piano roll, open Exact timing nudge, choose the exact position and type 1.1.1440. (text checked against the code)",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PaneHighlightTests|FullyQualifiedName~PianoRollToolsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

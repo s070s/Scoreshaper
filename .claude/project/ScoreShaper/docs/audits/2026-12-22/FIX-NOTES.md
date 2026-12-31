@@ -1,0 +1,232 @@
+# Notes of the fixes phase (2.11.0)
+
+Written 2026-12-25, way of working renewed 2026-12-26. Kept until SS-QB-RELEASE is done. The scripts named here are in `fix-scripts/`; run them from the .claude/project folder.
+
+## Stopped on 2026-12-27: start in `resume-2026-12-27/README.md`
+The work folders, lane branches and temp files named below are gone; that file says how to make them again, what is open and what has not been tested.
+
+## How the work goes on
+- Next task: `node ScoreShaper/docs/audits/2026-12-22/fix-scripts/ss-ready.mjs 30` (open tasks whose earlier tasks are done, in the order of `ss-real.json`: high, medium, low).
+- Work folders beside the app repo: `ScoreShaper` (main), `ScoreShaper-fix-b` to `-e` (branches fix-lane-b to -e, one helper each), `ScoreShaper-red-<letter>` (made by the group script, old sources plus new tests), `ScoreShaper-check` (branch `joined`). Remove all but the first when every fix is merged.
+- Helpers (agent `implementer`) get the lane letter, 7 medium or 10 to 12 low tasks in the same files (texts only: 20) and the tasks of the next group; their rules are `ss-fix-brief.md`, shared code is `ss-shared-code.md`. Three helpers with one place, five with two. Limit 60 minutes per group.
+- Per group: the helper runs ONE job, `ss-group.sh` (spacing, red proof on the old sources, build, green tests). Then I read its diff and join with `node .../ss-join.mjs <group.json>` (commit, cherry-pick onto `joined`, changelog, tasks, notes, handoffs push, lane rebase). It stops at a clash; after solving it, run it again with `--picked`.
+- Joint test after about 40 fixes and always before a push of the app: `git merge --ff-only joined` in the main folder, then `ss-joined.sh` (one job, parts side by side, timing tests alone at the end, full style check). It must end with JOINED GREEN. Push `joined` to `origin main` only at such a commit.
+- Places: two on this PC, one for ScoreShaper and one for CyberJank; either may borrow the other's while it is idle. Every job with `HEAVY_POLL_MS=10000`; a second ScoreShaper job without `--gate`. A third place only as a trial, after CyberJank's own measurements and after telling that session.
+- Stop right before 98 % weekly usage (both sessions together): from 96 % no new group.
+- Precheck of 48 open tasks on 2026-12-26: 1 outdated (SS-QB8-C09-C01), 3 partly; checking all is not worth it, helpers check each task first.
+- Every new edit command class needs a case in `UndoTests.AllCases`. A song without its own kit shares the drums of alphaTab's standard list: never change such a drum in place, not in a test either.
+- Saved .gp files hold the clock in their zip headers: compare with `EditTestHelper.SavedContent`.
+
+## To tell the owner with 2.11.0
+Files and formats
+- The riff library starts a new list on the first run.
+- The batch Merge keeps no volume change (format). Text or chord names on a percent bar's own rest are no longer in MusicXML.
+- Guitar Pro files made earlier from .gp3 to .gp5 keep gradual tempo changes until converted again. Bends read from .gp files keep their quick rise.
+- Real accents on dotted notes in .gp3/.gp4 (175 notes in 6 songs) are dropped until the byte reader is used. A tie from voice 1 to voice 2 is lost in .gp files (format).
+- A non-UTF-8 "José" reads with a Greek last letter on a Greek PC.
+- `|: 1 :| 2 3 :|` is one repeat over bars 1 to 3. A part with a drum staff and a normal staff opens as two tracks.
+- Some old songs start at another tempo now (On The Backs Of Angels ver 6: 32 instead of 138; Bridges In The Sky ver 4: 85 instead of 216).
+- Capella is removed; the itch.io page and the website still name it: correct them with 2.11.0.
+- Slides and hammer-ons to or from grace notes are not in MusicXML files. Text tabs with a faulty line are refused with the line named.
+- Text tab rows without bar numbers and with the same strings go on in one track (replaces the owner's answer of 15 Dec, E4-0279; the owner can take it back).
+- When Save over or Replace fails at the last step, the new file is kept as "name (saved copy).gp". The power-cut protection was not tested with a real power cut.
+- A track that starts at volume 0 and is turned up before its first note shows its real volume (Laser Lobotomy's lead 12 instead of 3, Stifled guitar 2 at 16 instead of 0). Tracks muted or soloed in the file show it.
+- A drum volume like 14.5 is saved as 14. Files made by 2.10.0 and older are not counted as a changed song's own by the watch folder.
+- Every .gp save of a song with a key signature now writes the right note names (sharps or flats of the key), built-in presets included, so such files differ from those of 2.10.0. A recording saved with a suggested key gets that key's names.
+- MIDI songs saved as .gp by a batch run now get loudness marks, and the report has one sentence per song about it.
+- Text tabs written in sixteenths are read with their real lengths. Every .gp save writes 0 for an open string of a chord box.
+- Very fast runs of a MIDI file open as 64ths or 32nd triplets instead of being pulled together. Short MIDI notes keep their written length. The loudest note of a beat decides the saved loudness mark (it was the average).
+- Quick bends of Guitar Pro 3, 4 and 5 songs stay quick.
+- MusicXML bars get the time signature of their real length (2/4+3/8 shows as 7/8, with a report line). Falls and scoops stay; one sentence names lost marks.
+- Stems of MusicXML and newer Guitar Pro songs are automatic after opening; songs saved earlier by ScoreShaper keep fixed stems until Clean up. Rests of old songs take the loudness of the note before.
+- MIDI songs opened from now on get other frets; with a lowest note of 36 to 39 they get six strings tuned lower instead of seven. Their drum kits stay in the Editor and in MIDI, not in .gp files and runs.
+- .tab, .btab, .crd and .rmi files open. Old drum songs saved with the stray TR-808 mark get the standard kit back.
+- MusicXML parts named in words get their instrument; singer parts without a sound name open as piano with a notice. Pedals lift where written, percent bars repeat (4-bar signs written out), instrument changes inside a bar sound at the right pitch, tremolos between two notes are written out.
+- MIDI files open with their volume and pan (17 steps; later changes are not read); a maximum is written as 127.
+- Old .gp3 to .gp5 songs: grace chords sound together, long held notes are not struck again, late whammy dives start late, words without a track go to Notice.
+- A Guitar Pro file with another drum kit (brush) still sends the standard kit first at the same moment (read in the code, not tested).
+
+Batch and settings
+- Songs can be cut at other places than before; tied notes inside a bar count as one long note; a 3/4 bar is never a repeat of a 4/4 bar.
+- Presets that leave out repeats give fewer or differently numbered parts; per-family presets leave out parts without a note; one file per family or track cuts at the same places for songs without section names.
+- Songs whose key is nearly undecided are listed instead of moved.
+- The command line leaves exact copies in place; only `--move-copies` moves them to the Recycle Bin.
+- `--key` on the command line is checked: a key that does not exist is refused.
+- Without `{song}` in the pattern the songs of a folder run one after another (+27 % on 60 small songs).
+- Saved settings with bVI, bIII or bVII for minor songs give other chords (choose again). The Pattern library's Scale row starts on "Song key".
+- Remap pitches: drum rules are written "drum 38>36"; old tables without the word drum work only when drums alone are selected.
+- Left-hand finger numbers are taken off when capo, retune or transpose changes the hand shape (also a warning in batch runs).
+- Generators still write snare 38 and kick 36.
+- A tempo change inside a bar or one odd bar no longer starts a part. Key finding counts percent bars, so some songs show another key.
+- A song keeps its result name when a file of the same name comes or goes; of two twins that both have the plain name, the newer report keeps it.
+- Song check reports real held overlaps in songs that had no finding before.
+
+Playing and recording
+- Volume, pan and fades inside Guitar Pro 6 to 8 songs are heard, but a .gp save keeps none of them (the save question names them); those on percent bars are not heard.
+- The sustain pedal sounds only on keyboard tracks. Tremolo marks are fixed speeds. Repeats finish before a D.C./D.S. jump, and endings decide the rounds (one song plays 100 instead of 136 bars). A repeat jumping back restores its own tempo and sound.
+- The second note of a legato slide is struck again where the wheel cannot give it. A bend or slide on trill, tremolo, ornament or rasgueado notes is still not heard.
+- Two hits of one key on two devices at the same moment are one note. No metronome clicks and no roll play line past the last bar while recording. Other piano tracks light up only their upper staff while playing. A loop switched off during play keeps the adjusted first hits.
+- Bass search goes down to the low B and gives more sure notes; one unsure low note no longer decides the tuning, and the result page names the tuning (new Audio Add-on needed). Audio can start up to 3 hours before the song.
+- A string below 20 Hz is named as not hearable by the tuner. The MIDI-hit fix (C01-B26) rests on its own tests only.
+- Audio Add-on files are fully checked only the first time and with Check again. Check again shows only while the add-on has a problem, so a file damaged later is not found from that page.
+- 2.11.0 needs a new Audio Add-on in the same release (contract version 3, SS-QB-C12-B08/B09): the add-on of 2.10.0 is refused by 2.11.0 with the sentence that it is older than the app. RELEASE builds and uploads both.
+- Decision AU-0053 (a new tempo after a drift of 4 percent) is replaced: a new tempo now starts on a bar line when a beat lies more than 60 ms off (SS-QB-C12-B20).
+
+Editing
+- Ending… (Ctrl+E) opens a window with a tick for each pass; it used to switch at once.
+- The loudness tools count ghost notes and accents as loud as they are heard; marks such as sf and ffff use the numbers of the playback.
+- Keyboard, strings and choir parts and guitar parts can be pasted into each other.
+- "Write last take" is in the Note menu. Undoing a deleted bar does not select its notes again.
+- Join bars is refused for bars with different swing or free time, too long bars or a jump inside. A shorter time signature takes out the bars it left empty.
+- Remove voice and Delete empty rests keep an unused voice where moving up would cut a held note. Clef changes work on one staff only.
+- Fixed length above 100 % rings only up to the next note of the same pitch or string. Join notes is refused when another note on the same string stands between.
+- A length change skips the notes of a tuplet and says so. Joining all three eighths of a triplet gives a dotted quarter inside the triplet.
+- Taking a harmonic off leaves the note on its fret. A barre line follows the notes or is taken off with a sentence; in a chord box it needs two dots.
+- Hammer-ons and slides that reach past the first beat of the next bar are refused or taken off with a sentence (Arrange into bars and a new time signature do not check far ones again).
+- Drum hits get no bend or ramp. A curve up-down-up that is then held is saved as a bend. Two hits of the same drum in a beat stay; moving or duplicating a double hit is still refused.
+- A partly tied chord selected as a whole ties the rest. The grace note names Acciaccatura and Appoggiatura were swapped to the right way round. Chop says "Nothing to chop…" when no cut falls in a note.
+- Bends from MIDI files reach a Guitar Pro file only through the Editor's save.
+- Shift selection reaches the end of the beat. Clear techniques leaves the whammy bar unless the whole chord is selected; the vibrato of other notes can sound slightly different.
+- Moved chords may change strings, and Transpose may keep chords in voice 1 that it moved to voice 2 before. Refret of several beats plans them together. A held note is refused a new pitch when no string plays all of it.
+- The cursor stays at the same moment after an edit. Muted notes do not move up or down in the piano roll. Undo and Redo in the roll select the same notes.
+- Delete bars and Duplicate section take off slides and hammer-ons that lost their next note. Repeat "None" takes off the whole repeat, endings first.
+- Sound change works on any beat, voice and staff. A new track plays the source's sound, volume and pan (volume and pan changes are not kept in .gp).
+- Harmonize may move a note to another string; Refret and Harmonize make no unreachable chords; the hand stays after an open string. Tuning works with frets above 24.
+- Bar tools keep notes held over their edge. A resting second voice goes along; it stays and is named when a tuplet lies across the edge. Beams follow a new time signature.
+- Split by pitch keeps let-ring notes and writes held notes out (in 1,162 songs 46,000 of 130,000 had become shorter).
+- New track and Paste drop a slide or hammer-on to a note not copied and say how many. Change instrument and Refret refuse before OK.
+- Edit one voice holds for every selection tool. Drum pads add their drum (delete to swap) and step-enter in the roll.
+- Delete vibrato, Make plain and Remove bends clear held parts too. Harmonics and trills work on held notes. A fret typed on a held part of a bent note drops the old bend.
+- Reverse and Rotate pitches count a held note as one. Join keeps bends, whammy moves and vibrato of tied notes and names what it could not keep.
+- Results: count-in before every Play, also after a pause, and once before a loop; Stop works while a part sounds.
+- Print, PDF and PNG from the Editor use Paper and Note size of Printed sheets and follow the View menu (joined empty bars, hidden empty staves) and what each staff shows. Banjo tracks get tab in batch runs.
+- Tempo changes inside a bar can be changed and removed. A new tempo number keeps its word. A tempo nudge of only the end moves the sounding and the written end.
+- Moving the cursor while playing goes on from the new place. Undo and Redo with Edit one voice keep that voice only.
+- Repeat selected on whole bars of all tracks puts them in as new bars, with their tempo changes, section names, repeat signs and time signatures.
+- Deleting every bar of a pickup song leaves one full bar. A bar inserted inside an ending belongs to it. Split bar works beside 7, 9, 11 and 13 and writes no rests in a silent voice.
+- Song check names notes written twice at the same time. Songs with doubled note numbers are read again; saved .gp files have none.
+- A capo below 0 becomes a lower tuning. MusicXML from TuxGuitar 1.x opens right, section names of MusicXML are kept, and exported bars are as long as their time signature (a notice names bars that are too long).
+- A held bent note keeps its height when its tie goes. Clear techniques keeps dead notes. Cut or lengthened notes are beamed again. The Technique list has all marks and Select by criteria knows them.
+- Patterns, Ostinato and Polymeter keep the strings. Random pattern holds a chord name until the next one. Song key takes the key of the selected passage. Keyswitches have a "Normal" line.
+- Cancel of a tool puts the loop, the time selection and the shown tracks back. Fingering minus takes only the hand being typed. The Stamp takes touchpad steps.
+- A fermata holds only to the next struck note. A ringing note ends when a new MIDI note takes its string. Loudness marks replaced on a .gp save are named with their bars.
+- Songs without section names are no longer cut every 4 bars without a sign: up to 16 bars stay together.
+- Songs moved to another folder in Windows under the same name keep their parts, colours, pitch ranges, recording, pin and view. An unrelated deleted song with the same file name has its kept things taken over as well (no Undo). A song saved over another one no longer takes over its audio.
+- Previews, typed notes and MIDI keyboard keys sound at the track's volume and pan. Section keys and Song check lines take the playing music along; Cancel puts the cursor back.
+- Swing stays on its place when notes are typed, pasted, moved, split or made longer or shorter. Apply swing at 50 % says that it takes the swing away. Straight notes pasted behind a swung bar get swing.
+- A fret typed on a dead note makes it sound. Longer notes, Close gaps and Fix bar lengths keep dead slaps. Slurs of copied, moved or turned notes no longer end on a wrong note.
+- Join bars, Arrange into bars, Repeat selected, Pickup bar and a new time signature keep the marks on rests. A slide or hammer-on parted by a new bar line is taken off and counted. New track keeps held notes, clefs and octave signs.
+- Polymeter and Euclidean refuse settings that write only rests. Double staff refuses three staves. Faulty endings can be mended one by one.
+- Piano roll: dragged, copied and pasted notes go to a free string in a chord; faint notes of other voices are left alone. The Exact timing nudge moves a whole track by milliseconds at each note's own tempo.
+- Guitar Pro 8 songs with their own recording can be saved after a repeat is taken away; marks that no longer fit are left out and named. Partial capos are named as not supported. The key of Guitar Pro 3 songs and the third and fourth endings of .gp3 and .gp4 come in right.
+- MusicXML: endings with any number of parts, legato slides and tempo words come in; the export names what it cannot write. Chord names in a text tab stand over their notes. Names in report.csv can no longer run as formulas.
+- MIDI songs keep a short last note and get no empty bar from a ringing one; MIDI files with huge chords open fast. Drum notes that name no drum are left out and counted.
+- Old Guitar Pro songs keep the bend of a grace note. A Preview no longer points to a log.txt it does not write.
+- Chord to arpeggio leaves out the delays of a strum. Lengthen by and Shorten by show the selected notes' values at first and also take plain notes. Split notes follows the dotted beats of 6/8, 9/8 and 12/8.
+- Chord names and Chord box work on rests. Name from notes knows Cadd9 and seventh chords without a fifth. Fill with rests completes an open tuplet first, or names it when it cannot.
+- Displacement, Ostinato, Remap pitches and Harmonize keep ties, held notes and grace notes, and say what they left out and why.
+- A shorter time signature keeps a dead slap in the new bar. Duplicate track copies the pitch range. Undo of Merge tracks as voices takes added drums out again. The Tuning window names the tuning of the chosen instrument.
+- Menu lines say Remove… when the mark is there already; lines that ask something first end with "…"; grey lines say why, in Find a tool too. A roll button counts as pressed only when nothing else is held.
+- Piano roll: keys wait while a drag is going on, and the Cut tool says why it cannot cut a note.
+- MIDI files carry the song's title and keep silent last bars (at most 100). Notes without a free string are named rightly. Second endings in old Guitar Pro songs are read right, and a repeat over 99 becomes 99 with a warning.
+- Saving no longer stops the music. Undo and Redo bring back voice and beat. Play selection and the loop reach the end of an empty or percent last bar. Find a tool understands everyday words.
+- Screen readers name tuplets and grace notes. The Tempo ramp opens with the bar's tempo. Bend presets and pasted curves follow the bend limit.
+- Pickup bars get the typed length and no cut inside a triplet. Merging tracks keeps the pedal and names shared strings. Change instrument writes the usual octave and clef and keeps an octave of the track's own. The Demo says at once that New part cannot save.
+- The Bend window opens on tracks without strings and says what works there. Close gaps and Lengthen keep slides and hammer-ons over a rest. Retrograde handles groups of 7 to 13. Typing over the second note of a hammer-on or slide keeps it.
+- MusicXML keeps held bends and held drum hits. Text tabs show chord names and ~ rows and leave out notes below the open string. Grace notes and tied rasgueados sound in time with swing.
+- Split at grid cuts every note that crosses a line. A shaky click in the piano roll stays a click. Export selection MIDI keeps whole bars and the chosen tracks. A refused OK keeps Redo.
+- {tuning} in a file name is the tuning of that file's tracks. .kar files open like MIDI files. MIDI notes without an end are held to the end of the track and counted. The times in report.csv add up.
+- A crescendo over one held note is heard; a MIDI file saved that way names "expression" as left out when it is opened again. The command line no longer speaks of buttons.
+- Play says so when every track with notes is muted. No hammer-on to the same fret. Right-click Paste in the piano roll goes to the clicked place. Screen readers say key changes and jump signs.
+- Split and Tie keep held notes, hammer-ons and slides. Typing passes over grace notes. Swing with 1/8 is refused in 6/8, 9/8 and 12/8. Quantize leaves the sound of notes it cannot move. Randomize keeps every note at least a 1/128 long.
+- Bend skips notes that are too short and names them. Name from notes writes a name only where the chord changes. "Hi-hat splash" is now "Splash cymbal".
+- Tuning, capo and Change instrument work on the second tab staff too. Refret lets ringing notes ring where it can. New track and patterns take the music of percent bars. Keep the frets moves the chord names along.
+- A held note can be bent when the bend starts at the height the note has there (replaces the owner's answer E2-0039 "only on the first note of the tie", whose reason was wrong; the owner can take it back).
+- Commands that change nothing say so and leave no Undo step. Spell sharp and flat leave the natural notes of a selection alone. Details lists each sound once.
+- Compare finds inserted and deleted bars. Join, Split and a new time signature keep the marks that tie a recording to the song. The Stamp adds bars at the end of the song.
+- Natural harmonics stay natural after a new tuning where a free string has them; chord names follow the key of their bars.
+- Long song names are shortened in the middle, so files that differ only at the end keep their own names (a first run may name such songs differently than 2.10.0). Two runs into one save folder keep each other's riffs.
+- MusicXML songs keep clef changes, texts, palm mutes and their written octave; the export spells notes by the key. Below 100 MB free a run asks first, below 10 MB it refuses.
+- The command line ends with 5 when something was left out or no songs were found (it was 0 for no songs).
+- Natural harmonics come back when a tuning is taken back. Chord shapes are ones that one hand can play; chords out of reach are named. A click in Song check goes to the note.
+- A grace note cannot be pasted on a held note. Hold signs and pedals come along with a paste, a held note pasted into a drum track is one hit, and Paste starts at the marked passage.
+- Chosen track colours and typed drum names show everywhere in the piano roll. The Undo offer after Delete results stays until it is closed, F5 says why it cannot start, and Cancel is the last button in every window.
+- Text tabs of 3, 9 and 10 strings open. A folder with only .xml songs names the box to tick. Cancel also works while a folder is read (no report is written then). A mapped network drive is no longer asked for its free space.
+- MusicXML keeps double bar lines, volume, pan and swing. .gp files name instruments and sounds as Guitar Pro does.
+- Hidden chord boxes stay hidden in a paste. Exporting a part twice adds "(2)". The Keyswitch window opens with the track's own map.
+- Generators (Euclid, Polymeter, Ostinato and others) replace the notes of every selected voice. Ostinato and Polymeter take the whole first bar. Ready strums and arpeggios set every setting.
+- A track with 4 or 5 low strings counts as a bass. Tunings an octave low stay in their octave.
+- Compare reads songs with other drum numbers and cut track names as the same track, and names the right reason.
+- Details shows and changes all selected notes. F1 opens the guide in All settings. A double-click opens a part. Print checks its numbers first.
+- Searches find words without their accents, and lists sort 2 before 10.
+- Very slow practice speeds are held at the slowest speed a MIDI file can keep, and the run says so.
+- MusicXML files keep composer, arranger, hyphens and whammy dips.
+- Hammer-on and slide out replace each other. Emptying a chord name takes its box away and says so. Pitch tools rename the chords.
+- Song check finds bars that are too short because of empty space.
+- In the piano roll Ctrl, Shift and Alt count at the moment the mouse button goes up. Join, repeated clicks and pedals go by the written places.
+- Windows open with the keyboard in their first field and say what they did. A red line goes away once its cause is gone. Greyed buttons say why.
+- The bend list no longer replaces a drawn curve. A preset of your own called Convert only becomes "Convert only (saved)" and stays chosen.
+- Repeat last tool finds the track by its name. New track takes chord names and boxes. Dots chosen on a rest go to the next note. Song information without a change makes no undo step.
+- Text tabs with H for B, long dashes, partial rows and a pickup open. Drag files made by older versions are made once more. MusicXML hides tempo marks that only repeat the tempo.
+- A new tempo also takes off later marks that only repeat the old one. Saved patterns and settings of 2.5 and older load again. Verses with other words get their own sheet.
+- Typed and drawn notes, a MIDI keyboard and Hear use the sound at their place in the song. Held keys are let go when the song or the keyboard changes.
+- The speed trainer gets faster with its opening values too. A recording that is added again keeps its start time. Export as audio says when repeats are off.
+- {bpm} in a file name is the tempo of the part. Runs name hidden folders with songs. A run's text tab has the bar numbers of the song. A repeat that starts with silence stays whole.
+- After files are dropped, the keyboard belongs to ScoreShaper. A loop with grace notes keeps its length. New and renamed songs open in the view last used. The bar about notes to check goes after the save.
+- A new run shows all rows again, the search says how many songs are left, and Reset to the preset still works after a restart.
+- A short first bar stays a pickup when its time signature comes back once later. Muted hits (x) compare without the fret under them.
+- The ready strum "Bass-note strum" is now "Slow folk strum". Details calls each sound by the same name as the track list.
+- The tool New part is now called Selection to new song. The split choice By repeats is now Between repeat signs (from lane f group 4 on).
+- Space, Undo and Redo work wherever the keyboard stands in the Editor. A held key acts once. Only questions that remove something have a red button, and No brings the tool window back.
+- Chord to arpeggio has Gate and Octaves and starts with 1/8 notes. The Time signature box lists the last five. Go to with a name goes on to the next section of that name.
+- Loop these bars switches Loop on, Clear the loop switches it off. A very short selection plays once. Keep note no longer stops the music.
+- Choosing another track, speed, bar or Loop no longer cuts off the music or a recording.
+- Percent bars show their notes faintly in the piano roll. A held note stays selected as a whole after a tool. Fold says when it hides a moved note.
+- A save cut off by a power cut is finished at the next start. A backup copy that does not open is kept aside. Save offers another place when the folder is gone.
+- Dropped songs open with a wrong ending too. Zips, Power Tab, MuseScore and sound files get a sentence that says what to do.
+- Of identical songs the saved one stays. Two PCs can save into one folder. Sections without a name get a free letter.
+- Guitar Pro 5 songs keep the words of tempo changes and their beam groups. A drum roll or trill under a fermata keeps its speed.
+- The results search finds part numbers and file names. The waiting time at a question is no run time. Save as preset stands in the three-dot menu.
+- A sound bank can be chosen with Windows' sound too, because Export as audio uses it.
+- Root lists name a black key both ways, such as A#/Bb.
+- A short note leaves rests that show the beats. Turns and mordents play the notes of the key. A crescendo cut into parts goes on where it stands in the song.
+- A new note in the piano roll is as loud as the last note you touched. Another track chosen there keeps the place on screen. Note names follow the key.
+- On a track with a written pitch, a screen reader and Details name the note of the staff too. Entered notes and rests are spoken.
+- Songs deleted on a phone, a Mac or Linux are no longer read. A Preview says what is only planned. A run names bars with too many notes.
+- Export says when the files land in your songs folder. PNG pages carry their resolution. Parts print the same track names as the full score.
+- Bars per line now reaches every track of a Guitar Pro file. Tab no longer changes the bars in Print and Export.
+- A sound file or microphone that another program uses is named as such. The open song stops while the next one is read. The songs list is read again when you come back.
+- Colours and parts no longer end up on another track when a track change is not saved.
+- Two full bars in Half time need two empty bars. Transpose and Move to key no longer refuse because of piano or voice parts on strings.
+- Drums copied together with other tracks are refused on a pitched track (they became rests before).
+- Hammer-on and slide marks parted by track tools are taken off with a sentence. A pair moved together into another voice can still lead to a note already there between them.
+- A track's new sound also changes the later marks that only repeat the old one. Track colours, parts and ranges follow the track names.
+- The piano roll shows endings, pick scrapes and overlaps. Undo lets go of a single selected beat off the change when only the score is on screen.
+
+Windows and sheets
+- Only one ScoreShaper window per Windows user: capture scripts cannot start a second copy; if the open copy runs as administrator, a second start just ends.
+- Screen-reader names of controls changed ("Tempo", "Bar", "Preview", "Tracks", "Record", "Off scale notes", the track-change rows of the settings): scripts that find controls by name (media-pipeline, SS-QB-PICTURES) may need new names.
+- Editor keys that can never work are refused. An own key on Page Up/Page Down in the roll stays; the new scroll action then has no key. The Tuning window always opens with "As now".
+- Going to Start or Audio no longer asks to save, because the song stays open. A song opened from a phone or a zip asks where to keep it on Save.
+- In low windows the Editor hides the header; in the Demo the Buy button is then only in the Help menu.
+- The score's zoom percent is hidden while the roll is alone. In the split view on low windows the overview strip and then the track strip hide.
+- The sheet leaves out tempo marks that repeat or have no room, breaks long texts, prints Arabic and Indian letters unjoined, prints section letters, and leaves out silent staves per line. A joined rest behind several marks may print bar by bar.
+- Printed sheets (also from the built-in preset) name wind, string, keyboard and synth parts by their track names. Sheets with Note size Large get more pages: the music is never smaller than with Normal.
+- A backup answered with Cancel stays until saved or discarded; more than three can pile up.
+- More than 20 selected rows prepare their MIDI files only on drag or copy (drag again when the line says ready).
+
+## To measure in SS-QB-SUITE (quiet PC)
+- Run over the real songs with the CLI: no song may fail with "has other pitches than the song" (new pitch check of every written part, SS-QB-C15-B07).
+- Parts of real songs before and after C03-A01; a batch run with Retune and with the guard; a 200-song Convert only and a split run (Every N beats 661 s vs 710 s); the 71 sheets old and new.
+- `Stage2LibrarySaveCompareTests` with `SCORESHAPER_LIBRARY`; `ToolBudgetTests` with `SCORESHAPER_BUDGETS=1` (not run since many changes); the two speed tests alone.
+- Roll pencil edit (p95 near 50 ms), `ARollVelocityEdit`, start of a loop on a big song, big MusicXML, timewise and MuseScore export, a Guitar Pro save of a big song (text rewritten and read once more), snare and kick worked out per edit on a long drum track.
+- Tuner time per reading in a Release build (Debug worst case 47 ms of 50 ms).
+- Real songs for techniques 3; the copy distance fix of the roll was proven on one real song only.
+
+## Open notes
+- The looks for SS-QB-LIVE are in Claude's memory note `wip-scoreshaper-audit`, per group, under the word LIVE.
+- SS-QB5-C05-B01 is half done (Join); marks on rests that are used up are left. SS-QB-C06-D03 has its red test in `GraceOpeningSoundTests.cs.txt`.
+- Text tab export with 9 or more strings is refused until SS-QB9-C03-C04; frets 25 to 30 wait for SS-QB11-C04-C01; README.md line 139 waits for SS-QB7-C01-B03. A typed "N.C." in a chord list is still rejected.
+- Seen, not fixed: `LayoutPlanner.KeptCells` drops a whole tuplet when a recorded take cuts into it.
+- On .NET 11 reading a .gp file throws because of alphaTab's zip check numbers (SS-QB-C16-D01).
+- Pictures to retake: `guide-2.10.0-roll-split.png`, `guide-2.10.0-chord-box.png`, any picture of the open View menu.

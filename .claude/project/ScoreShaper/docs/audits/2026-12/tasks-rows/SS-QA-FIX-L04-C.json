@@ -1,0 +1,230 @@
+[
+ {
+  "id": "SS-QA-FIX-L04-006",
+  "title": "Fix QA-L04-006: A dead \"Move cuts (bars)\" row stays on screen, greyed, saying \"Not used any more\"",
+  "objective": "QA-L04-006: Remove the SettingRow from SettingsPage.xaml, the SnapWithinBars property from SettingsViewModel.cs:260, the \"Split.SnapWithinBars\" check in MainViewModel.cs:493 and the \"Move cuts\" sentence from guide.md:1741; keep SplitSettings.SnapWithinBars so older settings files still load.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L04-006)",
+  "fr": [
+   "QA-L04-006 (low, ai-feel): Fine tuning shows a greyed number box whose own description says it does nothing and exists only so old settings load. Keeping the value in the settings file does not need a visible row; showing it looks like leftover code and makes the user wonder what it once did. Low: the row sits in a closed group. Fix: Remove the SettingRow from SettingsPage.xaml, the SnapWithinBars property from SettingsViewModel.cs:260, the \"Split.SnapWithinBars\" check in MainViewModel.cs:493 and the \"Move cuts\" sentence from guide.md:1741; keep SplitSettings.SnapWithinBars so older settings files still load."
+  ],
+  "ac": [
+   {
+    "description": "QA-L04-006 no longer happens: All settings > Split > open Fine tuning: the third row is grey and says \"Not used any more\". A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L04-006: src/GuitarProWizard.App/SettingsPage.xaml:315-318 (SettingRow \"Move cuts (bars)\", IsEnabled=\"False\"); no code reads SplitSettings.SnapWithinBars (WizardSettings.cs:164; rg finds only the view model and the page). MainViewModel.cs:493 still opens Fine tuning for a \"Split.SnapWithinBars\" problem that SettingsValidator never reports. guide.md:1741-1742 describes the dead row.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsPageTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L04-007",
+  "title": "Fix QA-L04-007: With Whole song, the Fine tuning rules stay enabled and checked although a whole song never uses them",
+  "objective": "QA-L04-007: PartRulesAreUsed => Method is not (WholeSong or EveryNBeats); PartRulesReason \"Not used by Whole song or Every N beats.\"; in SettingsValidator.CheckSplit skip CheckPartRules for WholeSong too.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L04-007)",
+  "fr": [
+   "QA-L04-007 (low, functional): Whole song skips the part rules, and the Result sentence knows it, but the four Fine tuning rows stay enabled (only Every N beats greys them) and a Shortest part larger than Longest part still turns red and locks Preview and Process for a Whole song run. Low: the rows are in a closed group and most users never open it with Whole song. Fix: PartRulesAreUsed => Method is not (WholeSong or EveryNBeats); PartRulesReason \"Not used by Whole song or Every N beats.\"; in SettingsValidator.CheckSplit skip CheckPartRules for WholeSong too."
+  ],
+  "ac": [
+   {
+    "description": "QA-L04-007 no longer happens: All settings > Split: choose Whole song, open Fine tuning: all four rows are enabled. Type 40 in Shortest part: the red line appears and Preview is locked. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L04-007: src/GuitarProWizard.Core/Splitting/Splitter.cs:40: rules skipped for WholeSong and EveryNBeats. src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:189 (PartRulesAreUsed) is only Method != EveryNBeats; SettingsTexts.cs:48 reason names only Every N beats. src/GuitarProWizard.Core/Settings/SettingsValidator.cs:195 checks the part rules for every method except Every N beats.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Splitting/Splitter.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SplitterTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L04-008",
+  "title": "Fix QA-L04-008: A wrong number left in the box of a method you are not using locks Preview and Process",
+  "objective": "QA-L04-008: In SettingsValidator.CheckSplit, check each method's number only when that method is chosen (BarsPerPart for EveryNBars, BeatsPerPart for EveryNBeats, NumberOfParts for EqualParts, EmptyBarsInRow for ByEmptyBars). A preset or saved file then still loads, and the run only checks what it uses.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L04-008)",
+  "fr": [
+   "QA-L04-008 (low, ux): Type 0 in \"Every [ ] bars\", then pick By sections: the box turns grey because that method does not use it, but its red line stays and Preview and Process stay locked until you pick Every N bars again and fix it. The app already promises the opposite for unreadable text (\"A box that is hidden ... disabled ... is not used, so it cannot block a run\") and for the part rules under Every N beats. Low: the red line is shown next to the box, so the way out is visible. Fix: In SettingsValidator.CheckSplit, check each method's number only when that method is chosen (BarsPerPart for EveryNBars, BeatsPerPart for EveryNBeats, NumberOfParts for EqualParts, EmptyBarsInRow for ByEmptyBars). A preset or saved file then still loads, and the run only checks what it uses."
+  ],
+  "ac": [
+   {
+    "description": "QA-L04-008 no longer happens: All settings > Split: with Every N bars chosen type 0 in its box, then choose By sections. The box is grey, the red line stays, Preview stays locked. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L04-008: src/GuitarProWizard.Core/Settings/SettingsValidator.cs:190-193 (CheckSplit) checks BarsPerPart, BeatsPerPart, NumberOfParts and EmptyBarsInRow for every method. src/GuitarProWizard.App/NumberBoxCheck.cs:36-38 only forgives unreadable text in a disabled box, not an out-of-range whole number.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/NumberBoxCheck.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsValidatorTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L04-009",
+  "title": "Fix QA-L04-009: Two Split texts promise more than the rules do: markers \"always\" start a part, and Every N bars parts are \"never longer\" than asked",
+  "objective": "QA-L04-009: Description: \"Markers written in Guitar Pro start a new part and name it (a section shorter than Shortest part joins its neighbour).\" Guide.md:1740: \"with Every N bars the shortest part is never more than Bars per part.\"",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L04-009)",
+  "fr": [
+   "QA-L04-009 (low, help): \"Markers written in Guitar Pro always start a new part\" is not true when the marked section is shorter than Shortest part (4 bars by default): a 2-bar \"Intro\" joins the next part, named \"Intro + Verse\". The guide says \"with Every N bars a part is never longer than Bars per part\", but Keep repeats whole (on by default) moves a cut and makes a longer part (the app even adds a note \"so this part has 8 bars\"), the pickup bar is counted with the first part, and Shorter last part off joins the last part to the one before it. The guide sentence probably means that the shortest part is lowered to Bars per part. Fix: Description: \"Markers written in Guitar Pro start a new part and name it (a section shorter than Shortest part joins its neighbour).\" Guide.md:1740: \"with Every N bars the shortest part is never more than Bars per part.\""
+  ],
+  "ac": [
+   {
+    "description": "QA-L04-009 no longer happens: Preview a song whose \"Intro\" marker covers 2 bars with By sections: the first part is \"Intro + Verse\". Preview a song with an 8-bar repeat across bars 3-10 with Every 4 bars: one part has 8 bars. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L04-009: src/GuitarProWizard.App/SettingsPage.xaml:269 (Use section markers description). src/GuitarProWizard.Core/Splitting/SplitRules.cs:137 (JoinShortParts) runs for By sections (Splitter.cs:40). docs/manual/guide.md:1739-1740; SplitRules.cs:39 (KeepRepeatBlocksWhole), SplitRules.cs:102 (AddMovedCutNotes), SplitRules.cs:129 (LongestPart adds the pickup bar).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Splitting/SplitRules.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsPageTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L04-C5",
+  "title": "Fix 2 language findings: QA-L04-010, QA-L04-011",
+  "objective": "QA-L04-010: (1) Lower-case the first letter of the Repeats sentence (as the other pages do). (2) \"Keep the first ones or the last ones.\" (3) \"Each part has this many bars; a song with a short first bar counts it with the next.\" or drop the caption. (4) \"The song is not cut: use it to convert, change tracks or leave out repeats.\" QA-L04-011: Write \"Bars X-Y (between repeat signs) were cut, because a part may have at most {LongestPart(settings, 0)} bars.\" and pass the real limit.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L04-010, QA-L04-011)",
+  "fr": [
+   "QA-L04-010 (low, language): (1) After \"Result:\" every page starts in lower case (\"every song is cut ...\"), but the Repeats page starts with a capital for four of its five choices (\"Result: A part with the same music ...\") and lower case for Off. (2) \"Which repeats\" reads \"Keep the first or the last times each repeat comes.\", which is hard to read. (3) \"Every [16] bars\" has the caption \"Cut every few bars.\", which only repeats the label, while every other method says something new. (4) \"Whole song\": \"One part per song: conversion, track changes and leaving out repeats.\" reads like a list of program steps. Fix: (1) Lower-case the first letter of the Repeats sentence (as the other pages do). (2) \"Keep the first ones or the last ones.\" (3) \"Each part has this many bars; a song with a short first bar counts it with the next.\" or drop the caption. (4) \"The song is not cut: use it to convert, change tracks or leave out repeats.\"",
+   "QA-L04-011 (low, language): The 1.2.2 fixes replaced \"repeat block\" with plain words in the settings (\"between repeat signs\"), but this run note still says \"Repeat block bars 5-60 was cut\". With Every N bars above 32 the longest part is N, yet the note always names the Longest part setting, so \"Every 48 bars\" says \"at most 32 bars\" while its parts have 48. Fix: Write \"Bars X-Y (between repeat signs) were cut, because a part may have at most {LongestPart(settings, 0)} bars.\" and pass the real limit."
+  ],
+  "ac": [
+   {
+    "description": "QA-L04-010 no longer happens: All settings > Repeats with Remove = Repeated parts, then All settings > Split. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L04-011 no longer happens: Every 48 bars, Keep repeats whole on, a song with a 60-bar section between repeat signs: the note says \"at most 32 bars\". (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L04-010: src/GuitarProWizard.Core/Settings/ResultSentences.cs:78 (Duplicates builds the sentence from RemoveMeaning, which starts with a capital, ResultSentences.cs:58-64); picture release/images/screenshot-4-duplicates.png. src/GuitarProWizard.App/SettingsPage.xaml:405, :192, :181.",
+   "Proof QA-L04-011: src/GuitarProWizard.Core/Splitting/SplitRules.cs:213-216 (AddBlockCutWarning) prints settings.MaximumBarsPerPart; the real limit is SplitRules.LongestPart (SplitRules.cs:129, used by IsTooLong at :201).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/ResultSentences.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Splitting/SplitRules.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultSentencesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SplitRulesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

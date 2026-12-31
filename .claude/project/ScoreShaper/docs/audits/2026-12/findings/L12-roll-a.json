@@ -1,0 +1,816 @@
+{
+  "lane": "L12-roll-a",
+  "checked_rows": [
+    "key:RollPencil",
+    "key:RollSelect",
+    "key:RollStamp",
+    "key:RollStampPlace",
+    "key:RollErase",
+    "key:RollCut",
+    "key:RollBrush",
+    "key:RollPoint",
+    "key:RollZoomFit",
+    "key:RollUp",
+    "key:RollDown",
+    "key:RollLeft",
+    "key:RollRight",
+    "key:RollBeatLeft",
+    "key:RollBeatRight",
+    "key:RollDelete",
+    "key:RollCancel",
+    "key:RollInsertNote",
+    "key:RollQuantize",
+    "key:RollQuantizeSettings",
+    "key:RollStrum",
+    "key:RollStrumSettings",
+    "key:RollOctaveDown",
+    "key:RollOctaveUp",
+    "tool:set-pitch",
+    "tool:build-chord",
+    "tool:remove-duplicates",
+    "tool:select-underneath",
+    "tool:flip-upside-down",
+    "tool:set-fret",
+    "tool:add-grace-note",
+    "tool:out-of-scale-notes",
+    "tool:merge-midi",
+    "tool:set-sustain-pedal",
+    "tool:remove-sustain-pedal",
+    "tool:copy-paste-lane-values",
+    "ui:MyScalesWindow:Saved scales",
+    "ui:MyScalesWindow:Scale name",
+    "ui:MyScalesWindow:Save",
+    "ui:MyScalesWindow:Rename",
+    "ui:MyScalesWindow:Delete",
+    "ui:MyScalesWindow:Close",
+    "dialog:MyScalesWindow",
+    "ui:PianoRollView:Pencil tool",
+    "ui:PianoRollView:(no name)",
+    "ui:PianoRollView:Select tool",
+    "ui:PianoRollView:(no name)#2",
+    "ui:PianoRollView:Erase tool",
+    "ui:PianoRollView:(no name)#3",
+    "ui:PianoRollView:Point tool",
+    "ui:PianoRollView:(no name)#4",
+    "ui:PianoRollView:Stamp tool",
+    "ui:PianoRollView:(no name)#5",
+    "ui:PianoRollView:Cut tool",
+    "ui:PianoRollView:(no name)#6",
+    "ui:PianoRollView:Brush tool",
+    "ui:PianoRollView:(no name)#7",
+    "ui:PianoRollView:Snap to the grid",
+    "ui:PianoRollView:Grid step",
+    "ui:PianoRollView:Bend up",
+    "ui:PianoRollView:Bend down",
+    "ui:PianoRollView:Stamp chord type",
+    "ui:PianoRollView:(no name)#8",
+    "ui:PianoRollView:Stamp inversion",
+    "ui:PianoRollView:Stamp voicing",
+    "ui:PianoRollView:Stamp bass note mode",
+    "ui:PianoRollView:Stamp chord preview on or off",
+    "ui:PianoRollView:Scale",
+    "ui:PianoRollView:Scale root",
+    "ui:PianoRollView:Scale Lock",
+    "ui:PianoRollView:Likeliest keys",
+    "ui:PianoRollView:(bound: Label)",
+    "ui:PianoRollView:Scale degree numbers",
+    "ui:PianoRollView:Fold to scale",
+    "ui:PianoRollView:Off scale notes",
+    "ui:PianoRollView:Snap all notes into the scale",
+    "ui:PianoRollView:Delete all notes off the scale",
+    "ui:PianoRollView:Delete this note",
+    "ui:PianoRollView:Snap this note",
+    "ui:PianoRollView:Search the piano roll help",
+    "ui:PianoRollView:(no name)#9",
+    "ui:PianoRollView:Velocity lane",
+    "ui:PianoRollView:Tempo",
+    "ui:PianoRollView:Tap tempo",
+    "ui:PianoRollView:Record",
+    "ui:PianoRollView:(bound: Label)#2",
+    "ui:PianoRollView:Show or hide track",
+    "ui:PianoRollView:(bound: Name)",
+    "ui:SettingsPage:(bound: IsOn)",
+    "ui:SettingsPage:Record timing offset",
+    "ui:SettingsPage:Tidy takes"
+  ],
+  "added_rows": [
+    {
+      "id": "gesture:roll-pencil-click-add",
+      "kind": "mouse-gesture",
+      "component": "roll-basics",
+      "name": "Click an empty place with the Pencil to add a note",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:121"
+    },
+    {
+      "id": "gesture:roll-ctrl-drag-box",
+      "kind": "mouse-gesture",
+      "component": "roll-basics",
+      "name": "Ctrl and a drag: box select with any tool",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:291"
+    },
+    {
+      "id": "gesture:roll-right-drag-erase",
+      "kind": "mouse-gesture",
+      "component": "roll-basics",
+      "name": "Right-drag erases with any tool; a right-click opens the menu",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:262"
+    },
+    {
+      "id": "gesture:roll-shift-drag-copy",
+      "kind": "mouse-gesture",
+      "component": "roll-basics",
+      "name": "Shift and a drag moves a copy of the notes",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:161"
+    },
+    {
+      "id": "gesture:roll-alt-right-drag-scrub",
+      "kind": "mouse-gesture",
+      "component": "roll-basics",
+      "name": "Alt and a right-drag plays the notes under the mouse (scrub)",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:264"
+    },
+    {
+      "id": "gesture:roll-double-click-empty-or-note",
+      "kind": "mouse-gesture",
+      "component": "roll-basics",
+      "name": "Double-click: an empty place adds a note, a note selects its pitch in the bar",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:98"
+    },
+    {
+      "id": "gesture:roll-click-key-column",
+      "kind": "mouse-gesture",
+      "component": "roll-basics",
+      "name": "Click a key of the keyboard column to hear it",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Drums.cs:79"
+    },
+    {
+      "id": "gesture:roll-wheel-zoom-scroll",
+      "kind": "mouse-gesture",
+      "component": "roll-basics",
+      "name": "Mouse wheel scrolls; Shift sideways, Ctrl zooms time, Alt zooms rows",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:344"
+    },
+    {
+      "id": "gesture:roll-stamp-wheel",
+      "kind": "mouse-gesture",
+      "component": "roll-basics",
+      "name": "With the Stamp tool the wheel changes the chord (Shift: inversion, Ctrl: family)",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:346"
+    },
+    {
+      "id": "gesture:roll-middle-drag-and-touchpad",
+      "kind": "mouse-gesture",
+      "component": "roll-basics",
+      "name": "Middle-drag moves the view; a touchpad swipe scrolls sideways",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.App/PianoRollView.xaml.cs:51"
+    },
+    {
+      "id": "gesture:roll-drop-midi-file",
+      "kind": "mouse-gesture",
+      "component": "roll-edit",
+      "name": "Drop a .mid file on the roll to add its first track's notes",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.App/PianoRollView.xaml.cs:218"
+    },
+    {
+      "id": "gesture:roll-click-faint-note",
+      "kind": "mouse-gesture",
+      "component": "roll-basics",
+      "name": "Click a faint note of another track (Select tool) to make that track active",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:234"
+    },
+    {
+      "id": "menu:roll-empty-space-menu",
+      "kind": "menu",
+      "component": "roll-basics",
+      "name": "Right-click menu on empty space: Zoom to fit, view lines, Play, Snap to grid, Grid step",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:601"
+    },
+    {
+      "id": "menu:roll-computer-keyboard-submenu",
+      "kind": "menu",
+      "component": "roll-basics",
+      "name": "Computer keyboard submenu: play the letter keys, enter notes, octave, velocity",
+      "where": "Piano roll right-click menu",
+      "source": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:246"
+    },
+    {
+      "id": "popup:roll-key-list",
+      "kind": "popup",
+      "component": "roll-basics",
+      "name": "Likeliest keys list under the Keys button",
+      "where": "Piano roll tool bar",
+      "source": "src/GuitarProWizard.App/PianoRollView.xaml:170"
+    },
+    {
+      "id": "popup:roll-off-scale-list",
+      "kind": "popup",
+      "component": "roll-basics",
+      "name": "Off scale list with Snap and Delete buttons",
+      "where": "Piano roll tool bar",
+      "source": "src/GuitarProWizard.App/PianoRollView.xaml:194"
+    },
+    {
+      "id": "popup:roll-help-list",
+      "kind": "popup",
+      "component": "roll-basics",
+      "name": "Piano roll help list with its search box",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.App/PianoRollView.xaml:225"
+    },
+    {
+      "id": "key:roll-ctrl-keys",
+      "kind": "key",
+      "component": "roll-basics",
+      "name": "Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Up/Down, Ctrl+Plus/Minus in the roll (hard-coded)",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.App/PianoRollView.xaml.cs:149"
+    },
+    {
+      "id": "message:roll-status-idle-hint",
+      "kind": "message",
+      "component": "roll-basics",
+      "name": "Status line hint and the first key guess notice",
+      "where": "Piano roll status line",
+      "source": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:29"
+    },
+    {
+      "id": "message:roll-computer-keyboard",
+      "kind": "message",
+      "component": "roll-basics",
+      "name": "Computer keyboard on/off, octave and velocity messages",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:82"
+    },
+    {
+      "id": "message:roll-recording",
+      "kind": "message",
+      "component": "roll-basics",
+      "name": "Recording messages (no keyboard, take written, take dropped)",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:19"
+    },
+    {
+      "id": "indicator:roll-midi-light",
+      "kind": "control",
+      "component": "roll-basics",
+      "name": "MIDI input light and record dot",
+      "where": "Piano roll status line",
+      "source": "src/GuitarProWizard.App/PianoRollView.xaml:316"
+    },
+    {
+      "id": "state:roll-drum-track-tools",
+      "kind": "state",
+      "component": "roll-basics",
+      "name": "Tools and scale controls on a drum track",
+      "where": "Piano roll tool bar",
+      "source": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:86"
+    },
+    {
+      "id": "state:roll-first-key-guess",
+      "kind": "state",
+      "component": "roll-basics",
+      "name": "First key guess and the kept scale, Scale Lock and Fold",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:59"
+    },
+    {
+      "id": "view:roll-zoomed-out-drum-hits",
+      "kind": "state",
+      "component": "roll-basics",
+      "name": "Drum hits drawn at a zoomed-out view",
+      "where": "Piano roll",
+      "source": "src/GuitarProWizard.Core/Editing/PianoRoll/RollNotePainter.cs:76"
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-L12-001",
+      "rows": [
+        "ui:PianoRollView:Scale Lock",
+        "gesture:roll-ctrl-drag-box"
+      ],
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "title": "Holding Ctrl does not place a note off the scale with Scale Lock on",
+      "problem": "The Scale Lock tooltip and the guide both say: hold Ctrl to place a note off the scale. Nothing in the roll reads Ctrl for the lock. Ctrl at the press starts a box selection instead, and Ctrl during a drag changes nothing, so with Scale Lock on a chromatic passing note can only be placed by switching the lock off first.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Stamp.cs:75 (Locked): snaps to the scale whenever ScaleLock is set, no modifier check. src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:291 (ChooseGesture): Ctrl at the press makes a box drag. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:139 (ScaleLockAt) only reads the switch. Tooltip: src/GuitarProWizard.App/PianoRollView.xaml:166. Guide: docs/manual/guide.md:1322. No test covers Ctrl with the lock.",
+      "how_to_see": "Light a scale, turn Scale Lock on, hold Ctrl and click an empty off-scale row with the Pencil: a selection box starts and no note is placed. Draw a note, then hold Ctrl while dragging it up a semitone: it still jumps to a scale note.",
+      "fix": "In RollGestures.Locked and MovedPitch, return the raw pitch while Ctrl is held during the drag (the current modifiers, not the press modifiers), and say 'Hold Ctrl while you drag' in the tooltip and the guide.",
+      "question": {
+        "text": "How should a note be placed off the scale while Scale Lock is on?",
+        "options": [
+          "Ctrl held during the drag frees the pitch (Ctrl at the press stays box select)",
+          "A different key (for example Shift+Alt) frees the pitch",
+          "Drop the promise: the tooltip and guide say to switch Scale Lock off"
+        ],
+        "chosen": "Ctrl held during the drag frees the pitch (Ctrl at the press stays box select)",
+        "why": "It keeps the promised key, needs no new key to learn and keeps Ctrl+drag box select working."
+      }
+    },
+    {
+      "id": "QA-L12-002",
+      "rows": [
+        "key:RollPencil",
+        "ui:PianoRollView:Pencil tool",
+        "gesture:roll-pencil-click-add",
+        "ui:PianoRollView:Grid step"
+      ],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The Pencil draws notes of the score's note length, not the grid step the guide and help promise",
+      "problem": "The guide says a Pencil click puts a note 'with the length of the grid step', and the roll's own help says 'as long as the grid step'. The note actually gets the length chosen in the score tool bar (1/8 in the pictures) while the grid is 1/16, so the drawn note is twice as long as expected. Brush, keyboard entry and drum hits do use the grid step, so the roll is inconsistent with itself. Medium, not high: the result is visible at once and can be resized.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:123 (EmptyClickResult: AddNoteResult(..., PencilTicks)); src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:135 (PencilTicks = the Editor's entry length); src/GuitarProWizard.Core/Editing/PianoRoll/RollHelp.cs:20; docs/manual/guide.md:1226. Picture: %TEMP%\\claude\\ss-media\\frames\\roll-walk\\02-pencil-draw.png (grid 1/16, score length 1/8, the new note 9-2 is an eighth long).",
+      "how_to_see": "Set the grid step to 1/16 and the score's length to 1/8, click an empty place with the Pencil: the note covers two grid cells.",
+      "fix": "Make the Pencil click (and the empty-place double-click and the Stamp) use the grid step, as Brush does (GridStepTicks when snapping, else PencilTicks), or change the guide and help lines to name the score's note length.",
+      "question": {
+        "text": "Which length should a Pencil click give a new note?",
+        "options": [
+          "The grid step (as the guide and help say)",
+          "The score's note length (change the guide and help)"
+        ],
+        "chosen": "The grid step (as the guide and help say)",
+        "why": "The grid step is the only length the roll shows, and Brush and keyboard entry already use it."
+      }
+    },
+    {
+      "id": "QA-L12-003",
+      "rows": [
+        "ui:PianoRollView:Grid step"
+      ],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The guide promises a grid step that follows the zoom; the grid list has no such choice",
+      "problem": "The guide says the roll 'can also pick the finest straight step that still leaves room between the lines at your zoom'. The grid step list only holds the fixed steps; the code for such a step exists and is tested but nothing in the app calls it, so a user cannot find the promised choice. Medium rather than high: the fixed steps still work.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGrid.cs:36 (AutoStepTicks) has no caller in src (only tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollGridTests.cs:48); src/GuitarProWizard.Core/Editing/PianoRoll/RollGrid.cs:17 (Steps) has no follow-zoom entry; docs/manual/guide.md:1282.",
+      "how_to_see": "Open the grid step list in the roll's tool bar: there is no choice that follows the zoom.",
+      "fix": "Either add a 'Follow zoom' entry to the grid list that uses RollGrid.AutoStepTicks for snapping and lines, or delete the guide sentence and the unused AutoStepTicks.",
+      "question": {
+        "text": "Add the follow-zoom grid step, or take the promise out of the guide?",
+        "options": [
+          "Take the sentence out of the guide and remove the unused code",
+          "Add a 'Follow zoom' grid step"
+        ],
+        "chosen": "Take the sentence out of the guide and remove the unused code",
+        "why": "The fixed steps already cover the need; a new list entry adds a choice nobody has asked for."
+      }
+    },
+    {
+      "id": "QA-L12-004",
+      "rows": [
+        "key:RollOctaveDown",
+        "key:RollOctaveUp",
+        "menu:roll-computer-keyboard-submenu"
+      ],
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Computer keyboard as a piano: a second key cuts the first note off, so held keys never sound as a chord",
+      "problem": "The guide says keys held together sound as a chord. Each key press starts a new one-shot preview, and starting a preview first stops the sound device, which silences the note still ringing. Pressing C, E and G one after the other (as people do) leaves only the last note. Each note also lasts a fixed half-beat whatever the key is held, and nothing sounds while the song plays, unlike the MIDI keyboard. Nobody listened; this is from the code.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:44 (PianoKeyDown plays only the new pitch); src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:418-427 (HearPitches: silent while playing, then entryPlayer.Play); src/GuitarProWizard.App/Sound/SongPlayer.cs:79 (Play calls Stop first); src/GuitarProWizard.App/Sound/SoundDevice.cs:56 (Engine.Stop); src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:208 (SilenceAll); src/GuitarProWizard.Core/Editing/EditorPlayback.cs:376 (note-off after a fixed length). Guide: docs/manual/guide.md:1375.",
+      "how_to_see": "Turn on Keyboard piano, hold Z, then press C and B while holding: only the last key is heard, each for a short moment. Start playing the song and press a key: nothing sounds.",
+      "fix": "Send the computer keyboard's notes through the same live voice the MIDI keyboard uses (MidiInputHub's live note-on on key down and note-off on key up) instead of entryPlayer.Play, so held keys ring together, last as long as held and also sound while the song plays."
+    },
+    {
+      "id": "QA-L12-005",
+      "rows": [
+        "ui:PianoRollView:Scale",
+        "dialog:MyScalesWindow",
+        "ui:MyScalesWindow:Save",
+        "ui:MyScalesWindow:Delete",
+        "ui:MyScalesWindow:Rename"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "A scale saved, renamed or deleted in My scales does not change the roll's Scale list until the app restarts",
+      "problem": "The guide says the roll's scale list holds the scales made in My scales. After My scales closes, only the Fretboard pane's list is read again. The roll's list keeps the old names: a new scale is missing, and a deleted or renamed one is still offered; choosing it lights nothing and Fold, Off scale and Scale Lock then do nothing without a word.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:399-400 (OnMyScalesClick refreshes only FretboardPane); src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:32 (ScaleChoices copies the names once and is never notified again); src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:134 (an unknown name gives no scale).",
+      "how_to_see": "Show the roll, open the Fretboard pane, press My scales…, save a scale named Test, close it. Open the roll's Scale list: Test is not there. Delete a scale that the roll shows and pick it in the roll: no rows light up.",
+      "fix": "After My scales closes, also raise PropertyChanged for the roll's ScaleChoices (a RefreshScaleChoices on PianoRollViewModel), and when the chosen scale no longer exists fall back to 'Song key' with a status line sentence."
+    },
+    {
+      "id": "QA-L12-006",
+      "rows": [
+        "ui:PianoRollView:Scale",
+        "ui:PianoRollView:Scale Lock",
+        "ui:PianoRollView:Fold to scale",
+        "state:roll-first-key-guess"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The roll keeps one scale, Scale Lock and Fold for every song, so the next song opens in the previous song's key",
+      "problem": "The key is guessed only once in the life of the settings file. Its scale, Scale Lock and Fold are then kept for every later song. Open a song in E major after one in C minor: the roll lights C minor, counts many 'off scale' notes, Scale Lock pulls new notes into C minor, and with Fold on the notes outside C minor are hidden, so the new song looks as if notes were missing.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:62 (GuessFirstKey returns once RollKeyGuessed is set or a scale is chosen); src/GuitarProWizard.Core/Settings/WizardSettings.cs:402-414 (RollScaleMode, RollScaleName, RollScaleLock, RollKeyGuessed, RollFoldToScale are global settings). Guide: docs/manual/guide.md:1485.",
+      "how_to_see": "Open a song in C minor in the roll (the key is guessed and lit), turn Fold on, then open a song in another key: the old scale is lit and the notes outside it are hidden.",
+      "fix": "Guess the key again for each newly opened song while the scale came from a guess, and turn Fold off when another song opens; a scale the person picked by hand stays.",
+      "question": {
+        "text": "What should the roll's scale do when another song opens?",
+        "options": [
+          "Guess again for each song unless the person picked the scale; Fold turns off",
+          "Keep a scale per song (stored by file)",
+          "Keep it global as now and only say it in the status line"
+        ],
+        "chosen": "Guess again for each song unless the person picked the scale; Fold turns off",
+        "why": "It matches what the guide describes with no new storage, and never hides notes of a song the person has not folded."
+      }
+    },
+    {
+      "id": "QA-L12-007",
+      "rows": [
+        "menu:roll-computer-keyboard-submenu",
+        "key:RollOctaveDown",
+        "key:RollOctaveUp",
+        "message:roll-computer-keyboard"
+      ],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The computer keyboard features have three names each, and the guide sends people to a menu line that does not exist",
+      "problem": "The same switch is 'Keyboard piano' (Tools, guide), 'Play the letter keys as a piano' (right-click menu) and 'Computer keyboard as a piano' (messages, key list). 'Keyboard entry' is also 'Enter the played notes at the cursor'; 'Computer keyboard velocity' is also 'Velocity of the keyboard...'. The guide says 'Keyboard piano (right-click menu, Computer keyboard ...)', but that submenu has no line with that name.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:250-254 (menu lines); src/GuitarProWizard.Core/Editing/EditorTools.cs:838, 845, 852 (tool names); src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:135 (message); src/GuitarProWizard.Core/Editing/EditorKeys.cs:439-440; docs/manual/guide.md:1371.",
+      "how_to_see": "Right-click the roll, open Computer keyboard, and compare its lines with the Tools menu and the guide.",
+      "fix": "Use the tool names everywhere: the submenu lines become 'Keyboard piano', 'Keyboard entry', 'Octave down', 'Octave up' and 'Computer keyboard velocity...', and the messages say 'Keyboard piano is on/off'."
+    },
+    {
+      "id": "QA-L12-008",
+      "rows": [
+        "ui:PianoRollView:Likeliest keys",
+        "ui:PianoRollView:Off scale notes",
+        "ui:PianoRollView:Fold to scale",
+        "ui:PianoRollView:Scale degree numbers",
+        "ui:PianoRollView:Snap all notes into the scale",
+        "tool:out-of-scale-notes",
+        "ui:PianoRollView:Scale"
+      ],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The key and scale controls are named differently on the tool bar, in the menu, in Tools and in the guide",
+      "problem": "One feature, several names: 'Keys' (button), 'Likeliest keys' (right-click menu and list title) and 'Top three keys' (Tools). 'Off scale' (button) and 'Off scale notes' (menu, Tools); its button 'Snap all into the scale' is 'Snap all' in the guide. 'Fold' and 'Fold to scale'. The first Scale choice is 'No scale' in the roll but 'Off' in the Fretboard pane for the same idea.",
+      "proof": "src/GuitarProWizard.App/PianoRollView.xaml:168, 189, 192, 199; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:18-20; src/GuitarProWizard.Core/Editing/EditorTools.cs:784; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:18; src/GuitarProWizard.Core/Editing/PaneHighlight.cs:23; docs/manual/guide.md:1486-1489.",
+      "how_to_see": "Compare the roll's tool bar, its right-click menu and the Tools menu, Roll view.",
+      "fix": "Pick one name per feature and use it on the button, the menu line, the tool and the guide; short tool bar labels can stay if the menu and Tools use the same longer name (for example 'Keys' button, 'Likeliest keys' everywhere else), and use 'Off' in both scale lists.",
+      "question": {
+        "text": "Which names should win?",
+        "options": [
+          "Likeliest keys, Off scale notes, Fold to scale everywhere (buttons keep their short words)",
+          "The short button words everywhere (Keys, Off scale, Fold)"
+        ],
+        "chosen": "Likeliest keys, Off scale notes, Fold to scale everywhere (buttons keep their short words)",
+        "why": "The longer names say what the feature does, and the tool bar stays compact."
+      }
+    },
+    {
+      "id": "QA-L12-009",
+      "rows": [
+        "ui:PianoRollView:Search the piano roll help",
+        "popup:roll-help-list",
+        "key:roll-ctrl-keys"
+      ],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The roll's help list leaves out the Ctrl keys and several mouse moves, and its own search hint 'copy' does not find Ctrl+C",
+      "problem": "The help is described as the list of the roll's keys and mouse moves. It lists only plain and Shift keys, so Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D, Ctrl+Up/Down and Ctrl+Plus/Minus (zoom) are missing. Gestures are missing too: Alt-drag off the grid, Alt+right-drag scrub, double-click a key or the ruler, the selection box handles, the repeat button, dropping a .mid file, the Stamp's wheel. The search box tooltip suggests typing 'copy', which finds only 'Shift + drag a note', not Ctrl+C.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollHelp.cs:42-48 (only rows with the Roll scope) and :18-39 (gesture list); src/GuitarProWizard.App/PianoRollView.xaml.cs:149-179 (Ctrl keys handled in code with no key row); src/GuitarProWizard.Core/Editing/EditorTools.cs:521 (Ctrl+D is an Editor-scope row); tooltip src/GuitarProWizard.App/PianoRollView.xaml:230; guide docs/manual/guide.md:1595.",
+      "how_to_see": "Right-click the roll, choose Piano roll help, type copy, then Ctrl.",
+      "fix": "Add the roll's Ctrl keys to the help list (as rows of the Roll scope or as extra help rows next to the gestures) and add the missing gestures to RollHelp.Gestures."
+    },
+    {
+      "id": "QA-L12-010",
+      "rows": [
+        "tool:copy-paste-lane-values"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "'Copy lane values' also pastes, but only after choosing 'Paste' in its window",
+      "problem": "To paste velocities a user must open a tool named Copy, change 'What to do' to the paste line and run it. The name hides the paste half, and both halves cost a window each time.",
+      "proof": "src/GuitarProWizard.Core/Editing/RollLaneTools.cs:13-23 (one tool, a Copy/Paste choice); src/GuitarProWizard.Core/Editing/EditorTools.cs:1107; guide docs/manual/guide.md:1306.",
+      "how_to_see": "Select notes, right-click, Copy lane values: a window asks what to do. Select other notes and look for a paste line: there is none.",
+      "fix": "Split it into two tools without a window: 'Copy lane values' and 'Paste lane values' (the second greyed out until something was copied), both in the right-click menu and Tools, Edit."
+    },
+    {
+      "id": "QA-L12-011",
+      "rows": [
+        "gesture:roll-click-key-column",
+        "menu:roll-computer-keyboard-submenu",
+        "message:roll-computer-keyboard"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Clicking a key, and the keyboard piano, are silent when 'Hear notes as I enter them' is off, with no hint",
+      "problem": "The guide says 'Click a key to hear its note' with no condition, and turning Keyboard piano on says to play Z to M. With Hear notes off nothing sounds, and nothing tells the user why.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:418 (HearsEntries must be on); src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Drums.cs:94; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:134-136; guide docs/manual/guide.md:1214.",
+      "how_to_see": "Turn off Hear notes as I enter them (Play, More), click a key of the roll's keyboard or turn on Keyboard piano and play.",
+      "fix": "When Keyboard piano is switched on with Hear notes off, add 'Hear notes as I enter them is off, so nothing sounds.' to its message; let a click on the key column always sound (it is an explicit request to hear), and say so in the guide."
+    },
+    {
+      "id": "QA-L12-012",
+      "rows": [
+        "ui:PianoRollView:Point tool",
+        "ui:PianoRollView:Stamp tool",
+        "ui:PianoRollView:Cut tool",
+        "ui:PianoRollView:Brush tool",
+        "ui:PianoRollView:Scale root",
+        "state:roll-drum-track-tools"
+      ],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "On a drum track some tools are greyed out and others stay live but do nothing",
+      "problem": "Stamp, Cut and Brush are greyed out on a drum track, but the Point tool, which also does nothing there, stays enabled and only shows a stop sign. The Scale root box stays enabled while the Scale box next to it is greyed. When Stamp, Cut or Brush was the chosen tool before switching to a drum track, it stays chosen behind a greyed button and every click shows the stop sign until another tool is picked.",
+      "proof": "src/GuitarProWizard.App/PianoRollView.xaml:61 (Point button has no IsEnabled) vs :74, :87, :100; src/GuitarProWizard.App/PianoRollView.xaml:162 (Scale root not bound to CanUseScale); src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:53 (the saved tool is used as is). Picture: %TEMP%\\claude\\ss-media\\frames\\roll-walk\\25-help-popup.png (drum track: Point dark, Stamp/Cut/Brush grey, C box enabled).",
+      "how_to_see": "Choose the Drums track in the roll and look at the tool bar; choose Brush on a guitar track, then click Drums and click the grid.",
+      "fix": "Give the Point button IsEnabled=CanUseStamp (or a shared CanUsePitchTools) with a drum tooltip like the others, bind the Scale root's IsEnabled to CanUseScale, and use the Pencil while a drum track shows when the saved tool cannot work there."
+    },
+    {
+      "id": "QA-L12-013",
+      "rows": [
+        "ui:PianoRollView:Stamp chord type",
+        "ui:PianoRollView:Bend up",
+        "ui:PianoRollView:Scale",
+        "ui:PianoRollView:Velocity lane"
+      ],
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The roll's tool bar reflows when the tool changes, so the Scale box and Velocity lane jump between the two rows",
+      "problem": "The Stamp and Point tools add their own boxes into the same wrapping row, which pushes the scale controls and buttons to the second row. The Scale box sits on the first row with the Pencil, on the second row with the Stamp, and Degrees, Fold and Off scale move with the Point tool, so nothing stays where the hand expects it.",
+      "proof": "src/GuitarProWizard.App/PianoRollView.xaml:21 (one WrapPanel for tools, tool options, scale and the rest). Pictures: %TEMP%\\claude\\ss-media\\frames\\roll-walk\\01-opened.png (Pencil), 10-stamp.png (Stamp), 16-bend-limit.png (Point).",
+      "how_to_see": "Switch between the Pencil, Stamp and Point tools and watch the Scale box.",
+      "fix": "Put the tool's own options (Stamp boxes, Bend up/down) in a second, fixed row or at the end of the bar, so the tools, Snap, grid and scale controls keep their place."
+    },
+    {
+      "id": "QA-L12-014",
+      "rows": [
+        "view:roll-zoomed-out-drum-hits"
+      ],
+      "area": "ui",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Zoomed out on a drum track, the hits merge into one black band",
+      "problem": "Each drum hit is a diamond as wide as its row is tall. With few drum rows the rows are tall, so at a whole-song zoom every diamond overlaps its neighbours and a row becomes a solid black band; single hits cannot be seen or clicked. The velocity lane under it is a solid block too.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollNotePainter.cs:76 (radius from the row height); src/GuitarProWizard.Core/Editing/PianoRoll/RollHitTest.cs:141 (DrumHitWidth = row height, never limited by the time between hits). Pictures: %TEMP%\\claude\\ss-media\\frames\\roll-walk\\22-right-click-menu.png and 25-help-popup.png.",
+      "how_to_see": "Open the Drums track in the roll and press Z.",
+      "fix": "Limit DrumHitWidth (and the painted diamond) to the width of one grid step or a sixteenth at the current zoom, with a small minimum."
+    },
+    {
+      "id": "QA-L12-015",
+      "rows": [
+        "key:RollZoomFit"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Z fits the selected notes when there are any, but its key text and the guide say all the notes of the track",
+      "problem": "With notes selected, Z zooms to them only. The key list, the help and the guide only mention all the notes, so the result surprises.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:186-194 (ZoomToFit); src/GuitarProWizard.Core/Editing/EditorKeys.cs:425; docs/manual/guide.md:1216.",
+      "how_to_see": "Select two notes and press Z.",
+      "fix": "Change the key text and the guide to 'Zoom to fit: the selected notes, else all the notes of the track'."
+    },
+    {
+      "id": "QA-L12-016",
+      "rows": [
+        "tool:set-pitch",
+        "tool:build-chord",
+        "tool:remove-duplicates",
+        "tool:select-underneath",
+        "tool:flip-upside-down",
+        "tool:set-fret",
+        "tool:add-grace-note",
+        "tool:out-of-scale-notes",
+        "tool:set-sustain-pedal",
+        "tool:remove-sustain-pedal",
+        "tool:copy-paste-lane-values"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The roll's tool names use sentence case while the score tools use Title Case",
+      "problem": "In the same Tools menu and Find a tool list, the score tools read 'Transpose Selection', 'Set Velocity', 'Chord Builder', and the roll tools read 'Set pitch', 'Remove duplicate notes', 'Select note underneath', 'Flip upside down'. 'Stamp: build chord' also has a colon no other tool name has.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTools.cs:564, 573, 582, 589, 611, 674, 748, 791, 1079, 1085, 1107 against the score tools at the top of the same file (for example 'Transpose Selection').",
+      "how_to_see": "Press Ctrl+Q and type 'set': 'Set Velocity' and 'Set pitch' sit next to each other.",
+      "fix": "Use one style for every tool name (Title Case, as the audit rules name for tools) and rename 'Stamp: build chord' to 'Build Chord on Notes'; update the guide to match.",
+      "question": {
+        "text": "Which case should every tool name use?",
+        "options": [
+          "Title Case for every tool",
+          "Sentence case for every tool"
+        ],
+        "chosen": "Title Case for every tool",
+        "why": "The audit rules name Title Case for tool names, and it keeps the long-standing score tools unchanged."
+      }
+    },
+    {
+      "id": "QA-L12-017",
+      "rows": [
+        "tool:build-chord",
+        "tool:set-pitch",
+        "tool:merge-midi",
+        "gesture:roll-drop-midi-file"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Grammar slips in roll tool sentences: '1 note become', 'a Augmented chord', 'Added 1 notes'",
+      "problem": "The preview under Stamp: build chord reads '1 note become the root of a Augmented chord'; Set pitch reads '1 note get the pitch C4'; a merge of one note says 'Added 1 notes from file.mid'.",
+      "proof": "src/GuitarProWizard.Core/Editing/RollNoteTools.cs:96-99 (PreviewChord) and :128-130 (PreviewPitch) put a plural verb after RollOperationSupport.Plural; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:239 ('Added {count} notes').",
+      "how_to_see": "Select one note, open Stamp: build chord, choose Augmented.",
+      "fix": "Pick the verb from the count ('becomes'/'become', 'gets'/'get'), use 'an' before a vowel (or write 'the root of an Augmented chord' via a small helper), and use Plural(count, \"note\") in the merge message."
+    },
+    {
+      "id": "QA-L12-018",
+      "rows": [
+        "ui:PianoRollView:Show or hide track",
+        "ui:PianoRollView:Delete this note",
+        "ui:PianoRollView:Snap this note",
+        "ui:PianoRollView:(bound: Label)"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Screen readers hear the same name on every row's buttons in the track list and the off-scale list",
+      "problem": "Every eye button in the track list is read as 'Show or hide track', and every row of the off-scale list has 'Snap this note' and 'Delete this note', so a screen-reader user cannot tell which track or note a button belongs to.",
+      "proof": "src/GuitarProWizard.App/PianoRollView.xaml:290 (fixed AutomationProperties.Name), :211 and :214.",
+      "how_to_see": "Use Narrator over the roll's track list or the Off scale list.",
+      "fix": "Bind the names to the row: 'Show or hide {track name}', 'Snap {note text}', 'Delete {note text}' (a MultiBinding or a Name property on the row items)."
+    },
+    {
+      "id": "QA-L12-019",
+      "rows": [
+        "ui:PianoRollView:Snap to the grid",
+        "ui:PianoRollView:Grid step",
+        "ui:PianoRollView:Velocity lane",
+        "ui:PianoRollView:Scale Lock",
+        "ui:MyScalesWindow:Save"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Roll tooltips end without a full stop, while most of the app's tooltips (and My scales) end with one",
+      "problem": "Across the app's XAML, 111 tooltips end with a full stop and 45 do not; nearly all of the 45 are the roll's tool bar ('Notes snap to the grid. Hold Alt while dragging to place a note off the grid'). The My scales window next to it ends its tooltips with a full stop.",
+      "proof": "src/GuitarProWizard.App/PianoRollView.xaml:114, 116, 166, 251 and the bound tips in src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:88-104; src/GuitarProWizard.App/MyScalesWindow.xaml:28-30.",
+      "how_to_see": "Hover over Snap in the roll, then over Save in My scales.",
+      "fix": "End the roll's tooltips with a full stop like the rest of the app."
+    },
+    {
+      "id": "QA-L12-020",
+      "rows": [
+        "tool:remove-duplicates"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Remove duplicate notes works on the whole track with nothing selected; the guide says the note tools refuse",
+      "problem": "The guide says the roll's note tools work on the selected notes and with none selected say 'Select notes first'. Remove duplicate notes instead cleans the whole track, which is useful but unannounced.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:232-233 (isWholeTrack when the selection is empty); docs/manual/guide.md:1545 and :1572.",
+      "how_to_see": "Clear the selection and run Remove duplicate notes.",
+      "fix": "Add to the guide's Edit line and to the tool's words: 'the selected notes, or the whole track when none is selected'."
+    },
+    {
+      "id": "QA-L12-021",
+      "rows": [
+        "ui:SettingsPage:Record timing offset"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The record timing offset does not say which way to turn it when takes land late",
+      "problem": "The setting says it 'moves a recorded take later (or earlier, below 0) to make up for the delay of your keyboard and sound'. A player whose notes land late does not learn that the answer is a value below 0.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:908; src/GuitarProWizard.Core/Editing/PianoRoll/RollTakeRecorder.cs:83 (a positive offset moves notes later).",
+      "how_to_see": "Settings, MIDI input, Recording, Timing offset.",
+      "fix": "Reword: 'If your recorded notes land late, move this below 0; if they land early, above 0. In milliseconds.'"
+    },
+    {
+      "id": "QA-L12-022",
+      "rows": [
+        "dialog:MyScalesWindow",
+        "ui:MyScalesWindow:Scale name",
+        "ui:MyScalesWindow:Save",
+        "ui:MyScalesWindow:Saved scales"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "My scales can only be opened from the Fretboard pane, and Enter in its name box does not save",
+      "problem": "The roll's Scale list offers saved scales, but neither the roll nor its guide chapter says where to make one; the only door is a button in the Fretboard pane. In the window, typing a name and pressing Enter does nothing (no default button), and an empty Saved scales list shows no hint.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:436 (the only My scales button); src/GuitarProWizard.App/MyScalesWindow.xaml:28 (Save has no IsDefault), :13 (no empty text); docs/manual/guide.md:1321.",
+      "how_to_see": "Look for My scales in the roll's menus or Tools; open it from the Fretboard pane, type a name and press Enter.",
+      "fix": "Add a 'My scales…' line to the roll's right-click menu (or to the end of the roll's Scale list), make Save the default button, and say in the guide where My scales is."
+    },
+    {
+      "id": "QA-L12-023",
+      "rows": [
+        "message:roll-status-idle-hint"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The status line hint says 'zoom pitch' where the help and guide say 'zoom the rows', and it is cut off when a notice comes first",
+      "problem": "The idle hint reads 'Alt+wheel: zoom pitch' while the help list and the guide say 'zoom the rows'. When the first key guess notice is shown in front, the hint is cut off at 'Middle button drag:...'.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:29 (IdleHint) and :692; src/GuitarProWizard.Core/Editing/PianoRoll/RollHelp.cs:37. Picture: %TEMP%\\claude\\ss-media\\frames\\roll-walk\\01-opened.png.",
+      "how_to_see": "Open a song in the roll for the first time and read the status line.",
+      "fix": "Say 'Alt+wheel: zoom the rows', and leave the long wheel hint out while a notice is shown (or show the notice alone)."
+    },
+    {
+      "id": "QA-L12-024",
+      "rows": [
+        "key:RollOctaveUp"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The octave-up key is listed as '+' but is the Equals key",
+      "problem": "The key lists show '+' for 'play an octave higher', and the words in brackets say Equals. On most keyboards '+' needs Shift, and Shift with that key does not move the octave, so the listed key misleads.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorKeys.cs:440; src/GuitarProWizard.App/PianoRollView.xaml.cs:140-146 (Shift is matched against the row).",
+      "how_to_see": "Open the roll's help, find 'octave higher'.",
+      "fix": "Show the key as '=' (and '-' for octave down) in the key lists, keeping the number pad plus as a second key."
+    },
+    {
+      "id": "QA-L12-025",
+      "rows": [
+        "ui:PianoRollView:Tempo"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The tempo button's tooltip ends with an unclear half sentence",
+      "problem": "'Click to change the tempo of the bar: the song's tempo marks do the rest' does not tell a guitarist what happens to the bars after it.",
+      "proof": "src/GuitarProWizard.App/PianoRollView.xaml:253.",
+      "how_to_see": "Hover over the bpm button in the roll's tool bar.",
+      "fix": "Reword: 'The tempo at the play line (or the cursor). Click to set a new tempo from this bar on.'"
+    },
+    {
+      "id": "QA-L12-026",
+      "rows": [
+        "ui:PianoRollView:Likeliest keys",
+        "popup:roll-key-list"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "'Likeliest keys of the selected bars' means the ruler's time selection, not the selected notes",
+      "problem": "The tooltip and the guide say the keys are guessed from 'the selected bars'. Selecting notes or bars in the score does not count; only a stretch dragged on the roll's ruler does, so a user with notes selected gets the whole track's answer.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:109-119 (BarsToLookAt uses TimeSelection only); src/GuitarProWizard.App/PianoRollView.xaml:169; docs/manual/guide.md:1486.",
+      "how_to_see": "Select the notes of two bars, open Keys: the title says 'in the whole track'.",
+      "fix": "Either use the bars of the selected notes when there is no time selection, or say 'of the time chosen on the ruler' in the tooltip and guide.",
+      "question": {
+        "text": "Which notes should the key guess look at?",
+        "options": [
+          "The time selection, else the bars of the selected notes, else the whole track",
+          "Keep the time selection only and fix the words"
+        ],
+        "chosen": "The time selection, else the bars of the selected notes, else the whole track",
+        "why": "Selecting notes is the usual way to point at a passage, so it should count."
+      }
+    },
+    {
+      "id": "QA-L12-027",
+      "rows": [
+        "key:RollCut",
+        "gesture:roll-ctrl-drag-box"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "With the Cut tool, Ctrl and a drag does not draw a selection box, though help and guide say 'with any tool'",
+      "problem": "Ctrl on release is the Cut tool's 'delete the part after the cut', so a Ctrl-drag cuts instead of selecting. The help line 'Ctrl + drag with any tool' and the guide do not mention the exception.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:284-289 (Cut is chosen before the Ctrl box check); src/GuitarProWizard.Core/Editing/PianoRoll/RollHelp.cs:24; docs/manual/guide.md:1262.",
+      "how_to_see": "Choose the Cut tool, hold Ctrl and drag across notes.",
+      "fix": "Say 'with any tool but Cut' in the help line and the guide."
+    },
+    {
+      "id": "QA-L12-028",
+      "rows": [
+        "ui:PianoRollView:Fold to scale"
+      ],
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "With 'Song key' lit, Fold uses the first bar's key for the whole song",
+      "problem": "When the song changes key, Fold keeps only the rows of the first bar's scale, so notes that belong to the new key later in the song are hidden. Low: it only hides, the notes stay.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:173 (ScaleAt(0)).",
+      "how_to_see": "Choose Song key on a song with a key change, turn Fold on and scroll past the change.",
+      "fix": "Fold to the scale of the bar at the left edge of the view (refold when scrolling into another key), or grey out Fold with 'Song key' when the song has key changes and say why in its tooltip."
+    }
+  ]
+}

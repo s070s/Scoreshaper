@@ -1,0 +1,327 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB17-C05-B05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5326737295,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB17-C05-B04",
+      "SS-QB-C09-A08",
+      "SS-QB-C06-B34",
+      "SS-QB7-C06-B03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T04:36:40Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "ae718794",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T10:12:50Z",
+      "updated_at": "2026-12-27T05:32:25Z",
+      "completed_at": "2026-12-27T05:32:25Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "ae718794"
+  },
+  "task": {
+    "title": "Fix R17-W07-001: Repeat selected, Half/double time and Close gaps leave the second voice behind when it rests in the selected bars, so the two hands of a piano…",
+    "objective": "R17-W07-001: In the shared start of DisplaceCommand add one step for Repeat selected, Half/double time and Close gaps (not for Rhythmic displacement, which stays inside the selection). For each staff with a selected voice look at its other voices. A voice in which no note sounds from the first to the last selected beat, but which has notes behind them inside the range of the selected voice, goes along. It gets one change only, at the end of the last selected beat: Repeat selected puts rests of the length of all copies in; Half/double time puts in or takes out rests of the difference between the new and the old length of the selection; Close gaps takes out rests of the removed length. When two selected voices of the staff move by different amounts, it goes with the lowest one. Its range ends at the same last bar as that of the voice it goes with. Its missing or empty bars are filled with rests by the helper of R4-E08-003 before, and a bar that holds only such rests afterwards gets its empty voice back. The refusals for tuplets, grace notes and ties hold for it too. A voice that has notes in the stretch but was not selected stays, as today, and the message says so: 'Voice 2 of Piano was not selected and stayed where it was.' Guide 1000, 1028 and 1059: 'A second voice that rests in the selected bars moves along.' Build it after SS-QB-C09-A08 (R2-B05-001), SS-QB-C06-B34 (R4-E08-003) and SS-QB7-C06-B03 (R7-H11-003). Tests in RepeatSelectedCommandTests, HalfDoubleCommandTests and CloseGapsCommandTests: voice 1 in bars 1 to 4, voice 2 only in bar 3; after Repeat selected of bar 1 twice, Half time and Double time of bar 1 and Close gaps in bar 1 the notes of both voices that started together still do; a bar where voice 2 was unused is unused again when nothing came into it; the same on the lower staff of a piano; an unselected voice 2 with notes in the selected bar stays and gives the sentence; Undo gives the same saved bytes.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-W07-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HalfDoubleCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/CloseGapsCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RepeatTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/RepeatSelectedCommandTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R17-W07-001 (medium, functional): In many songs a second voice is written only where it is needed. Select a bar in which only the first voice plays and use Repeat selected: the later music moves on by one bar, but only that of the first voice. The second voice of the same track stays in its old bars. In 'After Forever - Energize Me.gp5' the piano has the left hand in voice 2. After bar 44 is repeated once, the right hand of bar 52 stands in bar 53, over the left hand of the old bar 53, and so on to the end. Double time and Close gaps do the same in the other direction. No message says that a part of the track stayed behind, and the guide says that the selected tracks move. Fix: In the shared start of DisplaceCommand add one step for Repeat selected, Half/double time and Close gaps (not for Rhythmic displacement, which stays inside the selection). For each staff with a selected voice look at its other voices. A voice in which no note sounds from the first to the last selected beat, but which has notes behind them inside the range of the selected voice, goes along. It gets one change only, at the end of the last selected beat: Repeat selected puts rests of the length of all copies in; Half/double time puts in or takes out rests of the difference between the new and the old length of the selection; Close gaps takes out rests of the removed length. When two selected voices of the staff move by different amounts, it goes with the lowest one. Its range ends at the same last bar as that of the voice it goes with. Its missing or empty bars are filled with rests by the helper of R4-E08-003 before, and a bar that holds only such rests afterwards gets its empty voice back. The refusals for tuplets, grace notes and ties hold for it too. A voice that has notes in the stretch but was not selected stays, as today, and the message says so: 'Voice 2 of Piano was not selected and stayed where it was.' Guide 1000, 1028 and 1059: 'A second voice that rests in the selected bars moves along.' Build it after SS-QB-C09-A08 (R2-B05-001), SS-QB-C06-B34 (R4-E08-003) and SS-QB7-C06-B03 (R7-H11-003). Tests in RepeatSelectedCommandTests, HalfDoubleCommandTests and CloseGapsCommandTests: voice 1 in bars 1 to 4, voice 2 only in bar 3; after Repeat selected of bar 1 twice, Half time and Double time of bar 1 and Close gaps in bar 1 the notes of both voices that started together still do; a bar where voice 2 was unused is unused again when nothing came into it; the same on the lower staff of a piano; an unselected voice 2 with notes in the selected bar stays and gives the sentence; Undo gives the same saved bytes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R17-W07-001: In the shared start of DisplaceCommand add one step for Repeat selected, Half/double time and Close gaps (not for Rhythmic displacement, which stays inside the selection). For each staff with a selected voice look at its other voices. A voice in which no note sounds from the first to the last selected beat, but which has notes behind them inside the range of the selected voice, goes along. It gets one change only, at the end of the last selected beat: Repeat selected puts rests of the length of all copies in; Half/double time puts in or takes out rests of the difference between the new and the old length of the selection; Close gaps takes out rests of the removed length. When two selected voices of the staff move by different amounts, it goes with the lowest one. Its range ends at the same last bar as that of the voice it goes with. Its missing or empty bars are filled with rests by the helper of R4-E08-003 before, and a bar that holds only such rests afterwards gets its empty voice back. The refusals for tuplets, grace notes and ties hold for it too. A voice that has notes in the stretch but was not selected stays, as today, and the message says so: 'Voice 2 of Piano was not selected and stayed where it was.' Guide 1000, 1028 and 1059: 'A second voice that rests in the selected bars moves along.' Build it after SS-QB-C09-A08 (R2-B05-001), SS-QB-C06-B34 (R4-E08-003) and SS-QB7-C06-B03 (R7-H11-003). Tests in RepeatSelectedCommandTests, HalfDoubleCommandTests and CloseGapsCommandTests: voice 1 in bars 1 to 4, voice 2 only in bar 3; after Repeat selected of bar 1 twice, Half time and Double time of bar 1 and Close gaps in bar 1 the notes of both voices that started together still do; a bar where voice 2 was unused is unused again when nothing came into it; the same on the lower staff of a piano; an unselected voice 2 with notes in the selected bar stays and gives the sentence; Undo gives the same saved bytes."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB17-C05-B04, SS-QB-C09-A08, SS-QB-C06-B34, SS-QB7-C06-B03: this fix stands on it.",
+      "Root cause R17-W07-001: The commands move the later music voice by voice and only for voices that have a selected beat; a voice that is silent in the selected bars has no beat to select, although its later music belongs to the same track.",
+      "Proof R17-W07-001: src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:140 (FindRanges) makes a range only for the track, staff and voice of each selected beat; a voice without a beat in the selection is never looked at. The range of a selected voice goes on behind the selection: to the end of the song in src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs:77 (LastBeatOf), to the next empty bar in src/GuitarProWizard.Core/Editing/HalfDoubleCommand.cs:26 (LastBeatOf) and src/GuitarProWizard.Core/Editing/CloseGapsCommand.cs:47 (LastBeatOf). The message at src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:106-109 names only lost slides and skipped beats; the sentence of Close gaps (src/GuitarProWizard.Core/Editing/CloseGapsCommand.cs:28) names only voices that were selected. docs/manual/guide.md:1060 says 'Only the selected tracks move', the window 'the music after it moves on' (src/GuitarProWizard.Core/Editing/RepeatTool.cs:30). Values for the example: track Piano, 98 bars of 4/4, voice 2 has notes in bars 26 to 33, 51 to 65 and 82 to 89. Bar 44 has only voice 1. From bar 44 to the end voice 1 has no empty bar, no tuplet, no grace note and no tie into bar 44, so nothing refuses; bars 97 and 98 are rests, so no bar is added (55 bars of room, 2 + 52 bars of music). Voice 1 of bar 52 (E and F sharp in eighths) lands in bar 53, where voice 2 still holds E and F sharp in half notes of the old bar 53. Counted over the 1,162 songs with a copy of the refusal rules, one staff and one whole bar at a time: Repeat selected runs and leaves a voice with notes behind in 1,776 bars of 27 songs, Double time in 2,606 bars of 44 songs, Close gaps in 295 bars of 31 songs. Neighbours that do not cover it: R4-E08-003 is about a second voice that IS selected and missing in later bars (today it refuses; its repair fills only selected voices); R2-B05-002 is the same mistake for a new time signature; R15-VS15-002 is about other tracks, not about two voices of one; R17-W05-003 puts bars in only when every voice that has notes behind the selection is selected too. The tests of the three commands use one voice (tests/GuitarProWizard.Tests/Editing/RepeatSelectedCommandTests.cs, HalfDoubleCommandTests.cs, CloseGapsCommandTests.cs).",
+      "Other findings named here: R4-E08-003 = task SS-QB-C06-B34 (Repeat selected, Rhythmic displacement, Retrograde and Arrange into bars refuse everything when the second voice is missing in some bars); R2-B05-002 = task SS-QB-C06-A08 (A new time signature moves the notes of voice 1 but not those of a second voice that is missing in some bars, so the two no longer sound together); R15-VS15-002 = task SS-QB15-C15-C01 (Double time on some bars of one instrument makes the rest of that instrument play too early against the band, and nothing says how to put it right); R17-W05-003 = task SS-QB17-C06-B03 (Repeat selected for the whole band moves all later music on, but tempo changes, section names, repeat signs and time signatures stay on the old bars).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R17-W07-001 no longer happens. How to see it: Open 'After Forever - Energize Me.gp5', track Piano. Draw a frame (Ctrl and drag) around the notes of bar 44 and use Repeat selected with one copy. Look at bars 51 to 65: the upper part stands one bar later than the lower part. (With Select bar the tool is refused today because of R2-B05-001; after that repair Select bar leads here too.) A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RepeatSelectedCommandTests|FullyQualifiedName~HalfDoubleCommandTests|FullyQualifiedName~CloseGapsCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,44 @@
+[
+ {
+  "id": "SS-PERF-BATCH",
+  "title": "Perf: batch run, PDF sheets, catalog, watch folder, audio add-on",
+  "status": "todo",
+  "objective": "Keep batch throughput at least the baseline on every preset and keep the batch's memory in check: the library run meets its memory budget by the reader if it is merged, otherwise at the accepted figure, with automatic scheduling on low-memory PCs.",
+  "fr": [
+   "Release and order follow the parent SS-PERF (own release after the Audio stage 2 release, PG-0001).",
+   "Subtasks run scoped tests only; the full suite runs once at the end of the item in SS-PERF.",
+   "The memory figure itself is guarded in SS-PERF-MEMORY; this parent guards throughput and batch scheduling."
+  ],
+  "ac": [
+   {
+    "description": "All SS-PERF-BATCH-* subtasks are done",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Throughput is at least the baseline on every preset, listed in the final table",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "This parent closes after SS-PERF-RDR-DECIDE, at the figures of its outcome",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled by the parent: depends_on SS-AU-STAGE2 (PG-0001); closes after SS-PERF-RDR-DECIDE with the final figures (PF-0006; PF-0360 order: MEMORY, BATCH, FREEZE, then SS-PERF).",
+   "Settled PF-0118: Is the batch run throughput changed by the reader? → It must be at least the baseline in songs per second on every preset",
+   "Settled PF-0119: Which preset is the main batch benchmark? → Whole songs as Guitar Pro files (507 s, the slowest to read-and-write path)",
+   "Settled PF-0107: Is a batch that is 9% slower but uses 1.45 GB better than one that is faster and uses 2 GB? → No: speed stays, memory is accepted at 2 GB",
+   "Settled PF-0110: Is the batch's own parallelism count part of this decision? → No, keep the existing count",
+   "Out PF-0109: Should GC settings be tried again (Server GC, concurrent, conserve memory)? → No: the results said they did not help"
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-BATCH-MEASURE",
+   "SS-PERF-BATCH-RELEASE",
+   "SS-PERF-BATCH-LOWRAM",
+   "SS-PERF-BATCH-GUARD"
+  ],
+  "order": 1229.958,
+  "owner_required": false
+ }
+]

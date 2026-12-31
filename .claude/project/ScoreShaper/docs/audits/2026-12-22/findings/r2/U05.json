@@ -1,0 +1,80 @@
+{
+  "id": "U05",
+  "round": "r2",
+  "checked": [
+    "Drum groove: click pads, number keys and Up/Down on the staff, second click takes the hit off, 6 hits at most",
+    "Drum fills: hi-hat state, rim shot, flam, drum roll, repeated entry, pad sound",
+    "Hits outside the kit: MIDI keys with no drum, step entry and recording on a drum track",
+    "Kit map: open, change a number, add and delete a piece, Standard kit, save and load a kit, OK, Cancel, Undo",
+    "Percussion pane and piano roll rows after a kit change",
+    "Piano ballad: Double staff, split pitch, One staff again, click and type in each staff",
+    "Two voices per hand: choose a voice, type letters, Move to voice, Copy voice, Merge voices, Delete empty rests",
+    "Lyrics window on a piano track, then Double staff on the song with lyrics, chord names and texts",
+    "Sustain pedal down, Remove sustain pedal, a recorded take with the pedal, then Play and a MIDI save",
+    "MIDI keyboard: step entry, held chords, wrong octave, keyboard pulled out during a take",
+    "Practice: Loop these bars, Loop, speed trainer, speed list, metronome, count-in of one and two bars, pickup bar, beat dot, counter",
+    "Play, pause and stop with the cursor in voice 2",
+    "Export as MusicXML with drums, two staves, two voices, lyrics and pedal; the notice after the export",
+    "Guide chapters Drums, MIDI keyboard in the score, Double staff, Voices, Tempo, Play, Export as MusicXML, keyboard tracks in the roll, Recording"
+  ],
+  "already_known": [
+    "R1-C09-006",
+    "R1-C11-001",
+    "R1-C05-008",
+    "R1-C06-003",
+    "R2-B05-003",
+    "R2-B05-004",
+    "R2-B04-006",
+    "R1-C17-018",
+    "R1-C14-005",
+    "R1-C09-003",
+    "R2-B17-001",
+    "R2-B10-005",
+    "R1-C04-004",
+    "R1-U05-003",
+    "R1-C06-004"
+  ],
+  "not_checked": [
+    "How the lower staff looks after Double staff on the real screen (read from the code and from the drawing library's source, not run)",
+    "How the sustain pedal of a live MIDI keyboard sounds on real hardware",
+    "How other score programs show the exported MusicXML file"
+  ],
+  "findings": [
+    {
+      "id": "R2-U05-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Double staff on a piano song with chord names makes the music disappear, and lyrics and texts are doubled under the left hand",
+      "problem": "A piano song with chord names above the notes gets two staves with Double staff. The Editor then shows no music but the sentence 'These bars could not be drawn. Your song is not changed. Scroll to other bars to go on.' for every stretch that has a chord name. Undo helps, but a song that was saved in this state cannot be shown after it is opened again either. Lyrics and texts do not stop the drawing, but they appear twice: once for the right hand and once more for the left hand. The Lyrics window changes only the upper copy, so the old words stay under the left hand.",
+      "proof": "src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:207 (SetStavesCommand.Split) fills the new lower staff with DuplicateTrackCommand.CopyMusic. src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs:133 (CopyMusic) copies whole beats, with their chord name id, lyrics and text. Split never copies the staff's own chord list: only CopyTrackSettings does that (src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs:85), and Split does not call it. src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:40 (KeepNotes) then removes only notes. So beats of the lower staff name a chord their staff does not have. alphaTab 1.8.4 (ChordsEffectInfo.CreateNewGlyph) reads beat.Chord.Name for every beat with a chord id, rests too, and stops with an error when the chord is missing. The app knows this: src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:354 says 'A chord name that points to no chord (a damaged file) would stop alphaTab' and takes such names off, but only for printed sheets. The Editor draws the song itself: src/GuitarProWizard.Core/Editing/EditorPage.cs:324 (Render) and turns the error into 'could not be drawn'; src/GuitarProWizard.Core/Editing/EditorScreen.cs:863 (DrawSafely) then shows nothing. No reader or save step cleans such ids (a search for ChordId in src finds none). Lyrics: alphaTab gives each staff of a track its own lyrics and text lines, and src/GuitarProWizard.Core/Editing/Lyrics.cs:223 (SetLyricsCommand.Apply) writes only Staves[0]. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DoubleStaffTests.cs:14 uses a song with notes only, no chord names, lyrics or texts.",
+      "how_to_see": "New song with a piano. Enter four chords, write a chord name above the first one (Note menu, Chord name), then Tools, Drums and tracks, Double staff, Two staves, OK: the music area is empty and the sentence appears. Do the same with lyrics instead of a chord name: the words stand under both staves; change them in the Lyrics window and only the upper ones change.",
+      "root_cause": "The lower staff is made as a full copy of the upper one and only the notes are sorted out. What belongs to a beat once (chord name, lyrics, text) is copied too, and the chord list it needs is not.",
+      "fix": "In SetStavesCommand.Split clear the chord id, the lyrics and the text of the copied beats, so they stay with the upper staff only. In addition let the Editor's drawing survive a chord id without a chord, as SheetRenderer.RemoveUnusedChordBoxes does for sheets: take such ids off when a song is read, so files saved in this state open again. Tests in Stage3DoubleStaffTests: a piano song with a chord name, a lyric and a text gets two staves, EditorPage draws it, the lower staff has none of the three, a save and reopen draws too, and Undo gives the old song; a reader test with a chord id that points to no chord."
+    },
+    {
+      "id": "R2-U05-002",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The sustain pedal you set or record is never heard and is missing from a MIDI file, and nothing says so",
+      "problem": "A pianist puts the sustain pedal down over a ballad, or records a take with the pedal. The pedal shows as a bar in the piano roll, but Play sounds exactly as without it: every note stops at its written length. A saved MIDI file has no pedal either. While recording, the pedal was heard, so the take sounds drier when it is played back. The tooltip says 'Hold the sustain pedal down', and the guide only says that Guitar Pro keeps the pedal.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSustainPedals.cs:169 (SustainPedalCommand.AddMark) stores the pedal as marks of the bar (Bar.SustainPedals); src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:136 (WritePedals) does the same for a take. Play and the MIDI save use one writer: src/GuitarProWizard.Core/Export/ScoreWriters.cs:137 (MidiWriter.Draft) runs alphaTab's MidiFileGenerator and then adds exact note values, fermatas and swells (lines 145-147). alphaTab 1.8.4 has no use of SustainPedals in its Midi or Synth code, and a search for SustainPedals in the Export and Playback folders of the Core project finds nothing. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:183 (MakeFromScore) plays those bytes. Texts: tooltip src/GuitarProWizard.Core/Editing/EditorTools.cs:1248, guide docs/manual/guide.md:1890. The guide's part on recording (docs/manual/guide.md:1841) says the exact timing is kept for playback and does not name the pedal. R1-C01-005 is about opening a MIDI file, not about playing or writing one. No decision was found that the marks stay silent; the requirement (FR-S02) only says that they are stored in the Guitar Pro file.",
+      "how_to_see": "Piano track, a bar with four short notes. In the piano roll select them and choose Tools, Edit, Sustain pedal down. Play: the notes end as before. Save as .mid and look at the events in another program: there is no controller 64.",
+      "root_cause": "The pedal was built as a mark for the Guitar Pro file only; the MIDI writer was not given the step that turns the marks into sound.",
+      "fix": "Add a step to MidiWriter.Draft beside FermataHold: for every pedal stretch of a track write controller 64 with 127 at its start and 0 at its end on the track's channels, once per time the bar is played (with the tick lookup, as FermataHold does). Test in the MIDI writer tests: a piano bar with a pedal stretch gives one pair of controller 64 events at the right ticks, a repeated bar gives two pairs, a song without a pedal stays byte for byte the same; and the player sends pedal up on Stop. Say in the guide that the pedal is heard and written to a MIDI file.",
+      "question": {
+        "text": "Should the sustain pedal of a piano track be heard when you press Play, and be written into a MIDI file?",
+        "options": [
+          "Yes, play it and write it into the MIDI file",
+          "No, keep it as a mark only and say so in the tooltip and the guide"
+        ],
+        "chosen": "Yes, play it and write it into the MIDI file",
+        "why": "The tool says it holds the pedal down, and a recorded take should sound the way it was played.",
+        "owner_question": false
+      }
+    }
+  ]
+}

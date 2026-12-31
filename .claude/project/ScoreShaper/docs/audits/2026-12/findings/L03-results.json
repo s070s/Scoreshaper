@@ -1,0 +1,352 @@
+{
+  "lane": "L03-results",
+  "checked_rows": ["ui:DetailsWindow:Copy the details","ui:DetailsWindow:Open report folder","ui:DetailsWindow:Close","ui:DetailsWindow:Log","ui:DetailsWindow:(no name)","ui:DetailsWindow:(no name)#2","dialog:DetailsWindow","ui:MainWindow:Open last report","ui:MainWindow:Stop watching","ui:MainWindow:(bound: ActionText)","ui:MainWindow:Open results","ui:MainWindow:Process now","ui:MainWindow:Find a song or part","ui:MainWindow:(bound: AllChipText)","ui:MainWindow:(bound: FailedChipText)","ui:MainWindow:(bound: SkippedChipText)","ui:MainWindow:Results table","ui:MainWindow:(no name)#9","ui:MainWindow:(no name)#10","ui:MainWindow:Play","ui:MainWindow:Open in the editor","ui:MainWindow:Copy as MIDI","ui:MainWindow:Show in folder","ui:MainWindow:Open with your default program","ui:MainWindow:(no name)#11","ui:MainWindow:(no name)#12","ui:MainWindow:(no name)#13","ui:MainWindow:(no name)#14","ui:MainWindow:(no name)#15","ui:MainWindow:(bound: PartText)","ui:MainWindow:(bound: PlayButtonName)","ui:MainWindow:Close the list","ui:MainWindow:Back to the results","ui:MainWindow:Move chosen songs","ui:MainWindow:Songs with an unclear key","ui:MainWindow:(no name)#16","ui:MainWindow:Choose the key","ui:MainWindow:(bound: PlayButtonText)","ui:MainWindow:(no name)#17","ui:MainWindow:Loop","ui:MainWindow:Speed","ui:MainWindow:Count-in","ui:MainWindow:BarDetailsHyperlink","ui:MainWindow:Open the log of this run, with Copy and Open report folder."],
+  "added_rows": [
+    { "id": "gesture:results-strip-click-jump", "kind": "mouse-gesture", "component": "results-play", "name": "Click the notes strip to jump there (also clears the marked bars)", "where": "Results card > Now playing bar", "source": "src/GuitarProWizard.App/PartPreview.cs:284" },
+    { "id": "gesture:results-strip-drag-mark", "kind": "mouse-gesture", "component": "results-play", "name": "Drag across the notes strip to mark bars to practise", "where": "Results card > Now playing bar", "source": "src/GuitarProWizard.App/PartPreview.cs:268" },
+    { "id": "key:results-strip-keys", "kind": "key", "component": "results-play", "name": "Left/Right one beat, Shift+Left/Right mark bars, Esc clears the mark (notes strip)", "where": "Results card > Now playing bar", "source": "src/GuitarProWizard.App/PartPreview.cs:305" },
+    { "id": "key:results-table-keys", "kind": "key", "component": "results-play", "name": "Space plays a part or opens a song, Right/Left open and close a song, Enter opens in the editor", "where": "Results table", "source": "src/GuitarProWizard.App/MainWindow.xaml.cs:578" },
+    { "id": "key:results-find-ctrl-f", "kind": "key", "component": "results-play", "name": "Ctrl+F in the results area goes to Find a song or part", "where": "Results card", "source": "src/GuitarProWizard.App/MainWindow.xaml.cs:464" },
+    { "id": "gesture:results-drag-rows-out", "kind": "mouse-gesture", "component": "results-play", "name": "Drag one or several rows out of the table into a music program or folder", "where": "Results table", "source": "src/GuitarProWizard.App/MainWindow.xaml.cs:743" },
+    { "id": "gesture:results-right-click-row", "kind": "mouse-gesture", "component": "results-play", "name": "Right-click a row: selects it (keeps a many-row selection) and opens the row menu", "where": "Results table", "source": "src/GuitarProWizard.App/MainWindow.xaml.cs:821" },
+    { "id": "gesture:details-log-double-click", "kind": "mouse-gesture", "component": "results-play", "name": "Double-click the \"Report saved in\" line to open the report folder", "where": "Details window", "source": "src/GuitarProWizard.App/DetailsWindow.xaml.cs:94" },
+    { "id": "ui:MainWindow:header-count-chips", "kind": "control", "component": "results-play", "name": "Count chips under the card title (Done, Failed, Skipped reasons, Check, Unchanged, Sheets missing, Stopped)", "where": "Results card header", "source": "src/GuitarProWizard.App/MainWindow.xaml:580" },
+    { "id": "ui:MainWindow:details-strip", "kind": "control", "component": "results-play", "name": "Details strip of the selected row (Notes, New files, Cut at, Repeats ...)", "where": "Results card, under the table", "source": "src/GuitarProWizard.App/MainWindow.xaml:1037" },
+    { "id": "ui:MainWindow:stale-results-banner", "kind": "message", "component": "results-play", "name": "These results are from the earlier settings (table greyed)", "where": "Results table", "source": "src/GuitarProWizard.App/MainWindow.xaml:893" },
+    { "id": "ui:MainWindow:drag-hint-and-tip", "kind": "control", "component": "results-play", "name": "Drag hint line and the tip \"New: drag parts out\"", "where": "Results table", "source": "src/GuitarProWizard.App/MainWindow.xaml:692" },
+    { "id": "message:results-row-menu-notices", "kind": "message", "component": "results-play", "name": "Notices from drag, Copy as MIDI and the row menu (left-out rows, file gone, clipboard busy, could not open)", "where": "Notices above the results card", "source": "src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs:128" },
+    { "id": "message:first-run-notice", "kind": "message", "component": "results-play", "name": "Green notice after the first Process: Your first practice parts are ready. (Open folder)", "where": "Notices above the results card", "source": "src/GuitarProWizard.Core/Batch/GetStartedList.cs:29" }
+  ],
+  "findings": [
+    {
+      "id": "QA-L03-001",
+      "rows": ["ui:MainWindow:(bound: AllChipText)", "ui:MainWindow:(bound: FailedChipText)", "ui:MainWindow:(bound: SkippedChipText)", "ui:MainWindow:Results table", "gesture:results-strip-drag-mark", "ui:MainWindow:(bound: PlayButtonText)"],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The guide's chapter The results describes four things the app no longer does",
+      "problem": "The guide names boxes Hide skipped and Show only failed, but the table now has three chips All, Failed and Skipped. It says new songs show at the top during a run, but they are added at the bottom. It says to drag the line in the notes strip to move the sound, but a drag on the strip now marks bars for the loop. It says Play makes a temporary copy that is deleted later, but the part is now played from memory and nothing is written.",
+      "proof": "docs/manual/guide.md:215 (newest on top) vs src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:421 (ShowFinishedSongs adds new songs at the end). guide.md:223-224 (Hide skipped, Show only failed) vs src/GuitarProWizard.App/MainWindow.xaml:684-689 (All, Failed, Skipped radio chips); no Hide skipped control exists in src. guide.md:234 (Drag the line) vs src/GuitarProWizard.App/PartPreview.cs:268-281 (OnMouseMove: a drag past DragStartDistance calls ShowMark). guide.md:226-227 (temporary copy) vs src/GuitarProWizard.Core/Playback/PracticePlayback.cs:62 (TryPrepare: in memory, nothing written) and src/GuitarProWizard.App/Sound/SongPlayer.cs:59 (plays bytes).",
+      "how_to_see": "Read guide.md lines 208-240 next to the app: look for Hide skipped (missing), watch where rows appear during a Process, drag on the notes strip (a blue band appears instead of the line moving).",
+      "fix": "In guide.md 'The results': replace the Hide skipped / Show only failed sentence with the three chips All, Failed and Skipped; say new songs are added at the bottom (failed songs move to the top when the run ends); say click moves the line and a drag marks bars; drop the temporary-copy sentence (keep 'nothing is written to your save folder'). Also fix the stale comment at MainWindow.xaml:1083 ('click or drag to move')."
+    },
+    {
+      "id": "QA-L03-002",
+      "rows": ["ui:MainWindow:Loop", "ui:MainWindow:Speed", "ui:MainWindow:Count-in", "ui:MainWindow:Find a song or part", "ui:MainWindow:Open in the editor", "ui:MainWindow:Show in folder", "ui:MainWindow:Open with your default program", "ui:MainWindow:Close the list", "key:results-strip-keys", "key:results-table-keys", "key:results-find-ctrl-f"],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The guide never explains the practice controls, the search box or the row menu",
+      "problem": "The Now playing bar has Loop, Speed (70, 85, 100 %) and Count-in, and bars are marked by dragging on the strip or with Shift and the arrow keys; the guide's results chapter says none of this (its Count-in and loop text is about the Editor). The guide also never names Find a song or part (Ctrl+F), the right-click lines Play, Open in the editor, Show in folder and Open with your default program, Enter to open a row in the editor, or the Get started list and its close cross.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:1135-1146 (Loop, Speed, Count-in), :667 (search box), :716-720 (row menu), :943 (Close the list); src/GuitarProWizard.App/PartPreview.cs:326-331 (Shift+arrow marks bars), :313 (Esc clears). rg in docs/manual/guide.md for 'Count-in', 'Find a song or part', 'Show in folder', 'Get started' finds only Editor and file-panel lines (guide.md:262-264, 830, 987).",
+      "how_to_see": "Open the guide at The results and search for Loop, Speed, Count-in, Find a song or part, Open in the editor: none is described for the results card.",
+      "fix": "Add to 'The results' one paragraph 'Practise a part' (mark bars by dragging on the strip or Shift+Left/Right, Esc clears; Loop repeats them; Speed and Count-in apply from the next Play), one sentence on Find a song or part (Ctrl+F) and the All / Failed / Skipped chips, one on the right-click menu (Play, Open in the editor or Enter, Copy as MIDI, Show in folder, Open with your default program), and one on the Get started list (the cross closes it, Help > Get started brings it back).",
+      "question": {
+        "text": "Where should the practice controls be described?",
+        "options": ["One new paragraph 'Practise a part' inside The results", "A new tutorial under Tutorials", "Only in the tooltips"],
+        "chosen": "One new paragraph 'Practise a part' inside The results",
+        "why": "The controls sit in the results card, so a reader of that chapter finds them where they are."
+      }
+    },
+    {
+      "id": "QA-L03-003",
+      "rows": ["key:results-strip-keys", "key:results-table-keys", "key:results-find-ctrl-f"],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The Shortcuts window misses the keys of the results table and the notes strip",
+      "problem": "The 'Start and results' group lists only F5, Ctrl+Enter, Space, Enter, Ctrl+C and Ctrl+F. Right and Left (open and close a song), Space on a song row, Left and Right on the strip (one beat), Shift+Left and Shift+Right (mark bars) and Esc (clear the mark) are missing. Ctrl+F is listed as 'Find a song' while the box it opens is called 'Find a song or part'.",
+      "proof": "src/GuitarProWizard.Core/Help/AppKeys.cs:46-51 (All, StartGroup rows). Keys in code: src/GuitarProWizard.App/MainWindow.xaml.cs:590-621 (OnPartsKeyDown), src/GuitarProWizard.App/PartPreview.cs:305-342 (OnKeyDown). Box name: src/GuitarProWizard.App/MainWindow.xaml:668.",
+      "how_to_see": "Help > Keyboard shortcuts, group Start and results.",
+      "fix": "Add display-only rows to the Start and results group for Right/Left on a song, Left/Right and Shift+Left/Right on the notes strip and Esc on the strip, and rename the Ctrl+F row to 'Find a song or part'."
+    },
+    {
+      "id": "QA-L03-004",
+      "rows": ["ui:MainWindow:Count-in", "ui:MainWindow:Loop", "gesture:results-strip-drag-mark"],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Count-in is never heard when the loop starts after bar 1",
+      "problem": "Count-in promises 'One bar of clicks before the music'. The clicks are only put at the very start of the part, and a loop that starts at bar 2 or later starts playing right at its first bar. So with Count-in on and bars 9-12 marked and looped, the music starts at once with no clicks, which is exactly the case where a count-in helps most.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Practice.cs:65-75 (PracticeStart: only a loop from bar 1 starts at 0; any other loop starts at result.Loop.Start). src/GuitarProWizard.Core/Playback/PracticePlayback.cs:125 and :156 (AddClicks puts the clicks only in front of bar 1). Tooltip: src/GuitarProWizard.App/MainWindow.xaml:1145.",
+      "how_to_see": "Select a part of 8+ bars, drag over bars 5-6 on the strip, press Loop, turn Count-in on, press Play: the loop starts at once without clicks. Judged from the code; nobody listened.",
+      "fix": "When Count-in is on and the loop starts after bar 1, put the bar of clicks in front of the loop's first bar (start the player one bar before the loop start on a click track that is silent except for the clicks), or start at 0:00 and seek to the loop start after the clicks.",
+      "question": {
+        "text": "How should Count-in work with a loop that starts later in the part?",
+        "options": ["One bar of clicks right before the loop's first bar, once", "Clicks before every round of the loop", "Leave it and say in the tooltip that Count-in only works from bar 1"],
+        "chosen": "One bar of clicks right before the loop's first bar, once",
+        "why": "It is what Count-in means to a musician and matches how it already works for a loop from bar 1."
+      }
+    },
+    {
+      "id": "QA-L03-005",
+      "rows": ["ui:MainWindow:Speed", "ui:MainWindow:Loop"],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Changing Speed while a part plays does nothing until Stop and Play",
+      "problem": "A musician who hears the part is too fast clicks 70% and nothing changes; they must press Stop and Play, which also sends them back to the start. In the same bar the Loop button takes effect at once, and in the Editor and the piano roll a speed change while playing is heard at once, so this one control behaves differently from its neighbours.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Practice.cs:9 and :57 (CurrentPracticeRequest reads the speed only when Play starts); no OnPracticeSpeedIndexChanged exists. :78 (RestartForLoop restarts at once for the loop). Editor: docs/manual/guide.md:1576 ('a change while playing is heard at once'). Tooltip: src/GuitarProWizard.App/MainWindow.xaml:1139 ('from the next Play').",
+      "how_to_see": "Play a part, click 70% while it plays: the tempo stays. Judged from the code; nobody listened.",
+      "fix": "Add OnPracticeSpeedIndexChanged that, while the selected part plays, stops and starts it again at the same strip place (PreviewSeconds), the same way RestartForLoop does; change the tooltip to 'Playing speed.'",
+      "question": {
+        "text": "Should a speed change apply while the part plays?",
+        "options": ["Yes: restart at the same place with the new speed", "Yes: change the tempo live without a restart", "No: keep 'from the next Play'"],
+        "chosen": "Yes: restart at the same place with the new speed",
+        "why": "It reuses the loop's restart path, keeps the place, and needs no change to how the practice file is made."
+      }
+    },
+    {
+      "id": "QA-L03-006",
+      "rows": ["gesture:results-strip-drag-mark", "ui:MainWindow:Loop"],
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Dragging a new mark while Loop is on restarts the sound for every bar the drag passes",
+      "problem": "With Loop on and a part playing, each bar the mouse crosses during the drag changes the marked bars, and each change stops the sound and prepares the part again in the background. The sound stutters during the drag and the part file is read many times; only the last mark matters.",
+      "proof": "src/GuitarProWizard.App/PartPreview.cs:276-281 (OnMouseMove calls ShowMark for every move) -> MarkedBars two-way binding (src/GuitarProWizard.App/MainWindow.xaml:1092) -> src/GuitarProWizard.App/ViewModels/MainViewModel.Practice.cs:43 (OnMarkedBarsChanged) -> :78 (RestartForLoop: StopPlaying and StartPlayAsync, which runs PracticePlayback.TryPrepare).",
+      "how_to_see": "Mark bars, press Loop and Play, then drag a new mark slowly across several bars: the sound cuts in and out. Judged from the code; nobody listened.",
+      "fix": "In PartPreview, set MarkedBars only on mouse up (show the band from a local field while dragging), or in RestartForLoop wait about 150 ms for the mark to settle before restarting."
+    },
+    {
+      "id": "QA-L03-007",
+      "rows": ["ui:MainWindow:Find a song or part", "ui:MainWindow:Results table"],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Searching for a part name shows only closed song rows, not the parts found",
+      "problem": "The box is called 'Find a song or part'. Typing 'Chorus' keeps every song that has a Chorus part, but the part rows stay hidden until each song is opened by hand, so the search does not show what it found.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:288-302 (IsShown: a part row is shown only when its song is in openSongs, also while a search is on); :230 (OnResultSearchChanged only refreshes the filter, it opens nothing). src/GuitarProWizard.Core/Batch/ResultFilter.cs:43-51 (a song row is kept because a part matches).",
+      "how_to_see": "Process a few songs with parts, keep the songs closed, type a section name such as Verse in Find a song or part: only song rows remain, no Verse row is visible.",
+      "fix": "In IsShown, while ResultSearch is not empty, show a part row that matches the search even when its song is closed (no change to openSongs, so clearing the search restores the earlier open or closed state)."
+    },
+    {
+      "id": "QA-L03-008",
+      "rows": ["ui:MainWindow:Open in the editor", "ui:MainWindow:Open with your default program", "key:results-table-keys"],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Open in the editor on a song row opens only its first part",
+      "problem": "A song row names the whole song, and dragging it gives the whole song. But Enter, right-click > Open in the editor and Open with your default program on that row open the file of part 1, so the user sees a few bars where they expected the song.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:17-31 (OutputsOfSelectedRow: a song row stands for all its parts' files) and :59 (OpenInEditor) -> src/GuitarProWizard.Core/Batch/ResultRowActions.cs:20-31 (TargetFile) -> src/GuitarProWizard.Core/Playback/PartPlayback.cs:37-41 (ChooseFile keeps list order, so part 1 comes first). Drag of a song row: src/GuitarProWizard.App/ViewModels/ResultRow.cs:153-155 (whole song).",
+      "how_to_see": "After a run that split songs into parts, select a song row (not a part) and press Enter: the Editor opens 'Song - 01 - ...', the first part.",
+      "fix": "For a song row, open the original song (ResultRow.SourcePath) in the Editor and with the default program; Show in folder can stay on the parts' folder.",
+      "question": {
+        "text": "What should Open in the editor do on a song row?",
+        "options": ["Open the original song file", "Grey it out on song rows (open a part instead)", "Keep opening part 1"],
+        "chosen": "Open the original song file",
+        "why": "The row shows the song's name and a drag of it gives the whole song, so the same row should open the whole song."
+      }
+    },
+    {
+      "id": "QA-L03-009",
+      "rows": ["ui:MainWindow:header-count-chips", "ui:MainWindow:(bound: AllChipText)", "ui:MainWindow:(bound: FailedChipText)", "ui:MainWindow:(bound: SkippedChipText)"],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Two rows of look-alike chips count the same songs, and only the second row can be clicked",
+      "problem": "Under the card title sit rounded chips 'Done 12 songs', 'Failed 0 songs' and the skipped reasons; a few pixels below sit rounded chips 'All 12', 'Failed 0', 'Skipped 0'. Both rows count songs and look alike, but the first row does nothing when clicked and the second filters the table. A user clicks 'Failed 2 songs' and nothing happens.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:580-647 (ChipsRow: Border chips, no command) and :684-689 (FilterChip radio buttons); both counted from the same run (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:876-879 and :386-390).",
+      "how_to_see": "Process a folder with a failing song, click the red 'Failed' chip under the title: nothing; click 'Failed' next to the search box: the table filters.",
+      "fix": "Keep one row: drop the header Done and Failed count chips (the title already says '60 parts from 12 songs, 3 skipped') and keep only the reason chips that add information (Check, Unchanged, Sheets missing, Stopped, the skip reasons) in a flatter, non-pill look so they do not read as buttons.",
+      "question": {
+        "text": "How should the duplicate chips be resolved?",
+        "options": ["Drop the header Done/Failed chips and give the remaining reason chips a flat non-button look", "Make the header chips clickable filters and remove All/Failed/Skipped", "Keep both rows"],
+        "chosen": "Drop the header Done/Failed chips and give the remaining reason chips a flat non-button look",
+        "why": "One clickable place for filtering, next to the search box, and no control that looks clickable but is not."
+      }
+    },
+    {
+      "id": "QA-L03-010",
+      "rows": ["ui:MainWindow:stale-results-banner", "ui:MainWindow:Results table"],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Changing 'Gap between dragged parts' greys the results as out of date",
+      "problem": "The guide says the gap setting counts for the next drag without a new run, and the code does use it at once. But the change also greys the table and shows 'These results are from the earlier settings', so the user thinks they must run Process again.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs:392-399 (DragGapBars handled for the drag list, then MarkResultsStale for every property) and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:399-407 (MarkResultsStale leaves out only ShowAllSettings, KeyChoices, PresetName and the look). Guide: docs/manual/guide.md:240.",
+      "how_to_see": "After a run, open All settings > Output, change Gap between dragged parts, go back: the table is greyed with the stale banner.",
+      "fix": "Add nameof(SettingsViewModel.DragGapBars) to the exceptions in MarkResultsStale (and any other setting that a run does not use)."
+    },
+    {
+      "id": "QA-L03-011",
+      "rows": ["ui:MainWindow:Choose the key", "ui:MainWindow:Songs with an unclear key"],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Every key picker says 'This song was already moved to its key', also the ones still waiting",
+      "problem": "The tooltip is meant for a greyed picker after the move, but it is set on every picker. Hovering the picker of a song that still waits tells the user it was already moved, which makes them skip it.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:1003-1005 (ComboBox: fixed ToolTip text, IsEnabled bound to CanChoose, ShowOnDisabled). src/GuitarProWizard.App/ViewModels/KeyChoiceRow.cs:37 (CanChoose).",
+      "how_to_see": "Run Transpose: To key on a song whose key is unclear, press Choose keys, hover the key picker of a waiting song.",
+      "fix": "Bind the tooltip to a KeyChoiceRow property: 'Pick the key this song is in.' while CanChoose, 'This song was already moved to its key.' after the move."
+    },
+    {
+      "id": "QA-L03-012",
+      "rows": ["ui:MainWindow:Choose the key"],
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The 'Choose the key' placeholder looks like a chosen value",
+      "problem": "The hint text inside an empty key picker is drawn in the normal text colour, so 'Choose the key' reads like a key that is already picked. The search box placeholder in the same card uses the lighter secondary colour.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:1008-1009 (Foreground TextFillColorPrimaryBrush) vs :670-671 (search placeholder, TextFillColorSecondaryBrush).",
+      "how_to_see": "Open Choose keys with a song that has no key picked yet.",
+      "fix": "Use TextFillColorSecondaryBrush for the 'Choose the key' placeholder."
+    },
+    {
+      "id": "QA-L03-013",
+      "rows": ["ui:MainWindow:Results table", "ui:MainWindow:Choose the key"],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Keys are written 'Eb/Cm' in the results but 'Eb Major' / 'C Minor' in the settings",
+      "problem": "The Key column, the key picker and its 'fits ... equally' line use the pair form 'Eb/Cm'. Transpose: To key and the Library key filter use 'G Major' / 'A Minor', and the guide calls 'C/Am' the older form. One thing, two spellings in the same workflow (pick a target key in settings, then pick song keys in the results).",
+      "proof": "src/GuitarProWizard.Core/Pitch/KeyNames.cs:13 (MusicalKey.Text = 'C/Am') used by src/GuitarProWizard.Core/Batch/BatchTypes.cs:154 (KeyText) and KeyChoiceRow candidates (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs WaitingKeyRow). src/GuitarProWizard.Core/Pitch/KeyPick.cs:31 ('C Major'). Guide: docs/manual/guide.md:163, :190 and :1787.",
+      "how_to_see": "Set Transpose: To key to G Major, process a song with an unclear key, open Choose keys: the choices read 'C/Am', 'F/Dm'.",
+      "fix": "Keep the compact 'C/Am' in the table, and add one guide sentence in The results: 'Key shows the major key and its relative minor, for example C/Am (C Major or A Minor, the same notes).'",
+      "question": {
+        "text": "Which key spelling should the results use?",
+        "options": ["Keep 'C/Am' and explain it once in the guide", "Write 'C Major / A Minor' everywhere in the results", "Write only the major key ('C Major')"],
+        "chosen": "Keep 'C/Am' and explain it once in the guide",
+        "why": "The pair is what the key finder really knows, fits the narrow Key column, and guitarists read it at once."
+      }
+    },
+    {
+      "id": "QA-L03-014",
+      "rows": ["ui:MainWindow:Open results"],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The 'Open folder' button is called 'Open results' for screen readers and voice control",
+      "problem": "The button shows 'Open folder' but its accessible name is 'Open results'. A voice-control user who says 'Click Open folder' is not understood, and a screen reader announces a name that is not on screen. The guide calls it Open folder.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:535 (AutomationProperties.Name=\"Open results\") and :539 (visible text 'Open folder'); docs/manual/guide.md:47.",
+      "how_to_see": "Use Narrator or Voice Access on the results card header.",
+      "fix": "Set AutomationProperties.Name to 'Open folder' (the visible text)."
+    },
+    {
+      "id": "QA-L03-015",
+      "rows": ["ui:MainWindow:BarDetailsHyperlink", "ui:MainWindow:Open the log of this run, with Copy and Open report folder.", "dialog:DetailsWindow", "ui:MainWindow:details-strip"],
+      "area": "language",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "'Details' names two different things right under each other",
+      "problem": "The strip under the table shows the details of the selected row (its screen-reader name is 'Details of the selected row'). Right below it, a link also called 'Details' opens something else: the log of the whole run, in a window titled 'Details'. A user who wants more about the selected part clicks Details and gets a list of log lines.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:1037-1038 (DetailsStrip, 'Details of the selected row'), :1154 and :1163 (links with text 'Details' that open the log); src/GuitarProWizard.App/DetailsWindow.xaml:4 and :11 (title and heading 'Details').",
+      "how_to_see": "Select a part: its details show in the strip; click the Details link under it: the run log opens.",
+      "fix": "Rename the links, the window title and heading to 'Log' (tooltip 'Open the log of this run, with Copy and Open report folder.' stays), and say 'the Log link' in the guide (guide.md:241)."
+    },
+    {
+      "id": "QA-L03-016",
+      "rows": ["ui:DetailsWindow:Copy the details", "ui:MainWindow:Copy as MIDI"],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Copy in the Details window and Copy as MIDI show nothing when they worked",
+      "problem": "After Copy (Details window), Copy as MIDI or Ctrl+C in the table, nothing on screen changes, so the user cannot tell whether it worked. The problem window's Copy button already turns into 'Copied', so the same action behaves two ways.",
+      "proof": "src/GuitarProWizard.App/DetailsWindow.xaml.cs:81-91 (OnCopyClick: no feedback on success); src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs:160-179 (CopyAsMidi: ShowDragNotice(list.LeftOutText) is empty on success). Compare src/GuitarProWizard.App/Dialogs.cs:261-274 (CopyText sets the button to 'Copied').",
+      "how_to_see": "Open Details and press Copy; select a part and press Ctrl+C.",
+      "fix": "Details window: use Dialogs.CopyText so the button reads 'Copied'. Copy as MIDI: show the window's toast 'Copied 3 MIDI files. Paste them into a folder or your music program.' (ToastRequested)."
+    },
+    {
+      "id": "QA-L03-017",
+      "rows": ["ui:DetailsWindow:Copy the details", "ui:DetailsWindow:Log"],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "When Copy fails, the Details window gives advice that does not work",
+      "problem": "If another program holds the clipboard, the message says 'Select the lines and press Ctrl+C instead.' The log list lets only one line be selected and has no Ctrl+C, so this copies nothing. The message is also worded differently from the app's other clipboard message.",
+      "proof": "src/GuitarProWizard.App/DetailsWindow.xaml.cs:89 (message); src/GuitarProWizard.App/DetailsWindow.xaml:20 (ListBox, default single selection, no Copy command binding). Other wording: src/GuitarProWizard.App/Dialogs.cs:268.",
+      "how_to_see": "Read the code: select a log line, press Ctrl+C, paste in Notepad: nothing is pasted.",
+      "fix": "Use Dialogs.CopyText (its message 'Could not copy because another program is using the clipboard. Try again.'); optionally point to log.txt via Open report folder."
+    },
+    {
+      "id": "QA-L03-018",
+      "rows": ["ui:DetailsWindow:Open report folder", "ui:MainWindow:Open last report"],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Greyed 'Open report folder' and 'Open last report' do not say why they are off",
+      "problem": "Before a Process has saved a report, both buttons are greyed and their tooltip still reads 'Open the folder with the newest report and log.' The guide promises that a greyed button's tooltip says why it is off.",
+      "proof": "src/GuitarProWizard.App/DetailsWindow.xaml:16-17 and src/GuitarProWizard.App/MainWindow.xaml:492-493 (fixed tooltip, ShowOnDisabled). src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:999 (HasLastReport). Guide: docs/manual/guide.md:60.",
+      "how_to_see": "Start the app, click the Details link before any run, hover Open report folder.",
+      "fix": "Bind both tooltips to one property: 'Open the folder with the newest report and log.' when there is one, else 'No report yet: Process saves one in the save folder's _reports folder.'"
+    },
+    {
+      "id": "QA-L03-019",
+      "rows": ["ui:MainWindow:(bound: PlayButtonText)", "ui:MainWindow:Loop", "ui:MainWindow:Speed", "ui:MainWindow:Count-in", "ui:MainWindow:Find a song or part", "ui:MainWindow:drag-hint-and-tip"],
+      "area": "ui",
+      "severity": "medium",
+      "confidence": "likely",
+      "title": "The Now playing bar and the search row do not fit a 1100 to 1300 px wide window",
+      "problem": "Between 1100 and 1400 px the results sit next to the 400 px steps column, so the card is about 540 px wide at 1100 and about 720 px at 1280 (also a 1920 px laptop screen at 150 % scaling). The Now playing bar's fixed parts need about 770 px (40 + 200 + at least 120 for the strip + about 260 for Loop, Speed and Count-in + 112 for the time + padding), so the time, bar counter and at the narrow end Count-in are cut off, and at 1366 px the notes strip is only about 130 px wide. The search row (260 px box and three chips) and the right-aligned 'Drag parts into your music program' hint share one grid cell, so they overlap below about 720 px.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:1057-1063 (bar columns 40, 200, * MinWidth 120, Auto, 112), :1121-1146 (Loop 32 px, Speed segmented 3 items, Count-in), :664-698 (search row: StackPanel and right-aligned hint in one Grid cell). src/GuitarProWizard.Core/Layout/WindowLayout.cs:17-36 (Narrow from 1100 px, start column 400, results minimum 480). Widths are worked out from the XAML; no picture of this layout exists (release/images/screenshot-1-results.png is version 1.2.4 at 1936 px).",
+      "how_to_see": "Size the window to about 1200 x 800, Process a folder and select a part: look at the right end of the Now playing bar and at the row with Find a song or part.",
+      "fix": "Below about 800 px card width put the practice controls (Loop, Speed, Count-in) on a second line of the bar or into a small 'Practice' drop-down, shrink the title column from 200 to 160 px, and give the search row two columns (search and chips left, hint right with trimming) or hide the hint when it does not fit.",
+      "question": {
+        "text": "How should the Now playing bar fit a narrow card?",
+        "options": ["Practice controls move to a second line only when the card is narrow", "Practice controls always in a 'Practice' drop-down", "A smaller fixed layout (narrower title, icon-only Count-in)"],
+        "chosen": "Practice controls move to a second line only when the card is narrow",
+        "why": "Wide windows keep the one-line bar as it is, narrow ones keep every control visible without a hidden menu."
+      }
+    },
+    {
+      "id": "QA-L03-020",
+      "rows": ["ui:MainWindow:Play"],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The right-click line 'Play' stops the sound when the part is playing",
+      "problem": "While a part plays, right-click on it shows 'Play', but choosing it stops the sound. The row icon and the Now playing button switch to Stop; the menu line does not.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:716 (fixed Header 'Play', Command PlayCommand); src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:119-121 and :171-177 (StopsSound: PlayCommand stops).",
+      "how_to_see": "Play a part, right-click its row, choose Play: the sound stops.",
+      "fix": "Bind the menu Header to PlayButtonText (Play or Stop) and switch the icon like the bar's button."
+    },
+    {
+      "id": "QA-L03-021",
+      "rows": ["ui:MainWindow:(bound: PlayButtonName)", "ui:MainWindow:Results table"],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Rows of different instruments get the same play name, for example 'Play song.gp, part 3'",
+      "problem": "When each instrument gets its own files, the table shows 'Guitar · 3' and 'Bass · 3', but the play icon's tooltip and screen-reader name, and the row's screen-reader name, both say 'song.gp, part 3', so the two rows cannot be told apart by ear.",
+      "proof": "src/GuitarProWizard.App/ViewModels/ResultRow.cs:161 (PlayName uses Part only) used by :66 (PlayButtonName) and :208 (ToString for RowName); PartText at :75-85 includes the Group.",
+      "how_to_see": "Use a preset that writes one file per instrument, hover the play icons of the Guitar and Bass rows of the same part number.",
+      "fix": "Build PlayName from PartText: $\"{SongName}, part {PartText}\" (so 'song.gp, part Guitar · 3')."
+    },
+    {
+      "id": "QA-L03-022",
+      "rows": ["message:first-run-notice"],
+      "area": "language",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "'Your first practice parts are ready.' also shows after a run that made whole songs or sheets",
+      "problem": "The green notice after the first Process always speaks of practice parts. After a first run with 'Whole songs as Guitar Pro files', a backing-track preset or practice sheets, the user made whole songs or PDFs, not practice parts.",
+      "proof": "src/GuitarProWizard.Core/Batch/GetStartedList.cs:29 (fixed text) and :77-78 (shown whenever partsMade > 0); src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs:84-92.",
+      "how_to_see": "With fresh settings, run a Whole songs preset first: the green notice says practice parts.",
+      "fix": "Use a neutral text: 'Your first files are ready.'"
+    },
+    {
+      "id": "QA-L03-023",
+      "rows": ["ui:MainWindow:Open with your default program", "message:results-row-menu-notices"],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Open with your default program shows the full path and Windows' raw error",
+      "problem": "When no program is set for .gp files (common for buyers without Guitar Pro), the notice reads 'Could not open C:\\...\\Song - 01 - Intro.gp: No application is associated with the specified file for this operation.' It is long, technical and does not say what to do.",
+      "proof": "src/GuitarProWizard.App/HelpTexts.cs:65-74 (OpenWithWindows returns $\"Could not open {target}: {error.Message}\"), shown by src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:79-87 (OpenWithDefaultProgram).",
+      "how_to_see": "On a PC without a program for .gp, right-click a part > Open with your default program.",
+      "fix": "In OpenWithDefaultProgram, when the error is 'no program for this file type', show: 'Windows has no program for .gp files. Use Open in the editor, or install a program that opens them.'; keep the file name only, not the full path."
+    },
+    {
+      "id": "QA-L03-024",
+      "rows": ["ui:MainWindow:details-strip"],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The details strip cannot be scrolled with the keyboard",
+      "problem": "The strip is at most 96 px high and scrolls, but neither the scroll area nor the list takes the keyboard, so a keyboard-only user cannot read long notes (warnings, many new files) that run past the bottom.",
+      "proof": "src/GuitarProWizard.App/MainWindow.xaml:1040 (ScrollViewer Focusable=False) and :1041 (ItemsControl IsTabStop=False).",
+      "how_to_see": "Select a part with many warnings, try to reach the hidden lines with Tab and the arrow keys.",
+      "fix": "Make the ScrollViewer focusable (IsTabStop True, name 'Details of the selected row') so Tab reaches it and the arrow keys scroll it."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "F16",
+  "round": "r5",
+  "verdicts": {
+    "R5-F16-001": {
+      "verdict": "changed",
+      "problem": "All copies of ScoreShaper on a PC share one settings file. When somebody has the new version and then starts an older one, for example an old Demo that is still in its folder or behind an old shortcut, the older one leaves out every setting it does not know when it saves on closing. After a start of 2.8 the own Editor keys, the chosen sound, the count-in bars and the metronome sound are at their defaults again in 2.10, without a word; after a start of 2.9 it is the chosen sound and its sound bank. ScoreShaper has a safety copy for exactly this case ('from-newer-version'), but it depends on a format number that was not raised when settings were added, so no copy is made.",
+      "proof": "src/GuitarProWizard.Core/Settings/SettingsStore.cs:207 (SettingsStore.ReadSettings) keeps a copy only when FormatVersion is higher than its own; src/GuitarProWizard.Core/Settings/WizardSettings.cs:14 (CurrentFormatVersion) is 1 at every release tag (v2.5.0, v2.6.0, v2.7.0, v2.8.0, v2.9.0, v2.10.0), although 2.9.0 added among others src/GuitarProWizard.Core/Settings/WizardSettings.cs:397 (PlayRepeats), :409 (MetronomeSound), :413 (CountInBars) and :455 (KeyOverrides), and 2.10.0 added :46 (Sound). The same check stands in the 2.8.0 code (SettingsStore.cs:204 at tag v2.8.0); that version has no place for unknown values (no extension data in WizardSettings) and writes the whole file on closing (OnClosing and OnSessionEnding call SaveLastSettings; today src/GuitarProWizard.App/MainWindow.xaml.cs:1032 and 1004). The comments at src/GuitarProWizard.Core/Settings/SettingsStore.cs:209 and 217-219 ask for a copy for when the newer app is back, but raise the number only when a value gets a new meaning, so the copy is not made for added settings. README.md:183 promises the copy. The test tests/GuitarProWizard.Tests/SettingsCompatibilityTests.cs:194 uses the made-up number 99 and does not show it.",
+      "why": "Checked at every tag: the format number was never raised, so the copy can never have been made by a released pair. One detail was wrong: Sound came with 2.10.0, not 2.9.0. No owner decision wants this; the copy came with commit 7d02b9db as a safety net. Low stays: it needs an older version started after a newer one, and folders, recent songs and presets survive. The fix is right; the tests that compare whole settings (tests/GuitarProWizard.Tests/Settings/SettingsJsonFormatTests.cs:77, 92, 112) must stamp the new text too. R1-C15-004 (no message) and R3-D07-004 (the same copy again and again) start from a copy that is made."
+    },
+    "R5-F16-002": {
+      "verdict": "confirmed",
+      "why": "Every place in src that writes a date was looked at: only src/GuitarProWizard.Core/Batch/RunLog.cs:17 and src/GuitarProWizard.Core/Settings/SettingsStore.cs:328 use a plain interpolated text, which takes the calendar of the Windows region; src/GuitarProWizard.Core/Batch/ReportWriter.cs:25, src/GuitarProWizard.Core/Settings/CrashLog.cs:69, 87 and 121, src/GuitarProWizard.Core/Settings/SoundLog.cs:26 and 33 and src/GuitarProWizard.Core/Settings/PerfLog.cs:61 name the invariant culture. Nothing in src sets a default culture. The same fix also gives the log ordinary colons in the time on Windows in Finnish, for example. No kept finding is about dates."
+    }
+  },
+  "extra": []
+}

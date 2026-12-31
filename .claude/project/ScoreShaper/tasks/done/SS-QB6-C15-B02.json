@@ -1,0 +1,319 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB6-C15-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.9944530568,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C01-B12"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T11:38:39Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "ec84cd91",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T23:46:51Z",
+      "updated_at": "2026-12-26T11:57:25Z",
+      "completed_at": "2026-12-26T11:57:25Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "ec84cd91"
+  },
+  "task": {
+    "title": "Fix R6-U02-001: Cutting into 1-bar riffs or 4-bar parts marks nearly every song with repeat signs 'Done, check', although there is nothing to check",
+    "objective": "R6-U02-001: In RepeatFixer (src/GuitarProWizard.Core/Building/PartFixer.cs) add at most one note per part, in plain words: 'This part is cut inside a repeat, so the repeat sign was taken off.'; when bars between the start and the end were left out (HasGap), 'Bars inside a repeat were left out, so the repeat sign was taken off.' Add no note for a repeat start that the song itself never closes, because the music stays the same (songBlocks tells which starts are real). Let these notes be information only: a second list beside UnchangedNote.Is; KindOf leaves them out before it decides, so they give neither 'check' nor 'unchanged', and they stay in the Notes and in the report. With 'Keep repeats whole' on, a repeat that is cut because it is too long keeps its own warning from the splitter (SplitRules.KeepRepeatBlocksWhole and CutLongParts), so that song is still 'Done, check'. Do it together with R1-VC01-001 and R2-B12-002, which change the same method; R1-U02-008 changes KindOf. Tests: an 8-bar repeat cut into 1-bar and 4-bar parts gives plain Done and one information note on the first and last part; a whole song and a cut song with only an unclosed repeat start give plain Done without a note; a part with a real warning beside the note is still 'Done, check'; a single whole song with only an information note is Done and not 'Done, unchanged'; the test at ScoreBuilderTests.cs:325 stays green.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-U02-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/PartFixer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchTypes.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Building/ScoreBuilderTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R6-U02-001 (medium, ux): A piece of 1 or 4 bars often holds only the start or only the end of a repeat. That is normal for this kind of cut, and ScoreShaper rightly takes the lone sign away. But it then writes a warning such as 'Repeat end at bar 5 had no matching start in this part; repeat sign removed.' and marks the riff and the whole song 'Done, check'. Of the 1,162 test songs 299 have repeat signs or endings; 283 of them get the mark with 1-bar riffs, 248 with 4-bar parts and 219 with 8-bar parts. The user opens hundreds of songs in which nothing is wrong, and the few songs with a real problem are lost among them. The Preview shows the same songs as plain 'Ready'. War Eternal gets the mark for one drum riff (bar 21), because the song itself has a repeat start that is never closed; for that reason 18 songs get it even when they are only converted as whole songs. Fix: In RepeatFixer (src/GuitarProWizard.Core/Building/PartFixer.cs) add at most one note per part, in plain words: 'This part is cut inside a repeat, so the repeat sign was taken off.'; when bars between the start and the end were left out (HasGap), 'Bars inside a repeat were left out, so the repeat sign was taken off.' Add no note for a repeat start that the song itself never closes, because the music stays the same (songBlocks tells which starts are real). Let these notes be information only: a second list beside UnchangedNote.Is; KindOf leaves them out before it decides, so they give neither 'check' nor 'unchanged', and they stay in the Notes and in the report. With 'Keep repeats whole' on, a repeat that is cut because it is too long keeps its own warning from the splitter (SplitRules.KeepRepeatBlocksWhole and CutLongParts), so that song is still 'Done, check'. Do it together with R1-VC01-001 and R2-B12-002, which change the same method; R1-U02-008 changes KindOf. Tests: an 8-bar repeat cut into 1-bar and 4-bar parts gives plain Done and one information note on the first and last part; a whole song and a cut song with only an unclosed repeat start give plain Done without a note; a part with a real warning beside the note is still 'Done, check'; a single whole song with only an information note is Done and not 'Done, unchanged'; the test at ScoreBuilderTests.cs:325 stays green."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R6-U02-001: In RepeatFixer (src/GuitarProWizard.Core/Building/PartFixer.cs) add at most one note per part, in plain words: 'This part is cut inside a repeat, so the repeat sign was taken off.'; when bars between the start and the end were left out (HasGap), 'Bars inside a repeat were left out, so the repeat sign was taken off.' Add no note for a repeat start that the song itself never closes, because the music stays the same (songBlocks tells which starts are real). Let these notes be information only: a second list beside UnchangedNote.Is; KindOf leaves them out before it decides, so they give neither 'check' nor 'unchanged', and they stay in the Notes and in the report. With 'Keep repeats whole' on, a repeat that is cut because it is too long keeps its own warning from the splitter (SplitRules.KeepRepeatBlocksWhole and CutLongParts), so that song is still 'Done, check'. Do it together with R1-VC01-001 and R2-B12-002, which change the same method; R1-U02-008 changes KindOf. Tests: an 8-bar repeat cut into 1-bar and 4-bar parts gives plain Done and one information note on the first and last part; a whole song and a cut song with only an unclosed repeat start give plain Done without a note; a part with a real warning beside the note is still 'Done, check'; a single whole song with only an information note is Done and not 'Done, unchanged'; the test at ScoreBuilderTests.cs:325 stays green."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C01-B12: this fix stands on it.",
+      "Root cause R6-U02-001: Taking away a repeat sign that the chosen cut splits is reported like a fault of the file, and every such note turns the result into 'Done, check'.",
+      "Proof R6-U02-001: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:309 (SetEveryNBars) switches KeepRepeatBlocksWhole off on purpose ('Parts of exactly N bars, also in songs with repeat signs'), as do :279 (SetOneBarRiffs) and :116 (4 equal parts), so repeats are cut. src/GuitarProWizard.Core/Batch/PartWriter.cs:59 builds each part, src/GuitarProWizard.Core/Building/PartFixer.cs:274, :341 and :365 (RepeatFixer) add one warning per sign, and src/GuitarProWizard.Core/Batch/PartWriter.cs:60 puts them on the part. src/GuitarProWizard.Core/Batch/BatchTypes.cs:102 (UnchangedNote.KindOf) makes 'Check' of every note that is not a 'nothing changed' note, src/GuitarProWizard.Core/Batch/BatchTypes.cs:191 does so for the whole song. One song followed: 'Amon Amarth - The Pursuit Of Vikings.gp5', 113 bars, 4 tracks, repeats on bars 1, 2, 4-5, 10-11, 16-17, 22-23, 44-51, 70-71, 76-77 and 106-109. The riff of bar 4 has a start and no end, the riff of bar 5 an end whose block begins at bar 4 outside the part (SongBlockStartInPart gives -1): both get a warning; bars 1 and 2 hold start and end and stay clean. 20 of its riff files are marked, and in 4-bar parts the signs of bars 4, 5, 16, 17, 44, 51, 76, 77, 106 and 109. The only test is tests/GuitarProWizard.Tests/Building/ScoreBuilderTests.cs:325 (Build_RemovesRepeatEndWhoseStartIsMissing), which asks that there is a warning; no test looks at the status.",
+      "Other findings named here: R1-VC01-001 = task SS-QB-C01-B12 (A song with a repeat inside a repeat gets its outer repeat broken in every file a run makes); R2-B12-002 = task SS-QB-C01-B12 (A repeat without a start sign repeats the wrong bars in a part, and the speed-up file starts again from the slowest speed); R1-U02-008 = task SS-QB-C03-C04 (With a custom tuning such as C standard, a song in which only the guitar was retuned says plain Done).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R6-U02-001: The information-only list also takes the note that a track counts by its sound and not by its name (SongProcessor.SoundRemarkWarnings), unless Keep tracks names a family or one file per family is made (R7-H16-006).",
+      "R6-U02-001: (R13-P25-001; goes before the plan where the two differ) SS-QB-C01-B12 gives the information note already where an end, an ending or a start lost its partner. Look first whether the information-only list in KindOf is there too; if not, build it here. Left for this task: the sentence for bars that were left out, the warning that stays for a repeat that is too long, the note about a track that counts by its sound, and the tests named here that are missing.",
+      "Partly built already with SS-QB-C01-B12 (app abf5544f): InformationNote in Core/Batch/BatchTypes.cs (RepeatCut, RepeatBarsLeftOut) replaces the three old repeat warnings, and UnchangedNote leaves it out of its count. Check what is left (the row status in a whole run, the other notes this task names) and add the run tests."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R6-U02-001 no longer happens. How to see it: Your songs: a folder with 'Amon Amarth - The Pursuit Of Vikings.gp5' and 'Arch Enemy - War Eternal (ver 5 by NSpen1).gp5'. Preset '1-bar riffs from all songs, repeats left out', Process. Both songs say 'Done, check'; the notes speak only of removed repeat signs. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreBuilderTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

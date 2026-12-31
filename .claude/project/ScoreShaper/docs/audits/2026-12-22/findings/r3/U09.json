@@ -1,0 +1,110 @@
+{
+  "id": "U09",
+  "round": "r3",
+  "checked": [
+    "Start page: the three steps, folder boxes, preset list, results table, details strip, play bar, chips and notices, first to last control by Tab, by arrow keys and as a screen reader names them (MainWindow.xaml and .cs, FieldLabels, LiveText, NoticeText, InfoBar, Toast, TeachingTip)",
+    "Choose keys table for songs with an unclear key",
+    "All settings: every page, each row's name, help, reason and error, expanders, track changes, Editor keys (SettingsPage.xaml, SettingRow, SettingsPageStyles, EditorKeysViewModel)",
+    "Editor menus and right-click menus by Alt+letter and arrows: lines, keys beside them, greyed lines and why, ticks, submenus (EditorMenuBar, EditorView.xaml.cs, IconMenus, App.xaml)",
+    "F6 round, Tab in the music, in the roll and in the track strip, status line and its short lists, Go to, Find a tool, Tracks box",
+    "The sentence spoken for the cursor on notes, chords, rests, empty space, staff and drum tracks (SpokenCursor, EditorToolbar.Status)",
+    "Mixer: mute, solo, volume, pan and the audio card by keyboard and as read aloud (EditorView.xaml, TrackChoice, TrackMixer)",
+    "Fretboard and Percussion panes, song overview, waveform strip and their screen reader views",
+    "Piano roll: tool bar, lists, boxes, track list, side buttons, status line, keys (PianoRollView, PianoRollViewModel)",
+    "Every small window: tool dialogs with chord rows, steps, pattern library and random pattern, Tuning, Tuner, Tempo changes, Kit map, Chord library, Chord box, My scales, Find scale, Song check, Parts, Add track, New song, Export, Export as audio, Print, Preset name, Text, About, Log, Keyboard shortcuts",
+    "Every message box: title, text, first focus, Enter and Esc (DialogWindow, Dialogs)",
+    "Large text and high contrast on paper: fixed window sizes, scrolling by keyboard, opacity, colours from the system (AppLook, App.xaml, WindowLayout)",
+    "Guide: Keyboard and screen readers, All the keys, The screen, Piano roll, How a tool works, compared with the code"
+  ],
+  "already_known": [
+    "R1-C14-003", "R1-C14-004", "R1-C14-007", "R1-C14-008", "R1-C14-009", "R1-C14-013", "R1-C14-014", "R1-C14-019", "R1-C14-020", "R1-C14-023",
+    "R1-C18-005", "R1-C18-006", "R1-C18-007", "R1-C18-008", "R1-C18-015",
+    "R1-U09-001", "R1-U09-002", "R1-U09-003", "R1-U09-004", "R1-U09-008", "R1-U09-009", "R1-U09-010", "R1-U09-011", "R1-U09-012", "R1-U09-013", "R1-U09-015", "R1-U09-016", "R1-U09-020",
+    "R2-B05-009", "R2-B18-006", "R2-U09-001", "R2-U09-002", "R2-U09-004",
+    "R3-D11-004", "R3-U04-002"
+  ],
+  "not_checked": [
+    "What Narrator and NVDA really say, and in which order (needs the running app)",
+    "The look in the Windows contrast themes and at 200 percent on a real screen (needs the running app)"
+  ],
+  "findings": [
+    {
+      "id": "R3-U09-001",
+      "area": "accessibility",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The list in the Keyboard shortcuts window cannot be scrolled with the keyboard",
+      "problem": "This window is made for people who work with the keys. It opens with the keyboard in the search box; Tab goes to Close and back, and nowhere else. The arrows, Page down and End do nothing to the list, so someone who sees a little and uses no mouse reads only the first lines of about 250. Typing a word makes the list shorter, but only helps when you know what to look for: Piano roll help opens this window with 'Piano roll' typed, and that list is still longer than the window.",
+      "proof": "src/GuitarProWizard.App/ShortcutsWindow.xaml:27: the ScrollViewer around the lines has Focusable=False. Everything in it is plain text made in src/GuitarProWizard.App/ShortcutsWindow.xaml.cs:31-117 (ShowRows, BuildLine), so nothing inside can take the keyboard either. A ScrollViewer moves only for keys that come from itself or from something inside it; the search box and Close (src/GuitarProWizard.App/ShortcutsWindow.xaml:21 and :12) are outside, and the window has no key handler. The window is 620 high (line 5). docs/manual/guide.md has 256 key lines in 'All the keys', and the window's list is made from the same source (src/GuitarProWizard.Core/Help/AppKeys.cs:116-117). The app does it right elsewhere: src/GuitarProWizard.App/TextWindow.xaml:21 and the details strip at src/GuitarProWizard.App/MainWindow.xaml:1041 are Focusable=True. The strip was repaired for this very fault in 2.6.0 (old finding QA-L03-024); this window was not. The other scroll areas with Focusable=False hold controls that Tab can reach.",
+      "how_to_see": "Open Help, Keyboard shortcuts. Without the mouse, try to read the last group with Tab, the arrows, Page down and End.",
+      "root_cause": "The scroll area was taken out of the Tab order although nothing inside it can take the keyboard.",
+      "fix": "In ShortcutsWindow.xaml set Focusable=True on the ScrollViewer, with a visible focus frame and the name 'Keyboard shortcuts list'. Also let Up, Down, Page up and Page down in the search box scroll the list, so the keyboard need not leave the box. Test: a text test over the XAML files that a ScrollViewer with Focusable=False is only used in files on a short list of places that hold controls."
+    },
+    {
+      "id": "R3-U09-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Greyed menu lines and buttons of the Editor never show why they are off, although the reasons are written",
+      "problem": "The guide says that a greyed box or button still shows a tooltip that says why it is off, and that Repeat last tool 'is off, with a tooltip, until a tool has run'. In the Editor this tooltip does not appear. The same goes for the greyed Undo and Redo buttons ('Nothing to undo'), Fold in the piano roll ('Fold needs one scale for the whole song ...') and its Point, Stamp, Cut and Brush tools on a drum track. Nearly all other greyed menu lines have no tooltip at all, although the program knows the reason and shows it in Find a tool.",
+      "proof": "Windows shows no tooltip on a greyed control unless ToolTipService.ShowOnDisabled is set. A search over src finds it only in MainWindow.xaml, SettingsPage.xaml, DetailsWindow.xaml, src/GuitarProWizard.App/App.xaml:88 (rows with a label), src/GuitarProWizard.App/EditorView.xaml:327 (Speed) and src/GuitarProWizard.App/PianoRollView.xaml:226. It is missing where a reason is written for the greyed state: src/GuitarProWizard.App/EditorView.xaml.cs:764-765 (RefreshMenuBar gives the line the text of EditorMenuBar.DisabledTip; the line style src/GuitarProWizard.App/App.xaml:644, IconMenuItem, does not set it), src/GuitarProWizard.App/EditorView.xaml:226-227 (Undo and Redo, texts at src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1831-1832), src/GuitarProWizard.App/PianoRollView.xaml:31, :34, :37, :40 and :79 (texts in src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:88, :90 and :101, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:234 and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:186). The menu asks only DisabledTip (src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:721, two lines) and not OffReason (:668), which has a sentence for every line. Promises: docs/manual/guide.md:754 and :2418. tests/GuitarProWizard.Tests/Editing/RepeatLastToolTests.cs:28 checks the text, not that it can be seen. R1-C17-008 is about wrong reasons on the Start page, where the tooltips do show; R1-U09-008 is about Find a tool.",
+      "how_to_see": "Start the app, open a song in the Editor, open the Tools menu and hold the mouse over the greyed Repeat last tool. Then hold it over the greyed Undo button.",
+      "root_cause": "The Windows setting that lets a greyed control show its tooltip was set control by control and forgotten in the shared styles of the Editor.",
+      "fix": "Set ToolTipService.ShowOnDisabled=True once in the shared styles of src/GuitarProWizard.App/App.xaml: IconMenuItem, IconButton (:302) and ToolbarToggle (:381, TextToggle follows it). In RefreshMenuBar give a greyed line EditorMenuBar.OffReason instead of DisabledTip. Greyed lines and buttons are skipped by the keyboard, so add to docs/manual/guide.md:2418 that Find a tool (Ctrl+Q) says the reason for keyboard and screen reader users. Test: the three styles have the setter."
+    },
+    {
+      "id": "R3-U09-003",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "After Remove on the audio row, OK on the save notice or x on a chord, a keyboard user has lost the place",
+      "problem": "Pressed with Enter or Space, these buttons take away the part they sit in, and nothing takes over the keyboard. After Remove (the added audio file) and after OK on the notice of a save or an export, the Editor's keys do nothing, not even F6, until you go back in with Tab. In a tool window the x of a chord row does the same: the next Tab starts again at the top of the window, so taking three chords off means three walks through it. With the mouse all is well, because there the music gets the keyboard back.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:374 (OnEditorButtonClick) gives the keyboard to the music only when the button was not pressed with a key (keyPressedButton, set in OnEditorKeyDown, :1274), so that it can be pressed again; these buttons are gone afterwards. Audio: src/GuitarProWizard.App/EditorView.xaml:636-652 (AudioCard hides when HasBackingAudio is false) and src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:138 (RemoveBackingAudio). Notice: src/GuitarProWizard.App/EditorView.xaml:409-415 (hides when HasSaveNotice is false) and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1935 (DismissSaveNotice). Neither sets the focus, and the Editor handles its keys only while the keyboard is inside it (src/GuitarProWizard.App/EditorView.xaml.cs:50). Chord row: src/GuitarProWizard.App/ToolDialog.Chords.cs:36-42 removes the row that holds the pressed button and calls only OnChanged. The same root cause as R1-C18-015 (message at the bottom, tips, Get started list) and R2-U09-002 (page shown, song shown, settings closed); the repairs written there do not reach these three places.",
+      "how_to_see": "Add an audio file to a song. Press F6 until the track strip has the keyboard, Tab to Remove, Enter, and confirm the question. Then press Right or F6.",
+      "root_cause": "No rule says where the keyboard goes when the pressed button disappears.",
+      "fix": "Extend the rule of R2-U09-002 in EditorView: after a button was pressed with a key, look once after layout (Dispatcher, priority Input) whether it is still visible and enabled; if not, call FocusMusicView. In ToolDialog.Chords.cs give the keyboard to the x of the next row, else of the row before, else to '+ Chord'. Put the choice of the next row in a small function and test it for the first, a middle, the last and the only row."
+    },
+    {
+      "id": "R3-U09-004",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On the Editor keys page, Tab says the actions but never which key each one has",
+      "problem": "Someone who cannot see goes through All settings, Editor keys with Tab to learn or check the keys. Each action has two stops: 'Change the key of Undo' and 'Reset the key of Undo'. The key itself is plain text between the name and the button and is never part of what is said. After Change the text turns into 'Press the new key', and this is not said either.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:1007 shows KeyText in a TextBlock without any link to the buttons; the names at :1010 and :1013 hold only the action's name. The words for a reader were made but cannot be used: KeyListRow.ToString (src/GuitarProWizard.App/ViewModels/EditorKeysViewModel.cs:169) gives 'name, key', but the list is an ItemsControl (src/GuitarProWizard.App/SettingsPage.xaml:1002), whose rows are no items for a screen reader. R1-C18-008 calls these button names right, because they name the action, and its repair does not touch them. R1-C18-005 gives the row's description and reason to its control, not the key. That the page's message line is silent is R1-C18-006.",
+      "how_to_see": "Turn on Narrator, open All settings, Editor keys, and press Tab through a few rows.",
+      "root_cause": "The key stands only in a text beside the buttons, not in what the Change button says.",
+      "fix": "Give KeyListRow a property for the spoken name, 'Change the key of Undo, now Ctrl+Z' ('no key' when it has none, 'press the new key' while it waits), bind it to the name of the Change button, and renew it in Update. Test: the text for an action with a key, without one and while changing."
+    },
+    {
+      "id": "R3-U09-005",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "The pan slider is read as a bare number, without left, right or centre",
+      "problem": "On the screen the pan says C, L 38 or R 38, and the guide describes it this way. A screen reader gets only the slider's raw number from -100 to 100: 'minus 38' for the left and '0' for the centre. A reader that turns such a range into a percentage would say '50' for the centre. A blind user cannot be sure on which side the track is.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:608-609 (PanSlider): Minimum -100, Maximum 100 and the name 'Pan of [track]'; no ItemStatus and no HelpText. The words 'C', 'L 40', 'R 40' come from src/GuitarProWizard.App/ViewModels/TrackChoice.cs:61 (PanText) and are shown only in the separate text src/GuitarProWizard.App/EditorView.xaml:611 (PanLabel), which is not linked to the slider. Promise: docs/manual/guide.md:334-336 ('the pan says C, L or R with its number'). R3-U04-002 is about the arrow keys not moving the slider; its repair changes the steps, not what is said.",
+      "how_to_see": "Turn on Narrator, open a song, press F6 to the track strip and Tab to the pan slider of a track that is panned to the left.",
+      "root_cause": "The words for the pan are only drawn beside the slider.",
+      "fix": "Bind AutomationProperties.ItemStatus of PanSlider to a full-word text of TrackChoice ('Left 38', 'Centre', 'Right 38'), and check live that Narrator and NVDA say it when the value changes; if not, put the text in the name: 'Pan of Bass, left 38'. Test the text for both sides and the centre."
+    },
+    {
+      "id": "R3-U09-006",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In Export, Tuning, Kit map and Tempo changes, Tab reaches the button before the box it belongs to",
+      "problem": "The guide says that Tab moves through the boxes and buttons in the order you read them. In these windows it jumps to the button at the right first and then back to the box at its left: Browse before the export folder, Save as my tuning before the name to save, Add piece before the drum to add, Change before the new tempo. In Tuning the list 'Add or remove strings at' comes before the number of strings. Someone who hears the window learns what a button works on only after passing it.",
+      "proof": "Promise: docs/manual/guide.md:2416. Without a TabIndex WPF follows the order in the file, and in these panels the part docked at the right is written first: src/GuitarProWizard.App/ExportWindow.xaml:62-63 (Browse, FolderBox), src/GuitarProWizard.App/TuningWindow.xaml:21 and :26 (EndBox, CountBox) and :33 and :35 (Save, name), src/GuitarProWizard.App/KitMapWindow.xaml:33 and :35 (Add piece, list), :44 and :46 (Save, name), :49, :50 and :52 (Delete kit, Load kit, Saved kits), src/GuitarProWizard.App/TempoChangesWindow.xaml:29 and :31 (Change, new tempo). A search for TabIndex and TabNavigation finds nothing in these four files. The Start page sets the order by hand (src/GuitarProWizard.App/MainWindow.xaml:156 and :369). R2-B18-006 is the same fault on the settings page; its repair and test cover only SettingsPage.xaml.",
+      "how_to_see": "In the Editor open File, Export… and press Tab from the format choice to the end of the window.",
+      "root_cause": "The order in the file was chosen for the layout, and the Tab order follows it.",
+      "fix": "Repair it together with R2-B18-006: KeyboardNavigation.TabNavigation Local on each of these panels, TabIndex 0 on the box, 1 and up on the buttons in reading order. Make the test of R2-B18-006 general: in every XAML file a DockPanel whose first child is a Button or ComboBox docked at the right and which holds a box after it must set the TabIndex."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "S23",
+  "round": "r15",
+  "checked": [
+    "node joined.mjs lists 390 joined findings. Places 1 to 42 are the ones without a word in links.json. 1 to 41 were all compared with the finding that stayed, where the texts left a doubt also with the task file itself; 42 is R15-S07-001 of this round, which has no task yet",
+    "From place 43 on (words were added) every fourth one was compared in full: 43, 47, 51 and so on up to 387, 87 joined findings. For each: every place, case, number, sentence and test of the joined finding against the requirement, the added words and the line 'Which plan counts' of the task that stayed, and whether the cause is the same",
+    "Where the plans of the joined and the stayed finding differ, the line 'Which plan counts' of the task was read: SS-QB-C09-A04, SS-QB-C17-C01, SS-QB-C14-B12, SS-QB-C18-B03, SS-QB-C16-C05, SS-QB-C04-A02 and SS-QB-C08-C02 settle it",
+    "Code read for doubts: SetStavesCommand (merge and split of staves), VoiceMoveTool, SkipReason and SongProcessor",
+    "By an own script: 1,001 instructions 'ADD TO' and 'GOES TO' of the verdicts of rounds 1 to 14 against today's task files, sentence by sentence. 22 did not stand there word for word; all 22 were looked at and are reworded or replaced on purpose, nothing is lost",
+    "By an own script: the 22 instructions 'ORDER task after task' of the same verdicts against depends_on of the task files. 21 hold. One does not: SS-QB7-C06-A01 after SS-QB-C01-B17 (R11-M17-002). It is not reported, because the only thing SS-QB7-C06-A01 needs is the helper of R1-C03-002, and the order after SS-QB-C03-B01, which builds it, is there"
+  ],
+  "already_known": [],
+  "not_checked": [
+    "Of the joined findings from place 43 on, three of four were not read; for them only the scripts looked whether the ordered words and orders stand in the tasks, not whether the words are enough",
+    "The scripts read only the verdicts of rounds 1 to 14 that use the fixed forms 'ADD TO', 'GOES TO' and 'ORDER ... after'; orders written in other words were not looked for",
+    "Most comparisons were settled from the texts; the code was opened only where the texts left a doubt, so a place that neither the joined finding nor the stayed one names was not searched for",
+    "Nothing was run: no app, no command line, no tests. The counts of songs in the findings were not counted again"
+  ],
+  "findings": []
+}

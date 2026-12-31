@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>ScoreShaper overhaul mock-ups (SS-UX-PROPOSAL)</title>
+<!--
+  Own drawings for docs/research/UX-PROPOSAL.md. Open with ?p=<page>&t=<light|dark>, for example ?p=5&t=dark.
+  The window fills the browser viewport, so the same page is drawn at 1366x768 and 1920x1080.
+  The design system is the one built in 1.2.2 (SS-AUD-12 section 7.2): Segoe UI, 12/14/20 type ramp, 4-px grid,
+  Segoe Fluent Icons, one accent colour for the one main action, InfoBar notices. Music is drawn by the script below.
+-->
+<style>
+:root{--bg:#f3f3f3;--card:#fff;--card2:#fafafa;--line:#e5e5e5;--line2:#f0f0f0;--text:#1b1b1b;--sub:#5d5d5d;--faint:#8a8a8a;
+--accent:#0067c0;--onaccent:#fff;--accentbg:#e8f1fa;--accentline:#b9d3ec;--ok:#0f7b0f;--okbg:#dff6dd;--warn:#9d5d00;--warnbg:#fff4ce;
+--warnline:#f0d78c;--err:#c42b1c;--errbg:#fde7e9;--errline:#f1b5ba;--field:#fff;--fieldline:#d6d6d6;--fieldbot:#8a8a8a;--hover:#eaeaea;
+--paper:#fff;--ink:#1b1b1b;--staff:#7a7a7a;--unsure:#9a5100;--unsurebg:#fff1d6;--scrim:rgba(0,0,0,.25);--shadow:0 8px 32px rgba(0,0,0,.22)}
+[data-theme=dark]{--bg:#202020;--card:#2b2b2b;--card2:#272727;--line:#3b3b3b;--line2:#333;--text:#f3f3f3;--sub:#c8c8c8;--faint:#9d9d9d;
+--accent:#4cc2ff;--onaccent:#000;--accentbg:#1d3343;--accentline:#2f5674;--ok:#6ccb5f;--okbg:#263a22;--warn:#fce100;--warnbg:#3d3317;
+--warnline:#6b5a1e;--err:#ff99a4;--errbg:#442726;--errline:#6e3a3e;--field:#2f2f2f;--fieldline:#454545;--fieldbot:#9d9d9d;--hover:#383838;
+--paper:#262626;--ink:#ececec;--staff:#8f8f8f;--unsure:#ffb547;--unsurebg:#3d2e14;--scrim:rgba(0,0,0,.5);--shadow:0 8px 32px rgba(0,0,0,.6)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Segoe UI Variable Text","Segoe UI",sans-serif;font-size:14px;color:var(--text);background:var(--bg)}
+.ic{font-family:"Segoe Fluent Icons","Segoe MDL2 Assets";font-weight:400;line-height:1;font-style:normal}
+.win{width:100vw;height:100vh;display:flex;flex-direction:column;position:relative}
+.titlebar{height:32px;display:flex;align-items:center;padding:0 0 0 12px;font-size:12px;gap:8px;flex:none}
+.titlebar .tile{width:16px;height:16px;border-radius:4px;background:#0067c0;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center}
+.titlebar .wc{margin-left:auto;display:flex}.titlebar .wc span{width:46px;text-align:center;font-size:10px}
+.head{height:56px;display:flex;align-items:center;padding:0 24px;gap:12px;flex:none}
+.logo{width:40px;height:40px;border-radius:9px;background:#0067c0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px}
+.h-title{font-size:20px;font-weight:600;line-height:1.1}.h-sub{font-size:12px;color:var(--sub)}
+.sp{flex:1}
+.main{flex:1;display:flex;min-height:0}
+.rail{width:76px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 24px}
+.rail a{width:64px;height:56px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:12px;color:var(--sub);position:relative}
+.rail a .ic{font-size:18px}
+.rail a.on{background:var(--hover);color:var(--text);font-weight:600}
+.rail a.on::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:2px;background:var(--accent)}
+.rail .badge{position:absolute;top:6px;right:12px;min-width:16px;height:16px;border-radius:8px;background:var(--warn);color:var(--card);font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.content{flex:1;display:flex;gap:16px;padding:0 24px 24px 0;min-width:0;min-height:0}
+.btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid var(--fieldline);border-radius:4px;background:var(--field);color:var(--text);white-space:nowrap;font-size:14px;flex:none}
+.btn .ic{font-size:14px}
+.btn.acc{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+.btn.dis{opacity:.45}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.icon{width:32px;padding:0;justify-content:center}
+.btn.sm{height:28px;padding:0 10px;font-size:12px}
+.btn.on{background:var(--accentbg);border-color:var(--accentline);color:var(--accent)}
+.left{width:440px;flex:none;display:flex;flex-direction:column;gap:12px;min-height:0}
+.right{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+.step{display:flex;gap:12px}
+.num{width:24px;height:24px;border-radius:12px;background:var(--accent);color:var(--onaccent);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+.num.done{background:var(--ok);color:var(--card)}.num.todo{background:transparent;color:var(--sub);border:1px solid var(--faint)}
+.step h3{margin:0 0 2px;font-size:14px;font-weight:600}
+.step p{margin:0 0 8px;font-size:12px;color:var(--sub)}
+.field{display:flex;align-items:center;gap:8px;height:36px;border:1px solid var(--fieldline);border-bottom:2px solid var(--fieldbot);border-radius:4px;padding:0 10px;background:var(--field);overflow:hidden;white-space:nowrap;min-width:0}
+.field.sm{height:32px}
+.field .ic{color:var(--sub)}
+.drop{border:1.5px dashed var(--accentline);background:var(--accentbg);border-radius:8px;height:52px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--accent);font-weight:600}
+.link{color:var(--accent);text-decoration:underline;font-size:12px;white-space:nowrap}
+.small{font-size:12px;color:var(--sub)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;border:1px solid var(--fieldline)}
+.chip.sel{background:var(--accentbg);color:var(--accent);border-color:var(--accentline)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:11px;font-size:12px}
+.pill::before{content:"";width:7px;height:7px;border-radius:4px;background:currentColor}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.err{background:var(--errbg);color:var(--err)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.gray{background:var(--hover);color:var(--sub)}
+.actionbar{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:8px;flex:none}
+.actionbar .r{display:flex;gap:8px;align-items:center}
+.infobar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:8px;border:1px solid;flex:none}
+.infobar .ic.big{font-size:18px}
+.infobar.warn{background:var(--warnbg);border-color:var(--warnline)}.infobar.warn .big{color:var(--warn)}
+.infobar.err{background:var(--errbg);border-color:var(--errline)}.infobar.err .big{color:var(--err)}
+.infobar.info{background:var(--accentbg);border-color:var(--accentline)}.infobar.info .big{color:var(--accent)}
+.infobar.ok{background:var(--okbg);border-color:var(--ok)}.infobar.ok .big{color:var(--ok)}
+.infobar .t{flex:1;min-width:0}.infobar .t b{font-weight:600}
+.tablecard{flex:1;display:flex;flex-direction:column;padding:0;overflow:hidden;min-height:0}
+.tc-head{display:flex;align-items:center;gap:12px;padding:14px 16px 8px}
+.tc-head h2{margin:0;font-size:20px;font-weight:600}
+.tc-tools{display:flex;align-items:center;gap:8px;padding:0 16px 8px;flex-wrap:wrap}
+.tablewrap{flex:1;overflow:hidden;min-height:0;position:relative}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th{font-weight:600;text-align:left;font-size:12px;color:var(--sub);padding:6px 8px;border-bottom:1px solid var(--line);background:var(--card)}
+td{padding:0 8px;height:30px;border-bottom:1px solid var(--line2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr.grp td{background:var(--card2);font-weight:600}
+tr.sel td{background:var(--accentbg)}
+tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+tr.hov td{background:var(--hover)}
+.grip{color:var(--faint);font-size:14px;visibility:hidden}
+tr.hov .grip,tr.sel .grip{visibility:visible}
+.play{width:24px;height:24px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--fieldline);color:var(--sub);font-size:10px}
+.play.on{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+.now{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line);background:var(--card2);flex:none}
+.now .ti{width:180px;flex:none}.now .ti b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strip{flex:1;height:40px;border:1px solid var(--fieldline);border-radius:4px;background:var(--paper);position:relative;overflow:hidden;min-width:120px}
+.strip i{position:absolute;height:3px;border-radius:1px;background:var(--accent);opacity:.55}
+.strip i.lit{opacity:1;height:4px}
+.strip b{position:absolute;top:0;bottom:0;width:2px;background:var(--text)}
+.strip .loop{position:absolute;top:0;bottom:0;background:var(--accentbg);border-left:2px solid var(--accent);border-right:2px solid var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--fieldline);border-radius:4px;overflow:hidden;flex:none}
+.seg span{height:28px;padding:0 9px;display:flex;align-items:center;font-size:12px;border-right:1px solid var(--fieldline)}
+.seg span:last-child{border-right:0}.seg span.on{background:var(--accentbg);color:var(--accent);font-weight:600}
+.counter{font-size:12px;text-align:right;flex:none;width:88px}.counter b{font-size:14px;font-weight:600;display:block}
+.prog{height:6px;border-radius:3px;background:var(--hover);overflow:hidden;flex:1}.prog>div{height:100%;background:var(--accent);border-radius:3px}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:var(--sub);padding:16px}
+.empty .big{font-size:44px;color:var(--faint)}
+.empty h2{margin:0;font-size:20px;font-weight:600;color:var(--text)}
+.ghostrow{opacity:.45}
+.menu{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:4px;min-width:240px;z-index:20}
+.menu div{display:flex;align-items:center;gap:12px;height:32px;padding:0 12px;border-radius:4px;font-size:14px}
+.menu div .ic{width:16px;font-size:14px;color:var(--sub)}
+.menu div .k{margin-left:auto;font-size:12px;color:var(--sub);padding-left:24px}
+.menu div.on{background:var(--hover)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.tip{position:absolute;width:300px;background:var(--card);border:1px solid var(--accentline);border-radius:8px;box-shadow:var(--shadow);padding:14px 16px;z-index:20}
+.tip::before{content:"";position:absolute;left:-7px;top:22px;width:12px;height:12px;background:var(--card);border-left:1px solid var(--accentline);border-bottom:1px solid var(--accentline);transform:rotate(45deg)}
+.tip b{display:block;margin-bottom:4px}
+.toast{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:10px 12px 10px 16px;z-index:20}
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:30}
+.dialog{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);overflow:hidden;z-index:31}
+.dialog .b{padding:24px}.dialog h2{margin:0 0 12px;font-size:20px;font-weight:600}.dialog p{margin:0 0 8px;line-height:1.45}
+.dialog .f{display:flex;gap:8px;padding:20px 24px;background:var(--bg);justify-content:flex-end}
+.dialog .f .btn{flex:1;justify-content:center}
+.kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border:1px solid var(--fieldline);border-bottom-width:2px;border-radius:4px;font-size:12px;background:var(--field)}
+/* checklist */
+.check{display:flex;flex-direction:column;gap:2px;text-align:left;width:340px}
+.check div{display:flex;align-items:center;gap:10px;height:30px;color:var(--text)}
+.check .box{width:18px;height:18px;border-radius:9px;border:1.5px solid var(--faint);flex:none}
+.check .box.done{background:var(--ok);border-color:var(--ok);color:var(--card);font-size:10px;display:flex;align-items:center;justify-content:center}
+.check .done+span{color:var(--sub);text-decoration:line-through}
+/* editor */
+.edcol{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+.files{width:248px;flex:none;display:flex;flex-direction:column;padding:12px 8px;gap:4px;min-height:0;overflow:hidden}
+.files .grp{font-size:12px;font-weight:600;color:var(--sub);padding:10px 8px 4px;display:flex;align-items:center;gap:6px}
+.files .f{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:4px;font-size:13px;white-space:nowrap;overflow:hidden}
+.files .f .ic{font-size:13px;color:var(--sub)}
+.files .f.on{background:var(--accentbg);box-shadow:inset 3px 0 0 var(--accent)}
+.files .f.hov{background:var(--hover)}
+.files .f .x{margin-left:auto;display:flex;gap:10px}
+.files .f em{font-style:normal;margin-left:auto;font-size:11px;color:var(--warn)}
+.scorecard{flex:1;display:flex;flex-direction:column;padding:0;overflow:hidden;min-height:0}
+.tb{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:nowrap;overflow:hidden}
+.tb .div{width:1px;height:20px;background:var(--line);margin:0 4px;flex:none}
+.tb .tg{width:32px;height:32px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none;font-family:"Segoe UI Symbol","Segoe UI";color:var(--text)}
+.tb .tg.on{background:var(--accentbg);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accentline)}
+.fname{font-weight:600;font-size:14px;white-space:nowrap}
+.dotmark{width:8px;height:8px;border-radius:4px;background:var(--accent);display:inline-block;margin-left:6px}
+.paper{flex:1;background:var(--paper);position:relative;overflow:hidden;min-height:0}
+.paper svg{position:absolute;left:0;top:0}
+.status{display:flex;align-items:center;gap:20px;padding:6px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--sub);background:var(--card2);flex:none;white-space:nowrap;overflow:hidden}
+.status b{color:var(--text);font-weight:600}
+.insp{width:272px;flex:none;padding:0;overflow:hidden;display:flex;flex-direction:column}
+.insp .sec{padding:12px 16px;border-bottom:1px solid var(--line)}
+.insp .sec h4{margin:0 0 8px;font-size:14px;font-weight:600;display:flex;align-items:center}
+.insp .row{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px}
+.insp .row>span:first-child{width:72px;color:var(--sub);flex:none}
+.insp .row .field{flex:1;height:30px;font-size:13px}
+.unsurebar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--unsurebg);border-bottom:1px solid var(--warnline);flex:none}
+/* audio */
+.audiowrap{flex:1;display:flex;gap:16px;min-width:0;min-height:0}
+.stages{width:300px;flex:none;display:flex;flex-direction:column;gap:4px}
+.stages h2{margin:0 0 12px;font-size:20px;font-weight:600}
+.stg{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:6px}
+.stg.on{background:var(--hover)}
+.stg .num{margin-top:1px}.stg b{font-weight:600;display:block}.stg span{font-size:12px;color:var(--sub)}
+.stg.wait{opacity:.6}
+.panel{flex:1;display:flex;flex-direction:column;gap:16px;min-width:0;overflow:hidden}
+.choice{display:flex;gap:12px}
+.choice .c{flex:1;border:1px solid var(--fieldline);border-radius:8px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.choice .c.on{border:2px solid var(--accent);background:var(--accentbg);padding:13px 15px}
+.radio{width:18px;height:18px;border-radius:9px;border:1.5px solid var(--faint);flex:none;margin-top:1px}
+.on>.radio{border:5px solid var(--accent)}
+.choice b{display:block;margin-bottom:2px}
+.bignums{display:flex;gap:12px}
+.bignums div{flex:1;border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+.bignums b{display:block;font-size:28px;font-weight:600;line-height:1.2}
+.bignums span{font-size:12px;color:var(--sub)}
+.stageline{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line2)}
+.stageline .ic{font-size:16px;width:20px;text-align:center}
+/* settings */
+.nav{width:220px;display:flex;flex-direction:column;gap:2px;flex:none}
+.nav div{display:flex;gap:10px;align-items:center;height:36px;padding:0 12px;border-radius:6px}
+.nav div .ic{font-size:14px;color:var(--sub)}
+.nav .on{background:var(--hover);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+.srow{display:flex;align-items:center;gap:16px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:6px;margin-bottom:4px}
+.srow .t{flex:1}.srow .t b{font-weight:400;display:block}.srow .t span{font-size:12px;color:var(--sub)}
+.textwin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:760px;max-height:calc(100% - 64px);background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);overflow:hidden;z-index:31;display:flex;flex-direction:column}
+.textwin .h{display:flex;align-items:center;padding:16px 24px;border-bottom:1px solid var(--line)}
+.textwin .h h2{margin:0;font-size:20px;font-weight:600}
+.textwin .cols{display:grid;grid-template-columns:1fr 1fr;gap:4px 32px;padding:16px 24px 24px;overflow:hidden}
+.textwin h4{margin:12px 0 6px;font-size:14px;font-weight:600;grid-column:1/-1}
+.ks{display:flex;align-items:center;justify-content:space-between;height:30px;border-bottom:1px solid var(--line2);font-size:13px}
+.ks span:last-child{display:flex;gap:4px}
+@media (max-width:1500px){.left{width:400px}.files{display:none}.insp{width:248px}.stages{width:260px}}
+@media (max-height:800px){.step p.opt{display:none}.card{padding:12px 16px}.tc-head{padding-top:10px}.hide-short{display:none}}
+</style></head>
+<body><div class="win" id="win"></div>
+<script>
+const params = new URLSearchParams(location.search);
+const pageId = params.get('p') || '1';
+document.documentElement.dataset.theme = params.get('t') === 'dark' ? 'dark' : 'light';
+
+// ---------- shared parts ----------
+function frame(active, inner, opts = {}) {
+  const rail = opts.noRail ? '' : `<nav class="rail">
+    <a class="${active === 'start' ? 'on' : ''}"><span class="ic">&#xE80F;</span>Start</a>
+    <a class="${active === 'editor' ? 'on' : ''}"><span class="ic">&#xE70F;</span>Editor${opts.editorBadge ? `<span class="badge">${opts.editorBadge}</span>` : ''}</a>
+    <a class="${active === 'audio' ? 'on' : ''}"><span class="ic">&#xE720;</span>Audio</a></nav>`;
+  return `<div class="titlebar"><span class="tile">&#x266B;</span>ScoreShaper Demo<span class="wc"><span class="ic">&#xE921;</span><span class="ic">&#xE922;</span><span class="ic">&#xE8BB;</span></span></div>
+  <div class="head"><div class="logo">&#x266B;</div><div><div class="h-title">ScoreShaper</div><div class="h-sub">Cut, transpose, convert and edit Guitar Pro and MIDI songs</div></div><div class="sp"></div>
+  <span class="btn">Buy the full version</span><span class="btn icon" title="Help"><span class="ic" style="font-size:16px">&#xE897;</span></span><span class="btn icon" title="All settings"><span class="ic" style="font-size:16px">&#xE713;</span></span></div>
+  <div class="main">${rail}<div class="content" ${opts.noRail ? 'style="padding-left:24px"' : ''}>${inner}</div></div>${opts.overlay || ''}`;
+}
+
+function stepCards(state) {
+  // state: 'first' | 'done' | 'running'
+  const done = state !== 'first';
+  const dim = state === 'running' ? 'style="opacity:.55"' : '';
+  const songs = done
+    ? `<div class="field sm"><span class="ic">&#xE8B7;</span>Music\\Band songs<span class="sp"></span><span class="link" style="text-decoration:none">Change&#8230;</span></div>
+       <div class="small" style="margin-top:6px">40 songs found. Demo: 10 songs saved per run.</div>`
+    : `<div class="drop"><span class="ic" style="font-size:20px">&#xE8B7;</span>Choose a folder, or drop one here</div>
+       <div class="small" style="margin-top:6px">Reads Guitar Pro, MIDI, MusicXML, Capella and alphaTex. Demo: 10 songs saved per run.</div>`;
+  return `<div class="left">
+   <div class="card step" ${dim}><div class="num ${done ? 'done' : ''}">${done ? '<span class="ic" style="font-size:12px">&#xE73E;</span>' : '1'}</div><div style="flex:1;min-width:0"><h3>Your songs</h3><p class="opt">Runs only read them. The editor changes a song only when you save it.</p>${songs}</div></div>
+   <div class="card step" ${dim}><div class="num ${done ? 'done' : 'todo'}">${done ? '<span class="ic" style="font-size:12px">&#xE73E;</span>' : '2'}</div><div style="flex:1;min-width:0"><h3>What to do</h3><p class="opt">Ready-made jobs. Pick one; change details later if you like.</p>
+     <div class="field"><span class="ic">&#xE721;</span>Practice parts of about 16 bars, repeats left out<span class="sp"></span><span class="ic">&#xE70D;</span></div>
+     <div class="chips" style="margin-top:8px"><span class="chip sel">Practice parts</span><span class="chip">Whole songs</span><span class="chip">Instruments</span><span class="chip">Key and tuning</span></div></div></div>
+   <div class="card step" ${dim}><div class="num ${done ? 'done' : 'todo'}">${done ? '<span class="ic" style="font-size:12px">&#xE73E;</span>' : '3'}</div><div style="flex:1;min-width:0"><h3>Where to save</h3><p class="opt">New files go in a new folder next to your songs.</p>
+     <div class="field sm" ${done ? '' : 'style="color:var(--sub)"'}><span class="ic">&#xE8B7;</span>${done ? 'Music\\Band songs - ScoreShaper' : 'Pick your songs first, then this fills in'}<span class="sp"></span><span class="link" style="text-decoration:none">Change&#8230;</span></div></div></div>
+   ${actionBar(state)}
+  </div>`;
+}
+
+function actionBar(state) {
+  if (state === 'running') {
+    return `<div class="actionbar"><div class="small">Making files. You can play finished parts while it runs.</div><div class="r"><span class="btn">Stop after this song</span><span class="sp"></span></div></div>`;
+  }
+  const ready = state !== 'first';
+  return `<div class="actionbar"><div class="small">${ready ? 'About 2 minutes for 40 songs on this PC. Preview writes nothing.' : 'Step 1 of 3: choose your songs.'}</div>
+   <div class="r"><span class="btn ${ready ? '' : 'dis'}">Preview</span><span class="btn acc ${ready ? '' : 'dis'}">Process</span><span class="sp"></span><span class="btn">More<span class="ic" style="font-size:10px">&#xE70D;</span></span><span class="btn icon"><span class="ic">&#xE712;</span></span></div></div>`;
+}
+
+const SECTIONS = ['Intro', 'Verse', 'Chorus', 'Verse', 'Chorus', 'Solo', 'Bridge', 'Outro'];
+function partRows(song, count, opts = {}) {
+  let rows = `<tr class="grp"><td></td><td><span class="ic" style="font-size:10px">&#xE70D;</span>&nbsp; ${song}</td><td></td><td>${count} parts</td><td></td><td>${opts.key || 'G/Em'}</td></tr>`;
+  for (let index = 1; index <= count; index++) {
+    const cls = opts.sel === index ? 'sel' : opts.hov === index ? 'hov' : '';
+    const status = opts.status ? opts.status(index) : '<span class="pill ok">Done</span>';
+    rows += `<tr class="${cls}"><td><span class="ic grip">&#xE784;</span> <span class="play ${opts.playing === index ? 'on' : ''}"><span class="ic">${opts.playing === index ? '&#xE769;' : '&#xE768;'}</span></span></td>
+      <td style="padding-left:28px">Part ${index}</td><td>${(index - 1) * 8 + 1}-${index * 8}</td><td>${SECTIONS[(index - 1) % 8]}</td><td>${status}</td><td></td></tr>`;
+  }
+  return rows;
+}
+function collapsedRows(from, to, key) {
+  let rows = '';
+  for (let index = from; index <= to; index++) {
+    rows += `<tr class="grp"><td></td><td><span class="ic" style="font-size:10px">&#xE76C;</span>&nbsp; Test Track ${String(index).padStart(2, '0')}.gp</td><td></td><td>5 parts</td><td><span class="pill ok">Done</span></td><td>${key[index % key.length]}</td></tr>`;
+  }
+  return rows;
+}
+const TABLE_HEAD = `<table><colgroup><col style="width:64px"><col><col style="width:84px"><col style="width:22%"><col style="width:120px"><col style="width:76px"></colgroup>
+  <tr><th></th><th>Song / part</th><th>Bars</th><th>Section</th><th>Status</th><th>Key</th></tr>`;
+
+function nowPlaying(state) {
+  if (state === 'none') {
+    return `<div class="now"><span class="play" style="width:36px;height:36px;border-radius:18px"><span class="ic">&#xE768;</span></span><div class="ti"><b>Nothing selected</b><span class="small">Select a part, then press Play.</span></div><div class="strip"></div></div>`;
+  }
+  return `<div class="now"><span class="play on" style="width:36px;height:36px;border-radius:18px"><span class="ic" style="font-size:13px">&#xE769;</span></span>
+   <div class="ti"><b>Test Track 03.gp</b><span class="small">Part 2, Verse</span></div>
+   <div class="strip" data-strip="1"></div>
+   <div class="counter"><b>Bar 12, beat 3</b>0:21 / 0:34</div>
+   <span class="btn icon on" title="Loop the marked bars"><span class="ic">&#xE8EE;</span></span>
+   <div class="seg" title="Practice speed"><span>70%</span><span class="on">85%</span><span>100%</span></div>
+   <span class="btn sm" title="One bar of clicks before it plays">Count-in</span></div>`;
+}
+
+// ---------- pages ----------
+const pages = {};
+
+pages['1'] = () => frame('start', stepCards('first') + `<div class="right"><div class="card tablecard">
+  <div class="tc-head"><h2>No run yet</h2><span class="sp"></span><span class="btn ghost dis"><span class="ic">&#xE838;</span>Open folder</span></div>
+  <div class="tablewrap">${TABLE_HEAD}<tr class="ghostrow"><td><span class="play"><span class="ic">&#xE768;</span></span></td><td>Your song - 01 - Intro</td><td>1-16</td><td>Intro</td><td><span class="pill ok">Done</span></td><td>C/Am</td></tr></table>
+   <div class="empty" style="position:absolute;inset:72px 0 0 0;justify-content:flex-start;padding-top:24px">
+    <span class="ic big">&#xE8D6;</span><h2>Your parts will appear here</h2>
+    <div style="max-width:420px">Each row is one part you can play, drag into your music program or open in the editor.</div>
+    <div class="card" style="margin-top:12px;padding:12px 16px;background:var(--card2)">
+     <div style="display:flex;align-items:center;margin-bottom:4px"><b style="font-weight:600">Get started</b><span class="sp"></span><span class="small">0 of 6 done</span><span class="ic" style="font-size:10px;margin-left:12px;color:var(--sub)">&#xE8BB;</span></div>
+     <div class="check"><div><span class="box"></span><span>Choose your songs folder</span></div><div><span class="box"></span><span>Preview the plan</span></div><div><span class="box"></span><span>Process: make the files</span></div><div><span class="box"></span><span>Play a part</span></div><div><span class="box"></span><span>Drag a part into your music program</span></div><div><span class="box"></span><span>Open a part in the editor</span></div></div></div>
+   </div></div>${nowPlaying('none')}</div></div>`);
+
+pages['2'] = () => frame('start', stepCards('done') + `<div class="right">
+  <div class="infobar warn"><span class="ic big">&#xE7BA;</span><div class="t"><b>Demo: 10 songs saved, 30 not tried.</b> Move the finished songs out of the folder and press Process again, or get the full version for all at once.</div><span class="btn">Buy the full version</span></div>
+  <div class="card tablecard">
+  <div class="tc-head"><h2>48 parts from 10 songs</h2><span class="sp"></span><span class="small hide-short">Took 41 s</span><span class="btn ghost"><span class="ic">&#xE838;</span>Open folder</span></div>
+  <div class="tc-tools"><div class="field sm" style="width:260px"><span class="ic">&#xE721;</span><span style="color:var(--sub)">Find a song or part</span></div><span class="chip sel">All 48</span><span class="chip">Failed 0</span><span class="chip">Skipped 2</span><span class="sp"></span><span class="small"><span class="ic">&#xE784;</span> Drag parts into your music program</span></div>
+  <div class="tablewrap">${TABLE_HEAD}${partRows('Test Track 03.gp', 5, { sel: 2, hov: 4, playing: 2 })}${collapsedRows(4, 12, ['G/Em', 'D/Bm', 'A/F#m', 'E/C#m', 'C/Am'])}</table>
+   <div class="menu" style="left:150px;top:184px"><div class="on"><span class="ic">&#xE768;</span>Play<span class="k">Space</span></div><div><span class="ic">&#xE70F;</span>Open in the editor<span class="k">Enter</span></div><div><span class="ic">&#xE8C8;</span>Copy as MIDI<span class="k">Ctrl+C</span></div><hr><div><span class="ic">&#xE838;</span>Show in folder</div><div><span class="ic">&#xE8A5;</span>Open with your default program</div></div>
+  </div>${nowPlaying('playing')}</div></div>`);
+
+pages['3'] = () => frame('start', stepCards('running') + `<div class="right"><div class="card tablecard">
+  <div class="tc-head"><h2>Making files: song 7 of 10</h2><span class="sp"></span><span class="small">About 40 seconds left</span></div>
+  <div style="display:flex;align-items:center;gap:12px;padding:0 16px 6px"><div class="prog"><div style="width:62%"></div></div></div>
+  <div style="display:flex;align-items:center;gap:12px;padding:0 16px 10px" class="small"><span>Demo: 6 of 10 songs saved</span><div class="prog" style="max-width:160px;flex:none;width:160px"><div style="width:60%;background:var(--warn)"></div></div><span class="sp"></span><span>Finished songs appear at once; you can play them now.</span></div>
+  <div class="tablewrap">${TABLE_HEAD}${collapsedRows(1, 6, ['G/Em', 'D/Bm', 'A/F#m'])}<tr class="grp"><td></td><td><span class="ic" style="font-size:10px">&#xE76C;</span>&nbsp; Test Track 07.gp</td><td></td><td></td><td><span class="pill gray">Working</span></td><td></td></tr></table></div>${nowPlaying('none')}</div></div>`);
+
+pages['4'] = () => frame('start', stepCards('done') + `<div class="right">
+  <div class="infobar ok"><span class="ic big">&#xE930;</span><div class="t"><b>Your first practice parts are ready.</b> Play one with its play button, drag it into your music program, or open it in the editor.</div><span class="btn">Open folder</span><span class="ic" style="font-size:10px;color:var(--sub)">&#xE8BB;</span></div>
+  <div class="card tablecard">
+  <div class="tc-head"><h2>48 parts from 10 songs</h2><span class="sp"></span><span class="btn ghost"><span class="ic">&#xE838;</span>Open folder</span></div>
+  <div class="tc-tools"><div class="field sm" style="width:260px"><span class="ic">&#xE721;</span><span style="color:var(--sub)">Find a song or part</span></div><span class="chip sel">All 48</span><span class="chip">Failed 0</span><span class="chip">Skipped 2</span></div>
+  <div class="tablewrap">${TABLE_HEAD}${partRows('Test Track 01.gp', 5, { sel: 1 })}${collapsedRows(2, 12, ['G/Em', 'D/Bm', 'C/Am'])}</table>
+   <div class="tip" style="left:84px;top:52px"><b>New: drag parts out</b><div class="small" style="color:var(--text);line-height:1.45">Select one or more rows and drag them into your music program or a folder. Each part arrives as a MIDI file.</div><div style="display:flex;margin-top:10px"><span class="sp"></span><span class="btn sm acc">Got it</span></div></div>
+  </div>${nowPlaying('none')}</div></div>`);
+
+function editorToolbar(review) {
+  return `<div class="tb"><span class="btn icon ghost files-toggle" title="Files"><span class="ic">&#xE8B7;</span></span>
+   <span class="fname">${review ? 'Riff take 2 (from audio).gp' : 'Test Track 03.gp'}</span>${review ? '' : '<span class="dotmark" title="Not saved"></span>'}
+   <span class="chip" style="margin-left:8px">${review ? 'Your songs \\ From audio' : 'Your songs'}</span><span class="sp"></span>
+   <span class="btn icon ghost" title="Undo (Ctrl+Z)"><span class="ic">&#xE7A7;</span></span><span class="btn icon ghost" title="Redo (Ctrl+Y)"><span class="ic">&#xE7A6;</span></span>
+   <span class="btn"><span class="ic">&#xE768;</span>Play from here</span><span class="btn acc"><span class="ic">&#xE74E;</span>Save</span><span class="btn icon"><span class="ic">&#xE712;</span></span></div>
+   <div class="tb">
+   <span class="tg">&#x1D15D;</span><span class="tg">&#x1D15E;</span><span class="tg">&#x2669;</span><span class="tg on">&#x266A;</span><span class="tg">&#x1D161;</span><span class="tg">&#x1D162;</span>
+   <span class="div"></span><span class="tg" title="Dot" style="font-size:22px">&#x2022;</span><span class="tg" title="Triplet" style="font-size:13px;font-weight:600">3</span><span class="tg" title="Tie">&#x2040;</span><span class="tg" title="Rest">&#x1D13D;</span>
+   <span class="div"></span><div class="seg" title="Where typing goes"><span class="on">Tab</span><span>Staff</span></div>
+   <span class="sp"></span><span class="btn sm"><span class="ic">&#xE8FD;</span>Tracks: all 3<span class="ic" style="font-size:9px">&#xE70D;</span></span><span class="btn sm">Page view<span class="ic" style="font-size:9px">&#xE70D;</span></span><span class="btn sm">100%<span class="ic" style="font-size:9px">&#xE70D;</span></span></div>`;
+}
+
+function filesPanel(review) {
+  return `<div class="card files"><div style="display:flex;gap:8px;padding:0 4px 4px"><div class="field sm" style="flex:1"><span class="ic">&#xE721;</span><span style="color:var(--sub);font-size:13px">Find a song</span></div><span class="btn icon" title="New song"><span class="ic">&#xE710;</span></span></div>
+   <div class="grp"><span class="ic" style="font-size:10px">&#xE70D;</span>Your songs</div>
+   ${review ? '' : ''}<div class="f"><span class="ic">&#xE8A5;</span>Test Track 01.gp</div><div class="f"><span class="ic">&#xE8A5;</span>Test Track 02.gp</div>
+   <div class="f ${review ? '' : 'on'}"><span class="ic">&#xE8A5;</span>Test Track 03.gp</div><div class="f ${review ? '' : 'hov'}"><span class="ic">&#xE8A5;</span>Test Track 04.gp${review ? '' : '<span class="x"><span class="ic" title="Rename">&#xE8AC;</span><span class="ic" title="Delete">&#xE74D;</span></span>'}</div>
+   <div class="f"><span class="ic">&#xE8A5;</span>Test Track 05.mid</div>
+   <div class="grp" style="padding-left:20px"><span class="ic" style="font-size:10px">&#xE70D;</span>From audio</div>
+   <div class="f ${review ? 'on' : ''}" style="padding-left:20px"><span class="ic">&#xE720;</span>Riff take 2${review ? '' : '<em>12 to check</em>'}</div>
+   <div class="grp"><span class="ic" style="font-size:10px">&#xE70D;</span>Made by ScoreShaper</div>
+   <div class="f"><span class="ic">&#xE8A5;</span>Test Track 03 - 01 - Intro.gp</div><div class="f"><span class="ic">&#xE8A5;</span>Test Track 03 - 02 - Verse.gp</div><div class="f"><span class="ic">&#xE8A5;</span>Test Track 03 - 03 - Chorus.gp</div></div>`;
+}
+
+function inspector(review) {
+  const note = review
+    ? `<div class="sec"><h4>This note<span class="sp"></span><span class="pill warn">Unsure</span></h4><div class="small" style="margin-bottom:8px;line-height:1.4">Heard as D, but the second check heard E. Keep it, change it or delete it.</div>
+       <div class="row"><span>String</span><div class="field sm">3</div></div><div class="row"><span>Fret</span><div class="field sm">7</div></div>
+       <div style="display:flex;gap:8px"><span class="btn sm acc">Keep</span><span class="btn sm">Delete</span></div></div>`
+    : `<div class="sec"><h4>This note</h4><div class="row"><span>String</span><div class="field sm">3 (G)</div></div><div class="row"><span>Fret</span><div class="field sm">7</div></div><div class="row"><span>Length</span><div class="field sm">Eighth<span class="sp"></span><span class="ic" style="font-size:9px">&#xE70D;</span></div></div></div>`;
+  return `<div class="card insp">${note}
+   <div class="sec"><h4>Track</h4><div class="row"><span>Name</span><div class="field sm">${review ? 'Guitar (from audio)' : 'Lead guitar'}</div></div><div class="row"><span>Instrument</span><div class="field sm">Distortion guitar<span class="sp"></span><span class="ic" style="font-size:9px">&#xE70D;</span></div></div><div class="row"><span>Tuning</span><div class="field sm">Standard E<span class="sp"></span><span class="ic" style="font-size:9px">&#xE70D;</span></div></div><div class="row"><span>Capo</span><div class="field sm">None<span class="sp"></span><span class="ic" style="font-size:9px">&#xE70D;</span></div></div></div>
+   <div class="sec hide-short"><h4>Bar 6</h4><div class="row"><span>Time</span><div class="field sm">4/4</div></div><div class="row"><span>Key</span><div class="field sm">G/Em</div></div><div class="row"><span>Tempo</span><div class="field sm">${review ? '96' : '120'} bpm</div></div></div></div>`;
+}
+
+function editorPage(review, overlay) {
+  const bar = review ? `<div class="unsurebar"><span class="ic" style="color:var(--unsure);font-size:16px">&#xE7BA;</span><div style="flex:1;min-width:0"><b>12 notes to check.</b> <span class="small" style="color:var(--text)">Made from audio: strings, frets and playing marks are ScoreShaper's choice. Until all are checked the song stays out of runs.</span></div>
+      <span class="btn sm"><span class="ic">&#xE892;</span></span><span class="btn sm acc">Next to check <span class="kbd" style="height:18px;min-width:18px;font-size:11px;background:transparent;border-color:currentColor">F8</span></span><span class="btn sm">Accept all unsure notes</span></div>` : '';
+  const status = `<div class="status"><span>Bar <b>6</b> of 96</span><span>Beat <b>${review ? 2 : 3}</b></span><span>${review ? 'Guitar (from audio)' : 'Lead guitar'}</span><span>String <b>3</b>, fret <b>7</b></span><span>Typing goes to the <b>tab</b></span><span class="sp"></span><span class="hide-short">Undo has 14 steps</span></div>`;
+  return frame('editor', `${filesPanel(review)}<div class="card scorecard">${editorToolbar(review)}${bar}<div class="paper" data-score="${review ? 'review' : 'edit'}"></div>${status}</div>${inspector(review)}`, { overlay, editorBadge: review ? '' : '' });
+}
+pages['5'] = () => editorPage(false);
+pages['6'] = () => editorPage(true);
+
+function audioStages(active, doneUpTo) {
+  const items = [['Sound file', 'WAV, MP3, FLAC or M4A'], ['What is in it', 'One instrument, or drums'], ['Find the notes', 'About 30 seconds a minute'], ['Check the notes', 'In the editor']];
+  return `<div class="card stages"><h2>Bring in audio</h2>${items.map(([title, sub], index) => {
+    const n = index + 1; const done = n <= doneUpTo; const on = n === active;
+    return `<div class="stg ${on ? 'on' : ''} ${!done && !on ? 'wait' : ''}"><div class="num ${done ? 'done' : on ? '' : 'todo'}">${done ? '<span class="ic" style="font-size:12px">&#xE73E;</span>' : n}</div><div><b>${title}</b><span>${sub}</span></div></div>`;
+  }).join('')}<div class="sp"></div><div class="small" style="padding:8px 12px;line-height:1.45">Works offline and sends nothing anywhere. Full band recordings are not supported yet.</div></div>`;
+}
+
+pages['7'] = () => frame('audio', `<div class="audiowrap">${audioStages(1, 0)}<div class="card panel" style="align-items:center;justify-content:center;text-align:center">
+  <span class="ic" style="font-size:44px;color:var(--faint)">&#xE896;</span><h2 style="margin:0;font-size:20px;font-weight:600">Audio input needs the free Audio Add-on</h2>
+  <div style="max-width:460px;line-height:1.5;color:var(--sub)">A separate download of under 10 MB from the ScoreShaper page on itch.io, free for the full version and the Demo. Unzip it into the ScoreShaper folder, then press Check again.</div>
+  <div style="display:flex;gap:8px"><span class="btn acc">Open the download page</span><span class="btn">Check again</span></div>
+  <div class="small" style="max-width:460px;line-height:1.45">Windows may say it protected your PC the first time. Click More info, then Run anyway.</div></div></div>`);
+
+pages['8'] = () => frame('audio', `<div class="audiowrap">${audioStages(2, 1)}<div class="card panel">
+  <div><div class="small" style="margin-bottom:6px">Sound file</div><div class="field"><span class="ic">&#xE8D6;</span>Riff take 2.wav<span class="small" style="margin-left:8px">0:38, mono</span><span class="sp"></span><span class="link" style="text-decoration:none">Change&#8230;</span></div></div>
+  <div><div class="small" style="margin-bottom:6px">What is in it?</div><div class="choice">
+   <div class="c on"><span class="radio"></span><div><b>One instrument</b><span class="small">Guitar, bass or voice playing single notes. Chords are not found yet.</span></div></div>
+   <div class="c"><span class="radio"></span><div><b>Drums</b><span class="small">Kick, snare and hi-hat. Toms and cymbals are not found yet.</span></div></div></div></div>
+  <div style="display:flex;gap:16px"><div style="flex:1"><div class="small" style="margin-bottom:6px">Instrument</div><div class="field sm">Guitar<span class="sp"></span><span class="ic" style="font-size:9px">&#xE70D;</span></div></div>
+   <div style="flex:2"><div class="small" style="margin-bottom:6px">Save the song in</div><div class="field sm"><span class="ic">&#xE8B7;</span>Your songs \\ From audio<span class="sp"></span><span class="link" style="text-decoration:none">Change&#8230;</span></div></div></div>
+  <div class="infobar info"><span class="ic big">&#xE946;</span><div class="t">You check the notes in the editor before the song can go into a run. Demo: up to 10 songs per run, as with files.</div></div>
+  <div class="sp"></div><div style="display:flex;gap:8px"><span class="sp"></span><span class="btn">Back</span><span class="btn acc">Find the notes</span></div></div></div>`);
+
+pages['9'] = () => frame('audio', `<div class="audiowrap">${audioStages(3, 2)}<div class="card panel">
+  <div style="display:flex;align-items:center"><h2 style="margin:0;font-size:20px;font-weight:600">Finding the notes in Riff take 2.wav</h2><span class="sp"></span><span class="small">About 12 seconds left</span></div>
+  <div style="display:flex;align-items:center;gap:12px"><div class="prog"><div style="width:55%"></div></div><span class="small">55%</span></div>
+  <div>
+   <div class="stageline"><span class="ic" style="color:var(--ok)">&#xE73E;</span><div style="flex:1">Read the sound file</div><span class="small">1 s</span></div>
+   <div class="stageline"><span class="ic" style="color:var(--ok)">&#xE73E;</span><div style="flex:1">Find the beat and the bars<div class="small">96 bpm, 4/4</div></div><span class="small">4 s</span></div>
+   <div class="stageline"><span class="ic" style="color:var(--accent)">&#xE916;</span><div style="flex:1"><b style="font-weight:600">Find the notes</b><div class="small">142 notes so far</div></div><span class="small">working</span></div>
+   <div class="stageline" style="opacity:.6"><span class="ic">&#xE91F;</span><div style="flex:1">Cross-check every note a second way</div></div>
+   <div class="stageline" style="opacity:.6"><span class="ic">&#xE91F;</span><div style="flex:1">Choose strings and frets</div></div></div>
+  <div class="sp"></div><div style="display:flex;gap:8px"><span class="sp"></span><span class="btn">Stop</span></div></div></div>`);
+
+pages['10'] = () => frame('audio', `<div class="audiowrap">${audioStages(4, 3)}<div class="card panel">
+  <div style="display:flex;align-items:center"><h2 style="margin:0;font-size:20px;font-weight:600">Riff take 2 is ready to check</h2><span class="sp"></span><span class="small">Took 24 s</span></div>
+  <div class="bignums"><div><b>142</b><span>notes found</span></div><div><b style="color:var(--ok)">130</b><span>sure: both checks agree</span></div><div><b style="color:var(--unsure)">12</b><span>to check in the editor</span></div></div>
+  <div class="srow" style="margin:0"><div class="t"><b>Tempo: 96 bpm</b><span>Sounds twice as fast or slow? Change it before you check the notes.</span></div><div class="seg"><span>Half</span><span class="on">96</span><span>Double</span></div></div>
+  <div class="srow" style="margin:0"><div class="t"><b>Key: G/Em (suggested)</b><span>From the notes found. You can change it in the editor.</span></div><span class="btn sm">Change&#8230;</span></div>
+  <div class="small" style="line-height:1.45">Saved as Your songs \\ From audio \\ Riff take 2.gp. It stays out of runs until its 12 notes are checked.</div>
+  <div class="sp"></div><div style="display:flex;gap:8px"><span class="btn">Bring in another</span><span class="sp"></span><span class="btn">Later</span><span class="btn acc">Check the notes</span></div></div></div>`);
+
+pages['11'] = () => frame('', `<div style="flex:1;display:flex;flex-direction:column;min-width:0;gap:12px">
+  <div style="display:flex;align-items:center;gap:12px"><span class="btn icon ghost"><span class="ic">&#xE72B;</span></span><h2 style="margin:0;font-size:20px;font-weight:600">All settings</h2><span class="sp"></span><span class="btn acc">Done</span></div>
+  <div style="display:flex;gap:24px;flex:1;min-height:0"><div class="nav"><div><span class="ic">&#xE8B7;</span>Songs and files</div><div><span class="ic">&#xE8C6;</span>Split</div><div><span class="ic">&#xE8C8;</span>Duplicates</div><div><span class="ic">&#xE8FD;</span>Tracks</div><div><span class="ic">&#xE8D6;</span>Pitch</div><div><span class="ic">&#xE8A5;</span>Notation</div><div><span class="ic">&#xE74E;</span>Output</div><div><span class="ic">&#xE8F1;</span>Library</div><div class="on"><span class="ic">&#xE706;</span>Look</div></div>
+  <div style="flex:1;max-width:860px"><div class="card" style="margin-bottom:12px;padding:12px 16px"><b style="font-weight:600">Result:</b> ScoreShaper follows Windows: dark now, light when Windows switches. Changes show at once.</div>
+   <div class="srow"><div class="t"><b>Theme</b><span>Light or dark window</span></div><div class="seg"><span class="on">Windows</span><span>Light</span><span>Dark</span></div></div>
+   <div class="srow"><div class="t"><b>Main colour</b><span>Colour of Process, the play line and selected notes</span></div><div class="seg"><span class="on">ScoreShaper blue</span><span>Windows colour</span></div></div>
+   <div class="srow"><div class="t"><b>Motion</b><span>Rows and notices slide in. Off when Windows turns animations off.</span></div><span class="small">Follows Windows</span></div></div></div></div>`, { noRail: true });
+
+pages['12'] = () => editorPage(false, `<div class="scrim"></div><div class="dialog"><div class="b"><h2>Save over Test Track 03.gp?</h2>
+  <p>This song is in your songs folder. The old version goes to the Recycle Bin, so you can get it back from there.</p><p class="small">Runs use the new version from now on.</p></div>
+  <div class="f"><span class="btn acc">Save over it</span><span class="btn">Save as a new song</span><span class="btn">Cancel</span></div></div>`);
+
+pages['13'] = () => frame('start', stepCards('done') + `<div class="right"><div class="card tablecard">
+  <div class="tc-head"><h2>No results</h2><span class="sp"></span><span class="btn ghost dis"><span class="ic">&#xE838;</span>Open folder</span></div>
+  <div class="empty"><span class="ic big">&#xE74D;</span><h2>Results deleted</h2><div style="max-width:420px">The 48 parts are in the Recycle Bin. Press Process to make them again.</div></div>
+  ${nowPlaying('none')}</div></div>`, { overlay: `<div class="toast"><span class="ic" style="color:var(--ok);font-size:16px">&#xE73E;</span><span><b style="font-weight:600">96 files moved to the Recycle Bin.</b></span><span class="btn sm">Undo</span><span class="btn icon ghost sm" style="width:28px"><span class="ic" style="font-size:10px">&#xE8BB;</span></span></div>` });
+
+pages['14'] = () => frame('editor', `${filesPanel(false)}<div class="card scorecard">${editorToolbar(false)}<div class="paper" data-score="edit"></div></div>${inspector(false)}`,
+  { overlay: `<div class="menu" style="right:72px;top:84px"><div><span class="ic">&#xE897;</span>User guide<span class="k">F1</span></div><div><span class="ic">&#xE8A5;</span>Quick start</div><div class="on"><span class="ic">&#xE765;</span>Keyboard shortcuts<span class="k">Ctrl+/</span></div><div><span class="ic">&#xE946;</span>What's new</div><hr><div><span class="ic">&#xE8BD;</span>Support</div><div><span class="ic">&#xE946;</span>About ScoreShaper</div></div>` });
+
+function keys(list) { return list.map(([what, combo]) => `<div class="ks"><span>${what}</span><span>${combo.split(' ').map((key) => `<span class="kbd">${key}</span>`).join('')}</span></div>`).join(''); }
+pages['15'] = () => frame('editor', `${filesPanel(false)}<div class="card scorecard">${editorToolbar(false)}<div class="paper" data-score="edit"></div></div>${inspector(false)}`,
+  { overlay: `<div class="scrim"></div><div class="textwin"><div class="h"><h2>Keyboard shortcuts</h2><span class="sp"></span><div class="field sm" style="width:220px"><span class="ic">&#xE721;</span><span style="color:var(--sub)">Find a shortcut</span></div><span class="btn icon ghost" style="margin-left:8px"><span class="ic" style="font-size:10px">&#xE8BB;</span></span></div>
+   <div class="cols"><h4>Everywhere</h4>${keys([['Help', 'F1'], ['All settings', 'Ctrl+,'], ['Start', 'Ctrl+1'], ['Editor', 'Ctrl+2'], ['Audio', 'Ctrl+3'], ['This list', 'Ctrl+/']])}
+   <h4>Start and results</h4>${keys([['Preview', 'F5'], ['Process', 'Ctrl+Enter'], ['Play or stop', 'Space'], ['Open in the editor', 'Enter'], ['Copy as MIDI', 'Ctrl+C'], ['Find a song', 'Ctrl+F']])}
+   <h4>Editor</h4>${keys([['Fret on this string', '0 9'], ['Next or previous beat', '← →'], ['String up or down', '↑ ↓'], ['Length shorter or longer', '- +'], ['Rest', 'R'], ['Dot', '.'], ['Triplet', 'T'], ['Tie', 'L'], ['Tab or staff', 'Tab'], ['Next note to check', 'F8'], ['Undo', 'Ctrl+Z'], ['Save', 'Ctrl+S']])}</div></div>` });
+
+// ---------- drawing ----------
+function seeded(seed) { let state = seed; return () => { state = (state * 1103515245 + 12345) % 2147483648; return state / 2147483648; }; }
+
+function drawScore(container, mode) {
+  const width = container.clientWidth; const height = container.clientHeight;
+  const random = seeded(7);
+  const narrow = width < 900;
+  const left = narrow ? 52 : 70; const right = 20;
+  const barsPerLine = Math.max(2, Math.round((width - left - right) / 230));
+  const barWidth = (width - left - right) / barsPerLine;
+  const tracks = [
+    { name: 'Lead guitar', short: 'Lead', strings: [64, 59, 55, 50, 45, 40], kind: 'lead', low: 52 },
+    { name: 'Rhythm guitar', short: 'Rhy.', strings: [64, 59, 55, 50, 45, 40], kind: 'rhythm', low: 52 },
+    { name: 'Bass', short: 'Bass', strings: [43, 38, 33, 28], kind: 'bass', low: 31 },
+  ];
+  const staffGap = 7; const tabGap = 9;
+  let svg = ''; let y = 30; let bar = 1; let fret = 5;
+  const line = (x1, y1, x2, y2, color, w = 1, extra = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${w}" ${extra}/>`;
+  const ink = 'var(--ink)'; const staffColor = 'var(--staff)';
+  let system = 0;
+  while (true) {
+    const blockHeights = tracks.map((track) => 28 + 20 + (track.strings.length - 1) * tabGap + 30);
+    const systemHeight = blockHeights.reduce((sum, value) => sum + value, 0) + 14;
+    if (y + systemHeight > height + 40 || system > 6) break;
+    svg += `<text x="${left - 2}" y="${y}" font-size="11" fill="var(--faint)" font-family="Segoe UI">${bar}</text>`;
+    let blockTop = y + 8; const systemTop = blockTop;
+    tracks.forEach((track, trackIndex) => {
+      const staffTop = blockTop; const tabTop = staffTop + 28 + 20; const tabBottom = tabTop + (track.strings.length - 1) * tabGap;
+      if (system === 0 || !narrow) {
+        svg += `<text x="${left - 10}" y="${staffTop + 18}" font-size="11" text-anchor="end" fill="var(--sub)" font-family="Segoe UI">${system === 0 && !narrow ? track.name.split(' ')[0] : track.short}</text>`;
+      }
+      for (let index = 0; index < 5; index++) svg += line(left, staffTop + index * staffGap, width - right, staffTop + index * staffGap, staffColor, 0.8);
+      for (let index = 0; index < track.strings.length; index++) svg += line(left, tabTop + index * tabGap, width - right, tabTop + index * tabGap, staffColor, 0.8);
+      svg += `<text x="${left + 4}" y="${staffTop + 24}" font-size="${track.kind === 'bass' ? 22 : 30}" fill="${ink}" font-family="Segoe UI Symbol">${track.kind === 'bass' ? '\u{1D122}' : '\u{1D11E}'}</text>`;
+      const tabLetters = ['T', 'A', 'B'];
+      tabLetters.forEach((letter, index) => { svg += `<text x="${left + 8}" y="${tabTop + 8 + index * ((tabBottom - tabTop) / 3)}" font-size="10" font-weight="700" fill="${ink}" font-family="Segoe UI">${letter}</text>`; });
+      if (system === 0) svg += `<text x="${left + 30}" y="${staffTop + 13}" font-size="14" font-weight="700" fill="${ink}" font-family="Segoe UI">4</text><text x="${left + 30}" y="${staffTop + 27}" font-size="14" font-weight="700" fill="${ink}" font-family="Segoe UI">4</text>`;
+      const start = left + (system === 0 ? 48 : 30);
+      for (let barIndex = 0; barIndex < barsPerLine; barIndex++) {
+        const barLeft = barIndex === 0 ? start : left + barIndex * barWidth; const barRight = left + (barIndex + 1) * barWidth;
+        svg += line(barRight, staffTop, barRight, staffTop + 28, ink, 1) + line(barRight, tabTop, barRight, tabBottom, ink, 1);
+        const beats = track.kind === 'lead' ? 8 : 4;
+        const step = (barRight - barLeft - 16) / beats;
+        let previousStem = null;
+        for (let beat = 0; beat < beats; beat++) {
+          const x = barLeft + 12 + beat * step;
+          let notes;
+          if (track.kind === 'lead') {
+            fret = Math.max(0, Math.min(12, fret + Math.round((random() - 0.5) * 5)));
+            notes = [{ string: 1 + Math.floor(random() * 4), fret }];
+          } else if (track.kind === 'rhythm') {
+            const root = [3, 5, 7, 0][(bar + barIndex) % 4];
+            notes = [{ string: 5, fret: root + 2 }, { string: 6, fret: root }];
+          } else {
+            notes = [{ string: 3 + Math.floor(random() * 2), fret: [3, 5, 2, 0][(beat + barIndex) % 4] }];
+          }
+          const isCursorBeat = trackIndex === 0 && system === 0 && barIndex === 1 && beat === 4;
+          const unsure = mode === 'review' && trackIndex === 0 && random() < 0.16 && !(system === 0 && barIndex === 0);
+          const isSelectedUnsure = mode === 'review' && trackIndex === 0 && system === 0 && barIndex === 1 && beat === 2;
+          if (isCursorBeat && mode === 'edit') svg += `<rect x="${x - 9}" y="${staffTop - 6}" width="18" height="${tabBottom - staffTop + 12}" rx="3" fill="var(--accent)" opacity=".14"/>`;
+          if (isSelectedUnsure) svg += `<rect x="${x - 9}" y="${staffTop - 6}" width="18" height="${tabBottom - staffTop + 12}" rx="3" fill="var(--accent)" opacity=".14"/>`;
+          let topY = Infinity;
+          notes.forEach((note) => {
+            const pitch = track.strings[note.string - 1] + note.fret;
+            let stepIndex = Math.round((pitch - track.low) * 7 / 12) + (track.kind === 'bass' ? 1 : 0);
+            stepIndex = Math.max(-2, Math.min(11, stepIndex));
+            const noteY = staffTop + 28 - stepIndex * (staffGap / 2);
+            topY = Math.min(topY, noteY);
+            const color = (unsure || isSelectedUnsure) ? 'var(--unsure)' : (isCursorBeat && mode === 'edit') ? 'var(--accent)' : ink;
+            if (stepIndex <= -2) svg += line(x - 7, staffTop + 28 + staffGap, x + 7, staffTop + 28 + staffGap, ink, 0.8);
+            svg += `<ellipse cx="${x}" cy="${noteY}" rx="4.3" ry="3.2" transform="rotate(-20 ${x} ${noteY})" fill="${color}"/>`;
+            if (unsure || isSelectedUnsure) svg += `<circle cx="${x}" cy="${noteY}" r="7.5" fill="none" stroke="var(--unsure)" stroke-width="1.2" stroke-dasharray="2 2"/>`;
+            const tabY = tabTop + (note.string - 1) * tabGap;
+            const label = String(note.fret); const boxWidth = label.length * 7.5 + 4;
+            svg += `<rect x="${x - boxWidth / 2}" y="${tabY - 6}" width="${boxWidth}" height="12" fill="${(unsure || isSelectedUnsure) ? 'var(--unsurebg)' : 'var(--paper)'}" ${(unsure || isSelectedUnsure) ? 'stroke="var(--unsure)" stroke-dasharray="2 2" rx="2"' : ''}/>`;
+            if ((isCursorBeat && mode === 'edit') || isSelectedUnsure) svg += `<rect x="${x - boxWidth / 2 - 2}" y="${tabY - 8}" width="${boxWidth + 4}" height="16" rx="3" fill="none" stroke="var(--accent)" stroke-width="1.5"/>`;
+            svg += `<text x="${x}" y="${tabY + 4}" font-size="12" font-weight="600" text-anchor="middle" fill="${color}" font-family="Segoe UI">${label}</text>`;
+          });
+          const stemTop = topY - 24;
+          svg += line(x + 4, topY + (notes.length > 1 ? 10 : 0), x + 4, stemTop, ink, 1);
+          if (track.kind === 'lead') {
+            if (beat % 2 === 1 && previousStem) svg += line(previousStem.x, previousStem.y, x + 4, stemTop, ink, 3);
+            previousStem = beat % 2 === 0 ? { x: x + 4, y: stemTop } : null;
+          }
+        }
+      }
+      svg += line(left, staffTop, left, staffTop + 28, ink, 1) + line(left, tabTop, left, tabBottom, ink, 1);
+      blockTop += blockHeights[trackIndex];
+    });
+    svg += line(left - 4, systemTop, left - 4, blockTop - 30, ink, 2.5);
+    y = blockTop + 14; bar += barsPerLine; system++;
+  }
+  container.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${svg}</svg>`;
+}
+
+function drawStrip(container) {
+  const random = seeded(3); let html = '<span class="loop" style="left:30%;width:28%"></span>';
+  for (let index = 0; index < 46; index++) {
+    const leftPercent = index * 2.1 + random(); const top = 6 + Math.floor(random() * 28);
+    html += `<i class="${leftPercent > 44 && leftPercent < 47 ? 'lit' : ''}" style="left:${leftPercent}%;top:${top}px;width:${1 + random() * 2.4}%"></i>`;
+  }
+  container.innerHTML = html + '<b style="left:45%"></b>';
+}
+
+document.getElementById('win').innerHTML = (pages[pageId] || pages['1'])();
+// Draw again whenever the area changes size (the layout can settle after the first frame).
+document.querySelectorAll('[data-score]').forEach((element) => {
+  new ResizeObserver(() => drawScore(element, element.dataset.score)).observe(element);
+});
+requestAnimationFrame(() => document.querySelectorAll('[data-strip]').forEach(drawStrip));
+</script></body></html>

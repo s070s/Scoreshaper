@@ -1,0 +1,388 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C17-C16",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.7341865418039,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T16:20:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "89b3cab0",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:14Z",
+      "updated_at": "2026-12-27T16:51:44Z",
+      "completed_at": "2026-12-27T16:51:44Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "89b3cab0"
+  },
+  "task": {
+    "title": "Fix 4 small ui issues: Demo: 'Demo: 6 of 10 songs saved' and its bar come back while Delete results is moving files; Fretboard pane: the red line 'Choose a sca…",
+    "objective": "R3-D10-004: Let ShowDemoRun ask the same as CardTitle: IsRunning && !IsMovingResults && DemoRunText.Length > 0. Nothing else is needed, because IsMovingResults is set before IsRunning goes on and is cleared after it goes off. Do not empty the text in PrepareForRun: that would take away the '0 of 10' a run starts with. A short live look in the Demo build is enough. R3-D10-005: Set HearProblem to empty in OnScaleNameChanged and OnScaleRootChanged, and in Refresh when the staff changes or the song is closed. A short live look is enough. R3-D10-006: Let SettingsTexts also listen to AppLook.ScoreColoursChanged (both live as long as the app) and announce ResultLook then. A short live look is enough; the words themselves are already made in Core. R3-D11-002: In TabOf return SettingsPages.SongsAndFiles for these two fields before the switch on the group. Test: for every Errors[...] key in SettingsPage.xaml, the page that holds the row equals the page TabOf gives (make TabOf reachable for tests, for example by moving the table to Core).",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D10-004, R3-D10-005, R3-D10-006, R3-D11-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SettingsTexts.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/App.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/AppLook.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PianoRollOverlay.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R3-D10-004 (low, ui): In the Demo, the count of saved songs is hidden when a Process run ends, but not forgotten. When the user then presses Delete results, the card says that the files are being moved to the Recycle Bin and at the same time 'Demo: 6 of 10 songs saved' with its bar. It looks as if a run were going on that saves songs. Fix: Let ShowDemoRun ask the same as CardTitle: IsRunning && !IsMovingResults && DemoRunText.Length > 0. Nothing else is needed, because IsMovingResults is set before IsRunning goes on and is cleared after it goes off. Do not empty the text in PrepareForRun: that would take away the '0 of 10' a run starts with. A short live look in the Demo build is enough."
+      },
+      {
+        "id": "FR-002",
+        "description": "R3-D10-005 (low, ui): The user presses Hear in the Fretboard pane with Scale on Off and reads in red: 'Choose a scale first: there is nothing to play.' He chooses a scale. The notes are marked and the line with the intervals appears, but the red sentence stays under it, as if the choice had not worked. The sentence that the strings cannot play a scale also stays after another scale, another track or another song is chosen. It goes away only at the next press of Hear. Fix: Set HearProblem to empty in OnScaleNameChanged and OnScaleRootChanged, and in Refresh when the staff changes or the song is closed. A short live look is enough."
+      },
+      {
+        "id": "FR-003",
+        "description": "R3-D10-006 (low, ui): With the theme set to follow Windows, the Look page says 'the window follows Windows: light now, dark when Windows switches'. When Windows then switches to dark, by hand or by itself in the evening, the window turns dark at once, but the sentence goes on saying 'light now'. The parts about the Windows animations and about high contrast stay old in the same way. The line is right again only after any setting is changed or the app is started again. Fix: Let SettingsTexts also listen to AppLook.ScoreColoursChanged (both live as long as the app) and announce ResultLook then. A short live look is enough; the words themselves are already made in Core."
+      },
+      {
+        "id": "FR-004",
+        "description": "R3-D11-002 (low, ui): Both boxes are on the Songs and files page of All settings. Type 45 minutes there: the same sentence stands beside the box and again in the list at the top. Then open the Output page: the list is empty and no box there is red, but Preview and Process stay locked. Fix: In TabOf return SettingsPages.SongsAndFiles for these two fields before the switch on the group. Test: for every Errors[...] key in SettingsPage.xaml, the page that holds the row equals the page TabOf gives (make TabOf reachable for tests, for example by moving the table to Core)."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R3-D10-004: Let ShowDemoRun ask the same as CardTitle: IsRunning && !IsMovingResults && DemoRunText.Length > 0. Nothing else is needed, because IsMovingResults is set before IsRunning goes on and is cleared after it goes off. Do not empty the text in PrepareForRun: that would take away the '0 of 10' a run starts with. A short live look in the Demo build is enough. R3-D10-005: Set HearProblem to empty in OnScaleNameChanged and OnScaleRootChanged, and in Refresh when the staff changes or the song is closed. A short live look is enough. R3-D10-006: Let SettingsTexts also listen to AppLook.ScoreColoursChanged (both live as long as the app) and announce ResultLook then. A short live look is enough; the words themselves are already made in Core. R3-D11-002: In TabOf return SettingsPages.SongsAndFiles for these two fields before the switch on the group. Test: for every Errors[...] key in SettingsPage.xaml, the page that holds the row equals the page TabOf gives (make TabOf reachable for tests, for example by moving the table to Core)."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R3-D10-004: IsRunning stands for two kinds of work, and this line does not ask which one is going on.",
+      "Root cause R3-D10-005: The answer to a button press is not taken back when the choice it speaks about changes.",
+      "Root cause R3-D10-006: The sentence depends on Windows, but only changes of ScoreShaper's own settings are announced.",
+      "Root cause R3-D11-002: The page of a setting is guessed from the name of its group in the settings file, and these two rows stand on another page.",
+      "Proof R3-D10-004: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:114 (ShowDemoRun) is true when IsRunning is true and the text is not empty. The text is written by ShowDemoCount (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:824-835): with 0 at the start of a run (PrepareForRun) and with each progress of it; a Preview empties it, the end of a Process run does not. MoveResultsAsync sets IsMovingResults and then IsRunning for Delete results (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:471-480), so the old text shows again (src/GuitarProWizard.App/MainWindow.xaml:555). The card's title already leaves Delete results out by asking IsMovingResults (src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:46); this line does not.",
+      "Proof R3-D10-005: src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:162-171 (HearScale) is the only place that writes HearProblem. OnScaleNameChanged (line 180), OnScaleRootChanged (line 194) and Refresh with another staff or no song leave it. The page shows it whenever it is not empty (src/GuitarProWizard.App/EditorView.xaml:540), right below the scale's own line (src/GuitarProWizard.App/EditorView.xaml:538).",
+      "Proof R3-D10-006: src/GuitarProWizard.App/ViewModels/SettingsTexts.cs:44 (ResultLook) reads the state of Windows at that moment, but SettingsTexts tells the page only when a setting changes (src/GuitarProWizard.App/ViewModels/SettingsTexts.cs:18). A change in Windows runs only AppLook.Refresh (src/GuitarProWizard.App/App.xaml.cs:63), which raises ScoreColoursChanged (src/GuitarProWizard.App/AppLook.cs:87); only the Editor and the piano roll listen to it (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:90, src/GuitarProWizard.App/PianoRollOverlay.cs:46). Opening All settings again raises nothing either (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:216). The words come from src/GuitarProWizard.Core/Settings/ResultSentences.cs:218.",
+      "Proof R3-D11-002: src/GuitarProWizard.App/ViewModels/MainViewModel.cs:565 (TabOf) takes the page from the first word of the setting's name: 'Output.BackupMinutes' gives the Output page and 'Editor.VelocityStep' gives -1 (no page). Both rows are on the Songs and files page, each with its own red line: src/GuitarProWizard.App/SettingsPage.xaml:162 and src/GuitarProWizard.App/SettingsPage.xaml:181. The comment at src/GuitarProWizard.App/ViewModels/MainViewModel.cs:526 (CheckSettings) says 'Each problem is shown once: next to its field, or in the list when its field is not on screen'; the list takes what src/GuitarProWizard.App/ViewModels/MainViewModel.cs:549 (IsOnScreen) denies. So on Songs and files both are listed as well, and on Output the backup problem counts as shown. No test covers TabOf. R2-B09-002 is about these two numbers stopping a run at all; it does not touch where the message stands.",
+      "Other findings named here: R2-B09-002 = task SS-QB-C15-B09 (A wrong number in a greyed box still blocks Preview and Process, and the box cannot be corrected).",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D10-004 no longer happens. How to see it: Demo build: Process a folder with several songs and many parts, then Delete results; look at the card while the files are moved. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D10-005 no longer happens. How to see it: Ctrl+F6, Scale on Off, press Hear, then choose any scale: the red line is still there. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D10-006 no longer happens. How to see it: Open All settings, Look, with the theme on Windows. Switch Windows to dark: the window changes, the sentence does not. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R3-D11-002 no longer happens. How to see it: All settings, Songs and files: type 45 in Minutes between backups and look at the top of the window. Then choose Output. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultSentencesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

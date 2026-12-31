@@ -1,0 +1,329 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C15-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.032193521,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T15:59:30Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "626ef2dd",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:57:22Z",
+      "updated_at": "2026-12-27T16:22:55Z",
+      "completed_at": "2026-12-27T16:22:55Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "626ef2dd"
+  },
+  "task": {
+    "title": "Fix R7-H01-001 + R7-VH16-004: The guide says nothing is written for a failed song, but the parts that worked stay in the save folder",
+    "objective": "R7-H01-001: Text only, the behaviour is on purpose. In the guide: 'When the song itself cannot be read or changed, nothing is written for it. When only one part goes wrong, the other parts are saved, and the row names the part that failed.' The sentence at docs/manual/guide.md:2376 about notes that cannot be played after Retune or Move to a key is right and stays. R7-VH16-004: In FailedNotice count songs with at least one written part apart: '1 of 7 songs was only partly made: some of its parts are saved, the others say why not.' and keep 'could not be made' for songs without any file; the button and the Failed view stay as they are. In WriteSongSheet add the warning 'The PDF for the whole song was not made, because not every part could be made.' when the song PDF was wanted and a part failed or was stopped. Tests: one failed part of three gives the new sentence and the warning; an unreadable song keeps the old sentence; both kinds in one run give both sentences.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H01-001, R7-VH16-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Tracks/NoteRefretter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchTypes.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-H01-001 (low, help): The answer to 'Why does a song say Failed?' promises that nothing is written for the failed song. That is right when a note cannot be played after a change of key or tuning, or when the song cannot be read. When only one part of the song goes wrong, the song also says Failed, but all its other parts are saved and stay. A user who trusts the sentence repairs a setting and runs again, and then has files of two different runs side by side, or finds files he believes cannot exist. Fix: Text only, the behaviour is on purpose. In the guide: 'When the song itself cannot be read or changed, nothing is written for it. When only one part goes wrong, the other parts are saved, and the row names the part that failed.' The sentence at docs/manual/guide.md:2376 about notes that cannot be played after Retune or Move to a key is right and stays."
+      },
+      {
+        "id": "FR-002",
+        "description": "R7-VH16-004 (low, language): When one of twelve parts of a song cannot be written, for example because its old file is open in another program, the other eleven are saved and can be used. The red notice still says '1 of 7 songs could not be made.', as if nothing of the song was there. For a song that was stopped in the middle the program does say 'only partly written'. With 'One PDF per song' on, the PDF for the whole song is then not made either, and no notice, row or report says so. Fix: In FailedNotice count songs with at least one written part apart: '1 of 7 songs was only partly made: some of its parts are saved, the others say why not.' and keep 'could not be made' for songs without any file; the button and the Failed view stay as they are. In WriteSongSheet add the warning 'The PDF for the whole song was not made, because not every part could be made.' when the song PDF was wanted and a part failed or was stopped. Tests: one failed part of three gives the new sentence and the warning; an unreadable song keeps the old sentence; both kinds in one run give both sentences."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-H01-001: Text only, the behaviour is on purpose. In the guide: 'When the song itself cannot be read or changed, nothing is written for it. When only one part goes wrong, the other parts are saved, and the row names the part that failed.' The sentence at docs/manual/guide.md:2376 about notes that cannot be played after Retune or Move to a key is right and stays. R7-VH16-004: In FailedNotice count songs with at least one written part apart: '1 of 7 songs was only partly made: some of its parts are saved, the others say why not.' and keep 'could not be made' for songs without any file; the button and the Failed view stay as they are. In WriteSongSheet add the warning 'The PDF for the whole song was not made, because not every part could be made.' when the song PDF was wanted and a part failed or was stopped. Tests: one failed part of three gives the new sentence and the warning; an unreadable song keeps the old sentence; both kinds in one run give both sentences."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Correct the guide in the same step (R7-H01-001): the answer to \"Why does a song say Failed?\" at docs/manual/guide.md:2366 must say that the other parts are saved when only one part goes wrong, in the same words as the new notice.",
+      "Root cause R7-H01-001: The sentence of the guide describes only failures that come before the cutting; the rule for a single failed part was left out.",
+      "Root cause R7-VH16-004: The notice knows only made and not made, and the song PDF is left out without a word on purpose in the code.",
+      "Proof R7-H01-001: docs/manual/guide.md:2366 ('nothing is written for the failed song'). src/GuitarProWizard.Core/Batch/SongProcessor.cs:610-613 (WritePart) marks one part Failed and goes on with the next; the comment at src/GuitarProWizard.Core/Batch/SongProcessor.cs:629 says it is meant so ('One broken part fails the file but never hides the parts that were written fine'). src/GuitarProWizard.Core/Batch/SongProcessor.cs:952 (OverallStatus) then calls the whole song Failed. src/GuitarProWizard.Core/Batch/PartWriter.cs:314-321 (Fail) deletes only the files of the part that failed. A real way there: Merge tracks set to After split. It runs in each part, and src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:97 stops with 'note ... does not fit on any free string of the merged track' only in the part that has such a chord. With 12 parts and one such chord, 11 parts are saved and the song is Failed.",
+      "Proof R7-VH16-004: src/GuitarProWizard.Core/Batch/SongProcessor.cs:954-959 (OverallStatus) makes the song Failed as soon as one part failed; the written parts stay (src/GuitarProWizard.Core/Batch/SongProcessor.cs:629). src/GuitarProWizard.Core/Batch/BatchTypes.cs:226-238 (FailedNotice) then says 'could not be made' for it in the same words as for a file that cannot be read. src/GuitarProWizard.Core/Batch/SongProcessor.cs:183-187 (WriteSongSheet) goes back without a warning when a part failed or was stopped, while its other two ways out without a PDF do leave one (lines 194 and 227).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R7-H01-001 no longer happens. How to see it: Two guitar tracks, a song of several parts, Merge tracks with After split, and one bar in which the two guitars together need more strings than there are. Press Process: the song is red and Failed, its row lists one failed part, and the save folder holds the others. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R7-VH16-004 no longer happens. How to see it: Process a song into parts with one PDF per song, open the MIDI file of one part in a program that locks it, and press Process again with 'If file exists' on Overwrite. (text checked against the code)",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,296 @@
+[
+ {
+  "id": "SS-PERF-MEM-EDITOR",
+  "title": "Memory: where the Editor's 456 MB goes",
+  "objective": "Measure by category (model, undo, overview, bitmaps, alphaTab renderers) once, with the 1000-bar song and 5 big songs open in tabs.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0254, 0260)",
+  "fr": [
+   "Check the tab count in the app; memory with 5 big songs open is tested."
+  ],
+  "ac": [
+   {
+    "description": "A category table is in docs/perf",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0254: Where does the 456 MB Editor peak with the 1000-bar song come from? → Measure it by category (model, undo, overview, bitmaps, alphaTab renderers) once before the decision is final",
+   "Settled PF-0260: Does the Editor keep several songs at once (tabs)? → Check the tab count in the app and test the memory with 5 big songs open"
+  ],
+  "files": [
+   {
+    "path": "ScoreShaper/docs/perf (.claude/project folder)",
+    "purpose": "category table"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "node ~/.claude/scripts/heavy.mjs -- dotnet run -c Release --project tests/GuitarProWizard.Benchmarks",
+    "purpose": "Benchmarks project run, output to the temp folder"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2"
+  ],
+  "order": 1229.953
+ },
+ {
+  "id": "SS-PERF-MEM-UNDO",
+  "title": "Memory: undo history limit by memory",
+  "objective": "Measure undo growth on a one-hour soak and, if it grows, limit the history by memory instead of count.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0255)",
+  "fr": [
+   "Growth is measured first; a limit is added only if growth shows."
+  ],
+  "ac": [
+   {
+    "description": "A test shows the history stays under its memory limit",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0255: How big may the undo history grow? → Measure it on a one-hour soak and limit it by memory, not count, if growth shows"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App",
+    "purpose": "undo history"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Undo\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-MEM-EDITOR"
+  ],
+  "order": 1229.954285714
+ },
+ {
+  "id": "SS-PERF-MEM-CLOSE",
+  "title": "Memory: free renderers when a song closes",
+  "objective": "Free the alphaTab renderers and bitmaps at song close and prove it in the 50-song open and close loop.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0256)",
+  "fr": [
+   "Growth over 50 opens and closes stays under +10%."
+  ],
+  "ac": [
+   {
+    "description": "The 50-song loop test stays within 10% growth",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0256: Should unused songs' renderers be freed when switching songs? → Free them at song close, tested in the 50-song loop"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App",
+    "purpose": "song close"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~OpenAndMemoryBudgetTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-MEM-EDITOR"
+  ],
+  "order": 1229.955571429
+ },
+ {
+  "id": "SS-PERF-MEM-ROLL",
+  "title": "Memory: bound the piano roll bitmaps",
+  "objective": "Bound the roll bitmaps by a fixed number of visible tiles and measure at 10,000 bars.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0257)",
+  "fr": [
+   "Memory does not grow with song length beyond the tile bound."
+  ],
+  "ac": [
+   {
+    "description": "Memory at 10,000 bars is within the tile bound",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0257: Are the piano roll bitmaps bounded? → Yes, bounded by a fixed number of visible tiles, measured at 10,000 bars"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App",
+    "purpose": "roll tiles"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Roll\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-MEM-EDITOR"
+  ],
+  "order": 1229.956857143
+ },
+ {
+  "id": "SS-PERF-MEM-TAKE",
+  "title": "Memory: recording test and take cap",
+  "objective": "Run the 10-minute recording memory test from fake MIDI input and store a take over 60 minutes in a temp file on disk.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0258, 0259)",
+  "fr": [
+   "A take over 60 minutes goes to a temp file; the file is deleted with the take."
+  ],
+  "ac": [
+   {
+    "description": "A test of a long take shows memory flat and the temp file removed",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0258: How long is the recording test for memory? → 10 minutes from fake MIDI input, as the task says",
+   "Settled PF-0259: Is the recorded take memory-capped? → Yes: a take over 60 minutes is stored on disk in a temp file"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing",
+    "purpose": "recorded take"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Recording\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-MEM-EDITOR"
+  ],
+  "order": 1229.958142857
+ },
+ {
+  "id": "SS-PERF-MEM-LIBRARY",
+  "title": "Memory: the Library window and scan",
+  "objective": "Check that the Library window keeps only facts (SongFacts), not scores; scan streamed one song at a time on pool threads; list the catalog size once.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0263-0266, 0269)",
+  "fr": [
+   "The window does not freeze while 1,163 songs scan; unreadable names or paths over 260 characters fail with the plain message as today."
+  ],
+  "ac": [
+   {
+    "description": "A test shows scores are dropped after the facts are taken",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0263: Is a library of 1,163 songs held open in the Library window at once? → Check whether the Library window keeps the songs; keep only facts (SongFacts) not scores",
+   "Settled PF-0264: How big is the catalog of facts per song? → Measure and list it once in the result",
+   "Settled PF-0265: Is the library scan streamed or loaded first? → Streamed: one song at a time, then dropped",
+   "Settled PF-0266: Does the Library window freeze when it scans 1,163 songs? → It must not: scan on pool threads and update in groups",
+   "Settled PF-0269: How are songs with unreadable names or paths over 260 characters handled in the run? → The same as today: they fail with the plain message",
+   "Out PF-0268: Is the library scan result cached on disk to speed later runs? → No: a cache can be wrong and adds files"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App",
+    "purpose": "Library window scan"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Library\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-MEM-EDITOR"
+  ],
+  "order": 1229.959428571
+ },
+ {
+  "id": "SS-PERF-MEM-GUARD",
+  "title": "Memory: guard tests at the figure of the outcome",
+  "objective": "Set the memory guard tests: the library run 1.5 GB budget (the reader's 1 GB when the reader is on), the biggest song under 600 MB, the peak after any number of opens under 1.5 GB; the accepted 2.2 GB if the reader is not merged.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (PF-0339)",
+  "fr": [
+   "The figure is the working set peak, for the command line tool (strict) and the app; the Editor budget of 500 MB stays."
+  ],
+  "ac": [
+   {
+    "description": "The memory guard tests pass with SCORESHAPER_BUDGETS=1 at the outcome's figure",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled PF-0339: What is the new accepted memory guard if accepted? → 2.2 GB for the library run"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Tests/Budgets/OpenAndMemoryBudgetTests.cs",
+    "purpose": "memory guards"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~OpenAndMemoryBudgetTests\"",
+    "purpose": "scoped tests"
+   }
+  ],
+  "depends_on": [
+   "SS-AU-STAGE2",
+   "SS-PERF-RDR-DECIDE",
+   "SS-PERF-MEM-CLOSE"
+  ],
+  "order": 1229.960714286
+ }
+]

@@ -1,0 +1,38 @@
+{
+  "id": "X10",
+  "round": "r18",
+  "verdicts": {
+    "R18-X10-001": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "fix": "No own advice per tool is needed: make the three sentences in SkipRules.FixFor true for every tool that uses them. NoStrings: 'This tool needs a guitar or bass track.' NotDrum: 'Select hits of a drum track.' The last one (no playable place): 'Choose another setting or another note, or a track whose strings reach that pitch.' Build it after R2-B15-008, R7-H10-003 and R3-D04-002, which change the same method; after R3-D04-002 the pitch tools no longer give the reason NoStrings, so nothing is lost there. R9-K13-001 stays as planned. Change the tests that hold the old words (tests/GuitarProWizard.Tests/Editing/TrillCommandTests.cs:83 and :91, and the others that a search for 'smaller step or another octave' and 'Pitch and Octave in Details' finds). New test: no sentence of FixFor contains 'octave', 'smaller step', 'Details' or 'Rolls and flams'; To trill on an open string with Semitone down shows the new last sentence.",
+      "why": "True and new. Gone through tool by tool, it is wider than described. 'Smaller step or another octave' is wrong not only for To trill but also for Mirror, Rotate and Reverse pitches, Remap to scale, Remap pitches, Randomize pitch, Harmonize, Chord builder while Root octave is hidden, and for a note drawn or moved in the piano roll; only Transpose really has both settings. 'Pitch and Octave in Details' comes in To trill, Slides, Whammy bar, Harmonic, Golpe, Rasgueado, Wah-wah, Barre line, String number, the techniques of the piano roll and Chord builder. 'Rolls and flams' comes in Hi-hat state and Rim shot. So advice of its own for the mark tools alone, as proposed, would leave the wrong sentence in about nine pitch tools; three true sentences are smaller and cover all. Recounted: 18 pitched tracks without strings in 10 songs."
+    },
+    "R18-X10-002": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "how_to_see": "Editor: give a beat a chord box (Chord box window, name Am, a few dots), then open Chord name, empty the name, read the line and press OK. Open Chord box again on this beat: the dots are gone. On the page of the Editor you cannot see it today, because it shows no boxes at all (R1-U03-003); the printed sheet shows it.",
+      "why": "True and new; the fix stays as written. Recounted: 85 songs have boxes with dots, on 9,786 of 13,604 beats with a chord. Only the way to see it was wrong: 'the box above the beat is gone' cannot be seen on the Editor's page before R1-U03-003 is built. Build it with R4-E11-013, whose condition decides which beats count: the number of boxes is then taken from the same beats, and a box without a name, which that repair lets you take off, is named in the same sentence ('Takes 1 chord box off.')."
+    },
+    "R18-X10-003": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "True and new: TempoRamp.WriteText asks whether the place is free and Preview does not. The guide states the rule (docs/manual/guide.md:656), so only the window and the message are wrong. Recounted: 578 songs have a text on the first beat of some bar (7,352 bars; the finding says 7,333, which changes nothing). EditResult has a Message, so 'EditResult.Done(...) with { Message = ... }' is enough, and the test in TempoToolTests that the text stays keeps its place."
+    },
+    "R18-X10-004": {
+      "verdict": "changed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "fix": "Count only real syllables. In Preview: 'Writes 147 syllables of verse 1 from bar 1 to bar N.', where N is the bar of the last real syllable, not of the last skip. LyricsPlan.Make leaves skips out of LeftOver, because a skip that finds no note loses nothing. When only skips are typed, follow R7-U03-002: 'These words change nothing.' when the verse has no words from this bar on, and 'Takes verse N off from bar ...' only when old words really go. Build it after R4-E11-002, R8-U10-002 and R7-U03-002, which change the same plan, and together with R3-D04-012 ('Writes 1 syllable'). Tests in tests/GuitarProWizard.Tests/Editing/Stage2/LyricsWindowTests.cs: 'a - - b' says 2 syllables; 'a - -' names the bar of 'a'; 'a -' with only one note left says nothing is left over; '- -' on a track without words says 'These words change nothing.'; left-over words are still named.",
+      "why": "True and new. Recounted: 157 verses in 122 songs, the number is too high in 89 verses of 80 songs; 'Fairies Wear Boots' 147 against 1,046, 'Romanticide' verse 2 63 against 306. The guide calls a lone hyphen a skip and says that the line tells how many syllables are written. Changed are two points of the fix: 'Takes verse N off' for a verse of only skips would be the wrong promise that R7-U03-002 removes, and 'to bar N' would still name the bar of a skip. The second job found nothing new in Song check, Compare songs, Song overview, Go to, typing notes by keys, Whammy bar, Kit map, Tempo changes and Merge tracks as voices: the sentences with a number, a bar, a name or a promise were read with the code behind them, for nothing selected, several tracks and a pickup or repeats; the program was not started. What is not true there is known (R1-C09-008, R3-D06-003, R3-D09-006, R4-E02-001, R4-U04-002, R6-G08-009, R6-U09-005, R7-H16-005, R7-U08-002, R8-U04-001, R12-N07-002, R15-U08-001, R16-T04-002, R16-U09-003). Text tab and MusicXML, held note by note: in the 40 songs of X09 all bars of all tracks, not only 32 bars, and in 11 more songs, 8 of them with a capo, with the audit's copies of both writers (rules10) and an own script that reads the result back against the song. Bars, places, lengths, ties, strings and frets agree. What differs is known: notes in one column (R3-D18-003, R10-L11-003), harmonics (R10-L09-001, R11-M01-001) and grace notes (R10-L09-002). A selection that begins inside a bar and a hidden track change nothing, because both exports always write the whole track or song, as the guide says; the capo is in the MusicXML file and is missing in the text tab, as the guide says; a written pitch gets its transposition, but this was only read in the code, because no track without strings in the 1,162 songs has one. Exports and the settings of the song: mute and solo go only into Export as audio, and its window says so, while the guide says they are never saved; volume, pan, tuning and layout are known where they get lost (R7-U04-004, R8-VU07-001, R1-U03-001, R1-U03-005), hidden tracks too (R6-U01-003) and the title too (R2-U03-003)."
+    }
+  },
+  "extra": []
+}

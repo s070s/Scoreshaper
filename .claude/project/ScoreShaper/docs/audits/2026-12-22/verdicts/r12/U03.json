@@ -1,0 +1,15 @@
+{
+ "id": "U03",
+ "round": "r12",
+ "verdicts": {
+  "R12-U03-001": {
+   "verdict": "confirmed",
+   "why": "Right in the code: src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:84 finds no instrument in 'Clarinet' or 'Ukulele' (lists at :25 and :28), so :90-91 lets the words decide, and src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:183 and :270 then leave out the tab and write 'Voc.'. Low is right: my own recount over all 1,162 songs finds 10 tracks that count as a singer by their words, all with a singer's name, so only parts made by the user are hit. SPEC.md:103 (vocals by name, voice sound 85 or sung lyrics) stays as it is; the guide already promises that a name with an instrument wins. Not covered by R1-U03-005 (tab for names without an instrument), R5-U05-001 (short names) or R12-N13-001 (words switched off). The new words are harmless for the real songs: no track with sound 85 and no singer changes its family. Build it with SS-QB6-C16-B01 (R6-G12-002), which changes the same lists; its rule 'a name that names an instrument' then holds for the new words too."
+  },
+  "R12-U03-002": {
+   "verdict": "confirmed",
+   "why": "Right in the code: the key at src/GuitarProWizard.Core/Editing/TrackRanges.cs:98 holds name, sound and lowest string, while the family also asks for words and chords (src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:90, :231-257), and nothing else empties the store. My own recount gives the same 228 tracks in 173 songs. Low, because it needs words typed under such a track. The fix is the simplest one: the range then depends on nothing outside the key. Build it inside SS-QB-C09-B05 (R3-D14-002, R1-U06-003, R1-U06-006), which changes the same method and adds the highest string to the key, and correct the comment at :95, which would no longer be true. No finding of rounds 7 to 11 names it."
+  }
+ },
+ "extra": []
+}

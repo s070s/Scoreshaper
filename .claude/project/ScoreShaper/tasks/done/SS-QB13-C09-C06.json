@@ -1,0 +1,317 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB13-C09-C06",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1586287116002,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C12-B17"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T16:20:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "8e4196af",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T22:41:07Z",
+      "updated_at": "2026-12-27T16:35:14Z",
+      "completed_at": "2026-12-27T16:35:14Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "8e4196af"
+  },
+  "task": {
+    "title": "Fix R13-U07-001: Waveform strip: the last bar before a repeat or a jump shows the recording of the whole next round, squeezed into one bar",
+    "objective": "R13-U07-001: Let EditorTransport give a start and an end for each written bar: EditorPlayback.RangeOfTicks from the bar's start to its end gives both for the first time it is played. A bar that is never played has none (null). EditorWaveform takes this list and draws each bar from its own start to its own end; for a bar without times it draws nothing. It must skip such a bar itself: PeakBetween with an equal start and end still gives the level of one short piece, so an empty stretch would be drawn as a flat block. The sound of the later rounds is not drawn. Still give null for the whole list while the sound is not made. Build it after R2-B10-003 (SS-QB-C12-B17), which makes this list arrive in time. Correct the class comment of EditorWaveform, the comment of WaveformBars and, in docs/manual/guide.md:1223, add that a repeated bar shows its first round. Tests in BackingAudioBarTimesTests: with bars 2 and 3 played twice at 100 BPM every bar is 2.4 s long and bar 3 ends at 7.2 s; the first ending is as long as its own bars; the bar with D.C. is as long as itself; a bar that is never played has no times and the bar before it keeps its length; the tests without repeats keep their times.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-U07-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorWaveform.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/BackingWaveform.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/BackingAudioBarTimesTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R13-U07-001 (low, ui): Under the overview the recording is drawn bar by bar, so that you can see whether it fits the song. In a song with repeats, which play as written unless you switch that off, the last bar of each repeat shows not only its own sound but everything that is heard until the song goes on after the repeat. In 'Fates Warning - In A Word' bar 6 lasts 0.75 seconds, and its column shows 15.75 seconds of the recording. In 'Meshuggah - Transfixion' this happens ten times. In these places the strip looks loud and full although the bar may be quiet, and it cannot be used to check the start of the recording. Fix: Let EditorTransport give a start and an end for each written bar: EditorPlayback.RangeOfTicks from the bar's start to its end gives both for the first time it is played. A bar that is never played has none (null). EditorWaveform takes this list and draws each bar from its own start to its own end; for a bar without times it draws nothing. It must skip such a bar itself: PeakBetween with an equal start and end still gives the level of one short piece, so an empty stretch would be drawn as a flat block. The sound of the later rounds is not drawn. Still give null for the whole list while the sound is not made. Build it after R2-B10-003 (SS-QB-C12-B17), which makes this list arrive in time. Correct the class comment of EditorWaveform, the comment of WaveformBars and, in docs/manual/guide.md:1223, add that a repeated bar shows its first round. Tests in BackingAudioBarTimesTests: with bars 2 and 3 played twice at 100 BPM every bar is 2.4 s long and bar 3 ends at 7.2 s; the first ending is as long as its own bars; the bar with D.C. is as long as itself; a bar that is never played has no times and the bar before it keeps its length; the tests without repeats keep their times."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R13-U07-001: Let EditorTransport give a start and an end for each written bar: EditorPlayback.RangeOfTicks from the bar's start to its end gives both for the first time it is played. A bar that is never played has none (null). EditorWaveform takes this list and draws each bar from its own start to its own end; for a bar without times it draws nothing. It must skip such a bar itself: PeakBetween with an equal start and end still gives the level of one short piece, so an empty stretch would be drawn as a flat block. The sound of the later rounds is not drawn. Still give null for the whole list while the sound is not made. Build it after R2-B10-003 (SS-QB-C12-B17), which makes this list arrive in time. Correct the class comment of EditorWaveform, the comment of WaveformBars and, in docs/manual/guide.md:1223, add that a repeated bar shows its first round. Tests in BackingAudioBarTimesTests: with bars 2 and 3 played twice at 100 BPM every bar is 2.4 s long and bar 3 ends at 7.2 s; the first ending is as long as its own bars; the bar with D.C. is as long as itself; a bar that is never played has no times and the bar before it keeps its length; the tests without repeats keep their times."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C12-B17: this fix stands on it.",
+      "Root cause R13-U07-001: The end of a bar is taken from the first start of the next written bar, which is only right when the next bar is played directly after it.",
+      "Proof R13-U07-001: src/GuitarProWizard.Core/Editing/EditorTransport.cs:352 (BarStartSeconds) gives for each written bar only the time at which it is first played (:364), and at the end the end of the last bar (:370). src/GuitarProWizard.App/EditorWaveform.cs:98 (LevelAt) takes the first time of the next bar as the end of a bar. For the last bar of a repeat, for the last bar of a first ending and for the bar with D.C. or D.S. the next bar is first played only after all later rounds, so its column covers this bar and every later round, and src/GuitarProWizard.Core/Playback/BackingWaveform.cs:39 (PeakBetween) takes the loudest sound of that long stretch for each pixel. Worked out anew: place 399 (Fates Warning, bars 1 to 6 twice): bar 6 shows 15.75 s for a bar of 0.75 s. Place 690 (Meshuggah): bars 5, 9, 17, 21, 25, 29, 33 and 52 show 8.82 s for 1.76 s, bars 62 and 66 show 10.59 s for 2.65 s. Counted over all songs with a copy of alphaTab's own play order: 276 of 1,141 songs without jumps with 1,221 such bars, and 20 of the 21 songs with D.C., D.S. or Coda with 86 more. The same list has a second fault: a bar that is never played gets the start of the bar before it, not its end, as the summary at :349 says (previous holds a start). The bar before it then has no length and is drawn as one flat block, and the bar that is never played shows the sound of its neighbour; in the input folder this is only bar 174 of place 93 and bar 43 of place 993. tests/GuitarProWizard.Tests/Editing/BackingAudioBarTimesTests.cs:49 checks the starts and only that the numbers never go down. docs/manual/guide.md:1223 promises a strip with the same bar columns.",
+      "The same fault, seen at another place (R13-VU05-001); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: In a song with repeats the waveform strip squeezes the whole second round into the last bar of the repeat. src/GuitarProWizard.Core/Editing/EditorTransport.cs:352-375 (BarStartSeconds) gives only the time at which each bar is played for the first time. src/GuitarProWizard.App/EditorWaveform.cs (LevelAt) takes the start of the next bar as the end of a bar. Worked through with the song of the test (100 bpm, bars of 2.4 s, bars 2 and 3 played twice): order 1 2 3 2 3 4, starts 0, 2.4, 4.8 and 12.0, so the column of bar 3 covers 4.8 to 12.0 seconds, three bars, in place of 4.8 to 7.2. tests/GuitarProWizard.Tests/Editing/BackingAudioBarTimesTests.cs (WithRepeats_ABarIsPlacedAtItsFirstTime_AndStraightThroughHasNoGap) checks the first three starts and only that the numbers rise, not the fourth. The guide (docs/manual/guide.md:1223) says that the strip has the same bar columns as the overview. R2-B10-003 is about the empty strip before the first Play. Its older plan: Let EditorTransport give a start and an end for each bar: the end is the end of its first round (RangeOfTicks of the bar gives both). EditorWaveform draws each column from these two times. A bar that is never played stays empty. Build it with R2-B10-003, which works on the same call. Tests in BackingAudioBarTimesTests: the repeat song gives 0 to 2.4, 2.4 to 4.8, 4.8 to 7.2 and 12.0 to 14.4; a song without repeats gives the same picture as today; a first and a second ending; a bar that a jump skips. Checker: The same fault, found at the same time by user U07 (the last bar of a repeat in the waveform strip).",
+      "Other findings named here: R2-B10-003 = task SS-QB-C12-B17 (The waveform strip of an added audio file stays empty until the song has been played).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R13-U07-001 no longer happens. How to see it: Open a song with a repeat sign and Play repeats on, add a recording, press Play once so that the strip is drawn, and look at the column of the last bar before the repeat end: it holds the picture of the whole next round. Switch Play repeats off: the column is normal. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BackingAudioBarTimesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

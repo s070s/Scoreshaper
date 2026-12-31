@@ -1,0 +1,18 @@
+{
+  "id": "Q27",
+  "round": "r14",
+  "verdicts": {
+    "R14-Q27-001": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "In SongCompare.Find pair a name that stands once in both songs as today. For a name that stands more than once in one of the songs, look at all pairs of tracks of that name (drum tracks only with drum tracks) and count the bars with notes that are the same in both, wherever they stand in the song, each bar counted once; so a bar put in or taken out does not disturb the pairing. A count is used only when it is at least a quarter (one named constant) of the bars with notes of the track that has fewer of them. Take the pairs with the most equal bars first, each track once, equal counts in track order. The tracks that are left are paired in track order as today, so a transposed copy gives the same list as before (E4-0452). BarMusic is a plain class, so give it a small comparer over its notes (the SequenceEqual of today) or make one key text per bar for the counting. The rest of Compare, with the moved bars of R7-H18-004, then runs on these pairs; the pairing does not need it. Use the same rule for the second pass over cut names from R12-U04-002, in place of plain track order. In the two sentences 'Only in the first song' and 'Only in the second song' use the shown name with the track number from the helper of R7-U10-005 when the name repeats. Tests in SongCompareTests: three tracks 'Yuhki', the first one deleted, gives no difference and names the deleted track; the same with one empty bar put in near the start keeps the right pairs; two tracks of one name that changed places give no difference; two tracks of one name, both transposed, are paired in order; a drum track and a guitar of one name are never paired.",
+      "why": "True. Tried again over all songs: 154 have a repeated track name, and with the first track of such a group taken out the order of today is wrong in 151, with two tracks changed over also in 151. The settled answers E4-0448 to E4-0453 say 'every track with the same name' and nothing about repeated names. R7-U10-005, R7-H18-004 and R12-U04-002 do not cover it; build it after these three. The pairing of the plan (equal bars at the same place) needed a correction: with one bar put in near the start it is wrong again in 133 songs, and in 74 when a track was deleted too. Counting equal bars wherever they stand, with the quarter as a floor, is wrong in 0 songs for swapped tracks, 0 with a bar put in, and 7 with a deleted track, and there only between tracks that are nearly empty. A transposed copy pairs differently in 1 of 154 songs and is still listed as different; without the floor it would be 13. Speed: the slowest song took under 7 thousandths of a second in the trial, the largest group is 9 tracks of one name with 377 bars, so 20 tracks (400 pairs) are no problem. Low stays: Compare only shows, it changes nothing."
+    },
+    "R14-Q27-002": {
+      "verdict": "duplicate",
+      "duplicate_of": "R3-U03-004",
+      "why": "Same cause and same place. The words added to that task by R13-U03-001 already make one constant sentence that names tempo, key and time signatures, repeats, endings, jumps, tuning, sounds and volume, shown after both answers and in the guide. New is only the loudness of the notes and the case where no track was compared. ADD TO SS-QB-C09-C14 (R3-U03-004): 'In the constant sentence name the loudness of the notes too, right after the playing marks. Leave the sentence out when no track of the two songs has the same name, because then nothing was compared.'"
+    }
+  },
+  "extra": []
+}

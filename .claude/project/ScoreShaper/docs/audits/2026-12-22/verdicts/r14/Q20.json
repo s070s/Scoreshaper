@@ -1,0 +1,51 @@
+{
+  "id": "Q20",
+  "round": "r14",
+  "verdicts": {
+    "R14-Q20-001": {
+      "verdict": "changed",
+      "fix": "Add a first choice 'Keep as it is' (key 'keep') to the Track names list: the words that the Jump window already uses for the same thing (src/GuitarProWizard.Core/Editing/JumpTool.cs:97). StartWith picks it when StaffNames.Of gives null. With it, StaffNamesCommand changes only GlobalDisplayTuning and leaves the six name rules alone, so the print rules in SheetRenderer stay as they are too. When the song has one of the three looks, the window opens on that look as today, and 'Keep as it is' leaves the names alone as well. Say in the guide's line about Track names (docs/manual/guide.md:679) what the choice means. Build it with R11-M14-001 (SS-QB11-C06-B06), which works on the tuning half of the same window. Tests in Stage3StaffNamesTests: a song without a choice opens on 'Keep as it is'; Hide alone changes only the tuning rule, StaffNames.Of stays null and a one-track print still has no name; Full, Short and None work as today; change the expected start value of the existing window test; Undo gives the old look back.",
+      "why": "True: StartWith in src/GuitarProWizard.Core/Editing/StaffNamesTool.cs:133 shows Short for a song without one of the three looks, and Apply (:88-97) writes the names together with the tuning; src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:216 then leaves the print rule for one track out. No decision wants this: the test at tests/GuitarProWizard.Tests/Editing/Stage3/Stage3StaffNamesTests.cs:99 only holds the start value. The 201 Guitar Pro 7 and 8 songs were counted again. R3-D01-007 covers the clef windows only, R11-M14-001 the tuning list only. Low stays: Undo puts it back and no music is lost. Only the name of the new choice is changed, so that one thing has one name in the app. ADD TO SS-QB-C06-C08 (R3-D01-007): 'Call the first line Keep as it is, the words the Jump window already uses for the same thing, not As it is now.'"
+    },
+    "R14-Q20-002": {
+      "verdict": "confirmed",
+      "why": "True: StartWith (src/GuitarProWizard.Core/Editing/JumpTool.cs:131-141) fills the lists from the cursor's bar, Run (:147) uses the typed bar, and Put (:76-81) takes the sign off for 'None'. Nothing says it: the tool has no preview sentence (src/GuitarProWizard.Core/Editing/EditorTools.cs:1619-1624 registers fields, start values and forgotten keys only), the message names only jumps that can no longer be played, and docs/manual/guide.md:625 explains 'Keep as it is' but not that the lists belong to the cursor's bar. The picture behind the window may show it when 'Show the change in the music' is on. Real songs: 39 bars in 21 songs have a sign and 37 bars in 19 songs a jump, so it is rare: low. Not covered: R3-U03-003 (SS-QB-C06-C08) is the section window, R1-C07-003 (SS-QB-C07-A02) builds the mechanism for the Lyrics window and should come first, R2-B14-002, R4-E09 and R6-G06-001 are other faults. The first way of the fix is the better one, because the user then also sees what the typed bar has."
+    },
+    "R14-Q20-003": {
+      "verdict": "changed",
+      "title": "Split 'Between repeat signs' (today 'By repeats'): a song that is one repeated block from start to end is told 'No repeat signs found' and marked 'Done, check'",
+      "fix": "Do it in the same change as R4-E03-002 (SS-QB-C02-C12). In AddNothingFoundNote, for the repeat method, ask context.Boundaries.SharedRepeatBlock for the first and the last kept bar. When one block holds them all, add no note at all: a song that stays in one part is what was asked for, and one that was cut by the length limit already gets the sentence of SplitRules.WarnIfRepeatBlockIsCut ('Bars 1-70 (between repeat signs) were cut, because a part may have at most 32 bars.') while repeat blocks are to be kept whole; with that setting off the cut is what the user chose. When there is a start sign and no block, say 'The repeat start has no repeat end' with today's ending. A song without any sign keeps today's sentence. In the guide and in comments use the new name of the choice from R14-Q14-001, 'Between repeat signs'. Tests in SplitMethodTests: one block over 8 bars gives one part and no note, also with only an end sign in the last bar; over 70 bars only the sentence about the cut block; a start sign alone the other sentence; the two existing tests stay.",
+      "why": "True: src/GuitarProWizard.Core/Splitting/Splitter.cs:134 takes one part for 'nothing found', and src/GuitarProWizard.Core/Batch/BatchTypes.cs:104 makes 'check' of it. A song with only an end sign in its last bar is also one block (the start is then bar 1). Recount: 299 songs have repeat signs, none is one block, also after empty edge bars are left out, and 3 have a start sign without an end; so low, for short practice files. No settled answer wants this sentence. R4-E03-002 is the empty-bar method, and no R1-C02 finding covers it. The fix is simpler than the auditor's: the sentence about the cut block exists already (src/GuitarProWizard.Core/Splitting/SplitRules.cs:229), a second one would say the same twice."
+    }
+  },
+  "extra": [
+    {
+      "id": "R14-VQ20-001",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Choosing a key in the piano roll's Keys box closes the box, and the planned repair gives the keyboard back only after Esc",
+      "problem": "The Keys button of the piano roll shows the three likeliest keys. The repair planned in R1-C14-013 puts the keyboard into this box when it opens and gives it back to the roll when Esc closes it. Choosing one of the keys with Enter closes the box as well, with the pressed button in it, and the plan does not say that the roll gets the keyboard back then. The next key would do nothing in the roll until the user goes back in.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:149-160 (ApplyKeyGuess) sets IsKeyListOpen to false; the pop-up at src/GuitarProWizard.App/PianoRollView.xaml:60 is bound to it and has no handler, and its KeysButton (:58) cannot take the keyboard (Focusable False). The words joined to R1-C14-013 (SS-QB-C14-B12) name only 'Esc closes it and gives the keyboard back to the roll'. The Editor's keys are handled only while the keyboard is inside it (src/GuitarProWizard.App/EditorView.xaml.cs:50). Where Windows puts the keyboard when the pop-up closes needs a live look.",
+      "how_to_see": "After the repair of R1-C14-013: right-click menu, Likeliest keys, Enter on the first key, then an arrow key: see whether the roll moves.",
+      "root_cause": "The box has two ways to close, and the plan looks at one.",
+      "fix": "ADD TO SS-QB-C14-B12 (R1-C14-013): 'Give the keyboard back in the Closed handler of the pop-up, not only at Esc: choosing a key in the Keys box closes it too. Do it when the keyboard was in the box or is nowhere, not when the user clicked somewhere else, and for a key press only after the key is up, because Enter that repeats would work in the roll.'",
+      "open_task": "SS-QB-C14-B12"
+    },
+    {
+      "id": "R14-VQ20-002",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "One more value that nothing uses: the fade time in Motion.cs",
+      "problem": "Motion.FadeTime (83 ms) is described as the time of a fade, but both fades of the app use EnterTime. Who changes the number sees no effect.",
+      "proof": "src/GuitarProWizard.App/Motion.cs:10 is the only place in src and tests that has the name FadeTime; src/GuitarProWizard.App/Toast.xaml.cs:27 and src/GuitarProWizard.App/TeachingTip.cs:28 pass EnterTime. It is not in the lists of unused parts of R9-K13-006, R9-K13-007, R9-K13-008, R9-VK13-001, R1-C05-019, R4-E07-007 and R2-VB03-001.",
+      "how_to_see": "Search src and tests for FadeTime.",
+      "root_cause": "The value was written down with the other motion times and never needed.",
+      "fix": "ADD TO SS-QB9-C12-C01 (R9-K13-008): 'Also delete Motion.FadeTime in src/GuitarProWizard.App/Motion.cs, which nothing uses.'",
+      "open_task": "SS-QB9-C12-C01"
+    }
+  ]
+}

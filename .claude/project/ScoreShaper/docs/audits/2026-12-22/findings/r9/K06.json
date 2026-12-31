@@ -1,0 +1,84 @@
+{
+  "id": "K06",
+  "round": "r9",
+  "checked": [
+    "Comparing bars (PatternMatcher: shift, match share, octave and transposed copies, bar keys): 36,000 pairs over all tracks and 26,190 pairs of two tracks. Compare(A,B) gives the same answer as Compare(B,A) with the shift turned round; a block equals itself; a 100% match always has equal bar keys (4,160 matches)",
+    "Riffs and phrases (PatternFinder): 6,000 made songs of 1 to 40 bars. A bar belongs to one pattern only",
+    "Repeat blocks: 6,000 songs. Blocks are in order and never overlap",
+    "Leaving out repeats (RepeatScanner, DuplicateRemover): 12,000 runs with First and Last and 1 or 2 copies. Every left-out bar is named once, the copy that is named stays, a repeat block goes as a whole. Broken: the left-out music is like the copy that stays (102 of 12,000, only with Last and How alike below 100%)",
+    "Repeated parts and their numbers (MarkSameParts, NumberWrittenParts): 40,000 cases. Numbers have no gaps and every copy points to a kept part. Broken in the same way (1,679 of 14,577 with Last and below 100%, none of the others)",
+    "Sections (SectionFinder): 6,000 songs. Sections cover every bar once and in order; found sections are never over the longest and, when the longest is at least twice the shortest less one, never under the shortest",
+    "Split points (Every N bars, Equal parts, By sections, repeat signs, empty bars): 6,000 songs for each method. Order kept, no bar twice, only silent bars missing, no empty part, no part over the longest, no repeat block cut without a warning, the asked number of equal parts when nothing else stands against it",
+    "Level: the 90% place is the same as with whole numbers for 1 to 5,000 bars; the level filter puts each level on one side of an edge (90 cases)",
+    "Tempo filter: every shown tempo is on one side of an edge (102,870 pairs, and 4,000 tempos with fractions)",
+    "Key finder: 5,000 made songs; the key moves with the song when it is transposed",
+    "Fingerprints: 20,000 made bars and three-track songs. The riff text does not depend on the order of the tracks. Broken: the song text depends on it, and both depend on which voice a doubled note of two lengths stands in",
+    "Track choice (TrackRuleBuilder and TrackRule): 17,774 rules from ticked boxes take exactly the ticked tracks again",
+    "Tracks by range (PitchRanges, Split by pitch): every split note with every pitch (16,384) gives exactly one track; 52,049 typed cases give at most one range, and a note outside all ranges is named in an error",
+    "Exact copies: 5,000 groups; the file that stays does not depend on the order of the list",
+    "Compare songs: 20,000 pairs with single and repeated track names; both directions give the same differences",
+    "Catalogue sort in the page: 324 pairs and 880 triples; the order is not consistent for mixed columns (known). Select every nth point: 10 bar shapes (known)",
+    "By reading: SameMusicClaims, PartRegister, MarkSameMusic, MarkSamePartsAcrossSongs, SongFilter, Tunings, ScaleFinder, GridSelect, PitchSelect, NoteFilter, TrackRanges, PatternLibraryStore, OutputFileGroups"
+  ],
+  "already_known": [
+    "R1-C02-001",
+    "R1-C02-002",
+    "R1-C02-003",
+    "R1-C02-004",
+    "R1-C17-021",
+    "R2-B16-002",
+    "R3-D06-004",
+    "R3-D07-002",
+    "R4-E03-001",
+    "R4-E06-004",
+    "R5-F18-003"
+  ],
+  "not_checked": [
+    "Nothing was run in the app. The rules were rebuilt by hand in Node, so a slip in the rebuilding can hide a fault",
+    "The rules over several songs and several runs (SameMusicClaims, PartRegister, MarkSameMusic, MarkSamePartsAcrossSongs) were only followed by reading, not rebuilt; every hint found there was already known",
+    "Sections and parts when the longest is less than twice the shortest: some parts may then be shorter than the shortest although another cut would fit. This was seen by reading only and not worked out",
+    "How often the two broken fingerprint laws and the Which repeats case occur in the real songs of the input folder was not counted",
+    "PatternCapture was not read; the finding of instrument families from sung lines was read but not rebuilt"
+  ],
+  "findings": [
+    {
+      "id": "R9-K06-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With Which repeats = Last and How alike below 100%, bars or parts are left out as a repeat of music that is less alike than asked",
+      "problem": "The user sets How alike to 75% and keeps the last copy of each repeat. A riff comes three times: once plain, once with its first note changed, once with its second note changed. Both changed ones are 75% like the plain one, but only 50% like each other. ScoreShaper keeps only the last one and leaves out the other two. The report calls the second one a repeat of the last, although half of its notes are different, and this version is in no new file. With First this cannot happen.",
+      "proof": "src/GuitarProWizard.Core/Duplicates/RepeatScanner.cs:105 (FindEarlierCopy) and src/GuitarProWizard.Core/Duplicates/RepeatScanner.cs:151 (AddToGroup) put a block into a group when it is like the group's first copy. src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs:181 (ChooseCopiesToLeaveOut) then keeps the last copies, and src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs:155-168 (AddLeftOutCopies) leaves out the others as copies of a kept one without comparing the two. Whole parts go the same way: src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs:255 (MarkSameParts) compares with existing[0] only, and line 279 (MarkDroppedCopies) names the kept part. The match share is src/GuitarProWizard.Core/Analysis/PatternMatcher.cs:164. Worked out with the four pitches 40 43 45 47, 41 43 45 47 and 40 44 45 47 at 75%: first and second match, first and third match, second and third do not, and Last leaves out the first two. In the rebuilt rules it happened in 1,679 of 14,577 made part lists below 100% with Last, and never with First or at 100%. Both settings are free to choose together (src/GuitarProWizard.App/SettingsPage.xaml:387 and :435). docs/manual/guide.md:2201 says How alike is how many of the notes must match.",
+      "how_to_see": "Song of three 1-bar riffs in quarter notes: E2 G2 A2 B2, then F2 G2 A2 B2, then E2 G#2 A2 B2. Repeats: Remove = Repeated bars, Shortest repeat 1, How alike 75%, Which repeats = Last, Match transposed and Match octaves off. Only bar 3 is saved; the report says bars 1-2 are copies of bar 3.",
+      "root_cause": "Copies are compared with the first of the group, but the last of the group is kept. Being alike by a share does not pass on from one copy to the next.",
+      "fix": "In AddLeftOutCopies and MarkDroppedCopies leave a copy out only when it matches one of the kept copies, and name that one; a copy that matches none of them stays. At 100% nothing changes. Tests: the three riffs above with Last at 75% keep bars 2 and 3 and leave out bar 1; the same for three parts; First and 100% give the results of today."
+    },
+    {
+      "id": "R9-K06-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When two voices play the same note with different lengths, swapping the voices makes the same music count as different",
+      "problem": "In fingerstyle or piano music two voices can start on the same note, one short and one held. It does not matter for the sound which of them is voice 1. ScoreShaper keeps such two notes in the order of the voices, so the same bar with the voices the other way round is different music for it. Compare then lists the bar with 'pitch differs', although no pitch differs. A repeat is not recognised, and Skip same music or Also across songs saves the music a second time. Nothing is lost.",
+      "proof": "src/GuitarProWizard.Core/Music/MusicReader.cs:46-49 (ReadBar) collects the notes voice after voice, and src/GuitarProWizard.Core/Music/MusicReader.cs:52-54 sorts them by start and pitch only, so two notes with the same start and pitch have no fixed order. Example: voice 1 has 1920/480/43 and voice 2 has 1920/960/43; after the swap the list holds them the other way round. src/GuitarProWizard.Core/Editing/SongCompare.cs:119 (WhatDiffers) compares the lists in order and finds a difference; lines 124-128 sort places and lengths, find them equal and answer 'pitch differs'. src/GuitarProWizard.Core/Analysis/PatternMatcher.cs (CountMatchingNotes) pairs the short with the long note and counts neither. src/GuitarProWizard.Core/Library/SongFacts.cs:94 (FingerprintText) and src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs (TrackText) write the notes in this order. In 20,000 rebuilt bars the text changed with the swap in 2,699 of 4,533 bars that had such a doubled note, and in none of the others. The Editor can make the case itself: src/GuitarProWizard.Core/Editing/CopyVoiceCommand.cs:18 is 'Swap voices'.",
+      "how_to_see": "A bar with a quarter note G in voice 1 and a half note G at the same time in voice 2. Swap the two voices in the Editor, save the song under another name and compare the two files: the bar is listed with 'pitch differs'.",
+      "root_cause": "The order of the notes in a bar is not fully fixed: length and technique are missing in the sort.",
+      "fix": "In MusicReader.ReadBar sort by start, pitch, length and then technique (ordinal). All comparisons use this list, so nothing else changes. Build it with R1-C02-003, so that the list of saved riffs gets one new version. Tests: a bar with a doubled note of two lengths and the same bar with swapped voices give no difference in Compare, the same fingerprint of song and part, and count as a repeat."
+    },
+    {
+      "id": "R9-K06-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Skip same music does not recognise a song when its tracks stand in another order",
+      "problem": "Two files of the same song often differ only in the order of the tracks: one has the bass first, the other the guitar, or the user has moved a track up in the Editor and saved a copy. The guide says Skip same music leaves out songs whose music equals an earlier song. Such a pair is not recognised: both songs are processed, and the catalogue does not say that they are the same. For single riffs the app already takes care of this. Nothing is lost, there are only double files.",
+      "proof": "src/GuitarProWizard.Core/Library/SongFacts.cs:110 (FingerprintText) writes the tracks one after the other in the order of the song, and line 76 makes the fingerprint from this text. src/GuitarProWizard.Core/Batch/LibraryChecks.cs:115 (MarkSameMusic) groups songs by it, and src/GuitarProWizard.Core/Batch/SongProcessor.cs:316 asks for an earlier song with the same one, so songs with moved tracks never meet. The sister rule for riffs sorts them: src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs (MusicKey) has .Order(StringComparer.Ordinal) with the comment 'Tracks are sorted, so two guitars that swap parts between songs still give the same text'. In 20,000 rebuilt songs of three tracks the riff text stayed the same in another order each time, the song text changed each time the tracks were different. Promise: docs/manual/guide.md, section 'Library: duplicates and catalogue'.",
+      "how_to_see": "Open a song with guitar and bass in the Editor, move the bass above the guitar, save it under another name in the same folder and process the folder with Skip same music on: both songs are written.",
+      "root_cause": "The two fingerprints, one for riffs and one for whole songs, were written separately, and only one of them puts the tracks into a fixed order.",
+      "fix": "In SongFacts.FingerprintText build one text per track and join them in ordinal order, as MusicKey does. LibraryChecks.IsSameMusic uses the same text and then agrees by itself. Do it in the same change as R1-C02-003. Tests in LibraryTests: the same song with two tracks changed round is skipped as the same music; a song with one other note is not."
+    }
+  ]
+}

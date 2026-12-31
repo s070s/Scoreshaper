@@ -1,0 +1,44 @@
+{
+  "id": "K20",
+  "round": "r9",
+  "checked": [
+    "All 86 files of the lane, from first line to last, in src/GuitarProWizard.Core: Editing (WrittenPitch), Export, Help, Layout, Library, Loading, Midi, Music, Pitch, Playback, Settings, Sheets, Splitting, Tracks and Validation.",
+    "For each method: what its callers expect against what it gives with a normal, an empty, the largest and an unusual value; then the important callers in Core and App were read.",
+    "Found right: scale tables, MIDI track ends, MusicXML lengths, all split methods, the plan check, PDF pages and bookmarks, the check of the sheets, kept tracks, counted words, window places, guide links, MIDI input and the speed lists.",
+    "src/GuitarProWizard.Core/Playback/BackingAudioCursor.cs:90: in a play without loop and without range end, a position before the start of the song makes 'limit - position' too big for the number, so the silence before the start is given out one frame at a time. App/Sound/BackingAudioPlayer reads on in a loop, so the sound is right; no finding.",
+    "src/GuitarProWizard.Core/Help/DialogText.cs:24: a one-line question about a preset or a part whose own name holds '? ' (such as 'Ready? Set') is split inside the name into the bold and the light text. All words stay readable and the buttons do the right thing; no finding.",
+    "src/GuitarProWizard.Core/Help/OpenProblemText.cs:19: the advice 'Use Open in the Editor' would be wrong for a page, but the only page opened this way is the .html catalogue, for which Windows always has a browser; no finding.",
+    "src/GuitarProWizard.Core/Pitch/ChordShapes.cs: the size of the search was counted with a small Node script: at most about 100,000 places on 8 strings with a chord of seven notes, so it does not hold up the window noticeably.",
+    "src/GuitarProWizard.Core/Pitch/PitchRemap.cs:110: a rule for every octave keeps the octave number, so B>C goes down; the guide's swap 'C>D, D>C' needs this rule, so it is not a fault.",
+    "src/GuitarProWizard.Core/Tracks/DuplicateOperation.cs:61 and RenameOperation.cs:26: two Copy changes can give the same name twice and Rename can leave a name empty; with one file per track, src/GuitarProWizard.Core/Tracks/OutputFileGroups.cs gives each file its own name ('Track 3', ' (2)'), so no file is lost; no finding."
+  ],
+  "already_known": [
+    "R1-C04-006",
+    "R1-C11-008",
+    "R1-C15-016",
+    "R3-D14-008",
+    "R4-E01-001",
+    "R4-E03-002",
+    "R4-E04-001",
+    "R4-E08-004",
+    "R4-E13-001",
+    "R4-VE12-001",
+    "R5-F04-003",
+    "R5-U05-003",
+    "R7-H03-005",
+    "R7-H09-003",
+    "R7-U10-005",
+    "R9-K03-002",
+    "R9-K03-003",
+    "R9-K08-007",
+    "R9-K11-001",
+    "R9-K12-002",
+    "R9-K12-003",
+    "R9-K14-003"
+  ],
+  "not_checked": [
+    "Nothing was run in the app: everything comes from the code, the tests and worked values.",
+    "Whether DrumSounds.MoveVoice can meet a source track without its own drum list beside a target track that has one: no way to such a song was found, but it was not ruled out for every file type."
+  ],
+  "findings": []
+}

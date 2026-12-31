@@ -1,0 +1,64 @@
+{
+  "id": "U06",
+  "round": "r11",
+  "checked": [
+    "The whole journey on paper with the real values of songs 860 (Queensryche - Breaking The Silence, .gp5, Bass of 633 notes), 1151 (Yngwie Malmsteen - MEANT TO BE, .gp5, BASS of 489 notes), 280 (Deep Purple - Highway Star, .gp3, Bass - Glover of 1,784 notes) and 571 (King Diamond - Sleepless Nights, .gpx, Electric Bass of 820 notes)",
+    "Each of the four basses worked out by script in B E A D G, B E A D G C, Drop D, Drop C and with a low A, without and with capo 2, Keep the sound: which are refused and on which strings and frets the notes land",
+    "Duplicate track, track names, MIDI channels, mixer, shown and hidden tracks, moving and deleting the copies",
+    "Tuning window, capo field, StringPlacer, the final checks of a tuning change, the red range of low bass notes",
+    "Copy and paste of one bar between basses with other strings, Copy to tracks, ties, slides, hammer-ons and harmonics in it",
+    "Slides in and out from nowhere, slap and pop, harmonics: menu lines, refusals, what a new tuning makes of them (all slides of the 1,162 songs counted)",
+    "Parts, Print of single tracks, names on the printed sheet; Compare with tracks of the same name; Solo, Mute hidden tracks and the metronome for drums and click only"
+  ],
+  "already_known": [
+    "R1-C06-010 (a fifth low string moves the whole bass line one string down and five frets up; all four songs)",
+    "R2-U06-004 (song 280: every tuning and capo refused with 'Bar 5 is full: shorten a note first.')",
+    "R2-U06-003, R10-L02-001, R7-U06-002 (dead notes and held or natural harmonics in a new tuning)",
+    "R1-C09-012 ('16 at most': only 2 free channel pairs in songs 1151, 280 and 571, so the third extra bass is refused)",
+    "R1-C09-014 (parts saved at once, before the copied tracks are saved)",
+    "R1-C06-004, R3-D01-008, R9-VK03-001 (what Duplicate track leaves out)",
+    "R5-F08-001 (a copy of a turned-down track cannot be turned up)",
+    "R2-B10-005 (the metronome follows the volume of the drum track)",
+    "R2-U04-001, R2-U04-002, R7-H10-005, R8-VU06-001, R10-VL05-001 (paste between basses with other strings)",
+    "R1-C02-003, R7-H02-002 (slap, pop and tap count as one mark in Exact)",
+    "R3-U03-004 (Compare says 'No bar differs' although strings and frets differ)",
+    "R4-U04-001, R1-C13-001, R5-F11-002 (cursor, undo and Cancel after a change of the track list)",
+    "R1-U03-005, R6-U01-003, R2-U01-002, R5-U05-001 (print each alone: tab only, which part is ticked, names on paper)",
+    "R1-U06-006, R1-U06-007 (red range of a six-string bass, Tuner below B)",
+    "R10-L01-006 (bent notes on open strings; the place beside it with slides is R11-U06-001)"
+  ],
+  "not_checked": [
+    "How the low B and low A, the slides from nowhere and the slapped notes sound: only the running app can show it",
+    "How the four staves look beside each other on the screen and on paper"
+  ],
+  "findings": [
+    {
+      "id": "R11-U06-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A capo, a new tuning or Transpose makes slides start or end on an open string, where no finger can slide, although the next lower string often has both notes",
+      "problem": "In the bass of 'Savatage - Strange Wings.gp4' a slide goes from fret 1 to fret 3 of the A string (bars 6, 8, 10 and more). Set Capo to 1 in Details: the notes keep their sound, but the slide now goes from the open string to fret 2. A finger cannot slide out of an open string. The same two notes lie on frets 5 and 7 of the E string, which is free there. 'Slide in from below' and 'Slide out down' can end on fret 0 in the same way. Nothing says so. Worked out for the tab tracks of the 1,162 songs: capo 1 is taken by 76 tracks that have a slide with fret 1, and gives 365 such slides in 58 songs; for 297 of them no other note uses the next lower string. Capo 2 gives 451 in 86 songs. By fret numbers alone, one half step down reaches 3,440 slides in 263 songs and two half steps 7,743 slides in 469 songs. Songs do have slides with open strings of their own, about one in twenty; these are not counted.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:426 (SetCapo) runs SetCapoCommand with Keep the sound; src/GuitarProWizard.Core/Editing/TuningCommands.cs:156 (PlaceAll) and src/GuitarProWizard.Core/Pitch/Repitcher.cs:103 (Retune, Transpose and Move to key of a run) use StringPlacer. src/GuitarProWizard.Core/Pitch/StringPlacer.cs:67 (PlaceAll) keeps every group of joined notes on its own string whenever TryAssign (:181) can place it, and FitsFrets (:380) accepts every fret from 0 up; slides are only read to join the notes (:156, LinkedChain). In the Editor's own Transpose src/GuitarProWizard.Core/Editing/PitchCommands.cs:541 (MovePlanner.PlanBeat) keeps the string in the same way for a slide in or out of a note. Song 959 of the sorted list, track 3 Bass, tuning E A D G, bar 6 beat 5: string 2 from the bottom, fret 1, Shift slide to fret 3; with capo 1 the script of the placer gives frets 0 and 2, no refusal. The second note of the slide moves with the first, so the string of both would have to change together. The planned repair of R10-L01-006 asks only for a rising bend or a vibrato ('it has a bend that rises or note vibrato'), so a slide would still go to the open string. Not R1-U06-004, which is about slides that are lost. Counted without dead, tied and harmonic notes, and only slides that touched no open string before. No test in tests/GuitarProWizard.Tests names an open string together with a slide in a tuning change.",
+      "how_to_see": "Open 'Savatage - Strange Wings.gp4', click bar 6 of the Bass track, open Details and set Capo to 1: beat 5 shows a slide from 0 to 2 on the A string.",
+      "root_cause": "The choice of a string looks only at whether the fret exists, not at whether the playing mark of the note needs a finger on it.",
+      "fix": "Build it into R10-L01-006 (SS-QB10-C05-C02): its one helper that says whether a note needs a finger also says yes for a note with a slide in or out from nowhere, and for both notes of a shift or legato slide, when it did not stand on fret 0 before. The rest of that repair stays as written: first a free string where the group has only frets above 0 and the stretch does not get too wide, else the open string as now. The group already moves as a whole in StringPlacer. In MovePlanner only the slides in and out matter until R1-U06-004 keeps the joined ones. Tests beside those of R10-L01-006: a slide 1 to 3 on the A string of a bass with capo 1 becomes 5 to 7 on the E string; on the E string it stays 0 to 2; a slide in from below on fret 2 with everything two half steps down goes to fret 5 of the next lower string; a slide that began on an open string before stays where the placer puts it now; pitches and marks are the same after the change and Undo gives the old bytes.",
+      "open_task": null
+    },
+    {
+      "id": "R11-U06-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Duplicate track, Add track, Delete track and their Undo bring all hidden tracks back on the screen, and with 'Mute hidden tracks' they sound again",
+      "problem": "In 'MEANT TO BE' (7 tracks) you hide everything but the bass and the drums, to make four versions of the bass line beside each other. After the first Duplicate track all 8 tracks are on the page again. You take away the ticks of the five others, duplicate again, and all 9 are back. The same happens when a copy is deleted, when a track is added, and with Undo and Redo of these. With Mute hidden tracks on, the five others also play again. A part chosen in View > Part is no longer the view either. Moving a track up or down keeps the hidden ones hidden, so the program can do it.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorMenu.cs:299 applies DuplicateTrackCommand. After every edit RefreshToolbar calls RefreshTrackChoices (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1838). When the number of tracks differs from the list, :1866-1873 makes all ticks new and calls screen.SetTracks with every track. The comment at :1845 gives the reason 'as the track numbers have moved'. That is no longer so for a deleted track: src/GuitarProWizard.Core/Editing/EditorScreen.cs:303-312 (KeepShownTracksWithTheirTracks) has already kept the right tracks, and the window throws this away. When a track is added, KeepShownTracksWithTheirTracks changes nothing (:315-318), so the numbers in shownTracks would point one place too low behind the new track; this must be repaired too. src/GuitarProWizard.Core/Editing/EditorTransport.cs:148 (SilentChunks) mutes only tracks that are not in ShownTracks. The guide (docs/manual/guide.md:1213) says 'silence the tracks you hide' and names no exception. The same fault for Move up and Move down was repaired in 2.6.0 (QA-L08-009). R5-F11-002 is the same place only for the change a tool window shows and takes back; its repair keeps the shown tracks only then ('when the change came from a trial or its taking back'), so the commands themselves stay as they are.",
+      "how_to_see": "Open a song with seven tracks, take the show tick away from five of them in the track strip, then choose Track, Duplicate track on a shown one: all eight tracks are shown. Press Undo: all seven are shown.",
+      "root_cause": "The window still resets the view when the number of tracks changes, although the shown state can follow the tracks themselves.",
+      "fix": "Let the screen keep it in every case and the window only read it. In KeepShownTracksWithTheirTracks handle a longer list as well: every track that was shown before stays shown at its new number, and a track that is new in the song is shown (for Undo of a delete: the track that came back is shown). In RefreshTrackChoices, when the number differs, fill the ticks from screen.ShownTracks instead of calling SetTracks with all tracks. Build it together with R5-F11-002, which then needs no flag for the trial, and with R1-C13-001, which touches the same calls. Tests in EditorScreenTests with five tracks and only 2 and 5 shown: Duplicate track of 2 shows 2, 3 and 6; its Undo shows 2 and 5; Delete track 1 shows 1 and 4, its Undo shows 1, 2 and 5; Add track shows the new one too; with Mute hidden tracks the silent tracks are the hidden ones each time.",
+      "open_task": null
+    }
+  ]
+}

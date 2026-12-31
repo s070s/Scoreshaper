@@ -1,0 +1,332 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C02-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1480838566667,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T14:55:57Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "8bc6efa8",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:42:57Z",
+      "updated_at": "2026-12-27T15:33:08Z",
+      "completed_at": "2026-12-27T15:33:08Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "8bc6efa8"
+  },
+  "task": {
+    "title": "Fix R12-N13-002 + R12-N13-004: The notes 'kept together, so this part has 17 bars' and 'too short for 50 parts: 30 parts made' name lengths and numbers from be…",
+    "objective": "R12-N13-002: Say only what stays true, in the two notes that hold a result. In SplitRules.AddMovedCutNotes write 'Bars 16-19 were kept together (between repeat signs), so the cut was moved.' without a length; the length stands in the part's own row. In Splitter.AddTooShortNote end with 'so fewer parts were made.' instead of the number. Leave AddNothingFoundNote as it is: 'cut by the 32-bar limit' names the setting and 'the song stays in one part' stays true when repeats are left out. Correct the comment above AddMovedCutNotes ('with the length of the final part that holds it'). Change the three expected texts at tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs:343, :464 and :480. New test on SongPlanner: a part with a kept repeat that also loses a repeated block, and equal parts of which one is dropped as a repeat: no note holds a number that differs from the plan. R12-N13-004: In SongPlanner.Plan, after the split and after LeaveOutSilentParts, when no part is left, some bar has notes in the written tracks (EmptyInOutputTracks is false) and WholeSongRemoved is not empty, replace the splitter's note, or add one when there is none, by 'All bars with notes were left out as repeats, because repeats are looked for in other tracks (Tracks > Look for repeats in).' and let OverallStatus use this note as the reason when the song has no parts. The words 'because ...' stand only when the searched tracks are not the written ones. A track that is really silent gets 'This track has no notes in this song.' instead of 'No bars left to split.'. Add one sentence to the guide at 'Look for repeats in': bars that repeat in the searched tracks are left out of all files, also where another track plays something new. Tests: a drum pattern of 4 bars played twice and a lead that plays only the second time, one file per track, These tracks = Drums: no file for the lead and the new reason, also with Leave out silent parts on; the lead as the only kept track: the song is skipped with the new reason; a track without notes keeps its own reason.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-N13-002, R12-N13-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Splitting/SplitRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Splitting/Splitter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-N13-002 (low, functional): When a cut is moved to keep a repeat whole, or a song is too short for the parts asked for, a note says how long the part is or how many parts were made. Repeats inside parts and repeated parts are taken out after that, so the note can be wrong. With the settings as they come, 'Annihilator - King Of The Kill.gp3' says 'Bars 16-19 kept together (between repeat signs), so this part has 17 bars', but the saved part has 13 bars. 'Firewind - Firewind Raging.gp4' in 50 equal parts says '5 parts made', but 4 are saved. When the part is left out as a repeat, or the silent parts are left out, the note speaks of a part that is not there at all. The note stands beside the right number in the same row, so the reader cannot tell which one is true. Fix: Say only what stays true, in the two notes that hold a result. In SplitRules.AddMovedCutNotes write 'Bars 16-19 were kept together (between repeat signs), so the cut was moved.' without a length; the length stands in the part's own row. In Splitter.AddTooShortNote end with 'so fewer parts were made.' instead of the number. Leave AddNothingFoundNote as it is: 'cut by the 32-bar limit' names the setting and 'the song stays in one part' stays true when repeats are left out. Correct the comment above AddMovedCutNotes ('with the length of the final part that holds it'). Change the three expected texts at tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs:343, :464 and :480. New test on SongPlanner: a part with a kept repeat that also loses a repeated block, and equal parts of which one is dropped as a repeat: no note holds a number that differs from the plan."
+      },
+      {
+        "id": "FR-002",
+        "description": "R12-N13-004 (low, functional): Someone cuts the songs by the drums: Look for repeats in = These tracks: Drums, with one file per track. The solo stands over a drum pattern that came before, so the bars of the solo are left out as repeats. That is what was asked for, but for a track that plays only there nothing remains. In 'Black Sabbath - Paranoid.gp5' the tracks 'lead guitar' and 'lead guitar octave' play only in bars 57-72, and neither gets a file. The song then only has the note 'lead guitar: No bars left to split.' When this track is the only one chosen, the song is skipped with 'Nothing to save: the chosen tracks have no notes in this song.', which is not true. Nobody learns that the repeat setting took the solo away. Fix: In SongPlanner.Plan, after the split and after LeaveOutSilentParts, when no part is left, some bar has notes in the written tracks (EmptyInOutputTracks is false) and WholeSongRemoved is not empty, replace the splitter's note, or add one when there is none, by 'All bars with notes were left out as repeats, because repeats are looked for in other tracks (Tracks > Look for repeats in).' and let OverallStatus use this note as the reason when the song has no parts. The words 'because ...' stand only when the searched tracks are not the written ones. A track that is really silent gets 'This track has no notes in this song.' instead of 'No bars left to split.'. Add one sentence to the guide at 'Look for repeats in': bars that repeat in the searched tracks are left out of all files, also where another track plays something new. Tests: a drum pattern of 4 bars played twice and a lead that plays only the second time, one file per track, These tracks = Drums: no file for the lead and the new reason, also with Leave out silent parts on; the lead as the only kept track: the song is skipped with the new reason; a track without notes keeps its own reason."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-N13-002: Say only what stays true, in the two notes that hold a result. In SplitRules.AddMovedCutNotes write 'Bars 16-19 were kept together (between repeat signs), so the cut was moved.' without a length; the length stands in the part's own row. In Splitter.AddTooShortNote end with 'so fewer parts were made.' instead of the number. Leave AddNothingFoundNote as it is: 'cut by the 32-bar limit' names the setting and 'the song stays in one part' stays true when repeats are left out. Correct the comment above AddMovedCutNotes ('with the length of the final part that holds it'). Change the three expected texts at tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs:343, :464 and :480. New test on SongPlanner: a part with a kept repeat that also loses a repeated block, and equal parts of which one is dropped as a repeat: no note holds a number that differs from the plan. R12-N13-004: In SongPlanner.Plan, after the split and after LeaveOutSilentParts, when no part is left, some bar has notes in the written tracks (EmptyInOutputTracks is false) and WholeSongRemoved is not empty, replace the splitter's note, or add one when there is none, by 'All bars with notes were left out as repeats, because repeats are looked for in other tracks (Tracks > Look for repeats in).' and let OverallStatus use this note as the reason when the song has no parts. The words 'because ...' stand only when the searched tracks are not the written ones. A track that is really silent gets 'This track has no notes in this song.' instead of 'No bars left to split.'. Add one sentence to the guide at 'Look for repeats in': bars that repeat in the searched tracks are left out of all files, also where another track plays something new. Tests: a drum pattern of 4 bars played twice and a lead that plays only the second time, one file per track, These tracks = Drums: no file for the lead and the new reason, also with Leave out silent parts on; the lead as the only kept track: the song is skipped with the new reason; a track without notes keeps its own reason."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R12-N13-002: The splitter writes its notes with numbers although the planner still changes the parts afterwards.",
+      "Root cause R12-N13-004: 'No part left' has two causes, a silent track and bars left out as repeats, and both places know only the first.",
+      "Proof R12-N13-002: src/GuitarProWizard.Core/Batch/SongPlanner.cs:51 and :53 (Plan) cut the song and take over the notes at once; only then :56 (LeaveOutSilentParts) and :63 (DuplicateRemover.RemoveAfterSplitting) take parts and bars away. The texts are fixed before: src/GuitarProWizard.Core/Splitting/SplitRules.cs:117 (AddMovedCutNotes) writes part.Bars.Count, src/GuitarProWizard.Core/Splitting/Splitter.cs:155 (AddTooShortNote) and :140 (AddNothingFoundNote) use the number of parts after the cut. SplitRules says of the first note that it names 'the part's final length once every rule has run'; the tests in SplitMethodTests.cs:343, :464 and :480 call the splitter alone, without repeats. Values with all tracks in one file, Remove = Both, 100%: every 16 bars wrong in 3 of 148 songs with such a note (King Of The Kill: 17 for 13, part 16-20 and 34-41; Knight Jumps Queen: 18 for 16; Shine On You Crazy Diamond: 17 for 15), every 8 bars in 3 of 201, 4 equal parts in 2 of 100, 50 equal parts in 17 of 260 songs, and the 'too short' note in 3 songs (30 for 29, 43 for 42, 5 for 4). In 300 sets of settings by chance: 85 notes about a part that is not there, 20 with a wrong length, 56 with a wrong number of parts, 4 'cut by the 32-bar limit' where one part is left.",
+      "Proof R12-N13-004: src/GuitarProWizard.Core/Batch/SongPlanner.cs:112 and :132 (Analyze, ChooseAnalysisTracks) looks for repeats only in the chosen tracks, and DuplicateRemover takes these bars out for the written tracks as well. src/GuitarProWizard.Core/Splitting/Splitter.cs:81 (LeaveOutEmptyBars) then trims what is silent for the written track, no part is left, and line 33 writes 'No bars left to split.'. src/GuitarProWizard.Core/Batch/SongProcessor.cs:976-982 (OverallStatus) takes 'no parts' to mean 'every bar was empty in the chosen tracks'. The guide (docs/manual/guide.md:2218) only says that the chosen tracks are searched. Values with the settings as they come, one file per track, drums searched: Paranoid, bars 57-72 are left out as copies of bars 11-14. Counted over all 1,162 songs: with Drums 27 tracks in 23 songs get no file this way, with Bass 71 tracks in 62 songs (for example 'Solo' of 'Aborted-The Necrotic Manifesto' and 'Lead Guitar' of 'Angra - Carolina Iv.gp3').",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R12-N13-002 no longer happens. How to see it: Process 'Annihilator - King Of The Kill.gp3' with the settings as they come. The note of the song says 17 bars, part 2 in the list has the bars 16-20, 34-41. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R12-N13-004 no longer happens. How to see it: Tracks: Keep tracks \"lead guitar\", one file per track, Look for repeats in: These tracks = Drums. Process 'Black Sabbath - Paranoid.gp5': the song or the track has no file; read the reason. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SplitMethodTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,350 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB9-C02-C04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.0908503126666,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T03:30:07Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "079a541c",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T09:41:00Z",
+      "updated_at": "2026-12-27T04:40:31Z",
+      "completed_at": "2026-12-27T04:40:31Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "079a541c"
+  },
+  "task": {
+    "title": "Fix 2 small functional issues: The results show a wrong tempo for a song whose own name ends in a speed such as '(70%)'; With Shortest part and Longest part cl…",
+    "objective": "R9-K04-002: Keep the speed with each written file: PartWriter knows the OutputVariant, so let PartReport hold the speed next to each path in Outputs (0 when the name got no ending), also for the entries that end in '(exists, skipped)'. ResultWords.FileNames then uses this number and PracticePercentOf goes away. Tests in ResultWordsTests: 'Riff (70%).gp' without a practice speed stays plain; a section 'Solo (70%)' with the usual pattern stays plain; the existing cases keep their texts with the speed given; a song named 'Riff (70%)' made at 50 percent shows half of its tempo; a file that was there already shows the same tempo as a new one. R9-VK06-001: A small helper in CutRules says whether a length can be cut into parts between the shortest and the longest: length divided by longest, rounded up, is not more than length divided by shortest, rounded down. In CutPriority a place that is only on the 4-bar grid counts only when the rest passes this test, or when the whole stretch does not pass it either; section names and repeat signs keep their priority. When no place is left, the even cut is taken as now. In SectionFinder a place that has only grid points obeys the same rule. Tests: 15 bars at 4 and 6 give 4, 6, 5; 26 bars at 8 and 12 give 8, 8, 10; 10 bars at 4 and 5 give 5 and 5; 5 bars at 4 and 4, which cannot be cut cleanly, stay as today; 40 bars at 4 and 32 stay as today.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-K04-002, R9-VK06-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/ResultWords.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/PartPlayback.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Batch/ResultWordsTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Splitting/SplitRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Splitting/Splitter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Analysis/CutRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Analysis/SectionFinder.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R9-K04-002 (low, functional): ScoreShaper names practice files 'Song (70%)' and shows their tempo in the results. It reads the speed from the file name alone. When the name already ends like that by itself, the tempo is reduced once more on screen: a file that plays at 84 BPM is shown as '= 59 BPM', although no practice speed was chosen. This happens when the file name pattern ends with the song name or title and the song has such a name, and also with the usual pattern, which ends with the section, when a section of the song is called for example 'Solo (70%)'. The file itself is right. Fix: Keep the speed with each written file: PartWriter knows the OutputVariant, so let PartReport hold the speed next to each path in Outputs (0 when the name got no ending), also for the entries that end in '(exists, skipped)'. ResultWords.FileNames then uses this number and PracticePercentOf goes away. Tests in ResultWordsTests: 'Riff (70%).gp' without a practice speed stays plain; a section 'Solo (70%)' with the usual pattern stays plain; the existing cases keep their texts with the speed given; a song named 'Riff (70%)' made at 50 percent shows half of its tempo; a file that was there already shows the same tempo as a new one."
+      },
+      {
+        "id": "FR-002",
+        "description": "R9-VK06-001 (low, functional): You set Shortest part to 4 and Longest part to 6. A section of 15 bars is then cut into 4, 4, 4 and 3 bars, although 5, 5 and 5 would keep both limits. With 8 and 12, a section of 26 bars becomes 12, 12 and 2 bars. This also happens in the middle of a song, where a part shorter than the shortest part should not exist at all. No note says so. When the longest part is at least twice the shortest, as in the starting values 4 and 32, it does not happen. Fix: A small helper in CutRules says whether a length can be cut into parts between the shortest and the longest: length divided by longest, rounded up, is not more than length divided by shortest, rounded down. In CutPriority a place that is only on the 4-bar grid counts only when the rest passes this test, or when the whole stretch does not pass it either; section names and repeat signs keep their priority. When no place is left, the even cut is taken as now. In SectionFinder a place that has only grid points obeys the same rule. Tests: 15 bars at 4 and 6 give 4, 6, 5; 26 bars at 8 and 12 give 8, 8, 10; 10 bars at 4 and 5 give 5 and 5; 5 bars at 4 and 4, which cannot be cut cleanly, stay as today; 40 bars at 4 and 32 stay as today."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R9-K04-002: Keep the speed with each written file: PartWriter knows the OutputVariant, so let PartReport hold the speed next to each path in Outputs (0 when the name got no ending), also for the entries that end in '(exists, skipped)'. ResultWords.FileNames then uses this number and PracticePercentOf goes away. Tests in ResultWordsTests: 'Riff (70%).gp' without a practice speed stays plain; a section 'Solo (70%)' with the usual pattern stays plain; the existing cases keep their texts with the speed given; a song named 'Riff (70%)' made at 50 percent shows half of its tempo; a file that was there already shows the same tempo as a new one. R9-VK06-001: A small helper in CutRules says whether a length can be cut into parts between the shortest and the longest: length divided by longest, rounded up, is not more than length divided by shortest, rounded down. In CutPriority a place that is only on the 4-bar grid counts only when the rest passes this test, or when the whole stretch does not pass it either; section names and repeat signs keep their priority. When no place is left, the even cut is taken as now. In SectionFinder a place that has only grid points obeys the same rule. Tests: 15 bars at 4 and 6 give 4, 6, 5; 26 bars at 8 and 12 give 8, 8, 10; 10 bars at 4 and 5 give 5 and 5; 5 bars at 4 and 4, which cannot be cut cleanly, stay as today; 40 bars at 4 and 32 stay as today."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R9-K04-002: The speed of a result file is guessed from its name, although the run knows it.",
+      "Root cause R9-VK06-001: The 4-bar grid is preferred without looking whether the rest can still be cut within both limits.",
+      "Proof R9-K04-002: src/GuitarProWizard.Core/Batch/PartWriter.cs:27 (NameSuffix) adds nothing to the name when only the full speed is made, so with the pattern {song} the song 'Riff (70%).gp' gives the file 'Riff (70%).gp'. src/GuitarProWizard.App/ViewModels/ResultRow.cs:274 gives the names and the song's tempo to ResultWords.FileNames. src/GuitarProWizard.Core/Batch/ResultWords.cs:58 (PracticePercentOf) looks for the ending of src/GuitarProWizard.Core/Playback/PartPlayback.cs:20 in the name and finds 70; src/GuitarProWizard.Core/Batch/ResultWords.cs:49 then adds 70 percent of the tempo. The song's tempo is already the slow one (84), so the text says 59 BPM. The default pattern '{song} - {part:00} - {section}' (src/GuitarProWizard.Core/Settings/WizardSettings.cs:298) puts the number behind the name and is not affected; a pattern that ends in {song} or {title} is. By the same way a name that ends in a percent number of eleven digits makes int.Parse at src/GuitarProWizard.Core/Batch/ResultWords.cs:60 fail. tests/GuitarProWizard.Tests/Batch/ResultWordsTests.cs:114 and the tests after it know only names that ScoreShaper made itself.",
+      "Proof R9-VK06-001: src/GuitarProWizard.Core/Splitting/SplitRules.cs:249-271 (FindBestCutInside) takes the latest place on the 4-bar grid (:320) and does not ask whether the rest can still be cut into parts between the two limits. The guard at :252-255 only helps when the rest is one part. The short parts are joined before the long ones are cut (src/GuitarProWizard.Core/Splitting/Splitter.cs, ApplyRules), so nothing repairs the crumb. The way without a grid place is right: src/GuitarProWizard.Core/Analysis/CutRules.cs:20 (EvenCutLength) has the aim 'so no piece ends up shorter than the minimum when that can be avoided'. src/GuitarProWizard.Core/Analysis/SectionFinder.cs:117-135 (FindBestCandidate) does the same with songs without section names: 15 bars at 4 and 6 are cut at 4, 8 and 12. Worked out with an own rebuild for stretches without marks inside: for limits up to 16 and 32 bars it happens in 96 of 392 pairs, all of them with a longest part under twice the shortest less one. In the 553 .gp3, .gp4 and .gp5 songs with section names, counted by section length alone, 349 sections in 225 songs get such a crumb with 4 and 6, and 184 sections in 141 songs with 8 and 12. The guide (docs/manual/guide.md:2191-2193) says that a part shorter than the shortest part joins the part before it and that a long part is cut at the best place inside it.",
+      "Other findings named here: R16-T19-001 = task SS-QB16-C15-B01 (In songs without section names, ScoreShaper makes the most cuts exactly where the music gives no sign: a new 'section' every 4 bars, up to 48 in a row).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R9-VK06-001: The test that 40 bars at 4 and 32 stay as today belongs to CutPriority, the cutting of long parts. Do not write it for SectionFinder: there R16-T19-001, a later task, changes where a cut without a sign goes."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R9-K04-002 no longer happens. How to see it: Name a song of 84 BPM 'Riff (70%).gp'. Set the file name to {song}, keep the whole song as one part, choose no practice speed and press Process. The file column says 'Riff (70%).gp = 59 BPM'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R9-VK06-001 no longer happens. How to see it: Cut By sections with Shortest part 4 and Longest part 6 a song that has a 15-bar section without repeat signs: its last part has 3 bars. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultWordsTests|FullyQualifiedName~SplitRuleTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

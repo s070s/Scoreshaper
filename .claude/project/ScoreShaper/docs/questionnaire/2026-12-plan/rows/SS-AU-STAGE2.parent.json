@@ -1,0 +1,100 @@
+[
+ {
+  "id": "SS-AU-STAGE2",
+  "title": "Audio input stage 2: chords with Basic Pitch and better tempo with beat_this",
+  "status": "todo",
+  "objective": "Deliver Audio input stage 2 as its own release (2.10.0, app and add-on) after Editor stage 4: Basic Pitch and beat_this in ONNX, chords for guitar and piano, time signatures 3/4 and 6/8, all gated against the research numbers. AU-STEMS waits for a sellable splitter and is not built.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (AU-0001..AU-0307)",
+  "fr": [
+   "Release: own release after Editor stage 4 (2.9.0); order per PG-0001 is audit fixes 2.6.0, Editor stages 2-4, then this item, the performance reader, detection accuracy.",
+   "Monthly merges come before the release; the yearly check follows.",
+   "Subtasks run scoped tests only; the full suite runs once at the end of the item.",
+   "Limits: add-on at most 150 MB, memory at most 2 GB, a 3-minute mix within 6 minutes."
+  ],
+  "ac": [
+   {
+    "description": "All SS-AU2 subtasks are done",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "The full suite passes once at the end",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "The release steps (changelog, guide, live walk, butler push of Full and Demo add-on) are done after the owner go",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Release number (PG-0001 wins over answers that say 2.6.0): this item is its own release after Editor stage 4 (2.9.0), so it is 2.10.0 and the add-on version is 2.10.0; read 2.6.0 as 2.10.0 in the guidance below.",
+   "Settled PG-0001: depends_on SS-ED-STAGE4 (Audio stage 2 comes after Editor stage 4; AU-0008 and AU-0290 say it has no dependency on the editor stages, PG-0001 wins).",
+   "Settled AU-0004: Does stage 2 start only after release 2.6.0 is shipped, or inside it? → After the Editor stages, in its own release (app and add-on)",
+   "Settled AU-0005: Which part is built first inside stage 2? → ONNX Runtime and Basic Pitch notes (AU-ONNX), then chords, then beat_this",
+   "Settled AU-0007: What does the stage 2 split look like in size? → About 12 build tasks of 100 to 300 changed lines, shared parts first",
+   "Settled AU-0008: Should the stage 2 build tasks depend on the editor stages 2 to 4? → No, only on the stage 1 audio tasks that exist",
+   "Settled AU-0011: If Spotify or JKU later object in writing, what happens? → Ship an add-on update that removes that model and falls back to stage 1 methods",
+   "Settled AU-0012: Is a lawyer's opinion still wanted before the first public stage 2 add-on? → No, the owner accepted the doubt and it costs money",
+   "Settled AU-0150: Does stage 2 release without AU-STEMS? → Yes, AU-STEMS waits and may never ship",
+   "Settled AU-0233: Does the full suite run once at the end of the stage? → Yes",
+   "Settled AU-0277: Which release carries stage 2? → 2.6.0",
+   "Settled AU-0278: Does the add-on ship before the app? → Together in the same release run",
+   "Settled AU-0279: Order of tasks: what is first? → 1 package ask and owner go, 2 runtime and model loader, 3 Basic Pitch notes, 4 chords card and kind, 5 beat_this, 6 time signature, 7 gate, 8 pack, 9 docs",
+   "Settled AU-0290: What waits for editor stages 2 to 4? → Nothing",
+   "Settled AU-0291: Does the detection pass (SS-3) run before or after stage 2? → After, so its numbers include the new methods",
+   "Settled AU-0292: Does upkeep (yearly) include a model and licence recheck? → Yes, once a year: licence pages, new versions, sellable splitter",
+   "Settled AU-0293: If a model task slips, does 2.6.0 ship without that model? → Yes, the add-on ships with what is done and the missing model's card hidden",
+   "Settled AU-0295: Do we keep a downgrade path to stage 1 add-on after release? → The stage 1 zip stays in the build output folder, not on the store",
+   "Out AU-0006: Is AU-STEMS cut into build tasks now or only recorded as waiting? → Recorded as waiting with its condition, no build task",
+   "Out AU-0135: What counts as a sellable stem splitter? → Weights with a licence that explicitly allows commercial use and shipping, read from the project's own page",
+   "Out AU-0136: How often is the market checked for such a splitter? → At each yearly upkeep, not between",
+   "Out AU-0137: Who decides a splitter is acceptable? → The agent checks licence and size; the owner says go",
+   "Out AU-0138: Does a candidate need to match Demucs-like quality? → At least the 41-53 / 84-90 mix scores the research measured with Demucs",
+   "Out AU-0139: What size may a splitter add to the add-on? → Up to the 150 MB limit including everything else",
+   "Out AU-0140: What is the pass line for stem results on the three test tracks? → Within 2 points of what the chosen splitter gave in its own measurement",
+   "Out AU-0141: What is the drum gate level? → -20 dB against the mix, as the task says",
+   "Out AU-0142: What does the gate do when the drum stem is below -20 dB? → Skip drum transcription and say no drums found",
+   "Out AU-0143: Which stems get transcribed? → Drums, bass, other (guitar and keys) and vocals if the splitter has them",
+   "Out AU-0144: Do stem results enter the same review step? → Yes, all notes unsure unless the cross-check agrees",
+   "Out AU-0145: Is a new Full mix card added? → Yes only when AU-STEMS ships, with a plain draft warning",
+   "Out AU-0146: What does the Full mix card say about quality? → A draft: about half of the found notes are right and you check them",
+   "Out AU-0147: Are the stems saved as separate sound files? → No, nothing is saved",
+   "Out AU-0148: How much memory may a splitter use? → Inside the 2 GB total",
+   "Out AU-0149: How long may a splitter take on a 3-minute mix? → Within the 6 minute total, with notes",
+   "Out AU-0151: Do we ask Meta for permission to use Demucs weights? → No",
+   "Out AU-0152: Where would a future splitter's model file live? → The same models folder with its own hash line"
+  ],
+  "depends_on": [
+   "SS-ED-STAGE4",
+   "SS-AU2-GO",
+   "SS-AU2-PKG",
+   "SS-AU2-CONTRACT",
+   "SS-AU2-MODELS",
+   "SS-AU2-LOADER",
+   "SS-AU2-BP-INPUT",
+   "SS-AU2-BP-NOTES",
+   "SS-AU2-OVERTONE",
+   "SS-AU2-CROSS3",
+   "SS-AU2-GATE-BP",
+   "SS-AU2-JOB-BP",
+   "SS-AU2-CHORD-CORE",
+   "SS-AU2-CHORD-BUILD",
+   "SS-AU2-CHORD-GATE",
+   "SS-AU2-CARD",
+   "SS-AU2-REVIEW",
+   "SS-AU2-BT-INPUT",
+   "SS-AU2-BT-TEMPO",
+   "SS-AU2-TIMESIG",
+   "SS-AU2-GATE-TEMPO",
+   "SS-AU2-LIMITS",
+   "SS-AU2-FAILS",
+   "SS-AU2-NOTICES",
+   "SS-AU2-PACK",
+   "SS-AU2-DOCS",
+   "SS-AU2-LIVE",
+   "SS-AU2-RELEASE"
+  ],
+  "order": 1226.78,
+  "owner_required": false
+ }
+]

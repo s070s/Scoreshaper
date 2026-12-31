@@ -1,0 +1,135 @@
+{
+ "id": "L24",
+ "round": "r10",
+ "checked": [
+  "All 109 planned repairs of the low findings of parts C09 and C13 (fixes.mjs L24, 1 to 109) read against the code of today (d56aaf70); none skipped.",
+  "8 of the 109 need a correction: R1-C09-014, R1-C09-016, R1-C11-007, R2-B05-007, R2-B05-008, R3-D01-010, R9-U10-003, R9-K13-007.",
+  "Compared among themselves, because they change the same method or text: Compare songs; Song check; Go to; tempo tools and Tempo changes; Export as audio window; names of exports and prints; Delete and its messages; zoom and wheel of the piano roll; Pause and Stop (R2-B10-006 with R6-G06-004); the no-difference sentence (R3-U03-004 with R7-H16-005); unused parts of the piano roll (R9-K13-007) with every planned repair that names one of them.",
+  "Looked harmless, tried to break, found buildable: R5-F12-003 (speed is 0 after Stop, so the trainer left over does no harm), R9-K08-005 (the roll takes its Unsure colour from the look, so it does hold the two ambers), R6-G15-002 (the menu line of the score has its own switch and does not pass the new refusal), R2-U07-003 (Rescan can be called at any time and opens a device that was in use)."
+ ],
+ "already_known": [
+  "R1-VC13-001: opening a song after Cancel deletes its left-over copies (same method as R10-L24-002, other cause)",
+  "R5-F15-002: a backup copy made while the Kit map is open holds the change it only shows",
+  "R2-U10-001: colours and parts of a restored song; built after R1-C09-014 with its rule",
+  "R1-C09-009: the kept .checking file, which R10-L24-007 starts from"
+ ],
+ "not_checked": [
+  "Nothing was run: no app, no tests, no sound. All results come from reading the code.",
+  "Whether repairs that change only looks or sound please the eye and the ear.",
+  "How long a second look at all MIDI devices takes on a slow PC (R2-U07-003)."
+ ],
+ "findings": [
+  {
+   "id": "R10-L24-001",
+   "area": "data-loss",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R1-C09-014 (colour or part set after an unsaved track change) would lose the colour without a word when the track change is undone",
+   "problem": "The repair lets a colour wait for the next save while tracks were added, moved or deleted and not saved. If you then undo that track change, the song counts as unchanged again. Closing it asks nothing, no save comes, and the colour or part you set is gone. Today it is kept at once.",
+   "proof": "Example: open a saved song, add a track, give track 1 the colour red, press Undo, close the song. 1) src/GuitarProWizard.Core/Editing/EditorScreen.cs:98-109 (SetTrackColour) writes the colour at once today; with the repair it does not, because a track was added. 2) src/GuitarProWizard.Core/Editing/EditHistory.cs:47 (IsModified) is false again after the Undo. 3) The only other places that write colours and parts are src/GuitarProWizard.Core/Editing/SongSaver.cs:121-122 (a save) and src/GuitarProWizard.App/ViewModels/EditorViewModel.Parts.cs:48-51 (the Parts window). A song that is not modified is closed without a question, so none of them runs. The guide says of the colour that it is kept on this PC for the song's file and that Undo does not take it back (docs/manual/guide.md:344).",
+   "how_to_see": "After the repair is built: the example above, then open the song again. Track 1 has no colour.",
+   "root_cause": "The plan names only a save as the moment for the waiting colours and parts, but an undo can also make the tracks equal to the file again.",
+   "fix": "ADD TO SS-QB-C09-C01 (R1-C09-014): 'Remember the tracks in their order at opening and at each save (the Track objects). Tracks are as in the file when the list of the song is that same list; other edits, such as a typed note, do not count. When a colour or a part had to wait and an undo or redo makes the two lists the same again, write the waiting colours and parts at that moment. The same rule holds for the Parts window. Test: add a track, colour track 1, Undo, close without a question, open again: track 1 has the colour; add a track, colour track 1, close with Don't save: the file's colours are as before.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L24-002",
+   "area": "data-loss",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R1-C09-016 (unreadable backup copies) sets the copies aside, but the next save of that song would still delete them",
+   "problem": "The repair renames copies that cannot be read, keeps them for a few weeks and tells you the folder. But the next Save of the same song deletes every file that belongs to it in that folder, the ones set aside too. So the copy the message spoke of is gone the same day.",
+   "proof": "src/GuitarProWizard.Core/Editing/EditorBackups.cs:145-157 (Remove) deletes every file that matches the song's base name plus '.*' and passes IsPartOf (:255), which only asks how the name begins. A copy such as 'Song-1A2B3C4D.000007.gp' begins the same way after it is renamed to '.unreadable'. Remove runs after every good save (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2082-2083), when the song is closed or replaced (src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:130-146) and with Discard (:167 and :193). A second thing in the same place: the number of a new copy is counted from the .gp copies alone (src/GuitarProWizard.Core/Editing/EditorBackups.cs:129-131 and :250-252), so after all were set aside it starts again at 1. A second damaged copy would then get a name that is taken.",
+   "how_to_see": "After the repair is built: damage all copies of a song, start ScoreShaper, open the song, change a note, save. Look in the Backups folder.",
+   "root_cause": "The plan changes the place that found the copy unreadable, but not the general clean-up, which knows a song's files only by the beginning of the name.",
+   "fix": "ADD TO SS-QB-C09-C08 (R1-C09-016): 'EditorBackups.Remove leaves files that end in .unreadable alone, on a save, on closing and on Discard; only the clean-up by age takes them away. When a copy is set aside and its name is taken, use the next free number and never replace the older one. Tests: set all copies of a song aside, then Remove for that song: the set-aside files are still there and the .gp copies are gone; set a copy aside twice in a row: both files are there; a set-aside file older than the limit goes at the next start.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L24-003",
+   "area": "ui",
+   "severity": "medium",
+   "confidence": "likely",
+   "needs_live": false,
+   "title": "The planned repair of R1-C11-007 (track colours in the piano roll) would paint the notes of every track in another colour and take away the two colours for the hands on piano tracks",
+   "problem": "The repair wants one function that gives a track its chosen colour or else an automatic one, also for the track you are editing. Today that track keeps the normal note colour when you chose none. With the repair every song would look different, and on piano tracks the orange for the left hand would never show.",
+   "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:592 gives the paint input null when no colour was chosen. src/GuitarProWizard.Core/Editing/PianoRoll/RollNotePainter.cs:201 (FillColour) uses 'input.TrackColour ?? (IsLeftHand(input, note) ? colours.LeftHand : colours.Note)', so the hands and the normal colour come only when it is null. The planned words are 'the chosen colour, else the automatic one by its place, used by the paint input, RollOtherTracksPainter and SwatchOf'. With an automatic colour in the paint input it is never null. docs/manual/guide.md:1888 promises that the left hand has its own orange and the right hand keeps the note colour. The planned test checks only a track that is not active, so it would pass.",
+   "how_to_see": "After the repair is built: open a piano song without chosen track colours in the piano roll. Notes below middle C are not orange.",
+   "root_cause": "The automatic colour exists only to tell the faint notes of other tracks apart; the plan gives it to the active track too.",
+   "fix": "ADD TO SS-QB-C13-C03 (R1-C11-007): 'RollPaintInput.TrackColour of the active track stays as it is: the chosen colour, or null when none was chosen, so the note colour and the two colours for the hands stay. The function with the automatic colour is only for the faint notes of the other tracks and for the mark in the track list. RollOtherTracksPainter does not know the song's tracks, so the paint input gets the chosen colours of all tracks as one more list. Tests: an active piano track without a chosen colour has LeftHand below middle C and Note above it, as today; a chosen colour of the active track covers both, as today.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L24-004",
+   "area": "sound",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R2-B05-007 (first note of a new voice) would sound an earlier note when you change a note in Details or take off a drum hit with a key",
+   "problem": "The repair always sounds the place where the last note was typed. But the Details panel and a digit on a drum hit that is there already do not type a note. After typing in bar 3 and then changing a fret in Details in bar 10, you would hear the note of bar 3.",
+   "proof": "The plan says: 'let EntrySound use that position for all three cases'. src/GuitarProWizard.Core/Editing/EditorTransport.cs:499-508 (EntrySound) has two callers. One is a key (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:877). The other is a changed note in the Details panel: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:84 passes the cursor's own place, called from src/GuitarProWizard.App/ViewModels/EditorSidePanelViewModel.cs:95-103 (HearIfNote). That change does not go through NoteEntry.Enter (src/GuitarProWizard.Core/Editing/NoteEntry.cs:380-390), so the kept place is an old one or missing. The same for a digit or Enter on a drum hit that is there: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:120-123 and :133-136 call PaneEntry.ToggleDrum, which removes the hit with a command of its own (src/GuitarProWizard.Core/Editing/PaneEntry.cs:59-63).",
+   "how_to_see": "After the repair is built, with 'hear entered notes' on: type a note in bar 3, click a note in bar 10, change its fret in Details.",
+   "root_cause": "The plan takes every sound of an entry for a typed note, but one method serves typed notes, changes in Details and hits taken off.",
+   "fix": "ADD TO SS-QB-C09-C13 (R2-B05-007): 'Use the kept position only for the key that has just entered a note: NoteEntry forgets it before each key, and EntrySound falls back to the given place when there is none. The Details panel goes on passing the cursor's place and never uses the kept one. A digit or Enter that takes a drum hit off behaves as today. Tests: type a note in bar 1, change a fret in Details in bar 2: the note of bar 2 sounds; type a hit in bar 1, take off one of two hits in bar 2 with a digit: the beat of bar 2 sounds as today.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L24-005",
+   "area": "language",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R2-B05-008 (pasting left-hand piano music) gives a sentence that is untrue in the very case the finding is about",
+   "problem": "You copy only the left hand of a piano and paste it into a guitar track. The new sentence says that the copied music has two staves and that you should copy one staff only. You did copy one staff only, so you still do not know what to do.",
+   "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:164-172 makes one group for each copied voice with the number of its staff, so left-hand music alone is a single group with Staff 1. src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:334-343 (CheckTracks) looks for that second staff in the target track and finds none. The planned words are 'The copied music has two staves, but the track Guitar has one. Copy one staff only, or paste into a track with two staves.' The title of R2-B05-008 names this case: 'Pasting left-hand piano music into a track with one staff'.",
+   "how_to_see": "After the repair is built: select two bars of the lower staff of a piano, copy, put the cursor in a guitar or flute track, paste, read the message.",
+   "root_cause": "The plan takes a missing second staff to mean that two staves were copied.",
+   "fix": "ADD TO SS-QB-C09-C14 (R2-B05-008): 'The sentence depends on what was copied. When groups of both staves of the track are in the copied music: the planned sentence. When only the second staff was copied: The copied music is from the lower staff, but the track Guitar has only one staff. Copy from the upper staff, or paste into a track with two staves. (Do not name Double staff here: it is for keyboard tracks only.) Test both sentences: only the lower staff copied, and both staves copied.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L24-006",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R3-D01-010 (Kit map and a selected drum hit) forgets Undo, Redo and the step back that OK itself makes, so the selection would still jump to another drum",
+   "problem": "The repair selects the right drum hit again only after the Kit map changed the numbers. Undo and Redo change the numbers too, and so does OK, which first takes back what the window showed. After each of them another drum of the same beat can be selected, and the next Delete or loudness change hits the wrong drum.",
+   "proof": "src/GuitarProWizard.Core/Editing/KitMap.cs:220-229 (SetKitMapCommand.Undo) gives the notes their old numbers. 1) Ctrl+Z and Ctrl+Y go through src/GuitarProWizard.Core/Editing/EditorScreen.cs:726 and :732, not through KitMapWindowState; Finish (:711-723) then only calls Selection.Refresh, which keeps an item when any note of the beat has its number (src/GuitarProWizard.Core/Editing/Selection.cs:303-311 and :354-363). 2) Inside the window: src/GuitarProWizard.Core/Editing/KitMapWindowState.cs:156-170 (Show) applies the change while the window is open, and Commit (:173-191) first takes it back (TakeBack, :202-209, Withdraw), which puts the old numbers under the new selection, and then applies it once more. Cancel (:194-198) takes it back too. The proof of R3-D01-010 itself says 'Undo has the same effect', but its fix and its test name only the change.",
+   "how_to_see": "After the repair is built: a beat with kick and hi-hat in a song whose drum list has another order than the standard kit, select the kick, Kit map, Standard kit, OK, then Ctrl+Z. Look at which hit is selected.",
+   "root_cause": "The plan mends the selection at one place that applies the command, but the numbers change at every apply, undo, redo and withdraw.",
+   "fix": "ADD TO SS-QB-C09-C10 (R3-D01-010): 'Do it in EditorScreen for every way the numbers change: Apply, Undo, Redo and Withdraw. Remember the selected Note objects of the drum tracks before the step, and after it build their items anew from the same objects (the command keeps them). Not in KitMapWindowState alone. The simple choice, whole beats instead of single hits, must be made at the same place, before the first change is shown. Tests with the kick selected: after Standard kit in the open window, after OK, after Cancel, after OK and Undo, and after Redo the selected note is the same Note object and plays 36.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L24-007",
+   "area": "data-loss",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R9-U10-003 (finishing a cut-off save at the next start) would delete backup copies that are newer than the save it finishes",
+   "problem": "When the last step of a save fails, ScoreShaper goes on and you can keep working; backup copies are made every few minutes. If the PC then crashes, the next start would put the older, half-finished save in place and delete all backup copies of the song. The work after that save would be lost without a question.",
+   "proof": "The plan says: 'For a song that was finished this way remove its backup copies, as Save does (EditorBackups.RemoveFor)' and, with R1-C09-009, 'keeps the .checking file on purpose when the last step fails: the next start then finishes that save too'. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2073-2077 (Write) returns early after a failed save: the song stays modified and its copies stay. src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:46-64 (OnBackupTick) then goes on making newer copies. src/GuitarProWizard.Core/Editing/EditorBackups.cs:160 (RemoveFor) deletes all of them, whatever their age, and the plan does this before src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:156-162 (OfferBackups) could offer one. Only for a power cut in the middle of the save are all copies older than the .checking file.",
+   "how_to_see": "After both repairs are built, in a test: a .checking file, no song file, and a backup copy with a later time. Start: the copy is not offered and is gone.",
+   "root_cause": "The plan thinks only of a cut in the middle of the save; the second case it takes in at its end leaves time for more work after the save.",
+   "fix": "ADD TO SS-QB9-C09-C04 (R9-U10-003): 'Remove only the backup copies that are older than the .checking file (compare the times the two were written, taken before the file gets its name). A newer copy stays and is offered as usual, after the line about the cut-off save. Tests: an older copy goes and nothing is offered; a newer copy stays and is offered; with one of each only the newer one stays.'",
+   "open_task": null
+  },
+  {
+   "id": "R10-L24-008",
+   "area": "maintainability",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The planned repair of R9-K13-007 deletes the name of a stamped chord as unused, while the planned repair of R9-K03-003 wants to extend and test the same part",
+   "problem": "One task takes the part away because nothing uses it. Another task changes it 'so the piano roll follows the same rule' and asks for a test of the name in the stamp. Whoever comes second finds no such part, or work is done on a part that is then deleted; the piano roll shows nothing of it either way.",
+   "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollChordStamp.cs:115 (NameOn) is the only line in src and tests with this name. src/GuitarProWizard.Core/Editing/PianoRoll/RollChordStamp.cs:122-135 (StampEdit) places the notes and writes no chord name. The plan of R9-K13-007 (SS-QB9-C13-C04) deletes NameOn. The plan of R9-K03-003 (SS-QB9-C03-C05) says 'Give RollChordStamp.NameOn the voicing that is stamped, so the piano roll follows the same rule' and asks for the test 'C with inversion 1 and Drop 2 is written C in Chord builder, Chord progression and the stamp'. Neither names the other.",
+   "how_to_see": "Search for NameOn in src and tests: one line. Compare the two tasks.",
+   "root_cause": "R9-K03-003 took a method for part of the piano roll that no code calls.",
+   "fix": "ADD TO SS-QB9-C13-C04 (R9-K13-007): 'NameOn goes for good. In R9-K03-003 (SS-QB9-C03-C05) leave out the sentence about RollChordStamp.NameOn and the words and the stamp in its test: the stamp writes no chord name, so there is nothing to follow the rule. If that task was built first, delete NameOn with its new test here.'",
+   "open_task": null
+  }
+ ]
+}

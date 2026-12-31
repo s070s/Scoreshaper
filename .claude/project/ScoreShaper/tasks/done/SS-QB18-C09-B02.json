@@ -1,0 +1,322 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB18-C09-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5360012423334,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C09-A10",
+      "SS-QB7-C09-A01",
+      "SS-QB5-C09-B03",
+      "SS-QB-C09-A12",
+      "SS-QB-C05-B08",
+      "SS-QB-C05-B11"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T00:30:03Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "e716e0e7",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T12:42:46Z",
+      "updated_at": "2026-12-27T00:51:49Z",
+      "completed_at": "2026-12-27T00:51:49Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "e716e0e7"
+  },
+  "task": {
+    "title": "Fix R18-X07-001: A passage that goes over a bar line, pasted at another beat than it was copied from, is torn apart with old notes in the middle, or refused wi…",
+    "objective": "R18-X07-001: One pure method in ClipboardContent lays the copied groups out anew for the place they go to, before PasteCommand looks for its targets; PasteCommand.FindTargets, Write and Undo then work on these groups as today. Rule: when the copy begins at the start of a bar and the cursor stands at the start of a bar, paste bar to bar as today (whole bars, their section names, time signatures and tempo marks, with the sentences of R5-U05-004). In every other case paste by time from the cursor. Do not compare the beat of the bar, as first planned: a passage from beat 3 pasted at beat 3 of a 3/4 bar must go by time too, and where the bar lines fall alike both ways give the same result. By time means: ClipboardContent keeps the place of the first copied beat and the lengths of the copied bars. Each voice is joined to one row with the time between its groups (the rests inside are there from R2-B11-003; a silent bar of R7-U08-001 counts as a rest of its length). The row is cut at the bar lines of the target from the cursor on (bars that will be added have the length of the last bar; a pickup has the length of its music) and gives one new group per bar, each later one from the start of its bar, with rests before a voice that comes in later. A note over a bar line becomes tied pieces with the shared helper for the pieces of a cut beat of R1-C05-011, so text, chord name, lyrics, bend and slides stand once. A grace note goes with its main note. A tuplet group is found with the shared rule of R2-B03-007 and moves whole; when a bar line would fall inside it, refuse and change nothing: 'A triplet would lie over the bar line of bar 5. Paste at beat 3, where the music was copied from, or at the start of a beat.' Section names and tempo marks of copied bars do not go along by time. In the guide at line 541: a passage keeps its rhythm at any beat, and notes over the bar line are tied. Correct the class comment at ClipboardCommands.cs:179-187. Build it after R2-B11-003, R7-U08-001, R5-U05-004, R2-U04-001, R1-C05-011 and R2-B03-007. About 100 lines and as many of tests; when it passes 300, cut it so: first notes, rests and chords by time, where a copy with a tuplet or a grace note over a bar line at another beat is refused with the sentence; then tuplet groups and grace notes. Tests in ClipboardTests: beats 3 to 2 pasted at beat 1, 2 and 4 keep every distance and leave no old note in the middle; a half note over the bar line is tied, its chord name stands once; from 4/4 into 3/4 at beat 1 and at beat 3; two voices and two tracks stay together; a copy that begins on beat 3 pasted at beat 3 of a 4/4 bar gives the same bytes as before the change; a triplet that ends at the bar line works and one over it is refused with nothing changed; one Undo gives the same bytes. The test Paste_MoreThanTheBarHolds_IsRefusedAndChangesNothing (line 126) pastes a whole bar at beat 3 and expects the refusal; it changes to the new result, half in bar 2 and half in an added bar 3.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R18-X07-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/ClipboardTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Paste.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R18-X07-001 (medium, functional): Copy a riff that begins on beat 3 of a bar and ends on beat 2 of the next one, and paste it at beat 1 of another bar. Its first half lands on beats 1 and 2. Its second half does not follow: it lands at the start of the next bar. Beats 3 and 4 between them keep the old notes, so the riff is cut in two, other music sounds in the middle, and no message says so. Pasted at beat 4 the same riff is refused with 'Bar 5 is full: shorten a note first.', although no note is too long. The piano roll pastes the same notes in one piece, note after note in time. Fix: One pure method in ClipboardContent lays the copied groups out anew for the place they go to, before PasteCommand looks for its targets; PasteCommand.FindTargets, Write and Undo then work on these groups as today. Rule: when the copy begins at the start of a bar and the cursor stands at the start of a bar, paste bar to bar as today (whole bars, their section names, time signatures and tempo marks, with the sentences of R5-U05-004). In every other case paste by time from the cursor. Do not compare the beat of the bar, as first planned: a passage from beat 3 pasted at beat 3 of a 3/4 bar must go by time too, and where the bar lines fall alike both ways give the same result. By time means: ClipboardContent keeps the place of the first copied beat and the lengths of the copied bars. Each voice is joined to one row with the time between its groups (the rests inside are there from R2-B11-003; a silent bar of R7-U08-001 counts as a rest of its length). The row is cut at the bar lines of the target from the cursor on (bars that will be added have the length of the last bar; a pickup has the length of its music) and gives one new group per bar, each later one from the start of its bar, with rests before a voice that comes in later. A note over a bar line becomes tied pieces with the shared helper for the pieces of a cut beat of R1-C05-011, so text, chord name, lyrics, bend and slides stand once. A grace note goes with its main note. A tuplet group is found with the shared rule of R2-B03-007 and moves whole; when a bar line would fall inside it, refuse and change nothing: 'A triplet would lie over the bar line of bar 5. Paste at beat 3, where the music was copied from, or at the start of a beat.' Section names and tempo marks of copied bars do not go along by time. In the guide at line 541: a passage keeps its rhythm at any beat, and notes over the bar line are tied. Correct the class comment at ClipboardCommands.cs:179-187. Build it after R2-B11-003, R7-U08-001, R5-U05-004, R2-U04-001, R1-C05-011 and R2-B03-007. About 100 lines and as many of tests; when it passes 300, cut it so: first notes, rests and chords by time, where a copy with a tuplet or a grace note over a bar line at another beat is refused with the sentence; then tuplet groups and grace notes. Tests in ClipboardTests: beats 3 to 2 pasted at beat 1, 2 and 4 keep every distance and leave no old note in the middle; a half note over the bar line is tied, its chord name stands once; from 4/4 into 3/4 at beat 1 and at beat 3; two voices and two tracks stay together; a copy that begins on beat 3 pasted at beat 3 of a 4/4 bar gives the same bytes as before the change; a triplet that ends at the bar line works and one over it is refused with nothing changed; one Undo gives the same bytes. The test Paste_MoreThanTheBarHolds_IsRefusedAndChangesNothing (line 126) pastes a whole bar at beat 3 and expects the refusal; it changes to the new result, half in bar 2 and half in an added bar 3."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R18-X07-001: One pure method in ClipboardContent lays the copied groups out anew for the place they go to, before PasteCommand looks for its targets; PasteCommand.FindTargets, Write and Undo then work on these groups as today. Rule: when the copy begins at the start of a bar and the cursor stands at the start of a bar, paste bar to bar as today (whole bars, their section names, time signatures and tempo marks, with the sentences of R5-U05-004). In every other case paste by time from the cursor. Do not compare the beat of the bar, as first planned: a passage from beat 3 pasted at beat 3 of a 3/4 bar must go by time too, and where the bar lines fall alike both ways give the same result. By time means: ClipboardContent keeps the place of the first copied beat and the lengths of the copied bars. Each voice is joined to one row with the time between its groups (the rests inside are there from R2-B11-003; a silent bar of R7-U08-001 counts as a rest of its length). The row is cut at the bar lines of the target from the cursor on (bars that will be added have the length of the last bar; a pickup has the length of its music) and gives one new group per bar, each later one from the start of its bar, with rests before a voice that comes in later. A note over a bar line becomes tied pieces with the shared helper for the pieces of a cut beat of R1-C05-011, so text, chord name, lyrics, bend and slides stand once. A grace note goes with its main note. A tuplet group is found with the shared rule of R2-B03-007 and moves whole; when a bar line would fall inside it, refuse and change nothing: 'A triplet would lie over the bar line of bar 5. Paste at beat 3, where the music was copied from, or at the start of a beat.' Section names and tempo marks of copied bars do not go along by time. In the guide at line 541: a passage keeps its rhythm at any beat, and notes over the bar line are tied. Correct the class comment at ClipboardCommands.cs:179-187. Build it after R2-B11-003, R7-U08-001, R5-U05-004, R2-U04-001, R1-C05-011 and R2-B03-007. About 100 lines and as many of tests; when it passes 300, cut it so: first notes, rests and chords by time, where a copy with a tuplet or a grace note over a bar line at another beat is refused with the sentence; then tuplet groups and grace notes. Tests in ClipboardTests: beats 3 to 2 pasted at beat 1, 2 and 4 keep every distance and leave no old note in the middle; a half note over the bar line is tied, its chord name stands once; from 4/4 into 3/4 at beat 1 and at beat 3; two voices and two tracks stay together; a copy that begins on beat 3 pasted at beat 3 of a 4/4 bar gives the same bytes as before the change; a triplet that ends at the bar line works and one over it is refused with nothing changed; one Undo gives the same bytes. The test Paste_MoreThanTheBarHolds_IsRefusedAndChangesNothing (line 126) pastes a whole bar at beat 3 and expects the refusal; it changes to the new result, half in bar 2 and half in an added bar 3."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C09-A10, SS-QB7-C09-A01, SS-QB5-C09-B03, SS-QB-C09-A12, SS-QB-C05-B08, SS-QB-C05-B11: this fix stands on it.",
+      "Root cause R18-X07-001: The copy is kept bar by bar, and only its first bar remembers where in time it stood; every later bar is tied to a bar line and not to the first copied note.",
+      "Proof R18-X07-001: src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:169-172 (ClipboardContent.BuildGroups) makes one group for each copied bar and keeps the distance from the first beat only for the first bar; later bars get LeadTicks 0. src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:402 and :410-411 (PasteCommand.FindTargets) put the group of bar offset 1 into the bar after the cursor's bar, always at beat index 0. src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:429-440 (Write) takes out only as many old beats as the group is long. Worked example, 4/4 with quarters (960 ticks): beats 3 and 4 of bar 1 and beats 1 and 2 of bar 2 give two groups of 1920 ticks. Cursor on beat 1 of bar 5: group 1 replaces beats 1 and 2 of bar 5, group 2 replaces beats 1 and 2 of bar 6; beats 3 and 4 of bar 5 stay as they were, and Apply (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:272) returns Done without a sentence. Cursor on beat 4 of bar 5: 960 ticks are taken out and 1920 put in, 2880 + 1920 = 4800 against 3840, so BarRules.Check (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:263) refuses with the sentence of src/GuitarProWizard.Core/Editing/BarRules.cs:216. The class comment at src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:180-181 describes this rule, but docs/manual/guide.md:541 says only 'pastes at the cursor', and no test pastes a passage over a bar line at another beat: tests/GuitarProWizard.Tests/Editing/ClipboardTests.cs:140 only copies one. In the piano roll src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Paste.cs:45-50 pastes by time and ties a note over a bar line (BR-GL42; docs/manual/guide.md:2023). R2-B11-003 adds the missing rests between copied beats and at the start of later bars, and the repair of R5-U05-004 leaves a copy of only some beats as today, so neither mends this.",
+      "Settled (R18-X07-001): What should Paste do with a passage over a bar line when the cursor stands on another beat than the passage began on? -> Paste it in one piece by time, with tied notes over the bar line (The piano roll does so already for the same copy (BR-GL42), and moving a riff to another beat is a normal wish.)",
+      "Other findings named here: R5-U05-004 = task SS-QB5-C09-B03 (Bars pasted from a song in another time signature get a hole of silence in every bar, and nothing says so); R2-B11-003 = task SS-QB-C09-A10 (Copying notes that do not follow each other directly loses the time between them, so the paste has another rhythm); R7-U08-001 = task SS-QB7-C09-A01 (Copied empty bars are left out: the music is pasted some bars too early or on the wrong track, and old notes stay where silence was copied); R1-C05-011 = task SS-QB-C05-B08 (When a tool cuts a note in pieces, texts, chord names, lyrics, slides and bends are repeated on every piece); R2-B03-007 = task SS-QB-C05-B11 (Remove triplet takes too much time from the rest after it when the triplet has an eighth and a quarter); R2-U04-001 = task SS-QB-C09-A12 (Copy and paste turns held notes into notes that are struck again).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R18-X07-001 no longer happens. How to see it: Write four quarters in each of six bars. Click beat 3 of bar 1, press Shift+Right three times and Ctrl+C. Click beat 1 of bar 5 and press Ctrl+V: bar 5 has the two copied notes and then its two old notes, and the rest of the copy is in bar 6. Undo, click beat 4 of bar 5 and paste: refused. In a real song: 'Anacrusis - Sound The Alarm.gpx', track 2, copy from the half note on beat 3 of bar 9 to the end of beat 2 of bar 10 and paste it at beat 1 of bar 41 (3/4): the old eighth and two sixteenths on beat 3 of bar 41 sound in the middle of the riff. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ClipboardTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

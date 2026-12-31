@@ -1,0 +1,123 @@
+{
+  "id": "X04",
+  "round": "r18",
+  "checked": [
+    "Own full list first: view and zoom, hit test, press order, selection box and handles, repeat button, fold, drum rows, velocity lane, wheel, colours and fading, keys, scale lock, stamp, clipboard, track and song change, status line, tooltips, screen-reader texts, split view",
+    "Own scripts x04-roll-sets.mjs, check-x04-sets.mjs, x04-probe.mjs and x04-handles.mjs in rules10: worked cases by hand from the C#, then 200 sets of settings by chance over 40 real songs (width, height, zoom, row height, grid, lane, fold, drum rows, selection)",
+    "Every one of the 32,417 drawn notes is hit in its middle, or a later note lies over it: no note is drawn that a click cannot reach, apart from notes that cover each other when zoomed far out",
+    "64 folded sets: 60 hold hidden notes; 4,312 of 11,024 bars of the velocity lane belong to notes that are not shown; 1,912 of 2,907 shown notes would go to a hidden row after one press of Up without Scale lock",
+    "Box selection, drag, eraser, lane, arrow keys, Delete, Insert, stretch and repeat followed through the C# with Fold on, Scale lock on and Hide empty rows on",
+    "What is worked out anew after an edit, a track change, a song change and an undo (ReadModel, AfterRead, CenterOnCursor)",
+    "All 1,162 songs: 17 of 7,362 tracks in 12 songs have no note in the first voice of their first staff"
+  ],
+  "already_known": [
+    "R1-C11-001", "R1-C11-003", "R1-C11-008", "R1-C11-009", "R1-C13-007", "R3-D03-006", "R3-D12-002", "R3-D12-006", "R4-E15-002", "R4-E15-005", "R4-E15-006", "R4-E22-003", "R4-U09-001", "R5-U09-001", "R6-G13-014", "R9-K05-006", "R9-K05-010", "R16-T15-001", "R17-W07-002"
+  ],
+  "not_checked": [
+    "The real picture on the screen, colours and speed: read from the code only, the app was not started",
+    "Notes of voices 2 to 4 and of second staves are not in the 200 sets; they were only read in the code",
+    "Grace notes and flams are left out of the hit test of the script",
+    "The wheel turned while a note is being dragged: the preview marks are not worked out again until the mouse moves; not followed to a wrong result",
+    "Recording and MIDI keyboard parts of the roll were read only where they touch the view"
+  ],
+  "findings": [
+    {
+      "id": "R18-X04-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With Fold on, a note moved with the arrow keys or dragged in a chord vanishes from the piano roll, stays selected, and nothing says so",
+      "problem": "Fold hides the rows outside the scale. If you then press Up on a C in C major, the note becomes C sharp and disappears: its row is hidden. It is still selected, so the next Delete removes a note you cannot see. Dragging a chord does the same: take C, E and G one row up, and D and A are shown, but the E became F sharp and is gone from the picture. No message appears. In a count with settings by chance over real songs, two of three shown notes would vanish after one press of Up.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:172-179 (MoveInPitch): without Scale lock it calls src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:126-147 (Move), which adds the semitones and has no look at the fold. A drag: src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:505-511 (PitchesMoved) gives the semitones of the grabbed note, for C to the next shown row D it is 2, and src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Stamp.cs:86-95 (MovedPitch) adds the same 2 to every note: 60, 64, 67 become 62, 66, 69, and 66 has no row in C major. src/GuitarProWizard.Core/Editing/PianoRoll/RollNotePainter.cs:60 leaves a note without a row out. src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:167-168 (ApplyRollEdit) selects the moved notes, the hidden one too; Move and MoveResult give an empty message. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:282-286 scrolls to the nearest shown row, where nothing is. The guide (docs/manual/guide.md:1752) says that Fold changes only what you see. R3-D12-006 is only the selection box of hidden notes.",
+      "how_to_see": "Open a song in the piano roll, choose C Major in the Scale box, Scale lock off, press Fold. Select a C and press Up: the note is gone. Press Up again: it comes back as D. Or select C, E and G struck together and drag the C one row up: only two notes are shown.",
+      "root_cause": "The moves count semitones while the folded view counts scale rows, and no move looks at the fold.",
+      "fix": "While Fold is on, a move up or down keeps the notes on shown rows, by the rule that Scale lock already has: let ScaleLockAt give the lit scale also when IsFolded is true, and use it for the arrow keys and the drag (Ctrl while dragging still frees the note). When a moved note ends without a row all the same (Ctrl while dragging), the status line says 'Moved to F#4, hidden by Fold.' Do it after R3-D03-006 and R1-C10-014, so that the arrow keys do not begin to leave notes out silently. One sentence in the guide at Fold. Tests: folded to C major, Up on C gives D; the chord C, E, G dragged one row up gives three notes that all have a row (D, G and A by the nearest-note rule of Scale lock); unfolded the moves stay as they are.",
+      "question": {
+        "text": "With Fold on, should Up and Down go from one shown row to the next?",
+        "options": ["Yes, the next shown row", "No, keep semitones and only say that the note is hidden"],
+        "chosen": "Yes, the next shown row",
+        "why": "The person sees rows, and one press then moves the note by one row and never out of sight.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R18-X04-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With Fold on, the velocity lane still shows and changes the loudness of notes that Fold hides",
+      "problem": "Fold hides the notes outside the scale. The bars of these notes stay in the velocity lane, and they look like all the others. When you draw a line of loudness across the lane, the hidden notes get it too, although no note stands above their bars. A selection box in the same view leaves hidden notes alone on purpose, so the lane does the opposite. In 60 folded views of real songs two of five bars belonged to notes that were not shown.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollLane.cs:67-86 (Stems) takes every note of the edited voice that starts in view and never asks whether its pitch has a row (view.ValueOf). src/GuitarProWizard.Core/Editing/PianoRoll/RollLanePainter.cs:79 draws these stems and src/GuitarProWizard.Core/Editing/PianoRoll/RollLaneGestures.cs:69 takes hold of them; LinePreview (:184) and CrossedPreview (:206) take every stem between the two ends, and :107 writes them all with SetVelocitiesCommand. The notes themselves are left out by src/GuitarProWizard.Core/Editing/PianoRoll/RollNotePainter.cs:60. The box leaves hidden notes out in src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:233 and :239 (IsOnAShownRow), pinned by tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollKeysScalesTests.cs:357. No test looks at the lane with folded rows. R4-E15-005 is about notes left of the picture, and its repair looks only at the place in time.",
+      "how_to_see": "Open a song with notes outside the scale in the piano roll, choose its scale, open the Velocity lane and press Fold. Bars stand in the lane where no note is shown. Draw a line across them, switch Fold off and point at the notes that were hidden: their velocity changed.",
+      "root_cause": "The lane builds its bars from the notes and not from the notes that are shown.",
+      "fix": "In RollLane.Stems leave out a note whose pitch has no row (view.DrumRows is null and view.ValueOf(note.Pitch) below 0). The painter, the pointer, the line and the Alt drag all use Stems, so nothing else is needed. In the same change as R4-E15-005. Tests: folded to C major with C, F sharp and G in one bar, Stems gives two bars; a line drawn over the bar changes C and G and leaves F sharp; unfolded all three change."
+    },
+    {
+      "id": "R18-X04-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With Scale lock on, stretching notes up or down with the selection box and the Insert key still write notes outside the scale",
+      "problem": "The tooltip of Scale lock and the guide say that new and moved notes snap to the lit scale. Two ways of the piano roll do not do it. When you pull the top or bottom of the selection box to make a phrase wider in pitch, the notes in between land on any semitone: C, E and G in C major pulled up to B become C, F sharp and B. And the Insert key writes the note of the cursor's row as it is, also when the scale does not hold it. Nothing says that the notes are off the scale.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:172-173 (ExtrasMouseUp) calls RollOperations.StretchBox without a scale; src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Scale.cs:80 (StretchBox) has no parameter for one and :126 takes RollBoxMap.Pitch, which only rounds to a semitone (src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:291). Box 60 to 67 pulled to 71: the factor is 11/7, so 64 becomes 60 + round(6.29) = 66, F sharp, although the mouse stood on B, a scale row. Insert: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Keys.cs:42 hands over the cursor's pitch and src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyEdits.cs:95-119 (Insert) writes it. ScaleLockAt (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:161) is asked only for the arrow keys (:176) and the mouse gestures (:260). The promise: src/GuitarProWizard.App/PianoRollView.xaml:56 and docs/manual/guide.md:1747. The decision FR-I03 says 'New and moved notes snap to scale rows'. No test of the box or of Insert names the lock. R4-U09-001 is about which string Insert uses and R4-E15-002 about the sideways drag.",
+      "how_to_see": "Piano roll, scale C Major, Scale lock on. Select C, E and G, take the handle in the middle of the top of the box and pull it up to B. The middle note is now F sharp. Or choose a pentatonic scale on a piano track, put the cursor on F and press Insert.",
+      "root_cause": "The lock is given to the mouse gestures and to the arrow keys one by one; the selection box and Insert were built beside it and never got it.",
+      "fix": "Give StretchBox and StretchGhosts an optional RollScale as Transpose has: a note whose pitch changes goes to scale.Nearest of its new pitch, a note that keeps its pitch stays. ExtrasMouseMove and ExtrasMouseUp hand over ScaleLockAt of the box's start, none while Ctrl is held. For Insert use the scale's nearest pitch in the view model before RollKeyEdits.Insert. Notes played on a keyboard, pasted and repeated notes stay as they are. Tests: C, E, G pulled to B with the lock gives notes of C major only, and without it 60, 66, 71; a stretch in time only changes no pitch; Insert on F sharp in C major with the lock writes G."
+    },
+    {
+      "id": "R18-X04-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A click on a faint note or on a track's name in the piano roll jumps away from the notes you are looking at, to the bar of the cursor",
+      "problem": "You scroll to bar 40, see the faint bass note you want to change and click it, as the guide says. The bass becomes the active track, but the view jumps back to the bar where the cursor stands, for example bar 1, and the clicked note is out of sight. You have to scroll to bar 40 again. The same happens with a click on a name in the track list at the right. Even when the cursor is near, the notes slide sideways under the mouse.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:273 (SwitchToFaintTrack) knows the clicked note, but hands only its track to src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:390 (ActivateTrackFromRoll). src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1327-1347 sets the active track; the cursor stays in its own bar (src/GuitarProWizard.Core/Editing/EditorCursor.cs:326, GoToTrack). The roll reads the other track: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:486-493 (ReadModel) sets needsCentering for every other track, and :539-554 (CenterOnCursor) puts the cursor's tick in the middle, wherever the view was. Scrolling with the wheel or the bar does not move the cursor (:343-380), so the two are often far apart. FR-A22 asks for this when the roll opens; FR-S06 (click a faint note) says nothing of a jump. No test looks at the view after a change of the track.",
+      "how_to_see": "Open a band song in the piano roll with the Select tool, leave the cursor in bar 1, scroll with Shift and the wheel to bar 40 and click a faint note. The view is back at bar 1.",
+      "root_cause": "Every change of the track is treated as if the roll were opened anew.",
+      "fix": "Centre on the cursor only when the roll opens, a song is set or the track was changed while the roll was not shown. When the track changes while the roll is shown, keep the time and the zoom (all tracks have the same bars) and choose only the rows: the clicked note's pitch for a faint note, else the middle of the new track's notes in the bars shown, else of all its notes. Put the rule into a small Core method beside RollFollow so that it can be tested. Tests: view at bar 40, cursor in bar 1, other track: the same first tick and the clicked pitch is in view; on a drum track its rows are in view; the first opening still centres on the cursor."
+    },
+    {
+      "id": "R18-X04-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Choosing or adding an empty track in the piano roll throws the view to bars 1 to 4 and changes the zoom, wherever the cursor is",
+      "problem": "You work at bar 40 and add a track for a second guitar. The new track gets the cursor in bar 40, but the piano roll shows bars 1 to 4, so a note drawn now lands at the start of the song. The width of the beats is changed as well, and it stays changed when you go back to the track you came from. In the split view the score shows bar 40 and the roll bar 1.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1258 (OpenAddTrack) puts the cursor into its bar on the new track. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:491-492 asks for centring, and :544-548 (CenterOnCursor) calls View.FitTo with no notes for a track without notes and returns before it looks at the cursor. src/GuitarProWizard.Core/Editing/PianoRoll/RollViewport.cs:367-375 (FitToEmptySong) sets the beat width so that the first four bars fill the grid (1,400 pixels wide and 4/4: 84.5 pixels a beat in place of 60) and centres on them. Going back, CenterOn (:360-365) keeps that width, and the next zoom of the rows saves it (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:721-727). The decision BR-GA22 speaks of an empty song, not of an empty track in a full one, and FR-A22 says the roll opens at the cursor. The test tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollViewportTests.cs:210 pins FitTo without notes only. 12 of the 1,162 real songs have such a track, and every added track is one.",
+      "how_to_see": "Open a song in the piano roll, click into bar 40, then Track menu, Add track, choose a guitar. The ruler shows bars 1 to 4. Click the first track in the list again: the notes are wider than before.",
+      "root_cause": "The rule for an empty song is used for every track without notes.",
+      "fix": "In CenterOnCursor use FitTo without notes only when the song has no more than the four bars it shows and no track has a note; for any other empty track centre on the cursor's tick with the zoom as it is, on middle C or on the middle of the track's range (its open strings), and on the middle of the drum rows. With R18-X04-004 a track change while the roll is shown keeps the time anyway. Tests: a song of 60 bars, the cursor in bar 40 of a track without notes: bar 40 is in view and BeatWidth is unchanged; a new song still shows its four bars."
+    },
+    {
+      "id": "R18-X04-006",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a selection of notes on one pitch the two middle handles of the box do nothing, and they block the note under them",
+      "problem": "Select a bar of repeated bass notes, all on one row, in the piano roll. The selection box has eight handles, and the ones in the middle of the top and bottom edge show an up-and-down arrow and take the mouse, but they can never do anything, because one row cannot be stretched in height. The row is so low that the two handles together cover nearly all of it. So when you take the middle note to drag the notes, nothing moves, and a click on it does not choose it. In selections of one beat on one pitch these two dead handles cover a sixth of the notes' area.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:87-97 (ChromeOf) gives all eight handles from two notes on, whatever their pitches; :104 (AreaOf) makes the box one row high, 14 pixels at the default; :126-138 (HandleAt) takes a press up to 6 pixels above and below each edge, so Top and Bottom take 12 of the 14 pixels over a width of 12. :150-179 (Dragged) changes nothing for Top and Bottom when all notes have one pitch (hasPitches), as its comment says. The press goes to the box first (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:225, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:37-60), so neither a move nor a click reaches the note, and on release src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:166-170 returns without a word. The pointer promises a stretch (:228-234). The test tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollSelectionExtrasTests.cs:176 pins that Dragged changes nothing, not that the handles are offered. R5-U09-001 is about pitch changes by a small move on boxes with several pitches; its repair leaves these handles where they are.",
+      "how_to_see": "Piano roll, Select tool, three eighth notes on the same pitch side by side: draw a box round them, then drag the middle note from its middle, near the upper or lower edge. The pointer shows an up-and-down arrow, the text says 'Stretch the selected notes', and nothing moves.",
+      "root_cause": "The handles are given by the number of notes only, not by what they can do.",
+      "fix": "When the box has one pitch, offer only Left and Right: RollSelectionExtras gives the handles of a box (all eight, or two), and the painter, HandleAt and the pointer use this one list. HandleAt then needs the box beside its area. Tests: three notes on one pitch have two handles, and a press in the middle of the top edge of the box hits none; two pitches keep all eight."
+    },
+    {
+      "id": "R18-X04-007",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With Hide empty rows on, taking off a drum's only hit moves the rows under the mouse, so the click that should bring it back writes another drum",
+      "problem": "On a drum track the Pencil puts a hit on with one click and takes it off with the next, so you can try how a bar sounds with and without it. With Hide empty rows on, taking off the only crash of the song also removes the crash row at once, and the other rows move up or down by one. The next click at the same place writes a hit on another drum, for example a hi-hat, and the crash row can only be brought back with Undo or by showing all rows.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:80-83 (NoteClickResult) removes the hit at a Pencil click. After every edit src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:508-519 (AfterRead) calls UpdateDrumRows (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Drums.cs:16-20), and src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumRows.cs:113-117 (Build) keeps only the drums that have a hit now. The view keeps no row in place: the setter of DrumRows only limits the scroll (src/GuitarProWizard.Core/Editing/PianoRoll/RollViewport.cs:77-85 and :436-441). Worked out with rows for kick, snare, hi-hat, crash and ride and rows of 14 pixels: the middle of the crash row is the hi-hat row after the crash was taken off, and src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Drums.cs:84-90 (DrumHitResult) writes a hit there. A fast double-click is guarded (src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:118), two single clicks are not. The test tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollDrumTests.cs:163 looks at the rows once and not after an edit. R1-C11-003 is about hits of other voices.",
+      "how_to_see": "Open a drum track with a single crash hit in the piano roll, Tools, Piano roll view, Hide empty rows. With the Pencil click the crash: it goes, and its row with it. Wait a second and click the same place again: a hit on the neighbouring drum appears.",
+      "root_cause": "The rows to hide are chosen anew after every edit instead of when the person asks for it.",
+      "fix": "While the switch is on, a row that was shown stays until the switch is used again or another track or song is shown: RollDrumRows.Build gets the drums shown before and adds them to the used ones; UpdateDrumRows keeps them for the same track. Do it together with R1-C11-003, which changes the same line. Tests: rows with one crash, the crash removed: the crash row is still there and the row under the same point is the same; switching off and on again drops it; another track starts with its own rows."
+    }
+  ]
+}

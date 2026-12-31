@@ -1,0 +1,79 @@
+{
+  "id": "S11",
+  "round": "r15",
+  "checked": [
+    "A script took every name out of the 1,162 readable songs of the input folder and sorted them by longest, shortest, empty, blank, repeated and strange letters: 1,162 titles (90 empty, 1 blank, longest 46), 1,067 empty subtitles (longest 106), 118 empty artists, 354 empty albums, copyright lines with a line break or tabs at the end, notices up to 2,474 letters, 7,362 track names (15 empty, 13 with line breaks, 467 longer than 30, longest 72), short names, 9,743 section names (393 empty, longest 75) and their letters (longest 9), 19,784 texts above notes (longest 171), 13,694 chord names and all file names (longest 96)",
+    "Files and folders: FileNamer (cut at 60 letters, forbidden letters), OutputFileGroups, song and part folders, names of exported parts, audio, PNG, PDF, text tab and dragged MIDI. Counted: no two songs of the folder become one name after the cut; the four pairs with the same name and another file type are told apart",
+    "Formats: MIDI track names, MusicXML part names and head, text tab heading and chord line, report.csv, catalog.csv, catalog.html and its sort script, the riff and part lists",
+    "Paper: title, small lines, note, later page headings, section boxes and texts above the staff in SheetPdfWriter and SheetRenderer",
+    "Editor: title and pill in the tool bar, track strip, status line with its lists, overview strip and its tip, piano roll track list and ruler, Details panel, Go to, Song check, Compare, Parts window, track menu, questions before deleting, files panel",
+    "Tool windows that show a name of the song again: Song information, Section, Text, Chord name, Staff names",
+    "Results table and Choose keys: song names, part names, section cell and their tooltips",
+    "Track changes: names of split, merged, copied and renamed tracks when several tracks share a name or have none",
+    "The other result files of round 15 (S01 to S10), titles.tsv, kept.json and known.tsv, by word"
+  ],
+  "already_known": [
+    "R1-C14-018",
+    "R1-C14-003",
+    "R13-VP04-001",
+    "R7-H16-008",
+    "R7-U10-005",
+    "R1-C02-013",
+    "R1-C04-007",
+    "R1-C04-014",
+    "R7-H08-003",
+    "R3-U04-004",
+    "R10-L14-004",
+    "R10-L11-006",
+    "R1-C09-017",
+    "R2-U03-006",
+    "R1-C04-013",
+    "R5-U02-002",
+    "R1-U07-007",
+    "R7-U01-002",
+    "R14-VQ22-002",
+    "R14-Q26-002",
+    "R6-U09-005",
+    "R7-U09-003",
+    "R1-U03-004",
+    "R1-C18-017",
+    "R15-S01-002",
+    "R2-B16-002",
+    "R6-G05-003"
+  ],
+  "not_checked": [
+    "How many letters exactly fit in each place: the program was not started, the widths were measured in the pictures of version 2.10.0 (release/images)",
+    "Whether Guitar Pro itself refuses a .gp file made from 'Galneryus - Complicated Crying.gp4', whose texts end in a hidden control letter; the planned repair of R6-G05-003 takes such letters out",
+    "Names in right-to-left writing and names made of emoji: none of the 1,162 songs has one"
+  ],
+  "findings": [
+    {
+      "id": "R15-S11-001",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Long track names are cut in the track strip and in the Song check, and no tooltip shows the whole name, so 'Jerry Cantrell | G&L Rampage | Lead' and '... | Rhythm' look the same",
+      "problem": "Many songs write the player, the instrument and the job into the track name, with the job at the end. In the track strip only about the first 22 letters fit, and the rest becomes dots. The tooltip explains what a click does and names the sound, but not the track. In 'Alice in Chains - Man In The Box' three guitars all read 'Jerry Cantrell | G&L R...', in 'AC/DC - Highway To Hell' the solo and the lead guitar read the same. To find the right one for Mute, Solo or the volume you must click each name and read it in the status line. The Song check cuts names after about 16 letters, without dots and without a tooltip. In the 1,162 songs 958 tracks in 246 songs are longer than 22 letters, and in 60 songs two different names begin with the same 22 letters.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:592-594: the name button of the strip has MaxWidth 160 and Padding 6, its TextBlock has TextTrimming CharacterEllipsis, and its ToolTip is NameTip. src/GuitarProWizard.App/ViewModels/TrackChoice.cs, NameTip: 'Make this the active track: the cursor goes into it and edits go to it.' and 'Sound: ...', no name. In release/images/guide-2.10.0-editor.png 'Lead Guitar' (11 letters) is about 71 pixels wide, so the about 146 pixels inside the button hold about 22 letters. src/GuitarProWizard.App/SongCheckWindow.xaml:25: the Track column is a DataGridTextColumn with Width 110 and no ElementStyle, so the text is cut at the edge and has no tooltip. Names read from the files: song 'Alice in Chains-Man In The Box-05-11-2026.gp' has 'Jerry Cantrell | G&L Rampage | Lead', '| Rhythm' and '| Fills'; 'AC_DC-Highway To Hell-03-12-2026.gp' has 'Angus Young | 1970/71 Gibson SG Custom | Solo Guitar' and '| Lead Guitar'. The short names do not help either: all three Cantrell guitars have the short name 's.guit.'. The planned repair of R7-U10-005 puts 'Name (track 2)' into the strip; with a name longer than about 12 letters this number stands behind the cut, so it helps the screen reader but not the eye. R1-C14-003 repairs the tooltip only in the track list of the piano roll, R15-S01-002 only in 'Choose keys'.",
+      "how_to_see": "Open 'Alice in Chains-Man In The Box-05-11-2026.gp' in the Editor and rest the mouse on the second, third and fourth name of the track strip.",
+      "root_cause": "The strip and the Song check cut a name to a fixed width and give no other place where the whole name can be read.",
+      "fix": "Build it with R7-U10-005 (SS task of that finding). 1) TrackChoice.NameTip begins with a line that holds the whole shown name, then the two sentences of today, and it is told to change when the name changes. 2) In EditorView.xaml put the number of R7-U10-005 ('(track 2)') into its own TextBlock at the right of the name, outside the part that is cut. 3) SongCheckWindow.xaml: give the Track column an ElementStyle with TextTrimming CharacterEllipsis and the tooltip TrackName, as 'Song / part' in MainWindow.xaml has it. Test: NameTip of a track with a name of 60 letters begins with the whole name and follows a rename; a window rule test asks for a tooltip on the Track column.",
+      "open_task": null
+    },
+    {
+      "id": "R15-S11-002",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On a laptop a long track name pushes the voice, the entry mode and the undo count out of the Editor's status line",
+      "problem": "The status line under the music shows the track's name in full, however long it is. The items behind it, the string and fret, where typing goes, insert or overwrite mode, the voice and the number of undo steps, get only the room that is left. On a 1366 x 768 screen with Details open, a name such as 'James Hetfield | Jackson \"Kill Bon Jovi\" King V Custom | Rhythm Guitar' takes so much that the voice and the undo steps are gone. When the files panel is open too, a name of about 30 letters is enough. You then cannot see that you type in voice 2 or in insert mode, and cannot click these items to change them. 232 tracks in 60 of the 1,162 songs have names longer than 40 letters, 323 in 82 songs longer than 35.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:662-679: a DockPanel in which every item is docked at the left, in the order Bar, Beat, Track (:666), Position (:668), Typing (:669), Mode (:671), Voice (:673), UndoSteps (:675), Text (:676). A DockPanel gives each child the width it asks for and hands only the rest to the next one. The Track button has no MaxWidth, and its style StatusPickButton (:15-35) trims only when the panel itself has no room left; the comment at :661 shows that only the hint was meant to be cut. The name comes uncut from src/GuitarProWizard.Core/Editing/EditorToolbar.cs:148-162 (Status), while the text of a beat in the same line is cut to 30 letters (TextOf). Widths measured in release/images/guide-2.10.0-editor.png (1366 x 768, Details open, files panel closed): the line ends at about x = 1080, '0 undo steps' ends at 846 with the 11 letters 'Lead Guitar' (61 pixels, 5.5 per letter) and 'String 6'. With 'Bar 123 of 209', 'String 3, fret 10' and '12 undo steps' about 95 pixels more are used, so about 140 are free, enough for 25 more letters. The Hetfield name has 68 letters, 57 more, about 315 pixels: 175 too many, which is the undo steps (72), the voice (52) and their gaps. The files panel takes another 272 pixels (:95-96, Width 260 and Margin 12). R1-C14-018 is the same fault in the tool bar above the music, with the song title; its repair does not touch this line.",
+      "how_to_see": "At 1366 x 768 open 'Metallica-Master of Puppets-06-09-2026.gp' in the Editor with Details shown and click the sixth track in the strip: the voice and the undo steps at the end of the status line are gone or cut.",
+      "root_cause": "The track's name has no largest width in a line whose later items get only what is left.",
+      "fix": "In EditorView.xaml give the Track button of the status line a MaxWidth of 200; StatusPickButton already cuts its text with dots. Its tooltip becomes the whole shown name and then 'Choose the active track'. Nothing else changes; the list that opens keeps the whole names. Test beside the other window rules: the Track item of the status line has a MaxWidth and a tooltip with the name. Look once at 1366 x 768 with the Hetfield track.",
+      "open_task": null
+    }
+  ]
+}

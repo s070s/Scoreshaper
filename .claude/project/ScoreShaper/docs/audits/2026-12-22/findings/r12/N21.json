@@ -1,0 +1,101 @@
+{
+  "id": "N21",
+  "round": "r12",
+  "checked": [
+    "With a script over kept.json, links.json and task-map.json: all pairs of planned repairs that name the same method, or lines near each other in one file, in their proof or plan (9,984 pairs, 4,431 of them with both repairs from before round 8). Pairs that name each other, pairs of two low findings, and texts and tests were taken out; the other 1,567 pairs in 623 groups were read in the order of their tasks, as title and key sentences of the plan",
+    "Repairs that write the same field of the song model (ties, slides, hammer-ons, harmonics, slurs, sound and tempo marks, empty beats, muted notes and others), as sentences side by side",
+    "New helpers that two or more tasks name, and new messages of two tasks that are almost the same",
+    "In full, with all added words, and partly against the code: typing over a note and grace notes; held notes in the comparison of music; numbers of file names and the question before many files; length and main tempo in the catalogue; played order after repeats, endings and jumps; count-in in the results; loudness of the clicks and the drum channel; watch folder and results table; copied music after Close song; technique marks on tied notes; let ring; slur after a delete; restart while playing; place of Stop and Pause; written length of a bar; marks of a beat in the piano roll; bars that rest at the start of a sheet; volume in the mixer and in the saved file"
+  ],
+  "already_known": [
+    "R8-J08-002 (the watch folder keeps the results table although one method empties the page)",
+    "R10-L06-001 with its words in R3-D02-003 (let ring)",
+    "R6-G09-002 with its words in R3-D15-010 and R5-F01-002 (one step for slurs)",
+    "R11-M22-002 (R5-F12-002 and R11-U01-001)",
+    "R11-M22-004 (SoundPlace.HeardBeat)",
+    "R5-VU04-001 with its words in R1-C01-003 (played order of endings)",
+    "R12-N12-003 and R12-N20-003 (length in the catalogue comes after the played order)",
+    "R12-N20-011 (two ways in R2-B14-005)",
+    "R1-C13-006 is done once R2-U04-005 is built (the same field for the copied music); nothing has to change",
+    "R8-J06-005 (how R1-C10-008 tells empty effects)"
+  ],
+  "not_checked": [
+    "The 1,567 pairs were read as title and key sentences; only about 40 groups that looked as if they meet were read in full, and only the pairs reported here were followed through the code to the end",
+    "Pairs of two low findings, and pairs that already name each other, were not read",
+    "Repairs that meet without naming the same method, field, message or setting; settings were looked at only as names in the plans",
+    "Sentences of the guide that several repairs change (another look of this round does that)",
+    "Nothing was run: the results after the repairs are worked out from the plans and the code of today"
+  ],
+  "findings": [
+    {
+      "id": "R12-N21-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After the planned repairs of R2-B03-004 and R2-B03-009, a letter typed over a grace note deletes the grace note and adds the typed note to the main note",
+      "problem": "R2-B03-009 lets a typed letter first empty the old note with the command that leaves a rest, and then writes the new note at the same place. R2-B03-004, built earlier, changes exactly this command: a grace note that has no note left is taken out of the bar. So with the cursor on a grace note the grace note is gone after the first step, and the place now belongs to the main note. The typed note lands there as an extra note of a chord, or, with a typed string number, in place of the main note. Nothing is said. Today a letter over a grace note works: the grace note gets the new pitch. The command used today (a rest of a chosen length) is no way out, because R1-C05-005 makes it take a grace note out as well. The same happens with the Enter key on the staff and with a chord played on a MIDI keyboard. The Rest key (R10-L03-002, in the same task) has a small brother of this: the grace note goes, the main note moves up to its place, and the step to the next beat then jumps over the main note.",
+      "proof": "src/GuitarProWizard.Core/Editing/NoteEntry.cs:418 (NoteEntry.Enter) adds RestCommand.ToRest([position], ...) for the replaced note, and the note command made from the same position follows in the same list; src/GuitarProWizard.Core/Editing/NoteEntry.cs:20 (EntryCommand.Apply) runs the steps one after the other, and each step looks its beat up again by the number of the beat. A letter, Enter and a played chord come here with staysOnBeat false (src/GuitarProWizard.Core/Editing/NoteEntry.cs:269 EnterPitch, :250 EnterPlayed). Task SS-QB-C09-A07 (R2-B03-004): 'In DeleteBeatsCommand (LeaveRests and LeaveSpace) ... take a grace beat out of its voice when it has no note left'. Task SS-QB-C05-B02 (R1-C05-005): 'RestCommand must not leave a selected grace note in front of a new rest: it takes the selected grace beat out.' Task SS-QB-C05-B13 (R2-B03-009), later than both: 'In NoteEntry.Enter use DeleteBeatsCommand.LeaveRests for a replaced note'; its tests are about triplets only. After the grace beat is out, the beat with the same number is the main note, and src/GuitarProWizard.Core/Editing/PitchCommands.cs:110-134 (SetPitchCommand.Change) adds the pitch to it (track without strings) or puts it on a free or the typed string. Rest key: NoteEntry.Enter ends with cursor.NextBeat, and R10-L03-002 says 'move the cursor on as today'.",
+      "how_to_see": "Build the three repairs as written. Piano track, a quarter C with a grace note D in front of it, cursor on the grace note, type E. The grace note is gone and the quarter is the chord C and E. Today the grace note becomes E.",
+      "root_cause": "The step that empties the old note may take the beat away since R2-B03-004, but typing a note still counts on the beat being there.",
+      "fix": "ADD TO SS-QB-C05-B13 (R2-B03-009): 'A grace note under the cursor is replaced in its place: take its old notes off and put the new note, or the played chord, on the same grace beat, in one step. Use neither LeaveRests nor RestCommand.ToRest there: both take a grace beat out when it has no note left (R2-B03-004, R1-C05-005), and the typed note would then land on the main note. With the Rest key the grace note goes, the main note stays as it is, and the cursor stands on the main note afterwards and does not move one beat further. Tests in NoteEntryTests, on a piano and on a guitar track: a letter, a typed string with a letter, Enter on the staff and a played chord on a grace note before the beat and on the beat, and on the first of two grace notes: the grace beat has the new note, the main note and all other beats are as before; R on a grace note takes it out and leaves the cursor on the main note; one Undo brings back the same bytes.'",
+      "open_task": null
+    },
+    {
+      "id": "R12-N21-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After the planned repairs of R1-C10-008 and R3-D03-009, a beat that has only a golpe, a rasgueado, a wah-wah or a barre mark can lose it at every piano roll edit in its bar",
+      "problem": "R3-D03-009 adds five marks to the small class that carries the marks of a beat along in the piano roll. R1-C10-008, built shortly before, teaches this class to say that it is empty, with a fixed list of marks, and the five new ones are not on that list. R3-D03-009 does not say that the list has to grow. A beat with only a golpe or a barre mark then counts as a beat without marks, so nothing is handed on, and the class now also clears the five marks on the beat that is written. The mark goes even when its own note was not touched: every change in that bar writes all its beats again. Today such a mark stays when the note is not moved.",
+      "proof": "Task SS-QB-C10-B01 (R1-C10-008): 'Add IsEmpty to BeatEffects (whammy, tremolo picking, vibrato, brush, pick stroke, slap, pop, tap, fade ...) and let the loop in EffectsOf go on to the next note when the effects are null or empty.' Task SS-QB-C10-B14 (R3-D03-009), later: 'Add Golpe, Rasgueado, WahPedal, BarreFret and BarreShape to BeatEffects (Of, Apply; WithoutAttack keeps wah and barre).' src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:277-291 (EffectsOf) returns null when no note of the beat has effects to give; src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:38-39 takes a copy of the old beat as the style and calls BeatEffects.Apply(style, EffectsOf(piece)) for every written beat; src/GuitarProWizard.Core/Editing/PianoRoll/BeatEffects.cs:47 (Apply) takes new BeatEffects() for null and writes all its values, so after R3-D03-009 also 'no golpe'. Today Apply does not touch these five fields, so the copy of the old beat keeps them. The test asked for in R3-D03-009 'sets every mark': with all marks on one beat it passes, because the old marks make the effects not empty.",
+      "how_to_see": "Build both repairs as written. Guitar bar of four quarters, a golpe on beat 1 and nothing else. In the piano roll move the note on beat 3. The golpe on beat 1 is gone.",
+      "root_cause": "The list of marks stands in three methods of one class after R1-C10-008, and the later repair names only two of them.",
+      "fix": "ADD TO SS-QB-C10-B14 (R3-D03-009): 'Add the five marks to BeatEffects.IsEmpty too, which R1-C10-008 made; otherwise a beat that has only one of them counts as empty and Apply takes the mark off. Test each mark alone on its beat, not all together: the note is moved by drag and by key, and another note of the same bar is moved; both times the mark is still on its note, and Undo gives the same bytes. A plain note that joins a beat with one of these marks leaves the mark there.'",
+      "open_task": null
+    },
+    {
+      "id": "R12-N21-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "R1-C03-004 plans the same sign for held notes as R1-C02-003 once more, but without its exception for the first bar of a part",
+      "problem": "R1-C03-004 and R1-C02-003 both repair that held and struck notes count as the same music, and both invent a sign for a held note in the same list of notes. R1-C02-003 is built first and knows one exception: a note that is held over into the first bar of a part does not get the sign, because in the written part it is struck. R1-C03-004 comes much later, takes the sign straight from the mark in the song and does not know the exception. Built as written, it takes the exception away again. Two parts that are saved with exactly the same music then count as different, and 'Also across songs' (no riff twice) writes the second one too. Bend points, whammy points and trills are planned twice as well. Only one thing in R1-C03-004 is new: ties inside one bar become one long note.",
+      "proof": "Task SS-QB-C03-A01 (R1-C02-003), early in the order: 'A note held over from the bar before gets the mark too, except in the first bar of a part, where the cut part strikes it (PartFixer.DropTiesWithoutTheirNote). In Exact add the bend points, the whammy points, the trill note and speed'. Task SS-QB-C03-B03 (R1-C03-004), later: 'give NoteEvent a mark held from the note before (from IsTieDestination) and let PatternMatcher (comparison and bar key), PartFingerprint and SongFacts use it ... In exact mode add the bend points, the whammy points and the trill'. The exception is needed because the key of a part is made from the song and not from the cut part: src/GuitarProWizard.Core/Batch/SongPlanner.cs:98-107 (MarkPartMusic) reads the notes 'before any part is built', while src/GuitarProWizard.Core/Building/PartFixer.cs:115-138 (DropTiesWithoutTheirNote) later takes the tie off, and it does so after every gap in the bars, not only in the first bar. Neither task asks for a test of the exception, and neither names the other.",
+      "how_to_see": "Build both repairs as written and switch on Also across songs. Riff A begins with a note that is held over from the bar before, riff B is the same with that note struck, both cut as parts of two bars. The two written files are the same, but both are kept.",
+      "root_cause": "Two findings of the same round describe one fault, and only one of them thought of the cut.",
+      "fix": "ADD TO SS-QB-C03-B03 (R1-C03-004): 'The sign for a held note and the bend, whammy and trill values in Exact are there already from SS-QB-C03-A01 (R1-C02-003): use them and do not write them again. Keep its exception: in the key of a part (PartFingerprint) a note held over from a bar that is not in the part counts as struck, in the first bar of the part and in the first bar after bars that were left out, as PartFixer.DropTiesWithoutTheirNote writes it. New here is only that ties inside one bar are joined to one long note. Test in addition: two parts of two bars that differ only in this, that the first note is held over from the bar before in one and struck in the other, are the same music; the same difference in the second bar makes them different.'",
+      "open_task": null
+    },
+    {
+      "id": "R12-N21-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The count that R2-U02-001 makes for the question before many files would not follow the new rules for file names of R1-C02-006 and R7-U02-001",
+      "problem": "R2-U02-001 adds a second small method beside the one that settles the file names. It says beforehand how many files will really be written, so that the question 'This run has written 2,000 files' comes at the right time. Later R1-C02-006 and R7-U02-001 change the rules for the names: a part gets its number first and is then skipped or written, and a file that was made from another song counts as taken. Both speak only of the method that settles the names. The count then goes on with the old rules. With Skip, a second version of a song has the names of the first one: all its parts are now written with a number, but the count says 'skipped, 0 files'. A run that writes thousands of such files never asks.",
+      "proof": "Task SS-QB-C02-B11 (R2-U02-001): 'work out, without reserving names, how many of the paths FileNamer.ResolveConflicts would not skip (a small counting method in FileNamer next to ResolveConflicts ...), and call MayWrite only when it is above 0'. It is built before SS-QB-C04-B01 (R1-C02-006: 'give parts of the same song their number from the names planned in this run ... then apply Skip, Overwrite or Add number to that numbered name') and SS-QB7-C04-B08 (R7-U02-001: 'with Skip and with Overwrite: a file that was made from another song which is still in the songs folder counts as taken, so the part gets the next free number'). Neither names the count. The rule they change is src/GuitarProWizard.Core/Export/FileNamer.cs:271-297 (ResolveConflicts), where today an existing file with Skip gives null; the question is asked in src/GuitarProWizard.Core/Batch/SongProcessor.cs:590 (WritePart), before the names are settled, and src/GuitarProWizard.Core/Batch/RunSizeGuard.cs:43-67 (MayWrite) adds up only what it is told.",
+      "how_to_see": "Build the three repairs as written. Names by artist and title, Skip, a limit of 3 in the test: song A is saved with 5 parts, then song B with the same artist and title in a second run. All 5 parts of B are written as (2), and the guard is never asked.",
+      "root_cause": "The same rule stands in two methods after R2-U02-001, and the later repairs change only one of them.",
+      "fix": "ADD TO SS-QB-C04-B01 (R1-C02-006): 'The counting method of R2-U02-001 beside ResolveConflicts must give the same answer as ResolveConflicts, so let both take the final names from one private method that reserves nothing; ResolveConflicts then reserves them. Test: for two parts with one name, with Skip, Overwrite and Add number, in a first and in a second run, the count is the number of files that are written.' ADD TO SS-QB7-C04-B08 (R7-U02-001): 'The rule for files of another song goes into the shared method behind ResolveConflicts and the counting method of R2-U02-001. Test: a guard with a low limit asks when song B, with the names of song A, is saved in a second run with Skip.'",
+      "open_task": null
+    },
+    {
+      "id": "R12-N21-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "R4-U02-001 still counts the main tempo over the old order of the bars, although the length of the song (R1-U02-005) now takes another one",
+      "problem": "R4-U02-001 makes the main tempo the one the song plays the longest, and says that it must be counted over the same played bars as the length. In brackets it names the method that writes out repeats. The words added to R1-U02-005 in this round (R12-N12-003) take the length away from that method, because it leaves out D.C., D.S. and Coda, and also count a pickup bar with its real length. The bracket in R4-U02-001 was not changed. In a song with a jump the length would count the part that is played again and the main tempo would not, so the catalogue and the tempo filter can name a tempo that is not played the longest.",
+      "proof": "Task SS-QB-C02-B14 (R4-U02-001), which waits for SS-QB-C02-B08: 'When R1-U02-005 is built, count the length and these seconds over the same played bars (RepeatWriter.ExpandOrder)'. Task SS-QB-C02-B08 (R1-U02-005) with its added words: 'Take the order of the bars not from RepeatWriter.ExpandOrder but from the one method that works out the played order, planned with R5-U04-001 ... In this sum a pickup bar counts with its real length (MasterBar.CalculateDuration)'. Both numbers come from one loop today: src/GuitarProWizard.Core/Library/SongLevel.cs:19-49 (SongTiming.Read) adds up the seconds of the bars and, in Segment at :51-60, the quarters of each tempo, with the full length of the time signature for every bar (:26). src/GuitarProWizard.Core/Library/SongFacts.cs:67-70 writes both into the catalogue.",
+      "how_to_see": "Build both as written. Bars 1 to 8 at 100 (19 s), bars 9 to 18 at 120 (20 s), D.C. al Fine at the end and Fine in bar 8. Played, 100 lasts 38 seconds and 120 only 20, but the main tempo is 120.",
+      "root_cause": "The added words of R12-N12-003 went to one of the two repairs that share the played order.",
+      "fix": "ADD TO SS-QB-C02-B14 (R4-U02-001): 'The words RepeatWriter.ExpandOrder in brackets no longer hold: take the same order of the bars that R1-U02-005 takes, from the one method for the played order of R5-U04-001, with the real length of a pickup bar, so that the seconds of all tempos together are the length of the song. Test in LibraryTests: bars 1 to 8 at 100, bars 9 to 18 at 120, Fine on bar 8 and D.C. al Fine on bar 18 give the main tempo 100.'",
+      "open_task": null
+    }
+  ]
+}

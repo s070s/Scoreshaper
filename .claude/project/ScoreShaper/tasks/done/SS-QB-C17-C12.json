@@ -1,0 +1,369 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C17-C12",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.7323065730195,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 2,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:50:52Z",
+      "last_error": null,
+      "resume_note": "Done with f g2: R2-U01-004, R3-D10-003 and the search of the results table (ShownText.Matches, ResultLine.PartNumber). Left from the note of R2-U02-003: the same word search in EditorFiles.Filter (Recent and the song list of the Editor) and AddTrackChoices.Matching (lane e)."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "736fb7e1",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:14Z",
+      "updated_at": "2026-12-27T18:07:45Z",
+      "completed_at": "2026-12-27T18:07:45Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "736fb7e1"
+  },
+  "task": {
+    "title": "Fix 3 small ux issues: After the save folder was renamed or moved, the tooltips of Open folder and Delete results say it was never made; The search box above t…",
+    "objective": "R2-U01-004: Change only SaveFolderMissingHint so that it is true in both cases: 'The save folder is not there. Process makes it; if you renamed or moved it, press Change… in step 3 and choose it.' No new setting and no question before the run. A short look at the two tooltips is enough. R2-U02-003: Give ResultLine for a part the text 'Part 3' (with its instrument), the section and the names of its files. In ResultFilter.FitsSearch show a row when the whole typed text is found in the song's name or the part's text as today, or when every word of it is found in the two together; in that second way a word made only of digits must be a whole number of the text, with leading zeros ignored, so 'part 3' does not find part 13. Tests in ResultFilterTests: 'part 2' finds part 2 and not part 12; a part's file name, 'bar 012' and 'song intro' find the part; a word that is nowhere finds nothing. R3-D10-003: Set IsKeysViewOpen to false in ShowFailedSongs. The picked keys are kept in KeyChoiceRows, so nothing is lost. A short live look is enough.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R2-U01-004, R2-U02-003, R3-D10-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartRegister.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/ResultFilter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Batch/ResultFilterTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R2-U01-004 (low, ux): A user renames the save folder or moves it to the Desktop. At the next start Open folder and Delete results are grey, and their tooltip says 'Not available yet: the save folder does not exist; Process makes it when it saves.' That is the text for someone who never pressed Process. It does not say that the folder may have been renamed or moved, or that it can be chosen again. If he presses Process, a new folder with the old name is made and all songs are made again there. Fix: Change only SaveFolderMissingHint so that it is true in both cases: 'The save folder is not there. Process makes it; if you renamed or moved it, press Change… in step 3 and choose it.' No new setting and no question before the run. A short look at the two tooltips is enough."
+      },
+      {
+        "id": "FR-002",
+        "description": "R2-U02-003 (low, ux): Among 9,000 riffs the user looks for one. The Same as text of a skipped riff says, for example, 'saved as Song - Guitar - bar 012.gp', and the files in the save folder have such names. The box says 'Find a song or part'. Typing 'Song - Guitar - bar 012', 'bar 012' or 'Song - 03' gives an empty table, and so does 'part 3', the words the page itself uses for the chosen part. 'Song intro' finds nothing either, although song and section match alone. Only the song's own file name, the bare number or the section name work, and '3' also shows 13, 23 and every song with a 3 in its name. Fix: Give ResultLine for a part the text 'Part 3' (with its instrument), the section and the names of its files. In ResultFilter.FitsSearch show a row when the whole typed text is found in the song's name or the part's text as today, or when every word of it is found in the two together; in that second way a word made only of digits must be a whole number of the text, with leading zeros ignored, so 'part 3' does not find part 13. Tests in ResultFilterTests: 'part 2' finds part 2 and not part 12; a part's file name, 'bar 012' and 'song intro' find the part; a word that is nowhere finds nothing."
+      },
+      {
+        "id": "FR-003",
+        "description": "R3-D10-003 (low, ux): After a run with failed songs and songs with an unclear key, two notices stand above the table: 'Show the 5' and 'Choose keys (3)'. If the user first presses Choose keys and then Show the 5, nothing happens on screen: the key choices stay open and cover the table. The filter was set behind them. Only the small Back arrow shows the failed songs. Fix: Set IsKeysViewOpen to false in ShowFailedSongs. The picked keys are kept in KeyChoiceRows, so nothing is lost. A short live look is enough."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R2-U01-004: Change only SaveFolderMissingHint so that it is true in both cases: 'The save folder is not there. Process makes it; if you renamed or moved it, press Change… in step 3 and choose it.' No new setting and no question before the run. A short look at the two tooltips is enough. R2-U02-003: Give ResultLine for a part the text 'Part 3' (with its instrument), the section and the names of its files. In ResultFilter.FitsSearch show a row when the whole typed text is found in the song's name or the part's text as today, or when every word of it is found in the two together; in that second way a word made only of digits must be a whole number of the text, with leading zeros ignored, so 'part 3' does not find part 13. Tests in ResultFilterTests: 'part 2' finds part 2 and not part 12; a part's file name, 'bar 012' and 'song intro' find the part; a word that is nowhere finds nothing. R3-D10-003: Set IsKeysViewOpen to false in ShowFailedSongs. The picked keys are kept in KeyChoiceRows, so nothing is lost. A short live look is enough."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R2-U01-004: One text was written for a folder that was not made yet, and it is also shown for a folder that is gone.",
+      "Root cause R2-U02-003: The search compares with two short internal names instead of what the user reads on the page and in the folder.",
+      "Root cause R3-D10-003: The command changes the table without making sure the table is on screen.",
+      "Proof R2-U01-004: src/GuitarProWizard.App/ViewModels/MainViewModel.cs:541 (at start) only asks whether the folder exists, and src/GuitarProWizard.App/ViewModels/MainViewModel.cs:67 (SaveFolderMissingHint) is the one text for 'not made yet' and 'gone'. The check of the settings lets a missing save folder pass on purpose, because the run creates it (src/GuitarProWizard.Core/Settings/SettingsValidator.cs:109, CheckSaveFolder). RunBatchAsync then makes the folder without a word (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:658, SaveFolderMaker.TryCreate). In the empty new folder no file 'exists already', so all songs are written again, and the list of riffs already saved (src/GuitarProWizard.Core/Batch/PartRegister.cs:34, IndexPath, inside _reports) starts empty too. R1-C17-005 (looking at the folders again when the window comes back) and R1-C17-001 (Open folder says nothing) do not cover this: looking again gives the same 'not available yet' text.",
+      "Proof R2-U02-003: src/GuitarProWizard.App/ViewModels/ResultRow.cs:179 (ToLine) gives the search only the song file's name and, for a part, its number and section; the names of the new files (FileNames, line 274) are left out. src/GuitarProWizard.Core/Batch/ResultFilter.cs:74 (FitsSearch) looks for the whole typed text inside one of the two names, never word by word. The page writes 'Part 3' in the Now playing bar (src/GuitarProWizard.App/ViewModels/ResultRow.cs:173), and src/GuitarProWizard.Core/Batch/LibraryChecks.cs:166 writes the file name into the reason. The riff preset has no sections, so there only the number is left to search for. docs/manual/guide.md:111 says to type a song or part name, and docs/manual/guide.md:133 calls the parts by their file names. The test tests/GuitarProWizard.Tests/Batch/ResultFilterTests.cs:53 uses a part called 'Part 2', a name the window never gives to the search. R1-U10-010 is only about accents.",
+      "Proof R3-D10-003: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:968-972 (ShowFailedSongs) empties the search and chooses the Failed view but leaves IsKeysViewOpen on. While that is on, the whole table with its search box and views is hidden (src/GuitarProWizard.App/MainWindow.xaml:640). The notices stay above it and usable (src/GuitarProWizard.App/MainWindow.xaml:501-513). One run adds both notices when it has both kinds of songs (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:555 and :571). The other places that change what the table shows do close the key choices (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:463 and :760). R1-C17-010 is about the Failed view staying on for the next run, not about this.",
+      "Other findings named here: R1-C17-005 = task SS-QB-C17-B04 (The Start page does not notice folders and songs that come or go outside the app: Preview stays greyed after the drive is back); R1-C17-001 = task SS-QB-C17-B01 (When a run, Delete results or Open folder fails as a whole, the Start page says nothing and the card stays on \"Starting…\"); R1-U10-010 = task SS-QB-C02-C11 (Search does not find Greek and French names when the accent is left out, and accented names stand in the wrong place in the lists); R1-C17-010 = task SS-QB-C17-C09 (The chosen Failed or Skipped view and the search text stay on for the next run, so its table stays empty); R6-U01-002 = task SS-QB6-C09-C08 (Find a song in the Editor finds nothing when artist and title are typed with a space between them).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R2-U02-003: Put the word by word search into the shared Core helper of R1-U10-010 and use it in EditorFiles.Filter and AddTrackChoices.Matching too (R6-U01-002: 'rammstein engel' finds nothing because of the dash in the file name): the whole text or every word of it.",
+      "R2-U02-003: (R10-L26-005; goes before the plan where the two differ) When the typed words hold part followed by a number, take the pair as one condition of its own: it fits a part row whose own number (ResultRow.PartNumber, handed over in ResultLine) is that number, and any song name, section or file name in which the word part stands directly before exactly that number (leading zeros ignored). Never look for the bare number apart from the word part, and do not use the whole-text way for such a search. The other words are searched as planned. More tests: part 2 does not find part 20 to 29; for the song Dokken - Tooth And Nail (ver 2 by GibsonEXP) it finds only its part 2; the song Another Brick In The Wall, Part 2 and a section Bridge part 2 are still found; dokken part 2 finds one part; bar 012 finds the part by its file name."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R2-U01-004 no longer happens. How to see it: Press Process once and close ScoreShaper. Rename the save folder in Explorer and start ScoreShaper again. Read the tooltip of Open folder, then press Process: a second folder with the old name appears and all songs are made again. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R2-U02-003 no longer happens. How to see it: Process a song with sections into parts. Type 'part 2' in the search box, then the start of a part's file name, then the song's name and a section with a space between them: the table is empty each time. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R3-D10-003 no longer happens. How to see it: Process a folder with one broken song file and one song that fits several keys, with a target key set. Press Choose keys, then Show it. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsValidatorTests|FullyQualifiedName~ResultFilterTests|FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

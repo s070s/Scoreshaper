@@ -1,0 +1,47 @@
+{
+  "id": "U02",
+  "round": "r5",
+  "verdicts": {
+    "R5-U02-001": {
+      "verdict": "changed",
+      "problem": "On the Tracks page the user ticks the tracks of the first song that he wants to keep. The page says that this applies by name to every song. In fact ScoreShaper keeps every track whose name contains the ticked name. If the first song has Guitar 1 to Guitar 4 and he ticks Guitar 1, a song with 14 guitars gives him Guitar 1 and Guitar 10, 11, 12, 13 and 14. If he ticks 'Guitar' in a song that has only one, other songs also give 'Rhythm Guitar'. Nothing he wanted is missing, he gets extra tracks or files; but the boxes show the right tracks for the first song, so he only finds out in the results.",
+      "root_cause": "A quoted name matches as plain text, so a number at its end also matches the start of a longer number, and the page does not say that 'by name' means 'the name contains it'.",
+      "fix": "Two steps. (1) In TrackRule a quoted text that ends with a digit matches only where no further digit follows in the track name, and one that begins with a digit only where no digit stands before it: \"Guitar 1\" takes 'Guitar 1' and 'Guitar 1 (left)', not 'Guitar 10'. Put this into one function and let TrackRuleBuilder.ByNames use it too, so boxes and rule still agree. (2) Keep 'contains' for the rest and say so in the row text and in docs/manual/guide.md: 'A name in quotes takes every track whose name contains it: \"Guitar\" also takes Rhythm Guitar.' Do not make a tick mean exactly this name: track names differ from song to song ('Bass', 'Bass Guitar'), and a song without that very name would then be skipped with 'No track matches the \"Keep tracks\" rule'. Tests in TrackRuleBuilderTests: the rule from ticking Guitar 1 picks only Guitar 1 in a song with Guitar 1 to 14, and still 'Guitar 1 (left)'; \"Lead\" still picks Lead Guitar; \"Bass\" still picks Bass Guitar.",
+      "why": "Followed with a real pair: names Guitar 1, Guitar 2, Bass with the first ticked give the rule \"Guitar 1\" (TrackRuleBuilder.cs:59-67 looks at the first song only), and TrackRule.cs:78 (Contains) then takes Guitar 1 and 10 to 14 in the second song. Only extra output, no file lost, and a wrong text, so medium stays. 'Contains' itself is on purpose (TrackRule.cs:10, comment in TrackRuleBuilder.cs:58), and the proposed exact name would skip whole songs (src/GuitarProWizard.Core/Batch/SongProcessor.cs:126-130), which is worse than an extra track.",
+      "question": {
+        "text": "What should a ticked track name mean in the other songs?",
+        "options": [
+          "Exactly this name",
+          "Every name that contains it, and the page says so"
+        ],
+        "chosen": "Every name that contains it, and the page says so",
+        "why": "Songs name their tracks differently, so an exact name would skip many songs as a whole.",
+        "owner_question": false
+      }
+    },
+    "R5-U02-002": {
+      "verdict": "changed",
+      "fix": "When the filled name is too long, shorten the long text values first (tunings, section, album, artist, title, song, the longest one first) and fill the pattern again. {part}, {parts}, {start}, {end} are never cut. {track} is shortened only after the others, because a track name has no limit of its own; only if the name is still too long is the end cut as today. Put this in FileNamer beside Render and FitFileName and call it from PlanOutputPaths, with the room FitFileName works out (250 letters minus folder, ending and speed). The example under the box and a name that fits stay as they are. Tests in FileNamerTests: two parts and two tracks with a long song name and little room give four different names that hold the track and the number, all within MaxPathLength; a very long track name keeps the part number; a name that fits is unchanged.",
+      "why": "Worked out with FitFileName's own formula: a folder of 149 letters and .mid leave 96; 'Iron Maiden - (55 letters) - Standard, Drop D, Eb standard, Drop C# - Guitar 1 - 01' has 126, and Guitar 1 - 01, Guitar 1 - 02 and Guitar 2 - 01 all end up the same. It also happens with the start pattern and one file per track: folder of 169 letters, '(60 letters) - 01 - Intro - Rhythm Guitar' and '... - Lead Guitar' both become '(60 letters) - 01 - Intro' (FileNamer.cs:252 and :133). The results say 'File name shortened to fit' and nothing is lost, so medium stays. The proposed fix kept {track} whole, so a long track name would still push the number off."
+    },
+    "R5-U02-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:898 joins facts.TuningNames, which SongFacts.cs:66 collects from all stringed tracks, although PlanOutputPaths has job.Group.TrackIndexes in hand. No text calls it the tunings of the whole song (SettingsPage.xaml:806 shows only '{tuning}'). R1-U02-002 stores the new list of the whole song, so its fix does not cover it; both belong in one change."
+    },
+    "R5-U02-004": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C02-002",
+      "why": "R1-C02-002 names this very line in its proof ('line 96 uses the first output even when it is only the text \"x.gp (exists, skipped)\", which gives a useless entry') and its fix says 'Use the first really written file in Save'. R2-VU01-001 points to it as well."
+    },
+    "R5-U02-005": {
+      "verdict": "changed",
+      "fix": "In PartRegister.Save open the list for this run alone (no sharing; wait and try again for a few seconds when it is in use), read it again, drop the lines whose file is gone, add the entries of this run and write it. Load needs the same short waiting: it reads the list at the start of a run, and a list that another PC is just writing would otherwise end that run with an error. When the list stays locked, the run goes on and gives one notice, as R1-C02-008 asks. An entry this run removed on purpose (R1-C02-002) must not come back from the file. Do it with R2-U02-002, R1-C02-002 and R1-C02-008, which change the same method. Test: load two registers from one folder, save part A through the first and part B through the second; the list then holds both.",
+      "why": "True: BatchProcessor.cs:140 loads once, PartRegister.cs:91 starts from what was read then, and :105 replaces the file. R1-C09-010 names the same overwrite for two windows, but its fix (one window per Windows user) does not reach a second PC, and R2-U02-002 still writes the whole list at the end. Rare, and the result is only a riff saved twice, so low. The fix must also let Load wait."
+    },
+    "R5-U02-006": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:840 uses score.Title or nothing, and FileNamer.Render tidies the gap away, so '{title} - {part:00}' gives '01'; the example (FileNamer.cs:232) shows the file name as title, which is what the user expects. The start pattern uses {song}, so low is right. R2-U03-003 is the same gap on the Editor's printed page only."
+    }
+  },
+  "extra": []
+}

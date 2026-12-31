@@ -1,0 +1,87 @@
+{
+  "id": "U04",
+  "round": "r3",
+  "checked": [
+    "Read a GP8 file on paper: ScoreReader, ConcertKeyFixer, DrumKitFixer, TempoFixer, BendSimplifier and alphaTab's GpifParser (beats, notes, bends, whammy, slides, harmonics, grace notes, tremolo picking, percussion, track strip, fermatas)",
+    "Counted, by reading only, which marks the 201 real .gp songs of the owner's songs folder hold (tapping, tremolo picking, grace notes, tuplets, fermatas, track volumes, long texts, bars with too much music)",
+    "Change one fret in a bar with ties, grace notes or more music than fits: NoteCommand, BeatSnapshot, BarRules.Finish and Check, Undo",
+    "Delete one note, a chord, a tapped note: DeleteSelectionCommand, RemoveNoteCommand, DeleteBeatsCommand, RhythmCommand.Resize",
+    "Save over and Save as: SongSaver, Stage2Marks compare, OutputValidator, NotePerformanceRounding, GuitarProSounds, EmptySpaceFile, alphaTab's GpifWriter",
+    "Mixer: volume and pan by mouse, arrow keys and Page Up and Down, mute, solo, Reset mixer, undo, live sound, .gp and .mid",
+    "Song information: the window, its limits, undo and save",
+    "Page look: title frame, bars per line, bar numbers, staff names and what a Guitar Pro file keeps of them",
+    "Compare from the files panel: SongCompare, MusicReader and the text list",
+    "Guide: the Editor chapters on the mixer, techniques, song information, page look, compare and 'What a Guitar Pro save keeps'"
+  ],
+  "already_known": [
+    "R1-U04-001",
+    "R1-C06-013",
+    "R2-B03-001",
+    "R2-B03-005",
+    "R2-B15-009",
+    "R2-U06-004",
+    "R2-U04-006",
+    "R2-U08-003",
+    "R3-D15-004",
+    "R1-C07-005"
+  ],
+  "not_checked": [
+    "Nothing was run: how the sliders feel, how the changed file looks and sounds in Guitar Pro 8 itself",
+    "Whether every one of the 201 real songs opens and saves (counted from the file contents only)",
+    "GP5 files that hold a tapping mark on a rest: probably the same refused save as R3-U04-001, not followed through the old reader"
+  ],
+  "findings": [
+    {
+      "id": "R3-U04-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a tapped note is deleted, the song can no longer be saved as a Guitar Pro file",
+      "problem": "You delete a tapped note, or turn it into a rest. The rest keeps the tapping mark, which nobody can see. From then on every Guitar Pro save stops with 'The Guitar Pro file would lose the tapping in bar 12, so nothing was saved.' In bar 12 there is only a rest, and Tapping cannot be switched off on a rest because it needs a note. The only ways out are Undo, or writing a note there again, taking Tapping off and deleting it once more. Of the 201 real Guitar Pro songs in the songs folder, 37 use tapping.",
+      "proof": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs:244 (RhythmCommand.Resize) makes a rest by removing the notes only; src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:597 (DeleteSelectionCommand.Apply) uses it through DeleteBeatsCommand.LeaveRests, and src/GuitarProWizard.Core/Editing/NoteCommands.cs:339 (RemoveNoteCommand.Change) also takes out only the note. In the Editor code beat.Tap is written in two places only: PianoRoll/RollMarkCommand.cs (the Tapping, slap and pop tools) and PianoRoll/BeatEffects.cs (the piano roll's rewriting of a bar), so neither delete clears it. alphaTab 1.8.4 has no tapping on a beat in the file: GpifWriter._writeNoteNode (line 260) writes 'Tapped' on each note of the beat, and GpifParser (line 2988) sets beat.Tap from the notes, so a rest comes back without it. src/GuitarProWizard.Core/Editing/Stage2Marks.cs:238 (PutBeatMarks) records the tapping for every beat, also one without notes, src/GuitarProWizard.Core/Editing/Stage2Marks.cs:51 (LostSentence) finds it missing and src/GuitarProWizard.Core/Editing/SongSaver.cs:105 stops the save. The mark cannot be taken off there: src/GuitarProWizard.Core/Editing/PitchCommands.cs:509 (CollectNotes) refuses a selection without notes. Slap and pop are written on the beat and do survive. tests/GuitarProWizard.Tests/Editing/Stage2/RightHandMenuTests.cs:37 saves tapped notes only, never a deleted one.",
+      "how_to_see": "Open a Guitar Pro song with a tapped single note (or type a note and choose Note > Technique > Right hand > Tapping), select it, press Delete, then Ctrl+S.",
+      "root_cause": "alphaTab keeps tapping on the beat in memory but on the notes in the file, and deleting the notes does not take the beat's mark away.",
+      "fix": "Clear beat.Tap when the last note of a beat goes: in RhythmCommand.Resize (when it becomes a rest) and in RemoveNoteCommand.Change (when no note is left); the snapshot brings it back on Undo. Other commands also take notes off a beat (moving to another voice, merging voices, remap, splitting into tracks), so the simplest single place is BarRules.Finish, which every edit passes: a beat without notes has no tapping. Undo restores the beat before it finishes, so the mark returns with the note. In addition let Stage2Marks record tapping only for a beat with notes, so a song that opens with such a rest from another format can be saved too. Tests: delete a tapped note, delete a tapped chord as a whole and note by note, make it a rest: the song saves; Undo brings note and tapping back; deleting one note of a tapped chord keeps the tapping. Same kind of refused save as R3-D15-008 (hammer-on) and R1-C07-005 (fermata), but neither fix touches this."
+    },
+    {
+      "id": "R3-U04-002",
+      "area": "accessibility",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The arrow keys never move the pan slider of the mixer, and on quieter tracks they do not turn the volume down",
+      "problem": "The guide says: click a mixer slider and use the arrow keys. On the pan slider nothing happens, at any position: the slider jumps back and the message says 'The track sounds like that already.' On a track whose own volume is 10 of 16 levels or lower the volume slider does the same when you turn it down from 100. Someone who works with the keyboard has only Page Up and Page Down, which move the pan two levels at a time and skip every second position. In the 201 real songs 129 of 1,469 tracks, in 29 songs, are that quiet.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:608 (PanSlider) and src/GuitarProWizard.App/EditorView.xaml:604 (VolumeSlider) move by 5 for each arrow key. One Guitar Pro level is 12.5 on the pan scale: src/GuitarProWizard.Core/Editing/TrackMixer.cs:78 (SetPan) rounds 8 + 5 * 0.08 = 8.4 back to 8, and the same happens from every one of the 17 levels in both directions (worked out for all of them). src/GuitarProWizard.Core/Editing/TrackMixer.cs:66 (SetVolume) rounds 95% of an own volume of 10 or less back to that volume; with an own volume of 9 or less the slider is stuck at every level, down and up. src/GuitarProWizard.Core/Editing/TrackCommands.cs:695 (TrackMixCommand.Apply) then refuses the change, and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1531 (OnTrackLevelChanged) puts the slider back, so further presses do not add up either. No key handler for the sliders exists in EditorView.xaml.cs. docs/manual/guide.md:336 promises the arrow keys and that they move 'in the steps Guitar Pro has (16 levels)'. tests/GuitarProWizard.Tests/Editing/TrackMixerTests.cs:162 checks only that values snap to a level, not that one key press reaches the next one.",
+      "how_to_see": "Open any song, show the mixer (Ctrl+Shift+B), click a track's pan slider and press Right or Left several times: it stays where it was. Do the same with Down on the volume of a track that is quiet in the song.",
+      "root_cause": "The key step is a fixed 5, smaller than one Guitar Pro level, and each press is rounded back to the level it started from.",
+      "fix": "Make one arrow key one Guitar Pro level. Pan: the levels show as 0, 12, 25, 38 and so on, so a fixed step does not fit exactly; let TrackMixer give the next level up or down as a percent (NextVolume and NextPan: current level plus or minus 1, turned back into the shown number), and let OnTrackLevelChanged use it when a change that is not a drag would land on the level the track has already. That covers both sliders, every own volume and Page Up and Page Down without a key handler. Keep the refusal for a slider that is at its end. Tests in TrackMixerTests: from every level, for every own volume from 1 to 16 and for the pan, one step up and one step down reach the neighbour level, and the ends stay."
+    },
+    {
+      "id": "R3-U04-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When only one note of a chord is tapped, a save makes the whole chord tapped, without a word",
+      "problem": "In Guitar Pro one note of a chord can be tapped while the others are fretted. ScoreShaper knows tapping only for the whole chord. After you change something else and save, Guitar Pro shows every note of these chords as tapped. Nothing says so. It is rare: 2 of the 201 real songs have such chords, but one of them has 51 and the other 24.",
+      "proof": "alphaTab 1.8.4 reads 'Tapped' of a single note as a mark of the whole beat (GpifParser line 2988, beat.Tap = true) and writes it on every note of the beat (GpifWriter._writeNoteNode, line 260). src/GuitarProWizard.Core/Loading/ScoreReader.cs:100 (Import) takes that result as it is. src/GuitarProWizard.Core/Editing/SongSaver.cs:104 compares the song in memory with the new file, and both say 'the beat is tapped', so src/GuitarProWizard.Core/Editing/Stage2Marks.cs:238 sees no difference. Counted from the files: Dream Theater - Scarred (ver 4) and Symphony X - Iconoclast (ver 4).",
+      "how_to_see": "Open 'Dream Theater - Scarred (ver 4 by Khashoggi).gp' from the songs folder, change one note anywhere, save under a new name and open the new file in Guitar Pro: in bar 3 of the track with the tapped chords all notes of the chord carry the tapping mark.",
+      "root_cause": "alphaTab has only one tapping mark for a beat, and nothing tells the user that the file knew more.",
+      "fix": "ScoreShaper cannot keep the difference in memory, but it can say it. R1-U04-001 plans a look through the old file before the first overwrite and a sentence about what cannot be kept; add this case to that list: a beat in which some notes are 'Tapped' and others are not ('chords with only one tapped note become tapped as a whole'). Test: a small score.gpif with such a chord gives the sentence, a chord with all notes tapped does not. Name it in the guide's 'What a Guitar Pro save keeps'."
+    },
+    {
+      "id": "R3-U04-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A long notice or instruction text that came with the song blocks every change in Song information, even the title",
+      "problem": "Song information allows 200 characters for a line and 2,000 for Notice and Instructions. A song from Guitar Pro or another program can hold more. Then you cannot correct a typing mistake in the title: OK is refused because of the long text, which you did not touch, until you cut that text. None of the 201 real songs has such a long text, so it will be seldom.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongInformationTool.cs:109 (StartWith) fills the window with the song's own texts of any length. src/GuitarProWizard.Core/Editing/SongInformationTool.cs:35 (SongInformationCommand.Apply) checks all ten fields through src/GuitarProWizard.Core/Editing/SongInformationTool.cs:130 (TooLong) and never asks whether a field was changed; the same check hangs on each box (src/GuitarProWizard.Core/Editing/SongInformationTool.cs:85 and src/GuitarProWizard.Core/Editing/SongInformationTool.cs:88). Nothing shortens or checks these texts when a song is opened.",
+      "how_to_see": "In Guitar Pro give a song a Notice of more than 2,000 characters, open the song in ScoreShaper, choose File > Song information, change only the title and press OK.",
+      "root_cause": "The length limit is checked on the whole window and not on what the user changed.",
+      "fix": "In SongInformationCommand.Apply refuse a field only when it is too long and differs from what the song holds (SongInformation.Of(score)). The checks on the boxes do not know the song, so let them accept the text the window opened with, or leave the length check to the command alone. Tests: a song with a Notice of 3,000 characters takes a new title and keeps the notice; a new notice of 2,001 characters is still refused."
+    }
+  ]
+}

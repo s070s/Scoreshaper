@@ -1,0 +1,327 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB17-C02-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5320986035,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB5-C04-B03",
+      "SS-QB-C02-C02",
+      "SS-QB-C04-B01",
+      "SS-QB9-C02-C01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T14:24:09Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "fdf0dc8a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T10:12:47Z",
+      "updated_at": "2026-12-27T14:55:19Z",
+      "completed_at": "2026-12-27T14:55:19Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "fdf0dc8a"
+  },
+  "task": {
+    "title": "Fix R17-W15-001: When files that ScoreShaper made go through a run again, the bar number, part number or speed at the end of their names is cut off, so the new…",
+    "objective": "R17-W15-001: In SongNameOf shorten a name of more than 60 letters in the middle: keep the first 33 letters and the last 24, joined by ' … ' (trim spaces and dashes at both cuts; never cut inside an emoji, see R9-K04-001). 24 letters hold ' - bar 012' and ' - 01 - Part 01 (70%)'. Put it in FileNamer as its own method (ShortenKeepingEnd) and use it for the {song} name; {title}, artist, album and track folder stay as they are. SettingsViewModel.More.cs:320 (the example line) and DragSelection.JoinedName take the same method, so all names agree. Build it after R5-U02-002: where that repair shortens the {song} value because the whole path is too long, it takes the same method with the smaller length, else the bar number is lost again in a deep folder. Build it after R1-U02-010, by which a song keeps the name it has in the newest report. For a report that has no such name list (2.10.0 and older) add: when a path in 'New files' of this song holds the old short name (its first 60 letters, as Shorten makes them), the song keeps the old name, so songs with long names that are in the save folder already are not made a second time. Build it with or after R1-C02-006, whose steady numbers are still needed for the few names that stay equal. Change the sentence at README.md:179 ('shortened in the middle'). Tests in FileNamerTests: a name of 60 letters stays; 'Metallica-Battery-06-01-2026 - James Hetfield _ Lead Vocals - bar 012' and '... bar 013' give two names of at most 60 letters that end in the bar. Tests in BatchProcessorTests: three parts with long names that differ only in ' - 01', ' - 02', ' - 03' at the end give three files without a (2), each with its own number; the same in a folder so deep that the path must be shortened; a song with a name of 70 letters and a 2.10.0 report with its old short name makes no new file with Skip.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-W15-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/FileNamer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/WizardSettings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R17-W15-001 (medium, functional): Someone made the riff library '1-bar riffs from all songs' and now wants the same riffs as MIDI files. He chooses the riff folder as songs folder and the preset 'Whole songs as MIDI files'. A riff is called 'Song - Track - bar 012', but a song name is cut to its first 60 letters for the new files. In 'Metallica-Battery-06-01-2026 - James Hetfield _ Lead Vocals - bar 012' these 60 letters end before the bar number. All riffs of that track then get one name and one folder, with '(2)', '(3)' and so on behind it. The numbers do not follow the bars: the songs run at the same time and get their number in the order in which they are ready. Counted with the 1,162 real songs, before repeated bars are left out: 429,814 of 791,424 riff names (54 percent, in 710 songs) lose what tells them apart. The other files have it too: in 91 songs the parts of the usual names ('Song - 01 - Intro') fall together, so 12 parts become one name; in 382 songs the three speeds of a part ('(70%)', '(85%)', '(100%)') do. The row only says 'File name shortened to fit'. Fix: In SongNameOf shorten a name of more than 60 letters in the middle: keep the first 33 letters and the last 24, joined by ' … ' (trim spaces and dashes at both cuts; never cut inside an emoji, see R9-K04-001). 24 letters hold ' - bar 012' and ' - 01 - Part 01 (70%)'. Put it in FileNamer as its own method (ShortenKeepingEnd) and use it for the {song} name; {title}, artist, album and track folder stay as they are. SettingsViewModel.More.cs:320 (the example line) and DragSelection.JoinedName take the same method, so all names agree. Build it after R5-U02-002: where that repair shortens the {song} value because the whole path is too long, it takes the same method with the smaller length, else the bar number is lost again in a deep folder. Build it after R1-U02-010, by which a song keeps the name it has in the newest report. For a report that has no such name list (2.10.0 and older) add: when a path in 'New files' of this song holds the old short name (its first 60 letters, as Shorten makes them), the song keeps the old name, so songs with long names that are in the save folder already are not made a second time. Build it with or after R1-C02-006, whose steady numbers are still needed for the few names that stay equal. Change the sentence at README.md:179 ('shortened in the middle'). Tests in FileNamerTests: a name of 60 letters stays; 'Metallica-Battery-06-01-2026 - James Hetfield _ Lead Vocals - bar 012' and '... bar 013' give two names of at most 60 letters that end in the bar. Tests in BatchProcessorTests: three parts with long names that differ only in ' - 01', ' - 02', ' - 03' at the end give three files without a (2), each with its own number; the same in a folder so deep that the path must be shortened; a song with a name of 70 letters and a 2.10.0 report with its old short name makes no new file with Skip."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R17-W15-001: In SongNameOf shorten a name of more than 60 letters in the middle: keep the first 33 letters and the last 24, joined by ' … ' (trim spaces and dashes at both cuts; never cut inside an emoji, see R9-K04-001). 24 letters hold ' - bar 012' and ' - 01 - Part 01 (70%)'. Put it in FileNamer as its own method (ShortenKeepingEnd) and use it for the {song} name; {title}, artist, album and track folder stay as they are. SettingsViewModel.More.cs:320 (the example line) and DragSelection.JoinedName take the same method, so all names agree. Build it after R5-U02-002: where that repair shortens the {song} value because the whole path is too long, it takes the same method with the smaller length, else the bar number is lost again in a deep folder. Build it after R1-U02-010, by which a song keeps the name it has in the newest report. For a report that has no such name list (2.10.0 and older) add: when a path in 'New files' of this song holds the old short name (its first 60 letters, as Shorten makes them), the song keeps the old name, so songs with long names that are in the save folder already are not made a second time. Build it with or after R1-C02-006, whose steady numbers are still needed for the few names that stay equal. Change the sentence at README.md:179 ('shortened in the middle'). Tests in FileNamerTests: a name of 60 letters stays; 'Metallica-Battery-06-01-2026 - James Hetfield _ Lead Vocals - bar 012' and '... bar 013' give two names of at most 60 letters that end in the bar. Tests in BatchProcessorTests: three parts with long names that differ only in ' - 01', ' - 02', ' - 03' at the end give three files without a (2), each with its own number; the same in a folder so deep that the path must be shortened; a song with a name of 70 letters and a 2.10.0 report with its old short name makes no new file with Skip."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB5-C04-B03, SS-QB-C02-C02, SS-QB-C04-B01, SS-QB9-C02-C01: this fix stands on it.",
+      "Root cause R17-W15-001: The shortening always throws away the end of a name, and the end is where ScoreShaper itself, and many people, write what tells two files apart.",
+      "Proof R17-W15-001: src/GuitarProWizard.Core/Batch/SongProcessor.cs:909 (SongNameOf) takes the name of the source file and cuts it with FileNamer.Shorten to MaxSongNameLength, 60 (src/GuitarProWizard.Core/Export/FileNamer.cs:33); Shorten at src/GuitarProWizard.Core/Export/FileNamer.cs:118 keeps the first letters only. The program puts everything that tells its own files apart at the end: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:15 ('{song} - {track} - bar {start:000}'), src/GuitarProWizard.Core/Settings/WizardSettings.cs:298 ('{song} - {part:00} - {section}'), src/GuitarProWizard.Core/Batch/PartWriter.cs:27 (' (70%)'). The cut name is both the folder of the song (src/GuitarProWizard.Core/Batch/SongProcessor.cs:929, OutputFolderFor) and {song} in the file name (src/GuitarProWizard.Core/Batch/SongProcessor.cs:839, PlanOutputPaths). Two sources with one cut name give the same planned path, and src/GuitarProWizard.Core/Batch/PartWriter.cs:134 with src/GuitarProWizard.Core/Export/FileNamer.cs:279 (ResolveConflicts) adds the next free number to every later one. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:289-293 runs the songs biggest first and in parallel, so the number says nothing about the bar. The note is src/GuitarProWizard.App/ViewModels/ResultRow.cs:24. Worked out for 'Metallica-Battery-06-01-2026' and its track 'James Hetfield | Lead Vocals' (| becomes _): 31 letters up to the track name and 28 letters of track name fill 59 of the 60. R1-C02-006, R1-C04-013 and R2-U03-006 deal with two songs that share a cut name; their repairs make the numbers steady and find the right file, but the bar, part or speed stays cut off.",
+      "Other findings named here: R9-K04-001 = task SS-QB9-C02-C01 (A long name that is cut in the middle of an emoji keeps half a sign: file names end in a broken character, and with 'Also across songs' the list of saved riffs cannot be written); R5-U02-002 = task SS-QB5-C04-B03 (A file name that is too long loses its end first, so the track and the part number disappear and the files differ only by (2), (3)); R1-U02-010 = task SS-QB-C02-C02 (Removing a duplicate in another format gives the remaining song new file names, so it is made a second time); R1-C02-006 = task SS-QB-C04-B01 (When two parts get the same file name, Overwrite adds a new numbered file at every run and Skip can leave a part out for ever); R1-C04-013 = task SS-QB-C04-C08 (Dragging a whole song can hand over another song's MIDI when two long file names start the same); R2-U03-006 = task SS-QB-C02-C04 (Of two songs whose long names begin the same, only one gets its song PDF).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R17-W15-001 no longer happens. How to see it: Make '1-bar riffs from all songs, repeats left out' from a song with a long name, choose the made folder as songs folder and another save folder, choose 'Whole songs as MIDI files' and press Preview: the new files are all called the same with (2), (3) …, and no name says the bar. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~FileNamerTests|FullyQualifiedName~BatchProcessorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

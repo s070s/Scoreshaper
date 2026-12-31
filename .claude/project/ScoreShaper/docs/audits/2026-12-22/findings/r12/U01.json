@@ -1,0 +1,83 @@
+{
+  "id": "U01",
+  "round": "r12",
+  "checked": [
+    "Journey field twelfth of U01, on paper, with the four songs at the places 298 (Devin Townsend - Bastard.gp4), 589 (Linkin Park - Pushing Me Away.gp), 880 (Racer X - Into The Night.gp5) and 9 (AC_DC-Shoot To Thrill.gp)",
+    "Ten kinds of files from the web (text tab, PDF, photo, MP3, MIDI, MusicXML, Power Tab, zip with ten songs, file without an ending, .gp that is a web page): dropped on the Start page, the Editor, the piano roll and the Audio area, opened with Open song, pasted",
+    "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs, EditorViewModel.BackingAudio.cs, MainViewModel.FrontPage.cs, AudioViewModel.Job.cs, Dialogs.cs, MainWindow.xaml.cs, EditorView.xaml.cs, PianoRollView.xaml.cs, AudioView.xaml.cs (open and drop)",
+    "src/GuitarProWizard.Core/Loading (ReadFailures, NestingGuard, ScoreReader, SourceScanner, FileSignatures, TextTabReader, TempoFixer, ConcertKeyFixer), Editing/EditorSongs.cs, Batch/NoSongsNotice.cs, SongProcessor.cs, SongPlanner.cs, Splitting/Splitter.cs",
+    "alphaTab 1.8.4 C#: the order of its readers and what each does with a file whose first byte is zero",
+    "tests/GuitarProWizard.Tests/RobustnessTests.cs, Batch/NoSongsNoticeTests.cs; docs/manual/guide.md (file kinds, Open song, text tab, copy buffer, Play, Audio)",
+    "First bytes of all 1,162 songs of the folder: 879 old Guitar Pro, 201 zip (.gp), 82 packed .gpx; none starts with a zero byte, is under 100 bytes, or would hit one of the findings below",
+    "The first eight bars of the four songs with Loop, Count-in, speed list and Speed trainer: only known findings met"
+  ],
+  "already_known": [
+    "R1-C17-009",
+    "R1-U01-005",
+    "R1-C01-013",
+    "R9-K18-002",
+    "R11-VU02-001",
+    "R11-U08-001",
+    "R2-B07-002",
+    "R9-U03-001",
+    "R3-U07-005",
+    "R3-U10-001",
+    "R1-U10-001",
+    "R12-N04-011",
+    "R2-B10-001",
+    "R2-B10-004",
+    "R2-B10-010",
+    "R2-B17-001",
+    "R11-U01-001"
+  ],
+  "not_checked": [
+    "Nothing was started: how the messages look on the screen, and what Windows shows as the cursor while a file is dragged",
+    "What a browser or phone really writes when it saves a .gp file (the name with .zip or without an ending is from general knowledge)",
+    "Real .ptb and .mscz files: none is in the folder, their inner structure is from general knowledge",
+    "How the four songs sound"
+  ],
+  "findings": [
+    {
+      "id": "R12-U01-001",
+      "area": "reliability",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A broken song file that holds only zeros opens as an empty song without a word, and a run says that the song 'has no notes'",
+      "problem": "After a power cut, a USB stick pulled out too early or an unfinished download, a file can have the right name and size but hold only zeros. ScoreShaper does not notice this. The Editor opens an empty song with one empty bar and puts it under Recent, with no message. A run lists the song as skipped with 'Nothing to save: the chosen tracks have no notes in this song.', not as failed. The user looks for the mistake in the tracks he chose, or believes that ScoreShaper lost the music, and does not learn that he must download or copy the file again. The same happens with every other file whose first byte is a zero, such as an M4A recording chosen under 'All files', and with a file that holds only spaces or empty lines.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorSongs.cs:125 (Open) reads through src/GuitarProWizard.Core/Batch/SongProcessor.cs:526-527 (ReadScore): NestingGuard.Check looks only at files with a known start, then src/GuitarProWizard.Core/Loading/ScoreReader.cs:107 (Import) hands the bytes to alphaTab. There the readers for .gp3 to .gp5, .gpx, .gp, MusicXML and Capella each answer 'not my format', and the last one, alphaTex, takes the file: AlphaTexLexer._readToken stops at the first character with the code 0 (while (_codepoint != 0.0 && !FatalError)), so the text counts as finished, without an error; AlphaTexImporter._bars then finds no bars and makes one empty bar (_getBar), and ReadScore returns a valid song. Spaces and line ends are passed over in the same way. No warning is added after this (SongProcessor.cs:528-531). In a run src/GuitarProWizard.Core/Splitting/Splitter.cs:81-97 (LeaveOutEmptyBars, on by default in src/GuitarProWizard.Core/Settings/WizardSettings.cs:173) leaves no part, and SongProcessor.cs:977-984 (OverallStatus) gives 'Nothing to save' and Skipped. With that setting off, an empty song file is written as a success. The sentence for an empty file covers 0 bytes only (src/GuitarProWizard.Core/Loading/ReadFailures.cs:105-108), and it is reached only after an error. tests/GuitarProWizard.Tests/RobustnessTests.cs:101-113 has an empty, a cut, a random and a text file, but none of zeros. R1-U10-001 is about how ScoreShaper itself can leave such files; its repair does not touch the reading.",
+      "how_to_see": "Make a file of 20,000 zero bytes named Song.gp. Editor, Open song…: an empty song named Song opens. Put it into a songs folder and press Process: the row is Skipped with 'Nothing to save: the chosen tracks have no notes in this song.'",
+      "root_cause": "The alphaTex reader of alphaTab accepts any text without a single word as a song, and ScoreShaper does not check whether the file had any content before it trusts that answer.",
+      "fix": "In SongProcessor.ReadScore, before NestingGuard.Check: when the first byte is zero and the bytes do not begin with 00 00 FE FF (the mark of a UTF-32 text), or when all bytes are blanks (space, tab, line ends, after a possible UTF-8 mark), throw InvalidDataException with a sentence of ReadFailures. For a file of zeros only: 'This file holds no data (only zeros); it was probably not copied or downloaded completely. Download or export it again.' For blanks: the words 'This file is empty. Download or export it again.' For any other file that begins with a zero byte: NotASong(\"\"). The Editor, the runs and the watch folder read through this one place. No song kind that ScoreShaper reads begins with a zero byte. Tests: next to the cases in RobustnessTests a .gp of zeros, a .gp5 of blanks and a file starting with 00 00 00 18 'ftyp' fail with these sentences; EditorSongs.Open returns no song for them; a real alphaTex song still opens.",
+      "open_task": null
+    },
+    {
+      "id": "R12-U01-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A song file without an ending, or with a wrong one, is refused when it is dropped on the Editor, although Open song… opens the same file",
+      "problem": "A friend sends a Guitar Pro song whose name lost its ending, or got the ending .zip because a .gp file is a zip inside. Dropped on the Editor it gives 'That file is not a song ScoreShaper can read.' That is not true: with Open song… and 'All files' the same file opens. A beginner believes the sentence and throws the song away.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1226-1241 (OpenDropped) decides by the ending only (:1228) and otherwise shows NotASong (:35, :1240). src/GuitarProWizard.App/Dialogs.cs:48 (PickSongFile) offers 'All files (*.*)', and src/GuitarProWizard.Core/Editing/EditorSongs.cs:125 (Open) reads the bytes without looking at the name; src/GuitarProWizard.Core/Batch/SongProcessor.cs:516-533 (ReadScore) and alphaTab know a song by its first bytes. R12-N04-011 adds the text endings .tab, .btab and .crd to the same line, but it does not cover a song without an ending or with another one.",
+      "how_to_see": "Copy AC_DC-Shoot To Thrill-03-03-2026.gp and take the ending away. Drop the copy on the Editor: 'That file is not a song ScoreShaper can read.' Open song…, All files, the same copy: the song opens.",
+      "root_cause": "The drop has its own rule by name, the open window reads the content.",
+      "fix": "In OpenDropped keep the check for sound files, and send every other file to OpenPath, so that the reader decides by the content and gives its own sentence when it is no song. The constant NotASong in EditorViewModel can then go. Build it after R12-N04-011, which changes the same line. Keep the decision (sound file or song) in a small Core function and test it: a name without an ending, .zip and .gp go to the song reader, .mp3 and .wav to the audio.",
+      "open_task": null
+    },
+    {
+      "id": "R12-U01-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "The Editor does not tell a beginner what to do with a zip of songs, a Power Tab or MuseScore file or an MP3, and calls a good MuseScore file damaged",
+      "problem": "A friend sends a zip with ten songs. The Editor says 'This is not a Guitar Pro, MIDI or MusicXML file. Check that it is a song file.' It does not say that the zip must be unpacked first. A Power Tab file (.ptb) gets the same sentence, although the Start page knows the advice 'export them as MusicXML or MIDI first'. A MuseScore file (.mscz), and a zip whose songs end in .xml, is even called damaged, with the advice to open it in Guitar Pro and save it again, which does not work. An MP3 dropped on the empty Editor gives only 'Open a song first.', although the Audio area is made for turning a recording into a song. All this text sends the user the wrong way.",
+      "proof": "src/GuitarProWizard.Core/Loading/ReadFailures.cs:141-155 (ClassifyZip): a zip counts as a damaged song as soon as any entry ends in .xml, else NotASong(\"\") (:44) without a word about the zip. A .mscz file is a zip with META-INF/container.xml inside (from general knowledge of the format, not checked with a file), so it gets Damaged (:20). A .ptb file ends at :137 with the bare sentence. The advice about other formats exists only for a folder without songs: src/GuitarProWizard.Core/Batch/NoSongsNotice.cs:8 (OtherFormatsText). A dropped file with one of these endings does not even reach these sentences: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1240 says 'That file is not a song ScoreShaper can read.' MP3: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1234 and src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:103-107 (AddBackingAudioFile) with src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:653. R11-VU02-001 repairs the notice after a run only, and R9-K18-002 the Start page only.",
+      "how_to_see": "Editor, Open song…, All files: a zip with ten .gp files gives 'This is not a Guitar Pro, MIDI or MusicXML file. Check that it is a song file.'; a zip with one song saved as .xml gives 'The file is damaged and cannot be read. If you can open it in Guitar Pro, save it again as .gp.' Drop an MP3 on the Editor with no song open: 'Open a song first.'",
+      "root_cause": "The sentences for unreadable files know only damaged songs and 'some other file'; the common neighbours of a song file have no sentence of their own.",
+      "fix": "In ReadFailures: (1) in ClassifyZip, when an entry has the ending of a song file (InputFileTypes.All without .xml): 'This is a zip file with songs in it. Unpack it first (right-click it in Explorer, Extract All), then open the songs.' Call a zip damaged only when it holds a .gpif entry or is an .mxl or .capx by its ending; any other zip is NotASong. (2) In Describe, for the endings in the list of formats that cannot be read (the one list R11-VU02-001 makes: .ptb, .tg, .cap, .mscz): 'ScoreShaper cannot read .ptb files. Open it in the program it was made with and export it as MusicXML or MIDI.' With R12-U01-002 a dropped file gets the same sentences. (3) In AddBackingAudioFile without a song: 'Open a song first to play this recording with it. To turn a recording into a song, use the Audio area.' Tests in RobustnessTests: a zip with two .gp files, a zip with a song as .xml, a .mscz-like zip with META-INF/container.xml and a .ptb file each get their sentence; a real .gp and .mxl with a broken score stay 'damaged'.",
+      "open_task": null
+    }
+  ]
+}

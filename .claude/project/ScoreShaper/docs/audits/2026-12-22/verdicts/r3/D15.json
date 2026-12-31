@@ -1,0 +1,61 @@
+{
+  "id": "D15",
+  "round": "r3",
+  "verdicts": {
+    "R3-D15-001": {
+      "verdict": "confirmed",
+      "why": "Worked through with a hammer-on from bar 4 to bar 5 and a window that starts at bar 5: the note in bar 5 has EffectSlurOrigin (alphaTab Note.cs 843), an end arc is made, the picture of bar 4 is null, and the tab throws at TieGlyph.cs 119, the standard staff at NoteTieGlyph.cs 40. src/GuitarProWizard.Core/Editing/EditorPage.cs:414 (CutTiesFromBefore) looks only at IsTieDestination, and src/GuitarProWizard.Core/Editing/EditorScreen.cs:856 (DrawSafely) then empties the window; ties failed on the same line before SS-ED-TIE-CRASH. For the fix: the end of a hammer-on or slide can lie in any of the first bars of the window (alphaTab looks up to three bars ahead), so look at all drawn bars, not only the first. High and not critical, because the song itself is unchanged and other places still draw."
+    },
+    "R3-D15-002": {
+      "verdict": "confirmed",
+      "why": "Reading gives note length times 2 to the power of the marks, writing sets fixed marks (alphaTab Beat.cs 354-396), and src/GuitarProWizard.Core/Editing/PianoRoll/BeatEffects.cs:30 and :51 use both. An eighth with 1 mark reads as a 16th and gets 2, then 3, then 4 marks after three edits, and a sixteenth with Guitar Pro's 1/8 (3 marks) gets 5 marks after one edit; from 4 marks on nothing is written and src/GuitarProWizard.Core/Editing/Stage2Marks.cs:51 refuses the save. A half goes 3, 2, 1; a whole with 2 marks that lands on a new place gets 0 marks and is silent. Not critical: the refusal names the mark and the bar, and Undo, setting the tremolo again or a MIDI save are ways out."
+    },
+    "R3-D15-003": {
+      "verdict": "changed",
+      "fix": "Do it with R3-D01-002 in BarRules.Finish, from the side of the target: for every note of the finished bars and of the three bars after them (alphaTab looks for a target up to three bars ahead), clear SlideOrigin when the note it points to is no longer in its beat, voice and song, or when that note's SlideTarget is another note. Clear HammerPullOrigin the same way. Leave links alone that are still good, because the MusicXML reader sets slide links itself. Tests: delete the first note of a legato slide as a note, as a beat with and without closing the gap, as a bar, and by Cut, once with the target one bar and once two bars later; each time the MIDI of the open song equals the MIDI after a save and reopen, and Undo brings the slide back.",
+      "why": "True: src/GuitarProWizard.Core/Editing/NoteCommands.cs:339 takes the note out, the target keeps SlideOrigin, the removed note still says Legato, and MidiFileGenerator.cs 1113 writes no note; after save and reopen SlideOrigin is empty and the note sounds. Not a duplicate of R3-D01-002, whose fix starts from slides whose first note is still in the song. Only the fix is corrected: the target can be up to three bars later, not only in the next bar."
+    },
+    "R3-D15-004": {
+      "verdict": "confirmed",
+      "why": "Counted again: 199 of the 201 songs hold ScoreSystemsDefaultLayout 4 and 2 hold 3. src/GuitarProWizard.Core/Editing/BarsPerLineTool.cs:72 counts every number other than 3 as chosen, and src/GuitarProWizard.Core/Editing/EditorPage.cs:235 and src/GuitarProWizard.Core/Editing/SongParts.cs:231 follow it. No owner decision asks for this; R2-U03-002 is the opposite case."
+    },
+    "R3-D15-005": {
+      "verdict": "confirmed",
+      "why": "Reader and writer turn 1/2, 1/4 and 1/8 into 1, 2 and 3 marks without the note length (GpifParser.cs 1818-1833, GpifWriter.cs 520-541), while MidiFileGenerator.cs 1808-1826 divides the note length, so 2 marks on a whole note play as four quarters. src/GuitarProWizard.Core/Editing/TremoloCommand.cs:40 follows the sound side on purpose, for alphaTab's sake; no owner decision asks for it. Counted again in the 201 songs: 1/8 stands on 80 sixteenth and 4 thirty-second notes, which makes sense only as a fixed speed. It stays 'likely': only Guitar Pro itself can settle it."
+    },
+    "R3-D15-006": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Building/PartFixer.cs:159 and src/GuitarProWizard.Core/Building/BarPool.cs:221 clear tie links only, src/GuitarProWizard.Core/Export/ScoreWriters.cs:143 makes the MIDI from the song in memory, and MidiFileGenerator.cs 1113 leaves the target of a legato slide out. The fix of R1-C01-015 looks at notes before a gap and at the end of a part, not at the first note of a part."
+    },
+    "R3-D15-007": {
+      "verdict": "changed",
+      "severity": "high",
+      "title": "After deleting the first note of a hammer-on, pull-off or legato slide, the sheet cannot be drawn until you undo, and taken-off marks leave their arc behind",
+      "problem": "When you delete the note a hammer-on, pull-off or legato slide starts from, and that note was alone in its beat, the sheet is empty and says 'These bars could not be drawn' wherever the standard staff is shown, until you undo, or save and open the song again. The same happens after deleting a bar whose last note led into the next bar with such a mark. When only the mark is taken off, for example with Clear techniques, its arc stays on the sheet.",
+      "proof": "alphaTab keeps the arc in fields of its own (EffectSlurOrigin and EffectSlurDestination on Note and Beat), sets them in Note.cs 812-852 and never clears them; no file under src names them. Delete of a single note (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:594, src/GuitarProWizard.Core/Editing/NoteCommands.cs:339) and turning a beat into a rest (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:246) keep the same Beat object. src/GuitarProWizard.Core/Editing/BarRules.cs:20 (Finish) finishes it again, and a beat without notes then has no MinNote and MaxNote (Beat.cs 775-778). The next beat still has EffectSlurOrigin pointing at it, so ScoreBeatContainerGlyph.cs 137-139 takes an empty note and reads note.Beat.Id: a NullReferenceException, and src/GuitarProWizard.Core/Editing/EditorScreen.cs:856 (DrawSafely) empties the window. For a deleted bar: src/GuitarProWizard.Core/Editing/BarCommands.cs:255 (DeleteBarsCommand.Apply) refuses only cut ties, the target still points at a note whose bar is gone, and the arc has no first bar, as in R3-D15-001. The commands that take marks off clear only the hammer-on and slide links: src/GuitarProWizard.Core/Editing/ClearTechniquesCommand.cs:91, src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:97, src/GuitarProWizard.Core/Editing/BendSlideExclusion.cs:40, src/GuitarProWizard.Core/Editing/SlideCommand.cs:143.",
+      "fix": "In BarRules.Finish, before voice.Finish, clear the effect-slur fields of all notes and beats of the bars, and of the notes and beats in the three bars after them that point into the bars or to a note no longer in the song (alphaTab looks up to three bars ahead); finishing sets the good ones again. Hiding such links while drawing (R3-D15-001) is the second safety. Tests, with the standard staff shown: delete the first note of a hammer-on, a pull-off and a legato slide by Delete, by Cut and by making it a rest, and draw; delete a bar in front of the target of each and draw every window; after Clear techniques and the other commands above the drawn song has the same arcs as after a save and reopen.",
+      "why": "The auditor saw only the deleted bar. The same leftover also breaks the drawing after a plain Delete of the first note, because the old beat has no MinNote any more (Beat.cs 775-778, ScoreBeatContainerGlyph.cs 137-139). Deleting a note is a common task and the sheet goes empty, so high; Undo repairs it and no data is lost, so not critical."
+    },
+    "R3-D15-008": {
+      "verdict": "changed",
+      "fix": "When bars are finished after an edit, also finish the bars before them (up to three) in which a note has a hammer-on, pull-off or slide to a note in the edited bars, and keep the old marks for Undo as R2-B02-002 asks. alphaTab looks for the hammer-on's target again at each finish, so nothing else has to be cleared for it; the slide needs the clearing of R3-D01-002 first. Tests: delete, move to another string and retune the target in the next bar and two bars later; the save works, the first note has no mark when nothing follows, and Undo brings the mark back.",
+      "why": "True: src/GuitarProWizard.Core/Editing/BarRules.cs:20 finishes only the edited bar, src/GuitarProWizard.Core/Editing/Stage2Marks.cs:311 still records the mark, alphaTab's Note.Finish takes it off when the bytes are read back, and src/GuitarProWizard.Core/Editing/SongSaver.cs:104 refuses. HammerOnSaveTests.cs covers only making the marks, and neither R2-B02-002 nor R3-D01-002 finishes the bar before for a hammer-on. The fix is corrected because the target may be up to three bars later."
+    },
+    "R3-D15-009": {
+      "verdict": "confirmed",
+      "why": "MusicXmlImporter.cs 3225-3240 sets flag and links, alphaTab's NoteCloner.cs 34 copies only IsSlurDestination, src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:43 puts such copies back on Undo, and ScoreBeatContainerGlyph.cs 125-127 reads SlurOrigin.Id as soon as the flag is set. src/GuitarProWizard.Core/Loading/ScoreReader.cs:107 keeps these links when the file is opened, and nothing under src clears them. The fix in BeatSnapshot.Copy reaches paste, Copy voice and duplicate too, since all of them use it."
+    },
+    "R3-D15-010": {
+      "verdict": "changed",
+      "severity": "medium",
+      "why": "True: src/GuitarProWizard.Core/Editing/BarCommands.cs:53 (Settle) leaves the last beat without a next beat, DeleteBarsCommand never looks at IsLegatoOrigin (SlurFollowsDelete is used only at src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:626), and ScoreBeatContainerGlyph.cs 155-156 reads nextBeat.NextBeat of nothing. It happens only when the slur starts on the very last beat. Medium, not low: the Editor and the PDF fail, the fault is saved in the file, and no text names the slur as the reason."
+    },
+    "R3-D15-011": {
+      "verdict": "changed",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "why": "Followed bar by bar (Segno 1, To Coda 2, Coda 3, D.S. al Coda 4): the order is 1 2 3 4 1 2 3 4 for ever, because MidiPlaybackController sets its state back to normal at the Coda and counts no jumps, and _playThroughSong (MidiFileGenerator.cs 505) writes the notes of each round. src/GuitarProWizard.Core/Validation/JumpCheck.cs:95 finds every sign it asks for and passes the song. Medium, not low: after the 60 seconds the thread goes on filling memory (src/GuitarProWizard.Core/Export/ScoreWriters.cs:222), which can end the app; and once R2-B14-002 offers To Coda, such a song can be made in the app itself. Rare: 1 of the 201 songs has any jump sign."
+    }
+  },
+  "extra": []
+}

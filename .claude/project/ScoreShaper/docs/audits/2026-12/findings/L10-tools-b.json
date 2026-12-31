@@ -1,0 +1,636 @@
+{
+  "lane": "L10-tools-b",
+  "checked_rows": [
+    "tool:change-velocity",
+    "tool:set-velocity",
+    "tool:velocity-ramp",
+    "tool:compress-velocity",
+    "tool:humanize",
+    "tool:randomize",
+    "tool:arpeggio",
+    "tool:strum",
+    "tool:trill",
+    "tool:tremolo",
+    "tool:slides",
+    "tool:quantize",
+    "tool:swing",
+    "tool:displace",
+    "tool:bend-vibrato",
+    "tool:bend-ramp",
+    "tool:half-double",
+    "tool:map-subdivision",
+    "field:arpeggio/Pattern",
+    "field:arpeggio/Note length",
+    "field:arpeggio/Custom order (note numbers, 1 is the lowest)",
+    "field:arpeggio/Velocity",
+    "field:arpeggio/Velocity of the notes (the accented ones)",
+    "field:arpeggio/Swing (percent, 0 = straight)",
+    "field:bend-ramp/Start bend (cents)",
+    "field:bend-ramp/End bend (cents)",
+    "field:bend-ramp/Curve",
+    "field:bend-ramp/Influence percent",
+    "field:bend-vibrato/Direction",
+    "field:bend-vibrato/Bend range (semitones)",
+    "field:bend-vibrato/Depth (cents, 100 = a semitone)",
+    "field:bend-vibrato/Shape",
+    "field:bend-vibrato/Cycle length",
+    "field:bend-vibrato/Repeats (0 = to the end of the note)",
+    "field:bend-vibrato/Delay (percent of the note)",
+    "field:bend-vibrato/Envelope attack (percent of the cycle)",
+    "field:bend-vibrato/Envelope release (percent of the cycle)",
+    "field:bend-vibrato/Presets",
+    "field:bend-vibrato/Preset name",
+    "field:bend-vibrato/New name (to rename)",
+    "field:change-velocity/Change by",
+    "field:change-velocity/Amount",
+    "field:compress-velocity/Centre",
+    "field:compress-velocity/Chosen velocity",
+    "field:compress-velocity/Ratio percent",
+    "field:displace/Move the music",
+    "field:displace/By this many steps",
+    "field:displace/Step length",
+    "field:displace/What passes the edge",
+    "field:half-double/Change the selected lengths to",
+    "field:humanize/Seed (Roll picks a new one)",
+    "field:humanize/Velocity up or down by at most",
+    "field:humanize/Timing earlier or later by at most (ticks)",
+    "field:map-subdivision/Subdivision",
+    "field:quantize/Grid",
+    "field:quantize/Strength (percent)",
+    "field:quantize/Snap note ends too",
+    "field:quantize/Move written notes off the grid",
+    "field:velocity-ramp/Start velocity",
+    "field:velocity-ramp/End velocity",
+    "field:velocity-ramp/Curve",
+    "field:velocity-ramp/Influence percent",
+    "field:randomize/Randomize length",
+    "field:randomize/Length changes by up to (percent)",
+    "field:randomize/Randomize velocity",
+    "field:randomize/Velocity changes by up to (percent)",
+    "field:randomize/Randomize note starts",
+    "field:randomize/Starts move by up to (ticks)",
+    "field:randomize/Randomize note ends",
+    "field:randomize/Ends move by up to (ticks)",
+    "field:randomize/Randomize pitch",
+    "field:randomize/Pitch range in",
+    "field:randomize/Pitch moves by up to",
+    "field:randomize/Scale (for scale steps)",
+    "field:randomize/Root note (for scale steps)",
+    "field:set-velocity/Velocity",
+    "field:slides/Slide",
+    "field:strum/Direction (without a rhythm)",
+    "field:strum/Speed",
+    "field:strum/Let ring",
+    "field:strum/Strum rhythm (D down, U up, - a rest, > an accent; none = one strum)",
+    "field:strum/String order (1 is the highest string; none = by direction)",
+    "field:swing/Swing the off-beat",
+    "field:swing/Amount (percent, 50 = straight)",
+    "field:tremolo/Speed",
+    "field:trill/Second note",
+    "field:trill/Fret (for the chosen fret)",
+    "field:trill/Speed",
+    "field:trill/Scale (for scale steps)",
+    "field:trill/Root note",
+    "field:trill/Custom notes (the steps above the root)",
+    "button:tool-dialog-seed-roll",
+    "control:strum-rhythm-slots",
+    "control:saved-patterns-row-strum-arpeggio",
+    "control:saved-presets-row-bend",
+    "message:tool-preview-sentences-l10",
+    "message:tool-skip-sentences-l10",
+    "message:undo-names-l10",
+    "state:tool-selection-without-notes"
+  ],
+  "added_rows": [
+    {
+      "id": "button:tool-dialog-seed-roll",
+      "kind": "dialog-button",
+      "component": "tools-velocity",
+      "name": "Roll (new seed) beside the Seed row",
+      "where": "Humanize, Randomize and Chord to Arpeggio dialogs",
+      "source": "src/GuitarProWizard.App/ToolDialog.xaml.cs:119"
+    },
+    {
+      "id": "control:strum-rhythm-slots",
+      "kind": "dialog-control",
+      "component": "tools-strum-and-trill",
+      "name": "Strum rhythm and String order as drop-downs with + and - buttons",
+      "where": "Chord to Strum and Chord to Arpeggio dialogs",
+      "source": "src/GuitarProWizard.App/ToolDialog.Slots.cs:14"
+    },
+    {
+      "id": "control:saved-patterns-row-strum-arpeggio",
+      "kind": "dialog-control",
+      "component": "tools-strum-and-trill",
+      "name": "Saved patterns: Load, Save, Rename..., Delete",
+      "where": "Chord to Arpeggio and Chord to Strum dialogs",
+      "source": "src/GuitarProWizard.App/ToolDialog.Saved.cs:12"
+    },
+    {
+      "id": "control:saved-presets-row-bend",
+      "kind": "dialog-control",
+      "component": "tools-pitch-bend",
+      "name": "Saved presets: Load, Save, Rename..., Delete",
+      "where": "Bend and Vibrato dialog",
+      "source": "src/GuitarProWizard.Core/Editing/BendTool.cs:67"
+    },
+    {
+      "id": "message:tool-preview-sentences-l10",
+      "kind": "message",
+      "component": "tools-velocity",
+      "name": "The sentence under the settings (preview) of the velocity, strum, timing and bend tools",
+      "where": "Tool dialogs of this lane",
+      "source": "src/GuitarProWizard.Core/Editing/ChangeVelocityTool.cs:29"
+    },
+    {
+      "id": "message:tool-skip-sentences-l10",
+      "kind": "message",
+      "component": "tools-strum-and-trill",
+      "name": "Skipped-beat sentences after Tremolo, Slides, Trill, Quantize",
+      "where": "Message under the music",
+      "source": "src/GuitarProWizard.Core/Editing/SkipRules.cs:160"
+    },
+    {
+      "id": "message:undo-names-l10",
+      "kind": "message",
+      "component": "tools-timing",
+      "name": "Undo/Redo button tooltip names of these tools",
+      "where": "Editor toolbar Undo and Redo",
+      "source": "src/GuitarProWizard.Core/Editing/EditHistory.cs:63"
+    },
+    {
+      "id": "state:tool-selection-without-notes",
+      "kind": "state",
+      "component": "tools-velocity",
+      "name": "Only rests selected",
+      "where": "Velocity, Humanize, Timing and Bend tool dialogs",
+      "source": "src/GuitarProWizard.Core/Editing/PitchCommands.cs:500"
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-L10-001",
+      "rows": [
+        "tool:randomize",
+        "field:randomize/Randomize length",
+        "field:randomize/Randomize note starts",
+        "field:randomize/Randomize note ends",
+        "tool:quantize",
+        "field:quantize/Snap note ends too"
+      ],
+      "area": "sound",
+      "severity": "high",
+      "confidence": "confirmed",
+      "title": "Randomize (length, starts, ends) and Quantize with note ends cut a tied note short",
+      "problem": "A note tied over the next beat or bar line sounds as one long note. Randomize with length, note starts or note ends switched on works out the sound length from the first piece of the tie only, so a held note ends near the end of its first piece in playback and in a MIDI file. Quantize with 'Snap note ends too' does the same when the first piece ends off the grid (for example an eighth tied to a quarter, grid 1/4).",
+      "proof": "src/GuitarProWizard.Core/Editing/RandomizeCommand.cs:165 (SoundLength uses note.Beat.PlaybackDuration, the first beat only) and :161 (writes LengthTicks = end - start); src/GuitarProWizard.Core/Editing/QuantizeCommand.cs:76 (Length: note.Beat.DisplayDuration) and :134, :152 (compares with the first beat's length). The MIDI writer uses LengthTicks as the whole sound: src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:205. The right helper exists and is used by Change Durations: src/GuitarProWizard.Core/Editing/NoteLength.cs:16 (WrittenTicks walks the tie) and :31 (StoredTicks). No Randomize or Quantize test has a tie (tests/GuitarProWizard.Tests/Editing/RandomizeCommandTests.cs, QuantizeCommandTests.cs).",
+      "how_to_see": "Write a half note tied to a whole note in the next bar. Select it, Randomize with only 'Randomize note starts' on (30 ticks), OK, play or save a MIDI file: the note stops after about a half note instead of ringing through the next bar. Judged from the code; nobody listened.",
+      "fix": "In RandomizeCommand.SoundLength and in QuantizeCommand (the 'before' length and SoundLength's comparison) use NoteLength.WrittenTicks(note) instead of the first beat's length, and store with NoteLength.StoredTicks. Add a tied-note test to both test files."
+    },
+    {
+      "id": "QA-L10-002",
+      "rows": [
+        "tool:bend-vibrato",
+        "tool:bend-ramp",
+        "field:bend-vibrato/Repeats (0 = to the end of the note)"
+      ],
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Bend and Vibrato on a tied note stops at the tie and the pitch hangs bent",
+      "problem": "'Repeats 0 = to the end of the note' fills only the first piece of a tied note. The wheel then stays at whatever value the curve had at that point until the tied note ends, so a long vibrato note held over a bar line stops shaking at the bar line and may stay slightly sharp. Pitch Bend Ramp puts the bend's top at the middle of the first piece, not of the held note. Medium: playback and MIDI only, and undo works.",
+      "proof": "src/GuitarProWizard.Core/Editing/BendCommand.cs:35 (length = now.LengthTicks ?? note.Beat.DisplayDuration, the first beat only); src/GuitarProWizard.Core/Editing/BendRampCommand.cs:80 (same); src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:245 (the wheel goes back to the centre only at the end of the whole sound).",
+      "how_to_see": "Tie a quarter note to a whole note, select it, Bend and Vibrato with Up and down, depth 50, cycle Sixteenth note, repeats 0. Save a MIDI file and look at the pitch-wheel events: they stop after the first quarter and the last value is held. Judged from the code; nobody listened.",
+      "fix": "Use NoteLength.SoundTicks(note) (which walks the tie) as the note length in BendCommand.Apply and BendRampCommand.NewBend."
+    },
+    {
+      "id": "QA-L10-003",
+      "rows": [
+        "tool:strum",
+        "field:strum/String order (1 is the highest string; none = by direction)",
+        "field:strum/Direction (without a rhythm)"
+      ],
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "After a strum with a String order, 'No brush' is refused and a new brush strums twice",
+      "problem": "A String order writes a timing shift on every note of the chord. Running Chord to Strum again without a string order never clears those shifts: 'No brush' (the notes sound together) is refused with 'the selected beats have this strum already', and Downstroke or Upstroke adds a brush on top of the old shifts, so the chord is strummed twice as slowly and in the old order.",
+      "proof": "src/GuitarProWizard.Core/Editing/StrumCommand.cs:55-64 (the brush branch sets BrushType and BrushDuration only; the note offsets written at :84 stay) and :288-294 (Changes compares brush and offsets: with the order run the brush is already None and the offsets do not change, so 'No brush' counts as no change, refused at :227).",
+      "how_to_see": "Select a six-note chord, Chord to Strum with String order 6 5 4 3 2 1, OK. Open Chord to Strum again, clear the String order, choose No brush, OK: refused. Choose Downstroke instead and play: the chord is strummed with the brush plus the old spread. Judged from the code; nobody listened.",
+      "fix": "In StrumSettings.Write, when no string order is used (or the direction is No brush), set the chord notes' OffsetTicks back to 0 (keep other values), so the brush alone decides the strum.",
+      "question": {
+        "text": "When a strum without a string order runs on a chord that has one, what happens to the old note spread?",
+        "options": [
+          "Clear it on every strum without a string order",
+          "Clear it only for No brush",
+          "Keep it and say so in the message"
+        ],
+        "chosen": "Clear it on every strum without a string order",
+        "why": "The dialog shows one strum; the result should be that strum and nothing left from an earlier run."
+      }
+    },
+    {
+      "id": "QA-L10-004",
+      "rows": [
+        "tool:swing",
+        "field:swing/Amount (percent, 50 = straight)"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Apply Swing adds to the swing already there instead of setting it",
+      "problem": "The dialog asks for an amount where 50 is straight, which reads as 'make the swing this much'. But every run adds its delay to the note's timing, so trying 60 and then 66 gives far more than 66 (about 75 percent and beyond), and the bar's swing mark only remembers the last amount. A Guitar Pro save then writes the triplet feel for 66 while the sound is much harder. Medium because undo takes it back.",
+      "proof": "src/GuitarProWizard.Core/Editing/SwingCommand.cs:108 (OffsetTicks = now.OffsetTicks + delay) and :142 (the bar mark is replaced, not added).",
+      "how_to_see": "Select a bar of eighths, Apply Swing 60, OK, then Apply Swing 66, OK. The off-beats are now 96 + 153 ticks late (about 76 percent), not 66 percent. Judged from the code; nobody listened.",
+      "fix": "Before adding the new delay, take off the delay of the bar's earlier swing mark (SwingMarks.Get) for the same unit, so the amount set is the amount heard; 50 then removes the swing.",
+      "question": {
+        "text": "What should a second Apply Swing on swung music do?",
+        "options": [
+          "Replace the earlier swing",
+          "Add to it (as now) and say so in the dialog",
+          "Refuse on bars that are already swung"
+        ],
+        "chosen": "Replace the earlier swing",
+        "why": "The amount is shown as a state (50 = straight), so the result should match the number typed, and 50 becomes a simple way back."
+      }
+    },
+    {
+      "id": "QA-L10-005",
+      "rows": [
+        "field:bend-vibrato/Bend range (semitones)",
+        "tool:bend-vibrato"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "'Bend range (semitones)' changes nothing in the sound; it only blocks deeper depths",
+      "problem": "The guide says to set the range your sound expects (2 is usual), so a user changes it to match a synth. The MIDI file always sets the wheel to 16 semitones and the curve always uses that, so the row has no effect on the result. Its only effect is to refuse a depth above it ('The depth is 1 to 200 cents'), which looks like a limit of the tool.",
+      "proof": "src/GuitarProWizard.Core/Editing/BendCurve.cs:91 (WheelPerSemitone = 512, the fixed 16-semitone range) and :103 (the peak ignores RangeSemitones); RangeSemitones is used only at :57-64 (Problem). src/GuitarProWizard.Core/Editing/BendTool.cs:80 (the row); docs/manual/guide.md:602 (the range your sound expects).",
+      "how_to_see": "Bend and Vibrato with range 2, depth 100, OK; undo; range 12, depth 100, OK. Both give the same pitch-wheel values in a MIDI file. With range 2, depth 300 is refused.",
+      "fix": "Remove the row (keep the field in saved presets for old files) and let Depth go up to 1600 cents, or make the range really write its own MIDI bend range.",
+      "question": {
+        "text": "What should happen to the Bend range row?",
+        "options": [
+          "Remove it; depth up to 1600 cents",
+          "Make it set the MIDI file's bend range",
+          "Keep it and explain that it is only a limit"
+        ],
+        "chosen": "Remove it; depth up to 1600 cents",
+        "why": "The MIDI file already sets its own range, so the row is a setting nobody needs; fewer rows is simpler."
+      }
+    },
+    {
+      "id": "QA-L10-006",
+      "rows": [
+        "field:arpeggio/Swing (percent, 0 = straight)",
+        "field:swing/Amount (percent, 50 = straight)",
+        "tool:arpeggio",
+        "tool:swing"
+      ],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Two swing scales: 0 = straight in Chord to Arpeggio, 50 = straight in Apply Swing",
+      "problem": "Chord to Arpeggio's 'Swing (percent, 0 = straight)' runs 0-66, where 66 means triplet feel. Apply Swing's 'Amount (percent, 50 = straight)' runs 50-75, where 66 also means triplet feel. The same word and unit mean different things in two tools of the same menu, so 50 percent is half swing in one and straight in the other.",
+      "proof": "src/GuitarProWizard.Core/Editing/ArpeggioTool.cs:53; src/GuitarProWizard.Core/Editing/SwingTool.cs:16; src/GuitarProWizard.Core/Editing/SwingCommand.cs:27 and :41 (AmountOfRollPercent converts 0-66 to 50-66). The roll's Groove and swing uses the 0-66 scale too (RollRhythmTools.cs:35).",
+      "how_to_see": "Open Chord to Arpeggio and Apply Swing and compare the swing rows.",
+      "fix": "Use one scale everywhere: Apply Swing's 'Amount (percent, 50 = straight)' with 50-75 in Chord to Arpeggio (and the roll's Groove), converting old saved values once.",
+      "question": {
+        "text": "Which swing scale should all tools use?",
+        "options": [
+          "50 = straight, up to 75 (as Apply Swing)",
+          "0 = straight, up to 66 (as Arpeggio and the roll)",
+          "0-100 percent of triplet feel"
+        ],
+        "chosen": "50 = straight, up to 75 (as Apply Swing)",
+        "why": "It is the usual swing-percent convention in music programs and the one the guide explains."
+      }
+    },
+    {
+      "id": "QA-L10-007",
+      "rows": [
+        "tool:humanize",
+        "tool:randomize",
+        "field:humanize/Velocity up or down by at most",
+        "field:randomize/Velocity changes by up to (percent)",
+        "field:humanize/Timing earlier or later by at most (ticks)",
+        "field:randomize/Starts move by up to (ticks)"
+      ],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Humanize and Randomize do the same thing with different units and wording",
+      "problem": "Both tools sit side by side and both randomize velocity and note starts. Humanize gives velocity in points ('up or down by at most'), Randomize in percent ('changes by up to (percent)'); the timing rows are worded differently again. A user cannot tell which to use or compare their amounts.",
+      "proof": "src/GuitarProWizard.Core/Editing/HumanizeTool.cs:19-20; src/GuitarProWizard.Core/Editing/RandomizeTool.cs:42-44; both in the Velocity group (HumanizeCommands.cs:9).",
+      "how_to_see": "Open Humanize, then Randomize, and compare the velocity and timing rows.",
+      "fix": "Give both tools the same unit and wording for the same property (velocity in points, timing in ticks, labels 'Velocity changes by up to' and 'Starts move by up to (ticks)'), and say in Humanize's menu words that it is the quick version of Randomize.",
+      "question": {
+        "text": "How should the overlap be resolved?",
+        "options": [
+          "Keep both, same units and words",
+          "Remove Humanize (Randomize with velocity and starts on does it)",
+          "Keep both as they are"
+        ],
+        "chosen": "Keep both, same units and words",
+        "why": "Humanize is the quick common case with a key; making the shared rows identical removes the confusion without taking a tool away."
+      }
+    },
+    {
+      "id": "QA-L10-008",
+      "rows": [
+        "field:humanize/Timing earlier or later by at most (ticks)",
+        "field:randomize/Starts move by up to (ticks)",
+        "field:randomize/Ends move by up to (ticks)",
+        "field:bend-ramp/Start bend (cents)",
+        "field:bend-ramp/End bend (cents)"
+      ],
+      "area": "language",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Ticks and cents are shown without saying how big they are",
+      "problem": "A guitarist does not know what a tick is. The dialogs ask for '(ticks)' with no scale; only the guide says a quarter note is 960. Pitch Bend Ramp asks for '(cents)' without the '100 = a semitone' hint that Bend and Vibrato's Depth row has, so a user typing 2 for a whole-tone bend gets almost nothing.",
+      "proof": "src/GuitarProWizard.Core/Editing/HumanizeTool.cs:20; RandomizeTool.cs:44 and :46; BendRampTool.cs:23-24; compare BendTool.cs:81 ('Depth (cents, 100 = a semitone)').",
+      "how_to_see": "Open Humanize, Randomize (note starts on) and Pitch Bend Ramp and read the labels.",
+      "fix": "Add the scale to the labels: '(ticks, 960 = a quarter note)' and '(cents, 100 = a semitone)'.",
+      "question": {
+        "text": "How should timing amounts be shown?",
+        "options": [
+          "Keep ticks, add '960 = a quarter note' to the label",
+          "Switch to milliseconds",
+          "Switch to note fractions (1/64...)"
+        ],
+        "chosen": "Keep ticks, add '960 = a quarter note' to the label",
+        "why": "Smallest change, no stored values change, and it matches the guide."
+      }
+    },
+    {
+      "id": "QA-L10-009",
+      "rows": [
+        "field:quantize/Move written notes off the grid",
+        "tool:quantize"
+      ],
+      "area": "language",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "'Move written notes off the grid' reads as the opposite of what it does",
+      "problem": "The switch moves written notes that sit off the grid onto it. Read plainly, 'Move written notes off the grid' says it moves notes away from the grid, the opposite of quantizing, so users will leave it off when they need it.",
+      "proof": "src/GuitarProWizard.Core/Editing/QuantizeTool.cs:25; meaning in QuantizeCommand.cs:43-46 and :156.",
+      "how_to_see": "Open Quantize and read the last switch.",
+      "fix": "Rename the label to 'Also move written notes onto the grid' (and the guide line 654-656)."
+    },
+    {
+      "id": "QA-L10-010",
+      "rows": [
+        "field:strum/Strum rhythm (D down, U up, - a rest, > an accent; none = one strum)",
+        "tool:strum",
+        "control:strum-rhythm-slots"
+      ],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Strum rhythm: '-' is called a rest but the strum before rings on",
+      "problem": "The label and the guide say '-' is a rest. The tool writes no rest: the strum before it simply lasts longer. A user who wants a silent gap (D-D-) gets ringing chords instead. The '-' choice also sits right before the '-' button that removes the last step, two meanings for one sign in one row.",
+      "proof": "src/GuitarProWizard.Core/Editing/StrumTool.cs:47 (label); src/GuitarProWizard.Core/Editing/StrumCommand.cs:109-111 (doc: the strum before rings on) and :264-265 (the strum's slice runs to the next strum); docs/manual/guide.md:582; src/GuitarProWizard.App/ToolDialog.Slots.cs:17 (the '-' button).",
+      "how_to_see": "Chord to Strum with rhythm D - D -, OK: the bar shows two chords, each twice as long, no rests.",
+      "fix": "Call it a hold: label 'Strum rhythm (D down, U up, - hold, > accent; none = one strum)' and the guide; name the drop-down item 'hold' or show it as '.' so it differs from the remove button."
+    },
+    {
+      "id": "QA-L10-011",
+      "rows": [
+        "tool:tremolo",
+        "field:tremolo/Speed",
+        "message:tool-skip-sentences-l10"
+      ],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "likely",
+      "title": "Convert to Tremolo skips long notes (a whole note at sixteenths), but the guide says only short ones",
+      "problem": "The guide says 'A beat as short as the speed is skipped.' The tool also skips any note that needs more than 3 strokes: a whole note at sixteenths or thirty-seconds and a half note at thirty-seconds, which are the usual tremolo-picked notes in metal and surf. The skip sentence 'a note must last 2, 4 or 8 strokes' does not tell the user that the note is too long. Likely: whether Guitar Pro itself can keep more strokes was not checked.",
+      "proof": "src/GuitarProWizard.Core/Editing/TremoloCommand.cs:40-50 (StrokesFor: 1 to 3 strokes only); src/GuitarProWizard.Core/Editing/SkipRules.cs:187; docs/manual/guide.md:589.",
+      "how_to_see": "Write a whole note, Convert to Tremolo with Sixteenth, OK: the beat is skipped.",
+      "fix": "Say it in the guide and the skip sentence ('a whole note takes eighth notes at most; split it first'); if the format allows, write long notes as tied pieces that each take the mark.",
+      "question": {
+        "text": "What should Tremolo do with a whole note at sixteenths?",
+        "options": [
+          "Explain the limit in the guide and the message",
+          "Split the note into tied halves that each get the mark",
+          "Keep as is"
+        ],
+        "chosen": "Explain the limit in the guide and the message",
+        "why": "Smallest safe change; splitting notes changes the notation, which this tool otherwise never does."
+      }
+    },
+    {
+      "id": "QA-L10-012",
+      "rows": [
+        "field:strum/Strum rhythm (D down, U up, - a rest, > an accent; none = one strum)",
+        "field:strum/String order (1 is the highest string; none = by direction)"
+      ],
+      "area": "ui",
+      "severity": "medium",
+      "confidence": "likely",
+      "title": "The two longest Chord to Strum labels are cut off in the 400-pixel dialog",
+      "problem": "Row labels are plain one-line text in a dialog 400 pixels wide. 'Strum rhythm (D down, U up, - a rest, > an accent; none = one strum)' (69 characters) and 'String order (1 is the highest string; none = by direction)' (59) are wider than the row, so the legend that explains D, U and - is cut off. Likely: judged from the dialog width and the letter width in the Transpose Selection picture, no picture of this dialog.",
+      "proof": "src/GuitarProWizard.App/ToolDialog.xaml:5 (Width=400); src/GuitarProWizard.App/ToolDialog.xaml.cs:107 (TextBlock without TextWrapping); src/GuitarProWizard.Core/Editing/StrumTool.cs:47-48; release/images/guide-2.5.0-tool-dialog.png (about 6.5 px per letter).",
+      "how_to_see": "Open Chord to Strum and read the Strum rhythm and String order labels.",
+      "fix": "Give the row labels TextWrapping=Wrap in ToolDialog.AddRow; also shorten these two labels.",
+      "question": {
+        "text": "Wrap long labels or shorten them?",
+        "options": [
+          "Wrap all row labels",
+          "Shorten these two labels only",
+          "Make the dialog wider"
+        ],
+        "chosen": "Wrap all row labels",
+        "why": "One line of code protects every tool dialog, including future labels."
+      }
+    },
+    {
+      "id": "QA-L10-013",
+      "rows": [
+        "tool:humanize",
+        "tool:randomize",
+        "tool:change-velocity",
+        "tool:quantize",
+        "tool:swing",
+        "tool:half-double",
+        "tool:arpeggio",
+        "tool:tremolo",
+        "field:velocity-ramp/Influence percent"
+      ],
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Guide names a 'Humanize' menu group and choice names that the app does not show",
+      "problem": "The guide has a '#### Humanize' group, but the Tools menu puts Humanize and Randomize under Velocity. Several choices have other names in the dialog than in the guide: Change by 'Points'/'Percent' (dialog: 'Add or subtract points'/'Scale by percent'), Centre 'Average'/'Chosen' ('Average of the notes'/'Chosen velocity'), swing 'Eighths'/'Sixteenths' ('Eighth notes'/'Sixteenth notes'), Half/Double 'Half'/'Double' ('Half time (twice as long)'/'Double time (half as long)'). Chord to Arpeggio's Swing row is not in the guide.",
+      "proof": "docs/manual/guide.md:630, :624, :627, :657, :662, :579-580; src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:9 (Group = Velocity); ChangeVelocityTool.cs:11-12; CompressVelocityTool.cs:12-13; SwingTool.cs:8-9; HalfDoubleTool.cs:7-8; ArpeggioTool.cs:53; release/images/guide-2.5.0-tools-menu.png (no Humanize group).",
+      "how_to_see": "Open the Tools menu and the guide's Score tools chapter side by side.",
+      "fix": "Move Humanize and Randomize under '#### Velocity' in the guide (or give them their own menu group), use the dialog's exact choice names, and add Chord to Arpeggio's Swing row."
+    },
+    {
+      "id": "QA-L10-014",
+      "rows": [
+        "tool:change-velocity",
+        "field:change-velocity/Amount",
+        "field:change-velocity/Change by"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Change Velocity: one Amount range for points and percent",
+      "problem": "The Amount row allows -126 to 400 in both modes. In points, 400 means nothing more than 126; in percent, a negative value is accepted and makes every note velocity 1 ('scaled to -50 percent'). Switching to percent keeps the points default 10, so the first preview says the notes are scaled to 10 percent. Low: the preview sentence shows it before OK.",
+      "proof": "src/GuitarProWizard.Core/Editing/ChangeVelocityTool.cs:13-21 (one range) and :38 (preview); VelocityCommands.cs:142.",
+      "how_to_see": "Change Velocity, choose 'Scale by percent', type -50: the preview says 'are scaled to -50 percent'.",
+      "fix": "Use two amount rows shown by mode (points -126 to 126, default 10; percent 1 to 400, default 100).",
+      "question": {
+        "text": "How should the amount fit both modes?",
+        "options": [
+          "Two rows, one per mode",
+          "One row, limits checked per mode with a message"
+        ],
+        "chosen": "Two rows, one per mode",
+        "why": "Each mode gets its own sensible default, and the existing ShownOnlyWhen makes it a two-line change."
+      }
+    },
+    {
+      "id": "QA-L10-015",
+      "rows": [
+        "field:arpeggio/Velocity",
+        "field:arpeggio/Velocity of the notes (the accented ones)",
+        "tool:arpeggio"
+      ],
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Accented arpeggio accents every chord-size step, not the start of each pattern round",
+      "problem": "The guide says the first note of each round of the pattern gets the accent. The code accents every N-th note where N is the number of chord notes, so with Up-Down (round longer than the chord) or a Custom order of another length the accents drift across the pattern. The row label 'Velocity of the notes (the accented ones)' is also hard to read for the Fixed choice.",
+      "proof": "src/GuitarProWizard.Core/Editing/ArpeggioCommand.cs:163 (slot % lowestFirst.Count == 0) and :119 (Up-Down round is 2N-2 long); ArpeggioTool.cs:52; docs/manual/guide.md:580.",
+      "how_to_see": "Four-note chord, half note, Up-Down, sixteenths, Accented: accents fall on slots 1, 5 (a falling note) instead of 1 and 7.",
+      "fix": "Accent where the pattern's round starts (Up/Down: N, Up-Down/Down-Up: 2N-2, Custom: its length); label the row 'Velocity (of the accented notes for Accented)' or show two labels by choice."
+    },
+    {
+      "id": "QA-L10-016",
+      "rows": [
+        "field:strum/Speed",
+        "tool:strum",
+        "message:tool-preview-sentences-l10"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Chord to Strum: Speed shows when it does nothing, and the preview reads oddly",
+      "problem": "Speed stays visible with 'No brush' or 'Keep the brush' and no rhythm, where it changes nothing. The preview lower-cases the choice into the sentence: '3 chords get keep the brush.', and with only Let ring changing on single notes it says '0 chords get downstroke, let ring on.'.",
+      "proof": "src/GuitarProWizard.Core/Editing/StrumTool.cs:45 (no ShownOnlyWhen) and :93-98 (sentence); StrumCommand.cs:63 (no-brush duration 0).",
+      "how_to_see": "Chord to Strum, Direction 'Keep the brush', read the preview.",
+      "fix": "Show Speed only when a rhythm is typed or the direction is Downstroke/Upstroke; word the preview per choice ('keep their brush', 'get no brush', 'Let ring is set on N notes')."
+    },
+    {
+      "id": "QA-L10-017",
+      "rows": [
+        "tool:trill",
+        "tool:tremolo",
+        "tool:slides",
+        "tool:bend-vibrato",
+        "message:tool-preview-sentences-l10"
+      ],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Preview sentences with machine-made grammar and needless asides",
+      "problem": "Trill: '4 notes become trills to the semitone up, in thirty-second notes (a beat with no playable second note is only found when OK runs).' Tremolo and Slides end with a similar bracket even when it does not apply (Slides repeats the shift/legato rule for 'Slide in from below'). Bend and Vibrato builds 'a envelope bend', never says Down, and appends the list of saved presets that the Saved presets row already shows.",
+      "proof": "src/GuitarProWizard.Core/Editing/TrillTool.cs:64; TremoloTool.cs:40; SlideTool.cs:43; BendTool.cs:125 and :144.",
+      "how_to_see": "Open each dialog and read the sentence under the settings (Bend: choose Shape Envelope).",
+      "fix": "Write each sentence for its choice ('...trill with the note a semitone up, in thirty-second notes.'), drop the brackets (the live preview in the music already shows skipped beats), use 'an' before a vowel, name the direction, and drop the preset list."
+    },
+    {
+      "id": "QA-L10-018",
+      "rows": [
+        "state:tool-selection-without-notes",
+        "tool:set-velocity",
+        "tool:velocity-ramp",
+        "tool:bend-vibrato",
+        "tool:swing",
+        "tool:quantize"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Velocity, bend and timing tools say 'The selection has no note to move.'",
+      "problem": "With only rests selected, Set Velocity, Velocity Ramp, Bend and Vibrato, Apply Swing and the others say there is no note 'to move', although these tools do not move notes.",
+      "proof": "src/GuitarProWizard.Core/Editing/PitchCommands.cs:500 (MovePlanner.CollectNotes), reused by VelocityNotes.Collect (VelocityCommands.cs:32).",
+      "how_to_see": "Select only a rest and open Set Velocity: the sentence under the settings says 'The selection has no note to move.'",
+      "fix": "Say 'The selection has no notes.' in CollectNotes (fits every tool that uses it)."
+    },
+    {
+      "id": "QA-L10-019",
+      "rows": [
+        "message:undo-names-l10",
+        "tool:half-double",
+        "tool:strum",
+        "tool:trill",
+        "tool:tremolo",
+        "tool:compress-velocity",
+        "tool:bend-vibrato"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Undo tooltips name these tools differently and in mixed capitals",
+      "problem": "The Undo button says 'Undo Slow the music' after Half/Double Time, 'Undo Strum' after Chord to Strum, 'Undo Pitch bend' after Bend and Vibrato, 'Undo Compress velocity' after Compress/Expand Velocity, 'Undo Set slide' after Slides, 'Undo Map to 1/16' after Map to Subdivision, but 'Undo To Trill' and 'Undo Convert to Tremolo' in Title Case.",
+      "proof": "src/GuitarProWizard.Core/Editing/HalfDoubleCommand.cs:17; StrumCommand.cs:199; BendCommand.cs:15; VelocityCommands.cs:194; SlideCommand.cs:31; MapSubdivisionCommand.cs:23; TrillCommand.cs:38; TremoloCommand.cs:17; shown by EditHistory.cs:63.",
+      "how_to_see": "Run Half/Double Time and hover over Undo.",
+      "fix": "Make each Description the tool's name in sentence case ('Half/Double time', 'Chord to strum', 'To trill', 'Convert to tremolo', 'Bend and vibrato', 'Compress/expand velocity', 'Slides', 'Map to subdivision')."
+    },
+    {
+      "id": "QA-L10-020",
+      "rows": [
+        "tool:bend-vibrato",
+        "tool:bend-ramp",
+        "tool:quantize"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Menu group 'Pitch Bend' is in Title Case among sentence-case groups",
+      "problem": "The Tools menu groups are in sentence case ('Strum and trill', 'Bars and repeats', 'Drums and tracks') but 'Pitch Bend' (and 'Note Length' of another lane) use Title Case. The Timing group also sits beside a 'Rhythm and timing' group of roll tools, two near-identical group names.",
+      "proof": "src/GuitarProWizard.Core/Editing/BendTool.cs:11; NoteLength.cs:13; RollNoteTools.cs:16; release/images/guide-2.5.0-tools-menu.png.",
+      "how_to_see": "Open Tools in the menu bar.",
+      "fix": "Rename the groups 'Pitch bend' and 'Note length' (guide headings too); rename 'Rhythm and timing' to say what it holds (for example 'Note editing') so it is not confused with Timing."
+    },
+    {
+      "id": "QA-L10-021",
+      "rows": [
+        "field:velocity-ramp/Influence percent",
+        "field:bend-ramp/Influence percent",
+        "field:compress-velocity/Ratio percent",
+        "field:quantize/Strength (percent)",
+        "field:trill/Root note",
+        "field:randomize/Root note (for scale steps)"
+      ],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Same kind of row written three ways across these dialogs",
+      "problem": "Units are written 'Influence percent' and 'Ratio percent' in some rows, 'Strength (percent)' and 'Amount (percent, 50 = straight)' in others. To Trill has 'Scale (for scale steps)' next to plain 'Root note', while Randomize has 'Root note (for scale steps)'.",
+      "proof": "src/GuitarProWizard.Core/Editing/RampVelocityTool.cs:26; BendRampTool.cs:26; CompressVelocityTool.cs:23; QuantizeTool.cs:23; SwingTool.cs:16; TrillTool.cs:43-44; RandomizeTool.cs:51.",
+      "how_to_see": "Open Velocity Ramp, Quantize, To Trill and Randomize and compare the labels.",
+      "fix": "One pattern: 'Influence (percent)', 'Ratio (percent)'; 'Root note (for scale steps)' in To Trill."
+    },
+    {
+      "id": "QA-L10-022",
+      "rows": [
+        "field:humanize/Seed (Roll picks a new one)",
+        "tool:arpeggio",
+        "button:tool-dialog-seed-roll"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Chord to Arpeggio always shows the Seed row, though only Random uses it",
+      "problem": "The Seed row and its Roll button show for every pattern; with Up, Down or Custom, Roll seems to do nothing. Other rows of this dialog already hide when they do not apply.",
+      "proof": "src/GuitarProWizard.Core/Editing/ArpeggioTool.cs:54 (HumanizeNotes.SeedField without ShownOnlyWhen); ArpeggioCommand.cs:128 (only Random draws).",
+      "how_to_see": "Open Chord to Arpeggio with Pattern Up and press Roll: nothing changes.",
+      "fix": "Add .ShownOnlyWhen(PatternKey, \"Random\") to the seed row in ArpeggioTool.Fields."
+    }
+  ]
+}

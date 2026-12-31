@@ -1,0 +1,13 @@
+import fs from 'node:fs';import path from 'node:path';const T=import.meta.dirname+path.sep;
+const must=(s,a,b)=>{if(!s.includes(a))throw new Error('not found: '+a.slice(0,80));return s.replace(a,()=>b)};
+let s=fs.readFileSync(T+'ss-state15.mjs','utf8');
+s=s.replace(/const line = `[^]*?`;\n/,()=>"const line = `- **2026-12-24 ${time} Audit round 16 done: 84 more confirmed issues (0 critical, 2 high, 26 medium, 56 low), 2,160 in all (14 critical, 149 high, 757 medium, 1,240 low); no app code changed.** New tasks: 29 parents with 79 subtasks \\`SS-QB16-*\\`, in the same order bands before SS-QB-SUITE; ${older} older tasks got words of round 16 or wait for a new one. The high ones are R16-T03-002 (ghost notes, hammer-ons and the velocity tools) and R16-T06-001 (arrow keys in the piano roll shorten notes). This round took every special note, option, message, click and command line switch through every tool, read 40 more whole songs as a musician, read the loudest files once more, and gave the ten end users new jobs with 40 other real songs. Fix tasks now: 1,754 (SS-QB, SS-QB5 to SS-QB16). Resume the fixes at SS-QB-FIRST-01. The audit is not at its finish line (a complete round with nothing new): round 17 runs (every kind of mark, bar, track and voice through every tool, two special things at once, while it plays, what else changes, every way to a job, every shown value, own files as input, questions people ask, 40 more whole songs, the files read least, the ten end users with new jobs; plan in \\`docs/audits/2026-12-22/lanes.json\\`, \\`studies\\`).`;\n");
+s=must(s,"round 15 runs \\([^\\n]*?`sweeps`\\)","round 16 runs \\([^\\n]*?`surveys`\\)");
+fs.writeFileSync(T+'ss-state16.mjs',s);
+let m=fs.readFileSync(T+'ss-mem16.mjs','utf8');
+m=m.replace(/put\('scoreshaper-state\.md'[^]*$/,()=>`put('scoreshaper-state.md',[['2,076 confirmed issues in 1,675 fix tasks SS-QB*, resume SS-QB-FIRST-01; audit round 16 runs','2,160 confirmed issues in 1,754 fix tasks SS-QB*, resume SS-QB-FIRST-01; audit round 17 runs'],
+['15 rounds, 2,076 confirmed issues (14 critical, 147 high, 731 medium, 1,184 low), 1,675 fix tasks SS-QB, SS-QB5 to SS-QB15','16 rounds, 2,160 confirmed issues (14 critical, 149 high, 757 medium, 1,240 low), 1,754 fix tasks SS-QB, SS-QB5 to SS-QB16'],
+['165, 20, 123, 136, 88, 96, 87, 94, 91.','165, 20, 123, 136, 88, 96, 87, 94, 91, 84.'],['round 16 runs since 2026-12-24','round 17 runs since 2026-12-24']]);
+put('MEMORY.md',[['2,076 issues → 1,675 tasks SS-QB*','2,160 issues → 1,754 tasks SS-QB*'],['audit round 16 runs since 12-24','audit round 17 runs since 12-24']]);
+`);
+fs.writeFileSync(T+'ss-mem17.mjs',m);

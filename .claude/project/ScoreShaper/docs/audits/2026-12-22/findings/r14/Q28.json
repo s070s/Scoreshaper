@@ -1,0 +1,39 @@
+{
+  "id": "Q28",
+  "round": "r14",
+  "checked": [
+    "Songs at places 200 (Blotted Science - Bleeding In The Brain), 500 (Jason Becker - Serrana), 800 (Obscura - Prismal Dawn) and 1100 (Unlucky Morpheus - Salome): bars, tempos, time signatures, tuplets, ties, voices, tracks and section names, read with the shared song reader",
+    "What a song from the Audio page carries: AudioSongBuilder, AudioMidiWriter (track name, sound, short first bar, tempo marks on any beat), AudioTimeline.Tempos, MidiImporter, AudioReview, AudioCheckFile, AudioSongSaver",
+    "Transcriber: keep, change, delete and accept unsure notes, undo of these steps, which commands move music while notes are unsure, saving, exporting, New part, and the check list in the saved file",
+    "Guitar Pro 8 user: Time signature, Pickup bar, Tempo, Tempo changes, Arrange into bars, Half/Double time and Split into voices on such songs, with their refusals",
+    "Metal guitarist: the run rule in SongProcessor.LoadSong (unchecked songs are left out before the check for the same music, so they never push a checked song out), track families for the '(from audio)' names, the short first bar in the split rules, tempo at the start of parts, cutting by sections, library checks, skip labels, report and catalogue",
+    "Beginner: level, tempo filter, practice speeds and file names for songs with many tempo values",
+    "Sections found from the music, worked out for one track of each of the four songs without section names and repeat signs, with a steady tempo and with a tempo that sways by 5 and by 8 percent as AudioTimeline.Tempos writes it",
+    "Named sections against tempo changes in 723 songs with four or more section names"
+  ],
+  "already_known": [
+    "R1-U08-002", "R1-U08-003", "R1-U08-004", "R1-U08-009", "R2-U08-001", "R2-U08-002", "R4-U08-001", "R4-U08-003", "R10-L25-015",
+    "R7-U08-002", "R3-D09-006", "R4-E09-007", "R7-H08-004", "R4-U02-001", "R5-U02-006", "R2-B16-004", "R7-VH06-001", "R7-H11-003", "R10-U04-001",
+    "R13-P11-002", "R6-G11-006", "R3-U02-003"
+  ],
+  "not_checked": [
+    "Whether Guitar Pro 8 keeps the list of unsure notes (the entry ScoreShaper/audio-check.json) when it saves a song from the Audio page: needs Guitar Pro. If it drops the entry, the song counts as checked in the next run.",
+    "Real recordings and the look of the pages on screen: no app and no sound runs allowed. The swaying tempo is worked out, not recorded."
+  ],
+  "findings": [
+    {
+      "id": "R14-Q28-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a song without section names, a tempo change in the middle of a bar counts as the start of a new section, so songs made from a recording that is not perfectly steady are cut in the wrong places",
+      "problem": "When a song has no section names, ScoreShaper looks in the music for places where a new section begins. A new tempo is one of the signs. But it also counts a tempo that changes somewhere inside a bar, and then starts the section at the beginning of that bar, before the change. A song made from a recording has no section names, and when the player speeds up or slows down by more than 4 percent it gets tempo marks on any beat, so most of them lie inside a bar. Each of them weighs as much as a riff that really comes back, and more than the count of four bars. With one guitar track of 'Obscura - Prismal Dawn' the program finds 38 sections at a steady tempo, 30 of them recognised as music that was there before. When the same notes sway by 5 percent there are only 28 sections and 18 recognised, and at 8 percent 21 and 10. So riffs are cut in two, get a new letter each time, and are no longer left out as repeats. Tab files are hit less: in the 1,162 songs of the folder 19 such cuts stand in 10 songs.",
+      "proof": "src/GuitarProWizard.Core/Music/BarInfo.cs:31 (Read) sets TempoChange when any tempo mark of the bar differs from the tempo before it, without looking at RatioPosition. src/GuitarProWizard.Core/Analysis/SectionFinder.cs:149 (ScoreCandidate) gives 2 points for it to the start of this bar, as many as line 150 gives to a repeated pattern; the 4-bar grid gives 1 (line 152), so 'tempo + grid' beats 'pattern'. SectionFinder is the only reader of TempoChange. Where the marks come from: src/GuitarProWizard.Core/Audio/AudioTimeline.cs:128 (Tempos) adds a change on each beat where the tempo is more than 4 percent away, and src/GuitarProWizard.Core/Midi/MidiImporter.cs:48 (AddTempoChangesInsideBars) puts it at its place in the bar. Worked out with copies of these rules (first track, section names and repeat signs taken off, start settings 4 to 32 bars): song 800 sways 5 percent: 6 tempo marks, all inside bars, 38 sections become 28; song 500: 6 marks, 5 inside, 23 become 17. When marks inside a bar are not counted, song 800 has its 38 sections and 30 recognised ones again at 5 and at 8 percent, and song 500 its 23 at 5 percent. That such a mark is no sign of a section start shows in the 723 songs whose writers named four or more sections: a named section begins at 7.1 percent of all bars, at 45 to 50 percent of the bars that start with a new tempo, but only at 6.8 percent (13 of 191) of the bars where the tempo changes only inside. R7-VH06-001 is about strong places that are jumped over, and the open task SS-3-I-SECTIONS-2 tunes the points; neither looks at where in the bar the tempo changes.",
+      "how_to_see": "Take a song without section names that has a tempo change only in the middle of a bar, for example a MIDI file of 16 bars in 4/4, with 120 at the start and 126 on beat 3 of bar 7, all bars different and none empty. Set Split to By sections and press Preview: the second part begins at bar 7 with the reason 'Change in the music', although bar 7 still starts at the old tempo. Without the change it begins at bar 5, after the first four bars.",
+      "root_cause": "The bar only remembers that its tempo changes, not whether it changes at the bar line, and the section finder takes the first for the second.",
+      "fix": "In BarInfoReader.Read set TempoChange only when the tempo at the start of the bar differs from the tempo before it: previous != null && tempoAtStart != tempoBefore (tempoAtStart is already worked out on the next line). The tempo that the following parts start with (TempoAtEnd) stays as it is, so no part gets another tempo. Do it before SS-3-I-SECTIONS-2 tunes the points, because that tuning would otherwise measure the wrong sign. Tests: in the tests of BarInfoReader a bar with 126 only at its middle has TempoChange false and the bar after it starts at 126 with TempoChange false; a bar with 126 at its start has true; a bar with a new tempo at the start and another inside has true. In SectionFinderTests a song whose only sign is a tempo change inside bar 7 gets the same sections as without it.",
+      "open_task": null
+    }
+  ]
+}

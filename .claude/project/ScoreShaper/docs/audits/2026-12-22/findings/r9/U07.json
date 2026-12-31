@@ -1,0 +1,74 @@
+{
+  "id": "U07",
+  "round": "r9",
+  "checked": [
+    "Journey 'ninth' on paper with the songs at places 968, 97, 388 and 679 of the sorted input folder, read from their bytes: 'Septicflesh - Little Music Box.gp3' (168 bars, 127 BPM, 60 from bar 167), 'Animals as Leaders - Another Year.gp5' (117 bars, 111 BPM with 130 at bar 50, many time signatures, no title), 'Faith No More-Epic-01-01-2026.gp' (106 bars, 87 BPM, ten tracks) and 'Meshuggah-Neurotica.gp4' (71 bars, 110 BPM, repeats, title in quotes)",
+    "The length of the cue: how many bars at which tempo end at 2:00.0, the Tempo window, Tempo ramp, Tempo changes, the Tempo box in Details, SoundTimeline, TempoClock, FermataHold, the counter beside the play row",
+    "Cutting bars: DeleteBarsCommand, InsertBarsCommand, BarLayout.CheckNoTies, what goes with the bars (tempo, sound, repeats, markers)",
+    "The last chord and the fade out: LengthByCommand, VoiceFlow, HairpinCommand and HairpinSwell, Velocity ramp, dynamics",
+    "Mute, solo, duck: TrackMixer, the mixer commands, what Play, the sound file and Undo do with them",
+    "The octave layer: Duplicate track, Add track, free MIDI channels, the display octave of guitar and bass",
+    "The sound bank: choice in Settings, SoundBankFile, SampledSynth, the bank in the export",
+    "The recording as backing audio: BackingAudioStore, player, cursor, waveform, start time, mute and volume, what happens on Save as, copy and rename",
+    "The mix and every part as sound files: EditorAudioExport, AudioExportWindow, AudioExportJob, AudioRender, WavFile, names, Replace and Keep both, equal lengths",
+    "Three rounds of changes: undo, Save as, Save a copy, Rename file, Compare (SongCompare), a second export over the first one",
+    "The guide's text for all of these steps, and a count over the 1,080 .gp, .gp3, .gp4 and .gp5 songs of the folder (1,078 could be read by the script)"
+  ],
+  "already_known": [
+    "R1-C12-016 (mute and volume of the added recording stay for the next song)",
+    "R1-C12-013 (Export as audio leaves out the added recording without saying so)",
+    "R1-C09-005, R3-D17-001, R3-U02-001 (the recording, parts and colours do not follow a renamed, copied or moved song)",
+    "R4-U08-004 (the recording no longer fits after bars are cut)",
+    "R5-F08-002 (0:00 beside the play row at the end of the song)",
+    "R1-U07-006 (each track file is made quieter on its own)",
+    "R3-D13-005 (the sound file ends two seconds after the last note, also when a cymbal still rings)",
+    "R1-C12-012 (files that hold only clicks when the metronome is on)",
+    "R6-G10-002 (the export window says the repeats are kept although Play repeats is off)",
+    "R2-B03-002, R9-VU04-001 (Delete bars is refused for ties)",
+    "R1-C06-002 with R8-U08-002, R6-G16-002, R6-G17-001 (tempo, sound and repeat signs lost with deleted bars)",
+    "R3-U03-004 with R7-H18-005, R2-U04-006, R7-H18-004 (Compare: tempo and marks, unsaved changes, one extra bar)",
+    "R1-C13-004 (the old song name stays after Save as, also as the suggested file name)",
+    "R1-C06-004, R3-D01-008, R9-VK03-001 (Duplicate track leaves things out)",
+    "R1-C09-012 (no free channel for one more track, '16 at most')",
+    "R4-U07-003 (a crescendo over one held note is not heard)",
+    "R7-H01-003 (Lengthen by does nothing for longer notes)",
+    "R2-B14-007 (the Tempo window drops the decimals), R4-E09-007 (tempo changes inside the bars of a ramp stay)",
+    "R5-F08-001, R3-U04-002, R3-U05-001, R2-B10-005 (volume sliders and drum tracks)"
+  ],
+  "not_checked": [
+    "Nothing was run or heard: sound, timing against a real recording, the save window of Windows and the look of the windows were only read in the code",
+    "The .gpx, MIDI and MusicXML songs of the folder are not in the count (82 of the 1,162 files)",
+    "The Harmonize and Chord tools were not gone through again for the octave layer, only Duplicate track and Octave up",
+    "How another sound bank than the built-in one sounds with these songs"
+  ],
+  "findings": [
+    {
+      "id": "R9-U07-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A second export of every track asks to replace all old files but leaves some of them, so old and new parts lie side by side",
+      "problem": "A home producer sends every track of a cue as its own sound file. After the customer's changes he exports again under the same name and answers Replace to 'Replace 8 files?'. A track that has no notes in the new version, or in the bars now chosen, gets no new file, and its old file stays where it was. The message only says 'Exported 5 files.' The folder now holds five new parts and three old ones with the old music and the old length, and nothing names them. Dragged into the music program together, a part that was taken out plays again. In 460 of 1,078 songs of the folder at least one track plays its first note after bar 60, so a short cut of the song meets this easily.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:177 (PrepareAudioFiles) takes every track that is not muted (src/GuitarProWizard.Core/Editing/EditorAudioExport.cs:35, AudibleTracks, does not ask for notes), :193 looks which of these files exist and :196 asks about all of them. Only afterwards src/GuitarProWizard.App/Sound/AudioExportJob.cs:74 (Run) leaves out each track without a note in the stretch, and :94 moves only the files that were made. The old file of a track that was left out is neither replaced nor named; src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:164 shows only the count. Real values: 'Animals as Leaders - Another Year.gp5' has eight tracks; '8 string' plays first in bar 53, '8' in bar 54 and 'support' in bar 75. Export of the whole song with Each track in its own file: eight files. Then bars 1 to 50 selected, Selected bars, same name, Replace: the question counts 8 files, 5 are written, the 3 others stay as long as the whole song. The guide (docs/manual/guide.md:685) promises 'one file for every track you hear' and, for a taken name, Replace or Keep both; it says that a muted track has no file and nothing about a track without notes. tests/GuitarProWizard.Tests/Playback/AudioExportTests.cs:156 and :224 test a muted track and one replaced file, not this case. R1-C12-012 is about files that are made and hold only clicks, R1-C12-014 about a file that cannot be replaced.",
+      "how_to_see": "Open a song in which one track starts late. Export as audio, Whole song, Each track in its own file. Select the first bars, in which that track rests, export again with Selected bars and the same name, answer Replace. The message counts one file fewer than the question, and the late track's file still holds the whole song.",
+      "root_cause": "Which tracks have notes in the stretch is found out only while the files are made, after the person was asked about the files.",
+      "fix": "Find the tracks without notes before the question: in PrepareAudioFiles, for Each track, keep only the tracks for which AudioRender.HasNotes(AudioRender.MessagesOf(start of that track)) is true, and make the plan, the question and Keep both from these. Keep the check in AudioExportJob for the single file. When tracks were left out, add a sentence to the message: 'Exported 5 files. 8 string, 8 and support have no notes there, so they have no file.' When a file with the name of such a track is there already, add 'Their older files were left as they are.' Delete nothing. Make the two sentences in EditorAudioExport so they can be tested. Add one sentence to the guide. Do it after R1-C12-012, which changes HasNotes. Tests to add: three tracks, one without notes in the selected bars: the plan has two files, the question counts two, the message names the third; with an old file of the third track the second sentence comes and the file keeps its bytes.",
+      "open_task": null
+    },
+    {
+      "id": "R9-U07-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Tempo ramp starts at 120 or at the number of last time, not at the tempo the song has at that bar",
+      "problem": "To slow a song down gradually you put the cursor in a bar and open Tempo ramp. The window offers 120 as the start tempo, or what was typed the last time in any song, although the program knows the tempo of the bar. With OK the music first jumps to that number and only then slows down. In a slow song 'Slow down (rit.)' even makes it faster: at 60 beats per minute the offered 120 to 80 first doubles the speed. The Tempo window right beside it always opens with the tempo the bar plays at. Of 1,078 songs of the folder 1,010 do not begin at 120, and 65 begin at 80 or slower.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTools.cs:1662 registers Tempo ramp with Fields and Preview only; the Tempo tool at :1652 has StartWith and ForgottenKeys. So src/GuitarProWizard.Core/Editing/ToolRunner.cs:156 (Run) finds nothing from the song and takes the saved values, the first time the defaults 120 and 80 of src/GuitarProWizard.Core/Editing/TempoRamp.cs:123-124. The rule of the neighbour is written at src/GuitarProWizard.Core/Editing/TempoTool.cs:26: 'The window opens with the tempo the bar plays at now, never with what was typed last.' The sentence of the window (TempoRampTool.Preview) says 'Bars 167 to 168 go from 120 to 80' and not that the bar before plays at another tempo. TempoRampCommand.Check asks only whether the end lies below the start. Real values: 'Septicflesh - Little Music Box.gp3' plays at 127 and at 60 from bar 167: with the cursor in bar 160 the window offers 120, in bar 167 also 120. The guide (docs/manual/guide.md:656) says to type both tempos and not that the window ignores the song. The owner decisions E4-0152 to E4-0155 settle steps, words and the name, not the first value. R1-C08-006 is the same kind of fault in four other tools (their bar number), R2-B14-007 is about decimals in the Tempo window; neither fix touches this window.",
+      "how_to_see": "Open a song at 90 beats per minute, put the cursor in a late bar, choose Tools, Song, Tempo ramp: Start tempo is 120. Press OK and play over the place: the music jumps up before it slows down.",
+      "root_cause": "The tool was registered without a start value from the song.",
+      "fix": "Give TempoRampTool a StartWith that sets Start tempo to the tempo in force at the cursor's bar, rounded and kept between 20 and 400 as in TempoTool.StartWith (share that one line), and put the start and the end tempo into ForgottenKeys. Offer an end tempo that fits the direction that was used last: two thirds of the start for Slow down, four thirds for Speed up, kept between 20 and 400 (so 120 still offers 80). Bars and Direction stay remembered. Repeat last tool keeps running with the numbers it ran with. Add half a sentence to the guide: 'the window opens with the tempo of the cursor's bar'. Tests to add in TempoToolTests: a song at 60 opens with 60 and 40; after a ramp from 127 to 90 in another song it opens with the tempo of the new bar; a bar after a tempo change opens with the changed tempo.",
+      "open_task": null
+    }
+  ]
+}

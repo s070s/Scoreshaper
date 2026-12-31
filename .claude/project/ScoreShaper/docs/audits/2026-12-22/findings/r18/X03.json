@@ -1,0 +1,94 @@
+{
+  "id": "X03",
+  "round": "r18",
+  "checked": [
+    "200 sets by chance (seeded) over 40 real songs with repeats, tempo changes, pickups and odd bars, worked through with a copy of the play rules: start place, count-in, play line, cursor and counter at every bar line, the round of the loop, the notes at the seam, the end, the cursor afterwards",
+    "Counts over all 1,162 songs of the input folder: bars that begin with a grace note, tempo changes inside a bar and at a bar line, closing rests, notes shorter than 50 ms",
+    "src/GuitarProWizard.Core/Editing/EditorTransport.cs, EditorPlayback.cs, EditorCursor.cs, BackingAudioText.cs (all)",
+    "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs, ClickTrack.cs, ClickSound.cs, SoundTimeline.cs, ChannelState.cs, PlaybackSpeeds.cs, SpeedTrainer.cs, BackingAudioCursor.cs, AreaSound.cs, PracticePlayback.cs, PracticeMarking.cs, PartPlayback.cs (all)",
+    "src/GuitarProWizard.Core/Editing/PianoRoll/RollLoopRules.cs, RollPlaybackRules.cs, RollPlayLine.cs, RollTimeMap.cs, RollFollow.cs (all)",
+    "src/GuitarProWizard.App/Sound/SongPlayer.cs, BackingAudioPlayer.cs; the play parts of EditorViewModel.cs, EditorViewModel.BackingAudio.cs, EditorViewModel.PianoRoll.cs, PianoRollViewModel.Play.cs; the play row of EditorView.xaml",
+    "What is remembered: speed, count-in, metronome, loop, trainer top speed, mute hidden tracks, play repeats and play line later are settings of the Editor and stay for the next song and the next start; the loop bars go with the song",
+    "docs/manual/guide.md, chapter Play; the tests of EditorTransport, PlaybackEngine and BackingAudioCursor"
+  ],
+  "already_known": [
+    "R1-C12-004", "R7-H07-001", "R2-B10-001", "R2-B10-002", "R2-B10-003", "R2-B10-004", "R2-B10-005", "R2-B10-006", "R2-B10-008", "R2-B10-009", "R2-B10-010", "R1-C12-015", "R1-C12-011", "R2-B08-003", "R2-B08-004", "R2-B17-001", "R1-C09-003", "R5-F08-002", "R5-F12-002", "R5-F12-003", "R5-F13-004", "R5-U07-003", "R6-G06-004", "R6-G14-001", "R1-U05-006", "R1-U07-004", "R4-U05-001", "R7-U05-005", "R7-VU08-002", "R14-Q22-002", "R15-VU01-001", "R15-U05-001", "R10-L19-002", "R13-U06-002"
+  ],
+  "not_checked": [
+    "Running sound: nothing was played, so loading of the sound font, the drift between the song and a recording, and what the ear hears at the seam were only followed in the code",
+    "What a screen reader really says while a song plays",
+    "Let ring, strums, bends and swing are not in the copy of the play rules used for the 200 sets"
+  ],
+  "findings": [
+    {
+      "id": "R18-X03-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Play from a bar that begins with a grace note puts the play line and the cursor in the bar before, and the count-in can count that bar's time signature",
+      "problem": "You go to bar 143 and press Play. When that bar begins with a small grace note before the beat, the play line and the cursor jump back to the last note of bar 142 and stand there for the whole count-in. If bar 142 is on an earlier page or line, the music scrolls back too. If you pause during the count-in, the cursor stays in bar 142, and the next Play starts there. If the two bars have different time signatures, the count-in counts the old one: five clicks before a bar of 2/4. In the input folder 1,798 bars in 366 of 1,162 songs begin like this; at 136 of them the time signature changes.",
+      "proof": "alphaTab lets a grace note before the beat begin before its bar: the first beat of the bar has PlaybackStart -120 (AlphaTab.Model Voice.cs Finish, GraceType.BeforeBeat). src/GuitarProWizard.Core/Editing/EditorPlayback.cs:410 (StartTicks) adds this to the start of the bar, so the start lies in the bar before. During the count-in src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:136 (Position) gives exactly this start time. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:422 (PositionAt) looks for the played bar that holds the tick, which is the bar before, and :429 takes the last beat of it. src/GuitarProWizard.Core/Editing/EditorTransport.cs:445 (Tick) moves the cursor there at the first step of the timer (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2558, OnPlayTick), and src/GuitarProWizard.Core/Editing/EditorTransport.cs:460 (Follow) scrolls to it. src/GuitarProWizard.Core/Editing/EditorTransport.cs:414 (Pause) leaves the cursor there. Count-in: src/GuitarProWizard.Core/Playback/ClickTrack.cs:63 (CountInBefore) takes the first played bar that ends after the start, again the bar before, and :70-71 take its time signature and length. Worked through with 'Black Sabbath - Sleeping Village.gp5', track 'Warning Gtr. 1 (Dist.)': bar 142 is 5/4, bar 143 is 2/4 and begins with a grace note at -120 ticks; playing starts 120 ticks before the end of bar 142, so the cursor goes to the last beat of bar 142 and the count-in is one bar of 5/4. R10-L19-002 repairs only the counter at rest, R7-H07-001 repairs the beats of the count-in but keeps the choice of the bar at :63, R14-Q22-002 is about the length of a loop, and R1-U07-004 about the first bar of a song.",
+      "how_to_see": "Open 'Black Sabbath - Sleeping Village.gp5', show the track 'Warning Gtr. 1 (Dist.)', switch Count-in on, go to bar 143 and press Play. The line stands in bar 142 and five beats are counted. Press Space during the count-in: the status line names bar 142.",
+      "root_cause": "The place of a start is worked back from its time alone, and the time of a grace note before the beat lies in the bar before.",
+      "fix": "In EditorPlayback.PositionAt let a grace group before the beat belong to its own bar: when the next played bar of the track begins with beats of a negative PlaybackStart and the tick is at or after the first of them, give that beat of the next bar. Give CountInBefore the played bar of the start place instead of searching it by time: PlayStart's bar comes from the same entry of playedBars as StartTicks. The clicks stay on the beats of the song. Build it after R7-H07-001 and R1-C09-003, which change the same functions. Tests in EditorTransportTests with a bar of 5/4 before a bar of 2/4 that begins with a grace note: after Begin and Tick at the start time the cursor is on the grace note of the second bar; Pause then Begin starts at the same time; the count-in has two clicks; the note before the grace note still lights up until the grace note begins.",
+      "open_task": null
+    },
+    {
+      "id": "R18-X03-002",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After Play selection the play line, the lit note and the cursor jump to the note behind the selection for a second and a half, while nothing of it is played",
+      "problem": "Play selection stops the notes at the end of the selection and then waits a second and a half until the sound has died away. During this time the line, the lit note and the counter show the first note after the selection, as if it were playing. When that note is on the next line or page, the music turns the page and then turns back. With the metronome on, the small dot next to Count-in goes on blinking for beats that make no click. If you press Space or type in this moment, the cursor is behind the selection.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs:279 (RangeOf) ends the range at the end of the last selected beat, which is the start of the next one. src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:383 (PumpDue) keeps playing on for TailMilliseconds (:49, 1500), and :136 (Position) holds the place at exactly the end of the range. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:422 and :429 (PositionAt) count a place on the border as the next beat or the next bar. src/GuitarProWizard.Core/Editing/EditorTransport.cs:445 (Tick) moves the cursor and the highlight there, :460 (Follow) scrolls to it, and only src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2507 (OnSoundFinished) brings the cursor back. The dot: src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:148 (HeardSongTime) is not held at the end, and src/GuitarProWizard.Core/Editing/EditorTransport.cs:392-393 (BeatDotAt) knows no end. In all 26 of the 200 sets that played a selection up to a bar line once, the line stood in the bar behind it. The tests in tests/GuitarProWizard.Tests/Editing/EditorTransportTests.cs:69 look only at the times of the selection. R5-F13-004 is the end of the whole song, where no place at all is found; its repair in CounterAt does not change this.",
+      "how_to_see": "Select bar 4 of a song whose bar 5 is on the next line, press Ctrl+Space with Loop off and watch the end: the line stands on the first note of bar 5 until the sound has died away, then the cursor goes back to bar 4.",
+      "root_cause": "The end of a played range is given on as a place in the song, but it is the start of the music that is not played.",
+      "fix": "EditorTransport keeps the end of a play that has one (PlayStart.Until) in RememberStart. Tick and CounterAt use a time just before this end when the time is at or after it, so the last selected beat stays shown; BeatDotAt gives None from the end on. The piano roll's line may stay at the end of the stretch. Do it with R5-F13-004, which needs the same rule for the end of the song. Tests in EditorTransportTests: play a selected bar once, Tick at its end time: cursor, highlight and counter are on the last beat of that bar, and the dot is dark with the metronome on; a loop still goes to its first beat.",
+      "open_task": null
+    },
+    {
+      "id": "R18-X03-003",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With Count-in on and Loop started from the middle, the beat dot blinks again in every round for one bar, as if a count-in played",
+      "problem": "The small dot next to Count-in lights on the beats of the count-in and, when the metronome is on, on those of the metronome. When Loop is on and you press Play in the middle of the loop, the count-in is heard once. But in each later round the dot blinks again through the bar before the place where you started, and is dark in all other bars. Nothing clicks there, so it looks as if a count-in or the metronome had failed.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTransport.cs:386 (BeatDotAt) shows the beats of the count-in whenever the time heard lies in the bar (or two) before the start place. It does not ask whether the count-in is over. The time heard is song time (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2556, OnPlayTick), and a loop that began in its middle passes the same song time again in each round; the comment at src/GuitarProWizard.Core/Editing/EditorTransport.cs:391 knows this for the metronome. The clicks themselves are taken away at the first round (src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:486, StartAt). Worked through: 4/4 at 120, loop over bars 1 to 4, Play at bar 3 (4000 ms): from the second round on the dot lights at 2000, 2500, 3000 and 3500 ms with the metronome off. docs/manual/guide.md:1227 says the dot lights on the beats of the metronome and the count-in. The test tests/GuitarProWizard.Tests/Editing/EditorTransportTests.cs:191 has no loop.",
+      "how_to_see": "Count-in on, Metronome off, Loop on without loop bars, a short song: put the cursor on bar 3 and press Play. When the song has gone round, the dot blinks in bar 2 only.",
+      "root_cause": "The count-in is recognised by its song time, which is not unique in a loop.",
+      "fix": "In EditorTransport remember that the start was reached: at the first time heard at or after playFrom the kept count-in is dropped (countInAtFullVolume = null), so BeatDotAt goes on with the metronome's rule. Test in EditorTransportTests: with Loop and Count-in on and the metronome off, Begin at bar 3, ask the dot in the count-in (lit), after the start (dark) and again at a beat of bar 2 (dark); with the metronome on it is lit there.",
+      "open_task": null
+    },
+    {
+      "id": "R18-X03-004",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Play line later' does not work where a loop goes round: the line leaves the last notes too early and waits at the start of the loop",
+      "problem": "With wireless headphones you choose for example 200 ms under Play line later, so that the line goes with the sound you hear. At the end of each round of a loop the line jumps back 200 ms too early: you still hear the last note of the loop while the line already stands on the first one, where it waits. At 120 beats a minute the last eighth note of the loop is hardly ever shown, and with 300 ms never. ScoreShaper's own sound has a small delay of this kind also without the setting.",
+      "proof": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:136 (Position) takes the song time of the clock minus the delay and holds it at the start of the present round. When the loop goes round, PumpDue (:337) calls StartAt (:486), which sets songStart, clockStart and floor for the new round at once, by the time of sending. For the length of the delay the time then lies before the start of the round and is held there; the end of the round before is forgotten. src/GuitarProWizard.App/Sound/SongPlayer.cs:131 (StartSound) gives the chosen delay plus the delay of the sound engine; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:30-31 offer up to 300 ms. Worked through: loop from 0 to 2000 ms at 100%, delay 200 ms: 1 ms after the round is sent the ear is at 1801 ms, the line at 0, and it stays there for 199 ms. docs/manual/guide.md:1229 promises the setting for a line that runs ahead of the sound. The only test of the delay, tests/GuitarProWizard.Tests/Playback/PlaybackEngineTests.cs:685, has no loop.",
+      "how_to_see": "Choose Play line later 300 ms, loop one bar of eighth notes at 120 and watch the line: it never reaches the last eighth note and stands on the first one longer than on the others.",
+      "root_cause": "The round changes for the line when it is sent, not when it is heard.",
+      "fix": "In PlaybackEngine keep the start, clock and speed of the round before when a loop goes round. As long as the clock minus the delay lies before the start of the new round, Position and HeardSongTime work with the old round, never past its end. The same rule makes a speed trainer's old speed hold for the line until the new round is heard. Play and a jump by hand forget the old round. Tests in PlaybackEngineTests: loop 0 to 1000 with a delay of 200: at 1050 on the clock the position is 850, at 1200 it is 0; the same with a trainer that goes from 100% to 105%, and with a delay of 0 as today.",
+      "open_task": null
+    },
+    {
+      "id": "R18-X03-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Play selection with Loop on plays on to the end of the song when the selected note is shorter than a twentieth of a second",
+      "problem": "Loop is a switch that stays on. When you select one very short note, for example a 1/32 note in a song at 163 beats a minute, and press Play selection, you do not hear this note, neither once nor in a loop: the song plays from there to its end. The guide says that Play selection plays only the selected notes. In 577 of the 1,162 songs there are such short notes. A stretch marked that short on the ruler of the piano roll does the same.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTransport.cs:184 (Begin) gives no end when Loops is on, because the loop has one; BeginTicks does the same. src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:309 (SetLoop) throws away a loop shorter than ShortestLoopMilliseconds (:65, 50 ms), and :478 (EndOf) then takes the end of the whole song. src/GuitarProWizard.Core/Playback/BackingAudioCursor.cs:67 says 'a shorter one is played once', but the added recording plays on too: tests/GuitarProWizard.Tests/Playback/BackingAudioCursorTests.cs:159 (ALoopShorterThanTheEngineLoops_IsPlayedOnce) has a loop of 30 frames and expects 200 frames of the file in a row. Worked through with 'Angra - Carolina Iv.gp3', track 'Rythym Guitar', bar 87: the 1/32 note there lasts 46 ms, so the loop is dropped and the range has no end. The limit is in song time, so a slower speed does not help. No test of the engine or the transport has a loop below 50 ms.",
+      "how_to_see": "Open 'Angra - Carolina Iv.gp3', track 'Rythym Guitar', select one of the 1/32 notes in bar 87, switch Loop on and press Ctrl+Space.",
+      "root_cause": "The transport leaves the end of the range out because a loop is asked for, and the engine drops the loop without anyone putting the end back.",
+      "fix": "In EditorTransport decide it in one place: a range shorter than PlaybackEngine.ShortestLoopMilliseconds gives a PlayStart with Until and without Loop, so it plays once, in Begin and in BeginTicks. The added recording gets the same two values. Tests in EditorTransportTests: Loop on and one selected 1/32 note at 200 beats a minute gives Loop null and Until at the end of the note; a note of 60 ms still loops; the same two cases for BeginTicks.",
+      "open_task": null
+    }
+  ]
+}

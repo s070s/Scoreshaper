@@ -1,0 +1,340 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C10-B20",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.86737492,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T11:53:51Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "f57febd4",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:45Z",
+      "updated_at": "2026-12-25T12:52:51Z",
+      "completed_at": "2026-12-25T12:52:51Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "f57febd4"
+  },
+  "task": {
+    "title": "Fix R4-E15-004: Resizing, cutting or Legato on a note that sounds a little early or late writes a crooked rhythm in the score",
+    "objective": "R4-E15-004: One helper in RollOperationSupport that makes a RollNoteChange from a note, the end of the sound and the written end as two separate values: sound length = sound end minus Start, written length = written end on the 64th grid minus WrittenStart, at least a 64th; for a new start on the grid the written start is that grid line. The callers name the written end: the grid line for a resize; the cut point for a first or middle piece; the note's own written end (WrittenStart + WrittenTicks) for the last piece of Cut, Split and Chop and for the part kept after a cut; the next note's WrittenStart (not its Start) for Legato, Shorten overlaps and ShortenIfOverlapping; the last written end of the group for Join and Tension curve. Use it in SetDraftWritten, PiecesKept, PiecesOf, Legato, ShortenOverlaps, JoinedNote, RollTension and ShortenEarlierOverlaps. Tests: offsets of +40 and -40 ticks, with and without a note right after: after a resize to the next beat, a start edge dragged to the beat, a cut in the middle, Join and Legato (also with the next note 40 late and 40 early) the score has plain values and the sound ends at the chosen place; an exact quarter that sounds 900 ticks, cut in the middle, is written as two eighths and still ends at 1860.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R4-E15-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.CutBrush.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTension.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiNoteValues.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HumanizeTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollCutBrushTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R4-E15-004 (medium, functional): Notes from a MIDI file, a recording or Humanize can sound a little before or after their written place. When you drag the end of such a note to a grid line, cut it, or use Legato or Shorten overlaps, the piano roll takes the sounding length as the written length. The sound is right, but the score no longer shows the plain note: a quarter that sounds 38 ticks late becomes a chain of tied short notes and a tiny rest, one that sounds early gets a 64th tied to its end. This is printed and saved in the Guitar Pro file. Fix: One helper in RollOperationSupport that makes a RollNoteChange from a note, the end of the sound and the written end as two separate values: sound length = sound end minus Start, written length = written end on the 64th grid minus WrittenStart, at least a 64th; for a new start on the grid the written start is that grid line. The callers name the written end: the grid line for a resize; the cut point for a first or middle piece; the note's own written end (WrittenStart + WrittenTicks) for the last piece of Cut, Split and Chop and for the part kept after a cut; the next note's WrittenStart (not its Start) for Legato, Shorten overlaps and ShortenIfOverlapping; the last written end of the group for Join and Tension curve. Use it in SetDraftWritten, PiecesKept, PiecesOf, Legato, ShortenOverlaps, JoinedNote, RollTension and ShortenEarlierOverlaps. Tests: offsets of +40 and -40 ticks, with and without a note right after: after a resize to the next beat, a start edge dragged to the beat, a cut in the middle, Join and Legato (also with the next note 40 late and 40 early) the score has plain values and the sound ends at the chosen place; an exact quarter that sounds 900 ticks, cut in the middle, is written as two eighths and still ends at 1860."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R4-E15-004: One helper in RollOperationSupport that makes a RollNoteChange from a note, the end of the sound and the written end as two separate values: sound length = sound end minus Start, written length = written end on the 64th grid minus WrittenStart, at least a 64th; for a new start on the grid the written start is that grid line. The callers name the written end: the grid line for a resize; the cut point for a first or middle piece; the note's own written end (WrittenStart + WrittenTicks) for the last piece of Cut, Split and Chop and for the part kept after a cut; the next note's WrittenStart (not its Start) for Legato, Shorten overlaps and ShortenIfOverlapping; the last written end of the group for Join and Tension curve. Use it in SetDraftWritten, PiecesKept, PiecesOf, Legato, ShortenOverlaps, JoinedNote, RollTension and ShortenEarlierOverlaps. Tests: offsets of +40 and -40 ticks, with and without a note right after: after a resize to the next beat, a start edge dragged to the beat, a cut in the middle, Join and Legato (also with the next note 40 late and 40 early) the score has plain values and the sound ends at the chosen place; an exact quarter that sounds 900 ticks, cut in the middle, is written as two eighths and still ends at 1860."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R4-E15-004: One length, measured from where the note sounds, is used for two things: how long it sounds and how long it is written, although the two start at different places.",
+      "Proof R4-E15-004: src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:574-578 (SetDraftWritten, snapping on) sets the written length to draftTicks, the distance from the sounding start (:556), but keeps the written start. Late note: written at 960, sounding at 998, end dragged to 1920: draftTicks 922, written 960 to 1882; src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:386 (BeatEndOf) rounds that end to 1860, so 900 ticks are written as tied notes and a 64th rest follows. Early note: sounding at 922, the end is 1958 and becomes 1980, over the beat; this shows only when no note of the voice starts at 1920, because CutOverlaps (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:234) ends a changed note at the next beat. Dragging the start edge moves the written start by the same distance (RollGestures.cs:576), so a note written at 480 that sounds at 520 and is dragged to 480 is written at 440, which rounds to 420. The way without snapping, a few lines on, does it right: it counts from the written start (:582-586). The same pair of values: src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.CutBrush.cs:110-111 and :114-115, src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:374-376 (PiecesOf, used by Cut, Split at grid and Chop), :148-155 (Legato), :186-188 (Shorten overlaps), :359 (JoinedNote: written end minus the sounding start), src/GuitarProWizard.Core/Editing/PianoRoll/RollTension.cs:53 (Tension curve) and src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:251-253 (the earlier note of an overlap). Cut and Split do it also for a note that starts exactly on the beat but sounds shorter than it is written: a quarter written 960 to 1920 that sounds 900 ticks, cut at 1440, gets a second half written 420 ticks long instead of 480, because the last piece ends at the end of the sound (src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.CutBrush.cs:102). MIDI import keeps the exact start and the exact length of each note (src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:69-83), a recorded take too (src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:117), and Humanize goes up to 250 ms (src/GuitarProWizard.Core/Editing/HumanizeTool.cs:18). The one test with an offset uses 20 ticks, which the rounding hides, and looks only at the starts (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollCutBrushTests.cs:255).",
+      "Other findings named here: R11-M04-001 = task SS-QB11-C10-B01 (Split at grid is refused, or adds a stray short note, when a note sounds a few thousandths of a second early or late).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R4-E15-004: (R8-J06-002; goes before the plan where the two differ) The 64th grid is only for an end that is no line of the tool's grid. An end that the caller took from the grid (a resize or a cut with snapping on) is kept to the tick, also on a triplet or other tuplet grid, and the written end of a note that sits in a tuplet group is kept as it is. So the helper gets the written end ready rounded from the caller and does not round it again; with free placing the caller rounds it to a 64th. Tests: on the 1/8 triplet grid a lone quarter resized to 320 is written as a triplet eighth with triplet rests and one resized to 640 as a triplet quarter; the same with 1/16 5:4 and a length of 192; a lone quarter cut at 320 gives a triplet eighth and a triplet quarter.",
+      "R4-E15-004: Build R11-M04-001 in the same change: Split at grid, Chop notes and the Cut tool choose their cuts strictly between WrittenStart and WrittenStart + WrittenTicks. Legato has the same mix-up in its limit: RollOperations.Legato takes the bar of the latest sounding start, so a last selected note on beat 1 that sounds 10 ticks early gets the end of the bar before as its limit and is not lengthened; take the bar of the latest WrittenStart. Test: four quarters over a bar line, the last one on beat 1 and 10 early, then Legato: the last note reaches the end of its own bar.",
+      "R4-E15-004: (R14-VQ19-001) For Shorten overlaps and ShortenIfOverlapping the written end is the earlier one of the own written end of the note and the written start of the next note, so these two never write a longer note. Legato keeps the written start of the next note. Test: quarter E, quarter rest, quarter E, the first with a sound of 3840 ticks; Shorten overlaps leaves the quarter and the rest and ends the sound at the second E.",
+      "R4-E15-004: (R14-Q22-004) Look up the bar by WrittenStart also in RollOperations.LengthBy and RollEditTools.AmountTicks (tempo) and in RollKeyEdits.MoveInTime (length of a beat). Test: a note on beat 1 that sounds 20 ticks early, in a bar where the tempo or the time signature changes, uses the values of its own bar.",
+      "R4-E15-004: (R15-S21-001) For the Cut tool the place is RollGestures.CutsNow (RollGestures.CutBrush.cs:78). Make one shared test in RollOperations and use it in CutPoints and in CutsNow: a cut counts only when its place on the 64th grid lies after that of the written start and before that of the written end, and when the cut lies inside the sound as well. It holds with Alt and with Snap off too. A cut that does not count is left out, and the other notes of the same drag are still cut. Tests in PianoRollCutBrushTests: a quarter written at 960 that sounds 10 ticks early, clicked 140 ticks after its beginning with a grid of 1/8: no edit; one that sounds 10 ticks late, clicked at 1750: no edit; both clicked in the middle: two pieces; a drag over one early note at its beginning and over two others in their middle cuts the two; an Alt click 10 ticks behind the beginning: no edit.",
+      "R4-E15-004: (R15-S28-006; goes before the plan where the two differ) Three commits, each with its tests. First the helper with the two ends and its callers. Then the rule where a cut counts (R11-M04-001 and R15-S21-001). Last the bar looked up by WrittenStart (Legato, LengthBy, AmountTicks, MoveInTime).",
+      "R4-E15-004: (R16-U07-001) In ShortenIfOverlapping and Shorten overlaps the next note of the same pitch is the first one whose written start is later than that of the note. Two notes with the same written start (one pitch on two strings, a doubled drum hit) are never shortened by each other, also when Humanize or a strum moved them a few ticks apart. Test: one pitch on two strings with the offsets 0 and 12, then Fixed length percent 100 and Shorten overlaps: both notes keep their sound and their written quarter. In PianoRollViewModel.Scale.cs take the bar for the scale lock and for the key signature of the selected notes from WrittenStart too."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R4-E15-004 no longer happens. How to see it: Give a quarter note on beat 2 a start 20 ms late at tempo 120 (Humanize or Details), shorten it in the piano roll, then drag its end to the line of beat 3 with Snap on. The score shows tied short notes and a 64th rest instead of a quarter. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollCutBrushTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

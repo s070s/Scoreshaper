@@ -1,0 +1,44 @@
+{
+ "id": "X14",
+ "round": "r18",
+ "verdicts": {
+  "R18-X14-001": {
+   "verdict": "duplicate",
+   "duplicate_of": "R3-D04-003",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "why": "The fact is true: src/GuitarProWizard.Core/Editing/VoiceMoveTool.cs:48-51 does not hold the first bar to the song and does not compare the two bars, and src/GuitarProWizard.Core/Editing/CopyVoiceCommand.cs:28-31 then says 'Select the bars first.' But it is the same small method and the same window as R3-D04-003, whose repair builds a preview out of BarRange. Built on the method of today this preview would promise 'in bars 50 to 33', so the check belongs into that task and not into one of its own. No other window gives the wrong answer: Apply technique over range says 'The song has only 33 bars.' or 'The first bar must not be after the last bar.' (src/GuitarProWizard.Core/Editing/TechniqueRangeTool.cs:71-74), Print and Export say 'Choose bars from 1 to 33, with the first bar before the last.' (src/GuitarProWizard.Core/Editing/EditorExport.cs:168-170), the bar tools of the piano roll say 'There is no bar 50 in this song (it has 33).' (src/GuitarProWizard.Core/Editing/RollEditTools.cs:198). ADD TO SS-QB-C06-B29 (R3-D04-003): 'Check the typed bars in one method of VoiceMoveTool that CopyRun and the new Preview both use, before BarRange is used. A first bar behind the end gives There is no bar 50 in this song (it has 33). A last bar before the first gives The last bar must not come before the first bar. A last bar behind the end still stops at the last bar; correct the comment above BarRange so that it says this of the last bar only. Today both mistakes answer Select the bars first, which is wrong, because no selection is needed. Tests in Stage3VoiceMoveTests through CopyRun and the Preview: first 50 in a song of 33 bars with last 0 and with last 60, and first 8 with last 5, each with its sentence, an unchanged song and no undo step; first 30 with last 60 works on bars 30 to 33.'"
+  }
+ },
+ "extra": [
+  {
+   "id": "R18-VX14-001",
+   "area": "functional",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "After 'Sustain pedal down' and a note edit under it, Undo leaves a pedal behind that runs to the end of the song",
+   "problem": "Set the sustain pedal over four bars of a piano track, change a note in the second bar, then undo both steps. The song should be as before, but the piano roll now shows a pedal from bar 2 to the end of the song. The next pedal you set anywhere behind it melts into it and gets no end, so the saved file has a pedal that goes down in bar 2 and is never lifted. The same happens after you undo a recorded take with the pedal. The way out is Remove sustain pedal, if you notice it.",
+   "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSustainPedals.cs:173-179 (Save) remembers only the bars that get a pedal-down or pedal-up mark, and :124-131 (Undo) puts back only those. Every note edit finishes the changed bars again (src/GuitarProWizard.Core/Editing/NoteCommands.cs:221-228 RefreshBars, src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:207 and :234), and alphaTab's Bar.Finish then writes a Hold mark into a bar in the middle of a pedal (alphaTab 1.8.4, AlphaTab.Model/Bar.cs:248-296). Undo of the note finishes the bar once more and keeps the mark; Undo of the pedal does not know the bar. src/GuitarProWizard.Core/Editing/PianoRoll/RollSustainPedals.cs:66-67 reads a Hold without a press as a press, so the stretch goes from bar 2 to the end. In SetPedal (:136 and :146) this stretch counts as touching and as not lifted, so no pedal-up mark is written. The same Undo is used by a take with a pedal (src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs). Run through with an own copy of the pedal part of Bar.Finish, SpansOf and SustainPedalCommand: pedal over bars 1 to 4, a note edit in bar 2, two times Undo: one stretch from tick 3840 to the end; then a pedal in bar 6: still one stretch from 3840 to the end, and the file holds only the pedal-down mark of bar 2. The tests (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollTracksTests.cs:482-606 and tests/GuitarProWizard.Tests/Editing/UndoTests.cs:228) never edit a note in between. The known pedal findings are about order in one bar (R3-D03-008, R12-N10-003), a second press in one bar (R12-N02-007), deleted bars (R5-U05-002) and playback (R2-U05-002); none names Undo of the pedal itself. The planned repair of R12-N02-007 writes such a lone Hold as a pedal-down mark, so the leftover would then also be saved, and heard after R2-U05-002.",
+   "how_to_see": "Piano track with eight bars of notes. Piano roll, select the time of bars 1 to 4, Sustain pedal down. Move a note of bar 2 up. Ctrl+Z twice: the pedal lane shows a pedal from bar 2 to the end.",
+   "root_cause": "The pedal command remembers only the bars it wrote into, but alphaTab adds marks of its own to the bars in between as soon as one of them is edited.",
+   "fix": "In SustainPedalCommand remember the mark lists of all bars from the first to the last bar of the new or removed stretch (to the end of the song when it is not lifted), and let Undo put all of them back. A recorded take uses the same method. Build it after SS-QB-C11-B06 (R3-D03-008) and SS-QB12-C06-B02 (R12-N02-007), which change the same marks. Tests: pedal over bars 1 to 4, a note edit in bar 2, two times Undo: no pedal and the same saved bytes; then a pedal in bar 6 is one stretch with a pedal-up mark; Redo of both steps gives bars 1 to 4 again; the same for a recorded take with a pedal over three bars.",
+   "open_task": null
+  },
+  {
+   "id": "R18-VX14-002",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Sustain pedal on selected notes starts and ends where the notes sound, not where they are written, so a slightly early note puts the pedal into the bar before",
+   "problem": "When notes are played a little early or late (Humanize, a recording, a MIDI file), the pedal over these selected notes begins in the bar before or ends in the bar after. In bar 1 it even begins before the song starts. Remove sustain pedal has the same trouble: used on the notes of bar 2, it also takes away the pedal of bar 1 when the first of them sounds a hair early.",
+   "proof": "src/GuitarProWizard.Core/Editing/RollTrackTools.cs:177-192 (PedalRange) takes the smallest note.Start and the largest Start plus length, which are the sounding times, and does not hold them inside the song. Humanize can move a note by up to 250 ms (src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:114), half a beat at 120 BPM. src/GuitarProWizard.Core/Editing/PianoRoll/RollSustainPedals.cs (AddMark) then makes a place from it: worked out with an own copy, in a song of two bars, notes from 20 ticks before bar 1 to 12 ticks behind the end of bar 2 give a pedal-down mark at -0.0052 of bar 1 and a pedal-up mark at 1.0031 of bar 2, which is behind the end of the song. For Remove, a pedal from 0 to 3840 and notes that begin at 3830 overlap, so the whole pedal of bar 1 goes. With a time selection on the ruler nothing is wrong: there the times are held inside the song (src/GuitarProWizard.Core/Editing/PianoRoll/RollRulerDrag.cs:65, :142 and :158). No known finding names this range.",
+   "how_to_see": "Piano track, select the notes of bar 1, Humanize with a large timing, then Sustain pedal down: the pedal lane begins left of bar 1 or the pedal ends in bar 2.",
+   "root_cause": "The pedal is a mark on the page, but its range is taken from the sounding times of the notes.",
+   "fix": "In PedalRange use the written places when notes are selected: from the smallest written start to the largest written start plus written length. These are always inside the song. The range of a time selection stays. Tests: notes of bar 1 that sound 20 ticks early and 12 ticks late give a pedal from 0 to 3840; Remove on the notes of bar 2 with an early first note leaves the pedal of bar 1.",
+   "open_task": null
+  }
+ ]
+}

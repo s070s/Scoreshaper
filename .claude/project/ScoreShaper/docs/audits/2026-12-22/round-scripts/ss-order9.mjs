@@ -1,0 +1,5 @@
+// prints the sentences of kept round 9 findings that name an order against another finding and are not in ss-links9.mjs yet
+import fs from 'node:fs';import path from 'node:path';
+const A='ScoreShaper/docs/audits/2026-12-22/';const links=fs.readFileSync(path.join(import.meta.dirname,'ss-links9.mjs'),'utf8');
+const show=(id,text)=>{for(const s of String(text||'').split(/(?<=[.;])\s+/))if(/\b(build|built|do it|after|before|together|same (step|change|task)|first)\b/i.test(s)&&/(R\d-V?[A-Z]+\d\d-\d{3}|SS-QB[\w-]*)/.test(s)&&!/ADD TO/.test(s)){const others=(s.match(/R\d-V?[A-Z]+\d\d-\d{3}|SS-QB[\w-]*\w/g)||[]).filter(x=>x!==id);if(others.length&&!others.some(o=>links.split('\n').some(l=>l.includes(`'${id}'`)&&l.includes(o))))console.log(id,'|',s.slice(0,230))}};
+for(const n of fs.readdirSync(A+'verdicts/r9')){const v=JSON.parse(fs.readFileSync(A+'verdicts/r9/'+n,'utf8'));for(const[id,x]of Object.entries(v.verdicts||{})){if(n==='EXTRA.json'||['refuted','duplicate'].includes(x.verdict))continue;show(id,x.why);show(id,x.fix)}for(const e of v.extra||[])show(e.id,e.fix)}

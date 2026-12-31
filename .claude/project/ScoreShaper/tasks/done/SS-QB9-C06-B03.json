@@ -1,0 +1,324 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB9-C06-B03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.715839101,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C06-A06"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T04:14:35Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "2ea8b283",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T09:40:49Z",
+      "updated_at": "2026-12-25T05:31:26Z",
+      "completed_at": "2026-12-25T05:31:26Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "2ea8b283"
+  },
+  "task": {
+    "title": "Fix R9-VU04-001: Also after the planned repair, about four of ten bars of real songs cannot be deleted, because a note of some track is held over the bar line,…",
+    "objective": "R9-VU04-001: Build it after R2-B03-002 (SS-QB-C06-A06), which finds the ties that really cross an edge. DeleteBarsCommand takes exactly these ties off before it removes the bars (TieRelease.ReleaseFromBefore on the later note: it stays with its fret and is struck again) and remembers both notes of each, so Undo puts IsTieDestination, TieOrigin and TieDestination back. The result says it: '2 held notes were cut at the edge of the deleted bars (Vocals, Bass).' R6-U03-001 needs the same step on its copy, so make one method for both. InsertBarsCommand does the same only for Insert bar of the menu, the piano roll and the ruler, and for Duplicate section, by a switch in its constructor; Split bar and Arrange into bars build on the same command and move the notes themselves, so there the check stays. Tests in BarCommandTests: a note held into the deleted bar, one held out of it and one over both edges: deleted, the notes that stay have no tie, the sentence names the tracks, Undo gives the same bytes; a tie inside the bars that stay is untouched; Insert bar between two tied notes; Split bar as before. The test of R2-B03-002 with a tie over the bar line, 'which stays refused', changes with it.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R9-VU04-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollBarTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.RulerBars.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TieRelease.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NewPart.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R9-VU04-001 (medium, functional): You want to cut a verse out of a song. As soon as any track, also a hidden one, holds a note over the first or the last edge of these bars, Delete bars is refused: 'A tied note reaches into or out of these bars: remove the tie first.' It does not say which track or which bar, so you have to look through every track by hand and take off tie after tie. Insert bar is refused in the same way when a note is held over that place. The planned repair of R2-B03-002 only lets ties inside the bars through. In the test folder a single bar cannot be deleted today at 83,893 of 148,977 places in old songs and at 19,569 of 32,407 places in .gp songs; after that repair it is still 54,347 (36 of 100) and 13,823 (43 of 100). Other edits take such a tie off by themselves: a new length, a rest, New part, and Paste after R2-U04-002. Fix: Build it after R2-B03-002 (SS-QB-C06-A06), which finds the ties that really cross an edge. DeleteBarsCommand takes exactly these ties off before it removes the bars (TieRelease.ReleaseFromBefore on the later note: it stays with its fret and is struck again) and remembers both notes of each, so Undo puts IsTieDestination, TieOrigin and TieDestination back. The result says it: '2 held notes were cut at the edge of the deleted bars (Vocals, Bass).' R6-U03-001 needs the same step on its copy, so make one method for both. InsertBarsCommand does the same only for Insert bar of the menu, the piano roll and the ruler, and for Duplicate section, by a switch in its constructor; Split bar and Arrange into bars build on the same command and move the notes themselves, so there the check stays. Tests in BarCommandTests: a note held into the deleted bar, one held out of it and one over both edges: deleted, the notes that stay have no tie, the sentence names the tracks, Undo gives the same bytes; a tie inside the bars that stay is untouched; Insert bar between two tied notes; Split bar as before. The test of R2-B03-002 with a tie over the bar line, 'which stays refused', changes with it."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R9-VU04-001: Build it after R2-B03-002 (SS-QB-C06-A06), which finds the ties that really cross an edge. DeleteBarsCommand takes exactly these ties off before it removes the bars (TieRelease.ReleaseFromBefore on the later note: it stays with its fret and is struck again) and remembers both notes of each, so Undo puts IsTieDestination, TieOrigin and TieDestination back. The result says it: '2 held notes were cut at the edge of the deleted bars (Vocals, Bass).' R6-U03-001 needs the same step on its copy, so make one method for both. InsertBarsCommand does the same only for Insert bar of the menu, the piano roll and the ruler, and for Duplicate section, by a switch in its constructor; Split bar and Arrange into bars build on the same command and move the notes themselves, so there the check stays. Tests in BarCommandTests: a note held into the deleted bar, one held out of it and one over both edges: deleted, the notes that stay have no tie, the sentence names the tracks, Undo gives the same bytes; a tie inside the bars that stay is untouched; Insert bar between two tied notes; Split bar as before. The test of R2-B03-002 with a tie over the bar line, 'which stays refused', changes with it."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C06-A06: this fix stands on it.",
+      "Root cause R9-VU04-001: Cutting bars still guards against a cut tie by refusing, while the rest of the Editor takes the tie off.",
+      "Proof R9-VU04-001: src/GuitarProWizard.Core/Editing/BarCommands.cs:352-368 (DeleteBarsCommand.CheckRange) and :146 (InsertBarsCommand.Apply) refuse with BarLayout.CheckNoTies (:68-73), whose sentence TieProblem (:18) is fixed text without a place. It looks at all staves of all tracks (StavesOf). Callers: src/GuitarProWizard.Core/Editing/EditorMenu.cs:378-385 (DeleteBars), :232 and :375 (Insert bar), src/GuitarProWizard.Core/Editing/RollBarTools.cs:71 and :76, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.RulerBars.cs:53-55. R2-B03-002 (SS-QB-C06-A06) keeps the refusal for a tie over an edge, and its notes say so; R6-U03-001 takes such ties off only on the copy for print, PDF and PNG. The other rule of the app stands in src/GuitarProWizard.Core/Editing/TieRelease.cs:5-9: a direct edit takes ties off 'instead of being refused', and the note 'sounds the same, only no longer held'. src/GuitarProWizard.Core/Editing/NewPart.cs:141-146 strikes held notes again when it cuts bars. No owner's answer asks for the refusal; the line came with the first version of the command (commit 3e55d592), before TieRelease. Counted with an own script from the bytes of 879 .gp3 to .gp5 and 201 .gp songs: a bar counts as still refused when a tied note in it, or in the bar after it, has no note on the same string before it in its own bar.",
+      "Other findings named here: R2-B03-002 = task SS-QB-C06-A06 (Insert bar and Delete bar are refused for any tie inside a bar, not only for a tie that would be cut); R2-U04-002 = task SS-QB-C09-B19 (Paste over bars with a held note is refused, although the held notes are about to be replaced); R6-U03-001 = task SS-QB6-C09-A02 (Printing or exporting only some bars as PDF or picture fails for nearly every song, because of held notes elsewhere in the song, and the message names a wrong reason); R14-Q03-001 = task SS-QB14-C06-B01 (Split bar refuses a bar when any track holds a note into the next bar, although the cut does not touch that note); R14-Q10-002 = task SS-QB14-C05-B02 (When a tie is taken off, the held part is struck at another loudness than the note it belonged to).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R9-VU04-001: (R11-M20-001; goes before the plan where the two differ) Take the own check for ties out of DuplicateSectionCommand.Apply (src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:36): it refuses any tied note in the first bar of the section, also a tie that lies inside this bar. In the copied bars a tie whose first note lies inside the section stays. A note of the copy that was held from a bar before the section is struck, because another bar stands before it now; the original keeps its tie. A note after the section that is held from the last bar of the section is not cut: remember it before the bars are inserted and mark it as tied again after the music is copied and before the last BarLayout.Settle, so it is held from the same note of the copy. When notes of the copy were struck, the message says so: 2 held notes are struck again at the start of the copy (Vocals, Bass). Tests in DuplicateSectionTests: a tie inside the first bar of the section is copied and nothing is said; a note held into the section: the original keeps the tie, the copy strikes the note, the message names the track; a note held out of a section of one bar and of five bars: it is tied to the copy and sounds as long as before; Undo gives the same bytes.",
+      "R9-VU04-001: For Split bar the check does not stay for good: R14-Q03-001 takes it out right after this task and changes the Split bar test with it. Arrange into bars keeps the check.",
+      "R9-VU04-001: (R15-S22-003) Two more tests in DuplicateSectionTests: a section that begins with bar 1 of the song and has a tie inside that bar is copied and nothing is said; a tie inside the first bar in the second voice and in another track than the one of the cursor is copied as well. In a note that is held from before the section over two bars of the copy only the first piece is struck, the second stays tied to it.",
+      "R9-VU04-001: (R15-S30-001; goes before the plan where the two differ) Taking a tie off changes exact values too: TieRelease clears LengthTicks on the first note of the tie (R1-C05-004); R14-Q10-002, a later task, will also give the freed note a velocity. The bar commands take no BeatSnapshot. So the one method that cuts the ties remembers, before the first cut, all values in NotePerformances of three notes for each tie: the first note of the tie, the note before the cut and the note after it, also when a note has none. Undo puts these values back together with IsTieDestination, TieOrigin and TieDestination. This holds for DeleteBarsCommand, InsertBarsCommand with the switch and Duplicate section. In Duplicate section the note after the section is tied again, now to the copy: then the first note of this tie inside the copy keeps the exact values that the original had (the copy has them already), the note after the section has its old values again, and only the first note in the original section, which is no longer held, loses its LengthTicks. Tests: a note with velocity 40 and LengthTicks 2800 held over the edge, with Delete bar, Insert bar and Duplicate section: Undo gives the same values on all notes of the tie and the same MIDI bytes; the same with a tie of three notes cut in the middle; after Duplicate section the held note of the copy still has 2800 and the one of the original has none."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R9-VU04-001 no longer happens. How to see it: Open Killswitch Engage-Rose Of Sharyn-04-23-2026.gp, put the cursor in bar 99 and choose Delete bar: refused, because the sung note of bar 98 is held into bar 99. This stays so after R2-B03-002. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarCommandTests|FullyQualifiedName~DuplicateSectionTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "U07",
+  "round": "r14",
+  "verdicts": {
+    "R14-U07-001": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "why": "TRUE: today a muted song with the metronome on gives a file with the click alone. EditorTransport.ExportStart (src/GuitarProWizard.Core/Editing/EditorTransport.cs:198-218) takes the sound of Play with its clicks, the clicks have the number -1 (ClickTrack.cs:26) and are never among the silent tracks, AudioRender.HasNotes (:116) finds them, and EditorViewModel.PrepareAudioFiles refuses a fully muted song only for Each track in its own file. The plan of R1-C12-012 leaves out the click chunk in every case, so AudioExportJob.Run (:74-78) would refuse this file. AGAINST THE DECISIONS: E4-0251 (what you hear is what you export) and E4-0254 (count-in and metronome follow their switches) want the file, and the window says the same (AudioExportWindow.xaml:26, docs/manual/guide.md:685). R9-U07-001 is about single tracks before the save window and stays; the words of R10-L25-001 are about held and early notes and stay. LOW is right, few people want the click alone. It is words for the planned task, not a task. OTHER PLANNED REPAIRS OF ROUND 1 TO 5 for sound and MIDI export were read (R1-C04-001 and -010, R1-C06-002, R1-C07-001, R1-C12-001, -013 and -014, R1-U07-001, -005, -006 and -012, R2-B01-005, R2-B10-004 and -005, R2-B14-003, R2-U05-002, R2-U08-002, R3-D13-005, R3-D15-003, -006 and -011, R3-U05-001, R4-E02-002 and -004, R4-E14-005, R4-E16-001, R4-E17-001, R4-E21-002, R4-U02-002, R4-U05-003, R5-F02-001 and -003, R5-F04-005, R5-F05-001, R5-U07-002 and -003): one more takes something away, R3-U05-001, see R14-VU07-001. ADD TO SS-QB-C12-C12 (R1-C12-012): 'Leave the clicks out of the count only for a file that holds one track. For the one file of the whole mix the clicks of the metronome inside the stretch count as sound; the clicks of the count-in never count, so a muted song with only the count-in on is still refused with the sentence. AudioExportItem gets a yes or no value IsOneTrack, set in PrepareAudioFiles from file.Track, and HasNotes leaves out ClickTrack.ClickChunk only when it is true. Add to Export as audio in docs/manual/guide.md: With every track muted and the metronome on, the file holds the click alone. Tests in AudioExportTests: all tracks muted and the metronome on give one file; the same with only the count-in on gives the sentence and no file; each track in its own file with the metronome on and one empty track gives no file for the empty track.'"
+    }
+  },
+  "extra": [
+    {
+      "id": "R14-VU07-001",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After the planned repair of the drum volume (R3-U05-001), a cymbal with a fade-in is not heard at all in Play and in the WAV",
+      "problem": "Some songs have a cymbal that swells up: a crash or a cymbal roll with a fade-in. Today it is heard. The planned repair works the volume of a drum track into the loudness of each hit and leaves a hit out when the volume is 0 at that moment. A fade-in begins with volume 0 exactly where the hit starts, so the hit is left out. A roll loses its first stroke, and a single crash is gone. In the input folder this meets 21 drum beats in 9 songs, for example the crash in bars 8, 12, 24, 28, 40 and 44 of 'King Diamond - Black Horsemen (ver 3 by mr.gein).gp4' and in bars 8, 49 and 105 of 'Kamelot - Liar Liar Wasteland Monarchy.gp4'.",
+      "proof": "The plan, task SS-QB-C12-B18: 'each drum track's own volume (the last controller 7 of its MIDI track, or the live value of its slider) is worked into the velocity of its notes; at 0 its notes are left out'. alphaTab's MidiFileGenerator writes a fade as steps of controller 7: _generateFade calls _generateFadeSteps with start value 0 and the first step at the start of the beat, for drum tracks too. src/GuitarProWizard.Core/Playback/SoundTimeline.cs:179 (OrderOf) puts settings before note-ons of the same time, so the last controller 7 before the hit is 0. The plan and its notes name the slider and the volume of the track, not a fade; its tests have none. Counted with the shared song reader: 21 beats with notes on drum tracks have a fade, all fade-ins, in the places 135, 430, 540, 567, 908, 969, 992, 1042 and 1119. The task SS-QB-C04-A03 (R1-U07-001) runs before and sets the volume back after a fade; it does not change the start.",
+      "how_to_see": "After the repair as planned: open 'King Diamond - Black Horsemen (ver 3 by mr.gein).gp4', solo the drums and play bar 8: the crash on the fade is missing. Today it is heard.",
+      "root_cause": "The planned rule takes the volume at the start of a hit only, but in a fade-in this is always 0.",
+      "fix": "ADD TO SS-QB-C12-B18 (R3-U05-001): 'The volume that is worked into a drum hit is the highest value of controller 7 of its MIDI track from the start of the hit up to its end, not only the last value before it; a value at the same moment as the end does not count. So a crash with a fade-in is heard, and a roll with a fade-in still gets louder from stroke to stroke. The hit is left out only when this highest value is 0 or the slider is at 0. Work it out once when the sound is made ready, for the player and the audio export with the same class. Tests: a drum hit with a fade-in at track volume 13 of 16 is sent with the velocity for 13; four strokes with a fade-in rise in velocity; a hit after the fade has the volume of the track; a hit in a stretch where the volume of the song is 0 is not sent.'",
+      "open_task": null
+    }
+  ]
+}

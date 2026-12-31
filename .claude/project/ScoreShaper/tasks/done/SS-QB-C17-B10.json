@@ -1,0 +1,322 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C17-B10",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.9728779083334,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 2,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T12:41:37Z",
+      "last_error": null,
+      "resume_note": "Not started (time limit of the group). Needs a row merge, a running count, appended logs, a delayed report and report-folder repair."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "a5d0ef4b",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:53Z",
+      "updated_at": "2026-12-26T13:46:13Z",
+      "completed_at": "2026-12-26T13:46:13Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "a5d0ef4b"
+  },
+  "task": {
+    "title": "Fix R2-B06-005: Every new song in a watched folder rebuilds the whole results table and report: opened songs close, the chosen row is lost, and it gets slower…",
+    "objective": "R2-B06-005: For a watch batch do not empty the table in PrepareForRun and do not make a new list in ShowResult: take out the old rows of the songs in the batch and put their new rows in (failed songs first, as today), so all other rows stay the same objects with their open state and the selection. When a replaced song was open or chosen, open or choose its new row. Count the chips from the rows as now. Add the new log lines to the end of log.txt and drop them from memory. Write report.csv at most once every half minute and always when watching stops or the app closes. Put the merge of rows into Core and test it: after three batches the rows, report.csv and log.txt hold the same as a full rebuild, and untouched rows are the same objects.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R2-B06-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Watching/WatchSession.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R2-B06-005 (medium, performance): A watch session keeps one table and one report for everything since it was started. For each new song the whole table is emptied and built again from nothing, and the whole report and log are written again. The row you had chosen is no longer chosen, and songs you had opened to see their parts are closed, although the guide says that the table keeps growing. It also gets slower: when 5,000 songs arrive one at a time, about 12.5 million song entries are built and written in place of 5,000. The kept log lines have no limit. Fix: For a watch batch do not empty the table in PrepareForRun and do not make a new list in ShowResult: take out the old rows of the songs in the batch and put their new rows in (failed songs first, as today), so all other rows stay the same objects with their open state and the selection. When a replaced song was open or chosen, open or choose its new row. Count the chips from the rows as now. Add the new log lines to the end of log.txt and drop them from memory. Write report.csv at most once every half minute and always when watching stops or the app closes. Put the merge of rows into Core and test it: after three batches the rows, report.csv and log.txt hold the same as a full rebuild, and untouched rows are the same objects."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R2-B06-005: For a watch batch do not empty the table in PrepareForRun and do not make a new list in ShowResult: take out the old rows of the songs in the batch and put their new rows in (failed songs first, as today), so all other rows stay the same objects with their open state and the selection. When a replaced song was open or chosen, open or choose its new row. Count the chips from the rows as now. Add the new log lines to the end of log.txt and drop them from memory. Write report.csv at most once every half minute and always when watching stops or the app closes. Put the merge of rows into Core and test it: after three batches the rows, report.csv and log.txt hold the same as a full rebuild, and untouched rows are the same objects."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R2-B06-005 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R2-B06-005: A watch batch goes through the same path as a full run, which always makes the table and the report from the beginning.",
+      "Proof R2-B06-005: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:756 (PrepareForRun) empties the table at the start of each watch batch, and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:888 (ShowResult) makes a new list with new rows for every song and part at its end, on the window's thread; src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:863 (MergeWithLastRun) merges and sorts all songs of the session before that. The table hands its selection to SelectedResult (src/GuitarProWizard.App/MainWindow.xaml:693), so it is lost with the old rows; a new song row is open only when the song failed (src/GuitarProWizard.App/ViewModels/ResultRow.cs:251), and OnResultsChanged (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:233) forgets which songs were open. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:476 adds the batch to the session and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:486 writes the report with all files and all log lines. src/GuitarProWizard.Core/Watching/WatchSession.cs:46 only ever adds log lines, while the log on the screen is cut to 2,000 lines. The sum 1 + 2 + ... + 5,000 is about 12.5 million. The promise is at docs/manual/guide.md:253.",
+      "Other findings named here: R7-VH17-001 = task SS-QB7-C17-C03 (With 1-bar riffs of a big folder the results table is counted from the beginning twice a second, the window stands still at the end of the run, and the search box answers late); R1-C17-007 = task SS-QB-C17-C09 (The Watch folder leaves wrong lines on the page: \"Starting…\" after it was stopped, and lines of the earlier run while it watches).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R2-B06-005: The sentence Count the chips from the rows as now changes: use the running count of R7-VH17-001, which takes the old rows of a replaced song off and adds the new ones, so a watch batch does not go through all rows either.",
+      "R2-B06-005: (R12-VN20-002; goes before the plan where the two differ) The running count of R7-VH17-001 is not there yet, SS-QB7-C17-C03 comes after this task. Make here in Core the small running count that takes the old rows of a replaced song off and adds its new ones, use it for the watch batches, and test it against ResultFilter.Count over all rows. How a normal run fills the table stays as it is.",
+      "R2-B06-005: This goes before the sentence How a normal run fills the table stays as it is: that is still true while the songs come in, but the end of every run changes. Make the carrying over in Core so that ShowResult uses it for every run and for Move chosen songs too, not only for a watch batch. Before the old rows go away, note the songs that are open, the failed songs that were closed by hand, and the chosen row by its file, its group and its part number; left-out parts all have the number 0, so for them also the bars. For Move chosen songs note this before PrepareForRun empties the table. Then give it to the new rows: the same songs are open, the same row is chosen, failed songs still stand first. When the chosen row is the part that is playing, set PlayingRow to its new row object first, so that the sound does not stop, and keep the line of the player and the details. A song or part that is gone chooses nothing. The start of a run that the user starts still empties the table, as R1-C17-007 says. Tests: an opened song stays open, a chosen part stays chosen, a song that is gone chooses nothing, two left-out parts of one song are not mixed up, failed songs stand first. R7-VH17-001, a later task, will keep the row objects of the run; then only the choice has to be given back. (R15-S01-006)",
+      "R2-B06-005: The report folder of a watch session can be deleted or moved away while watching, and today no report is saved from then on (R16-T16-004). Let WatchSession.EnsureReportFolder call Directory.CreateDirectory for the remembered folder every time, before anything is written into it. When log.txt is not there any more, start it anew. When written-files.tsv (R1-U02-004) is not there any more, write it again from the files the session remembers that still exist, or the watch folder would no longer know its own files after the next start. Test in WatchBatchTests: two groups with the report folder deleted between them: the second result has a ReportFolder and no notice about the report, report.csv names both songs, and written-files.tsv names the files of the first song that are still there."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R2-B06-005 no longer happens. How to see it: Start Watch folder, let a few songs be made, open one song in the table and choose a part. Copy one more song into the songs folder: the table comes back with that song closed and nothing chosen. For the speed copy in 2,000 songs a few seconds apart and compare song 100 with song 2,000. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests|FullyQualifiedName~WatchBatchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

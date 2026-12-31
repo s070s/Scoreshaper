@@ -1,0 +1,388 @@
+[
+ {
+  "id": "SS-QA-FIX-L13-003",
+  "title": "Fix QA-L13-003: Hammer-on/pull-off tells the user to 'write the note to slide to' or 'choose a slide in or out'",
+  "objective": "QA-L13-003: Add a SkipReason for hammer-ons (for example NoNoteToHammerTo) with the words 'with no next note on the same string to hammer on or pull off to' and the advice 'Write the note it goes to after it on the same string.', and return it from RollTechniqueCommand.SkipReasonFor.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L13-003)",
+  "fr": [
+   "QA-L13-003 (medium, language): When a selected note has no next note on its string, Hammer-on/pull-off skips it and the status line explains the skip with the Slide tool's words: it was skipped 'with no next note on the same string to slide to', and the advice is to 'choose a slide in or out', a choice this tool does not have. The user is sent to the wrong tool. Fix: Add a SkipReason for hammer-ons (for example NoNoteToHammerTo) with the words 'with no next note on the same string to hammer on or pull off to' and the advice 'Write the note it goes to after it on the same string.', and return it from RollTechniqueCommand.SkipReasonFor."
+  ],
+  "ac": [
+   {
+    "description": "QA-L13-003 no longer happens: Select the last note of a guitar track in the roll, right-click > Guitar > Hammer-on/pull-off; read the status line. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L13-003: src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:54-55 (RollTechniqueCommand.SkipReasonFor) returns SkipReason.NoNoteAfter; src/GuitarProWizard.Core/Editing/SkipRules.cs:170 (WhatOf) 'with no next note on the same string to slide to' and :181 (FixFor) 'Write the note to slide to after it, or choose a slide in or out.'",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/SkipRules.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollTechniquesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L13-004",
+  "title": "Fix QA-L13-004: Selecting both notes of a hammer-on marks the second note too, linking it to whatever comes next on that string",
+  "objective": "QA-L13-004: In RollGuitarTools.HammerPullOff, when several selected notes lie on one string in a row, mark only the notes that have another selected note after them on that string (the last of each run is left), and base the on/off test on those notes only. A single selected note keeps today's behaviour.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L13-004)",
+  "fr": [
+   "QA-L13-004 (medium, functional): A roll user thinks of a hammer-on as two notes and selects both. The tool marks every selected note as the start of a hammer-on, so the second note also starts one, to the next note on its string (maybe bars later), or is skipped with the wrong slide message. A run of three notes (5h7p5) gets a fourth, unwanted link. Taking the mark off the same pair can then fail, because the toggle looks for the mark on every selected note. Fix: In RollGuitarTools.HammerPullOff, when several selected notes lie on one string in a row, mark only the notes that have another selected note after them on that string (the last of each run is left), and base the on/off test on those notes only. A single selected note keeps today's behaviour."
+  ],
+  "ac": [
+   {
+    "description": "QA-L13-004 no longer happens: Guitar track: three notes on one string, fret 5, 7, then fret 9 a bar later. Select the first two, right-click > Guitar > Hammer-on/pull-off: the tab shows H from 5 to 7 and also from 7 to 9. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L13-004: src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:94 (Toggle): isOn = !notes.All(Has), Has = IsHammerPullOrigin for every selected note; src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs:45 and :98 set IsHammerPullOrigin on each selected note that has a NextNoteOnSameLine.",
+   "Settled (QA-L13-004): What should Hammer-on/pull-off do when several notes in a row on one string are selected? -> Link only the selected notes to each other; the last one of the run gets no mark (It matches how a player reads 5h7p5 and keeps the one-note case unchanged.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RollGuitarTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniques.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollGuitarToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L13-005",
+  "title": "Fix QA-L13-005: Groove and swing puts the 'accent on the beat' on the wrong notes in 6/8, 9/8 and 12/8",
+  "objective": "QA-L13-005: In GrooveCommand.IsOnBeat use the beat of the bar's time signature: a dotted quarter (1440 ticks) when the denominator is 8 and the numerator is 6, 9 or 12, else the denominator's note value, counted from the bar start.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L13-005)",
+  "fr": [
+   "QA-L13-005 (medium, functional): The accent goes on every note that starts on a quarter-note line of its bar. In 4/4 and 3/4 that is the beat, but in 6/8 the beats are dotted quarters: the 1st and 4th eighths should be louder, and instead the 1st, 3rd and 5th eighths are. The setting is called 'Accent on the beat', so 6/8 and 12/8 grooves (a common guitar feel) come out wrong. Rated medium because the change is only loudness and one undo takes it back. Fix: In GrooveCommand.IsOnBeat use the beat of the bar's time signature: a dotted quarter (1440 ticks) when the denominator is 8 and the numerator is 6, 9 or 12, else the denominator's note value, counted from the bar start."
+  ],
+  "ac": [
+   {
+    "description": "QA-L13-005 no longer happens: A 6/8 song with eighth notes; select a bar, Tools > Rhythm and timing > Groove and swing..., Accent 40, OK; the velocity lane shows eighths 1, 3 and 5 raised instead of 1 and 4. Nobody listened; judged from the code. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L13-005: src/GuitarProWizard.Core/Editing/GrooveCommand.cs:82 (IsOnBeat): note.Beat.PlaybackStart % QuarterTicks (960) < 0.5, with PlaybackStart counted from the bar start; the bar's time signature is not read. The roll already knows the beat length of each bar (RollTimeMap.BeatTicks, used in RollEditTools.cs:191).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/GrooveCommand.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GrooveCommandTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L13-006",
+  "title": "Fix QA-L13-006: Legato stretches the last selected note across long rests, up to the end of the song",
+  "objective": "QA-L13-006: In RollOperations.Legato limit reachesTo for each note to the end of the bar that holds the last selected note (or the next note, whichever comes first).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L13-006)",
+  "fr": [
+   "QA-L13-006 (medium, functional): Legato stretches each selected note to the start of the next note of the track, wherever that is. The last note of an intro riff, before the guitar rests for a 16-bar verse, becomes a note held through the whole verse, written as a chain of tied whole notes; the last note of a track is stretched to the end of the song. The user asked to join the notes of the riff, not to fill the verse. Fix: In RollOperations.Legato limit reachesTo for each note to the end of the bar that holds the last selected note (or the next note, whichever comes first)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L13-006 no longer happens: Select the notes of bar 1 of a track that is silent in bars 2 to 20, choose Legato (side button or Tools > Rhythm and timing): the last note of bar 1 now lasts until bar 21. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L13-006: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:144-145 (RollOperations.Legato): next = FirstInLaterBeat(all notes of the voice); reachesTo = next?.Start ?? model.Time.SongEnd, with no limit taken from the selection.",
+   "Settled (QA-L13-006): How far may Legato stretch the last selected note? -> To the next note, but never past the end of the bar of the last selected note (It still works on a single selected note and stops the multi-bar holds nobody asks for.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollOperationsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L13-007",
+  "title": "Fix QA-L13-007: Duplicate after (Ctrl+D) puts the copy of a one-bar riff that ends in a rest in the middle of the next bar",
+  "objective": "QA-L13-007: In RollOperations.DuplicateAfter and RoundedSpan: when the selection starts on a bar line, round the copy distance up to whole bars (the bar length of the selection's first bar); otherwise keep today's rule.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L13-007)",
+  "fr": [
+   "QA-L13-007 (medium, ux): The copy starts at the first grid line after the last selected note ends, not after the bar the riff fills. A riff of three quarter notes and a quarter rest is copied to start on beat 4, so every repeat drifts a beat earlier against the bar lines. Duplicate before has the same rule. Guitarists duplicate whole-bar riffs all the time, and the copy no longer lines up with the drums. Fix: In RollOperations.DuplicateAfter and RoundedSpan: when the selection starts on a bar line, round the copy distance up to whole bars (the bar length of the selection's first bar); otherwise keep today's rule."
+  ],
+  "ac": [
+   {
+    "description": "QA-L13-007 no longer happens: Draw three quarter notes in bar 1 (beats 1 to 3), select them, Ctrl+D: the copies start on beat 4 of bar 1. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L13-007: src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:26-27 (RollOperations.DuplicateAfter): shift = RoundUpToGrid(selectionEnd, gridStep) - selectionStart; src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Copy.cs:137-142 (RoundedSpan) for Duplicate before and the repeat button.",
+   "Settled (QA-L13-007): Where should Duplicate after put the copy of notes that start on a bar line? -> At the next bar line after the notes end (A riff that starts on beat 1 is a bar-long idea; its copy belongs on the next beat 1.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Copy.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollOperationsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L13-008",
+  "title": "Fix QA-L13-008: The guitar techniques are split between the note menu's Guitar submenu and a long flat list",
+  "objective": "QA-L13-008: Move the nine technique tools of RollNoteMenuTools into GuitarMenuTools (Accent and Staccato may stay visible on tracks without strings), and group the rest of the note tools into the same submenus as the Tools menu (Rhythm and timing, Pitch, Pitch Bend). Update the guide's Guitar and bass list.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L13-008)",
+  "fr": [
+   "QA-L13-008 (medium, ux): Right-click a note: Hammer-on/pull-off, Palm mute, Let ring, Dead note and Slide are in the Guitar submenu, but Natural harmonic, Other harmonics, Tapping, Tremolo picking, Trill, Accent, Staccato, Pick stroke and Slap and pop are separate lines of the main menu, among about 40 other tool lines (the note menu has roughly 70 lines in all, taller than a 1080-pixel screen). The guitar-only lines also show on a piano or drum track, where they are refused, while the Guitar submenu hides there. Tie to next and Untie are under Guitar here but under Rhythm and timing in the Tools menu. The guide (Guitar and bass) lists only seven of the eleven Guitar submenu lines. Fix: Move the nine technique tools of RollNoteMenuTools into GuitarMenuTools (Accent and Staccato may stay visible on tracks without strings), and group the rest of the note tools into the same submenus as the Tools menu (Rhythm and timing, Pitch, Pitch Bend). Update the guide's Guitar and bass list."
+  ],
+  "ac": [
+   {
+    "description": "QA-L13-008 no longer happens: Open a guitar song in the roll, right-click a note; compare the Guitar submenu with the lines above it. Do the same on the drum track. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L13-008: src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:20-33 (RollNoteMenuTools, 46 actions as top-level lines) and :452; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Guitar.cs:22-27 (GuitarMenuTools) and :39 (submenu only with strings); PianoRollViewModel.Mouse.cs:580-592 (ShowNoteMenu adds view lines, Zoom, Curve points, Play). docs/manual/guide.md:1498-1499.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Guitar.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L13-009",
+  "title": "Fix QA-L13-009: The Tools menu has two sets of near-twin rhythm tools with different names, groups and rules",
+  "objective": "QA-L13-009: Keep both sets, but name the twin in each tooltip and in the guide (for example Legato: 'Like Lengthen into Gaps, for the roll's selected notes'), and rename the roll group to 'Roll rhythm' so it reads as the roll's own group.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L13-009)",
+  "fr": [
+   "QA-L13-009 (medium, ai-feel): The Tools menu has a Timing group and a Note Length group (score tools) next to a Rhythm and timing group (roll tools), and several jobs are there twice: Legato and Lengthen into Gaps, Shorten overlaps and Remove Overlap, Fixed length percent and Change Durations, Split at grid or Chop notes and Split Notes, Duplicate after and Repeat Selected, Join notes (J in the roll) and Join (J in the score). Each twin has its own name style and its own rules, and nothing tells the user which to pick. It reads as two products glued together. Fix: Keep both sets, but name the twin in each tooltip and in the guide (for example Legato: 'Like Lengthen into Gaps, for the roll's selected notes'), and rename the roll group to 'Roll rhythm' so it reads as the roll's own group."
+  ],
+  "ac": [
+   {
+    "description": "QA-L13-009 no longer happens: Tools menu: open Timing, Note Length and Rhythm and timing one after the other. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L13-009: src/GuitarProWizard.Core/Editing/EditorTools.cs:455, 463, 467, 483, 499 (Change Durations, Remove Overlap, Lengthen into Gaps, Split Notes, Repeat Selected) against :520, 527, 534, 541, 548, 643, 730 (the roll twins, group RollNoteTools.TimingGroup 'Rhythm and timing'); EditorKeys.cs:330 (score J). Picture: release/images/guide-2.5.0-tools-menu.png shows 'Timing', 'Note Length' and 'Rhythm and timing' in one menu.",
+   "Settled (QA-L13-009): What should happen to the score and roll twins of the rhythm tools? -> Keep both and point each to its twin in the tooltip and the guide (It removes the confusion now with text changes only; merging rules that differ is a larger job.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L13-010",
+  "title": "Fix QA-L13-010: One arpeggio tool has four names, and the note menu shows two of them",
+  "objective": "QA-L13-010: Follow the Strum pattern: label the at-once line 'Arpeggiate a chord' (tool label of arpeggio-last) and the dialog line 'Arpeggio settings...'; keep 'Arpeggio' on the side button; update the guide's Draw, move, resize and erase notes section.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L13-010)",
+  "fr": [
+   "QA-L13-010 (medium, ai-feel): The same Chord to Arpeggio tool is called 'Arpeggio' on the side tool bar, 'Quick arpeggio' in the note menu and the Tools menu (with no dialog), 'Arpeggiate a chord...' in the same note menu (with the dialog) and 'Chord to Arpeggio' in Tools > Strum and trill, right next to 'Quick arpeggio'. Quantize and Strum use one pattern instead ('Quantize selected notes' and 'Quantize settings...', 'Strum a chord' and 'Strum settings...'). Fix: Follow the Strum pattern: label the at-once line 'Arpeggiate a chord' (tool label of arpeggio-last) and the dialog line 'Arpeggio settings...'; keep 'Arpeggio' on the side button; update the guide's Draw, move, resize and erase notes section."
+  ],
+  "ac": [
+   {
+    "description": "QA-L13-010 no longer happens: Right-click a chord in the roll: 'Quick arpeggio' and 'Arpeggiate a chord...' are both there. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L13-010: src/GuitarProWizard.Core/Editing/EditorTools.cs:1188 ('Quick arpeggio'); src/GuitarProWizard.Core/Editing/EditorMenu.cs:158-162 ('Arpeggiate a chord...' beside the Quantize and Strum pairs); src/GuitarProWizard.Core/Editing/PianoRoll/RollSideBar.cs:20 ('Arpeggio'); EditorTools.cs:267 ('Chord to Arpeggio'); note menu lists both: src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:32 and :41-44.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSideBar.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L13-011",
+  "title": "Fix QA-L13-011: The key list shows dozens of 'No key' rows without the tool's name",
+  "objective": "QA-L13-011: Leave rows whose key starts with EditorKeys.NoKey out of the key list and of the generated guide table (the guide already says tools without a key are found with Find a tool), then regenerate the guide table.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L13-011)",
+  "fr": [
+   "QA-L13-011 (medium, help): The Piano roll table of 'All the keys' in the guide has 81 rows whose key column says 'No key' and whose text is a tooltip such as 'Turn palm mute on or off for the selected notes'. A key list full of rows without a key is noise, and the tool's name is missing, so the reader cannot tell which tool the row means or find it. The in-app key list is built from the same rows. Fix: Leave rows whose key starts with EditorKeys.NoKey out of the key list and of the generated guide table (the guide already says tools without a key are found with Find a tool), then regenerate the guide table."
+  ],
+  "ac": [
+   {
+    "description": "QA-L13-011 no longer happens: Guide > All the keys > Piano roll; or the Editor's key list. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L13-011: docs/manual/guide.md:1095 onward (81 lines with 'No key'); src/GuitarProWizard.Core/Editing/EditorKeys.cs:513 (Shortcut prints 'No key' for NoKey rows) and :499 (the list text includes every row); src/GuitarProWizard.Core/Editing/EditorTools.cs:52 (RollNoKey makes a key row for every roll tool without a key).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorKeysTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

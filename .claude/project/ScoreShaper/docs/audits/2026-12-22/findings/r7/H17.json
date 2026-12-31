@@ -1,0 +1,87 @@
+{
+  "id": "H17",
+  "round": "r7",
+  "checked": [
+    "Size of all 1,162 songs of the input folder, read with an own reader (no read errors): bars median 157, 95 percent 300, most 804; staves 6 / 11 / 24; beats 5,793 / 13,933 / 40,495; notes 6,386 / 13,712 / 30,517; notes of the largest track 2,088 / 4,512 / 9,732. 20 songs have 400 bars or more, 17 have 20,000 beats or more, 4 have a track of 8,000 notes or more",
+    "The biggest songs: Symphony X - The Odyssey.gp3 (804 bars, 16 staves, 40,495 beats, 30,517 notes); Dream Theater - Octavarium.gp4 (659, 15, 29,987, 24,891); Symphony X - The Divine Wings Of Tragedy (ver 2).gp4 (642, 12, 25,933, 20,323); Symphony X - Rediscovery Part Ii - The New Mythology (ver 3 by cyric1).gp (623, 7, 15,182, 14,622); Avenged Sevenfold - Exist.gpx (598, 14, 19,021, 30,394); Rhapsody of Fire - Gargoyles Angels Of Darkness (ver 2).gp4 (598, 13, 21,268, 19,171); Dream Theater - A Nightmare To Remember (ver 5 by novaXire).gp5 (490, 10, 25,264, 25,922); Dream Theater - The Glass Prison.gp4 (411, 8, 26,320, 27,886); Symphony X - Iconoclast (ver 4 by luishenri001).gp (357, 11, 32,008, 13,562); Vektor-Charging the Void.gp5 (432, 6, 26,574 notes). Largest single track: Angra - Carolina Iv.gp3 with 9,732 notes",
+    "Open, cursor step, hover: whole-song passes only once per step over the selection or the bars (about 40,000 cheap steps on the largest song), no loop in a loop",
+    "Typing one note, undo, redo: the whole-song scans after each edit (length problems, ranges, time map) are single passes; the loops in loops found belong to known findings, except R7-H17-001",
+    "Select all, find, Select by, song check, compare: single passes; compare and the preparing of the sound run on a pool thread",
+    "Playing: each timer step looks through the played bars once for each shown track (16 x 804 at most). Play selection with the whole song selected compares about 40,495 beats with some 400 ranges once, about 16 million steps, not worth a finding",
+    "Piano roll open, zoom, scroll and drag: the drawing takes only the notes in view; the notes are found by a binary search. The selection part is known (R1-C11-004)",
+    "Roll edits of a whole long track: the planner compares every tuplet group with every note or beat. Counted over all songs: at most 9 million steps (Dream Theater - A Nightmare To Remember, 649 groups), over 5 million in only 3 songs, so no finding",
+    "Legato and Shorten overlaps in the roll search a list once per note (RollOperationSupport.FirstInLaterBeat, RollOperations.ShortenOverlaps): at most about 47 million steps once per use, and the tool budget test covers both on a 1000-bar song, so no finding",
+    "Library over the whole folder: the check for equal songs groups by fingerprint and does not compare all pairs; the list merge stays below 675,000 comparisons for 1,162 songs"
+  ],
+  "already_known": [
+    "R1-C11-004",
+    "R2-B06-001",
+    "R2-B06-002",
+    "R2-B06-003",
+    "R2-B06-004",
+    "R2-B06-005",
+    "R2-B06-006",
+    "R2-B06-007",
+    "R1-C17-004",
+    "R1-C17-019",
+    "R1-C18-010",
+    "SS-PERF-FRZ-SAVE",
+    "SS-PERF-FRZ-OPEN",
+    "SS-PERF-FRZ-DRAW",
+    "SS-PERF-FRZ-PAGE",
+    "SS-PERF-FRZ-COLLECT",
+    "SS-PERF-MEM-UNDO"
+  ],
+  "not_checked": [
+    "Nothing was measured: every time in this file is an estimate from the number of steps, or a time written in the app's own comments",
+    "Parts of the piano roll were read only in part or not at all: RollSelectionExtras, RollDynamicsMark, RollOutOfScale, RollKeyGuess, and the view model parts Clipboard, Input, Keys, Guitar, Colours, Bend, Placing and Ruler",
+    "Library window over the big folder: only the checks for equal songs, the list merge and the known findings; SongLookups, the other parts of MainViewModel and BatchProcessor were not counted through",
+    "Page layout inside SheetPdfWriter and the drawing work inside alphaTab for each page",
+    "SoundTimeline and ClickTrack, and the steps of a save for rounding and marks (NotePerformanceRounding, Stage2Marks)",
+    "The inner loops of each single tool command beyond the ones named here"
+  ],
+  "findings": [
+    {
+      "id": "R7-H17-001",
+      "area": "performance",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "With the whole song selected, adding or removing bars freezes the Editor for seconds in big songs, and a planned repair would bring this to every edit",
+      "problem": "Once the piano roll has been shown for a song, the Editor puts the selection back on the same notes after bars were added or taken out. For that it compares every selected beat with all the ones before it. After Ctrl+A the whole song is selected: the biggest song of the folder has 40,495 beats, which makes about 820 million comparisons, by estimate several seconds in which the window stands still. 17 real songs need more than 200 million and 167 more than 50 million. The planned repair of R4-U04-001 and R2-U06-002 uses the same code after every edit, so each tool used on the whole song would then wait as long.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:545 (KeptSelection.Restore): 'items.Contains(found)' searches a List once for every selected item, so n items cost n x n / 2 comparisons of records. It is called at src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:148 (RollSync.Run) whenever the number of bars changed. Every change, undo and redo of the song goes through it: src/GuitarProWizard.Core/Editing/EditorScreen.cs:677, :726 and :732 (RunSynced), as soon as the roll was painted once (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:180, EnsureSync); it is let go only when the song closes. Select all puts one item for each beat of every track into the selection: src/GuitarProWizard.Core/Editing/Selection.cs:298 (SelectSong) and :343. Insert bar is one way there: src/GuitarProWizard.Core/Editing/EditorMenu.cs:232. Counted on the real songs: Symphony X - The Odyssey.gp3 40,495 beats = 820 million; Symphony X - Iconoclast (ver 4 by luishenri001).gp 32,008 = 512 million; Dream Theater - Octavarium.gp4 29,987 = 450 million. The budget test runs all tools with the whole song selected, but without a roll (tests/GuitarProWizard.Tests/Budgets/ToolBudgetTests.cs:54 makes an EditorScreen and sets no RollSync), so it cannot see this. R1-C11-004 names the same habit in RollItems and EditorItems only; its repair leaves this place as it is.",
+      "how_to_see": "Open Symphony X - The Odyssey.gp3, show the piano roll once, press Ctrl+A in the score and then Ctrl+Insert (insert a bar), and then Ctrl+Z. Compare with the same steps with nothing selected.",
+      "root_cause": "Double entries are searched in a list instead of a set. The selection class already does it with a set and says why (src/GuitarProWizard.Core/Editing/Selection.cs:317), but this copy of the idea was missed.",
+      "fix": "In KeptSelection.Restore keep a HashSet of SelectedItem beside the list and add an item only when the set takes it; order and result stay the same. Do this before or together with R4-U04-001 and R2-U06-002, which use this class for every edit. Test in the RollSync tests: 40,000 selected beats and one inserted bar give the same selection as now; and let the tool budget test also run with a RollSync set on the screen.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H17-002",
+      "area": "performance",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Exporting several parts writes and reads the whole song again for every part while the window stands still",
+      "problem": "When you tick several parts in Export or Print, the app first makes a full copy of the song for each part and then throws the other tracks away. The copy is the slow step: the app's own notes say that writing a 1000-bar song takes about 5 seconds. With 5 parts of a very long song the same copy is made 5 times, so by estimate about 20 seconds are spent for nothing. For Guitar Pro and MIDI files the window is also frozen all this time, with only a wait cursor.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorExport.cs:226 (WriteSongFiles) goes through the parts and calls SaveOne, which calls PartScore for each (src/GuitarProWizard.Core/Editing/EditorExport.cs:251). PartScore writes the whole song to Guitar Pro bytes and reads them again (src/GuitarProWizard.Core/Editing/EditorExport.cs:263), then deletes the other tracks (:268). PDF, PNG and Print do the same in src/GuitarProWizard.Core/Editing/SongParts.cs:179 (PrintableBytes), called for each part through PrintedSheet (src/GuitarProWizard.Core/Editing/SongParts.cs:231) from src/GuitarProWizard.Core/Editing/EditorExport.cs:182 and :206 and from src/GuitarProWizard.Core/Editing/EditorPrint.cs:57. The song cannot change in between, so the bytes are the same each time. It all runs inside the click: src/GuitarProWizard.App/ExportWindow.xaml.cs:92-100 (OnExportClick). The 5 seconds stand in src/GuitarProWizard.Core/Editing/EditorBackups.cs:93. 'All tracks' alone needs no such copy for Guitar Pro and MIDI, so only songs with own parts are hit there. R1-C18-010 moves the making of Print, PDF and PNG pages to the background; it names neither the repeated copy nor the Guitar Pro and MIDI files, and SS-PERF-FRZ-SAVE is only about Save and the backup.",
+      "how_to_see": "Open a song of 600 bars or more, make five parts in Parts…, choose File > Export…, Guitar Pro, tick the five parts and export: the window does not react until all files are there. The time grows with the number of parts, also when each part has one small track.",
+      "root_cause": "The function that makes one part starts from the open song each time; nobody shares the slow first step between the parts of one export.",
+      "fix": "Make the Guitar Pro bytes of the whole song once per export or print, and let each part read its own copy from them (PartScore and PrintableBytes take the bytes instead of making them; keep the two kinds of bytes apart, because PartScore fills empty space with rests). Run the Guitar Pro and MIDI export in the same background window with progress and Cancel that R1-C18-010 plans for PDF and PNG. Test: an export of three parts writes the full song once (count through a small counter given in by the test), and the files are the same as before.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H17-003",
+      "area": "performance",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Deleting many single notes found with Select by runs one complete edit for every note",
+      "problem": "After Select by pitch or Select by criteria the selection holds single notes. Delete or Cut then does a complete small edit for each note: save the beat, work out the whole bar again, check it, and refresh it. Half of the real songs have a track with 2,000 notes or more, and the largest has 9,732, so by estimate the window stands still from about a second to several seconds, and Undo takes as long again. A chord of six notes has its bar worked out six times.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:594 (DeleteSelectionCommand.Apply) makes one RemoveNoteCommand for each selected note, and the loop at :612 applies them one after the other; Undo goes through them again at :633. Each one takes a copy of the beat (src/GuitarProWizard.Core/Editing/NoteCommands.cs:45), finishes and checks the bar (:48) and refreshes it (:51). Each of the two steps makes a new alphaTab settings object (src/GuitarProWizard.Core/Editing/BarRules.cs:22 and src/GuitarProWizard.Core/Editing/NoteCommands.cs:223), and alphaTab copies its whole music font table for each such object. The search returns single notes: src/GuitarProWizard.Core/Editing/NoteFilter.cs:154. Delete and Cut use them as they are: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:308 and :279. Counted: the largest track has 2,000 notes or more in 621 of 1,162 songs, 5,000 or more in 41; Angra - Carolina Iv.gp3 has 9,732, which makes 9,732 edits and 19,464 settings objects for one Delete. The budget test deletes one beat only (tests/GuitarProWizard.Tests/Budgets/EditBudgetTests.cs:133). The roll's own Delete writes all notes in one command and is not affected.",
+      "how_to_see": "Open Angra - Carolina Iv.gp3, put the cursor in the track with the most notes, press Ctrl+Shift+P, choose Above and a very low note so that all notes are selected, then press Delete, and then Ctrl+Z.",
+      "root_cause": "The command for one note is used again for many, together with its steps for the whole bar.",
+      "fix": "Let DeleteSelectionCommand take out all single notes in one step: one saved copy of the touched beats, all notes removed with the same checks and tie handling as RemoveNoteCommand, then each touched bar finished, checked and refreshed once. Make the settings object once for each Finish and Refresh of the whole step. The known findings about this command (R2-B03-004, R3-U04-001, R5-F07-004) change the same place, so do it with them. Test: deleting 5,000 single notes and undoing it gives the same song as now and stays under one second each.",
+      "open_task": null
+    }
+  ]
+}

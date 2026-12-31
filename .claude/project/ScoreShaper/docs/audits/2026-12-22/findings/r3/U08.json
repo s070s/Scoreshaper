@@ -1,0 +1,44 @@
+{
+  "id": "U08",
+  "round": "r3",
+  "checked": [
+    "Journey 'third', walked on paper: guide paragraphs on marks and bends, Double staff, sections, tempo, MusicXML, play row, loops, speed trainer, Add audio file, the piano roll's tap tempo and the audio pages, against the code behind them",
+    "The recording under the score: Add audio file, Audio start, play, pause, stop and end of the song, loop, count-in, speed list switched off, mute and volume, waveform strip, save, rename and reopen (EditorViewModel.BackingAudio, BackingAudioFile, BackingAudioPlayer, BackingAudioCursor, BackingAudioStore, SongPlayer, PlaybackEngine, SoundTimeline, EditorTransport, EditorPlayback)",
+    "Tempo changes of a live recording: Tempo window, side panel, Tempo changes, Tempo ramp, and tap tempo while the song plays and while it stands still (TempoTool, TempoCommand, RollTapTempo, PianoRollViewModel.Play)",
+    "A solo with bends: Bend window, graph, preset curves, release and hold on tied notes, unison bend, Shape in piano roll, hearing the bend (GuitarBendTool, GuitarBendCommand, BendGraph, BendPreview, BendSlideExclusion)",
+    "Lyrics window with several verses and another From bar (LyricsTool)",
+    "Markers: Go to with number, letter and name, previous and next section (EditorGoTo)",
+    "Handing over: Export as MusicXML and its notice (MusicXmlWriter, MusicXmlPart, MusicXmlNotes, MusicXmlTiming, MusicXmlPitch), Export as PDF of a part or of some bars (EditorExport, SongParts.PrintedSheet, SheetRenderer)"
+  ],
+  "already_known": [
+    "R2-B10-001",
+    "R2-B10-003",
+    "R2-B08-005",
+    "R2-B14-007",
+    "R1-C09-005",
+    "R1-C07-003",
+    "R1-C04-004",
+    "R1-U04-002"
+  ],
+  "not_checked": [
+    "How exactly the recording and the notes stay together by ear over a long song (needs the running app and speakers)",
+    "How other score programs show the MusicXML file of a tab track (needs those programs)",
+    "The notes the detector finds in a live recording (no sound or beat model runs in this audit); the audio result page was covered in rounds 1 and 2 and was not read again"
+  ],
+  "findings": [
+    {
+      "id": "R3-U08-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A song that begins more than ten minutes into a long live recording cannot be lined up with the score, and the guide does not name the limit",
+      "problem": "A concert is often one long sound file. To write down the fifth song you add the file and type in Audio start how many seconds of it to leave out. More than 600 seconds is refused, so any song that begins later than ten minutes into the file cannot be played along with, although the program reads the long file and says it plays along. The guide explains the minus number and even names the memory a very long file takes, but not this limit. You learn it only from the refusal, and the only ways out are to cut the file in another program or to put many empty bars before the song.",
+      "proof": "src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:21 (MostOffsetSeconds) is 600, and :36 (TryParseOffset) refuses every number beyond it in both directions. src/GuitarProWizard.App/Dialogs.cs:157 (AskAudioOffset) asks for the number without naming a limit and keeps the window open until the number is accepted. The length of the file itself has no such limit: src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:188 reads the whole file, and :198 refuses only one that does not fit in memory. docs/manual/guide.md:1223 says 'a minus number leaves out the first seconds of the recording' and 'A very long file takes memory (about 10 MB for each minute)', with no word about 600 seconds. The limit came with the feature in commit a8d17a68, which gives no reason, and the owner's answers E4-0222 to E4-0226 ask for a start in seconds without a limit. tests/GuitarProWizard.Tests/Editing/BackingAudioStoreTests.cs:91 and :110 pin 600 and the sentence.",
+      "how_to_see": "Play > Add audio file…, choose a recording of an hour, type -1500 in Audio start: the window answers 'Type a number of seconds from -600 to 600, for example 0 or 1.5.'",
+      "root_cause": "One fixed limit of ten minutes was chosen for both directions and is not tied to the length of the file.",
+      "fix": "In BackingAudioStore allow a minus number down to three hours (-10800); the plus side can stay at 600. TryParseOffset, the sentence of CheckOffset and the clamp in Load use the same two limits. Name both limits in the guide's paragraph on Add audio file…. Tests in BackingAudioStoreTests: -1500 is accepted, kept and read back; one second beyond each limit is refused with the sentence that names both.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "id": "H16",
+  "round": "r7",
+  "checked": [
+    "The whole input folder, 1,162 songs (201 .gp, 82 .gpx, 879 older), read with small read-only Node readers: track names, sounds, channels and tunings, every list of the Song check, the numbers of Compare, tuplets, beat numbers, hammer-ons, left-hand taps, playing techniques",
+    "22 very different songs in detail (Pink Floyd-Comfortably Numb.gp5, Allan Holdsworth - Metal Fatigue.gp, Nightwish-Wish I Had an Angel.gp5, Meshuggah-Bleed.gp5, Rage Against The Machine-Killing in the Name-06-11-2026.gp, Joe Satriani - Satch Boogie.gp3, Daniele Gottardo - Cardiology.gpx, Black Sabbath - Paranoid.gp5, Misc Computer Games - Doom - Bfg Division.gpx, Tony MacAlpine - Empire In The Sky.gp5, Metallica-Ride The Lightning-06-04-2026.gp, Angra - Waiting Silence.gp4, Tool-Sober-05-21-2026.gp, Rammstein-Du Hast-04-09-2026.gp, Deep Purple - Highway Star (ver 2).gp3, Shawn Lane - Epilogue For Lisa.gp5, Animals as Leaders - Song Of Solomon.gp5, Queensrÿche - Anybody Listening.gp4, Evanescence-Bring Me To Life-06-09-2026.gp, Avenged Sevenfold - The Stage.gpx, Amon Amarth - The Pursuit Of Vikings.gp5, Obscura - Septuagint (ver 5 by AlDucri).gp5): key, tempo, bars, tuning names, track kinds and song check lines against the file",
+    "14 pairs of files of the same song in the folder, for the Compare sentence",
+    "Library: SongFacts, SongLevel, CatalogWriter, SongFilter, FoundValues; Pitch: KeyFinder, Tunings, Repitcher; Music: MusicReader, InstrumentFamilies, BarInfo, BarRanges, KeptTracks, SongTrackNumbers",
+    "Editing: SongCheck, SongCheckWindowState, SongOverview, SongInformationTool, SpokenCursor, EditorToolbar (status line), TempoChangesWindowState, BarRules, EditorSidePanel, TrackRanges, SongParts, SongCompare, BarChords, ScaleFinder, RollPlayLine, RollTimeMap, RollDrumRows",
+    "Batch and settings: ResultSentences, ResultWords, LibraryChecks, SongProcessor, BatchTypes; Analysis: SectionFinder, RepeatBlockFinder, EmptyBarFinder, CutRules; Duplicates: DuplicateRemover (sentences); Loading: ScoreReader, TempoFixer, ConcertKeyFixer, DrumKitFixer; Validation: OutputValidator (note range warnings)",
+    "App: ResultRow, SongLookups, EditorViewModel.Compare, the key choice text of MainViewModel.Run and the place text of MainViewModel.Preview",
+    "alphaTab 1.8.4 source: Gp3To5Importer (tracks, notes), GpifParser (note marks), Note (hammer-on target, ties), Voice and Beat (start and length of notes), MidiFileGenerator (channel of a note)"
+  ],
+  "already_known": ["R1-U02-005", "R4-U02-001", "R3-D06-004", "R3-D09-006", "R6-G03-005", "R3-U06-003", "R1-U06-006", "R3-D14-002", "R6-U06-003", "R3-D06-003", "R4-E02-001", "R4-E07-002", "R4-U06-003", "R1-C09-008", "R4-U04-002", "R7-H04-002", "R1-C08-007", "R2-U08-003", "R3-U03-004", "R1-U09-001", "R1-U09-002", "R4-U09-003", "R6-U09-002", "R1-U06-009", "R1-U02-007", "R7-H06-002", "R7-H06-003", "R7-H06-006", "R2-B16-002", "R2-B16-004", "R2-B16-005", "R6-U02-001", "R7-H09-001", "R7-H12-001", "R7-H07-004"],
+  "not_checked": [
+    "Nothing was run in the app: all sentences and numbers were worked out from the code and the song files",
+    "The names of riffs and patterns, 'Same as' and the sections were only read in the code and not compared song by song; H06 and H09 did that for other statements",
+    "The bar lengths of the Song check (5,867 lines in 284 songs) were compared with the length of the notes in the file, but I did not look at each song to see whether Guitar Pro shows the same bars as wrong",
+    "The key was judged by the share of notes in the key and by the lead-in of H06, not by listening",
+    "Song check lines of songs with grace notes were counted without the bars that hold grace notes",
+    "MIDI, MusicXML and text tab songs, because the input folder has none; the sentences of the command line; the notices of a stopped run"
+  ],
+  "findings": [
+    {
+      "id": "R7-H16-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A drum track that is only marked by its MIDI channel counts as a piano: its hits change into other drums when the song is moved, and they spoil the key",
+      "problem": "In some old Guitar Pro songs the drums lie on the drum channel 10, but the drum mark of the track is not set. They sound as drums, and the piano roll shows them as drums. Everywhere else ScoreShaper takes them for a piano. A run that moves the song two semitones up moves the drums too, so every kick becomes a snare, and nothing says so. The drum numbers also count as notes of the song for the key, the level and the list of tunings. 'Drums only' finds no drums in the song, and a run for guitars, bass and drums leaves them out. In the input folder 4 of the 879 older songs are like this, with 8,567 drum hits. In 'Jeff Loomis - Shouting Fire At A Funeral.gp5' the app names a key that fits 68% of the notes, while the real instruments fit another key with 82%.",
+      "proof": "src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:71 (Of) knows drums only by Track.IsPercussion; the sound of these tracks is program 0, so the answer is Keys. alphaTab sets IsPercussion only from the first bit of the track's mark (Gp3To5Importer.cs:412-415) and keeps channel 10. src/GuitarProWizard.Core/Pitch/Repitcher.cs:31 (Apply) passes over IsPercussion only, so the frets, which are the drum numbers because all strings are tuned to 0, go from 36 (kick) to 38 (snare). src/GuitarProWizard.Core/Pitch/KeyFinder.cs:155, src/GuitarProWizard.Core/Library/SongLevel.cs:85 and src/GuitarProWizard.Core/Library/SongFacts.cs:82 use the same test. src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:47 (Fix) repairs marked drum tracks only. src/GuitarProWizard.Core/Editing/PianoRoll/RollDrumRows.cs:105 (IsDrumView) does look at the channel (BR-GC28), so two parts of the program disagree. The four songs: 'Jeff Loomis - Shouting Fire At A Funeral.gp5' track 6 'Drums', 'Nightwish-Wish I Had an Angel.gp5' track 4, 'Scar Symmetry - Artificial Sun Projection.gp5' track 3 'DRUMS', 'Tony MacAlpine - Empire In The Sky.gp5' track 8. Each has mark 8, channel 10, six strings tuned to 0 and hits on 36, 38, 42, 49 and so on. The other 774 drum tracks of the older songs have the mark, and no other track is on channel 10; the 283 newer songs have none.",
+      "how_to_see": "Process 'Scar Symmetry - Artificial Sun Projection.gp5' with Transpose 2 semitones up and MIDI files, then play the new file: the kick is now a snare. In the results its drum track is listed under the keyboard tracks, and Keep tracks 'Drums' skips the song.",
+      "root_cause": "The question 'is this a drum track' has two answers in the program: the mark of the track, and in the piano roll also the channel.",
+      "fix": "Settle it once, when the song is read: in DrumKitFixer.Fix, first look for tracks whose first channel is 9 (channel 10) and that are not marked. Set IsPercussion on their staves, make each note's sounding number its PercussionArticulation and take string and fret away as alphaTab does for marked tracks, clear the tuning, then give the standard kit as for the others. Then the family, the key, the level, the transposing and the piano roll all agree. R4-U07-001 (ChannelFixer) runs after DrumKitFixer and keeps channel 10 for such a track, so both fit together. Tests: a song with an unmarked track on channel 10 has family Drums, the same key as without the track, unchanged drum numbers after a transpose of 2, and is kept by 'Drums'; a marked drum track and a guitar on another channel stay as they are."
+    },
+    {
+      "id": "R7-H16-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Song check lists every unison, one note played on two strings at once, as a fault, and in some songs these lines hide all others",
+      "problem": "Guitarists often strike the same note on two strings together, for example an open string and the fifth fret of the string below, and a twelve-string or Nashville guitar does it in every chord. Check song lists each of these as 'D4 starts while the same note is still sounding'. That is not what happens: both notes start together, on purpose, and nothing is wrong. In the input folder 303 of the 1,162 songs get such lines, 13,006 in all, more than half of all lines when the red notes and the high frets are left out. In 174 songs these unisons are then the only thing listed. 'Pink Floyd-Comfortably Numb.gp5' gets 1,491; the list shows only the first 500 problems, so notes out of range, which come last, are not shown at all. Fix all cannot take the lines away.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongCheck.cs:222 (OverlappingNotes) puts all struck notes of a staff with the same pitch in one list, also notes of one and the same beat. src/GuitarProWizard.Core/Editing/SongCheck.cs:229-237 (OverlapsOfPitch) reports a note whose start lies before the end of the one before; for two notes of one beat the start is equal, so the second is always reported. docs/manual/guide.md:306 promises 'the same pitch starting while it still sounds'. The test SamePitchSoundingTwice_IsListedOnce (tests/GuitarProWizard.Tests/Editing/SongCheckTests.cs:216-226) holds a unison of string 6 fret 5 and the open string 5 as a fault, so it was built like this, but no decision asks for it. src/GuitarProWizard.Core/Editing/SongCheck.cs:42 sets the limit of 500 lines, taken in the order of the kinds (src/GuitarProWizard.Core/Editing/SongCheckWindowState.cs:72). First example: 'Pink Floyd-Comfortably Numb.gp5', bar 20 of 'Lee Ritenour - Nashville Guitar', string 5 fret 3 with the open string 3. Real overlaps between two voices are 500 lines in 17 songs. Four songs have more than 500 unisons.",
+      "how_to_see": "Open 'Pink Floyd-Comfortably Numb.gp5', Check, Check song…: the list is full of 'Overlapping notes' of one guitar.",
+      "root_cause": "The check asks only whether two notes of one pitch sound at the same time, and not whether they are struck together on two strings, which a stringed instrument can do.",
+      "fix": "In SongCheck.OverlapsOfPitch leave out a note that starts at the same time as the one before when the staff has strings and the two notes are on different strings; keep the later of both ends for the next comparison. On a staff without strings, where one key cannot be struck twice, keep the line but say 'D4 is written twice at the same time'. Change SamePitchSoundingTwice_IsListedOnce to a real overlap (a half note in voice 1 and the same pitch in voice 2 one beat later) and add tests: a unison on two strings gives no line, the same pitch twice in one piano beat gives one with the new words. Add half a sentence to the guide. Build it with R3-D06-003, which changes the same method."
+    },
+    {
+      "id": "R7-H16-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Song check says that a hammer-on 'goes to the same fret' when the note is held by a tie before the hammer-on",
+      "problem": "A note is often held over the bar line and only then hammered to the next fret. The old Guitar Pro songs put the hammer-on mark on the first written piece of the held note. The Song check looks at the next beat, finds the held piece of the same note and lists 'fret 2 on string 3 goes to the same fret'. The music is correct: the hammer-on goes to the next fret after the tie. In the input folder this gives 183 false lines in 55 songs, 73 of them in 'Joe Satriani - Satch Boogie.gp3'.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongCheck.cs:179 (HammerOns) takes the note on the same string of the next beat and compares the frets, without asking whether that note is a tie. Counted over all songs: 215 marked notes are followed by their own tie; behind the tie 183 go to another fret on the same string, 18 to the same fret and 14 to no note. In 214 of the 215 cases the held piece has no mark of its own, so the mark at the start is the only one in the file. R4-U06-003 is about a left-hand tap on another string, R1-C09-008 about the string number; neither fix looks at ties.",
+      "how_to_see": "Open 'Joe Satriani - Satch Boogie.gp3', Check, Check song…: from bar 6 of 'Guitar I' on, 'Hammer-on … goes to the same fret'.",
+      "root_cause": "The check compares with the next written note and not with the next note that is struck.",
+      "fix": "In SongCheck.HammerOns go from the marked note to the last note of its tie chain (follow TieDestination, as the fix of R3-D06-003 does) and look at the beat after that one. The sentence stays for a note that is really struck again on the same fret. Tests: a marked note tied into the next bar and then two frets higher gives no line; tied and then struck on the same fret gives one."
+    },
+    {
+      "id": "R7-H16-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Song check calls complete triplets and sextuplets incomplete when they hold dotted notes or an odd number of short notes",
+      "problem": "Some groups are complete and fill their bar exactly, but the Song check lists them as '32 beats of a 3:2 tuplet do not fill it'. Examples are two or four dotted sixteenths written as triplets, nine sixteenths written as 6:4, or a dotted and a plain quarter with eighths. The user looks for a missing note that is not missing. In the input folder 421 such groups in 67 songs are listed, 216 of them in 'King Diamond - The 7Th Day Of July 1777.gp4'.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongCheck.cs:162-171 (IsWholeGroups) takes the shortest note of the run times the second tuplet number as the size of one group. For four dotted sixteenths in 3:2 that is 360 x 2 = 720 ticks, the run lasts 960, 240 is left over, so it is listed; but the written notes are 1,440 ticks, three plain eighths, which is one whole triplet of eighths, and the run fills exactly one quarter. For nine sixteenths in 6:4 the size is 960 and the run lasts 1,440: three whole triplets of sixteenths. Counted in bars without grace notes. R7-H12-001 has the same wrong idea of a whole group in the piano roll (TupletCells) and asks for one shared rule for the roll, the triplet button and Remove triplet, but not for the Song check. R4-E02-001 repairs only the grace notes in this method.",
+      "how_to_see": "Open 'King Diamond - The 7Th Day Of July 1777.gp4', Check, Check song…: 'Tuplet' lines from bar 74 of 'Andy LaRoque - Lead Guitar' on, although every bar is full.",
+      "root_cause": "The Song check has its own rule for a complete tuplet, built on the shortest note.",
+      "fix": "Use the shared rule of R7-H12-001 in SongCheck.Tuplets: a group ends where the written lengths add up to the tuplet number times one plain note value, and a ratio such as 6:4 may also close as 3:2. List only what is left over at the end of the run, and count the beats of that rest in the sentence. Build it after R7-H12-001 and together with R4-E02-001. Tests: two dotted sixteenths, four dotted sixteenths, nine sixteenths in 6:4, and a quarter with an eighth give no line; two eighths in 3:2 before a plain note still give one."
+    },
+    {
+      "id": "R7-H16-005",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Compare counts a bar once for every track, so it can say '360 bars differ' in a song of 209 bars",
+      "problem": "Compare songs begins with a sentence such as '360 bars differ, by pitch or length, in the 5 tracks that both songs have by name.' The number is not the number of bars: a bar that differs in three tracks counts three times. For the two versions of Meshuggah's Bleed in the input folder 191 of the 209 bars differ, and the sentence says about 360. For a transposed copy, the example of the guide, the number is 3.3 times too high on average over the folder, and in 1,138 of the 1,162 songs it is higher than the number of bars of the whole song.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongCompare.cs:87 (Find) adds the differing bars of every pair of tracks to one list, src/GuitarProWizard.Core/Editing/SongCompare.cs:106 makes one entry per track and bar, and src/GuitarProWizard.Core/Editing/SongCompare.cs:27 (CountSentence) names the length of this list as bars. The test CountSentence_AgreesWithTheCounts_OneBarDiffers_TwoBarsDiffer (tests/GuitarProWizard.Tests/Editing/SongCompareTests.cs:40) changes three different bars, so it does not notice. Counted with a script over 'Meshuggah - Bleed (ver 3 by Stuart XIV).gp5' and 'Meshuggah-Bleed.gp5' and over 13 more pairs. R3-U03-004 changes only the sentence for no difference.",
+      "how_to_see": "Transpose any song with several tracks, save it under a new name, and use Compare… on the two: the number of bars is higher than the song is long.",
+      "root_cause": "The sentence counts the lines of the list and calls them bars.",
+      "fix": "In SongComparison.CountSentence count each bar number once, and name the lines when there are more of them: '191 bars differ, by pitch or length (360 places in the 5 tracks that both songs have by name).' The line about the first ones listed then says 'The first 60 places are listed.' (the limit in EditorViewModel.Compare.cs:11 stays). Tests: a bar that differs in two tracks is 1 bar and 2 places; the present three sentences stay."
+    },
+    {
+      "id": "R7-H16-006",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A keyboard track with a synthesiser sound marks the whole song 'Done, check', although nothing is wrong",
+      "problem": "Many songs have a track called Keyboard or Keys that plays a synthesiser sound. That is normal. ScoreShaper still writes '\"Keyboards\" has a synth sound, so it counts by its sound, not by its name.' and shows the song as 'Done, check' in amber, also when the run keeps all tracks and the kind of the track plays no part. In the input folder 111 of the 1,162 songs get this note, 75 of them for a keyboard with a synthesiser sound. The user opens them one after the other and finds nothing to do.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:125 (ProcessSong) adds the note for every song, before it looks at the settings; src/GuitarProWizard.Core/Batch/SongProcessor.cs:794 (SoundRemarkWarnings) makes one per track. src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:156 (SoundRemark) speaks as soon as the family of the name is not the family of the sound, and src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:177 (FamilyNamedBy) makes Keyboard and Keys the family Keys, while the sounds 80 to 103 are Synth. src/GuitarProWizard.Core/Batch/BatchTypes.cs:102 (KindOf) makes 'check' of every note that is not a 'nothing changed' note. Counted: keyboard or piano names with a synthesiser sound 93 tracks in 75 songs, bass names 20 tracks, guitar names 17, synthesiser names 11, keyboard names with a guitar sound 4. R6-U02-001 is the same effect from repeat signs; its list of notes that are information only does not name this one.",
+      "how_to_see": "Process 'Dark Tranquillity - Atoma.gp4' as a whole song with the start settings: 'Done, check', with the note about 'Keyboards'.",
+      "root_cause": "The note was made for a bass with a guitar sound under a rule such as 'Bass only'; it is given for every mismatch and in every run.",
+      "fix": "In InstrumentFamilies.SoundRemark give no remark when the name says keyboard and the sound is a synthesiser, or the other way round. Put the remaining notes on the information list that R6-U02-001 builds, unless the run uses families (Keep tracks names a family, or one file per family): then they stay warnings, because a track can be missing. The words in the Tracks column stay. Tests: 'Keyboards' with sound 81 has no remark; 'Bass Guitar' with a guitar sound keeps its note, the song is plain 'Done' when all tracks are kept and 'Done, check' with Keep tracks 'Bass'; BassRuleWithOnlyAGuitarSoundTrack_IsSkippedAndExplained stays green."
+    },
+    {
+      "id": "R7-H16-007",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a group of seven, nine, eleven or thirteen notes the status line and the spoken place name the beat before",
+      "problem": "Seven notes in the time of four are a tiny bit too short inside the program. The note that stands exactly on beat 2 after such a group is therefore called 'Beat 1' in the status line, and a screen reader says 'beat 1' too. The next notes inside the beat are named rightly again, so the count seems to jump. The piano roll says the right beat for the same note. In the input folder 881 notes on a beat in 131 songs get the wrong number.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs:206 (BeatNumber) divides alphaTab's start of the beat by the length of a beat and cuts the rest off; src/GuitarProWizard.Core/Editing/SpokenCursor.cs:26 (Sentence) uses the same number. alphaTab cuts each sixteenth of a 7:4 group to 137 ticks, so the group is 959 and not 960 ticks long, and 959 / 960 + 1 gives 1. Counted in bars without grace notes: 'Allan Holdsworth - Metal Fatigue.gp' bar 6, 'Blotted Science - Vermicular Asphyxiation.gp5' bar 106, 'Cacophony - Concerto.gp4' bar 189. The right start exists already in src/GuitarProWizard.Core/Editing/PianoRoll/TupletTime.cs:20 (StartInBar). R4-E07-002 and R7-H07-004 have the same rounding for bar lengths, swing, groove and Quantize; neither names this place. R1-C08-007 wants to use BeatNumber in four more messages, which would then be wrong too.",
+      "how_to_see": "Write seven sixteenths 7:4 and then quarters in a 4/4 bar, and put the cursor on the first quarter: 'Beat 1'.",
+      "root_cause": "The status line counts with the cut ticks of alphaTab instead of the exact place that the program can already work out.",
+      "fix": "In EditorToolbar.BeatNumber use TupletTime.StartInBar, together with the pickup part of R7-H04-002, and before R1-C08-007 uses it in more places. Tests: the note after a 7:4, a 9:8, an 11:8 and a 13:8 group is on beat 2, 2 or 3 as written, in the status line and in the spoken sentence; triplets stay as they are."
+    },
+    {
+      "id": "R7-H16-008",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Tracks without a name are shown as nothing: the catalogue says ': Standard; : Standard', and the Song check has an empty Track column",
+      "problem": "Some songs have tracks without a name. The files, the text tab and some warnings call them 'Track 3', but the catalogue lists ': Standard; : Standard', the Song check shows an empty field, the overview strip shows ', bar 12' and Compare lists empty names. One cannot tell which track is meant. In the input folder 6 songs have 15 such tracks; in 'Tony MacAlpine - Empire In The Sky.gp5' all nine have no name.",
+      "proof": "src/GuitarProWizard.Core/Library/SongFacts.cs:65 (Read) writes the name as it is into the tuning text, src/GuitarProWizard.Core/Editing/SongCheckWindowState.cs:72 (Refresh) into the row, src/GuitarProWizard.Core/Editing/SongOverview.cs:178 into the tip, src/GuitarProWizard.Core/Editing/SongCompare.cs:106 into the list. The fallback 'Track N' is written separately in src/GuitarProWizard.Core/Validation/OutputValidator.cs:39, src/GuitarProWizard.Core/Tracks/OutputFileGroups.cs:72, src/GuitarProWizard.Core/Export/TextTabWriter.cs:57 and src/GuitarProWizard.Core/Editing/VoiceFlow.cs:348. The other songs: 'Angra - Waiting Silence.gp4', 'Galneryus - Rebel Flag.gp5', 'Meshuggah - Do Not Look Down.gp5', 'Symphony X - Accolade Ii (ver 3 by momoghero).gp5', 'Symphony X - The Damnation Game (ver 3 by momoghero).gp5'.",
+      "how_to_see": "Run Catalogue only over a folder with 'Tony MacAlpine - Empire In The Sky.gp5' and look at Tunings; open the song and use Check song….",
+      "root_cause": "The name to show for a track is worked out anew in each place, and most places forgot the empty name.",
+      "fix": "One small method that gives the shown name of a track (its name, or 'Track N' when it is empty), used in the four places that have the fallback and in the four that do not. Compare goes on pairing tracks by their real names and only shows the new one. Tests: a song with two unnamed tracks gives 'Track 1: Standard; Track 2: Standard' in the catalogue and 'Track 2' in a Song check row."
+    },
+    {
+      "id": "R7-H16-009",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Left-hand tapping is missing in the catalogue's techniques and in the level",
+      "problem": "Guitar Pro 6 and newer have a mark of their own for a note tapped with the left hand. The catalogue lists 'Tapping' only for the right hand and for tapped harmonics. A song with left-hand taps alone looks as if it had no tapping, and its level can be a step too low. Of the 283 newer songs in the input folder 15 have the mark, and 3 of them have no other tapping, for example 'Cynic - How Could I.gpx' with 8 such notes.",
+      "proof": "src/GuitarProWizard.Core/Library/SongLevel.cs:158 (AddBeatTechniques) looks at beat.Tap and src/GuitarProWizard.Core/Library/SongLevel.cs:175 (AddNoteTechniques) at HarmonicType.Tap; neither looks at Note.IsLeftHandTapped, which alphaTab reads from the file (GpifParser.cs:2689-2690). Each kind of technique counts half a point in the level. The program knows the mark elsewhere: src/GuitarProWizard.Core/Editing/Stage2Marks.cs:317 keeps it in a save. The three songs: 'Allan Holdsworth - Metal Fatigue.gp', 'Archspire - Drone Corpse Aviator.gp', 'Cynic - How Could I.gpx'.",
+      "how_to_see": "Run Catalogue only over 'Cynic - How Could I.gpx': Techniques has no 'Tapping'.",
+      "root_cause": "The list of techniques was made from the marks of the older formats.",
+      "fix": "In SongLevel.AddNoteTechniques add 'Tapping' when note.IsLeftHandTapped is true. Test: a song whose only tap is a left-hand tap lists 'Tapping'."
+    }
+  ]
+}

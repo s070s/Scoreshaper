@@ -1,0 +1,318 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB13-C12-B03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.518530198,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C12-B07"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T13:20:27Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "912b798f",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T22:40:27Z",
+      "updated_at": "2026-12-26T14:22:31Z",
+      "completed_at": "2026-12-26T14:22:31Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "912b798f"
+  },
+  "task": {
+    "title": "Fix R13-U06-001: With some hiss from the microphone, or while the note dies away, the Tuner shows low strings too high, so they get tuned too low",
+    "objective": "R13-U06-001: In TunerPitch.NormalisedDifference, from the first value below ClearDip on (from the shortest period), remember the place of the lowest value and go on until the curve is above twice ClearDip, or until the longest period. Not only until it is above ClearDip again: with hiss the edge of the valley crosses that line up and down, and the search would end at the edge (in the check single readings of E1 and B0 at 12 dB stayed 68 to 130 cents too high that way; with twice ClearDip none did). The period is the lowest place. It is 0 when the lowest place is the longest period itself, or when it is the shortest period and the value before it is smaller still (a pitch above the highest one looked for, as today). Keep the curve through the three neighbours; the array must hold the value after the lowest place, which it does because the search goes past it. Change the summary of the method to say that the lowest value of the valley is taken. Build it after or together with R1-U06-007 (SS-QB-C12-B07), which changes the longest period. Tests in TunerPitchTests: 30.87, 41.2, 55 and 82.41 Hz with Voices[1] plus fixed-seed even hiss 15 dB below the note, 24 notes each: the middle result is within 3 cents; the same at 12 dB: no result is more than 25 cents off; all tests without noise stay as they are.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-U06-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Audio/TunerPitch.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/MicrophoneListener.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/TunerWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TunerTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Audio/TunerPitchTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R13-U06-001 (medium, functional): A bass player or a player of an 8-string guitar tunes the low E in a room that is not silent, or watches the needle while the note fades. The string is exactly right, but the Tuner says for example '+12 cents, too high, loosen the string'. The error always leans to the same side and grows with the hiss, so the player tunes the low strings flat and the band sounds wrong. High strings are nearly not affected, so the strings do not fit each other either. Fix: In TunerPitch.NormalisedDifference, from the first value below ClearDip on (from the shortest period), remember the place of the lowest value and go on until the curve is above twice ClearDip, or until the longest period. Not only until it is above ClearDip again: with hiss the edge of the valley crosses that line up and down, and the search would end at the edge (in the check single readings of E1 and B0 at 12 dB stayed 68 to 130 cents too high that way; with twice ClearDip none did). The period is the lowest place. It is 0 when the lowest place is the longest period itself, or when it is the shortest period and the value before it is smaller still (a pitch above the highest one looked for, as today). Keep the curve through the three neighbours; the array must hold the value after the lowest place, which it does because the search goes past it. Change the summary of the method to say that the lowest value of the valley is taken. Build it after or together with R1-U06-007 (SS-QB-C12-B07), which changes the longest period. Tests in TunerPitchTests: 30.87, 41.2, 55 and 82.41 Hz with Voices[1] plus fixed-seed even hiss 15 dB below the note, 24 notes each: the middle result is within 3 cents; the same at 12 dB: no result is more than 25 cents off; all tests without noise stay as they are."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R13-U06-001: In TunerPitch.NormalisedDifference, from the first value below ClearDip on (from the shortest period), remember the place of the lowest value and go on until the curve is above twice ClearDip, or until the longest period. Not only until it is above ClearDip again: with hiss the edge of the valley crosses that line up and down, and the search would end at the edge (in the check single readings of E1 and B0 at 12 dB stayed 68 to 130 cents too high that way; with twice ClearDip none did). The period is the lowest place. It is 0 when the lowest place is the longest period itself, or when it is the shortest period and the value before it is smaller still (a pitch above the highest one looked for, as today). Keep the curve through the three neighbours; the array must hold the value after the lowest place, which it does because the search goes past it. Change the summary of the method to say that the lowest value of the valley is taken. Build it after or together with R1-U06-007 (SS-QB-C12-B07), which changes the longest period. Tests in TunerPitchTests: 30.87, 41.2, 55 and 82.41 Hz with Voices[1] plus fixed-seed even hiss 15 dB below the note, 24 notes each: the middle result is within 3 cents; the same at 12 dB: no result is more than 25 cents off; all tests without noise stay as they are."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C12-B07: this fix stands on it.",
+      "R13-U06-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R13-U06-001: The search for the bottom of the valley stops at the first tiny rise instead of at the lowest value of the valley.",
+      "Proof R13-U06-001: src/GuitarProWizard.Core/Audio/TunerPitch.cs:85-91 (NormalisedDifference): from the first value below ClearDip (0.15, line 16) on, the first value that is larger than the one before it ends the search. The valley of a low string is wide and nearly flat at its bottom, so with hiss the curve already rises for one step while it is still on its way down. The period found is then too short and the pitch too high. Nothing smooths it afterwards: src/GuitarProWizard.App/Sound/MicrophoneListener.cs:132 passes on every finding (20 a second), src/GuitarProWizard.App/TunerWindow.xaml.cs:99 shows it, and src/GuitarProWizard.Core/Editing/TunerTool.cs:22 calls only 5 cents in tune. Checked with a second script, written anew: 48 kHz, 24 notes with fixed-seed white hiss for each case, a string sound with six overtones, exactly in tune; middle reading and how many of the 24 are more than 5 cents off. Hiss 20 dB below the note: E2 +0.7 (0), A1 +1.5 (2), E1 +4.5 (10), B0 +6.4 (19). At 15 dB: E2 +4.3 (10), A1 +11 (22), E1 +21 (24), B0 +34 (24). A round sound is worse: at 20 dB E1 +16, B0 +27. At 25 dB or more all is right within about 3 cents, except a round B0 (+6.5). Hiss with less treble (cut at 5 kHz): E1 +8 and B0 +13 on average at 15 dB. A cut at 1.5 kHz: E1 +4, B0 +5. Mains hum of 50 and 100 Hz moves single readings to both sides, also with the lowest value of the valley, so it is not this fault. The level gate (QuietLevel 0.003, line 19) does not keep the place away: with hiss of 0.0005 the last stretch of a dying note, from 0.005 down to 0.003, lies 20 to 15 dB above the hiss, with hiss of 0.001 already everything below 0.01. A note that starts at 0.02 and dies away in 5 seconds is right in the first third of its time; in the last third the middle readings are +23 (E1) and +56 (B0) with hiss 0.0005, and with hiss 0.001 the second third is off too (E1 +8, B0 +18). tests/GuitarProWizard.Tests/Audio/TunerPitchTests.cs:73 tests low strings only without noise. R1-U06-007 (nothing below 30 Hz) is another mistake in the same method; R8-U01-001 and R1-C12-008 are about other things.",
+      "Other findings named here: R1-U06-007 = task SS-QB-C12-B07 (The Tuner never hears the lowest string of a 5 or 6-string bass tuned below B, and does not say why); R8-U01-001 = task SS-QB8-C06-B01 (When a guitar in standard tuning is tuned down for a low song, the Tuner takes the string for its neighbour and says 'tighten the string'); R1-C12-008 = task SS-QB-C12-B05 (The Tuner hears only the first input of an audio interface).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R13-U06-001: Look for the first clear valley from shift 1 on, not from the shortest period on, and give no pitch when its lowest place lies before the shortest period. Otherwise notes from E6 up are shown one octave too low (R14-Q08-003)."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R13-U06-001 no longer happens. How to see it: Tools, Strings and tuning, Tuner…, on a bass track, with a microphone turned up so far that its hiss is heard. Play the low E of a bass that another tuner calls right and let it ring out: the cents climb above zero while the note fades. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TunerPitchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

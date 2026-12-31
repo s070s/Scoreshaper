@@ -1,0 +1,154 @@
+[
+ {
+  "id": "SS-QA-FIX-X18-001",
+  "title": "Fix QA-X18-001: Play from the cursor, Play selection and a loop can leave out their own first note",
+  "objective": "QA-X18-001: In PlaybackEngine.StartAt (and the loop round), start the index a little earlier: next = song.IndexAt(from - StartToleranceMilliseconds) with a named constant of 1 ms, so a note within 1 ms of the start belongs to the start. Add an engine test with a start a fraction of a microsecond after a note-on.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X18-001)",
+  "fr": [
+   "QA-X18-001 (medium, sound): The Editor works out where to start with its own exact clock, but the sound's notes carry times rounded to the nearest microsecond. When a note's exact time is a fraction of a microsecond later than its rounded time, the start lands just after the note, and the engine treats the note as already past: it is never played. This hits notes whose time is not a whole microsecond, for example the third note of an eighth-note triplet at 120 bpm, or the last sixteenth of each beat at 90 or 140 bpm. Pressing Play on such a note, playing a selection that starts there, or looping it, starts with silence where the first note or chord should be, and a loop leaves it out on every round. Medium, not High: starting on a downbeat or a plain eighth at a round tempo is not affected. Fix: In PlaybackEngine.StartAt (and the loop round), start the index a little earlier: next = song.IndexAt(from - StartToleranceMilliseconds) with a named constant of 1 ms, so a note within 1 ms of the start belongs to the start. Add an engine test with a start a fraction of a microsecond after a note-on."
+  ],
+  "ac": [
+   {
+    "description": "QA-X18-001 no longer happens: Nobody listened; judged from the code and the rounding. In a 120 bpm song with eighth-note triplets, put the cursor on the third note of a triplet and press Space: the sound starts with the following note. Select from that note and press Ctrl+Space with Loop on: the selected first note is missing on every round. A test can show it: build a timeline from such a MIDI file and call PlaybackEngine.Play with the time from EditorPlayback.StartsInMilliseconds; the first note-on is not sent. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X18-001: src/GuitarProWizard.Core/Editing/EditorPlayback.cs:180-181 (StartsInMilliseconds) and :309 (MillisecondsAt) use TempoClock.SecondsAt (src/GuitarProWizard.Core/Midi/NotePreview.cs:103-112), an exact double. src/GuitarProWizard.Core/Playback/SoundTimeline.cs:82 (From) takes each event time from DryWetMidi's TimeConverter, whose MetricTimeSpanConverter.TicksToMicroseconds rounds to a whole microsecond (MathUtilities.RoundToLong, Math.Round AwayFromZero; DryWetMidi 8.0.3). src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1851 passes the start through TimeSpan.FromMilliseconds (kept to 0.1 microsecond). src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:344 (StartAt: next = song.IndexAt(from)) and SoundTimeline.cs:131 (IndexAt: first event not earlier than the time) skip an event a fraction of a microsecond before the start; ChannelState.ChaseBefore never chases notes. Example at 120 bpm (500000 microseconds a quarter, 960 ticks): tick 640 is exactly 333333.33 microseconds, the note-on is stored at 333333, the start is 333333.3, so the note is skipped. The loop round uses the same start (PlaybackEngine.cs:288).",
+   "Settled (QA-X18-001): How should the start and the sound's note times be made to agree? -> A 1 ms tolerance in the engine at every start and loop round (One place covers the Editor, the roll and the results, and 1 ms is far below what anyone hears.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/NotePreview.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Playback/SoundTimeline.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorPlaybackTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X18-002",
+  "title": "Fix QA-X18-002: At the end of Play selection the first note after the selection is struck and cut at once",
+  "objective": "QA-X18-002: In PumpDue, when a played range has an end (rangeEnd not null) and songTime has reached it, send with includesLimit: false and leave out note-ons that start within 1 ms before the end (the same tolerance constant as QA-X18-001); do the same for note-ons within 1 ms before a loop end. Add an engine test with until exactly at a note's start.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X18-002)",
+  "fr": [
+   "QA-X18-002 (medium, sound): When a selection (or a stretch of the roll's ruler) is played once, playing ends where the last selected note ends, which is usually exactly where the next note starts. The engine sends every message up to and including that end time, so the next note's start goes out too, and in the same moment the engine ends all notes. The synth plays the attack of a note that is not in the selection: a short pluck of the next note or chord at the end of every such play. The same happens at each round of a loop whenever the next note's rounded time falls a fraction of a microsecond before the loop end (see QA-X18-001 for the rounding). Fix: In PumpDue, when a played range has an end (rangeEnd not null) and songTime has reached it, send with includesLimit: false and leave out note-ons that start within 1 ms before the end (the same tolerance constant as QA-X18-001); do the same for note-ons within 1 ms before a loop end. Add an engine test with until exactly at a note's start."
+  ],
+  "ac": [
+   {
+    "description": "QA-X18-002 no longer happens: Nobody listened; judged from the code. At 120 bpm, select two plain eighth notes that are followed by another note and press Ctrl+Space with Loop off. The MIDI sent at the end is: note-on of the next note, then its note-off in the same millisecond; how loud the pluck is depends on the synth's release. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X18-002: src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:292 (PumpDue: SendUpTo(Math.Min(songTime, endAt), ...) with includesLimit left at true), :380 (SendUpTo sends events whose time equals the limit), :298-303 (at endAt: SilenceNotes, so the note just started is ended at once). The range end comes from src/GuitarProWizard.Core/Editing/EditorTransport.cs:146 (range?.End, the end of the last selected beat) and :198 (span.Until). The loop round (PlaybackEngine.cs:283, includesLimit: false) excludes only an exactly equal time. tests/GuitarProWizard.Tests/Playback/PlaybackEngineTests.cs (ARange_StopsItsNotesAtItsEnd_AndEndsATailLater) uses an end of 700 ms, between notes, so it does not catch this.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Playback/PlaybackEngineTests.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PlaybackEngineTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X18-003",
+  "title": "Fix QA-X18-003: The Editor's count-in clicks are lined up with the cursor, not with the song's beats",
+  "objective": "QA-X18-003: Make the count-in from the song's beat grid: take the clicks of the start bar and of the bar before it (ClickTrack.For on the played bars, or the start bar moved back one bar length), keep those that fall in the one bar before the start, and play them shifted to the count-in's time. In BarClicks use the time signature's beat length (the lower number), not bar length divided by the upper number, so a short bar clicks its real beats; for a start in a pickup bar, use the next full bar's meter.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X18-003)",
+  "fr": [
+   "QA-X18-003 (medium, sound): The count-in is one bar of clicks that ends exactly where playing starts, with the high click first. That is right only when playing starts on the first beat of a bar. Started on beat 3, the high 'one' click falls on beat 3. Started on an off-beat note (an upbeat, a pickup note, or the first note the roll starts from), every click falls between the song's beats, so the guitarist counts in on the wrong pulse; with the metronome on, its clicks then jump to the real beats as the music starts. Record while playing uses the same count-in, so a take started this way is counted in off the beat. A short first bar also counts in with its own length: a 1/4 pickup bar gives a single click, and a bar alphaTab marks as a pickup (anacrusis) squeezes all its clicks into the short bar (four clicks within one beat). Fix: Make the count-in from the song's beat grid: take the clicks of the start bar and of the bar before it (ClickTrack.For on the played bars, or the start bar moved back one bar length), keep those that fall in the one bar before the start, and play them shifted to the count-in's time. In BarClicks use the time signature's beat length (the lower number), not bar length divided by the upper number, so a short bar clicks its real beats; for a start in a pickup bar, use the next full bar's meter."
+  ],
+  "ac": [
+   {
+    "description": "QA-X18-003 no longer happens: Nobody listened; judged from the code. Turn on Count-in and Metronome, put the cursor on the 'and' of beat 2 in a 4/4 bar and press Space: the four count-in clicks fall half a beat off the metronome clicks that follow. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X18-003: src/GuitarProWizard.Core/Editing/EditorTransport.cs:212-216 (CountInAt: the played bar that contains the start) -> src/GuitarProWizard.Core/Playback/ClickTrack.cs:34-38 (CountInFor: that bar's clicks moved to start at 0) -> src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:160 (countInStart = start - length), so the clicks sit at start - length + k * beat, spaced from the cursor. ClickTrack.cs:54-55 (BarClicks: beat length = bar length / numerator, so a shortened bar squeezes its clicks). Guide docs/manual/guide.md:830 ('Count-in clicks one bar before the music') and :1404 (Record uses the count-in).",
+   "Settled (QA-X18-003): How should the count-in sound when playing starts in the middle of a bar? -> One bar of clicks before the start, on the song's real beats, the high click on the real first beats (It keeps the 'one bar' the guide promises, and the clicks match the music and the metronome.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Playback/ClickTrack.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorTransportTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

@@ -1,0 +1,11 @@
+{
+  "id": "W21",
+  "round": "r17",
+  "verdicts": {
+    "R17-W21-001": {
+      "verdict": "confirmed",
+      "why": "True: src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs:138-150 (NextString) looks only in the direction asked for, and src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs:193-196 (WhyNotMovable) then says that no other string can play the note. Example in standard tuning: fret 5 on the B string (64) is also fret 0 on the high e string and fret 9 on the G string; fret 0 on the high e string, string up: refused with this sentence, although five strings below can play it from fret 5 on. Callers src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:29-31 and :75-76. tests/GuitarProWizard.Tests/Editing/RollGuitarToolsTests.cs:114 holds the wrong words fast and must change with it. No known finding covers it: R4-E12-003 (SS-QB-C10-C02) is about Move to string with the string the note is on already, R2-B15-002, R10-L02-005 and R9-K13-004 are about Refret and other tools. Low is right: nothing is changed wrongly, and the other line of the menu does what the user wants. The repair is right; build it with R4-E12-003, which changes the same method. THE FURTHER PLACE FOR R3-D09-005 (SS-QB-C05-C15): the sentence 'Bar 1 has 1 beats' at src/GuitarProWizard.Core/Editing/RollEditTools.cs:207 is right, but that finding names this very line in its proof and asks in its repair for all places named there, so it needs no added words. SECOND JOB (d): src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs and src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs were read again from the first to the last line. Everything a person could meet there is known: the modifier key that is noticed only when the mouse moves (R9-K05-003), notes sounding early that cannot go to the first beat (R9-K05-002), crooked rhythms after resizing (R4-E15-004), the drag that ends in another place when the page turns (R17-W11-001). Mute and Solo from the menu bar go through the same mixer event as the buttons, and lines without a key never reach the key path. Nothing new."
+    }
+  },
+  "extra": []
+}

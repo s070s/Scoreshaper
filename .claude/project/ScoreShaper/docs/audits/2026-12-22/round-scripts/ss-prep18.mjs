@@ -1,0 +1,20 @@
+// makes the round 18 versions of the working scripts and adapts check-audit.mjs, fixes.mjs and BRIEF.md; run once from the audit folder, after the tasks of round 17 are written
+import fs from 'node:fs';import path from 'node:path';const T=import.meta.dirname+path.sep;const DRY=!process.argv.includes('--write');
+const put=(from,to,change)=>{const old=fs.readFileSync(from,'utf8');const next=change(old);if(next===old)throw new Error('nothing changed: '+from);if(!DRY)fs.writeFileSync(to,next);console.log(DRY?'would be ok':'ok',path.basename(to))};
+const must=(s,a,b)=>{if(!s.includes(a))throw new Error('not found: '+a);return s.replaceAll(a,b)};
+const chain=(s,...pairs)=>pairs.reduce((t,[a,b])=>must(t,a,b),s);
+put(T+'ss-addto17.mjs',T+'ss-addto18.mjs',s=>chain(s,["ROUND = 'r17'","ROUND = 'r18'"],["startsWith('R17')","startsWith('R18')"],['.studies.filter((t) => /W2[45]/.test(t.id))','.finals.filter((t) => /X(19|2[01])/.test(t.id))']));
+put(T+'ss-close17.sh',T+'ss-close18.sh',s=>chain(s,['ss-close17','ss-close18'],['ss-addto17','ss-addto18'],['round 17','round 18'],['ss-step.mjs r17','ss-step.mjs r18'],['/r17/','/r18/']));
+put(T+'ss-ex17.mjs',T+'ss-ex18.mjs',s=>must(s,'verdicts/r17/','verdicts/r18/'));
+put(T+'ss-order17.mjs',T+'ss-order18.mjs',s=>chain(s,['verdicts/r17','verdicts/r18'],['ss-links17','ss-links18']).replaceAll('round 17','round 18'));
+put(T+'ss-link17add.mjs',T+'ss-link18add.mjs',s=>must(s,'ss-links17','ss-links18').replaceAll('ss-link17add','ss-link18add'));
+put(T+'ss-tog17.mjs',T+'ss-tog18.mjs',s=>must(s,'ss-links17','ss-links18').replaceAll('ss-tog17','ss-tog18').replaceAll('R17-','R18-'));
+put(T+'ss-run17.sh',T+'ss-run18.sh',s=>chain(s,['round 17','round 18'],['findings/r17','findings/r18'],['seventeenth round','eighteenth round'],['ss-run17','ss-run18']));
+put(T+'ss-links17.mjs',T+'ss-links18.mjs',s=>must(s,'ss-links17','ss-links18').replaceAll('ss-before17','ss-before18').replaceAll('round 17','round 18').replaceAll("startsWith('R17')","startsWith('R18')").replace(/const after = \{[^]*?\n\};/,'const after = {\n};').replace(/const before = \{[^]*?\n\};/,'const before = {\n};').replace(/const together = \[[^]*?\n\];/,'const together = [\n];'));
+put('check-audit.mjs','check-audit.mjs',s=>must(s,'[CUBDEFGHJKLMNPQSTW]','[CUBDEFGHJKLMNPQSTWX]'));
+put('fixes.mjs','fixes.mjs',s=>chain(s,['...(plan.studies ?? [])]','...(plan.studies ?? []), ...(plan.finals ?? [])]'],['or one of round 11 to 17','or one of round 11 to 18']));
+put('BRIEF.md','BRIEF.md',s=>must(s,'or a user with the journey in `users[].seventeenth`.','or a user with the journey in `users[].seventeenth`. In round 18, the last one, it is a final look (`X01`..., `finals` in `lanes.json`: chords, loudness, texts, strings, copy and paste, the piano roll, playing and sending out with settings by chance, every sentence of the Editor, files read least, files where most was found, planned repairs, the first tasks) or a user with the journey in `users[].eighteenth`.'));
+const helper=(s)=>s.replaceAll('round 17','round 18').replaceAll('findings\\r17','findings\\r18').replaceAll('findings/r17','findings/r18').replaceAll('verdicts/r17','verdicts/r18').replaceAll('verdicts\\r17','verdicts\\r18').replaceAll('ids R17-','ids R18-');
+const copies=(s)=>must(s,'made by the auditors of rounds 10 to 16 and of this round lie','made by the auditors of rounds 10 to 17 and of this round lie');
+put(T+'r17-auditor.md',T+'r18-auditor.md',s=>copies(chain(helper(s),['`studies` for W01-W25, `users[].seventeenth` for U01-U10','`finals` for X01-X21, `users[].eighteenth` for U01-U10'],['About 2,160 findings','About 2,210 findings'])));
+put(T+'r17-checker.md',T+'r18-checker.md',s=>copies(helper(s)));

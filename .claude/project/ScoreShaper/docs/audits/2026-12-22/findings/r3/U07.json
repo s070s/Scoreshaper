@@ -1,0 +1,134 @@
+{
+  "id": "U07",
+  "round": "r3",
+  "checked": [
+    "Three MIDI clips: open a .mid as a song, drop one on the roll, Merge MIDI (MidiFileReader, MidiImporter, BarLayout, RhythmGrid, VoiceBuilder, MidiNoteValues, RollMidiImport, PianoRollView, EditorView, LayoutPlanner.CutOverlaps; guide 1845-1852)",
+    "Quantize, Clear exact playback, Apply swing, Groove and swing, Humanize helpers (QuantizeCommand, ClearPlaybackCommand, SwingCommand, SwingTool, GrooveCommand; guide 976-1003, 1986)",
+    "Chords and Chord progression, Chord to arpeggio, Chord to strum, Ostinato, Pattern library, Arrange into bars (ProgressionCommand, ArpeggioCommand, StrumCommand, OstinatoPattern, PatternInsertCommand, ArrangeIntoBarsCommand)",
+    "Changing written lengths of MIDI notes: length keys, split, half and double time, map to subdivision, Change durations (RhythmCommands, HalfDoubleCommand, MapSubdivisionCommand, SplitNotesCommand, ChangeDurationCommand, NoteLength)",
+    "Ghost notes and accents on notes with an exact velocity (RollLaneCommands, NoteMarkCommand, NotePerformanceMidi, alphaTab MidiFileGenerator)",
+    "Pitch curves: Bend and vibrato, Bend ramp, roll curves, tension, and their way into a Guitar Pro file (BendCommand, BendCurve, BendRampCommand, RollCurves, RollCurveCommand, RollTension, NotePerformanceRounding, alphaTab MidiFileGenerator)",
+    "A bridge in another key and meter: time signature, key signature, tempo, sections, Duplicate section, song key of the tools (BarCommands, SectionDuplicate, DiatonicStep, SongKey, RollScale)",
+    "Layered drums: drum list, drum rows, dropped and merged drum clips (DrumKit, RollDrumRows, RollMidiImport)",
+    "Other sounds and sound banks (ChangeInstrumentCommand, SampledSynth, SampledSound, SoundBankFile)",
+    "Stems and mix as audio (EditorAudioExport, AudioExportJob, AudioRender, WavFile, AudioExportWindow; guide 685)",
+    "MIDI and Guitar Pro export, New part, Export selection MIDI (EditorExport, NewPart, ScoreWriters, RollMidiExportTool)",
+    "Save, Save as, reopen, backup copies, stores beside the song (SongSaver, EditorSaving, EditorViewModel saving, EditorBackups, NotePerformanceEntry, TrackColourStore, PartStore, ToolSettingsStore, PatternLibraryStore)"
+  ],
+  "already_known": [
+    "R1-C05-002",
+    "R1-C05-018",
+    "R2-U07-004",
+    "R3-D05-003",
+    "R2-B01-005",
+    "R1-C05-004",
+    "R1-C01-016",
+    "R1-C01-005",
+    "R1-C06-005",
+    "R1-U07-006",
+    "R1-C15-007",
+    "R2-B18-004",
+    "R1-C10-003",
+    "R2-U07-002",
+    "R1-C10-015"
+  ],
+  "not_checked": [
+    "How any of this sounds and looks in the running app: this was a walk on paper.",
+    "Flam, hi-hat state, drum roll and rim shot commands were not read again in this round.",
+    "How the settings file is read by a newer version after an update was not followed, only the stores that belong to a song.",
+    "FLAC as an export: neither the guide nor the export window offers it (only WAV), so it is no finding."
+  ],
+  "findings": [
+    {
+      "id": "R3-U07-001",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Saving a song as a MIDI file drops chord names, sections, fingerings and all marks, and neither the app nor the guide says so",
+      "problem": "A producer opens a MIDI file from his music program, adds chord names, section names, lyrics, string and fret choices, palm mutes and repeats, and presses Save. The song came from a .mid file, so it is written as a .mid file again. A MIDI file has no room for all this. The app only says 'Saved song.mid.' in green and treats everything as saved, and the backup copy with the full song is removed. The next time the song is opened, the work is gone. A Guitar Pro save, which loses far less, does give a warning, and that warning even says 'A MIDI file keeps them exact.' The MusicXML export also lists what its file does not hold.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1939 (Save) uses the song's own path, so an opened .mid is saved as .mid. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2001 (SaveTo) sets the warning to empty for a MIDI path. src/GuitarProWizard.Core/Editing/SongSaver.cs:73 and :76 make neither the rounding nor the list of marks for MIDI, and :94 checks only that the MIDI file can be read. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2082-2088 (Write) removes the backup copies and marks the song as saved; :2098-2099 shows the plain success line. The save question (src/GuitarProWizard.Core/Editing/EditorSaving.cs:53, SaveOverQuestion) names only the file and the Recycle Bin. The writer (src/GuitarProWizard.Core/Export/ScoreWriters.cs:137, Draft) writes notes, controllers, tempo and track names; a search for marker, lyric and text events in src/GuitarProWizard.Core and in alphaTab's MidiFileGenerator finds none being written. The guide says only that a MIDI save 'keeps every value of the roll exactly' (docs/manual/guide.md:2036) and that repeats are written out (docs/manual/guide.md:1237). The owner's decision E2-0411 (questionnaire of December, DECISIONS, line 417) accepts that marks do not come back from MIDI, but adds 'and the guide says so'; the guide does not. R1-C01-005 is about reading MIDI files, not about this save.",
+      "how_to_see": "Open a .mid file in the Editor, give bar 1 a section name, put a chord name and a palm mute on a beat, press Ctrl+S and agree. The line says 'Saved ...mid.' Open the file again: section, chord name and palm mute are gone.",
+      "root_cause": "The save warning was made for the exact MIDI values that Guitar Pro cannot hold; the opposite direction, notation that MIDI cannot hold, was never given a warning.",
+      "fix": "In SongSaver.Save, for a .mid path, count what the song has and MIDI cannot hold (sections, chord names, lyrics and texts, technique and other marks as Stage2Marks.Read already lists them) and return one warning, in the way the MusicXML export does: 'A MIDI file does not hold: section names (3), chord names (12), palm mute (8). Use Save as with Guitar Pro (.gp) to keep them.' Show it before the question, where the rounding warning for .gp is shown now (EditorViewModel.SaveTo), and in the saved line. A song with nothing to lose gets no warning. Add the sentence to 'Save, rename and delete' in the guide. Tests in the SongSaver tests: a song with a section and a palm mute saved as .mid gives a warning that names both; a plain opened MIDI file gives none; a .gp save is as before.",
+      "open_task": null,
+      "question": {
+        "text": "What should Save do for a song that was opened from a MIDI file and now has notation a MIDI file cannot hold?",
+        "options": [
+          "Save as MIDI and name in one warning what the file does not hold, before the question",
+          "Always open Save as with Guitar Pro chosen",
+          "Only write it in the guide"
+        ],
+        "chosen": "Save as MIDI and name in one warning what the file does not hold, before the question",
+        "why": "It keeps Ctrl+S as it is, follows the warning that Guitar Pro and MusicXML files already have, and the user can still cancel and choose Guitar Pro.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R3-U07-002",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The swing of a reopened Guitar Pro song cannot be changed or taken away, and Apply swing adds a second swing on top",
+      "problem": "You swing a part, save the song as Guitar Pro and open it again a month later. The swing is now a swing sign on the bars, which is what the guide promises. But no tool in ScoreShaper can change or remove that sign. Apply swing at 50 % answers that nothing changes, and any other amount is added to the swing that already plays: the second eighth comes much too late, far beyond the hardest swing the tool allows. The guide says the opposite: the amount you set is the amount you hear, and 50 takes the swing away. The same happens with every Guitar Pro song that already has a swing sign.",
+      "proof": "src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:83 (RoundSwing) writes the swing as the bar's triplet feel, and the notes' own shifts are not in the file. After reopening alphaTab plays that sign (MidiFileGenerator._generateBeat, line 849; PlayerSettings.PlayTripletFeel is true and src/GuitarProWizard.Core/Loading/ScoreReader.cs:39 changes no setting). src/GuitarProWizard.Core/Editing/SwingCommand.cs:134 (EarlierDelay) knows only the app's own mark, which a reopened song does not have, so src/GuitarProWizard.Core/Editing/SwingCommand.cs:109 adds the full delay to an off-beat that already plays late: with a triplet feel it sounds on tick 640 of 960, and 60 % makes it 736, which is 77 %. At 50 % nothing changes and src/GuitarProWizard.Core/Editing/SwingCommand.cs:115 refuses. A search for TripletFeel in src shows only code that copies or compares it (src/GuitarProWizard.Core/Building/BeatChunker.cs:306, src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:515, src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:104, src/GuitarProWizard.Core/Editing/MultiBarRestRuns.cs:107), none that sets or clears it for the user. Promise: docs/manual/guide.md:995-996. tests/GuitarProWizard.Tests/Editing/SwingCommandTests.cs:111 checks the sign in the saved file, no test swings the reopened song. The fix of R1-C05-002 (keep the delay with the note) does not reach a song whose swing is only the sign.",
+      "how_to_see": "Swing a bar of eighths at 66 %, save as .gp, open the file. Apply swing at 50 %: refused, and it still swings. Apply swing at 60 %: the off-beats come later than before instead of earlier.",
+      "root_cause": "Swing lives in two places, the notes' shifts and the bar's sign, and the tool looks only at the first.",
+      "fix": "Build it with R1-C05-002. When SwingCommand works on a bar that has a triplet feel, it first turns the sign into the same delays on the off-beat notes of that bar in every track and voice (the delay kept with the note, as R1-C05-002 asks) and clears the sign; then the new amount replaces the delay of the selected notes. So notes that are not selected sound as before, 50 % takes the swing away, and a later Guitar Pro save writes the sign again from the notes. Undo puts the sign back. Swing window's sentence at 50 % is R1-C05-018. Tests in SwingCommandTests: a swung bar saved and reopened, then 50 gives straight eighths in the MIDI bytes; then 60 gives the off-beat at 576; a second track that was not selected keeps its swing; undo brings the triplet feel back.",
+      "open_task": null
+    },
+    {
+      "id": "R3-U07-003",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Ghost note and Accent change nothing you can hear on notes with an exact velocity, such as the notes of most MIDI files",
+      "problem": "The guide says that a ghost note is soft. On a song opened from a MIDI file, a dropped clip, a recorded take or any note whose velocity was dragged, making it a ghost note puts it in brackets, but it plays exactly as loud as before. Accent and Heavy accent do not make such a note louder either. On notes without an exact velocity the same tools are heard. After saving as Guitar Pro and opening again the same note suddenly is soft, so the sound of the drum part changes. The guide names this limit only for dynamics marks (ppp to fff), not for ghost notes or accents.",
+      "proof": "alphaTab makes a ghost note one step softer and an accent one or two steps louder (MidiFileGenerator._getNoteVelocity, lines 1308-1319). src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:208-210 (Change) then replaces that loudness with the note's exact velocity, for playback, MIDI files and audio alike; nothing in the Export folder looks at the ghost or accent mark for it. src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:82 (ValuesOf) gives every note of a MIDI file with different loudnesses an exact velocity, and src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:359 does so for dropped and merged notes. src/GuitarProWizard.Core/Editing/PianoRoll/RollLaneCommands.cs:37 (Write) sets only the mark. Promises: docs/manual/guide.md:466 ('soft, in brackets'), docs/manual/guide.md:1521 and docs/manual/guide.md:1738 ('which are soft'); the exception stands only beside dynamics, docs/manual/guide.md:471. tests/GuitarProWizard.Tests/Editing/Stage2/DrumListTests.cs:86 checks that the mark leaves the stored velocity alone, no test checks the sound. After a Guitar Pro save (src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:111) the velocity is a dynamics mark, so the ghost step works again.",
+      "how_to_see": "Open a drum MIDI file with different velocities, select a snare hit, press Ctrl+Shift+F1 and play: it is in brackets and as loud as before. Save as .gp, reopen: now it is soft.",
+      "root_cause": "The exact velocity is put over the finished loudness, after the marks have already been counted in.",
+      "fix": "In NotePerformanceMidi.Change add the step of the marks to the exact velocity: 16 down for a ghost note, 16 up for an accent, 32 up for a heavy accent, kept to 1-127 (the same steps alphaTab uses for the dynamics). The stored velocity stays as it is, so taking the mark off brings the old loudness back and DrumListTests stays true. Tests: a note with exact velocity 100 plays at 84 as a ghost note, 116 with an accent and 127 with a heavy accent; without marks still at 100.",
+      "open_task": null,
+      "question": {
+        "text": "Should a ghost note or an accent change the sound of a note that has an exact velocity?",
+        "options": [
+          "Yes, by the same step as on every other note",
+          "No, the exact velocity always wins, and the guide says so for ghost notes and accents too"
+        ],
+        "chosen": "Yes, by the same step as on every other note",
+        "why": "The user presses the tool to hear the note softer or louder, and the sound then is the same before and after a Guitar Pro save. A MIDI file from another program has no such marks, so its loudness is not touched.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R3-U07-004",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A Guitar Pro save moves or drops the bend of a note that is tied over a bar line, and gives a wrong reason",
+      "problem": "Bend and vibrato and Bend ramp spread their curve over the whole held note, also when the note is written as two tied notes. The Guitar Pro save measures the curve against the first of the two only. Everything after it is squeezed onto the end of the note. So a bend that should be at the top in the middle reaches it only at the very end, and a bend that goes up and comes back before the end disappears completely. The warning then says 'pitch wheel dropped, it only goes below the note', although the curve only goes above it.",
+      "proof": "src/GuitarProWizard.Core/Editing/BendCommand.cs:35 and src/GuitarProWizard.Core/Editing/BendRampCommand.cs:80 place the points along the whole tied note (NoteLength.SoundTicks). src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:132 (RoundNote) hands RoundWheel the length of the first written note when there is no exact sound length; five lines later RoundLength does use the whole tie, with a comment why (src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:138). src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:241 (BendPointsOf) cuts every later point to the last position, 60, and :248-250 lets the last one win. alphaTab plays a bend over the whole tie (MidiFileGenerator._generateBend, line 1472, with ExtendBendArrowsOnTiedNotes true by default), so position 60 is the end of the whole note. Worked out for a quarter note tied to a whole note (4800 ticks): the ramp point at 2400 lands on 60 instead of 30; an envelope of one whole-note cycle and 200 cents (0, 960, 2880, 3840) becomes two points of height 0, so src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:197-199 counts it as dropped with the words of :265. tests/GuitarProWizard.Tests/Editing/BendToolTests.cs:25 and tests/GuitarProWizard.Tests/Editing/BendRampTests.cs:51 check the curve on tied notes in the song, none saves it as Guitar Pro. The fix of R1-C10-015 gives the piano roll's curves the whole length too, so without this one they would be saved wrongly as well; R2-B01-001 changes how many points are kept, not where they lie.",
+      "how_to_see": "Write a quarter note on beat 4 tied to a whole note in the next bar. Bend and vibrato: Shape Envelope, Cycle length Whole, 200 cents, Repeats 1. Save as .gp: the warning says the curve only goes below the note, and the reopened song has no bend.",
+      "root_cause": "The save takes the length of one written note where the curve belongs to the whole tied note.",
+      "fix": "In NotePerformanceRounding.RoundNote pass NoteLength.SoundTicks(note) to RoundWheel instead of 'LengthTicks ?? DisplayDuration' (it is the exact sound length when there is one, else the whole tie). Do it together with R2-B01-001 and R1-C10-015. Tests: a ramp on a quarter tied to a whole note is saved with its top at position 30; the envelope above is saved as a bend that rises and falls, and the warning says that one curve became a bend; a note without a tie is saved as before.",
+      "open_task": null
+    },
+    {
+      "id": "R3-U07-005",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When several files are dropped on the Editor or the piano roll, only the first is used, without a word",
+      "problem": "A producer selects three MIDI clips in a folder and drops them on the piano roll. Only one of them is added. The line says 'Added 24 notes from bass.mid.' and does not mention the other two. The same happens when several songs are dropped on the Editor: one opens. Which file counts as the first depends on Windows, not on the order the user sees.",
+      "proof": "src/GuitarProWizard.App/PianoRollView.xaml.cs:230 (DroppedMidiPath) takes paths[0] of any number of files, and when the first one is no MIDI file the drop goes on to the Editor. src/GuitarProWizard.App/EditorView.xaml.cs:502 (OnSongDrop) opens paths[0]. The line after the drop is written in src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:300. The guide speaks of one file (docs/manual/guide.md:1849) but names no limit. R1-U08-013 is the same on the Audio page; its fix does not touch these two places.",
+      "how_to_see": "Select three .mid files in Explorer and drop them together on the piano roll, then three songs on the score.",
+      "root_cause": "Both drops read the first path and never look at how many there are.",
+      "fix": "Do it with R1-U08-013: one small helper that returns the first path and, when there were more, the sentence 'One file at a time: (name) was taken.' Use it in PianoRollView.OnSurfaceDrop and EditorView.OnSongDrop and add the sentence to the line that is shown after the drop. Test: three paths give the first one and the sentence, one path gives no sentence.",
+      "open_task": null
+    }
+  ]
+}

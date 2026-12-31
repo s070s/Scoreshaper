@@ -1,0 +1,69 @@
+{
+  "id": "S26",
+  "round": "r15",
+  "verdicts": {
+    "R15-S26-001": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "fix": "",
+      "why": "True. The button, the menu line, the key list, docs/manual/guide.md:466 and the spoken cursor all say Dead note; no text of the program calls such a note muted, and muted is the word for a track that is switched off. A search through all SS-QB plans finds the words Muted notes in no other planned sentence. The order is as told: SS-QB10-C05-B02 is built first, SS-QB12-C11-B02 depends on it. ADD TO SS-QB10-C05-B02 (R10-L01-002): 'The message is: Dead notes have no pitch, so nothing was changed. The program calls these notes Dead note everywhere; muted is the word for a track that is switched off. Keep the sentence in one constant, because the piano roll uses it later too.' ADD TO SS-QB12-C11-B02 (R12-N14-001): 'Up and Down use the constant of SS-QB10-C05-B02: Dead notes have no pitch, so nothing was changed. Do not write a second sentence with Muted notes.'"
+    },
+    "R15-S26-002": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "",
+      "why": "True, but the words of the auditor put the method into the wrong task and miss one place. (1) SS-QB11-C10-B05 (R11-VU06-001) is built before all five named tasks (SS-QB13-C03-A01 waits for it), it makes the helper class for loose hammer-ons and slides, and its message counts them already; so the sentence is needed and made there. (2) The piano roll has a second sentence for the same event today: src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniqueKeeper.cs:55 says Dropped 1 hammer-on or pull-off and 2 slides: no note on the same string follows any more. After R6-G16-001 that reason is not always true (the note can be there, only too far on), and Move to track could show both sentences for one change. (3) src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:107 has the wrong their for one mark, as told. The sentence of SS-QB8-C09-B02 about notes that no string holds, and Retrograde.cs:384 (they only work forward), are other causes and stay. SS-QB10-C06-B07 follows by itself through R10-L05-002. ADD TO SS-QB11-C10-B05 (R11-VU06-001): 'The helper class also has the one method for the sentence. It gets the number and gives nothing for 0, Dropped 1 slide or hammer-on that lost its next note. for 1, and Dropped 3 slides or hammer-ons that lost their next note. for more. Use it in DisplaceCommand.Apply (DisplaceCommand.cs:107 says their for one mark today) and in RollTechniqueKeeper.Dropped in place of its own sentence (hammer-ons and slides counted together), so that one change never shows two sentences about the same marks. Test the method with 0, 1 and 3; PianoRollGuitarTests.cs:293 changes with the sentence.' ADD TO SS-QB13-C03-A01 (R13-P10-002): 'Take the sentence from the method in the helper class of SS-QB11-C10-B05: Dropped 3 slides or hammer-ons that lost their next note. Write no own text.' ADD TO SS-QB10-C06-B05 (R10-L05-002): 'Take the sentence from the method in the helper class of SS-QB11-C10-B05 (slides or hammer-ons, in this order). Write no own text.' ADD TO SS-QB6-C09-C04 (R6-G08-005): 'Take the sentence from the method in the helper class of SS-QB11-C10-B05: Dropped 1 slide or hammer-on that lost its next note. Write no own text.' ADD TO SS-QB13-C06-C06 (R13-VP07-001): 'Take the sentence from the method in the helper class of SS-QB11-C10-B05. Write no own text.' ADD TO SS-QB14-C05-C06 (R14-VQ05-001): 'Take the sentence from the method in the helper class of SS-QB11-C10-B05: Dropped 1 slide or hammer-on that lost its next note. Write no own text.'"
+    },
+    "R15-S26-003": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "fix": "",
+      "why": "True. EditorSongs.TextTabNotice (src/GuitarProWizard.Core/Editing/EditorSongs.cs:139-153) joins all its sentences, so after both tasks a tab with guitar and bass by turns would say that all rows were read as one track and that they were read as 2 tracks. The order is as told: SS-QB12-C01-B09 depends on SS-QB-C01-B21, so the words belong into the later one. ADD TO SS-QB12-C01-B09 (R12-N04-003): 'This sentence takes the place of the one from SS-QB-C01-B21 about rows without bar numbers; the notice never has both. It counts the rows without bar numbers and the tracks they went into, and stands only when at least two such rows were joined: 10 rows were read as one track. or 20 rows were read as 2 tracks. Test: ten rows of guitar and ten of bass by turns give one sentence with 20 and 2; ten rows of one guitar give one sentence with 10 and one track; a tab with bar numbers gives none.'"
+    },
+    "R15-S26-004": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "fix": "",
+      "why": "True. RollTrackTools.PreviewMove (src/GuitarProWizard.Core/Editing/PianoRoll/RollTrackTools.cs:98-116) writes track 2 (Bass) today, and the planned form for shown names is also Name (track 2), never 2: Name (R8-J09-003). The form with the colon stands only in lists and tick boxes, where it is the choice itself. No other planned sentence uses it. ADD TO SS-QB5-C08-C01 (R5-F09-004): 'In sentences a track is written as PreviewMove writes it today: This song has no track 2 (Bass). Use Move to track to choose one. And: 4 notes are copied to track 2 (Bass) and track 3 (Piano). The form 2: Bass stays in the lists and tick boxes only.'"
+    },
+    "R15-S26-005": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "",
+      "why": "True: there is no installer, SS-QB-C16-B03 takes the advice away and the later SS-QB10-C17-C03 would bring it back. One thing is missing: the sentence stands in two constants of the same name, src/GuitarProWizard.App/Sound/SampledSound.cs:15 (while playing) and src/GuitarProWizard.App/Sound/AudioExportJob.cs:23 (Export as audio), and SS-QB-C16-B03 speaks of one. These are the only two places in the program with install ScoreShaper again. ADD TO SS-QB-C16-B03 (R1-U01-003): 'There are two sentences with this ending, both called BuiltInMissingSentence: SampledSound.cs:15 and AudioExportJob.cs:23. Change both. Test: no text in src says install ScoreShaper again.' ADD TO SS-QB10-C17-C03 (R10-U07-001): 'In the sentence for the built-in bank keep the ending that SS-QB-C16-B03 has written by then: or unzip ScoreShaper again (right-click the zip, Extract All). Never write install ScoreShaper again: there is no installer.' BY HAND: R15-S04-001: the sentence for a zip says Unzip it first, not Unpack it first, because the program, the guide and the quick starts say unzip and Extract All to the user: This is a zip file. Unzip it first (right-click the zip, Extract All), then drop the folder."
+    },
+    "R15-S26-006": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "fix": "",
+      "why": "True. SS-QB14-C18-C04 (R14-Q14-003) is built later, changes the same page to tick and does not list this new sentence, so it would stay as the only one with check. No other planned sentence for the user asks him to check a box. ADD TO SS-QB11-C13-C04 (R11-VU01-001): 'The sentence is: At least one track must stay. Tick another track first.'"
+    },
+    "R15-S26-007": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "",
+      "why": "True, but the words belong into the earlier task. SS-QB9-C17-C03 (R9-K18-002) needs the name of the box on the Start page first, and SS-QB14-C18-C04 depends on it. So the small list (ending, name of the box) is made in SS-QB9-C17-C03 and used at once by SkippedFiles.Describe (src/GuitarProWizard.Core/Loading/SourceScanner.cs:175). Example Guitar Pro 5 (.gp5) of the auditor would give brackets inside brackets, so the list holds the names without their bracket (src/GuitarProWizard.App/SettingsPage.xaml:132-150). ADD TO SS-QB9-C17-C03 (R9-K18-002): 'Make one small list beside SkippedFiles with the ending and the name of its box on the page, without the bracket of the name: .gp Guitar Pro 7-8, .gpx Guitar Pro 6, .gp5 Guitar Pro 5, .gp4 Guitar Pro 4, .gp3 Guitar Pro 3, .mid and .midi MIDI, .musicxml and .mxl MusicXML, .xml MusicXML as .xml, .capx Capella, .atex alphaTex. The sentence on the Start page and SkippedFiles.Describe both take the name from it: 2 .xml files (tick MusicXML as .xml under File types to read them). Write tick, not check. RobustnessTests.cs:165 changes with the sentence. Test: every name of the list stands in SettingsPage.xaml.' ADD TO SS-QB14-C18-C04 (R14-Q14-003): 'Leave SourceScanner.cs:175 and RobustnessTests.cs:165 out: SS-QB9-C17-C03 has written that sentence with tick and with the name of the box already.'"
+    },
+    "R15-S26-008": {
+      "verdict": "confirmed",
+      "severity": "low",
+      "fix": "",
+      "why": "True: SpokenCursor.NameWords (src/GuitarProWizard.Core/Editing/SpokenCursor.cs:89-91) already turns the sign into the word sharp or flat, but it has no octave, and the four planned sentences write C4, F#2 and the like. A screen reader often leaves the sign # out or says number, so F#4 can be heard as F 4; how each reader says it was not tried, so likely is right. R10-L19-003 (SS-QB10-C09-C05, later) makes the written form with an octave for the eye and is another matter. The order fits: SS-QB-C09-A06 is built first of the four. ADD TO SS-QB-C09-A06 (R1-U09-001): 'Every spoken note name with an octave is made by one method beside NameWords in SpokenCursor, with the spelling of the bar and the signs as words: C sharp 4, B flat 3, D 4. The number is the octave of the letter that is spoken, so B sharp 3 and not B sharp 4 for the pitch of C4. Test: the cursor on a sharp of a piano staff gives a sentence with C sharp 4 and without the sign #.' ADD TO SS-QB-C13-B22 (R4-U09-002): 'The lowest note is named with the method of SS-QB-C09-A06: 4 notes moved to bar 2, beat 1, lowest F sharp 2.' ADD TO SS-QB11-C09-B03 (R11-VU09-001): 'The notes of the beat are named with the method of SS-QB-C09-A06, so the sentence says the beat has D 4 and F sharp 4.' ADD TO SS-QB11-C13-C03 (R11-VU09-002): 'The entered note is named with the method of SS-QB-C09-A06: C sharp 4. Bar 1, beat 2, quarter rest.'"
+    }
+  },
+  "extra": [
+    {
+      "id": "R15-VS26-001",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "New sentences about zip files say 'Unpack' and 'unpacked', while the program, the guide and the quick starts say 'unzip' and 'Extract All'",
+      "problem": "Two planned repairs tell the user to 'unpack' a zip or say that a file 'may still be unpacked'. Everywhere else the user reads 'unzip' and 'Extract All'. 'It may still be unpacked' can also be understood the wrong way round, as if the file could stay unpacked. In the sentence for .ptb files the words 'files' and 'it' do not fit together: 'ScoreShaper cannot read .ptb files. Open it in the program it was made with'.",
+      "proof": "Planned texts: SS-QB12-C13-C01 (R12-U01-003) 'This is a zip file with songs in it. Unpack it first (right-click it in Explorer, Extract All), then open the songs.' and 'ScoreShaper cannot read .ptb files. Open it in the program it was made with and export it as MusicXML or MIDI.'; SS-QB13-C12-C05 (R13-U10-003) 'It may still be unpacked or checked by your virus scanner.' and 'If it is still being unpacked, wait until that is done and press Check again first.' Against them: docs/manual/guide.md:13 and release/itch-install.txt:2 (Extract All) and the planned texts of SS-QB-C16-B03 and SS-QB-C16-C01 (unzip). In src the word unpack stands only in comments and in one reason inside the damaged sentence (src/GuitarProWizard.Core/Loading/NestingGuard.cs:111). No added note of the two tasks and no finding of this round changes these words; R15-S26-005 is about the word install.",
+      "how_to_see": "Search the plans SS-QB12-C13-C01 and SS-QB13-C12-C05 for the word unpack and compare with the guide.",
+      "root_cause": "The sentences were planned in different rounds without one word for this step.",
+      "fix": "Words only, no task of its own. ADD TO SS-QB12-C13-C01 (R12-U01-003): 'The sentences are: This is a zip file with songs in it. Unzip it first (right-click the zip, Extract All), then open the songs. And: ScoreShaper cannot read .ptb files. Open the file in the program it was made with and export it as MusicXML or MIDI.' ADD TO SS-QB13-C12-C05 (R13-U10-003): 'The sentences are: ScoreShaper cannot read NAudio.Core.dll right now. Perhaps the add-on is still being unzipped, or your virus scanner is checking it. Wait a moment, then press Check again. And: If the add-on is still being unzipped, wait until that is done and press Check again first. To the user always write unzip, never unpack.'"
+    }
+  ]
+}

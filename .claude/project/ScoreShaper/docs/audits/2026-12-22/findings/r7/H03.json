@@ -1,0 +1,119 @@
+{
+  "id": "H03",
+  "round": "r7",
+  "checked": [
+    "Every critical and high finding of round 1 in kept.json (52 mistakes), each named in one sentence without its place, then searched in src/GuitarProWizard.Core, App, Cli and AudioAddon",
+    "Sound, volume and pan changes on beats: every place that copies, removes, merges or rebuilds beats (batch track changes, New track, Duplicate, Split, Merge, Paste, parts, practice speeds)",
+    "Batch track changes against their twins in the Editor: Merge, Rename, Copy, Split by pitch",
+    "MusicXML writer: all values that are written only when they change (key, time, clef, tempo)",
+    "All reading and writing of text files and their encodings, the drag folder, the one file watcher, all stores with a name and a rename",
+    "Pickup bars and play order: every use of CalculateDuration and of the played bars",
+    "Curves of bends and whammy bars from reading to saving",
+    "Exact note values (velocity, start, length) against the marks that decide how a note sounds",
+    "All XAML windows for boxes that lose a typed value on Enter or OK, all file dialogs, all places that delete or list files",
+    "MidiJoiner (joined MIDI files): sound, volume and pan at the start of each part",
+    "Places that look only at the first staff or first voice: Play from the first note, sound carrier, tuning planner, text tabs, song facts",
+    "Counts on the 201 real .gp songs in input (read directly from score.gpif)"
+  ],
+  "already_known": [
+    "R1-C06-019", "R6-G16-002", "R2-U04-001", "R5-F07-003", "R2-B05-007", "R3-D02-001", "R1-C03-002", "R3-U07-003", "R4-E09-003", "R2-VB01-001",
+    "R5-F13-001", "R1-U02-005", "R1-C06-017", "R1-C06-014", "R2-B11-001", "R3-D02-002", "R1-C04-013", "R5-F10-001", "R6-G04-002", "R1-C05-004",
+    "R3-VU07-002", "R1-C05-011", "R1-C08-004", "R1-C14-005", "R1-C14-011", "R1-C04-012", "R1-C04-001", "R5-U05-001", "R7-H13-005", "R4-E09-008"
+  ],
+  "not_checked": [
+    "Nothing was run or heard: all findings come from the code, from alphaTab's decompiled source and from counts in the song files",
+    "Comparisons that allow a small difference (tolerances) were not gone through one by one",
+    "Values the old Guitar Pro 3 to 5 reader sets as flags were looked at only for sound changes and tempo",
+    "Voice numbers above four, and lists of drums that may be incomplete, were not searched to the end",
+    "The page builder of the Editor (EditorPage.cs) and the order in which its listeners run after a change were not read in full; list numbers that go stale in windows were checked only for Parts, Tempo and Song check",
+    "The comparisons in Compare and in the check after a save (SongSaver, Stage2Marks) were read only for sound, name and whammy bar",
+    "First staff or first voice only: GuitarProSounds, Lyrics, SongTemplates, KitMap, NoteEntry, TempoRamp, RollTrackTools, ClefTool and the drum and fretboard panes were listed but not judged",
+    "Unused public members were not searched"
+  ],
+  "findings": [
+    {
+      "id": "R7-H03-001",
+      "area": "sound",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The batch track change Merge lets the last guitar's sound win, and later sound changes of one guitar switch the whole merged track",
+      "problem": "When a run merges guitar tracks into one, the new track keeps the name and place of the first guitar, but the sound changes of all joined guitars stay in it. A track has only one sound at a time, so the sound of the guitar joined last wins: a distorted riff can come out as another guitar sound. Later in the song, when the second guitar changes to clean, the first guitar's notes turn clean too. Volume and pan changes of the joined tracks stay in the same way. The Editor's own Merge tracks as voices does it right and keeps the first track's sound. The ready-made preset 'Guitar tracks merged into one track' uses the faulty way. Of the 201 real songs, 87 have guitars with different sounds; in 26 of them the merged track starts with another sound than the first guitar (AC/DC Highway To Hell, Deftones Change, Dream Theater The Mirror, Judas Priest Beyond The Realms), and in 25 a later change of another guitar switches the whole track.",
+      "proof": "src/GuitarProWizard.Core/Tracks/MergeOperation.cs:78 (BuildMergedTrack) takes the first track, and src/GuitarProWizard.Core/Tracks/MergeOperation.cs:126 (MergeBar) puts the voices of all tracks into its bars with their beats as they are; nothing in the file touches beat.Automations. The Editor's twin removes them: src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:139 ('The merged track plays the first track's sound.'). alphaTab's reader puts the starting sound of each track as an Instrument change on its first beat, MidiFileGenerator._generateNonTempoAutomation writes a program change on the channels of the track for each of them, and GpifWriter writes them all as Sound changes of the one track. So bar 1 gets two or more sounds at the same moment and the last one stays. Another way to the same mistake: MergeBar keeps only voices with notes (src/GuitarProWizard.Core/Tracks/MergeOperation.cs:170), so a sound change of the first track that stands on a rest bar is dropped while another guitar plays there. Preset: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:194. The test tests/GuitarProWizard.Tests/Tracks/TrackOperationTests.cs:153 (MergeSameTuningMakesOneTrackWithTwoVoices) looks at notes only. Known findings on the same file (R1-C03-001, R1-C03-002, R3-D02-001) are about harmonics, repeat bars and chord names; their fixes do not touch the sound.",
+      "how_to_see": "Run AC/DC Highway To Hell from the input folder with the preset 'Guitar tracks merged into one track' and play the MIDI file: the merged track starts with program 29 (overdriven) although the first guitar has 30 (distortion). Or look at the program changes at the start of the merged track: there is one for each joined guitar.",
+      "root_cause": "The rule 'the first track's sound is kept' was built only into the Editor's merge, not into the batch merge.",
+      "fix": "In MergeOperation remove the Instrument, Volume and Balance changes from the beats of every voice that does not come from the first track. When a bar of the first track has no notes and its voice is dropped, put its last change of each kind on the first beat of the merged bar. Put the removing step into one small helper that MergeTracksAsVoicesCommand uses too. Tests: two guitars with programs 30 and 29 give one track with only 30; a change of the second guitar in bar 3 is gone; a change of the first guitar on a rest bar is still there.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H03-002",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "New track from a selection plays the sound the track has at the start of the song, not the sound at the selected bars",
+      "problem": "The guide says New track copies the selected notes into a new track 'with the same sound'. It takes the sound the source track starts with. When the guitar starts clean and is distorted from bar 20 on, a selection from bar 40 gives a new track that plays clean. The source track's volume and pan in the mixer are not taken either. In 42 of the 201 real songs at least one track changes its sound later in the song.",
+      "proof": "src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:69 reads source.PlaybackInfo.Program, the sound of the start, and line 71 gives it to AddTrackCommand, which sets only program and channels (src/GuitarProWizard.Core/Editing/TrackCommands.cs:111-113), not volume or pan. src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:140 (CopyBar) copies the changes that stand on beats inside the selected bars, so only a change inside the selection comes along, not the one in force before it. The right rule exists: src/GuitarProWizard.Core/Building/SoundCarrier.cs:27 (CarryIntoBar) does this for parts. Promise: docs/manual/guide.md:1090. R1-C06-002 and R6-G16-002 are the same mistake in Delete bars, New part, Export selection as MIDI and Duplicate section; their fixes do not name this command.",
+      "how_to_see": "Open a song whose guitar changes its sound in the middle, select a bar after the change, choose New track and play the new track alone: it has the sound of bar 1.",
+      "root_cause": "The command reads the track's starting sound instead of asking what is in force at the first selected bar.",
+      "fix": "Ask the shared helper of R6-G16-002 for the sound, volume and pan in force at the first selected bar, give that program to AddTrackCommand, and copy the source's volume and pan. Tests: a track with a change in bar 3 and a selection in bar 5 gives a new track with the later sound; volume and pan are equal to the source; Undo removes the track.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H03-003",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Whammy bar moves with a bend in the line are played and saved as one straight move, and the app says that the Guitar Pro file does this",
+      "problem": "A whammy bar move can go down in two steps: slowly at first and then fast, for example. Guitar Pro keeps that shape in its file. ScoreShaper takes the middle of the move away when the song is opened, so the pitch goes in one straight line in Play, in MIDI files and in the saved Guitar Pro file. Nothing says it. When you draw such a move yourself, it is refused with the sentence that a Guitar Pro file straightens it, which is not true. In the 201 real songs there are 718 whammy moves; 61 of them in 16 songs lie a quarter tone or more off the straight line (Back In Black, T.N.T., Thunderstruck, Take The Time).",
+      "proof": "In the file: Back In Black has a whammy with start 0, middle -400 at 83 % and end -800, so it falls slowly to the half and then fast. alphaTab reads all four points (GpifParser, WhammyBarMiddleValue and its two places), then Beat.Finish takes out both middle points when their height lies between start and end, and GpifWriter._writeStandardWhammy gets two points and writes a straight middle. src/GuitarProWizard.Core/Loading/BendSimplifier.cs:23 runs after that and sees a curve that fits, and the check after a save (src/GuitarProWizard.Core/Editing/Stage2Marks.cs:260) compares with the already straight song, so nobody notices. src/GuitarProWizard.Core/Editing/WhammyCommand.cs:64 blames the file, and docs/manual/guide.md:459 says the same. This is the brother of R1-U04-002, whose fix covers bends only: its restored places stand on notes, and its guide line names bends.",
+      "how_to_see": "Open Back In Black from the input folder, save it under a new name as .gp, and compare the whammy moves in Guitar Pro: the middle point of the original is gone.",
+      "root_cause": "alphaTab removes middle points it regards as unneeded, and the app takes this for a limit of the file format.",
+      "fix": "The points cannot simply be put back, because alphaTab takes them out again after every change of the bar. So be honest: after opening a .gp file, count the whammy moves in score.gpif whose middle lies a quarter tone or more off the straight line, and name them in the same note that R1-U04-002 plans for bends. Change the sentence in WhammyKind.Problem to 'ScoreShaper plays and saves such a whammy curve as a straight line: take the middle points off, or move one above or below both ends.' and the guide line to match. Test: a file with 0, -400 at 83 %, -800 gives the note once; one with a straight middle gives none.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H03-004",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Palm mute, staccato, dead note and let ring are drawn but not heard on notes from a MIDI file",
+      "problem": "In a song opened from a MIDI file nearly every note remembers exactly how long it sounded. This exact length wins over the marks. Select a riff and press Palm mute: the page shows P.M., but Play sounds as before, with long notes instead of short, damped ones. A staccato note is not shorter, a dead note is not a click, and let ring does not ring on. The saved MIDI file and the WAV are the same. No message says why. Only Clear exact playback helps, and that also takes the loudness and the timing of the notes away. The same happens to notes from a recording and to notes whose end was dragged in the piano roll with Alt.",
+      "proof": "src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:80 (ValuesOf) stores an exact length as soon as the sound differs from the written note by one tick (1/960 of a quarter note). src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:205 (Change) then uses this length instead of the time between the start and end that alphaTab has written. alphaTab's MidiFileGenerator._getNoteDuration is where the marks act: a dead note 30 ms, palm mute 80 ms, staccato half, let ring up to the next note on the string; all of that is overwritten. The commands that set the marks do not touch the exact length: src/GuitarProWizard.Core/Editing/NoteMarkCommand.cs:11 (palm mute), :15 (dead note), :30 (staccato), src/GuitarProWizard.Core/Editing/PianoRoll/RollMarkCommand.cs:158. In the whole editing code only src/GuitarProWizard.Core/Editing/ClearPlaybackCommand.cs:37 and the piece rule of src/GuitarProWizard.Core/Editing/SplitNotesCommand.cs:109 set it back to none. docs/manual/guide.md:466 lists the marks without an exception. Not covered by the known ones: R1-C05-004 is about a new written length, R3-VU07-002 about Humanize making marked notes longer, R3-U07-003 about the loudness of ghost notes and accents.",
+      "how_to_see": "Import a MIDI file with a guitar track, select a bar of eighth notes, press P and play the bar: nothing changes. Do the same with typed notes: they sound damped.",
+      "root_cause": "Two things decide how long a note sounds, the mark and the exact length, and the older exact length always wins.",
+      "fix": "When a command turns on palm mute, staccato, dead note or let ring, set the exact length of the note to none (on the first note of a tie), keeping velocity, start and pitch curve. Put this in one helper in NoteLength next to the question planned in R3-VU07-002 ('does a mark decide how long this note sounds') and call it from the mark commands of the score, of the roll and of Details. Undo must bring the old length back. Turning a mark off changes nothing more. Tests: a note with an exact length of 400 ticks and palm mute ends after 80 ms in the MIDI; velocity and offset stay; Undo gives 400 back.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H03-005",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Track changes that rename a track in a run leave the old short name, so the staves still show the old name",
+      "problem": "A track has a full name and a short name; the short one stands in front of the staves. The track change Rename changes only the full name. After 'Guitar' was replaced by 'Lead', the track list says Lead 1, but in front of the staves the Editor and Guitar Pro still show the old short name, and a MusicXML file carries it too. The same goes for the new name of a merged track, and copies and split tracks all show the same short name, so they cannot be told apart on the page. The Editor's own Rename track does it right. Of the 1,469 tracks in the 201 real songs, 1,448 have a short name. The PDF sheets are not touched, because they make their own short names.",
+      "proof": "src/GuitarProWizard.Core/Tracks/RenameOperation.cs:26 sets track.Name only. The same in src/GuitarProWizard.Core/Tracks/MergeOperation.cs:48 (new name), src/GuitarProWizard.Core/Tracks/DuplicateOperation.cs:61 (copies) and src/GuitarProWizard.Core/Tracks/SplitByPitchOperation.cs:104 (ranges). The Editor sets both: src/GuitarProWizard.Core/Editing/TrackCommands.cs:303-304 and src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:21-22. alphaTab fills a short name from the full name only when it is empty (Track.Finish), so the old one stays, also for MIDI and .gp5 songs, which got theirs when the song was opened. The short name is what is drawn (src/GuitarProWizard.Core/Editing/StaffNamesTool.cs:41), GpifWriter saves it, and src/GuitarProWizard.Core/Export/MusicXmlWriter.cs:150-152 writes it as part-abbreviation. The test tests/GuitarProWizard.Tests/Tracks/TrackOperationTests.cs:71 (RenameReplacesTextInAnyCase) checks the full name only.",
+      "how_to_see": "Run a song with the track change Rename (replace 'Guitar' with 'Lead') and open the new .gp file: the label in front of the staff is still the old short name.",
+      "root_cause": "One value is kept in two places, and only the Editor's commands change both.",
+      "fix": "Add one method, for example TrackLayout.SetName(track, name), that sets the name and the short name (TrackLayout.ShortNameOf) and use it in the four batch changes and in the Editor's commands. Rename should leave the short name alone when the full name did not change. Tests: after Rename, Merge with a new name, Copy and Split by pitch the short name follows the new name; a track that Rename does not hit keeps its own short name.",
+      "open_task": null
+    },
+    {
+      "id": "R7-H03-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Play in the piano roll skips the opening of a track when only its left hand or a second voice plays there",
+      "problem": "In the piano roll, Play starts at the first note when the cursor stands before it. The first note is looked for only in the first voice of the upper staff. When a piano track begins with the left hand alone, Play jumps over that opening. In the 201 real songs this happens in 4 tracks: in Hells Kitchen the synthesizer plays from bar 18, but Play from bar 1 starts at bar 80; the others skip 2 to 7 bars.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs:238 (FirstNote) looks at found.Voices[0] of BarOf, and src/GuitarProWizard.Core/Editing/EditorPlayback.cs:545 (BarOf) takes Staves[0]. src/GuitarProWizard.Core/Editing/EditorTransport.cs:249 (StartPlace) moves the start there. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2453 asks for it whenever the roll is shown and Play was not told to start at the cursor. Promise: docs/manual/guide.md:2013. R1-C09-003 (Play starts at the wrong place in voice 2) and R1-C11-001 (the roll does not show the left hand) are the same habit of looking only at the first voice and staff; neither names this method.",
+      "how_to_see": "Open Dream Theater - Hells Kitchen from the input folder, go to the Synthesizer track, open the piano roll, put the cursor in bar 1 and press Play: the music starts at bar 80.",
+      "root_cause": "The first note is searched in one voice of one staff.",
+      "fix": "In FirstNote go through the bars and take the first bar in which any voice of any staff of the track has a note; start at the beat of the first voice that sounds at or before that note. Build it with R1-C09-003. Test: a track with two staves, left hand from bar 1 and right hand from bar 3, starts in bar 1.",
+      "open_task": null
+    }
+  ]
+}

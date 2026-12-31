@@ -1,0 +1,38 @@
+{
+ "id": "G11",
+ "round": "r6",
+ "verdicts": {
+  "R6-G11-001": {
+   "verdict": "changed",
+   "proof": "src/GuitarProWizard.AudioAddon/BasicPitchNotes.cs:226 (ToNote) scales the note strength to a velocity from 1 to 127 and puts it into BasicPitchNote. src/GuitarProWizard.AudioAddon/BasicPitchNotes.cs:57-58 (ToFoundNotes) turns the notes into FoundNote without it; the record at src/GuitarProWizard.Core/Audio/AudioContract.cs:19 (FoundNote) has no field for it. src/GuitarProWizard.Core/Audio/AudioMidiWriter.cs:17 has the constant NoteVelocity = 90 and line 62 (ToBytes) writes it for every note. Example: notes of strength 0.8 and 0.4 get 102 and 51 in the add-on, and both are 90 in the song. For Chords and Piano these are the notes of the song itself (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:160, FindChordNotes). A second loss waits behind the first: src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:82 keeps a velocity only as an exact value beside the note, the MIDI import writes no dynamics, and src/GuitarProWizard.Core/Audio/AudioSongSaver.cs:78 (Write) saves with the plain GuitarProWriter.ToBytes. Only src/GuitarProWizard.Core/Editing/SongSaver.cs:73 (the Editor's save) rounds exact values to dynamics first. So the .gp in 'From audio', which is what the Editor opens, would have every note at forte even when the velocity reached the song. Decision AU-0040, 'Settled' in the done task SS-AU2-BP-NOTES; no later answer, SPEC.md or HANDOFF.md takes it back.",
+   "fix": "Add a velocity to FoundNote (last, with 90 as its default) and raise AudioContract.Version, because the add-on is built against it. BasicPitchNotes.ToFoundNotes passes the note's velocity on, ChordGrouper.Join (which makes a new FoundNote) keeps the larger of the two, and AudioMidiWriter.ToBytes writes note.Velocity. Then the song must also keep it in its Guitar Pro file: for Chords and Piano AudioSongBuilder.Build sets the dynamics of each beat and its notes from the middle of their velocities with NotePerformanceRounding.NearestDynamics, before Prove, the way EnterPlayedKeysCommand does. Do not call NotePerformanceRounding.Apply in AudioSongSaver: it would also turn every sound that rings a little longer than its written note into Let ring. Guitar, bass and voice as single notes and drums keep 90 and get no dynamics, since their notes come from other finders. Tests: ToFoundNotes keeps 102 and 51; Join keeps the larger; a piano job with a loud chord (102) and then a soft one (51) gives, after AudioSongSaver.Save and opening the file, f for the first and p for the second; single notes are saved as today. Run the accuracy check once afterwards; pitches and starts must not change.",
+   "why": "The loss is true, line by line, and no kept finding covers it (R5-F03-003 and -004 are about runs of MIDI songs). Medium stays: the guide promises nothing about loudness, but the owner's words 'Yes, scaled to MIDI velocity so loud and soft notes differ' are not met. The auditor's fix would not work: the exact values would be lost when the song is saved (AudioSongSaver.cs:78), so its test 'exact values also after saving and opening' can never pass, because a Guitar Pro file holds dynamics only (docs/manual/guide.md:1185-1187). 102 rounds to f and 51 to p (NotePerformanceRounding.cs:177). Within one chord a Guitar Pro beat has one dynamic, so a melody note struck together with softer chord notes does not stand out."
+  },
+  "R6-G11-002": {
+   "verdict": "changed",
+   "fix": "In ChordGrouper let piano chords end together too, but only the notes whose ends lie close together: take the middle end of the chord as for guitar and give it to every note of the chord that ends within half a beat of it; clearly longer or shorter notes keep their own end. Then, as for guitar, a note that runs at most half a beat past the start of the next chord ends at that start; one that runs further (a held bass) keeps its end. Without this second step the chords still go to two voices: a common end at 1.05 s and the next chord at 1.00 s are steps 50.4 and 48 at 120 BPM, and any overlap of one step opens voice 2. Tests: starts together, ends 0.90, 1.00 and 1.10 s at 120 BPM give one end and a song with one voice; two such chords, the second starting at 1.00 s, give one voice; a bass note held through three chords keeps its end; the test with 3.0 s and 0.3 s stays green; guitar chords as before. Pitches and starts do not change, so the accuracy numbers stay.",
+   "why": "True in the code: ChordGrouper.cs:57 runs EndTogether for Chords only, VoiceBuilder.cs:50 joins only equal start and end, and :92 opens a voice for each other end. Checked with exact times at 120 BPM (48 steps a second, straight step 3): 0.90 s = 43.2 gives 42, 1.00 s = 48, 1.10 s = 52.8 gives 54, so three voices. AU-0114 says 'One track Guitar (from audio) or Piano (from audio) with chords in one voice', and no later answer replaces it. R4-E18-001 is another cause and leaves piano as it is. The fix lacked the overlap with the next chord, which the guitar's EndTogether has at ChordGrouper.cs:159. Medium and needs_live stay: how far real ends lie apart was not measured."
+  },
+  "R6-G11-003": {
+   "verdict": "confirmed",
+   "why": "BasicPitchNotes.cs:58 always writes AfterBend: false, the only source of the mark is NoteCutter.cs:62 (single notes), and CrossCheck.cs:41 can then not hold a chord note back, while docs/manual/guide.md:2137 says 'always' without a limit. AU-0192 answers 'Yes' without a limit too, but AU-0039 rules out reading bends from the model, so the text is the right thing to correct. Low: the guide tells the user in another place that bends become extra notes."
+  },
+  "R6-G11-004": {
+   "verdict": "confirmed",
+   "why": "AudioAddonJob.cs:240-250 gives every window report the time left as if the running step had not begun, and AudioProgress.cs:58-59 starts the countdown from it. The numbers were worked out again from the costs at :21-29: for 180 s 34.2 s gone and 4.1 s left (89 percent), then 8.8 s left (79 percent); for 600 s 13.8 to 29.4 s. No kept finding speaks of it."
+  },
+  "R6-G11-005": {
+   "verdict": "confirmed",
+   "why": "AudioSongBuilder.cs:54 has its own sentence and AudioContract.cs:98 the decided one with 'Try another file.' (AU-0261); only FindChordNotes uses the second (AudioAddonJob.cs:168, :177), so One instrument and Drums get the older one, pinned at AudioSongBuilderTests.cs:154. No kept finding names it."
+  },
+  "R6-G11-006": {
+   "verdict": "confirmed",
+   "why": "AudioMidiWriter.cs:33 names the track 'Chords (from audio)', and AudioChoice.KindFor gives AudioKind.Chords only for guitar. AU-0114 names the track in so many words: 'One track Guitar (from audio) or Piano (from audio)'. The sound is a guitar (program 27), so rules by family still find it; only the shown name and rules by name are wrong. No text in docs, release or README names 'Chords (from audio)'; the only other place is the test at AudioSongBuilderTests.cs:218."
+  },
+  "R6-G11-007": {
+   "verdict": "confirmed",
+   "why": "AudioAddonJob.cs:9-10 still says 'sure when two of the three agree', while CrossCheck.cs:9-11 says that this was measured as not good enough and all three must agree. OnnxModel.TryOpen (OnnxModel.cs:59) has no caller in src; the other methods called TryOpen belong to WindowsMidiOutput and SampledSound. Only OnnxModelTests.cs:104 uses it, and lines 101-103 of that test check the same sentence through Open. Its comment names the fallback that AU-0258 and AU-0259 gave up."
+  }
+ },
+ "extra": []
+}

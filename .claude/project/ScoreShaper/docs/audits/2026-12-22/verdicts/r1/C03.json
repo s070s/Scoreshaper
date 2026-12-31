@@ -1,0 +1,62 @@
+{
+  "id": "C03",
+  "round": "r1",
+  "verdicts": {
+    "R1-C03-001": {
+      "verdict": "changed",
+      "fix": "Place the notes of a merged voice with StringPlacer (the whole source staff across all bars, with the target staff's open strings and capo) and drop the string choice in NoteRefretter; keep NoteRefretter for drums and for merges where the source or the target is a piano-style staff, because StringPlacer handles only notes that already have a string. StringPlacer adds the transposition of the staff it reads (src/GuitarProWizard.Core/Pitch/StringPlacer.cs:332 and src/GuitarProWizard.Core/Pitch/StringPlacer.cs:407), which here is the source staff, so give it the target staff's transposition as a value of its own. Turn its PitchException into the merge's own sentence with bar and note. After the merge compare the sounding pitch and the tie of every note with those before it and fail with bar and note when one differs. Tests in TrackOperationTests and Stage3VoiceTrackTests: natural and artificial harmonic, tie into a chord, tie over a bar line, slide and hammer-on, each with another tuning, with a capo and with a transposing staff.",
+      "why": "Confirmed: src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:71-79 reads a natural harmonic as fret + open string and src/GuitarProWizard.Core/Tracks/NoteRefretter.cs:101-105 leaves the harmonic marks, so D3 on the low D string becomes fret 0 of the D string with a 12th-fret harmonic (62). FitBeat picks strings beat by beat, src/GuitarProWizard.Core/Building/BarPool.cs:174 clears the tie links, and alphaTab's FindTieOrigin then looks only at the same string up to three bars back: it drops the tie or copies the fret of an unrelated note. High stays, because ties and slides are ordinary in guitar parts. Only the fix is completed: StringPlacer uses the transposition of the staff it reads."
+    },
+    "R1-C03-002": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "Before a merge, write out the marked bars of every track that takes part with one helper in SimileWriter that MergeOperation and MergeTracksAsVoicesCommand both call: find the played bars of the whole staff first, then give each marked bar its own copies of the played bar's voices (copied, not moved, because several marked bars can play the same bar), clear the mark and drop ties that came into the played bar. SimileWriter.WriteOut cannot be used as it is: it needs a BarPool and leaves a mark alone while its bars still stand before it (src/GuitarProWizard.Core/Building/SimileWriter.cs:63). A bar may keep its mark only when every merged staff has the same mark there. The Editor command must give the marks and the old voices back on Undo. Tests: mark in the source only, in the target only, in both, the two-bar mark, and Undo. The same helper serves R1-C01-004.",
+      "why": "Confirmed: src/GuitarProWizard.Core/Tracks/MergeOperation.cs:161-180 takes only voices with written notes, src/GuitarProWizard.Core/Tracks/MergeOperation.cs:126 leaves the target bar's SimileMark, and src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:164 does the same; nothing in either path reads the mark. Medium, like R1-C01-004, the same weakness with the same kind of result: it needs a percent bar in one merged track where the other has notes. Not a duplicate, because other classes must change."
+    },
+    "R1-C03-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Analysis/PatternMatcher.cs:108-135 and src/GuitarProWizard.Core/Analysis/PatternMatcher.cs:325-349 know only the notes, and neither src/GuitarProWizard.Core/Duplicates/RepeatScanner.cs:92-112 nor src/GuitarProWizard.Core/Duplicates/DuplicateRemover.cs:255 asks for the time signature, while src/GuitarProWizard.Core/Duplicates/PartFingerprint.cs:28 does. No test in PatternMatcherTests pins it. With the default Shortest repeat of 2 it needs a longer block, so not more than medium."
+    },
+    "R1-C03-004": {
+      "verdict": "changed",
+      "fix": "Tell a held note from a struck one without taking it out of its bar: give NoteEvent a mark 'held from the note before' (from IsTieDestination) and let PatternMatcher (comparison and bar key), PartFingerprint and SongFacts use it. Ties inside one bar may be joined to one long note, so a half note equals two tied quarters; a note held over a bar line must stay in the later bar, because SongMusic.IsBarEmpty (src/GuitarProWizard.Core/Music/SongMusic.cs:39) would otherwise call a bar that only holds a note empty, and it would be cut out as silence. In exact mode add the bend points, the whammy points and the trill's distance and speed to the technique text. The list of already saved riffs (_reports/part-index.tsv) holds the old keys, so give it a new version. Tests: tied against struck, a bar that only holds a note is not empty, half against full bend, two whammy depths, two trills.",
+      "why": "Confirmed: src/GuitarProWizard.Core/Music/MusicReader.cs:58-77 never reads IsTieDestination, and lines 118, 130 and 132 write only the kind of bend, 'trill' and 'whammy'. src/GuitarProWizard.Core/Batch/SongProcessor.cs:316 skips on that text, and the second look in src/GuitarProWizard.Core/Batch/LibraryChecks.cs compares the same text. The fix is corrected: joining a tie over a bar line into the first note would make the next bar count as silent."
+    },
+    "R1-C03-005": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs:25 and src/GuitarProWizard.Core/Pitch/StringPlacer.cs:264-266 look strings up by Beat and HeldBeats holds one voice only, so voices never see each other; src/GuitarProWizard.Core/Pitch/PitchVerifier.cs:138-155 also checks beat by beat. The example works out: Eb4 goes to B string fret 4 and B3 to B string fret 0 at the same time. The sounding pitches stay right, so medium."
+    },
+    "R1-C03-006": {
+      "verdict": "confirmed",
+      "why": "The kind in src/GuitarProWizard.Core/Pitch/ChordNames.cs:14 has no '/', and after '/' only A to G is accepted, so 'C6/9' does not match and src/GuitarProWizard.Core/Pitch/ChordNames.cs:26-29 returns it unchanged without a warning. No test or comment names this as wanted."
+    },
+    "R1-C03-007": {
+      "verdict": "confirmed",
+      "why": "For the 12th-fret harmonic on the low E string moved by -1 the target is 51: 11 above low E is no natural place (src/GuitarProWizard.Core/Pitch/HarmonicPitches.cs has 12, 19, 24 and 28) and the artificial one needs fret -1; on the A string it needs fret -6. 51 lies inside the range, the chain has one note, so src/GuitarProWizard.Core/Pitch/StringPlacer.cs:419-422 gives the trill sentence."
+    },
+    "R1-C03-008": {
+      "verdict": "changed",
+      "fix": "When the song is moved to a key, its signature is C in every bar and the found key is not C/Am, write the chosen key's signature in every bar; leave files with a real signature or with key changes as they are now. PitchPlan.ToKey is also filled for a move by semitones (src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:42-46), so the plan needs its own mark for 'a key was asked for'; SongProcessor.OtherWay (src/GuitarProWizard.Core/Batch/SongProcessor.cs) builds a second PitchPlan by hand when the shorter way does not fit and must copy that mark. Tests in RepitchTests: D song with signature C moved to C and to G, a song with real changes from C to G still shifts, a C song moves as before; one batch test where the song has to go the other way.",
+      "why": "Confirmed: with FromKey D and signature 0, src/GuitarProWizard.Core/Pitch/Repitcher.cs:314-319 does not see the song's key and shifts C by -2 to B flat. The tests at tests/GuitarProWizard.Tests/Pitch/RepitchTests.cs:242 and tests/GuitarProWizard.Tests/Pitch/RepitchTests.cs:252 use files with a right signature. Every MIDI file is affected, because its key is not read (R1-C01-005). The notes are right, so medium. The fix is completed for the second plan of the other direction."
+    },
+    "R1-C03-009": {
+      "verdict": "changed",
+      "fix": "In MoveDiagram skip only a chord with no strings and move the frets of a hidden diagram too. When the shape no longer fits, clear its strings and barres, so no old shape is left under the new name; this also belongs in the branch for shown diagrams (src/GuitarProWizard.Core/Pitch/Repitcher.cs:253-257), which today hides the diagram but keeps the old frets. Give the warning only when the diagram was shown. Tests in RepitchTests: ShowDiagram off and it fits, ShowDiagram off and it does not fit, shown and it does not fit.",
+      "why": "Confirmed: src/GuitarProWizard.Core/Pitch/Repitcher.cs:238-241 returns before the frets are moved, after line 214 has moved the name; alphaTab's reader fills Strings for a hidden diagram and its writer saves them with ShowDiagram false. The fix is widened, because a diagram that is hidden for not fitting is left with the old frets in the same way."
+    },
+    "R1-C03-010": {
+      "verdict": "changed",
+      "how_to_see": "One guitar track in 4/4. Bar 1: a quarter note F and rests. Bars 2 to 8: the percent sign. Bar 9: a half note F sharp, then the sixteenths C, D, E, G, A, B, C, D. The key found is G/Em, although F sounds for eight quarters and F sharp for two; it should be C/Am.",
+      "why": "Confirmed: src/GuitarProWizard.Core/Pitch/KeyFinder.cs:158 walks the written beats and never asks SimileWriter.PlayedBar, as src/GuitarProWizard.Core/Music/MusicReader.cs:46 does. The old example could not be written in one 4/4 bar when bar 1 is a whole F, so it now has exact lengths. It changes the result only when two keys are close, so low."
+    },
+    "R1-C03-011": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Pitch/PitchPlanner.cs:124 plans from the first tab staff, src/GuitarProWizard.Core/Pitch/Repitcher.cs:75 skips a staff with another string count, and src/GuitarProWizard.Core/Pitch/PitchVerifier.cs:113 still demands the track's tuning from every tab staff of a guitar or bass, before the per-staff limits are looked at. Rare, and the 6 + 7 string case fails loudly, so low."
+    },
+    "R1-C03-012": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Analysis/CutRules.cs:9-18 has two summaries above PickupOffset and none above EvenCutLength; src/GuitarProWizard.Core/Tracks/TrackListEditor.cs:94-99 has two above RenumberIds."
+    }
+  },
+  "extra": []
+}

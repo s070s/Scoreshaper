@@ -1,0 +1,353 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C09-B04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.8393660495715,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T11:31:10Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "23e3808d",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:44Z",
+      "updated_at": "2026-12-25T13:14:31Z",
+      "completed_at": "2026-12-25T13:14:31Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "23e3808d"
+  },
+  "task": {
+    "title": "Fix R1-C12-004 + R4-U05-001: The metronome is off the beat in a bar where the tempo changes inside the bar",
+    "objective": "R1-C12-004: In EditorPlayback.PlayedBarOf work out the time of every beat with the tempo clock and keep the list in PlayedBar; ClickTrack uses the list for the clicks, the count-in and the light. The bar that is carried back before the song for the count-in keeps an even beat (the tempo of the start, without the hold of a fermata). Add tests for a bar that slows down on beat 3, one that speeds up on beat 3, and one with a fermata on beat 1 and on beat 3. R4-U05-001: Give PlayedBar the time by which its real first beat lies before its start (0 for normal bars). EditorPlayback.PlayedBarOf sets it for a bar with IsAnacrusis: MasterBar.CalculateDuration(false) minus MasterBar.CalculateDuration(), never below 0, turned into time with the tempo at the start of the bar. BarClicks and BeatAt count the beats from that earlier point, leave out those before the bar, and give the high click only to the real beat 1, so BeatCount must no longer force one click into a bar that has no beat. In CountInBefore the first carried bar is the missing front part of the pickup's own measure (from its real beat 1 up to the pickup); further full bars are carried back before that point, as far as the count-in reaches. The length stays one full bar (or two), as planned in E4-0082. R1-C12-004 changes the same method into a list of beat times: do both in one task, the pickup then only decides which beats are in that list. Two tests pin the old way for pickups of one beat and change with it: tests/GuitarProWizard.Tests/Playback/SoundTimelineTests.cs:339 and tests/GuitarProWizard.Tests/Playback/PlaybackEngineTests.cs:608. New tests: 4/4 at 500 ms a beat with a pickup of one eighth has no click in the pickup, count-in clicks at 250 (high), 750, 1250 and 1750 of 2000 ms, and the same beats when playing starts at bar 2; a pickup of three eighths has one click, on its second note; a pickup of one quarter has a normal click on it and the high click on the real beat 1; full bars stay as they are. One sentence in the guide: a pickup counts as the end of its bar.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C12-004, R4-U05-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/ClickTrack.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Library/SongLevel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/MusicXmlPart.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/FermataHold.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Playback/SoundTimelineTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Playback/PlaybackEngineTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C12-004 (medium, sound): Many Guitar Pro songs slow down inside a bar. In such a bar the metronome, the count-in and the light next to Count-in keep the speed of the first beat, so they click beside the music, and when the bar gets faster a click is missing. The guide says the metronome clicks every beat. Fix: In EditorPlayback.PlayedBarOf work out the time of every beat with the tempo clock and keep the list in PlayedBar; ClickTrack uses the list for the clicks, the count-in and the light. The bar that is carried back before the song for the count-in keeps an even beat (the tempo of the start, without the hold of a fermata). Add tests for a bar that slows down on beat 3, one that speeds up on beat 3, and one with a fermata on beat 1 and on beat 3."
+      },
+      {
+        "id": "FR-002",
+        "description": "R4-U05-001 (medium, sound): Many hymns and songs begin with one eighth note, or three, before the first full bar. A pickup is the end of a bar, but the metronome counts it like the beginning of one. With one eighth note the four clicks of the count-in, and the click on the note itself, fall between the beats of the song: the last click comes only half a beat before beat 1. With three eighth notes both metronome clicks in the pickup are beside the beat. The beat dot lights at the same wrong moments. A drummer who comes in with this click comes in wrong. In every pickup, also one of whole beats, the high 'one' click falls on the upbeat, and beat 1 of the next bar is a second 'one'. Fix: Give PlayedBar the time by which its real first beat lies before its start (0 for normal bars). EditorPlayback.PlayedBarOf sets it for a bar with IsAnacrusis: MasterBar.CalculateDuration(false) minus MasterBar.CalculateDuration(), never below 0, turned into time with the tempo at the start of the bar. BarClicks and BeatAt count the beats from that earlier point, leave out those before the bar, and give the high click only to the real beat 1, so BeatCount must no longer force one click into a bar that has no beat. In CountInBefore the first carried bar is the missing front part of the pickup's own measure (from its real beat 1 up to the pickup); further full bars are carried back before that point, as far as the count-in reaches. The length stays one full bar (or two), as planned in E4-0082. R1-C12-004 changes the same method into a list of beat times: do both in one task, the pickup then only decides which beats are in that list. Two tests pin the old way for pickups of one beat and change with it: tests/GuitarProWizard.Tests/Playback/SoundTimelineTests.cs:339 and tests/GuitarProWizard.Tests/Playback/PlaybackEngineTests.cs:608. New tests: 4/4 at 500 ms a beat with a pickup of one eighth has no click in the pickup, count-in clicks at 250 (high), 750, 1250 and 1750 of 2000 ms, and the same beats when playing starts at bar 2; a pickup of three eighths has one click, on its second note; a pickup of one quarter has a normal click on it and the high click on the real beat 1; full bars stay as they are. One sentence in the guide: a pickup counts as the end of its bar."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C12-004: In EditorPlayback.PlayedBarOf work out the time of every beat with the tempo clock and keep the list in PlayedBar; ClickTrack uses the list for the clicks, the count-in and the light. The bar that is carried back before the song for the count-in keeps an even beat (the tempo of the start, without the hold of a fermata). Add tests for a bar that slows down on beat 3, one that speeds up on beat 3, and one with a fermata on beat 1 and on beat 3. R4-U05-001: Give PlayedBar the time by which its real first beat lies before its start (0 for normal bars). EditorPlayback.PlayedBarOf sets it for a bar with IsAnacrusis: MasterBar.CalculateDuration(false) minus MasterBar.CalculateDuration(), never below 0, turned into time with the tempo at the start of the bar. BarClicks and BeatAt count the beats from that earlier point, leave out those before the bar, and give the high click only to the real beat 1, so BeatCount must no longer force one click into a bar that has no beat. In CountInBefore the first carried bar is the missing front part of the pickup's own measure (from its real beat 1 up to the pickup); further full bars are carried back before that point, as far as the count-in reaches. The length stays one full bar (or two), as planned in E4-0082. R1-C12-004 changes the same method into a list of beat times: do both in one task, the pickup then only decides which beats are in that list. Two tests pin the old way for pickups of one beat and change with it: tests/GuitarProWizard.Tests/Playback/SoundTimelineTests.cs:339 and tests/GuitarProWizard.Tests/Playback/PlaybackEngineTests.cs:608. New tests: 4/4 at 500 ms a beat with a pickup of one eighth has no click in the pickup, count-in clicks at 250 (high), 750, 1250 and 1750 of 2000 ms, and the same beats when playing starts at bar 2; a pickup of three eighths has one click, on its second note; a pickup of one quarter has a normal click on it and the high click on the real beat 1; full bars stay as they are. One sentence in the guide: a pickup counts as the end of its bar."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R1-C12-004: A played bar carries one beat length instead of the time of each of its beats.",
+      "Root cause R4-U05-001: The click code takes the start of every played bar as its beat 1, but a pickup bar has its beats counted from its end.",
+      "Proof R1-C12-004: src/GuitarProWizard.Core/Editing/EditorPlayback.cs:257 (PlayedBarOf) measures only the length of the first beat of the bar and gives it to the metronome as the length of every beat. src/GuitarProWizard.Core/Playback/ClickTrack.cs:172 (BarClicks) and BeatCount above it place beat number n at n times that length; BeatAt in the same file (the light) and the count-in do the same. Example: 4/4, 120 bpm, from beat 3 on 60 bpm: the beats are at 0, 500, 1000 and 2000 ms, the clicks at 0, 500, 1000 and 1500 ms. The other way (60, then 120 from beat 3) the beats are at 0, 1000, 2000 and 2500 ms and only three clicks come. Tempo marks inside a bar are kept and played: src/GuitarProWizard.Core/Library/SongLevel.cs:29 counts with them and src/GuitarProWizard.Core/Export/MusicXmlPart.cs:459 writes them. A fermata gives the same fault in a song with one tempo: src/GuitarProWizard.Core/Export/FermataHold.cs:30 slows the tempo for the beat with the fermata and sets it back after it, and the Editor's sound is made with it (src/GuitarProWizard.Core/Export/ScoreWriters.cs:146, called from src/GuitarProWizard.Core/Editing/EditorPlayback.cs:183). With a fermata on beat 1 all clicks of the bar are too slow; with one on beat 2 or 3 the later clicks come too early. No test has a tempo change or a fermata inside a bar with the metronome.",
+      "Proof R4-U05-001: src/GuitarProWizard.Core/Playback/ClickTrack.cs:172 (BarClicks) puts click number n at the start of the bar plus n beats and gives n = 0 the high key and the first-beat loudness; src/GuitarProWizard.Core/Playback/ClickTrack.cs:169 (BeatCount) only lowers the number of clicks for a short bar. src/GuitarProWizard.Core/Playback/ClickTrack.cs:125 (BeatAt, the dot) counts in the same way. src/GuitarProWizard.Core/Playback/ClickTrack.cs:61 (CountInBefore) carries full bars back from the start of the pickup (:77), so its clicks have the same shift. src/GuitarProWizard.Core/Editing/EditorPlayback.cs:257 (PlayedBarOf) makes the PlayedBar and never looks at MasterBar.IsAnacrusis, so the click code cannot know that the bar is a pickup. Callers: src/GuitarProWizard.Core/Editing/EditorTransport.cs:408 (SoundNow) and :411 (CountInAt), also for Export as audio. Worked through for 4/4 with a beat of 500 ms: a pickup of one eighth lasts from 0 to 250 ms, so the real beats are at -1750, -1250, -750, -250 and 250 ms; the clicks come at -2000, -1500, -1000, -500, 0 and 250 ms. A pickup of three eighths (0 to 750 ms) has real beats at 250 and 750 ms; the clicks come at 0, 500 and 750 ms. Pickup bar offers these lengths on purpose (steps of 1/16, planning answer E3-0139). Planning answer E4-0082 settles only how long the count-in is (one full bar); docs/manual/guide.md:1227 promises that it clicks 'on the song's own beats'. The tests use only pickups of whole beats (tests/GuitarProWizard.Tests/Playback/SoundTimelineTests.cs:339, tests/GuitarProWizard.Tests/Playback/PlaybackEngineTests.cs:608). R4-E08-002 is the same mistake in the swing, groove and quantize tools; its fix does not touch the click.",
+      "Settled (R4-U05-001): Where should the high 'one' click of the count-in be when a song begins with a pickup of one whole beat? -> On the real beat 1, so the count is 4 1 2 3 and the pickup note is beat 4 (The count-in already works like this when playing starts in the middle of a bar, and the guide says it follows the song's own beats. The length of one full bar stays.)",
+      "Other findings named here: R4-E08-002 = task SS-QB-C05-B26 (Apply swing, Groove and swing and Quantize put the beats of a pickup bar in the wrong place); R7-U05-005 = task SS-QB7-C12-C02 (When the first bar of a song is a short one, the count-in is too short to come in).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C12-004: Count-in at a bar with a new tempo or time signature (R7-H07-001): CountInBefore goes back from the start and uses the beats of earlier bars only as long as their beat length and time signature are those of the start bar. From the first bar that differs it carries the start bar's own even beat back, with the high click on each beat 1. When playing starts inside a bar, the beats of that bar before the start stay. Tests: 60 to 180 and 180 to 60 give four clicks at the new beat, 4/4 to 7/8 gives seven, 3/4 to 4/4 gives four with the high click first, also with two bars of count-in and for a start in the middle of the first bar after a change. Guide line 1227: the count-in has the tempo and time signature of the bar where playing starts.",
+      "R4-U05-001: A bar marked as a pickup keeps E4-0082, one full bar of its own signature; the rule of R7-U05-005 is only for short first bars that are not marked."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R1-C12-004 no longer happens. How to see it: Open a Guitar Pro file with a tempo change on beat 3 of a bar, switch the metronome on and play that bar. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R4-U05-001 no longer happens. How to see it: New song in 4/4 (New song has no pickup box any more). Bar > Pickup bar…, type 2 sixteenths. Write one eighth note in the pickup and four quarter notes in bar 2. Switch on Metronome and Count-in and press Play at the start: the click on the pickup note and the click on beat 1 of bar 2 are only half a beat apart, and the four count-in clicks do not fit the quarter notes. Play from the first note of bar 2 has the same wrong count-in. A pickup of 6 sixteenths has two clicks beside the beat in the pickup. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorPlaybackTests|FullyQualifiedName~SoundTimelineTests|FullyQualifiedName~PlaybackEngineTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

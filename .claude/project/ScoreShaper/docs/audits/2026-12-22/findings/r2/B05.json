@@ -1,0 +1,168 @@
+{
+  "id": "B05",
+  "round": "r2",
+  "checked": [
+    "Every place in src that takes Voices[0], Staves[0], a fixed voice or staff number, or loops over one of them (list made with rg), each judged right, known or a finding",
+    "Cursor, clicks, status line and spoken cursor: EditorCursor.cs, HitTest.cs, EditorMouse.cs, EditorOverlay.cs, EditorPage.cs, SpokenCursor.cs, EditorToolbar.cs, EditorGoTo.cs",
+    "Selection: Selection.cs, DragSelection.cs, EditorMenu.cs, EditorKeyActions.cs, SongOverview.cs (select bar, range, track, whole song, box)",
+    "Length, dot, tuplet, split, rest, tie, clear bar and delete: RhythmCommands.cs, ClipboardCommands.cs (delete selection leaves empty voices alone: right)",
+    "Copy, cut and paste: ClipboardCommands.cs (copy leaves out beats of an empty voice: right)",
+    "Voice tools: VoiceTools.cs, MoveToVoiceCommand.cs, CopyVoiceCommand.cs, MergeVoicesCommand.cs, MergeTracksAsVoicesCommand.cs, SplitIntoTracksCommands.cs, VoiceRests.cs (tie chains move with the note: right)",
+    "Chords and patterns: ChordCommands.cs, ChordNameTool.cs, ProgressionCommand.cs, PatternInsertCommand.cs",
+    "Bars: BarCommands.cs, BarRules.cs, BarInfo.cs, ArrangeIntoBarsCommand.cs, MultiBarRestRuns.cs, NewPart.cs (insert, delete and new part take all staves and voices: right)",
+    "Tracks: TrackCommands.cs, NewTrackCommand.cs, DuplicateTrackCommand.cs, ChangeInstrumentCommand.cs, WrittenPitchCommand.cs, ClefTool.cs",
+    "Piano roll and recording: RollOperations, RollTrackTools, RollRecordTakeCommand (recording and MIDI key entry use the active voice: right)",
+    "Playback: EditorPlayback.cs, EditorTransport.cs, SoundCarrier.cs (tempo and sound automations on the first staff and voice: right, alphaTab puts them there)",
+    "Sheets and exports: SheetCleaner.cs, TextTabWriter.cs, MusicXmlPart (four voices for each staff), RollMidiExport",
+    "Splitting, merging and comparing: ScoreBuilder, PartFixer, BeatChunker, MergeOperation, SongCompare.cs, PartFingerprint, MusicReader.cs, SongCheck.cs (all staves and voices: right)"
+  ],
+  "already_known": [
+    "R1-C08-001", "R1-VC11-001", "R1-VC10-002", "R1-C10-009", "R1-C09-004", "R1-C09-003", "R1-C09-006", "R1-C09-007", "R1-C11-001", "R1-C11-002",
+    "R1-C05-008", "R1-C06-004", "R1-C06-005", "R1-C06-008", "R1-C06-015", "R1-C06-016", "R1-C06-017", "R1-C06-022", "R1-C08-012", "R1-C04-002",
+    "R1-C03-011", "R1-U05-001"
+  ],
+  "not_checked": [
+    "Nothing was run: every finding comes from reading the code",
+    "How alphaTab draws voices 2 to 4 and the lower staff on the screen",
+    "How the real Guitar Pro program shows the files that are saved"
+  ],
+  "findings": [
+    {
+      "id": "R2-B05-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a Guitar Pro song, selecting a whole bar makes the length buttons, dot, triplet, rest, tie, Clear bar and New track refuse everything, and Chord builder writes into unused voices",
+      "problem": "Songs from Guitar Pro 7 and 8 keep a place for four voices in every bar, also when only one is used. Select bar, Select all and a range that starts at the beginning of a bar take these unused, invisible voices along. The length buttons, dot, triplet, rest and Clear bar then do nothing and say 'This bar is empty: place a note first.', although the bar is full of notes. New track from the selection is refused too. Chord builder does something worse: it writes the chord a second, third and fourth time into the unused voices, and says nothing.",
+      "proof": "src/GuitarProWizard.Core/Editing/Selection.cs:258 (SelectBars), :274 (ExtendTo), :290 (SelectTrack) and :296 (SelectSong) take every beat of every voice; :338 (SelectWholeBeats) adds them without looking whether the voice is empty. Unused voices hold one empty placeholder beat: alphaTab's Guitar Pro reader makes it, and the app does the same in src/GuitarProWizard.Core/Editing/VoiceTools.cs:91 (AddVoiceCommand.PadToSameCount). Callers: src/GuitarProWizard.Core/Editing/EditorMenu.cs:389 (Select bar), src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:231 (Ctrl+A). Refusals: src/GuitarProWizard.Core/Editing/EditorToolbar.cs:223 (Targets) hands all of them on; src/GuitarProWizard.Core/Editing/RhythmCommands.cs:71-78 (RhythmCommand.Apply) refuses all when one beat fails; :206 (RhythmCommand.Check), :661 (ClearBarsCommand.Check) and :858 (DeleteBeatsCommand.Check) fail for an empty beat, with the sentence of :16; :915-921 (TieCommand.Apply) also refuses all for one beat. src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:64 refuses when any item is not in voice 1. Wrong notes: src/GuitarProWizard.Core/Editing/ChordCommands.cs:146 (ChordBuilderCommand.Apply) collects the placeholder beats, :57 (CanTakeChord) accepts them, and src/GuitarProWizard.Core/Editing/NoteCommands.cs:106 (NoteCommand.AddNote) turns them into real beats. Copy and Delete already leave such beats out (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:81 and :590), so the intended rule is there.",
+      "how_to_see": "Open a Guitar Pro 7 or 8 song with one voice (or use Voice, Add voice on one bar of a new song, which gives every other bar an unused voice 2). Right-click a bar with notes, Bar, Select bar, then press the 1/8 button or Shift+Delete: 'This bar is empty: place a note first.' Then press Ctrl+Shift+W and write a chord: the bar has the chord in the unused voices too.",
+      "root_cause": "The selection holds the invisible placeholder beats of voices that the bar does not use, and most commands treat every selected beat as real.",
+      "fix": "In Selection leave out the beats of a voice that is empty from end to end, except voice 1's own beat when the whole bar is empty (so that an empty bar can still be selected). One filter in SelectWholeBeats covers bar, range, track and song. Add tests with a bar that has one played voice and three unused ones: Select bar, then length, dot, tie, rest, Clear bar, New track and Chord builder; check that voices 2 to 4 stay empty."
+    },
+    {
+      "id": "R2-B05-002",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A new time signature moves the notes of voice 1 but not those of a second voice that is missing in some bars, so the two no longer sound together",
+      "problem": "When you change the time signature, ScoreShaper lays the music out again in the new bars. It does so only for voices that have notes or rests in every bar up to the next time signature. A second voice that is used in only some bars, which is usual in guitar and piano music, stays in its old bars while the melody moves on. From then on bass and melody are at different places, and no message says so. In a long song all bars after the change are affected.",
+      "proof": "src/GuitarProWizard.Core/Editing/BarCommands.cs:598 (TimeSignatureCommand.ArrangeRun) takes only the voices of IsWholeRun, :624-627 (IsWholeRun: the voice must not be empty in any bar of the run); the run goes to the next other time signature (:576, FindRun). Every other voice is only cut or filled inside its own bar (:488-493, FitVoice at :642). The message is set only when the arranging of the whole-run voices was refused (:496-497), so a success with voices left behind says nothing. The guide promises that the music is laid out again and that only a bar that cannot be laid out, 'for example one with a tuplet', stays (docs/manual/guide.md:569). R1-C06-005 is about marks that stay behind; its fix would not move these notes.",
+      "how_to_see": "Make four 4/4 bars with quarter notes in voice 1. Add voice 2 in bar 3 only and write a note under the first beat of voice 1. Change the time signature of bar 1 to 3/4: the notes of voice 1 move to later bars, the note of voice 2 stays in bar 3 under another note.",
+      "root_cause": "The arranging needs a voice without holes, and voices with holes are left where they are instead of getting rests for the holes.",
+      "fix": "In TimeSignatureCommand, before ArrangeRun, fill the empty bars of every voice 2 to 4 that has notes somewhere in the run with whole-bar rests (ArrangeIntoBarsCommand.FillSelectedVoices already does this for added bars), arrange it with the others, and empty the bars that hold only those rests afterwards. All in the same undo step. Add tests: voice 2 in one bar of four, 4/4 to 3/4 and to 5/4, on both staves of a piano; notes that started together still do, also after Undo and Redo."
+    },
+    {
+      "id": "R2-B05-003",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Move to voice moves the whole chord, also the notes that are not selected",
+      "problem": "The guide and the tooltip say that the selected notes move to the other voice. When you select only the bass note of a chord and choose Move to voice 2, all notes of the chord go to voice 2. Putting the bass of a chord into its own voice is the most usual reason to use this tool, and it cannot be done with it. Nothing says that more notes were moved than you chose.",
+      "proof": "src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:140 (MoveToVoiceCommand.Apply) turns the selected notes into whole beats with ChordWriting.CollectBeats (src/GuitarProWizard.Core/Editing/ChordCommands.cs:14-38), which does not look at which notes of the beat are selected; :158 moves those beats. The class comment at :114 says 'a chord moves whole', the user texts do not: docs/manual/guide.md:639 'moves the selected notes to that voice', and the tooltip in src/GuitarProWizard.Core/Editing/EditorTools.cs:91 'Move the selected notes to voice N'. The tool passes the note selection on unchanged (src/GuitarProWizard.Core/Editing/VoiceMoveTool.cs:26). Copy does respect single notes (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:87).",
+      "how_to_see": "Write a chord of three notes. Click only its lowest note. Voice, Move to voice, Voice 2: all three notes are in voice 2 and voice 1 has a rest.",
+      "root_cause": "The command works with beats, while the selection, the guide and the tooltip speak of notes.",
+      "fix": "In MoveToVoiceCommand keep the selected notes of each beat: when only some are selected, put a copy of the beat with these notes into the target voice and take them out of the old beat; the old beat becomes a rest only when no note is left. Tie chains follow note by note. Add tests: one note of a chord, two of three notes, a tied note of a chord, Undo and Redo.",
+      "question": {
+        "text": "What should Move to voice do when only some notes of a chord are selected?",
+        "options": [
+          "Move only the selected notes",
+          "Move the whole chord and say so in the guide and the tooltip"
+        ],
+        "chosen": "Move only the selected notes",
+        "why": "It is what the guide and the tooltip already promise, and it is how a bass line is put into its own voice.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R2-B05-004",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The first note typed into a new voice goes to the start of the bar, not to the place of the cursor",
+      "problem": "Put the cursor on beat 3, choose voice 2 and type a fret. When the bar has no voice 2 yet, the note is written on beat 1 and the cursor jumps there. The cursor stood on beat 3 the whole time, so you do not expect it. A note played on a MIDI keyboard and a typed rest go to beat 1 in the same way.",
+      "proof": "src/GuitarProWizard.Core/Editing/NoteEntry.cs:390 (NoteEntry.Enter): the position is beat 0 when the voice is made ('makesVoice ? 0 : cursor.Beat'), :400 says it in a comment, :459-462 sends the cursor to the bar start. Until then the cursor is drawn at its beat of voice 1 (src/GuitarProWizard.Core/Editing/EditorCursor.cs:338-342, VoiceIndexIn). The guide says only 'A voice the bar does not have yet is made with rests, then the note goes in' (docs/manual/guide.md:638). The tests type with the cursor on the first beat only (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceTests.cs:147).",
+      "how_to_see": "New song, four quarter notes in bar 1. Cursor on the third one, Ctrl+Alt+2, type 5: the 5 is under the first note.",
+      "root_cause": "The new voice has one whole-bar rest, and the entry always takes the first beat of it.",
+      "fix": "In NoteEntry.Enter, when the voice is made, remember the start time of the cursor's beat, split the new rests at that time (BeatChunker.RestPieces for the part before it) and enter on the beat that starts there; the cursor stays at that time. Add tests with the cursor on beat 3, in a 6/8 bar, and for a rest and a played key; one undo step."
+    },
+    {
+      "id": "R2-B05-005",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a bar that has voices 1 and 3 but no voice 2, nothing can be written into voice 2, and the reasons given are wrong",
+      "problem": "Such a bar comes from an opened song or from Merge tracks as voices, when the second track has a rest there. Typing into voice 2 is refused with 'This bar is empty: place a note first.', and that is exactly what you are trying to do. Move to voice 2 and Copy voice to voice 2 are refused with 'A staff has at most four voices: bar N has four already.', although the bar has two.",
+      "proof": "src/GuitarProWizard.Core/Editing/VoiceTools.cs:86 (AddVoiceCommand.VoiceCount) counts up to the last voice that is not empty, so voices 1 and 3 count as three, and :44-49 always makes the next one after that. src/GuitarProWizard.Core/Editing/NoteEntry.cs:401-405 therefore makes no voice for voice 2, and the entry then meets the empty beat (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:206-208). src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:22-33 (VoiceSlots.Ensure) repeats Add voice until voice 2 exists: it makes voice 4, then meets the limit at src/GuitarProWizard.Core/Editing/VoiceTools.cs:35-38. The app makes such bars itself: src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:165-168 puts an empty voice where a joined track rests.",
+      "how_to_see": "Three tracks; the second has a rest in bar 2, the others have notes. Merge the three as voices. Cursor in bar 2, Ctrl+Alt+2, type 5: refused. Select a note of voice 1 in bar 2, Move to voice 2: refused with the sentence about four voices.",
+      "root_cause": "The code can only add the next voice after the last one, not fill a chosen voice that is empty.",
+      "fix": "Give AddVoiceCommand an optional voice number: when that voice is empty in the bar it is filled with rests, else the next one is added as today. Use it in VoiceSlots.Ensure and in NoteEntry.Enter. Add tests: a bar with voices 1 and 3, type into voice 2, move to voice 2, copy to voice 2, Undo."
+    },
+    {
+      "id": "R2-B05-006",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Paste always writes into the voice the music was copied from, not into the voice you chose",
+      "problem": "Copy a few notes of voice 1, choose voice 2 and paste: the notes do not go into voice 2, they replace the notes of voice 1 at that place. The cursor and the status line show voice 2, and typing goes there, so this is a surprise and can overwrite the melody. Undo brings it back. The guide says only that music is pasted at the cursor.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:404 (PasteCommand.FindTargets) takes the target voice from the copied music (group.Voice) and uses only the time of the cursor's beat (:410); the cursor's voice is never read. The caller hands over the cursor's position with its voice (src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:302, EditorKeyActions.Paste). Guide: docs/manual/guide.md:541 'pastes at the cursor' and :638 the chosen voice is the one you type in. R1-C09-004 is about target bars that lack the copied voice; its fix keeps the copied voice.",
+      "how_to_see": "A bar with voice 1 and voice 2. Copy two notes of voice 1 in bar 1. Ctrl+Alt+2, cursor on the first beat of bar 2, Ctrl+V: voice 1 of bar 2 is replaced, voice 2 is unchanged.",
+      "root_cause": "Paste keeps the voice number of the source in every case.",
+      "fix": "In PasteCommand, when the copied music comes from one voice only, use the voice of the cursor (cursor.Voice, or the active voice when the bar does not have it yet, made with rests as in R1-C09-004). Music from several voices keeps its voices. Add tests for both cases and one guide sentence.",
+      "question": {
+        "text": "Into which voice should paste write?",
+        "options": [
+          "Music from one voice goes into the chosen voice; music from several voices keeps its voices",
+          "Always the voice it was copied from, and the guide says so"
+        ],
+        "chosen": "Music from one voice goes into the chosen voice; music from several voices keeps its voices",
+        "why": "Typing already follows the chosen voice, and a whole bar with two voices still pastes as it was.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R2-B05-007",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The first note typed into a new voice 2, 3 or 4 sounds wrong, or is not heard",
+      "problem": "ScoreShaper plays each note you type. When the note makes a new voice in the bar, you hear the note of voice 1 that was under the cursor instead of the one you typed. At the end of the song you hear nothing when you type in voice 2, 3 or 4.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTransport.cs:506 (EditorTransport.EntrySound) looks up the cursor's place from before the key; when the bar had no such voice that place is a beat of voice 1 (src/GuitarProWizard.Core/Editing/EditorCursor.cs:338-342). At the end of the song :544 (LastBeatWithNotes) reads only voice 1 of the new last bar, which holds rests. Caller: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:856 and :877 (HearEntry).",
+      "how_to_see": "Cursor on a note of voice 1 in a bar without voice 2. Ctrl+Alt+2, type another fret: the old note of voice 1 is heard. Go to the end of the song, voice 2, type a fret: silence.",
+      "root_cause": "The sound is looked up by the cursor's old place and by voice 1, not by the beat that was entered.",
+      "fix": "Let NoteEntry keep the position of the beat it entered (it builds it in Enter) and let EntrySound use that position for all three cases; LastBeatWithNotes then goes. Add tests for a new voice and for the end of the song in voice 2."
+    },
+    {
+      "id": "R2-B05-008",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Pasting left-hand piano music into a track with one staff is refused with 'the song has no track N', although that track is there",
+      "problem": "Copy a bar of a piano with two staves, put the cursor on a guitar track and paste. The message says 'The copied music covers 1 track(s), but the song has no track 2 to paste into.' Track 2 is the one the cursor is on. The real reason is that it has no second staff, and the message does not help you to go on.",
+      "proof": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:339-343 (PasteCommand.CheckTracks): one null check covers a missing track and a missing staff (Staves.ElementAtOrDefault(group.Staff)), and the sentence speaks only of tracks.",
+      "how_to_see": "Track 1 a piano with two staves, track 2 a guitar. Select a bar of the piano, Ctrl+C, cursor on the guitar, Ctrl+V.",
+      "root_cause": "Two different reasons share one refusal sentence.",
+      "fix": "In CheckTracks test the track first and the staff second, with its own sentence, for example: 'The copied music has two staves, but the track Guitar has one. Copy one staff only, or paste into a track with two staves.' Add a test for the sentence."
+    },
+    {
+      "id": "R2-B05-009",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The spoken cursor never says which voice you are in",
+      "problem": "A screen reader speaks bar, beat, string, fret and length when the cursor moves, but not the voice. After Ctrl+Alt+2 a blind musician does not hear that typing now goes to voice 2, or that the bar has no voice 2 yet. Sighted users see it by the cursor's colour and in the status line.",
+      "proof": "src/GuitarProWizard.Core/Editing/SpokenCursor.cs:26 (SpokenCursor.Sentence) starts with bar and beat, and no part of the sentence names a voice. It is the only text in the status line that announces itself (src/GuitarProWizard.App/EditorView.xaml:678); the voice button there has the fixed name 'Active voice' (src/GuitarProWizard.App/EditorView.xaml:674), so its name does not say the number. Changing the voice gives no message (src/GuitarProWizard.Core/Editing/EditorCursor.cs:256, SetVoice). R1-U09-001 is about string, line and drum only.",
+      "how_to_see": "Start Narrator, open a song with two voices, press Ctrl+Alt+2 and move with the arrow keys: the voice is never spoken.",
+      "root_cause": "The spoken sentence was written before the voices got a cursor of their own.",
+      "fix": "In SpokenCursor.Sentence add 'voice 2' after the beat when the active voice is not voice 1, and 'voice 2, not in this bar yet' when the bar lacks it; say 'voice 1' once after a change back. Add tests for the three sentences and correct the example in the guide."
+    }
+  ]
+}

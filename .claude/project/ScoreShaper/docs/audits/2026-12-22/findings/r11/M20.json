@@ -1,0 +1,84 @@
+{
+  "id": "M20",
+  "round": "r11",
+  "checked": [
+    "All 123 planned repairs of round 9 (fixes.mjs M20, 1 to 123) read in full with their notes, none skipped, against the code of d56aaf70. Four of them need more words: R9-VU04-001, R9-K01-001, R9-U06-002, R9-U06-005.",
+    "Names: every method, value, class and file name that the 123 repairs and their notes mention was looked up in src, tests, docs and release with a script. What is missing is either planned as new (for example RunningBatch, FinishCutSave, SearchWords, TemporaryCopy) or a slip that no builder can miss (ShortNameOf stands in TrackLayout, in the file TrackCommands.cs).",
+    "Worked through again with numbers: the places of R9-K01-001; the hand and fret costs of R9-U08-001; all test beats of R9-U05-001; the colours of R9-K08-001, R9-K08-004, R9-K08-005 and R9-K08-006 (the eight track colours at full strength have 3.3 to 1 or more against the empty cell); the scale steps of R9-K03-004 (no scale of seven notes has a gap of four half tones, so each root can be written with one b or #); the chord shapes of R9-K03-002; the harmonics of R9-U06-002 on every string and fret of its test.",
+    "Deleted parts (R9-K13-006, R9-K13-007, R9-K13-008, R9-VK13-001): each name searched in src, the XAML files, the guide and release, and in the fixes and notes of all other planned repairs. None is still needed by another repair that does not already say so.",
+    "Waiting at sign-out (R9-U10-001): the run and its report are on a pool thread and only post to the window, so the planned wait cannot block them.",
+    "Counted with a script over the 1,162 real songs: sections whose first bar holds a tied note, and sections with a note held over their first or last bar line."
+  ],
+  "already_known": [
+    "R10-L24-008: R9-K13-007 deletes the name of a stamped chord that R9-K03-003 needs",
+    "R10-L25-010: a press with the Brush below the lowest row (R9-K05-006)",
+    "R10-L25-006: the check of the loop places for the audio export (R9-K10-008)",
+    "R10-L25-016: the bar number in the sentence of R9-K13-001",
+    "R10-L22-006: lengthening a very short note (R9-K16-001)",
+    "R10-L24-007: a newer backup copy beside a cut-off save (R9-U10-003)",
+    "R10-U06-003: notes below the open string in the Fretboard pane (R9-U06-004)"
+  ],
+  "not_checked": [
+    "Nothing was run: no build, no test, no app, no sound. Whether the planned tests pass was worked out by hand only for the repairs named under checked; the others were compared with the code by reading.",
+    "The repairs that change only comments (R9-K14-001 to R9-K14-004) were compared with the code in samples, not every named line.",
+    "What only the running app or other machines show: the looks of the piano roll, the preview strip and the Fretboard pane, what a screen reader says, a real sign-out of Windows, songs opened from a phone or a zip program, Guitar Pro's own names for the notes of R9-VK18-001, and the accuracy gate of R9-VK07-001."
+  ],
+  "findings": [
+    {
+      "id": "R11-M20-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After the planned repair of R9-VU04-001, Duplicate section still refuses more than a third of the sections of real songs, because it has its own check for tied notes that no plan names",
+      "problem": "The planned repair of R9-VU04-001 lets bars be deleted and inserted although a note is held over the bar line, and it names Duplicate section as one of the places. But Duplicate section asks a question of its own before it inserts anything: as soon as any note in the first bar of the section is tied, it stops with 'A tie reaches into the section from the bar before it: remove the tie first.' It says this even when the tie lies wholly inside that bar and nothing reaches in. So the command goes on refusing. There is a second, smaller point: the plan would strike the held note after the section again, which is not needed here, because the copy ends with the same note and the held note can simply go on from it.",
+      "proof": "src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:36 (DuplicateSectionCommand.Apply) looks for any note with IsTieDestination in the first bar of the section, on every beat, and never asks where the tie begins; line 37 gives the sentence and the command stops before src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:46 (new InsertBarsCommand). R2-B03-002 (SS-QB-C06-A06) changes only BarLayout.CheckNoTies (src/GuitarProWizard.Core/Editing/BarCommands.cs:68), and R9-VU04-001 (SS-QB9-C06-B03) only DeleteBarsCommand and a switch of InsertBarsCommand 'for Duplicate section'; no planned repair names line 36. Counted with a script over 1,162 real songs with 9,743 sections: 3,428 sections in 657 songs have a tied note in their first bar and stay refused after both repairs, only 883 of them have a tie that really comes from the bar before. The held note after the section: src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:149 (CopyVoice) copies the last bar with its notes, so the note before the bar line is the same one again. tests/GuitarProWizard.Tests/Editing/Stage2/DuplicateSectionTests.cs has no tied note.",
+      "how_to_see": "Open a song in which a held note lies inside the first bar of a section, for example a half note tied to an eighth in the same bar. Put the cursor there and choose Bar, Duplicate section: it is refused with the sentence about a tie from the bar before.",
+      "root_cause": "The rule for ties at an edge stands twice, once for all bar commands and once more in Duplicate section, and the plans repair only the first one.",
+      "fix": "ADD TO SS-QB9-C06-B03 (R9-VU04-001): 'Take the own check for ties out of DuplicateSectionCommand.Apply (src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:36): it refuses any tied note in the first bar of the section, also a tie that lies inside this bar. In the copied bars a tie whose first note lies inside the section stays. A note of the copy that was held from a bar before the section is struck, because another bar stands before it now; the original keeps its tie. A note after the section that is held from the last bar of the section is not cut: remember it before the bars are inserted and mark it as tied again after the music is copied and before the last BarLayout.Settle, so it is held from the same note of the copy. When notes of the copy were struck, the message says so: 2 held notes are struck again at the start of the copy (Vocals, Bass). Tests in DuplicateSectionTests: a tie inside the first bar of the section is copied and nothing is said; a note held into the section: the original keeps the tie, the copy strikes the note, the message names the track; a note held out of a section of one bar and of five bars: it is tied to the copy and sounds as long as before; Undo gives the same bytes.'",
+      "open_task": null
+    },
+    {
+      "id": "R11-M20-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R9-K01-001 (a late note put back on the beat is written a 1/64 too early) does not repair Exact position, and its own test for it cannot pass",
+      "problem": "The repair of R9-K01-001 lets the program choose between two written places: the old one, or the old one moved by the same distance and rounded to a 64th. That is right for a small nudge. With Exact position a note is sent to another beat, so the old place is far away and the second one wins, and that is exactly the wrong place of today. A note that is a little late and is sent to beat 2.2.0 is still written a 64th before that beat, with a hidden offset that brings the sound back. The plan has a test that asks for the right result; with the rule of the plan it fails.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Retime.cs:142 (NudgeTo) moves by the chosen place minus the sounding start. The plan's own example: written 3840, sounds 3880, sent to 4800. The move is 920. Place (a) is 3840, which is 960 away from the new sound. Place (b) is 3840 + 920 = 4760, and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:330 (OnGrid) makes 79 times 60 = 4740 of it, 60 away. The nearer one is 4740, so the note is written there with an offset of +60, as today. The planned test says: 'Exact position 2.2.0 for a note that is 40 late is written on 2.2.0'. The same comes out for every offset of 31 ticks or more.",
+      "how_to_see": "After the repair: record a note that comes 40 ticks late, select it, Exact position 2.2.0. The score shows it a 64th before beat 2, with a rest or a short tie in front.",
+      "root_cause": "The rule compares only the old place and the moved old place; the place that the person has typed is not one of the choices.",
+      "fix": "ADD TO SS-QB9-C10-B01 (R9-K01-001): 'Exact position of the whole note or of the start has a rule of its own, because the two places of the plan give 4740 in the example of the test and not 4800. When the chosen place is a whole 64th, as OnGrid counts them, the earliest selected note is written on the chosen place, without an offset. All other selected notes move their written start by the same distance as the written start of this note (the chosen place minus its old written start) and their sound by the move as now, so the notes keep their written distances and a chord stays one beat. When the chosen place is not a whole 64th, the rule with the two places stays. Tests: written 3840, sounds 3880, sent to 4800: written 4800, no exact value; a second selected note written 4800 that sounds 4800 is then written 5760 and sounds 5720; a chord of one late and one exact note stays one beat; a swung note sent to a place that is not a whole 64th keeps its offset.'",
+      "open_task": null
+    },
+    {
+      "id": "R11-M20-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R9-U06-002 (natural harmonics come back with the old tuning) misses the harmonic on fret 3, and its test fails once R7-U06-002 is built",
+      "problem": "R9-U06-002 wants every natural harmonic back on its place after a tuning and back again, and asks to be built with or after R7-U06-002. That other repair first moves a harmonic to another free string where it is still a natural one. Then two things go wrong. A harmonic on fret 3 of the B string goes to the high E string and comes back as an artificial harmonic, because the program does not know fret 3 as a natural place. And a single harmonic on fret 5 of the A string comes back with the same sound, but on fret 7 of the D string. The planned test asks for the same string and fret for eight frets, so it cannot pass as written.",
+      "proof": "src/GuitarProWizard.Core/Pitch/HarmonicPitches.cs:12 (NaturalNodes) knows 12, 19, 24 and 28 half tones above the open string, but not 31, although src/GuitarProWizard.Core/Pitch/HarmonicPitches.cs:26 (Above) gives 31 for fret 3. Worked through with standard tuning and a whole step down. Fret 3 on the B string sounds 59 + 31 = 90. Down: B string 57, 33 above, no place; high E string 62, 28 above, so R7-U06-002 writes a natural harmonic on fret 4 there. Back: high E string 64, 26 above, no natural place, and an artificial one would need fret 26 - 28 = -2; no other string has a known natural place, so src/GuitarProWizard.Core/Pitch/StringPlacer.cs:375 (NaturalHarmonicPlacement) writes an artificial harmonic on fret 31 - 28 = 3 of the B string. R9-U06-002 acts only on fret 0. Fret 5 on the A string sounds 69: down it is natural on fret 12 of the B string (57), back on fret 7 of the D string (50 + 19), the nearest string that has it. A script over all six strings and the eight frets of the test found such cases on five of the six strings; with 31 as a known place every harmonic came back as a natural one with the same sound.",
+      "how_to_see": "After both repairs: a natural harmonic on fret 3 of the B string, Tuning to D standard with Keep the sound, then back to standard. The note is an artificial harmonic on fret 3.",
+      "root_cause": "The test was written for a note that stays on its string, while the other repair moves it, and the list of natural places is shorter than the list of harmonics that ring.",
+      "fix": "ADD TO SS-QB9-C03-C03 (R9-U06-002): 'Add 31 half tones, fret 3, to HarmonicPitches.NaturalNodes: Above gives 31 for this fret, and without it a harmonic of fret 3 that R7-U06-002 has moved to another string never becomes natural again. Split the test in two. (1) Each harmonic in a beat whose other five strings are taken by plain notes, so that it cannot leave its string: frets 3, 4, 5, 7, 9, 12, 19 and 24, a whole step down and back, have the same kind, string, fret, value and pitch as before. (2) Each harmonic alone in its beat, on every string: after the way down and back it is a natural harmonic with the same pitch; the string may be another one, because R7-U06-002 takes the nearest string that has it.'",
+      "open_task": null
+    },
+    {
+      "id": "R11-M20-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R9-U06-005 (text tabs with 9 and 10 lines) would open two rows of a five-string bass without an empty line between them as one ten-string guitar",
+      "problem": "R9-U06-005 lets ScoreShaper read text tabs with up to ten lines. Two rows of a five-string bass tab that stand directly under each other are also ten lines. Today such a text is not opened. After the repair it opens without a word as one track with ten strings, in which the second row sounds together with the first one, on guitar strings. Two rows of a four-string bass do this already today, as eight strings. The plan also has two different sentences for a group with too many lines: another repair (R3-U01-001) says that an empty line is missing between two rows, this one says that a tab has 3 to 10 lines. For twelve lines, two guitar rows, only the first one helps.",
+      "proof": "src/GuitarProWizard.Core/Loading/TextTabReader.cs:96 (FindBlocks) takes all tab lines that follow each other as one block, and line 116 leaves the block out only when it has fewer than 4 or more than 8 lines, or when src/GuitarProWizard.Core/Loading/TextTabReader.cs:148 (ParseBlock) finds the bar lines in other columns. Rows of the same length pass this check. The plan sets the limits to Tunings.MinimumStrings and Tunings.MostStrings, 3 and 10 (src/GuitarProWizard.Core/Pitch/Tunings.cs:240), and gives ten lines a guitar tuning. With the letters G D A E B G D A E B each string is moved to the nearest standard string, nothing is refused. R3-U01-001 (SS-QB-C01-B20) writes: 'when a group has more than 8 lines, say that an empty line is needed between two rows' and has a test for two rows without an empty line; R9-U06-005 writes for the same place: 'The tab in line 5 has 11 lines; ScoreShaper reads 3 to 10.'",
+      "how_to_see": "After the repair: save a text file with two rows of a five-string bass tab, each 'G|', 'D|', 'A|', 'E|', 'B|' with bars of the same width and no empty line between the rows, and open it: one track with ten strings, half as long as the tab.",
+      "root_cause": "The number of lines alone does not tell one wide tab from two rows; with the higher limit two bass rows fit into it.",
+      "fix": "ADD TO SS-QB9-C03-C04 (R9-U06-005): 'Two rows without an empty line between them must not become one track. A group of 8 or 10 tab lines whose second half has the same string letters as the first half, in the same order, is two rows: open nothing and give the sentence of R3-U01-001 that an empty line is needed between two rows. No usual tuning of 8 or 10 strings repeats itself like this. A group of 9 or 10 lines counts as one tab only when every line begins with a string letter; without letters it gets the same sentence. For a group with more than 10 lines there is one sentence in place of the two planned ones: The tab in line 5 has 12 lines without an empty line; ScoreShaper reads 3 to 10 lines in a row and needs an empty line between two rows. The 4 to 8 lines in the rules of R3-U01-001 become 3 to 10, with the same condition for letters. Tests: two rows G D A E B and two rows G D A E of the same width without an empty line open nothing and name the empty line; the same with an empty line between them opens one track or two as today; two guitar rows without an empty line give the sentence with 12 lines; a real 8-string and a real 10-string tab still open.'",
+      "open_task": null
+    }
+  ]
+}

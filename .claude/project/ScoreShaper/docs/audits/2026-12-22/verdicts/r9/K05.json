@@ -1,0 +1,67 @@
+{
+  "id": "K05",
+  "round": "r9",
+  "verdicts": {
+    "R9-K05-001": {
+      "verdict": "changed",
+      "severity": "low",
+      "fix": "In RollGrid count a tick at or behind the song end from a bar that does not exist yet: its start is the song end plus whole lengths of the last bar (the same length RollChangeCommand.BarsMissing uses), and a snapped place never passes its end. Snap (when a place behind the end is allowed) and SnapDown both use it, so Pencil, double-click, Stamp, Brush, drum hits, a move past the end and dropped files are right together. Snap without that permission gives the song end for every tick at or behind it, so the Paste of the right-click menu never lands inside the last bar. In RollGestures.Drums the painting behind the end takes its lines from the same bars. Tests: 3/4 with 1/2 and 7/8 with 1/4, clicks at the start, in the first third and at the end of the empty bar; the Brush behind the end paints nothing; in 9/8 with 1/2 a paste behind the end is refused and not put into the last bar; 4/4 with 1/16 and Snap_InSevenEight_StepsCountFromTheBarStartAndNeverPassTheBarLine stay as they are.",
+      "why": "True, worked out with own values from src/GuitarProWizard.Core/Editing/PianoRoll/RollGrid.cs:136-146 and src/GuitarProWizard.Core/Editing/PianoRoll/RollTimeMap.cs:54. Four bars of 3/4 with 1/2: the first 16 pixels of the new bar (a third) go into the last bar, the rest off the lines of the new bar. 7/8 with 1/4: the first 8 pixels (14 percent). 9/8 with 1/2: 24 pixels. One more place was missing: the menu's Paste (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:138-142) uses Snap without the permission and lands inside the last bar when the left-over is under half a step (9/8 with 1/2 gives 3840 of 4320). Low, not medium: it needs a coarse grid. Of the 1,162 songs the last bar does not fit 1/2 in 101, 1/4 in 19 and the starting grid 1/16 in 1; the faint note shows the place before the click, and one Undo takes it back. Build with R1-C10-011 (SS-QB-C10-B03), which counts the steps of the same places anew."
+    },
+    "R9-K05-002": {
+      "verdict": "confirmed",
+      "why": "Worked out again: written 1920 and 40 early, the move is limited to -1880, the written start 40 becomes 60 (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:330); 20 early comes out right, so it takes 30 ticks or more. Late notes fail only when dragged past the start. The fix is right in its first form: src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:114 already makes offsets before the first beat, and src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:206 starts such a note at 0. It is not covered by R9-K01-001, whose helper works only without snapping; build it after that one, because both change MovedNote and its neighbours. Low stands: only a move to the very first beat is hit."
+    },
+    "R9-K05-003": {
+      "verdict": "confirmed",
+      "confidence": "likely",
+      "needs_live": true,
+      "why": "The code is as described: src/GuitarProWizard.App/PianoRollView.xaml.cs:352-376 gives no keys to MouseUp, and src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:193 uses those of the last Move. The requirement FR-B10 says 'Ctrl on release', and docs/manual/guide.md:1654-1655 says 'when you let go', so it is a promise. That Windows sends no mouse move for a key press alone was not tried live. The fix can be built as written."
+    },
+    "R9-K05-004": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:159-171 and :203-213 hand a drag without a change to ClickResult, which selects the pressed note alone (:90). No requirement asks for it; line 165 already leaves copies and drum hits out for the same reason. Such a drag also counts as a repeated click and can pick the note underneath, which the fix cures too because it returns nothing."
+    },
+    "R9-K05-005": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:207-220 puts the arrow at x 36 to 48 for tick 0, and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs:16 takes presses from 48 on. FR-D08 asks for arrows at both ends. R5-U09-001 (SS-QB5-C10-B04) changes how these arrows are dragged, so build this one with it; its fix does not move the arrow."
+    },
+    "R9-K05-006": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/PianoRoll/RollHitTest.cs:32 and src/GuitarProWizard.Core/Editing/PianoRoll/RollViewport.cs:267 bring the row up to the lowest one; 75 folded rows of 6 pixels take 450 pixels, so the room is there in an ordinary window. The users of the hit were looked at: hearing a key, the drum map and the key column already ask for a pitch of 0 or more; the stamp (src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Stamp.cs:33 and :54) and the pointer (src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:644, today only for drum tracks) do not, and the fix names both. A dropped MIDI file uses only the time."
+    },
+    "R9-K05-007": {
+      "verdict": "changed",
+      "fix": "Let RollViewport.ScrollBy keep the part of a tick that was rounded away and add it to the next call; forget it when the view stops at the start or the end, and when the scroll place or the zoom is set in another way. All callers (the middle button, the pan inside a gesture, the scrolling at the edge, the wheel) are then right by one change. Tests: 100 steps of one pixel at 60, 388, 640 and 1,840 pixels a beat move the view by 100 pixels, give or take one tick; there and back ends at the same place; after a stop at the start of the song the first step back moves at once.",
+      "why": "True: src/GuitarProWizard.Core/Editing/PianoRoll/RollViewport.cs:333 rounds to whole ticks at each step; one pixel is 2.47 ticks at 388 pixels a beat and becomes 2, 1.5 at 640 becomes 2, 0.52 at 1,840 becomes 1. The auditor's fix had two ways, one for the pan and one for the edge. Counting from the press also goes wrong when the zoom changes during the pan, and leaves a dead stretch after the view has stopped at an end. The kept remainder alone cures every caller."
+    },
+    "R9-K05-008": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:519-522 returns the raw distance for Alt before SnapsNow is asked (:531). The owner's answer BR-GC15 says 'Yes, always snapped' for drum hits; the Alt of FR-C04 and BR-GE7 names no drums, and drawing with Alt already keeps the grid by a test (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollDrumTests.cs:293). The fix is one condition."
+    },
+    "R9-K05-009": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:259-268 gives no notes behind the end, and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:105-111 selects this empty list and names the last bar, because BarAt gives the last bar for every later tick. The selection is lost and the sentence is untrue. The fix is right."
+    },
+    "R9-K05-010": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Placing.cs:52 has no check of the lane, while src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:39 has it. FR-B17 and docs/manual/guide.md:1758 say 'over the grid'. Build with R5-F19-001, which changes the same method."
+    }
+  },
+  "extra": [
+    {
+      "id": "R9-VK05-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Dragging a point of a bend straight up or down in the piano roll also moves it in time, and taking it beside its middle changes its height",
+      "problem": "With the Point tool you drag a point of a bend up to make the bend higher. The mouse goes straight up, but the point also jumps sideways to the nearest line of the grid, so the bend rises earlier or later than before. On the starting grid the jump is up to a 1/32 note, on a coarser grid more, and the point can be pushed right beside the next one. The other way round, a point that is taken a few pixels above or below its middle and dragged only sideways bends a quarter tone more or less. The guide only says that a point snaps to a quarter tone. Points of bends in real songs are seldom on the grid: in the 879 older Guitar Pro songs 31,147 of 50,520 inner points lie beside the 1/16 grid, in 685 songs. The faint curve shows it during the drag, and one Undo takes it back.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Point.cs:96 (DraggedTick) always takes the grid line nearest to the mouse, and src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Point.cs:74 (UpdateCurveDrag) always takes the height of the mouse; neither knows how far the mouse moved since the press. Values: a point 320 ticks after the start of a note on the beat, grid 1/16, dragged up by one row with no sideways move goes to 240; with the grid on 1/4 it goes to 0 and is held at tick 1, right beside the first point. A point can be taken up to 6 pixels from its middle (src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:94); with rows of 14 pixels a quarter tone is 7 pixels, so from 4 pixels on the height jumps. Notes have the rule that is missing here: src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:517-543 (SnappedMoveTicks) keeps the start when the drag goes nearly straight up (FR-C02). The points of a written bend are the ones shown and dragged (src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:117-119). The tests of the drag (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollCurveTests.cs:515-575) only use points on the grid that are pressed exactly in the middle. Counted with an own script over the .gp3, .gp4 and .gp5 files; points that alphaTab drops from simple bends were left out.",
+      "how_to_see": "Open a song with a bend and release, choose the Point tool in the piano roll, and drag a middle point straight up by one row: it also moves left or right to the next grid line.",
+      "root_cause": "The drag of a point puts it where the mouse is, instead of moving it by the distance the mouse has moved.",
+      "fix": "Keep the place of the press. In DraggedTick leave the point's own tick as it is until the mouse has moved sideways by the same small distance as for notes (the lock of SnappedMoveTicks, put into one helper); then take the place on the grid as now. In UpdateCurveDrag count the height from the point's old value plus the rows moved since the press, then snap it to a quarter tone or a semitone as now; a height that has not moved by a step stays as it was. Tests: a point at 320 on the 1/16 grid dragged straight up keeps 320; pressed 5 pixels above its middle and dragged only sideways it keeps its value; dragged sideways by a step it lands on the grid line; the tests of today stay as they are.",
+      "open_task": null
+    }
+  ]
+}

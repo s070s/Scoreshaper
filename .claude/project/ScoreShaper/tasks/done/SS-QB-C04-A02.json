@@ -1,0 +1,392 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C04-A02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.9004085177144,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C02-A03",
+      "SS-QB-C17-A01",
+      "SS-QB9-C09-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T04:28:58Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "33d6e633",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:27Z",
+      "updated_at": "2026-12-25T05:13:30Z",
+      "completed_at": "2026-12-25T05:13:30Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "33d6e633"
+  },
+  "task": {
+    "title": "Fix R1-U02-001 + R1-U02-003 + R1-U02-004: Delete results also takes the user's own Guitar Pro, MIDI and PDF files that lie in the save folder",
+    "objective": "R1-U02-001: In OutputCleaner.Plan move only files that a report.csv in _reports names in its New files column (Guitar Pro, MIDI, PDF, MusicXML and text tab alike, so R1-C04-003 is solved by the same rule and .musicxml needs no rule by ending), the files of the MIDI for dragging folder, unfinished files and the reports. A named file that was changed after its report was written (saved again in the Editor) counts as the user's own. Every other file with one of these endings stays, and the question says how many, for example \"12 other Guitar Pro, MIDI or PDF files are kept: no report names them, or they were changed later\". Say the same when the drive has no Recycle Bin. One small reader of the reports in Core serves this, R1-C04-003, R1-U02-003 and R1-U02-004. Correct docs/manual/guide.md:121, release/QUICK-START.txt:84, release/QUICK-START-Demo.txt:108 and the README. Tests in OutputCleanerTests: a .gp and a .pdf that no report names stay and are counted in the question; named ones from two runs move; a named one changed later stays; a name with '(exists, skipped)' is not read as a path. R1-U02-003: After a normal run compare, for every song that was written or failed, the files named for this song in the earlier reports of the save folder (New files column, same Song) with the files of this run. When old ones are still there, add one notice: \"Old files of 214 songs are still in the save folder, from a run with other settings\", with the names in the report as the watch folder does. Count songs that were only partly written in the notice about existing files too. Tests in BatchProcessorTests: 4-bar parts and then 16-bar parts with Overwrite give the notice and the right number; the same settings twice give none; Skip with some taken names gives the notice about existing files. R1-U02-004: When watching starts, also seed WatchSession with the newest entry of each song in the reports of the save folder (Song and New files columns; the same report reader as in R1-U02-001), so a changed song writes over its own files. Take only files that were not changed after their report was written: a part the user edited in the Editor on an earlier day is not written over, and the song's row says so. Fix R1-C02-005 first or in the same task, or one new song in a subfolder would write over the results of all earlier days. Change WatchBatchTests.cs:86 to: a song made in an earlier sitting replaces its own unchanged files; a file no report names, or one changed later, is not touched. Correct the comment in src/GuitarProWizard.Core/Watching/WatchBatch.cs:9.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-U02-001, R1-U02-003, R1-U02-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Export/OutputCleaner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/ReportWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Export/OutputCleanerTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/QUICK-START.txt",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/QUICK-START-Demo.txt",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/FileNamer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-U02-001 (high, data-loss): A user picks a folder he already uses as the save folder, for example \"Practice\", with his own tabs and PDFs in it. Later he chooses Delete results. The tooltip says it moves the files this app made and keeps other files, and the guide says the same. In fact every .gp, .mid and .pdf file in that folder and all folders below it goes, whoever made it. The question gives only a number and the kinds, and says \"Other files in that folder are kept\", so he cannot see that his own files are among them. On a USB stick or network drive they are deleted for good. Fix: In OutputCleaner.Plan move only files that a report.csv in _reports names in its New files column (Guitar Pro, MIDI, PDF, MusicXML and text tab alike, so R1-C04-003 is solved by the same rule and .musicxml needs no rule by ending), the files of the MIDI for dragging folder, unfinished files and the reports. A named file that was changed after its report was written (saved again in the Editor) counts as the user's own. Every other file with one of these endings stays, and the question says how many, for example \"12 other Guitar Pro, MIDI or PDF files are kept: no report names them, or they were changed later\". Say the same when the drive has no Recycle Bin. One small reader of the reports in Core serves this, R1-C04-003, R1-U02-003 and R1-U02-004. Correct docs/manual/guide.md:121, release/QUICK-START.txt:84, release/QUICK-START-Demo.txt:108 and the README. Tests in OutputCleanerTests: a .gp and a .pdf that no report names stay and are counted in the question; named ones from two runs move; a named one changed later stays; a name with '(exists, skipped)' is not read as a path."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-U02-003 (medium, functional): A user first makes parts of 4 bars, then decides on 16 bars and presses Process again. With Skip (the start value), a part whose name is already taken stays as the old 4-bar part, a part with a new name is written, and the song counts as done. With Run again and replace, parts 01 to 08 are new but 09 to 30 of the old cut stay beside them. When he goes from Drop D to C standard, all songs only say that their files already exist; if he replaces them, a song that does not fit the new tuning keeps its Drop D files under the same kind of name. He ends with song folders that hold two cuts or two tunings, and no notice tells him. Fix: After a normal run compare, for every song that was written or failed, the files named for this song in the earlier reports of the save folder (New files column, same Song) with the files of this run. When old ones are still there, add one notice: \"Old files of 214 songs are still in the save folder, from a run with other settings\", with the names in the report as the watch folder does. Count songs that were only partly written in the notice about existing files too. Tests in BatchProcessorTests: 4-bar parts and then 16-bar parts with Overwrite give the notice and the right number; the same settings twice give none; Skip with some taken names gives the notice about existing files."
+      },
+      {
+        "id": "FR-003",
+        "description": "R1-U02-004 (medium, functional): The guide and the green notice say that every new or changed song is processed. That is true only for songs made in the same sitting. The next day the user starts ScoreShaper, turns the watch folder on, corrects a tab and saves it. The song is skipped with \"The files already exist\" and the old parts stay. The button Run again and replace in the notice is grey while watching, and after stopping it makes the whole library again, not just this song. Fix: When watching starts, also seed WatchSession with the newest entry of each song in the reports of the save folder (Song and New files columns; the same report reader as in R1-U02-001), so a changed song writes over its own files. Take only files that were not changed after their report was written: a part the user edited in the Editor on an earlier day is not written over, and the song's row says so. Fix R1-C02-005 first or in the same task, or one new song in a subfolder would write over the results of all earlier days. Change WatchBatchTests.cs:86 to: a song made in an earlier sitting replaces its own unchanged files; a file no report names, or one changed later, is not touched. Correct the comment in src/GuitarProWizard.Core/Watching/WatchBatch.cs:9."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-U02-001: In OutputCleaner.Plan move only files that a report.csv in _reports names in its New files column (Guitar Pro, MIDI, PDF, MusicXML and text tab alike, so R1-C04-003 is solved by the same rule and .musicxml needs no rule by ending), the files of the MIDI for dragging folder, unfinished files and the reports. A named file that was changed after its report was written (saved again in the Editor) counts as the user's own. Every other file with one of these endings stays, and the question says how many, for example \"12 other Guitar Pro, MIDI or PDF files are kept: no report names them, or they were changed later\". Say the same when the drive has no Recycle Bin. One small reader of the reports in Core serves this, R1-C04-003, R1-U02-003 and R1-U02-004. Correct docs/manual/guide.md:121, release/QUICK-START.txt:84, release/QUICK-START-Demo.txt:108 and the README. Tests in OutputCleanerTests: a .gp and a .pdf that no report names stay and are counted in the question; named ones from two runs move; a named one changed later stays; a name with '(exists, skipped)' is not read as a path. R1-U02-003: After a normal run compare, for every song that was written or failed, the files named for this song in the earlier reports of the save folder (New files column, same Song) with the files of this run. When old ones are still there, add one notice: \"Old files of 214 songs are still in the save folder, from a run with other settings\", with the names in the report as the watch folder does. Count songs that were only partly written in the notice about existing files too. Tests in BatchProcessorTests: 4-bar parts and then 16-bar parts with Overwrite give the notice and the right number; the same settings twice give none; Skip with some taken names gives the notice about existing files. R1-U02-004: When watching starts, also seed WatchSession with the newest entry of each song in the reports of the save folder (Song and New files columns; the same report reader as in R1-U02-001), so a changed song writes over its own files. Take only files that were not changed after their report was written: a part the user edited in the Editor on an earlier day is not written over, and the song's row says so. Fix R1-C02-005 first or in the same task, or one new song in a subfolder would write over the results of all earlier days. Change WatchBatchTests.cs:86 to: a song made in an earlier sitting replaces its own unchanged files; a file no report names, or one changed later, is not touched. Correct the comment in src/GuitarProWizard.Core/Watching/WatchBatch.cs:9."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Which plan counts: What Delete results moves is decided by the reports and by time and size, as the requirement and its added words say; no rule by ending for .musicxml or .txt is built. Take over only the own count and word for MusicXML files and text tabs in the question, the correction of guide line 121, and the test that a .txt file no report names stays.",
+      "Do this after SS-QB-C02-A03, SS-QB-C17-A01: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R1-U02-001: The clean-up knows results only by their file ending, not by what the runs wrote (the same mistake lets R1-C04-003 leave MusicXML and text tab results behind).",
+      "Root cause R1-U02-003: Results of an earlier run are recognised by name only, and the check for old files left behind belongs to the watch folder alone.",
+      "Root cause R1-U02-004: Which files belong to a song is remembered only for the current sitting, though the reports in the save folder hold it.",
+      "Proof R1-U02-001: src/GuitarProWizard.Core/Export/OutputCleaner.cs:128 (Plan) walks all subfolders and line 138 takes a file only by its ending; nothing looks at who wrote it. src/GuitarProWizard.Core/Export/OutputCleaner.cs:41 (Question) promises that other files are kept, line 37 is the text for drives without a Recycle Bin, and line 259 deletes there for good. The tooltip in src/GuitarProWizard.App/ViewModels/MainViewModel.cs:96 says \"files and reports this app made ... keeps other files\"; docs/manual/guide.md:121 says \"moves what ScoreShaper wrote ... and keeps every other file\". The guards in src/GuitarProWizard.Core/Export/OutputCleaner.cs:269 (FindProblem) stop only a whole drive and a folder that holds the current songs folder. src/GuitarProWizard.Core/Settings/SettingsValidator.cs:84 lets the user choose a folder that already holds files. The reports do name each written file (src/GuitarProWizard.Core/Batch/ReportWriter.cs:72), so the app could know. tests/GuitarProWizard.Tests/Export/OutputCleanerTests.cs:48 only proves that a .txt file stays.",
+      "Proof R1-U02-003: src/GuitarProWizard.Core/Export/FileNamer.cs:276 (ResolveConflicts) looks only at the file name; src/GuitarProWizard.Core/Batch/SongProcessor.cs:984 calls a song a success as soon as one part was written; src/GuitarProWizard.Core/Batch/BatchProcessor.cs:521 counts only songs that wrote nothing and says in its comment that a partly written song is left out of the notice. Old parts that were not written again are looked for only while watching: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:417 returns at once in a normal run, although the search exists in src/GuitarProWizard.Core/Watching/WatchSession.cs:63. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:976 (RunAgainAndReplaceAsync) only asks whether to replace. src/GuitarProWizard.Core/Batch/SongProcessor.cs:399 fails a song that does not fit before anything is written, so its old files stay. The notice at src/GuitarProWizard.Core/Batch/BatchProcessor.cs:527 does not say that the files there may come from other settings.",
+      "Proof R1-U02-004: src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:84 lets only lastFiles count as a song's own files; that list lives in memory and starts empty (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:855). A run that found all files there does not help either, because src/GuitarProWizard.Core/Watching/WatchSession.cs:87 keeps only files that were really written. Without own files src/GuitarProWizard.Core/Export/FileNamer.cs:282 skips under the start value Skip. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:227 (CanRun) keeps Run again and replace grey while watching, and line 983 runs it without a song list. The promise stands in docs/manual/guide.md:252 and src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:42. tests/GuitarProWizard.Tests/Watching/WatchBatchTests.cs:86 fixes the skipping on purpose as \"the user's rule\", but no text tells the user.",
+      "The same fault, seen at another place (R1-C04-003); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: Delete results leaves MusicXML and text tab results in the save folder. src/GuitarProWizard.Core/Export/OutputCleaner.cs:116 lists only the Guitar Pro, MIDI, PDF and unfinished endings; src/GuitarProWizard.Core/Export/ScoreWriters.cs:50 lets a run write .musicxml and .txt files. src/GuitarProWizard.App/ViewModels/MainViewModel.cs:651 shows 'There are no results to delete in the save folder.' when nothing else is there. The guide promises that it 'moves what ScoreShaper wrote into the save folder' (docs/manual/guide.md:121). The question and result texts know no name for the two kinds (src/GuitarProWizard.Core/Export/OutputCleaner.cs:148). tests/GuitarProWizard.Tests/Export/OutputCleanerTests.cs:48 uses the old kinds only. Its older plan: Add .musicxml to the list, with its own count and word in the question. For .txt move only files that a run wrote (named in the reports of the _reports folder), because a .txt may be the user's own note. Update docs/manual/guide.md:121. Tests: both kinds are moved and counted; a .txt that no report names stays. Checker: src/GuitarProWizard.Core/Export/OutputCleaner.cs:116 has only .gp, .mid, .pdf and the unfinished ending, while ScoreWriters.cs:50-57 makes .musicxml and .txt. The first use still offers the reports, so it moves those and leaves every result; the message 'There are no results to delete' comes the next time. The reports name each output file (src/GuitarProWizard.Core/Batch/ReportWriter.cs:72), so the chosen rule for .txt can be built, and tests/GuitarProWizard.Tests/Export/OutputCleanerTests.cs:60 already wants a user's own notes.txt to stay.",
+      "Settled (R1-U02-001): What should Delete results do with Guitar Pro, MIDI and PDF files that no ScoreShaper report names? -> Keep them and say in the question how many are kept (The tooltip and the guide already promise this, and a file kept by mistake can still be deleted by hand, while a deleted one may be gone.)",
+      "Settled (R1-U02-003): What should happen with old parts of a song that a new run did not write again? -> Leave them and say so in one notice (The watch folder already does it this way, and nothing disappears that the user may have edited.)",
+      "Settled (R1-U02-004): Should the watch folder replace results of a changed song that were made on an earlier day? -> Yes, when a report shows that the files belong to this song (It is what the guide promises, and the watch folder is meant to run by itself for days.)",
+      "Other findings named here: R1-C02-005 = task SS-QB-C02-A03 (Watch folder: one new song in a subfolder makes all songs of that subfolder again and replaces files you edited); R7-U02-001 = task SS-QB7-C04-B08 (A new version of a song with the same artist and title is not saved, only its last parts are, or it writes over the old version, when the files are named by artist and title); R4-E04-003 = task SS-QB-C17-A01 (Watch folder on another songs folder writes over the parts of a song with the same name from the folder processed before, although 'If file exists' says skip); R3-U10-003 = task SS-QB-C15-C05 (After each summer time change the keys picked for unclear songs on a FAT32 USB stick are forgotten); R13-U10-001 = task SS-QB13-C04-C01 (When the USB stick is pulled out or the server goes away during Delete results, all files not yet reached count as deleted); R14-Q06-002 = task SS-QB14-C02-B02 (Add PDF sheets to songs that were already made, and no part of the new results can be played, dragged or opened: 'This part has no MIDI or Guitar Pro file to play').",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-U02-001: The report reader must also answer from which song a file in the save folder was made, the newest report first; R7-U02-001 needs it when it chooses the file names.",
+      "R1-U02-004: (R8-J02-001; goes before the plan where the two differ) Do not compare a file with the time of the report: a watch session writes its one report again after every song, so the report is often newer than an edit. Right after a file of a run is written, remember its own time of change (UTC) and size, and write a small list beside report.csv, together with it, with one line for each written file (also the PDF of the whole song): path inside the save folder, songs folder, path of the song inside it, time, size. A file counts as untouched only when its time (two seconds of difference allowed for USB drives) and size are still those of the newest list line that names it. The own files of a song are all untouched files whose newest list line names this song in this songs folder, not only the files of its newest report row, because a second run with Skip lists only what it added. The same check holds for files made in this watch session or by the run before it: a part that was edited in between is not written over, and the row of the song says so. The songs folder check of R4-E04-003 reads this list. A report without the list (made by an older version) gives the watch folder no own files: such songs are skipped as today. Tests: a session with song A, an edit of a part of A, then song B: when A changes, in the same session or in the next one, the edited part stays and the other parts are replaced; a run with Guitar Pro and then one with Guitar Pro and MIDI under Skip: a changed song replaces both kinds; a list of another songs folder with a song of the same name gives no own files. (R8-VJ02-001; goes before the plan where the two differ) The check for a file that was edited since it was written also holds for the files of the running watch session and for those of the run before it, not only for files from old reports: compare time and size with those remembered when the file was written; an edited part is not written over, and the row of the song says so. Test: process, watch, edit one part, change the song: the edited part stays and the other parts are new.",
+      "R1-U02-001: (R8-J02-001; goes before the plan where the two differ) A named file is moved only when it is untouched by the list beside report.csv (own time and size, see R1-U02-004), not by the time of the report. For a report without the list use the time of the report, but only when its log.txt has one line with \"started. Preset:\"; with more lines (a watch session) its files count as the own files of the user and are kept and counted in the question. Test: a watch session with an edited part and a later song: Delete results leaves the edited part. (R8-VJ02-002; goes before the plan where the two differ) When a named file could not be moved or the person stopped, the reports that name a file that is still there stay, so the next Delete results knows the file. Test: a locked part, then unlocked: the second Delete results moves it and the reports.",
+      "R1-U02-003: (R8-J02-002; goes before the plan where the two differ) The files of this run are all paths it planned for the song (after numbering, also those of a part that failed), and those it left alone because they exist. Keep these full paths in PartReport and FileReport in a list beside Outputs; the texts in the report stay. An earlier file is not old when this run planned a file with the same path and name, whatever its ending: a second run that only adds or only makes MIDI or PDF of the same parts gives no notice. Compare only with runs of the same songs folder (the list beside report.csv of R1-U02-004); reports without that list give no notice. Tests in BatchProcessorTests: Guitar Pro, then Guitar Pro and MIDI under Skip, and Guitar Pro, then only MIDI, give no notice; 4-bar parts and then 16-bar parts under Skip give it and it names only files the second run did not plan; the same song name from another songs folder gives none.",
+      "R1-U02-003: (R8-J10-003; goes before the plan where the two differ) Two additions. (1) A file with the same name can be old too: when this run leaves a file alone because it exists, and the newest report that wrote it (its New files column has the real path, not a text with exists, skipped) names other bars in the Bars column than the part of this run, the song counts for the notice about old files. Tests in BatchProcessorTests: 16-bar parts and then 4-bar parts under Skip give the notice; the same settings twice give none. (2) A report without the list beside it, made by 2.10.0 or older, is compared too when all lines with started. Preset: in its log.txt name the same songs folder after Input: and it is the folder of this run. This goes before the sentence that reports without that list give no notice; that sentence now holds only when the songs folder cannot be read or is another one. When such a report names the old files, the notice reads: Files of 214 songs from an earlier version of ScoreShaper are still in the save folder. This version can cut and name parts in another way, so old and new parts can be mixed. To have only new ones, use More > Delete results… and run again. Tests: a report and log as 2.10.0 writes them with one more part than this run gives the notice; the same with another songs folder in the log gives none; a watch log with several such lines of one folder counts. CHANGELOG: Songs can be cut at other places than before, also with the same settings. Use a new save folder or delete the old results first.",
+      "R1-U02-003: The earlier files of a song are also those that a report names for a song file with the same path and name and another ending, when that file is no longer in the songs folder (R9-U02-001). Test: Song.gp5 processed, replaced by Song.gp with a renamed track, processed again: the notice names the files with the old track name.",
+      "R1-U02-004: (R9-VU10-001) Do not write the list of written files only at the end together with report.csv. Make the report folder when the first file of the run gets its final name, and add the line of each file to the list right then, under one lock (also for the PDF of the whole song). A run that is cut off by a power cut, a forced close or a restart of Windows then still has its list. The reader takes a report folder that holds a list but no report.csv as a good source: Delete results, the watch folder and the notice about old files work from the list alone. A last line that is cut off is left out. An error while a line is added must not fail the part. The lines of a failed part stay and count for nothing, because its files are gone. report.csv, log.txt and the catalogue are written at the end into the same folder as today. Tests: a run whose end is never reached (parts written, SaveReport not called): Delete results moves its files and keeps a file of the user; the watch folder renews the unchanged parts of such a song; a list with half a last line is read.",
+      "R1-U02-004: (R11-U10-001) This goes before every place of this task that calls a file untouched only when its time and size are those of the newest list line, for Delete results (R1-U02-001) as well as for the watch folder. Each list line also gets a short sum of the bytes that were written (the first 16 letters of the SHA-256; PartWriter.WriteValidated and the song PDF have the bytes in memory). One small helper in Core answers for Delete results, for the watch folder and for the files of the running session: a file is untouched when any list line that names it has the same size and either the same time (two seconds of difference allowed) or the same sum. The size is compared first; the file is read only when a size fits and no time does, so a normal Delete results reads no file. A file that cannot be read for this counts as changed and stays. Which line is the newest does not matter for this question, because the names of the report folders hold the clock of the PC, which can go back. The own files of a song are the untouched files whose fitting line names this song in this songs folder; when several lines fit, the one in the last report folder counts. The reading happens in the same background step with a Stop as the look through the folder (R1-C17-019), never on the thread of the window. For a report without the list, the time of the report is the write time of report.csv itself, not the time in the name of its folder, because both files on the stick move together. Take the same function for the sum as R3-U10-003. Tests: a listed file whose time was moved by one hour goes with Delete results and is renewed by the watch folder; the same size with other content stays in both; a file whose time fits is not read; two runs with Overwrite, the second one in a folder with an earlier name: the file still counts as untouched.",
+      "R1-U02-001: (R12-N20-010; goes before the plan where the two differ) Order of the work, in place of the order given; each step is a commit of its own with its tests. 1. The list of written files beside report.csv, written line by line during the run, its reader, and the one helper that says whether a file is untouched (all texts under R1-U02-004 about the list, the sum and the cut-off run). Nothing the user sees changes yet. 2. Delete results (R1-U02-001). 3. The watch folder (R1-U02-004). 4. The notice about old files (R1-U02-003). Each line of the list also holds the bars of the part as the Bars column of the report has them (empty for a PDF of the whole song), so that step 4 can compare bars after a run that was cut off and has no report.csv. Test for step 4: 16-bar parts from a cut-off run and then 4-bar parts under Skip give the notice.",
+      "R1-U02-003: In the same guide paragraph say also: A song that you rename counts as a new song; the files made under its old name stay until you delete them (R13-U02-001). No notice is made for songs that were renamed or taken out.",
+      "R1-U02-001: When the save folder itself cannot be reached (ask Directory.Exists for the folder of the plan when a file is not found), the files not yet handled do not count as removed. Then no report and no list of written files is removed, also when the connection is back a moment later, so the next Delete results still knows which files are its own. Test: a folder that goes away during the first group and is back before the reports are reached keeps the reports and the list. R13-U10-001, a later task, gives these files their own number and their own sentence in the window.",
+      "R1-U02-003: The list of files that were left alone because they exist (beside Outputs in PartReport) is also what R14-Q06-002 needs so that a part can be played, dragged and opened after a run that only added PDF sheets or a practice speed. Make it one list with full paths, never use it for deleting files, and leave a file out of the row when its bars differ from the bars of the part.",
+      "R1-U02-004: (R15-S27-006; goes before the plan where the two differ) The small list of written files is called written-files.tsv and stands in each report folder of the save folder, beside report.csv. The name is one constant in ReportWriter, beside ReportFileName and LogFileName, that the writer, the reader and the tests use. Add it to the files of a report folder in README.md:147-149, and to docs/manual/guide.md, where Delete results and the _reports folder are described (guide.md:121): Each report folder also holds written-files.tsv, a list of the files that ScoreShaper wrote. Keep it: without it ScoreShaper cannot be sure which of these files are its own, and leaves them alone. Test: the guide and the README hold the name of the constant.",
+      "R1-U02-004: (R15-S28-004; goes before the plan where the two differ) Two things named here are not there yet, so make them here. The sum: one small function in Core that gives the SHA-256 of a file or of bytes as text, or nothing when the file cannot be read; ExactCopies.HashOrEmpty uses it too, and the list of written files keeps its first 16 letters. The background step: in the commit for Delete results run OutputCleaner.Plan in Task.Run with the buttons locked, the card text Counting the results… and a Stop that ends without a question and without moving anything."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R1-U02-001 no longer happens. How to see it: Put a song of your own (My solo.gp) into a new folder, choose that folder under 3. Where to save, press Process for a few songs, then More, Delete results. The question counts your song too, and it is moved with the results. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R1-U02-003 no longer happens. How to see it: Process a song of 120 bars with \"Practice parts of 4 bars, repeats left out\", then choose parts of 16 bars, press Process and Run again and replace. The song's folder holds the new parts and the higher numbers of the old ones; the results say only Done. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R1-U02-004 no longer happens. How to see it: Process a folder, close ScoreShaper and start it again. More, Watch folder. Change a song in the Editor and save it into the songs folder: its row says that the files already exist, and the parts are the old ones. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~OutputCleanerTests|FullyQualifiedName~BatchProcessorTests|FullyQualifiedName~WatchBatchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

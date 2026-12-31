@@ -1,0 +1,328 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C06-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.491908581,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C06-A12"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T20:50:30Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "25f7b126",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:14Z",
+      "updated_at": "2026-12-26T21:33:35Z",
+      "completed_at": "2026-12-26T21:33:35Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "25f7b126"
+  },
+  "task": {
+    "title": "Fix R11-M08-001: After Double staff, a new sound for the piano track is not heard: it goes on playing the old sound, also in the saved file",
+    "objective": "R11-M08-001: In SetStavesCommand.Split clear Automations of the copied beats, together with the chord name, lyrics and text of R2-U05-001 (one step over the list copies). The upper staff keeps every mark, because both staves have the same beats. One case needs care: TrackSplitting.KeepNotes also drops a grace beat that is left without notes (src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:27-37), with any mark on it. So before DropEmptyGraceBeats takes a grace beat out, its sound, volume and pan marks go to the next beat of the voice that stays; when that beat has a mark of the same kind, its own one stays. Songs that were saved with doubled marks have both on the first beat of the bar in the upper staff after opening: the shared list of marks of R11-M08-002 finds them for the track's own sound, and SetSoundChangeCommand and RemoveSoundChangeCommand treat all Instrument marks of the bar's start and not only the first (SoundChangeSpot.Find). Build it before or together with R11-M08-002. Tests in Stage3DoubleStaffTests: a piano track with a sound change at bar 2, Double staff: the lower staff has no automation; then a new sound: the program numbers of the MIDI file hold the new one and not the old one, the reopened Guitar Pro song too; remove the change at bar 2: the MIDI file has none; a sound change on a low grace note at the start of bar 2 is still there after Double staff; Undo gives the old song.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-M08-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SetStavesCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/SoundTimeline.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/GuitarProSounds.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DoubleStaffTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-M08-001 (medium, sound): Give a piano track two staves with Double staff and then choose another sound for it, for example Church organ. The track list and the Details panel show the organ, but Play, the MIDI file and the audio file still play the piano. The song saved as Guitar Pro also plays the piano when it is opened again, while its sound is shown as organ, and no message says so. The same happens with a sound change at a later bar that was there before Double staff: changing it or taking it off has no effect. Fix: In SetStavesCommand.Split clear Automations of the copied beats, together with the chord name, lyrics and text of R2-U05-001 (one step over the list copies). The upper staff keeps every mark, because both staves have the same beats. One case needs care: TrackSplitting.KeepNotes also drops a grace beat that is left without notes (src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:27-37), with any mark on it. So before DropEmptyGraceBeats takes a grace beat out, its sound, volume and pan marks go to the next beat of the voice that stays; when that beat has a mark of the same kind, its own one stays. Songs that were saved with doubled marks have both on the first beat of the bar in the upper staff after opening: the shared list of marks of R11-M08-002 finds them for the track's own sound, and SetSoundChangeCommand and RemoveSoundChangeCommand treat all Instrument marks of the bar's start and not only the first (SoundChangeSpot.Find). Build it before or together with R11-M08-002. Tests in Stage3DoubleStaffTests: a piano track with a sound change at bar 2, Double staff: the lower staff has no automation; then a new sound: the program numbers of the MIDI file hold the new one and not the old one, the reopened Guitar Pro song too; remove the change at bar 2: the MIDI file has none; a sound change on a low grace note at the start of bar 2 is still there after Double staff; Undo gives the old song."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-M08-001: In SetStavesCommand.Split clear Automations of the copied beats, together with the chord name, lyrics and text of R2-U05-001 (one step over the list copies). The upper staff keeps every mark, because both staves have the same beats. One case needs care: TrackSplitting.KeepNotes also drops a grace beat that is left without notes (src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:27-37), with any mark on it. So before DropEmptyGraceBeats takes a grace beat out, its sound, volume and pan marks go to the next beat of the voice that stays; when that beat has a mark of the same kind, its own one stays. Songs that were saved with doubled marks have both on the first beat of the bar in the upper staff after opening: the shared list of marks of R11-M08-002 finds them for the track's own sound, and SetSoundChangeCommand and RemoveSoundChangeCommand treat all Instrument marks of the bar's start and not only the first (SoundChangeSpot.Find). Build it before or together with R11-M08-002. Tests in Stage3DoubleStaffTests: a piano track with a sound change at bar 2, Double staff: the lower staff has no automation; then a new sound: the program numbers of the MIDI file hold the new one and not the old one, the reopened Guitar Pro song too; remove the change at bar 2: the MIDI file has none; a sound change on a low grace note at the start of bar 2 is still there after Double staff; Undo gives the old song."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C06-A12: this fix stands on it.",
+      "Root cause R11-M08-001: The lower staff is made as a full copy of the upper one, with the marks that belong to the whole track, while every sound tool reads the upper staff only.",
+      "Proof R11-M08-001: The sound of a track is also kept as a hidden mark on its first beat: alphaTab Beat.Finish (AlphaTab.Model/Beat.cs:738) puts it on the first beat of the upper staff. src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:207 (SetStavesCommand.Split) fills the lower staff with src/GuitarProWizard.Core/Editing/DuplicateTrackCommand.cs:133 (DuplicateTrackCommand.CopyMusic), which copies each beat with all its marks (BeatCloner copies Automations), and nothing takes them off: src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:40 (KeepNotes) removes only notes. Every tool for sounds knows the upper staff only: src/GuitarProWizard.Core/Editing/TrackCommands.cs:400 (SetInstrumentCommand.FirstSounds, used by Sound in Details at :349, by Sound… at :448 and by Change instrument at src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:86) reads Staves[0], and so does src/GuitarProWizard.Core/Editing/TrackCommands.cs:500 (SoundChangeSpot.Find) for a later bar. With values: piano 0, Double staff, then Sound 19. PlaybackInfo.Program = 19, the mark of the upper staff = 19, the mark of the lower staff stays 0. alphaTab's MidiFileGenerator goes through the staves of a bar in order (MidiFileGenerator.cs:369), and _addProgramChange (:420) writes a change whenever the number differs from the last one of the channel: 19 at the start, nothing for the upper staff, then 0 for the lower staff at the same moment. src/GuitarProWizard.Core/Playback/SoundTimeline.cs keeps that order, so every note plays piano. In a Guitar Pro save GpifWriter._writeSoundsAndAutomations (GpifWriter.cs:1056) writes both marks under the same name, first 19, then 0; the reader (GpifParser.cs:1290) takes 19 as the track's sound, but both marks get the later number, 0. The warning of the save compares only the track's number (src/GuitarProWizard.Core/Editing/GuitarProSounds.cs:26), so it stays silent. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DoubleStaffTests.cs has no test with a sound. R2-U05-001 is about chord names, lyrics and texts on the same copy; its repair clears those three and leaves the sound marks.",
+      "Other findings named here: R2-U05-001 = task SS-QB-C06-A12 (Double staff on a piano song with chord names makes the music disappear, and lyrics and texts are doubled under the left hand); R11-M08-002 = task SS-QB11-C06-B03 (A new sound for a track reaches only the first notes when the old sound is marked again later: in 169 real songs right after opening, and after Duplicate section, Repeat selected, a bar put in at the start or a grace note before the first note).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-M08-001 no longer happens. How to see it: New song from the template Piano, write a few notes, Tools > Drums and tracks > Double staff…, Two staves, OK. Then Track menu > Sound… > Church organ, Change. Press Play: it is still a piano. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3DoubleStaffTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

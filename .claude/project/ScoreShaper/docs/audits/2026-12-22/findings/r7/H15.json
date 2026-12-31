@@ -1,0 +1,150 @@
+{
+ "id": "H15",
+ "round": "r7",
+ "checked": [
+  "Way from the song to the sound read in full: MidiWriter.Draft with alphaTab's MidiFileGenerator, playback controller, handler and importers, then NotePerformanceMidi, FermataHold, HairpinSwell, StraightThrough, end markers and track names, SoundTimeline, PlaybackEngine, EditorPlayback, AudioRender, the piano roll's MIDI export and play order, drag MIDI and practice speeds",
+  "The Editor, the piano roll, the WAV, the MIDI files of a run, a drag and the practice speeds all use the same MIDI from MidiWriter.Draft, so a fault below is in all of them unless the finding says otherwise",
+  "All 1,162 songs of the input folder read (879 .gp3 to .gp5, 283 .gpx and .gp) with a small port of alphaTab's note, slide, bend, vibrato, strum, trill and tremolo rules; note starts, ends and pitch-wheel values of every note compared with the written note",
+  "Written notes and played events read side by side in single bars of seven different songs: AC_DC-Back In Black-04-07-2026.gp (bars 50 and 55), Accept-Neon Nights-11-20-2016.gp (bar 32), Rage Against The Machine-Killing in the Name.gp (bar 1), Archspire - Drone Corpse Aviator.gp (bar 17), Dream Theater - Voices (ver 4 by necropersa).gp5 (bar 206), Dream Theater - Lines In The Sand (ver 4 by dreamworld4321).gp5 (bar 180), A Dark Halo - Burn It All.gp5 (bar 101)",
+  "Found right: let ring lengths, palm mute, dead and staccato lengths, single slides, single bends, hammer-on loudness, swing arithmetic of plain pairs, starting volume and pan, order of ends, settings and starts in the WAV and in Play",
+  "Counted but not raised: a struck note is pulled a semitone or more out of tune by a slide, bend or vibrato of another note of its track in 273 songs (about 2,430 notes, some of them part of R6-G05-001). The guide (docs/manual/guide.md, What a Guitar Pro save keeps) says that notes that sound together on a track bend together"
+ ],
+ "already_known": [
+  "R6-G05-001", "R6-G05-002", "R1-U07-001", "R7-VH03-001", "R7-H13-001", "R7-H13-002", "R7-H13-003", "R1-U07-002", "R1-U07-004", "R4-E16-001", "R5-F13-001", "R2-B14-005", "R5-U04-001", "R5-VU04-001", "R1-U04-002", "R1-U04-003", "R1-U04-006", "R2-B10-008", "R4-U07-001", "R4-U07-003", "R4-E17-007", "R5-F02-002", "R7-H03-003", "R6-G01-002"
+ ],
+ "not_checked": [
+  "Nothing was played and no program was started: all results come from reading the code and from a port of alphaTab's rules, not from the app's own MIDI bytes",
+  "The port runs once straight through the song: repeats and jumps were checked by reading only, and it does not follow whammy bar curves, beat vibrato waves, ornaments or dead slaps note by note",
+  "What Guitar Pro itself does in the same places (tremolo over a tie, a held note at a repeat, a strum longer than the note) could not be compared",
+  "The ten very different songs asked for were not followed from start to end: seven were read event by event, and of each only the bars named above; the count over all 1,162 songs stands in for the rest",
+  "Volume, pan, fermata, swell and tempo events were followed in the code only, not counted event by event; MIDI, MusicXML, Capella and alphaTex songs are not in the input folder and were not counted"
+ ],
+ "findings": [
+  {
+   "id": "R7-H15-001",
+   "area": "sound",
+   "severity": "high",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "In old Guitar Pro songs all notes and drums struck together get one loudness, so soft and accented hits are lost",
+   "problem": "In .gp3, .gp4 and .gp5 files every note has its own loudness. When several notes or drums are struck at the same moment, ScoreShaper gives all of them the loudness of one, the note on the lowest string or drum line. A loud tom with a soft hi-hat plays with both soft; a soft hi-hat over a loud kick plays with both loud. This is so in Play, in the WAV, in every MIDI file and in the saved song, and nothing says so. It hits 512 of the 879 old songs of the input folder: about 99,500 drum hits in 411 songs and 31,700 other notes in 318 songs. For 83,500 of them, in 458 songs, the loudness is wrong by two steps or more, for example p instead of mf.",
+   "proof": "alphaTab 1.8.4, Gp3To5Importer.cs:1186-1192 (ReadNote): each note's own value goes to note.Dynamics and also to beat.Dynamics, so the note read last (the lowest string line) sets the beat. ReadScore then calls Finish, and Beat.cs:785 (Beat.Finish) writes note.Dynamics = Dynamics for every note, which throws the own values away. MidiFileGenerator.cs (_getNoteVelocity) makes the MIDI loudness from note.Dynamics. src/GuitarProWizard.Core/Loading/ScoreReader.cs:102-116 (Import) takes the song after that and repairs drums, bends and key only; no other code reads the values of the old file. The app can hold a loudness for each note: src/GuitarProWizard.Core/Editing/NotePerformance.cs has an exact velocity and src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs writes it to the MIDI. Counted with a reader of the old formats that keeps each note's value: struck notes whose own value (f when the file gives none) is not the value their beat ends with. Example: 'A Dark Halo - Burn It All.gp5', track Drums, bar 101, beat 5: one hit is f (95) and the hi-hat is p (47); both play at 47. Most hits: 'Rammstein - Du Hast (ver 5 by ljoekelsoey4).gp5' 2,616 notes, 'Meshuggah - Marrow.gp5' 2,394, 'Death - Symbolic (ver 5 by claudiorucio).gp5' 2,090. No test loads an old file with two loudness values in one beat (rg Dynamics in tests/GuitarProWizard.Tests/Loading finds nothing).",
+   "how_to_see": "Open 'A Dark Halo - Burn It All.gp5' in the Editor, go to bar 101 of the track Drums and look at beat 5 in the piano roll's velocity lane: both hits have the same low velocity, although the file has one at f and one at p.",
+   "root_cause": "alphaTab keeps one loudness for a beat and overwrites the notes' own values, and the app does not look at the values of the old file.",
+   "fix": "After loading a .gp3, .gp4 or .gp5 song, give every note whose own loudness in the file differs from the loudness of its beat an exact velocity (NotePerformances) of its own mark, on the scale of MidiUtils.DynamicToVelocity (ppp 15 to fff 127), with the steps for ghost, accent and hammer-on that alphaTab adds. The values must be read from the file's bytes, because the finished song has lost them: a small reader of the beats and notes, or an importer class of the app's own that notes the values in ReadNote before Finish. Take the loudness most struck notes of the beat have as the mark of the beat, so the page shows the usual one. Check that Transpose, splitting, New part and ScoreCopier.DeepCopy keep the values. A Guitar Pro save has one mark for a beat and rounds them with the warning it already gives. The own reader of SS-PERF-RDR-NOTES must keep the values as well. Tests: a .gp5 with a kick at ff and a hi-hat at p in one beat gives 111 and 47 in the MIDI file; a chord with equal values gets no exact values and keeps its bytes; the count of the song above.",
+   "open_task": null
+  },
+  {
+   "id": "R7-H15-002",
+   "area": "sound",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "A note with two playing marks plays only one: vibrato is silent on a bent or sliding note, and a slide is silent on a bent note",
+   "problem": "Lead guitar lines often bend a note and shake it, or slide into a note that then has vibrato. ScoreShaper draws both marks but plays only one. A bent note with vibrato is held still, a note with a slide in or out has no vibrato, and a bend that falls away at its end just stops. This is so in Play, in the WAV and in every MIDI file, with no message. In the input folder it hits 4,481 notes in 554 of the 1,162 songs: bend with vibrato 2,942 notes in 447 songs, slide with vibrato 1,369 in 246, bend with slide 197 in 81. Tremolo-picked and trilled notes also lose a bend, slide or vibrato (249 notes in 34 songs).",
+   "proof": "src/GuitarProWizard.Core/Export/ScoreWriters.cs:142-147 (MidiWriter.Draft) takes alphaTab's events and none of the later steps looks at these marks. alphaTab 1.8.4, MidiFileGenerator.cs:1097-1112 (_generateNote) is one chain of 'if, else if': bend, else whammy bar, else slide, else vibrato. The first that fits is written and the rest is skipped. Trills and tremolo picking return before that chain (:1085-1096). Counted with a port of these rules over all songs: notes with Bended, Slide and Vibrato in .gp and .gpx, and with the bend, slide and vibrato bits of the old formats. Examples: 'AC_DC-Highway To Hell-03-12-2026.gp', Solo Guitar, bar 79, beat 1 (bend that slides off), 'Aborted-The Necrotic Manifesto-10-17-2024.gp', Solo, bar 93, beat 6 (slide in with vibrato), 'Rage Against The Machine-Killing in the Name.gp' (133 bends with vibrato). The app's own exact curves can hold a bend with vibrato (src/GuitarProWizard.Core/Editing/NotePerformance.cs), so the MIDI writer has what is needed.",
+   "how_to_see": "Write a half note with a full bend and press the vibrato mark on it as well, then play it or save it as MIDI: the pitch-wheel line goes up and stays flat, without a shake.",
+   "root_cause": "alphaTab writes the pitch movement of one mark per note, and the app does not add the others.",
+   "fix": "Build the pitch line of such a note in one place in Export, in the same step as R6-G05-001: first the bend or slide curve, then the vibrato wave added on top of it. Vibrato on a bend starts when the bend has reached its height, vibrato on a slide in starts after the slide, and it ends where a slide out begins; a slide off a bend starts at the bend's last height. Keep the sum inside the wheel's range. Notes with one mark keep their bytes. Tremolo strokes and trills can stay as they are, but then the guide should say so. Tests in tests/GuitarProWizard.Tests/Export/ScoreWritersTests.cs: bend with vibrato (wheel swings around the bent pitch), slide in with vibrato, vibrato with slide out, bend with slide out; one mark alone gives the same bytes as before.",
+   "open_task": null
+  },
+  {
+   "id": "R7-H15-003",
+   "area": "sound",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "A held bend drops back to the unbent pitch when it slides off or shakes, up to a whole tone or more too low",
+   "problem": "A guitarist bends a note, holds it over a tie and lets it slide down, or shakes it. In ScoreShaper the held note first falls back to the pitch before the bend and slides or shakes from there. You hear a sudden wrong note, often a whole tone too low. The same happens when the vibrato is written over the beat (the wide sign, and every vibrato of a .gp3 file): it swings around the unbent pitch, over the bend. It is wrong in Play, in the WAV and in every MIDI file: 883 places in 244 of the 1,162 songs of the input folder.",
+   "proof": "alphaTab 1.8.4, MidiFileGenerator.cs. (1) _generateSlide (:1418-1460) always starts a slide out at value 0, the unbent pitch, also on a note that holds a bend. (2) _generateVibrato takes the last bend height only from the note directly before (:1380-1385, note.TieOrigin.HasBend); with a second tie in between the base stays 0. (3) _generateBeat (:902 and the lines after it) writes the beat's vibrato around 0 on the same channel as the bend, after the bend's own events, every 16 ticks. Nothing in src/GuitarProWizard.Core/Export/ScoreWriters.cs:142-147 corrects it. Worked through for 'AC_DC-Back In Black-04-07-2026.gp', Lead Guitar, bar 50: beat 11 bends two semitones, beat 12 holds it with vibrato (right, around +2), beat 13 holds it and slides off: at tick 3720 the wheel jumps from +2 to 0 and goes to -3. Counted: slide out of a held bend 153 in 88 songs, slide to another note 28 in 9, vibrato on a later held part 187 in 55, beat vibrato on a bent note 449 in 103, beat vibrato on the held part 71 in 31. R6-G05-001 is the same kind of jump after a legato slide; its fix adds the distance of slides only.",
+   "how_to_see": "Write a quarter note with a full bend, tie a quarter note to it, give the second one a slide down and off, and play: the pitch falls a whole tone at once and only then slides.",
+   "root_cause": "Each pitch movement is written from the wheel's centre instead of from the pitch the note has at that moment.",
+   "fix": "In the step of R6-G05-001 and R7-H15-002, start every movement at the pitch the sounding note has then: look back through all ties to the last bend, whammy bar or slide and use its end height as the base for a slide out, for vibrato and for the beat's vibrato. Tests: bend, tie, slide out starts at the bent pitch; bend, tie, tie with vibrato swings around the bent pitch; beat vibrato on a bent note never goes back to the unbent pitch; a slide to a note after a held bend ends at that note's pitch.",
+   "open_task": null
+  },
+  {
+   "id": "R7-H15-004",
+   "area": "sound",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Very short notes in a slow strum, or before a grace note, can keep sounding for seconds or minutes",
+   "problem": "When a strum is written slower than the note is long (for example a slow stroke over muted strings or 1/32 notes), the last strings of the chord start after their own end. A very short note in front of a grace note can lose all its time as well. Such a note gets its stop before its start and then goes on sounding until the same pitch is played again. With an organ, a string or a distorted guitar sound that is a wrong drone. In the input folder 918 notes in 40 songs are written like this; 235 of them, in 29 songs, ring more than half a second too long, some for several minutes. Strums made with ScoreShaper's own tools on short or muted chords can do the same.",
+   "proof": "alphaTab 1.8.4, MidiFileGenerator.cs:1051-1056 (_generateNote) takes the strum delay of the string away from the note's length with no lower limit, and _fillBrushInfo (:1885) spreads the whole strum time however short the note is. A dead note is only 30/60 of the tempo number in ticks long (:1210), a palm-muted one 80/60 (:1217). Voice.cs:207 takes the time of grace notes from the beat before them, also when that beat is no longer than they are. AlphaSynthMidiFileHandler.cs:72-77 (AddNote) then writes the stop at start + length, so before the start or on the same tick. src/GuitarProWizard.Core/Export/ScoreWriters.cs:142-157 (Draft) does not check it. In Play and in the WAV src/GuitarProWizard.Core/Playback/SoundTimeline.cs:179 (OrderOf) puts stops before starts at the same moment, so a note of length 0 hangs there too. Counted: strum longer than the note 897 pitched notes in 29 songs, no time left before a grace note 21 in 13 songs. Examples: 'Dream Theater - Lines In The Sand (ver 4 by dreamworld4321).gp5', John Petrucci Gtr. Solo, bar 180, beat 4 (346 seconds until the pitch ends again), 'Pantera-Floods-06-10-2026.gp', Acoustic Guitar, bar 42, beat 5, 'Dream Theater - Voices (ver 4 by necropersa).gp5', Elec. Gtr. 1, bar 206, beat 25 (length 0 before a grace note). R7-H13-002 is about arpeggio signs without a delay; with its fix those signs get a delay and need this limit too.",
+   "how_to_see": "Guitar track with an organ sound, tempo 120: a chord on six strings as 1/32 notes, strum down with a time of 1/8, then rests. Play: some strings go on sounding through the rests.",
+   "root_cause": "Nobody checks that a note ends after it starts.",
+   "fix": "In the MIDI writer, in one place for all notes: press a strum together so that its last string starts inside the shortest note of the chord, and give every note at least a short sound (for example 30 ticks), so that its stop always comes after its start. A handler of the app's own around alphaTab's (as in R6-G05-001) sees start and length of each note in AddNote and is the surest place. Songs without such notes keep their bytes. Tests: a chord of 1/32 notes with a 1/8 strum, a strummed dead chord, and a 1/32 note before a grace note: every note-on is followed by its own note-off later in time, in the file and in SoundTimeline.",
+   "open_task": null
+  },
+  {
+   "id": "R7-H15-005",
+   "area": "sound",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The note a palm-muted, dead or staccato note slides to is not heard at all",
+   "problem": "In riffs a palm-muted note often slides into the next note without a new pick stroke (a legato slide). ScoreShaper stops the muted note after a very short time, as it should, but then the note it slides to has nothing left to sound: it is silent in Play, in the WAV and in every MIDI file. In the input folder 248 notes in 29 songs are missing in this way, 72 of them in 'Meshuggah - Sublevels.gpx'.",
+   "proof": "alphaTab 1.8.4, MidiFileGenerator.cs: the target of a legato slide is never struck (:1113) and lives on the length of the note before it, which :1248 stretches over the slide. But for a dead, palm-muted or staccato note _getNoteDuration returns before that line (:1208-1228) with the short length only. src/GuitarProWizard.Core/Export/ScoreWriters.cs:142-157 does not add the missing note. Worked through for 'Archspire - Drone Corpse Aviator.gp', Rhythm Left, bar 17: beat 4 (fret 5, palm muted, legato slide) sounds from tick 720 to 920; beat 5 (fret 3) should start at 960 and has no note at all; the next sound is at 1200. Counted: 183 after a palm-muted note in 20 songs, 64 after a dead note in 8, 1 after a staccato note. R6-G05-001 names the cases in which the target becomes a note of its own, and this is not one of them; R3-D15-003 is about a deleted first note.",
+   "how_to_see": "Write fret 5 and fret 3 on one string as eighths, palm mute and legato slide on the 5, and play: only the 5 is heard.",
+   "root_cause": "The slide target counts on the first note to go on sounding, but a muted note ends early.",
+   "fix": "Add to case (2) of the fix of R6-G05-001: when the note a legato slide starts from is palm muted, dead or staccato, start the target as a note of its own, with its own length (short again when it is muted too). Tests: palm-muted 5 legato to a plain 3, to a palm-muted 3, and dead note to 3: the MIDI file has a note-on for the second note at its written start.",
+   "open_task": null
+  },
+  {
+   "id": "R7-H15-006",
+   "area": "sound",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Tremolo picking and trills do not stop at a tie: the strokes go on through a plain held note, or are played twice",
+   "problem": "When a tremolo-picked or trilled note is tied to a plain note, the plain part should just ring. ScoreShaper keeps picking through it. When the second note has the sign too, both notes play their strokes over the second part, so every stroke is struck twice there. When only the second note has the sign, the first one goes on sounding under the strokes. This is so in Play, in the WAV and in MIDI files: 628 places in 84 songs of the input folder, and in some drum rolls.",
+   "proof": "alphaTab 1.8.4, MidiFileGenerator.cs: _generateTrill (:1790-1806) and _generateTremoloPicking (:1808-1826) run until UntilTieOrSlideEnd, the end of the whole tie, and do not ask whether the note is itself the held part of a tie; _generateNote calls them before the check on ties at :1113 (:1085-1096). So a tied note with the sign strikes again although the note before already covers it. Nothing in src/GuitarProWizard.Core/Export/ScoreWriters.cs:142-157 removes the extra strokes. Counted: strokes through a plain held part 511 in 73 songs ('Disarmonia Mundi - Morgues of Centuries.gp3' 86), both parts marked 101 in 12 songs ('Aborted-Hellbound (fully)-03-18-2025.gp', Guitar 1, bar 16, beat 1), only the held part marked 16 in 4 songs ('Dream Theater - New Millenium.gp', Rhythm Guitar I, bar 129, beat 4). Drum rolls over a tie do the same ('AC_DC-Highway To Hell-03-12-2026.gp', Drums, bar 93). R1-U07-002 is about the exact values of the strokes, not about ties.",
+   "how_to_see": "Half note with tremolo picking, tied to a plain half note, save as MIDI: the strokes go on to the end of the bar. Give the second note tremolo picking too: every stroke of the second half is there twice.",
+   "root_cause": "The strokes are written for the whole tie and again for each part of it.",
+   "fix": "Write the strokes of each part only over its own written beat: end a marked first part at the start of the held part. When the held part has no sign, let its pitch ring on as one note; when it has the sign, its own strokes follow; when only it has the sign, end the first note where the strokes begin. Do it in the step that groups the strokes of a note for R1-U07-002. Tests: the three cases for tremolo picking and for a trill, and one drum roll over a bar line: no two note-ons of one key at the same tick.",
+   "open_task": null
+  },
+  {
+   "id": "R7-H15-007",
+   "area": "sound",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "A note held into the first bar of a repeat or into a second ending is silent when the music comes there from somewhere else",
+   "problem": "A held note can begin before a repeat sign and be tied into its first bar. The first time it rings on. When the repeat jumps back to that bar, the held note is not struck and nothing sounds before it, so its place is silent. A note tied into a second ending is silent too, because the ending is reached from another bar than the one written before it. This is so in Play, in the WAV and in MIDI files with repeats: 87 notes in 15 songs at a repeat start and 43 in 9 songs at a second ending in the input folder.",
+   "proof": "alphaTab 1.8.4, MidiFileGenerator.cs:1113 (_generateNote) never strikes a tied note, in every pass, and the note before it gets its length from the written order (_getNoteDuration, tieDestination.Beat.AbsolutePlaybackStart), not from the played order. src/GuitarProWizard.Core/Export/ScoreWriters.cs:142-157 uses the events as they are, and src/GuitarProWizard.Core/Export/StraightThrough.cs only cuts passes out. The two numbers come from the first beat of each bar that a repeat jumps to and of each later ending. Examples: 'Firewind - Till The End Of Time.gp5', Vocals, bar 3; 'Megadeth - My Last Words (ver 4 by MetalFrancis).gp5', Rhythm Guitar, bar 38 (second ending).",
+   "how_to_see": "Two bars, repeat from bar 2 to bar 2, a whole note in bar 1 tied to a whole note in bar 2. Play: bar 2 sounds the first time and is silent the second time.",
+   "root_cause": "Ties are followed in the written order only.",
+   "fix": "After generating, for each played bar that does not follow the bar written before it, strike the tied notes at its start whose first note did not sound just before (same key), with their own length to the end of the tie. When the music jumps away, end a note that is tied into the bar written next at the jump. Tests: the case above gives two note-ons of bar 2's pitch in the second pass; a tie inside a bar and a song without repeats keep their bytes; a tie into a second ending sounds.",
+   "open_task": null
+  },
+  {
+   "id": "R7-H15-008",
+   "area": "sound",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "In a song or part that begins with a grace note, slides, bends and vibrato come a 32nd note after their notes, and the planned repair would leave that",
+   "problem": "R1-U07-004 says that a song or part that begins with a grace note plays a 32nd note late. The pitch movements of its notes are late twice: every bend, slide and note vibrato starts another 32nd note after its note, from the first bar to the last. A slide then ends after the next note has started, and pulls that note out of tune for a moment. The input folder has 7 such songs, 4 of them with 594 notes that slide, bend or shake; any part or dragged selection that begins with a grace note has it too.",
+   "proof": "alphaTab 1.8.4, AlphaSynthMidiFileHandler.cs:136-146 (AddNoteBend) adds TickShift to the time and, in the mode the app uses (src/GuitarProWizard.Core/Export/ScoreWriters.cs:142, smf1Mode true), calls AddBend (:124-130), which adds TickShift again. Notes, whammy bar and beat vibrato get it once. The shift is 120 ticks for one grace note at the start (Voice.cs:204-213, MidiFileGenerator.cs, _detectTickShift), 62 ms at 120 beats per minute. The fix of R1-U07-004 moves every event back by the shift, so notes would be right and note bends still 120 ticks late. Songs: 'Pantera - Im Broken (ver 4 by dreamworld4321).gp5' (227 notes), 'Obscura - Ten Sepiroth.gp5' (138), 'Death - The Philosopher (ver 2).gp4' (115).",
+   "how_to_see": "New song, a grace note before the first note, then two notes joined by a shift slide in bar 2. Save as MIDI: the pitch wheel reaches its end 120 ticks after the second note starts.",
+   "root_cause": "alphaTab adds the shift twice to the pitch movement of single notes.",
+   "fix": "Do it together with R1-U07-004: move note bends back by twice the shift and all other events by the shift once. In a handler of the app's own both are easy, because AddNoteBend and AddBend are separate calls there. Test: a song that begins with one grace note and has a slide in bar 2; the last wheel event of the slide is at the start of the next note, and a whammy bar move starts with its note.",
+   "open_task": null
+  },
+  {
+   "id": "R7-H15-009",
+   "area": "sound",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "In a song with a swing sign, two eighths with a grace note or flam at them play straight while all others swing",
+   "problem": "In a bar with a swing sign, pairs of eighths are played long and short. When a grace note or a drum flam stands before the second eighth, or before the note after the pair, that pair is played evenly, and the groove stumbles there. The input folder has only 8 songs with a swing sign, but 7 of them have such places, 53 in all, 32 of them in 'Black Sabbath - Fairies Wear Boots (ver 5 by amx360).gpx'.",
+   "proof": "alphaTab 1.8.4, MidiFileGenerator.cs:924-955 (_calculateTripletFeelInfo) swings a pair only when both beats are exactly 480 ticks long (:943 and :952) and the next beat is the second eighth. A grace note before the beat takes 120 ticks from the beat before it (Voice.cs:207) and stands between the two beats, so the test fails and the pair stays straight. The app does not correct it: src/GuitarProWizard.Core/Export/ScoreWriters.cs:142-157. Example: 'Rage Against The Machine-Killing in the Name-06-11-2026.gp', Drums, bar 42, beat 12. R5-U07-004 and R2-B03-011 are about the app's own swing tool, not about the swing sign.",
+   "how_to_see": "A bar of eighths with the swing sign (triplet feel) and a grace note before the fourth eighth; save as MIDI: notes 3 and 4 are at 960 and 1440, while the other pairs are at 0 and 640, 1920 and 2560.",
+   "root_cause": "The swing rule looks at the length that is left after the grace note was taken off.",
+   "fix": "After generating, move the second eighth of such a pair, and the grace notes before it, to their swung place, with the pair found by its written lengths. It fits into the same place as the other corrections of alphaTab's events in Export. Tests: a grace note before the second eighth, before the note after the pair, and a flam on an off-beat: the main notes are at the same places as without the grace note.",
+   "open_task": null
+  }
+ ]
+}

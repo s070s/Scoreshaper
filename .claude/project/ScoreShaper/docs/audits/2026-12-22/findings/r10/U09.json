@@ -1,0 +1,111 @@
+{
+  "id": "U09",
+  "round": "r10",
+  "checked": [
+    "Songs of the walk with their real tracks, tunings, sections and time signatures: 34 (Accept, Fast As A Shark: 5 tracks, 9 sections, bar 114 in 2/4), 325 (Dokken, Mr. Scary: 7 tracks, 5-string bass, no sections), 616 (Megadeth, Five Magics: track 'Lead/Solo', no sections, 9/8, 7/8, 5/8, 3/8, 2/4 and 5/4), 907 (Rammstein, Ich Will: two tracks with quotation marks in the name, guitar in Drop D, bass 43 38 33 26, 8 sections)",
+    "Find a tool (Ctrl+Q): opening, typing, Up and Down, Enter, Esc; order of closing the box and giving the keyboard to the Go to box, a Details box or a tool window (the music gets it first, the new box after that, so the box keeps it)",
+    "Tool windows by keys: first focus, Enter and Esc, chord rows, plus and minus rows, curves, saved items, preview and refusal lines",
+    "Own keys: Settings > Editor keys, Change, a taken key, Esc, Reset, Reset all, and which keys are taken but cannot work; the keys that menus, tooltips, the shortcuts window and the guide name against the keys that run",
+    "Chord library, Find scale of selection, My scales: Tab, arrows, Enter, Hear, what is said after writing, saving and deleting",
+    "Tuning window: named tuning, number of strings with the arrow keys on Drop D and on the bass of song 907, each string, saving a tuning; counted over the folder",
+    "Mixer and track strip: volume, pan, Mute, Solo and menu of a track by keys, with the names of song 907",
+    "Song information with the long texts and line breaks of songs 325 and 616: Enter and Tab in Notice and Instructions, the limits of 200 and 2,000 characters, OK without a change",
+    "Export, Print, Export as audio, Parts and Compare: first focus, part ticks, bar boxes, default button, names of files made from 'Lead/Solo', 'Christian \"Flake\" Lorenz - Keyboard 1' and 'Mr. Scary' (signs a file name cannot hold become _)",
+    "Go to and the section keys on songs with sections (34, 907) and without (325, 616): the sentence 'The song has no section markers.'",
+    "Help: Keyboard shortcuts window and guide, where the keyboard stands after closing them"
+  ],
+  "already_known": [
+    "R2-B13-001 (Previous section and Next section in the menus and in Find a tool do nothing; the same line drops Alt from every own key)",
+    "R2-B13-002, R2-B13-005, R2-B13-006, R2-B13-009, R2-B13-010, R1-C08-002, R3-U09-004 (own keys and what names them)",
+    "R1-U09-008 (choice and reason in Find a tool are silent)",
+    "R9-K17-002 and R9-K15-004 (Enter closes Find scale and Chord library; nine windows open without the keyboard in them)",
+    "R1-U09-012 (rows of the lists are read as program words)",
+    "R1-C14-007, R1-C14-008, R1-C18-006, R1-C18-007 (labels without values, refusals that are not spoken, 'New name')",
+    "R1-C14-001, R1-C14-011 (Enter in the Tuning and Parts windows)",
+    "R1-C14-015 (underscore lost in track and part names), R4-E21-005 (track name with a line sign in Compare)",
+    "R9-U09-001 (bar boxes of Print and Export switch the range when Tab goes past them)",
+    "R1-U09-009, R5-F18-004 (curves by keys)",
+    "R3-U04-002, R3-U09-005 (volume and pan sliders by keys and how they are read)",
+    "R1-U09-007 (Compare and Pin cannot be reached by keys)",
+    "R3-U09-001, R3-U09-003, R3-U09-006, R9-K15-002, R9-K15-006 (shortcuts list, keyboard lost with a removed row, order of Tab, silent stops, plus and minus)",
+    "R1-C14-023 (sounds in Add track heard only with the mouse)",
+    "R1-C14-019 (ticks of the menus), R2-U09-002 (keyboard after All settings), R2-U06-005 (name of an own tuning is not shown)"
+  ],
+  "not_checked": [
+    "Nothing was run and no screen reader was heard: the exact words of Narrator or NVDA, and on which control the next Tab starts after a button has greyed itself",
+    "Whether the Right arrow key can reach the Hear button inside a line of the Chord library (Tab cannot)",
+    "The windows of Windows itself: choose a file, choose a folder, printer"
+  ],
+  "findings": [
+    {
+      "id": "R10-U09-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Tuning window: one step too few on 'Strings' and back again gives the low string another note, so Drop D becomes standard tuning without a word",
+      "problem": "In the Tuning window the arrow keys change the number of strings one by one, and Up means fewer, not more. Who wants a seventh string on a Drop D guitar and presses Up first, gets 5 strings. The low D is gone. Pressing Down brings the sixth string back, but as E, not as D: the window no longer knows what it was. Nothing says that a string was changed, and Apply then writes the wrong tuning into the song. A click on the wrong number in the list does the same. It happens with every tuning whose lowest string is not a fourth below the next one. In the folder these are 1,255 of the 6,302 tracks with four or more strings, in 318 of 1,162 songs, most of them Drop D, Drop C and lower.",
+      "proof": "src/GuitarProWizard.App/TuningWindow.xaml:26 (CountBox) lists 3 to 10, lowest on top, and runs src/GuitarProWizard.App/TuningWindow.xaml.cs:54 (OnCountChanged) at every change; WPF changes the choice of a closed drop-down at each arrow key. src/GuitarProWizard.Core/Editing/TuningWindowState.cs:95 (SetStringCount) takes the string off and keeps it nowhere; :84 makes a new one five half tones below the end string. Worked through with song 907 (Rammstein, Ich Will), track 'Paul Landers - Guitar 2', strings 38 45 50 55 59 64: 6 to 5 leaves 45 50 55 59 64, 5 to 6 adds 45 - 5 = 40, so E2 stands where D2 was. Its bass 26 33 38 43 becomes 28 33 38 43 in the same way. The setting starts at 'Add/remove at low end' (src/GuitarProWizard.App/TuningWindow.xaml:21, SelectedIndex 0). The tests tests/GuitarProWizard.Tests/Editing/TuningWindowStateTests.cs:101 and :114 look only at adding and only at taking off, never at both one after the other. The Tuning score tool works out the number from the song at once, so it is right. R10-U01-002 is about the question after fewer strings, R1-C14-001 about Enter in a string box.",
+      "how_to_see": "Open song 907, choose the track 'Paul Landers - Guitar 2' and open Track, Tuning. Put the keyboard on the number of strings, press Up, then Down. The lowest string reads E2; it was D2. Close with Cancel.",
+      "root_cause": "TuningWindowState forgets a string the moment it is taken off, although the box passes through every number on the way.",
+      "fix": "In TuningWindowState keep the pitches that SetStringCount takes off, one stack for each end. When a string is added at an end, take the last one kept there, and only when there is none make a new one a fourth beyond. Empty both stacks when a named tuning is chosen, a whole tuning is set or a string is typed. Tests in TuningWindowStateTests: Drop D from 6 to 5 to 6 at the low end gives D2 again; the same at the high end; 6 to 7 still adds B1 in standard tuning; after ChooseNamed nothing old comes back.",
+      "open_task": null
+    },
+    {
+      "id": "R10-U09-002",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Chord library: Tab never reaches the 'Hear' button of a fingering, and all these buttons have the same spoken name",
+      "problem": "Every line of the Chord library has a Hear button that plays the fingering. For someone who cannot see the frets, hearing it is the best way to choose. But Tab goes from the list straight to Close and steps over the Hear buttons, and neither the window nor the guide names another way. A screen reader that lists the buttons finds up to 30 times 'Hear fingering', without a word about which one. So a user without a mouse must write a chord into the song to know how it sounds.",
+      "proof": "src/GuitarProWizard.App/ChordLibraryWindow.xaml:32 (FingeringList) is a normal ListBox, and :37 has the Hear button inside the line with the fixed name 'Hear fingering'. A WPF ListBox has KeyboardNavigation.TabNavigation Once by default: Tab enters it once and then leaves it. Neither the window nor a style in src/GuitarProWizard.App/App.xaml sets another value; the app does so where buttons inside a list must be reached, for example src/GuitarProWizard.App/EditorView.xaml:583 (TrackStrip, Local). The key handler of the list, src/GuitarProWizard.App/ChordLibraryWindow.xaml.cs:83 (OnListKeyDown), knows only Enter, which writes the chord. Whether the Right arrow can jump to the button was not tried, so this needs a short live check. The Tuning window does the names right: 'Hear string 3' (src/GuitarProWizard.App/TuningWindow.xaml.cs, MakeRow). R9-K17-002 and R9-K15-004 change Enter and the first focus, R1-U09-012 the text of the line; none of them touches this button.",
+      "how_to_see": "Open song 34, choose Tools, Harmony, Chord library. Press Tab until the list has the keyboard, choose a line with Down, press Tab again: Close has the keyboard, not Hear.",
+      "root_cause": "A button that belongs to a line was put into a list that Tab passes in one step, and its name does not name its line.",
+      "fix": "Add one button 'Hear' under the list that plays the chosen line and is greyed while no line is chosen; Tab reaches it right after the list. Keep the buttons in the lines for the mouse with IsTabStop off, and bind their name to the line: 'Hear x32010, frets 1 to 3'. Name the button in the guide's paragraph about the Chord library. Test in Stage2WindowRulesTests: the window has a Hear button outside the list, and the name of the button in the line is bound.",
+      "open_task": null
+    },
+    {
+      "id": "R10-U09-003",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "A button that greys itself when it is pressed by key leaves the keyboard nowhere: Reset on the Editor keys page, Undo and Redo in the Editor, Delete in the Parts window",
+      "problem": "On the Editor keys page, Reset gives an action its old key back and then turns grey, because there is nothing left to reset. The keyboard was on it and now has no place. The next Tab most likely starts at the top of the window, and the way back to the same line goes past the buttons of all actions before it. The same happens with the Undo button of the Editor when the last step is taken back, and with Redo: the Editor's keys, also F6, then do nothing until you go back in with Tab. In the Parts window it is Delete.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:1011 binds IsEnabled of Reset to CanReset (src/GuitarProWizard.App/ViewModels/EditorKeysViewModel.cs:163, true only while the key is changed); Reset at :71 runs Refresh, which updates the row at :132, so the pressed button is off at once. Undo and Redo: src/GuitarProWizard.App/EditorView.xaml:226 and :227 use commands that are off without a step (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1001 and :1009). src/GuitarProWizard.App/EditorView.xaml.cs:374 (OnEditorButtonClick) leaves the keyboard on a button pressed by key, so that it can be pressed again, and does not look whether it still can; all Editor keys are handled only while the keyboard is inside the Editor (:50). Parts: src/GuitarProWizard.App/PartsWindow.xaml.cs:118 (OnDeleteClick) picks All tracks, and :40 then switches Delete off. In WPF a control that is switched off cannot keep the keyboard. The repairs of R3-U09-003 and R2-U09-002 give the keyboard back only when the button is no longer visible or is gone; here it stays visible and is only grey. R9-K15-006 names the rule for + and - in tool windows only.",
+      "how_to_see": "All settings, Editor keys: change the key of Undo, go to its Reset button with Tab, press Space, then press Tab and see where the keyboard is. In the Editor: type one note, press F6 until the toolbar has the keyboard, Tab to Undo, press Space, then press F6.",
+      "root_cause": "Nobody takes the keyboard over when the button that has it is switched off by its own click.",
+      "fix": "In the helper that R3-U09-003 and R2-U09-002 plan for the Editor, ask after layout whether the pressed button is still visible and still on, and give the keyboard to the music when it is not. On the Editor keys page put the keyboard on the Change button of the same line after Reset. In the Parts window put it on the list of parts after Delete. Test the rule 'visible and on' in the small Core function that those repairs already plan, and check the three places live.",
+      "open_task": null
+    },
+    {
+      "id": "R10-U09-004",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Chord lists in tool windows: after a chord is taken off, the spoken numbers are wrong and two rows can have the same name",
+      "problem": "Chord progression, Ostinato and Random pattern have a list with one row of boxes for each chord. A screen reader says 'Chords chord 2 root', 'Chords chord 2 kind' and so on. These numbers are given once and never again. Take the first of four chords off, and the first row still says 'chord 2'. Add a new one, and two rows say 'chord 4'. A blind user then changes or removes the wrong chord, because the number is all he hears of the place.",
+      "proof": "src/GuitarProWizard.App/ToolDialog.Chords.cs:36 (AddChord) gives a new row the number reads.Count + 1, and :88 (MakeChordRow) builds the names of the five boxes and of the x button from it; :39-40 take a row away and change no other row. Four chords have the numbers 1, 2, 3, 4; without the first one 2, 3, 4 are left, reads.Count is 3, and the next row gets 4 again. The three tools are src/GuitarProWizard.Core/Editing/ProgressionTool.cs:40, src/GuitarProWizard.Core/Editing/OstinatoTool.cs:45 and src/GuitarProWizard.Core/Editing/RandomPatternTool.cs:50. No visible number stands in the row, so users who see are not misled. R3-U09-003 plans to put the keyboard on the next row's x after a removal, which would then speak the wrong number at once.",
+      "how_to_see": "Open Tools, find Chord progression with Ctrl+Q, let it have four chords, press the x of the first row, then + Chord. Read the names of the boxes with Narrator or Accessibility Insights: rows three and four are both 'Chords chord 4'.",
+      "root_cause": "The spoken name of a row is made from its place when the row is made and is not made again when the places change.",
+      "fix": "Move the naming into one small function that goes through all rows and sets the names from their place now, and call it after adding, after taking off and after Write. Do it together with the repair of R3-U09-003. Put the words of a row's name in Core and test them for the place; a test on the source checks that the removal calls the naming.",
+      "open_task": null
+    },
+    {
+      "id": "R10-U09-005",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Parts, My scales, Tempo changes, Chord library and 'Save as my tuning' stay silent when they have done their work",
+      "problem": "These windows stay open and do their work at once. When you make, rename or delete a part, save a scale, change a tempo, write a chord or save a tuning, only a list or the music changes. The keyboard stays where it was and nothing is said. A blind user hears the same silence after a success as after a press that did not arrive, so he presses again: the Chord library writes once more, New answers that the name is taken. Tool windows with saved patterns do it right and write 'Loaded the pattern ...'.",
+      "proof": "Success only empties the red line: src/GuitarProWizard.App/PartsWindow.xaml.cs:68-76 (OnNewClick), also Rename, Duplicate and Delete (:110); src/GuitarProWizard.App/MyScalesWindow.xaml.cs:98 (Report); src/GuitarProWizard.App/TempoChangesWindow.xaml.cs:60-69 (Run); src/GuitarProWizard.App/ChordLibraryWindow.xaml.cs:92 (Write); src/GuitarProWizard.App/TuningWindow.xaml.cs:141 (OnSaveClick). The good example is the line DoneText in src/GuitarProWizard.App/ToolDialog.Saved.cs:53 and :99. R1-C14-008 makes the refusals of these windows speak and says nothing of a success; R1-U09-003 covers keys in the music, R4-E11-010 the Chord library only while the piano roll is shown and nothing was written.",
+      "how_to_see": "Open song 907, choose File, Parts, type 'Guitars', go to New with Tab and press Space with Narrator on: nothing is said about the new part.",
+      "root_cause": "The windows have a line for problems but none for what was done.",
+      "fix": "Give the five windows one line for the result, as the tool windows have (DoneText), with app:LiveText.Announces once LiveText is safe for windows that close (R1-C14-008). Short sentences: 'Made the part Guitars.', 'Deleted the part Guitars.', 'Saved the scale My minor.', 'Bar 5 now has tempo 130.', 'Wrote C at bar 7.', 'Saved the tuning Low C.' Clear it when something else is typed or chosen. Test in Stage2WindowRulesTests: each of the five windows has the line and it announces.",
+      "open_task": null
+    }
+  ]
+}

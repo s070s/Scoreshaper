@@ -1,0 +1,330 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB6-C06-A02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.715827333,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C01-B12"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T04:14:35Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "2ea8b283",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T23:46:20Z",
+      "updated_at": "2026-12-25T05:31:26Z",
+      "completed_at": "2026-12-25T05:31:26Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "2ea8b283"
+  },
+  "task": {
+    "title": "Fix R6-G17-001: New part, Export selection MIDI and Delete bars leave a repeat end whose start is gone, so other bars are played twice",
+    "objective": "R6-G17-001: Find the partner of every sign before the cut, with one shared rule that keeps a stack of open starts (the same as in R1-VC01-001, so nested repeats are right). New part and the MIDI export (KeepSelectedMusic only): a kept end whose start (sign, or the place where a repeat without a sign begins) lies before the first kept bar gets RepeatCount 0. When its start is inside the kept bars but has no sign and is not the first kept bar, set the sign there, but only when bars at the start were cut off, so a New part of the whole song keeps its signs. Leave KeepBars for Print and PDF as it is (R2-B14-003). Delete bars: a start whose own end is deleted is refused as today, also when a later end would close it; when a start with a sign is deleted and its own end stays, put the sign on the first bar after the cut, before the check, and keep the old value for undo; when that bar has a start sign of an inner repeat already, refuse with 'A repeat end would be left without its start: delete the whole repeat.' New part takes the signs of the cut bars off before it deletes them, so this step adds nothing there. The endings of R1-C06-012 come after this step. Tests: New part of bars 5 to 8 of a repeat 1 to 8 has no repeat sign and plays 4 bars; the MIDI export of the same selection has 4 bars; a selection that holds the whole repeat keeps both signs; the inner of two nested repeats keeps its signs and the outer end goes; deleting bar 9 of a repeat 9 to 16 gives a repeat from 9 to 15, also with an earlier repeat 1 to 4; deleting bars 3 to 6 of two repeats 1-4 and 5-8 is refused; undo gives the same saved bytes; deleting the whole repeat leaves no sign; a song opened with only an end sign keeps it when a later bar is deleted.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-G17-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NewPart.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Validation/OutputValidator.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/PartFixer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/NewPartTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R6-G17-001 (high, functional): A repeat runs from bar 1 to bar 8. Select bars 5 to 8 and make a New part, or export the selection as MIDI: the four chosen bars are played twice, because the repeat end came along and the repeat start did not. Delete bars has the same fault in the song itself: when a repeat runs from bar 9 to bar 16 of a 20-bar song and you delete bar 9, the repeat now goes back to bar 1, so bars 1 to 15 are played twice. With an earlier repeat over bars 1 to 4 it is worse: 1-4, 1-4, 5-15 and all of that once more. The sheet shows a repeat end with no start before it, the wrong order is saved, and Play, the MIDI and the sound file follow it. There is no message. When the end of a repeat would be lost, the app does refuse and explains it. Deleting bars 3 to 6 when bars 1 to 4 and 5 to 8 are two repeats is also taken without a word: the start of the first and the end of the second become one new repeat. Fix: Find the partner of every sign before the cut, with one shared rule that keeps a stack of open starts (the same as in R1-VC01-001, so nested repeats are right). New part and the MIDI export (KeepSelectedMusic only): a kept end whose start (sign, or the place where a repeat without a sign begins) lies before the first kept bar gets RepeatCount 0. When its start is inside the kept bars but has no sign and is not the first kept bar, set the sign there, but only when bars at the start were cut off, so a New part of the whole song keeps its signs. Leave KeepBars for Print and PDF as it is (R2-B14-003). Delete bars: a start whose own end is deleted is refused as today, also when a later end would close it; when a start with a sign is deleted and its own end stays, put the sign on the first bar after the cut, before the check, and keep the old value for undo; when that bar has a start sign of an inner repeat already, refuse with 'A repeat end would be left without its start: delete the whole repeat.' New part takes the signs of the cut bars off before it deletes them, so this step adds nothing there. The endings of R1-C06-012 come after this step. Tests: New part of bars 5 to 8 of a repeat 1 to 8 has no repeat sign and plays 4 bars; the MIDI export of the same selection has 4 bars; a selection that holds the whole repeat keeps both signs; the inner of two nested repeats keeps its signs and the outer end goes; deleting bar 9 of a repeat 9 to 16 gives a repeat from 9 to 15, also with an earlier repeat 1 to 4; deleting bars 3 to 6 of two repeats 1-4 and 5-8 is refused; undo gives the same saved bytes; deleting the whole repeat leaves no sign; a song opened with only an end sign keeps it when a later bar is deleted."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R6-G17-001: Find the partner of every sign before the cut, with one shared rule that keeps a stack of open starts (the same as in R1-VC01-001, so nested repeats are right). New part and the MIDI export (KeepSelectedMusic only): a kept end whose start (sign, or the place where a repeat without a sign begins) lies before the first kept bar gets RepeatCount 0. When its start is inside the kept bars but has no sign and is not the first kept bar, set the sign there, but only when bars at the start were cut off, so a New part of the whole song keeps its signs. Leave KeepBars for Print and PDF as it is (R2-B14-003). Delete bars: a start whose own end is deleted is refused as today, also when a later end would close it; when a start with a sign is deleted and its own end stays, put the sign on the first bar after the cut, before the check, and keep the old value for undo; when that bar has a start sign of an inner repeat already, refuse with 'A repeat end would be left without its start: delete the whole repeat.' New part takes the signs of the cut bars off before it deletes them, so this step adds nothing there. The endings of R1-C06-012 come after this step. Tests: New part of bars 5 to 8 of a repeat 1 to 8 has no repeat sign and plays 4 bars; the MIDI export of the same selection has 4 bars; a selection that holds the whole repeat keeps both signs; the inner of two nested repeats keeps its signs and the outer end goes; deleting bar 9 of a repeat 9 to 16 gives a repeat from 9 to 15, also with an earlier repeat 1 to 4; deleting bars 3 to 6 of two repeats 1-4 and 5-8 is refused; undo gives the same saved bytes; deleting the whole repeat leaves no sign; a song opened with only an end sign keeps it when a later bar is deleted."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C01-B12: this fix stands on it.",
+      "KeepBars keeps its own TakeOffLonelyRepeats, which clears the signs of the bars that go before the cut, so the new refusals of DeleteBarsCommand must not reach a print; test: PrintableBytes of bars 5 to 12 of a song with repeats 1 to 8 and 9 to 16, and of the inner bars of two nested repeats, is not refused.",
+      "Root cause R6-G17-001: The check for complete repeats knows only a start without an end. An end without a start is taken as 'readable', which is true for a song that was opened that way but not after a cut that took the start away.",
+      "Proof R6-G17-001: src/GuitarProWizard.Core/Editing/NewPart.cs:151-168 (TakeOffLonelyRepeats) takes off a repeat start in the kept bars that has no end after it, but keeps the RepeatCount of a kept bar whose start lies before the first kept bar; the class comment (src/GuitarProWizard.Core/Editing/NewPart.cs:10-11) says that signs left without their partner are taken off. Callers: src/GuitarProWizard.Core/Editing/NewPart.cs:82 (KeepSelectedMusic, for New part through src/GuitarProWizard.Core/Editing/TrackTools.cs:26 and for the MIDI export through src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:64). Delete bars: src/GuitarProWizard.Core/Editing/BarCommands.cs:264 and :277 (DeleteBarsCommand.Apply) ask only src/GuitarProWizard.Core/Validation/OutputValidator.cs:161 (CheckRepeatSigns), which finds a start without an end and never an end without a start. alphaTab (Score._addMasterBarToRepeatGroups) opens the first group at bar 1 of the song when no start sign came before, and MidiPlaybackController repeats from there. The parts of a run do take such an end off (src/GuitarProWizard.Core/Building/PartFixer.cs:269-279, RepeatFixer.CloseBrokenRepeats), so the two ways to make a part differ. No test in tests/GuitarProWizard.Tests/Editing/NewPartTests.cs has a repeat; tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs:226 deletes only the end and the whole repeat. R1-C06-012 is about endings only, R2-B14-003 about jumps only, and R2-B12-002 repairs PartFixer, which these places do not use.",
+      "Other findings named here: R1-VC01-001 = task SS-QB-C01-B12 (A song with a repeat inside a repeat gets its outer repeat broken in every file a run makes); R1-C06-012 = task SS-QB-C06-B05 (Deleting a repeat, or making a new part, can leave a second ending without its repeat); R2-B14-003 = task SS-QB-C06-B23 (New part is refused when the selection holds a D.S., and a MIDI export of a selection with a D.C. plays it twice); R2-B12-002 = task SS-QB-C01-B12 (A repeat without a start sign repeats the wrong bars in a part, and the speed-up file starts again from the slowest speed).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R6-G17-001: (R11-VM02-002) The same rule for InsertBarsCommand at the very beginning: when the first repeat end of the song has no start sign before it, put a start sign on the old first bar, and take it off again in Undo. Tests: a song with an end sign on bar 2 and no start sign, insert before bar 1: the new bar is played once and bars 2 and 3 twice; with a start sign on bar 1 nothing is added; Undo gives the same bytes."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R6-G17-001 no longer happens. How to see it: Song of 8 bars, repeat start on bar 1, repeat end on bar 8. Select bars 5 to 8, New part, Play the new song: 5 6 7 8 5 6 7 8. Song of 20 bars, repeat start on bar 9, end on bar 16: delete bar 9 and press Play: the music goes from bar 15 back to bar 1. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NewPartTests|FullyQualifiedName~BarCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

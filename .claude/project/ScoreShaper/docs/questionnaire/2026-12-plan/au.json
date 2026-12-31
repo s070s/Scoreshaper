@@ -1,0 +1,4607 @@
+[
+ {
+  "id": "AU-0001",
+  "item": "Audio input stage 2",
+  "topic": "AU-GATE Owner go for stage 2",
+  "kind": "when",
+  "question": "Which of the three allowed reasons do we record as the go for stage 2?",
+  "options": [
+   "The owner accepts the training-music doubt",
+   "Written permission from Spotify and JKU",
+   "A lawyer's opinion"
+  ],
+  "recommended": 0,
+  "why": "It is free, immediate and one of the three reasons the 2026-12-06 decision allows.",
+  "source": "tasks/SS-AU-STAGE2.json human_intervention; docs/research/AUDIO-RESEARCH.md section 13 owner answer 3"
+ },
+ {
+  "id": "AU-0002",
+  "item": "Audio input stage 2",
+  "topic": "AU-GATE Owner go for stage 2",
+  "kind": "how",
+  "question": "Where is the go and its reason written so the task can be cut?",
+  "options": [
+   "HANDOFF.md and SPEC.md section 6, as the task says",
+   "Only in the task file",
+   "In the changelog"
+  ],
+  "recommended": 0,
+  "why": "The task names exactly those two places as the resume condition.",
+  "source": "tasks/SS-AU-STAGE2.json resume_condition"
+ },
+ {
+  "id": "AU-0003",
+  "item": "Audio input stage 2",
+  "topic": "AU-GATE Owner go for stage 2",
+  "kind": "how",
+  "question": "Who writes the recorded reason sentence?",
+  "options": [
+   "The agent, from the owner's answer, in plain words",
+   "The owner types it",
+   "A copy of the research wording"
+  ],
+  "recommended": 0,
+  "why": "The owner does no hands-on steps.",
+  "source": "tasks/SS-AU-STAGE2.json human_intervention; BRIEF.md owner rules"
+ },
+ {
+  "id": "AU-0004",
+  "item": "Audio input stage 2",
+  "topic": "AU-GATE Owner go for stage 2",
+  "kind": "when",
+  "question": "Does stage 2 start only after release 2.6.0 is shipped, or inside it?",
+  "options": [
+   "Inside 2.6.0 as its last stage, before the release check",
+   "After the Editor stages, in its own release (app and add-on)",
+   "As a separate add-on-only release with no app change"
+  ],
+  "recommended": 1,
+  "why": "See PG-0001: 2.6.0 ships the audit fixes alone; each later item gets its own release.",
+  "source": "tasks/SS-AU-STAGE2.json depends_on SS-V2-REL; BRIEF.md intro"
+ },
+ {
+  "id": "AU-0005",
+  "item": "Audio input stage 2",
+  "topic": "AU-GATE Owner go for stage 2",
+  "kind": "when",
+  "question": "Which part is built first inside stage 2?",
+  "options": [
+   "ONNX Runtime and Basic Pitch notes (AU-ONNX), then chords, then beat_this",
+   "beat_this first because it is smaller",
+   "Chords first with a stand-in model"
+  ],
+  "recommended": 0,
+  "why": "Chords need Basic Pitch running first, and stage 1 already has a tempo finder to fall back on.",
+  "source": "tasks/SS-AU-STAGE2.json FR-001, FR-002; docs/research/V2-PLAN.md task 78"
+ },
+ {
+  "id": "AU-0006",
+  "item": "Audio input stage 2",
+  "topic": "AU-GATE Owner go for stage 2",
+  "kind": "when",
+  "question": "Is AU-STEMS cut into build tasks now or only recorded as waiting?",
+  "options": [
+   "Recorded as waiting with its condition, no build task",
+   "Cut into tasks now and blocked",
+   "Dropped from the plan"
+  ],
+  "recommended": 0,
+  "why": "No sellable splitter exists yet, so a build task would be a guess.",
+  "source": "tasks/SS-AU-STAGE2.json FR-003; docs/research/AUDIO-RESEARCH.md section 3"
+ },
+ {
+  "id": "AU-0007",
+  "item": "Audio input stage 2",
+  "topic": "AU-GATE Owner go for stage 2",
+  "kind": "how",
+  "question": "What does the stage 2 split look like in size?",
+  "options": [
+   "About 12 build tasks of 100 to 300 changed lines, shared parts first",
+   "Four large tasks",
+   "One task per file"
+  ],
+  "recommended": 0,
+  "why": "Matches how SS-V2-PLAN cut stage 1 (21 tasks of 150 to 290 lines).",
+  "source": "tasks/SS-AU-STAGE2.json implementation.guidance; docs/research/V2-PLAN.md audio stage 1 table"
+ },
+ {
+  "id": "AU-0008",
+  "item": "Audio input stage 2",
+  "topic": "AU-GATE Owner go for stage 2",
+  "kind": "when",
+  "question": "Should the stage 2 build tasks depend on the editor stages 2 to 4?",
+  "options": [
+   "No, only on the stage 1 audio tasks that exist",
+   "Yes, wait for editor stage 2",
+   "Yes, wait for editor stage 4"
+  ],
+  "recommended": 0,
+  "why": "The review step it uses is already built and shipped.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioReview.cs (next/previous, accept all, Left); docs/research/V2-PLAN.md section 2.2"
+ },
+ {
+  "id": "AU-0009",
+  "item": "Audio input stage 2",
+  "topic": "AU-GATE Owner go for stage 2",
+  "kind": "how",
+  "question": "Where is the owner's go checked in the build tasks?",
+  "options": [
+   "The first task refuses to start until the go sentence exists",
+   "No check, trust the plan",
+   "A setting in the app"
+  ],
+  "recommended": 0,
+  "why": "A written, checkable gate stops stage 2 being built by accident.",
+  "source": "tasks/SS-AU-STAGE2.json status blocked_owner"
+ },
+ {
+  "id": "AU-0010",
+  "item": "Audio input stage 2",
+  "topic": "AU-GATE Owner go for stage 2",
+  "kind": "what",
+  "question": "What does the app say about the training-music doubt to users?",
+  "options": [
+   "Nothing in the app; one honest line in the add-on notices file and the itch.io page",
+   "A warning dialog at first use",
+   "A line in the Audio screen"
+  ],
+  "recommended": 0,
+  "why": "A dialog would worry buyers about a doubt that has no legal finding; the notices file stays honest.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 3 Basic Pitch and beat_this rows; section 13 q3"
+ },
+ {
+  "id": "AU-0011",
+  "item": "Audio input stage 2",
+  "topic": "AU-GATE Owner go for stage 2",
+  "kind": "what",
+  "question": "If Spotify or JKU later object in writing, what happens?",
+  "options": [
+   "Ship an add-on update that removes that model and falls back to stage 1 methods",
+   "Pull the add-on and refund",
+   "Ignore until a court says so"
+  ],
+  "recommended": 0,
+  "why": "Stage 1 methods stay licence-clean, so a fallback exists with no app change.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 7 stage 1; src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem)"
+ },
+ {
+  "id": "AU-0012",
+  "item": "Audio input stage 2",
+  "topic": "AU-GATE Owner go for stage 2",
+  "kind": "when",
+  "question": "Is a lawyer's opinion still wanted before the first public stage 2 add-on?",
+  "options": [
+   "No, the owner accepted the doubt and it costs money",
+   "Yes, before publishing",
+   "Yes, but only after the first 100 downloads"
+  ],
+  "recommended": 0,
+  "why": "The owner chose the free route; the research says the opinion costs money.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 13 q3"
+ },
+ {
+  "id": "AU-0013",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "Which Basic Pitch model file do we ship?",
+  "options": [
+   "The ONNX file from the Apache-2.0 repository (0.23 MB), unchanged",
+   "A model converted by us from TensorFlow",
+   "A retrained model"
+  ],
+  "recommended": 0,
+  "why": "The research measured this file and its licence covers it.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 3 Basic Pitch row"
+ },
+ {
+  "id": "AU-0014",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "how",
+  "question": "How do we pin the exact model version?",
+  "options": [
+   "Record its SHA-256 in the add-on file list and in a test",
+   "Record only the version number",
+   "Do not pin"
+  ],
+  "recommended": 0,
+  "why": "The add-on already hashes every file, and a test catches an accidental swap.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem); docs/research/AUDIO-RESEARCH.md section 10 Check"
+ },
+ {
+  "id": "AU-0015",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "how",
+  "question": "Where does the model file live inside the add-on folder?",
+  "options": [
+   "A models subfolder of Audio Add-on",
+   "Next to the add-on DLL",
+   "Embedded in the DLL"
+  ],
+  "recommended": 0,
+  "why": "Keeps models separate from code and listed in files.sha256.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) FolderName \"Audio Add-on\""
+ },
+ {
+  "id": "AU-0016",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "how",
+  "question": "How does the add-on turn audio into the model input?",
+  "options": [
+   "Resample to the model's own rate and window as Basic Pitch does, in C#",
+   "Run a Python helper",
+   "Use the model's built-in front end only"
+  ],
+  "recommended": 0,
+  "why": "No Python is allowed in the add-on and the research numbers came from the model's own preprocessing.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 10 What it holds (\"no Python, no PyTorch\")"
+ },
+ {
+  "id": "AU-0017",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "Which sample rate and mono mix feed the model?",
+  "options": [
+   "The rate the model file asks for, mono, from the existing AudioFile reader and Resampler",
+   "44.1 kHz stereo",
+   "Whatever the file has"
+  ],
+  "recommended": 0,
+  "why": "The reader and resampler exist and already give mono at a chosen rate.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioFile.cs, Resampler.cs; model input shape not checked"
+ },
+ {
+  "id": "AU-0018",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "how",
+  "question": "Is the model input split into windows for long songs?",
+  "options": [
+   "Yes, fixed windows with an overlap, results joined",
+   "Whole song at once",
+   "Only the first 3 minutes"
+  ],
+  "recommended": 0,
+  "why": "Whole-song tensors would break the 2 GB memory limit on long files.",
+  "source": "tasks/SS-AU-STAGE2.json FR-004; docs/research/AUDIO-RESEARCH.md section 5 time and memory"
+ },
+ {
+  "id": "AU-0019",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "How long is the overlap between windows?",
+  "options": [
+   "A fixed short overlap such as 1 second, with notes cut at the join merged",
+   "No overlap",
+   "Half the window"
+  ],
+  "recommended": 0,
+  "why": "A small overlap loses no note at a join and costs little time.",
+  "source": "Window length not checked; chosen from the 3-minute and 6-minute limits in tasks/SS-AU-STAGE2.json FR-004"
+ },
+ {
+  "id": "AU-0020",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "how",
+  "question": "How are the model's note, onset and contour outputs turned into notes?",
+  "options": [
+   "Port Basic Pitch's own note-creation rules to C# and test against the research notes",
+   "Take only the note output",
+   "Use pitch bends from the contour output"
+  ],
+  "recommended": 0,
+  "why": "The research numbers came from Basic Pitch's own post-processing.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 whole-basicpitch"
+ },
+ {
+  "id": "AU-0021",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "What note threshold, onset threshold and shortest note do we use?",
+  "options": [
+   "Basic Pitch's own defaults, changed only if the accuracy test needs it",
+   "Stricter than defaults to cut false notes",
+   "Looser to find more notes"
+  ],
+  "recommended": 0,
+  "why": "The measured figures used the defaults; a change would need a new measurement.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5; default values not checked"
+ },
+ {
+  "id": "AU-0022",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "Do we keep the overtone filter (a quiet note 12, 19 or 24 semitones above a louder note starting with it)?",
+  "options": [
+   "Yes for single notes, off for chords",
+   "Always on",
+   "Always off"
+  ],
+  "recommended": 0,
+  "why": "Research: it lifts single lines (53 to 93 precision) but hurts full chords (75/94 raw against 68/53 filtered).",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 whole-basicpitch and raw-whole-basicpitch"
+ },
+ {
+  "id": "AU-0023",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "how",
+  "question": "Where does the overtone filter code live?",
+  "options": [
+   "A small class in the add-on, next to NoteCutter",
+   "Inside Core",
+   "Inside the model wrapper"
+  ],
+  "recommended": 0,
+  "why": "It works on found notes and the add-on already holds the note code.",
+  "source": "src/GuitarProWizard.AudioAddon/NoteCutter.cs, CrossCheck.cs"
+ },
+ {
+  "id": "AU-0024",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "Is Basic Pitch used for the Guitar, Bass and Voice choices too, or only for chords?",
+  "options": [
+   "Only as an extra way in the cross-check for those; pYIN stays the main finder",
+   "As the main finder for everything",
+   "Not used for single notes"
+  ],
+  "recommended": 0,
+  "why": "pYIN beats it on bass (96/84 against 41/66), voice and distorted guitar.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 table; section 7 stage 2"
+ },
+ {
+  "id": "AU-0025",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "Does Basic Pitch replace the spectrum method as the second way of the cross-check?",
+  "options": [
+   "No, add it as a third way and keep the spectrum method",
+   "Yes, replace it",
+   "No third way, keep stage 1 only"
+  ],
+  "recommended": 0,
+  "why": "Research: Basic Pitch does not raise coverage over stage 1, so replacing would lose nothing but gain nothing; a third vote only adds sure notes where all agree.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 6 stage 2 without Demucs"
+ },
+ {
+  "id": "AU-0026",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "how",
+  "question": "How is the third way combined into the sure mark?",
+  "options": [
+   "Sure when pYIN and at least one other way agree",
+   "Sure only when all three agree",
+   "Sure when any two of the three agree"
+  ],
+  "recommended": 2,
+  "why": "Two of three is the common voting rule and keeps the sure share higher than all-three.",
+  "source": "src/GuitarProWizard.AudioAddon/CrossCheck.cs; docs/research/AUDIO-RESEARCH.md section 6"
+ },
+ {
+  "id": "AU-0027",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "Which sure-note target must the three-way check keep on single lines?",
+  "options": [
+   "At least 94 percent right, as the sentence the app may state",
+   "At least 99 percent",
+   "No target"
+  ],
+  "recommended": 0,
+  "why": "That is the number the app is allowed to claim (BR-002).",
+  "source": "docs/research/AUDIO-RESEARCH.md section 6 last paragraph"
+ },
+ {
+  "id": "AU-0028",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "How many notes may Basic Pitch return per song before the add-on stops?",
+  "options": [
+   "No fixed cap; stop only on the time and memory limits",
+   "20000 notes",
+   "5000 notes"
+  ],
+  "recommended": 0,
+  "why": "A cap would silently drop notes; the limits already protect the PC.",
+  "source": "tasks/SS-AU-STAGE2.json FR-004"
+ },
+ {
+  "id": "AU-0029",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "how",
+  "question": "How do we run the model: one session reused for the whole job?",
+  "options": [
+   "One session per job, disposed at the end",
+   "One session kept for the whole app run",
+   "A new session per window"
+  ],
+  "recommended": 0,
+  "why": "Frees memory after each job and avoids reload cost per window.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs (Run, FindMarkedNotes, StepRunner costs) (job lifetime); tasks/SS-AU-STAGE2.json FR-004"
+ },
+ {
+  "id": "AU-0030",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "How many CPU threads may the model use?",
+  "options": [
+   "4 at most, as measured",
+   "All cores",
+   "1"
+  ],
+  "recommended": 0,
+  "why": "The research measured with 4 threads on a 4-core reference PC.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 2"
+ },
+ {
+  "id": "AU-0031",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "Is a graphics card ever used?",
+  "options": [
+   "No, CPU only",
+   "Yes through DirectML when present",
+   "Optional setting"
+  ],
+  "recommended": 0,
+  "why": "One path to test and no extra package; the owner's rule is no extra switches.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 2 (no graphics card used); BRIEF.md lean app rule"
+ },
+ {
+  "id": "AU-0032",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "how",
+  "question": "What does the add-on do when the model file fails to load?",
+  "options": [
+   "Fall back to the stage 1 methods and say so in the progress line",
+   "Fail the job",
+   "Retry three times"
+  ],
+  "recommended": 0,
+  "why": "The user still gets a result and the list of files already names a damaged file.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem); docs/research/AUDIO-RESEARCH.md section 10 Check"
+ },
+ {
+  "id": "AU-0033",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "Is the model output cached next to the sound file?",
+  "options": [
+   "No, nothing is written beside the user's files",
+   "Yes, a hidden cache file",
+   "Yes in the temp folder"
+  ],
+  "recommended": 0,
+  "why": "Job says nothing is written to disk and the owner's files stay clean.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs (Run, FindMarkedNotes, StepRunner costs) summary \"Nothing is written to disk\""
+ },
+ {
+  "id": "AU-0034",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "how",
+  "question": "How is the progress of the model step shown?",
+  "options": [
+   "The existing step list gets one line with a fraction of windows done",
+   "A spinner",
+   "No progress"
+  ],
+  "recommended": 0,
+  "why": "The step runner already reports time left per step.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs (Run, FindMarkedNotes, StepRunner costs) StepRunner; src/GuitarProWizard.Core/Audio/AudioProgress.cs"
+ },
+ {
+  "id": "AU-0035",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "What is the cost figure for the model step in the time-left estimate?",
+  "options": [
+   "Measured in a Release build on the test set and entered like the other costs",
+   "The research number",
+   "A guess of 0.1"
+  ],
+  "recommended": 0,
+  "why": "The other steps use seconds of work per second of sound measured on the test set.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs (Run, FindMarkedNotes, StepRunner costs) ReadingCost, NotesCost, CrossCheckCost"
+ },
+ {
+  "id": "AU-0036",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "how",
+  "question": "Can the user stop the model step quickly?",
+  "options": [
+   "Yes, checked between windows",
+   "Only between steps",
+   "No"
+  ],
+  "recommended": 0,
+  "why": "Stop exists today and a window is a short unit of work.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs (Run, FindMarkedNotes, StepRunner costs) cancellation.ThrowIfCancellationRequested"
+ },
+ {
+  "id": "AU-0037",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "What happens to very quiet files (almost silence)?",
+  "options": [
+   "Say plainly that no notes were found",
+   "Boost the volume first",
+   "Fail with an error"
+  ],
+  "recommended": 0,
+  "why": "Boosting changes accuracy and an error is not helpful.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1) AudioFailures; behaviour for silence not checked"
+ },
+ {
+  "id": "AU-0038",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "how",
+  "question": "Do we normalise the loudness before the model?",
+  "options": [
+   "No, the model was trained on normal levels and the research gave no gain",
+   "Peak normalise",
+   "Loudness normalise"
+  ],
+  "recommended": 0,
+  "why": "No measured reason to change the research setup.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5; normalisation not measured"
+ },
+ {
+  "id": "AU-0039",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "Are pitch bends from the contour output used for bends and slides?",
+  "options": [
+   "No, a bent note stays an extra unsure note",
+   "Yes, write bends",
+   "Yes only for slides"
+  ],
+  "recommended": 0,
+  "why": "Research says bends become extra notes and must stay unsure; the writer cannot place a bend from audio reliably.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 9 and section 11; src/GuitarProWizard.Core/Audio/AudioMidiWriter.cs (4/4 only, tempo per beat)"
+ },
+ {
+  "id": "AU-0040",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX Basic Pitch model",
+  "kind": "what",
+  "question": "Is velocity taken from the model's note strength?",
+  "options": [
+   "Yes, scaled to MIDI velocity so loud and soft notes differ",
+   "No, a fixed velocity",
+   "Only for drums"
+  ],
+  "recommended": 0,
+  "why": "The MIDI writer can carry it and it makes the played-back song closer to the audio; not measured for accuracy.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioMidiWriter.cs (4/4 only, tempo per beat); velocity handling in the writer not checked"
+ },
+ {
+  "id": "AU-0041",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "Which beat_this model do we ship?",
+  "options": [
+   "The small model (8 MB, MIT weights) converted to ONNX",
+   "The full model",
+   "The final model with extra training"
+  ],
+  "recommended": 0,
+  "why": "The research measured the small one and it fits the 150 MB limit.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 3 beat_this row"
+ },
+ {
+  "id": "AU-0042",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "how",
+  "question": "Who converts beat_this to ONNX and how is it kept reproducible?",
+  "options": [
+   "A script in release/ run by the agent, with the output hash recorded",
+   "A one-off manual conversion",
+   "Download a third party's ONNX"
+  ],
+  "recommended": 0,
+  "why": "The agent does the work and a hash catches a changed result.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 14 (kept scripts); BRIEF.md no hands-on steps"
+ },
+ {
+  "id": "AU-0043",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "Is the original PyTorch checkpoint file kept in the repo?",
+  "options": [
+   "No, only the conversion script and the ONNX file hash",
+   "Yes",
+   "Yes outside Git"
+  ],
+  "recommended": 0,
+  "why": "Large binaries stay out of Git; the script can fetch it.",
+  "source": "tasks/SS-AU-STAGE2.json technical (large media stays out of Git)"
+ },
+ {
+  "id": "AU-0044",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "Does beat_this replace the librosa-style tracker for tempo?",
+  "options": [
+   "Yes as the main tempo finder, keeping stage 1 tracker as the fallback",
+   "No, only an extra check",
+   "Only for songs without drums"
+  ],
+  "recommended": 0,
+  "why": "It scored equal or better on every case with a pulse (96.8, 120.0, 130.4, 100.0).",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 tempo table"
+ },
+ {
+  "id": "AU-0045",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "What happens when beat_this and the stage 1 tracker disagree by more than 4 percent?",
+  "options": [
+   "Use beat_this and offer the other as the Half or Double choice",
+   "Use the stage 1 tracker",
+   "Ask the user which"
+  ],
+  "recommended": 0,
+  "why": "The Half and Double choice already exists for such cases.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1) AudioJobResult HalfTempo, DoubleTempo; docs/research/AUDIO-RESEARCH.md section 5"
+ },
+ {
+  "id": "AU-0046",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "How do we handle the cases where beat_this was wrong (mono-clean 65 and 200, fast-run 375)?",
+  "options": [
+   "Check the result against the stage 1 tracker and flag a big mismatch as unsure tempo",
+   "Ignore",
+   "Drop beat_this for single lines"
+  ],
+  "recommended": 0,
+  "why": "Research: both finders were wrong on a fast run and half or double is common without drums; the user fix exists.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 tempo table"
+ },
+ {
+  "id": "AU-0047",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "Is there a \"tempo unsure\" mark in the result screen?",
+  "options": [
+   "Yes, one plain line next to the tempo number when the two finders disagree",
+   "No",
+   "A warning dialog"
+  ],
+  "recommended": 0,
+  "why": "Cheap, honest, and reuses the result screen's tempo line.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs (TempoText, AudioTempo)"
+ },
+ {
+  "id": "AU-0048",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "Are downbeats used to write 3/4 or 6/8?",
+  "options": [
+   "Yes, when beat_this reports a steady 3 or 6 beat bar over the song",
+   "No, stay in 4/4",
+   "Ask the user"
+  ],
+  "recommended": 0,
+  "why": "The research says the writer should use 3/4 or 6/8 when downbeats say so; today the writer only has 4/4.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 8; src/GuitarProWizard.Core/Audio/AudioMidiWriter.cs (4/4 only, tempo per beat) BeatsPerBar = 4"
+ },
+ {
+  "id": "AU-0049",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "Which time signatures are allowed?",
+  "options": [
+   "4/4, 3/4, 6/8 only",
+   "Any the model suggests",
+   "4/4 and 3/4"
+  ],
+  "recommended": 0,
+  "why": "Those are the three the research names; others stay a guess.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 8"
+ },
+ {
+  "id": "AU-0050",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "how",
+  "question": "How many bars of steady downbeats are needed to leave 4/4?",
+  "options": [
+   "At least 75 percent of bars agree",
+   "Every bar",
+   "Half the bars"
+  ],
+  "recommended": 0,
+  "why": "Tolerates a few wrong bars without flipping the whole song.",
+  "source": "Threshold chosen here; no measurement exists, see docs/research/AUDIO-RESEARCH.md section 8"
+ },
+ {
+  "id": "AU-0051",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "What if the time signature changes during the song?",
+  "options": [
+   "Use the most common one for the whole song and say so",
+   "Write changes per bar",
+   "Fail"
+  ],
+  "recommended": 0,
+  "why": "Per-bar changes are a feature the research did not measure.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 8; src/GuitarProWizard.Core/Audio/AudioMidiWriter.cs (4/4 only, tempo per beat)"
+ },
+ {
+  "id": "AU-0052",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "how",
+  "question": "Where does the first bar start: at the first downbeat or at time zero?",
+  "options": [
+   "At the first downbeat, notes before it go into a pickup bar",
+   "Always at time zero",
+   "At the first note"
+  ],
+  "recommended": 0,
+  "why": "Matches how a musician reads a song; pickup handling is not built yet.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioTimeline.cs (not read in detail)"
+ },
+ {
+  "id": "AU-0053",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "How are tempo changes written?",
+  "options": [
+   "As today: one tempo, or a change on a beat that drifts more than 4 percent",
+   "A tempo per beat",
+   "One tempo only"
+  ],
+  "recommended": 0,
+  "why": "AudioTimeline already has this rule with DriftShare = 0.04.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioTimeline.cs DriftShare"
+ },
+ {
+  "id": "AU-0054",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "how",
+  "question": "Does beat_this need its own window handling for a 3-minute song?",
+  "options": [
+   "Yes, overlapping windows joined like Basic Pitch",
+   "No, one pass",
+   "Only the first 90 seconds"
+  ],
+  "recommended": 0,
+  "why": "Memory and time must stay inside the limits for long files.",
+  "source": "tasks/SS-AU-STAGE2.json FR-004; docs/research/AUDIO-RESEARCH.md section 5 (beat_this 9-12 s, 0.4-0.5 GB)"
+ },
+ {
+  "id": "AU-0055",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "Are beat positions used to snap note start times?",
+  "options": [
+   "No, the existing rhythm grid rounds them",
+   "Yes, snap to beats",
+   "Yes, snap to half beats"
+  ],
+  "recommended": 0,
+  "why": "The grid already rounds to written lengths per beat, including triplets.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 8 (RhythmGrid)"
+ },
+ {
+  "id": "AU-0056",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "how",
+  "question": "Which frame rate and input features does beat_this want?",
+  "options": [
+   "Taken from the converted model's own description and tested against the Python output",
+   "Assumed 50 frames per second",
+   "Chosen by us"
+  ],
+  "recommended": 0,
+  "why": "Not guessable; a test with the same audio must match the Python result.",
+  "source": "Model input not checked in this task"
+ },
+ {
+  "id": "AU-0057",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "Is the beat_this spectrogram computed in C# or inside the ONNX model?",
+  "options": [
+   "In C# using the existing Fft",
+   "Inside the model",
+   "With a new package"
+  ],
+  "recommended": 0,
+  "why": "The add-on already has an FFT and a new package needs an ask.",
+  "source": "src/GuitarProWizard.AudioAddon/Fft.cs; Directory.Packages.props (NAudio.Wasapi 3.3.0; no ONNX Runtime yet)"
+ },
+ {
+  "id": "AU-0058",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "Do drum-only files use beat_this too?",
+  "options": [
+   "Yes, same path as other audio",
+   "No, keep the stage 1 tracker",
+   "Only if the tracker finds no beat"
+  ],
+  "recommended": 0,
+  "why": "It was right on the drums case (100.0) and one path is simpler.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 tempo table drums row"
+ },
+ {
+  "id": "AU-0059",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "What does the Beats step say in the progress list after beat_this?",
+  "options": [
+   "The tempo and the time signature, such as 96 BPM, 4/4",
+   "Only the tempo",
+   "Nothing"
+  ],
+  "recommended": 0,
+  "why": "The step result text is where this is shown today; the research example reads 96 bpm, 4/4.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs (Run, FindMarkedNotes, StepRunner costs) DescribeTempo; src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1) AudioStep Result doc"
+ },
+ {
+  "id": "AU-0060",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "Is the step name Finding the beat and tempo changed?",
+  "options": [
+   "No, it stays",
+   "Finding the beat, tempo and bars",
+   "Finding the tempo"
+  ],
+  "recommended": 0,
+  "why": "Same step, no reason to rename text users know.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1) AudioStepNames.Beats"
+ },
+ {
+  "id": "AU-0061",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "Is the old tracker kept in the add-on after beat_this ships?",
+  "options": [
+   "Yes, as the fallback and as the second opinion",
+   "No, remove it",
+   "Keep but unused"
+  ],
+  "recommended": 0,
+  "why": "Needed when the model file is damaged and for the disagreement check.",
+  "source": "src/GuitarProWizard.AudioAddon/BeatTracker.cs"
+ },
+ {
+  "id": "AU-0062",
+  "item": "Audio input stage 2",
+  "topic": "AU-ONNX beat_this tempo and bars",
+  "kind": "what",
+  "question": "How is the swing or shuffle feel handled?",
+  "options": [
+   "Not handled, the rhythm grid decides",
+   "Detect and write triplets",
+   "Ask the user"
+  ],
+  "recommended": 0,
+  "why": "Not part of the research; the grid already handles triplets.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 8; swing not measured"
+ },
+ {
+  "id": "AU-0063",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "what",
+  "question": "Do we ask the owner for the package Microsoft.ML.OnnxRuntime?",
+  "options": [
+   "Yes, one ask for the CPU package only",
+   "No, write our own runtime",
+   "Use a different runtime package"
+  ],
+  "recommended": 0,
+  "why": "The task says ONNX Runtime is an ask-first package; writing a runtime is not realistic.",
+  "source": "tasks/SS-AU-STAGE2.json FR-001; Directory.Packages.props (NAudio.Wasapi 3.3.0; no ONNX Runtime yet)"
+ },
+ {
+  "id": "AU-0064",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "what",
+  "question": "Which exact package id do we ask for?",
+  "options": [
+   "Microsoft.ML.OnnxRuntime (CPU)",
+   "Microsoft.ML.OnnxRuntime.Managed only",
+   "Microsoft.ML.OnnxRuntime.DirectML"
+  ],
+  "recommended": 0,
+  "why": "Smallest set that runs models on CPU, with no graphics card.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 3 (NuGet licence for 1.32.0)"
+ },
+ {
+  "id": "AU-0065",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "what",
+  "question": "Which version is pinned?",
+  "options": [
+   "The 1.32.x line the research tested, locked in packages.lock.json",
+   "The newest at build time",
+   "An older long-term version"
+  ],
+  "recommended": 0,
+  "why": "Same version as the measured numbers; locked files are required.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 14; tasks/SS-AU-STAGE2.json technical (packages locked)"
+ },
+ {
+  "id": "AU-0066",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "how",
+  "question": "Which project references the package?",
+  "options": [
+   "Only GuitarProWizard.AudioAddon",
+   "Core and the add-on",
+   "The App"
+  ],
+  "recommended": 0,
+  "why": "Keeps the main zip unchanged and Core free of native parts, as with NAudio.",
+  "source": "src/GuitarProWizard.AudioAddon/GuitarProWizard.AudioAddon.csproj comment"
+ },
+ {
+  "id": "AU-0067",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "how",
+  "question": "How is the version added to central package management?",
+  "options": [
+   "One PackageVersion line in Directory.Packages.props",
+   "A Version attribute in the csproj",
+   "A separate props file"
+  ],
+  "recommended": 0,
+  "why": "Follows how NAudio.Wasapi is pinned today.",
+  "source": "Directory.Packages.props (NAudio.Wasapi 3.3.0; no ONNX Runtime yet)"
+ },
+ {
+  "id": "AU-0068",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "what",
+  "question": "Which native files from the package do we ship?",
+  "options": [
+   "Only the win-x64 onnxruntime.dll and its provider-free parts",
+   "All runtimes",
+   "win-x64 and win-arm64"
+  ],
+  "recommended": 0,
+  "why": "The app targets Windows desktop on x64; extra platforms add size.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 2 reference PC; app platforms not checked"
+ },
+ {
+  "id": "AU-0069",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "what",
+  "question": "Is Windows on Arm supported by the add-on?",
+  "options": [
+   "No, x64 only, the Audio screen says so if it cannot load",
+   "Yes",
+   "Later"
+  ],
+  "recommended": 0,
+  "why": "One native build to test; Arm is not a stated target.",
+  "source": "Platform list not checked"
+ },
+ {
+  "id": "AU-0070",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "how",
+  "question": "How is the size of the native part checked?",
+  "options": [
+   "A release check fails when the add-on zip passes the size budget",
+   "Read it by eye",
+   "No check"
+  ],
+  "recommended": 0,
+  "why": "The estimate of 15 to 20 MB is unmeasured.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 3 ONNX Runtime row (estimate); tasks/SS-AU-STAGE2.json FR-004"
+ },
+ {
+  "id": "AU-0071",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "what",
+  "question": "What is the size budget for the stage 2 zip?",
+  "options": [
+   "Warn at 40 MB, fail at 150 MB",
+   "Fail at 50 MB",
+   "No warning level"
+  ],
+  "recommended": 0,
+  "why": "The estimate is about 30 MB and the hard limit is 150 MB.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 10; tasks/SS-AU-STAGE2.json FR-004"
+ },
+ {
+  "id": "AU-0072",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "how",
+  "question": "What if the package's native DLL is flagged by ESET or Windows SmartScreen?",
+  "options": [
+   "Test the zip on a clean hidden desktop and keep the install note about the Windows warning",
+   "Sign the DLLs",
+   "Ignore"
+  ],
+  "recommended": 0,
+  "why": "Code signing is an owner rule against; the install text already covers the warning.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 10 Windows warning; tasks/SS-AU-STAGE2.json additional (no code signing)"
+ },
+ {
+  "id": "AU-0073",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "what",
+  "question": "Is the package loaded only when the add-on starts a job?",
+  "options": [
+   "Yes, loaded on first use, so the Audio screen opens fast",
+   "At app start",
+   "At add-on find"
+  ],
+  "recommended": 0,
+  "why": "A broken native file must not stop the app or the stage 1 methods.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) Load; src/GuitarProWizard.AudioAddon/AudioAddonJob.cs (Run, FindMarkedNotes, StepRunner costs)"
+ },
+ {
+  "id": "AU-0074",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "how",
+  "question": "How does a missing or blocked native DLL show to the user?",
+  "options": [
+   "One plain sentence on the Audio Add-on problem screen, with Download again",
+   "A crash report",
+   "A silent fallback"
+  ],
+  "recommended": 0,
+  "why": "The locator already turns problems into one sentence.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs (MissingText says under 10 MB); src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) Problem"
+ },
+ {
+  "id": "AU-0075",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "what",
+  "question": "Do we add the package to the Demo build as well?",
+  "options": [
+   "The add-on is the same for Full and Demo, so yes",
+   "No Demo support",
+   "A separate Demo add-on"
+  ],
+  "recommended": 0,
+  "why": "The research says audio works in the Demo with its usual limit.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 10 Demo edition"
+ },
+ {
+  "id": "AU-0076",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "how",
+  "question": "Does the package change the packages.lock.json of other projects?",
+  "options": [
+   "No, only the add-on's lock file",
+   "Core's too",
+   "All projects"
+  ],
+  "recommended": 0,
+  "why": "Only the add-on references it.",
+  "source": "Directory.Packages.props (NAudio.Wasapi 3.3.0; no ONNX Runtime yet); locked files per project"
+ },
+ {
+  "id": "AU-0077",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "what",
+  "question": "Is the ONNX Runtime GitHub licence page rechecked before shipping?",
+  "options": [
+   "Yes, once, because the research could not reach it on 2026-12-06",
+   "No, the NuGet licence is enough",
+   "Ask a lawyer"
+  ],
+  "recommended": 0,
+  "why": "The research used the NuGet nuspec; one more read is cheap.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 3 ONNX Runtime row"
+ },
+ {
+  "id": "AU-0078",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "what",
+  "question": "Which other new packages are allowed for stage 2?",
+  "options": [
+   "None",
+   "A tensor library",
+   "A chord library"
+  ],
+  "recommended": 0,
+  "why": "Prefer no new package; only ONNX Runtime is needed.",
+  "source": "BRIEF.md package rule; tasks/SS-AU-STAGE2.json FR-001"
+ },
+ {
+  "id": "AU-0079",
+  "item": "Audio input stage 2",
+  "topic": "AU-PKG ONNX Runtime package",
+  "kind": "how",
+  "question": "How is the package ask worded to the owner?",
+  "options": [
+   "One short plain question with the size, licence and why, asked once",
+   "A long technical note",
+   "No ask in Bypass mode"
+  ],
+  "recommended": 0,
+  "why": "Owner rule: plain words, one decision each, recommendation first.",
+  "source": "memory feedback-owner-questions; tasks/SS-AU-STAGE2.json FR-001"
+ },
+ {
+  "id": "AU-0080",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "what",
+  "question": "Which licence texts go into the add-on notices file?",
+  "options": [
+   "Apache-2.0 (Basic Pitch with its NOTICE), MIT (beat_this, ONNX Runtime, NAudio), ISC (librosa)",
+   "Only Apache-2.0",
+   "Links only"
+  ],
+  "recommended": 0,
+  "why": "The research lists exactly these.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 10 What it holds"
+ },
+ {
+  "id": "AU-0081",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "how",
+  "question": "Do we reuse release/THIRD-PARTY-NOTICES.txt or make an add-on file?",
+  "options": [
+   "A separate notices file inside the add-on, built by make-addon.ps1",
+   "Add to the main file",
+   "Both"
+  ],
+  "recommended": 0,
+  "why": "The add-on is its own download and must carry its notices.",
+  "source": "release/make-addon.ps1 and release/THIRD-PARTY-NOTICES.txt (not opened for detail; named by AUDIO-RESEARCH 10)"
+ },
+ {
+  "id": "AU-0082",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "what",
+  "question": "Is the Basic Pitch NOTICE text copied word for word?",
+  "options": [
+   "Yes, unchanged",
+   "Shortened",
+   "Rewritten"
+  ],
+  "recommended": 0,
+  "why": "Apache-2.0 requires the NOTICE content to be kept.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 3 Basic Pitch row"
+ },
+ {
+  "id": "AU-0083",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "what",
+  "question": "Do we show the model names to the user?",
+  "options": [
+   "Yes, in one About line of the add-on screen: Basic Pitch and beat_this",
+   "No",
+   "Only in notices"
+  ],
+  "recommended": 0,
+  "why": "Honest credit; a lean line, no new window.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs (MissingText says under 10 MB); notices rule in docs/research/AUDIO-RESEARCH.md section 10"
+ },
+ {
+  "id": "AU-0084",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "how",
+  "question": "Do we check each model's licence again at the day of release?",
+  "options": [
+   "Yes, read each project's page and record the date in the notices",
+   "No",
+   "Only if asked"
+  ],
+  "recommended": 0,
+  "why": "Licences can change; the research read them on 2026-12-06 only.",
+  "source": "docs/research/AUDIO-RESEARCH.md intro"
+ },
+ {
+  "id": "AU-0085",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "what",
+  "question": "Does the itch.io page state the training-music doubt?",
+  "options": [
+   "One honest sentence in the add-on description",
+   "No mention",
+   "A long legal paragraph"
+  ],
+  "recommended": 0,
+  "why": "The owner's honesty rule for marketing; no overclaiming.",
+  "source": "tasks/SS-AU-STAGE2.json additional (honest marketing)"
+ },
+ {
+  "id": "AU-0086",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "what",
+  "question": "Do the store texts claim the add-on is legally cleared?",
+  "options": [
+   "No, never",
+   "Yes",
+   "Only for Basic Pitch"
+  ],
+  "recommended": 0,
+  "why": "The doubt is accepted, not settled.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 13 q3"
+ },
+ {
+  "id": "AU-0087",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "what",
+  "question": "Are the model files described as ours?",
+  "options": [
+   "No, each with its author and licence",
+   "Yes",
+   "As ScoreShaper models"
+  ],
+  "recommended": 0,
+  "why": "They are Spotify and JKU work.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 3"
+ },
+ {
+  "id": "AU-0088",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "what",
+  "question": "Which Basic Pitch training sets are named in the notices?",
+  "options": [
+   "None beyond what its NOTICE says",
+   "All five, with licences",
+   "GuitarSet only"
+  ],
+  "recommended": 0,
+  "why": "The NOTICE is the legal requirement; the extra list is the doubt and lives in the research.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 3 (training data list)"
+ },
+ {
+  "id": "AU-0089",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "what",
+  "question": "Does the EULA need a new line for the add-on?",
+  "options": [
+   "Yes, one line that the add-on carries third-party models under their licences",
+   "No",
+   "A new EULA"
+  ],
+  "recommended": 0,
+  "why": "Keeps legal text in the one EULA that exists.",
+  "source": "release/EULA.txt (existence only; contents not read)"
+ },
+ {
+  "id": "AU-0090",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "what",
+  "question": "Is the add-on described as free for Full and Demo, with no price line?",
+  "options": [
+   "Yes, as for stage 1",
+   "Add a price",
+   "Full only"
+  ],
+  "recommended": 0,
+  "why": "The owner rule forbids price lines in store texts, and the research says free for both.",
+  "source": "BRIEF.md store rule; docs/research/AUDIO-RESEARCH.md section 10"
+ },
+ {
+  "id": "AU-0091",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "how",
+  "question": "Who checks that the notices match the files that ship?",
+  "options": [
+   "A test compares the notice names with the file list",
+   "A review by eye",
+   "Nobody"
+  ],
+  "recommended": 0,
+  "why": "Every feature gets a test; missing credit is a licence breach.",
+  "source": "BRIEF.md tests rule; release/make-addon.ps1 and release/THIRD-PARTY-NOTICES.txt (not opened for detail; named by AUDIO-RESEARCH 10)"
+ },
+ {
+  "id": "AU-0092",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "what",
+  "question": "If a model changes licence in a later version, do we update it?",
+  "options": [
+   "Not without the owner's go; stay on the shipped version",
+   "Always update",
+   "Update yearly"
+  ],
+  "recommended": 0,
+  "why": "Upkeep rules stay with the owner for anything touching licences.",
+  "source": "tasks/SS-AU-STAGE2.json additional (ask before changing)"
+ },
+ {
+  "id": "AU-0093",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "what",
+  "question": "Is the NAudio MIT notice already in the stage 1 notices?",
+  "options": [
+   "Yes, and stage 2 only adds to it",
+   "No",
+   "Unknown"
+  ],
+  "recommended": 0,
+  "why": "Stage 1 ships NAudio, so its notice is already required.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 7 stage 1"
+ },
+ {
+  "id": "AU-0094",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "what",
+  "question": "Do we record the model download sources and dates in the repo?",
+  "options": [
+   "Yes, in a short sources file next to the conversion script",
+   "No",
+   "In the commit text only"
+  ],
+  "recommended": 0,
+  "why": "A later reader can redo the conversion and prove where files came from.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 14"
+ },
+ {
+  "id": "AU-0095",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIC Licences and notices",
+  "kind": "what",
+  "question": "Do we make any claim about copyright of the notes the add-on finds?",
+  "options": [
+   "No claim; songs made from audio are the user's work",
+   "A warning about copyrighted recordings",
+   "A check"
+  ],
+  "recommended": 0,
+  "why": "The owner's rule about no tab scraping and honest marketing covers it; legal advice is out of scope.",
+  "source": "tasks/SS-AU-STAGE2.json additional"
+ },
+ {
+  "id": "AU-0096",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "What new choice does the audio screen get for chords?",
+  "options": [
+   "A third card named Chords next to One instrument and Drums",
+   "A checkbox on One instrument",
+   "Automatic detection"
+  ],
+  "recommended": 0,
+  "why": "Cards are how the screen offers kinds today and the text already says chords are not found yet.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioChoice.cs (OneInstrumentText, DrumsText, KindFor) OneInstrumentText; src/GuitarProWizard.App/AudioView.xaml (Drums card)"
+ },
+ {
+  "id": "AU-0097",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "What is the new card's title and sentence?",
+  "options": [
+   "Chords: Guitar or piano playing chords. Notes are found together; you check them.",
+   "Polyphonic",
+   "Full mix"
+  ],
+  "recommended": 0,
+  "why": "Plain words, sentence case.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioChoice.cs (OneInstrumentText, DrumsText, KindFor); BRIEF.md names rule"
+ },
+ {
+  "id": "AU-0098",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Is the Guitar, Bass, Voice instrument box also shown for Chords?",
+  "options": [
+   "Guitar and Piano only",
+   "Same three",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "Bass and voice are single lines, so chords do not apply.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioChoice.cs (OneInstrumentText, DrumsText, KindFor) InstrumentNames"
+ },
+ {
+  "id": "AU-0099",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "how",
+  "question": "Is a new AudioKind needed in the contract?",
+  "options": [
+   "Yes, add Chords (and Piano) as new values, and raise the contract version",
+   "Reuse Guitar",
+   "A separate flag"
+  ],
+  "recommended": 0,
+  "why": "The job needs to know which path to run, and the contract version rule says to raise it.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1) AudioKind, AudioContract.Version"
+ },
+ {
+  "id": "AU-0100",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Is Piano a separate instrument choice?",
+  "options": [
+   "Yes, with its own track name Piano (from audio)",
+   "No, only guitar chords",
+   "Under Guitar"
+  ],
+  "recommended": 0,
+  "why": "Research tested piano and names the track.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 piano row; section 8"
+ },
+ {
+  "id": "AU-0101",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Which instruments does AU-CHORDS cover?",
+  "options": [
+   "Guitar and piano",
+   "Guitar only",
+   "Any"
+  ],
+  "recommended": 0,
+  "why": "Both were measured: clean chords 75/94 and piano 66/95 without the filter.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5"
+ },
+ {
+  "id": "AU-0102",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "What is the highest number of notes at once we write?",
+  "options": [
+   "6 for guitar, no limit for piano up to 10",
+   "4",
+   "No limit"
+  ],
+  "recommended": 0,
+  "why": "A guitar has 6 strings so more cannot be played; piano needs two hands.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs (strings and frets, left-out notes); limit not measured"
+ },
+ {
+  "id": "AU-0103",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "how",
+  "question": "How are chord notes assigned to strings and frets?",
+  "options": [
+   "By TabPlanner PlaceChord, as for MIDI input",
+   "Our own rule",
+   "Open chord shapes only"
+  ],
+  "recommended": 0,
+  "why": "The research says to reuse it.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 8 (TabPlanner.PlaceChord)"
+ },
+ {
+  "id": "AU-0104",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "What happens when found chord notes cannot be played on six strings?",
+  "options": [
+   "The unplayable note is left out and told, as the builder does now",
+   "Fail the song",
+   "Move the note an octave"
+  ],
+  "recommended": 0,
+  "why": "AudioSongBuilder already leaves out notes with no place and says so.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs (strings and frets, left-out notes)"
+ },
+ {
+  "id": "AU-0105",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Do we write chord names such as Am or G7?",
+  "options": [
+   "No, only notes; the editor's own chord naming applies later",
+   "Yes, detected names",
+   "Yes, as text"
+  ],
+  "recommended": 0,
+  "why": "Naming is a separate recognition problem and the task says chords from Basic Pitch, meaning notes.",
+  "source": "tasks/SS-AU-STAGE2.json FR-002; chord naming not researched"
+ },
+ {
+  "id": "AU-0106",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Is a chord-symbol track or text written above the bars?",
+  "options": [
+   "No",
+   "Yes",
+   "Only when sure"
+  ],
+  "recommended": 0,
+  "why": "Out of the task; lean app.",
+  "source": "tasks/SS-AU-STAGE2.json FR-002"
+ },
+ {
+  "id": "AU-0107",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "How close in time must notes start to count as one chord?",
+  "options": [
+   "Within the rhythm grid's tolerance, one beat position",
+   "50 ms",
+   "100 ms"
+  ],
+  "recommended": 0,
+  "why": "The grid already puts simultaneous starts into one beat.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 8; scoring uses 50 ms in section 5"
+ },
+ {
+  "id": "AU-0108",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "How do we treat the overtone filter for the Chords card?",
+  "options": [
+   "Off, as measured 75/94 against 68/53",
+   "On",
+   "User choice"
+  ],
+  "recommended": 0,
+  "why": "Research: it hurts full chords; no extra switch allowed.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 chords-clean row"
+ },
+ {
+  "id": "AU-0109",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Are all chord notes marked unsure, or only some?",
+  "options": [
+   "Only notes the cross-check does not confirm",
+   "All",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "The research: two-way sure notes on chords were only 86 percent right, so marking by agreement is better than all sure.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 6 chords rows"
+ },
+ {
+  "id": "AU-0110",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Is the 94 percent sure-note sentence allowed for chords?",
+  "options": [
+   "No, the app makes no accuracy claim for chords",
+   "Yes",
+   "With a lower number"
+  ],
+  "recommended": 0,
+  "why": "Research: for chords no such sentence.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 6 last paragraph"
+ },
+ {
+  "id": "AU-0111",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "What does the Chords card say about distorted guitar?",
+  "options": [
+   "Clean guitar works best; distorted chords find only about a third",
+   "Nothing",
+   "Blocks distorted"
+  ],
+  "recommended": 0,
+  "why": "Honest limit: distorted chords best 35 precision and 67 recall.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 chords-distorted; section 11"
+ },
+ {
+  "id": "AU-0112",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "how",
+  "question": "Does the add-on try to detect distortion?",
+  "options": [
+   "No",
+   "Yes and warn",
+   "Yes and refuse"
+  ],
+  "recommended": 0,
+  "why": "No detector is researched; the card text covers it.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 11"
+ },
+ {
+  "id": "AU-0113",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "What does the result screen show for chord jobs?",
+  "options": [
+   "The same three large numbers and a count of notes to check",
+   "A chord list",
+   "A new screen"
+  ],
+  "recommended": 0,
+  "why": "Reuse the result screen.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs"
+ },
+ {
+  "id": "AU-0114",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Are the notes written as one track or one track per voice?",
+  "options": [
+   "One track Guitar (from audio) or Piano (from audio) with chords in one voice",
+   "One track per string",
+   "Two voices"
+  ],
+  "recommended": 0,
+  "why": "Matches the research track names and keeps bars simple.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 8"
+ },
+ {
+  "id": "AU-0115",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Is a piano result one staff or a grand staff?",
+  "options": [
+   "One track as the writer builds today",
+   "Two staves",
+   "Chosen by range"
+  ],
+  "recommended": 0,
+  "why": "Two staves is a new feature outside the task.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioMidiWriter.cs (4/4 only, tempo per beat) (one-track MIDI)"
+ },
+ {
+  "id": "AU-0116",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Does piano use Guitar Pro tab or standard notation?",
+  "options": [
+   "Standard notation track with a piano sound",
+   "Tab",
+   "Both"
+  ],
+  "recommended": 0,
+  "why": "Tab for piano makes no sense; alphaTab writes either.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs (strings and frets, left-out notes); notation choice not checked"
+ },
+ {
+  "id": "AU-0117",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "how",
+  "question": "Is the strings-and-frets planner skipped for piano?",
+  "options": [
+   "Yes",
+   "No",
+   "Optional"
+  ],
+  "recommended": 0,
+  "why": "Piano has no strings.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs (strings and frets, left-out notes)"
+ },
+ {
+  "id": "AU-0118",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "How are very short notes below a minimum length handled?",
+  "options": [
+   "Dropped when under the stage 1 minimum length",
+   "Kept",
+   "Merged"
+  ],
+  "recommended": 0,
+  "why": "Consistent with NoteCutter's rule; exact value not checked.",
+  "source": "src/GuitarProWizard.AudioAddon/NoteCutter.cs"
+ },
+ {
+  "id": "AU-0119",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Are repeated notes of a sustained chord merged into one long note?",
+  "options": [
+   "Yes when same pitch and no gap larger than the grid",
+   "No",
+   "Only for piano"
+  ],
+  "recommended": 0,
+  "why": "Prevents noisy re-triggers.",
+  "source": "Rule not measured"
+ },
+ {
+  "id": "AU-0120",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "how",
+  "question": "Which accuracy cases test chords?",
+  "options": [
+   "chords-clean, chords-distorted, two-note and piano from the test set",
+   "Only chords-clean",
+   "New recordings"
+  ],
+  "recommended": 0,
+  "why": "They exist and have right answers.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5; tests/audio-set"
+ },
+ {
+  "id": "AU-0121",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "What is the pass line for chords-clean?",
+  "options": [
+   "Within 2 points of 75/94",
+   "At least 80/90",
+   "No line"
+  ],
+  "recommended": 0,
+  "why": "The task says matching the research within 2 points.",
+  "source": "tasks/SS-AU-STAGE2.json FR-001"
+ },
+ {
+  "id": "AU-0122",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "What is the pass line for two-note chords?",
+  "options": [
+   "Within 2 points of 86/100",
+   "At least 90",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "Same rule.",
+  "source": "tasks/SS-AU-STAGE2.json FR-001"
+ },
+ {
+  "id": "AU-0123",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "What is the pass line for piano?",
+  "options": [
+   "Within 2 points of 66/95 (raw)",
+   "Same as chords-clean",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "Same rule; raw is what chords use.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 piano row"
+ },
+ {
+  "id": "AU-0124",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Is the fast-run case (86/100) a gate case?",
+  "options": [
+   "Yes, it is named in the task",
+   "No",
+   "Only warn"
+  ],
+  "recommended": 0,
+  "why": "The task names it.",
+  "source": "tasks/SS-AU-STAGE2.json FR-001"
+ },
+ {
+  "id": "AU-0125",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "how",
+  "question": "Are chords used inside the cross-check with pYIN?",
+  "options": [
+   "No, pYIN cannot do chords; the spectrum method and Basic Pitch cross-check",
+   "Yes",
+   "No cross-check"
+  ],
+  "recommended": 0,
+  "why": "pYIN finds one pitch at a time.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 6 chords rows use spectrum"
+ },
+ {
+  "id": "AU-0126",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "How good is the cross-check on chords, and do we ship it?",
+  "options": [
+   "Ship it: 86 and 91 percent of sure notes right, with a lot unsure",
+   "Skip the cross-check",
+   "All unsure"
+  ],
+  "recommended": 0,
+  "why": "It is still better than all unsure and goes through the review step.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 6 stage 2 table (86 / 91 percent)"
+ },
+ {
+  "id": "AU-0127",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Is there a note limit per bar to protect the song builder?",
+  "options": [
+   "No, the builder already refuses an overfull bar",
+   "Yes",
+   "Merge"
+  ],
+  "recommended": 0,
+  "why": "Existing safeguard.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs (strings and frets, left-out notes) FinishAndCheck"
+ },
+ {
+  "id": "AU-0128",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "If a song is refused for an overfull bar, what does the user see?",
+  "options": [
+   "One plain sentence and the chords can be tried at half the length",
+   "A crash",
+   "A raw error"
+  ],
+  "recommended": 0,
+  "why": "Uses the existing refusal text; plain words.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs (strings and frets, left-out notes); src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1) AudioFailures"
+ },
+ {
+  "id": "AU-0129",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "how",
+  "question": "Do chord jobs keep the Drums card path unchanged?",
+  "options": [
+   "Yes",
+   "No",
+   "Merge"
+  ],
+  "recommended": 0,
+  "why": "Drums have their own path with no cross-check.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs (Run, FindMarkedNotes, StepRunner costs) isDrums"
+ },
+ {
+  "id": "AU-0130",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Is mixed input (chords plus drums in one file) offered?",
+  "options": [
+   "No, one thing per run until a splitter exists",
+   "Yes",
+   "Warn"
+  ],
+  "recommended": 0,
+  "why": "Without stems mixes stay out per the research.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 11"
+ },
+ {
+  "id": "AU-0131",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "What does the app say if a user picks Chords for a full band file?",
+  "options": [
+   "Nothing special; the Chords card text says one instrument playing chords",
+   "A warning",
+   "Block"
+  ],
+  "recommended": 0,
+  "why": "Detecting a band is not researched.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 11"
+ },
+ {
+  "id": "AU-0132",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "how",
+  "question": "Is the Chords job time-limited?",
+  "options": [
+   "Same 6 minutes for 3 minutes of sound",
+   "Longer",
+   "Shorter"
+  ],
+  "recommended": 0,
+  "why": "One limit for all.",
+  "source": "tasks/SS-AU-STAGE2.json FR-004"
+ },
+ {
+  "id": "AU-0133",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Is a capo or alternate tuning detected for chords?",
+  "options": [
+   "No, the planner picks standard or a lower tuning from the lowest note",
+   "Yes",
+   "Ask"
+  ],
+  "recommended": 0,
+  "why": "As the research states.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 8"
+ },
+ {
+  "id": "AU-0134",
+  "item": "Audio input stage 2",
+  "topic": "AU-CHORDS Chords",
+  "kind": "what",
+  "question": "Does the Chords card save to the same From audio folder?",
+  "options": [
+   "Yes",
+   "A separate folder",
+   "Ask"
+  ],
+  "recommended": 0,
+  "why": "One place for audio-made songs.",
+  "source": "src/GuitarProWizard.Core/Editing/EditorFiles.cs FromAudioFolder (via AudioChoice.SavePlace)"
+ },
+ {
+  "id": "AU-0135",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "what",
+  "question": "What counts as a sellable stem splitter?",
+  "options": [
+   "Weights with a licence that explicitly allows commercial use and shipping, read from the project's own page",
+   "Any open-source code",
+   "Free for research"
+  ],
+  "recommended": 0,
+  "why": "Demucs weights have no licence, so code licence alone is not enough.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 3 Demucs row"
+ },
+ {
+  "id": "AU-0136",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "when",
+  "question": "How often is the market checked for such a splitter?",
+  "options": [
+   "At each yearly upkeep, not between",
+   "Monthly",
+   "Never"
+  ],
+  "recommended": 0,
+  "why": "Yearly upkeep is in the plan and the search is cheap there.",
+  "source": "BRIEF.md upkeep; docs/research/AUDIO-RESEARCH.md section 3"
+ },
+ {
+  "id": "AU-0137",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "what",
+  "question": "Who decides a splitter is acceptable?",
+  "options": [
+   "The agent checks licence and size; the owner says go",
+   "Agent alone",
+   "Lawyer"
+  ],
+  "recommended": 0,
+  "why": "A new licence doubt is the owner's decision.",
+  "source": "tasks/SS-AU-STAGE2.json FR-003"
+ },
+ {
+  "id": "AU-0138",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "what",
+  "question": "Does a candidate need to match Demucs-like quality?",
+  "options": [
+   "At least the 41-53 / 84-90 mix scores the research measured with Demucs",
+   "Any",
+   "Perfect"
+  ],
+  "recommended": 0,
+  "why": "A worse splitter gives drafts not worth shipping.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 stems-basicpitch"
+ },
+ {
+  "id": "AU-0139",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "what",
+  "question": "What size may a splitter add to the add-on?",
+  "options": [
+   "Up to the 150 MB limit including everything else",
+   "Up to 500 MB",
+   "30 MB"
+  ],
+  "recommended": 0,
+  "why": "The stage 2 research estimate was 115 MB with a splitter.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 2; tasks/SS-AU-STAGE2.json FR-004"
+ },
+ {
+  "id": "AU-0140",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "what",
+  "question": "What is the pass line for stem results on the three test tracks?",
+  "options": [
+   "Within 2 points of what the chosen splitter gave in its own measurement",
+   "Same as Demucs",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "Same gate rule as other methods.",
+  "source": "tests/GuitarProWizard.AudioAccuracy/AccuracyGate.cs (AllowedDropPoints = 2.0, mono-pyin, crossCheckStage1)"
+ },
+ {
+  "id": "AU-0141",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "what",
+  "question": "What is the drum gate level?",
+  "options": [
+   "-20 dB against the mix, as the task says",
+   "-27.8 dB",
+   "-10 dB"
+  ],
+  "recommended": 0,
+  "why": "Research: no-drum audio is -27.8 dB or lower and drums are -7 to -8 dB.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 drum hits; tasks/SS-AU-STAGE2.json FR-003"
+ },
+ {
+  "id": "AU-0142",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "how",
+  "question": "What does the gate do when the drum stem is below -20 dB?",
+  "options": [
+   "Skip drum transcription and say no drums found",
+   "Transcribe anyway",
+   "Ask"
+  ],
+  "recommended": 0,
+  "why": "Avoids the 160-509 false hits.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 drums"
+ },
+ {
+  "id": "AU-0143",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "what",
+  "question": "Which stems get transcribed?",
+  "options": [
+   "Drums, bass, other (guitar and keys) and vocals if the splitter has them",
+   "All four always",
+   "Other only"
+  ],
+  "recommended": 0,
+  "why": "As in the research method.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 stems-basicpitch"
+ },
+ {
+  "id": "AU-0144",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "what",
+  "question": "Do stem results enter the same review step?",
+  "options": [
+   "Yes, all notes unsure unless the cross-check agrees",
+   "Separate",
+   "No review"
+  ],
+  "recommended": 0,
+  "why": "Stems gave only 41-53 percent right.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5, section 9"
+ },
+ {
+  "id": "AU-0145",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "what",
+  "question": "Is a new Full mix card added?",
+  "options": [
+   "Yes only when AU-STEMS ships, with a plain draft warning",
+   "Always",
+   "Never"
+  ],
+  "recommended": 0,
+  "why": "Without a splitter the card would promise what cannot be done.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 11"
+ },
+ {
+  "id": "AU-0146",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "what",
+  "question": "What does the Full mix card say about quality?",
+  "options": [
+   "A draft: about half of the found notes are right and you check them",
+   "Nothing",
+   "High quality"
+  ],
+  "recommended": 0,
+  "why": "Honest numbers 41-53 percent.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5, 11"
+ },
+ {
+  "id": "AU-0147",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "what",
+  "question": "Are the stems saved as separate sound files?",
+  "options": [
+   "No, nothing is saved",
+   "Yes in temp",
+   "Yes next to the song"
+  ],
+  "recommended": 0,
+  "why": "Job writes nothing to disk and files stay clean.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs (Run, FindMarkedNotes, StepRunner costs)"
+ },
+ {
+  "id": "AU-0148",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "what",
+  "question": "How much memory may a splitter use?",
+  "options": [
+   "Inside the 2 GB total",
+   "4 GB",
+   "Unlimited"
+  ],
+  "recommended": 0,
+  "why": "Demucs measured 1.6 GB and fits.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 2; tasks/SS-AU-STAGE2.json FR-004"
+ },
+ {
+  "id": "AU-0149",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "what",
+  "question": "How long may a splitter take on a 3-minute mix?",
+  "options": [
+   "Within the 6 minute total, with notes",
+   "10 minutes",
+   "Any"
+  ],
+  "recommended": 0,
+  "why": "Measured 204 s with Demucs, reference PC estimated 4.5 minutes.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 2"
+ },
+ {
+  "id": "AU-0150",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "when",
+  "question": "Does stage 2 release without AU-STEMS?",
+  "options": [
+   "Yes, AU-STEMS waits and may never ship",
+   "No, wait for it",
+   "Ship with Demucs"
+  ],
+  "recommended": 0,
+  "why": "The task says stems only with a sellable splitter.",
+  "source": "tasks/SS-AU-STAGE2.json objective"
+ },
+ {
+  "id": "AU-0151",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "what",
+  "question": "Do we ask Meta for permission to use Demucs weights?",
+  "options": [
+   "No",
+   "Yes by email",
+   "Yes through a lawyer"
+  ],
+  "recommended": 0,
+  "why": "The owner chose not to chase permissions; the research says it needs Meta's permission and there is no contact path.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 3; section 13 q3"
+ },
+ {
+  "id": "AU-0152",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "how",
+  "question": "Where would a future splitter's model file live?",
+  "options": [
+   "The same models folder with its own hash line",
+   "A second add-on",
+   "Embedded"
+  ],
+  "recommended": 0,
+  "why": "One add-on and one file list.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem)"
+ },
+ {
+  "id": "AU-0153",
+  "item": "Audio input stage 2",
+  "topic": "AU-STEMS Stems and mixes",
+  "kind": "what",
+  "question": "Does the app tell users that mixes are not supported yet?",
+  "options": [
+   "Yes, in the Audio screen help line, no promise",
+   "No",
+   "A roadmap"
+  ],
+  "recommended": 0,
+  "why": "Honest and no promise.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioChoice.cs (OneInstrumentText, DrumsText, KindFor); tasks/SS-AU-STAGE2.json additional"
+ },
+ {
+  "id": "AU-0154",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "Is stage 2 shipped as a new version of the same add-on or a second one?",
+  "options": [
+   "The same add-on, one new version number",
+   "A second Add-on Pro",
+   "Stage 1 and stage 2 side by side"
+  ],
+  "recommended": 0,
+  "why": "One folder, one locator, one file list.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem); docs/research/AUDIO-RESEARCH.md section 10"
+ },
+ {
+  "id": "AU-0155",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "What happens to users who keep the stage 1 add-on?",
+  "options": [
+   "It keeps working; chords and the new tempo show as not available with a Get the update line",
+   "It stops",
+   "The app deletes it"
+  ],
+  "recommended": 0,
+  "why": "Backward use costs little and the contract version check already handles old and new.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) OlderThanApp, NewerThanApp"
+ },
+ {
+  "id": "AU-0156",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "how",
+  "question": "Is the contract version raised to 2?",
+  "options": [
+   "Yes, because AudioKind and the result gain new things",
+   "No, add optional members",
+   "Use a separate version"
+  ],
+  "recommended": 0,
+  "why": "The locator rejects a mismatch with a plain sentence; a new value in the enum needs it.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1) AudioContract.Version; src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) ContractProblem"
+ },
+ {
+  "id": "AU-0157",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "Does the app still accept a contract version 1 add-on?",
+  "options": [
+   "No, equality only: it tells the user to download the matching add-on",
+   "Yes, both",
+   "Only 2"
+  ],
+  "recommended": 0,
+  "why": "The existing check is equality and simple is safer; the message already exists.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) ContractProblem (OlderThanApp)"
+ },
+ {
+  "id": "AU-0158",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "What exact text does the old add-on user see?",
+  "options": [
+   "The existing OlderThanApp sentence",
+   "A new longer text",
+   "A dialog"
+  ],
+  "recommended": 0,
+  "why": "Reuse.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) AddonMessages.OlderThanApp"
+ },
+ {
+  "id": "AU-0159",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "how",
+  "question": "How is AddonVersion written in files.sha256?",
+  "options": [
+   "Same field as stage 1, set by make-addon.ps1 from the add-on build number",
+   "A new field",
+   "A date"
+  ],
+  "recommended": 0,
+  "why": "The locator hashes again only when this value changes.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) ReadList, CheckedAddonVersion"
+ },
+ {
+  "id": "AU-0160",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "How are the add-on versions numbered?",
+  "options": [
+   "Matches the app version it was built with, such as 2.6.0",
+   "Own numbers",
+   "Date stamps"
+  ],
+  "recommended": 0,
+  "why": "One number to talk about; the contract number guards compatibility.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem); release/make-addon.ps1 not read in detail"
+ },
+ {
+  "id": "AU-0161",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "when",
+  "question": "When is the add-on built relative to the app?",
+  "options": [
+   "Same release run, the add-on after the app build",
+   "Separately",
+   "Before"
+  ],
+  "recommended": 0,
+  "why": "Keeps versions together.",
+  "source": "release/make-addon.ps1 and release/THIRD-PARTY-NOTICES.txt (not opened for detail; named by AUDIO-RESEARCH 10)"
+ },
+ {
+  "id": "AU-0162",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "Is the add-on zip name changed for stage 2?",
+  "options": [
+   "No, the same name with the version",
+   "New name",
+   "Rename to Audio Add-on Plus"
+  ],
+  "recommended": 0,
+  "why": "One product, no extra naming.",
+  "source": "release/make-addon.ps1 and release/THIRD-PARTY-NOTICES.txt (not opened for detail; named by AUDIO-RESEARCH 10)"
+ },
+ {
+  "id": "AU-0163",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "What butler channel carries the stage 2 add-on?",
+  "options": [
+   "The same windows-audio-addon channel",
+   "A new channel",
+   "Main channel"
+  ],
+  "recommended": 0,
+  "why": "Existing channel and users who watch it.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 10; release/make-addon.ps1 line 1"
+ },
+ {
+  "id": "AU-0164",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "Which itch.io projects get the add-on upload?",
+  "options": [
+   "Full and Demo pages, as stage 1",
+   "Full only",
+   "A third page"
+  ],
+  "recommended": 0,
+  "why": "Store rule: Full and Demo.",
+  "source": "BRIEF.md store rule; docs/research/AUDIO-RESEARCH.md section 10"
+ },
+ {
+  "id": "AU-0165",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "how",
+  "question": "Who runs the butler upload?",
+  "options": [
+   "The agent, after the owner's release go",
+   "The owner",
+   "CI"
+  ],
+  "recommended": 0,
+  "why": "The owner does no hands-on steps.",
+  "source": "BRIEF.md store rule"
+ },
+ {
+  "id": "AU-0166",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "Does the itch.io install text change?",
+  "options": [
+   "Yes: size now about 30 MB, what is new, the Windows warning kept",
+   "No",
+   "A new text file"
+  ],
+  "recommended": 0,
+  "why": "The old text says under 10 MB, which would be wrong.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs (MissingText says under 10 MB) MissingText; release/itch-install.txt (existence)"
+ },
+ {
+  "id": "AU-0167",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "Does the in-app Get the free Audio Add-on text change?",
+  "options": [
+   "Yes, the size becomes about 30 MB",
+   "No",
+   "Remove the size"
+  ],
+  "recommended": 0,
+  "why": "Exact claims must stay true.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs (MissingText says under 10 MB) MissingText"
+ },
+ {
+  "id": "AU-0168",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "Should the size in the text be a fixed number or measured at build?",
+  "options": [
+   "Rounded to the nearest 5 MB from the real zip and checked by a test",
+   "Fixed",
+   "No number"
+  ],
+  "recommended": 0,
+  "why": "A wrong number is a false claim.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs (MissingText says under 10 MB)"
+ },
+ {
+  "id": "AU-0169",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "How does the add-on check show a damaged model?",
+  "options": [
+   "Names the file: Download the add-on again",
+   "Generic",
+   "Silent"
+  ],
+  "recommended": 0,
+  "why": "Existing wording per file.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) CheckFiles"
+ },
+ {
+  "id": "AU-0170",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "how",
+  "question": "Is the hash check slower with a bigger zip?",
+  "options": [
+   "Accepted: done once per add-on version",
+   "Hash in the background",
+   "Skip for models"
+  ],
+  "recommended": 0,
+  "why": "The locator hashes only after a version change.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) Find"
+ },
+ {
+  "id": "AU-0171",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "How long may the first-use hash check take?",
+  "options": [
+   "Up to 3 seconds for 30 MB",
+   "10 seconds",
+   "No limit"
+  ],
+  "recommended": 0,
+  "why": "A short wait on a rare event; hashing 30 MB is fast, not measured here.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem); not measured"
+ },
+ {
+  "id": "AU-0172",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "Is the update to the add-on automatic?",
+  "options": [
+   "No, the user downloads it; the app only says a newer one exists when the contract differs",
+   "Auto download",
+   "Auto update at start"
+  ],
+  "recommended": 0,
+  "why": "Auto download needs network code and the add-on works offline by design.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 10 Windows warning (works offline and sends nothing)"
+ },
+ {
+  "id": "AU-0173",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "Does the app ever contact the internet for the add-on?",
+  "options": [
+   "No",
+   "Check version",
+   "Yes"
+  ],
+  "recommended": 0,
+  "why": "The research promises nothing is sent.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 10"
+ },
+ {
+  "id": "AU-0174",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "What does the app say when the add-on is newer than the app?",
+  "options": [
+   "The existing NewerThanApp sentence",
+   "Load it anyway",
+   "A new text"
+  ],
+  "recommended": 0,
+  "why": "Reuse.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) NewerThanApp"
+ },
+ {
+  "id": "AU-0175",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "Are the models stored in a user data folder instead of the install folder?",
+  "options": [
+   "No, inside Audio Add-on",
+   "LocalAppData",
+   "ProgramData"
+  ],
+  "recommended": 0,
+  "why": "The task forbids writing to those paths and the locator reads one folder.",
+  "source": "tasks/SS-AU-STAGE2.json restricted_paths; src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem)"
+ },
+ {
+  "id": "AU-0176",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "What if the user installed ScoreShaper in a folder with no write rights?",
+  "options": [
+   "Same instructions as stage 1; unzip where you can write",
+   "Support ProgramData",
+   "Elevate"
+  ],
+  "recommended": 0,
+  "why": "Stage 1 already solved placement.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) TooDeep and folder messages"
+ },
+ {
+  "id": "AU-0177",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "how",
+  "question": "How is the file list tested?",
+  "options": [
+   "A test makes a fake add-on folder and checks every hash line, including the model files",
+   "Manual",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "The locator already has tests with fake folders (onFileHashed hook).",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) onFileHashed"
+ },
+ {
+  "id": "AU-0178",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "how",
+  "question": "Is the zip built deterministically?",
+  "options": [
+   "Yes, sorted file order and fixed timestamps",
+   "No",
+   "Maybe"
+  ],
+  "recommended": 0,
+  "why": "Same input gives the same hash for the accuracy gate and the release check.",
+  "source": "release/make-addon.ps1 and release/THIRD-PARTY-NOTICES.txt (not opened for detail; named by AUDIO-RESEARCH 10); not checked"
+ },
+ {
+  "id": "AU-0179",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "how",
+  "question": "Is a smoke test run on the unzipped add-on?",
+  "options": [
+   "Yes, one short sound file through the real add-on in a hidden desktop",
+   "No",
+   "Unit tests only"
+  ],
+  "recommended": 0,
+  "why": "Live check by the agent on a hidden desktop.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "AU-0180",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "What if the user has both an old and new add-on folder?",
+  "options": [
+   "Only the folder named Audio Add-on counts",
+   "Newest",
+   "Ask"
+  ],
+  "recommended": 0,
+  "why": "One lookup rule.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) FolderName"
+ },
+ {
+  "id": "AU-0181",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "Is there a changelog line for the add-on?",
+  "options": [
+   "Yes in release/CHANGELOG.txt under 2.6.0",
+   "No",
+   "Own file"
+  ],
+  "recommended": 0,
+  "why": "Docs updated with changes.",
+  "source": "release/CHANGELOG.txt (existence)"
+ },
+ {
+  "id": "AU-0182",
+  "item": "Audio input stage 2",
+  "topic": "AU-PACK Add-on download and versioning",
+  "kind": "what",
+  "question": "Do old songs made with stage 1 still open?",
+  "options": [
+   "Yes, nothing about the song file changes",
+   "Re-run needed",
+   "Convert"
+  ],
+  "recommended": 0,
+  "why": "Song files are .gp with the audio-check entry.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioCheckFile.cs EntryName"
+ },
+ {
+  "id": "AU-0183",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Do chord notes go into the same unsure list as single notes?",
+  "options": [
+   "Yes, same list, counter and keys",
+   "A separate list",
+   "No review"
+  ],
+  "recommended": 0,
+  "why": "Task says into the same review step.",
+  "source": "tasks/SS-AU-STAGE2.json FR-002; src/GuitarProWizard.Core/Audio/AudioReview.cs (next/previous, accept all, Left)"
+ },
+ {
+  "id": "AU-0184",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Is the Accept all unsure notes button changed?",
+  "options": [
+   "No, stays always available as the owner chose",
+   "Hidden for chords",
+   "Removed"
+  ],
+  "recommended": 0,
+  "why": "The owner answered 2 on 2026-12-06: always shown.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 13 owner answers; src/GuitarProWizard.Core/Audio/AudioReview.cs (next/previous, accept all, Left) AcceptAll"
+ },
+ {
+  "id": "AU-0185",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Is the unsure colour or outline different for chord notes?",
+  "options": [
+   "No",
+   "Yes",
+   "By source"
+  ],
+  "recommended": 0,
+  "why": "One look.",
+  "source": "BRIEF.md lean rule"
+ },
+ {
+  "id": "AU-0186",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Does a note from Basic Pitch alone (not confirmed) become unsure?",
+  "options": [
+   "Yes",
+   "No",
+   "Only above a score"
+  ],
+  "recommended": 0,
+  "why": "Only agreement makes sure.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 6"
+ },
+ {
+  "id": "AU-0187",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "How many unsure notes may a chord song carry before the app warns?",
+  "options": [
+   "No warning; the counter shows the number",
+   "Warn over 500",
+   "Block"
+  ],
+  "recommended": 0,
+  "why": "The counter already informs.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioReview.cs (next/previous, accept all, Left) Left"
+ },
+ {
+  "id": "AU-0188",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Is a song with many unsure chords still allowed to be saved?",
+  "options": [
+   "Yes, as stage 1",
+   "No",
+   "Ask"
+  ],
+  "recommended": 0,
+  "why": "Unchecked songs stay out of runs.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 9 rule"
+ },
+ {
+  "id": "AU-0189",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Does the run rule apply to chord songs?",
+  "options": [
+   "Yes, unchecked unsure notes keep the song out of runs",
+   "No",
+   "Only warn"
+  ],
+  "recommended": 0,
+  "why": "Same rule as before.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 9"
+ },
+ {
+  "id": "AU-0190",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Does the review step show which method heard each note?",
+  "options": [
+   "No",
+   "Yes in a tooltip",
+   "Yes as a colour"
+  ],
+  "recommended": 0,
+  "why": "Lean.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1) FoundNote HeardAsPitch; BRIEF.md"
+ },
+ {
+  "id": "AU-0191",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "how",
+  "question": "Is the HeardAsPitch field used for chords?",
+  "options": [
+   "Same meaning: what the first method heard",
+   "Unused",
+   "Renamed"
+  ],
+  "recommended": 0,
+  "why": "Keep the record shape.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1) FoundNote"
+ },
+ {
+  "id": "AU-0192",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Is a bent or slid note still always unsure after Basic Pitch?",
+  "options": [
+   "Yes",
+   "No",
+   "Only when the pitch moves"
+  ],
+  "recommended": 0,
+  "why": "Research rule.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 9; FoundNote AfterBend"
+ },
+ {
+  "id": "AU-0193",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Does keep, move, change or delete make a note sure for chords as well?",
+  "options": [
+   "Yes",
+   "No",
+   "Keep only"
+  ],
+  "recommended": 0,
+  "why": "Same rule.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 9"
+ },
+ {
+  "id": "AU-0194",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "how",
+  "question": "How do undo and redo work on chord notes in review?",
+  "options": [
+   "As today through EditHistory",
+   "New",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "Existing.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioReview.cs (next/previous, accept all, Left) (EditHistory)"
+ },
+ {
+  "id": "AU-0195",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Is there a button Check next chord?",
+  "options": [
+   "No, the same next-unsure key",
+   "Yes",
+   "Yes as a key"
+  ],
+  "recommended": 0,
+  "why": "Reuse the key list.",
+  "source": "BRIEF.md reuse rule; src/GuitarProWizard.Core/Audio/AudioReview.cs (next/previous, accept all, Left)"
+ },
+ {
+  "id": "AU-0196",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Is the Made from audio sentence changed for stage 2?",
+  "options": [
+   "Add that chords and tempo come from the models, no change otherwise",
+   "No change",
+   "A new long text"
+  ],
+  "recommended": 0,
+  "why": "Keep one sentence.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioReviewText.cs BarExplanation"
+ },
+ {
+  "id": "AU-0197",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Does a rerun of the same file overwrite the earlier song?",
+  "options": [
+   "No, a new file name as stage 1 saves",
+   "Overwrite",
+   "Ask"
+  ],
+  "recommended": 0,
+  "why": "Never overwrite the user's checked work.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioSongSaver.cs (shared names within a run)"
+ },
+ {
+  "id": "AU-0198",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "In the Demo, can chord songs be checked?",
+  "options": [
+   "Yes, but saving the checks needs the full version, as stage 1",
+   "No",
+   "Fully"
+  ],
+  "recommended": 0,
+  "why": "Reuse.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioChoice.cs (OneInstrumentText, DrumsText, KindFor) DemoCheckLine"
+ },
+ {
+  "id": "AU-0199",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Is the tempo choice reviewed in the editor too?",
+  "options": [
+   "No, only on the result screen",
+   "Yes",
+   "Both"
+  ],
+  "recommended": 0,
+  "why": "Existing screen.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs"
+ },
+ {
+  "id": "AU-0200",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Does the user confirm the time signature before the song is built?",
+  "options": [
+   "Yes, as the key is confirmed, one choice on the result screen",
+   "No",
+   "After"
+  ],
+  "recommended": 0,
+  "why": "A wrong signature breaks all bars; the key already uses this pattern.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 7 key as a suggestion; AudioResultScreen"
+ },
+ {
+  "id": "AU-0201",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Which choices does the time-signature control offer?",
+  "options": [
+   "4/4, 3/4, 6/8, with the found one marked",
+   "Free entry",
+   "4/4 only"
+  ],
+  "recommended": 0,
+  "why": "Same three the writer supports.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 8"
+ },
+ {
+  "id": "AU-0202",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "what",
+  "question": "Is the new control a card, a list or a drop-down?",
+  "options": [
+   "A small list like the Half and Double choice",
+   "A drop-down",
+   "Typing"
+  ],
+  "recommended": 0,
+  "why": "Reuse the existing look.",
+  "source": "AudioResultScreen AudioTempo; BRIEF.md reuse rule"
+ },
+ {
+  "id": "AU-0203",
+  "item": "Audio input stage 2",
+  "topic": "AU-REVIEW Review step",
+  "kind": "how",
+  "question": "Is the time signature rebuild tested in Core?",
+  "options": [
+   "Yes, with the same tests as tempo",
+   "No",
+   "Live look only"
+  ],
+  "recommended": 0,
+  "why": "Core is tested; XAML is looked at.",
+  "source": "BRIEF.md tests rule"
+ },
+ {
+  "id": "AU-0204",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "What is the pass rule for each new method?",
+  "options": [
+   "Within 2 points of the research number, as the task says",
+   "Within 5",
+   "Within 0"
+  ],
+  "recommended": 0,
+  "why": "Same rule as stage 1 and the gate.",
+  "source": "tasks/SS-AU-STAGE2.json FR-001; tests/GuitarProWizard.AudioAccuracy/AccuracyGate.cs (AllowedDropPoints = 2.0, mono-pyin, crossCheckStage1)"
+ },
+ {
+  "id": "AU-0205",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "how",
+  "question": "Does the gate extend the existing AccuracyGate or add a new one?",
+  "options": [
+   "Extend it with new method names",
+   "A new project",
+   "Manual"
+  ],
+  "recommended": 0,
+  "why": "Same file and test project.",
+  "source": "tests/GuitarProWizard.AudioAccuracy/AccuracyGate.cs (AllowedDropPoints = 2.0, mono-pyin, crossCheckStage1)"
+ },
+ {
+  "id": "AU-0206",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "how",
+  "question": "Which baseline file holds the new numbers?",
+  "options": [
+   "The same baseline JSON, new method keys for basic-pitch and beat_this",
+   "A new file",
+   "Hard-coded"
+  ],
+  "recommended": 0,
+  "why": "LoadBaseline already reads methods by name.",
+  "source": "tests/GuitarProWizard.AudioAccuracy/AccuracyGate.cs (AllowedDropPoints = 2.0, mono-pyin, crossCheckStage1) LoadBaseline"
+ },
+ {
+  "id": "AU-0207",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "What are the new method key names?",
+  "options": [
+   "basicpitch-whole, basicpitch-raw, tempo-beatthis, crossCheckStage2",
+   "Free names",
+   "Same as stage 1"
+  ],
+  "recommended": 0,
+  "why": "Consistent with the research names.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 and 6 names"
+ },
+ {
+  "id": "AU-0208",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "Does the gate still compare the stage 1 methods?",
+  "options": [
+   "Yes, all of them",
+   "No",
+   "Only changed"
+  ],
+  "recommended": 0,
+  "why": "Stage 2 must not break stage 1.",
+  "source": "tests/GuitarProWizard.AudioAccuracy/AccuracyGate.cs (AllowedDropPoints = 2.0, mono-pyin, crossCheckStage1)"
+ },
+ {
+  "id": "AU-0209",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "how",
+  "question": "Is the gate run on every add-on build?",
+  "options": [
+   "Yes as in stage 1, and on a model change",
+   "Only at release",
+   "Never"
+  ],
+  "recommended": 0,
+  "why": "Same rule.",
+  "source": "docs/research/V2-PLAN.md SS-AU-ACCURACY"
+ },
+ {
+  "id": "AU-0210",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "how",
+  "question": "Is the gate part of the normal test run or a separate command?",
+  "options": [
+   "The same as stage 1",
+   "Separate",
+   "Release only"
+  ],
+  "recommended": 0,
+  "why": "One path.",
+  "source": "tests/GuitarProWizard.Tests/Audio/AccuracyGateTests.cs"
+ },
+ {
+  "id": "AU-0211",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "How long may the gate run on the test set?",
+  "options": [
+   "About 5 minutes in total",
+   "30 minutes",
+   "1 hour"
+  ],
+  "recommended": 0,
+  "why": "Owner rule on narrow checks; the research took 31 minutes with Python.",
+  "source": "memory feedback-cyberjank-minimal-steps (similar rule); docs/research/AUDIO-RESEARCH.md section 14"
+ },
+ {
+  "id": "AU-0212",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "how",
+  "question": "Do the model runs in the gate use the same 4 threads?",
+  "options": [
+   "Yes",
+   "All cores",
+   "1"
+  ],
+  "recommended": 0,
+  "why": "Same measurement.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 2"
+ },
+ {
+  "id": "AU-0213",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "Are the test-set audio files regenerated or kept?",
+  "options": [
+   "Kept as generated files outside Git, with a script to regenerate",
+   "In Git",
+   "Regenerated each time"
+  ],
+  "recommended": 0,
+  "why": "Large media stays out of Git.",
+  "source": "tasks/SS-AU-STAGE2.json technical; tests/audio-set"
+ },
+ {
+  "id": "AU-0214",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "Is a bit-exact result expected between runs?",
+  "options": [
+   "No, a small difference within 1 percent of found notes is allowed",
+   "Yes",
+   "Within 10"
+  ],
+  "recommended": 0,
+  "why": "ONNX CPU output may differ slightly across hardware.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 14 rerun check (Demucs 1-3 percent); ONNX variance not measured"
+ },
+ {
+  "id": "AU-0215",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "What if the gate passes on this PC but another CPU differs?",
+  "options": [
+   "Allow the 2 point band and record the CPU in the report",
+   "Fix to this CPU",
+   "Ignore"
+  ],
+  "recommended": 0,
+  "why": "The band absorbs small differences.",
+  "source": "tests/GuitarProWizard.AudioAccuracy/AccuracyGate.cs (AllowedDropPoints = 2.0, mono-pyin, crossCheckStage1) AllowedDropPoints"
+ },
+ {
+  "id": "AU-0216",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "Do we score real recordings at all?",
+  "options": [
+   "No, generated music only, as the owner decided",
+   "Yes",
+   "A few"
+  ],
+  "recommended": 0,
+  "why": "Owner answered 1: no own recordings.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 13 owner answer 1"
+ },
+ {
+  "id": "AU-0217",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "What must the app say about the numbers?",
+  "options": [
+   "In tests with generated music, and that real recordings score lower",
+   "Without caveat",
+   "No numbers"
+  ],
+  "recommended": 0,
+  "why": "Honest claim rule BR-002.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 6 and 11"
+ },
+ {
+  "id": "AU-0218",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "Is the 94-100 percent sentence kept for single lines?",
+  "options": [
+   "Yes, only for single lines, unchanged",
+   "Updated",
+   "Removed"
+  ],
+  "recommended": 0,
+  "why": "Stage 2 does not change single-line numbers.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 6"
+ },
+ {
+  "id": "AU-0219",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "Do we claim any new number about tempo?",
+  "options": [
+   "No claim; the app just finds the tempo and offers the fix",
+   "Yes 95 percent",
+   "Yes per case"
+  ],
+  "recommended": 0,
+  "why": "Only 4 cases per method; too few to claim.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 tempo table"
+ },
+ {
+  "id": "AU-0220",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "What is the tempo pass rule in the gate?",
+  "options": [
+   "Same verdict (right within 4 percent) as the research on every case",
+   "Within 1 BPM",
+   "Within 10 percent"
+  ],
+  "recommended": 0,
+  "why": "Stage 1 uses the verdict approach.",
+  "source": "tests/GuitarProWizard.AudioAccuracy/AccuracyGate.cs (AllowedDropPoints = 2.0, mono-pyin, crossCheckStage1) tempo verdict"
+ },
+ {
+  "id": "AU-0221",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "What about fast-run (140 right, found 375 wrong)?",
+  "options": [
+   "Gate expects the same wrong verdict, so a change is noticed",
+   "Excluded",
+   "Must be right"
+  ],
+  "recommended": 0,
+  "why": "Gate detects change in either direction, as stage 1 does.",
+  "source": "tests/GuitarProWizard.AudioAccuracy/AccuracyGate.cs (AllowedDropPoints = 2.0, mono-pyin, crossCheckStage1); docs/research/AUDIO-RESEARCH.md section 5"
+ },
+ {
+  "id": "AU-0222",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "Is the key suggestion changed by Basic Pitch notes?",
+  "options": [
+   "No",
+   "Yes",
+   "Only for chords"
+  ],
+  "recommended": 0,
+  "why": "Key from Basic Pitch notes was right on the mixes but not on single lines; stage 1 key stays.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 key column"
+ },
+ {
+  "id": "AU-0223",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "Is there a new target for the key?",
+  "options": [
+   "No, still only a suggestion to confirm",
+   "Yes",
+   "Raise"
+  ],
+  "recommended": 0,
+  "why": "Same.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 7"
+ },
+ {
+  "id": "AU-0224",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "how",
+  "question": "Where are the gate results written?",
+  "options": [
+   "The temp folder, never the repo",
+   "Repo",
+   "Release folder"
+  ],
+  "recommended": 0,
+  "why": "Owner rule.",
+  "source": "tasks/SS-AU-STAGE2.json technical"
+ },
+ {
+  "id": "AU-0225",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "how",
+  "question": "How is the cross-check target measured: sure right, left unsure, coverage?",
+  "options": [
+   "The three numbers of research section 6, per case",
+   "Only sure right",
+   "Only coverage"
+  ],
+  "recommended": 0,
+  "why": "Comparable to stage 1.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 6 tables"
+ },
+ {
+  "id": "AU-0226",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "What are the three-way pass numbers for the six single lines?",
+  "options": [
+   "Within 2 points of the stage 2 table (100 98 100 100 100 100 sure right)",
+   "Stage 1 table",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "They are the stage 2 research.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 6 stage 2 table"
+ },
+ {
+  "id": "AU-0227",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "Are drum numbers part of this task's gate?",
+  "options": [
+   "Unchanged from stage 1",
+   "New",
+   "Dropped"
+  ],
+  "recommended": 0,
+  "why": "Drums stay band onsets.",
+  "source": "tests/GuitarProWizard.AudioAccuracy/AccuracyGate.cs (AllowedDropPoints = 2.0, mono-pyin, crossCheckStage1) DrumsMethod"
+ },
+ {
+  "id": "AU-0228",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "Are any new test songs generated for chords?",
+  "options": [
+   "No, the existing cases",
+   "Yes more chords",
+   "Yes jazz chords"
+  ],
+  "recommended": 0,
+  "why": "The research cases are enough; extra would need a new baseline.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 4"
+ },
+ {
+  "id": "AU-0229",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "how",
+  "question": "Which tests cover the model wrapper?",
+  "options": [
+   "xUnit tests with a tiny known sound whose notes are known, in the existing test project",
+   "Live only",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "Every feature gets tests in the existing project.",
+  "source": "BRIEF.md tests rule"
+ },
+ {
+  "id": "AU-0230",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "how",
+  "question": "How do tests find the model files?",
+  "options": [
+   "From the add-on build output folder",
+   "Copied into tests",
+   "Downloaded"
+  ],
+  "recommended": 0,
+  "why": "No downloads in tests.",
+  "source": "release/make-addon.ps1 and release/THIRD-PARTY-NOTICES.txt (not opened for detail; named by AUDIO-RESEARCH 10); test project layout not checked"
+ },
+ {
+  "id": "AU-0231",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "Do tests run without the model files?",
+  "options": [
+   "Model tests skip with a clear message when files are missing, never silently pass",
+   "Fail",
+   "Skip all"
+  ],
+  "recommended": 0,
+  "why": "A clone without models must still build; the skip must be visible.",
+  "source": "BRIEF.md never silence a check"
+ },
+ {
+  "id": "AU-0232",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "Is the add-on project tested in tests or in AudioAccuracy?",
+  "options": [
+   "Wrapper logic in Tests, accuracy in AudioAccuracy",
+   "All in Tests",
+   "All in AudioAccuracy"
+  ],
+  "recommended": 0,
+  "why": "Follows today's split.",
+  "source": "tests/GuitarProWizard.AudioAccuracy and tests/GuitarProWizard.Tests/Audio"
+ },
+ {
+  "id": "AU-0233",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "how",
+  "question": "Does the full suite run once at the end of the stage?",
+  "options": [
+   "Yes",
+   "Each task",
+   "Never"
+  ],
+  "recommended": 0,
+  "why": "Owner rule.",
+  "source": "BRIEF.md checks rule"
+ },
+ {
+  "id": "AU-0234",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "how",
+  "question": "Which checks run per task?",
+  "options": [
+   "Scoped tests: new model tests and the accuracy gate for changed methods",
+   "All",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "Owner rule.",
+  "source": "BRIEF.md checks rule"
+ },
+ {
+  "id": "AU-0235",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "Is the accuracy table printed in the add-on build log?",
+  "options": [
+   "Yes, the gate table",
+   "No",
+   "Only on fail"
+  ],
+  "recommended": 0,
+  "why": "Readable proof.",
+  "source": "tests/GuitarProWizard.AudioAccuracy/AccuracyGate.cs (AllowedDropPoints = 2.0, mono-pyin, crossCheckStage1) GateRow"
+ },
+ {
+  "id": "AU-0236",
+  "item": "Audio input stage 2",
+  "topic": "AU-ACC Accuracy targets and measurement",
+  "kind": "what",
+  "question": "What if the gate fails after a model update?",
+  "options": [
+   "Block the release; the owner is told in one sentence",
+   "Ship",
+   "Retry"
+  ],
+  "recommended": 0,
+  "why": "Gate exists to block.",
+  "source": "docs/research/V2-PLAN.md AU-ACCURACY"
+ },
+ {
+  "id": "AU-0237",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "What are the final limits for the stage 2 add-on?",
+  "options": [
+   "Download at most 150 MB, memory at most 2 GB, a 3-minute mix in at most 6 minutes",
+   "Looser",
+   "Tighter"
+  ],
+  "recommended": 0,
+  "why": "The task states them.",
+  "source": "tasks/SS-AU-STAGE2.json FR-004"
+ },
+ {
+  "id": "AU-0238",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "Which file is the 3-minute test: a mix or a single line?",
+  "options": [
+   "The 3.3-minute test-track files and the longest single-line case",
+   "Only one",
+   "A new one"
+  ],
+  "recommended": 0,
+  "why": "Already measured in the research.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 time and memory"
+ },
+ {
+  "id": "AU-0239",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "how",
+  "question": "How is peak memory measured in the check?",
+  "options": [
+   "The process peak working set from the add-on job, read in a test run",
+   "Task manager by eye",
+   "Estimate"
+  ],
+  "recommended": 0,
+  "why": "Automatic and repeatable.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 (memory table); method not checked"
+ },
+ {
+  "id": "AU-0240",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "how",
+  "question": "How is time measured?",
+  "options": [
+   "A Stopwatch over the whole Transcribe call on the reference-like setting of 4 threads",
+   "By eye",
+   "By step costs"
+  ],
+  "recommended": 0,
+  "why": "Direct.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs (Run, FindMarkedNotes, StepRunner costs) StepRunner uses Stopwatch"
+ },
+ {
+  "id": "AU-0241",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "Which PC counts as the reference?",
+  "options": [
+   "This PC with 4 threads and a 1.3 times slower factor applied to the result",
+   "A real 2017 PC",
+   "Any"
+  ],
+  "recommended": 0,
+  "why": "The research estimated 1.3; the owner does no hands-on steps and has no such PC.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 2"
+ },
+ {
+  "id": "AU-0242",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "What is the pass time on this PC for a 3-minute mix?",
+  "options": [
+   "Under 4.6 minutes (6 divided by 1.3)",
+   "Under 6 minutes",
+   "Under 3"
+  ],
+  "recommended": 0,
+  "why": "Leaves room for a slower PC.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 2 (1.3 times slower)"
+ },
+ {
+  "id": "AU-0243",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "Stage 2 without stems: what time do we expect for 3 minutes?",
+  "options": [
+   "About 1 minute, from the research parts",
+   "6 minutes",
+   "10 seconds"
+  ],
+  "recommended": 0,
+  "why": "Basic Pitch 10-12 s, beat_this 9-12 s, pYIN and the rest add some; still estimated.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 5 time table"
+ },
+ {
+  "id": "AU-0244",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "Is there a longest file length?",
+  "options": [
+   "Yes, 10 minutes, with a plain sentence beyond that",
+   "30 minutes",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "Keeps time and memory in bounds; the task says 3-minute mixes.",
+  "source": "tasks/SS-AU-STAGE2.json FR-004; AudioChoice LengthText supports hours"
+ },
+ {
+  "id": "AU-0245",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "What does the app say for a file longer than the limit?",
+  "options": [
+   "This sound file is longer than 10 minutes. Cut it into parts and run each.",
+   "Run anyway",
+   "Crash"
+  ],
+  "recommended": 0,
+  "why": "Plain and actionable.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1) AudioFailures style"
+ },
+ {
+  "id": "AU-0246",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "how",
+  "question": "Where is the length limit checked?",
+  "options": [
+   "In the add-on before reading, using AudioFile.ReadSeconds",
+   "In the app",
+   "After"
+  ],
+  "recommended": 0,
+  "why": "The add-on already reads the length first.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs (Run, FindMarkedNotes, StepRunner costs) Run ReadSeconds"
+ },
+ {
+  "id": "AU-0247",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "How is memory kept inside 2 GB for a long file?",
+  "options": [
+   "Read and process in windows; the sample array is the biggest piece",
+   "Load everything",
+   "Stream to disk"
+  ],
+  "recommended": 0,
+  "why": "The reader returns one sample array; windows keep model tensors small.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioFile.cs"
+ },
+ {
+  "id": "AU-0248",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "What is the sample array's size for a 10 minute mono file?",
+  "options": [
+   "About 53 MB (22.05 kHz, 4-byte floats)",
+   "1 GB",
+   "10 MB"
+  ],
+  "recommended": 0,
+  "why": "600 s times 22050 times 4 bytes is about 53 MB, so the sound itself is small and the model windows are what matter.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioFile.cs (AudioSamples float[], SampleRate = 22050)"
+ },
+ {
+  "id": "AU-0249",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "Is the memory limit tested in a normal test or only at release?",
+  "options": [
+   "At release, the long file",
+   "Every build",
+   "Never"
+  ],
+  "recommended": 0,
+  "why": "Heavy; owner rule on narrow checks.",
+  "source": "BRIEF.md checks rule"
+ },
+ {
+  "id": "AU-0250",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "how",
+  "question": "Is the job run in the same process as the app or a child process?",
+  "options": [
+   "Same process as today; no change",
+   "Child process",
+   "Service"
+  ],
+  "recommended": 0,
+  "why": "Changing process model is a big change; today the job loads as a DLL.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) Load; src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1) IAudioAddon"
+ },
+ {
+  "id": "AU-0251",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "What happens to memory after the job ends?",
+  "options": [
+   "The model session is disposed and the arrays released",
+   "Kept",
+   "Cached"
+  ],
+  "recommended": 0,
+  "why": "Avoids growing memory over repeated jobs.",
+  "source": "tasks/SS-AU-STAGE2.json FR-004"
+ },
+ {
+  "id": "AU-0252",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "How many jobs run at once?",
+  "options": [
+   "One",
+   "Two",
+   "All"
+  ],
+  "recommended": 0,
+  "why": "One job per screen today.",
+  "source": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs"
+ },
+ {
+  "id": "AU-0253",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "Does a running job lower its priority?",
+  "options": [
+   "Yes, below normal, so the app stays responsive",
+   "No",
+   "Idle"
+  ],
+  "recommended": 0,
+  "why": "The job runs on a background thread; priority is a small cheap gain; not checked in code.",
+  "source": "AudioViewModel.Job.cs not read"
+ },
+ {
+  "id": "AU-0254",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "What is the lowest RAM we promise to run on?",
+  "options": [
+   "8 GB, the reference PC",
+   "4 GB",
+   "16 GB"
+  ],
+  "recommended": 0,
+  "why": "Research reference.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 2"
+ },
+ {
+  "id": "AU-0255",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "What is the lowest CPU we promise?",
+  "options": [
+   "4 cores from about 2017",
+   "2 cores",
+   "8 cores"
+  ],
+  "recommended": 0,
+  "why": "Research reference.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 2"
+ },
+ {
+  "id": "AU-0256",
+  "item": "Audio input stage 2",
+  "topic": "AU-LIMIT Limits",
+  "kind": "what",
+  "question": "Does the app need AVX or another CPU feature for the runtime?",
+  "options": [
+   "No requirement stated; the runtime falls back",
+   "Require AVX2",
+   "Warn"
+  ],
+  "recommended": 0,
+  "why": "ONNX Runtime CPU works without; feature check not done here.",
+  "source": "Not checked"
+ },
+ {
+  "id": "AU-0257",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if the ONNX runtime DLL is blocked by Windows or ESET?",
+  "options": [
+   "One plain sentence: Windows blocked a file of the add-on; allow it and press Check again",
+   "Crash",
+   "Generic error"
+  ],
+  "recommended": 0,
+  "why": "Same style as other add-on problems.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) Problem; src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs (MissingText says under 10 MB) ProblemTitle"
+ },
+ {
+  "id": "AU-0258",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if the model run throws an error halfway?",
+  "options": [
+   "The existing Unexpected sentence and the stage 1 methods are not run automatically",
+   "Fall back silently",
+   "Retry"
+  ],
+  "recommended": 0,
+  "why": "Silent fallback hides which method produced the notes.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1) AudioFailures.Unexpected; src/GuitarProWizard.AudioAddon/AudioAddonJob.cs (Run, FindMarkedNotes, StepRunner costs) catch"
+ },
+ {
+  "id": "AU-0259",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "Should the job retry with stage 1 when a model fails?",
+  "options": [
+   "No, report and stop",
+   "Yes",
+   "Ask"
+  ],
+  "recommended": 0,
+  "why": "A user who picked Chords needs to know it did not run.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs (Run, FindMarkedNotes, StepRunner costs)"
+ },
+ {
+  "id": "AU-0260",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if out of memory occurs?",
+  "options": [
+   "A plain sentence: the file is too big for this PC; try a shorter part",
+   "Crash",
+   "Generic"
+  ],
+  "recommended": 0,
+  "why": "Clear.",
+  "source": "tasks/SS-AU-STAGE2.json FR-004"
+ },
+ {
+  "id": "AU-0261",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if the file has no notes found?",
+  "options": [
+   "Plain sentence: no notes found, try another file; no empty song is saved",
+   "Save empty",
+   "Error"
+  ],
+  "recommended": 0,
+  "why": "No empty song.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs (strings and frets, left-out notes) (empty case not checked)"
+ },
+ {
+  "id": "AU-0262",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if the file is stereo with the instrument on one side only?",
+  "options": [
+   "Mix to mono as stage 1 does",
+   "Pick the louder channel",
+   "Ask"
+  ],
+  "recommended": 0,
+  "why": "Same path.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioFile.cs"
+ },
+ {
+  "id": "AU-0263",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if the file is a bad MP3 or lacks Media Foundation?",
+  "options": [
+   "The existing NoMediaFoundation and Damaged sentences",
+   "New",
+   "Skip"
+  ],
+  "recommended": 0,
+  "why": "Unchanged.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1) AudioFailures"
+ },
+ {
+  "id": "AU-0264",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if the user stops during the model step?",
+  "options": [
+   "Stop within 2 seconds and show nothing saved",
+   "Finish",
+   "Ask"
+  ],
+  "recommended": 0,
+  "why": "As stage 1.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs (Run, FindMarkedNotes, StepRunner costs)"
+ },
+ {
+  "id": "AU-0265",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if the add-on folder is deleted while the app runs?",
+  "options": [
+   "The next job fails with the Unexpected sentence and Check again finds it missing",
+   "Crash",
+   "Watch"
+  ],
+  "recommended": 0,
+  "why": "Simple.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) Find on each Check"
+ },
+ {
+  "id": "AU-0266",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if two chord notes land on the same string and fret?",
+  "options": [
+   "The planner decides as today",
+   "Drop one",
+   "Fail"
+  ],
+  "recommended": 0,
+  "why": "Planner exists.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs (strings and frets, left-out notes)"
+ },
+ {
+  "id": "AU-0267",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if the song is longer in bars than alphaTab can store?",
+  "options": [
+   "Refuse with one sentence; no song is written",
+   "Cut",
+   "Split"
+  ],
+  "recommended": 0,
+  "why": "Pitch rule: nothing wrong is written.",
+  "source": "tasks/SS-AU-STAGE2.json technical (a note that cannot be played fails the song)"
+ },
+ {
+  "id": "AU-0268",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if beat_this finds no beat?",
+  "options": [
+   "Use the stage 1 tracker; if none, 120 BPM and the Tempo line says unknown",
+   "Fail",
+   "Ask"
+  ],
+  "recommended": 0,
+  "why": "A song is still useful.",
+  "source": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs (Run, FindMarkedNotes, StepRunner costs) DescribeTempo (no steady beat found)"
+ },
+ {
+  "id": "AU-0269",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if the tempo is below 40 or above 300 BPM?",
+  "options": [
+   "Offer Half or Double and write the nearest in range",
+   "Fail",
+   "Write as is"
+  ],
+  "recommended": 0,
+  "why": "The Half and Double fix covers it.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1) AudioJobResult"
+ },
+ {
+  "id": "AU-0270",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if the file is not music (speech, noise)?",
+  "options": [
+   "The result has few or no notes; no special detector",
+   "Detect",
+   "Block"
+  ],
+  "recommended": 0,
+  "why": "No detector researched.",
+  "source": "Not researched"
+ },
+ {
+  "id": "AU-0271",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if the file sample rate is unusual (8 kHz)?",
+  "options": [
+   "Resampled as now; a plain note when under 16 kHz that high notes may be missing",
+   "Refuse",
+   "Ignore"
+  ],
+  "recommended": 0,
+  "why": "Honest.",
+  "source": "src/GuitarProWizard.AudioAddon/Resampler.cs"
+ },
+ {
+  "id": "AU-0272",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if a model file is replaced by a different valid ONNX file?",
+  "options": [
+   "The hash check refuses it before first use",
+   "Allow",
+   "Warn"
+  ],
+  "recommended": 0,
+  "why": "Hash list does this.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) CheckFiles"
+ },
+ {
+  "id": "AU-0273",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if Basic Pitch returns thousands of notes in a noisy file?",
+  "options": [
+   "Keep all; the review counter shows the count",
+   "Cap",
+   "Refuse"
+  ],
+  "recommended": 0,
+  "why": "No silent loss.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioReview.cs (next/previous, accept all, Left) Left"
+ },
+ {
+  "id": "AU-0274",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What does the user see if chords found too many simultaneous notes?",
+  "options": [
+   "Notes with no place on the instrument are left out and counted in a sentence",
+   "Fail",
+   "Hide"
+  ],
+  "recommended": 0,
+  "why": "Existing text.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs (strings and frets, left-out notes) line 150"
+ },
+ {
+  "id": "AU-0275",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "What if ONNX Runtime fails because of a missing Visual C++ runtime?",
+  "options": [
+   "A plain sentence naming the Microsoft Visual C++ 2015-2022 redistributable",
+   "Generic",
+   "Bundle it"
+  ],
+  "recommended": 0,
+  "why": "The native runtime needs it on clean Windows; not verified here, so test on a clean hidden desktop.",
+  "source": "Not checked; ONNX Runtime requirements"
+ },
+ {
+  "id": "AU-0276",
+  "item": "Audio input stage 2",
+  "topic": "AU-FAIL Failure cases",
+  "kind": "what",
+  "question": "Is the redistributable shipped with the add-on?",
+  "options": [
+   "No, told in one line",
+   "Yes",
+   "Ask"
+  ],
+  "recommended": 0,
+  "why": "Size and licence.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 10"
+ },
+ {
+  "id": "AU-0277",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "Which release carries stage 2?",
+  "options": [
+   "2.6.0",
+   "2.7.0",
+   "A patch"
+  ],
+  "recommended": 0,
+  "why": "The brief lists it with release 2.6.0.",
+  "source": "BRIEF.md intro"
+ },
+ {
+  "id": "AU-0278",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "Does the add-on ship before the app?",
+  "options": [
+   "Together in the same release run",
+   "Add-on first",
+   "App first"
+  ],
+  "recommended": 0,
+  "why": "The contract number can mismatch otherwise.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) ContractProblem"
+ },
+ {
+  "id": "AU-0279",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "Order of tasks: what is first?",
+  "options": [
+   "1 package ask and owner go, 2 runtime and model loader, 3 Basic Pitch notes, 4 chords card and kind, 5 beat_this, 6 time signature, 7 gate, 8 pack, 9 docs",
+   "Docs first",
+   "UI first"
+  ],
+  "recommended": 0,
+  "why": "Shared parts first, as SS-V2-PLAN did.",
+  "source": "tasks/SS-AU-STAGE2.json implementation.guidance"
+ },
+ {
+  "id": "AU-0280",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "Does the accuracy gate come before the UI?",
+  "options": [
+   "Yes, gate with each method before showing it",
+   "After",
+   "Same"
+  ],
+  "recommended": 0,
+  "why": "Do not show features whose numbers are unknown.",
+  "source": "docs/research/V2-PLAN.md (gate before UI in stage 1: ACCURACY before UI-A)"
+ },
+ {
+  "id": "AU-0281",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "Is a contract version change its own early task?",
+  "options": [
+   "Yes, first in the code",
+   "Last",
+   "With the UI"
+  ],
+  "recommended": 0,
+  "why": "All later tasks depend on it.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1)"
+ },
+ {
+  "id": "AU-0282",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "Is the package ask placed before any task that needs it?",
+  "options": [
+   "Yes, the first task",
+   "Later",
+   "Never"
+  ],
+  "recommended": 0,
+  "why": "Ask-first item.",
+  "source": "tasks/SS-AU-STAGE2.json FR-001"
+ },
+ {
+  "id": "AU-0283",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "When are the model conversions made?",
+  "options": [
+   "Before the loader task, so tests have files",
+   "After",
+   "During"
+  ],
+  "recommended": 0,
+  "why": "Tests need the files.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 14"
+ },
+ {
+  "id": "AU-0284",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "When is the guide updated?",
+  "options": [
+   "In the same task as each feature, docs task at the end for the quick start and help",
+   "Only at the end",
+   "Never"
+  ],
+  "recommended": 0,
+  "why": "Docs rule: update in the same change.",
+  "source": "docs/manual/guide.md; docs/research/V2-PLAN.md SS-AU-DOCS"
+ },
+ {
+  "id": "AU-0285",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "When do the live checks on a hidden desktop run?",
+  "options": [
+   "Once at the end of the stage with real files, plus a smoke run after pack",
+   "Each task",
+   "Never"
+  ],
+  "recommended": 0,
+  "why": "Owner rule.",
+  "source": "BRIEF.md checks rule"
+ },
+ {
+  "id": "AU-0286",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "Is there a separate release check for the add-on at the end?",
+  "options": [
+   "Yes: clean-unzip, hash check, one file per card, time and memory",
+   "No",
+   "Only unit"
+  ],
+  "recommended": 0,
+  "why": "Covers the limits.",
+  "source": "tasks/SS-AU-STAGE2.json FR-004"
+ },
+ {
+  "id": "AU-0287",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "When is the first hand look at the Chords card?",
+  "options": [
+   "After its task, by the agent on a hidden desktop",
+   "By the owner",
+   "At release"
+  ],
+  "recommended": 0,
+  "why": "Owner does no hands-on steps.",
+  "source": "BRIEF.md owner rules"
+ },
+ {
+  "id": "AU-0288",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "When are itch.io texts for the add-on written?",
+  "options": [
+   "In the pack task, published at release",
+   "After release",
+   "Before"
+  ],
+  "recommended": 0,
+  "why": "Texts must match the size and features.",
+  "source": "release/itch-install.txt, STORE-LISTING.md (existence)"
+ },
+ {
+  "id": "AU-0289",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "Is the Demo add-on checked separately?",
+  "options": [
+   "Yes, one live run in the Demo build",
+   "No",
+   "At release"
+  ],
+  "recommended": 0,
+  "why": "Demo is a separate build.",
+  "source": "tasks/SS-AU-STAGE2.json additional (Demo separate build)"
+ },
+ {
+  "id": "AU-0290",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "What waits for editor stages 2 to 4?",
+  "options": [
+   "Nothing",
+   "Docs",
+   "Review"
+  ],
+  "recommended": 0,
+  "why": "No dependency found in the code.",
+  "source": "docs/research/V2-PLAN.md task 78 depends only on SS-V2-REL"
+ },
+ {
+  "id": "AU-0291",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "Does the detection pass (SS-3) run before or after stage 2?",
+  "options": [
+   "After, so its numbers include the new methods",
+   "Before",
+   "Parallel"
+  ],
+  "recommended": 0,
+  "why": "The audio models are part of what it should measure; SS-3 is a separate item.",
+  "source": "BRIEF.md intro"
+ },
+ {
+  "id": "AU-0292",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "Does upkeep (yearly) include a model and licence recheck?",
+  "options": [
+   "Yes, once a year: licence pages, new versions, sellable splitter",
+   "No",
+   "Monthly"
+  ],
+  "recommended": 0,
+  "why": "Keeps the doubt honest.",
+  "source": "BRIEF.md upkeep"
+ },
+ {
+  "id": "AU-0293",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "If a model task slips, does 2.6.0 ship without that model?",
+  "options": [
+   "Yes, the add-on ships with what is done and the missing model's card hidden",
+   "Wait",
+   "Skip"
+  ],
+  "recommended": 0,
+  "why": "Release should not stall on one model; the contract can show only finished features.",
+  "source": "tasks/SS-AU-STAGE2.json"
+ },
+ {
+  "id": "AU-0294",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "Is the stage 2 add-on usable with 2.5.0 app?",
+  "options": [
+   "No, 2.6.0 add-on needs 2.6.0 app; message tells to update",
+   "Yes",
+   "Ask"
+  ],
+  "recommended": 0,
+  "why": "Contract equality.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem) NewerThanApp"
+ },
+ {
+  "id": "AU-0295",
+  "item": "Audio input stage 2",
+  "topic": "AU-REL Release order",
+  "kind": "when",
+  "question": "Do we keep a downgrade path to stage 1 add-on after release?",
+  "options": [
+   "The stage 1 zip stays in the build output folder, not on the store",
+   "Store",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "Safe for a bad release.",
+  "source": "release/out (existence)"
+ },
+ {
+  "id": "AU-0296",
+  "item": "Audio input stage 2",
+  "topic": "AU-UI Screens and texts",
+  "kind": "what",
+  "question": "What are the exact card names and order?",
+  "options": [
+   "One instrument, Chords, Drums",
+   "Chords first",
+   "Drums first"
+  ],
+  "recommended": 0,
+  "why": "Keeps the current first and last cards.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioChoice.cs (OneInstrumentText, DrumsText, KindFor); src/GuitarProWizard.App/AudioView.xaml"
+ },
+ {
+  "id": "AU-0297",
+  "item": "Audio input stage 2",
+  "topic": "AU-UI Screens and texts",
+  "kind": "what",
+  "question": "Does the One instrument card text still say Chords are not found yet?",
+  "options": [
+   "No, change it to Single notes only",
+   "Keep",
+   "Remove"
+  ],
+  "recommended": 0,
+  "why": "A false line otherwise.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioChoice.cs (OneInstrumentText, DrumsText, KindFor) OneInstrumentText"
+ },
+ {
+  "id": "AU-0298",
+  "item": "Audio input stage 2",
+  "topic": "AU-UI Screens and texts",
+  "kind": "what",
+  "question": "What does the Drums card say after stage 2?",
+  "options": [
+   "Unchanged",
+   "New",
+   "Remove"
+  ],
+  "recommended": 0,
+  "why": "Drums do not change.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioChoice.cs (OneInstrumentText, DrumsText, KindFor) DrumsText"
+ },
+ {
+  "id": "AU-0299",
+  "item": "Audio input stage 2",
+  "topic": "AU-UI Screens and texts",
+  "kind": "what",
+  "question": "Is there a chord sentence about distorted guitar?",
+  "options": [
+   "One short line under the card",
+   "None",
+   "A warning"
+  ],
+  "recommended": 0,
+  "why": "Honest limit.",
+  "source": "docs/research/AUDIO-RESEARCH.md section 11"
+ },
+ {
+  "id": "AU-0300",
+  "item": "Audio input stage 2",
+  "topic": "AU-UI Screens and texts",
+  "kind": "what",
+  "question": "What does the stage list show for a chord job?",
+  "options": [
+   "Reading the file, Finding the beat and tempo, Finding the notes, Checking the notes a second way",
+   "New names",
+   "Fewer"
+  ],
+  "recommended": 0,
+  "why": "Same step names.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioContract.cs (AudioKind, IAudioAddon, AudioContract.Version = 1) AudioStepNames"
+ },
+ {
+  "id": "AU-0301",
+  "item": "Audio input stage 2",
+  "topic": "AU-UI Screens and texts",
+  "kind": "what",
+  "question": "Are the model names shown in the stage list?",
+  "options": [
+   "No",
+   "Yes",
+   "In result"
+  ],
+  "recommended": 0,
+  "why": "Lean.",
+  "source": "AudioStepNames"
+ },
+ {
+  "id": "AU-0302",
+  "item": "Audio input stage 2",
+  "topic": "AU-UI Screens and texts",
+  "kind": "what",
+  "question": "What are the Audio screen's help lines for stage 2?",
+  "options": [
+   "One new paragraph in the guide and one line in the quick start",
+   "A new help window",
+   "None"
+  ],
+  "recommended": 0,
+  "why": "Reuse the guide.",
+  "source": "docs/manual/guide.md; release/QUICK-START.txt"
+ },
+ {
+  "id": "AU-0303",
+  "item": "Audio input stage 2",
+  "topic": "AU-UI Screens and texts",
+  "kind": "what",
+  "question": "What is the key (shortcut) for the new card?",
+  "options": [
+   "None added",
+   "Alt+C",
+   "C"
+  ],
+  "recommended": 0,
+  "why": "No access keys.",
+  "source": "BRIEF.md access key rule"
+ },
+ {
+  "id": "AU-0304",
+  "item": "Audio input stage 2",
+  "topic": "AU-UI Screens and texts",
+  "kind": "what",
+  "question": "Are texts British spelling and sentence case?",
+  "options": [
+   "Yes",
+   "No",
+   "Mixed"
+  ],
+  "recommended": 0,
+  "why": "Owner rule.",
+  "source": "BRIEF.md"
+ },
+ {
+  "id": "AU-0305",
+  "item": "Audio input stage 2",
+  "topic": "AU-UI Screens and texts",
+  "kind": "what",
+  "question": "Is the add-on missing screen mentioning the new size?",
+  "options": [
+   "Yes, about 30 MB",
+   "No",
+   "Under 10 MB"
+  ],
+  "recommended": 0,
+  "why": "True claim.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs (MissingText says under 10 MB) MissingText"
+ },
+ {
+  "id": "AU-0306",
+  "item": "Audio input stage 2",
+  "topic": "AU-UI Screens and texts",
+  "kind": "what",
+  "question": "What does the problem screen say for an old add-on?",
+  "options": [
+   "The existing OlderThanApp sentence",
+   "New",
+   "Dialog"
+  ],
+  "recommended": 0,
+  "why": "Reuse.",
+  "source": "src/GuitarProWizard.Core/Audio/AddonLocator.cs (files.sha256, CheckedAddonVersion, ContractProblem)"
+ },
+ {
+  "id": "AU-0307",
+  "item": "Audio input stage 2",
+  "topic": "AU-UI Screens and texts",
+  "kind": "what",
+  "question": "How many places hold the add-on size text?",
+  "options": [
+   "One constant used by the screen, the install text check and the test",
+   "Three",
+   "Free"
+  ],
+  "recommended": 0,
+  "why": "One source for a rule.",
+  "source": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs (MissingText says under 10 MB); release/itch-install.txt"
+ }
+]

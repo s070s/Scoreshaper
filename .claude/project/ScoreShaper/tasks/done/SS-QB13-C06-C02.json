@@ -1,0 +1,315 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB13-C06-C02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1574815998572,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB13-C06-B01",
+      "SS-QB-C06-B02",
+      "SS-QB-C05-B11",
+      "SS-QB-C05-B12"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 2,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T13:02:58Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "dbacad8a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T22:40:55Z",
+      "updated_at": "2026-12-27T13:46:11Z",
+      "completed_at": "2026-12-27T13:46:11Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "dbacad8a"
+  },
+  "task": {
+    "title": "Fix R13-P18-002: 'Fix all' in the Song check and taking a triplet off delete the text, chord name and lyrics that stand on the rests they use up, without a word",
+    "objective": "R13-P18-002: Use the one helper of R13-P06-001 (built from SS-QB-C06-B27 for sound, volume and pan and SS-QB5-C05-B01 for text, chord name and lyrics) in both places, and write no rule of its own. RemoveTupletCommand.Change: before the rests are taken out, collect their marks with their times; afterwards each goes to the beat that starts at that time, else to the beat that lies over it. When that beat has a mark of the kind already, the later one in time wins for sound, volume and pan; a text, chord name or lyric that is there stays, and the message names the one that went, in the words of R5-U03-001. FixBarLengthsCommand.RemoveRests: the rests lie behind the end of the bar, so a sound, volume or pan mark goes to the first beat of the next bar when that has none of its own, and a text, chord name or lyric to the last beat that stays when it has none, else the message names it, for example 'The text \"let ring\" was removed with the extra rest in bar 6.' Undo must take the mark off the next bar again. Build it after R13-P06-001, SS-QB-C06-B02 (R1-C06-007), SS-QB-C05-B11 (R2-B03-007) and SS-QB-C05-B12 (R2-B03-008). Tests: a rest with a text, a chord name, a lyric and a sound change behind a triplet, and the same at the end of a bar that is too long; after each command every mark is there once or the message names it, the notes after it have the same sound as before, and Undo gives the same bytes.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-P18-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/FixBarLengthsCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongCheckWindowState.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R13-P18-002 (low, data-loss): A rest can carry a text such as 'let ring', a chord name, a lyric syllable or a volume change. Two more actions throw such rests away. 'Fix all' in the Song check shortens a bar that is too long by removing the rests at its end. Taking a triplet off gives its notes more time and takes that time from the rest behind it. In both cases what stood on the rest is gone and no message says so. The guide says that Fix all never removes a note, so nobody expects a chord name to disappear. Undo brings it back if you notice at once. Fix: Use the one helper of R13-P06-001 (built from SS-QB-C06-B27 for sound, volume and pan and SS-QB5-C05-B01 for text, chord name and lyrics) in both places, and write no rule of its own. RemoveTupletCommand.Change: before the rests are taken out, collect their marks with their times; afterwards each goes to the beat that starts at that time, else to the beat that lies over it. When that beat has a mark of the kind already, the later one in time wins for sound, volume and pan; a text, chord name or lyric that is there stays, and the message names the one that went, in the words of R5-U03-001. FixBarLengthsCommand.RemoveRests: the rests lie behind the end of the bar, so a sound, volume or pan mark goes to the first beat of the next bar when that has none of its own, and a text, chord name or lyric to the last beat that stays when it has none, else the message names it, for example 'The text \"let ring\" was removed with the extra rest in bar 6.' Undo must take the mark off the next bar again. Build it after R13-P06-001, SS-QB-C06-B02 (R1-C06-007), SS-QB-C05-B11 (R2-B03-007) and SS-QB-C05-B12 (R2-B03-008). Tests: a rest with a text, a chord name, a lyric and a sound change behind a triplet, and the same at the end of a bar that is too long; after each command every mark is there once or the message names it, the notes after it have the same sound as before, and Undo gives the same bytes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R13-P18-002: Use the one helper of R13-P06-001 (built from SS-QB-C06-B27 for sound, volume and pan and SS-QB5-C05-B01 for text, chord name and lyrics) in both places, and write no rule of its own. RemoveTupletCommand.Change: before the rests are taken out, collect their marks with their times; afterwards each goes to the beat that starts at that time, else to the beat that lies over it. When that beat has a mark of the kind already, the later one in time wins for sound, volume and pan; a text, chord name or lyric that is there stays, and the message names the one that went, in the words of R5-U03-001. FixBarLengthsCommand.RemoveRests: the rests lie behind the end of the bar, so a sound, volume or pan mark goes to the first beat of the next bar when that has none of its own, and a text, chord name or lyric to the last beat that stays when it has none, else the message names it, for example 'The text \"let ring\" was removed with the extra rest in bar 6.' Undo must take the mark off the next bar again. Build it after R13-P06-001, SS-QB-C06-B02 (R1-C06-007), SS-QB-C05-B11 (R2-B03-007) and SS-QB-C05-B12 (R2-B03-008). Tests: a rest with a text, a chord name, a lyric and a sound change behind a triplet, and the same at the end of a bar that is too long; after each command every mark is there once or the message names it, the notes after it have the same sound as before, and Undo gives the same bytes."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB13-C06-B01, SS-QB-C06-B02, SS-QB-C05-B11, SS-QB-C05-B12: this fix stands on it.",
+      "Root cause R13-P18-002: A rest is treated as empty time. Each command that uses up rests must remember by itself that a rest can carry marks, and these two do not.",
+      "Proof R13-P18-002: 1) src/GuitarProWizard.Core/Editing/FixBarLengthsCommand.cs:110-131 (RemoveRests) takes the last beats out of the voice (:118-119) and gives back only the changed bar number, without a message. src/GuitarProWizard.Core/Editing/FixBarLengthsCommand.cs:84 (IsRest) and :52 (TrailingRestCount) look only at notes, not at Text, ChordId, Lyrics or Automations. It is run by src/GuitarProWizard.Core/Editing/SongCheckWindowState.cs:61. The first beat of a bar always stays, so a sound change at the start of the bar is safe; the marks on later rests are not. 2) src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1140-1164 (RemoveTupletCommand.Change) removes the rest that follows (:1153, RemoveAt) and puts new rests in for the time that is left with InsertRest (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:330), which gets only a length. It runs from src/GuitarProWizard.Core/Editing/EditorToolbar.cs:106 (TupletStep), also when a triplet is changed into another tuplet. Known brothers: R3-D02-002, R5-F01-003, R5-U03-001, R7-H20-002 and R13-P06-001 are the same loss in other commands. R5-U03-001 lists the places for its shared helper (UseRestsAfter, Redivide, UseEmptySpaceCommand, VoiceFlow, LengthenIntoGapsCommand, CloseGapsCommand); neither it nor the others name these two. R1-C06-007 and R2-B03-007 change the same two methods for other reasons and do not speak of marks.",
+      "Other findings named here: R13-P06-001 = task SS-QB13-C06-B01 (A new time signature deletes the sound changes and texts that stand on bars of rest, so a guitar can stay clean for the rest of the song); R5-U03-001 = task SS-QB5-C05-B01 (Making a note longer over a rest deletes the text, chord name and lyrics that stand on the rest, without a word; Lengthen into gaps and Close gaps do the same); R3-D02-002 = task SS-QB-C06-B27 (Clear bar, typing over a deleted rest, a new length for several rests, Retrograde and Displace lose or move a sound change); R5-F01-003 = task SS-QB5-C05-B01 (Join in the score deletes the texts, chord names and lyrics of the later joined notes without a word); R7-H20-002 = task SS-QB7-C06-B05 (Split bar deletes the text, chord name, lyrics and sound change that stand on a rest which the split cuts, in any track, without a word); R1-C06-007 = task SS-QB-C06-B02 (Fix all in the Song check fixes nothing when one of the bars also has another fault); R2-B03-007 = task SS-QB-C05-B11 (Remove triplet takes too much time from the rest after it when the triplet has an eighth and a quarter).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R13-P18-002 no longer happens. How to see it: Take a bar with a triplet of eighth notes and a quarter rest behind it, and write the chord name G on that rest. Put the cursor on the triplet and press the triplet button: the notes become plain eighths, and the G is gone. For the other case open a song with a bar that is one rest too long and has a text on this last rest, open Check song and press Fix all. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongCheckTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

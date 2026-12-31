@@ -1,0 +1,68 @@
+{
+  "id": "W15",
+  "round": "r17",
+  "checked": [
+    "Reading back: SourceScanner, FolderWatcher, WatchBatch, WatchSession, ScoreReader with its repairs on loading, FileSignatures, ReadFailures, TextTabReader, MidiFileReader, MidiToAlphaTex, BarLayout, MidiNoteValues, MidiImporter: which of the program's own files each way in takes, and as what",
+    "Writing: ScoreBuilder, PartFixer, SoundCarrier, TempoScaler, PartWriter, FileNamer, ScoreWriters, MidiTrackNamer, MidiTrackEndFixer, TextTabWriter, the MusicXML writer (all files), EditorAudioExport, OutputCleaner: titles, names, tempo marks, notices and sound marks at the first, second and third time round. Nothing but the file names grows",
+    "Parts and whole songs of a run: opened in the Editor; dropped on Start; the save folder, a folder above it and a subfolder of it chosen as the songs folder; watched; run through the same preset again and through another one (all 41 presets read for what a second pass does)",
+    "Naming at the second pass worked out with a script for all 1,162 real songs (w15-names.mjs, w15-speeds.mjs) after the rule was followed in the C#; six of them looked at by hand: Metallica - Battery, Absu - Stone of Destiny, Bullet For My Valentine - All These Things I Hate, Dream Theater - Stream Of Consciousness, Meshuggah - Perpetual Black Second, Yngwie Malmsteen - You Dont Remember",
+    "Riff list, exact copies, same music and report reading with the program's own files (PartRegister, LibraryChecks, SameMusicClaims, ExactCopies, ReportWriter, CatalogWriter)",
+    "Editor: Save, Save as, Export, New part, export of a selection as MIDI, MIDI dropped or merged into the roll, Compare, text tab, MusicXML, audio export and the same WAV as added audio file, templates, saved patterns, recovery copies with their extra entry, the note-check entry of songs from audio, Rename and Delete",
+    "Files kept beside a song (parts, pitch ranges, track colours, backing audio, view) when it is renamed, moved, replaced or sent to a friend; settings, presets and lists written by another version",
+    "Two outputs joined: DragMidi, DragSelection, MidiJoiner with parts of one song, of two songs and of two speeds"
+  ],
+  "already_known": [
+    "R1-U01-001: results of an earlier run read as songs when the folder around them is chosen",
+    "R12-U02-001: results read again when the save folder is reached by two paths",
+    "R14-Q09-002: exported files in the songs folder become songs",
+    "R1-C02-002, R1-C02-004, R9-U02-001: riff list trusts a file that was written over or belongs to an older state of the song",
+    "R1-C02-006, R1-C04-013, R2-U03-006, R12-U08-001: two songs with one shortened name (numbers, dragged MIDI, song PDF, recordings)",
+    "R1-C02-011, R13-P18-003: .rmi in the watch folder and in the lists",
+    "R1-C09-005, R3-U02-001, R16-U02-001, R12-U04-003: parts, colours, pitch ranges and audio lost or on the wrong track after a rename, move or replaced file",
+    "R2-U08-002: files made from an unchecked recording go into runs",
+    "R1-U02-001: Delete results and the user's own files",
+    "R9-K04-002: wrong tempo shown for a song called '... (70%)'",
+    "R5-F03-007, R1-C01-016, R1-C01-006, R1-C04-010, R1-VC04-001, R10-U08-002, R10-U08-004, R12-U07-001, R17-W06-001, R1-C01-005: own MIDI file opened, merged or joined again (title, tempo, names, lengths, repeats, volume, bends)",
+    "R3-U07-001: what a MIDI save drops",
+    "R1-U05-001, R10-VL09-001, R10-L09-001 and the other MusicXML findings: own MusicXML file opened again",
+    "R9-U06-005, R11-M05-003, R10-L11-001, R12-N04-007 and the other text tab findings: own text tab opened again",
+    "R7-VH03-002, R7-U04-002: what a template keeps",
+    "R3-D09-003: broken sentence after a time limit",
+    "R5-F16-001: settings opened by an older version",
+    "R3-D01-011: Add MIDI tracks cannot be reached"
+  ],
+  "not_checked": [
+    "Nothing was run: no file was written and opened again, so how Guitar Pro, MuseScore or a music program reads these files was not tried",
+    "PDF, PNG and report files: they are not read by any part of the program, only skipped by the scan"
+  ],
+  "findings": [
+    {
+      "id": "R17-W15-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When files that ScoreShaper made go through a run again, the bar number, part number or speed at the end of their names is cut off, so the new files can only be told apart by '(2)', '(3)'",
+      "problem": "Someone made the riff library '1-bar riffs from all songs' and now wants the same riffs as MIDI files. He chooses the riff folder as songs folder and the preset 'Whole songs as MIDI files'. A riff is called 'Song - Track - bar 012', but a song name is cut to its first 60 letters for the new files. In 'Metallica-Battery-06-01-2026 - James Hetfield _ Lead Vocals - bar 012' these 60 letters end before the bar number. All riffs of that track then get one name and one folder, with '(2)', '(3)' and so on behind it. The numbers do not follow the bars: the songs run at the same time and get their number in the order in which they are ready. Counted with the 1,162 real songs, before repeated bars are left out: 429,814 of 791,424 riff names (54 percent, in 710 songs) lose what tells them apart. The other files have it too: in 91 songs the parts of the usual names ('Song - 01 - Intro') fall together, so 12 parts become one name; in 382 songs the three speeds of a part ('(70%)', '(85%)', '(100%)') do. The row only says 'File name shortened to fit'.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:909 (SongNameOf) takes the name of the source file and cuts it with FileNamer.Shorten to MaxSongNameLength, 60 (src/GuitarProWizard.Core/Export/FileNamer.cs:33); Shorten at src/GuitarProWizard.Core/Export/FileNamer.cs:118 keeps the first letters only. The program puts everything that tells its own files apart at the end: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:15 ('{song} - {track} - bar {start:000}'), src/GuitarProWizard.Core/Settings/WizardSettings.cs:298 ('{song} - {part:00} - {section}'), src/GuitarProWizard.Core/Batch/PartWriter.cs:27 (' (70%)'). The cut name is both the folder of the song (src/GuitarProWizard.Core/Batch/SongProcessor.cs:929, OutputFolderFor) and {song} in the file name (src/GuitarProWizard.Core/Batch/SongProcessor.cs:839, PlanOutputPaths). Two sources with one cut name give the same planned path, and src/GuitarProWizard.Core/Batch/PartWriter.cs:134 with src/GuitarProWizard.Core/Export/FileNamer.cs:279 (ResolveConflicts) adds the next free number to every later one. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:289-293 runs the songs biggest first and in parallel, so the number says nothing about the bar. The note is src/GuitarProWizard.App/ViewModels/ResultRow.cs:24. Worked out for 'Metallica-Battery-06-01-2026' and its track 'James Hetfield | Lead Vocals' (| becomes _): 31 letters up to the track name and 28 letters of track name fill 59 of the 60. R1-C02-006, R1-C04-013 and R2-U03-006 deal with two songs that share a cut name; their repairs make the numbers steady and find the right file, but the bar, part or speed stays cut off.",
+      "how_to_see": "Make '1-bar riffs from all songs, repeats left out' from a song with a long name, choose the made folder as songs folder and another save folder, choose 'Whole songs as MIDI files' and press Preview: the new files are all called the same with (2), (3) …, and no name says the bar.",
+      "root_cause": "The shortening always throws away the end of a name, and the end is where ScoreShaper itself, and many people, write what tells two files apart.",
+      "fix": "In SongNameOf shorten a name of more than 60 letters in the middle: keep the first 33 letters and the last 24, joined by ' … ' (trim spaces and dashes at both cuts; never cut inside an emoji, see R9-K04-001). 24 letters hold ' - bar 012' and ' - 01 - Part 01 (70%)'. Put it in FileNamer as its own method (ShortenKeepingEnd) and use it for the {song} name only; {title}, artist, album, track folder and FitFileName stay as they are. SettingsViewModel.More.cs:320 (the example line) and DragSelection.JoinedName take the same method, so all names agree. Build it with R1-C02-006, whose numbers are still needed for the few names that stay equal, and after the rule of R1-U02-010 that a song keeps the name it has in the newest report, so that songs with long names which are already in the save folder are not made a second time. Change the sentence at README.md:179 ('shortened in the middle'). Tests in FileNamerTests: a name of 60 letters stays; 'Metallica-Battery-06-01-2026 - James Hetfield _ Lead Vocals - bar 012' and '... bar 013' give two names of at most 60 letters that end in the bar. Test in BatchProcessorTests: three parts with long names that differ only in ' - 01', ' - 02', ' - 03' at the end give three files without a (2), each with its own number.",
+      "open_task": null
+    },
+    {
+      "id": "R17-W15-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When a folder with results is chosen as songs folder, every part is counted and made twice, once from its Guitar Pro file and once from its MIDI file, and parts that were dragged come a third time",
+      "problem": "A run writes each part as a Guitar Pro and as a MIDI file unless something else is chosen. Someone wants to go on with these parts, for example retune them or print them, and chooses the folder with the results as songs folder. For 30 parts the page says '60 songs found', and the run makes everything twice: 'Song - 01 - Intro (gp)' and 'Song - 01 - Intro (mid)'. The second set is the worse one, because a MIDI file has no strings, frets, bends or marks. Files in the folder 'MIDI for dragging' are read as songs too. If the new results are used again, the number doubles once more. In the Demo the 10 songs of a run are used up by 5 parts. Nothing on the page says that these are pairs; the only way out is to know that MIDI can be unticked under File types.",
+      "proof": "src/GuitarProWizard.Core/Settings/WizardSettings.cs:293 (Format) starts with GuitarProAndMidi, and src/GuitarProWizard.Core/Settings/WizardSettings.cs:117 (Defaults) reads .gp and .mid. src/GuitarProWizard.Core/Loading/SourceScanner.cs:35 (Scan) leaves out only the save folder of the present run; for a chosen results folder that is another one, since src/GuitarProWizard.Core/Settings/DefaultSaveFolder.cs:39 (AfterSongsFolderChange) moves the save folder on to '... - ScoreShaper - ScoreShaper'. src/GuitarProWizard.Core/Loading/SourceScanner.cs:93 (AddMatchingFiles) then adds every .gp and every .mid, also those in the subfolder of src/GuitarProWizard.Core/Export/DragMidi.cs:37 (FolderName). src/GuitarProWizard.Core/Batch/SongProcessor.cs:911-913 (SongNameOf) sees the twin and names the two '(gp)' and '(mid)', so both are made. Skip same music, which could leave one out, is off at first (src/GuitarProWizard.Core/Settings/WizardSettings.cs:272). The Demo counts the files by name (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:178). The count on the page is the number of files (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:534). R1-U01-001 leaves a results folder out when a folder around it is chosen, and says that a results folder that is chosen itself is still read; its repair does not touch these pairs.",
+      "how_to_see": "Run one song with the start settings, then choose the made folder as songs folder: the count is twice the number of parts, and Preview lists each part as '(gp)' and '(mid)'.",
+      "root_cause": "The scan treats the two forms in which the program saves one part as two songs.",
+      "fix": "Build it with R1-U01-001, which teaches the scanner to recognise a results folder by its _reports folder. When the chosen songs folder is a results folder or lies in one, SourceScanner.Scan leaves out the folder 'MIDI for dragging' and every .mid file that has a .gp file of the same name beside it, as long as .gp is ticked. SkippedFiles counts them, and the line under step 1 says 'Left out: 30 MIDI files of parts that are read as Guitar Pro files.' Songs in any other folder are read as today, because there a .gp and a .mid of one name can be two different songs. With .gp unticked the MIDI files are read. FolderWatcher and EditorFiles are not changed: the Editor's list shows both files on purpose. Because the twin is then not read, SongNameOf must not add '(gp)' for it. Tests in the SourceScanner tests: a results folder with 3 parts as .gp and .mid and one dragged file gives 3 songs and the count; the same with .gp unticked gives the 3 MIDI files; a normal folder with Song.gp and Song.mid still gives both. Test in BatchProcessorTests: the new files of a results folder have no '(gp)' in their names.",
+      "open_task": null
+    }
+  ]
+}

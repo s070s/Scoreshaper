@@ -1,0 +1,367 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C15-C12",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.7073346633333,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T15:45:56Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "1d7083a1",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:12Z",
+      "updated_at": "2026-12-26T16:48:25Z",
+      "completed_at": "2026-12-26T16:48:25Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "1d7083a1"
+  },
+  "task": {
+    "title": "Fix 3 small language issues: With 1 empty bar the Split page says 'where 1 empty bar come in a row'; The Result sentence of the Pitch page promises a speed-up…",
+    "objective": "R1-C15-013: For 1 write 'every song is cut at every empty bar; the empty bars are left out.' and 'No empty bar found'. Add the value 1 to ResultSentencesTests and to the note's test. R3-D19-004: In ResultSentences.Pitch use practice.SpeedUpFile && speeds.Count > 1. Add the case Speeds = '70' with the switch on to the existing test. R4-E23-005: In ResultSentences.Songs replace 'They are only read, never changed.' with 'A run only reads them.' and, when Exact copies is set to the Recycle Bin, add 'Exact copies go to the Recycle Bin after asking.' (pass the library settings in; SettingsTexts writes every sentence again on any change, so the line follows the choice). Shorten the description at SettingsPage.xaml:117 and the two tooltips at MainWindow.xaml:154 and :158 to the first half ('The folder with your Guitar Pro, MIDI or MusicXML files.'); the front page keeps its right line at MainWindow.xaml:146. In docs/manual/guide.md:6-7 name exact copies beside the Editor. Tests in ResultSentencesTests (there is none for this sentence yet): the Recycle Bin is named only with that choice, and the sentence never says 'never changed'.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C15-013, R3-D19-004, R4-E23-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Settings/ResultSentences.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Splitting/Splitter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.Library.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Settings/ResultSentencesTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/LibraryChecks.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C15-013 (low, language): The Result sentence of the Split page is wrong English when the number of empty bars is 1. The note after the run has the same fault the other way round: 'No stretch of 1 empty bars found'. Fix: For 1 write 'every song is cut at every empty bar; the empty bars are left out.' and 'No empty bar found'. Add the value 1 to ResultSentencesTests and to the note's test."
+      },
+      {
+        "id": "FR-002",
+        "description": "R3-D19-004 (low, language): Turn on 'Speed-up file' with several speeds, then change the speeds to only 70. The switch turns grey with the words 'Needs at least two speeds above', yet the sentence at the top of the page still ends with 'and one speed-up file per part'. No such file is made. Fix: In ResultSentences.Pitch use practice.SpeedUpFile && speeds.Count > 1. Add the case Speeds = '70' with the switch on to the existing test."
+      },
+      {
+        "id": "FR-003",
+        "description": "R4-E23-005 (low, language): The settings page Songs and files says twice that the songs are only read and never changed, and the front page says it in two tooltips. This stands there unchanged when the user has chosen on the Library page that exact copies are moved to the Recycle Bin, so a run takes files out of that very folder. The Editor saves into the same folder too. Someone who trusts the sentence is surprised that songs are gone. Fix: In ResultSentences.Songs replace 'They are only read, never changed.' with 'A run only reads them.' and, when Exact copies is set to the Recycle Bin, add 'Exact copies go to the Recycle Bin after asking.' (pass the library settings in; SettingsTexts writes every sentence again on any change, so the line follows the choice). Shorten the description at SettingsPage.xaml:117 and the two tooltips at MainWindow.xaml:154 and :158 to the first half ('The folder with your Guitar Pro, MIDI or MusicXML files.'); the front page keeps its right line at MainWindow.xaml:146. In docs/manual/guide.md:6-7 name exact copies beside the Editor. Tests in ResultSentencesTests (there is none for this sentence yet): the Recycle Bin is named only with that choice, and the sentence never says 'never changed'."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C15-013: For 1 write 'every song is cut at every empty bar; the empty bars are left out.' and 'No empty bar found'. Add the value 1 to ResultSentencesTests and to the note's test. R3-D19-004: In ResultSentences.Pitch use practice.SpeedUpFile && speeds.Count > 1. Add the case Speeds = '70' with the switch on to the existing test. R4-E23-005: In ResultSentences.Songs replace 'They are only read, never changed.' with 'A run only reads them.' and, when Exact copies is set to the Recycle Bin, add 'Exact copies go to the Recycle Bin after asking.' (pass the library settings in; SettingsTexts writes every sentence again on any change, so the line follows the choice). Shorten the description at SettingsPage.xaml:117 and the two tooltips at MainWindow.xaml:154 and :158 to the first half ('The folder with your Guitar Pro, MIDI or MusicXML files.'); the front page keeps its right line at MainWindow.xaml:146. In docs/manual/guide.md:6-7 name exact copies beside the Editor. Tests in ResultSentencesTests (there is none for this sentence yet): the Recycle Bin is named only with that choice, and the sentence never says 'never changed'."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-C15-013: The sentences were written for two and more bars.",
+      "Root cause R3-D19-004: The sentence does not use the shared rule for 'several speeds' that the greyed row and the run use.",
+      "Root cause R4-E23-005: The sentence was written before runs could move copies and before the Editor existed, and it is typed in several places.",
+      "Proof R1-C15-013: src/GuitarProWizard.Core/Settings/ResultSentences.cs:48 (Split) puts Count(EmptyBarsInRow, \"empty bar\") before the fixed words 'come in a row'. src/GuitarProWizard.Core/Splitting/Splitter.cs:130 always writes 'empty bars'. 1 is allowed: src/GuitarProWizard.Core/Settings/SettingsValidator.cs:278.",
+      "Proof R3-D19-004: src/GuitarProWizard.Core/Settings/ResultSentences.cs:138 (Pitch) adds the words whenever the switch is on; only the single speed 100 leaves earlier, at line 131. src/GuitarProWizard.Core/Batch/SongProcessor.cs:811 (PlanOutputs) makes the file only with more than one speed, and src/GuitarProWizard.App/ViewModels/SettingsViewModel.Library.cs:89 (UsesSpeedUp) greys the row by the same rule, PracticeSpeeds.HasSeveral. Commit 1cd93053 brought the sentence and the greying together. tests/GuitarProWizard.Tests/Settings/ResultSentencesTests.cs:138 is named 'only with several speeds' but tests the single speed 100, not 70.",
+      "Proof R4-E23-005: src/GuitarProWizard.Core/Settings/ResultSentences.cs:24 (Songs) always ends with 'They are only read, never changed.' and gets only the InputSettings, so it cannot know about src/GuitarProWizard.Core/Settings/ResultSentences.cs:202 ('Exact copies are moved to the Recycle Bin after asking.'); src/GuitarProWizard.Core/Batch/LibraryChecks.cs:94 (RecycleBin.Move) does move the source file. The same words are at src/GuitarProWizard.App/SettingsPage.xaml:117 and src/GuitarProWizard.App/MainWindow.xaml:154 and 158; docs/manual/guide.md:6-7 names only the Editor's save as the exception. Right: src/GuitarProWizard.App/MainWindow.xaml:146 for the Editor and docs/manual/guide.md:2326 for both. R1-C16-002 corrects the licence, the quick start and the store file, not these texts.",
+      "Other findings named here: R1-C16-002 = task SS-QB-C16-B02 (The licence agreement says ScoreShaper never changes your song files, but the Editor does).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R1-C15-013 no longer happens. How to see it: All settings > Split > At [1] empty bars in a row; read the Result line. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R3-D19-004 no longer happens. How to see it: All settings, Pitch: speeds 70, 100 and Speed-up file on; then change the speeds to 70 and read the Result line. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R4-E23-005 no longer happens. How to see it: All settings > Library: set Exact copies to move them to the Recycle Bin. Go to Songs and files and read the Result line at the top and the line under Songs folder. (text checked against the code)",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultSentencesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

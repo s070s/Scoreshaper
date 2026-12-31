@@ -1,0 +1,35 @@
+{
+  "id": "U05",
+  "round": "r1",
+  "verdicts": {
+    "R1-U05-001": {
+      "verdict": "confirmed",
+      "why": "Followed with one note: our writer gives voice 1 of the lower staff the number 1 x 4 + 0 + 1 = 5 (src/GuitarProWizard.Core/Export/MusicXmlPart.cs:406). alphaTab's _parseNote takes 5 - 1 = 4 as the place, _getOrCreateVoice(bar of staff 2, 4) adds voices until five exist, and ModelUtils.Consolidate only puts an empty beat into the four unused ones. On the next export src/GuitarProWizard.Core/Export/MusicXmlPart.cs:355 stops before place 4, so the lower staff is left out; ContentBeatsOf is never called for it, so nothing is counted for the notice, and src/GuitarProWizard.Core/Validation/OutputValidator.cs:79 compares the number of tracks only. No fixer, test or guide line covers it. Critical stays by the rubric (a written file silently misses half of the notes), although the opened song itself is not harmed. The same misplaced voice also goes into a .gp save: GpifWriter._writeBarNode writes 'Voices -1 -1 -1 -1 id', a fifth place, while Guitar Pro has four voices; whether it then shows the left hand can only be seen in Guitar Pro, and the fix cures that too. The fix is right: move the used voices down in the reader (the same order in every bar) and count a voice above the fourth in the notice. R1-C09-006, R1-C10-009 and R1-C11-001 (the left-hand staff cannot be edited, exported or seen in the roll) have other causes."
+    },
+    "R1-U05-002": {
+      "verdict": "changed",
+      "severity": "high",
+      "fix": "In DrumKitFixer.Fix, when a drum of the list has the head None, take the three heads, the technique sign, the name and the id from the standard drum for its sound (StandardDrumPlaying, which prefers the plain open hi-hat 46 over 92), and the normal heads when the standard list has no such sound; keep the staff line of the file. Give the normal heads also to the drum that GiveStandardKit adds for a sound outside the standard list (src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:92): it has no head either, so such a hit of an old Guitar Pro song is invisible in the same way. In KitMap.Made treat None as needing SetHead. Tests: a MusicXML groove with kick, snare, closed and open hi-hat opens with a head other than None for every drum, closed and open states are right, and a Guitar Pro save and reopen keeps them; a drum with a sound outside the list has a normal head.",
+      "why": "Followed through alphaTab: _parseScoreInstrument makes the drum with the empty constructor, whose three heads are None; _parseScorePartMidiInstrument fills in only the sound and the id; TrackInfo.GetOrCreateArticulation copies the None heads into the track's list (its black default head is used only for a note that names no instrument); _createNoteHeadGlyph uses the head of the note itself only if the file had a notehead element, else PercussionNoteHeadGlyph with None, whose width EngravingSettings sets to 0, so nothing is painted. A .gp save writes three empty names, which read back as None again. Sound 46 gets id 92 because that drum stands before 46 in alphaTab's list, and src/GuitarProWizard.Core/Editing/HiHatStateCommand.cs:30 reads it as half open. src/GuitarProWizard.Core/Editing/KitMap.cs:139 calls None 'Normal' and Made then sets nothing. tests/GuitarProWizard.Tests/Editing/Stage2/DrumReopenTests.cs:144 cuts off the line and the head before it compares. Only the fix grew: DrumKitFixer itself makes a drum without a head at one place."
+    },
+    "R1-U05-003": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "In MusicXmlNotes.WriteShape write a notehead element after the time-modification and before the staff element, which is the order the format asks for: x, circle-x, diamond or triangle from the head of the note's drum, and nothing for the normal head. The half-open hi-hat needs its own line, because KitMap.HeadOf counts its head (a circle with a slash) as Normal: write it as 'circled', so it differs from the open one, and add half-open hi-hat and rim shot to the notice with their count, since their sound numbers cannot tell them apart. Keep one list for the names of the heads beside KitMap.SetHead. Test: each of these drums gives the right notehead text at the right place, a kick gives none, a drum part on two staves is still in the right order, and the notice names the half-open hits and rim shots with their count.",
+      "why": "True: there is no notehead in the export code (src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:37 and :100), CountLeftOut has no line for drums, and docs/manual/guide.md:684 blames the other program. Not the same as R1-U05-002: that one is the reader, this one the writer, and each needs its own change. Two details of the fix were wrong: the place of the element (the staff number is written last in WriteShape, and the head must stand before it) and the head of the half-open hi-hat."
+    },
+    "R1-U05-004": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/NoteEntry.cs:256 passes only the letter and the note before, and src/GuitarProWizard.Core/Editing/PitchInput.cs:28 has a fixed table, so F in B major after an E gives F natural, while Up, Down and Enter use StepInKey with the bar's key (src/GuitarProWizard.Core/Editing/EditorCursor.cs:285). The tests use letters without a key, so nothing pins it on purpose. The owner's decision of 2026-12-20 only says that letters write notes on tracks without strings, not which pitch. R1-C05-008 is in the same method (wrong octave in voices 2 to 4) but has another cause; do both in one task. Question: not one for the owner; it is the usual way of score programs and agrees with the other way of typing in the app."
+    },
+    "R1-U05-005": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/NoteEntry.cs:263 calls Enter without staysOnBeat, so the beat becomes a rest first (line 418), while a fret keeps the other notes (line 227). docs/manual/guide.md:386 says both do the same work. The guide's line on Insert mode ('a new note replaces the beat') hints at it but does not speak of chords. Low and the text fix are right."
+    },
+    "R1-U05-006": {
+      "verdict": "confirmed",
+      "why": "The six clicks are on purpose (the comment of the class at src/GuitarProWizard.Core/Playback/ClickTrack.cs:20 says so), but docs/manual/guide.md:1226 says 'every beat' and docs/manual/guide.md:426 'in 6/8 two beats to a bar', and the counter beside the play row counts dotted quarters. So only the guide is wrong, as the fix says. Low is right."
+    }
+  },
+  "extra": []
+}

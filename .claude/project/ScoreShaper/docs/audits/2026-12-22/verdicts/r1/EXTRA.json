@@ -1,0 +1,64 @@
+{
+  "id": "EXTRA",
+  "round": "r1",
+  "verdicts": {
+    "R1-VC01-001": {
+      "verdict": "changed",
+      "fix": "In RepeatFixer.CloseBrokenRepeats and RepeatBlockFinder.Find keep a stack of open starts: a repeat end closes the newest start that is still open and the outer start stays open; starts still open at the end of the part are removed with today's notice. An ending that directly follows a closed inner block (|: A |: B 1. C :| 2. D :| E :|) still belongs to that inner block, also while the outer repeat is open: today that rule (ExtendsPreviousBlock) is asked only when no start is open. An end with no open start keeps today's rule. List the blocks in the order they close, inner before outer: SplitBoundaries.BuildIndex lets the later block win, so a cut then keeps the outer block whole. Use the same rules as the repaired RepeatWriter.ExpandOrder (R1-C01-003). Tests: a whole song with nested repeats keeps all its signs without a warning; the same with first and second endings in the inner repeat; a part that holds only the inner repeat keeps that one; a part that begins inside the outer repeat loses only the outer end.",
+      "why": "Played through by alphaTab's rules (Score._addMasterBarToRepeatGroups, MidiPlaybackController): the song gives 1 2 2 3 1 2 2 3 4, the new file 1 2 2 3 2 2 3 4. src/GuitarProWizard.Core/Building/PartFixer.cs:259 removes the outer start and the end on bar 3 stays, because RepeatBlockFinder gives the block 'bar 3 only'; the check of the built part (src/GuitarProWizard.Core/Validation/OutputValidator.cs:161) sees nothing wrong. Medium stands: nested repeats are uncommon and a notice comes. The fix lacked the endings of the inner repeat and the order of the blocks."
+    },
+    "R1-VC01-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Export/MusicXmlPart.cs:214 writes the bar's own key, which ConcertKeyFixer keeps as the sounding key, while src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:83 moves the notes; nothing in between corrects it, and the only test uses an octave. R1-C04-008 is rightly its duplicate. Keep this finding's fix, with its condition that WrittenShiftOf is not 0: R1-C04-008 would use WrittenKeySignature.Shown for every staff, and a guitar written at its capo would then get a moved key although its notes are written as they sound."
+    },
+    "R1-VC04-001": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Export/MidiJoiner.cs:66 sets no TextEncoding and :150 writes without settings; the documentation of DryWetMidi 8.0.3 gives ASCII as the default of both, and no line in src sets another. Not a duplicate of R1-C04-010: there the name is lost in MidiTrackNamer, here a name that was written correctly is lost while joining."
+    },
+    "R1-VC06-001": {
+      "verdict": "changed",
+      "fix": "In SetBarlineCommand set BarLineRight of the bar in every staff to Automatic together with the flag, for Normal and for Double, and keep the old value of every staff for undo. Let the command's 'already' check and the window's first value (BarlineTool.StartWith) look at the line that is drawn (GetActualBarLineRight of the bar in the first staff) as well as at the flag: a double line from a MusicXML or Capella file stands only in BarLineRight, so today the window shows Normal for it, refuses to take it away, and a Guitar Pro save loses it. Tests: save and reopen a song with a double line, set Normal, and check the drawn line, the file after another save, and undo; a bar with only BarLineRight = LightLight opens as Double and can be set to Normal.",
+      "why": "alphaTab's GpifParser (line 2941) and Gp3To5Importer (line 539) set BarLineRight = LightLight beside the flag, Bar._actualBarLine uses the flag only when the style is Automatic, and GpifWriter line 1522 writes only the flag; src/GuitarProWizard.Core/Editing/BarlineTool.cs:42 changes the flag alone and :39 refuses the second try. The fix is widened to MusicXML and Capella files, where MusicXmlImporter (line 1068) and CapellaParser (line 560) set only the bar's own style."
+    },
+    "R1-VC07-001": {
+      "verdict": "confirmed",
+      "why": "docs/manual/guide.md:474 lists the length as a choice and src/GuitarProWizard.Core/Editing/EditorTools.cs:1320 says 'with their pitches and length', but src/GuitarProWizard.Core/Editing/GraceNoteTool.cs:17 has only the kind and the steps, and GraceNoteTool.LengthWords gives the length by the count. R1-C07-006 is about the two names, not the length."
+    },
+    "R1-VC10-001": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C11-001",
+      "why": "Agreed: the same root cause and the same lines (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:187 and :214, src/GuitarProWizard.Core/Editing/PianoRoll/RollOtherTracks.cs:63). A search of src and tests again finds no caller of PianoRollViewModel.SetStaff. The corrected fix of R1-C11-001 covers more (the roll's tools and the change to a track with one staff)."
+    },
+    "R1-VC10-002": {
+      "verdict": "confirmed",
+      "why": "docs/manual/guide.md:2045 names voice 1, but src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:187 turns on FollowsActiveVoice and src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:99 gives the cursor's active voice; the test at tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceLockTests.cs:246 pins it. R1-C15-008 is rightly its duplicate: the same guide line and the same fix. Change the line together with R1-VC11-001, because until then the roll's menu tools do keep to voice 1."
+    },
+    "R1-VC11-001": {
+      "verdict": "confirmed",
+      "why": "With voice 2 active the roll shows voice 2 as the edited one, but src/GuitarProWizard.Core/Editing/RollNoteTools.cs:174 always builds voice 0, where that note is faint, and src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:81 leaves faint notes out, so Run ends in 'Select notes first.' No caller passes a voice, and the tests of these tools use voice 1 only. Not a duplicate of R1-C08-001: its fix takes only the marks away from this model and leaves the tools that move, cut or retime notes on voice 1. The fixed voice in RollMidiExport belongs to R1-C10-009."
+    },
+    "R1-VC13-001": {
+      "verdict": "changed",
+      "fix": "Keep the promise of Cancel: closing a song without a save removes only the copies that this session wrote or restored; left-over copies that nobody answered for stay and are offered again at the next start. For that, remember the highest copy number that was there when the song was opened, let EditorBackups.Remove take 'only newer than this number', and never let the pruning to three copies (EditorBackups.Write) delete the newest left-over one. A save, and Discard, still remove all copies, as the guide says. No second question on opening is needed (with Reopen last song it would come twice in a row). Correct docs/manual/guide.md:1247-1248 and name Cancel there. Tests: a left-over copy, open and close the song without a save, and the copy is still offered; the same after a copy of this session was written; after a save or Discard it is gone.",
+      "why": "True: src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:160 returns and keeps the copies, but RemoveBackups (:140) deletes by the song's path when the song is closed (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1037), replaced (:1406) or the app ends (:167), and src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:164 opens the last song right after Cancel. docs/manual/guide.md:1247 says that a closed song loses its copies, but neither the guide nor the question says it of unanswered copies. Medium stands: it needs a crash and then Cancel. The new fix is smaller and does not ask twice."
+    },
+    "R1-VC13-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:93-108 and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:116-126 ask nothing about the page or an open window, RunPaneEdit (src/GuitarProWizard.App/ViewModels/EditorViewModel.Panes.cs:59) has no guard either, and pageIsShown is used for drawing only. With a trial shown the chord is the last undo step, so ToolTrial.Cancel, which withdraws one step by number (src/GuitarProWizard.Core/Editing/ToolTrial.cs:92), takes the chord back and leaves the tool's change; changing a setting in the window does the same and runs the tool a second time on top. The guide (docs/manual/guide.md:1812-1815) tells people to switch the keyboard on in Settings and then to play. Medium stands: it needs entry switched on, and Undo repairs it."
+    },
+    "R1-VC13-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:116 returns before midiEntry hears the key let go, Show (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:171) resets nothing, and MidiInputHub.Lose silences the held notes without sending any key let go to the listeners, so the roll outside a take never learns of it. The score resets in both cases. One more way out exists: pressing and letting go of the same key clears it. Low is right: notes are still entered correctly, because the chord timer finishes each chord; only the chord name is wrong."
+    },
+    "R1-VC17-001": {
+      "verdict": "confirmed",
+      "why": "A Preview gives the song Success (src/GuitarProWizard.Core/Batch/SongProcessor.cs:984), src/GuitarProWizard.Core/Export/DragSelection.cs:155 refuses only the other states, and DragJob (src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs:112) does not say that the results are from a Preview, so 150 ms after the click TryGetWholeSong makes the folder and writes the file when the save folder exists. The sentence for Pending ('it is only planned') and docs/manual/guide.md:118 show that a planned row was meant to be left out, and no test covers a song row of a Preview."
+    },
+    "R1-VU04-001": {
+      "verdict": "changed",
+      "fix": "Add a small fixer next to BendSimplifier that ScoreReader.Import runs: it sets IsLinear to false on every tempo mark unless the file is a Guitar Pro 6, 7 or 8 file, where the setting is real. Tell these files by what is in them, a zip that holds Content/score.gpif or a .gpx container (first bytes BCFZ or BCFS), not by 'is a zip': a Capella file (.capx) is a zip too and needs the repair. MIDI, MusicXML and alphaTex files have no gradual tempo marks, so they need no exception. alphaTab does not hand over the length of a transition, so a jump at the right place is the closest correct result, and it is what ScoreShaper plays already. This must be done before or together with R1-U04-003. Files that ScoreShaper already made from old songs keep the wrong mark, because nothing in them tells it from a real one: say in the CHANGELOG that such songs should be converted again. Tests: a small .gp5 song with three tempo changes has no gradual mark after loading and its .gp save writes Linear false for each; the same for a .capx song with a tempo; a .gp song with a real gradual mark keeps it.",
+      "why": "Gp3To5Importer.ReadMixTableChange (line 1145) sets IsLinear = true on every tempo change and only stores the length it read, CapellaParser (line 523) does the same, and GpifWriter (line 939) writes it out; none of the three fixers in src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 touches it, and the first mark of the song is not gradual, so two later changes are needed, as the finding says. The fix would have missed Capella: CapellaImporter reads a zip, and the fix left out all zip files. High and 'likely' stand: that Guitar Pro slides on Linear true is taken from real files, not from running Guitar Pro."
+    }
+  },
+  "extra": []
+}

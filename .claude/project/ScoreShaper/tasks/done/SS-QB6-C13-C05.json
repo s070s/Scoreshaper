@@ -1,0 +1,361 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB6-C13-C05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.969008395625,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB13-C13-C06"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T11:12:21Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "5374a5be",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T23:47:12Z",
+      "updated_at": "2026-12-27T12:13:02Z",
+      "completed_at": "2026-12-27T12:13:02Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "5374a5be"
+  },
+  "task": {
+    "title": "Fix 3 small ux issues: After a click on the loop band, Esc removes the loop also much later, when you meant to clear a selection; Two decided mouse shortcuts o…",
+    "objective": "R6-G04-005: In PressKey clear isLoopBandFocused (and rebuild the overlay when it was set) for every key other than Esc that the music handles, so the band is chosen only until the next action. Put the rule into a small Core function (does this action keep the band's focus) with a test: Esc directly after the click clears the loop; after an arrow key, a typed fret or Shift+Right it clears the selection and the loop stays. R6-G13-007: In Wheel treat the pointer on the ruler, without a modifier key, as zoom in time (ask RollHitTest for the kind). In MouseDown, before HearKeyAt, let Ctrl with the left button on a key select the pitch with the same method as the double-click. Add both to RollHelp, from which the guide's table comes. Tests: a wheel step with y on the ruler changes the time zoom and not the row; Ctrl+click on the key C4 selects every C4 of the track, a plain click selects nothing. R6-G13-008: In ShowIdleStatus put 'N notes selected' before the hint when more than one note is selected ('1 note selected' for one). In HoverAt, when hit.Note is not null, add the note's string and fret (or the drum's name), its length and its velocity to the text; this gives the facts without a new small window. Tests: three selected notes give '3 notes selected' and none gives the hint only; pointing at a note on string 2, fret 5, a quarter long with velocity 95 gives these four values.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-G04-005, R6-G13-007, R6-G13-008)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Drums.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PianoRollView.xaml",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R6-G04-005 (low, ux): You can click the coloured loop band above the music and press Esc to take the loop away. The app keeps this in mind until the next mouse click in the music. If you click the band and then work on with the keyboard, moving with the arrow keys, typing notes or selecting with Shift and the arrows, the next Esc removes the loop instead of clearing the selection. The selection stays, no message says what happened, and Undo does not bring the loop back. Fix: In PressKey clear isLoopBandFocused (and rebuild the overlay when it was set) for every key other than Esc that the music handles, so the band is chosen only until the next action. Put the rule into a small Core function (does this action keep the band's focus) with a test: Esc directly after the click clears the loop; after an arrow key, a typed fret or Shift+Right it clears the selection and the loop stays."
+      },
+      {
+        "id": "FR-002",
+        "description": "R6-G13-007 (low, ux): It was decided that the wheel over the ruler zooms in time and that Ctrl+click on a key of the piano at the left selects all notes of that pitch. The wheel over the ruler scrolls the rows up and down, as it does everywhere else. Ctrl+click on a key only plays the key. Both can be done another way (Ctrl+wheel, and a double-click on the key), and the guide lists only those. Fix: In Wheel treat the pointer on the ruler, without a modifier key, as zoom in time (ask RollHitTest for the kind). In MouseDown, before HearKeyAt, let Ctrl with the left button on a key select the pitch with the same method as the double-click. Add both to RollHelp, from which the guide's table comes. Tests: a wheel step with y on the ruler changes the time zoom and not the row; Ctrl+click on the key C4 selects every C4 of the track, a plain click selects nothing."
+      },
+      {
+        "id": "FR-003",
+        "description": "R6-G13-008 (low, ux): Two things were decided and are not there. The status line should show the number of selected notes; it does so only for a moment after a double-click on a piano key or on the ruler, not after a box, Ctrl+A or single clicks. So before Delete or a tool you cannot see whether 3 or 300 notes are chosen, above all when some are outside the view. And a note should show its pitch, string and fret, length and velocity after a short pause; the status line gives only the pitch and the place of the pointer. Fix: In ShowIdleStatus put 'N notes selected' before the hint when more than one note is selected ('1 note selected' for one). In HoverAt, when hit.Note is not null, add the note's string and fret (or the drum's name), its length and its velocity to the text; this gives the facts without a new small window. Tests: three selected notes give '3 notes selected' and none gives the hint only; pointing at a note on string 2, fret 5, a quarter long with velocity 95 gives these four values."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R6-G04-005: In PressKey clear isLoopBandFocused (and rebuild the overlay when it was set) for every key other than Esc that the music handles, so the band is chosen only until the next action. Put the rule into a small Core function (does this action keep the band's focus) with a test: Esc directly after the click clears the loop; after an arrow key, a typed fret or Shift+Right it clears the selection and the loop stays. R6-G13-007: In Wheel treat the pointer on the ruler, without a modifier key, as zoom in time (ask RollHitTest for the kind). In MouseDown, before HearKeyAt, let Ctrl with the left button on a key select the pitch with the same method as the double-click. Add both to RollHelp, from which the guide's table comes. Tests: a wheel step with y on the ruler changes the time zoom and not the row; Ctrl+click on the key C4 selects every C4 of the track, a plain click selects nothing. R6-G13-008: In ShowIdleStatus put 'N notes selected' before the hint when more than one note is selected ('1 note selected' for one). In HoverAt, when hit.Note is not null, add the note's string and fret (or the drum's name), its length and its velocity to the text; this gives the facts without a new small window. Tests: three selected notes give '3 notes selected' and none gives the hint only; pointing at a note on string 2, fret 5, a quarter long with velocity 95 gives these four values."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R6-G04-005: The mark 'the band has the focus' ends only with the mouse, although the keyboard goes back to the music with the next key.",
+      "Root cause R6-G13-007: Both ways were built for the notes area and never given their own case for the ruler and the keys.",
+      "Root cause R6-G13-008: The status line was built for the place of the pointer and for messages; the two later wishes were not added to it.",
+      "Proof R6-G04-005: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1809-1811 (FocusLoopBandAt) sets isLoopBandFocused on a click on the band and clears it only on another click in the music; the other places are a new song (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1426) and a loop that is gone (line 1720). A key press never clears it: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:839-844 (PressKey) looks at it first, calls ClearTheLoop and returns before the selection is cleared, and all other keys go on to line 859 without touching the mark. src/GuitarProWizard.Core/Editing/EditorScreen.cs:665-674 (ClearTheLoop) is no undo step. The guide describes the two steps one directly after the other: 'Click the band, then press Esc' (docs/manual/guide.md:1215), and Esc clears the selection (docs/manual/guide.md:538).",
+      "Proof R6-G13-007: BR-GE15 (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/PIANO-ROLL-REQUIREMENTS.md line 239: 'Zoom time') and BR-GE39 (line 263: 'Yes'). src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:343-380 (Wheel) decides by ctrl, alt and shift only and never looks whether y is on the ruler; without a key it runs View.ScrollBy(0, ...). src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:235 calls HearKeyAt(x, y, button) and does not hand over the modifiers; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Drums.cs:79-98 (HearKeyAt) plays the pitch and says the click is done. Only a double-click reaches SelectPitchByDoubleClick (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:230). Guide table: docs/manual/guide.md:1590 and :1597.",
+      "Proof R6-G13-008: FR-D14 (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/PIANO-ROLL-REQUIREMENTS.md line 804: 'Show how many notes are selected in the status line') and BR-GF21 (line 293: 'Pitch, string/fret, length, velocity after a short pause'). src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:677-701 (ShowIdleStatus) shows the recording text, the last notice, or the chord name with the general hint; the selection is not asked. The only counts are in src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:100 and :110, right after the two double-clicks. Pointing: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:425-447 (HoverAt) has the note in hit.Note but builds the text from the pitch of the row and the bar.beat of the pointer. The drawing surface in src/GuitarProWizard.App/PianoRollView.xaml has no tooltip.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R6-G04-005 no longer happens. How to see it: Loop these bars for bars 1 to 4, click the band, press Right a few times, select with Shift+Right, press Esc: the band is gone and the notes are still selected. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R6-G13-007 no longer happens. How to see it: Show the piano roll, put the mouse on the ruler and turn the wheel: the rows move. Hold Ctrl and click a key at the left: it sounds, nothing is selected. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R6-G13-008 no longer happens. How to see it: Show the piano roll, press Ctrl+A and look at the status line: no number. Rest the mouse on a note: no small window, and the status line shows for example 'E4   bar.beat 2.1'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorScreenTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "id": "N06",
+  "round": "r12",
+  "checked": [
+    "Table of the places that read or write a pitch, a key, a chord name, a tuning or a range: a search over all of src for RealValue, DisplayTranspositionPitch, TranspositionPitch, Capo, ClefOttava, Ottava, KeySignature, SoundingPitch, note names and flats or sharps, about 330 lines; the lines where sounding and written can differ were followed in the C#",
+    "The rule of the app: notes, keys, scales, ranges, filters, chord tools, piano roll, spoken words, Details, Song check and Compare use the sounding pitch and the sounding key; only the drawing (EditorPage, SheetRenderer), the click on the staff (HitTest), the MusicXML notes and the rows of the piano roll use the written one",
+    "alphaTab: Note.RealValue and DisplayValue, GpifParser (PartSounding, Transpose, keys per track), GpifWriter (Transpose, key of the master bar), the key table, MusicXmlImporter (transpose, harmony), Gp3To5Importer (capo), CapoEffectInfo",
+    "All 1,162 songs: every pitched staff by shift, capo and strings. Not whole octaves: 69 track 2 (-14), 795 five tracks (-10), 1023 tracks 1 (-14) and 9 (-3), 1027 track 3 (-3). Capo: 5, 139, 255, 335, 498, 524, 810, 847, 1005. All with their keys as the file has them and as alphaTab reads them",
+    "Song 1023 (first track -14): opens as a song in D and the voice shows four sharps; song 795 saved as .gp gets E as its key. Both are R4-E01-001",
+    "Songs 5 and 847 (capo 12, shift -12, no guitar sound): a new capo is taken for 'written at the capo' and moves the staff by the capo; the repair of R5-U06-003 leaves capo 12 out and so covers it",
+    "ConcertKeyFixer, WrittenKeySignature, SetWrittenPitchCommand, RollWrittenPitch, StaffPitch, SetPitchCommand, SetNotePitchCommand, SetTuningCommand, SetCapoCommand, SetNotationAtCapoCommand, ChangeInstrumentCommand, SetInstrumentCommand, ChangeSoundCommand, Repitcher, NoteRefretter, TrackRanges, TrillCommand, HarmonizeCommand, ChordPlacement, Fretboard, ChordBoxWindowState, BarChords, ChordNames, TunerState, TuningWindowState, KeyFinder, KeySpelling, AccidentalCommand, MusicXmlPart, MusicXmlNotes, TextTabWriter, the clef and octave parts of HitTest and SheetRenderer"
+  ],
+  "already_known": [
+    "R4-E01-001",
+    "R1-C01-008",
+    "R1-VC01-002",
+    "R3-D06-001",
+    "R5-U05-003",
+    "R5-U06-003",
+    "R9-VK18-001",
+    "R9-VK18-002",
+    "R11-M12-001",
+    "R1-C11-008",
+    "R3-D14-007",
+    "R10-VL09-001",
+    "R1-C05-019",
+    "R2-B15-009"
+  ],
+  "not_checked": [
+    "How Guitar Pro itself shows a capo of -1, and whether it draws chord names of a transposed track as written or as sounding",
+    "MusicXML chord names of a transposed part: that other programs write them at the written pitch is from knowledge of the format; there is no such file in the input folder",
+    "Capella and alphaTex songs with a sounding shift (TranspositionPitch) were not followed again: R2-B01-004 has them",
+    "Library list, audio to tab and the MIDI writers were read only at the lines that touch a pitch or a tuning"
+  ],
+  "findings": [
+    {
+      "id": "R12-N06-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A track with a capo of -1, which old Guitar Pro songs can hold, says 'Capo: None', cannot get a new tuning, and gets wrong frets or a wrong pitch in every other file",
+      "problem": "Some writers of old Guitar Pro songs set the capo to -1 to tune a guitar half a tone lower without touching its strings. In 'Obscura - Vortex Omnivium.gp5' the two rhythm guitars are Eb standard with capo -1, so they sound in D standard, like the two other guitars, which are written in D standard. ScoreShaper plays this right, but half of the program does not know it. Details says Capo 'None' and an Eb tuning. A new tuning is always refused with 'The capo goes on fret 1 to 12, or off.', although the box says it is off, and choosing None again does nothing. A run with Retune to D standard moves these two guitars one fret up, so every open low string becomes fret 1: whoever tunes to D and plays the tab is half a tone too high against the other guitars. In the MusicXML file the capo is missing: strings and frets there say half a tone more than the notes, and when ScoreShaper opens its own file, these two guitars sound half a tone too high. The text tab has the same fault. On paper stands 'Capo. fret -1'.",
+      "proof": "Real values: song 810, tracks 1 and 2 have capo -1, tuning 63 58 54 49 44 39, 2,415 notes; tracks 3 and 4 have capo 0, tuning 62 57 53 48 43 38. alphaTab takes the number as it is (AlphaTab.Importer/Gp3To5Importer.cs:453) and adds it to every string (AlphaTab.Model/Note.cs:477), so the open low string sounds 38. No fixer in src/GuitarProWizard.Core/Loading looks at the capo. Details: src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:130 shows a number only above 0, and :171 returns without doing anything when the text is the one shown. Tuning: src/GuitarProWizard.Core/Editing/TuningWindowState.cs (Apply) hands the staff's own capo to SetTuningCommand, whose check at src/GuitarProWizard.Core/Editing/TuningCommands.cs:125 refuses a capo below 0; Change instrument with Keep the capo goes the same way (src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:55 and :70). Run: src/GuitarProWizard.Core/Pitch/Repitcher.cs:101-103 (PlanStringedStaff) adds the capo to the new strings, D standard 38 - 1 = 37, so the sounding 38 goes to fret 1; the strings differ from the target only because the -1 is not counted. The 139 low notes of pitch 38 in these two tracks, all open today, become fret 1. MusicXML: src/GuitarProWizard.Core/Export/MusicXmlPart.cs:296 writes a capo only above 0 and :293 writes the strings without it, while src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:81 writes the sounding pitch and :239-240 the string and fret: string 6, fret 0, tuning 39, pitch 38. alphaTab reads string and fret, so the note is 39 after opening. Text tab: src/GuitarProWizard.Core/Export/TextTabWriter.cs (LabelsOf) names the strings D# G# C# F# A# d#; the guide says only that a capo is not carried. Drawing: AlphaTab.Rendering.Effects/CapoEffectInfo.cs draws 'Capo. fret' with any number that is not 0. No test has a capo below 0.",
+      "how_to_see": "Open 'Obscura-Vortex Omnivium.gp5' in the Editor, track 1: Capo says None. Open Tuning, choose D standard, OK: refused. Export as MusicXML and open that file: tracks 1 and 2 clash with tracks 3 and 4 by half a tone.",
+      "root_cause": "A capo below 0 is taken over from the file, but it is no capo: it is a lower tuning, and only the sum of both is right.",
+      "fix": "In ScoreReader.Import add a small fixer after the others (for example CapoFixer in Core/Loading): on every staff with strings and a capo below 0 add the capo to each string of the tuning, give the tuning its name again with Tunings.NameOf, and set the capo to 0. Frets and sound stay exactly the same, so nothing else has to change. When a string would fall below 0, leave the staff as it is. Mention it nowhere on screen: the song sounds and fingers as before. Tests: a staff in Eb standard with capo -1 comes out in D standard with capo 0, same frets, same sounding pitches; a retune to D standard then leaves its frets alone; its MusicXML opens with the same pitches; a capo of 0, 5 and 12 is not touched."
+    },
+    {
+      "id": "R12-N06-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "Chord names of a trumpet, clarinet or saxophone part from MusicXML are taken as sounding chords: Ostinato and Random pattern then play in another key than the song",
+      "problem": "A lead sheet for a B flat trumpet or an alto saxophone is written higher than it sounds, and its chord names are written for that player too: where the song sounds C, G7, F, the trumpet sheet says D, A7, G. ScoreShaper moves the notes of such a part to their sounding pitch when it opens the file, but not the chord names. Ostinato and Random pattern, left with an empty chord list, follow 'the chord names of the song'. In a guitar or bass track of this song they then write notes for D, A7 and G, a whole tone too high against the tune, on an alto saxophone sheet a sixth too high. The view 'Concert pitch' shows the notes as they sound, but the names above them stay those of the trumpet, so C E G stands under D. 'Name from notes' writes the sounding name in the same track, so both kinds end up side by side.",
+      "proof": "alphaTab: AlphaTab.Importer/MusicXmlImporter.cs:2689-2699 adds the part's transposition to every note, while :1257-1301 (_parseHarmony) stores root and kind as they stand in the file and never looks at the transposition. src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) repairs drums, bends and keys, no chord names. src/GuitarProWizard.Core/Editing/BarChords.cs:155 and :169-188 (NameInBar) take the first name of the bar from the chosen track or any other track of the song, and :156 (Parse) turns it into a chord without the shift of the staff it came from. The callers are src/GuitarProWizard.Core/Editing/OstinatoTool.cs:106 and src/GuitarProWizard.Core/Editing/RandomPatternTool.cs:131; the dialogs say 'With no chords added, the chord names of the song are used.' (OstinatoTool.cs:45, RandomPatternTool.cs:50). Worked through: trumpet, chromatic -2, name D: the root is 2, so the pattern is built on D while the notes of the bar sound C E G (60 64 67). Everything else of the song is held at sounding pitch: src/GuitarProWizard.Core/Editing/ChordNameTool.cs:343 names a chord from RealValue, and the key is kept as it sounds (src/GuitarProWizard.Core/Editing/WrittenKeySignature.cs:6-9). The view: src/GuitarProWizard.Core/Editing/EditorPage.cs:351-357 (ShowAtSoundingPitch) sets only the shift of the staff to 0. That score programs write the chord names of a transposed part at its written pitch is from knowledge of the format; the input folder has no such file. The repairs of R1-C01-008 (key), R4-E11-005, R4-E11-006 and R12-N02-001 (kind and bass of the names) leave the root as written.",
+      "how_to_see": "Open a MusicXML lead sheet of a B flat instrument with chord names, add a bass track, select its first bars, Tools, Ostinato with an empty chord list: the line under the settings names the chords of the trumpet sheet, a whole tone above the sound.",
+      "root_cause": "The reader moves the notes of a transposed part to the sounding pitch and leaves its chord names at the written one, and the app has no rule which of the two a chord name is.",
+      "fix": "Make the rule the same as for the key: the song keeps sounding chord names, the drawing shows them moved. 1) In the MusicXML branch that R1-C01-008 adds to ConcertKeyFixer, move the chord names of every staff whose DisplayTranspositionPitch is not a whole number of octaves by that number with ChordNames.Transpose (flats when the sounding key has flats); whole octaves change nothing. Run it after the repairs of R4-E11-005, R4-E11-006 and R12-N02-001, so that bass notes and all kinds are readable. 2) Where WrittenKeySignature.Show and Restore give the bars their written key for a drawing (EditorPage and SheetRenderer), show the chord names of the same staves moved up by the written pitch and put them back; with Concert pitch on nothing is moved. Name this in the guide under Written pitch in half a sentence. Tests: a trumpet part with D, A7/C# and G over sounding C, G7/B and F: the song holds C, G7/B, F; the page draws D, A7/C#, G, and with Concert pitch C, G7/B, F; Ostinato on a guitar track builds on C, G and F; a flute and a guitar written an octave up keep their names; the song's names are the same after a drawing.",
+      "question": {
+        "text": "Is a chord name of a track with a written pitch the sounding chord or the one its player reads?",
+        "options": [
+          "The song keeps the sounding name and the page shows it moved, as with the key",
+          "The song keeps the name as written, and each tool takes the shift off"
+        ],
+        "chosen": "The song keeps the sounding name and the page shows it moved, as with the key",
+        "why": "Every tool already works with sounding pitches, and the key signature follows the same rule, so only the reading and the drawing change.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R12-N06-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Click the key signature of a clarinet or saxophone staff and the Key box names another key than the one drawn there, without a word why",
+      "problem": "A track with a written pitch shows its own key: in a song in C a B flat clarinet shows two sharps, D major. A click on these two sharps opens the Key box in Details, and there stands C Major. Somebody who wants the staff to be in D picks D; then the whole song goes to D and the clarinet shows four sharps. Nothing on the screen or in the guide says that the box means the key that sounds. In 'Symphony X - Rediscovery Part II' the track Keyboard is drawn with three flats and the box says C.",
+      "proof": "The staff: src/GuitarProWizard.Core/Editing/EditorPage.cs:319 draws with WrittenKeySignature.Show, and :699-712 (AddSignatures) puts the clickable field on the drawn, written key. The box: src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:81 leads that field to PanelField.Key, whose value at :132 and :133 is KeyOf(CurrentMasterBar), the sounding key, with the plain labels 'Key' and 'Major or minor' (src/GuitarProWizard.App/ViewModels/EditorSidePanelViewModel.cs:34). A pick writes the sounding key to every staff (src/GuitarProWizard.Core/Editing/BarCommands.cs:742-754). Worked through with WrittenKeySignature.Shown: concert 0 with +2 gives 2; after D is picked, 2 with +2 gives 4; song 1027, track 3, shift -3 in the file: 0 gives -3. The guide says at docs/manual/guide.md:568 only that Key is the root note, and at :672 that Written pitch changes neither notes nor sound; it does not say that the staff then has a key of its own. R4-E01-001 repairs what is saved and read, not this box.",
+      "how_to_see": "New song in C with a piano, Tools, Written pitch, 2. The staff shows two sharps. Click them: the Key box says C. Pick D: the staff shows four sharps.",
+      "root_cause": "The key is stored as it sounds and drawn as it is read, and the box that opens from the drawing does not say which of the two it means.",
+      "fix": "Keep the box as it is, because the key belongs to the whole song. When WrittenKeySignature.Shown of the cursor's staff differs from the key of the bar (not with Concert pitch on), show one line under the two key boxes: 'The song sounds in C Major; this track is written in D Major.', made with KeyPick.Of from both signatures, and give the same words to the screen reader as the help text of the box. Add to the guide at Written pitch: 'The staff then shows its own key; the Key box always means the key that sounds.' Tests: the sentence for +2 in C, for -3 in C (E flat), none for +12, none for a drum track and none with Concert pitch on."
+    }
+  ]
+}

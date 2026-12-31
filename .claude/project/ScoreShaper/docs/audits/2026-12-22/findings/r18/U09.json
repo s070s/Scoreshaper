@@ -1,0 +1,73 @@
+{
+  "id": "U09",
+  "round": "r18",
+  "checked": [
+    "The four songs with their real values: 417 (Firewind Raging, .gp4, 97 bars, repeats with endings 1+3 and 2+4, 2 tracks), 708 ((CLICK HERE) One, .gp5, 219 bars, 7 tracks, many sections, 2/4 and 3/4 bars), 999 (Hunting High And Low, .gp3, 189 bars, 7 tracks a half step lower), 128 (Sixes and Sevens, .gp5, 173 bars, bars in 11/16, 5/8 and 7/8)",
+    "Where am I: the spoken sentence, the status line, F6, Tab, the section keys, Go to, track and voice keys, the end of the song, the move after a note is entered, the cursor while playing, after Pause and after Stop",
+    "What is chosen and was something changed: selection keys, copy, cut, paste, delete, undo and redo, the messages of keys, buttons and menu lines, the unsaved mark, the save notice",
+    "Harmony: Chord name with the series, Name from notes, Chord builder, Find scale of selection, Harmonize, a second voice typed with letters and frets, the voice tools",
+    "Rhythm dictation: Play selection, loop, speed, metronome, count-in, note lengths, dots, tuplets, ties, rests",
+    "Transposition for clarinet: Add track with a Clarinet, Duplicate track, Change instrument, Transpose, Written pitch, Concert pitch, the key on the staff, typed letters, the Pitch and Octave boxes of Details",
+    "Analysis: Section, sections in Go to, key, time signature, tempo and repeat boxes of Details, Roman numerals and key spelling",
+    "Large print and contrast theme: the Look settings with high contrast, the score colours and overlays, zoom, Print and Export sizes",
+    "Handing in: Print, Export as PDF, MusicXML export (parts, notes, keys, transposition, notice), Export as audio, their windows by keyboard and what a screen reader is told"
+  ],
+  "already_known": [
+    "R1-U09-001",
+    "R1-U09-002",
+    "R1-U09-003",
+    "R2-B05-009",
+    "R4-U09-003",
+    "R6-U09-002",
+    "R6-U09-003",
+    "R10-L16-001",
+    "R11-VU09-001",
+    "R1-C05-008",
+    "R2-B05-004",
+    "R3-D04-005",
+    "R6-G08-002",
+    "R16-T20-001",
+    "R7-H06-001",
+    "R1-VC01-002",
+    "R1-C04-004",
+    "R5-U05-003",
+    "R12-N06-003",
+    "R16-VT15-002",
+    "R9-U09-001",
+    "R1-U03-001",
+    "R3-D04-001",
+    "R3-D04-002",
+    "R4-E07-007",
+    "R1-C04-016",
+    "R2-U04-003",
+    "R1-C14-008",
+    "R1-C18-006",
+    "R10-U09-005",
+    "R13-U09-001",
+    "R13-U09-002",
+    "R13-VU09-001",
+    "R5-U04-002",
+    "R5-VU04-001"
+  ],
+  "not_checked": [
+    "Nothing was run: no app, no screen reader, no sound, no print. All results come from the code, the visible texts, the guide and the shared song reader.",
+    "How a screen reader of the user orders and repeats two sentences that come close together cannot be seen in the code.",
+    "The colours of a contrast theme were followed in the code only, not looked at on a screen."
+  ],
+  "findings": [
+    {
+      "id": "R18-U09-001",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "On a clarinet, trumpet or saxophone track with a written pitch the screen reader and the Pitch box in Details name another note than the staff shows",
+      "problem": "A blind student writes a part for B flat clarinet and sets Written pitch to +2, as the guide says. The staff, the print and the PDF now show D where C sounds. The screen reader still says 'C' on that note, and the Pitch box in Details says C as well. So she reads her own part one step lower than the player will read it, and she cannot check by ear whether the sheet is right. Nothing says that the spoken name is the sounding one. A sighted user who picks F# in the Pitch box gets G# on the staff. On an alto saxophone every name is a sixth away. Once the planned repair of the typed letters is in, it gets worse: she types D, the staff shows D and the voice answers 'C'. In the test folder 4 of 1,162 songs have such a track with notes (places 69, 795, 1023 and 1027); every part made with Written pitch has it.",
+      "proof": "src/GuitarProWizard.Core/Editing/SpokenCursor.cs:61 (Sentence) takes EditorCursor.SoundOf(note) for the name, and src/GuitarProWizard.Core/Editing/EditorCursor.cs:94 (SoundOf) is the note's RealValue, the sounding pitch. src/GuitarProWizard.Core/Editing/SpokenCursor.cs:91 (NameWords) spells it with KeySpelling.NameOf and the bar's own key; neither asks the staff for DisplayTranspositionPitch. src/GuitarProWizard.Core/Editing/EditorToolbar.cs:162 puts this sentence into the status line, and src/GuitarProWizard.App/EditorView.xaml:678 is the live line that is read. Details does the same: src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:305 (PitchName) and :125 (Octave) use RealValue, :311 (PitchChoices) spells the list for the sounding key, and :335-336 (SetPitch) writes the chosen name as a sounding pitch class. The staff is drawn from alphaTab's DisplayValue, which is RealValue minus Staff.DisplayTranspositionPitch, and src/GuitarProWizard.Core/Editing/WrittenPitchCommand.cs:50 sets that field to minus the chosen number. With values: song in C, Written pitch +2, sounding note 64: DisplayTranspositionPitch -2, drawn 66 = F# under two sharps (src/GuitarProWizard.Core/Editing/WrittenKeySignature.cs:19-33), spoken 'E', Pitch box 'E'. Choosing F# in the box gives sounding 66, drawn 68 = G#. docs/manual/guide.md:672 says the track is read as a transposing instrument is written; docs/manual/guide.md:380 gives the spoken note name without an exception. Known neighbours have other causes: R5-U05-003 is only the typed letter, R12-N06-003 only the Key box, R1-C11-008 only the status line of the piano roll.",
+      "how_to_see": "Song in C with a clarinet track, Tools, Strings and tuning, Written pitch, +2. Put the cursor on a note that sounds E: the staff shows F sharp, the screen reader says 'E' and Details shows Pitch E. Choose F# in the Pitch box: the staff shows G sharp.",
+      "root_cause": "The spoken sentence and the Pitch and Octave boxes take the sounding pitch and the sounding key, while the staff, the print and the cursor's line use the written pitch.",
+      "fix": "One small helper in Core gives the shown note of a staff: sounding pitch minus DisplayTranspositionPitch, spelled for WrittenKeySignature.Shown; when the shift is a whole number of octaves, on a drum track and with Concert pitch on it returns the sounding note as today. Use it in SpokenCursor.Sentence and say the sound after the name: 'quarter note, F sharp, sounds E'. EditorScreen.ConcertPitch has to be handed to SpokenCursor through EditorToolbar. In EditorSidePanel use the same helper for Pitch, its list and Octave, and take the shift off again in SetPitch and SetOctave before SetNotePitchCommand, for each selected note by its own staff. Build it after R5-U05-003 (the letters), together with R1-U09-001 and R11-VU09-001, so that the place on an empty staff line and the notes of the beat use the same names. Add to docs/manual/guide.md at Written pitch: 'The note names in Details and for a screen reader are then those of the staff.' Tests: +2 in C, sounding 64 is spoken 'F sharp, sounds E' and the box says F#; choosing F# leaves the note at 64; an alto saxophone (+9) in E flat, sounding E flat is spoken as C; a guitar (12) and a piano keep their present sentence word for word; Concert pitch on gives the sounding name; two selected notes keep their own shift.",
+      "open_task": null
+    }
+  ]
+}

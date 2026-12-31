@@ -1,0 +1,88 @@
+{
+  "id": "K14",
+  "round": "r9",
+  "checked": [
+    "All comment blocks of src (about 9,950 in 905 .cs and .xaml files: App, Core, command line, Audio Add-on) listed by an own script and read once",
+    "Every cref in the comments (1,755) against the declarations of today: all lead to something that exists; names of classes and members in plain comment text by a second script",
+    "Every comment that names a menu line, against the menus built in EditorMenuBar.cs (File, Edit, Note, Bar, Voice, Track, View, Play, Check, Tools)",
+    "Comments with a number, against the constant or the code: song check 500 lines, tempo changes 400 rows, line delay 0 to 300 in steps of 25, microphone 20 times a second and 2 s of silence, tempo 20 to 400, drag threshold 4 px, 3 backups and 3 spoiled ones in a row, swing 50 to 75, 32 loudness steps of a hairpin, 3 likeliest keys, 2 s tail, 18 drums of the Euclidean tool, bend and pre-bend heights, 4 inversions, six steps of Get started, alphaTab's system padding of 10",
+    "Comments that lean on alphaTab: the multi-bar rests against ModelUtils.BuildMultiBarRestInfo of 1.8.4 (the same steps), and the grace note kinds",
+    "Comments that lean on another place of the app: presets and personal settings, reset of the settings, the hands of the piano roll against Double staff, part fingerprints, the cross-check of the Audio Add-on, the one sound of the app",
+    "Members with two <summary> blocks, by script over all of src: three places"
+  ],
+  "already_known": [
+    "R1-C03-012",
+    "R1-C06-022",
+    "R1-C18-021",
+    "R2-B17-005",
+    "R2-VB03-001",
+    "R4-E07-007",
+    "R5-U08-002",
+    "R6-G11-007"
+  ],
+  "not_checked": [
+    "Nothing was run. Comments about how Windows, WPF, the sound card or a driver behaves, and measured values in comments (seconds, megabytes, percent right of the Audio Add-on), were read but not measured again",
+    "Of the roughly 9,950 comment blocks, those that only repeat the name of their member were read but not followed into the code; the claims with a number, a name, a menu or a promise about another place were followed, but not every plain description of what a method does",
+    "alphaTab's usual distance of tab lines, given as 13 in EditorSheet.cs:39: the formula in the engraving settings was seen, the size of the music font it is worked out from was not",
+    "Comments that name a rule number (FR-, BR-, NFR-) or a task were not compared with the specification texts",
+    "Comments in tests and in the release and tool scripts are outside this look"
+  ],
+  "findings": [
+    {
+      "id": "R9-K14-001",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Eleven notes in the code still send the reader to the Edit or Bar menu for the voice tools, which moved to the Voice menu",
+      "problem": "The Editor got a menu of its own for voices. The notes in the code still say that Add voice, Remove voice and Delete empty rests are in the Bar menu, and that Move to voice, Copy voice, Split into voices and the two Merge lines are in the Edit menu. Users do not see this. Whoever changes these tools or writes help text from the notes will name the wrong menu.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:408 (VoiceMenuTitle) holds Add voice, Remove voice, Move to voice, Copy voice, Split into voices, Merge voices, Merge tracks as voices and Delete empty rests; of the lines named in the notes the Edit menu (src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:332) has only Split into tracks. Wrong 'Bar menu': src/GuitarProWizard.Core/Editing/VoiceTools.cs:203, src/GuitarProWizard.Core/Editing/EditorTools.cs:1540 and :1554. Wrong 'Edit menu': src/GuitarProWizard.Core/Editing/VoiceMoveTool.cs:3, src/GuitarProWizard.Core/Editing/SplitIntoVoicesCommand.cs:6, src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:6, src/GuitarProWizard.Core/Editing/TrackVoiceTools.cs:6 (true for Split into tracks only), src/GuitarProWizard.Core/Editing/EditorTools.cs:1561, :1583, :1587 and :1591 (the last one also true for Split into tracks only). List of the menus: src/GuitarProWizard.App/EditorView.xaml:172 leaves out Voice and Tools. src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:6 (MenuSetting) speaks of 'the Play menu' and 'the same three' settings, but the list below it also holds settings of the View and Track menus, about 25 in all.",
+      "how_to_see": "Search src for 'Edit menu' and 'Bar menu' in lines about voices and open the Voice menu of the Editor beside it.",
+      "root_cause": "When the Voice menu was made, the lines were moved but the notes that name their menu were not searched for.",
+      "fix": "Write 'Voice menu' in the eleven lines; in TrackVoiceTools.cs:6 and EditorTools.cs:1591 keep 'Edit menu' for Split into tracks. In EditorView.xaml:172 leave out the list and say that EditorMenuBar is the list. In EditorMenuBar.cs:6 write 'A setting that a menu line switches on or off'. No test needed.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K14-002",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Eleven notes in the Editor's code describe older rules: no new drum tracks, swing from 0 to 66 percent, only triplets, only bar numbers in Go to",
+      "problem": "These tools were extended, but the notes that explain them were not. They say, for example, that a drum track cannot be added, although it can, and that swing goes from 0 to 66 percent, although the window offers 50 to 75. The app itself does the right thing. Someone who trusts the notes could put an old limit back or write it into the guide, as already happened with the drum tracks (R1-C06-022, R2-B17-005).",
+      "proof": "Drums: src/GuitarProWizard.Core/Editing/WritePatternCommand.cs:10-11 ('A drum track cannot be added yet'), src/GuitarProWizard.Core/Editing/EditorTools.cs:428 ('never a new drum track') and :641 ('Drum tracks ... are refused'), against src/GuitarProWizard.Core/Editing/WritePatternCommand.cs:67 (SoundFor gives a drum staff the Drums family) and src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:71 (CopyTrack adds a drum track); the known repairs correct the guide and the class comment of NewTrackCommand only. src/GuitarProWizard.Core/Editing/TrackCommands.cs:38 (CheckPitched) says 'drum tracks are only shown', but drum hits are edited (src/GuitarProWizard.Core/Editing/DrumHitCommands.cs:18); the method refuses only strings, tuning and sound. Short name: src/GuitarProWizard.Core/Editing/TrackCommands.cs:280 says 'the first 10 letters', but :143 (ShortNameOf) gives at most 7 letters and '...' for a longer name. Swing: src/GuitarProWizard.Core/Editing/EditorTools.cs:897 says 0 to 66 percent; src/GuitarProWizard.Core/Editing/RollRhythmTools.cs:35 takes SwingMarks.Straight to SwingMarks.Hardest, 50 to 75. Go to: src/GuitarProWizard.App/EditorView.xaml:211 says 'always a bar number'; src/GuitarProWizard.Core/Editing/EditorGoTo.cs:17 (Prompt) is 'Bar number or section'. Tuplets: src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs:13 says that three filled triplet steps become a 3:2 tuplet; src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:584 (NotesFillExactly) works for the group size of any tuplet grid and allows rests in it. Bends: src/GuitarProWizard.Core/Editing/GuitarBendTool.cs:7 and src/GuitarProWizard.Core/Editing/EditorTools.cs:1336 leave the unison bend out of the list of kinds; src/GuitarProWizard.Core/Editing/GuitarBendCommand.cs:43 (All) has it. Two descriptions on one value: src/GuitarProWizard.Core/Editing/EditorKeys.cs:409-410 (NoKey), a third place beside the two of R1-C03-012.",
+      "how_to_see": "Read each note beside the line of code named after it.",
+      "root_cause": "The notes repeat limits and lists that stand in the code; when the limit changed, only the code was changed.",
+      "fix": "Correct the notes: a drum track gives a new drum track with the same kit; CheckPitched refuses a drum track because it has no strings, tuning or sound; a long name is shortened as ShortNameOf does; for swing, bend kinds and the Go to box name SwingMarks, GuitarBendKind.All and EditorGoTo instead of repeating their content; 'a group of a tuplet grid is written as that tuplet, with rests in its empty places'. Join the two descriptions of NoKey. Do it together with R1-C06-022, R2-B17-005 and R1-C03-012. No test needed.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K14-003",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The notes that say which lists of settings must be kept the same name a wrong place and call lists equal that are not",
+      "problem": "Which settings a preset leaves alone is written down in several lists, and the notes ask the reader to keep them the same. One note names a place that does not exist, the other says 'same list' about lists that differ. Whoever adds a setting cannot tell from them where it has to be entered. That is how a personal setting gets lost when a preset is chosen.",
+      "proof": "src/GuitarProWizard.Core/Settings/PersonalSettings.cs:5 names SettingsViewModel.IsKeptAcrossPresets as the list with 'the same ones'; that method is in src/GuitarProWizard.App/ViewModels/MainViewModel.cs:496, is private and has other names in it (folders, key choices, the look). src/GuitarProWizard.App/ViewModels/SettingsViewModel.More.cs:413 (IsPersonalProperty) says 'Same list as PersonalSettings', but it holds 19 names, src/GuitarProWizard.Core/Settings/PersonalSettings.cs:14 (DoesNotChangeRunOutput) holds 7 and :18 (CopyInto) copies 5. The words in brackets of both notes leave out the step of the loudness and 'open the last song again' (VelocityStep, ReopenLastSong), and the one in SettingsViewModel.More.cs also the New song texts. src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:15 says that SettingsViewModel.More.cs holds everything else, but SettingsViewModel.Library.cs and SettingsViewModel.Sheets.cs exist too. In the window's frame: src/GuitarProWizard.App/MainWindow.xaml:81 names Ctrl+1 and Ctrl+2 for the rail, which has a third item, Audio, with Ctrl+3 (src/GuitarProWizard.Core/Help/AppKeys.cs:51). src/GuitarProWizard.Core/Settings/WindowPlacementStore.cs:8 speaks of the main window only, while its own constructor note at :18 says that dialogs use it too.",
+      "how_to_see": "Search src for IsKeptAcrossPresets: the only method of that name is in MainViewModel.cs. Put the three lists side by side.",
+      "root_cause": "The list was split and moved as settings were added, and the notes that connect the parts were left as they were.",
+      "fix": "Write above each list what it decides and where the others are: MainViewModel.IsKeptAcrossPresets (does not make the preset 'Custom', takes in SettingsViewModel.IsPersonalProperty), PersonalSettings.CopyInto (what is carried over when a preset is chosen; the Editor, look, keyboard and sound settings are carried over by the caller) and PersonalSettings.DoesNotChangeRunOutput (does not make the results out of date). Take 'same list' and the copied enumerations out. Correct the other three notes. Do it together with the open repair of the paper size, which adds a setting to CopyInto. No test needed for the notes.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K14-004",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Five notes about playing say that everything sounds through Windows' own synth, although ScoreShaper has its own sound",
+      "problem": "Since the app has its own sampled sound, songs, the MIDI keyboard and the test tone of the tuning window use whichever sound is chosen in Settings. The notes at these places still promise the Windows sound, and one gives it as the reason why playing starts at once. With ScoreShaper's sound the start can wait for the sounds to load. Someone looking for a delay or a wrong sound would look in the wrong place.",
+      "proof": "src/GuitarProWizard.App/Sound/SongPlayer.cs:8 ('the notes go straight to Windows' MIDI output, so the sound starts at once'), but :98 of the same file waits for SoundDevice.Prepare while the sampled sound loads. src/GuitarProWizard.App/Sound/MidiInputHub.cs:9, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:12 and src/GuitarProWizard.Core/Playback/MidiLiveSound.cs:7 say 'through the Windows synth' or 'on the Windows synth'; src/GuitarProWizard.App/Sound/SoundDevice.cs:72 (SendLive) sends to the sound in use and starts loading the sampled one. src/GuitarProWizard.App/TuningWindow.xaml.cs:168 (Hear) says 'through Windows' MIDI output, at once' and calls the same SongPlayer. The right description stands in src/GuitarProWizard.App/Sound/SoundDevice.cs:7-8.",
+      "how_to_see": "Read the five notes beside the class comment of SoundDevice.",
+      "root_cause": "The switch between the two sounds was put behind SoundDevice, so the callers needed no change, and their notes were not looked at.",
+      "fix": "In all five write 'through the app's sound (SoundDevice)'. In SongPlayer: the song starts at once, or as soon as the sampled sound has loaded. In TuningWindow.xaml.cs drop 'at once'. No test needed.",
+      "open_task": null
+    }
+  ]
+}

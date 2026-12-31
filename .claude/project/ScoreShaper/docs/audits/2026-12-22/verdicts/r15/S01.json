@@ -1,0 +1,69 @@
+{
+ "id": "S01",
+ "round": "r15",
+ "verdicts": {
+  "R15-S01-001": {
+   "verdict": "changed",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": false,
+   "title": "In 'Choose keys' the Delete key takes a song out of the list without a question, and it is then not moved with the others",
+   "problem": "After a run with 'Move to key' you open 'Choose keys', where the songs with an unclear key wait. Click a row, or pick a key and want to clear the pick again, and press Delete: the whole song disappears from the list. No question, no message, and Ctrl+Z does not bring it back. 'Move chosen songs' then leaves the song out without a word, while the notice above the results still counts it. The song file and its results are not touched, and the row is back after the next 'Move chosen songs' with another song, or after a new Preview or run. When the last picked song was taken out like this, 'Move chosen songs' still looks usable but does nothing.",
+   "fix": "Add CanUserDeleteRows=\"False\" to the table at MainWindow.xaml:986. Delete then does nothing there. Add a test that reads every XAML file of the app as text and asks that each DataGrid has CanUserDeleteRows False or IsReadOnly True, so a new table cannot forget it. R15-S01-002, R1-C18-008 and R1-U09-020 change the same few lines of this table.",
+   "why": "TRUE: the table at src/GuitarProWizard.App/MainWindow.xaml:986 has neither IsReadOnly nor CanUserDeleteRows, and its source is an ObservableCollection (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:210). The WPF reference file on this PC (PresentationFramework.xml, 10.0) confirms that CanUserDeleteRows is true by default and that the Delete command of the application removes rows. A click on the key box also selects its row, and a drop-down that is not editable lets Delete through; Ctrl+A and Delete would take all rows. The step inside WPF was not tried, so likely. LOW INSTEAD OF MEDIUM: 'the only way to get the row back is a new run' is wrong. The merge with the last run (MainViewModel.Run.cs, MergeWithLastRun) keeps every song that was not made again, and ShowKeyChoices builds the rows anew from it, so the next 'Move chosen songs' with any other song brings the row back. A key that was picked is stored at once (Settings.SetKeyChoice in OnKeyChosen) and the next normal run uses it (src/GuitarProWizard.Core/Batch/SongProcessor.cs:460). No file and no result is lost, and the row goes away before the user's eyes. NO DUPLICATE: R1-C17-002, R1-C17-015, R1-C18-008, R1-U09-020 and R3-D10-003 are about the same window part but none about Delete."
+  },
+  "R15-S01-002": {
+   "verdict": "changed",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "fix": "Give the TextBlock at MainWindow.xaml:993 ToolTip File, as in the results table. Give the column Width 360 and MinWidth 230 in place of MaxWidth 360: it looks as today, but can be pulled wider. (Not Width *: on a wide window the key box would then stand far away from the name, at the right edge.) No test is needed beyond a look at a small and a wide window; the text check of tables from R15-S01-001 can also ask that a cut song name has a tooltip.",
+   "why": "TRUE: MaxWidth 360, cut with dots, no tooltip. Counted again: of the 1,162 songs 167 have a file name of more than 55 letters (272 more than 50, the longest 96). NO DUPLICATE of R1-C18-017 (SS-QB-C18-C06): that one is only about the width of the column in the results table, which already has the tooltip. THE FIX IS CHANGED only in the width. Best together with R15-S01-001, the same lines."
+  },
+  "R15-S01-003": {
+   "verdict": "changed",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "fix": "Rebuild notes the names of the closed groups from the rows it finds, but only when the text of the last build was empty; no change event of the rows is needed. While something is typed, open every group that is shown, also the group around it ('From audio' stands inside 'Your songs'); when the box is empty again, give every group its noted state, also a group that was away. A group closed by hand during a search stays closed until the text changes. Put the rule (search text, closed names, group name, answer open or closed) into a small Core class beside ListMerge and test: a closed group with a hit is open during the search and closed after it; a closed group without a hit is closed after it; an open group stays open; a hit in an inner group opens both. Build it with or directly after R2-B06-003 (SS-QB-C08-B07), which changes the same method.",
+   "why": "TRUE, every step followed in src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:123-149, FileNodes.cs:11 and src/GuitarProWizard.Core/Editing/ListMerge.cs:33-36. NO DUPLICATE: R2-B06-003 is about the speed of the same method, and none of the kept findings of R4-E speaks of closed groups. Low is right: the heading stays and one click opens it. The fix only says more exactly when the closed names are noted, and names the inner group."
+  },
+  "R15-S01-004": {
+   "verdict": "changed",
+   "severity": "low",
+   "confidence": "likely",
+   "needs_live": false,
+   "fix": "Give RefreshAsync an optional path to choose. After a rename ChangeFile hands over outcome.NewPath; after a delete the song that stood below the deleted one in the same group, else the one above it. Hand the path to RefreshAsync only, not to ShowRecent, which still works with the old lists and would choose the row under Recent. Keep the wish (path and group) in a field until a reading of the folders that was started after the rename has been shown, because an older reading may be thrown away (R9-K09-001) and closing the name window can start another one (R13-P20-002). SelectAgain chooses the row in the same group as before (a song can stand under Recent and under Your songs), OnSongTreeItemSelected already brings it into sight, and when the tree had the keyboard, the keyboard goes to that row. A click on another song in between ends the wish. Put 'which path is chosen after a delete' into a small Core function and test the middle, the last and the only song of a group, and a rename that moves the song to another place in the list.",
+   "why": "TRUE: src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs:77-109 gives the new path only to the open song, SelectAgain (EditorFilesViewModel.cs:173) looks for the old path, and OnSongTreeKeyDown (src/GuitarProWizard.App/EditorView.xaml.cs:527) leaves when no song is chosen. That WPF then chooses the heading is known from its tree, not tried; without it the result for the user is the same. NO DUPLICATE: R4-E09-008 is the same kind of gap in Tempo changes, another list; R13-P13-002 is about songs on a drive that is away; R14-Q14 and R14-Q18 do not touch this. THE FIX IS CHANGED because the choice as written would be lost again: ShowRecent runs first with the old lists, and two planned repairs start or drop readings right at this moment."
+  },
+  "R15-S01-005": {
+   "verdict": "changed",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "fix": "In OnLogLinesChanged ask whether the list stood at its end (VerticalOffset + ViewportHeight at least ExtentHeight, less one line) at the first change, when no scroll is waiting yet, and keep that answer until the waiting scroll has run; later changes before it would see a wrong end. Scroll to the end only when the answer is yes, and when the window opens. A reader who scrolls back to the end is followed again. When the first line is taken away after 2,000 lines, the lines move up by one under a reader who is not at the end: move the list back by the number of lines taken away. Put 'was it at the end' (offset, page, whole height) into a small function and test: at the end, one line above, far up, and a list shorter than the page.",
+   "why": "TRUE: src/GuitarProWizard.App/DetailsWindow.xaml.cs:30 and :47-56 always go to the end, and a line comes for each finished song (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:350). NO DUPLICATE: R1-C18-014 (SS-QB-C18-C11) is about the keyboard, R2-B06-005 about the growth of the log. Low is right, the log can be read in peace after the run. THE FIX IS CHANGED in two details: the moment of the question, and the reader's place after 2,000 lines, which would otherwise creep on by one line with each new song."
+  },
+  "R15-S01-006": {
+   "verdict": "duplicate",
+   "duplicate_of": "R2-B06-005",
+   "why": "TRUE, but the same root cause as R2-B06-005 (the table is made of new rows and nothing carries the opened songs and the choice over), so the rule is built once there. Followed: ShowResult makes new rows (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:888), OnResultsChanged (:233) forgets the opened songs, OnSelectedResultChanged (MainViewModel.Preview.cs:78-87) empties the details and sets the line to 0 while the sound goes on. Choosing the same part again is a new object, so it would even stop and start again. R1-C17-007 leaves the emptying at the start of a run as it is, which stays right; R9-K09 is about other lists. ADD TO SS-QB-C17-B10 (R2-B06-005): 'This goes before the sentence How a normal run fills the table stays as it is: that is still true while the songs come in, but the end of every run changes. Make the carrying over in Core so that ShowResult uses it for every run and for Move chosen songs too, not only for a watch batch. Before the old rows go away, note the songs that are open, the failed songs that were closed by hand, and the chosen row by its file, its group and its part number; left-out parts all have the number 0, so for them also the bars. For Move chosen songs note this before PrepareForRun empties the table. Then give it to the new rows: the same songs are open, the same row is chosen, failed songs still stand first. When the chosen row is the part that is playing, set PlayingRow to its new row object first, so that the sound does not stop, and keep the line of the player and the details. A song or part that is gone chooses nothing. The start of a run that the user starts still empties the table, as R1-C17-007 says. Tests: an opened song stays open, a chosen part stays chosen, a song that is gone chooses nothing, two left-out parts of one song are not mixed up, failed songs stand first. R7-VH17-001, a later task, will keep the row objects of the run; then only the choice has to be given back. (R15-S01-006)'"
+  }
+ },
+ "extra": [
+  {
+   "id": "R15-VS01-001",
+   "area": "ui",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "In the piano roll's ruler a chord name that is too long is cut in the middle without a sign, so C#m7 can read as C#m or C#",
+   "problem": "The strip under the bar numbers of the piano roll shows the chord names of the song. When the next chord follows soon, or you zoom out to see more bars, a name is cut off hard where the next one begins. Nothing shows that something is missing. What is left often is another chord: 'C#m7' becomes 'C#m' or 'C#', 'Gsus4' becomes 'Gsus' or 'G'. Pointing at the strip does not help: the status line only gives the bar and beat. Section names in the strip above are cut the same way. The overview strip over the score does it right: it writes three dots and tells the whole name in its hint.",
+   "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollRulerPainter.cs:185 (PaintChords) draws the whole name into a clip that ends 2 pixels before the next chord, and :120 (PaintSections) does the same up to the next section; there is no MeasureText and no dots. The room at the normal zoom is 60 pixels for a quarter (src/GuitarProWizard.Core/Editing/PianoRoll/RollViewport.cs:44), less 5 for the gaps: 55 for a chord on each beat, 25 for one on each eighth, and half of that after zooming out by two. The names are 10 pixels high, about 35 pixels wide for F#m7b5. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:425 (HoverAt) sets the chord to nothing over the ruler and writes only 'Bar.beat'. For comparison: src/GuitarProWizard.App/EditorOverview.cs:110 cuts the section names with an ellipsis, and src/GuitarProWizard.Core/Editing/SongOverview.cs (TipAt) names the section; src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyColumnPainter.cs:183 (FittedName) cuts drum names with a dot. The guide (docs/manual/guide.md:1781) promises the names at the beat of each chord and says nothing about cutting. Not known: R13-P16-001 is about the same strip drawn as outlines, R10-VL12-001 about the page of the score. How many songs have chords that close was not counted.",
+   "how_to_see": "Open a song with chord names in the piano roll and zoom out with Ctrl and the wheel until the names touch.",
+   "root_cause": "The strip only keeps two names from overlapping; what a cut name says was not thought of.",
+   "fix": "Move FittedName from RollKeyColumnPainter to RollDrawing with the room and the closing sign as arguments, and use it in PaintChords and PaintSections with an ellipsis; when not even the first letter and the ellipsis fit, draw only the line at the beat. In HoverAt add over the ruler the section and the written chord that apply at that place, for example 'Bar.beat 12.3   Chorus   C#m7'. The key column stays as it is. Tests: a name that fits is drawn whole, one that is too wide ends with the ellipsis, one without room is left out; the status line over the ruler names chord and section. Build after or with R13-P16-001 (SS-QB13-C11-C01), the same painter.",
+   "open_task": null
+  }
+ ]
+}

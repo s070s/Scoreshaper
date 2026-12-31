@@ -1,0 +1,642 @@
+[
+ {
+  "id": "SS-QA-FIX-L14-002",
+  "title": "Fix QA-L14-002: Export selection MIDI with 'All tracks' leaves out the other tracks' notes after the last selected note starts",
+  "objective": "QA-L14-002: In NotesInTimeOfSelection, end the span at the latest end of the selected notes (start plus sound length), not at the last start plus one tick.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-002)",
+  "fr": [
+   "QA-L14-002 (medium, functional): The guide says All tracks writes every track's notes in the time of the selection. The code takes only the notes that start between the start of the first selected note and the start of the last one (plus one tick). Select one whole-bar chord and export All tracks: the drums and bass of that bar are cut down to the notes on its first beat. With a longer selection, the notes that sound under the last selected note are missing. Rated Medium because the time-selection choice gives the right file. Fix: In NotesInTimeOfSelection, end the span at the latest end of the selected notes (start plus sound length), not at the last start plus one tick."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-002 no longer happens: In a song with guitar, bass and drums, select one long guitar chord in the roll, Export selection MIDI with Write: The selected notes, Tracks: All tracks. Open the .mid: the drum and bass parts of that bar hold only the notes that start with the chord. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-002: src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs:134 (NotesInTimeOfSelection): span = new RollTimeRange(starts.Min(), starts.Max() + 1); RollLoopRules.NotesIn keeps only notes that start inside it. Guide docs/manual/guide.md:1431.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiExport.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollMidiExportTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-003",
+  "title": "Fix QA-L14-003: Hear stamp chord is silent while the song plays or when 'Hear entered notes' is off, and says nothing",
+  "objective": "QA-L14-003: Let HearStampChord play its chord through the preview player without the 'Hear entered notes' gate (it is an explicit request), and when it cannot sound (song playing) return a refusal such as 'Stop playing to hear the chord.'",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-003)",
+  "fr": [
+   "QA-L14-003 (medium, sound): The guide says Hear stamp chord plays the chord whatever the speaker button says. The tool goes through the same gate as hearing entered notes: with 'Hear entered notes' (Play menu) off, or while the song plays, nothing is played, yet the tool reports success and shows no message. The user only hears silence. Fix: Let HearStampChord play its chord through the preview player without the 'Hear entered notes' gate (it is an explicit request), and when it cannot sound (song playing) return a refusal such as 'Stop playing to hear the chord.'"
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-003 no longer happens: Switch off Play > Hear entered notes. In the roll, choose the Stamp, point at the grid, right-click empty space and choose Hear stamp chord: no sound and no message. Judged from the code; nobody listened. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-003: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Placing.cs:95 (IRollViewHost.HearStampChord) calls Hear(); PianoRollViewModel.Drums.cs:101 calls host.HearPitches; EditorViewModel.PianoRoll.cs:418 plays only when transport.HearsEntries is on and nothing plays; Placing.cs:96 returns Done with no message. Guide docs/manual/guide.md:1333.",
+   "Settled (QA-L14-003): Should Hear stamp chord follow the 'Hear entered notes' switch? -> No: it always plays, as the guide says (The user asked to hear the chord; a silent success is the worst outcome.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Placing.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-004",
+  "title": "Fix QA-L14-004: Keyboard piano makes no sound while the song plays, and switching it on does not say it needs 'Hear entered notes'",
+  "objective": "QA-L14-004: Send the computer keyboard's notes through the live voice the MIDI keyboard uses (MidiInputHub / LiveKeyPlayer), which sounds with the song playing; if the 'Hear entered notes' gate stays, add to the switch-on message: 'Turn on Play > Hear entered notes to hear the keys.'",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-004)",
+  "fr": [
+   "QA-L14-004 (medium, sound): The computer keyboard as a piano is heard only when 'Hear entered notes' is on and the song is not playing. A MIDI keyboard sounds also while the song plays (guide), so playing along on the computer keyboard silently fails. The message when it is switched on says 'click the roll, then play Z to M...' even when the switch it needs is off. Fix: Send the computer keyboard's notes through the live voice the MIDI keyboard uses (MidiInputHub / LiveKeyPlayer), which sounds with the song playing; if the 'Hear entered notes' gate stays, add to the switch-on message: 'Turn on Play > Hear entered notes to hear the keys.'"
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-004 no longer happens: Turn Keyboard piano on, start the song with Space, click the roll and press Z X C: nothing is heard. Judged from the code; nobody listened. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-004: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:44 (PianoKeyDown) calls Hear(); EditorViewModel.PianoRoll.cs:418 (HearPitches) needs HearsEntries and !IsPlaying. Input.cs:134 (ToggleComputerKeyboard message). Guide docs/manual/guide.md:1375 and 1384 (MIDI keyboard 'also while the song plays').",
+   "Settled (QA-L14-004): How should the computer keyboard sound? -> Like the MIDI keyboard: always, also while the song plays (Two keyboards that play notes should sound the same way; playing along is the main use.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-005",
+  "title": "Fix QA-L14-005: Computer keyboard velocity goes back to 100 at every start while its window still shows the number you chose",
+  "objective": "QA-L14-005: When the roll starts, set computerKeyboard's velocity from toolRunner.SavedValues of 'computer-keyboard-velocity' (or keep it in EditorSettings), so the shown and the used value are one.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-005)",
+  "fr": [
+   "QA-L14-005 (medium, functional): The velocity of the computer keyboard lives only in memory and starts at 100 each time the app starts. The tool's window remembers the last number in the tool settings file, so after a restart it shows, say, 60 while the keys play at 100 until the window is confirmed again. Fix: When the roll starts, set computerKeyboard's velocity from toolRunner.SavedValues of 'computer-keyboard-velocity' (or keep it in EditorSettings), so the shown and the used value are one."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-005 no longer happens: Set Computer keyboard velocity to 40, restart ScoreShaper, turn on Keyboard piano and play: the notes are at 100; open the tool again: it shows 40. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-005: src/GuitarProWizard.Core/Editing/PianoRoll/RollComputerKeyboard.cs:34 (Velocity = DefaultVelocity); PianoRollViewModel.Input.cs:17 (new RollComputerKeyboard per roll); the window's values are saved to tool-settings.json (ToolSettingsStore.cs:30) and loaded by ToolRunner.cs:73. The vibrato quick key already reads its saved window values (EditorViewModel.PianoRollCurve.cs:11).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollComputerKeyboard.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollComputerKeyboardTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-006",
+  "title": "Fix QA-L14-006: Stop all sound does not let go of the MIDI keyboard's notes, and sends nothing when no song or preview is playing",
+  "objective": "QA-L14-006: Make StopAllSound send all-notes-off and pedal-up on every channel of the shared output whether or not a player owns it, and call a public MidiInputHub.ReleaseAll() that lets go of the live keys and pedal.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-006)",
+  "fr": [
+   "QA-L14-006 (medium, sound): Stop all sound promises to stop every hanging note. It only stops the song player and the note preview, and each of those sends its 'all notes off' only when it owns the sound at that moment. Notes and the sustain pedal held by the MIDI keyboard's live sound are never let go, and when nothing is playing the command sends no message at all, so a note left ringing keeps ringing. Fix: Make StopAllSound send all-notes-off and pedal-up on every channel of the shared output whether or not a player owns it, and call a public MidiInputHub.ReleaseAll() that lets go of the live keys and pedal."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-006 no longer happens: Judged from the code; nobody listened. With a MIDI keyboard, hold the sustain pedal and keys, then choose Stop all sound: the live notes keep sounding. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-006: src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:431 (StopAllSound: entryPlayer.Stop and EndSound only while playing); SongPlayer.cs:146 (Stop releases the device only when isOwner); SoundDevice.cs:49 (Release does nothing for a non-owner); MidiInputHub.cs:215 (ReleaseHeldNotes, the live notes and pedal, is private and not called).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-007",
+  "title": "Fix QA-L14-007: Tap tempo in the menus and Find a tool cannot be tapped in rhythm",
+  "objective": "QA-L14-007: Give Tap tempo a key in the roll (for example T, free in the roll's keys) so repeated presses tap; the menu and Find a tool line then says 'Tap tempo: keep tapping T or the Tap button to the beat.'",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-007)",
+  "fr": [
+   "QA-L14-007 (medium, ux): Each choice of the Tap tempo line is one tap. From the Play submenu, the Tools menu or Find a tool the menu closes after each tap, so a beat can never be tapped; the first tap still says 'keep tapping to the beat'. Only the Tap button next to the tempo works, and the menu lines do not point to it. Tap tempo has no key. Fix: Give Tap tempo a key in the roll (for example T, free in the roll's keys) so repeated presses tap; the menu and Find a tool line then says 'Tap tempo: keep tapping T or the Tap button to the beat.'"
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-007 no longer happens: Right-click the roll, Play, Tap tempo: the message says to keep tapping, but the menu is closed and there is nothing to tap. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-007: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:293 (menu line 'Tap tempo' runs one tool run); Play.cs:319 (one tap per run, message 'Tap tempo: keep tapping to the beat.'); EditorTools.cs:830 (RollNoKey).",
+   "Settled (QA-L14-007): How should Tap tempo be tapped when started from a menu? -> Give it a roll key (T) and name the key and the Tap button in the message (A key can be pressed in rhythm, it keeps the tool in the key list and help, and no new window is needed.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-008",
+  "title": "Fix QA-L14-008: With the score shown, the roll's tools are offered but refuse with 'The piano roll shows no track.'",
+  "objective": "QA-L14-008: Use one sentence for this state: 'Show the piano roll first (F3).' For the four saved view settings, save the choice and say it applies in the roll, without a refusal.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-008)",
+  "fr": [
+   "QA-L14-008 (medium, ux): In the score view the Tools menu (Roll view, Roll playback) and Find a tool offer the roll's tools as usable. Choosing one gives 'The piano roll shows no track.', which sounds like a track problem, not 'the roll is hidden'. Two of them say it another way ('The piano roll is not open for this song.'). View choices that are only saved settings (Colour notes by, Lane shows, Written pitch rows, Side buttons) are refused too, though they could simply be kept for the roll. Fix: Use one sentence for this state: 'Show the piano roll first (F3).' For the four saved view settings, save the choice and say it applies in the roll, without a refusal."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-008 no longer happens: Open a song, keep the score view (no F3), Tools > Roll view > Colour notes by > OK: the message line says 'The piano roll shows no track.' A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-008: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Guitar.cs:17 (NoRollShown); refusals at PianoRollViewModel.Colours.cs:30 and :45, Tracks.cs:77, Keys.cs:74 and :87, Placing.cs:79 and :104, RulerBars.cs:63, KeysAndScales.cs:283; RollViewTools.cs:105 (NoRoll, the second wording); EditorTools.cs:55 (IsEnabled needs only a song).",
+   "Settled (QA-L14-008): What should a roll tool do while the roll is hidden? -> Refuse with 'Show the piano roll first (F3).'; saved view settings are just saved (It tells the user exactly what to do and never changes the view behind their back; a greyed line gives no reason.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Guitar.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~PianoRollViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-009",
+  "title": "Fix QA-L14-009: Open in roll is greyed out when no song is open",
+  "objective": "QA-L14-009: Let Open in roll run without a song: register it like Open song (enabled always) and call the Editor's OpenSongInRoll directly instead of going through screen.RollView.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-009)",
+  "fr": [
+   "QA-L14-009 (medium, functional): Open in roll asks for a song file and opens it in the roll. It is registered as needing an open song, so in the Editor without a song, the moment it is most useful, its Tools menu line and Find a tool entry are off. Without a song there is also no roll to run it, so it would refuse anyway. Fix: Let Open in roll run without a song: register it like Open song (enabled always) and call the Editor's OpenSongInRoll directly instead of going through screen.RollView."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-009 no longer happens: Start ScoreShaper, go to the Editor with no song open, open Tools > Roll view: Open in roll is greyed out; Ctrl+Q 'open in roll' shows it off. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-009: src/GuitarProWizard.Core/Editing/EditorTools.cs:1177 (Needs = ToolNeeds.Song); EditorTools.cs:55 (IsEnabled needs HasSong); RollViewTools.cs:179 (Run refuses without screen.RollView). The work itself needs no song: EditorViewModel.PianoRoll.cs:105 (OpenSongInRoll picks a file and opens it).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-010",
+  "title": "Fix QA-L14-010: The roll chapter of the guide sends users to Tools submenus that do not exist, and to a Fill drum row line the right-click menu does not have",
+  "objective": "QA-L14-010: In the Piano roll chapter write the real submenu names (Tools, Roll view / Roll playback / Drums and tracks / Bars and repeats) at the lines listed, and drop 'right-click menu or' for Fill drum row (or add Fill drum row to the note menu on a drum track). Keep \"right-click menu\" for Fill drum row: the note menu carries Tools > Drums and tracks > Fill drum row (EditorViewModel.PianoRoll.cs:458-462); only the Tools > View and Tools > Edit paths are wrong.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-010)",
+  "fr": [
+   "QA-L14-010 (medium, help): The Tools menu has one submenu per tool group: Roll view, Roll playback, Drums and tracks, Bars and repeats, Edit. The guide's Piano roll chapter often says 'Tools, View' (the user then looks in the View menu or a View submenu that is not there) or 'Tools, Edit' for tools that live elsewhere. It also says Fill drum row is in the right-click menu; it is not. Fix: In the Piano roll chapter write the real submenu names (Tools, Roll view / Roll playback / Drums and tracks / Bars and repeats) at the lines listed, and drop 'right-click menu or' for Fill drum row (or add Fill drum row to the note menu on a drum track). Keep \"right-click menu\" for Fill drum row: the note menu carries Tools > Drums and tracks > Fill drum row (EditorViewModel.PianoRoll.cs:458-462); only the Tools > View and Tools > Edit paths are wrong."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-010 no longer happens: Follow the guide: open Tools and look for View: there is no such submenu; the lines are under Roll view or Roll playback. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-010: Guide docs/manual/guide.md: 1203 Open in roll, 1248 Side buttons, 1303 Lane shows, 1309 Colour notes by, 1333 Hear stamp chord, 1427 Export selection MIDI say 'Tools, View' (group is 'Roll view', RollViewTools.cs:95); 1361 Stop all sound, 1371 Keyboard piano, 1376 Computer keyboard velocity, 1396 Keyboard entry say 'View' (group 'Roll playback', RollViewTools.cs:97); 1313 Ghost note says 'Tools, Edit' (group 'Drums and tracks', EditorTools.cs:1100); 1359 the bar tools say 'Tools, Edit' (group 'Bars and repeats', BarTools.cs:7); 1445 Fill drum row 'right-click menu' (not in EditorViewModel.PianoRoll.cs:20 RollNoteMenuTools nor :453, nor in the roll's own lines). The menu is built from the groups at EditorMenuBar.cs:299.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-011",
+  "title": "Fix QA-L14-011: On a drum hit the right-click menu offers every pitch-curve tool, though the guide says they are greyed out there",
+  "objective": "QA-L14-011: When the roll shows a drum track, mark the curve tools (and the string-only technique lines) IsEnabled = false in the note menu, as the Curve points line does.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-011)",
+  "fr": [
+   "QA-L14-011 (medium, ux): Right-click a drum hit: the menu lists Remove bends, Make note plain, Copy curve, Ramp note, Bend preset, Tension curve, Vibrato quick key, Vibrato settings and Delete vibrato (and the guitar technique lines) as usable; each then refuses with 'A drum hit has no pitch curve.'. The guide says they are greyed out on a drum track, and the Curve points line in the same menu is greyed out. The note menu is also very long (about 75 lines in one list on a guitar note), so lines that can never work on drums make it harder to use. Fix: When the roll shows a drum track, mark the curve tools (and the string-only technique lines) IsEnabled = false in the note menu, as the Curve points line does."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-011 no longer happens: Open a drum track in the roll, right-click a hit: the Pitch Bend lines are black and clickable; choose Ramp note: 'A drum hit has no pitch curve.' A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-011: src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:452 (the same RollNoteMenuTools list for every track); PianoRollHost.cs:129 (RollMenuLine.From never sets IsEnabled); Keys.cs:99 (only Curve points uses IsEnabled: !IsDrumTrack); RollCurveCommand.cs:14 (comment: 'greyed out on a drum staff'). Guide docs/manual/guide.md:1535.",
+   "Settled (QA-L14-011): On a drum track, should the pitch-curve lines be greyed out or left out of the note menu? -> Greyed out (It is what the guide and the code comment already promise, and it matches the Curve points line next to them.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-012",
+  "title": "Fix QA-L14-012: The roll's tools have one name in the Tools menu and another in the roll's menus and tool bar",
+  "objective": "QA-L14-012: Use the tool's name for every menu line and button of the same command; the ruler lines keep the bar as a suffix ('Bar time signature (bar 18)', 'Insert bars before bar 18'), and the Play menu line becomes 'Hear notes as I enter them'.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-012)",
+  "fr": [
+   "QA-L14-012 (medium, ai-feel): The same command is named two or three ways, so a user who learned it in one place cannot find it in another (Find a tool searches tool names only). Examples: Top three keys / Likeliest keys / Keys; Hide empty rows / Hide empty drum rows; Keyboard piano / Play the letter keys as a piano; Keyboard entry / Enter the played notes at the cursor; Computer keyboard velocity / Velocity of the keyboard...; Loop selection / Loop the time selection; Bar time signature / Time signature from bar 18; Bar key signature / Key signature from bar 18; Insert bars / Insert a bar before bar 18; Delete bars / Delete bar 18; Open in roll / Open in the piano roll; Off scale notes / Off scale; Hear entered notes (Play menu) / Hear notes as I enter them (More list and guide); Remove duplicate notes / Clean up (side button). Fix: Use the tool's name for every menu line and button of the same command; the ruler lines keep the bar as a suffix ('Bar time signature (bar 18)', 'Insert bars before bar 18'), and the Play menu line becomes 'Hear notes as I enter them'."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-012 no longer happens: Right-click the roll and read 'Likeliest keys', then open Tools > Roll view: the same command is 'Top three keys'; the tool bar button says 'Keys'. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-012: Tool names in src/GuitarProWizard.Core/Editing/EditorTools.cs:755-1196; roll menu words in PianoRollViewModel.KeysAndScales.cs:18, Drums.cs:12, Input.cs:250-254, Ruler.cs:143, RulerBars.cs:83-92; EditorView.xaml:110 and :201; EditorMenuBar.cs:266; RollSideBar.cs:27. Picture %TEMP%/claude/ss-media/frames/roll-walk/menu-open.png and ruler-menu-open.png.",
+   "Settled (QA-L14-012): Which name wins when a menu line and a tool differ? -> The tool's name everywhere (bar number added where it helps) (Tool names are what Find a tool, the key list and the guide's tool lists use, and they are already short.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-013",
+  "title": "Fix QA-L14-013: Bend preset makes you type a preset's name by hand",
+  "objective": "QA-L14-013: Make Preset name a live Choice field over BendTool.Store.Names (empty list: the sentence 'No bend preset is saved yet.' and OK refused).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-013)",
+  "fr": [
+   "QA-L14-013 (medium, ux): The Bend preset window has a text box 'Preset name'; the saved names are only listed in the sentence under it, and a typo gives 'There is no saved preset called ...'. Every other choice of a saved item in the app is a list. Fix: Make Preset name a live Choice field over BendTool.Store.Names (empty list: the sentence 'No bend preset is saved yet.' and OK refused)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-013 no longer happens: Save a preset in Bend and Vibrato, then select notes in the roll and choose Bend preset: the box is empty and must be typed. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-013: src/GuitarProWizard.Core/Editing/RollCurveTools.cs:63 (ToolField.Text); RollCurveTools.cs:153 (names only in the preview sentence); RollCurveTools.cs:95 (refusal). A live list field exists: ToolField.cs:68 (Choice with choices that may change while the program runs).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RollCurveTools.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollCurveToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-014",
+  "title": "Fix QA-L14-014: Move to track asks for a track number, starts at track 1, and its sentence promises a move into the same track",
+  "objective": "QA-L14-014: Make the field a live Choice of the song's tracks by number and name, without the active track and drum tracks, starting at the first other track; the preview then needs no 'no track N' case.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-014)",
+  "fr": [
+   "QA-L14-014 (medium, ux): The window wants the track's number, while the track list and the Tracks box show names. The number starts at 1, which is often the track the notes are in; the sentence under it then says '3 notes move to track 1 (Lead Guitar).', but OK refuses with 'The notes are in that track already.'. Fix: Make the field a live Choice of the song's tracks by number and name, without the active track and drum tracks, starting at the first other track; the preview then needs no 'no track N' case."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-014 no longer happens: With track 1 active, select notes in the roll and choose Move to track: the sentence says the notes move to track 1; OK refuses. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-014: src/GuitarProWizard.Core/Editing/RollTrackTools.cs:18 (Number field, default 1); RollTrackTools.cs:53 (PreviewMove does not check the same track); src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Tracks.cs (MoveProblem refuses the same track and drum tracks).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RollTrackTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Tracks.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollTrackToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-015",
+  "title": "Fix QA-L14-015: Zoomed out on a drum track, the hits melt into a solid black band",
+  "objective": "QA-L14-015: Cap the hit width by time as well: at most about half the pixel width of the grid step (never under MinNoteWidth), in DrumHitWidth, which painting and hit-testing share.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-015)",
+  "fr": [
+   "QA-L14-015 (medium, ui): A drum hit is drawn as wide as a row is tall, whatever the time zoom. With few rows (Zoom to fit, or Hide empty rows) the rows get tall and the diamonds very wide, so at a song-wide zoom they overlap into solid black bars and no single hit can be seen or clicked. Fix: Cap the hit width by time as well: at most about half the pixel width of the grid step (never under MinNoteWidth), in DrumHitWidth, which painting and hit-testing share."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-015 no longer happens: Open a drum track in the roll and press Z: the Crash, Closed hi-hat, Snare and Kick rows are black bands. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-015: src/GuitarProWizard.Core/Editing/PianoRoll/RollHitTest.cs:141 (DrumHitWidth = Math.Max(MinNoteWidth, view.RowHeight)). Pictures %TEMP%/claude/ss-media/frames/roll-walk/ruler-menu-open.png and 22-right-click-menu.png (four drum rows of overlapping diamonds).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollHitTest.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollHitTestTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-016",
+  "title": "Fix QA-L14-016: Every Ramp note, and every Tension curve that slides down, is dropped by a Guitar Pro save, while the Pitch curves section says a .gp save keep…",
+  "objective": "QA-L14-016: In the Pitch curves section, add to Ramp note and Tension curve: 'A curve that only goes below the note (a ramp, a slide down) is kept by a .mid save; a .gp save drops it.' Add the same sentence under the Ramp note window.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-016)",
+  "fr": [
+   "QA-L14-016 (medium, help): Ramp note glides from a semitone below up to the note, or from the note down: the curve never goes above the note. A Tension curve to a lower note does the same. A .gp save drops every curve that only goes below the note (one warning). The Pitch curves section says 'A Guitar Pro save keeps a curve as a bend or a vibrato and rounds it', so a user who ramps a whole solo and saves a .gp loses all of it. The rounding itself is an owner decision; the missing word in the help is the finding. Fix: In the Pitch curves section, add to Ramp note and Tension curve: 'A curve that only goes below the note (a ramp, a slide down) is kept by a .mid save; a .gp save drops it.' Add the same sentence under the Ramp note window."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-016 no longer happens: Select notes, press R, save as .gp, reopen: the ramps are gone (the save warned 'pitch wheel dropped'). (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-016: src/GuitarProWizard.Core/Editing/PianoRoll/RollCurveCommand.cs:140-155 (Glide: values from -SemitoneWheel to 0, never above); RollTension.cs:42 (slide is negative for a lower second note); NotePerformanceRounding.cs:11 and :265 ('pitch wheel dropped, it only goes below the note'). Guide docs/manual/guide.md:1540 versus :812.",
+   "Settled (QA-L14-016): How should the ramp's loss in a .gp save be handled? -> Say it in the guide and in the Ramp note window (The rounding with one warning is the owner's rule; writing a different curve would change the music.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollCurveCommand.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollCurveCommandTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L14-017",
+  "title": "Fix QA-L14-017: The side bar's Velocity and Length buttons open a window, though the guide says each button runs at once with the last settings",
+  "objective": "QA-L14-017: Keep the windows for Velocity and Length, label them 'Velocity…' and 'Length…' as menus mark a window, and change the guide sentence to say these two open their window.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-017)",
+  "fr": [
+   "QA-L14-017 (medium, help): The guide says each side button 'runs its tool on the selected notes with the settings the tool last had'. Strum, Quantize, Join, Arpeggio, Legato, Split and Clean up do; Velocity and Length open their windows (Set Velocity, Set length), so the strip mixes one-click buttons with dialog buttons and nothing shows which is which. Fix: Keep the windows for Velocity and Length, label them 'Velocity…' and 'Length…' as menus mark a window, and change the guide sentence to say these two open their window."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-017 no longer happens: Select notes and click Velocity on the side bar: the Set Velocity window opens. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-017: src/GuitarProWizard.Core/Editing/PianoRoll/RollSideBar.cs:23 and :25 (Velocity -> SetVelocity, Length -> SetLength, RunsRollLine false); RollSideBar.cs:52 (runTool); ToolRunner.cs:74-80 (a tool with fields opens its dialog); SetVelocity fields EditorTools.cs:231, SetLength fields EditorTools.cs:560. Guide docs/manual/guide.md:1246.",
+   "Settled (QA-L14-017): Should Velocity and Length on the side bar run at once or open their window? -> Open their window, marked with …, and the guide says so (Setting one velocity or length almost always needs a new value; repeating the last one would rarely be wanted.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSideBar.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollSideBarTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

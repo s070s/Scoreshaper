@@ -1,0 +1,318 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB11-C05-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.4906761734,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C05-A01",
+      "SS-QB8-C05-B02",
+      "SS-QB-C05-B25",
+      "SS-QB-C05-B26"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T08:09:07Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "2deb9930",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T16:48:12Z",
+      "updated_at": "2026-12-27T08:24:29Z",
+      "completed_at": "2026-12-27T08:24:29Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "2deb9930"
+  },
+  "task": {
+    "title": "Fix R11-M07-001: After Apply swing, a longer note, an inserted note or a shift by an eighth turns the swing round: notes on the beat play late and the notes be…",
+    "objective": "R11-M07-001: Build it after R1-C05-002, when each note keeps its swing as SwingTicks. Write one small helper beside SwingMarks with two calls. Take, before the command: for each voice bar that the command touches, note its swing (unit and ticks) when all its struck notes on the off-beats of the unit carry the same SwingTicks and there is at least one; a bar without a struck off-beat note takes the answer of the bar before it. Settle, after the bars are finished: (1) in every touched bar a struck note with SwingTicks that no longer stands on an off-beat of that unit loses them, and the same number of ticks from OffsetTicks; (2) in a bar that swung before, a struck note on an off-beat without SwingTicks gets them. A bar that did not swing before gets nothing, also when swung notes are pushed into it, so a straight chorus stays straight; in a bar that is swung only in part only rule 1 holds. A small shift from Humanize or a recording stays with its note, because only the swing part changes. The old values go into PerformanceChanges, so Undo brings them back. Call the pair in NoteCommand.Apply (typed notes, also one added to a chord), RhythmCommand.Apply, VoiceFlow.Apply (push and Insert mode), DisplaceCommand.Apply (this covers Arrange into bars, Close gaps, Lengthen into gaps and Repeat selected), RetrogradeCommand, PasteCommand and the new time signature. HalfDoubleCommand first scales as R8-U07-001 says and then calls Settle. The place in the bar is the one of R4-E08-002 (pickup bar) and grace notes go with their main note as in R5-U07-004. Notes moved by hand in the piano roll stay as R7-H05-005 says. Tests in SwingCommandTests: two bars of eighths at 66 with a longer first note, a dot, an eighth put in at the start, Displace by 1/8, Delete and close gaps, Paste at an off-beat: every off-beat has 153 and no beat has a delay; swung music pushed into a straight bar: no delay there; a humanized note keeps its small shift; a note typed on an off-beat of a swung bar, and one added to a chord there, has 153, in a straight bar 0; Undo and Redo give the same MIDI bytes.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R11-M07-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SwingCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/VoiceFlow.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R11-M07-001 (medium, sound): You swing a part and then go on writing. You make one eighth note a quarter, so the music after it moves on by an eighth. Each note takes its old swing delay along: notes that were between the beats are now on the beat and still sound late, and the notes that are now between the beats sound straight. This goes on until a rest takes up the extra time, often to the end of the part. The page looks right and nothing says so. The same happens after a note put in with Insert mode, a shift by an eighth, Delete and close gaps, Double time on a few notes, Retrograde, Paste or Repeat selected at another place of the beat, and a new time signature with an odd number of eighths. A new note typed between the beats of a swung bar is straight; when it is added to a chord that stands there, it even sounds a little before the rest of its chord. In Guitar Pro swing belongs to the place in the bar, so there it stays right. The way back is Clear exact playback and then swing again; swinging again alone does not repair the late notes on the beat. Fix: Build it after R1-C05-002, when each note keeps its swing as SwingTicks. Write one small helper beside SwingMarks with two calls. Take, before the command: for each voice bar that the command touches, note its swing (unit and ticks) when all its struck notes on the off-beats of the unit carry the same SwingTicks and there is at least one; a bar without a struck off-beat note takes the answer of the bar before it. Settle, after the bars are finished: (1) in every touched bar a struck note with SwingTicks that no longer stands on an off-beat of that unit loses them, and the same number of ticks from OffsetTicks; (2) in a bar that swung before, a struck note on an off-beat without SwingTicks gets them. A bar that did not swing before gets nothing, also when swung notes are pushed into it, so a straight chorus stays straight; in a bar that is swung only in part only rule 1 holds. A small shift from Humanize or a recording stays with its note, because only the swing part changes. The old values go into PerformanceChanges, so Undo brings them back. Call the pair in NoteCommand.Apply (typed notes, also one added to a chord), RhythmCommand.Apply, VoiceFlow.Apply (push and Insert mode), DisplaceCommand.Apply (this covers Arrange into bars, Close gaps, Lengthen into gaps and Repeat selected), RetrogradeCommand, PasteCommand and the new time signature. HalfDoubleCommand first scales as R8-U07-001 says and then calls Settle. The place in the bar is the one of R4-E08-002 (pickup bar) and grace notes go with their main note as in R5-U07-004. Notes moved by hand in the piano roll stay as R7-H05-005 says. Tests in SwingCommandTests: two bars of eighths at 66 with a longer first note, a dot, an eighth put in at the start, Displace by 1/8, Delete and close gaps, Paste at an off-beat: every off-beat has 153 and no beat has a delay; swung music pushed into a straight bar: no delay there; a humanized note keeps its small shift; a note typed on an off-beat of a swung bar, and one added to a chord there, has 153, in a straight bar 0; Undo and Redo give the same MIDI bytes."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R11-M07-001: Build it after R1-C05-002, when each note keeps its swing as SwingTicks. Write one small helper beside SwingMarks with two calls. Take, before the command: for each voice bar that the command touches, note its swing (unit and ticks) when all its struck notes on the off-beats of the unit carry the same SwingTicks and there is at least one; a bar without a struck off-beat note takes the answer of the bar before it. Settle, after the bars are finished: (1) in every touched bar a struck note with SwingTicks that no longer stands on an off-beat of that unit loses them, and the same number of ticks from OffsetTicks; (2) in a bar that swung before, a struck note on an off-beat without SwingTicks gets them. A bar that did not swing before gets nothing, also when swung notes are pushed into it, so a straight chorus stays straight; in a bar that is swung only in part only rule 1 holds. A small shift from Humanize or a recording stays with its note, because only the swing part changes. The old values go into PerformanceChanges, so Undo brings them back. Call the pair in NoteCommand.Apply (typed notes, also one added to a chord), RhythmCommand.Apply, VoiceFlow.Apply (push and Insert mode), DisplaceCommand.Apply (this covers Arrange into bars, Close gaps, Lengthen into gaps and Repeat selected), RetrogradeCommand, PasteCommand and the new time signature. HalfDoubleCommand first scales as R8-U07-001 says and then calls Settle. The place in the bar is the one of R4-E08-002 (pickup bar) and grace notes go with their main note as in R5-U07-004. Notes moved by hand in the piano roll stay as R7-H05-005 says. Tests in SwingCommandTests: two bars of eighths at 66 with a longer first note, a dot, an eighth put in at the start, Displace by 1/8, Delete and close gaps, Paste at an off-beat: every off-beat has 153 and no beat has a delay; swung music pushed into a straight bar: no delay there; a humanized note keeps its small shift; a note typed on an off-beat of a swung bar, and one added to a chord there, has 153, in a straight bar 0; Undo and Redo give the same MIDI bytes."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C05-A01, SS-QB8-C05-B02, SS-QB-C05-B25, SS-QB-C05-B26: this fix stands on it.",
+      "(R11-M22-003) An off-beat is only what SwingCommand.IsOffBeat says after R4-E08-001 and R4-E08-002: a beat without a tuplet, at least as long as the unit with the notes tied after it. Make that method internal and use it in Take and in Settle, for the question whether a bar swings as well as for giving and taking the delay; do not write the rule a second time, then R7-H07-004 changes both places later. A swung note that becomes shorter than the unit loses its delay. Test in addition: a bar with swung eighths and four 1/32 notes on an off-beat, then a dot on another note: the 1/32 notes stay straight and a new eighth on an off-beat gets 153.",
+      "Root cause R11-M07-001: Swing belongs to a place in the bar, but it is kept as a fixed delay of the note, and the tools that move beats do not work it out again.",
+      "Proof R11-M07-001: src/GuitarProWizard.Core/Editing/SwingCommand.cs:109 (SwingCommand.Apply): the delay is written once into OffsetTicks of the notes that stand on an off-beat at that moment (:138-142, IsOffBeat); 66 % of eighths gives 153 ticks (:128). No tool that moves beats looks at it again: OffsetTicks does not occur in RhythmCommands.cs, VoiceFlow.cs, NoteEntry.cs or DisplaceCommand.cs. src/GuitarProWizard.Core/Editing/VoiceFlow.cs:398 (VoiceFlow.Write) puts the same beat objects at their new places; src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:409 (MakeBeat) does too. Values worked through: two bars of eighths swung at 66, the first eighth made a quarter: beats 2, 3 and 4 of bar 1 and all four beats of bar 2 play 153 ticks late, and all seven off-beats play straight. An eighth put in at the start gives the same. A shift by an eighth with wrap leaves 4 late notes on the beat and 4 straight ones. Real songs, first string track swung at 66, first eighth of the first full bar of eighths made a quarter: 89 of 100 songs were changed, with 18,373 notes on a beat now late and 22,744 off-beat notes now straight, for example Accept-Neon Nights-11-20-2016.gp, Clean Guitar, bar 4: 48 late and 56 straight, before none. The repair of R1-C05-002 (SwingTicks on the note) and its addition R7-H05-005 only keep such a note out of the swing sign of a save; the sound stays wrong, and the saved file then differs from what is heard. R8-U07-001 only scales the delay in Half/double time. docs/manual/guide.md:994-996 names no limit of this kind. Copy of the rules: rules10/chain-rules.mjs, check-chains.mjs.",
+      "The same fault, seen at another place (R11-M22-003); the fix in the requirement cures it too. Use from here only the places and the extra test cases. Where its plan or its words differ from the requirement, the requirement counts, and a note that goes before the plan counts before both: The planned repair of R11-M07-001 (swing after an edit) does not use the off-beat rule of R4-E08-001, so an edit gives fast notes the delay that rule keeps away from them. src/GuitarProWizard.Core/Editing/SwingCommand.cs:138-142 (IsOffBeat) asks only for the place in the pair. R4-E08-001 adds that the beat has no tuplet and is at least as long as the unit. R11-M07-001 step (2) reads 'in a bar that swung before, a struck note on an off-beat without SwingTicks gets them', and its test of the bar reads 'when all its struck notes on the off-beats of the unit carry the same SwingTicks'. With values at 1/8 and 66%: the delay is 153 ticks. A 1/32 note on the off-beat lasts 120 ticks, so it would start 33 ticks after the note that follows it. Its older plan: R11-M07-001 uses the one off-beat rule of SwingCommand and comes after R4-E08-001 and R4-E08-002. Checker: True: a 1/32 note on the off-beat lasts 120 ticks and would get a delay of 153 at 66 percent; with 58 percent (76 ticks) it is still 76 of its 120 ticks late. R7-H07-004 (SS-QB7-C05-C01) comes later and repairs both places by itself, because R11-M07-001 calls the shared method.",
+      "Other findings named here: R1-C05-002 = task SS-QB-C05-A01 (Apply swing on a second track (or on more notes) of an already swung bar does nothing or makes the notes early); R8-U07-001 = task SS-QB8-C05-B02 (Half/double time leaves the swing at its old size, so a swung beat made twice as fast stumbles, and one made half as fast is nearly straight); R4-E08-002 = task SS-QB-C05-B26 (Apply swing, Groove and swing and Quantize put the beats of a pickup bar in the wrong place); R5-U07-004 = task SS-QB5-C05-B04 (Swing and the laid-back or pushing feel pull a flam or a grace note apart from its main note); R7-H05-005 = task SS-QB-C05-A01 (Apply swing on a second track (or on more notes) of an already swung bar does nothing or makes the notes early); R4-E08-001 = task SS-QB-C05-B25 (Apply swing at 1/8 makes one note of a fast run late: it sounds together with the next note, or even after it); R7-H07-004 = task SS-QB7-C05-C01 (After a group of seven, nine, eleven or thirteen notes, swing and the groove accent skip the rest of the bar, and Quantize sees notes on the grid as off it).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R11-M07-001: (R15-S28-002; goes before the plan where the two differ) Split notes and Chord to strum with a strum rhythm call the pair too, in SplitNotesCommand.Apply and StrumCommand.Apply and not in the shared BeatSplitter, because Chord to arpeggio sets the swing by itself (SS-QB6-C07-C03). Each piece is a copy that keeps the delay of the whole note, so today the piece of a swung note that falls on the beat plays late. Tests: a quarter on the second eighth, swung at 66 and split at every 1/8, has 153 on the first piece and 0 on the second; a quarter on the beat of such a bar has 0 and 153; a swung dotted quarter chord on the second eighth with the strum rhythm DDD has 153, 0 and 153; Undo gives the old values."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R11-M07-001 no longer happens. How to see it: Write two bars of eighth notes on one string, select them, Apply swing 1/8 at 66. Put the cursor on the first note and make it a quarter. Play: beats 2, 3 and 4 come late, the notes between them are straight. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SwingCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

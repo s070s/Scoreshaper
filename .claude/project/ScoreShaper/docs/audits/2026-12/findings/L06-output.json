@@ -1,0 +1,470 @@
+{
+  "lane": "L06-output",
+  "checked_rows": [
+    "setting:LibrarySettings.ExactCopies",
+    "setting:LibrarySettings.SkipSameMusic",
+    "setting:LibrarySettings.WriteCatalog",
+    "setting:LibrarySettings.Tunings",
+    "setting:LibrarySettings.Keys",
+    "setting:LibrarySettings.MinimumTempo",
+    "setting:LibrarySettings.MaximumTempo",
+    "setting:LibrarySettings.MinimumLevel",
+    "setting:LibrarySettings.MaximumLevel",
+    "setting:OutputSettings.OutputFolder",
+    "setting:OutputSettings.Format",
+    "setting:OutputSettings.FolderPerSong",
+    "setting:OutputSettings.FolderPerTrack",
+    "setting:OutputSettings.FolderPerInstrument",
+    "setting:OutputSettings.FileNameTemplate",
+    "setting:OutputSettings.IfFileExists",
+    "setting:OutputSettings.BackupMinutes",
+    "setting:SheetSettings.MakeSheets",
+    "setting:SheetSettings.OnePdfPerSong",
+    "setting:SheetSettings.Paper",
+    "setting:SheetSettings.Staves",
+    "setting:SheetSettings.BarsPerLine",
+    "setting:SheetSettings.FitTwoBarsPerLine",
+    "setting:SheetSettings.NoteSize",
+    "setting:SheetSettings.TidyRests",
+    "setting:SheetSettings.HideEmptyVoices",
+    "setting:SheetSettings.MultiBarRests",
+    "setting:SheetSettings.HideEmptyStaves",
+    "setting:SheetSettings.CloseGaps",
+    "ui:SettingsPage:(bound: Settings.KeepLyrics)",
+    "ui:SettingsPage:(bound: Settings.KeepChordNames)",
+    "ui:SettingsPage:(bound: Settings.KeepSectionMarkers)",
+    "ui:SettingsPage:(bound: Settings.KeepDynamics)",
+    "ui:SettingsPage:(bound: Settings.KeepPlayingTechniques)",
+    "ui:SettingsPage:(bound: ShowSettingsPageCommand)",
+    "ui:SettingsPage:(no name)#12",
+    "ui:SettingsPage:(no name)#13",
+    "ui:SettingsPage:(no name)#14",
+    "ui:SettingsPage:(bound: Settings.SheetBarsPerLine)",
+    "ui:SettingsPage:(bound: Settings.SheetFitTwoBarsPerLine)",
+    "ui:SettingsPage:Advanced",
+    "ui:SettingsPage:(no name)#15",
+    "ui:SettingsPage:(bound: Settings.SheetTidyRests)",
+    "ui:SettingsPage:(bound: Settings.SheetHideEmptyVoices)",
+    "ui:SettingsPage:(bound: Settings.SheetMultiBarRests)",
+    "ui:SettingsPage:(bound: Settings.SheetHideEmptyStaves)",
+    "ui:SettingsPage:(no name)#16",
+    "ui:SettingsPage:(no name)#17",
+    "ui:SettingsPage:(bound: Settings.MakeSheets)",
+    "ui:SettingsPage:(bound: Settings.OnePdfPerSong)",
+    "ui:SettingsPage:(bound: Settings.FolderPerSong)",
+    "ui:SettingsPage:(bound: Settings.FolderPerTrack)",
+    "ui:SettingsPage:(bound: Settings.FolderPerInstrument)",
+    "ui:SettingsPage:(bound: Settings.FileNameTemplate)",
+    "ui:SettingsPage:(no name)#18",
+    "ui:SettingsPage:(no name)#19",
+    "ui:SettingsPage:(bound: Settings.ParallelFiles)",
+    "ui:SettingsPage:(bound: Settings.ValidateOutputs)",
+    "ui:SettingsPage:(no name)#20",
+    "ui:SettingsPage:(bound: Settings.SkipSameMusic)",
+    "ui:SettingsPage:(bound: Settings.WriteCatalog)",
+    "ui:SettingsPage:Stop reading songs",
+    "ui:SettingsPage:(bound: Settings.MinimumTempo)",
+    "ui:SettingsPage:(bound: Settings.MaximumTempo)",
+    "ui:SettingsPage:(bound: Settings.MinimumLevel)",
+    "ui:SettingsPage:(bound: Settings.MaximumLevel)"
+  ],
+  "added_rows": [
+    {
+      "id": "message:notation-result-sentence",
+      "kind": "message",
+      "component": "notation-pdf",
+      "name": "Result sentence of the Notation page",
+      "where": "All settings > Notation, top",
+      "source": "src/GuitarProWizard.Core/Settings/ResultSentences.cs:118"
+    },
+    {
+      "id": "message:output-result-sentence",
+      "kind": "message",
+      "component": "output",
+      "name": "Result sentence of the Output page",
+      "where": "All settings > Output, top",
+      "source": "src/GuitarProWizard.Core/Settings/ResultSentences.cs:133"
+    },
+    {
+      "id": "message:library-result-sentence",
+      "kind": "message",
+      "component": "library-watch",
+      "name": "Result sentence of the Library page",
+      "where": "All settings > Library, top",
+      "source": "src/GuitarProWizard.Core/Settings/ResultSentences.cs:146"
+    },
+    {
+      "id": "control:library-filter-dropdown",
+      "kind": "control",
+      "component": "library-watch",
+      "name": "Tunings and Keys filter boxes with the drop-down of values found in the songs",
+      "where": "All settings > Library > Filters",
+      "source": "src/GuitarProWizard.App/FilterListBox.xaml:9"
+    },
+    {
+      "id": "message:library-reading-songs",
+      "kind": "message",
+      "component": "library-watch",
+      "name": "Reading songs… / Found in N songs / Stopped line above the filters",
+      "where": "All settings > Library > Filters",
+      "source": "src/GuitarProWizard.App/ViewModels/SongLookups.cs:338"
+    },
+    {
+      "id": "message:file-name-template-error",
+      "kind": "message",
+      "component": "output",
+      "name": "Red line under File name: unknown {name} or empty template",
+      "where": "All settings > Output > File names",
+      "source": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs:338"
+    },
+    {
+      "id": "message:exact-copies-recycle-question",
+      "kind": "message",
+      "component": "library-watch",
+      "name": "Move N identical copies to the Recycle Bin? Kept: …",
+      "where": "Process with Exact copies = Recycle Bin",
+      "source": "src/GuitarProWizard.Core/Batch/RecycleBinQuestion.cs:36"
+    },
+    {
+      "id": "message:library-filter-left-out",
+      "kind": "message",
+      "component": "library-watch",
+      "name": "Left out by the tuning/key/tempo/level filter (…) and the unknown tuning notice",
+      "where": "Results rows and notice",
+      "source": "src/GuitarProWizard.Core/Library/SongFilter.cs:33"
+    },
+    {
+      "id": "output:catalog-files",
+      "kind": "output",
+      "component": "library-watch",
+      "name": "catalog.csv and catalog.html (search box, click a heading to sort)",
+      "where": "Save folder > _reports",
+      "source": "src/GuitarProWizard.Core/Library/CatalogWriter.cs:24"
+    },
+    {
+      "id": "output:sheet-pdf-part",
+      "kind": "output",
+      "component": "notation-pdf",
+      "name": "PDF sheet of a part: heading (title, part line, key), bar numbers, pages",
+      "where": "Save folder, next to each part",
+      "source": "src/GuitarProWizard.Core/Sheets/SheetWriter.cs:33"
+    },
+    {
+      "id": "output:sheet-pdf-song",
+      "kind": "output",
+      "component": "notation-pdf",
+      "name": "Song name - sheets.pdf (One PDF per song, bookmarks, missing-parts note)",
+      "where": "Save folder, song folder",
+      "source": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:180"
+    },
+    {
+      "id": "behaviour:watch-folder-batches",
+      "kind": "behaviour",
+      "component": "library-watch",
+      "name": "Watch folder: new or changed songs are found and run in batches",
+      "where": "More > Watch folder",
+      "source": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs:32"
+    }
+  ],
+  "findings": [
+    {
+      "id": "QA-L06-001",
+      "rows": [
+        "setting:LibrarySettings.ExactCopies",
+        "setting:LibrarySettings.SkipSameMusic",
+        "ui:SettingsPage:(no name)#20",
+        "ui:SettingsPage:(bound: Settings.SkipSameMusic)",
+        "behaviour:watch-folder-batches"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "While watching, Exact copies and Skip same music only compare the new songs with each other, never with the songs already in the folder",
+      "problem": "With Exact copies = Skip (or Recycle Bin, which watching turns into Skip) and Skip same music on, a song that is dropped into the watched folder and is an exact copy, or has the same music, as a song that is already there gets processed and written again as if it were new. The check only looks inside the small batch of songs that just arrived, which is usually one file. The guide says copies are only never moved while watching, so a user expects them to still be skipped. Rated Medium: nothing is lost, but the save folder fills with duplicate files the user asked to avoid.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:150-155 (ProcessWaitingSongsAsync) runs each batch with onlyFiles = the new songs; src/GuitarProWizard.Core/Batch/BatchProcessor.cs:111 drops every other file before the reports are made (:117), so LibraryChecks.MarkExactCopies (:127) and LibraryChecks.MarkSameMusic (:144) only see the batch. src/GuitarProWizard.Core/Watching/WatchBatch.cs:15-18 says copies are 'only skipped' while watching. docs/manual/guide.md:205-206.",
+      "how_to_see": "Library: Exact copies = Skip, Skip same music on. Process a folder that holds Song.gp. Press More > Watch folder, then copy Song.gp to 'Song - Copy.gp' inside the songs folder. The new row is Done and new files are written for the copy instead of 'Exact copy of Song.gp'.",
+      "fix": "In BatchProcessor.Run, when onlyFiles is set, run ExactCopies.Find on the full scanned list (before the onlyFiles filter) and mark only the batch's files that are copies of another file. For Skip same music, compare the batch's music fingerprints also with the songs of the watch session (WatchSession.Files, which Seed fills with the run before watching).",
+      "question": {
+        "text": "What should a new song in a watch batch be compared with?",
+        "options": [
+          "Exact copies: every song in the songs folder; same music: the songs processed in this watch session",
+          "Every song in the songs folder for both checks",
+          "Only the batch, and say so in the guide"
+        ],
+        "chosen": "Exact copies: every song in the songs folder; same music: the songs processed in this watch session",
+        "why": "File size and hash make the copy check cheap for the whole folder, while the music check needs songs already read, which the session has."
+      }
+    },
+    {
+      "id": "QA-L06-002",
+      "rows": [
+        "behaviour:watch-folder-batches"
+      ],
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "title": "Watch folder misses the songs inside a folder that is moved into the songs folder",
+      "problem": "When a whole folder of songs is moved (not copied) into the watched folder on the same drive, Windows reports only the new folder, not the files in it. The watcher ignores anything that is not a song file, so none of those songs is processed and nothing says so. Copying, downloading or unzipping works because each file is reported. Rated Medium: a common way to add an album of tabs silently does nothing.",
+      "proof": "src/GuitarProWizard.Core/Watching/FolderWatcher.cs:44 and :46 (Created and Renamed call Notice with the event path); :55-66 (IsSongFile) rejects a folder path because it has no song file ending; nothing lists the files of a new folder. The rescan at :115-128 only runs after the event buffer overflows and also skips files whose last-write time is older than the start of watching (:122), which is the case for moved files. Confidence likely: based on how Windows reports a folder move, not run here.",
+      "how_to_see": "Turn on Include subfolders and start Watch folder. In Explorer, cut a folder with three .gp files from elsewhere on the same drive and paste it into the songs folder. No row appears; copying the same folder instead gives three rows.",
+      "fix": "In FolderWatcher.Notice (and Renamed), when the path is a folder and includeSubfolders is on, list its song files (Directory.EnumerateFiles with IsSongFile) and Notice each one, without the last-write-time check."
+    },
+    {
+      "id": "QA-L06-003",
+      "rows": [
+        "setting:SheetSettings.MakeSheets",
+        "ui:SettingsPage:(bound: Settings.MakeSheets)",
+        "output:sheet-pdf-part"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Printed sheets number the bars 1, 3, 5 … while the heading says 'bars 31-40'",
+      "problem": "A part's PDF counts its bars from 1, but the heading right above names the bars of the original song. On the sample sheet the heading says 'bars 31-40' and the first line starts with bar 1, the next lines with 3, 5, 7 and 9. A teacher who says 'play from bar 33' and a pupil reading this sheet look at different places, and a guitarist comparing the sheet with the full song in Guitar Pro has to add 30 in their head.",
+      "proof": "release/images/sample-sheet.pdf and release/images/screenshot-7-sheet.png (heading 'Part 4 of 8 · Chorus · bars 31-40 · Guitars', bar numbers 1, 3, 5, 7, 9). src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:168 (BarNumberDisplay.FirstOfSystem on the part's own bars); src/GuitarProWizard.Core/Batch/SongProcessor.cs:707-731 (SheetHeadingFor uses partReport.OriginalBars for the heading only).",
+      "how_to_see": "Preset 'Printable practice sheets, one per instrument', Process a song, open the PDF of part 2 or later: the heading names the song's bars, the line starts say 1, 3, 5 …",
+      "fix": "Pass the song bar number of every part bar (SongProcessor knows song.OriginalBars for part.Bars) into SheetWriter.Draw. In SheetRenderer, turn off alphaTab's own bar numbers and draw the song's number of each line's first bar at the same place. This also works when repeated bars were left out (the numbers then jump, as the heading's bar list does).",
+      "question": {
+        "text": "Which bar numbers should a part's sheet show?",
+        "options": [
+          "The song's own bar number at the start of each line",
+          "Keep 1, 2, 3 and add 'bar 1 = bar 31 of the song' to the heading",
+          "Leave it as it is"
+        ],
+        "chosen": "The song's own bar number at the start of each line",
+        "why": "Musicians talk in the song's bar numbers, and the heading already uses them, so one numbering on the page removes the confusion."
+      }
+    },
+    {
+      "id": "QA-L06-004",
+      "rows": [
+        "setting:OutputSettings.Format",
+        "ui:SettingsPage:(no name)#17",
+        "ui:SettingsPage:(bound: Settings.MakeSheets)",
+        "ui:SettingsPage:(bound: Settings.FolderPerSong)",
+        "ui:SettingsPage:(bound: Settings.FolderPerInstrument)",
+        "ui:SettingsPage:(bound: Settings.FileNameTemplate)",
+        "ui:SettingsPage:(no name)#18",
+        "ui:SettingsPage:(bound: Settings.ValidateOutputs)",
+        "setting:OutputSettings.FolderPerSong",
+        "setting:OutputSettings.FolderPerInstrument",
+        "setting:OutputSettings.FileNameTemplate",
+        "setting:OutputSettings.IfFileExists",
+        "setting:SheetSettings.MakeSheets"
+      ],
+      "area": "ux",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "With Save as = Catalog only, PDF sheets, the folder switches, File name, If file exists and Verify files stay active although nothing is written",
+      "problem": "Catalog only writes no song files, so none of these settings can do anything. The app's own rule (guide: 'A setting that does not apply is greyed, with the reason under it') is followed on the same page for One PDF per song and Folder per track, and on the Notation page for every sheet setting, but not here. A user can switch PDF sheets on, pick folders and type a file name, and then gets no files at all.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:746-783: the rows Save as > PDF sheets (:746), Folder per song (:752), Instrument folders (:759), File name (:764), If file exists (:769) and Verify files (:782) have no IsEnabled, while One PDF per song (:749-750) and the Notation sheet rows (:671-679) are greyed through UsesSheets, which already knows Catalog only (src/GuitarProWizard.App/ViewModels/SettingsViewModel.Sheets.cs:22). docs/manual/guide.md:1730.",
+      "how_to_see": "All settings > Output > Save as = Catalog only. PDF sheets, Folder per song, Instrument folders, File name, If file exists and Verify files can all still be changed; Process writes only the catalog.",
+      "fix": "Add WritesSongFiles => Format != OutputFormat.CatalogOnly to SettingsViewModel (raise it in the Format setter) and a SettingsTexts reason 'No song files are written while Save as is Catalog only.'. Bind IsEnabled and Reason on PDF sheets, Folder per song, Instrument folders, File name, If file exists and Verify files; let Folder per track use both conditions."
+    },
+    {
+      "id": "QA-L06-005",
+      "rows": [
+        "message:output-result-sentence",
+        "message:library-result-sentence",
+        "setting:OutputSettings.FolderPerSong",
+        "setting:LibrarySettings.SkipSameMusic",
+        "setting:LibrarySettings.WriteCatalog"
+      ],
+      "area": "language",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The Result lines of the Output and Library pages leave out what several of their settings do, and one reads 'the new files are no song files'",
+      "problem": "The Result line is meant to say in plain words what the page's settings will do. On Output it never mentions PDF sheets, One PDF per song, track folders or instrument folders; with Folder per song off it says 'all in the save folder' although instrument folders, track folders and the songs folder's own subfolders are still made; with Catalog only it reads 'the new files are no song files (only the catalog), all in the save folder. If a file is already there: it is skipped.' On Library it says 'every song is processed.' with Skip same music on and never mentions the catalog, which is on by default.",
+      "proof": "src/GuitarProWizard.Core/Settings/ResultSentences.cs:133-144 (Output: only Format, FolderPerSong and IfFileExists), :146-156 (Library: only the filters and ExactCopies). src/GuitarProWizard.Core/Batch/SongProcessor.cs:912-934 (OutputFolderFor: instrument folder, the input's subfolders (:921) and the track folder are added whether Folder per song is on or not).",
+      "how_to_see": "All settings > Output: set Save as = Catalog only and read the Result line. Then switch Save as back, turn Folder per song off and Instrument folders on: it still says 'all in the save folder'. On Library, switch Skip same music on: the line does not change.",
+      "fix": "Output: for Catalog only write 'no song files are written; only the catalog is made.'; otherwise name the format, add ', each part with a PDF sheet' and ' and one PDF per song' when on, and describe the folders from the same switches OutputFolderFor uses (for example 'in a folder per instrument, then per song'). Library: add 'A song with the same music as an earlier one is skipped.' and 'A catalog of all songs is written to _reports.' when those are on. Add tests next to the existing ResultSentences tests."
+    },
+    {
+      "id": "QA-L06-006",
+      "rows": [
+        "setting:SheetSettings.FitTwoBarsPerLine",
+        "ui:SettingsPage:(bound: Settings.SheetFitTwoBarsPerLine)",
+        "setting:SheetSettings.BarsPerLine",
+        "ui:SettingsPage:(bound: Settings.SheetBarsPerLine)"
+      ],
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "'Fit at least 2 bars per line' stays switchable when Bars per line is not 0, where it does nothing",
+      "problem": "The switch only works with Bars per line 0, and its own description says so, but it is not greyed when another number is typed, unlike the rest of the app. The description also starts with 'On by default:', which reads like a note to the developer rather than what the switch does.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:688-691 (IsEnabled only bound to UsesSheets); src/GuitarProWizard.Core/Sheets/SheetWriter.cs:65 (used only when BarsPerLine == 0).",
+      "how_to_see": "All settings > Output > PDF sheets on; Notation > Bars per line = 4: the Fit switch can still be flipped, and the sheets do not change.",
+      "fix": "Add UsesFitTwoBars => UsesSheets && SheetBarsPerLine == 0 (raise it from the SheetBarsPerLine setter), bind IsEnabled to it with the reason 'Used when Bars per line is 0.', and shorten the description to 'Busy songs get 2 bars per line instead of 1, so fewer pages.'"
+    },
+    {
+      "id": "QA-L06-007",
+      "rows": [
+        "setting:LibrarySettings.Keys",
+        "control:library-filter-dropdown"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Keys filter: the row asks for 'C Major, E Minor', but its drop-down lists and writes 'C/Am'",
+      "problem": "The description and the red error line say keys are written like 'C Major' or 'E Minor', and the guide calls 'C/Am' the older form. The drop-down next to the box lists the keys found in the songs as 'C/Am', 'G/Em', and ticking one writes exactly that into the box. One row shows two spellings for one thing. Related to QA-L03-013 (results table uses 'Eb/Cm').",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:829 (description); src/GuitarProWizard.Core/Pitch/KeyNames.cs:129 (error 'Write keys like C Major, E Minor or Bb Major.'); src/GuitarProWizard.Core/Library/FoundValues.cs:37 (drop-down texts from MusicalKey.Text, which is 'C/Am', KeyNames.cs:13); src/GuitarProWizard.App/ViewModels/SongLookups.cs:461 (ticking adds that text); docs/manual/guide.md:189.",
+      "how_to_see": "All settings > Library > Keys: open the drop-down and tick a key. The box now holds 'C/Am' while the line under the title says 'For example: C Major, E Minor'.",
+      "fix": "Use one form on this row, the one the results table uses (QA-L03-013 keeps 'C/Am'): description 'For example: C/Am or G/Em. A major key and its relative minor share the notes, so C/Am matches C Major and A Minor songs. Songs whose key is unclear never match.' and error 'Write keys like C/Am, G/Em or Bb/Gm.' (typed 'C Major' keeps working). Update guide.md:189 to match.",
+      "question": {
+        "text": "Which spelling should the Keys filter use?",
+        "options": [
+          "'C/Am', like the drop-down and the results table",
+          "'C Major / A Minor' in the drop-down, writing 'C Major'"
+        ],
+        "chosen": "'C/Am', like the drop-down and the results table",
+        "why": "The filter matches a major key and its relative minor together, which 'C/Am' shows at a glance, and it matches the rest of the app."
+      }
+    },
+    {
+      "id": "QA-L06-008",
+      "rows": [
+        "setting:LibrarySettings.Tunings",
+        "setting:LibrarySettings.Keys",
+        "ui:SettingsPage:Stop reading songs",
+        "message:library-reading-songs",
+        "control:library-filter-dropdown"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "'Found in 12 songs.' does not say what was found, and the filter drop-down is an empty box without a songs folder",
+      "problem": "After the songs are read, the line under 'Only songs that match are processed.' says only 'Found in 12 songs.' (or 'Read the first 5,000 songs.'), which reads like a result count of the filter. When no songs folder is chosen, the line is empty and the tunings and keys drop-downs open to a blank box with no word of why.",
+      "proof": "src/GuitarProWizard.App/ViewModels/SongLookups.cs:338 (doneText), :321-324 (no folder: returns without any text); src/GuitarProWizard.App/SettingsPage.xaml:823-824; src/GuitarProWizard.App/FilterListBox.xaml:28-46 (popup shows StatusText and the empty list). release/images/screenshot-6-library.png shows the line.",
+      "how_to_see": "All settings > Library with a songs folder: read the line under the Filters hint. Then clear the songs folder on Songs and files, come back and open the Tunings drop-down.",
+      "fix": "doneText: 'Tunings and keys found in 12 songs.' / 'Tunings and keys of the first 5,000 songs.'; when the folder does not exist set ReadingSongsText = 'Choose a songs folder to see its tunings and keys.'"
+    },
+    {
+      "id": "QA-L06-009",
+      "rows": [
+        "setting:LibrarySettings.MinimumTempo",
+        "setting:LibrarySettings.MaximumTempo",
+        "setting:LibrarySettings.MinimumLevel",
+        "setting:LibrarySettings.MaximumLevel",
+        "ui:SettingsPage:(bound: Settings.MinimumTempo)",
+        "ui:SettingsPage:(bound: Settings.MaximumTempo)",
+        "ui:SettingsPage:(bound: Settings.MinimumLevel)",
+        "ui:SettingsPage:(bound: Settings.MaximumLevel)"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The Filters hint says 'Empty or 0 = any', but an empty tempo or level box is an error that stops Preview and Process",
+      "problem": "Someone who clears the Lowest tempo box to mean 'any', as the hint suggests, gets 'Please type a whole number from 0 to 999.' and the run buttons lock. Only the Tunings and Keys boxes may be empty; the number boxes need 0. The earlier audit (SS-AUD-09-09) asked for empty to mean any; 0 was fixed, empty was not.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:816 (hint); src/GuitarProWizard.App/NumberBoxCheck.cs:38-46 and :72 (empty text is not a whole number, so the field is reported unreadable); src/GuitarProWizard.Core/Settings/SettingsValidator.cs:273-277 (ranges 0 to 999 and 0 to 10).",
+      "how_to_see": "All settings > Library > Lowest tempo: delete the 0. A red line appears and Preview and Process are greyed.",
+      "fix": "Change the hint to 'Only songs that match are processed. Leave a list empty or a number at 0 for any.'",
+      "question": {
+        "text": "Fix the hint or let the number boxes be empty?",
+        "options": [
+          "Change the hint",
+          "Let an empty tempo or level box mean 0"
+        ],
+        "chosen": "Change the hint",
+        "why": "One text change, and the number boxes keep behaving like every other number box in the app."
+      }
+    },
+    {
+      "id": "QA-L06-010",
+      "rows": [
+        "setting:LibrarySettings.WriteCatalog",
+        "ui:SettingsPage:(bound: Settings.WriteCatalog)",
+        "output:catalog-files"
+      ],
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "catalog.html sorts Length by whole minutes only, and file names that start with a number sort oddly",
+      "problem": "A click on the Length heading orders 3:59 and 3:01 as equal, because only the minutes are read as a number. In the File and Title columns, names that start with a number ('01 Intro.gp', '1979') are compared as numbers and the rest as text, so the order jumps between the two.",
+      "proof": "src/GuitarProWizard.Core/Library/CatalogWriter.cs:155 (parseFloat on the cell text: '3:59' gives 3, '01 Intro.gp' gives 1); src/GuitarProWizard.Core/Library/SongFacts.cs:51 (LengthText 'm:ss').",
+      "how_to_see": "Write a catalog of songs of 3:01 and 3:59, open catalog.html and click Length twice: the two keep their file order.",
+      "fix": "Write a data-sort attribute on each td (seconds for Length, the number for numeric columns, nothing for text) and sort by it; for other cells treat the text as a number only when the whole text is a number (Number(text) is not NaN)."
+    },
+    {
+      "id": "QA-L06-011",
+      "rows": [
+        "setting:LibrarySettings.WriteCatalog",
+        "output:catalog-files"
+      ],
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "catalog.csv lets Excel read a song title or file name that starts with = + - or @ as a formula",
+      "problem": "Titles and artists come from downloaded song files. A title such as '-Live-' or '=Intro=' opens in Excel as #NAME? or a calculated value instead of the text, and a crafted title can carry a formula that Excel runs after a warning. The cells are only wrapped in quotes, which Excel ignores for this.",
+      "proof": "src/GuitarProWizard.Core/Library/CatalogWriter.cs:92 (Quote only doubles quote marks); :31-46 (Cells writes Title, Artist, Album and File as read). Confidence likely: Excel behaviour, not run here.",
+      "how_to_see": "Give a song the title '=1+1' in Guitar Pro, write a catalog and open catalog.csv in Excel: the Title cell shows 2.",
+      "fix": "In BuildCsv, put an apostrophe before a cell that starts with =, +, -, @, tab or carriage return (catalog.html stays as it is)."
+    },
+    {
+      "id": "QA-L06-012",
+      "rows": [
+        "ui:SettingsPage:(bound: Settings.ValidateOutputs)",
+        "ui:SettingsPage:(bound: Settings.ParallelFiles)",
+        "ui:SettingsPage:(no name)#19",
+        "setting:OutputSettings.FolderPerTrack"
+      ],
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The guide never explains Verify files or Use all processor cores, and its Output paragraph leaves out the Dragging and Processing groups",
+      "problem": "The Settings reference lists the Output page's settings but stops at 'what to do when a file exists'. Verify files (what is checked, that a failed file is deleted, what switching it off risks) and Use all processor cores (one core stays free) appear nowhere in the guide; Gap between dragged parts is only explained in The results.",
+      "proof": "docs/manual/guide.md:1780-1782 (Output paragraph); no 'Verify files' or 'processor cores' anywhere in docs/manual/guide.md; src/GuitarProWizard.App/SettingsPage.xaml:773-784; src/GuitarProWizard.Core/Batch/BatchProcessor.cs:307-314 (SongsAtOnce keeps one core free); src/GuitarProWizard.Core/Batch/PartWriter.cs:243-250 (Verify files also covers every PDF).",
+      "how_to_see": "Search the guide (F1) for 'Verify'.",
+      "fix": "Add to guide.md's Output paragraph: '**Gap between dragged parts** (see The results); **Use all processor cores** works on several songs at once and leaves one core free for Windows; **Verify files** opens every new file again (also each PDF) and checks its bars, tracks and notes; a file that fails is deleted and named in the results. Switch it off only to save time on a very large run.'"
+    },
+    {
+      "id": "QA-L06-013",
+      "rows": [
+        "setting:OutputSettings.FileNameTemplate",
+        "ui:SettingsPage:(bound: Settings.FileNameTemplate)",
+        "message:file-name-template-error"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "File name errors speak as 'I' ('{sng} is not a name I know') and call the box a 'template'",
+      "problem": "Everywhere else the app talks about the music and the user, never about itself; only this red line says 'I'. The empty-box message 'Enter a file name template.' uses 'template', a word the row ('File name') does not use.",
+      "proof": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs:353-354 (UnknownNameMessage) and :338.",
+      "how_to_see": "All settings > Output > File name: type {sng}; then clear the box.",
+      "fix": "'{sng} cannot be used in a file name. Did you mean {song}?' and 'Type a file name, for example {song} - {part:00}.'"
+    },
+    {
+      "id": "QA-L06-014",
+      "rows": [
+        "setting:OutputSettings.FolderPerSong",
+        "ui:SettingsPage:(bound: Settings.FolderPerSong)",
+        "setting:OutputSettings.FolderPerInstrument",
+        "ui:SettingsPage:(bound: Settings.FolderPerInstrument)"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Folder per song says it keeps the input subfolders, which happens with it off too; 'Instrument folders (Guitars, Bass...)' uses three dots",
+      "problem": "The description of Folder per song ties keeping the songs folder's subfolders to this switch, but they are always kept, so a user who switches it off to get one flat folder is surprised. The Instrument folders title writes 'Bass...' with three dots while its own description and the guide use the single '…' character.",
+      "proof": "src/GuitarProWizard.App/SettingsPage.xaml:752 and :759; src/GuitarProWizard.Core/Batch/SongProcessor.cs:921 (OutputFolderFor always adds the input's subfolder).",
+      "how_to_see": "Songs in a subfolder, Folder per song off, Process: the subfolder is still made in the save folder.",
+      "fix": "Folder per song: 'Put the parts of each song in a folder named after the song.' Add to the page hint: 'Folders inside your songs folder are made again in the save folder.' Title: 'Instrument folders (Guitars, Bass…)'."
+    },
+    {
+      "id": "QA-L06-015",
+      "rows": [
+        "setting:SheetSettings.CloseGaps",
+        "ui:SettingsPage:(no name)#16",
+        "setting:SheetSettings.TidyRests",
+        "ui:SettingsPage:(bound: Settings.SheetTidyRests)"
+      ],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Note values are written two ways in the Advanced sheet settings: '16th rests' and 'Up to 1/16'",
+      "problem": "Simplify rests says 'two 16th rests on a beat become one 8th rest', and the row just below offers 'Up to 1/32' and 'Up to 1/16'. A guitarist reads both, but the same page uses two notations for one thing.",
+      "proof": "src/GuitarProWizard.App/ViewModels/Choices.cs:84-85 (SheetGapLimits); src/GuitarProWizard.App/SettingsPage.xaml:702; docs/manual/guide.md:141.",
+      "how_to_see": "All settings > Notation > Advanced: compare the Simplify rests text with the Join tiny rests drop-down.",
+      "fix": "Choices 'Up to a 32nd' and 'Up to a 16th'; guide.md:141 'a rest of up to a 32nd or a 16th'."
+    }
+  ]
+}

@@ -1,0 +1,354 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C09-A18",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.0007378796843,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB7-C11-C03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T01:04:51Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "de5edd24",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:31Z",
+      "updated_at": "2026-12-25T02:19:19Z",
+      "completed_at": "2026-12-25T02:19:19Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "de5edd24"
+  },
+  "task": {
+    "title": "Fix R4-U04-001 + R2-U06-002: After Move up, Move down or Delete track the cursor and the selection are on another track's notes: a second Move up undoes the fi…",
+    "objective": "R4-U04-001: Build it together with R2-U06-002, in one place. Move the class KeptSelection out of RollSync into its own file and use it in EditorScreen.RunSynced for every change, with or without the roll. Its IsBarInSong must also check that the staff's track is still in the song: a deleted track keeps its bars, so without that check the item stays and points at the next track. In the same place remember the cursor's Track object before an edit and set the cursor to its new index when the track is still in the song; when it was deleted, keep the place as today. Do this for Apply only: Undo already returns the cursor to the place kept with the step, which is right again after the undo. Redo must read the Track object at that kept place before the step runs and set the cursor to that object's index afterwards, otherwise Redo of a move ends in the neighbour. Tests in EditorScreenTests without a roll: with the cursor and a selection in track 3, both stay with their track after Move up and Move down, also with a hidden neighbour; Move up twice moves the track up two places; the selection stays on its notes after Delete track and Duplicate track of an earlier track and after their Undo, and is empty after its own track is deleted; Redo of a move leaves the cursor in the moved track; Insert bar and Delete bar keep the selection as the two RollSync tests ask. R2-U06-002: In EditorScreen (Apply, Undo, Redo) remember before the change which Note objects are selected and after it write their new position and string into the selection, as KeptSelection in RollSync already does; use it always, not only for bar changes. An undo puts new copies into the song until R1-C05-001 is fixed, so keep the selection of before each step with the step and put it back on undo. Tests: box selection, Transpose -2 over a string change, then Repeat last tool moves the same notes again; Refret keeps all notes selected; Keep the sound with a seventh low string keeps the same notes selected; undo gives the first selection back.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R4-U04-001, R2-U06-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Selection.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorCursor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/EditorScreenTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R4-U04-001 (high, functional): Put the cursor in track 3, select some notes and choose Track, Move up. The track goes up, but the cursor and the selection stay at place 3 in the list, so they are now in the neighbour track. Choosing Move up a second time moves the neighbour up, which puts your own track back where it was: the menu cannot move a track two places. The next fret you type and the next Paste go into the neighbour track, and Delete or Transpose changes its notes. When the track in between is hidden, it is worse: the cursor and the selection land in the hidden track, no mark is on screen, and Delete removes music you cannot see. After Delete track, the notes at the same place in the next track are selected. An Undo of a track that was deleted above the selection moves the selection to another track in the same way. In the score alone the selection also slips when bars are put in or taken out: select bars 5 and 6 and choose Delete bar twice, and four bars are gone. Fix: Build it together with R2-U06-002, in one place. Move the class KeptSelection out of RollSync into its own file and use it in EditorScreen.RunSynced for every change, with or without the roll. Its IsBarInSong must also check that the staff's track is still in the song: a deleted track keeps its bars, so without that check the item stays and points at the next track. In the same place remember the cursor's Track object before an edit and set the cursor to its new index when the track is still in the song; when it was deleted, keep the place as today. Do this for Apply only: Undo already returns the cursor to the place kept with the step, which is right again after the undo. Redo must read the Track object at that kept place before the step runs and set the cursor to that object's index afterwards, otherwise Redo of a move ends in the neighbour. Tests in EditorScreenTests without a roll: with the cursor and a selection in track 3, both stay with their track after Move up and Move down, also with a hidden neighbour; Move up twice moves the track up two places; the selection stays on its notes after Delete track and Duplicate track of an earlier track and after their Undo, and is empty after its own track is deleted; Redo of a move leaves the cursor in the moved track; Insert bar and Delete bar keep the selection as the two RollSync tests ask."
+      },
+      {
+        "id": "FR-002",
+        "description": "R2-U06-002 (medium, functional): You draw a box around the notes of a solo and move them down 2. The notes that had to go to another string are no longer selected afterwards. When you go on with Repeat last tool, Palm mute or a second move, only the other notes change and the melody is torn apart, without a message. After Refret, where every note changes its string, nothing or hardly anything is still selected. After a new tuning with Keep the sound, another note of the same chord can be selected in place of yours. Undo brings the notes back but not the selection. Fix: In EditorScreen (Apply, Undo, Redo) remember before the change which Note objects are selected and after it write their new position and string into the selection, as KeptSelection in RollSync already does; use it always, not only for bar changes. An undo puts new copies into the song until R1-C05-001 is fixed, so keep the selection of before each step with the step and put it back on undo. Tests: box selection, Transpose -2 over a string change, then Repeat last tool moves the same notes again; Refret keeps all notes selected; Keep the sound with a seventh low string keeps the same notes selected; undo gives the first selection back."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R4-U04-001: Build it together with R2-U06-002, in one place. Move the class KeptSelection out of RollSync into its own file and use it in EditorScreen.RunSynced for every change, with or without the roll. Its IsBarInSong must also check that the staff's track is still in the song: a deleted track keeps its bars, so without that check the item stays and points at the next track. In the same place remember the cursor's Track object before an edit and set the cursor to its new index when the track is still in the song; when it was deleted, keep the place as today. Do this for Apply only: Undo already returns the cursor to the place kept with the step, which is right again after the undo. Redo must read the Track object at that kept place before the step runs and set the cursor to that object's index afterwards, otherwise Redo of a move ends in the neighbour. Tests in EditorScreenTests without a roll: with the cursor and a selection in track 3, both stay with their track after Move up and Move down, also with a hidden neighbour; Move up twice moves the track up two places; the selection stays on its notes after Delete track and Duplicate track of an earlier track and after their Undo, and is empty after its own track is deleted; Redo of a move leaves the cursor in the moved track; Insert bar and Delete bar keep the selection as the two RollSync tests ask. R2-U06-002: In EditorScreen (Apply, Undo, Redo) remember before the change which Note objects are selected and after it write their new position and string into the selection, as KeptSelection in RollSync already does; use it always, not only for bar changes. An undo puts new copies into the song until R1-C05-001 is fixed, so keep the selection of before each step with the step and put it back on undo. Tests: box selection, Transpose -2 over a string change, then Repeat last tool moves the same notes again; Refret keeps all notes selected; Keep the sound with a seventh low string keeps the same notes selected; undo gives the first selection back."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R4-U04-001: The cursor and the selection know their track only by its number in the list, and nothing brings them in step when the order of the tracks changes; for bars only the piano roll's keeper does it.",
+      "Root cause R2-U06-002: A selected note is known by its string, and nothing carries the selection along when an edit changes the string.",
+      "Proof R4-U04-001: Selected items and the cursor hold the track as a number (src/GuitarProWizard.Core/Editing/Selection.cs:6 and :17). MoveTrackCommand swaps the tracks (src/GuitarProWizard.Core/Editing/TrackCommands.cs:271-277). After it, EditorScreen.Finish (src/GuitarProWizard.Core/Editing/EditorScreen.cs:711-720) moves only the shown flags with their tracks; Cursor.Refresh (src/GuitarProWizard.Core/Editing/EditorCursor.cs:295) and Selection.Refresh (src/GuitarProWizard.Core/Editing/Selection.cs:303) only check that the numbers exist. RunMenu (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:968-973) draws again and corrects nothing. Move up takes Cursor.Track (src/GuitarProWizard.Core/Editing/EditorMenu.cs:266 and :296), so the second one moves the neighbour. Worked example with a hidden track: A shown, B hidden, C shown, cursor and selection in C (number 2). After Move up the order is A, C, B, the shown flags are 0 and 1 (EditorScreen.cs:292-303), and number 2 is the hidden B. The Delete key takes the selected items as they are (src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:251-256 and :305), Paste takes the cursor (:286). Delete track in the middle of three: the items with number 1 are now those of the third track; when the last track is deleted the items are dropped and nothing goes wrong. Bars: the selection is put back only in RollSync.Run (src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:145-149), only when the number of bars changed, and only when the piano roll was painted for this song (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:180-192; src/GuitarProWizard.Core/Editing/EditorScreen.cs:687-690). MovingATrack_MovesItsShownFlagWithIt (tests/GuitarProWizard.Tests/Editing/EditorScreenTests.cs:460) checks neither cursor nor selection. The fix of R2-U06-002 (carry the selection along on every change) would cover most of the selection part, but not the cursor and not a deleted track; R4-E06-003 would only show the hidden neighbour, the cursor would still be in the wrong track.",
+      "Proof R2-U06-002: On a track with strings a selected note is remembered by its string number only: src/GuitarProWizard.Core/Editing/Selection.cs:348-349 (NoteKey). After each edit src/GuitarProWizard.Core/Editing/EditorScreen.cs:718 calls Selection.Refresh, which removes every item that has no note on that string any more (src/GuitarProWizard.Core/Editing/Selection.cs:303-306), and keeps an item when another note now stands on it. The commands that move notes to other strings do not tell the selection: src/GuitarProWizard.Core/Editing/PitchCommands.cs:534 (MovePlanner.PlanBeat, a free string when the fret does not fit) with src/GuitarProWizard.Core/Editing/TransposeTool.cs:26, src/GuitarProWizard.Core/Editing/RefretTool.cs:32, and src/GuitarProWizard.Core/Editing/TuningCommands.cs:71 (Keep the sound). The only code that finds selected notes again by the note itself runs when bars were added or taken out, and only with the piano roll open: src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:146-149 and :556-566. That this is not meant shows in src/GuitarProWizard.Core/Editing/RefretCommand.cs:16 ('The selection follows the notes to their new strings') and in the roll's own tools, which select the moved notes again (src/GuitarProWizard.Core/Editing/RollNoteTools.cs:222-226). Example: G string fret 1 down 2 needs fret -1, so the note goes to the D string fret 4 and its item is dropped. Whole beats and bars (no NoteKey) are not affected. tests/GuitarProWizard.Tests/Editing/TrackToolsRefretTests.cs:42 checks pitches and places, never the selection.",
+      "Other findings named here: R1-C05-001 = task SS-QB-FIRST-02 (Undoing several steps does not give the song back: values stay changed, undone frets return, and a bar can end up with a beat too many); R4-E06-003 = task SS-QB-C09-B26 (The overview strip, the unsure notes, Song check, Undo and the show tick can leave the cursor in a hidden track, and typing then changes notes you cannot see).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R4-U04-001: Before KeptSelection runs after every edit, KeptSelection.Restore must keep a HashSet of SelectedItem beside its list and add an item only when the set takes it (R7-H17-001); with the List it needs 820 million comparisons for 40,495 selected beats, now for every tool. Add a budget test: 40,000 selected beats, one edit that keeps the number of bars and one inserted bar, each under one second and with the same selection as before.",
+      "R2-U06-002: (R15-VS15-001) Do the same for whole beats and rests, not only for single notes: remember before the change which Beat objects are selected and write their new places into the selection. The tools that move music in time (Half/double time, Close gaps, Lengthen into gaps, Rhythmic displacement, Repeat selected, Arrange into bars, Insert, Paste) keep the first piece of a beat as the same object; its later pieces after a cut at a bar line are tied copies and join the selection as well. A whole beat stays one item without a string number. A beat that is no longer in the song drops out. The sentence that whole beats are not affected is true only for pitch tools. Tests: bars 1 and 2 of three bars of eighths selected, Double time: the sixteen sixteenths of bar 1 are selected and nothing of bar 2; Half time on bar 1: all eight quarters in bars 1 and 2 are selected; Repeat last tool then works on the same notes; undo gives the first selection back."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R4-U04-001 no longer happens. How to see it: Open a song with four tracks. Click in track 3 and drag over a bar. Track menu, Move up: the marked notes are now those of the track that was above. Track menu, Move up again: the first track is back in its old place. For the bars: open a song, stay in the score, select bars 5 and 6, choose Bar, Delete bar twice: four bars are gone. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R2-U06-002 no longer happens. How to see it: Type a line with notes on low frets of several strings, hold Ctrl and draw a box around it. Tools, Transpose, -2 semitones, OK: some notes lose their mark. Ctrl+6 (Repeat last tool): only the notes that are still marked move. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorScreenTests|FullyQualifiedName~TrackToolsRefretTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

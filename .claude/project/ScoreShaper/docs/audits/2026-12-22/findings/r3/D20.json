@@ -1,0 +1,79 @@
+{
+  "id": "D20",
+  "round": "r3",
+  "checked": [
+    "All 391 commits of 36f004a..d56aaf70 that touch Core/Editing, the Editor windows, the piano roll or the audio pages, in order; their hashes follow. Diffs were read with new files by name only, then the places in doubt were read again at HEAD.",
+    "a5b056b1 f8c36d05 90dcd25b 5753268d 72f51bf1 0a8201ad f5214208 2c87b6c9 59d29bf4 f9054f15 1cc4b0e8 a48bb9fe 8feb431b 2b946d85 8eb1aa2f 150a247d 120b4ba6 4495a45d f356f165 e5cf0952 30c9c5ae dd95f63a 965c6d73 c80514f6 3feec51a 687b6bfe f3a0d0f5 6de76118 cad2f300 7ad02df2 0d3faf6f 667c8e12 af4ac5e9 eca068c6 459bc430 9e7548d2 e93198de 12e0d97f e7214b0d 13970d4e",
+    "be6baa80 7d9909f7 2bd8463f 3f8c4c86 f9cfabc4 0c4cbf2f a562c562 7df29ee1 537d20b3 941f93ce 7e0eed37 222125f9 3f66a0e3 4cf49268 d5c5e03e 8925fb0c 36952cf3 ad4aa1b6 94334074 b301bf0f 1f2282cc e3cd251e 1d7914f6 0dc0f83f a2578133 ecc0c918 a6c907f1 f8ec9ce6 16386bbb 190e97cd 7bf20300 b6cdc11a be9c66a7 1ae2ee0b 487fde9e 76fbd132 ec4c1526 dc742a8f 32237f13 40de74cd",
+    "4169687b f317e339 c47bdec8 bee659ec 7c6f4399 8410c35c 5cb10344 4a7a1b26 3228f878 b1a40320 08614eb9 8854f4fb 3bf64590 65685db1 2922709d 0e0a122e 7551d54e 66c478de fca5e1e1 da9ac827 c3821833 2d388d2d 62e5c369 e034dd9c edd1c81a 7e6aaea3 90feee46 9a411630 0f79215b 2ebc8a50 2bb54dfb 3a7210ec db6f2cd3 3a1705a8 bf40ce84 546f0e55 33e53969 8983b8e5 a6389c48 c7af0cb2",
+    "ca2c2e23 95d5ad1d 32bf14c3 fdf89a0b d6434e67 fe4a8f92 89949f70 251b86f1 eac6a1e9 31882a4d 8e003a75 b63e2416 de8b013f e25ea28c 75c48651 696fa509 a5dde489 120132cb bd37b816 26061b45 11891633 76690f4c e4618fb2 6fd842c9 7b105a84 79880fea 036e2995 b2910f3e 8308eebe a3ad905d aee64a33 394a3b32 d4da515e 45163e05 f345e770 d7079e32 60444993 8735c8aa af6edacd 830caad8",
+    "65c6b552 f008ed31 4f0fc5f8 30b5226c fc5a4486 7bc63473 e06e1394 969cdf8f 42156ebc ea771da8 34ec1db9 7df165c7 40e463fd 34f40f67 77dc7a1a 3fc9c428 536a3558 1fc37978 a3682559 634445f5 97eea28e 0bfffe4c 4e276c34 bf545ac7 ee96a8cf 58cc1f62 78ee0e24 faf5f45a e11e2d0a 50433fb0 481d563f a4105836 12205b2d 635fe1a1 59d8c1be 4b86f709 e2025140 f520c1b7 c8cafc5b 4f9f435f",
+    "1cbdfad1 10f324a8 92bbd554 f4fe6561 4e6c6690 87c227a3 af95386a 44095b53 404b34ba e9ad5ac2 0cd062e4 19f70bf7 20cb0b53 f35f76ef 47fe895c 9748ea89 6f185e48 8e1b2fef 51ef3863 840d8547 5545bd45 067d6143 20782164 22deaf56 e5dac96e 792a7e39 8dd98715 3ddc943e 3be8f1b1 a142b2e3 0527004a b180fc0d cee7a391 f02ccfab 27e024f3 617196ca 60d05ee0 f828dc0f 1b30b57f 8175fdb6",
+    "a3663f68 5c4c880f 9a856b28 b1a2495a c51abba3 6989516c 4e462a27 624da555 e13c9022 8fc2337e 7b1f7045 ad0fc664 11af7f14 5e723553 1535803b cc188351 a3d4a730 c4ad3180 8126b2e6 3c0a68c2 5323d9ae 51d16cf6 bc6593cf 06be4fab 2e765968 db2cbf76 f2c74728 c151ff65 c42a12a9 5c863ecb 77b87ee1 4da96fcb bec6cd81 e13d64c2 0c412301 0f4fd059 3801cfb6 e1850851 6bc96fde fd858784",
+    "a1664ae4 6209be62 4564e0b9 b9c55b10 96d4f767 96cc9bb5 488e15a5 d205c8fc 97d6533a 3588065f 63604959 09a7a4c4 1f1f9a68 02abe47f e9984e57 b892cfcd 6b8dafce 170ab3c2 f22b4723 c2379708 b01359e9 74986388 2169b163 f9aa518d ce947d5d a1c21103 cd86d0e0 8d73c73f b1b40759 81ae191e 6b9596a0 75056385 b5b62325 0fbb674b 2b8f5a98 92088be8 b12bd5ac 14c60b40 5847e89c 3734e259",
+    "3ebdbd45 5e79f1bf c77d23af be1db41e ebd614a2 b3845498 002161ab 131ac48c 4a5f7171 aa85b6a6 2431238f ac718a85 357886ec df92e9f3 0fe1c3cd 12e1c5cd 4e494249 73d63cc5 7d7065de dccd1295 5a8be445 b481b5e2 5713492d 65a046d9 759dd375 b0667498 a238283c cdb61b70 222ed2b5 33bc2803 bd4142bc c2a7d128 ca648a31 3a338d6c ca327359 77800116 e8549f16 09e85d4d 0ef395e1 ccef8c44",
+    "5cfb506b 224b6be7 38685116 f6a49cda ba23df2e 8e2f25e7 4879e8f5 9e521919 33461784 ddb74d80 eca3ab4f c7ff8573 dce4f44d 9db52b4a a8fd9461 39b3acde 79fa5419 ec880ceb f21f64ec e54df2a3 c222d3c8 a514542e a8d17a68 5f48cff0 29a709d3 b7893858 530e5c82 ab16f52e 5c13094a 0c9a33d1 fb1d8f07"
+  ],
+  "already_known": [
+    "R1-C05-002",
+    "R1-VC11-001",
+    "R1-VC10-002",
+    "R1-C10-011",
+    "R3-D03-012",
+    "R1-C09-012",
+    "R1-C09-013",
+    "R3-D09-001",
+    "R1-C05-016",
+    "R1-C18-003"
+  ],
+  "not_checked": [
+    "The commits that only change texts (18 of the 391, between 58cc1f62 and 5545bd45) were skimmed, not checked word by word.",
+    "Files that a commit added new were not read from top to bottom, only where a doubt led there.",
+    "Smaller doubts were not followed to the end: the Legato limits (26061b45), Duplicate before and after in songs with mixed time signatures (11891633), the drum limits of the piano roll menu and the drag threshold of the Ctrl selection box (481d563f).",
+    "Nothing was heard or seen in the running app: all findings come from the code and from arithmetic."
+  ],
+  "findings": [
+    {
+      "id": "R3-D20-001",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Any piano roll edit in a bar where a rest was deleted moves the bar's later notes earlier",
+      "problem": "When you press Delete on a rest, the rest becomes empty space and the later notes of the bar keep their place, as the guide says. If you then change one note of that bar in the piano roll, the empty space is not counted any more: every other note after it slides earlier by the length of the deleted rest. Notes you did not touch now play at the wrong time, may land on top of the note you changed, and nothing tells you.",
+      "proof": "Delete on a rest: src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:588 and :602 call DeleteBeatsCommand.LeaveSpace, which only sets beat.IsEmpty (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:867); the beat keeps its time, because alphaTab's Voice.Finish adds DisplayDuration of every beat, empty or not (AlphaTab.Model/Voice.cs:229-235). The roll shows the notes at the right place, because RollNote.Of uses DisplayStart (src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs:87, TupletTime.StartInBar). An edit goes RollChangeCommand.ApplyNotes (src/GuitarProWizard.Core/Editing/PianoRoll/RollChangeCommand.cs:167) to VoiceLayout.Read, and VoiceLayout.BeatStarts (src/GuitarProWizard.Core/Editing/PianoRoll/VoiceLayout.cs:237) loops over 'voice.Beats.Where(beat => !beat.IsEmpty)', so the length of an empty beat is never added at :240 and every later beat gets an earlier start. ReadNotes (:178) takes those starts, and Rewrite (:247) writes the whole bar again from them as soon as one note of the bar changed (:99). Example in 4/4: empty quarter, C, E, G. The layout reads C at 0, E at 960 and G at 1920 instead of 960, 1920 and 2880. Raising C a semitone puts it back at 960, now on the same beat as E, and G comes one beat early. FindRefusal (:142) refuses only grace notes and broken tuplets, and BarRules.Check finds nothing, because rests fill the end of the bar. The commit that made the empty space (a238283c) did not change this place, which was written when an empty beat could only be the placeholder of an unused voice. The only test with both, tests/GuitarProWizard.Tests/Editing/TrackToolsCopyToTracksTests.cs:113, checks that the target's empty beats are left as they were, not where the notes of an edited bar go. The same reading is used by every roll edit that goes through RollChangeCommand: move, resize, pitch keys, paste, step entry, recording, split, legato.",
+      "how_to_see": "In the Editor write a bar with a quarter rest and then three different quarter notes. Select the rest and press Delete. Press F3 for the piano roll, select the first note and press Up. The two other notes jump one beat to the left.",
+      "root_cause": "The piano roll's reader of a bar treats every empty beat as having no length, but since Delete on a rest leaves empty space an empty beat inside a bar has its own time.",
+      "fix": "In VoiceLayout.BeatStarts go over all beats of the voice: add TupletTime.ExactDuration of every beat to the offset, and leave an empty beat only out of the list. An unused voice has no notes after its placeholder, so nothing changes there. Add tests in PianoRollVoiceLayoutTests: a bar with empty space at its start and in its middle, one note raised, moved and resized, all other notes keep their start; and one undo.",
+      "open_task": null
+    },
+    {
+      "id": "R3-D20-002",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Adding vibrato a second time to a full bend makes the bend a quarter tone too low",
+      "problem": "With a full bend (two semitones) and the usual bend limit, the first vibrato is right: the note stays at the top of the bend and dips below it. If you press L again, or change the vibrato settings and press OK, the bend under the vibrato drops from 200 to 150 cents. The note is then a quarter tone flat, without a word. The full bend is the most common bend on a guitar.",
+      "proof": "RollVibratoCommand.CurveFor adds the swing to the bend and cuts it at the bend limit (src/GuitarProWizard.Core/Editing/PianoRoll/RollVibrato.cs:92); RollCurveLimit.Guitar is 2 semitones up (src/GuitarProWizard.Core/Editing/PianoRoll/RollCurves.cs:67), so with a bend of 1024 every upper half swing becomes a flat line of points at 1024. On the second run KindOf says Vibrato and BendUnderSwing works the bend out again (RollVibrato.cs:90 and :99). It takes as turning points only points where 'before * after < 0' (:106); on the flat top one of the two differences is 0, so the peaks are not found and only the troughs are left. The middle of two troughs (:115) is the trough itself, 768, which is 150 cents. Worked out with a small script of the same formulas for a one-beat and a two-beat note with a bend that reaches the top after a quarter of the note: after the first press the top is 200 and the troughs 150; after the second press the bend under the swing is 150 and the vibrato goes from 100 to 200 cents. The commit 72f51bf1 promised that 'pressing vibrato again on a bent note keeps the bend and replaces only the swing'. Its test, tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollCurveCommandTests.cs:222, uses a bend of one semitone, which never touches the limit.",
+      "how_to_see": "In the piano roll give a guitar note a full bend. Select it, press L, then press L again and play it: the held part of the bend now sounds flat, and the curve's lowest points lie one semitone below the top instead of half a semitone.",
+      "root_cause": "The bend under a vibrato is guessed back from the finished curve, and the guess does not hold when the upper half of the swing was cut off by the bend limit.",
+      "fix": "In BendUnderSwing count a flat stretch between a rise and a fall as a turning point (as NotePerformanceRounding.Reversals does), and when that turning point lies on the limit take the limit as the height of the bend there. Add tests: a bend of two semitones with the guitar limit, vibrato twice and three times, also with another depth: the held part keeps its top and the troughs stay one depth below the bend.",
+      "open_task": null
+    },
+    {
+      "id": "R3-D20-003",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Chord to strum takes the swing and the human timing off the chords",
+      "problem": "If a part was swung or humanized, or came with a player's timing from a MIDI file, a plain down or up strum puts every strummed chord back exactly on the beat. In a swung song the strummed off-beat chords then play straight while the other tracks still swing. The window says only that the chords get a downstroke, and the guide does not mention it.",
+      "proof": "StrumSettings.Write calls ClearOrder for every direction except Keep when no string order is typed, which is the default (src/GuitarProWizard.Core/Editing/StrumCommand.cs:56-65). ClearOrder sets OffsetTicks to 0 on every note of the chord (:91-96). It is meant for the spread of an earlier string order, but it cannot tell that spread from another shift: Apply swing, Groove and swing, Humanize, Quantize with strength and a MIDI recording all keep their shift in the same value (src/GuitarProWizard.Core/Editing/SwingCommand.cs:109). WriteOrder does the same with a string order: it writes the spread as an absolute value (:86), so the chord's own delay is lost too. The bar keeps its swing mark (src/GuitarProWizard.Core/Editing/SwingCommand.cs:151), so a later Apply swing takes a delay off these chords that they no longer have, and they start early. Before 16386bbb a plain strum left the timing alone. The test, tests/GuitarProWizard.Tests/Editing/StrumPatternTests.cs:157, looks only at a chord whose shifts come from a string order.",
+      "how_to_see": "Write a bar of eighth-note chords, select it and run Apply swing with 67. Then run Chord to strum with Downstroke and play the bar with the metronome: the off-beat chords are straight again.",
+      "root_cause": "The strum treats every timing shift of a chord's notes as the spread of an earlier string order.",
+      "fix": "Keep the delay all notes of the chord share: take the smallest offset of the chord's notes, set all notes to it in ClearOrder, and add it to the spread in WriteOrder. A string order starts at 0, so its spread still goes away completely and the present tests stay green. Add tests: a swung chord gets a plain downstroke, No brush and a string order, and keeps its swing delay; undo gives the old values back.",
+      "open_task": null
+    }
+  ]
+}

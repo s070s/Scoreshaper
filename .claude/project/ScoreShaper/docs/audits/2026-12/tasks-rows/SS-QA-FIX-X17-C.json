@@ -1,0 +1,314 @@
+[
+ {
+  "id": "SS-QA-FIX-X17-C1",
+  "title": "Fix 4 language findings: QA-X17-001, QA-X17-002, QA-X17-009, QA-X17-010",
+  "objective": "QA-X17-001: Write every tool name in sentence case like the rest of the app: rename the 45 Title Case labels in EditorTools.cs (keep acronyms and names: MIDI, Euclidean), 'Scale Lock' to 'Scale lock', the groups to 'Pitch bend' and 'Note length', the undo names to 'To trill' and 'Convert to tremolo', and the Keyswitch words to 'Palm mute' and 'Let ring'. Tool settings are saved by tool id, so the renames lose nothing. Update the guide's tool tables and Find a tool tests in the same change. QA-X17-002: Use the ellipsis sign '…' in every line that opens a window and in every progress line, from one shared constant (Core, for example a DialogMark next to EditorMenuBar), and drop the space in 'Waiting for new songs …'. ToolSearch.Clean already ignores both forms, so Find a tool keeps working. Update the guide's quotes of these lines. QA-X17-009: Keep 'run' as the noun for one press of Process but say it once where it starts ('Process starts a run that writes the new files'), and use other words for the other meanings: 'use the tool again', 'only found when you press OK', 'lasts past bar 12', 'overlaps the next note'. The hint 'Runs only read them' becomes 'Process only reads them'. QA-X17-010: Pick one form for choices and labels and one for sentences, from one table in Core: fractions in every list and grid ('1/16', '1/8 triplet', '1/1' shown as 'Whole'), and the same fraction in sentences ('a 1/64 note', 'two 1/16 rests become one 1/8 rest'). Do it after QA-X17-003, or the renamed choices reset saved tool settings.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X17-001, QA-X17-002, QA-X17-009, QA-X17-010)",
+  "fr": [
+   "QA-X17-001 (low, language): Of the 143 tool names, 45 are in Title Case (Transpose Selection, Chord to Arpeggio, New Track), 79 are in sentence case (Quick arpeggio, Insert bars, Move to track, Chord progression) and 19 are one word. The two styles sit side by side in the same Tools submenus and in Find a tool. Everywhere else the app is in sentence case: 151 of 153 undo names, every tool group but two, all menu-bar lines and all XAML buttons and headers except one. So the dominant rule of the whole app, and even of the tool names alone, is sentence case. The few Title Case leftovers outside the tool names are: the roll's 'Scale Lock' button, the groups 'Pitch Bend' and 'Note Length', the undo names 'To Trill' and 'Convert to Tremolo', and the Keyswitch technique words 'Palm Mute' and 'Let Ring' (the tools of the same name are 'Palm mute' and 'Let ring'). This covers the screen-level findings QA-L11-021, QA-L12-016, QA-L13-014, QA-L10-019 and QA-L10-020; three of them proposed Title Case and two sentence case, so the fixes contradict each other until one rule is chosen. Fix: Write every tool name in sentence case like the rest of the app: rename the 45 Title Case labels in EditorTools.cs (keep acronyms and names: MIDI, Euclidean), 'Scale Lock' to 'Scale lock', the groups to 'Pitch bend' and 'Note length', the undo names to 'To trill' and 'Convert to tremolo', and the Keyswitch words to 'Palm mute' and 'Let ring'. Tool settings are saved by tool id, so the renames lose nothing. Update the guide's tool tables and Find a tool tests in the same change.",
+   "QA-X17-002 (low, language): The Start page, All settings, the Editor's file menu, the tool dialogs' saved-items buttons and the roll's Guitar submenu use the single ellipsis sign (Open song…, Save as…, Change…, Delete results…, Save as preset…). The Editor's menu bar, the right-click menu and the roll's Play, keyboard and ruler menus use three full stops (Find a tool..., Rename track..., Tempo..., Metronome volume..., Merge MIDI...). Progress lines mix both too: 'Reading songs…' but 'Reading the notes...', and 'Waiting for new songs ...' even has a space before the dots. Counted over all visible texts, the sign '…' is used about 40 times and '...' 22 times. QA-L08-005 asked for '…' everywhere and QA-L14-024 for '...' everywhere; this finding settles that and covers both. Fix: Use the ellipsis sign '…' in every line that opens a window and in every progress line, from one shared constant (Core, for example a DialogMark next to EditorMenuBar), and drop the space in 'Waiting for new songs …'. ToolSearch.Clean already ignores both forms, so Find a tool keeps working. Update the guide's quotes of these lines.",
+   "QA-X17-009 (low, language): The main button is 'Process' (and 'Preview'), but about 25 texts call its action a 'run': 'Stop run', 'Runs only read them', 'the run's _reports folder', 'Demo: 10 songs saved per run', 'It stays out of runs until its notes are checked'. The same word also means using a tool ('Run the last tool again', 'then run the tool again', 'only found when OK runs') and a note that lasts too long ('runs past bar 12', 'runs into the next note'), and one built-in pattern is called 'Harp run'. A first-time user has to work out that 'run' and 'Process' are the same. QA-L02-016 and QA-L16-016 reported the word 'Runs' in two hints. Fix: Keep 'run' as the noun for one press of Process but say it once where it starts ('Process starts a run that writes the new files'), and use other words for the other meanings: 'use the tool again', 'only found when you press OK', 'lasts past bar 12', 'overlaps the next note'. The hint 'Runs only read them' becomes 'Process only reads them'.",
+   "QA-X17-010 (low, language): Grids, length lists, Quantize and Map to Subdivision use fractions ('1/16', '1/8 triplet', '1/1'). Messages and the sheet settings use ordinals ('64th note', 'two 16th rests become one 8th rest'). Swing, Tremolo, Trill, Bend, Arpeggio, Groove and the built-in patterns use words ('Sixteenth notes', 'Eighth triplet', 'Thirty-second'). The Editor's note-length buttons mix two forms in one row of tooltips ('Eighth note length', then '16th note length'), and Select with Offset lists 'Eighth triplets' while its own sentence says 'Eighth triplet'. QA-L06-015 and QA-L09-012 reported two single screens. Fix: Pick one form for choices and labels and one for sentences, from one table in Core: fractions in every list and grid ('1/16', '1/8 triplet', '1/1' shown as 'Whole'), and the same fraction in sentences ('a 1/64 note', 'two 1/16 rests become one 1/8 rest'). Do it after QA-X17-003, or the renamed choices reset saved tool settings."
+  ],
+  "ac": [
+   {
+    "description": "QA-X17-001 no longer happens: Editor > Tools > Strum and trill: 'Chord to Arpeggio' and 'Quick arpeggio' are one line apart. Tools > Drums and tracks: 'New Track' above 'Move to track'. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-X17-002 no longer happens: Compare the Editor's File menu (More button: 'Save as…') with the menu bar's File menu ('Rename file...'), or the roll's Guitar submenu with its Play submenu. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-X17-009 no longer happens: Press Process: the action bar offers 'Stop run' while it works. Read the step 1 card's hint: 'Runs only read them.' (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-X17-010 no longer happens: Editor: hover the note-length buttons 1/8 and 1/16 in the toolbar. Then open Tools > Timing > Apply Swing ('Sixteenth notes') and Tools > Timing > Quantize ('1/16'). (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X17-001: Count made with a script over every EditorTool registration: src/GuitarProWizard.Core/Editing/EditorTools.cs (new EditorTool(id, label, group ...)). Title Case: :60-:515 (score tools, e.g. :163 'Transpose Selection', :267 'Chord to Arpeggio', :491 'Arrange into Bars', :511 'New Track'). Sentence case in the same groups: :418 'Chord progression', :1189 'Quick arpeggio' (Strum and trill, next to :267), :1136-:1157 'Bar time signature', 'Insert bars', 'Delete bars' (Bars and repeats, next to :491-:499), :1039-:1100 'Fill drum row', 'Drum roll', 'Move to track', 'Ghost note' (Drums and tracks, next to :511-:515), plus every roll tool :520-:1196. Leftovers: src/GuitarProWizard.App/PianoRollView.xaml:165-166 'Scale Lock'; src/GuitarProWizard.Core/Editing/BendTool.cs:11 'Pitch Bend'; NoteLength.cs:13 'Note Length'; TrillCommand.cs:38 'To Trill'; TremoloCommand.cs:17 'Convert to Tremolo'; KeyswitchMap.cs:27-28 'Palm Mute', 'Let Ring'. Undo names counted from every 'Description =>' in src/GuitarProWizard.Core/Editing (151 sentence case, 2 Title Case). List the tool names with: rg -o -U 'new EditorTool\\(\\s*\"[^\"]+\",\\s*\"([^\"]+)\"' -r '$1' src/GuitarProWizard.Core/Editing/EditorTools.cs",
+   "Proof QA-X17-002: Three full stops: src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:122, :133, :145, :199, :200, :201, :202, :209; src/GuitarProWizard.Core/Editing/EditorMenu.cs:159, :161, :162; src/GuitarProWizard.App/EditorView.xaml:291; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:254, :257, :258; PianoRollViewModel.Play.cs:291, :292; PianoRollViewModel.RulerBars.cs:19; src/GuitarProWizard.App/ToolDialog.Chords.cs:29; src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:17 ('Reading the notes...'); MainViewModel.Watch.cs:22 ('Waiting for new songs ...'); src/GuitarProWizard.App/SettingsPage.xaml:759 ('Instrument folders (Guitars, Bass...)'). Ellipsis sign: src/GuitarProWizard.App/EditorView.xaml:112, :113, :195-:198, :230, :436; MainWindow.xaml:159, :371, :444, :453; SettingsPage.xaml:113, :148; Dialogs.cs:120; ToolDialog.Saved.cs:23; PianoRollViewModel.Guitar.cs:19 (DialogMark); progress lines SongLookups.cs:203, :327, :381, MainViewModel.FrontPage.cs:376, MainViewModel.Run.cs:378, src/GuitarProWizard.Core/Batch/BatchProcessor.cs:106, :126, :635, TimeEstimator.cs:10, RunInfoTexts.cs:45, ResultWords.cs:17, :20. List them with: rg -n '\\.\\.\\.\"|…' src/GuitarProWizard.App src/GuitarProWizard.Core -g '!**/obj/**'",
+   "Proof QA-X17-009: Button: src/GuitarProWizard.App/MainWindow.xaml:425, :427, :574. Run = Process: MainWindow.xaml:146, :429, :1154, :1163, :1187; MainWindow.xaml.cs:906; SettingsPage.xaml:811; src/GuitarProWizard.App/AboutWindow.xaml.cs:30; ViewModels/MainViewModel.cs:71; MainViewModel.Run.cs:53, :930; ViewModels/AudioViewModel.Result.cs:137; src/GuitarProWizard.Core/Audio/AudioChoice.cs:28-29; Audio/AudioResultScreen.cs:117; Audio/AudioReviewText.cs:11; Batch/BatchProcessor.cs:27, :225, :439, :460, :534, :608; Batch/RunInfoTexts.cs:59; Batch/RunSizeNotices.cs:44, :47; Batch/SongProcessor.cs:967; Settings/ProductInfo.cs:21. Other meanings: Editing/EditorTools.cs:508, :549; Editing/RepeatLastTool.cs:12; Editing/SkipRules.cs:185; Editing/TremoloTool.cs:40; Editing/TrillTool.cs:64; Editing/PianoRoll/LayoutPlanner.cs:375, :415; Editing/PianoRoll/RollOperations.cs:191; Editing/BuiltInPatterns.cs:44. List: rg -n -i '\\bruns?\\b' src/GuitarProWizard.App src/GuitarProWizard.Core --glob '*.cs' --glob '*.xaml'",
+   "Proof QA-X17-010: Fractions: src/GuitarProWizard.Core/Editing/PianoRoll/RollGrid.cs:21-31; Editing/QuantizeCommand.cs:14; Editing/ChangeDurationTool.cs:17, :22; src/GuitarProWizard.App/ViewModels/Choices.cs (SheetGapLimits 'Up to 1/16'). Ordinals: src/GuitarProWizard.App/SettingsPage.xaml:702; src/GuitarProWizard.Core/Editing/BarCommands.cs:379; Editing/EditorKeyActions.cs:143; Editing/NoteEntry.cs:72; Editing/RhythmCommands.cs:213, :487, :605; Editing/SkipRules.cs:189. Words: Editing/SwingTool.cs:8-9; Editing/RollRhythmTools.cs:22-23; Editing/RollMarkTools.cs:59-60; Editing/BendTool.cs:51-53; Editing/ArpeggioTool.cs:41-42; Editing/TremoloTool.cs:15-17; Editing/TrillTool.cs:32-34; Editing/BuiltInPatterns.cs:31, :33, :39, :42; Editing/GridSelect.cs:137-138 against :224-225. Mixed list: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:38 (Whole, Half, Quarter, Eighth, 16th, 32nd).",
+   "Settled (QA-X17-001): Which capitalisation rule should the tool names follow? -> Sentence case for every tool name (45 renames) (It is already the majority among tools and the rule of every other text, so the app ends with one rule and the fewest renames.)",
+   "Settled (QA-X17-002): Which mark should every line that opens a window use? -> The ellipsis sign '…' (It is already the more common form, it is the Windows 11 convention, and the start page, settings and file menu need no change.)",
+   "Settled (QA-X17-010): Which form should note values use? -> Fractions everywhere (1/16, 1/8 triplet) (The grid, the note-length buttons and Guitar Pro itself show fractions, so the most-used controls stay as they are.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/PianoRollView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BendTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.Chords.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorMenuBarTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollGridTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X17-C2",
+  "title": "Fix 4 language findings: QA-X17-011, QA-X17-012, QA-X17-014, QA-X17-016",
+  "objective": "QA-X17-011: One key text for display, made in KeyNames: 'C major / A minor' in sentences and hints (small letters, as music is written in English), and the short 'C / Am' only in narrow table columns and file names. Pickers keep their two boxes but say 'Key' and 'Major or minor' in the same words. Type-in boxes keep accepting every form. QA-X17-012: Use British spelling with -ize (Oxford) in every visible text: 'catalogue' in labels and messages (the file names catalog.csv and catalog.html may stay), 'Licence agreement', 'licences', and 'recognize'. Update the guide and the Licence menu line's tests. QA-X17-014: Add one Core helper that writes a count with its noun and, when given, its verb (Count(1, \"note\", \"moves\", \"move\") gives '1 note moves'), use it in the sites listed above and in RollOperationSupport.Plural's callers, and fold the other helpers into it. Add a test that runs every tool preview with one selected note and looks for '1 [a-z]+s ' patterns. QA-X17-016: Write '%' with no space after numbers in sentences and labels ('70%', 'Swing (%)'), keeping 'percent' only where no number stands before it, and write 'BPM' everywhere (the guide uses it). Make both constants in one Core place used by the formatting code.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X17-011, QA-X17-012, QA-X17-014, QA-X17-016)",
+  "fr": [
+   "QA-X17-011 (low, language): The results, the catalog, the Library filter and the Audio key card write a key as 'Eb/Cm'. Settings hints, preset names and error messages write 'C Major' and 'E Minor' with capital letters. Two texts write 'C major / A minor' in small letters, one of them in the description of the preset named 'Songs moved to C Major'. The key pickers are two boxes ('G' and 'Major'), and the side panel asks for 'G and Major'. QA-L03-013, QA-L06-007 and QA-L15-007 reported three of these screens; the cause is that each screen formats the key itself instead of using one function. Fix: One key text for display, made in KeyNames: 'C major / A minor' in sentences and hints (small letters, as music is written in English), and the short 'C / Am' only in narrow table columns and file names. Pickers keep their two boxes but say 'Key' and 'Major or minor' in the same words. Type-in boxes keep accepting every form.",
+   "QA-X17-012 (low, language): Most texts use British spelling: 'colour' (13 times), 'practise' as a verb, 'recognise', 'neighbouring'. But the catalog feature is 'catalog' everywhere ('Write catalog', 'Catalog only', 'The catalog is ready'), and the Help menu and About say 'License agreement' and 'licenses' where British English writes 'licence' for the noun. Tool names use -ize (Quantize, Randomize, Harmonize, Humanize, Soloize) while one hint uses 'recognise'; -ize with British -our is accepted Oxford spelling, so only 'recognise' needs to follow. Fix: Use British spelling with -ize (Oxford) in every visible text: 'catalogue' in labels and messages (the file names catalog.csv and catalog.html may stay), 'Licence agreement', 'licences', and 'recognize'. Update the guide and the Licence menu line's tests.",
+   "QA-X17-014 (low, language): The app has at least seven small helpers for '1 song' / '2 songs' plus about 138 inline 'count == 1 ?' choices. The shared roll helper fixes only the noun, so its sentences read '1 note are re-timed', '1 note get' (QA-L13-012), and some sentences have no check at all: 'Added 1 notes from ...' (QA-L12-017), 'Undo Move by 1 semitones' (QA-L09-014), and an import warning '1 notes overlapped more than 4 voices allow'. Each lane found its own cases; the cause is that there is no single way to write a count with its noun and verb. Fix: Add one Core helper that writes a count with its noun and, when given, its verb (Count(1, \"note\", \"moves\", \"move\") gives '1 note moves'), use it in the sites listed above and in RollOperationSupport.Plural's callers, and fold the other helpers into it. Add a test that runs every tool preview with one selected note and looks for '1 [a-z]+s ' patterns.",
+   "QA-X17-016 (low, language): Tool dialogs write the word 'percent' (42 texts), other places the sign, once as '100 %' and once as '100%'; one preset shows 'Practice loops at 70, 85 and 100%' in its name and '... 100 percent speed' in its description. Tempo is 'BPM' on the Library filters, the results and two messages, but 'bpm' in the roll, the Audio key card and Stretch to tempo, and 'beats per minute' in the Tempo error. Fix: Write '%' with no space after numbers in sentences and labels ('70%', 'Swing (%)'), keeping 'percent' only where no number stands before it, and write 'BPM' everywhere (the guide uses it). Make both constants in one Core place used by the formatting code."
+  ],
+  "ac": [
+   {
+    "description": "QA-X17-011 no longer happens: Start page, Presets: 'Songs moved to C Major' and its description 'Moves every song to C major / A minor'. Then press Preview: the results show keys as 'C/Am'. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-X17-012 no longer happens: All settings > Look: 'Main colour'. All settings > Library: 'Write catalog'. Help menu: 'License agreement'. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-X17-014 no longer happens: Piano roll: select one note, choose Rhythm and timing > Exact timing nudge: the sentence says '1 note move by ...'. Editor: Tools > Pitch > Transpose Selection by 1 semitone, then hover Undo. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-X17-016 no longer happens: Start page, Presets: 'Practice loops at 70, 85 and 100%' and its description. Piano roll tempo button ('120 bpm') against All settings > Library ('Lowest tempo (BPM)'). (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X17-011: 'C/Am' form: src/GuitarProWizard.Core/Pitch/KeyNames.cs:13 (MusicalKey.Text). Capital 'Major': Pitch/KeyNames.cs:129; Settings/SettingsValidator.cs:289; Editing/RollBarTools.cs:64; Settings/BuiltInPresets.cs:60-61 and PresetGuide.cs:74 ('Songs moved to C Major'); src/GuitarProWizard.App/SettingsPage.xaml:592, :829. Small 'major': src/GuitarProWizard.Core/Building/PartFixer.cs:230; Settings/PresetGuide.cs:75 (the description of the same preset). Two boxes: src/GuitarProWizard.App/KeyPicker.xaml:8; src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:418.",
+   "Proof QA-X17-012: British: src/GuitarProWizard.App/SettingsPage.xaml:867-870 ('Main colour', 'Windows colour'); ViewModels/PianoRollViewModel.Colours.cs:13, :40; src/GuitarProWizard.Core/Editing/EditorTools.cs:921, :1118-1119; Editing/RollViewTools.cs:67, :121; Settings/ResultSentences.cs:169; src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:25 ('practise'); src/GuitarProWizard.Core/Playback/PracticePlayback.cs:38, :57, :78 ('practised'); src/GuitarProWizard.App/PresetNameWindow.xaml:13 ('recognise'); Editing/PianoRoll/RollTension.cs:33 ('neighbouring'). American: src/GuitarProWizard.App/SettingsPage.xaml:800, :806, :811; ViewModels/Choices.cs:93; ViewModels/MainViewModel.Run.cs:917; src/GuitarProWizard.Core/Library/CatalogWriter.cs:101 ('Song catalog'); src/GuitarProWizard.App/MainWindow.xaml:68 and ViewModels/MainViewModel.Help.cs:44 ('License agreement'); AboutWindow.xaml:43 ('licenses'). List: rg -n -i 'colou?r|catalog|licen[cs]e|recogni[sz]e|practi[cs]e' src/GuitarProWizard.App src/GuitarProWizard.Core",
+   "Proof QA-X17-014: Helpers: src/GuitarProWizard.Core/Batch/ResultWords.cs:12, :14, :22; Editing/PianoRoll/RollOperationSupport.cs:167 (noun only); Editing/PianoRoll/RollCurves.cs:296; Validation/OutputValidator.cs:57; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:113; Editing/TrackRanges.cs:208 (inline). No check: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:239; src/GuitarProWizard.Core/Editing/RemapCommands.cs:218 (Editing/PitchCommands.cs:263-269 handles 1 and -1, RemapCommands does not); src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:111. Verb after the noun-only helper: Editing/RollEditTools.cs:102, :116, :124; Editing/RollRhythmTools.cs:89; Editing/RollCurveTools.cs:133, :165. Count: rg -c '== 1 \\?' src/GuitarProWizard.Core src/GuitarProWizard.App",
+   "Proof QA-X17-016: Sign: src/GuitarProWizard.App/SettingsPage.xaml:357 ('100 %'); src/GuitarProWizard.Core/Editing/EditorKeys.cs:401-402 ('10 % slower'); Batch/PartWriter.cs:84 ('{speed}% speed'); Editing/RollEditTools.cs:124; Settings/BuiltInPresets.cs:64 (name '100%' and description '100 percent speed'); Settings/PresetGuide.cs:79. Word: e.g. Editing/SwingTool.cs:16, :33; Editing/ChangeDurationTool.cs:49; Playback/PracticePlayback.cs:89. BPM: src/GuitarProWizard.App/SettingsPage.xaml:833, :836; src/GuitarProWizard.Core/Batch/ResultWords.cs:65; Library/SongFilter.cs:48; Loading/TempoFixer.cs:24. bpm: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:333; src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:50; Editing/PianoRoll/RollOperations.Retime.cs:63; Editing/PianoRoll/RollPaintInput.cs:38; Editing/PianoRoll/RollPlayLine.cs:66; Editing/RollEditTools.cs:102, :155. Words: Editing/BarCommands.cs:663.",
+   "Settled (QA-X17-011): How should a key be written in sentences and lists? -> 'C major / A minor' in sentences, 'C/Am' in narrow columns (It is correct English and plain to beginners, and the short form stays where space is tight.)",
+   "Settled (QA-X17-012): Which spelling should the app use? -> British with -ize (colour, catalogue, licence, recognize) (It needs the fewest changes (about 12 texts) and keeps the tool names Quantize and Randomize as they are.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Pitch/KeyNames.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Building/PartFixer.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/KeyPicker.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Playback/PracticePlayback.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~KeyNamesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsPageTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultWordsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X17-017",
+  "title": "Fix QA-X17-017: Track and filter names with an underscore lose it and get an underlined letter in five lists",
+  "objective": "QA-X17-017: Show user texts in these five places through a TextBlock (ContentTemplate with <TextBlock Text=\"{Binding}\"/>) or escape '_' as '__' in the bound property, and add a UI test with a track named 'a_b'.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X17-017)",
+  "fr": [
+   "QA-X17-017 (low, language): WPF treats the first '_' in the text of a plain button or tick box as an access-key mark: it hides the underscore and underlines the next letter when Alt is pressed. Five lists show names from the user's songs in plain buttons or tick boxes, so a track called 'Lead_Gtr' shows as 'LeadGtr', and pressing Alt underlines the G, against the owner's no-underline rule. Track names with underscores are common in MIDI files. The app already switches this off in its own menu template (RecognizesAccessKey=False) but not for these lists. Confidence is likely because it depends on WPF's built-in Fluent templates, which were not opened. Fix: Show user texts in these five places through a TextBlock (ContentTemplate with <TextBlock Text=\"{Binding}\"/>) or escape '_' as '__' in the bound property, and add a UI test with a track named 'a_b'."
+  ],
+  "ac": [
+   {
+    "description": "QA-X17-017 no longer happens: Open a MIDI file with a track named 'Lead_Gtr' (or rename a track to it in the Editor): the Tracks list and the track strip show 'LeadGtr'; hold Alt to see the underline. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X17-017: src/GuitarProWizard.App/EditorView.xaml:285 (CheckBox Content=\"{Binding Name}\", Tracks list) and :490 (Button Content=\"{Binding Name}\", track strip); src/GuitarProWizard.App/PianoRollView.xaml:294 (NameButton, roll track list); src/GuitarProWizard.App/SettingsPage.xaml:438 (CheckBox Content=\"{Binding Text}\", Tracks of the first song); src/GuitarProWizard.App/FilterListBox.xaml:38 (Library filter values such as artists). All use the default Fluent style (App.xaml:12). Compare App.xaml:659 (RecognizesAccessKey=\"False\" in IconMenuItem). QA-L07-007 and QA-L08-016 cover the menu bar titles, not these lists.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/PianoRollView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/FilterListBox.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X17-C4",
+  "title": "Fix 2 ai-feel findings: QA-X17-013, QA-X17-015",
+  "objective": "QA-X17-013: Drop 'Please' from the seven texts ('Type a whole number from {lowest} to {highest}.', 'Type a name for the preset.', 'Fix these settings before Preview or Process:'). Rename the two menu lines to 'Hear notes while entering them' and 'Mute hidden tracks' (with the matching Play menu lines of QA-L08-003). Replace 'a name I know' with 'not a name this box knows'. Drop 'Tip:' from the roll hint. QA-X17-015: Give ToolField an optional hint shown as a grey line under the row (as SettingRow does on the settings page), move every bracketed explanation there, and keep only a unit in brackets where it is one word ('Depth (cents)'). Replace signed numbers for direction with an Up/Down or Earlier/Later choice next to a positive number, as Rhythmic Displacement already does ('Move the music: Later/Earlier').",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X17-013, QA-X17-015)",
+  "fr": [
+   "QA-X17-013 (low, ai-feel): About 207 messages and hints give plain instructions ('Choose an instrument from the list.', 'Type a part of a file name to find a song.'), but seven start with 'Please' ('Please type a whole number from {lowest} to {highest}.', 'Please enter a name for the preset.'), which reads like a different writer. 'I' has three speakers: the app ('{sng} is not a name I know', reported in QA-L06-013), the developer on the Support page ('I reply within 1 week', which is fine), and the user in two Editor menu lines ('Hear notes as I enter them', 'Mute tracks I hide'), while the rest of the app speaks to the user as 'you'. The roll's first hint starts with 'Tip:', like the teaching tips' 'New:' (QA-L16-016), a chat-like label no other hint uses. Fix: Drop 'Please' from the seven texts ('Type a whole number from {lowest} to {highest}.', 'Type a name for the preset.', 'Fix these settings before Preview or Process:'). Rename the two menu lines to 'Hear notes while entering them' and 'Mute hidden tracks' (with the matching Play menu lines of QA-L08-003). Replace 'a name I know' with 'not a name this box knows'. Drop 'Tip:' from the roll hint.",
+   "QA-X17-015 (low, ai-feel): 79 of the 261 setting rows of the tool dialogs put a note in brackets behind the name: units ('(ticks)', '(percent)'), rules ('(0 = root lowest)', '(none = the song's chord names)'), which choice they belong to ('Scale (Diatonic)', 'Hits (Euclidean)', 'Second pitch (Between)'), or a whole instruction ('Map (tick a technique and pick its keyswitch note; none = the track's map)'). Seven rows explain direction with arithmetic: 'Semitones (negative = down)', 'Places (negative = back)', 'Amount (minus moves earlier)'. The rows read like programmer notes and differ in style from the settings page, where the name is short and a grey line under it explains. QA-L11-017, QA-L10-021, QA-L13-015 and QA-L09-018 reported this for their own dialogs. Fix: Give ToolField an optional hint shown as a grey line under the row (as SettingRow does on the settings page), move every bracketed explanation there, and keep only a unit in brackets where it is one word ('Depth (cents)'). Replace signed numbers for direction with an Up/Down or Earlier/Later choice next to a positive number, as Rhythmic Displacement already does ('Move the music: Later/Earlier')."
+  ],
+  "ac": [
+   {
+    "description": "QA-X17-013 no longer happens: All settings > Split: empty a number box such as Bars per part; the problem line for it starts with 'Please type' (SettingsValidator.UnreadableNumberProblem path), unlike the app's other problem lines. Editor > More: 'Hear notes as I enter them'. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-X17-015 no longer happens: Editor > Tools > Melodic > Rotate Selection: 'Places (negative = back)'. Tools > Generate > Euclidean Pattern: 'Rotation (Euclidean; steps later, negative = earlier)'. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X17-013: 'Please': src/GuitarProWizard.App/MainWindow.xaml:475; ViewModels/MainViewModel.cs:300, :339, :345; src/GuitarProWizard.Core/Settings/SettingsValidator.cs:55, :61. Direct form for comparison: Settings/SettingsValidator.cs:289; src/GuitarProWizard.App/AddTrackWindow.xaml.cs:63. User as 'I': src/GuitarProWizard.App/EditorView.xaml:201-202. App as 'I': src/GuitarProWizard.Core/Settings/SettingsValidator.cs:353-354. 'Tip:': src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:33.",
+   "Proof QA-X17-015: All labels: rg -o -n 'ToolField\\.\\w+\\(\\w+, \"[^\"]*\"' src/GuitarProWizard.Core src/GuitarProWizard.App (261 rows, 79 with brackets). Examples: src/GuitarProWizard.Core/Editing/KeyswitchTool.cs:52-53; Editing/RollEditTools.cs:46-47; Editing/BendTool.cs:85-87; Editing/HumanizeCommands.cs:20; Editing/ArpeggioTool.cs:50, :52-53. 'Negative'/'minus': Editing/RollEditTools.cs:46; search 'negative = ' in src/GuitarProWizard.Core/Editing (Semitones, Octaves, Places, Scale steps, Rotation).",
+   "Settled (QA-X17-015): Where should a setting row's explanation go? -> A grey hint line under the row (It matches the settings page, is visible without hovering, and keeps the row name short.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/AddTrackWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/KeyswitchTool.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~KeyswitchToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

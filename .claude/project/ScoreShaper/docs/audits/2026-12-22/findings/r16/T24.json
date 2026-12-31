@@ -1,0 +1,47 @@
+{
+  "id": "T24",
+  "round": "r16",
+  "checked": [
+    "All 12 files of the list, read from the first line to the last: src/GuitarProWizard.App/EditorView.xaml, src/GuitarProWizard.App/App.xaml, src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs, src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs, src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs, src/GuitarProWizard.Core/Editing/BarRules.cs, EditorPage.cs, NoteEntry.cs, ClipboardCommands.cs, BackingAudioText.cs, src/GuitarProWizard.Core/Settings/WizardSettings.cs, src/GuitarProWizard.Core/Loading/SourceScanner.cs. For each method: what must be true before, what it changes, what it leaves for others, and who calls it in which state (nothing open, playing, recording, a question open, a second song, after Undo, after a refusal, a selection in another track, a value from an old settings file)",
+    "Read completely where a value led there: EditorCursor.cs, RhythmCommands.cs (base class), PaneEntry.cs, MidiKeyEntry.cs, EnterPlayedKeysCommand.cs, RollSongViews.cs, HitTest.cs, TitleFrame.cs, EditorSheet.cs, DragSelection.cs, EditorViewModel.Files.cs. In part: EditorKeyActions.cs, EditorScreen.cs, EditorSidePanel.cs, EditorViewModel.cs, EditorView.xaml.cs, MainViewModel.Drag.cs, MainViewModel.Watch.cs, MainWindow.xaml",
+    "Values set in one place and read in another: the rows of a run and of Move chosen songs, the kept key rows, the save folder and settings of the last run, the remembered view of a song, the facts of the songs in the files panel, the zoom, Fit width and layout, the pending two-digit fret, the length of the next note, the click boxes of the marks against what alphaTab 1.8.4 draws",
+    "Note entry (frets, letters, Enter, panes, MIDI keyboard) held against the guide's text: typing over a note keeps its length, a rest and the end of the song take the chosen length; code and guide agree",
+    "The tempo marks of all 1,162 songs counted with the shared song reader, for the finding below"
+  ],
+  "already_known": [
+    "R1-C05-008 (letters in voices 2 to 4 take the last note of the track as neighbour)",
+    "R1-C17-002, R1-C17-015 and R6-G04-003 (Move chosen songs after a Preview, after a stop, and dragging after it)",
+    "R1-C17-001 (a run that fails as a whole says it only in the log) and R1-C17-003 (Undo of Delete results during a run)",
+    "R3-D10-003 (Failed button while the keys view is open)",
+    "R1-C15-006 (null lists in the settings file; its test walks over every list and text, so RollGridStep, RollScaleName, RollStampChord and null keys are covered by it)",
+    "R4-E07-007 (rhythm mode, string by number and Fill bar are reached by nothing)",
+    "R13-P09-002 (view not remembered after Save as), R1-C13-004 (old title after Save as)",
+    "R13-P13-002, R9-K09-001 and R15-U10-003 (files panel: old answers, two readings at once, a song that comes back)",
+    "R1-U09-007 (right-click menu of the files panel by keyboard)",
+    "R2-B05-006, R2-B11-003, R2-B11-007, R2-U04-002, R1-C09-004 and R7-U08-001 (Copy and Paste: voices, gaps, end of the song, ties)",
+    "R1-C06-013, R15-VS28-001 and R7-H11-002 (BarRules: ties and bars that are too long)",
+    "R13-P14-001 (hidden folder), R3-D07-001 and R12-U02-001 (folder links and a save folder reached through a link)",
+    "R1-C09-006 (lower staff of a piano), R4-E06-008 (click box of a key that is not drawn), R7-U08-002 and R1-C09-011 (tempo inside a bar in the tools and in Details)"
+  ],
+  "not_checked": [
+    "Nothing was run: no app, no drawing, no sound. Sizes, wrapping and colours of EditorView.xaml and App.xaml were judged from the text of the files only",
+    "SettingsStore.cs and EditHistory.cs were not read; where WizardSettings.cs and the commands depend on them, only the call was followed",
+    "The width of the word before a tempo number was not measured; it is worked out from the font size (14, bold) that alphaTab uses"
+  ],
+  "findings": [
+    {
+      "id": "R16-T24-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "A click on many tempo marks does not open the Tempo box: not on the number after a word such as 'Moderate = 120', and not on a mark inside a bar",
+      "problem": "A click on the tempo mark above the music opens the Tempo box in Details; the list of changes promises it. The place that can be clicked is always the same small field at the first note of the bar, whatever is drawn. Many songs have a word in front of the number, for example 'Moderate = 120'. There only the word can be clicked, not the number. In a bar whose tempo changes in the middle, the mark is drawn in the middle, but a click on it only moves the cursor into the music. The empty place above the first note of that bar opens the Tempo box instead, with the tempo from before the mark. Of the 1,162 songs, 375 have a word at a tempo mark (337 of them 'Moderate') and 143 have bars with a mark only inside the bar (286 bars).",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorPage.cs:727-730 (AddTempoAndCapo): for any visible mark in the bar one field is made at firstBeatX - 1, 51 units wide (TempoWidth, :628); place, text and number of the mark are not looked at. alphaTab 1.8.4 paints each mark at its own share of the bar (BarTempoGlyph.Paint: cx + GetRatioPositionX(RatioPosition)), first the word in a bold font of size 14 (RenderingResources.cs:36), then the note and '= 120' behind it; 'Moderate ' alone is about 65 to 70 units wide, so note and number lie to the right of the field. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:579-601 (ClickAt) asks FieldAt first and, without a field, hands the click to the music, which moves the cursor; src/GuitarProWizard.Core/Editing/HitTest.cs:274 (Reach) lets a click up to eight line spacings above the staff count. The Tempo box shows only marks at the start of a bar (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:539, TempoInEffect). The promise: release/CHANGELOG.txt:400-401, 'The click areas of the tempo mark now sit where the mark is drawn, so a click on it opens the Tempo box'. The test for it uses only marks without a word at the start of a bar (tests/GuitarProWizard.Tests/Editing/HitTestTests.cs:304-306). Counted with the shared song reader, hidden marks left out.",
+      "how_to_see": "Open 'After Forever-Discord.gp5' and click the number 120 of 'Moderate = 120' above bar 1: Details does not go to Tempo, the cursor moves. Then open 'After The Burial-Berzerker.gp5', go to bar 110 and click the mark '= 80' in the middle of the bar: the same. Click the empty place above the first note of bar 110: the Tempo box opens with the tempo from before the mark.",
+      "root_cause": "The field is worked out from fixed numbers that were measured on one mark without a word at the start of a bar.",
+      "fix": "In FieldRegions make one field for each visible tempo mark: its left edge at the first beat plus the mark's share (RatioPosition) of the width from there to the end of the bar's notes, as alphaTab places it, and its width from the word and the number measured in the same font. FieldSpot and FieldHit get the mark's place in the bar (0 for all others). A click on a mark at the start of a bar opens the Tempo box as today. A click on a mark inside a bar opens Tools, Tempo changes with that row chosen, because the Tempo box cannot change such a mark; build it after R7-U08-002, which puts these rows into that window. Marks that R7-H08-004 hides for the drawing get no field; where two fields lie over each other the later one wins. Tests in HitTestTests with the drawn ink, as FindField_TempoBoxHoldsTheDrawnTempoMark does: 'Moderate' with 120 (word and number both hit), one mark at the middle of a bar (hit there, nothing above the first note), a mark at the start and one at three quarters (two fields, each its own place).",
+      "open_task": null
+    }
+  ]
+}

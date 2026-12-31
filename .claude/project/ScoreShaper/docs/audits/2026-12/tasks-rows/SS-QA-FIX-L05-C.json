@@ -1,0 +1,196 @@
+[
+ {
+  "id": "SS-QA-FIX-L05-012",
+  "title": "Fix QA-L05-012: With Same frets, a mistake in the greyed Retune tracks box still blocks Process",
+  "objective": "QA-L05-012: In CheckPitch return early for RetuneTarget.SameFrets too (use the same Retunes rule as the page).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-012)",
+  "fr": [
+   "QA-L05-012 (low, functional): Retune tracks is greyed with \"Not used while New tuning is Off or Same frets\", but the settings check still reads it when Same frets is chosen. A typing mistake left there (for example an unclosed quote) shows a red problem on a box the user cannot edit, until New tuning is changed back. Low because it needs an earlier typing mistake. Fix: In CheckPitch return early for RetuneTarget.SameFrets too (use the same Retunes rule as the page)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-012 no longer happens: Pitch: New tuning Drop D, Retune tracks \"Lead (no closing quote). Switch New tuning to Same frets: the greyed box keeps its red line. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-012: src/GuitarProWizard.Core/Settings/SettingsValidator.cs:292-297 (returns only for Off, then CheckRule on Pitch.RetuneTracks); src/GuitarProWizard.App/ViewModels/SettingsTexts.cs:58 and SettingsViewModel.Library.cs:59 (box greyed for Same frets).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/SettingsTexts.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsValidatorTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L05-013",
+  "title": "Fix QA-L05-013: Tracks Result line never says the tracks go into separate files",
+  "objective": "QA-L05-013: Add \", one file per track\" or \", one file per instrument family\" to the kept part when OutputFiles is not AllTogether.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-013)",
+  "fr": [
+   "QA-L05-013 (low, help): With Files set to File per track or File per family, the Result line still says \"every track goes into the new files.\", which reads as one file. The page's main choice is missing from its own summary. Fix: Add \", one file per track\" or \", one file per instrument family\" to the kept part when OutputFiles is not AllTogether."
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-013 no longer happens: All settings > Tracks > Files: File per track. Read the Result line. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-013: src/GuitarProWizard.Core/Settings/ResultSentences.cs:84-92 (Tracks uses only KeepTracks and the change count).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/ResultSentences.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultSentencesTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L05-014",
+  "title": "Fix QA-L05-014: The track change row reads \"Copy track the tracks Drums\"",
+  "objective": "QA-L05-014: Name the choice \"Copy\" (the drop-down then reads \"Copy the tracks Drums\"); for Split by pitch put \"Split the tracks ... by pitch\" or keep \"Split by pitch\" and change the filler to \"tracks\".",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-014)",
+  "fr": [
+   "QA-L05-014 (low, language): Each row is built as a sentence \"1. [change] the tracks [rule]\". For Copy track it reads \"Copy track the tracks Drums\" and for Split by pitch \"Split by pitch the tracks Piano\", which is clumsy next to \"Remove the tracks Drums\". Fix: Name the choice \"Copy\" (the drop-down then reads \"Copy the tracks Drums\"); for Split by pitch put \"Split the tracks ... by pitch\" or keep \"Split by pitch\" and change the filler to \"tracks\"."
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-014 no longer happens: Tracks > Add track change, choose Copy track. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-014: src/GuitarProWizard.Core/Settings/SettingEnums.cs:63 (\"Copy track\"); SettingsPage.xaml:493-498 (\"the tracks\" text after the drop-down).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/SettingEnums.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingEnumsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L05-015",
+  "title": "Fix QA-L05-015: Up on the first track change and Down on the last look usable but do nothing",
+  "objective": "QA-L05-015: Give both commands a CanExecute (index > 0, index < count - 1) and raise NotifyCanExecuteChanged in OnOperationsChanged.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-015)",
+  "fr": [
+   "QA-L05-015 (low, ui): The arrows are always enabled. On the first row Up, on the last row Down (and both on a single row) do nothing when pressed, with no greyed look. Fix: Give both commands a CanExecute (index > 0, index < count - 1) and raise NotifyCanExecuteChanged in OnOperationsChanged."
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-015 no longer happens: Tracks > Add track change once, press Up or Down. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-015: src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:324-346 (MoveOperationUp/Down return early; RelayCommand without CanExecute).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L05-016",
+  "title": "Fix QA-L05-016: The same sentence twice: Track changes heading and the Pitch page hints",
+  "objective": "QA-L05-016: Drop the heading tooltip at :471, and shorten the top hint at :581 to \"Change the key or the tuning.\"",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L05-016)",
+  "fr": [
+   "QA-L05-016 (low, ai-feel): \"Changes are done from top to bottom.\" is the tooltip of the Track changes heading and also the line right under it. On the Pitch page \"Every changed song is checked note by note\" opens the page and is said again, longer, under Retune. Fix: Drop the heading tooltip at :471, and shorten the top hint at :581 to \"Change the key or the tuning.\""
+  ],
+  "ac": [
+   {
+    "description": "QA-L05-016 no longer happens: All settings > Tracks (hover the Track changes heading) and All settings > Pitch. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L05-016: src/GuitarProWizard.App/SettingsPage.xaml:471-472 and :581 with :615.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsPageTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

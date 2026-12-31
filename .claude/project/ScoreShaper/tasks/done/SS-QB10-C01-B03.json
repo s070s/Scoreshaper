@@ -1,0 +1,306 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C01-B03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.4626120132857,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB10-C07-B04",
+      "SS-QB6-FIRST-01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T23:04:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "5050e80a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:05Z",
+      "updated_at": "2026-12-26T23:54:18Z",
+      "completed_at": "2026-12-26T23:54:18Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "5050e80a"
+  },
+  "task": {
+    "title": "Fix R10-U06-004: A guitar, bass or violin part from a MusicXML file opens with wrong finger numbers: 1 2 3 4 becomes t 1 2 3",
+    "objective": "R10-U06-004: In the MusicXML step of ScoreReader.Import that R6-G01-001 adds (it already walks the notes of the XML in reading order and matches them to the notes of the song): for a note with a fingering element, when the sound of its track is no piano or organ sound (the helper of R10-U06-001), set LeftHandFinger from the text itself: 1 index, 2 middle, 3 ring, 4 little finger, t thumb, 0 as read; a 5 has no sign on such a sound and is taken off. Leave pluck, piano and organ parts as they are. Because the text is read, a t stays the thumb and no part has to be left out. Songs that go through Guitar Pro bytes later are not MusicXML any more, so nothing is moved twice. Tests: a guitar part (midi-program 25) with 1 2 3 4 stores index to little finger, before and after a save as .gp; a t beside them stays the thumb; a violin part without strings the same; a piano part with 1 to 5 stays; p i m a stay; a chord with four fingers gives each note its own; a .gp file is not touched.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-U06-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/FingeringCommand.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-U06-004 (medium, functional): Classical guitar scores often come as MusicXML files with the left-hand fingers written in. ScoreShaper opens them with every finger one too low: 1 is shown as t (thumb), 2 as 1, 3 as 2 and 4 as 3. The sheets print it like that, and a saved Guitar Pro file keeps the wrong fingers. Nothing says so. A piano part comes in right. Fix: In the MusicXML step of ScoreReader.Import that R6-G01-001 adds (it already walks the notes of the XML in reading order and matches them to the notes of the song): for a note with a fingering element, when the sound of its track is no piano or organ sound (the helper of R10-U06-001), set LeftHandFinger from the text itself: 1 index, 2 middle, 3 ring, 4 little finger, t thumb, 0 as read; a 5 has no sign on such a sound and is taken off. Leave pluck, piano and organ parts as they are. Because the text is read, a t stays the thumb and no part has to be left out. Songs that go through Guitar Pro bytes later are not MusicXML any more, so nothing is moved twice. Tests: a guitar part (midi-program 25) with 1 2 3 4 stores index to little finger, before and after a save as .gp; a t beside them stays the thumb; a violin part without strings the same; a piano part with 1 to 5 stays; p i m a stay; a chord with four fingers gives each note its own; a .gp file is not touched."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-U06-004: In the MusicXML step of ScoreReader.Import that R6-G01-001 adds (it already walks the notes of the XML in reading order and matches them to the notes of the song): for a note with a fingering element, when the sound of its track is no piano or organ sound (the helper of R10-U06-001), set LeftHandFinger from the text itself: 1 index, 2 middle, 3 ring, 4 little finger, t thumb, 0 as read; a 5 has no sign on such a sound and is taken off. Leave pluck, piano and organ parts as they are. Because the text is read, a t stays the thumb and no part has to be left out. Songs that go through Guitar Pro bytes later are not MusicXML any more, so nothing is moved twice. Tests: a guitar part (midi-program 25) with 1 2 3 4 stores index to little finger, before and after a save as .gp; a t beside them stays the thumb; a violin part without strings the same; a piano part with 1 to 5 stays; p i m a stay; a chord with four fingers gives each note its own; a .gp file is not touched."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB10-C07-B04, SS-QB6-FIRST-01: this fix stands on it.",
+      "Root cause R10-U06-004: The library reads finger numbers as piano fingers for every instrument, and the app has no step that puts it right.",
+      "Proof R10-U06-004: AlphaTab.Importer/MusicXmlImporter.cs:3311-3316 gives every <fingering> to _parseFingering (from line 3430), which knows only the piano way of counting: '1' is Thumb, '2' IndexFinger, '3' MiddleFinger, '4' AnnularFinger, '5' LittleFinger, for every instrument. AlphaTab.Rendering.Glyphs/FingeringGroupGlyph.cs:63-72 draws a left-hand Thumb as t and IndexFinger as 1 for every sound that is no piano or organ (line 40). So a part with midi-program 25 (program 24, nylon guitar) and <fingering>1</fingering> is stored as Thumb and drawn as t; 2, 3, 4 are drawn as 1, 2, 3. AlphaTab.Exporter/GpifWriter.cs:191-203 then writes P for the 1 and I for the 2 into the .gp file, where I is the finger 1. Nothing in the app corrects it: after the import ScoreReader.Import runs only the drum, bend and concert key steps (src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112), and the word fingering does not occur in src/GuitarProWizard.Core/Loading. The letters p i m a of <pluck> are read right. The app's own Fingering window stores 1 on a guitar as the index finger (src/GuitarProWizard.Core/Editing/FingeringCommand.cs:19), so the two ways in disagree. R3-U03-005 is about fingers missing in a MusicXML file that ScoreShaper writes, not about reading one. No MusicXML file is in the input folder, so no count.",
+      "Other findings named here: R6-G01-001 = task SS-QB6-FIRST-01 (In guitar and bass tabs from MusicXML every tie is lost in a normal run; in the Editor a typed fret is added on top of the old one, an edit cuts ties, and hammer-ons are lost); R10-U06-001 = task SS-QB10-C07-B04 (Finger numbers are drawn otherwise than typed: 1 2 3 4 becomes t 1 2 3 on a violin or flute track without strings, and 1 2 3 becomes 2 3 4 on a keyboard track with strings); R3-U03-005 = task SS-QB-C04-C03 (Fingerings, barre lines, the sustain pedal and some later marks vanish in a MusicXML file, and neither the notice nor the guide names them).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-U06-004: The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this stands at the end of block (D), directly after the sound of the parts (R12-VN01-002), because it asks for the sound of the track; the link between the notes of the text and those of the song is still the one made in (D) 4."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-U06-004 no longer happens. How to see it: Write a small MusicXML file with one guitar part (midi-program 25) and four notes with <technical><fingering>1</fingering></technical> to 4, and open it in the Editor: the staff shows t 1 2 3. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LoadFixTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

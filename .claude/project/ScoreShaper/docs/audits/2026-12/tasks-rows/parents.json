@@ -1,0 +1,1252 @@
+[
+ {
+  "id": "SS-QA-FIX-L01-A",
+  "status": "todo",
+  "title": "Audit fixes: Window, settings page frame, Demo and Full, command line (Critical and High)",
+  "objective": "Fix the 2 Critical and High findings of audit lane L01-app (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L01-A is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.995098039
+ },
+ {
+  "id": "SS-QA-FIX-L04-A",
+  "status": "todo",
+  "title": "Audit fixes: Split and Repeats (Critical and High)",
+  "objective": "Fix the 1 Critical and High findings of audit lane L04-split-repeats (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L04-A is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.995196078
+ },
+ {
+  "id": "SS-QA-FIX-L05-A",
+  "status": "todo",
+  "title": "Audit fixes: Tracks, Pitch, keys, tunings, speed (Critical and High)",
+  "objective": "Fix the 2 Critical and High findings of audit lane L05-tracks-pitch (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L05-A is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.995294118
+ },
+ {
+  "id": "SS-QA-FIX-L08-A",
+  "status": "todo",
+  "title": "Audit fixes: Editor: screen, panes, dialogs, settings, play and check bars (Critical and High)",
+  "objective": "Fix the 1 Critical and High findings of audit lane L08-editor-ui (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L08-A is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.995392157
+ },
+ {
+  "id": "SS-QA-FIX-L09-A",
+  "status": "todo",
+  "title": "Audit fixes: Score tools: Selection, Pitch, Melodic, Harmony (Critical and High)",
+  "objective": "Fix the 2 Critical and High findings of audit lane L09-tools-a (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L09-A is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.995490196
+ },
+ {
+  "id": "SS-QA-FIX-L10-A",
+  "status": "todo",
+  "title": "Audit fixes: Score tools: Velocity, Strum and trill, Timing, Pitch bend (Critical and High)",
+  "objective": "Fix the 1 Critical and High findings of audit lane L10-tools-b (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L10-A is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.995588235
+ },
+ {
+  "id": "SS-QA-FIX-L11-A",
+  "status": "todo",
+  "title": "Audit fixes: Score tools: Generate, Instrument, Note length, Bars, Drums and tracks, the tool dialog (Critical and High)",
+  "objective": "Fix the 1 Critical and High findings of audit lane L11-tools-c (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L11-A is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.995686275
+ },
+ {
+  "id": "SS-QA-FIX-L12-A",
+  "status": "todo",
+  "title": "Audit fixes: Piano roll: view, tools, mouse, selection, edit, pitch, MIDI keyboard (Critical and High)",
+  "objective": "Fix the 1 Critical and High findings of audit lane L12-roll-a (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L12-A is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.995784314
+ },
+ {
+  "id": "SS-QA-FIX-L13-A",
+  "status": "todo",
+  "title": "Audit fixes: Piano roll: rhythm and timing, guitar techniques (Critical and High)",
+  "objective": "Fix the 2 Critical and High findings of audit lane L13-roll-b (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L13-A is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.995882353
+ },
+ {
+  "id": "SS-QA-FIX-L14-A",
+  "status": "todo",
+  "title": "Audit fixes: Piano roll: playback, view, pitch curves, drums and tracks, bars (Critical and High)",
+  "objective": "Fix the 1 Critical and High findings of audit lane L14-roll-c (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L14-A is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.995980392
+ },
+ {
+  "id": "SS-QA-FIX-L15-A",
+  "status": "todo",
+  "title": "Audit fixes: Audio input and the Audio Add-on (Critical and High)",
+  "objective": "Fix the 1 Critical and High findings of audit lane L15-audio (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L15-A is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.996078431
+ },
+ {
+  "id": "SS-QA-FIX-X17-A",
+  "status": "todo",
+  "title": "Audit fixes: Language of every visible text across the app (Critical and High)",
+  "objective": "Fix the 1 Critical and High findings of audit lane X17-language (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-X17-A is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.996176471
+ },
+ {
+  "id": "SS-QA-FIX-L01-B",
+  "status": "todo",
+  "title": "Audit fixes: Window, settings page frame, Demo and Full, command line (Medium)",
+  "objective": "Fix the 6 Medium findings of audit lane L01-app (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L01-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.99627451
+ },
+ {
+  "id": "SS-QA-FIX-L02-B",
+  "status": "todo",
+  "title": "Audit fixes: Start area: the three steps, presets, action bar (Medium)",
+  "objective": "Fix the 8 Medium findings of audit lane L02-start (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L02-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.996372549
+ },
+ {
+  "id": "SS-QA-FIX-L03-B",
+  "status": "todo",
+  "title": "Audit fixes: Results card, table, Play, Preview, Details (Medium)",
+  "objective": "Fix the 12 Medium findings of audit lane L03-results (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L03-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.996470588
+ },
+ {
+  "id": "SS-QA-FIX-L04-B",
+  "status": "todo",
+  "title": "Audit fixes: Split and Repeats (Medium)",
+  "objective": "Fix the 4 Medium findings of audit lane L04-split-repeats (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L04-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.996568627
+ },
+ {
+  "id": "SS-QA-FIX-L05-B",
+  "status": "todo",
+  "title": "Audit fixes: Tracks, Pitch, keys, tunings, speed (Medium)",
+  "objective": "Fix the 9 Medium findings of audit lane L05-tracks-pitch (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L05-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.996666667
+ },
+ {
+  "id": "SS-QA-FIX-L06-B",
+  "status": "todo",
+  "title": "Audit fixes: Notation, PDF sheets, Output, Library and Watch folder (Medium)",
+  "objective": "Fix the 5 Medium findings of audit lane L06-output (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L06-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.996764706
+ },
+ {
+  "id": "SS-QA-FIX-L07-B",
+  "status": "todo",
+  "title": "Audit fixes: Editor: every key and menu-bar action (Medium)",
+  "objective": "Fix the 15 Medium findings of audit lane L07-editor-keys (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L07-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.996862745
+ },
+ {
+  "id": "SS-QA-FIX-L08-B",
+  "status": "todo",
+  "title": "Audit fixes: Editor: screen, panes, dialogs, settings, play and check bars (Medium)",
+  "objective": "Fix the 15 Medium findings of audit lane L08-editor-ui (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L08-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.996960784
+ },
+ {
+  "id": "SS-QA-FIX-L09-B",
+  "status": "todo",
+  "title": "Audit fixes: Score tools: Selection, Pitch, Melodic, Harmony (Medium)",
+  "objective": "Fix the 8 Medium findings of audit lane L09-tools-a (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L09-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.997058824
+ },
+ {
+  "id": "SS-QA-FIX-L10-B",
+  "status": "todo",
+  "title": "Audit fixes: Score tools: Velocity, Strum and trill, Timing, Pitch bend (Medium)",
+  "objective": "Fix the 12 Medium findings of audit lane L10-tools-b (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L10-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.997156863
+ },
+ {
+  "id": "SS-QA-FIX-L11-B",
+  "status": "todo",
+  "title": "Audit fixes: Score tools: Generate, Instrument, Note length, Bars, Drums and tracks, the tool dialog (Medium)",
+  "objective": "Fix the 15 Medium findings of audit lane L11-tools-c (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L11-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.997254902
+ },
+ {
+  "id": "SS-QA-FIX-L12-B",
+  "status": "todo",
+  "title": "Audit fixes: Piano roll: view, tools, mouse, selection, edit, pitch, MIDI keyboard (Medium)",
+  "objective": "Fix the 10 Medium findings of audit lane L12-roll-a (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L12-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.997352941
+ },
+ {
+  "id": "SS-QA-FIX-L13-B",
+  "status": "todo",
+  "title": "Audit fixes: Piano roll: rhythm and timing, guitar techniques (Medium)",
+  "objective": "Fix the 9 Medium findings of audit lane L13-roll-b (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L13-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.99745098
+ },
+ {
+  "id": "SS-QA-FIX-L14-B",
+  "status": "todo",
+  "title": "Audit fixes: Piano roll: playback, view, pitch curves, drums and tracks, bars (Medium)",
+  "objective": "Fix the 16 Medium findings of audit lane L14-roll-c (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L14-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.99754902
+ },
+ {
+  "id": "SS-QA-FIX-L15-B",
+  "status": "todo",
+  "title": "Audit fixes: Audio input and the Audio Add-on (Medium)",
+  "objective": "Fix the 7 Medium findings of audit lane L15-audio (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L15-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.997647059
+ },
+ {
+  "id": "SS-QA-FIX-L16-B",
+  "status": "todo",
+  "title": "Audit fixes: Guide, Shortcuts window, About, tooltips (Medium)",
+  "objective": "Fix the 8 Medium findings of audit lane L16-help (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L16-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.997745098
+ },
+ {
+  "id": "SS-QA-FIX-X17-B",
+  "status": "todo",
+  "title": "Audit fixes: Language of every visible text across the app (Medium)",
+  "objective": "Fix the 5 Medium findings of audit lane X17-language (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-X17-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.997843137
+ },
+ {
+  "id": "SS-QA-FIX-X18-B",
+  "status": "todo",
+  "title": "Audit fixes: Playback engine and performance across the app (Medium)",
+  "objective": "Fix the 3 Medium findings of audit lane X18-sound-performance (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-X18-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.997941176
+ },
+ {
+  "id": "SS-QA-FIX-X19-B",
+  "status": "todo",
+  "title": "Audit fixes: Look and behaviour consistency across screens (feels hand-made) (Medium)",
+  "objective": "Fix the 6 Medium findings of audit lane X19-consistency (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-X19-B is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.998039216
+ },
+ {
+  "id": "SS-QA-FIX-L01-C",
+  "status": "todo",
+  "title": "Audit fixes: Window, settings page frame, Demo and Full, command line (Low)",
+  "objective": "Fix the 14 Low findings of audit lane L01-app (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L01-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.998137255
+ },
+ {
+  "id": "SS-QA-FIX-L02-C",
+  "status": "todo",
+  "title": "Audit fixes: Start area: the three steps, presets, action bar (Low)",
+  "objective": "Fix the 13 Low findings of audit lane L02-start (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L02-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.998235294
+ },
+ {
+  "id": "SS-QA-FIX-L03-C",
+  "status": "todo",
+  "title": "Audit fixes: Results card, table, Play, Preview, Details (Low)",
+  "objective": "Fix the 12 Low findings of audit lane L03-results (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L03-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.998333333
+ },
+ {
+  "id": "SS-QA-FIX-L04-C",
+  "status": "todo",
+  "title": "Audit fixes: Split and Repeats (Low)",
+  "objective": "Fix the 6 Low findings of audit lane L04-split-repeats (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L04-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.998431373
+ },
+ {
+  "id": "SS-QA-FIX-L05-C",
+  "status": "todo",
+  "title": "Audit fixes: Tracks, Pitch, keys, tunings, speed (Low)",
+  "objective": "Fix the 5 Low findings of audit lane L05-tracks-pitch (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L05-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.998529412
+ },
+ {
+  "id": "SS-QA-FIX-L06-C",
+  "status": "todo",
+  "title": "Audit fixes: Notation, PDF sheets, Output, Library and Watch folder (Low)",
+  "objective": "Fix the 10 Low findings of audit lane L06-output (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L06-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.998627451
+ },
+ {
+  "id": "SS-QA-FIX-L07-C",
+  "status": "todo",
+  "title": "Audit fixes: Editor: every key and menu-bar action (Low)",
+  "objective": "Fix the 9 Low findings of audit lane L07-editor-keys (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L07-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.99872549
+ },
+ {
+  "id": "SS-QA-FIX-L08-C",
+  "status": "todo",
+  "title": "Audit fixes: Editor: screen, panes, dialogs, settings, play and check bars (Low)",
+  "objective": "Fix the 15 Low findings of audit lane L08-editor-ui (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L08-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.998823529
+ },
+ {
+  "id": "SS-QA-FIX-L09-C",
+  "status": "todo",
+  "title": "Audit fixes: Score tools: Selection, Pitch, Melodic, Harmony (Low)",
+  "objective": "Fix the 13 Low findings of audit lane L09-tools-a (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L09-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.998921569
+ },
+ {
+  "id": "SS-QA-FIX-L10-C",
+  "status": "todo",
+  "title": "Audit fixes: Score tools: Velocity, Strum and trill, Timing, Pitch bend (Low)",
+  "objective": "Fix the 9 Low findings of audit lane L10-tools-b (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L10-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.999019608
+ },
+ {
+  "id": "SS-QA-FIX-L11-C",
+  "status": "todo",
+  "title": "Audit fixes: Score tools: Generate, Instrument, Note length, Bars, Drums and tracks, the tool dialog (Low)",
+  "objective": "Fix the 9 Low findings of audit lane L11-tools-c (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L11-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.999117647
+ },
+ {
+  "id": "SS-QA-FIX-L12-C",
+  "status": "todo",
+  "title": "Audit fixes: Piano roll: view, tools, mouse, selection, edit, pitch, MIDI keyboard (Low)",
+  "objective": "Fix the 16 Low findings of audit lane L12-roll-a (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L12-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.999215686
+ },
+ {
+  "id": "SS-QA-FIX-L13-C",
+  "status": "todo",
+  "title": "Audit fixes: Piano roll: rhythm and timing, guitar techniques (Low)",
+  "objective": "Fix the 6 Low findings of audit lane L13-roll-b (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L13-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.999313725
+ },
+ {
+  "id": "SS-QA-FIX-L14-C",
+  "status": "todo",
+  "title": "Audit fixes: Piano roll: playback, view, pitch curves, drums and tracks, bars (Low)",
+  "objective": "Fix the 7 Low findings of audit lane L14-roll-c (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L14-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.999411765
+ },
+ {
+  "id": "SS-QA-FIX-L15-C",
+  "status": "todo",
+  "title": "Audit fixes: Audio input and the Audio Add-on (Low)",
+  "objective": "Fix the 9 Low findings of audit lane L15-audio (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L15-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.999509804
+ },
+ {
+  "id": "SS-QA-FIX-L16-C",
+  "status": "todo",
+  "title": "Audit fixes: Guide, Shortcuts window, About, tooltips (Low)",
+  "objective": "Fix the 11 Low findings of audit lane L16-help (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-L16-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.999607843
+ },
+ {
+  "id": "SS-QA-FIX-X17-C",
+  "status": "todo",
+  "title": "Audit fixes: Language of every visible text across the app (Low)",
+  "objective": "Fix the 11 Low findings of audit lane X17-language (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-X17-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.999705882
+ },
+ {
+  "id": "SS-QA-FIX-X18-C",
+  "status": "todo",
+  "title": "Audit fixes: Playback engine and performance across the app (Low)",
+  "objective": "Fix the 7 Low findings of audit lane X18-sound-performance (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-X18-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.999803922
+ },
+ {
+  "id": "SS-QA-FIX-X19-C",
+  "status": "todo",
+  "title": "Audit fixes: Look and behaviour consistency across screens (feels hand-made) (Low)",
+  "objective": "Fix the 7 Low findings of audit lane X19-consistency (ScoreShaper/docs/audits/2026-12/FINDINGS.md); each subtask is one clear change with its scoped test.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md",
+  "fr": [
+   "Every subtask of SS-QA-FIX-X19-C is done and its findings no longer happen."
+  ],
+  "ac": [
+   {
+    "description": "All subtasks done; build has no warnings; their scoped tests pass.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   }
+  ],
+  "order": 1229.999901961
+ }
+]

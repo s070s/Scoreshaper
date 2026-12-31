@@ -1,0 +1,45 @@
+{
+  "id": "E08",
+  "round": "r4",
+  "verdicts": {
+    "R4-E08-001": {
+      "verdict": "changed",
+      "fix": "In SwingCommand let IsOffBeat be true only for a beat without a tuplet whose written length (with the notes tied after it) is at least the unit. Shorter notes and tuplets stay straight, as with a swing sign. The class comment and the guide get one sentence about it; the preview of SwingTool counts no off-beat notes, so its sentence can stay. Tests in SwingCommandTests: sextuplet sixteenths, an eighth followed by a 1/16 triplet and 1/32 notes get no delay at 1/8; an eighth on the off-beat beside them still gets it; no swung note starts at or after its next note at any amount from 50 to 75. The test of line 52 (two swings of different units after each other) then uses a bar with eighths and sixteenths.",
+      "why": "True: SwingCommand.cs:138-142 tests only the start. At 66% the delay is 153 ticks: sextuplet sixteenths start at 0, 160, 320, 480, 640, 800, so 480 goes to 633 beside 640; 1/32 notes go from 480 to 633, past the next at 600; 1/16 notes at 75% meet at 720. The comment at line 74 promises that tuplets are left alone, no owner decision wants it otherwise, and alphaTab swings only two notes of exactly the unit (MidiFileGenerator._calculateTripletFeelInfo). Only the remark about the preview was wrong (SwingTool.cs:36)."
+    },
+    "R4-E08-002": {
+      "verdict": "changed",
+      "fix": "One small helper that gives the place of a beat in its measure: its start plus, in a pickup bar, the full length of the time signature minus the real length of the bar (MasterBar.CalculateDuration(false) minus MasterBar.CalculateDuration()). Use it in SwingCommand.IsOffBeat, GrooveCommand.IsOnBeat and in Quantize: add it before the rounding and take it off after, for the start, for the end (SoundLength) and for the written move (PlanMoves). Snapped keeps a note from going before the start of the bar with Math.Max(0, ...); with the added time this limit must be the pickup's own start, else the first note would get a time before the song begins. Tests: a pickup of three eighths swings notes 1 and 3, a pickup of one eighth is swung and gets no accent, Quantize to 1/4 and 1/8 leaves notes that stand on the real grid and never moves the first note before the song's start; a full first bar is as before.",
+      "why": "True: alphaTab starts a pickup's notes at 0 (Voice.Finish), and SwingCommand.cs:140, GrooveCommand.cs:83 and QuantizeCommand.cs:123 and :197-205 count from there. Three eighths stand at 0, 480, 960, really 2400, 2880, 3360: the swing takes the one on beat 4, and Quantize to 1/4 moves it to 960. The fix lacked the limit at the bar's start: the first note at 2400 would be free to round to a place before the song, and it left out the note ends."
+    },
+    "R4-E08-003": {
+      "verdict": "changed",
+      "problem": "In many songs a second voice is written in some bars only. Select a bar with two voices and use Repeat selected: when the song ends with enough empty bars, the answer is 'The music does not fit the bars, so nothing was changed', although there is plenty of room. When a bar has to be added at the end, the answer is 'Bar 2 has no notes or rests in voice 2, so it cannot be displaced'. Rhythmic displacement, Retrograde and Arrange into bars refuse a selection of several bars in the same way. Voice 1, which has no problem, is not changed either. Arrange into bars has a silent form of it: when the second voice is missing in the first selected bar, it is laid out only from its own first bar on, so when the first bar is too long the melody moves on and the second voice stays, and the two no longer sound together.",
+      "fix": "Treat such a bar as a bar of rests. In the shared start of DisplaceCommand and in RetrogradeCommand fill the voice with rests of the bar's length (what ArrangeIntoBarsCommand.FillSelectedVoices does for added bars) in every bar of the range where it is missing or empty (AddVoiceCommand.PadToSameCount makes a voice that a bar does not have at all); for Repeat selected the range always goes to the last bar, for Arrange into bars always from the first to the last selected bar, and BarsNeeded of both counts such a bar as rests. A bar that is still only rests afterwards gets its empty voice back, and Undo does the same. Tests: Repeat selected on a two-voice bar in a song where voice 2 is only there, and where it is in the first and last bar; Retrograde and displacement over bars 1 to 3 with voice 2 missing in bar 2; Arrange into bars with a first bar that is too long and has no voice 2; both voices still start together, bar lengths are right and undo is exact.",
+      "why": "True: RepeatSelectedCommand.cs:80 falls back to the last selected beat, :153 leaves the voice out of the count and :111 refuses (7680 in 3840); DisplaceCommand.cs:194 and Retrograde.cs:145 stop at the first bar without the voice. The class comments name the refusal, but no owner decision or guide line does. ArrangeIntoBarsCommand.cs:83 (BarEdge gives null, so the first selected beat of the voice is taken) adds the silent case of the same cause. R2-B05-002 repairs only the time signature command."
+    },
+    "R4-E08-004": {
+      "verdict": "confirmed",
+      "why": "PitchRemap.cs:115 gives shift 0 when the lowest note equals the one before, so C, E tied to E with M3>P4 gives F and E; RemapCommands.cs:203 needs one pitch for the whole tie and skips the first E, and SkipRules.cs:130 names the tie. The kept R2-B15-008 repairs the string search only."
+    },
+    "R4-E08-005": {
+      "verdict": "confirmed",
+      "why": "HarmonizeCommand.cs:34 walks the beats in selection order and :120 finds the beat before only when it was planned already; Selection.Toggle (Selection.cs:125) and Combine (:176) add at the end, and neither CollectNotes nor HarmonizeTool.Run sorts."
+    },
+    "R4-E08-006": {
+      "verdict": "confirmed",
+      "why": "OnRenameClick (MyScalesWindow.xaml.cs:77) passes only names, the store keeps the old mask (CustomScaleStore.cs:88), and Report, ShowSaved and OnSavedScaleSelected (:57-60) set the boxes from the saved scale without a word."
+    },
+    "R4-E08-007": {
+      "verdict": "changed",
+      "fix": "In ToolRunner.RepeatLast check the kept values against the tool's shown fields before running (ToolValues.Problem(tool.Fields) does this already) and refuse. Its general sentence 'Scale: pick one of the choices.' does not fit a run without a window, so for a list value that is gone say for example 'The scale My penta is no longer saved: open the tool and choose a scale.' Do it together with R1-C08-003, which changes the same method: check after the place values were renewed. Test: run a scale tool with a saved scale, rename it, RepeatLast is refused with that sentence and the song is unchanged; a repeat with a scale that is still saved runs as before.",
+      "why": "True: ToolRunner.cs:223 passes last.Values unchecked, ScaleCatalog.Find gives null for the old name, and ScaleRemapTool.cs:99 takes ScaleTable.All[0], Major. The check exists (ToolValues.cs:65, ToolField.cs:294 with the live list), but its sentence would not help the user."
+    },
+    "R4-E08-008": {
+      "verdict": "changed",
+      "fix": "In DisplaceCommand.CheckRange look whether the beat is selected. For a beat behind the selection say that the music after the selection has to move and that the tuplet, grace note or tie in bar N is in the way: make it plain first (for a tie: untie it). Do not advise an empty bar in front of it: Insert bar fills voice 1 with real rests, so the range of Half/double time goes on through it and the refusal comes again. Change the two tests, and add the limit to the guide's line about Half/double time.",
+      "why": "True: DisplaceCommand.cs:214, :219 and :227 use one sentence, while HalfDoubleCommand.cs:26 and RepeatSelectedCommand.cs:77 reach past the selection; the tests at HalfDoubleCommandTests.cs:73 and RepeatSelectedCommandTests.cs:133 pin only the wording. The proposed advice about an empty bar would be wrong: HalfDoubleCommand.cs:31 stops only at a voice without any beats of its own, and BarCommands.cs:223-226 puts rests into voice 1 of a new bar."
+    }
+  },
+  "extra": []
+}

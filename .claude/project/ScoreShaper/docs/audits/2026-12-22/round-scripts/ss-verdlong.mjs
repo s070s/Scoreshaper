@@ -1,0 +1,3 @@
+// node ss-verdlong.mjs r13 <width> <ids...> : every verdict with one line for each ADD TO, extras in full
+import fs from 'node:fs';const [round,width,...ids]=process.argv.slice(2);const A='ScoreShaper/docs/audits/2026-12-22/verdicts/'+round+'/';
+for(const n of ids){const v=JSON.parse(fs.readFileSync(A+n+'.json','utf8'));for(const [k,x] of Object.entries(v.verdicts)){console.log('\n## '+k,x.verdict,x.severity??'');for(const part of (x.why??'').split(/(?=ADD TO )/))console.log('  '+part.slice(0,Number(width)));if(x.fix)console.log('  FIX',x.fix.slice(0,900))}for(const e of v.extra??[])console.log('\nEXTRA',e.id,e.severity,e.area,e.title,'\nP',e.problem,'\nPROOF',e.proof,'\nF',e.fix)}

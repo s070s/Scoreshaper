@@ -1,0 +1,389 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C06-C03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.7971572417334,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T00:36:44Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "84e8bdcd",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:28:00Z",
+      "updated_at": "2026-12-27T00:58:11Z",
+      "completed_at": "2026-12-27T00:58:11Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "84e8bdcd"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: A track with two staves cannot go back to one staff when its sound is not a piano or organ, and synth sounds are refused althoug…",
+    "objective": "R5-F05-002: In Check ask IsKeyboard only when isDouble is true; for One staff it is enough that the track is no drum track and has more than one staff without strings. Let IsKeyboard also accept InstrumentFamily.Synth, as the text and the guide promise. Tests: a two-staff piano that got a strings sound goes back to one staff and undo brings both back; a synth pad track can get two staves; a flute still cannot. R5-F05-003: An empty track that changes its sound to one without a double staff keeps only its first staff: take the further staves out in SetInstrumentCommand and put them back in Undo. When the new sound is again a keyboard sound, leave both staves and their clefs. Tests: empty two-staff piano to guitar gives one staff with six strings, undo gives two staves back; piano to organ keeps two staves. R5-F06-005: In PickupBarCommand read the old length first. Work out the share of every tempo mark and pedal mark again from its tick, as BarRebuild.Moved does for a join. A tempo mark past the new end goes to the start of bar 2 when bar 2 has no mark there, so that the song goes on at the right tempo; a pedal mark past the end goes to the end of the pickup; a fermata past the end is taken out. Keep the old marks for undo. Tests in Stage3PickupTests: a tempo at 0.5 and at 0.75 with pickups of 12 and 4 sixteenths, a fermata on a cut note and then 0, a pedal over the whole bar, each with undo to the same bytes. R5-F07-003: In CopyBar, for a beat with no selected item: skip it when it is a grace beat, else add a new rest with the same length, dots, tuplet and dynamics instead of the copy. Tests in NewTrackCommandTests: a text, a lyric and a crescendo on beat 1 with beat 3 selected are not in the new track and stay in the old one; a grace note before beat 2 that is not selected leaves no beat; the bar keeps its length.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F05-002, R5-F05-003, R5-F06-005, R5-F07-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SetStavesCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Music/InstrumentFamilies.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DoubleStaffTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/TrackCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PickupTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NewTrackCommand.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F05-002 (low, functional): Double staff refuses every track whose sound is not among the first 24 General MIDI sounds, also when you ask for One staff. So a piano with two staves whose sound you change to strings, a choir or a synth pad, or a harp part from MusicXML, stays on two staves for good. The answer, 'Only a keyboard track (piano, organ or synth keys) can have two staves.', is wrong for a track that has two. It is also wrong about synth keys: the synth sounds of the list, such as Pad 1 or Lead 2, are refused too, although the message and the guide name them. Fix: In Check ask IsKeyboard only when isDouble is true; for One staff it is enough that the track is no drum track and has more than one staff without strings. Let IsKeyboard also accept InstrumentFamily.Synth, as the text and the guide promise. Tests: a two-staff piano that got a strings sound goes back to one staff and undo brings both back; a synth pad track can get two staves; a flute still cannot."
+      },
+      {
+        "id": "FR-002",
+        "description": "R5-F05-003 (low, functional): On a track without notes a new sound in Details also brings the right staff: a guitar gets six strings and the tab. When the empty piano track has two staves, only the upper one is changed. The result is a guitar with a tab and, under it, a left-over bass staff without strings. Staff and tab is then refused with 'This track has no strings, so it has no tab.', and One staff is refused because the track is no keyboard track any more. Only Undo helps, or giving the track a piano sound again. Fix: An empty track that changes its sound to one without a double staff keeps only its first staff: take the further staves out in SetInstrumentCommand and put them back in Undo. When the new sound is again a keyboard sound, leave both staves and their clefs. Tests: empty two-staff piano to guitar gives one staff with six strings, undo gives two staves back; piano to organ keeps two staves."
+      },
+      {
+        "id": "FR-003",
+        "description": "R5-F06-005 (low, functional): The first bar of an opened song has a tempo change on its third beat. When the bar becomes a pickup of three beats, the tempo changes half a beat earlier than before. When a pickup becomes a full bar again, a change in the middle of the pickup moves to the third beat. A fermata on a note that is cut off stays in the bar without being seen, and appears on the rest that fills this place when the pickup is taken off later. Fix: In PickupBarCommand read the old length first. Work out the share of every tempo mark and pedal mark again from its tick, as BarRebuild.Moved does for a join. A tempo mark past the new end goes to the start of bar 2 when bar 2 has no mark there, so that the song goes on at the right tempo; a pedal mark past the end goes to the end of the pickup; a fermata past the end is taken out. Keep the old marks for undo. Tests in Stage3PickupTests: a tempo at 0.5 and at 0.75 with pickups of 12 and 4 sixteenths, a fermata on a cut note and then 0, a pedal over the whole bar, each with undo to the same bytes."
+      },
+      {
+        "id": "FR-004",
+        "description": "R5-F07-003 (low, functional): Select only the third note of a bar and choose New track. The guide says that every other beat of the bar is a rest. The new track does have rests there, but the texts, the lyric syllables and the crescendo signs of the beats that were not selected stand above and below these rests. A grace note that was not selected stays as an empty grace beat. New part takes the texts and lyrics away in the same case. Fix: In CopyBar, for a beat with no selected item: skip it when it is a grace beat, else add a new rest with the same length, dots, tuplet and dynamics instead of the copy. Tests in NewTrackCommandTests: a text, a lyric and a crescendo on beat 1 with beat 3 selected are not in the new track and stay in the old one; a grace note before beat 2 that is not selected leaves no beat; the bar keeps its length."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F05-002: In Check ask IsKeyboard only when isDouble is true; for One staff it is enough that the track is no drum track and has more than one staff without strings. Let IsKeyboard also accept InstrumentFamily.Synth, as the text and the guide promise. Tests: a two-staff piano that got a strings sound goes back to one staff and undo brings both back; a synth pad track can get two staves; a flute still cannot. R5-F05-003: An empty track that changes its sound to one without a double staff keeps only its first staff: take the further staves out in SetInstrumentCommand and put them back in Undo. When the new sound is again a keyboard sound, leave both staves and their clefs. Tests: empty two-staff piano to guitar gives one staff with six strings, undo gives two staves back; piano to organ keeps two staves. R5-F06-005: In PickupBarCommand read the old length first. Work out the share of every tempo mark and pedal mark again from its tick, as BarRebuild.Moved does for a join. A tempo mark past the new end goes to the start of bar 2 when bar 2 has no mark there, so that the song goes on at the right tempo; a pedal mark past the end goes to the end of the pickup; a fermata past the end is taken out. Keep the old marks for undo. Tests in Stage3PickupTests: a tempo at 0.5 and at 0.75 with pickups of 12 and 4 sixteenths, a fermata on a cut note and then 0, a pedal over the whole bar, each with undo to the same bytes. R5-F07-003: In CopyBar, for a beat with no selected item: skip it when it is a grace beat, else add a new rest with the same length, dots, tuplet and dynamics instead of the copy. Tests in NewTrackCommandTests: a text, a lyric and a crescendo on beat 1 with beat 3 selected are not in the new track and stay in the old one; a grace note before beat 2 that is not selected leaves no beat; the bar keeps its length."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R5-F05-002: One check is used for both directions, and 'keyboard' was read as the family of the first 24 sounds only.",
+      "Root cause R5-F05-003: The command was written when a track had one staff and was not changed when the double staff came.",
+      "Root cause R5-F06-005: The command changes the length of the bar but not the marks whose place depends on that length.",
+      "Root cause R5-F07-003: A beat that is not selected is made by copying the whole beat and taking its notes out, not by making a rest.",
+      "Proof R5-F05-002: src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:100 (Check) asks IsKeyboard before it looks at isDouble, so the rule for making two staves also blocks taking one away. src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:28 (IsKeyboard) accepts InstrumentFamily.Keys only; src/GuitarProWizard.Core/Music/InstrumentFamilies.cs (ProgramGroups) gives Keys to programs 0 to 23 and Synth to 80 to 103. Values: piano (0), Double staff, Sound = String ensemble 1 (48, family Strings) through ChangeSoundCommand (src/GuitarProWizard.Core/Editing/TrackCommands.cs:418), which leaves the staves; One staff is refused at :102. Harp is program 46, family Strings. Pad 1 is program 88, family Synth: Two staves is refused by a sentence that names synth keys. A track named 'Voice' is refused as well, because the family looks at the name first. Guide: docs/manual/guide.md:586 ('A piano, organ or synth-keys track') and docs/manual/guide.md:593. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DoubleStaffTests.cs:91 checks the refusal for a guitar and drums only. R4-E09-006 is about three staves and does not touch this check. One staff matters because the lower staff cannot be typed in (R1-C09-006) and is not in the piano roll (R1-C11-001).",
+      "Proof R5-F05-003: src/GuitarProWizard.Core/Editing/TrackCommands.cs:352 to :355 (SetInstrumentCommand.Apply) keeps and changes the look of track.Staves[0] only (Restring), while src/GuitarProWizard.Core/Editing/TrackCommands.cs:407 (Set) goes over all staves for the written octave. Values: song from the template Piano, Double staff with Two staves (allowed without notes, src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:91 Check has no note test), Details > Sound = Acoustic guitar (steel), program 25. HasNotes is false, so staff 0 gets the tuning E2 to E4 and the tab; staff 1 keeps an empty tuning, the bass clef and no tab. SetStaffViewCommand asks every staff for strings (src/GuitarProWizard.Core/Editing/TrackCommands.cs:647) and refuses. Guide: docs/manual/guide.md:553 to :556. tests/GuitarProWizard.Tests/Editing/TrackCommandTests.cs has no track with two staves for this command.",
+      "Proof R5-F06-005: Tempo marks and sustain pedal marks have their place as a share of the bar (RatioPosition), fermatas as ticks. src/GuitarProWizard.Core/Editing/PickupTool.cs:84 (PickupBarCommand.Apply) gives the bar another length, and :85 to :91 only cut and fill the voices; no line reads TempoAutomations, SustainPedals or Fermata. alphaTab's MidiFileGenerator._generateMasterBar places a tempo at RatioPosition times CalculateDuration. Numbers in 4/4: a mark at 0.5 stands at 1920 of 3840 ticks; with a pickup of 12 sixteenths it stands at 0.5 of 2880, which is 1440, half a beat too early. A mark at 0.5 of a pickup of 960 (480 ticks) is at 1920 after the pickup is removed. A fermata on beat 3 (1920) stays in MasterBar.Fermata when the pickup is 8 sixteenths (1920 ticks, the note is cut off); with 0 afterwards TimeSignatureCommand.FitVoice (src/GuitarProWizard.Core/Editing/BarCommands.cs:642) puts one half rest at 1920, and alphaTab's Voice.Finish gives it this fermata. With a pickup of 4 the rest that comes back is one dotted half at 960, so there a fermata of beat 2 returns and one of beat 3 stays unseen. src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:314 and :526 work the shares out again for a join and a split, and :107 moves the fermatas. R1-C06-005 asks for this in TimeSignatureCommand and Arrange into bars and does not name the pickup; R4-E09-002 is about fermatas that move with notes.",
+      "Proof R5-F07-003: src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:137-164 (CopyBar) copies every beat of the bar with BeatSnapshot.Copy (:140), which is alphaTab's full copy of the beat (src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:63-68). For a beat that is not selected it takes out only the notes (:142-148) and for all beats the chord name (:157). Text, lyrics, crescendo and grace type stay. Other code that wants a plain copy clears them by hand: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:293-297 (InsertCopy). src/GuitarProWizard.Core/Editing/NewPart.cs:124-129 (ClearUnselected) does what is missing here: 'the text, chord name and box and lyrics of a beat that is not selected stay behind'. docs/manual/guide.md:1091 says 'In the selected bars every other beat is a rest of the same length'. tests/GuitarProWizard.Tests/Editing/NewTrackCommandTests.cs uses songs without texts and grace notes.",
+      "Other findings named here: R4-E09-006 = task SS-QB-C06-C08 (Double staff on a track with three staves: One staff does nothing but says it worked, Two staves adds a fourth); R1-C06-005 = task SS-QB-C06-A04 (A new time signature moves the music but leaves repeats, endings, tempo and key changes on the old bar numbers); R4-E09-002 = task SS-QB-C05-B27 (A new time signature, Arrange into bars, Displace, Retrograde and Half or double time leave a second fermata behind, and Undo does not take it away); R6-U05-001 = task SS-QB6-C06-A03 (Double staff refuses every piano, organ and harpsichord track of a Guitar Pro song and says it is not a keyboard track); R7-H03-002 = task SS-QB7-C06-B01 (New track from a selection plays the sound the track has at the start of the song, not the sound at the selected bars); R1-C09-006 = task SS-QB-C09-A04 (The left-hand staff of a piano cannot be typed in: a click there puts the cursor in the right-hand staff); R1-C11-001 = task SS-QB-C13-A03 (The piano roll never shows the left-hand staff of a piano track).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-F05-002: This text replaces the fix where they differ (R6-U05-001, high: all 293 keyboard tracks of the real songs are refused): For One staff it is enough that the track is no drum track and has more than one staff, with or without strings. IsKeyboard accepts Keys and Synth and no longer asks whether the track has strings, because every pitched track of a Guitar Pro file has them; a staff with strings becomes a staff of notes first.",
+      "R5-F07-003: A new rest that takes the place of a beat that was not selected keeps that beat's instrument, bank, volume and pan changes; only texts, lyrics, chord names and swell signs stay behind (R7-H03-002; without this the plan would drop sound changes)."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R5-F05-002 no longer happens. How to see it: Piano track, Tools > Drums and tracks > Double staff, Two staves. Track menu > Sound > a strings sound. Double staff, One staff: refused. A new track with the sound Pad 1: Two staves is refused too. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R5-F05-003 no longer happens. How to see it: New song from Piano, Double staff > Two staves, Details > Sound > Acoustic guitar (steel). A guitar tab and a bass staff stand one above the other. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R5-F06-005 no longer happens. How to see it: Open a Guitar Pro song whose first bar has a tempo change on beat 3 and a fermata on beat 3. Bar menu, Pickup bar, 12, and look where the tempo stands. For the fermata set 4 and then 0: the rest on beat 3 has the fermata. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R5-F07-003 no longer happens. How to see it: Put the text 'Solo' on the first beat of a bar, select the third note, press Ctrl+Shift+N: the new track shows 'Solo' above a rest. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3DoubleStaffTests|FullyQualifiedName~TrackCommandTests|FullyQualifiedName~Stage3PickupTests|FullyQualifiedName~NewTrackCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

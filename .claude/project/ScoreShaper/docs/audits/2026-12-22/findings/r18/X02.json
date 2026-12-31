@@ -1,0 +1,117 @@
+{
+  "id": "X02",
+  "round": "r18",
+  "checked": [
+    "Table made with a script (scratch files x02-table.mjs and x02-table.tsv): 224 registered tools and 11 kinds of output against 17 states of loudness (a mark at the start, in the middle, none, on a rest, in voice 2, per track, a crescendo over notes, over one held note, over a repeat, ghost note, accent, heavy accent, exact loudness, loud and soft note in one chord, track volume, volume change, rest of an old song at f); no empty cell. A row takes the answer of its group (13 groups), it was not worked out tool by tool.",
+    "Read line by line: the store of the exact loudness and its rounding (NotePerformance, NotePerformanceEntry, NotePerformanceRounding), DynamicCommand, HairpinCommand, HairpinSwell, NotePerformanceMidi, MidiNoteValues, VelocityCommands, BeatSnapshot, MoveToVoiceCommand, EnterPlayedKeysCommand, LayoutWriter, RollChangeCommand, RollDynamicsLane, RollDynamicsMark, OptionalContentFilter.",
+    "Read for the loudness: NoteCommands, RhythmCommands, ClipboardCommands, PatternInsertCommand, LoudnessTools, ChordCommands, RemapCommands, ArpeggioCommand, ProgressionCommand, GraceNoteCommand, FlamCommand, TremoloCommand, DrumRollCommand, RimShotCommand, MergeVoicesCommand, MergeTracksAsVoicesCommand, Retrograde, DisplaceCommand, JoinSplitBarCommands, CleanUpCommand, FillRestsCommand, BeatChunker, MusicReader, SongSaver, Stage2Marks.",
+    "Every place in src/GuitarProWizard.Core that makes a new beat, and every place that writes a loudness mark or an exact loudness, listed with a search and held against the known findings.",
+    "Crescendo and diminuendo lines in all 1,162 real songs, with the shared song reader: 399 lines of two or more beats; the loudness at their end was worked out with the rule of HairpinSwell (x02-swell.mjs).",
+    "Decisions on loudness: E3-0064 to E3-0074, E3-0419 to E3-0422, BR-GB15, BR-GB16, BR-GG19."
+  ],
+  "already_known": [
+    "R1-C04-004", "R1-C05-016", "R1-U07-001", "R1-U07-002", "R1-U07-005", "R2-B01-002", "R2-B04-001", "R3-D03-007", "R3-U05-002", "R3-U07-003",
+    "R4-E07-001", "R4-E10-001", "R4-E14-002", "R4-E14-004", "R4-E14-006", "R4-E15-007", "R4-E17-006", "R4-U03-004", "R4-U07-003",
+    "R5-F02-002", "R5-F03-003", "R5-F03-004", "R5-F07-002", "R6-G09-001", "R6-G09-003", "R6-G11-001", "R6-G13-008", "R6-U07-001",
+    "R7-H02-002", "R7-H15-001", "R7-VH15-001", "R8-U05-001", "R10-L06-005", "R11-M11-003", "R11-M12-003", "R11-M18-003", "R11-M18-007", "R11-M18-008", "R11-M19-002",
+    "R12-N11-001", "R12-N11-002", "R14-Q10-002", "R14-Q19-001", "R16-T02-001", "R16-T03-002", "R16-T06-002", "R16-T07-001", "R16-U07-001",
+    "R17-W06-001", "R17-W08-003", "R17-W09-001", "R17-VW22-001"
+  ],
+  "not_checked": [
+    "The 70 technique, mark and layout tools of the group 'mark' were only searched for writes to the loudness (there are none); they were not read line by line for this question.",
+    "Soloize, Harmonize, Split into tracks, Split into voices, Double staff, Repeat selected and Half/double time were looked at only where they make or copy notes and beats.",
+    "MusicXML in and out, text tab, the sheets, Song check, reading out and the volume and pan changes were filled in from the known findings and a search, not followed again.",
+    "What Guitar Pro itself plays under a crescendo line, and how the marks look on the page: nothing was started and nobody listened.",
+    "The song reader gives the songs before the repairs that the app makes after loading; none of them touches crescendo lines or loudness marks."
+  ],
+  "findings": [
+    {
+      "id": "R18-X02-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Saving a MIDI song or a recorded take as Guitar Pro prints a stray 'f' at every held part of a soft note, and the old mark again after it",
+      "problem": "You open a MIDI file, or record, or use Decrease velocity or Humanize, and save the song as Guitar Pro. The loudness of each note becomes the nearest mark, as the guide says. But a note that is held over a bar line, or needs two written lengths, gets its mark only on its first part. The held part keeps the f that every MIDI song starts with. In a soft passage the page then reads p, f, p although nothing got louder. Rests keep the f too. So when you open the saved file and type a note on a rest, it is loud, and a loudness set with Dynamics\u2026 stops at the first rest or held part.",
+      "proof": "src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:15 and :34-36 (Attach) give the exact velocity only to the beat where the note starts, and no code in src/GuitarProWizard.Core/Midi writes a loudness mark, so all beats have alphaTab's F (Beat.cs:446). The velocity tools write only to the first note of a tie too (src/GuitarProWizard.Core/Editing/VelocityCommands.cs:33, VelocityNotes.Collect). At a Guitar Pro save src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:56-63 (Apply) handles only beats that have a note with exact values, and :111 (RoundBeat) sets the mark only there; the held part and the rests are left at F. alphaTab draws a mark at each beat that is not a rest and differs from the last such beat (DynamicsEffectInfo.cs:33 and :51-61); a held part is not a rest, so it counts. Worked through: a note with velocity 40 held over the bar line, then another note with 40: (40 - 15) / 16 = 1.56, rounded 2 = P. The beats are saved as P, F, P, and the page prints p, f, p. The check after the save (src/GuitarProWizard.Core/Editing/SongSaver.cs:76) reads the marks after this rounding, so it finds nothing. How often: 1,153 of the 1,162 real songs have held notes, 400,454 in all. tests/GuitarProWizard.Tests/Editing/VelocityCommandTests.cs:117 has no held note and no rest. Not covered by known repairs: R3-D03-007 is about notes drawn in the piano roll, R17-VW22-001 repairs only opened .gp3 to .gp5 files, R16-T02-001 changes how the loudness is read, R7-VH15-001 changes only beats with struck notes.",
+      "how_to_see": "Open a MIDI file with soft notes (velocity about 40) of which one is held over a bar line. Save it as .gp and open the .gp file: p under the note, f under its held part, p under the next note.",
+      "root_cause": "The rounding treats each beat alone and skips the beats whose notes carry no exact values, although their mark is compared with the changed one before them.",
+      "fix": "In NotePerformanceRounding.Apply go through each voice of each staff in order. After a beat with a new mark, a beat that has only held notes takes the mark that the first note of its tie (SkipRules.FirstOfTie) got, and a beat without notes takes the mark of the last beat with notes before it; both only when that beat was changed by this rounding, so songs with marks and no exact values are saved as today. A beat with a struck note that has no exact value keeps its mark. Do it through SetDynamics, so Restore gives the open song back exactly, and do not count these beats in the warning. Build it together with R7-VH15-001, which changes RoundBeat; the run uses the same method after R5-F03-004. Tests: velocity 40 held over a bar line and followed by 40 is saved as P, P, P; a tie of three parts; a rest between two soft notes has P; a held part next to a struck note takes the mark of the struck note; a song without exact values gives the same bytes as before; after the save the open song has its old marks and values.",
+      "open_task": null
+    },
+    {
+      "id": "R18-X02-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Loudness marks that you write into a MIDI song with Dynamics\u2026 are replaced by other marks in the saved Guitar Pro file, and nothing says so",
+      "problem": "You open a MIDI song or a recorded take and write your own marks for the player: pp at the verse, ff at the chorus. The page shows them, and the guide says that a note with an exact velocity only keeps its own loudness. When you save as Guitar Pro, every mark on a note with an exact velocity is thrown away and worked out anew from the velocity. Open the file again: your pp is gone and other marks stand there. The guide promises that nothing is saved when a mark would be lost. The warning only says 'velocity became dynamics (240 notes)', which sounds as if marks were added.",
+      "proof": "src/GuitarProWizard.Core/Editing/DynamicCommand.cs:54-58 (Apply) sets the mark on the beats and leaves the exact values; the decision E3-0067 says 'The exact velocity wins; the mark is shown but does not override', and tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DynamicsTests.cs:113 (AnExactVelocity_WinsOverTheMark_WhichStaysOnTheBeat) holds that for the open song. At a Guitar Pro save src/GuitarProWizard.Core/Editing/SongSaver.cs:73 calls NotePerformanceRounding.Apply, and src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:111 (RoundBeat) writes the nearest mark over whatever stands on the beat. Only then SongSaver.cs:76 reads the marks for the check ('as rounded for the file, before Restore'), so src/GuitarProWizard.Core/Editing/Stage2Marks.cs:51 (LostSentence) compares the replaced marks with the file and finds no loss. NotePerformanceRounding.cs:263 (Describe) names only the number of notes. Worked through: a MIDI song whose notes have velocity 80, pp chosen at bar 5: the page shows pp and all beats from there have PP; (80 - 15) / 16 = 4.06 gives MF, so the file has mf at bar 5 and no pp. docs/manual/guide.md:471 (a note with an exact velocity keeps it), :1187 (velocity becomes the nearest dynamic) and :1198-1199 ('If the file would lose a mark, nothing is saved') do not say that a mark of your own is replaced. The test of a save with marks (Stage3DynamicsTests.cs:143) has no exact values. R7-VH15-001 keeps the mark only when fewer than half of the struck notes of a beat have an exact value; in a MIDI song all have one.",
+      "how_to_see": "Open a MIDI file with different velocities, choose a note in bar 5, Dynamics\u2026, pp. Save as .gp and open that file: the pp is not there.",
+      "root_cause": "The marks for the save check are read after the rounding has already replaced them, and the warning does not know the difference between an added and a replaced mark.",
+      "fix": "Keep the rule that the exact velocity wins. In NotePerformanceRounding count the written marks that the file will not have: beats where DynamicCommand.MarkOf gives a mark before the rounding and that have another loudness after it. Read them before anything is changed. Add one part to the warning: '3 loudness marks of the song were replaced (bars 5, 9 and 17)', with the first three bars named. Say in the guide at both places (Loudness and What a Guitar Pro save keeps) that marks on notes with an exact velocity are replaced in a .gp file, and that Clear exact playback on these notes keeps the marks. No refusal: a MIDI song with one mark could not be saved otherwise. Tests: velocity 80 and pp give the warning with the bar; velocity 31 and pp give no such part; a MIDI song without marks gives the warning as today; a song with marks and no exact values gives no warning; after Clear exact playback the pp is in the file.",
+      "open_task": null,
+      "question": {
+        "text": "Your own loudness marks stand on notes that also have an exact loudness from a MIDI file. What should the Guitar Pro file keep?",
+        "options": [
+          "The exact loudness, as now, and the save says which of your marks were replaced",
+          "Your marks, and the exact loudness is lost for these notes",
+          "Ask at each save"
+        ],
+        "chosen": "The exact loudness, as now, and the save says which of your marks were replaced",
+        "why": "It follows the decision that the exact loudness wins, changes no file, and tells the person how to keep the marks. Keeping the marks would throw away every change made with the velocity tools in a song that has marks.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R18-X02-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In a saved Guitar Pro file a loud drum hit or melody note is softened by the quiet notes struck with it, although it was decided that the loudest note counts",
+      "problem": "A Guitar Pro file made by ScoreShaper has one loudness for all notes that start together. ScoreShaper takes the average. A strong kick with a quiet hi-hat on top becomes middle loud, so the beat of the song loses its punch exactly where two drums meet, while a kick alone stays strong. The decision for the piano roll says that the written loudness follows the loudest note of the beat.",
+      "proof": "Decision BR-GB16 in the piano roll requirements of the handoffs folder (PIANO-ROLL-REQUIREMENTS, line 79): 'the written dynamic follows the loudest note of the beat on a .gp save'. src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:111 (RoundBeat) uses velocities.Average(), and src/GuitarProWizard.Core/Editing/EnterPlayedKeysCommand.cs:64 does the same for a chord played on a MIDI keyboard. Worked through: kick 110 and hi-hat 40 give 75, (75 - 15) / 16 = 3.75, rounded 4 = MF, which plays as 79; the loudest note gives (110 - 15) / 16 = 5.94, rounded 6 = FF, which plays as 111. A kick of 110 alone is saved as FF. docs/manual/guide.md:2040 says 'the one nearest to the two'. No test has two notes with different velocities in one beat. The planned repair of R7-VH15-001 (open task SS-QB7-C01-B14) keeps the average and even counts more notes into it, so it goes further away from the decision.",
+      "how_to_see": "Open a MIDI drum song with a kick at 110 and a hi-hat at 40 on the same beat and kicks at 110 alone. Save as .gp, open it and play: the kicks under a hi-hat are softer than the others.",
+      "root_cause": "The rounding is older than the decision and was not changed with it.",
+      "fix": "Do it inside the task of R7-VH15-001: RoundBeat takes the highest value of the struck notes, the exact velocity where a note has one, else the velocity of its own mark. The rest of that repair stays: when fewer than half of the struck notes have an exact velocity, the mark of the beat is kept. EnterPlayedKeysCommand uses the loudest key. Change guide.md:2040 and :1187 to 'the loudest note of the beat decides'. The tests of that task change with it: kick and hi-hat at f with the hi-hat at 47 stays f; add kick 110 with hi-hat 40 gives ff; one note alone is saved as today.",
+      "open_task": null,
+      "question": {
+        "text": "Notes with different loudness start together, and the Guitar Pro file can hold only one loudness for them. Which one?",
+        "options": [
+          "That of the loudest note",
+          "The average",
+          "That of most notes"
+        ],
+        "chosen": "That of the loudest note",
+        "why": "It was decided so for the piano roll, and it keeps the strong beats of a drum part and the melody over soft chords.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R18-X02-004",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A crescendo or diminuendo does not look at the loudness marks under it and after it: it overshoots, and a diminuendo to pp ends in silence",
+      "problem": "Many songs write the way of a crescendo with marks: mp, mf, f under the line, or a pp where a diminuendo ends. ScoreShaper always adds or takes away the same amount on top of these marks. A crescendo from mp to f ends as loud as MIDI can be and then falls back. A diminuendo from mf to pp ends with notes that cannot be heard. When the target mark stands on the note after the line, the line ends too loud or too soft for it and the next note jumps. You hear it in Play, in MIDI files and in sound files.",
+      "proof": "src/GuitarProWizard.Core/Export/HairpinSwell.cs:77-93 (Swell) adds HairpinCommand.LoudnessChange (32, src/GuitarProWizard.Core/Editing/HairpinCommand.cs:15) times the place in the line to the velocity of each note. That velocity already holds the mark of the note's own beat (alphaTab, MidiFileGenerator.cs:1301-1321), so a rise that is written with marks is counted twice, and no code reads the mark after the line. Worked through: AC/DC 'Highway To Hell' (03-12-2026.gp), fifth track, bar 25: marks mp to f under the crescendo; the last note is f = 95 + 32 = 127, the next note is mf = 79. In Flames 'Cloud Connected' (.gpx), track Synthesizer I, bar 169: diminuendo p to pp: 31 - 32 is held at 1, the next note is ppp = 15, so the end of the line is softer than what follows. Counted over all real songs: 399 lines of two or more beats in 74 songs; in 67 lines (23 songs) the marks under the line already go its way, in 16 more (8 songs) the mark on the next note is the target but not exactly 32 away; together 28 songs. The decision E3-0072 asks for 'a smooth change over its beats'. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3HairpinTests.cs (AHairpin_SwellsTheMidiInAStraightLine) has one mark throughout. R4-E17-006, R4-U07-003, R5-F02-002 and R16-T07-001 change the same class for ties, one long note, percent bars and cut parts, not the amount.",
+      "how_to_see": "Write four notes at mf, set pp on the last one with Dynamics\u2026, select all four and choose Diminuendo. Save as MIDI: the last note has velocity 1 and not 31.",
+      "root_cause": "The line has a fixed amount instead of a start and an end.",
+      "fix": "In HairpinSwell give each line a start and an end: the start is the mark of its first beat with notes. The end is the mark of its last beat with notes when that lies in the direction of the line; else the mark of the first note after the line when that lies in the direction of the line; else the start plus or minus LoudnessChange as today. Each note then gets the wanted value at its place minus the velocity of its own beat's mark, added to what alphaTab gave it, so accents, ghost notes and exact velocities keep their distance. With the target on the next note the line reaches the target on its last note. Lines over notes with one mark and no target give the same bytes as today. Build it after R4-E17-006, R4-U07-003 and R5-F02-002, and before R16-T07-001, whose remembered shares must then hold the start and the end too. Add to the guide at Crescendo and Diminuendo that the line goes to the mark at its end. Tests: mp mf f under a crescendo ends at 95; mf with pp on the last note ends at 31; p, crescendo, next note mp ends at 63; p, crescendo, next note ff ends at 111; a crescendo followed by a softer mark keeps 32; one mark throughout gives the old values; an accent under the line stays one step above its neighbours.",
+      "open_task": null,
+      "question": {
+        "text": "How loud should the end of a crescendo or diminuendo be?",
+        "options": [
+          "As loud as the mark at its end or right after it, and two steps when there is none",
+          "Always two steps more or less, as now"
+        ],
+        "chosen": "As loud as the mark at its end or right after it, and two steps when there is none",
+        "why": "This is how a musician reads the line, and nothing changes for lines without a mark at the end.",
+        "owner_question": false
+      }
+    }
+  ]
+}

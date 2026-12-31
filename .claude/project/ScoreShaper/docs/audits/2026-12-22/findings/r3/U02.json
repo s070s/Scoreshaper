@@ -1,0 +1,86 @@
+{
+  "id": "U02",
+  "round": "r3",
+  "checked": [
+    "Own presets: Save as preset, replace, rename, delete, choosing, Reset to the preset, descriptions (MainViewModel, PresetNameWindow, SettingsStore, PresetSummary)",
+    "Several own presets into one save folder: names, Skip, Overwrite, notices, Run again and replace",
+    "Results table: chips, search, opening songs, notes strip, play, pause, stop, loop, speed, count-in, row menu, Show in folder, drag and Copy as MIDI",
+    "Delete results: what is planned, the question, the Recycle Bin, empty folders",
+    "Difficulty: how the level is worked out, the level filter, the catalogue page",
+    "Practice speeds: file names, the speed-up file, which file Play uses",
+    "Library moved to a new drive: songs folder and save folder, default save folder, part index, picked keys, recent and pinned songs, reopen last song, parts, track colours, pitch ranges, backing audio, results table, watch folder",
+    "Guide: The results, Library, Practice speeds, Parts, Add audio file, Save, rename and delete, Presets, Questions; QUICK-START.txt"
+  ],
+  "already_known": [
+    "R1-C17-011",
+    "R1-C17-012",
+    "R2-B09-005",
+    "R1-C15-002",
+    "R1-U02-003",
+    "R1-U02-001",
+    "R2-U02-003",
+    "R2-U02-004",
+    "R1-C17-005",
+    "R1-C15-012",
+    "R1-C18-013"
+  ],
+  "not_checked": [
+    "Nothing was run: how the table behaves on screen, and the sound, are read from the code only",
+    "A real move to a drive formatted as exFAT or FAT32 (R3-U02-002)",
+    "The parts of the settings pages that this journey does not use"
+  ],
+  "findings": [
+    {
+      "id": "R3-U02-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After the songs are moved to another drive or folder, their parts, track colours, pitch ranges, backing audio and pins are gone without a word",
+      "problem": "A musician has made parts, chosen track colours, set pitch ranges and added recordings to many songs. He moves the whole library to a new drive in Windows and chooses the new songs folder in ScoreShaper. Every song opens without its parts, colours, ranges and recording, and the pinned and recent songs are no longer in the files panel. Nothing tells him. The guide makes it worse: it says that ScoreShaper keeps the parts 'beside the song', so he expects them to travel with the files. In truth they are in ScoreShaper's settings folder, tied to the old full path. The information is not deleted, but he has no way to connect it again except moving the songs back.",
+      "proof": "The four lists find a song only by its full path with the drive letter: src/GuitarProWizard.Core/Editing/PartStore.cs:64, src/GuitarProWizard.Core/Editing/TrackColourStore.cs:62, src/GuitarProWizard.Core/Editing/TrackRangeStore.cs:63 and src/GuitarProWizard.Core/Editing/BackingAudioStore.cs:85 (KeyOf uses Path.GetFullPath). Opening asks them with the new path (src/GuitarProWizard.Core/Editing/EditorScreen.cs:52, :53 and :54, and src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:152 RestoreBackingAudio), finds no entry and returns quietly. So the message 'audio file was not found' that docs/manual/guide.md:1223 promises for a moved audio file does not come either, because line 160 of that file is only reached when the song still has an entry. Pinned and recent songs whose old path is gone are left out of the panel (src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:127), and Reopen last song does nothing (src/GuitarProWizard.Core/Editing/RecentSongs.cs:66). Choosing the new songs folder changes only the save folder (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:284, FillInSaveFolder); no code looks at these lists. docs/manual/guide.md:604 says the parts are kept 'beside the song'. R1-C09-005 is about Rename file inside ScoreShaper; its fix is called from that command and does not reach a move made in Windows.",
+      "how_to_see": "Open a song in the songs folder, make a part (File, Parts), choose a track colour, add an audio file and pin the song. Close the app, move the songs folder to another place, start the app and choose the new folder. Open the same song: no part, no colour, no audio, no pin, no message.",
+      "root_cause": "Things that belong to a song are tied to its full path, and changing the songs folder does not carry them over.",
+      "fix": "When the songs folder is changed to a folder that exists, look in the four stores, the recent and pinned songs and the remembered views for entries below the old songs folder. For each one whose old file is gone and whose same relative path exists below the new folder, move the entry to the new path, unless the new path already has one. Do the same for a backing audio file that lay below the old folder. Use the Rename that R1-C09-005 adds to the stores, off the window's thread. A half-typed folder must not trigger it: do it when the box is left or the folder was picked. Keep the last good songs folder for the comparison. Correct docs/manual/guide.md:604: the parts are kept on this PC in the settings folder, for the song's file, and follow the songs when the new songs folder is chosen. Tests in Core: entries move when the old file is gone and the new one is there; they stay when the old file still exists; an entry of the new path is not replaced."
+    },
+    {
+      "id": "R3-U02-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Keys picked for unclear songs are forgotten when the library is moved to a USB or external drive",
+      "problem": "The musician has picked the keys of the songs whose key was unclear. ScoreShaper remembers each pick with the size and the time of the song file, so that a changed song is asked again. Many external drives and USB sticks keep file times less exactly than the Windows drive. After the library was copied to such a drive no song has changed, but every time differs by a tiny amount. ScoreShaper takes all songs as changed, drops the picks without a word, and asks for every key again.",
+      "proof": "src/GuitarProWizard.Core/Settings/WizardSettings.cs:147 (KeyChoice.StampOf) writes the last write time in steps of 100 nanoseconds, and line 154 (IsCurrentFor) wants exactly the same text. Drives with exFAT keep this time in steps of 10 milliseconds and FAT32 in steps of 2 seconds, so a copy gets a rounded time. src/GuitarProWizard.Core/Batch/SongProcessor.cs:465 (KeyChoiceFor) then answers as if no key was picked and the song waits again, and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:1103 (EarlierKeyChoice) removes the saved pick. The path is stored inside the songs folder, so the move itself would have been fine. No test covers the stamp with a rounded time.",
+      "how_to_see": "Run a preset that moves songs to a key on a folder with songs whose key is unclear, pick the keys and press Move chosen songs. Copy the songs folder to an exFAT USB stick, choose it as the songs folder and press Process: the same songs ask for their key again.",
+      "root_cause": "The check for a changed file compares times more exactly than many drives can keep them.",
+      "fix": "In KeyChoice.IsCurrentFor compare the size exactly and let the time differ by up to 2 seconds; read both numbers from the saved stamp, so saved picks stay valid. A stamp that cannot be read counts as not current, as today. Tests: same size and a time rounded to 2 seconds is current; another size, or a time one minute later, is not."
+    },
+    {
+      "id": "R3-U02-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The original song cannot be opened from the results when it failed, was skipped, has an unclear key or was only listed in the catalogue",
+      "problem": "In a list of 1,200 songs the ones a user most wants to open are those that went wrong: a failed song, or one whose key is unclear. The guide says that 'Open in the Editor' and 'Open with your default program' on a song row open the original song file. For exactly these songs both lines are grey and Enter does nothing, although the original file is there. The same happens to every song after a Preview and after the preset 'Catalog of all songs, no new song files', so somebody who looks for easy songs by their level cannot open one from the table. No text says why.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:34 (SelectedRowHasFile) decides for all three menu lines and asks whether the row wrote files, although line 51 takes the original file for a song row. src/GuitarProWizard.Core/Batch/ResultRowActions.cs:14 (HasFile) is false for every status but Done (src/GuitarProWizard.Core/Playback/PartPlayback.cs:24), and also for a Done song without files, which is what a catalogue run gives (src/GuitarProWizard.Core/Batch/SongProcessor.cs:324). A song row without parts also counts as a part in FileOfSelectedRow (HasParts at src/GuitarProWizard.App/ViewModels/ResultRow.cs:45 needs at least one part). Enter uses the same command (src/GuitarProWizard.App/MainWindow.xaml.cs:715). docs/manual/guide.md:114-115 promises the original for a song row without an exception. Commit 2e940a64 made the song row open the original file but kept the older condition for greying. tests/GuitarProWizard.Tests/Batch/ResultRowActionsTests.cs:44 pins the greying only for the file list of a row, not for a song row. R1-U01-002 is about which file a song row with parts opens; its fix does not name a song without parts.",
+      "how_to_see": "Process a folder with one damaged and one good song. Right-click the failed song: Open in the Editor and Open with your default program are grey. Then run the preset 'Catalog of all songs, no new song files' and right-click any song: the same.",
+      "root_cause": "The menu is lit by the files the run wrote, while on a song row the two lines open the original song.",
+      "fix": "In ResultRowActions add a rule for the two Open lines: a song row (with or without parts) can open its original when it has a source path; a part row needs its own file, as today. FileOfSelectedRow uses IsSongRow instead of HasParts when it asks for the original. Show in folder keeps its rule. Combine it with the wording of R1-U01-002. Tests in ResultRowActionsTests: a failed, a skipped, a planned and a catalogue song row can open the original; a failed part row cannot."
+    },
+    {
+      "id": "R3-U02-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Own presets for different guitars can get the same description in the preset list",
+      "problem": "Under each saved preset the list shows one line with its main choices, so that saved presets can be told apart. A metal guitarist who saves one preset for C standard and one for B standard uses his own tuning in both, and both lines end with 'your own tuning', without the notes. Two presets that differ only in the practice speeds, the kept tracks, one file per track or the level and tuning filters also get exactly the same line. Only the names he once typed show which is which, and a forgotten filter or speed is not shown anywhere before the run.",
+      "proof": "src/GuitarProWizard.Core/Settings/PresetSummary.cs:79 (RetuneText) returns 'your own tuning' for every custom tuning and never reads Pitch.CustomTuning. src/GuitarProWizard.Core/Settings/PresetSummary.cs:10 (Of) uses the split, repeats, the number of track changes, sheets, pitch and file format, but not Practice.Speeds, Tracks.KeepTracks, Tracks.OutputFiles or the Library filters. The purpose is written at line 5 and at src/GuitarProWizard.App/ViewModels/MainViewModel.cs:391. tests/GuitarProWizard.Tests/Settings/PresetSummaryTests.cs:37 compares only two presets with different splits.",
+      "how_to_see": "All settings, Pitch: choose the custom tuning C2 F2 A#2 D#3 G3 C4 and save it as a preset; change it to B1 E2 A2 D3 F#3 B3 and save a second one. Open the preset list: both have the same line.",
+      "root_cause": "The line was written for the choices of the ready-made presets and was not extended for what people change in their own.",
+      "fix": "In PresetSummary write the notes of a custom tuning ('tuning C2 F2 A#2 D#3 G3 C4'), and add short pieces when they differ from the start values: the practice speeds ('at 70, 85, 100%'), the kept tracks, 'one file per track' or 'per family', and 'only some songs' when a library filter is set. Tests: two custom tunings, two lists of speeds and a set filter each give a different line."
+    }
+  ]
+}

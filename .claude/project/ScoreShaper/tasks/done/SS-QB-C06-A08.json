@@ -1,0 +1,339 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C06-A08",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.93123453,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C05-B11"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T19:13:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "b3d1adfe",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:29Z",
+      "updated_at": "2026-12-24T21:11:03Z",
+      "completed_at": "2026-12-24T21:11:03Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "b3d1adfe"
+  },
+  "task": {
+    "title": "Fix R2-B05-002 + R4-U08-001: A new time signature moves the notes of voice 1 but not those of a second voice that is missing in some bars, so the two no longer…",
+    "objective": "R2-B05-002: In TimeSignatureCommand, before ArrangeRun, fill the empty bars of every voice 2 to 4 that has notes somewhere in the run with whole-bar rests (ArrangeIntoBarsCommand.FillSelectedVoices already does this for added bars), arrange it with the others, and empty the bars that hold only those rests afterwards. All in the same undo step. Add tests: voice 2 in one bar of four, 4/4 to 3/4 and to 5/4, on both staves of a piano; notes that started together still do, also after Undo and Redo. R4-U08-001: Let the layout carry a complete tuplet as one block: in the pieces that DisplaceCommand moves, treat a whole tuplet group (and a grace note with its main note) like one note that cannot be cut, and refuse only when a new bar line would fall inside a group or the group is not complete. Do this check for all voices before the time signature is changed; when it fails, refuse with nothing changed and name the track and the bar, instead of filling all bars with rests. FitVoice stays for voices that hold only rests; a second voice that is empty in some bars is the matter of R2-B05-002, so build the two together. Then correct the guide in both places: the time signature (docs/manual/guide.md:569) and Arrange into bars (docs/manual/guide.md:1054), which uses the same layout. With this R1-C06-018 can no longer happen for a tuplet. Tests: 4/4 to 7/4 with a triplet on beat 1 of bar 3 of eight bars gives full 7/4 bars and keeps the triplet; the same with a grace note and with the triplet in another track; a quarter-note triplet that would lie over a new bar line gives a refusal that names the bar, and the song is byte for byte the same; the existing test at tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs:399 (a triplet at the start of one 4/4 bar, to 3/4) now gives a full 3/4 bar.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R2-B05-002, R4-U08-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/RhythmGrid.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R2-B05-002 (high, functional): When you change the time signature, ScoreShaper lays the music out again in the new bars. It does so only for voices that have notes or rests in every bar up to the next time signature. A second voice that is used in only some bars, which is usual in guitar and piano music, stays in its old bars while the melody moves on. From then on bass and melody are at different places, and no message says so. In a long song all bars after the change are affected. Fix: In TimeSignatureCommand, before ArrangeRun, fill the empty bars of every voice 2 to 4 that has notes somewhere in the run with whole-bar rests (ArrangeIntoBarsCommand.FillSelectedVoices already does this for added bars), arrange it with the others, and empty the bars that hold only those rests afterwards. All in the same undo step. Add tests: voice 2 in one bar of four, 4/4 to 3/4 and to 5/4, on both staves of a piano; notes that started together still do, also after Undo and Redo."
+      },
+      {
+        "id": "FR-002",
+        "description": "R4-U08-001 (high, functional): The teacher's song in 7/4 was written in 4/4, so he sets 7/4 on bar 1. If there is a single triplet or grace note anywhere in the bars that follow, in any track, no bar at all is laid out again. Every old bar of four beats just gets three beats of silence at its end, and from 4/4 to 3/4 every full bar becomes too long and red. The guide promises that only the bar with the triplet stays as it was. Songs made from recordings often hold triplets, because the program writes them by itself. Undo brings the song back, but there is no hint which way leads to the goal. Fix: Let the layout carry a complete tuplet as one block: in the pieces that DisplaceCommand moves, treat a whole tuplet group (and a grace note with its main note) like one note that cannot be cut, and refuse only when a new bar line would fall inside a group or the group is not complete. Do this check for all voices before the time signature is changed; when it fails, refuse with nothing changed and name the track and the bar, instead of filling all bars with rests. FitVoice stays for voices that hold only rests; a second voice that is empty in some bars is the matter of R2-B05-002, so build the two together. Then correct the guide in both places: the time signature (docs/manual/guide.md:569) and Arrange into bars (docs/manual/guide.md:1054), which uses the same layout. With this R1-C06-018 can no longer happen for a tuplet. Tests: 4/4 to 7/4 with a triplet on beat 1 of bar 3 of eight bars gives full 7/4 bars and keeps the triplet; the same with a grace note and with the triplet in another track; a quarter-note triplet that would lie over a new bar line gives a refusal that names the bar, and the song is byte for byte the same; the existing test at tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs:399 (a triplet at the start of one 4/4 bar, to 3/4) now gives a full 3/4 bar."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R2-B05-002: In TimeSignatureCommand, before ArrangeRun, fill the empty bars of every voice 2 to 4 that has notes somewhere in the run with whole-bar rests (ArrangeIntoBarsCommand.FillSelectedVoices already does this for added bars), arrange it with the others, and empty the bars that hold only those rests afterwards. All in the same undo step. Add tests: voice 2 in one bar of four, 4/4 to 3/4 and to 5/4, on both staves of a piano; notes that started together still do, also after Undo and Redo. R4-U08-001: Let the layout carry a complete tuplet as one block: in the pieces that DisplaceCommand moves, treat a whole tuplet group (and a grace note with its main note) like one note that cannot be cut, and refuse only when a new bar line would fall inside a group or the group is not complete. Do this check for all voices before the time signature is changed; when it fails, refuse with nothing changed and name the track and the bar, instead of filling all bars with rests. FitVoice stays for voices that hold only rests; a second voice that is empty in some bars is the matter of R2-B05-002, so build the two together. Then correct the guide in both places: the time signature (docs/manual/guide.md:569) and Arrange into bars (docs/manual/guide.md:1054), which uses the same layout. With this R1-C06-018 can no longer happen for a tuplet. Tests: 4/4 to 7/4 with a triplet on beat 1 of bar 3 of eight bars gives full 7/4 bars and keeps the triplet; the same with a grace note and with the triplet in another track; a quarter-note triplet that would lie over a new bar line gives a refusal that names the bar, and the song is byte for byte the same; the existing test at tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs:399 (a triplet at the start of one 4/4 bar, to 3/4) now gives a full 3/4 bar."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R2-B05-002: The arranging needs a voice without holes, and voices with holes are left where they are instead of getting rests for the holes.",
+      "Root cause R4-U08-001: The layout of the new bars is one all-or-nothing step over the whole run, and its refusal for one beat is handled as 'fit every bar with rests'.",
+      "Proof R2-B05-002: src/GuitarProWizard.Core/Editing/BarCommands.cs:598 (TimeSignatureCommand.ArrangeRun) takes only the voices of IsWholeRun, :624-627 (IsWholeRun: the voice must not be empty in any bar of the run); the run goes to the next other time signature (:576, FindRun). Every other voice is only cut or filled inside its own bar (:488-493, FitVoice at :642). The message is set only when the arranging of the whole-run voices was refused (:496-497), so a success with voices left behind says nothing. The guide promises that the music is laid out again and that only a bar that cannot be laid out, 'for example one with a tuplet', stays (docs/manual/guide.md:569). R1-C06-005 is about marks that stay behind; its fix would not move these notes.",
+      "Proof R4-U08-001: src/GuitarProWizard.Core/Editing/BarCommands.cs:598 (ArrangeRun) puts all bars, tracks and voices of the run into one ArrangeIntoBarsCommand. src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:71 checks each voice range and src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:210-219 (CheckRange) refuses the whole command for the first tuplet or grace note it meets. src/GuitarProWizard.Core/Editing/BarCommands.cs:488-493 then takes no voice as arranged and calls FitVoice on every one, which adds rests at the end of each bar (src/GuitarProWizard.Core/Editing/BarCommands.cs:642), and src/GuitarProWizard.Core/Editing/BarCommands.cs:497 reports success. The guide, docs/manual/guide.md:569: 'Only a bar that cannot be laid out again, for example one with a tuplet, keeps the red over-full mark and has rests at its end cut.' The test at tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs:399 has one bar only, so it does not show the difference. Triplets come from the import itself: src/GuitarProWizard.Core/Midi/RhythmGrid.cs:14. R1-C06-018 (the pickup bar is filled too) and R2-U04-003 (the message is not shown from the Details panel) are results of the same refusal; their fixes leave the song just as badly laid out.",
+      "Settled (R4-U08-001): When a triplet would lie across a new bar line, what should a new time signature do? -> Refuse the change, leave the song as it was and name the bar (A song full of added rests helps nobody and has to be undone anyway; a sentence with the bar number tells the user what to change first.)",
+      "Other findings named here: R1-C06-018 = task SS-QB-C06-B11 (A time signature change can fill a pickup bar up to a full bar); R1-C06-005 = task SS-QB-C06-A04 (A new time signature moves the music but leaves repeats, endings, tempo and key changes on the old bar numbers); R2-U04-003 = task SS-QB-C13-B11 (Warnings of an edit that worked are thrown away when you use a key, a button or the Details panel); R7-H11-001 = task SS-QB7-C06-A01 (A new time signature leaves every track that has an empty bar in its old bars while the other tracks move on, and says nothing); R15-S22-002 = task SS-QB15-C05-B01 (A new time signature, Repeat selected, Half/double time, Close gaps, Lengthen into gaps and Arrange into bars refuse whole bars because a note is held over their edge, although the first beat never moves).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R4-U08-001: The block rule stands in DisplaceCommand and holds for Repeat selected and Half/double time as well (R7-H11-003).",
+      "R2-B05-002: The words 'every voice 2 to 4' become 'every voice of every staff that has music in at least one bar of the run' (R7-H11-001, high: the first voice has the same gap in 107 real songs). Its fix fills the empty bars with rests of the length the bar had before the new time signature and takes the stand-in beat out first; bars that are too short are filled in the same step (R7-VH11-001).",
+      "R4-U08-001: The sentence that Undo brings the song back is not true for ties (R11-M02-001). Tests: a song with ties over several bar lines and one triplet or grace note: when the new time signature is refused, and after a change and Undo, every tie is still there and the saved bytes are the same.",
+      "R2-B05-002: (R12-N20-007; goes before the plan where the two differ) In place of the sentence that begins with The words every voice 2 to 4 become: SS-QB7-C06-A01 comes after this task and does the first voice. Build here the block rule for triplets and grace notes with its check before anything is changed (R4-U08-001), and the filling of voices 2 to 4 in the bars of the run where they are empty or missing (R2-B05-002). The rests get the length the bar had before the new time signature, measured before it is set; FillSelectedVoices measures after the change, so it cannot be called as it is. Write the filling as one method that is given the voices, because SS-QB7-C06-A01 uses it for all voices. ArrangeRun gives back the list of the voices it laid out, and Apply uses this list and does not ask IsWholeRun a second time: a voice whose rest bars were emptied again would else count as not laid out. Not here: a first voice with silent bars, the stand-in beat of an unused bar, and bars that are too short or too long.",
+      "R4-U08-001: A tie over the beginning or the end of the stretch is no reason to refuse the time signature itself. Only a tuplet or a grace note that a new bar line would cut refuses the change. For a tie the notes stay where they were, as today; R15-S22-002, a later task, lays them out.",
+      "R4-U08-001: (R15-S28-001; goes before the plan where the two differ) In place of the two sentences that begin with The block rule stands in DisplaceCommand and with A tie over the beginning or the end: write the block rule in DisplaceCommand as a property that is off, and switch it on only for Arrange into bars, which the new time signature uses. Repeat selected, Half/double time, Rhythmic displacement and Close gaps go on refusing tuplets and grace notes until SS-QB7-C06-B03, a later task, and Lengthen into gaps always; their tests stay as they are. Whether a group is complete is asked of the shared rule of SS-QB-C05-B11. The length of a group is the sum of TupletTime.ExactDuration, 0 for a grace note, rounded once; BarsNeeded and Spans in ArrangeIntoBarsCommand count with the same lengths. Two things refuse the time signature itself, with nothing changed: a group, or a grace note with its main note, that a new bar line would cut, and a group that is not complete. A tie over the beginning or the end of the stretch does not refuse it: then the notes stay where they were, as today, and R15-S22-002, a later task, lays them out. The test in ArrangeIntoBarsCommandTests that wants the refusal of a tuplet changes here: that song is laid out now, and a triplet that would lie over a new bar line is refused and the bars added before are taken out again. Test in addition: a 7:4 group of sixteenths in 4/4 bars, to 7/4 and back: the notes after it stand on their beats. Run ArrangeIntoBarsCommandTests, RepeatSelectedCommandTests, HalfDoubleCommandTests, DisplaceCommandTests and LengthenIntoGapsCommandTests too."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R2-B05-002 no longer happens. How to see it: Make four 4/4 bars with quarter notes in voice 1. Add voice 2 in bar 3 only and write a note under the first beat of voice 1. Change the time signature of bar 1 to 3/4: the notes of voice 1 move to later bars, the note of voice 2 stays in bar 3 under another note. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R4-U08-001 no longer happens. How to see it: Song of 8 bars in 4/4 with quarter notes and one eighth-note triplet in bar 8. Click bar 1 and set the time signature 7/4 in the Details panel: bars 1 to 8 each keep their four beats and get three beats of rests, none is filled with the music of the next bar. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarCommandTests|FullyQualifiedName~ArrangeIntoBarsCommandTests|FullyQualifiedName~RepeatSelectedCommandTests|FullyQualifiedName~HalfDoubleCommandTests|FullyQualifiedName~DisplaceCommandTests|FullyQualifiedName~LengthenIntoGapsCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

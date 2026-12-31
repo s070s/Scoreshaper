@@ -1,0 +1,1 @@
+import fs from 'node:fs';for(const a of process.argv.slice(2)){const v=JSON.parse(fs.readFileSync('ScoreShaper/docs/audits/2026-12-22/verdicts/r12/'+a+'.json','utf8'));for(const e of v.extra??[])console.log(e.id,e.severity,e.title,'\n  P:',e.proof.slice(0,1000),'\n  F:',e.fix.slice(0,350))}

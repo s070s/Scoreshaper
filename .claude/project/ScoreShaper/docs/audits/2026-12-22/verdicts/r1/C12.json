@@ -1,0 +1,95 @@
+{
+  "id": "C12",
+  "round": "r1",
+  "verdicts": {
+    "R1-C12-001": {
+      "verdict": "confirmed",
+      "why": "AudioRender.cs:44 and :54 compare the raw times, and nothing between EditorTransport.ExportStart (EditorTransport.cs:196, times from line 229) and AudioExportJob.cs rounds them; the player's tolerance is only in PlaybackEngine.cs:454, :457 and :489. I recomputed it with the tempo as whole microseconds in the MIDI file and 60 / (bpm * 960) per tick: 1893 of 8460 bar starts (22.4 %) are later than their note; 87 bpm 60 of 60, 61 bpm 46, 126 bpm 44, 140 bpm 51, 110 bpm 27, 100 bpm 9, 120, 80 and 128 bpm none. The fix is right: the note's end within the last millisecond must still pass, and EndsOfSoundingNotes ends the rest."
+    },
+    "R1-C12-002": {
+      "verdict": "changed",
+      "fix": "In SampledSound remember only a bank that cannot be read as failed for good. After a failure of the speakers (OnFailed, or TryOpen gave nothing) let the next Play try to open them once more, and clear the mark in UseWindows. The retry must come from Play only: SoundDevice.SendLive (src/GuitarProWizard.App/Sound/SoundDevice.cs:72) also calls Prepare for every key of a MIDI keyboard while the sampled sound is not in use, so without that limit each key would read the bank again and show 'Loading sounds…'. Give Prepare a parameter that says who asks. Add tests with an output that fails once and then opens: the next Play uses it, a live key does not load again.",
+      "why": "True: failedKey is set at SampledSound.cs:111 and :165, blocks at :72 and is cleared only at :57 or by a good load; ChoiceChanged (SoundDevice.cs:44) calls UseWindows, which leaves it. No test or comment pins it. The auditor's fix alone would make every MIDI key reload the bank while the speakers are missing."
+    },
+    "R1-C12-003": {
+      "verdict": "confirmed",
+      "why": "SampledOutput.cs:37 builds without WithDefaultDeviceStreamRouting, and the documentation of NAudio.Wasapi 3.3.0 says only that option follows a changed default device; SampledSound.cs:61 keeps the open output for the session. How Windows behaves with the old device still there needs the running app, as marked. Do it together with R1-C12-002 (same method), and keep the loaded bank so that opening again does not read the file a second time."
+    },
+    "R1-C12-004": {
+      "verdict": "changed",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorPlayback.cs:257 (PlayedBarOf) measures only the length of the first beat of the bar and gives it to the metronome as the length of every beat. src/GuitarProWizard.Core/Playback/ClickTrack.cs:172 (BarClicks) and BeatCount above it place beat number n at n times that length; BeatAt in the same file (the light) and the count-in do the same. Example: 4/4, 120 bpm, from beat 3 on 60 bpm: the beats are at 0, 500, 1000 and 2000 ms, the clicks at 0, 500, 1000 and 1500 ms. The other way (60, then 120 from beat 3) the beats are at 0, 1000, 2000 and 2500 ms and only three clicks come. Tempo marks inside a bar are kept and played: src/GuitarProWizard.Core/Library/SongLevel.cs:29 counts with them and src/GuitarProWizard.Core/Export/MusicXmlPart.cs:459 writes them. A fermata gives the same fault in a song with one tempo: src/GuitarProWizard.Core/Export/FermataHold.cs:30 slows the tempo for the beat with the fermata and sets it back after it, and the Editor's sound is made with it (src/GuitarProWizard.Core/Export/ScoreWriters.cs:146, called from src/GuitarProWizard.Core/Editing/EditorPlayback.cs:183). With a fermata on beat 1 all clicks of the bar are too slow; with one on beat 2 or 3 the later clicks come too early. No test has a tempo change or a fermata inside a bar with the metronome.",
+      "fix": "In EditorPlayback.PlayedBarOf work out the time of every beat with the tempo clock and keep the list in PlayedBar; ClickTrack uses the list for the clicks, the count-in and the light. The bar that is carried back before the song for the count-in keeps an even beat (the tempo of the start, without the hold of a fermata). Add tests for a bar that slows down on beat 3, one that speeds up on beat 3, and one with a fermata on beat 1 and on beat 3.",
+      "why": "The code does what the finding says and nothing higher up corrects it. The cause also reaches songs with a fermata, which are more common than tempo marks inside a bar, so proof and tests are widened."
+    },
+    "R1-C12-005": {
+      "verdict": "confirmed",
+      "why": "PracticePlayback.cs:130 takes FirstBeatTicks and FirstBarBeats of the first signature, AddClicks puts the clicks at tick 0 where the first tempo holds, and MainViewModel.Play.cs only jumps to the loop after them (PracticeLoopCheck.ClicksThenJumpToLoop). The guide promises the count-in 'before the loop's first bar when the loop starts later'. The old finding QA-L03-004 was about a missing count-in, not this."
+    },
+    "R1-C12-006": {
+      "verdict": "confirmed",
+      "why": "AudioAddonJob.cs:17 and :145 search from note 28 for every kind and Pyin.cs:48 limits the period to that note; the comment at :16 calls the ranges per kind 'narrower', which is wrong for the bass (PitchRanges.cs:26 starts at 23). A small calculation of the same difference function with a made 30.87 Hz tone gave the note an octave up (35) when the second harmonic is the strongest, and no usable match otherwise; with the limit at note 23 it gave 23 each time. So 'an octave higher or not at all' holds. The frame of 2048 samples is long enough at 22,050 Hz."
+    },
+    "R1-C12-007": {
+      "verdict": "changed",
+      "proof": "src/GuitarProWizard.Core/Audio/AddonLocator.cs:99 (Find) skips CheckFiles when the version is the one stored in the settings, also for the button (src/GuitarProWizard.App/ViewModels/AudioViewModel.cs:90, CheckAgain, then src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs:109). The guide says ScoreShaper checks every file against the list and names a damaged or missing one (docs/manual/guide.md:2083). A missing library is then met only inside the job, where every other error becomes AudioFailures.Unexpected (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:82). For the main file: src/GuitarProWizard.Core/Audio/AddonLocator.cs:207 (Load) makes an AssemblyDependencyResolver for its path (line 231) before the file is opened; that class throws InvalidOperationException for a file that is not there, and the catch at :220 does not name that type. The error then goes from Shown (src/GuitarProWizard.App/ViewModels/AudioViewModel.cs:82), before HasChecked is set, to src/GuitarProWizard.App/App.xaml.cs:100, so it comes back each time the area is shown. The tests delete files only before the first check (tests/GuitarProWizard.Tests/Audio/AddonLocatorTests.cs:106), and tests/GuitarProWizard.Tests/Audio/AddonLocatorTests.cs:135 holds on purpose that a second look does not read the files again. Sure from the code: the skipped check. Likely: the kind of the exception, which comes from .NET.",
+      "fix": "Give AddonLocator.Find a way to check all files again and use it only for the button Check again; at the first look of a session check that every listed file is there, without reading it, so that the test CheckedOncePerVersion (no file is read again at the start) stays true. Add InvalidOperationException to the catch in Load. Add tests that delete the main file and a library after a first good check, and one that Check again names a damaged file.",
+      "why": "The behaviour is real, but a test pins the skipped check for the start (AddonLocatorTests.cs:135), which the finding did not name; only the button and the missing file are wrong. The model files are not affected: OnnxModel checks its own sum."
+    },
+    "R1-C12-008": {
+      "verdict": "confirmed",
+      "why": "MicrophoneListener.cs:102 reads sample index * channels, so only channel 1, and no text or setting in TunerWindow or the guide (docs/manual/guide.md:1176) says so. Interfaces that Windows shows as one stereo device put input 2 on channel 2."
+    },
+    "R1-C12-009": {
+      "verdict": "confirmed",
+      "why": "TunerWindow.xaml:16 is 440 wide, :38 is a row that does not wrap and :43 needs 64 for each button, so the eighth starts at 448. TunerState lists the lowest string first (src/GuitarProWizard.Core/Editing/TunerTool.cs:37), so the cut one is the highest string. The final look needs the running app, as marked."
+    },
+    "R1-C12-010": {
+      "verdict": "confirmed",
+      "why": "Only SampledOutput.cs:44 listens for the end of a stream; MicrophoneListener.cs:67 and BackingAudioPlayer.cs:42 do not, and TunerWindow.xaml.cs:86 shows the last value for ever. When ScoreShaper's own sound plays on the same speakers, its own sentence about the speakers does come, but it says nothing about the recording. The next Play opens the audio output again, so low is right."
+    },
+    "R1-C12-011": {
+      "verdict": "changed",
+      "severity": "medium",
+      "fix": "Hand atCursor on from EditorViewModel.BeginPlay to the transport. When the cursor's time lies at or after the end of the loop (less the 1 ms edge tolerance): for Play from bar play from that bar once to the end of the song, with no loop; for a restart start at the loop's start. Do not simply call EditorTransport.Begin for the first case: with Loop on it makes a loop over the whole song (EditorTransport.cs:178), so it needs a way to leave the loop out. Add a test for both cases, and one that a bar before or inside the loop still plays on into the loop.",
+      "why": "Traced: BeginPlay (EditorViewModel.cs:2448) goes to BeginTicks for any loop, from becomes the cursor's time after the loop, and PumpDue (PlaybackEngine.cs:351) jumps back at once, or after the count-in when the bar follows the loop directly. Recording is safe (refused while looping, EditorViewModel.PianoRollRecording.cs:26). A tool that plays another bar than the one typed is a wrong result in a less common case, which the rubric calls medium. The proposed fix would loop the whole song if done through Begin."
+    },
+    "R1-C12-012": {
+      "verdict": "changed",
+      "problem": "A track without notes should give no sound file, and a song that is muted completely should give the sentence 'There is no sound to export: every track is muted or has no notes there.' With the metronome or the count-in on, a file is made anyway that holds only clicks.",
+      "why": "HasNotes (AudioRender.cs:116) counts any note-on, and the clicks are in the list (AudioRender.cs:72 and ClickTrack.WithClicks). AudibleTracks (src/GuitarProWizard.Core/Editing/EditorAudioExport.cs:35) does not leave out empty tracks, so the example works. The guide does not promise anything for tracks without notes (docs/manual/guide.md:685 speaks only of muted ones); the promise is the sentence in AudioExportJob and the summary of Run. Problem text corrected."
+    },
+    "R1-C12-013": {
+      "verdict": "changed",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorTransport.cs:215 (ExportStart) gives only the song's own notes and clicks to the export, and src/GuitarProWizard.App/Sound/AudioRender.cs:34 (MessagesOf) renders just those; no class of the export knows the added audio. The window itself says 'The sound is as you hear it at full speed' (src/GuitarProWizard.App/AudioExportWindow.xaml:26) and does not name the added audio. docs/manual/guide.md:685 says 'The sound is what you hear at full speed', and the part about Add audio file (docs/manual/guide.md:1223) does not speak about the export.",
+      "why": "True; the window's own sentence, which the finding missed, makes the same wrong promise and is the place for the new words."
+    },
+    "R1-C12-014": {
+      "verdict": "confirmed",
+      "why": "AudioExportJob.Run moves the files one by one inside the try; the catch removes only temporary files, adds 'No file was made.' and returns an empty list, also when earlier moves worked. A file held open by a player makes File.Move throw IOException or UnauthorizedAccessException, both caught there. Rare, so low."
+    },
+    "R1-C12-015": {
+      "verdict": "changed",
+      "fix": "In ChangeTimeline, while playing, first send from the old song what is due before the present time: SendUpTo with includesLimit false, the usual late limit and NoteOnsBefore(), and not past the end of a loop (the next step handles the jump). Then set the new song and take its first message at or after the same time. With the limit included a message exactly at that time would be sent twice, because IndexAt finds it again in the new song. Add a test with a clock that moves 5 ms between the last step and the change, with a note end in the gap, and one with a message exactly at the time of the change.",
+      "why": "PlaybackEngine.cs:200 takes the place from the clock, and the sound thread sleeps about 1 ms between steps (SoundThread.PumpWhilePlaying), so messages in that gap are never sent; the test at PlaybackEngineTests.cs:670 steps right before the change and cannot see it. The auditor's plain SendUpTo could send a message twice."
+    },
+    "R1-C12-016": {
+      "verdict": "confirmed",
+      "why": "ForgetBackingAudio (EditorViewModel.BackingAudio.cs:239) is the clean-up of CloseWithoutAsking (EditorViewModel.cs:1039) and of RestoreBackingAudio, and it leaves both values; besides it only the two controls in EditorView.xaml set them. Reading the file again does not call it, so the reset can go right there."
+    },
+    "R1-C12-017": {
+      "verdict": "changed",
+      "area": "functional",
+      "title": "The song starts again by itself when an added audio file has been read, although the message says the audio plays from the next Play",
+      "problem": "When the speakers have changed since the audio file was read, the status line says the file is read again and plays from the next Play. A few seconds later the playing song stops and starts again on its own with the audio, with a new count-in when that is on. The same happens when you open a song that has an audio file and press Play before it is read: the message says the song plays without it this time, and then the song starts again. A recording you are making at that moment is ended by it.",
+      "proof": "src/GuitarProWizard.App/Sound/BackingAudioPlayer.cs:64 (DifferentRate) is the text. src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:321 (PrepareBackingAudio) shows it and reads the file again; when that is done UseBackingAudio calls RestartIfPlaying (src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:235), also when the file is not new, and that plays the song again when it is still playing. The comment next to line 321 also says 'plays from the next Play'. Second place: the text StillReading, 'so the song plays without it this time' (src/GuitarProWizard.Core/Editing/BackingAudioText.cs:9, shown at src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:311), while the read started by opening the song ends in the same restart. A play that is not the start of a recording ends the take (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2412).",
+      "root_cause": "Reading the file again, or for a song that was just opened, uses the same path as adding a new one, and that path starts the song again.",
+      "fix": "Call RestartIfPlaying in UseBackingAudio only when isNew is true (the person has just added the file). Then both sentences and the comment are true as they are, nothing starts by itself and a recording goes on. Add a test, with the decision in a small function if the view model cannot be tested: a file that is read again while the song plays does not start it again, a new one does.",
+      "why": "The behaviour is real. Two sentences and a comment all say the audio waits for the next Play, so the code is wrong and not the text; the auditor's new text would keep the unasked restart, leave the second sentence wrong and still end a recording."
+    },
+    "R1-C12-018": {
+      "verdict": "confirmed",
+      "why": "BeatThisTempo.Find returns Unsure false when only the older tracker gave a tempo, also with an empty beat list from BeatTracker.Describe; TempoIsUnknown and TempoNote (AudioResultScreen.cs) then stay silent, while the progress line of the same job can say 'no steady beat found'. The test at BeatTrackerTests.cs:181 holds it without a reason, and it contradicts the summary of TempoUnsure in AudioContract.cs."
+    }
+  },
+  "extra": []
+}

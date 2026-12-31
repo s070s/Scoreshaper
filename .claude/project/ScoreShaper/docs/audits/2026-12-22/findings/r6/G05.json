@@ -1,0 +1,99 @@
+{
+  "id": "G05",
+  "round": "r6",
+  "checked": [
+    "Guitar Pro file: every element alphaTab's GpifWriter writes, compared with the score.gpif of the 201 .gp songs of the input folder (VERSION, entries, tunings, voices, dynamics, harmonics, automations, tempo texts, drum elements); zip repacking and the reopen check",
+    "Guitar Pro file: which texts are protected (title, track, section, lyrics, chord names) and which are written raw (drum names, tempo words); tempo words of 581 .gp5 songs and drum names of the .gp songs hold no & or <",
+    "MIDI file: header, track ends, delta times, running time after tempo and time-signature events, order of note-off and note-on, first track with tempos, track names, joined drag files, the MIDI made from audio",
+    "MIDI file: pitch-wheel values with real numbers: bends, whammy bar, vibrato, slides in and out, shift and legato slides, runs of slides, slides of 16 to 28 frets, the bend-range message of 16 semitones; counted in the 201 .gp songs",
+    "MusicXML file: doctype, order of the elements of the header, part list, attributes, note, notations, technical, barline; divisions, dots, tuplets, backup and forward, chord notes, ties, drum notes, endings, control characters, .mxl container",
+    "MusicXML file: bend, pre-bend and release steps, hammer-ons, pull-offs, slides",
+    "Text tab: encoding, line ends, control characters in names",
+    "WAV: 44-byte header, block sizes, data length up to the 2 GB limit (3.4 hours of stereo)",
+    "PDF: cross-reference table, trailer, bookmarks and document information after they are added to Skia's file",
+    "report.csv, catalog.csv, catalog.html: quoting, byte order mark, line ends, HTML escaping; the one-column effect in Excel is described in the guide",
+    "Files read completely: Export/MusicXmlWriter, MusicXmlPart, MusicXmlNotes, MusicXmlTiming, MusicXmlPitch, ScoreWriters, DragMidi, MidiJoiner, MidiTrackEndFixer, MidiTrackNamer, NotePerformanceMidi, FermataHold, HairpinSwell, StraightThrough, SafeFile, TextTabWriter, Audio/AudioMidiWriter, RollMidiExport, SongSaver, EmptySpaceFile, ReportWriter, ReportRows, CatalogWriter, PdfBookmarks, SheetPdfWriter, OutputValidator, ConcertKeyFixer, WavFile, AudioExportJob"
+  ],
+  "already_known": [
+    "R4-E02-003",
+    "R1-C04-009",
+    "R1-C04-012",
+    "R1-VC01-002",
+    "R2-B14-004",
+    "R1-C04-004",
+    "R3-D18-004",
+    "R1-U05-003",
+    "R1-VC04-001",
+    "R1-C04-010",
+    "R1-U07-004",
+    "R5-F04-005",
+    "R1-U07-008",
+    "R1-C02-013",
+    "R1-U07-007",
+    "R4-U07-001",
+    "R5-F03-007",
+    "R2-B01-002",
+    "R1-VU04-001",
+    "R3-D15-003",
+    "R3-D15-006"
+  ],
+  "not_checked": [
+    "How Guitar Pro 8 itself opens the files: the program was not started. A 6- or 7-string guitar with a normal guitar sound is written with the tuning family 'Bass' (GpifWriter, tuning property), while most real files say 'Guitar'; whether Guitar Pro shows this anywhere could not be seen.",
+    "How MuseScore, Finale, Sibelius and Dorico draw the MusicXML file: judged from the format's own description only.",
+    "The legato slides and wide slides of .gp3, .gp4, .gp5 and .gpx songs were not counted; only the .gp songs were."
+  ],
+  "findings": [
+    {
+      "id": "R6-G05-001",
+      "area": "sound",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a legato slide the second note plays at the pitch of the first one when it has a slide, vibrato, bend or whammy bar of its own",
+      "problem": "A legato slide glides from one note to the next without picking again. When the note it arrives at slides on, or has vibrato, a bend or a whammy bar move, the sound jumps back to the first note's pitch. Example: 5 slides to 7 slides to 9 on one string. You hear 5, 7, then 5 again in the middle of the second note, and the last note sounds as 7 instead of 9. A slide from 5 to 7 with vibrato on the 7 shakes around the 5. This is wrong in Play, in the MIDI files of a run and of the Editor, in dragged MIDI and in the WAV. In the 201 .gp songs of the input folder it happens at about 2,860 places in 78 songs.",
+      "proof": "src/GuitarProWizard.Core/Export/ScoreWriters.cs:144 (MidiWriter.Draft) takes alphaTab's events as they are; the steps after it at :145-147 do not look at slides, and src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs only changes notes with exact values of their own. alphaTab 1.8.4, MidiFileGenerator.cs: the target of a legato slide gets no note of its own (:1113), so the first note goes on sounding and only the pitch wheel makes the new pitch. But every movement of the target counts from wheel centre, which is the pitch of the FIRST note: _generateSlide starts with a point of value 0 (:1442) and ends at the distance from the target to the next note only (:1443), _generateVibrato uses 0 as its base unless the note is tied to a bent note (:1389), and a note with a bend or whammy bar sets the wheel to its first point at its start (:1061-1068). Worked through for 5-7-9: wheel 8192, 9216 at the 7, back to 8192 half-way through the 7, 9216 at the 9 (needed: 10240). Play uses the same events (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:183), the run too (src/GuitarProWizard.Core/Batch/PartWriter.cs:184). The only test of a slide's sound, tests/GuitarProWizard.Tests/Export/ScoreWritersTests.cs:273, has one slide to a plain note. Counted with a small reader over the .gp songs: 9,125 legato slides; the target has a slide mark in 2,615 cases, vibrato in 178, a whammy bar in 61 and a bend in 9 (same fret left out).",
+      "how_to_see": "Write 5, 7 and 9 as quarter notes on one string, give the 5 and the 7 a legato slide and press Play: the last note sounds two frets too low. Or open 'Metallica-Sad But True-06-01-2026.gp', third track, bar 76: the 7 after the slide from 5 has vibrato and sounds as a 5.",
+      "root_cause": "The MIDI maker forgets that a note reached by a legato slide is still the first note with the wheel moved, so its own movement must start from there.",
+      "fix": "Add one step after generator.Generate() in MidiWriter.Draft, for example a class LegatoSlideWheel in Export, before NotePerformanceMidi.Apply. For every note that a legato slide leads to, work out the distance in semitones from the note that really sounds (follow the legato slide origins back to the start) and add distance x 512 (BendCurve.WheelPerSemitone) to the wheel events of that note, from its start to the end of its last tied piece, for each bar pass in the tick lookup; the first event of the note's own movement must also be placed at its start with the moved value. Do it once for each beat and channel, not once for each chord note. When the notes of a chord have different distances, or the sum leaves the wheel's range (R6-G05-002), start the target as a new note instead. A target tied to later notes with vibrato needs the same. Tests in ScoreWritersTests: 5-7-9 with two legato slides gives wheel 9216 at the second and 10240 at the third note, with no value under 9216 during the second; a target with vibrato, a bend, a whammy bar and a slide out each move around the target's pitch; the same inside a repeat; a single slide to a plain note keeps its bytes."
+    },
+    {
+      "id": "R6-G05-002",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Slides over 16 frets or more jump to the opposite end of the pitch range in Play, MIDI and WAV",
+      "problem": "A very wide slide goes past what the pitch wheel can hold (16 semitones). The number then starts again at the other end: a slide up from fret 7 to 23 suddenly drops 16 semitones below the 7, and a slide down from 22 to 0 ends with a jump high above the first note. With a legato slide the wrong pitch stays for the whole next note. The input folder has 39 such slides in 10 of the 201 .gp songs, for example in Killing in the Name, Rock You Like A Hurricane, T.N.T. and Raining Blood.",
+      "proof": "src/GuitarProWizard.Core/Export/ScoreWriters.cs:142 makes the events with alphaTab's handler and nothing after it limits the wheel. alphaTab 1.8.4: GetPitchWheel gives 8192 + 512 for each semitone (MidiFileGenerator.cs:1413-1416) and _generateSlide uses the full distance without a limit (:1443). AlphaSynthMidiFileHandler.AddBend (:127) cuts only at 16384, one too high, and has no lower limit; PitchBendEvent.WriteTo then writes 7 + 7 bits. So +16 semitones = 16384 is written as 0 (16 semitones down), and -22 semitones = -3072 is written as 13312 (10 semitones up). The highest value the file can hold is 16383. The Editor's own curves are checked for this range (src/GuitarProWizard.Core/Editing/NotePerformance.cs:32), slides are not. Play reads the same bytes (src/GuitarProWizard.Core/Editing/EditorPlayback.cs:201). Real cases: 'Rage Against The Machine-Killing in the Name.gp' track 2, bars 98, 99 and 101, legato 7 to 23; 'Scorpions-Rock You Like A Hurricane-05-23-2026.gp' track 2, bar 90, legato 22 to 0; 'Galneryus - A Far Off Distance.gp' track 11, bar 16, shift slide 28 to 0. No bend or whammy bar move in these songs goes past the range.",
+      "how_to_see": "Write fret 7 and fret 23 on one string, give the 7 a legato slide and press Play: the second note is far below the first one instead of high above it.",
+      "root_cause": "The pitch-wheel value is not kept inside 0 to 16383 before it is written.",
+      "fix": "In MidiWriter.Draft, after generator.Generate(), keep the value of every PitchBendEvent between 0 and 16383. That alone repairs shift slides (the glide stops at the edge and the next note is picked at its own pitch). For a legato slide of 16 semitones or more up, or more than 16 down, also start the target as a note of its own at its start, with the wheel in the centre, and end the first note there; do this together with R6-G05-001. Keep the range message at 16, because all exact curves count on it. Tests in ScoreWritersTests: slides 7 to 23 and 22 to 0, shift and legato: the wheel never changes direction during the glide, and the second note sounds at its written pitch."
+    },
+    {
+      "id": "R6-G05-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "A drum name with & or < typed in the Kit map makes a Guitar Pro file that Guitar Pro cannot read, or that cannot be saved",
+      "problem": "The Kit map lets you type any name for a drum. A name such as 'Crash & Ride' is put into the Guitar Pro file without the special spelling that this file type needs for the sign &. ScoreShaper is generous when it opens the file again, finds no fault and says it is saved. Programs that keep to the rules, such as Guitar Pro, can refuse the whole file. With a < in the name ScoreShaper cannot read its own file back, so saving is refused with a message that does not name the drum.",
+      "proof": "src/GuitarProWizard.Core/Editing/KitMap.cs:155 (KitMap.Made) stores the typed name as the drum's element name, and KitMap.Check (src/GuitarProWizard.Core/Editing/KitMap.cs:106-137) refuses only an empty one; the name column of the window is a plain text box (src/GuitarProWizard.App/KitMapWindow.xaml:25). alphaTab 1.8.4 writes it with GpifWriter.cs:1436, :1437 and :1443 as plain text of the elements Name and Type, and its XmlWriter writes plain text as it is; only attribute values are escaped, and titles and track names are safe because they go into CDATA. The result is <Name>Crash & Ride</Name>, which is not well-formed XML. src/GuitarProWizard.Core/Export/ScoreWriters.cs:21 only packs the entries again. The check after writing (src/GuitarProWizard.Core/Validation/OutputValidator.cs:63) uses alphaTab's own reader, which accepts a lone &; the MusicXML check next to it does use a strict XML reader. Also in this class, but not met in the input folder: tempo words of old songs (also written as plain text), and a title or lyric that contains the letters ]]>. That Guitar Pro refuses the file rests on the XML rules; it was not tried.",
+      "how_to_see": "Open the Kit map of a drum track, name a drum 'Crash & Ride', press OK, save as .gp and open the file in Guitar Pro. With the name 'Tom <high>' saving in ScoreShaper is refused.",
+      "root_cause": "alphaTab's Guitar Pro writer does not escape plain text, and the app checks its file only with the same tolerant reader.",
+      "fix": "In GuitarProWriter.ToBytes hand alphaTab texts that are already safe: around the export, replace & by &amp;, < by &lt; and > by &gt; in the drums' element names and the tempo words, and put the old texts back in a finally block (the way EmptySpaceFile does it for empty bars); alphaTab's reader turns them back into the signs. Because a backup is written on another thread, it is safer to do the replacing on the written score.gpif text during ScoreReader.Repack: only inside Name and Type of InstrumentSet and Text of Automation. Then let OutputValidator.CheckGuitarPro also load score.gpif with a strict XmlReader, as CheckMusicXml does, so any other case is found before the file is called saved. Tests: drums named 'Crash & Ride', 'Tom <high>' and 'A &amp; B' and a tempo word with & give a score.gpif that XDocument loads, and the same names after reopening."
+    },
+    {
+      "id": "R6-G05-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "In MusicXML files the way back of a bend is written as a rise, so other programs can show a second bend up",
+      "problem": "A bend that goes up a whole tone and comes back is written as 'up 2' and then 'release, up 2'. The rules of MusicXML say that a release has a negative number (-2). A program that goes by the number shows or plays the second half as another bend upwards. ScoreShaper reads its own file without the sign, so the fault does not show here.",
+      "proof": "src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:302 (BendStepsOf) takes Math.Abs of the change and src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:311 (WriteBend) writes it as bend-alter, with the element release after it. The MusicXML 4.0 description of bend-alter says that negative values stand for releases, and that a release after a bend has a negative value and not zero. tests/GuitarProWizard.Tests/Export/MusicXmlWriterTests.cs:499 expects 'bend-alter2 release', so the test holds the wrong sign in place. alphaTab's MusicXML reader uses the size only, so reopening in ScoreShaper is right with either sign. What other programs show was not tried.",
+      "how_to_see": "Write a note with the preset Bend and release, export it as MusicXML and look at the second bend of the note in the file: bend-alter is 2 instead of -2.",
+      "root_cause": "The sign of the change is dropped and only the word release is kept.",
+      "fix": "In BendStepsOf keep the sign: Semitones = change / 2, which is negative exactly when IsRelease is true. Change the expected text in the test to 'bend-alter-2 release' and add one that reads the file back and finds the same bend points as today."
+    }
+  ]
+}

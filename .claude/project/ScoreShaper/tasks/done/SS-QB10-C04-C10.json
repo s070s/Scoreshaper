@@ -1,0 +1,384 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C04-C10",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1207233141668,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T14:24:09Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "fdf0dc8a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:28Z",
+      "updated_at": "2026-12-27T14:55:19Z",
+      "completed_at": "2026-12-27T14:55:19Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "fdf0dc8a"
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: The notice after a MusicXML export says about twice as many palm mutes and let rings as the song has; MusicXML files do not keep…",
+    "objective": "R10-L09-003: In CountLeftOut count the beat's palm mute or let ring only when no note of the beat has the mark itself (a MusicXML song can bring one that stands on the beat alone). The vibrato of the beat is a mark of its own and stays. Test: one muted note gives 'palm mute (1)', a chord with three muted notes 'palm mute (3)', a mark on the beat alone 'palm mute (1)', and the same for let ring. R10-L09-007: Let MusicXmlPitch.Spell take the key signature and the note's AccidentalMode. Order: a forced sharp, flat, natural or double sign when it can name this pitch (as alphaTab's spelling table does), else the name that lies in the key (F as E#, C as B#, B as Cb, E as Fb), else sharps or flats as today. Mind the octave: B#3 is C4, Cb4 is B3. A tied note takes the spelling of the note it is tied from (three songs tie Gb to F# over a key change). R2-B15-006 takes old spellings off moved notes; do it first. Tests: every pitch comes back as the same number in all 15 keys; E# in F# major, Cb in Gb major; a note with Spell flat in A major is written with a flat. R10-L09-008: In WriteNotations write 'tuplet type=start' on the first and 'type=stop' on the last WRITTEN beat of the beat's TupletGroup, on the first note of a chord only, before the slides (the order inside notations is free). Written means: no grace beat, no empty beat that becomes a 'forward', and no empty beat that ContentBeatsOf (src/GuitarProWizard.Core/Export/MusicXmlPart.cs:379-400) cuts off at the end of a voice. WriteRest needs the same for a rest at the edge of a group, so it gets a notations element, which stands after the time-modification. A group of which one beat only is written gets both. No element when the beat has no tuplet numbers. Tests: a triplet of eighths has one start and one stop; two triplets in a row have two pairs; a group that begins or ends with a rest, has a grace note inside, or ends in empty beats is closed; a bar without tuplets has none; the round trip stays the same. R10-L09-010: In TechnicalMarksOf (src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:237-240) write string and fret only when the fret is 0 or higher. The pitch stays, so the note is not lost, and other programs find a place for it themselves. No step in the loader for it. Test: a note at fret -2 has its pitch and neither string nor fret in the file, and no fret in the file is below 0.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L09-003, R10-L09-007, R10-L09-008, R10-L09-010)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Export/MusicXmlNotes.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Export/MusicXmlWriterTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/MusicXmlPitch.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/MusicXmlPart.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/KeyNames.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export reads Note.AccidentalMode",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Validation/OutputValidator.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-L09-003 (low, functional): The notice names each mark that the file does not hold, with its number. A song with one palm-muted note gets 'palm mute (2)'. 'A Dark Halo - Burn It All.gp5' has 324 muted notes, the notice says 626. It is wrong in every song that has these marks: palm mute in 814 songs, let ring in 451 songs. Over all songs it says 1,331,772 palm mutes for 731,125. Fix: In CountLeftOut count the beat's palm mute or let ring only when no note of the beat has the mark itself (a MusicXML song can bring one that stands on the beat alone). The vibrato of the beat is a mark of its own and stays. Test: one muted note gives 'palm mute (1)', a chord with three muted notes 'palm mute (3)', a mark on the beat alone 'palm mute (1)', and the same for let ring."
+      },
+      {
+        "id": "FR-002",
+        "description": "R10-L09-007 (low, functional): The Editor has Spell sharp and Spell flat, and Guitar Pro songs carry a spelling for every note. The page shows it. The MusicXML file does not: it always takes sharps in a sharp key and flats in a flat key. A note that you spelled as D flat in A major is C sharp again in the other program. In keys with six or seven signs even notes of the scale are wrong: E sharp in F sharp major is written as F, so the other program shows a natural sign before a note that needs none. The sound is right. In the real songs 2,271 scale notes in 12 songs are named outside their key, and some thousand notes in a few dozen Guitar Pro songs lose a spelling the page shows. Fix: Let MusicXmlPitch.Spell take the key signature and the note's AccidentalMode. Order: a forced sharp, flat, natural or double sign when it can name this pitch (as alphaTab's spelling table does), else the name that lies in the key (F as E#, C as B#, B as Cb, E as Fb), else sharps or flats as today. Mind the octave: B#3 is C4, Cb4 is B3. A tied note takes the spelling of the note it is tied from (three songs tie Gb to F# over a key change). R2-B15-006 takes old spellings off moved notes; do it first. Tests: every pitch comes back as the same number in all 15 keys; E# in F# major, Cb in Gb major; a note with Spell flat in A major is written with a flat."
+      },
+      {
+        "id": "FR-003",
+        "description": "R10-L09-008 (low, functional): MusicXML has two parts for a triplet: how long the notes last, and the sign on the page, the 3 with its bracket. ScoreShaper writes only the first. By the rules of the format a missing sign means that no 3 is to be shown. Some programs add it on their own; one that follows the file shows three eighth notes on one beat without a reason. 586,693 notes and rests in 1,014 of the 1,162 songs are in such groups, and the guide says that tuplets are written. Fix: In WriteNotations write 'tuplet type=start' on the first and 'type=stop' on the last WRITTEN beat of the beat's TupletGroup, on the first note of a chord only, before the slides (the order inside notations is free). Written means: no grace beat, no empty beat that becomes a 'forward', and no empty beat that ContentBeatsOf (src/GuitarProWizard.Core/Export/MusicXmlPart.cs:379-400) cuts off at the end of a voice. WriteRest needs the same for a rest at the edge of a group, so it gets a notations element, which stands after the time-modification. A group of which one beat only is written gets both. No element when the beat has no tuplet numbers. Tests: a triplet of eighths has one start and one stop; two triplets in a row have two pairs; a group that begins or ends with a rest, has a grace note inside, or ends in empty beats is closed; a bar without tuplets has none; the round trip stays the same."
+      },
+      {
+        "id": "FR-004",
+        "description": "R10-L09-010 (low, functional): Some songs, mostly with synth tracks, hold notes below their lowest string: fret -3, for example. Old files also store muted hits as fret -1. ScoreShaper writes the number as it is into the MusicXML file. The format allows frets from 0 only, so a program that checks a file first calls it invalid, and the message does not say why. Today 82 songs are concerned with 5,858 notes. When the planned repairs are done (muted hits: R6-G03-002 and R6-G03-003; synth and piano tracks no longer written as tab: R6-U05-004), about 36 notes in one song stay. Fix: In TechnicalMarksOf (src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:237-240) write string and fret only when the fret is 0 or higher. The pitch stays, so the note is not lost, and other programs find a place for it themselves. No step in the loader for it. Test: a note at fret -2 has its pitch and neither string nor fret in the file, and no fret in the file is below 0."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-L09-003: In CountLeftOut count the beat's palm mute or let ring only when no note of the beat has the mark itself (a MusicXML song can bring one that stands on the beat alone). The vibrato of the beat is a mark of its own and stays. Test: one muted note gives 'palm mute (1)', a chord with three muted notes 'palm mute (3)', a mark on the beat alone 'palm mute (1)', and the same for let ring. R10-L09-007: Let MusicXmlPitch.Spell take the key signature and the note's AccidentalMode. Order: a forced sharp, flat, natural or double sign when it can name this pitch (as alphaTab's spelling table does), else the name that lies in the key (F as E#, C as B#, B as Cb, E as Fb), else sharps or flats as today. Mind the octave: B#3 is C4, Cb4 is B3. A tied note takes the spelling of the note it is tied from (three songs tie Gb to F# over a key change). R2-B15-006 takes old spellings off moved notes; do it first. Tests: every pitch comes back as the same number in all 15 keys; E# in F# major, Cb in Gb major; a note with Spell flat in A major is written with a flat. R10-L09-008: In WriteNotations write 'tuplet type=start' on the first and 'type=stop' on the last WRITTEN beat of the beat's TupletGroup, on the first note of a chord only, before the slides (the order inside notations is free). Written means: no grace beat, no empty beat that becomes a 'forward', and no empty beat that ContentBeatsOf (src/GuitarProWizard.Core/Export/MusicXmlPart.cs:379-400) cuts off at the end of a voice. WriteRest needs the same for a rest at the edge of a group, so it gets a notations element, which stands after the time-modification. A group of which one beat only is written gets both. No element when the beat has no tuplet numbers. Tests: a triplet of eighths has one start and one stop; two triplets in a row have two pairs; a group that begins or ends with a rest, has a grace note inside, or ends in empty beats is closed; a bar without tuplets has none; the round trip stays the same. R10-L09-010: In TechnicalMarksOf (src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:237-240) write string and fret only when the fret is 0 or higher. The pitch stays, so the note is not lost, and other programs find a place for it themselves. No step in the loader for it. Test: a note at fret -2 has its pitch and neither string nor fret in the file, and no fret in the file is below 0."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R10-L09-008 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R10-L09-003: The beat's mark is taken for a second mark, although alphaTab only copies it from the notes.",
+      "Root cause R10-L09-007: The writer spells with one list of names for each side of the keys, instead of the spelling the page uses.",
+      "Root cause R10-L09-008: Only the length of a tuplet is written, not its sign on the page.",
+      "Root cause R10-L09-010: The fret goes into the file without a check of its range.",
+      "Proof R10-L09-003: src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:330-331 (CountLeftOut) counts each note with palm mute or let ring, and :349-350 counts the beat's mark once more with its first note. alphaTab sets the beat's mark itself as soon as one note has it (AlphaTab.Model/Beat.cs:787-794, Beat.Finish), so every beat with such a note adds one too many. docs/manual/guide.md:684 promises 'a notice names each of these that the song had, with how many'. tests/GuitarProWizard.Tests/Export/MusicXmlWriterTests.cs:525 looks only for 'palm mute (' and not for the number, so the test does not see it. The notes of a run show the same numbers.",
+      "Proof R10-L09-007: src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:87 (WritePitch) calls src/GuitarProWizard.Core/Export/MusicXmlPitch.cs:11 (Spell) with one yes or no for flats, from src/GuitarProWizard.Core/Export/MusicXmlPart.cs:408 (key below 0). src/GuitarProWizard.Core/Pitch/KeyNames.cs:177-178 has only the twelve names with sharps or with flats, so E#, B#, Cb and Fb can never come out. Nothing in src/GuitarProWizard.Core/Export reads Note.AccidentalMode, which Spell sharp and Spell flat set (src/GuitarProWizard.Core/Editing/EditorMenu.cs:128-129) and which alphaTab fills for each note of a .gp file. The page follows both: ModelUtils._getPreferredSpellingForKeySignature (AlphaTab.Model/ModelUtils.cs:1072) takes the name that lies in the key first. Example: 'Dream Theater - Constant Motion (ver 2 by dreamworld4321).gp5', bar 47, F sharp major: the page shows E sharp without a sign, the file says step F. docs/manual/guide.md:664 says Spell sharp and Spell flat respell the notes; docs/manual/guide.md:683-684 does not say that a MusicXML file loses this. tests/GuitarProWizard.Tests/Export/MusicXmlWriterTests.cs:372 has keys with few signs only.",
+      "Proof R10-L09-008: src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:124-130 (WriteShape) writes time-modification with the two numbers. No line of src/GuitarProWizard.Core/Export writes a tuplet element, and WriteNotations (:174-197) has only ties, slides and technical marks; for a rest (:26, WriteRest) there are no notations at all. The MusicXML description of 'tuplet' says that the element is present when the tuplet is to be shown, in addition to time-modification, which is for the sound. alphaTab groups the notes itself (Beat.TupletGroup) and its MusicXML reader needs no such element, so tests/GuitarProWizard.Tests/Export/MusicXmlWriterTests.cs:174 (RoundTrip_Tuplets_StayExactInPlaceAndLength) cannot see it. docs/manual/guide.md:683 lists 'tuplets' among what is written. What each other program shows was not tried.",
+      "Proof R10-L09-010: src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:237-240 (TechnicalMarksOf) checks the string number but not the fret and writes 'fret' with (int)sounding.Fret. In the MusicXML schema 'fret' is a non-negative integer. Example: 'Dream Theater - Hells Kitchen (ver 6 by Khashoggi).gp', track 8, bar 5: fret -2, pitch 38. The pitch element is right. src/GuitarProWizard.Core/Validation/OutputValidator.cs:84 checks only that the text is well-formed. R4-E02-003 is another break of the format's rules and its fix does not touch this.",
+      "Other findings named here: R2-B15-006 = task SS-QB-C03-B08 (Notes of a Guitar Pro song that are moved in the Editor keep their old sharp or flat, so F is written as E sharp and B as C flat); R6-G03-002 = task SS-QB6-C01-A04 (One muted note (x) without a fret number blocks every change in its bar: 'fret -1 cannot be played'); R6-G03-003 = task SS-QB6-C01-A04 (A grace note on a string without a main note adds a wrong note '-1' to the chord and locks the bar); R6-U05-004 = task SS-QB6-C04-B02 (Piano, vocal, string and wind tracks of a Guitar Pro song are written as six-line guitar tab in the MusicXML file); R4-E02-003 = task SS-QB-C04-B20 (MusicXML files of songs with drums break the format's own order rule, so strict programs warn that the file is not valid).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R10-L09-003 no longer happens. How to see it: New song, type one note, press P for palm mute, File, Export as MusicXML: the notice says palm mute (2). A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R10-L09-007 no longer happens. How to see it: New song in F sharp major, write the note on string 1, fret 1 (E sharp on the page), export as MusicXML: the file says step F, octave 4. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R10-L09-008 no longer happens. How to see it: Export a bar with eighth triplets and search the file for the word tuplet: it is not there. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R10-L09-010 no longer happens. How to see it: Export 'Dream Theater - Hells Kitchen (ver 6 by Khashoggi).gp' as MusicXML and search the file for '<fret>-'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MusicXmlWriterTests|FullyQualifiedName~JumpCheckTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

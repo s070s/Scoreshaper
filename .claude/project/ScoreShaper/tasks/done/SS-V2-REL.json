@@ -1,0 +1,379 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-V2-REL",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.74,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-V2-CHECK-SPEED"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 2,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-07T17:36:47Z",
+      "last_error": null,
+      "resume_note": "Released 2026-12-07 ~19:50 on the owner's go: butler push Full->windows (build #2629622), Demo->windows-demo (#2629624), add-on->new channel windows-audio-addon (upload #21189044, build #2629625), all --userversion 2.0.0; butler status shows the three at 2.0.0. App repo pushed to origin main (eba078c). Full suite 2276/2276 on 8a0d0ec; later commits are version, texts, price sentence (scoped 59/59), checksums. Not verified: a from-audio .gp in Guitar Pro 8 (owner)."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "eba078c",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-06T18:57:11Z",
+      "updated_at": "2026-12-07T17:44:57Z",
+      "completed_at": "2026-12-07T17:44:57Z"
+    },
+    "done_date": "2026-12-07",
+    "done_commit": "eba078c"
+  },
+  "task": {
+    "title": "Release the new version with the editor, audio input and the overhaul",
+    "objective": "Ask the owner the version number and the price, then build the Full and Demo zips and the Audio Add-on zip, check them, and upload all three with butler after the owner's go.",
+    "source": {
+      "type": "specification",
+      "reference": "docs/research/V2-PLAN.md (SS-V2-PLAN 2026-12-06); SS-V2-PLAN brief: OWN-REL; AUDIO-RESEARCH 10: AR-10a; AUDIO-RESEARCH 12.8: AU-PACK"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 1.2.4 is live on itch.io only (USD 17, uploads with butler), with a free Demo edition (10 saved songs per run). The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "Directory.Build.props",
+        "purpose": "Version (1.2.4 today)"
+      },
+      {
+        "path": "release/CHANGELOG.txt",
+        "purpose": "Next version becomes the new version"
+      },
+      {
+        "path": "release/make-release.ps1",
+        "purpose": "Full and Demo zips and checksums"
+      },
+      {
+        "path": "release/make-addon.ps1",
+        "purpose": "add-on zip with the accuracy gate"
+      },
+      {
+        "path": "release/make-manual.ps1",
+        "purpose": "guide"
+      },
+      {
+        "path": "release/STORE-LISTING.md",
+        "purpose": "butler channels"
+      },
+      {
+        "path": "MAINTAINING.md",
+        "purpose": "library check before a release"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "First, one message to the owner, recommendation first: the version number (recommended 2.0.0: an editor and audio input are a major step) and the price (recommended: stay at USD 17 until sales data says otherwise; the Demo and the add-on stay free). A price change on itch.io is an owner-only step: give the exact clicks."
+      },
+      {
+        "id": "FR-002",
+        "description": "Set the version, finish the changelog, rebuild the guide, run the library check of MAINTAINING.md (Core changed), then make-release.ps1 (Full and Demo) and make-addon.ps1 (add-on with its accuracy gate) through heavy.mjs on an idle PC."
+      },
+      {
+        "id": "FR-003",
+        "description": "Each unzipped exe starts and processes 3 generated songs; the Demo editor cannot save; the add-on unzipped next to Full and next to Demo works with a generated case."
+      },
+      {
+        "id": "FR-004",
+        "description": "After the owner's go: butler push of the Full zip to channel 'windows', the Demo zip to 'windows-demo' and the add-on zip to 'windows-audio-addon' with --userversion, then butler status shows the three; commit and push the repo."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": [
+      {
+        "id": "BR-001",
+        "description": "Price and name stay as the owner decides; no Gumroad; no code signing; no licence check (owner rules)."
+      },
+      {
+        "id": "BR-002",
+        "description": "Demo edition (ProductInfo.IsDemo): the editor opens, edits and plays but never saves, renames or deletes, songs from audio included (SS-UX-OK 7; owner 2026-12-06, SPEC 6)."
+      }
+    ]
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "Ask the owner the version number and the price, then build the Full and Demo zips and the Audio Add-on zip, check them, and upload all three with butler after the owner's go."
+      ],
+      "out_of_scope": [
+        "Store texts, pictures, videos, the website and posts (SS-V2-SALES)."
+      ]
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 17, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so (the coordinator pushes today's commit 647fdd2).",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point).",
+      "No new package in this task; adding any package is an ask-first item (packages are locked)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Size: about 150 changed lines with tests (limit about 300); bigger in practice: split it with tasks.mjs split before going on.",
+      "Butler is C:\\Users\\GS\\butler\\butler.exe, logged in as s070s (HANDOFF.md); the push is an outside action: only after the owner's go in this task.",
+      "Release build only when no CLI run uses bin/Release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "release/out holds the Full, Demo and add-on zips with .sha256.txt files; each starts and works as above.",
+      "verification_method": "manual_verification"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "butler status lists the new version on windows, windows-demo and windows-audio-addon.",
+      "verification_method": "command"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "dotnet build and dotnet test pass on the release commit.",
+      "verification_method": "build"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "pwsh release/make-release.ps1",
+        "purpose": "Tests, publish, Full and Demo zips and checksums (through heavy.mjs, PC idle)",
+        "required": true
+      },
+      {
+        "command": "pwsh release/make-addon.ps1",
+        "purpose": "Build the Audio Add-on zip with its file list, notices and accuracy gate (through heavy.mjs)",
+        "required": true
+      },
+      {
+        "command": "dotnet build",
+        "purpose": "Build all projects; warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test",
+        "purpose": "Run the 495 tests (Find_LargeSongIsFast is a timing test and can fail on a busy PC: rerun when idle)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

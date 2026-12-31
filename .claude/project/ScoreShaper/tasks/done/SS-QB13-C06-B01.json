@@ -1,0 +1,340 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB13-C06-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5153995066667,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C06-B27",
+      "SS-QB5-C05-B01",
+      "SS-QB-C06-A08",
+      "SS-QB7-C06-A01",
+      "SS-QB11-C01-B02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T07:34:40Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "68f6a5b0",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T22:40:12Z",
+      "updated_at": "2026-12-27T08:15:36Z",
+      "completed_at": "2026-12-27T08:15:36Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "68f6a5b0"
+  },
+  "task": {
+    "title": "Fix R13-P06-001: A new time signature deletes the sound changes and texts that stand on bars of rest, so a guitar can stay clean for the rest of the song",
+    "objective": "R13-P06-001: One common place for all four tools: the shared helper planned for sound, volume and pan in R3-D02-002 (SS-QB-C06-B27) and for text, chord name and lyrics in R5-U03-001 (SS-QB5-C05-B01), made able to work over a run of bars. Before the change it collects what stands on every rest that will be thrown away, with the time from the start of the bars that are laid out again (counted with the old bar lengths). After the change it puts each mark on the beat of that voice that starts at this time, else on the beat that lies over it; a mark behind the new end goes on the last beat. When the target has a mark of that kind already, the later one in time wins for sound, volume and pan, and a text stays with the one that is there. Do not count a rest with a mark as music. Calls: TimeSignatureCommand.Apply around ArrangeRun and FitVoice, once for each voice of the run; ArrangeIntoBarsCommand and RepeatSelectedCommand for the rests at the end that they make new (after Repeat selected they stand later by the length of the copies); PickupBarCommand for bar 1, where a sound, volume or pan change past the end of the pickup goes on the first beat of bar 2 when that has none of its own, as the tempo mark does in R5-F06-005, and a text goes on the last beat of the pickup. The place where a sound is heard comes from SoundPlace.HeardBeat (R11-M17-001). Undo stays as it is. Build it after SS-QB-C06-B27, SS-QB5-C05-B01, SS-QB-C06-A08 (R4-U08-001) and SS-QB7-C06-A01 (R7-H11-001), which change the same methods; when these make a refused time signature change nothing, the loss through FitVoice is left only for voices without music and for the pickup. Tests in Stage3TimeSignatureTests, Stage3PickupTests, ArrangeIntoBarsCommandTests and RepeatSelectedCommandTests: a second track whose bar 3 is one whole rest with a sound change, a volume change, a text and a chord name; a longer and a shorter time signature at bar 1, once with a triplet elsewhere and once without; each mark is there once at its old time, SoundCarrier.ReadSoundsAtBarStarts gives the new sound for the notes after it, and Undo gives the same bytes. One more: a track that is silent from bar 1 still gets one whole rest in every bar.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-P06-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ArrangeIntoBarsCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/LengthenIntoGapsCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PickupTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollBarTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.RulerBars.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R13-P06-001 (medium, sound): Many songs switch a guitar from clean to distorted, or write a text such as 'Fade out', on a bar where the track rests. When you set another time signature, or remove one, every bar that holds only rests is made new in every track, up to the next time signature. The sound change, volume change, text, chord name or syllable on it is gone, and the notes after it play with the old sound. It happens mostly in tracks you are not looking at, and nothing says so; Undo brings it back. A pickup bar does the same to bar 1. Arrange into bars does it to the rests after the last note of the selected bars, and Repeat selected to the texts on the rests after the last note of the track. Fix: One common place for all four tools: the shared helper planned for sound, volume and pan in R3-D02-002 (SS-QB-C06-B27) and for text, chord name and lyrics in R5-U03-001 (SS-QB5-C05-B01), made able to work over a run of bars. Before the change it collects what stands on every rest that will be thrown away, with the time from the start of the bars that are laid out again (counted with the old bar lengths). After the change it puts each mark on the beat of that voice that starts at this time, else on the beat that lies over it; a mark behind the new end goes on the last beat. When the target has a mark of that kind already, the later one in time wins for sound, volume and pan, and a text stays with the one that is there. Do not count a rest with a mark as music. Calls: TimeSignatureCommand.Apply around ArrangeRun and FitVoice, once for each voice of the run; ArrangeIntoBarsCommand and RepeatSelectedCommand for the rests at the end that they make new (after Repeat selected they stand later by the length of the copies); PickupBarCommand for bar 1, where a sound, volume or pan change past the end of the pickup goes on the first beat of bar 2 when that has none of its own, as the tempo mark does in R5-F06-005, and a text goes on the last beat of the pickup. The place where a sound is heard comes from SoundPlace.HeardBeat (R11-M17-001). Undo stays as it is. Build it after SS-QB-C06-B27, SS-QB5-C05-B01, SS-QB-C06-A08 (R4-U08-001) and SS-QB7-C06-A01 (R7-H11-001), which change the same methods; when these make a refused time signature change nothing, the loss through FitVoice is left only for voices without music and for the pickup. Tests in Stage3TimeSignatureTests, Stage3PickupTests, ArrangeIntoBarsCommandTests and RepeatSelectedCommandTests: a second track whose bar 3 is one whole rest with a sound change, a volume change, a text and a chord name; a longer and a shorter time signature at bar 1, once with a triplet elsewhere and once without; each mark is there once at its old time, SoundCarrier.ReadSoundsAtBarStarts gives the new sound for the notes after it, and Undo gives the same bytes. One more: a track that is silent from bar 1 still gets one whole rest in every bar."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R13-P06-001: One common place for all four tools: the shared helper planned for sound, volume and pan in R3-D02-002 (SS-QB-C06-B27) and for text, chord name and lyrics in R5-U03-001 (SS-QB5-C05-B01), made able to work over a run of bars. Before the change it collects what stands on every rest that will be thrown away, with the time from the start of the bars that are laid out again (counted with the old bar lengths). After the change it puts each mark on the beat of that voice that starts at this time, else on the beat that lies over it; a mark behind the new end goes on the last beat. When the target has a mark of that kind already, the later one in time wins for sound, volume and pan, and a text stays with the one that is there. Do not count a rest with a mark as music. Calls: TimeSignatureCommand.Apply around ArrangeRun and FitVoice, once for each voice of the run; ArrangeIntoBarsCommand and RepeatSelectedCommand for the rests at the end that they make new (after Repeat selected they stand later by the length of the copies); PickupBarCommand for bar 1, where a sound, volume or pan change past the end of the pickup goes on the first beat of bar 2 when that has none of its own, as the tempo mark does in R5-F06-005, and a text goes on the last beat of the pickup. The place where a sound is heard comes from SoundPlace.HeardBeat (R11-M17-001). Undo stays as it is. Build it after SS-QB-C06-B27, SS-QB5-C05-B01, SS-QB-C06-A08 (R4-U08-001) and SS-QB7-C06-A01 (R7-H11-001), which change the same methods; when these make a refused time signature change nothing, the loss through FitVoice is left only for voices without music and for the pickup. Tests in Stage3TimeSignatureTests, Stage3PickupTests, ArrangeIntoBarsCommandTests and RepeatSelectedCommandTests: a second track whose bar 3 is one whole rest with a sound change, a volume change, a text and a chord name; a longer and a shorter time signature at bar 1, once with a triplet elsewhere and once without; each mark is there once at its old time, SoundCarrier.ReadSoundsAtBarStarts gives the new sound for the notes after it, and Undo gives the same bytes. One more: a track that is silent from bar 1 still gets one whole rest in every bar."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C06-B27, SS-QB5-C05-B01, SS-QB-C06-A08, SS-QB7-C06-A01, SS-QB11-C01-B02: this fix stands on it.",
+      "Root cause R13-P06-001: Rests are treated as empty time that can be thrown away and written again, although alphaTab keeps texts, chord names, lyrics and changes of sound, volume and pan on them.",
+      "Proof R13-P06-001: `src/GuitarProWizard.Core/Editing/BarCommands.cs:642-656 (TimeSignatureCommand.FitVoice)`: when a voice holds only rests, :646 clears its beats and new rests are put in. src/GuitarProWizard.Core/Editing/RhythmCommands.cs:330-343 (InsertRest) gives them only a length, an id and a loudness; Text, ChordId, Lyrics and Automations of the old rest are not read. `src/GuitarProWizard.Core/Editing/BarCommands.cs:488-493 (Apply)` calls this for every voice of every track in the run (FindRun, :576: from the bar to the next other time signature) that was not laid out again. When the layout is refused, for example for one tuplet anywhere, that is every voice; the only message (:497) is 'The notes stay where they were: ...'. When the layout is not refused the same loss has a second way: `src/GuitarProWizard.Core/Editing/ArrangeIntoBarsCommand.cs:104-119 (Spans)` takes the beats only up to the last one that is not a plain rest, and AddRest fills the rest of the bars with new ones (src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:403-406, MakeBeat: only length and dots). LengthenIntoGapsCommand.IsPlainRest (src/GuitarProWizard.Core/Editing/LengthenIntoGapsCommand.cs:67) looks at notes and tuplets, not at marks. A track that only rests loses all of them. src/GuitarProWizard.Core/Editing/RepeatSelectedCommand.cs:138-141 (LastMusicIndex) and :116 do it at the end of the song. Also src/GuitarProWizard.Core/Editing/PickupTool.cs:88 (PickupBarCommand.Apply) calls FitVoice for bar 1 of every track. Callers of the time signature: src/GuitarProWizard.Core/Editing/RollBarTools.cs:58, src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:450, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.RulerBars.cs:61. The sound of a bar is heard and saved from the change on its first beat (src/GuitarProWizard.Core/Editing/TrackCommands.cs:478-506, SoundChangeSpot.Find; also R3-D02-002). Worked through with 'Annihilator - The Edge.gp4', track Rhythm Guitar: 4/4 from bar 1 to 124; sound 25 (acoustic) from bar 53, and the change back to 30 (distortion) stands on the whole rest of bar 76. Any new time signature at a bar up to 76: a grace note of the drums in bar 123 (and more before) makes the layout refuse, bar 76 is remade, and 329 beats with notes up to bar 124 play sound 25. Counted in 1,162 songs: 45 places in 38 songs where a bar of rests holds a change to another sound that later notes need; volume changes on such bars in 92 songs, texts or chord names in 133 songs. R3-D02-002, R5-U03-001 and R7-H20-002 are the same kind of loss in other commands; their repairs do not name FitVoice, Arrange into bars or Repeat selected, and R4-U08-001 keeps FitVoice for the voices of rests. No test of these four commands has a text, chord name or sound change on a rest.",
+      "Other findings named here: R3-D02-002 = task SS-QB-C06-B27 (Clear bar, typing over a deleted rest, a new length for several rests, Retrograde and Displace lose or move a sound change); R5-U03-001 = task SS-QB5-C05-B01 (Making a note longer over a rest deletes the text, chord name and lyrics that stand on the rest, without a word; Lengthen into gaps and Close gaps do the same); R5-F06-005 = task SS-QB5-C06-C03 (Setting or removing a pickup moves a tempo change inside the first bar to another beat, and a fermata of a cut-off note comes back on a rest); R7-H20-002 = task SS-QB7-C06-B05 (Split bar deletes the text, chord name, lyrics and sound change that stand on a rest which the split cuts, in any track, without a word); R4-U08-001 = task SS-QB-C06-A08 (One triplet anywhere stops a new time signature from laying out the whole song, although the guide says only that bar stays).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R13-P06-001 no longer happens. How to see it: Open 'Annihilator - The Edge.gp4' and play the rhythm guitar from bar 75: it is distorted from bar 77 on. Set the time signature of bar 75 to 2/4. The change in bar 76 is gone and the guitar plays its acoustic sound from bar 77 on. Undo brings it back. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3TimeSignatureTests|FullyQualifiedName~Stage3PickupTests|FullyQualifiedName~ArrangeIntoBarsCommandTests|FullyQualifiedName~RepeatSelectedCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

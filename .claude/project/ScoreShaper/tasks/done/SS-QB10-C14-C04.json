@@ -1,0 +1,341 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C14-C04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1308804805712,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C18-B02",
+      "SS-QB-C14-B07"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 2,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:24:50Z",
+      "last_error": null,
+      "resume_note": "Built with group e43: the done line in the tool windows, Parts, My scales, Tempo changes, Chord library, Tuning and Kit map (style DoneText in App.xaml, ShowProblem/ShowDone). Left: the window for the name of a preset, and the heading of Song check, which a screen reader is not told."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "2fd23864",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:41Z",
+      "updated_at": "2026-12-27T17:49:58Z",
+      "completed_at": "2026-12-27T17:49:58Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "2fd23864"
+  },
+  "task": {
+    "title": "Fix R10-U09-005: Windows that stay open say nothing when they have done their work: Parts, My scales, Tempo changes, Chord library, Kit map, saved tunings and…",
+    "objective": "R10-U09-005: Add one style DoneText beside ErrorText in src/GuitarProWizard.App/App.xaml: the Caption look, hidden while empty, app:LiveText.Announces on. Build it after SS-QB-C18-B02, which makes LiveText safe for windows that close. Put one such line under the red line in Parts, My scales, Tempo changes, Chord library, Tuning, Kit map and the preset window, and use the style for DoneText of ToolDialog too, without the fixed name 'Result' (R1-C14-007). Never fill both lines: a small method per window writes one and empties the other (as R6-G15-009 plans for ToolDialog). Sentences: 'Made the part Guitars.', 'Renamed the part to Guitars.', 'Deleted the part Guitars.', 'Saved the scale My minor.', 'Bar 5 now has tempo 130.', 'Took the tempo off bar 5.', 'Wrote C at bar 7.', 'Saved the tuning Low C.', 'Saved the kit My kit.', 'Deleted the preset Bass lessons.' For My scales use the one line that R4-E08-006 plans for Rename. Empty it when something else is typed or chosen. The same sentence twice in a row must be spoken twice, so set it through the way that R6-G06-006 plans. Song check needs no line: its heading changes and only has to be announced. Test in Stage2WindowRulesTests: each of these windows has a line with the style, the style announces, and no DoneText has a fixed name.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-U09-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/PartsWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MyScalesWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/TempoChangesWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ChordLibraryWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/TuningWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/KitMapWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PresetNameWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ToolDialog.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ToolDialog.Saved.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-U09-005 (low, accessibility): These windows stay open and do their work at once. When you make, rename or delete a part, save a scale, change a tempo, write a chord, or save a tuning or a kit, only a list or the music changes. The keyboard stays where it was and no sentence comes, so a blind user hears the same after a success as after a press that did not arrive. He presses again: the Chord library then writes the chord a second time on the next beat, and New answers that the name is taken. The tool windows do have a line, 'Saved the pattern ...', but it is not announced, and its fixed name 'Result' hides the words. In the Chord library a screen reader may say the new place of the cursor from the main window behind it, but not the chord. Fix: Add one style DoneText beside ErrorText in src/GuitarProWizard.App/App.xaml: the Caption look, hidden while empty, app:LiveText.Announces on. Build it after SS-QB-C18-B02, which makes LiveText safe for windows that close. Put one such line under the red line in Parts, My scales, Tempo changes, Chord library, Tuning, Kit map and the preset window, and use the style for DoneText of ToolDialog too, without the fixed name 'Result' (R1-C14-007). Never fill both lines: a small method per window writes one and empties the other (as R6-G15-009 plans for ToolDialog). Sentences: 'Made the part Guitars.', 'Renamed the part to Guitars.', 'Deleted the part Guitars.', 'Saved the scale My minor.', 'Bar 5 now has tempo 130.', 'Took the tempo off bar 5.', 'Wrote C at bar 7.', 'Saved the tuning Low C.', 'Saved the kit My kit.', 'Deleted the preset Bass lessons.' For My scales use the one line that R4-E08-006 plans for Rename. Empty it when something else is typed or chosen. The same sentence twice in a row must be spoken twice, so set it through the way that R6-G06-006 plans. Song check needs no line: its heading changes and only has to be announced. Test in Stage2WindowRulesTests: each of these windows has a line with the style, the style announces, and no DoneText has a fixed name."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-U09-005: Add one style DoneText beside ErrorText in src/GuitarProWizard.App/App.xaml: the Caption look, hidden while empty, app:LiveText.Announces on. Build it after SS-QB-C18-B02, which makes LiveText safe for windows that close. Put one such line under the red line in Parts, My scales, Tempo changes, Chord library, Tuning, Kit map and the preset window, and use the style for DoneText of ToolDialog too, without the fixed name 'Result' (R1-C14-007). Never fill both lines: a small method per window writes one and empties the other (as R6-G15-009 plans for ToolDialog). Sentences: 'Made the part Guitars.', 'Renamed the part to Guitars.', 'Deleted the part Guitars.', 'Saved the scale My minor.', 'Bar 5 now has tempo 130.', 'Took the tempo off bar 5.', 'Wrote C at bar 7.', 'Saved the tuning Low C.', 'Saved the kit My kit.', 'Deleted the preset Bass lessons.' For My scales use the one line that R4-E08-006 plans for Rename. Empty it when something else is typed or chosen. The same sentence twice in a row must be spoken twice, so set it through the way that R6-G06-006 plans. Song check needs no line: its heading changes and only has to be announced. Test in Stage2WindowRulesTests: each of these windows has a line with the style, the style announces, and no DoneText has a fixed name."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C18-B02, SS-QB-C14-B07: this fix stands on it.",
+      "R10-U09-005 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R10-U09-005: The windows have a line for problems but none for what was done.",
+      "Proof R10-U09-005: Success only empties the red line: src/GuitarProWizard.App/PartsWindow.xaml.cs:68-76 (New), also Rename, Duplicate and Delete (:110); src/GuitarProWizard.App/MyScalesWindow.xaml.cs:98 (Report); src/GuitarProWizard.App/TempoChangesWindow.xaml.cs:68-73 (Run); src/GuitarProWizard.App/ChordLibraryWindow.xaml.cs:92 (Write); src/GuitarProWizard.App/TuningWindow.xaml.cs:141 (Save as my tuning); src/GuitarProWizard.App/KitMapWindow.xaml.cs:69 (Add piece), :80 (Delete piece), :96 (Standard kit), :103 (Save as my kit) and :135 (Delete kit); src/GuitarProWizard.App/PresetNameWindow.xaml.cs:63 and :78 (Rename and Delete of a saved preset). The line of the tool windows, DoneText (src/GuitarProWizard.App/ToolDialog.xaml:27, set at src/GuitarProWizard.App/ToolDialog.Saved.cs:53 and :99), has the fixed name 'Result' and no LiveText. There is no shared line: only the Audio area and two lines of the Editor use app:LiveText.Announces. After a written chord the hidden line of the main window changes (src/GuitarProWizard.App/EditorView.xaml:678), but SpokenCursor tells only the place. R1-C14-008 makes refusals speak, R1-U09-003 the keys in the music, R4-E11-010 only the case in which the piano roll wrote nothing.",
+      "Other findings named here: R6-G15-009 = task SS-QB6-C14-C04 (In a tool window 'Saved the pattern ...' stays on screen together with the red sentence that Load, Rename or Delete failed); R4-E08-006 = task SS-QB-C14-C08 (My scales: Rename throws away the notes you have just ticked, without a word); R6-G06-006 = task SS-QB6-C13-C01 (A refusal that comes a second time in a row is not spoken, so a blind user thinks the key worked); R1-C14-008 = task SS-QB-C18-B02 (The red refusal lines in the Editor's windows are never announced to screen reader users); R1-U09-003 = task SS-QB-C13-B06 (Many Editor keys change something without telling a blind user); R4-E11-010 = task SS-QB-C07-C07 (Chord library with the piano roll on screen says 'at the cursor' but writes at the play line, and is silent when nothing was written).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-U09-005: (R11-VM21-005; goes before the plan where the two differ) The counter of R6-G06-006 belongs to EditorViewModel and NoticeText and cannot be used in these windows. Put one method SayAgain(text) into LiveText: it empties the line and then sets the sentence, so the text changes each time. LiveText keeps at most one waiting announcement for a line, or the two changes would be spoken twice. Set the sentence as the last step of the action, because choosing a line again or emptying the name box empties it. Name the beat too when a chord is written: Wrote C at bar 7, beat 2.",
+      "R10-U09-005: (R15-S27-005; goes before the plan where the two differ) SayAgain and the rule of one waiting announcement are in LiveText already from SS-QB-C13-B06 (R1-U09-003). Use them and write no second way."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-U09-005 no longer happens. How to see it: Open song 907, choose File, Parts, type 'Guitars', go to New with Tab and press Space with Narrator on: nothing is said about the new part. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage2WindowRulesTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

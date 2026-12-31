@@ -1,0 +1,135 @@
+{
+  "id": "U08",
+  "round": "r2",
+  "checked": [
+    "Guide: Audio input (whole chapter), Open a song (Compare, files panel), Play (Add audio file), Save/rename/backups, Select/copy/delete, roll copy and paste, The roll and your Guitar Pro file, Questions and problems; itch-install.txt, QUICK-START.txt (Audio part)",
+    "Ten recordings in a row: choose or drop a file, instrument kept, file names and added numbers, Later and Check the notes, saved line, Start over (AudioViewModel, AudioViewModel.Job, AudioViewModel.Result, AudioResultScreen, AudioSongSaver, AudioChoice)",
+    "From the found beats to the song: AudioTimeline, AudioMidiWriter, AudioSongBuilder, MidiImporter, BarLayout, BeatThisTempo; the time error against the recording worked out with a small node script for steady, slowly faster and verse/chorus tempos",
+    "The recording under the score and the roll: add, start time, waveform strip, reopen, Save as, missing file, other speakers, close (EditorViewModel.BackingAudio, BackingAudioStore, BackingAudioCursor, BackingAudioFile, BackingAudioPlayer, EditorWaveform, EditorTransport.BarStartSeconds)",
+    "Unsure notes after editing, saving, Save as, Save a copy, MIDI, Export, New part, copy and paste, backup and restore, reopening (AudioReview, AudioCheckFile, EditorViewModel.Review, SongSaver, EditorExport, NewPart, ClipboardCommands, EditorViewModel.Backups, EditorSongs, SongProcessor.LoadSong)",
+    "Compare two versions (EditorViewModel.Compare, SongCompare, MusicReader)",
+    "Join two transcriptions: copy and paste into another song, bars added at the end, Add MIDI tracks and its refusals",
+    "Export sheets of a song made from audio (EditorExport, SongParts.PrintedSheet, EditorPrint)",
+    "Add-on updated: older, newer, same version, one folder too deep, files replaced while the program runs (AddonLocator, AudioAddonScreen, OnnxModel, ModelFiles)",
+    "Not enough memory: reading, models, song building, backing audio (AudioAddonJob, AudioFile, OnnxModel, AudioViewModel.Job, EditorViewModel.BackingAudio)"
+  ],
+  "already_known": [
+    "R1-C01-016 (tempo rounded to a whole number: one of the two causes of the drift, see R2-U08-001)",
+    "R1-U08-002 and R1-U08-003 (unsure marks after editing)",
+    "R1-U08-010 (old add-on in place, new one unzipped into a folder of its own)",
+    "R1-U08-013 (several dropped recordings)",
+    "R1-C09-005 (renaming a song loses its backing audio)",
+    "R1-C12-007 (Check again does not check the files)",
+    "R2-B10-003 (waveform strip stays empty)",
+    "R2-U03-003 (sheets headed Untitled)",
+    "R2-U04-001 (copy and paste strikes held notes again)",
+    "R2-U04-006 (Compare leaves out unsaved changes)",
+    "R2-B11-007 (paste at the end of the song)"
+  ],
+  "not_checked": [
+    "How far apart the song and a real recording sound: the numbers come from the code's arithmetic with ideal beats, not from listening",
+    "Which words ONNX Runtime uses when Windows refuses memory while a model is opened",
+    "What Explorer shows when it cannot replace onnxruntime.dll (retry, skip) while ScoreShaper holds it"
+  ],
+  "findings": [
+    {
+      "id": "R2-U08-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A song made from a recording slowly drifts away from that recording, by up to several seconds",
+      "problem": "ScoreShaper finds every beat of the recording, but gives the song a tempo of its own that is only roughly right. A band that speeds up from 100 to 103 beats per minute gets one tempo for the whole song; from 100 to 110 it gets three tempos and the song ends about 4 seconds after the recording. When you add the recording with Add audio file to check your corrections by ear, the two start together and then come apart. No start time can repair that, only tempo changes made by hand.",
+      "proof": "src/GuitarProWizard.Core/Audio/AudioTimeline.cs:109 (Tempos) takes the local tempo over 4 beats and, when no value is more than 4 % (DriftShare, :25) from the median, returns the median as the only tempo (:119-123). Otherwise it writes a new tempo only when the local one is more than 4 % away from the one in force (:126-132). Nothing adds up the time error, so a stretch 3 % faster than the written tempo loses almost 2 seconds a minute. src/GuitarProWizard.Core/Audio/AudioMidiWriter.cs:43 writes exactly these tempos, and playback uses them. Worked out with the same rules and exact beats over 4 minutes: 100 to 103 evenly: one tempo of 101.5, 0.9 s apart in the middle; 100 for one minute, then 103.9: one tempo of 103.9, 2.3 s apart; 30-second parts at 100 and 103 in turn: 1.9 s; 100 to 110 evenly: 3 tempos, 4.2 s apart at the end. A steady 172.5 also misses by 1.5 s, because the beats lie on 20 ms steps (src/GuitarProWizard.AudioAddon/BeatThisInput.cs:53) and a median of 4-beat gaps keeps that step (171.43). The known R1-C01-016 (whole-number tempos in src/GuitarProWizard.Core/Midi/BarLayout.cs:51) comes on top; its fix does not touch any of these numbers. tests/GuitarProWizard.Tests/Audio/AudioSongBuilderTests.cs:158 and :170 check that there is one tempo or a change, never the time of the last beat.",
+      "how_to_see": "Transcribe a 4-minute recording played without a click, open the song, Play > Add audio file with the same recording, set the start so that bar 1 fits, and listen near the end.",
+      "root_cause": "The tempos are chosen by how different they look at one place, not by whether the written song still meets the found beats in time.",
+      "fix": "In AudioTimeline.Tempos choose the tempos by time: from a start beat go on as long as every found beat lies within a small distance (for example 60 ms) of evenly spaced beats, give that stretch its average tempo (beats divided by its real length, not the median), and start the next stretch there, at a bar line where one is near. Keep the decimals (build together with R1-C01-016). Tests: for the four cases above and a steady 172.5 on 20 ms steps, the time of every beat worked out from the written tempos is within 0.1 s of the found beat; steady beats with jitter still give one tempo (the exact 120 in the present test needs a small tolerance).",
+      "question": {
+        "text": "More exact tempos mean more tempo marks in the song. How many are right?",
+        "options": [
+          "As few as keep the song within about 60 ms of the found beats",
+          "One tempo mark in every bar",
+          "One tempo for the whole song, as now for small changes"
+        ],
+        "chosen": "As few as keep the song within about 60 ms of the found beats",
+        "why": "A steady recording keeps one tempo mark, and a free one gets only the marks it needs to stay with the recording.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R2-U08-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Export, New part, Save as MIDI and paste drop the list of unsure notes, so unchecked songs go into runs",
+      "problem": "The guide promises that a song with notes still to check does not enter a run. That holds only for the file itself and a Guitar Pro copy made with Save. If you export such a song as Guitar Pro or MIDI, save it as MIDI, or make a New part, the new file has no list of unsure notes any more and nothing says so. The Export window even starts in the folder of the song, which is inside your songs folder, so the next Process takes the unchecked copy. The same happens when you join two transcriptions, as the program itself advises for recordings over 10 minutes: unsure notes that you copy into the other song count as sure there.",
+      "proof": "Only src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2069 (Write) hands Review.Check to the saver. src/GuitarProWizard.Core/Editing/EditorExport.cs:251 (SaveOne) and src/GuitarProWizard.Core/Editing/NewPart.cs:37 (Write) call SongSaver.Save with options null, so src/GuitarProWizard.Core/Editing/SongSaver.cs:78 adds no check entry. For a .mid the same line skips the entry also in Save as and Save a copy, and src/GuitarProWizard.Core/Editing/EditorSaving.cs:106 (SavedLine) says only 'Saved ...'. The Export window gets the open song's folder (src/GuitarProWizard.App/ViewModels/EditorViewModel.Export.cs:42 with ExportFolder, src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2049), which is 'Your songs\\From audio'; New part writes straight into the songs folder (NewPart.cs:36). The run asks only for the entry: src/GuitarProWizard.Core/Batch/SongProcessor.cs:285 and src/GuitarProWizard.Core/Audio/AudioCheckFile.cs:106 (no entry = normal input). Paste: ClipBeat (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:15) carries pitches, drums and chords but no unsure mark, and src/GuitarProWizard.Core/Editing/EditorScreen.cs:593 gives a song that was fully checked no list at all. The advice to cut a long recording: src/GuitarProWizard.Core/Audio/AudioContract.cs:103. Promise: docs/manual/guide.md:2148. R1-U08-003 covers marks that end up on wrong notes inside the song, not files and copies without the list.",
+      "how_to_see": "Open a song that shows '12 to check'. File > Export, Guitar Pro, All tracks, Export. The new file in From audio has no 'to check' label, and Preview lists it as a normal song.",
+      "root_cause": "The list of unsure notes belongs to one way of saving instead of travelling with the music, and a MIDI file has no place for it.",
+      "fix": "Give EditorExport.Run and NewPart.Write the open song's list: a Guitar Pro file of all tracks gets it as it is; a file of some tracks or bars gets the marks of the tracks and bars it holds, with their new numbers. For MIDI files, and for a paste of notes that are still unsure, show one sentence after the action: 'N notes in it are still unchecked, and this file (this song) cannot show that. A run will use it.' Say the same in the guide under The run rule. Tests: export and New part of a song with unsure notes give a file whose AudioCheckFile.SkipReason names the right count; a MIDI save and a paste of unsure notes give the sentence; a checked song gives none.",
+      "question": {
+        "text": "What should a MIDI file of an unchecked song do?",
+        "options": [
+          "Be written, with a sentence that its notes are unchecked and a run will use it",
+          "Be refused until all notes are checked"
+        ],
+        "chosen": "Be written, with a sentence that its notes are unchecked and a run will use it",
+        "why": "A musician may want the MIDI file for another program straight away; saying it is enough.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R2-U08-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Compare says that no bar differs when a held note in one version is struck again in the other",
+      "problem": "You compare two versions of a transcription. In one a note is held (tied), in the other it is struck a second time. These sound different, and tied notes are one of the main things to correct in a song made from audio. Compare says 'No bar differs'.",
+      "proof": "src/GuitarProWizard.Core/Editing/SongCompare.cs:70-71 (Find) reads both songs with MusicReader in the mode NotesAndRhythm. src/GuitarProWizard.Core/Music/MusicReader.cs:58 (AddVoiceNotes) writes each note with start, length and pitch and never looks at IsTieDestination, so a tied and a struck note give the same NoteEvent and WhatDiffers returns null at SongCompare.cs:119. docs/manual/guide.md:275-276 says Compare lists the bars where the pitch, or the length or place, differs. The known R1-C03-004 is the same gap in the runs; its fix names PatternMatcher, PartFingerprint and SongFacts, not Compare. If only its new 'held' mark were added, SongCompare.cs:124-129 would find the same places and lengths and call the bar 'pitch differs', which is wrong too. tests/GuitarProWizard.Tests/Editing/SongCompareTests.cs has no test with a tie.",
+      "how_to_see": "Save a copy of a song with a tied note, take the tie off in the copy, save, then right-click the first song > Compare and choose the copy.",
+      "root_cause": "The shared description of a note does not say whether the note is struck or held on.",
+      "fix": "Build it with R1-C03-004: when NoteEvent has the mark 'held from the note before', let SongCompare.WhatDiffers look at it and answer 'length or place differs' when pitches, places and lengths agree and only the mark differs. Test in SongCompareTests: a tied note against a struck one gives one difference with these words, and two songs with the same tie give none."
+    },
+    {
+      "id": "R2-U08-004",
+      "area": "reliability",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "When memory runs out while the add-on starts, ScoreShaper says the add-on is damaged and must be downloaded again",
+      "problem": "On a PC that is short of memory, Find the notes can fail at the moment it opens one of its two finders. The page then says 'The Audio Add-on cannot be used' and 'Download the add-on again: models/... could not be started.' The user downloads and unzips a good add-on again, and the same thing happens. The right sentence ('This sound file is too big for this PC. Try a shorter part of it.') exists, but is used only a moment later, when the finder is already running.",
+      "proof": "src/GuitarProWizard.AudioAddon/OnnxModel.cs:87 (Run) asks RanOutOfMemory and gives AudioFailures.OutOfMemory. src/GuitarProWizard.AudioAddon/OnnxModel.cs:111 (StartSession) opens the model outside that try and catches every OnnxRuntimeException; StartFailureSentence (:129-141) looks only for files that cannot be loaded and answers everything else with 'Download the add-on again: ... could not be started.' The app's own rule at :147 and :164 expects a shortage of memory as an OnnxRuntimeException with 'memory' or 'alloc' in its text, and that is exactly what is not asked here. src/GuitarProWizard.Core/Audio/AudioContract.cs:123 (IsAddonProblem) then takes the sentence for a problem of the add-on, and src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:181 shows the problem page instead of the sentence beside the file. tests/GuitarProWizard.Tests/Audio/OnnxModelTests.cs:178 tests other start failures, none about memory. Likely, not confirmed: the words the runtime uses at that moment.",
+      "how_to_see": "Only on a PC with almost no free memory: fill the memory and the page file with other programs, then press Find the notes.",
+      "root_cause": "The question 'was it the memory?' is asked when a finder runs but not when it is opened.",
+      "fix": "In OnnxModel.StartFailureSentence ask RanOutOfMemory(cause) first and return AudioFailures.OutOfMemory. It does not start with 'Download the add-on again', so the page keeps the file and shows the sentence there. Test in OnnxModelTests: a start failure whose cause RanOutOfMemory accepts gives that sentence, and IsAddonProblem is false for it."
+    },
+    {
+      "id": "R2-U08-005",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A recording added to the song made from it starts up to a beat too early, and the right start time is told nowhere",
+      "problem": "The song made from a recording begins a little before the recording does, because the bars are counted back from the first beat. When you add the same recording to it, 'Audio start' offers 0, and with 0 everything you hear is up to one beat ahead of the notes. ScoreShaper knew the exact number when it made the song, but does not show it, so you have to find it by trying numbers.",
+      "proof": "src/GuitarProWizard.Core/Audio/AudioTimeline.cs:60-64 (Build) puts beats before the first found one until the first is at or before 0 seconds; bar 1 starts at that beat. With beats at 0.30 and 0.95 s the song starts at -0.35 s, so the file has to start 0.35 s after bar 1. The number stays in the private list beatSeconds; AudioSong (src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs:32) and the result page do not hold it. src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:109 opens the window with 0. docs/manual/guide.md:1223 says to type 0 when the recording starts together with the song, and the Audio input chapter (from docs/manual/guide.md:2053) never says that the two do not.",
+      "how_to_see": "Make a song from a recording whose first beat comes after 0.3 seconds, open it, Play > Add audio file with the same recording and start 0, and play: the recording is ahead of the notes.",
+      "root_cause": "The place of bar 1 in the recording is thrown away when the song is built.",
+      "fix": "Keep the start (0 minus the first beat's time) in AudioSong and show it in the line on the result page that says where the song is saved: 'To play the recording along with it, use Add audio file with start 0.35.' Put the same hint into the guide's Audio input chapter. Tests: the first found beat plus the start equals the song time of that beat, for the found, the half and the double tempo."
+    },
+    {
+      "id": "R2-U08-006",
+      "area": "help",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Nothing says that ScoreShaper must be closed before the Audio Add-on is replaced by a new one",
+      "problem": "The guide explains how to get the add-on, but not how to update it. If you unzip the new one over the old one while ScoreShaper is open and has already made a song from audio, Windows cannot replace one of its files because the program is using it. If you skip that file, old and new files are mixed, and at the next start ScoreShaper may say that the download is damaged. If the files could be replaced, the open program still works with the old add-on and can call a new file damaged.",
+      "proof": "src/GuitarProWizard.Core/Audio/AddonLocator.cs:253 loads onnxruntime.dll from the add-on's folder, and Windows keeps a loaded library locked until the program ends; the project's own test says so (tests/GuitarProWizard.Tests/Audio/AddonLocatorTests.cs:35), while the comment at src/GuitarProWizard.Core/Audio/AddonLocator.cs:256 says the add-on's files stay free to be replaced for an update. A skipped old file fails CheckFiles at the next start (AddonLocator.cs:99-104) with 'Download the add-on again: ... is damaged.' src/GuitarProWizard.App/ViewModels/AudioViewModel.cs:80 looks for the add-on once a session, so the old code goes on and compares a new model with its own old sum (src/GuitarProWizard.AudioAddon/ModelFiles.cs:13 and :17, src/GuitarProWizard.AudioAddon/OnnxModel.cs:50). docs/manual/guide.md:2066-2085 and release/itch-install.txt:12-17 ('extract it over the old folder') do not say to close ScoreShaper. R1-U08-010 is about a new add-on in the wrong folder, R1-C12-007 about files damaged later.",
+      "how_to_see": "Make one song from audio, leave ScoreShaper open and extract the add-on's zip over its folder: Windows says a file is in use.",
+      "root_cause": "The update of the add-on was thought of only for the files read into memory, not for the library Windows holds.",
+      "fix": "Add one step to the guide (Get the Audio Add-on), itch-install.txt and the quick start texts: 'To update the add-on: close ScoreShaper, delete the old Audio Add-on folder, extract the new zip, start ScoreShaper again.' Put 'Close ScoreShaper first' in front of 'download the zip again and extract it over the old folder', and correct the comment in AddonLocator. A test that the guide's chapter holds the update sentence is enough."
+    }
+  ]
+}

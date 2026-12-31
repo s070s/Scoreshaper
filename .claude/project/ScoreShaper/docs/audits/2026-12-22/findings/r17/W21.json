@@ -1,0 +1,54 @@
+{
+  "id": "W21",
+  "round": "r17",
+  "checked": [
+    "All 42 files of the list read from the first line to the last: 34 in Core (Editing, Editing/PianoRoll, Pitch, Settings), the App files TempoChangesWindow.xaml.cs, Toast.xaml.cs, SettingsPage.xaml.cs, EditorViewModel.Actions.cs, ChordBoxWindow.xaml.cs and TextWindow.xaml.cs, and BetaDistribution.cs and OnsetDetector.cs of the Audio Add-on",
+    "Their callers and the code they rely on: BarRules, DisplaceCommand, StrumTool, ToolLibrary, SavedToolItems, PatternLibraryStore, OstinatoTool, NoteLength, NotePerformance, ChordBoxWindowState, TempoChangesWindowState, EditorKeyBindings, EditorKeyOverrides, EditorKeys, RollTimeMap, RollOperationSupport, RollKeyEdits, RollChangeCommand, LayoutPlanner, VoiceLayout, RollTechniques, MeterGrid, RollRecordTakeCommand, PianoRollViewModel.Keys.cs, PianoRollView.xaml.cs, and Beat, Note, Voice, Bar and GpifWriter of alphaTab 1.8.4",
+    "No fault found of its own in Euclid, BetaDistribution, ScaleCatalog, ChordSpec, ChangeDurationCommand, SlideTool, TremoloTool, Toast, BarsPerLineTool (with Undo), RandomRhythm (filling the bar), MapSubdivisionCommand, TempoChangesWindow, HiHatStateCommand and RollSideBar",
+    "Doubt that turned out wrong: Move to string looks for a taken string by the time a note sounds, so a strummed chord passes that check; LayoutPlanner.FindSharedString then refuses the change with a clear sentence and the song stays as it was",
+    "Doubt that turned out wrong: the Record line of the Play menu does stop a take of the piano roll (EditorViewModel.MidiKeyboard.cs, ToggleScoreRecording)",
+    "Doubt that turned out wrong: the line of dashes of a table in the text windows is taken out by HelpPage before TextWindow.BuildTable gets the text",
+    "Decided and written in the guide, so not a finding: a sustain pedal set right behind another one is joined with it"
+  ],
+  "already_known": [
+    "R3-D18-001: a pattern longer than one bar can never be saved (PatternCapture compares Voice objects, and every bar has its own)",
+    "R4-E13-003, R4-E13-005, R8-U05-001: other limits of PatternCapture",
+    "R3-D02-003: Remove overlapping notes and Let ring off leave the let ring sign of the beat",
+    "R1-C14-005: the Chord box window closes with OK although the typed first fret was refused",
+    "R2-B13-001: Previous section and Next section in the View menu press their key without Alt (EditorViewModel.Actions.cs, RunAction)",
+    "R2-B13-003: with own keys the arrows of the piano roll press a key that means something else in the score (MoveNotesOrCursor); with a letter or a digit as own key this can even write a note or a fret, and the planned repair covers that too",
+    "R1-C08-002, R2-B13-009: which own keys the Editor keys page accepts and how it names them",
+    "R9-K05-002, R9-K01-001, R4-E15-004: notes that sound a little before or after their written place in the piano roll, also at the start of the song",
+    "R4-E12-003: Move to string with the string the notes are on already",
+    "R6-G15-011: '960 ticks = one beat' in 6/8",
+    "R3-D09-005: singular and plural; one more place is RollEditTools.PlaceOf (src/GuitarProWizard.Core/Editing/RollEditTools.cs:207), 'Bar 1 has 1 beats' in a bar of one beat",
+    "R16-T12-003, R3-D18-007, R10-L15-004: search text and sentences of the Pattern library",
+    "R5-F14-004, R3-D04-009, R15-VS20-001: saved strum and arpeggio patterns that hold only some of the settings",
+    "R3-D04-008: string order in the sentence of Chord to strum without a brush",
+    "R4-E11-010: the Chord library says 'at the cursor' while the roll is on screen",
+    "R1-C05-006: Close gaps and Lengthen into gaps refuse everything when one voice has no rest",
+    "R5-F08-004: the limit of 256 ticks in RollOperationSupport",
+    "R3-D03-008, R4-E17-003, R1-C11-010, R2-U05-002: other faults of the sustain pedal"
+  ],
+  "not_checked": [
+    "Nothing was run or heard; every result was followed through the C#",
+    "OnsetDetector was compared with librosa from memory only, because no web search was allowed",
+    "Whether Guitar Pro shows a pedal mark that lies a hair before the first bar (Sustain pedal down over a first note that sounds a little early writes a small negative place in the bar)"
+  ],
+  "findings": [
+    {
+      "id": "R17-W21-001",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Change string up and Change string down say 'no other string can play it' although the string on the other side can",
+      "problem": "Select the A on the highest guitar string at fret 5 and choose Change string up. There is no higher string, so nothing can happen, but the message says 'The note A4 has no other string that can play it.' That is not true: the second string plays the same A at fret 10, and Change string down moves it there at once. The same wrong sentence comes for a low note with Change string down. Whoever looks for another fingering believes that there is none. When a whole chord is selected, one such note stops the whole change, and the sentence points to the wrong reason there too.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs:138-150 (NextString) looks only in the chosen direction and gives null when no string on that side can play the pitch. src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs:193-196 (WhyNotMovable) turns this null into 'has no other string that can play it', without knowing the direction. Followed with standard tuning: A4 on string 6 of alphaTab (the high E string), direction 1: the first candidate is 7, which is more than StringCount, so the loop does not run and the answer is null; string 5 (B3) at fret 10 is never asked. Both tools come here: src/GuitarProWizard.Core/Editing/RollGuitarTools.cs:29-31 and :75-76 (ChangeString). The test tests/GuitarProWizard.Tests/Editing/RollGuitarToolsTests.cs, ChangeStringDown_GoesBack_AndRefusesWhenNoLowerStringCanPlayTheNote, asks for the words 'no other string' for a note that it has just moved from a higher string; its own name says it right: no lower string.",
+      "how_to_see": "In a guitar song select a note on fret 5 of the highest string, press Ctrl+Q, choose Change string up and read the message. Then choose Change string down: the note goes to fret 10 of the second string.",
+      "root_cause": "One sentence is used for 'no string at all' and for 'no string on this side', and the method that writes it is not told the direction.",
+      "fix": "In RollStrings.ChangeString pass the direction on to the refusal. When NextString finds nothing, ask it once more with the other direction: when that side has a string, say 'The note A4 has no higher string that can play it. Change string down moves it to string 2.' (for down: 'no lower string ... Change string up moves it to string ...', with strings.DisplayNumber for the number); only when both sides have none keep the sentence of today. MoveToString stays as it is, apart from R4-E12-003, which changes the same method, so build both together. Tests in RollGuitarToolsTests: A4 on the highest string with up names Change string down and string 2; the low side the same with down; a low E on the lowest string keeps 'no other string'; change the check of ChangeStringDown_GoesBack_AndRefusesWhenNoLowerStringCanPlayTheNote to 'no lower string'.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "id": "K19",
+  "round": "r9",
+  "checked": [
+    "All 67 files of the lane (node lane-files.mjs K19), from first line to last: src/GuitarProWizard.Core/Editing/PianoRoll (23 files, RollHands to RollVibratoHandle) and src/GuitarProWizard.Core/Editing (44 files, PitchRangeCommand to WritePatternCommand)",
+    "For each method: what its callers expect against what it gives with a normal, an empty, the largest and an unusual value; then the callers were read.",
+    "Soloize was worked through by hand and with a small Node script of its arithmetic (note groups 3:2 to 13:8, a grace note on the beat).",
+    "Title rows, slash signs, tremolo and trill were compared with the C# of alphaTab.",
+    "Compared with titles.tsv, kept.json and findings/r9 K01 to K18."
+  ],
+  "already_known": [
+    "R1-C11-007",
+    "R2-B03-011",
+    "R5-F07-006",
+    "R4-E07-002",
+    "R7-H07-004",
+    "R9-K14-001",
+    "R9-K01-003",
+    "R5-F08-003",
+    "R1-C05-018",
+    "R1-C11-008",
+    "R3-D04-007",
+    "R4-E13-001",
+    "R1-C08-010",
+    "R6-G08-003"
+  ],
+  "not_checked": [
+    "Nothing was run in the app: all findings come from the code and from worked values.",
+    "How the other tracks in the piano roll are refreshed after an edit (RollSync) was read only in part.",
+    "Findings of auditors after K18 did not exist yet when this list was closed."
+  ],
+  "findings": [
+    {
+      "id": "R9-K19-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Soloize deletes notes that follow each other, when the first has a grace note on the beat or when they stand in a group of seven, nine, eleven or thirteen",
+      "problem": "Soloize promises to keep one note where notes sound together. It also takes notes out of a plain melody in which no two notes sound together. When a note has a grace note on the beat, the kind the app offers first, it counts as still sounding when the next note starts, and one of the two is deleted. In groups such as seven quarter notes in the time of four, every note counts as overlapping the next one, so about every second note is deleted. The window only says how many notes go, which looks right to someone who selected a passage with real chords in it too. Split into voices makes the same mistake with such groups: it takes the plain run for overlapping notes and tries to move every second note to another voice. Undo brings everything back.",
+      "proof": "src/GuitarProWizard.Core/Editing/SoloizeCommand.cs:66 (NotesToRemove) takes the start from VelocityNotes.StartOf, which is alphaTab's PlaybackStart, and :67 adds the full written length; :68 calls two notes 'together' when they share even one tick. Grace note: alphaTab starts the main quarter note at 120 instead of 0 and shortens it, but the command gives it 120 to 1080, while the next note starts at 960. C D E F with a grace note before the C and 'Highest note': the C is removed. Groups: alphaTab cuts each length down to a whole tick, src/GuitarProWizard.Core/Editing/NoteLength.cs:16 (WrittenTicks) rounds the exact length. A quarter in 7:4 is 548 long for alphaTab and 549 here, so note 1 is 0 to 549 and note 2 starts at 548. Seven rising quarters C D E F G A B with 'Highest note' leave C E G B. The same happens with eighths in 9:8 (426 and 427), sixteenths in 11:8 (174 and 175) and sixteenths in 13:8 (147 and 148); triplets, quintuplets, and eighths and sixteenths in 7:4 are right. The preview uses the same method, so it counts the same wrong notes. Second place: src/GuitarProWizard.Core/Editing/SplitIntoVoicesCommand.cs:54 and :67 (Plan) compare the start 548 with the end 549 from SoundTicks (:88), so the second note goes to lane 1. tests/GuitarProWizard.Tests/Editing/SoloizeCommandTests.cs has no grace note and no such group. R2-B03-011 (Split notes, Quantize, Swing, Groove) and R7-H07-004 (Swing, Groove, Quantize) name neither tool, and their repairs do not change these lines.",
+      "how_to_see": "Write C D E F as quarter notes, give the C a grace note on the beat, select the bar, Tools, Soloize, Highest note, OK: the C is gone. Or write seven quarter notes in the time of four, rising, and do the same: four of the seven stay.",
+      "root_cause": "The start of a note comes from alphaTab (sounding start, lengths cut to whole ticks) and its end from the exact written length; the two do not fit together, and no tolerance is allowed.",
+      "fix": "In Soloize take the written start: the bar start plus TupletTime.StartInBar of the beat, which does not move for a grace note. Count notes as sounding together only when they share more than 2 ticks. Use the same start and tolerance in SplitIntoVoicesCommand.Plan. Build it with R2-B03-011 and R7-H07-004, which bring the same written start to the other tools. Tests for both tools: a melody with a grace note on the beat, 7:4 quarters, 9:8 eighths and 13:8 sixteenths lose and move nothing; real overlaps still count.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K19-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Split into voices moves both notes and separates nothing when a held note is tied into a chord with a new note",
+      "problem": "A common way to write a held note under a moving one is a tie: a C for half a bar, then a chord of the same C, tied, and a new E. That is what Split into voices should pull apart: the C in one voice, the E in another. Instead both beats go to voice 2 together, voice 1 gets only rests, and the overlap is the same as before. No message says that it did not work.",
+      "proof": "src/GuitarProWizard.Core/Editing/SplitIntoVoicesCommand.cs:41 (Plan) works with whole beats. Bar of 4/4, beat 0 = half note C, beat 1 = half note chord C (tied) and E. SoundTicks of beat 0 is 3840, because the C sounds through its tie. Beat 1 counts too, because the E starts there (:45); its start 1920 lies before 3840, so it goes to voice 2 (:54 to :72). Run hands beat 1 to MoveToVoiceCommand (:97), and src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:170 (WithTieChains) adds every beat tied to any note of it, so beat 0 comes along. Voice 2 is free at that time, the move succeeds, and :109 reports success. The guide promises that the notes that overlap but do not start together go into a new voice (docs/manual/guide.md:641). The tie test in tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceSplitTests.cs:111 only ties forward from the note that moves; no test has a chord with a tied and a new note.",
+      "how_to_see": "Write a half note C, then a half note chord C and E, tie the two C notes, select the bar, Voice menu, Split into voices: both beats are in voice 2 and voice 1 has a rest.",
+      "root_cause": "The plan is made for whole beats, while the tie rule of the move then pulls the note that should stay along with them.",
+      "fix": "In SplitIntoVoicesCommand, when a beat that would move has a note tied from a beat that stays, take that beat apart: the tied note stays in its voice, and only the notes that start there go to the new voice with the same length. If this cannot be written, refuse with a sentence that names the bar and change nothing. Tests: the example gives C held over the bar in voice 1 and a rest and E in voice 2; the sound is the same before and after; one undo restores it.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K19-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Split notes at the cursor cuts a thirty-second too late when the note under the cursor has a grace note on the beat, and the planned repair of R2-B03-011 would add a new wrong cut",
+      "problem": "With two voices you can select a long note in one voice and cut it where the cursor stands in the other. When the note under the cursor has a grace note on the beat, the cut lands a thirty-second note after it, so the long note becomes two odd pieces that do not line up with the other voice. The planned repair of the same mistake in this tool does not change the place of the cursor. After it, a note with a grace note would also be cut a thirty-second after its own start when the cursor stands on it.",
+      "proof": "src/GuitarProWizard.Core/Editing/SplitNotesTool.cs:66 (CursorTick) uses beat.PlaybackStart. Voice 1 a whole note, voice 2 quarters with a grace note on the beat before the second: the cursor there gives 1080, not 960, and src/GuitarProWizard.Core/Editing/SplitNotesCommand.cs:68 (CutPoints) cuts the whole note at 1080. With the cursor on the selected note itself nothing happens today, because the start in CutPoints (:63) is late by the same 120 ticks and the cut must lie after it (:69). The repair of R2-B03-011 changes the start in CutPoints and Plan to DisplayStart, 0 for a first beat, but does not name CursorTick: cursor 120, start 0, so the note would be cut into 120 and the rest.",
+      "how_to_see": "Voice 1: a whole note. Voice 2: four quarter notes, the second with a grace note on the beat. Select the bar, put the cursor on that second note while the notes stay selected, Split notes, At the cursor: the whole note is cut a thirty-second after beat 2.",
+      "root_cause": "The place of the cursor is taken from the sounding start of the beat, not from its written start.",
+      "fix": "Use the written start (DisplayStart) in SplitNotesTool.CursorTick too, in the same change as R2-B03-011. Tests: the example cuts at 960; the cursor on a selected note that has a grace note cuts nothing and gives the sentence that no note lasts over a split point.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K19-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Pitch range on a drum track shows a range and counts notes outside it, and only after OK says that a drum track has none",
+      "problem": "With the cursor in a drum track the Pitch range window opens as for any other track. It shows a sentence such as 'Drums: E2 to E6. 12 notes are outside it (drawn red).' The user chooses notes and presses OK, and only then reads 'A drum track has no pitch range.' The same window does say so before OK, but only after Use the instrument's default is chosen.",
+      "proof": "src/GuitarProWizard.Core/Editing/PitchRangeTool.cs:36 (Preview) asks for the track's own range only with 'Use the instrument's default'. With 'Set the range', the first choice, it takes the two typed notes, so the test at :37 never finds the drum track, and :52 builds the normal sentence. The refusal is in src/GuitarProWizard.Core/Editing/PitchRangeCommand.cs:23 (Apply). src/GuitarProWizard.Core/Editing/EditorTools.cs:553 lets the tool run on every open song. The count at :48 compares the drums' numbers with the range as if they were notes. The test at tests/GuitarProWizard.Tests/Editing/PitchRangeTests.cs:167 checks only that the two fields get no start value on a drum track. R5-F05-004 is the same kind of promise in Change instrument and Refret; its repair does not touch this window.",
+      "how_to_see": "Put the cursor in a drum track, press Ctrl+F8, read the sentence under the settings, press OK.",
+      "root_cause": "The preview tests the range that was typed, not the track.",
+      "fix": "In PitchRangeTool.Preview answer 'A drum track has no pitch range.' first when the cursor's track is a drum track, from one method that SetPitchRangeCommand uses too. Test: on a drum track the preview is this sentence for both choices of Range.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K19-005",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In songs opened from MusicXML, notes of voices 2 to 4 lose their special note heads on the screen, because the voice colours replace them",
+      "problem": "A MusicXML file can give single notes a special head: a cross, a diamond, a triangle or no head at all. The Editor shows these heads in voice 1 but draws plain heads in voices 2, 3 and 4, as long as Colour voices is on, and it is on from the start. A head the file hides on purpose appears. With Edit one voice the faded voices lose their heads too, voice 1 included. The printed sheet shows the right heads, so screen and paper differ. The song itself is not changed.",
+      "proof": "alphaTab keeps the head of a note from a MusicXML file in Note.Style.NoteHead (MusicXmlImporter._parseNoteHead) and draws it from there (ScoreBeatGlyph._createNoteHeadGlyph). src/GuitarProWizard.Core/Editing/VoiceStyleKeeper.cs:107 to :109 (ColourBeat) puts a new, empty NoteStyle with only colours in its place for the drawing, so NoteHead and NoteHeadCenterOnStem are missing until Restore. src/GuitarProWizard.Core/Editing/EditorPage.cs:290 to :298 calls it for voices 2 to 4 (Colour) and for the voices that are not edited (Fade). src/GuitarProWizard.Core/Settings/WizardSettings.cs:429: ColourVoices is true from the start. The sheets do not use VoiceStyleKeeper. Known findings on MusicXML heads (R1-U05-002, R1-U05-003) are about the drum list and the export; their repairs do not change this.",
+      "how_to_see": "Open a MusicXML file whose second voice has notes with <notehead>x</notehead>: the heads are plain. View menu, Colour voices off: the crosses appear.",
+      "root_cause": "The colouring makes a new style object and carries over nothing the note had.",
+      "fix": "In VoiceStyleKeeper.ColourBeat copy NoteHead and NoteHeadCenterOnStem from the note's own style into the new one. Test: a voice 2 note with a cross head keeps that head in the style used while coloured and while faded, and has its old style back after Restore.",
+      "open_task": null
+    }
+  ]
+}

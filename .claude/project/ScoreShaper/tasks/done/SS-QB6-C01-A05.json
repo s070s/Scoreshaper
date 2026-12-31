@@ -1,0 +1,342 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB6-C01-A05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7157817319999,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C06-B25",
+      "SS-QB-C01-B27"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T03:01:59Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "e4b97ac1",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T23:46:14Z",
+      "updated_at": "2026-12-27T03:31:54Z",
+      "completed_at": "2026-12-27T03:31:54Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "e4b97ac1"
+  },
+  "task": {
+    "title": "Fix R6-U08-001 + R6-U08-002: Tab made from a recording or a MIDI file climbs up the thick strings: a simple riff ends at fret 17 to 23 of the low E string, and…",
+    "objective": "R6-U08-001: Add a method PlaceVoice to TabPlanner and use it in MidiToAlphaTex.PlaceOnStrings: it chooses the places of a whole voice together. For each chord and each hand place 1 to 20 it takes the cheapest strings: a fret from the hand place to 3 above it costs nothing, any other fret twice its distance, an open string 1.5 when the hand is above fret 4, plus a small price for each fret the hand stands higher. Then it takes the cheapest row of hand places over the voice, where a move of the hand costs 0.5 plus its distance (a table filled from left to right). Start with 0.10 per fret of height and not 0.15: with 0.15 fewer notes stand at the place of the real tab than today (56.7 against 57.4 percent) and the hand jumps a third more often; with 0.10 it is 57.3 percent and 8 percent more jumps, and 21 instead of 230 of 1,243 guitar tracks still climb. The last tuning of the prices belongs to SS-3-I-FRETTING (AC-0166, AC-0169, AC-0183: tuned on one half of the songs, reported on the other). Work with whole numbers (all prices times 20), so that equal rows are decided the same way each time. Keep the leave-out rule and its sentence, and keep PlaceChord for one single beat in the Editor. Refret uses PlaceVoice when more than one beat is selected, with the free strings of each beat and with the lowest and highest fret that R2-B15-002 adds to PlaceChord. One shared fix with R1-U06-001 and R6-U06-002 is not better: StringPlacer starts from the places the player chose and must keep them, here there are none; share only the constant for the reach of a hand and the list of string choices for one chord. Tests in TabPlannerTests: A4, F4 and then D4 D#4 C4 G3 eight times give the same frets each time and none above 5; the arpeggio A#3 C#4 E4 A#4 C#5 E5 G5 and back, three times on seven strings, has no fret above 15; the open E major chord keeps its known shape; a line from E2 to E6 goes across the strings and reaches fret 24 on the highest one; the same input gives the same result twice. R6-U08-002: In TabPlanner.ChooseTuning use six strings that go down together when the lowest note of a guitar is 36 to 39 (a named constant for the lowest note of a tuned-down six-string guitar), and add the B string only from 35 down, as now; TunedDownToFit does the lowering. Leave the bass as it is. Name the tuning in the result page's line about the song (R4-E18-003 asks for the same). Guide, both places (docs/manual/guide.md:228 and :2160): 'six strings tuned lower, or a seventh and eighth string when the music goes below C'. Build it together with R6-U08-001, because both change the frets of such songs. Tests in TabPlannerTests: 39 gives D# G# C# F# A# D#, 38 gives D G C F A D, 36 gives C F A# D# G C, 35 gives seven strings, 31 eight; the old expectation of seven strings for 38 is changed. One test in AudioSongBuilderTests: a riff with lowest note 38 has six strings and no note is left out.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-U08-001, R6-U08-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Midi/TabPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Midi/TabPlannerTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R6-U08-001 (high, functional): A guitarist makes a tab from a recording (or opens a MIDI file) of the lead riff of Kamelot's Liar Liar. The real tab plays it at frets 5 to 10. ScoreShaper begins near there, at fret 7, but goes higher with every few notes: D, D sharp, C, G is written at frets 7, 8, 10 and open in the first half of bar 25, at 12, 13, 15 and open in its second half, at 17, 18, 20 and open in bar 26, and at 22, 23, 20 and open in bar 27, there on the thickest string. Nobody plays it like this. Every note must be found again on other strings by hand. In this track 217 of 533 notes stand at fret 12 or higher on the three thickest strings; in the real tab none does. The fast arpeggios of the Cytotoxin song go the same way, up to fret 23 of the low B string with an open high E string in between. Worked out for 2,161 guitar tracks of the songs in the input folder: in 366 of them (17 of 100, in 272 of 763 songs) at least one note in twenty lands this high on the thick strings although the real tab plays it lower, in 102 tracks at least one in five. Fix: Add a method PlaceVoice to TabPlanner and use it in MidiToAlphaTex.PlaceOnStrings: it chooses the places of a whole voice together. For each chord and each hand place 1 to 20 it takes the cheapest strings: a fret from the hand place to 3 above it costs nothing, any other fret twice its distance, an open string 1.5 when the hand is above fret 4, plus a small price for each fret the hand stands higher. Then it takes the cheapest row of hand places over the voice, where a move of the hand costs 0.5 plus its distance (a table filled from left to right). Start with 0.10 per fret of height and not 0.15: with 0.15 fewer notes stand at the place of the real tab than today (56.7 against 57.4 percent) and the hand jumps a third more often; with 0.10 it is 57.3 percent and 8 percent more jumps, and 21 instead of 230 of 1,243 guitar tracks still climb. The last tuning of the prices belongs to SS-3-I-FRETTING (AC-0166, AC-0169, AC-0183: tuned on one half of the songs, reported on the other). Work with whole numbers (all prices times 20), so that equal rows are decided the same way each time. Keep the leave-out rule and its sentence, and keep PlaceChord for one single beat in the Editor. Refret uses PlaceVoice when more than one beat is selected, with the free strings of each beat and with the lowest and highest fret that R2-B15-002 adds to PlaceChord. One shared fix with R1-U06-001 and R6-U06-002 is not better: StringPlacer starts from the places the player chose and must keep them, here there are none; share only the constant for the reach of a hand and the list of string choices for one chord. Tests in TabPlannerTests: A4, F4 and then D4 D#4 C4 G3 eight times give the same frets each time and none above 5; the arpeggio A#3 C#4 E4 A#4 C#5 E5 G5 and back, three times on seven strings, has no fret above 15; the open E major chord keeps its known shape; a line from E2 to E6 goes across the strings and reaches fret 24 on the highest one; the same input gives the same result twice."
+      },
+      {
+        "id": "FR-002",
+        "description": "R6-U08-002 (medium, functional): The rhythm guitar of Kamelot's Liar Liar is a normal six-string guitar in Drop C. From a recording of it ScoreShaper makes a tab for seven strings with a low B that is never played open. The same happens to every six-string guitar that is tuned just half a step lower. A player with six strings cannot use the tab. The result page does not name the tuning, and the guide says about recordings only that the lowest note 'decides between standard tuning and a lower one'. In the input folder 599 guitar tracks have a lowest note between C and D sharp (the notes just below low E): 572 of them are for six strings, 27 for seven. ScoreShaper writes seven strings for all 599. Fix: In TabPlanner.ChooseTuning use six strings that go down together when the lowest note of a guitar is 36 to 39 (a named constant for the lowest note of a tuned-down six-string guitar), and add the B string only from 35 down, as now; TunedDownToFit does the lowering. Leave the bass as it is. Name the tuning in the result page's line about the song (R4-E18-003 asks for the same). Guide, both places (docs/manual/guide.md:228 and :2160): 'six strings tuned lower, or a seventh and eighth string when the music goes below C'. Build it together with R6-U08-001, because both change the frets of such songs. Tests in TabPlannerTests: 39 gives D# G# C# F# A# D#, 38 gives D G C F A D, 36 gives C F A# D# G C, 35 gives seven strings, 31 eight; the old expectation of seven strings for 38 is changed. One test in AudioSongBuilderTests: a riff with lowest note 38 has six strings and no note is left out."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R6-U08-001: Add a method PlaceVoice to TabPlanner and use it in MidiToAlphaTex.PlaceOnStrings: it chooses the places of a whole voice together. For each chord and each hand place 1 to 20 it takes the cheapest strings: a fret from the hand place to 3 above it costs nothing, any other fret twice its distance, an open string 1.5 when the hand is above fret 4, plus a small price for each fret the hand stands higher. Then it takes the cheapest row of hand places over the voice, where a move of the hand costs 0.5 plus its distance (a table filled from left to right). Start with 0.10 per fret of height and not 0.15: with 0.15 fewer notes stand at the place of the real tab than today (56.7 against 57.4 percent) and the hand jumps a third more often; with 0.10 it is 57.3 percent and 8 percent more jumps, and 21 instead of 230 of 1,243 guitar tracks still climb. The last tuning of the prices belongs to SS-3-I-FRETTING (AC-0166, AC-0169, AC-0183: tuned on one half of the songs, reported on the other). Work with whole numbers (all prices times 20), so that equal rows are decided the same way each time. Keep the leave-out rule and its sentence, and keep PlaceChord for one single beat in the Editor. Refret uses PlaceVoice when more than one beat is selected, with the free strings of each beat and with the lowest and highest fret that R2-B15-002 adds to PlaceChord. One shared fix with R1-U06-001 and R6-U06-002 is not better: StringPlacer starts from the places the player chose and must keep them, here there are none; share only the constant for the reach of a hand and the list of string choices for one chord. Tests in TabPlannerTests: A4, F4 and then D4 D#4 C4 G3 eight times give the same frets each time and none above 5; the arpeggio A#3 C#4 E4 A#4 C#5 E5 G5 and back, three times on seven strings, has no fret above 15; the open E major chord keeps its known shape; a line from E2 to E6 goes across the strings and reaches fret 24 on the highest one; the same input gives the same result twice. R6-U08-002: In TabPlanner.ChooseTuning use six strings that go down together when the lowest note of a guitar is 36 to 39 (a named constant for the lowest note of a tuned-down six-string guitar), and add the B string only from 35 down, as now; TunedDownToFit does the lowering. Leave the bass as it is. Name the tuning in the result page's line about the song (R4-E18-003 asks for the same). Guide, both places (docs/manual/guide.md:228 and :2160): 'six strings tuned lower, or a seventh and eighth string when the music goes below C'. Build it together with R6-U08-001, because both change the frets of such songs. Tests in TabPlannerTests: 39 gives D# G# C# F# A# D#, 38 gives D G C F A D, 36 gives C F A# D# G C, 35 gives seven strings, 31 eight; the old expectation of seven strings for 38 is changed. One test in AudioSongBuilderTests: a riff with lowest note 38 has six strings and no note is left out."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C06-B25, SS-QB-C01-B27: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R6-U08-001: Each note is placed for itself by the shortest way from the last fret. There is no picture of a hand that covers several frets, and no look at the phrase as a whole, so small steps add up in one direction.",
+      "Root cause R6-U08-002: The rule tries more strings first and a lower tuning last, but guitarists do it the other way round for the first four half steps.",
+      "Proof R6-U08-001: src/GuitarProWizard.Core/Midi/TabPlanner.cs:134 (ChordSearch.FretCost): the price of a fret is only its distance from the hand, and an open string costs nothing. TabPlanner.cs:88-92 (HandPositionAfter) takes the fret just played as the new place of the hand, and an open string leaves the hand where it was. src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:106-122 (PlaceOnStrings) goes note by note from hand 3 (line 19) and never looks ahead or back. The import of every MIDI file and src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs:59 use it. Worked out again with an own copy of the rules and an own reader. Riff 1, Kamelot - Liar Liar Wasteland Monarchy.gp4, Guitar 3: bar 24 ends on fret 6; bar 25 is 7 8 10 0, then 12 13 15 0, bar 26 starts 17 18 20 0, bar 27 is 17 18 20 0, then 22 23 20 0 on the lowest string; 217 of the track's notes stand at fret 12 or higher on the three thickest strings, none in the real tab. Riff 2, Cytotoxin - Radiatus Generis.gp5, Track 1: the first arpeggio is played at frets 9 to 15 and comes out as 3 2 0 6 9 12 15 and then 17 18 20 0 21 on ever thicker strings, up to 23 on the low B string, and the second time it starts there. The figure alone without A4 and F4 before it stays at frets 0 to 5, so the same riff really gets other frets after other music. A plain half-tone scale from E2 also goes up the low E string to fret 23. Own count over every third of 879 songs: 149 of 811 guitar tracks (18 percent) and 15 of 241 bass tracks have at least one note in twenty this high on the thick strings although the real tab has it lower, 34 guitar tracks at least one in five. docs/manual/guide.md:2160 says 'it picks one playable way', docs/manual/guide.md:226-230 offers to turn a folder of MIDI files into tab. The same price is used for single beats by StaffPitch.ChooseStrings (src/GuitarProWizard.Core/Editing/PitchCommands.cs:46), but there an open string puts the hand back to 0 (HandPositionBefore), so it climbs less. tests/GuitarProWizard.Tests/Midi/TabPlannerTests.cs:50 tests one single note and no melody.",
+      "Proof R6-U08-002: src/GuitarProWizard.Core/Midi/TabPlanner.cs:33-45 (ChooseTuning): as soon as the lowest note is below low E (40) the string B1 (35) is added; all strings go down together only when the music is lower than the eight strings (TunedDownToFit, line 58). So a lowest note of 36, 37, 38 or 39 always gives E A D G B E plus B. For the Kamelot track Guitar 1 (real strings from high to low D A F C G C, lowest note C2 = 36) not one of the 1,189 notes gets its real string and fret. tests/GuitarProWizard.Tests/Midi/TabPlannerTests.cs:14 pins seven strings for 38. src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:60 is the only caller, for MIDI files and for recordings. The counts by lowest note from the .gp4 and .gp5 songs: C2 118 tracks with six strings and 3 with seven, C#2 46 and 7, D2 252 and 12, D#2 156 and 5; from B1 downwards seven strings are common (61 of 155). The guide names 'more strings or a lower tuning' for MIDI files (docs/manual/guide.md:228) but not for recordings (docs/manual/guide.md:2160-2161). The way back in the Editor (Tuning, six strings, Keep the sound) moves the notes to other strings (R1-C06-010) and loses the unsure marks (R1-U08-003). R4-E18-003 is about one wrong low note and lowers nothing for a song that is really low; its fix keeps this rule.",
+      "Settled (R6-U08-002): Which six-string tuning should a song get whose lowest note is C to D sharp? -> All six strings down together (E flat, D, C sharp, C standard) (It is one simple rule that the code already has, and it is right most often for the largest groups in the input folder: of the tracks with D2 as lowest note 181 use D standard and 69 Drop D, of those with D sharp nearly all use E flat. For Drop C the tuning window changes it in one step.)",
+      "Other findings named here: R2-B15-002 = task SS-QB-C06-B25 (Refret says no note can move when open strings are played together, although the notes fit in the chosen fret area); R1-U06-001 = task SS-QB-C03-A03 (Retune, Transpose and a capo change can turn an ordinary chord into one no hand can play, such as fret 18 next to fret 1); R6-U06-002 = task SS-QB6-C03-A01 (After a new, lower tuning a riff over an open low string becomes a stretch no hand can reach, although the same notes can be played with a small one); R4-E18-003 = task SS-QB-C01-B27 (One wrong low note turns the whole tab into one for a 7- or 8-string or tuned-down guitar, and deleting that note does not bring the normal tuning back); R9-U08-001 = task SS-QB9-C05-B03 (After an open string the Editor thinks the hand is back at the nut: the next played or pasted note gets frets 1 to 3 in the middle of a riff higher up); R15-VU06-001 = task SS-QB15-C06-C03 (Refret puts notes of a picked chord that rings on onto strings that are still ringing, so the chord is cut into short notes, and nothing says so); R1-C06-010 = task SS-QB-C06-B03 (Adding or removing a low string moves every note to another string, with Keep the frets and with Keep the sound); R1-U08-003 = task SS-QB-C12-A02 (Changing the time signature, bars or tuning before all notes are checked puts the unsure marks on wrong notes).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R6-U08-001: PlaceVoice does not get one voice but the row of moments of the whole track (R7-H19-002): all notes that start at the same moment, whatever voice they are in, are one chord, and each chord brings the strings that earlier notes still hold. A held string costs more than any fret and less than leaving a note out. The places go back to the chords of the voices afterwards. For a track with one voice nothing changes. Refret gives no held strings of its own; it uses the free strings of each beat as planned.",
+      "R6-U08-001: R9-U08-001 lets StaffPitch.HandPositionBefore look back past beats with open strings only. For Refret without a chosen fret area use this hand only as the start of PlaceVoice, not beat by beat.",
+      "R6-U08-001: (R15-U06-002) R15-VU06-001, a later task, lets Refret give PlaceVoice the strings of Let ring notes that still ring; so keep the held strings an input of every caller, empty for Refret for now, and do not leave them out for Refret in the method itself."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R6-U08-001 no longer happens. How to see it: Make a MIDI file with one guitar track (sound 27) and the eighth notes A4, F4 and then D4, D#4, C4, G3 six times (worked out: the four notes stand at 7 8 10 0, then 12 13 15 0, 17 18 20 0 and from the fourth time on 22 23 20 0), or save the track Guitar 3 of 'Kamelot - Liar Liar Wasteland Monarchy.gp4' as MIDI, and open it in the Editor. Look at the tab of bars 25 to 32. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R6-U08-002 no longer happens. How to see it: Open a MIDI file with one guitar track (sound 30) whose lowest note is D2, for example a Drop D riff. The tab has seven lines. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TabPlannerTests|FullyQualifiedName~AudioSongBuilderTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

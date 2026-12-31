@@ -1,0 +1,308 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C04-B17",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.71582292,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T06:56:53Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "7791935a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:40Z",
+      "updated_at": "2026-12-25T08:13:05Z",
+      "completed_at": "2026-12-25T08:13:05Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "7791935a"
+  },
+  "task": {
+    "title": "Fix R2-VB01-001: A sound change in the middle of a bar of a Guitar Pro 6, 7 or 8 song plays from the start of the bar, and of several changes in one bar only o…",
+    "objective": "R2-VB01-001: Let the beat that holds a sound change be the only truth for its place. (1) After reading: a small repair in ScoreReader.Import, only for files with a score.gpif (.gp and .gpx; not .gp3 to .gp5, MusicXML or MIDI, whose changes are on the right beats already). In the first staff take every Instrument entry whose RatioPosition is above 0, with the bank entry before it when there is one (alphaTab leaves out a bank of 0 in bar 1), off the first beat and put it on the first beat of the first voice that starts at or after RatioPosition x 960 ticks (allow a few ticks for tuplets); when no beat follows in the bar, on the first beat of the next bar, unless that beat has a change of its own. Keep only the last change per beat, because a save writes one per beat. (2) Before writing: in GuitarProWriter.ToBytes set the RatioPosition of every Instrument entry to the start of its beat in quarter notes (PlaybackStart / 960). This also repairs .gp5 songs and changes that moved because bars were joined, split or edited. Do not keep the old number, as first proposed: it is wrong as soon as the beat moves. (3) GuitarProSounds.ChangedBarParts compares the changes of all beats of a bar, also in bar 1 after its first beat. The unit is proven for bars in quarters; no song in the folder has such a change in 6/8 or 12/8, and no .gpx song was looked at, so check one file of each first. Tests: a .gp song with a change at Position 2 in 4/4 has the program change at beat 3 of its MIDI file; a bar with changes at 0 and 3 plays both at their places and gives both back after a save; a .gp5 song with a change on beat 3 is written with Position 2; a change at 0 stays where it is.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R2-VB01-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/GuitarProSounds.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R2-VB01-001 (medium, sound): In Guitar Pro a track can change its sound anywhere in a bar, for example from clean to distorted guitar on the last beat before a chorus. ScoreShaper plays the new sound from the start of that bar, in Play, in MIDI files and in the WAV, so the end of the clean part is already distorted. When one bar holds two changes, only the last one is heard, from the start of the bar, and a Guitar Pro save keeps only the first one, without a word: the track then stays on the wrong sound until its next change. An old Guitar Pro 3 to 5 song plays right, but after a save as a Guitar Pro file its change stands at a wrong place in the bar. It is not rare: in 16 of the 201 .gp songs of the input folder a sound changes inside a bar, and one song has several bars with two changes. Fix: Let the beat that holds a sound change be the only truth for its place. (1) After reading: a small repair in ScoreReader.Import, only for files with a score.gpif (.gp and .gpx; not .gp3 to .gp5, MusicXML or MIDI, whose changes are on the right beats already). In the first staff take every Instrument entry whose RatioPosition is above 0, with the bank entry before it when there is one (alphaTab leaves out a bank of 0 in bar 1), off the first beat and put it on the first beat of the first voice that starts at or after RatioPosition x 960 ticks (allow a few ticks for tuplets); when no beat follows in the bar, on the first beat of the next bar, unless that beat has a change of its own. Keep only the last change per beat, because a save writes one per beat. (2) Before writing: in GuitarProWriter.ToBytes set the RatioPosition of every Instrument entry to the start of its beat in quarter notes (PlaybackStart / 960). This also repairs .gp5 songs and changes that moved because bars were joined, split or edited. Do not keep the old number, as first proposed: it is wrong as soon as the beat moves. (3) GuitarProSounds.ChangedBarParts compares the changes of all beats of a bar, also in bar 1 after its first beat. The unit is proven for bars in quarters; no song in the folder has such a change in 6/8 or 12/8, and no .gpx song was looked at, so check one file of each first. Tests: a .gp song with a change at Position 2 in 4/4 has the program change at beat 3 of its MIDI file; a bar with changes at 0 and 3 plays both at their places and gives both back after a save; a .gp5 song with a change on beat 3 is written with Position 2; a change at 0 stays where it is."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R2-VB01-001: Let the beat that holds a sound change be the only truth for its place. (1) After reading: a small repair in ScoreReader.Import, only for files with a score.gpif (.gp and .gpx; not .gp3 to .gp5, MusicXML or MIDI, whose changes are on the right beats already). In the first staff take every Instrument entry whose RatioPosition is above 0, with the bank entry before it when there is one (alphaTab leaves out a bank of 0 in bar 1), off the first beat and put it on the first beat of the first voice that starts at or after RatioPosition x 960 ticks (allow a few ticks for tuplets); when no beat follows in the bar, on the first beat of the next bar, unless that beat has a change of its own. Keep only the last change per beat, because a save writes one per beat. (2) Before writing: in GuitarProWriter.ToBytes set the RatioPosition of every Instrument entry to the start of its beat in quarter notes (PlaybackStart / 960). This also repairs .gp5 songs and changes that moved because bars were joined, split or edited. Do not keep the old number, as first proposed: it is wrong as soon as the beat moves. (3) GuitarProSounds.ChangedBarParts compares the changes of all beats of a bar, also in bar 1 after its first beat. The unit is proven for bars in quarters; no song in the folder has such a change in 6/8 or 12/8, and no .gpx song was looked at, so check one file of each first. Tests: a .gp song with a change at Position 2 in 4/4 has the program change at beat 3 of its MIDI file; a bar with changes at 0 and 3 plays both at their places and gives both back after a save; a .gp5 song with a change on beat 3 is written with Position 2; a change at 0 stays where it is."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R2-VB01-001: alphaTab's reader hangs every sound change of a bar on its first beat and only keeps its place as a number, and it treats that number as a share of the bar although Guitar Pro counts quarter notes. The app corrects neither.",
+      "Proof R2-VB01-001: Reading: alphaTab's GpifParser._parseAutomation copies the Position of a sound change into RatioPosition, and _buildModel (GpifParser.cs:3060-3073) puts every sound change of a bar on the first beat of the first voice. Playing: MidiFileGenerator._generateNonTempoAutomation (line 1904) plays a change at the start of the beat that holds it and never looks at RatioPosition; src/GuitarProWizard.Core/Export/ScoreWriters.cs:145 (MidiWriter.Draft) makes the sound of Play and of MIDI files with it. src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) runs three repairs and none moves the change. Saving: GpifWriter._writeSoundsAndAutomations (line 1064) takes beat.GetAutomation(Instrument), the first change of the beat only. src/GuitarProWizard.Core/Editing/GuitarProSounds.cs:46 also looks only at the first change of the first beat, finds it again and stays silent. One real bar worked through: bar 60 of 'Led Zeppelin-Immigrant Song' has sound 27 at 0 and sound 29 on beat 4; both land on beat 1, sound 29 plays from beat 1, and a save writes only sound 27. The number is not a share of the bar, as its name says: in the 201 songs (Guitar Pro 7 and 8 files) 65 of the 72 sound changes inside a bar have a Position above 1 (up to 3.75), and all 72 fall exactly on a beat of the first voice when it is read as quarter notes from the start of the bar; tempo marks are never above 1. alphaTab's Beat.FinishTuplet gives a change on a later beat of a .gp3 to .gp5 song a share of the bar instead (0.5 for beat 3 of 4/4), and GpifWriter writes that number as the Position, so Guitar Pro would read it as half a beat after the start of the bar. Counted by reading score.gpif: 42 songs change a sound after bar 1, 16 inside a bar.",
+      "Other findings named here: R11-M17-001 = task SS-QB11-C01-B02 (A sound, volume or pan change that stands in a bar whose first voice is unused is never heard: a guitar stays very quiet for 155 bars, and a cut part plays the wrong instrument); R6-G16-002 = task SS-QB6-C06-A01 (Delete bars, New part, Export selection as MIDI and Duplicate section lose the sound, volume or pan that was in force); R3-D02-002 = task SS-QB-C06-B27 (Clear bar, typing over a deleted rest, a new length for several rests, Retrograde and Displace lose or move a sound change); R11-VM16-002 = task SS-QB11-C01-C02 (The planned repairs on loading contradict each other in their order: in 38 old songs one repair takes notes out and the next one then switches itself off for the whole song).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R2-VB01-001: The first beat of the first voice at or after the place means the first voice that is not empty in that bar (SoundPlace.HeardBeat of R11-M17-001 for a place at the start of the bar). Test: a .gp bar with notes only in voice 2 and a sound change at place 2.",
+      "R2-VB01-001: (R11-M22-004) Make the helper SoundPlace.HeardBeat(Bar) here, beside SoundCarrier: the first beat of the first voice that is not empty; when all voices are empty, the first beat of voice 1. R6-G16-002, R3-D02-002 and R11-M17-001 use it and do not write it again. Test: a bar with an empty voice 1 and notes in voice 2, a bar that is empty in all voices, and a normal bar.",
+      "The one order of all repairs on loading stands in SS-QB11-C01-C02 (R11-VM16-002, blocks A to L). When this task adds or moves a step of ScoreReader.Import, put it into its block there, and never finish the whole song again after block E."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R2-VB01-001 no longer happens. How to see it: Open a .gp song with a sound change on beat 3 of a bar and press Play: the new sound starts on beat 1. In Guitar Pro it starts on beat 3. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ScoreWritersTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

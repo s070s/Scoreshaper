@@ -1,0 +1,60 @@
+{
+  "id": "S16",
+  "round": "r15",
+  "checked": [
+    "First start: App, MainWindow, the settings of a new installation (SettingsStore, EditorSettings, SoundSettings), the Get started list, the default save folder, QUICK-START.txt and the first 330 lines of the guide",
+    "Choosing the songs folder and running a preset: the count and the expected time, the question before a big run, the progress line, Stop run, the closing notices, and what the window can do meanwhile",
+    "Opening the result: selecting a row, Space, Enter, the row menu, Open in the Editor, Play, drag",
+    "Opening a song in the Editor from the results, the button and Ctrl+O, a double click, Enter, a drop and the last songs: what stands on the screen while it is read, which keys work, what asks first, what a failed read leaves",
+    "Listening: the first Play of a session while the sounds load, Pause and Play again, Stop, the end of the song, the speed, Loop with and without a set loop, the count-in, a click or a step while playing, on the Start page and in the Editor",
+    "Changing one wrong note and saving: click, typing, a refusal, the red line above the music, the Details boxes, Ctrl+S with its question, Save as, the saved line, the unsaved dot, the question when leaving",
+    "Giving a part to somebody: the Export and Print windows, the Windows print dialog, the names and the folder, the line afterwards with Open folder",
+    "Changing the tuning: TuningWindow, TuningWindowState, SetTuningCommand, the question about the frets, the capo box and Hear",
+    "A second run after new songs came: the count on the page, files that are already there, the old results",
+    "Closing and coming back the next day: the question, a run that is still going, the window's place, the last songs, Reopen last song, the backup copies",
+    "Every line that appears above the music and what the click or key that takes it away does to the place of the music under the mouse"
+  ],
+  "already_known": [
+    "R1-C14-001 (Enter in the Tuning window throws the typed string away)",
+    "R2-B08-003 and R2-B08-004 (the first Play while the sounds load)",
+    "R2-B10-006 (Pause and Play in the second round of a repeat)",
+    "R13-U06-003 (Pause and a new speed go back to the start of the loop in the results)",
+    "R2-B10-010 (the Loop tooltip promises the selection)",
+    "R6-G06-004 (Stop pulls the cursor back to an old place)",
+    "R1-C17-005 (songs copied into the folder are not noticed while the Start page is open, so the count and the time stay old)",
+    "R2-U09-002 (the music does not have the keyboard after opening a song, Ctrl+2 or closing All settings)",
+    "R1-C17-014 (the question before a big run is not asked first after a tip was closed)",
+    "R1-C18-002 (edits made while the app waits for a run to stop before closing)",
+    "R1-U09-019 (Enter on the first row after Tab)",
+    "R1-C15-007 (the guide and the Play tooltip still name Windows' sound)",
+    "R3-U07-005 (only the first of several dropped files is used)",
+    "R7-H19-004 (Get started ticks 'Open a part in the Editor' although nothing opened)",
+    "R15-S02-002 (the songs folder box disappears when emptied)",
+    "R15-S05-003 (keys while a song is being opened)",
+    "R14-Q09-002 (Export goes into the songs folder)",
+    "R1-C18-010 and R1-C18-012 (Print stands still, and closes on a wrong bar number)",
+    "R6-G06-007 (the red line stays after other ways of moving; its planned repair would bring the fault of R15-S16-001 to the overview strip too)"
+  ],
+  "not_checked": [
+    "Nothing was run. How long each state lasts with a middle and with the biggest song was read from the code and its comments, not measured",
+    "The windows of Windows itself (file box, print dialog, Explorer) and how the screen looks at 125 and 150 percent",
+    "Whether WPF sends a mouse move by itself when the music slides under a mouse that is held perfectly still (R15-S16-001 needs only the smallest movement of the hand, so it does not depend on this)",
+    "PDF, print and drag of real files; only the code of these ways was followed"
+  ],
+  "findings": [
+    {
+      "id": "R15-S16-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "The click after a red or blue line above the music selects a whole stretch of notes, because the line goes away and the music slides up while the mouse button is down",
+      "problem": "A key or a value is refused, and a red line such as 'A fret goes from 0 to 24.' appears above the music. You then click a note to go on. The press takes the line away at once, and the music slides up by about the height of two text lines while your finger is still on the button. The mouse now points to a place lower in the music. ScoreShaper takes the slide for a drag. It selects everything from the note you clicked to the note that is now under the mouse, often on the staff of another instrument or on the next line. The next Delete or Up then changes all of these notes, not the one you clicked. With Ctrl the clicked note is not added and a box begins instead. In a double click the second press lands on another place. The same happens after the blue lines, such as the one the speed trainer shows or the message after a tool.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:379 puts the notices in row 3, whose height is Auto (src/GuitarProWizard.App/EditorView.xaml:80-87), and src/GuitarProWizard.App/EditorView.xaml:421 puts the music in row 4 (*). The message line at src/GuitarProWizard.App/EditorView.xaml:406 is collapsed when Message is empty. It is about 50 units high: 11 above and 11 below the text (src/GuitarProWizard.App/App.xaml:139), one text line, and a margin of 8. The press: src/GuitarProWizard.App/EditorView.xaml.cs:872 (OnMusicClick) takes the mouse and calls ClickAt. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:566 (ClickAt) sets Message to empty first, then calls mouse.Press with the point measured before the slide. The layout runs before the next mouse message (render priority is above input), so the music area starts 50 units higher. OnMusicMove (src/GuitarProWizard.App/EditorView.xaml.cs:881) then measures against the music area again (PixelsOf, src/GuitarProWizard.App/EditorView.xaml.cs:1184-1189), so one pixel of real movement arrives as a move of about 50 units and goes to DragTo, as the mouse is captured. src/GuitarProWizard.Core/Editing/EditorMouse.cs:89 (Drag) begins a drag from 4 pixels on. The guard 'A small move inside the pressed beat is still a click' (src/GuitarProWizard.Core/Editing/EditorMouse.cs:110) does not help: the point now hits another staff or line, so target.Beat is another beat and SelectDraggedRange runs. src/GuitarProWizard.Core/Editing/Selection.cs:274 (ExtendTo) takes every beat of all tracks between the two, from the one time to the other. All tracks are shown when a song opens (src/GuitarProWizard.Core/Editing/EditorScreen.cs:62), so in a band song the staff below is another instrument. Tried to disprove: SetViewport (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:368) only draws again for the new height and does not scroll against the slide; nothing keeps the press point in window coordinates; ReleaseClick does not take the range back. Only when the point still falls on the same beat, or on no staff at all, does it stay a click. The line that is emptied with the click came with commit ff8364ac. R3-VD20-002 is about real small moves with Ctrl; its larger distance would not cover a slide of 50 units.",
+      "how_to_see": "Open a song with several tracks and no section names. Press Ctrl+Alt+Right: the red line 'There is no section after this bar.' appears above the music (a Fret of 30 in Details does it too). Now click a note in the upper half of the window as you always do. Instead of one note, a range that reaches down to the staff or line below is selected.",
+      "root_cause": "The line above the music takes room from the music, and it is removed in the middle of a mouse press, while the press and the moves are measured from the top edge of the music area.",
+      "fix": "Do not move the music between the press and the end of the click. In ClickAt only remember that the line is to go, and empty Message a little after the button is let go (after the double-click time of Windows), unless a newer message was written meanwhile. A click that opens a window or a box in Details may empty it at once, as no drag follows there; let the mouse go first. Use the same method for the overview strip when R6-G06-007 is built: its repair empties the line at the start of ShowOverviewCursor, which would slide the strip under a held mouse in the same way. Put the small rule (which message to take away, and when) in a Core class with an injected clock. Tests: a press with a message leaves it, the release and the waiting time take it away, a new message written by the click stays. Look once at the running app: a click, a Ctrl+click and a double click right after a refused key.",
+      "open_task": null
+    }
+  ]
+}

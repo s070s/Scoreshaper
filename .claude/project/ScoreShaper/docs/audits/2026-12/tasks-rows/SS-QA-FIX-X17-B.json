@@ -1,0 +1,302 @@
+[
+ {
+  "id": "SS-QA-FIX-X17-004",
+  "title": "Fix QA-X17-004: Program words a guitarist does not know appear across the Editor: ticks, raw MIDI ranges, 'alphaTab', MIDI channels",
+  "objective": "QA-X17-004: Speak in the user's units: note values or beats for time ('up to a 1/32 note', 'Lead time: 1/64'), plain words for MIDI ranges ('Loudness goes from 1 (softest) to 127 (loudest)'), the time signature instead of a bar length in ticks, and 'too many tracks for one MIDI file (16 at most)' for channels. Replace '(alphaTab)' with what failed and what to do ('The MIDI file of this part could not be written. Try again; if it happens again, send log.txt through Help > Support.'). Use 'check' for tick boxes in the Keyswitch dialog. Where a tick number must stay, add '(960 = one beat)'.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X17-004)",
+  "fr": [
+   "QA-X17-004 (medium, language): Visible texts use the program's internal units and names. 'Tick' as a time unit appears in 20 labels, previews and messages, and nothing in the app says how long a tick is; in the Keyswitch dialog 'tick' even means two things in two rows ('tick a technique' and 'ticks before the note'). Messages quote raw MIDI ranges with no meaning ('a value of -8192 to 8191', 'pitches 0-127 and velocity 1-127', 'A velocity goes from 1 to 127', 'outside the normal pitch range (0-127)'). Five messages name the library 'alphaTab' ('The MIDI writer (alphaTab) did not finish for this part'), and two say 'All MIDI channels of this song are used'. 'Controller (pitch bend)' is a colour choice. 'Instrument 25 is not a Guitars sound.' shows a MIDI program number and an internal family name. The lanes reported ticks and cents for single screens (QA-L10-008, QA-L11-014, QA-L13-016); this finding covers the rest of the app. Fix: Speak in the user's units: note values or beats for time ('up to a 1/32 note', 'Lead time: 1/64'), plain words for MIDI ranges ('Loudness goes from 1 (softest) to 127 (loudest)'), the time signature instead of a bar length in ticks, and 'too many tracks for one MIDI file (16 at most)' for channels. Replace '(alphaTab)' with what failed and what to do ('The MIDI file of this part could not be written. Try again; if it happens again, send log.txt through Help > Support.'). Use 'check' for tick boxes in the Keyswitch dialog. Where a tick number must stay, add '(960 = one beat)'."
+  ],
+  "ac": [
+   {
+    "description": "QA-X17-004 no longer happens: Editor > Tools > Generate > Keyswitch: the dialog asks to 'tick a technique' and for a 'Lead time (ticks before the note)'. Type 0 in Humanize's timing row: the sentence speaks of ticks. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X17-004: Ticks as time: src/GuitarProWizard.Core/Editing/HumanizeTool.cs:20, :44; RandomizeTool.cs:44, :46; KeyswitchTool.cs:52-53 (both meanings), :118; KeyswitchMap.cs:71; BendCurve.cs:69; ChangeDurationCommand.cs:27; NotePerformance.cs:52, :62; PolyrhythmTool.cs:165, :172; RollEditTools.cs:36, :155, :201; PianoRoll/RollOperations.Retime.cs:100; PianoRoll/RollOperations.Rhythm.cs:36. Raw MIDI ranges: NotePerformance.cs:47, :62; PatternLibrary.cs:108; EditorSidePanel.cs:349; NoteFilter.cs:125; PianoRoll/RollLane.cs:101; PianoRoll/RollChangeCommand.cs:275; src/GuitarProWizard.Core/Export/ScoreWriters.cs:26. alphaTab: ScoreWriters.cs:18, :77; src/GuitarProWizard.Core/Building/BarPool.cs:191; src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:93; src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:87 and Editing/EditorPage.cs:240 (thrown texts that reach part reasons). Channels: Editing/EditorSongs.cs:152; Editing/TrackCommands.cs:190. Others: PianoRoll/RollNoteColours.cs:71; TrackCommands.cs:68. List: rg -n -i '\\bticks?\\b|alphaTab|0-127|8191|channels' src/GuitarProWizard.Core --glob '!**/obj/**'",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/HumanizeTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Building/BarPool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~HumanizeToolTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X17-005",
+  "title": "Fix QA-X17-005: About 25 error messages pass on Windows' own error text and say nothing about what to do",
+  "objective": "QA-X17-005: Map the common exception types once (one helper in Core, used by every site above): UnauthorizedAccessException and IOException sharing violations to 'it is read-only or open in another program', DirectoryNotFoundException and DriveNotFoundException to 'the folder or drive is not there any more', PathTooLongException to 'the path is too long', and anything else to 'an unexpected problem; details are in log.txt'. Write the raw text only to log.txt. End each message with the next step ('Close it in the other program, then try again.').",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X17-005)",
+  "fr": [
+   "QA-X17-005 (medium, language): Many error messages are a short start plus the raw text of the system error, for example 'The song could not be written: ' followed by a .NET message that may hold a full path, an English technical sentence or a message in the Windows language. They seldom say what to do next. A few messages of the app show the good pattern already ('it is read-only or open in another program. Nothing was saved.'). QA-L03-023 reported one case (Open with your default program); this is the same pattern in about 25 places. Fix: Map the common exception types once (one helper in Core, used by every site above): UnauthorizedAccessException and IOException sharing violations to 'it is read-only or open in another program', DirectoryNotFoundException and DriveNotFoundException to 'the folder or drive is not there any more', PathTooLongException to 'the path is too long', and anything else to 'an unexpected problem; details are in log.txt'. Write the raw text only to log.txt. End each message with the next step ('Close it in the other program, then try again.')."
+  ],
+  "ac": [
+   {
+    "description": "QA-X17-005 no longer happens: Open a song in the Editor, make its file read-only in Explorer while a backup is due, or unplug the drive of the songs folder while Watch folder is on: the message ends in Windows' own wording. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X17-005: Raw error text added to a user message: src/GuitarProWizard.Core/Editing/SongSaver.cs:74, :191; Editing/EditorBackups.cs:141; Editing/EditorPlayback.cs:57; src/GuitarProWizard.Core/Audio/AudioSongSaver.cs:79; src/GuitarProWizard.Core/Playback/PracticePlayback.cs:57, :78; Playback/PartPlayback.cs:63; src/GuitarProWizard.Core/Validation/OutputValidator.cs:71, :98; src/GuitarProWizard.Core/Batch/SongProcessor.cs:69, :398, :603; Batch/BatchProcessor.cs:493; src/GuitarProWizard.Core/Export/DragSelection.cs:138, :192; Export/DragMidi.cs:70; src/GuitarProWizard.App/HelpTexts.cs:60, :74; src/GuitarProWizard.App/Dialogs.cs:307; src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:77; MainViewModel.Run.cs:553; MainViewModel.Drag.cs:107; MainViewModel.cs:282, :326. Good pattern: src/GuitarProWizard.Core/Editing/SongFiles.cs:120, :179; SongSaver.cs:137, :190; Export/SafeFile.cs:39. List: rg -n '\\{(ex|exception|error|failure)\\.Message\\}|\\+ (ex|exception|error)\\.Message' src/GuitarProWizard.Core src/GuitarProWizard.App",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioSongSaver.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Playback/PracticePlayback.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Validation/OutputValidator.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Export/DragSelection.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/HelpTexts.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Dialogs.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongSaverTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X17-006",
+  "title": "Fix QA-X17-006: The files a run makes are called 'parts' in the results and 'practice loops' in the presets, and 'loop' means a playback repeat everywhere else",
+  "objective": "QA-X17-006: Keep 'part' for the files a run makes and 'loop' only for repeated playback: rename the presets to 'Practice parts of 4 bars, repeats left out', 'Practice parts of 1 beat' and so on (keep the old names in the preset rename map, as BuiltInPresets.cs:58-61 already does for earlier names) and reword PresetGuide.cs and SettingsPage.xaml:207 the same way.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X17-006)",
+  "fr": [
+   "QA-X17-006 (medium, ai-feel): A run cuts songs into parts: the results table, Details, the drag text and the counts all say 'part'. But 19 preset names and descriptions call the same files 'practice loops' ('Practice loops of 4 bars, repeats left out'), and the Split page calls the Every N beats result 'short practice loops'. In the Play bar under the results, the Editor and the roll, 'loop' means something else: playing a stretch again and again ('Loop on or off', 'Give both the first and the last bar of the loop'). So a user who picks 'Practice loops of 4 bars' gets 'parts', and the 'loop' controls do not act on those files. QA-L02-008 reported the preset names; this finding covers the whole app. Fix: Keep 'part' for the files a run makes and 'loop' only for repeated playback: rename the presets to 'Practice parts of 4 bars, repeats left out', 'Practice parts of 1 beat' and so on (keep the old names in the preset rename map, as BuiltInPresets.cs:58-61 already does for earlier names) and reword PresetGuide.cs and SettingsPage.xaml:207 the same way."
+  ],
+  "ac": [
+   {
+    "description": "QA-X17-006 no longer happens: Start page, Presets: choose 'Practice loops of 4 bars, repeats left out' and press Process: the results list 'parts'. Then use Loop in the Play bar: it repeats bars inside one part. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X17-006: Loops = output parts: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:28-31, :64, :83, :88-90, :210; Settings/PresetGuide.cs:38-41, :78-79; src/GuitarProWizard.App/SettingsPage.xaml:207. Parts = output parts: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:343; src/GuitarProWizard.Core/Batch/ResultWords.cs:22; Export/DragSelection.cs:203, :210. Loop = repeat playback: src/GuitarProWizard.Core/Playback/PracticePlayback.cs:94, :99, :121; Editing/EditorKeys.cs:398; Editing/EditorTools.cs:755-763; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs:143-150; EditorViewModel.cs:1717. List: rg -n -i '\\bloops?\\b' src/GuitarProWizard.Core/Settings src/GuitarProWizard.App/SettingsPage.xaml",
+   "Settled (QA-X17-006): Which word should name the files a run makes? -> Part everywhere (presets renamed) (The results, Details, drag texts and guide already say part, and 'loop' is needed for repeated playback.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Batch/ResultWords.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Playback/PracticePlayback.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BuiltInPresetsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X17-007",
+  "title": "Fix QA-X17-007: 'Instrument' means three different things, and the same grouping is called 'instrument' and 'family'",
+  "objective": "QA-X17-007: Use 'family' (or the plain 'kind of instrument') for the grouping in preset names, descriptions and the Output page ('Whole songs, one file per family'; 'Family folders (Guitars, Bass …)'), 'sound' for a track's General MIDI sound in the Editor ('Change sound', 'Choose a sound from the list'), and rename the tool group 'Instrument' to 'Strings and tuning' or similar. Keep 'instrument' only where it means a real instrument (the Audio area). Update the guide.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X17-007)",
+  "fr": [
+   "QA-X17-007 (medium, ai-feel): In presets and folder settings 'instrument' means a family of tracks (all guitars together): 'Whole songs, one file per instrument' is the choice the Tracks page calls 'File per family', and 'Instrument folders (Guitars, Bass...)' are family folders. In the Editor 'instrument' is one track's sound ('Change instrument', 'Choose an instrument from the list'). The Tools menu has a group 'Instrument' that holds Tuning, Pitch Range and Keyswitch. In the Audio area 'One instrument' means one sound source. The preset guide even has to explain the difference ('one file per instrument gives one guitar file and one file per track gives two; choose File per family'). QA-L02-008 reported 'instrument' and 'family' in preset names only. Fix: Use 'family' (or the plain 'kind of instrument') for the grouping in preset names, descriptions and the Output page ('Whole songs, one file per family'; 'Family folders (Guitars, Bass …)'), 'sound' for a track's General MIDI sound in the Editor ('Change sound', 'Choose a sound from the list'), and rename the tool group 'Instrument' to 'Strings and tuning' or similar. Keep 'instrument' only where it means a real instrument (the Audio area). Update the guide."
+  ],
+  "ac": [
+   {
+    "description": "QA-X17-007 no longer happens: Start page, Presets: 'Whole songs, one file per instrument'; then All settings > Tracks > Output files: the same result is 'File per family'. In the Editor, Tools > Instrument holds Tuning, not instrument changes. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X17-007: Instrument = family: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:9, :10, :37, :46, :50, :150; Settings/PresetGuide.cs:48, :60, :63, :64; src/GuitarProWizard.App/SettingsPage.xaml:759. Family: src/GuitarProWizard.App/ViewModels/Choices.cs:59 ('File per family'); SettingsPage.xaml:467, :540, :755; src/GuitarProWizard.Core/Tracks/ReorderOperation.cs:67, :75. Instrument = sound: src/GuitarProWizard.Core/Editing/TrackCommands.cs:68, :80, :326; Editing/EditorSidePanel.cs:361, :375; src/GuitarProWizard.App/AddTrackWindow.xaml.cs:63. Tool group: src/GuitarProWizard.Core/Editing/TuningTool.cs:13. Audio: src/GuitarProWizard.Core/Audio/AudioChoice.cs:11; Audio/AudioAddonScreen.cs:37.",
+   "Settled (QA-X17-007): Which word should name the grouping Guitars, Bass, Drums, Keys ...? -> Family (The Tracks page, the track rules and the file name field {track} already use 'family', so only presets and two Output rows change.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/Choices.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Tracks/ReorderOperation.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/AddTrackWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TuningTool.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioChoice.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BuiltInPresetsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-X17-008",
+  "title": "Fix QA-X17-008: 'Roll' names the piano roll, a drum roll and the dice button of the tool dialogs",
+  "objective": "QA-X17-008: Name the dice button 'New random' (or 'Shuffle') and the row 'Random pattern number (New random picks another)', and say 'piano roll' in full in menu lines and group names ('Open in piano roll', 'Piano roll view', 'Piano roll playback'). 'Drum roll' can stay once 'roll' alone no longer means the piano roll.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X17-008)",
+  "fr": [
+   "QA-X17-008 (medium, ai-feel): 'Roll' alone stands for the piano roll in 'Open in roll', 'Edit this track in the roll' and the Tools groups 'Roll view' and 'Roll playback'. In Tools > Drums and tracks, 'Drum roll' (a drum technique) sits among roll tools such as 'Move to track'. In five tool dialogs a button named 'Roll' picks a new random seed, and the seed row says 'Seed (Roll picks a new one)'; 'seed' itself is a programmer word. A user reading 'Roll' in a tool dialog can expect it to open or affect the piano roll. Fix: Name the dice button 'New random' (or 'Shuffle') and the row 'Random pattern number (New random picks another)', and say 'piano roll' in full in menu lines and group names ('Open in piano roll', 'Piano roll view', 'Piano roll playback'). 'Drum roll' can stay once 'roll' alone no longer means the piano roll."
+  ],
+  "ac": [
+   {
+    "description": "QA-X17-008 no longer happens: Editor > Tools > Velocity > Humanize: the dialog has a 'Roll' button next to 'Seed'. Tools > Drums and tracks: 'Drum roll' next to the piano roll's track tools. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-X17-008: Piano roll: src/GuitarProWizard.Core/Editing/EditorTools.cs:756, :1173; Editing/RollViewTools.cs:95, :97; src/GuitarProWizard.App/PianoRollView.xaml:296; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.RulerBars.cs:17. Drum roll: EditorTools.cs:1055-1056; Editing/DrumRollCommand.cs:13-15. Dice button: src/GuitarProWizard.App/ToolDialog.xaml.cs:119-120 (Content = \"Roll\"); src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:20 ('Seed (Roll picks a new one)'), used by ArpeggioTool, HumanizeTool, PolymeterTool, RandomPatternTool and RandomizeTool. QA-L11-019 and QA-L10-022 reported when Seed shows; not its name.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorTools.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/PianoRollView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.RulerBars.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/HumanizeCommands.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorToolsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

@@ -1,0 +1,158 @@
+{
+ "id": "EXTRA",
+ "round": "r10",
+ "verdicts": {
+  "R10-VL20-001": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator: neither report.csv nor the planned list names the song name, so the planned lookup has nothing to read."
+  },
+  "R10-VL20-002": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator: both copies go through Guitar Pro bytes and only CopyAll brings values of the notes back."
+  },
+  "R10-VL20-003": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator: the sentence is added to the warnings and every warning that is no nothing-changed note makes Check."
+  },
+  "R10-VL23-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: Restring runs for every empty track and gives the same clef again within one family, so the unconditional reset would drop the octave sign."
+  },
+  "R10-VL02-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the commands take the staff of the cursor's track only once, so the second tab staff keeps the old strings; 37 tracks in 12 real songs have two."
+  },
+  "R10-VL24-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: Double staff refuses some songs for a reason that has nothing to do with a template, so the template must not depend on it."
+  },
+  "R10-VL25-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a full 4/4 bar is exactly half of 8/4, so the rule needs the limit that the first bar is shorter than its own usual bar."
+  },
+  "R10-VL26-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the field is emptied by the next call, so a background task reads the empty list."
+  },
+  "R10-VL26-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the four places are not named in the task."
+  },
+  "R10-VL26-003": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator: the count of a stopped Preview is kept as the size of the whole run and switches off the guard inside the run."
+  },
+  "R10-VL04-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: only section marks travel with whole bars; repaired in the task of R9-U04-001."
+  },
+  "R10-VL05-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: both copy steps take only the ties off."
+  },
+  "R10-VL05-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the method clears texts and notes only; repaired in the task of R5-F02-001."
+  },
+  "R10-VL06-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a mark of the whole beat is written on the beat where the held note starts."
+  },
+  "R10-VL06-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: worked through by the checker in the sources of alphaTab; needs an ear at the live look."
+  },
+  "R10-VL06-003": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the sign is set on the beat of the tie's start only."
+  },
+  "R10-VL08-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the place of the copy is worked out on the grid of straight notes, so a triplet at the start of the bar moves it."
+  },
+  "R10-VL09-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the reader gives the string staff the clef without its octave sign; repaired beside SS-QB-C01-B23."
+  },
+  "R10-VL11-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the b has no meaning for the reader, so both numbers become struck notes."
+  },
+  "R10-VL11-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: one sign the reader does not expect makes the row no tab row."
+  },
+  "R10-VL12-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the effect bands share a row by their kind; needs a live look."
+  },
+  "R10-VL13-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: How alike judges the whole stretch, so one quite different bar inside goes out with it although it stands nowhere else."
+  },
+  "R10-VL16-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the sentence is built from the first staff; repaired in the task that gives the cursor a staff."
+  },
+  "R10-VL17-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator after reading Pyin.cs, PyinViterbi.cs and NoteCutter.cs: nothing in the chain looks at loudness, so a steady hum is a note like any other. Needs a real recording to see how often it happens."
+  },
+  "R10-VL19-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the name is only set by the tuning commands; only the guide is corrected."
+  },
+  "R10-VL18-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: one press of the key per chord is enough, copies only pile up."
+  },
+  "R10-VL18-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a refusal that is known before the window opens should come before it."
+  },
+  "R10-VU01-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the advice names a button that is grey in that mode."
+  },
+  "R10-VU02-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the planned stop for a full disk must know the sheet writers too."
+  },
+  "R10-VU02-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the page looks at the first song only."
+  },
+  "R10-VU05-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a beat without notes has no slash to keep."
+  },
+  "R10-VU06-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: every place that writes string and fret must ask the same helper."
+  },
+  "R10-VU06-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: both are lines of the Technique menu, so they are playing marks too."
+  },
+  "R10-VU08-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a sign inside a bar cannot be written there, so the person must be told."
+  },
+  "R10-VU08-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator as likely: the library drops such a note silently; its own code was not read, so the task starts with a test."
+  },
+  "R10-VU09-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the same shared step for the lost keyboard has to be used in these places too."
+  },
+  "R10-VU10-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator after adding up the rows of EditorView.xaml: only the music row gives way. Needs a live look at both sizes."
+  },
+  "R10-VU10-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the notices stand in a row without a limit above the table. Needs a live look."
+  }
+ }
+}

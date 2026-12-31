@@ -1,0 +1,131 @@
+{
+  "id": "B18",
+  "round": "r2",
+  "checked": [
+    "docs/manual/guide.md lines 1523-1604 (the roll's key and mouse table): every key and mouse line against EditorKeys, EditorTools and RollHelp",
+    "docs/manual/guide.md lines 1605-1845: showing the roll, tools, selection, lanes, scales and stamps, ruler, hearing notes, keyboard piano, MIDI keyboard, recording, followed into the roll's view, view models, gestures and commands",
+    "docs/manual/guide.md lines 1846-2052: MIDI merge and export, guitar and drum tools, tracks, the list of roll tools, help in the roll, what the roll cannot do",
+    "docs/manual/guide.md lines 2053-2175: the Audio chapter against the add-on lookup, the job, the result page, the song builder and the check bar",
+    "docs/manual/guide.md lines 2177-2249: the Settings reference against SettingsPage.xaml, the setting choices, the validator, the reset and the Sound page",
+    "docs/manual/guide.md lines 2251-2322: the 41 presets, their names and the whole table of old names against BuiltInPresets",
+    "docs/manual/guide.md lines 2324-2424: safety, Demo and Full, questions, Support, problem box, keyboard",
+    "The five pictures of this part (guide-2.10.0-roll, -roll-split, -audio, -audio-result, -audio-check): their captions fit what they show"
+  ],
+  "already_known": [
+    "R1-C02-016",
+    "R1-C10-012",
+    "R1-C10-018",
+    "R1-VC10-002",
+    "R1-C12-007",
+    "R1-C15-003",
+    "R1-C15-007",
+    "R1-C15-011",
+    "R1-C15-012",
+    "R1-U07-010"
+  ],
+  "not_checked": [
+    "Nothing was run: how the roll, a real MIDI keyboard, the sound and the Audio Add-on behave on screen was read from the code only.",
+    "Sentences about Windows itself (SmartScreen, Smart App Control), Excel and the refund rules were not checked against an outside source.",
+    "How well the audio models find notes (the shares and times the Audio chapter names) was not measured."
+  ],
+  "findings": [
+    {
+      "id": "R2-B18-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the piano roll, R enters no rest for a MIDI keyboard after a restart or when entry was switched on in the score",
+      "problem": "The guide says that with Keyboard entry on, keys played on a MIDI keyboard become notes and the R key enters a rest. The switch is remembered and is shared with Note, MIDI keyboard in the score. But R listens only while a second switch, Keyboard piano, is on too, and that one is forgotten when the app closes. So after a restart, or when entry was switched on in the score, the MIDI keyboard writes notes in the roll while R starts Ramp note, a pitch glide, instead of a rest. The letter keys do not enter notes either, although the menu shows a check mark at Keyboard entry. The other way round, switching Keyboard piano off also stops the MIDI keyboard from entering notes, in the score too, and the message only says that Keyboard piano is off.",
+      "proof": "Promise: docs/manual/guide.md:1823-1824 (the same switch as in the score, 'The R key enters a rest') and docs/manual/guide.md:1805. The remembered switch: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:33-46 (EntersKeyboardNotes reads and saves MidiKeyboardEntry); the score sets the same one at src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:309. The second one is a plain field, off at every start: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:23, set only at :186 and :207. Notes of a MIDI keyboard need only the first: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:122-127. The rest is reached only through src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:54 (returns when isKeyboardPiano is false, before IsMidiRestKey at :59), and src/GuitarProWizard.App/PianoRollView.xaml.cs:128 stops even earlier. The key then goes on to src/GuitarProWizard.App/PianoRollView.xaml.cs:145 (HandleRollScopeKey), where R is Ramp note (src/GuitarProWizard.Core/Editing/EditorTools.cs:1061-1062). Letters enter notes only through PianoKeyUp (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:83-98), which needs the same field; the check mark at :312 looks only at the remembered switch. Switching the piano off clears the shared switch at :187-190, with only the words of :195.",
+      "how_to_see": "Connect a MIDI keyboard, switch on Keyboard entry in the roll and restart ScoreShaper (or switch on Note, MIDI keyboard in the score and press F3). Play a key in the roll: a note is entered. Press R: Ramp note starts and no rest is entered.",
+      "root_cause": "The rest key of the MIDI keyboard sits inside the code of the letter-key piano, and the two switches are changed together in some places and apart in others.",
+      "fix": "In PianoRollView.HandlePianoKey ask for the MIDI rest first: when IsMidiRestKey is true, enter the rest whether Keyboard piano is on or not (move the check in front of the isKeyboardPiano test in PianoKeyDown). Take 'EntersKeyboardNotes = false' out of ToggleComputerKeyboard, or say it in the notice. Say in the guide that the letter keys need Keyboard piano. Tests: with the saved switch on, Keyboard piano off and a MIDI keyboard on, R moves the cursor one step and Ramp note does not run; switching Keyboard piano off leaves the shared switch as it was."
+    },
+    {
+      "id": "R2-B18-002",
+      "area": "help",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide and the tool texts say that a harmonic keeps the pitch of the note, but on most low frets the note sounds higher",
+      "problem": "The guide says that Natural harmonic keeps the pitch of the note and skips a pitch with no such place, and that Other harmonics does the same. The two lines of the tool list say 'keeping their pitch'. That is no longer so: when no fret gives the same pitch, the harmonic is set on the fret where the note is, as in Guitar Pro, and the note sounds higher. A plain note on fret 5 sounds 19 semitones higher as a natural harmonic, and an artificial, pinch or tapped harmonic on any fret below 12 sounds an octave higher. In one selection some notes keep their pitch and others jump. A reader who trusts the text does not expect the melody to change.",
+      "proof": "Wrong words: docs/manual/guide.md:1928-1930, src/GuitarProWizard.Core/Editing/EditorTools.cs:1121 and :1128 (the texts of the two tools), src/GuitarProWizard.Core/Editing/HarmonicTool.cs:29 (the field of the score's Harmonic window: 'the note keeps its pitch') and the class comment src/GuitarProWizard.Core/Editing/PianoRoll/RollMarkCommand.cs:10-11. What happens: src/GuitarProWizard.Core/Editing/PianoRoll/RollMarkCommand.cs:186-195 looks for a fret with the same pitch and otherwise uses KeepFret (:202-217), which leaves the fret and sets the harmonic; only a fret where nothing rings gives null and is skipped. The heights are in src/GuitarProWizard.Core/Pitch/HarmonicPitches.cs:21 (Above: 24 at fret 5, 12 at the octave). The score's window has the same code at src/GuitarProWizard.Core/Editing/HarmonicCommand.cs:91-107. The app side is wanted: commit 3a338d6c 'harmonics keep the fret like Guitar Pro when no pitch-keeping fret exists' and tests/GuitarProWizard.Tests/Editing/Stage2/HarmonicOnFifthFretTests.cs. The texts were not changed with it.",
+      "how_to_see": "In the piano roll select a note on fret 5 of a guitar track and choose Technique, Natural harmonic. The note stays on fret 5 and moves up 19 semitones, although the guide says the pitch is kept or the note is skipped.",
+      "root_cause": "The behaviour was changed on purpose for Guitar Pro's way, but the guide, the tool texts and the comment kept the old rule.",
+      "fix": "Guide: 'When another fret of the string rings the same pitch as a harmonic, the note moves there and keeps its pitch. Otherwise the harmonic is set on the fret where the note is, as in Guitar Pro, and it sounds higher. A fret where nothing rings is skipped and named.' Say the same in short in the two tool texts and in the field text of the Harmonic window, and correct the comment. Test: the texts of the harmonic tools no longer say 'keeping their pitch'."
+    },
+    {
+      "id": "R2-B18-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Natural harmonic pressed twice does not give the note back: fret 5 ends on fret 24 and fret 7 on fret 19",
+      "problem": "Natural harmonic is one line that turns the mark on and off. Turned on for a plain note on fret 5, it leaves the fret and the note sounds higher. Turned off again, it keeps that higher sound and moves the note to fret 24. So trying the mark and taking it off leaves a note two octaves above the open string, at a place nobody would play, and nothing is said. Fret 7 ends on 19. An artificial, pinch or tapped harmonic put on fret 5 and taken off with No harmonic ends on fret 17. Harmonics that were in the opened song on fret 5 or 7 do the same with Natural harmonic and with None in the Harmonic window.",
+      "proof": "Turning on: src/GuitarProWizard.Core/Editing/PianoRoll/RollMarkCommand.cs:189 finds no place for a note that sounds 5 above the open string (only 12, 19, 24 and 28 are in src/GuitarProWizard.Core/Pitch/HarmonicPitches.cs:12-18), so KeepFret (:202-217) sets the harmonic on fret 5. Turning off: :186 adds the height of the harmonic (5 + 19 = 24 semitones above the open string), :193 takes that number as the plain fret, and :195 accepts it because StaffPitch.FretFits allows frets up to 24. The score's Harmonic window has the same lines: src/GuitarProWizard.Core/Editing/HarmonicCommand.cs:74-79 and :91. R1-C07-010 is the same place for frets 3, 4 and 9, where the result is above fret 24 and the mark cannot be taken off at all; its fix returns the note's own fret only when the high fret does not fit, so frets 5 and 7 and the octave harmonics would still jump. The only test of on and off (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollTechniqueTests.cs:96-112) starts on fret 19, where both ways agree.",
+      "how_to_see": "Select a note on fret 5 of a guitar track, choose Technique, Natural harmonic, and choose it once more. The note is now on fret 24.",
+      "root_cause": "Since harmonics may be set on the note's own fret, turning on no longer always keeps the pitch, but turning off still does, so the two are not each other's opposite.",
+      "fix": "Make taking off leave the fret where it is whenever the harmonic is a plain one of its fret, as Clear techniques and Guitar Pro do: in one shared method for RollMarkCommand and HarmonicCommand return the note's own fret with no harmonic. This also mends R1-C07-010. Change the test that expects fret 19 back from fret 7, and add on and off for frets 5, 7 and 12 and for an artificial harmonic on fret 5: each ends on its first fret. If the way back from 7 to 19 must stay, it is Undo's work.",
+      "question": {
+        "text": "What should taking a harmonic off do with the fret?",
+        "options": [
+          "Leave the fret as it is, like Guitar Pro and Clear techniques",
+          "Keep the high sound and move the note to a high fret, as now"
+        ],
+        "chosen": "Leave the fret as it is, like Guitar Pro and Clear techniques",
+        "why": "On and off are then opposites for every low fret, and frets 3, 4 and 9 need no rule of their own.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R2-B18-004",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Nine small sentences of the piano roll chapter and one of the questions do not match the app",
+      "problem": "A reader who follows these sentences gets something else. (1) Dragging across bars in the velocity lane gives them one value only with Alt held; without it a sloping line is drawn or one bar moves. (2) Clicking a faint note changes the track only with the Select tool; with the Pencil, the tool you start with, it draws a note. (3) With the speaker button of the Stamp on, a chord placed with Enter is silent; only a click is heard. (4) The tools of the roll are said to answer 'Show the piano roll first' while the score shows, with four exceptions; Play from bar, Metronome volume, Stop all sound and Computer keyboard velocity work there too. (5) Tab goes from the roll to the score only in the split view, and the F6 list leaves out the percussion pane and the strip with the song's overview. (6) The repeat button beside the selection is not there on a drum track. (7) A MIDI file dropped on the roll goes to the nearest grid line also when Snap is off. (8) 'double click' finds four mouse lines in the Shortcuts window, not two. (9) 'pencil' finds a mouse line too. (10) A question near the end asks about 'Move to C/Am', a name the window no longer has: it is Mode To key with Target key C Major.",
+      "proof": "(1) docs/manual/guide.md:1724-1725; src/GuitarProWizard.Core/Editing/PianoRoll/RollLaneGestures.cs:122-133 paints only with Alt, as the hint at src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Lane.cs:15 says. (2) docs/manual/guide.md:1588 and :1904, the same line in src/GuitarProWizard.Core/Editing/PianoRoll/RollHelp.cs:47; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:275 asks for the Select tool. (3) docs/manual/guide.md:1762-1763; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Scale.cs:275-287 and src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.Stamp.cs:60-72 set nothing to hear, only the mouse way at :104-108 does. (4) docs/manual/guide.md:2015; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:301-311, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Guitar.cs:85-89 and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:215-221 have no such refusal. (5) docs/manual/guide.md:1617; src/GuitarProWizard.App/EditorView.xaml.cs:1237 and :1298-1310. (6) docs/manual/guide.md:1581 and :1689; src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:87-92 gives nothing on a drum staff. (7) docs/manual/guide.md:1849; src/GuitarProWizard.Core/Editing/PianoRoll/RollMidiImport.cs:99-106 always calls RollGrid.Snap. (8, 9) docs/manual/guide.md:2030; src/GuitarProWizard.Core/Editing/PianoRoll/RollHelp.cs:44, :45, :49 and :51. (10) docs/manual/guide.md:2374 'Why does Retune or Move to C/Am refuse so many songs?'; src/GuitarProWizard.App/ViewModels/Choices.cs (TransposeModes, 'To key') and src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:206.",
+      "how_to_see": "Open a song, press F3, keep the Pencil and click a faint note of another track: a note is drawn. Then drag across the bars of the velocity lane without Alt.",
+      "root_cause": "Later changes of the roll and its rules were not carried into the older sentences of the chapter.",
+      "fix": "Correct the sentences in the guide, and add '(Select tool)' to the 'Click a faint note' line of RollHelp, from which the key table comes. For (3) let the Enter way fill the notes to hear as the click does, one line in RollGestures.PlaceStampAtPointer, and leave the sentence; for (7) say 'on the nearest grid line'. Tests: a stamp placed with Enter has notes to hear when the speaker is on; the guide's number of double-click lines equals the count in RollHelp."
+    },
+    {
+      "id": "R2-B18-005",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Demo's limit of 10 songs from audio is written in the guide and on the Audio page, but it never applies",
+      "problem": "The guide and the Audio page of the Demo say 'up to 10 songs per run, as with files'. On the Audio page one run makes one song, so there is nothing to count to 10, and a Demo user can make as many songs from audio as wanted, one after the other. The sentence tells a possible buyer about a limit that is not there and makes the Demo look smaller than it is.",
+      "proof": "docs/manual/guide.md:2173 and src/GuitarProWizard.Core/Audio/AudioChoice.cs:50 and :55-57 promise the limit. The counter is a field of the saver, src/GuitarProWizard.Core/Audio/AudioSongSaver.cs:28, checked at :42. Every finished job makes a new result page (src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:169) and every result page a new saver (src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:55), so the counter starts at 0 for every sound file and the check can never be true in the window.",
+      "how_to_see": "Read the code: in the Demo, make songs from eleven sound files one after the other; the eleventh is saved like the first.",
+      "root_cause": "The limit was written for a run of many sound files, but the page takes one file at a time.",
+      "fix": "Say what is true: 'The Demo makes songs from audio like the full version, one sound file at a time, without a limit; your checks cannot be saved', in the guide and in AudioChoice, and take the limit out of AudioSongSaver. Test: the Demo's lines on the Audio page name no number of songs.",
+      "question": {
+        "text": "Should the Demo have a limit for songs made from audio?",
+        "options": [
+          "No limit: correct the words",
+          "Yes: count the songs from audio since the app was started, at most 10"
+        ],
+        "chosen": "No limit: correct the words",
+        "why": "It is what the Demo has done since audio input came, and the checked notes cannot be saved in the Demo anyway.",
+        "owner_question": true
+      }
+    },
+    {
+      "id": "R2-B18-006",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In All settings, Tab reaches the Change… button before its folder box, against what the guide says",
+      "problem": "The guide says for keyboard users that each box comes before its Change… button. On the Start page that is so. On the Songs and files page of All settings the Tab key goes to Change… first and then back to the box at its left, for the songs folder and for the save folder. Someone who works without a mouse or with a screen reader hears a browse button before knowing which box it belongs to.",
+      "proof": "Promise: docs/manual/guide.md:2416 'Tab and Shift+Tab move through the boxes and buttons in the order you read them: each box comes before its Change… button.' On the Start page the order is set by hand: src/GuitarProWizard.App/MainWindow.xaml:156-162 and :369-375 (TabNavigation Local, box TabIndex 0, button TabIndex 1). On the settings page the button is the first child of the panel and no order is set: src/GuitarProWizard.App/SettingsPage.xaml:119-123 and :154-158; the page's only setting is TabNavigation Local at src/GuitarProWizard.App/SettingsPage.xaml:21. Without a TabIndex WPF follows the order of the children.",
+      "how_to_see": "Press Ctrl+, to open All settings, Songs and files, and press Tab until the songs folder row: Change… is reached first, then the box.",
+      "root_cause": "The order set for the Start page was not repeated for the two rows of the settings page.",
+      "fix": "Give the two DockPanels KeyboardNavigation.TabNavigation Local with TabIndex 0 on the box and 1 on the button, as on the Start page. Test: read SettingsPage.xaml and check that every Change… button has a higher TabIndex than its box."
+    }
+  ]
+}

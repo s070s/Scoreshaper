@@ -1,0 +1,42 @@
+{
+ "id": "K08",
+ "round": "r9",
+ "verdicts": {
+  "R9-K08-001": {
+   "verdict": "changed",
+   "fix": "Keep the owner's four fixed colours (orange, green, purple, no picker), but give each a darker shade for a light sheet and a lighter one for a dark sheet, as the track colours already have: for example A65B00, 1F7A3A, 7D3C98 on white (5.1, 5.4, 7.1) and FFA333, 5FCB80, C58BE0 on 2B2B2B (7.1, 7.0, 5.5). VoiceColours.Of also takes whether the sheet is dark, worked out from the sheet's colour, which EditorColours already carries, so the Windows high contrast looks are right too. Change all callers: VoiceStyleKeeper (the score), RollNotePainter (the roll) and ScoreOverlay, whose VoiceBrushes is a fixed list made once and must be looked up at each drawing. A change of the look draws the score and the roll again. Prints stay black. Tests in Stage3VoiceColourTests: raise ReadableContrast from 2.5 to 4.5, check each shade on its own sheet, and update the tests that pin the old table. Correct the comment above the table.",
+   "why": "Worked out again from the code with an own script: on white 3.00, 3.43 and 4.67, on 2B2B2B 4.72, 4.13 and 3.03; the best single colour for both sheets reaches 3.76; the proposed pairs give 5.10, 5.38, 7.07 and 7.11, 6.97, 5.49. Fret numbers are far below the size that counts as large text (24 px, or 18.7 px bold), so 4.5 is the right measure. Owner decisions E3-0028 ('four fixed colours that suit both themes', no pickers), E3-0029 (one View line, on by default), E3-0034 (the cursor takes the voice's colour) and E3-0403 (the same colours in the roll) stay: the owner chose the rule, not the exact values, and today's values do not meet it. Guitar Pro has colouring by voice as an option too. Medium like R1-C11-005: it is on by default and touches the main view; it can be switched off with one menu line, so not higher. The fix is now exact about the places, because one of them keeps its brushes in a fixed list and four tests pin the old colours. Not a duplicate of R1-C11-005, whose black or white names inside the notes stay right with the new shades; do that one after this, so that its test runs on the new colours."
+  },
+  "R9-K08-002": {
+   "verdict": "changed",
+   "fix": "Draw the curve twice: first a line about 3.5 wide in black or white, whichever stands out more from the painted note (the function planned in R1-C11-005), then the coloured line on it, so the pair is seen on notes and on the sheet. Put the point names on a small box in the sheet's colour, and draw the letters PM, LR and H in RulerText. Draw the tie marks inside a note (RollNotePainter.PaintTieMarks, now NoteBorder, 1.8 to 2.6 to 1 in the dark look) in the same black or white. Test: for loudness 1, 64, 95 and 127 and every note colour the outline and the tie marks have 3 to 1 against the note in both looks.",
+   "why": "The numbers are right (own script: the curve on the note at loudness 64, 95 and 127 has 2.23, 3.07 and 3.70 in the light look and 1.35, 1.67 and 2.01 in the dark one; the point name on the note 1.2). A black or white line under it has 5.8 or more against every note and the coloured line 5.7 or more on it, so the double line works. Added to the fix: the tie marks of the roll have the same fault. R1-C11-005 names only PaintLabel, PaintTechniqueMarks and PaintDiamond, so it is not covered; build it after that one, because it uses its function."
+  },
+  "R9-K08-003": {
+   "verdict": "confirmed",
+   "why": "Worked out again: the marker colour has 2.39 on the black key of the light look and 1.42 on that of the dark look; KeyWhite has 13.6 and 10.0. PaintDegree already chooses this way. Not in a kept finding."
+  },
+  "R9-K08-004": {
+   "verdict": "changed",
+   "fix": "Give PaneDrawing.DrawMark a radius. On a spot with a played note draw a filled mark (scale root, chord tone, chord root) with radius 9 and write the fret number on it in ScoreSheetBrush instead of the note colour (5.4 to 7.1 to 1); a scale note is only a ring, so its number stays in the note colour. Do not fill the circle of the played note: it is bigger than the mark and would hide it. On the keyboard draw a disc of radius 8 in ScoreSheetBrush under every mark that lies on a black key or on a played key, and the mark on it. Add the pairs to ContrastTests: number on its mark 4.5, mark on the disc 3, in both looks.",
+   "why": "The numbers are right (number on the dot 2.01 and 2.03 in the dark look, 3.50 and 3.64 in the light one; dot on a black key 2.0, on a played black key 1.5). The first half of the fix cannot work as written: the circle of a played note has radius 10 (FretboardControl.cs:34) and the dot radius 6 (PaneDrawing.cs:11), so a filled circle hides the dot and with it whether the note belongs to the chord or the scale. The other way round works: a bigger dot with the number in the sheet's colour has 5.4 to 7.1 in both looks. The dots on played white keys are also only 2.5 to 3.0, so the disc is needed there too."
+  },
+  "R9-K08-005": {
+   "verdict": "confirmed",
+   "why": "Worked out again: DC2828 on 2B2B2B 2.95, FF7F7F 5.79; FFB300 on white 1.79, 9A5100 5.91, FFB547 on the dark sheet 8.06. The two ambers are the ones the roll already has. R1-C04-014 is about cut section names in the PDF and does not touch these colours."
+  },
+  "R9-K08-006": {
+   "verdict": "confirmed",
+   "why": "Worked out again: at 0.6 the eight colours have 2.01 to 2.51 in the light look and 2.52 to 4.14 in the dark one; at full strength 3.29 to 5.06 and 4.49 to 8.59; the note colour keeps 4.26 and 5.53 at 0.6. The fix is the simplest and reaches 3 for all."
+  },
+  "R9-K08-007": {
+   "verdict": "confirmed",
+   "why": "Worked out again: the lit colour against the note's own colour has 1.8, and for the tracks 5 to 8 (dark) or 2 to 4 (light) 1.0 to 1.2; the text colour has 17.1 and 11.9 against the strip. ContrastTests indeed checks the black or white NoteColour and not the accent colours of the strip. The frame needs no second colour and works with every accent."
+  },
+  "R9-K08-008": {
+   "verdict": "confirmed",
+   "why": "Followed through Rotate in src/GuitarProWizard.App/PartPreview.cs: turning the hue of a grey changes nothing, so 767676 gives the same colour for every track and 4C4A48 nearly the same. Grey is one of the colours Windows offers. The fix is small and can be tested once the colours are made in Core."
+  }
+ },
+ "extra": []
+}

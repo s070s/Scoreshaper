@@ -1,0 +1,322 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C01-C03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.16499037125,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB15-C01-C01",
+      "SS-QB-C01-B25",
+      "SS-QB-C06-B25"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:15Z",
+      "updated_at": "2026-12-24T04:34:15Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R15-U06-002: Chords where a high open string rings over fretted notes on lower strings get frets no hand can reach, because ScoreShaper never puts a higher…",
+    "objective": "R15-U06-002: In TabPlanner.PlaceChord keep the search as it is for every chord that it can place within four frets. Only when its result leaves a note out or spans more than four frets, and there are at most as many notes as strings, search once more with every free string allowed for each note; take that result only when all notes are placed inside the fret area and the fretted notes span at most four frets, the cheapest one by the same price. So all chords that come out well today keep their place, and the second search never runs for the huge chords of R1-C01-019. Build it with or after R15-S15-002, R4-E12-001 and R2-B15-002, which change the same method, and share the number four with them; PlaceVoice of R6-U08-001 may use the same list of places for a chord. Tests in TabPlannerTests: 73, 66, 64, 62 on seven strings with the hand at 12 give frets 14, 11, 0 and 12 on strings 2, 3, 1 and 4; the open E major chord and F2 with F3 stay as they are; a chord that no order can hold within four frets gives the result of the first search. One test in TrackToolsRefretTests: Refret with frets 0 to 24 on this chord changes nothing and says that the notes are already as asked. The second search leaves a branch as soon as its price or its stretch is over the limit, so it needs no memory of its own. One more test: ten notes on ten strings that no order can hold answer at once and give the result of the first search.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-U06-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Midi/TabPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RefretCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EnterPlayedKeysCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Midi/TabPlannerTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-U06-002 (low, functional): Many progressive and metal songs let the open high strings ring while the hand plays higher notes on the strings below. When ScoreShaper chooses the strings of such a chord, it always gives the higher note the higher string, so it can never find the way the chord is really played. In 'Kascade' by Animals as Leaders the chord is the open high E string with frets 14, 11 and 12 on the next three strings. Select it and use Refret with its first settings: it becomes frets 14, 11, 14 and 17 on strings 2 to 5, and the open string is gone. The chord was already playable and is now a stretch over six frets; the message only says that notes moved and keep their pitch. The same happens when such a chord is played on a MIDI keyboard or pasted onto a guitar in another tuning. It is rare: of 664,681 chords of guitar and bass tracks that span at most four frets, 2,467 in 54 songs cannot be placed within four frets by this search at all. In 1,130 of them, in 39 songs, all notes are different, so they can also be played on a keyboard. Over all tracks with strings it is 2,632 chords in 71 songs. None is in the four songs of this walk. Fix: In TabPlanner.PlaceChord keep the search as it is for every chord that it can place within four frets. Only when its result leaves a note out or spans more than four frets, and there are at most as many notes as strings, search once more with every free string allowed for each note; take that result only when all notes are placed inside the fret area and the fretted notes span at most four frets, the cheapest one by the same price. So all chords that come out well today keep their place, and the second search never runs for the huge chords of R1-C01-019. Build it with or after R15-S15-002, R4-E12-001 and R2-B15-002, which change the same method, and share the number four with them; PlaceVoice of R6-U08-001 may use the same list of places for a chord. Tests in TabPlannerTests: 73, 66, 64, 62 on seven strings with the hand at 12 give frets 14, 11, 0 and 12 on strings 2, 3, 1 and 4; the open E major chord and F2 with F3 stay as they are; a chord that no order can hold within four frets gives the result of the first search. One test in TrackToolsRefretTests: Refret with frets 0 to 24 on this chord changes nothing and says that the notes are already as asked. The second search leaves a branch as soon as its price or its stretch is over the limit, so it needs no memory of its own. One more test: ten notes on ten strings that no order can hold answer at once and give the result of the first search."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-U06-002: In TabPlanner.PlaceChord keep the search as it is for every chord that it can place within four frets. Only when its result leaves a note out or spans more than four frets, and there are at most as many notes as strings, search once more with every free string allowed for each note; take that result only when all notes are placed inside the fret area and the fretted notes span at most four frets, the cheapest one by the same price. So all chords that come out well today keep their place, and the second search never runs for the huge chords of R1-C01-019. Build it with or after R15-S15-002, R4-E12-001 and R2-B15-002, which change the same method, and share the number four with them; PlaceVoice of R6-U08-001 may use the same list of places for a chord. Tests in TabPlannerTests: 73, 66, 64, 62 on seven strings with the hand at 12 give frets 14, 11, 0 and 12 on strings 2, 3, 1 and 4; the open E major chord and F2 with F3 stay as they are; a chord that no order can hold within four frets gives the result of the first search. One test in TrackToolsRefretTests: Refret with frets 0 to 24 on this chord changes nothing and says that the notes are already as asked. The second search leaves a branch as soon as its price or its stretch is over the limit, so it needs no memory of its own. One more test: ten notes on ten strings that no order can hold answer at once and give the result of the first search."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB15-C01-C01, SS-QB-C01-B25, SS-QB-C06-B25: this fix stands on it.",
+      "Root cause R15-U06-002: The search for one chord assumes that a higher note always lies on a higher string, which is not true for ringing open strings.",
+      "Proof R15-U06-002: src/GuitarProWizard.Core/Midi/TabPlanner.cs:68 (PlaceChord) sorts the notes from high to low, and src/GuitarProWizard.Core/Midi/TabPlanner.cs:127 (ChordSearch.Run) looks for the next lower note only on strings after the one just used (stringIndex + 1); the comment at :65 says so. Callers: src/GuitarProWizard.Core/Editing/RefretCommand.cs:109 (PlanBeat), src/GuitarProWizard.Core/Editing/EnterPlayedKeysCommand.cs:89 (CheckStrings) and src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:546 (PlaceOnStrings), all through src/GuitarProWizard.Core/Editing/PitchCommands.cs:46 (StaffPitch.ChooseStrings). Worked through for 'Animals as Leaders - Kascade.gp5', the second track (named '7'), bar 2, beat 1, strings 64 59 55 50 45 40 35, hand 12 from the beat before: the notes are C#5 (73), F#4 (66), E4 (64) and D4 (62). C#5 on string 2 costs 2 (fret 14), F#4 on string 3 costs 1 (fret 11), then E4 may only use string 4 or lower: fret 14 costs 2, and D4 on string 5 fret 17 costs 5, together 10. C#5 on string 1 leads to 11 at best. The real place, E4 on the open string 1 below C#5 on string 2, is never tried. Even the best order the search allows (9, 7, 9, 12) spans five frets. Counted with a copy of the search over all chords without held notes, harmonics and muted strings, strings sorted by pitch as R4-E12-001 plans. tests/GuitarProWizard.Tests/Midi/TabPlannerTests.cs has no chord of this kind. The planned repairs do not cover it: R15-S15-002 gives a price for the stretch, but only between the orders the search tries; R4-E12-001 sorts the strings of a ukulele or banjo; R2-B15-002 adds the fret area; R10-L02-002 will make Refret leave the chord where it is, but then it counts it as one that could not move, and entering and pasting stay wrong.",
+      "Other findings named here: R1-C01-019 = task SS-QB-C01-C08 (MIDI files with huge chords can keep the reader busy for a very long time); R15-S15-002 = task SS-QB15-C01-C01 (A chord played on a MIDI keyboard or pasted onto a guitar in another tuning can get frets no hand can reach, such as 1 and 8 together, although frets 1 and 3 play the same notes); R4-E12-001 = task SS-QB-C01-B25 (On ukulele and banjo tracks the simplest open chords are refused: the app says a note cannot be played on a free string); R2-B15-002 = task SS-QB-C06-B25 (Refret says no note can move when open strings are played together, although the notes fit in the chosen fret area); R6-U08-001 = task SS-QB6-C01-A05 (Tab made from a recording or a MIDI file climbs up the thick strings: a simple riff ends at fret 17 to 23 of the low E string, and the same riff gets other frets each time it comes back); R10-L02-002 = task SS-QB10-C06-B02 (Refret tears a chord apart when one of its notes is held or a harmonic: one note goes to fret 5, the other stays on fret 12).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R15-U06-002 no longer happens. How to see it: Open 'Animals as Leaders - Kascade.gp5', the second track (named '7'), select the first chord of bar 2 (open string 1, frets 14, 11 and 12 on strings 2 to 4) and choose Refret selected notes with strings 1 to 12 and frets 0 to 24. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TabPlannerTests|FullyQualifiedName~TrackToolsRefretTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

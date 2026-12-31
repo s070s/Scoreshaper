@@ -1,0 +1,33 @@
+{
+ "id": "U08",
+ "round": "r11",
+ "verdicts": {
+  "R11-U08-001": {
+   "verdict": "confirmed",
+   "why": "src/GuitarProWizard.App/Sound/BackingAudioFile.cs:57 has three endings, src/GuitarProWizard.Core/Audio/AudioChoice.cs:31 four, and both read with the same Windows reader. The guide promises M4A only for the Audio page (docs/manual/guide.md:2093) and three kinds for Add audio file (:1223), so this is a gap and no broken promise: low. E4-0217 wanted the kinds of the add-on, which has M4A, so it is no refusal by the owner. R3-D13 does not name it. ADD TO SS-QB-C12-C06 (R2-B07-002): 'Leave out the part Give the Editor its own sentence for an unknown kind: the Editor takes M4A too after R11-U08-001, so the shared sentence with WAV, MP3, FLAC or M4A is right.'"
+  },
+  "R11-U08-002": {
+   "verdict": "changed",
+   "severity": "low",
+   "confidence": "confirmed",
+   "fix": "Remember in AudioReview what the last saved file holds: a method Saved(), called in EditorViewModel.Write next to History.MarkSaved (not for a copy), sets IsDone to (Left == 0) at every save, so a later save with unsure notes sets it back to false. HasReview is then true only when there is a review and it is not (Left == 0 and IsDone). Keep the review itself, so Undo brings the notes back and the bar with their count; a later save writes the list as now. Do not tie it to History.IsModified: the bar would come back at the next edit. RefreshToolbar, which Write calls after MarkSaved, already refreshes the bar. Tests in AudioReviewBarTests with a small rule in Core: accept all shows the bar, after Saved it is hidden, a further edit keeps it hidden, Undo of the accept shows it with the count, saving with notes left keeps it, and accept all, save, Undo, save, Redo shows it again, because the file now holds unsure notes.",
+   "why": "True: src/GuitarProWizard.App/ViewModels/EditorViewModel.Review.cs:13 looks only at whether the song came with a list, and Write (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2079-2094) does not tell the list about the save. The fix as written only ever sets IsDone to true: after accept all, save, Undo, save and Redo the bar would stay hidden although the file still counts as unchecked. Same files as R5-U08-003 and R5-U08-002 (SS-QB5-C12-C04) and SS-QB-C12-A02; build after SS-QB-C12-A02, which changes how the list is kept."
+  }
+ },
+ "extra": [
+  {
+   "id": "R11-VU08-001",
+   "area": "functional",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Splitting a recording's track into two loses its unsure notes, and the planned repair would count them all as checked",
+   "problem": "In a song made from a recording two guitars often stand on one track, so the user parts them with Move to track, Split chord by pitch or Split voices into tracks. Today the unsure marks of the notes that go to the other track stay behind: their outlines are gone, F8 goes nowhere, and the count never goes down unless the user presses Keep note for notes that are not there. The planned repair does not name these tools. By its rule a mark goes when its note is no longer on the same track, so one click would count all these notes as checked, although nobody looked at them. A song whose last unsure notes go this way is then used by runs. The guide says that a note is sure when you keep, move, change or delete it, which means correcting one note and not handing a hundred notes to another track.",
+   "proof": "Today: src/GuitarProWizard.Core/Audio/AudioReview.cs:84 (FindBeat) looks for a mark by its track number. All three tools leave copies in the new track and take the old notes out: Move to track removes and writes again (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Tracks.cs:11-48, MoveNotesToTrackCommand); Split chord by pitch duplicates the track and keeps on each side only its own notes (src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:196-197); Split voices into tracks duplicates the track and removes voices 2 to 4 from the old one (src/GuitarProWizard.Core/Editing/SplitIntoTracksCommands.cs:85-110). The new tracks go right after the old one, so the marks of all later tracks point at a wrong track too. Plan: SS-QB-C12-A02 lists as commands that carry music along only time signature, Join and Split bar, Duplicate section, Move, Delete and Duplicate track, tuning with Keep the sound, Insert and Delete bar; the words of R7-H05-001 for a note that is now a copy say 'look on the same track, in every staff and every voice' and 'Only when there is none, the note was changed or taken out and the mark goes'. Example: 40 unsure notes from E4 up, Split chord by pitch at E4: none of the 40 is on the old track any more, so the count falls by 40. Merge tracks as voices keeps the notes themselves, but gives them other strings when the tunings differ (src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:130), and another string counts as checked for a command that is not on the list. No finding on the check list names these tools (R1-U08-002, R1-U08-003, R2-U08-002, R7-H05-001).",
+   "how_to_see": "Open a song made from audio that has unsure notes, for example 12 in the check bar. Use Split chord by pitch with a pitch in the middle: the outlines in the new track are missing, the bar still says 12, and F8 does not reach the notes that went to the new track.",
+   "root_cause": "The check list knows a note by its track, and neither the code nor the planned repair thinks of tools that hand notes to another track.",
+   "fix": "ADD TO SS-QB-C12-A02 (R1-U08-003): 'Move to track, Split chord by pitch, Split voices into tracks and Merge tracks as voices carry music along too. A mark whose note goes to another track goes with it: look for the note with the same start and the same pitch in the track the command wrote to (for Move to track the notes of Placed, for the two split tools the new tracks), and write its new track, bar, place and string into the mark. Another string keeps the note unsure here. Copy to tracks and New track from selection make a second note: the mark stays with the first one. Tests: a track with unsure notes on both sides of the split pitch: after Split chord by pitch the count is the same, F8 reaches each note in its track, and Undo gives the first list back; the same for Split voices into tracks, Move to track and Merge tracks as voices with two tunings; an unsure note on a later track stays marked after a split.' No task of its own.",
+   "open_task": null
+  }
+ ]
+}

@@ -1,0 +1,327 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C01-C07",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1476978901817,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C01-B24"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T13:42:20Z",
+      "last_error": null,
+      "resume_note": "Not started on 2026-12-27: both halves belong together (the names sound as the notes in Loading/ConcertKeyFixer, and the drawing shows them moved in EditorPage/SheetRenderer or WrittenKeySignature.Show/Restore). It needs one group that owns both."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:42:55Z",
+      "updated_at": "2026-12-27T14:23:32Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix R12-N06-002: Chord names of a trumpet, clarinet or saxophone part from MusicXML are taken as sounding chords: Ostinato and Random pattern then play in anot…",
+    "objective": "R12-N06-002: Make the rule the same as for the key: the song keeps sounding chord names, the drawing shows them moved. 1) In the MusicXML branch that R1-C01-008 adds to ConcertKeyFixer, move the chord names of every staff whose DisplayTranspositionPitch is not a whole number of octaves by that number with ChordNames.Transpose (flats when the sounding key has flats); whole octaves change nothing. When R12-VN01-005 gives a part a new shift inside the song, use the shift of the bar the name stands in. Run it after the repairs of R4-E11-005, R4-E11-006 and R12-N02-001, so that bass notes and all kinds are readable. Guitar Pro songs are not touched: their names are the sounding ones already. 2) Where WrittenKeySignature.Show and Restore give the bars their written key for a drawing (EditorPage and SheetRenderer, in the same finally block that R3-D06-001 adds), show the chord names of the same staves moved to the written pitch, each Chord object once, and put them back; with Concert pitch on nothing is moved. Chord name and Chord box go on showing and taking the sounding name; say so in their explanation when the staff has such a written pitch, in the same words as the line of R12-N06-003. Name it in the guide under Written pitch in half a sentence. Tests: a trumpet part with D, A7/C# and G over sounding C, G7/B and F: the song holds C, G7/B, F; the page draws D, A7/C#, G, and with Concert pitch C, G7/B, F; Ostinato on a guitar track builds on C, G and F; a flute and a guitar written an octave up keep their names; a .gp song with a shift of -14 keeps its names; the song's names are the same after a drawing.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-N06-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarChords.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/OstinatoTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RandomPatternTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordNameTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/WrittenKeySignature.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorPage.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-N06-002 (low, functional): A lead sheet for a B flat trumpet or an alto saxophone is written higher than it sounds, and its chord names are written for that player too: where the song sounds C, G7, F, the trumpet sheet says D, A7, G. ScoreShaper moves the notes of such a part to their sounding pitch when it opens the file, but not the chord names. Ostinato and Random pattern, left with an empty chord list, follow 'the chord names of the song'. In a guitar or bass track of this song they then write notes for D, A7 and G, a whole tone too high against the tune, on an alto saxophone sheet a sixth too high. The view 'Concert pitch' shows the notes as they sound, but the names above them stay those of the trumpet, so C E G stands under D. 'Name from notes' writes the sounding name in the same track, so both kinds end up side by side. Fix: Make the rule the same as for the key: the song keeps sounding chord names, the drawing shows them moved. 1) In the MusicXML branch that R1-C01-008 adds to ConcertKeyFixer, move the chord names of every staff whose DisplayTranspositionPitch is not a whole number of octaves by that number with ChordNames.Transpose (flats when the sounding key has flats); whole octaves change nothing. When R12-VN01-005 gives a part a new shift inside the song, use the shift of the bar the name stands in. Run it after the repairs of R4-E11-005, R4-E11-006 and R12-N02-001, so that bass notes and all kinds are readable. Guitar Pro songs are not touched: their names are the sounding ones already. 2) Where WrittenKeySignature.Show and Restore give the bars their written key for a drawing (EditorPage and SheetRenderer, in the same finally block that R3-D06-001 adds), show the chord names of the same staves moved to the written pitch, each Chord object once, and put them back; with Concert pitch on nothing is moved. Chord name and Chord box go on showing and taking the sounding name; say so in their explanation when the staff has such a written pitch, in the same words as the line of R12-N06-003. Name it in the guide under Written pitch in half a sentence. Tests: a trumpet part with D, A7/C# and G over sounding C, G7/B and F: the song holds C, G7/B, F; the page draws D, A7/C#, G, and with Concert pitch C, G7/B, F; Ostinato on a guitar track builds on C, G and F; a flute and a guitar written an octave up keep their names; a .gp song with a shift of -14 keeps its names; the song's names are the same after a drawing."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-N06-002: Make the rule the same as for the key: the song keeps sounding chord names, the drawing shows them moved. 1) In the MusicXML branch that R1-C01-008 adds to ConcertKeyFixer, move the chord names of every staff whose DisplayTranspositionPitch is not a whole number of octaves by that number with ChordNames.Transpose (flats when the sounding key has flats); whole octaves change nothing. When R12-VN01-005 gives a part a new shift inside the song, use the shift of the bar the name stands in. Run it after the repairs of R4-E11-005, R4-E11-006 and R12-N02-001, so that bass notes and all kinds are readable. Guitar Pro songs are not touched: their names are the sounding ones already. 2) Where WrittenKeySignature.Show and Restore give the bars their written key for a drawing (EditorPage and SheetRenderer, in the same finally block that R3-D06-001 adds), show the chord names of the same staves moved to the written pitch, each Chord object once, and put them back; with Concert pitch on nothing is moved. Chord name and Chord box go on showing and taking the sounding name; say so in their explanation when the staff has such a written pitch, in the same words as the line of R12-N06-003. Name it in the guide under Written pitch in half a sentence. Tests: a trumpet part with D, A7/C# and G over sounding C, G7/B and F: the song holds C, G7/B, F; the page draws D, A7/C#, G, and with Concert pitch C, G7/B, F; Ostinato on a guitar track builds on C, G and F; a flute and a guitar written an octave up keep their names; a .gp song with a shift of -14 keeps its names; the song's names are the same after a drawing."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C01-B24: this fix stands on it.",
+      "R12-N06-002 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R12-N06-002: The reader moves the notes of a transposed part to the sounding pitch and leaves its chord names at the written one, and the app has no rule which of the two a chord name is.",
+      "Proof R12-N06-002: alphaTab: AlphaTab.Importer/MusicXmlImporter.cs:2689-2699 adds the part's transposition to every note, while :1257-1301 (_parseHarmony) stores root and kind as they stand in the file and never looks at the transposition. src/GuitarProWizard.Core/Loading/ScoreReader.cs:110-112 (Import) repairs drums, bends and keys, no chord names. src/GuitarProWizard.Core/Editing/BarChords.cs:155 and :169-188 (NameInBar) take the first name of the bar from the chosen track or any other track of the song, and :156 (Parse) turns it into a chord without the shift of the staff it came from. The callers are src/GuitarProWizard.Core/Editing/OstinatoTool.cs:106 and src/GuitarProWizard.Core/Editing/RandomPatternTool.cs:131; the dialogs say 'With no chords added, the chord names of the song are used.' (OstinatoTool.cs:45, RandomPatternTool.cs:50). Worked through: trumpet, chromatic -2, name D: the root is 2, so the pattern is built on D while the notes of the bar sound C E G (60 64 67). Everything else of the song is held at sounding pitch: src/GuitarProWizard.Core/Editing/ChordNameTool.cs:343 names a chord from RealValue, and the key is kept as it sounds (src/GuitarProWizard.Core/Editing/WrittenKeySignature.cs:6-9). The view: src/GuitarProWizard.Core/Editing/EditorPage.cs:351-357 (ShowAtSoundingPitch) sets only the shift of the staff to 0. That score programs write the chord names of a transposed part at its written pitch is from knowledge of the format; the input folder has no such file. The repairs of R1-C01-008 (key), R4-E11-005, R4-E11-006 and R12-N02-001 (kind and bass of the names) leave the root as written.",
+      "Settled (R12-N06-002): Is a chord name of a track with a written pitch the sounding chord or the one its player reads? -> The song keeps the sounding name and the page shows it moved, as with the key (Every tool already works with sounding pitches, and the key signature follows the same rule, so only the reading and the drawing change.)",
+      "Other findings named here: R1-C01-008 = task SS-QB-C01-B04 (MusicXML songs with a clarinet, saxophone or trumpet part show and keep the wrong key); R12-VN01-005 = task SS-QB12-C01-B16 (When a player changes to an instrument in another pitch inside a MusicXML part, the notes after a change in the middle of a bar sound in the wrong pitch, and otherwise all earlier bars show wrong notes); R4-E11-005 = task SS-QB-C01-B24 (Slash chords of a MusicXML song lose their bass note: C/G opens as C); R4-E11-006 = task SS-QB-C01-B24 (Diminished, half-diminished and altered chord names of MusicXML songs do not move with Transpose, and the chord tools do not know them); R12-N02-001 = task SS-QB-C01-B24 (Slash chords of a MusicXML song lose their bass note: C/G opens as C); R3-D06-001 = task SS-QB-C04-B18 (The PDF sheet of a clarinet, saxophone or horn part shows a wrong key signature when the music is drawn smaller to fit two bars on a line); R12-N06-003 = task SS-QB12-C09-C03 (Click the key signature of a clarinet or saxophone staff and the Key box names another key than the one drawn there, without a word why).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R12-N06-002: The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this is block (K), inside ConcertKeyFixer, after the keys."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R12-N06-002 no longer happens. How to see it: Open a MusicXML lead sheet of a B flat instrument with chord names, add a bass track, select its first bars, Tools, Ostinato with an empty chord list: the line under the settings names the chords of the trumpet sheet, a whole tone above the sound. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LoadFixTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

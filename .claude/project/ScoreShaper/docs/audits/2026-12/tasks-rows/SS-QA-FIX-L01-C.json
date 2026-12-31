@@ -1,0 +1,375 @@
+[
+ {
+  "id": "SS-QA-FIX-L01-C1",
+  "title": "Fix 3 language findings: QA-L01-008, QA-L01-013, QA-L01-016",
+  "objective": "QA-L01-008: Name and tooltip \"Back\" / \"Close All settings (Ctrl+,)\" for both buttons; update the guide sentence \"goes back to the three steps\" (guide.md, The three steps). QA-L01-013: Write \"Your songs \\ From audio\" as on the Audio page. QA-L01-016: Write \"Editor\" wherever the area is meant, as the guide does.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L01-008, QA-L01-013, QA-L01-016)",
+  "fr": [
+   "QA-L01-008 (low, language): The gear and Ctrl+, open All settings from every area, and closing it returns to that area. The back arrow's name and tooltip and the Done tooltip still say \"Back to the three steps\", which a screen reader reads out and which is simply not where the button goes from the Editor. Fix: Name and tooltip \"Back\" / \"Close All settings (Ctrl+,)\" for both buttons; update the guide sentence \"goes back to the three steps\" (guide.md, The three steps).",
+   "QA-L01-013 (low, language): The Audio part of the full version's Quick start reads \"The song is saved in \"Your songsFrom audio\".\": the separator between the two folder names is missing. Fix: Write \"Your songs \\ From audio\" as on the Audio page.",
+   "QA-L01-016 (low, language): The rail, the guide and the Quick start name the area \"Editor\", but most app texts write \"the editor\" in lower case (about 19 strings against 4), for example \"Open in the editor\", \"The editor changes a song only when you save it.\" and \"The Demo editor does not save\". Fix: Write \"Editor\" wherever the area is meant, as the guide does."
+  ],
+  "ac": [
+   {
+    "description": "QA-L01-008 no longer happens: Ctrl+2 (Editor), Ctrl+, (All settings), hover the back arrow: \"Back to the three steps (Ctrl+,)\"; click it: the Editor shows. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L01-013 no longer happens: Help > Quick start, section AUDIO. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L01-016 no longer happens: Right-click a result row (\"Open in the editor\") and look at the rail (\"Editor\"). (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L01-008: src/GuitarProWizard.App/SettingsPage.xaml:34-40 (AutomationProperties.Name and ToolTip \"Back to the three steps\"); src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:196 (CloseSettings only sets IsSettingsOpen = false, the area stays); the header with the gear shows in every area (MainWindow.xaml:29, ShowSteps).",
+   "Proof QA-L01-013: release/QUICK-START.txt:123 (embedded as Help.QuickStart.txt, src/GuitarProWizard.App/GuitarProWizard.App.csproj:32); the guide and the Audio page write \"Your songs \\ From audio\" (guide.md:1663).",
+   "Proof QA-L01-016: src/GuitarProWizard.Core/Help/AppKeys.cs:49; src/GuitarProWizard.App/MainWindow.xaml:146 and :717; src/GuitarProWizard.App/ViewModels/SettingsTexts.cs:28; rail item MainWindow.xaml:86 (\"Editor\").",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/SettingsPage.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/GuitarProWizard.App.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Help/AppKeys.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/SettingsTexts.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SettingsPageTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~GuitarProWizardTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AppKeysTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L01-010",
+  "title": "Fix QA-L01-010: Demo: every song row shows greyed Rename and Delete icons with no reason",
+  "objective": "QA-L01-010: Collapse the Actions panel when EditorViewModel.CanChangeFiles is false (a trigger on a binding to it), as the comment says.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L01-010)",
+  "fr": [
+   "QA-L01-010 (low, ui): In the Demo, hovering a song in the Editor's files panel shows the Rename and Delete icons greyed, with tooltips that only say \"Rename\" and \"Delete\". The code comment says the Demo has neither icon; it has both, disabled, and nothing says why. Fix: Collapse the Actions panel when EditorViewModel.CanChangeFiles is false (a trigger on a binding to it), as the comment says."
+  ],
+  "ac": [
+   {
+    "description": "QA-L01-010 no longer happens: Demo build, Editor, hover a song in Your songs. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L01-010: src/GuitarProWizard.App/App.xaml:815-820 (Actions panel) and its triggers at App.xaml:836-845 (shown on hover and focus, regardless of whether the commands can run); src/GuitarProWizard.App/EditorView.xaml:90-93 (comment \"the Demo has neither\"); src/GuitarProWizard.App/EditorView.xaml.cs:520-524 (OnTreeCanChangeFiles returns false in the Demo).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/App.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AppTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L01-C3",
+  "title": "Fix 4 help findings: QA-L01-011, QA-L01-014, QA-L01-018, QA-L01-022",
+  "objective": "QA-L01-011: \"This is the free Demo: Process saves 10 songs per run, and the Editor does not save.\" in both places (one constant in ProductInfo). QA-L01-014: Shorten both to what they are: \"Help, guides and About (F1)\" and \"All settings (Ctrl+,)\", rather than keeping long lists in step. QA-L01-018: Drop the command line part of the sentence from the guide (keep it in README.md). QA-L01-022: Words \"Play or stop a part; open or close a song\".",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L01-011, QA-L01-014, QA-L01-018, QA-L01-022)",
+  "fr": [
+   "QA-L01-011 (low, help): The Demo has two limits: Process saves 10 songs per run, and the Editor never saves. The About line (\"This is the free Demo: it saves 10 songs per run.\") and the Buy button's tooltip mention only the first, so a Demo user who edits a song learns about the second only when closing it. Fix: \"This is the free Demo: Process saves 10 songs per run, and the Editor does not save.\" in both places (one constant in ProductInfo).",
+   "QA-L01-014 (low, help): The Help button's tooltip lists seven things, but the menu has twelve lines (Editor guide, Get started, Product page and Third-party notices are missing). The gear's tooltip lists the run pages but not Look and MIDI input, which are also there. Fix: Shorten both to what they are: \"Help, guides and About (F1)\" and \"All settings (Ctrl+,)\", rather than keeping long lists in step.",
+   "QA-L01-018 (low, help): The guide's old preset names section says old names still work with \"the command line option --preset\" and that \"the command line prints one line\". The command line tool is a developer tool and is not in the buyer's zip. Fix: Drop the command line part of the sentence from the guide (keep it in README.md).",
+   "QA-L01-022 (low, help): The Shortcuts window lists Space as \"Play or stop\" under Start and results. On a song row of the results table Space opens or closes the song's parts instead; only on a part row does it play. Fix: Words \"Play or stop a part; open or close a song\"."
+  ],
+  "ac": [
+   {
+    "description": "QA-L01-011 no longer happens: Demo build: Help > About ScoreShaper; hover Buy the full version. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L01-014 no longer happens: Hover the ? and the gear in the header. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L01-018 no longer happens: Guide, Presets > Old preset names. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L01-022 no longer happens: Process a folder, select a song row, press Space. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L01-011: src/GuitarProWizard.App/AboutWindow.xaml.cs:30 (ShowDemoLine); src/GuitarProWizard.Core/Settings/ProductInfo.cs:21 (BuyTooltip); the guide's Demo and Full chapter and release/QUICK-START-Demo.txt name both limits.",
+   "Proof QA-L01-014: src/GuitarProWizard.App/MainWindow.xaml:53 (Help tooltip) against MainWindow.xaml:56-72 (menu); MainWindow.xaml:77 (gear tooltip) against SettingsPage.xaml:62-93 (ten pages).",
+   "Proof QA-L01-018: docs/manual/guide.md:1847-1849; release/make-release.ps1:52 publishes only src/GuitarProWizard.App; README.md:39-45 documents the tool for developers.",
+   "Proof QA-L01-022: src/GuitarProWizard.Core/Help/AppKeys.cs:48; src/GuitarProWizard.App/MainWindow.xaml.cs:590-597 (OnPartsKeyDown: Space on a song row calls SetSongOpen).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/AboutWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/ProductInfo.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Help/AppKeys.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AboutWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AppKeysTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L01-C4",
+  "title": "Fix 3 ai-feel findings: QA-L01-012, QA-L01-015, QA-L01-021",
+  "objective": "QA-L01-012: One short description (for example \"Cut, transpose, convert and edit Guitar Pro and MIDI songs, and turn recordings into tab\") kept in ProductInfo and used by the header and About; drop \"basic\" in the Quick start and the guide. QA-L01-015: Rename the second line \"Show the Get started list\". QA-L01-021: One name, \"Open problem logs\", in both places and in the error texts; drop the Problem logs line from the support details (support asks for the log separately anyway).",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L01-012, QA-L01-015, QA-L01-021)",
+  "fr": [
+   "QA-L01-012 (low, ai-feel): The header says \"Cut, transpose, convert and edit Guitar Pro and MIDI songs\"; About says \"Cuts, transposes, retunes and converts many Guitar Pro, MIDI and MusicXML songs at once, and prints practice sheets\" (no Editor, piano roll or Audio); the Quick start opens with a third text and calls the Editor \"a basic editor\"; the guide's first paragraph calls it \"A basic Editor\". An editor with 145 score tools, a piano roll and MIDI recording is not basic, and four versions of one sentence read as generated. Fix: One short description (for example \"Cut, transpose, convert and edit Guitar Pro and MIDI songs, and turn recordings into tab\") kept in ProductInfo and used by the header and About; drop \"basic\" in the Quick start and the guide.",
+   "QA-L01-015 (low, ai-feel): Two neighbouring Help lines with near-identical names do different things: Quick start opens a text page, Get started brings back the checklist on the Start page. A musician cannot tell them apart from the names. Fix: Rename the second line \"Show the Get started list\".",
+   "QA-L01-021 (low, ai-feel): The same folder is called \"Open log folder\" (problem box), \"Open problem logs\" (Support page), \"the problem log folder\" and \"the problem logs folder\" (error texts). The Support page also says \"please do not paste ... folder names\" while the support details it asks to paste end with \"Problem logs: %LocalAppData%\\ScoreShaper\\logs\". Fix: One name, \"Open problem logs\", in both places and in the error texts; drop the Problem logs line from the support details (support asks for the log separately anyway)."
+  ],
+  "ac": [
+   {
+    "description": "QA-L01-012 no longer happens: Compare the header, Help > About and Help > Quick start. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L01-015 no longer happens: Open Help (the ? button). A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L01-021 no longer happens: Help > Support, and the problem box. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L01-012: src/GuitarProWizard.App/MainWindow.xaml:42; src/GuitarProWizard.App/AboutWindow.xaml:30; release/QUICK-START.txt:3-6 and :68; docs/manual/guide.md:3-6.",
+   "Proof QA-L01-015: src/GuitarProWizard.App/MainWindow.xaml:59-60.",
+   "Proof QA-L01-021: src/GuitarProWizard.App/Dialogs.cs:256; src/GuitarProWizard.App/SupportPage.cs:114, :127 and :152; src/GuitarProWizard.App/HelpTexts.cs:85.",
+   "Settled (QA-L01-015): How should the two Help lines be told apart? -> Rename Get started to \"Show the Get started list\" (It says what happens and keeps both features; only one menu text changes.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/MainWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/AboutWindow.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/Dialogs.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/SupportPage.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/HelpTexts.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainWindowTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~DialogsTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L01-017",
+  "title": "Fix QA-L01-017: Choosing a preset forgets that the Audio Add-on was already checked",
+  "objective": "QA-L01-017: Add presetSettings.CheckedAddonVersion = Settings.CurrentSettings.CheckedAddonVersion; in ApplyPreset.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L01-017)",
+  "fr": [
+   "QA-L01-017 (low, functional): Choosing a preset or Reset to the preset replaces the whole settings object. The look, the MIDI keyboards, the tips and the Editor lists are carried over, but the remembered Audio Add-on check is not, so after the next start the add-on's files are checked again. The add-on is under 10 MB, so the cost is small; it is a state that should belong to the person, not to the preset. Fix: Add presetSettings.CheckedAddonVersion = Settings.CurrentSettings.CheckedAddonVersion; in ApplyPreset."
+  ],
+  "ac": [
+   {
+    "description": "QA-L01-017 no longer happens: Not visible beyond a slightly longer first Audio check after a preset change; read the code. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L01-017: src/GuitarProWizard.App/ViewModels/MainViewModel.cs:217-226 (ApplyPreset copies Input, OutputFolder, ShowAllSettings, SeenTips, Editor, Look, MidiInput, not CheckedAddonVersion); src/GuitarProWizard.Core/Audio/AddonLocator.cs:90 (hashes every file when the version differs).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AddonLocator.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MainViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L01-C6",
+  "title": "Fix 2 ux findings: QA-L01-019, QA-L01-020",
+  "objective": "QA-L01-019: Accept --help, -h and /? : print the usage with one line per option and the exit codes (the README text), and exit 0. QA-L01-020: Set eventArgs.Cancel = false when cancellation was already requested; say \"not found\", \"could not be read\" or \"is not a ScoreShaper settings file\".",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L01-019, QA-L01-020)",
+  "fr": [
+   "QA-L01-019 (low, ux): \"ScoreShaper.Cli --help\" answers \"Unknown option --help.\" and exits with code 2. The usage text lists the option names only: it does not say what --dry-run or --only-chosen-keys do, which presets exist, or the exit codes, all of which are only in README.md. Fix: Accept --help, -h and /? : print the usage with one line per option and the exit codes (the README text), and exit 0.",
+   "QA-L01-020 (low, ux): Every Ctrl+C is turned into a polite stop request, so when a song takes long the user cannot force the tool to end with a second Ctrl+C. \"Could not read the settings file\" is printed for a missing file, an unreadable file and a JSON file that is not a settings file alike. Fix: Set eventArgs.Cancel = false when cancellation was already requested; say \"not found\", \"could not be read\" or \"is not a ScoreShaper settings file\"."
+  ],
+  "ac": [
+   {
+    "description": "QA-L01-019 no longer happens: dotnet run --project src/GuitarProWizard.Cli -- --help A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L01-020 no longer happens: Run a large folder and press Ctrl+C twice; pass --settings with a missing path, then with any other JSON file. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L01-019: src/GuitarProWizard.Cli/Program.cs:217-220 (CommandLineOptions.Parse: any unknown name is an error) and Program.cs:181-183 (CommandLineOptions.Usage).",
+   "Proof QA-L01-020: src/GuitarProWizard.Cli/Program.cs:117-121 (CancelKeyPress always sets eventArgs.Cancel = true); Program.cs:84 and src/GuitarProWizard.Core/Settings/SettingsStore.cs:152-157 (LoadFile returns null for every case).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Cli/Program.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Settings/SettingsStore.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ProgramTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

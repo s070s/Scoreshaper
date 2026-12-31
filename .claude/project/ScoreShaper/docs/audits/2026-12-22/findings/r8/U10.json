@@ -1,0 +1,88 @@
+{
+  "id": "U10",
+  "round": "r8",
+  "checked": [
+    "Songs: the four at places 48, 339, 630 and 921 of 1,162 (Accept Winter Dreams .gp; Dream Theater Constant Motion .gp5; Megadeth Take No Prisoners .gp5; Rhapsody of Fire Land Of Immortals .gp5) read with own scripts; counts over all 1,162 files",
+    "New song, tempo box, Song information and track names with Greek letters (EditorSongs, NewSongWindow, SongInformationTool, StaffNamesTool, TempoTool, TempoChangesWindow)",
+    "Lyrics window from reading to writing (Lyrics.cs, LyricsTool.cs), with alphaTab's own reader and writer of lyrics; every lyric line of the 122 songs with lyrics read out and split again the way the window does it",
+    "Chord names in English and German letters (ChordNameTool, BarChords, ChordNames, TransposeNotesCommand, Repitcher); every chord name of the 110 songs that have some, tested against the pattern of Transpose",
+    "Copying a riff from one song to another (ClipboardCommands, BeatSnapshot, alphaTab BeatCloner)",
+    "Save, Save as, backups, Restore, SafeFile, the exchange of the old file, power cut in the middle (SongSaver, EditorSaving, EditorBackups, EditorViewModel save and backup parts)",
+    "Two computers on one OneDrive folder, and two programs on one file: every place that looks at a file's time or watches a folder",
+    "The files beside the songs (PartStore, TrackColourStore, TemplateStore)",
+    "Print, PDF and PNG with Greek letters (SheetWriter, SheetRenderer, SheetPdfWriter, PdfBookmarks, SheetText, SheetFonts, EditorPrint, PrintedPages, EditorExport, SongParts), with the letters that Georgia, Arial and Segoe UI of this Windows really hold",
+    "MusicXML, MIDI and text tab for friends (MusicXmlWriter, MusicXmlPart, MusicXmlNotes, MusicXmlTiming, MidiTrackNamer, TextTabWriter, EditorMusicXml, EditorTextTab)",
+    "Guide chapters on opening, saving, lyrics and chord names, export and what a Guitar Pro save keeps"
+  ],
+  "already_known": [
+    "R1-U10-009",
+    "R2-B14-007",
+    "R1-C04-010",
+    "R1-C04-006",
+    "R1-C04-004",
+    "R1-C07-009",
+    "R4-E11-002",
+    "R7-VH02-001",
+    "R7-H06-004",
+    "R1-C09-017",
+    "R1-U10-001",
+    "R1-C09-009",
+    "R1-U10-011",
+    "R1-C08-004",
+    "R3-U02-001",
+    "R1-U10-006",
+    "R1-U10-004"
+  ],
+  "not_checked": [
+    "Nothing was run: no program start, no print, no sound. All results come from reading the code and from own reading scripts",
+    "OneDrive itself was not tried: how fast it brings a changed file to the second computer, and when it makes a conflict copy, depends on OneDrive and the internet",
+    "The sharp and flat signs that the font Georgia lacks were looked up in the font files of this Windows only; the drawn page was not looked at (R1-C04-006 covers the cause)",
+    "The piano roll, recording and the Audio Add-on were left out of this journey",
+    "How the window texts fit at 1366 x 768 with 125 to 150 % scaling was not measured again",
+    "How MuseScore, Guitar Pro and music programs show the exported files was not tried"
+  ],
+  "findings": [
+    {
+      "id": "R8-U10-001",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Save writes over a song that was changed on another computer or in Guitar Pro since you opened it, and the question calls the newer file 'the old version'",
+      "problem": "A song folder is synced by OneDrive between a laptop and a desktop PC. The song is open in the Editor on the laptop. On the desktop PC you add a verse and save, and OneDrive brings the new file to the laptop. The Editor on the laptop does not notice. When you press Save there, it asks the same question as always: 'Save over ...? The old version goes to the Recycle Bin'. So you say yes, the added verse is gone from the song, and OneDrive carries the loss back to the desktop PC. The same happens on one PC when a song is open in ScoreShaper and is corrected and saved in Guitar Pro meanwhile. The newer file lies in the Recycle Bin of the PC that saved last, but nobody tells you to look for it. On a drive without a Recycle Bin (USB stick, network drive) it is deleted for good.",
+      "proof": "Opening keeps the path only: src/GuitarProWizard.Core/Editing/EditorSongs.cs:111 (Open) reads the bytes and closes the file, and the record EditorSong (src/GuitarProWizard.Core/Editing/EditorSongs.cs:20) has no time, size or fingerprint of the file. Save goes from src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1939 (Save) to src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2020 (SaveAfterWarning). src/GuitarProWizard.Core/Editing/EditorSaving.cs:49 (StepFor) only asks whether a file is there, and src/GuitarProWizard.Core/Editing/EditorSaving.cs:53-64 (SaveOverQuestion) always says 'The old version goes to the Recycle Bin' or 'the old version is deleted for good'. src/GuitarProWizard.Core/Editing/SongSaver.cs:155 (CheckOldFile) checks only the Recycle Bin and whether another program holds the file at this moment; then src/GuitarProWizard.Core/Editing/SongSaver.cs:181-197 (WriteAndSwap) moves the newer file away. A search for LastWriteTime and FileSystemWatcher over src finds the watched folder, exact copies, dragging, picked keys, the crash log and the order of the backups, and nothing that looks at the open song's file. The app itself offers 'Open with your default program' for the same file (docs/manual/guide.md:114). The guide's text about Save (docs/manual/guide.md:1234) does not mention it. No known finding covers it: R5-U02-005 is about the list of saved riffs on two computers, R1-U10-006 about songs that are only in the cloud.",
+      "how_to_see": "Open Test.gp in the Editor and change a note. Copy another version of Test.gp over the file in Explorer (this is what OneDrive does), or save it in Guitar Pro. Press Ctrl+S: the question does not say that the file has changed. Choose Save over it: the other version is in the Recycle Bin.",
+      "root_cause": "The Editor remembers where a song came from, but not what the file looked like, so it cannot know that somebody else has saved it since.",
+      "fix": "Keep a small stamp of the file in EditorSong: its size, its last change and a hash of the bytes that were read (EditorSongs.Open has them) or written (SongSaver). SongSaver.MovedTo and Rename take the stamp along. Before the question, compare the stamp of the song's own file with the file on the disk; when size or time differ, compare the hash as well, because a sync program can touch the time without changing the content. When the content differs, SaveOverQuestion says so: 'Test.gp was changed by another program or another computer after you opened it (23 Dec, 14:05). If you save over it, that newer version goes to the Recycle Bin.' (or 'is deleted for good'), with the same three answers, and 'Save as a new song' is the default button. The question before leaving a song goes through the same method and is covered. A backup copy keeps the stamp in its .song file, so a song restored after a crash is compared too; a .song file without a stamp asks as today. Add one sentence to the guide at Save. Tests in EditorSavingTests with a temporary folder: an unchanged file gives today's question; a file with other content gives the new one, with and without a Recycle Bin; a file whose time changed but not its content gives today's question; after the Editor's own save the next save gives today's question.",
+      "open_task": null
+    },
+    {
+      "id": "R8-U10-002",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Editing lyrics moves all later words when a syllable ends in two or more hyphens, and the planned repair for two words on a note does not cover it",
+      "problem": "Many tab writers type several hyphens after a syllable that is sung long, such as 'sha---'. ScoreShaper shows it on one note. The Lyrics window takes it apart: one hyphen stays with the syllable, the other hyphens become a syllable of their own and take the next note. When you correct any word of the verse and press OK, every later word moves on by a note at each such place. In 'Firewind - Tyranny.gp4' 166 of the 197 words of the verse then stand under a wrong note, from bar 34 on. The window only says how many syllables it writes. Undo brings the words back, if you notice. In the folder three songs have it in the words that the window shows (Firewind - Tyranny, Firewind - Between Heaven And Hell ver 2, Breaking Benjamin - Diary of Jane); your own lyrics typed this way go wrong at once.",
+      "proof": "alphaTab keeps all hyphens of a run with the syllable (its class Lyrics, _parse, state Dash), so the beat holds 'sha---'. src/GuitarProWizard.Core/Editing/Lyrics.cs:101 (Read) puts that text into the box, and src/GuitarProWizard.Core/Editing/Lyrics.cs:161 (AddLine) joins the next syllable to it without a space: 'u--sha---'. src/GuitarProWizard.Core/Editing/Lyrics.cs:55 (Split) ends a syllable at the first hyphen, so 'sha---' gives 'sha-' and '--', and 'u--sha---' gives 'u-', '-sha-' and '--'. src/GuitarProWizard.Core/Editing/Lyrics.cs:182-190 (LyricsPlan.Make) puts each piece on the next note. A verse that is not touched stays, because both sides of the comparison are split the same way (LyricsTool.ChangedVerses), so it starts with the first edit. Counted by reading every verse of the 1,162 songs and splitting it again with these rules. The known finding R1-C07-009 has the same cause for a space inside a syllable; its repair (a plus sign for the space) does not touch hyphens. The split tests (tests/GuitarProWizard.Tests/Editing/Stage2/LyricsTests.cs:30) have no run of hyphens.",
+      "how_to_see": "Open 'Firewind - Tyranny.gp4', put the cursor in bar 1 of the vocal track, Note, Lyrics, change the first word, OK. From bar 34 on the words no longer stand under their notes. Or type 'sha---la' in a new song: 'la' lands on the third note instead of the second.",
+      "root_cause": "Split ends a syllable at the first hyphen of a run, while opened songs keep the whole run with the syllable; the text in the box and the words on the notes are not a true pair.",
+      "fix": "Do it in the same change as R1-C07-009 (task SS-QB-C07-B06). In LyricsText.Split end a syllable at the last hyphen of a run: add the syllable only when the next character is no hyphen. 'sha---la' is then 'sha---' and 'la', 'hel-lo' stays 'hel-' and 'lo', and a lone '-' stays a skip. Tests in LyricsTests: 'sha---' is one syllable; 'u--sha---' is 'u--' and 'sha---'; a track with 'sha---' on a note reads and splits back to the same words, and changing the first word of the verse leaves every other word on its note.",
+      "open_task": null
+    },
+    {
+      "id": "R8-U10-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Chord names in German letters (H, Hm, H7) stay as they are when the music is transposed, and nothing says so",
+      "problem": "In German lands, and in many Greek and East European songbooks, the note B is called H. ScoreShaper keeps such a name as you type it and says that the chord tools ignore it. But when you transpose the song by two semitones, Em becomes F#m and F#7 becomes G#7, while Hm stays Hm above music that is now C sharp minor. The sheet for your friends then shows a wrong chord, and no message names it. The guide says that chord names move with Transpose. The songs folder has no song with such names, so this hits only songs you write yourself or get from somebody who uses these letters.",
+      "proof": "src/GuitarProWizard.Core/Editing/ChordNameTool.cs:123-126 (MessageFor) keeps the typed name and only speaks of the chord tools. src/GuitarProWizard.Core/Pitch/ChordNames.cs:14 (ChordPattern) allows only the letters A to G for the root and the bass, and src/GuitarProWizard.Core/Pitch/ChordNames.cs:26-29 gives every other name back unchanged without telling the caller. The caller in the Editor, src/GuitarProWizard.Core/Editing/RemapCommands.cs:278 (TransposeNotesCommand), and the one for whole songs, src/GuitarProWizard.Core/Pitch/Repitcher.cs:214 (MoveChords), take the result and say nothing, although MoveChords has a list of warnings at hand and uses it for the chord boxes (Repitcher.cs:219). docs/manual/guide.md:696 promises 'Chord names move with Transpose'. The known findings R1-C03-006, R3-D14-003, R4-E11-006 and R7-H06-004 widen the pattern for 6/9, Maj7 and the printed signs; none of them accepts H, and none adds a message for a name that was left.",
+      "how_to_see": "New song, write four notes, name the chords Em, Hm, F#7, Em. Select all, Transpose up 2 semitones. The names are F#m, Hm, G#7, F#m.",
+      "root_cause": "Only English note letters are known, and a name that is not understood is passed on without a word.",
+      "fix": "In ChordNames read H as the English B when it is the root or the bass of a name that otherwise fits the pattern (H, Hm, H7, Em/H); B keeps its English meaning, and moved names are written in English letters. Let BarChords.Parse read the root the same way, so the chord tools know Hm too. Add one method that says whether a name looks like a chord (a letter from A to H, an optional sign, then a digit, a slash or a chord word such as m, maj or sus) but could not be moved; TransposeNotesCommand and Repitcher.MoveChords then name such chords once in their message: 'These chord names were not moved, because ScoreShaper does not know them: C/5-.' Build it after R7-H06-004 (task SS-QB7-C03-B04), which changes the same pattern. Tests: Hm up 2 is C#m, H7 up 1 is C7, Em/H up 2 is F#m/C#; 'Harp tone', 'Hold' and 'Bridge' stay without a message; a name that cannot be read gives the message once.",
+      "open_task": null
+    }
+  ]
+}

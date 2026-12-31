@@ -1,0 +1,83 @@
+{
+  "id": "U05",
+  "round": "r16",
+  "checked": [
+    "Songs opened on paper with the song reader: 831 Cemetery Gates (9 tracks, 243 printed bars, drums from bar 48, 17 section names, 176 ghost hits, 29 grace hits, 29 tied crash hits), 1122 This Old Man (.gp4, 128 bars of 6/8, no section names, drums rest 16 bars, repeats with endings), 251 Guitar Sbrego (one guitar, no drum track, tempo marks inside bars), 542 Love Like Blood (2,767 drum hits, 11 section names)",
+    "Drum track alone and band without drums: Solo and Mute in the track strip, TrackMixer, SilentChunks, PlaybackEngine.SetSilentChunks, the click while drums are silent",
+    "A song without a drum track (251; 185 of 1,162 songs): Add track with Drums, its MIDI channel, kit and rests, and songs with no free channel (142)",
+    "Page of short notes: Text on beats and rests, Section, Go to by name with the real section names, Song information, the bar and beat counter, the overview strip",
+    "Which cymbal, and drums the own kit does not have: DrumKit, KitMap, DrumKitFixer, RemapDrumsCommand with the crash, China and bell hits of 831 and the splash and China hits of 1122",
+    "Hard fills: Loop these bars, speed list, speed trainer, count-in, grace hits at the start of a loop, tied hits (21,388 tied drum hits in 380 songs)",
+    "Louder click: Metronome volume, ClickTrack, the volume of the drum channel, drum tracks with volume changes (136 in the folder)",
+    "Counting bars of rest: counter, joined rests, count-in before the entry",
+    "Jumping while it plays: Go to, a click in the score, the overview strip, bar and beat keys and buttons, Previous and Next section, the Song check list",
+    "Electronic drums over USB: Settings, MIDI input, MidiInputHub, WindowsMidiInput, MidiInputDeviceList, LiveKeyPlayer, MidiLiveSound, step entry in the score and in the piano roll, recording a take (RollTakeRecorder, RollRecordingSession, RollRecordTakeCommand)",
+    "Guide lines 293 to 382, 484 to 632, 653 to 660, 689 to 713, 1072 to 1103, 1207 to 1231, 1605 to 1640 and 1768 to 1911"
+  ],
+  "already_known": [
+    "R1-C06-003",
+    "R2-B10-005",
+    "R2-B13-001",
+    "R2-B13-005",
+    "R4-E16-002",
+    "R5-F11-001",
+    "R5-F12-002",
+    "R6-G03-001",
+    "R6-U09-005",
+    "R7-U05-002",
+    "R7-U05-003",
+    "R7-U05-004",
+    "R9-U05-001",
+    "R14-Q18-001",
+    "R14-U05-002",
+    "R15-U05-001",
+    "R3-U05-001",
+    "R1-VC13-002",
+    "R2-U07-001",
+    "R15-VU01-001"
+  ],
+  "not_checked": [
+    "Nothing was run and no sound was heard: how the four drum tracks, the click and pads played along really sound, and how late a pad sounds",
+    "Whether a real electronic kit lets its note go at once or after about 100 ms: it decides how fast a hit is written in the second finding, not whether",
+    "Printing the drum part of these songs was followed only as far as joined rests and texts; the pages were not seen",
+    "The Start page (parts of a run) was not used for this journey, only the Editor"
+  ],
+  "findings": [
+    {
+      "id": "R16-U05-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "While the song plays, the keys for the previous and next section do not jump: the music plays on and the cursor springs back",
+      "problem": "While a song plays you can go to another place: the arrow keys, the keys for the bar before and after, a click in the music, the overview strip and Go to let the music go on from there. Only the two section keys, Ctrl+Alt+Left and Ctrl+Alt+Right, do not. The cursor goes to the chorus for a moment, the page can turn to it, and then both are back at the place that sounds. The music never moves and no message says why. A drummer who wants to go quickly from section to section through 'Cemetery Gates' (17 section names) has to stop, press the key and play again. 747 of the 1,162 songs have two or more section names. In 485 songs a name stands more than once, and Go to finds only the first of them, so there these keys are the quick way to the later ones.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:878 (PressKey) starts the sound again after a cursor key only when EditorTransport.RestartsPlay says so. src/GuitarProWizard.Core/Editing/EditorTransport.cs:127-129 (RestartsPlay, 'Keys that move the cursor while playing: the sound starts again from the new place') names beat, bar, start and end of the bar and the song, and the track, but not PreviousSection and NextSection. Both do move the cursor: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:187 (StepSection) calls EditorGoTo.Step, which ends in Cursor.GoToBar (src/GuitarProWizard.Core/Editing/EditorGoTo.cs). At most 40 ms later src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2543 (OnPlayTick) calls src/GuitarProWizard.Core/Editing/EditorTransport.cs:436 (Tick), and line 445 puts the cursor back on the beat that sounds; Follow then scrolls the page back. Go to, which goes to the same bars, does it right (EditorViewModel.cs:759, RestartIfPlaying). With 831 'Cemetery Gates' playing in bar 70 (Verse I), Ctrl+Alt+Right sets the cursor to bar 85 (Pre-Chorus) and the next tick to bar 70 again. The same happens with a click on a line of the Song check list while the song plays: src/GuitarProWizard.App/ViewModels/EditorViewModel.SongCheck.cs:37 (OpenSongCheck) hands over ShowCursorMove only, without a new start. tests/GuitarProWizard.Tests/Editing/EditorTransportTests.cs:426 (RestartsPlay_OnlyForKeysThatMoveTheCursor) does not ask for the section keys, and tests/GuitarProWizard.Tests/Editing/Stage2/SectionGoToTests.cs tries them only with the music stopped. Tried to disprove: R2-B13-001 is about the two menu lines, which do nothing at all; after its repair they run through the same PressKey code and would spring back too. R2-B13-005 brings the keys to the piano roll. The list of moves in the repair of R5-F12-002 has the cursor keys of line 880, so only those RestartsPlay names.",
+      "how_to_see": "Open a song with section names, press Space, and press Ctrl+Alt+Right while it plays. Then do the same with Ctrl+Page Down: there the music jumps.",
+      "root_cause": "The list of keys that take the music along was written before the section keys came and was not completed.",
+      "fix": "Add PreviousSection and NextSection to EditorTransport.RestartsPlay, and in OpenSongCheck hand over an action that shows the cursor and starts the sound at the new place when the song plays. Build it with R5-F12-002 (its PlayFromNewPlace is the call to use) and R2-B13-001. Tests: RestartsPlay is true for both section keys, and a test over all rows of the key list in the group for moving: every key that puts the cursor in another bar of a small song with two sections must be in RestartsPlay, so that a new key cannot be forgotten (Page up and Page down only scroll and stay out)."
+    },
+    {
+      "id": "R16-U05-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Playing along on a MIDI keyboard or drum pads writes into the song and stops the music when MIDI keyboard entry is on",
+      "problem": "The guide says that what you play on a MIDI keyboard or an electronic kit sounds also while the song plays. That is playing along. But if the line 'MIDI keyboard' in the Note menu is ticked, a key you play along is also written into the song, at the beat the music has just reached, and because the song has changed the music stops. The tick is remembered, also after a restart, and is seen only when that menu is open. A drummer in a hurry plugs in the kit, sees 'MIDI keyboard' in the Note menu, switches it on and presses Play: the band breaks off after the first hits, and there are hits in the drum track that were not there. When the beat has that drum already, a refusal line appears for the hit instead. On a piano or guitar track in the piano roll the music does not stay stopped, but starts again after every key.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:99 (HandleScoreMidiEvent) switches entry off only during a take and while a song opens; it does not ask whether the song plays. When the last key is up, line 108 runs MidiKeyEntry.EnterChord, which writes at the cursor (src/GuitarProWizard.Core/Editing/NoteEntry.cs:380, Enter), and the cursor travels with the music: src/GuitarProWizard.Core/Editing/EditorTransport.cs:445 (Tick) puts it on the sounding beat every 40 ms. The change reaches src/GuitarProWizard.Core/Editing/EditorTransport.cs:547-555 (OnSongChanged), which pauses and raises SongChanged, and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1424 answers with StopSound; nothing starts it again. Example 'Cemetery Gates', drum track, bars 1 to 47 are rests: the first pad played there writes a hit into the rest under the play line and the band stops. On a beat that has the drum, src/GuitarProWizard.Core/Editing/EnterPlayedKeysCommand.cs (CheckDrums) refuses with 'This beat has a ... hit already.' and the song goes on. Piano roll: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:122 has the same gap; on a pitched track line 126 enters the key at the play line and src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:193 (PlayAgainIfWasPlaying) starts the music anew, on a drum track the key is only refused. The switch is saved in src/GuitarProWizard.Core/Settings/WizardSettings.cs:393. Guide: docs/manual/guide.md:512 and 1811 ('also while the song plays'), 531 ('While a take runs, step entry is paused'); decision BR-GH8 (MIDI input works while the song plays: yes). Tried to disprove: the tests in tests/GuitarProWizard.Tests/Editing/ScoreMidiStepEntryTests.cs never have a song playing; R1-VC13-002 and its repair ask only whether the Editor page is shown and no window lies over it; the repair of R2-U07-001 pauses entry only while a take runs.",
+      "how_to_see": "Switch on a MIDI keyboard in Settings, tick Note, MIDI keyboard, open a song, press Space and play a few keys: the music stops and the first key stands in the song. Press Ctrl+Z to take it back.",
+      "root_cause": "Step entry asks whether a take runs but not whether the song plays, so playing along counts as writing.",
+      "fix": "While the song plays, step entry waits, as it does during a take: keys only sound, and entry goes on when the music stops. Put the question 'may played keys be written now' into one small Core function (switch on, no take, song not playing, no song opening, and the page conditions of R1-VC13-002) and use it in HandleScoreMidiEvent, in EnterHeldMidiChord and in HandleMidiEvent of the piano roll; forget an open chord when the answer changes to no. Build it with R1-VC13-002 and R2-U07-001, which change the same lines. Guide, line 531: 'While the song plays or a take runs, step entry is paused; the keys only sound.' Tests: the function for each case; a chord played while the song plays leaves the number of undo steps and the playing as they are; after Stop the next chord is written; a key held from before Stop is not written.",
+      "question": {
+        "text": "What should played keys do when MIDI keyboard entry is on and the song plays?",
+        "options": [
+          "They only sound; entry goes on after Stop",
+          "They are written at the play line and the music goes on"
+        ],
+        "chosen": "They only sound; entry goes on after Stop",
+        "why": "It is what already happens during a take, it keeps the promise that you can play along, and for writing while the music plays there is Record.",
+        "owner_question": false
+      }
+    }
+  ]
+}

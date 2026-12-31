@@ -1,0 +1,83 @@
+{
+  "id": "C13",
+  "round": "r1",
+  "verdicts": {
+    "R1-C13-001": {
+      "verdict": "confirmed",
+      "why": "Followed with a song of 1 track plus an added one: the shown tracks go from 2 to 1 on undo, so src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:862 is true and ShowTrackStates (:1572-1574) reads track 1 of a song that has one track left. No guard is on the way; the toolbar's Undo is safe because it makes the list again first (RefreshTrackChoices, :1847). The undo itself is done and the next refresh repairs the list, so nothing is lost, but it is a crash box on a common path. Not R1-C09-002, which needs a playing song."
+    },
+    "R1-C13-002": {
+      "verdict": "changed",
+      "fix": "In SongLookups clear foundKey and tracksKey when their reading is stopped (keep stoppedKey so that Stop holds while the page stays open). In ReadFoundValuesAsync also set IsReadingSongs to false when the stop arrives just after the reading ended (the early return at src/GuitarProWizard.App/ViewModels/SongLookups.cs:334 leaves it true). Test: stop, show the page again, the reading starts and finishes.",
+      "why": "True as described: src/GuitarProWizard.App/ViewModels/SongLookups.cs:163 needs foundKey to differ, and only a new folder clears it (:147), against the comment at :87. The fix misses one neighbour: a stop that lands between the end of the reading and :334 returns without clearing IsReadingSongs, so the page would still say it is reading."
+    },
+    "R1-C13-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1958 returns true before anything takes over the typed text; CommitPendingInput is only called at :1998 (SaveTo). Both ways of closing call ConfirmLeave directly (src/GuitarProWizard.App/MainWindow.xaml.cs:988 and :1012), and nothing there moves the focus first."
+    },
+    "R1-C13-004": {
+      "verdict": "confirmed",
+      "why": "SongTitle is written only at src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1446 and :1059; the save at :2085 changes the file and the place but not the title."
+    },
+    "R1-C13-005": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1821 returns when no song is open, so HasUnsavedChanges, CanUndo and CanRedo keep their last values after CloseWithoutAsking (:1030); the dot at src/GuitarProWizard.App/EditorView.xaml:277 has no other condition. Undo then does nothing, so low is right."
+    },
+    "R1-C13-006": {
+      "verdict": "confirmed",
+      "why": "The copy is taken over from the old keys object at src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1437, but closing sets that object to null at :1048. The guide (docs/manual/guide.md:542) promises that a copy is kept while another song is opened."
+    },
+    "R1-C13-007": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:126-168 (SetSong) resets every other choice that belongs to the song, but not View.HighlightMarks, and the painter fades by it (src/GuitarProWizard.Core/Editing/PianoRoll/RollNotePainter.cs:139)."
+    },
+    "R1-C13-008": {
+      "verdict": "confirmed",
+      "why": "The reset gives the settings a new Editor part (src/GuitarProWizard.Core/Settings/SettingsReset.cs:13) and nothing tells EditorViewModel; its view setter then returns at once because the value is Score already (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:39)."
+    }
+  },
+  "extra": [
+    {
+      "id": "R1-VC13-001",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Answering Cancel to \"Restore the unsaved changes\" and then opening that song deletes the backup copy without a word",
+      "problem": "After a crash ScoreShaper asks whether to restore the unsaved changes of a song. Cancel (or Esc) is meant to keep the copy for the next start. But when the person then opens the song to look at it and closes it again, the kept copy is deleted, with no question. The unsaved work is gone for good. With \"Reopen last song\" on it happens by itself: right after Cancel the same song is opened, and closing ScoreShaper deletes the copy. The same goes for a second song that was never asked about because the first one was restored.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:150 says that Cancel keeps all copies for the next start, and :160 returns without removing them. But src/GuitarProWizard.App/ViewModels/EditorViewModel.Backups.cs:140 (RemoveBackups) removes every copy of the open song's file when the song is closed (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1037), replaced by another song (:1406), saved (:2082) or when the app closes (:167), also when those copies come from the crash and nobody answered for them. The copies are found by the song's path (src/GuitarProWizard.Core/Editing/EditorBackups.cs:145), so old and new ones are the same. Opening a song offers its copy only when the file cannot be read (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1214). After Cancel the last song is opened at once when Reopen last song is on (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:164). Not R1-C09-010 (two windows) and not R1-C09-016 (copies that cannot be read).",
+      "how_to_see": "Set the backup minutes to 1, change a saved song, wait for the copy, end ScoreShaper in the Task Manager. Start it, answer Cancel. Open the same song and close it. Start again: no question comes, and the Backups folder has no copy of the song.",
+      "root_cause": "The clean-up of a closed or saved song does not know the difference between copies made in this session and copies left by a crash that still wait for an answer.",
+      "fix": "When a song is opened normally and a left-over copy of its file exists, ask the Restore question then (Restore, Discard, Cancel). Keep the paths whose question was left with Cancel or never asked, and let RemoveBackups skip the older copies of those songs on closing without a save. Test: a left-over copy, open and close the song without a save, the copy is still offered; after a save or Discard it is gone.",
+      "open_task": null
+    },
+    {
+      "id": "R1-VC13-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Keys played on a MIDI keyboard are written into the song while Settings, another page or a tool's window is in front",
+      "problem": "With MIDI keyboard entry on (it is remembered), every key played goes into the open song, also when the Editor cannot be seen. Someone who opens Settings, MIDI input to connect a keyboard and tries a few keys writes those notes over the music at the cursor and does not see it. With a score tool's window open that shows its change it is worse: the played chord goes on top of the shown change. Cancel then takes back the chord instead of the tool's change, so the change that was cancelled stays in the song.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:89 (HandleScoreMidiEvent) asks only for a song and for the score view (:93), the switch, a running take and an opening song (:99), then writes the chord (:108). It never asks whether the page is shown, although the Editor knows it (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2528, used for drawing only). The piano roll is the same: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:116 asks isShown, which is only the choice of view, and :126 enters the keys. Settings covers the Editor while the song stays open (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:52). Tool windows are opened with ShowDialog (src/GuitarProWizard.App/Dialogs.cs:310), which goes on running the events queued at src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:87. Cancel takes back the last steps by number (src/GuitarProWizard.Core/Editing/ToolTrial.cs:92, src/GuitarProWizard.Core/Editing/EditHistory.cs:147), so the chord on top goes and the tool's step stays. The tests cover the entry itself (tests/GuitarProWizard.Tests/Editing/ScoreMidiStepEntryTests.cs), not where the window is.",
+      "how_to_see": "Turn on Note, MIDI keyboard. Open Settings, MIDI input and play three keys; go back: three notes were written at the cursor. Or: select a bar, open Transpose diatonically with Show the change on, play one key, press Cancel: the bar stays moved.",
+      "root_cause": "MIDI events come from outside the window's focus, and the entry does not check that the music is what the person is working in.",
+      "fix": "One check used by both handlers: enter notes only when the Editor page is shown and no window of the app is modal over it (for example a flag set around Dialogs' ShowDialog calls); else only sound the key and forget the open chord. Keep feeding a running take. The Chord library and other windows write through their own click, not through this path. Test both handlers with the page hidden and with a trial shown: the undo steps do not change.",
+      "open_task": null
+    },
+    {
+      "id": "R1-VC13-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the piano roll a key that was held when the MIDI keyboard was unplugged or the roll was hidden counts as held for ever",
+      "problem": "The status line of the roll names the chord you hold. If the keyboard is unplugged while a key is down, or the roll is hidden (F3) before the key is let go, the roll goes on thinking that key is held. From then on the chord name is wrong: hold only E and G and it says a C chord. It ends only when keyboard entry is switched, a take is started or another song is opened.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:116 returns while the roll is hidden, before the key let go reaches midiEntry (:123), and does not reset it. For an unplugged keyboard the roll listens only while it records (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:89, :144). midiEntry is reset only at src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:239 and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:87. The name is made from all keys that count as held (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:184). The score does both resets (src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:95 and OnMidiKeyboardLost).",
+      "how_to_see": "Piano roll on screen, MIDI keyboard on: hold C, press F3, let go, press F3 again. Hold E and G: the status line names a C chord.",
+      "root_cause": "The roll's list of held keys misses the two places where a key can be let go unheard.",
+      "fix": "In HandleMidiEvent reset midiEntry and stop chordTimer when the roll is not shown, as the score does, and listen to MidiInputHub.DeviceLost all the time (reset there, then show the idle status). Test: press a key, hide the roll, let go, show it: no key is held; the same after a lost device.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "id": "U05",
+  "round": "r1",
+  "checked": [
+    "Guide chapters read as this person: file types, cursor and note entry, marks, drums, double staff, lyrics, sections, voices, export, play row, speed trainer, keys, piano roll drums and recording",
+    "Drum kit: 18 standard pieces with two toms, ride bell and cowbell; Percussion pane, Up and Down with a number key, Kit map, flam, drum roll, hi-hat state (closed, half open, open), rim shot, ghost notes and accents",
+    "Drum track from another program: MIDI file on channel 10 with sounds below 35 and above 81 (the left-out hits are named in a warning), and a MusicXML file with MIDI numbers for its drums",
+    "Drum rows of the piano roll: rows, names and order from the kit",
+    "Piano song: letters A to G, Enter at the cursor's line, Up and Down in a key with five sharps, chords, triplets against eighths, a double staff made and put back to one staff",
+    "Lyrics: three verses typed, read back, cleared, left-over syllables, and lyric lines read from MusicXML",
+    "MusicXML out: pickup bar, repeats and endings, tuplets, two staves, voices, clefs, key, tempo, drums, notice of what is left out",
+    "MusicXML in, as MuseScore numbers its voices and note heads: two staves, drums, pickup bar, repeats, tempo",
+    "Metronome, count-in, loop and speed trainer in 6/8 and 7/8, also with a pickup bar"
+  ],
+  "not_checked": [
+    "How MuseScore draws ScoreShaper's MusicXML files, and how Guitar Pro shows a fifth voice or a drum without a note head: neither program was run",
+    "Real MuseScore export files: none was at hand; the voice and note head habits used here are those of the program's known MusicXML output",
+    "How the letters, the roll and the metronome feel and sound in the running app",
+    "Look of the drum staff on screen after a MusicXML drum part is opened (followed in code to the drawing call only)"
+  ],
+  "findings": [
+    {
+      "id": "R1-U05-001",
+      "area": "data-loss",
+      "severity": "critical",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A piano song opened from MusicXML loses its whole left hand when it is saved as MusicXML again",
+      "problem": "A piano part with two staves comes from MuseScore, or from ScoreShaper's own MusicXML export. ScoreShaper opens it, shows both hands and plays both. When the song is then exported as MusicXML (in the Editor or with Convert only), the file has only the right hand. Every note of the lower staff is gone and no notice says so. In the Editor the left hand also sits in a 'voice 5' that no menu knows: the voice choice and the voice tools stop at 4, and Double staff refuses to put the two staves together because their beats differ.",
+      "proof": "MusicXML files number the voices of the second staff 5 to 8; ScoreShaper writes them that way itself: src/GuitarProWizard.Core/Export/MusicXmlPart.cs:406 (WriteVoice, staffIndex * VoicesPerStaff + voiceIndex + 1). alphaTab's reader (MusicXmlImporter._parseNote, case \"voice\", and _getOrCreateVoice) takes the number minus 1 as the place in the staff, so the left hand lands in the fifth voice of the lower staff behind four empty ones; its clean-up only fills empty voices and moves none. src/GuitarProWizard.Core/Loading/ScoreReader.cs:110 (Import) runs three fixers after reading and none looks at voices. src/GuitarProWizard.Core/Export/MusicXmlPart.cs:355 (WriteVoices) stops at voiceIndex < VoicesPerStaff (4, line 11), so the fifth voice is skipped, and nothing is added to the list of dropped things. Convert only does not catch it: src/GuitarProWizard.Core/Validation/OutputValidator.cs:79 (CheckMusicXml) counts the tracks only. Voice limit of the Editor: src/GuitarProWizard.Core/Editing/VoiceTools.cs:14 and src/GuitarProWizard.Core/Editing/EditorCursor.cs:243. Double staff: src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:157. The tests in tests/GuitarProWizard.Tests/Export/MusicXmlWriterTests.cs write songs with one staff only.",
+      "how_to_see": "New song with a piano track, some notes above and below C4. Tools, Drums and tracks, Double staff, Two staves. File, Export as MusicXML. Open that file with Open song: both hands are there. Export as MusicXML again and open the second file: the lower staff is empty.",
+      "root_cause": "The voice numbers of a MusicXML file count through the whole part, but they are taken as places inside one staff, and the writer silently ignores places above four.",
+      "fix": "Add a small fixer next to DrumKitFixer that ScoreReader.Import runs for MusicXML files: on each staff, leave out the voices that are empty in every bar and move the used ones down to 1, 2, 3 and so on (the same order in all bars). In MusicXmlPart.WriteVoices, count the notes of a voice above the fourth in the notice instead of skipping them silently. Tests: a two-staff piano written, read and written again has the same notes on both staves; a MusicXML text with voice 5 on staff 2 opens with these notes in voice 1 of the lower staff; a song with five voices on one staff gives a notice."
+    },
+    {
+      "id": "R1-U05-002",
+      "area": "functional",
+      "severity": "high",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Drums opened from MusicXML have no note heads: kick, snare and toms show only stems",
+      "problem": "A drummer opens a drum part that another program saved as MusicXML. The hits play, but every drum whose head is the normal one is drawn without a head: only stems and beams stand on the staff, on the screen, on the printed sheet and in the Guitar Pro file saved from it. MuseScore writes a head into the file only when it is not the normal one, so kick, snare and toms are the ones that go. ScoreShaper's own MusicXML files name no heads at all, so there every drum is without a head, cymbals too. The Kit map says 'Normal' for these drums, and choosing Normal or the standard kit does not bring the kick and snare heads back. An open hi-hat is also taken for a half-open one, so Hi-hat state goes to the wrong next step.",
+      "proof": "alphaTab's reader makes each drum of the file with note head None (MusicXmlImporter._parseScoreInstrument with the empty constructor of InstrumentArticulationWithPlaybackInfo) and copies it into the track's drum list (TrackInfo.GetOrCreateArticulation); only a <notehead> on the note itself gives that one note a head. PercussionNoteHeadGlyph draws nothing for None, because the width of that sign is 0 (EngravingSettings.HasSymbol). ScoreShaper could repair the list but does not: src/GuitarProWizard.Core/Loading/DrumKitFixer.cs:49 (Fix) gives the standard drums only to a track with an empty list, and a MusicXML track has a list. src/GuitarProWizard.Core/Editing/KitMap.cs:139 (HeadOf) calls None 'Normal', and KitMap.cs:164 (Made) sets a head only when the words differ, so Normal stays None. The reader gives sound 46 the id of the first drum with that sound, 92, and src/GuitarProWizard.Core/Editing/HiHatStateCommand.cs:30 reads 92 as half open. tests/GuitarProWizard.Tests/Editing/Stage2/DrumReopenTests.cs:144 compares only the names of the pieces and cuts off the line and the head, so the test passes.",
+      "how_to_see": "New song with a drum track, put in kick, snare and hi-hat. File, Export as MusicXML, then open that file: the staff shows stems without heads, although the hits play.",
+      "root_cause": "The drum list that comes from a MusicXML file holds only sound numbers and places; it is used as if it were a full drum list with heads.",
+      "fix": "In DrumKitFixer.Fix, when a drum of the list has the head None, take the three heads, the technique sign, the name and the id from the standard drum for its sound (StandardDrumPlaying, which prefers the plain open hi-hat 46 over 92), and the normal heads when the standard list has no such sound; keep the staff line of the file. In KitMap.Made treat None as needing SetHead. Test: a MusicXML groove with kick, snare, closed and open hi-hat opens with a head other than None for every drum, closed and open states are right, and a Guitar Pro save and reopen keeps them."
+    },
+    {
+      "id": "R1-U05-003",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "MusicXML drum parts are written without note heads, so cymbals, hi-hat states and rim shots look like plain notes",
+      "problem": "A drummer exports a groove for a bandmate who uses another score program. On the drum staff the shape of the head tells what to hit: a cross for the cymbals, a circle for an open hi-hat, a diamond for the ride bell. The file has none of these shapes. A closed, a half-open and an open hi-hat stand on the same line and look the same, a half-open one becomes a plain open one, and a rim shot becomes a plain snare hit. The notice after the export says nothing about it. The guide only says that a drum staff may look different in other programs, which blames the other program.",
+      "proof": "src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:37 (WriteNote) and MusicXmlNotes.cs:100 (WriteUnpitched) write the place on the staff, the length and the instrument id, but no notehead element; there is no 'notehead' anywhere in the export code. src/GuitarProWizard.Core/Export/MusicXmlNotes.cs:60 names the drum by its sound number, and the half-open hi-hat shares 46 with the open one and the rim shot shares 38 with the snare (src/GuitarProWizard.Core/Editing/RimShotCommand.cs:15). MusicXmlNotes.cs:328 (CountLeftOut) has no line for drums. Guide: docs/manual/guide.md:684.",
+      "how_to_see": "Drum track with closed, half-open and open hi-hat and a rim shot; File, Export as MusicXML; look in the .musicxml text: the notes have no notehead, and the open and half-open hits have the same instrument id.",
+      "root_cause": "The writer stores where a drum stands and what it plays, but not how it is drawn.",
+      "fix": "In MusicXmlNotes.WriteNote write a notehead element after the dots and tuplet part, where the format wants it, from the head of the note's drum: x, circle-x, diamond, triangle, and nothing for the normal head; use KitMap's reading of the heads so there is one list. Write the half-open hi-hat with its own head, and add half-open hi-hat and rim shot to the notice, since their sound numbers cannot tell them apart. Test: each of these drums gives the right notehead text, a kick gives none, and the notice names the half-open hits and rim shots with their count."
+    },
+    {
+      "id": "R1-U05-004",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Typed note letters ignore the key signature on a piano track",
+      "problem": "In a piano song with five sharps (B major) the player types the letters C, D, F, G and A and expects the notes of the key, as other score programs do. ScoreShaper writes C natural, D natural and so on, each with a natural sign, so most typed notes are wrong and must be changed one by one. Going to the same line with Up and Down and pressing Enter does follow the key, so two ways of writing on the same line give two different notes. Nothing in the guide says that letters leave the key out.",
+      "proof": "src/GuitarProWizard.Core/Editing/NoteEntry.cs:256 (TypeLetter) calls PitchInput.FromLetter with the letter and the note before only; src/GuitarProWizard.Core/Editing/PitchInput.cs:28 (FromLetter) uses a fixed table of natural notes. The cursor does use the key: src/GuitarProWizard.Core/Editing/EditorCursor.cs:285 (PitchStep) with PitchInput.StepInKey. Ctrl+9 changes only the spelling of a note, not its sound (docs/manual/guide.md:423). The guide's key table says only 'Note on the staff' (docs/manual/guide.md:1322). The tests type letters in songs without sharps or flats only.",
+      "how_to_see": "New song with a piano, key signature B major, cursor on the staff, type F: an F natural appears. Move the cursor to the same line with Up or Down and press Enter: an F sharp appears.",
+      "root_cause": "The letter is turned into a pitch without asking the bar for its key.",
+      "fix": "Give FromLetter the key signature of the cursor's bar and raise or lower the letter by the sharp or flat the key gives it, before the nearest octave is chosen. Say in the guide that letters follow the key. Tests: in B major the letters C to B give C sharp, D sharp, E, F sharp, G sharp, A sharp and B; in F major B gives B flat; in C major nothing changes.",
+      "question": {
+        "text": "Should a typed letter give the note of the song's key?",
+        "options": [
+          "Yes, the letter follows the key signature (F gives F sharp in B major)",
+          "No, a letter always gives the natural note, and the guide says so"
+        ],
+        "chosen": "Yes, the letter follows the key signature (F gives F sharp in B major)",
+        "why": "Up, Down and Enter on the same staff already follow the key, and other score programs do the same.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R1-U05-005",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide says staff and tab typing do the same work, but on the staff a second letter does not make a chord",
+      "problem": "The guide tells how to type a chord on the tab and says that typing on the staff does the same work. A piano player who types C, goes back with Left and types E gets E alone: a letter or Enter replaces what the beat had. To write a chord the player must click the piano keys in the Fretboard pane, play a MIDI keyboard or use the piano roll, but the part on typing notes does not say so.",
+      "proof": "src/GuitarProWizard.Core/Editing/NoteEntry.cs:263 (EnterPitch) calls Enter without staysOnBeat, and NoteEntry.cs:418 first turns the beat into a rest, so its notes go; only the fret and pane entries keep the other notes (NoteEntry.cs:236, EnterNote). The guide says 'Both do the same work, so you can use either' at docs/manual/guide.md:386 and describes chords for the tab only at docs/manual/guide.md:392.",
+      "how_to_see": "Piano track: type C, press Left, type E. The beat holds only E.",
+      "root_cause": "The guide's sentence was written for the tab and does not hold for the staff.",
+      "fix": "In the guide, change the sentence at line 386 and add one line to the staff part: a letter or Enter replaces the notes of the beat; to add a note to a chord, click its key in the Fretboard pane or play the chord on a MIDI keyboard. A guide test can check that the line is there."
+    },
+    {
+      "id": "R1-U05-006",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In 6/8 the metronome clicks six times a bar while the screen counts two beats",
+      "problem": "The guide says the metronome clicks every beat and that 6/8 has two beats to a bar. In 6/8 the player hears six clicks, and the small dot lights six times, while the text next to it and the status line say beat 1 and beat 2. Only the first click of the bar is higher, so nothing in the sound shows where beat 2 is. The count-in clicks six times as well.",
+      "proof": "src/GuitarProWizard.Core/Playback/ClickTrack.cs:172 (BarClicks) clicks by the lower number of the time signature, and the comment of the class says that 6/8 clicks every eighth. The text by the play row counts with MeterGrid.BeatTicks, which is a dotted quarter in 6/8 (src/GuitarProWizard.Core/Editing/PianoRoll/RollTimeMap.cs:40, used by src/GuitarProWizard.Core/Editing/EditorTransport.cs:331). Guide: 'clicks every beat' at docs/manual/guide.md:1226, 'in 6/8 two beats to a bar' at docs/manual/guide.md:426.",
+      "how_to_see": "Song in 6/8, Metronome on, Play: six clicks in a bar, while the text goes from beat 1 to beat 2.",
+      "root_cause": "The metronome and the beat counter use two different meanings of 'beat', and the guide uses one word for both.",
+      "fix": "Keep the six clicks, which help when practising, and say it in the guide where the metronome is described: in 6/8, 9/8 and 12/8 it clicks every eighth note, while the counter counts dotted quarters. A guide test can check the sentence."
+    }
+  ]
+}

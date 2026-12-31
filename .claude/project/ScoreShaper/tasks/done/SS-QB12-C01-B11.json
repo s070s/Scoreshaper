@@ -1,0 +1,338 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB12-C01-B11",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5023833358825,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB6-C06-B01",
+      "SS-QB-C03-B04",
+      "SS-QB-C03-C02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T07:12:25Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "16494d84",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T19:42:40Z",
+      "updated_at": "2026-12-27T07:39:06Z",
+      "completed_at": "2026-12-27T07:39:06Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "16494d84"
+  },
+  "task": {
+    "title": "Fix R12-N17-001: Most of the checks ScoreShaper makes on its own files are only ever tested with good files, so they could stop finding lost bars or notes and…",
+    "objective": "R12-N17-001: Add tests only; the program does not change. Compare each sentence with Contains or in full, because most of them end with a place in brackets ('(part 2)', '(it has music but is in no part)'). (a) PlanCheckerTests: a bar in two parts gives 'Bar 3 would be written twice', a bar with music in no part gives 'Bar 3 would be lost'; the same bar removed on purpose, or empty in the output tracks, gives \"\". (b) OutputValidatorTests, one case each: a Guitar Pro file with one bar, one track or one note fewer than expected names the right numbers ('instead of'); MusicXML with one part too few, with another root and with broken XML; an empty text tab; a MIDI file of exactly its 14 header bytes gives 'The MIDI output is empty.', one that is cut off inside its first track is refused, and one with a header and only an unknown empty chunk has no tracks; a PDF without its start mark and one without its end mark. (c) In SongSaverTests a saver whose bytes (makeBytes) come from the same song with one note fewer: the message says 7 notes instead of 8, the old file is untouched and no .checking file stays. (d) In RepitchTests change a song rightly, then spoil it by hand and check the sentence of PitchVerifier. PitchVerifier looks at the number of notes first, then at pitch and technique, then at tuning, frets and strings, so for the last three the sounding pitch must stay the same: a note taken out gives 'the song had X notes before the change and Y after'; palm mute added gives 'a playing technique changed'; the old tuning put back after Standard to Drop D, in a song that has no note on the changed string, gives 'did not get its new tuning'; the note on fret 12 of the high E string written as fret 36 of the low E string gives the sentence with 'a note is on string'; the note on fret 2 of the G string of a chord written as fret 7 of the D string, beside another note on the D string, gives the sentence about two notes on one string. (e) In SheetTests a copy with a note missing, one with a shorter note and one with another time signature. Leave out what a run does after a failed check (PartWriter, WriteValidated): no test can hand it wrong bytes without a change in the program. Build it after the repairs that change these checks, with their sentences: R6-G05-003 (Guitar Pro file read strictly), R1-C03-005 (two notes on one string by time) and R1-C03-011 (tuning of each staff). R7-H02-005 changes only the words of a settings row and no check, so it does not have to come first.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R12-N17-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Validation/PlanChecker.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongPlanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Validation/OutputValidator.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.WholeSong.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/SongSaverTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage2/Stage2SaveCompareTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R12-N17-001 (medium, test-health): Before a file counts as done, ScoreShaper checks its own work: no bar lost or written twice in the cut, the same number of bars, tracks and notes after opening the new file again, a MusicXML file with all its tracks, a text tab that is not empty, and after a new tuning the right strings and frets. These checks are the last net under every run and every save in the Editor. Nearly all tests hand them a good file and expect 'no problem'. If one of them stopped working, for example the count of notes, no test would turn red. A later mistake that loses music would then be marked Done in a run, or be saved over a song, without a word. No fault in the checks themselves is known today. Fix: Add tests only; the program does not change. Compare each sentence with Contains or in full, because most of them end with a place in brackets ('(part 2)', '(it has music but is in no part)'). (a) PlanCheckerTests: a bar in two parts gives 'Bar 3 would be written twice', a bar with music in no part gives 'Bar 3 would be lost'; the same bar removed on purpose, or empty in the output tracks, gives \"\". (b) OutputValidatorTests, one case each: a Guitar Pro file with one bar, one track or one note fewer than expected names the right numbers ('instead of'); MusicXML with one part too few, with another root and with broken XML; an empty text tab; a MIDI file of exactly its 14 header bytes gives 'The MIDI output is empty.', one that is cut off inside its first track is refused, and one with a header and only an unknown empty chunk has no tracks; a PDF without its start mark and one without its end mark. (c) In SongSaverTests a saver whose bytes (makeBytes) come from the same song with one note fewer: the message says 7 notes instead of 8, the old file is untouched and no .checking file stays. (d) In RepitchTests change a song rightly, then spoil it by hand and check the sentence of PitchVerifier. PitchVerifier looks at the number of notes first, then at pitch and technique, then at tuning, frets and strings, so for the last three the sounding pitch must stay the same: a note taken out gives 'the song had X notes before the change and Y after'; palm mute added gives 'a playing technique changed'; the old tuning put back after Standard to Drop D, in a song that has no note on the changed string, gives 'did not get its new tuning'; the note on fret 12 of the high E string written as fret 36 of the low E string gives the sentence with 'a note is on string'; the note on fret 2 of the G string of a chord written as fret 7 of the D string, beside another note on the D string, gives the sentence about two notes on one string. (e) In SheetTests a copy with a note missing, one with a shorter note and one with another time signature. Leave out what a run does after a failed check (PartWriter, WriteValidated): no test can hand it wrong bytes without a change in the program. Build it after the repairs that change these checks, with their sentences: R6-G05-003 (Guitar Pro file read strictly), R1-C03-005 (two notes on one string by time) and R1-C03-011 (tuning of each staff). R7-H02-005 changes only the words of a settings row and no check, so it does not have to come first."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R12-N17-001: Add tests only; the program does not change. Compare each sentence with Contains or in full, because most of them end with a place in brackets ('(part 2)', '(it has music but is in no part)'). (a) PlanCheckerTests: a bar in two parts gives 'Bar 3 would be written twice', a bar with music in no part gives 'Bar 3 would be lost'; the same bar removed on purpose, or empty in the output tracks, gives \"\". (b) OutputValidatorTests, one case each: a Guitar Pro file with one bar, one track or one note fewer than expected names the right numbers ('instead of'); MusicXML with one part too few, with another root and with broken XML; an empty text tab; a MIDI file of exactly its 14 header bytes gives 'The MIDI output is empty.', one that is cut off inside its first track is refused, and one with a header and only an unknown empty chunk has no tracks; a PDF without its start mark and one without its end mark. (c) In SongSaverTests a saver whose bytes (makeBytes) come from the same song with one note fewer: the message says 7 notes instead of 8, the old file is untouched and no .checking file stays. (d) In RepitchTests change a song rightly, then spoil it by hand and check the sentence of PitchVerifier. PitchVerifier looks at the number of notes first, then at pitch and technique, then at tuning, frets and strings, so for the last three the sounding pitch must stay the same: a note taken out gives 'the song had X notes before the change and Y after'; palm mute added gives 'a playing technique changed'; the old tuning put back after Standard to Drop D, in a song that has no note on the changed string, gives 'did not get its new tuning'; the note on fret 12 of the high E string written as fret 36 of the low E string gives the sentence with 'a note is on string'; the note on fret 2 of the G string of a chord written as fret 7 of the D string, beside another note on the D string, gives the sentence about two notes on one string. (e) In SheetTests a copy with a note missing, one with a shorter note and one with another time signature. Leave out what a run does after a failed check (PartWriter, WriteValidated): no test can hand it wrong bytes without a change in the program. Build it after the repairs that change these checks, with their sentences: R6-G05-003 (Guitar Pro file read strictly), R1-C03-005 (two notes on one string by time) and R1-C03-011 (tuning of each staff). R7-H02-005 changes only the words of a settings row and no check, so it does not have to come first."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB6-C06-B01, SS-QB-C03-B04, SS-QB-C03-C02: this fix stands on it.",
+      "Root cause R12-N17-001: The checks are used in the tests as a tool ('does this file pass?'). Nobody wrote tests for the checks themselves.",
+      "Proof R12-N17-001: (1) The cut of a song: src/GuitarProWizard.Core/Validation/PlanChecker.cs:12 (Check) has two sentences, 'Bar N would be written twice' and 'Bar N would be lost'. The run calls it at src/GuitarProWizard.Core/Batch/SongPlanner.cs:69 and stops the song when the answer is not empty. The only test that calls it is tests/GuitarProWizard.Tests/Splitting/SplitMethodTests.cs:152, and it expects \"\". With 'return \"\";' as the first line of Check that test stays green; no test holds either sentence or the name PlanException. (2) The count of bars, tracks and notes: src/GuitarProWizard.Core/Validation/OutputValidator.cs:180 (CompareCounts) serves CheckBuiltScore (:19) and CheckGuitarPro (:63). Callers: src/GuitarProWizard.Core/Batch/PartWriter.cs:76 and :186, src/GuitarProWizard.Core/Batch/SongProcessor.WholeSong.cs:66, src/GuitarProWizard.Core/Editing/SongSaver.cs:94, src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs:177. Every test that calls the two methods wants \"\" back, and the words 'instead of' of the three sentences are in no test of them. The tests that give the saver wrong bytes do not reach the count: tests/GuitarProWizard.Tests/Editing/SongSaverTests.cs:192 uses the four bytes 1, 2, 3, 4, which already fail when the file is read; tests/GuitarProWizard.Tests/Editing/Stage2/Stage2SaveCompareTests.cs:37 and :52 use songs with the same numbers of bars, tracks and notes, because they expect the sentence about a lost mark, which comes only after the count (src/GuitarProWizard.Core/Editing/SongSaver.cs:94-108). With CompareCounts always \"\" all of them stay green. (3) src/GuitarProWizard.Core/Validation/OutputValidator.cs:79 (CheckMusicXml: number of parts, broken XML) and :96 (CheckTextTab: empty file) are named by no test; only runs with good songs pass through them (src/GuitarProWizard.Core/Batch/PartWriter.cs:211 and :218). CheckMidi (:98) gets a bad file in one test only, the four bytes at tests/GuitarProWizard.Tests/Editing/SongSaverTests.cs:200, which end at 'The MIDI output is empty'; a MIDI file that is cut off after a good start, or has no tracks, is never tried. Of CheckPdf (:130) only the number of pages is tried (tests/GuitarProWizard.Tests/Sheets/SheetTests.cs:213). (4) So what a run does when a check fails (src/GuitarProWizard.Core/Batch/PartWriter.cs:293-297: the unfinished file is deleted, the part fails) is not shown to work either. (5) src/GuitarProWizard.Core/Pitch/PitchVerifier.cs is called after Transpose, Retune and Move to key (src/GuitarProWizard.Core/Batch/SongProcessor.cs:372 and :383). The one test with a wrong song, tests/GuitarProWizard.Tests/Pitch/RepitchTests.cs:275 (Verifier_CatchesAWrongNote), gives it wrong pitches. Another number of notes, a changed technique, a tuning that was not set, a fret or string the neck does not have, and two notes on one string are never tried. (6) src/GuitarProWizard.Core/Sheets/SheetVerifier.cs: a longer note and a changed fret are tried (tests/GuitarProWizard.Tests/Sheets/SheetTests.cs:131 and :142); a note missing on the sheet, a shorter note and another time signature are not.",
+      "Other findings named here: R6-G05-003 = task SS-QB6-C06-B01 (A drum name with & or < typed in the Kit map makes a Guitar Pro file that Guitar Pro cannot read, or that cannot be saved); R1-C03-005 = task SS-QB-C03-B04 (Transpose and Retune can put notes of two voices on the same string at the same time); R1-C03-011 = task SS-QB-C03-C02 (Retune treats a track with two different tab staves as one instrument, so the song fails or the second staff gets the first one's tuning); R7-H02-005 = task SS-QB7-C18-C01 ('Verify files' says that bars, tracks and notes of each new file are counted, but that is done only for Guitar Pro files).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R12-N17-001 no longer happens. How to see it: Search the tests for 'would be lost', 'would be written twice', 'instead of', 'does not hold the song' and 'output is empty': no hit belongs to these checks. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongSaverTests|FullyQualifiedName~RepitchTests|FullyQualifiedName~SheetTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

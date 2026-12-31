@@ -1,0 +1,86 @@
+{
+  "id": "X11",
+  "round": "r18",
+  "checked": [
+    "A list made by a script of 1,215 sentences of the piano roll, playing, recording, Tuner, Audio page, Song check, Compare, Chord library, drum pads, export windows, saving, opening and restoring; every line read, and the ones with a number, a named key or menu line, or a state held against their code",
+    "Piano roll view models: PianoRollViewModel with Keys, Extras, Guitar, Input, MidiInput, Recording, Colours, KeysAndScales, Scale, Tracks, Placing, Play, Lane, Ruler, Clipboard and Drums",
+    "Piano roll core: RollMidiImport, RollMidiExport and its tool, RollRecordingSession, RollRecordTakeCommand, RollKeyEdits, RollStepEntry, RollStrings, RollOperationSupport, RollKeyGuess, RollHelp, RollChoices",
+    "Playing, recording and sound: EditorPlayback, EditorTransport, SpeedTrainer, LiveKeyPlayer, MidiInputHub, MidiInputDeviceList, EditorViewModel.MidiKeyboard, SoundViewModel; Tuner: TunerTool, TunerPitch, TunerWindow, MicrophoneListener",
+    "Audio page: AudioResultScreen, AudioProgress, AudioAddonScreen, AudioChoice, AudioReview, AudioReviewText, AudioViewModel with Job and Result; added audio: BackingAudioStore, BackingAudioText and EditorViewModel.BackingAudio",
+    "Export: EditorAudioExport, AudioExportJob, AudioExportWindow, ExportWindow, EditorExport, EditorTextTab, EditorMusicXml and EditorViewModel.Export",
+    "Saving, opening, restoring: SongSaver, EditorSaving, EditorBackups, SongFiles, EditorFileActions, EditorViewModel.Backups and Files",
+    "Song check, Compare, Chord library (state and window), ChordBoxWindowState, KitMap with its window, PercussionPaneViewModel",
+    "Named keys, menu lines and buttons in these sentences against EditorKeys, the menus and docs/manual/guide.md",
+    "Counts over the 1,162 real songs with the shared song reader: pitches and bars that only voices 2 to 4 of a staff use"
+  ],
+  "already_known": [
+    "R1-C10-018", "R14-Q13-002", "R2-B18-001", "R2-U07-003", "R16-T13-001", "R16-T13-002", "R16-VT13-001", "R16-VT13-002", "R12-U10-001", "R16-U05-002",
+    "R17-W08-002", "R7-U05-002", "R1-C09-008", "R4-U04-002", "R7-H16-002", "R8-U01-001", "R4-U10-002", "R2-U04-006", "R13-U06-002", "R6-G06-007",
+    "R1-C12-013", "R1-C12-014", "R1-C12-017", "R9-U07-001", "R3-D09-001", "R1-C10-009", "R2-B18-004", "R3-U07-005", "R1-U08-008", "R4-E18-006", "R4-E18-007",
+    "R14-Q08-002", "R1-U10-008", "R4-E11-010", "R13-VP08-001", "R1-C11-008", "R6-G19-001", "R5-U08-003", "R11-VU10-002", "R13-P13-001", "R3-D08-002",
+    "R4-E02-002", "R4-E02-005", "R3-D17-001", "R9-K05-009", "R14-Q17-001", "R7-H04-002", "R1-U10-004", "R10-L18-003"
+  ],
+  "not_checked": [
+    "Nothing was seen, heard or read out live: how long a line stays, and what a screen reader says, comes from the code only",
+    "The sentences of the Print window and of the classes that open a sound output were read in the list, not followed through every state",
+    "The preview lines of the piano roll's tool windows were read in the list; not each one was followed through its command"
+  ],
+  "findings": [
+    {
+      "id": "R18-X11-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a recording on a drum track 'Recorded 10 notes' also counts the keys that were left out",
+      "problem": "You record drums with a MIDI keyboard and touch some keys that are no drum of this track. These keys are left out, which is right. But the line says 'Recorded 10 notes. 3 played keys were left out: not a drum of this track.', although only 7 notes are in the song. A reader takes it for 13 played keys, or looks for 3 notes that are not there.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordingSession.cs:123 (RollRecordingSession.Stop) puts take.Notes.Count, all played keys, into the result before the command has run. src/GuitarProWizard.Core/Editing/PianoRoll/RollRecordTakeCommand.cs:53 (Apply) then takes only the notes of PlayableNotes (:90-102), which leaves out every key without a drum row and counts it in leftOut; the notice comes from :130-131. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Recording.cs:185-186 (WriteTake) and src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:279-280 (WriteScoreTake) put the two sentences together: 'Recorded {NoteCount} notes.' and the notice. The tests tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRecordTakeTests.cs:211 and tests/GuitarProWizard.Tests/Editing/ScoreRecordTests.cs:204 look only at '1 played key was left out', never at the number of recorded notes. R7-U05-002 changes the notice (which hits are missing) and leaves this number as it is.",
+      "how_to_see": "1. Open a song with a drum track and make it the active track. 2. Choose Play, Record and play 7 drum keys and 3 keys that are no drum of the track. 3. Press Stop. The line says 'Recorded 10 notes.'; the score has 7 new notes.",
+      "root_cause": "The number for the sentence is taken from the take before the command decides which notes the track can hold.",
+      "fix": "RollRecordTakeCommand gets a WrittenCount that Apply sets to playable.Count. The sentence is made in one place in Core for both callers (for example RollRecordTakeCommand.Summary: 'Recorded 7 notes.' and the notice), so PianoRollViewModel.Recording and EditorViewModel.MidiKeyboard no longer build it twice. Build it with or after R7-U05-002, which changes the notice in the same class. Tests in PianoRollRecordTakeTests: a drum take with two drums and one other key says 'Recorded 2 notes. 1 played key was left out'; a drum take without other keys and a guitar take count all notes.",
+      "open_task": null
+    },
+    {
+      "id": "R18-X11-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Audio page: after you choose the key yourself, the line below it still says 'From the notes found.'",
+      "problem": "On the result of a sound file you can choose the key of the song. The first line then says for example 'Key: D minor', without '(suggested)'. The line below it says 'From the notes found. You can change it here or in the Editor.', although this key is your own choice. It is most confusing when the page said 'Key: not clear' or 'Key: not found' before: right after your choice it claims that the notes gave this key, so you may think that the program agrees with you.",
+      "proof": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:187-188 (KeyHint) says 'From the notes found.' whenever Key is not null, and Key (:174) is the chosen key when there is one. KeyText (:181-185) does make the difference between a chosen and a suggested key, and KeyIsChosen (:179) is there but KeyHint does not ask it. src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs:150-162 (SelectedKey) shows the line again after each choice; src/GuitarProWizard.App/AudioView.xaml:322-323 draws both lines under each other. The only test of KeyHint is the tie before a choice (tests/GuitarProWizard.Tests/Audio/AudioResultScreenTests.cs:185); no test holds the sentence 'From the notes found'. R1-U08-008 is about the note of the time signature on the same page, not about this line.",
+      "how_to_see": "1. On the Audio page turn a sound file into a song, best a drum recording or a riff whose key is 'not clear'. 2. Choose another key in the box beside 'Key:'. 3. Read the small line below: 'From the notes found. You can change it here or in the Editor.'",
+      "root_cause": "KeyHint asks whether there is a key, not where it comes from.",
+      "fix": "In AudioResultScreen.KeyHint, when KeyIsChosen is true, say 'Chosen by you. You can change it here or in the Editor.'; the other two sentences stay. Tests in AudioResultScreenTests: a clear suggestion says 'From the notes found.', a key chosen after a clear suggestion, after a tie and after 'not found' says 'Chosen by you.'.",
+      "open_task": null
+    },
+    {
+      "id": "R18-X11-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Note, MIDI keyboard switched on while the piano roll is open says that played keys get the chosen note length, but the roll enters notes of its grid step",
+      "problem": "With the piano roll on the screen you choose Note, MIDI keyboard. The line says 'Played keys now enter notes of the chosen length at the cursor.' The roll does not use the length buttons: each key becomes a note as long as the grid step. With the length on a quarter and the grid on 1/16 you get sixteenths. The same switch in the roll's own Tools menu says it right: 'notes of the grid step'.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.MidiKeyboard.cs:48 (MidiKeyboardEntry) always shows MidiEntryOn (:17), also when ShowsRoll is true; the menu line calls it at src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:309. While the roll is on the screen it takes the keyboard (EditorViewModel.MidiKeyboard.cs:11; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.MidiInput.cs:112-127, HandleMidiEvent) and enters the keys with src/GuitarProWizard.Core/Editing/PianoRoll/RollStepEntry.cs:59, whose length is StepTicks (:34), the grid step. The right sentence for the same switch is at src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:209-210 (ToggleKeyboardEntry). docs/manual/guide.md:1823-1824 says too that it is one switch and that the roll uses the grid step. No test holds either sentence. R2-B18-001, R16-U05-002 and R16-VT13-001 are other faults of the same switch and do not name the length.",
+      "how_to_see": "1. Open a song and show the piano roll. 2. Set the length buttons to a quarter and the grid to 1/16. 3. Choose Note, MIDI keyboard and read the line. 4. Press a key of the MIDI keyboard: a sixteenth note appears.",
+      "root_cause": "One switch has two sentences in two classes, and the one of the menu does not look at which view gets the keys.",
+      "fix": "Put the sentences of this switch in one place in Core (for example MidiKeyEntry.SwitchedOnText(bool inRoll, bool hasKeyboard)), and let EditorViewModel.MidiKeyboardEntry call it with ShowsRoll and the roll's ToggleKeyboardEntry with true. In the roll it says 'notes of the grid step', in the score 'notes of the chosen length'. Build it after R2-B18-001, R16-U05-002 and R16-VT13-001, which change the same lines. Test the function for both views, with and without a keyboard.",
+      "open_task": null
+    },
+    {
+      "id": "R18-X11-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "In the piano roll a double-click on a key or a bar says 'No note of D3 in this track' or 'No note starts in bar 12' when only another voice has these notes",
+      "problem": "A double-click on a piano key selects every note of that pitch, a double-click on the ruler every note of a bar. The roll edits one voice and draws the others faintly. When only another voice has the notes, the roll says 'No note of D3 in this track.' or 'No note starts in bar 12.', while you see these notes in front of you in pale colour. Nothing tells you that you must change the voice. Of 1,162 real songs, 27 have a pitch in 40 tracks that only voices 2 to 4 of the staff use, and 23 have such bars, 226 in all.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:98-100 (SelectPitchByDoubleClick) and :107-110 (SelectBarByDoubleClick) write the sentence when the list is empty. The lists come from src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionExtras.cs:255-256 (NotesOfPitch, through RollOperationSupport.EditedNotes, src/GuitarProWizard.Core/Editing/PianoRoll/RollOperationSupport.cs:29-30) and :259-268 (NotesOfBarAt, through src/GuitarProWizard.Core/Editing/PianoRoll/RollLoopRules.cs:75-82); both leave out the faint notes, so an empty list means 'none in this voice', not 'none in this track'. The tests tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollSelectionExtrasTests.cs:374-411 use parts with one voice. R9-K05-009 is about a double-click behind the end of the song; R14-Q17-001 changes Groove and Remove duplicate notes, not these double-clicks. Count: own script with the shared song reader, first staff of each track.",
+      "how_to_see": "1. Open a guitar song with bass notes in voice 2 and show the piano roll with voice 1 active. 2. Double-click the key of a low note that only voice 2 plays. 3. The line says that the track has no such note, although the pale notes are in its row.",
+      "root_cause": "The sentence speaks of the track or the bar, but the search looks only at the voice that is edited.",
+      "fix": "Selecting stays as it is: only the voice that is edited. When the list is empty and the model has faint notes of that pitch or in that bar, say 'The notes of D3 are in another voice: choose that voice to select them.' or the same with 'The notes of bar 12'. The choice of the sentence goes into a small function beside NotesOfPitch and NotesOfBarAt in RollSelectionExtras. Build it with R9-K05-009, which changes the same method. Tests: a bar with two voices where only voice 2 has the pitch, one where no voice has it, and the same two cases for a bar.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "id": "U05",
+  "round": "r3",
+  "checked": [
+    "All steps were followed on paper (guide text, menu lines, then the code behind them); the app was not started",
+    "Open a MIDI file of a pop song: MidiFileReader, MidiImporter, VoiceBuilder, BarLayout, MidiToAlphaTex, joining of drum channels",
+    "Clean up: Arrange into bars, Merge voices into chords, voices, rests, and the messages about skipped beats",
+    "Split the piano into hands: Double staff with Two staves, One staff and a second split at another pitch; undo; clefs; what each of them copies or drops",
+    "Work on the left-hand staff: click, cursor, typing, selection, lyrics, clef tools",
+    "A second drum part: Add track, Duplicate track, New track from selection, drum channel, mute, solo, volume and pan in the track strip, playing, MIDI file, audio export",
+    "Key and tempo: Transpose window and its preview, key signature in the side panel, tempo mark, Tempo ramp",
+    "Repeats and endings: Repeat list in the side panel, Ending in the Bar menu, Duplicate section, Renumber markers, delete and insert bars",
+    "Lead sheet: chord names (Name from notes, by hand), Lyrics window with two verses, Text window, Song information",
+    "Parts window, Part list of the View menu, Export (GP, MIDI, PDF, PNG), Export as MusicXML, text tab, audio export, Print: view models and the Core classes behind them",
+    "Guide chapters read against the code: Editor, tools, Double staff, Export and Print, the mixer, piano roll drums, piano and several tracks"
+  ],
+  "already_known": [
+    "R1-C01-005",
+    "R1-C04-016",
+    "R1-C06-004",
+    "R1-C06-012",
+    "R1-C06-015",
+    "R1-C06-016",
+    "R1-C06-017",
+    "R1-C09-006",
+    "R1-U03-004",
+    "R1-U07-007",
+    "R2-B10-005",
+    "R2-U04-007",
+    "R2-U05-001",
+    "R3-D04-002"
+  ],
+  "not_checked": [
+    "How the two drum tracks sound together on the built-in sound and on the Windows synth: no app start and no sound runs were allowed",
+    "How the printed lead sheet with two verses looks on paper (line breaks, overlaps of lyrics and chord names)",
+    "How well a real pop MIDI file is written as notes: judged only from the code, no file was opened"
+  ],
+  "findings": [
+    {
+      "id": "R3-U05-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Two drum tracks share one volume and one pan: the slider of the first does nothing at the next Play, and the slider of the last changes both",
+      "problem": "Every track has its own volume and pan slider. With two drum tracks, for example a kit and a percussion part, the two sliders work on the same thing. While the song plays, moving one of them changes both tracks. After a new Play only the values of the last drum track count: turning the first drum track down has no effect any more, and turning the last one down makes both quiet. The sound files of Export as audio have the same fault, also when each track gets its own file: the file of the first drum track has the volume and pan of the last one. A song whose drum tracks already have different volumes plays wrongly without anything being touched. Mute and Solo work for each drum track on its own.",
+      "proof": "src/GuitarProWizard.Core/Editing/TrackCommands.cs:104 (TrackLayout.ChannelsFor) puts every drum track on the one drum channel, and tests/GuitarProWizard.Tests/Editing/TrackCommandTests.cs:162 expects it for a duplicated drum track. alphaTab 1.8.4 (MidiFileGenerator.Generate, _generateTrack, _generateChannel) writes for every track, in track order, a volume and a pan message for its channel at the start of the song; for two drum tracks these are two values for the same channel. src/GuitarProWizard.Core/Playback/SoundTimeline.cs:145 (InPlayOrder) keeps messages of the same time in the order they were read, so the last drum track's values win; src/GuitarProWizard.Core/Playback/ChannelState.cs:20 (ChaseBefore) also keeps only the last value of each channel when playing starts inside the song. A slider that moves while playing: src/GuitarProWizard.Core/Editing/TrackMixer.cs:107 (LiveMessages) sends to the track's channel, src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1497 (SoundTrackLevels) passes it on and src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:208 (SetChannelController) keeps it for the whole channel until the next Play (:174 clears it). Silent tracks lose only their notes: src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:548 (Send) checks only note-ons, so the volume message of a silent drum track still counts; src/GuitarProWizard.Core/Editing/EditorAudioExport.cs:41 (SilentExcept) uses this same rule for one file per track. docs/manual/guide.md:333 promises 'Each track has a volume and a pan'. No test has two drum tracks with different levels. R1-U07-007 says 20 of the 201 Guitar Pro songs in the input folder have more than one drum track. R2-B10-005 is the same shared channel seen from the metronome; its fix applies only while clicks sound and leaves the pan out.",
+      "how_to_see": "Open a song with a drum track, duplicate that track, set the first drum track's volume to 0 and leave the second at 100. Press Play: both are heard at full volume. Now set the second to 0 and the first to 100: both are silent.",
+      "root_cause": "Volume and pan are sent per MIDI channel, but all drum tracks use the same channel, and nothing keeps their levels apart.",
+      "fix": "Extend the fix of R2-B10-005 so that it always applies to drum tracks, with or without clicks: keep the volume of the drum channel at full in the engine and work each drum track's own volume (the song's and the live one from the slider) into the velocity of the notes of its own MIDI track; at 0 leave its notes out. For the pan, ignore the controllers of silent tracks, so that a soloed drum track and each file of 'Each track in its own file' get their own pan, and say in the guide that drum tracks which play together share one pan, the one of the last heard drum track. Tests: a song with two drum tracks at volume 0 and 100, in both orders: only the notes of the track at 100 are sent, at full strength; a live move of one slider changes only that track's notes; the one-file-per-track export of each drum track uses its own volume and pan.",
+      "open_task": null
+    },
+    {
+      "id": "R3-U05-002",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "One staff, and a second split at another pitch, drop the pedal marks, texts, chord names, lyrics and dynamics of the left-hand staff without a word",
+      "problem": "Double staff can put a piano track with two staves back into one, or split it again at another pitch. Both take only the notes of the lower staff. Everything else written there is gone: sustain pedal marks, texts, chord names, lyrics, loudness signs and swells. In piano music from other programs the pedal marks usually stand under the left hand, so they are lost. The message only says that the track has one staff, or two. Undo brings the marks back, but who does not notice the loss saves the song without them.",
+      "proof": "src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:132 (Merge) leaves out every lower beat without notes, :135-141 moves only the notes of the others to the upper beat, and :149 takes the second staff off the track with all that is left on its beats and bars. Nothing reads the lower beat's text, chord name, lyrics, dynamics sign or swell, nor the pedal marks, which belong to the bar (src/GuitarProWizard.Core/Editing/PianoRoll/RollSustainPedals.cs:49 reads them from the bars of a staff). Choosing Two staves on a track that has two runs the same Merge first (:39-46, Apply). alphaTab's MusicXML reader puts a pedal mark on the bar of the staff it is written for, so a piano song from MusicXML has them on the lower staff. The result message, :56, names only the number of staves. docs/manual/guide.md:591 says the notes move and says nothing of the rest. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DoubleStaffTests.cs:68 uses notes only. R3-D02-004 is the same kind of loss in another command (Merge voices into chords); its fix is made in MergeVoicesCommand and does not reach this one. R2-U05-001 is about the way there (the split doubles such marks).",
+      "how_to_see": "Open a piano song from MusicXML with pedal marks or a text under the left hand, choose Tools, Drums and tracks, Double staff, One staff, OK. The notes are in one staff and the marks are gone; the message says only that the track has one staff.",
+      "root_cause": "The merge of two staves was written for notes only and treats the lower staff's other content as if it could not exist.",
+      "fix": "In Merge give the upper beat each mark of the lower beat that it does not have itself (text, chord name with its entry in the staff's chord list, lyrics, dynamics sign when the upper beat is a rest, swell), also for lower beats without notes, and move the pedal marks of the lower bar to the upper bar when that one has none. Count what cannot be moved because the upper staff has its own, and name it in the message with the bars. Use one helper for this and for the fix of R3-D02-004. When a track is split again, put the marks on the upper staff once, as in the fix of R2-U05-001. Tests in Stage3DoubleStaffTests: a two-staff song with a pedal, a text, a chord name, a lyric and a piano sign in the lower staff keeps all five after One staff and after a split at another pitch, also after a save; two different texts at one beat keep the upper one and the message names the bar; Undo gives the same bytes.",
+      "open_task": null
+    },
+    {
+      "id": "R3-U05-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Double staff gives two bass clefs when the piano track had a bass clef",
+      "problem": "The guide says that Double staff makes an upper staff with a treble clef and a lower staff with a bass clef. The upper staff simply keeps the clef the track had. A keyboard track that was written in the bass clef, such as a left-hand part of its own, gets two staves with a bass clef, and the high notes stand on many extra lines. The clef tools cannot repair it afterwards, because they change both staves together.",
+      "proof": "src/GuitarProWizard.Core/Editing/SetStavesCommand.cs:184 (Split) sets a clef only on the bars of the new second staff (:209-213) and never on those of the first. docs/manual/guide.md:586 promises 'an upper staff with a treble clef'. src/GuitarProWizard.Core/Editing/ClefTool.cs:65 (SetClefCommand.Apply) changes every staff of the track (this part is R1-C06-017). tests/GuitarProWizard.Tests/Editing/Stage3/Stage3DoubleStaffTests.cs:129 starts from a track with a treble clef only.",
+      "how_to_see": "Set the clef of a piano track to Bass with Track clef, then choose Double staff, Two staves. Both staves have a bass clef.",
+      "root_cause": "Split sets the clef of the new staff only and takes for granted that the first staff has a treble clef.",
+      "fix": "In Split set the bars of the upper staff that have a bass clef to the treble clef without octave shift, leave other clefs as they are, and put the old clefs back in Undo. Test in Stage3DoubleStaffTests: a piano track in the bass clef gets a treble clef above and a bass clef below, and Undo gives the old clefs.",
+      "open_task": null
+    }
+  ]
+}

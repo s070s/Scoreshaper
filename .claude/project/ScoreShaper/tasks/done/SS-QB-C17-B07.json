@@ -1,0 +1,372 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C17-B07",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.9720145358333,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T13:46:32Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "2e7b3241",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:53Z",
+      "updated_at": "2026-12-26T14:24:32Z",
+      "completed_at": "2026-12-26T14:24:32Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "2e7b3241"
+  },
+  "task": {
+    "title": "Fix R1-U01-002 + R3-U02-003 + R3-D19-002: 'Open in the Editor' on a song in the results opens the old song, not the new one, and does not say so",
+    "objective": "R1-U01-002: In MainViewModel.RowMenu, when the song row has exactly one part, open that part's file. When it has several, keep the original but let the menu text say it: 'Open the original song in the Editor' and 'Open the original song with your default program'. Put the choice in ResultRowActions so it can be tested: one part gives the output, several parts give the original, a missing output gives the notice. R3-U02-003: In ResultRowActions add a rule for the two Open lines: a song row, with or without parts, can open its original when it has a source path; a part row needs its own file, as today. FileOfSelectedRow uses IsSongRow instead of HasParts when it asks for the original. Show in folder keeps its rule. Together with R1-U01-002 (a song with exactly one part opens the new file): only when that part was really written, so after a Preview, a failure or a skip the row opens the original. R3-D19-002 changes the same rule for MusicXML and text tab files; do both in one change. When the original is gone, the existing sentence 'the original song file is not there any more' answers. Tests in ResultRowActionsTests: a failed, a skipped, a planned and a catalogue song row can open the original; a song with one planned or failed part opens the original; a failed part row cannot open anything. R3-D19-002: Give ResultRowActions its own list of files the menu can use: Guitar Pro, MIDI, MusicXML and text tab, in this order, full speed first. HasFile is true for a written row with one of them, and for a song row when its original is on the disk (for the two open commands). In the same change point ResultRow.CanDrag to PartPlayback.WhyNotPlayable: it asks ResultRowActions.HasFile today, so a row with only a .musicxml or .txt file would otherwise show a drag handle. Play keeps PartPlayback's list. Tests in ResultRowActionsTests: a finished row with only .musicxml or only .txt has a file and TargetFile gives it; a row with only .pdf stays without one; the row with only .musicxml cannot be dragged.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-U01-002, R3-U02-003, R3-D19-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/ResultRowActions.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/PartPlayback.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Batch/ResultRowActionsTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/ScoreWriters.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-U01-002 (medium, ux): After a run the table shows only song rows; the parts are folded away. A beginner who made 'Songs retuned to Drop D' selects the song and presses Enter or 'Open in the Editor' to see the result. The Editor shows the original song in its old tuning, so it looks as if the run did nothing. Changes made there and saved go into the original song file. On the same row 'Show in folder' does lead to the new file, and only the guide mentions the difference. Fix: In MainViewModel.RowMenu, when the song row has exactly one part, open that part's file. When it has several, keep the original but let the menu text say it: 'Open the original song in the Editor' and 'Open the original song with your default program'. Put the choice in ResultRowActions so it can be tested: one part gives the output, several parts give the original, a missing output gives the notice."
+      },
+      {
+        "id": "FR-002",
+        "description": "R3-U02-003 (medium, functional): In a list of 1,200 songs the ones a user most wants to open are those that went wrong: a failed song, or one whose key is unclear. The guide says that 'Open in the Editor' and 'Open with your default program' on a song row open the original song file. For exactly these songs both lines are grey and Enter does nothing, although the original file is there. The same happens to every song after a Preview and after the preset 'Catalog of all songs, no new song files', so somebody who looks for easy songs by their level cannot open one from the table. No text says why. Fix: In ResultRowActions add a rule for the two Open lines: a song row, with or without parts, can open its original when it has a source path; a part row needs its own file, as today. FileOfSelectedRow uses IsSongRow instead of HasParts when it asks for the original. Show in folder keeps its rule. Together with R1-U01-002 (a song with exactly one part opens the new file): only when that part was really written, so after a Preview, a failure or a skip the row opens the original. R3-D19-002 changes the same rule for MusicXML and text tab files; do both in one change. When the original is gone, the existing sentence 'the original song file is not there any more' answers. Tests in ResultRowActionsTests: a failed, a skipped, a planned and a catalogue song row can open the original; a song with one planned or failed part opens the original; a failed part row cannot open anything."
+      },
+      {
+        "id": "FR-003",
+        "description": "R3-D19-002 (low, functional): Convert songs to MusicXML or to a text tab. The rows say that everything went well, but 'Open in the Editor', 'Show in folder' and 'Open with your default program' are grey, and nothing says why. Enter does nothing either. The new files are there, and the Editor can open both kinds. Even the original song, which these commands open for a song that was cut into parts, cannot be reached from its row. Fix: Give ResultRowActions its own list of files the menu can use: Guitar Pro, MIDI, MusicXML and text tab, in this order, full speed first. HasFile is true for a written row with one of them, and for a song row when its original is on the disk (for the two open commands). In the same change point ResultRow.CanDrag to PartPlayback.WhyNotPlayable: it asks ResultRowActions.HasFile today, so a row with only a .musicxml or .txt file would otherwise show a drag handle. Play keeps PartPlayback's list. Tests in ResultRowActionsTests: a finished row with only .musicxml or only .txt has a file and TargetFile gives it; a row with only .pdf stays without one; the row with only .musicxml cannot be dragged."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-U01-002: In MainViewModel.RowMenu, when the song row has exactly one part, open that part's file. When it has several, keep the original but let the menu text say it: 'Open the original song in the Editor' and 'Open the original song with your default program'. Put the choice in ResultRowActions so it can be tested: one part gives the output, several parts give the original, a missing output gives the notice. R3-U02-003: In ResultRowActions add a rule for the two Open lines: a song row, with or without parts, can open its original when it has a source path; a part row needs its own file, as today. FileOfSelectedRow uses IsSongRow instead of HasParts when it asks for the original. Show in folder keeps its rule. Together with R1-U01-002 (a song with exactly one part opens the new file): only when that part was really written, so after a Preview, a failure or a skip the row opens the original. R3-D19-002 changes the same rule for MusicXML and text tab files; do both in one change. When the original is gone, the existing sentence 'the original song file is not there any more' answers. Tests in ResultRowActionsTests: a failed, a skipped, a planned and a catalogue song row can open the original; a song with one planned or failed part opens the original; a failed part row cannot open anything. R3-D19-002: Give ResultRowActions its own list of files the menu can use: Guitar Pro, MIDI, MusicXML and text tab, in this order, full speed first. HasFile is true for a written row with one of them, and for a song row when its original is on the disk (for the two open commands). In the same change point ResultRow.CanDrag to PartPlayback.WhyNotPlayable: it asks ResultRowActions.HasFile today, so a row with only a .musicxml or .txt file would otherwise show a drag handle. Play keeps PartPlayback's list. Tests in ResultRowActionsTests: a finished row with only .musicxml or only .txt has a file and TargetFile gives it; a row with only .pdf stays without one; the row with only .musicxml cannot be dragged."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R1-U01-002: One menu line means 'the original' on a song row and 'the result' on a part row, and its text is the same.",
+      "Root cause R3-U02-003: The menu is lit by the files the run wrote, while on a song row the two lines open the original song.",
+      "Root cause R3-D19-002: The menu borrows the question 'can this be played' for 'is there a file', and that answer was not extended when the two new file types were added.",
+      "Proof R1-U01-002: src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:66-74 (OpenInEditor) and :87-94 (OpenWithDefaultProgram) call FileOfSelectedRow(wholeSong: true), which for a song row returns ResultRowActions.SongFile, the original (src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:51-52, src/GuitarProWizard.Core/Batch/ResultRowActions.cs:34); ShowInFolder at :77-84 uses the output. Song rows start closed unless they failed (src/GuitarProWizard.App/ViewModels/ResultRow.cs:251). The menu lines are the same for songs and parts (src/GuitarProWizard.App/MainWindow.xaml:717 and 720). The only text about it is docs/manual/guide.md:114-115. The behaviour was chosen on purpose in commit 2e940a64 as the answer to QA-L03-008 (a song row opened only its first part); that reason does not hold when the song has a single whole-song result, and the wording was never added on screen.",
+      "Proof R3-U02-003: src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:34 (SelectedRowHasFile) decides for all three menu lines and asks whether the row wrote files, although line 51 takes the original file for a song row. src/GuitarProWizard.Core/Batch/ResultRowActions.cs:14 (HasFile) is false for every status but Done (src/GuitarProWizard.Core/Playback/PartPlayback.cs:24), and also for a Done song without files, which is what a catalogue run gives (src/GuitarProWizard.Core/Batch/SongProcessor.cs:324). A song row without parts also counts as a part in FileOfSelectedRow (HasParts at src/GuitarProWizard.App/ViewModels/ResultRow.cs:45 needs at least one part). Enter uses the same command (src/GuitarProWizard.App/MainWindow.xaml.cs:715). docs/manual/guide.md:114-115 promises the original for a song row without an exception. Commit 2e940a64 made the song row open the original file but kept the older condition for greying. tests/GuitarProWizard.Tests/Batch/ResultRowActionsTests.cs:44 pins the greying only for the file list of a row, not for a song row. R1-U01-002 is about which file a song row with parts opens; its fix does not name a song without parts.",
+      "Proof R3-D19-002: src/GuitarProWizard.Core/Batch/ResultRowActions.cs:14 (HasFile) asks PartPlayback.WhyNotPlayable whether the row can be played, and src/GuitarProWizard.Core/Playback/PartPlayback.cs:114 (IsMusicFile) knows .mid and .gp only. src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:34 (SelectedRowHasFile) switches all three commands with it, also for a song row, although src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:48 (FileOfSelectedRow) would use the original song there. src/GuitarProWizard.Core/Batch/ResultRowActions.cs:20 (TargetFile) picks through the same list. The two new file types came with commit a8fd9461 (src/GuitarProWizard.Core/Export/ScoreWriters.cs:50, ExtensionsFor). docs/manual/guide.md:113 describes the menu without this limit. tests/GuitarProWizard.Tests/Batch/ResultRowActionsTests.cs:37 uses .gp and .pdf only. R1-U02-001 repairs Delete results for these files and R1-U01-002 changes which file a song row opens; neither touches this list.",
+      "Other findings named here: R1-U02-001 = task SS-QB-C04-A02 (Delete results also takes the user's own Guitar Pro, MIDI and PDF files that lie in the save folder).",
+      "Settled (R1-U01-002): What should Enter on a song row open? -> The new file when the song has only one, otherwise the original, with a menu text that says 'original song' (After a whole-song job the new file is what the person wants to see; with many parts there is no single result to open.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R3-D19-002: (R10-L26-010; goes before the plan where the two differ) FileOfSelectedRow must follow the same rule as HasFile: with wholeSong a song row without parts (failed, skipped, stopped, catalogue only) gives the original song too, so it asks IsSongRow and not HasParts. Put it into the choice in ResultRowActions together with R1-U01-002: no part gives the original, one part its output, several the original. Show in folder gets a condition of its own and stays greyed when the row wrote no file. Tests: a failed song row gives the source path for the two open commands and nothing for Show in folder; with the source gone too all three are off.",
+      "R3-D19-002: (R12-N20-009; goes before the plan where the two differ) In place of the words no part gives the original, one part its output, several the original: The choice for a song row is: no part, several parts, or one part that was not written (only planned in a Preview, failed, skipped or stopped) gives the original song; one part that was written gives its output. When that written file is gone, the notice of R1-U01-002 answers.",
+      "R1-U01-002: (R12-N22-001; goes before the plan where the two differ) Guide, docs/manual/guide.md:114-115: On a song row Open in the Editor and Open with your default program open the new file when the song has exactly one that was written. When it has several, or none was written, they open the original song file; with several the two lines say original song. Show in folder shows the folder of its parts."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R1-U01-002 no longer happens. How to see it: Choose 'Songs retuned to Drop D', press Process, select a song row and press Enter. The Editor shows the song from the songs folder with the old tuning. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R3-U02-003 no longer happens. How to see it: Process a folder with one damaged and one good song. Right-click the failed song: Open in the Editor and Open with your default program are grey. Then run the preset 'Catalog of all songs, no new song files' and right-click any song: the same. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R3-D19-002 no longer happens. How to see it: Preset Convert only, Save as MusicXML, Process, then right-click a finished row. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultRowActionsTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

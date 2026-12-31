@@ -1,0 +1,45 @@
+[
+ {
+  "id": "SS-QA-FIX-L14-001",
+  "title": "Fix QA-L14-001: Adding vibrato to a bent note throws the bend away",
+  "objective": "QA-L14-001: In RollVibratoCommand.CurveFor, keep the note's bend: take the current curve without any earlier vibrato swing and add the wave to it point by point (as RollCurveRampCommand does), kept inside the track's bend limit. Add a test: a bent note plus L keeps its bend height and gains the swing.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L14-001)",
+  "fr": [
+   "QA-L14-001 (high, functional): Bend and vibrato on one note is one of the most common guitar sounds. In the roll, L (Vibrato quick key), Shift+L (Vibrato settings) and pulling the amber vibrato line all replace the note's whole pitch curve with the vibrato wave, so a bend, a pre-bend or a release on that note is gone, with no message. The guide says L 'adds vibrato'. Ramp note, by contrast, adds its glide on top of the curve the note has. Fix: In RollVibratoCommand.CurveFor, keep the note's bend: take the current curve without any earlier vibrato swing and add the wave to it point by point (as RollCurveRampCommand does), kept inside the track's bend limit. Add a test: a bent note plus L keeps its bend height and gains the swing."
+  ],
+  "ac": [
+   {
+    "description": "QA-L14-001 no longer happens: Open a song with a bent note (or draw a bend with the Point tool). Select the note in the roll and press L. The bend line is gone and only the wave is drawn; play it: no bend is heard. Undo brings the bend back. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L14-001: src/GuitarProWizard.Core/Editing/PianoRoll/RollVibrato.cs:80 (RollVibratoCommand.CurveFor) returns settings.Wave(curveTicks) and never uses the 'current' curve it is given; RollCurveCommand.cs:61 (WriteCurve) then writes that wave as the note's whole wheel. The pull gesture uses the same command (RollGestures.Vibrato.cs:38). Ramp note sums current + glide (RollCurveCommand.cs:137). Guide docs/manual/guide.md:1537.",
+   "Settled (QA-L14-001): What should vibrato do on a note that already bends? -> Add the vibrato on top of the bend (an old vibrato is replaced) (Bend and vibrato together is what a guitarist means, and it matches the word 'adds' in the tool and the guide.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollVibrato.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RollVibratoTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

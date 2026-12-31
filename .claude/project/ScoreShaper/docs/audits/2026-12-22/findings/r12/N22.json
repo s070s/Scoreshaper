@@ -1,0 +1,108 @@
+{
+  "id": "N22",
+  "round": "r12",
+  "checked": [
+    "docs/manual/guide.md, all 2,424 lines, sentence by sentence, against the titles of all 1,778 known findings and the fix and added words of those that touch the same thing",
+    "All 335 guide texts that the plan already holds (fix texts and added words in links.json), read against each other and against the guide",
+    "The help texts of the app: src/GuitarProWizard.Core/Help/HelpTexts.cs, src/GuitarProWizard.App/ViewModels/MainViewModel.Help.cs, the key lists (AppKeys, RollHelp)",
+    "release/QUICK-START.txt, release/QUICK-START-Demo.txt and docs/manual/keys-guitar-pro.md against the same repairs",
+    "For every sentence that a repair makes untrue: whether the task names the sentence. The general line that the guide changes with the code stands in every task and was not counted as a miss when the sentence is next to the changed feature or named by line",
+    "Pairs of tasks that write about the same sentence (MusicXML list, tuning question, count-in and pickup, sounds, Demo chapter, text tab, audio input, spoken cursor, 3 bars per line, tempo inside a bar): no contradictions besides R12-N22-002, R12-N22-003 and R12-N22-004"
+  ],
+  "already_known": [
+    "guide.md:78, 121, 236-239, 278, 300-301, 380, 564-567, 569, 611, 655-656, 678, 683, 998, 1028, 1054, 1061, 1091, 1100-1106, 1212-1213, 1219, 1226-1229, 2104-2115, 2187-2203, 2253, 2340 and 2364-2376: the sentence is wrong or will be, and its task names it",
+    "The two wrong lines of the piano roll key list: R2-B18-004",
+    "The guide on MIDI voices and on the loudness of a drawn note: R12-N03-006 and R12-N11-002"
+  ],
+  "not_checked": [
+    "The pictures in the guide: they are taken again at release",
+    "The HTML guide: it is made from guide.md at release",
+    "The guide texts that builders will write themselves for new buttons and messages; the general line in each task asks for them, but there are no words yet to check"
+  ],
+  "findings": [
+    {
+      "id": "R12-N22-001",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Thirteen planned repairs make a sentence of the guide untrue, and their tasks do not name that sentence",
+      "problem": "The planned repair of R1-C10-005 (a recorded take is kept when it cannot be written) leaves two sentences in the guide that say the opposite or only half of it, and twelve other planned repairs do the same with a sentence each: R3-D03-001, R7-U05-004, R1-U01-002, R6-G06-004, R11-M09-002, R7-H13-003, R6-G01-001, R7-H10-007, R7-H10-005, R3-U03-003, R1-C08-003 and R7-H02-005. Every task has the general line that the guide changes with the code, but the guide has 2,424 lines and these sentences often stand in another chapter than the feature. After the repairs the user would read, for example, that a trill loses its speed, that Stop always jumps back, or that there is no time limit for a chord on drum pads, and none of it would be true any more.",
+      "proof": "The sentences of today: docs/manual/guide.md:531 and docs/manual/guide.md:1839 (take refused whole), docs/manual/guide.md:529 (take rounded to the step), docs/manual/guide.md:517 (no time limit), docs/manual/guide.md:114-115 (song row opens the original), docs/manual/guide.md:1209 (Stop goes back; the same in src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2274, StopToolTip), docs/manual/guide.md:1215 (new bars end the loop), docs/manual/guide.md:1193 (trill not its speed), docs/manual/guide.md:684 (hammer-on and pull-off marks not read back), docs/manual/guide.md:455 (bend refused), docs/manual/guide.md:543-544 (paste refused), docs/manual/guide.md:613 (another number moves the marker), docs/manual/guide.md:753-754 (Repeat last tool), docs/manual/guide.md:2236 (Verify files counts in every file). The code they describe: src/GuitarProWizard.Core/Editing/EditorTransport.cs:421 (Stop), src/GuitarProWizard.Core/Editing/EditorScreen.cs:635 (RunDroppingLoopOnNewBars), src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:48 (FileOfSelectedRow), src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:15 (trill speed). None of the thirteen task texts holds the sentence or its line.",
+      "how_to_see": "Read the named lines of the guide next to the fix text of the task named with each in the fix below.",
+      "root_cause": "The audits wrote what the code must do and left the guide to the general line, without a search for the sentences that describe the old behaviour.",
+      "fix": "ADD TO SS-QB-C13-A02 (R1-C10-005): 'Correct two places of the guide. docs/manual/guide.md:531: A take that cannot be written (a note no string can play) is not written at all, as in the roll, but it is kept until the next take starts, and you can write it again, for example to another track. docs/manual/guide.md:1839: say the same after the words that the status line names the note, and name the button or menu line that writes the kept take.' ADD TO SS-QB-C10-A08 (R3-D03-001): 'Guide, docs/manual/guide.md:529, after the words on rounding: when you hit the same key twice within one step, these hits are written finer, down to 1/64. Add the same to the lines on Record in the piano roll near docs/manual/guide.md:1839.' ADD TO SS-QB7-C10-C03 (R7-U05-004): 'Guide, docs/manual/guide.md:517: the sentence on having no time limit holds only for tracks that are not drums. Add: On a drum track the hits that fall within 40 milliseconds make one beat, and it is entered when that time is over, also while a pad is still held.' ADD TO SS-QB-C17-B07 (R1-U01-002): 'Guide, docs/manual/guide.md:114-115: On a song row Open in the Editor and Open with your default program open the new file when the song has exactly one that was written. When it has several, or none was written, they open the original song file; with several the two lines say original song. Show in folder shows the folder of its parts.' ADD TO SS-QB6-C09-C01 (R6-G06-004): 'Guide, docs/manual/guide.md:1209-1210: Shift+Space or Stop stops and goes back to where playing began; when you paused and then moved the cursor to another place, the cursor stays there. The tooltip in EditorViewModel.StopToolTip may stay as it is.' ADD TO SS-QB11-C11-C01 (R11-M09-002): 'Guide, docs/manual/guide.md:1215: take out the last sentence, that bars inserted or deleted without the piano roll end the loop. Write: When bars are inserted, deleted or get another length, the loop stays on the same music.' ADD TO SS-QB7-C01-B05 (R7-H13-003): 'Guide, docs/manual/guide.md:1193: when the speed is written into Guitar Pro files, the line becomes: A trill keeps its mark, its second note and its speed (1/8, 1/16, 1/32 or 1/64). Take it out of the list of things that are not kept, and correct the comment in NotePerformanceRounding.cs:15 as well. If the speed is only read and not written, the line stays.' ADD TO SS-QB6-FIRST-01 (R6-G01-001): 'Guide, docs/manual/guide.md:684, last sentence: ScoreShaper reads the file back with the same notes and with the hammer-on and pull-off marks. Test for it with a file the app has exported itself, with one hammer-on and one pull-off.' ADD TO SS-QB7-C07-C06 (R7-H10-007): 'Guide, docs/manual/guide.md:455: a note shorter than 1/16 is no longer in the list of what is refused. Write: Notes shorter than 1/16 are skipped and named; when all selected notes are too short, nothing is changed. A drum or piano track is refused.' ADD TO SS-QB7-C09-B01 (R7-H10-005): 'Guide, docs/manual/guide.md:543-544, after the sentence on other strings: A harmonic that has no place on the other strings becomes a plain note at the same pitch, and the message after the paste names its bar. The paste is refused only when a note has no string at all.' ADD TO SS-QB-C06-C08 (R3-U03-003): 'Guide, docs/manual/guide.md:613, at the Bar of the Section window: another number moves the marker there; when that bar already has a marker, nothing is changed and the message says so.' ADD TO SS-QB-C08-B03 (R1-C08-003): 'Guide, docs/manual/guide.md:753-754: Repeat last tool runs the last tool that changed the song or the selection again, with the same settings, on the notes selected now; a tool that works on a bar takes the bar of the cursor. A tool that asks a question asks it again, else there is no dialog. Showing or hiding something, playing and saving do not count, and neither does a tool you cancelled or that was refused.' ADD TO SS-QB7-C18-C01 (R7-H02-005): 'The guide has the same wrong sentence at docs/manual/guide.md:2236. Write there: Verify files opens every new file again (also each PDF) and checks it: bars, tracks and notes in Guitar Pro files, readable and complete in the others; a file that fails is deleted and named in the results.'",
+      "open_task": null
+    },
+    {
+      "id": "R12-N22-002",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Two tasks would write into the guide that triplets and grace notes cannot be moved, after another task has made that possible",
+      "problem": "The planned repair of R4-U08-003 (how to move the bar lines of a recording) tells the builder to write into the guide that Rhythmic displacement does not work with tuplets or grace notes, and the planned repair of R4-E08-008 wants the same limit added at Half/double time. But R7-H11-003 is built before both and removes this limit: whole triplets then move as one piece, and grace notes move with their main note. The two later tasks would put a limit into the guide that no longer exists, and a user with triplets in his recording would not try the way that works.",
+      "proof": "Extra words of R4-U08-003 (task SS-QB-C12-C09, order 1228.67): the sentence that begins with Say that this does not work with tuplets or grace notes. Fix of R4-E08-008 (task SS-QB-C05-C15, order 1228.59): add the limit to the line about Half/double time, that is docs/manual/guide.md:1000. Task SS-QB7-C06-B03 of R7-H11-003 (order 1228.33) changes docs/manual/guide.md:998 and docs/manual/guide.md:1061 to the new rule. The refusal that goes is at src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:212 (CheckRange). R12-N20-006 keeps the rule for Rhythmic displacement and changes only what happens to a group on a bar line in the other tools.",
+      "how_to_see": "Read the added words of R4-U08-003 and the fix of R4-E08-008 beside the fix and added words of R7-H11-003.",
+      "root_cause": "The words were written against the program of today, not against the program after the earlier task.",
+      "fix": "ADD TO SS-QB-C12-C09 (R4-U08-003): 'In place of the sentence that this does not work with tuplets or grace notes: SS-QB7-C06-B03 is built before this task, so whole triplets and other groups move as one piece and grace notes move with their main note. Say in the guide only: when a bar line would cut a group at a place that cannot be written, nothing is changed and the message names the track and the bar. The sentence on Undo stays. Add one eighth triplet and one grace note to the test song.' ADD TO SS-QB-C05-C15 (R4-E08-008): 'SS-QB7-C06-B03 is built before this task, so a triplet or grace note behind the selection moves along and is no longer refused as such. The new sentence is used only for a group that a bar line would cut and for a tie. At docs/manual/guide.md:1000 write: A selected triplet is refused. Triplets and grace notes behind the selection move along; when a bar line would cut a group, nothing is changed and the message names the track and the bar. The two tests keep the form that SS-QB7-C06-B03 gave them.'",
+      "open_task": null
+    },
+    {
+      "id": "R12-N22-003",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned new guide text on harmonics does not say that taking a harmonic off now changes the pitch",
+      "problem": "The planned repair of R2-B18-002 writes the guide paragraph on harmonics anew, but only for putting a harmonic on. The repair of R2-B18-003, built just before it, changes taking one off: the note stays on its fret, as in Guitar Pro, so a harmonic on fret 7 becomes a plain note that sounds lower than before. The guide and the tool texts say today that the pitch stays the same in both directions, and neither task names that half of the sentence.",
+      "proof": "docs/manual/guide.md:1928-1930: Natural harmonic turns the notes into harmonics, or back to plain notes; the note keeps its pitch; No harmonic makes the notes plain. The same promise in src/GuitarProWizard.Core/Editing/EditorTools.cs:1121 (Turn natural harmonics on or off for the selected notes, keeping their pitch). Today taking off does keep the pitch: src/GuitarProWizard.Core/Editing/HarmonicCommand.cs:71 (PlaceOf) puts the note on the fret where the harmonic sounded. R2-B18-003 (task SS-QB-C07-B07, order 1227.82) ends that; R2-B18-002 (task SS-QB-C15-B13, order 1227.94) gives words for putting on only.",
+      "how_to_see": "Read the fix texts of R2-B18-002 and R2-B18-003 beside lines 1928 to 1930 of the guide.",
+      "root_cause": "Two findings share one sentence of the guide, and each looked at its own half.",
+      "fix": "ADD TO SS-QB-C15-B13 (R2-B18-002): 'The guide paragraph also says how a harmonic is taken off, because SS-QB-C07-B07 changes it: Pressing Natural harmonic again, or No harmonic, leaves the note on the fret where it is, as in Guitar Pro, so it can sound at another pitch than the harmonic did; Undo brings back the fret from before. The tool text of Natural harmonic says in short: taking it off keeps the fret.'",
+      "open_task": null
+    },
+    {
+      "id": "R12-N22-004",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The guide says that every tool window opens with the settings of last time, but many open with what stands in the song, and the plan adds more of them",
+      "problem": "The planned repair of R1-C08-006 (Delete bars, Insert bars and two others open at the bar of the cursor) changes only the row of Insert bars in the guide. The general sentence of the guide, that a dialog opens with the settings you used last time, stays. It is already untrue for more than a dozen windows, such as Tempo, Section, Pickup bar, Clef, Barline, Lyrics and Song information, which show what the song has at the cursor. After the repair, and some others like it, it is untrue for more, and a user who trusts the sentence presses OK with a bar he did not look at.",
+      "proof": "docs/manual/guide.md:749: The dialog opens with the settings you used last time. src/GuitarProWizard.Core/Editing/ToolRunner.cs:156-157 lays the values from the song (StartWith) over the saved ones, and src/GuitarProWizard.Core/Editing/ToolSettingsStore.cs:44 (WithoutForgotten) does not save the fields that belong to the place, for example src/GuitarProWizard.Core/Editing/TempoTool.cs:27, src/GuitarProWizard.Core/Editing/SectionTool.cs:237 and src/GuitarProWizard.Core/Editing/PickupTool.cs:157. No known finding cites line 749.",
+      "how_to_see": "Set a tempo of 90 with the Tempo window, go to a bar with 140 and open the window again: it shows 140, not 90.",
+      "root_cause": "The sentence is older than the windows that read their start values from the song.",
+      "fix": "ADD TO SS-QB-C08-B02 (R1-C08-006): 'Correct the general sentence at docs/manual/guide.md:749 as well: The dialog opens with the settings you used last time. What belongs to the place in the song, such as the bar, the tempo, the section or a text, is read from the song at the cursor or the selection each time.'",
+      "open_task": null
+    },
+    {
+      "id": "R12-N22-005",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The quick start of the Demo has the same wrong sentence about its 10 songs as the guide, and the plan corrects only the guide",
+      "problem": "The planned repair of R1-C02-016 (songs with the same music and the 10 songs of the Demo) corrects the guide. The quick start text that comes with the Demo says the same wrong thing: that a song with the same music as another song uses up one of the 10. When Skip same music is on, such a song is left out and does not count. This is the text a new user reads first, and after the repair the two texts would contradict each other.",
+      "proof": "release/QUICK-START-Demo.txt:18-19: damaged songs and songs left out by a filter do not use them up; songs already in the save folder, and songs with the same music as another song, do. The task SS-QB-C15-C06 names only the guide (docs/manual/guide.md:2340), and no known finding names this line of the quick start.",
+      "how_to_see": "Compare release/QUICK-START-Demo.txt lines 18 and 19 with the planned sentence in SS-QB-C15-C06.",
+      "root_cause": "The same rule stands in two texts, and the finding looked at one.",
+      "fix": "ADD TO SS-QB-C15-C06 (R1-C02-016): 'Correct release/QUICK-START-Demo.txt:18-19 with the same rule: songs that are already in the save folder count among the 10; damaged songs and songs that a filter, Skip same music or nothing to save left out do not. Take out the words that songs with the same music as another song count.'",
+      "open_task": null
+    },
+    {
+      "id": "R12-N22-006",
+      "area": "help",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Two more small places of the guide are wrong: the box for the sound of a track has another name, and the window does not start in normal size",
+      "problem": "R2-B17-008 lists eleven small places where the guide names something the app does not have like that; two more belong to it. The guide sends the user to the Instrument box of the Details panel, but the box there is called Sound. And at Full screen it says that ScoreShaper always starts in a normal window, while the chapter on the window says that it always opens maximized.",
+      "proof": "docs/manual/guide.md:326 (Instrument box of the Details panel) against src/GuitarProWizard.App/ViewModels/EditorSidePanelViewModel.cs:33, where the field has the label Sound, and docs/manual/guide.md:553, which names it Sound. docs/manual/guide.md:352 (always starts in a normal window) against docs/manual/guide.md:297 (always opens maximized).",
+      "how_to_see": "Open a song in the Editor and look at the track part of the Details panel: Name, Sound, Tuning, Capo.",
+      "root_cause": "The label and the start of the window were changed later than these two sentences.",
+      "fix": "ADD TO SS-QB-C15-C09 (R2-B17-008): 'Two more places. docs/manual/guide.md:326: the Sound box of the Details panel, not the Instrument box. docs/manual/guide.md:352: Full screen is not saved: ScoreShaper starts maximized, with its frame.'",
+      "open_task": null
+    }
+  ]
+}

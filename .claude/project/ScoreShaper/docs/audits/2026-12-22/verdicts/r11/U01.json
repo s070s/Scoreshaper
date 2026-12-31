@@ -1,0 +1,28 @@
+{
+ "id": "U01",
+ "round": "r11",
+ "verdicts": {
+  "R11-U01-001": {
+   "verdict": "changed",
+   "severity": "medium",
+   "fix": "1. EditorPlayback.FirstNote stays a question about one track and gives the earliest beat with a note over all its voices and staves (as planned in SS-QB-C09-A01 and SS-QB7-C09-C01), with its voice and staff. In EditorTransport.StartPlace ask it of every track that will be heard and take the earliest by its start tick. 'Heard' is the list SilentChunks makes (hidden tracks when Mute hidden tracks is on, and screen.Mixer.SilentTracks()); take the track numbers before they are turned into MIDI channels. Move the start only when the start tick of the cursor's beat lies before that note, not by comparing bar and beat numbers of two tracks. The start time comes from the track, staff and voice of that note. When no track is heard, start at the cursor. 2. RestartIfPlaying in EditorViewModel calls Play with atCursor: true, so a click, a new track, solo or a changed setting goes on from the cursor. 3. In BeginPlay do not skip at all while a recording is added to the song (HasBackingAudio), because the recording may be heard before the first note. 4. Build it with SS-QB-C09-A01 and SS-QB7-C09-C01. docs/manual/guide.md:2013: 'In the roll, Play starts at the first note you can hear when the cursor is before it.' Tests in PianoRollPlaybackTests: track 1 from bar 3 and track 2 from bar 1, cursor in bar 1 on track 1: the start is 0; both from bar 3: the start is bar 3; track 1 soloed: bar 3; track 2 comes in on beat 3 of bar 1 in eighth notes while the cursor stands on beat 2 of track 1 in quarter notes: the start is beat 3; a restart with the cursor in bar 1 stays in bar 1; all tracks muted: starts at the cursor. The present tests with one track stay as they are.",
+   "why": "True. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2453 (BeginPlay), src/GuitarProWizard.Core/Editing/EditorTransport.cs:240-256 (StartPlace) and src/GuitarProWizard.Core/Editing/EditorPlayback.cs:238 (FirstNote) ask only the chosen track, while the whole band sounds. Recounted with an own script over the 1,162 songs: 453 songs (auditor 454) whose first track comes in in a later bar and more than a second after the first note, half of them 17.0 s or more, 147 at least 30 s, 63 at least a minute; 1,046 with some later track. Highway To Hell: first notes in bars 10, 27, 64, 1, 25, 25 and 6, 17.6 s lost. No owner's decision asks for it: FR-M21 says only 'before the first note', the guide too, the button says 'Play from the cursor', and the tests have one track. Medium and not high: nothing is lost in the song, and there are ways around (the score view alone, Play from bar on the ruler, choosing the track that begins, a loop, which starts at its own start). Medium and not low: it is met right after opening in 39 percent of the songs, and Pause and Play in bar 5 jumps to bar 10 too. Not a duplicate of R7-H03-006 (SS-QB7-C09-C01): that one repairs which notes of the chosen track count, and this jump stays after it. The fix needed four additions: bar and beat numbers of two tracks cannot be compared, the time needs the voice and staff of the found note, a recording must not lose its opening, and a song with every track muted needs an answer. Count-in and metronome take the place that StartPlace gives and need no change. ADD TO SS-QB7-C09-C01 (R7-H03-006): 'FirstNote answers for one track and also gives the staff and voice of the note; which track is asked is decided in EditorTransport.StartPlace: the earliest first note, by its start tick, among all tracks that are heard (R11-U01-001).'"
+  }
+ },
+ "extra": [
+  {
+   "id": "R11-VU01-001",
+   "area": "ux",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "All settings, Tracks: unticking the last ticked track does nothing and no text says why",
+   "problem": "A beginner wants only the bass of an 8-track song. All boxes are ticked, so he first unticks them all and then wants to tick the bass. The last box ticks itself again at once and nothing explains it. It looks like a broken box; he must find out that another track has to be ticked first.",
+   "proof": "src/GuitarProWizard.App/ViewModels/SongLookups.cs:286-292 (OnTickChanged) sets the box back to ticked and returns without a word; the reason (an empty rule would mean every track) stands only in a comment at :288. The texts beside the boxes in src/GuitarProWizard.App/SettingsPage.xaml (card 'Tracks of the first song': 'Check the tracks that go into the new files.' and 'Ticking writes the rule below ...') do not say it, and docs/manual/guide.md:600 says 'keeps at least one track' only for the parts of a song. Searched titles.tsv and kept.json: R5-U02-001 and R10-VU02-002 are about the same list but not this.",
+   "how_to_see": "Choose a songs folder, All settings, Tracks. Untick all boxes from top to bottom: the last one stays ticked.",
+   "root_cause": "The guard against an empty rule was added without a message.",
+   "fix": "When the last tick is put back, show in the line above the boxes (SongTracksText, which a screen reader already announces): 'At least one track must stay. Check another track first.' The next change that is accepted shows 'Tracks of ...' again. Put the decision and the sentence in a small Core method beside TrackRuleBuilder and test it: no tick left gives the sentence, one tick left gives none.",
+   "open_task": null
+  }
+ ]
+}

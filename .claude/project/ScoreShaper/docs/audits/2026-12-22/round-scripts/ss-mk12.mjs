@@ -1,0 +1,13 @@
+import fs from 'node:fs';import path from 'node:path';const T=import.meta.dirname+path.sep;
+const must=(s,a,b)=>{if(!s.includes(a))throw new Error('not found: '+a.slice(0,80));return s.replace(a,()=>b)};
+let s=fs.readFileSync(T+'ss-state11.mjs','utf8');
+s=s.replace(/const line = `[^]*?`;\n/,()=>"const line = `- **2026-12-23 ${time} Audit round 12 done: 96 more confirmed issues (0 critical, 0 high, 35 medium, 61 low), 1,804 in all (14 critical, 141 high, 687 medium, 962 low); no app code changed.** New tasks: 25 parents with 80 subtasks \\`SS-QB12-*\\`, in the same order bands before SS-QB-SUITE, and one more closing task \\`SS-QB-PICTURES\\` (new shop pictures of the repaired app, between SS-QB-LIVE and SS-QB-RELEASE); ${older} older tasks got words of round 12, a new place in the order or wait for a new one. This round took songs from other programs apart element by element, followed every number and index everywhere, ran long rows of tools chosen by chance, worked out when every note sounds, read the quietest files whole, read the planned repairs of round 11, the tasks whose words were added to and the guide against all planned repairs, and the ten end users walked with 40 other real songs. The one order of all repairs on loading a song stands in SS-QB11-C01-C02. Fix tasks now: 1,416 (SS-QB, SS-QB5 to SS-QB12). Resume the fixes at SS-QB-FIRST-01. The audit is not at its finish line (a complete round with nothing new): round 13 runs (whole files as other programs write them, rows of keys and tools by chance, every await, fallback and throwing call, tasks nobody has read as a builder, the ten end users with other songs; plan in \\`docs/audits/2026-12-22/lanes.json\\`, \\`searches\\`).`;\n");
+s=must(s,"round 11 follows \\([^\\n]*?`chains`\\)","round 12 follows \\([^\\n]*?`dives`\\)");
+fs.writeFileSync(T+'ss-state12.mjs',s);
+let m=fs.readFileSync(T+'ss-mem12.mjs','utf8');
+m=m.replace(/put\('scoreshaper-state\.md'[^]*$/,()=>`put('scoreshaper-state.md',[['1,708 confirmed issues in 1,335 fix tasks SS-QB*, resume SS-QB-FIRST-01; audit round 12 runs','1,804 confirmed issues in 1,416 fix tasks SS-QB*, resume SS-QB-FIRST-01; audit round 13 runs'],
+['11 rounds, 1,708 confirmed issues (14 critical, 141 high, 652 medium, 901 low), 1,335 fix tasks SS-QB, SS-QB5 to SS-QB11','12 rounds, 1,804 confirmed issues (14 critical, 141 high, 687 medium, 962 low), 1,416 fix tasks SS-QB, SS-QB5 to SS-QB12'],
+['165, 20, 123, 136, 88.','165, 20, 123, 136, 88, 96.'],['round 12 runs since 2026-12-23','round 13 runs since 2026-12-23']]);
+put('MEMORY.md',[['1,708 issues → 1,335 tasks SS-QB*','1,804 issues → 1,416 tasks SS-QB*'],['audit round 12 runs since 12-23','audit round 13 runs since 12-23']]);
+`);
+fs.writeFileSync(T+'ss-mem13.mjs',m);

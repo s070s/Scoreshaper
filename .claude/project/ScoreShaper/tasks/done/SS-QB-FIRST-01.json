@@ -1,0 +1,333 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-FIRST-01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.770061197143,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T12:46:20Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": "d56aaf70",
+      "completion_commit": "5ff7ac3c",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:24Z",
+      "updated_at": "2026-12-24T12:58:09Z",
+      "completed_at": "2026-12-24T12:58:09Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "5ff7ac3c"
+  },
+  "task": {
+    "title": "Fix R3-D16-001: The shared 'saved as expected' check of the edit tests does not see ties, dots, triplet marks or the length of rests, so tests about them pass…",
+    "objective": "R3-D16-001: Leave NoteFacts as it is (other tests compare a song before and after with it) and add a second list to AssertSavedAs, one entry for each beat: bar, voice, beat number, start, played length, written length, dots, tuplet ratio, rest or not, and which strings hold a tied note. Move BeatFacts of RhythmCommandTests into EditTestHelper for it and extend it to all tracks, staves and voices; AssertTimed is then no longer needed. Correct the expected songs that turn out wrong, at least tests/GuitarProWizard.Tests/Editing/HalfDoubleCommandTests.cs:33 ('| -.6.2 r.2 |') and tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:107 ('0.6.8{dd} 2.6.8 |'). Look at each other new failure: it is either a wrong text in the test or a real fault, and is never settled by making the comparison weaker. Add tests to EditTestHelperTests that the helper fails when only a tie, a dot, a tuplet or the length of a rest differs.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-D16-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/EditTestHelper.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Validation/OutputValidator.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/HalfDoubleCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/MelodicTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Retrograde.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/UndoTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/LengthenIntoGapsCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/ClipboardTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/MapSubdivisionCommandTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R3-D16-001 (medium, test-health): About 175 places in 24 test files prove an edit by saving the song, opening it again and comparing it with a song written in the test. The comparison looks at each note's place, string, fret, pitch and basic length. It does not look at ties, dots, triplet marks or the length of rests, and it sees a missing rest only when a note comes after it in the same bar. So tests with names such as 'turns a tie round' or 'cut at the bar line into tied pieces' stay green when the tie is lost. Two tests already compare with a wrong expected song and still pass. No fault in the program is known from this today, but a later mistake that damages the rhythm of a song could reach a release unseen. Fix: Leave NoteFacts as it is (other tests compare a song before and after with it) and add a second list to AssertSavedAs, one entry for each beat: bar, voice, beat number, start, played length, written length, dots, tuplet ratio, rest or not, and which strings hold a tied note. Move BeatFacts of RhythmCommandTests into EditTestHelper for it and extend it to all tracks, staves and voices; AssertTimed is then no longer needed. Correct the expected songs that turn out wrong, at least tests/GuitarProWizard.Tests/Editing/HalfDoubleCommandTests.cs:33 ('| -.6.2 r.2 |') and tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:107 ('0.6.8{dd} 2.6.8 |'). Look at each other new failure: it is either a wrong text in the test or a real fault, and is never settled by making the comparison weaker. Add tests to EditTestHelperTests that the helper fails when only a tie, a dot, a tuplet or the length of a rest differs."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R3-D16-001: Leave NoteFacts as it is (other tests compare a song before and after with it) and add a second list to AssertSavedAs, one entry for each beat: bar, voice, beat number, start, played length, written length, dots, tuplet ratio, rest or not, and which strings hold a tied note. Move BeatFacts of RhythmCommandTests into EditTestHelper for it and extend it to all tracks, staves and voices; AssertTimed is then no longer needed. Correct the expected songs that turn out wrong, at least tests/GuitarProWizard.Tests/Editing/HalfDoubleCommandTests.cs:33 ('| -.6.2 r.2 |') and tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:107 ('0.6.8{dd} 2.6.8 |'). Look at each other new failure: it is either a wrong text in the test or a real fault, and is never settled by making the comparison weaker. Add tests to EditTestHelperTests that the helper fails when only a tie, a dot, a tuplet or the length of a rest differs."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R3-D16-001: NoteFacts was written for tests that change pitches. Later tests about rhythm reuse it although it holds no rhythm beyond the note value.",
+      "Proof R3-D16-001: tests/GuitarProWizard.Tests/Editing/EditTestHelper.cs:114-127: NoteFacts holds for each note exactly track, bar, voice, number of the beat in its voice, string, fret, sounding pitch and (int)beat.Duration. Dots, tuplet ratio, IsTieDestination and beats without notes are not in it. AssertSavedAs (tests/GuitarProWizard.Tests/Editing/EditTestHelper.cs:40-50) compares this list and, through src/GuitarProWizard.Core/Validation/OutputValidator.cs:180-194 (CompareCounts), the numbers of bars, tracks and notes; a tied note counts as a note there. Two tests worked by hand. (1) tests/GuitarProWizard.Tests/Editing/HalfDoubleCommandTests.cs:33: '1.6 2.6 3.6.2 | r.1' with the half note doubled gives bar 1 = quarter, quarter, half and bar 2 = half (tied), half rest. For the note of bar 2 the list holds bar 1, voice 0, beat 0, string 1, fret 3, length 2, both for the tied note and for the plain '3.6.2' the test expects, and both songs have 4 notes, so the check passes; tests/GuitarProWizard.Tests/Editing/HalfDoubleCommandTests.cs:37 then says that this note IS tied. (2) tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:107: two dots on the first of two eighth notes make 840 + 480 ticks in a 3840-tick bar, which is allowed; the list holds beat 0 with length 8 and beat 1 with length 8 with or without dots, so the expected '0.6.8 2.6.8' without dots passes, while tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:112 reads 2 dots from the song in memory. That the two dots are in the saved file is checked nowhere in this test. Tests whose main claim nothing checks: tests/GuitarProWizard.Tests/Editing/MelodicTests.cs:222 (turns a tie round, also across the bar line) and tests/GuitarProWizard.Tests/Editing/MelodicTests.cs:241 (cut into tied pieces): with note.IsTieDestination set to false at src/GuitarProWizard.Core/Editing/Retrograde.cs:299 every number in the list stays the same, and no other test looks at ties after Retrograde (tests/GuitarProWizard.Tests/Editing/UndoTests.cs:113 compares only before and after an undo). tests/GuitarProWizard.Tests/Editing/LengthenIntoGapsCommandTests.cs:42 (tied pieces over the bar line). tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:67 (the first case is a song of rests only, so two empty lists are compared), and the lengths of the rests in tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:78, :116, :123 and :139 and in tests/GuitarProWizard.Tests/Editing/ClipboardTests.cs:61. Triplets are half covered: tests/GuitarProWizard.Tests/Editing/MelodicTests.cs:233 and tests/GuitarProWizard.Tests/Editing/MapSubdivisionCommandTests.cs:66 would fail when the command itself loses the triplet, because the bar is then too long and src/GuitarProWizard.Core/Editing/BarRules.cs:213-217 refuses it; a triplet that is lost only in the saved file is not seen, although the second test promises exactly that. Not part of this: tests/GuitarProWizard.Tests/Editing/PitchCommandTests.cs:409 and tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:206, where the compared frets show what the name claims. What limits the risk: tests/GuitarProWizard.Tests/Editing/LengthRulesTests.cs compares length, dots and ties of every beat for the length buttons and keys (in memory), and AssertTimed with BeatFacts (tests/GuitarProWizard.Tests/Editing/RhythmCommandTests.cs:155-168) compares start, length, tuplet and number of tied notes after saving, but only a few tests of that one file use it.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R3-D16-001: (R18-X21-002; goes before the plan where the two differ) AssertSavedAs is used by these classes, and each can turn red with the stricter comparison, so run them all once: HalfDoubleCommandTests, RhythmCommandTests, MelodicTests, EditTestHelperTests, BarRulesTests, BarCommandTests, ClipboardTests, TrackCommandTests, EmptySpaceTests, NoteEntryTests, NoteCommandTests, TieReleaseTests, MapSubdivisionCommandTests, LengthenIntoGapsCommandTests, PitchCommandTests, PianoRollGuitarTests, PianoRollChangeCommandTests, ArpeggioTests, CloseGapsCommandTests, FillRestsCommandTests, LengthActionTests, SplitNotesCommandTests, StrumPatternTests. When one turns red, look first whether the expected song of the test is wrong or the command; when the command is wrong and has a task of its own, the test expects what comes out today, with a comment that names that task. (R18-VX21-001; goes before the plan where the two differ) Compare all staves and voices, but leave out a voice whose beats are all empty (Voice.IsEmpty): the file does not keep its length. A beat without notes counts as a rest, also an empty beat inside a used voice, because it comes back as a rest. The start of a beat is taken as today (AbsolutePlaybackStart)."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R3-D16-001 no longer happens. How to see it: Read tests/GuitarProWizard.Tests/Editing/HalfDoubleCommandTests.cs lines 33 and 37 one after the other: the expected song has no tie, the next check says there is one, and both pass. Or set note.IsTieDestination to false at src/GuitarProWizard.Core/Editing/Retrograde.cs:299 in a trial copy: from the code, all Retrograde tests stay green (not run in this audit). A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~HalfDoubleCommandTests|FullyQualifiedName~RhythmCommandTests|FullyQualifiedName~MelodicTests|FullyQualifiedName~EditTestHelperTests|FullyQualifiedName~BarRulesTests|FullyQualifiedName~BarCommandTests|FullyQualifiedName~ClipboardTests|FullyQualifiedName~TrackCommandTests|FullyQualifiedName~EmptySpaceTests|FullyQualifiedName~NoteEntryTests|FullyQualifiedName~NoteCommandTests|FullyQualifiedName~TieReleaseTests|FullyQualifiedName~MapSubdivisionCommandTests|FullyQualifiedName~LengthenIntoGapsCommandTests|FullyQualifiedName~PitchCommandTests|FullyQualifiedName~PianoRollGuitarTests|FullyQualifiedName~PianoRollChangeCommandTests|FullyQualifiedName~ArpeggioTests|FullyQualifiedName~CloseGapsCommandTests|FullyQualifiedName~FillRestsCommandTests|FullyQualifiedName~LengthActionTests|FullyQualifiedName~SplitNotesCommandTests|FullyQualifiedName~StrumPatternTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

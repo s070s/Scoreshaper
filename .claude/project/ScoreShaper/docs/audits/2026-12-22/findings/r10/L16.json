@@ -1,0 +1,95 @@
+{
+  "id": "L16",
+  "round": "r10",
+  "checked": [
+    "SpokenCursor.Sentence, LengthWords and NameWords, EditorToolbar.BeatNumber and KeySpelling.NameOf rebuilt in rules10/spoken-rules.mjs (check-spoken.mjs: 9 of 9 worked cases right, the texts pinned by EditorCursorTests among them) and run on staff 1 of every track of all 1,162 songs: about 7 million beats and 8.2 million notes",
+    "Moving one beat to the right with the cursor staying on its string: 5,311,813 moves on tracks with strings, 1,033,963 of them (19 percent) give word for word the same sentence and are silent; on drum tracks 424,760 of 1,668,363 (25 percent)",
+    "Moving one track down on the first beat of a bar: 1,111,233 moves, 333,554 of them (30 percent, in 1,132 songs) give the same sentence",
+    "Beat number against the printed place: 4,370 grace notes in 451 songs and 908 other notes in 133 songs are named with the beat before",
+    "Uneven groups (all but 3:2): 25 kinds, the commonest 6:4 (47,876 beats), 5:4 (12,881) and 7:4 (5,100), all read as plain lengths",
+    "Every mark, sign and text of the song model against the sentence, with counts, and then against the planned repairs of R6-U09-002, R6-U09-003, R4-U09-003, R1-U09-001 and R1-U09-002",
+    "What a bar brings new against the spoken sentence: 13,041 new time signatures, 785 new keys, 9,468 sections, 1,333 repeat starts, 1,328 repeat ends, 705 endings, 76 bars with a jump sign, 396 bars with a tempo mark inside the bar",
+    "Longest sentence of today: 74 characters; no text with an empty value; 'fret -1' and lower for 5,637 notes in 86 songs (R6-G03-002, R7-H14-012)",
+    "Status line, Details panel (EditorSidePanel, all fields), overview strip (SongOverview, EditorOverview and its peer), piano roll status texts and time selection (RollTimeMap.BarBeatText), Off scale rows (1,727,571 rows with the song's key lit), track strip and track list names, LiveText",
+    "Result rows (ResultRow.RowName, ToString, Details), the results table's columns and the notes strip's place and bar text"
+  ],
+  "already_known": [
+    "R1-U09-001 string, staff line and drum are not said",
+    "R1-U09-002 repeated notes are silent",
+    "R1-U09-003 track, voice, mode and selection are not said after their keys",
+    "R1-U09-011 the active track of the strip",
+    "R1-U09-012 rows read as program words",
+    "R1-C14-007 fixed names hide the values, also of the roll's status line and the Section and Text lines of Details",
+    "R2-B05-009 voice",
+    "R4-U09-002 moved notes in the roll",
+    "R4-U09-003 held notes, dead notes, chords",
+    "R6-U09-002 playing marks",
+    "R6-U09-003 section, time signature, tempo, repeats",
+    "R6-U09-004 uneven groups and grace notes",
+    "R7-H16-007 the beat before; its repair with TupletTime.StartInBar also cures the 4,370 grace notes, because it counts from the printed place. It needs the grace rule already planned in the task of R4-E07-002, otherwise 52 places in 14 songs get a beat too high",
+    "R7-U10-005 tracks with the same name",
+    "R6-G03-002 and R7-H14-012 frets below 0"
+  ],
+  "not_checked": [
+    "How Narrator, NVDA or JAWS really speak the sentences, for example 'fret -1' or two quick changes one after the other: nothing was started",
+    "The second staff of 41 tracks in 15 songs: the cursor never goes there, so no sentence exists",
+    "The app's own repairs after loading (drum numbers, bends, keys, 0 BPM) were not applied to the songs",
+    "The Off scale rows were counted with the key signature written in the file as the lit scale, voice 1 only; another chosen scale gives other numbers",
+    "Songs opened from MIDI, MusicXML and text tabs: only Guitar Pro files are in the folder",
+    "The rows of the results table were read in the code, not rebuilt with the parts of all songs"
+  ],
+  "findings": [
+    {
+      "id": "R10-L16-001",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R6-U09-003 still says nothing of a new key, of jump signs such as D.S. al Coda, and of a tempo that changes inside a bar",
+      "problem": "The planned repair lets the screen reader say the section, the time signature, a tempo change, repeats and endings when the cursor enters a bar. Three things a sighted player sees above or in the music are missing in its list. A new key is not in it, although 114 of the 1,162 songs change key, 785 times in all. The signs that send the player somewhere else (To Coda, D.C., D.S. al Coda) and their targets (Segno, Coda, Fine) are not in it: 76 bars in 21 songs. And a tempo mark in the middle of a bar would be left out or said on beat 1 as if it began there: 396 bars in 166 songs. A blind user who learns 'Temple Of Hate' would never hear where the song jumps.",
+      "proof": "src/GuitarProWizard.Core/Editing/SpokenCursor.cs:26 (Sentence) takes nothing from the bar today. The fix of R6-U09-003 in kept.json and in tasks/SS-QB6-C09-B04.json names 'the section (SectionMarker letter and name), the time signature when it differs from the bar before, a tempo change, a repeat start, and the number of an ending' and the repeat end; key and jumps are not named. src/GuitarProWizard.Core/Editing/SectionTool.cs:9 (SectionMarker): letter and name are fields of their own, the signs Segno, Coda, Fine and Double Coda are others (SignWords, :30), so 'letter and name' leaves them out. The jump instructions are in no line of Details either: EditorSidePanel.SectionText (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:215-222) uses only the marker, and the words of a jump come only from JumpCheck.Words (src/GuitarProWizard.Core/Validation/JumpCheck.cs:53). The overview strip already treats key and jump as changes of the bar (src/GuitarProWizard.Core/Editing/SongOverview.cs:265 and :286). A tempo mark has a place in the bar (RatioPosition). Read from the files: 'Angra - Temple Of Hate.gp' Segno in bar 73, To Coda in bar 94, D.S. al Coda in bar 173, Coda in bar 175; 'After Forever - Energize Me.gp5' new keys in bars 18, 26, 42, 50, 66, 74 and 82, and in bar 98 a tempo of 30 from the middle of the bar.",
+      "how_to_see": "Open 'Angra - Temple Of Hate.gp' with Narrator on and go through bars 73, 94, 173 and 175 with Ctrl+Right: only bar, beat and note are said. After the planned repair it would be the same.",
+      "root_cause": "The planned list was made from two songs that have no key change and no jump sign.",
+      "fix": "ADD TO SS-QB6-C09-B04 (R6-U09-003): 'Also say on the first beat of a bar: the key when signature or major/minor differs from the bar before, in the words of Details (KeyPick.Of: \"key D minor\"), and the target signs of the bar (SectionMarker.SignWords: \"Segno\", \"Coda\", \"Fine\"). Say a jump instruction, in the words of JumpCheck.Words (\"To Coda\", \"D.S. al Coda\"), on the last beat of its bar together with the repeat end, because it is played after the bar. A tempo mark that stands inside the bar is said on the first beat at or after its place, not on beat 1. Order after the bar number: section, target signs, time signature, key, tempo, repeat start, ending. Tests in addition: a new key, a change from major to its minor, a bar with Segno, a bar with D.S. al Coda on its last beat, and a tempo mark at the half of a bar.'"
+    },
+    {
+      "id": "R10-L16-002",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The planned repair of R6-U09-002 leaves accents and staccato unspoken, the marks of 187,592 notes in 740 songs, and with them 8va, wah, swell and rasgueado",
+      "problem": "The planned repair lets the screen reader say how a note is played: palm mute, bend, slide and so on. It takes the marks from the new list of the Details panel. That list leaves out accents, heavy accents, tenuto and staccato on purpose, because you wanted them only in the Technique menu. So they would stay silent, although they are among the commonest marks: 740 of the 1,162 songs have them. In 'A Dark Halo - Burn It All' all 16 notes of bar 2 of the lead guitar are staccato, and none of it would be said. Octave signs (30,155 chords in 78 songs), swells, the wah pedal and rasgueado are not in the list either.",
+      "proof": "tasks/SS-QB6-C09-B03.json (R6-U09-002): 'Take the marks from the same list as the fix of R6-G08-001, so the panel and the voice know the same marks.' The fix of R6-G08-001 lists the marks and says 'Accents, staccato and the circled string number stay out (E2-0131)', with a test that an accent does not appear. In the code the two sets are apart already: src/GuitarProWizard.Core/Editing/NoteMarkCommand.cs:20 (NoteFlag.All: palm mute, let ring, dead note, ghost note) and :36 (NoteFlag.Articulations: accent, heavy accent, tenuto, staccato). src/GuitarProWizard.Core/Editing/TechniqueMenu.cs:20-25 (Groups) has all of them as marks a user can set: Accents, Loudness (crescendo, diminuendo), Marks (fermata, octave-8va, octave-15ma), Touch (wah-pedal) and Right hand (golpe, rasgueado). Decision E2-0131 is about where a mark is shown in the panel, not about what is spoken. Counted: accent or staccato on 148,901 notes of 687 songs without drums and on 38,691 drum hits of 365 songs.",
+      "how_to_see": "Open 'A Dark Halo - Burn It All.gp5', track Lead1, bar 2, with Narrator on and walk through the bar: no note is called staccato, and the planned repair would not change it.",
+      "root_cause": "The list for the panel, from which marks were left out on purpose, is also to be the list of the voice.",
+      "fix": "ADD TO SS-QB6-C09-B03 (R6-U09-002): 'The voice uses the panel's list of R6-G08-001 and, behind it, the marks that list leaves out on purpose: the four of NoteFlag.Articulations (accent, heavy accent, tenuto, staccato), and from the beat the octave sign (8va, 8vb, 15ma, 15mb), crescendo or diminuendo, wah open or closed, golpe, rasgueado and fermata, in the words of the Technique menu. The panel itself stays without them (E2-0131). Accents and staccato are said on drum hits too. Stems, beams, forced accidentals and the circled string number are not said. Tests in addition: a staccato note, a drum hit with an accent, a beat with 8va; the panel's summary for the staccato note stays None.'"
+    },
+    {
+      "id": "R10-L16-003",
+      "area": "accessibility",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Up and Down on the overview strip, a track's name button and the track lists change the active track without naming it, and the planned repair covers only the two track keys",
+      "problem": "The overview strip can be reached with the keyboard, and Up and Down move the cursor to the track above or below. A screen reader hears only the sentence of the new spot, which never names the track. Often it hears nothing at all: when both tracks rest in that bar, the sentence is the same and is not spoken again. On the first beat of a bar this happens in 30 percent of all steps from one track to the next. The same holds for the name buttons under the music, the track list of the status line and the track list of the piano roll. The repair planned in R1-U09-003 gives a sentence to the keys Next track and Previous track, but not to these ways.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:959-969 (OnOverviewKeyDown) calls EditorViewModel.OverviewKey (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:664), which runs SongOverview.Move (src/GuitarProWizard.Core/Editing/SongOverview.cs:204-229). Move returns only true or false and calls Cursor.GoToBar itself, so it never passes EditorKeyActions.Do, where PreviousTrack and NextTrack are handled and where R1-U09-003 wants its sentences. The other ways end in OnActiveTrackIndexChanged (EditorViewModel.cs:1327-1347): ChooseTrack (:1591), PickStatus with StatusPickKind.Track (src/GuitarProWizard.App/ViewModels/EditorViewModel.Actions.cs:388-396) and ActivateTrack of the roll (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Tracks.cs:60). All of them show only the cursor line, and SpokenCursor.Sentence (src/GuitarProWizard.Core/Editing/SpokenCursor.cs:19) uses the track only to count its strings. src/GuitarProWizard.App/LiveText.cs:47-51 speaks only when the text changes. The strip's own peer (src/GuitarProWizard.App/EditorOverview.cs:141-165) gives the bar as its value and the number of selected cells, not the track. Counted on the first beat of every bar of 1,162 songs: 333,554 of 1,111,233 steps to the next track give the same sentence, in 1,132 songs. Example: 'A Dark Halo - Burn It All.gp5', bar 1, tracks 3 to 8: six times 'Bar 1, beat 1, quarter of empty space'.",
+      "how_to_see": "Open 'A Dark Halo - Burn It All.gp5' with Narrator on, put the keyboard on the overview strip, go to track 3 and press Down several times: nothing is said although the active track changes.",
+      "root_cause": "The track is to be spoken by two keys and not by the change of the track itself.",
+      "fix": "ADD TO SS-QB-C13-B06 (R1-U09-003): 'Say the track wherever the cursor comes into another track, not only after the two track keys: also after Up and Down on the overview strip (SongOverview.Move), the name button of the track strip, the track list of the status line, the track list of the piano roll, and Undo. Make it in one place: EditorToolbar.Status() keeps the last place of the cursor (see R8-J08-006 in SS-QB-C09-A06); when the track is another one, the spoken sentence begins with \"Track 2, Bass\" and goes on with bar and beat. The two keys then need no sentence of their own. Tests in EditorToolbarTests: SongOverview.Move with TrackBelow between two empty tracks gives a sentence that names the new track; the next move inside the track does not name it again; Status() called twice without a move gives the same sentence.'"
+    },
+    {
+      "id": "R10-L16-004",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Off scale list of the piano roll gives several notes the same line, so nobody can tell which one Snap or Delete will change",
+      "problem": "The Off scale box lists every note outside the scale with its place and what it would become, for example '5.1   A#2 to B2'. The place is only the bar and the beat. Two eighths on the same pitch in one beat give two lines that are exactly alike, each with its own Snap and Delete button. Nobody can see which line is which note, and a screen reader hears 'Delete 5.1 A#2 to B2' twice. With the song's own key lit, about half of all lines in the 1,162 songs have such a twin (834,445 of 1,727,571, in 1,116 songs), because riffs repeat notes. Undo brings back a wrongly deleted note.",
+      "proof": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:252-253 (RowOf): the text is Model.Time.BarBeatText(note.Start) and OutOfScaleNote.Label (src/GuitarProWizard.Core/Editing/PianoRoll/RollOutOfScale.cs:12: 'C#4 to D4'). BarBeatText (src/GuitarProWizard.Core/Editing/PianoRoll/RollTimeMap.cs:77-87) divides by the length of a beat and drops the rest. src/GuitarProWizard.App/PianoRollView.xaml:99-105 shows this text and builds the names of both buttons from it ('Delete {0}', 'Snap {0}'). Followed by hand: 'A Dark Halo - Burn It All.gp5', track Guitar1, bar 5: beats 1 and 2 are two eighths, both with A#2 (string 2 from below, fret 3), the key is C; both start inside beat 1, so both lines read '5.1   A#2 to B2'. Beats 3 and 4 of the bar do the same. Notes held on are not counted, because RollModel.ReadBar reads only notes that start a sound. R7-H20-004 is about the speed of this list, R1-U09-002 about the same missing part of the beat in the spoken cursor; neither changes this text.",
+      "how_to_see": "Open 'A Dark Halo - Burn It All.gp5', track Guitar1, switch to the piano roll, choose the song's key under Scale and click Off scale: bar 5 has the line '5.1   A#2 to B2' two times.",
+      "root_cause": "The line names the beat but not the place inside the beat.",
+      "fix": "In RowOf add the place inside the beat with the words that R1-U09-002 brings for the spoken cursor, made by the same helper in Core from the note's beat: 'Bar 5, beat 1, 2 of 2: A#2 to B2' (nothing is added when only one note or rest starts in the beat). Two notes of the same pitch in one chord also get their string. Test: two eighths of one pitch outside the scale in one beat give two different texts, and so do two sixteenths in the second half of a beat; a single quarter keeps the short text."
+    }
+  ]
+}

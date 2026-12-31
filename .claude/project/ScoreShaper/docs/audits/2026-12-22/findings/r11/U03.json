@@ -1,0 +1,65 @@
+{
+  "id": "U03",
+  "round": "r11",
+  "checked": [
+    "The whole walk on paper with the real values of songs 521 (Joe Satriani - The Extremist.gp3), 812 (Ozzy Osbourne - Bark At The Moon (ver 10).gp5, with the other version 818 in the folder), 1103 (Vanishing Point - Distant Is The Sun.gpx) and 232 (Carcass - Buried Dreams (ver 2).gp5)",
+    "Wrong version: files panel, search box, Compare… and its sentences (Editing/SongCompare.cs, EditorFiles.cs, EditorViewModel.Compare.cs); 812 and 818 have no track name in common, so Compare says so and stops, which is the settled rule E4-0449",
+    "Too fast: speed list, F9 loop, Loop these bars, Speed trainer, metronome and count-in, and what stays for the next song (EditorTransport.cs, SpeedTrainer.cs, PlaybackSpeeds.cs, EditorViewModel.cs)",
+    "Too high for the voice: Ctrl+A and Transpose… by -3, -2, -1 and +2 (TransposeTool.cs, RemapCommands.cs), the Tuning window with Keep the frets, and the same work done by Process (Repitcher.cs); worked with copies of the rules on all 1,162 songs: with -2 the whole song is refused in 428 songs and more than a tenth of the beats stay behind in 724, always with a sentence that says it",
+    "The hard bar easier: Soloize and taking notes out",
+    "A string missing: Refret with strings 2 to 6, and Tuning with one string less at both ends, Keep the sound and Keep the frets (RefretCommand.cs, TuningCommands.cs, TuningWindowState.cs, StringPlacer.cs), on the four songs and all 3,333 six-string staves that use the highest string",
+    "Printer offline, print and export windows, parts (Dialogs.cs, EditorPrint.cs, EditorExport.cs, SongParts.cs, PartStore.cs, NewPart.cs, SheetWriter.cs, PagePlanner.cs)",
+    "Next pupil and next week: the questions before another song opens, Save as for .gp3, .gp5 and .gpx, recent songs, backup copies, what is kept with a song and what is not",
+    "The guide's chapters Files, Editor, Score tools, Play, Print and QUICK-START against the code on this way"
+  ],
+  "already_known": [
+    "R7-H18-004 (Compare: one extra bar moves every later bar; it also names pairs without a common track name)",
+    "R3-U03-004 and R2-U08-003 (what Compare does not look at)",
+    "R4-U04-003 (links of the Compare list open the song again)",
+    "R6-U01-002 (artist and title typed with a space find nothing)",
+    "R2-B03-001 (song 1103, bar 114: 'is full' because of a grace note, stops Transpose, Refret and Tuning)",
+    "R2-U06-004 (one bar that is too long blocks the whole track)",
+    "R6-G03-002 (songs 521 and 812: 'fret -1 cannot be played')",
+    "R2-B15-008 and R7-H10-003 (advice to select both notes of the tie although both are selected)",
+    "R4-U03-001 (Transpose leaves the key signature)",
+    "R3-D04-002 (the Transpose window promises more notes than move)",
+    "R5-F07-006 (Soloize and tied notes)",
+    "R1-U06-004, R2-B15-002, R10-L02-002 and R10-L02-005 (Refret)",
+    "R1-C06-010, R10-U01-002, R6-U06-005 and R1-U06-010 (fewer strings in the Tuning window and its question)",
+    "R1-C18-004 (printer refuses or is not there)",
+    "R6-U03-001 (only some bars as print or PDF), R6-U01-003 and R2-U01-002 (print and export offer the whole band)",
+    "R1-U03-001 (always A4 and the normal note size)",
+    "R1-C09-014 and R1-C09-005 (parts kept by track number and by file name)",
+    "R1-C15-007, R1-C15-009 and R1-C04-016 (guide about the sound and about print)"
+  ],
+  "not_checked": [
+    "How long each step really takes, how the windows look, and what Windows does with a printer that is offline: only the running app can show it",
+    "Whether a PDF page can be read on a phone screen",
+    "The add-on for audio and MIDI input in this lesson"
+  ],
+  "findings": [
+    {
+      "id": "R11-U03-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Tuning a guitar lower with 'Keep the frets' leaves the chord names and the key signature at the old pitch, although Process and Transpose move the chord names",
+      "problem": "A song is too high for the pupil's voice. On guitar the simplest way is to tune every string a whole tone lower and keep the frets. The Tuning window does that, and every note sounds a whole tone lower. But the names above the music stay: over the notes of a G minor chord the sheet still says Am. The notes in normal notation are drawn a whole tone lower under the old key signature. Nothing says so. Process with 'Same frets' does the same job and moves the chord names and the key signature, and Transpose in the Editor moves the chord names. A tool that reads the song's chord names, such as Random pattern, then writes notes that are a whole tone too high. In the input folder 210 guitar, bass and other string tracks with chord names (10,724 names in 96 songs) can be tuned a whole tone lower this way.",
+      "proof": "src/GuitarProWizard.Core/Editing/TuningCommands.cs:74 (SetTuningCommand.Apply) sets only the tuning and the capo; with TuningKeep.Frets no note is placed again, so all notes sound lower. The only thing it does with chords is src/GuitarProWizard.Core/Editing/TuningCommands.cs:90 (boxes.Write), and that puts the old name back: src/GuitarProWizard.Core/Editing/TuningCommands.cs:243 (ChordBoxTuning.Plan) keeps beat.Chord.Name and :268 (Write) copies it; a name without a box is not touched, and no line writes a key signature. Process does it: src/GuitarProWizard.Core/Pitch/Repitcher.cs:214 gives each chord ChordNames.Transpose(name, plan.Semitones) and :51 (MoveKeySignatures) moves the keys, both also with RetuneTarget.SameFrets. Transpose does it for names: src/GuitarProWizard.Core/Editing/RemapCommands.cs:278 (TransposeNotesCommand.WrittenBeats). The wrong name is used again by src/GuitarProWizard.Core/Editing/BarChords.cs:177 (the song's chord names for the pattern tools). Real values: 'Dream Theater - Peruvian Skies (ver 5 by Khashoggi).gp', track 4 (Steel Guitar I), bar 33, beat 1: Am over 64 60 57 52 45; strings 64 59 55 50 45 40 to 62 57 53 48 43 38 with Keep the frets gives 62 58 55 50 43, which is G minor, and the name stays Am. Counted with a copy of the command over all 1,162 songs. docs/manual/guide.md:564-565 says only 'every note stays where it is and sounds different'. The tests with TuningKeep.Frets in tests/GuitarProWizard.Tests/Editing/TuningCommandTests.cs have no chord name. E2-0369 settles only the boxes for Keep the sound. R4-U03-001 is about the key signature after Transpose; its fix adds a sentence to the Transpose tool only and does not reach this window.",
+      "how_to_see": "Open 'Dream Theater - Peruvian Skies (ver 5 by Khashoggi).gp', go to track 4 (Steel Guitar I), bar 33. Details, Track, Tuning, Change: set every string a whole tone lower (D standard), Keep the frets, Apply. Above bar 33 the name is still Am. Transpose the same bar of a fresh copy two semitones down and the name becomes Gm.",
+      "root_cause": "SetTuningCommand treats Keep the frets as a change of the strings only. That all notes move by the same interval, and that names and key belong to the sounding notes as in Process, is not looked at.",
+      "fix": "In SetTuningCommand, with TuningKeep.Frets, the same number of strings, the same capo, and every string moved by the same number of semitones that is not a whole octave: move the chord names of the staff by this interval with the same code that TransposeNotesCommand.WrittenBeats uses (put it into one shared helper; boxes keep their dots, only the name in them changes), and put them back on undo. Do not change the key signature by itself; add the sentence of R4-U03-001 to the message ('The key signature is still ...; Bar key signature changes it.'). When the strings move by different amounts (drop D) or the capo changes, names stay as now: with a capo players read the shapes. Names with printed sharp or flat signs, as in Bark at the Moon, follow once R7-H06-004 is built. Say in docs/manual/guide.md:565 that chord names move when all strings move by the same amount. Tests in TuningCommandTests: E standard to D standard with Keep the frets turns Am and D/F# into Gm and C/E, with and without a box, and undo gives the old names; drop D, a capo on fret 2 and Keep the sound leave the names; an octave leaves them.",
+      "question": {
+        "text": "When a guitar is tuned lower and the frets stay, should the chord names show the chord that sounds or the shape the hand plays?",
+        "options": [
+          "The chord that sounds, as Process and Transpose do today",
+          "The shape: leave the names and only say so in the message"
+        ],
+        "chosen": "The chord that sounds, as Process and Transpose do today",
+        "why": "The same change made by Process already moves the names, and the tools that read chord names need the sounding chord.",
+        "owner_question": false
+      }
+    }
+  ]
+}

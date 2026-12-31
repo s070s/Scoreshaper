@@ -1,0 +1,354 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C09-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.715672247,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C06-B35"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T10:27:59Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "03057d70",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:27:34Z",
+      "updated_at": "2026-12-26T10:51:37Z",
+      "completed_at": "2026-12-26T10:51:37Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "03057d70"
+  },
+  "task": {
+    "title": "Fix R5-F07-001 + R5-F17-001: With bars selected that are not next to each other, Delete bar, the generators, the voice tools, Join bars and Clean up also chang…",
+    "objective": "R5-F07-001: One small shared check, for example SelectedBars.Problem(items) next to GeneratorSpan: when a bar between the first and the last one is not selected, it gives the sentence 'Bars 3 and 4 lie between the selected bars but are not selected. Select bars in a row first.' All these tools then refuse and change nothing. For the tools that work on one staff (GeneratorSpan.From, Copy voice to without typed bar numbers, Arrange into bars) a bar in between that has no notes on that staff does not count as missed: a box (Alt and drag, or Ctrl and drag) and the filters take notes only, so a bar of rests inside the box is never selected and must not make the tool refuse. Delete bar and Join bars change every track, so there every bar in between counts. Clean up must show the sentence too: src/GuitarProWizard.Core/Editing/CleanUpCommand.cs:64 throws the problem of GeneratorSpan.From away today and has one fixed refusal. Tests: notes in bars 2 and 5 selected: Delete bar, Join bars, Remove voice, Copy voice, Clean up and Euclidean pattern refuse with the sentence and the saved content is the same; a box over bars 2 to 5 with a bar of rests in the middle still works for Euclidean pattern and Clean up; bars 2 to 5 selected in a row work as before. R5-F17-001: Give CleanUpCommand and DeleteEmptyRestsCommand the selected items instead of one start and a number of bars, and collect the bars as MergeVoicesCommand.FindBars does (each selected track, staff and bar once); put that small method in one shared place. Clean all voices of these bars, or take their empty voices out staff by staff, in one undo step, and say 'clean already' or 'no voice that holds only rests' only when no selected bar has anything to do. This also leaves out bars that are not selected, so for these two tools the refusal proposed in R5-F07-001 is not needed and its tests for them change to 'the bars in between stay as they were'. Build Delete empty rests together with R4-E09-001. Add voice, Remove voice and Copy voice keep one staff: the guide speaks of 'the track' there, and taking a voice out of all tracks at once would surprise. Tests: two tracks and a piano with two staves, whole song selected: every staff is clean after one step and Undo gives the same saved content back; a selection in track 2 leaves track 1 as it was; the same two for Delete empty rests.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F07-001, R5-F17-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/Selection.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/GeneratorSpan.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EuclidTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RandomPatternTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ProgressionTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PolyrhythmTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PolymeterTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/OstinatoTool.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F07-001 (high, functional): Click a note in bar 2, hold Ctrl and click a note in bar 5, then press Ctrl+Delete. The key list says it deletes 'the bar or the selected bars', but bars 2 to 5 are deleted in every track, also bars 3 and 4 that were not selected. The same happens with 'Selected bars (replace)' in Euclidean pattern, Random pattern, Chord progression, Polyrhythm, Polymeter and Ostinato (the music of bars 3 and 4 is replaced), and with Add voice, Remove voice, Delete empty rests, Copy voice to, Arrange into bars, Clean up and Join bars. It happens easily after Select by criteria, Select by pitch or a filter, because these pick notes all over the song: Remove voice then takes the voice out of nearly the whole song. No message before or after names the bars in between; only the preview of a generator gives the number of bars, and it still calls them 'the selected bars'. Clear bar, Fill with rests and Merge voices do it right and change only the selected bars. One Undo brings the music back. Fix: One small shared check, for example SelectedBars.Problem(items) next to GeneratorSpan: when a bar between the first and the last one is not selected, it gives the sentence 'Bars 3 and 4 lie between the selected bars but are not selected. Select bars in a row first.' All these tools then refuse and change nothing. For the tools that work on one staff (GeneratorSpan.From, Copy voice to without typed bar numbers, Arrange into bars) a bar in between that has no notes on that staff does not count as missed: a box (Alt and drag, or Ctrl and drag) and the filters take notes only, so a bar of rests inside the box is never selected and must not make the tool refuse. Delete bar and Join bars change every track, so there every bar in between counts. Clean up must show the sentence too: src/GuitarProWizard.Core/Editing/CleanUpCommand.cs:64 throws the problem of GeneratorSpan.From away today and has one fixed refusal. Tests: notes in bars 2 and 5 selected: Delete bar, Join bars, Remove voice, Copy voice, Clean up and Euclidean pattern refuse with the sentence and the saved content is the same; a box over bars 2 to 5 with a bar of rests in the middle still works for Euclidean pattern and Clean up; bars 2 to 5 selected in a row work as before."
+      },
+      {
+        "id": "FR-002",
+        "description": "R5-F17-001 (medium, functional): Clean up (Bar menu) is meant for a song that was opened from another format: it sends beams, stems and written sharps and flats back to normal. The natural way to use it is Ctrl+A, then Clean up. Only the first track is cleaned, and of a piano track only the upper staff. No message says that the rest was left. Choosing Clean up again answers 'The selected bars are clean already.', although all other tracks still have the odd beams and signs. Delete empty rests (Voice menu) has the same fault: with the whole song selected and the empty voices only in track 2 it answers at once 'The selected bars have no voice 2, 3 or 4 that holds only rests.' The user must find this out and select the bars of each track, and of the left hand of a piano, one after the other. The guide and the tools' texts only say 'the selected bars'. Fix: Give CleanUpCommand and DeleteEmptyRestsCommand the selected items instead of one start and a number of bars, and collect the bars as MergeVoicesCommand.FindBars does (each selected track, staff and bar once); put that small method in one shared place. Clean all voices of these bars, or take their empty voices out staff by staff, in one undo step, and say 'clean already' or 'no voice that holds only rests' only when no selected bar has anything to do. This also leaves out bars that are not selected, so for these two tools the refusal proposed in R5-F07-001 is not needed and its tests for them change to 'the bars in between stay as they were'. Build Delete empty rests together with R4-E09-001. Add voice, Remove voice and Copy voice keep one staff: the guide speaks of 'the track' there, and taking a voice out of all tracks at once would surprise. Tests: two tracks and a piano with two staves, whole song selected: every staff is clean after one step and Undo gives the same saved content back; a selection in track 2 leaves track 1 as it was; the same two for Delete empty rests."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F07-001: One small shared check, for example SelectedBars.Problem(items) next to GeneratorSpan: when a bar between the first and the last one is not selected, it gives the sentence 'Bars 3 and 4 lie between the selected bars but are not selected. Select bars in a row first.' All these tools then refuse and change nothing. For the tools that work on one staff (GeneratorSpan.From, Copy voice to without typed bar numbers, Arrange into bars) a bar in between that has no notes on that staff does not count as missed: a box (Alt and drag, or Ctrl and drag) and the filters take notes only, so a bar of rests inside the box is never selected and must not make the tool refuse. Delete bar and Join bars change every track, so there every bar in between counts. Clean up must show the sentence too: src/GuitarProWizard.Core/Editing/CleanUpCommand.cs:64 throws the problem of GeneratorSpan.From away today and has one fixed refusal. Tests: notes in bars 2 and 5 selected: Delete bar, Join bars, Remove voice, Copy voice, Clean up and Euclidean pattern refuse with the sentence and the saved content is the same; a box over bars 2 to 5 with a bar of rests in the middle still works for Euclidean pattern and Clean up; bars 2 to 5 selected in a row work as before. R5-F17-001: Give CleanUpCommand and DeleteEmptyRestsCommand the selected items instead of one start and a number of bars, and collect the bars as MergeVoicesCommand.FindBars does (each selected track, staff and bar once); put that small method in one shared place. Clean all voices of these bars, or take their empty voices out staff by staff, in one undo step, and say 'clean already' or 'no voice that holds only rests' only when no selected bar has anything to do. This also leaves out bars that are not selected, so for these two tools the refusal proposed in R5-F07-001 is not needed and its tests for them change to 'the bars in between stay as they were'. Build Delete empty rests together with R4-E09-001. Add voice, Remove voice and Copy voice keep one staff: the guide speaks of 'the track' there, and taking a voice out of all tracks at once would surprise. Tests: two tracks and a piano with two staves, whole song selected: every staff is clean after one step and Undo gives the same saved content back; a selection in track 2 leaves track 1 as it was; the same two for Delete empty rests."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C06-B35: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R5-F07-001: The tools keep only the first and the last bar number of the selection and forget which bars between them are selected.",
+      "Root cause R5-F17-001: Two tools that tidy everything selected borrowed the span helper of the pattern generators, which write into one staff by design.",
+      "Proof R5-F07-001: src/GuitarProWizard.Core/Editing/Selection.cs:123-126 (Selection.Toggle) lets the selection hold beats of bars 2 and 5 only. src/GuitarProWizard.Core/Editing/EditorMenu.cs:379-385 (DeleteBars) takes Min and Max of the bar numbers, 1 and 4, and runs DeleteBarsCommand(1, 4); src/GuitarProWizard.Core/Editing/BarCommands.cs:255-283 (Apply) takes these four bars out of every track and returns no message (only a sentence about broken jumps). src/GuitarProWizard.Core/Editing/GeneratorSpan.cs:35-39 (GeneratorSpan.From) makes a span of all bars from the lowest to the highest number. It is used by src/GuitarProWizard.Core/Editing/EuclidTool.cs:93, src/GuitarProWizard.Core/Editing/RandomPatternTool.cs:98, src/GuitarProWizard.Core/Editing/ProgressionTool.cs:93, src/GuitarProWizard.Core/Editing/PolyrhythmTool.cs:115, src/GuitarProWizard.Core/Editing/PolymeterTool.cs:94, src/GuitarProWizard.Core/Editing/OstinatoTool.cs:86, src/GuitarProWizard.Core/Editing/VoiceTools.cs:214, :219 and :224 and src/GuitarProWizard.Core/Editing/CleanUpCommand.cs:64. src/GuitarProWizard.Core/Editing/BarTools.cs:15-18 (JoinRun) does the same for Join bars, src/GuitarProWizard.Core/Editing/VoiceMoveTool.cs:53-54 (BarRange) for Copy voice to (it replaces the notes of the target voice in the bars between), and src/GuitarProWizard.Core/Editing/ArrangeIntoBarsCommand.cs:79-81 (FirstBar, LastBar) for Arrange into bars. Against it: src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:64 and src/GuitarProWizard.Core/Editing/FillRestsCommand.cs:25 use only the selected bars. On purpose? The code comments say 'from its first to its last bar' (EditorMenu.cs:378, GeneratorSpan.cs:6), and commit eca068c6 pins it for bars selected in a row (tests/GuitarProWizard.Tests/Editing/EditorMenuTests.cs, BarMenu_DeleteBarOnASelectionTakesOutEveryBarFromItsFirstToItsLast_InOneUndoStep selects bars 1 and 2). No owner decision, task or test speaks of a gap, and no user text does: the preview says 'into the selected bars' (src/GuitarProWizard.Core/Editing/EuclidTool.cs, Preview), the label is 'Selected bars (replace)' (src/GuitarProWizard.Core/Editing/GeneratorSpan.cs:13), and docs/manual/guide.md:636, :640, :665, :1048, :1054, :1106 and :1402 say 'the selected bars'. New part and Export as audio do name the range (guide.md:1100, :685).",
+      "Proof R5-F17-001: src/GuitarProWizard.Core/Editing/CleanUpCommand.cs:64 (CleanUpTool.Run) turns the whole selection into one span with GeneratorSpan.From; src/GuitarProWizard.Core/Editing/GeneratorSpan.cs:26-27 takes the first position by track, then staff, and :34-39 keeps only that staff. src/GuitarProWizard.Core/Editing/CleanUpCommand.cs:24-25 (Apply) reads the beats of first.Voice.Bar.Staff only, :34 returns no message, and :29 gives 'The selected bars are clean already.' when that one staff has nothing left. Two tracks, Ctrl+A: the first position is track 0, staff 0, so track 1 is never looked at; a piano: staff 1 is never looked at. Ctrl+A selects every beat of every track, staff and voice: src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:229-233 and src/GuitarProWizard.Core/Editing/Selection.cs:296-300 and :375-377. Delete empty rests goes the same way: src/GuitarProWizard.Core/Editing/VoiceTools.cs:218-221 (DeleteEmptyRestsRun), src/GuitarProWizard.Core/Editing/VoiceRests.cs:34-35 (one staff) and :53 (the answer). The neighbours reach every selected track: Reset beams (src/GuitarProWizard.Core/Editing/BeamTool.cs:57) and Merge voices into chords, which works on the same kind of bars (src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:64-72). User texts: docs/manual/guide.md:665 and :636, src/GuitarProWizard.Core/Editing/EditorTools.cs:1440 and :1556. Only code comments (CleanUpCommand.cs:6, VoiceRests.cs:13) say 'of the first selected track'; the owner's decision (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/questionnaire/2026-12-plan/DECISIONS.md, EDT-036) speaks of an imported song and names no limit to one track. The tests (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3CleanUpTests.cs and tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceLockTests.cs:203-219) use one staff.",
+      "Other findings named here: R4-E09-001 = task SS-QB-C06-B35 (Delete empty rests and Remove voice strike a held note again when it belongs to a later voice).",
+      "Settled (R5-F07-001): What should these tools do when the selected bars are not next to each other? -> Refuse and name the bars in between (It is the smallest change, it is the same for all these tools, and nothing is changed that was not selected. A pattern or a joined bar over separate bars has no clear meaning.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R5-F07-001 no longer happens. How to see it: Open a song with 6 bars. Click a note in bar 1, Ctrl+click a note in bar 5, press Ctrl+Delete: one bar is left. Undo, select the same two notes again, press Ctrl+Shift+F11 and OK: bars 2 to 4 have the pattern too. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R5-F17-001 no longer happens. How to see it: Open a MusicXML song with two tracks that both have written stems or forced signs. Press Ctrl+A and choose Bar, Clean up: only the first track changes. Choose Clean up again: 'The selected bars are clean already.' A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorMenuTests|FullyQualifiedName~Stage3CleanUpTests|FullyQualifiedName~Stage3VoiceLockTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

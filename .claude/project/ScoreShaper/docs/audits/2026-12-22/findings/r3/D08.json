@@ -1,0 +1,80 @@
+{
+  "id": "D08",
+  "round": "r3",
+  "checked": [
+    "src/GuitarProWizard.App/Sound/SoundThread.cs, SoundDevice.cs, SwitchedOutput.cs, WindowsMidiOutput.cs, SongPlayer.cs: start, wake and end of the sound thread, who owns the engine, waiting for the bank, Stop and closing",
+    "src/GuitarProWizard.App/Sound/SampledSound.cs, SampledOutput.cs, SampledSynth.cs: the load on a pool thread, its lock, the failure of the speakers, Dispose (also the stop and dispose code of the NAudio 3.3.0 player itself: no lock-up when it is closed from its own stopped event)",
+    "src/GuitarProWizard.App/Sound/BackingAudioFile.cs, BackingAudioPlayer.cs, MicrophoneListener.cs, MidiInputHub.cs, WindowsMidiInput.cs, AudioExportJob.cs, AudioRender.cs, WavFile.cs: every thread, event, cancel signal and stream",
+    "src/GuitarProWizard.App/App.xaml.cs, MainWindow.xaml.cs, EditTiming.cs, PerfProbes.cs, AppLook.cs, Dialogs.cs, RecycleBinShell.cs, SoundLength.cs, Toast.cs, LiveText.cs, NoticeText.cs, LazyArea.cs, NumberBoxCheck.cs, TeachingTip.cs, SettingRow.cs, BendGraphControl.cs: handlers, timers, posted calls, closing, the problem handlers",
+    "src/GuitarProWizard.App/TunerWindow.xaml.cs, AudioExportWindow.xaml.cs, ToolDialog.xaml.cs, KitMapWindow.xaml.cs, DetailsWindow.xaml.cs, ChordBoxWindow, AddTrackWindow, TuningWindow: timers, async handlers, what is released on closing",
+    "src/GuitarProWizard.App/EditorView.xaml.cs, PianoRollView.xaml.cs, PianoRollOverlay, AudioView, PartPreview.cs: subscriptions on load and unload, posted calls, the background picture",
+    "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs and its parts .Backups, .BackingAudio, .MidiKeyboard, .PianoRoll, .PianoRollRecording, .Panes, .Compare, .Export: timers, screen events, reads on pool threads, song closed or replaced meanwhile, Dispose",
+    "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs and its parts .MidiInput, .Play, .Recording, .Input, .RulerBars, .KeysAndScales, .Mouse: timers, hub events, posted calls",
+    "src/GuitarProWizard.App/ViewModels/MainViewModel.cs and its parts .Preview, .Play, .Watch, .Run, .RunSize, .Drag, .FrontPage; SongLookups.cs, EditorFilesViewModel.cs: tasks, cancel signals, progress, counts that finish late",
+    "src/GuitarProWizard.App/ViewModels/AudioViewModel.cs, .Job, .Result, SoundViewModel.cs, MidiInputViewModel.cs, SettingsViewModel.cs, SettingsTexts.cs: tasks and program-wide events",
+    "src/GuitarProWizard.Core/Playback: PlaybackEngine.cs (lock, wake, Finished, OutputLost), MidiLiveSound.cs, PracticePlayback.cs, PartPlayback.cs, BackingAudioCursor.cs",
+    "src/GuitarProWizard.Core/Editing: EditorPlayback.cs (sound made in the background), EditorTransport.cs, SongReadGate.cs, LatestOpen.cs, EditHistory.cs, EditorBackups.cs, ToolRunner.cs, ToolTrial.cs, EmptySpaceFile.cs, NotePerformanceEntry.cs, TrackMixer.cs, EditorKeys.cs (the live key table)",
+    "src/GuitarProWizard.Core/Editing/EditorScreen.cs, EditorPage.cs, PianoRoll/RollSync.cs, PianoRoll/RollRecordingSession.cs: events, drawn pictures and bitmaps that are let go",
+    "src/GuitarProWizard.Core/Editing/PianoRoll painters, src/GuitarProWizard.Core/Sheets (SheetCanvas.cs, SheetText.cs, SheetMusicText.cs, SheetFonts.cs, SheetPdfWriter.cs): every Skia object made there is released or kept on purpose; the shared tables work with several threads",
+    "src/GuitarProWizard.Core/Batch: BatchProcessor.cs (parallel work, progress timer, stop), TimeEstimator.cs, RunLog.cs, RunSizeGuard.cs, RecycleBinQuestion.cs, SameMusicClaims.cs, PartRegister.cs; Export/FileNamer.cs (shared list of used names); Export/ScoreWriters.cs (time limit thread); Export/DragSelection.cs",
+    "src/GuitarProWizard.Core/Watching: FolderWatcher.cs, WatchedFiles.cs, WatchSession.cs; Library/FoundValues.cs; Loading: ScoreReader.cs (import lock), BigLoadMemory.cs, GcLatency.cs",
+    "src/GuitarProWizard.Core/Settings: PerfLog.cs, SoundLog.cs, SoundSettings.cs, CrashLog.cs; every static field of the program that can be set again, and the weak tables per song or track",
+    "src/GuitarProWizard.AudioAddon: AudioAddonJob.cs, OnnxModel.cs, AudioFile.cs, and the parallel and cancel lines of all other files; src/GuitarProWizard.Cli/Program.cs: Ctrl+C, progress lock"
+  ],
+  "already_known": [
+    "R1-C02-009",
+    "R1-C02-012",
+    "R1-C04-011",
+    "R1-C12-002",
+    "R1-C12-003",
+    "R1-C12-010",
+    "R1-C12-017",
+    "R1-C13-002",
+    "R1-C17-004",
+    "R1-C17-020",
+    "R1-C18-002",
+    "R1-C18-003",
+    "R1-VC13-002",
+    "R2-B08-001",
+    "R2-B08-002",
+    "R2-B08-003",
+    "R2-B08-004",
+    "R2-B08-007",
+    "R2-B10-002"
+  ],
+  "not_checked": [
+    "What really happens on a PC when speakers, microphone or MIDI keyboard are pulled out or go to sleep: read in the code only, needs a live try",
+    "The file readers and writers that only open a stream or a zip file (for example src/GuitarProWizard.Core/Export/MusicXmlWriter.cs, src/GuitarProWizard.Core/Loading/NestingGuard.cs) were checked for closing only, not for their content",
+    "The inner code of MeltySynth, DryWetMidi and the ONNX runtime"
+  ],
+  "findings": [
+    {
+      "id": "R3-D08-001",
+      "area": "sound",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A sound chosen in Settings while the sounds are still loading is overruled by the load that was running",
+      "problem": "A big sound bank of your own can take several seconds to load. If you change your mind in that time, the choice does not hold. Choose Windows (simple) and press Play: the song starts with Windows' sound and changes to ScoreShaper's sound in the middle, as soon as the old load is done. Without a new Play, the keys of a MIDI keyboard sound with the bank too, and its memory and the speakers stay in use. Choose another bank and press Play: the song waits for the first bank and plays with it, although the page says the new one 'is used from the next Play'. Only the Play after that is right.",
+      "proof": "src/GuitarProWizard.App/Sound/SampledSound.cs:78 (Prepare) starts Load with the bank of that moment. src/GuitarProWizard.App/Sound/SampledSound.cs:54-59 (Prepare for Windows' sound) and src/GuitarProWizard.App/Sound/SampledSound.cs:84 (UseWindows, called when the choice changes at src/GuitarProWizard.App/Sound/SoundDevice.cs:48) let go of what is loaded, but do not touch a load that runs. When it ends, src/GuitarProWizard.App/Sound/SampledSound.cs:115-120 (Load) always puts its bank in use and never asks what is chosen now; src/GuitarProWizard.App/Sound/SwitchedOutput.cs:45 (UseSampled) then changes the output under a playing song, and src/GuitarProWizard.App/Sound/SoundDevice.cs:80 (SendLive) sends live keys to it. For another bank src/GuitarProWizard.App/Sound/SampledSound.cs:67-70 (Prepare) gives back the running load without comparing its bank with the one asked for, and src/GuitarProWizard.App/Sound/SongPlayer.cs:98-101 (Play) starts the song when that one is done. The promise is at src/GuitarProWizard.App/ViewModels/SoundViewModel.cs:106 (ChooseBank). No test uses SampledSound or SwitchedOutput.",
+      "how_to_see": "Choose a very big sound bank (.sf2, some hundred MB) in Settings, Sound. Start the app again, press Play and go to Settings, Sound at once; choose Windows (simple) while 'Loading sounds…' shows, go back and press Play: after some seconds the sound of the playing song changes. Do the same with the built-in bank as the second choice: the song plays with the big bank.",
+      "root_cause": "The running load does not know that it is out of date: neither Prepare nor Load compares the bank being loaded with the present choice.",
+      "fix": "In SampledSound keep the choice that was asked for last (wantedKey, empty when Windows' sound is chosen). Prepare and UseWindows set it. Load puts its bank in use only when its key is still the wanted one, else it closes what it opened and says nothing. When Prepare finds a running load of another bank, it returns a task that waits for that load and then loads the wanted one. Build it together with R1-C12-002, which changes the same lines. Give SampledSound a function that opens a bank as a parameter, so a test needs no speakers. Tests: a load that ends after Windows' sound was chosen changes nothing; with two banks asked for one after the other the second one is in use at the end.",
+      "open_task": null
+    },
+    {
+      "id": "R3-D08-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "While the audio file of a song is still being read, nothing says so: the song plays without it and the prepared message can never appear",
+      "problem": "When you open a song that has an audio file, ScoreShaper reads the file again, which takes a while for a long recording. In that time no Audio card, no strip and no message shows, so it looks as if the song had lost its recording. If you press Play then, the song plays alone without a word. The program has a sentence for this ('The audio file is still being read, so the song plays without it this time.'), but it can never be shown. If you add a file yourself and press Play while it is read, the note 'Reading …' is even wiped away. If you save the song under a new name in that time, the new file does not remember the audio.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:311 (PrepareBackingAudio) shows BackingAudioText.StillReading only when backingEntry is there and backingData is not. That never happens: src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:223-224 (UseBackingAudio) sets both when the read is over, line 245 (ForgetBackingAudio) clears both, and line 130 only changes the start time. During a first read backingEntry is null, so line 304 goes back without a word. src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:166 (RestoreBackingAudio) starts the read of an opened song without a message (line 179 shows 'Reading …' only for a new file), and HasBackingAudio at line 57 is false, so the card and the strip are hidden. Play clears the message line at src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2421. Saving under a new name: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2089 calls KeepBackingAudioFor, which does nothing while backingEntry is null (line 265), and the end of the read saves only a new file (line 225). Not the same as R1-C12-017, which is about the song starting again by itself when the read ends; its text says that this sentence is shown after opening a song, but the lines above show that it is not. After that fix the audio is simply missing for the whole play, so the sentence is needed even more. No test covers the state of reading.",
+      "how_to_see": "Add a long audio file (an hour, for example) to a saved song and close the song. Open it again and press Play at once: the song plays alone, and there is neither an Audio card nor a message.",
+      "root_cause": "The code has no state for 'an audio file belongs to the song but is not read yet': the entry is set only together with the data, while the message and the saving expect it earlier.",
+      "fix": "Keep the entry that is being read (path and start) in a field of its own, set when LoadBackingAudioAsync starts and cleared when it ends or is stopped. PrepareBackingAudio shows StillReading when that field is set and no data is there; KeepBackingAudioFor saves the entry that is being read too; RestoreBackingAudio shows 'Reading …' as for a new file. A read again for other speakers keeps its own message. Do it together with R1-C12-017 and R2-B08-007 (same method). Put the choice of the message (nothing added, being read, ready) in a small function in Core and test the three cases, and test that the entry being read is kept for a new file name.",
+      "open_task": null
+    }
+  ]
+}

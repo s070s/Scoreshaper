@@ -1,0 +1,351 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C15-C03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.8704020774,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 2,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T15:59:30Z",
+      "last_error": null,
+      "resume_note": "Done in lane b group 40: TempoScaler.LowestMidiTempo (3.58) for practice files and fermatas, with a sentence in the report. Still open: Play on the Start page (PracticePlayback.ScaledMicroseconds, R16-T26-001; use the same constant) and all of R5-F14-006 (own preset named Convert only: SettingsStore, MainViewModel). A test of a slow tempo together with a fermata is missing. Correction: PracticePlayback.ScaledMicroseconds calls TempoScaler.Scaled, so Play on the Start page already keeps the lowest tempo; only its test (R16-T26-001) is missing."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "30bf58c3",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:28:10Z",
+      "updated_at": "2026-12-27T16:19:10Z",
+      "completed_at": "2026-12-27T16:19:10Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "30bf58c3"
+  },
+  "task": {
+    "title": "Fix 2 small functional issues: A very low practice speed of a slow song gives a MIDI file that plays far too fast; After an update your own preset called 'Conv…",
+    "objective": "R5-F04-005: Add one constant for the lowest MIDI tempo (3.58, so that 60,000,000 / tempo fits in three bytes) to MusicLimits. TempoScaler.Scaled never goes below it, and FermataHold.Apply never writes a lower one; the .gp and the .mid then have the same tempo. When a tempo was held at the limit, add a note to the part: 'At 10% the tempo would be lower than a MIDI file can hold, so it is 3.58.' Tests: a song at 35 with 10 percent, read the MIDI back: its tempo is 3.58 and not above; the same with a normal fermata at tempo 70. R5-F14-006: Let SettingsStore repair both files: when LoadUserPresets gives a preset the name with '(saved)', it also tells the caller old and new name, and the start uses the new name for the chosen preset when the last settings had the old one. Write the new name into presets.json at that moment, once, so that a built-in Convert only chosen later is never taken for the old preset. Rename only that key in the JSON as it was read and leave every other entry as it stands: writing back the list LoadUserPresets returns would throw out presets this version could not read. When the file cannot be written, go on as today. Test: a folder as 2.8.0 left it opens with 'Convert only (saved)' chosen and the own values; a second start does the same; a folder where the built-in Convert only was chosen in 2.9.0 keeps it; an unreadable preset beside it is still in the file.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F04-005, R5-F14-006)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Settings/PracticeSpeeds.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Building/TempoScaler.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/FermataHold.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/FermataCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Validation/OutputValidator.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SettingsStore.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/BuiltInPresets.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/SettingsCompatibilityTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F04-005 (low, functional): Practice speeds from 10 percent are allowed. A MIDI file cannot hold a tempo below about 3.6 beats a minute. A song at 35 with 10 percent would be 3.5, and the number that lands in the MIDI file then means about 164 beats a minute, faster than the song itself. The file is called '(10%)' and marked Done. Under a hold sign (fermata) it happens sooner: up to tempo 71 at 10 percent with a normal hold, and up to 53 at 20 percent with a long one; the held note is then very short instead of long. The Guitar Pro file beside it is right. Fix: Add one constant for the lowest MIDI tempo (3.58, so that 60,000,000 / tempo fits in three bytes) to MusicLimits. TempoScaler.Scaled never goes below it, and FermataHold.Apply never writes a lower one; the .gp and the .mid then have the same tempo. When a tempo was held at the limit, add a note to the part: 'At 10% the tempo would be lower than a MIDI file can hold, so it is 3.58.' Tests: a song at 35 with 10 percent, read the MIDI back: its tempo is 3.58 and not above; the same with a normal fermata at tempo 70."
+      },
+      {
+        "id": "FR-002",
+        "description": "R5-F14-006 (low, functional): Version 2.9.0 brought a built-in preset called Convert only. If you had saved and chosen a preset of your own with that name before, ScoreShaper keeps it in the list as 'Convert only (saved)'. But the front page then shows the built-in Convert only as chosen, with its description that nothing is cut or changed, while your own settings are still in force, for example parts of 8 bars. The next run cuts the songs although the page says it does not. The same will happen with every new built-in name in later versions. Fix: Let SettingsStore repair both files: when LoadUserPresets gives a preset the name with '(saved)', it also tells the caller old and new name, and the start uses the new name for the chosen preset when the last settings had the old one. Write the new name into presets.json at that moment, once, so that a built-in Convert only chosen later is never taken for the old preset. Rename only that key in the JSON as it was read and leave every other entry as it stands: writing back the list LoadUserPresets returns would throw out presets this version could not read. When the file cannot be written, go on as today. Test: a folder as 2.8.0 left it opens with 'Convert only (saved)' chosen and the own values; a second start does the same; a folder where the built-in Convert only was chosen in 2.9.0 keeps it; an unreadable preset beside it is still in the file."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F04-005: Add one constant for the lowest MIDI tempo (3.58, so that 60,000,000 / tempo fits in three bytes) to MusicLimits. TempoScaler.Scaled never goes below it, and FermataHold.Apply never writes a lower one; the .gp and the .mid then have the same tempo. When a tempo was held at the limit, add a note to the part: 'At 10% the tempo would be lower than a MIDI file can hold, so it is 3.58.' Tests: a song at 35 with 10 percent, read the MIDI back: its tempo is 3.58 and not above; the same with a normal fermata at tempo 70. R5-F14-006: Let SettingsStore repair both files: when LoadUserPresets gives a preset the name with '(saved)', it also tells the caller old and new name, and the start uses the new name for the chosen preset when the last settings had the old one. Write the new name into presets.json at that moment, once, so that a built-in Convert only chosen later is never taken for the old preset. Rename only that key in the JSON as it was read and leave every other entry as it stands: writing back the list LoadUserPresets returns would throw out presets this version could not read. When the file cannot be written, go on as today. Test: a folder as 2.8.0 left it opens with 'Convert only (saved)' chosen and the own values; a second start does the same; a folder where the built-in Convert only was chosen in 2.9.0 keeps it; an unreadable preset beside it is still in the file."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R5-F04-005: The lowest tempo a MIDI file can hold is not known anywhere in the program.",
+      "Root cause R5-F14-006: The name of a saved preset stands in two files, and the update repairs only one of them.",
+      "Proof R5-F04-005: src/GuitarProWizard.Core/Settings/PracticeSpeeds.cs:7 allows 10 percent. src/GuitarProWizard.Core/Building/TempoScaler.cs:79 (Scaled) gives 35 x 10 / 100 = 3.5 with no lower limit; it is used for the practice files (line 30) and for each round of the speed-up file (line 73). src/GuitarProWizard.Core/Batch/PartWriter.cs:184 writes the MIDI with MidiWriter, which leaves the tempo to alphaTab: TempoChangeEvent.WriteTo writes 60,000,000 / tempo in three bytes and cuts off the rest. 60,000,000 / 3.5 = 17,142,857; three bytes hold at most 16,777,215, so 365,641 is written, which is 164.1 beats a minute. The limit is 3.58 beats a minute: at 10 percent songs below 35.8, at 15 percent below 23.9. src/GuitarProWizard.Core/Export/FermataHold.cs:30 (Apply) divides the tempo once more by 1 + the length of the hold; the Editor writes 1 for a normal and 2 for a long one (src/GuitarProWizard.Core/Editing/FermataCommand.cs:16), so 70 x 10 percent / 2 = 3.5 and 53 x 20 percent / 3 = 3.53 are already too low. src/GuitarProWizard.Core/Validation/OutputValidator.cs:98 (CheckMidi) only checks that the file opens. No test has a tempo this low.",
+      "Proof R5-F14-006: src/GuitarProWizard.Core/Settings/SettingsStore.cs:92 (LoadUserPresets) renames only the entry in presets.json. The name of the chosen preset in settings.json goes through src/GuitarProWizard.Core/Settings/SettingsStore.cs:221 (Upgrade), which knows only the names changed in 1.2.2. At the start src/GuitarProWizard.App/ViewModels/MainViewModel.cs:130 passes that name on, and src/GuitarProWizard.App/ViewModels/MainViewModel.cs:382 (RefreshPresetNames) finds it among the built-in names and selects it without loading or comparing its settings. The name is in src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:12 since tag v2.9.0; tag v2.8.0 does not have it. The test at tests/GuitarProWizard.Tests/SettingsCompatibilityTests.cs:105 (SavedPreset_WithTheNameOfANewBuiltInPreset_IsKeptUnderANameWithSaved) looks at the presets file only.",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-F14-006: (R10-L21-007; goes before the plan where the two differ) Take the new name for the chosen preset only when the settings in force are those of the own preset. Compare them after the parts a preset never changes were carried over, with the same steps as MainViewModel.ApplyPreset (folders, file types, key choices, editor, look, MIDI input, sound, seen tips and PersonalSettings.CopyInto) in one shared method. When they differ, the built-in preset stays chosen; the own one still gets its new name in presets.json. Test: both files as 2.10.0 leaves them, with the own preset still in presets.json and the built-in one chosen: Convert only stays chosen, now and at the second start.",
+      "R5-F04-005: (R13-P23-005; goes before the plan where the two differ) Run StageTwoBatchTests too, because this class tests the code that changes here.",
+      "R5-F04-005: (R16-T26-001) Play on the Start page uses the same method (PracticePlayback.ScaledMicroseconds). Test there too: a part with a tempo of 7 played at 50 percent plays at the slowest tempo a MIDI file can hold and does not end in the message about an unexpected problem."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R5-F04-005 no longer happens. How to see it: A song with tempo 35, practice speeds 10, 100, Save as Guitar Pro + MIDI. Open 'Song - 01 (10%).mid' in any music program: the tempo is about 164. The .gp file with the same name says 3.5. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R5-F14-006 no longer happens. How to see it: With ScoreShaper closed, put into a copy of the settings folder a presets.json with a preset 'Convert only' that cuts parts of 8 bars, and a settings.json with the same values and PresetName 'Convert only', as version 2.8.0 wrote them. Start: the button says Convert only, All settings show parts of 8 bars, and the list also has 'Convert only (saved)'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ResultSentencesTests|FullyQualifiedName~SettingsCompatibilityTests|FullyQualifiedName~StageTwoBatchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

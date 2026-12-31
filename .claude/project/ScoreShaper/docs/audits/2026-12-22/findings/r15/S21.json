@@ -1,0 +1,42 @@
+{
+  "id": "S21",
+  "round": "r15",
+  "checked": [
+    "All 42 files of the lane were read from the first to the last line: EditorOverview, HelpTexts, ToolDialog.Chords, MainViewModel.Drag, PianoRollViewModel.Play, TrackChoice, OnnxModel, AudioAddonScreen, BeatChunker, BeamTool, BeatMarkCommands, BeatSplitting, FixBarLengthsCommand, GraceNoteTool, KitMapWindowState, KitStore, PaneHighlight, PitchInput, PitchSelect, RandomizeCommand, RollMarkTools, RollNoteTools, SongFiles, SongInformationTool, StrumCommand, TempoRamp, ToolSettingsStore, ToolValues, RollGestures.CutBrush, RollGrid, RollOperations.Rhythm, RollOperations.Scale, RollSelectionExtras, MidiJoiner, OutputCleaner, RecycleBinRestore, SongFilter, TrackRuleBuilder, ChannelState, PracticePlayback, SplitRules, DrumSounds",
+    "Callers and neighbours read whole or in part: GraceNoteCommand, RollGestureResults, RollGestures, RollHitTest, RollOperations, LayoutPlanner, RollChangeCommand, the Stage3 mark commands, BeatSnapshot, TrackRule, KitMap, Splitter, NoteFilter, SongFacts, ScaleCatalog, TempoScaler, PianoRollViewModel (Mouse, Extras, Ruler, Guitar), MainViewModel, the Cut and Brush tests and the piano roll part of the guide",
+    "Worked through with numbers: cuts at, near and beside the ends of notes with and without a timing offset, brush cells on straight and tuplet grids, time-selection moves, count-in and practice speeds, tempo ramps, repeats against the longest part in the split rules, strum order and offsets, quoted words in track rules"
+  ],
+  "already_known": [
+    "R1-C04-001", "R9-K02-002", "R2-U08-004", "R3-U04-004", "R10-L14-005", "R1-C05-009", "R3-VU07-002", "R15-VS10-001",
+    "R4-E09-007", "R9-U07-002", "R3-D04-008", "R1-C05-011", "R3-D20-003", "R13-P18-002", "R13-VP21-002", "R1-C06-007",
+    "R6-G09-005", "R1-C07-006", "R3-D01-004", "R4-E15-008", "R1-C10-011", "R9-K01-003", "R7-H12-007", "R4-E15-003",
+    "R4-E15-004", "R11-M04-001", "R10-L25-012", "R12-VN18-002", "R3-D18-002", "R4-E13-002", "R1-C06-003", "R1-C08-004",
+    "R10-U09-004", "R4-E06-005", "R9-K08-006", "R1-C09-009", "R4-E04-001", "R9-K12-002", "R1-U02-001", "R1-C17-019",
+    "R1-C17-020", "R13-U10-001", "R5-F04-005", "R3-D04-007", "R7-H06-002", "R4-U02-001", "R2-B08-005", "R7-H07-003",
+    "R1-C12-005", "R7-VH04-001", "R5-F10-001", "R6-G04-002"
+  ],
+  "not_checked": [
+    "Nothing was run: no app, no command line, no tests. All results come from reading the code and calculating by hand",
+    "How the overview strip and the rows of the chord list look on the screen was read, not seen",
+    "What ONNX Runtime really says when it fails, and how the Windows Recycle Bin names and dates its files, was not tried",
+    "How other music programs take files dragged out of the results table was not tried",
+    "The rules that place the cuts of a part (behind SplitRules) were read only in part",
+    "How often notes in real songs sound early or late was not counted again"
+  ],
+  "findings": [
+    {
+      "id": "R15-S21-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Cut tool of the piano roll cuts a note at its own beginning or end when the note sounds a little early or late, and one such note stops the whole slice",
+      "problem": "Click near the beginning of a note with the Cut tool: the cut goes to the nearest grid line, which is the place where the note begins, so nothing is cut. That is right. After Humanize, in recorded takes and in many MIDI files a note sounds a few thousandths of a second early. The same click then does cut it, into a tiny piece and the rest, both on the same beat. The edit is refused with 'Two notes of one chord would be on string 3 ...', although there is no chord. When you drag across several notes, one such note is enough, and none of them is cut. Near the end of a note that sounds a little late, a tiny extra piece is written on the next beat, or the edit is refused as well.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.CutBrush.cs:78-81 (CutsNow) snaps the click to the nearest grid line and keeps the cut when 'cut.Tick > cut.Note.Start && cut.Tick < cut.Note.Start + cut.Note.SoundTicks'. Start is where the note sounds (src/GuitarProWizard.Core/Editing/PianoRoll/RollNote.cs:14), not where it is written. Early: a quarter written 960 to 1920 that sounds from 950, grid 1/8 (480), click at 1100. The snap gives 960, 960 is more than 950, so it is cut. PiecesKept (src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.CutBrush.cs:104) calls PiecesOf (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.cs:369-379): first piece 10 ticks long with the written start 960, second piece also written at 960, same string. src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:312 (GroupByStart) makes them one chord, and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutPlanner.cs:744 refuses; on a piano track line 799 does it for the same pitch. The same note without the 10 ticks gives no cut, which tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollCutBrushTests.cs:134 pins. CutResult puts all touched notes in one edit (RollGestures.CutBrush.cs:92-93), so one refusal stops them all. A drag along a row touches each further note first at its left edge (MarkCuts, :66-69), which is just the place that snaps to the beginning. Late: written 960 to 1920, sounding 970 to 1930, click at 1750: the snap gives 1920, and the second piece of 10 ticks is written at 1920, on the next beat. R11-M04-001 is the same mistake in Split at grid, but its repair changes CutPoints and EvenCutPoints in RollOperations, which the Cut tool does not use. The repair of R4-E15-004 gives the last piece the note's written end; with a cut at 1920 that piece is made at least a 1/64 long and stays. With Alt held or Snap off an exact note has the same trouble when the click is less than half a 1/64 from its beginning.",
+      "how_to_see": "Write four quarters on one string and use Humanize with its standard settings. In the piano roll set the grid to 1/8, take the Cut tool and click just behind the beginning of each note. For the notes that sound early a message speaks of two notes of one chord. Without Humanize the same clicks do nothing.",
+      "root_cause": "The Cut tool compares the snapped cut with the sounding start and end of the note, not with the written ones, although the pieces are written by their written places.",
+      "fix": "Build it with R11-M04-001 and R4-E15-004. Put the test 'does this line lie inside the written note' in one function in RollOperations: the 1/64 place of the cut lies after the 1/64 place of WrittenStart and before that of WrittenStart + WrittenTicks, and the cut still lies inside the sound. Use it in CutPoints and in RollGestures.CutsNow, so a cut on the note's own beginning or end is left out as for an exact note; the sentence planned for R7-H12-007 then fits these notes too. Tests in PianoRollCutBrushTests: a quarter that sounds 10 ticks early, clicked 140 ticks after its beginning on the 1/8 grid, gives no edit; one that sounds 10 ticks late, clicked at 1750, gives no edit; both clicked in the middle give two pieces; a drag over one early note at its beginning and two notes in their middle cuts the two; Alt and a click 10 ticks behind the beginning of an exact note gives no edit.",
+      "open_task": null
+    }
+  ]
+}

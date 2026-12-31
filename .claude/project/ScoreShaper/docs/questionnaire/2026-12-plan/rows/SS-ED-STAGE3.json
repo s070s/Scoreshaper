@@ -1,0 +1,2949 @@
+[
+ {
+  "id": "SS-ED3-WRITER-PROBE",
+  "title": "Writer probe over all stage 3 rows",
+  "objective": "Before any feature is built, write one probe test that, for every stage 3 row, makes the change on a small generated song, saves as .gp with alphaTab 1.8.4, reopens and records whether it is stored and how it reads back. Produce a table and a gap list for the owner.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "One probe test class covers every stage 3 row that stores something in the .gp file (marks, clefs, barlines, pickup, parts, page setup, text styles, header and footer, notehead shapes, slashes, transposition, tab rhythm, banjo drone, ornaments).",
+   "The probe writes its table (row, stored yes or no, how it reads back) to the temp folder and into the task result.",
+   "Writer gaps go in one list in the task result: row, what the writer drops, a proposal. The owner is asked once, after all rows are checked, before any task builds a gap row; a gap row is reported, not built."
+  ],
+  "ac": [
+   {
+    "description": "The probe test runs green and writes the table with one line per stage 3 row",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "The gap list names every row the writer drops, with a proposal each",
+    "verification_method": "manual_test"
+   },
+   {
+    "description": "Rows that depend on a probe result name this task in depends_on",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0005: What happens when alphaTab's writer cannot store a stage 3 feature in a .gp file? → It is reported to the owner before building and the row waits",
+   "Settled E3-0006: When is each row checked for whether the writer stores it? → First, by a save-and-reopen test written before the feature",
+   "Settled E3-0096: Which ornaments are built: turn, inverted turn, upper and lower mordent? → None until the owner is told the writer cannot store them",
+   "Settled E3-0471: How is a writer gap reported? → A list in the task result: row, what the writer drops, a proposal",
+   "Settled E3-0472: When is the owner asked about writer gaps? → Once, after all rows are checked, before any task builds a gap row",
+   "Settled E3-0473: What is built for a gap row if the owner says nothing? → Nothing, the row is skipped",
+   "Settled E3-0474: How many of the 182 rows are expected to be writer gaps? → The check after the first task gives the real number",
+   "Settled E3-0475: Is the writer check one task at the very start? → Yes, one probe task over all 182 rows before building",
+   "Settled E3-0476: What does the probe produce? → A table: row, stored yes or no, how it reads back"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/Stage3WriterProbeTests.cs",
+    "purpose": "new probe tests over all stage 3 rows"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorSaving.cs",
+    "purpose": "existing save path the probe goes through"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3WriterProbeTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.751,
+  "depends_on": [
+   "SS-ED-STAGE2"
+  ]
+ },
+ {
+  "id": "SS-ED3-VOICE-ADD",
+  "title": "Add and remove voices (up to four)",
+  "objective": "Bar menu lines Add voice and Remove voice on the selected bars of one track, up to four voices per staff, each bar with the voices it needs.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Add voice adds a voice of whole-bar rests on the selected bars; Remove voice removes the chosen voice number and undo restores it.",
+   "A fifth voice is refused with a plain line; songs with more than four voices open as read.",
+   "All voices play together and print; ties join notes of the same voice only."
+  ],
+  "ac": [
+   {
+    "description": "Add and remove voice save, reopen, undo and redo, and each voice bar length is full",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Notes of two voices at the same time sound after save and reopen",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "A fifth voice is refused with the plain sentence",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0021: How many voices per staff does the Editor allow? → Four, as in the research",
+   "Settled E3-0022: How are the stems of voices shown together? → Voices 1 and 3 up, 2 and 4 down, as alphaTab draws them",
+   "Settled E3-0023: How does a second voice start in a bar today? → The existing second-voice command is kept and gets a menu line and a key",
+   "Settled E3-0024: Where does Add voice work? → On the selected bars of one track",
+   "Settled E3-0025: What does a new voice contain? → Rests for the whole bar",
+   "Settled E3-0026: What does the Editor say when a fifth voice is asked for? → A plain line saying a staff has at most four voices",
+   "Settled E3-0027: May a bar have fewer voices than its neighbour? → Yes, each bar has what it needs",
+   "Settled E3-0397: Which key adds a second voice to the selected bars? → No key, menu only",
+   "Settled E3-0398: Where is the Add voice line? → Bar menu",
+   "Settled E3-0399: How is a voice removed? → Bar menu: Remove voice, with the voice number; undo restores it",
+   "Settled E3-0400: What happens when a voice with notes is removed? → It goes at once; undo restores",
+   "Settled E3-0401: May a tie join notes of the same voice across bars only? → Yes, the same voice only",
+   "Settled E3-0402: Do all voices play? → Yes, together",
+   "Settled E3-0405: What happens to a file with more than four voices? → The extra voices are opened as read and the Editor says it keeps them",
+   "Settled E3-0413: What does the voices test check? → Notes of two voices at the same time sound after save and reopen, and each voice's bar length is full",
+   "Settled E3-0414: Are voices built before any other stage 3 area? → Yes"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/VoiceCommands.cs",
+    "purpose": "existing second-voice command, extended to four voices"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+    "purpose": "Bar menu lines"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/Stage3VoiceTests.cs",
+    "purpose": "voice tests, one file per area"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3VoiceTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.751155172
+ },
+ {
+  "id": "SS-ED3-VOICE-ACTIVE",
+  "title": "Active voice, status box and cursor colour",
+  "objective": "Choose the active voice with Ctrl+Alt+1 to 4, show it in the status line, and enter notes into it (creating it with rests when the bar lacks it).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Ctrl+Alt+1 to 4 set the active voice, kept when the cursor moves to another bar.",
+   "The status line shows Voice 1 to 4; tab entry uses the same active voice.",
+   "Entering a note in a missing voice creates it with rests first."
+  ],
+  "ac": [
+   {
+    "description": "Entry into voice 2 of a bar without it creates the voice and the note, undoable in one step",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "The active voice stays after the cursor moves bars",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0033: How is the active voice chosen during note entry? → Keys Ctrl+Alt+1 to 4, shown in the toolbar voice box",
+   "Settled E3-0034: Does the entry cursor take the voice's colour? → Yes",
+   "Settled E3-0035: How does voice choice work when entering on the tab staff? → The same active voice as on the staff",
+   "Settled E3-0036: Is the active voice kept when the cursor moves to another bar? → Yes, until another voice is chosen",
+   "Settled E3-0037: What happens when a note is entered in a voice the bar does not have yet? → The voice is created with rests, then the note is entered",
+   "Settled E3-0406: Where does the active voice show? → A small box in the Editor's status line, Voice 1 to 4",
+   "Settled E3-0407: What keys switch the voice? → Ctrl+Alt+1 to 4"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs",
+    "purpose": "Ctrl+Alt+1..4 keys"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorCursor.cs",
+    "purpose": "active voice state"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/NoteEntry.cs",
+    "purpose": "entry into a voice"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
+    "purpose": "key list and guide"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-VOICE-ADD"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3VoiceTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.751310345
+ },
+ {
+  "id": "SS-ED3-VOICE-COLOUR",
+  "title": "Voice colours, voice box and piano roll voices",
+  "objective": "Draw the four voices in four fixed colours (not in print), with a View line Colour voices, a toolbar voice box, and the same colours in the piano roll.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Four fixed colours that suit both themes; View menu line Colour voices on by default; print stays black.",
+   "Toolbar voice box shows voices 1 to 4 when the bar has them; the entry cursor takes the active voice colour.",
+   "A four-voice 200-bar song redraws within 20 percent of a one-voice song."
+  ],
+  "ac": [
+   {
+    "description": "Colour choice per voice number is a tested table for both themes",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Redraw timing test of a four-voice 200-bar song stays within 20 percent",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "App builds with the voice box and View line",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0028: Are notes of different voices drawn in different colours? → Yes, four fixed colours that suit both themes",
+   "Settled E3-0029: Can the voice colours be switched off? → One View menu line, Colour voices, on by default",
+   "Settled E3-0031: Does the Editor show buttons for voices three and four? → One voice box in the toolbar showing voices 1 to 4 when the bar has them",
+   "Settled E3-0403: Does the roll draw voices in their colours? → Yes, the same four colours",
+   "Settled E3-0404: Do the PDF sheets draw all voices? → Yes, all voices; Hide extra voice still hides rests-only ones",
+   "Settled E3-0415: Is a four-voice 200-bar song redrawn as fast as one voice? → Within 20 percent"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ScoreOverlay.cs",
+    "purpose": "voice colours"
+   },
+   {
+    "path": "src/GuitarProWizard.App/PianoRollColours.cs",
+    "purpose": "roll colours"
+   },
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "toolbar voice box"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorToolbar.cs",
+    "purpose": "toolbar model"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-VOICE-ACTIVE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3VoiceTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.751465517
+ },
+ {
+  "id": "SS-ED3-VOICE-MOVE",
+  "title": "Move to voice and Copy or swap voice",
+  "objective": "Edit menu: Move to voice (1 to 4) for the selection and Copy voice to… (Copy or Swap) over a bar range.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Move leaves a same-length rest behind, moves a whole tie chain together and is refused with a plain sentence when the target voice has notes at that time.",
+   "Copy voice to… dialog: from, to, first bar, last bar, Copy or Swap; whole song when no bars are selected; replaces the target in one undo step."
+  ],
+  "ac": [
+   {
+    "description": "Move, copy and swap save, reopen, undo and redo with unchanged sounding notes",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Collision refusal and tie chain move are tested",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0038: How are selected notes moved to another voice? → Edit menu: Move to voice, then 1 to 4",
+   "Settled E3-0039: When notes move, what happens to the beat they left? → A rest of the same length stays",
+   "Settled E3-0040: What happens when the target voice already has notes at that time? → The move is refused with a plain sentence",
+   "Settled E3-0042: How are tied notes moved to another voice? → The whole tie chain moves together",
+   "Settled E3-0043: How does copying one voice into another over a range work? → One Edit line: Copy voice to… with from, to, first bar and last bar in a dialog",
+   "Settled E3-0044: Is swap a separate command? → A choice in the same dialog: Copy or Swap",
+   "Settled E3-0045: Does Copy voice replace what the target already holds? → Yes, after one undo-able step",
+   "Settled E3-0408: Which key moves the selection to another voice? → No keys, menu only",
+   "Settled E3-0409: Can Copy voice run on a part of the song? → On the selected bars, or the whole song if none"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/VoiceCommands.cs",
+    "purpose": "move/copy/swap commands"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ToolLibrary.cs",
+    "purpose": "tool dialog entry"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+    "purpose": "Edit menu lines"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-VOICE-ACTIVE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3VoiceTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.75162069
+ },
+ {
+  "id": "SS-ED3-VOICE-LOCK",
+  "title": "Edit one voice, hide empty rests, shared stems",
+  "objective": "View line Edit one voice (others faded and not clickable), piano roll follows the active voice, hide or delete whole-bar rests of voices 2 to 4, rests merge and stems share by alphaTab rules.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Edit one voice is off by default; without it edits touch the active voice.",
+   "Hide keeps the rests in the file; Delete removes the voice; the Editor hiding is separate from the sheets Hide extra voice.",
+   "Rest placement, merged rests, shared stems and shared noteheads follow alphaTab automatically."
+  ],
+  "ac": [
+   {
+    "description": "Only whole-bar rests of other voices are hidden and the bar length stays full",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Piano roll edits go to the active voice",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0046: How is one voice edited with the others faded? → View menu line, Edit one voice: the active voice is drawn full, the others faded and not clickable",
+   "Settled E3-0047: Which voices do edits touch when no lock is on? → The voice that is active",
+   "Settled E3-0048: Should the piano roll also edit voices 2 to 4? → Yes, it follows the active voice",
+   "Settled E3-0049: Which rests of other voices can be hidden? → Rests that fill a whole bar in voices 2 to 4",
+   "Settled E3-0050: Does the row hide or delete those rests? → Both are offered: Hide stays in the file, Delete removes the voice",
+   "Settled E3-0051: Is the Editor's hiding the same switch as the sheets' Hide extra voice? → Separate: Editor on in View, sheets keep their own setting",
+   "Settled E3-0052: How are rests of different voices placed? → By alphaTab's automatic rule; no hand moves",
+   "Settled E3-0053: When both voices rest together, is one rest drawn? → Yes, by default",
+   "Settled E3-0054: How are simultaneous voices that share a stem direction shown? → Combined when the rhythm matches, as alphaTab does",
+   "Settled E3-0055: Can notes of two voices share one notehead? → Only when pitch and length match, automatically",
+   "Settled E3-0410: Is Edit one voice on or off by default? → Off",
+   "Settled E3-0411: What does the hide-rests test check? → Only whole-bar rests of other voices go, and the bar length stays full"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/VoiceFlow.cs",
+    "purpose": "voice filtering"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PianoRoll/",
+    "purpose": "roll follows the active voice"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ScoreOverlay.cs",
+    "purpose": "faded voices"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-VOICE-ACTIVE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3VoiceTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.751775862
+ },
+ {
+  "id": "SS-ED3-VOICE-SPLIT",
+  "title": "Split into voices on the selection",
+  "objective": "Edit command Split into voices on the selection: notes that overlap but do not start together go to a new voice.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Never automatic on opening MIDI or MusicXML; only the Edit command, by time."
+  ],
+  "ac": [
+   {
+    "description": "Overlapping notes land in a new voice, every note sounds the same at the same time, undo restores",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0058: When a MIDI or MusicXML file is opened, are overlapping notes split into voices automatically? → Never automatically; an Edit command Split into voices does it on the selection",
+   "Settled E3-0059: By which rule does the split put notes in voices? → By time: notes that overlap but do not start together go to a new voice"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/SplitNotesCommand.cs",
+    "purpose": "existing split code to reuse"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/VoiceCommands.cs",
+    "purpose": "voice creation"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-VOICE-MOVE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3VoiceTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.751931034
+ },
+ {
+  "id": "SS-ED3-VOICE-TRACKS",
+  "title": "Merge tracks as voices and split voices into tracks",
+  "objective": "Track menu: Merge as voices… into the first chosen track, merge voices into chords, and a dialog to split voices or a chord by pitch into new tracks.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Merging voices turns same-time notes into chords, longer notes stay, a warning shows what could not be joined.",
+   "The split dialog counts the target staves and names the new tracks."
+  ],
+  "ac": [
+   {
+    "description": "Every note of both tracks sounds at the same time and pitch after the merge",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Split into tracks keeps every note",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0060: Which stage 3 command merges tracks into voices of one staff? → Track menu: Merge as voices… for chosen tracks into the first one",
+   "Settled E3-0061: How are several voices merged into one? → Notes of the same time become chords, longer notes stay; a warning shows what could not be joined",
+   "Settled E3-0062: How are voices or chords split into separate staves? → A dialog: Split voices into tracks or Split chord by pitch into two tracks",
+   "Settled E3-0063: Who picks the target staves? → The program counts them and names the new tracks; the owner renames them",
+   "Settled E3-0252: What does the merge-as-voices test check? → Every note of both tracks sounds at the same time and pitch after the merge"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Tracks/MergeOperation.cs",
+    "purpose": "existing merge"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Tracks/SplitByPitchOperation.cs",
+    "purpose": "existing split by pitch"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+    "purpose": "editor track commands"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-VOICE-MOVE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3VoiceTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.752086207
+ },
+ {
+  "id": "SS-ED3-VOICE-LIVE",
+  "title": "Live look: voices",
+  "objective": "Live look on the hidden desktop at the voices area: one voice and four voices on 4 and 40 bars, pictures to the temp folder.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Pictures go to the temp folder, never the repo.",
+   "A bug found is fixed in the same task, with a test."
+  ],
+  "ac": [
+   {
+    "description": "Voice area looks right with one and four voices, in both themes",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Rule: this row has no settled answer of its own; follow the parent guidance and the subtasks it depends on."
+  ],
+  "files": [
+   {
+    "path": "%TEMP%/claude",
+    "purpose": "screenshots only, never the repo"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-VOICE-SPLIT",
+   "SS-ED3-VOICE-TRACKS",
+   "SS-ED3-VOICE-COLOUR",
+   "SS-ED3-VOICE-LOCK"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build; App/XAML work is checked by this build"
+   }
+  ],
+  "order": 1226.752241379
+ },
+ {
+  "id": "SS-ED3-MARK-BASE",
+  "title": "Shared mark plumbing: clear, copy, delete, hover, guide",
+  "objective": "The common rules every stage 3 mark uses: one undo step per command, marks copied with the notes, the same menu line clears a mark kind in the selection, one short hover tip, a Marks section with a table in the guide.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Mark commands are menu only (Edit menu), except S for slur; no marks panel.",
+   "Marks read from songs show and save; the writer probe decides which marks exist.",
+   "Guide gets one new section Marks with a table of all marks, text only."
+  ],
+  "ac": [
+   {
+    "description": "A shared mark helper applies, clears, undoes and copies a mark on the first, a middle and the last note and on a note in a second voice",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Test songs are small generated songs in the test project",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0106: Do all stage 3 mark commands undo and redo in one step each? → Yes, one step each, whatever the range",
+   "Settled E3-0107: Are dynamics, slurs and fermatas copied with the notes? → Yes, they are part of the beat and note",
+   "Settled E3-0108: What happens to a slur when one of its notes is deleted? → The slur end moves to the nearest note; no slur points to nothing",
+   "Settled E3-0109: How is a mark removed? → Select the notes; the same menu line clears marks of that kind in the selection",
+   "Settled E3-0110: Does a mark show its name on hover? → Yes, one short tip",
+   "Settled E3-0112: Where does the guide explain the marks? → One new section, Marks, with a table of all of them",
+   "Settled E3-0113: What does the mark test check besides reopening? → Each mark on the first, a middle and the last note, and on a note in a second voice",
+   "Settled E3-0114: Which songs are test material? → Small generated songs in the test project, never a real song",
+   "Settled E3-0416: In which order are the marks built? → Dynamics, slurs, fermatas, hairpins, octave lines",
+   "Settled E3-0417: Do the marks get keys? → Slur only (S) and none for the rest",
+   "Settled E3-0429: Which marks show on the tab staff? → Dynamics no, slurs no, fermatas yes, octave lines no",
+   "Settled E3-0430: Do marks read from songs show and save? → Yes, all the marks of this stage",
+   "Settled E3-0431: What does the Editor do when the writer would drop a mark on saving? → It tells the owner at build time and the row waits; no run-time loss is allowed"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs",
+    "purpose": "existing mark command base"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+    "purpose": "marks copied with beats"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Help/",
+    "purpose": "guide section"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/Stage3MarkTests.cs",
+    "purpose": "mark tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-VOICE-LIVE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3MarkTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.752396552
+ },
+ {
+  "id": "SS-ED3-MARK-DYN",
+  "title": "Dynamics ppp to fff",
+  "objective": "Edit menu: Dynamics with a list of eight marks (ppp to fff) and None, setting velocity as alphaTab does until the next mark; View line Show dynamics.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "A dynamic belongs to the beat of its own voice; scope choice in the dialog: This voice or All voices of the staff.",
+   "An exact note velocity wins over the mark; a dynamic may sit on a rest.",
+   "Shown on the standard staff only, below it, printed unless Show dynamics is off."
+  ],
+  "ac": [
+   {
+    "description": "Each of the eight marks saves, reopens, undoes and sets the expected velocity",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "A note with an exact velocity keeps it",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0056: Can voices on one beat carry different dynamics? → Yes, a dynamic belongs to the beat of its own voice",
+   "Settled E3-0057: How is the scope chosen (one voice, all voices, whole staff)? → One word choice in the dynamics dialog: This voice, All voices of the staff",
+   "Settled E3-0064: Which dynamic marks can be set? → ppp, pp, p, mp, mf, f, ff, fff",
+   "Settled E3-0065: How is a dynamic put on a note? → Edit menu: Dynamics with a list of eight, plus keys for the common ones",
+   "Settled E3-0066: Does a dynamic mark change the sound of the notes? → Yes, as Guitar Pro does: it sets the velocity until the next mark",
+   "Settled E3-0067: What happens when a note already has an exact velocity? → The exact velocity wins; the mark is shown but does not override",
+   "Settled E3-0068: How is a mark changed or removed? → Choosing another mark replaces it; None removes it",
+   "Settled E3-0075: Where are dynamics drawn? → Below the staff by default, kept clear of barlines by the layout",
+   "Settled E3-0076: Does expression text (for example dolce) get built? → As text on a beat, using the free text of stage 2",
+   "Settled E3-0104: Do dynamics and hairpins print in the PDF sheets? → Yes, always",
+   "Settled E3-0105: Do dynamics show on the tab staff? → On the standard staff only",
+   "Settled E3-0337: Can dynamics be hidden in print? → Yes, one View line: Show dynamics",
+   "Settled E3-0412: Which keys set dynamics? → None, a menu list",
+   "Settled E3-0419: Can a dynamic sit on a rest? → Yes, on the beat",
+   "Settled E3-0420: What velocity does each mark give? → As alphaTab"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/VelocityCommands.cs",
+    "purpose": "velocity handling"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+    "purpose": "Edit menu list"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-MARK-BASE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3MarkTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.752551724
+ },
+ {
+  "id": "SS-ED3-MARK-SLUR",
+  "title": "Slurs and tie rules",
+  "objective": "Edit menu: Slur (key S) on two or more notes of one voice, same line removes; existing slurs show and are kept; a slur follows deleted notes.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Stored as slur on first and last beat; the ends never sit on a rest; a slur over tied notes joins the whole tie.",
+   "When a note is deleted the slur end moves to the nearest note; no slur points to nothing."
+  ],
+  "ac": [
+   {
+    "description": "Slur survives save and reopen and undo and redo",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Deleting an end note moves the slur end",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0084: How are slurs added? → Select two or more notes, Edit menu: Slur, same line to remove",
+   "Settled E3-0085: How does a slur reach the .gp file? → As a slur on its first and last beat, which alphaTab stores",
+   "Settled E3-0086: What happens to slurs already read from songs? → They are shown and kept when saving",
+   "Settled E3-0091: Can ties and slurs cross a repeat or jump? → Ties across repeats yes, as the format allows; partial ties no",
+   "Settled E3-0423: Which key toggles a slur? → S",
+   "Settled E3-0425: Does a slur over tied notes join the whole tie? → Yes"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs",
+    "purpose": "slur command"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorKeys.cs",
+    "purpose": "S key"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-MARK-BASE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3MarkTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.752706897
+ },
+ {
+  "id": "SS-ED3-MARK-FERMATA",
+  "title": "Fermata",
+  "objective": "Edit menu: Fermata with short, medium, long on a beat; holds the time while playing.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "On a beat (note or rest), not on a barline; no key; shown on tab as well."
+  ],
+  "ac": [
+   {
+    "description": "Fermata saves, reopens, undoes, and the playing time grows by the chosen length",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0092: How is a fermata set? → Edit menu: Fermata, with short, medium, long",
+   "Settled E3-0093: Where can a fermata sit? → On a beat (note or rest), not on a barline",
+   "Settled E3-0094: Does a fermata hold the time while playing? → Yes, by the length chosen",
+   "Settled E3-0426: Which key sets a fermata? → None"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs",
+    "purpose": "beat mark command"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Playback/",
+    "purpose": "playing time"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-MARK-BASE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3MarkTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.752862069
+ },
+ {
+  "id": "SS-ED3-MARK-HAIRPIN",
+  "title": "Crescendo and diminuendo hairpins",
+  "objective": "Edit menu: Crescendo and Diminuendo on at least two selected notes, stored as beat marks from beat to beat, with a smooth loudness change when playing.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Ends on the last selected note; chains allowed; a single note gives a plain line asking for two; no handles."
+  ],
+  "ac": [
+   {
+    "description": "Hairpin saves, reopens, undoes; velocities change smoothly over its beats",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "One selected note shows the plain line",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0070: How is a crescendo or diminuendo hairpin added? → Select notes, Edit menu: Crescendo or Diminuendo",
+   "Settled E3-0071: Can the .gp file keep a hairpin? → Yes as crescendo and decrescendo beat marks, from beat to beat",
+   "Settled E3-0072: Does a hairpin change loudness while playing? → Yes, a smooth change over its beats",
+   "Settled E3-0073: May hairpins be chained one after another? → Yes",
+   "Settled E3-0421: Where does a hairpin end? → On the last selected note",
+   "Settled E3-0422: What happens with a single note selected? → A plain line asks for at least two notes"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RampVelocityTool.cs",
+    "purpose": "existing velocity ramp"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs",
+    "purpose": "beat mark command"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-MARK-DYN"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3MarkTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.753017241
+ },
+ {
+  "id": "SS-ED3-MARK-OCTAVE",
+  "title": "Octave lines 8va, 8vb, 15ma, 15mb",
+  "objective": "Edit menu: 8va above, 8vb below, 15ma, 15mb on the selected notes, drawn an octave lower or higher under the line, without changing the sound.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "From first to last selected note, over barlines; printed as drawn; not on tab."
+  ],
+  "ac": [
+   {
+    "description": "Sounding pitch of every note is unchanged with an octave line on, after save and reopen",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Octave line saves, reopens, undoes",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0080: How are 8va and 8vb lines added? → Select notes, Edit menu: 8va above or 8vb below, plus 15ma and 15mb",
+   "Settled E3-0082: How is the staff height shown under an octave line? → Notes are drawn an octave lower or higher under the line; a test checks the sound is unchanged",
+   "Settled E3-0427: How long may an octave line be? → From the first to the last selected note, over bar lines too",
+   "Settled E3-0428: Does the octave line print on the sheets? → Yes, as drawn in the Editor"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
+    "purpose": "pitch safety check"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs",
+    "purpose": "range mark"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-MARK-BASE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3MarkTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.753172414
+ },
+ {
+  "id": "SS-ED3-MARK-ACCIDENTAL",
+  "title": "Courtesy accidentals and brackets",
+  "objective": "Edit menu: Show accidental per note with three states: none, shown, in brackets (one command serves EXP-001 and RHY-021).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Per note; a third state of the same line."
+  ],
+  "ac": [
+   {
+    "description": "All three states save, reopen and undo",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0101: How are courtesy accidentals added? → Per note: Edit menu, Show accidental",
+   "Settled E3-0102: Are brackets around accidentals built? → Yes, as a third state of the same line: none, shown, in brackets"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/NoteEffectCommand.cs",
+    "purpose": "note mark command"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-MARK-BASE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3MarkTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.753327586
+ },
+ {
+  "id": "SS-ED3-MARK-LIVE",
+  "title": "Live look: marks",
+  "objective": "Live look at the marks area on the hidden desktop, pictures to the temp folder.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "A bug found is fixed in the same task, with a test."
+  ],
+  "ac": [
+   {
+    "description": "Dynamics, hairpins, slurs, fermatas, octave lines and accidentals draw correctly in the Editor and a PDF sheet",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Rule: this row has no settled answer of its own; follow the parent guidance and the subtasks it depends on."
+  ],
+  "files": [
+   {
+    "path": "%TEMP%/claude",
+    "purpose": "screenshots only, never the repo"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-MARK-DYN",
+   "SS-ED3-MARK-SLUR",
+   "SS-ED3-MARK-FERMATA",
+   "SS-ED3-MARK-HAIRPIN",
+   "SS-ED3-MARK-OCTAVE",
+   "SS-ED3-MARK-ACCIDENTAL"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build; App/XAML work is checked by this build"
+   }
+  ],
+  "order": 1226.753482759
+ },
+ {
+  "id": "SS-ED3-BAR-CLEF",
+  "title": "Clefs: track clef and clef change at a bar",
+  "objective": "Track menu: Clef (treble, bass, alto, tenor; 8vb or 8va for treble) and Bar menu: Change clef at this bar, always keeping the sounding pitch.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Defaults: guitar and bass treble 8vb and bass, keyboard treble, drums neutral.",
+   "Clefs repeat at each line start; the tab staff keeps its tab clef; change at a bar start only."
+  ],
+  "ac": [
+   {
+    "description": "Notes keep pitch when the clef changes in bar 1 and in bar 50, after save and reopen",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Change clef and its removal undo and redo",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0115: How is a track's starting clef chosen? → Track menu: Clef with treble, bass, alto, tenor",
+   "Settled E3-0116: Which octave shifts go with a clef? → None, 8vb or 8va only for treble, as guitar uses",
+   "Settled E3-0117: What clef does a new track get? → Guitar and bass: treble 8vb and bass; keyboard: treble; drums: neutral",
+   "Settled E3-0118: Does changing a clef change the sound? → Never; only the staff drawing changes",
+   "Settled E3-0119: How is a clef change added in the middle of a song? → Bar menu: Change clef at this bar; Same line to remove",
+   "Settled E3-0121: Does a clef change keep the sounding pitch? → Always; notes move on the staff but not in sound",
+   "Settled E3-0122: Are clefs repeated at each line start? → Yes, always, as Guitar Pro shows it",
+   "Settled E3-0433: What does the clef test check? → Notes keep pitch when the clef changes in bar 1 and in bar 50"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+    "purpose": "bar commands"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+    "purpose": "track clef"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/Stage3BarTests.cs",
+    "purpose": "bar tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-MARK-LIVE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3BarTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.753637931
+ },
+ {
+  "id": "SS-ED3-BAR-PICKUP",
+  "title": "Pickup bar",
+  "objective": "Bar menu: Pickup bar sets the first bar length in 1/16 steps; New song window gets a Pickup field.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Shorter than the time signature; a full bar made a pickup cuts later notes after a plain question; bar numbering starts at the first full bar; removing it completes the bar rests; undoable; no key."
+  ],
+  "ac": [
+   {
+    "description": "Pickup saves, reopens, undoes; every note sounds as before",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "The cut-off question lists what is lost",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0138: How is a pickup bar made? → Bar menu: Pickup bar sets the first bar's length in beats",
+   "Settled E3-0139: What lengths does a pickup bar allow? → Any length shorter than the time signature, in 1/16 steps",
+   "Settled E3-0140: When a full bar is made a pickup, what happens to the notes after its length? → They are cut off after a plain question showing what is lost",
+   "Settled E3-0141: Does the New song window get a pickup field? → Yes, one field under Time signature: Pickup in 1/16, 0 for none",
+   "Settled E3-0143: Does removing a pickup bar restore the full bar? → Yes, it is a mark; the bar's rests are completed",
+   "Settled E3-0432: Which key makes a pickup bar? → None"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+    "purpose": "pickup command"
+   },
+   {
+    "path": "src/GuitarProWizard.App/NewSongWindow.xaml",
+    "purpose": "Pickup field"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/NewSongChoices.cs",
+    "purpose": "new song choices"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-BAR-CLEF"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3BarTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.753793103
+ },
+ {
+  "id": "SS-ED3-BAR-BARLINE",
+  "title": "Barline types",
+  "objective": "Bar menu: Barline: Normal, Double, Final, as the format stores.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "No keys; no automatic double barline at key changes."
+  ],
+  "ac": [
+   {
+    "description": "Each barline type saves, reopens, undoes",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0150: Which barline types can be set? → Normal, double, final, as the format stores",
+   "Settled E3-0151: How is a barline type set? → Bar menu: Barline: Normal, Double, Final"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+    "purpose": "barline command"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-BAR-PICKUP"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3BarTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.753948276
+ },
+ {
+  "id": "SS-ED3-BAR-NUMBERS",
+  "title": "Bar numbers",
+  "objective": "Show bar numbers small above the staff; View line to hide; choice Every bar, First bar of each line, Never; prints with the same setting.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Numbers are 1 to N with the pickup excluded; default for new songs is First of each line."
+  ],
+  "ac": [
+   {
+    "description": "Bar number choice saves and reopens; pickup excluded from the count",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0147: Are bar numbers shown? → On every bar, small, above the staff; View menu line to hide",
+   "Settled E3-0149: Do bar numbers print on the sheets? → Yes, same setting as the Editor",
+   "Settled E3-0330: How can bar numbers look? → One choice: Every bar, First bar of each line, Never",
+   "Settled E3-0435: Are bar numbers on by default for new songs? → First of each line"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorSheet.cs",
+    "purpose": "draw option"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs",
+    "purpose": "print option"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-BAR-BARLINE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3BarTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.754103448
+ },
+ {
+  "id": "SS-ED3-BAR-KEYTIME",
+  "title": "Key and time signature limits",
+  "objective": "Time signatures with numerator 1 to 32 and denominator 1, 2, 4, 8, 16, 32 in the existing window (remembers the last five), common and cut time shown for 4/4 and 2/2, key kept as C or Am.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Key is for the whole track from its bar; written key for transposing instruments."
+  ],
+  "ac": [
+   {
+    "description": "Each allowed ratio saves and reopens; common and cut time are drawn",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Every sounding note is unchanged",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0124: Which key modes can be set? → Major and minor only, as .gp stores",
+   "Settled E3-0125: How does the key rule C/Am apply to a mode choice? → Unchanged: the key stays C or Am, modes are not built",
+   "Settled E3-0128: Are key signatures entered at sounding pitch for transposing instruments? → Written key shown from the track's transposition; entry is always written key",
+   "Settled E3-0131: Does the Editor offer custom time signatures with any numerator and denominator? → Yes: numerator 1 to 32, denominator 1, 2, 4, 8, 16, 32",
+   "Settled E3-0135: Are common and cut time symbols built? → Shown automatically for 4/4 and 2/2",
+   "Settled E3-0170: Does the time signature window keep its stage 1 form? → Yes; only the new limits and common time are added"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/KeyPicker.xaml",
+    "purpose": "key window"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+    "purpose": "time signature command"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-BAR-NUMBERS"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3BarTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.754258621
+ },
+ {
+  "id": "SS-ED3-BAR-REPEAT",
+  "title": "Repeat count text, nested repeats, ending text",
+  "objective": "Show repeat counts as x2 above the end sign, allow nested repeats and several ends to one start with a crossed-repeat check, edit ending and jump text.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Counts are set with the stage 1 repeat lines; no new window; line style and symbol size are not editable."
+  ],
+  "ac": [
+   {
+    "description": "Nested repeats save, reopen, play in order; crossed repeats are refused with a plain sentence",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0158: Is the repeat count text built? → Yes, shown as x2 above the end sign",
+   "Settled E3-0160: Are nested repeats built? → Yes, as the format keeps them, with a check for crossed ones",
+   "Settled E3-0161: Can several repeat ends point to one start? → Yes as the format does (the next start before it)",
+   "Settled E3-0163: Can an ending's text and line be edited? → The text can (1., 2.); the line style cannot",
+   "Settled E3-0164: Can jump and marker text be edited? → Text yes, symbol size and alignment no",
+   "Settled E3-0437: How are repeat counts set? → With the stage 1 repeat lines; no new window"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+    "purpose": "repeat commands"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+    "purpose": "repeat checks"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-BAR-KEYTIME"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3BarTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.754413793
+ },
+ {
+  "id": "SS-ED3-BAR-LIVE",
+  "title": "Live look: bars and clefs",
+  "objective": "Live look at clefs, pickup, barlines, bar numbers and repeats on the hidden desktop.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "A bug found is fixed in the same task, with a test."
+  ],
+  "ac": [
+   {
+    "description": "Bar area draws correctly on 4 and 40 bars",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Rule: this row has no settled answer of its own; follow the parent guidance and the subtasks it depends on."
+  ],
+  "files": [
+   {
+    "path": "%TEMP%/claude",
+    "purpose": "screenshots only, never the repo"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-BAR-REPEAT"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build; App/XAML work is checked by this build"
+   }
+  ],
+  "order": 1226.754568966
+ },
+ {
+  "id": "SS-ED3-RHY-TUPLET",
+  "title": "Custom tuplets and tuplet look",
+  "objective": "Tuplet menu last item Other… for ratios 3:2 to 13:8, and one song-level look: number only, or number with bracket (default Automatic).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "A ratio the writer cannot store keeps OK off with an explanation; no nested tuplets; series by copy and paste."
+  ],
+  "ac": [
+   {
+    "description": "Every ratio 3:2 to 13:8 keeps bar length and note start times after save and reopen",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0171: Which tuplet ratios does the custom tuplet allow? → The ratios the writer stores: 3:2 to 13:8",
+   "Settled E3-0172: Where is the custom tuplet entered? → In the existing tuplet menu line, last item: Other…",
+   "Settled E3-0173: What happens with a ratio that cannot be written? → The dialog explains why and keeps the OK button off",
+   "Settled E3-0175: Is repeating a tuplet in a series built? → Copy and paste does it; no new command",
+   "Settled E3-0176: Are tuplet direction, number and bracket choices built? → One song-level choice: number only, or number with bracket",
+   "Settled E3-0177: Which tuplet look is the default? → Automatic",
+   "Settled E3-0363: Is the tuplet default look built? → With RHY-010; no second place"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+    "purpose": "tuplet command"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
+    "purpose": "dialog style"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/Stage3RhythmTests.cs",
+    "purpose": "rhythm tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-BAR-LIVE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3RhythmTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.754724138
+ },
+ {
+  "id": "SS-ED3-RHY-BEAM",
+  "title": "Break beam, join beam, reset beams, straight beams",
+  "objective": "Edit menu: Break beam here (one line that becomes Join beam here), Reset beams on the selection; View line Straight beams.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "One break kind; imported songs keep their beams exactly; no key."
+  ],
+  "ac": [
+   {
+    "description": "Beam breaks save, reopen, undo; bar length and each start time and length unchanged",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0179: How is a beam broken or joined at a note? → Edit menu: Break beam here and Join beam here",
+   "Settled E3-0180: Is there a command to reset beams? → Yes, Edit menu: Reset beams on the selection",
+   "Settled E3-0213: Do imported songs keep their beams? → Yes, exactly",
+   "Settled E3-0214: Is Join beams the same line as Break beams, toggled? → Yes, one line that changes name",
+   "Settled E3-0369: Are horizontal beams forced for staff and drums? → A View line: Straight beams",
+   "Settled E3-0439: Which key breaks the beam? → None"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+    "purpose": "beam commands"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-RHY-TUPLET"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3RhythmTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.75487931
+ },
+ {
+  "id": "SS-ED3-RHY-STEM",
+  "title": "Stem direction and hidden stems",
+  "objective": "Edit menu: Stems: Auto, Up, Down on the selected beats; hidden stems for the tab rhythm line only.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "No key; no stem length or flag choices."
+  ],
+  "ac": [
+   {
+    "description": "Stem choice saves, reopens, undoes; timing unchanged",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0183: How is a stem direction set? → Edit menu: Stems: Auto, Up, Down",
+   "Settled E3-0184: Does Stems apply to notes or beats? → To the selected beats",
+   "Settled E3-0186: Are hidden stems built? → Yes on the tab staff rhythm line only (see TRK-038)",
+   "Settled E3-0438: Which key flips the stem? → None"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+    "purpose": "stem command"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-RHY-BEAM"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3RhythmTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.755034483
+ },
+ {
+  "id": "SS-ED3-RHY-HEAD",
+  "title": "Notehead shapes",
+  "objective": "Edit menu: Notehead list (normal, crossed, diamond, triangle, square) per selected note.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Drum notes keep the kit shape; no written-length or head offset choices."
+  ],
+  "ac": [
+   {
+    "description": "Shape survives save and reopen and pitch is unchanged",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0194: Which head shapes can be chosen? → Normal, crossed, diamond, triangle, square",
+   "Settled E3-0195: How is a head shape set? → Edit menu: Notehead, a list, per selected note",
+   "Settled E3-0440: What does the head shape test check? → The shape survives save and reopen, and the pitch is unchanged",
+   "Settled E3-0441: Do drum notes keep their shapes when edited? → Yes, the drum kit sets the shape; no override"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/NoteCommands.cs",
+    "purpose": "note property command"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/DrumKit.cs",
+    "purpose": "drum shapes stay"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-RHY-STEM"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3RhythmTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.755189655
+ },
+ {
+  "id": "SS-ED3-RHY-RESPELL",
+  "title": "Respell sharp or flat",
+  "objective": "Edit menu: Respell: sharp, flat; new notes spelled by the key.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "A test proves the sounding pitch is identical before and after."
+  ],
+  "ac": [
+   {
+    "description": "Respell leaves every sounding pitch unchanged after save and reopen",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0198: How is a note respelled enharmonically? → Edit menu: Respell: sharp, flat",
+   "Settled E3-0199: How is a respell shown to be pitch-safe? → A test that the sounding pitch is the same",
+   "Settled E3-0200: What is the default spelling of a new note? → By the key: sharps for sharp keys, flats for flat keys"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/PitchCommands.cs",
+    "purpose": "respell command"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-RHY-HEAD"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3RhythmTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.755344828
+ },
+ {
+  "id": "SS-ED3-RHY-SLASH",
+  "title": "Slash notation",
+  "objective": "Edit menu: Make slashes on selected beats and Back to notes; the notes under slashes still play.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "No slash rows, numbered notation, head schemes or cue notes."
+  ],
+  "ac": [
+   {
+    "description": "Notes under slashes still sound after save and reopen",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0203: Is slash notation (beat slashes) built? → Yes: Edit menu: Make slashes, turning selected beats to slashes, and Back to notes",
+   "Settled E3-0204: Do slashes still play the notes under them? → Yes, the data stays",
+   "Settled E3-0206: Is TXT-028 the same build as NOT-026? → Yes, one build",
+   "Settled E3-0208: Is TRK-040 the same build as LAY-049? → Yes, one build, so skipped with it",
+   "Settled E3-0209: Can notes be made stemless? → With the tab rhythm line choice only (RHY-017)",
+   "Settled E3-0442: What does the slash test check? → Notes under slashes still sound after save and reopen"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+    "purpose": "slash command"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-RHY-RESPELL"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3RhythmTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.7555
+ },
+ {
+  "id": "SS-ED3-RHY-CLEANUP",
+  "title": "Clean up an imported song",
+  "objective": "Edit command Clean up resets beams, stems and the extra marks the Editor can reset in one undo step.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "One undo step."
+  ],
+  "ac": [
+   {
+    "description": "Clean up undoes in one step and leaves note timing and pitch unchanged",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0201: What does Clean up an imported song reset? → Beams, stems, and the extra marks the Editor can reset; one undo step"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs",
+    "purpose": "clean-up command"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-RHY-BEAM",
+   "SS-ED3-RHY-STEM",
+   "SS-ED3-RHY-SLASH"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3RhythmTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.755655172
+ },
+ {
+  "id": "SS-ED3-RHY-MBREST",
+  "title": "Multi-bar rests",
+  "objective": "View line Multi-bar rests (Editor; sheets keep their setting): two or more empty bars show as one number over a thick bar.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Breaks at a marker, section name or time change; the rest opens as separate bars while the cursor is inside."
+  ],
+  "ac": [
+   {
+    "description": "Bar count and cursor editing inside a multi-bar rest work, nothing in the file changes",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0188: How do multi-bar rests work in the Editor? → A View menu line, Multi-bar rests, on or off; the sheets keep their setting",
+   "Settled E3-0189: How many empty bars trigger a multi-bar rest? → Two or more",
+   "Settled E3-0190: Can a multi-bar rest be broken at a bar by hand? → It breaks at a bar with a marker, section name or time change; no hand break",
+   "Settled E3-0191: How is a bar inside a multi-bar rest edited? → The rest opens as separate bars while the cursor is in it",
+   "Settled E3-0192: Is LAY-051 the same as RHY-020? → Yes, one build",
+   "Settled E3-0193: Which multi-bar rest looks are built? → One: the number over a thick bar"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "View line"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorSheet.cs",
+    "purpose": "draw option"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-RHY-CLEANUP"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3RhythmTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.755810345
+ },
+ {
+  "id": "SS-ED3-RHY-LIVE",
+  "title": "Live look: rhythm and beams",
+  "objective": "Live look at tuplets, beams, stems, heads, slashes and multi-bar rests.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "A bug found is fixed in the same task, with a test."
+  ],
+  "ac": [
+   {
+    "description": "Rhythm area draws correctly",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Rule: this row has no settled answer of its own; follow the parent guidance and the subtasks it depends on."
+  ],
+  "files": [
+   {
+    "path": "%TEMP%/claude",
+    "purpose": "screenshots only, never the repo"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-RHY-MBREST"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build; App/XAML work is checked by this build"
+   }
+  ],
+  "order": 1226.755965517
+ },
+ {
+  "id": "SS-ED3-TRK-INSTR",
+  "title": "Change instrument, banjo drone, capo display",
+  "objective": "Track menu: Change instrument… (guitar, bass, ukulele, banjo, mandolin) with a reset to defaults; banjo drone string if stored.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Strings and tuning follow; notes keep their pitch; unplayable notes refuse the change; one tuning and one capo per track."
+  ],
+  "ac": [
+   {
+    "description": "Every note keeps its pitch and plays in tune on the new strings",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Unplayable notes refuse the change with a plain sentence",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0215: Which tab styles of fretted instruments are built? → Guitar, bass, ukulele, banjo and mandolin as the tuning list already offers",
+   "Settled E3-0216: How does a track switch to another instrument style? → Track menu: Change instrument…, strings and tuning follow, notes keep their pitch",
+   "Settled E3-0217: Is a reset to the instrument's defaults built? → Yes, one line in the same window",
+   "Settled E3-0232: Is the banjo drone string built? → Yes, as a short fifth string on the banjo preset, if the writer stores it",
+   "Settled E3-0234: Which capo display is built? → Notes at the sounding pitch as today; fret numbers count from the capo",
+   "Settled E3-0253: What does the Change instrument test check? → Every note keeps pitch, and plays in tune on the new strings; unplayable notes refuse the change"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TuningCommands.cs",
+    "purpose": "retune"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Tracks/NoteRefretter.cs",
+    "purpose": "refret notes"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/Stage3TrackTests.cs",
+    "purpose": "track tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-RHY-LIVE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3TrackTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.75612069
+ },
+ {
+  "id": "SS-ED3-TRK-PIANO",
+  "title": "Double staff for keyboard tracks",
+  "objective": "Keyboard tracks may have one or two staves split at one pitch (middle C by default) set in the track window; sheets print both staves joined by a brace.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "One or two staves only."
+  ],
+  "ac": [
+   {
+    "description": "Notes split by the pitch and every note sounds the same after save and reopen",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0218: Is a double staff (piano style) built? → Yes for keyboard tracks, with a split point; the writer keeps two staves",
+   "Settled E3-0219: How does the Editor split notes between the two staves? → By one pitch (middle C by default), set in the track window",
+   "Settled E3-0254: Do sheets print a double staff? → Yes, both staves joined by a brace"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/AddTrackWindow.xaml",
+    "purpose": "track window"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs",
+    "purpose": "brace"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-TRK-INSTR"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3TrackTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.756275862
+ },
+ {
+  "id": "SS-ED3-TRK-TRANSPOSE",
+  "title": "Transposing instruments and concert pitch",
+  "objective": "Track window: written pitch lower or higher by a number of semitones; View line Concert pitch (song-wide, off by default, same for print).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Notes themselves never change; only the staff drawing."
+  ],
+  "ac": [
+   {
+    "description": "Sounding pitch is unchanged for 12 semitone values in both display modes",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Notes on file are identical with Concert pitch on or off",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0236: Is a staff at sounding pitch with unusual tabs built? → Through the transposition of TRK-033",
+   "Settled E3-0237: How is a transposing instrument set? → Track window: Written pitch is lower or higher by a number of semitones, a list of common ones",
+   "Settled E3-0238: Does the transposition change the notes themselves? → Never; only the staff drawing",
+   "Settled E3-0239: Is the octave offset kept? → Part of the same semitone number",
+   "Settled E3-0240: How is concert pitch switched? → View menu: Concert pitch, a song-wide switch, off by default",
+   "Settled E3-0241: Do the sheets follow the Editor's concert pitch? → Yes, one setting for screen and print",
+   "Settled E3-0444: What does the transposing test check? → Sounding pitch is unchanged for 12 semitone values, in both display modes",
+   "Settled E3-0445: Which transposing instruments are listed? → A semitone number only",
+   "Settled E3-0446: What does the concert pitch test check? → The notes on file are identical with the switch on or off"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+    "purpose": "transposition setting"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-TRK-PIANO"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3TrackTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.756431034
+ },
+ {
+  "id": "SS-ED3-TRK-TABRHYTHM",
+  "title": "Tab rhythm display",
+  "objective": "View line Tab rhythm per track: None, Note symbols, Stems and beams.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "None for a new song; a read song keeps its own."
+  ],
+  "ac": [
+   {
+    "description": "Each choice saves, reopens, undoes",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0244: Which tab rhythm display is built? → None, Note symbols, Stems and beams",
+   "Settled E3-0245: What is the default tab rhythm display? → None for a new song; a read song keeps its own",
+   "Settled E3-0246: Where is the tab rhythm set? → View menu line: Tab rhythm, per track"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "View line"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-RHY-STEM",
+   "SS-ED3-TRK-TRANSPOSE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3TrackTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.756586207
+ },
+ {
+  "id": "SS-ED3-TRK-PARTS",
+  "title": "Parts: create, open and delete",
+  "objective": "File menu: Parts… window with New, Rename, Duplicate, Delete and a track list; View menu opens one part at a time; default part All tracks.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Stored in the .gp file as a track group if stored, otherwise reported to the owner; whole tracks only; one part open at a time; deleting the last track deletes the part with a plain note.",
+   "Guide gets a Parts section with the print steps."
+  ],
+  "ac": [
+   {
+    "description": "A part lists its tracks and survives reopen",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "All tracks cannot be deleted",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0224: What is a part in the Editor? → A saved choice of tracks (and a name) for printing and playing, kept in the .gp file if the writer has it, else in a ScoreShaper side file",
+   "Settled E3-0225: Where is a part's list stored? → In the song's .gp file as a track group if alphaTab stores it; otherwise reported to the owner",
+   "Settled E3-0226: How are parts made and renamed? → File menu: Parts… window with New, Rename, Duplicate, Delete and a track list",
+   "Settled E3-0228: Does a new song have parts? → One part, All tracks, which cannot be deleted",
+   "Settled E3-0229: How are parts opened in the Editor? → Choosing a part in the View menu shows only its tracks; All tracks returns",
+   "Settled E3-0249: Do part names appear in the PDF? → On the first page heading, as the sheets show the part today",
+   "Settled E3-0250: When are parts built? → After voices, before layout",
+   "Settled E3-0251: What happens to a part when its last track is deleted? → The part is deleted, with a plain note",
+   "Settled E3-0256: Does the guide have a Parts section? → Yes, with the print steps",
+   "Settled E3-0443: What does the part test check? → A part lists its tracks, survives reopen, and printing it shows only its tracks"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml",
+    "purpose": "View menu parts"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorMenuBar.cs",
+    "purpose": "File menu line"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-TRK-TABRHYTHM"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3TrackTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.756741379
+ },
+ {
+  "id": "SS-ED3-TRK-LIVE",
+  "title": "Live look: tracks and parts",
+  "objective": "Live look at instrument change, double staff, transposition and parts.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "A bug found is fixed in the same task, with a test."
+  ],
+  "ac": [
+   {
+    "description": "Tracks area draws correctly",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Rule: this row has no settled answer of its own; follow the parent guidance and the subtasks it depends on."
+  ],
+  "files": [
+   {
+    "path": "%TEMP%/claude",
+    "purpose": "screenshots only, never the repo"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-TRK-PARTS"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build; App/XAML work is checked by this build"
+   }
+  ],
+  "order": 1226.756896552
+ },
+ {
+  "id": "SS-ED3-LAY-PAGE",
+  "title": "Page setup window: paper, orientation, margins",
+  "objective": "File menu: Page setup… window (one window, no tabs): A4 or Letter, Portrait or Landscape, margins Narrow, Normal, Wide (10, 15, 20 mm), a Defaults button, live preview, one undo step on close.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "The sheet settings and this window write the same values; old settings stay; out-of-range numbers are refused with an explanation."
+  ],
+  "ac": [
+   {
+    "description": "Core test for the page plan at A4, Letter and landscape",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "Setting changes mark the song changed and are recovered",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0257: Which page sizes are offered? → A4 and Letter only",
+   "Settled E3-0259: How is portrait or landscape set? → A Page setup window, File menu: Page setup…, with Portrait and Landscape",
+   "Settled E3-0260: Where is the page setup kept? → In the song file if the writer stores it, else in the settings as the new default",
+   "Settled E3-0261: What is the print page layout choice of the row? → One page layout: lines wrapped at the page width, as the Editor's Page layout",
+   "Settled E3-0262: Which margins can be set? → A named choice: Narrow, Normal, Wide",
+   "Settled E3-0263: What do Narrow, Normal and Wide mean? → 10 mm, 15 mm, 20 mm on all sides",
+   "Settled E3-0266: Which measurement unit shows in the window? → Millimetres or inches by the Windows region",
+   "Settled E3-0267: Is there a reset of the page setup? → Yes, a Defaults button",
+   "Settled E3-0298: How is the Page setup window arranged? → One window, one page, no tabs: Paper, Orientation, Margins, Scale, Bars per line",
+   "Settled E3-0299: Does the window show its change live? → Yes, in the music behind it; Cancel puts it back (like the tool dialogs)",
+   "Settled E3-0300: Which task builds Page setup? → The first layout task",
+   "Settled E3-0301: Does the Editor's page view use the printed page? → A choice (Fit width)",
+   "Settled E3-0302: How is the page setup tested? → Core test for the page plan and a live look at A4, Letter, landscape",
+   "Settled E3-0303: What do existing users' sheet settings do after stage 3? → Stay as they are; Page setup shows them",
+   "Settled E3-0304: Is there one page setup for Editor and sheets? → Yes, the sheet settings of All settings and the Editor's window write the same values",
+   "Settled E3-0305: What limits do numbers in Page setup have? → The box refuses outside values and explains",
+   "Settled E3-0306: Is a very long song (500 bars) laid out in pages? → Yes, only the visible pages are drawn",
+   "Settled E3-0448: What is the menu line named? → Page setup…",
+   "Settled E3-0450: How does the window warn that margins leave no room? → The OK button stays off with a plain sentence"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/PagePlanner.cs",
+    "purpose": "page plan"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ToolDialog.xaml.cs",
+    "purpose": "dialog style"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Sheets/Stage3LayoutTests.cs",
+    "purpose": "layout tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-TRK-LIVE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3LayoutTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.757051724
+ },
+ {
+  "id": "SS-ED3-LAY-SCALE",
+  "title": "Scale, spacing, bars per line, first indent",
+  "objective": "Page setup: scale 50 to 200 percent, spacing Tight, Normal, Loose, Bars per line (Auto or 1 to 8), first system None or Indented.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Scale is the printed size, not the zoom."
+  ],
+  "ac": [
+   {
+    "description": "The page plan follows each setting; file break marks win over Bars per line",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0268: How is the whole music scaled? → One percentage box in Page setup, 50 to 200",
+   "Settled E3-0270: Does scale include fonts and diagrams? → Yes, everything",
+   "Settled E3-0271: Are staff distance and system distance built? → One named choice: Tight, Normal, Loose",
+   "Settled E3-0275: Are bar density, minimum width and long-note widening built? → Bars per line, as the sheets have it (0 to 8)",
+   "Settled E3-0276: Where does the Editor set bars per line? → Page setup window: Bars per line, Auto or 1 to 8, same as the sheets' setting",
+   "Settled E3-0277: Is bars per line kept per song or as a default? → As a default for new songs; a song keeps its own once chosen if the writer stores it",
+   "Settled E3-0280: Is an indent of the first system built? → Yes, one named choice: None or Indented",
+   "Settled E3-0451: What does Bars per line do on a song with 12 bars in a line already read? → The layout wraps by the setting; the file's own break marks win"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/PagePlanner.cs",
+    "purpose": "page plan"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs",
+    "purpose": "draw"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-LAY-PAGE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3LayoutTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.757206897
+ },
+ {
+  "id": "SS-ED3-LAY-BREAKS",
+  "title": "Line and page breaks, layout marks",
+  "objective": "Bar menu: Line break before this bar and Page break before this bar; Edit menu: Remove all breaks; View: Show layout marks (breaks, margins, short and overfull bars).",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Break marks at the bar start when marks are on."
+  ],
+  "ac": [
+   {
+    "description": "Breaks save, reopen, undo; the page plan honours them",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0281: How is a line or page break forced at a bar? → Bar menu: Line break before this bar; Page break before this bar",
+   "Settled E3-0282: Are break marks shown in the Editor? → Yes, a small mark at the bar start, when View menu: Show layout marks is on",
+   "Settled E3-0284: How are imported breaks removed? → Edit menu: Remove all breaks",
+   "Settled E3-0286: How is a bar moved to the next line? → By Line break before this bar on the next bar",
+   "Settled E3-0293: Is collision avoidance switched? → Always on, no switch",
+   "Settled E3-0296: What does Show layout marks show? → Line and page breaks, page margins and short bars (pickups)",
+   "Settled E3-0373: Are irregular-bar marks shown? → Yes plus overfull bars",
+   "Settled E3-0452: How many break types are there? → Line and page"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+    "purpose": "break commands"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/PagePlanner.cs",
+    "purpose": "page plan"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-LAY-SCALE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3LayoutTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.757362069
+ },
+ {
+  "id": "SS-ED3-LAY-STAVES",
+  "title": "Track names, tunings, brackets, hide empty staves",
+  "objective": "Track names full, short or none; tunings Show or Hide; automatic braces and brackets.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Hide empty staves is already built."
+  ],
+  "ac": [
+   {
+    "description": "Each choice saves, reopens and draws",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0351: How are track names shown? → A choice of full, short, none",
+   "Settled E3-0353: Are non-standard tunings shown at the top? → Yes, as a line under the track name; one choice: Show or Hide",
+   "Settled E3-0354: Are brackets and braces built? → Automatic: a brace for double staves, a bracket for a family of tracks",
+   "Settled E3-0357: Is hiding empty staves built? → Already built: the Editor's View line and the sheets' setting",
+   "Settled E3-0358: Is the first system kept when staves hide? → Staves hide in the first system too, as the Editor sets"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs",
+    "purpose": "staff names and brackets"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-LAY-BREAKS"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3LayoutTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.757517241
+ },
+ {
+  "id": "SS-ED3-LAY-LOOK",
+  "title": "Looks Classic and Jazz, notation details, chord diagrams",
+  "objective": "Page setup: Look Classic or Jazz, tab look (common, simple, full), Notation details tick boxes (real bend pitch, harmonic marks, arpeggio arrows), chord diagrams on or off, Reset layout and Use for new songs.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Named looks live in the settings, not in files; imported layout and fonts are dropped."
+  ],
+  "ac": [
+   {
+    "description": "Each setting saves and reopens with defaults for old files",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0321: Can a style be saved and loaded? → As a named look in the settings, not a file",
+   "Settled E3-0322: Are predefined looks built? → Two: Classic and Jazz (see LAY-036)",
+   "Settled E3-0324: Is there a command that resets a setting to the song default? → One line, Reset layout, in Page setup",
+   "Settled E3-0325: Can changes be saved as the new default for new songs? → Yes, a button in Page setup: Use for new songs",
+   "Settled E3-0335: Which tab looks are built? → Common, simple, full as alphaTab names them, one list",
+   "Settled E3-0338: Are voice colours on fret numbers and tuplet brackets built? → Voice colours follow VOI-002; others no",
+   "Settled E3-0340: How is the classic or jazz look chosen? → Page setup window: Look, Classic or Jazz",
+   "Settled E3-0342: Which chord diagram choices are built? → On or off above the staff, one size",
+   "Settled E3-0371: Which details can be switched? → Real bend pitch in the staff; harmonic marks; arpeggio arrows",
+   "Settled E3-0372: Where are the notation details switched? → In Page setup: Notation details, three tick boxes",
+   "Settled E3-0391: Are imported MusicXML layout and fonts kept or dropped? → Dropped; the song takes the app's look (reading is unchanged)"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Settings/LookSettings.cs",
+    "purpose": "look settings"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/SheetRenderer.cs",
+    "purpose": "draw"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-LAY-STAVES"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3LayoutTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.757672414
+ },
+ {
+  "id": "SS-ED3-LAY-LIVE",
+  "title": "Live look: page layout",
+  "objective": "Live look at A4 portrait, A4 landscape, Letter, 4 and 40 bars, one and four voices.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "A bug found is fixed in the same task, with a test."
+  ],
+  "ac": [
+   {
+    "description": "Layout area draws correctly on all pages",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Rule: this row has no settled answer of its own; follow the parent guidance and the subtasks it depends on."
+  ],
+  "files": [
+   {
+    "path": "%TEMP%/claude",
+    "purpose": "screenshots only, never the repo"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-LAY-LOOK"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build; App/XAML work is checked by this build"
+   }
+  ],
+  "order": 1226.757827586
+ },
+ {
+  "id": "SS-ED3-TXT-TITLE",
+  "title": "Title frame and Song information",
+  "objective": "Title frame at the top (title, subtitle, artist, album, words, music, copyright), edited in place and in Song information; a click opens Song information with that box active.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "No key; the title is not movable."
+  ],
+  "ac": [
+   {
+    "description": "Fields save, reopen, undo",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0289: Are frames between lines or bars built? → Only the title frame at the top (SET-012)",
+   "Settled E3-0307: Which fields does the title frame at the top hold? → Title, subtitle, artist, album, words, music, copyright, as the file stores them",
+   "Settled E3-0308: How are the title fields edited? → Both",
+   "Settled E3-0309: What does a click on the title do? → Opens Song information with that box active"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Editing/EditorOverlay.cs",
+    "purpose": "title click"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/SheetText.cs",
+    "purpose": "title text"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Sheets/Stage3TextTests.cs",
+    "purpose": "text tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-WRITER-PROBE",
+   "SS-ED3-LAY-LIVE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3TextTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.757982759
+ },
+ {
+  "id": "SS-ED3-TXT-HEADER",
+  "title": "Header and footer",
+  "objective": "Page setup: header and footer lines with fields (title, subtitle, artist, album, words, music, copyright, page, page count, date) at left, centre, right; Same on all pages or First page different.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Default as the sheets look today; new songs show 1 / 3 centred at the bottom; date is the print date; English field names; visible in the page layout only."
+  ],
+  "ac": [
+   {
+    "description": "Fields resolve correctly in a 3-page test song",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0313: How are header and footer set? → One line each in the Page setup window, with fields chosen from a list: title, artist, page number and others",
+   "Settled E3-0314: Which fields exist? → Title, subtitle, artist, album, words, music, copyright, page, page count, date",
+   "Settled E3-0315: Which positions have a header and footer? → Left, centre, right",
+   "Settled E3-0316: What is the default header? → As the sheets look today",
+   "Settled E3-0318: Are different first page headers built? → Yes, one choice: Same on all pages or First page different",
+   "Settled E3-0348: Do the header and footer show on screen? → Yes, in the page layout; not in the line layout",
+   "Settled E3-0349: Does the date field use the print date or the file date? → Print date",
+   "Settled E3-0350: Which language are field names in? → English only; no translations",
+   "Settled E3-0453: Does a new song show page numbers in print? → Yes, centred at the bottom",
+   "Settled E3-0454: What does the page number look like? → 1 / 3"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/SheetText.cs",
+    "purpose": "fields"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-TXT-TITLE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3TextTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.758137931
+ },
+ {
+  "id": "SS-ED3-TXT-STYLES",
+  "title": "Text styles, fonts and music font",
+  "objective": "Three text styles per song, one font of three bundled safe fonts, size Small, Normal, Large, lyrics below only, music font licence listed in About.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "No new fonts beyond SheetFonts."
+  ],
+  "ac": [
+   {
+    "description": "Text style saves and the file shows the style after reopen",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0326: Can fonts be chosen? → One font for text: a list of three safe fonts bundled with the app",
+   "Settled E3-0327: Can text sizes be set? → One named size: Small, Normal, Large",
+   "Settled E3-0328: Is the music symbol font choice built? → One",
+   "Settled E3-0329: How is the font licence checked? → Open-font licence read before bundling and listed in About",
+   "Settled E3-0331: Can lyrics go above or below? → Below only",
+   "Settled E3-0345: How many text styles does a song have? → Three",
+   "Settled E3-0346: When is text styling built? → After Page setup, before print",
+   "Settled E3-0347: How are text styles tested? → Save, reopen, then compare the text style in the file",
+   "Settled E3-0455: Which three fonts are bundled? → The fonts the sheets already use (SheetFonts) plus no new ones"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/SheetFonts.cs",
+    "purpose": "fonts"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-TXT-HEADER"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3TextTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.758293103
+ },
+ {
+  "id": "SS-ED3-TXT-LIVE",
+  "title": "Live look: text and styles",
+  "objective": "Live look at title, header, footer and styles.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "A bug found is fixed in the same task, with a test."
+  ],
+  "ac": [
+   {
+    "description": "Text area draws correctly",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Rule: this row has no settled answer of its own; follow the parent guidance and the subtasks it depends on."
+  ],
+  "files": [
+   {
+    "path": "%TEMP%/claude",
+    "purpose": "screenshots only, never the repo"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-TXT-STYLES"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build; App/XAML work is checked by this build"
+   }
+  ],
+  "order": 1226.758448276
+ },
+ {
+  "id": "SS-ED3-EXP-PDF",
+  "title": "Export window: Guitar Pro, MIDI, PDF",
+  "objective": "File menu: Export… window with Guitar Pro, MIDI, PDF (all, bar range, selection, one PDF with all parts or one per part, bookmarks) named Song - Part - Page, numbered when taken.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "PDF uses SheetPdfWriter; an error shows one plain sentence with the folder and leaves no partial file; a toast opens the folder."
+  ],
+  "ac": [
+   {
+    "description": "PDF export of a part writes one file; errors leave no partial file",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0374: Does File menu get one Export… window? → Yes: Guitar Pro, MIDI, PDF, PNG, with the choices of each",
+   "Settled E3-0375: Does the export dialog choose parts? → Yes, a part list; all by default",
+   "Settled E3-0376: What does PDF export write? → The song as the Editor shows it, using the sheet drawing (SheetPdfWriter)",
+   "Settled E3-0377: Which ranges does the PDF export allow? → All, a bar range, the selection",
+   "Settled E3-0379: Does PDF keep part bookmarks? → Yes, as the song PDF does (PdfBookmarks)",
+   "Settled E3-0383: How are export files named? → Song name, then the part, then the page (Song - Part - 1.png); no pattern editor",
+   "Settled E3-0384: Does the export open the folder afterwards? → Yes, a toast with an Open folder link",
+   "Settled E3-0386: Can parts be exported together or separately? → A choice in the dialog: One PDF with all, one PDF per part",
+   "Settled E3-0392: When is export built? → After layout and parts",
+   "Settled E3-0394: What does the Editor say when a PDF cannot be written (disk full, file open)? → One plain sentence with the folder; no partial file left",
+   "Settled E3-0395: What if the export name exists? → Number the new file",
+   "Settled E3-0396: Where does the export open to? → The song's folder",
+   "Settled E3-0457: Which key opens Export…? → None"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/SheetPdfWriter.cs",
+    "purpose": "PDF"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Export/FileNamer.cs",
+    "purpose": "naming"
+   },
+   {
+    "path": "tests/GuitarProWizard.Tests/Sheets/Stage3ExportTests.cs",
+    "purpose": "export tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-TXT-LIVE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3ExportTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.758603448
+ },
+ {
+  "id": "SS-ED3-EXP-PNG",
+  "title": "Export window: PNG",
+  "objective": "PNG export: one file per page, numbered, resolution only, white background.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Always black on white."
+  ],
+  "ac": [
+   {
+    "description": "Core test draws a small song and checks sizes and one pixel",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0380: Which picture formats are built? → PNG only",
+   "Settled E3-0381: Which options does PNG have? → Resolution only",
+   "Settled E3-0382: What is one PNG? → One file per page, numbered",
+   "Settled E3-0393: How is PNG export tested? → Core test draws a small song and compares sizes and one pixel; a live look for the look"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Sheets/SheetCanvas.cs",
+    "purpose": "PNG drawing"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-EXP-PDF"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3ExportTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.758758621
+ },
+ {
+  "id": "SS-ED3-EXP-PRINT",
+  "title": "Print",
+  "objective": "File menu: Print… (Ctrl+P) sends the PDF to the Windows print dialog; the dialog lists parts; the last choice is remembered.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Tested with Microsoft Print to PDF; no paper."
+  ],
+  "ac": [
+   {
+    "description": "Print to Microsoft Print to PDF writes the part pages",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0248: How do parts print? → The print dialog lists parts; one PDF per part or all parts in one file",
+   "Settled E3-0387: Is a print-only view built? → The page layout is the print view; no extra view",
+   "Settled E3-0388: How does the Editor print directly? → File menu: Print… sends the PDF to the Windows print dialog",
+   "Settled E3-0389: Which print options does the Editor offer? → Part, page range, copies in the Windows dialog; orientation from Page setup",
+   "Settled E3-0390: How does the agent test printing? → With Microsoft Print to PDF; no paper",
+   "Settled E3-0449: Which key prints? → Ctrl+P",
+   "Settled E3-0460: Does printing offer a PDF file? → Yes via Microsoft Print to PDF in the Windows dialog; plus our Export PDF",
+   "Settled E3-0461: Is the last print choice remembered? → Yes, in the settings"
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+    "purpose": "print command"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-EXP-PNG"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3ExportTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.758913793
+ },
+ {
+  "id": "SS-ED3-EXP-LIVE",
+  "title": "Live look: export and print",
+  "objective": "Live look at the Export… window and printing.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "A bug found is fixed in the same task, with a test."
+  ],
+  "ac": [
+   {
+    "description": "Export and print look right",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Rule: this row has no settled answer of its own; follow the parent guidance and the subtasks it depends on."
+  ],
+  "files": [
+   {
+    "path": "%TEMP%/claude",
+    "purpose": "screenshots only, never the repo"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-EXP-PRINT"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build; App/XAML work is checked by this build"
+   }
+  ],
+  "order": 1226.759068966
+ },
+ {
+  "id": "SS-ED3-BATCH-TESTS",
+  "title": "Batch tools with stage 3 songs",
+  "objective": "Tests that batch tools handle four voices, that batch transpose keeps clefs, octave lines and ornaments right, and that batch PDF sheets use the new paper and margins.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Other page choices stay batch settings."
+  ],
+  "ac": [
+   {
+    "description": "One test for each of voices, transpose with clef, octave line and ornament, and PDF paper",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0490: Do the batch PDF sheets use the new page setup? → Yes, paper and margins; the other choices stay batch settings",
+   "Settled E3-0491: Do batch tools handle four voices? → Yes, tested, since songs already have them",
+   "Settled E3-0492: Does a batch transpose keep clefs, octave lines and ornaments right? → Yes, with a test for each"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/Stage3BatchTests.cs",
+    "purpose": "batch tests"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-EXP-LIVE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3BatchTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.759224138
+ },
+ {
+  "id": "SS-ED3-ALLROWS-TEST",
+  "title": "One large generated song uses every built row",
+  "objective": "A generated song in the test project uses every built stage 3 row, saves as .gp, reopens and compares.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Rows skipped as writer gaps are listed as skipped in the test."
+  ],
+  "ac": [
+   {
+    "description": "Save, reopen, compare of every built row passes",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0470: Is there one big test song with every row used? → Yes, generated in the test project"
+  ],
+  "files": [
+   {
+    "path": "tests/GuitarProWizard.Tests/Editing/Stage3AllRowsTests.cs",
+    "purpose": "large song test"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-BATCH-TESTS"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~Stage3AllRowsTests\"",
+    "purpose": "scoped tests for this change"
+   }
+  ],
+  "order": 1226.75937931
+ },
+ {
+  "id": "SS-ED3-REL-LIVE",
+  "title": "Full live look before release",
+  "objective": "One full live look at A4 portrait, A4 landscape, Letter, 4 and 40 bars, one voice and four voices, on the hidden desktop.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Pictures to the temp folder only."
+  ],
+  "ac": [
+   {
+    "description": "Every page and voice combination looks right",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0462: Which pages does the live look check? → A4 portrait, A4 landscape, Letter, 4 and 40 bars, one voice and four voices",
+   "Settled E3-0463: Where do live look pictures go? → The temp folder; never the repo"
+  ],
+  "files": [
+   {
+    "path": "%TEMP%/claude",
+    "purpose": "screenshots only, never the repo"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-ALLROWS-TEST"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build; App/XAML work is checked by this build"
+   }
+  ],
+  "order": 1226.759534483
+ },
+ {
+  "id": "SS-ED3-REL-NOTES",
+  "title": "Release 2.8.0: version, changelog, release notes, guide",
+  "objective": "Set version 2.8.0, add stage 3 to the changelog and release notes (grouped by area, one plain sentence each), rebuild the guide (text only), one store screenshot and one line, no price line.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Follow the last release steps in SS-V2-REL and MAINTAINING.md."
+  ],
+  "ac": [
+   {
+    "description": "Version, changelog and guide HTML are updated and the guide builds",
+    "verification_method": "build"
+   }
+  ],
+  "guidance": [
+   "Settled E3-0465: How are stage 3 features listed in release notes? → Grouped by area, one plain sentence each, no technical terms",
+   "Settled E3-0466: Does the store page change for stage 3? → One new screenshot and one line, no price line"
+  ],
+  "files": [
+   {
+    "path": "release/CHANGELOG.txt",
+    "purpose": "changelog"
+   },
+   {
+    "path": "release/make-manual.ps1",
+    "purpose": "guide build"
+   },
+   {
+    "path": "release/STORE-LISTING.md",
+    "purpose": "store line"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-REL-LIVE"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "pwsh release/make-manual.ps1",
+    "purpose": "rebuild the guide"
+   }
+  ],
+  "order": 1226.759689655
+ },
+ {
+  "id": "SS-ED3-REL-PUSH",
+  "title": "Release 2.8.0: build zips and butler push of Full and Demo",
+  "objective": "Build the Full and Demo zips, check them, and push both with butler.",
+  "source_type": "specification",
+  "source_ref": "ScoreShaper/docs/questionnaire/2026-12-plan/questions.json (E3-0001..E3-0494)",
+  "fr": [
+   "Own release after stage 2; no price line in itch texts; Demo has the same editor with its saved-songs limit."
+  ],
+  "ac": [
+   {
+    "description": "Each exe starts and processes 3 generated songs; butler status shows both channels",
+    "verification_method": "manual_test"
+   }
+  ],
+  "guidance": [
+   "Rule: this row has no settled answer of its own; follow the parent guidance and the subtasks it depends on."
+  ],
+  "files": [
+   {
+    "path": "release/make-release.ps1",
+    "purpose": "builds the zips"
+   }
+  ],
+  "depends_on": [
+   "SS-ED-STAGE2",
+   "SS-ED3-REL-NOTES"
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "pwsh release/make-release.ps1",
+    "purpose": "tests, publish, Full and Demo zips (through heavy.mjs, PC idle)"
+   }
+  ],
+  "order": 1226.759844828
+ }
+]

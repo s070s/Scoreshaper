@@ -1,0 +1,384 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QA-FIX-X18-C1",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.999738562,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 0,
+      "max_attempts": 3,
+      "last_attempt_at": null,
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "536a3558",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-14T13:32:54Z",
+      "updated_at": "2026-12-14T18:22:04Z",
+      "completed_at": "2026-12-14T18:22:04Z"
+    },
+    "done_date": "2026-12-14",
+    "done_commit": "536a3558"
+  },
+  "task": {
+    "title": "Fix 4 performance findings: QA-X18-004, QA-X18-005, QA-X18-006, QA-X18-008",
+    "objective": "QA-X18-004: Open the output on a pool thread once the window is idle, next to the existing warm-ups in App.StartWarmUps (src/GuitarProWizard.App/App.xaml.cs), with Task.Run(() => SoundDevice.IsAvailable) as MidiInputHub already does. QA-X18-005: Write the sound log only for song plays: give SongPlayer a flag (for example LogsPlays, false for the Editor's entry player and the Tuning window), and append the line on a pool thread, trimming the file to 200 lines only now and then. QA-X18-006: In SoundTimeline.With, merge the clicks (already in play order) into the song's list in one pass instead of sorting everything again; and make the clicked sound in EditorPlayback.PrepareInBackground when the metronome is on. For the results, make the SoundTimeline inside the Task.Run of StartPlayAsync (return it with the PracticeResult) and add a SongPlayer.Play overload that takes it. QA-X18-008: Pass the window's minimised state to the Editor as MainViewModel.SetWindowMinimised already does for the results; in OnPlayTick return early while minimised or while the Editor area is hidden, and call Redraw once when it shows again.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-X18-004, QA-X18-005, QA-X18-006, QA-X18-008)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/Sound/SongPlayer.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/SoundDevice.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/WindowsMidiOutput.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/MidiInputHub.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "docs/perf/RESULT-SS-PERF.md",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding's proof"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SoundLog.cs",
+        "purpose": "named in the finding's proof"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "QA-X18-004 (low, performance): Windows' MIDI synth is opened the first time anything sounds: the results' Play, the Editor's Play, a typed note or a string in the Tuning window. The code's own comments say opening takes about 400 ms, and it is done on the window's thread, so the window freezes and the first sound comes about 0.4 s late. Only the piano roll opens it beside the window, when a roll shows a track. The SS-PERF 'Play to first note' result was measured with a silent output and does not include this. Low: it happens once per session. Fix: Open the output on a pool thread once the window is idle, next to the existing warm-ups in App.StartWarmUps (src/GuitarProWizard.App/App.xaml.cs), with Task.Run(() => SoundDevice.IsAvailable) as MidiInputHub already does."
+      },
+      {
+        "id": "FR-002",
+        "description": "QA-X18-005 (low, performance): The sound log is meant to get one line per play. But typed-note previews, clicked keys, the computer-keyboard piano, the stamp chord and the Tuning window's strings all go through the same player, so each of them adds a line too. Each line reads the whole log (up to 200 lines) and writes it back, on the window's thread, while the user types. With the antivirus scanning every write this adds disk work to each typed note, and the log fills with one-note lines that push out the lines of real song plays it was made for. Fix: Write the sound log only for song plays: give SongPlayer a flag (for example LogsPlays, false for the Editor's entry player and the Tuning window), and append the line on a pool thread, trimming the file to 200 lines only now and then."
+      },
+      {
+        "id": "FR-003",
+        "description": "QA-X18-006 (low, performance): SS-PERF moved the song's sound to a pool thread, but two paths were left out. With the Metronome on, the first Play after any edit, and every switch of the metronome or its volume while playing, adds the clicks by sorting the song's whole sound again on the window's thread (about 190,000 messages on a 1000-bar song); the prepared-ahead sound never includes the clicks. And the results' Play reads the part's MIDI into the sound on the window's thread after the part was made in the background; for a whole long song as one part this is the same reading the baseline measured at about 100 ms. Both delay the first note past the 30 ms Play budget on long songs. Low: not measured, and short songs are not affected. Fix: In SoundTimeline.With, merge the clicks (already in play order) into the song's list in one pass instead of sorting everything again; and make the clicked sound in EditorPlayback.PrepareInBackground when the metronome is on. For the results, make the SoundTimeline inside the Task.Run of StartPlayAsync (return it with the PracticeResult) and add a SongPlayer.Play overload that takes it."
+      },
+      {
+        "id": "FR-004",
+        "description": "QA-X18-008 (low, performance): While the Editor plays, a timer moves the cursor every 40 ms, refreshes the tool bar, side panel, panes and overview at each new beat, and draws a whole new page of music each time the play line reaches the end of the page. None of it stops when the window is minimised (or when another area shows, see QA-L08-025), so a song left playing in the background keeps drawing music nobody sees. The results' play line already stops while the window is minimised. Fix: Pass the window's minimised state to the Editor as MainViewModel.SetWindowMinimised already does for the results; in OnPlayTick return early while minimised or while the Editor area is hidden, and call Redraw once when it shows again."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "QA-X18-004: Open the output on a pool thread once the window is idle, next to the existing warm-ups in App.StartWarmUps (src/GuitarProWizard.App/App.xaml.cs), with Task.Run(() => SoundDevice.IsAvailable) as MidiInputHub already does. QA-X18-005: Write the sound log only for song plays: give SongPlayer a flag (for example LogsPlays, false for the Editor's entry player and the Tuning window), and append the line on a pool thread, trimming the file to 200 lines only now and then. QA-X18-006: In SoundTimeline.With, merge the clicks (already in play order) into the song's list in one pass instead of sorting everything again; and make the clicked sound in EditorPlayback.PrepareInBackground when the metronome is on. For the results, make the SoundTimeline inside the Task.Run of StartPlayAsync (return it with the PracticeResult) and add a SongPlayer.Play overload that takes it. QA-X18-008: Pass the window's minimised state to the Editor as MainViewModel.SetWindowMinimised already does for the results; in OnPlayTick return early while minimised or while the Editor area is hidden, and call Redraw once when it shows again."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Proof QA-X18-004: src/GuitarProWizard.App/Sound/SongPlayer.cs:83 (Play calls SoundDevice.IsAvailable on the caller's thread) -> src/GuitarProWizard.App/Sound/SoundDevice.cs:21 -> src/GuitarProWizard.App/Sound/WindowsMidiOutput.cs:51 (IsAvailable) and :162 (TryOpen: midiOutOpen). Cost: comments at src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:460 and src/GuitarProWizard.App/Sound/MidiInputHub.cs:99 ('opening takes about 400 ms, so it is done beside the window'), done only in MidiInputHub.SetVoice (:94-103). handoffs/ScoreShaper/docs/perf/RESULT-SS-PERF.md: Play to first note measured 'with a silent output', 'GS synth would not open'.",
+      "Proof QA-X18-005: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1966 (HearEntry: entryPlayer.Play) and :95 (entryPlayer.Finished -> Stop); src/GuitarProWizard.App/Sound/SongPlayer.cs:146-150 (Stop -> WriteSoundLog) and :186-191 (OnEngineFinished -> WriteSoundLog), :196-204; src/GuitarProWizard.Core/Settings/SoundLog.cs:32-34 (ReadAllLines, then WriteAllLines of the whole file). Guide docs/manual/guide.md:833 ('Each play adds a line to sound.log').",
+      "Proof QA-X18-006: Metronome: src/GuitarProWizard.Core/Editing/EditorTransport.cs:209 (SoundNow) -> src/GuitarProWizard.Core/Editing/EditorPlayback.cs:184-193 (WithClicks, built on demand) -> src/GuitarProWizard.Core/Playback/SoundTimeline.cs:93-97 (With: a full sort of song plus clicks); EditorPlayback.cs:52 (MarkChanged drops it after every edit) and :113-119 (PrepareInBackground makes only the plain sound); src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1790-1793 (switch while playing). Results: src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:219 (after the await, window's thread) -> src/GuitarProWizard.App/Sound/SongPlayer.cs:59-62 (ReadTimeline -> SoundTimeline.From). Baseline numbers: handoffs/ScoreShaper/docs/perf/baseline-2.5.0/hotspots-ui.md:72 (SoundTimeline.From: parse 97 ms, sort 42 ms on the 1000-bar song).",
+      "Proof QA-X18-008: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1924 (OnPlayTick: Tick, Follow -> Redraw, UpdateOverlay; no minimised or visible check), :1330-1337 (UpdateOverlay -> RefreshToolbar, overview, PianoRoll.Update), :1297-1299 (ShowFrame draws a full page bitmap). Compare src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:236-252 (RefreshLineTimer stops while minimised).",
+      "Settled (QA-X18-004): When should Windows' synth be opened? -> Beside the window at start-up, with the other warm-ups (It is one line next to warm-ups that already exist, and every first sound is then on time.)",
+      "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+      "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "QA-X18-004 no longer happens: Nobody listened or measured; judged from the code. Start the app, make results, press Play on a part: the window does not respond for a moment before the first note. A test pins the fixed behaviour.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "QA-X18-005 no longer happens: Nobody listened; judged from the code. With 'Hear notes as I enter them' on, type ten frets, then open sound.log in the logs folder: ten new one-note lines. A test pins the fixed behaviour.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "QA-X18-006 no longer happens: Nobody listened or measured; judged from the code. Open a long song, turn on the Metronome, change one note and press Space: the window pauses before the sound. Or make a whole long song as one part and press Play in the results. A test pins the fixed behaviour.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "QA-X18-008 no longer happens: Judged from the code. Play a long song in the Editor and minimise the window: the sound goes on, and so does the drawing (visible in a CPU monitor). A test pins the fixed behaviour.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~SongPlayerTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorViewModelTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorTransportTests\"",
+        "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

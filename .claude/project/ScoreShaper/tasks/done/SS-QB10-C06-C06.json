@@ -1,0 +1,347 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C06-C06",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1228148530001,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T13:00:05Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "4fc8e8e0",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:31Z",
+      "updated_at": "2026-12-27T13:46:55Z",
+      "completed_at": "2026-12-27T13:46:55Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "4fc8e8e0"
+  },
+  "task": {
+    "title": "Fix 3 small language issues: Refret blames the string range and the fret area when the notes only stay because they are held or harmonics; Insert mode says 'a…",
+    "objective": "R10-L02-005: In RefretCommand count them apart. When every selected note is tied or a harmonic: 'Refret leaves tied notes and harmonics where they are, so nothing was changed.' When the others are already right: 'The other selected notes are already as the string range and fret area ask, and Refret leaves tied notes and harmonics where they are, so nothing was changed.' The present sentence only when a note had no place. After a change: '2 tied notes or harmonics stayed, 3 notes found no place and stayed.' Build it with R5-F05-004, which changes the same method. Tests in TrackToolsRefretTests: one test for each of the three refusals and one for the sentence with both numbers. R10-L03-004: In VoiceFlow.Plan choose the sentence by the first slot left in the queue: with a tuplet group as today, else '{bar}: a note is longer than this bar, so it cannot be pushed here: switch insert mode off.' Add this reason to docs/manual/guide.md:421. Tests in NoteEntryTests: insert mode before a whole note in 4/4 with a 3/4 bar after it gives the new sentence and changes nothing; a triplet longer than its bar keeps the old one. R10-L05-005: In Check ask for movingOverlap first and answer 'The selected notes in bar 82 sound at the same time in two voices, so one voice cannot hold them: select the notes of one voice.' The sentence for notes in the target voice stays as it is. Add the case to the guide's line. Tests: two voices selected and voice 3 empty gives the new sentence; voice 2 with notes gives the old one; nothing changes in both.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L02-005, R10-L03-004, R10-L05-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RefretCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/VoiceFlow.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceMoveTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-L02-005 (low, language): Refret says 'No note could move inside that string range and fret area, so nothing was changed.' also when the area is the whole neck. The real reason is another one: the selected notes are tied or harmonics, which Refret never moves, or the other notes already stand where they should. The musician changes the area again and again and gets the same sentence. With the first settings this happens in 13,700 of 63,172 bars of the real songs: in 6,760 every note is tied or a harmonic, in 6,738 the remaining notes are already right, and only in 202 does a note really have no place. Fix: In RefretCommand count them apart. When every selected note is tied or a harmonic: 'Refret leaves tied notes and harmonics where they are, so nothing was changed.' When the others are already right: 'The other selected notes are already as the string range and fret area ask, and Refret leaves tied notes and harmonics where they are, so nothing was changed.' The present sentence only when a note had no place. After a change: '2 tied notes or harmonics stayed, 3 notes found no place and stayed.' Build it with R5-F05-004, which changes the same method. Tests in TrackToolsRefretTests: one test for each of the three refusals and one for the sentence with both numbers."
+      },
+      {
+        "id": "FR-002",
+        "description": "R10-L03-004 (low, language): Insert mode pushes the later music on. When a whole note comes into a shorter bar, for example from 4/4 into 3/4, it does not fit and the insert is refused. The sentence then speaks of a tuplet: 'Bar 2 of Guitar: a tuplet is longer than its bar, so it cannot be pushed here.' There is no tuplet in that bar, so you look for something that is not there. In the real songs the sentence came 2,978 times on 111,984 places, and 2,938 times (in 224 songs) a plain note was the reason. Fix: In VoiceFlow.Plan choose the sentence by the first slot left in the queue: with a tuplet group as today, else '{bar}: a note is longer than this bar, so it cannot be pushed here: switch insert mode off.' Add this reason to docs/manual/guide.md:421. Tests in NoteEntryTests: insert mode before a whole note in 4/4 with a 3/4 bar after it gives the new sentence and changes nothing; a triplet longer than its bar keeps the old one."
+      },
+      {
+        "id": "FR-003",
+        "description": "R10-L05-005 (low, language): Select a whole bar that has two voices and move it to voice 3. That cannot work, because the notes of the two voices sound at the same time and one voice cannot hold both. But the message says 'Voice 3 has notes at the same time in bar 5, so nothing was moved.' Voice 3 is empty, so the musician looks for notes that are not there. The real songs have about 6,700 such bars, in 81 songs. Fix: In Check ask for movingOverlap first and answer 'The selected notes in bar 82 sound at the same time in two voices, so one voice cannot hold them: select the notes of one voice.' The sentence for notes in the target voice stays as it is. Add the case to the guide's line. Tests: two voices selected and voice 3 empty gives the new sentence; voice 2 with notes gives the old one; nothing changes in both."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-L02-005: In RefretCommand count them apart. When every selected note is tied or a harmonic: 'Refret leaves tied notes and harmonics where they are, so nothing was changed.' When the others are already right: 'The other selected notes are already as the string range and fret area ask, and Refret leaves tied notes and harmonics where they are, so nothing was changed.' The present sentence only when a note had no place. After a change: '2 tied notes or harmonics stayed, 3 notes found no place and stayed.' Build it with R5-F05-004, which changes the same method. Tests in TrackToolsRefretTests: one test for each of the three refusals and one for the sentence with both numbers. R10-L03-004: In VoiceFlow.Plan choose the sentence by the first slot left in the queue: with a tuplet group as today, else '{bar}: a note is longer than this bar, so it cannot be pushed here: switch insert mode off.' Add this reason to docs/manual/guide.md:421. Tests in NoteEntryTests: insert mode before a whole note in 4/4 with a 3/4 bar after it gives the new sentence and changes nothing; a triplet longer than its bar keeps the old one. R10-L05-005: In Check ask for movingOverlap first and answer 'The selected notes in bar 82 sound at the same time in two voices, so one voice cannot hold them: select the notes of one voice.' The sentence for notes in the target voice stays as it is. Add the case to the guide's line. Tests: two voices selected and voice 3 empty gives the new sentence; voice 2 with notes gives the old one; nothing changes in both."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R10-L02-005: Notes that the tool never moves and notes that found no place are counted in one number.",
+      "Root cause R10-L03-004: The check was written with tuplets in mind and gives the same sentence for every piece that is too long.",
+      "Root cause R10-L05-005: Two different reasons share one sentence.",
+      "Proof R10-L02-005: src/GuitarProWizard.Core/Editing/RefretCommand.cs:67 (PlanBeats) adds the tied notes and harmonics to the same number 'stayed' as the notes without a place (:76), and :136-143 (NothingMoved) knows only that number: one tied note among right ones is enough for the wrong sentence. Worked through for 'AC_DC-You Shook Me All Night Long-03-07-2026.gp', track 1, bar 111: fret 5 on string 1 tied to the next beat, all settings at their defaults: movable is empty, stayed = 2, moved = 0. The sentence after a change (:133, Sentence) says 'could not move' for the same notes. docs/manual/guide.md:1171 names ties and harmonics as notes that stay. R5-F05-004 changes this method for tracks without strings only.",
+      "Proof R10-L03-004: src/GuitarProWizard.Core/Editing/VoiceFlow.cs:212-215 (Place) returns TooLongForBar for every piece that is longer than an empty bar. In insert mode notes are not cut (cutsNotes is false, src/GuitarProWizard.Core/Editing/VoiceFlow.cs:65), so a plain 1/1 note (3,840 ticks) in a 3/4 bar (2,880 ticks) comes there too. src/GuitarProWizard.Core/Editing/VoiceFlow.cs:97 (Plan) has only the sentence about a tuplet for it. The guide (docs/manual/guide.md:421) names a triplet, a tie and a tied pair as reasons for a refusal, not this one. No test covers the sentence.",
+      "Proof R10-L05-005: src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:203 (Check) finds two moved beats that overlap each other (movingOverlap), :205 finds notes in the target voice (targetHasNotes), and :207-210 answers both with the same sentence about the target voice. A bar selected on the ruler or with a double click holds the beats of every voice, and src/GuitarProWizard.Core/Editing/MoveToVoiceCommand.cs:184 leaves out only those that are in the target voice already. Split into voices never gets there, because it moves one voice at a time. The guide (docs/manual/guide.md:639) names only the case 'when the voice already has notes at that time'. tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceMoveTests.cs:92 tests notes in the target voice, not two moved ones.",
+      "Other findings named here: R5-F05-004 = task SS-QB5-C06-C04 (On piano, flute and drum tracks the windows of Change instrument and Refret promise a result and then refuse, Refret with a wrong reason).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R10-L02-005 no longer happens. How to see it: Select two tied notes and run Refret selected notes without changing a setting. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R10-L03-004 no longer happens. How to see it: Open 'AC_DC-Riff Raff-12-09-2025.gp', track 2, switch Insert mode on, put the cursor on the first beat of bar 100 with the length 1/4 and type a fret: the sentence names bar 218 and a tuplet. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R10-L05-005 no longer happens. How to see it: Open a song with two voices in a bar, for example 'After Forever - Energize Me.gp5', Lead Vocals 1, bar 82; select the bar and choose Move to voice, Voice 3. (text checked against the code)",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TrackToolsRefretTests|FullyQualifiedName~NoteEntryTests|FullyQualifiedName~Stage3VoiceMoveTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

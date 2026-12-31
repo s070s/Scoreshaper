@@ -1,0 +1,98 @@
+{
+  "id": "U04",
+  "round": "r5",
+  "checked": [
+    "Guide, the whole Editor part from opening a song to the score tools (lines 259-1253), and its key list for repeats and endings",
+    "Dynamics and hairpins: the window, what a mark carries on, new bars and rests, save check, MusicXML",
+    "Fingering, slides, harmonics, slurs, fermatas, brush and pick marks, tapping: the command, what Undo gives back, what the save compares",
+    "Grace notes before and on the beat: the window, the names, the length, the first beat of a bar, taking one away",
+    "Tuplets: the ready ones, own ratios, 5 against 4 (Polyrhythm), Remove triplet",
+    "Tempo marks with words: opening, drawing, changing the number, the ramp, Duplicate section, saving",
+    "Repeats, first and second ending of one and more bars, D.C. al Fine and the other jumps: menu, Details panel, window, check, play order in alphaTab 1.8.4, MIDI file, MusicXML",
+    "Corrections after delivery: insert, delete, split and join bars near endings and repeats; Undo of them",
+    "Compare: the sentence, what is compared, tracks, bars",
+    "Handing over: Save as Guitar Pro with the check of every mark, PDF from the Editor (paper, staves, heading, section names, brackets), MusicXML (what is written, what the notice counts)"
+  ],
+  "already_known": [
+    "R1-C04-004",
+    "R3-U03-005",
+    "R4-E09-009",
+    "R4-E07-001",
+    "R2-B14-005",
+    "R2-U04-007",
+    "R1-C07-006",
+    "R1-VC07-001",
+    "R2-B03-001",
+    "R2-B03-004",
+    "R3-U03-004",
+    "R2-U08-003",
+    "R2-U04-006",
+    "R1-U03-001",
+    "R1-U03-004",
+    "R1-U03-005",
+    "R3-U03-001",
+    "R2-B18-002",
+    "R2-B18-003",
+    "R1-C06-014"
+  ],
+  "not_checked": [
+    "Nothing was run: the play orders were worked out from the code and from the decompiled alphaTab 1.8.4",
+    "How Guitar Pro 8 itself plays a D.C. that stands on the bar of a repeat end; the planning answer E2-0238 and the rules of written music were taken as the measure",
+    "How Guitar Pro 8 shows and plays a saved ending that has a bar without the ending mark in its middle",
+    "How the exported PDF and MusicXML look in other programs"
+  ],
+  "findings": [
+    {
+      "id": "R5-U04-001",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": false,
+      "title": "A repeat that ends on the bar with the D.C. or D.S. is never repeated when you play the song or save it as MIDI",
+      "problem": "Many songs end with a repeated part and have 'D.C. al Fine' under the last bar, the bar with the repeat sign. A musician plays the part twice and then goes back to the beginning. ScoreShaper goes back at once after the first time, so the whole repeat is missing. The player, the MIDI file and the sound file all do this, and nothing is said.",
+      "proof": "alphaTab 1.8.4, AlphaTab.Midi/MidiPlaybackController.cs, MoveNext: it asks _moveNextWithDirections first and only when that says no _moveNextWithNormalRepeats. In the state PlayingNormally _handleDaCapo and _handleDalSegno jump as soon as the bar has the sign; they do not look at RepeatCount, and _resetRepeats then forgets the open repeat. After the jump repeats are not taken at all. So for bars 1 | 2 (Fine) | 3 repeat start | 4 repeat end x2 with D.C. al Fine the order is 1 2 3 4 1 2, and as written it is 1 2 3 4 3 4 1 2. src/GuitarProWizard.Core/Export/ScoreWriters.cs:144 (MidiWriter.Draft) runs this generator and takes its order as it is, for every MIDI file and for the Editor. src/GuitarProWizard.Core/Validation/JumpCheck.cs and src/GuitarProWizard.Core/Editing/JumpTool.cs do not look at repeats, so the Jump window takes the sign on such a bar without a word. The planning answer E2-0238 says that repeats are taken on the first pass, as Guitar Pro plays them; here they are not. docs/manual/guide.md:629-630 says that playback and a .mid save play the jumps out in order. tests/GuitarProWizard.Tests/Editing/Stage2/JumpPlaybackTests.cs has no song with a repeat. R2-B14-005 is another fault of the same player (two endings after the jump); its fix only cuts played bars out and cannot bring back the missing round. 'Likely' because Guitar Pro 8 itself was not tried.",
+      "how_to_see": "Four bars: Bar > Jump… with Target Fine on bar 2, a repeat from bar 3 to bar 4, and D.C. al Fine on bar 4. Play and watch the bar counter: after bar 4 it goes to bar 1 and stops after bar 2; bars 3 and 4 are heard once.",
+      "root_cause": "alphaTab's player obeys the jump sign of a bar before the repeat sign of the same bar, and the app takes its order as it is.",
+      "fix": "In MidiWriter.Draft, when a bar has a D.C. or D.S. and also a repeat end, give the generator a copy of the song in which that one repeat is written out as plain bars, with the jump only on the last of them, and map the played bars back to the bars of the song (RepeatWriter.WriteOut gives such a list in OriginalBars). With Play repeats off nothing changes. A song without such a bar must stay byte for byte the same. Tests in JumpPlaybackTests: D.C. al Fine and D.S. al Coda on the bar of a repeat end x2 and x3, with the order written out by hand, and the place of the play line in the second round.",
+      "open_task": null
+    },
+    {
+      "id": "R5-U04-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The Editor can only write a first ending and a repeat that plays twice: no second ending, no third time",
+      "problem": "A song from a book has a first and a second ending, or a part that is played three times. In ScoreShaper you can only make the '1.' bracket, and every new repeat plays twice. There is no way to write '2.' or 'x3'. A song from Guitar Pro that has them is worse off: take off its '2.' and choose Ending again, and it comes back as '1.'; set a repeat that plays three times to None and then to Ends here, and it plays twice. Only Undo brings the old state back.",
+      "proof": "The commands can do it: src/GuitarProWizard.Core/Editing/BarCommands.cs:1009 (EndingCommand) takes the passes 1 to 8 and :973 (RepeatCommand.End) a count of 2 to 99, and tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs:683 makes a first and a second ending with them. But src/GuitarProWizard.Core/Editing/EditorMenu.cs:254 (EndingItem) always gives pass 1, or takes the mark off (:253), and is the only place in src that makes an ending. src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:501 (SetRepeat) always gives NewRepeatPlays, which is 2 (:48), and the choices at :59 are None, Starts here, Ends here and both, without a number. The plan asked for both: EDITOR-FEATURES REP-001 'set how many times the section plays' and REP-005 'set their span and which passes play them'; the task SS-ED-BARS-B is marked done with only the commands built. docs/manual/guide.md:576-577 names only the first ending. R2-U04-007 is about the wrong '1.' bracket that comes when you try to make a second ending this way; its fix refuses that and still gives no second ending.",
+      "how_to_see": "Set a repeat over bars 1 to 4 and choose Bar > Ending on bar 4. Look for a way to give bar 5 a '2.' bracket or to make the repeat play three times: Bar > Ending, Bar > Repeat… and the Details panel have none.",
+      "root_cause": "The commands for endings and play counts were built with all their choices, but the menu and the Details panel were connected to one fixed value each.",
+      "fix": "Let Bar > Ending… open a small window with ticks 1. to 8. (filled with what the bar has now, and with the next free number on the bar after a repeat end) for the selected bars, and run EndingCommand with the ticks; no tick takes the ending off. Give the Repeat box of the Details panel a number box 'Plays' (2 to 99) that shows and sets the count of a bar with a repeat end; Ends here keeps the count the bar has. Change the guide and the key list. Tests: a second ending of two bars after a first ending of one bar, saved and opened again; a count of 3 is shown and kept; taking '2.' off and putting it back; EditorMenuTests with the new name of the line.",
+      "open_task": null,
+      "question": {
+        "text": "How do you make a second or third ending?",
+        "options": [
+          "Ending… opens a small window with ticks 1. to 8.",
+          "Ctrl+E stays one step and takes the next number by itself: 1. inside the repeat, 2. after its end"
+        ],
+        "chosen": "Ending… opens a small window with ticks 1. to 8.",
+        "why": "Endings such as '1. 2. 3.' and '4.' are common in songs, and only a window can write them; the right number is ticked already, so a second ending is still the key and Enter.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R5-U04-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A bar inserted inside a first or second ending cuts its bracket in two",
+      "problem": "The customer finds a missing bar in the middle of a long ending. You insert it, and the bracket over the ending stops before the new bar and starts again after it with a second '1.' or '2.'. On the page and in the PDF this looks like two endings. In a first ending you can repair it by choosing Ending on the new bar; in a second ending you cannot, because Ending only makes a '1.'.",
+      "proof": "src/GuitarProWizard.Core/Editing/BarCommands.cs:184 (InsertBarsCommand.NewColumn) makes the new master bar with the time signature only, so its AlternateEndings is 0, and Apply never looks at the bars on both sides. alphaTab 1.8.4 draws the bracket bar by bar: AlternateEndingsEffectInfo closes it when the next bar has another value and opens a new one with its number when the bar before has another value. Split bar shows the rule the app follows elsewhere: src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:517 copies the ending to the new bar. The playing in ScoreShaper is not changed, because alphaTab's player lets the last ending go on in a bar without a mark. The insert tests in tests/GuitarProWizard.Tests/Editing/BarCommandTests.cs:58-109 have no song with endings. R1-C06-014 names the same line for the swing feel; its fix copies only the swing feel and the free time.",
+      "how_to_see": "Repeat bars 1 to 5 and choose Ending on bars 4 and 5: one bracket. Put the cursor in bar 5 and choose Insert bar before: the bracket ends at bar 4 and a new '1.' starts at bar 6.",
+      "root_cause": "The insert command does not ask whether its place lies inside an ending.",
+      "fix": "In InsertBarsCommand.Apply, when the bar before and the bar after the place have the same AlternateEndings and the bar before has no repeat end, give the new bars that value. At the edge of an ending leave it at 0. Undo takes the bars out again, so nothing else is needed. Build it with R1-C06-014. Tests: insert in the middle of a two-bar first ending and of a two-bar second ending, at both edges of an ending, and after the bar with the repeat end.",
+      "open_task": null
+    }
+  ]
+}

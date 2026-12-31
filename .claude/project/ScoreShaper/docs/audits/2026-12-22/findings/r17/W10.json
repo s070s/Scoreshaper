@@ -1,0 +1,28 @@
+{
+  "id": "W10",
+  "round": "r17",
+  "checked": [
+    "Pair list made with a script over the 1,162 real songs (scratch files w10-pairs.mjs and w10-pairs.tsv): 3,077 kinds of pairs of two special things on one note, one beat, different notes of one chord, one bar, one track, or a note inside a special bar or track, each with the number of songs and up to four real places",
+    "Most common pairs followed through the code, for example: held note over the bar line that is held on again (943 songs), hammer-on after hammer-on (850), held note with vibrato (778), bend that is held (747 and 488), only some notes of a chord held (736), hammer-on in a tuplet (726), new time signature in an odd bar (639), palm mute on a chord (555), dead note in a chord (527), held note in a tuplet (519), hammer-on into a held note (416), tempo change that slides (406), slide out of a held note (364), accent, let ring, ghost and grace with a tie, bend in a chord (274), held note over another beat (188), harmonic held (180 and 136), slide with hammer-on (172), whammy bar on a chord (135), fade on a chord (125), first ending with repeat end (103), drums with two voices (62)",
+    "Rarest pairs followed through the code at a real place, for example: tempo change inside a repeat end or an ending (place 274 bar 25), swing with a tempo change inside the bar (183 bar 117), new key at an ending or repeat end (460 bar 131, 780 bar 102), two endings in an odd bar (657 bar 62), fermata with a new time signature (786 bar 236), jump at a repeat end (759 bar 17), swing in an odd bar (381 bar 6), pickup in an odd time signature (818 bar 1), held bend under a whammy bar (175), bends and fades in voice 2 (384, 52), grace note on the beat in voice 2 (52), tie over the bar line into a grace note (155), tapped harmonic in a chord (519), whammy bar on a rest (248), tremolo picking with whammy bar (424), 7 strings with capo and octave sign (498), 7 strings with two staves (364), octave sign without strings (430)",
+    "Tools read as code for these pairs: length, dots, tuplets, tie, untie, delete, clear bars, transpose, scale moves, slides, bends, whammy bar, note marks, effects, harmonics, change of string, move to voice, merge voices, grace, tuning, capo, quantize, longer and shorter, swing, clean up, overlaps, melodic tools, retrograde, clear techniques, trill, tremolo, vibrato, half and double time, copy and paste, join and split bars, displace, split notes, arpeggio, strum, flam, slur, harmonize",
+    "Piano roll read as code: roll model, layout planner, layout writer, technique keeper, change command",
+    "MIDI and playing read as code: MIDI writer, note performance, fermata hold, hairpin, play without repeats, end of track; MusicXML notes, timing, pitch and part writer; text tab writer; compared with alphaTab's own note, tie, slide and MIDI code",
+    "Run read as code: score builder, bar pool, part fixer, repeat fixer and writer, optional content, cutting every N beats",
+    "Doubt that turned out wrong: PartFixer.ClearTieOrigins clears only the last beat of a bar, but ScoreFacts.FinishChanges clears every tie link afterwards and alphaTab finds them again inside the part, so a note held over another beat does not ring past the end of a part",
+    "Doubt that is covered by a planned repair: 'Every N beats' cuts through a note that is held over other beats (with parts of 1 beat 942 ties in 58 songs, counted with w10-chunk.mjs, for example place 107 bar 1), although the comment of BeatChunker says that such a cut is left out. All of them are in .gp3, .gp4 and .gp5 files, where step 2 of R12-U04-001 puts a held note on every beat in between, and then BeatChunker leaves the cut out by itself. In .gp and .gpx songs there is no such tie. A test of this in BeatChunkerTests belongs to R12-U04-001",
+    "Doubt that is covered by a planned repair: with Play repeats off, the step back to the old speed after a fermata is lost when it stands exactly where a repeated pass is taken out; the repair of R4-U05-002 makes this impossible, and no real song has a fermata on a repeat end"
+  ],
+  "already_known": [
+    "R1-C01-015", "R1-C04-002", "R1-C04-009", "R1-C05-005", "R1-C05-011", "R1-C06-011", "R1-C06-013", "R1-C06-015", "R1-C07-007", "R1-C10-001", "R1-C10-002", "R1-C10-004", "R1-U07-001", "R1-U07-002",
+    "R2-B02-003", "R2-B03-006", "R2-B03-011", "R2-B03-015", "R2-B04-001", "R2-B12-005", "R2-B17-006", "R3-D02-004", "R4-E08-001", "R4-E09-002", "R4-E17-006", "R4-E17-007", "R4-U05-002", "R4-U07-003",
+    "R5-F13-001", "R5-U07-004", "R6-G02-001", "R6-G18-003", "R7-H02-004", "R7-H09-004", "R7-H15-002", "R7-H15-003", "R7-H15-006", "R7-H15-009", "R7-U06-001", "R7-VH04-001", "R9-K19-001",
+    "R10-L05-002", "R10-L08-001", "R10-L09-002", "R10-L11-003", "R10-VL02-001", "R11-M01-001", "R11-M07-004", "R11-M11-003", "R12-U04-001", "R13-P06-002", "R14-Q19-004", "R15-U05-002", "R16-T07-001", "R16-U01-001", "R17-W02-001", "R17-W02-003"
+  ],
+  "not_checked": [
+    "Not every pair was worked through every one of the thirty tools on its own: the pairs were held against the rule each tool uses, and only the doubtful ones were worked out with the values of a real place. Three things at once were only looked at where a pair led to them (grace note, slide and tie; held chord part in a tuplet over the bar line; ending, repeat end and tempo change)",
+    "Not read for these pairs: the PDF sheets and the drawing of the page, bar commands, copy voice, loudness, chord builder, playback engine in the Editor, track tools, placing of notes on strings, song check, and the parts of the run outside the building of a part",
+    "Nothing was seen or heard in the running app"
+  ],
+  "findings": []
+}

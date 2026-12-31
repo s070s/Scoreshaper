@@ -1,0 +1,372 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C09-B05",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.8399067247142,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T11:36:51Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "e643d8f9",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:44Z",
+      "updated_at": "2026-12-26T11:52:18Z",
+      "completed_at": "2026-12-26T11:52:18Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "e643d8f9"
+  },
+  "task": {
+    "title": "Fix R1-U06-003 + R1-U06-006 + R3-D14-002: The Sound list in Details refuses a new guitar sound for every track with a note below low E, for example in Drop D",
+    "objective": "R1-U06-003: For a track with notes let the Details panel use ChangeSoundCommand, as Sound… does, and keep SetInstrumentCommand's new strings only for an empty track. Where ChangeInstrumentCommand still needs CheckRange, use the range of the new tuning. Tests: a Drop D, a B standard 7-string and a 5-string bass track each take another sound of their family from the panel; undo brings the old one back. R1-U06-006: In DefaultOf, for a track with strings, also raise High to the highest open string plus 24 frets when that is higher (and put the highest string in the key of the kept value). Tests: a 6-string bass and a mandolin have no red note up to fret 24; a 4-string bass and a guitar in standard tuning stay as they are. R3-D14-002: Keep one table of family ranges in one place and let TrackRanges.DefaultOf and TrackLayout.CheckRange both read it, with limits that hold every instrument of the family: voices from 36 to 84, strings 28 to 103, winds 26 (tuba) to 108 (piccolo). Where the tables differ in another family take the wider limits (synth: 0 to 127), so that no change of sound is refused that works today. Do it together with R1-U06-003 and R1-U06-006, which touch the same ranges. Tests: a vocal track with A2, a contrabass track with E1 and a tuba with F1 have no red note; both users give the same range for every family; guitar, bass and piano as pinned now.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-U06-003, R1-U06-006, R3-D14-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TrackRanges.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/AddTrackChoices.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorOverlay.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongCheck.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditHistory.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Music/InstrumentFamilies.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-U06-003 (medium, functional): A guitar in Drop D, a 7 or 8-string guitar or a 5-string bass cannot get another sound from the Sound box in the Details panel. The panel first asks whether to change the sound and says the strings and tuning stay; after Yes it answers that a note is outside the range of the new sound, although it is the same instrument with another tone. Sound… in the track menu does the same change without complaint, but nothing says so. Fix: For a track with notes let the Details panel use ChangeSoundCommand, as Sound… does, and keep SetInstrumentCommand's new strings only for an empty track. Where ChangeInstrumentCommand still needs CheckRange, use the range of the new tuning. Tests: a Drop D, a B standard 7-string and a 5-string bass track each take another sound of their family from the panel; undo brings the old one back."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-U06-006 (medium, functional): The automatic range of a track follows its lowest string but not its highest one. On a 6-string bass with a high C string, frets 20 to 24 of that string are drawn red, are listed in the Song check and bring a warning after an edit, although the bass can play them. A track that keeps a guitar sound but has higher strings, such as a mandolin, gets this from fret 13 of its first string. The guide says red means the instrument cannot play the note. Fix: In DefaultOf, for a track with strings, also raise High to the highest open string plus 24 frets when that is higher (and put the highest string in the key of the kept value). Tests: a 6-string bass and a mandolin have no red note up to fret 24; a 4-string bass and a guitar in standard tuning stay as they are."
+      },
+      {
+        "id": "FR-003",
+        "description": "R3-D14-002 (medium, functional): Every track without strings gets a playable range from its kind of instrument. For singing voices it starts at C3, but a normal male voice goes down to about E2 and a bass voice lower. For string instruments it starts at C2, but a double bass goes down to E1. For wind instruments it starts at E2, but baritone saxophone, bassoon and tuba go lower. Correct notes of such parts are drawn red, are listed in the Song check and bring a warning after an edit. The app has a second table of the same ranges, used when a sound is changed, and that one has the lower limits, so the two do not agree. Fix: Keep one table of family ranges in one place and let TrackRanges.DefaultOf and TrackLayout.CheckRange both read it, with limits that hold every instrument of the family: voices from 36 to 84, strings 28 to 103, winds 26 (tuba) to 108 (piccolo). Where the tables differ in another family take the wider limits (synth: 0 to 127), so that no change of sound is refused that works today. Do it together with R1-U06-003 and R1-U06-006, which touch the same ranges. Tests: a vocal track with A2, a contrabass track with E1 and a tuba with F1 have no red note; both users give the same range for every family; guitar, bass and piano as pinned now."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-U06-003: For a track with notes let the Details panel use ChangeSoundCommand, as Sound… does, and keep SetInstrumentCommand's new strings only for an empty track. Where ChangeInstrumentCommand still needs CheckRange, use the range of the new tuning. Tests: a Drop D, a B standard 7-string and a 5-string bass track each take another sound of their family from the panel; undo brings the old one back. R1-U06-006: In DefaultOf, for a track with strings, also raise High to the highest open string plus 24 frets when that is higher (and put the highest string in the key of the kept value). Tests: a 6-string bass and a mandolin have no red note up to fret 24; a 4-string bass and a guitar in standard tuning stay as they are. R3-D14-002: Keep one table of family ranges in one place and let TrackRanges.DefaultOf and TrackLayout.CheckRange both read it, with limits that hold every instrument of the family: voices from 36 to 84, strings 28 to 103, winds 26 (tuba) to 108 (piccolo). Where the tables differ in another family take the wider limits (synth: 0 to 127), so that no change of sound is refused that works today. Do it together with R1-U06-003 and R1-U06-006, which touch the same ranges. Tests: a vocal track with A2, a contrabass track with E1 and a tuba with F1 have no red note; both users give the same range for every family; guitar, bass and piano as pinned now."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R1-U06-003: The range of a sound is a fixed table for standard tuning, and the same change exists as two commands with different rules.",
+      "Root cause R1-U06-006: The range table is made for standard tuning and only its low end was fitted to the strings.",
+      "Root cause R3-D14-002: The playable ranges are written twice with different numbers, and the one that marks the notes has the narrower limits.",
+      "Proof R1-U06-003: src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:409 (SetInstrument) runs SetInstrumentCommand after the question at :413-414. src/GuitarProWizard.Core/Editing/TrackCommands.cs:339 (SetInstrumentCommand.Apply) calls CheckRange, which allows guitars 40 to 88 and basses 28 to 67 only (src/GuitarProWizard.Core/Editing/TrackCommands.cs:26, src/GuitarProWizard.Core/Editing/TrackCommands.cs:78), whatever the tuning. A D2 is 38, B1 35, F#1 30, B0 23: refused with 'Bar 1: D2 is outside the range of the new sound (E2 to E6).' src/GuitarProWizard.Core/Editing/TrackCommands.cs:428 (ChangeSoundCommand.Apply, used by Sound… in src/GuitarProWizard.Core/Editing/EditorMenu.cs:323) has no such check. src/GuitarProWizard.Core/Editing/TrackRanges.cs:105 (DefaultOf) has a third rule that does reach down to the lowest string. docs/manual/guide.md:549 ff. says that on a track with notes only the sound changes.",
+      "Proof R1-U06-006: src/GuitarProWizard.Core/Editing/TrackRanges.cs:36 and src/GuitarProWizard.Core/Editing/TrackRanges.cs:37 end guitars at 88 and basses at 67; src/GuitarProWizard.Core/Editing/TrackRanges.cs:105 (DefaultOf) changes only Low. The high C string is 48, so fret 20 is 68, above 67, up to 72 at fret 24. A mandolin's first string is 76, so fret 13 is 89, above 88. Add track offers 6-string basses (src/GuitarProWizard.Core/Editing/AddTrackChoices.cs:91). The range is used for the red notes (src/GuitarProWizard.Core/Editing/EditorOverlay.cs:85), the list in the Song check (src/GuitarProWizard.Core/Editing/SongCheck.cs:248) and the edit warning (src/GuitarProWizard.Core/Editing/EditHistory.cs:89).",
+      "Proof R3-D14-002: src/GuitarProWizard.Core/Editing/TrackRanges.cs:39 to :41 (FamilyDefaults): Vocals 48 to 84, Strings 36 to 96, Winds 40 to 96. src/GuitarProWizard.Core/Editing/TrackCommands.cs:29 to :31 (TrackLayout.FamilyRanges, 'the lowest and highest sounding MIDI pitch a player of the family can reach'): Vocals 36 to 84, Strings 28 to 103, Winds 34 to 96. The highest notes of a violin (up to 103 in the second table) are outside the first one too. TrackRanges.DefaultOf (src/GuitarProWizard.Core/Editing/TrackRanges.cs:88) uses the first table and lowers it only for a track with guitar strings, so a voice, a contrabass (sound 43, in the Strings family by src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:45, ProgramGroups) or a tuba (sound 58) stays at the narrow range. Used for red notes (src/GuitarProWizard.Core/Editing/EditorOverlay.cs:85), Song check (src/GuitarProWizard.Core/Editing/SongCheck.cs:248) and the warning after an edit (src/GuitarProWizard.Core/Editing/EditHistory.cs:89). docs/manual/guide.md:349 says a note outside the range is red. tests/GuitarProWizard.Tests/Editing/PitchRangeTests.cs:36 to :38 pin only guitar, bass and piano. R1-U06-006 is about the high end of tracks with guitar strings; its fix (highest string plus 24 frets) does not touch these families.",
+      "Other findings named here: R6-U06-003 = task SS-QB6-C08-B01 (High harmonics on a guitar are marked red as out of range, although their frets are easy to play).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-U06-003: Compare the program before the question 'Change the sound?' is asked, also for an empty track, and list each program once under its short name; when the track has the sound already say 'The track sounds like that already.' and change nothing (R6-G07-001).",
+      "R1-U06-006: R6-U06-003 changes TrackRanges too (the fretted pitch of a harmonic counts, not the sounding one): build the two together if possible, or this one first.",
+      "R1-U06-003: (R13-P23-005; goes before the plan where the two differ) Run Stage3InstrumentTests and TrackCommandTests too, because these classes test the code that changes here.",
+      "R1-U06-003: (R17-W13-001) Details uses ChangeSoundCommand from now on, so build its octave rule already here: the octave of the staff moves with the sound only when it is the usual one of the old sound (DisplayShift, with the capo as TrackCommands and TuningCommands count it at that time). Every other octave stays, for example that of singing parts written one octave up (297 tracks in 124 of the 1,162 real songs) or one set with Written pitch. Undo gives the old one back. Tests in TrackCommandTests: sound 71 with shift -12 set to 73 and to 30 stays at -12, from Details and from Sound; sound 56 with shift -2 set to 59 stays at -2; the test of guitar and flute stays as it is; the shift is the same after save and reopen."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R1-U06-003 no longer happens. How to see it: Open a song with a Drop D guitar that plays the low D. Details, Track, Sound: Distortion Guitar, Enter, answer Yes. The status line refuses it. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R1-U06-006 no longer happens. How to see it: Add track, Bass, 6 strings: Standard. Enter fret 21 on string 1: the note is red and the Song check says A4 is outside the range. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R3-D14-002 no longer happens. How to see it: Open a MIDI or MusicXML song with a track named 'Vocals' sung by a man (notes A2 and B2), or a double bass part with a low E. The low notes are red and stand in the Song check, although the part is correct. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorSidePanelTests|FullyQualifiedName~HitTestTests|FullyQualifiedName~PitchRangeTests|FullyQualifiedName~Stage3InstrumentTests|FullyQualifiedName~TrackCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

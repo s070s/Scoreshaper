@@ -1,0 +1,316 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C09-C04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.124891520111,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB6-C09-B04"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T13:08:26Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "b84cd7c6",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:34Z",
+      "updated_at": "2026-12-27T13:42:40Z",
+      "completed_at": "2026-12-27T13:42:40Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "b84cd7c6"
+  },
+  "task": {
+    "title": "Fix R10-L16-001: The screen reader never says a new key or a jump sign such as Segno, To Coda or D.S. al Coda, and the planned repair for sections and repeats…",
+    "objective": "R10-L16-001: Build it right after R6-U09-003 (SS-QB6-C09-B04), in the same helper for the words of a bar. On entering a bar at its first beat say also: the key when KeySignature or KeySignatureType differs from the bar before (the rule of SongOverview.MarksOf), in the words of Details ('key D Minor', KeyPick.Of(signature, isMinor)), and every target sign (JumpCheck.Targets with JumpCheck.Words, which also knows 'Segno Segno'; SectionMarker.SignWords does not). Say a jump instruction (JumpCheck.Instructions with JumpCheck.Words) on the last beat of its bar, together with the repeat end, because it is played after the bar. Order after the bar number: section, target signs, time signature, key, tempo, repeat start, ending. Tests: a new key, a change from major to its minor, a bar with Segno, a bar with D.S. al Coda on its last beat, and nothing of all this after Up or Down inside the beat.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-L16-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SpokenCursor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SectionTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Validation/JumpCheck.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongOverview.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-L16-001 (low, accessibility): A sighted player sees a new key signature at the bar, and signs above it that send the player somewhere else (To Coda, D.C., D.S. al Coda) or mark the goal (Segno, Coda, Fine). A screen reader says none of it when the cursor enters the bar. The planned repair of R6-U09-003 adds the section, the time signature, the tempo, repeats and endings, but not these two. 114 of the 1,162 songs change key, 785 times in all, and 21 songs have jump signs or goals, on 76 bars. A blind user who learns 'Temple Of Hate' would never hear where the song jumps. Fix: Build it right after R6-U09-003 (SS-QB6-C09-B04), in the same helper for the words of a bar. On entering a bar at its first beat say also: the key when KeySignature or KeySignatureType differs from the bar before (the rule of SongOverview.MarksOf), in the words of Details ('key D Minor', KeyPick.Of(signature, isMinor)), and every target sign (JumpCheck.Targets with JumpCheck.Words, which also knows 'Segno Segno'; SectionMarker.SignWords does not). Say a jump instruction (JumpCheck.Instructions with JumpCheck.Words) on the last beat of its bar, together with the repeat end, because it is played after the bar. Order after the bar number: section, target signs, time signature, key, tempo, repeat start, ending. Tests: a new key, a change from major to its minor, a bar with Segno, a bar with D.S. al Coda on its last beat, and nothing of all this after Up or Down inside the beat."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-L16-001: Build it right after R6-U09-003 (SS-QB6-C09-B04), in the same helper for the words of a bar. On entering a bar at its first beat say also: the key when KeySignature or KeySignatureType differs from the bar before (the rule of SongOverview.MarksOf), in the words of Details ('key D Minor', KeyPick.Of(signature, isMinor)), and every target sign (JumpCheck.Targets with JumpCheck.Words, which also knows 'Segno Segno'; SectionMarker.SignWords does not). Say a jump instruction (JumpCheck.Instructions with JumpCheck.Words) on the last beat of its bar, together with the repeat end, because it is played after the bar. Order after the bar number: section, target signs, time signature, key, tempo, repeat start, ending. Tests: a new key, a change from major to its minor, a bar with Segno, a bar with D.S. al Coda on its last beat, and nothing of all this after Up or Down inside the beat."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB6-C09-B04: this fix stands on it.",
+      "Root cause R10-L16-001: The spoken sentence describes the beat only, and the planned list for the bar was made from songs without a key change and without jump signs.",
+      "Proof R10-L16-001: src/GuitarProWizard.Core/Editing/SpokenCursor.cs:26 (Sentence) takes nothing from the bar. The fix of R6-U09-003 (tasks/SS-QB6-C09-B04.json) names 'the section (SectionMarker letter and name), the time signature when it differs from the bar before, a tempo change, a repeat start, and the number of an ending' and the repeat end. src/GuitarProWizard.Core/Editing/SectionTool.cs:9 (SectionMarker) keeps letter and name apart from the signs. Details does not name a jump either: EditorSidePanel.SectionText (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:215-222) uses only the marker; the words of jumps and signs come from JumpCheck.Words (src/GuitarProWizard.Core/Validation/JumpCheck.cs:53). The overview strip already treats both as marks of the bar (src/GuitarProWizard.Core/Editing/SongOverview.cs:265 and :286). Read from the files: 'Angra - Temple Of Hate.gp' has Segno in bar 73, To Coda in bar 94, D.S. al Coda in bar 173 and Coda in bar 175; 'After Forever - Energize Me.gp5' has a new key in bar 26.",
+      "Other findings named here: R6-U09-003 = task SS-QB6-C09-B04 (The screen reader never says the section, a new time signature, a new tempo or a repeat when you enter a bar).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-L16-001 no longer happens. How to see it: Open 'Angra - Temple Of Hate.gp' with Narrator on and go through bars 73, 94, 173 and 175 with Ctrl+Right: only bar, beat and note are said. After the planned repair it would be the same. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorCursorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

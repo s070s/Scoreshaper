@@ -1,0 +1,118 @@
+{
+  "id": "C17",
+  "round": "r1",
+  "verdicts": {
+    "R1-C17-001": {
+      "verdict": "changed",
+      "problem": "The user presses Process or Preview, but the songs folder was renamed, moved or deleted meanwhile. The old results disappear, the card says \"Starting…\" for ever, the table shows the first-start text, and no message comes. The reason stands only in the log, behind the small Log link. (When a USB stick with both the songs and the save folder is pulled out, Process does show a message, because the save folder cannot be made; Preview still says nothing.) The same silence follows Delete results when one subfolder of the save folder cannot be opened, Open folder when the save folder has gone, and a settings file that cannot be saved.",
+      "why": "True: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:724-733 only writes the log, and :768 has already set \"Starting…\". Only the USB example is too wide: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:658-662 stops Process with a dialog first when the save folder cannot be made."
+    },
+    "R1-C17-002": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:858-882 joins a run of some songs with the last list whatever kind that was, and :1037 counts planned parts as made. Songs of a Preview have the state Success (src/GuitarProWizard.Core/Batch/SongProcessor.cs:966-984), so nothing marks them as not written."
+    },
+    "R1-C17-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:560-592 ends in ShowNoRunYet (:441-465), which turns HasRun off. The chips and the search box both hang on ShowCounts (src/GuitarProWizard.App/MainWindow.xaml:576 and :647), so they do not come back with the files."
+    },
+    "R1-C17-004": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs:76 gives the token only to Task.Run; src/GuitarProWizard.Core/Export/DragSelection.cs:23-54 has no way to stop, and GetDragList waits for the same lock on the window's thread (src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs:104 and :117). How long it stands still needs a measurement."
+    },
+    "R1-C17-005": {
+      "verdict": "confirmed",
+      "why": "No window or app Activated handler exists, and CheckSettings runs only after a setting changes and on a few named calls (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:517-544). A folder that is made, renamed or filled in Explorer is therefore not seen."
+    },
+    "R1-C17-006": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Settings/SettingsValidator.cs:99 and :103 ask the disk, and CheckSettings calls it on the window's thread (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:541; also src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:380 and :440). The length of the wait needs a live check with a network folder that is off."
+    },
+    "R1-C17-007": {
+      "verdict": "confirmed",
+      "why": "ShowEmptySession sets \"Starting…\" (src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:104) and StopWatching (:122) does not change it; the old size line stays because only the plan text is cleared (:117)."
+    },
+    "R1-C17-008": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs:83 knows no watching, while src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:227 also asks for it; the hints for Delete results (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:95) and Move chosen songs (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:221) have the same gap."
+    },
+    "R1-C17-009": {
+      "verdict": "changed",
+      "title": "Dropping song files on the first step takes their whole folder and says \"Several folders were dropped\", or nothing at all",
+      "problem": "The user marks five songs in Explorer and drops them on \"Your songs\". ScoreShaper takes their whole folder, with its subfolders when those are included, but says \"Several folders were dropped; using C:\\Songs\". No folder was dropped, and nothing says that all songs of that folder will be read, not only the five. With one dropped song no line comes at all. In the Demo the 10 songs of the run may then be other songs than the ones that were dropped.",
+      "fix": "Work out the different folders of all dropped paths (a file stands for its folder). More than one folder: the present sentence. One or more song files from one folder: \"Using the folder of these songs: every song in it is read.\" (one song: \"of this song\"). Put this into a small Core function and test one folder, two folders, one file, five files of one folder, and files from two folders.",
+      "why": "True: src/GuitarProWizard.App/MainWindow.xaml.cs:546-549 passes only the count, and src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:320 makes the sentence from it. R1-U01-005 is the same defect; its extra cases (one song, the Demo) are added here."
+    },
+    "R1-C17-010": {
+      "verdict": "confirmed",
+      "why": "Nothing sets ChosenChip or ResultSearch back: PrepareForRun (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:754-787) leaves both as they were."
+    },
+    "R1-C17-011": {
+      "verdict": "confirmed",
+      "why": "CanStop hangs on the selected row (src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:199). The selection is lost at each new run (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:756), and nothing in RunBatchAsync stops the sound."
+    },
+    "R1-C17-012": {
+      "verdict": "confirmed",
+      "why": "Still open: the old finding QA-L03-020 repaired only the right-click line. CanStop still means only that a row is selected, and StopSoundCommand is told only when the selected row changes (src/GuitarProWizard.App/ViewModels/MainViewModel.Play.cs:29-37)."
+    },
+    "R1-C17-013": {
+      "verdict": "confirmed",
+      "why": "True for the plan line and the count (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:895 and :1037). A separate notice does say \"Stopped by you\" with the number of songs that were not started (src/GuitarProWizard.Core/Batch/BatchProcessor.cs:566-608), which keeps it low."
+    },
+    "R1-C17-014": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:80-94 makes the key from all settings, so closed tips, the look and the recent songs change it too, though they change nothing about the files."
+    },
+    "R1-C17-015": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:784 empties the key rows at every run. The picked keys themselves are saved (:616) and a later run of the whole folder uses them, so low is right."
+    },
+    "R1-C17-016": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:541 sends the sound sentences to the same message at the bottom, without Undo, and only the button of that message can bring the files back (src/GuitarProWizard.App/MainWindow.xaml.cs:80)."
+    },
+    "R1-C17-017": {
+      "verdict": "duplicate",
+      "duplicate_of": "R1-C13-008",
+      "why": "True, and the same root cause and fix: ResetAllSettings (src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:22-46) names by hand who reads the settings again. The kept finding must also cover the rows of the Get started list, ShowGetStarted (src/GuitarProWizard.App/ViewModels/MainViewModel.GetStarted.cs:24), the tips (src/GuitarProWizard.App/ViewModels/MainViewModel.FrontPage.cs:200) and the recording offset and tidying of the MIDI input page (src/GuitarProWizard.App/ViewModels/MidiInputViewModel.cs:60 and :78)."
+    },
+    "R1-C17-018": {
+      "verdict": "changed",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "The fretboard pane keeps the old strings after a tuning change, and with fewer strings it runs into an error each time it is drawn",
+      "problem": "In the Editor the fretboard pane is open. The user changes the track from 7 to 6 strings: the pane still wants to draw 7 strings, asks for a string that no longer exists, and the \"unexpected problem\" box comes, again at each new drawing, until the pane is closed or another track is chosen. From 6 to 7 strings the pane still draws 6, so one string is missing and cannot be clicked. After a new capo it still has the old number of frets. In the same way a drum that was added or renamed in the Kit map does not appear in the percussion pane.",
+      "proof": "src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:131 (Refresh) makes the board again only when the staff is another object. The tuning command changes the same staff (src/GuitarProWizard.Core/Editing/TuningCommands.cs:74), and the board keeps the number of strings and frets from the moment it was made (src/GuitarProWizard.Core/Editing/Fretboard.cs:45-46). Fewer strings: src/GuitarProWizard.App/FretboardControl.cs:96-99 (OnRender) still counts to the old number and asks StringName, then PitchAt (src/GuitarProWizard.Core/Editing/Fretboard.cs:60 and :100), then src/GuitarProWizard.Core/Editing/PitchCommands.cs:21, which reads staff.Tuning[Count - stringNumber]: with 6 strings and string 7 that is place -1, an error. Each edit sets new Notes (src/GuitarProWizard.App/ViewModels/FretboardPaneViewModel.cs:138), which draws the control again. The error reaches the general handler in src/GuitarProWizard.App/App.xaml.cs:48-56. The drums: src/GuitarProWizard.App/ViewModels/PercussionPaneViewModel.cs:32 has the same check, while the Kit map changes the drum list of the same track (src/GuitarProWizard.Core/Editing/KitMap.cs:209).",
+      "fix": "Compare what the panes draw: for the fretboard the tuning, the capo and the staff, for the drums the list of names and sounds from DrumKit.PiecesOf. Make the board, the keyboard or the buttons again when that differs. Test in Core: a method that gives this key changes after SetTuningCommand (more strings, fewer strings), after a capo change and after a Kit map change, and goes back after their undo.",
+      "how_to_see": "Open a 7-string track, show the fretboard pane and change the tuning to 6 strings. Then the other way: a 6-string track to 7 strings, and count the strings in the pane.",
+      "why": "The stale board is true, but the auditor looked only at more strings. With fewer strings the drawing asks for index -1 (src/GuitarProWizard.Core/Editing/PitchCommands.cs:21), so the outcome is an error box during normal use; read from the code, not seen live."
+    },
+    "R1-C17-019": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/MainViewModel.cs:642 calls OutputCleaner.Plan directly on the window's thread, and it goes through every subfolder (src/GuitarProWizard.Core/Export/OutputCleaner.cs:118-146)."
+    },
+    "R1-C17-020": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/RecycleBinShell.cs:34 passes on four kinds of errors, but src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:574 catches only three; any other kind on that own thread is caught by nobody."
+    },
+    "R1-C17-021": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/SettingsViewModel.cs:178 changes the verb with the number of bars, though it belongs to \"Parts\"."
+    }
+  },
+  "extra": [
+    {
+      "id": "R1-VC17-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a Preview, only selecting a song row writes a MIDI file into the save folder",
+      "problem": "Preview promises to show everything without writing anything. But when the save folder already exists and the user clicks a song row of the Preview, ScoreShaper makes the MIDI file of the whole song in the folder \"MIDI for dragging\" of the save folder. The guide says that a row that was only planned cannot be dragged; part rows keep to that, song rows do not.",
+      "proof": "In a Preview a song with planned parts gets the state Success (src/GuitarProWizard.Core/Batch/SongProcessor.cs:966-967 and :984). The song row takes that state over (src/GuitarProWizard.App/ViewModels/ResultRow.cs:237), CanDrag allows it (:139) and the drag row carries it (:154). 150 ms after the selection src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs:72-76 collects the files; src/GuitarProWizard.Core/Export/DragSelection.cs:155-163 refuses only Pending, Processing, Failed, Skipped and Cancelled, so :131-132 writes the file. The promises: docs/manual/guide.md:46 (\"without writing anything\") and docs/manual/guide.md:118 (\"it was only planned\" is left out).",
+      "how_to_see": "Process a folder once so that the save folder exists, delete the folder \"MIDI for dragging\" in it, press Preview, click one song row, wait a second and look into the save folder.",
+      "root_cause": "The state of a previewed song is the same as that of a written song, and the drag code looks only at that state.",
+      "fix": "Tell the drag code that the results are from a Preview (a flag on DragJob, set where resultsSettings is set) and let WhySongNotDraggable answer with the sentence for a planned row; CanDrag of the song row must follow the same flag. Test in Core: DragSelection.Collect for a song row of a Preview gives no path, writes no file and says that it is only planned."
+    }
+  ]
+}

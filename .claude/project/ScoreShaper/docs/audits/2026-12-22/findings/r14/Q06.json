@@ -1,0 +1,124 @@
+{
+  "id": "Q06",
+  "round": "r14",
+  "checked": [
+    "Table of every sentence, number, chip, colour and button against 16 kinds of run (Preview, Process, catalogue only, Move chosen songs, Run again and replace, second run, stopped, watch folder, Demo under and over the limit, one song, no song, only failed songs, with and without PDF sheets, MIDI only, practice speeds)",
+    "Start page and card: MainViewModel.Run.cs, MainViewModel.RunSize.cs, MainViewModel.Watch.cs, MainViewModel.FrontPage.cs, MainViewModel.GetStarted.cs, MainViewModel.RowMenu.cs, MainViewModel.Drag.cs, ResultRow.cs, NoticeItem.cs, RowBuildingProgress.cs, MainWindow.xaml lines 400-1035",
+    "Words and counts in Core: BatchProcessor.cs, BatchTypes.cs, RunInfoTexts.cs, ResultWords.cs, SkipKinds.cs, RunSizeGuard.cs, RunSizeNotices.cs, NoSongsNotice.cs, ResultFilter.cs, ReportRows.cs, ReportWriter.cs, RunLog.cs, TimeEstimator.cs, RecycleBinQuestion.cs",
+    "What a song and a part say about themselves: SongProcessor.cs, PartWriter.cs, PartRegister.cs, LibraryChecks.cs, PartPlayback.cs, ResultRowActions.cs, DragMidi.cs",
+    "Watch folder, catalogue, filters, copies, Delete results, disk space: WatchBatch.cs, WatchSession.cs, FolderWatcher.cs, CatalogWriter.cs, SongFilter.cs, ExactCopies.cs, OutputCleaner.cs, DiskSpace.cs",
+    "Command line: src/GuitarProWizard.Cli/Program.cs; guide chapters The results, Move key, Library, Practice speeds, Watch folder, Output, Demo and Full; the tests of these classes",
+    "The app has no tray icon and no progress on the taskbar button, so there are no such texts; there is no format that gives only sheets"
+  ],
+  "already_known": [
+    "R1-C02-012", "R1-C17-001", "R1-C17-002", "R1-C17-005", "R1-C17-007", "R1-C17-008", "R1-C17-010", "R1-C17-013", "R1-C18-018", "R1-U02-006",
+    "R2-B16-001", "R2-B16-003", "R2-B16-008", "R2-U01-001", "R2-U02-001", "R2-U02-005", "R2-VU01-001", "R3-D09-005", "R3-D10-004",
+    "R4-E03-003", "R4-E04-002", "R7-VH16-001", "R7-VH16-002", "R7-VH16-003", "R7-VH16-004", "R10-VL26-003", "R10-VU01-001",
+    "R13-U01-001", "R13-U01-002", "R13-VU01-001", "R13-VU01-002"
+  ],
+  "not_checked": [
+    "Nothing was started: all sentences were followed in the code, none was seen on screen",
+    "How the lines look when several stand together (wrapping, order for a screen reader) in a small window",
+    "SameMusicClaims.cs and SongPlanner.cs were read only where a sentence comes from them"
+  ],
+  "findings": [
+    {
+      "id": "R14-Q06-001",
+      "area": "data-loss",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Run again and replace' beside '1 song was skipped because its files already exist' makes all songs of the folder again and replaces their files too, also parts you edited",
+      "problem": "After the watch folder or Move chosen songs, the notice counts only the songs of that small run, for example '1 song was skipped because its files already exist', and offers 'Run again and replace'. Whoever presses it wants the new files of this one song. ScoreShaper instead processes the whole songs folder with replacing on: 1,200 songs are made again and every old part with the same name is written over, also the parts that were corrected in the Editor. The question before it only says 'Make the files again and replace the ones already in the save folder?' and names no number. After a normal run too, songs that were just made are made a second time.",
+      "proof": "1) src/GuitarProWizard.Core/Batch/BatchProcessor.cs:522-529 (AddNotices) counts the skipped songs of this run only; a watch batch and Move chosen songs hand in a short list (src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:156, ProcessWaitingSongsAsync; src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:621, MoveChosenSongsAsync), so the notice says '1 song was'. 2) The notice gets the action RunAgainAndReplace (BatchProcessor.cs:529) and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:953 gives it the button. The button is grey while watching (CanRun, MainViewModel.Run.cs:227), but StopWatching (MainViewModel.Watch.cs:122-131) leaves the notice there and the button can then be pressed. 3) MainViewModel.Run.cs:976-983 (RunAgainAndReplaceAsync) asks the question without a number and calls RunBatchAsync(previewOnly: false, overwriteExisting: true) without a list of songs. 4) With no list, src/GuitarProWizard.Core/Batch/BatchProcessor.cs:112 keeps all songs of the folder, and MainViewModel.Run.cs:677-680 sets Overwrite for all of them. R1-U02-004 mentions in passing that the button makes the whole library again, but its fix changes only what the watch folder replaces; after that fix a song with an edited part is still skipped with this notice and this button. R4-E04-004 is about another songs folder only.",
+      "how_to_see": "Have a folder of songs with results from an earlier day and change one part in the Editor. Start the app, switch Watch folder on, save a change in another song: the notice says 1 song was skipped. Press Stop, then Run again and replace: all songs are made again and the edited part is replaced.",
+      "root_cause": "The notice counts the songs of one run, but its button starts a run of the whole folder.",
+      "fix": "Let the button do what the sentence beside it says: RunAgainAndReplaceAsync passes the paths of the songs in lastFiles that are skipped and have a part with PartWriter.ExistsReason as onlyFiles; the merge that Move chosen songs uses already updates only these rows. Put the choice into a small Core method (songs whose files already exist, from a list of FileReport) and use it also for the count in BatchProcessor.AddNotices. The question names the number: 'Make the files of 1 song again and replace the ones in the save folder?' ConfirmLargeRun stays as it is. Build it after R1-C17-002, because the merge must be right first. Tests: the Core method gives only the skipped songs with existing files from a mixed list (made, failed, copy, already there); in BatchProcessorTests a run with Overwrite and this list leaves the files of the other songs untouched (same bytes and time).",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q06-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Add PDF sheets to songs that were already made, and no part of the new results can be played, dragged or opened: 'This part has no MIDI or Guitar Pro file to play'",
+      "problem": "A user has made the parts of his songs, then switches on PDF sheets and presses Process again, with 'If file exists' on Skip. The new PDFs are made next to the old Guitar Pro files and every part says Done. But the play icon is gone from every row, the tooltip says 'This part has no MIDI or Guitar Pro file to play.', the notes strip is empty, dragging leaves the rows out, and Open in the Editor and Show in folder are grey. The Guitar Pro files are there, in the same folder. The same root shows with practice speeds: with 100 and 80 percent already there, a run that adds 60 percent plays and drags the part at 60 percent, although the full-speed file exists.",
+      "proof": "src/GuitarProWizard.Core/Batch/PartWriter.cs:141-153 (WriteFiles) finds the existing .gp and adds only the text 'name.gp (exists, skipped)' to Outputs (SkippedOutputText, line 282: the file name without its folder). Line 162-164 then writes the PDF and sets wrote, so line 102 gives the part the status Success. src/GuitarProWizard.Core/Playback/PartPlayback.cs:114 (IsMusicFile) looks at the ending of each output: '.gp (exists, skipped)' is no music ending and '.pdf' is none either, so PartPlayback.cs:31 (WhyNotPlayable) returns the sentence of line 17. This one answer switches off the play icon (src/GuitarProWizard.App/ViewModels/ResultRow.cs:69 and :282), the drag handle (ResultRow.cs:139), the menu lines (src/GuitarProWizard.Core/Batch/ResultRowActions.cs:14, src/GuitarProWizard.App/ViewModels/MainViewModel.RowMenu.cs:34), the strip (src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:155) and the drag itself (src/GuitarProWizard.Core/Export/DragMidi.cs:104). For the speeds: PartPlayback.cs:38 (ChooseFile) sees only the new '(60%)' file, because the entry of the '(100%)' file is only a text. The test tests/GuitarProWizard.Tests/Playback/PartPlaybackTests.cs:83 checks that such a text alone gives no file; it does not check a part of a real second run. R2-VU01-001 is about a sheet that failed, R3-D19-002 about MusicXML and text tab.",
+      "how_to_see": "Process a folder as Guitar Pro. Switch PDF sheets on and press Process again with 'If file exists' on Skip. Open a song in the table and look at its parts: Done, but no play icon.",
+      "root_cause": "For a file that is already there the part keeps only a sentence for the report and not where the file is.",
+      "fix": "Give PartReport a second list, ExistingFiles, with the full paths of the files that were already there; PartWriter.WriteFiles fills it at the place where it adds the 'exists, skipped' text. Outputs and the report stay as they are. ResultRow (WhyNotPlayable, OutputPaths) and DragRow get Outputs and ExistingFiles together for a part with the status Success; a part that was skipped as a whole stays without Play, as the guide says. Do it together with R9-K04-002, which also changes how these entries are kept. Tests: Process as Guitar Pro, then again with sheets on and Skip: WhyNotPlayable of the part is empty and ChooseFile gives the old .gp; speeds 100 and 80, then 100, 80 and 60: ChooseFile gives the '(100%)' file; a part whose files all existed stays Skipped and not playable.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q06-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Demo: after Stop run all songs past the limit count as 'not started', and the notice about the Demo limit with its Buy button does not come",
+      "problem": "A Demo user starts a run on 500 songs and presses Stop run after three songs. The Demo would have saved ten in any case. The notice says 'Stopped by you: 497 songs were not started', the label says Stopped 497, and every one of these rows says 'Stopped before this song started.' Not one row says 'Over the Demo limit' and the sentence with 'Buy the full version' is missing. The user believes that without his Stop all 500 songs would have been made.",
+      "proof": "src/GuitarProWizard.Core/Batch/BatchProcessor.cs:191-202 (ProcessSongs) goes on in rounds while used < limit. After Stop, ProcessAll marks each song of a round as Cancelled (:295-299), and UsesUpTheLimit (:211) does not count a stopped song, so used stays at 3 and the loop takes round after round until next reaches the last song. Nothing in the loop asks for the stop. LeaveOutSongs (:204) then gets an empty list and leftOutByLimit stays 0, so line 393 adds no Demo notice. StoppedNotice (:589, :600) counts all 497. The tests with a song limit in tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs:212-415 never stop a run. R7-VH16-001 changes how begun songs are counted, not these.",
+      "how_to_see": "In the Demo take a folder with 30 songs, press Process and at once Stop run. The notice names up to 30 songs that were not started, and no row says 'Over the Demo limit'.",
+      "root_cause": "The loop that fills up the Demo's limit treats a stopped run like a round of damaged songs and tries the next songs.",
+      "fix": "In ProcessSongs end the loop as soon as the token asks for the stop: while (used < limit && next < byName.Count && !token.IsCancellationRequested). LeaveOutSongs then marks the rest as over the limit as in a finished run, and the Demo notice comes by itself. Do it with R7-VH16-001. Test in BatchProcessorTests: limit 2, six songs, one song at a time, the stop asked for when the first song is reported as finished: one song is Success, one is Cancelled, four are Skipped with 'Over the Demo limit', and the notice with the Buy action is there.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q06-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After Move chosen songs and while watching, the labels count all songs but the notices, the time and the log count only the last few",
+      "problem": "After a run of 40 songs five PDF sheets are missing and three songs wait for a key. The user picks the keys and presses Move chosen songs. The card still shows 40 songs and 'Sheets missing 5', but the notice about the sheets has gone, or it says '1 PDF sheet was not made' when one of the three moved songs lost one. The notices about songs that were stopped, songs whose files were there, and folders that could not be opened go in the same way. The card says 'Total time 2 s' beside '60 parts from 40 songs', and the log says 'Summary: done 40 ... in 2 s.' The same happens with each new song of the watch folder.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:858-883 (MergeWithLastRun) puts the songs of the last run and of this one together and counts them again, but of the notices it renews only the one about failed songs (its comment at :860 says that the run's own sentence counts only its songs). All other sentences were made in src/GuitarProWizard.Core/Batch/BatchProcessor.cs:501-583 from this run's songs alone: stopped (:576), sheets (:582), existing files (:527), no new music (:537), folders that could not be opened (:518). ShowResult then fills the labels from all songs (MainViewModel.Run.cs:902-906), shows the notices of the small run (:894), its time (:908) and writes the summary line (:1116) with the counts of all songs and the time of the small run. R1-C17-002 is only about a Preview before Move chosen songs.",
+      "how_to_see": "Make a run with 'Move to key' in which some songs already have files and one song has an unclear key. Choose the key and press Move chosen songs: the label 'Already there' still counts the songs, the notice about them is gone.",
+      "root_cause": "The two results are joined, but the sentences that are worked out from the songs are not worked out again from the joined songs.",
+      "fix": "Do it in the Core class that R1-C17-002 makes for the merge: after joining, throw away the sentences that are counted from songs and let the same method that makes them in BatchProcessor (AddResultNotices and the ones for existing files and for no new music) make them from the joined list; keep the folder and file-type sentences of the last run of the whole folder. For the time say '3 songs moved in 2 s' and '2 new songs in 1 s' in place of 'Total time', and use the same words in the log line. Tests: 40 songs with 5 missing sheets joined with 3 moved songs with 1 missing sheet give '6 PDF sheets'; joined with 3 songs without one they still give 5; the sentence about a folder that could not be opened stays.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q06-005",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a Preview the song rows say 'Done, check' although nothing was made, while their parts and the label above say 'Ready, check'",
+      "problem": "A Preview writes nothing, and the card says so. But every song with something to look at has the status 'Done, check' in the table, or 'Done, unchanged'. When the song is opened, its parts say 'Ready, check', and the label above the table says 'Ready, check 12 songs'. In a Preview of 'Catalog of all songs' every song says 'Done' and 'Described in the catalog', although no catalogue was written.",
+      "proof": "In a Preview a song with planned parts gets the status Success (src/GuitarProWizard.Core/Batch/SongProcessor.cs:963-984, OverallStatus); a catalogue Preview gives it at SongProcessor.cs:326-327. src/GuitarProWizard.App/ViewModels/ResultRow.cs:243 (SongRowOf) makes the row's word from this status, and src/GuitarProWizard.Core/Batch/BatchTypes.cs:72 (StatusWords.Of) turns Success into 'Done'. The parts are Pending and get 'Ready' (ResultRow.cs:275, BatchTypes.cs:70). The label uses DoneLabel, which is 'Ready' after a Preview (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:783, src/GuitarProWizard.App/MainWindow.xaml:606). The log line of the same song does make the difference: src/GuitarProWizard.Core/Batch/BatchProcessor.cs:335 says Pending for a Preview, and tests/GuitarProWizard.Tests/Batch/BatchProcessorTests.cs:638 pins 'Ready: song.gp'. No test looks at the table row.",
+      "how_to_see": "Press Preview on a folder with songs that have notes to check, for example songs with repeat signs cut into 4-bar parts. The song rows say 'Done, check'; open one, its first part says 'Ready, check'.",
+      "root_cause": "A previewed song carries the status of a made song, and only the log translates it back.",
+      "fix": "Give StatusWords a method for a song (OfSong(FileReport)): Success becomes 'Ready' when a part is Pending or when the song comes from a catalogue Preview; it is used by BatchProcessor.cs:335 and ResultRow.SongRowOf, for the row's words only. For the catalogue Preview the reason is 'Will be in the catalogue (no song files are written).'; SongProcessor knows previewOnly there. Counting stays as it is. Tests in ReportRowsTests: a song with Pending parts and a note gives 'Ready, check', the same song with written parts gives 'Done, check'; a catalogue Preview gives 'Ready'.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q06-006",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Preview says 'Press Process to make the files' also when Process would make no file at all",
+      "problem": "When all songs are already in the save folder, all songs failed, all were left out by a filter or all wait for a key, the Preview still says 'This is the plan. Nothing was written. Press Process to make the files.' with a Process button beside it. The user presses it, waits for the whole run and gets nothing. The only sign is that the line 'Process will write ... files' is missing, and nobody notices a line that is not there.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:895 (ShowResult) sets the plan sentence of :349 after every Preview that found at least one song; it never looks at what was planned. The number of planned files is known: src/GuitarProWizard.Core/Batch/RunSizeNotices.cs:23 (CountFilesToWrite) gives 0 for songs that are skipped or failed (:86-91), and FileCountLine returns an empty text then (:30-33), so src/GuitarProWizard.App/ViewModels/MainViewModel.RunSize.cs:80-91 adds nothing. The Process button is shown with the sentence (src/GuitarProWizard.App/MainWindow.xaml:561-571). R1-C17-013 is about a Preview that was stopped, R13-VU01-002 about the words for the catalogue.",
+      "how_to_see": "Press Process on a folder, then Preview with 'If file exists' on Skip: the card still asks you to press Process to make the files.",
+      "root_cause": "The plan sentence is one fixed text that does not know the plan.",
+      "fix": "Put the plan sentence into Core beside FileCountLine (RunSizeNotices.PlanLine) and let it know the number of files: with 0 files it says 'This is the plan. Process would make no new files; the rows below say why.', and the card shows no Process button. The catalogue keeps its own sentence of R13-VU01-002. Build it with R1-C17-013 and after R2-B16-001, which counts the song PDFs too. Tests: a Preview of songs whose files all exist, of failed songs only, and of songs left out by a filter gives the sentence without 'Press Process'; one new song among them gives the present sentence with its number.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q06-007",
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Songs left out by your own tuning, key, tempo or level filter are counted under the label 'Nothing to save'",
+      "problem": "The user asks for songs in Drop D only. After the run the label above the table says 'Nothing to save 900 songs'. The songs are full of music; they were left out because the filter asks for something else, and each row says so: 'Left out by the tuning filter (tuning: Standard).' With the same label for songs that really have no notes in the chosen tracks, he cannot see how many the filter took out, or that he left a filter on by mistake.",
+      "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:309-313 skips the song with the reason of src/GuitarProWizard.Core/Library/SongFilter.cs:35, 41, 48 or 56. src/GuitarProWizard.Core/Batch/SkipKinds.cs:11-45 (Of) knows seven reasons, but none for a filter, so such a song falls through to line 44, NothingToSave, with the label of line 55. src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:902 shows it. The catalogue does tell the filter apart with SongFilter.FilterNameOf (SongFilter.cs:83). The tests in tests/GuitarProWizard.Tests/Batch/ResultWordsTests.cs:15-68 have no filtered song. R2-B16-004 is about the catalogue, R1-U02-006 about copies.",
+      "how_to_see": "Type Drop D into the tuning filter, press Preview or Process and read the labels above the table.",
+      "root_cause": "The filters have no kind of their own in SkipKinds, and everything unknown is called 'Nothing to save'.",
+      "fix": "Add SkipKind.Filter with the label 'Left out by a filter' (test: SongFilter.FilterNameOf(file.Reason) is not empty) before the last line of SkipKinds.Of, and name it in the guide's list of labels (docs/manual/guide.md:79-80). Do it in the task of R1-U02-006, which changes the same method; the catalogue of R2-B16-004 keeps its more exact filter name. Tests in ResultWordsTests: a song left out by each of the four filters has this kind; a song without notes in the chosen tracks stays 'Nothing to save'.",
+      "open_task": null
+    }
+  ]
+}

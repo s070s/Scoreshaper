@@ -1,0 +1,321 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C01-B04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.0012548784,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C01-B08"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T21:27:58Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "b230d8a9",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:27:40Z",
+      "updated_at": "2026-12-26T21:57:36Z",
+      "completed_at": "2026-12-26T21:57:36Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "b230d8a9"
+  },
+  "task": {
+    "title": "Fix R5-U06-001: A text tab of a mandolin, ukulele or banjo opens as a bass, two to four octaves too low, and the tune itself changes",
+    "objective": "R5-U06-001: In TuningOf, first compare the letters of the whole tab (as notes, so capital and small letters are the same) with the app's own mandolin, ukulele and banjo tunings, from the one list in InstrumentSetups, highest string first: E A D G, A E C G and D B G D G. When all letters match, take that tuning and that instrument's sound instead of the bass; no usual bass tuning has these letters in this order. Hand the found instrument on to AlphaTexOf, so that isBass is false for it there too: it gets no bass sound and no bass clef (R4-VU06-001 writes a bass clef for every bass track of a text tab) and, once R3-D14-007 is built, the written octave of its InstrumentSetup. A tab without letters stays as now (4 or 5 lines are a bass, as the guide says). Say in the guide, under Open a text tab, that these three are known by their letters, and that a ukulele is read with the high G. Tests: mandolin, ukulele and banjo written by TextTabWriter and read back have the same tuning, sound and pitches; the same letters typed with a small g on the banjo's last line; four lines G D A E, G D A D and A D G C and five lines G D A E B stay a bass.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-U06-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/TextTabReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/TextTabWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSongs.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Export/TextTabRoundTripTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-U06-001 (medium, functional): ScoreShaper makes mandolin, ukulele and banjo tracks and writes them as a text tab with the right string letters. When such a text is opened again, or one from the web, it becomes a bass track. The strings do not even move by the same amount: on a mandolin the two high strings come out three octaves too low and the two low strings two octaves, so a tune that crosses the strings jumps up where it should go down. The short string of a banjo comes out four octaves too low. Nothing is said, and the guide promises that the string letters give the tuning. Fix: In TuningOf, first compare the letters of the whole tab (as notes, so capital and small letters are the same) with the app's own mandolin, ukulele and banjo tunings, from the one list in InstrumentSetups, highest string first: E A D G, A E C G and D B G D G. When all letters match, take that tuning and that instrument's sound instead of the bass; no usual bass tuning has these letters in this order. Hand the found instrument on to AlphaTexOf, so that isBass is false for it there too: it gets no bass sound and no bass clef (R4-VU06-001 writes a bass clef for every bass track of a text tab) and, once R3-D14-007 is built, the written octave of its InstrumentSetup. A tab without letters stays as now (4 or 5 lines are a bass, as the guide says). Say in the guide, under Open a text tab, that these three are known by their letters, and that a ukulele is read with the high G. Tests: mandolin, ukulele and banjo written by TextTabWriter and read back have the same tuning, sound and pitches; the same letters typed with a small g on the banjo's last line; four lines G D A E, G D A D and A D G C and five lines G D A E B stay a bass."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-U06-001: In TuningOf, first compare the letters of the whole tab (as notes, so capital and small letters are the same) with the app's own mandolin, ukulele and banjo tunings, from the one list in InstrumentSetups, highest string first: E A D G, A E C G and D B G D G. When all letters match, take that tuning and that instrument's sound instead of the bass; no usual bass tuning has these letters in this order. Hand the found instrument on to AlphaTexOf, so that isBass is false for it there too: it gets no bass sound and no bass clef (R4-VU06-001 writes a bass clef for every bass track of a text tab) and, once R3-D14-007 is built, the written octave of its InstrumentSetup. A tab without letters stays as now (4 or 5 lines are a bass, as the guide says). Say in the guide, under Open a text tab, that these three are known by their letters, and that a ukulele is read with the high G. Tests: mandolin, ukulele and banjo written by TextTabWriter and read back have the same tuning, sound and pitches; the same letters typed with a small g on the banjo's last line; four lines G D A E, G D A D and A D G C and five lines G D A E B stay a bass."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C01-B08: this fix stands on it.",
+      "Root cause R5-U06-001: The reader takes the number of lines as the instrument, and chooses the octave of each string alone.",
+      "Proof R5-U06-001: src/GuitarProWizard.Core/Loading/TextTabReader.cs:390 (TuningOf) knows only a bass for four and five lines and puts each letter, line by line, in the octave nearest to that bass string (:402-405). :366 (isBass) gives every tab of four or five lines a bass sound. src/GuitarProWizard.Core/Export/TextTabWriter.cs:87 (LabelsOf) writes only the letters, with no octave and no instrument. The app's own tunings are in src/GuitarProWizard.Core/Editing/ChangeInstrumentCommand.cs:20-22. Worked through, highest line first. Mandolin E A D G: written from 76 69 62 55, read as 40 33 38 31, so 36, 36, 24 and 24 semitones too low; the D string is now above the A string. Ukulele A E C G: 69 64 60 67 is read as 45 40 36 31, so the high G string is 36 too low and the others 24. Banjo D B G D G: 62 59 55 50 67 is read as 38 35 31 26 19, so the short string is 48 too low and the others 24. A bass in fifths (A D G C) and a baritone guitar come back right. docs/manual/guide.md:686 says 'The string letters give the tuning', and :682 lists what a text tab cannot carry without the octave or the instrument. src/GuitarProWizard.Core/Editing/EditorSongs.cs:139 (TextTabNotice) says nothing about it. The tests read back only a guitar and a bass (tests/GuitarProWizard.Tests/Export/TextTabRoundTripTests.cs:92). R1-C01-012 is about the lowest string of a guitar in the same method; its fix (each string lower than the one above) would make the mandolin a bass three octaves too low and leaves ukulele and banjo as they are.",
+      "Other findings named here: R4-VU06-001 = task SS-QB-C01-C05 (Bass and drum tracks of a MIDI file or a text tab stand in the treble clef in the Editor and in the saved Guitar Pro file, but not on paper); R3-D14-007 = task SS-QB-C06-C03 (Change instrument writes ukulele and mandolin an octave too high on the staff, and banjo an octave too low); R1-C01-012 = task SS-QB-C01-B08 (A text tab in Drop A or Drop B flat opens with its lowest string an octave too high).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-U06-001: (R13-P26-001; goes before the plan where the two differ) SS-QB-C01-B08 compares the letters of the whole tab with the mandolin, ukulele and banjo tunings already. Left for this task: the found instrument handed on to AlphaTexOf, its sound, the sentence in the guide, and the tests named here that are missing."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R5-U06-001 no longer happens. How to see it: Turn a track into a mandolin (Tools > Strings and tuning > Change instrument), enter the open strings from low to high, then File > Export as text tab, and open the .txt file. The track is a bass, and the third note is lower than the second. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TextTabRoundTripTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

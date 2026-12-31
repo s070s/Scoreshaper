@@ -1,0 +1,338 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C09-C14",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.6400335825,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T07:30:17Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "f656122b",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:37:04Z",
+      "updated_at": "2026-12-27T08:08:10Z",
+      "completed_at": "2026-12-27T08:08:10Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "f656122b"
+  },
+  "task": {
+    "title": "Fix 2 small language issues: Pasting left-hand piano music into a track with one staff is refused with 'the song has no track N', although that track is there;…",
+    "objective": "R2-B05-008: In CheckTracks test the track first and the staff second, with its own sentence, for example: 'The copied music has two staves, but the track Guitar has one. Copy one staff only, or paste into a track with two staves.' Add a test for the sentence. R3-U03-004: Change the sentence in SongComparison.CountSentence to: 'No bar differs by pitch or length in the 2 tracks that both songs have by name. Strings, playing marks, fingerings and texts are not compared.' Say the same in the guide's Compare paragraph. Change the expected text in SongCompareTests.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R2-B05-008, R3-U03-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ClipboardCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongCompare.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Music/MusicReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/SongCompareTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R2-B05-008 (low, language): Copy notes of the left hand of a piano with two staves, put the cursor on a track with one staff and paste. The message says 'The copied music covers 1 track(s), but the song has no track 2 to paste into.' Track 2 is the one the cursor is on. The real reason is that it has no second staff, and the message does not help you to go on. The same happens with a whole bar of the piano when the other track is also one without strings (for example a flute, or a piano with one staff). Fix: In CheckTracks test the track first and the staff second, with its own sentence, for example: 'The copied music has two staves, but the track Guitar has one. Copy one staff only, or paste into a track with two staves.' Add a test for the sentence."
+      },
+      {
+        "id": "FR-002",
+        "description": "R3-U03-004 (low, language): A pupil or colleague sends a corrected copy back: the same notes on other strings, other fingerings, a bend or a text added. The teacher uses Compare to find what changed and reads 'No bar differs in the 2 tracks that both songs have by name.' Compare looks only at pitch, place and length. When it finds something the sentence says 'by pitch or length'; when it finds nothing these words are missing, just when they matter most. Fix: Change the sentence in SongComparison.CountSentence to: 'No bar differs by pitch or length in the 2 tracks that both songs have by name. Strings, playing marks, fingerings and texts are not compared.' Say the same in the guide's Compare paragraph. Change the expected text in SongCompareTests."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R2-B05-008: In CheckTracks test the track first and the staff second, with its own sentence, for example: 'The copied music has two staves, but the track Guitar has one. Copy one staff only, or paste into a track with two staves.' Add a test for the sentence. R3-U03-004: Change the sentence in SongComparison.CountSentence to: 'No bar differs by pitch or length in the 2 tracks that both songs have by name. Strings, playing marks, fingerings and texts are not compared.' Say the same in the guide's Compare paragraph. Change the expected text in SongCompareTests."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R2-B05-008: Two different reasons share one refusal sentence.",
+      "Root cause R3-U03-004: The sentence for 'nothing found' leaves out what was looked at.",
+      "Proof R2-B05-008: src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:339-343 (PasteCommand.CheckTracks): one null check covers a missing track and a missing staff (Staves.ElementAtOrDefault(group.Staff)), and the sentence speaks only of tracks.",
+      "Proof R3-U03-004: src/GuitarProWizard.Core/Editing/SongCompare.cs:26 (CountSentence) is the sentence without 'by pitch or length', the other branch below it has the words. SongCompare.cs:119 (WhatDiffers) compares the notes that src/GuitarProWizard.Core/Music/MusicReader.cs:58 (AddVoiceNotes) reads: start, length and sounding pitch; string and fret are never read and the technique text stays empty in the mode NotesAndRhythm that Compare uses. src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs:44 (TextOf) shows the sentence with nothing after it. The guide (docs/manual/guide.md:275) says that pitch, length and place are compared, so the limit itself is meant; the window does not tell it. tests/GuitarProWizard.Tests/Editing/SongCompareTests.cs (CountSentence_AgreesWithTheCounts_OneBarDiffers_TwoBarsDiffer) holds the sentence as it is. R2-U08-003 is about held and struck notes only; its fix does not change this sentence.",
+      "Other findings named here: R2-U08-003 = task SS-QB-C09-C03 (Compare says that no bar differs when a held note in one version is struck again in the other).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R3-U03-004: (R7-H18-005) The sentence and the guide also name the tempo and the time signature: Strings, playing marks, fingerings, texts, tempo and time signatures are not compared. Test: two songs that differ only in the tempo give this sentence.",
+      "R2-B05-008: (R10-L24-005; goes before the plan where the two differ) Ask in this order for each group: is there such a track; is it the same kind of music (compare with the first staff of the target track when the staff asked for is missing), with the sentence of today about another kind of track; only then the missing staff. Groups of both staves copied: the planned sentence. Only the second staff copied: The copied music is from the lower staff, but the track Flute has only one staff. Copy from the upper staff, or paste into a track with two staves. (Do not name Double staff here: it is for keyboard tracks only.) Tests: the lower staff alone into a flute, both staves into a flute, and the lower staff alone into a guitar, which gives the sentence about another kind of track.",
+      "R2-B05-008: (R12-U05-002; goes before the plan where the two differ) After SS-QB-C09-A04 music copied from the lower staff alone goes to the staff of the cursor, so it can be pasted into a flute with one staff and no longer needs a refusal. For the track of the cursor leave out the sentence and the test for only the second staff copied; keep them for a further track of the copy, and keep the sentence for both staves and the order of the questions. Test: the lower staff alone pasted into a flute works and keeps its pitches.",
+      "R3-U03-004: (R13-U03-001) Use one constant sentence in place of the shorter list: Only the notes are compared: pitch, place and length. Strings, playing marks, fingerings, texts, chord names, lyrics, sections, tempo, key and time signatures, repeats, endings, jumps, tuning, sounds and volume are not compared. Show it after both answers, also when bars differ, not only when none does. Say the same in docs/manual/guide.md:275. Tests in SongCompareTests: two songs that differ only in a repeat, and two that differ only in the tempo, give the answer that no bar differs with this sentence; two songs that differ in one note give the answer that 1 bar differs and the same sentence after it.",
+      "R3-U03-004: (R14-Q27-002) In the constant sentence name the loudness of the notes too, right after the playing marks. Leave the sentence out when no track of the two songs has the same name, because then nothing was compared."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R2-B05-008 no longer happens. How to see it: Track 1 a piano with two staves, track 2 a flute. Select a bar of the piano, Ctrl+C, cursor on the flute, Ctrl+V. With a guitar as track 2, click one note of the left hand and copy only that. (text checked against the code)",
+      "verification_method": "source_inspection"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R3-U03-004 no longer happens. How to see it: Save a copy of a song, move a note in the copy to another string with the same pitch or add a bend, save, then right-click the first song > Compare… and choose the copy. (text checked against the code)",
+      "verification_method": "source_inspection"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ClipboardTests|FullyQualifiedName~SongCompareTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

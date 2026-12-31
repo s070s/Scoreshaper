@@ -1,0 +1,96 @@
+{
+  "id": "U01",
+  "round": "r3",
+  "checked": [
+    "All of it was followed on paper (screen text, tooltip, guide, then the code behind the step) at head d56aaf70; the app was not started",
+    "Front page, step 1: choose or drop a folder, subfolders, the file types and their tooltips, the notice when no songs are found (MainWindow.xaml, MainWindow.xaml.cs, MainViewModel.FrontPage, NoSongsNotice, InputFileTypes)",
+    "Front page, step 2: every built-in preset, its description, the quick choices, the search and the summary line, compared with the settings the preset really sets (BuiltInPresets, PresetGuide, PresetSearch, PresetSummary)",
+    "Front page, step 3: save folder, Preview, Process, the question before a big run, Stop, the results table, its filter and its right-click menu (MainViewModel.Run, .RunSize, .RowMenu, .Watch, ResultRow, ResultSentences, ResultWords, ResultRowActions, SkipKinds)",
+    "Get started list and the practice list: adding, playing, ticking off, opening a part in the Editor (MainViewModel.GetStarted, .Practice, GetStartedList)",
+    "The catalogue of all songs: the preset, the columns, level, key fit, sorting and filter (CatalogWriter, SongFacts, SongLevel, SongFilter)",
+    "All settings, page by page, every row with its description and tooltip against what the setting does (SettingsPage.xaml, SettingsViewModel with .More, .Library and .Sheets, SettingsTexts, Choices, SettingsValidator)",
+    "The Sound, MIDI input and Editor keys pages (SoundViewModel, MidiInputViewModel, EditorKeysViewModel, SoundDevice, MidiInputHub)",
+    "Reset to the preset, Reset all settings, saving, renaming and deleting an own preset, export and import of settings (SettingsReset, PersonalSettings, PresetNameWindow, MainViewModel.SettingsFile)",
+    "Delete results and what it leaves or takes (OutputCleaner)",
+    "Help: quick start, user guide and its chapter links, shortcuts window with its search, Support page, About window, problem logs folder (HelpTexts, GuideLink, AppKeys, ShortcutsWindow, SupportPage, AboutWindow, MainViewModel.Help)",
+    "A song from a friend by mail: open, drop on the window, drop on the Editor, a file type that is not a song, the sentences for a damaged file (EditorViewModel.OpenDropped and OpenPath, EditorSongs, ReadFailures)",
+    "A song typed in from a text tab: the reader from the bytes to the tracks, the notice after opening, the Song check, the way back out as a text tab, and the tests that hold it (TextTabReader, EditorSongs.TextTabNotice, TextTabWriter, TextTabReaderTests). The rule for a tab line was also tried alone on sample lines with a small script outside the app",
+    "The guide: first chapters, the settings chapter, the chapters on opening songs and text tabs; QUICK-START.txt"
+  ],
+  "already_known": [
+    "R1-C13-002",
+    "R2-U02-004",
+    "R1-C18-001",
+    "R1-C13-008",
+    "R3-D10-002",
+    "R3-D17-002",
+    "R3-D17-003",
+    "R2-B09-005",
+    "R2-B09-006",
+    "R2-B09-008",
+    "R2-B09-009",
+    "R2-B17-009",
+    "R2-B16-002",
+    "R2-B16-005",
+    "R1-C15-007",
+    "R1-C15-010",
+    "R1-C15-011",
+    "R1-C15-012",
+    "R1-C15-014",
+    "R3-D11-002",
+    "R1-U01-002",
+    "R1-U01-003",
+    "R1-C04-003",
+    "R1-C04-005",
+    "R1-U02-001",
+    "R1-C17-009",
+    "R3-D07-003",
+    "R1-C01-012",
+    "R1-C01-017"
+  ],
+  "not_checked": [
+    "How the screens look and feel live (sizes, cut texts, focus, screen reader): the app may not be started",
+    "How playback, the count-in and a recorded take sound, and whether the Timing offset of the MIDI input page moves notes the way its text says",
+    "The pictures of the store page and of the guide against the real screens",
+    "The add-on for audio files (not part of this journey)"
+  ],
+  "findings": [
+    {
+      "id": "R3-U01-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "One unusual sign or one dash too many in a text tab: strings, whole rows or the octave go wrong, and no line is named",
+      "problem": "Tabs from the web often use signs that ScoreShaper does not know, such as 12s14 for a slide, a capital X or <12> for a harmonic, and typed tabs often have one line that is a dash too long. ScoreShaper then treats that line as if it were ordinary text. If the sign is on the thin e string, the other five strings open as a five-string bass, one octave too low and without the notes of the e string. If it is further down, the whole row is missing. If it is the only row, the message is 'There is no tab in this file.' although the tab is plainly there. The notice only says '1 other line of the text was ignored', so a beginner cannot find which line to repair.",
+      "proof": "src/GuitarProWizard.Core/Loading/TextTabReader.cs:48 (TabLine) accepts only dashes, digits, x h p b r / \\ ~ ( ) | and spaces after the first bar line; a line with s, t, v, capital X, < > or * does not match, and neither does a line without a bar line at its start. :129 (IsTabLine) then says no, and :96-114 (FindBlocks) ends the block of lines there. The lines that are left count as a tab of their own when there are 4 to 8 of them (:116). Top line broken: B G D A E are five lines; :390-409 (TuningOf) takes the standard five-string bass and moves each string to the nearest note of its letter, which gives B2 G2 D2 A1 E1, exactly an octave below the guitar strings, and :366 (isBass) gives the track a bass sound. Second line broken: G D A E become a four-string bass in the same way. Third or fourth line broken: no group of four is left, so :116-119 leaves the row out with a bare 'continue'. Lines of different length, or bar lines in different columns: :148-151 (ParseBlock) returns null, and the row is left out in the same silent way. With nothing left, :80-83 (Read) answers with NoTab (:24). src/GuitarProWizard.Core/Editing/EditorSongs.cs:139 onwards (TextTabNotice) gives only the number of ignored lines. Other mistakes do name the line ('Line 1 of the text cannot be read as a tab: ...', TextTabReader.cs:309), so the sentence exists. tests/GuitarProWizard.Tests/Loading/TextTabReaderTests.cs, Read_NoTab_SaysSo_AndOpensNothing, holds the 'no tab' answer also for a four-line tab with one dash too many.",
+      "how_to_see": "Make a .txt file with a normal six-line tab whose top line reads e|--12s14--| and whose other lines are as long. Editor, Open song: a five-string bass track opens, one octave low, without the notes of the e string. Then write 12/14 instead and add one dash to the B line only: 'There is no tab in this file.'",
+      "root_cause": "The reader knows only 'perfect tab line' and 'ordinary text'. A line that is clearly meant as a string of the tab but has a fault is put with the ordinary text, and what is left around it is read as if it were complete.",
+      "fix": "Class: recognise a faulty tab line and say so. Add one loose rule beside TabLine: an optional string letter, an optional colon, a bar line or dashes, and mostly dashes after it. When a line that fits the loose rule but not the strict one stands directly beside strict tab lines, or when a block of 4 to 8 lines is not aligned, throw the existing Problem sentence with the line number, for example 'Line 7 of the text cannot be read as a tab: the sign \"s\" is not known.' or 'Line 8 of the text cannot be read as a tab: its bar lines do not stand under those of the line above.' Nothing is opened, as with the other faults, so no wrong bass can appear. A line of words or chord names does not fit the loose rule and is still ignored and counted. Tests: 12s14 on the top line, on the second and on the third line; a capital X; one dash too many in the only row and in the second of two rows; words directly above a tab stay ignored. Change the four-line case in Read_NoTab_SaysSo_AndOpensNothing to the new sentence, and add the sentence to the guide under Open a text tab."
+    },
+    {
+      "id": "R3-U01-002",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A text tab with several rows and no bar numbers opens as one track per row, all playing at once from bar 1",
+      "problem": "A song written as a text tab goes over many rows, and tabs from the web or typed by hand seldom have bar numbers above the rows. ScoreShaper then takes every row for another instrument: a song of ten rows opens as ten tracks, Tab 1 to Tab 10, each a few bars long, and Play sounds all rows on top of each other. The notice after opening speaks about the rhythm and the ignored lines, but not about the tracks. The rule stands only deep in the guide, so a beginner thinks that the reader is broken or that the tab is bad.",
+      "proof": "src/GuitarProWizard.Core/Loading/TextTabReader.cs:315-334 (JoinRows): 'carriesOn' at :321 is true only when the row has a bar number above it that goes on from the row before; without a number FirstNumber is null (:166) and :322-326 starts a new track for each row. :356-370 (AlphaTexOf) writes each of them as a track that begins at bar 1. src/GuitarProWizard.Core/Editing/EditorSongs.cs:139 onwards (TextTabNotice) gets only the number of ignored lines and of Song check problems, so it cannot mention the tracks; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1470-1473 shows that notice as it is. The rule itself is on purpose: docs/manual/guide.md:686 describes it, the test Read_SeveralTabs_AreTracksInTheOrderOfTheText in tests/GuitarProWizard.Tests/Loading/TextTabReaderTests.cs holds it, and it was settled as answer E4-0279 (several tabs in one file are tracks). What was not looked at there is a tab with several rows and no numbers.",
+      "how_to_see": "Make a .txt file with two six-line tabs of two bars each, one under the other with an empty line between them and no numbers above them. Editor, Open song: two tracks, Tab 1 and Tab 2, both from bar 1. The song should be one guitar with four bars.",
+      "root_cause": "Without bar numbers the reader cannot tell the next row of the same guitar from another instrument, and it always picks the rarer case without telling the user.",
+      "fix": "Class: pick the usual case and say what was done. In JoinRows let a row without a bar number go on in the track before it when it has the same number of lines and the same string letters; a row with other letters or another number of lines, or with a bar number that does not go on, stays a track of its own. Give TextTabResult the number of rows joined this way and let TextTabNotice add one sentence, for example 'The 10 rows without bar numbers were read as one track, one after the other.' ScoreShaper's own export always writes bar numbers, so its files open as before. Tests: two rows without numbers are one track of four bars; a six-line and a four-line tab stay two tracks; two tabs that both start at number 1 stay two tracks; the notice has the sentence only when rows were joined. Change Read_SeveralTabs_AreTracksInTheOrderOfTheText and the sentence in the guide.",
+      "question": {
+        "text": "What should happen with several tabs in one text file when no bar numbers stand above them?",
+        "options": [
+          "Rows with the same strings go on in the same track, and the notice says so",
+          "Keep one track per row, but the notice says so and tells the user to put bar numbers above the rows",
+          "Ask each time a text tab is opened"
+        ],
+        "chosen": "Rows with the same strings go on in the same track, and the notice says so",
+        "why": "Nearly every tab on the web is one instrument over many rows, so this is right most of the time without a question. Two guitars with the same tuning in one file would then follow each other, but bar numbers that start again at 1 still keep them apart, and the notice tells the user what was done.",
+        "owner_question": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "id": "B11",
+  "round": "r2",
+  "verdicts": {
+    "R2-B11-001": {
+      "verdict": "changed",
+      "why": "True, but high and not critical. Example: guitar with program 25, bar 1 copied, pasted at bar 5 of a bass: Beat.Finish has put an Instrument mark with 25 on the guitar's first beat, Detach (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:118-139) clears only ties and the chord id, Write (:447-452) puts the copy into the bass, and MidiFileGenerator writes program 25 on the bass channels at bar 5; GpifWriter saves it as a sound change of the bass. The guide only promises that a pasted note keeps its pitch (docs/manual/guide.md:543) and no owner decision covers the instrument. All notes stay right, the change is heard at the next Play and one Undo takes it back, so it is in the class of the kept R1-C06-002 (tempo lost, high). The fix was missing the name text of a sound change.",
+      "severity": "high",
+      "title": "Pasting music copied from bar 1 changes the instrument of the track it is pasted into, up to that track's next sound change",
+      "fix": "In ClipboardContent.Detach clear copy.Automations, and clear the beat's text when it is only the name the app wrote for a sound change (SoundChangeSpot.IsOurText). In PasteCommand.Write collect the automations of the beats it removes, with their times, and put each on the pasted beat that now stands at that time (the nearest earlier one when none starts there, the first pasted beat for the first), as VoiceSlots.HandOverStart does; the name text of such a sound change goes with it. Undo already works through the snapshot. Tests: paste bar 1 of a guitar track into a bass track at a later bar, over the first beat of a track and over a beat with a sound change; the sounds at every bar start (SoundCarrier.ReadSoundsAtBarStarts) are the same before and after, and after Undo."
+    },
+    "R2-B11-002": {
+      "verdict": "changed",
+      "why": "True, high stays. Example: guitar G string, fret 3 (MIDI 58) pasted into a piano at the same pitch: in PlaceNote (src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:364-368) the pitch is equal and the staff has no strings, so it returns before the pitch is written; the note keeps String and Fret 3, and alphaTab reads fret 3 plus no tuning = MIDI 3. BarRules.NoteProblem (src/GuitarProWizard.Core/Editing/BarRules.cs:237-240) checks only tracks with strings, so nothing is said. Move to track is refused by PitchProblem (src/GuitarProWizard.Core/Editing/PianoRoll/RollOperations.Tracks.cs:176), which finds 3 instead of 58. Keyboard to guitar works. Only the fix is changed: the guide lines about the Piece question describe the score's paste; for the piano roll the owner decided in docs/PIANO-ROLL-REQUIREMENTS.md:599 (BR-GL43) that pitches pasted onto drums become the drum of the same MIDI number.",
+      "problem": "Copy notes of a guitar or bass track in the piano roll, go to a piano track and paste. The notes arrive with their fret number as the pitch: the third fret becomes one of the lowest notes there is, far below the music. No message appears. The same paste into a drum track writes guitar notes on the drum staff instead of the drums with the same numbers, and drum hits pasted into a piano track, or into a drum track whose kit is listed in another order, become other notes or other drums. Move to track and Copy to tracks notice the wrong pitch and refuse with 'A note would not sound the same in that track', so guitar notes cannot be taken to a piano track in the piano roll at all.",
+      "fix": "In PlaceNote also treat the note as moved whenever the copied note and the target track are of different kinds (strings, plain pitch, drums) and always when the target is a drum track. Before a pitched note is written clear String, Fret and PercussionArticulation (a left-over string wins over the pitch otherwise). Drums always get their number from the target track's own kit (DrumKit.IndexOf), and ResolveUnstringed checks the kit for every hit that comes from a copy. Guitar or keys onto drums: the drum of the same MIDI number, as BR-GL43 says, and a refusal that names the number when the kit has no such drum. Drums onto a pitched track: refuse with a sentence like the one for moving drum notes. Add one line about this to the piano roll part of the guide. Tests: roll paste, Move to track and Copy to tracks from guitar to piano keep every sounding pitch and survive a save; guitar to drums; drums to piano is refused; drums to a kit in another order keep their sounds."
+    },
+    "R2-B11-003": {
+      "verdict": "confirmed",
+      "why": "High stays. Example: quarter notes at beats 1 and 3 with a rest at beat 2, box round the two notes only: BuildGroups (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:167-172) stores the sum of the lengths and not where each beat starts, and Write (:445-464) puts the notes at beats 1 and 2. The comment at :80 shows the gap was meant to stay, the piano roll keeps it, and no test or guide line says otherwise. Not in the kept list."
+    },
+    "R2-B11-004": {
+      "verdict": "confirmed",
+      "why": "High stays. ExtendTo (src/GuitarProWizard.Core/Editing/Selection.cs:273-289) takes every track between the two ends; none of its callers in EditorMouse.cs (:132, :137, :164) asks which tracks are shown. With tracks 1 and 3 shown and 2 hidden, a drag from 1 to 3 and Delete empties track 2 unseen. Owner decision BR-GL27 (docs/PIANO-ROLL-REQUIREMENTS.md:583) says hidden tracks are never touched."
+    },
+    "R2-B11-005": {
+      "verdict": "changed",
+      "why": "True for a drag: the cursor stays on beat 1 (src/GuitarProWizard.Core/Editing/EditorMouse.cs:87-117), so Shift+Right moves it to beat 2 and ExtendTo gives beats 1-2. The box part holds only for the box that starts a new selection (Alt and drag); a Ctrl box goes through Selection.Combine, which does set the start, so Shift+click works after it. The proposed cursor move at the end of a drag would change where Paste, Details and Play begin, so the fix is changed.",
+      "problem": "Drag over eight beats and press Shift+Right to add one more: the selection shrinks to two beats. Draw a box with Alt round some notes and then hold Shift and click a later beat to make it longer: only the clicked beat is selected. The guide says Shift and a click selects up to the clicked beat, like Shift+Left and Shift+Right.",
+      "how_to_see": "Drag from beat 1 to beat 8 and press Shift+Right: beats 1 and 2 are selected. Then hold Alt, draw a box round some notes, and Shift+click a beat two bars later: only that beat is selected.",
+      "fix": "Let Selection remember both ends: the anchor and the beat the last ExtendTo went to. Extend (EditorKeyActions) goes on from that second end when there is a selection, and only then moves the cursor; the cursor does not move at the end of a drag. SelectNotes sets the anchor to the first note in time and the second end to the last. Tests: drag 1 to 8 then Shift+Right gives 1 to 9, Shift+Left gives 1 to 7; an Alt box then Shift+click gives the range from the first note to the click; the cursor is still on the pressed beat after a drag."
+    },
+    "R2-B11-006": {
+      "verdict": "confirmed",
+      "why": "FindTargets (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:410-415) needs a beat that starts exactly at the group's place. With a second track whose first copied note is on beat 2, an empty bar has one whole rest starting at beat 1, so the paste is refused. The fix of R1-C09-004 splits rests only in a voice it makes itself, so it does not cover this."
+    },
+    "R2-B11-007": {
+      "verdict": "confirmed",
+      "why": "After the last beat EditorCursor.Position is null (src/GuitarProWizard.Core/Editing/EditorCursor.cs:84), and Paste (src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:286-290) answers 'Place the cursor on a note or rest first.', although the guide (docs/manual/guide.md:387, :399) gives that place as the one where the song goes on. R1-C09-004 does not cover it."
+    },
+    "R2-B11-008": {
+      "verdict": "confirmed",
+      "why": "PasteNotes (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:103-104) shows the skip sentence after the edit; after a refusal that sentence is empty, and ShowMessage with an empty text sets the message to empty (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:213-217), so the refusal is gone at once. R1-U09-004 names the same line, but its fix joins two texts that are both empty after a refusal and would still wipe it."
+    },
+    "R2-B11-009": {
+      "verdict": "confirmed",
+      "why": "The roll's selection always starts anew: SelectFromRoll (src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:374-386) replaces it and nothing in the roll reads Selection.Mode. The guide (docs/manual/guide.md:539, :757-769) names no exception for the piano roll, and no roll requirement does. Low stays, as Ctrl and Shift do the same job."
+    }
+  },
+  "extra": []
+}

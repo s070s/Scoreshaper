@@ -1,0 +1,310 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C07-B04",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.3336041466,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C07-B12"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T23:04:00Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "5050e80a",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:56:56Z",
+      "updated_at": "2026-12-26T23:54:18Z",
+      "completed_at": "2026-12-26T23:54:18Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "5050e80a"
+  },
+  "task": {
+    "title": "Fix R7-H13-004: Chord boxes high on the neck show open strings as fretted ones, and a transpose moves those strings wrongly",
+    "objective": "R7-H13-004: After import, for each chord with FirstFret above 1, set every string whose value is FirstFret - 1 to 0. Only when a beat with this chord plays a note of that string on fret FirstFret - 1 is it a fretted string (the Holdsworth case): then keep it and lower FirstFret by one, so the dot is inside the box. This needs no look into the file, and works for .gp and .gpx. The writer must write 0 for an open string in every box, also in one made in the app: correct negative frets to 0 in the written score.gpif, where ToBytes repacks the file. Boxes in files that older versions saved with a negative fret still open as 0. Tests: base 6 with frets 0,1,3,3,0,0 opens as 0,7,9,9,0,0 with first fret 7; the Chord box window accepts it unchanged; it is the same after a Guitar Pro save; a box made in the app with the same frets holds no negative number in the file; a transpose by 2 treats its open strings as it does in a box on fret 1.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-H13-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/Repitcher.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-H13-004 (medium, functional): Many guitar chords mix high frets with open strings, for example E5 on frets 7 and 9 with the low E and the two high strings open. In the chord box of such a chord ScoreShaper takes the open strings for strings pressed one fret below the box. On the printed sheet a dot stands above the box and a 0 has no ring; in the Chord box window OK refuses with 'The dot on fret 6 is outside the 5 frets that start at fret 7', although nothing was changed. After a transpose or retune the open strings are moved like fretted ones, so the saved box shows a wrong chord. In the 201 real songs this is about 80 chord boxes in 9 songs, mostly Dream Theater. Fix: After import, for each chord with FirstFret above 1, set every string whose value is FirstFret - 1 to 0. Only when a beat with this chord plays a note of that string on fret FirstFret - 1 is it a fretted string (the Holdsworth case): then keep it and lower FirstFret by one, so the dot is inside the box. This needs no look into the file, and works for .gp and .gpx. The writer must write 0 for an open string in every box, also in one made in the app: correct negative frets to 0 in the written score.gpif, where ToBytes repacks the file. Boxes in files that older versions saved with a negative fret still open as 0. Tests: base 6 with frets 0,1,3,3,0,0 opens as 0,7,9,9,0,0 with first fret 7; the Chord box window accepts it unchanged; it is the same after a Guitar Pro save; a box made in the app with the same frets holds no negative number in the file; a transpose by 2 treats its open strings as it does in a box on fret 1."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-H13-004: After import, for each chord with FirstFret above 1, set every string whose value is FirstFret - 1 to 0. Only when a beat with this chord plays a note of that string on fret FirstFret - 1 is it a fretted string (the Holdsworth case): then keep it and lower FirstFret by one, so the dot is inside the box. This needs no look into the file, and works for .gp and .gpx. The writer must write 0 for an open string in every box, also in one made in the app: correct negative frets to 0 in the written score.gpif, where ToBytes repacks the file. Boxes in files that older versions saved with a negative fret still open as 0. Tests: base 6 with frets 0,1,3,3,0,0 opens as 0,7,9,9,0,0 with first fret 7; the Chord box window accepts it unchanged; it is the same after a Guitar Pro save; a box made in the app with the same frets holds no negative number in the file; a transpose by 2 treats its open strings as it does in a box on fret 1."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R7-H13-004: The file counts frets from the start of the box but uses 0 for an open string; alphaTab adds the start of the box to that 0 as well.",
+      "Proof R7-H13-004: alphaTab's GpifParser._parseDiagramItemForChord stores each string as baseFret + fret. For an open string the file holds fret 0, so it becomes baseFret instead of 0. The app reads 0 as open everywhere: src/GuitarProWizard.Core/Editing/ChordCommands.cs:257 (ChordBox.Of) copies the frets, src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:86 shows an open mark only for 0, and src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:162 (Problem) refuses a fret below the first. src/GuitarProWizard.Core/Pitch/Repitcher.cs:250-252 (MoveDiagram) moves the string and src/GuitarProWizard.Core/Pitch/Repitcher.cs:270 sets a new first fret, after which the save writes a real fret. alphaTab's ChordDiagramGlyph draws the dot one row above the box. Counted: 93 boxes in 10 songs have fret 0 and a base above 0. In the 79 boxes of nine songs the notes under the box play such a string open in 38, on the base fret in none, and leave it out in the rest: E5 with base 6 is played 0-7-9-9-0-0 in 'Dream Theater - Take The Time'. In the tenth song, 'Allan Holdsworth - Metal Fatigue' (14 boxes), 7 boxes have notes on the base fret itself. The other direction is wrong too: GpifWriter writes fret minus FirstFret plus 1, so a box made in the app with frets 0-7-9-9-0-0 and first fret 7 (ChordBox.FirstFretFor) is saved with fret -6 for its open strings; alphaTab turns it back into 0, what Guitar Pro shows for it is not known.",
+      "Other findings named here: R4-E01-001 = task SS-QB-C07-B12 (When a clarinet, saxophone or trumpet is the first track, a Guitar Pro save gives the other tracks a wrong key signature).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-H13-004: (R8-J03-004; goes before the plan where the two differ) Look at the notes only for files that the app did not write. In a file with the own mark of the app (R4-E01-001, SS-QB-C07-B12, writes it into every new file; build this task after it or bring the mark in here) a string with the number 0 in the file is always open, because the app writes a pressed string always as 1 or more. For that every box the app holds must have its pressed strings at or above the first fret: after the import of any format lower the first fret of a box to its lowest pressed string when one lies below it. Tests in addition: the box 0-7-9-9-0-0 with first fret 7 on a beat with a note on fret 6 of an open string is saved and comes back the same; a file without the mark with base 6, fret 0 and a note on fret 6 opens as a pressed string with first fret 6 and is the same after a save and reopen; a .gp5 box with a pressed string below its first fret can be saved.",
+      "R7-H13-004: (R8-J09-007; goes before the plan where the two differ) The mark and the method that finds it come from SS-QB-C07-B12; do not write a second one.",
+      "R7-H13-004: The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this is block (C), chord boxes, for .gp and .gpx; the last rule (no pressed string below the first fret, any format) stands at the end of block (G), when no fret and no string changes any more."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R7-H13-004 no longer happens. How to see it: Open 'Dream Theater - Take The Time (ver 5 by Khashoggi).gp', put the cursor on an E5 chord with a box (0-7-9-9-0-0), Note, Chord box, OK: it is refused. Print the part: a dot stands above the E5 box. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ChordBoxTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

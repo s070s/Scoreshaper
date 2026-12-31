@@ -1,0 +1,79 @@
+{
+  "id": "Q15",
+  "round": "r14",
+  "checked": [
+    "List made with rg over src of every place that touches Windows from outside: screens, scaling, colours, contrast theme, power, session end, focus and mouse capture, clipboard, drops and drags, printing, sound, microphone, MIDI devices, file watching (291 lines), each read with its callers",
+    "Window place and size (WindowPlacementKeeper, WindowPlacement, MainWindow full screen, ToolDialog, MenuSizes, Kit map): screen taken away, other scaling, smaller second screen, taskbar at another edge",
+    "Scaling and resolution changes on the score, the overlay, the menus at the cursor, the piano roll and the preview strip",
+    "Light, dark, main colour, accent colour and contrast theme changed while the program is open (App, AppLook): score, overlay, overview strip, waveform, fretboard, keyboard, bend graph, chord box, roll, notices, preview strip; the score event also refreshes the overlay, the overview and the fretboard pane",
+    "Shutdown and sign-out (OnSessionEnding, OnClosing, ConfirmLeave) with an unsaved song, a run, watching, an open tool window, an audio export and a file export",
+    "Sleep, lock and loss of the focus during play, recording, mouse drags on score, overview, roll and preview strip, and held keys",
+    "Sound: default speakers changed, speakers gone, no MIDI output, sampled sound, added audio file, microphone, MIDI keyboard pulled out and put back",
+    "Clipboard held by another program, songs dropped on the Editor, the roll, the Start page and the Audio page, drops from zip and mail programs, drag out to other programs, start with a file name",
+    "Printing without a printer or with a stopped one; a watched folder on a drive that goes away; little memory; second copy and second user",
+    "Finger, pen and touchpad: every ScrollViewer of the app, the scroll area style of the Windows 11 look that ships with .NET 10, the mouse handlers of score and roll, and the decision D-touch of the piano roll"
+  ],
+  "already_known": [
+    "R1-C02-009",
+    "R1-C09-010",
+    "R1-C12-002",
+    "R1-C12-003",
+    "R1-C12-010",
+    "R1-C14-010",
+    "R1-C18-003",
+    "R1-C18-004",
+    "R1-U09-015",
+    "R1-U10-007",
+    "R1-VC13-003",
+    "R3-D10-006",
+    "R3-D12-004",
+    "R3-U10-002",
+    "R4-E05-003",
+    "R4-E21-003",
+    "R5-F15-002",
+    "R5-F15-003",
+    "R5-U10-001",
+    "R5-U10-002",
+    "R9-U03-001",
+    "R9-U10-001",
+    "R11-U07-001",
+    "R12-U10-001",
+    "R13-VU09-001"
+  ],
+  "not_checked": [
+    "Nothing was seen in the running app: a real screen change, sign-out, sleep, lock screen, remote desktop, contrast theme, printer, pulled-out sound device or touchscreen",
+    "Whether holding a finger still on the piano roll counts as a right-click and so deletes a note or opens a menu; Windows and WPF decide that together",
+    "How long the window stands still when Windows reports a changed setting often (for example a picture show as desktop background); every report sets the look and draws the score again (src/GuitarProWizard.App/App.xaml.cs:63)",
+    "Whether the zip and mail programs in use hand over a path at a drop; only the code that takes the path was read"
+  ],
+  "findings": [
+    {
+      "id": "R14-Q15-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "On a touchscreen a finger cannot scroll the pages of All settings, the three steps, the text windows and the tool windows",
+      "problem": "On a laptop or tablet with a touchscreen you push a page up with a finger to read on. Most programs do that. In ScoreShaper nothing moves on the pages of All settings, on the three steps of the Start page, in the text windows, in the tool windows and in the lists of tracks in Export and Print. You must hit the narrow scroll bar at the side with the finger, or use the touchpad or a mouse. The project decided for the piano roll that a finger or a pen works like the mouse, so touch was meant to work.",
+      "proof": "The scroll areas are plain ScrollViewer elements: src/GuitarProWizard.App/SettingsPage.xaml:105, :198, :364, :447, :603, :664, :763, :830, :891, :925, :969 and :1024 (all pages of All settings), src/GuitarProWizard.App/MainWindow.xaml:115 (StepsScroll, the three steps) and :1041 (details of a row), src/GuitarProWizard.App/TextWindow.xaml:21 (PageScroll), src/GuitarProWizard.App/ShortcutsWindow.xaml:27, src/GuitarProWizard.App/ToolDialog.xaml:19, src/GuitarProWizard.App/ExportWindow.xaml:30, src/GuitarProWizard.App/PrintWindow.xaml:18. In WPF such an area answers a finger only when its PanningMode is set; the default is None. PanningMode is written nowhere in src, and src/GuitarProWizard.App/App.xaml has no style of its own for scroll areas. The style the app gets from the Windows 11 look of .NET 10 (DefaultScrollViewerStyle in PresentationFramework.Fluent.dll 10.0.16, read from the file) sets the frame, the template and two drawing switches, not PanningMode. The decision: D-touch in the handoffs file docs/PIANO-ROLL-REQUIREMENTS.md, 'Work with a finger or pen like the mouse'. No earlier finding speaks of touchscreens.",
+      "how_to_see": "On a PC with a touchscreen open All settings, page Split, make the window low enough that the page is longer than the window, and push the page up with a finger. It stays where it is. The same with the Quick start and What's new windows.",
+      "root_cause": "The scroll areas keep the default of WPF, which does not answer to touch, and touch was never tried outside the piano roll.",
+      "fix": "Smallest change: one style for ScrollViewer without a key in src/GuitarProWizard.App/App.xaml, based on DefaultScrollViewerStyle, that sets PanningMode to VerticalFirst. Scroll areas inside the templates of lists and tables keep what their own control says. Look at it once on a touchscreen: a page scrolls, a slider and a drop-down list inside the page still work, and a short tap still presses a button. No unit test can show it.",
+      "open_task": null
+    },
+    {
+      "id": "R14-Q15-002",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "When the PC is locked or you switch to another program while you draw a selection box on the score, the box stays on the music until the next click",
+      "problem": "You hold Alt and drag a box round some notes in the score. Before you let go, you change to another program with Alt+Tab, or the lock screen comes. You let the mouse button go there. Back in ScoreShaper the half-drawn box is still on the music, although no button is held. It also stays at the same place of the window when you scroll, so it then lies over other bars. Only the next click on the music takes it away. The piano roll does it right: there the drag is cancelled.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:457-459 (MusicArea) listens to the press, the move and the release of the mouse, but not to the loss of the mouse. The box is kept in src/GuitarProWizard.Core/Editing/EditorMouse.cs:105 (Drag) and taken away only at :123 (Release). The only way there is src/GuitarProWizard.App/EditorView.xaml.cs:897-901 (OnMusicRelease), which calls EditorViewModel.ReleaseClick; that needs a release over the window. Until then src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1721 (RebuildOverlay) hands the old box to every new drawing of the marks, and src/GuitarProWizard.Core/Editing/EditorOverlay.cs:104 draws it in window pixels, so it does not move with the music. A move of the mouse without the button does not end it (src/GuitarProWizard.App/EditorView.xaml.cs:881-895 goes to HoverAt, which only draws the marks again). The other two drawn areas do handle the loss: src/GuitarProWizard.App/PianoRollView.xaml.cs:386 (OnSurfaceLostCapture, with the comment 'Alt+Tab, a window on top') and src/GuitarProWizard.App/PartPreview.cs:366 (OnLostMouseCapture). No earlier finding speaks of the drag on the score; R4-E15-001 is about a right-click in the piano roll.",
+      "how_to_see": "Open a song in the Editor in the maximised window. Hold Alt, press on the music and drag a box over some notes. Keep the mouse button down, change to another maximised program with Alt+Tab, let the button go there and come back. The box is still there; turn the wheel, and it stays while the music moves.",
+      "root_cause": "The score ends a drag only at the release of the mouse button and has no step for a drag that is broken off from outside.",
+      "fix": "Add LostMouseCapture to MusicArea in src/GuitarProWizard.App/EditorView.xaml and call Model.ReleaseClick() there; then OnMusicRelease only needs to let the mouse go, because that raises the same event. ReleaseClick may run twice without harm. What the box had selected so far stays selected. Test in Core: after Press with the box switch, Drag and Release, DragBox is null, also when Release comes twice. Look once at Alt+Tab in the running app.",
+      "open_task": null
+    }
+  ]
+}

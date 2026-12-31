@@ -1,0 +1,64 @@
+{
+  "id": "K09",
+  "round": "r9",
+  "checked": [
+    "Fourteen state machines rebuilt in Node from the guards in the code and walked through every order of up to seven events: play, recording, MIDI keyboard, reading tracks and tunings of the songs folder, batch run, backup copies, sound output, closing the window, play-along audio, opening songs, watch folder, Audio page, drag and undo, tuner. Every hit was followed through the C#",
+    "Play, pause, stop and loop: SongPlayer, PlaybackEngine, EditorPlayback, EditorTransport, SpeedTrainer, EditorViewModel, MainViewModel.Play, MainViewModel.Practice, MainViewModel.Preview, PracticeMarking, PracticePlayback",
+    "Recording and count-in: EditorViewModel.PianoRollRecording, PianoRollViewModel.Recording, EditorViewModel.MidiKeyboard, RollRecordingSession, RollTakeRecorder, RollHeldKeys, RollMidiStepEntry",
+    "MIDI keyboard, tuner and microphone: MidiInputHub, WindowsMidiInput, MidiInputDeviceList, LiveKeyPlayer, MidiInputViewModel, MicrophoneListener, TunerWindow",
+    "The sound device coming and going: SoundDevice, SwitchedOutput, SampledSound, SampledOutput, SampledSynth, SoundThread, WindowsMidiOutput, SoundViewModel",
+    "A batch run with cancel and close: MainViewModel.Run, MainViewModel.RunSize, BatchProcessor, RunSizeGuard, RecycleBinQuestion, RowBuildingProgress, LibraryChecks, SongLookups",
+    "The watch folder: MainViewModel.Watch, FolderWatcher, WatchBatch, WatchSession, WatchedFiles",
+    "Export, print and compare: EditorViewModel.Export, .Print, .Compare, AudioExportWindow, AudioExportJob, AudioRender",
+    "The recovery timer: EditorViewModel.Backups, EditorBackups, SongReadGate",
+    "Opening, reloading, saving and closing a song: EditorViewModel, EditorViewModel.Files, .Parts, .Actions, .Panes, LatestOpen, EditorFileActions, EditorFilesViewModel, MainWindow, App",
+    "The Audio page and the Add-on program: AudioViewModel, AudioViewModel.Job, AudioViewModel.Result, AudioView, SoundLength, AddonLocator, AudioResultScreen, AudioSongSaver, AudioAddonJob",
+    "Play-along audio: EditorViewModel.BackingAudio, BackingAudioPlayer, BackingAudioFile, BackingAudioCursor",
+    "Undo while a drag is held: PianoRollViewModel.Mouse, .Input, .Ruler, .Lane, .Play, RollGestures, RollChangeCommand, EditHistory, EditorMouse, PianoRollView, EditorView",
+    "Every await, Task.Run and BeginInvoke of the app project: what happens when an older answer arrives after a newer one"
+  ],
+  "already_known": [
+    "R1-C02-009", "R1-C02-010", "R1-C04-011", "R1-C12-002", "R1-C12-010", "R1-C12-014", "R1-C12-017", "R1-C13-002", "R1-C17-003", "R1-C17-015",
+    "R1-C18-002", "R1-C18-003", "R1-U10-002", "R1-VC13-002", "R1-VC13-003", "R2-B08-002", "R2-B08-003", "R2-B08-004", "R2-B08-006", "R2-B08-007",
+    "R2-B10-007", "R2-U07-001", "R3-D08-001", "R3-D08-002", "R4-E02-005", "R4-U10-002", "R5-F10-002", "R5-F10-003", "R5-F10-006", "R5-F12-004",
+    "R5-F15-001", "R5-F15-002", "R5-F15-003", "R5-F18-002", "R6-G13-013"
+  ],
+  "not_checked": [
+    "Nothing was seen in the running app: real sound devices, keyboards and microphones being unplugged, the exact time between events, and how Windows moves the focus and the mouse capture while a dialog opens.",
+    "The state machines are copies of the guards, not the program itself. They go seven events deep and count takes, songs and openings only up to a small number, so a fault that needs eight or more events, or exact times, would not show.",
+    "Two threads inside one step (the sound thread, the MIDI thread, the file watcher's thread) were followed by reading only; the machines treat each step as undivided.",
+    "MainViewModel.RunBatchAsync: after an unexpected error the songs that wait for a key do not come back into the table. No realistic error that gets as far as this safety net was found, so it is not a finding.",
+    "Pause during a batch run: the program has no such button, only Stop.",
+    "Not read: PianoRollViewModel.Keys, .Placing and .RulerBars, SettingsViewModel with its two other parts, MainViewModel.RowMenu, ToolDialog, RecycleBinShell and EditorKeyBindings. Of SongProcessor only the places that ask for Stop, and of MainViewModel.SettingsFile and .Drag only the places that start work in the background."
+  ],
+  "findings": [
+    {
+      "id": "R9-K09-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "After a change of the songs folder the Editor's file list can jump back to the old folder, or become empty, when the old folder answers late",
+      "problem": "The Editor's file list is read in the background each time the Editor is shown. If the songs folder is on a slow drive, for example on the network, and you go back, choose another folder and open the Editor again, both folders are read at the same time. The new folder is shown first. When the slow one is done, its songs take the place of the new ones, and when it could not be reached, the groups with your songs disappear. The list stays wrong until the Editor is shown again or a song is saved, renamed or deleted.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:489 (OnVisibleChanged) starts RefreshAsync each time the page is shown and never asks whether one is running. src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:54 (RefreshAsync) takes the two folders of that moment, line 56 reads them on another thread, and lines 67-69 put the answer into lists and facts and rebuild the tree without asking whether a newer reading was started. Order: shown with folder A (slow), hidden, folder B chosen, shown again, B is done and shown, A is done and replaces B. src/GuitarProWizard.Core/Editing/EditorFiles.cs:22 (Scan) gives an empty list for a folder that cannot be read, so a drive that does not answer empties the groups. A change of the folder does not start a reading by itself, so nothing puts it right. Opening a song has the guard that is missing here: src/GuitarProWizard.Core/Editing/LatestOpen.cs:15 (IsLatest). Known R2-B06-003 and R9-K10-005 are about the speed of the search and about a reading that fails, not about the order of two readings.",
+      "how_to_see": "Choose a songs folder with very many files on a slow network drive and open the Editor. Go back at once, choose a small folder on the PC and open the Editor again. The small folder's songs appear and are replaced by those of the network folder a little later.",
+      "root_cause": "Each reading of the folders writes its answer into the list, also when a newer reading was started after it.",
+      "fix": "In EditorFilesViewModel take a number from a LatestOpen object at the start of RefreshAsync, and after the reading return without changing anything when IsLatest says no. Test: two refreshes with two folders, the first one held back until the second is done; the list shows the second folder's songs.",
+      "open_task": null
+    },
+    {
+      "id": "R9-K09-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "'Use the built-in bank' or 'Reset all settings' while a new sound bank is still being checked is undone when the check ends",
+      "problem": "When you choose a sound bank, ScoreShaper first reads the whole file, which can take several seconds for a big one. If you change your mind in that time and press 'Use the built-in bank', the page says that ScoreShaper's own bank is used from the next Play. A moment later the check is done, and the new bank is put in after all. The same happens when you reset all settings during the check. The page does say which bank it is, but it is not the one you chose last.",
+      "proof": "src/GuitarProWizard.App/ViewModels/SoundViewModel.cs:96 (ChooseBank) waits for SampledSynth.ProblemOf, which loads the whole bank (src/GuitarProWizard.App/Sound/SampledSynth.cs:65). Lines 103-106 then always save the path and say '... is used from the next Play', without asking whether another choice was made meanwhile. src/GuitarProWizard.App/ViewModels/SoundViewModel.cs:110-116 (UseBuiltInBank) only empties the path and does not stop the check. Its button at src/GuitarProWizard.App/SettingsPage.xaml:1044 is off only while the built-in bank is in use; with another bank in use it can be pressed during the check, because only the button 'Choose a sound bank' is off while its own command runs. src/GuitarProWizard.App/ViewModels/MainViewModel.SettingsFile.cs:22 (ResetAllSettings) loads fresh settings without the bank and does not stop the check either; the path is then written into the settings of that moment (src/GuitarProWizard.App/ViewModels/MainViewModel.cs:108). Known R3-D08-001 is the same kind of fault in another place: there a bank that is loading for Play wins over the choice, here the choice itself is written over in the settings, and the repair in SampledSound would not change that.",
+      "how_to_see": "With one bank of your own in use, choose a second, very big one, and press 'Use the built-in bank' while the page says 'Checking the sound bank…'. Wait: the big bank is in use.",
+      "root_cause": "The check of a sound bank writes its result into the settings without asking whether it is still the last choice.",
+      "fix": "Give each choice on the Sound page a number (a LatestOpen object): ChooseBank takes one before the check, UseBuiltInBank drops all earlier ones, and so does a new small method that MainViewModel.ResetAllSettings calls (not ShowChoice, which also runs when the page is only opened again). After the check ChooseBank returns without a word when its number is no longer the latest. Let the check be a function given to SoundViewModel, so the test needs no bank. Tests: built-in chosen during the check stays; a reset during the check stays; without another choice the checked bank is used.",
+      "open_task": null
+    }
+  ]
+}

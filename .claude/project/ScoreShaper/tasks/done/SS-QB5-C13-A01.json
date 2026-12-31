@@ -1,0 +1,336 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB5-C13-A01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7157176380001,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T03:16:50Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "514a014d",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T21:27:37Z",
+      "updated_at": "2026-12-25T03:40:10Z",
+      "completed_at": "2026-12-25T03:40:10Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "514a014d"
+  },
+  "task": {
+    "title": "Fix R5-F11-001: While the song plays, the right-click menu, a click on a tempo, key or time mark, the Details boxes and the Chord box, Text and Chord name wind…",
+    "objective": "R5-F11-001: The hold in EditorTransport is the right cure: while it is held Tick works out the play line and the lit notes but leaves screen.Cursor alone, and Follow goes by the play line. Points to add to it: (1) take the hold also in ClickAt before sidePanel.Open, and in RunMenu for a line that opens a box of Details, and keep it until that box has lost the keyboard; (2) take it in MenuAt before EditorMenu.Select, and let it go when no menu opens (ShowMenu returns early with an empty list); (3) WPF closes the menu before it raises Click, so do not let go in Closed itself but afterwards (BeginInvoke at Background priority), else the cursor can move between the two; (4) the lines of the Bar menu that read the live cursor (Delete bar without a selection) can also keep the 'bar' of BarItems, as Insert bar does: one line, and right even without the hold; (5) give the hold back in a finally around each window, and clear it when the song is closed. Tests in EditorTransportTests: a tick while held moves the highlight and not the cursor, and after the hold the cursor follows again; EditorMenu: Items for a chord in bar 3, a tick in bar 9, Delete bar deletes bar 3 and Tempo opens for bar 3; EditorSidePanel: Open on a tempo mark, a tick of a later bar while held, Set tempo writes to the mark's bar; ToolRunner: ask runs a tick of a later bar, and the text and the chord box are written where the window was opened.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R5-F11-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TempoTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PanelFieldViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ToolRunner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R5-F11-001 (high, functional): The cursor travels with the music and is put back on the sounding beat every 40 ms, also while a menu, a box or a window is open. The song plays in bar 9: right-click a chord in bar 3 beside its note heads and choose Bar, Delete bar. Bar 9 is deleted in every track, bar 3 is still there, and no message says so. Whoever then repeats it, now that the music has stopped, loses bar 3 as well and may never notice that bar 9 is gone. A right-click exactly on a note does not help for Tempo, Time signature, Key signature and Repeat of the same menu: they too go to the bar that sounds. The same happens with a click on the tempo, key, time or repeat mark of bar 1, which the guide says opens its box: the value you type or choose is written into bar 9, and a new time signature even lays out the music again from there. With nothing selected, Chord box, Text and Chord name are written on a later chord than the one the window was opened for: a chord box drawn for 12 seconds in 4/4 at 120 lands 6 bars later. Undo brings everything back. Fix: The hold in EditorTransport is the right cure: while it is held Tick works out the play line and the lit notes but leaves screen.Cursor alone, and Follow goes by the play line. Points to add to it: (1) take the hold also in ClickAt before sidePanel.Open, and in RunMenu for a line that opens a box of Details, and keep it until that box has lost the keyboard; (2) take it in MenuAt before EditorMenu.Select, and let it go when no menu opens (ShowMenu returns early with an empty list); (3) WPF closes the menu before it raises Click, so do not let go in Closed itself but afterwards (BeginInvoke at Background priority), else the cursor can move between the two; (4) the lines of the Bar menu that read the live cursor (Delete bar without a selection) can also keep the 'bar' of BarItems, as Insert bar does: one line, and right even without the hold; (5) give the hold back in a finally around each window, and clear it when the song is closed. Tests in EditorTransportTests: a tick while held moves the highlight and not the cursor, and after the hold the cursor follows again; EditorMenu: Items for a chord in bar 3, a tick in bar 9, Delete bar deletes bar 3 and Tempo opens for bar 3; EditorSidePanel: Open on a tempo mark, a tick of a later bar while held, Set tempo writes to the mark's bar; ToolRunner: ask runs a tick of a later bar, and the text and the chord box are written where the window was opened."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R5-F11-001: The hold in EditorTransport is the right cure: while it is held Tick works out the play line and the lit notes but leaves screen.Cursor alone, and Follow goes by the play line. Points to add to it: (1) take the hold also in ClickAt before sidePanel.Open, and in RunMenu for a line that opens a box of Details, and keep it until that box has lost the keyboard; (2) take it in MenuAt before EditorMenu.Select, and let it go when no menu opens (ShowMenu returns early with an empty list); (3) WPF closes the menu before it raises Click, so do not let go in Closed itself but afterwards (BeginInvoke at Background priority), else the cursor can move between the two; (4) the lines of the Bar menu that read the live cursor (Delete bar without a selection) can also keep the 'bar' of BarItems, as Insert bar does: one line, and right even without the hold; (5) give the hold back in a finally around each window, and clear it when the song is closed. Tests in EditorTransportTests: a tick while held moves the highlight and not the cursor, and after the hold the cursor follows again; EditorMenu: Items for a chord in bar 3, a tick in bar 9, Delete bar deletes bar 3 and Tempo opens for bar 3; EditorSidePanel: Open on a tempo mark, a tick of a later bar while held, Set tempo writes to the mark's bar; ToolRunner: ask runs a tick of a later bar, and the text and the chord box are written where the window was opened."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R5-F11-001: The place a window, menu or box works on is the live cursor, and the play timer goes on moving that cursor while the window, menu or box is open.",
+      "Proof R5-F11-001: 1) The cursor: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2543 (OnPlayTick) runs every 40 ms and calls src/GuitarProWizard.Core/Editing/EditorTransport.cs:436 (Tick), which moves the cursor to the sounding beat each time (:445). It asks only whether the song plays and whether the page is hidden. The timer is a DispatcherTimer (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:67), so it goes on under ShowDialog and under an open menu, and nothing pauses the sound when one opens. 2) Right-click: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:906 (MenuAt) calls src/GuitarProWizard.Core/Editing/EditorMenu.cs:45-80 (Select), which puts the cursor on the clicked beat and clears the selection when a beat with notes was hit beside its heads. MenuAt does not start the play again there (a left click does, :603), so at most 40 ms later the cursor is back on the sounding beat, before any line can be chosen. Delete bar runs DeleteBars (:379-385), which reads Bar (:39), the live cursor, when the line is clicked, and src/GuitarProWizard.Core/Editing/BarCommands.cs (DeleteBarsCommand) returns no message. Insert bar before, Insert bar after, Ending and Select bar in the same menu keep the bar of the moment the menu opened (:225-233), so the menu means the clicked bar. 3) Also with a right-click on a note head, which selects the note: Tempo opens the Tempo window, which reads the cursor's bar and not the selection (src/GuitarProWizard.Core/Editing/TempoTool.cs:32-35 and :55), and Time signature, Key signature and Repeat open boxes of Details, whose bar is the cursor's bar (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:87). The lines that work on the selection (Dot, Tie, Clear bar, Delete bar, Chord box) are right in that case. 4) A click on a mark: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:579-600 (ClickAt) calls src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:102 (Open), which puts the cursor on the mark's bar, gives the keyboard to the box and returns before RestartIfPlaying, so the next tick takes the cursor away again. SetTempo, SetKey, SetTimeSignature and SetRepeat all write to Bar of that moment. docs/manual/guide.md:569-570 promises that the click opens the box of that mark. A typed text stays in the box as long as the next bar has the same value, because an equal value raises no change (src/GuitarProWizard.App/ViewModels/PanelFieldViewModel.cs:42-52); else it is overwritten. 5) Windows, with nothing selected: Chord box is made for the beat under the cursor and asks for the positions again after OK (src/GuitarProWizard.Core/Editing/ToolRunner.cs:235-242, src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:225-226, src/GuitarProWizard.Core/Editing/ChordNameTool.cs:305-312); it has no shown change, so nothing stops the song. Text and Chord name open with the beat's own text, so the first shown change is refused (src/GuitarProWizard.Core/Editing/BeatTextTool.cs:57-60, src/GuitarProWizard.Core/Editing/ChordNameTool.cs:77-81) and the song plays on until a quarter of a second after the last key, when the text is put on the beat that sounds then. Section can take the marker of the sounding bar away when that bar has one (src/GuitarProWizard.Core/Editing/SectionTool.cs:256-264, then :156). Corrected: Tempo and Sound change opened from the menu bar are mostly right, because their first shown change works after a quarter of a second and stops the song; they drift only with 'Show the change in the music' off. Jump, Barline, Change clef and Lyrics carry the bar number in the window and are right. When a note was clicked first it is selected, and then Chord box, Text and Chord name are right as well.",
+      "Settled (R5-F11-001): What should happen to the song when a window that changes the music is opened while it plays? -> The song plays on and the window keeps the place it was opened for (Listening while you fill in a window is useful, and today the song also plays on; only the place is wrong.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R5-F11-001: (R13-P22-002; goes before the plan where the two differ) The hold is not there yet; make it here first. In place of the first sentence: EditorTransport gets a method HoldCursor that returns an IDisposable and counts how many holds are open. The hold stops only the player from moving the cursor; a click, a menu or a box may still set it. While at least one hold is open: Tick works out the play line and the lit notes as today but does not call Cursor.MoveTo; Stop, which also comes when the song reaches its end, forgets the starting place but leaves the cursor where it is; Follow brings the bar of the play line (Highlight.Bar) into view in place of the bar of the cursor, so EditorScreen.ShowCursor gets a sister that takes a bar, with the same rule. Disposing the same hold twice counts once. When the last hold is given back and the song still plays, the next Tick moves the cursor again. When the song is closed the transport is disposed: the count is 0, and a hold given back after that does nothing. Points (1) to (5) say who takes the hold and when it is given back. Tests in addition: two holds open and one given back: the cursor still stays; Stop during a hold leaves the cursor, and Stop without a hold puts it back as today; with the cursor in bar 3 and bar 40 sounding, Follow during a hold shows bar 40.",
+      "R5-F11-001: When Hear in a window has paused the song (R14-Q13-003), closing the window does not start it again.",
+      "R5-F11-001: (R16-VT27-001; goes before the plan where the two differ) Point (2) holds for the menu key and Shift+F10 too: take the hold in MenuAtCursor as in MenuAt, before the lines are made, and give it back in the same way as in point (3)."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R5-F11-001 no longer happens. How to see it: Open a song with chords and play it from bar 1. When it has reached bar 9 or so, right-click a chord of bar 3 beside its note heads and choose Bar, Delete bar: bar 3 is still there and the bar that was playing is gone. Undo, play again, click the tempo mark above bar 1, type another tempo and press Enter: the new tempo stands at the bar that was playing. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorTransportTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

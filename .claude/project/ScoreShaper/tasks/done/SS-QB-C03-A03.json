@@ -1,0 +1,320 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C03-A03",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.877336,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T16:31:21Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "4410ea54",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:26Z",
+      "updated_at": "2026-12-24T17:03:54Z",
+      "completed_at": "2026-12-24T17:03:54Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "4410ea54"
+  },
+  "task": {
+    "title": "Fix R1-U06-001: Retune, Transpose and a capo change can turn an ordinary chord into one no hand can play, such as fret 18 next to fret 1",
+    "objective": "R1-U06-001: In StringPlacer, when a note of a beat has to leave its string, place the whole beat again: try the string choices for the chains that start there and take the one with the smallest stretch between the fretted notes (then the lowest frets), as TabPlanner already searches for MIDI. Chains that are held from earlier beats stay. Notes of beats where nothing has to move stay as now. Update the sentence about the rule in README.md:81. Tests in RepitchTests: open A, Am and C from Eb standard and D standard to standard, with Transpose -1 and -2, and with capo 2 and Keep the sound, have a stretch of at most 4 frets; pitches as before.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-U06-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/StringPlacer.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/Repitcher.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TuningCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "release/STORE-LISTING.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Pitch/RepitchTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-U06-001 (high, functional): When notes must move to other strings, each note is placed alone and nothing looks at the chord as a whole. An open A chord from a song in Eb tuning becomes 4-18-1-1-1-x (low string first) after Retune to standard, although the everyday barre chord 4-6-6-5-4-x has the same notes. The same happens with Transpose down two half steps or a capo with Keep the sound: an open A chord becomes 3-17-0-0-0-x. The song is reported as done, with the right pitches, but the chord cannot be played. The store page says every note is checked, so nothing comes out unplayable. Fix: In StringPlacer, when a note of a beat has to leave its string, place the whole beat again: try the string choices for the chains that start there and take the one with the smallest stretch between the fretted notes (then the lowest frets), as TabPlanner already searches for MIDI. Chains that are held from earlier beats stay. Notes of beats where nothing has to move stay as now. Update the sentence about the rule in README.md:81. Tests in RepitchTests: open A, Am and C from Eb standard and D standard to standard, with Transpose -1 and -2, and with capo 2 and Keep the sound, have a stretch of at most 4 frets; pitches as before."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-U06-001: In StringPlacer, when a note of a beat has to leave its string, place the whole beat again: try the string choices for the chains that start there and take the one with the smallest stretch between the fretted notes (then the lowest frets), as TabPlanner already searches for MIDI. Chains that are held from earlier beats stay. Notes of beats where nothing has to move stay as now. Update the sentence about the rule in README.md:81. Tests in RepitchTests: open A, Am and C from Eb standard and D standard to standard, with Transpose -1 and -2, and with capo 2 and Keep the sound, have a stretch of at most 4 frets; pitches as before."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-U06-001: The placing rule knows single notes and ties, but not the hand: the stretch of a chord is not a reason for or against a string.",
+      "Proof R1-U06-001: src/GuitarProWizard.Core/Pitch/StringPlacer.cs:61-79 (PlaceAll): every note first stays on its own string when its pitch fits there, the others take the free string with the lowest fret (:193-202 and :217-238). A neighbour is moved only when no string at all is free, so fret 18 on a free string is chosen before moving a neighbour; no line compares the frets of one chord. Worked through with a copy of the rule. Eb tuning to standard: A x02220 gives 4-18-1-1-1-x, Am gives 4-18-1-1-0-x, C gives 14-2-1-8-0-x. Transpose -2, or capo 2 with Keep the sound: A gives 3-17-0-0-0-x, C gives 13-1-0-3-3-x, Am gives 3-13-0-0-3-x; D stays fine, and E, G and Em are refused because they are too low. Used by the batch in src/GuitarProWizard.Core/Pitch/Repitcher.cs:103 and by tuning and capo in the Editor in src/GuitarProWizard.Core/Editing/TuningCommands.cs:156. docs/manual/guide.md:2374 explains 'playable' for single notes only, and README.md:81 describes the per-note rule; the broken promise is on the store page: release/STORE-LISTING.md:492 ('every note is checked, so nothing comes out unplayable') and release/STORE-LISTING.md:714. The tests check only pitches and strings of single notes (tests/GuitarProWizard.Tests/Pitch/RepitchTests.cs:167).",
+      "Other findings named here: R6-U06-002 = task SS-QB6-C03-A01 (After a new, lower tuning a riff over an open low string becomes a stretch no hand can reach, although the same notes can be played with a small one); R7-VU02-001 = task SS-QB7-C03-C04 (After a new tuning some chords cannot be played by any hand, wherever the notes are put, and the song is Done without a word).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-U06-001: The sentence 'Notes of beats where nothing has to move stay as now.' goes. In its place (R6-U06-002, high): after the first pass compare, beat by beat, the stretch between the fretted notes before and after (open strings and dead notes left out). When it was at most four frets and is more now, place the whole beat again with the same search for the smallest stretch, also when every note fits on its own string: an open string becomes a fretted note when the strings go down. Keep the present place when the search finds no smaller stretch. All other beats where nothing has to move stay as now. The same chord gets the same place every time, so a riff looks alike.",
+      "R1-U06-001: The search must hand back the stretch it reached, because R7-VU02-001 warns about the chords that stay wider than five frets. Only when a note would fail with \"has no free string\", search again over the whole connected stretch: all tied, slid or hammered groups of this voice whose beats overlap with the note or with each other, also those held from earlier beats. Try their fitting strings beat by beat, keep the solution with the smallest stretch, and stop after a fixed number of tries (for example 20,000), so that no song hangs. Only when nothing is found does the message stay (R7-VU02-002).",
+      "R1-U06-001: When the choices for a beat are compared, first come those that keep the most natural harmonics natural, then the smallest stretch, then the lowest frets (R7-U06-002). A natural harmonic is touched above its fret and counts for the stretch with that fret, not as an open string."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R1-U06-001 no longer happens. How to see it: Make a song with a guitar in Eb standard and one bar with the open A chord x02220. Settings, Pitch, New tuning: Standard, Process. Open the result: one beat has frets 4, 18, 1, 1, 1. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~RepitchTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

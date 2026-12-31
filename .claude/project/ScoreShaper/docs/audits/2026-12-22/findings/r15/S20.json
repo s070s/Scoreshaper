@@ -1,0 +1,41 @@
+{
+  "id": "S20",
+  "round": "r15",
+  "checked": [
+    "All 32 files of the lane were read from the first to the last line: BackingAudioPlayer, EditorViewModel.Actions, PianoRollViewModel.Mouse, Cli Program, AudioReview, DuplicateRemover, RepeatScanner, ArpeggioCommand, BendCurve, BuiltInPatterns, ChordLibraryState, EditorKeys, FillRestsCommand, PatternLibraryStore, RollGestures, RollHelp, RollKeyGuess, RollMidiStepEntry, RollNotePainter, RollPaintInput, TupletCells, PitchRangeTool, PitchRemapTool, PolymeterTool, RemapRows, RestGrouping, SplitIntoVoicesCommand, TechniqueRangeTool, SafeFile, PlaybackEngine, SheetText, WatchedFiles",
+    "Callers and neighbours read whole or in part: RollGestureResults, RollGestures.Drums, RollHitTest, RollGrid, VoiceLayout, LayoutWriter, NoteEntry (FillBarCommand), PatternInsertCommand, WritePatternCommand, Euclid, OstinatoTool, PitchRemap, EditorKeyOverrides, EditorViewModel (PressKey, MIDI keyboard), EnterPlayedKeysCommand, MidiKeyEntry, RollStepEntry, BackingAudio, PianoRollViewModel.Lane, ToolLibrary, MoveToVoiceCommand, RollTechniques, the gesture tests of the piano roll, and the piano roll part of the guide",
+    "Worked through with numbers: Pencil clicks and short drags on the grids 1/4 and 1/16, tuplet cells with mixed lengths, rests for gaps with a remainder, polymeter and Euclid with more hits than steps, bend shapes at their last point, remap by class against remap by pitch",
+    "Found in order: two MIDI keys of the same pitch at once, written-part numbers in the duplicate remover, the key of the text cache of the sheets, loop, seek and count-in of the playback engine, saving through a temporary file, watching of files, the key guess of the piano roll, a technique over a range (strings, bars, preview count)"
+  ],
+  "already_known": [
+    "R2-B13-001", "R1-C08-001", "R1-C08-002", "R2-B13-002", "R1-C05-015", "R10-L07-004", "R14-Q23-001", "R1-C07-008", "R7-H12-001", "R1-C10-004",
+    "R1-C05-012", "R4-E07-002", "R4-E11-010", "R1-C02-014", "R2-B16-007", "R2-B16-006", "R2-B09-011", "R3-D04-007", "R4-E08-004", "R4-E23-002",
+    "R9-K19-004", "R1-C08-004", "R3-D05-003", "R6-G15-003", "R10-L07-005", "R1-U08-009", "R1-U08-002", "R1-C12-010", "R7-H12-007", "R9-K19-002",
+    "R9-K06-001", "R10-VL13-001", "R15-S02-003", "R9-K05-004", "R4-E15-001"
+  ],
+  "not_checked": [
+    "Nothing was run: no app, no command line, no tests. All results come from reading the code and calculating by hand",
+    "How often a normal click on this mouse or on a touchpad moves 4 pixels or more was not measured",
+    "Sound was not heard: the backing audio player and the playback engine were checked for their logic only, not on a real sound device",
+    "How the notes, bends and labels of the piano roll look on the screen (RollNotePainter) was read, not seen",
+    "The sayings about real songs were not counted again on the 1,162 songs",
+    "Painting drum hits on uneven grids such as 7:4, where the step is no whole number of ticks, was not worked through to the end",
+    "Whether the ready-made patterns sound musically right was not judged"
+  ],
+  "findings": [
+    {
+      "id": "R15-S20-001",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A Pencil click with a slightly shaky hand puts a tiny 1/64 note in the piano roll instead of a note of the grid step",
+      "problem": "A click with the Pencil on an empty place should add a note as long as the grid step. If the mouse moves only 4 pixels between pressing and letting go, also straight up or down, the click counts as a drag. If the pointer is then still in the first half of the grid step, the new note becomes a 1/64, the shortest note there is, whatever the grid is. On a 1/4 grid you get a sixteenth of the length you asked for. The same happens when you begin to drag to the right and stop early: the note gets shorter than with a plain click, although the guide says a drag to the right makes it longer. The preview shows the short note while the button is down, and Undo takes it back.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:411 (UpdateDrag): a press is a drag as soon as x or y is 4 pixels away (DragThresholdPixels, src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:14). src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:487-489 (UpdateNewNote): the start is the grid line before the press, the end is the grid line nearest to the pointer, and the length is the larger of MinimumTicks and end minus start. MinimumTicks is 60, a 1/64 (src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:138). In the first half of the step the nearest line is the start itself, so end minus start is 0 and the length is 60. Example: grid 1/4 (960 ticks), press at tick 1280, 4 pixels up: start 960, end 960, length 60 instead of 960. With the default grid 1/16 (240 ticks, 15 pixels wide at the normal zoom) the first 7 pixels of each step do it. src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:31 (DragResult) writes that length; the plain click at src/GuitarProWizard.Core/Editing/PianoRoll/RollGestureResults.cs:123 (ClickResult) writes NewNoteTicks, the grid step (src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.CutBrush.cs:143). The guide: docs/manual/guide.md:1645 (length of the grid step, drag to the right to make it longer); the tooltip: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:107 (click to add a note, drag to add a longer one). The test tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollGestureTests.cs:126 (Pencil_DragLeftOfTheStart_MakesTheShortestNote) pins the shortest note only for a drag far to the left of the start. Drum rows are not touched: they paint hits.",
+      "how_to_see": "Piano roll, Pencil, grid 1/4, snap on. Press shortly after a grid line on an empty place, move the mouse about 5 pixels up or down and let go: a 1/64 note stands there. Click the next step without moving: a quarter note.",
+      "root_cause": "The length of a drawn note is measured to the nearest grid line, and nothing keeps it at one grid step while the pointer is still in the step where it was pressed.",
+      "fix": "In RollGestures.UpdateNewNote: while the pointer is not left of the note's start and the measured length is shorter than NewNoteTicks, take NewNoteTicks when the drag snaps to the grid. With Alt held or Snap off, take NewNoteTicks only while the pointer has moved less than 4 pixels sideways, so a free short length can still be drawn. A drag to the left of the start keeps the shortest note, as the test and FR-C19 say. Tests in PianoRollGestureTests: a press a third into a 1/4 step with 5 pixels straight up gives the grid step; the same with 5 pixels to the right; a drag into the second half of the next step gives two steps; the existing test for the drag to the left stays green.",
+      "open_task": null
+    }
+  ]
+}

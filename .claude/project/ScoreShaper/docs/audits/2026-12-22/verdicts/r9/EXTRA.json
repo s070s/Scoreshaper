@@ -1,0 +1,74 @@
+{
+ "id": "EXTRA",
+ "round": "r9",
+ "verdicts": {
+  "R9-VK01-001": {
+   "verdict": "confirmed",
+   "why": "Looked at by the coordinator: Retrograde.cs adds DisplayDuration for bars and beats with a tolerance of 1 tick, and a 9:8 group of 1/16 notes is 1917 of 1920."
+  },
+  "R9-VK13-001": {
+   "verdict": "confirmed",
+   "why": "The coordinator checked the calls: the named old methods are used by tests only."
+  },
+  "R9-VK12-001": {
+   "verdict": "confirmed",
+   "why": "Seen in release/convert-beat-this.py:108 and :132: the copy goes to the output before the two checks."
+  },
+  "R9-VK02-001": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator in alphaTab's _playThroughSong and _generateMasterBar: the bar looked at last counts as the bar before, also when it was skipped."
+  },
+  "R9-VK03-001": {
+   "verdict": "confirmed",
+   "why": "The coordinator agrees: the duplicate track gets no entry in the store of pitch ranges; low, with R3-D01-008."
+  },
+  "R9-VK05-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a straight drag keeps the start for notes (SnappedMoveTicks) but not for curve points."
+  },
+  "R9-VK06-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the grid place is taken without asking whether the rest can still be cut between the limits, while EvenCutLength promises just that."
+  },
+  "R9-VK07-001": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator in NoteCutter.FindSegments and Pyin: a pitch frame of 2,048 samples hears the note before its onset, and an onset always starts a new note. Stays likely until a real recording is tried."
+  },
+  "R9-VK07-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: CurveFor replaces only what KindOf calls a vibrato, a short wave has one change of direction."
+  },
+  "R9-VK18-001": {
+   "verdict": "confirmed",
+   "why": "Re-read by the coordinator in GpifWriter._writePitchForValue: the written pitch gets its sign from the bar's own key signature, which the app keeps as the sounding key. Stays likely until a trumpet song is saved and opened once."
+  },
+  "R9-VK18-002": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: SignOf works with the sounding pitch and key, the staff shows the written ones."
+  },
+  "R9-VK16-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: a share from 0.995 is shown as 100 percent."
+  },
+  "R9-VK19-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the same rounded lengths of groups of 7, 9, 11 and 13 as in R4-E07-002, in two selecting tools."
+  },
+  "R9-VK20-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: MoveVoice adds drums to the list of the first track, Undo puts back the voices only."
+  },
+  "R9-VU04-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: BarLayout.CheckNoTies refuses with a fixed sentence without a place, no owner's answer asks for it, and TieRelease shows the other rule of the app."
+  },
+  "R9-VU08-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the copy keeps the hammer-on or slide of the one beat and leads into the same fret."
+  },
+  "R9-VU10-001": {
+   "verdict": "confirmed",
+   "why": "Agreed by the coordinator: the planned list of written files is saved only at the end of the run, so files of a cut-off run would count as the user's own."
+  }
+ }
+}

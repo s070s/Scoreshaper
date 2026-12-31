@@ -1,0 +1,56 @@
+{
+  "id": "B06",
+  "round": "r2",
+  "verdicts": {
+    "R2-B06-001": {
+      "verdict": "changed",
+      "fix": "EditorScreen: for a jump farther than a few steps past the last known line start, or upwards past the first known one, do not search from there: start the window at the wanted bar and take that as the new fixed place, as Forget already does. For one line up from the first known start, probe from a few steps before it and take the start of the line that holds the bar before the window as the new start (a line found this way does not always end right before the window, so the lines below may break anew by a bar or two). Do not work out the exact starts in the background and swap them in: the lines would then move while the user reads. Tests: count the ProbeLines calls for a jump to bar 900 of the 1,000-bar song and for one line up after an undo, at most 3 each; no bar is skipped when scrolling up line by line from there; the line-start test in EditorScreenTests (bar 20 to 50) stays green.",
+      "question": {
+        "text": "After a far jump in a long song, may the lines break a little differently from the lines you get by scrolling there from bar 1?",
+        "options": [
+          "Yes, the lines start at the bar you jumped to",
+          "No, wait until the exact lines are known"
+        ],
+        "chosen": "Yes, the lines start at the bar you jumped to",
+        "why": "The jump is then instant, and the app already does the same after an undo or a zoom step.",
+        "owner_question": false
+      },
+      "why": "Counts checked by hand: a probe goes on from the start of the last line it found, so with 6 tracks each one gains about 11 of its 15 bars, 1,000 / 11 = 91 drawings; with 1 track about 36 of 40, 28 drawings. At 25 to 55 ms that is 2.3 to 5 s and 0.7 to 1.5 s, and the 200 ms noted for 300 bars (src/GuitarProWizard.Core/Editing/EditorScreen.cs:981) fits. After Forget (:974) lineStarts holds only FirstBar, so ScrollLines(-1) (:470) clears it (:901-905) and starts at bar 1. SS-PERF-FRZ-DRAW is only about the first drawing of the visible bars. The fix is changed so that lines never move under the reader."
+    },
+    "R2-B06-002": {
+      "verdict": "confirmed",
+      "why": "Counted for Split on 8,000 notes: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:717 gives no IdSource, so each note costs one search for the beat number (:302) and one for the note number (src/GuitarProWizard.Core/Editing/NoteCommands.cs:184), 16,000 searches; the growth is new notes times all notes. The project's own measurement of the same fault in the menu tools (docs/perf/baseline-2.5.0/hotspots-core.md in the handoff folder, group A) was 27 to over 90 s before 5a2ec5ea and fd6b982f, which did not repair these keys. The new time signature is slow only for voices that are not laid out again (FitVoice). No open SS-PERF task names it; SS-PERF-FRZ-GUARD measures the edit of one note. In a Guitar Pro 7 song Ctrl+A and S is refused today by R2-B05-001, so use a song made in ScoreShaper or a MIDI file to see it."
+    },
+    "R2-B06-003": {
+      "verdict": "changed",
+      "problem": "The group Made by ScoreShaper lists every song file in the save folder with its subfolders. After a run over 5,000 songs that can be 60,000 files. When you type in the search box or clear it, each wanted file is looked up by going through the shown list from the top. A search that leaves 15,000 of 60,000 files, and clearing it again, are about 340 million comparisons each, by estimate 2 to 4 seconds in which the window stands still. Twice as many files take four times as long; with 10,000 files it is hardly noticeable.",
+      "why": "The growth is right (src/GuitarProWizard.Core/Editing/ListMerge.cs:16 and :39: every wanted row that is not shown walks to the end of the list), the figure was too high: with every fourth file shown it is 45,000 missing rows times 7,500 on average, 337 million, and the same number when the list is narrowed, because the unwanted rows pile up before the next wanted one. src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:115-123 runs it on the window's thread. Medium stays: only a very big save folder, but every typing pause then freezes the window. No kept finding or open task covers it."
+    },
+    "R2-B06-004": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:740 is in the finally part of every run, src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:156 starts one run for each arrived batch, and GC.Collect() with CompactOnce (MainViewModel.Run.cs:750-751) is a full, blocking collection. The figure 250 to 420 ms (PF-0111) belongs to the collection after a big open; SS-PERF-FRZ-COLLECT moves only that one, so this place stays. Low is right."
+    },
+    "R2-B06-005": {
+      "verdict": "changed",
+      "severity": "medium",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "Every new song in a watched folder rebuilds the whole results table and report: opened songs close, the chosen row is lost, and it gets slower the longer you watch",
+      "problem": "A watch session keeps one table and one report for everything since it was started. For each new song the whole table is emptied and built again from nothing, and the whole report and log are written again. The row you had chosen is no longer chosen, and songs you had opened to see their parts are closed, although the guide says that the table keeps growing. It also gets slower: when 5,000 songs arrive one at a time, about 12.5 million song entries are built and written in place of 5,000. The kept log lines have no limit.",
+      "proof": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:756 (PrepareForRun) empties the table at the start of each watch batch, and src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:888 (ShowResult) makes a new list with new rows for every song and part at its end, on the window's thread; src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:863 (MergeWithLastRun) merges and sorts all songs of the session before that. The table hands its selection to SelectedResult (src/GuitarProWizard.App/MainWindow.xaml:693), so it is lost with the old rows; a new song row is open only when the song failed (src/GuitarProWizard.App/ViewModels/ResultRow.cs:251), and OnResultsChanged (src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:233) forgets which songs were open. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:476 adds the batch to the session and src/GuitarProWizard.Core/Batch/BatchProcessor.cs:486 writes the report with all files and all log lines. src/GuitarProWizard.Core/Watching/WatchSession.cs:46 only ever adds log lines, while the log on the screen is cut to 2,000 lines. The sum 1 + 2 + ... + 5,000 is about 12.5 million. The promise is at docs/manual/guide.md:253.",
+      "how_to_see": "Start Watch folder, let a few songs be made, open one song in the table and choose a part. Copy one more song into the songs folder: the table comes back with that song closed and nothing chosen. For the speed copy in 2,000 songs a few seconds apart and compare song 100 with song 2,000.",
+      "fix": "For a watch batch do not empty the table in PrepareForRun and do not make a new list in ShowResult: take out the old rows of the songs in the batch and put their new rows in (failed songs first, as today), so all other rows stay the same objects with their open state and the selection. When a replaced song was open or chosen, open or choose its new row. Count the chips from the rows as now. Add the new log lines to the end of log.txt and drop them from memory. Write report.csv at most once every half minute and always when watching stops or the app closes. Put the merge of rows into Core and test it: after three batches the rows, report.csv and log.txt hold the same as a full rebuild, and untouched rows are the same objects.",
+      "why": "The repeated work and the sum are right. The same lines show a plain visible fault with the same cause, which lifts it to Medium: PrepareForRun and ShowResult replace the whole table for each arrived song, so the choice and the opened songs are lost each time. R1-C17-011 is only about the Stop button that goes grey then, R1-C17-007 about wrong lines on the page. That the table drops its selection with its rows depends on WPF, so the confidence is likely."
+    },
+    "R2-B06-006": {
+      "verdict": "changed",
+      "fix": "Keep the check, but take it off the window's thread: in StartWatching start the watcher and set IsWatching at once, run WatchSession.Seed in Task.Run, and wait for that task in ProcessWaitingSongsAsync after the arrived songs were added to waitingSongs and before the first batch. When watching is stopped during that time, the session is thrown away. Do not drop the File.Exists check: after a Preview the last run holds paths that were only planned, and a file that was deleted can later be made by somebody else under the same name; without the check such files would count as the song's own and be written over. Tests in WatchTests: a song that arrives before the seeding is done waits for it and then replaces its own files; paths that did not exist when watching started are not owned.",
+      "why": "True: src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:84 calls Seed on the window's thread and src/GuitarProWizard.Core/Watching/WatchSession.cs:87 asks File.Exists for every output, 5,000 x 12 = 60,000 questions, at 20 to 50 microseconds 1.2 to 3 s. R1-C17-006 is about folder checks at setting changes and does not touch it. The proposed fix is replaced because it would count unchecked paths as owned, and an owned file is written over without a question (src/GuitarProWizard.Core/Export/FileNamer.cs:276)."
+    },
+    "R2-B06-007": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.Core/Editing/RhythmCommands.cs:1054 runs Distinct, Where and OrderBy over all positions, once for each beat in Check (:1018) and once in Change (:1023): 6,000 x 6,000 x 2 = 72 million steps for 1,000 bars of 6/8, four times as many for twice the selection. 6/8 with six eighths and 3/4 with three quarters pass CheckGroups, so the example really runs; 4/4 with four or eight equal notes is refused at the first beat. It is another cause than R2-B06-002, and no budget test runs the command. Low is right."
+    }
+  },
+  "extra": []
+}

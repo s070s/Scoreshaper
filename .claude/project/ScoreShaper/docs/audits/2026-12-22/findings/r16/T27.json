@@ -1,0 +1,81 @@
+{
+  "id": "T27",
+  "round": "r16",
+  "checked": [
+    "All 91 kept findings of round 15 with proof, fix and hints (node fixes.mjs T27), read as the person who builds the SS-QB15 tasks; the places of code of the doubtful ones opened (EditorPage, EditorScreen, EditorMouse, SongOverview, SongReadGate, EditorPlayback, EditorTransport.Tick and Follow, EditorViewModel drawing, playing and backup, RollSync.PlaceCursorOn, TabPlanner, PitchCommands, RemapCommands, BarRules.LinkTies, DisplaceCommand, ScaleFinder, ToolRunner, PatternLibraryTool, MainViewModel.Watch and RunSize, SongProcessor file names, AppKeys, and in alphaTab the trill, tremolo and note length code)",
+    "A script over kept.json, links.json and task-map.json: 4,798 pairs of a finding of round 15 with another one that names the same method or lines within 40 of each other; the 1,237 closest pairs read by title, and the plans of about 130 neighbours read side by side in their build order",
+    "Pairs that fit together: R15-U05-001 and R15-VU01-001 with the counter and loop repairs; R15-U05-002 with R3-D15-005, R4-E17-007 and R15-VU05-001 (alphaTab takes marks and trill speeds with decimals); R15-S18-001 with SongReadGate (a touch before or during the reading still throws the sound away); R15-S08-001 with R15-S07-001 and Settle; R15-S22-001 and R15-S22-002 with R7-H11-003, R11-M02-001, R13-VP07-001 and R14-Q03-001; R15-U04-001 with R2-B03-008, R5-F06-001 and R11-M12-003; R15-U06-001 with R5-F01-004 and R10-L05-002; R15-S15-002 and R15-U06-002 with R4-E12-001, R4-E12-002 and R10-L01-006; R15-S16-001 with R6-G06-006, R6-G06-007, R13-P04-002 and R16-T13-006; R15-S06-001 and R15-U10-002 with R1-C02-012, R1-C17-007 and R10-VU01-001; R15-U02-001 with R4-U02-001; R15-VS21-001 with R11-M06-003 and R3-D05-004; R15-VU09-003 with R14-Q02-002 and R10-L19-001; R15-S18-004 with R3-D17-003",
+    "The other files of findings/r16 (T01 to T26): nothing here stands there"
+  ],
+  "already_known": [
+    "R14-Q15-002",
+    "R14-U05-002",
+    "R10-L01-002",
+    "R11-M01-001",
+    "R14-Q05-002",
+    "R5-F14-003"
+  ],
+  "not_checked": [
+    "Nothing was built or run: the results of the plans were followed by reading and by hand",
+    "Of the 4,798 pairs only the 1,237 closest were looked at; about 3,560 looser ones were not read",
+    "How the split of the piano roll's own keys and the keys of the score behaves in the running app with only the roll shown"
+  ],
+  "findings": [
+    {
+      "id": "R16-T27-001",
+      "area": "reliability",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned repair of the hidden score: with only the piano roll shown, changing the voice would close ScoreShaper at once, with all unsaved work",
+      "problem": "R15-S18-003 (SS-QB15-C14-C06) stops the drawing of the score while only the piano roll is shown. Built as written, the program can then run in a circle that never ends. Two settings of the View menu ask for a new drawing of the score: 'Edit one voice' when another voice is chosen, and 'Multi-bar rests' when the cursor goes into or out of a long rest. This wish is taken back only by the drawing itself. When the drawing is left out, the wish stays, and the program asks itself again and again until Windows closes it. There is no message, and everything since the last backup copy is lost.",
+      "proof": "The plan says in point (2): ShowFrame leaves out screen.Draw 'and does the rest (strip of the whole song, UpdateOverlay)'. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1701-1707 (UpdateOverlay): when screen.IsRedrawDue is true it calls Redraw and returns. src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1648-1661 (Redraw) calls ShowFrame, and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1668-1681 (ShowFrame) calls UpdateOverlay at its end. Today the circle ends because ShowFrame draws first: src/GuitarProWizard.Core/Editing/EditorScreen.cs:537 (Draw) is the only place that sets IsRedrawDue back to false, and Draw also takes note of which rest is open. src/GuitarProWizard.Core/Editing/EditorScreen.cs:379-388 (ShowEditedVoice) sets it when the voice changes with Edit one voice on; src/GuitarProWizard.Core/Editing/EditorScreen.cs:162-166 and :364 (IsRedrawDue, OpenRunChanged) also answer true as long as the cursor stands in another long rest than the one drawn. Without Draw: UpdateOverlay, Redraw, ShowFrame, UpdateOverlay and so on, without an end: a stack overflow, which no catch block can stop. The way there with the roll alone: Alt+2 (src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:34, src/GuitarProWizard.Core/Editing/EditorCursor.cs:241, SetVoice). The tests of the plan (an edit, a page turn, 100 ticks of Play) use neither setting, so they would pass.",
+      "how_to_see": "Read point (2) of the plan next to UpdateOverlay, Redraw and ShowFrame, and look for the places that set IsRedrawDue back. After building: View, Edit one voice on, only the piano roll shown, Alt+2.",
+      "root_cause": "The plan leaves out the one step that ends the circle, and does not name the check at the top of UpdateOverlay.",
+      "fix": "ADD TO SS-QB15-C14-C06 (R15-S18-003): 'UpdateOverlay asks IsRedrawDue first and then calls Redraw, Redraw calls ShowFrame, and ShowFrame calls UpdateOverlay again. Only EditorScreen.Draw sets IsRedrawDue back, so without Draw this runs in an endless circle and the app closes. So put the switch into EditorScreen itself (the same one that NoteChanged asks): while the score is hidden, IsRedrawDue answers false, also for the open multi-bar rest, but the wish is kept; when the score is shown again it answers true, or the one Redraw of point (4) fulfils it. UpdateOverlay then goes on with the overlay, the toolbar and the roll as always. Tests in EditorScreenTests, because no test can create EditorViewModel: score hidden, Edit one voice on, SetVoice(2): IsRedrawDue is false; shown again: the next Draw shows voice 1 faded; score hidden, Multi-bar rests on, the cursor moved into a rest of four bars: IsRedrawDue is false, and after showing again the rest is open. Look once at the running app: only the piano roll shown, both settings on, Alt+2, Alt+1, then the cursor into a long rest and out again.'",
+      "open_task": null
+    },
+    {
+      "id": "R16-T27-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned repairs of the selection box: after scrolling while you draw the box, Esc would bring back the wrong selection",
+      "problem": "R15-S04-003 and R15-S04-007 are built in the same task (SS-QB15-C09-C01) and both use the one place where the score remembers the old selection. The first one writes into it, at each turn of the mouse wheel, what the box holds so far. The second one takes from it, at Esc, the selection from before the press. So when you have turned the wheel once while drawing, Esc brings back the notes of the half-drawn box, and the notes you had selected before are gone. The first plan itself promises that Esc gives these notes back.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorMouse.cs:22-23 (selectedBefore, anchorBefore) is the only memory of the old selection; src/GuitarProWizard.Core/Editing/EditorMouse.cs:33-34 (Press) fills it, and :99 (Drag), :138 and :153 put it back before each new step of the box or range. Fix of R15-S04-003: 'the present choice becomes the choice the box adds to', and at its end 'does not give back notes that were kept at a scroll; Esc or a new box does'. Fix of R15-S04-007: Cancel 'puts the choice and the anchor from before the press back'. Followed: note X is selected; a box takes A and B; the wheel turns, the memory now holds A and B; the box takes C; Esc puts back A and B, not X. The tests of the first plan never call Cancel, and the test of the second one never scrolls, so all pass.",
+      "how_to_see": "Read the two plans next to the two fields of EditorMouse and follow the example above.",
+      "root_cause": "The two repairs give one field two meanings: what the box adds to, and what was there before the press.",
+      "fix": "ADD TO SS-QB15-C09-C01 (R15-S04-003): 'Keep two memories: the choice and the anchor from before the press, which only Press writes and only Cancel (R15-S04-007) reads, and the choice that the box adds to, which starts as the same and is renewed at each scroll. The change from Replace to Add at a scroll also belongs to this one drag only: it ends with Release, Cancel and the next Press, and never changes Selection.Mode. Test in EditorClickTests: one note chosen, a box drawn over two others, one line scrolled, a small move, Cancel: only the first note is chosen and the anchor is the old one; after that a box without a scroll replaces the choice as usual.'",
+      "open_task": null
+    },
+    {
+      "id": "R16-T27-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned repair of chord names after pitch tools: a chord that also has a dead note (x) would keep its old name, and nothing says so",
+      "problem": "R15-S24-001 (SS-QB15-C05-C01) renews the chord name above a chord 'only when all notes of the beat were moved'. R10-L01-002, which is built before it, takes dead notes (x) out of every move, because they have no pitch. A guitar chord with an x on one string, such as D with an x on the low string, then never counts as moved whole. After Transpose diatonically or Remap to scale the notes are F#m and the name still says D. The message that counts such names does not count it either, because the name counts as one that did not fit from the start. The words 'were moved' are also too narrow in themselves: from D major to D minor only one of the three notes gets another pitch, yet the plan's own test wants Dm there.",
+      "proof": "Build order: SS-QB10-C05-B02 (R10-L01-002, 1228.5), then SS-QB15-C05-C01 (R15-S24-001, 1229.2). src/GuitarProWizard.Core/Editing/RemapCommands.cs:112 (RemapNotesCommand.Apply) calls WrittenBeats only for beats where notes.Count == beat.Notes.Count, and notes are those that were collected for the move. R10-L01-002 says: 'In RemapNotesCommand.Apply leave muted notes out before the new pitches are asked for'. So a chord with an x has one collected note fewer than the beat, and the hook that R15-S24-001 uses for the names never gets this beat. R10-L01-002 cares for this only in TransposeNotesCommand ('still moves the chord name above a beat whose sounding notes all moved'), not in the hook for the other tools. The tests of R15-S24-001 hold no chord with an x.",
+      "how_to_see": "Read line 112 of RemapCommands.cs with the first sentence of the fix of R10-L01-002, and then point (2) of R15-S24-001.",
+      "root_cause": "The later plan counts all notes of the beat, while the earlier one takes the dead notes out of the count.",
+      "fix": "ADD TO SS-QB15-C05-C01 (R15-S24-001): 'In point (2), all notes of the beat were moved means: every note of the beat that sounds was selected and the beat was not skipped. Dead notes (x) do not count, neither here nor for the tones that are compared with the name, because SS-QB10-C05-B02 (R10-L01-002) leaves them out of the move. A note that keeps its pitch counts as moved: from D major to D minor only the F sharp changes. So the check notes.Count == beat.Notes.Count in RemapNotesCommand.Apply, which chooses the beats for WrittenBeats, compares with the number of sounding notes, in one place for all tools and for Transpose. Tests: a D chord with an x on the low string, two steps up in D major, gives F#m and the x stays; the same with Remap to D Natural Minor gives Dm; a chord with an x of which one sounding note is not selected keeps its name; Undo gives the old names back.'",
+      "open_task": null
+    },
+    {
+      "id": "R16-T27-004",
+      "area": "maintainability",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Planned repair of long held notes: the same walk along the tie would be built twice in the same method",
+      "problem": "R15-VS28-001 (SS-QB15-C06-C02) asks for a walk along a held note in BarRules.LinkTies that gives every later part the right fret. An earlier task builds exactly this: R2-B03-016 (SS-QB-C05-C13), with an added sentence about Undo. The later plan does not name it; it names only the task about the harmonic sign. Whoever builds it finds its tests green before anything is changed, and may write a second walk beside the first. The later plan does ask for something the earlier one does not have: one walk for the fret and the harmonic sign, and the test with Remove tie at the last part.",
+      "proof": "Fix of R2-B03-016: 'In BarRules.LinkTies follow each changed note along TieDestination to the end of its tie and give every part the same fret, octave and tone. Add the bars it reaches to the changed bars'. Fix of R15-VS28-001: 'In BarRules.LinkTies ... go on from every linked note along TieDestination ... and give it Fret, Octave and Tone when they differ ... Give back the bars that were changed this way'. Both mean src/GuitarProWizard.Core/Editing/BarRules.cs:100-120 (LinkTies). Build order from the task files: SS-QB11-C06-B01 (1227.9), SS-QB-C05-C13 (1228.6), SS-QB15-C06-C02 (1229.2). SS-QB15-C06-C02 depends on SS-QB11-C06-B01 only, and its text does not hold the number R2-B03-016.",
+      "how_to_see": "Read the two plans one under the other.",
+      "root_cause": "The two findings were not joined, because one speaks of a note held for more than two bars and the other of a note held over more than one bar line.",
+      "fix": "ADD TO SS-QB15-C06-C02 (R15-VS28-001): 'SS-QB-C05-C13 (R2-B03-016) has built this walk in BarRules.LinkTies already, with the changed bars and with Undo. Compare the code with this text and repair only a difference; do not write a second walk. Look above all whether the fret and the harmonic sign of SS-QB11-C06-B01 go along the tie in one and the same walk, and whether a held part of another kind of harmonic keeps its own sign. Add the tests named here that are missing, above all Remove tie at the last part and the same bytes after Redo. They may be green at once; that is right here.'",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,330 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB17-C09-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5333720963333,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB16-C09-B03",
+      "SS-QB-C09-A18"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T04:29:54Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "08506486",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T10:12:56Z",
+      "updated_at": "2026-12-27T05:11:53Z",
+      "completed_at": "2026-12-27T05:11:53Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "08506486"
+  },
+  "task": {
+    "title": "Fix R17-W22-001: After an edit in the same bar the cursor and the play line stand at another moment, so Paste lands there and a playing song jumps",
+    "objective": "R17-W22-001: In EditorScreen.Apply remember, before the change, the voice and the moment (song tick) of the beat under the cursor, together with the Track that R4-U04-001 remembers there. After a success that did not move the cursor itself, put it on the beat of the same voice that begins at that moment, else on the last beat that begins before it, with the method that R16-VT15-002 makes for a change of voice; a cursor at the end of the bar stays at the end. Do it only in Apply. Typed entries, chords, played keys and the check of unsure notes move the cursor themselves and hand their result to Finish, so they stay as they are. Redo needs it too: FinishWholeSong puts back the place that was kept before the change by its number, so read the moment of that place before the step runs again. Undo is right today, because the old number belongs to the old beats. Tests: a half rest at beat 1 and quarters on beats 3 and 4, the cursor on beat 3; an eighth drawn by the piano roll at the start of the rest leaves the cursor on beat 3, in the score too; Paste then writes at beat 3; Undo and Redo leave it on beat 3; a cursor at the end stays there; a typed note moves on as today; a second voice; a beat that the change took away gives the beat before it.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-W22-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorCursor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorTransport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/EditorCursorTests.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R17-W22-001 (medium, functional): In the piano roll you put the play line on beat 3 and then draw a short note on beat 1 of the same bar. The play line jumps back to beat 2, although you did not move it. The next Paste, the next key of the computer keyboard or the next Play then starts at the wrong beat. When the song plays and you correct a note in the bar that sounds, the music starts again at another moment of the bar than the one it had reached. The reason is that the cursor remembers 'the third note or rest of the bar' and not the time; when an edit makes more or fewer notes and rests before it, the third one is somewhere else. In the score the same happens when notes before the cursor are split, joined or cleaned up by a tool. Fix: In EditorScreen.Apply remember, before the change, the voice and the moment (song tick) of the beat under the cursor, together with the Track that R4-U04-001 remembers there. After a success that did not move the cursor itself, put it on the beat of the same voice that begins at that moment, else on the last beat that begins before it, with the method that R16-VT15-002 makes for a change of voice; a cursor at the end of the bar stays at the end. Do it only in Apply. Typed entries, chords, played keys and the check of unsure notes move the cursor themselves and hand their result to Finish, so they stay as they are. Redo needs it too: FinishWholeSong puts back the place that was kept before the change by its number, so read the moment of that place before the step runs again. Undo is right today, because the old number belongs to the old beats. Tests: a half rest at beat 1 and quarters on beats 3 and 4, the cursor on beat 3; an eighth drawn by the piano roll at the start of the rest leaves the cursor on beat 3, in the score too; Paste then writes at beat 3; Undo and Redo leave it on beat 3; a cursor at the end stays there; a typed note moves on as today; a second voice; a beat that the change took away gives the beat before it."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R17-W22-001: In EditorScreen.Apply remember, before the change, the voice and the moment (song tick) of the beat under the cursor, together with the Track that R4-U04-001 remembers there. After a success that did not move the cursor itself, put it on the beat of the same voice that begins at that moment, else on the last beat that begins before it, with the method that R16-VT15-002 makes for a change of voice; a cursor at the end of the bar stays at the end. Do it only in Apply. Typed entries, chords, played keys and the check of unsure notes move the cursor themselves and hand their result to Finish, so they stay as they are. Redo needs it too: FinishWholeSong puts back the place that was kept before the change by its number, so read the moment of that place before the step runs again. Undo is right today, because the old number belongs to the old beats. Tests: a half rest at beat 1 and quarters on beats 3 and 4, the cursor on beat 3; an eighth drawn by the piano roll at the start of the rest leaves the cursor on beat 3, in the score too; Paste then writes at beat 3; Undo and Redo leave it on beat 3; a cursor at the end stays there; a typed note moves on as today; a second voice; a beat that the change took away gives the beat before it."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB16-C09-B03, SS-QB-C09-A18: this fix stands on it.",
+      "Root cause R17-W22-001: The place of the cursor is kept as the number of the beat in its bar, also over an edit that changes how many beats stand before it.",
+      "Proof R17-W22-001: src/GuitarProWizard.Core/Editing/EditorScreen.cs:711 (Finish) calls Cursor.Refresh() at :717 after every edit; src/GuitarProWizard.Core/Editing/EditorCursor.cs:295 (Refresh) keeps the number of the beat and only limits it to the beats that exist (:308). Nobody looks at the time the beat had before. The play line of the roll is worked out from that beat: src/GuitarProWizard.Core/Editing/PianoRoll/RollSync.cs:270 (CursorTick) adds the DisplayStart of the cursor's beat to the bar start. Worked through in 4/4 with a quarter rest and three quarter notes, cursor on the third beat: number 2, tick 1920. An eighth note is drawn at tick 0: the bar is now eighth note, eighth rest and three quarter notes, and number 2 is the quarter at tick 960. Paste without a place takes this tick (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:94), and so does the computer keyboard (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:152). Drawing does not move the cursor on purpose: PlaceCursorOn is called only for a click that selects a note (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Clipboard.cs:172 and :181). While playing: src/GuitarProWizard.Core/Editing/EditorTransport.cs:445 (Tick) keeps the cursor on the sounding beat, the edit stops the sound, and src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:170 (ApplyRollEdit) calls PlayAgainIfWasPlaying (:193), which plays from the cursor with the new meaning of the number, here a quarter note earlier. The tests of Refresh look at deleted bars, tracks and a shorter list only (tests/GuitarProWizard.Tests/Editing/EditorCursorTests.cs:186 to :237). Brother of R16-VT15-002: its fix changes GoToTrack and SetVoice and leaves Refresh as it is. R6-G06-001 is about the preview of a tool window, R6-G06-005 about Undo after another voice was chosen, R16-VT15-001 about the view and not about the time.",
+      "Other findings named here: R4-U04-001 = task SS-QB-C09-A18 (After Move up, Move down or Delete track the cursor and the selection are on another track's notes: a second Move up undoes the first, and Delete or typing changes the wrong track, even a hidden one); R16-VT15-002 = task SS-QB16-C09-B03 (Changing the track moves the cursor to another moment of the bar, because it keeps the number of the beat and not the time); R6-G06-001 = task SS-QB6-C14-B01 (A change shown by a tool window moves the cursor: after Cancel you type in another bar, and the Section window can take away the marker of a bar you only tried); R6-G06-005 = task SS-QB6-C09-C09 (Undo or Redo of a change in voice 2, 3 or 4 puts the cursor on another beat when you have switched to another voice since); R16-VT15-001 = task SS-QB16-C09-C05 (After a correction in the piano roll while the song plays, the view jumps back to the play line, away from the notes you are working on).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R17-W22-001: (R18-X19-003; goes before the plan where the two differ) A grace note begins at the same moment as its main note, and the method of R16-VT15-002 takes the main note. So remember also how many beats of the voice that begin at this moment stand behind the beat under the cursor (0 for a main note). After the change go back that many beats from the last beat that begins at the moment, but not past the first one there. The same for Redo. The change of track or voice keeps the rule of R16-VT15-002. Tests in EditorCursorTests: the cursor on a grace note, then another fret and another loudness: both go to the grace note and the main note is unchanged; the same on the first of two grace notes; an edit that splits a rest before it leaves the cursor on the grace note; Delete of the only grace note puts it on the main note; Flam or Grace notes on the note under the cursor leaves it on the main note; Undo and Redo leave it on the grace note."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R17-W22-001 no longer happens. How to see it: Piano roll, 4/4 bar that begins with a quarter rest: click the ruler at beat 3, then draw an eighth note on beat 1 with the pencil. The play line goes from beat 3 to beat 2. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorCursorTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

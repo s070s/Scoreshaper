@@ -1,0 +1,41 @@
+{
+  "id": "B14",
+  "round": "r2",
+  "verdicts": {
+    "R2-B14-001": {
+      "verdict": "changed",
+      "title": "Write out repeats leaves out bars when an ending is marked on more than one bar, and after a long last ending the rest of the song",
+      "problem": "A first ending is often two bars long. When both bars carry the '1.' mark, Write out repeats writes only the first of them and goes back to the start of the repeat, so the second bar is missing from the new song. When the last ending is marked on three bars or more, it is worse: its third bar and everything after it are left out, up to the end of the song. No message says so. The Editor itself makes such endings, because Ending marks one bar at a time, and a MusicXML file always gives them this way.",
+      "proof": "src/GuitarProWizard.Core/Building/RepeatWriter.cs:81 (ExpandOrder) ends an ending when the next bar has any ending mark (NextBarNamesAnEnding, src/GuitarProWizard.Core/Building/RepeatWriter.cs:111), also when that bar carries the same ending. Worked out with a copy of the method: bars |: 1 | 2 (1.) | 3 (1.) :| 4 (2.) | 5 (2.) | 6 give 1 2 1 4 5 6; alphaTab's player (MidiPlaybackController) plays 1 2 3 1 4 5 6. Last ending: |: 1 | 2 (1.) :| 3 (2.) | 4 (2.) | 5 (2.) | 6 | 7 gives 1 2 1 3 4 and stops. After bar 3 the repeat counts as done and the pass goes back to 0 with bar 4 as the new start (src/GuitarProWizard.Core/Building/RepeatWriter.cs:92-95); bar 5 then sets ending 2 active again (:64-67), which pass 0 does not play, and nothing ends it any more, so bars 5, 6 and 7 are dropped. Such songs are normal: src/GuitarProWizard.Core/Editing/EditorMenu.cs:254 marks one bar per use, src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:517 gives both halves of a split bar the ending, and alphaTab's MusicXmlImporter (_parseEnding) marks every bar from start to stop. Caller: src/GuitarProWizard.Core/Batch/SongProcessor.cs:340. The test for a two-bar ending, tests/GuitarProWizard.Tests/Building/ScoreBuilderTests.cs:384, has the mark on the first bar only.",
+      "fix": "In RepeatWriter.ExpandOrder first make one ending out of neighbouring marks: a mark that is the same as the ending still running (no repeat sign since its first bar) counts as no mark, so only the first bar names the ending, which is the form the method already reads rightly. Changing only NextBarNamesAnEnding is not enough: it repairs the first ending but not the last ending over three bars. Do it together with R1-C01-003. Tests: a two-bar and a three-bar first ending with every bar marked, a last ending with three marked bars and bars after it, one with an unmarked bar in the middle, and one read from MusicXML; compare each with the bars that MidiWriter.ToBytes reports as played.",
+      "why": "The loss is real, and larger than written. The auditor's fix leaves the last-ending case (1 2 1 3 4) as it is; with the marks joined first, all cases and the existing tests come out right in the copy. Not a duplicate of R1-C01-003: its fix keeps the test of endings without own signs, its tests have no ending over several marked bars, and neither names this rule. High as there: bars are missing from a new file, the user's song is untouched."
+    },
+    "R2-B14-002": {
+      "verdict": "confirmed",
+      "why": "JumpTool.Instructions has eight forms without To Coda (src/GuitarProWizard.Core/Editing/JumpTool.cs:103); no other code of the app sets JumpDaCoda. alphaTab in the state DirectionJumpedAlCoda leaves only at a bar with JumpDaCoda, so D.C. al Coda plays straight on: 1 2 3 4 1 2 3 4 5. JumpCheck asks only for the Coda. The planning answer E2-0227 rests on a wrong fact, and the guide (docs/manual/guide.md:625) promises all fourteen; four of the eight offered forms cannot do what they say, so high stays."
+    },
+    "R2-B14-003": {
+      "verdict": "changed",
+      "fix": "Put the rule of R2-B12-004 (take out each jump whose way back or target is not in the kept bars, and the signs that then have no jump) into one shared method beside JumpCheck, and call it from NewPart.KeepSelectedMusic as well as from PartFixer. Leave NewPart.KeepBars alone: only Print and PDF of chosen bars use it, nothing is played or refused there, and the printed bars should keep the signs the song has. New part adds one sentence that names what was left out. Tests: New part of bars with a D.S. whose Segno is outside is saved without the sign; a selection that holds the whole jump keeps it; the MIDI export of a selection with a D.C. plays each bar once.",
+      "why": "Traced: NewPart.Build loads a fresh score that RememberOpened never sees, TakeOffLonelyRepeats does not look at Directions, and SongSaver.Save refuses the new problem (src/GuitarProWizard.Core/Editing/SongSaver.cs:64-68). RollMidiExport.Build uses the same song, where a D.C. goes to its first bar. PartFixer, where R2-B12-004 is fixed, is not on this way, so it is no duplicate. KeepBars has one caller, SongParts.PrintableBytes (src/GuitarProWizard.Core/Editing/SongParts.cs:185), so changing it would only take signs off the paper."
+    },
+    "R2-B14-004": {
+      "verdict": "changed",
+      "fix": "In MusicXmlPart work out the endings of all bars once: an unmarked bar after a marked one keeps the ending until the bar with the repeat sign or until the next mark. Do this only when that repeat sign comes before the next repeat start and either no ending of this repeat was closed by a repeat sign yet, or the bar after that repeat sign has an ending mark too. Every other ending stays as marked: the last ending has no repeat sign of its own, and a later repeat without a start sign (1. :| 2. | 5 | 6 :|) must not be pulled into it. Let EndingsAt read that list. Reading the file back then marks every bar of the ending, so do it together with R2-B14-001. Tests: a two-bar first ending with one mark gives start on its first and stop on its second measure; a last ending followed by a repeat without a start sign stays one bar long; the one-bar tests stay as they are.",
+      "why": "True: for |: 1 | 2 (1.) | 3 :| 4 (2.) WriteRightBarLine (src/GuitarProWizard.Core/Export/MusicXmlPart.cs:112) writes 'discontinue' at bar 2, and bar 3 gets the backward repeat without an ending, so a reader plays 1 2 3 1 3 4. The app reads such a mark as lasting to the repeat sign (src/GuitarProWizard.Core/Building/RepeatWriter.cs:48). The fix as written would have stretched a last ending into a later repeat that has no start sign, a case the app's own tests know (ExpandOrder_FollowsThreeEndings)."
+    },
+    "R2-B14-005": {
+      "verdict": "confirmed",
+      "why": "In MidiPlaybackController.ProcessCurrent the endings are read only in the state PlayingNormally; after a D.C. or D.S. ShouldPlay is true and _moveNextWithDirections adds 1 to the bar, so |: 1 | 2 (1.) :| 3 (2.) | 4 (D.C.) plays 1 2 1 3 4 1 2 3 4. MidiWriter.Draft (src/GuitarProWizard.Core/Export/ScoreWriters.cs:143) takes it as it is. The answer E2-0238 is about repeats after a jump, not about endings. The fix is possible: StraightThrough already cuts any list of passes. It must count the unmarked bars of an ending too, as in R2-B14-001 and -004."
+    },
+    "R2-B14-006": {
+      "verdict": "confirmed",
+      "why": "KeepMarkersAtTheirMusic divides by one full bar length (src/GuitarProWizard.Core/Editing/BarCommands.cs:559), while MarkerStarts and CapacityOf use CalculateDuration, which for a pickup is the length of its notes (alphaTab MasterBar). With a pickup of 960 ticks and 3/4: 960 / 2880 = 0, so the name of bar 2 goes to the pickup, though its music stays in bar 2. FindRun takes the pickup into the run when bar 1 is changed. The shared step of R1-C06-005 names the right goal but not this mistake, so it is kept as its own."
+    },
+    "R2-B14-007": {
+      "verdict": "confirmed",
+      "why": "StartWith rounds to a whole number (src/GuitarProWizard.Core/Editing/TempoTool.cs:30; 92.5 gives 92), the field is a whole-number field (:20) and Run writes values.Int (:35), while TempoCommand and the side panel take two decimals. The fix of R1-C11-006 changes only from which place in the bar the number comes."
+    }
+  },
+  "extra": []
+}

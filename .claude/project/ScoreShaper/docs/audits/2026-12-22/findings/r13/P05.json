@@ -1,0 +1,75 @@
+{
+ "id": "P05",
+ "round": "r13",
+ "checked": [
+  "Table of everything that exists both in a run and in the Editor, made from the code with the method each side calls: Transpose (PitchPlanner + Repitcher against TransposeNotesCommand), Move to key (run only), Retune (PlanRetune + StringPlacer + PitchVerifier against SetTuningCommand and SetCapoCommand), change of instrument (Editor only), Split by pitch, Merge, Duplicate, Remove, Rename, Reorder, techniques off, Write out repeats (run only), cut of bars, sheets, GP, MIDI, MusicXML and text tab, file names, pitch check, key finding, section names, Arrange into bars, Simplify and voices (Editor only). The command line calls the same BatchProcessor and SongProcessor as the window, so it has no rules of its own.",
+  "Retune, both sides worked out by script (p05-retune.mjs) for 40 songs taken by chance (seed 20261223) and then all 1,162, to Drop D, Eb and Standard. 40 songs, Drop D: 70 tracks work on both sides, 16 are refused by both, 15 only by the Editor. All causes (dead notes, tied harmonics, 'Bar N is full', the question about frets above 24) are known findings.",
+  "Merge, both sides worked out by script (p05-merge.mjs) for all songs with two or more guitars: the first two guitars merge on both sides in 1,092 of 1,092 songs as far as the number of voices goes. All guitars: both work in 911 songs, both refuse in 84, only the Editor refuses in 97, because it counts one voice per joined voice for the whole song and the run counts bar by bar. The Editor's rule is written down in its class and held by a test, so this is not reported.",
+  "Key finding, both sides worked out by script (p05-key.mjs) for all 1,162 songs: R13-P05-001.",
+  "Section names: 65 songs have 278 markers without a name, which the run counts as sections and the Editor does not (p05-sections.mjs); known as R7-U01-002.",
+  "Sheets: the Editor's print does not hand over the instrument families of the whole song. This can only change the short name at the staff of a sung line, when a printed range of bars has no words in it; too small and too uncertain for a finding."
+ ],
+ "already_known": [
+  "R2-U06-003 dead notes stop the Editor's tuning change",
+  "R10-L02-001 tied harmonics stop it",
+  "R2-U06-004 'Bar N is full' stops it",
+  "R6-U06-001 frets above 24",
+  "R12-N06-001 capo",
+  "R1-C03-011 and R10-VL02-001 tracks with two staves",
+  "R4-E09-005 empty grace places after Split by pitch in a run",
+  "R10-L05-002 a hammer-on or slide without its second note after a split",
+  "R4-E09-003 Split into tracks and the lower staff",
+  "R7-H03-001 sounds, volume and pan after Merge in a run",
+  "R3-D02-001 chord names after Merge",
+  "R1-C03-001 harmonics and ties in Merge",
+  "R12-U05-001 harmonics joined to a piano",
+  "R8-VU05-001 sustain pedal in Merge",
+  "R7-H03-005 old short names after a run renames a track",
+  "R1-C06-004 the lower staff in Duplicate track",
+  "R1-C01-014 and R1-C07-007 techniques off",
+  "R2-B15-007 and R4-U03-001 chord names and key signature after Transpose in the Editor",
+  "R3-D04-002 Transpose on piano tracks",
+  "R6-G17-001, R1-C06-002 and R6-G16-002 cut of bars",
+  "R2-U03-003 'Untitled' on the Editor's sheets",
+  "R1-C04-005 and R3-D19-003 text tab",
+  "R1-C01-003 and R2-B14-001 Write out repeats",
+  "R7-U01-002 section marks without a name",
+  "R12-N01-004 section letters of MusicXML songs"
+ ],
+ "not_checked": [
+  "Transpose, Split by pitch, Duplicate, cut of bars, the sheets, text tab, MusicXML and file names were compared by reading both sides, not by working out both results for 40 songs.",
+  "In Merge only the number of voices and the marks on rests were worked out for real songs; the strings chosen, the refusals for notes that fit no string and the wording of the messages were compared by reading.",
+  "Songs after the app's own repairs at loading: the shared reader gives them before these repairs.",
+  "Nothing was started or heard; no app, no test run."
+ ],
+ "findings": [
+  {
+   "id": "R13-P05-001",
+   "area": "functional",
+   "severity": "medium",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The piano roll lights another key than the notes and the rest of the app say, because the most-played note counts too much",
+   "problem": "When a song is opened in the piano roll, the roll guesses its key and lights that scale. The run, the catalogue and 'Song key' take the key whose seven notes hold most of the music. The roll mixes this with how often the key's first note is played, so a key that fits the notes worse can win only because its first note is played a lot. That happens often in rock and metal, where a riff stays on one note that is not the first note of the key. In Emmure - Solar Flare Homicide the middle guitar plays only A, Bb, E and F, and every note fits F major / D minor, which is also what the catalogue says. The roll lights A minor (81%), so every Bb, 19% of the playing time, counts as wrong: 'Off scale' lists them, 'Snap all into the scale' turns them into B, and with Scale lock on a new Bb cannot be placed without holding Ctrl. In all 1,162 songs the roll picks a key that fits its track worse than the best one on 1,931 of 6,302 pitched tracks, in 833 songs. On 586 tracks in 378 songs more than 5% of the playing time is lost that way, and on 195 tracks in 150 songs one key fits every single note and the roll still lights another one.",
+   "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollKeyGuess.cs:77 (GuessFor): sureness = coverage x (0.7 + 0.3 x weight), where weight is the share of the key's first note divided by 0.4, at most 1; :55 (TopKeys) sorts by this number first and by coverage only on a tie. The class comment at :19-23 says the first note is there to tell a major key from its relative minor, which share the seven notes; in the code it also decides between keys with different notes. src/GuitarProWizard.Core/Pitch/KeyFinder.cs:69 (Find) takes only the key with the most time on its notes, from the same PitchClassTime (:152); src/GuitarProWizard.Core/Pitch/DiatonicStep.cs:79 (SongScaleOf, 'Song key') uses it. src/GuitarProWizard.Core/Editing/ScaleFinder.cs:77 (Best, Find scale of selection) also sorts by the share of the notes first and by the root second, and its comment says the roll weighs the same two things. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.KeysAndScales.cs:73 (GuessKeyOfNewSong) lights the first guess when a song opens, :126 (RefreshKeyGuesses) fills the Likeliest keys list; src/GuitarProWizard.Core/Editing/PianoRoll/RollOutOfScale.cs:30 lists every note outside the lit scale. Followed with real values: Emmure - Solar Flare Homicide (ver 2 by pretendevour).gp, track 3: A 59.4%, Bb 18.8%, F 12.5%, E 9.4%. D minor: coverage 1.00, D never played, 0.70. F major: 1.00 x (0.7 + 0.3 x 0.3125) = 0.79. A minor: 0.813 x 1 = 0.81, so A minor wins. Slipknot-Wait And Bleed-05-30-2026.gp, track 2 (vocals): every note fits G major / E minor; F# 34.7% makes F# minor win with 0.93 x 0.96 = 0.89 against 0.81 for E minor, and the G notes (6.6%) are off the scale. Counted with p05-key.mjs over all songs, the copies held against the C#; on 1,134 of the tracks the track and the whole song agree on the key and only the roll differs. The tests in tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollKeysScalesTests.cs:64-134 use only notes that fit the expected key completely, so none of them sees this. The requirements FR-I04 to FR-I06 say nothing about the weight. R4-E22-001 is about when the guess is made, not about which key wins.",
+   "how_to_see": "Open Emmure - Solar Flare Homicide (ver 2 by pretendevour).gp in the Editor, choose the track 'Distortion Guitar - Center', and show the piano roll with the Scale box never set by hand. Press Keys: A minor (81%) stands first. Press Off scale: every Bb is listed. The catalogue shows F/Dm for the same song.",
+   "root_cause": "One number mixes two questions: which seven notes fit, and which of them is the home note. The second may only decide between keys that fit equally well.",
+   "fix": "In RollKeyGuesser.TopKeys sort by coverage first and by the share of the key's first note second, then major before minor and the lower root as today; this is the order ScaleFinder.Best uses. So that the numbers in the list never rise from one line to the next, show the coverage as the percentage, as Find scale does ('100% of the notes'), and drop the two weight constants. Correct the class comment and the comment in ScaleFinder, and say in the guide line about Likeliest keys what the percentage means. Tests in PianoRollKeysScalesTests: a riff of A, Bb, E and F with more than half of the time on A gives a key with a Bb and never A minor; the best guess has the same seven notes as KeyFinder.Find for a song with one track and one clear key; A, C, E, A still gives A minor before C major (the line that wants the first number to be larger than the second changes to 'not smaller').",
+   "open_task": null
+  },
+  {
+   "id": "R13-P05-002",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "The track change Merge drops the first guitar's texts and chord names in bars where it rests, while the Editor's merge keeps them",
+   "problem": "When a run merges guitar tracks, a bar in which the first guitar has only rests and another guitar plays loses the whole voice of the first guitar. Everything written over these rests is gone without a word: a text such as 'Fade Out' or 'Interlude', or a chord name. 'Merge tracks as voices' in the Editor keeps the first track's voice in every bar, so the same two tracks give two different scores. When the first two guitars of a song are merged, this happens in 23 of 1,092 songs; with all guitars in 32. Examples: 'Fade Out' in bar 139 of Accept - Winter Dreams, 'Interlude w/percussion, vocal, guitar, Theremin' in bar 33 of Led Zeppelin - Whole Lotta Love, the chord names G in bars 113 and 114 of Angra - Temple Of Hate.",
+   "proof": "src/GuitarProWizard.Core/Tracks/MergeOperation.cs:170 (CollectNoteVoices) takes only voices that hold a note; :126 (MergeBar) clears the bar's voices and puts back only these; the first track's rests are kept only when no track has a note in the bar (:112-116). No warning is added. src/GuitarProWizard.Core/Editing/MergeTracksAsVoicesCommand.cs:157-161 (MoveVoices) puts all own voices of the first track back in every bar. Counted with p05-merge.mjs over all songs: a text, chord name or lyric on a beat of a voice of the first guitar without notes, in a bar where another merged guitar has notes. R7-H03-001 describes the same dropped bar for sound, volume and pan changes, and its planned repair carries only these over. The tests in tests/GuitarProWizard.Tests/Tracks/TrackOperationTests.cs:153-257 have no text or chord name on a rest.",
+   "how_to_see": "Run Led Zeppelin-Whole Lotta Love-06-03-2026.gp with the track change Merge on the two Jimmy Page guitars and look at bar 33: the text is missing. Join the same two tracks in the Editor with Voice, Merge tracks as voices: the text is there.",
+   "root_cause": "The run looks only at notes when it decides whether a voice is worth keeping; what is written on a rest is not counted as content.",
+   "fix": "In MergeOperation.CollectNoteVoices also take a voice of the first track without notes when one of its beats has a text, a chord name or lyrics and the bar still has room for it (at most four voices). When there is no room, leave it out and add one warning with the bar number, so that no merge that works today fails. Build it with R7-H03-001 in the same method. Tests in TrackOperationTests: a text and a chord name of the first track on a rest bar are in the merged track after a save, while the second track plays there; with four playing voices in that bar the merge still works and the warning names the bar; a rest bar without marks gives the same voices as today.",
+   "open_task": null
+  }
+ ]
+}

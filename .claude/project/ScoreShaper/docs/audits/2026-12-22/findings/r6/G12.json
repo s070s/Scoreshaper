@@ -1,0 +1,58 @@
+{
+  "id": "G12",
+  "round": "r6",
+  "checked": [
+    "PF-0001 to PF-0400 (Performance): all read; the answers that say how the app behaves are in open SS-PERF tasks or are built; nothing was measured",
+    "UP-0001 to UP-0102 (Upkeep): all read; UP-0094 and UP-0095 are the open task SS-UPKEEP-MONTHLY",
+    "PG-0001",
+    "RL-0001 to RL-0151 (Release): all read; held against ProductInfo, the release texts, the file sizes and SHA-256 values in release/out, the guide's pictures and dependabot",
+    "SPEC.md sections 3 to 8, every rule of section 6",
+    "SPEC section 6, runs: presets, settings, key finding and unclear keys, exact copies, same music, across songs, track families, reports, Delete results, Demo limit",
+    "SPEC section 6, score tools: Lengthen into gaps, Close gaps, Rhythmic displacement, Arrange into bars, Repeat selection, Rotate, Retrograde, Strum, Ramp velocity, Make solo line, Ostinato, patterns, Grid select, Remap, Repeat last tool",
+    "SPEC section 6, Editor files: saving, asking before writing over, Recycle Bin, backup copies, recent songs, export, Demo refusals",
+    "SPEC section 6, window: always opens maximized on its last screen, colours, remembered views",
+    "Audio Add-on: the three choices, the check bar, Accept all unsure notes, the run rule and the guide chapter",
+    "Count: about 60 answers and rules were looked up in the code itself; this number is an estimate, no exact count was kept"
+  ],
+  "already_known": [
+    "R1-U02-001", "R1-C09-005", "R1-C02-003", "R1-C03-004", "R1-C15-017", "R1-C16-007", "R1-C15-007", "R1-C16-005", "R1-C16-008",
+    "R3-D19-002", "R1-C05-013", "R1-C05-006", "R1-C02-008", "R1-C02-002", "R2-B18-005", "R5-F04-004", "R4-E02-005"
+  ],
+  "not_checked": [
+    "Anything that needs the running app: windows, dialogs, sound, real saves (read only, no app start)",
+    "Speed, memory and size figures of the PF answers: not measured, as the brief says",
+    "Behaviour that belongs to open SS-PERF tasks, SS-UPKEEP-MONTHLY and SS-NET12",
+    "The live itch.io page: only the texts in the release folder were read",
+    "The 60 second write limit, the practice tools and the add-on's messages were not followed line by line"
+  ],
+  "findings": [
+    {
+      "id": "R6-G12-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Lengthen into gaps, Close gaps, Arrange into bars and other timing tools delete the slides that fall or rise off a note",
+      "problem": "Guitar music often ends a note with a slide down or up that leads nowhere, usually just before a rest. When such a note goes through Lengthen into gaps, Close gaps, Rhythmic displacement, Arrange into bars or Repeat selection and what comes right after it changes, ScoreShaper takes the slide off. It says 'Dropped 1 slide or hammer-on that lost their next note', but this kind of slide never had a next note, so there is no reason to lose it. The musician has to put the slides back by hand, or use Undo.",
+      "proof": "src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:434-448 (DropLostLinks): when the next beat is not the old one, line 445 sets SlideOutType to None for every kind of slide. src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:452-458 (DropOutsideLinks) does the same to the unselected note before the range when the first beat changed, for example when a displacement to later puts a rest first. The app has slides that need no next note: src/GuitarProWizard.Core/Editing/SlideCommand.cs:98 (NeedsTarget) is true for Shift and Legato only, and lines 129-130 write OutDown and OutUp. Real values: a quarter note with a slide out downwards, a quarter rest, a quarter note; Lengthen into gaps (src/GuitarProWizard.Core/Editing/LengthenIntoGapsCommand.cs, Spans) takes the rest into the note, the old follower is the rest, the new one is the next note, so the slide goes. Close gaps leaves the rest out, with the same result. Arrange into bars makes the rests after the last note new (src/GuitarProWizard.Core/Editing/ArrangeIntoBarsCommand.cs:119), so the last note before them loses its slide too. The piano roll does it right: src/GuitarProWizard.Core/Editing/PianoRoll/RollTechniqueKeeper.cs:40 (IsSlide) counts only Shift and Legato. The guide's lines on these tools (docs/manual/guide.md:997-999, 1026-1029, 1054-1056) do not say that slides are lost. The four test classes of these commands have no slide in them.",
+      "how_to_see": "Write a quarter note, a quarter rest and a quarter note on one string, give the first note the slide out downwards, select it and press Shift+F5 (Lengthen into gaps). The note is a half note now, the slide is gone and the message speaks of a lost next note.",
+      "root_cause": "The shared base of the timing tools treats every slide mark after a note as a link to the next note, although two of the four kinds have no target.",
+      "fix": "In DisplaceCommand let DropLostLinks and DropOutsideLinks remove and count only Shift and Legato slides and hammer-ons or pull-offs; keep OutDown, OutUp and every other slide without a target. Use one shared rule for 'this slide leads to a next note' with RollTechniqueKeeper.IsSlide. R1-C05-013 is in the same place, but its fix (compare the last note with the beat after the range) does not cover this one. Tests in LengthenIntoGapsCommandTests, CloseGapsCommandTests, ArrangeIntoBarsCommandTests and DisplaceCommandTests: a note with OutDown before a rest keeps it and no 'Dropped' sentence comes; the unselected note before the range keeps it; a Shift slide whose next note changed still goes.",
+      "open_task": null
+    },
+    {
+      "id": "R6-G12-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A keyboard choir pad with one of the three choir sounds counts as the singer, although the decision says 'Choir' and pad tracks are not vocals",
+      "problem": "It was decided that tracks called Choir, Background, Pad, Ambient or FX are not vocals, because in these files they are nearly always a keyboard. ScoreShaper keeps to that only when the track uses other sounds. With the sounds Choir Aahs, Voice Oohs or Synth Voice, which a choir pad normally uses, the track is Vocals whatever its name is, even 'Keyboard' or 'Pad'. 'Remove Vocals' then also removes the keyboard pad, 'Keep only Vocals' keeps it, and with one file per family the pad ends up in the singer's file.",
+      "proof": "The decision: section 6 of the ScoreShaper SPEC.md, line 103: 'Vocals: by name, voice sound 85 or sung lyrics; \"Choir\" and sound-layer names (Background, Pad, Ambient, FX) are not vocals.' README.md:63 says the same ('Sound-layer names ... count as instrument names') and names only the sound 'Lead 6 (voice)'; so does docs/manual/guide.md:2220-2222. The code: src/GuitarProWizard.Core/Music/InstrumentFamilies.cs:51 (ProgramGroups) gives programs 52 to 54 to Vocals, and line 84 (Of) returns that family before the name is of any use: soundFamily == Vocals is enough. The comment at line 18 of the same file says a 'Choir' is nearly always a keyboard choir pad. Real values: name 'Choir' or 'Pad', program 52, no lyrics: Vocals; 'Pad' with program 85 is Synth, but 'Choir' with program 85 is Vocals too, because 'choir' is in no list of names; either name with program 91 (Pad 4, choir) is Synth. Used by the track rules (src/GuitarProWizard.Core/Music/TrackRule.cs:83) and the files per family (src/GuitarProWizard.Core/Tracks/OutputFileGroups.cs:55). The test VocalTracksAreFoundByNameVoiceSoundAndLyrics in tests/GuitarProWizard.Tests/Tracks/MusicNamingTests.cs tries 'Keyboard' and 'background' with sound 85 only.",
+      "how_to_see": "Take a song with a singer and a track named 'Choir' or 'Pad' with the sound Choir Aahs. Run it with the track change Remove, Vocals: both tracks are gone.",
+      "root_cause": "The names rule was written for the voice sound 85; the choir sounds 52 to 54 are sorted by sound alone and skip it.",
+      "fix": "In InstrumentFamilies let the names rule come first for programs 52 to 54 too, and count 'choir' also for program 85: a name that names an instrument or a sound layer, or has the word 'choir', gives Synth unless a vocal word or sung lyrics say it is a singer. Program 52 (Choir Aahs) itself becomes Synth in ProgramGroups, so that a MIDI track named after its sound still agrees with OfProgram (tests/GuitarProWizard.Tests/Midi/MidiImportTests.cs:303); Voice Oohs and Synth Voice stay Vocals through their names. Tests in MusicNamingTests: 'Choir', 'Pad' and 'Keyboard' with sounds 52, 53 and 54 are Synth; 'Backing Vocals' with 52 is Vocals; a sung line with lyrics on sound 52 is Vocals. Add one sentence on the choir sounds to the guide and the README.",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,336 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB10-C18-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.1341067313333,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T17:14:27Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "12d226f5",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T13:35:46Z",
+      "updated_at": "2026-12-27T17:34:38Z",
+      "completed_at": "2026-12-27T17:34:38Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "12d226f5"
+  },
+  "task": {
+    "title": "Fix R10-U09-003: Buttons that grey themselves when pressed by key leave the keyboard nowhere: Preview and Process on the Start page, Undo and Redo in the Edito…",
+    "objective": "R10-U09-003: Editor: the shared helper of R2-U09-002 and R3-U09-003 asks whether the pressed button is still visible and still on (words below). Start page: when IsRunning becomes true remember the element that has the keyboard; if it is grey after layout, put the keyboard on Stop run, but only when the pressed key is up, because Enter that is held a little longer would press Stop run at once. When the run is over and the keyboard is on Stop run or on the window itself, give it back to the remembered element. This takes the place of the Focus call at src/GuitarProWizard.App/MainWindow.xaml.cs:1111; with nothing to remember that call stays. Parts: after Delete put the keyboard on the list of parts. Song check: after Fix all, when the button is grey, put it on Close. Saved presets: after Rename and Delete put it on the list, or on the name box when the list is gone. No change on the Editor keys page. Test the rule 'visible and on, key up' in the small Core function that the two earlier repairs already plan; check the places live, also Reset on the Editor keys page.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R10-U09-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/MainWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PartsWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SongCheckWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PresetNameWindow.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/SettingRow.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R10-U09-003 (low, accessibility): When a button that has the keyboard turns grey through its own click, the keyboard falls back to the window itself, and the next Tab starts at the top. Pressing Process or Preview with Enter does this at every run: Stop run, which has just appeared beside it, is then a long way of Tab presses off, and after the run the way back to the button is just as long. In the Editor it happens when Undo takes back the last step, or Redo the last one: the Editor's keys, also F6, then do nothing until you go back in with Tab. In Parts it is Delete, in Song check Fix all (Tab then goes through the cells of the list first), and in the window for saving a preset Rename and Delete. Reset on the Editor keys page is not one of them: there the keyboard should stay on the same line. Fix: Editor: the shared helper of R2-U09-002 and R3-U09-003 asks whether the pressed button is still visible and still on (words below). Start page: when IsRunning becomes true remember the element that has the keyboard; if it is grey after layout, put the keyboard on Stop run, but only when the pressed key is up, because Enter that is held a little longer would press Stop run at once. When the run is over and the keyboard is on Stop run or on the window itself, give it back to the remembered element. This takes the place of the Focus call at src/GuitarProWizard.App/MainWindow.xaml.cs:1111; with nothing to remember that call stays. Parts: after Delete put the keyboard on the list of parts. Song check: after Fix all, when the button is grey, put it on Close. Saved presets: after Rename and Delete put it on the list, or on the name box when the list is gone. No change on the Editor keys page. Test the rule 'visible and on, key up' in the small Core function that the two earlier repairs already plan; check the places live, also Reset on the Editor keys page."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R10-U09-003: Editor: the shared helper of R2-U09-002 and R3-U09-003 asks whether the pressed button is still visible and still on (words below). Start page: when IsRunning becomes true remember the element that has the keyboard; if it is grey after layout, put the keyboard on Stop run, but only when the pressed key is up, because Enter that is held a little longer would press Stop run at once. When the run is over and the keyboard is on Stop run or on the window itself, give it back to the remembered element. This takes the place of the Focus call at src/GuitarProWizard.App/MainWindow.xaml.cs:1111; with nothing to remember that call stays. Parts: after Delete put the keyboard on the list of parts. Song check: after Fix all, when the button is grey, put it on Close. Saved presets: after Rename and Delete put it on the list, or on the name box when the list is gone. No change on the Editor keys page. Test the rule 'visible and on, key up' in the small Core function that the two earlier repairs already plan; check the places live, also Reset on the Editor keys page."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "R10-U09-003 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R10-U09-003: Nobody takes the keyboard over when the button that has it is switched off by its own click.",
+      "Proof R10-U09-003: In WPF a control that is switched off cannot keep the keyboard; it goes to the nearest element around it that can take it. Between these buttons and the window there is none. Start page: src/GuitarProWizard.App/MainWindow.xaml:425 and :427 (Preview and Process are off while a run works, CanRun in src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:602), :429 (Stop run is shown only then); the only care taken is src/GuitarProWizard.App/MainWindow.xaml.cs:1111, which puts the keyboard on the window itself. Editor: src/GuitarProWizard.App/EditorView.xaml:226 and :227 with src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1001 and :1009 (CanUndo, CanRedo); src/GuitarProWizard.App/EditorView.xaml.cs:374 (OnEditorButtonClick) leaves the keyboard on a button pressed by key without asking whether it is still on, and the Editor hears its keys only while the keyboard is inside it (:50). Parts: src/GuitarProWizard.App/PartsWindow.xaml.cs:118 and :40. Song check: src/GuitarProWizard.App/SongCheckWindow.xaml.cs:42 and :30. Saved presets: src/GuitarProWizard.App/PresetNameWindow.xaml.cs:74, :95 and :42-43. Not affected: Reset and Change on the Editor keys page and 'Use the built-in bank' sit in a SettingRow, which is a ContentControl with only IsTabStop off (src/GuitarProWizard.App/SettingRow.cs:12), so it can hold the keyboard and Tab goes on to the first button of the same line. The + and - buttons of the tool windows are in the plan of R9-K15-006 already.",
+      "Other findings named here: R2-U09-002 = task SS-QB-C14-B20 (After New song, Ctrl+2 or closing All settings the music does not have the keyboard, and the Editor's keys do nothing); R3-U09-003 = task SS-QB-C14-C02 (After Remove on the audio row or x on a chord of a tool window, a keyboard user has lost the place); R9-K15-006 = task SS-QB9-C14-C07 (The + and - buttons of the lists in tool windows do nothing at their limit and do not say why).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R10-U09-003: (R11-VM21-004; goes before the plan where the two differ) At the start of a run ask after layout whether the remembered element is grey or no longer visible, because Process in the results card and Move chosen songs disappear. At the end do the return after layout as well (Dispatcher, priority Input): the command of the button counts as running until its method has ended. When the remembered element is then not visible or still grey, put the keyboard on Process in the action bar, or on the results table when Process is grey too. Test in the small Core function: remembered button visible and on, grey, gone."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R10-U09-003 no longer happens. How to see it: Start page: go to Process with Tab, press Enter, then press Tab and see where the keyboard is; again after the run. Editor: type one note, press F6 until the toolbar has the keyboard, Tab to Undo, press Space, then press F6. Parts: delete a part with the keys and press Tab. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~NAME_OF_THE_CLASS_OF_YOUR_NEW_TEST\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

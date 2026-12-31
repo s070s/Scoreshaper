@@ -1,0 +1,311 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C05-C01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1229.16549709575,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB11-C06-C01",
+      "SS-QB-C05-C06",
+      "SS-QB7-C07-B01"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T15:47:07Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "ba492404",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:22Z",
+      "updated_at": "2026-12-27T16:00:56Z",
+      "completed_at": "2026-12-27T16:00:56Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "ba492404"
+  },
+  "task": {
+    "title": "Fix R15-S24-001: Transpose diatonically, Remap to scale and six more pitch tools leave the old chord names above changed chords, and nothing says so, although…",
+    "objective": "R15-S24-001: One rule for all pitch tools. (1) A move by a fixed number of semitones moves every chord name: Transpose as today, Tuning as R11-U03-001 plans. TransposeNotesCommand keeps its own code. (2) Every other tool built on RemapNotesCommand (Transpose diatonically, Remap to scale, Remap pitches, Mirror pitches, Reverse pitch only, Rotate pitches, Retrograde inversion, Randomize with Pitch) writes a new name only when all notes of the beat were moved and the old name named exactly the old notes: the tones of the read name are the same set as the sounding tones, power chords included. The new name is what ChordFit.NameOf gives for the new notes, with a power chord for two tones a fifth apart, spelled as R2-B15-007 decides. Put this once into the hook WrittenBeats and its undo in RemapNotesCommand itself, so every subclass has it; Randomize and Retrograde inversion, which run such a command inside, must also undo it. (3) A name that did not name exactly the notes (above a melody, a part of the chord, or a name that cannot be read) names the harmony of the band and stays, without a word. (4) When an exact name finds no fitting new name, leave it, count it and add one sentence to the message: '3 chord names no longer fit their notes: Name from notes writes new ones.' A chord box keeps its drawing, as with Transpose. (5) Changes by hand (typing a fret or a letter, Pitch and Octave in Details, the piano roll with its keys, the mouse, Set pitch, Set fret, Flip upside down and Stamp: build chord) and the tools that add or take single notes (Harmonize, Soloize) leave the name. Refret, another string, Change instrument and Tuning with Keep the sound do not change the pitch, so the name stays right. Say in docs/manual/guide.md:696 which tools move or renew the names, and that after changes by hand Name from notes writes new ones. Build it after R11-U03-001, R2-B15-007 and R7-H06-001. Tests in ChordNameLinksTests: D two steps up in D major gives F#m; D from D Major to D Natural Minor gives Dm; D5 two steps up gives F#5; the name D above the single note A stays; one note of a chord selected leaves the name; an exact name without a fitting new one stays and is counted; Retrograde inversion renews and undoes the name; save, reopen, undo and redo.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S24-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RemapCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarChords.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-S24-001 (low, functional): A guitarist moves a verse with chord names two scale steps up with 'Transpose diatonically…'. A D chord becomes an F sharp minor chord, but the sheet still says D above it. 'Remap to scale…', used to turn a verse from major into minor, does the same: the notes become D minor, the name stays D. Remap pitches, Mirror pitches, Reverse pitch only, Rotate pitches, Retrograde inversion and Randomize with Pitch switched on leave the name behind too. Plain 'Transpose…' in the same menu moves the names, so a person who knows it expects the same here. No message says that a name is wrong now. Ostinato and Random pattern read the names later and then write notes for the old chords. The name must not change everywhere, though: in the input folder 13,602 chord names stand above notes in 109 songs, and only 6,596 of them (1,719 full chords and 4,877 power chords) name exactly the notes under them. Many others stand above a melody or above a part of the chord and name what the band plays; such a name stays right when one guitar plays other notes. Undo gives everything back. Fix: One rule for all pitch tools. (1) A move by a fixed number of semitones moves every chord name: Transpose as today, Tuning as R11-U03-001 plans. TransposeNotesCommand keeps its own code. (2) Every other tool built on RemapNotesCommand (Transpose diatonically, Remap to scale, Remap pitches, Mirror pitches, Reverse pitch only, Rotate pitches, Retrograde inversion, Randomize with Pitch) writes a new name only when all notes of the beat were moved and the old name named exactly the old notes: the tones of the read name are the same set as the sounding tones, power chords included. The new name is what ChordFit.NameOf gives for the new notes, with a power chord for two tones a fifth apart, spelled as R2-B15-007 decides. Put this once into the hook WrittenBeats and its undo in RemapNotesCommand itself, so every subclass has it; Randomize and Retrograde inversion, which run such a command inside, must also undo it. (3) A name that did not name exactly the notes (above a melody, a part of the chord, or a name that cannot be read) names the harmony of the band and stays, without a word. (4) When an exact name finds no fitting new name, leave it, count it and add one sentence to the message: '3 chord names no longer fit their notes: Name from notes writes new ones.' A chord box keeps its drawing, as with Transpose. (5) Changes by hand (typing a fret or a letter, Pitch and Octave in Details, the piano roll with its keys, the mouse, Set pitch, Set fret, Flip upside down and Stamp: build chord) and the tools that add or take single notes (Harmonize, Soloize) leave the name. Refret, another string, Change instrument and Tuning with Keep the sound do not change the pitch, so the name stays right. Say in docs/manual/guide.md:696 which tools move or renew the names, and that after changes by hand Name from notes writes new ones. Build it after R11-U03-001, R2-B15-007 and R7-H06-001. Tests in ChordNameLinksTests: D two steps up in D major gives F#m; D from D Major to D Natural Minor gives Dm; D5 two steps up gives F#5; the name D above the single note A stays; one note of a chord selected leaves the name; an exact name without a fitting new one stays and is counted; Retrograde inversion renews and undoes the name; save, reopen, undo and redo."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-S24-001: One rule for all pitch tools. (1) A move by a fixed number of semitones moves every chord name: Transpose as today, Tuning as R11-U03-001 plans. TransposeNotesCommand keeps its own code. (2) Every other tool built on RemapNotesCommand (Transpose diatonically, Remap to scale, Remap pitches, Mirror pitches, Reverse pitch only, Rotate pitches, Retrograde inversion, Randomize with Pitch) writes a new name only when all notes of the beat were moved and the old name named exactly the old notes: the tones of the read name are the same set as the sounding tones, power chords included. The new name is what ChordFit.NameOf gives for the new notes, with a power chord for two tones a fifth apart, spelled as R2-B15-007 decides. Put this once into the hook WrittenBeats and its undo in RemapNotesCommand itself, so every subclass has it; Randomize and Retrograde inversion, which run such a command inside, must also undo it. (3) A name that did not name exactly the notes (above a melody, a part of the chord, or a name that cannot be read) names the harmony of the band and stays, without a word. (4) When an exact name finds no fitting new name, leave it, count it and add one sentence to the message: '3 chord names no longer fit their notes: Name from notes writes new ones.' A chord box keeps its drawing, as with Transpose. (5) Changes by hand (typing a fret or a letter, Pitch and Octave in Details, the piano roll with its keys, the mouse, Set pitch, Set fret, Flip upside down and Stamp: build chord) and the tools that add or take single notes (Harmonize, Soloize) leave the name. Refret, another string, Change instrument and Tuning with Keep the sound do not change the pitch, so the name stays right. Say in docs/manual/guide.md:696 which tools move or renew the names, and that after changes by hand Name from notes writes new ones. Build it after R11-U03-001, R2-B15-007 and R7-H06-001. Tests in ChordNameLinksTests: D two steps up in D major gives F#m; D from D Major to D Natural Minor gives Dm; D5 two steps up gives F#5; the name D above the single note A stays; one note of a chord selected leaves the name; an exact name without a fitting new one stays and is counted; Retrograde inversion renews and undoes the name; save, reopen, undo and redo."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB11-C06-C01, SS-QB-C05-C06, SS-QB7-C07-B01: this fix stands on it.",
+      "Root cause R15-S24-001: Moving the chord name was built into the command of the Transpose tool only and not into the step that all pitch tools share.",
+      "Proof R15-S24-001: src/GuitarProWizard.Core/Editing/RemapCommands.cs:112 (RemapNotesCommand.Apply) calls the hook WrittenBeats with the beats whose notes were all moved; at src/GuitarProWizard.Core/Editing/RemapCommands.cs:119 the hook does nothing, and only TransposeNotesCommand fills it (src/GuitarProWizard.Core/Editing/RemapCommands.cs:267, ChordNames.Transpose at :278). The other commands built on RemapNotesCommand do not: RemapScaleCommand (src/GuitarProWizard.Core/Editing/RemapCommands.cs:229), TransposeDiatonicallyCommand (src/GuitarProWizard.Core/Editing/RemapCommands.cs:244), RemapPitchesCommand (src/GuitarProWizard.Core/Editing/RemapCommands.cs:314), InvertIntervalsCommand and the reverse and rotate commands in Melodic.cs, RandomizePitchCommand in RandomizeCommand.cs; Retrograde inversion uses InvertIntervalsCommand inside. Values: 'AC_DC-Back In Black-04-07-2026.gp', track 5, bar 21, beat 3 has the name D over the pitches 50 57 62 66; two scale steps up in D major give 54 61 66 69, which is F#m, and the name stays D. Remap from D Major to D Natural Minor gives 50 57 62 65, which is D minor, and the name stays D. The name is read again by src/GuitarProWizard.Core/Editing/BarChords.cs:169 (NameInBar). The accepted answer E2-0029 says that chord names go 'always together' with the notes. docs/manual/guide.md:696 names only Transpose. Counted with a script over all songs: 1,358 names stand above one single tone and 998 above two tones that are no power chord. Of the 1,719 exact full chords, 1,451 get another chord that has a name after two scale steps and 268 get none. R11-U03-001 repairs the Tuning window only, R10-L01-005 the names above rests, R2-B15-007 the spelling; none reaches these commands.",
+      "Other findings named here: R11-U03-001 = task SS-QB11-C06-C01 (Tuning a guitar lower with 'Keep the frets' leaves chord names that no longer match what sounds, and nothing says so, although Process and Transpose move them); R2-B15-007 = task SS-QB-C05-C06 (Transpose in the Editor spells moved chord names without looking at the key: Cm in a song with flats becomes D#m); R7-H06-001 = task SS-QB7-C07-B01 (Power chords such as E5 and G5, the most common chord names in the songs, are not chords for Ostinato, Random pattern and the Chord box); R10-L01-005 = task SS-QB10-C05-C01 (Transpose in the Editor leaves chord names above rests in the old key).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R15-S24-001: (R16-T27-003; goes before the plan where the two differ) In point (2), all notes of the beat were moved means: every note of the beat that sounds was selected and the beat was not skipped. Dead notes (x) do not count, neither here nor for the tones that are compared with the name, because SS-QB10-C05-B02 (R10-L01-002) leaves them out of the move. A beat with dead notes only is never renamed by these tools. A note that keeps its pitch counts as moved: from D major to D minor only the F sharp changes. RemapNotesCommand.Apply works this out once for all tools and for Transpose, with the number of sounding notes in place of notes.Count == beat.Notes.Count, and before the first note is written: Reverse pitch only and Rotate pitches (WriteResized) can give a beat more or fewer notes than it had, and a comparison afterwards would leave out exactly these beats. Tests: a D chord with an x on the low string, two steps up in D major, gives F#m and the x stays; the same with Remap to D Natural Minor gives Dm; a chord with an x of which one sounding note is not selected keeps its name; a named chord of three notes and a single note after it with Reverse pitch only: the name of the beat that now has one note is renewed or counted in the message, as the plan says for names that no longer fit; Undo gives the old names back."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R15-S24-001 no longer happens. How to see it: Open 'AC_DC-Back In Black-04-07-2026.gp', track 5, and click the D chord on beat 3 of bar 21 so that the whole chord is selected. Tools > Pitch > Transpose diatonically…, Scale steps 2, Scale Major, Root note D, OK. The notes are F sharp minor now and the name above them is still D. Undo, then do it with Transpose… and 4 semitones: the name becomes F#. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~ChordNameLinksTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

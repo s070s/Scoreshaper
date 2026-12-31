@@ -1,0 +1,352 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB6-C12-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.24775001825,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T12:37:51Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "d6f4724c",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T23:46:46Z",
+      "updated_at": "2026-12-26T13:20:01Z",
+      "completed_at": "2026-12-26T13:20:01Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "d6f4724c"
+  },
+  "task": {
+    "title": "Fix R6-G11-001 + R6-VG12-003: A song made from a recording of chords or piano plays every note equally loud, although the loudness is worked out and was decide…",
+    "objective": "R6-G11-001: Add a velocity to FoundNote (last, with 90 as its default) and raise AudioContract.Version, because the add-on is built against it. BasicPitchNotes.ToFoundNotes passes the note's velocity on, ChordGrouper.Join (which makes a new FoundNote) keeps the larger of the two, and AudioMidiWriter.ToBytes writes note.Velocity. Then the song must also keep it in its Guitar Pro file: for Chords and Piano AudioSongBuilder.Build sets the dynamics of each beat and its notes from the middle of their velocities with NotePerformanceRounding.NearestDynamics, before Prove, the way EnterPlayedKeysCommand does. Do not call NotePerformanceRounding.Apply in AudioSongSaver: it would also turn every sound that rings a little longer than its written note into Let ring. Guitar, bass and voice as single notes and drums keep 90 and get no dynamics, since their notes come from other finders. Tests: ToFoundNotes keeps 102 and 51; Join keeps the larger; a piano job with a loud chord (102) and then a soft one (51) gives, after AudioSongSaver.Save and opening the file, f for the first and p for the second; single notes are saved as today. Run the accuracy check once afterwards; pitches and starts must not change. R6-VG12-003: Add the rate of the file to AudioJobResult (SourceSampleRate, last, 0 = not known) and let AudioResultScreen give one line from AudioFailures.LowSampleRate, shown above the tempo like LeftOutNotice; the step keeps its text. The contract changes with it, so do it in one change with R6-G11-001, which raises AudioContract.Version anyway, and use the words of R3-D13-003 for drums. Tests: a job result with 8000 gives the line, with 44100 and with 0 none.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R6-G11-001, R6-VG12-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.AudioAddon/BasicPitchNotes.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioContract.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioMidiWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.AudioAddon/AudioAddonJob.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiNoteValues.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioSongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/SongSaver.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/AudioView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R6-G11-001 (medium, sound): The owner decided that the strength the note finder gives each note becomes its loudness, so that loud and soft notes differ (AU-0040). The add-on does work out a loudness for each note, but it is thrown away one step later. Every note of the song then gets the same fixed loudness. A melody over soft chords, an accent or a quiet ending all play flat, and the user has to set the loudness by hand. The task for this is marked as done. Fix: Add a velocity to FoundNote (last, with 90 as its default) and raise AudioContract.Version, because the add-on is built against it. BasicPitchNotes.ToFoundNotes passes the note's velocity on, ChordGrouper.Join (which makes a new FoundNote) keeps the larger of the two, and AudioMidiWriter.ToBytes writes note.Velocity. Then the song must also keep it in its Guitar Pro file: for Chords and Piano AudioSongBuilder.Build sets the dynamics of each beat and its notes from the middle of their velocities with NotePerformanceRounding.NearestDynamics, before Prove, the way EnterPlayedKeysCommand does. Do not call NotePerformanceRounding.Apply in AudioSongSaver: it would also turn every sound that rings a little longer than its written note into Let ring. Guitar, bass and voice as single notes and drums keep 90 and get no dynamics, since their notes come from other finders. Tests: ToFoundNotes keeps 102 and 51; Join keeps the larger; a piano job with a loud chord (102) and then a soft one (51) gives, after AudioSongSaver.Save and opening the file, f for the first and p for the second; single notes are saved as today. Run the accuracy check once afterwards; pitches and starts must not change."
+      },
+      {
+        "id": "FR-002",
+        "description": "R6-VG12-003 (low, ux): For a sound file recorded at a low rate, such as an old phone memo, ScoreShaper says 'recorded at 8 kHz, so high notes may be missing'. This stands in small grey letters under the first step while the program works. When the search is done the page changes by itself and the note is gone. Whoever did not look at that moment checks the notes without knowing that high ones can be missing, although the page has its own lines for an uncertain tempo and for notes that were left out. Fix: Add the rate of the file to AudioJobResult (SourceSampleRate, last, 0 = not known) and let AudioResultScreen give one line from AudioFailures.LowSampleRate, shown above the tempo like LeftOutNotice; the step keeps its text. The contract changes with it, so do it in one change with R6-G11-001, which raises AudioContract.Version anyway, and use the words of R3-D13-003 for drums. Tests: a job result with 8000 gives the line, with 44100 and with 0 none."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R6-G11-001: Add a velocity to FoundNote (last, with 90 as its default) and raise AudioContract.Version, because the add-on is built against it. BasicPitchNotes.ToFoundNotes passes the note's velocity on, ChordGrouper.Join (which makes a new FoundNote) keeps the larger of the two, and AudioMidiWriter.ToBytes writes note.Velocity. Then the song must also keep it in its Guitar Pro file: for Chords and Piano AudioSongBuilder.Build sets the dynamics of each beat and its notes from the middle of their velocities with NotePerformanceRounding.NearestDynamics, before Prove, the way EnterPlayedKeysCommand does. Do not call NotePerformanceRounding.Apply in AudioSongSaver: it would also turn every sound that rings a little longer than its written note into Let ring. Guitar, bass and voice as single notes and drums keep 90 and get no dynamics, since their notes come from other finders. Tests: ToFoundNotes keeps 102 and 51; Join keeps the larger; a piano job with a loud chord (102) and then a soft one (51) gives, after AudioSongSaver.Save and opening the file, f for the first and p for the second; single notes are saved as today. Run the accuracy check once afterwards; pitches and starts must not change. R6-VG12-003: Add the rate of the file to AudioJobResult (SourceSampleRate, last, 0 = not known) and let AudioResultScreen give one line from AudioFailures.LowSampleRate, shown above the tempo like LeftOutNotice; the step keeps its text. The contract changes with it, so do it in one change with R6-G11-001, which raises AudioContract.Version anyway, and use the words of R3-D13-003 for drums. Tests: a job result with 8000 gives the line, with 44100 and with 0 none."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R6-G11-001: The loudness was built and tested inside the note finder only. The contract between the add-on and the program has no place for it, and no test follows a loud and a soft note through to the song.",
+      "Root cause R6-VG12-003: The note was written as a remark of a step, and the result of the job has no place for it.",
+      "Proof R6-G11-001: src/GuitarProWizard.AudioAddon/BasicPitchNotes.cs:226 (ToNote) scales the note strength to a velocity from 1 to 127 and puts it into BasicPitchNote. src/GuitarProWizard.AudioAddon/BasicPitchNotes.cs:57-58 (ToFoundNotes) turns the notes into FoundNote without it; the record at src/GuitarProWizard.Core/Audio/AudioContract.cs:19 (FoundNote) has no field for it. src/GuitarProWizard.Core/Audio/AudioMidiWriter.cs:17 has the constant NoteVelocity = 90 and line 62 (ToBytes) writes it for every note. Example: notes of strength 0.8 and 0.4 get 102 and 51 in the add-on, and both are 90 in the song. For Chords and Piano these are the notes of the song itself (src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:160, FindChordNotes). A second loss waits behind the first: src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:82 keeps a velocity only as an exact value beside the note, the MIDI import writes no dynamics, and src/GuitarProWizard.Core/Audio/AudioSongSaver.cs:78 (Write) saves with the plain GuitarProWriter.ToBytes. Only src/GuitarProWizard.Core/Editing/SongSaver.cs:73 (the Editor's save) rounds exact values to dynamics first. So the .gp in 'From audio', which is what the Editor opens, would have every note at forte even when the velocity reached the song. Decision AU-0040, 'Settled' in the done task SS-AU2-BP-NOTES; no later answer, SPEC.md or HANDOFF.md takes it back.",
+      "Proof R6-VG12-003: src/GuitarProWizard.AudioAddon/AudioAddonJob.cs:197-202 (DescribeReading) puts the note only into the text of the step 'Reading the file'. The steps are drawn only on the working page (src/GuitarProWizard.App/AudioView.xaml:242), and src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:172 (FindNotesAsync) leaves that page as soon as the job is done. AudioJobResult (src/GuitarProWizard.Core/Audio/AudioContract.cs:33) has no field for it, so src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:92 can say something about the tempo and :136 about the bars, but nothing about the recording. Decision AU-0271: 'Resampled as now; a plain note when under 16 kHz that high notes may be missing'. The guide promises the note too (docs/manual/guide.md, 'Long files'). R3-D13-003 changes the words for drums, but not where they are shown.",
+      "Other findings named here: R3-D13-003 = task SS-QB-C12-B22 (A drum recording with a low sample rate gets a hi-hat on every kick and snare).",
+      "Settled (R6-G11-001): Should single notes of guitar, bass and voice get a loudness from the recording too? -> No, only chords and piano, where the finder that measures the strength also finds the notes (For single notes the strength is known only for notes that this finder also heard, so sure and unsure notes would jump in loudness for no musical reason.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R6-G11-001: (R18-X02-003) Where one mark stands for several velocities of a beat, it is the mark of the loudest one, not of the middle (decision BR-GB16)."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R6-G11-001 no longer happens. How to see it: Audio > Chords > Piano, a recording with loud and soft notes, Find the notes, Check the notes. In the Editor all notes show the same loudness and the velocity lane of the piano roll is one flat line. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R6-VG12-003 no longer happens. How to see it: Audio > One instrument with an 8 kHz WAV file of one minute, Find the notes, wait for the result: the page says nothing of the low rate. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BasicPitchNotesTests|FullyQualifiedName~AudioAddonTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

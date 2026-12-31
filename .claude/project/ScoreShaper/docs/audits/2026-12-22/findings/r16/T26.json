@@ -1,0 +1,63 @@
+{
+  "id": "T26",
+  "round": "r16",
+  "checked": [
+    "What round 15 left open: `not_checked` of all files in findings/r15 and the open words of verdicts/r15 were collected with a script; what reading or a small script can settle and no other survey of this round has was worked off, except the points named in not_checked",
+    "Ties over the edge in the real songs, counted with the shared song reader over all 1,162 songs: of 792,573 bars with notes (each track counted) 94,534 begin with a note held in from the bar before (in 1,135 songs) and 94,594 end with a note held into the next bar. What Copy, Cut, Paste and Loop do at such an edge was followed through the C#; every fault found is known (see already_known)",
+    "Tools read from first to last line and answered one by one (ties over the edge, repeats, drums, what is selected and where the cursor stands afterwards), as far as the command itself decides it: Displace, Reverse, Rotate, Mirror pitches, Arrange into bars, Close gaps, Shorten by, Lengthen by, Map to subdivision, Transpose diatonically, Harmonize, Soloize, Slur, Tremolo, Drum roll, Trill, Flam, Rim shot, Hi-hat state, Drum variant, Velocity ramp, Compress velocity, Groove, Swing, Random pattern, Random pitches, Random rhythm, Polymeter, Polyrhythm, Ostinato, Custom tuplet, Tempo ramp, Clear techniques, Clear playback, Clean up, Fill with rests, Fix bar lengths, Section, Duplicate section, Keyswitch",
+    "Then tools drawn by chance from the list of the Editor's tools (fixed seed) and read with their commands: Apply technique over range, Break beam here, Golpe, Rasgueado, Wah-wah, Barre line, String number, Octave lines, Written pitch, Bar numbers, Track names, Split into tracks (by voice and by pitch), and in the piano roll Stretch to tempo, Reverse order, Exact timing nudge, Fixed length percent, Chop notes, Duplicate after, Join notes, Set pitch, Split at grid and the settings of the curve and vibrato tools",
+    "Undo and redo of these commands: EditHistory.cs and BeatSnapshot.cs read whole and followed for each of them",
+    "Very slow tempos: the marks and holds of all 1,162 songs held against the slowest tempo a MIDI file can hold (3.58). 'Temple Of Hate' has a mark with tempo 0, which the loader removes and names; 'Dreamer Deceiver' has 7 in bar 11, which the slowest practice speeds cannot hold (see R5-F04-005 in already_known)",
+    "The ruler of the piano roll (RollRulerPainter.cs, RollMarks, the marks in RollPaintInput.cs), the watched folder, the chord library window and CutRules.cs, read whole"
+  ],
+  "already_known": [
+    "R5-F04-005 (a tempo below 3.58 does not fit into a MIDI file). It has one more face: Play on the Start page at 50 % of a song with a tempo of 7 (Judas Priest - Dreamer Deceiver, bar 11). src/GuitarProWizard.Core/Playback/PracticePlayback.cs:183 gives DryWetMIDI 17,142,857 microseconds, which refuses more than 16,777,215, so the whole part does not play and says 'This part cannot be practised: an unexpected problem'. The fix there (TempoScaler.Scaled never goes below the limit) ends this too, because PracticePlayback.cs:198 uses the same method; a test for this path should be added to it",
+    "Copy, Cut, Paste and Loop at ties and gaps: R2-B11-003, R2-U04-001, R2-U04-002, R7-U01-001; copies of a drum grid: R1-C10-011",
+    "Ties, lyrics and slides on pieces of a cut note: R1-C05-011, R1-C05-013; exact lengths: R1-C05-004, R6-G15-003, R11-M11-003, R11-M11-004; exact values after Undo: R1-C05-001",
+    "Reverse and Rotate: R1-C05-016, R10-L01-001; Polyrhythm in 6/8: R1-C05-010; Ostinato and Polymeter: R1-C05-014, R1-C05-015, R10-L07-004, R14-Q23-001",
+    "Swing, Groove and grace notes: R2-B03-011, R3-D05-003, R4-E08-001, R4-E08-002, R16-T09-002; Flam: R14-Q19-001, R10-L07-003",
+    "Section and Duplicate section: R3-U03-003, R1-C06-019, R5-F06-003, R10-L04-005; Tempo ramp: R4-E09-007, R9-U07-002, R16-T20-002",
+    "Clear techniques and Clear playback: R1-C07-007, R1-C10-017, R14-Q19-004; loudness of ghost notes: R16-T03-002",
+    "Piano roll tools: R5-F17-003 (Stretch to tempo and fine timing), R12-N15-001 (Reverse order), R9-K01-001 (Exact timing nudge), R9-K01-003 (Chop notes), R3-D03-005 (Fixed length percent), R16-T11-001 (Legato)",
+    "Split into tracks: R4-E09-003, R12-N10-001; Octave line: R4-E10-001, R6-G09-004; Bar numbers: R2-U03-001, R11-M13-004; Barre: R2-B15-005",
+    "Watched folder: findings R16-T16-*; ruler: R1-C11-006 with R6-G13-011, R6-G13-002",
+    "R1-C03-012 (two methods carry the description of another method: CutRules.cs, TrackListEditor.cs). A search over all of src finds one more place of the same kind, to be repaired with it: src/GuitarProWizard.Core/Editing/EditorKeys.cs:409-410 has two summaries for NoKey; join them into one"
+  ],
+  "not_checked": [
+    "Nothing was run: no app, no drawing, no sound. The two findings about code paths are worked through by hand and with a small script, not seen on screen",
+    "The place of the cursor after a tool was followed only as far as the command and the tool set the selection; the part of EditorScreen.cs that moves the cursor after an edit was read only in part",
+    "The pieces at a tied edge were counted in the songs, but the result of Copy, Cut and Paste was not worked out song by song",
+    "Every N beats together with 'join parts that are too short', the titles written into exported files, and the grid of the lane under the piano roll with the mouse wheel stayed open",
+    "The width of the texts in the ruler was judged by their letters, not measured"
+  ],
+  "findings": [
+    {
+      "id": "R16-T26-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Velocity ramp with an Influence below 100 % makes many notes one step too soft, even when nothing should change",
+      "problem": "Influence mixes the ramp with the loudness the notes have now; 50 is meant to be the middle of the two. The part that comes from the old loudness loses everything after the decimal point before the two are added. So about four of ten notes come out one step (of 127) too soft, never too loud. A ramp from 111 to 111 with 10 % on notes that are at 111 already should change nothing; it sets them to 110. One step cannot be heard, but the number in Details and in the piano roll is wrong, and a run that changes nothing gives an undo step instead of the sentence that no note changes.",
+      "proof": "src/GuitarProWizard.Core/Editing/VelocityCommands.cs:179 (RampVelocityCommand.NewVelocities): the ramp part is a double, but VelocityNotes.Of(note) * (PercentBase - influencePercent) / PercentBase is whole number times whole number divided by whole number (Of returns int, :12; PercentBase is an int, :165), so C# cuts it off; only the sum is rounded (:180). Worked through: note 111, ramp 111, influence 10: 11.1 + 99 (instead of 99.9) = 110.1, written as 110. Note 95, ramp 100, influence 50: 50 + 47 (instead of 47.5) = 97 instead of 98. The summary at :159-161 promises 'blends' and '50 the mean of the two'. The two neighbours do it right: :142 casts to double first and :201 starts from a double. Over all loudness and ramp values from 1 to 127 and influences from 10 to 90 a copy of this line gives 40 percent of the results one too low and none too high. tests/GuitarProWizard.Tests/Editing/VelocityCommandTests.cs:223-224 tests 50 % only with even numbers, where nothing is cut off.",
+      "how_to_see": "Select notes marked ff (111), open Velocity ramp, set Start velocity 111, End velocity 111 and Influence 10, and press OK: the notes stand at 110 instead of the sentence 'No selected note changes with this ramp.'",
+      "root_cause": "A division of whole numbers inside a formula that is otherwise worked out with decimals.",
+      "fix": "In RampVelocityCommand write the sum as one division: ((ramp * influencePercent) + (VelocityNotes.Of(note) * (PercentBase - influencePercent))) / PercentBase; ramp is a double, so nothing is cut off. Tests in VelocityCommandTests: a flat ramp at the notes' own velocity (111) with influence 10 is refused with 'No selected note changes with this ramp.'; a note at 95 with ramp 100 and influence 50 becomes 98.",
+      "open_task": null
+    },
+    {
+      "id": "R16-T26-002",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "In the piano roll's ruler the time signature of a bar disappears too early when a tempo stands before it",
+      "problem": "When a bar has a new tempo and a new time signature, the ruler writes the time signature behind the tempo. As soon as the tempo has scrolled out at the left, the program forgets how wide it was and works out the time signature at the start of the bar, which is out of view too. So '6/8' disappears at once although its own place is still fully in view. Scrolling back by one step brings it back.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollRulerPainter.cs:195-201 (PaintMarks) keeps the width of the tempo text only when DrawMark returns true, and DrawMark returns whether the text is in view (:218, :224). For the time signature GetValueOrDefault (:205) then gives 0, so its place becomes the start of the bar (:217) and it is judged out of view by its own, shorter width (:218). Example: '120 BPM' drawn from 3 to about 40 behind the start of the bar, '6/8' from about 46 on. When the start of the bar lies 41 left of the key column, '120 BPM' is out; '6/8' belongs 5 right of the key column but is worked out at 38 left of it and is not drawn. 256 of the 1,162 songs have such a bar after the first one (821 bars), counted with the shared song reader. R1-C11-006 (several tempos in one bar) and R6-G13-011 (crowded texts) are about texts over each other in the same method; neither names this fault.",
+      "how_to_see": "Open a song with a new tempo and a new time signature in the same bar in the piano roll and scroll slowly to the right: when the tempo text has gone behind the keys, the time signature beside it vanishes at the same moment.",
+      "root_cause": "The width of a text is remembered only when the text was drawn, although it is needed for the place of the next one in any case.",
+      "fix": "In PaintMarks always remember the width of the tempo text of a bar, also when it is out of view: DrawMark returns the width and nothing else. Build it together with R1-C11-006 and the words of R6-G13-011, which change the same method: whichever of the two texts then stands first in the bar, its width counts for the second one also when the first is out of view, and only a tempo at the very start of the bar shares its place with the time signature. Test with a drawn ruler: a bar with tempo and time signature, scrolled so that the tempo is just out of view, still has ink at the place of the time signature.",
+      "open_task": null
+    }
+  ]
+}

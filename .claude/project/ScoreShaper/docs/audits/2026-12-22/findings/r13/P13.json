@@ -1,0 +1,81 @@
+{
+  "id": "P13",
+  "round": "r13",
+  "checked": [
+    "A script listed every await, Task.Run, Dispatcher call, timer and event that comes back later in the App, Core, Audio Add-on and command line projects: about 120 places in more than 45 files. Each was read with what it knew before the wait and what it uses after it.",
+    "Editor: opening a song (ReadAndShow, ShowRead, the ticket of LatestOpen), New song, the play timer, playing ahead, backup copies, the added audio file, Compare, the MIDI keyboard, recording in the piano roll and in the score, tap tempo, automatic scrolling, saving the zoom, the files panel and its search.",
+    "Start page: Preview, Process, Move chosen songs, Run again and replace, Watch folder, Delete results and its Undo, the size and Recycle Bin questions that a run asks in the middle, the progress timer of a run, Play and Practice, the picture of a part, dragging parts out, counting the songs, the lists of tunings, keys and tracks.",
+    "Audio page: length of the file, the job with its steps and Stop, the result page and saving. A sound file can be dropped only on the first page, so it cannot take the place of the one being worked on.",
+    "Sound: SongPlayer, SampledSound, SwitchedOutput, SoundDevice, SoundThread, the check of a sound bank, Export as audio, the Tuner and the list of MIDI keyboards.",
+    "Windows and closing: MainWindow (close, stop and close, message at the bottom), ToolDialog and its trial timer, the Kit map, the Log window, App start with its warm-ups and its three nets for unexpected errors.",
+    "For tasks that nobody waits for it was checked which errors their work can let out: the files panel, Compare, backup copies, the added audio file, reading a part for Play and for the picture, cleaning the save folder, the command line.",
+    "TimeLimit (the 60 second limit of the writers), the reader of found values with several threads and Ctrl+C on the command line were followed too; nothing new was found there."
+  ],
+  "already_known": [
+    "R1-C17-003, R1-C17-016, R1-C17-020 (Undo of Delete results)",
+    "R1-C17-001 (a run that fails as a whole leaves the card as it was)",
+    "R1-C18-002, R1-C18-003 (closing while a run or the audio job goes on)",
+    "R2-B08-003, R2-B08-004, R2-B08-006, R3-D08-001, R10-U10-002 (what is pressed while the sounds load or the next song is read)",
+    "R2-B08-005 (tapped tempo is set where the music is at the end of tapping)",
+    "R2-B08-007, R3-D08-002, R1-C12-010, R1-C12-016, R1-C12-017 (the added audio file)",
+    "R9-K09-002 (a sound bank being checked overrules a later choice)",
+    "R9-K09-001 (an old reading of the files panel replaces the new one)",
+    "R2-B07-001 (a .gp file that may not be opened stops the refresh of the files panel)",
+    "R5-F10-002, R5-F10-003, R5-F10-006, R2-B07-004 (Ctrl+S, rename, held chords and errors while the next song is read)",
+    "R1-VC13-002, R5-F15-002, R5-F11-001 (keyboard, backup copies and the playing cursor behind an open window)",
+    "R5-F12-004 (loop switched off before the sound started)",
+    "R5-F15-001 (songs folder changed while the audio result is open)",
+    "R4-E02-005 (backup copy under the old name after a rename)",
+    "R1-C13-002, R2-U02-004 (lists of tunings, keys and tracks)",
+    "R1-C04-011 (Export as audio after an unexpected failure)",
+    "R1-C02-012, R2-U02-007, R9-U10-001 (watch folder with a full disk, sleep and sign-out during a run)"
+  ],
+  "not_checked": [
+    "Nothing was run. All orders of steps were followed in the code only, so the times in which a click must fall are estimated from the measured times in the code comments and in R5-F10-002.",
+    "How Windows' sound and MIDI drivers behave when a device disappears in the middle of a call was not tried."
+  ],
+  "findings": [
+    {
+      "id": "R13-P13-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Changing or removing the old audio file while a new one is still being read mixes up the two: the row names the old file but plays the new one, and the new one is forgotten",
+      "problem": "A song already plays along with an audio file, and you add another one in its place. Reading a long file takes some seconds, and until then the audio row still shows the old file. If you click its name in that time to set the start, the window asks about the old file. When the new file is ready while that window is open, OK mixes the two: the row shows the old name, but you hear the new recording, and it begins at the start time you typed for the old one. The next time the song is opened the old file is back and the new one is gone. With Remove it is similar: the question was asked while the old file was there, but the new file, which was just reported as added, is taken away as well. There is no message about it.",
+      "proof": "Order of events with file A added and file B chosen: (1) src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:112 (AddBackingAudioFile) starts LoadBackingAudioAsync for B and does not wait. Until it ends backingEntry stays A, and HasBackingAudio and BackingName (lines 57 and 59) show A's row with both buttons on (src/GuitarProWizard.App/EditorView.xaml:641 and :651 have no IsEnabled, and the commands at lines 117 and 137 of the view model have no CanExecute). (2) ChangeBackingOffset keeps A in the local variable entry (line 120) and opens the window at line 125. src/GuitarProWizard.App/Dialogs.cs:164 (AskAudioOffset) uses ShowDialog, which goes on running what is queued for the window, so the rest of LoadBackingAudioAsync runs behind it. (3) UseBackingAudio (lines 223-228) sets backingData and backingEntry to B, saves B for the song and says that B was added. (4) OK: line 130 writes A with the new start into backingEntry, line 131 saves A for the song and line 132 moves the waveform, which is B's. backingData is still B, and that is what PrepareBackingAudio plays (lines 309-318). BackingAudioStore now holds A, so RestoreBackingAudio (line 155) reads A the next time. RemoveBackingAudio (lines 140-146): the check and the question belong to A, then the entry of the song is removed and ForgetBackingAudio drops whatever is there, which is B. A third way to the same mix-up: Play while B is read, after the speakers have changed. Line 325 reads A again, and line 175 stops the reading of B for it, so B is never added and 'Reading ...' was the last word about it. R2-B08-007 is about one file that is read again with its old start time; its repair (keep the start time when the path is the same and the file is not new) does not touch these cases. The tests of the audio file cover the store, the menu, the reading and the cursor, not this order.",
+      "how_to_see": "Open a song with an added audio file. Add a FLAC file of an hour as the new one, press Add, and click the name of the old file in the audio row at once. Wait until the message says the new file was added, type another start and press OK. The row shows the old name and Play plays the new file. Open the song again: the old file is back.",
+      "root_cause": "The change and the removal of the audio file use what was read before a window was opened, and nothing tells them or Play that a newer file is on its way.",
+      "fix": "In EditorViewModel.BackingAudio.cs look again after the window has closed: when backingEntry is no longer the entry the question was asked about, ChangeBackingOffset and RemoveBackingAudio change nothing and say 'The audio file was replaced meanwhile. Nothing was changed.' With the field for the running read that R3-D08-002 brings, PrepareBackingAudio does not read the old file again while a new one is being read (it shows 'Reading ...' and plays without audio). Build it together with R2-B08-007 and R3-D08-002, they change the same methods. Put the question 'is this still the same entry' into a small function and test it: same entry gives yes, another path or another start gives no.",
+      "open_task": null
+    },
+    {
+      "id": "R13-P13-002",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "A song from a USB stick or network drive that was connected after the Editor was shown does not appear under Recent, although it was just opened",
+      "problem": "The files panel remembers which of the recent and pinned songs are there. It looks when the Editor is shown and after a save, not when a song is opened. If a stick or network drive was missing at that moment, its songs are left out of the list. When you then connect it and open one of these songs with Ctrl+O or by dropping it, the song opens but Recent still does not show it, and the other songs of the drive stay away too. They come back only when you go to another page and return, or save.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:52-70 (RefreshAsync) reads the facts of all recent and pinned paths; for a file that is not there ReadFacts (line 72) gives Exists = false, and line 68 keeps it. Opening a song puts it at the front of the recent songs and calls Files.ShowRecent (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1401-1403), which only runs Rebuild (src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:87). Rebuild leaves out each path whose FactsOf(path).Exists is false (line 127), and FactsOf (lines 75-84) takes the remembered answer whenever the path is in the list. The comment at line 74 says 'a song that came after it (just opened or saved) is read now', but that is true only for a path that was never looked at. RefreshAsync is called from src/GuitarProWizard.App/EditorView.xaml.cs:90 and :489 (Editor shown), src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2093 (save) and src/GuitarProWizard.App/ViewModels/EditorViewModel.Files.cs:108 (rename, delete), never from opening a song and never when a drive comes. No test uses EditorFilesViewModel.",
+      "how_to_see": "Open a song from a USB stick, close ScoreShaper and take the stick out. Start ScoreShaper and go to the Editor: the song is not under Recent, which is right. Put the stick in, press Ctrl+O and open the same song. It opens, but Recent does not show it. Go to Start and back to the Editor: now it is there.",
+      "root_cause": "The answer 'this file is not there' is kept until the next full look at the folders, also for a song that was opened since.",
+      "fix": "After a song was opened the panel must look at that file again. Let EditorViewModel.Show call a method of EditorFilesViewModel with the path, for example ShowOpened(path), which removes the path from facts before Rebuild, so FactsOf reads it now. To bring the other songs of the drive back too, start RefreshAsync there when the remembered answer for the path was 'not there'. Do it after R9-K09-001 (number for each reading), so the extra reading cannot overtake another one. Test: refresh with a missing recent file, create the file, open it, the Recent group holds it.",
+      "open_task": null
+    },
+    {
+      "id": "R13-P13-003",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Compare shows nothing while it reads the two songs, so a second try opens a second window, and an unexpected error is never told",
+      "problem": "After you have chosen the second song for Compare, nothing on the screen says that work goes on. Songs of usual size are ready at once, but two songs of about 1,000 bars take several seconds. It looks as if the click did nothing, so people choose Compare again, and then two equal windows open one after the other. The window also comes to the front whenever it is ready, so what you type for your song at that moment goes to it. If the comparison fails in a way nobody expected, no window and no message comes at all.",
+      "proof": "src/GuitarProWizard.App/ViewModels/EditorViewModel.Compare.cs:16-22 (CompareAsync) picks the file and waits for SongCompare.Run without setting Message, a busy sign or a flag; the next text comes only at line 25 (a problem) or line 32 (the window). src/GuitarProWizard.Core/Editing/SongCompare.cs:57 and :63 (Run) read the first and then the second song in full with EditorSongs.Open, and line 64 compares all bars. Opening the same song in the Editor shows 'Opening ...' for the same work (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1168-1169), and R5-F10-002 gives 1.3 to 3.5 seconds for one song of 1,000 bars. Nothing keeps a second CompareAsync from running beside the first, and each ends in its own new window: src/GuitarProWizard.App/Dialogs.cs:460-464 (ShowTextBeside) always makes one and calls Show, which also gives it the keyboard. The caller throws the task away (src/GuitarProWizard.App/EditorView.xaml.cs:627), and CompareAsync has no catch, so an error in SongCompare.Find reaches only src/GuitarProWizard.App/App.xaml.cs:52-56 (UnobservedTaskException), which writes a log and shows nothing. Reading errors are not affected: EditorSongs.Open turns them into a sentence. Known findings about Compare are about its results, its links and its place in the menu.",
+      "how_to_see": "Right-click a song of about 1,000 bars in the files panel, choose Compare and pick another long song. The window looks idle for some seconds. Choose Compare again in that time with the same song: two windows open.",
+      "root_cause": "Compare was made as a short job; its waiting time has no sign, no guard against a second start and no place for an unexpected error.",
+      "fix": "In CompareAsync show 'Comparing A.gp with B.gp...' in the status line before the wait and take it away afterwards when it is still the one shown. Take a number from a LatestOpen object at the start and return after the wait when it is no longer the latest, so only the comparison asked for last opens a window. Catch any other error around the wait, write it with CrashLog and show one sentence ('The songs could not be compared.'). Open the window with ShowActivated = false when the keyboard is in the music. Test the order with SongCompare.Run given as a function: two starts, the first one held back, one window.",
+      "open_task": null
+    }
+  ]
+}

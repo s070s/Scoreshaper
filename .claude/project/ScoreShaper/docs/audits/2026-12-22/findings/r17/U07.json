@@ -1,0 +1,27 @@
+{
+  "id": "U07",
+  "round": "r17",
+  "checked": [
+    "Walk with the songs 154 (Archspire, Drone Corpse Aviator), 445 (Galneryus, Glorious Aggressor, gp5), 736 (Mors Principium Est, The Harmony Remains, gp5) and 1027 (Symphony X, Rediscovery Part II), all values taken from the song reader: tempos, time signatures, repeats, sections, ties, sound, volume and pan changes, MIDI channels",
+    "Fit a clip to 15 or 30 seconds: TempoTool, TempoRamp, TempoChangesWindowState, TempoCommand and TempoClock. Whole tempos fit 154 (9 bars at 144), 445 (24 bars at 192) and 736 (16 bars of 4/4 at 128); 1027 needs a tempo with decimals, which the Details box and the Tempo changes window take and the Tempo window does not (known). Over the folder 166 of 1,162 songs change the tempo inside a bar, where the ramp leaves the old marks (known)",
+    "Cut the clip out: InsertBarsCommand, DeleteBarsCommand, TimeSignatureCommand, NewPart, DuplicateSectionCommand, TrackTools. Counted over the folder, all with known causes: taking off the first eight bars is refused because of ties in 799 of 1,162 songs, and in 1,043 songs the rest would fall back to tempo 120; a copied section would start at another tempo in 268 of 9,743 sections in 185 songs, among them one in 154 and three in 1027",
+    "Take tracks out and in, double a riff with another sound: TrackMixer, DuplicateTrackCommand, NewTrackCommand, AddTrackCommand, the sound commands. In 154 all channels are taken, so the doubled guitar is refused as 'too many tracks'; the same holds for 142 of 1,162 songs (known)",
+    "Fades and the rising curve: RampVelocityTool, VelocityCommands, RollLaneGestures, RollLaneCommands, RollCurves, RollCurveCommand, RollCurvePointCommand, BendRampCommand, HairpinSwell",
+    "Export each clip as WAV, the whole and each track: AudioExportWindow, EditorAudioExport, AudioExportJob, AudioRender, WavFile, SampledSynth, ExportStart and SelectedBarsMilliseconds, held against SoundTimeline and the whole microseconds of the MIDI reader. By a rebuilt calculation the first notes of the clip are left out at 42,773 of 185,700 possible first bars in 894 of 1,162 songs: 52 of 133 bars in 154, 116 of 612 in 1027, none in 445 and 736 (known, R1-C12-001)",
+    "Version without melody: mute and solo in the export, tracks without notes in the chosen bars (they give no file, as the code says)",
+    "Hit on the last picture: the end of the stretch, the two seconds of ringing out, fermatas (FermataHold) and the metronome's clicks (ClickTrack)",
+    "Guide: the chapters about the Editor, tempo, tracks, bars and repeats, loudness, the piano roll, playing, export and the mixer held against the code. MP3 is promised nowhere, so its absence is a wish and no finding"
+  ],
+  "already_known": [
+    "R1-C06-002", "R1-C06-004", "R1-C06-005", "R1-C06-019", "R1-C09-012", "R1-C11-006", "R1-C12-001", "R1-C12-004", "R1-C12-012",
+    "R1-U07-005", "R1-U07-006", "R2-B03-002", "R2-B10-004", "R2-B14-007", "R4-E09-007", "R4-E17-007", "R4-U07-001",
+    "R5-F06-003", "R5-U07-003", "R6-G01-002", "R6-G16-002", "R7-H03-002", "R7-H04-004", "R7-H13-001", "R7-U01-001",
+    "R9-U07-001", "R9-U07-002", "R10-U01-003", "R11-M08-002", "R16-T20-002", "R17-W05-003"
+  ],
+  "not_checked": [
+    "Nothing was seen on the screen or heard: windows, messages and sound were followed in the code only, and no audio file was made",
+    "The count of clips whose first notes are left out uses a rebuilt copy of the two time calculations and every bar in which a new note is struck as a possible start; repeats, jumps and fermatas are not in it",
+    "The count of refused cuts stands for one example, the first eight bars, not for every possible cut"
+  ],
+  "findings": []
+}

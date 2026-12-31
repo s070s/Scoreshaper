@@ -1,0 +1,308 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB13-C01-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.512682303,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB9-C01-B02",
+      "SS-QB12-C01-B03",
+      "SS-QB11-C01-C02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T06:05:38Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "9732e627",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T22:40:01Z",
+      "updated_at": "2026-12-27T07:10:32Z",
+      "completed_at": "2026-12-27T07:10:32Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "9732e627"
+  },
+  "task": {
+    "title": "Fix R13-P02-001: A MusicXML song written by the older TuxGuitar (1.x) opens ruined: every note becomes a sixteenth note and every chord is torn into single not…",
+    "objective": "R13-P02-001: In the step that prepares a MusicXML text before alphaTab reads it: in a note where a known element that belongs before it (chord, duration, instrument, voice, type, dot, accidental, time-modification, stem, notehead, staff, beam) stands behind a notations or lyric element, move all notations and lyric elements of this note to its end, in the order they had. Nothing else is sorted: only these two make alphaTab place the note, all other children may stand anywhere. A note in the right order is not touched, so a correct file stays byte for byte the same, also with several notations elements, chord notes and elements the format does not know. Tests: a bar of half-note chords with notations before duration, type and chord gives the same song as the ordered bar; a note with a lyric before its duration keeps its length; a note with two notations and an unknown element in the right order is unchanged; an ordered file comes out byte for byte the same. If one real TuxGuitar 1.x file is at hand, use its form in the test.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R13-P02-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Loading/ScoreReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarRules.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R13-P02-001 (medium, functional): TuxGuitar is a free tab program that many people use. Its 1.x versions write the details of a note into a MusicXML file in another order than the format asks for: first the fret and string, and only then the length and the sign 'belongs to the chord before'. ScoreShaper opens such a file, but it looks at each note too early. Every note becomes a sixteenth note, whatever its length, and the notes of a chord stand one after another. A bar with eight chords of three notes becomes 24 sixteenth notes. In Play and in MIDI files all notes of a bar start together and keep ringing, because their length is below zero; a Guitar Pro save holds six quarters of sixteenth notes in a 4/4 bar. Nothing says that the file was read wrongly; the Editor only marks the bars as having a wrong length. The order in the file is from memory of TuxGuitar's export and should be checked with one real file; what the app does with this order is read from the code. A file edited by hand or made by a small converter can have the same order. Fix: In the step that prepares a MusicXML text before alphaTab reads it: in a note where a known element that belongs before it (chord, duration, instrument, voice, type, dot, accidental, time-modification, stem, notehead, staff, beam) stands behind a notations or lyric element, move all notations and lyric elements of this note to its end, in the order they had. Nothing else is sorted: only these two make alphaTab place the note, all other children may stand anywhere. A note in the right order is not touched, so a correct file stays byte for byte the same, also with several notations elements, chord notes and elements the format does not know. Tests: a bar of half-note chords with notations before duration, type and chord gives the same song as the ordered bar; a note with a lyric before its duration keeps its length; a note with two notations and an unknown element in the right order is unchanged; an ordered file comes out byte for byte the same. If one real TuxGuitar 1.x file is at hand, use its form in the test."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R13-P02-001: In the step that prepares a MusicXML text before alphaTab reads it: in a note where a known element that belongs before it (chord, duration, instrument, voice, type, dot, accidental, time-modification, stem, notehead, staff, beam) stands behind a notations or lyric element, move all notations and lyric elements of this note to its end, in the order they had. Nothing else is sorted: only these two make alphaTab place the note, all other children may stand anywhere. A note in the right order is not touched, so a correct file stays byte for byte the same, also with several notations elements, chord notes and elements the format does not know. Tests: a bar of half-note chords with notations before duration, type and chord gives the same song as the ordered bar; a note with a lyric before its duration keeps its length; a note with two notations and an unknown element in the right order is unchanged; an ordered file comes out byte for byte the same. If one real TuxGuitar 1.x file is at hand, use its form in the test."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB9-C01-B02, SS-QB12-C01-B03, SS-QB11-C01-C02: this fix stands on it.",
+      "The one order of all steps in ScoreReader.Import stands in SS-QB11-C01-C02 (R11-VM16-002): this belongs to (A), after a score-timewise file was made partwise and before the cue notes.",
+      "R13-P02-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R13-P02-001: alphaTab trusts that the children of a note stand in the order of the format, and the app hands the text over without checking it.",
+      "Proof R13-P02-001: Form of the file as TuxGuitar 1.x writes it, from memory: note = pitch, notations/technical/fret and string, voice, duration, type, and chord as the last child. alphaTab 1.8.4, AlphaTab.Importer/MusicXmlImporter.cs:2392 (_parseNote) goes through the children in the order of the file. Line 2676, case 'notations', calls action(), which makes the beat at once. At that moment no chord, duration or type was read: the number of ticks is still -1 and the note value is empty. Line 2544 calls _applyBeatDurationFromTicks (line 3073): with -1 no note value fits, so newBeat.Duration becomes Duration.Sixteenth (the default of that line) and OverrideDisplayDuration becomes -1. The later duration, type and chord only fill local variables, because the final action() sees that the beat is there. A chord note therefore gets its own beat, and the position in the bar goes one tick back with each note. Case 'lyric' does the same. In the app src/GuitarProWizard.Core/Loading/ScoreReader.cs:100 (Import) repairs drums, bends and the concert key only, and adds no warning. src/GuitarProWizard.Core/Editing/BarRules.cs:185 (FindLengthProblems) finds the bars too short, but does not know why. The repair planned for R5-VF03-001 works on the ticks alphaTab has read; here they are -1, so the length is gone.",
+      "Other findings named here: R5-VF03-001 = task SS-QB5-FIRST-01 (In songs opened from MusicXML the Editor cannot change note lengths: a longer note does not push the music and saves a bar with too many beats, a shorter note is refused).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R13-P02-001 no longer happens. How to see it: Write a MusicXML file with one 4/4 bar of two half-note chords, each note with pitch, then notations (fret and string), then voice, duration, type, and in the second note of each chord the element chord as the last child. Open it: four sixteenth notes in a row instead of two half-note chords. With the children in the order of the format the same bar opens right. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~LoadFixTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

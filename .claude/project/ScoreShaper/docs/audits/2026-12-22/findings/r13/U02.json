@@ -1,0 +1,61 @@
+{
+ "id": "U02",
+ "round": "r13",
+ "checked": [
+  "The four songs read bar by bar from the prepared data (u02-r13-songs.mjs): Firewind - Burning Earth.gp4 (place 414, 185 bars, two tracks both named 'Guitar', D standard), Metallica - Leper Messiah (ver 4).gp4 (705, 215 bars, four meters, no sections), Stratovarius - Eagleheart (ver 5 by Andresito).gp5 (996, 94 bars, eight tracks in Eb, section names with colons), Annihilator - Road To Ruin (ver 2 by jaul1987).gp5 (125, 97 bars, one repeat, no drums).",
+  "Everything to Drop C, and a half step or a whole step lower for the singer, with the shared copy of StringPlacer (u02-r13-retune.mjs). At the old pitch three of the four songs work; Leper Messiah fails, because 'Rhythm/Lead' would go above fret 24. A half step lower Leper Messiah fails for the same reason and Eagleheart because of a keyboard track stored on guitar strings; a whole step lower only Eagleheart fails. Over all 1,162 songs 314 fail at the old pitch, 518 a half step lower and 551 a whole step lower; of these 137 and 157 fail only because of a voice, keyboard or strings track. All causes are known findings.",
+  "Files for each player and the backing track without him (u02-r13-trim.mjs): the player's file and the backing track are cut at their own first sounding bar. In Eagleheart the solo guitar starts at bar 5 and the rest at bar 1, in Road To Ruin the solo guitar has only bars 51 to 74. Over the folder this gives two files with different starts in 1,000 of 1,162 songs and for 3,128 of 4,675 guitar and bass tracks. Known as R1-C15-001; its planned repair covers the whole-song presets.",
+  "Sheets: heading, fit to the page, tidied rests, check of the tidied sheet, the simpler second drawing, the PDF of a whole song, file names and folders for tracks and families, read from start to end.",
+  "Three days later: Skip, Overwrite and Add a number, Run again and replace, the watch folder and its memory of files, the notices of a run, report.csv, Delete results. Followed with two songs out, one in, one a half step lower and new numbers in front of the names: R13-U02-001.",
+  "A booklet of several songs, page numbers through the whole set and an order of songs are promised nowhere in the guide; one PDF for each song is what the program offers. Not reported, because it would be a wish."
+ ],
+ "already_known": [
+  "R1-C15-001 whole-song files start at another bar than the backing track",
+  "R1-U02-003 old and new results mixed in the save folder",
+  "R1-U02-004 a changed song is skipped the next day, only the whole library can be made again",
+  "R2-U02-006 a second run builds every part again",
+  "R7-VU04-001 a voice, keyboard or strings track stops the move of the whole song",
+  "R8-U02-001 a track that is taken out anyway stops the song",
+  "R1-U06-001 chords no hand can play after a new tuning",
+  "R7-VU02-002 'has no free string'",
+  "R1-U02-002 and R5-U02-003 {tuning} in the file name",
+  "R1-U03-008 the simpler second drawing loses Concert pitch",
+  "R1-U02-001 (with R1-C04-003) which files Delete results takes",
+  "R1-C02-007 a PDF that is open in a viewer",
+  "R1-C01-002 broken letters in old Guitar Pro songs (the drum track of Eagleheart)",
+  "R7-U10-005 two tracks with the same name (the two guitars of Burning Earth)",
+  "R9-U02-001 a song file replaced by one with another ending"
+ ],
+ "not_checked": [
+  "Nothing was started, printed or heard: no run, no PDF opened. What the pages look like was only read from the code.",
+  "Which bar and note stops Leper Messiah was not worked out; the shared copy gives only the reason.",
+  "The counts for Drop C use the copy of the string rules, not the program itself. Tracks with a number of strings the copy has no Drop C for keep their own tuning in it."
+ ],
+ "findings": [
+  {
+   "id": "R13-U02-001",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "Sheets and parts of songs that were renamed or taken out of the songs folder stay among the new ones, and nothing says so, also after the planned notice about old files",
+   "problem": "A band puts numbers in front of the song names, so that the folders stand in the order of the set. Three days later the song at place 5 of 40 goes out, and the 35 songs after it get new numbers. After the next run the save folder holds 36 folders of the old order beside the 39 of the new one: '14 - Burning Earth' and '13 - Burning Earth', both with sheets. If the song was also moved a half step lower in between, the old folder still has the old notes. The run says only how many songs it made. The planned repair of R1-U02-003 will name old files, but only for songs that this run made or could not make, and for a song that was saved again with another ending. A renamed song counts as a new one, and a song that was taken out is not looked at at all.",
+   "proof": "src/GuitarProWizard.Core/Batch/SongProcessor.cs:907 (SongNameOf) and :917 (OutputFolderFor) name folder and files after the song's file, so a renamed song gets a new folder. src/GuitarProWizard.Core/Batch/BatchProcessor.cs:108 (Run) takes only the songs that are in the folder now; :501 (AddNotices) has no sentence about results of other songs. The only look at old files is :429, inside the watch folder, and src/GuitarProWizard.Core/Watching/WatchSession.cs:63 (OldFilesNotWritten) asks by the song's path, so for a new name it finds nothing. src/GuitarProWizard.Core/Watching/FolderWatcher.cs:117 (Renamed) forgets the old name and takes the new one as a new song; :47 only forgets a deleted song. Callers: Process, Run again and replace, the watch folder and the command line all go through BatchProcessor.RunAsync. The planned repair (task SS-QB-C04-A02) compares 'for every song that was written or failed ... same Song'; its addition from R9-U02-001 covers only the same path and name with another ending. docs/manual/guide.md:78-86 speaks of a second run only for songs that are still there.",
+   "how_to_see": "Put '13 - A.gp' and '14 - Burning Earth.gp4' in a folder and press Process with a preset that makes sheets. Delete the first file, rename the second to '13 - Burning Earth.gp4' and press Process again. The save folder now has three song folders for one song, and neither the notices nor the log say it.",
+   "root_cause": "A run starts from the songs that are there now and never asks which results belong to songs that are gone.",
+   "fix": "ADD TO SS-QB-C04-A02 (R1-U02-003): 'After a run of the whole songs folder (not a Preview, not stopped, not Move chosen songs, not the watch folder, not the Demo, and no folder that could not be opened) take the songs that the newest earlier run of the same songs folder names and whose song file is not on the disk any more. Ask the disk, not the list of this run, so that songs left out by a filter, a file type or the subfolder switch are not counted, and leave out a song that was replaced by one with another ending (R9-U02-001). When untouched files of such songs are still in the save folder, add one notice: Files of 36 songs that are no longer in the songs folder (renamed or taken out) are still in the save folder. The log has their names. Write the names into log.txt. Nothing is moved or deleted. Because only the newest earlier run is asked, the notice comes once and not after every run. Tests in BatchProcessorTests: a renamed song gives the notice with 1 song, and the old files stay; a deleted song too; the next run gives none; a song left out by a filter gives none; a run of chosen songs gives none.' Add to docs/manual/guide.md:83: 'A song that you rename counts as a new song; the files made under its old name stay until you delete them.'",
+   "open_task": null,
+   "question": {
+    "text": "What should a run do about results of songs that were renamed or taken out of the songs folder?",
+    "options": [
+     "Leave them and say so once in a notice, with the names in the log",
+     "Only explain it in the guide",
+     "Move them to the Recycle Bin"
+    ],
+    "chosen": "Leave them and say so once in a notice, with the names in the log",
+    "why": "It is the same rule as for old parts of a changed song. Many people move finished songs out on purpose and want to keep the results.",
+    "owner_question": false
+   }
+  }
+ ]
+}

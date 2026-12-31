@@ -1,0 +1,59 @@
+{
+ "id": "T18",
+ "round": "r16",
+ "checked": [
+  "A table made by a script: 24 states (13 of the Audio page and the add-on, 6 of the audio under a song, 5 of the Tuner) times 18 actions = 432 cells, no cell empty, plus 7 kinds of recordings (clean guitar, full band, voice, drum loop, silence, one second, one hour); answered from the code (scratch: t18-table.mjs and t18-table.txt)",
+  "src/GuitarProWizard.App/ViewModels/AudioViewModel.cs, AudioViewModel.Job.cs, AudioViewModel.Result.cs, AudioView.xaml and AudioView.xaml.cs, SoundLength.cs, read completely",
+  "src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs and EditorViewModel.Review.cs, Sound/BackingAudioFile.cs, BackingAudioPlayer.cs, MicrophoneListener.cs, SongPlayer.cs, SoundDevice.cs, SwitchedOutput.cs, SampledOutput.cs, EditorWaveform.cs, TunerWindow.xaml(.cs), read completely; the parts of EditorViewModel.cs, EditorViewModel.MidiKeyboard.cs, EditorViewModel.PianoRollRecording.cs, EditorViewModel.Files.cs, MainWindow.xaml.cs and Dialogs.cs that belong to playing, recording, renaming, dropping and closing",
+  "src/GuitarProWizard.Core/Audio (all but the end of AudioCheckFile.cs), Editing/BackingAudioStore.cs, BackingAudioText.cs, TunerTool.cs, Playback/BackingAudioCursor.cs, BackingWaveform.cs",
+  "src/GuitarProWizard.AudioAddon: the job, reading, models' input and output rules, pitch, spectrum, drums, beats and tempo, chords, overtones, cross-check, resampler, file check",
+  "docs/manual/guide.md: Tuner, Add audio file, Export as audio, Audio input",
+  "Not reported on purpose: a new audio file for a song that has one already is offered the start of the old one (decided in round 13 together with R1-U07-009); no sign that a job is done while another area is open, and a file over ten minutes refused only after Find the notes (wishes); a file a few hundredths over ten minutes shown as 10:00 and refused (too rare)"
+ ],
+ "already_known": [
+  "R1-C18-003 (closing or shutting down during a job or on the result page)",
+  "R5-F15-001 (songs folder read once at the start of the job)",
+  "R6-G11-004 (time left stands still and jumps)",
+  "R14-Q11-001 (sleep during a job)",
+  "R1-C12-007 (Check again does not look into the files)",
+  "R2-U08-006 (replacing the add-on needs a closed ScoreShaper)",
+  "R16-T14-002 (double click on Find the notes)",
+  "R1-U08-013 (two dropped files)",
+  "R13-U08-001 and R13-U08-004 (length in the head of the file, refused file)",
+  "R4-U08-002 (5/4 and 7/4 as 4/4)",
+  "R1-C12-006 (bass notes under low E)",
+  "R6-G11-005 (sentences for silence)",
+  "R1-C12-010 (microphone or speakers unplugged)",
+  "R1-C12-013 (export leaves the audio file out)",
+  "R1-C12-016 (mute and volume stay for the next song)",
+  "R1-C12-017 and R2-B08-007 (the song starts again after a read; the old start time comes back)",
+  "R3-D08-002 (nothing says that a file is still read; Save as during the read)",
+  "R13-P13-001 (change or remove while a new file is read)",
+  "R1-U07-009 (moved file, start time lost)",
+  "R1-C09-005 (renamed song loses its audio file)",
+  "R2-B10-003 (empty waveform strip)",
+  "R11-U08-001 (M4A in the Editor)",
+  "R14-Q13-002 (play again during a recording)"
+ ],
+ "not_checked": [
+  "No model was run and no sound was played: what the models hear in the seven kinds of recordings is worked out from the rules around them only",
+  "Whether Windows ends the microphone or the speakers with an error or with silence on this PC when they are unplugged (needs the devices)",
+  "Cqt.cs, Fft.cs and BetaDistribution.cs of the add-on were not read"
+ ],
+ "findings": [
+  {
+   "id": "R16-T18-001",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "title": "When a song's own audio file is still being read and another file that cannot be read is added, the song's own recording does not come back either",
+   "problem": "You open a song that plays along with a long recording, which takes some seconds to read. In that time you drop another sound file on the Editor, and that file is damaged. The red line says that this file is damaged or empty, but the song now plays without any recording: the reading of its own one was stopped for the new file and is not taken up again. No line says so and no Audio card shows. The recording is back only when you open the song again. If you save the song under a new name before that, the new song file does not remember the recording.",
+   "proof": "Order of events: (1) src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:154 (RestoreBackingAudio) empties backingEntry and backingData, and line 166 starts to read the remembered file A. Both stay empty until UseBackingAudio (lines 223-224) sets them. (2) A dropped file B comes through line 101 (AddBackingAudioFile) to LoadBackingAudioAsync, and line 175 cancels the read of A before anything is known about B. The read of A leaves at lines 190-193 without a trace. (3) B cannot be read: src/GuitarProWizard.App/Sound/BackingAudioFile.cs:91 and :99 (Load) throw the sentence for a damaged file, and src/GuitarProWizard.App/ViewModels/EditorViewModel.BackingAudio.cs:212-216 writes it and returns. Nothing starts A again; backingEntry is still null, so HasBackingAudio (line 57) is false and PrepareBackingAudio (lines 304-307) plays without audio and without a word. The store still holds A for this song (only line 227 saves, after a good read), so the next opening finds it. Save as: KeepBackingAudioFor (lines 263-269) saves nothing while backingEntry is null. When A was read completely before B is added, all is well: A stays. R13-P13-001 describes the read of the new file being stopped by the old one, and R3-D08-002 the missing words during a read; neither repair takes up A again.",
+   "how_to_see": "Take a song with a long FLAC as its audio file and a file broken.mp3 that holds only some text. Open the song, drop broken.mp3 on the Editor at once and press Enter in the Audio start window, before the Audio card shows. The red line comes, the card never does. Open the song again: the card is back.",
+   "root_cause": "A new read cancels the one that runs at its start, not at its success, and a remembered file that is not read yet is held nowhere but in the cancelled read.",
+   "fix": "In LoadBackingAudioAsync, when a new file could not be read and backingEntry is null, read the file remembered for this song again (backingAudioStore.Load(SongFilePath), when that file exists) with isNew false, and leave the red line about the new file standing. Build it with R3-D08-002, which keeps the running read in a field of its own: this second read must not write 'Reading ...' over the red line, and saving under a new name then keeps the entry too. Put the choice 'what is read after a failed read' into a small function in Core and test it: new file failed and nothing in use gives the remembered file; new file failed and a file in use gives nothing; the remembered file itself failed gives nothing (no endless round); no remembered file gives nothing.",
+   "open_task": null
+  }
+ ]
+}

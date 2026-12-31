@@ -1,0 +1,345 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB15-C14-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.527117175,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB6-C13-C01",
+      "SS-QB13-C18-C02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T14:30:02Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "c1478a10",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T04:34:13Z",
+      "updated_at": "2026-12-27T14:56:41Z",
+      "completed_at": "2026-12-27T14:56:41Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "c1478a10"
+  },
+  "task": {
+    "title": "Fix R15-S16-001 + R15-VS16-001: The click after a red or blue line above the music selects a whole stretch of notes, because the line goes away and the music s…",
+    "objective": "R15-S16-001: One rule for the whole Editor: while the left mouse button is down, the message line above the music does not appear, change or go away. EditorView shows a held copy of the message instead of Message itself (if the property ShownMessage of R13-P04-002 is there by then, it is this one). OnEditorMouseDown, which already hears every press in the Editor first, starts the holding before anything takes the keyboard; OnEditorMouseUp ends it. It also ends when the mouse moves with the button up, and when the mouse capture is lost. Only the message that stood before the press is taken away by the click; a message written during the press (a refusal from a Details box that hands over its text, a reason why Play cannot start) stays and appears when the button is let go. The line stays in its row, not over the music. No waiting for the double-click time: the music would then slide half a second later, under the next click. A double click: when the area has moved in the window since the first press, the second press counts at the point of the music where the first one was; this in OnMusicClick, OnOverviewPress and OnSurfaceMouseDown of the piano roll (src/GuitarProWizard.App/PianoRollView.xaml.cs:296), whose edits write their message at the first release. A guard for other causes of a slide, such as the Follow button: OnMusicMove hands a move to DragTo only after the pointer has moved by the drag distance measured in the window, not in the music area. Put the rule for the held message into a small Core class. Tests: a message that stood before the press stays until the release and is gone afterwards; a message written during the press appears at the release; a press without a message changes nothing. Look once at the running app: click a low string, Ctrl+click and double click right after a refused key, in the score, in the strip above it and in the piano roll. R15-VS16-001: Build it with R15-S16-001: the click takes away only the message that stood before the press, so a refusal that comes from the box during the press appears when the button is let go. Test in the Core class of that rule: a message before the press, a new one during the press, and after the release the new one is shown; the same with an equal text in both. Look once at the running app: 30 in Fret, then a click on another note, and the red line stands there.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R15-S16-001, R15-VS16-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/App.xaml",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/EditorView.xaml.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMouse.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HitTest.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/PianoRollView.xaml.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R15-S16-001 (medium, functional): A key or a value is refused, and a red line such as 'A fret goes from 0 to 24.' appears above the music. You then click a note to go on. The press takes the line away at once, and the music slides up by about 50 units, more than two lines of text, while your finger is still on the button. The mouse now points to a place lower in the music. ScoreShaper takes the slide for a drag. When the new place is on another staff or line, everything from the clicked note to that place is selected, also in other tracks. The next Delete or Up then changes all of these notes. It hits mostly the lowest two strings of a tab and staves without a tab, and at a smaller zoom more strings, because the slide then reaches further in the music. A click on the upper four strings of a guitar tab at 100 percent stays a click. With Ctrl it always goes wrong: the clicked note is not added and a box begins instead. In a double click the second press lands on another place. The same happens after the blue lines, such as the one the speed trainer shows or the message after a tool. Fix: One rule for the whole Editor: while the left mouse button is down, the message line above the music does not appear, change or go away. EditorView shows a held copy of the message instead of Message itself (if the property ShownMessage of R13-P04-002 is there by then, it is this one). OnEditorMouseDown, which already hears every press in the Editor first, starts the holding before anything takes the keyboard; OnEditorMouseUp ends it. It also ends when the mouse moves with the button up, and when the mouse capture is lost. Only the message that stood before the press is taken away by the click; a message written during the press (a refusal from a Details box that hands over its text, a reason why Play cannot start) stays and appears when the button is let go. The line stays in its row, not over the music. No waiting for the double-click time: the music would then slide half a second later, under the next click. A double click: when the area has moved in the window since the first press, the second press counts at the point of the music where the first one was; this in OnMusicClick, OnOverviewPress and OnSurfaceMouseDown of the piano roll (src/GuitarProWizard.App/PianoRollView.xaml.cs:296), whose edits write their message at the first release. A guard for other causes of a slide, such as the Follow button: OnMusicMove hands a move to DragTo only after the pointer has moved by the drag distance measured in the window, not in the music area. Put the rule for the held message into a small Core class. Tests: a message that stood before the press stays until the release and is gone afterwards; a message written during the press appears at the release; a press without a message changes nothing. Look once at the running app: click a low string, Ctrl+click and double click right after a refused key, in the score, in the strip above it and in the piano roll."
+      },
+      {
+        "id": "FR-002",
+        "description": "R15-VS16-001 (low, ux): You type 30 into Fret in the Details panel and click the next note instead of pressing Enter. The value is refused, but the red line 'A fret goes from 0 to 24.' never appears, because the same click takes it away again before it is drawn. The box shows the old number, or that of the next note, and you believe that the change was made. With Enter the line comes as it should. Fix: Build it with R15-S16-001: the click takes away only the message that stood before the press, so a refusal that comes from the box during the press appears when the button is let go. Test in the Core class of that rule: a message before the press, a new one during the press, and after the release the new one is shown; the same with an equal text in both. Look once at the running app: 30 in Fret, then a click on another note, and the red line stands there."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R15-S16-001: One rule for the whole Editor: while the left mouse button is down, the message line above the music does not appear, change or go away. EditorView shows a held copy of the message instead of Message itself (if the property ShownMessage of R13-P04-002 is there by then, it is this one). OnEditorMouseDown, which already hears every press in the Editor first, starts the holding before anything takes the keyboard; OnEditorMouseUp ends it. It also ends when the mouse moves with the button up, and when the mouse capture is lost. Only the message that stood before the press is taken away by the click; a message written during the press (a refusal from a Details box that hands over its text, a reason why Play cannot start) stays and appears when the button is let go. The line stays in its row, not over the music. No waiting for the double-click time: the music would then slide half a second later, under the next click. A double click: when the area has moved in the window since the first press, the second press counts at the point of the music where the first one was; this in OnMusicClick, OnOverviewPress and OnSurfaceMouseDown of the piano roll (src/GuitarProWizard.App/PianoRollView.xaml.cs:296), whose edits write their message at the first release. A guard for other causes of a slide, such as the Follow button: OnMusicMove hands a move to DragTo only after the pointer has moved by the drag distance measured in the window, not in the music area. Put the rule for the held message into a small Core class. Tests: a message that stood before the press stays until the release and is gone afterwards; a message written during the press appears at the release; a press without a message changes nothing. Look once at the running app: click a low string, Ctrl+click and double click right after a refused key, in the score, in the strip above it and in the piano roll. R15-VS16-001: Build it with R15-S16-001: the click takes away only the message that stood before the press, so a refusal that comes from the box during the press appears when the button is let go. Test in the Core class of that rule: a message before the press, a new one during the press, and after the release the new one is shown; the same with an equal text in both. Look once at the running app: 30 in Fret, then a click on another note, and the red line stands there."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB6-C13-C01, SS-QB13-C18-C02: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "R15-S16-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "R15-VS16-001 was judged from the code only (the audit did not run the app). Show it first with a red test in Core where that is possible. Where only the running app can show it, do not start the app: read the named code again, build the fix as written, and leave the look to SS-QB-LIVE. Close it without a fix only when the code itself shows that it cannot happen, and name the lines that show it.",
+      "Root cause R15-S16-001: The line above the music takes room from the music, and the press itself takes it away, while the press and the moves are measured from the top edge of the music area.",
+      "Root cause R15-VS16-001: The click empties the line without knowing whether the message is an old one or was just written by the same click.",
+      "Proof R15-S16-001: Read again in the code, step by step. 1) src/GuitarProWizard.App/EditorView.xaml:80-87 and :379 and :406: the message line stands in an Auto row above the music row (*, :421) and is collapsed when Message is empty; it is about 50 units high (src/GuitarProWizard.App/App.xaml:139 plus one text line and a margin of 8). 2) src/GuitarProWizard.App/EditorView.xaml.cs:872 (OnMusicClick) takes the mouse; src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:566 (ClickAt) empties Message before mouse.Press. 3) src/GuitarProWizard.App/EditorView.xaml.cs:881 (OnMusicMove) and :1184 (PixelsOf) measure the next move from the top of the music area, which has moved by then. 4) src/GuitarProWizard.Core/Editing/EditorMouse.cs:89 (Drag): the threshold of 4 pixels is passed at once; with Ctrl the toggle is taken back and a box begins (the lines after :95); without Ctrl the guard at :110 only helps when the point still finds the same beat. src/GuitarProWizard.Core/Editing/HitTest.cs:273 gives a staff a reach of two line spacings under a tab. Tried to refute: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:368 (SetViewport) draws again for the new height and does not scroll against the slide; nothing keeps the point in window coordinates; the release does not take the range back. Counted with an own script on 1,162 real songs, with this reach and a tab line spacing of 13 units: a slide of 49 units leaves the own tab staff for 54 percent of 5.9 million string notes at 100 percent zoom, 83 percent at 75 percent, 28 percent at 150 percent; whether another staff stands there depends on the page, and 1,142 of the songs have more than one track. How it came: until commit faf5f45a (14 December) the message lay over the music, so emptying it with the click (ff8364ac, 8 December) moved nothing; faf5f45a put it into the notices row on purpose, so that it never covers the tool bar of the piano roll (comment at src/GuitarProWizard.App/EditorView.xaml:405). A second way to the same slide: src/GuitarProWizard.App/EditorView.xaml:286 (ToolbarOptions) is a WrapPanel, and a click that starts playing again hides its Follow button (:304, src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2270), so in a narrow window a whole toolbar row can go away under the pressed mouse.",
+      "Proof R15-VS16-001: The typed boxes of the panel hand their text over when they lose the keyboard (src/GuitarProWizard.App/EditorView.xaml:57). src/GuitarProWizard.App/EditorView.xaml.cs:872 (OnMusicClick) first calls MusicArea.Focus(), so the box hands its text over and src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:1085 (RunPanel) writes the refusal into Message. The next step of the same method calls ClickAt, whose first line (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:566) empties Message. RunPanel then lets the box take the value of the song back (its last line). The comment above :566 says that a refusal this click causes shows again below; that is not so here, because it was written before. R2-U04-003 is about the warnings of changes that worked, R4-E19-002 about a typed value that goes to another track; neither covers this.",
+      "Other findings named here: R13-P04-002 = task SS-QB13-C18-C02 (In a notice the bold first sentence ends in the middle of a name with a dot, such as 'Gtr. 1' or 'Dist. Guitar'); R2-U04-003 = task SS-QB-C13-B11 (Warnings of an edit that worked are thrown away when you use a key, a button or the Details panel); R4-E19-002 = task SS-QB-C14-B27 (A value still being typed in the Details panel goes to another track or bar when the next step is a menu line, the \"…\" of a track or the status line).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "The test project does not reference the App or the Cli project and must not. Put the rule, the choice or the sentence into a small class in Core and test it there, or test the text of the .xaml or .cs file as tests/GuitarProWizard.Tests/Help/DrawnControlPeerTests.cs and tests/GuitarProWizard.Tests/Editing/Stage2/Stage2WindowRulesTests.cs do. When neither is possible, build without a test, say so in the commit, and add the finding to SS-QB-LIVE.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R15-S16-001 no longer happens. How to see it: Open a song with several tracks and no section names. Press Ctrl+Alt+Right: the red line 'There is no section after this bar.' appears above the music (a Fret of 30 in Details does it too). Now click a note in the upper half of the window as you always do. Instead of one note, a range that reaches down to the staff or line below is selected. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R15-VS16-001 no longer happens. How to see it: Open a song, click a note, type 30 into Fret in Details and click another note without Enter: no line appears and the first note keeps its fret. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorOverlayTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

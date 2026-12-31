@@ -1,0 +1,67 @@
+{
+  "id": "P16",
+  "round": "r13",
+  "checked": [
+    "All 47 files of the lane were read from the first line to the last (7,140 lines), and their callers where a value looked doubtful.",
+    "Windows and views: AboutWindow, App start and its nets for errors, Toast, AudioView, ChordLibraryWindow, IconMenus, NewSongWindow, PrintWindow (with ExportWindow, which has the same bar boxes), SettingsPage, SongCheckWindow, TunerWindow, EditorView (panels, menus, F6, wheel, clicks, splitter), MainWindow (layouts, table keys, dragging, closing, sign-out), PianoRollView (keys, mouse, menus).",
+    "View models: Choices, FileNodes, PianoRollViewModel.Tracks, SettingsViewModel.Library.",
+    "Piano roll: RollRulerPainter with every painter it hands its brush to (RollDrawing, RollSelectionPainter.PaintTimeHandles), RollLaneCommands with copying of lane values, RollSideBar, RollTrackColours, RollEditTools with RollTimeMap in 6/8 and in short bars.",
+    "Editor commands and tools: AccidentalCommand, MapSubdivisionCommand (dotted beats and triplet grids with numbers), RemapMixedCommand, SlurCommand and SlurFollowsDelete (rests at both ends, end of the song, second voice), WrittenPitchCommand, TremoloTool, TuningTool, PastePieceChooser, ChordToken, BendPresetStore, RemapTableStore, SavedToolItems, EditorMusicXml.",
+    "Batch and files: MusicXmlTiming (tuplets of up to 32 notes, dotted 1/256), KeptTracks with Duplicate, Merge and Split by pitch, DuplicateOperation, SplitTypes, SheetFonts, SoundLog.",
+    "Sound and practice: SwitchedOutput, LiveKeyPlayer, PracticeMarking.",
+    "Audio Add-on: BetaDistribution, ChordGrouper (two equal pitches inside one step get the same start and become one note in VoiceBuilder.cs:77).",
+    "Counted over all 1,162 songs: SlurFollowsDelete reads the same voice in every bar; no staff of any song has a bar with fewer voices than another, so that cannot fail there. 110 songs have chord names, 16 of them also a repeat sign."
+  ],
+  "already_known": [
+    "R1-C18-002, R1-C18-003 (closing while a run stops)",
+    "R9-U10-001 (sign-out during a run)",
+    "R4-E21-003 (full screen)",
+    "R1-U09-019 (Enter in the results table on a row that is not chosen)",
+    "R2-U09-004 (F6 and Shift+F6 from a place outside the round)",
+    "R6-G13-013 (Editor keys during a drag in the piano roll)",
+    "R6-G15-011 (960 ticks = one beat in 6/8)",
+    "R1-C08-004 (saved presets and tables overwritten after a failed read)",
+    "R1-U10-009 (tempo with a point in New song)",
+    "R13-P09-001 (template list after Rename or Delete)",
+    "R1-C18-012 (wrong bar number in the Print window)",
+    "R1-C12-010, R3-D09-007, R1-U09-013 (Tuner)",
+    "R9-VK18-002 (Show accidental, As the key says)",
+    "R9-K18-001 (reasons of Map to subdivision)",
+    "R1-U08-013 (several recordings dropped)"
+  ],
+  "not_checked": [
+    "How the chord names of the first finding look on a real screen (they are 10 pixels high); the code shows that they are drawn as outlines.",
+    "Whether the look of Windows that the app uses changes the framework's rule that a splitter takes the keyboard when it is pressed (second finding).",
+    "The Audio Add-on's grouping of chords was followed with numbers only, not with real recordings."
+  ],
+  "findings": [
+    {
+      "id": "R13-P16-001",
+      "area": "ui",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": true,
+      "title": "In a song with a repeat sign the chord names above the piano roll are drawn as outlines, so they look smeared and are hard to read",
+      "problem": "The piano roll shows the chord names of the song in a strip under the bar numbers. As soon as the song has one repeat sign anywhere, also one that is not on the screen, these names are drawn differently: only the edges of the letters are traced instead of filling them. At this small size the edges run together, so 'Am7' or 'Bb' looks fat and blurred, while the bar numbers and section names right above stay clear. In a song without repeat signs the same names are clear.",
+      "proof": "src/GuitarProWizard.Core/Editing/PianoRoll/RollRulerPainter.cs:34 makes one brush for the whole ruler; it starts filled, with a line width of 1 divided by the scale. Paint calls PaintRepeats (line 45) before PaintChords (line 46) with this brush. PaintRepeats sets Style = Fill for each sign (line 236) and leaves it at Style = Stroke after each sign (line 241), so after the last one the brush only draws edges. It goes through every repeat sign of the song, without asking whether it is on the screen (line 232). PaintChords (lines 163-188) sets only the colour and never the style, and hands the brush to RollDrawing.DrawText (src/GuitarProWizard.Core/Editing/PianoRoll/RollDrawing.cs:38-42), which gives it to SKCanvas.DrawText; with Stroke Skia traces the letters. The letters are 10 pixels high (RollDrawing.cs:13). PaintBars, PaintSections and PaintMarks run before PaintRepeats and are not touched; PaintTimeHandles sets its own style (src/GuitarProWizard.Core/Editing/PianoRoll/RollSelectionPainter.cs:68). Of the 1,162 songs 110 have chord names and 16 of these also a repeat sign, for example 'Angra - Temple Of Hate.gp' (386 names, 8 bars with a sign) and 'Joe Satriani - Circles (ver 3 by RCalisto).gp4' (92 names, 8 bars). The test of the chord strip (tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollRulerViewsTests.cs:82) uses a song without a repeat sign.",
+      "how_to_see": "Open a song that has chord names and no repeat sign, press F3 and look at the names under the bar numbers. Put a repeat sign on any bar and look again: the letters are now traced.",
+      "root_cause": "The painter of the repeat signs leaves the shared brush in another state than it found it.",
+      "fix": "In RollRulerPainter.PaintRepeats delete line 241 (Style = Stroke), and line 236 with it: the brush is already filled there, and lines (DrawLine) are drawn the same with both styles. Add a test beside the one of the chord strip: draw the song with chord names once with its marks and once with a repeat sign added to the marks at the last bar, and check that the strip of the chord names (from ChordRowTop to RulerHeight) is the same in both pictures.",
+      "open_task": null
+    },
+    {
+      "id": "R13-P16-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "likely",
+      "needs_live": true,
+      "title": "After dragging the line between score and piano roll, Space no longer plays and the Up and Down keys move that line instead of the cursor or the notes",
+      "problem": "In the split view the line between the score and the piano roll can be dragged to give one of them more room. After the drag the keyboard belongs to that thin line, and nothing shows it. Space does not play, typed frets and Ctrl+Z do nothing, and the Up and Down arrows move the line a little at each press. You have to click in the music or in the roll first. Everywhere else in the Editor a click on a button or a choice in a list gives the keyboard back to the music. A height set by accident with the arrows is not kept either: the next change of the view puts the line back.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:476-478 is a plain GridSplitter without Focusable=\"False\"; no style of the app names it. In WPF a GridSplitter can take the keyboard, the press of the mouse on it calls Focus (Thumb.OnMouseLeftButtonDown), and its OnKeyDown moves the line by KeyboardIncrement (10) for the arrow keys. The Editor's own care for the keyboard does not cover it: src/GuitarProWizard.App/EditorView.xaml.cs:360 (OnEditorMouseDown) looks only for a ButtonBase, which a splitter is not, and OnRollSplitterDragCompleted (lines 217-224) only saves the share. With the keyboard on the splitter OnEditorKeyDown (line 1294) asks RunRollKey, which needs the keyboard in the roll (line 1232), and RunWindowKey, which runs only actions of EditorKeys.RunByWindow or registered tools (src/GuitarProWizard.Core/Editing/EditorKeys.cs:414-426 and :639): PlayPause, Undo, frets and cursor keys are not among them. They live in OnMusicKeyDown, which hangs on the MusicArea only (src/GuitarProWizard.App/EditorView.xaml:459), and in the roll's HandleKey. The arrows are not a drag, so DragCompleted does not come and model.RollSplitShare keeps the old value; ApplyMusicView (EditorView.xaml.cs:197-202) uses that one at the next change of the view.",
+      "how_to_see": "Open a song, choose Split view in the View menu, drag the line between the score and the roll and let go. Press Space, then Down a few times.",
+      "root_cause": "The splitter is the one control of the music area that takes the keyboard on a mouse press and was left out of the rule that the keys stay with the music.",
+      "fix": "Set Focusable=\"False\" on RollSplitter in EditorView.xaml: the mouse still drags it, and the keyboard stays where it was, in the score or in the roll. Nothing is lost for the keyboard: neither F6 nor Tab leads to the line in normal use (Tab is taken by the score and by the roll), and a height set with the arrows was never kept. Add one check to the tests that read the XAML files as text: a GridSplitter of the Editor has Focusable=\"False\".",
+      "open_task": null
+    }
+  ]
+}

@@ -1,0 +1,265 @@
+{
+  "lane": "X17-language",
+  "checked_rows": [],
+  "added_rows": [],
+  "findings": [
+    {
+      "id": "QA-X17-001",
+      "rows": [],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Tool names follow no single capitalisation rule; everything else in the app is sentence case",
+      "problem": "Of the 143 tool names, 45 are in Title Case (Transpose Selection, Chord to Arpeggio, New Track), 79 are in sentence case (Quick arpeggio, Insert bars, Move to track, Chord progression) and 19 are one word. The two styles sit side by side in the same Tools submenus and in Find a tool. Everywhere else the app is in sentence case: 151 of 153 undo names, every tool group but two, all menu-bar lines and all XAML buttons and headers except one. So the dominant rule of the whole app, and even of the tool names alone, is sentence case. The few Title Case leftovers outside the tool names are: the roll's 'Scale Lock' button, the groups 'Pitch Bend' and 'Note Length', the undo names 'To Trill' and 'Convert to Tremolo', and the Keyswitch technique words 'Palm Mute' and 'Let Ring' (the tools of the same name are 'Palm mute' and 'Let ring'). This covers the screen-level findings QA-L11-021, QA-L12-016, QA-L13-014, QA-L10-019 and QA-L10-020; three of them proposed Title Case and two sentence case, so the fixes contradict each other until one rule is chosen.",
+      "proof": "Count made with a script over every EditorTool registration: src/GuitarProWizard.Core/Editing/EditorTools.cs (new EditorTool(id, label, group ...)). Title Case: :60-:515 (score tools, e.g. :163 'Transpose Selection', :267 'Chord to Arpeggio', :491 'Arrange into Bars', :511 'New Track'). Sentence case in the same groups: :418 'Chord progression', :1189 'Quick arpeggio' (Strum and trill, next to :267), :1136-:1157 'Bar time signature', 'Insert bars', 'Delete bars' (Bars and repeats, next to :491-:499), :1039-:1100 'Fill drum row', 'Drum roll', 'Move to track', 'Ghost note' (Drums and tracks, next to :511-:515), plus every roll tool :520-:1196. Leftovers: src/GuitarProWizard.App/PianoRollView.xaml:165-166 'Scale Lock'; src/GuitarProWizard.Core/Editing/BendTool.cs:11 'Pitch Bend'; NoteLength.cs:13 'Note Length'; TrillCommand.cs:38 'To Trill'; TremoloCommand.cs:17 'Convert to Tremolo'; KeyswitchMap.cs:27-28 'Palm Mute', 'Let Ring'. Undo names counted from every 'Description =>' in src/GuitarProWizard.Core/Editing (151 sentence case, 2 Title Case). List the tool names with: rg -o -U 'new EditorTool\\(\\s*\"[^\"]+\",\\s*\"([^\"]+)\"' -r '$1' src/GuitarProWizard.Core/Editing/EditorTools.cs",
+      "how_to_see": "Editor > Tools > Strum and trill: 'Chord to Arpeggio' and 'Quick arpeggio' are one line apart. Tools > Drums and tracks: 'New Track' above 'Move to track'.",
+      "fix": "Write every tool name in sentence case like the rest of the app: rename the 45 Title Case labels in EditorTools.cs (keep acronyms and names: MIDI, Euclidean), 'Scale Lock' to 'Scale lock', the groups to 'Pitch bend' and 'Note length', the undo names to 'To trill' and 'Convert to tremolo', and the Keyswitch words to 'Palm mute' and 'Let ring'. Tool settings are saved by tool id, so the renames lose nothing. Update the guide's tool tables and Find a tool tests in the same change.",
+      "question": {
+        "text": "Which capitalisation rule should the tool names follow?",
+        "options": ["Sentence case for every tool name (45 renames)", "Title Case for every tool name (79 renames, the rest of the app stays sentence case)"],
+        "chosen": "Sentence case for every tool name (45 renames)",
+        "why": "It is already the majority among tools and the rule of every other text, so the app ends with one rule and the fewest renames."
+      }
+    },
+    {
+      "id": "QA-X17-002",
+      "rows": [],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Lines that open a window end in '…' in some places and '...' in others, and two lanes proposed opposite fixes",
+      "problem": "The Start page, All settings, the Editor's file menu, the tool dialogs' saved-items buttons and the roll's Guitar submenu use the single ellipsis sign (Open song…, Save as…, Change…, Delete results…, Save as preset…). The Editor's menu bar, the right-click menu and the roll's Play, keyboard and ruler menus use three full stops (Find a tool..., Rename track..., Tempo..., Metronome volume..., Merge MIDI...). Progress lines mix both too: 'Reading songs…' but 'Reading the notes...', and 'Waiting for new songs ...' even has a space before the dots. Counted over all visible texts, the sign '…' is used about 40 times and '...' 22 times. QA-L08-005 asked for '…' everywhere and QA-L14-024 for '...' everywhere; this finding settles that and covers both.",
+      "proof": "Three full stops: src/GuitarProWizard.Core/Editing/EditorMenuBar.cs:122, :133, :145, :199, :200, :201, :202, :209; src/GuitarProWizard.Core/Editing/EditorMenu.cs:159, :161, :162; src/GuitarProWizard.App/EditorView.xaml:291; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:254, :257, :258; PianoRollViewModel.Play.cs:291, :292; PianoRollViewModel.RulerBars.cs:19; src/GuitarProWizard.App/ToolDialog.Chords.cs:29; src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:17 ('Reading the notes...'); MainViewModel.Watch.cs:22 ('Waiting for new songs ...'); src/GuitarProWizard.App/SettingsPage.xaml:759 ('Instrument folders (Guitars, Bass...)'). Ellipsis sign: src/GuitarProWizard.App/EditorView.xaml:112, :113, :195-:198, :230, :436; MainWindow.xaml:159, :371, :444, :453; SettingsPage.xaml:113, :148; Dialogs.cs:120; ToolDialog.Saved.cs:23; PianoRollViewModel.Guitar.cs:19 (DialogMark); progress lines SongLookups.cs:203, :327, :381, MainViewModel.FrontPage.cs:376, MainViewModel.Run.cs:378, src/GuitarProWizard.Core/Batch/BatchProcessor.cs:106, :126, :635, TimeEstimator.cs:10, RunInfoTexts.cs:45, ResultWords.cs:17, :20. List them with: rg -n '\\.\\.\\.\"|…' src/GuitarProWizard.App src/GuitarProWizard.Core -g '!**/obj/**'",
+      "how_to_see": "Compare the Editor's File menu (More button: 'Save as…') with the menu bar's File menu ('Rename file...'), or the roll's Guitar submenu with its Play submenu.",
+      "fix": "Use the ellipsis sign '…' in every line that opens a window and in every progress line, from one shared constant (Core, for example a DialogMark next to EditorMenuBar), and drop the space in 'Waiting for new songs …'. ToolSearch.Clean already ignores both forms, so Find a tool keeps working. Update the guide's quotes of these lines.",
+      "question": {
+        "text": "Which mark should every line that opens a window use?",
+        "options": ["The ellipsis sign '…'", "Three full stops '...'"],
+        "chosen": "The ellipsis sign '…'",
+        "why": "It is already the more common form, it is the Windows 11 convention, and the start page, settings and file menu need no change."
+      }
+    },
+    {
+      "id": "QA-X17-003",
+      "rows": [],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Tool dialogs use their shown words as the saved values, so every wording fix quietly resets the user's last settings",
+      "problem": "In the tool dialogs a drop-down's shown text is also the value the code compares and the value saved for next time (for example the word 'Milliseconds' or 'Sixteenth notes'). When a word in such a list is changed, a saved setting no longer matches any choice and the dialog silently goes back to its default. Many lane findings ask exactly for such word changes (QA-L09-012 Steps/Pick and 16th/Sixteenth, QA-L09-013 and QA-L11-023 note names, QA-L10-021, QA-L11-013, QA-L13-015, QA-X17-010 note values), so fixing the wording would reset users' tool settings after the update. It also makes the texts impossible to translate. The main settings do it the right way: each choice has a fixed internal value and a separate label (Choices.cs). The roll's grid choice is also saved by its shown name ('1/16', '1/8 triplet').",
+      "proof": "src/GuitarProWizard.Core/Editing/ToolValues.cs:20-29 (Merge: a saved text that no longer fits gets the field's default); ToolSettingsStore.cs:27-32 (saves values.Texts per tool id). 145 ToolField.Choice fields take display texts as values; 94 places compare or show rows by those texts, e.g. RollEditTools.cs:46-48 and :115 (ExactPositionUnit), DisplaceTool.cs:29, :46, SwingTool.cs:39, TrillTool.cs:41-45 and :69-70 (Array.Find by Words), BendTool.cs:86-87 ('Envelope'), ArpeggioTool.cs:50 ('Custom'). 19 previews splice the lower-cased shown word into a sentence, e.g. TrillTool.cs:62-64, SoloizeTool.cs:33, RollCurveTools.cs:133, :165, PolyrhythmTool.cs:106; enum names are shown the same way in BendTool.cs:144 (settings.Shape.ToString()), SongOverview.cs:134 and TrackCommands.cs:68 ({family}). Grid name saved: src/GuitarProWizard.Core/Settings/WizardSettings.cs:385. Right pattern: src/GuitarProWizard.App/ViewModels/Choices.cs:55-60 (Choice<OutputFilesMode> with a label). Counts: rg -c 'ToolField\\.Choice\\(' and rg -n 'values\\.Text\\(\\w+\\)\\s*(==|!=)|ShownOnlyWhen\\(\\w+, ' in src/GuitarProWizard.Core.",
+      "how_to_see": "Not visible today. After any future release that rewords a drop-down choice (for example 'Sixteenth notes' to '1/16'), the tool dialog opens with its default instead of the user's last choice.",
+      "fix": "Give every tool choice a fixed key and a separate shown label (as Choices.cs does for the main settings): ToolField.Choice takes (key, label) pairs, ToolValues saves and compares keys, previews read the label. When that lands, translate old saved texts once: a saved text that equals an old label maps to its key. Do this before or together with the lane wording fixes listed above.",
+      "question": {
+        "text": "How should saved tool settings survive the wording fixes?",
+        "options": ["Fixed keys with separate labels, old texts mapped once", "Keep texts as values and add a list of old-to-new words for each rename", "Accept that renamed choices reset to their default"],
+        "chosen": "Fixed keys with separate labels, old texts mapped once",
+        "why": "One change makes every later wording fix safe; a rename list must be kept up to date for ever."
+      }
+    },
+    {
+      "id": "QA-X17-004",
+      "rows": [],
+      "area": "language",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "Program words a guitarist does not know appear across the Editor: ticks, raw MIDI ranges, 'alphaTab', MIDI channels",
+      "problem": "Visible texts use the program's internal units and names. 'Tick' as a time unit appears in 20 labels, previews and messages, and nothing in the app says how long a tick is; in the Keyswitch dialog 'tick' even means two things in two rows ('tick a technique' and 'ticks before the note'). Messages quote raw MIDI ranges with no meaning ('a value of -8192 to 8191', 'pitches 0-127 and velocity 1-127', 'A velocity goes from 1 to 127', 'outside the normal pitch range (0-127)'). Five messages name the library 'alphaTab' ('The MIDI writer (alphaTab) did not finish for this part'), and two say 'All MIDI channels of this song are used'. 'Controller (pitch bend)' is a colour choice. 'Instrument 25 is not a Guitars sound.' shows a MIDI program number and an internal family name. The lanes reported ticks and cents for single screens (QA-L10-008, QA-L11-014, QA-L13-016); this finding covers the rest of the app.",
+      "proof": "Ticks as time: src/GuitarProWizard.Core/Editing/HumanizeTool.cs:20, :44; RandomizeTool.cs:44, :46; KeyswitchTool.cs:52-53 (both meanings), :118; KeyswitchMap.cs:71; BendCurve.cs:69; ChangeDurationCommand.cs:27; NotePerformance.cs:52, :62; PolyrhythmTool.cs:165, :172; RollEditTools.cs:36, :155, :201; PianoRoll/RollOperations.Retime.cs:100; PianoRoll/RollOperations.Rhythm.cs:36. Raw MIDI ranges: NotePerformance.cs:47, :62; PatternLibrary.cs:108; EditorSidePanel.cs:349; NoteFilter.cs:125; PianoRoll/RollLane.cs:101; PianoRoll/RollChangeCommand.cs:275; src/GuitarProWizard.Core/Export/ScoreWriters.cs:26. alphaTab: ScoreWriters.cs:18, :77; src/GuitarProWizard.Core/Building/BarPool.cs:191; src/GuitarProWizard.Core/Midi/MidiToAlphaTex.cs:93; src/GuitarProWizard.Core/Sheets/SheetRenderer.cs:87 and Editing/EditorPage.cs:240 (thrown texts that reach part reasons). Channels: Editing/EditorSongs.cs:152; Editing/TrackCommands.cs:190. Others: PianoRoll/RollNoteColours.cs:71; TrackCommands.cs:68. List: rg -n -i '\\bticks?\\b|alphaTab|0-127|8191|channels' src/GuitarProWizard.Core --glob '!**/obj/**'",
+      "how_to_see": "Editor > Tools > Generate > Keyswitch: the dialog asks to 'tick a technique' and for a 'Lead time (ticks before the note)'. Type 0 in Humanize's timing row: the sentence speaks of ticks.",
+      "fix": "Speak in the user's units: note values or beats for time ('up to a 1/32 note', 'Lead time: 1/64'), plain words for MIDI ranges ('Loudness goes from 1 (softest) to 127 (loudest)'), the time signature instead of a bar length in ticks, and 'too many tracks for one MIDI file (16 at most)' for channels. Replace '(alphaTab)' with what failed and what to do ('The MIDI file of this part could not be written. Try again; if it happens again, send log.txt through Help > Support.'). Use 'check' for tick boxes in the Keyswitch dialog. Where a tick number must stay, add '(960 = one beat)'."
+    },
+    {
+      "id": "QA-X17-005",
+      "rows": [],
+      "area": "language",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "About 25 error messages pass on Windows' own error text and say nothing about what to do",
+      "problem": "Many error messages are a short start plus the raw text of the system error, for example 'The song could not be written: ' followed by a .NET message that may hold a full path, an English technical sentence or a message in the Windows language. They seldom say what to do next. A few messages of the app show the good pattern already ('it is read-only or open in another program. Nothing was saved.'). QA-L03-023 reported one case (Open with your default program); this is the same pattern in about 25 places.",
+      "proof": "Raw error text added to a user message: src/GuitarProWizard.Core/Editing/SongSaver.cs:74, :191; Editing/EditorBackups.cs:141; Editing/EditorPlayback.cs:57; src/GuitarProWizard.Core/Audio/AudioSongSaver.cs:79; src/GuitarProWizard.Core/Playback/PracticePlayback.cs:57, :78; Playback/PartPlayback.cs:63; src/GuitarProWizard.Core/Validation/OutputValidator.cs:71, :98; src/GuitarProWizard.Core/Batch/SongProcessor.cs:69, :398, :603; Batch/BatchProcessor.cs:493; src/GuitarProWizard.Core/Export/DragSelection.cs:138, :192; Export/DragMidi.cs:70; src/GuitarProWizard.App/HelpTexts.cs:60, :74; src/GuitarProWizard.App/Dialogs.cs:307; src/GuitarProWizard.App/ViewModels/MainViewModel.Watch.cs:77; MainViewModel.Run.cs:553; MainViewModel.Drag.cs:107; MainViewModel.cs:282, :326. Good pattern: src/GuitarProWizard.Core/Editing/SongFiles.cs:120, :179; SongSaver.cs:137, :190; Export/SafeFile.cs:39. List: rg -n '\\{(ex|exception|error|failure)\\.Message\\}|\\+ (ex|exception|error)\\.Message' src/GuitarProWizard.Core src/GuitarProWizard.App",
+      "how_to_see": "Open a song in the Editor, make its file read-only in Explorer while a backup is due, or unplug the drive of the songs folder while Watch folder is on: the message ends in Windows' own wording.",
+      "fix": "Map the common exception types once (one helper in Core, used by every site above): UnauthorizedAccessException and IOException sharing violations to 'it is read-only or open in another program', DirectoryNotFoundException and DriveNotFoundException to 'the folder or drive is not there any more', PathTooLongException to 'the path is too long', and anything else to 'an unexpected problem; details are in log.txt'. Write the raw text only to log.txt. End each message with the next step ('Close it in the other program, then try again.')."
+    },
+    {
+      "id": "QA-X17-006",
+      "rows": [],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "The files a run makes are called 'parts' in the results and 'practice loops' in the presets, and 'loop' means a playback repeat everywhere else",
+      "problem": "A run cuts songs into parts: the results table, Details, the drag text and the counts all say 'part'. But 19 preset names and descriptions call the same files 'practice loops' ('Practice loops of 4 bars, repeats left out'), and the Split page calls the Every N beats result 'short practice loops'. In the Play bar under the results, the Editor and the roll, 'loop' means something else: playing a stretch again and again ('Loop on or off', 'Give both the first and the last bar of the loop'). So a user who picks 'Practice loops of 4 bars' gets 'parts', and the 'loop' controls do not act on those files. QA-L02-008 reported the preset names; this finding covers the whole app.",
+      "proof": "Loops = output parts: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:28-31, :64, :83, :88-90, :210; Settings/PresetGuide.cs:38-41, :78-79; src/GuitarProWizard.App/SettingsPage.xaml:207. Parts = output parts: src/GuitarProWizard.App/ViewModels/MainViewModel.Run.cs:343; src/GuitarProWizard.Core/Batch/ResultWords.cs:22; Export/DragSelection.cs:203, :210. Loop = repeat playback: src/GuitarProWizard.Core/Playback/PracticePlayback.cs:94, :99, :121; Editing/EditorKeys.cs:398; Editing/EditorTools.cs:755-763; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Ruler.cs:143-150; EditorViewModel.cs:1717. List: rg -n -i '\\bloops?\\b' src/GuitarProWizard.Core/Settings src/GuitarProWizard.App/SettingsPage.xaml",
+      "how_to_see": "Start page, Presets: choose 'Practice loops of 4 bars, repeats left out' and press Process: the results list 'parts'. Then use Loop in the Play bar: it repeats bars inside one part.",
+      "fix": "Keep 'part' for the files a run makes and 'loop' only for repeated playback: rename the presets to 'Practice parts of 4 bars, repeats left out', 'Practice parts of 1 beat' and so on (keep the old names in the preset rename map, as BuiltInPresets.cs:58-61 already does for earlier names) and reword PresetGuide.cs and SettingsPage.xaml:207 the same way.",
+      "question": {
+        "text": "Which word should name the files a run makes?",
+        "options": ["Part everywhere (presets renamed)", "Loop everywhere (results renamed)", "Keep both"],
+        "chosen": "Part everywhere (presets renamed)",
+        "why": "The results, Details, drag texts and guide already say part, and 'loop' is needed for repeated playback."
+      }
+    },
+    {
+      "id": "QA-X17-007",
+      "rows": [],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "'Instrument' means three different things, and the same grouping is called 'instrument' and 'family'",
+      "problem": "In presets and folder settings 'instrument' means a family of tracks (all guitars together): 'Whole songs, one file per instrument' is the choice the Tracks page calls 'File per family', and 'Instrument folders (Guitars, Bass...)' are family folders. In the Editor 'instrument' is one track's sound ('Change instrument', 'Choose an instrument from the list'). The Tools menu has a group 'Instrument' that holds Tuning, Pitch Range and Keyswitch. In the Audio area 'One instrument' means one sound source. The preset guide even has to explain the difference ('one file per instrument gives one guitar file and one file per track gives two; choose File per family'). QA-L02-008 reported 'instrument' and 'family' in preset names only.",
+      "proof": "Instrument = family: src/GuitarProWizard.Core/Settings/BuiltInPresets.cs:9, :10, :37, :46, :50, :150; Settings/PresetGuide.cs:48, :60, :63, :64; src/GuitarProWizard.App/SettingsPage.xaml:759. Family: src/GuitarProWizard.App/ViewModels/Choices.cs:59 ('File per family'); SettingsPage.xaml:467, :540, :755; src/GuitarProWizard.Core/Tracks/ReorderOperation.cs:67, :75. Instrument = sound: src/GuitarProWizard.Core/Editing/TrackCommands.cs:68, :80, :326; Editing/EditorSidePanel.cs:361, :375; src/GuitarProWizard.App/AddTrackWindow.xaml.cs:63. Tool group: src/GuitarProWizard.Core/Editing/TuningTool.cs:13. Audio: src/GuitarProWizard.Core/Audio/AudioChoice.cs:11; Audio/AudioAddonScreen.cs:37.",
+      "how_to_see": "Start page, Presets: 'Whole songs, one file per instrument'; then All settings > Tracks > Output files: the same result is 'File per family'. In the Editor, Tools > Instrument holds Tuning, not instrument changes.",
+      "fix": "Use 'family' (or the plain 'kind of instrument') for the grouping in preset names, descriptions and the Output page ('Whole songs, one file per family'; 'Family folders (Guitars, Bass …)'), 'sound' for a track's General MIDI sound in the Editor ('Change sound', 'Choose a sound from the list'), and rename the tool group 'Instrument' to 'Strings and tuning' or similar. Keep 'instrument' only where it means a real instrument (the Audio area). Update the guide.",
+      "question": {
+        "text": "Which word should name the grouping Guitars, Bass, Drums, Keys ...?",
+        "options": ["Family", "Kind of instrument", "Instrument"],
+        "chosen": "Family",
+        "why": "The Tracks page, the track rules and the file name field {track} already use 'family', so only presets and two Output rows change."
+      }
+    },
+    {
+      "id": "QA-X17-008",
+      "rows": [],
+      "area": "ai-feel",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "title": "'Roll' names the piano roll, a drum roll and the dice button of the tool dialogs",
+      "problem": "'Roll' alone stands for the piano roll in 'Open in roll', 'Edit this track in the roll' and the Tools groups 'Roll view' and 'Roll playback'. In Tools > Drums and tracks, 'Drum roll' (a drum technique) sits among roll tools such as 'Move to track'. In five tool dialogs a button named 'Roll' picks a new random seed, and the seed row says 'Seed (Roll picks a new one)'; 'seed' itself is a programmer word. A user reading 'Roll' in a tool dialog can expect it to open or affect the piano roll.",
+      "proof": "Piano roll: src/GuitarProWizard.Core/Editing/EditorTools.cs:756, :1173; Editing/RollViewTools.cs:95, :97; src/GuitarProWizard.App/PianoRollView.xaml:296; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.RulerBars.cs:17. Drum roll: EditorTools.cs:1055-1056; Editing/DrumRollCommand.cs:13-15. Dice button: src/GuitarProWizard.App/ToolDialog.xaml.cs:119-120 (Content = \"Roll\"); src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:20 ('Seed (Roll picks a new one)'), used by ArpeggioTool, HumanizeTool, PolymeterTool, RandomPatternTool and RandomizeTool. QA-L11-019 and QA-L10-022 reported when Seed shows; not its name.",
+      "how_to_see": "Editor > Tools > Velocity > Humanize: the dialog has a 'Roll' button next to 'Seed'. Tools > Drums and tracks: 'Drum roll' next to the piano roll's track tools.",
+      "fix": "Name the dice button 'New random' (or 'Shuffle') and the row 'Random pattern number (New random picks another)', and say 'piano roll' in full in menu lines and group names ('Open in piano roll', 'Piano roll view', 'Piano roll playback'). 'Drum roll' can stay once 'roll' alone no longer means the piano roll."
+    },
+    {
+      "id": "QA-X17-009",
+      "rows": [],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The button says 'Process' but the texts call the same thing a 'run', a word the app also uses for tools and notes",
+      "problem": "The main button is 'Process' (and 'Preview'), but about 25 texts call its action a 'run': 'Stop run', 'Runs only read them', 'the run's _reports folder', 'Demo: 10 songs saved per run', 'It stays out of runs until its notes are checked'. The same word also means using a tool ('Run the last tool again', 'then run the tool again', 'only found when OK runs') and a note that lasts too long ('runs past bar 12', 'runs into the next note'), and one built-in pattern is called 'Harp run'. A first-time user has to work out that 'run' and 'Process' are the same. QA-L02-016 and QA-L16-016 reported the word 'Runs' in two hints.",
+      "proof": "Button: src/GuitarProWizard.App/MainWindow.xaml:425, :427, :574. Run = Process: MainWindow.xaml:146, :429, :1154, :1163, :1187; MainWindow.xaml.cs:906; SettingsPage.xaml:811; src/GuitarProWizard.App/AboutWindow.xaml.cs:30; ViewModels/MainViewModel.cs:71; MainViewModel.Run.cs:53, :930; ViewModels/AudioViewModel.Result.cs:137; src/GuitarProWizard.Core/Audio/AudioChoice.cs:28-29; Audio/AudioResultScreen.cs:117; Audio/AudioReviewText.cs:11; Batch/BatchProcessor.cs:27, :225, :439, :460, :534, :608; Batch/RunInfoTexts.cs:59; Batch/RunSizeNotices.cs:44, :47; Batch/SongProcessor.cs:967; Settings/ProductInfo.cs:21. Other meanings: Editing/EditorTools.cs:508, :549; Editing/RepeatLastTool.cs:12; Editing/SkipRules.cs:185; Editing/TremoloTool.cs:40; Editing/TrillTool.cs:64; Editing/PianoRoll/LayoutPlanner.cs:375, :415; Editing/PianoRoll/RollOperations.cs:191; Editing/BuiltInPatterns.cs:44. List: rg -n -i '\\bruns?\\b' src/GuitarProWizard.App src/GuitarProWizard.Core --glob '*.cs' --glob '*.xaml'",
+      "how_to_see": "Press Process: the action bar offers 'Stop run' while it works. Read the step 1 card's hint: 'Runs only read them.'",
+      "fix": "Keep 'run' as the noun for one press of Process but say it once where it starts ('Process starts a run that writes the new files'), and use other words for the other meanings: 'use the tool again', 'only found when you press OK', 'lasts past bar 12', 'overlaps the next note'. The hint 'Runs only read them' becomes 'Process only reads them'."
+    },
+    {
+      "id": "QA-X17-010",
+      "rows": [],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Note values are written three ways, even inside one list: 1/16, 16th and Sixteenth",
+      "problem": "Grids, length lists, Quantize and Map to Subdivision use fractions ('1/16', '1/8 triplet', '1/1'). Messages and the sheet settings use ordinals ('64th note', 'two 16th rests become one 8th rest'). Swing, Tremolo, Trill, Bend, Arpeggio, Groove and the built-in patterns use words ('Sixteenth notes', 'Eighth triplet', 'Thirty-second'). The Editor's note-length buttons mix two forms in one row of tooltips ('Eighth note length', then '16th note length'), and Select with Offset lists 'Eighth triplets' while its own sentence says 'Eighth triplet'. QA-L06-015 and QA-L09-012 reported two single screens.",
+      "proof": "Fractions: src/GuitarProWizard.Core/Editing/PianoRoll/RollGrid.cs:21-31; Editing/QuantizeCommand.cs:14; Editing/ChangeDurationTool.cs:17, :22; src/GuitarProWizard.App/ViewModels/Choices.cs (SheetGapLimits 'Up to 1/16'). Ordinals: src/GuitarProWizard.App/SettingsPage.xaml:702; src/GuitarProWizard.Core/Editing/BarCommands.cs:379; Editing/EditorKeyActions.cs:143; Editing/NoteEntry.cs:72; Editing/RhythmCommands.cs:213, :487, :605; Editing/SkipRules.cs:189. Words: Editing/SwingTool.cs:8-9; Editing/RollRhythmTools.cs:22-23; Editing/RollMarkTools.cs:59-60; Editing/BendTool.cs:51-53; Editing/ArpeggioTool.cs:41-42; Editing/TremoloTool.cs:15-17; Editing/TrillTool.cs:32-34; Editing/BuiltInPatterns.cs:31, :33, :39, :42; Editing/GridSelect.cs:137-138 against :224-225. Mixed list: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:38 (Whole, Half, Quarter, Eighth, 16th, 32nd).",
+      "how_to_see": "Editor: hover the note-length buttons 1/8 and 1/16 in the toolbar. Then open Tools > Timing > Apply Swing ('Sixteenth notes') and Tools > Timing > Quantize ('1/16').",
+      "fix": "Pick one form for choices and labels and one for sentences, from one table in Core: fractions in every list and grid ('1/16', '1/8 triplet', '1/1' shown as 'Whole'), and the same fraction in sentences ('a 1/64 note', 'two 1/16 rests become one 1/8 rest'). Do it after QA-X17-003, or the renamed choices reset saved tool settings.",
+      "question": {
+        "text": "Which form should note values use?",
+        "options": ["Fractions everywhere (1/16, 1/8 triplet)", "Ordinals everywhere (16th, 8th triplet)", "Words everywhere (sixteenth, eighth triplet)"],
+        "chosen": "Fractions everywhere (1/16, 1/8 triplet)",
+        "why": "The grid, the note-length buttons and Guitar Pro itself show fractions, so the most-used controls stay as they are."
+      }
+    },
+    {
+      "id": "QA-X17-011",
+      "rows": [],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Keys are written four ways across the app: 'Eb/Cm', 'C Major', 'C major' and 'G' plus 'Major'",
+      "problem": "The results, the catalog, the Library filter and the Audio key card write a key as 'Eb/Cm'. Settings hints, preset names and error messages write 'C Major' and 'E Minor' with capital letters. Two texts write 'C major / A minor' in small letters, one of them in the description of the preset named 'Songs moved to C Major'. The key pickers are two boxes ('G' and 'Major'), and the side panel asks for 'G and Major'. QA-L03-013, QA-L06-007 and QA-L15-007 reported three of these screens; the cause is that each screen formats the key itself instead of using one function.",
+      "proof": "'C/Am' form: src/GuitarProWizard.Core/Pitch/KeyNames.cs:13 (MusicalKey.Text). Capital 'Major': Pitch/KeyNames.cs:129; Settings/SettingsValidator.cs:289; Editing/RollBarTools.cs:64; Settings/BuiltInPresets.cs:60-61 and PresetGuide.cs:74 ('Songs moved to C Major'); src/GuitarProWizard.App/SettingsPage.xaml:592, :829. Small 'major': src/GuitarProWizard.Core/Building/PartFixer.cs:230; Settings/PresetGuide.cs:75 (the description of the same preset). Two boxes: src/GuitarProWizard.App/KeyPicker.xaml:8; src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:418.",
+      "how_to_see": "Start page, Presets: 'Songs moved to C Major' and its description 'Moves every song to C major / A minor'. Then press Preview: the results show keys as 'C/Am'.",
+      "fix": "One key text for display, made in KeyNames: 'C major / A minor' in sentences and hints (small letters, as music is written in English), and the short 'C / Am' only in narrow table columns and file names. Pickers keep their two boxes but say 'Key' and 'Major or minor' in the same words. Type-in boxes keep accepting every form.",
+      "question": {
+        "text": "How should a key be written in sentences and lists?",
+        "options": ["'C major / A minor' in sentences, 'C/Am' in narrow columns", "'C/Am' everywhere", "'C Major' everywhere"],
+        "chosen": "'C major / A minor' in sentences, 'C/Am' in narrow columns",
+        "why": "It is correct English and plain to beginners, and the short form stays where space is tight."
+      }
+    },
+    {
+      "id": "QA-X17-012",
+      "rows": [],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "British and American spelling are mixed: colour, practise, recognise next to catalog and license",
+      "problem": "Most texts use British spelling: 'colour' (13 times), 'practise' as a verb, 'recognise', 'neighbouring'. But the catalog feature is 'catalog' everywhere ('Write catalog', 'Catalog only', 'The catalog is ready'), and the Help menu and About say 'License agreement' and 'licenses' where British English writes 'licence' for the noun. Tool names use -ize (Quantize, Randomize, Harmonize, Humanize, Soloize) while one hint uses 'recognise'; -ize with British -our is accepted Oxford spelling, so only 'recognise' needs to follow.",
+      "proof": "British: src/GuitarProWizard.App/SettingsPage.xaml:867-870 ('Main colour', 'Windows colour'); ViewModels/PianoRollViewModel.Colours.cs:13, :40; src/GuitarProWizard.Core/Editing/EditorTools.cs:921, :1118-1119; Editing/RollViewTools.cs:67, :121; Settings/ResultSentences.cs:169; src/GuitarProWizard.App/ViewModels/MainViewModel.Preview.cs:25 ('practise'); src/GuitarProWizard.Core/Playback/PracticePlayback.cs:38, :57, :78 ('practised'); src/GuitarProWizard.App/PresetNameWindow.xaml:13 ('recognise'); Editing/PianoRoll/RollTension.cs:33 ('neighbouring'). American: src/GuitarProWizard.App/SettingsPage.xaml:800, :806, :811; ViewModels/Choices.cs:93; ViewModels/MainViewModel.Run.cs:917; src/GuitarProWizard.Core/Library/CatalogWriter.cs:101 ('Song catalog'); src/GuitarProWizard.App/MainWindow.xaml:68 and ViewModels/MainViewModel.Help.cs:44 ('License agreement'); AboutWindow.xaml:43 ('licenses'). List: rg -n -i 'colou?r|catalog|licen[cs]e|recogni[sz]e|practi[cs]e' src/GuitarProWizard.App src/GuitarProWizard.Core",
+      "how_to_see": "All settings > Look: 'Main colour'. All settings > Library: 'Write catalog'. Help menu: 'License agreement'.",
+      "fix": "Use British spelling with -ize (Oxford) in every visible text: 'catalogue' in labels and messages (the file names catalog.csv and catalog.html may stay), 'Licence agreement', 'licences', and 'recognize'. Update the guide and the Licence menu line's tests.",
+      "question": {
+        "text": "Which spelling should the app use?",
+        "options": ["British with -ize (colour, catalogue, licence, recognize)", "American (color, catalog, license, recognize)"],
+        "chosen": "British with -ize (colour, catalogue, licence, recognize)",
+        "why": "It needs the fewest changes (about 12 texts) and keeps the tool names Quantize and Randomize as they are."
+      }
+    },
+    {
+      "id": "QA-X17-013",
+      "rows": [],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "The app's voice changes: 'Please' in 7 of over 200 instructions, and 'I' means the app, the developer or the user",
+      "problem": "About 207 messages and hints give plain instructions ('Choose an instrument from the list.', 'Type a part of a file name to find a song.'), but seven start with 'Please' ('Please type a whole number from {lowest} to {highest}.', 'Please enter a name for the preset.'), which reads like a different writer. 'I' has three speakers: the app ('{sng} is not a name I know', reported in QA-L06-013), the developer on the Support page ('I reply within 1 week', which is fine), and the user in two Editor menu lines ('Hear notes as I enter them', 'Mute tracks I hide'), while the rest of the app speaks to the user as 'you'. The roll's first hint starts with 'Tip:', like the teaching tips' 'New:' (QA-L16-016), a chat-like label no other hint uses.",
+      "proof": "'Please': src/GuitarProWizard.App/MainWindow.xaml:475; ViewModels/MainViewModel.cs:300, :339, :345; src/GuitarProWizard.Core/Settings/SettingsValidator.cs:55, :61. Direct form for comparison: Settings/SettingsValidator.cs:289; src/GuitarProWizard.App/AddTrackWindow.xaml.cs:63. User as 'I': src/GuitarProWizard.App/EditorView.xaml:201-202. App as 'I': src/GuitarProWizard.Core/Settings/SettingsValidator.cs:353-354. 'Tip:': src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:33.",
+      "how_to_see": "All settings > Split: empty a number box such as Bars per part; the problem line for it starts with 'Please type' (SettingsValidator.UnreadableNumberProblem path), unlike the app's other problem lines. Editor > More: 'Hear notes as I enter them'.",
+      "fix": "Drop 'Please' from the seven texts ('Type a whole number from {lowest} to {highest}.', 'Type a name for the preset.', 'Fix these settings before Preview or Process:'). Rename the two menu lines to 'Hear notes while entering them' and 'Mute hidden tracks' (with the matching Play menu lines of QA-L08-003). Replace 'a name I know' with 'not a name this box knows'. Drop 'Tip:' from the roll hint."
+    },
+    {
+      "id": "QA-X17-014",
+      "rows": [],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Singular and plural are handled in about 140 separate places, and the gaps show as '1 notes' and '1 note are'",
+      "problem": "The app has at least seven small helpers for '1 song' / '2 songs' plus about 138 inline 'count == 1 ?' choices. The shared roll helper fixes only the noun, so its sentences read '1 note are re-timed', '1 note get' (QA-L13-012), and some sentences have no check at all: 'Added 1 notes from ...' (QA-L12-017), 'Undo Move by 1 semitones' (QA-L09-014), and an import warning '1 notes overlapped more than 4 voices allow'. Each lane found its own cases; the cause is that there is no single way to write a count with its noun and verb.",
+      "proof": "Helpers: src/GuitarProWizard.Core/Batch/ResultWords.cs:12, :14, :22; Editing/PianoRoll/RollOperationSupport.cs:167 (noun only); Editing/PianoRoll/RollCurves.cs:296; Validation/OutputValidator.cs:57; src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Extras.cs:113; Editing/TrackRanges.cs:208 (inline). No check: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Input.cs:239; src/GuitarProWizard.Core/Editing/RemapCommands.cs:218 (Editing/PitchCommands.cs:263-269 handles 1 and -1, RemapCommands does not); src/GuitarProWizard.Core/Midi/VoiceBuilder.cs:111. Verb after the noun-only helper: Editing/RollEditTools.cs:102, :116, :124; Editing/RollRhythmTools.cs:89; Editing/RollCurveTools.cs:133, :165. Count: rg -c '== 1 \\?' src/GuitarProWizard.Core src/GuitarProWizard.App",
+      "how_to_see": "Piano roll: select one note, choose Rhythm and timing > Exact timing nudge: the sentence says '1 note move by ...'. Editor: Tools > Pitch > Transpose Selection by 1 semitone, then hover Undo.",
+      "fix": "Add one Core helper that writes a count with its noun and, when given, its verb (Count(1, \"note\", \"moves\", \"move\") gives '1 note moves'), use it in the sites listed above and in RollOperationSupport.Plural's callers, and fold the other helpers into it. Add a test that runs every tool preview with one selected note and looks for '1 [a-z]+s ' patterns."
+    },
+    {
+      "id": "QA-X17-015",
+      "rows": [],
+      "area": "ai-feel",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Almost a third of the tool dialog rows carry an explanation in brackets, and direction is written as 'negative' or 'minus'",
+      "problem": "79 of the 261 setting rows of the tool dialogs put a note in brackets behind the name: units ('(ticks)', '(percent)'), rules ('(0 = root lowest)', '(none = the song's chord names)'), which choice they belong to ('Scale (Diatonic)', 'Hits (Euclidean)', 'Second pitch (Between)'), or a whole instruction ('Map (tick a technique and pick its keyswitch note; none = the track's map)'). Seven rows explain direction with arithmetic: 'Semitones (negative = down)', 'Places (negative = back)', 'Amount (minus moves earlier)'. The rows read like programmer notes and differ in style from the settings page, where the name is short and a grey line under it explains. QA-L11-017, QA-L10-021, QA-L13-015 and QA-L09-018 reported this for their own dialogs.",
+      "proof": "All labels: rg -o -n 'ToolField\\.\\w+\\(\\w+, \"[^\"]*\"' src/GuitarProWizard.Core src/GuitarProWizard.App (261 rows, 79 with brackets). Examples: src/GuitarProWizard.Core/Editing/KeyswitchTool.cs:52-53; Editing/RollEditTools.cs:46-47; Editing/BendTool.cs:85-87; Editing/HumanizeCommands.cs:20; Editing/ArpeggioTool.cs:50, :52-53. 'Negative'/'minus': Editing/RollEditTools.cs:46; search 'negative = ' in src/GuitarProWizard.Core/Editing (Semitones, Octaves, Places, Scale steps, Rotation).",
+      "how_to_see": "Editor > Tools > Melodic > Rotate Selection: 'Places (negative = back)'. Tools > Generate > Euclidean Pattern: 'Rotation (Euclidean; steps later, negative = earlier)'.",
+      "fix": "Give ToolField an optional hint shown as a grey line under the row (as SettingRow does on the settings page), move every bracketed explanation there, and keep only a unit in brackets where it is one word ('Depth (cents)'). Replace signed numbers for direction with an Up/Down or Earlier/Later choice next to a positive number, as Rhythmic Displacement already does ('Move the music: Later/Earlier').",
+      "question": {
+        "text": "Where should a setting row's explanation go?",
+        "options": ["A grey hint line under the row", "A tooltip on the row", "Keep it in brackets but shorten it"],
+        "chosen": "A grey hint line under the row",
+        "why": "It matches the settings page, is visible without hovering, and keeps the row name short."
+      }
+    },
+    {
+      "id": "QA-X17-016",
+      "rows": [],
+      "area": "language",
+      "severity": "low",
+      "confidence": "confirmed",
+      "title": "Units are written two ways: 'percent' and '%' (with and without a space), 'BPM' and 'bpm'",
+      "problem": "Tool dialogs write the word 'percent' (42 texts), other places the sign, once as '100 %' and once as '100%'; one preset shows 'Practice loops at 70, 85 and 100%' in its name and '... 100 percent speed' in its description. Tempo is 'BPM' on the Library filters, the results and two messages, but 'bpm' in the roll, the Audio key card and Stretch to tempo, and 'beats per minute' in the Tempo error.",
+      "proof": "Sign: src/GuitarProWizard.App/SettingsPage.xaml:357 ('100 %'); src/GuitarProWizard.Core/Editing/EditorKeys.cs:401-402 ('10 % slower'); Batch/PartWriter.cs:84 ('{speed}% speed'); Editing/RollEditTools.cs:124; Settings/BuiltInPresets.cs:64 (name '100%' and description '100 percent speed'); Settings/PresetGuide.cs:79. Word: e.g. Editing/SwingTool.cs:16, :33; Editing/ChangeDurationTool.cs:49; Playback/PracticePlayback.cs:89. BPM: src/GuitarProWizard.App/SettingsPage.xaml:833, :836; src/GuitarProWizard.Core/Batch/ResultWords.cs:65; Library/SongFilter.cs:48; Loading/TempoFixer.cs:24. bpm: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:333; src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:50; Editing/PianoRoll/RollOperations.Retime.cs:63; Editing/PianoRoll/RollPaintInput.cs:38; Editing/PianoRoll/RollPlayLine.cs:66; Editing/RollEditTools.cs:102, :155. Words: Editing/BarCommands.cs:663.",
+      "how_to_see": "Start page, Presets: 'Practice loops at 70, 85 and 100%' and its description. Piano roll tempo button ('120 bpm') against All settings > Library ('Lowest tempo (BPM)').",
+      "fix": "Write '%' with no space after numbers in sentences and labels ('70%', 'Swing (%)'), keeping 'percent' only where no number stands before it, and write 'BPM' everywhere (the guide uses it). Make both constants in one Core place used by the formatting code."
+    },
+    {
+      "id": "QA-X17-017",
+      "rows": [],
+      "area": "language",
+      "severity": "low",
+      "confidence": "likely",
+      "title": "Track and filter names with an underscore lose it and get an underlined letter in five lists",
+      "problem": "WPF treats the first '_' in the text of a plain button or tick box as an access-key mark: it hides the underscore and underlines the next letter when Alt is pressed. Five lists show names from the user's songs in plain buttons or tick boxes, so a track called 'Lead_Gtr' shows as 'LeadGtr', and pressing Alt underlines the G, against the owner's no-underline rule. Track names with underscores are common in MIDI files. The app already switches this off in its own menu template (RecognizesAccessKey=False) but not for these lists. Confidence is likely because it depends on WPF's built-in Fluent templates, which were not opened.",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml:285 (CheckBox Content=\"{Binding Name}\", Tracks list) and :490 (Button Content=\"{Binding Name}\", track strip); src/GuitarProWizard.App/PianoRollView.xaml:294 (NameButton, roll track list); src/GuitarProWizard.App/SettingsPage.xaml:438 (CheckBox Content=\"{Binding Text}\", Tracks of the first song); src/GuitarProWizard.App/FilterListBox.xaml:38 (Library filter values such as artists). All use the default Fluent style (App.xaml:12). Compare App.xaml:659 (RecognizesAccessKey=\"False\" in IconMenuItem). QA-L07-007 and QA-L08-016 cover the menu bar titles, not these lists.",
+      "how_to_see": "Open a MIDI file with a track named 'Lead_Gtr' (or rename a track to it in the Editor): the Tracks list and the track strip show 'LeadGtr'; hold Alt to see the underline.",
+      "fix": "Show user texts in these five places through a TextBlock (ContentTemplate with <TextBlock Text=\"{Binding}\"/>) or escape '_' as '__' in the bound property, and add a UI test with a track named 'a_b'."
+    }
+  ]
+}

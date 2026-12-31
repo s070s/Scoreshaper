@@ -1,0 +1,333 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB17-C13-B02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5341115433334,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T17:35:15Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "c6230aeb",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T10:13:01Z",
+      "updated_at": "2026-12-26T20:09:42Z",
+      "completed_at": "2026-12-26T20:09:42Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "c6230aeb"
+  },
+  "task": {
+    "title": "Fix R17-W11-001: When the piano roll turns the page while you drag a note in a playing song, the note lands bars away from where you put it",
+    "objective": "R17-W11-001: Do not turn the page while something is held. In OnPlayTick work out one value: a drag is under way in the roll (PianoRoll.IsGestureActive) or the button is down in the score (a small property IsPressed on EditorMouse, true from Press to Release). One value for both views, because in the split view the score turns the roll too. Put the decision into EditorTransport, so it can be tested without a window: FollowsNow(isHolding) gives 'follows' for ShowPlayLine, and Follow(isHolding) does not scroll while something is held. The play line and the lit notes go on as before; after the button is let go the next tick follows again. IsPressed must also end when the mouse is taken away (Alt+Tab, lock screen, right button), or the page would never turn again: the piano roll already cancels its drag then, the music area of the score does not. R14-Q15-002 (SS-QB14-C14-C03) adds LostMouseCapture with ReleaseClick there; if it is not built yet, add that handler in this step. Shift and the wheel during a drag stay as they are: they are the wanted way to carry a note further. Build it together with R16-VT15-001 and before R15-S04-004. Tests in EditorTransportTests: Begin, then Tick to a bar that is out of view with a button held: Follow is false and the first bar on screen stays; the same Tick without the button scrolls; FollowsNow is false while held and also false when the following is paused by hand. A test of EditorMouse in EditorClickTests: IsPressed is true from Press to Release and false after a second Release. Look once at the running app: hold a note over a page turn, let go, the roll follows again.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R17-W11-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollFollow.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/PianoRoll/RollViewport.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMouse.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R17-W11-001 (medium, functional): The song plays and the piano roll follows it page by page. You take a note and move it up one row, or pull its end a little longer. If the music reaches the edge of the page in that moment, the roll jumps to the next page while you still hold the note. The note goes with the mouse: when you let go, it stands about four bars later, although your hand hardly moved, and a note whose end you pulled is about four bars longer. No message says so, and the page you worked on is out of sight. The other way round, a note cannot be carried far past the edge of the page while the song plays: the roll scrolls on with the mouse and is pulled back to the play line again and again. Undo brings the note back. The guide counts on changes being made while the song plays. Fix: Do not turn the page while something is held. In OnPlayTick work out one value: a drag is under way in the roll (PianoRoll.IsGestureActive) or the button is down in the score (a small property IsPressed on EditorMouse, true from Press to Release). One value for both views, because in the split view the score turns the roll too. Put the decision into EditorTransport, so it can be tested without a window: FollowsNow(isHolding) gives 'follows' for ShowPlayLine, and Follow(isHolding) does not scroll while something is held. The play line and the lit notes go on as before; after the button is let go the next tick follows again. IsPressed must also end when the mouse is taken away (Alt+Tab, lock screen, right button), or the page would never turn again: the piano roll already cancels its drag then, the music area of the score does not. R14-Q15-002 (SS-QB14-C14-C03) adds LostMouseCapture with ReleaseClick there; if it is not built yet, add that handler in this step. Shift and the wheel during a drag stay as they are: they are the wanted way to carry a note further. Build it together with R16-VT15-001 and before R15-S04-004. Tests in EditorTransportTests: Begin, then Tick to a bar that is out of view with a button held: Follow is false and the first bar on screen stays; the same Tick without the button scrolls; FollowsNow is false while held and also false when the following is paused by hand. A test of EditorMouse in EditorClickTests: IsPressed is true from Press to Release and false after a second Release. Look once at the running app: hold a note over a page turn, let go, the roll follows again."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R17-W11-001: Do not turn the page while something is held. In OnPlayTick work out one value: a drag is under way in the roll (PianoRoll.IsGestureActive) or the button is down in the score (a small property IsPressed on EditorMouse, true from Press to Release). One value for both views, because in the split view the score turns the roll too. Put the decision into EditorTransport, so it can be tested without a window: FollowsNow(isHolding) gives 'follows' for ShowPlayLine, and Follow(isHolding) does not scroll while something is held. The play line and the lit notes go on as before; after the button is let go the next tick follows again. IsPressed must also end when the mouse is taken away (Alt+Tab, lock screen, right button), or the page would never turn again: the piano roll already cancels its drag then, the music area of the score does not. R14-Q15-002 (SS-QB14-C14-C03) adds LostMouseCapture with ReleaseClick there; if it is not built yet, add that handler in this step. Shift and the wheel during a drag stay as they are: they are the wanted way to carry a note further. Build it together with R16-VT15-001 and before R15-S04-004. Tests in EditorTransportTests: Begin, then Tick to a bar that is out of view with a button held: Follow is false and the first bar on screen stays; the same Tick without the button scrolls; FollowsNow is false while held and also false when the following is paused by hand. A test of EditorMouse in EditorClickTests: IsPressed is true from Press to Release and false after a second Release. Look once at the running app: hold a note over a page turn, let go, the roll follows again."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R17-W11-001: Class: the view moves by itself while the user holds something in it. Following the play line has a switch for scrolling by hand, but nothing tells it about a mouse button that is held down.",
+      "Proof R17-W11-001: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2543 (OnPlayTick) runs every 40 ms, also while a mouse button is down, and calls ShowPlayLine at :2563 with follows = !transport.IsFollowPaused; no line asks whether a drag is under way. src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:76 (ShowPlayLine) calls src/GuitarProWizard.Core/Editing/PianoRoll/RollFollow.cs:35-48 (FollowPlayLine), which sets view.ScrollTick to the play line less one beat. The drag keeps its start as a time but reads the mouse with the view of now: src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:240 (StartPress, anchorTick) and :494 (UpdateMove, View.TickAt(x) - anchorTick); the same in :488 (UpdateNewNote) and :548 (UpdateResize). Release calls UpdateDrag again (:201), so it happens also when the mouse does not move after the jump, and src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:387 (MouseUp) and :578 (HandleFinished) write it into the song. Worked through: notes area 1,080 pixels wide, 60 pixels a beat (src/GuitarProWizard.Core/Editing/PianoRoll/RollViewport.cs:44), 960 ticks a beat (:34): 18 beats = 17,280 ticks are in view from tick 0. At tick 16,320 the view jumps to 15,360. A note of bar 2 that is only moved up one row gets a move of 15,360 ticks = 16 beats = 4 bars in 4/4; the rule that an upright drag keeps the start (src/GuitarProWizard.Core/Editing/PianoRoll/RollGestures.cs:526, SnappedMoveTicks) no longer helps, because the time under the mouse has changed. At 120 BPM such a jump comes every 8 seconds. Past the edge: src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:532-548 (OnAutoScrollTick) scrolls up to 24 pixels every 30 ms and does not pause the following (it does not call ScrolledByHand, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.cs:630); as soon as the play line is left of the view, FollowPlayLine (src/GuitarProWizard.Core/Editing/PianoRoll/RollFollow.cs:40) moves the view back. In the split view the score turns the roll as well: src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2566 (Follow) leads to Redraw and :1665 to src/GuitarProWizard.App/ViewModels/EditorViewModel.PianoRoll.cs:341-349 (ScrollRollWithScore). The score has the same gap: src/GuitarProWizard.Core/Editing/EditorMouse.cs:104 (Drag) keeps the first corner of the box in pixels and :111 takes the beat under the mouse, so after a turned page the selection takes in other music. IsGestureActive exists (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Mouse.cs:182) and is not used for this. Space is meant to play while a drag goes on (:426), and docs/manual/guide.md:1793 speaks of notes changed while the song plays, so it is a planned way to work. Tests: tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollPlayLineTests.cs:105-153 look at FollowPlayLine alone, tests/GuitarProWizard.Tests/Editing/PianoRoll/PianoRollGestureTests.cs:306 scrolls during a drag only for the box. Not the same as R4-E15-003 (gaps of Brush, Erase and Cut while scrolling), R15-S04-003 (mouse wheel during a box in the score), R15-S04-004 (drags that do not scroll at the edge) or R16-VT15-001 (the view jumps after the edit): none of their repairs stops the page from turning during a drag.",
+      "Other findings named here: R14-Q15-002 = task SS-QB14-C14-C03 (When a selection box on the score is broken off (another program, the lock screen, or a right-click while you draw it), the box stays on the music until the next click); R16-VT15-001 = task SS-QB16-C09-C05 (After a correction in the piano roll while the song plays, the view jumps back to the play line, away from the notes you are working on); R15-S04-004 = task SS-QB15-C13-C03 (The piano roll does not scroll at the edge when you drag on the ruler, a handle of the selection box, the repeat button or in the velocity lane); R4-E15-003 = task SS-QB-C13-B17 (Brush, Erase and Cut leave gaps while the piano roll scrolls along during the drag); R15-S04-003 = task SS-QB15-C09-C01 (In the score a selection box loses its first notes when you turn the mouse wheel while you draw it, and takes others instead).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R17-W11-001 no longer happens. How to see it: Open a song in the piano roll at the normal zoom and play it. Shortly before the play line reaches the right edge, press the mouse on a note in the middle of the page, move it up one row and hold it until the page has turned. Let go: the note stands on the new page, about four bars later. Then drag a note against the right edge while the song plays and hold it there: the roll scrolls on and jumps back to the play line again and again. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~EditorTransportTests|FullyQualifiedName~EditorClickTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

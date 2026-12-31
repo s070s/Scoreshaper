@@ -1,0 +1,113 @@
+{
+  "id": "C14",
+  "round": "r1",
+  "verdicts": {
+    "R1-C14-001": {
+      "verdict": "changed",
+      "fix": "In TuningWindow read all box texts first and hand them to a new TuningWindowState.SetAll(texts), which checks all of them and changes nothing when one is wrong; use it in CommitAll and call ShowTuning once after it. Also let Commit(index), which runs when one box loses the keyboard, write back only its own box, the tuning name and the named list, not every box: today leaving a second box also wipes a wrong note that is still shown in the first. Tests in TuningWindowStateTests: two changed notes at once are both kept, and one wrong note refuses the lot and changes nothing.",
+      "why": "Followed with a 6-string guitar: D4 in String 1 (index 5), Enter. WPF documents that Enter calls the IsDefault button through the access key manager, so the box keeps the keyboard and its LostFocus (src/GuitarProWizard.App/TuningWindow.xaml.cs:82) does not run; CommitAll (:129) commits index 0 first and ShowTuning (:100-103) puts E4 back before index 5 is read. High is right: the window closes as if it worked. The wrong-note half also happens with a mouse click on Apply, so the fix must cover the single commit too."
+    },
+    "R1-C14-002": {
+      "verdict": "changed",
+      "fix": "Give RollRow in the split view a smallest height that holds the roll's tool bar as it is laid out (one or two lines), the ruler, the scroll bar, the status line and about four note rows (roughly 210 units with a two-line tool bar), and keep about 90 units for the score; when both do not fit, the score gives way first. Eight rows do not fit: at 1366 x 768 both views share only about 305 units. The velocity lane needs no change, it already hides itself when there is no room (src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Lane.cs:45-50). Put the numbers in WindowLayout with a test, and take the guide picture again.",
+      "why": "The picture release/images/guide-2.10.0-roll-split.png shows ruler and scroll bar with no row between them. src/GuitarProWizard.App/EditorView.xaml.cs:201-202 sets pure star shares, the default share is 0.5 (src/GuitarProWizard.Core/Settings/WizardSettings.cs:443), and nothing sets a MinHeight. Dragging the splitter helps and is remembered, so medium. The proposed eight rows would leave the score about 40 units."
+    },
+    "R1-C14-003": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/PianoRollView.xaml:180 and :190 are ItemsControls straight in the grid, with no ScrollViewer and no overflow sign; the split picture shows Strum and Join only and the third track cut. The track strip under the music still reaches every track, but the quick buttons have no such second place on screen, so medium holds."
+    },
+    "R1-C14-004": {
+      "verdict": "changed",
+      "title": "Several Editor windows are taller than a laptop screen with larger scaling, and their OK button is then out of reach",
+      "problem": "The small Editor windows have a fixed layout and cannot scroll. The Tuning window has one row for each string, so by its layout it needs about 700 units for 8 strings and close to 800 for 10, while a full HD laptop at 150% has about 670 and a 1366 x 768 screen at 100% has about 720. Kit map (603) and Add track (about 650) do not fit a full HD screen at 175% or a 1366 x 768 screen at 125%. The row with OK, Apply or Close is then below the screen; most of these windows cannot be made smaller, so a person has to guess that Enter or Esc works.",
+      "why": "The missing limit is real: src/GuitarProWizard.App/TuningWindow.xaml:5-6 and :30 (SizeToContent, NoResize, one row per string), src/GuitarProWizard.App/AddTrackWindow.xaml:35; only src/GuitarProWizard.App/ToolDialog.xaml.cs:64 limits its height. But the example of 1366 x 768 at 150% (about 464 units) is below the smallest window the app supports at all (src/GuitarProWizard.Core/Layout/WindowLayout.cs:14, 600 high), so it is not the case to judge by. The Tuning and Add track heights are added up from the XAML, so a live look is still needed."
+    },
+    "R1-C14-005": {
+      "verdict": "confirmed",
+      "why": "First fret 30 and Enter: src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:139 refuses and puts the old fret back, :140 finds no problem because the state is unchanged, :144 closes. In the Kit map src/GuitarProWizard.App/KitMapWindow.xaml.cs:155 drops the result of CommitEdit, which is false while a cell with a text that is no whole number stays in edit, and :156 checks the old row. On many drum tracks OK is refused for another reason first (R1-C06-003), so test the Kit map half on a track where every line is 0 to 12 and no MIDI number is used twice."
+    },
+    "R1-C14-006": {
+      "verdict": "confirmed",
+      "why": "A click on Snap in the roll bubbles to src/GuitarProWizard.App/EditorView.xaml.cs:48 and :374; the button is no CheckBox and no template part, so :397 calls FocusMusic, which picks RollView only when the view is Roll (:64) and MusicArea in the split view. src/GuitarProWizard.App/PianoRollView.xaml.cs has no handler that takes the click first. The same method gives the keyboard away after the Speed list (:328) and My scales opened from the roll (:424), so the fix belongs in FocusMusic as proposed."
+    },
+    "R1-C14-007": {
+      "verdict": "confirmed",
+      "why": "In WPF a set AutomationProperties.Name is used as the name before the text of a TextBlock or the content of a button, and none of these elements has another way to give the text (no HelpText, ItemStatus or live text). All cited lines carry the fixed name with a changing text. One more place with the same fault: src/GuitarProWizard.App/EditorView.xaml:280 ('Where the song lives' in place of the folder). Not a blocker, the tools still work, so medium."
+    },
+    "R1-C14-008": {
+      "verdict": "changed",
+      "fix": "Set app:LiveText.Announces=True in the ErrorText style in src/GuitarProWizard.App/App.xaml, so the tool windows and also the Export, Tuner and preset windows get it. First make LiveText safe for windows that open and close: it registers with DependencyPropertyDescriptor.AddValueChanged, which keeps the TextBlock (and with it the whole closed window) in memory until RemoveValueChanged is called, and today nothing calls that. Add the handlers on Loaded and remove them on Unloaded. Tests: the style has the setter, and LiveText removes its handler on Unloaded.",
+      "why": "True: src/GuitarProWizard.App/App.xaml:110-119 has no announcing setter and none of the listed windows sets one, while src/GuitarProWizard.App/AudioView.xaml does. The simple fix alone would leave every closed tool window in memory, because src/GuitarProWizard.App/LiveText.cs:39 is so far used only in views that live as long as the app."
+    },
+    "R1-C14-009": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ChordBoxWindow.xaml.cs:186 gives a peer that holds only class name and type (src/GuitarProWizard.App/DrawnElementPeer.cs), and the keys (:315-338) change the state and redraw, nothing else. From notes and From name still give a blind person a diagram, so medium and not high. The LiveText line of the fix needs the clean-up on Unloaded described at R1-C14-008."
+    },
+    "R1-C14-010": {
+      "verdict": "confirmed",
+      "why": "SystemParameters.WorkArea is documented as the work area of the primary display. With an owner at Left 1920 on a second screen, src/GuitarProWizard.App/ToolDialog.xaml.cs:79 gives Left = 1920 - width - gap, so the window is on the main screen; for a maximized owner :77 does not even look at the owner. PlaceBesideTheMusic runs only on Loaded (:65) while OnChanged (:302) shows more rows later. The window can be dragged, so medium."
+    },
+    "R1-C14-011": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/Dialogs.cs:203 opens Parts with ShowDialog, and its only default button is Close with IsCancel (src/GuitarProWizard.App/PartsWindow.xaml:54), so Enter in the focused Name box (src/GuitarProWizard.App/PartsWindow.xaml.cs:21) closes it and OnNewClick never runs. In Tuning Enter in SaveNameBox reaches OnApplyClick (src/GuitarProWizard.App/TuningWindow.xaml.cs:157), which never reads that box. src/GuitarProWizard.App/KitMapWindow.xaml:46 shows the intended behaviour."
+    },
+    "R1-C14-012": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/FretboardControl.cs:156 and src/GuitarProWizard.App/PianoControl.cs:92 act on the release alone, with no press handler or capture, and src/GuitarProWizard.Core/Editing/PaneEntry.cs:19-29 then enters or removes a note at the cursor. A WPF ComboBox closes and lets go of the mouse on the press outside it, so the release goes to the control under the pointer; OnPaneChoiceClosed (src/GuitarProWizard.App/EditorView.xaml.cs:408) only moves the keyboard. One undo step takes it back. The exact order of the mouse events stays a live check."
+    },
+    "R1-C14-013": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/EditorView.xaml:349 has no Opened handler, unlike the Go to box at :212-213, and Tab follows the visual tree, where the content of a Popup is not under the Popup. src/GuitarProWizard.App/EditorView.xaml.cs:394 leaves the keyboard alone for TracksButton because the box is expected to take it. The settings page has only the sheets' own choice of the same name (docs/manual/guide.md:320), and no menu line sets the Editor's one. Add Closed as well, so the keyboard goes back to the music as Go to does."
+    },
+    "R1-C14-014": {
+      "verdict": "changed",
+      "title": "In the dark look the keyboard focus on the Editor's small toggles is almost invisible",
+      "proof": "src/GuitarProWizard.App/App.xaml:381 (ToolbarToggle), :422 (TextToggle, based on it) and :440 (SegmentedItem) are own styles with an own template, not based on the theme's style, and set no FocusVisualStyle and no trigger for keyboard focus. WPF then draws its built-in focus mark, a one-pixel dotted line in the system's control text colour, which is black unless a high contrast theme is on. The old finding QA-L15-013 saw the same thin dotted box on other own-styled controls. In the Editor it touches Loop, Metronome, Count-in, the note lengths and marks, the voices, the piano roll button, the drum buttons and Page/Line (src/GuitarProWizard.App/EditorView.xaml:37, :41, :264, :306-308, :366). The settings lists have an own mark: src/GuitarProWizard.App/SettingsPageStyles.xaml:120-131 and :174 (ListFocus).",
+      "fix": "Move the ListFocus style from SettingsPageStyles.xaml to App.xaml and set it as FocusVisualStyle in ToolbarToggle (TextToggle inherits it) and SegmentedItem. StatusPickButton needs nothing. Add a test that every own ToggleButton and ListBoxItem style with a template in App.xaml sets FocusVisualStyle or has a trigger for keyboard focus.",
+      "why": "True for the toggles, wrong for one of the four styles: StatusPickButton does show the focus, its border turns to the text colour (src/GuitarProWizard.App/EditorView.xaml:28-30). The roll's own toggles and Tab/Staff and New/Add/Subtract cannot take the keyboard at all, so they are not touched. How faint the line is on the dark background needs a look."
+    },
+    "R1-C14-015": {
+      "verdict": "changed",
+      "title": "Track and part names with an underscore lose it in the Parts, Export and Print windows, the Part menu and the roll tool that copies to tracks",
+      "proof": "src/GuitarProWizard.App/PartsWindow.xaml.cs:50 (CheckBox Content = track.Name), src/GuitarProWizard.App/ToolDialog.xaml.cs:208 (MakeSongTicks, CheckBox Content = choice; used by the Copy to tracks list of src/GuitarProWizard.Core/Editing/RollTrackTools.cs:29), src/GuitarProWizard.App/ExportWindow.xaml.cs:49 and src/GuitarProWizard.App/PrintWindow.xaml.cs:35 (part names), and src/GuitarProWizard.App/EditorView.xaml.cs:794 (FillPartLines, MenuItem Header = part name without the app's IconMenuItem style, which is the one that switches the access key off). The standard tick box and menu line read the first underscore as a mark for an Alt key. Commit 40e463fd fixed QA-X17-017 only in XAML, and its test (tests/GuitarProWizard.Tests/Help/UserTextInControlsTests.cs) looks only at XAML bindings, so names set in code were missed.",
+      "fix": "Put the name in a TextBlock as the content of the tick box, through one small helper used in the four windows, and give the Part lines the IconMenuItem style like every other line of the menu bar. Extend UserTextInControlsTests to code: no CheckBox or MenuItem made in code gets a song name as a plain string.",
+      "why": "True, and it shows in two more places than the finding names (Print and the Part menu)."
+    },
+    "R1-C14-016": {
+      "verdict": "confirmed",
+      "why": "release/images/guide-2.10.0-kit-map.png shows 'MIDI numbe'; src/GuitarProWizard.App/KitMapWindow.xaml:26 has the fixed width 100."
+    },
+    "R1-C14-017": {
+      "verdict": "confirmed",
+      "why": "All three have ResizeMode CanResize with a '*' row that holds a StackPanel and a DataGrid of fixed height (src/GuitarProWizard.App/KitMapWindow.xaml:18-21, SongCheckWindow.xaml:18-21, TempoChangesWindow.xaml:18-21), so the extra room stays empty. The list does scroll, so low."
+    },
+    "R1-C14-018": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/EditorView.xaml:275 is docked left before the dot (:276) and the place (:278) and has no limit, and a DockPanel gives the first child what it asks for. Of the two fixes take the '*' column with the dot in an Auto column, because docking the dot first would put it before the title. Not R1-C13-004, which is about an old title."
+    },
+    "R1-C14-019": {
+      "verdict": "changed",
+      "proof": "src/GuitarProWizard.App/EditorView.xaml.cs:768 and :773 set MenuItem.Icon to CheckMarkIcon (:26), and :1126 does it for the status lists; IsCheckable and IsChecked are not set there, and src/GuitarProWizard.App/IconText.cs hides such picture letters from screen readers on purpose. The roll's right-click menu (src/GuitarProWizard.App/PianoRollView.xaml.cs:461) sets IsChecked but not IsCheckable, and WPF tells a screen reader the tick only for a checkable line. The Part list (EditorView.xaml.cs:794) and the timing and metronome lists (:644) do it right.",
+      "fix": "Do as the timing lists do: set IsCheckable and IsChecked instead of Icon at the three places in EditorView.xaml.cs, and IsCheckable in PianoRollView.xaml.cs:461 for the lines that can be on or off. The IconMenuItem style already draws the same tick for IsChecked (src/GuitarProWizard.App/App.xaml:658 and :684-686), and IconMenus keeps the icon column for checkable lines. Afterwards check that choosing such a line through UI Automation still runs it (a toggle may set the tick without a Click); if not, keep the icon and set AutomationProperties.ItemStatus to On or Off instead.",
+      "why": "True for the menu bar and the status lists, but not for every Editor menu, and one more menu has it. The app's own style already has a proper tick, so ItemStatus is only the second choice."
+    },
+    "R1-C14-020": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/ToolDialog.Pairs.cs:75 and src/GuitarProWizard.App/ToolDialog.Slots.cs:143 (not :145) listen to Click only, and the comment at src/GuitarProWizard.App/ToolDialog.xaml.cs:268-269 records that a tick through UI Automation raises no Click. OK still reads the right values, so low. Checked and Unchecked also fire while Write fills the boxes, as they already do for the track ticks; OnChanged is guarded by isBuilt and isSyncing."
+    },
+    "R1-C14-021": {
+      "verdict": "changed",
+      "fix": "Let ChordBoxWindowState.FillFromName return an EditResult: when the name is not read or no shape is found, keep the drawn grid and say 'No common shape is known for this name on this tuning.' Leave ChordBox.FromName as it is, because the constructor (src/GuitarProWizard.Core/Editing/ChordBoxWindowState.cs:42) and ChordBoxTests use its empty box. Change the last lines of ChordBoxWindowTests.FromNotesAndFromName_FillTheDots_AndLooksLikeNamesTheChord, which expect the emptied grid for 'Xyz' today.",
+      "why": "The behaviour is as described (src/GuitarProWizard.Core/Editing/ChordCommands.cs:267-274). A comment (ChordBoxWindowState.cs:146) and a test (tests/GuitarProWizard.Tests/Editing/ChordBoxWindowTests.cs:153-155) state it, but give no reason, and the user gets no message, so it stays a low finding; the fix must name that test."
+    },
+    "R1-C14-022": {
+      "verdict": "confirmed",
+      "why": "All four pairs bind the button and a Popup with StaysOpen=False two-way to one value, with nothing in between (src/GuitarProWizard.App/EditorView.xaml:209-213 and :348-349, src/GuitarProWizard.App/PianoRollView.xaml:58-60 and :82-84). That a popup of this kind closes on the press and the toggle then opens it again on the release is a well-known WPF effect, but it depends on the order of the mouse events, so likely with a live check is right. Esc or a click elsewhere closes the box, so low."
+    },
+    "R1-C14-023": {
+      "verdict": "confirmed",
+      "why": "src/GuitarProWizard.App/AddTrackWindow.xaml:49 is the only hook to the preview; OnSoundChanged (src/GuitarProWizard.App/AddTrackWindow.xaml.cs:106) runs for the arrow keys and plays nothing. The same window is used for Track > Sound, so both gain from the fix."
+    }
+  },
+  "extra": []
+}

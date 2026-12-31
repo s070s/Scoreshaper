@@ -1,0 +1,358 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C12-A02",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.0285966101999,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-FIRST-02",
+      "SS-QB-FIRST-12"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T02:19:19Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "2365bfce",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:33Z",
+      "updated_at": "2026-12-25T03:17:54Z",
+      "completed_at": "2026-12-25T03:17:54Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "2365bfce"
+  },
+  "task": {
+    "title": "Fix R1-U08-002 + R1-U08-003: Correcting an unsure note does not make it sure, although the guide says so",
+    "objective": "R1-U08-002: Do it in the one place every edit passes, EditHistory.Do, not in EditorScreen.Apply: typed frets, letters and lengths do not go through Apply. Before a change the check list finds the note of each mark; after a change that worked it drops the marks whose note is gone or has another string, fret, pitch or length, and keeps the others on their note. The history remembers the list before the change with each step and puts it back on Undo and Withdraw (the live preview of tools uses Withdraw); Redo does it again. Commands that only carry music along (time signature, bar tools, track order, tuning with Keep the sound) are named so, like IKeepsPlaying, and keep the marks (see R1-U08-003: build both together, because 'another string makes it sure' and 'a new tuning keeps it unsure' clash without this difference). Remove AudioReview.Change and ChangeUnsureNoteCommand then. Tests: typed fret (one and two digits), other length, other string, piano pitch, Delete and a pitch drag in the roll each lower the count by one, Undo brings it back, a cancelled tool preview changes nothing. R1-U08-003: Marks follow their notes. In the same hook as R1-U08-002 (EditHistory.Do): before a change find the Note of each mark, after it write the note's new track, bar, place, string and pitch into the mark; for commands that only carry music along (time signature, Join and Split bar, Duplicate section, Move, Delete and Duplicate track, tuning with Keep the sound, Insert and Delete bar) a changed string or a length cut at a bar line keeps the note unsure, and a mark goes only when its note is gone. Undo and Withdraw put back the list as it was before the step. Do not keep Note objects between steps: an undo puts new copies into the song (BeatSnapshot.Restore). When this works, take the refusal for Insert and Delete bar away in all three places (EditorMenu.cs, RollBarTools.cs, PianoRollViewModel.RulerBars.cs) and its sentence in the guide. Tests: unsure notes in bars 1 and 5; time signature (Details, tool and the roll's ruler), Split bar, Join bars, Duplicate section, Insert bar, Move track down and a new tuning keep the same notes unsure, also after save and reopen, and Undo puts them back.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-U08-002, R1-U08-003)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Audio/AudioReview.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/UndoTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorScreen.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/NoteEntry.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorKeyActions.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorMenu.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/RollBarTools.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-U08-002 (high, functional): The guide says: keep the note, move it, change it or delete it, any of these makes the note sure. In fact only Keep note and Delete note do. After typing the right fret the note stays outlined and in the count. After moving it to another string, changing a piano note's pitch or deleting it with the normal Delete key, the outline is gone but the count is not: Next unsure note goes nowhere, Delete note answers 'This note is not in the song any more.', and the song stays out of runs. The way out, Keep note for a note that is not there, is told nowhere. Fix: Do it in the one place every edit passes, EditHistory.Do, not in EditorScreen.Apply: typed frets, letters and lengths do not go through Apply. Before a change the check list finds the note of each mark; after a change that worked it drops the marks whose note is gone or has another string, fret, pitch or length, and keeps the others on their note. The history remembers the list before the change with each step and puts it back on Undo and Withdraw (the live preview of tools uses Withdraw); Redo does it again. Commands that only carry music along (time signature, bar tools, track order, tuning with Keep the sound) are named so, like IKeepsPlaying, and keep the marks (see R1-U08-003: build both together, because 'another string makes it sure' and 'a new tuning keeps it unsure' clash without this difference). Remove AudioReview.Change and ChangeUnsureNoteCommand then. Tests: typed fret (one and two digits), other length, other string, piano pitch, Delete and a pitch drag in the roll each lower the count by one, Undo brings it back, a cancelled tool preview changes nothing."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-U08-003 (high, functional): Correcting the time signature is one of the first things a transcriber does after opening the song. The music then moves into new bars, but the list of unsure notes keeps the old places. Notes that were sure get the outline, unsure ones lose it, and Delete note takes out a right note. The wrong list is also saved in the file. The program refuses Insert bar and Delete bar for exactly this reason, but not the other tools that move music. Fix: Marks follow their notes. In the same hook as R1-U08-002 (EditHistory.Do): before a change find the Note of each mark, after it write the note's new track, bar, place, string and pitch into the mark; for commands that only carry music along (time signature, Join and Split bar, Duplicate section, Move, Delete and Duplicate track, tuning with Keep the sound, Insert and Delete bar) a changed string or a length cut at a bar line keeps the note unsure, and a mark goes only when its note is gone. Undo and Withdraw put back the list as it was before the step. Do not keep Note objects between steps: an undo puts new copies into the song (BeatSnapshot.Restore). When this works, take the refusal for Insert and Delete bar away in all three places (EditorMenu.cs, RollBarTools.cs, PianoRollViewModel.RulerBars.cs) and its sentence in the guide. Tests: unsure notes in bars 1 and 5; time signature (Details, tool and the roll's ruler), Split bar, Join bars, Duplicate section, Insert bar, Move track down and a new tuning keep the same notes unsure, also after save and reopen, and Undo puts them back."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-U08-002: Do it in the one place every edit passes, EditHistory.Do, not in EditorScreen.Apply: typed frets, letters and lengths do not go through Apply. Before a change the check list finds the note of each mark; after a change that worked it drops the marks whose note is gone or has another string, fret, pitch or length, and keeps the others on their note. The history remembers the list before the change with each step and puts it back on Undo and Withdraw (the live preview of tools uses Withdraw); Redo does it again. Commands that only carry music along (time signature, bar tools, track order, tuning with Keep the sound) are named so, like IKeepsPlaying, and keep the marks (see R1-U08-003: build both together, because 'another string makes it sure' and 'a new tuning keeps it unsure' clash without this difference). Remove AudioReview.Change and ChangeUnsureNoteCommand then. Tests: typed fret (one and two digits), other length, other string, piano pitch, Delete and a pitch drag in the roll each lower the count by one, Undo brings it back, a cancelled tool preview changes nothing. R1-U08-003: Marks follow their notes. In the same hook as R1-U08-002 (EditHistory.Do): before a change find the Note of each mark, after it write the note's new track, bar, place, string and pitch into the mark; for commands that only carry music along (time signature, Join and Split bar, Duplicate section, Move, Delete and Duplicate track, tuning with Keep the sound, Insert and Delete bar) a changed string or a length cut at a bar line keeps the note unsure, and a mark goes only when its note is gone. Undo and Withdraw put back the list as it was before the step. Do not keep Note objects between steps: an undo puts new copies into the song (BeatSnapshot.Restore). When this works, take the refusal for Insert and Delete bar away in all three places (EditorMenu.cs, RollBarTools.cs, PianoRollViewModel.RulerBars.cs) and its sentence in the guide. Tests: unsure notes in bars 1 and 5; time signature (Details, tool and the roll's ruler), Split bar, Join bars, Duplicate section, Insert bar, Move track down and a new tuning keep the same notes unsure, also after save and reopen, and Undo puts them back."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-FIRST-02, SS-QB-FIRST-12: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R1-U08-002: The Core part for changed notes was built and tested, but the Editor was never connected to it.",
+      "Root cause R1-U08-003: A mark is a place in the song and not tied to its note, and only two of many commands guard it.",
+      "Proof R1-U08-002: src/GuitarProWizard.Core/Audio/AudioReview.cs:54 (Change) would take the mark away, but no code in src calls it; its command (:245) is otherwise made only in tests/GuitarProWizard.Tests/Editing/UndoTests.cs:329. The task note of SS-AU-REVIEW-A says 'Editor window wiring left for SS-AU-REVIEW-B', and that task connected only Keep, Delete and Accept all. Edits reach the song in two ways, and neither knows the check list: tools, Delete and the piano roll through src/GuitarProWizard.Core/Editing/EditorScreen.cs:677 (Apply), but typed frets, letters, rests, lengths, played keys and pane clicks through src/GuitarProWizard.Core/Editing/NoteEntry.cs:449 and :298 (history.Do) and then EditorScreen.Finish (src/GuitarProWizard.Core/Editing/EditorKeyActions.cs:127). A mark on a string is found by its string only (AudioReview.cs:103), so a new fret stays unsure. After a move to another string, another piano pitch or the Delete key the note is not found: no outline, but still in the count; src/GuitarProWizard.Core/Editing/EditorScreen.cs:583 (GoToMark) does not move and AudioReview.cs:215 refuses Delete. docs/manual/guide.md:2136-2137 promises 'any of these makes the note sure'; AudioReview.cs:11 and BR-GB49 of the piano roll requirements say the same.",
+      "Proof R1-U08-003: src/GuitarProWizard.Core/Audio/AudioReview.cs:84 (FindBeat) looks for a mark by track number, bar number and place in the bar, and :101 (IsMarkedNote) then takes any note on the same string, whatever its pitch. Only src/GuitarProWizard.Core/Editing/EditorMenu.cs:258 (ApplyBarChange) and src/GuitarProWizard.Core/Editing/RollBarTools.cs:85 (Apply) ask BarChangeRefusal, for InsertBarsCommand and DeleteBarsCommand. Not asked: time signature (src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:450, src/GuitarProWizard.Core/Editing/RollBarTools.cs:58), which lays the notes out in other bars (src/GuitarProWizard.Core/Editing/BarCommands.cs:404); Join bars and Split bar (src/GuitarProWizard.Core/Editing/BarTools.cs:18 and :24); Duplicate section (src/GuitarProWizard.Core/Editing/SectionDuplicate.cs:208), which puts bars in; Move up, Move down and Delete track (src/GuitarProWizard.Core/Editing/EditorMenu.cs:296); a new tuning with Keep the sound, which moves notes to other strings (src/GuitarProWizard.Core/Editing/TuningCommands.cs:46). A longer or shorter note earlier in a bar moves the places too. Saving writes the list as it is (src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:2069). The note of the finished task SS-AU-REVIEW-B names only a mark without a note, not a mark on a wrong note.",
+      "Settled (R1-U08-003): Should marks follow their notes, or should every tool that moves music be refused until all notes are checked? -> Marks follow their notes (A wrong time signature must be corrected before checking makes sense; a refusal would force the user to accept notes unseen.)",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-U08-002: (R7-H05-001, the plan above alone would go wrong) words to add to the shared task with R1-U08-003: 'A Note object that is no longer in the song does not mean that the note is gone: the piano roll writes every note of a changed bar as a copy (LayoutWriter.MakeNote). Before the change write down for each mark its note's start in the song, string, pitch and whole written length (for a tie: from its first note, all pieces together). When the object is gone after the change, look on the same track, in every staff and every voice, for a note that starts at the same place with the same pitch and string. When there is one, and its length is the same, or it is shorter only because another note of this change starts where it now ends, the mark stays on it. Only when there is none, the note was changed or taken out and the mark goes. A mark is given to one note only. Commands that carry music along use their own rule as described. EditHistory.JoinLast hands the list of the first of the joined steps to the joined step, as it does with the cursor's place.' Tests: two unsure notes and one sure note in a bar: moving the sure one in the roll up, later in time and to another string leaves two unsure notes; drawing a new note into the end of an unsure one leaves both unsure; moving one unsure note leaves one; the same with an unsure note held over the bar line; Two staves keeps the marks of the notes that go to the second staff; a triplet typed in a song with unsure notes and one Undo gives the first list back.",
+      "R1-U08-003: (R11-VU08-001) Move to track, Split chord by pitch, Split voices into tracks and Merge tracks as voices carry music along too. A mark whose note goes to another track goes with it: look for the note with the same start and the same pitch in the track the command wrote to (for Move to track the notes of Placed, for the two split tools the new tracks), and write its new track, bar, place and string into the mark. Another string keeps the note unsure here. Copy to tracks and New track from selection make a second note: the mark stays with the first one. Tests: a track with unsure notes on both sides of the split pitch: after Split chord by pitch the count is the same, F8 reaches each note in its track, and Undo gives the first list back; the same for Split voices into tracks, Move to track and Merge tracks as voices with two tunings; an unsure note on a later track stays marked after a split.",
+      "R1-U08-002: (R13-VP26-001; goes before the plan where the two differ) The line about committing one finding after the other does not hold here, because the two rules clash when only one is there. First commit: both rules together in EditHistory, with Undo, Redo, Withdraw and JoinLast, and AudioReview.Change taken out. Second commit: the refusal for Insert and Delete bar goes in the three places and in the guide. Third commit: Move to track, the two split tools and Merge tracks as voices.",
+      "R1-U08-002: (R18-VU08-001) Tools that change every selected note by one rule do not show that anybody listened to it, so they carry the music along too: Half/double time, Quantize, Close gaps, Lengthen into gaps, Remove overlap, Fix bar lengths, Arrange into bars, Rhythmic displacement, and Transpose and Transpose diatonically from their windows. After them a mark stays on its note, with its new place, length, string and pitch; when the pitch moved, HeardAsPitch moves by the same amount, so the sentence in the side panel still fits. A mark goes only when its note is gone. Up, Down, the octave keys, a typed fret or length and a drag stay corrections and make the note sure. Tests: a song with three unsure notes, everything selected: Half/double time both ways, Quantize with written notes, Close gaps and Transpose by 2 semitones leave three unsure notes, F8 reaches each of them, and one Undo gives the first list back; Up on one unsure note leaves two."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R1-U08-002 no longer happens. How to see it: Open a song made from audio, press F8, type another fret: the count in the check bar stays the same. Press Delete on the note: still the same count, and F8 comes to a note that is not there. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002"
+      ],
+      "description": "R1-U08-003 no longer happens. How to see it: Open a 4/4 song made from audio with unsure notes in later bars. Change the time signature of bar 1 to 3/4 in Details. The outlines from bar 2 on are on other notes than before. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~UndoTests|FullyQualifiedName~AudioReviewTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

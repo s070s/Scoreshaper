@@ -1,0 +1,377 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C04-A06",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1226.901225553143,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C04-A05",
+      "SS-QB-C05-A02"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-24T18:36:57Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "8c5b5da2",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:27Z",
+      "updated_at": "2026-12-24T19:47:19Z",
+      "completed_at": "2026-12-24T19:47:19Z"
+    },
+    "done_date": "2026-12-24",
+    "done_commit": "8c5b5da2"
+  },
+  "task": {
+    "title": "Fix R3-VU07-001 + R3-VU07-002 + R1-C05-004: Humanize cuts about every second repeated note short, and Apply swing does it too on notes with exact values",
+    "objective": "R3-VU07-001: In NotePerformanceMidi, in this order. (1) Pair first: in TrackIndex give every note-on its own note-off, the n-th note-on of a channel and key with the n-th note-off (alphaTab always writes both), and let FindEvents use that pair instead of the first free one. Alone this step makes plain riffs swing as badly as the others, so both steps belong in one change. (2) In ChangeTrack, after the values are applied and before the sort: remember each pair's old start and end; go through the pairs of each channel and key in the order of their new starts; when a note's end lies after the start of a later note of that key and the two did not sound at the same time before, put the end on that start (the rank then sends the note-off first). When both now start on the same tick, end the first together with the second, never at its own start, or a note stays on for ever. Only where one of the two has exact values. The condition 'did not sound at the same time before' is new: without it one note of a unison in a chord (two strings, one pitch) is cut to a few ticks after Humanize, and a let-ring note loses its rest when another string plays the same pitch. Such real overlaps stay as they are today. Ties need nothing: alphaTab writes one pair for the whole tie. Notes of other pitches, also with 'Let the sound overlap the next note', are not touched. The stored values stay; AddWheel uses the shortened end. Build it with R1-U07-002 (several strokes for one note) and R2-B04-001 (key of a drum hit), which change FindEvents too. Tests on the MIDI bytes: four eighths of one pitch swung at 66 sound 0-480, 633-960, 960-1440 and 1593-2073, the same with a velocity on every note, and E A A E; the riff humanized with ten seeds has no note-off of a key between a note-on of that key and that note's own end, also when only notes 2 to 4 are humanized; a humanized chord with a unison keeps both notes long; let ring over the same pitch on another string and a tie before a repeated note keep their lengths; two notes moved to one tick leave no hanging note; a song without values gives the same bytes. Give SoundProbe a second reading in which a note-off ends every sounding note of its key, as the synth does. R3-VU07-002: Add one question to NoteLength: does a mark decide how long this note sounds (palm mute, dead note, staccato or let ring, and no exact length stored)? Humanize, Randomize, Quantize with note ends and Change durations by percent then leave the length of such a note alone (no LengthTicks), and only its start and velocity change; Randomize must not store a length for it when the start moves. Setting a length on purpose (Change durations, Set to a length) stays possible. SoundTicks itself stays as it is, because the piano roll draws a palm mute as written on purpose (BR-GB33). Say it in one sentence in the guide at Humanize and Randomize. Tests: a palm-muted, a dead, a staccato and a let-ring note, humanized and randomized with each amount, have no LengthTicks and sound as long in the MIDI bytes as before; a plain note still changes; a Guitar Pro save adds no let ring to them; undo as before. R1-C05-004: One shared helper in NoteLength that every write of a new written length calls: it clears LengthTicks on the FIRST note of the tie (SkipRules.FirstOfTie) of each changed note, because the exact length is kept there and stands for the whole tie. Clearing only the changed beat's own notes would miss a change to a later piece of a tied note. The undo record must include the beat of that first note, which can be in an earlier bar. Tests: for SetLengthCommand (with and without a push), HalfDoubleCommand, LengthenIntoGapsCommand, SplitCommand and ArpeggioCommand, a note with LengthTicks 1440 sounds as long as it is written afterwards; the same when the second piece of a tied note gets the new length; undo brings 1440 back.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R3-VU07-001, R3-VU07-002, R1-C05-004)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HumanizeTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/SoundTimeline.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Playback/PlaybackEngine.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/AudioRender.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/Sound/SampledSynth.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Settings/SoundSettings.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Playback/SoundProbe.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/SwingCommandTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/HumanizeCommands.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R3-VU07-001 (high, sound): Many riffs, bass lines and strummed chords repeat the same pitch. Humanize moves the start and end of each note a little, so a note often ends just after the next note of the same pitch has begun, and that end switches off the new note too. At the standard settings this happens to about every second repeated note: only a short blip is left of it. Apply swing plays every off-beat note later with its full length and does the same when the notes have exact values (a MIDI file with different velocities, a recorded take, notes that were humanized before) or when the note before the swung one has another pitch: the note on the beat then lasts about a third of its length. A plain riff on one pitch without exact values swings well, but only by accident: the program mixes up which end belongs to which note. The same is in the MIDI file and in the exported audio. Fix: In NotePerformanceMidi, in this order. (1) Pair first: in TrackIndex give every note-on its own note-off, the n-th note-on of a channel and key with the n-th note-off (alphaTab always writes both), and let FindEvents use that pair instead of the first free one. Alone this step makes plain riffs swing as badly as the others, so both steps belong in one change. (2) In ChangeTrack, after the values are applied and before the sort: remember each pair's old start and end; go through the pairs of each channel and key in the order of their new starts; when a note's end lies after the start of a later note of that key and the two did not sound at the same time before, put the end on that start (the rank then sends the note-off first). When both now start on the same tick, end the first together with the second, never at its own start, or a note stays on for ever. Only where one of the two has exact values. The condition 'did not sound at the same time before' is new: without it one note of a unison in a chord (two strings, one pitch) is cut to a few ticks after Humanize, and a let-ring note loses its rest when another string plays the same pitch. Such real overlaps stay as they are today. Ties need nothing: alphaTab writes one pair for the whole tie. Notes of other pitches, also with 'Let the sound overlap the next note', are not touched. The stored values stay; AddWheel uses the shortened end. Build it with R1-U07-002 (several strokes for one note) and R2-B04-001 (key of a drum hit), which change FindEvents too. Tests on the MIDI bytes: four eighths of one pitch swung at 66 sound 0-480, 633-960, 960-1440 and 1593-2073, the same with a velocity on every note, and E A A E; the riff humanized with ten seeds has no note-off of a key between a note-on of that key and that note's own end, also when only notes 2 to 4 are humanized; a humanized chord with a unison keeps both notes long; let ring over the same pitch on another string and a tie before a repeated note keep their lengths; two notes moved to one tick leave no hanging note; a song without values gives the same bytes. Give SoundProbe a second reading in which a note-off ends every sounding note of its key, as the synth does."
+      },
+      {
+        "id": "FR-002",
+        "description": "R3-VU07-002 (high, sound): A palm-muted note sounds very short, a dead note is only a click, a staccato note lasts half its length and a let-ring note goes on over the notes after it. Humanize should only change the ends by a few milliseconds. But at its standard settings a palm-muted eighth note at 120 bpm then sounds for about 240 instead of 80 milliseconds, so a palm-muted riff loses its mute, and a let-ring arpeggio stops ringing. The marks are still on the page. Randomize does the same as soon as it moves lengths, starts or ends. Fix: Add one question to NoteLength: does a mark decide how long this note sounds (palm mute, dead note, staccato or let ring, and no exact length stored)? Humanize, Randomize, Quantize with note ends and Change durations by percent then leave the length of such a note alone (no LengthTicks), and only its start and velocity change; Randomize must not store a length for it when the start moves. Setting a length on purpose (Change durations, Set to a length) stays possible. SoundTicks itself stays as it is, because the piano roll draws a palm mute as written on purpose (BR-GB33). Say it in one sentence in the guide at Humanize and Randomize. Tests: a palm-muted, a dead, a staccato and a let-ring note, humanized and randomized with each amount, have no LengthTicks and sound as long in the MIDI bytes as before; a plain note still changes; a Guitar Pro save adds no let ring to them; undo as before."
+      },
+      {
+        "id": "FR-003",
+        "description": "R1-C05-004 (medium, sound): Notes from a MIDI file, from a recorded take and after Humanize or Change durations carry an exact sound length. Every tool that writes a new length (length keys, dots, Shorten and Lengthen by, Split, Half or double time, Lengthen into gaps, Chord to arpeggio) leaves that old exact length in place. A quarter made a sixteenth still sounds as a quarter over the next notes, a note lengthened into a gap still stops early, and each note of an arpeggio rings as long as the whole chord did. Fix: One shared helper in NoteLength that every write of a new written length calls: it clears LengthTicks on the FIRST note of the tie (SkipRules.FirstOfTie) of each changed note, because the exact length is kept there and stands for the whole tie. Clearing only the changed beat's own notes would miss a change to a later piece of a tied note. The undo record must include the beat of that first note, which can be in an earlier bar. Tests: for SetLengthCommand (with and without a push), HalfDoubleCommand, LengthenIntoGapsCommand, SplitCommand and ArpeggioCommand, a note with LengthTicks 1440 sounds as long as it is written afterwards; the same when the second piece of a tied note gets the new length; undo brings 1440 back."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R3-VU07-001: In NotePerformanceMidi, in this order. (1) Pair first: in TrackIndex give every note-on its own note-off, the n-th note-on of a channel and key with the n-th note-off (alphaTab always writes both), and let FindEvents use that pair instead of the first free one. Alone this step makes plain riffs swing as badly as the others, so both steps belong in one change. (2) In ChangeTrack, after the values are applied and before the sort: remember each pair's old start and end; go through the pairs of each channel and key in the order of their new starts; when a note's end lies after the start of a later note of that key and the two did not sound at the same time before, put the end on that start (the rank then sends the note-off first). When both now start on the same tick, end the first together with the second, never at its own start, or a note stays on for ever. Only where one of the two has exact values. The condition 'did not sound at the same time before' is new: without it one note of a unison in a chord (two strings, one pitch) is cut to a few ticks after Humanize, and a let-ring note loses its rest when another string plays the same pitch. Such real overlaps stay as they are today. Ties need nothing: alphaTab writes one pair for the whole tie. Notes of other pitches, also with 'Let the sound overlap the next note', are not touched. The stored values stay; AddWheel uses the shortened end. Build it with R1-U07-002 (several strokes for one note) and R2-B04-001 (key of a drum hit), which change FindEvents too. Tests on the MIDI bytes: four eighths of one pitch swung at 66 sound 0-480, 633-960, 960-1440 and 1593-2073, the same with a velocity on every note, and E A A E; the riff humanized with ten seeds has no note-off of a key between a note-on of that key and that note's own end, also when only notes 2 to 4 are humanized; a humanized chord with a unison keeps both notes long; let ring over the same pitch on another string and a tie before a repeated note keep their lengths; two notes moved to one tick leave no hanging note; a song without values gives the same bytes. Give SoundProbe a second reading in which a note-off ends every sounding note of its key, as the synth does. R3-VU07-002: Add one question to NoteLength: does a mark decide how long this note sounds (palm mute, dead note, staccato or let ring, and no exact length stored)? Humanize, Randomize, Quantize with note ends and Change durations by percent then leave the length of such a note alone (no LengthTicks), and only its start and velocity change; Randomize must not store a length for it when the start moves. Setting a length on purpose (Change durations, Set to a length) stays possible. SoundTicks itself stays as it is, because the piano roll draws a palm mute as written on purpose (BR-GB33). Say it in one sentence in the guide at Humanize and Randomize. Tests: a palm-muted, a dead, a staccato and a let-ring note, humanized and randomized with each amount, have no LengthTicks and sound as long in the MIDI bytes as before; a plain note still changes; a Guitar Pro save adds no let ring to them; undo as before. R1-C05-004: One shared helper in NoteLength that every write of a new written length calls: it clears LengthTicks on the FIRST note of the tie (SkipRules.FirstOfTie) of each changed note, because the exact length is kept there and stands for the whole tie. Clearing only the changed beat's own notes would miss a change to a later piece of a tied note. The undo record must include the beat of that first note, which can be in an earlier bar. Tests: for SetLengthCommand (with and without a push), HalfDoubleCommand, LengthenIntoGapsCommand, SplitCommand and ArpeggioCommand, a note with LengthTicks 1440 sounds as long as it is written afterwards; the same when the second piece of a tied note gets the new length; undo brings 1440 back."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C04-A05, SS-QB-C05-A02: this fix stands on it.",
+      "These findings touch the same code and are fixed in one go; when the change passes about 300 lines, commit them one after another in the order given.",
+      "Root cause R3-VU07-001: Each note's end is worked out alone, although all notes of one pitch on a channel share one key in MIDI, and the search for a note's own end can pick the end of the note before it.",
+      "Root cause R3-VU07-002: The tools take the written length for the length a note sounds, although a palm mute, dead note, staccato or let ring decides it.",
+      "Root cause R1-C05-004: The exact length is stored as an absolute time and the length commands do not know about it.",
+      "Proof R3-VU07-001: Two mistakes in one place. (1) src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:205-221 (Change) puts the note-off the full length after the moved note-on; nothing compares it with the next note-on of the same key and channel. ChangeTrack (:169) only sorts, and its rank (:25) helps only when both share a tick. (2) src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:87 (FindEvents) takes as a note's own note-off the first free one at or after its start. alphaTab ends a note exactly where the next begins (AlphaSynthMidiFileHandler.AddNote), so when the note before has the same pitch and no values, its note-off is taken. Eighths of one pitch without values, swung at 66 %: note 2 takes the end of note 1 (480), gets the length 0 and moves it to 633; its real end stays at 960, so note 3 is not cut. With values on every note: note 2 sounds 633 to 1113, note 3 starts at 960 and ends at 1113, after 153 of its 480 ticks. The same for E A A E, where only the second A follows an A. Humanize from the second note of a riff on: note 1 loses its end and rings on to 975 through note 2. Humanize's standard (src/GuitarProWizard.Core/Editing/HumanizeTool.cs:16-17) is 15 and 19 ticks at 120 bpm: worked out with random values, 49 % of the repeated notes are cut, on average 14 and at most 49 ticks after their start. From there on nothing repairs it: src/GuitarProWizard.Core/Playback/SoundTimeline.cs:179 sorts only messages of the same time, src/GuitarProWizard.Core/Playback/PlaybackEngine.cs:547-570 (Send) sends a note-off as long as any note of that key is counted, src/GuitarProWizard.App/Sound/AudioRender.cs:88-95 does the same, and src/GuitarProWizard.App/Sound/SampledSynth.cs:94 hands it on. MeltySynth 2.4.1, Synthesizer.NoteOff, goes through all voices and ends every one with that channel and key; a new note-on does not protect its voice. This is the standard sound (src/GuitarProWizard.Core/Settings/SoundSettings.cs:13). In the bank that comes with the app guitars and basses fade out in 0.16 to 0.72 s for the full 80 dB, so the cut is plain to hear; most drum sounds fade over 1 s or longer, so drums hardly suffer. The tests cannot see it: tests/GuitarProWizard.Tests/Playback/SoundProbe.cs:86 pairs a note-off with the oldest note of the key, and tests/GuitarProWizard.Tests/Editing/SwingCommandTests.cs:131 checks only the starts.",
+      "Proof R3-VU07-002: alphaTab MidiFileGenerator._getNoteDuration plays a palm mute for 80 ms, a dead note for 30 ms, a staccato note for half its beat and a let-ring note up to the next note of its string. src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:136 (NewLength) starts from NoteLength.SoundTicks, and src/GuitarProWizard.Core/Editing/NoteLength.cs:28 gives the written length when the note has no exact length; the marks are not asked. Palm-muted eighth at 120 bpm: alphaTab plays 160 ticks; Humanize stores 480 plus or minus up to 19; src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:205 (Change) puts the note-off there, so it sounds three times as long. src/GuitarProWizard.Core/Editing/HumanizeCommands.cs:115 writes this for every selected note, because the standard for ends is 10 ms (src/GuitarProWizard.Core/Editing/HumanizeTool.cs:17). src/GuitarProWizard.Core/Editing/RandomizeCommand.cs:165 (SoundLength) has the same rule, and :161 stores a length also when only the start moves. src/GuitarProWizard.Core/Editing/QuantizeCommand.cs:137 (Snap note ends too) and src/GuitarProWizard.Core/Editing/ChangeDurationCommand.cs:40 (percent) start from the written length as well: 50 percent makes that palm-muted note longer. A Guitar Pro save then writes let ring on the palm-muted notes whose end moved later (src/GuitarProWizard.Core/Editing/NotePerformanceRounding.cs:152). docs/manual/guide.md:959 promises 'slightly random'. The tests use plain notes only (tests/GuitarProWizard.Tests/Editing/HumanizeCommandTests.cs:126). R1-C05-004 is about an old exact length that stays after a change of the written length.",
+      "Proof R1-C05-004: The exact length wins over the written one (NotePerformanceMidi.Change, src/GuitarProWizard.Core/Export/NotePerformanceMidi.cs:205). It is set for every MIDI note that is not exactly on the written length (src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:84). The written length is changed without touching it in RhythmCommand.Resize (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:239), RhythmCommand.InsertCopy (src/GuitarProWizard.Core/Editing/RhythmCommands.cs:291), VoiceFlow.Write (src/GuitarProWizard.Core/Editing/VoiceFlow.cs:399), DisplaceCommand.MakeBeat (src/GuitarProWizard.Core/Editing/DisplaceCommand.cs:410) and BeatSplitter.Cut (src/GuitarProWizard.Core/Editing/BeatSplitting.cs:145) with ArpeggioCommand.PlainNote (src/GuitarProWizard.Core/Editing/ArpeggioCommand.cs:197). Only Split notes clears it, with the reason 'its length changed' (src/GuitarProWizard.Core/Editing/SplitNotesCommand.cs:109). No test of the length commands uses a note with an exact length, and the guide does not name a limit.",
+      "Settled (R1-C05-004): What should happen to an exact sound length when the written length changes? -> Clear it: the note sounds as long as it is written (Split notes already does this, it is the simplest rule and what a player expects after typing a new length.)",
+      "Other findings named here: R1-U07-002 = task SS-QB-C04-A05 (Exact loudness, start and length reach only the first stroke of a tremolo-picked or trilled note); R2-B04-001 = task SS-QB-C05-A02 (The exact loudness or timing of one drum in a beat goes to another drum of the same beat); R6-G05-001 = task SS-QB6-C04-A01 (After a legato slide the second note plays at the pitch of the first one when it slides on, has vibrato, or another note is picked with it); R1-U07-004 = task SS-QB-C04-B11 (A part or song that begins with a grace note or flam lies 1/32 note beside the grid, and the metronome does not fit it).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C05-004: (R8-J02-004; goes before the plan where the two differ) Goes before the plan where the two differ: clear LengthTicks only when the written length of the whole held note has really changed. Take NoteLength.WrittenTicks of the first note of the tie before the command and again after the bars are finished, and clear only when the two differ. A note that is only pushed or moved and cut at a bar line into tied pieces keeps its exact length on the first piece; the later pieces, which are copies, carry none. In DisplaceCommand a note changes only when it is cut off at the edge of the selection or cut in two separate notes because it wraps round. Tests in addition: a quarter with LengthTicks 240 moved half a beat over the bar line still sounds 240 ticks; Set length on beat 1 that pushes such a quarter over the bar line keeps its 240 and clears only the note that got the new length; a note that wraps round sounds as written in both places; undo brings all values back.",
+      "R1-C05-004: The written length of a held note also changes when a tie is made or taken off, and when notes are joined (R11-M11-002). (1) TieRelease.ReleaseFromBefore and ReleaseToAfter clear LengthTicks on the first note of the tie (SkipRules.FirstOfTie) before they cut the link, when there is a link; this covers Untie, Delete, a shorter first part, a typed fret and Pitch and Octave in Details. (2) TieCommand clears it on the first note of every tie it makes, after the bars are finished; the values of the note that is now held go too. (3) JoinCommand.Join clears it on the notes of the first beat when their length changes. (4) TieRelease.Partners also gives the beat of the first note of each tie, which can be more than one note back and in an earlier bar, and NoteCommand.Apply, UntieCommand, TieCommand and SetNotePitchCommand take their snapshot with it. Velocity, start and curve of the first note stay. Tests: two quarters with LengthTicks 912: tied, and joined, the sound ends at 1920; a rest tied to such a note; a half note tied to a quarter with LengthTicks 2800: after Untie, after Delete of the quarter and after a new fret on it the first note ends at 1920; a tie of three notes over two bar lines, untied at the third; Undo brings the old value back each time.",
+      "R3-VU07-001: (R11-VM05-001) Goes before step 1 where it differs: do not pair the n-th note-on with the n-th note-off, because that crosses the ends when a long note of one voice still sounds while another voice plays the same pitch. Take the pair from the generator: in the own handler of the app around the handler of alphaTab (the one of R6-G05-001 and R1-U07-004; whichever task comes first makes it) AddNote is called once per note with its start and length, so remember the note-on and the note-off it has just added as one pair, and let FindEvents use that pair. Among several free note-ons of the key at the same place, prefer the one whose length is that of the beat of the note. Test in addition: voice 1 has the pitch A for a quarter note on beat 2, voice 2 the same pitch as a whole note from beat 1, both with a loudness of their own and the quarter with an exact length of 1920 ticks: in the MIDI bytes the whole note ends at 3840 and the quarter note at 2880, and no note-off of that key stands at 1920.",
+      "R3-VU07-002: The question whether something else decides how long a note sounds also says yes when the sound goes on into a legato slide: the last piece of its tie has SlideOutType Legato and a SlideTarget (R16-T03-001). Humanize, Randomize, Quantize with note ends and Change durations by percent then leave the length alone and change only start and loudness; Randomize stores no length either when only the start moves. NoteLength.SoundTicks and WrittenTicks stay as they are, because the piano roll draws the two notes as two. A Guitar Pro save gets no let ring from it. Tests on the MIDI bytes, each with a pair, a run of three and a slide out of the last piece of a tied note: one note-on, the same length as before, and the pitch of the last note is reached; a shift slide keeps its two notes and is changed as today; one Undo each."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R3-VU07-001 no longer happens. How to see it: Write a bar of eighth notes on one fret and string, run Humanize with the standard settings and play: some notes are only a short click. For swing, write E A A E as eighths (the two A on one string), Apply swing 1/8 at 66 %: the second A is choppy. On paper: in the saved .mid a note-off of the key lies shortly after the next note-on of the same key. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R3-VU07-002 no longer happens. How to see it: Write a bar of palm-muted eighth notes, play it, run Humanize with the standard settings and play it again: the notes are long. The same with a let-ring arpeggio: the strings stop at once. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003"
+      ],
+      "description": "R1-C05-004 no longer happens. How to see it: Select a quarter, run Change durations with 150 %, then press the key for 1/16 and play: the note still sounds one and a half beats. Or give a chord an exact length and run Chord to arpeggio. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MusicXmlWriterTests|FullyQualifiedName~SwingCommandTests|FullyQualifiedName~HumanizeCommandTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

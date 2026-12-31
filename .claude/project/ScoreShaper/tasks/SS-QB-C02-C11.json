@@ -1,0 +1,391 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C02-C11",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.5557253216296,
+    "status": "todo",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T15:34:09Z",
+      "last_error": null,
+      "resume_note": "Done in lane b group 40: search without accents in the songs list, the results and the catalogue page, order of the Editor list, report and catalogue (Core Library/ShownText.Contains/Order), Preview row not dragged, the Notation line about concert pitch, catalogue sort. Still open: the same helper in EditorGoTo.FindSection, PatternLibraryStore.Search, PresetSearch and ScaleText.Matching; the order of the results table; the choice of songs of a Demo run (R15-S28-006); results marked out of date when Concert pitch changes (R2-B09-004)."
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": null,
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:57Z",
+      "updated_at": "2026-12-27T15:58:33Z",
+      "completed_at": null
+    },
+    "done_date": null,
+    "done_commit": null
+  },
+  "task": {
+    "title": "Fix 4 small functional issues: Search does not find Greek and French names when the accent is left out, and accented names stand in the wrong place in the list…",
+    "objective": "R1-U10-010: One helper in Core that searches with CultureInfo.InvariantCulture.CompareInfo.IndexOf and IgnoreCase | IgnoreNonSpace, used by ResultFilter and EditorFiles, and the matching comparer for the order of the shown lists (not for comparing paths). In the page normalize both texts (NFD, accents removed, ς to σ) before includes. Tests with Αγάπη/ΑΓΑΠΗ, Café/cafe and Ώρα after Αγάπη. R1-VC17-001: Tell the drag code that the results are from a Preview (a flag on DragJob, set where resultsSettings is set) and let WhySongNotDraggable answer with the sentence for a planned row; CanDrag of the song row must follow the same flag. Test in Core: DragSelection.Collect for a song row of a Preview gives no path, writes no file and says that it is only planned. R2-B09-004: Keep the behaviour and say it: when Concert pitch is on and PDF sheets are made, add to the Notation page's Result line 'Sheets are written at concert pitch (Editor, View menu).' and name PDF sheets of a run in the guide sentence. Mark results that have sheets as out of date when it changes. Test: the Result sentence with the choice on and off. R2-B16-002: Give the cells of 'Key fit' and 'Tempo (BPM)' a data-sort value too: the percent as a number and the main tempo. Test: the page holds data-sort=\"95\" next to 95% and data-sort=\"120\" next to 120 (100-140).",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-U10-010, R1-VC17-001, R2-B09-004, R2-B16-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (.claude/project/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Batch/ResultFilter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorFiles.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Loading/SourceScanner.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Library/CatalogWriter.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/SongProcessor.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/ResultRow.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Export/DragSelection.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Batch/PartWriter.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-U10-010 (low, functional): Greek is written without accents in capitals, and file names often are too. Typing 'αγαπη' or 'ΑΓΑΠΗ' does not find 'Αγάπη.gp', and 'cafe' does not find 'Café.gp'. In the lists all names that begin with an accented capital stand before every other Greek name, so 'Ώρα' comes before 'Αγάπη'. In the catalogue page a half-typed word in capitals that ends in Σ finds nothing: 'ΟΝΕΙΡΩΣ' does not find 'ΟΝΕΙΡΩΣΗ'. Fix: One helper in Core that searches with CultureInfo.InvariantCulture.CompareInfo.IndexOf and IgnoreCase | IgnoreNonSpace, used by ResultFilter and EditorFiles, and the matching comparer for the order of the shown lists (not for comparing paths). In the page normalize both texts (NFD, accents removed, ς to σ) before includes. Tests with Αγάπη/ΑΓΑΠΗ, Café/cafe and Ώρα after Αγάπη."
+      },
+      {
+        "id": "FR-002",
+        "description": "R1-VC17-001 (low, functional): Preview promises to show everything without writing anything. But when the save folder already exists and the user clicks a song row of the Preview, ScoreShaper makes the MIDI file of the whole song in the folder \"MIDI for dragging\" of the save folder. The guide says that a row that was only planned cannot be dragged; part rows keep to that, song rows do not. Fix: Tell the drag code that the results are from a Preview (a flag on DragJob, set where resultsSettings is set) and let WhySongNotDraggable answer with the sentence for a planned row; CanDrag of the song row must follow the same flag. Test in Core: DragSelection.Collect for a song row of a Preview gives no path, writes no file and says that it is only planned."
+      },
+      {
+        "id": "FR-003",
+        "description": "R2-B09-004 (low, functional): Concert pitch is a tick in the Editor's View menu. If it is on, every PDF sheet that Process makes for a transposing instrument is written at the sounding pitch too. The Notation page, which lists how printed sheets look, does not mention it, so a saxophone teacher can get a folder of wrong-looking sheets without a hint. Results made before the tick are not marked out of date. Fix: Keep the behaviour and say it: when Concert pitch is on and PDF sheets are made, add to the Notation page's Result line 'Sheets are written at concert pitch (Editor, View menu).' and name PDF sheets of a run in the guide sentence. Mark results that have sheets as out of date when it changes. Test: the Result sentence with the choice on and off."
+      },
+      {
+        "id": "FR-004",
+        "description": "R2-B16-002 (low, functional): On the catalogue page a click on 'Key fit' puts 100% before 88% and 95%. A click on 'Tempo (BPM)' mixes up the songs as soon as one song has more than one tempo: for example 120 (100-140), 80, 90, 100, 200, 95 (90-100). The guide and the README say that the page sorts by a click on a column heading. Sorting by tempo is one of the main uses of a song catalogue. Fix: Give the cells of 'Key fit' and 'Tempo (BPM)' a data-sort value too: the percent as a number and the main tempo. Test: the page holds data-sort=\"95\" next to 95% and data-sort=\"120\" next to 120 (100-140)."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-U10-010: One helper in Core that searches with CultureInfo.InvariantCulture.CompareInfo.IndexOf and IgnoreCase | IgnoreNonSpace, used by ResultFilter and EditorFiles, and the matching comparer for the order of the shown lists (not for comparing paths). In the page normalize both texts (NFD, accents removed, ς to σ) before includes. Tests with Αγάπη/ΑΓΑΠΗ, Café/cafe and Ώρα after Αγάπη. R1-VC17-001: Tell the drag code that the results are from a Preview (a flag on DragJob, set where resultsSettings is set) and let WhySongNotDraggable answer with the sentence for a planned row; CanDrag of the song row must follow the same flag. Test in Core: DragSelection.Collect for a song row of a Preview gives no path, writes no file and says that it is only planned. R2-B09-004: Keep the behaviour and say it: when Concert pitch is on and PDF sheets are made, add to the Notation page's Result line 'Sheets are written at concert pitch (Editor, View menu).' and name PDF sheets of a run in the guide sentence. Mark results that have sheets as out of date when it changes. Test: the Result sentence with the choice on and off. R2-B16-002: Give the cells of 'Key fit' and 'Tempo (BPM)' a data-sort value too: the percent as a number and the main tempo. Test: the page holds data-sort=\"95\" next to 95% and data-sort=\"120\" next to 120 (100-140)."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-U10-010: Names meant for people are compared by letter code.",
+      "Root cause R1-VC17-001: The state of a previewed song is the same as that of a written song, and the drag code looks only at that state.",
+      "Root cause R2-B09-004: A view choice of the Editor is also a run setting, and only the code says so.",
+      "Root cause R2-B16-002: The sort script expects a bare number in the cell, and only the Length column was given a separate value to sort by.",
+      "Proof R1-U10-010: src/GuitarProWizard.Core/Batch/ResultFilter.cs:74 (results) and src/GuitarProWizard.Core/Editing/EditorFiles.cs:41 (the Editor's files) compare with OrdinalIgnoreCase, which ignores only the case. The song list is sorted the same way by letter code (src/GuitarProWizard.Core/Loading/SourceScanner.cs:59), and Ά and Ώ have lower codes than Α. The page uses toLowerCase and includes (src/GuitarProWizard.Core/Library/CatalogWriter.cs:177-180); a check in node showed that a final capital Σ becomes ς there and no longer matches σ. The page's own sorting does ignore accents (localeCompare with sensitivity base).",
+      "Proof R1-VC17-001: In a Preview a song with planned parts gets the state Success (src/GuitarProWizard.Core/Batch/SongProcessor.cs:966-967 and :984). The song row takes that state over (src/GuitarProWizard.App/ViewModels/ResultRow.cs:237), CanDrag allows it (:139) and the drag row carries it (:154). 150 ms after the selection src/GuitarProWizard.App/ViewModels/MainViewModel.Drag.cs:72-76 collects the files; src/GuitarProWizard.Core/Export/DragSelection.cs:155-163 refuses only Pending, Processing, Failed, Skipped and Cancelled, so :131-132 writes the file. The promises: docs/manual/guide.md:46 (\"without writing anything\") and docs/manual/guide.md:118 (\"it was only planned\" is left out).",
+      "Proof R2-B09-004: src/GuitarProWizard.Core/Batch/PartWriter.cs:238 passes settings.Editor.ConcertPitch into the sheets; this is meant (src/GuitarProWizard.Core/Settings/WizardSettings.cs:342), but src/GuitarProWizard.App/SettingsPage.xaml:693-755 (Printed sheets) says nothing, and docs/manual/guide.md:672 says only 'on the screen and in print'. The tick is set at src/GuitarProWizard.App/ViewModels/EditorViewModel.cs:504-517, away from the run settings.",
+      "Proof R2-B16-002: src/GuitarProWizard.Core/Library/CatalogWriter.cs:166 turns the cell text into a number and src/GuitarProWizard.Core/Library/CatalogWriter.cs:169 compares as text when one of the two is not a number. '95%' (src/GuitarProWizard.Core/Pitch/KeyFinder.cs:32) and '120 (100-140)' (src/GuitarProWizard.Core/Library/SongFacts.cs:49) are not numbers. Only the Length column gets a value to sort by (src/GuitarProWizard.Core/Library/CatalogWriter.cs:126). The compare rule run with sample values gives 100%, 8%, 88%, 95% and 120 (100-140), 80, 90, 100, 200, 95 (90-100). The promise is at docs/manual/guide.md:239 and README.md:124.",
+      "Other findings named here: R6-U09-005 = task SS-QB6-C09-C11 (Go to always finds only the first section of a name); R7-U09-003 = task SS-QB7-C09-C04 (Go to 'chorus' stops at the pre-chorus when the song writes its section names in brackets or with a colon).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-VC17-001: (R13-P23-005; goes before the plan where the two differ) Run DragSelectionTests; the new test belongs there.",
+      "R1-U10-010: (R14-Q19-003) Use the same helper in EditorGoTo.FindSection (in one change with R6-U09-005 and R7-U09-003), PatternLibraryStore.Search, PresetSearch and ScaleText.Matching. TrackRule.Matches and TrackRuleBuilder stay as they are, because saved rules must go on picking the same tracks. Whether two names are equal stays an exact comparison. Tests: ρεφρεν and ΡΕΦΡΕΝ find the section Ρεφρέν, and cafe finds the pattern Café.",
+      "R1-U10-010: (R14-U06-001) The comparer for the order of shown lists uses CultureInfo.InvariantCulture with IgnoreCase, IgnoreNonSpace and NumericOrdering, so 2 stands before 10 as in the Windows folder window. It compares two paths folder by folder, so the songs of one folder stay together, and when two names count as equal the ordinal comparison without capitals decides, so the order is fixed and no two names become one key. The search helper does not get NumericOrdering, IndexOf refuses it. Use the comparer in EditorFiles.Find (sort there, after Scan), ReportRows.FailedFirst, MainViewModel.MergeWithLastRun, ReportWriter.BuildCsv, CatalogWriter (with numeric: true in localeCompare of the page) and in the lists of saved tunings, bend presets, kits, keyswitch maps, remap tables, scales, templates, patterns and presets (MainViewModel.SavedPresetNames and RefreshPresetNames use the order of the Windows language today). SourceScanner.Scan, SameMusicClaims, LibraryChecks and the order of a run stay ordinal, because they decide which song keeps a shared part. The Demo takes its first songs in the shown order: change BatchProcessor.ProcessSongs, RunSizeNotices.SongsCounted and the sizes in MainViewModel.FrontPage together, so that Preview marks the last songs of the list as the guide says. Tests: 1 - A, 2 - B and 10 - C come out in this order in the files of the Editor, the results, the report and the catalogue; 01 - A and 1 - A always in the same order; Riff 2 before Riff 10 in the patterns; a Demo run over twelve numbered songs makes 1 to 10; Scan gives the same order as before.",
+      "R1-U10-010: (R15-S28-006; goes before the plan where the two differ) Each of the four findings of this task is a commit of its own. This one is two: first the search helper and its users, then the comparer for the order of the lists together with the choice of the songs of a Demo run."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-U10-010 no longer happens. How to see it: Put songs named Αγάπη and Ώρα in the songs folder, open the Editor's files and type 'αγαπη'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-002",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R1-VC17-001 no longer happens. How to see it: Process a folder once so that the save folder exists, delete the folder \"MIDI for dragging\" in it, press Preview, click one song row, wait a second and look into the save folder. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-003",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-B09-004 no longer happens. How to see it: Turn on View, Concert pitch in the Editor, then make PDF sheets of a song with a B flat clarinet: the sheets show the sounding notes. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    },
+    {
+      "id": "AC-004",
+      "requirement_ids": [
+        "FR-001",
+        "FR-002",
+        "FR-003",
+        "FR-004"
+      ],
+      "description": "R2-B16-002 no longer happens. How to see it: Make a catalogue of a folder with songs of different key fit and at least one song with a tempo change, open catalog.html and click 'Key fit' and then 'Tempo (BPM)'. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BatchProcessorTests|FullyQualifiedName~ResultFilterTests|FullyQualifiedName~ResultWordsTests|FullyQualifiedName~LibraryTests|FullyQualifiedName~DragSelectionTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

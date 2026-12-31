@@ -1,0 +1,37 @@
+{
+ "id": "U06",
+ "round": "r18",
+ "verdicts": {},
+ "extra": [
+  {
+   "id": "R18-VU06-001",
+   "area": "ux",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "verdict": "duplicate",
+   "duplicate_of": "R10-U01-002",
+   "title": "A new capo asks 'Keep the frets instead?' although notes high on the neck forbid it, and no message names all their bars or a way that works",
+   "problem": "Put a capo on fret 2 for a guitar that also plays open strings and a solo up to fret 24. The program says that some notes cannot keep their sound and asks 'Keep the frets instead?'. The answer Yes is refused with 'Bar 57: fret 23 cannot be played; frets go from 0 to 22.' Only the first bar is named, and nothing says what to do. With capo 2 both ways fail on 271 guitar and bass tracks of 212 songs, with capo 5 on 801 tracks of 562 songs. The planned repair of this false offer looks only at strings that are taken off, not at the highest fret.",
+   "proof": "src/GuitarProWizard.Core/Editing/TuningCommands.cs:59-62 (SetTuningCommand.Apply) sets IsQuestion for every failure of PlaceAll, and :184 (HighestFret) is 24 less the capo. The second run with Keep the frets ends in src/GuitarProWizard.Core/Editing/BarRules.cs:249 (NoteProblem), which names the first bar only. src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:416-439 (SetCapo) asks and runs it. Own count over 4,709 guitar and bass tracks without a capo (chord clashes not counted, so the least number): both ways fail with capo 1 on 222 tracks in 175 songs, 2 on 271 in 212, 3 on 498 in 372, 5 on 801 in 562. The refusal of Keep the frets with capo 2 was counted again too: 322 songs for a fret above 22, 267 for a full bar, 59 for a fret below 0, the same as U06. Of the 492 tracks with frets above 22, 318 have them in several bars; about half of these notes (3,455 of 6,916) also fit on another free string. The words of R10-U01-002 run only CheckStrings for the new strings; R6-U06-001 (SS-QB6-C06-B02, place 682) raises the limit only for frets above 24.",
+   "how_to_see": "In a new song write an open low E in bar 1 and fret 24 on the high E string in bar 2. Set Capo to 2 in Details and answer Yes: the change is refused.",
+   "root_cause": "The question is asked for every note that finds no place, without a look whether Keep the frets would pass.",
+   "fix": "ADD TO SS-QB10-C06-C03 (R10-U01-002): 'The same for a new capo: before it asks, SetTuningCommand also looks for notes above the highest fret that Keep the frets would accept with this capo (the limit of SS-QB6-C06-B02, which is there already). When there are any, IsQuestion stays false and the refusal ends with, for example: Keep the frets cannot help either: with the capo on fret 2 the highest fret is 22, and 12 notes lie above it (bar 57 beat 1, bar 58 beat 3, …). Put them on a thinner string or an octave lower first. The same sentence with the count and the first eight places stands in place of the refusal that names one bar when Keep the frets is chosen at once, in the capo question of SS-QB-C09-B22, in the Tuning window and in the Tuning tool. Tests in TuningCommandTests: an open low E and a note on fret 24 of the high E string with capo 2: refused, no question, the bar is named; after the high note is an octave lower the question comes and Yes works; two such notes in two bars with Keep the frets name both bars.'"
+  },
+  {
+   "id": "R18-VU06-002",
+   "area": "functional",
+   "severity": "low",
+   "confidence": "confirmed",
+   "needs_live": false,
+   "verdict": "duplicate",
+   "duplicate_of": "R1-U06-007",
+   "title": "The new lower limit of the Tuner, 22 Hz, still shuts out basses tuned to F0 and E0",
+   "problem": "The planned repair lets the Tuner hear down to 22 Hz, for the lowest string of the app's own bass tunings. Songs in the folder have basses that go a little lower: five have a low F at 21.8 Hz and four a low E at 20.6 Hz. For these strings the Tuner would go on waiting, although a slightly lower limit hears them at almost no cost.",
+   "proof": "Lowest strings of all bass tracks, counted with an own script over the 1,162 songs: MIDI note 17 (21.83 Hz) in songs 655, 669, 681, 1065 and 1066, note 16 (20.60 Hz) in 102, 107, 177 and 932; lower still are 52 and 654 (19.4 Hz), 895 (18.4 Hz) and 104 (17.3 Hz). src/GuitarProWizard.Core/Audio/TunerPitch.cs:10 (LowestHertz) and :22 (FrameLength): with 22 the listening time at 44,100 samples a second is 4,010 samples (91 ms), with 20 it is 4,410 (100 ms).",
+   "how_to_see": "Open one of the songs, choose its bass and open the Tuner: the lowest string is below the new limit.",
+   "root_cause": "The new limit was taken from the tunings the app offers, not from the tunings of songs people open.",
+   "fix": "ADD TO SS-QB-C12-B07 (R1-U06-007): 'Set LowestHertz to 20 and not to 22: some songs have basses with a low F (21.83 Hz) or a low E (20.60 Hz), and the listening time grows only from 91 to 100 ms. The guide says 20 to 1200 Hz. Tests in TunerPitchTests: also 21.83 and 20.60 Hz are found within 5 cents. The note under the buttons stays for strings below 20 Hz.'"
+  }
+ ]
+}

@@ -1,0 +1,313 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB14-C06-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.521166455,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C06-A06",
+      "SS-QB9-C06-B03"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-26T19:53:27Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "17017dcf",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-24T01:39:17Z",
+      "updated_at": "2026-12-26T20:49:57Z",
+      "completed_at": "2026-12-26T20:49:57Z"
+    },
+    "done_date": "2026-12-26",
+    "done_commit": "17017dcf"
+  },
+  "task": {
+    "title": "Fix R14-Q03-001: Split bar refuses a bar when any track holds a note into the next bar, although the cut does not touch that note",
+    "objective": "R14-Q03-001: Give InsertBarsCommand an internal switch, used by SplitBarCommand only, that leaves out the tie check and also its own BarLayout.Settle (settling while the new bar is empty would take the ties of the next bar away and work out their bends anew). Linking the bars and filling them with rests stay. The Settle at the end of SplitBarCommand.Apply then links the ties once, with the right beat before them, in every voice, staff and track. Before anything changes, look at the held notes in the first beat of the next bar: when in that voice no beat would go into the second half (the voice ends before the cut), refuse and name the track and the bar. Keep the tie marks of the next bar in the record of the split, so Undo puts them back. Insert bars and Arrange into bars keep the check. Correct the class comment and the sentence of the guide. Build it after R2-B03-002 and R9-VU04-001. Tests in BarToolsJoinSplitTests: change the case tieAcross so that the split works, the tie is still there and one Undo gives the same bytes; the tie in voice 2 and in another track; a held note with a bend; a slide and a hammer-on over the bar line; a bar with a repeat end; the last bar of the song; a voice that ends before the cut is refused with track and bar; a note that is held over the cut itself is refused as before.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R14-Q03-001)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "tests/GuitarProWizard.Tests/Editing/BarToolsJoinSplitTests.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R14-Q03-001 (medium, functional): You put the cursor in the middle of a bar and choose Split bar. When any track of the song, also one you do not see, holds a note over the end of that bar, the answer is 'A tied note reaches into or out of these bars: remove the tie first.' The cut is somewhere else, and after the split the held note would still stand right in front of its second half. The sentence names no track and no bar and speaks of 'these bars', because it belongs to Insert bars, a step the user did not ask for. Following the advice changes the music: the note is struck again, and the tie must be put back by hand. The guide lists what Split bar refuses and does not name this. Fix: Give InsertBarsCommand an internal switch, used by SplitBarCommand only, that leaves out the tie check and also its own BarLayout.Settle (settling while the new bar is empty would take the ties of the next bar away and work out their bends anew). Linking the bars and filling them with rests stay. The Settle at the end of SplitBarCommand.Apply then links the ties once, with the right beat before them, in every voice, staff and track. Before anything changes, look at the held notes in the first beat of the next bar: when in that voice no beat would go into the second half (the voice ends before the cut), refuse and name the track and the bar. Keep the tie marks of the next bar in the record of the split, so Undo puts them back. Insert bars and Arrange into bars keep the check. Correct the class comment and the sentence of the guide. Build it after R2-B03-002 and R9-VU04-001. Tests in BarToolsJoinSplitTests: change the case tieAcross so that the split works, the tie is still there and one Undo gives the same bytes; the tie in voice 2 and in another track; a held note with a bend; a slide and a hammer-on over the bar line; a bar with a repeat end; the last bar of the song; a voice that ends before the cut is refused with track and bar; a note that is held over the cut itself is refused as before."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R14-Q03-001: Give InsertBarsCommand an internal switch, used by SplitBarCommand only, that leaves out the tie check and also its own BarLayout.Settle (settling while the new bar is empty would take the ties of the next bar away and work out their bends anew). Linking the bars and filling them with rests stay. The Settle at the end of SplitBarCommand.Apply then links the ties once, with the right beat before them, in every voice, staff and track. Before anything changes, look at the held notes in the first beat of the next bar: when in that voice no beat would go into the second half (the voice ends before the cut), refuse and name the track and the bar. Keep the tie marks of the next bar in the record of the split, so Undo puts them back. Insert bars and Arrange into bars keep the check. Correct the class comment and the sentence of the guide. Build it after R2-B03-002 and R9-VU04-001. Tests in BarToolsJoinSplitTests: change the case tieAcross so that the split works, the tie is still there and one Undo gives the same bytes; the tie in voice 2 and in another track; a held note with a bend; a slide and a hammer-on over the bar line; a bar with a repeat end; the last bar of the song; a voice that ends before the cut is refused with track and bar; a note that is held over the cut itself is refused as before."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C06-A06, SS-QB9-C06-B03: this fix stands on it.",
+      "Root cause R14-Q03-001: Split bar is built on Insert bars and also takes over a check that is only right when the new bar stays empty.",
+      "Proof R14-Q03-001: src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:389-394 (SplitBarCommand.Apply) first runs new InsertBarsCommand(position.Bar + 1, 1) and returns its refusal unchanged. src/GuitarProWizard.Core/Editing/BarCommands.cs:146 (InsertBarsCommand.Apply) asks BarLayout.CheckNoTies, and src/GuitarProWizard.Core/Editing/BarCommands.cs:68-73 refuses when any note of any track in the next bar is the second half of a tie; the sentence is at src/GuitarProWizard.Core/Editing/BarCommands.cs:18. That check is right for an empty bar put between the two halves, but Split bar then moves the beats after the cut into the new bar, so at the end the first half stands in the last beat right before the second half again. Example: 4/4, bar 1 four quarters, the last one held into bar 2, cut before the third quarter: result 2/4 and 2/4, the held note is the last beat of the second 2/4, and nothing stands between the halves. The comment at src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:351 and the test tests/GuitarProWizard.Tests/Editing/BarToolsJoinSplitTests.cs:171-191 (case tieAcross) fix the refusal, so it is known in the code, but docs/manual/guide.md:1067-1070 names only a note over the cut, a tuplet, a pickup and an impossible time signature. Known repairs do not reach it: R2-B03-002 lets through only ties inside one bar, and R9-VU04-001 says that for Split bar the check stays. Counted twice with copies of the rule over the 1,162 songs: about 140,500 bars have a place on an eighth where they can be cut; 52,158 are refused today because of a tie in the next bar, and about 24,850 (18 of 100, in 1,058 songs) would still be refused after the repair of R2-B03-002, for example bars 1, 3, 5 and 7 of 'AC_DC-Hells Bells'.",
+      "Other findings named here: R2-B03-002 = task SS-QB-C06-A06 (Insert bar and Delete bar are refused for any tie inside a bar, not only for a tie that would be cut); R9-VU04-001 = task SS-QB9-C06-B03 (Also after the planned repair, about four of ten bars of real songs cannot be deleted, because a note of some track is held over the bar line, and the message names neither the track nor the bar).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R14-Q03-001 no longer happens. How to see it: Open 'AC_DC-Hells Bells', put the cursor on a beat in the middle of bar 1 and choose Tools, Bars and repeats, Split bar. The answer speaks of a tied note, although no note crosses the cut. Or: write four quarters, hold the last one into the next bar, and split before the third. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~BarToolsJoinSplitTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

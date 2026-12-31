@@ -1,0 +1,331 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB7-C09-B09",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1228.3409514313998,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [
+      "SS-QB-C09-C15",
+      "SS-QB-C09-C12"
+    ],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-27T05:54:06Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "788e4827",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-23T02:56:57Z",
+      "updated_at": "2026-12-27T06:57:55Z",
+      "completed_at": "2026-12-27T06:57:55Z"
+    },
+    "done_date": "2026-12-27",
+    "done_commit": "788e4827"
+  },
+  "task": {
+    "title": "Fix R7-U08-002: A tempo change in the middle of a bar cannot be changed or taken off, and the Tempo window says that such a bar has none",
+    "objective": "R7-U08-002: Do it with R3-D09-006 (SS-QB-C09-C15), and change the sentence planned there. Let the Tempo changes window list every tempo mark in the order of time; a mark inside a bar gets its place ('68, beat 3'; between two beats 'after beat 3'). Change sets the number of that mark, Remove takes it off; nothing is added for putting a new one in the middle of a bar, as E4-0144 decided. For this TempoCommand gets an optional position in the bar (0 as today); a mark is found by its position, not by its number in the list, because two marks of one bar can have the same tempo. In songs from Guitar Pro 3 to 5 the same mark also stands on the beat (alphaTab Gp3To5Importer.cs:1148): what Remove and Change do to it must be the same as for a mark at the start of a bar today. The row that is chosen again after a change is found by bar and place (see R4-E09-008). In the Tempo window, CheckRemove says for a bar that has only marks inside it 'Bar 68 changes its tempo inside the bar. Use Tools > Tempo changes… to change or remove it.', and after typing a tempo for a bar with such marks the result says 'The tempo still changes inside bar 68.' (seen with R2-U04-003). Correct docs/manual/guide.md:655 and the paragraph on Tempo changes: such tempos are in Guitar Pro songs too, and where to take them off. Tests in TempoToolTests: a bar with marks at its middle and at beat 4: three rows, Change and Remove of each, the first bar cannot lose its start tempo but can lose one inside it, Undo, and a save as .gp and .mid without the removed mark; the new sentence of the Tempo window.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R7-U08-002)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TempoTool.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/EditorSidePanel.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TempoChangesWindowState.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/TempoRamp.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/BarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R7-U08-002 (medium, functional): Real songs often change the tempo in the middle of a bar. In 'Racer X - Viking Kong (ver 2 by Lafit86).gp5' bar 68 goes to 80 at its middle and to 95 a beat later. You want to take that out. Tempo with 'Same as the bar before' answers 'Bar 68 has no tempo change: it plays the tempo of the bar before already.', which is not true. Typing a tempo for bar 68 works, but the bar still goes to 80 and 95, and so do the bars after it until the next change. The Tempo changes list does not show these changes, and the piano roll has no other way. So the speed of the song cannot be repaired there, unless you split the bar exactly at that place, take the tempo off the second half and join the bars again, which nothing tells you and which is refused when a note of any track crosses that place. The guide says such a tempo 'is left alone' and comes from a MIDI file. In fact 165 of the 1,162 Guitar Pro songs have tempo marks inside a bar, 501 in all, and in 160 of them the speed really changes there (Viking Kong has 4 such marks in the bars 68, 70 and 74). Fix: Do it with R3-D09-006 (SS-QB-C09-C15), and change the sentence planned there. Let the Tempo changes window list every tempo mark in the order of time; a mark inside a bar gets its place ('68, beat 3'; between two beats 'after beat 3'). Change sets the number of that mark, Remove takes it off; nothing is added for putting a new one in the middle of a bar, as E4-0144 decided. For this TempoCommand gets an optional position in the bar (0 as today); a mark is found by its position, not by its number in the list, because two marks of one bar can have the same tempo. In songs from Guitar Pro 3 to 5 the same mark also stands on the beat (alphaTab Gp3To5Importer.cs:1148): what Remove and Change do to it must be the same as for a mark at the start of a bar today. The row that is chosen again after a change is found by bar and place (see R4-E09-008). In the Tempo window, CheckRemove says for a bar that has only marks inside it 'Bar 68 changes its tempo inside the bar. Use Tools > Tempo changes… to change or remove it.', and after typing a tempo for a bar with such marks the result says 'The tempo still changes inside bar 68.' (seen with R2-U04-003). Correct docs/manual/guide.md:655 and the paragraph on Tempo changes: such tempos are in Guitar Pro songs too, and where to take them off. Tests in TempoToolTests: a bar with marks at its middle and at beat 4: three rows, Change and Remove of each, the first bar cannot lose its start tempo but can lose one inside it, Undo, and a save as .gp and .mid without the removed mark; the new sentence of the Tempo window."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R7-U08-002: Do it with R3-D09-006 (SS-QB-C09-C15), and change the sentence planned there. Let the Tempo changes window list every tempo mark in the order of time; a mark inside a bar gets its place ('68, beat 3'; between two beats 'after beat 3'). Change sets the number of that mark, Remove takes it off; nothing is added for putting a new one in the middle of a bar, as E4-0144 decided. For this TempoCommand gets an optional position in the bar (0 as today); a mark is found by its position, not by its number in the list, because two marks of one bar can have the same tempo. In songs from Guitar Pro 3 to 5 the same mark also stands on the beat (alphaTab Gp3To5Importer.cs:1148): what Remove and Change do to it must be the same as for a mark at the start of a bar today. The row that is chosen again after a change is found by bar and place (see R4-E09-008). In the Tempo window, CheckRemove says for a bar that has only marks inside it 'Bar 68 changes its tempo inside the bar. Use Tools > Tempo changes… to change or remove it.', and after typing a tempo for a bar with such marks the result says 'The tempo still changes inside bar 68.' (seen with R2-U04-003). Correct docs/manual/guide.md:655 and the paragraph on Tempo changes: such tempos are in Guitar Pro songs too, and where to take them off. Tests in TempoToolTests: a bar with marks at its middle and at beat 4: three rows, Change and Remove of each, the first bar cannot lose its start tempo but can lose one inside it, Undo, and a save as .gp and .mid without the removed mark; the new sentence of the Tempo window."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Do this after SS-QB-C09-C15, SS-QB-C09-C12: this fix stands on it.",
+      "Root cause R7-U08-002: The program reads, plays and saves tempo changes inside a bar, but its only tempo command knows the start of the bar.",
+      "Proof R7-U08-002: Every tool that sets a tempo ends in TempoCommand (src/GuitarProWizard.Core/Editing/TempoTool.cs:35, src/GuitarProWizard.Core/Editing/EditorSidePanel.cs:464, src/GuitarProWizard.Core/Editing/TempoChangesWindowState.cs:52 and :56, src/GuitarProWizard.Core/Editing/TempoRamp.cs:75, src/GuitarProWizard.App/ViewModels/PianoRollViewModel.Play.cs:354), and src/GuitarProWizard.Core/Editing/BarCommands.cs:800 takes only marks at the start of the bar. CheckRemove in the same class gets the number of these start marks (:801) and gives the untrue sentence when it is 0. src/GuitarProWizard.Core/Editing/TempoChangesWindowState.cs:81 leaves the other marks out of the list. A search for removals from TempoAutomations in src finds no other editing command except Join bars and Split bar, which move the marks (src/GuitarProWizard.Core/Editing/JoinSplitBarCommands.cs:525, SplitMasterBar). docs/manual/guide.md:655 says a tempo in the middle of a bar (from a MIDI file) is left alone. The decision E4-0144 says that a tempo is put in at the start of a bar; it says nothing about marks that are there already, and E4-0309 keeps all tempo changes of a file because 'Delete tools exist for any edit'. The known findings change only what is shown (R1-C09-011, R1-C11-006, R3-D09-006, whose fix writes 'Changes inside a bar are not listed.') and Tempo ramp (R4-E09-007). The numbers come from an own script that reads all 1,162 files.",
+      "Settled (R7-U08-002): How should tempo changes inside a bar be repaired? -> List them in the Tempo changes window, where they can be changed and removed (The window exists already, nothing is removed without being asked for, and a wanted slow-down inside a bar stays.)",
+      "Other findings named here: R3-D09-006 = task SS-QB-C09-C15 (The number of changes in the Tempo changes window is wrong: the first tempo counts as a change, and changes inside a bar do not count); R4-E09-008 = task SS-QB-C14-C09 (In the Tempo changes window Remove throws you back to the first row each time); R2-U04-003 = task SS-QB-C13-B11 (Warnings of an edit that worked are thrown away when you use a key, a button or the Details panel); R1-C09-011 = task SS-QB-C09-B03 (The Tempo box of the side panel shows a wrong tempo after a tempo change in the middle of a bar); R1-C11-006 = task SS-QB-C09-B03 (Tempo changes inside a bar are written on top of each other in the piano roll, and the tempo shown is that of the end of the bar); R4-E09-007 = task SS-QB-C09-C12 (Tempo ramp leaves old tempo changes inside its bars, so the slow-down jumps back).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R7-U08-002: (R13-P22-001; goes before the plan where the two differ) The rows of the marks inside a bar are in the list already from SS-QB-C09-C15. New here are the words between two beats, Change and Remove for these rows, finding a mark by its position, the two sentences of the Tempo window, the guide and the tests."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R7-U08-002 no longer happens. How to see it: Open 'Racer X - Viking Kong (ver 2 by Lafit86).gp5', go to bar 68, press Ctrl+M, tick 'Same as the bar before' and press OK: the sentence above comes. Then open Tools > Tempo changes…: bars 68, 70 and 74 are not in the list, but Play changes its speed inside bars 68 and 74 (the mark in bar 70 has the same tempo as before). A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~TempoToolTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

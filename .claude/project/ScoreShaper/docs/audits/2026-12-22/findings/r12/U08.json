@@ -1,0 +1,61 @@
+{
+  "id": "U08",
+  "round": "r12",
+  "checked": [
+    "docs/manual/guide.md: The three steps, The results, Watch folder, Pickup bar, Tempo, the whole chapter Audio input; the words on the Audio page (src/GuitarProWizard.App/AudioView.xaml)",
+    "Songs at places 1089 (Tool - Schism, 238 bars, first bar 6/4, tempo 108), 218 (Bullet For My Valentine - Over It, 89 bars, tempo 100, no title), 509 (Joe Satriani - Chords Of Life, 126 bars, tempo 120, no drums) and 800 (Obscura - Prismal Dawn, 248 bars, tempo 116): names, tempos, first bars and tracks used as the band's recordings",
+    "Step 1, bringing in ten recordings: drop, Choose, wrong kind of file, file not there, no songs folder (AudioView.xaml.cs, AudioViewModel.Job.cs, AudioChoice.cs, SoundLength.cs, Dialogs.PickSoundFile)",
+    "Step 2, the job: steps, time left, Stop, each failure sentence, over 10 minutes, very short, no beat, no notes (AudioAddonJob.cs, AudioFile.cs, BeatThisTempo.cs, BeatTracker.cs, AudioProgress.cs, AudioContract.cs, AddonLocator.cs, AudioAddonScreen.cs)",
+    "Step 3, the result page: 3/4, 6/8, pickup, Half and Double, the choices while the song is built again, key, Later, Check the notes, Start over (AudioResultScreen.cs, AudioViewModel.Result.cs, AudioTimeline.cs, AudioMidiWriter.cs, AudioSongBuilder.cs, MidiImporter.cs, BarLayout.cs, MidiToAlphaTex.cs)",
+    "Step 4, names: two recordings of one name, long names, names with a take number (AudioSongSaver.cs, FileNamer.cs); names of all 1,162 songs measured against the limit of 60 letters",
+    "Step 5, finding the worst song and checking it: files panel, check bar, F8, Keep, Delete, Accept all, bar changes (EditorFiles.cs, EditorFilesViewModel.cs, FileNodes.cs, AudioReview.cs, AudioReviewText.cs, EditorViewModel.Review.cs, RollBarTools.cs, EditorMenu.cs)",
+    "Step 6, the songs in a run and in the catalogue: skip reason, labels, catalogue row (SongProcessor.LoadSong, SkipKinds.cs, AudioCheckFile.cs, CatalogWriter.cs)"
+  ],
+  "already_known": ["R1-C12-018", "R1-C18-003", "R1-U08-001", "R1-U08-003", "R1-U08-004", "R1-U08-005", "R1-U08-006", "R1-U08-007", "R1-U08-008", "R1-U08-013", "R1-U08-014", "R2-B16-004", "R2-B17-008", "R2-B18-005", "R3-U02-003", "R4-E18-002", "R4-E18-007", "R4-U08-002", "R4-U08-003", "R5-F15-001", "R5-U02-002", "R6-U08-003", "R9-K04-001", "R10-U08-003"],
+  "not_checked": [
+    "No beat or sound model was run: which tempo, bars and notes real recordings give was not measured",
+    "How long the song takes to be built again after Half, Double or another time signature was not measured",
+    "How the tempo finders behave on a recording of less than a second was only read, not tried"
+  ],
+  "findings": [
+    {
+      "id": "R12-U08-001",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "The song of a recording with a long name loses the end of that name, so two takes can only be told apart by '(2)', although the page shows the full name",
+      "problem": "Recordings often end in the date and the take. ScoreShaper cuts the name at 60 letters without a word. 'Tool - Schism (ver 7 by kGonzo) - rehearsal 2026-12-12 take 1' and '... take 2' both become '... take', and the second one gets '(2)'. Just above the button the page promises the full name. With ten recordings in a row nobody knows later which song belongs to which take, because the song does not hold the name of the sound file anywhere else.",
+      "proof": "src/GuitarProWizard.Core/Audio/AudioSongSaver.cs:65-71 (PlanPath) shortens the name of the sound file to FileNamer.MaxSongNameLength (60) and then adds a number when the name is taken. src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:217-222 (SaveLine) writes the uncut name: 'saves it in ... as {name}.gp'. The limit is meant for something else: its comment in src/GuitarProWizard.Core/Export/FileNamer.cs says long names are used twice in a run (folder and file). A song from audio uses its name once, and FitFileName in the next line of PlanPath already keeps the path short enough. A run at least notes 'File name shortened to fit' (src/GuitarProWizard.Core/Batch/SongProcessor.cs:860, src/GuitarProWizard.App/ViewModels/ResultRow.cs:24); the Audio page notes nothing. Only the line after saving shows the real name. No title is stored: AudioMidiWriter.ToBytes writes a track name only. Count over the 1,162 real names: 33 are longer than 60 letters; with ' - take 1' and ' - take 2' behind them 168 pairs fall together, with ' - live 2026-12-12 take 1' and 'take 2' 576. R5-U02-002 is about the file names of a run and does not touch this class.",
+      "how_to_see": "Audio, choose 'Tool - Schism (ver 7 by kGonzo) - rehearsal 2026-12-12 take 1.wav', Find the notes, read the grey line at the bottom, Later. Do the same with 'take 2'. The two songs are '... take.gp' and '... take (2).gp'.",
+      "root_cause": "The saver of songs from audio uses the length limit made for the folder and file names of a run, and the page works out the name a second time without it.",
+      "fix": "In AudioSongSaver.PlanPath leave out FileNamer.Shorten with MaxSongNameLength; SafeName and FitFileName stay. Give AudioSongSaver a method that returns the planned name without a number, and let AudioResultScreen.SaveLine show that name, so both say the same when a very deep folder still needs a shorter name. Tests in AudioSongSaverTests: two sound files of 61 letters that differ in the last one give two names that differ in the last letter and have no number; a very deep folder still gives a path within the limit. Test in AudioResultScreenTests: SaveLine names the file that Leave writes."
+    },
+    {
+      "id": "R12-U08-002",
+      "area": "ux",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Audio result page: 'Check the notes' and 'Later' do nothing, without a word, while the song is built again after Half, Double or another time signature",
+      "problem": "After a click on Half the program builds the whole song again in the background. During that time the choices for tempo and time signature are grey, but Check the notes and Later look ready. A click on them is thrown away: no song is saved, nothing opens and nothing is said. The user has to notice it and click again.",
+      "proof": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Result.cs:105 and :128 set TempoBusy while the song is built. Leave (:220) returns null at once when TempoBusy is true and sets no SaveProblem; CheckNotes (:197) and Later (:208) then do nothing. Both commands have no CanExecute, and the two buttons in src/GuitarProWizard.App/AudioView.xaml:250-251 have no IsEnabled, while the two lists at :291 and :308 are bound to Audio.TempoIdle. Building again means writing and reading MIDI, choosing all strings and frets, saving as Guitar Pro and opening it again (src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs, Build and Prove), so it takes longer the longer the recording is. How long was not measured. The planned repair of R1-C18-003 only covers closing the window in this state.",
+      "how_to_see": "Bring in a long recording, press Half on the result page and at once Check the notes: the Editor does not open.",
+      "root_cause": "The state 'the song is being built again' is known to the lists but not to the two buttons that need the finished song.",
+      "fix": "Give CheckNotesCommand and LaterCommand CanExecute = TempoIdle and add NotifyCanExecuteChangedFor for both to the field tempoBusy, so the buttons are grey as long as the lists are. The guard in Leave stays. Test: a source rule or view model test that both commands cannot run while TempoBusy is true and can run again afterwards."
+    },
+    {
+      "id": "R12-U08-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "When the folder 'From audio' itself is chosen as the songs folder, the files panel no longer shows how many notes are to check, and new recordings go into a second 'From audio' inside it",
+      "problem": "To run only the ten songs made from recordings, a user chooses their folder 'From audio' under Your songs. From then on the labels such as '12 to check' are gone beside these songs in the Editor's files panel, just when they are needed to find the songs with the most work. The next recording is saved in 'From audio \\ From audio', so the band's songs now lie in two places. Only that new song has a label.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorFiles.cs:26-28 (Scan) counts as made from audio only what lies in a folder 'From audio' inside the songs folder. With the songs folder '...\\From audio' that is '...\\From audio\\From audio', so the ten songs land in YourSongs. src/GuitarProWizard.App/ViewModels/EditorFilesViewModel.cs:132-133 (Rebuild) asks for the number of notes to check only for the group From audio; for Your songs line 198 (Group) puts 0. src/GuitarProWizard.Core/Audio/AudioSongSaver.cs:47 (Save) adds the folder name to the songs folder in every case. docs/manual/guide.md:2128 promises that the song shows '12 to check' in the files panel. A run is not harmed: it reads the check list of every file (src/GuitarProWizard.Core/Batch/SongProcessor.cs:285).",
+      "how_to_see": "Make a song from a recording and press Later. On Start choose the folder 'From audio' as Your songs. Open the Editor: the song has no '... to check' unless it is also under Recent. Make another song from a recording: it lies in From audio \\ From audio.",
+      "root_cause": "The place for songs from audio is worked out in two classes by adding 'From audio' to the songs folder, and neither looks whether the songs folder already is that folder.",
+      "fix": "One function in EditorFiles, AudioFolderOf(songsFolder): the songs folder itself when its last part is 'From audio' (upper and lower case alike), else the folder 'From audio' inside it. Use it in EditorFiles.Scan and in AudioSongSaver.Save. Songs then show in the group From audio with their labels, and new ones join them. Tests: Scan with a songs folder called 'From audio' puts its songs into FromAudio; Save with such a folder writes directly into it; any other folder works as now."
+    }
+  ]
+}

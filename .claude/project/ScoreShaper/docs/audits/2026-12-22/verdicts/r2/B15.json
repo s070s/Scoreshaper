@@ -1,0 +1,55 @@
+{
+  "id": "B15",
+  "round": "r2",
+  "verdicts": {
+    "R2-B15-001": {
+      "verdict": "changed",
+      "fix": "One small method in Core (next to StaffPitch) that shifts TrillValue by the change of the note's pitch without harmonic, used by the batch and by every place that changes a pitch: PlaceNotes, SetFretCommand, MoveNoteCommand, SetPitchCommand, SetPitchedNotes, LayoutWriter.PlaceNote and SetTuningCommand with Keep the frets. When the second note would need a fret below 0 or above the highest fret, refuse or skip the note as for any unplayable note. Use the same check where a note keeps its pitch and only changes its string (MoveToStringCommand, String in Details, Refret and MovePlanner.PlanBeat), as StringPlacer.FitsFrets does in the batch: there TrillValue stays right, but the second fret on the new string can fall below 0. Tests: the trill 5 to 7 moved by +2 and -2 with Transpose, a typed fret, Pitch, the piano roll, and Drop D with Keep the frets keeps a distance of two half steps; a trill down from fret 4 on the G string is not moved to the open B string; undo gives the old value back.",
+      "why": "True, worked through: G string open 55, trill 5 to 7 has TrillValue 62; Transpose +2 runs TransposeNotesCommand, MovePlanner.Write and PlaceNotes (src/GuitarProWizard.Core/Editing/NoteCommands.cs:210-215), which set only string and fret, so the note sounds 62 as well. alphaTab's _generateTrill plays StringTuning + TrillFret, which is TrillValue, so both strokes are 62, and the tab glyph shows 7 (7). A search for TrillValue finds no other writer in the Editor than TrillCommand and RollMarkCommand, and the check after the write compares only RealValue (src/GuitarProWizard.Core/Editing/PitchCommands.cs:586). High stays: a silently wrong note is played and saved by main tools, but only on trilled notes. The fix missed moves that keep the pitch and change the string; the batch checks those (src/GuitarProWizard.Core/Pitch/StringPlacer.cs:391)."
+    },
+    "R2-B15-002": {
+      "verdict": "confirmed",
+      "why": "Recalculated: pitches 64, 59, 55 with hand position 5. The first pass takes three open strings at cost 0 and removes strings 1 to 3 (src/GuitarProWizard.Core/Editing/RefretCommand.cs:122), the second gives frets 14, 14 and 15 on strings 4 to 6 and removes those, the third has no string left and returns null, although 5, 4, 5 on strings 2, 3, 4 fits. Open E and B fail in the same way (frets 9 and 9, then 19 and 19). R1-U06-004 is about joined notes and its fix does not touch this loop."
+    },
+    "R2-B15-003": {
+      "verdict": "confirmed",
+      "why": "SetFretCommand.Change (src/GuitarProWizard.Core/Editing/NoteCommands.cs:256) and MoveNoteCommand.Change (:313) write only Fret, and no caller looks at the harmonic. alphaTab's CalculateRealValue uses HarmonicPitch + StringTuning for a natural harmonic and NoteNumberGlyph shows HarmonicValue, so sound and tab stay on 12, while GpifWriter saves the new fret and HFret 12. The piano roll refuses it on purpose (src/GuitarProWizard.Core/Editing/PianoRoll/RollStrings.cs:246). R1-C07-010 is about taking a harmonic off. The fix uses the same rule as HarmonicCommand.KeepFret, so both ways give the same harmonic."
+    },
+    "R2-B15-004": {
+      "verdict": "confirmed",
+      "why": "SpellingCommand does not override NeedsStrings (true at src/GuitarProWizard.Core/Editing/NoteCommands.cs:65), so NoteCommand.Apply refuses at :29 with the typing sentence before Check runs. EditorMenu.Spell (src/GuitarProWizard.Core/Editing/EditorMenu.cs:407) has no other way for such tracks. alphaTab keeps and writes AccidentalMode for these notes, and SetPitchCommand already sets it for them, so nothing speaks against it. Selection.NoteByKey and NoteKey exist for the fix (src/GuitarProWizard.Core/Editing/Selection.cs:348)."
+    },
+    "R2-B15-005": {
+      "verdict": "confirmed",
+      "why": "A search for BarreFret in src finds one writer, BarreCommand.SetMark (src/GuitarProWizard.Core/Editing/BeatMarkCommands.cs:85); Repitcher.ApplyPlacements (src/GuitarProWizard.Core/Pitch/Repitcher.cs:117-142) and PlaceNotes change only notes. alphaTab reads the mark from Guitar Pro files, draws 'B' with BarreFret in Roman numbers and saves it, so a chord moved from fret 5 to 7 keeps 'B V'. Nothing warns. Not in kept.json."
+    },
+    "R2-B15-006": {
+      "verdict": "changed",
+      "severity": "medium",
+      "title": "Notes of a Guitar Pro song that are moved in the Editor keep their old sharp or flat, so F is written as E sharp and B as C flat",
+      "problem": "Guitar Pro 6, 7 and 8 files store with every note whether it is written with a sharp, a flat or without a sign, and ScoreShaper keeps that as a fixed spelling. When such a note is moved in the Editor, the old sign stays on it. An F sharp moved down a half step is then written as E sharp instead of F, a C sharp becomes B sharp, a B flat moved up becomes C flat. The user never has to choose a spelling for this: it happens in every opened Guitar Pro 6 to 8 song, and also in a song made in ScoreShaper after it was saved and opened again. The sound is right, but the sheet is hard to read. The batch takes the old spellings off when it transposes; the Editor does not.",
+      "proof": "alphaTab's GpifParser._parseConcertPitch sets AccidentalMode on each note from the file's pitch: '#' gives ForceSharp, 'b' ForceFlat, no sign ForceNatural; GpifWriter writes that pitch for every note, and nothing in src/GuitarProWizard.Core/Loading resets it. Batch: src/GuitarProWizard.Core/Pitch/Repitcher.cs:185 to 192 (ClearForcedAccidentals). Editor: src/GuitarProWizard.Core/Editing/NoteCommands.cs:203 (PlaceNotes), src/GuitarProWizard.Core/Editing/NoteCommands.cs:256 (SetFretCommand), src/GuitarProWizard.Core/Editing/NoteCommands.cs:313 (MoveNoteCommand), src/GuitarProWizard.Core/Editing/PitchCommands.cs:402 (SetPitchedNotes) and src/GuitarProWizard.Core/Editing/PianoRoll/LayoutWriter.cs:360 (PlaceNote) leave AccidentalMode; only a typed letter sets it new (src/GuitarProWizard.Core/Editing/PitchCommands.cs:133). src/GuitarProWizard.Core/Editing/RemapCommands.cs:390 even copies it to the changed note in voice 2. alphaTab's ModelUtils.ResolveSpelling takes the spelling with the forced sign when the new pitch has one: the pitch of B has C flat, that of F has E sharp, that of C has B sharp.",
+      "how_to_see": "Open a Guitar Pro 7 or 8 song in C major with an F sharp, select that note, Transpose by -1 semitone (or type the fret one lower) and look at the staff: it shows E sharp.",
+      "fix": "Set AccidentalMode to Default for each note whose pitch changed in the places above, best in the same helper that moves the trill (R2-B15-001). An octave move may keep it, because the note name is the same. Tests: a song saved as .gp and read again, F sharp down a half step is written as F and B flat up as B; an octave move keeps the sign; notes that were not moved keep theirs; undo gives the spelling back.",
+      "why": "True, and far more common than the finding says: it needs no Spell sharp or Spell flat, because reading a Guitar Pro 6 to 8 file already puts a forced sign on every note. That makes partly wrong notation in an ordinary edit, so Medium."
+    },
+    "R2-B15-007": {
+      "verdict": "confirmed",
+      "why": "TransposeNotesCommand passes null (src/GuitarProWizard.Core/Editing/RemapCommands.cs:278) and ChordNames.Transpose then uses flats only when the old name has a flat (src/GuitarProWizard.Core/Pitch/ChordNames.cs:31), so Cm up 3 gives D#m in E flat major. ChordNameTool and ChordBuilderTool ask the song's key. R1-C03-006 is about 6/9 names only."
+    },
+    "R2-B15-008": {
+      "verdict": "confirmed",
+      "why": "Worked through: A3 on the G string down 3 needs fret -1 there, so IsMovable is false although the whole tie is selected (src/GuitarProWizard.Core/Editing/RemapCommands.cs:203-204); the beat is skipped and PitchReasonFor answers Tied for any beat with a tied note (src/GuitarProWizard.Core/Editing/SkipRules.cs:130). That a tie stays on its string is written down as the rule of the class, but the advice 'Select both notes of the tie' is wrong here in any case. If moving the tie to another string proves too large, the right reason alone already ends the dead end."
+    },
+    "R2-B15-009": {
+      "verdict": "changed",
+      "fix": "Let BeatSnapshot.Take remember the notes of its bars that are above the limit already (note id and fret), and let BarRules.FinishAndCheck leave the fret check out for exactly those notes while their fret is unchanged. Do not compare with the saved beats: they hold only the changed beats, not the rest of the bar, and with a new capo and Keep the frets every fret is unchanged, so SetTuningCommand would stop refusing notes that only now lie above the highest fret. Correct the comment at HighestFret. Tests: with capo 2 and an old fret 23, typing fret 5 on another beat works; typing fret 23 is still refused; setting capo 2 with Keep the frets on a song with fret 23 is still refused.",
+      "why": "True: FinishAndCheck checks every note of the bar (src/GuitarProWizard.Core/Editing/BarRules.cs:143 and :222) against 24 less the capo, while Repitcher.FretLimit takes the highest used fret when that is higher (src/GuitarProWizard.Core/Pitch/Repitcher.cs:66). The proposed fix would not work: the snapshot does not contain the untouched beat, and it would switch off the refusal promised at src/GuitarProWizard.Core/Editing/TuningCommands.cs:22."
+    },
+    "R2-B15-010": {
+      "verdict": "confirmed",
+      "why": "Recalculated: D3 down 2 is 48, fret -2 on string 4; PlanBeat's taken strings come from beat.Notes of the one voice (src/GuitarProWizard.Core/Editing/PitchCommands.cs:557), so fret 3 on string 5 (cost 3) wins over fret 8 on string 6, while C3 of voice 2 stays on string 5 with fret 1. BarRules has no check across voices. Not a duplicate: R1-C03-005 names StringPlacer and PitchVerifier, and its fix does not reach MovePlanner or Refret. Low, because the player sees the result at once and can undo it."
+    }
+  },
+  "extra": []
+}

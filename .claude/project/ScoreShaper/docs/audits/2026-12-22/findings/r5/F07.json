@@ -1,0 +1,141 @@
+{
+  "id": "F07",
+  "round": "r5",
+  "checked": [
+    "Ways to select, followed to the stored items: click (note, then chord, then note), Ctrl+click on a note, on an empty string of a chord and on a rest, Shift+click, drag, box, Ctrl+box, Select bar, Select track, Select all, Invert selection, Select by criteria, Select by pitch, note filter, odd/even and offset select, New/Add/Subtract switch (Selection.cs, EditorMouse.cs, SelectBy.cs, NoteFilter.cs, GridSelect.cs, PitchSelect.cs)",
+    "Nothing selected and only the cursor: length keys, dot, tuplets, split, join, tie, rest, clear bar, delete, copy, all dialog tools (Targets and GroupOf in EditorToolbar, EditorKeyActions)",
+    "One note of a chord: delete, copy, tie, untie, rest, length keys, transpose, refret, harmonize, strum, arpeggio, slide, clear techniques, clear playback, soloize, grace notes, move to voice, New track, New part, Shape in piano roll",
+    "Note items and a whole-beat item of the same chord together: Delete, Copy, pitch, velocity and technique tools",
+    "A rest and rests in a row: delete to empty space, length keys, join, split, close gaps, lengthen into gaps, fill with rests, merge voices",
+    "Whole beats: every length command, Split 1/4 into 1/8 + 1/8, Join 1/4 + 1/4 and 1/4 + 1/8, Shorten by and Lengthen by, tied pieces over a bar line",
+    "Grace note inside the selection with exact ticks (bar 1/4, grace, 1/4, 1/4, 1/4; Shorten, 1/16, dot, Lengthen, Split, Join, triplet)",
+    "Part of a tie chain: soloize, displace, retrograde, half and double time, repeat selected, harmonize, untie, move to voice, New track",
+    "Part of a tuplet: length keys, tuplet on and off, delete, displace, close gaps, map to subdivision, quantize, arpeggio, strum rhythm",
+    "Two voices: close gaps, lengthen into gaps, half and double time, displace, merge voices, split into voices, move to voice, generators",
+    "Two staves and tracks without strings: length keys, tie, harmonize, New track, generators, bend and Shape in piano roll",
+    "Two tracks and a hidden track between them: Shift+click, drag, Invert, Select all, then delete and transpose",
+    "Beats far apart (bars 1 and 5): copy and paste, New track, New part, Delete bar, Join bars, Add voice, Remove voice, Delete empty rests, Clean up, Clear bar, Fill with rests, Merge voices, Euclidean pattern, Random pattern, Chord progression, Polyrhythm, Polymeter, Ostinato",
+    "All of the song with the unused voices 2 to 4 of a Guitar Pro file: length keys, rest, tie, clear bar, displace, New track, delete",
+    "Order of the clicks: bend ramp, velocity ramps, harmonize, text, chord name, toggles that look at the first item",
+    "What is selected afterwards: length keys, split, tuplets, chop, flam, grace notes, move to track, refret, transpose over a string change, harmonize, strum",
+    "Undo and Redo after split, shorten, refret, transpose, delete bars and move track: which items stay selected (EditorScreen.Finish, Selection.Refresh, RollSync.KeptSelection)",
+    "Piano roll tools with a selection in voice 2, in another staff and in another track (RollNoteTools, RollTrackTools, RollRhythmTools, RollCurveTools, RollDrumTools, RollMarkTools, RollGuitarTools, RollEditTools, RollLaneTools)"
+  ],
+  "already_known": [
+    "R1-C05-005 (length changes with a grace note in the selection)",
+    "R2-B03-006 (Join with a grace note)",
+    "R2-B03-001 (bar that begins with a grace note before the beat)",
+    "R2-B03-004 (delete of a grace note)",
+    "R3-D01-004 (Grace notes window drops a step)",
+    "R1-C05-006 (Close gaps and Lengthen into gaps with one voice without rests)",
+    "R1-C06-015 (Merge voices into empty space)",
+    "R2-B05-001 (unused voices in a bar selection)",
+    "R2-B11-003 (copy of beats that are apart)",
+    "R2-B11-004 (hidden tracks in a range)",
+    "R2-U06-001 (Redo works on the present selection)",
+    "R2-U06-002 (notes drop out of the selection on a new string; its fix also puts the selection back on Undo, which covers the wrong beats that stay selected after Undo of Split or Shorten)",
+    "R4-U04-001 (selection after tracks move)",
+    "R4-E07-003 (tie button on one note of a chord)",
+    "R1-VC11-001 (roll tools with voice 2 to 4 active)",
+    "R2-B05-003 (Move to voice moves the whole chord)",
+    "R5-F01-003 (Join drops texts of the later notes)",
+    "R3-D02-004 (Merge voices drops texts and beat marks)"
+  ],
+  "not_checked": [
+    "Nothing was run: all results come from reading the code and working through values.",
+    "How the selection is painted for a chord that has note items and a whole-beat item at the same time.",
+    "The inner layout code of the piano roll operations (RollOperations and LayoutWriter) was not followed for every selection; other auditors have that area.",
+    "Not read in full: Copy voice, the whammy and harmonic windows, the Humanize commands and the window code of the Editor and the piano roll (view models)."
+  ],
+  "findings": [
+    {
+      "id": "R5-F07-001",
+      "area": "functional",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "With bars selected that are not next to each other, Delete bar, the generators and the voice tools also change the bars in between",
+      "problem": "Click a note in bar 1, hold Ctrl and click a note in bar 5, then press Ctrl+Delete. The key list says it deletes 'the bar or the selected bars', but bars 1 to 5 are deleted in every track, also bars 2, 3 and 4 that were not selected. The same happens with 'Selected bars (replace)' in Euclidean pattern, Random pattern, Chord progression, Polyrhythm, Polymeter and Ostinato (the music of bars 2 to 4 is replaced), and with Add voice, Remove voice, Delete empty rests, Clean up and Join bars. It happens easily after Select by criteria, Select by pitch or a filter, because these pick notes all over the song: Remove voice then takes the voice out of nearly the whole song. No message names the bars in between; only the preview of a generator gives the number of bars. Clear bar, Fill with rests and Merge voices do it right and change only the selected bars. Undo brings the music back.",
+      "proof": "src/GuitarProWizard.Core/Editing/Selection.cs:123-126 (Selection.Toggle) lets the selection hold beats of bars 1 and 5 only. src/GuitarProWizard.Core/Editing/EditorMenu.cs:379-385 (DeleteBars) takes Min and Max of the bar numbers, 0 and 4, and runs DeleteBarsCommand(0, 4). src/GuitarProWizard.Core/Editing/GeneratorSpan.cs:35-39 (GeneratorSpan.From) makes a span of all bars from the lowest to the highest number, so five bars. It is used by src/GuitarProWizard.Core/Editing/EuclidTool.cs:93, src/GuitarProWizard.Core/Editing/RandomPatternTool.cs:98, src/GuitarProWizard.Core/Editing/ProgressionTool.cs:93, src/GuitarProWizard.Core/Editing/PolyrhythmTool.cs:115, src/GuitarProWizard.Core/Editing/PolymeterTool.cs:94, src/GuitarProWizard.Core/Editing/OstinatoTool.cs:86, src/GuitarProWizard.Core/Editing/VoiceTools.cs:214, :219 and :224 and src/GuitarProWizard.Core/Editing/CleanUpCommand.cs:64. src/GuitarProWizard.Core/Editing/VoiceTools.cs:156 (RemoveVoiceCommand.Apply) then takes barCount bars in a row. src/GuitarProWizard.Core/Editing/BarTools.cs:15-18 (JoinRun) does the same for Join bars. Against it: src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:64 and src/GuitarProWizard.Core/Editing/FillRestsCommand.cs:25 use only the selected bars. The label is 'Selected bars (replace)' (src/GuitarProWizard.Core/Editing/GeneratorSpan.cs:13); docs/manual/guide.md:636, :665, :1048, :1106 and :1402 say 'the selected bars' and none of them speaks of the bars in between (New part does, at :1100). No test covers a selection with a gap.",
+      "how_to_see": "Open a song with 6 bars. Click a note in bar 1, Ctrl+click a note in bar 5, press Ctrl+Delete: one bar is left. Undo, select the same two notes again, press Ctrl+Shift+F11 and OK: bars 2 to 4 have the pattern too.",
+      "root_cause": "The tools keep only the first and the last bar number of the selection and forget which bars between them are selected.",
+      "fix": "One small shared check, for example SelectedBars.Problem(items) in GeneratorSpan.cs: when a bar between the first and the last one has no selected beat, it gives the sentence 'Bars 2 to 4 lie between the selected bars but are not selected. Select bars in a row first.' GeneratorSpan.From looks only at the first selected track and staff, as now; DeleteBars and JoinRun look at all items. All of these tools then refuse and change nothing. Tests: notes in bars 1 and 5 selected: Delete bar, Join bars, Remove voice, Clean up and Euclidean pattern refuse with the sentence and the saved content is the same; bars 1 to 5 selected in a row works as before.",
+      "question": {
+        "text": "What should these tools do when the selected bars are not next to each other?",
+        "options": [
+          "Refuse and name the bars in between",
+          "Change only the selected bars",
+          "Leave it and say in the guide that the bars in between are taken too"
+        ],
+        "chosen": "Refuse and name the bars in between",
+        "why": "It is the smallest change, it is the same for all these tools, and nothing is changed that was not selected. A pattern or a joined bar over separate bars has no clear meaning.",
+        "owner_question": false
+      }
+    },
+    {
+      "id": "R5-F07-002",
+      "area": "sound",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Merge voices into chords gives the joined notes the loudness of voice 1 without a word",
+      "problem": "Voice 1 is written mf and voice 2 is written p. After Merge voices into chords the notes of voice 2 are as loud as voice 1. It is also so when voice 1 only has a rest at that place: the note then takes the loudness that is stored with the rest, which nobody can see, so a soft note can jump to loud. The tool reports success and says nothing about it. A chord in a Guitar Pro file has one loudness mark, so two marks cannot both stay, but over a rest there is no reason to lose it, and over a note the change should be said. R3-D02-004 is about texts, chord names, lyrics and playing marks at the same place; its fix lists the marks one by one and does not have the loudness.",
+      "proof": "src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:102-106 (JoinBar) moves the notes to the partner beat and does not look at beat.Dynamics. src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:117-128 (CanJoin) compares time, links and strings only, and a partner without notes (a rest) is accepted. src/GuitarProWizard.Core/Editing/MergeVoicesCommand.cs:45 finishes the bars (AddVoiceCommand.Finish, BarRules.Finish, src/GuitarProWizard.Core/Editing/BarRules.cs:32); alphaTab's Beat.Finish then sets note.Dynamics = Dynamics of the beat the note is in (alphaTab 1.8.4, AlphaTab.Model/Beat.cs:785), and MidiFileGenerator makes the velocity from note.Dynamics (AlphaTab.Midi/MidiFileGenerator.cs:1321). Worked example: voice 1 quarter with mf, voice 2 quarter with p at the same time: after the merge both notes have mf. An exact velocity (NotePerformance) goes with the note, so only notes without one change. The tests compare only time and pitch (tests/GuitarProWizard.Tests/Editing/Stage3/Stage3VoiceTrackTests.cs:141-155).",
+      "how_to_see": "Two voices with the same rhythm, voice 1 mf, voice 2 p. Select the bar, Voice, Merge voices into chords, then Play: the lower notes are louder than before.",
+      "root_cause": "The loudness mark belongs to the beat, and the merge moves only the notes.",
+      "fix": "In JoinBar: when the partner has no notes, give it the Dynamics of the joined beat before the notes move. When it has notes and another loudness, join as now and count it, and add one sentence to the message: '3 notes took the loudness of voice 1: bars 2, 5.' Build it together with R3-D02-004. Tests in Stage3VoiceTrackTests: a p note of voice 2 over an f rest of voice 1 is p after the merge and after a save; a p note under an mf note takes mf and the message names the bar; Undo gives the same bytes."
+    },
+    {
+      "id": "R5-F07-003",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "New track also copies the texts, lyrics and swell signs of beats that were not selected",
+      "problem": "Select only the third note of a bar and choose New track. The guide says that every other beat of the bar is a rest. The new track does have rests there, but the texts, the lyric syllables and the crescendo signs of the beats that were not selected stand above and below these rests. A grace note that was not selected stays as an empty grace beat. New part takes the texts and lyrics away in the same case.",
+      "proof": "src/GuitarProWizard.Core/Editing/NewTrackCommand.cs:137-164 (CopyBar) copies every beat of the bar with BeatSnapshot.Copy (:140), which is alphaTab's full copy of the beat (src/GuitarProWizard.Core/Editing/BeatSnapshot.cs:63-68). For a beat that is not selected it takes out only the notes (:142-148) and for all beats the chord name (:157). Text, lyrics, crescendo and grace type stay. Other code that wants a plain copy clears them by hand: src/GuitarProWizard.Core/Editing/RhythmCommands.cs:293-297 (InsertCopy). src/GuitarProWizard.Core/Editing/NewPart.cs:124-129 (ClearUnselected) does what is missing here: 'the text, chord name and box and lyrics of a beat that is not selected stay behind'. docs/manual/guide.md:1091 says 'In the selected bars every other beat is a rest of the same length'. tests/GuitarProWizard.Tests/Editing/NewTrackCommandTests.cs uses songs without texts and grace notes.",
+      "how_to_see": "Put the text 'Solo' on the first beat of a bar, select the third note, press Ctrl+Shift+N: the new track shows 'Solo' above a rest.",
+      "root_cause": "A beat that is not selected is made by copying the whole beat and taking its notes out, not by making a rest.",
+      "fix": "In CopyBar, for a beat with no selected item: skip it when it is a grace beat, else add a new rest with the same length, dots, tuplet and dynamics instead of the copy. Tests in NewTrackCommandTests: a text, a lyric and a crescendo on beat 1 with beat 3 selected are not in the new track and stay in the old one; a grace note before beat 2 that is not selected leaves no beat; the bar keeps its length."
+    },
+    {
+      "id": "R5-F07-004",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Ctrl+click on a chord that is partly selected can leave one note selected twice, and Delete is then refused",
+      "problem": "Take a chord of three notes. Click the first note, Ctrl+click the second, then Ctrl+click an empty string of the same chord: the whole chord is added beside the two single notes. Now Ctrl+click the first note to take it away. It stays selected, and the second note is in the selection twice. Delete then says that the string has no note on this beat and deletes nothing at all, also none of the other selected notes in the song.",
+      "proof": "src/GuitarProWizard.Core/Editing/EditorMouse.cs:63-66 gives Selection.Toggle a null note when the click is on an empty string of a beat. src/GuitarProWizard.Core/Editing/Selection.cs:123-126 (Toggle) then adds the whole-beat item with items.Add and leaves the note items of the same beat: [A, B, chord]. The next Ctrl+click on A goes into src/GuitarProWizard.Core/Editing/Selection.cs:116-121: the chord item is removed and AddRange adds B and C without looking whether they are there: [A, B, B, C]. A was to go and is still there. src/GuitarProWizard.Core/Editing/ClipboardCommands.cs:592-594 (DeleteSelectionCommand.Apply) makes one RemoveNoteCommand for each item without Distinct; the second one for B finds no note and refuses (src/GuitarProWizard.Core/Editing/NoteCommands.cs:82-91, CheckChangeable), and :612-619 takes everything back. The test tests/GuitarProWizard.Tests/Editing/SelectionTests.cs:62-75 toggles separate beats only.",
+      "how_to_see": "Chord with notes on strings 1, 2 and 3: click string 1, Ctrl+click string 2, Ctrl+click string 5 of the same beat, Ctrl+click string 1, press Delete.",
+      "root_cause": "Toggle lets a whole-beat item and note items of the same beat stand side by side, and adds items without checking for doubles.",
+      "fix": "In Selection.Toggle: when the whole beat is added, first remove the items of single notes of that beat; when a note is taken out of a whole beat, first remove all items of that beat and then add the other notes. Tests in SelectionTests: the click order above gives [B, C]; no item is ever there twice; Delete after it removes B and C."
+    },
+    {
+      "id": "R5-F07-005",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Shape in piano roll says 'Select a note to shape its bend' although the note is selected as a whole beat",
+      "problem": "Click a note twice, or select it with Shift, Select bar or Ctrl+A, or change its length first (the selection is then whole beats). Bend… works on that selection, but Shape in piano roll right below it in the same menu says 'Select a note to shape its bend.' The musician sees the note selected and does not know what to do.",
+      "proof": "src/GuitarProWizard.Core/Editing/GuitarBendTool.cs:41-46 (ShapeInRoll) takes the first item that is not a whole beat and refuses when there is none. A second click makes a whole-beat item (src/GuitarProWizard.Core/Editing/Selection.cs:99-103, ClickNote), and so does every length key (src/GuitarProWizard.Core/Editing/EditorToolbar.cs:252-255, Follow). Bend… beside it takes whole beats as all their notes (src/GuitarProWizard.Core/Editing/GuitarBendTool.cs:34-36). The run needs only the beat: the cursor is set with MoveTo(beat, …, null, null) at src/GuitarProWizard.Core/Editing/GuitarBendTool.cs:64. tests/GuitarProWizard.Tests/Editing/Stage2/BendRollLinkTests.cs selects single notes only.",
+      "how_to_see": "Click a note on a guitar track twice, then right-click, Technique, Pitch, Shape in piano roll.",
+      "root_cause": "The tool looks for a single-note item instead of a selected beat with a note.",
+      "fix": "In ShapeInRoll use Selection.Atoms(screen.Score, screen.Selection.Items) and take the first item with a NoteKey; a rest alone is refused as now. Test in BendRollLinkTests: a note selected with SelectBeat opens the roll; a selected rest is refused."
+    },
+    {
+      "id": "R5-F07-006",
+      "area": "functional",
+      "severity": "low",
+      "confidence": "confirmed",
+      "needs_live": false,
+      "title": "Soloize says that no notes sound together when they do but are tied, and does not name the tied chords it leaves",
+      "problem": "Select a chord that is held over the bar line and run Soloize. The message is 'No selected notes sound together, so nothing was changed.' That is wrong: they sound together, but a tied note is never taken out. When the selection also has other chords, these are thinned and the held chords stay chords, and no message says so, so the result is not one note at a time.",
+      "proof": "src/GuitarProWizard.Core/Editing/SoloizeCommand.cs:57-81 (NotesToRemove): a note goes only when it is covered and IsRemovable (:69); a tied note is put with the kept ones (:75). IsRemovable is false for a note with a tie before or after it (src/GuitarProWizard.Core/Editing/ChordCommands.cs:41). Worked example: the chord C5 and A4 as a whole note, tied to the same chord in the next bar: both notes are kept, removed.Count is 0, and src/GuitarProWizard.Core/Editing/SoloizeCommand.cs:38-41 gives the wrong sentence. On success :44-46 returns the result without a message, whatever stayed. docs/manual/guide.md:1031-1032 says that a tied note is never taken out, so the rule is meant; only the message is wrong. Other tools name what they skip (SkipReport).",
+      "how_to_see": "Two bars with the chord C5 and A4 as whole notes, the second tied to the first. Select both bars, Tools, Soloize, OK.",
+      "root_cause": "Notes that sound together but may not go are not counted.",
+      "fix": "In NotesToRemove also collect the covered notes that are tied. When nothing was removed but some were found, refuse with 'The selected notes that sound together are tied, and a tied note is not taken out: remove the tie first.' On success with some left, add 'Left 2 tied notes in bars 3 and 4.' Tests: a tied chord alone gives the new sentence; a plain and a tied chord thin the first and name the second."
+    }
+  ]
+}

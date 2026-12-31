@@ -1,0 +1,314 @@
+[
+ {
+  "id": "SS-QA-FIX-L15-C1",
+  "title": "Fix 2 ai-feel findings: QA-L15-009, QA-L15-016",
+  "objective": "QA-L15-009: Remove the Back button (Change already replaces the file), or rename it \"Remove file\". QA-L15-016: Use \"Audio\" as the area title (or the guide's \"Audio input\" everywhere), name the track \"Voice (from audio)\", and write \"Editor\" with a capital in the Audio texts.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L15-009, QA-L15-016)",
+  "fr": [
+   "QA-L15-009 (low, ai-feel): Screen 08 is the first screen of the area, so there is nothing to go back to; the button clears the sound file (the same thing Start over does on screen 10). The guide never mentions it. Fix: Remove the Back button (Change already replaces the file), or rename it \"Remove file\".",
+   "QA-L15-016 (low, ai-feel): The rail says Audio, the guide chapter Audio input and the area title Bring in audio. The Instrument box offers Voice but the song's track is named \"Vocals (from audio)\". The Audio texts write \"the editor\" in lower case while the rail and the guide's other chapters say \"the Editor\". Fix: Use \"Audio\" as the area title (or the guide's \"Audio input\" everywhere), name the track \"Voice (from audio)\", and write \"Editor\" with a capital in the Audio texts."
+  ],
+  "ac": [
+   {
+    "description": "QA-L15-009 no longer happens: Choose a sound file and press Back: the same screen stays, without the file. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L15-016 no longer happens: Read screen 08 and 10, then open a Voice song in the Editor and read the track name. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L15-009: src/GuitarProWizard.App/AudioView.xaml:139; src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:88-94 (Back clears SoundFilePath, LengthText, ChoiceProblem).",
+   "Proof QA-L15-016: src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs:31 (AreaTitle) and :39 (\"In the editor\"); src/GuitarProWizard.Core/Audio/AudioChoice.cs:21 (Voice) and :29; src/GuitarProWizard.Core/Audio/AudioMidiWriter.cs:29 (\"Vocals (from audio)\"); src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:94-95; src/GuitarProWizard.App/AudioView.xaml:261.",
+   "Settled (QA-L15-009): What should the Back button on screen 08 become? -> Remove it (Change already replaces the file and nothing needs an empty choose screen, so the button only adds a second, unclear way.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/AudioView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioChoice.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioMidiWriter.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioAddonScreenTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L15-010",
+  "title": "Fix QA-L15-010: A damaged, too old or too new add-on still gets the title \"Audio input needs the free Audio Add-on\" and the first-install text",
+  "objective": "QA-L15-010: For the Problem state, use the title \"The Audio Add-on cannot be used\" and hide MissingText; keep both buttons.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L15-010)",
+  "fr": [
+   "QA-L15-010 (low, language): When the add-on is installed but cannot be used, the red sentence (for example \"This Audio Add-on is made for a newer ScoreShaper. Update ScoreShaper...\") sits under a title that says the add-on is missing and above the text \"Unzip it into the ScoreShaper folder\". The three lines say different things. Fix: For the Problem state, use the title \"The Audio Add-on cannot be used\" and hide MissingText; keep both buttons."
+  ],
+  "ac": [
+   {
+    "description": "QA-L15-010 no longer happens: Put an add-on whose files.sha256 says contract-version: 2 next to the app and open Audio. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L15-010: src/GuitarProWizard.App/AudioView.xaml:125-128 (MissingTitle and MissingText always shown; ProblemText added in between); src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs:25-26; src/GuitarProWizard.Core/Audio/AddonLocator.cs:26-27 (NewerThanApp, OlderThanApp).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/AudioView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioAddonScreen.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AddonLocator.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L15-011",
+  "title": "Fix QA-L15-011: The song is built, saved to Guitar Pro in memory and read back on the window's thread after the job and on every Half/Double press",
+  "objective": "QA-L15-011: Build the AudioResultScreen inside the Task.Run of FindNotesAsync, and run ChooseTempo with Task.Run while the tempo buttons are disabled.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L15-011)",
+  "fr": [
+   "QA-L15-011 (low, performance): After the job ends, and again each time Half, the tempo or Double is pressed, the app builds the whole song, writes it as Guitar Pro, reopens it and compares every note, all on the window's thread. For a long recording this can freeze the window past 100 ms with the bar at 99 %. Low: one track and short songs keep it small in normal use (not measured). Fix: Build the AudioResultScreen inside the Task.Run of FindNotesAsync, and run ChooseTempo with Task.Run while the tempo buttons are disabled."
+  ],
+  "ac": [
+   {
+    "description": "QA-L15-011 no longer happens: Find the notes in a 10-minute recording and watch the window right after the last step turns green, then press Double. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L15-011: src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:134 (new AudioResultScreen after the await, on the window's thread); src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:38 and :65 (AudioSongBuilder.Build in the constructor and in ChooseTempo); src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs:158-181 (Prove writes and reopens the song).",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioSongBuilder.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L15-012",
+  "title": "Fix QA-L15-012: The tempo on screen 10 (99 bpm) is not the tempo the song gets (100)",
+  "objective": "QA-L15-012: Show the starting tempo of the built song (the first tempo of song.Score) in TempoLine and in the middle Half/Double segment, rounded the same way the Editor shows it.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L15-012)",
+  "fr": [
+   "QA-L15-012 (low, functional): Screen 10 shows the tempo the add-on found, but the song is written with the middle of the beat-by-beat tempos (or the first local tempo when the speed drifts), so the Editor opens with a different number. The guide pictures show 99 bpm on screen 10 and a quarter = 100 in the Editor for the same song. Fix: Show the starting tempo of the built song (the first tempo of song.Score) in TempoLine and in the middle Half/Double segment, rounded the same way the Editor shows it."
+  ],
+  "ac": [
+   {
+    "description": "QA-L15-012 no longer happens: Finish a job, note the tempo, press Check the notes and read the tempo mark at bar 1. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L15-012: src/GuitarProWizard.Core/Audio/AudioResultScreen.cs:50 (TempoText from job.TempoBeatsPerMinute); src/GuitarProWizard.Core/Audio/AudioTimeline.cs:94 and :97 (the song's tempo is the median or local[0]); pictures release/images/guide-2.5.0-audio-result.png and guide-2.5.0-audio-check.png.",
+   "Settled (QA-L15-012): Which number should change? -> Show the song's own starting tempo on screen 10 (The song's tempos follow the beats on purpose; the screen should name what the musician will see in the Editor.)",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioResultScreen.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioTimeline.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioResultScreenTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L15-C5",
+  "title": "Fix 2 ui findings: QA-L15-013, QA-L15-014",
+  "objective": "QA-L15-013: Add IsMouseOver (stroke ControlStrongStrokeColorDefaultBrush to a stronger fill) and IsKeyboardFocused (2 px accent frame) triggers to ChoiceCard, and set FocusVisualStyle to {x:Null}. QA-L15-014: Show it as plain text without the field frame (caption \"Saved in\" and the folder name), matching the read-only lines elsewhere.",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L15-013, QA-L15-014)",
+  "fr": [
+   "QA-L15-013 (low, ui): The cards have a hand cursor but no hover look, and their own template has no keyboard-focus frame, so a keyboard user sees only Windows' faint dotted rectangle (hard to see on the dark theme). Other buttons in the app light up on hover. Fix: Add IsMouseOver (stroke ControlStrongStrokeColorDefaultBrush to a stronger fill) and IsKeyboardFocused (2 px accent frame) triggers to ChoiceCard, and set FocusVisualStyle to {x:Null}.",
+   "QA-L15-014 (low, ui): The box beside Instrument has the same frame, fill and folder icon as a path field, yet clicking it does nothing and it cannot get focus. Musicians will try to change the folder there. Fix: Show it as plain text without the field frame (caption \"Saved in\" and the folder name), matching the read-only lines elsewhere."
+  ],
+  "ac": [
+   {
+    "description": "QA-L15-013 no longer happens: Point at the Drums card; then press Tab until a card has focus, in the dark theme. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   },
+   {
+    "description": "QA-L15-014 no longer happens: Click the \"Your songs \\ From audio\" box on screen 08. A test pins the fixed behaviour.",
+    "verification_method": "automated_test"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L15-013: src/GuitarProWizard.App/AudioView.xaml:13-48 (ChoiceCard style: only an IsChecked trigger, no IsMouseOver or IsKeyboardFocused trigger, no FocusVisualStyle).",
+   "Proof QA-L15-014: src/GuitarProWizard.App/AudioView.xaml:186-192 (Border with ControlFillColorDefaultBrush and a folder icon around a TextBlock); picture release/images/guide-2.5.0-audio.png.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "src/GuitarProWizard.App/AudioView.xaml",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioViewTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ },
+ {
+  "id": "SS-QA-FIX-L15-C6",
+  "title": "Fix 2 help findings: QA-L15-015, QA-L15-017",
+  "objective": "QA-L15-015: Change guide.md:1656 to \"Press Choose (Change once a file is chosen) or drop a file onto the page\" and describe or drop Back together with QA-L15-009. QA-L15-017: In the Demo, make CheckLine say: \"Demo: you can check the notes, but saving the checks needs the full version.\"",
+  "source_type": "technical_design",
+  "source_ref": "ScoreShaper/docs/audits/2026-12/FINDINGS.md (QA-L15-015, QA-L15-017)",
+  "fr": [
+   "QA-L15-015 (low, help): The Audio chapter says \"Press Choose a sound file\"; the button says \"Choose\" (and \"Change\" once a file is chosen). Back on screen 08 is not described anywhere. Fix: Change guide.md:1656 to \"Press Choose (Change once a file is chosen) or drop a file onto the page\" and describe or drop Back together with QA-L15-009.",
+   "QA-L15-017 (low, help): The Demo line on screen 08 says \"Demo: up to 10 songs per run, as with files\", which suggests the song can be used in runs. In the Demo the checks made in the Editor cannot be saved, so a song with notes to check never enters a run; the musician learns this only after checking the notes. The rule itself is the owner's decision; only the hint is missing on this screen. Fix: In the Demo, make CheckLine say: \"Demo: you can check the notes, but saving the checks needs the full version.\""
+  ],
+  "ac": [
+   {
+    "description": "QA-L15-015 no longer happens: Open the Audio area next to the guide's Audio input chapter. (text checked against the code)",
+    "verification_method": "source_inspection"
+   },
+   {
+    "description": "QA-L15-017 no longer happens: Start the Demo, open Audio and read the line under the choices. (text checked against the code)",
+    "verification_method": "source_inspection"
+   }
+  ],
+  "guidance": [
+   "Proof QA-L15-015: docs/manual/guide.md:1656; src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs:64 (ChooseButtonText); src/GuitarProWizard.App/AudioView.xaml:139.",
+   "Proof QA-L15-017: src/GuitarProWizard.Core/Audio/AudioChoice.cs:27-29 (CheckLine); src/GuitarProWizard.Core/Audio/AudioSongSaver.cs:17 (Demo audio songs cannot be saved in the Editor); docs/manual/guide.md:1720.",
+   "Owner run rules: code + tests for the changed rules only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test, no live checks or guide HTML per task (the full suite runs once after the last fix task).",
+   "Guide text (docs/manual/guide.md) changes with the code when the finding names it; the HTML is made at release."
+  ],
+  "files": [
+   {
+    "path": "docs/manual/guide.md",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/ViewModels/AudioViewModel.Job.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.App/AudioView.xaml",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioChoice.cs",
+    "purpose": "named in the finding's proof"
+   },
+   {
+    "path": "src/GuitarProWizard.Core/Audio/AudioSongSaver.cs",
+    "purpose": "named in the finding's proof"
+   }
+  ],
+  "own_commands_only": true,
+  "commands": [
+   {
+    "command": "dotnet build -c Debug",
+    "purpose": "warnings fail the build"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioViewModelTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   },
+   {
+    "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~AudioChoiceTests\"",
+    "purpose": "scoped tests of the changed code (use the matching test class when this name does not exist; add the test there)"
+   }
+  ]
+ }
+]

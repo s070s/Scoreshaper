@@ -1,0 +1,18 @@
+{
+ "id": "EXTRA",
+ "round": "r5",
+ "verdicts": {
+  "R5-VF03-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session in alphaTab: _parseNote calls _applyBeatDurationFromTicks with the display length on (MusicXmlImporter.cs:2544, :3088-3091), Beat._calculateDuration returns OverrideDisplayDuration before it looks at Duration, dots or tuplet (Beat.cs:643-648), BeatCloner copies it, the Guitar Pro writer writes only Duration, dots and tuplet (GpifWriter.cs:776-840), and nothing in the app names the property. BarRules.CheckLength adds up the fixed lengths, so a half note among four quarters passes and the saved bar has five beats."
+  },
+  "R5-VF20-001": {
+   "verdict": "confirmed",
+   "why": "Read again by the main session: OnnxModel.HasVisualCppRuntime (OnnxModel.cs:151) tries only vcruntime140.dll and msvcp140.dll, while the onnxruntime.dll 1.32.0 in the package folder names VCRUNTIME140_1.dll and MSVCP140_1.dll too; StartFailureSentence then picks the sentence about a blocked file. That such a PC exists is likely, not seen."
+  },
+  "R5-VU04-001": {
+   "verdict": "confirmed",
+   "why": "Followed by hand by the main session through MidiPlaybackController (ProcessCurrent takes Iterations[ClosingIndex] of the next repeat sign alone; _moveNextWithNormalRepeats counts also at the sign of a skipped ending): 1, 2, back, 1, 2 skipped, 3 skipped and back, 1, 2, back, 1, 2 skipped, 3, 4. That is 1 2 1 1 2 1 3 4, as the finding says."
+  }
+ }
+}

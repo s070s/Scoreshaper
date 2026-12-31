@@ -1,0 +1,316 @@
+{
+  "schema_version": "2.0",
+  "task_id": "SS-QB-C01-B01",
+  "tracking": {
+    "project_id": "ScoreShaper",
+    "execution_order": 1227.7011153934643,
+    "status": "done",
+    "owner_required": false,
+    "depends_on": [],
+    "blocked_by": [],
+    "human_intervention": {
+      "required": false,
+      "reason": null,
+      "action_required": null,
+      "resume_condition": null
+    },
+    "execution_history": {
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "last_attempt_at": "2026-12-25T00:01:06Z",
+      "last_error": null,
+      "resume_note": null
+    },
+    "git": {
+      "base_commit": null,
+      "completion_commit": "7fc72499",
+      "branch": null
+    },
+    "timestamps": {
+      "created_at": "2026-12-22T19:36:37Z",
+      "updated_at": "2026-12-25T00:45:00Z",
+      "completed_at": "2026-12-25T00:45:00Z"
+    },
+    "done_date": "2026-12-25",
+    "done_commit": "7fc72499"
+  },
+  "task": {
+    "title": "Fix R1-C01-005: Pitch bends, later instrument changes, the pedal and the key of a MIDI file are dropped without a word",
+    "objective": "R1-C01-005: In MidiFileReader read the key signatures (write them as key marks of the bars), the program changes (as instrument changes at their beat) and the pitch-wheel events of a channel (as the PitchWheel value of the notes that sound), and add one warning that names what is still left out, such as the pedal. Until then correct the sentence in the guide. Add tests: a MIDI file saved by the app with one bent note reads the bend back; a D major key signature is kept; a second program change is kept.",
+    "source": {
+      "type": "technical_design",
+      "reference": "ScoreShaper/docs/audits/2026-12-22/FINDINGS.md (R1-C01-005)"
+    }
+  },
+  "context": {
+    "repository_root": "C:\\Users\\GS\\Desktop\\Dev\\ScoreShaper\\ScoreShaper",
+    "target_projects": [
+      "src/GuitarProWizard.Core",
+      "src/GuitarProWizard.App",
+      "src/GuitarProWizard.Cli",
+      "tests/GuitarProWizard.Tests",
+      "release"
+    ],
+    "target_frameworks": [
+      "net10.0 (App: net10.0-windows, WPF)",
+      "alphaTab 1.8.4",
+      "DryWetMIDI",
+      "SkiaSharp 4.153.1"
+    ],
+    "sdk_version": "10.0.100 (global.json, rollForward latestFeature)",
+    "background": "ScoreShaper (code name GuitarProWizard, formerly TabWizard) is a commercial Windows app (.NET 10 WPF plus a CLI) that batch-splits, transposes, retunes, catalogs and prints Guitar Pro, MIDI and MusicXML songs. Version 2.2.0 (Editor overhaul, 2026-12-11) is live on itch.io only (full version USD 10.99, uploads with butler: channels windows and windows-demo; the Audio Add-on stays 2.0.0), with a free Demo edition (10 saved songs per run). Gumroad was deleted 2026-11-22; never add it back. The store has been live since 2026-10-07 with about 0 outside visitors and 0 sales: the sales plan (C:/Users/GS/Desktop/handoffs/ScoreShaper/docs/SALES-PLAN.md in this folder) says the problem is traffic, not the product. The repo is private (github.com/s070s/Scoreshaper); the code folders keep the old name GuitarProWizard. The repo has no CLAUDE.md and no task list any more: rules live in the global CLAUDE.md and this handoff folder.",
+    "relevant_files": [
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiFileReader.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Midi/MidiNoteValues.cs",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "docs/manual/guide.md",
+        "purpose": "named in the finding"
+      },
+      {
+        "path": "src/GuitarProWizard.Core/Pitch/KeyFinder.cs",
+        "purpose": "named in the finding"
+      }
+    ],
+    "existing_components": []
+  },
+  "requirements": {
+    "functional": [
+      {
+        "id": "FR-001",
+        "description": "R1-C01-005 (medium, functional): When a MIDI file is opened, only its notes, loudness, timing, tempo, bars and first instrument are read. Pitch bends, the sustain pedal, an instrument change in the middle of a track and the key signature disappear, and no message says so. The guide says that a MIDI file you open keeps its pitch-wheel curves, so a song with bends saved as MIDI by ScoreShaper itself comes back without them. Fix: In MidiFileReader read the key signatures (write them as key marks of the bars), the program changes (as instrument changes at their beat) and the pitch-wheel events of a channel (as the PitchWheel value of the notes that sound), and add one warning that names what is still left out, such as the pedal. Until then correct the sentence in the guide. Add tests: a MIDI file saved by the app with one bent note reads the bend back; a D major key signature is kept; a second program change is kept."
+      }
+    ],
+    "non_functional": [],
+    "business_rules": []
+  },
+  "constraints": {
+    "scope": {
+      "in_scope": [
+        "R1-C01-005: In MidiFileReader read the key signatures (write them as key marks of the bars), the program changes (as instrument changes at their beat) and the pitch-wheel events of a channel (as the PitchWheel value of the notes that sound), and add one warning that names what is still left out, such as the pedal. Until then correct the sentence in the guide. Add tests: a MIDI file saved by the app with one bent note reads the bend back; a D major key signature is kept; a second program change is kept."
+      ],
+      "out_of_scope": []
+    },
+    "technical": [
+      "Warnings fail the build (Directory.Build.props pins the .NET 10 rule set); packages are locked (packages.lock.json); never add or change a package without asking the owner.",
+      "Match existing code: beginner-readable C#, CRLF on disk (.gitattributes), LF in the repository; run the existing build and tests, do not silence a check.",
+      "Scratch files, logs and test output go to the temp folder, never into the repo; large media (release/video, input/) stays out of Git.",
+      "Pitch changes (transpose, retune, key, duplicates, difficulty) must stay 100% correct and verified note by note; a note that cannot be played fails the song and nothing is written.",
+      "Heavy jobs (release build, full test run, library runs over input/) go through the heavy.mjs wrapper; do not run a Release build while a CLI run uses bin/Release (build Debug then)."
+    ],
+    "dependencies": {
+      "allow_new_dependencies": false,
+      "allowed_packages": [],
+      "forbidden_packages": []
+    },
+    "file_operations": {
+      "allow_creation": true,
+      "allow_modification": true,
+      "allow_deletion": false,
+      "restricted_paths": [
+        "input/",
+        "release/video/",
+        "release/out/",
+        "%AppData%\\ScoreShaper",
+        "%LocalAppData%\\ScoreShaper",
+        ".env*"
+      ]
+    },
+    "repository_rules": [
+      "Preserve existing functionality and public contracts unless explicitly instructed otherwise.",
+      "Preserve all pre-existing uncommitted changes.",
+      "Do not overwrite unrelated user changes.",
+      "Follow existing architecture and coding conventions.",
+      "Avoid unrelated refactoring and modifications.",
+      "Do not weaken, remove, or modify tests merely to make validation pass."
+    ],
+    "additional": [
+      "Owner rules and decisions are in HANDOFF.md and SPEC.md section 6; ask before changing any (key rule C/Am, price USD 10.99, name ScoreShaper only, no code signing, no license-key check, Demo is a separate build, Start tab stays at 3 steps).",
+      "No tab scraping (Ultimate Guitar, Songsterr). Exact copies go to the Recycle Bin, never permanent delete.",
+      "Honest marketing: itch.io AI disclosure stays Yes; never buy the own product, never fake reviews or sales; promo material uses generated demo songs only, never real artists' music.",
+      "Store pages, store prices, discount codes, the YouTube channel, social posts and the Microsoft Store account are owner-only steps (logins, payments, publishing); an agent prepares texts and files, the owner publishes.",
+      "Commit each finished logical change to main in the repo's style (short imperative message, no AI attribution); never push or rewrite pushed history without the owner's say-so.",
+      "Reports use the plain format: Changes; Issues; Questions for the owner; Steps only the owner can do (2 sentences max per point)."
+    ]
+  },
+  "implementation": {
+    "guidance": [
+      "Root cause R1-C01-005: The MIDI reader was written for notes only, and the guide's sentence was written for all exact values together.",
+      "Proof R1-C01-005: src/GuitarProWizard.Core/Midi/MidiFileReader.cs:334-338 (FirstProgram) takes the first program change of a track only; a search for PitchBend, ControlChange and KeySignature in all files of the Midi folder finds nothing. src/GuitarProWizard.Core/Midi/MidiNoteValues.cs:74-85 (ValuesOf) sets velocity, offset and length but never the PitchWheel value that NotePerformance has. The only reader warning is about a file that ends early. docs/manual/guide.md:1182-1184 lists the pitch-wheel curve and the keyswitch among the values and says 'a MIDI file you open keeps them'; docs/manual/guide.md:228 says MIDI files are read like Guitar Pro files. Without the key, KeyFinder.MainSignature (src/GuitarProWizard.Core/Pitch/KeyFinder.cs:191-211) sees C major for every MIDI song. The open MIDI tasks SS-3-I-MIDI and SS-3-I-MIDI-2 are about rhythm, voices and tuning only.",
+      "Settled (R1-C01-005): What should ScoreShaper do with the pitch bends and other extras of a MIDI file it opens? -> Keep bends, key and instrument changes, and name in one line what is left out (The guide already promises it for bends, and the song can hold all three, so nothing the user can hear gets lost.)",
+      "Other findings named here: R6-U01-001 = task SS-QB6-C09-A01 (The Editor opens a MIDI song with notes left out or with its end missing and never says so, although it knows; Save then makes the loss final).",
+      "Line numbers are those of app main d56aaf70; earlier fixes may have moved them: search by symbol.",
+      "Owner run rules: red test first, code and tests for this change only, scoped dotnet test --filter, format, commit; no unfiltered dotnet test and no live look per task (both come once in the closing tasks). Where the words of this task ask for a look or a check in the running app, that look belongs to SS-QB-LIVE.",
+      "Guide text (docs/manual/guide.md) and CHANGELOG change with the code when a user would notice the fix; the guide HTML is made at release.",
+      "R1-C01-005: Put the new warning into the list that the reader gives back, not only into the run, so that the Editor shows it when the song opens (R6-U01-001: the Editor never shows any reading warning today); test the Notice of EditorSongs.Open too.",
+      "R1-C01-005: (R8-J01-001; goes before the plan where the two differ) Follow the bend range of each channel in order of time: controllers 101 and 100 both 0 choose it, controller 6 then gives the half steps and 38 the hundredths; 101 and 100 both 127 end the choice; without them the range is 2 half steps. Read these controllers and the wheel from every track of the file, because the channel counts and not the track. Store the wheel in the scale of the app: wheel from the centre (-8192 to 8191) x range / 16, rounded and kept within -8192 to 8191, so a full wheel at range 2 becomes 1024. The ticks of a point count from the start of the note in 960 per quarter. A wheel that stands off the centre when a note starts (events at the same tick included) is the first point of that note; a note whose wheel stays in the centre gets no value. Leave out a return to the centre in the last 30 ticks of a note: it is meant for the next note, and NotePerformanceMidi.AddWheel writes one a tick before the end. When the wheel stood still and then jumps by half a step or more in one event, add a point with the old value one tick before, because the roll and a Guitar Pro save draw straight lines between the points. Tests: no range and wheel 8191 gives 1024 and a bend of a whole step in the Guitar Pro save, also with a return to the centre at the end of the note; range 12 and wheel 4096 gives 3072; the own file (range 16) with a curve in small steps reads its numbers back unchanged; a wheel set before the note starts is kept; a range set in another track of the same channel counts.",
+      "R1-C01-005: (R10-U08-003) The warning about what is left out also names lyrics and markers (section names) when the file has them, beside the pedal.",
+      "R1-C01-005: (R12-N03-002) The instrument of a part, which chooses its family and its strings, is the last instrument change of its channel at or before its first note, in its own track, else in any track; of two changes at one tick the later one counts. Only when there is none before the first note does the first later one count. A change before the first note is not written as a change in the music. Tests: program 0 at tick 0 and 33 at tick 10 with the first note at tick 480 gives a bass with four strings and no change of sound; 30 and then 33 after the first note keeps the guitar and adds a change.",
+      "R1-C01-005: (R15-S28-006; goes before the plan where the two differ) Three commits, each with its tests. First the key and the instrument changes with the choice of the first instrument. Then the pitch wheel with its range. Last the warning about what is left out and the guide. (R15-S28-007; goes before the plan where the two differ) In place of the sentence that begins with Until then: after the repair the guide says at docs/manual/guide.md:1184 that a MIDI file you open keeps the velocity, the timing shift, how long a note sounds and the pitch-wheel curve, and that a keyswitch in it is read as an ordinary low note, because a MIDI file does not mark it.",
+      "R1-C01-005: (R17-W06-001) The warning about what is left out also names, when the file has them: volume and pan changes in the middle of a track, expression (controller 11 with a value other than 127) and sound variations (bank numbers other than 0, controllers 0 and 32), because Save writes the file back without them."
+    ],
+    "rules": [
+      "Inspect the existing implementation before modifying files.",
+      "Prefer existing abstractions, components, and dependencies.",
+      "Implement the smallest complete change satisfying all requirements.",
+      "Follow existing error-handling, asynchronous programming, and dependency-injection conventions where applicable.",
+      "Avoid speculative functionality and unsupported assumptions.",
+      "Avoid unnecessary abstractions and complexity.",
+      "Keep changes directly related to the task objective."
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "requirement_ids": [
+        "FR-001"
+      ],
+      "description": "R1-C01-005 no longer happens. How to see it: In the Editor bend a note with Pitch bend ramp, save the song as .mid and open that .mid: the bend is gone. A MIDI file with a D major key signature opens with no sharps in the key. A test pins the fixed behaviour where the Core library holds it.",
+      "verification_method": "automated_test"
+    }
+  ],
+  "validation": {
+    "commands": [
+      {
+        "command": "dotnet build -c Debug",
+        "purpose": "warnings fail the build",
+        "required": true
+      },
+      {
+        "command": "dotnet test tests/GuitarProWizard.Tests -c Debug --filter \"FullyQualifiedName~MidiImportTests\" -- RunConfiguration.TreatNoTestsAsError=true",
+        "purpose": "Tests of the changed code. Look first which test class names the class you change; when it is not in the filter, add it. Put the class of your own new test into the filter too. A run that says 'No test matches' is no proof; it must show at least one passed test that was red before the fix. Only where the words of this task say that the work is there already, or that only words, notes or tests change, may the tests be green at once.",
+        "required": true
+      }
+    ],
+    "checks": [
+      "Verify every functional requirement.",
+      "Verify every applicable non-functional requirement.",
+      "Verify all applicable business rules.",
+      "Verify every acceptance criterion.",
+      "Run relevant existing and newly added tests.",
+      "Verify that existing behavior has not regressed.",
+      "Inspect the final Git diff for unrelated modifications."
+    ],
+    "existing_test_failures": "Identify pre-existing failures separately from failures introduced by the implementation. Never conceal, ignore, or weaken failing tests.",
+    "unavailable_checks": "Report every required check that cannot be executed and explain why.",
+    "expected_result": "all_required_checks_pass"
+  },
+  "execution": {
+    "workflow": [
+      {
+        "step": "inspect",
+        "action": "Inspect repository structure, Git status, relevant files, project configuration, existing implementation, and tests."
+      },
+      {
+        "step": "analyze",
+        "action": "Identify requirements, business rules, dependencies, constraints, and potential edge cases."
+      },
+      {
+        "step": "plan",
+        "action": "Determine the smallest implementation satisfying the objective and acceptance criteria."
+      },
+      {
+        "step": "implement",
+        "action": "Implement the required changes while respecting repository conventions and scope boundaries."
+      },
+      {
+        "step": "test",
+        "action": "Add or update relevant tests and execute required validation commands."
+      },
+      {
+        "step": "verify",
+        "action": "Verify acceptance criteria, inspect the final diff, and distinguish new failures from pre-existing failures."
+      },
+      {
+        "step": "report",
+        "action": "Produce the required structured execution report with verification evidence."
+      }
+    ],
+    "failure_handling": {
+      "ambiguity_policy": "Use explicit requirements and repository evidence. Do not invent requirements. Report unresolved material ambiguities that prevent correct implementation.",
+      "preserve_existing_changes": true,
+      "inspect_errors_before_retrying": true,
+      "do_not_silently_skip_failed_checks": true,
+      "stop_on_unrecoverable_errors": true,
+      "stop_on_unavoidable_scope_violations": true,
+      "report_blockers": true,
+      "retry_policy": {
+        "max_attempts": 3,
+        "require_error_analysis_before_retry": true,
+        "prevent_identical_retries": true,
+        "preserve_attempt_history": true
+      }
+    }
+  },
+  "output": {
+    "format": "json",
+    "required_fields": {
+      "status": "completed",
+      "summary": "{{implementation_summary}}",
+      "modified_files": [
+        {
+          "path": "{{modified_file_path}}",
+          "change": "{{file_change_description}}"
+        }
+      ],
+      "acceptance_criteria_results": [
+        {
+          "criterion_id": "AC-001",
+          "status": "not_verified",
+          "evidence": "{{verification_evidence}}"
+        }
+      ],
+      "validation_results": [
+        {
+          "command": "{{executed_command}}",
+          "status": "not_executed",
+          "exit_code": null,
+          "details": "{{execution_details}}"
+        }
+      ],
+      "unresolved_issues": [
+        "{{unresolved_issue}}"
+      ],
+      "human_intervention": {
+        "required": false,
+        "reason": null,
+        "action_required": null,
+        "resume_condition": null
+      },
+      "execution_metadata": {
+        "attempt_count": 0,
+        "started_at": null,
+        "completed_at": null,
+        "base_commit": null,
+        "completion_commit": null,
+        "branch": null
+      }
+    },
+    "reporting_rules": [
+      "Return valid JSON without additional Markdown formatting.",
+      "Report only changes and results supported by actual execution evidence.",
+      "Never claim that a command, build, or test succeeded unless it was executed successfully.",
+      "Distinguish completed, blocked, and failed execution.",
+      "Report every failed or unexecuted required validation.",
+      "Identify pre-existing failures separately from implementation failures.",
+      "Include evidence for every acceptance criterion.",
+      "Do not omit unresolved issues.",
+      "Do not claim completion when mandatory acceptance criteria remain unsatisfied.",
+      "Update execution tracking using actual execution events.",
+      "Preserve execution evidence across retries and resumptions.",
+      "Never fabricate Git commits, timestamps, test results, or modified files.",
+      "Identify human intervention requirements explicitly.",
+      "Return null for unavailable metadata rather than inventing values."
+    ],
+    "status_definitions": {
+      "completed": "All mandatory requirements and acceptance criteria are satisfied, and all required validation checks pass.",
+      "blocked": "Execution cannot be completed because of an unresolved essential ambiguity, unavailable dependency, external blocker, or required human intervention.",
+      "failed": "Implementation or required validation failed and the task cannot be considered complete."
+    }
+  }
+}

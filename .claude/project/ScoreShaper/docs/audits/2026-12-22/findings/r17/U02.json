@@ -1,0 +1,28 @@
+{
+  "id": "U02",
+  "round": "r17",
+  "checked": [
+    "Walk with the songs 751 (Necrophagist, Advanced Corpse Tumor), 1042 (System Of A Down, Byob), 171 (Avenged Sevenfold, Exist) and 462 (Galneryus, Struggle For The Freedom Flag), all values taken from the song reader; second versions really in the folder: 750 for 751, and the pairs 430 and 431, 1095 and 1096",
+    "Which version is the better one: Compare (App/ViewModels/EditorViewModel.Compare.cs, Core/Editing/SongCompare.cs, Core/Music/MusicReader.cs), Song check, level and facts of a song. The rule of Compare was rebuilt for 430 against 431 and 750 against 751; over the folder 26 pairs of versions: 13 have no track name in common (the window says so and names the tracks), 13 are compared",
+    "Solo from one version, rhythm part from another: copy, cut and paste (Core/Editing/ClipboardCommands.cs, EditorKeyActions.cs, BarRules.cs, BeatSnapshot.cs), New track (NewTrackCommand.cs), Add track, order of tracks and sound (TrackCommands.cs, AddTrackChoices.cs)",
+    "Own notes, marks, parts, colours, ranges, remembered view and added recording for each song (PartStore, SongParts, TrackColourStore, TrackRangeStore, RollSongViews, BackingAudioStore), saving and renaming (EditorSaving, SongSaver, SongFiles, EditorFileActions)",
+    "Common riff collection: PartRegister, LibraryChecks, SameMusicClaims, PartFingerprint, SongFacts, ExactCopies, BatchProcessor, SongProcessor, FileNamer, PartWriter, ScoreBuilder, PartFixer, SimileWriter",
+    "Sending only what is new, and a folder that comes back with changes: second run with Skip and with Overwrite, SkipKinds, ResultWords, ResultRowActions, ReportWriter, ReportRows, CatalogWriter, watch folder, dragging results out",
+    "Guide: chapters about the files panel, Compare, clipboard, run options, watch folder, saving and results held against the code",
+    "Counted over all 1,162 songs: held notes in 1,153 songs (paste strikes them again or is refused), changing time signatures in 676, first tempo stored twice in 880, sound changes later in the song in 458, second voices in 94, several tracks with one name in 151, two files with one name and another ending in 4 pairs"
+  ],
+  "already_known": [
+    "R1-C02-002", "R1-C02-013", "R1-C06-006", "R1-C09-004", "R1-C09-005", "R1-U02-003", "R1-U02-010",
+    "R2-B05-006", "R2-B11-001", "R2-U02-001", "R2-U04-001", "R2-U04-002", "R2-U04-006", "R2-U08-003",
+    "R3-U03-004", "R4-U04-003", "R5-U05-004", "R7-H03-002", "R7-H16-005", "R7-H18-002", "R7-H18-004", "R7-H18-006",
+    "R7-U02-001", "R7-U04-001", "R8-U10-001", "R9-K10-015", "R10-L13-002", "R10-VL05-001", "R12-U04-002", "R12-U04-003",
+    "R12-U04-004", "R14-Q06-001", "R14-Q27-001", "R15-S22-001", "R15-U01-001", "R16-T16-003", "R16-VT16-001"
+  ],
+  "not_checked": [
+    "Nothing was seen on the screen or heard: windows, messages and sound were followed in the code only",
+    "The friends' changed files are no real files: the four songs have only one real second version (750 for 751); changes by friends were thought through with the values of the songs",
+    "Bars marked 'repeat the previous bar' could not be counted over the folder, because the song reader does not keep that sign",
+    "The command line, the Audio area and the printed sheets were not part of this walk"
+  ],
+  "findings": []
+}
